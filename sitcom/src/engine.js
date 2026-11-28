@@ -127,7 +127,7 @@ LE.startEpisode=function(S,opts){
  const CREW=['brick','zeke','june','gary','glenn','mort'],CO={fixed:CREW,noRiff:true};
  function*segment(k,card){S.segs[k]=(S.segs[k]||0)+1;
   if(k==='feud'){yield*feudScene();const rk=relKey('glenn','mort');S.rel[rk]=Math.max(-5,(S.rel[rk]||0)-1);return}
-  if(k==='sesh'){if(card)yield{t:'card',kind:'act',title:'MEANWHILE',sub:'somebody found the torch'};const set=R.pick(['van','living','basement','lantern','kitchen']);
+  if(k==='sesh'){if(card)yield{t:'card',kind:'act',title:'MEANWHILE',sub:'somebody found the torch'};const set=R.pick(['van','living','basement','lantern','kitchen','dispensary','lot','van']);
    yield*scene({set,on:['brick','zeke','june'],mode:'sesh',label:'INT. '+LE.SETS[set]+' - A SESH',do:fresh('sesh',LE.SESH)},CO);const rk=relKey('brick','zeke');S.rel[rk]=Math.min(5,(S.rel[rk]||0)+1);return}
   if(k==='ft'){const b=fresh('ft',LE.FACETIME);if(card)yield{t:'card',kind:'act',title:'INCOMING CALL',sub:b.on.map(name).join(' and ')};
    yield*scene({set:'ft',on:b.on,mode:'ft',label:'FACETIME: '+b.on.map(x=>name(x).toUpperCase()).join(' / '),do:b.do},CO);return}
@@ -193,7 +193,7 @@ LE.startEpisode=function(S,opts){
   {let ks=['feud','ft','camp','job','sesh'].filter(k=>k!==E.coldSeg);for(let n=0;n<2;n++){const k=R.weighted(ks,x=>1/(1+(S.segs[x]||0)));ks=ks.filter(x=>x!==k);yield*segment(k,true)}}
   /* ----- act two ----- */
   yield{t:'card',kind:'act',title:'ACT TWO',sub:E.title};
-  {const br=fresh('bridge',LE.BRIDGE),why=fill(r1.o.why||'did that'),set=R.pick(['living','kitchen','diner','gutter','laundry','basement','lantern'].filter(x=>x!==E.set));
+  {const br=fresh('bridge',LE.BRIDGE),why=fill(r1.o.why||'did that'),set=R.pick(['living','kitchen','diner','gutter','laundry','basement','lantern','lot','dispensary','church','cemetery'].filter(x=>x!==E.set));
    yield*scene({set,on:['lead','foil'],do:br.map(l=>l.replace('{why}',why)).concat(['?riff lead take'])},o);
    if(R.chance(.7))yield*cutaway(E.roles.lead,o);
    yield*runner(1);

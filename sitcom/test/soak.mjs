@@ -1,7 +1,7 @@
 // Generates many episodes with random couch answers and checks nothing breaks.
 import fs from 'node:fs';import vm from 'node:vm';import path from 'node:path';import {fileURLToPath} from 'node:url';
 const dir=path.dirname(fileURLToPath(import.meta.url));
-for(const f of['cast.js','guests.js','layers.js','plots.js','more.js','wild.js','crew.js','engine.js'])vm.runInThisContext(fs.readFileSync(path.join(dir,'../src',f),'utf8'),{filename:f});
+for(const f of['cast.js','guests.js','layers.js','plots.js','more.js','wild.js','crew.js','edge.js','engine.js'])vm.runInThisContext(fs.readFileSync(path.join(dir,'../src',f),'utf8'),{filename:f});
 const LE=globalThis.LE,N=+process.argv[2]||400,show=process.argv[3];
 let lines=0,eps=0,minL=1e9,maxL=0;const prem={},guests={},speakers={},titles=new Set(),errs=[];
 for(let s=1;s<=N/8;s++){const S=LE.createSeason(s*7919);

@@ -97,6 +97,18 @@ The couch is The Watcher from GODMODE.EXE: the unseen intelligence everyone in t
 - **Booth cut-ins** land in the middle of scenes every ten lines or so.
 - **Three more premises**: a town civil war over nothing, a diet drug made of lake monster spit, and Consequence-Free Friday (a day with no H.R.).
 
+## Straight from the source (Nov 28)
+
+`src/edge.js` puts the characters' real lines from the games into their pools, with only the names changed:
+
+- **Mort** speaks in the Oracle's own voice from Guttercrown (`oracle.js`): "Still alive. How tedious.", "I would not piss on you to put you out.", "That is what being better than you is FOR.", "Dying is a signature. Yours is on file. In triplicate." He calls Zeke his "vessel" ("You wear the sash. I wear you.").
+- **Brick** has the bookie's lines from Guttercrown and Marcus's from Rootdeep, Sprouts, Patch & Plate and Grok Fable Astra.
+- **Mayor Glenn** has the King's press conference from Grok Fable Astra: an election every thirty-five seconds, a coalition of folding chairs that keep wandering off, a Recount-O-Matic that always says his name.
+- **Vern** has the podcast host's lines ("Rule two: nobody here can buy anything once.").
+- June, Zeke, Lil Cache, Gary and Trish have their win quotes and idle lines from the games.
+
+Still left out: the Oracle's gold, expelled houses and homeland material, and anything built on a slur or on a stereotype of a real ethnic or religious group. Everything else is fair game.
+
 ## The crew's own segments (Nov 28)
 
 Two of these run in the middle of every episode, and half the cold opens are one of them (`src/crew.js`).

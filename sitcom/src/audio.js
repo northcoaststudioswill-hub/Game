@@ -92,7 +92,7 @@ const PH={
  credits:[['keys',.2,[[7,2,0],[11,2,2],[14,2,4],[12,2,6],[11,2,8],[7,2,10],[9,2,12],[7,4,14],[4,2,18],[7,2,20],[11,2,22],[9,2,24],[7,6,26]]],['bass',.2,[[-5,4,0],[-8,4,4],[-10,4,8],[-3,6,12],[-8,4,18],[-10,4,22],[-5,6,26]]],['hat',.2,[2,6,10,14,18,22,26,30]]]};
 A.phrase=function(name,gain){const ph=PH[name];if(!ph||!live()||!A.music)return;const t0=now()+.03,v=(gain||1)*.09;
  for(const [k,sp,notes] of ph){if(k==='hat')for(const st of notes)hat(t0+st*sp);else if(k==='kick')for(const st of notes)kick(t0+st*sp);else for(const [n,len,st] of notes)inst(k,NOTE(n),t0+st*sp,len*sp,v)}};
-const SETMUSIC={living:'lounge',kitchen:'lounge',stand:'twang',van:'twang',pier:'twang',gas:'funk',diner:'doowop',laundry:'doowop',gutter:'funk',hall:'pomp',hoa:'pomp',data:'spooky',basement:'spooky',lantern:'spooky',cage:'block'};
+const SETMUSIC={living:'lounge',kitchen:'lounge',stand:'twang',van:'twang',pier:'twang',gas:'funk',diner:'doowop',laundry:'doowop',gutter:'funk',hall:'pomp',hoa:'pomp',data:'spooky',basement:'spooky',lantern:'spooky',cage:'block',house:'spooky',church:'sad',cemetery:'spooky',lot:'funk',dispensary:'lounge',restroom:'funk'};
 A.bumper=function(set){A.phrase(SETMUSIC[set]||'funk')};
 A.sting=function(){A.phrase('sting')};A.stab=function(){A.phrase('couch')};A.theme=function(){A.phrase('theme')};
 /* a quiet ticking bed while the couch decides */
