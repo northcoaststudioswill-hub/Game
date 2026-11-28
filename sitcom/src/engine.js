@@ -36,7 +36,7 @@ LE.startEpisode=function(S,opts){
    if(k in E.roles)return name(E.roles[k]);if(C[k])return name(k);
    throw new Error('unfilled slot '+m+' in: '+s)})}
  function who(tok){if(E.roles[tok])return E.roles[tok];if(C[tok])return tok;throw new Error('unknown speaker '+tok)}
- function pool(id,p,target){const c=C[id],arr=c[p]&&c[p].length?c[p]:c.huh;return fresh(id+'.'+p,arr).replace(/\{T\}/g,target?name(target):'you')}
+ function pool(id,p,target){const to=target&&LE.TO&&LE.TO[id+'>'+target]&&LE.TO[id+'>'+target][p];if(to&&R.chance(.7))return fresh(id+'>'+target+'.'+p,to).replace(/\{T\}/g,name(target));const c=C[id],arr=c[p]&&c[p].length?c[p]:c.huh;return fresh(id+'.'+p,arr).replace(/\{T\}/g,target?name(target):'you')}
  function castRole(spec,taken){let from=(spec.from||REG).filter(x=>taken.indexOf(x)<0);if(!from.length)from=REG.filter(x=>taken.indexOf(x)<0);
   return R.weighted(from,x=>((spec.like||[]).indexOf(x)>=0?3:1)/(1+(S.apps[x]||0)*.35))}
 
@@ -71,6 +71,7 @@ LE.startEpisode=function(S,opts){
    if(c==='#'){const t=fill(raw.replace(/^#log\s*/,'').trim());S.log.push({ep:S.ep,t});if(S.log.length>12)S.log.shift();continue}
    if(c==='='){const p=raw.slice(1).split(' ');S.flags[p[0]]=+p[1];continue}
    if(c==='~'){const p=raw.slice(1).split(' '),k=relKey(who(p[0]),who(p[1]));S.rel[k]=Math.max(-5,Math.min(5,(S.rel[k]||0)+(+p[2])));continue}
+   if(c==='@'){const p=raw.slice(1).split(' ');yield{t:'fx',fx:p[1],who:p[2]||null};continue}
    if(c==='%'){const p=raw.slice(1).split(' ');E.m[p[0]]+=+p[1];continue}
    const m=raw.match(/^([a-z0-9_]+)(?:\(([^)]*)\))?:\s*([\s\S]*)$/);if(!m)throw new Error('bad line: '+raw);
    const id=who(m[1]),written=(o.inVoice||[]).indexOf(m[1])>=0||(o.fixed||[]).indexOf(id)>=0&&m[1]===id;
@@ -93,6 +94,9 @@ LE.startEpisode=function(S,opts){
  /* ----- the couch interrupts: an action fired mid-scene writes new beats for whoever is on stage ----- */
  function*interrupt(k){const X=LE.ACTIONS[k];if(!X)return;E.couch++;E.script.push({k:'note',text:'THE COUCH: '+X.t});yield{t:'couch',kind:k,text:X.t};
   const off=()=>LE.CAST_IDS.concat(LE.GUEST_IDS).filter(x=>E.stage.indexOf(x)<0);
+  if(k==='patch'){const P=fresh('patch',LE.PATCHES),T=S.town;T.patch=(T.patch||0)+1;if(E.stage.indexOf('zeke')<0){E.stage.push('zeke');E.script.push({k:'action',text:'ZEKE enters, with the laptop.'});yield{t:'enter',who:'zeke',name:name('zeke')}}
+   yield*say('zeke',"Patch notes, version 0."+T.patch+": '"+P[0]+"'.");yield{t:'fx',fx:'glitch'};yield*action(P[1].slice(1)+' ^^');const o=R.pick(E.stage.filter(x=>x!=='zeke'&&!C[x].silent));
+   if(o){const g=LE.GAMESTOP[o];yield*say(o,(g?fresh('gstop.'+o,g):R.pick(['Stop fucking with the game, Zeke.','Zeke. Stop fucking with the game. You idiot.']))+' ^')}yield*say('zeke',fresh('gdef',LE.GDEF));E.m.chaos+=1;return}
   if(k==='walkin'||E.stage.length<2){const pl=off(),id=R.chance(.6)?R.pick(pl.filter(x=>C[x].guest)):R.pick(pl.filter(x=>!C[x].guest));
    E.stage.push(id);E.script.push({k:'action',text:name(id).toUpperCase()+' enters.'});yield{t:'enter',who:id,name:name(id)};
    const o2=R.pick(E.stage.filter(x=>x!==id));if(o2)yield*pair(id,o2);else yield*say(id,pool(id,'hi'));if(k==='walkin'){E.m.chaos+=.5;return}}
@@ -127,7 +131,7 @@ LE.startEpisode=function(S,opts){
   const other=stage.find(x=>x!==id);if(other)yield*say(other,fresh('cutback',LE.CUT_BACK)+' ^',{voice:true})}
  /* the episode's running gag: beat 0 sets it up, 1 makes it bigger, 2 breaks it */
  function*runner(i){const rn=E.runner;if(!rn||E.stage.length<2)return;const t=E.stage.filter(x=>!C[x].silent);E.roles.ra=t[0]||E.stage[0];E.roles.rb=t[1]||E.stage[1];if(i===0)S.gags[rn.id]=(S.gags[rn.id]||0)+1;yield*run(rn.b[i],{})}
- const ctx={R,S,fresh,name};S.facts=S.facts||[];S.fired=S.fired||{};
+ const ctx={R,S,fresh,name};E.vars.jm=fresh('jm',LE.JMEANS);S.facts=S.facts||[];S.fired=S.fired||{};
  /* a scene that fires because of the state the town is in, if one is due */
  function*trigger(){for(const t of LE.TRIGGERS){const d=t.when(S);if(d&&!S.fired[t.id+':'+d.key]){S.fired[t.id+':'+d.key]=1;const b=t.build(d,ctx);yield{t:'card',kind:'act',title:t.card[0],sub:t.card[1]};
     yield*scene({set:b.set||R.pick(LE.Improv.sets),on:b.on,do:b.do},{noRiff:false});return true}}return false}
@@ -145,7 +149,7 @@ LE.startEpisode=function(S,opts){
    if(n%3===0&&(yield*trigger())){}
    else{const r=R.next();
     if(r<.46)yield*freeScene(pickCast(2+R.int(3)));
-    else if(r<.7)yield*segment(R.weighted(['feud','ft','camp','job','sesh'],x=>1/(1+(S.segs[x]||0))),true);
+    else if(r<.7)yield*segment(R.weighted(['feud','ft','camp','job','sesh','idea','game','sav'],x=>(x==='sav'?.45:1)/(1+(S.segs[x]||0))),true);
     else if(r<.8){const gid=R.pick(LE.GUEST_IDS),G=C[gid];E.roles.g=gid;E.roles.pal=R.pick(LE.TALKERS);yield{t:'card',kind:'guest',title:'SPECIAL GUEST STAR',sub:G.name+' · '+G.tag};yield*scene({set:G.bit.set,on:['pal','g'],do:G.bit.do},{inVoice:['g']})}
     else if(r<.88){const two=R.shuffle(LE.TALKERS).slice(0,2);E.roles.x=two[0];E.roles.y=two[1];const cd=fresh('cold',LE.COLD);yield*scene({set:cd.set,on:['x','y'],do:cd.do},{})}
     else{const hooks=[0,1,2].map(i=>{const ids=pickCast(2+(i%2)),tp=fresh('topic',Object.keys(LE.TOPICS)),set=R.pick(LE.Improv.sets);return{k:'abc'[i],ids,tp,set,t:ids.map(name).join(' and ')+', about '+LE.TOPICS[tp].n[0],sub:'at '+LE.SETS[set]}});
@@ -155,7 +159,9 @@ LE.startEpisode=function(S,opts){
    yield{t:'save'}}}
  /* the crew's recurring segments: sesh, facetime, campaign, job, feud */
  const CREW=['brick','zeke','june','gary','glenn','mort'],CO={fixed:CREW,noRiff:true};
- function*segment(k,card){S.segs[k]=(S.segs[k]||0)+1;
+ function*segment(k,card){S.segs[k]=(S.segs[k]||0)+1;E.vars.jm=fresh('jm',LE.JMEANS);
+  {const X=LE.SEGX&&LE.SEGX[k];if(X){const b=X(ctx);if(card&&b.card)yield{t:'card',kind:'act',title:b.card[0],sub:b.card[1]};yield*scene(b.scene,{fixed:LE.CAST_IDS.concat(['sav']),noRiff:true});
+    if(b.chain)yield*run(LE.Improv.chain(ctx,b.chain.ids,x=>x,b.chain.opt),{noRiff:true});if(b.then){S.pass=b.pass||{};yield*segment(b.then,false)}return}}
   if(k==='feud'){yield*feudScene();const rk=relKey('glenn','mort');S.rel[rk]=Math.max(-5,(S.rel[rk]||0)-1);return}
   if(k==='sesh'){if(card)yield{t:'card',kind:'act',title:'MEANWHILE',sub:'somebody found the torch'};const set=R.pick(['van','living','basement','lantern','kitchen','dispensary','lot','van']);
    yield*scene({set,on:['brick','zeke','june'],mode:'sesh',label:'INT. '+LE.SETS[set]+' - A SESH',do:ritual(['brick','zeke','june']).concat(fresh('sesh',LE.SESH))},CO);yield*run(LE.Improv.chain(ctx,['brick','zeke','june'],x=>x,{n:4,after:'brick',first:'assert',open:true}),{noRiff:true});const rk=relKey('brick','zeke');S.rel[rk]=Math.min(5,(S.rel[rk]||0)+1);return}
@@ -200,7 +206,7 @@ LE.startEpisode=function(S,opts){
   yield*booth(LE.BOOTH.open);
   if(S.log.length&&R.chance(.75)){const l=S.log[S.log.length-1];E.script.push({k:'note',text:'PREVIOUSLY: '+l.t});yield{t:'card',kind:'prev',title:'PREVIOUSLY ON '+LE.TITLE,sub:l.t}}
   /* ----- cold open ----- */
-  E.coldSeg=R.chance(.5)?R.pick(['sesh','job','ft']):null;
+  E.coldSeg=R.chance(.55)?R.pick(['sesh','job','ft','idea','game']):null;
   if(E.coldSeg)yield*segment(E.coldSeg,false);else
   {const two=R.shuffle(TALK).slice(0,2);E.roles.x=two[0];E.roles.y=two[1];const cd=fresh('cold',LE.COLD);yield*scene({set:cd.set,on:['x','y'],do:cd.do},o)}
   E.script.push({k:'title',text:'"'+E.title+'"'});
@@ -224,8 +230,9 @@ LE.startEpisode=function(S,opts){
   yield{t:'card',kind:'guest',title:'SPECIAL GUEST STAR',sub:G.name+' · '+G.tag};
   yield*scene({set:G.bit.set,on:['pal','g'],do:G.bit.do},{inVoice:['g']});
   {const sb=sceneBooth();yield*booth(sb.ok,sb.ex)}
-  {let ks=['feud','ft','camp','job','sesh'].filter(k=>k!==E.coldSeg);for(let n=0;n<2;n++){if(n===0&&(yield*trigger()))continue;const k=R.weighted(ks,x=>1/(1+(S.segs[x]||0)));ks=ks.filter(x=>x!==k);yield*segment(k,true)}}
+  {let ks=['feud','ft','camp','job','sesh','idea','game'].filter(k=>k!==E.coldSeg);for(let n=0;n<2;n++){if(n===0&&(yield*trigger()))continue;const k=R.weighted(ks,x=>1/(1+(S.segs[x]||0)));ks=ks.filter(x=>x!==k);yield*segment(k,true)}}
   /* ----- act two ----- */
+  if(!S.segs.sav&&S.ep>=2||R.chance(.22))yield*segment('sav',true);
   yield{t:'card',kind:'act',title:'ACT TWO',sub:E.title};
   {const br=fresh('bridge',LE.BRIDGE),why=fill(r1.o.why||'did that'),set=R.pick(['living','kitchen','diner','gutter','laundry','basement','lantern','lot','dispensary','church','cemetery'].filter(x=>x!==E.set));
    yield*scene({set,on:['lead','foil'],do:br.map(l=>l.replace('{why}',why)).concat(['?riff lead take'])},o);

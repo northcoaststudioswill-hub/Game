@@ -14,7 +14,7 @@ const LE=globalThis.LE,A=LE.Audio={on:true,voice:'speech',ctx:null,broken:false,
 const F='Samantha|Karen|Moira|Tessa|Victoria|Kathy|Fiona|Susan|Zira|Hazel|Allison|Ava|Serena|Nicky|Catherine|Martha|Aria|Jenny|Michelle|Sonia|Libby|Female|Flo|Sandy|Shelley|Google US English',
  M='Daniel|Alex|Fred|Rishi|Ralph|Albert|David|Mark|George|Aaron|Arthur|Gordon|Oliver|Tom|Lee|Bruce|Guy|Ryan|Eric|Male|Eddy|Reed|Rocko|Junior|Grandpa';
 LE.VP={
- zeke:{g:'m',want:'Aaron|Alex|Tom|Guy|Mark'},june:{g:'f',want:'Samantha|Ava|Allison|Aria|Jenny|Zira'},brick:{g:'m',want:'Bruce|Reed|Eddy|David|Fred'},gary:{g:'m',want:'Ralph|Albert|Rocko|George'},
+ sav:{g:'m',want:'Evan|Nathan|Alex|Daniel|Tom'},zeke:{g:'m',want:'Aaron|Alex|Tom|Guy|Mark'},june:{g:'f',want:'Samantha|Ava|Allison|Aria|Jenny|Zira'},brick:{g:'m',want:'Bruce|Reed|Eddy|David|Fred'},gary:{g:'m',want:'Ralph|Albert|Rocko|George'},
  beef:{g:'x',want:'Bad News|Bahh|Albert|Ralph'},cache:{g:'x',want:'Zarvox|Trinoids|Fred|Junior'},glenn:{g:'m',want:'Arthur|Daniel|Gordon|George|UK English Male|Oliver'},trish:{g:'f',want:'Kathy|Nicky|Michelle|Susan|Victoria'},
  vern:{g:'m',want:'Fred|Albert|Ralph|Mark'},desmond:{g:'m',want:'Rishi|Tom|Lee|Eric'},volt:{g:'m',want:'Junior|Eddy|Ryan|Guy'},linda:{g:'f',want:'Moira|Fiona|Tessa|Hazel|Serena|UK English Female|Karen'},
  hank:{g:'m',want:'Grandpa|Ralph|Bruce'},piper:{g:'f',want:'Flo|Sandy|Shelley|Karen'},merv:{g:'x',want:'Cellos|Bad News|Ralph'},soggy:{g:'x',want:'Bubbles|Bahh|Albert'},todd:{g:'m',want:'Reed|Tom|Ryan'},pappy:{g:'m',want:'Grandpa|Albert'},
@@ -62,6 +62,8 @@ A.tick=function(){tone(660,.03,'sine',.03)};
 A.pick=function(){tone(520,.07,'triangle',.07,780)};
 /* ---------- the sounds of people doing things ---------- */
 A.fxs=function(k){if(!live())return;
+ if(k==='glitch'){for(let i=0;i<11;i++)tone(110+Math.random()*1500,.05,'square',.045,0,i*.075+Math.random()*.03);noise(.5,.04,3200,.7,'highpass',x=>1-x,.1);return}
+ if(k==='chord'||k==='chorddown'){[0,4,7,12].forEach((n,i)=>tone(262*Math.pow(2,n/12)*(k==='chord'?1:.5),1.6,'sine',.05,0,i*.08));return}
  if(k==='torch'){noise(1.1,.07,5200,.6,'highpass',x=>Math.min(1,x*8)*(1-x*.3))}
  else if(k==='bubble'){for(let i=0;i<14;i++)tone(140+Math.random()*120,.07,'sine',.07,90+Math.random()*60,.2+i*.085);noise(1.1,.05,900,.8,'lowpass',x=>x>.62?(1-x)*2.4:0,0)}
  else if(k==='cough'){for(let i=0;i<3;i++)noise(.11,.16,700,.9,'bandpass',x=>1-x,i*.17)}

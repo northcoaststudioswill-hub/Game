@@ -140,6 +140,16 @@ Two of these run in the middle of every episode, and half the cold opens are one
 - **Campaign**: the Mayor has a new plan and an election in a few days, every time. Zeke runs the campaign and has to get the whole town to vote for him. Mort drops in to say he loses.
 - **On the job**: Brick and Gary on a Drain Daddies call at the most disgusting house in town, talking shit about whoever owns it. The owner is drawn from the whole cast, it costs Brick a point with them, and it makes the news.
 
+## Deeper into the crew (Nov 28)
+
+Lives in `src/deep.js`.
+
+- **The J.** Brick calls Zeke, Mort and the Mayor "a J" (the source line: "You're such a J. Love you, bro. Still a J." and "stop J-lighting me"). It is only ever the letter. Nobody knows what it stands for, and Brick gives a different answer every time he is asked (`LE.JMEANS`). `LE.TO['a>b']` holds lines one person only says to one other person; the three of them each have their own comebacks.
+- **Brick.** "I supervise." Gary does the work. A new segment, BRICK HAS AN IDEA, runs one of 18 business ideas (`LE.IDEAS`: the pitch, the attempt, how it fails, how it works). About one in three works. The record is kept in `S.town.brick` and shown on the town page. The Rat Race, Three Cups and the Dad Pit use the bookie's own lines from Guttercrown.
+- **The game.** Zeke is always making a game. Segment PATCH NOTES: he pushes patch 0.N (`LE.PATCHES`), the picture tears, something in the town breaks, and whoever is there says "stop fucking with the game" and calls him an idiot in their own voice (`LE.GAMESTOP`, `LE.GAMEDUMB`). The couch can fire it mid-scene with ZEKE PATCHES THE GAME.
+- **Sav.** Taken whole from Grok Fable Astra, name included: a real estate agent who makes music on the side, the only normal person. When somebody is alone a warm light comes down, the colours calm, and he says the place is fried, using the town's real numbers (elections held, swear jar, Brick's record, patch number). He plays the next track of his seven-track tape, then leaves for a showing at three, or because it got loud. He is not on the cast page.
+- Four more improv topics (the game, Brick's ideas, the J, the guy in the light), plus more sesh, FaceTime, feud, job and booth lines about all of it.
+
 ## Character layers
 
 Each regular is now several codex characters folded into one, so they have more to draw on. `src/layers.js` holds the added lines.
