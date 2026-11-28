@@ -370,6 +370,12 @@ From the `second-chance/` folder, after building (needs Node and Playwright):
 | `node tests/shot.js <dir> 1280 640 tests/steps_wet.js` | Puddles, Otis's breath, and the lightning flash by number |
 | `node tests/shot.js <dir> 1280 640 tests/steps_fx.js` | Screenshots of the powers, finisher, dodge, lock-on, second chance, pause |
 
+## Releasing
+
+Every pushed version also goes to the game's own Claude link and to the North Coast Arcade. The steps are in
+[RELEASE.md](RELEASE.md); `tools/arcade.py` stages the arcade update from the arcade's own records, so only this
+game changes there.
+
 ## What was and was not tested (Nov 28 2026, v0.9)
 
 Tested, by script, in headless Chromium:
