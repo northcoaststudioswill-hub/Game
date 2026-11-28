@@ -1,0 +1,153 @@
+// Starhaven — figures with depth. A character is a small skeleton in three dimensions, turned a little toward the
+// eye, and built of rounded volumes (limbs, a chest, a head) that are each shaded as a round thing under one light.
+// Nothing here is a sprite: every frame is posed from joint angles, so people turn through the front, twist at the
+// waist when they strike, and their near and far limbs part as they move.
+//
+// Body space: X forward (the way they face), Y down (feet at 0, up is negative), Z toward their right side, which
+// is the near side when they face screen-right. Angles as elsewhere: 0 points down, negative swings forward.
+(function (SH) {
+  const B = SH.body3 = {};
+  const LX = -0.5, LY = -0.86;                 // toward the light, on screen: above and a little behind the eye's left
+  const cache = new Map();
+  const sh = (c, k) => { const key = c + k; let v = cache.get(key); if (!v) { v = SH.shade(c, k); cache.set(key, v); } return v; };
+  const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+  const mul = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
+  const rotY = (v, a) => { const c = Math.cos(a), s = Math.sin(a); return [v[0] * c - v[2] * s, v[1], v[0] * s + v[2] * c]; };
+  B.proj = (P, yaw) => { const c = Math.cos(yaw), s = Math.sin(yaw); return [P[0] * c - P[2] * s, P[1], P[0] * s + P[2] * c]; };
+
+  // ---- volumes: each is drawn as a round thing under one light, with a thin dark edge so limbs part from the body
+  function drawCap(g, v) {
+    const ax = v.a[0], ay = v.a[1], bx = v.b[0], by = v.b[1], ra = v.ra, rb = v.rb;
+    let dx = bx - ax, dy = by - ay; const L = Math.hypot(dx, dy) || 0.001; dx /= L; dy /= L;
+    const nx = -dy, ny = dx, lit = (nx * LX + ny * LY) >= 0 ? 1 : -1, R = Math.max(ra, rb), mx = (ax + bx) / 2, my = (ay + by) / 2, c = v.col;
+    const gr = g.createLinearGradient(mx - nx * R * lit, my - ny * R * lit, mx + nx * R * lit, my + ny * R * lit);
+    gr.addColorStop(0, sh(c, 0.48)); gr.addColorStop(0.28, sh(c, 0.78)); gr.addColorStop(0.6, c); gr.addColorStop(0.86, sh(c, 1.32)); gr.addColorStop(1, sh(c, 1.1));
+    const ang = Math.atan2(dy, dx);
+    g.beginPath(); g.arc(ax, ay, ra, ang + Math.PI / 2, ang + Math.PI * 1.5);
+    if (v.o && v.o.flat) { g.lineTo(bx - nx * rb, by - ny * rb); g.lineTo(bx + nx * rb, by + ny * rb); }   // cloth ends in a cut hem, not a round end
+    else g.arc(bx, by, rb, ang - Math.PI / 2, ang + Math.PI / 2);
+    g.closePath();
+    g.fillStyle = gr; g.fill(); g.strokeStyle = 'rgba(10,8,24,0.5)'; g.lineWidth = 0.4; g.stroke();
+    if (v.o && v.o.band) for (const [u, w, col] of v.o.band) {   // a band round the limb (a cuff, a belt, a wrap)
+      const px = ax + (bx - ax) * u, py = ay + (by - ay) * u, r = ra + (rb - ra) * u + 0.15;
+      g.strokeStyle = col; g.lineWidth = w; g.lineCap = 'butt'; g.beginPath(); g.moveTo(px - nx * r, py - ny * r); g.lineTo(px + nx * r, py + ny * r); g.stroke();
+      g.strokeStyle = 'rgba(255,255,255,0.35)'; g.lineWidth = w * 0.3; g.beginPath(); g.moveTo(px + nx * r * lit * 0.3, py + ny * r * lit * 0.3); g.lineTo(px + nx * r * lit, py + ny * r * lit); g.stroke();
+    }
+  }
+  function drawBall(g, v) {
+    const cx = v.c[0], cy = v.c[1], r = v.r, ry = v.ry, c = v.col;
+    const gr = g.createRadialGradient(cx + LX * r * 0.42, cy + LY * ry * 0.42, r * 0.08, cx, cy, r * 1.12);
+    gr.addColorStop(0, sh(c, 1.36)); gr.addColorStop(0.42, c); gr.addColorStop(1, sh(c, 0.5));
+    g.beginPath(); g.ellipse(cx, cy, r, ry, v.rot || 0, 0, 6.2832); g.fillStyle = gr; g.fill();
+    g.strokeStyle = 'rgba(10,8,24,0.5)'; g.lineWidth = 0.4; g.stroke();
+  }
+  // The list a figure is built into. Everything is added in body space and projected here.
+  function Build(yaw) {
+    const L = [];
+    const P = p => B.proj(p, yaw);
+    return {
+      L, P,
+      cap(a, b, ra, rb, col, o) { const A = P(a), Bq = P(b); L.push({ k: 0, a: A, b: Bq, ra, rb, col, o, d: (A[2] + Bq[2]) / 2 + ((o && o.bias) || 0) }); },
+      ball(c, r, col, o) { const C = P(c); L.push({ k: 1, c: C, r, ry: (o && o.ry) || r, rot: o && o.rot, col, d: C[2] + ((o && o.bias) || 0) }); },
+      fn(d, fn) { L.push({ k: 2, d, fn }); },
+      draw(g) { L.sort((u, v) => u.d - v.d); for (const v of L) { if (v.k === 0) drawCap(g, v); else if (v.k === 1) drawBall(g, v); else v.fn(g); } },
+    };
+  }
+
+  // a limb of two bones in body space: returns the joint and the end
+  function limb(root, a1, a2, l1, l2, out, tw) {
+    const d1 = rotY([-Math.sin(a1) * Math.cos(out), Math.cos(a1) * Math.cos(out), Math.sin(out)], tw || 0);
+    const d2 = rotY([-Math.sin(a1 + a2) * Math.cos(out * 0.5), Math.cos(a1 + a2) * Math.cos(out * 0.5), Math.sin(out * 0.5)], tw || 0);
+    const mid = add(root, mul(d1, l1)); return [mid, add(mid, mul(d2, l2)), d2];
+  }
+
+  // ---------------------------------------------------------------- the figure
+  // F: { K: proportions, pal: colours, and optional costume hooks }. S: the pose (as wren.js and actors.js make them).
+  // o: { yaw, twist, headYaw, t, blink, mouth, itemN(g, ang), itemF(g, ang) }.
+  B.draw = function (g, F, S, o) {
+    const K = F.K, pal = F.pal, yaw = o.yaw, tw = o.twist || 0, bd = Build(yaw), t = o.t || 0;
+    const lean = S.lean || 0, up = [Math.sin(lean), -Math.cos(lean), 0], fwd = [Math.cos(lean), Math.sin(lean), 0];
+    const hip = [(S.ox || 0) + (S.hipX || 0), -(K.thigh + K.shin) + (S.crouch || 0) + (S.hipY || 0) + (K.sink || 0), 0];
+    const chest = add(hip, mul(up, K.torso)), side = rotY([0, 0, 1], tw);
+    const J = { hip, chest, up, fwd, side, yaw, tw, t, S, K, pal, bd };
+    // legs (or a robe)
+    const legs = [];
+    if (!K.robe) for (const [sgn, ang, far] of [[1, S.legF, false], [-1, S.legB, true]]) {
+      const root = add(hip, [0, 0, sgn * K.hipW]), [knee, ankle, d2] = limb(root, ang[0], ang[1], K.thigh, K.shin, sgn * 0.05, 0);
+      const lc = far ? sh(pal.legs, 0.82) : pal.legs, bc = far ? sh(pal.boots, 0.8) : pal.boots;
+      bd.cap(root, knee, K.legR[0], K.legR[1], lc);
+      bd.cap(knee, ankle, K.legR[1], K.legR[2], lc);
+      const bootTop = add(knee, mul(d2, K.shin * (1 - K.boot)));
+      bd.cap(bootTop, ankle, K.legR[1] * 0.98 + 0.25, K.legR[2] + 0.35, bc, { bias: 0.05, band: F.bootBand ? [[0.02, 0.9, F.bootBand]] : null });
+      const fd = [d2[1], -d2[0], 0];                         // the foot points where the shin's front faces
+      bd.cap(add(ankle, [-0.4, -K.legR[2] * 0.6, 0]), add(add(ankle, mul(fd, K.foot)), [0, -K.legR[2] * 0.45, 0]), K.legR[2] + 0.3, K.legR[2] * 0.85, bc, { bias: 0.06 });
+      if (F.knee && !far) bd.ball(add(knee, [0.7, 0, sgn * 0.4]), K.legR[1] + 0.55, F.knee, { bias: 0.1 });
+      legs.push({ root, knee, ankle });
+    }
+    J.legs = legs;
+    // pelvis, belly, chest: three rounded masses, the chest turned by the twist
+    bd.ball(hip, K.pelvisR, pal.hips || pal.top, { ry: K.pelvisR * 0.85 });
+    bd.cap(hip, add(hip, mul(up, K.torso * 0.55)), K.waistR + 0.3, K.waistR, pal.top);
+    bd.cap(add(hip, mul(up, K.torso * 0.5)), add(hip, mul(up, K.torso * 0.86)), K.waistR, K.chestR, pal.top, { bias: 0.02 });
+    if (F.skirt) { const s = F.skirt; bd.cap(add(hip, mul(up, s.top || 0)), add(hip, add(mul(up, -s.len), [s.back || 0, 0, 0])), s.r0, s.r1, s.col || pal.top, { flat: true, bias: s.bias != null ? s.bias : 0.03, band: s.hem ? [[0.96, 0.8, s.hem]] : null }); }
+    if (F.belt) bd.cap(add(hip, mul(up, K.torso * 0.16)), add(hip, mul(up, K.torso * 0.22)), K.waistR + 0.55, K.waistR + 0.5, F.belt, { bias: 0.2 });
+    // arms: the near one and the far one, their roots carried round by the twist
+    const arms = [];
+    for (const [sgn, ang, far] of [[1, S.armF, false], [-1, S.armB, true]]) {
+      const root = add(add(chest, mul(side, sgn * K.shW)), mul(up, -1.2));
+      const [elbow, wrist, d2] = limb(root, lean + ang[0], ang[1], K.upper, K.fore, sgn * (K.armOut != null ? K.armOut : 0.14), tw);
+      const ac = far ? sh(pal.sleeve || pal.top, 0.8) : (pal.sleeve || pal.top), fc = far ? sh(pal.fore || pal.sleeve || pal.top, 0.8) : (pal.fore || pal.sleeve || pal.top);
+      bd.ball(root, K.armR[0] + 0.25, ac, { bias: sgn * 0.01 });
+      bd.cap(root, elbow, K.armR[0], K.armR[1], ac);
+      bd.cap(elbow, wrist, K.armR[1] + (K.cuff || 0) * 0.3, K.armR[2] + (K.cuff || 0), fc, { band: F.wristBand ? [[0.1, 0.55, F.wristBand], [0.9, 0.55, F.wristBand]] : null });
+      if (!F.noHands) bd.ball(add(wrist, mul(d2, K.armR[2] * 0.9)), K.armR[2] + 0.35, far ? sh(pal.skin, 0.82) : pal.skin, { bias: 0.02 });
+      if (F.pauldron && (!far || F.pauldron === 'both')) bd.ball(add(root, add(mul(up, 0.9), mul(side, sgn * 0.5))), K.armR[0] + 1.15, far ? sh(F.pauldronCol, 0.8) : F.pauldronCol, { ry: K.armR[0] + 0.5, bias: sgn * 0.3 });
+      const hand = add(wrist, mul(d2, K.armR[2] * 1.2)), hp = bd.P(hand), wp = bd.P(wrist), ep = bd.P(elbow);
+      const item = far ? o.itemF : o.itemN;
+      if (item) bd.fn(hp[2] + 0.4, gg => { gg.save(); gg.translate(hp[0], hp[1]); item(gg, Math.atan2(wp[1] - ep[1], wp[0] - ep[0])); gg.restore(); });
+      arms.push({ root, elbow, wrist, hand, far });
+    }
+    J.arms = arms;
+    // neck and head
+    const neckTop = add(chest, mul(up, K.neck)), hc = add(add(neckTop, mul(up, K.headR * 0.82)), mul(fwd, K.headR * 0.14));
+    bd.cap(add(chest, mul(up, -0.6)), neckTop, K.neckR + 0.2, K.neckR, sh(pal.skin, 0.86));
+    const hyaw = yaw + tw * 0.6 + (o.headYaw || 0), R = K.headR, Hc = bd.P(hc), pitch = (S.head || 0);
+    J.hc = hc; J.Hc = Hc; J.hyaw = hyaw;
+    bd.ball(hc, R, pal.skin, { ry: R * 1.06 });
+    // a point on the head, by how far round from the front (toward the near side is positive) and how far down
+    const onHead = (al, p, k) => { const cp = Math.cos(p + pitch), X = cp * Math.cos(al), Z = cp * Math.sin(al), Y = Math.sin(p + pitch) * 1.06; return [Hc[0] + (X * Math.cos(hyaw) - Z * Math.sin(hyaw)) * R * (k || 1), Hc[1] + Y * R * (k || 1), X * Math.sin(hyaw) + Z * Math.cos(hyaw)]; };
+    J.onHead = onHead;
+    // hair: rounded masses set on the skull in the head's own space, so it turns with the head
+    for (const h of F.hair || []) { const q = onHead(h.al, h.p, h.k); bd.L.push({ k: 1, c: [q[0], q[1], 0], r: h.r * R, ry: (h.ry || h.r) * R, rot: 0, col: h.col || pal.hair, d: Hc[2] + q[2] * R * (h.k || 1) + (h.bias || 0) }); }
+    bd.fn(Hc[2] + R * 1.5, gg => face(gg, F, J, o));
+    if (F.extra) F.extra(bd, J, o);
+    bd.draw(g);
+    return J;
+  };
+
+  // The face, laid on the head where the head's turn puts it: features narrow as they turn away, and vanish behind.
+  function face(g, F, J, o) {
+    const pal = F.pal, R = J.K.headR, on = J.onHead, skD = sh(pal.skin, 0.8);
+    const feat = (al, p, fn) => { const q = on(al, p); if (q[2] > 0.06) fn(q[0], q[1], Math.min(1, q[2] * 1.25)); };
+    // the ear, on the near side
+    feat(1.62, 0.02, (x, y, k) => { g.fillStyle = sh(pal.skin, 0.9); g.beginPath(); g.ellipse(x, y, 0.9 * k + 0.3, 1.5, 0, 0, 6.3); g.fill(); g.fillStyle = skD; g.fillRect(x - 0.2, y - 0.6, 0.5, 1.2); });
+    if (F.noFace) return;
+    // the nose: a small wedge standing off the front of the face
+    { const q = on(0, 0.18), tip = on(0, 0.2, 1.2); if (q[2] > -0.5) { g.fillStyle = skD; g.beginPath(); g.moveTo(q[0], q[1] - 1.1); g.lineTo(tip[0], tip[1] + 0.3); g.lineTo(q[0] - 0.2, q[1] + 0.9); g.fill(); } }
+    for (const sgn of [1, -1]) feat(sgn * 0.44, -0.12, (x, y, k) => {
+      const w = 1.45 * k + 0.1;
+      g.strokeStyle = pal.brow || pal.hair; g.lineWidth = F.browW || 0.7; g.beginPath(); g.moveTo(x - w, y - 2.0 + (F.browTilt || 0) * sgn); g.lineTo(x + w, y - 2.15 - (F.browTilt || 0) * sgn); g.stroke();
+      if (o.blink) { g.strokeStyle = sh(pal.skin, 0.5); g.lineWidth = 0.55; g.beginPath(); g.moveTo(x - w, y); g.lineTo(x + w, y); g.stroke(); return; }
+      g.fillStyle = '#ffffff'; g.beginPath(); g.ellipse(x, y, w, 1.15, 0, 0, 6.3); g.fill();
+      const look = (o.look || 0) * k;
+      g.fillStyle = pal.eye; g.beginPath(); g.ellipse(x + 0.3 * k + look, y, Math.min(w, 0.95), 0.95, 0, 0, 6.3); g.fill();
+      g.fillStyle = '#12101e'; g.beginPath(); g.ellipse(x + 0.4 * k + look, y, Math.min(w * 0.6, 0.45), 0.45, 0, 0, 6.3); g.fill();
+      g.fillStyle = '#ffffff'; g.fillRect(x + 0.5 * k + look, y - 0.65, 0.42, 0.42);
+      g.strokeStyle = pal.lash || '#2a1c18'; g.lineWidth = 0.5; g.beginPath(); g.moveTo(x - w - 0.1, y - 0.5); g.quadraticCurveTo(x, y - 1.55, x + w + 0.1, y - 0.6); g.stroke();
+    });
+    feat(0.5, 0.36, (x, y, k) => { g.globalAlpha = 0.26; g.fillStyle = '#ff7a8a'; g.beginPath(); g.ellipse(x, y, 1.5 * k, 0.9, 0, 0, 6.3); g.fill(); g.globalAlpha = 1; });
+    if (F.freckles && o.freckles) for (const [al, p] of [[0.2, 0.26], [0.36, 0.32], [0.52, 0.27], [0.3, 0.4], [0.62, 0.38], [-0.2, 0.28]]) feat(al, p, (x, y) => { g.fillStyle = '#ffe9a8'; g.fillRect(x - 0.25, y - 0.25, 0.5, 0.5); });
+    if (!F.beard) feat(0.1, 0.62, (x, y, k) => { if (o.mouth) { g.fillStyle = '#3a1418'; g.beginPath(); g.ellipse(x, y + 0.2, 1.0 * k + 0.2, 0.8, 0, 0, 6.3); g.fill(); } else { g.fillStyle = pal.lips || sh(pal.skin, 0.6); g.fillRect(x - 0.9 * k - 0.1, y - 0.2, 1.8 * k + 0.2, 0.5); } });
+  }
+  B.Build = Build; B.limb = limb; B.add = add; B.mul = mul; B.rotY = rotY; B.sh = sh;
+})(window.SH = window.SH || {});

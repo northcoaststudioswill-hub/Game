@@ -125,6 +125,22 @@ The interface is made of the same things as the world: **cut stone, inlaid line,
 - **Things move a little, always:** grass in the wind, banners, Wren's idle habits.
 - A slow device falls back to native size by itself.
 
+## 7b. Figures with depth (v0.11.0)
+
+Will asked for characters that look three-dimensional in the 2D world, and animation instead of sprite art.
+
+- **`src/body3.js`** is the figure engine. A character is a small skeleton in three dimensions, turned a little
+  toward the eye, built of rounded volumes each shaded under one light, sorted by depth. The face is laid on the
+  head where the head's turn puts it, so features narrow as they turn away.
+- Because it is posed from joint angles every frame, a figure **turns through the front**, **twists at the waist**
+  to wind up and throw a cut, and its near and far limbs part as it moves.
+- A figure is data: proportions (`K`), colours (`pal`), a skirt or robe, bands, hair masses, and an `extra` hook for
+  what is theirs alone (a cloak, a mantle, a shield, a beard).
+- **The bow** is held by one rule: limbs upright, belly toward the way she faces. It no longer turns with her arm.
+- Wren, Caelum, Garrick and Iris are figures. The old flat rigs for them remain in the code as the fallback.
+- Known weakness: simple volumes make people a little toy-like. Next is costume shaping (panels, folds, proper
+  hands) on top of the same skeleton.
+
 ## 8. How it is organised in code
 
 - `src/actors.js`: the actor system. One definition per character: skeleton proportions, palette, costume layers,

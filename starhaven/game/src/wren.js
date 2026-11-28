@@ -17,7 +17,7 @@
   const mix = (A, B, k) => { const o = {}; for (const key in A) { const a = A[key], b = B[key] !== undefined ? B[key] : a; o[key] = Array.isArray(a) ? [lerp(a[0], b[0], k), lerp(a[1], b[1], k)] : typeof a === 'number' ? lerp(a, b, k) : (k < 0.5 ? a : b); } return o; };
 
   // ---------------------------------------------------------------- poses
-  const BASE = { grip: 0, lean: 0, crouch: 0, ox: 0, legF: [0.06, 0], legB: [-0.08, 0.05], armF: [-0.2, -0.35], armB: [0.28, -0.2], cloak: 0, lift: 0, sx: 1, sy: 1 };
+  const BASE = { yaw: 0.52, twist: 0, hyaw: 0.12, grip: 0, lean: 0, crouch: 0, ox: 0, legF: [0.06, 0], legB: [-0.08, 0.05], armF: [-0.2, -0.35], armB: [0.28, -0.2], cloak: 0, lift: 0, sx: 1, sy: 1 };
   const P = (o) => Object.assign({}, BASE, o);
   const POSES = {
     rise: P({ legF: [-0.9, 1.1], legB: [0.35, 0.7], armF: [-2.3, -0.3], armB: [1.0, -0.4], lift: 4, sx: 0.93, sy: 1.08 }),
@@ -46,6 +46,10 @@
          P({ lean: -0.18, legF: [0.25, 0.1], legB: [-0.3, 0.7], armF: [-3.05, 0], armB: [1.1, -0.2], sx: 0.92, sy: 1.1, lift: 5 })],
   };
 
+  // how the body turns in depth for each move: wound back before a cut and thrown through it; side-on in a dash
+  for (const k in SWINGS) { SWINGS[k][0].twist = -0.55; SWINGS[k][1].twist = 0.62; SWINGS[k][1].yaw = 0.4; }
+  SWINGS.down[0].twist = SWINGS.down[1].twist = 0; SWINGS.thrust[0].twist = -0.3; SWINGS.thrust[1].twist = 0.25; SWINGS.thrust[0].yaw = SWINGS.thrust[1].yaw = 0.16;
+  POSES.dash.yaw = 0.14; POSES.wall.yaw = 0.3; POSES.wall.hyaw = 0.5; POSES.bow.yaw = 0.16; POSES.bow.twist = 0.55; POSES.bow.hyaw = -0.35; POSES.hurt.twist = -0.3; POSES.cast.twist = 0.4; POSES.charge.twist = -0.3; POSES.fall.yaw = 0.62; POSES.rise.yaw = 0.42;
   W.poseOf = function (p) {
     if (p.dashT > 0 && !(p.swing && p.swing.kind === 'thrust')) return 'dash';
     if (p.stun > 0) return 'hurt';
@@ -66,7 +70,7 @@
       const sp = Math.min(1, Math.abs(p.vx) / 3.2), sw = 0.55 + 0.45 * sp;   // a walk at low speed, a full run at speed
       // each leg: the thigh swings; the knee folds as the leg comes forward and straightens to meet the ground
       const leg = (sn, cs) => [sn * 0.95 * sw - 0.08, 0.12 + Math.max(0, -cs) * 1.25 * sw + Math.max(0, cs) * 0.25];
-      return P({ lean: 0.08 + 0.12 * sp, crouch: 0.4 + Math.abs(c) * 1.5 * sw, legF: leg(s, c), legB: leg(-s, -c),
+      return P({ yaw: 0.36, twist: s * 0.26 * sw, hyaw: 0.05 - s * 0.1 * sw, lean: 0.08 + 0.12 * sp, crouch: 0.4 + Math.abs(c) * 1.5 * sw, legF: leg(s, c), legB: leg(-s, -c),
         // arms pump close to the body, elbows bent; the blades lie back along her forearms (grip 1) so they do not wave about
         armF: [-s * 0.5 * sw + 0.1, -1.25 - 0.25 * Math.max(0, s)], armB: [s * 0.5 * sw + 0.25, -1.25 - 0.25 * Math.max(0, -s)], grip: 1, cloak: 0.25 + 0.5 * sp, lift: Math.abs(s) * 1.5 * sp });
     }
@@ -77,7 +81,7 @@
       const b = Math.sin(a.t * 0.06), b2 = Math.sin(a.t * 0.023), sway = Math.sin(a.t * 0.017);
       const beat = (period, len, off) => { const u = ((a.t + off) % period + period) % period; if (u > len) return 0; const k = Math.min(1, Math.min(u, len - u) / (len * 0.25)); return k * k * (3 - 2 * k); };
       const edge = beat(660, 110, 300), roll = beat(660, 70, 80), sky = SH.game.mortal ? 0 : beat(660, 120, 520);
-      return P({ crouch: b * 0.6 + 0.6 + roll * 0.8, ox: sway * 0.7, lean: b2 * 0.012 - sky * 0.07 + edge * 0.03,
+      return P({ yaw: 0.6 + sway * 0.05, twist: b2 * 0.06 + roll * 0.2 - edge * 0.15, hyaw: 0.22 + Math.sin(a.t * 0.011) * 0.2 - edge * 0.35, crouch: b * 0.6 + 0.6 + roll * 0.8, ox: sway * 0.7, lean: b2 * 0.012 - sky * 0.07 + edge * 0.03,
         legF: [0.06 + sway * 0.05, 0.02], legB: [-0.08 + sway * 0.05, 0.05 + Math.max(0, -sway) * 0.12],
         armF: [-0.2 + b * 0.05 - edge * 1.0, -0.35 + b2 * 0.04 - edge * 0.85], armB: [0.28 - b * 0.05 + roll * 0.5, -0.2 - roll * 0.5],
         grip: edge * 0.5, cloak: 0.06 + b2 * 0.05 + sky * 0.08, lift: sky * 1.5, sy: 1 + b * 0.008 }); }
@@ -93,7 +97,7 @@
       if (!p.grounded && d.arc !== 'down' && d.arc !== 'thrust' && d.arc !== 'up') { pose.legF = [-0.9, 1.2]; pose.legB = [0.2, 0.9]; pose.crouch = 0; }
       return pose;
     }
-    if (name === 'bow') { const a = p.aim || 0; return Object.assign({}, POSES.bow, { armF: [-1.52 - a, 0], armB: [-1.0 - a * 0.85, -1.3], lean: -0.04 - a * 0.08 }); }
+    if (name === 'bow') { const a = p.aim || 0, pull = p.bowT > 8 ? 1 : 0; return Object.assign({}, POSES.bow, { armF: [-1.52 - a, 0], armB: [-1.25 - a * 0.85 + pull * 0.35, -1.5 - pull * 0.5], lean: -0.04 - a * 0.08 }); }   // the bow arm straight; the far hand at the string, drawn back to her cheek
     return POSES[name] || BASE;
   }
 
@@ -245,6 +249,61 @@
     g.restore();
   }
 
+  // ---------------------------------------------------------------- Wren as a figure with depth (body3.js)
+  // Compact and forward-weighted: a hunter. Below, leather and green wool. Starborn, dusk blue with star-steel
+  // at her shoulder, wrists and knees, and a cloak like a piece of the night.
+  function wrenFigure(mortal) {
+    const steel = '#8f96c0', steelL = '#dfe4f8', leather = '#6a4430', leatherL = '#a87a52';
+    const C = mortal ? MORTAL : LIT;
+    return {
+      K: { thigh: 9, shin: 9, torso: 13.4, neck: 1.5, headR: 5.0, upper: 6.4, fore: 6.3, hipW: 2.3, shW: 4.1, legR: [2.6, 2.05, 1.45], armR: [1.8, 1.5, 1.2], pelvisR: 4.0, waistR: 3.2, chestR: 4.3, neckR: 1.35, boot: 0.62, foot: 4.0, armOut: 0.16 },
+      pal: { skin: COL.skin, top: C.tunic, hips: C.tunicD, legs: COL.legs, boots: leather, hair: COL.hair, eye: mortal ? '#4a6a3a' : '#2f8f7a', sleeve: C.tunic, fore: mortal ? leather : steel, brow: COL.hairD, lips: '#c8806a' },
+      skirt: { top: 2.6, len: 5.4, r0: 4.0, r1: 5.7, col: C.tunic, hem: COL.gold }, belt: '#5a3e2a', bootBand: leatherL, wristBand: mortal ? leatherL : steelL,
+      knee: mortal ? null : steel, pauldron: !mortal, pauldronCol: steel, freckles: true, browW: 0.7,
+      hair: [
+        { al: 2.7, p: -0.95, k: 0.34, r: 1.0 },                               // the crown, behind and above the skull
+        { al: 0.7, p: -0.85, k: 0.74, r: 0.5, bias: 3 }, { al: -0.25, p: -0.92, k: 0.72, r: 0.5, bias: 3 },   // the fringe
+        { al: 1.45, p: -0.5, k: 0.72, r: 0.55, bias: 3, col: COL.hairD }, { al: 0.15, p: -1.25, k: 0.72, r: 0.6, bias: 3 },
+      ],
+      extra(bd, J, o) {
+        const S = J.S, t = J.t, up = J.up, fl = S.cloak || 0, lf = S.lift || 0, add = SH.body3.add, mul = SH.body3.mul, wav = Math.sin(t * 0.25) * fl * 2;
+        // the cloak: hung from both shoulders, falling behind her, lifting when she moves
+        const top = add(J.chest, [-2.2, 0.6, 0]), q = sgn => bd.P(add(top, mul(J.side, sgn * 3.9))), b = sgn => bd.P(add(top, [-(3.5 + fl * 9), 17 + lf - fl * 9 + wav * (sgn > 0 ? 1 : 0.6), sgn * (4.6 + fl * 1.5)]));
+        const a1 = q(1), a2 = q(-1), b1 = b(1), b2 = b(-1), mid = bd.P(add(top, [-(5 + fl * 10), 19 + lf - fl * 9 + wav, 0]));
+        bd.fn(Math.min(a1[2], a2[2], b1[2], b2[2]) - 2.5, g => {
+          const gr = g.createLinearGradient(a1[0], a1[1], mid[0], mid[1]); gr.addColorStop(0, C.cloakL); gr.addColorStop(0.3, C.cloak); gr.addColorStop(1, C.cloakD);
+          g.fillStyle = gr; g.beginPath(); g.moveTo(a1[0], a1[1]); g.quadraticCurveTo(b1[0] + 1.5, (a1[1] + b1[1]) / 2, b1[0], b1[1]); g.quadraticCurveTo(mid[0], mid[1] + 1.2, b2[0], b2[1]); g.quadraticCurveTo(b2[0] + 1.5, (a2[1] + b2[1]) / 2, a2[0], a2[1]); g.closePath(); g.fill();
+          g.strokeStyle = 'rgba(10,8,24,0.5)'; g.lineWidth = 0.4; g.stroke();
+          g.strokeStyle = C.cloakD; g.lineWidth = 0.5; g.beginPath(); g.moveTo((a1[0] + a2[0]) / 2, a1[1] + 1); g.quadraticCurveTo(mid[0] + 2, (a1[1] + mid[1]) / 2, mid[0], mid[1]); g.stroke();   // a fold down the middle
+          g.strokeStyle = mortal ? '#6a7ac0' : '#c8b8ff'; g.lineWidth = 0.7; g.beginPath(); g.moveTo(b1[0], b1[1]); g.quadraticCurveTo(mid[0], mid[1] + 1.2, b2[0], b2[1]); g.stroke();                    // the hem
+          if (!mortal) for (let i = 0; i < 8; i++) { const u = 0.15 + (i % 4) * 0.22, v = 0.2 + ((i * 5) % 7) / 9, tw2 = 0.4 + 0.6 * Math.abs(Math.sin(t * 0.05 + i * 1.9)); const x0 = a1[0] + (a2[0] - a1[0]) * v, x1 = b1[0] + (b2[0] - b1[0]) * v, y0 = a1[1] + (a2[1] - a1[1]) * v, y1 = b1[1] + (b2[1] - b1[1]) * v; g.globalAlpha = tw2; g.fillStyle = i % 2 ? '#fff6d8' : '#c8b8ff'; const sx = x0 + (x1 - x0) * u, sy = y0 + (y1 - y0) * u; g.fillRect(sx, sy, 0.7, 0.7); if (i % 3 === 0) { g.fillRect(sx - 0.6, sy + 0.2, 1.9, 0.3); g.fillRect(sx + 0.2, sy - 0.6, 0.3, 1.9); } }
+          g.globalAlpha = 1;
+        });
+        // the scarf at her throat, and the strap across her chest
+        bd.ball(add(J.chest, add(mul(up, 0.6), [1.2, 0, 0])), 2.5, COL.gold, { ry: 1.7, bias: 0.6 });
+        // the braid: a rope of knots from the back of her head, swinging behind; a ribbon on its end
+        const tail = fl * 3 + Math.sin(t * 0.2) * fl, root = add(J.hc, [-4.4, 0.8, 0.6]);
+        for (let i = 0; i < 6; i++) bd.ball(add(root, [-i * 1.5 - tail * 0.2 * i, i * 2.25 + lf * 0.22 * i - tail * 0.26 * i, 0.4 - i * 0.1]), 2.1 - i * 0.2, i % 2 ? COL.hairD : COL.hair, { bias: -0.2 });
+        bd.ball(add(root, [-7.6 - tail * 1.1, 13.3 + lf * 1.2 - tail * 1.5, 0]), 1.2, COL.gold, { bias: -0.2 });
+      },
+    };
+  }
+  let WF = { m: null, s: null };
+  function figure3(g, p, S, o, name) {
+    const mortal = SH.game.mortal; Object.assign(COL, mortal ? MORTAL : LIT);
+    const F = mortal ? (WF.m || (WF.m = wrenFigure(true))) : (WF.s || (WF.s = wrenFigure(false)));
+    const held = (gg, ang) => { gg.rotate(ang - Math.PI / 2 + (S.grip || 0) * 2.75); dagger(gg); };
+    const opt = { yaw: o.yaw, twist: S.twist, headYaw: S.hyaw, t: p.anim.t, blink: o.blink, freckles: !mortal, look: 0.15 };
+    if (o.bow) {
+      // THE BOW: its limbs stand upright and its belly faces the way she faces, whatever her arm is doing. At rest it
+      // is carried upright at her side; raised, it tilts with her aim. (It used to turn with her forearm, which laid
+      // it flat across her body when her arm hung down.)
+      opt.itemN = (gg) => { gg.rotate(-Math.PI / 2 - (name === 'bow' ? (p.aim || 0) : -0.12)); o.bow(gg); };
+    } else if (o.hand) opt.itemN = (gg, ang) => { gg.rotate(ang - Math.PI / 2); o.hand(gg); };
+    else if (o.blades) { opt.itemN = held; opt.itemF = held; }
+    SH.body3.draw(g, F, S, opt);
+  }
+
   function fireHand(size) { return g => { g.fillStyle = 'rgba(255,150,60,0.45)'; g.fillRect(-size, 0, size * 2, size * 2); g.fillStyle = '#ff8a3a'; g.fillRect(-size * 0.6, size * 0.3, size * 1.2, size * 1.2); g.fillStyle = '#ffe08a'; g.fillRect(-size * 0.25, size * 0.5, size * 0.6, size * 0.8); }; }
   function bowHand(pull) { return g => {
     const star = !SH.game.mortal && SH.game.can('fbow'), wood = star ? '#2a2440' : '#8a5a2a', woodL = star ? '#5a4f8a' : '#b8854a', tip = star ? '#dfe4f8' : '#e8d8b0';
@@ -304,17 +363,14 @@
     g.scale(SS, SS); g.translate(OX, OY); g.scale(sx, sy);
     const bowMode = SH.game.can('bow') && !SH.game.can('daggers');
     const o = { face: true, blink: name === 'idle' && a.t % 230 < 7, blades: !bowMode && name !== 'cast' && name !== 'charge' };
-    if (bowMode || (name === 'bow' && SH.game.can('fbow'))) o.hand = bowHand(p.bowT > 8);
+    if (bowMode || (name === 'bow' && SH.game.can('fbow'))) o.bow = bowHand(name === 'bow' && p.bowT > 8);
     if (name === 'cast') o.hand = fireHand(5);
     if (name === 'charge') o.hand = fireHand(3 + Math.min(6, p.chargeT / 6));
-    figure(g, p, S, o);
-    if (!gh) {   // form light over the whole figure: warm from above, cool shadow toward her feet, a rim on her leading edge
-      g.setTransform(SS, 0, 0, SS, 0, 0); g.globalCompositeOperation = 'source-atop';
-      const lg = g.createLinearGradient(0, OY - 46, 0, OY); lg.addColorStop(0, 'rgba(255,240,205,0.22)'); lg.addColorStop(0.5, 'rgba(255,240,205,0)'); lg.addColorStop(1, 'rgba(24,16,70,0.30)'); g.fillStyle = lg; g.fillRect(0, 0, 128, 116);
-      const rg = g.createLinearGradient(OX - 2, 0, OX + 12, 0); rg.addColorStop(0, 'rgba(200,214,255,0)'); rg.addColorStop(1, 'rgba(200,214,255,0.16)'); g.fillStyle = rg; g.fillRect(0, 0, 128, 116);
-      g.globalCompositeOperation = 'source-over';
-    }
-
+    // turning: she comes round through the front, not by flipping like a card
+    let yawT = S.yaw != null ? S.yaw : 0.52;
+    if (!gh) { if (a.fa == null || name === 'dash' || name === 'swing') a.fa = f; a.fa += (f - a.fa) * 0.34; if (Math.abs(f - a.fa) < 0.04) a.fa = f; const turn = 1 - Math.abs(a.fa); yawT += (Math.PI / 2 - yawT) * turn; a.drawF = a.fa >= 0 ? 1 : -1; }
+    o.yaw = yawT;
+    figure3(g, p, S, o, name);
     const m = mask.getContext('2d');
     m.globalCompositeOperation = 'source-over'; m.clearRect(0, 0, mask.width, mask.height); m.drawImage(cv, 0, 0);
     m.globalCompositeOperation = 'source-in';
@@ -323,7 +379,7 @@
     ctx.save();
     if (gh) ctx.translate(Math.round(x), Math.round(y)); else ctx.translate(x, y);
     ctx.imageSmoothingEnabled = true;
-    ctx.scale(f, 1);
+    ctx.scale(gh ? f : (a.drawF || f), 1);
     if (!gh && p.invuln > 0 && p.stun <= 0) ctx.globalAlpha = 0.5 + 0.4 * Math.abs(Math.sin(p.invuln * 0.3));   // safe after a hit: she shimmers, she does not vanish
     if (gh) { ctx.globalAlpha = 0.4 * gh.life / gh.max; ctx.drawImage(mask, -OX, -OY, 128, 116); }
     else {

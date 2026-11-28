@@ -26,6 +26,7 @@ ORDER = [
     'xp.js',         # experience, levels and their perks
     'stars.js',      # the Constellation: Starlight upgrades
     'arts.js',       # Bond Arts, finisher bands, openings, whispers, pixel font
+    'body3.js',      # figures with depth: a small 3D skeleton of shaded volumes, shared by everyone
     'people.js',     # the cast as shaded, outlined pixel sprites with blinks and emotes
     'actors.js',     # the actor system: each character's own body, costume and clips
     'cine2.js',      # more animated cinematics, in parallax layers

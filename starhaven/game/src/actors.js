@@ -65,7 +65,14 @@
   A.h = { seg, limb, legIK, face, shade, beat, ease, P, mixPose };
 
   // ---------------------------------------------------------------- drawing one actor
-  function render(g, D, S, t, n) {
+  function render(g, D, S, t, n, yaw) {
+    if (D.fig) {   // a figure with depth (body3.js): the clip's planted feet become leg angles, and the rest is the same pose
+      const F = D.fig, K3 = F.K, hy = -(K3.thigh + K3.shin) + (K3.sink || 0) + S.hipY, fs = F.footScale || 1;   // in depth, a wide stance is in the hips, not a stride
+      const P3 = { ox: S.hipX, crouch: S.hipY, lean: S.lean, head: S.head, armF: S.armF, armB: S.armB,
+        legF: K3.robe ? [0, 0] : legIK(S.hipX, hy, S.footF[0] * fs, S.footF[1], K3.thigh, K3.shin), legB: K3.robe ? [0, 0] : legIK(S.hipX, hy, S.footB[0] * fs, S.footB[1], K3.thigh, K3.shin), breath: S.breath };
+      SH.body3.draw(g, F, P3, { yaw, twist: S.twist || 0, headYaw: (F.headYaw || 0) + (S.hyaw || 0), t, blink: S.blink, mouth: S.mouth, look: F.look || 0, itemF: F.itemF, itemN: F.itemN });
+      return;
+    }
     const K = D.skel, pal = D.pal;
     const hx = S.hipX, hy = -(K.thigh + K.shin) + K.sink + S.hipY;      // the hips
     const J = { hx, hy, lean: S.lean, t, n, S,
@@ -97,18 +104,19 @@
     const seed = (n.id.charCodeAt(0) * 37 + n.id.length * 91) % 300;
     S.blink = (t + seed) % (D.blinkEvery || 230) < 6 ? 1 : 0;
     // turning: the figure narrows to an edge and opens out facing the other way
-    n._af = n._af == null ? f : n._af + (f - n._af) * 0.22;
-    const turn = Math.abs(n._af) < 0.12 ? 0.12 * (n._af < 0 ? -1 : 1) : n._af;
+    n._af = n._af == null ? f : n._af + (f - n._af) * 0.22; if (Math.abs(f - n._af) < 0.03) n._af = f;
+    const base = D.fig ? (D.fig.yaw || 0.6) : 0, yaw = base + (Math.PI / 2 - base) * (1 - Math.abs(n._af));   // they come round through the front
+    const turn = D.fig ? (n._af >= 0 ? 1 : -1) : (Math.abs(n._af) < 0.12 ? 0.12 * (n._af < 0 ? -1 : 1) : n._af);
 
     const g = cv.getContext('2d');
     g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height);
     g.setTransform(SS, 0, 0, SS, OX * SS, OY * SS);
-    render(g, D, S, t, n);
+    render(g, D, S, t, n, yaw);
     // form light, flat: a lit upper edge and a cool shadow toward the feet (no gradient across materials)
-    g.setTransform(SS, 0, 0, SS, 0, 0); g.globalCompositeOperation = 'source-atop';
-    g.fillStyle = 'rgba(24,16,70,0.20)'; g.fillRect(0, OY - 12, CW, 14);
-    g.fillStyle = 'rgba(255,240,205,0.10)'; g.fillRect(0, 0, CW, OY - D.skel.thigh - D.skel.shin - D.skel.torso + 4);
-    g.globalCompositeOperation = 'source-over';
+    if (!D.fig) { g.setTransform(SS, 0, 0, SS, 0, 0); g.globalCompositeOperation = 'source-atop';
+      g.fillStyle = 'rgba(24,16,70,0.20)'; g.fillRect(0, OY - 12, CW, 14);
+      g.fillStyle = 'rgba(255,240,205,0.10)'; g.fillRect(0, 0, CW, OY - D.skel.thigh - D.skel.shin - D.skel.torso + 4);
+      g.globalCompositeOperation = 'source-over'; }
 
     const m = mask.getContext('2d');
     m.globalCompositeOperation = 'source-over'; m.clearRect(0, 0, mask.width, mask.height); m.drawImage(cv, 0, 0);
@@ -319,5 +327,82 @@
         g.strokeStyle = hair; g.lineWidth = 0.7; g.beginPath(); g.moveTo(4.2, -7.6); g.quadraticCurveTo(5.4, -5.6, 4.6, -3.6); g.stroke();                       // a wisp that got away
       },
     };
+  }
+
+  // ================================================================ the same three, as figures with depth (body3.js)
+  {
+    const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]], mul = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
+    // a band round the head (a circlet), with a star set in it
+    const circlet = (bd, J, col, p) => bd.fn(J.Hc[2] + J.K.headR * 1.4, g => { g.strokeStyle = col; g.lineWidth = 0.7; g.beginPath(); let first = true; for (let al = -1.2; al <= 1.9; al += 0.25) { const q = J.onHead(al, p, 1.02); if (q[2] < -0.1) continue; first ? g.moveTo(q[0], q[1]) : g.lineTo(q[0], q[1]); first = false; } g.stroke(); const q = J.onHead(0.3, p - 0.05, 1.06); if (q[2] > 0) { g.fillStyle = '#ffffff'; g.fillRect(q[0] - 0.6, q[1] - 0.6, 1.2, 1.2); g.globalAlpha = 0.5 + 0.3 * Math.sin(J.t * 0.06); g.fillRect(q[0] - 1.4, q[1] - 0.15, 2.8, 0.3); g.fillRect(q[0] - 0.15, q[1] - 1.4, 0.3, 2.8); g.globalAlpha = 1; } });
+
+    // ---- Caelum: the tallest and the narrowest; a long coat closed to a high collar; the night hung from one shoulder
+    { const top = '#211d48', silver = '#cfd6ff';
+      A.defs.caelum.fig = {
+        yaw: 0.62, headYaw: 0.22, look: 0.2,
+        K: { thigh: 12.5, shin: 12, torso: 16.6, neck: 2.6, headR: 5.0, upper: 8.2, fore: 8, hipW: 1.9, shW: 3.7, legR: [2.3, 1.9, 1.4], armR: [1.7, 1.45, 1.15], pelvisR: 3.6, waistR: 2.9, chestR: 3.9, neckR: 1.2, boot: 0.78, foot: 4.4, armOut: 0.1, sink: 0.4 },
+        pal: { skin: '#ecd5c8', top, hips: top, legs: '#14122a', boots: '#0c0a1c', hair: '#1a1530', eye: '#a58bff', sleeve: top, brow: '#1a1530', lash: '#1a1530', lips: '#b98478' },
+        skirt: { top: 3, len: 14.5, r0: 3.3, r1: 4.9, col: top, hem: silver, bias: -0.2 }, belt: '#0e0c24', wristBand: silver, bootBand: silver, browTilt: 0.25, browW: 0.8,
+        hair: [{ al: 2.8, p: -0.9, k: 0.3, r: 1.0 }, { al: 0.9, p: -1.0, k: 0.7, r: 0.5, bias: 3 }, { al: -0.2, p: -1.08, k: 0.7, r: 0.48, bias: 3 }, { al: 1.6, p: -0.45, k: 0.7, r: 0.5, bias: 3 }],
+        extra(bd, J) {
+          const t = J.t, sw = Math.sin(t * 0.035) * 1.6, sw2 = Math.sin(t * 0.05 + 1) * 1.2;
+          // the mantle: a piece of the night sky, from his far shoulder to his calf; the only part of him that moves freely
+          const root = add(add(J.chest, mul(J.side, -2.4)), [-1.5, 0, 0]), a1 = bd.P(add(root, [2.5, -0.8, 2.5])), a2 = bd.P(add(root, [-3, 0.6, -1.5]));
+          const b1 = bd.P(add(root, [-5 + sw * 0.5, 33, 3.5])), b2 = bd.P(add(root, [-15 + sw, 30, -3])), m = bd.P(add(root, [-11.5 + sw2, 36, 0]));
+          bd.fn(Math.min(a1[2], a2[2], b1[2], b2[2]) - 3, g => {
+            const gr = g.createLinearGradient(a1[0], a1[1], m[0], m[1]); gr.addColorStop(0, '#2a2460'); gr.addColorStop(0.35, '#120f2c'); gr.addColorStop(1, '#07061a');
+            g.fillStyle = gr; g.beginPath(); g.moveTo(a1[0], a1[1]); g.quadraticCurveTo(b1[0] + 2, (a1[1] + b1[1]) / 2, b1[0], b1[1]); g.lineTo(m[0], m[1]); g.lineTo(b2[0], b2[1]); g.quadraticCurveTo(b2[0] + 1, (a2[1] + b2[1]) / 2, a2[0], a2[1]); g.closePath(); g.fill(); g.strokeStyle = 'rgba(10,8,24,0.5)'; g.lineWidth = 0.4; g.stroke();
+            g.strokeStyle = silver; g.lineWidth = 0.5; g.beginPath(); g.moveTo(b1[0], b1[1]); g.lineTo(m[0], m[1]); g.lineTo(b2[0], b2[1]); g.stroke();
+            for (let i = 0; i < 12; i++) { const u = 0.1 + ((i * 7) % 9) / 10, v = ((i * 5) % 7) / 7, x0 = a1[0] + (a2[0] - a1[0]) * v, y0 = a1[1] + (a2[1] - a1[1]) * v, x1 = b1[0] + (b2[0] - b1[0]) * v, y1 = b1[1] + (b2[1] - b1[1]) * v, sx = x0 + (x1 - x0) * u, sy = y0 + (y1 - y0) * u; g.globalAlpha = 0.35 + 0.65 * Math.abs(Math.sin(t * 0.04 + i * 2.3)); g.fillStyle = i % 3 ? '#c8b8ff' : '#fff6d8'; g.fillRect(sx, sy, 0.7, 0.7); if (i % 4 === 0) { g.fillRect(sx - 0.7, sy + 0.2, 2.1, 0.3); g.fillRect(sx + 0.2, sy - 0.7, 0.3, 2.1); } }
+            g.globalAlpha = 1;
+          });
+          bd.cap(add(J.chest, mul(J.up, -0.6)), add(J.chest, mul(J.up, 1.5)), 2.3, 1.85, top, { bias: 0.4, band: [[0.92, 0.45, silver]] });       // the high collar
+          bd.ball(add(add(J.chest, mul(J.side, -2.6)), [1.2, 1.2, 0]), 1.4, silver, { bias: 2 });                                              // the clasp that holds the mantle
+          bd.fn(bd.P(J.chest)[2] + 5, g => { const c0 = bd.P(add(J.chest, [3.6, 1, 0.6])), c1 = bd.P(add(J.hip, [3.3, -2, 0.6])), c2 = bd.P(add(J.hip, [4.4, 12, 0.6])); g.strokeStyle = silver; g.lineWidth = 0.5; g.beginPath(); g.moveTo(c0[0], c0[1]); g.lineTo(c1[0], c1[1]); g.lineTo(c2[0], c2[1]); g.stroke(); for (let i = 0; i < 5; i++) { const u = 0.1 + i * 0.2; g.fillStyle = silver; g.fillRect(c0[0] + (c1[0] - c0[0]) * u - 0.6, c0[1] + (c1[1] - c0[1]) * u, 1.2, 0.7); } });   // the silver edge where the coat closes, and its clasps
+          circlet(bd, J, silver, -0.62);
+        },
+      }; }
+
+    // ---- Garrick: the widest; a cuirass over a barrel chest, plate on both shoulders, a fur collar, a shield on his back
+    { const steel = '#8f96c0', cloth = '#3a3666', rust = '#8a4426';
+      A.defs.bram.fig = {
+        yaw: 0.34, headYaw: 0.4, beard: true, footScale: 0.35,
+        K: { thigh: 9.2, shin: 9, torso: 17, neck: 0.9, headR: 5.6, upper: 7.6, fore: 7.2, hipW: 4.0, shW: 6.5, legR: [3.3, 2.8, 2.2], armR: [3.1, 2.7, 2.2], pelvisR: 6.2, waistR: 5.9, chestR: 7.5, neckR: 2.5, boot: 0.6, foot: 5, armOut: 0.24, sink: 0.6 },
+        pal: { skin: '#d9a77f', top: steel, hips: cloth, legs: '#34325a', boots: '#1c1626', hair: '#3a2a20', eye: '#5a3a22', sleeve: cloth, fore: '#6a7098', brow: '#3a2a20' },
+        skirt: { top: 1, len: 3.6, r0: 6.2, r1: 6.9, col: '#4a4680', hem: '#dfe4f8', bias: -0.1 }, belt: '#4a3424', pauldron: 'both', pauldronCol: steel, knee: steel, wristBand: '#dfe4f8', browW: 1.1, browTilt: -0.15,
+        hair: [{ al: 2.9, p: -1.05, k: 0.2, r: 1.0 }],
+        extra(bd, J) {
+          const R = J.K.headR;
+          // the beard: full, rust-red; it opens when he laughs
+          { const q = J.onHead(0.12, 0.72, 0.62), q2 = J.onHead(0.5, 0.45, 0.7); bd.L.push({ k: 1, c: [q[0], q[1] + (J.S.mouth ? 0.5 : 0), 0], r: R * 0.78, ry: R * 0.72, col: rust, d: J.Hc[2] + R * 1.2 }); bd.L.push({ k: 1, c: [q2[0], q2[1], 0], r: R * 0.5, ry: R * 0.55, col: rust, d: J.Hc[2] + R * 1.15 });
+            if (J.S.mouth) bd.fn(J.Hc[2] + R * 1.3, g => { const m = J.onHead(0.12, 0.5, 1.0); g.fillStyle = '#3a1418'; g.beginPath(); g.ellipse(m[0], m[1], 1.5, 1.0, 0, 0, 6.3); g.fill(); g.fillStyle = '#f4f0e0'; g.fillRect(m[0] - 1.1, m[1] - 0.9, 2.2, 0.5); }); }
+          bd.fn(J.Hc[2] + R * 1.6, g => { const sc = J.onHead(0.62, -0.3, 1.0); if (sc[2] > 0) { g.fillStyle = '#a85a4a'; g.fillRect(sc[0], sc[1] - 2.2, 0.6, 4.6); } });   // the scar through his brow
+          // on his back: a round shield of star-steel, dented, the House's star on its boss
+          const sc = add(J.chest, [-8.4, 7.5, 0]), sp = bd.P(sc);
+          bd.ball(sc, 8, '#7a80aa', { ry: 9.6, bias: -2 }); bd.fn(sp[2] - 1.9, g => { g.fillStyle = '#ffd27a'; g.fillRect(sp[0] - 0.9, sp[1] - 0.9, 1.8, 1.8); g.fillStyle = '#555a86'; g.fillRect(sp[0] - 3, sp[1] + 3, 2, 0.7); g.fillRect(sp[0] + 1, sp[1] - 5, 0.7, 2.2); });
+          for (let i = 0; i < 7; i++) { const a = -1.6 + i * 0.55; bd.ball(add(add(J.chest, mul(J.up, 0.3)), [Math.cos(a) * 3.6, 0, Math.sin(a) * 4.4]), 2.0, i % 2 ? '#5a4634' : '#6e5842', { bias: 0.5 }); }   // a fur collar, in tufts
+          bd.fn(bd.P(J.chest)[2] + 9, g => { const e = bd.P(add(J.chest, [7.4, 6, 1.5])); g.fillStyle = '#ffd27a'; g.fillRect(e[0] - 0.5, e[1] - 1.6, 1, 3.2); g.fillRect(e[0] - 1.6, e[1] - 0.5, 3.2, 1); });   // the Dusk House's star on the cuirass
+        },
+      }; }
+
+    // ---- Iris: the smallest; a bell of robe to the ground, sleeves past her hands, a great knot of white hair
+    { const robe = '#24306a', top = '#3a4a9a', silver = '#dfe6ff', brass = '#c8a050';
+      A.defs.iris.fig = {
+        yaw: 0.55, headYaw: 0.1, look: 0.25,
+        K: { robe: true, thigh: 7, shin: 7, torso: 10.6, neck: 1.2, headR: 4.9, upper: 5.4, fore: 5.4, hipW: 1.6, shW: 3.0, legR: [1, 1, 1], armR: [1.6, 1.5, 1.2], cuff: 2.1, pelvisR: 3.3, waistR: 2.8, chestR: 3.4, neckR: 1.1, armOut: 0.18 },
+        pal: { skin: '#f2d9c8', top, hips: robe, legs: robe, boots: robe, hair: '#f4f0ff', eye: '#8fd8ff', sleeve: top, brow: '#c8c0e8', lash: '#8a86b0' },
+        skirt: { top: 4.5, len: 14.2, r0: 3.0, r1: 6.6, col: robe, hem: silver }, belt: brass, wristBand: silver, browW: 0.6, browTilt: -0.3,
+        hair: [{ al: 2.8, p: -0.9, k: 0.3, r: 1.0 }, { al: 3.1, p: -0.75, k: 1.3, r: 1.0, col: '#e4def8' }, { al: 0.8, p: -0.95, k: 0.72, r: 0.5, bias: 3 }, { al: -0.2, p: -1.0, k: 0.7, r: 0.48, bias: 3 }, { al: 1.5, p: -0.45, k: 0.7, r: 0.5, bias: 3 }],
+        // the brass ring she reads the sky through, in her far hand
+        itemF(g) { g.strokeStyle = brass; g.lineWidth = 0.9; g.beginPath(); g.arc(0, -3.6, 3.4, 0, 6.3); g.stroke(); g.lineWidth = 0.4; g.beginPath(); g.moveTo(-3.4, -3.6); g.lineTo(3.4, -3.6); g.moveTo(0, -7); g.lineTo(0, -0.2); g.stroke(); g.fillStyle = '#fff6d8'; g.fillRect(-0.4, -4, 0.8, 0.8); },
+        extra(bd, J) {
+          const t = J.t, R = J.K.headR;
+          bd.fn(J.Hc[2] - R * 0.6, g => { const b = J.onHead(3.1, -0.75, 1.3); g.strokeStyle = brass; g.lineWidth = 0.6; g.beginPath(); g.moveTo(b[0] - 5, b[1] - 4.4); g.lineTo(b[0] + 4.4, b[1] + 3.6); g.moveTo(b[0] - 4.4, b[1] + 4); g.lineTo(b[0] + 3.6, b[1] - 4.6); g.stroke(); g.fillStyle = '#fff6d8'; g.fillRect(b[0] - 5.8, b[1] - 5.2, 1.3, 1.3); g.fillRect(b[0] - 5, b[1] + 3.6, 1.3, 1.3); });   // star-pins through the knot
+          circlet(bd, J, silver, -0.6);
+          // the robe hangs in folds
+          bd.fn(bd.P(J.hip)[2] + 8.5, g => { g.strokeStyle = 'rgba(10,8,40,0.45)'; g.lineWidth = 0.5; for (const v of [-0.45, 0.05, 0.5]) { const q0 = bd.P(add(J.hip, [0.5, 2, 0])), q1 = bd.P(add(J.hip, [0.5, 13.6, 0])); g.beginPath(); g.moveTo(q0[0] + v * 3, q0[1]); g.quadraticCurveTo(q0[0] + v * 6, (q0[1] + q1[1]) / 2, q1[0] + v * 11 - J.S.hipX, q1[1]); g.stroke(); } });
+          // stars stitched down the robe
+          bd.fn(bd.P(J.hip)[2] + 9, g => { for (const [u, v, k] of [[0.25, -0.3, 0], [0.4, 0.4, 1], [0.6, -0.1, 2], [0.75, 0.5, 3], [0.8, -0.5, 4], [0.92, 0.1, 5]]) { const q = bd.P(add(J.hip, [1.5, u * 14, 0])), wdt = 3 + u * 5; g.globalAlpha = 0.5 + 0.5 * Math.abs(Math.sin(t * 0.04 + k * 1.7)); g.fillStyle = '#fff6d8'; g.fillRect(q[0] + v * wdt, q[1], 0.7, 0.7); } g.globalAlpha = 1; });
+        },
+      }; }
   }
 })(window.SH = window.SH || {});
