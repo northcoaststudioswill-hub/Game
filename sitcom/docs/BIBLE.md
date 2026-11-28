@@ -97,6 +97,15 @@ The couch is The Watcher from GODMODE.EXE: the unseen intelligence everyone in t
 - **Booth cut-ins** land in the middle of scenes every ten lines or so.
 - **Three more premises**: a town civil war over nothing, a diet drug made of lake monster spit, and Consequence-Free Friday (a day with no H.R.).
 
+## The crew's own segments (Nov 28)
+
+Two of these run in the middle of every episode, and half the cold opens are one of them (`src/crew.js`).
+
+- **Sesh**: Zeke, Brick and June rip dabs in the van (or wherever) and talk about "narratives": who is setting what up, who is in on it. Brick's theories are about Zeke, Mort and the Mayor.
+- **FaceTime**: they call each other, Mort and the Mayor. Drawn as phone screens.
+- **Campaign**: the Mayor has a new plan and an election in a few days, every time. Zeke runs the campaign and has to get the whole town to vote for him. Mort drops in to say he loses.
+- **On the job**: Brick and Gary on a Drain Daddies call at the most disgusting house in town, talking shit about whoever owns it. The owner is drawn from the whole cast, it costs Brick a point with them, and it makes the news.
+
 ## Character layers
 
 Each regular is now several codex characters folded into one, so they have more to draw on. `src/layers.js` holds the added lines.
