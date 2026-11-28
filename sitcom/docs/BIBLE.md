@@ -231,6 +231,10 @@ A segment where Brick opens the book and sets odds on the episode he is in: whet
 - **Four more places:** the Wheel's studio, a rooftop under the Dome, the creek behind Row K (with a house in it), and Brick's yard (Brickland).
 - **Actions follow the words.** Stage directions now trigger nine more animations when the words call for them: punch, wave, clap, jump, spin, cry, sign, dig, bow, on top of the existing ones (torch, dab, plunge, wrench, throw and so on). "GARY headbutts the biggest one" throws a punch; "MORT kneels" bows; "SAPHHY waves" does nothing, because she is on a hip, but "TRISH waves" does.
 
+## Date night (Nov 28)
+
+A recurring segment in `src/extra.js`. June planned it and dressed up. Zeke brought the game: a laptop under the table, a second screen against the bread basket, a flowchart on her napkin. He gives an excuse, the waiter (Vern, Gary, Cache, Kael, Volt, or his mother at the next table) walks into it, Zeke tells the waiter about the next update, and June blows. Five endings, from the van to the creek to nine quiet seconds that are almost nice. Counted on the town page.
+
 ## Character layers
 
 Each regular is now several codex characters folded into one, so they have more to draw on. `src/layers.js` holds the added lines.
