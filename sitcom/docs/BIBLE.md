@@ -41,7 +41,6 @@ Every person has a new name and a new look. The voice and the jokes are the ones
 | Pappy | The Elder | Sproutwild |
 | Rhett | Kael Brennick | Sootborn |
 | Madame Sum | High Auditor Celestine Aurel | Sootborn |
-| Mort the Oracle | David, the Oracle of Time | Guttercrown |
 | Sir Reginald III | Sir Dedrick III / Marc of the Long Odds | Guttercrown |
 | The Champ | Vexa, the Pale Queen | Guttercrown |
 | Guy | NPC | Grok Fable Astra |
@@ -87,6 +86,16 @@ The couch is The Watcher from GODMODE.EXE: the unseen intelligence everyone in t
 3. **Voices.** Plot lines are written neutral. `LE.VOICE` then makes them sound like the speaker: Brick gets "bro", Cache gets "bzzt", Beef barks with the line as the translation, Desmond says his one line whatever the script says, Grunk shouts it.
 4. **Premises.** A plot is a shape with holes (`src/plots.js`): roles cast from the regulars each time, `{vars}` drawn from lists, two choices with three branches each. Seven premises today: the business idea, the cover-up, the Mayor's decree, going viral, the bet, the lost baby, the lake monster's date.
 5. **Memory.** Endings write a line to the season log ("previously on"), move relationship scores, and set town flags. Characters who have appeared less get cast more.
+
+## The wild pass (Nov 28)
+
+- **Mort the Oracle is a regular now** (from David, the Oracle of Time): crass, gleeful, sees all of time, never once late, calls people "meat". Still none of the gold or homeland material.
+- **Mort and Mayor Glenn are in a permanent feud.** Mort knows the exact date the Dome comes down and will not say; Glenn can only say "temporarily". Fourteen written arguments (`LE.FEUDS` in `src/wild.js`), one most episodes, and a couch button to drop one into any scene. Zeke is stuck in the middle of a third of them.
+- **June is the town's H.R.** Nobody hired her. Incident reports, write-ups, the handbook, "per my last email", a file on everyone. She still runs the stand.
+- **Brick says "bro" on every line**, written or not (`LE.ALWAYS`).
+- **Rants**: every regular has a profane meltdown the couch can trigger with LOSE YOUR SHIT.
+- **Booth cut-ins** land in the middle of scenes every ten lines or so.
+- **Three more premises**: a town civil war over nothing, a diet drug made of lake monster spit, and Consequence-Free Friday (a day with no H.R.).
 
 ## Character layers
 
