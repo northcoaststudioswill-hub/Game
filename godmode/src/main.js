@@ -6,6 +6,7 @@ const SAVE_KEY = 'godmode.exe.save.v1', SET_KEY = 'godmode.exe.settings.v1';
 const APP = {
   S: null, mode: 'title', menuOpen: false, dlgOpen: false, speed: 1,
   power: 'observe', createKind: 'grove', inspireK: ACCEL, tut: 0, camMoved: 0,
+  tool: { bless: 'light', smite: 'bolt', inspire: '', intervene: 'carry', fate: 'match' }, idolK: DEV, pick: 0,
   settings: { sound: true, retro: true, fx: 'auto', buzz: true }, hasSave: false, acc: 0, last: 0, saveT: 0, hidden: false
 };
 
@@ -77,6 +78,7 @@ function handleEvents(S) {
   for (let i = 0; i < evs.length; i++) {
     const e = evs[i];
     const y = e.x !== undefined ? groundY(W, e.x, e.z) : 0;
+    godFx(S, e, y);
     switch (e.type) {
       case 'log': ticker(e.text, e.cls); break;
       case 'deny': flashHint(e.text); sfx('deny'); break;

@@ -96,7 +96,7 @@ button:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
 #ticker.bad{border-color:var(--bad);color:var(--bad)}
 #ticker.good{border-color:var(--b3)}
 #ticker.b0{border-color:var(--b0)}#ticker.b1{border-color:var(--b1)}#ticker.b2{border-color:var(--b2)}#ticker.b3{border-color:var(--b3)}
-#hint{align-self:center;background:var(--amber);color:#2a1a00;font-weight:700;font-size:11.5px;letter-spacing:.06em;padding:3px 10px;text-transform:uppercase;text-align:center}
+#hint{pointer-events:none!important;align-self:center;background:var(--amber);color:#2a1a00;font-weight:700;font-size:11.5px;letter-spacing:.06em;padding:3px 10px;text-transform:uppercase;text-align:center}
 #hint.err{background:var(--bad);color:#fff}
 #sub{padding:6px;display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
 #sub button{min-height:44px;border:2px solid rgba(125,255,196,.45);background:var(--panel2);font-size:10.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;
@@ -107,14 +107,17 @@ button:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
 #sub button.bel{border-color:var(--bc)}
 #sub button.bel.on{background:var(--bc);border-color:var(--bc)}
 #sub .creed{grid-column:1/-1;font-size:11.5px;color:var(--dim);padding:2px 2px 0}
+#sub.many button{min-height:38px;font-size:10px;padding:2px 1px}
+#sub .idolrow{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+#sub .idolrow button{min-height:32px;font-size:9.5px}
 #sub .creed b{color:var(--fg)}
 #dock{padding:0}
 #cyc{position:relative;height:16px;background:#1c2340;border-bottom:2px solid var(--line)}
 #cycFill{position:absolute;left:0;top:0;bottom:0;width:50%;background:linear-gradient(90deg,#b87cff,#ff8ae6)}
 #cycTxt{position:absolute;inset:0;display:flex;align-items:center;justify-content:space-between;padding:0 6px;font-size:10px;letter-spacing:.1em;font-weight:700;color:#fff;text-shadow:1px 1px 0 #000}
-#pw{display:grid;grid-template-columns:repeat(6,1fr)}
+#pw{display:grid;grid-template-columns:repeat(7,1fr)}
 #pw button{min-height:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-right:1px solid rgba(125,255,196,.3);
-  font-size:9.5px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;position:relative}
+  font-size:9px;font-weight:700;letter-spacing:0;text-transform:uppercase;position:relative}
 #pw button:last-child{border-right:0}
 #pw button svg{width:24px;height:24px;fill:currentColor;shape-rendering:crispEdges}
 #pw button small{font-size:9px;color:var(--amber);font-weight:400;line-height:1}
@@ -282,6 +285,7 @@ button:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
           <button data-p="create"><svg viewBox="0 0 24 24"><path d="M10 3h4v7h7v4h-7v7h-4v-7H3v-4h7z"/></svg>Create<small>4+</small></button>
           <button data-p="inspire"><svg viewBox="0 0 24 24"><path d="M8 3h8l3 3v6l-3 3H8l-3-3V6z"/><rect x="9" y="16" width="6" height="2"/><rect x="10" y="19" width="4" height="2"/></svg>Inspire<small>15</small></button>
           <button data-p="intervene"><svg viewBox="0 0 24 24"><path d="M6 4h3v7h1V2h3v9h1V3h3v8h1V6h3v10l-3 6H9l-6-8 2-2 1 1z"/></svg>Intervene<small>3</small></button>
+          <button data-p="fate"><svg viewBox="0 0 24 24"><path d="M2 9h8v6H2zM4 11v2h4v-2zM14 9h8v6h-8zM16 11v2h4v-2z"/><rect x="9" y="11" width="6" height="2"/><rect x="11" y="3" width="2" height="4"/><rect x="11" y="17" width="2" height="4"/></svg>Fate<small>6+</small></button>
         </div>
       </div>
     </div>
@@ -295,7 +299,7 @@ button:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
       <button class="btn" id="btnStory">Story: four guided chapters</button>
       <button class="btn" id="btnNew">New world</button>
       <button class="btn sm" id="btnHow">How to play</button>
-      <div id="ver">BUILD 0.8 &middot; SAVES ON THIS DEVICE</div>
+      <div id="ver">BUILD 0.9 &middot; SAVES ON THIS DEVICE</div>
     </div>
   </div>
 
@@ -321,18 +325,20 @@ button:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
         <h3>CONTROLS</h3>
         <ul>
           <li><b>Drag</b> to orbit. <b>Pinch</b> or scroll to zoom. <b>Two fingers</b> (or right-drag) to pan.</li>
-          <li>Pick a power below, then <b>tap the island</b>. Tap the power again to go back to Observe.</li>
+          <li>Pick a power below, pick one of its tools, then <b>tap the island</b>. Tap the power again to go back to Observe.</li>
           <li>Powers cost <b>CYCLES</b>, which refill over time and faster when people pray.</li>
           <li>The <b>&#9678;</b> button jumps between settlements, boats at sea and the whole known world. The resource bar shows the settlement you are looking at.</li>
         </ul>
-        <h3>THE SIX POWERS</h3>
+        <h3>THE SEVEN POWERS</h3>
+        <p>Every power except Observe is a family of tools. Choose a power and its tools open above the dock; tap one, then aim it. The dock shows what the chosen tool costs. Everything is available from the start. A few tools grow stronger as the people reach Revelations.</p>
         <ul>
           <li><b>Observe</b> (free): tap a person to read their mind, or a building to read about it. Tap a hearth to read about its settlement.</li>
-          <li><b>Bless</b>: feeds and cheers everyone nearby and regrows plants. Stops a fistfight; on a battlefield, forces a truce. Teaches Devotion.</li>
-          <li><b>Smite</b>: lightning. Kills, flattens a building, or shatters a rock or tree into materials. Everyone watching learns Dread.</li>
-          <li><b>Create</b>: a person, a grove, rocks, or a blueprint. A person on an empty island starts a camp there.</li>
-          <li><b>Inspire</b>: plant one of the four ideas. They preach it. Inspire a faith leader and their whole following hears it.</li>
-          <li><b>Intervene</b>: drag someone through the air. Drop them by a tree, a rock, a site or a neighbour, or carry them over the sea to another settlement.</li>
+          <li><b>Bless</b>: <b>Light</b> (feeds, cheers, stops fights and wars), <b>Feast</b> (food falls and everyone eats together), <b>Heal</b> (cures fever and madness), <b>Rain</b> (regrowth, puts out fires), <b>Love</b> (romance and babies nearby), <b>Gift</b> (coin for all).</li>
+          <li><b>Smite</b>: <b>Lightning</b>, <b>Plague</b> (a fever that spreads between people), <b>Blight</b> (rots food and crops), <b>Quake</b> (knocks everyone down, cracks buildings), <b>Wildfire</b> (spreads until the brave put it out), <b>Madness</b>, <b>Meteor</b>.</li>
+          <li><b>Create</b>: a person, a grove, rocks, blueprints for a hut, farm, shrine, terminal, shop or dock (a dock teaches them boats), an <b>Idol</b> that hums one idea into everyone nearby, and the Spire.</li>
+          <li><b>Inspire</b>: plant one of the four ideas (they preach it), or a feeling or drive: <b>Joy</b>, <b>Rage</b>, <b>Terror</b>, <b>Wonder</b>, <b>Ambition</b>, <b>Genius</b>, <b>Doubt</b>, <b>Mercy</b>.</li>
+          <li><b>Intervene</b>: <b>Carry</b> someone through the air, <b>Send</b> someone somewhere (tap them, then the place), <b>Summon</b> everyone nearby to a meeting, <b>Scatter</b> a crowd, <b>Exile</b> someone.</li>
+          <li><b>Fate</b>: pairs (tap two people): <b>Matchmake</b>, <b>Befriend</b>, <b>Feud</b>, <b>Duel</b>, <b>Mentor</b>, <b>Swap souls</b>. Groups (tap the middle of a crowd): <b>Unite</b>, <b>Bond</b>, <b>Divide</b>, <b>Festival</b>, <b>War</b>. Omens: <b>Eclipse</b>, <b>Comet</b>, and a <b>Stranger</b> who walks out of the sea preaching.</li>
         </ul>
         <h3>ONE LIFE</h3>
         <p>Observe someone, then tap <b>LIFE</b>. SOUL shows who they are, what they want (with GRANT) and what they hide (with REVEAL). STORY is their life as they remember it. PEOPLE is how they feel about everyone. STEER is your hand on them: kindle love, sow grudges, make peace, raise a leader, plant doubt, send a dream, lengthen a life or end it.</p>
@@ -379,8 +385,11 @@ button:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
 /*@include society.js*/
 /*@include life.js*/
 /*@include voyage.js*/
+/*@include powers.js*/
 /*@include render.js*/
+/*@include godrender.js*/
 /*@include audio.js*/
+/*@include godfx.js*/
 /*@include ui.js*/
 /*@include story.js*/
 /*@include input.js*/

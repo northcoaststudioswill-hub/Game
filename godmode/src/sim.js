@@ -30,6 +30,7 @@ function newSim(seed, goal) {
   }
   fillSociety(S);
   fillVoyage(S);
+  fillGod(S);
   rebuildObstacles(S);
   logMsg(S, 'ISLAND.SIM loaded. Six minds running. They think the sky is weather.', 'sys');
   return S;
@@ -476,7 +477,7 @@ function updateCitizen(S, c, dt) {
   if (c.boat && !VOY_STATES[c.state]) { c.state = 'aboard'; c.ph = 0; }      // nothing else happens at sea
   if (c.fear > 0.75 && c.state !== 'flee' && !c.boat) startFlee(S, c, c.fx, c.fz);
 
-  const sp = 2.25 * c.tr.speed * (c.carry ? 0.88 : 1) * (c.hunger > 0.9 ? 0.8 : 1) * (c.elder ? 0.78 : 1);
+  const sp = 2.25 * c.tr.speed * (c.carry ? 0.88 : 1) * (c.hunger > 0.9 ? 0.8 : 1) * (c.elder ? 0.78 : 1) * (c.sick > 0 ? 0.7 : 1);
   const ws = workSpeed(S, c);
   let m;
   switch (c.state) {
@@ -751,6 +752,7 @@ function updateCitizen(S, c, dt) {
     default:
       if (SOCIAL_STATES[c.state]) updateSocial(S, c, dt, sp);
       else if (VOY_STATES[c.state]) updateVoyage(S, c, dt, sp);
+      else if (GOD_STATES[c.state]) updateGod(S, c, dt, sp);
       else finish(S, c);
   }
 }
@@ -1101,6 +1103,7 @@ function secondTick(S) {
 
   societyTick(S);
   lifeTick(S);
+  godTick(S);
   objectives(S);
   if (S.t > 25) whisper(S, 'intro2', 'You have root access. Six powers are mounted below. CYCLES pay for them.');
   if (S.res.insight >= 30) whisper(S, 'ins30', 'A citizen has worked out that the island is finite and the sky only renders when looked at.');
@@ -1324,7 +1327,6 @@ function powerCreate(S, kind, x, z) {
   // blueprints
   const def = BUILD[kind];
   if (!def || kind === 'fire') return fail(S, 'UNKNOWN');
-  if (kind === 'spire' && !S.spireUnlocked) return fail(S, 'NOT YET IMAGINED');
   const here = setAt(S, x, z);
   if (S.buildings.filter(b => b.type === kind && (kind === 'spire' || (b.set || 1) === here)).length >= def.max) return fail(S, kind === 'spire' ? 'THERE IS ONLY ONE SPIRE' : 'ENOUGH ' + def.name.toUpperCase() + 'S');
   if (!canPlace(S, kind, x, z)) {
@@ -1421,51 +1423,7 @@ function powerDrop(S) {
   if (c.b[DEV] > 0.5) { c.happy = Math.min(1, c.happy + 0.12); addBelief(S, c, DEV, 0.04); }
   else if (c.b[KIN] > 0.5) { c.happy = Math.max(0, c.happy - 0.1); c.fear = Math.min(0.7, c.fear + 0.1); }
   else { c.fear = Math.min(0.7, c.fear + 0.18); addBelief(S, c, c.fear > 0.4 ? DREAD : DEV, 0.03); }
-  let did = '';
-  // context: what is under the hand?
-  let site = null, sd = 1e9;
-  for (const b of S.buildings) {
-    const d = hyp(b.x - c.x, b.z - c.z) - BUILD[b.type].r;
-    if (d < 1.6 && d < sd) { sd = d; site = b; }
-  }
-  if (c.carry) c.carry = null;
-  if (site && !site.built) { startBuild(S, c, site, 'I was set down here. I suppose I am meant to build this.'); did = 'build'; }
-  else if (site && site.type === 'dock') { did = dockDrop(S, c, site); if (did === 'nothing') { setState(c, 'idle', c.thought); c.t = 1.5; } }
-  else if (site && site.type === 'shrine') { startWork(S, c, 'worship', site, 'I was carried to the shrine. I had better pray.'); did = 'pray'; }
-  else if (site && site.type === 'lab') { startWork(S, c, 'study', site, 'I was carried to the Terminal. I had better think.'); did = 'study'; }
-  else if (site && site.type === 'farm' && site.food <= 0) { startWork(S, c, 'farm', site, 'Set down in the field. Crops it is.'); did = 'farm'; }
-  else if (site && site.type === 'farm') { setState(c, 'gather', 'Set down in the field. Harvesting.'); c.tk = 'farm'; c.tid = site.id; c.gres = 'food'; spotNear(c, site.x, site.z, 1.2); did = 'harvest'; }
-  else {
-    let ni = -1, nd = 2.4;
-    const nodes = S.world.nodes;
-    for (let i = 0; i < nodes.length; i++) {
-      const n = nodes[i];
-      if (n.dead || n.amount <= 0) continue;
-      const d = hyp(n.x - c.x, n.z - c.z);
-      if (d < nd) { nd = d; ni = i; }
-    }
-    let other = null, od = 2.2;
-    for (const o of S.citizens) {
-      if (o === c || o.state === 'held' || o.state === 'sleep' || o.state === 'flee') continue;
-      const d = hyp(o.x - c.x, o.z - c.z);
-      if (d < od) { od = d; other = o; }
-    }
-    if (other && od < nd) {
-      if (other.state === 'talk') { const p = getC(S, other.partner); if (p) finish(S, p); }
-      if (other.carry) other.carry = null;
-      startTalk(S, c, other);
-      c.thought = 'Dropped right next to ' + other.name + '. Might as well say hello.';
-      did = 'talk';
-    } else if (ni >= 0) {
-      const n = nodes[ni], res = n.type === 'tree' ? 'wood' : n.type === 'rock' ? 'stone' : 'food';
-      setState(c, 'gather', 'Set down beside a ' + n.type + '. Message received.');
-      c.tk = 'node'; c.tid = ni; c.gres = res; spotNear(c, n.x, n.z, 0.9);
-      did = res;
-    } else {
-      setState(c, 'idle', 'I was flying. I was FLYING. Nobody will believe me.'); c.t = 1.5;
-      emote(c, EM.what, 2);
-    }
-  }
+  const did = contextAct(S, c);
   ev(S, 'drop', { id: c.id, x: c.x, z: c.z, did });
   whisper(S, 'grab1', 'It will describe a great hand. The others will not believe it. Yet.');
   return { ok: true, did };
@@ -1478,6 +1436,7 @@ function simStep(S, dt) {
   S.day = (S.day + dt / DAY_LEN) % 1;
   const cs = S.citizens;
   boatStep(S, dt);
+  godStep(S, dt);
   for (let i = cs.length - 1; i >= 0; i--) if (cs[i]) updateCitizen(S, cs[i], dt);
   S.secAcc += dt;
   if (S.secAcc >= 1) { S.secAcc -= 1; secondTick(S); }
@@ -1521,6 +1480,7 @@ function deserialize(text) {
   fillSociety(S);   // a v1 save gains the society fields with defaults
   for (const c of S.citizens) fillLife(c, S);
   fillVoyage(S);
+  fillGod(S);
   if (!o.fog) revealAt(S, 0, 0, 24);   // an older island has been walked end to end already
   rebuildObstacles(S);
   return S;

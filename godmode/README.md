@@ -1,8 +1,8 @@
 # GODMODE.EXE
 
 A mobile-first 3D god game in one HTML file. You are the intelligence running a miniature floating island. Six
-citizens look after themselves: they gather, eat, build, sleep, talk and come to believe things. You have six powers
-and a budget of CYCLES. The objective chain ends at the Spire and a Singularity event; after that the island is a
+citizens look after themselves: they gather, eat, build, sleep, talk and come to believe things. You have seven powers,
+most of them whole families of tools (about 55 in all), and a budget of CYCLES. The objective chain ends at the Spire and a Singularity event; after that the island is a
 sandbox.
 
 **Play:** open [`index.html`](index.html) in a browser (phone or desktop). It is self-contained: Three.js r160 is
@@ -18,6 +18,16 @@ This is a separate game from Pocket Lantern. Nothing outside the `godmode/` fold
 |---|---|---|
 | ![Smite](playtest/08-smite.png) | ![Village](playtest/11-village.png) | ![Sandbox](playtest/14-sandbox.png) |
 
+The arsenal (0.9): every power is a family of tools, and FATE moves pairs, groups and the sky.
+
+| FATE: pairs, groups, omens | Summon a crowd, then a fever | A meteor falling |
+|---|---|---|
+| ![Fate](playtest/09-fate-palette.png) | ![Plague](playtest/09-summon-plague.png) | ![Meteor](playtest/09-meteor.png) |
+
+| Eclipse | Idols of the four ideas | A comet |
+|---|---|---|
+| ![Eclipse](playtest/09-eclipse.png) | ![Idols](playtest/09-idols.png) | ![Comet](playtest/09-comet.png) |
+
 Landscape, at night:
 
 ![Landscape](playtest/16-landscape.png)
@@ -25,18 +35,24 @@ Landscape, at night:
 ## How to play
 
 - **Drag** to orbit, **pinch** or scroll to zoom, **two fingers** (or right-drag) to pan.
-- Pick a power in the dock, then **tap the island**. Tap the power again to return to Observe.
+- Pick a power in the dock, pick one of its tools in the palette that opens above it, then **tap the island**
+  (or a person, two people, or the middle of a group, as the hint says). Tap the power again to return to Observe.
 - Powers cost **CYCLES**. They refill over time, faster when citizens pray at a Shrine.
-- Keyboard on desktop: `1`-`6` powers, `Space` speed, `Esc` pause, arrows orbit and zoom.
+- Keyboard on desktop: `1`-`7` powers, `Space` speed, `Esc` pause, arrows orbit and zoom.
 
-| Power | Cost | What it does |
+Every tool is available from the first second; nothing is unlocked. The dock shows what the chosen tool costs.
+A few tools grow with the people: Feast, Heal, Genius, Comet and Meteor are stronger after Revelations, Summon reaches
+further after Writing, and the Spire costs the people 150 Insight to build, so it rises as they learn.
+
+| Power | Tools (cost) | What they do |
 |---|---|---|
-| Observe | free | Tap a citizen to read needs, beliefs, friends and what they are doing and why. Tap a building for its status. Being watched slowly changes the watched. |
-| Bless | 12 | Feeds, heals and cheers everyone within reach, regrows trees, berries and crops. Teaches Devotion. |
-| Smite | 18 | Lightning. Kills a citizen, destroys a building, or shatters a rock or tree into instant materials. Witnesses flee and learn Dread; the victim's friends grieve and turn to Kinship. |
-| Create | 4 to 30 | A new citizen (needs housing), a grove, rocks, or a blueprint (Hut, Farm, Shrine, Terminal, later the Spire) that the citizens build with their own materials. |
-| Inspire | 15 | Plants one of the four ideas in a citizen. They become a prophet for 42 seconds and preach it to whoever is nearby. |
-| Intervene | 3 | Drag a citizen through the air. Drop them on a tree, rock, bush, building site, shrine, terminal, farm or neighbour and they take the hint. |
+| Observe | free | Tap a person to read needs, beliefs, friends and what they are doing and why (then **LIFE** for everything). Tap a building or hearth for its status. Being watched slowly changes the watched. |
+| Bless | Light 12, Feast 16, Heal 8, Rain 10, Love 14, Gift 10 | **Light**: feeds, heals and cheers everyone in reach, regrows plants, stops fights, ends a war on the battlefield. **Feast**: food falls into the stockpile and everyone nearby sits down to eat together and grows fond of each other. **Heal**: cures fever and madness, wakes the knocked out. **Rain**: wide regrowth, puts out fires. **Love**: singles nearby pair up, couples nearby have a child. **Gift**: 5 coin each, old resentments soften. |
+| Smite | Lightning 18, Plague 20, Blight 14, Quake 22, Wildfire 16, Madness 12, Meteor 40 | **Lightning**: kills, flattens a building, or shatters a rock or tree into materials. **Plague**: a fever that passes between people standing close; children, elders and the starving can die of it. **Blight**: half a town's stored food rots, crops and berries wither. **Quake**: knocks everyone down, cracks buildings (they rebuild them), shakes stone loose. **Wildfire**: trees or a building catch, fire spreads to trees and buildings, and the brave run to fight it. **Madness**: they rave, scramble the beliefs of everyone they pass and pick fights, for 35 s. **Meteor**: falls, destroys what it hits, sets fires, leaves a crater (+Insight). |
+| Create | 0 to 30 | A person, a grove, rocks; blueprints for a **Hut**, **Farm**, **Shrine**, **Terminal**, **Shop** (with an owner chosen from the people nearby) and **Dock** (on the nearest shore; if they have never thought of boats, this teaches them); an **Idol** of one of the four ideas, which stands at once and slowly converts anyone who lingers; and the **Spire**. |
+| Inspire | ideas 15, Joy 6, Rage 8, Terror 8, Wonder 8, Ambition 12, Genius 18, Doubt 12, Mercy 10 | **Devotion / Dread / Acceleration / Kinship**: they become a prophet for 42 s and preach it. **Joy**: they dance and lift everyone nearby. **Rage**: they go for the nearest person. **Terror**: they run, and the panic spreads. **Wonder**: they explore, study, stargaze, or take a boat into the fog. **Ambition**: they take over their faith or open a business. **Genius**: Insight and a discovery (boats, then better tools, then a cure for the fever). **Doubt**: their faith turns toward a rival. **Mercy**: they forgive every grudge and give half their coin to the poorest. |
+| Intervene | Carry 3, Send 2, Summon 8, Scatter 6, Exile 12 | **Carry**: drag someone through the air; where they land decides what they do (work, building site, shrine, terminal, shop, dock, idol, neighbour). **Send**: tap someone, then a place: they walk there and do whatever they find. **Summon**: everyone nearby (even sleepers) walks to one spot and meets: they talk, bond and trade ideas. **Scatter**: a gust drives everyone away from a spot, breaking up fights, crowds and battles. **Exile**: they lose job, title and faction, everyone turns on them, and they go to live alone at the edge. |
+| Fate | Matchmake 15, Befriend 8, Feud 10, Duel 6, Mentor 10, Swap souls 20, Unite 25, Bond 12, Divide 12, Festival 10, War 15, Eclipse 20, Comet 15, Stranger 25 | **Pairs** (tap one person, then another; tap the first again to cancel): **Matchmake** makes a couple, even breaking up an old one; **Befriend**; **Feud** (families take sides); **Duel** (a fistfight now); **Mentor** (the second follows the first for 45 s, comes to think like them and joins their work); **Swap souls** (beliefs, memories, money, jobs and titles change bodies; partners notice). **Groups** (tap the middle of a crowd; everyone within 5): **Unite** under the idea most of them lean to, with one leader; **Bond**; **Divide** into two camps that resent each other; **Festival**; **War** between the two biggest factions there. **Omens**: **Eclipse** (the sun goes out for 24 s; everyone stares), **Comet** (wonder, Acceleration, Insight), **Stranger** (someone walks out of the sea preaching the idea that place holds least). |
 
 ### The four ideas
 
@@ -219,6 +235,10 @@ godmode/
     society.js        families, romance, opinions, gossip, leaders and factions, shops and coin, pastimes, fights, war
     life.js           ageing, generations, memories, secrets, desires, the god's steering actions
     voyage.js         fog, boats and docks, exploration, settlements founded by emigrants, raids and trade
+    powers.js         the tool families (TOOLS), every new tool, the new states (crowd, sent, douse, mad, learn, awe),
+                      plague, fires and idols each second, meteors each step (no DOM, no THREE)
+    godfx.js          what each new tool's events look and sound like
+    godrender.js      fires, falling meteors, the comet, the eclipse, the pair marker, fever and madness sparks
     render.js         Three.js scene: terrain, instanced nodes, buildings, citizens, effects, camera
     audio.js          WebAudio effects and a sparse generative tune (no audio files)
     ui.js             HUD, inspector, palettes, tutorial, menus, dialogs
@@ -251,9 +271,57 @@ godmode/
 python3 godmode/build.py            # writes godmode/index.html
 node godmode/tests/sim_balance.js   # sim only; prints when each objective falls for 4 seeds x 3 play styles
 node godmode/tests/play_phone.js    # needs Playwright + Chromium; screenshots go to a temp folder (or pass a folder)
+node godmode/tests/powers_test.js [seed]   # sim only: every tool's effect checked, save/reload mid-fire, 20-minute random-tool soak
+node godmode/tests/play_tools.js    # every tool through real taps at 390x844; palette and effect screenshots
+node godmode/tests/play_story.js    # the four story chapters through real taps
 ```
 
 ## Changelog
+
+### 0.9, Nov 28 2026: the full arsenal
+
+Will asked for more ways to reach into the people's lives (moving them, pairing and grouping them, making them believe
+things, making things happen to them, good and bad), with every tool available from the start.
+
+- **Every power is a family of tools.** Choosing a power opens its palette above the dock; the dock shows what the
+  chosen tool costs; each tool has a one-line description. Tools are aimed in one of six ways (the hint says which):
+  tap the island, tap a person, tap two people, tap a person then a place, tap the middle of a group, or tap anywhere.
+- **A seventh power, FATE**: pairs (Matchmake, Befriend, Feud, Duel, Mentor, Swap souls), groups (Unite, Bond, Divide,
+  Festival, War) and omens (Eclipse, Comet, Stranger). The first person of a pair gets a pink ring; tap them again to
+  cancel.
+- **New tools in the old powers.** Bless: Feast, Heal, Rain, Love, Gift. Smite: Plague, Blight, Quake, Wildfire,
+  Madness, Meteor. Create: Shop, Dock, Idol. Inspire: Joy, Rage, Terror, Wonder, Ambition, Genius, Doubt, Mercy.
+  Intervene: Send, Summon, Scatter, Exile. The table under "How to play" says what each does.
+- **No unlocks.** The Spire is in Create from the first second (it still costs the people 60 wood, 70 stone and 150
+  Insight, so it rises as they learn). A Dock teaches a world that has never thought of boats that wood floats. A Shop
+  can be placed any time and gets an owner from the people nearby. Tools that grow with the people: Feast, Heal,
+  Genius, Comet and Meteor are stronger after Revelations, Summon reaches further after Writing.
+- **New things the people do** (`src/powers.js`): walk to a meeting or a feast and sit together (`crowd`), walk where
+  they were sent and act on what they find (`sent`), run to fight a fire (`douse`), rave (`mad`), follow a mentor
+  (`learn`), stop and stare at the sky (`awe`). Plague passes between people standing close and can kill the weak;
+  fires spread through trees and into buildings until people put them out; idols convert whoever lingers. Fever,
+  madness and apprenticeship show in the inspector.
+- **Drawn and heard** (`src/godfx.js`, `src/godrender.js`): flames, a falling meteor and its crater, a comet across the
+  top of the screen, the eclipse darkening the world and the fog, rain, quake dust, fever and madness sparks, four new
+  emotes (fever, book, flame, link), an idol model, poses for the new states, and new sounds.
+- Intervene's drop and the new Send share one reading of the place (`contextAct`), which now also covers shops and idols.
+- The in-game help and the tutorial (one new step) cover the families. The keyboard has `7` for Fate.
+- **Fixes:** the yellow hint above the palette no longer swallows taps on people standing behind it. Story chapter 4
+  could never finish if the explorer's boat turned for home before the "wait for land" step began; the nudge now turns
+  it back, or walks the explorer back to the dock.
+- Tests: new `tests/powers_test.js` (headless: each tool's effect, nothing gated in a new world, save and reload
+  mid-plague and mid-fire, a 20-minute soak firing random tools) and `tests/play_tools.js` (every tool through real taps
+  at 390x844; each must act or say why not). `sim_balance.js` loads the new module.
+
+**Tested:** `powers_test.js` ALL OK on seeds 1, 3, 4, 5, 7, 8, 11, 13 and 21; the soak ran 20 minutes of random tools
+with no errors. `play_tools.js` ALL OK three runs in a row after the fixes (earlier runs found the hint bug and two
+test-aiming flakes). `play_phone.js` ALL OK. `play_story.js` all four chapters ALL OK (chapter 4 failed twice before
+the fix above; the 0.8 build also fails it when chapter 4 is played on its own). `sim_balance.js` OK on seeds 1 to 3:
+endless worlds still reach generation 12 or more with no unusual deaths.
+**Not tested:** on a phone. The FATE palette is four rows and covers about a third of a portrait screen while it is
+open; that may want a compact mode after a real playtest. Balance of the new tools (costs, how deadly Plague and
+Wildfire are) is set by reasoning and the soak, not by play: a random-tool soak kills a lot of people, by design of
+the soak. Rage and Doubt go through the LIFE panel's STEER code, so they cost what STEER charges (8 and 12).
 
 ### 0.8, Nov 28 2026: Story mode, Revelations, and phone work
 

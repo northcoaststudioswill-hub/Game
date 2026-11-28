@@ -36,7 +36,7 @@ function initControls(canvas) {
     const touch = e.pointerType !== 'mouse';
     if (pts.size === 1) {
       tap = { id: e.pointerId, x0: p.x, y0: p.y, moved: false, pan: e.button === 2 || e.button === 1 || e.shiftKey, touch };
-      if (APP.power === 'intervene' && !tap.pan) {
+      if (APP.power === 'intervene' && curToolKey() === 'carry' && !tap.pan) {
         const id = pickCitizen(APP.S, p.x, p.y, touch ? 48 : 30);
         if (id) {
           const r = powerGrab(APP.S, id);
@@ -112,7 +112,7 @@ function initControls(canvas) {
     lastTouchEnd = now;
   }, { passive: false });
 
-  const KEYS = { '1': 'observe', '2': 'bless', '3': 'smite', '4': 'create', '5': 'inspire', '6': 'intervene' };
+  const KEYS = { '1': 'observe', '2': 'bless', '3': 'smite', '4': 'create', '5': 'inspire', '6': 'intervene', '7': 'fate' };
   window.addEventListener('keydown', e => {
     if (e.repeat) return;
     if (e.key === 'Escape' || e.key === 'p' || e.key === 'P') {
@@ -143,30 +143,59 @@ function worldTap(sx, sy, touch) {
   }
   const g = groundPoint(sx, sy);
   const c = id ? getC(S, id) : null;
-  switch (APP.power) {
-    case 'observe': {
-      if (c) { UI.inspectB = 0; selectCitizen(id); sfx('observe'); break; }
-      const b = g && g.on ? pickBuilding(S, g.x, g.z) : null;
-      selectCitizen(0);
-      UI.inspectB = b ? b.id : 0;
-      if (b) sfx('observe');
-      UI.tickT = 0;
+  if (APP.power === 'observe') {
+    if (c) { UI.inspectB = 0; selectCitizen(id); sfx('observe'); return; }
+    const b = g && g.on ? pickBuilding(S, g.x, g.z) : null;
+    selectCitizen(0);
+    UI.inspectB = b ? b.id : 0;
+    if (b) sfx('observe');
+    UI.tickT = 0;
+    return;
+  }
+  const fam = APP.power, t = curTool();
+  if (!t) return;
+  const use = args => { const r = useTool(S, fam, t.k, args); UI.tickT = 0; return r; };
+  switch (t.mode) {
+    case 'drag':
+      flashHint(c ? 'Drag them, do not tap' : 'Drag a person');
+      break;
+    case 'ground':
+      if (fam === 'create' || t.k === 'stranger') { if (g && g.on) use({ x: g.x, z: g.z, bel: APP.idolK }); else flashHint('Tap the island'); }
+      else if (c) use({ x: c.x, z: c.z, id: c.id });
+      else if (g && g.on) use({ x: g.x, z: g.z, id: 0 });
+      else flashHint('Tap the island');
+      break;
+    case 'citizen':
+      if (c) use({ id: c.id }); else flashHint('Tap a person');
+      break;
+    case 'group': {
+      const x = c ? c.x : g && g.on ? g.x : null, z = c ? c.z : g && g.on ? g.z : null;
+      if (x === null) { flashHint('Tap the island'); break; }
+      fxRing(x, groundY(S.world, x, z), z, '#ff8ae6', 5, 0.7);
+      use({ x, z });
       break;
     }
-    case 'bless':
-      if (c) powerBless(S, c.x, c.z); else if (g && g.on) powerBless(S, g.x, g.z); else flashHint('Tap the island');
+    case 'world':
+      use({ x: g ? g.x : 0, z: g ? g.z : 0 });
       break;
-    case 'smite':
-      if (c) powerSmite(S, c.x, c.z, id); else if (g && g.on) powerSmite(S, g.x, g.z, 0); else flashHint('Tap the island');
+    case 'pair':
+      if (!c) { flashHint(APP.pick ? 'Tap a second person' : 'Tap a person'); break; }
+      if (!APP.pick || !getC(S, APP.pick)) { APP.pick = c.id; R.pickId = c.id; sfx('observe'); refreshHint(); break; }
+      if (c.id === APP.pick) { APP.pick = 0; R.pickId = 0; refreshHint(); break; }
+      use({ id: APP.pick, id2: c.id });
+      APP.pick = 0; R.pickId = 0; refreshHint();
       break;
-    case 'create':
-      if (g && g.on) powerCreate(S, APP.createKind, g.x, g.z); else flashHint('Tap the island');
+    case 'send': {
+      if (!APP.pick || !getC(S, APP.pick)) {
+        if (c) { APP.pick = c.id; R.pickId = c.id; sfx('observe'); refreshHint(); } else flashHint('Tap a person first');
+        break;
+      }
+      if (c && c.id === APP.pick) { APP.pick = 0; R.pickId = 0; refreshHint(); break; }
+      const x = c ? c.x : g && g.on ? g.x : null, z = c ? c.z : g && g.on ? g.z : null;
+      if (x === null) { flashHint('Tap the island'); break; }
+      const r = use({ id: APP.pick, x, z });
+      if (r.ok) { APP.pick = 0; R.pickId = 0; refreshHint(); }
       break;
-    case 'inspire':
-      if (c) powerInspire(S, id, APP.inspireK); else flashHint('Tap a citizen');
-      break;
-    case 'intervene':
-      flashHint(c ? 'Drag them, do not tap' : 'Drag a citizen');
-      break;
+    }
   }
 }

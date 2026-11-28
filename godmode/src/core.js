@@ -72,6 +72,8 @@ const BUILD = {
             desc: 'A business. Somebody owns it, and somebody works for them.' },
   dock:   { name: 'Dock',      r: 0.9,  cost: { wood: 10 }, work: 10, max: 9,
             desc: 'A pier on the shore. Boats are built and launched here.' },
+  idol:   { name: 'Idol',      r: 0.7,  cost: {}, work: 1, max: 4,
+            desc: 'A standing stone you raised. It hums one idea into everyone who lingers near it.' },
   spire:  { name: 'The Spire', r: 2.3,  cost: { wood: 60, stone: 70, insight: 150 }, work: 240, max: 1,
             desc: 'Nobody remembers designing it.' }
 };
@@ -89,5 +91,6 @@ const NAMES = ['Bip', 'Momo', 'Tavi', 'Zuzu', 'Pem', 'Kiko', 'Olo', 'Nim', 'Rue'
 /* emote icon indices (atlas order in render.js) */
 const EM = { heart: 0, bang: 1, what: 2, zzz: 3, food: 4, bolt: 5, eye: 6, spark: 7,
   note: 8, skull: 9, dots: 10, bulb: 11, anger: 12, halo: 13, chip: 14, leaf: 15,
-  coin: 16, fist: 17, baby: 18, crown: 19, fish: 20, dizzy: 21, cup: 22, flag: 23 };
+  coin: 16, fist: 17, baby: 18, crown: 19, fish: 20, dizzy: 21, cup: 22, flag: 23,
+  sick: 24, book: 25, flame: 26, link: 27 };
 const BELIEF_EMOTE = [EM.halo, EM.bolt, EM.chip, EM.leaf];

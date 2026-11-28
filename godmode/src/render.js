@@ -89,7 +89,11 @@ const ICON_ART = [
   /* fish  */ ['........', '.....bb.', 'b..bbbbb', 'bbbbbwkb', 'b..bbbbb', '.....bb.', '........', '........'],
   /* dizzy */ ['.y....y.', 'yyy..yyy', '.y....y.', '...y....', '..yyy...', '...y....', '........', '........'],
   /* cup   */ ['.wwwww..', '.yyyyyo.', '.yyyyy.o', '.yyyyy.o', '.yyyyyo.', '.yyyyy..', '..yyy...', '........'],
-  /* flag  */ ['.krrrr..', '.krrrrr.', '.krrrr..', '.k......', '.k......', '.k......', '.k......', '........']
+  /* flag  */ ['.krrrr..', '.krrrrr.', '.krrrr..', '.k......', '.k......', '.k......', '.k......', '........'],
+  /* sick  */ ['..gggg..', '.gggggg.', 'gkggggkg', 'gggggggg', 'gggkkggg', '.gkggkg.', '..gggg..', '........'],
+  /* book  */ ['........', '.bbbbbb.', '.bwwwwb.', '.bwkkwb.', '.bwwwwb.', '.bwkkwb.', '.bbbbbb.', '........'],
+  /* flame */ ['....o...', '...oo...', '...ooy..', '..oyyo..', '..oyyyo.', '..oyyyo.', '...ooo..', '........'],
+  /* link  */ ['........', '.pp..pp.', 'p..pp..p', 'p..pp..p', '.pp..pp.', '........', '........', '........']
 ];
 
 function makeFaceAtlas() {
@@ -749,6 +753,12 @@ function makeBuilding(b) {
     parts.push(P(box(0.5, 0.4, 0.5), '#c79a62', -0.5, 0.35, -0.2), P(cyl(0.18, 0.18, 0.5, 6), '#8a5a35', 0.5, 0.35, -0.2));
     add(merge(parts));
     h = 0.8;
+  } else if (b.type === 'idol') {
+    const hex = BELIEFS[b.k || 0].hex;
+    add(merge([P(box(1.0, 0.24, 1.0), '#8e91a8', 0, 0.12, 0, 1, 1, 1, 0, 0.4, 0), P(box(0.46, 1.8, 0.46), '#c9ccdc', 0, 1.1, 0, 1, 1, 1, 0, 0.785, 0),
+      P(cone(0.34, 0.45, 4), '#e4e6f2', 0, 2.22, 0, 1, 1, 1, 0, 0.785, 0), P(box(0.5, 0.08, 0.5), hex, 0, 1.4, 0, 1, 1, 1, 0, 0.785, 0)]));
+    o.parts.idolGem = add(merge([P(octa(0.3), hex, 0, 0, 0, 1, 1.4, 1)]), R.matGlow); o.parts.idolGem.position.y = 2.95;
+    h = 3.1;
   } else if (b.type === 'spire') {
     add(merge([P(cyl(1.9, 2.25, 0.5, 8), '#4a4070', 0, 0.25, 0), P(cyl(1.35, 1.7, 0.6, 8), '#5a4f86', 0, 0.8, 0),
       P(cyl(0.55, 1.15, 4.2, 6), '#2a2550', 0, 3.2, 0), P(cyl(0.3, 0.55, 3.2, 6), '#3a3370', 0, 6.9, 0), P(cone(0.3, 1.4, 6), '#55499a', 0, 9.2, 0),
@@ -798,6 +808,7 @@ function syncBuildings(S, dt) {
     const q = o.parts;
     if (q.flame) { const f = 1 + Math.sin(t * 13) * 0.12 + Math.sin(t * 7.3) * 0.1; q.flame.scale.set(f, 1 + Math.sin(t * 9) * 0.22, f); q.flame.rotation.y = t * 2; }
     if (q.window) q.window.visible = b.built && R.night > 0.3;
+    if (q.idolGem) { q.idolGem.rotation.y = t * 1.6; q.idolGem.position.y = 2.95 + Math.sin(t * 2 + b.id) * 0.12; }
     if (q.sign) q.sign.visible = b.built && (R.night > 0.2 || b.biz === 'tavern');
     if (q.crops) {
       const gr = b.built ? clamp(b.food > 0 ? 1 : b.growth, 0, 1) : 0;
@@ -903,10 +914,18 @@ function syncCitizens(S, alpha, dt) {
       else if (st === 'visit' && working) { aR = -1.9 + Math.sin(t * 2 + p) * 0.3; expr = 1; }
       else if (st === 'shift' && working) { aR = -1.3 + Math.sin(t * 8 + p) * 0.8; aL = -1.0 + Math.sin(t * 8 + p + 1) * 0.5; lean = 0.15; }
       else if (st === 'hermit' && working) { hx = 0.35; expr = 0; }
+      else if (st === 'crowd' && working) {
+        if (c.tk === 'feast') { aL = aR = -2.0 + Math.sin(t * 10 + p) * 0.2; hx = 0.15; expr = 5; yOff = -0.22; legL = legR = -1.4; }
+        else { aR = -0.9 + Math.sin(t * 4 + p) * 0.5; hz = Math.sin(t * 2 + p) * 0.15; expr = Math.sin(t * 7 + p) > 0.3 ? 5 : 1; }
+      }
+      else if (st === 'douse' && working) { aL = aR = -2.4 + Math.sin(t * 9 + p) * 0.6; az = 0.1; lean = 0.25; expr = 3; }
+      else if (st === 'awe') { hx = -0.85; aL = aR = -0.7; az = 0.4; expr = 7; }
     }
     if (st === 'play' && c.moving) { aL = aR = -2.6; az = 0.4; expr = 1; }
     if (st === 'flee') { aL = -2.8 + Math.sin(t * 20) * 0.4; aR = -2.8 - Math.sin(t * 20) * 0.4; az = 0.4; expr = 3; }
     if (st === 'preach' && c.moving) { aL = aR = -2.9; az = 0.5; expr = 7; }
+    if (st === 'mad') { aL = -2.8 + Math.sin(t * 15 + p) * 0.7; aR = -1.5 - Math.sin(t * 11 + p) * 0.9; az = 0.45; roll = Math.sin(t * 7 + p) * 0.3; hz = Math.sin(t * 5 + p) * 0.4; expr = ((t * 3) | 0) % 2 ? 7 : 6; }
+    if (c.sick > 0 && !lie && expr <= 1) { expr = 2; lean += 0.15; hx += 0.2; }
     if (held) {
       yOff = 2.7 + Math.sin(t * 5) * 0.1; legL = Math.sin(t * 16) * 0.9; legR = -legL; aL = aR = -2.9 + Math.sin(t * 14) * 0.3; az = 0.5;
       roll = Math.sin(t * 6) * 0.25; expr = c.b[DEV] > 0.5 ? 7 : 3;
@@ -1248,6 +1267,7 @@ function renderFrame(S, alpha, dt) {
   }
   if (R.isles && S.found) for (let i = 0; i < R.isles.length; i++) R.isles[i].visible = !!S.found[i];
   updateFx(S, dt);
+  syncGod(S, dt);
   updateCamera(S, dt);
   if (R.water) R.water.position.y = S.world.waterY + Math.sin(R.time * 1.3) * 0.04;
   R.renderer.render(R.scene, R.camera);

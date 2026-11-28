@@ -4,24 +4,27 @@
 const $ = id => document.getElementById(id);
 const UI = { tickT: 0, tickerT: 0, hintT: 0, bannerT: 0, lastSub: '', inspectB: 0, tutShown: -2 };
 
-const CREATE_ITEMS = [
-  { k: 'citizen', name: 'Citizen', cost: COST.citizen },
-  { k: 'grove', name: 'Grove', cost: COST.grove },
-  { k: 'rock', name: 'Rocks', cost: COST.rock },
-  { k: 'hut', name: 'Hut', cost: COST.blueprint },
-  { k: 'farm', name: 'Farm', cost: COST.blueprint },
-  { k: 'shrine', name: 'Shrine', cost: COST.blueprint },
-  { k: 'lab', name: 'Terminal', cost: COST.blueprint },
-  { k: 'spire', name: 'Spire', cost: 0 }
-];
-const HINTS = {
-  observe: '',
-  bless: 'Bless: tap near citizens, trees or crops',
-  smite: 'Smite: tap a citizen, building, rock or tree',
-  create: 'Create: choose, then tap the ground',
-  inspire: 'Inspire: choose an idea, then tap a citizen',
-  intervene: 'Intervene: drag a citizen and drop them'
+/* which tool of the armed power is chosen, and how to aim it */
+function curToolKey() {
+  const f = APP.power;
+  if (f === 'create') return APP.createKind;
+  if (f === 'inspire') return APP.tool.inspire || 'b' + APP.inspireK;
+  return APP.tool[f] || (TOOLS[f] ? TOOLS[f][0].k : '');
+}
+function curTool() { return APP.power === 'observe' ? null : toolDef(APP.power, curToolKey()); }
+const AIM = {
+  ground: 'tap the island', citizen: 'tap a person', group: 'tap the middle of a group', world: 'tap anywhere',
+  drag: 'drag a person, drop them somewhere', pair: 'tap the first person', send: 'tap a person'
 };
+function hintText() {
+  const t = curTool();
+  if (!t) return '';
+  const S = APP.S, p = APP.pick ? getC(S, APP.pick) : null;
+  if (p && t.mode === 'pair') return t.name + ': now tap who ' + p.name + ' should ' + ({ match: 'love', friend: 'befriend', feud: 'hate', duel: 'fight', mentor: 'teach', swap: 'swap souls with' }[t.k] || 'meet');
+  if (p && t.mode === 'send') return 'Send: now tap where ' + p.name + ' should go';
+  return t.name + ': ' + AIM[t.mode];
+}
+const NEW_TOOLS = new Set(['feast', 'heal', 'rain', 'love', 'gift', 'plague', 'blight', 'quake', 'fire', 'madness', 'meteor', 'shop', 'dock', 'idol', 'joy', 'rage', 'terror', 'wonder', 'ambition', 'genius', 'doubt', 'mercy', 'send', 'summon', 'scatter', 'exile', 'match', 'friend', 'feud', 'duel', 'mentor', 'swap', 'unite', 'bond', 'divide', 'festival', 'war', 'eclipse', 'comet', 'stranger']);
 const TUT = [
   { t: 'LOOK AROUND', h: '<b>Drag</b> to orbit the island. <b>Pinch</b> (or scroll) to zoom. Two fingers pan.', done: S => APP.camMoved > 130 || S.stats.observe > 0 || S.stats.bless > 0 },
   { t: 'OBSERVE', h: 'Those are your people. <b>Tap one</b> to read their mind: needs, beliefs, and what they are doing and why.', done: S => S.stats.observe > 0 },
@@ -31,6 +34,7 @@ const TUT = [
   { t: 'CREATE', h: 'Pick <b>CREATE</b>, choose something, tap the ground. Blueprints get built once the citizens have materials.', done: S => S.stats.create > 0 },
   { t: 'INSPIRE', h: 'Pick <b>INSPIRE</b>, choose an idea, tap a citizen. They will preach it, and ideas spread whenever citizens talk. Watch the hats.', done: S => S.stats.inspire > 0 },
   { t: 'SMITE', h: '<b>SMITE</b> is lightning. It kills, flattens, and shatters rocks into instant stone. Witnesses learn Dread. Entirely optional.', done: S => S.stats.smite > 0, soft: true },
+  { t: 'EVERY POWER', h: 'Each power is a whole family of tools. Choose one and its tools open above the dock: <b>FEAST</b>, <b>PLAGUE</b>, <b>WILDFIRE</b>, <b>JOY</b>, <b>SUMMON</b>... <b>FATE</b> pairs people up (love, feuds, mentors, swapped souls), moves whole groups, and sends omens. Everything is yours from the start.', done: S => Object.keys(S.stats.tools || {}).some(k => NEW_TOOLS.has(k)), soft: true },
   { t: 'YOUR JOB', h: S => 'Powers cost <b>CYCLES</b> (the bar above the powers). The coloured strip up top shows what people believe. When they take to boats, <b>&#9678;</b> jumps around the world. ' +
       (S.goal ? 'Follow the <b>amber objective</b>.' : 'There is <b>no goal</b>: take them wherever you like.') + ' Good luck, GODMODE.', done: () => false, last: true }
 ];
@@ -126,9 +130,12 @@ function updateUI(S, dt) {
   // power affordability
   $('pw').querySelectorAll('button').forEach(b => {
     const p = b.dataset.p;
-    const cost = p === 'create' ? COST.blueprint : COST[p];
+    const t = p === 'observe' ? null : toolDef(p, p === APP.power ? curToolKey() : (p === 'create' ? APP.createKind : p === 'inspire' ? (APP.tool.inspire || 'b' + APP.inspireK) : APP.tool[p]));
+    const cost = t ? t.cost : 0;
     b.classList.toggle('poor', !afford(S, cost));
     b.classList.toggle('on', p === APP.power);
+    const sm = b.querySelector('small'), txt = t ? (cost ? '' + cost : 'free') : 'free';
+    if (sm && sm.textContent !== txt) sm.textContent = txt;
   });
   refreshSub(S);
   updateInspect(S);
@@ -314,6 +321,9 @@ function citizenFoot(S, c) {
     : 'works for <b>' + ((getC(S, job.owner) || {}).name || '?') + '</b>');
   parts.push('<span>' + c.coin + ' coin, ' + (c.home ? 'has a hut' : 'homeless') + '</span>');
   if (c.state === 'hermit') parts.push('<b style="color:var(--bad)">LIVING ALONE</b>');
+  if (c.sick > 0) parts.push('<b style="color:#9be05a">FEVER ' + Math.ceil(c.sick) + 's</b>');
+  if (c.madT > 0) parts.push('<b style="color:var(--sys)">MAD ' + Math.ceil(c.madT) + 's</b>');
+  if (c.state === 'learn') parts.push('<b style="color:var(--b2)">APPRENTICE TO ' + ((getC(S, c.partner) || {}).name || '?').toUpperCase() + '</b>');
   if (c.inspired) parts.push('<b style="color:' + BELIEFS[c.inspired.k].hex + '">PREACHING ' + Math.ceil(c.inspired.t) + 's</b>');
   // people: the closest bonds first, then the strongest opinions
   const ppl = [];
@@ -334,40 +344,62 @@ function citizenFoot(S, c) {
 
 function refreshSub(S) {
   const sub = $('sub');
-  const key = APP.power + '|' + APP.createKind + '|' + APP.inspireK + '|' + (S.spireUnlocked ? 1 : 0);
-  if (APP.power !== 'create' && APP.power !== 'inspire') { if (!sub.hidden) sub.hidden = true; UI.lastSub = ''; return; }
+  const fam = APP.power, list = TOOLS[fam];
+  if (!list) { if (!sub.hidden) sub.hidden = true; UI.lastSub = ''; return; }
+  const key = fam + '|' + curToolKey() + '|' + APP.idolK;
   if (key === UI.lastSub) return;
   UI.lastSub = key;
   sub.hidden = false;
   sub.textContent = '';
-  if (APP.power === 'create') {
-    for (const it of CREATE_ITEMS) {
-      if (it.k === 'spire' && !S.spireUnlocked) continue;
-      const b = document.createElement('button');
-      b.className = it.k === APP.createKind ? 'on' : ''; b.dataset.k = it.k;
-      b.innerHTML = it.name + '<small>' + (it.cost ? it.cost : 'free') + '</small>';
-      b.onclick = () => { sfx('click'); APP.createKind = it.k; UI.lastSub = ''; refreshSub(APP.S); };
-      sub.appendChild(b);
+  sub.classList.toggle('many', list.length > 8);
+  const cur = curToolKey();
+  for (const t of list) {
+    const b = document.createElement('button');
+    b.dataset.k = t.k;
+    const on = t.k === cur;
+    if (t.bel !== undefined) {
+      const bf = BELIEFS[t.bel];
+      b.className = 'bel' + (on ? ' on' : '');
+      b.style.setProperty('--bc', bf.hex);
+      b.style.color = on ? '#06231a' : bf.hex;
+      b.textContent = bf.name;
+    } else {
+      b.className = on ? 'on' : '';
+      b.innerHTML = t.name + '<small>' + (t.cost ? t.cost : 'free') + '</small>';
     }
-  } else {
+    b.onclick = () => { sfx('click'); pickTool(fam, t); };
+    sub.appendChild(b);
+  }
+  const def = toolDef(fam, cur);
+  if (fam === 'create' && cur === 'idol') {
+    const row = document.createElement('div');
+    row.className = 'idolrow';
     BELIEFS.forEach((bf, k) => {
       const b = document.createElement('button');
-      b.className = 'bel' + (k === APP.inspireK ? ' on' : ''); b.dataset.k = 'b' + k;
-      b.style.setProperty('--bc', bf.hex);
-      b.style.color = k === APP.inspireK ? '#06231a' : bf.hex;
+      b.className = 'bel' + (k === APP.idolK ? ' on' : ''); b.dataset.k = 'i' + k;
+      b.style.setProperty('--bc', bf.hex); b.style.color = k === APP.idolK ? '#06231a' : bf.hex;
       b.textContent = bf.name;
-      b.onclick = () => { sfx('click'); APP.inspireK = k; UI.lastSub = ''; refreshSub(APP.S); };
-      sub.appendChild(b);
+      b.onclick = () => { sfx('click'); APP.idolK = k; UI.lastSub = ''; refreshSub(APP.S); };
+      row.appendChild(b);
     });
-    const d = document.createElement('div');
-    d.className = 'creed';
-    const bf = BELIEFS[APP.inspireK];
-    d.innerHTML = '<b>&ldquo;' + bf.creed + '&rdquo;</b> ' + bf.fx;
-    sub.appendChild(d);
+    sub.appendChild(row);
   }
+  const d = document.createElement('div');
+  d.className = 'creed';
+  if (def && def.bel !== undefined) { const bf = BELIEFS[def.bel]; d.innerHTML = '<b>&ldquo;' + bf.creed + '&rdquo;</b> ' + bf.fx + ' They preach it to everyone nearby.'; }
+  else if (def) d.innerHTML = '<b>' + def.name.toUpperCase() + '</b> ' + def.desc;
+  sub.appendChild(d);
+}
+function pickTool(fam, t) {
+  if (fam === 'create') APP.createKind = t.k;
+  else if (fam === 'inspire') { if (t.bel !== undefined) { APP.inspireK = t.bel; APP.tool.inspire = ''; } else APP.tool.inspire = t.k; }
+  else APP.tool[fam] = t.k;
+  APP.pick = 0; R.pickId = 0;
+  UI.lastSub = '';
+  refreshSub(APP.S); refreshHint();
 }
 function refreshHint() {
-  const h = $('hint'), text = HINTS[APP.power] || '';
+  const h = $('hint'), text = hintText();
   h.classList.remove('err');
   h.textContent = text; h.hidden = !text;
 }
@@ -378,6 +410,9 @@ function flashHint(text) {
 }
 function setPower(p) {
   APP.power = p;
+  APP.pick = 0; R.pickId = 0;
+  // a story asks for the plain version of each power
+  if (APP.S && APP.S.story) { APP.tool.bless = 'light'; APP.tool.smite = 'bolt'; APP.tool.intervene = 'carry'; APP.tool.inspire = ''; }
   UI.lastSub = '';
   refreshHint();
   $('pw').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.p === p));

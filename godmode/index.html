@@ -105,7 +105,7 @@ button:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
 #ticker.bad{border-color:var(--bad);color:var(--bad)}
 #ticker.good{border-color:var(--b3)}
 #ticker.b0{border-color:var(--b0)}#ticker.b1{border-color:var(--b1)}#ticker.b2{border-color:var(--b2)}#ticker.b3{border-color:var(--b3)}
-#hint{align-self:center;background:var(--amber);color:#2a1a00;font-weight:700;font-size:11.5px;letter-spacing:.06em;padding:3px 10px;text-transform:uppercase;text-align:center}
+#hint{pointer-events:none!important;align-self:center;background:var(--amber);color:#2a1a00;font-weight:700;font-size:11.5px;letter-spacing:.06em;padding:3px 10px;text-transform:uppercase;text-align:center}
 #hint.err{background:var(--bad);color:#fff}
 #sub{padding:6px;display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
 #sub button{min-height:44px;border:2px solid rgba(125,255,196,.45);background:var(--panel2);font-size:10.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;
@@ -116,14 +116,17 @@ button:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
 #sub button.bel{border-color:var(--bc)}
 #sub button.bel.on{background:var(--bc);border-color:var(--bc)}
 #sub .creed{grid-column:1/-1;font-size:11.5px;color:var(--dim);padding:2px 2px 0}
+#sub.many button{min-height:38px;font-size:10px;padding:2px 1px}
+#sub .idolrow{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+#sub .idolrow button{min-height:32px;font-size:9.5px}
 #sub .creed b{color:var(--fg)}
 #dock{padding:0}
 #cyc{position:relative;height:16px;background:#1c2340;border-bottom:2px solid var(--line)}
 #cycFill{position:absolute;left:0;top:0;bottom:0;width:50%;background:linear-gradient(90deg,#b87cff,#ff8ae6)}
 #cycTxt{position:absolute;inset:0;display:flex;align-items:center;justify-content:space-between;padding:0 6px;font-size:10px;letter-spacing:.1em;font-weight:700;color:#fff;text-shadow:1px 1px 0 #000}
-#pw{display:grid;grid-template-columns:repeat(6,1fr)}
+#pw{display:grid;grid-template-columns:repeat(7,1fr)}
 #pw button{min-height:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-right:1px solid rgba(125,255,196,.3);
-  font-size:9.5px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;position:relative}
+  font-size:9px;font-weight:700;letter-spacing:0;text-transform:uppercase;position:relative}
 #pw button:last-child{border-right:0}
 #pw button svg{width:24px;height:24px;fill:currentColor;shape-rendering:crispEdges}
 #pw button small{font-size:9px;color:var(--amber);font-weight:400;line-height:1}
@@ -292,6 +295,7 @@ button:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
           <button data-p="create"><svg viewBox="0 0 24 24"><path d="M10 3h4v7h7v4h-7v7h-4v-7H3v-4h7z"/></svg>Create<small>4+</small></button>
           <button data-p="inspire"><svg viewBox="0 0 24 24"><path d="M8 3h8l3 3v6l-3 3H8l-3-3V6z"/><rect x="9" y="16" width="6" height="2"/><rect x="10" y="19" width="4" height="2"/></svg>Inspire<small>15</small></button>
           <button data-p="intervene"><svg viewBox="0 0 24 24"><path d="M6 4h3v7h1V2h3v9h1V3h3v8h1V6h3v10l-3 6H9l-6-8 2-2 1 1z"/></svg>Intervene<small>3</small></button>
+          <button data-p="fate"><svg viewBox="0 0 24 24"><path d="M2 9h8v6H2zM4 11v2h4v-2zM14 9h8v6h-8zM16 11v2h4v-2z"/><rect x="9" y="11" width="6" height="2"/><rect x="11" y="3" width="2" height="4"/><rect x="11" y="17" width="2" height="4"/></svg>Fate<small>6+</small></button>
         </div>
       </div>
     </div>
@@ -305,7 +309,7 @@ button:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
       <button class="btn" id="btnStory">Story: four guided chapters</button>
       <button class="btn" id="btnNew">New world</button>
       <button class="btn sm" id="btnHow">How to play</button>
-      <div id="ver">BUILD 0.8 &middot; SAVES ON THIS DEVICE</div>
+      <div id="ver">BUILD 0.9 &middot; SAVES ON THIS DEVICE</div>
     </div>
   </div>
 
@@ -331,18 +335,20 @@ button:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
         <h3>CONTROLS</h3>
         <ul>
           <li><b>Drag</b> to orbit. <b>Pinch</b> or scroll to zoom. <b>Two fingers</b> (or right-drag) to pan.</li>
-          <li>Pick a power below, then <b>tap the island</b>. Tap the power again to go back to Observe.</li>
+          <li>Pick a power below, pick one of its tools, then <b>tap the island</b>. Tap the power again to go back to Observe.</li>
           <li>Powers cost <b>CYCLES</b>, which refill over time and faster when people pray.</li>
           <li>The <b>&#9678;</b> button jumps between settlements, boats at sea and the whole known world. The resource bar shows the settlement you are looking at.</li>
         </ul>
-        <h3>THE SIX POWERS</h3>
+        <h3>THE SEVEN POWERS</h3>
+        <p>Every power except Observe is a family of tools. Choose a power and its tools open above the dock; tap one, then aim it. The dock shows what the chosen tool costs. Everything is available from the start. A few tools grow stronger as the people reach Revelations.</p>
         <ul>
           <li><b>Observe</b> (free): tap a person to read their mind, or a building to read about it. Tap a hearth to read about its settlement.</li>
-          <li><b>Bless</b>: feeds and cheers everyone nearby and regrows plants. Stops a fistfight; on a battlefield, forces a truce. Teaches Devotion.</li>
-          <li><b>Smite</b>: lightning. Kills, flattens a building, or shatters a rock or tree into materials. Everyone watching learns Dread.</li>
-          <li><b>Create</b>: a person, a grove, rocks, or a blueprint. A person on an empty island starts a camp there.</li>
-          <li><b>Inspire</b>: plant one of the four ideas. They preach it. Inspire a faith leader and their whole following hears it.</li>
-          <li><b>Intervene</b>: drag someone through the air. Drop them by a tree, a rock, a site or a neighbour, or carry them over the sea to another settlement.</li>
+          <li><b>Bless</b>: <b>Light</b> (feeds, cheers, stops fights and wars), <b>Feast</b> (food falls and everyone eats together), <b>Heal</b> (cures fever and madness), <b>Rain</b> (regrowth, puts out fires), <b>Love</b> (romance and babies nearby), <b>Gift</b> (coin for all).</li>
+          <li><b>Smite</b>: <b>Lightning</b>, <b>Plague</b> (a fever that spreads between people), <b>Blight</b> (rots food and crops), <b>Quake</b> (knocks everyone down, cracks buildings), <b>Wildfire</b> (spreads until the brave put it out), <b>Madness</b>, <b>Meteor</b>.</li>
+          <li><b>Create</b>: a person, a grove, rocks, blueprints for a hut, farm, shrine, terminal, shop or dock (a dock teaches them boats), an <b>Idol</b> that hums one idea into everyone nearby, and the Spire.</li>
+          <li><b>Inspire</b>: plant one of the four ideas (they preach it), or a feeling or drive: <b>Joy</b>, <b>Rage</b>, <b>Terror</b>, <b>Wonder</b>, <b>Ambition</b>, <b>Genius</b>, <b>Doubt</b>, <b>Mercy</b>.</li>
+          <li><b>Intervene</b>: <b>Carry</b> someone through the air, <b>Send</b> someone somewhere (tap them, then the place), <b>Summon</b> everyone nearby to a meeting, <b>Scatter</b> a crowd, <b>Exile</b> someone.</li>
+          <li><b>Fate</b>: pairs (tap two people): <b>Matchmake</b>, <b>Befriend</b>, <b>Feud</b>, <b>Duel</b>, <b>Mentor</b>, <b>Swap souls</b>. Groups (tap the middle of a crowd): <b>Unite</b>, <b>Bond</b>, <b>Divide</b>, <b>Festival</b>, <b>War</b>. Omens: <b>Eclipse</b>, <b>Comet</b>, and a <b>Stranger</b> who walks out of the sea preaching.</li>
         </ul>
         <h3>ONE LIFE</h3>
         <p>Observe someone, then tap <b>LIFE</b>. SOUL shows who they are, what they want (with GRANT) and what they hide (with REVEAL). STORY is their life as they remember it. PEOPLE is how they feel about everyone. STEER is your hand on them: kindle love, sow grudges, make peace, raise a leader, plant doubt, send a dream, lengthen a life or end it.</p>
@@ -462,6 +468,8 @@ const BUILD = {
             desc: 'A business. Somebody owns it, and somebody works for them.' },
   dock:   { name: 'Dock',      r: 0.9,  cost: { wood: 10 }, work: 10, max: 9,
             desc: 'A pier on the shore. Boats are built and launched here.' },
+  idol:   { name: 'Idol',      r: 0.7,  cost: {}, work: 1, max: 4,
+            desc: 'A standing stone you raised. It hums one idea into everyone who lingers near it.' },
   spire:  { name: 'The Spire', r: 2.3,  cost: { wood: 60, stone: 70, insight: 150 }, work: 240, max: 1,
             desc: 'Nobody remembers designing it.' }
 };
@@ -479,7 +487,8 @@ const NAMES = ['Bip', 'Momo', 'Tavi', 'Zuzu', 'Pem', 'Kiko', 'Olo', 'Nim', 'Rue'
 /* emote icon indices (atlas order in render.js) */
 const EM = { heart: 0, bang: 1, what: 2, zzz: 3, food: 4, bolt: 5, eye: 6, spark: 7,
   note: 8, skull: 9, dots: 10, bulb: 11, anger: 12, halo: 13, chip: 14, leaf: 15,
-  coin: 16, fist: 17, baby: 18, crown: 19, fish: 20, dizzy: 21, cup: 22, flag: 23 };
+  coin: 16, fist: 17, baby: 18, crown: 19, fish: 20, dizzy: 21, cup: 22, flag: 23,
+  sick: 24, book: 25, flame: 26, link: 27 };
 const BELIEF_EMOTE = [EM.halo, EM.bolt, EM.chip, EM.leaf];
 'use strict';
 /* The world: an archipelago in a fogged ocean. Every island ("isle") is an analytic height
@@ -733,6 +742,7 @@ function newSim(seed, goal) {
   }
   fillSociety(S);
   fillVoyage(S);
+  fillGod(S);
   rebuildObstacles(S);
   logMsg(S, 'ISLAND.SIM loaded. Six minds running. They think the sky is weather.', 'sys');
   return S;
@@ -1179,7 +1189,7 @@ function updateCitizen(S, c, dt) {
   if (c.boat && !VOY_STATES[c.state]) { c.state = 'aboard'; c.ph = 0; }      // nothing else happens at sea
   if (c.fear > 0.75 && c.state !== 'flee' && !c.boat) startFlee(S, c, c.fx, c.fz);
 
-  const sp = 2.25 * c.tr.speed * (c.carry ? 0.88 : 1) * (c.hunger > 0.9 ? 0.8 : 1) * (c.elder ? 0.78 : 1);
+  const sp = 2.25 * c.tr.speed * (c.carry ? 0.88 : 1) * (c.hunger > 0.9 ? 0.8 : 1) * (c.elder ? 0.78 : 1) * (c.sick > 0 ? 0.7 : 1);
   const ws = workSpeed(S, c);
   let m;
   switch (c.state) {
@@ -1454,6 +1464,7 @@ function updateCitizen(S, c, dt) {
     default:
       if (SOCIAL_STATES[c.state]) updateSocial(S, c, dt, sp);
       else if (VOY_STATES[c.state]) updateVoyage(S, c, dt, sp);
+      else if (GOD_STATES[c.state]) updateGod(S, c, dt, sp);
       else finish(S, c);
   }
 }
@@ -1804,6 +1815,7 @@ function secondTick(S) {
 
   societyTick(S);
   lifeTick(S);
+  godTick(S);
   objectives(S);
   if (S.t > 25) whisper(S, 'intro2', 'You have root access. Six powers are mounted below. CYCLES pay for them.');
   if (S.res.insight >= 30) whisper(S, 'ins30', 'A citizen has worked out that the island is finite and the sky only renders when looked at.');
@@ -2027,7 +2039,6 @@ function powerCreate(S, kind, x, z) {
   // blueprints
   const def = BUILD[kind];
   if (!def || kind === 'fire') return fail(S, 'UNKNOWN');
-  if (kind === 'spire' && !S.spireUnlocked) return fail(S, 'NOT YET IMAGINED');
   const here = setAt(S, x, z);
   if (S.buildings.filter(b => b.type === kind && (kind === 'spire' || (b.set || 1) === here)).length >= def.max) return fail(S, kind === 'spire' ? 'THERE IS ONLY ONE SPIRE' : 'ENOUGH ' + def.name.toUpperCase() + 'S');
   if (!canPlace(S, kind, x, z)) {
@@ -2124,51 +2135,7 @@ function powerDrop(S) {
   if (c.b[DEV] > 0.5) { c.happy = Math.min(1, c.happy + 0.12); addBelief(S, c, DEV, 0.04); }
   else if (c.b[KIN] > 0.5) { c.happy = Math.max(0, c.happy - 0.1); c.fear = Math.min(0.7, c.fear + 0.1); }
   else { c.fear = Math.min(0.7, c.fear + 0.18); addBelief(S, c, c.fear > 0.4 ? DREAD : DEV, 0.03); }
-  let did = '';
-  // context: what is under the hand?
-  let site = null, sd = 1e9;
-  for (const b of S.buildings) {
-    const d = hyp(b.x - c.x, b.z - c.z) - BUILD[b.type].r;
-    if (d < 1.6 && d < sd) { sd = d; site = b; }
-  }
-  if (c.carry) c.carry = null;
-  if (site && !site.built) { startBuild(S, c, site, 'I was set down here. I suppose I am meant to build this.'); did = 'build'; }
-  else if (site && site.type === 'dock') { did = dockDrop(S, c, site); if (did === 'nothing') { setState(c, 'idle', c.thought); c.t = 1.5; } }
-  else if (site && site.type === 'shrine') { startWork(S, c, 'worship', site, 'I was carried to the shrine. I had better pray.'); did = 'pray'; }
-  else if (site && site.type === 'lab') { startWork(S, c, 'study', site, 'I was carried to the Terminal. I had better think.'); did = 'study'; }
-  else if (site && site.type === 'farm' && site.food <= 0) { startWork(S, c, 'farm', site, 'Set down in the field. Crops it is.'); did = 'farm'; }
-  else if (site && site.type === 'farm') { setState(c, 'gather', 'Set down in the field. Harvesting.'); c.tk = 'farm'; c.tid = site.id; c.gres = 'food'; spotNear(c, site.x, site.z, 1.2); did = 'harvest'; }
-  else {
-    let ni = -1, nd = 2.4;
-    const nodes = S.world.nodes;
-    for (let i = 0; i < nodes.length; i++) {
-      const n = nodes[i];
-      if (n.dead || n.amount <= 0) continue;
-      const d = hyp(n.x - c.x, n.z - c.z);
-      if (d < nd) { nd = d; ni = i; }
-    }
-    let other = null, od = 2.2;
-    for (const o of S.citizens) {
-      if (o === c || o.state === 'held' || o.state === 'sleep' || o.state === 'flee') continue;
-      const d = hyp(o.x - c.x, o.z - c.z);
-      if (d < od) { od = d; other = o; }
-    }
-    if (other && od < nd) {
-      if (other.state === 'talk') { const p = getC(S, other.partner); if (p) finish(S, p); }
-      if (other.carry) other.carry = null;
-      startTalk(S, c, other);
-      c.thought = 'Dropped right next to ' + other.name + '. Might as well say hello.';
-      did = 'talk';
-    } else if (ni >= 0) {
-      const n = nodes[ni], res = n.type === 'tree' ? 'wood' : n.type === 'rock' ? 'stone' : 'food';
-      setState(c, 'gather', 'Set down beside a ' + n.type + '. Message received.');
-      c.tk = 'node'; c.tid = ni; c.gres = res; spotNear(c, n.x, n.z, 0.9);
-      did = res;
-    } else {
-      setState(c, 'idle', 'I was flying. I was FLYING. Nobody will believe me.'); c.t = 1.5;
-      emote(c, EM.what, 2);
-    }
-  }
+  const did = contextAct(S, c);
   ev(S, 'drop', { id: c.id, x: c.x, z: c.z, did });
   whisper(S, 'grab1', 'It will describe a great hand. The others will not believe it. Yet.');
   return { ok: true, did };
@@ -2181,6 +2148,7 @@ function simStep(S, dt) {
   S.day = (S.day + dt / DAY_LEN) % 1;
   const cs = S.citizens;
   boatStep(S, dt);
+  godStep(S, dt);
   for (let i = cs.length - 1; i >= 0; i--) if (cs[i]) updateCitizen(S, cs[i], dt);
   S.secAcc += dt;
   if (S.secAcc >= 1) { S.secAcc -= 1; secondTick(S); }
@@ -2224,6 +2192,7 @@ function deserialize(text) {
   fillSociety(S);   // a v1 save gains the society fields with defaults
   for (const c of S.citizens) fillLife(c, S);
   fillVoyage(S);
+  fillGod(S);
   if (!o.fog) revealAt(S, 0, 0, 24);   // an older island has been walked end to end already
   rebuildObstacles(S);
   return S;
@@ -4481,6 +4450,1159 @@ function voyageTick(S) {
   for (const k in S.rival) { if (S.rival[k] > 0) S.rival[k] = Math.max(0, S.rival[k] - 0.01); }
 }
 'use strict';
+/* GODMODE.EXE: the god's full arsenal (0.9). Every power in the dock is a family of tools,
+   and FATE adds pairs, groups and omens. Everything is available from the first second;
+   a few tools grow stronger as the people reach Revelations.
+   Pure simulation like sim.js: no DOM, no THREE. sim.js calls in through updateGod() for the
+   new states, godTick() once a second and godStep() every step. */
+
+/* mode: how a tool is aimed. ground = tap the island; citizen = tap a person; pair = tap two people;
+   send = tap a person, then a place; group = tap the middle of a crowd; world = tap anywhere; drag = carry */
+const TOOLS = {
+  bless: [
+    { k: 'light', name: 'Light', cost: 12, mode: 'ground', desc: 'Feeds, heals and cheers everyone in reach and regrows plants. Ends fights, and a war if you hit the battlefield. Teaches Devotion.' },
+    { k: 'feast', name: 'Feast', cost: 16, mode: 'ground', desc: 'Food rains into the stockpile and everyone nearby sits down to eat together. They grow fond of each other. Bigger after Medicine.' },
+    { k: 'heal', name: 'Heal', cost: 8, mode: 'ground', desc: 'Cures plague and madness, wakes the knocked out, mends the hurt and calms the frightened. Reaches further after Medicine.' },
+    { k: 'rain', name: 'Rain', cost: 10, mode: 'ground', desc: 'A wide, gentle rain. Trees, berries and crops grow back, and fires go out.' },
+    { k: 'love', name: 'Love', cost: 14, mode: 'ground', desc: 'Romance blooms among the single adults nearby, and couples nearby may have a child.' },
+    { k: 'gift', name: 'Gift', cost: 10, mode: 'ground', desc: 'Coins in the grass for everyone nearby. Old resentments soften.' }
+  ],
+  smite: [
+    { k: 'bolt', name: 'Lightning', cost: 18, mode: 'ground', desc: 'Kills a person, flattens a building, or shatters a rock or tree into instant materials. Witnesses learn Dread.' },
+    { k: 'plague', name: 'Plague', cost: 20, mode: 'citizen', desc: 'A sickness that passes from person to person. Children, elders and the starving may die of it. Heal or Light cures it.' },
+    { k: 'blight', name: 'Blight', cost: 14, mode: 'ground', desc: 'Rots half of a town\'s stored food and withers crops and berries nearby. Hunger breeds theft and Dread.' },
+    { k: 'quake', name: 'Quake', cost: 22, mode: 'ground', desc: 'Knocks everyone down and cracks the buildings, which have to be rebuilt. Shakes stone loose.' },
+    { k: 'fire', name: 'Wildfire', cost: 16, mode: 'ground', desc: 'Sets trees or a building alight. Fire spreads until the brave put it out. Rain stops it.' },
+    { k: 'madness', name: 'Madness', cost: 12, mode: 'citizen', desc: 'They rave, scramble the beliefs of everyone they pass and pick fights. It wears off.' },
+    { k: 'meteor', name: 'Meteor', cost: 40, mode: 'ground', desc: 'A falling star. It destroys what it hits, sets fires, and leaves a crater of stone and wonder (+Insight).' }
+  ],
+  create: [
+    { k: 'citizen', name: 'Citizen', cost: 30, mode: 'ground', desc: 'A new grown person, out of nothing. They need housing; on an empty island they start a camp.' },
+    { k: 'grove', name: 'Grove', cost: 10, mode: 'ground', desc: 'Trees and berry bushes.' },
+    { k: 'rock', name: 'Rocks', cost: 10, mode: 'ground', desc: 'Stone to quarry.' },
+    { k: 'hut', name: 'Hut', cost: 4, mode: 'ground', desc: 'A blueprint. Houses three. The people build it from their own wood.' },
+    { k: 'farm', name: 'Farm', cost: 4, mode: 'ground', desc: 'A blueprint. Grows food on a loop.' },
+    { k: 'shrine', name: 'Shrine', cost: 4, mode: 'ground', desc: 'A blueprint. Prayer here refills your cycles.' },
+    { k: 'lab', name: 'Terminal', cost: 4, mode: 'ground', desc: 'A blueprint. Study here makes Insight.' },
+    { k: 'shop', name: 'Shop', cost: 4, mode: 'ground', desc: 'A blueprint for a bakery, tavern or workshop, and someone nearby to own it.' },
+    { k: 'dock', name: 'Dock', cost: 4, mode: 'ground', desc: 'A pier on the nearest shore. If they have never thought of boats, this is how they find out wood floats.' },
+    { k: 'idol', name: 'Idol', cost: 20, mode: 'ground', desc: 'A standing stone that radiates one idea. Everyone who lingers near it slowly comes round. Pick the idea below.' },
+    { k: 'spire', name: 'Spire', cost: 0, mode: 'ground', desc: 'The Spire. Home island only. It costs them 60 wood, 70 stone and 150 Insight to build, so it rises as they learn.' }
+  ],
+  inspire: [
+    { k: 'b0', name: 'Devotion', cost: 15, mode: 'citizen', bel: DEV },
+    { k: 'b1', name: 'Dread', cost: 15, mode: 'citizen', bel: DREAD },
+    { k: 'b2', name: 'Acceleration', cost: 15, mode: 'citizen', bel: ACCEL },
+    { k: 'b3', name: 'Kinship', cost: 15, mode: 'citizen', bel: KIN },
+    { k: 'joy', name: 'Joy', cost: 6, mode: 'citizen', desc: 'Pure happiness. They laugh and dance, and lift everyone around them.' },
+    { k: 'rage', name: 'Rage', cost: 8, mode: 'citizen', desc: 'Something snaps. They go for the nearest person.' },
+    { k: 'terror', name: 'Terror', cost: 8, mode: 'citizen', desc: 'Panic. They run screaming and the fear spreads to everyone near. Fear breeds Dread.' },
+    { k: 'wonder', name: 'Wonder', cost: 8, mode: 'citizen', desc: 'Endless curiosity. They explore, study or stargaze, and with a boat they sail into the fog.' },
+    { k: 'ambition', name: 'Ambition', cost: 12, mode: 'citizen', desc: 'They want more: to lead their faith, or to open a business of their own.' },
+    { k: 'genius', name: 'Genius', cost: 18, mode: 'citizen', desc: 'A burst of invention: Insight, and a discovery (boats, then better tools). Bigger with each Revelation.' },
+    { k: 'doubt', name: 'Doubt', cost: 12, mode: 'citizen', desc: 'Their faith cracks and turns toward a rival idea.' },
+    { k: 'mercy', name: 'Mercy', cost: 10, mode: 'citizen', desc: 'They forgive every grudge and give away half their coin to the poorest.' }
+  ],
+  intervene: [
+    { k: 'carry', name: 'Carry', cost: 3, mode: 'drag', desc: 'Drag someone through the air. Drop them on work, a building, a dock or a neighbour and they take the hint.' },
+    { k: 'send', name: 'Send', cost: 2, mode: 'send', desc: 'Tap someone, then tap where they should go. They walk there and do whatever they find.' },
+    { k: 'summon', name: 'Summon', cost: 8, mode: 'ground', desc: 'Everyone nearby comes to the spot and meets: they talk, bond and trade ideas. Even sleepers get up. Reach grows with Writing.' },
+    { k: 'scatter', name: 'Scatter', cost: 6, mode: 'ground', desc: 'A gust drives everyone away from the spot. Breaks up fights, crowds, sermons and battles.' },
+    { k: 'exile', name: 'Exile', cost: 12, mode: 'citizen', desc: 'Cast someone out. They lose their job, title and faction, live alone at the edge, and the others turn on them.' }
+  ],
+  fate: [
+    { k: 'match', name: 'Matchmake', cost: 15, mode: 'pair', desc: 'Two adults fall for each other and pair up, even if one of them was taken. Not family.' },
+    { k: 'friend', name: 'Befriend', cost: 8, mode: 'pair', desc: 'Two people become close friends and start sharing ideas.' },
+    { k: 'feud', name: 'Feud', cost: 10, mode: 'pair', desc: 'Two people come to hate each other, and their families take sides.' },
+    { k: 'duel', name: 'Duel', cost: 6, mode: 'pair', desc: 'Two adults settle it with their fists, right now.' },
+    { k: 'mentor', name: 'Mentor', cost: 10, mode: 'pair', desc: 'The first teaches the second: the second follows them, takes on their beliefs, and joins their work.' },
+    { k: 'swap', name: 'Swap souls', cost: 20, mode: 'pair', desc: 'They wake up in each other\'s lives: beliefs, memories, money, jobs, titles. Their partners notice.' },
+    { k: 'unite', name: 'Unite', cost: 25, mode: 'group', desc: 'Everyone in the circle takes up the idea most of them already lean to, and joins its faith under one leader.' },
+    { k: 'bond', name: 'Bond', cost: 12, mode: 'group', desc: 'Everyone in the circle grows close to everyone else.' },
+    { k: 'divide', name: 'Divide', cost: 12, mode: 'group', desc: 'The circle splits into two camps who resent each other. Their factions edge toward war.' },
+    { k: 'festival', name: 'Festival', cost: 10, mode: 'group', desc: 'A festival here, now: music, dancing and goodwill.' },
+    { k: 'war', name: 'War', cost: 15, mode: 'group', desc: 'The two biggest factions where you tap go to war. Bless the battlefield to stop it.' },
+    { k: 'eclipse', name: 'Eclipse', cost: 20, mode: 'world', desc: 'The sun goes out for a while. Everyone stops and stares. Fear, faith and Insight.' },
+    { k: 'comet', name: 'Comet', cost: 15, mode: 'world', desc: 'A comet crosses the sky. Wonder, curiosity, Acceleration and Insight everywhere.' },
+    { k: 'stranger', name: 'Stranger', cost: 25, mode: 'ground', desc: 'Someone walks out of the sea where you tap, carrying the idea this place holds least, and starts preaching it.' }
+  ]
+};
+const GOD_STATES = { crowd: 1, sent: 1, douse: 1, mad: 1, learn: 1, awe: 1 };
+const FIRE_MAX = 16;
+
+function toolDef(fam, k) { const L = TOOLS[fam]; if (!L) return null; for (const t of L) if (t.k === k) return t; return null; }
+function fillGod(S) {
+  if (!S.fires) S.fires = [];
+  if (!S.meteors) S.meteors = [];
+  if (S.eclipseT === undefined) S.eclipseT = 0;
+  if (S.cometT === undefined) S.cometT = 0;
+  if (S.fireId === undefined) S.fireId = 1;
+  if (S.crowdId === undefined) S.crowdId = 1;
+  if (!S.stats.tools) S.stats.tools = {};
+}
+/* everyone who can be touched by an area effect: on land, not in the hand */
+function reachable(c) { return !c.boat && c.state !== 'held'; }
+function around(S, x, z, r, fn) {
+  const out = [];
+  for (const c of S.citizens) if (reachable(c) && hyp(c.x - x, c.z - z) <= r) out.push(c);
+  if (fn) out.forEach(fn);
+  return out;
+}
+function breakOff(S, c) {
+  // whatever they were doing with someone else ends cleanly
+  if (c.state === 'talk' || c.state === 'date' || c.state === 'play') stopPartner(S, c);
+  if (c.state === 'fight') { const p = getC(S, c.partner); if (p && p.state === 'fight') finish(S, p); }
+  if (c.carry) c.carry = null;
+}
+function knock(S, c, secs) {
+  if (c.state === 'ko' || c.state === 'held' || c.boat) return;
+  breakOff(S, c);
+  setState(c, 'ko', 'The ground threw me off my feet.');
+  c.t = secs;
+}
+function counted(S, k) { S.stats.tools[k] = (S.stats.tools[k] || 0) + 1; }
+function done(S, k, cost, msg, cls) {
+  spend(S, cost);
+  counted(S, k);
+  if (msg) logMsg(S, msg, cls || '');
+  return { ok: true, msg };
+}
+const BREV = S => revLevel(S);   // Revelations reached, 0 to 5
+
+/* the one entry point the UI uses. t = { x, z, id, id2, bel } */
+function useTool(S, fam, k, t) {
+  const def = toolDef(fam, k);
+  if (!def) return fail(S, 'UNKNOWN POWER');
+  let r;
+  switch (fam + ':' + k) {
+    // the six original powers keep their own code and counters
+    case 'bless:light': r = powerBless(S, t.x, t.z); break;
+    case 'smite:bolt': r = powerSmite(S, t.x, t.z, t.id || 0); break;
+    case 'create:shop': case 'create:dock': case 'create:idol': r = godCreate(S, k, t.x, t.z, t.bel); break;
+    case 'inspire:b0': case 'inspire:b1': case 'inspire:b2': case 'inspire:b3': r = powerInspire(S, t.id, def.bel); break;
+    default:
+      if (fam === 'create') { r = powerCreate(S, k, t.x, t.z); break; }
+      if (!GOD_FN[k]) return fail(S, def.mode === 'drag' ? 'DRAG SOMEONE' : 'UNKNOWN POWER');
+      if (!afford(S, def.cost)) return fail(S, 'NOT ENOUGH CYCLES');
+      r = GOD_FN[k](S, t, def);
+      if (r && !r.ok && r.msg) ev(S, 'deny', { text: r.msg });
+  }
+  if (r && r.ok && (fam === 'bless' && k === 'light' || fam === 'smite' && k === 'bolt' || fam === 'create' || fam === 'inspire' && def.bel !== undefined)) counted(S, k);
+  return r || { ok: false };
+}
+const no = msg => ({ ok: false, msg });
+
+/* ================================================================ BLESS */
+
+const GOD_FN = {};
+GOD_FN.feast = (S, t, def) => {
+  const st = setAt(S, t.x, t.z) || nearestSet(S, t.x, t.z);
+  const n = 10 + 4 * BREV(S);
+  resOf(S, st)[`food`] += n;
+  let cid = S.crowdId++, guests = 0;
+  around(S, t.x, t.z, 8, c => {
+    if (busyFighting(c) || c.state === 'ko') return;
+    startCrowd(S, c, t.x, t.z, 'feast', 14, cid, 'Food! Falling from the sky! Everyone sit down!');
+    guests++;
+  });
+  ev(S, 'feast', { x: t.x, z: t.z, n });
+  return done(S, 'feast', def.cost, 'A FEAST falls from the sky (+' + n + ' food)' + (guests ? '. ' + guests + ' sit down to eat together.' : '.'), 'good');
+};
+GOD_FN.heal = (S, t, def) => {
+  const r = 5 + (BREV(S) >= 2 ? 3 : 0);
+  const ppl = around(S, t.x, t.z, r);
+  if (!ppl.length) return no('NOBODY HERE TO HEAL');
+  let cured = 0;
+  for (const c of ppl) {
+    if (c.sick > 0) { cured++; c.sick = 0; memo(S, c, 'The fever broke all at once, as if someone had reached in.'); }
+    c.immune = 200;
+    if (c.madT > 0) { c.madT = 0; if (c.state === 'mad') finish(S, c); c.thought = 'What was I saying? I feel like myself again.'; }
+    if (c.state === 'ko') finish(S, c);
+    c.health = 1; c.fear *= 0.3;
+    emote(c, EM.spark, 2.2);
+  }
+  ev(S, 'heal', { x: t.x, z: t.z, r });
+  return done(S, 'heal', def.cost, 'A healing light' + (cured ? ': ' + cured + ' cured of the plague.' : '. Everyone nearby feels whole.'), 'good');
+};
+GOD_FN.rain = (S, t, def) => {
+  const r = 10;
+  for (const nd of S.world.nodes) if (!nd.dead && hyp(nd.x - t.x, nd.z - t.z) <= r) { nd.amount = nd.max; nd.regrow = 0; }
+  for (const b of S.buildings) if (b.type === 'farm' && b.built && b.food <= 0 && hyp(b.x - t.x, b.z - t.z) <= r) { b.growth = 1; b.food = 6; }
+  let out = 0;
+  for (const f of S.fires) if (f.t > 0 && hyp(f.x - t.x, f.z - t.z) <= r + 2) { f.t = 0; out++; }
+  around(S, t.x, t.z, r, c => { c.happy = Math.min(1, c.happy + 0.06); });
+  ev(S, 'rain', { x: t.x, z: t.z, r });
+  return done(S, 'rain', def.cost, 'Rain. Everything green grows back' + (out ? ', and ' + out + (out > 1 ? ' fires go' : ' fire goes') + ' out.' : '.'), 'good');
+};
+GOD_FN.love = (S, t, def) => {
+  const ppl = around(S, t.x, t.z, 6).filter(c => adult(c) && !c.elder);
+  let matches = 0, babies = 0;
+  // singles find someone
+  const singles = ppl.filter(c => !c.mate);
+  const taken = new Set();
+  for (const a of singles) {
+    if (taken.has(a.id)) continue;
+    let best = null, bs = -9;
+    for (const b of singles) {
+      if (b === a || taken.has(b.id) || kin(a, b) || b.set !== a.set) continue;
+      const s = relOf(a, b) + relOf(b, a) + chem(a, b) * 2;
+      if (s > bs) { bs = s; best = b; }
+    }
+    if (!best) continue;
+    taken.add(a.id); taken.add(best.id);
+    a.rel[best.id] = Math.max(0.6, a.rel[best.id] || 0); best.rel[a.id] = Math.max(0.6, best.rel[a.id] || 0);
+    pairUp(S, a, best); matches++;
+  }
+  // couples are blessed with a child
+  for (const a of ppl) {
+    const m = getC(S, a.mate);
+    if (!m || m.id < a.id || ppl.indexOf(m) < 0 || S.citizens.length >= Math.min(POP_MAX, popCap(S) + 2)) continue;
+    const kids = S.citizens.filter(k => k.par.indexOf(a.id) >= 0 && k.par.indexOf(m.id) >= 0);
+    if (kids.some(k => k.grow < 1) || kids.length >= 3) continue;
+    if (grantDesire(S, a, { key: 'child' })) babies++;
+  }
+  if (!matches && !babies) return no('NO SINGLE ADULTS OR COUPLES HERE');
+  ev(S, 'loveburst', { x: t.x, z: t.z });
+  return done(S, 'love', def.cost, 'Love is in the air: ' + (matches ? matches + ' new couple' + (matches > 1 ? 's' : '') : '') + (matches && babies ? ', ' : '') + (babies ? babies + ' new baby' + (babies > 1 ? 'ies' : '') : '') + '.', 'good');
+};
+GOD_FN.gift = (S, t, def) => {
+  const ppl = around(S, t.x, t.z, 6);
+  if (!ppl.length) return no('NOBODY HERE');
+  for (const c of ppl) {
+    c.coin += 5; c.happy = Math.min(1, c.happy + 0.1); emote(c, EM.coin, 2.5);
+    for (const o of ppl) if (o !== c && (c.rel[o.id] || 0) < 0) c.rel[o.id] *= 0.6;
+  }
+  ev(S, 'coin', { x: t.x, z: t.z });
+  return done(S, 'gift', def.cost, 'Coins in the grass: ' + ppl.length + ' people are 5 coin richer.', 'good');
+};
+
+/* ================================================================ SMITE */
+
+function infect(S, c, secs) {
+  if (c.sick > 0 || c.immune > 0 || c.boat) return false;
+  c.sick = secs; emote(c, EM.sick, 3);
+  c.thought = 'I do not feel well.';
+  memo(S, c, 'Fell sick with the fever.');
+  return true;
+}
+GOD_FN.plague = (S, t, def) => {
+  const c = getC(S, t.id);
+  if (!c) return no('TAP A PERSON');
+  if (c.sick > 0) return no('THEY ARE ALREADY SICK');
+  c.immune = 0;
+  infect(S, c, 80 + S.rng() * 30);
+  around(S, c.x, c.z, 8, o => { if (o !== c) { o.fear = Math.min(1, o.fear + 0.15); addBelief(S, o, DREAD, 0.04); } });
+  ev(S, 'plague', { x: c.x, z: c.z, id: c.id });
+  whisper(S, 'plague1', 'CONTAGION: an idea is not the only thing that copies itself from mind to mind.');
+  return done(S, 'plague', def.cost, c.name + ' has caught a fever. It will not stay with them.', 'bad');
+};
+GOD_FN.blight = (S, t, def) => {
+  const st = setAt(S, t.x, t.z) || nearestSet(S, t.x, t.z);
+  const R0 = resOf(S, st), lost = Math.ceil(R0.food * 0.5);
+  R0.food -= lost;
+  for (const b of S.buildings) if (b.type === 'farm' && hyp(b.x - t.x, b.z - t.z) < 9) { b.growth = 0; b.food = 0; }
+  for (const nd of S.world.nodes) if (!nd.dead && nd.type === 'bush' && hyp(nd.x - t.x, nd.z - t.z) < 9) { nd.amount = 0; nd.regrow = 70; }
+  around(S, t.x, t.z, 12, c => { c.happy = Math.max(0, c.happy - 0.15); addBelief(S, c, DREAD, 0.05); memo(S, c, 'Watched the food rot overnight.'); });
+  ev(S, 'blight', { x: t.x, z: t.z });
+  return done(S, 'blight', def.cost, 'BLIGHT: ' + lost + ' food rots in ' + setById(S, st).name + ', and the crops wither.', 'bad');
+};
+GOD_FN.quake = (S, t, def) => {
+  const r = 7;
+  let down = 0, cracked = 0;
+  around(S, t.x, t.z, r + 3, c => {
+    c.fear = Math.min(1, c.fear + 0.4); c.fx = t.x; c.fz = t.z;
+    addBelief(S, c, DREAD, 0.06);
+    if (hyp(c.x - t.x, c.z - t.z) <= r) { knock(S, c, 2.5 + S.rng() * 2); down++; }
+    memo(S, c, 'The ground shook and would not stop.');
+  });
+  for (const b of S.buildings) {
+    if (b.type === 'fire' || hyp(b.x - t.x, b.z - t.z) > r) continue;
+    if (b.type === 'spire' && b.built) continue;
+    if (b.type === 'idol') continue;
+    if (b.built) { b.built = false; b.progress = 0.5; cracked++; ev(S, 'cracked', { id: b.id, x: b.x, z: b.z }); }
+    else b.progress *= 0.5;
+  }
+  if (cracked) assignHomes(S);
+  const W = S.world, isle = isleNear(W, t.x, t.z);
+  for (let i = 0; i < 3; i++) {
+    const a = S.rng() * TAU, d = 2 + S.rng() * 4, px = t.x + Math.sin(a) * d, pz = t.z + Math.cos(a) * d;
+    if (!walkable(W, px, pz, 0.3) || S.buildings.some(b => hyp(b.x - px, b.z - pz) < BUILD[b.type].r + 0.8)) continue;
+    const nd = addNode(W, 'rock', px, pz, S.rng); nd.isle = isle;
+  }
+  ev(S, 'quake', { x: t.x, z: t.z, r });
+  return done(S, 'quake', def.cost, 'QUAKE: ' + down + ' thrown to the ground' + (cracked ? ', ' + cracked + ' building' + (cracked > 1 ? 's' : '') + ' cracked open' : '') + '.', 'bad');
+};
+function ignite(S, x, z, bid) {
+  if (S.fires.filter(f => f.t > 0).length >= FIRE_MAX) return null;
+  for (const f of S.fires) if (f.t > 0 && hyp(f.x - x, f.z - z) < 0.8) return null;
+  const f = { id: S.fireId++, x, z, t: 18 + S.rng() * 10, b: bid || 0 };
+  S.fires.push(f);
+  return f;
+}
+GOD_FN.fire = (S, t, def) => {
+  let lit = 0;
+  let b = pickBuildingAt(S, t.x, t.z);
+  const treeNear = S.world.nodes.some(nd => !nd.dead && nd.type === 'tree' && nd.amount > 0 && hyp(nd.x - t.x, nd.z - t.z) < 4.5);
+  if (!b && !treeNear) {
+    // nothing right under the finger: the nearest building that can burn, if it is close
+    let bd = 4;
+    for (const o of S.buildings) { if (o.type === 'fire' || o.type === 'idol' || (o.type === 'spire' && o.built)) continue; const d = hyp(o.x - t.x, o.z - t.z) - BUILD[o.type].r; if (d < bd) { bd = d; b = o; } }
+  }
+  if (b) {
+    if (b.type === 'fire') return no('THE HEARTH IS ALREADY ON FIRE. THAT IS THE POINT');
+    if (b.type === 'spire' && b.built) return no('IT DOES NOT BURN');
+    if (ignite(S, b.x, b.z, b.id)) lit++;
+  }
+  for (const nd of S.world.nodes) {
+    if (lit >= 4) break;
+    if (nd.dead || nd.type !== 'tree' || nd.amount <= 0 || hyp(nd.x - t.x, nd.z - t.z) > 4.5) continue;
+    if (ignite(S, nd.x, nd.z, 0)) lit++;
+  }
+  if (!lit) return no('NOTHING HERE WILL BURN (TAP TREES OR A BUILDING)');
+  around(S, t.x, t.z, 10, c => { c.fear = Math.min(1, c.fear + 0.25); c.fx = t.x; c.fz = t.z; });
+  ev(S, 'ignite', { x: t.x, z: t.z });
+  return done(S, 'fire', def.cost, 'FIRE! ' + (b ? 'The ' + BUILD[b.type].name.toLowerCase() + ' is burning.' : 'The trees are burning.'), 'bad');
+};
+GOD_FN.madness = (S, t, def) => {
+  const c = getC(S, t.id);
+  if (!c) return no('TAP A PERSON');
+  breakOff(S, c);
+  c.madT = 35;
+  setState(c, 'mad', 'THE SKY IS A SCREEN AND SOMEONE IS TYPING ON IT');
+  memo(S, c, 'Lost their mind for a while. The voices had a lot to say.');
+  emote(c, EM.what, 3);
+  ev(S, 'madness', { x: c.x, z: c.z, id: c.id });
+  return done(S, 'madness', def.cost, c.name + ' has gone mad.', 'bad');
+};
+GOD_FN.meteor = (S, t, def) => {
+  if (!walkable(S.world, t.x, t.z, -1.2)) return no('TAP THE LAND');
+  S.meteors.push({ x: t.x, z: t.z, t: 1.4 });
+  around(S, t.x, t.z, 16, c => { c.fear = Math.min(1, c.fear + 0.3); c.fx = t.x; c.fz = t.z; emote(c, EM.bang, 2); });
+  ev(S, 'meteorfall', { x: t.x, z: t.z });
+  return done(S, 'meteor', def.cost, 'Something is falling out of the sky.', 'bad');
+};
+function meteorImpact(S, m) {
+  const x = m.x, z = m.z, W = S.world;
+  let dead = 0;
+  for (const c of S.citizens.slice()) {
+    if (!reachable(c)) continue;
+    const d = hyp(c.x - x, c.z - z);
+    if (d < 1.8) { dead++; kill(S, c, 'meteor'); continue; }
+    if (d < 6) knock(S, c, 3 + S.rng() * 2);
+    if (d < 18) { c.fear = Math.min(1, c.fear + 0.4 * (1 - d / 18)); c.curio = Math.min(1, c.curio + 0.4); addBelief(S, c, d < 8 ? DREAD : ACCEL, 0.08); memo(S, c, 'Saw a star fall onto the island.'); }
+  }
+  for (const b of S.buildings.slice()) {
+    if (b.type === 'fire' || (b.type === 'spire' && b.built) || hyp(b.x - x, b.z - z) > BUILD[b.type].r + 2.2) continue;
+    razeB(S, b);
+  }
+  for (const nd of W.nodes) if (!nd.dead && hyp(nd.x - x, nd.z - z) < 2.4) { nd.dead = true; nd.amount = 0; }
+  const isle = isleNear(W, x, z), star = addNode(W, 'rock', x, z, S.rng);
+  star.isle = isle; star.scale = 1.4;
+  let lit = 0;
+  for (const nd of W.nodes) if (lit < 3 && !nd.dead && nd.type === 'tree' && nd.amount > 0 && hyp(nd.x - x, nd.z - z) < 6) { if (ignite(S, nd.x, nd.z, 0)) lit++; }
+  const ins = 15 + 5 * BREV(S);
+  S.res.insight += ins;
+  rebuildObstacles(S);
+  ev(S, 'meteor', { x, z });
+  logMsg(S, 'IMPACT. ' + (dead ? dead + ' killed. ' : '') + 'The crater glows. Everyone who saw it is thinking about the sky now (+' + ins + ' insight).', 'bad');
+}
+function razeB(S, b) {
+  const i = S.buildings.indexOf(b);
+  if (i < 0) return;
+  S.buildings.splice(i, 1);
+  for (const c of S.citizens) {
+    if (c.tid === b.id && (c.state === 'build' || c.state === 'worship' || c.state === 'study' || c.state === 'farm' || c.state === 'shift' || c.state === 'visit')) finish(S, c);
+    if (c.home === b.id) c.home = 0;
+  }
+  rebuildObstacles(S); assignHomes(S);
+  ev(S, 'razed', { id: b.id, x: b.x, z: b.z });
+}
+
+/* ================================================================ CREATE */
+
+function godCreate(S, kind, x, z, bel) {
+  const W = S.world;
+  if (kind === 'idol') {
+    const def = toolDef('create', 'idol');
+    if (!afford(S, def.cost)) return fail(S, 'NOT ENOUGH CYCLES');
+    const free = (px, pz) => walkable(W, px, pz, 0.4) && !S.buildings.some(b => hyp(b.x - px, b.z - pz) < BUILD[b.type].r + 1.2) && isleNear(W, px, pz) === isleNear(W, x, z);
+    if (!free(x, z)) {
+      let best = null;
+      for (let ring = 1; ring <= 8 && !best; ring++) for (let k = 0; k < 8 + ring * 2 && !best; k++) {
+        const a = k / (8 + ring * 2) * TAU, px = x + Math.sin(a) * ring * 0.6, pz = z + Math.cos(a) * ring * 0.6;
+        if (free(px, pz)) best = { x: px, z: pz };
+      }
+      if (!best) return fail(S, 'NO ROOM HERE FOR AN IDOL');
+      x = best.x; z = best.z;
+    }
+    const st = setAt(S, x, z) || nearestSet(S, x, z);
+    if (S.buildings.filter(b => b.type === 'idol').length >= 8) return fail(S, 'ENOUGH IDOLS (8)');
+    const k = bel === undefined ? DEV : bel;
+    const b = placeBuilding(S, 'idol', x, z, false, st);
+    b.built = true; b.progress = 1; b.k = k;
+    spend(S, def.cost);
+    S.stats.create++;
+    ev(S, 'create', { x, z, kind });
+    ev(S, 'built', { id: b.id, x, z, kind: 'idol' });
+    logMsg(S, 'An idol of ' + BELIEFS[k].name + ' rises out of the ground. It hums.', 'b' + k);
+    return { ok: true };
+  }
+  if (kind === 'dock') {
+    const sid = setAt(S, x, z) || nearestSet(S, x, z), t = setById(S, sid);
+    if (S.buildings.filter(b => b.type === 'dock' && b.set === sid).length >= BUILD.dock.max) return fail(S, 'ENOUGH DOCKS');
+    if (!afford(S, COST.blueprint)) return fail(S, 'NOT ENOUGH CYCLES');
+    const p = findShore(S, t, { x, z });
+    if (!p) return fail(S, 'NO FREE SHORE HERE');
+    spend(S, COST.blueprint);
+    const b = placeBuilding(S, 'dock', p.ix, p.iz, false, sid);
+    b.rot = p.ang; b.ang = p.ang;
+    S.stats.create++;
+    ev(S, 'create', { x: b.x, z: b.z, kind });
+    if (!S.tech.boats) {
+      S.tech.boats = true;
+      logMsg(S, 'You showed them a plank floating on the water. WOOD FLOATS. Boats will follow.', 'sys');
+      ev(S, 'invent', { what: 'boats' });
+    } else logMsg(S, 'You marked out a dock on the shore of ' + t.name + '.', '');
+    return { ok: true };
+  }
+  // a shop: the blueprint plus an owner from the people who live there
+  const sid = setAt(S, x, z);
+  if (!sid) return fail(S, 'NOBODY LIVES ON THAT ISLAND');
+  let owner = null, bs = -9;
+  for (const c of S.citizens) {
+    if (!adult(c) || c.job || c.title === 'leader' || c.set !== sid || c.boat) continue;
+    const s = c.curio * 0.5 + c.tr.social * 0.5 + c.tr.brave * 0.4 + c.coin * 0.04 - hyp(c.x - x, c.z - z) * 0.02;
+    if (s > bs) { bs = s; owner = c; }
+  }
+  if (!owner) return fail(S, 'NOBODY FREE TO RUN IT');
+  const n0 = S.buildings.length;
+  const r = powerCreate(S, 'shop', x, z);
+  if (!r.ok || S.buildings.length === n0) return r;
+  const b = S.buildings[S.buildings.length - 1];
+  const have = {};
+  for (const o of S.buildings) if (o.type === 'shop' && o !== b && o.set === sid) have[o.biz] = 1;
+  const opts = ['bakery', 'tavern', 'workshop'].filter(k => !have[k]);
+  b.biz = opts.length ? (owner.b[KIN] > 0.4 && opts.indexOf('tavern') >= 0 ? 'tavern' : owner.b[ACCEL] > 0.4 && opts.indexOf('workshop') >= 0 ? 'workshop' : opts[0]) : 'bakery';
+  b.owner = owner.id; b.till = 0; owner.job = b.id; owner.boss = 0;
+  emote(owner, EM.coin, 3);
+  memo(S, owner, 'Woke with a plan for a ' + BIZ[b.biz].name.toLowerCase() + ' of their own, and a spot already marked out.');
+  logMsg(S, owner.name + ' will run the new ' + BIZ[b.biz].name.toLowerCase() + '.', 'good');
+  return r;
+}
+function nearestSet(S, x, z) {
+  let best = 1, bd = 1e9;
+  for (const t of S.sets) { if (t.empty) continue; const d = hyp(t.x - x, t.z - z); if (d < bd) { bd = d; best = t.id; } }
+  return best;
+}
+function pickBuildingAt(S, x, z) {
+  for (const b of S.buildings) if (hyp(b.x - x, b.z - z) < BUILD[b.type].r + 0.4) return b;
+  return null;
+}
+
+/* ================================================================ INSPIRE: moods and drives */
+
+GOD_FN.joy = (S, t, def) => {
+  const c = getC(S, t.id);
+  if (!c) return no('TAP A PERSON');
+  breakOff(S, c);
+  c.happy = 1; c.sadT = 0; c.fear = 0;
+  startDance(S, c, c.x, c.z, 'I feel WONDERFUL. Everyone should dance!');
+  c.tx = c.x; c.tz = c.z;
+  let n = 0;
+  around(S, c.x, c.z, 5, o => {
+    if (o === c) return;
+    o.happy = Math.min(1, o.happy + 0.15); oneRel(o, c, 0.08);
+    if (n < 3 && adult(o) && (o.state === 'idle' || o.state === 'wander') && !isNight(S)) { startDance(S, o, c.x, c.z, c.name + ' is dancing. I am joining in.'); n++; }
+  });
+  emote(c, EM.note, 3);
+  ev(S, 'joy', { x: c.x, z: c.z });
+  return done(S, 'joy', def.cost, c.name + ' is overcome with joy' + (n ? ', and ' + n + ' join the dance.' : '.'), 'good');
+};
+GOD_FN.rage = (S, t, def) => {
+  const c = getC(S, t.id);
+  if (!c) return no('TAP A PERSON');
+  const r = steer(S, c, 'enrage');
+  if (r.ok) counted(S, 'rage');
+  return r;
+};
+GOD_FN.doubt = (S, t, def) => {
+  const c = getC(S, t.id);
+  if (!c) return no('TAP A PERSON');
+  const r = steer(S, c, 'doubt');
+  if (r.ok) counted(S, 'doubt');
+  return r;
+};
+GOD_FN.terror = (S, t, def) => {
+  const c = getC(S, t.id);
+  if (!c) return no('TAP A PERSON');
+  breakOff(S, c);
+  c.fear = 1; addBelief(S, c, DREAD, 0.12);
+  startFlee(S, c, c.x - Math.sin(c.face) * 2, c.z - Math.cos(c.face) * 2);
+  c.t = 5;
+  let n = 0;
+  around(S, c.x, c.z, 6, o => { if (o === c) return; o.fear = Math.min(1, o.fear + 0.5 * (1 - 0.4 * o.tr.brave)); o.fx = c.x; o.fz = c.z; addBelief(S, o, DREAD, 0.05); n++; });
+  memo(S, c, 'Was seized by a terror with no cause, and ran.');
+  ev(S, 'terror', { x: c.x, z: c.z });
+  return done(S, 'terror', def.cost, c.name + ' runs screaming' + (n ? ', and the panic spreads.' : '.'), 'bad');
+};
+GOD_FN.wonder = (S, t, def) => {
+  const c = getC(S, t.id);
+  if (!c) return no('TAP A PERSON');
+  breakOff(S, c);
+  c.curio = 1; c.tr.curious = Math.min(1, c.tr.curious + 0.2); S.res.insight += 2;
+  emote(c, EM.what, 3);
+  memo(S, c, 'Suddenly needed to know what was out there.');
+  let did = 'wanders off to look at everything';
+  const dock = S.buildings.find(b => b.type === 'dock' && b.built && b.set === c.set);
+  const lab = nearestBuilt(S, c, 'lab');
+  if (dock && adult(c) && c.title !== 'leader' && dockDrop(S, c, dock) === 'explore') did = 'takes a boat out into the fog';
+  else if (isNight(S) && adult(c)) { startStargaze(S, c); did = 'lies down to study the stars'; }
+  else if (lab && lab.isle === c.isle && adult(c)) { startWork(S, c, 'study', lab, 'I have so many questions.'); did = 'runs to the Terminal'; }
+  else {
+    const I = S.world.isles[c.isle || 0], a = S.rng() * TAU;
+    clampWalk(S.world, I.cx + Math.sin(a) * 30, I.cz + Math.cos(a) * 30, _pt);
+    setState(c, 'wander', 'What is over there? I have to see.'); c.tx = _pt.x; c.tz = _pt.z; c.tk = 'explore';
+  }
+  ev(S, 'wonder', { x: c.x, z: c.z });
+  return done(S, 'wonder', def.cost, c.name + ' is filled with wonder and ' + did + '.', 'b2');
+};
+GOD_FN.ambition = (S, t, def) => {
+  const c = getC(S, t.id);
+  if (!c) return no('TAP A PERSON');
+  if (!adult(c)) return no('THEY ARE TOO YOUNG');
+  c.coin += 4; c.tr.brave = Math.min(1, c.tr.brave + 0.15);
+  let msg = '';
+  if (c.dom >= 0 && c.title !== 'leader') {
+    const f = facOfK(S, c.dom, c.set);
+    if (f) msg = steerLead(S, c);
+  }
+  if (!msg && !c.job) msg = grantDesire(S, c, { key: 'business' });
+  if (!msg) { c.coin += 8; msg = c.name + ' is hungry for more, and works twice as hard.'; c.happy = Math.min(1, c.happy + 0.1); }
+  emote(c, EM.crown, 3);
+  memo(S, c, 'Decided they were meant for bigger things.');
+  ev(S, 'ambition', { x: c.x, z: c.z });
+  return done(S, 'ambition', def.cost, 'AMBITION: ' + msg, 'good');
+};
+GOD_FN.genius = (S, t, def) => {
+  const c = getC(S, t.id);
+  if (!c) return no('TAP A PERSON');
+  const ins = 12 + 6 * BREV(S);
+  S.res.insight += ins; c.curio = 1;
+  let found = '';
+  if (!S.tech.boats) { S.tech.boats = true; found = ' They work out that wood floats: BOATS.'; ev(S, 'invent', { what: 'boats' }); }
+  else if ((S.tools || 0) < 8) { S.tools = 12; found = ' They invent better tools: everyone works faster for a while.'; }
+  else if (c.sick > 0 || S.citizens.some(o => o.sick > 0)) { for (const o of S.citizens) if (o.sick > 0 && o.set === c.set) { o.sick = 0; o.immune = 200; } found = ' They find a cure for the fever.'; }
+  emote(c, EM.bulb, 3);
+  memo(S, c, 'Had the best idea anyone on the island has ever had.' + found);
+  ev(S, 'genius', { x: c.x, z: c.z });
+  return done(S, 'genius', def.cost, 'GENIUS: ' + c.name + ' has a breakthrough (+' + ins + ' insight).' + found, 'b2');
+};
+GOD_FN.mercy = (S, t, def) => {
+  const c = getC(S, t.id);
+  if (!c) return no('TAP A PERSON');
+  let forgiven = 0;
+  for (const id in c.rel) if (c.rel[id] < 0) { c.rel[id] = 0.1; forgiven++; const o = getC(S, +id); if (o) oneRel(o, c, 0.2); }
+  let poor = null;
+  for (const o of S.citizens) if (o !== c && o.set === c.set && adult(o) && (!poor || o.coin < poor.coin)) poor = o;
+  const give = Math.floor(c.coin / 2);
+  if (poor && give > 0) { c.coin -= give; poor.coin += give; oneRel(poor, c, 0.3); memo(S, poor, c.name + ' gave them ' + give + ' coin, for no reason at all.'); }
+  addBelief(S, c, KIN, 0.1); c.happy = Math.min(1, c.happy + 0.15);
+  if (c.state === 'fight') breakOff(S, c), finish(S, c);
+  emote(c, EM.heart, 3);
+  memo(S, c, 'Let go of every grudge they had been carrying.');
+  ev(S, 'mercy', { x: c.x, z: c.z });
+  return done(S, 'mercy', def.cost, c.name + ' forgives ' + (forgiven ? forgiven + ' grudge' + (forgiven > 1 ? 's' : '') : 'everyone') + (poor && give > 0 ? ' and gives ' + give + ' coin to ' + poor.name + '.' : '.'), 'good');
+};
+
+/* ================================================================ INTERVENE: moving people */
+
+function startCrowd(S, c, x, z, kind, linger, cid, thought) {
+  breakOff(S, c);
+  setState(c, 'crowd', thought);
+  c.tk = kind; c.crowd = cid; c.cx = x; c.cz = z; c.linger = linger;
+  const ring = 1.4 + S.rng() * 1.8;
+  const a = S.rng() * TAU;
+  clampWalk(S.world, x + Math.sin(a) * ring, z + Math.cos(a) * ring, _pt);
+  c.tx = _pt.x; c.tz = _pt.z; c.t = 30;
+}
+GOD_FN.send = (S, t, def) => {
+  const c = getC(S, t.id);
+  if (!c) return no('TAP A PERSON FIRST');
+  if (c.boat) return no('THEY ARE AT SEA');
+  if (isleNear(S.world, t.x, t.z) !== (c.isle || 0)) return no('THEY CANNOT WALK ON WATER (USE CARRY)');
+  breakOff(S, c);
+  clampWalk(S.world, t.x, t.z, _pt);
+  setState(c, 'sent', 'I have to go over there. I do not know why.');
+  c.tx = _pt.x; c.tz = _pt.z; c.t = 40; c.cmdT = 20;
+  ev(S, 'send', { id: c.id, x: _pt.x, z: _pt.z });
+  return done(S, 'send', def.cost, '', '');
+};
+GOD_FN.summon = (S, t, def) => {
+  const r = 10 + (BREV(S) >= 1 ? 4 : 0);
+  const isle = isleNear(S.world, t.x, t.z);
+  const ppl = around(S, t.x, t.z, r).filter(c => (c.isle || 0) === isle && !busyFighting(c));
+  if (ppl.length < 2) return no('NOBODY CLOSE ENOUGH TO COME');
+  const cid = S.crowdId++;
+  for (const c of ppl) {
+    if (c.state === 'sleep' || c.state === 'nap' || c.state === 'ko') memo(S, c, 'Woke in the night knowing they had to go somewhere.');
+    startCrowd(S, c, t.x, t.z, 'meet', 16, cid, 'Something is calling us all to one place.');
+  }
+  ev(S, 'summon', { x: t.x, z: t.z, r });
+  return done(S, 'summon', def.cost, ppl.length + ' people feel a pull and walk to the same spot. A meeting nobody called.', '');
+};
+GOD_FN.scatter = (S, t, def) => {
+  const ppl = around(S, t.x, t.z, 7);
+  if (!ppl.length) return no('NOBODY HERE');
+  let fights = 0;
+  for (const c of ppl) {
+    if (c.state === 'fight' || c.state === 'battle') fights++;
+    breakOff(S, c);
+    if (c.state === 'ko') continue;
+    startFlee(S, c, t.x, t.z); c.t = 1.8 + S.rng();
+    c.fear = Math.min(0.6, c.fear + 0.15);
+  }
+  if (S.war && ppl.some(c => c.fac === S.war.a || c.fac === S.war.b)) S.war.t = Math.min(S.war.t, 6);
+  ev(S, 'scatter', { x: t.x, z: t.z });
+  return done(S, 'scatter', def.cost, 'A great wind scatters ' + ppl.length + ' people' + (fights ? ' and breaks up the fighting.' : '.'), '');
+};
+GOD_FN.exile = (S, t, def) => {
+  const c = getC(S, t.id);
+  if (!c) return no('TAP A PERSON');
+  if (c.boat) return no('THEY ARE AT SEA');
+  breakOff(S, c);
+  const f = c.fac ? getF(S, c.fac) : null;
+  if (f && f.leader === c.id) f.leader = 0;
+  const was = c.title;
+  c.title = ''; c.fac = 0; c.job = 0; c.boss = 0;
+  for (const b of S.buildings) if (b.type === 'shop' && b.owner === c.id) b.owner = 0;
+  for (const o of S.citizens) if (o !== c && o.set === c.set) { oneRel(o, c, -0.25); oneRel(c, o, -0.1); }
+  c.happy = Math.max(0, c.happy - 0.3);
+  startHermit(S, c);
+  c.t = 90;
+  memo(S, c, 'Was cast out by everyone. Nobody would say why.');
+  ev(S, 'exile', { x: c.x, z: c.z, id: c.id });
+  return done(S, 'exile', def.cost, c.name + (was === 'leader' ? ', once a leader,' : '') + ' has been cast out.', 'bad');
+};
+
+/* ================================================================ FATE: pairs */
+
+function pairCheck(S, t) {
+  const a = getC(S, t.id), b = getC(S, t.id2);
+  if (!a || !b) return { err: 'TAP TWO PEOPLE' };
+  if (a === b) return { err: 'CHOOSE SOMEONE ELSE' };
+  return { a, b };
+}
+GOD_FN.match = (S, t, def) => {
+  const { a, b, err } = pairCheck(S, t);
+  if (err) return no(err);
+  if (!adult(a) || !adult(b)) return no('NOT CHILDREN');
+  if (kin(a, b) || a.par.indexOf(b.id) >= 0 || b.par.indexOf(a.id) >= 0) return no('NOT FAMILY');
+  if (a.mate === b.id) return no('THEY ARE ALREADY TOGETHER');
+  if (a.set !== b.set || a.boat || b.boat) return no('THEY LIVE APART (CARRY ONE OVER FIRST)');
+  let broke = '';
+  for (const p of [a, b]) {
+    const m = getC(S, p.mate);
+    if (m && m !== a && m !== b) {
+      m.mate = 0; p.mate = 0;
+      addRel(m, p, -0.5); m.happy = Math.max(0, m.happy - 0.35);
+      memo(S, m, p.name + ' left them for ' + (p === a ? b : a).name + '. It came out of nowhere.');
+      broke += ' ' + m.name + ' is left heartbroken.';
+    }
+  }
+  a.rel[b.id] = Math.max(0.75, a.rel[b.id] || 0); b.rel[a.id] = Math.max(0.75, b.rel[a.id] || 0);
+  pairUp(S, a, b);
+  return done(S, 'match', def.cost, 'Fate brings ' + a.name + ' and ' + b.name + ' together.' + broke, 'good');
+};
+GOD_FN.friend = (S, t, def) => {
+  const { a, b, err } = pairCheck(S, t);
+  if (err) return no(err);
+  a.rel[b.id] = Math.max(0.7, a.rel[b.id] || 0); b.rel[a.id] = Math.max(0.7, b.rel[a.id] || 0);
+  transmit(S, a, b, 0.15); transmit(S, b, a, 0.15);
+  emote(a, EM.link, 2.5); emote(b, EM.link, 2.5);
+  memo(S, a, 'Realised ' + b.name + ' is one of the good ones.'); memo(S, b, 'Realised ' + a.name + ' is one of the good ones.');
+  if ((a.state === 'idle' || a.state === 'wander') && (b.state === 'idle' || b.state === 'wander') && a.isle === b.isle) startTalk(S, a, b);
+  ev(S, 'bondpair', { a: a.id, b: b.id, x: (a.x + b.x) / 2, z: (a.z + b.z) / 2 });
+  return done(S, 'friend', def.cost, a.name + ' and ' + b.name + ' are friends now.', 'good');
+};
+GOD_FN.feud = (S, t, def) => {
+  const { a, b, err } = pairCheck(S, t);
+  if (err) return no(err);
+  a.rel[b.id] = Math.min(-0.65, a.rel[b.id] || 0); b.rel[a.id] = Math.min(-0.65, b.rel[a.id] || 0);
+  const fam = c => S.citizens.filter(o => o !== c && (o.id === c.mate || o.par.indexOf(c.id) >= 0 || c.par.indexOf(o.id) >= 0));
+  let sides = 0;
+  for (const o of fam(a)) { if (o === b) continue; oneRel(o, b, -0.3); sides++; }
+  for (const o of fam(b)) { if (o === a) continue; oneRel(o, a, -0.3); sides++; }
+  if (a.fac && b.fac && a.fac !== b.fac) addTension(S, a.fac, b.fac, 6);
+  emote(a, EM.anger, 3); emote(b, EM.anger, 3);
+  memo(S, a, 'Could not stand ' + b.name + ' any longer.'); memo(S, b, 'Could not stand ' + a.name + ' any longer.');
+  ev(S, 'feud', { x: (a.x + b.x) / 2, z: (a.z + b.z) / 2 });
+  return done(S, 'feud', def.cost, 'A feud begins between ' + a.name + ' and ' + b.name + (sides ? '. Their families take sides.' : '.'), 'bad');
+};
+GOD_FN.duel = (S, t, def) => {
+  const { a, b, err } = pairCheck(S, t);
+  if (err) return no(err);
+  if (!adult(a) || !adult(b)) return no('NOT CHILDREN');
+  if (a.boat || b.boat || a.isle !== b.isle) return no('THEY ARE NOT ON THE SAME ISLAND');
+  for (const c of [a, b]) { breakOff(S, c); if (c.state === 'ko' || c.state === 'sleep') finish(S, c); }
+  addRel(a, b, -0.15);
+  startFight(S, a, b, 'The sky says we settle this. Now.');
+  return done(S, 'duel', def.cost, '', '');
+};
+GOD_FN.mentor = (S, t, def) => {
+  const { a, b, err } = pairCheck(S, t);
+  if (err) return no(err);
+  if (a.boat || b.boat || a.isle !== b.isle) return no('THEY ARE NOT ON THE SAME ISLAND');
+  breakOff(S, b);
+  setState(b, 'learn', 'I am going to learn everything ' + a.name + ' knows.');
+  b.partner = a.id; b.t = 45; b.pulseT = 1;
+  addRel(a, b, 0.2);
+  emote(a, EM.book, 3); emote(b, EM.book, 3);
+  memo(S, a, 'Took ' + b.name + ' under their wing.'); memo(S, b, 'Became ' + a.name + '\'s apprentice.');
+  ev(S, 'mentor', { a: a.id, b: b.id, x: b.x, z: b.z });
+  return done(S, 'mentor', def.cost, b.name + ' becomes ' + a.name + '\'s apprentice and follows them everywhere.', 'good');
+};
+function endLearn(S, c, m) {
+  if (m) {
+    for (let k = 0; k < 4; k++) c.b[k] = c.b[k] * 0.4 + m.b[k] * 0.6;
+    refreshDom(S, c);
+    c.curio = Math.max(c.curio, m.curio);
+    const shop = m.job ? getB(S, m.job) : null;
+    if (shop && !c.job && adult(c) && shop.set === c.set) {
+      c.job = shop.id; c.boss = shop.owner === c.id ? 0 : shop.owner; c.unpaid = 0;
+      memo(S, c, 'Now works at ' + shopName(S, shop) + ', like ' + m.name + '.');
+    }
+    if (m.fac && !c.fac && c.dom === getF(S, m.fac)?.k) c.fac = m.fac;
+    memo(S, c, 'Finished learning from ' + m.name + '. Thinks a lot like them now.');
+    c.thought = 'I learned so much from ' + m.name + '.';
+    emote(c, EM.bulb, 2.5);
+    S.res.insight += 2;
+  }
+  finish(S, c);
+}
+GOD_FN.swap = (S, t, def) => {
+  const { a, b, err } = pairCheck(S, t);
+  if (err) return no(err);
+  if (!adult(a) || !adult(b)) return no('ONLY GROWN SOULS CAN BE SWAPPED');
+  for (const c of [a, b]) breakOff(S, c);
+  const fa = a.fac ? getF(S, a.fac) : null, fb = b.fac ? getF(S, b.fac) : null;
+  const ra = a.rel, rb = b.rel;
+  const aOfB = ra[b.id] || 0, bOfA = rb[a.id] || 0;
+  const keys = ['b', 'dom', 'mem', 'sec', 'coin', 'fac', 'title', 'job', 'boss', 'curio', 'inspired'];
+  for (const k of keys) { const v = a[k]; a[k] = b[k]; b[k] = v; }
+  const ta = a.tr, tb = b.tr;
+  a.tr = Object.assign({}, tb, { speed: ta.speed }); b.tr = Object.assign({}, ta, { speed: tb.speed });
+  // the souls bring their opinions of everyone with them
+  a.rel = rb; b.rel = ra;
+  delete a.rel[a.id]; delete b.rel[b.id];
+  a.rel[b.id] = bOfA; b.rel[a.id] = aOfB;
+  if (fa && fa.leader === a.id) fa.leader = b.id;
+  if (fb && fb.leader === b.id) fb.leader = a.id;
+  for (const sh of S.buildings) if (sh.type === 'shop') { if (sh.owner === a.id) sh.owner = b.id; else if (sh.owner === b.id) sh.owner = a.id; }
+  for (const o of S.citizens) if (o.boss === a.id && o !== b) o.boss = b.id; else if (o.boss === b.id && o !== a) o.boss = a.id;
+  for (const c of [a, b]) {
+    const m = getC(S, c.mate);
+    if (m && m !== a && m !== b) { oneRel(m, c, -0.3); memo(S, m, c.name + ' has not been themselves lately. Like a stranger wearing their face.'); }
+    memo(S, c, 'Woke up in someone else\'s life. Their own memories feel borrowed.');
+    emote(c, EM.what, 3);
+  }
+  ev(S, 'swap', { a: a.id, b: b.id, x: (a.x + b.x) / 2, z: (a.z + b.z) / 2 });
+  return done(S, 'swap', def.cost, a.name + ' and ' + b.name + ' have swapped souls. Neither can quite explain it.', 'sys');
+};
+
+/* ================================================================ FATE: groups */
+
+function groupAt(S, t, r) {
+  const isle = isleNear(S.world, t.x, t.z);
+  return around(S, t.x, t.z, r || 5).filter(c => (c.isle || 0) === isle);
+}
+GOD_FN.unite = (S, t, def) => {
+  const g = groupAt(S, t).filter(adult);
+  if (g.length < 2) return no('TAP A GROUP OF AT LEAST 2 ADULTS');
+  const sum = [0, 0, 0, 0];
+  for (const c of g) for (let k = 0; k < 4; k++) sum[k] += c.b[k] + (c.dom === k ? 0.5 : 0);
+  let k = 0; for (let i = 1; i < 4; i++) if (sum[i] > sum[k]) k = i;
+  const set = g[0].set;
+  let f = facOfK(S, k, set);
+  if (!f) {
+    const W = FAC_WORDS[k];
+    f = { id: S.facId++, k, leader: 0, name: W[0][(S.rng() * 4) | 0] + ' ' + W[1][(S.rng() * 4) | 0], x: g[0].x, z: g[0].z, call: null, set };
+    S.factions.push(f);
+  }
+  for (const c of g) {
+    if (c.set !== set) continue;
+    for (let j = 0; j < 4; j++) if (j !== k) c.b[j] *= 0.5;
+    c.b[k] = Math.max(c.b[k], 0.75);
+    refreshDom(S, c);
+    if (c.fac !== f.id) { const old = getF(S, c.fac); if (old && old.leader === c.id) { old.leader = 0; c.title = ''; } }
+    c.fac = f.id;
+    for (const o of g) if (o !== c) oneRel(c, o, 0.15);
+  }
+  if (!getC(S, f.leader)) {
+    let best = null, bs = -9;
+    for (const c of g) if (c.set === set) { const s = c.b[k] + c.tr.social * 0.5 + c.tr.brave * 0.3; if (s > bs) { bs = s; best = c; } }
+    if (best) { f.leader = best.id; best.title = 'leader'; best.sermCd = 5; emote(best, EM.crown, 3); ev(S, 'leader', { id: best.id, k, x: best.x, z: best.z, fresh: true, name: f.name }); }
+  }
+  ev(S, 'unite', { x: t.x, z: t.z, k });
+  return done(S, 'unite', def.cost, g.length + ' people become one: the ' + f.name + ', led by ' + (getC(S, f.leader) || g[0]).name + '.', 'b' + k);
+};
+GOD_FN.bond = (S, t, def) => {
+  const g = groupAt(S, t);
+  if (g.length < 2) return no('TAP A GROUP OF AT LEAST 2');
+  for (const a of g) { for (const b of g) if (a !== b) oneRel(a, b, 0.3); a.happy = Math.min(1, a.happy + 0.1); a.b[KIN] = Math.min(1, a.b[KIN] + 0.05); emote(a, EM.link, 2.5); }
+  ev(S, 'bondgroup', { x: t.x, z: t.z });
+  return done(S, 'bond', def.cost, g.length + ' people feel, all at once, that they belong together.', 'good');
+};
+GOD_FN.divide = (S, t, def) => {
+  const g = groupAt(S, t);
+  if (g.length < 2) return no('TAP A GROUP OF AT LEAST 2');
+  const cnt = [0, 0, 0, 0];
+  for (const c of g) if (c.dom >= 0) cnt[c.dom]++;
+  const order = [0, 1, 2, 3].sort((p, q) => cnt[q] - cnt[p]);
+  let A, B;
+  if (cnt[order[1]] > 0) {
+    // the two biggest creeds in the circle; everyone else sides with whichever of the two they lean to
+    const k1 = order[0], k2 = order[1];
+    A = g.filter(c => c.dom === k1 || (c.dom !== k2 && c.b[k1] >= c.b[k2]));
+    B = g.filter(c => A.indexOf(c) < 0);
+  }
+  else { const sh = g.slice().sort((p, q) => p.id - q.id); A = sh.filter((c, i) => i % 2 === 0); B = sh.filter((c, i) => i % 2 === 1); }
+  for (const a of A) for (const b of B) { addRel(a, b, -0.35); }
+  const fa = new Set(A.map(c => c.fac).filter(Boolean)), fb = new Set(B.map(c => c.fac).filter(Boolean));
+  for (const x of fa) for (const y of fb) if (x !== y) addTension(S, x, y, 8);
+  for (const c of g) emote(c, EM.anger, 2.5);
+  ev(S, 'divide', { x: t.x, z: t.z });
+  return done(S, 'divide', def.cost, 'The group splits into two camps: ' + A.map(c => c.name).slice(0, 3).join(', ') + (A.length > 3 ? '...' : '') + ' against ' + B.map(c => c.name).slice(0, 3).join(', ') + (B.length > 3 ? '...' : '') + '.', 'bad');
+};
+GOD_FN.festival = (S, t, def) => {
+  if (S.party && S.party.t > 0) return no('THERE IS ALREADY A FESTIVAL');
+  if (S.war) return no('NOT DURING A WAR');
+  const sid = setAt(S, t.x, t.z) || nearestSet(S, t.x, t.z);
+  if (!setPop(S, sid)) return no('NOBODY LIVES THERE');
+  clampWalk(S.world, t.x, t.z, _pt);
+  S.party = { t: 20, x: _pt.x, z: _pt.z, set: sid };
+  for (const c of S.citizens) if (c.set === sid && !c.boat && adult(c) && c.state !== 'held' && !busyFighting(c) && c.state !== 'sleep') startDance(S, c, _pt.x, _pt.z, 'Festival! The sky says so!');
+  ev(S, 'festival', {});
+  return done(S, 'festival', def.cost, 'FESTIVAL in ' + setById(S, sid).name + '. Music from nowhere. Everybody dances.', 'good');
+};
+GOD_FN.war = (S, t, def) => {
+  if (S.war) return no('A WAR IS ALREADY ON');
+  const sid = setAt(S, t.x, t.z) || nearestSet(S, t.x, t.z);
+  const facs = S.factions.filter(f => (f.set || 1) === sid).map(f => ({ f, n: S.citizens.filter(c => c.fac === f.id && adult(c) && !c.boat).length })).filter(o => o.n > 0).sort((p, q) => q.n - p.n);
+  if (facs.length < 2) return no('THEY NEED TWO FACTIONS TO FIGHT (TRY UNITE OR INSPIRE)');
+  const fa = facs[0].f, fb = facs[1].f;
+  for (const f of [fa, fb]) {
+    if (getC(S, f.leader)) continue;
+    let best = null, bs = -9;
+    for (const c of S.citizens) if (c.fac === f.id && adult(c) && !c.boat) { const s = c.b[f.k] + c.tr.brave; if (s > bs) { bs = s; best = c; } }
+    if (best) { f.leader = best.id; best.title = 'leader'; }
+  }
+  S.truceT = 0;
+  declareWar(S, fa, fb);
+  if (!S.war) return no('THEIR LEADERS ARE NOT ON THE SAME ISLAND');
+  return done(S, 'war', def.cost, '', '');
+};
+
+/* ================================================================ FATE: omens */
+
+GOD_FN.eclipse = (S, t, def) => {
+  if (S.eclipseT > 0) return no('THE SUN IS ALREADY OUT');
+  S.eclipseT = 24;
+  let n = 0;
+  for (const c of S.citizens) {
+    if (!reachable(c) || busyFighting(c)) continue;
+    c.fear = Math.min(1, c.fear + 0.35 * (1 - 0.5 * c.tr.brave));
+    addBelief(S, c, c.b[DREAD] > c.b[DEV] ? DREAD : DEV, 0.08);
+    if (awake(c) && c.state !== 'ko') { breakOff(S, c); setState(c, 'awe', 'The sun... someone turned off the sun.'); c.t = 5 + S.rng() * 4; n++; }
+    memo(S, c, 'The day the sun went out.');
+  }
+  S.res.insight += 5;
+  ev(S, 'eclipse', {});
+  return done(S, 'eclipse', def.cost, 'ECLIPSE. The sun goes dark. ' + n + ' people stop and stare.', 'sys');
+};
+GOD_FN.comet = (S, t, def) => {
+  if (S.cometT > 0) return no('ONE COMET AT A TIME');
+  S.cometT = 12;
+  for (const c of S.citizens) {
+    if (!reachable(c)) continue;
+    c.curio = Math.min(1, c.curio + 0.4); addBelief(S, c, ACCEL, 0.06);
+    if (awake(c) && c.state !== 'ko' && !busyFighting(c) && S.rng() < 0.7) { breakOff(S, c); setState(c, 'awe', 'Look! LOOK! What is that?'); c.t = 3 + S.rng() * 3; }
+    memo(S, c, 'Saw a comet cross the whole sky.');
+  }
+  const ins = 8 + 3 * BREV(S);
+  S.res.insight += ins;
+  ev(S, 'comet', {});
+  return done(S, 'comet', def.cost, 'A COMET crosses the sky. Everyone is talking about it (+' + ins + ' insight).', 'b2');
+};
+GOD_FN.stranger = (S, t, def) => {
+  if (S.citizens.length >= POP_MAX) return no('THE WORLD IS FULL (' + POP_MAX + ')');
+  const W = S.world;
+  const sid = setAt(S, t.x, t.z) || nearestSet(S, t.x, t.z);
+  const home = setById(S, sid);
+  // walk out of the sea on the shore nearest the tap
+  const I = W.isles[home.isle || 0], a = Math.atan2(t.x - I.cx, t.z - I.cz);
+  clampWalk(W, I.cx + Math.sin(a) * (rimR(I, a) - 1.6), I.cz + Math.cos(a) * (rimR(I, a) - 1.6), _pt);
+  const c = addCitizen(S, _pt.x, _pt.z);
+  c.set = sid; c.isle = home.isle || 0;
+  c.age = GROW_SECS + 200 + S.rng() * 300;
+  const cnt = [0, 0, 0, 0];
+  for (const o of S.citizens) if (o.set === sid && o.dom >= 0) cnt[o.dom]++;
+  let k = 0; for (let i = 1; i < 4; i++) if (cnt[i] < cnt[k]) k = i;
+  c.b[k] = 0.95; c.curio = 0.9; c.coin = 10; c.tr.social = Math.max(c.tr.social, 0.8); c.tr.brave = Math.max(c.tr.brave, 0.6);
+  refreshDom(S, c);
+  c.inspired = { k, t: 60 };
+  setState(c, 'preach', 'I came from beyond the fog to tell you: ' + BELIEFS[k].creed);
+  memo(S, c, 'Walked out of the sea with no memory and one idea: ' + BELIEFS[k].name + '.');
+  ev(S, 'birth', { id: c.id, x: c.x, z: c.z, made: true });
+  ev(S, 'stranger', { x: c.x, z: c.z, k });
+  S.stats.births++;
+  return done(S, 'stranger', def.cost, 'A STRANGER walks out of the sea at ' + home.name + ': ' + c.name + ', preaching ' + BELIEFS[k].name + '.', 'b' + k);
+};
+
+/* ================================================================ the new states */
+
+function updateGod(S, c, dt, sp) {
+  let m;
+  switch (c.state) {
+    case 'crowd':
+      c.t -= dt;
+      if (c.ph === 0) {
+        m = moveToward(S, c, c.tx, c.tz, sp * 1.1, dt, 0.35);
+        if (m) { c.ph = 1; c.t = c.linger || 14; if (c.tk === 'feast') emote(c, EM.food, 2.5); }
+      } else {
+        faceTo(c, c.cx, c.cz, dt);
+        if (c.tk === 'feast') c.hunger = Math.max(0, c.hunger - dt * 0.05);
+      }
+      if (c.t <= 0) {
+        memo(S, c, c.tk === 'feast' ? 'Ate at the great feast that fell from the sky.' : 'Was called to a meeting by nobody. Everyone came anyway.');
+        finish(S, c);
+      }
+      break;
+    case 'sent':
+      c.t -= dt;
+      m = moveToward(S, c, c.tx, c.tz, sp * 1.1, dt, 0.3);
+      if (m || c.t <= 0) { const did = contextAct(S, c); ev(S, 'arrive', { id: c.id, x: c.x, z: c.z, did }); }
+      break;
+    case 'douse': {
+      const f = S.fires.find(q => q.id === c.tid && q.t > 0);
+      c.t -= dt;
+      if (!f || c.t <= -20) { if (!f) c.thought = 'It is out. We did it.'; finish(S, c); break; }
+      if (c.ph === 0) {
+        m = moveToward(S, c, c.tx, c.tz, sp * 1.25, dt, 0.3);
+        if (m) { c.ph = 1; c.t = 1.4; }
+      } else {
+        faceTo(c, f.x, f.z, dt);
+        if (c.t <= 0) { f.t -= 3.5; c.t = 1.4; c.fear = Math.max(0, c.fear - 0.05); if (S.rng() < 0.5) ev(S, 'douse', { x: f.x, z: f.z }); }
+      }
+      break;
+    }
+    case 'mad':
+      if (!(c.madT > 0)) { c.thought = 'What happened? Why is everyone looking at me?'; finish(S, c); break; }
+      c.t -= dt; c.pulseT -= dt;
+      if (c.t <= 0) {
+        const a = S.rng() * TAU, d = 2 + S.rng() * 4;
+        clampWalk(S.world, c.x + Math.sin(a) * d, c.z + Math.cos(a) * d, _pt); c.tx = _pt.x; c.tz = _pt.z; c.t = 1.2 + S.rng() * 1.4;
+      }
+      moveToward(S, c, c.tx, c.tz, sp * 1.2, dt, 0.2);
+      if (c.pulseT <= 0) {
+        c.pulseT = 2.2;
+        const k = (S.rng() * 4) | 0;
+        emote(c, S.rng() < 0.5 ? EM.what : BELIEF_EMOTE[k], 1.6);
+        c.thought = ['THE HEARTH IS A MOUTH', 'They are counting us. I heard it counting.', 'WE ARE INSIDE SOMETHING', 'The fish know. Ask the fish.', 'Build it! Burn it! Build it!'][(S.rng() * 5) | 0];
+        let near = null, nd = 3;
+        for (const o of S.citizens) {
+          if (o === c || !reachable(o)) continue;
+          const d = hyp(o.x - c.x, o.z - c.z);
+          if (d > 3) continue;
+          addBelief(S, o, k, 0.06); o.fear = Math.min(1, o.fear + 0.06);
+          if (adult(o) && awake(o) && !busyFighting(o) && d < nd) { nd = d; near = o; }
+        }
+        ev(S, 'pulse', { x: c.x, z: c.z, k });
+        if (near && adult(c) && S.rng() < 0.15) { const left = c.madT; startFight(S, c, near, 'YOU! YOU ARE ONE OF THEM!'); c.madT = left; }
+      }
+      break;
+    case 'learn': {
+      const m2 = getC(S, c.partner);
+      c.t -= dt; c.pulseT -= dt;
+      if (!m2 || m2.boat || m2.isle !== c.isle || c.t <= 0) { endLearn(S, c, m2); break; }
+      const d = hyp(m2.x - c.x, m2.z - c.z);
+      if (d > 1.6) moveToward(S, c, m2.x, m2.z, sp * 1.05, dt, 1.4); else faceTo(c, m2.x, m2.z, dt);
+      if (c.pulseT <= 0) { c.pulseT = 3; transmit(S, m2, c, 0.08); oneRel(c, m2, 0.03); if (S.rng() < 0.3) emote(c, EM.book, 1.6); }
+      break;
+    }
+    case 'awe':
+      c.t -= dt;
+      if (c.t <= 0) { c.thought = 'What does it mean?'; finish(S, c); }
+      break;
+  }
+}
+
+/* what someone does when they arrive somewhere the god chose: the same reading of the place as a drop */
+function contextAct(S, c) {
+  let site = null, sd = 1e9;
+  for (const b of S.buildings) {
+    const d = hyp(b.x - c.x, b.z - c.z) - BUILD[b.type].r;
+    if (d < 1.6 && d < sd) { sd = d; site = b; }
+  }
+  if (c.carry) c.carry = null;
+  if (site && !site.built) { startBuild(S, c, site, 'I was set down here. I suppose I am meant to build this.'); return 'build'; }
+  if (site && site.type === 'dock') { const did = dockDrop(S, c, site); if (did === 'nothing') { setState(c, 'idle', c.thought); c.t = 1.5; } return did; }
+  if (site && site.type === 'shrine') { startWork(S, c, 'worship', site, 'I was brought to the shrine. I had better pray.'); return 'pray'; }
+  if (site && site.type === 'lab') { startWork(S, c, 'study', site, 'I was brought to the Terminal. I had better think.'); return 'study'; }
+  if (site && site.type === 'farm' && site.food <= 0) { startWork(S, c, 'farm', site, 'Set down in the field. Crops it is.'); return 'farm'; }
+  if (site && site.type === 'farm') { setState(c, 'gather', 'Set down in the field. Harvesting.'); c.tk = 'farm'; c.tid = site.id; c.gres = 'food'; spotNear(c, site.x, site.z, 1.2); return 'harvest'; }
+  if (site && site.type === 'shop' && site.built && getC(S, site.owner) && adult(c)) {
+    if (!c.job && site.owner !== c.id) { c.job = site.id; c.boss = site.owner; c.unpaid = 0; memo(S, c, 'Was brought to ' + shopName(S, site) + ' and stayed on to work.'); }
+    startWork(S, c, c.job === site.id ? 'shift' : 'visit', site, 'Well, since I am here.');
+    return 'shop';
+  }
+  if (site && site.type === 'idol') { addBelief(S, c, site.k, 0.12); emote(c, BELIEF_EMOTE[site.k], 2.5); setState(c, 'awe', 'The stone is humming. I can almost hear words.'); c.t = 5; return 'idol'; }
+  let ni = -1, nd = 2.4;
+  const nodes = S.world.nodes;
+  for (let i = 0; i < nodes.length; i++) {
+    const n = nodes[i];
+    if (n.dead || n.amount <= 0) continue;
+    const d = hyp(n.x - c.x, n.z - c.z);
+    if (d < nd) { nd = d; ni = i; }
+  }
+  let other = null, od = 2.2;
+  for (const o of S.citizens) {
+    if (o === c || o.state === 'held' || o.state === 'sleep' || o.state === 'flee' || o.boat) continue;
+    const d = hyp(o.x - c.x, o.z - c.z);
+    if (d < od) { od = d; other = o; }
+  }
+  if (other && od < nd) {
+    breakOff(S, other);
+    startTalk(S, c, other);
+    c.thought = 'Ended up right next to ' + other.name + '. Might as well say hello.';
+    return 'talk';
+  }
+  if (ni >= 0) {
+    const n = nodes[ni], res = n.type === 'tree' ? 'wood' : n.type === 'rock' ? 'stone' : 'food';
+    setState(c, 'gather', 'Right beside a ' + n.type + '. Message received.');
+    c.tk = 'node'; c.tid = ni; c.gres = res; spotNear(c, n.x, n.z, 0.9);
+    return res;
+  }
+  setState(c, 'idle', 'I was flying. I was FLYING. Nobody will believe me.'); c.t = 1.5;
+  emote(c, EM.what, 2);
+  return '';
+}
+
+/* ================================================================ ticks */
+
+function godStep(S, dt) {
+  if (!S.meteors.length) return;
+  for (const m of S.meteors) { m.t -= dt; if (m.t <= 0 && !m.hit) { m.hit = true; meteorImpact(S, m); } }
+  S.meteors = S.meteors.filter(m => !m.hit);
+}
+
+function godTick(S) {
+  if (S.eclipseT > 0) S.eclipseT--;
+  if (S.cometT > 0) S.cometT--;
+  const cs = S.citizens;
+
+  // plague and madness
+  for (const c of cs.slice()) {
+    if (c.immune > 0) c.immune--;
+    if (c.madT > 0) { c.madT--; if (c.madT > 0 && (c.state === 'idle' || c.state === 'wander')) setState(c, 'mad', c.thought); }
+    if (!(c.sick > 0)) continue;
+    c.sick--;
+    const weak = c.grow < 1 || c.elder || c.hunger > 0.8;
+    c.health -= weak ? 0.032 : 0.02;
+    c.hunger = Math.min(1, c.hunger + 0.006);
+    c.happy = Math.max(0, c.happy - 0.01);
+    if (S.rng() < 0.2) emote(c, EM.sick, 1.8);
+    if (c.health <= 0) { logMsg(S, c.name + ' has died of the fever.', 'bad'); kill(S, c, 'plague'); continue; }
+    if (c.sick <= 0) { c.immune = 240; c.thought = 'The fever broke. I am going to live.'; memo(S, c, 'Survived the fever.'); continue; }
+    for (const o of cs) {
+      if (o === c || o.sick > 0 || o.immune > 0 || o.boat !== c.boat || o.state === 'held') continue;
+      const d = hyp(o.x - c.x, o.z - c.z);
+      if (d > 2.2) continue;
+      const close = (o.partner === c.id || c.partner === o.id) ? 0.12 : 0;
+      if (S.rng() < 0.05 + close) { infect(S, o, 60 + S.rng() * 40); ev(S, 'infect', { x: o.x, z: o.z }); }
+      else if (d < 4) o.fear = Math.min(1, o.fear + 0.01);
+    }
+  }
+  if (cs.some(c => c.sick > 0)) whisper(S, 'plague2', 'Tip: HEAL (under Bless) or LIGHT cures the fever. GENIUS can find a cure.');
+
+  // fires burn, spread, and are fought
+  if (S.fires.length) {
+    const W = S.world;
+    for (const f of S.fires) {
+      if (f.t <= 0) continue;
+      f.t -= 1;
+      for (const nd of W.nodes) if (!nd.dead && nd.type !== 'rock' && nd.amount > 0 && hyp(nd.x - f.x, nd.z - f.z) < 1) { nd.amount = 0; nd.regrow = nd.type === 'tree' ? 110 : 50; }
+      if (S.rng() < 0.22) {
+        const cand = W.nodes.filter(nd => !nd.dead && nd.type === 'tree' && nd.amount > 0 && hyp(nd.x - f.x, nd.z - f.z) < 2.8);
+        if (cand.length) { const nd = cand[(S.rng() * cand.length) | 0]; ignite(S, nd.x, nd.z, 0); }
+      }
+      for (const b of S.buildings.slice()) {
+        if (b.type === 'fire' || (b.type === 'spire' && b.built) || b.type === 'idol') continue;
+        if (hyp(b.x - f.x, b.z - f.z) > BUILD[b.type].r + 1.2) continue;
+        b.heat = (b.heat || 0) + 1;
+        if (b.heat >= 9 && !f.b && S.rng() < 0.3 && !S.fires.some(q => q.b === b.id && q.t > 0)) ignite(S, b.x, b.z, b.id);
+        if (b.heat >= 14) { logMsg(S, 'The ' + BUILD[b.type].name.toLowerCase() + ' has burned to the ground.', 'bad'); razeB(S, b); }
+      }
+      for (const c of cs) {
+        if (!reachable(c) || c.state === 'douse' || c.state === 'flee') continue;
+        const d = hyp(c.x - f.x, c.z - f.z);
+        if (d < 1.3) { c.health -= 0.15; c.fear = Math.min(1, c.fear + 0.4); c.fx = f.x; c.fz = f.z; if (c.health <= 0) { logMsg(S, c.name + ' was caught in the fire.', 'bad'); kill(S, c, 'fire'); } else if (awake(c)) startFlee(S, c, f.x, f.z); }
+      }
+      // the brave come running
+      let fighters = cs.filter(c => c.state === 'douse' && c.tid === f.id).length;
+      if (fighters < 2) {
+        const cand = cs.filter(c => adult(c) && !c.elder && reachable(c) && awake(c) && c.isle === isleNear(W, f.x, f.z) && !(c.sick > 0) && !(c.madT > 0) &&
+          (c.state === 'idle' || c.state === 'wander' || c.state === 'gather' || c.state === 'build' || c.state === 'farm' || c.state === 'fish' || c.state === 'crowd' || c.state === 'awe' || c.state === 'flee') &&
+          hyp(c.x - f.x, c.z - f.z) < 16).sort((p, q) => (hyp(p.x - f.x, p.z - f.z) - p.tr.brave * 6) - (hyp(q.x - f.x, q.z - f.z) - q.tr.brave * 6));
+        for (const c of cand) {
+          if (fighters >= 2) break;
+          if (c.tr.brave < 0.2 && S.rng() < 0.7) continue;
+          breakOff(S, c);
+          setState(c, 'douse', 'FIRE! Bring water!');
+          c.tid = f.id; c.t = 25; spotNear(c, f.x, f.z, 1.25); c.fear = Math.min(c.fear, 0.5);
+          emote(c, EM.flame, 2);
+          fighters++;
+        }
+      }
+    }
+    // when a fire goes out, the people who fought it remember each other
+    for (const f of S.fires) if (f.t <= 0 && !f.out) {
+      f.out = true;
+      const crew = cs.filter(c => c.tid === f.id && c.state === 'douse');
+      for (const a of crew) { for (const b of crew) if (a !== b) oneRel(a, b, 0.1); memo(S, a, 'Fought a fire with ' + crew.filter(b => b !== a).map(b => b.name).join(' and ') + '.'); }
+      ev(S, 'fireout', { x: f.x, z: f.z });
+    }
+    S.fires = S.fires.filter(f => f.t > 0);
+    for (const b of S.buildings) if (b.heat && !S.fires.some(f => hyp(b.x - f.x, b.z - f.z) < BUILD[b.type].r + 1.4)) b.heat = Math.max(0, b.heat - 1);
+  }
+
+  // idols hum their idea into everyone who lingers
+  for (const b of S.buildings) {
+    if (b.type !== 'idol') continue;
+    for (const c of cs) {
+      if (!reachable(c) || hyp(c.x - b.x, c.z - b.z) > 5.5) continue;
+      addBelief(S, c, b.k, 0.01 * (0.6 + c.curio));
+      if (b.k === KIN || b.k === DEV) c.happy = Math.min(1, c.happy + 0.004);
+      if (b.k === DREAD) c.fear = Math.min(0.6, c.fear + 0.01);
+    }
+  }
+
+  // people gathered in one crowd talk, bond and trade ideas
+  const crowds = {};
+  for (const c of cs) if (c.state === 'crowd' && c.ph === 1) (crowds[c.crowd] = crowds[c.crowd] || []).push(c);
+  for (const id in crowds) {
+    const g = crowds[id];
+    if (g.length < 2) continue;
+    for (const a of g) {
+      const b = g[(S.rng() * g.length) | 0];
+      if (b === a) continue;
+      oneRel(a, b, a.tk === 'feast' ? 0.03 : 0.02);
+      if (S.rng() < 0.5) { const k = transmit(S, a, b, 0.05); if (k >= 0 && S.rng() < 0.3) ev(S, 'meme', { from: a.id, to: b.id, k }); }
+      a.happy = Math.min(1, a.happy + 0.01);
+      if (S.rng() < 0.12) emote(a, a.tk === 'feast' ? EM.food : EM.note, 1.6);
+    }
+  }
+}
+'use strict';
 /* GODMODE.EXE: rendering. Reads the sim state, never writes to it.
    Low-poly, flat-shaded, vertex-coloured, no shadow maps, no external assets. */
 
@@ -4571,7 +5693,11 @@ const ICON_ART = [
   /* fish  */ ['........', '.....bb.', 'b..bbbbb', 'bbbbbwkb', 'b..bbbbb', '.....bb.', '........', '........'],
   /* dizzy */ ['.y....y.', 'yyy..yyy', '.y....y.', '...y....', '..yyy...', '...y....', '........', '........'],
   /* cup   */ ['.wwwww..', '.yyyyyo.', '.yyyyy.o', '.yyyyy.o', '.yyyyyo.', '.yyyyy..', '..yyy...', '........'],
-  /* flag  */ ['.krrrr..', '.krrrrr.', '.krrrr..', '.k......', '.k......', '.k......', '.k......', '........']
+  /* flag  */ ['.krrrr..', '.krrrrr.', '.krrrr..', '.k......', '.k......', '.k......', '.k......', '........'],
+  /* sick  */ ['..gggg..', '.gggggg.', 'gkggggkg', 'gggggggg', 'gggkkggg', '.gkggkg.', '..gggg..', '........'],
+  /* book  */ ['........', '.bbbbbb.', '.bwwwwb.', '.bwkkwb.', '.bwwwwb.', '.bwkkwb.', '.bbbbbb.', '........'],
+  /* flame */ ['....o...', '...oo...', '...ooy..', '..oyyo..', '..oyyyo.', '..oyyyo.', '...ooo..', '........'],
+  /* link  */ ['........', '.pp..pp.', 'p..pp..p', 'p..pp..p', '.pp..pp.', '........', '........', '........']
 ];
 
 function makeFaceAtlas() {
@@ -5231,6 +6357,12 @@ function makeBuilding(b) {
     parts.push(P(box(0.5, 0.4, 0.5), '#c79a62', -0.5, 0.35, -0.2), P(cyl(0.18, 0.18, 0.5, 6), '#8a5a35', 0.5, 0.35, -0.2));
     add(merge(parts));
     h = 0.8;
+  } else if (b.type === 'idol') {
+    const hex = BELIEFS[b.k || 0].hex;
+    add(merge([P(box(1.0, 0.24, 1.0), '#8e91a8', 0, 0.12, 0, 1, 1, 1, 0, 0.4, 0), P(box(0.46, 1.8, 0.46), '#c9ccdc', 0, 1.1, 0, 1, 1, 1, 0, 0.785, 0),
+      P(cone(0.34, 0.45, 4), '#e4e6f2', 0, 2.22, 0, 1, 1, 1, 0, 0.785, 0), P(box(0.5, 0.08, 0.5), hex, 0, 1.4, 0, 1, 1, 1, 0, 0.785, 0)]));
+    o.parts.idolGem = add(merge([P(octa(0.3), hex, 0, 0, 0, 1, 1.4, 1)]), R.matGlow); o.parts.idolGem.position.y = 2.95;
+    h = 3.1;
   } else if (b.type === 'spire') {
     add(merge([P(cyl(1.9, 2.25, 0.5, 8), '#4a4070', 0, 0.25, 0), P(cyl(1.35, 1.7, 0.6, 8), '#5a4f86', 0, 0.8, 0),
       P(cyl(0.55, 1.15, 4.2, 6), '#2a2550', 0, 3.2, 0), P(cyl(0.3, 0.55, 3.2, 6), '#3a3370', 0, 6.9, 0), P(cone(0.3, 1.4, 6), '#55499a', 0, 9.2, 0),
@@ -5280,6 +6412,7 @@ function syncBuildings(S, dt) {
     const q = o.parts;
     if (q.flame) { const f = 1 + Math.sin(t * 13) * 0.12 + Math.sin(t * 7.3) * 0.1; q.flame.scale.set(f, 1 + Math.sin(t * 9) * 0.22, f); q.flame.rotation.y = t * 2; }
     if (q.window) q.window.visible = b.built && R.night > 0.3;
+    if (q.idolGem) { q.idolGem.rotation.y = t * 1.6; q.idolGem.position.y = 2.95 + Math.sin(t * 2 + b.id) * 0.12; }
     if (q.sign) q.sign.visible = b.built && (R.night > 0.2 || b.biz === 'tavern');
     if (q.crops) {
       const gr = b.built ? clamp(b.food > 0 ? 1 : b.growth, 0, 1) : 0;
@@ -5385,10 +6518,18 @@ function syncCitizens(S, alpha, dt) {
       else if (st === 'visit' && working) { aR = -1.9 + Math.sin(t * 2 + p) * 0.3; expr = 1; }
       else if (st === 'shift' && working) { aR = -1.3 + Math.sin(t * 8 + p) * 0.8; aL = -1.0 + Math.sin(t * 8 + p + 1) * 0.5; lean = 0.15; }
       else if (st === 'hermit' && working) { hx = 0.35; expr = 0; }
+      else if (st === 'crowd' && working) {
+        if (c.tk === 'feast') { aL = aR = -2.0 + Math.sin(t * 10 + p) * 0.2; hx = 0.15; expr = 5; yOff = -0.22; legL = legR = -1.4; }
+        else { aR = -0.9 + Math.sin(t * 4 + p) * 0.5; hz = Math.sin(t * 2 + p) * 0.15; expr = Math.sin(t * 7 + p) > 0.3 ? 5 : 1; }
+      }
+      else if (st === 'douse' && working) { aL = aR = -2.4 + Math.sin(t * 9 + p) * 0.6; az = 0.1; lean = 0.25; expr = 3; }
+      else if (st === 'awe') { hx = -0.85; aL = aR = -0.7; az = 0.4; expr = 7; }
     }
     if (st === 'play' && c.moving) { aL = aR = -2.6; az = 0.4; expr = 1; }
     if (st === 'flee') { aL = -2.8 + Math.sin(t * 20) * 0.4; aR = -2.8 - Math.sin(t * 20) * 0.4; az = 0.4; expr = 3; }
     if (st === 'preach' && c.moving) { aL = aR = -2.9; az = 0.5; expr = 7; }
+    if (st === 'mad') { aL = -2.8 + Math.sin(t * 15 + p) * 0.7; aR = -1.5 - Math.sin(t * 11 + p) * 0.9; az = 0.45; roll = Math.sin(t * 7 + p) * 0.3; hz = Math.sin(t * 5 + p) * 0.4; expr = ((t * 3) | 0) % 2 ? 7 : 6; }
+    if (c.sick > 0 && !lie && expr <= 1) { expr = 2; lean += 0.15; hx += 0.2; }
     if (held) {
       yOff = 2.7 + Math.sin(t * 5) * 0.1; legL = Math.sin(t * 16) * 0.9; legR = -legL; aL = aR = -2.9 + Math.sin(t * 14) * 0.3; az = 0.5;
       roll = Math.sin(t * 6) * 0.25; expr = c.b[DEV] > 0.5 ? 7 : 3;
@@ -5730,9 +6871,111 @@ function renderFrame(S, alpha, dt) {
   }
   if (R.isles && S.found) for (let i = 0; i < R.isles.length; i++) R.isles[i].visible = !!S.found[i];
   updateFx(S, dt);
+  syncGod(S, dt);
   updateCamera(S, dt);
   if (R.water) R.water.position.y = S.world.waterY + Math.sin(R.time * 1.3) * 0.04;
   R.renderer.render(R.scene, R.camera);
+}
+'use strict';
+/* GODMODE.EXE: drawing the new tools' lasting effects (0.9): fires, falling meteors, the comet,
+   the eclipse, the marker on the first person of a pair, and signs of fever and madness. */
+
+const GR = { ready: false, fires: new Map(), S: null, ecl: 0 };
+const _up = new THREE.Vector3(0, 1, 0), _gd = new THREE.Vector3(), _dk = new THREE.Color('#04050d');
+const _cr = new THREE.Vector3(), _cu = new THREE.Vector3(), _cf = new THREE.Vector3();
+
+function initGodRender() {
+  GR.flameG = merge([P(cone(0.42, 1.3, 5), '#ff7a2a', 0, 0.65, 0), P(cone(0.28, 1.0, 5), '#ffb23d', 0.12, 0.55, 0.05), P(cone(0.16, 0.7, 4), '#ffe36e', -0.05, 0.4, -0.05)]);
+  GR.meteorG = merge([P(ico(0.9, 0), '#ffe0a0'), P(cone(0.75, 6, 6), '#ff7a2a', 0, 3.2, 0), P(cone(0.4, 4, 5), '#ffd27a', 0, 2.2, 0)]);
+  GR.meteors = [];
+  for (let i = 0; i < 3; i++) { const m = new THREE.Mesh(GR.meteorG, R.matGlow); m.visible = false; m.frustumCulled = false; R.scene.add(m); GR.meteors.push(m); }
+  const tailM = new THREE.MeshBasicMaterial({ color: '#bfefff', transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false });
+  GR.comet = new THREE.Group();
+  const head = new THREE.Mesh(new THREE.IcosahedronGeometry(2.6, 1), new THREE.MeshBasicMaterial({ color: '#ffffff', depthTest: false, depthWrite: false }));
+  const tail = new THREE.Mesh(new THREE.ConeGeometry(2.2, 48, 8, 1, true), tailM); tail.position.y = 24;
+  GR.comet.add(head, tail); GR.comet.visible = false; GR.comet.traverse(o => { o.frustumCulled = false; o.renderOrder = 30; });
+  R.scene.add(GR.comet);
+  GR.pick = new THREE.Mesh(R.geo.ring, new THREE.MeshBasicMaterial({ color: '#ff5fd2', transparent: true, opacity: 0.95, depthWrite: false, depthTest: false }));
+  GR.pick.visible = false; GR.pick.renderOrder = 13; R.scene.add(GR.pick);
+  GR.ready = true;
+}
+
+function syncGod(S, dt) {
+  if (!GR.ready) initGodRender();
+  if (GR.S !== S) { GR.fires.forEach(m => R.scene.remove(m)); GR.fires.clear(); GR.S = S; GR.ecl = S.eclipseT > 0 ? 1 : 0; }
+  const W = S.world, t = R.time;
+
+  // fires
+  const seen = new Set();
+  for (const f of S.fires || []) {
+    if (f.t <= 0) continue;
+    seen.add(f.id);
+    let m = GR.fires.get(f.id);
+    if (!m) {
+      m = new THREE.Mesh(GR.flameG, R.matGlow); m.frustumCulled = false;
+      m.position.set(f.x, groundY(W, f.x, f.z) + (f.b ? 0.5 : 0.25), f.z); m.scale.setScalar(0.01);
+      R.scene.add(m); GR.fires.set(f.id, m);
+    }
+    const k = Math.min(1, f.t / 4) * (f.b ? 1.7 : 1.15), fl = 1 + Math.sin(t * 13 + f.id) * 0.15;
+    m.scale.set(k * fl, k * (1 + Math.sin(t * 9 + f.id * 2) * 0.25), k * fl);
+    m.rotation.y = t * 2 + f.id;
+    if (Math.random() < dt * (R.lowFx ? 3 : 8)) fxSpark(f.x, m.position.y + 1.1 * k, f.z, Math.random() < 0.55 ? '#ff9d3c' : '#6a6a7a', 1, 0.5, 2.6, 0.4, 1.3);
+  }
+  GR.fires.forEach((m, id) => { if (!seen.has(id)) { R.scene.remove(m); GR.fires.delete(id); } });
+
+  // meteors on their way down
+  const ms = S.meteors || [];
+  for (let i = 0; i < GR.meteors.length; i++) {
+    const mm = GR.meteors[i], m = ms[i];
+    if (!m) { mm.visible = false; continue; }
+    const gy = groundY(W, m.x, m.z), h = Math.max(0, m.t) / 1.4;
+    mm.visible = true;
+    mm.position.set(m.x + h * 16, gy + 0.5 + h * 50, m.z + h * 7);
+    mm.quaternion.setFromUnitVectors(_up, _gd.set(16, 50, 7).normalize());
+    if (Math.random() < 0.8) fxSpark(mm.position.x, mm.position.y, mm.position.z, '#ffb23d', 2, 0.6, 1, 0, 0.6);
+  }
+
+  // the comet crosses the sky while it lasts
+  if (S.cometT > 0) {
+    if (R.cometT0 === undefined || R.cometT0 === null || t - R.cometT0 > 14) R.cometT0 = t - (12 - S.cometT);
+    const p = clamp((t - R.cometT0) / 12, 0, 1);
+    GR.comet.visible = true;
+    // it crosses the top of whatever the camera is looking at, far away, left to right
+    const cam = R.camera, D = 220, hh = Math.tan(cam.fov * Math.PI / 360) * D, ww = hh * cam.aspect;
+    _cr.setFromMatrixColumn(cam.matrixWorld, 0); _cu.setFromMatrixColumn(cam.matrixWorld, 1); _cf.setFromMatrixColumn(cam.matrixWorld, 2).negate();
+    const sx = lerp(-1.3, 1.3, p) * ww, sy = (0.3 + Math.sin(p * Math.PI) * 0.1) * hh;
+    GR.comet.position.copy(cam.position).addScaledVector(_cf, D).addScaledVector(_cr, sx).addScaledVector(_cu, sy);
+    _gd.copy(_cr).multiplyScalar(-1).addScaledVector(_cu, 0.25).normalize();
+    GR.comet.quaternion.setFromUnitVectors(_up, _gd);
+    GR.comet.scale.setScalar(hh / 60);
+  } else { GR.comet.visible = false; R.cometT0 = null; }
+
+  // eclipse: the light drains out of the world
+  GR.ecl = lerp(GR.ecl, S.eclipseT > 0 ? 1 : 0, Math.min(1, dt * 1.3));
+  if (GR.ecl > 0.01) {
+    const e = GR.ecl;
+    R.sun.intensity *= 1 - 0.92 * e; R.hemi.intensity *= 1 - 0.78 * e;
+    if (R.fogMat) R.fogMat.color.lerp(_dk, 0.8 * e);
+    R.skyU.top.value.lerp(_dk, 0.9 * e); R.skyU.bot.value.lerp(_dk.set('#2a0f2e'), 0.75 * e); _dk.set('#04050d');
+    R.stars.material.opacity = Math.max(R.stars.material.opacity, e * 0.95);
+    R.fireLight.intensity = Math.max(R.fireLight.intensity, 26 * e);
+  }
+
+  // the first person of a pair, while you choose the second
+  const po = R.pickId ? R.cit.get(R.pickId) : null;
+  if (po) {
+    GR.pick.visible = true;
+    GR.pick.position.set(po.x, po.g.position.y + 0.12, po.z);
+    GR.pick.scale.setScalar(0.95 + Math.sin(t * 7) * 0.1);
+  } else GR.pick.visible = false;
+
+  // fever and madness show
+  if (Math.random() < dt * 4) for (const c of S.citizens) {
+    if (!(c.sick > 0) && !(c.madT > 0)) continue;
+    const o = R.cit.get(c.id);
+    if (!o || Math.random() > 0.35) continue;
+    fxSpark(o.x, o.g.position.y + 1.5, o.z, c.sick > 0 ? '#9be05a' : '#ff5fd2', 1, 0.4, 0.8, 0.3, 1.1);
+  }
 }
 'use strict';
 /* GODMODE.EXE: sound. All synthesised with WebAudio; nothing is loaded. */
@@ -5800,6 +7043,16 @@ function sfx(name) {
     case 'coin': tone(1319, 0.05, 'square', 0.05); tone(1760, 0.1, 'square', 0.05, 0.05); break;
     case 'war': tone(98, 0.6, 'sawtooth', 0.13); tone(98, 0.6, 'sawtooth', 0.13, 0.7); tone(147, 0.9, 'sawtooth', 0.13, 1.4); noise(0.3, 0.2, 0, 400); break;
     case 'thunder': noise(1.6, 0.16, 0.05, 260); tone(48, 1.4, 'triangle', 0.1, 0.05, 30); break;
+    case 'quake': noise(1.4, 0.5, 0, 220); tone(40, 1.2, 'sawtooth', 0.2, 0, 28); noise(0.6, 0.3, 0.4, 500); break;
+    case 'fire': noise(0.9, 0.22, 0, 1800); noise(0.5, 0.15, 0.25, 3200); break;
+    case 'plague': tone(220, 0.5, 'sine', 0.1, 0, 196); tone(208, 0.6, 'sine', 0.08, 0.15, 185); break;
+    case 'gust': noise(0.8, 0.3, 0, 900); break;
+    case 'rain': for (let i = 0; i < 8; i++) tone(1800 + Math.random() * 1600, 0.04, 'sine', 0.03, i * 0.07); noise(1.2, 0.12, 0, 4000); break;
+    case 'meteor': tone(1400, 1.2, 'sawtooth', 0.08, 0, 90); break;
+    case 'impact': noise(1.2, 0.7, 0, 1200); tone(60, 1.4, 'sawtooth', 0.25, 0, 25); noise(2.2, 0.3, 0.2, 300); break;
+    case 'omen': tone(110, 2.4, 'sine', 0.14); tone(165, 2.4, 'sine', 0.1, 0.3); tone(98, 2.6, 'triangle', 0.08, 0.6); break;
+    case 'pair': tone(523, 0.12, 'sine', 0.09); tone(784, 0.18, 'sine', 0.09, 0.1); break;
+    case 'mad': for (let i = 0; i < 5; i++) tone(300 + Math.random() * 900, 0.08, 'square', 0.05, i * 0.06); break;
     case 'sing':
       tone(55, 6, 'sawtooth', 0.16, 0, 110); tone(110, 6, 'triangle', 0.14, 0, 220);
       [262, 330, 392, 523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, 1.2, 'sine', 0.09, 0.8 + i * 0.35));
@@ -5835,29 +7088,88 @@ function auAmbient(S, dt) {
   }
 }
 'use strict';
+/* GODMODE.EXE: what the new tools look and sound like (0.9). main.js passes every sim event here
+   before its own handling; anything not listed is left to main.js. */
+
+function rainFx(x, y, z, r, hex, n) {
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * TAU, d = Math.sqrt(Math.random()) * r;
+    fxSpark(x + Math.sin(a) * d, y + 6 + Math.random() * 4, z + Math.cos(a) * d, hex, 1, 0.1, -2, -14, 0.7);
+  }
+}
+function godFx(S, e, y) {
+  const P0 = BELIEFS;
+  switch (e.type) {
+    case 'feast': rainFx(e.x, y, e.z, 4, '#ffb23d', 40); fxRing(e.x, y, e.z, '#ffd447', 6, 0.9); sfx('bless'); break;
+    case 'heal': fxRing(e.x, y, e.z, '#9dffcf', e.r, 0.9); fxSpark(e.x, y + 0.5, e.z, '#9dffcf', 30, 3, 3.5, -1, 1.2); fxBeam(e.x, y, e.z, '#9dffcf'); sfx('bless'); break;
+    case 'rain': rainFx(e.x, y, e.z, e.r, '#7cc8ff', 140); sfx('rain'); break;
+    case 'loveburst': fxSpark(e.x, y + 1.4, e.z, '#ff8ad8', 40, 3, 3, -1, 1.4); fxRing(e.x, y, e.z, '#ff8ad8', 6, 1); sfx('love'); break;
+    case 'plague': fxSpark(e.x, y + 1.2, e.z, '#9be05a', 24, 1.6, 1.5, 0.5, 1.6); sfx('plague'); break;
+    case 'infect': fxSpark(e.x, y + 1.2, e.z, '#9be05a', 8, 0.8, 1, 0.5, 1.2); break;
+    case 'blight': fxRing(e.x, y, e.z, '#6b5a2a', 9, 1.2); fxSpark(e.x, y + 0.6, e.z, '#8a7a3a', 40, 5, 1, 0.4, 2); sfx('plague'); break;
+    case 'quake': R.shake = 1.6; fxRing(e.x, y, e.z, '#c9a27a', e.r, 1); fxRing(e.x, y, e.z, '#8a6a4a', e.r * 0.6, 0.7); fxSpark(e.x, y + 0.2, e.z, '#b9a68c', 60, e.r, 2, -6, 1.2); sfx('quake'); buzz(120); break;
+    case 'cracked': fxSpark(e.x, y + 0.8, e.z, '#cfc2a8', 18, 1.6, 3, -8, 0.9); break;
+    case 'ignite': fxSpark(e.x, y + 1, e.z, '#ff9d3c', 30, 2, 4, -2, 1); sfx('fire'); break;
+    case 'douse': fxSpark(e.x, y + 1, e.z, '#bfe9ff', 6, 0.8, 2.4, -6, 0.6); break;
+    case 'fireout': fxSpark(e.x, y + 0.8, e.z, '#8a8fa8', 14, 0.9, 2.5, 0.5, 1.6); break;
+    case 'madness': fxSpark(e.x, y + 1.6, e.z, '#ff5fd2', 20, 1.4, 2.4, -2, 1); fxRing(e.x, y, e.z, '#ff5fd2', 2.4, 0.7); sfx('mad'); break;
+    case 'meteorfall': sfx('meteor'); break;
+    case 'meteor':
+      R.flashL = 1.6; R.shake = 2.2; buzz(200);
+      fxRing(e.x, y, e.z, '#ffffff', 10, 1.1); fxRing(e.x, y, e.z, '#ff9d3c', 16, 1.8);
+      fxSpark(e.x, y + 0.5, e.z, '#ffd27a', 90, 8, 8, -9, 1.6); fxSpark(e.x, y + 0.5, e.z, '#ff5f3c', 50, 5, 10, -9, 1.4);
+      $('flash').style.transition = 'none'; $('flash').style.opacity = '0.9';
+      requestAnimationFrame(() => { $('flash').style.transition = 'opacity .8s'; $('flash').style.opacity = '0'; });
+      sfx('impact'); break;
+    case 'invent': banner('WOOD FLOATS', 'They can build boats now. Docks and voyages will follow.', '#3fe8ff'); sfx('stage'); break;
+    case 'joy': fxSpark(e.x, y + 1.4, e.z, '#ffd447', 26, 1.8, 3, -2, 1.2); sfx('love'); break;
+    case 'terror': fxRing(e.x, y, e.z, '#ff4f6e', 6, 0.8); sfx('argue'); break;
+    case 'wonder': fxSpark(e.x, y + 1.8, e.z, '#3fe8ff', 24, 1.2, 3.5, -1, 1.3); sfx('inspire'); break;
+    case 'ambition': fxSpark(e.x, y + 1.6, e.z, '#ffd447', 18, 1, 3, -3, 1); sfx('coin'); break;
+    case 'genius': fxBeam(e.x, y, e.z, '#3fe8ff'); fxSpark(e.x, y + 1.8, e.z, '#ffffff', 30, 1.6, 4, -1, 1.3); sfx('inspire'); break;
+    case 'mercy': fxRing(e.x, y, e.z, '#8dff7a', 3, 0.9); fxSpark(e.x, y + 1.4, e.z, '#8dff7a', 16, 1.2, 2.4, -1, 1.2); sfx('bless'); break;
+    case 'send': fxRing(e.x, y, e.z, '#3fe8ff', 1.4, 0.8); sfx('drop'); break;
+    case 'arrive': fxRing(e.x, y, e.z, '#3fe8ff', 1.2, 0.5); break;
+    case 'summon': fxRing(e.x, y, e.z, '#ffc857', e.r, 1.4); fxRing(e.x, y, e.z, '#ffffff', 2, 0.9); fxBeam(e.x, y, e.z, '#ffc857'); sfx('stage'); break;
+    case 'scatter': fxRing(e.x, y, e.z, '#dff6ff', 7, 0.5); fxSpark(e.x, y + 0.6, e.z, '#dff6ff', 40, 9, 1, -1, 0.7); sfx('gust'); break;
+    case 'exile': fxRing(e.x, y, e.z, '#ff4f6e', 2, 0.8); sfx('death'); break;
+    case 'bondpair': case 'bondgroup': fxSpark(e.x, y + 1.4, e.z, '#8dff7a', 24, 2, 2.4, -1, 1.2); fxRing(e.x, y, e.z, '#8dff7a', 3.5, 0.9); sfx('pair'); break;
+    case 'feud': case 'divide': fxSpark(e.x, y + 1.4, e.z, '#ff4f6e', 24, 2, 2.4, -2, 1); fxRing(e.x, y, e.z, '#ff4f6e', 3.5, 0.8); sfx('argue'); break;
+    case 'mentor': fxSpark(e.x, y + 1.6, e.z, '#3fe8ff', 14, 1, 2, -1, 1); sfx('pair'); break;
+    case 'swap': fxSpark(e.x, y + 1.6, e.z, '#ff5fd2', 40, 2.5, 3, -1, 1.4); fxRing(e.x, y, e.z, '#ff5fd2', 3, 1); fxBeam(e.x, y, e.z, '#ff5fd2'); sfx('inspire'); break;
+    case 'unite': fxRing(e.x, y, e.z, P0[e.k].hex, 5, 1.1); fxBeam(e.x, y, e.z, P0[e.k].hex); sfx('age'); break;
+    case 'eclipse': banner('ECLIPSE', 'The sun has gone out.', '#ff8ae6'); sfx('omen'); buzz(60); break;
+    case 'comet': banner('A COMET', 'Everyone is looking up.', '#3fe8ff'); R.cometT0 = R.time; sfx('omen'); break;
+    case 'stranger': fxBeam(e.x, y, e.z, P0[e.k].hex); fxRing(e.x, y, e.z, P0[e.k].hex, 3, 1); break;
+  }
+}
+'use strict';
 /* GODMODE.EXE: the HUD, menus, tutorial and dialogs. Reads the sim; acts through main.js. */
 
 const $ = id => document.getElementById(id);
 const UI = { tickT: 0, tickerT: 0, hintT: 0, bannerT: 0, lastSub: '', inspectB: 0, tutShown: -2 };
 
-const CREATE_ITEMS = [
-  { k: 'citizen', name: 'Citizen', cost: COST.citizen },
-  { k: 'grove', name: 'Grove', cost: COST.grove },
-  { k: 'rock', name: 'Rocks', cost: COST.rock },
-  { k: 'hut', name: 'Hut', cost: COST.blueprint },
-  { k: 'farm', name: 'Farm', cost: COST.blueprint },
-  { k: 'shrine', name: 'Shrine', cost: COST.blueprint },
-  { k: 'lab', name: 'Terminal', cost: COST.blueprint },
-  { k: 'spire', name: 'Spire', cost: 0 }
-];
-const HINTS = {
-  observe: '',
-  bless: 'Bless: tap near citizens, trees or crops',
-  smite: 'Smite: tap a citizen, building, rock or tree',
-  create: 'Create: choose, then tap the ground',
-  inspire: 'Inspire: choose an idea, then tap a citizen',
-  intervene: 'Intervene: drag a citizen and drop them'
+/* which tool of the armed power is chosen, and how to aim it */
+function curToolKey() {
+  const f = APP.power;
+  if (f === 'create') return APP.createKind;
+  if (f === 'inspire') return APP.tool.inspire || 'b' + APP.inspireK;
+  return APP.tool[f] || (TOOLS[f] ? TOOLS[f][0].k : '');
+}
+function curTool() { return APP.power === 'observe' ? null : toolDef(APP.power, curToolKey()); }
+const AIM = {
+  ground: 'tap the island', citizen: 'tap a person', group: 'tap the middle of a group', world: 'tap anywhere',
+  drag: 'drag a person, drop them somewhere', pair: 'tap the first person', send: 'tap a person'
 };
+function hintText() {
+  const t = curTool();
+  if (!t) return '';
+  const S = APP.S, p = APP.pick ? getC(S, APP.pick) : null;
+  if (p && t.mode === 'pair') return t.name + ': now tap who ' + p.name + ' should ' + ({ match: 'love', friend: 'befriend', feud: 'hate', duel: 'fight', mentor: 'teach', swap: 'swap souls with' }[t.k] || 'meet');
+  if (p && t.mode === 'send') return 'Send: now tap where ' + p.name + ' should go';
+  return t.name + ': ' + AIM[t.mode];
+}
+const NEW_TOOLS = new Set(['feast', 'heal', 'rain', 'love', 'gift', 'plague', 'blight', 'quake', 'fire', 'madness', 'meteor', 'shop', 'dock', 'idol', 'joy', 'rage', 'terror', 'wonder', 'ambition', 'genius', 'doubt', 'mercy', 'send', 'summon', 'scatter', 'exile', 'match', 'friend', 'feud', 'duel', 'mentor', 'swap', 'unite', 'bond', 'divide', 'festival', 'war', 'eclipse', 'comet', 'stranger']);
 const TUT = [
   { t: 'LOOK AROUND', h: '<b>Drag</b> to orbit the island. <b>Pinch</b> (or scroll) to zoom. Two fingers pan.', done: S => APP.camMoved > 130 || S.stats.observe > 0 || S.stats.bless > 0 },
   { t: 'OBSERVE', h: 'Those are your people. <b>Tap one</b> to read their mind: needs, beliefs, and what they are doing and why.', done: S => S.stats.observe > 0 },
@@ -5867,6 +7179,7 @@ const TUT = [
   { t: 'CREATE', h: 'Pick <b>CREATE</b>, choose something, tap the ground. Blueprints get built once the citizens have materials.', done: S => S.stats.create > 0 },
   { t: 'INSPIRE', h: 'Pick <b>INSPIRE</b>, choose an idea, tap a citizen. They will preach it, and ideas spread whenever citizens talk. Watch the hats.', done: S => S.stats.inspire > 0 },
   { t: 'SMITE', h: '<b>SMITE</b> is lightning. It kills, flattens, and shatters rocks into instant stone. Witnesses learn Dread. Entirely optional.', done: S => S.stats.smite > 0, soft: true },
+  { t: 'EVERY POWER', h: 'Each power is a whole family of tools. Choose one and its tools open above the dock: <b>FEAST</b>, <b>PLAGUE</b>, <b>WILDFIRE</b>, <b>JOY</b>, <b>SUMMON</b>... <b>FATE</b> pairs people up (love, feuds, mentors, swapped souls), moves whole groups, and sends omens. Everything is yours from the start.', done: S => Object.keys(S.stats.tools || {}).some(k => NEW_TOOLS.has(k)), soft: true },
   { t: 'YOUR JOB', h: S => 'Powers cost <b>CYCLES</b> (the bar above the powers). The coloured strip up top shows what people believe. When they take to boats, <b>&#9678;</b> jumps around the world. ' +
       (S.goal ? 'Follow the <b>amber objective</b>.' : 'There is <b>no goal</b>: take them wherever you like.') + ' Good luck, GODMODE.', done: () => false, last: true }
 ];
@@ -5962,9 +7275,12 @@ function updateUI(S, dt) {
   // power affordability
   $('pw').querySelectorAll('button').forEach(b => {
     const p = b.dataset.p;
-    const cost = p === 'create' ? COST.blueprint : COST[p];
+    const t = p === 'observe' ? null : toolDef(p, p === APP.power ? curToolKey() : (p === 'create' ? APP.createKind : p === 'inspire' ? (APP.tool.inspire || 'b' + APP.inspireK) : APP.tool[p]));
+    const cost = t ? t.cost : 0;
     b.classList.toggle('poor', !afford(S, cost));
     b.classList.toggle('on', p === APP.power);
+    const sm = b.querySelector('small'), txt = t ? (cost ? '' + cost : 'free') : 'free';
+    if (sm && sm.textContent !== txt) sm.textContent = txt;
   });
   refreshSub(S);
   updateInspect(S);
@@ -6150,6 +7466,9 @@ function citizenFoot(S, c) {
     : 'works for <b>' + ((getC(S, job.owner) || {}).name || '?') + '</b>');
   parts.push('<span>' + c.coin + ' coin, ' + (c.home ? 'has a hut' : 'homeless') + '</span>');
   if (c.state === 'hermit') parts.push('<b style="color:var(--bad)">LIVING ALONE</b>');
+  if (c.sick > 0) parts.push('<b style="color:#9be05a">FEVER ' + Math.ceil(c.sick) + 's</b>');
+  if (c.madT > 0) parts.push('<b style="color:var(--sys)">MAD ' + Math.ceil(c.madT) + 's</b>');
+  if (c.state === 'learn') parts.push('<b style="color:var(--b2)">APPRENTICE TO ' + ((getC(S, c.partner) || {}).name || '?').toUpperCase() + '</b>');
   if (c.inspired) parts.push('<b style="color:' + BELIEFS[c.inspired.k].hex + '">PREACHING ' + Math.ceil(c.inspired.t) + 's</b>');
   // people: the closest bonds first, then the strongest opinions
   const ppl = [];
@@ -6170,40 +7489,62 @@ function citizenFoot(S, c) {
 
 function refreshSub(S) {
   const sub = $('sub');
-  const key = APP.power + '|' + APP.createKind + '|' + APP.inspireK + '|' + (S.spireUnlocked ? 1 : 0);
-  if (APP.power !== 'create' && APP.power !== 'inspire') { if (!sub.hidden) sub.hidden = true; UI.lastSub = ''; return; }
+  const fam = APP.power, list = TOOLS[fam];
+  if (!list) { if (!sub.hidden) sub.hidden = true; UI.lastSub = ''; return; }
+  const key = fam + '|' + curToolKey() + '|' + APP.idolK;
   if (key === UI.lastSub) return;
   UI.lastSub = key;
   sub.hidden = false;
   sub.textContent = '';
-  if (APP.power === 'create') {
-    for (const it of CREATE_ITEMS) {
-      if (it.k === 'spire' && !S.spireUnlocked) continue;
-      const b = document.createElement('button');
-      b.className = it.k === APP.createKind ? 'on' : ''; b.dataset.k = it.k;
-      b.innerHTML = it.name + '<small>' + (it.cost ? it.cost : 'free') + '</small>';
-      b.onclick = () => { sfx('click'); APP.createKind = it.k; UI.lastSub = ''; refreshSub(APP.S); };
-      sub.appendChild(b);
+  sub.classList.toggle('many', list.length > 8);
+  const cur = curToolKey();
+  for (const t of list) {
+    const b = document.createElement('button');
+    b.dataset.k = t.k;
+    const on = t.k === cur;
+    if (t.bel !== undefined) {
+      const bf = BELIEFS[t.bel];
+      b.className = 'bel' + (on ? ' on' : '');
+      b.style.setProperty('--bc', bf.hex);
+      b.style.color = on ? '#06231a' : bf.hex;
+      b.textContent = bf.name;
+    } else {
+      b.className = on ? 'on' : '';
+      b.innerHTML = t.name + '<small>' + (t.cost ? t.cost : 'free') + '</small>';
     }
-  } else {
+    b.onclick = () => { sfx('click'); pickTool(fam, t); };
+    sub.appendChild(b);
+  }
+  const def = toolDef(fam, cur);
+  if (fam === 'create' && cur === 'idol') {
+    const row = document.createElement('div');
+    row.className = 'idolrow';
     BELIEFS.forEach((bf, k) => {
       const b = document.createElement('button');
-      b.className = 'bel' + (k === APP.inspireK ? ' on' : ''); b.dataset.k = 'b' + k;
-      b.style.setProperty('--bc', bf.hex);
-      b.style.color = k === APP.inspireK ? '#06231a' : bf.hex;
+      b.className = 'bel' + (k === APP.idolK ? ' on' : ''); b.dataset.k = 'i' + k;
+      b.style.setProperty('--bc', bf.hex); b.style.color = k === APP.idolK ? '#06231a' : bf.hex;
       b.textContent = bf.name;
-      b.onclick = () => { sfx('click'); APP.inspireK = k; UI.lastSub = ''; refreshSub(APP.S); };
-      sub.appendChild(b);
+      b.onclick = () => { sfx('click'); APP.idolK = k; UI.lastSub = ''; refreshSub(APP.S); };
+      row.appendChild(b);
     });
-    const d = document.createElement('div');
-    d.className = 'creed';
-    const bf = BELIEFS[APP.inspireK];
-    d.innerHTML = '<b>&ldquo;' + bf.creed + '&rdquo;</b> ' + bf.fx;
-    sub.appendChild(d);
+    sub.appendChild(row);
   }
+  const d = document.createElement('div');
+  d.className = 'creed';
+  if (def && def.bel !== undefined) { const bf = BELIEFS[def.bel]; d.innerHTML = '<b>&ldquo;' + bf.creed + '&rdquo;</b> ' + bf.fx + ' They preach it to everyone nearby.'; }
+  else if (def) d.innerHTML = '<b>' + def.name.toUpperCase() + '</b> ' + def.desc;
+  sub.appendChild(d);
+}
+function pickTool(fam, t) {
+  if (fam === 'create') APP.createKind = t.k;
+  else if (fam === 'inspire') { if (t.bel !== undefined) { APP.inspireK = t.bel; APP.tool.inspire = ''; } else APP.tool.inspire = t.k; }
+  else APP.tool[fam] = t.k;
+  APP.pick = 0; R.pickId = 0;
+  UI.lastSub = '';
+  refreshSub(APP.S); refreshHint();
 }
 function refreshHint() {
-  const h = $('hint'), text = HINTS[APP.power] || '';
+  const h = $('hint'), text = hintText();
   h.classList.remove('err');
   h.textContent = text; h.hidden = !text;
 }
@@ -6214,6 +7555,9 @@ function flashHint(text) {
 }
 function setPower(p) {
   APP.power = p;
+  APP.pick = 0; R.pickId = 0;
+  // a story asks for the plain version of each power
+  if (APP.S && APP.S.story) { APP.tool.bless = 'light'; APP.tool.smite = 'bolt'; APP.tool.intervene = 'carry'; APP.tool.inspire = ''; }
   UI.lastSub = '';
   refreshHint();
   $('pw').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.p === p));
@@ -6436,7 +7780,7 @@ const CHAPTERS = [
         push: (S, d, t) => { stTop(S, { wood: 12 }); const b = S.buildings.find(b => b.type === 'hut' && !b.auto); if (b && t > 40) b.progress = Math.min(0.99, b.progress + 0.02); },
         done: S => S.buildings.some(b => b.type === 'hut' && !b.auto && b.built) },
       { say: 'Now give them an idea. Choose <b>INSPIRE</b>, choose <b>DEVOTION</b>, then tap anyone.', ui: '#pw [data-p=inspire], #sub [data-k=b0]', mark: S => (S.citizens[1] || {}).id,
-        enter: S => { APP.inspireK = DEV; UI.lastSub = ''; S.cycles = Math.max(S.cycles, 30); setSpeed(1); }, done: S => S.citizens.some(c => c.inspired && c.inspired.k === DEV) || S.counts[DEV] >= 3 },
+        enter: S => { APP.inspireK = DEV; APP.tool.inspire = ''; UI.lastSub = ''; S.cycles = Math.max(S.cycles, 30); setSpeed(1); }, done: S => S.citizens.some(c => c.inspired && c.inspired.k === DEV) || S.counts[DEV] >= 3 },
       { say: 'They preach it to anyone who will listen, and ideas spread when people talk. Wait until <b>four</b> of them believe. (Their hats turn into halos.)', ui: '#zeit',
         push: (S, d, t) => { if (t > 25 && t % 8 === 0) stNudge(S, DEV, 1); }, done: S => S.counts[DEV] >= 4 },
       { say: 'A faith needs a place. Choose <b>CREATE</b>, pick <b>SHRINE</b>, and tap open ground near the fire.', ui: '#pw [data-p=create], #sub [data-k=shrine]',
@@ -6562,10 +7906,17 @@ const CHAPTERS = [
         done: S => S.boats.some(b => b.m && b.m.kind === 'explore') },
       { say: 'They are away. Tap the <b>&#9678;</b> button (top) to follow the boat.', ui: '#btnGo', enter: () => setPower('observe'), done: (S, d, t) => !!UI.goBoat || t > 25 },
       { say: 'Wait for land. Speed up time with <b>1x</b> if you like. The fog clears wherever the boat goes.', ui: '#btnSpeed',
-        push: S => {
+        push: (S, d) => {
           // the current carries them toward the nearest island nobody has seen
-          const b = S.boats.find(b => b.m && b.m.kind === 'explore' && b.st === 'out');
-          if (b && !b.m.circling) { let best = null, bd = 1e9; for (const I of S.world.isles) if (!S.found[I.id]) { const dd = hyp(I.cx - b.x, I.cz - b.z); if (dd < bd) { bd = dd; best = I; } } if (best) { b.m.tx = best.cx + (b.x - best.cx) / bd * (best.R + 6); b.m.tz = best.cz + (b.z - best.cz) / bd * (best.R + 6); b.t = Math.min(b.t, 40); } }
+          const b = S.boats.find(b => b.m && b.m.kind === 'explore' && (b.st === 'out' || b.st === 'back') && b.crew.length);
+          if (!b) {
+            // they came home before seeing land: the explorer walks back to the dock and goes again
+            const c = getC(S, d.explorer), dk = getB(S, d.dock);
+            if (c && dk && !c.boat && c.state !== 'sent' && !S.boats.some(q => q.st === 'boarding')) { setState(c, 'sent', 'Not done yet. Back to the boat.'); spotNear(c, dk.x, dk.z, 0.6); c.t = 40; }
+            return;
+          }
+          if (b.st === 'back') { b.st = 'out'; b.t = 0; }
+          if (!b.m.circling) { let best = null, bd = 1e9; for (const I of S.world.isles) if (!S.found[I.id]) { const dd = hyp(I.cx - b.x, I.cz - b.z); if (dd < bd) { bd = dd; best = I; } } if (best) { b.m.tx = best.cx + (b.x - best.cx) / bd * (best.R + 6); b.m.tz = best.cz + (b.z - best.cz) / bd * (best.R + 6); b.t = Math.min(b.t, 40); } }
         },
         done: S => S.found.filter(Boolean).length >= 2 },
       { say: (S, d) => 'Land! The ' + stB(getF(S, d.fac).name) + ' have never fitted in here. Choose <b>INTERVENE</b> and drop their leader, ' + stB(stName(S, d.leader)) + ', on the dock. Their followers will go with them.', ui: '#pw [data-p=intervene]', mark: (S, d) => d.leader,
@@ -6725,7 +8076,7 @@ function initControls(canvas) {
     const touch = e.pointerType !== 'mouse';
     if (pts.size === 1) {
       tap = { id: e.pointerId, x0: p.x, y0: p.y, moved: false, pan: e.button === 2 || e.button === 1 || e.shiftKey, touch };
-      if (APP.power === 'intervene' && !tap.pan) {
+      if (APP.power === 'intervene' && curToolKey() === 'carry' && !tap.pan) {
         const id = pickCitizen(APP.S, p.x, p.y, touch ? 48 : 30);
         if (id) {
           const r = powerGrab(APP.S, id);
@@ -6801,7 +8152,7 @@ function initControls(canvas) {
     lastTouchEnd = now;
   }, { passive: false });
 
-  const KEYS = { '1': 'observe', '2': 'bless', '3': 'smite', '4': 'create', '5': 'inspire', '6': 'intervene' };
+  const KEYS = { '1': 'observe', '2': 'bless', '3': 'smite', '4': 'create', '5': 'inspire', '6': 'intervene', '7': 'fate' };
   window.addEventListener('keydown', e => {
     if (e.repeat) return;
     if (e.key === 'Escape' || e.key === 'p' || e.key === 'P') {
@@ -6832,31 +8183,60 @@ function worldTap(sx, sy, touch) {
   }
   const g = groundPoint(sx, sy);
   const c = id ? getC(S, id) : null;
-  switch (APP.power) {
-    case 'observe': {
-      if (c) { UI.inspectB = 0; selectCitizen(id); sfx('observe'); break; }
-      const b = g && g.on ? pickBuilding(S, g.x, g.z) : null;
-      selectCitizen(0);
-      UI.inspectB = b ? b.id : 0;
-      if (b) sfx('observe');
-      UI.tickT = 0;
+  if (APP.power === 'observe') {
+    if (c) { UI.inspectB = 0; selectCitizen(id); sfx('observe'); return; }
+    const b = g && g.on ? pickBuilding(S, g.x, g.z) : null;
+    selectCitizen(0);
+    UI.inspectB = b ? b.id : 0;
+    if (b) sfx('observe');
+    UI.tickT = 0;
+    return;
+  }
+  const fam = APP.power, t = curTool();
+  if (!t) return;
+  const use = args => { const r = useTool(S, fam, t.k, args); UI.tickT = 0; return r; };
+  switch (t.mode) {
+    case 'drag':
+      flashHint(c ? 'Drag them, do not tap' : 'Drag a person');
+      break;
+    case 'ground':
+      if (fam === 'create' || t.k === 'stranger') { if (g && g.on) use({ x: g.x, z: g.z, bel: APP.idolK }); else flashHint('Tap the island'); }
+      else if (c) use({ x: c.x, z: c.z, id: c.id });
+      else if (g && g.on) use({ x: g.x, z: g.z, id: 0 });
+      else flashHint('Tap the island');
+      break;
+    case 'citizen':
+      if (c) use({ id: c.id }); else flashHint('Tap a person');
+      break;
+    case 'group': {
+      const x = c ? c.x : g && g.on ? g.x : null, z = c ? c.z : g && g.on ? g.z : null;
+      if (x === null) { flashHint('Tap the island'); break; }
+      fxRing(x, groundY(S.world, x, z), z, '#ff8ae6', 5, 0.7);
+      use({ x, z });
       break;
     }
-    case 'bless':
-      if (c) powerBless(S, c.x, c.z); else if (g && g.on) powerBless(S, g.x, g.z); else flashHint('Tap the island');
+    case 'world':
+      use({ x: g ? g.x : 0, z: g ? g.z : 0 });
       break;
-    case 'smite':
-      if (c) powerSmite(S, c.x, c.z, id); else if (g && g.on) powerSmite(S, g.x, g.z, 0); else flashHint('Tap the island');
+    case 'pair':
+      if (!c) { flashHint(APP.pick ? 'Tap a second person' : 'Tap a person'); break; }
+      if (!APP.pick || !getC(S, APP.pick)) { APP.pick = c.id; R.pickId = c.id; sfx('observe'); refreshHint(); break; }
+      if (c.id === APP.pick) { APP.pick = 0; R.pickId = 0; refreshHint(); break; }
+      use({ id: APP.pick, id2: c.id });
+      APP.pick = 0; R.pickId = 0; refreshHint();
       break;
-    case 'create':
-      if (g && g.on) powerCreate(S, APP.createKind, g.x, g.z); else flashHint('Tap the island');
+    case 'send': {
+      if (!APP.pick || !getC(S, APP.pick)) {
+        if (c) { APP.pick = c.id; R.pickId = c.id; sfx('observe'); refreshHint(); } else flashHint('Tap a person first');
+        break;
+      }
+      if (c && c.id === APP.pick) { APP.pick = 0; R.pickId = 0; refreshHint(); break; }
+      const x = c ? c.x : g && g.on ? g.x : null, z = c ? c.z : g && g.on ? g.z : null;
+      if (x === null) { flashHint('Tap the island'); break; }
+      const r = use({ id: APP.pick, x, z });
+      if (r.ok) { APP.pick = 0; R.pickId = 0; refreshHint(); }
       break;
-    case 'inspire':
-      if (c) powerInspire(S, id, APP.inspireK); else flashHint('Tap a citizen');
-      break;
-    case 'intervene':
-      flashHint(c ? 'Drag them, do not tap' : 'Drag a citizen');
-      break;
+    }
   }
 }
 'use strict';
@@ -6867,6 +8247,7 @@ const SAVE_KEY = 'godmode.exe.save.v1', SET_KEY = 'godmode.exe.settings.v1';
 const APP = {
   S: null, mode: 'title', menuOpen: false, dlgOpen: false, speed: 1,
   power: 'observe', createKind: 'grove', inspireK: ACCEL, tut: 0, camMoved: 0,
+  tool: { bless: 'light', smite: 'bolt', inspire: '', intervene: 'carry', fate: 'match' }, idolK: DEV, pick: 0,
   settings: { sound: true, retro: true, fx: 'auto', buzz: true }, hasSave: false, acc: 0, last: 0, saveT: 0, hidden: false
 };
 
@@ -6938,6 +8319,7 @@ function handleEvents(S) {
   for (let i = 0; i < evs.length; i++) {
     const e = evs[i];
     const y = e.x !== undefined ? groundY(W, e.x, e.z) : 0;
+    godFx(S, e, y);
     switch (e.type) {
       case 'log': ticker(e.text, e.cls); break;
       case 'deny': flashHint(e.text); sfx('deny'); break;

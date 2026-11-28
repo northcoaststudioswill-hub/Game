@@ -64,6 +64,16 @@ function sfx(name) {
     case 'coin': tone(1319, 0.05, 'square', 0.05); tone(1760, 0.1, 'square', 0.05, 0.05); break;
     case 'war': tone(98, 0.6, 'sawtooth', 0.13); tone(98, 0.6, 'sawtooth', 0.13, 0.7); tone(147, 0.9, 'sawtooth', 0.13, 1.4); noise(0.3, 0.2, 0, 400); break;
     case 'thunder': noise(1.6, 0.16, 0.05, 260); tone(48, 1.4, 'triangle', 0.1, 0.05, 30); break;
+    case 'quake': noise(1.4, 0.5, 0, 220); tone(40, 1.2, 'sawtooth', 0.2, 0, 28); noise(0.6, 0.3, 0.4, 500); break;
+    case 'fire': noise(0.9, 0.22, 0, 1800); noise(0.5, 0.15, 0.25, 3200); break;
+    case 'plague': tone(220, 0.5, 'sine', 0.1, 0, 196); tone(208, 0.6, 'sine', 0.08, 0.15, 185); break;
+    case 'gust': noise(0.8, 0.3, 0, 900); break;
+    case 'rain': for (let i = 0; i < 8; i++) tone(1800 + Math.random() * 1600, 0.04, 'sine', 0.03, i * 0.07); noise(1.2, 0.12, 0, 4000); break;
+    case 'meteor': tone(1400, 1.2, 'sawtooth', 0.08, 0, 90); break;
+    case 'impact': noise(1.2, 0.7, 0, 1200); tone(60, 1.4, 'sawtooth', 0.25, 0, 25); noise(2.2, 0.3, 0.2, 300); break;
+    case 'omen': tone(110, 2.4, 'sine', 0.14); tone(165, 2.4, 'sine', 0.1, 0.3); tone(98, 2.6, 'triangle', 0.08, 0.6); break;
+    case 'pair': tone(523, 0.12, 'sine', 0.09); tone(784, 0.18, 'sine', 0.09, 0.1); break;
+    case 'mad': for (let i = 0; i < 5; i++) tone(300 + Math.random() * 900, 0.08, 'square', 0.05, i * 0.06); break;
     case 'sing':
       tone(55, 6, 'sawtooth', 0.16, 0, 110); tone(110, 6, 'triangle', 0.14, 0, 220);
       [262, 330, 392, 523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, 1.2, 'sine', 0.09, 0.8 + i * 0.35));

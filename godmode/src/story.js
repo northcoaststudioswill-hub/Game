@@ -60,7 +60,7 @@ const CHAPTERS = [
         push: (S, d, t) => { stTop(S, { wood: 12 }); const b = S.buildings.find(b => b.type === 'hut' && !b.auto); if (b && t > 40) b.progress = Math.min(0.99, b.progress + 0.02); },
         done: S => S.buildings.some(b => b.type === 'hut' && !b.auto && b.built) },
       { say: 'Now give them an idea. Choose <b>INSPIRE</b>, choose <b>DEVOTION</b>, then tap anyone.', ui: '#pw [data-p=inspire], #sub [data-k=b0]', mark: S => (S.citizens[1] || {}).id,
-        enter: S => { APP.inspireK = DEV; UI.lastSub = ''; S.cycles = Math.max(S.cycles, 30); setSpeed(1); }, done: S => S.citizens.some(c => c.inspired && c.inspired.k === DEV) || S.counts[DEV] >= 3 },
+        enter: S => { APP.inspireK = DEV; APP.tool.inspire = ''; UI.lastSub = ''; S.cycles = Math.max(S.cycles, 30); setSpeed(1); }, done: S => S.citizens.some(c => c.inspired && c.inspired.k === DEV) || S.counts[DEV] >= 3 },
       { say: 'They preach it to anyone who will listen, and ideas spread when people talk. Wait until <b>four</b> of them believe. (Their hats turn into halos.)', ui: '#zeit',
         push: (S, d, t) => { if (t > 25 && t % 8 === 0) stNudge(S, DEV, 1); }, done: S => S.counts[DEV] >= 4 },
       { say: 'A faith needs a place. Choose <b>CREATE</b>, pick <b>SHRINE</b>, and tap open ground near the fire.', ui: '#pw [data-p=create], #sub [data-k=shrine]',
@@ -186,10 +186,17 @@ const CHAPTERS = [
         done: S => S.boats.some(b => b.m && b.m.kind === 'explore') },
       { say: 'They are away. Tap the <b>&#9678;</b> button (top) to follow the boat.', ui: '#btnGo', enter: () => setPower('observe'), done: (S, d, t) => !!UI.goBoat || t > 25 },
       { say: 'Wait for land. Speed up time with <b>1x</b> if you like. The fog clears wherever the boat goes.', ui: '#btnSpeed',
-        push: S => {
+        push: (S, d) => {
           // the current carries them toward the nearest island nobody has seen
-          const b = S.boats.find(b => b.m && b.m.kind === 'explore' && b.st === 'out');
-          if (b && !b.m.circling) { let best = null, bd = 1e9; for (const I of S.world.isles) if (!S.found[I.id]) { const dd = hyp(I.cx - b.x, I.cz - b.z); if (dd < bd) { bd = dd; best = I; } } if (best) { b.m.tx = best.cx + (b.x - best.cx) / bd * (best.R + 6); b.m.tz = best.cz + (b.z - best.cz) / bd * (best.R + 6); b.t = Math.min(b.t, 40); } }
+          const b = S.boats.find(b => b.m && b.m.kind === 'explore' && (b.st === 'out' || b.st === 'back') && b.crew.length);
+          if (!b) {
+            // they came home before seeing land: the explorer walks back to the dock and goes again
+            const c = getC(S, d.explorer), dk = getB(S, d.dock);
+            if (c && dk && !c.boat && c.state !== 'sent' && !S.boats.some(q => q.st === 'boarding')) { setState(c, 'sent', 'Not done yet. Back to the boat.'); spotNear(c, dk.x, dk.z, 0.6); c.t = 40; }
+            return;
+          }
+          if (b.st === 'back') { b.st = 'out'; b.t = 0; }
+          if (!b.m.circling) { let best = null, bd = 1e9; for (const I of S.world.isles) if (!S.found[I.id]) { const dd = hyp(I.cx - b.x, I.cz - b.z); if (dd < bd) { bd = dd; best = I; } } if (best) { b.m.tx = best.cx + (b.x - best.cx) / bd * (best.R + 6); b.m.tz = best.cz + (b.z - best.cz) / bd * (best.R + 6); b.t = Math.min(b.t, 40); } }
         },
         done: S => S.found.filter(Boolean).length >= 2 },
       { say: (S, d) => 'Land! The ' + stB(getF(S, d.fac).name) + ' have never fitted in here. Choose <b>INTERVENE</b> and drop their leader, ' + stB(stName(S, d.leader)) + ', on the dock. Their followers will go with them.', ui: '#pw [data-p=intervene]', mark: (S, d) => d.leader,
