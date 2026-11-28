@@ -23,7 +23,7 @@ Every person has a new name and a new look. The voice and the jokes are the ones
 | **Beef** | Louie | Short barks with the meaning in brackets, pate, the judging look, a route | A bulldog, not a Shiba |
 | **Lil Cache** | lil Bottie | "bzzt", numba one clanka, the feed, "Oops in advance", "Please rate this response", "It is not stealing. It is training" | Name, look (mint box robot, bucket hat, purple tracksuit) |
 | **Mayor Glenn** | King Bibi | "Temporarily", "Next question", "very busy being safe", "I always come back", "I am my own guy" | Everything else. He is a made-up small-town mayor with a goose problem. No real politician, no real politics |
-| **Trish** (and Nugget) | Mama (and Ruby) | Up since four, the inside-voice lines, "Don't make me turn this around", pickup at three | Name, look, the car, the child (a baby boy called Nugget) |
+| **Trish** (and Nugget) | Mama (and Ruby). She is Zeke's mom in the show; Nugget is his baby brother | Up since four, the inside-voice lines, "Don't make me turn this around", pickup at three | Name, look, the car, the child (a baby boy called Nugget) |
 | **Vern** | Gas Guy (cut from Knockout) | "Two stars", "Would not recommend", "Air is free" | Name, look, now the Gas-N-Go clerk |
 | **Desmond** | Corbin | One question, every single time | The question ("You gonna finish that?"), the name, the look. Nothing of the real person is left |
 | **Volt** | NEXX | Content, goji wraps, hoodies, does not walk anywhere, four hundred unread | Name, look |
