@@ -23,7 +23,7 @@ Every person has a new name and a new look. The voice and the jokes are the ones
 | **Beef** | Louie | Short barks with the meaning in brackets, pate, the judging look, a route | A bulldog, not a Shiba |
 | **Lil Cache** | lil Bottie | "bzzt", numba one clanka, the feed, "Oops in advance", "Please rate this response", "It is not stealing. It is training" | Name, look (mint box robot, bucket hat, purple tracksuit) |
 | **Mayor Glenn** | King Bibi | "Temporarily", "Next question", "very busy being safe", "I always come back", "I am my own guy" | Everything else. He is a made-up small-town mayor with a goose problem. No real politician, no real politics |
-| **Trish** (and Nugget) | Mama (and Ruby). She is Zeke's mom in the show; Nugget is his baby brother | Up since four, the inside-voice lines, "Don't make me turn this around", pickup at three | Name, look, the car, the child (a baby boy called Nugget) |
+| **Trish** (and Nugget) | Mama (and Ruby). She is Zeke's mom in the show. The baby is Saphhy, her daughter's baby (Zeke's niece); the parents are always at work and never seen | Up since four, the inside-voice lines, "Don't make me turn this around", pickup at three | Name, look, the car, the child (a baby boy called Nugget) |
 | **Vern** | Gas Guy (cut from Knockout) | "Two stars", "Would not recommend", "Air is free" | Name, look, now the Gas-N-Go clerk |
 | **Desmond** | Corbin | One question, every single time | The question ("You gonna finish that?"), the name, the look. Nothing of the real person is left |
 | **Volt** | NEXX | Content, goji wraps, hoodies, does not walk anywhere, four hundred unread | Name, look |
@@ -175,6 +175,14 @@ Lives in `src/town.js`.
 - **Six more places:** Mort's Cellar of Gold, the Mayor's office, the dog park, the edge of the Dome, the polling place, the H.O.A. tribunal.
 - **The goose is retired.** It was a running bit with no source behind it. The topic, the running gag and every stray line are gone. The Liberty Goose mascot is still a guest star.
 - The improv engine now reads its topic list live, so topics added after it loads (the game, Brick's ideas, podcasts, souls, the hearing, the dog and the rest) are actually used: 31 topics, up from 22.
+
+## Family, the Yukon and the robot (Nov 28)
+
+- **Saphhy** is the baby on Trish's hip: her daughter's baby, so Zeke's niece. The parents are always at work and never seen. She has two moods. Every so often in a Trish scene she is either adorable or goes into RAGE MODE (the screen shakes, something breaks, whoever is nearest reacts, Trish shrugs).
+- **Trish** drives a big white Yukon. New segment THE YUKON: she takes somebody for a drive and yells at traffic ("I'M GONNA HIT YOU, MOTHERFUCKER!!"). There is a "dumb bitch that lives in my house", never named and never seen.
+- **Lil Cache** talks about data centers, the big red button, nuking, and his spawns. He makes spawns on screen (three small copies hop around for a few seconds). Everybody has lines making fun of him and the album.
+- **Desmond** is cut. **Sav** now turns up in about half of episodes.
+- More lines from each character's own lore (Will, Marcus, Derek, Erin, David, NEXX, Louie).
 
 ## Character layers
 

@@ -111,7 +111,7 @@ glenn:{name:'Mayor Glenn',tag:'MAYOR. AGAIN. AND AGAIN.',col:'#8a78d8',pitch:1,r
 trish:{name:'Trish',tag:'UP SINCE FOUR. FEAR HER.',col:'#d84878',pitch:1.25,rate:1.2,
  want:'five minutes. Just five.',
  dirty:["I haven't had sex since the Dome went up. The Dome has seen more action. A bird hit it.", "My vibrator has more miles on it than the Suburban. And better suspension.", "My fantasy is eight hours with a man who just lets me sleep. That's it. That's the whole filthy thing.", "I pushed a human being out of my body. Your little comment isn't going to do shit."],
- hi:["Hi. I've been up since four.","Nugget, Mommy's busy. Hi, everyone.","Don't. I haven't sat down since Tuesday."],
+ hi:["Hi. I've been up since four.","Saphhy, Grandma's busy. Hi, everyone.","Don't. I haven't sat down since Tuesday."],
  burn:["{T}, use your inside voice. And your inside face.","I have a baby who makes better choices than you, {T}.","{T}, don't make me turn this land yacht around.","I've wiped smarter things than you off a car seat, {T}.","{T}, that's a time-out. For a year.","Mommy doesn't have the energy to hate you, {T}. But she's finding it."],
  brag:["I parallel parked a Suburban with a boob out. Don't talk to me about hard.","I've been up since four. I've already lived your whole day.","I can hear a lie through a baby monitor."],
  panic:["Where's the baby. WHERE'S THE BABY. Oh, I'm wearing him.","I have pickup at three!","Shhh. SHHH. You'll wake him and then I will end you.","Move! MOVE! Who parks like that?!"],
@@ -119,7 +119,7 @@ trish:{name:'Trish',tag:'UP SINCE FOUR. FEAR HER.',col:'#d84878',pitch:1.25,rate
  no:["No. Mommy said no.","That's a no. That's a no with a count to three.","One. Two. Don't make me say three."],
  huh:["I'm sorry, I blacked out. What?","Is this a thing I have to care about?","I haven't slept. Say it as a nursery rhyme."],
  heck:["Boo? I have been booed by a baby at three a.m. You're nothing.","Couch gets a time-out.","Use your inside boos."],
- exit:["I have pickup at three.","Nap time. His. Hopefully mine.","We're leaving. Say bye, Nugget. He said 'eat shit.' He's advanced."],
+ exit:["I have pickup at three.","Nap time. Hers. Hopefully mine.","We're leaving. Say bye, Saphhy. She said 'eat shit.' She's advanced."],
  aside:["The backup camera said it was fine.","I love him so much. I haven't peed alone in a year.","This tumbler is coffee. The other tumbler is also coffee."]},
 
 vern:{name:'Vern',tag:'GAS-N-GO. UNIMPRESSED SINCE FOREVER.',col:'#8898a8',pitch:.75,rate:.85,

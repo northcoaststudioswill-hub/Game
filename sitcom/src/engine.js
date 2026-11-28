@@ -71,8 +71,11 @@ LE.startEpisode=function(S,opts){
     E.stage.push('rhett');ev('enter',{who:'rhett'});yield{t:'enter',who:'rhett',name:name('rhett')};yield*action(fresh('kenter',LE.KENTER).slice(1));yield*say('rhett',fresh('knarr',LE.KNARR)+' ^');if(o1&&LE.KSTOP[o1])yield*say(o1,fresh('kstop.'+o1,LE.KSTOP[o1])+' ^^');else if(o1)yield*say(o1,'Is he... narrating? ^^')}
    /* June is never far away: she walks in, clipboard first, and has a note for whoever is talking */
    if(LE.JROAST&&!o.noK&&E.set!=='ft'&&E.mode!=='sav'&&E.stage.length>=2&&E.stage.indexOf('june')<0&&(E.jw=(E.jw||0)+1)>=(E.jwn||(E.jwn=14+R.int(10)))&&E.last&&!C[E.last].silent&&E.lastSfx){E.jw=0;E.jwn=18+R.int(12);const t=E.last;E.stage.push('june');ev('enter',{who:'june'});yield{t:'enter',who:'june',name:name('june')};yield*action(fresh('jenter',LE.JENTER).slice(1));yield*say('june',pool('june','burn',t)+' ^^');if(E.stage.indexOf(t)>=0)yield*say(t,pool(t,'huh'))}
+   /* Saphhy has two moods */
+   if(LE.SAPH&&E.set!=='ft'&&E.mode!=='sav'&&E.mode!=='drive'&&E.stage.indexOf('trish')>=0&&(E.sk=(E.sk||0)+1)>=(E.sn||(E.sn=8+R.int(7)))&&E.lastSfx&&E.last){E.sk=0;E.sn=11+R.int(9);const t=E.last!=='trish'&&E.stage.indexOf(E.last)>=0?E.last:(E.stage.find(x=>x!=='trish')||'trish'),K=LE.SAPH,f=l=>l.replace(/\{T\}/g,name(t).toUpperCase()).replace('{w}',R.pick(K.words));
+    if(R.chance(.6))yield*action(f(fresh('sapcute',K.cute)).slice(1));else{yield*action(f(fresh('saprage',K.rage)).slice(1));yield{t:'fx',fx:'shake'};yield*action(f(fresh('saprage2',K.rage2)).slice(1));if(K.back[t]&&E.stage.indexOf(t)>=0)yield*say(t,K.back[t]);yield*run([fresh('sapcalm',K.calm)],{noK:true});ev('saph',{rage:1})}}
    /* Lil Cache cannot stay out of it */
-   if(LE.JROAST&&E.mode!=='sav'&&E.stage.indexOf('cache')>=0&&(E.ck=(E.ck||0)+1)>=(E.cn||(E.cn=7+R.int(5)))&&E.last&&E.last!=='cache'&&E.lastSfx){E.ck=0;E.cn=8+R.int(6);yield*say('cache',pool('cache',R.pick(['take','aside','brag','take']))+' ^')}
+   if(LE.JROAST&&E.mode!=='sav'&&E.stage.indexOf('cache')>=0&&(E.ck=(E.ck||0)+1)>=(E.cn||(E.cn=7+R.int(5)))&&E.last&&E.last!=='cache'&&E.lastSfx){E.ck=0;E.cn=8+R.int(6);if(R.chance(.3)){yield{t:'fx',fx:'spawn',who:'cache'};yield*say('cache',fresh('cspawn',LE.CSPAWN)+' ^^')}else yield*say('cache',pool('cache',R.pick(['take','aside','brag','take']))+' ^')}
    /* June roasts whoever just got the laugh */
    if(LE.JROAST&&E.mode!=='sav'&&E.stage.indexOf('june')>=0&&(E.jk=(E.jk||0)+1)>=(E.jn||(E.jn=5+R.int(4)))&&E.last&&E.last!=='june'&&!C[E.last].silent&&E.lastSfx){E.jk=0;E.jn=6+R.int(5);yield*say('june',pool('june','burn',E.last)+' ^^')}
    /* Zeke loses the thread: after a laugh, every so often, if he is in the room */
@@ -166,7 +169,7 @@ LE.startEpisode=function(S,opts){
    if(n%3===0&&(yield*trigger())){}
    else{const r=R.next();
     if(r<.46)yield*freeScene(pickCast(2+R.int(3)));
-    else if(r<.7)yield*segment(R.weighted(['feud','ft','camp','job','sesh','idea','game','pod','soul','trial','sav'],x=>(x==='sav'?.45:1)/(1+(S.segs[x]||0))),true);
+    else if(r<.7)yield*segment(R.weighted(['feud','ft','camp','job','sesh','idea','game','pod','soul','trial','drive','sav'],x=>1/(1+(S.segs[x]||0))),true);
     else if(r<.8){const gid=R.pick(LE.GUEST_IDS),G=C[gid];E.roles.g=gid;E.roles.pal=R.pick(LE.TALKERS);yield{t:'card',kind:'guest',title:'SPECIAL GUEST STAR',sub:G.name+' · '+G.tag};yield*scene({set:G.bit.set,on:['pal','g'],do:G.bit.do},{inVoice:['g']})}
     else if(r<.88){const two=R.shuffle(LE.TALKERS).slice(0,2);E.roles.x=two[0];E.roles.y=two[1];const cd=fresh('cold',LE.COLD);yield*scene({set:cd.set,on:['x','y'],do:cd.do},{})}
     else{const hooks=[0,1,2].map(i=>{const ids=pickCast(2+(i%2)),tp=fresh('topic',Object.keys(LE.TOPICS)),set=R.pick(LE.Improv.sets);return{k:'abc'[i],ids,tp,set,t:ids.map(name).join(' and ')+', about '+LE.TOPICS[tp].n[0],sub:'at '+LE.SETS[set]}});
@@ -251,9 +254,9 @@ LE.startEpisode=function(S,opts){
   yield{t:'card',kind:'guest',title:'SPECIAL GUEST STAR',sub:G.name+' · '+G.tag};
   yield*scene({set:G.bit.set,on:['pal','g'],do:G.bit.do},{inVoice:['g']});
   {const sb=sceneBooth();yield*booth(sb.ok,sb.ex)}
-  {let ks=['feud','ft','camp','job','sesh','idea','game','pod','soul','trial'].filter(k=>k!==E.coldSeg);for(let n=0;n<(DIR.segs||3);n++){if(n===0&&(yield*trigger()))continue;const k=R.weighted(ks,x=>((DIR.tone||{})[x]||1)/(1+(S.segs[x]||0)));ks=ks.filter(x=>x!==k);yield*segment(k,true)}}
+  {let ks=['feud','ft','camp','job','sesh','idea','game','pod','soul','trial','drive'].filter(k=>k!==E.coldSeg);for(let n=0;n<(DIR.segs||3);n++){if(n===0&&(yield*trigger()))continue;const k=R.weighted(ks,x=>((DIR.tone||{})[x]||1)/(1+(S.segs[x]||0)));ks=ks.filter(x=>x!==k);yield*segment(k,true)}}
   /* ----- act two ----- */
-  if(!S.segs.sav&&S.ep>=2||R.chance(.22))yield*segment('sav',true);
+  if(!S.segs.sav&&S.ep>=2||R.chance(.5))yield*segment('sav',true);
   E.mode='';ev('act2',{});
   if(DIR.clips&&DIR.clips.length){yield{t:'card',kind:'act',title:'THE CLIP SHOW',sub:'the network asked for a cheap one'};for(const cl of DIR.clips){yield{t:'cut',on:true};yield*action('CLIP, EPISODE '+cl.ep+', "'+cl.title.toUpperCase()+'". '+cl.who.toUpperCase()+': "'+cl.quote+'" ^^');yield{t:'cut',on:false}}}
   yield{t:'card',kind:'act',title:'ACT TWO',sub:E.title};
