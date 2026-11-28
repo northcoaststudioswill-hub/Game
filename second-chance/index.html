@@ -282,7 +282,7 @@ html,body{margin:0;height:100%;background:var(--ink);overflow:hidden;overscroll-
 <script>
 'use strict';
 /* SECOND CHANCE - core: namespace, maths, tunables. */
-const SC = window.SC = { V: '0.3.0' };
+const SC = window.SC = { V: '0.4.0' };
 
 SC.clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 SC.lerp = (a, b, t) => a + (b - a) * t;
@@ -949,6 +949,8 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
       pal: { skin: 0xc9cbd6, top: 0x6f7690, trim: 0x474c62, shirt: 0xe9e6da, tie: 0x15151f, pants: 0x474c62, boots: 0x101018, hair: 0x15151f, glove: 0xe9e6da, wrap: 0x6f7690 } }
   };
 
+  // the runner: a quick, light Hollow in a rust hood, hands empty but for a key
+  SPECS.runner = Object.assign({}, SPECS.knifer, { weapon: null, h: 0.93, pal: Object.assign({}, SPECS.knifer.pal, { top: 0xb5613a, trim: 0x6a3418, wrap: 0xb5613a, shirt: 0x6a3418, tie: 0x6a3418, hair: 0x6a3418 }) });
   function tbox(w, h, d, top, bot) {
     const g = new THREE.BoxGeometry(w, h, d), p = g.attributes.position;
     top = top === undefined ? 1 : top; bot = bot === undefined ? 1 : bot;
@@ -2817,6 +2819,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     hollow: { hp: 42, speed: 3.4, r: 0.42, range: 1.75, wind: 0.56, rec: 0.75, dmg: 11, cool: [1.0, 2.1], atk: 'swing', ring: 3.4 },
     knifer: { hp: 30, speed: 4.9, r: 0.38, range: 5.4, wind: 0.46, rec: 0.85, dmg: 14, cool: [1.4, 2.6], atk: 'lunge', ring: 5.2 },
     bruiser: { hp: 130, speed: 2.6, r: 0.62, range: 2.5, wind: 0.88, rec: 1.1, dmg: 26, cool: [1.3, 2.1], atk: 'slam', armor: true, finisher: true, ring: 3 },
+    runner: { hp: 20, speed: 5.5, r: 0.38, range: 0, wind: 1, rec: 1, dmg: 0, cool: [99, 99], atk: 'lunge', ring: 0, runner: true },
     caller: { hp: 30, speed: 3.6, r: 0.4, range: 12, wind: 0.72, rec: 0.9, dmg: 12, cool: [2.2, 3.6], atk: 'lob', ring: 8, ranged: true },
     boss: { hp: 400, speed: 4.2, r: 0.5, range: 2.9, wind: 0.48, rec: 0.8, dmg: 18, cool: [0.7, 1.3], atk: 'swing', armor: true, finisher: true, ring: 3 }
   };
@@ -2835,11 +2838,18 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
   SC.Enemy = Enemy;
   SC.spawnEnemy = (kind, x, y, z, enc) => new Enemy(kind, x, y, z, enc);
   const Ep = Enemy.prototype;
-  Ep.hittable = function () { return !this.gone && this.state !== 'dead' && this.state !== 'spawn' && this.state !== 'held' && this.state !== 'wait' && !this.vanished; };
+  Ep.hittable = function () { return !this.gone && this.state !== 'dead' && this.state !== 'spawn' && this.state !== 'held' && this.state !== 'wait' && this.state !== 'caught' && !this.vanished; };
   Ep.release = function () { if (this.token) { this.token = false; combat.tokens = Math.max(0, combat.tokens - 1); } };
-  Ep.bind = function (t) { this.release(); this.bound = t; if (this.state !== 'dazed') { this.state = 'bound'; this.st = 0; } this.vel.set(0, 0, 0); this.model.face('bound'); };
+  Ep.bind = function (t) { if (this.K.runner) { this.catchMe(0, 0); return; } this.release(); this.bound = t; if (this.state !== 'dazed') { this.state = 'bound'; this.st = 0; } this.vel.set(0, 0, 0); this.model.face('bound'); };
+  /* the runner goes down to the first thing that touches him, and stays down */
+  Ep.catchMe = function (dx, dz) {
+    if (this.state === 'caught') return; this.state = 'caught'; this.st = 0; this.vel.set(dx * 6, 0, dz * 6); this.vy = 4; this.onGround = false;
+    _a.copy(this.pos); _a.y += 1.6; FX.burst(_a, 0xffffff, 1.6); _a.y += 0.6; FX.word('GOTCHA!', _a, '#ffe14a', 1.8); SC.audio.sfx('hit', 1); SC.cam.shake(0.4);
+    SC.emit('caught', this);
+  };
   Ep.hit = function (dmg, dx, dz, o) {
     o = o || {}; if (!this.hittable()) return;
+    if (this.K.runner) { this.catchMe(dx, dz); return; }
     if (this.state === 'dazed') { this.flash = 0.1; return; }
     if (this.bound > 0) dmg *= 1.5;
     this.hp -= dmg; this.flash = 0.12;
@@ -2935,7 +2945,30 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     if (e.pull) { e.pull.t -= dt; const k = Math.min(1, dt / Math.max(0.02, e.pull.t + dt)); e.pos.x += (e.pull.x - e.pos.x) * k; e.pos.z += (e.pull.z - e.pos.z) * k; if (e.pull.t <= 0) e.pull = null; }
 
     switch (e.state) {
-      case 'spawn': { const k = Math.min(1, e.st / 0.8); m.group.scale.set(1, SC.easeOut(k), 1); pose = P.lurk(e.t); if (k >= 1) { e.state = 'chase'; e.st = 0; } e.vel.set(0, 0, 0); break; }
+      case 'spawn': { const k = Math.min(1, e.st / 0.8); m.group.scale.set(1, SC.easeOut(k), 1); pose = P.lurk(e.t); if (k >= 1) { e.state = K.runner ? 'flee' : 'chase'; e.st = 0; } e.vel.set(0, 0, 0); break; }
+      case 'flee': {
+        const w = e.route[e.wi];
+        if (!w || w.exit) {
+          if (!e.gone) { _a.copy(e.pos); FX.ink(_a, 6, 1.3); SC.audio.sfx('shade'); SC.emit('escaped', e); e.remove(); }
+          return;
+        }
+        if (w.ladder) { const L = SC.world.ladders[w.ladder]; e.lad = { L, ph: 'up' }; e.state = 'rclimb'; e.st = 0; e.pos.set(L.x, L.y0, L.z); e.vel.set(0, 0, 0); break; }
+        const wx = w.x - e.pos.x, wz = w.z - e.pos.z, wd = Math.hypot(wx, wz);
+        if (wd < 0.7) { e.wi++; break; }
+        // gets a second wind when you close in, and waits a beat if you fall far behind
+        const sp = K.speed * (d < 4 ? 1.04 : d > 30 ? 0.8 : 1);
+        e.vel.x = wx / wd * sp; e.vel.z = wz / wd * sp; e.yaw = SC.dampAng(e.yaw, Math.atan2(wx, wz), 12, dt);
+        e.runPh += sp * dt * 1.8; pose = P.run(e.runPh, 1.05); rate = 22;
+        if ((e.t * 0.6 | 0) !== ((e.t - dt) * 0.6 | 0) && d < 14) { e.glance = 0.5; }
+        if (e.glance > 0) { e.glance -= dt; pose.head = [0, 1.6, 0]; }
+        break; }
+      case 'rclimb': {
+        const L = e.lad.L; e.vel.set(0, 0, 0); e.yaw = L.yaw;
+        if (e.lad.ph === 'up') { e.pos.y = Math.min(L.y1, e.pos.y + 4.0 * dt); e.runPh += dt * 10; pose = P.climb(e.runPh); rate = 22; if (e.pos.y >= L.y1) { e.lad.ph = 'top'; e.st = 0; e.lad.from = e.pos.clone(); } }
+        else { const k = Math.min(1, e.st / 0.35); e.pos.set(SC.lerp(e.lad.from.x, L.ex, k), L.y1, SC.lerp(e.lad.from.z, L.ez, k)); pose = P.mantle; rate = 18; if (k >= 1) { e.state = 'flee'; e.wi++; e.onGround = true; } }
+        m.anim.apply(pose, rate, Math.max(dt, 0.0001)); m.group.position.copy(e.pos); m.group.rotation.y = e.yaw; e.head.set(e.pos.x, e.pos.y + e.h + 0.45, e.pos.z);
+        return; }
+      case 'caught': e.vel.multiplyScalar(Math.exp(-5 * dt)); pose = e.st < 0.9 ? P.down() : P.sit(); rate = e.st < 0.9 ? 18 : 6; m.face('dead'); break;
       case 'chase': {
         e.cool -= dt; const dy = Math.abs(pl.pos.y - e.pos.y);
         const playerOK = pl.state !== 'dead' && pl.state !== 'scripted' && pl.control && dy < 1.6;
@@ -3062,6 +3095,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     nell: { name: 'NELL &middot; DISPATCH', kind: 'nell', bg: 0x3f5a34, cls: '' },
     otis: { name: 'OTIS GREER', kind: 'otis', bg: 0x4a2a1a, cls: '' },
     josie: { name: 'JOSIE', kind: 'josie', bg: 0x2a0d1c, cls: 'dark' },
+    runner: { name: 'THE RUNNER', kind: 'runner', bg: 0x6a3418, cls: 'pale' },
     cap: { cls: 'cap' }
   };
   const pics = {};
@@ -3263,7 +3297,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
   U.end = function (st, onAgain) {
     openMenu('<div class="card"><div class="tag">END OF ISSUE #1</div><h2 style="margin-top:8px">TO BE CONTINUED</h2><p>Deacon Voss paid in full. Mother Mercy still owes.</p>' +
       '<table><tr><td>TIME</td><td>' + Math.floor(st.time / 60) + ' min ' + ('0' + Math.floor(st.time % 60)).slice(-2) + ' s</td></tr><tr><td>PATH</td><td>' + st.path + '</td></tr><tr><td>HOLLOWS PUT DOWN</td><td>' + st.kills + '</td></tr>' +
-      '<tr><td>FINISHERS</td><td>' + st.finishers + '</td></tr><tr><td>LATE DODGES</td><td>' + st.perfect + ' (' + st.counters + ' countered)</td></tr><tr><td>CLUES</td><td>' + st.clues + ' of 7 &middot; ' + st.deds + ' deductions</td></tr>' +
+      '<tr><td>FINISHERS</td><td>' + st.finishers + '</td></tr><tr><td>LATE DODGES</td><td>' + st.perfect + ' (' + st.counters + ' countered)</td></tr><tr><td>CLUES</td><td>' + st.clues + ' of 10 &middot; ' + st.deds + ' deductions</td></tr>' +
       '<tr><td>IOUS</td><td>' + st.ious + ' of 8</td></tr><tr><td>RUTH</td><td>' + (st.ruth ? 'At rest' : 'Still hanging the washing') + '</td></tr><tr><td>CHALLENGE</td><td>' + st.diff + '</td></tr><tr><td>SECOND CHANCES USED</td><td>' + st.chances + '</td></tr></table>' +
       '<div class="mbtn y" data-go="a">PLAY AGAIN</div></div>', { a: () => { closeMenu(); onAgain(); } });
     U.freeze = true;
@@ -3292,7 +3326,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     $('tagCh').classList.toggle('used', p.chance <= 0);
     const path = p.path ? SC.PATHS[p.path] : null, ready = path && p.meter >= p.cost();
     $('tagPw').classList.toggle('hide', !path); if (path) $('tagPw').textContent = path.power + (p.rank > 1 ? ' II' : '');
-    $('tagEc').classList.toggle('hide', !p.echoes); if (p.echoes) $('tagEc').textContent = 'CLUES ' + p.echoes + '/7';
+    $('tagEc').classList.toggle('hide', !p.echoes); if (p.echoes) $('tagEc').textContent = 'CLUES ' + p.echoes + '/10';
     if (U._sc !== p.scrip) { const el = $('tagSc'); el.classList.toggle('hide', !p.scrip); el.textContent = 'SCRIP ' + p.scrip; if (U._sc !== undefined && p.scrip > U._sc) { el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); } U._sc = p.scrip; }
     $('bP').classList.toggle('low', !ready); $('bPl').innerHTML = (path ? path.btn : 'POWER') + (SC.input.touch ? '' : '<small>L</small>');
     $('bPf').style.transform = 'scaleY(' + (path ? 1 - Math.min(1, p.meter / p.cost()) : 1) + ')';
@@ -3460,7 +3494,10 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
       { who: 'hero', face: 'smirk', text: 'Bit late for that.' },
       { who: 'nell', text: 'Then be *you* at the end. Same thing, mostly.' }]
   };
-  S.call = function (id, delay) { if (F['call_' + id]) return; F['call_' + id] = 1; save(); SC.after(delay || 0, () => U.radio(CALLS[id])); };
+  S.call = function (id, delay) {
+    if (id === 'bridge' && F.nell_mood === 'angry') CALLS.bridge = [{ who: 'nell', face: 'hurt', text: 'Whatever is on that roof... just be alive at the end. You can hate me after.' }, { who: 'hero', text: 'Counting on both.' }];
+    if (id === 'bridge' && F.nell_mood === 'ask') CALLS.bridge = [{ who: 'nell', text: 'Dez. The man with the ledger. If it is the one on that roof, finish it. If it is not...' }, { who: 'hero', text: 'Then I have a longer night than I thought.' }];
+    if (F['call_' + id]) return; F['call_' + id] = 1; save(); SC.after(delay || 0, () => U.radio(CALLS[id])); };
   const BARKS = {
     finish: ['PAID IN FULL.', 'SIGN HERE. AND HERE.', 'CONSIDER THAT RETURNED TO SENDER.', 'NO TIP NECESSARY.'],
     second: ['NOPE. NOT TONIGHT.'], climb: ['DEAD AN HOUR AND I AM DOING CARDIO.'], counter: ['TOO SLOW. STORY OF YOUR LIFE.'],
@@ -3481,6 +3518,16 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     c.position.copy(op); c.quaternion.copy(oq); c.fov = of; c.updateProjectionMatrix();
     return shots[id];
   }
+  function paper(lines, stamp) {
+    const c = document.createElement('canvas'); c.width = 320; c.height = 200; const g = c.getContext('2d');
+    g.fillStyle = '#efe6c8'; g.fillRect(0, 0, 320, 200); g.strokeStyle = 'rgba(60,90,140,0.35)'; g.lineWidth = 1;
+    for (let y = 40; y < 200; y += 22) { g.beginPath(); g.moveTo(10, y); g.lineTo(310, y); g.stroke(); }
+    g.fillStyle = '#23232e'; lines.forEach((l, i) => { g.font = l[1]; g.fillText(l[0], 18, 34 + i * 22); });
+    if (stamp) { g.save(); g.translate(236, 150); g.rotate(-0.25); g.strokeStyle = '#c22a2a'; g.lineWidth = 4; g.strokeRect(-62, -20, 124, 40); g.fillStyle = '#c22a2a'; g.font = '900 20px Impact, sans-serif'; g.textAlign = 'center'; g.fillText(stamp, 0, 8); g.restore(); }
+    return c.toDataURL('image/jpeg', 0.85);
+  }
+  function drawDocket() { return shots.docket || (shots.docket = paper([['NINTH STREET COURIERS', '900 18px Impact, sans-serif'], ['JOB 4471   PARISH ENV.', '700 15px monospace'], ['REQ. COURIER: CALLOWAY', '700 15px monospace'], ['AUTH: N. SZABO', '700 15px monospace'], ['PICKUP: THE LETHE 11:30', '700 15px monospace']], 'URGENT')); }
+  function drawNote() { return shots.warning || (shots.warning = paper([['Josie said:', 'italic 700 17px "Comic Sans MS", cursive'], ['"Tell him not to trust', 'italic 700 19px "Comic Sans MS", cursive'], [' the man with the ledger."', 'italic 700 19px "Comic Sans MS", cursive'], ['  - N.', 'italic 700 17px "Comic Sans MS", cursive']])); }
   function drawPhoto() {
     if (shots.photo) return shots.photo;
     const c = document.createElement('canvas'); c.width = 320; c.height = 200; const g = c.getContext('2d');
@@ -3501,14 +3548,20 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     { id: 'photo', title: 'JOSIE, LAST THURSDAY', flag: 'clue_photo', draw: drawPhoto },
     { id: 'ledger', title: "VOSS'S LEDGER", flag: 'clue_ledger', p: [-26.4, 5.7, -7.4], l: [-29, 4.85, -8.8] },
     { id: 'loft', title: 'FORTY BY SUNDAY', flag: 'clue_loft', p: [-25.4, 10.8, -24.6], l: [-29.7, 10, -26.7] },
-    { id: 'ruth', title: "RUTH'S STORY", flag: 'ruth_done', p: [-13.4, 12.2, 36.4], l: [-15.5, 12, 38.2] }
+    { id: 'ruth', title: "RUTH'S STORY", flag: 'ruth_done', p: [-13.4, 12.2, 36.4], l: [-15.5, 12, 38.2] },
+    { id: 'runner', title: 'THE RUNNER: "THE LADY IN RED"', flag: 'clue_runner', p: [7.2, 10.4, 28], l: [6.2, 9.2, 40] },
+    { id: 'docket', title: 'JOB 4471, AUTH. N. SZABO', flag: 'clue_docket', draw: () => drawDocket() },
+    { id: 'warning', title: 'NOT THE MAN WITH THE LEDGER', flag: 'clue_warning', draw: () => drawNote() }
   ];
   const DEDS = [
     { id: 'shooter', a: 'casings', b: 'ledger', title: 'VOSS PULLED THE TRIGGER', text: 'He shot me, then wrote me down like a delivery. "Collected, 11:47."' },
     { id: 'factory', a: 'bike', b: 'masks', title: 'PIER 9 MAKES HOLLOWS', text: 'Not a warehouse. A factory. People go in, masks come out.' },
     { id: 'quota', a: 'loft', b: 'ledger', title: 'MERCY NEEDS FORTY', text: 'Forty souls by Sunday, and every name gets ruled off in red.' },
     { id: 'envelope', a: 'otis', b: 'photo', title: 'IT WAS NEVER THE MONEY', text: 'Someone made sure I carried Josie\'s picture tonight. Someone else wanted it back badly enough to kill me.' },
-    { id: 'stock', a: 'ruth', b: 'masks', bonus: true, title: 'RUTH WAS STOCK', text: 'Not a rent problem. Ruth was inventory, and so is half this street.' }
+    { id: 'stock', a: 'ruth', b: 'masks', bonus: true, title: 'RUTH WAS STOCK', text: 'Not a rent problem. Ruth was inventory, and so is half this street.' },
+    { id: 'setup', a: 'docket', b: 'otis', bonus: true, title: 'NELL SENT ME TO MEET HER', text: 'The woman at the Lethe asked for me by name, and Nell made sure I would be the one who came.' },
+    { id: 'redcoat', a: 'runner', b: 'photo', bonus: true, title: 'JOSIE IS NOT A PRISONER', text: 'The runner took orders from a woman in a red coat. The woman in the photo is wearing one.' },
+    { id: 'twobooks', a: 'warning', b: 'ledger', bonus: true, title: 'TWO MEN KEEP LEDGERS', text: 'Voss kept one. Tally keeps the other. Josie only warned me about one of them.' }
   ];
   const WRONG = ['BOTH TRUE. NEITHER HELPS.', 'NELL WOULD CALL THAT A STRETCH. NELL WOULD BE RIGHT.', 'THAT IS NOT A LEAD. THAT IS TWO THINGS NEXT TO EACH OTHER.', 'NO. AND I SAY THAT AS A MAN WHO WAS SHOT TODAY.'];
   let wrongN = 0;
@@ -3544,6 +3597,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     else if (!F.path) { t = F.clue_casings ? 'STEP INTO THE MARK' : 'LOOK AROUND, THEN STEP INTO THE MARK'; g = CROSS.alley; }
     else if (!F.e_alley) t = 'PUT THE HOLLOWS DOWN';
     else if (!F.e_street) { t = 'FOLLOW THE BLOOD OUT TO FERRY STREET'; g = { x: 0, y: 0, z: 12 }; }
+    else if (F.chase && S.runner) { t = 'CATCH THE RUNNER BEFORE HE GETS AWAY'; g = S.runner.pos; }
     else if (!F.gate) { t = 'PIER 9 FREIGHT: OPEN THE YARD GATE'; g = { x: 18, y: 0, z: 7 }; }
     else if (!F.e_yard) { t = 'SEARCH THE YARD'; g = { x: 19, y: 0, z: -8 }; }
     else if (!F.breaker) { t = 'THROW THE BREAKER TO RAISE THE SHUTTER'; g = { x: 31.2, y: 0, z: -8 }; }
@@ -3575,10 +3629,74 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
   function encDone(id) {
     setFlag('e_' + id);
     if (id === 'alley') U.toast('HOLLOWS. EMPTY SUITS WITH SOMEBODY ELSE INSIDE.', 3.5);
-    if (id === 'street') { F.key = 1; save(); SC.audio.sfx('clue'); U.toast('THE ONE WITH THE KNIFE HAD A *YARD KEY*. PIER 9 FREIGHT.', 4); S.call('street', 4.5); }
+    if (id === 'street') startChase();
     if (id === 'yard') U.toast('THE SHUTTER IS DEAD. THERE MUST BE A *BREAKER*.', 3.5);
     if (id === 'wh') U.toast('QUIET. THERE IS AN *OFFICE* UP THE STAIRS.', 3.5);
     if (id === 'roof') U.toast('ONE ROOF LEFT. THE MERIDIAN.', 3);
+  }
+
+  /* ---------- the chase: a Hollow takes the yard key and runs for the roofs ---------- */
+  const ROUTE = [{ x: 0.6, z: 16.2 }, { x: 0.8, z: 18.2 }, { x: 1.6, z: 19.6 }, { x: 3.0, z: 20.8 }, { ladder: 'alleyE' }, { x: 6.2, z: 26 }, { x: 6.2, z: 44 }, { x: -5.4, z: 44 },
+    { x: -20, z: 44.2 }, { x: -33.5, z: 43.6 }, { x: -36.4, z: 42.7 }, { exit: true }];
+  function startChase() {
+    // he breaks from the far end of the street and makes for the alley: get there first
+    const sx = pl.pos.x >= 0 ? -26 : 26;
+    const r = S.runner = SC.spawnEnemy('runner', sx, 0, 9.2, null); r.route = [{ x: sx * 0.45, z: 12.4 }].concat(ROUTE); r.wi = 0; F.chase = 1;
+    SC.audio.sfx('alert'); U.toast('ONE OF THEM SNATCHED THE *YARD KEY* AND IS RUNNING FOR THE ALLEY. *CUT HIM OFF!*', 3.5); objective();
+  }
+  S.runnerStart = startChase;
+  function caught(r) {
+    pl.control = false; pl.vel.set(0, 0, 0); F.chase = 0;
+    SC.after(1.1, () => {
+      const f = Math.atan2(r.pos.x - pl.pos.x, r.pos.z - pl.pos.z); pl.yaw = f;
+      U.say([
+        { who: 'cap', text: 'He went down hard. Under the mask was a face that had not finished being a person yet.' },
+        { who: 'runner', text: 'Key... take the key. She said you would come. She said you *always* come.' },
+        { who: 'hero', face: 'angry', text: 'Who said?' },
+        { who: 'runner', text: 'The lady in the red coat. She gives the orders at Pier 9. Not the Deacon. *Her.*' },
+        { who: 'hero', face: 'shock', text: '...' },
+        { who: 'cap', text: 'Then the mask went slack, and there was nobody left in it to ask.' }], () => {
+        FX.ink(r.pos, 6, 1.3); SC.audio.sfx('dissolve'); r.remove(); S.runner = null;
+        F.key = 1; F.clue_runner = 1; pl.echoes++; pl.scrip += 25; pl.control = true; save(); objective();
+        U.toast('*YARD KEY* TAKEN. *+25 SCRIP*. PIER 9 FREIGHT, ACROSS THE STREET.', 4); S.call('street', 4.5); boardTip();
+      });
+    });
+  }
+  function escaped() {
+    S.runner = null; F.chase = 0; F.key = 1; save(); objective();
+    U.toast('HE IS GONE. INTO THE STAIRWELL AND AWAY.', 3);
+    SC.after(1.5, () => U.radio([
+      { who: 'hero', face: 'angry', text: 'Nell. I lost him. And the key with him.' },
+      { who: 'nell', text: 'Pier 9 takes deliveries from us. Their gate code is in our book. *4471.* You are welcome.' },
+      { who: 'hero', text: 'Since when do we deliver to Pier 9?' },
+      { who: 'nell', face: 'hurt', text: '...Since a while. Go on.' }]));
+    S.call('street', 9);
+  }
+
+  /* ---------- the docket, and what Nell did ---------- */
+  function confront() {
+    F.nell_talk = 1; save(); pl.control = false; pl.vel.set(0, 0, 0);
+    SC.audio.sfx('static');
+    U.say([
+      { who: 'nell', text: 'Dez? You went quiet on me.' },
+      { who: 'hero', face: 'angry', text: 'Job 4471. "Requested courier: Calloway. Authorised: N. Szabo." *You* put me on that run, Nell.' },
+      { who: 'nell', face: 'hurt', text: '...She called the dispatch line last month. Said her name was Josie. She knew things only Josie could know.' },
+      { who: 'nell', face: 'hurt', text: 'She said she could not come home. Not yet. She only wanted to *see* you. Once. From across a room.' },
+      { who: 'hero', face: 'hurt', text: 'And you did not tell me.' },
+      { who: 'nell', face: 'hurt', text: 'You spent six years tearing this city apart for her. I watched it nearly kill you. I wanted to be *sure*.', choices: [
+        { label: '"You should have told me."', fn: () => { F.nell_mood = 'angry'; pl.meter = SC.T.meter; }, lines: [
+          { who: 'nell', face: 'hurt', text: 'I know. I will be sorry about it for the rest of my life. Be angry at me later. *Alive.*' }] },
+        { label: '"You were protecting me. You always do."', fn: () => { F.nell_mood = 'kind'; pl.hp = pl.maxHp(); }, lines: [
+          { who: 'nell', face: 'smirk', text: 'Somebody has to. You are *terrible* at it.' }] },
+        { label: '"What else did she say? Exactly."', fn: () => { F.nell_mood = 'ask'; F.clue_warning = 1; pl.echoes++; }, lines: [
+          { who: 'nell', text: 'That you would be in danger the moment she reached out. And one more thing. I wrote it down.' },
+          { who: 'nell', text: '"Tell him not to trust the man with the ledger."' },
+          { who: 'hero', face: 'shock', text: '...Which one?' }] }] }], () => {
+      pl.control = true; save(); boardTip();
+      if (F.nell_mood === 'angry') U.toast('ANGER IS FUEL. *POWER BAR FULL.*', 3);
+      if (F.nell_mood === 'kind') U.toast('SOMETHING EASES. *HEALTH FULL.*', 3);
+      if (F.nell_mood === 'ask') U.toast('NEW CLUE: *"NOT THE MAN WITH THE LEDGER"*.', 3.5);
+    });
   }
 
   /* ---------- clues ---------- */
@@ -3735,9 +3853,13 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
         { who: 'voss', text: 'She has... the whole city on her books. You are a *rounding error*.' },
         { who: 'clerk', text: 'A name, Mr. Calloway. As agreed.' },
         { who: 'hero', face: 'angry', text: '*Mother Mercy.*' },
-        { who: 'clerk', text: 'Then the ledger stays open. You have until dawn. Do try not to die a second time.' },
+        { who: 'clerk', text: 'Then the ledger stays open. You have until dawn. Do try not to die a second time.' }].concat(
+        F.nell_mood === 'angry' ? [{ who: 'nell', text: 'Dez? Are you there?' }, { who: 'hero', text: 'I am here. We are going to have a long talk, Nell.' }, { who: 'nell', face: 'hurt', text: 'I know.' }] :
+        F.nell_mood === 'kind' ? [{ who: 'nell', text: 'Dez? Tell me you are breathing.' }, { who: 'hero', face: 'smirk', text: 'Not technically. Put the kettle on.' }, { who: 'nell', text: 'It is one in the morning.' }, { who: 'hero', text: 'Then put it on anyway.' }] :
+        F.nell_mood === 'ask' ? [{ who: 'cap', text: 'Tally tipped his hat and wrote something down. A man with a ledger. I had met two of them tonight, and I had only killed one.' }] :
+        [{ who: 'nell', text: 'Dez?' }, { who: 'hero', text: 'Still here. Somehow.' }], [
         { who: 'cap', text: 'It was 1:15 AM. Dawn was a long way off, and I had a debt to collect.' }
-      ], n),
+      ]), n),
       n => { hideClerk(); n(); }, 0.8,
       n => { if (F.clue_photo) cliffhanger(n); else n(); },
       n => { S.done = true;
@@ -3800,7 +3922,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
       { who: 'cap', text: 'A pigeon loft with no pigeons. Somebody has been using it as a letterbox.' },
       { who: 'hero', text: '"Mercy wants forty by Sunday." Forty what? ...Forty *of us*.' }]) });
     W.addInteract({ id: 'gate', x: 18, y: 0, z: 7.1, fx: 18, fz: 5.8, r: 2.2, label: 'OPEN GATE', marker: 'act', mh: 2.6, when: () => F.e_alley && !F.gate, act: () => {
-      if (!F.key) { U.toast('LOCKED. SOMEBODY ON THIS STREET HAS THE KEY.', 2.6); SC.audio.sfx('deny'); return; }
+      if (!F.key) { U.toast(F.chase ? 'LOCKED. THE RUNNER HAS THE KEY.' : 'LOCKED. SOMEBODY ON THIS STREET HAS THE KEY.', 2.6); SC.audio.sfx('deny'); return; }
       W.openDoor('gate'); SC.audio.sfx('door'); setFlag('gate'); S.chapter(2, 0.6); } });
     W.addInteract({ id: 'breaker', x: 31.1, y: 0, z: -8, fx: 32, fz: -8, r: 2, label: 'BREAKER', marker: 'act', mh: 2.6, when: () => F.e_yard && !F.breaker, act: () => {
       setFlag('breaker'); W.openDoor('shutter'); SC.audio.sfx('door'); pl.control = false; U.showHud(false); SC.emit('letterbox', true);
@@ -3891,6 +4013,14 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     }
     W.addCollectible({ id: 'locket', kind: 'locket', x: 27.4, y: 5.2, z: -1.6, avail: () => !F.locket, take() {
       F.locket = 1; save(); U.toast(F.ruth_met ? "*RUTH'S LOCKET*. TAKE IT BACK TO HER ROOF, OVER THE ALLEY." : "A GOLD LOCKET: 'TO RUTH, FROM EZRA'. SOMEBODY MISSES THIS.", 4); } });
+    SC.on('caught', r => { if (r.kind === 'runner') caught(r); });
+    SC.on('escaped', r => { if (r.kind === 'runner') escaped(); });
+    // the docket, stapled behind the last page of the ledger
+    W.addInteract({ id: 'docket', x: -28.0, y: 4, z: -10.4, fx: -29, fz: -8.8, r: 1.9, label: 'SEARCH', marker: 'clue', mh: 1.9, when: () => F.ledger && !F.clue_docket, act: clue('docket', [
+      { who: 'cap', text: 'Stapled behind the last page of the ledger: a courier docket. *Ninth Street Couriers.* My outfit.' },
+      { who: 'cap', text: 'Job 4471. Parish envelope. Requested courier: *Calloway*. Authorised: *N. Szabo*.' },
+      { who: 'hero', face: 'shock', text: 'Nell?' },
+      { who: 'hero', face: 'hurt', text: 'Nell put me on that run.' }]) });
     SC.on('dazed', e => { if (!F.tutFinish) { F.tutFinish = 1; U.toast('WIDE OPEN. GET CLOSE AND HIT *INTERACT* TO FINISH IT.', 4); } });
     SC.on('secondchance', () => { SC.after(1.0, () => S.bark('second')); SC.after(1.4, () => U.toast('*SECOND CHANCE* SPENT. A CROSSING GIVES IT BACK.', 3.5)); });
     SC.on('finisherEnd', e => { if (e.kind !== 'boss') S.bark('finish', 0.5); });
@@ -3908,13 +4038,14 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     U.title(S.hasSave(), S.newGame, S.load);
   };
   S.newGame = function () {
-    S.wipe(); W.reset(); SC.clearEnemies(); SC.echo.stop(); timers.length = 0; Object.keys(SC.up).forEach(k => { SC.up[k] = 0; }); pl.scrip = 0; S.done = false; S.bossDown = false; U.boss(null); cam.lock = null;
+    S.wipe(); W.reset(); SC.clearEnemies(); SC.echo.stop(); S.runner = null; timers.length = 0; Object.keys(SC.up).forEach(k => { SC.up[k] = 0; }); pl.scrip = 0; S.done = false; S.bossDown = false; U.boss(null); cam.lock = null;
     Object.keys(pl.stats).forEach(k => { pl.stats[k] = 0; });
     F = SC.flags = {}; S.cp = 'alley'; S.time = 0; S.enc = null; pl.path = null; pl.rank = 1; pl.echoes = 0; pl.hp = pl.maxHp(); pl.meter = 0; pl.chance = 1;
     pl.model.setGlow(0xf6f2e6, '#f6f2e6'); intro();
   };
   S.load = function () {
     const d = read(); if (!d) { S.newGame(); return; }
+    document.getElementById('toast').classList.remove('on');
     SC.state = 'play'; F = SC.flags = d.flags || {}; S.cp = d.cp || 'alley'; S.time = d.time || 0; S.enc = null; timers.length = 0; SC.echo.stop(); pl.climbPh = 0;
     Object.keys(SC.up).forEach(k => { SC.up[k] = (d.up && d.up[k]) || 0; }); pl.scrip = d.scrip || 0; W.reset();
     SC.clearEnemies(); U.boss(null); cam.lock = null; S.bossDown = false; SC.time.hitstop = 0; SC.time.slowT = 0;
@@ -3926,6 +4057,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     const c = CROSS[S.cp]; pl.place(c.x, c.y, c.z + 0.01, c.yaw); pl.setState('idle'); pl.control = true; pl.model.group.visible = true;
     cam.mode = 'follow'; cam.snapBehind(c.yaw); SC.emit('letterbox', false); U.showHud(true); objective();
     if (F.path && !F.e_alley) SC.after(0.8, () => startEnc('alley'));
+    if (F.chase || (F.e_street && !F.key)) { F.chase = 0; F.key = 1; save(); objective(); }
   };
 
   S.update = function (dt, rdt) {
@@ -3940,6 +4072,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     else if (F.gate && !F.e_yard && x > 8 && x < 30.5 && z < 2.6 && z > -19 && y < 1) startEnc('yard');
     else if (F.breaker && !F.e_wh && W.inside(x, z) && x < 2.5 && y < 2) startEnc('wh');
     else if (F.hatch && !F.e_roof && !F.bossIntro && y > 8.7 && y < 10 && z < -23.6 && x < -11.5 && x > -31) startEnc('roof');
+    if (F.clue_docket && !F.nell_talk && y > 8.2 && W.inside(x, z) && !SC.combat.active) confront();
     if (!F.call_bridge && x > -10 && x < -2 && y > 8.4 && z < -32 && z > -36.5) S.call('bridge');
     if (!F.boss && !S.bossDown && y > 10.6 && x > 0.4 && x < 31 && z < -23 && z > -45) bossIntro();
   };

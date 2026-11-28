@@ -51,6 +51,12 @@ New in v0.3, the mystery:
 |---|---|
 | ![Chapter](playtest/26-chapter.jpg) | ![Cliffhanger](playtest/28-cliffhanger.jpg) |
 
+New in v0.4:
+
+| The chase | What Nell did |
+|---|---|
+| ![Chase](playtest/29-chase.jpg) | ![Nell](playtest/30-nell-confront.jpg) |
+
 ## The camera rule
 
 **Third person, always.** There is no first-person mode in the game, for aiming, powers or anything else.
@@ -135,6 +141,18 @@ other end of the line, a case that turns out to be about his own family.
   climbing.
 - **The last page**: find Josie's photo and the issue ends on one more page, somewhere you have already been.
 
+### Closer to home (v0.4)
+
+- **The chase.** When the street fight ends, a Hollow takes the yard key and breaks from the far end of Ferry
+  Street for the alley. Cut him off: anything that touches him drops him, powers included. Catch him and he talks
+  about a woman in a red coat. Lose him and he is up the fire escape, over both roofs and gone, and Nell finds you
+  another way in.
+- **The docket.** Stapled behind Voss's ledger: the courier docket for Dez's last job. Nell put him on that run.
+- **Having it out with Nell.** On the warehouse roof she calls. Three answers: angry (power bar full), forgiving
+  (health full) or "what else did she say?" (a new clue, and a doubt about someone you trusted). Her later calls
+  and the last lines of the issue change with it.
+- **Three more deductions** for the case board, all extra.
+
 ### Off the main road (v0.2)
 
 - **Echoes.** Two clues replay what happened there as see-through ink figures, with the lights down: Dez's own
@@ -174,19 +192,23 @@ From the `second-chance/` folder, after building (needs Node and Playwright):
 | `node tests/shot.js <dir> 1280 640 tests/steps_v2.js` | Checks the counter, a drum, a Caller's bottle, a wall splat, the fourth hit, the ledger and a climb, and prints what happened |
 | `node tests/shot.js <dir> 1280 640 tests/steps_fx.js` | Screenshots of the powers, finisher, dodge, lock-on, second chance, pause |
 
-## What was and was not tested (Nov 28 2026, v0.3)
+## What was and was not tested (Nov 28 2026, v0.4)
 
 Tested, by script, in headless Chromium:
 
-- Full playthroughs pass on all three paths, on Hard, on Story and never dodging. Every run now also talks to
-  Otis, finds Josie's photo, makes all five deductions on the case board through its real buttons, sees the last
-  page and reaches the end card, with no console errors.
-- Those runs found two real bugs, now fixed: Dez could get wedged behind Otis if he stood in the doorway as the
-  alley fight ended, and a hard knock in the boss fight could throw him off the scaffold bridge into the back
-  alley. Otis's space now runs to the wall, and all three bridges have handrails. Both have their own checks.
-- Camera: closest approach to Dez 1.68 m; out of frame for under 0.3% of frames.
-- Health at the end of the boss: 55 to 115 of 150 on Normal, 73 on Hard, 147 on Story.
-- Layout at phone size for the new screens (choices, radio, case board).
+- Full playthroughs pass on all three paths, on Hard, on Story and never dodging. Every run chases and catches
+  the runner, finds the docket, has it out with Nell, makes eight deductions, sees the last page and reaches the
+  end card, with no console errors.
+- The chase the other way: left alone, the runner climbs the fire escape, crosses both roofs and the plank and
+  is gone in about 26 seconds; the gate code from Nell stands in for the key. All three answers to Nell checked
+  for their effects.
+- Before the start point was moved, the runner escaped in every run: he started next to his ladder. He now
+  starts at the far end of the street, and the bot cuts him off every time.
+- One Shade run in seven stalled in the boss fight (Voss on 11 health, nobody hitting anyone). Six reruns did
+  not repeat it. The likely cause is the bot's straight-line chasing getting stuck behind roof clutter, but that
+  is not confirmed; the test now logs positions if it happens again.
+- Camera: closest approach to Dez 1.7 m; out of frame for under 0.3% of frames.
+- Health at the end of the boss: 85 to 119 of 150 on Normal, 73 on Hard, 144 on Story.
 
 Not tested:
 

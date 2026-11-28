@@ -30,6 +30,8 @@
       pal: { skin: 0xc9cbd6, top: 0x6f7690, trim: 0x474c62, shirt: 0xe9e6da, tie: 0x15151f, pants: 0x474c62, boots: 0x101018, hair: 0x15151f, glove: 0xe9e6da, wrap: 0x6f7690 } }
   };
 
+  // the runner: a quick, light Hollow in a rust hood, hands empty but for a key
+  SPECS.runner = Object.assign({}, SPECS.knifer, { weapon: null, h: 0.93, pal: Object.assign({}, SPECS.knifer.pal, { top: 0xb5613a, trim: 0x6a3418, wrap: 0xb5613a, shirt: 0x6a3418, tie: 0x6a3418, hair: 0x6a3418 }) });
   function tbox(w, h, d, top, bot) {
     const g = new THREE.BoxGeometry(w, h, d), p = g.attributes.position;
     top = top === undefined ? 1 : top; bot = bot === undefined ? 1 : bot;

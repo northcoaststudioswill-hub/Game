@@ -458,6 +458,7 @@
     hollow: { hp: 42, speed: 3.4, r: 0.42, range: 1.75, wind: 0.56, rec: 0.75, dmg: 11, cool: [1.0, 2.1], atk: 'swing', ring: 3.4 },
     knifer: { hp: 30, speed: 4.9, r: 0.38, range: 5.4, wind: 0.46, rec: 0.85, dmg: 14, cool: [1.4, 2.6], atk: 'lunge', ring: 5.2 },
     bruiser: { hp: 130, speed: 2.6, r: 0.62, range: 2.5, wind: 0.88, rec: 1.1, dmg: 26, cool: [1.3, 2.1], atk: 'slam', armor: true, finisher: true, ring: 3 },
+    runner: { hp: 20, speed: 5.5, r: 0.38, range: 0, wind: 1, rec: 1, dmg: 0, cool: [99, 99], atk: 'lunge', ring: 0, runner: true },
     caller: { hp: 30, speed: 3.6, r: 0.4, range: 12, wind: 0.72, rec: 0.9, dmg: 12, cool: [2.2, 3.6], atk: 'lob', ring: 8, ranged: true },
     boss: { hp: 400, speed: 4.2, r: 0.5, range: 2.9, wind: 0.48, rec: 0.8, dmg: 18, cool: [0.7, 1.3], atk: 'swing', armor: true, finisher: true, ring: 3 }
   };
@@ -476,11 +477,18 @@
   SC.Enemy = Enemy;
   SC.spawnEnemy = (kind, x, y, z, enc) => new Enemy(kind, x, y, z, enc);
   const Ep = Enemy.prototype;
-  Ep.hittable = function () { return !this.gone && this.state !== 'dead' && this.state !== 'spawn' && this.state !== 'held' && this.state !== 'wait' && !this.vanished; };
+  Ep.hittable = function () { return !this.gone && this.state !== 'dead' && this.state !== 'spawn' && this.state !== 'held' && this.state !== 'wait' && this.state !== 'caught' && !this.vanished; };
   Ep.release = function () { if (this.token) { this.token = false; combat.tokens = Math.max(0, combat.tokens - 1); } };
-  Ep.bind = function (t) { this.release(); this.bound = t; if (this.state !== 'dazed') { this.state = 'bound'; this.st = 0; } this.vel.set(0, 0, 0); this.model.face('bound'); };
+  Ep.bind = function (t) { if (this.K.runner) { this.catchMe(0, 0); return; } this.release(); this.bound = t; if (this.state !== 'dazed') { this.state = 'bound'; this.st = 0; } this.vel.set(0, 0, 0); this.model.face('bound'); };
+  /* the runner goes down to the first thing that touches him, and stays down */
+  Ep.catchMe = function (dx, dz) {
+    if (this.state === 'caught') return; this.state = 'caught'; this.st = 0; this.vel.set(dx * 6, 0, dz * 6); this.vy = 4; this.onGround = false;
+    _a.copy(this.pos); _a.y += 1.6; FX.burst(_a, 0xffffff, 1.6); _a.y += 0.6; FX.word('GOTCHA!', _a, '#ffe14a', 1.8); SC.audio.sfx('hit', 1); SC.cam.shake(0.4);
+    SC.emit('caught', this);
+  };
   Ep.hit = function (dmg, dx, dz, o) {
     o = o || {}; if (!this.hittable()) return;
+    if (this.K.runner) { this.catchMe(dx, dz); return; }
     if (this.state === 'dazed') { this.flash = 0.1; return; }
     if (this.bound > 0) dmg *= 1.5;
     this.hp -= dmg; this.flash = 0.12;
@@ -576,7 +584,30 @@
     if (e.pull) { e.pull.t -= dt; const k = Math.min(1, dt / Math.max(0.02, e.pull.t + dt)); e.pos.x += (e.pull.x - e.pos.x) * k; e.pos.z += (e.pull.z - e.pos.z) * k; if (e.pull.t <= 0) e.pull = null; }
 
     switch (e.state) {
-      case 'spawn': { const k = Math.min(1, e.st / 0.8); m.group.scale.set(1, SC.easeOut(k), 1); pose = P.lurk(e.t); if (k >= 1) { e.state = 'chase'; e.st = 0; } e.vel.set(0, 0, 0); break; }
+      case 'spawn': { const k = Math.min(1, e.st / 0.8); m.group.scale.set(1, SC.easeOut(k), 1); pose = P.lurk(e.t); if (k >= 1) { e.state = K.runner ? 'flee' : 'chase'; e.st = 0; } e.vel.set(0, 0, 0); break; }
+      case 'flee': {
+        const w = e.route[e.wi];
+        if (!w || w.exit) {
+          if (!e.gone) { _a.copy(e.pos); FX.ink(_a, 6, 1.3); SC.audio.sfx('shade'); SC.emit('escaped', e); e.remove(); }
+          return;
+        }
+        if (w.ladder) { const L = SC.world.ladders[w.ladder]; e.lad = { L, ph: 'up' }; e.state = 'rclimb'; e.st = 0; e.pos.set(L.x, L.y0, L.z); e.vel.set(0, 0, 0); break; }
+        const wx = w.x - e.pos.x, wz = w.z - e.pos.z, wd = Math.hypot(wx, wz);
+        if (wd < 0.7) { e.wi++; break; }
+        // gets a second wind when you close in, and waits a beat if you fall far behind
+        const sp = K.speed * (d < 4 ? 1.04 : d > 30 ? 0.8 : 1);
+        e.vel.x = wx / wd * sp; e.vel.z = wz / wd * sp; e.yaw = SC.dampAng(e.yaw, Math.atan2(wx, wz), 12, dt);
+        e.runPh += sp * dt * 1.8; pose = P.run(e.runPh, 1.05); rate = 22;
+        if ((e.t * 0.6 | 0) !== ((e.t - dt) * 0.6 | 0) && d < 14) { e.glance = 0.5; }
+        if (e.glance > 0) { e.glance -= dt; pose.head = [0, 1.6, 0]; }
+        break; }
+      case 'rclimb': {
+        const L = e.lad.L; e.vel.set(0, 0, 0); e.yaw = L.yaw;
+        if (e.lad.ph === 'up') { e.pos.y = Math.min(L.y1, e.pos.y + 4.0 * dt); e.runPh += dt * 10; pose = P.climb(e.runPh); rate = 22; if (e.pos.y >= L.y1) { e.lad.ph = 'top'; e.st = 0; e.lad.from = e.pos.clone(); } }
+        else { const k = Math.min(1, e.st / 0.35); e.pos.set(SC.lerp(e.lad.from.x, L.ex, k), L.y1, SC.lerp(e.lad.from.z, L.ez, k)); pose = P.mantle; rate = 18; if (k >= 1) { e.state = 'flee'; e.wi++; e.onGround = true; } }
+        m.anim.apply(pose, rate, Math.max(dt, 0.0001)); m.group.position.copy(e.pos); m.group.rotation.y = e.yaw; e.head.set(e.pos.x, e.pos.y + e.h + 0.45, e.pos.z);
+        return; }
+      case 'caught': e.vel.multiplyScalar(Math.exp(-5 * dt)); pose = e.st < 0.9 ? P.down() : P.sit(); rate = e.st < 0.9 ? 18 : 6; m.face('dead'); break;
       case 'chase': {
         e.cool -= dt; const dy = Math.abs(pl.pos.y - e.pos.y);
         const playerOK = pl.state !== 'dead' && pl.state !== 'scripted' && pl.control && dy < 1.6;

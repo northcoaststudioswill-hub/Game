@@ -63,7 +63,10 @@
       { who: 'hero', face: 'smirk', text: 'Bit late for that.' },
       { who: 'nell', text: 'Then be *you* at the end. Same thing, mostly.' }]
   };
-  S.call = function (id, delay) { if (F['call_' + id]) return; F['call_' + id] = 1; save(); SC.after(delay || 0, () => U.radio(CALLS[id])); };
+  S.call = function (id, delay) {
+    if (id === 'bridge' && F.nell_mood === 'angry') CALLS.bridge = [{ who: 'nell', face: 'hurt', text: 'Whatever is on that roof... just be alive at the end. You can hate me after.' }, { who: 'hero', text: 'Counting on both.' }];
+    if (id === 'bridge' && F.nell_mood === 'ask') CALLS.bridge = [{ who: 'nell', text: 'Dez. The man with the ledger. If it is the one on that roof, finish it. If it is not...' }, { who: 'hero', text: 'Then I have a longer night than I thought.' }];
+    if (F['call_' + id]) return; F['call_' + id] = 1; save(); SC.after(delay || 0, () => U.radio(CALLS[id])); };
   const BARKS = {
     finish: ['PAID IN FULL.', 'SIGN HERE. AND HERE.', 'CONSIDER THAT RETURNED TO SENDER.', 'NO TIP NECESSARY.'],
     second: ['NOPE. NOT TONIGHT.'], climb: ['DEAD AN HOUR AND I AM DOING CARDIO.'], counter: ['TOO SLOW. STORY OF YOUR LIFE.'],
@@ -84,6 +87,16 @@
     c.position.copy(op); c.quaternion.copy(oq); c.fov = of; c.updateProjectionMatrix();
     return shots[id];
   }
+  function paper(lines, stamp) {
+    const c = document.createElement('canvas'); c.width = 320; c.height = 200; const g = c.getContext('2d');
+    g.fillStyle = '#efe6c8'; g.fillRect(0, 0, 320, 200); g.strokeStyle = 'rgba(60,90,140,0.35)'; g.lineWidth = 1;
+    for (let y = 40; y < 200; y += 22) { g.beginPath(); g.moveTo(10, y); g.lineTo(310, y); g.stroke(); }
+    g.fillStyle = '#23232e'; lines.forEach((l, i) => { g.font = l[1]; g.fillText(l[0], 18, 34 + i * 22); });
+    if (stamp) { g.save(); g.translate(236, 150); g.rotate(-0.25); g.strokeStyle = '#c22a2a'; g.lineWidth = 4; g.strokeRect(-62, -20, 124, 40); g.fillStyle = '#c22a2a'; g.font = '900 20px Impact, sans-serif'; g.textAlign = 'center'; g.fillText(stamp, 0, 8); g.restore(); }
+    return c.toDataURL('image/jpeg', 0.85);
+  }
+  function drawDocket() { return shots.docket || (shots.docket = paper([['NINTH STREET COURIERS', '900 18px Impact, sans-serif'], ['JOB 4471   PARISH ENV.', '700 15px monospace'], ['REQ. COURIER: CALLOWAY', '700 15px monospace'], ['AUTH: N. SZABO', '700 15px monospace'], ['PICKUP: THE LETHE 11:30', '700 15px monospace']], 'URGENT')); }
+  function drawNote() { return shots.warning || (shots.warning = paper([['Josie said:', 'italic 700 17px "Comic Sans MS", cursive'], ['"Tell him not to trust', 'italic 700 19px "Comic Sans MS", cursive'], [' the man with the ledger."', 'italic 700 19px "Comic Sans MS", cursive'], ['  - N.', 'italic 700 17px "Comic Sans MS", cursive']])); }
   function drawPhoto() {
     if (shots.photo) return shots.photo;
     const c = document.createElement('canvas'); c.width = 320; c.height = 200; const g = c.getContext('2d');
@@ -104,14 +117,20 @@
     { id: 'photo', title: 'JOSIE, LAST THURSDAY', flag: 'clue_photo', draw: drawPhoto },
     { id: 'ledger', title: "VOSS'S LEDGER", flag: 'clue_ledger', p: [-26.4, 5.7, -7.4], l: [-29, 4.85, -8.8] },
     { id: 'loft', title: 'FORTY BY SUNDAY', flag: 'clue_loft', p: [-25.4, 10.8, -24.6], l: [-29.7, 10, -26.7] },
-    { id: 'ruth', title: "RUTH'S STORY", flag: 'ruth_done', p: [-13.4, 12.2, 36.4], l: [-15.5, 12, 38.2] }
+    { id: 'ruth', title: "RUTH'S STORY", flag: 'ruth_done', p: [-13.4, 12.2, 36.4], l: [-15.5, 12, 38.2] },
+    { id: 'runner', title: 'THE RUNNER: "THE LADY IN RED"', flag: 'clue_runner', p: [7.2, 10.4, 28], l: [6.2, 9.2, 40] },
+    { id: 'docket', title: 'JOB 4471, AUTH. N. SZABO', flag: 'clue_docket', draw: () => drawDocket() },
+    { id: 'warning', title: 'NOT THE MAN WITH THE LEDGER', flag: 'clue_warning', draw: () => drawNote() }
   ];
   const DEDS = [
     { id: 'shooter', a: 'casings', b: 'ledger', title: 'VOSS PULLED THE TRIGGER', text: 'He shot me, then wrote me down like a delivery. "Collected, 11:47."' },
     { id: 'factory', a: 'bike', b: 'masks', title: 'PIER 9 MAKES HOLLOWS', text: 'Not a warehouse. A factory. People go in, masks come out.' },
     { id: 'quota', a: 'loft', b: 'ledger', title: 'MERCY NEEDS FORTY', text: 'Forty souls by Sunday, and every name gets ruled off in red.' },
     { id: 'envelope', a: 'otis', b: 'photo', title: 'IT WAS NEVER THE MONEY', text: 'Someone made sure I carried Josie\'s picture tonight. Someone else wanted it back badly enough to kill me.' },
-    { id: 'stock', a: 'ruth', b: 'masks', bonus: true, title: 'RUTH WAS STOCK', text: 'Not a rent problem. Ruth was inventory, and so is half this street.' }
+    { id: 'stock', a: 'ruth', b: 'masks', bonus: true, title: 'RUTH WAS STOCK', text: 'Not a rent problem. Ruth was inventory, and so is half this street.' },
+    { id: 'setup', a: 'docket', b: 'otis', bonus: true, title: 'NELL SENT ME TO MEET HER', text: 'The woman at the Lethe asked for me by name, and Nell made sure I would be the one who came.' },
+    { id: 'redcoat', a: 'runner', b: 'photo', bonus: true, title: 'JOSIE IS NOT A PRISONER', text: 'The runner took orders from a woman in a red coat. The woman in the photo is wearing one.' },
+    { id: 'twobooks', a: 'warning', b: 'ledger', bonus: true, title: 'TWO MEN KEEP LEDGERS', text: 'Voss kept one. Tally keeps the other. Josie only warned me about one of them.' }
   ];
   const WRONG = ['BOTH TRUE. NEITHER HELPS.', 'NELL WOULD CALL THAT A STRETCH. NELL WOULD BE RIGHT.', 'THAT IS NOT A LEAD. THAT IS TWO THINGS NEXT TO EACH OTHER.', 'NO. AND I SAY THAT AS A MAN WHO WAS SHOT TODAY.'];
   let wrongN = 0;
@@ -147,6 +166,7 @@
     else if (!F.path) { t = F.clue_casings ? 'STEP INTO THE MARK' : 'LOOK AROUND, THEN STEP INTO THE MARK'; g = CROSS.alley; }
     else if (!F.e_alley) t = 'PUT THE HOLLOWS DOWN';
     else if (!F.e_street) { t = 'FOLLOW THE BLOOD OUT TO FERRY STREET'; g = { x: 0, y: 0, z: 12 }; }
+    else if (F.chase && S.runner) { t = 'CATCH THE RUNNER BEFORE HE GETS AWAY'; g = S.runner.pos; }
     else if (!F.gate) { t = 'PIER 9 FREIGHT: OPEN THE YARD GATE'; g = { x: 18, y: 0, z: 7 }; }
     else if (!F.e_yard) { t = 'SEARCH THE YARD'; g = { x: 19, y: 0, z: -8 }; }
     else if (!F.breaker) { t = 'THROW THE BREAKER TO RAISE THE SHUTTER'; g = { x: 31.2, y: 0, z: -8 }; }
@@ -178,10 +198,74 @@
   function encDone(id) {
     setFlag('e_' + id);
     if (id === 'alley') U.toast('HOLLOWS. EMPTY SUITS WITH SOMEBODY ELSE INSIDE.', 3.5);
-    if (id === 'street') { F.key = 1; save(); SC.audio.sfx('clue'); U.toast('THE ONE WITH THE KNIFE HAD A *YARD KEY*. PIER 9 FREIGHT.', 4); S.call('street', 4.5); }
+    if (id === 'street') startChase();
     if (id === 'yard') U.toast('THE SHUTTER IS DEAD. THERE MUST BE A *BREAKER*.', 3.5);
     if (id === 'wh') U.toast('QUIET. THERE IS AN *OFFICE* UP THE STAIRS.', 3.5);
     if (id === 'roof') U.toast('ONE ROOF LEFT. THE MERIDIAN.', 3);
+  }
+
+  /* ---------- the chase: a Hollow takes the yard key and runs for the roofs ---------- */
+  const ROUTE = [{ x: 0.6, z: 16.2 }, { x: 0.8, z: 18.2 }, { x: 1.6, z: 19.6 }, { x: 3.0, z: 20.8 }, { ladder: 'alleyE' }, { x: 6.2, z: 26 }, { x: 6.2, z: 44 }, { x: -5.4, z: 44 },
+    { x: -20, z: 44.2 }, { x: -33.5, z: 43.6 }, { x: -36.4, z: 42.7 }, { exit: true }];
+  function startChase() {
+    // he breaks from the far end of the street and makes for the alley: get there first
+    const sx = pl.pos.x >= 0 ? -26 : 26;
+    const r = S.runner = SC.spawnEnemy('runner', sx, 0, 9.2, null); r.route = [{ x: sx * 0.45, z: 12.4 }].concat(ROUTE); r.wi = 0; F.chase = 1;
+    SC.audio.sfx('alert'); U.toast('ONE OF THEM SNATCHED THE *YARD KEY* AND IS RUNNING FOR THE ALLEY. *CUT HIM OFF!*', 3.5); objective();
+  }
+  S.runnerStart = startChase;
+  function caught(r) {
+    pl.control = false; pl.vel.set(0, 0, 0); F.chase = 0;
+    SC.after(1.1, () => {
+      const f = Math.atan2(r.pos.x - pl.pos.x, r.pos.z - pl.pos.z); pl.yaw = f;
+      U.say([
+        { who: 'cap', text: 'He went down hard. Under the mask was a face that had not finished being a person yet.' },
+        { who: 'runner', text: 'Key... take the key. She said you would come. She said you *always* come.' },
+        { who: 'hero', face: 'angry', text: 'Who said?' },
+        { who: 'runner', text: 'The lady in the red coat. She gives the orders at Pier 9. Not the Deacon. *Her.*' },
+        { who: 'hero', face: 'shock', text: '...' },
+        { who: 'cap', text: 'Then the mask went slack, and there was nobody left in it to ask.' }], () => {
+        FX.ink(r.pos, 6, 1.3); SC.audio.sfx('dissolve'); r.remove(); S.runner = null;
+        F.key = 1; F.clue_runner = 1; pl.echoes++; pl.scrip += 25; pl.control = true; save(); objective();
+        U.toast('*YARD KEY* TAKEN. *+25 SCRIP*. PIER 9 FREIGHT, ACROSS THE STREET.', 4); S.call('street', 4.5); boardTip();
+      });
+    });
+  }
+  function escaped() {
+    S.runner = null; F.chase = 0; F.key = 1; save(); objective();
+    U.toast('HE IS GONE. INTO THE STAIRWELL AND AWAY.', 3);
+    SC.after(1.5, () => U.radio([
+      { who: 'hero', face: 'angry', text: 'Nell. I lost him. And the key with him.' },
+      { who: 'nell', text: 'Pier 9 takes deliveries from us. Their gate code is in our book. *4471.* You are welcome.' },
+      { who: 'hero', text: 'Since when do we deliver to Pier 9?' },
+      { who: 'nell', face: 'hurt', text: '...Since a while. Go on.' }]));
+    S.call('street', 9);
+  }
+
+  /* ---------- the docket, and what Nell did ---------- */
+  function confront() {
+    F.nell_talk = 1; save(); pl.control = false; pl.vel.set(0, 0, 0);
+    SC.audio.sfx('static');
+    U.say([
+      { who: 'nell', text: 'Dez? You went quiet on me.' },
+      { who: 'hero', face: 'angry', text: 'Job 4471. "Requested courier: Calloway. Authorised: N. Szabo." *You* put me on that run, Nell.' },
+      { who: 'nell', face: 'hurt', text: '...She called the dispatch line last month. Said her name was Josie. She knew things only Josie could know.' },
+      { who: 'nell', face: 'hurt', text: 'She said she could not come home. Not yet. She only wanted to *see* you. Once. From across a room.' },
+      { who: 'hero', face: 'hurt', text: 'And you did not tell me.' },
+      { who: 'nell', face: 'hurt', text: 'You spent six years tearing this city apart for her. I watched it nearly kill you. I wanted to be *sure*.', choices: [
+        { label: '"You should have told me."', fn: () => { F.nell_mood = 'angry'; pl.meter = SC.T.meter; }, lines: [
+          { who: 'nell', face: 'hurt', text: 'I know. I will be sorry about it for the rest of my life. Be angry at me later. *Alive.*' }] },
+        { label: '"You were protecting me. You always do."', fn: () => { F.nell_mood = 'kind'; pl.hp = pl.maxHp(); }, lines: [
+          { who: 'nell', face: 'smirk', text: 'Somebody has to. You are *terrible* at it.' }] },
+        { label: '"What else did she say? Exactly."', fn: () => { F.nell_mood = 'ask'; F.clue_warning = 1; pl.echoes++; }, lines: [
+          { who: 'nell', text: 'That you would be in danger the moment she reached out. And one more thing. I wrote it down.' },
+          { who: 'nell', text: '"Tell him not to trust the man with the ledger."' },
+          { who: 'hero', face: 'shock', text: '...Which one?' }] }] }], () => {
+      pl.control = true; save(); boardTip();
+      if (F.nell_mood === 'angry') U.toast('ANGER IS FUEL. *POWER BAR FULL.*', 3);
+      if (F.nell_mood === 'kind') U.toast('SOMETHING EASES. *HEALTH FULL.*', 3);
+      if (F.nell_mood === 'ask') U.toast('NEW CLUE: *"NOT THE MAN WITH THE LEDGER"*.', 3.5);
+    });
   }
 
   /* ---------- clues ---------- */
@@ -338,9 +422,13 @@
         { who: 'voss', text: 'She has... the whole city on her books. You are a *rounding error*.' },
         { who: 'clerk', text: 'A name, Mr. Calloway. As agreed.' },
         { who: 'hero', face: 'angry', text: '*Mother Mercy.*' },
-        { who: 'clerk', text: 'Then the ledger stays open. You have until dawn. Do try not to die a second time.' },
+        { who: 'clerk', text: 'Then the ledger stays open. You have until dawn. Do try not to die a second time.' }].concat(
+        F.nell_mood === 'angry' ? [{ who: 'nell', text: 'Dez? Are you there?' }, { who: 'hero', text: 'I am here. We are going to have a long talk, Nell.' }, { who: 'nell', face: 'hurt', text: 'I know.' }] :
+        F.nell_mood === 'kind' ? [{ who: 'nell', text: 'Dez? Tell me you are breathing.' }, { who: 'hero', face: 'smirk', text: 'Not technically. Put the kettle on.' }, { who: 'nell', text: 'It is one in the morning.' }, { who: 'hero', text: 'Then put it on anyway.' }] :
+        F.nell_mood === 'ask' ? [{ who: 'cap', text: 'Tally tipped his hat and wrote something down. A man with a ledger. I had met two of them tonight, and I had only killed one.' }] :
+        [{ who: 'nell', text: 'Dez?' }, { who: 'hero', text: 'Still here. Somehow.' }], [
         { who: 'cap', text: 'It was 1:15 AM. Dawn was a long way off, and I had a debt to collect.' }
-      ], n),
+      ]), n),
       n => { hideClerk(); n(); }, 0.8,
       n => { if (F.clue_photo) cliffhanger(n); else n(); },
       n => { S.done = true;
@@ -403,7 +491,7 @@
       { who: 'cap', text: 'A pigeon loft with no pigeons. Somebody has been using it as a letterbox.' },
       { who: 'hero', text: '"Mercy wants forty by Sunday." Forty what? ...Forty *of us*.' }]) });
     W.addInteract({ id: 'gate', x: 18, y: 0, z: 7.1, fx: 18, fz: 5.8, r: 2.2, label: 'OPEN GATE', marker: 'act', mh: 2.6, when: () => F.e_alley && !F.gate, act: () => {
-      if (!F.key) { U.toast('LOCKED. SOMEBODY ON THIS STREET HAS THE KEY.', 2.6); SC.audio.sfx('deny'); return; }
+      if (!F.key) { U.toast(F.chase ? 'LOCKED. THE RUNNER HAS THE KEY.' : 'LOCKED. SOMEBODY ON THIS STREET HAS THE KEY.', 2.6); SC.audio.sfx('deny'); return; }
       W.openDoor('gate'); SC.audio.sfx('door'); setFlag('gate'); S.chapter(2, 0.6); } });
     W.addInteract({ id: 'breaker', x: 31.1, y: 0, z: -8, fx: 32, fz: -8, r: 2, label: 'BREAKER', marker: 'act', mh: 2.6, when: () => F.e_yard && !F.breaker, act: () => {
       setFlag('breaker'); W.openDoor('shutter'); SC.audio.sfx('door'); pl.control = false; U.showHud(false); SC.emit('letterbox', true);
@@ -494,6 +582,14 @@
     }
     W.addCollectible({ id: 'locket', kind: 'locket', x: 27.4, y: 5.2, z: -1.6, avail: () => !F.locket, take() {
       F.locket = 1; save(); U.toast(F.ruth_met ? "*RUTH'S LOCKET*. TAKE IT BACK TO HER ROOF, OVER THE ALLEY." : "A GOLD LOCKET: 'TO RUTH, FROM EZRA'. SOMEBODY MISSES THIS.", 4); } });
+    SC.on('caught', r => { if (r.kind === 'runner') caught(r); });
+    SC.on('escaped', r => { if (r.kind === 'runner') escaped(); });
+    // the docket, stapled behind the last page of the ledger
+    W.addInteract({ id: 'docket', x: -28.0, y: 4, z: -10.4, fx: -29, fz: -8.8, r: 1.9, label: 'SEARCH', marker: 'clue', mh: 1.9, when: () => F.ledger && !F.clue_docket, act: clue('docket', [
+      { who: 'cap', text: 'Stapled behind the last page of the ledger: a courier docket. *Ninth Street Couriers.* My outfit.' },
+      { who: 'cap', text: 'Job 4471. Parish envelope. Requested courier: *Calloway*. Authorised: *N. Szabo*.' },
+      { who: 'hero', face: 'shock', text: 'Nell?' },
+      { who: 'hero', face: 'hurt', text: 'Nell put me on that run.' }]) });
     SC.on('dazed', e => { if (!F.tutFinish) { F.tutFinish = 1; U.toast('WIDE OPEN. GET CLOSE AND HIT *INTERACT* TO FINISH IT.', 4); } });
     SC.on('secondchance', () => { SC.after(1.0, () => S.bark('second')); SC.after(1.4, () => U.toast('*SECOND CHANCE* SPENT. A CROSSING GIVES IT BACK.', 3.5)); });
     SC.on('finisherEnd', e => { if (e.kind !== 'boss') S.bark('finish', 0.5); });
@@ -511,13 +607,14 @@
     U.title(S.hasSave(), S.newGame, S.load);
   };
   S.newGame = function () {
-    S.wipe(); W.reset(); SC.clearEnemies(); SC.echo.stop(); timers.length = 0; Object.keys(SC.up).forEach(k => { SC.up[k] = 0; }); pl.scrip = 0; S.done = false; S.bossDown = false; U.boss(null); cam.lock = null;
+    S.wipe(); W.reset(); SC.clearEnemies(); SC.echo.stop(); S.runner = null; timers.length = 0; Object.keys(SC.up).forEach(k => { SC.up[k] = 0; }); pl.scrip = 0; S.done = false; S.bossDown = false; U.boss(null); cam.lock = null;
     Object.keys(pl.stats).forEach(k => { pl.stats[k] = 0; });
     F = SC.flags = {}; S.cp = 'alley'; S.time = 0; S.enc = null; pl.path = null; pl.rank = 1; pl.echoes = 0; pl.hp = pl.maxHp(); pl.meter = 0; pl.chance = 1;
     pl.model.setGlow(0xf6f2e6, '#f6f2e6'); intro();
   };
   S.load = function () {
     const d = read(); if (!d) { S.newGame(); return; }
+    document.getElementById('toast').classList.remove('on');
     SC.state = 'play'; F = SC.flags = d.flags || {}; S.cp = d.cp || 'alley'; S.time = d.time || 0; S.enc = null; timers.length = 0; SC.echo.stop(); pl.climbPh = 0;
     Object.keys(SC.up).forEach(k => { SC.up[k] = (d.up && d.up[k]) || 0; }); pl.scrip = d.scrip || 0; W.reset();
     SC.clearEnemies(); U.boss(null); cam.lock = null; S.bossDown = false; SC.time.hitstop = 0; SC.time.slowT = 0;
@@ -529,6 +626,7 @@
     const c = CROSS[S.cp]; pl.place(c.x, c.y, c.z + 0.01, c.yaw); pl.setState('idle'); pl.control = true; pl.model.group.visible = true;
     cam.mode = 'follow'; cam.snapBehind(c.yaw); SC.emit('letterbox', false); U.showHud(true); objective();
     if (F.path && !F.e_alley) SC.after(0.8, () => startEnc('alley'));
+    if (F.chase || (F.e_street && !F.key)) { F.chase = 0; F.key = 1; save(); objective(); }
   };
 
   S.update = function (dt, rdt) {
@@ -543,6 +641,7 @@
     else if (F.gate && !F.e_yard && x > 8 && x < 30.5 && z < 2.6 && z > -19 && y < 1) startEnc('yard');
     else if (F.breaker && !F.e_wh && W.inside(x, z) && x < 2.5 && y < 2) startEnc('wh');
     else if (F.hatch && !F.e_roof && !F.bossIntro && y > 8.7 && y < 10 && z < -23.6 && x < -11.5 && x > -31) startEnc('roof');
+    if (F.clue_docket && !F.nell_talk && y > 8.2 && W.inside(x, z) && !SC.combat.active) confront();
     if (!F.call_bridge && x > -10 && x < -2 && y > 8.4 && z < -32 && z > -36.5) S.call('bridge');
     if (!F.boss && !S.bossDown && y > 10.6 && x > 0.4 && x < 31 && z < -23 && z > -45) bossIntro();
   };

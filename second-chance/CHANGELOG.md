@@ -1,5 +1,25 @@
 # Second Chance: changelog
 
+## v0.4.0 (Nov 28 2026): closer to home
+
+**The chase**
+- After the street fight a Hollow takes the yard key and runs from the far end of Ferry Street for the alley,
+  up the fire escape, over both roofs and the plank. Anything that touches him drops him, powers included.
+- Caught: he talks (a woman in a red coat gives the orders at Pier 9), and the key, a clue and 25 scrip.
+- Lost: Nell gives you the yard's gate code. She knows it a little too readily.
+
+**The twist**
+- The courier docket for Dez's last job, stapled behind Voss's ledger: Nell put him on that run.
+- On the warehouse roof, a conversation with Nell with three answers: angry (power full), forgiving (health
+  full), or asking what else Josie said (a new clue: "not the man with the ledger"). Her call before the boss and
+  the last lines of the issue change with your answer.
+
+**Case board**
+- Three new cards (the runner, the docket, Josie's warning) and three extra deductions. Ten clues in all.
+
+**Fixes**
+- Loading a save clears messages left on screen.
+
 ## v0.3.0 (Nov 28 2026): the case turns personal
 
 A mystery-thriller pass: a hero who jokes when it is worst, a friend on the radio, a witness to talk round, and a

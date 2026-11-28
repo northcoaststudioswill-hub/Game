@@ -26,7 +26,7 @@ const path = require('path');
     }
     B.step = n => { for (let i = 0; i < (n || 1); i++) { SC.tick(DT); B.frames++; check(); } };
     B.wait = s => B.step(Math.round(s / DT));
-    B.taps = () => { let n = 0; while (U.blocking() && !U.menuOpen && n++ < 300) { U.tap(); B.step(9); } };
+    B.taps = () => { let n = 0; while (U.blocking() && !U.menuOpen && n++ < 300) { if (U.dlg && U.dlg.choosing) { U.pick(B.choice || 0); B.step(2); continue; } U.tap(); B.step(9); } };
     const stick = (wx, wz) => { const cy = cam.yaw; I.script = { x: -wx * Math.cos(cy) + wz * Math.sin(cy), y: wx * Math.sin(cy) + wz * Math.cos(cy) }; };
     B.fight = function (maxS) {
       let n = 0; const max = (maxS || 240) / DT;
@@ -47,7 +47,7 @@ const path = require('path');
         else stick(dx / d, dzz / d);
         B.step(1);
       }
-      I.script = null; if (SC.story.enc) B.log.push('FIGHT TIMEOUT ' + SC.story.enc.id + ' enemies ' + SC.enemies.map(e => e.kind + ':' + e.state + ':' + Math.round(e.hp)).join(' '));
+      I.script = null; if (SC.story.enc) B.log.push('FIGHT TIMEOUT ' + SC.story.enc.id + ' enemies ' + SC.enemies.map(e => e.kind + ':' + e.state + ':' + Math.round(e.hp) + '@' + e.pos.x.toFixed(1) + ',' + e.pos.y.toFixed(1) + ',' + e.pos.z.toFixed(1)).join(' ') + ' player@' + pl.pos.x.toFixed(1) + ',' + pl.pos.y.toFixed(1) + ',' + pl.pos.z.toFixed(1) + ' ' + pl.state);
       return !SC.story.enc;
     };
     B.go = function (x, z, o) {
@@ -77,6 +77,22 @@ const path = require('path');
     B.board = function (pairs) { SC.story.openBoard(); const out = [];
       pairs.forEach(p => { U.menuFns['c_' + p[0]](); U.menuFns['c_' + p[1]](); out.push(document.querySelector('.board .note').textContent); });
       const strings = document.querySelectorAll('.board .str line').length; U.menuFns.x(); B.step(2); return { out, strings }; };
+    /* the runner: chase him on the ground, use the power when close; if he gets up a ladder, let him go */
+    B.chase = function () {
+      let n = 0;
+      while (SC.story.runner && n++ < 60 * 40) {
+        const r = SC.story.runner;
+        if (U.blocking()) { B.taps(); continue; }
+        if (!pl.control || r.state === 'caught' || r.state === 'spawn') { I.script = null; B.step(1); continue; }
+        const dx = r.pos.x - pl.pos.x, dz = r.pos.z - pl.pos.z, d = Math.hypot(dx, dz) || 1;
+        if (Math.abs(r.pos.y - pl.pos.y) > 1.5 || r.state === 'rclimb') { I.script = null; B.step(1); continue; }
+        stick(dx / d, dz / d);
+        if (d < 8 && pl.meter >= pl.cost() && n % 15 === 0) I.press('power'); else if (d < 2.6) I.press('attack');
+        B.step(1);
+      }
+      I.script = null; B.wait(1.5); B.taps(); B.wait(0.5);
+      return SC.flags.clue_runner ? 'caught' : 'escaped';
+    };
     B.iou = () => SC.story.IOUS.filter((q, j) => SC.flags['iou_' + j]).length;
     B.mark = m => B.log.push('ok ' + m + ' t=' + (B.frames * DT).toFixed(0) + 's hp=' + Math.round(pl.hp) + ' chance=' + pl.chance);
   }, [process.env.SKILL === '0' ? 0 : 1, process.env.DIFF || '']);
@@ -97,7 +113,7 @@ const path = require('path');
   await ev(() => { BOT.go(-14, 38.0); BOT.use('ruth_met'); BOT.path([[-25, 30], [-40, 21.5]]); BOT.path([[-20, 44], [-6, 44], [-3.6, 44]]); }); await snap('p10-plank');
   await ev(() => { BOT.path([[5, 44], [20, 44.5], [36, 44.5], [40, 47], [20, 24], [6, 20.8]]); BOT.use(); if (SC.player.pos.y > 0.3) BOT.log.push('EAST LADDER did not bring us down');
     BOT.mark('rooftop detour iou=' + BOT.iou() + ' scrip=' + SC.player.scrip); BOT.go(0, 19); BOT.go(0, 14, { until: () => !!SC.story.enc }); BOT.step(45); }); await snap('p11-street');
-  await ev(() => { BOT.fight(); BOT.mark('street'); BOT.path([[20, 11], [33, 11], [39.2, 17.2]]); BOT.go(9.2, 13.4); BOT.use('clue_bike'); BOT.go(18, 7.4); BOT.use('gate'); BOT.wait(1.6); }); await snap('p12-gate');
+  await ev(() => { BOT.fight(); BOT.mark('street'); BOT.mark('chase ' + BOT.chase() + ' key=' + !!SC.flags.key); BOT.go(0.5, 13); BOT.path([[20, 11], [33, 11], [39.2, 17.2]]); BOT.go(9.2, 13.4); BOT.use('clue_bike'); BOT.go(18, 7.4); BOT.use('gate'); BOT.wait(1.6); }); await snap('p12-gate');
   await ev(() => { BOT.go(18, 2.9); BOT.cross(['hp', 'dmg', 'well']); BOT.mark('yard crossing up=' + JSON.stringify(SC.up) + ' scrip=' + SC.player.scrip); BOT.go(18, -3, { until: () => !!SC.story.enc }); BOT.step(50); }); await snap('p13-yard');
   await ev(() => { BOT.fight(); BOT.mark('yard'); BOT.climb(25.2, 0.7, 5.2); BOT.path([[27.4, -1.6], [29.2, -1.6], [25.2, -1.6]]); BOT.use(); if (SC.player.pos.y > 0.3) BOT.log.push('YARD LADDER did not bring us down');
     if (!SC.flags.locket) BOT.log.push('NO LOCKET'); BOT.go(21, -15.9); BOT.use('clue_masks'); BOT.go(26, -9); BOT.go(30.9, -8); BOT.use('breaker'); BOT.wait(3); }); await snap('p14-shutter');
@@ -106,10 +122,12 @@ const path = require('path');
   await ev(() => { BOT.fight(); BOT.mark('warehouse'); BOT.go(-15, -2); BOT.go(-18.9, 0.4); BOT.use('clue_photo'); BOT.go(-12, -4); BOT.go(-12.6, 3.7); BOT.go(-23.5, 3.7); BOT.go(-30.6, 3.4); }); await snap('p17-mezzanine');
   await ev(() => { BOT.go(-26.6, -8.7); SC.input.press('interact'); BOT.step(3); let n = 0; while (!SC.echo.on && n++ < 400) { if (SC.ui.blocking()) { SC.ui.tap(); BOT.step(8); } else BOT.step(1); } BOT.wait(2.5); }); await snap('p18-echo-office');
   await ev(() => { let n = 0; while (n++ < 3000 && (SC.ui.blocking() || SC.echo.on || !SC.player.control)) { if (SC.ui.blocking()) { SC.ui.tap(); BOT.step(8); } else BOT.step(1); } if (!SC.flags.ledger) BOT.log.push('LEDGER not set');
+    BOT.go(-27.6, -10.9); BOT.use('clue_docket'); BOT.choice = 2;
     BOT.go(-24, -18.2); BOT.go(-17, -18.2); BOT.go(-13.6, -18.2, { tol: 0.6 }); BOT.use('hatch'); BOT.wait(1.6); BOT.go(-10.5, -18.2); BOT.go(-6, -13.2); BOT.cross(['dmg', 'due', 'word', 'hp']); BOT.mark('roof crossing up=' + JSON.stringify(SC.up)); }); await snap('p19-roof');
   await ev(() => { BOT.go(-26, -17); BOT.go(-26, -21); BOT.go(-26, -25, { until: () => !!SC.story.enc }); BOT.step(50); }); await snap('p20-roof-fight');
   await ev(() => { BOT.fight(); BOT.mark('rooftop fight'); BOT.go(-27.3, -26.7); BOT.use('clue_loft');
-    BOT.boardRes = BOT.board([['casings', 'ledger'], ['bike', 'masks'], ['loft', 'ledger'], ['otis', 'photo'], ['ruth', 'masks'], ['casings', 'bike']]); BOT.mark('board scrip=' + SC.player.scrip); BOT.path([[-27.5, -30], [-31, -38], [-31, -45.1], [-31, -38], [-24, -32.5], [-12, -32.8], [-6, -34.2]]); }); await snap('p21-bridge');
+    BOT.mark('nell ' + SC.flags.nell_mood);
+    BOT.boardRes = BOT.board([['casings', 'ledger'], ['bike', 'masks'], ['loft', 'ledger'], ['otis', 'photo'], ['ruth', 'masks'], ['docket', 'otis'], ['warning', 'ledger'], ['runner', 'photo'], ['casings', 'bike']]); BOT.mark('board scrip=' + SC.player.scrip); BOT.path([[-27.5, -30], [-31, -38], [-31, -45.1], [-31, -38], [-24, -32.5], [-12, -32.8], [-6, -34.2]]); }); await snap('p21-bridge');
   await ev(() => { BOT.go(1.5, -34.2, { until: () => !SC.player.control }); BOT.wait(1.2); }); await snap('p22-boss-intro');
   await ev(() => { BOT.taps(); BOT.wait(1.5); let n = 0; while (SC.story.enc && n++ < 250) BOT.step(1); }); await snap('p23-boss');
   await ev(() => { BOT.fight(400); BOT.mark('boss'); BOT.wait(2.5); BOT.taps(); BOT.wait(1.5); });
@@ -130,7 +148,7 @@ const path = require('path');
     return { page: !!SC.ui.pg, flags: Object.keys(SC.flags).length, doorsShut: Object.keys(W.doors).every(k => W.doors[k].sol.on), cratesWhole: W.crates.every(c => c.alive), enemies: SC.enemies.length, path: SC.player.path }; });
   console.log(JSON.stringify(res, null, 1));
   console.log(errs.length ? 'ERRORS:\n' + errs.slice(0, 10).join('\n') : 'no console errors');
-  const pass = res.ended && res.deds === 5 && res.pages >= 2 && res.again.page && res.again.doorsShut && res.again.cratesWhole && !res.again.path && !errs.length && res.minD >= 1.2 && res.offscreenFrames / Math.max(1, res.followFrames) < 0.01 && !res.log.some(l => !l.startsWith('ok'));
+  const pass = res.ended && res.deds >= 7 && res.pages >= 2 && res.again.page && res.again.doorsShut && res.again.cratesWhole && !res.again.path && !errs.length && res.minD >= 1.2 && res.offscreenFrames / Math.max(1, res.followFrames) < 0.01 && !res.log.some(l => !l.startsWith('ok'));
   console.log(pass ? 'PASS' : 'FAIL');
   await browser.close(); process.exit(pass ? 0 : 1);
 })();
