@@ -239,6 +239,19 @@ A recurring segment in `src/extra.js`. June planned it and dressed up. Zeke brou
 
 A recurring segment. Somebody asks Mort where he was before this, and he tells the story of one of the timelines he has been thrown out of, with a sepia flashback: the one with no clocks (he sold them time, and then the torches they chased him with), the kind one (he started one rumour), the plague year (the plague complained he was undercutting it), the village with the pies (he judged them honestly), the afterlife (he cut the queue, then sold everyone's place), the end of the universe (he sold the last man the last minute). Fourteen of them. He always took something on the way out. The stories are about what he did, one man being a cosmic nuisance; each goes into the town's memory and can be brought up later.
 
+## Another round (Nov 28)
+
+Six more recurring scene types, in `src/extra.js`:
+
+- **TOWN MEETING.** June chairs. One motion (to rename Tuesday, to give the baby a vote, to make Gary say whether he is okay). Three residents weigh in. Nothing passes.
+- **BEEF'S DAY.** The dog, with subtitles. "(TRANSLATION: 'That was Zeke's write-up. You're welcome, idiot.')"
+- **GOING LIVE.** Volt streams. The chat scrolls on screen, things go wrong behind him, he peaks at eleven viewers and gets banned.
+- **THE CLERK'S OFFICE.** Somebody needs a permit. Edric helps; Kael narrates; the stamp comes down.
+- **GARY SAYS SOMETHING.** In the van, at night, mid-Brick-monologue, Gary says one whole sentence. Brick has to stop talking. One of the eight sentences is "I know what the J stands for. I've always known." He will not say.
+- **VERN'S NIGHT SHIFT.** Three in the morning at the Gas-N-Go. He reviews the town from the back of a receipt, using what has actually happened this season.
+
+Plus more Dome incidents, garden plants, Brick ideas, patches, feuds, seshes, calls, cold opens, cutaways, tags and one-liners, and four more topics. 55 topics now.
+
 ## Character layers
 
 Each regular is now several codex characters folded into one, so they have more to draw on. `src/layers.js` holds the added lines.
