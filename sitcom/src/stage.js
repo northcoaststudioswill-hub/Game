@@ -15,6 +15,7 @@ const LOOKS=LE.LOOKS={
  kyron:{skin:'#c89870',hair:'bald',hc:'#181818',top:'#4868d8',bot:'#282830',acc:['beard'],s:1.1,w:64},
  keith:{skin:'#f0c8a0',hair:'curly',hc:'#1c140e',top:'#16161c',bot:'#2a2a34',acc:['beard']},
  scap:{skin:'#f0d0b0',hair:'spike',hc:'#e8d070',top:'#f4f4f4',bot:'#202028',acc:['jaw','chain']},
+ triston:{skin:'#d8a884',hair:'buzz',hc:'#101014',top:'#ffd400',bot:'#101014',acc:['beard','shades','chain']},
  june:{skin:'#e8b088',hair:'bob',hc:'#201820',top:'#e86a5a',bot:'#4a78b8',hat:'sun',hatc:'#f0d890',over:'#4a78b8'},
  brick:{skin:'#f0c0a0',hair:'bald',top:'#20a0a8',bot:'#20a0a8',acc:['stache'],hc:'#a04020',hat:'visor',hatc:'#f06828',w:66,patch:1},
  gary:{skin:'#d8a880',hair:'buzz',hc:'#403020',top:'#b08850',bot:'#404858',hat:'cap',hatc:'#c83838',acc:['shades'],s:1.02},

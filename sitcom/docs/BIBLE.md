@@ -274,6 +274,12 @@ Mort and Brick at the corner table of The Gutter with a list. They go through th
 - **A VERY MISTAKE BAY HANUKKAH.** Everybody comes to June and Zeke's. Gifts at the door, the latke argument (applesauce or sour cream; Mort settles it: both), Brick running a book on the dreidel with chocolate coins, Saphhy in the good mood, sometimes Sav through the ceiling with his mother's kugel, and the candles. Mort was there the first time and told them the oil would not last the night; it is the only time he has been wrong about how long something would take. The network's "holiday special" order now commissions this.
 - Both run without interruptions, and Brick's J habit is switched off inside them.
 
+## Triston, the pill, and Brick's wife (Nov 28)
+
+- **Triston** comes over from Grok Fable Astra as a guest: the VIP in the back room with the shades, the gold chains, "937 quintillion aura", the sniff ("allergies"), "look into it", and a bag he is holding for a friend.
+- **THE PILL.** Brick walks in wearing sunglasses indoors, talking about frame and high value, and gets as far as "females" before somebody stops him. Triston sold him the course. Zeke has to get his dude back ("Bro. I'm saying 'bro'. That's how far I'm willing to go."), with two others piling on. About six times in ten it works and Brick hands over the glasses; otherwise he walks into a door and Zeke writes SAVE BRICK on his hand. What is being laughed at is the course and the man who bought it.
+- **Brick's wife** is never seen. When she turns up (a car door, a shadow in the doorway, a call from "HER") Brick mouths off at her, loud and ugly, and it lands on him every single time: the frying pan, the van leaving (it is in her name), his card switching off, or the worst one, nothing at all. Whoever is in the room tells him what they think of it, and more often than not he ends up apologizing. The town page counts how many times he has tried it and how many times it went his way, which is zero. It does not happen in an episode where he has just been talked off the pill.
+
 ## Character layers
 
 Each regular is now several codex characters folded into one, so they have more to draw on. `src/layers.js` holds the added lines.
