@@ -32,6 +32,7 @@ ORDER = [
     'faces.js',      # portraits, drawn by hand
     'cine2.js',      # more animated cinematics, in parallax layers
     'cine3.js',      # the prologue's cinematics rebuilt, the Library and the observatory, and the film finish
+    'cine4.js',      # the places the story of names goes: her palm, the Square of Names, the Ring, the court, the hall, the Cartographer
     'modes.js',      # other perspectives: flight (into the screen), mural (face-on), city (from above)
     'wren.js',       # Wren's jointed figure, poses and slash crescents
     'draw.js',       # world drawing

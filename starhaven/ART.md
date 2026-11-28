@@ -165,6 +165,19 @@ Will asked for characters that look three-dimensional in the 2D world, and anima
 - **In-world lettering is engraved**, not pixel: `SH.ptext` sets spaced Cinzel capitals with an ink edge; floating
   words are italic IM Fell ink; name plates are slabs; speech marks are paper slips.
 
+## 7e. Every scene is a place the story goes (v0.15.0)
+
+- **One scene per place, not per mood.** Each story beat shows where it happens in the story of names: the palm, the
+  Square of Names, the Ring, the Eclipse's court, the reading hall, the Cartographer's desk (`src/cine4.js`).
+- **Names are drawn, never light.** Where a scene used to use a beam, a door or a thread of light, it now uses
+  writing: House signs ringed by their names (`houseSign`, `glyphRing`), a name flowing letter by letter
+  (`glyphFlow`), names inlaid in stone and cut over doors (`SH.nameMark`).
+- **Rhymes.** The word on her palm in the prologue and the Flame House's sign in Chapter 3 are the same hand drawn the
+  same way. The empty hook on the Ring's shield wall, and the Dusk House's sign that dims but never goes out, are
+  kept everywhere they appear.
+- **People in scenes are portraits.** They are drawn 1.4x and at the scene's resolution (`n.scale`; the actor picks
+  its detail from the transform, up to 3x).
+
 ## 8. How it is organised in code
 
 - `src/actors.js`: the actor system. One definition per character: skeleton proportions, palette, costume layers,

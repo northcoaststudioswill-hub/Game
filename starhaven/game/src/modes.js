@@ -88,6 +88,39 @@
     [1250, 'rowan', 'There. The Horizon. Do not shut your eyes: it is only cold for a moment, and then it is morning.'],
     [1500, 'wren', 'It\'s warm. Why is it warm?'],
   ];
+  // The riders, from behind, inked and shaded like everyone else (body3's cel): Rowan's mare of morning with the two of
+  // them on her back, or Caelum falling upward with Wren held against him.
+  function riders(g, kind, t, gal) {
+    const cel = SH.body3.cel, el = (x, y, rx, ry, r) => (ox, oy) => { g.moveTo(x + ox + rx * Math.cos(r || 0), y + oy + rx * Math.sin(r || 0)); g.ellipse(x + ox, y + oy, rx, ry, r || 0, 0, 6.3); };
+    const pathOf = pts => (ox, oy) => { g.moveTo(pts[0] + ox, pts[1] + oy); for (let i = 2; i < pts.length; i += 4) g.quadraticCurveTo(pts[i] + ox, pts[i + 1] + oy, pts[i + 2] + ox, pts[i + 3] + oy); g.closePath(); };
+    const O = { inkW: 1.1, ink: '#1a1426' };
+    if (kind === 'mare') {
+      g.fillStyle = 'rgba(0,0,0,0.25)'; g.beginPath(); g.ellipse(0, 46, 34, 6, 0, 0, 6.3); g.fill();
+      const gr = g.createRadialGradient(0, 0, 4, 0, 0, 70); gr.addColorStop(0, 'rgba(255,246,216,0.35)'); gr.addColorStop(1, 'rgba(255,246,216,0)'); g.fillStyle = gr; g.fillRect(-70, -70, 140, 140);
+      for (const [lx, ph] of [[-11, 1], [11, -1]]) cel(g, (ox, oy) => { const k = ph * gal * 3; g.moveTo(lx - 4 + ox, 14 + oy); g.lineTo(lx + 4 + ox, 14 + oy); g.lineTo(lx + 3 + ox, 40 + k + oy); g.lineTo(lx - 3 + ox, 40 + k + oy); g.closePath(); }, '#dfe4f2', 4, O);   // hind legs
+      for (const lx of [-11, 11]) { g.fillStyle = '#4a3a2a'; g.fillRect(lx - 3, 39 + (lx < 0 ? 1 : -1) * gal * 3, 6, 3); }
+      cel(g, el(-9, 2, 13, 17, 0.1), '#f4f6ff', 16, O); cel(g, el(9, 2, 13, 17, -0.1), '#f4f6ff', 16, O);   // her haunches
+      for (let q = 0; q < 6; q++) { const k = q / 6; g.strokeStyle = q % 2 ? 'rgba(255,240,200,0.8)' : 'rgba(255,255,255,0.9)'; g.lineWidth = 3 - k * 2; g.beginPath(); g.moveTo(0, -4); g.quadraticCurveTo(Math.sin(t * 0.2 + q) * 6, 14 + k * 10, Math.sin(t * 0.15 + q) * (8 + q * 2), 30 + k * 14); g.stroke(); }   // her tail, streaming light
+      cel(g, pathOf([-11, -14, -14, -30, -11, -46, -8, -50, 0, -50, 8, -50, 11, -46, 14, -30, 11, -14, 0, -10, -11, -14]), '#b07a34', 14, O);   // Rowan's back, his coat of morning
+      g.strokeStyle = '#fff0c0'; g.lineWidth = 1; g.beginPath(); g.moveTo(-10, -16); g.quadraticCurveTo(0, -12, 10, -16); g.stroke();
+      cel(g, el(0, -56, 6.5, 7.5), '#e8c070', 7, O);   // his fair head
+      g.strokeStyle = '#ffe9a8'; g.lineWidth = 1.6; g.lineCap = 'round';   // his crown of antlers
+      for (const d of [-1, 1]) { g.beginPath(); g.moveTo(d * 4, -61); g.quadraticCurveTo(d * 9, -68, d * 8, -76); g.moveTo(d * 7, -67); g.lineTo(d * 12, -70); g.moveTo(d * 8, -72); g.lineTo(d * 4, -76); g.stroke(); }
+      cel(g, el(-15, -34, 6, 10, -0.2), '#2f8f7a', 8, O);   // Wren in front of him: her coat
+      cel(g, pathOf([-20, -46, -22, -36, -18, -26, -14, -30, -12, -40, -12, -48, -16, -50, -20, -50, -20, -46]), '#e0703f', 8, O);   // her hair, blown back
+      return;
+    }
+    // Caelum, from behind: the long coat, its tails streaming, Wren's arm round his neck and her braid over his shoulder
+    const fl = Math.sin(t * 0.14);
+    cel(g, pathOf([-11, -20, -14, 0, -16 + fl * 2, 26, -6, 22, 0, 30, 6, 22, 16 - fl * 2, 26, 14, 0, 11, -20, 0, -24, -11, -20]), '#241f48', 16, O);   // his coat
+    g.strokeStyle = '#cfd6ff'; g.lineWidth = 0.8; g.beginPath(); g.moveTo(0, -22); g.lineTo(0, 26); g.stroke();
+    cel(g, el(0, -30, 7, 8), '#1a1530', 8, O);   // his dark head
+    g.strokeStyle = '#cfd6ff'; g.lineWidth = 1.2; g.beginPath(); g.ellipse(0, -31, 7, 2, 0, 0, Math.PI); g.stroke();   // the circlet
+    cel(g, el(13, -18, 6, 7), '#e0703f', 7, O);   // Wren's head, over his shoulder
+    for (let q = 0; q < 5; q++) cel(g, el(15 + q * 0.6, -10 + q * 4.2 + Math.sin(t * 0.2 + q) * 0.8, 2.6 - q * 0.25, 2.6), '#d86438', 3, O);   // her braid
+    cel(g, pathOf([-16, -12, -6, -20, 6, -18, 8, -14, 6, -13, -4, -15, -14, -8, -16, -12]), '#4a46a6', 6, O);   // her arm round his neck
+    cel(g, el(-16, -10, 2.8, 2.6), '#f6dcc6', 3, O);
+  }
   MODES.flight = {
     init(o) { return { v: o && o.variant === 'wall' ? 'wall' : 'fly', x: 0, y: 0, vx: 0, vy: 0, objs: [], stars: 0, hits: 0, flash: 0, tilt: 0, li: 0, bgStars: Array.from({ length: 70 }, () => [Math.random(), Math.random() * 0.6, Math.random() * 6]) }; },
     autoResult: s => ({ stars: s.stars, hits: s.hits }),
@@ -170,7 +203,8 @@
       for (const o of s.objs.slice().sort((a, b) => b.z - a.z)) {
         const [x, y, sc] = P(o), a = Math.min(1, (1 - o.z) * 3);
         ctx.globalAlpha = a;
-        if (o.kind === 'star') { const r = 2 + sc * 2.2; ctx.fillStyle = 'rgba(255,210,122,0.35)'; ctx.fillRect(x - r * 1.6, y - r * 1.6, r * 3.2, r * 3.2); ctx.fillStyle = '#ffd27a'; ctx.fillRect(x - r / 3, y - r, r * 0.66, r * 2); ctx.fillRect(x - r, y - r / 3, r * 2, r * 0.66); ctx.fillStyle = '#fff6d8'; ctx.fillRect(x - r / 3, y - r / 3, r * 0.66, r * 0.66); }
+        if (o.kind === 'star') { const r = (2 + sc * 2.2) * (1 + 0.12 * Math.sin(t * 0.2 + o.x * 9)); const gg = ctx.createRadialGradient(x, y, 0, x, y, r * 2.4); gg.addColorStop(0, 'rgba(255,220,150,0.55)'); gg.addColorStop(1, 'rgba(255,220,150,0)'); ctx.fillStyle = gg; ctx.fillRect(x - r * 2.4, y - r * 2.4, r * 4.8, r * 4.8);
+          for (const [rr, col] of [[r * 1.5, '#ffd27a'], [r * 0.8, '#fff6d8']]) { ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(x, y - rr); ctx.quadraticCurveTo(x, y, x + rr, y); ctx.quadraticCurveTo(x, y, x, y + rr); ctx.quadraticCurveTo(x, y, x - rr, y); ctx.quadraticCurveTo(x, y, x, y - rr); ctx.fill(); } }
         else if (o.kind === 'arrow') { const r = 1 + sc * 1.6; ctx.strokeStyle = '#e8c070'; ctx.lineWidth = Math.max(1, r * 0.5); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + (x - cx) * 0.12 * o.z * 6, y - 26 * o.z * 3); ctx.stroke(); ctx.fillStyle = '#ffd27a'; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.3); ctx.fill(); ctx.fillStyle = '#fff6d8'; ctx.fillRect(x - 1, y - 1, 2, 2); }
         else if (wall) { const r = 8 + sc * 13; ctx.globalAlpha = a; ctx.fillStyle = '#2a1c14'; ctx.fillRect(x - r * 0.12, y, r * 0.24, r * 1.6); for (let q = 0; q < 3; q++) { ctx.fillStyle = q ? '#123028' : '#0c241e'; ctx.beginPath(); ctx.moveTo(x, y - r * (1.5 - q * 0.5)); ctx.lineTo(x - r * (0.6 + q * 0.3), y + r * (q * 0.5)); ctx.lineTo(x + r * (0.6 + q * 0.3), y + r * (q * 0.5)); ctx.fill(); ctx.fillStyle = '#e8f0ff'; ctx.fillRect(x - r * 0.3, y - r * (1.1 - q * 0.5), r * 0.6, Math.max(1, r * 0.1)); } }
         else { const r = 7 + sc * 11; ctx.globalAlpha = a * 0.78; ctx.fillStyle = '#2a2452'; ctx.beginPath(); ctx.ellipse(x, y - r * 0.25, r * 1.3, r * 0.8, 0, 0, 6.3); ctx.fill(); ctx.fillStyle = '#14102c'; ctx.beginPath(); ctx.ellipse(x, y, r * 1.5, r, 0, 0, 6.3); ctx.ellipse(x + r, y + r * 0.2, r, r * 0.7, 0, 0, 6.3); ctx.ellipse(x - r, y + r * 0.3, r * 1.1, r * 0.7, 0, 0, 6.3); ctx.fill(); if ((t + (o.x * 100 | 0)) % 50 < 4) { ctx.strokeStyle = '#cfd6ff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, y - r * 0.4); ctx.lineTo(x - 5, y + r * 0.2); ctx.lineTo(x + 4, y + r * 0.3); ctx.lineTo(x - 2, y + r); ctx.stroke(); } }
@@ -179,22 +213,14 @@
       // Caelum from behind, falling upward as a comet, Wren in his arms
       const fxp = cx + s.x * vw * 0.2, fyp = VH * 0.66 + s.y * VH * 0.14, flap = Math.sin(t * 0.14) * 0.26;
       if (wall && !(s.flash > 0 && Math.floor(s.flash / 4) % 2)) {   // Rowan's white mare from behind, the two of them on her back
-        const gy = VH * 0.56 + s.y * VH * 0.05, gal = Math.sin(t * 0.32), R2 = (x, y, w, h, col) => { ctx.fillStyle = col; ctx.fillRect(Math.round(x), Math.round(y), w, h); };
-        ctx.save(); ctx.translate(fxp, gy + gal * 2); ctx.rotate(s.tilt * 0.35);
-        ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.beginPath(); ctx.ellipse(0, 44, 34, 6, 0, 0, 6.3); ctx.fill();
-        R2(-14, 18 + gal * 3, 6, 24, '#c8d0e0'); R2(8, 18 - gal * 3, 6, 24, '#c8d0e0'); R2(-14, 40 + gal * 3, 6, 3, '#2a2420'); R2(8, 40 - gal * 3, 6, 3, '#2a2420');
-        R2(-20, -8, 40, 30, '#0a0818'); R2(-18, -6, 36, 26, '#eef2fa'); R2(-18, -6, 6, 26, '#c8d0e0'); R2(12, -6, 6, 26, '#ffffff');
-        for (let q = 0; q < 5; q++) R2(-3 + Math.sin(t * 0.2 + q) * (q + 1), 14 + q * 6, 6, 7, q % 2 ? '#dfe6f2' : '#ffffff');                        // her tail
-        R2(-11, -40, 22, 36, '#0a0818'); R2(-9, -38, 18, 32, '#3a6a3a'); R2(-9, -38, 4, 32, '#2a5028'); R2(5, -38, 4, 32, '#4c8648'); R2(-9, -12, 18, 3, '#e8c070');   // Rowan's back, his belt
-        R2(-7, -54, 14, 16, '#0a0818'); R2(-6, -53, 12, 14, '#e8c070');                                                                                 // his fair head
-        for (let q = -3; q <= 3; q++) { const a = -Math.PI / 2 + q * 0.32, l = 8 + (3 - Math.abs(q)) * 3; ctx.strokeStyle = '#ffe9a8'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(Math.cos(a) * 7, -54 + Math.sin(a) * 5); ctx.lineTo(Math.cos(a) * (7 + l), -54 + Math.sin(a) * (5 + l)); ctx.stroke(); }   // his crown of morning light
-        R2(-17, -34, 8, 14, '#0a0818'); R2(-16, -33, 6, 12, '#e0703f'); R2(-19, -26, 5, 12, '#e0703f'); R2(-15, -20, 5, 6, '#7a5a3a');                    // Wren in front of him: her hair, her old coat
-        for (let q = 0; q < 4; q++) { ctx.globalAlpha = 0.5; R2(-30 + q * 20 + gal * 4, 40 + (q % 2) * 4, 3, 3, '#ffffff'); } ctx.globalAlpha = 1;       // snow kicked up
+        const gy = VH * 0.56 + s.y * VH * 0.05, gal = Math.sin(t * 0.32);
+        ctx.save(); ctx.translate(fxp, gy + gal * 2); ctx.rotate(s.tilt * 0.35); riders(ctx, 'mare', t, gal);
+        for (let q = 0; q < 4; q++) { ctx.globalAlpha = 0.5; ctx.fillStyle = '#ffffff'; ctx.fillRect(-30 + q * 20 + gal * 4, 40 + (q % 2) * 4, 3, 3); } ctx.globalAlpha = 1;       // snow kicked up
         ctx.restore();
       }
       if (!wall && !(s.flash > 0 && Math.floor(s.flash / 4) % 2)) {
         ctx.save(); ctx.translate(fxp, fyp); ctx.rotate(s.tilt * 0.6);
-        // no wings: the Lit fly as a falling star does. A comet of shadow and starlight streams back from him, toward us.
+        // no wings: the Starborn fly as a falling star does. A comet of shadow and starlight streams back from him, toward us.
         for (let q = 0; q < 16; q++) {
           const k = q / 16, w = 34 * (1 - k * 0.5) + Math.sin(t * 0.2 + q) * 3, yy = 16 + k * 70, sway = Math.sin(t * 0.1 + q * 0.5) * 6 * k - s.tilt * 30 * k;
           ctx.globalAlpha = 0.55 * (1 - k); ctx.fillStyle = q % 2 ? '#3a2a6a' : '#1c1838'; ctx.beginPath(); ctx.ellipse(sway, yy, w, 10 + k * 8, 0, 0, 6.3); ctx.fill();
@@ -203,12 +229,7 @@
         for (let q = 0; q < 22; q++) { const k = ((t * 0.03 + q * 0.13) % 1), sx = Math.sin(q * 2.7) * 30 * (1 - k * 0.4), sy = 10 + k * 90; ctx.globalAlpha = 1 - k; ctx.fillStyle = q % 3 ? '#c8b8ff' : '#fff6d8'; ctx.fillRect(Math.round(sx), Math.round(sy), 2, 2); }   // starlight shed behind
         ctx.globalAlpha = 1;
         { const g2 = ctx.createRadialGradient(0, -10, 4, 0, -10, 46); g2.addColorStop(0, 'rgba(200,184,255,0.45)'); g2.addColorStop(1, 'rgba(200,184,255,0)'); ctx.fillStyle = g2; ctx.fillRect(-46, -56, 92, 92); }
-        const R = (x, y, w, h, col) => { ctx.fillStyle = col; ctx.fillRect(x, y, w, h); };
-        R(-10, -22, 20, 34, '#0a0818'); R(-8, -20, 16, 30, '#241f48'); R(-8, -20, 3, 30, '#16122e'); R(5, -20, 3, 30, '#322c62');     // his back
-        R(-7, -36, 14, 16, '#0a0818'); R(-6, -35, 12, 14, '#1a1530'); R(-6, -35, 12, 2, '#cfd6ff');                                       // his head, the circlet
-        R(-5, 10, 4, 16, '#14122a'); R(1, 10, 4, 16, '#14122a');
-        R(8, -18, 9, 9, '#0a0818'); R(9, -17, 7, 7, '#e0703f'); R(9, -17, 7, 2, '#f08a52'); R(14, -12, 5, 9, '#e0703f');                   // Wren's hair over his shoulder
-        R(-16, -8, 8, 5, '#2f8f7a'); R(-17, -4, 4, 4, '#f6dcc6');                                                                         // her arm round his neck
+        riders(ctx, 'comet', t, 0);
         ctx.restore();
       }
       if (s.flash > 30) { ctx.fillStyle = 'rgba(255,80,110,' + ((s.flash - 30) / 25) + ')'; ctx.fillRect(0, 0, vw, VH); }

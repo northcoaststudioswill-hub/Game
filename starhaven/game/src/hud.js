@@ -146,13 +146,18 @@
     $('scene-title').textContent = title || '';
     el.classList.add('show');
     H.sceneDraw();
-    if (fresh) requestAnimationFrame(H.sceneTick);
+    if (fresh) { tick.last = 0; tick.acc = 0; requestAnimationFrame(H.sceneTick); }
   };
   H.sceneCue = function (name) { if (scene) scene.cue = { name, start: scene.t }; };
-  H.sceneTick = function () {
+  // A scene keeps time by the clock (60 steps a second on any screen), and if one is slow to draw on this device it
+  // is drawn every other frame instead, so the dialogue over it never stutters.
+  const tick = { last: 0, acc: 0, slow: false, skip: false };
+  H.sceneTick = function (now) {
     if (!scene) return;
-    scene.t++;
-    H.sceneDraw();
+    if (!tick.last) tick.last = now;
+    tick.acc += Math.min(100, now - tick.last) / (1000 / 60); tick.last = now;
+    const n = Math.floor(tick.acc); tick.acc -= n; scene.t += n;
+    if (n && !(tick.slow && (tick.skip = !tick.skip))) { const t0 = performance.now(); H.sceneDraw(); tick.slow = performance.now() - t0 > 11; }
     requestAnimationFrame(H.sceneTick);
   };
   H.sceneDraw = function () {

@@ -6,12 +6,13 @@
 // Angles: 0 points down, negative swings forward, positive swings back (as in wren.js).
 (function (SH) {
   const A = SH.actors = { defs: {} };
-  const SS = 2, CW = 120, CH = 104, OX = 60, OY = 92;      // each actor is drawn finer than the world, then laid in
-  let cv = null, mask = null, outc = null;
-  function ensure() {
-    if (cv) return;
-    const mk = () => { const c = document.createElement('canvas'); c.width = CW * SS; c.height = CH * SS; return c; };
-    cv = mk(); mask = mk(); outc = mk();
+  let SS = 2; const CW = 120, CH = 104, OX = 60, OY = 92;      // each actor is drawn finer than the world, then laid in
+  let cv = null, mask = null, outc = null; const sets = {};
+  // how fine: enough for wherever they are drawn (a scene is drawn far larger than the world)
+  function ensure(k) {
+    SS = Math.max(2, Math.min(3, Math.ceil((k || 2) - 0.25)));   // a scene draws people at up to 3x: sharper costs more than a phone can spare
+    const s = sets[SS] || (sets[SS] = (() => { const mk = () => { const c = document.createElement('canvas'); c.width = CW * SS; c.height = CH * SS; return c; }; return [mk(), mk(), mk()]; })());
+    cv = s[0]; mask = s[1]; outc = s[2];
   }
   const shade = (c, k) => SH.shade(c, k);
   const ease = k => { k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k); };
@@ -93,7 +94,7 @@
   A.has = id => !!A.defs[id];
   // Draw actor `n.id` with feet at (x, y). o.talking: they are the one speaking.
   A.draw = function (ctx, n, t, o) {
-    ensure();
+    const sc = n.scale || 1; ensure(Math.abs(ctx.getTransform().a) * sc);
     const D = A.defs[n.id], f = n.facing || 1;
     // which clip: startled (an emote), talking, or idle; eased between so nobody snaps
     let S = D.clips.idle(t, n);
@@ -124,7 +125,7 @@
     const og = outc.getContext('2d'), d = Math.max(1, Math.round(0.7 * SS)); og.clearRect(0, 0, outc.width, outc.height);
     for (const [dx, dy] of [[d, 0], [-d, 0], [0, d], [0, -d], [d, d], [-d, d], [d, -d], [-d, -d]]) og.drawImage(mask, dx, dy);
     og.drawImage(cv, 0, 0);
-    ctx.save(); ctx.translate(o.x, o.y); ctx.scale(turn, 1);
+    ctx.save(); ctx.translate(o.x, o.y); ctx.scale(turn * sc, sc);
     const sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = true;
     ctx.drawImage(outc, -OX, -OY, CW, CH);
     ctx.imageSmoothingEnabled = sm; ctx.restore();

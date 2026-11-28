@@ -28,12 +28,16 @@ link Will has. Hold your phone either way up.
 | 4 | The Spy in the Library | Winged spies, a defense mission inside the city, the bow. | Teased at the end; next in the design doc |
 | 5 to 9 | The Weaver's Cottage, Starfall, The Sisters, Siege of Starhaven, High Lady | See [`DESIGN.md`](DESIGN.md) | Not started |
 
-Between chapters there are **evenings**: choose who to spend the night with (Caelum, Bram, Iris or Thane) for scenes,
+Between chapters there are **evenings**: choose who to spend the night with (Caelum, Garrick, Iris or Thane) for scenes,
 gifts and bond hearts.
 
-## Playtest build: v0.14.0 (Nov 28, 2026)
+## Playtest build: v0.15.0 (Nov 28, 2026)
 
-The newest build: [`releases/v0.14.0/`](releases/v0.14.0/RELEASE-NOTES.md), with `starhaven-v0.14.0-share.zip` to send.
+The newest build: [`releases/v0.15.0/`](releases/v0.15.0/RELEASE-NOTES.md), with `starhaven-v0.15.0-share.zip` to send.
+The places the story goes: every cutscene redrawn for the story of names, six new scenes (her palm, the Square of
+Names, the Ring, the Eclipse's court, the reading hall, the Cartographer), and the flight riders redrawn.
+
+Before it, v0.14.0 ([notes](releases/v0.14.0/RELEASE-NOTES.md)):
 Close up: the camera comes in so everyone is about one and a half times larger.
 
 Before it, v0.13.0 ([notes](releases/v0.13.0/RELEASE-NOTES.md)):

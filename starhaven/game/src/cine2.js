@@ -22,7 +22,8 @@
     }
   }
   function drift(g, t, n, col, up, seed) { for (let i = 0; i < n; i++) { const yy = (rnd(i + seed) * H + t * (0.15 + rnd(i * 3) * 0.3) * (up ? -1 : 1)) % H, y = (yy + H) % H, x = (rnd(i * 2 + seed) * W + Math.sin(t * 0.02 + i) * 9 + W) % W; g.globalAlpha = 0.4 + 0.6 * Math.abs(Math.sin(t * 0.05 + i)); R(g, x, y, i % 3 ? 1 : 2, i % 3 ? 1 : 2, Array.isArray(col) ? col[i % col.length] : col); } g.globalAlpha = 1; }
-  const person = (g, id, x, y, facing, t, extra) => SH.people.draw(g, Object.assign({ id, x, y, facing }, extra), t);
+  // in a scene, people are drawn larger than in play and at the scene's full sharpness: the scenes are their portraits
+  const person = (g, id, x, y, facing, t, extra) => SH.people.draw(g, Object.assign({ id, x, y, facing, scale: 1.4, still: true }, extra), t);
   // a hanging lantern that swings and flickers
   function lantern(g, x, y, t, r) { const sw = Math.sin(t * 0.03 + x) * 1.5, fl = 0.75 + 0.25 * Math.sin(t * 0.21 + x) * Math.sin(t * 0.13); glow(g, x + sw, y, (r || 26) * fl, 'rgba(255,200,120,0.5)'); R(g, x + sw - 2, y - 3, 5, 6, '#ffd27a'); R(g, x + sw - 1, y - 2, 3, 3, '#fff6d8'); R(g, x + sw - 3, y - 4, 7, 1, '#3a2a1e'); }
 
@@ -161,7 +162,19 @@
     layer(g, c, 0.6, () => {   // the back wall: stone, a rack of practice blades, a banner
       for (let y = 0; y < 126; y += 14) for (let x = -30 + (y / 14 % 2) * 14; x < W + 30; x += 28) { R(g, x, y, 27, 13, SH.shade('#2a1a18', 0.8 + rnd(x * 3 + y) * 0.4)); R(g, x, y, 27, 1, 'rgba(255,200,150,0.06)'); }
       R(g, 40, 50, 52, 3, '#3a2a1e'); for (let i = 0; i < 5; i++) { R(g, 46 + i * 10, 30, 2, 46, '#c8d2e2'); R(g, 45 + i * 10, 52, 4, 6, '#5a3e2a'); }
-      R(g, 246, 22, 2, 70, '#16142c'); g.fillStyle = '#7a2a4a'; g.beginPath(); g.moveTo(248, 24); g.lineTo(276, 24); g.lineTo(276, 78); g.lineTo(262, 68); g.lineTo(248, 78); g.fill(); R(g, 260, 38, 3, 14, '#ffd27a'); R(g, 255, 43, 13, 3, '#ffd27a');
+      // the Dusk House's banner: a crescent holding a star, silver on night
+      R(g, 244, 20, 36, 3, '#3a2a1e'); const sw = Math.sin(t * 0.02) * 1.2;
+      g.fillStyle = '#23255e'; g.beginPath(); g.moveTo(248, 23); g.lineTo(276, 23); g.lineTo(276 + sw, 82); g.lineTo(262 + sw, 72); g.lineTo(248 + sw, 82); g.fill();
+      g.fillStyle = 'rgba(0,0,0,0.25)'; g.beginPath(); g.moveTo(268, 23); g.lineTo(276, 23); g.lineTo(276 + sw, 82); g.lineTo(268 + sw, 76); g.fill();
+      g.strokeStyle = '#cfd6ff'; g.lineWidth = 0.8; g.beginPath(); g.moveTo(250, 26); g.lineTo(274, 26); g.lineTo(274 + sw, 78); g.lineTo(262 + sw, 69.5); g.lineTo(250 + sw, 78); g.closePath(); g.stroke();
+      g.fillStyle = '#dfe6ff'; g.beginPath(); g.arc(262, 46, 8, 0, 6.3); g.moveTo(268.5, 42); g.arc(265.5, 42.5, 6.6, 0, 6.3); g.fill('evenodd');
+      C._names.star4(g, 266, 43, 3.6, '#fff6d8'); SH.nameMark(g, 254, 58, 12, 4, '#cfd6ff', 0.7);
+      // the shield wall: every shield here was carried by someone, and has their name on it
+      for (let i = 0; i < 6; i++) { const x = i < 4 ? 30 + i * 24 : 224 + (i - 4) * 76, y = 17;
+        g.fillStyle = '#1a1412'; g.beginPath(); g.arc(x, y + 1, 10, 0, 6.3); g.fill();
+        g.fillStyle = ['#2a2a66', '#3a2a4a', '#23255e', '#2e3a5e', '#2a2a66', '#3a2a4a'][i]; g.beginPath(); g.arc(x, y, 9.5, 0, 6.3); g.fill();
+        g.strokeStyle = '#8a8aa8'; g.lineWidth = 1.2; g.stroke(); g.fillStyle = 'rgba(255,200,150,0.18)'; g.beginPath(); g.arc(x - 2, y - 2, 7, Math.PI, Math.PI * 1.6); g.lineTo(x - 2, y - 2); g.fill();
+        g.fillStyle = '#b8bcd8'; g.beginPath(); g.arc(x, y, 2.4, 0, 6.3); g.fill(); SH.nameMark(g, x - 7, y + 3, i * 17 + 3, 3, '#dfe6ff', 0.55); }
       glow(g, 160, 104, 150 * fl, 'rgba(255,150,70,0.32)');
     });
     layer(g, c, 0.85, () => {   // the hearth and its fire

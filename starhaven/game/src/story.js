@@ -317,6 +317,7 @@
       { if: "wood", then: [["narr", "The fire is high, and nobody has to look at the chairs."]] },
       { if: "wolfKilled", then: [["nessa", "A wolf pelt. That's a winter coat for Lissa. Good."], ["narr", "Lissa does not look at it."]] },
       { if: "rabbitAte", then: [["nessa", "There's fur on your sleeve. I'm glad one of us ate today."], { do: "bond", who: "nessa", pts: -5, why: "She said she was glad. She wasn't only glad." }] },
+      { do: "art", id: "palm", title: "The word" },
       ["narr", "When Wren washes, a word stays on her palm, written in a hand she has never seen, in letters that are not letters. It will not scrub off."],
       ["nessa", "Wren. What did you shoot?"],
       { do: "art", id: "square", title: "Before dawn" },
@@ -396,7 +397,7 @@
       { do: "meet", who: "caelum" },
       ["caelum", "Wren."],
       ["narr", "He says it once, quietly, and for the first time since the Stair she remembers what it sounds like. His own name curls round her wrist in tiny letters of stars. The debt is made."],
-      { do: "art", id: "thorns", title: "The Eclipse" },
+      { do: "art", id: "court", title: "The Eclipse's court" },
       ["queen", "Three trials, little huntress. The Weighing, the Climb, and the Dark. Win them all, and I let your Dawn lord go."],
       ["queen", "Lose one, and you both stay in my Umbra forever."],
     ],
@@ -687,6 +688,7 @@
 
     // ======================================================== Chapter 2: The Five
     ring_start: [
+      { do: 'art', id: 'ring', title: 'The Training Ring' },
       ['bram', 'So you\'re the huntress who walked out of the Umbra. I\'m Garrick. I run the Training Ring.'],
       { do: 'meet', who: 'bram' },
       ['bram', 'Half the Dawn House wants your head for running off with our Lord. Or him running off with you. The songs disagree.'],
@@ -699,6 +701,7 @@
           ['bram', 'Constantly. It\'s unbearable. Please hit something so he\'ll stop.'],
         ] },
       ] },
+      { do: 'art', id: null },
       ['bram', 'Go hit the dummy. Three cuts in a row, and make the last one count.'],
       { do: 'goal', id: 'combo' },
     ],
@@ -1084,10 +1087,12 @@
     ],
     lib4_shadow: [
       { do: 'flag', name: 'shadowmet' },
+      { do: 'art', id: 'hall', title: 'The reading hall' },
       ['narr', 'The reading hall is a dome of glass and stars. Something hangs from the highest gallery like a folded coat. Then it opens.'],
       ['caelum', 'That isn\'t a creature. It\'s a spymaster\'s shadow, cut loose and sent. The Iron King has always liked to work from far away.'],
       ['wren', 'Can it be killed?'],
       ['caelum', 'Shoot it until its wings give out. Then make sure it doesn\'t get up.'],
+      { do: 'art', id: null },
       { do: 'close', id: 'stackgate' },
       { do: 'boss' },
     ],
@@ -1099,7 +1104,8 @@
     ],
     lib4_end: [
       { do: 'flag', name: 'shadow' },
-      { do: 'art', id: 'library', title: 'The reading hall' },
+      { do: 'art', id: 'hall', title: 'The reading hall' },
+      { do: 'cue', name: 'letter' },
       ['narr', 'The Shadow comes apart like smoke in a draft. Where it fell lies a folded letter, and a seal pressed in gold wax: a sunburst.'],
       ['wren', 'That is the Dawn House\'s seal.'],
       ['thane', '"She will be at the Library at first light. Take the maps. Leave her to me." No name. There doesn\'t need to be one.'],
@@ -1189,6 +1195,7 @@
       { if: 'sketchbook', then: [['narr', 'On the sill of the Rooftop House a sketchbook lies open. The newest page is not the Umbra. It is the Library, with every book back in its place.']] },
       { if: 'cat', then: [['narr', 'On Mirelle\'s step, a black cat watches the sky over the Library, and does not blink.']] },
       ['narr', 'In the Library, Thane has pinned the letter to the wall and drawn a circle around one word: Cartographer.'],
+      { do: 'art', id: 'cartographer', title: 'A house nobody finds twice' },
       ['narr', 'Across the sea, in a house nobody finds twice, a pen stops. Something has noticed a star it did not draw.'],
       { do: 'end' },
     ],

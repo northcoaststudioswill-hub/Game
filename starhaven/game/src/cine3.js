@@ -16,6 +16,32 @@
       for (let k = 0; k < 4; k++) { const ty = base - h * 0.2 - k * h * 0.2, tw = (h * 0.24) * (1 - k * 0.2); g.fillStyle = col; g.beginPath(); g.moveTo(x, ty - h * 0.3); g.lineTo(x - tw, ty); g.lineTo(x + tw, ty); g.fill(); if (snowCol) { g.fillStyle = snowCol; g.beginPath(); g.moveTo(x, ty - h * 0.3); g.lineTo(x - tw * 0.7, ty - 2); g.lineTo(x - tw * 0.2, ty - h * 0.14); g.fill(); } }
       R(g, x - 1, base - h * 0.2, 3, h * 0.2, col); }
   }
+  // ---- names, drawn: a House's sign, a ring of its name in the sky's script, and a name written along a curve
+  const HOUSES = [['flame', '#ff9a5a'], ['frost', '#bfe8ff'], ['dusk', '#b9a8ff'], ['dawn', '#ffd27a'], ['tide', '#7ad8d0'], ['thorn', '#9ad07a'], ['wind', '#eef0ff']];
+  function houseSign(g, kind, x, y, r, col) {
+    g.save(); g.translate(x, y); g.strokeStyle = col; g.fillStyle = col; g.lineWidth = 0.9; g.lineCap = 'round'; g.beginPath();
+    if (kind === 'flame') { g.moveTo(0, -r); g.quadraticCurveTo(r * 0.8, -r * 0.1, r * 0.45, r * 0.6); g.quadraticCurveTo(0, r, -r * 0.45, r * 0.6); g.quadraticCurveTo(-r * 0.8, -r * 0.1, 0, -r); g.fill(); }
+    else if (kind === 'frost') { for (let i = 0; i < 3; i++) { const a = i * Math.PI / 3; g.moveTo(Math.cos(a) * r, Math.sin(a) * r); g.lineTo(-Math.cos(a) * r, -Math.sin(a) * r); } g.stroke(); }
+    else if (kind === 'dusk') { g.arc(0, 0, r * 0.8, 0, 6.3); g.moveTo(r * 0.95, -r * 0.2); g.arc(r * 0.3, -r * 0.2, r * 0.65, 0, 6.3); g.fill('evenodd'); star4(g, r * 0.5, -r * 0.3, r * 0.42, col); }
+    else if (kind === 'dawn') { g.arc(0, r * 0.3, r * 0.5, Math.PI, 0); g.fill(); g.beginPath(); for (let i = 0; i < 5; i++) { const a = Math.PI + (i + 0.5) * Math.PI / 5; g.moveTo(Math.cos(a) * r * 0.7, r * 0.3 + Math.sin(a) * r * 0.7); g.lineTo(Math.cos(a) * r, r * 0.3 + Math.sin(a) * r); } g.stroke(); }
+    else if (kind === 'tide') { for (let k = 0; k < 2; k++) { const yy = -r * 0.3 + k * r * 0.6; g.moveTo(-r, yy); g.quadraticCurveTo(-r / 2, yy - r * 0.4, 0, yy); g.quadraticCurveTo(r / 2, yy + r * 0.4, r, yy); } g.stroke(); }
+    else if (kind === 'thorn') { g.moveTo(-r * 0.3, r); g.quadraticCurveTo(r * 0.3, 0, -r * 0.1, -r); for (let k = 0; k < 3; k++) { const yy = r * 0.6 - k * r * 0.65, xx = (k % 2 ? 1 : -1) * 0.1 * r; g.moveTo(xx, yy); g.lineTo(xx + (k % 2 ? r * 0.5 : -r * 0.5), yy - r * 0.2); } g.stroke(); }
+    else { for (let a = 0; a < 9; a += 0.3) { const rr = r * a / 9; a ? g.lineTo(Math.cos(a) * rr, Math.sin(a) * rr) : g.moveTo(0, 0); } g.stroke(); }
+    g.restore();
+  }
+  function star4(g, x, y, r, col) { g.fillStyle = col; g.beginPath(); g.moveTo(x, y - r); g.quadraticCurveTo(x, y, x + r, y); g.quadraticCurveTo(x, y, x, y + r); g.quadraticCurveTo(x, y, x - r, y); g.quadraticCurveTo(x, y, x, y - r); g.fill(); }
+  // a name in a ring: n glyphs round a circle, turning slowly
+  function glyphRing(g, x, y, r, n, seed, col, sc, turn) {
+    for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + (turn || 0); g.save(); g.translate(x + Math.cos(a) * r, y + Math.sin(a) * r); g.rotate(a + Math.PI / 2); SH.glyph(g, -2 * sc, -3 * sc, seed + i * 7, col, sc); g.restore(); }
+  }
+  // a name written along a quadratic curve, its letters flowing from a to b (flow 0..1 per letter)
+  function glyphFlow(g, ax, ay, cx, cy, bx, by, n, seed, col, sc, t, speed, alpha) {
+    for (let i = 0; i < n; i++) { const k = ((i / n) + t * (speed || 0.004)) % 1, u = 1 - k, x = u * u * ax + 2 * u * k * cx + k * k * bx, y = u * u * ay + 2 * u * k * cy + k * k * by;
+      g.globalAlpha = Math.sin(k * Math.PI) * (alpha == null ? 1 : alpha); SH.glyph(g, x - 2 * sc, y - 3 * sc, seed + i * 7, col, sc); }
+    g.globalAlpha = 1;
+  }
+  C._names = { HOUSES, houseSign, star4, glyphRing, glyphFlow };
+
   // the low star, drawn for the screen: a ball of white light trailing a veil. fall 0..1: it drops into the snow and goes out
   function stag(g, x, y, fall, t) {
     g.save(); g.translate(x, y - 26 + fall * 22);
@@ -143,12 +169,17 @@
     layer(g, c, 0.5, () => {   // the Horizon: not stone, a standing curtain of light across the whole world
       for (let x = 150; x < W + 30; x += 3) { const h = 118 + Math.sin(x * 0.07 + t * 0.02) * 4, a = 0.10 + 0.08 * Math.sin(x * 0.19 + t * 0.03); g.fillStyle = 'rgba(' + (x % 9 < 3 ? '160,255,220' : x % 9 < 6 ? '190,170,255' : '255,180,220') + ',' + a + ')'; g.fillRect(x, 124 - h, 3, h); }
       const ag = g.createLinearGradient(150, 0, 210, 0); ag.addColorStop(0, 'rgba(255,255,255,0)'); ag.addColorStop(1, 'rgba(255,255,255,0.10)'); g.fillStyle = ag; g.fillRect(150, 0, 60, 124);
-      glow(g, 226, 100, 46 + Math.sin(t * 0.04) * 4, 'rgba(255,246,216,0.55)'); g.fillStyle = 'rgba(255,246,216,0.7)'; g.beginPath(); g.moveTo(214, 124); g.lineTo(214, 96); g.quadraticCurveTo(226, 78, 238, 96); g.lineTo(238, 124); g.fill();   // the door in it
+      glow(g, 250, 60, 60 + Math.sin(t * 0.04) * 4, 'rgba(255,246,216,0.4)');
+      for (let i = 0; i < 16; i++) {   // the white Stair: stone that never takes the snow, climbing into the curtain until the curtain has it
+        const x = 168 + i * 7, y = 124 - i * 5.2, a = Math.max(0, 1 - i / 17);
+        g.globalAlpha = a; R(g, x, y - 5, 12, 5, '#eef0fb'); R(g, x, y - 5, 12, 1, '#ffffff'); R(g, x, y - 1, 12, 1, '#aab6da'); if (i % 3 === 0) SH.nameMark(g, x + 2, y - 4, i + 70, 2, 'rgba(120,130,190,0.7)', 0.5);
+      }
+      g.globalAlpha = 1;
+      const st = Math.min(13, t * 0.045), sx = 168 + st * 7 + 6, sy = 124 - st * 5.2 - 5; C._mare(g, sx, sy, 0.55 + (1 - st / 13) * 0.15, t, true);   // the mare of morning, climbing, the two of them on her back
     });
     layer(g, c, 1, () => {
       g.fillStyle = '#dfe6fb'; g.beginPath(); g.moveTo(-30, 128); g.quadraticCurveTo(150, 118, 350, 126); g.lineTo(350, 150); g.lineTo(-30, 150); g.fill();
-      for (let i = 0; i < 14; i++) R(g, 30 + i * 8, 131 + (i % 2) * 2, 3, 1, '#aab6da');   // two sets of footprints, going one way
-      const wx = 104 + walk; person(g, 'rowan', wx + 34, 133, 1, t); person(g, 'wren', wx, 134, t % 420 > 300 ? -1 : 1, t);   // she looks back once
+      for (let i = 0; i < 18; i++) { const x = 10 + i * 9, y = 131 + (i % 2) * 2 - i * 0.2; R(g, x, y, 3, 1, '#aab6da'); g.globalAlpha = 0.5 * (i / 18); R(g, x, y - 1, 3, 1, '#fff6d8'); g.globalAlpha = 1; }   // hoofprints in the snow, still faintly warm, going one way
     });
     drift(g, t, 26, ['#ffffff', '#cfd6ff'], false, 4);
     layer(g, c, 1.8, () => { g.fillStyle = '#070a1a'; g.beginPath(); g.moveTo(-40, 150); g.lineTo(-40, 92); g.lineTo(-10, 60); g.lineTo(6, 100); g.lineTo(28, 150); g.fill(); g.fillStyle = '#dfe6fb'; g.beginPath(); g.moveTo(-10, 60); g.lineTo(-22, 80); g.lineTo(-8, 74); g.lineTo(2, 88); g.fill(); });
@@ -166,12 +197,12 @@
     layer(g, c, 1, () => {
       R(g, -30, 128, W + 60, 30, '#08070e'); R(g, -30, 128, W + 60, 1, '#3a3266'); R(g, 124, 122, 76, 8, '#1a1626'); R(g, 124, 122, 76, 1, '#6a5aa8');   // the slab
       glow(g, 160, 112 - up * 22, 30 + light * 120, 'rgba(255,246,216,' + (0.18 + light * 0.6) + ')');
-      if (light > 0) { g.save(); g.translate(160, 108 - up * 22); g.rotate(t * 0.004); for (let i = 0; i < 16; i++) { g.rotate(Math.PI / 8); g.fillStyle = 'rgba(255,224,150,' + 0.12 * light + ')'; g.beginPath(); g.moveTo(0, 0); g.lineTo(-6, -220 * light); g.lineTo(6, -220 * light); g.fill(); } g.restore(); }
+      if (light > 0) { const cy = 104 - up * 22; g.globalAlpha = light; glyphRing(g, 160, cy, 22 + light * 12, 14, 401, '#ffe9a8', 0.8, t * 0.006); g.globalAlpha = light * 0.6; glyphRing(g, 160, cy, 42 + light * 26, 22, 433, '#c8b8ff', 0.7, -t * 0.004); g.globalAlpha = 1; }   // his name, round her as it settles: half of it stays
       // Wren: lying on the slab, then lifted upright by the light
       g.save(); g.translate(160, 122 - up * 16); g.rotate(-Math.PI / 2 * (1 - up)); person(g, 'wren', 0, up < 1 ? 0 : 0, 1, up > 0.9 ? t : 0); g.restore();
       person(g, 'caelum', 214, 134, -1, t, r > 30 && r < 140 ? { emote: { e: '!', t: 30 } } : null);
-      if (r < 0) { glow(g, 196, 104, 14, 'rgba(200,184,255,0.7)'); for (let q = 0; q < 6; q++) { const k = ((t * 0.012 + q / 6) % 1); R(g, 196 - k * 34, 104 + k * 10 - Math.sin(k * 3.14) * 10, 2, 2, q % 2 ? '#c8b8ff' : '#fff6d8'); } }   // his own star, leaving his hands for her
-      else { const pk = 0.5 + 0.4 * Math.sin(t * 0.08); g.strokeStyle = 'rgba(255,210,122,' + pk * light + ')'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(164, 106 - up * 22); g.quadraticCurveTo(188, 92, 210, 108); g.stroke(); }   // the Tether, pulled taut
+      if (r < 0) { glow(g, 198, 100, 14, 'rgba(200,184,255,0.7)'); glyphFlow(g, 198, 100, 182, 76, 160, 116, 9, 401, '#fff6d8', 0.9, t, 0.006); }   // his true name, spoken over her: it leaves him letter by letter
+      else glyphFlow(g, 198, 100, 186, 82 - up * 10, 164, 104 - up * 22, 7, 401, '#ffd27a', 0.75, t, 0.003, light * (0.6 + 0.3 * Math.sin(t * 0.08)));   // the half he kept and the half she has, still written to each other
       if (light > 0) for (let i = 0; i < 40; i++) { const a = rnd(i) * 6.283, k = ((r * 0.012 + rnd(i * 3)) % 1); R(g, 160 + Math.cos(a) * k * 170, 104 - up * 22 + Math.sin(a) * k * 100, 2, 2, i % 2 ? '#ffd27a' : '#fff6d8'); }
     });
     layer(g, c, 1.8, () => { g.fillStyle = '#030208'; g.beginPath(); g.moveTo(-40, 150); g.lineTo(-40, 70); g.quadraticCurveTo(0, 96, 22, 150); g.fill(); g.beginPath(); g.moveTo(350, 150); g.lineTo(350, 84); g.quadraticCurveTo(310, 100, 292, 150); g.fill(); });
@@ -290,6 +321,17 @@
     sky(g, ['#04030a', '#0e0b1e', '#1e1838', '#3a2e5e']);
     layer(g, c, 0.05, () => { glow(g, 248, 36, 46, 'rgba(255,246,216,0.8)'); g.fillStyle = '#000000'; g.beginPath(); g.arc(250, 36, 15, 0, 6.3); g.fill(); g.strokeStyle = 'rgba(255,246,216,0.9)'; g.lineWidth = 1; g.beginPath(); g.arc(250, 36, 15.5, 0, 6.3); g.stroke(); });   // the eclipse itself
     layer(g, c, 0.05, () => { glow(g, 160, 96, 110, 'rgba(150,120,255,0.35)'); for (let i = 0; i < 30; i++) { g.globalAlpha = 0.3 + 0.4 * Math.abs(Math.sin(t * 0.02 + i)); R(g, rnd(i + 2) * W, rnd(i * 3) * 60, 1, 1, '#d8d0ff'); } g.globalAlpha = 1; });
+    layer(g, c, 0.08, () => {   // the seven Houses, written across the sky; she unwrites them one at a time. Dusk only dims: she never found it
+      HOUSES.forEach(([kind, col], i) => {
+        const x = 26 + i * 32, y = 60 - Math.sin(i / 6 * Math.PI) * 32, e = ease((t - 18 - i * 24) / 46), dusk = kind === 'dusk', a = dusk ? 1 - e * 0.7 : 1 - e;
+        if (a > 0.02) { g.globalAlpha = a * 0.5; glow(g, x, y, 22, 'rgba(255,246,216,0.25)'); g.globalAlpha = a;
+          g.strokeStyle = col; g.lineWidth = 0.6; g.beginPath(); g.arc(x, y, 10, 0, 6.3); g.stroke(); houseSign(g, kind, x, y, 5.5, col); glyphRing(g, x, y, 14, 9, i * 53 + 5, col, 0.6, t * 0.004 * (i % 2 ? 1 : -1)); }
+        if (!dusk && e > 0 && e < 1) for (let q = 0; q < 12; q++) {   // its letters, pulled loose and drawn into the dark
+          const k = Math.min(1, e * 1.4 - rnd(q + i * 13) * 0.4); if (k <= 0) continue; const sa = q / 12 * 6.283, sx = x + Math.cos(sa) * 14, sy = y + Math.sin(sa) * 14;
+          g.globalAlpha = (1 - k) * 0.9; SH.glyph(g, sx + (250 - sx) * k + Math.sin(k * 7 + q) * 6, sy + (36 - sy) * k, i * 53 + q * 7, col, 0.6 * (1 - k * 0.6)); }
+        g.globalAlpha = 1;
+      });
+    });
     layer(g, c, 0.2, () => {   // the mountain, hollow, with one lit window near the top: hers
       g.fillStyle = '#0c0a18'; g.beginPath(); g.moveTo(40, 124); g.lineTo(120, 52); g.lineTo(146, 66); g.lineTo(170, 22); g.lineTo(198, 60); g.lineTo(226, 48); g.lineTo(290, 124); g.fill();
       g.fillStyle = '#16122a'; g.beginPath(); g.moveTo(170, 22); g.lineTo(198, 60); g.lineTo(186, 74); g.lineTo(176, 52); g.fill();
@@ -338,7 +380,7 @@
         for (let q = 0; q < 10; q++) { const kk = q / 10; g.globalAlpha = k * (1 - kk) * 0.6; g.fillStyle = q % 2 ? '#3a2a6a' : '#1c1838'; g.beginPath(); g.ellipse(206 + kk * 50, 96 - kk * 60, 12 * (1 - kk * 0.6), 6, -0.9, 0, 6.3); g.fill(); }   // the streak he fell along
         g.globalAlpha = k;
         person(g, 'caelum', 206, 138, -1, t);
-        g.globalAlpha = k * (0.5 + 0.3 * Math.sin(t * 0.06)); g.strokeStyle = '#ffd27a'; g.beginPath(); g.moveTo(112, 116); g.bezierCurveTo(140, 100, 176, 124, 200, 112); g.stroke();   // the thread, though she cannot feel it yet
+        g.globalAlpha = k; glyphRing(g, 110, 118, 7, 7, 401, '#ffd27a', 0.5, t * 0.01); glyphFlow(g, 200, 106, 156, 92, 114, 116, 6, 401, '#ffd27a', 0.6, t, 0.003, k * (0.5 + 0.3 * Math.sin(t * 0.06)));   // his name, written round her wrist to keep hers from going out
         g.globalAlpha = 1;
       }
     });
