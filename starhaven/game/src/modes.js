@@ -73,7 +73,7 @@
     [1480, 'caelum', 'Storm over the border. Hold tight, and steer us through the gaps.'],
     [1900, 'wren', 'The pull in my chest. It stopped.'],
     [2100, 'caelum', 'That is because you are finally going the right way.'],
-    [2360, 'caelum', 'There. Do you see the lights? Starhaven.'],
+    [2360, 'caelum', 'There. Do you see the spires? Starhaven.'],
   ];
   // The same way of seeing, a different night: Rowan's mare through the winter pines, to the Horizon and up the Stair. { variant: 'wall' }
   const RD = { frames: 1700 };
@@ -211,9 +211,9 @@
       }
       if (s.flash > 30) { ctx.fillStyle = 'rgba(255,80,110,' + ((s.flash - 30) / 25) + ')'; ctx.fillRect(0, 0, vw, VH); }
       // what to do, and how it's going
-      SH.ptext(ctx, (wall ? 'WISPS ' : 'STARLIGHT ') + s.stars, 12, 12, '#ffd27a', 2, '#0a0818');
+      SH.ptext(ctx, (wall ? 'WISPS ' : 'STARDUST ') + s.stars, 12, 12, '#ffd27a', 2, '#0a0818');
       if (wall && t > FL.frames - 110) { ctx.fillStyle = 'rgba(255,250,240,' + Math.min(1, (t - (FL.frames - 110)) / 80) + ')'; ctx.fillRect(0, 0, vw, VH); }   // through the Horizon
-      if (t < 260) plate(ctx, wall ? 'STEER WITH THE STICK. GATHER THE WISPS. LEAN ROUND THE PINES.' : 'STEER WITH THE STICK. GATHER STARLIGHT. LEAN AWAY FROM ARROWS.', vw, 34, '#fff6d8');
+      if (t < 260) plate(ctx, wall ? 'STEER WITH THE STICK. GATHER THE WISPS. LEAN ROUND THE PINES.' : 'STEER WITH THE STICK. GATHER STARDUST. LEAN AWAY FROM ARROWS.', vw, 34, '#fff6d8');
       const left = Math.max(0, 1 - k); ctx.fillStyle = '#0a0818'; ctx.fillRect(vw - 112, 12, 100, 7); ctx.fillStyle = '#b9a8ff'; ctx.fillRect(vw - 111, 13, 98 * (1 - left), 5); SH.ptext(ctx, wall ? 'THE HORIZON' : 'STARHAVEN', vw - 112, 23, '#b9a8ff', 1);
     },
   };
@@ -283,9 +283,9 @@
   // The square is a flat place seen in depth: the ground runs away from the eye to the house fronts at the back, and
   // everyone on it is drawn larger the nearer they stand. s.x runs 0..420 across; s.y runs 96 (far) to 300 (near).
   const SQ_LORE = [
-    { id: 'sq_lamp', x: 210, y: 150, label: 'THE FIRST LAMP', text: 'The First Lamp. Lit the night the city was hidden, and never out since. Everyone who lives here has touched it once: the brass is worn gold at the height of a child\'s hand.' },
-    { id: 'sq_names', x: 112, y: 214, label: 'THE STONE OF NAMES', text: 'The Stone of Names. Everyone Starhaven lost to the Eclipse, cut small so they all fit. Someone leaves fresh bread at the foot of it every evening.' },
-    { id: 'sq_well', x: 316, y: 214, label: 'THE STAR WELL', text: 'The Star Well. You drop a coin and say what you would give up, not what you want. Iris says it has never been wrong. Bram says it is a hole with water in it.' },
+    { id: 'sq_lamp', x: 210, y: 150, label: 'THE FOUNDING STONE', text: 'The Founding Stone. STARHAVEN, cut deep the night the city was hidden, and every child\'s name since in smaller letters round it. The stone is worn smooth at the height of a child\'s hand.' },
+    { id: 'sq_names', x: 112, y: 214, label: 'THE WALL OF THE FALLEN', text: 'The Wall of the Fallen. Everyone Starhaven lost to the Eclipse, cut small so they all fit. Someone leaves fresh bread at the foot of it every evening.' },
+    { id: 'sq_well', x: 316, y: 214, label: 'THE STAR WELL', text: 'The Star Well. You drop a coin and say what you would give up, not what you want. Iris says it has never been wrong. Garrick says it is a hole with water in it.' },
   ];
   MODES.city = {
     skippable: false,
@@ -297,7 +297,7 @@
     autoResult: () => (SH.test && SH.test.choice) || 0,
     report: s => ({ x: s.x, y: s.y, near: s.near, lore: s.lore, read: Object.keys(s.read), spots: s.spots.map(p => ({ who: p.who, x: p.x, y: p.y })) }),
     step(s, input, c) {
-      if (c.t === 30) say('wren', 'The whole square is lit. I could go anywhere tonight. Or just look around first.', 200);
+      if (c.t === 30) say('wren', 'The whole square is out tonight. I could go anywhere. Or just look around first.', 200);
       if (s.pick >= 0) { if (++s.pickT > 40) M.end(s.pick); return; }
       const ax = (input.held.right ? 1 : 0) - (input.held.left ? 1 : 0), ay = (input.held.down ? 1 : 0) - (input.held.up ? 1 : 0), n = Math.hypot(ax, ay) || 1;
       const nx = s.x + ax / n * 2.1, ny = s.y + ay / n * 1.9;
@@ -361,13 +361,12 @@
       const things = [];
       const sprite = (x, y, fn) => things.push({ y, draw() { const p = pr(x, y), k = p[2] * 1.75; ctx.save(); ctx.translate(Math.round(p[0]), Math.round(p[1])); ctx.scale(k, k); fn(p); ctx.restore(); } });
       const shadow = (rx) => { ctx.fillStyle = 'rgba(0,0,0,0.4)'; ctx.beginPath(); ctx.ellipse(0, 0, rx, rx * 0.3, 0, 0, 6.3); ctx.fill(); };
-      sprite(210, 150, p => {   // the First Lamp: a brass post on a stepped plinth, older than anything round it
+      sprite(210, 150, p => {   // the Founding Stone, on a stepped plinth
         shadow(22); ctx.fillStyle = '#3a3470'; ctx.fillRect(-16, -6, 32, 6); ctx.fillStyle = '#4a4488'; ctx.fillRect(-12, -11, 24, 5); ctx.fillStyle = '#5a54a0'; ctx.fillRect(-12, -11, 24, 1);
-        ctx.fillStyle = '#8a6a2a'; ctx.fillRect(-2, -58, 4, 47); ctx.fillStyle = '#e8c070'; ctx.fillRect(-2, -30, 4, 6); ctx.fillStyle = '#c8a050'; ctx.fillRect(-7, -60, 14, 3);
-        const fl = 0.85 + 0.15 * Math.sin(t * 0.2) * Math.sin(t * 0.07); glow(0, -68, 46 * fl, 'rgba(255,220,150,0.75)'); ctx.fillStyle = '#ffd27a'; ctx.fillRect(-5, -74, 10, 13); ctx.fillStyle = '#fff6d8'; ctx.fillRect(-2, -71, 4, 7); ctx.fillStyle = '#8a6a2a'; ctx.fillRect(-6, -76, 12, 2);
-        for (let i = 0; i < 4; i++) { const a = t * 0.02 + i * 1.6, r = 14 + Math.sin(t * 0.05 + i) * 4; ctx.fillStyle = 'rgba(255,230,160,0.8)'; ctx.fillRect(Math.cos(a) * r, -68 + Math.sin(a) * r * 0.6, 1, 1); }   // moths
+        ctx.fillStyle = '#dfe2ee'; ctx.fillRect(-11, -52, 22, 41); ctx.fillStyle = '#ffffff'; ctx.fillRect(-11, -52, 22, 2); ctx.fillStyle = '#b8bcd0'; ctx.fillRect(7, -50, 4, 39);   // the Founding Stone: white, older than anything round it
+        ctx.fillStyle = '#8a6a2a'; ctx.fillRect(-8, -46, 16, 3); for (let r = 0; r < 10; r++) { ctx.fillStyle = '#9aa0b8'; ctx.fillRect(-8 + (r % 3), -40 + r * 3, 14 - (r % 4) * 2, 1); }   // STARHAVEN, and every name since
       });
-      sprite(112, 214, () => {   // the Stone of Names, with the bread somebody always leaves
+      sprite(112, 214, () => {   // the Wall of the Fallen, with the bread somebody always leaves
         shadow(14); ctx.fillStyle = '#4a4668'; ctx.fillRect(-9, -34, 18, 34); ctx.fillStyle = '#5c5880'; ctx.fillRect(-9, -34, 18, 2); ctx.fillStyle = '#4a4668'; ctx.beginPath(); ctx.arc(0, -34, 9, Math.PI, 0); ctx.fill();
         ctx.fillStyle = '#2a2644'; for (let r = 0; r < 9; r++) ctx.fillRect(-6 + (r % 2), -30 + r * 3, 11 - (r % 3), 1);
         ctx.fillStyle = '#c89a5a'; ctx.fillRect(-13, -4, 7, 4); ctx.fillStyle = '#e8c070'; ctx.fillRect(-13, -4, 7, 1); ctx.fillStyle = '#fff6d8'; ctx.fillRect(8, -7, 2, 7); glow(9, -9, 8, 'rgba(255,210,122,0.6)'); ctx.fillStyle = '#ffb057'; ctx.fillRect(8, -9, 2, 2);
@@ -399,7 +398,7 @@
       { const lx = 40 + Math.sin(t * 0.02) * 3; ctx.strokeStyle = '#04030c'; ctx.beginPath(); ctx.moveTo(36, 0); ctx.lineTo(lx, 44); ctx.stroke(); glow(lx, 54, 44, 'rgba(255,200,120,0.4)'); ctx.fillStyle = '#ffd27a'; ctx.fillRect(lx - 6, 44, 12, 16); ctx.fillStyle = '#fff6d8'; ctx.fillRect(lx - 2, 48, 4, 8); ctx.fillStyle = '#04030c'; ctx.fillRect(lx - 7, 42, 14, 3); ctx.fillRect(lx - 7, 59, 14, 2); }
       for (let i = 0; i < 16; i++) { const px = ((i * 97 + t * (0.3 + i % 3 * 0.15)) % (vw + 40)) - 20, py = ((i * 53 + t * 0.2 + Math.sin(t * 0.02 + i) * 14) % VH + VH) % VH; ctx.globalAlpha = 0.5; ctx.fillStyle = i % 2 ? '#c8b8ff' : '#fff6d8'; ctx.fillRect(px, py, 2, 2); } ctx.globalAlpha = 1;
       const vg = ctx.createRadialGradient(cx, VH * 0.6, 120, cx, VH * 0.6, vw * 0.66); vg.addColorStop(0, 'rgba(4,4,16,0)'); vg.addColorStop(1, 'rgba(4,4,16,0.7)'); ctx.fillStyle = vg; ctx.fillRect(0, 0, vw, VH);
-      plate(ctx, c.opts.title || 'THE LAMP SQUARE', vw, 8, '#ffd27a');
+      plate(ctx, c.opts.title || 'THE SQUARE OF NAMES', vw, 8, '#ffd27a');
       if (cap.t <= 0) {
         if (s.near >= 0 && s.pick < 0) plate(ctx, 'SPEND THE EVENING ' + s.spots[s.near].label.toUpperCase() + '  -  PRESS JUMP', vw, VH - 26, '#fff6d8');
         else if (s.lore >= 0 && s.pick < 0) plate(ctx, SQ_LORE[s.lore].label + '  -  PRESS JUMP TO LOOK', vw, VH - 26, '#ffd27a');

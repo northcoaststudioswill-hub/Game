@@ -101,7 +101,7 @@
       { x0: 76, x1: 80, text: 'Rowan. {TALK} to him through the bars.', until: 'd_rowan' },
       { x0: 80, x1: 85, text: 'Black glass cuts. Jump over it. Her glasslings are waiting on the far side.' },
       { x0: 86, x1: 92, text: 'The Eclipse\'s glasslings. Break them with {ATTACK}. They glow before they lunge: step back, then cut.', until: 'maze' },
-      { x0: 88, x1: 94, text: 'The last trial is just ahead, and there is no way back. {LEFT} Starlight still behind you.', until: 'maze', motesLeft: true },
+      { x0: 88, x1: 94, text: 'The last trial is just ahead, and there is no way back. {LEFT} Stardust still behind you.', until: 'maze', motesLeft: true },
       { x0: 94, x1: 104, text: 'RUN. Keep moving right and jump the gaps.' },
     ],
     triggers: [
@@ -151,7 +151,7 @@
       ['oneway', 97, 101, 12],          // a balcony,
       ['oneway', 101, 104, 10],         // and the eave, level with the roof: three easy steps up
       ['oneway', 86, 90, 12],           // an awning: something is sitting on it
-      ['oneway', 57, 60, 13], ['oneway', 63, 66, 11],   // balconies, each with a dark street lamp to light
+      ['oneway', 57, 60, 13], ['oneway', 63, 66, 11],   // balconies, each with a door whose name was scraped off
       ['oneway', 76, 79, 13], ['oneway', 80, 83, 10],
       ['solid', 104, 118, 10, 16],      // the Rooftop House
       ['solid', 118, 122, 0, 20],
@@ -159,8 +159,8 @@
     hints: [
       { x0: 3, x1: 14, text: 'Caelum will meet you up the road.' },
       { x0: 90, x1: 104, text: 'Crates, balcony, eave: three jumps up to the roof.', flag: 'painted' },
-      { x0: 54, x1: 68, text: 'The street lamps are dark. Climb the balconies and touch each lamp to light it. Four on this street.', flag: 'arrive', until: 'lamps4' },
-      { x0: 75, x1: 85, text: 'Two more lamps up on these balconies.', flag: 'arrive', until: 'lamps4' },
+      { x0: 54, x1: 68, text: 'The names have been scraped off these doors. Climb the balconies and touch each bare plaque to paint the name back. Four on this street.', flag: 'arrive', until: 'lamps4' },
+      { x0: 75, x1: 85, text: 'Two more bare doors up on these balconies.', flag: 'arrive', until: 'lamps4' },
     ],
     triggers: [
       { x: 4, script: 'ashes_start' },
@@ -192,7 +192,7 @@
     shapes: [
       ['solid', 0, 2, 0, 20],
       ['ground', 2, 41, 16],
-      ['ground', 41, 60, 16],           // Bram's thorn pit
+      ['ground', 41, 60, 16],           // Garrick's thorn pit
       ['thorns', 42, 59, 16],             // sunk into the floor: you fall in, you cannot walk into them
       ['oneway', 47, 49, 14],            // somewhere to land between buds
       ['oneway', 52, 54, 14],
@@ -205,7 +205,7 @@
       { x0: 14, x1: 32, text: 'Rising strike: {UPSTRIKE}, next to the dummy.', flag: 'combo1', until: 'rise' },
       { x0: 14, x1: 32, text: 'Dash strike: {DASH} toward the dummy, then {ATTACK} while you are still moving.', flag: 'rise', until: 'lunge' },
       { x0: 14, x1: 32, text: 'Guard: stand beside the dummy, face it, and {GUARD} when it says "swinging".', flag: 'lunge', until: 'guard' },
-      { x0: 26, x1: 36, text: 'Bram\'s rings are for your daggers (Wren has no bow here). Cut all three: the low one from the ground, the middle one with a rising strike ({UPSTRIKE}), the high one from a jump.', until: 'rings3' },
+      { x0: 26, x1: 36, text: 'Garrick\'s rings are for your daggers (Wren has no bow here). Cut all three: the low one from the ground, the middle one with a rising strike ({UPSTRIKE}), the high one from a jump.', until: 'rings3' },
       { x0: 36, x1: 60, text: 'Jump onto a bud and it bounces you (for a higher bounce, strike down as you land: {DOWNSTRIKE}). Land on the planks between them and take them one at a time.', flag: 'combo', until: 'pit' },
       { x0: 61, x1: 69, text: 'Remember the four: combo, rising strike ({UPSTRIKE}), dash strike ({DASH} then {ATTACK}), and guard ({GUARD}).', flag: 'pit' },
       { x0: 69, x1: 80, text: 'Glasslings glow orange before they lunge. {DASH} through the lunge, then strike.', flag: 'pit' },
@@ -219,7 +219,7 @@
     npcs: [{ id: 'bram', x: 11, optional: 'ring_bram_talk' }, { id: 'iris', x: 62.5, optional: 'iris' }],
     spawns: [{ kind: 'pickup', what: 'forge', x: 8, y: 16 }, 
       { kind: 'dummy', x: 24 },
-      // Bram's three rings: one at chest height, one that wants a rising strike, one that wants a strike from a jump
+      // Garrick's three rings: one at chest height, one that wants a rising strike, one that wants a strike from a jump
       { kind: 'target', blade: true, x: 28, y: 14.9 }, { kind: 'target', blade: true, x: 31, y: 13.2 }, { kind: 'target', blade: true, x: 34.5, y: 11.6 },
       { kind: 'pickup', what: 'plums', x: 97 },
       { kind: 'bulb', x: 45.5, y: 12.6 },
@@ -237,7 +237,7 @@
     dummyCombo: 'ring_combo',          // landing a full 3-hit combo on the dummy runs this
   };
 
-  // ---------------------------------------------------------------- Chapter 3: First Light (Flame, wyrmlings, the Old Wyrm)
+  // ---------------------------------------------------------------- Chapter 3: First Flame (Flame, wyrmlings, the Old Wyrm)
   SH.ROOMS.mountain = {
     id: 'mountain', width: 164, height: 20, theme: 'city', music: 'mountain',
     zones: [{ x: 0, theme: 'city' }, { x: 40, theme: 'mountain' }],
@@ -270,7 +270,7 @@
       { x0: 6, x1: 30, text: 'Call the flame with {GIFT}. Each flame costs one moon (beside your hearts); they refill over time, faster when your daggers land.', flag: 'giftgot', until: 'flame' },
       { x0: 6, x1: 27, text: 'Hold {GIFT} and let go for a flame wave: it costs two moons, hits twice as hard and burns through everything in its path.', flag: 'flame' },
       { x0: 27, x1: 34, text: 'Eclipse glass: steel won\'t cut it. Melt it with {GIFT}.', flag: 'flame' },
-      { x0: 110, x1: 117, text: 'The Old Wyrm\'s hollow is ahead, and there is no way back out. {LEFT} Starlight still behind you.', flag: 'wall', until: 'bossmet', motesLeft: true },
+      { x0: 110, x1: 117, text: 'The Old Wyrm\'s hollow is ahead, and there is no way back out. {LEFT} Stardust still behind you.', flag: 'wall', until: 'bossmet', motesLeft: true },
       { x0: 66, x1: 82, text: 'Wyrmlings charge in a straight line, head armored. Jump over the charge, then strike from behind while it\'s dazed.', flag: 'wall' },
     ],
     triggers: [
@@ -320,8 +320,8 @@
       { x0: 2, x1: 36, text: 'An arrow pins a spy\'s wing and it falls. Cut it with {ATTACK} while it is down, before it gets up.', flag: 'pinned1', until: 'sky' },
       { x0: 2, x1: 36, text: 'Spies fly above your daggers. Shoot with {BOW}: it aims at the nearest flyer in front of you. Hold up as you shoot to aim high.', flag: 'bow4', until: 'sky' },
       { x0: 37, x1: 118, text: 'The spies go for the open books on the lecterns. Shoot one off before it carries a page away. Climb the galleries for the high one.', flag: 'stacks4', until: 'stacks_done' },
-      { x0: 112, x1: 118, text: 'The reading hall is ahead, and there is no way back out. {LEFT} Starlight still behind you.', flag: 'stacks_done', until: 'shadowmet', motesLeft: true },
-      { x0: 37, x1: 112, text: 'The reading lamps are dark. Climb up and touch each one to light it: four in the stacks.', flag: 'stacks_done', until: 'lamps4' },
+      { x0: 112, x1: 118, text: 'The reading hall is ahead, and there is no way back out. {LEFT} Stardust still behind you.', flag: 'stacks_done', until: 'shadowmet', motesLeft: true },
+      { x0: 37, x1: 112, text: 'Books of names lie flung about the galleries. Climb up and touch each one to shelve it: four in the stacks.', flag: 'stacks_done', until: 'lamps4' },
     ],
     triggers: [
       { x: 4, script: 'lib4_start' },

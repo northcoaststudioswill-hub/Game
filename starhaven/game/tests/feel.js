@@ -276,13 +276,13 @@ const path = require('path');
       G.choosing = null; G.hud.choice(null);
     })();
 
-    // Starlight motes: walking through them collects them; every level has some
+    // Stardust motes: walking through them collects them; every level has some
     (function () {
       SH.test.load('woods', { story: false }); const p = P(), w = G.world;
       SH.test.place(12, 16); for (let i = 0; i < 50; i++) step({ right: true });
       const got = w.motes.filter(m => m.got).length;
       const counts = ['woods', 'deep', 'ashes', 'ring', 'mountain'].map(r => SH.buildRoom(SH.ROOMS[r]).motes.length);
-      check('Starlight: motes are collected by touch, and all five levels have them', got >= 3 && counts.every(n => n >= 10), { collected: got, perLevel: counts });
+      check('Stardust: motes are collected by touch, and all five levels have them', got >= 3 && counts.every(n => n >= 10), { collected: got, perLevel: counts });
     })();
 
     // The Weighing: three altars, three memories. Any one is a valid choice; the dark keeps it, the story remembers it
@@ -379,7 +379,7 @@ const path = require('path');
         }
         talk(held, press);
       }
-      check('Bram teaches four things on the dummy, one at a time: combo, rising strike, dash strike, guard', ['combo', 'rise', 'lunge', 'guard'].every(x => lessons.has(x)), { lessons: [...lessons] });
+      check('Garrick teaches four things on the dummy, one at a time: combo, rising strike, dash strike, guard', ['combo', 'rise', 'lunge', 'guard'].every(x => lessons.has(x)), { lessons: [...lessons] });
       check('Chapter 2 + vision + second evening: the level waits (1.5 s here) until you talk to Caelum, then leads into Chapter 3', G.chapter === 4 && seen.has('ev2_caelum') && waited > 90,
         { chapter: G.chapter, seconds: +(f / 60).toFixed(1), hurt: p.stats.hurt, swings });
     })();
@@ -516,7 +516,7 @@ const path = require('path');
       q.invuln = 0; q.hurt(q.x + 10, 1, G.world); const onlyOnce = q.hearts === 4;
       const x1 = SH.xp.total(); SH.xp.gain(10); const read = SH.xp.total() - x1;
       q.invuln = 0; q.hearts = 2; SH.arts.meter = 0; q.hurt(q.x + 10, 1, G.world); const lastHeart = SH.arts.meter === SH.arts.max;
-      check('Bonds give something real: Bram\'s shield takes the first blow once per place, Thane adds a fifth more XP, Caelum fills the Bond Art at the last heart',
+      check('Bonds give something real: Garrick\'s shield takes the first blow once per place, Thane adds a fifth more XP, Caelum fills the Bond Art at the last heart',
         noBoon && hurtBefore && blocked && onlyOnce && plain === 10 && read === 12 && lastHeart, { noBoon, hurtBefore, blocked, onlyOnce, plain, read, lastHeart });
       delete G.progress.lore.c_wolfSpared; if (G.progress.mem) delete G.progress.mem.wolfKilled; delete G.progress.lore.c_wolfKilled;
       G.remember('wolfSpared', 'Let the starving wolf go.', true);
@@ -659,12 +659,12 @@ const path = require('path');
       A.said = {}; A.queue.length = 0; A.whisper('dodge'); A.whisper('dodge'); A.whisper('dodge'); const queued = A.queue.length; A.whisperGap = 0; A.whisperT = 0; A.band = null;
       step({}, null); const shown = document.getElementById('whisper').classList.contains('show'), text = document.getElementById('w-text').textContent;
       check('Finisher band on a dash-strike kill; a whisper slides in (each line once per save)', band === 'RUN THROUGH' && wz.dead && queued === 2 && shown && text.length > 10, { band, queued, shown, text });
-      // the Constellation: Starlight buys a heart, and it is in the save
+      // the Constellation: Stardust buys a heart, and it is in the save
       SH.saves.erase(0); G.newGame(0); G.hud.cardGo(); G.progress.motes = { woods: 29, prologue: 20 }; G.base.progress.motes = { woods: 29, prologue: 20 };
       const S = SH.stars, free0 = S.free(), max0 = P().maxHearts, ok = S.buy('heart'), no = S.buy('edge'), max1 = P().maxHearts;
       const saved = SH.saves.all()[0]; const kept = saved && saved.stars && saved.stars.heart === 1;
       G.loadSlot(0); G.hud.cardGo && G.hud.cardGo(); const afterLoad = P().maxHearts;
-      check('Constellation: 30 Starlight lights The Huntress (+1 heart), too little is refused, and it survives a reload', free0 === 49 && ok && !no && max1 === max0 + 1 && S.free() === 19 && kept && afterLoad === max0 + 1,
+      check('Constellation: 30 Stardust awakens The Huntress (+1 heart), too little is refused, and it survives a reload', free0 === 49 && ok && !no && max1 === max0 + 1 && S.free() === 19 && kept && afterLoad === max0 + 1,
         { free0, bought: ok, refused: !no, hearts: [max0, max1, afterLoad], left: S.free(), inSave: !!kept });
       SH.saves.erase(0);
     })();
@@ -698,13 +698,13 @@ const path = require('path');
       while (G.mode === 'mural' && mf++ < 3000) { const s = M.cur.s, p = s.done ? null : [[0.5, 0.14], [0.56, 0.36], [0.74, 0.38], [0.6, 0.5], [0.66, 0.72], [0.5, 0.6], [0.34, 0.72], [0.4, 0.5], [0.26, 0.38], [0.44, 0.36], [0.5, 0.14]][s.i]; const held = {}; if (p) { if (p[0] > s.bx + 0.006) held.right = true; else if (p[0] < s.bx - 0.006) held.left = true; if (p[1] > s.by + 0.01) held.down = true; else if (p[1] < s.by - 0.01) held.up = true; } step(held, null); }
       for (let i = 0; i < 30; i++) step({}, null);
       check('Mural (face to the wall): PAINT opens the wall; tracing all eleven points finishes it and the street wakes', inMural && !G.mode && G.flags.painted && G.world.cityLightTarget === 1, { inMural, seconds: +(mf / 60).toFixed(1), painted: !!G.flags.painted });
-      // the city from above: walk to Bram
+      // the city from above: walk to Garrick
       SH.test.load(3, { modes: true }); G.progress.bonds = {}; G.runScript('evening2');
       f = 0; while (!G.mode && f++ < 600) talk({}, null);
       const inCity = G.mode === 'city'; let cf = 0, nearWho = null;
       while (G.mode === 'city' && cf++ < 900) { const s = M.cur.s, t = s.spots[1], held = {}; if (t.x < s.x - 3) held.left = true; else if (t.x > s.x + 3) held.right = true; if (t.y + 34 < s.y - 3) held.up = true; else if (t.y + 34 > s.y + 3) held.down = true; if (s.near === 1) nearWho = s.spots[1].who; step(held, s.near === 1 && s.pick < 0 ? ['jump'] : null); }
       for (let i = 0; i < 30 && !seen.has('ev2_bram'); i++) talk({}, null);
-      check('City (from above): walking up to Bram in the Lamp Square spends the evening with Bram', inCity && nearWho === 'bram' && !G.mode && seen.has('ev2_bram'), { inCity, nearWho, seconds: +(cf / 60).toFixed(1), withBram: seen.has('ev2_bram') });
+      check('City (from above): walking up to Garrick in the Lamp Square spends the evening with Garrick', inCity && nearWho === 'bram' && !G.mode && seen.has('ev2_bram'), { inCity, nearWho, seconds: +(cf / 60).toFixed(1), withBram: seen.has('ev2_bram') });
       SH.modes.auto = true;
     })();
 
@@ -716,7 +716,7 @@ const path = require('path');
       SH.test.place(mir.x / T - 0.5, 16); for (let i = 0; i < 5; i++) step({}, null); step({}, ['up']); const asked = G.script && G.script.id === 'ashes_mirelle';
       for (let i = 0; i < 300 && G.state === 'talk'; i++) talk({}, null);
       P().x = cat.x; P().y = cat.y; for (let i = 0; i < 400 && (i < 5 || G.state === 'talk'); i++) talk({}, null);
-      check('Errand: Old Mirelle asks after her cat; finding it on the awning is remembered and pays 10 Starlight', !!mir && asked && cat.got && G.recalls('cat') && SH.stars.gathered() === before + 10, { asked, found: cat.got, remembered: G.recalls('cat'), starlight: [before, SH.stars.gathered()] });
+      check('Errand: Old Mirelle asks after her cat; finding it on the awning is remembered and pays 10 Stardust', !!mir && asked && cat.got && G.recalls('cat') && SH.stars.gathered() === before + 10, { asked, found: cat.got, remembered: G.recalls('cat'), starlight: [before, SH.stars.gathered()] });
     })();
 
     // Experience: levels are earned by playing, each gives a perk, and they are in the save
@@ -743,7 +743,7 @@ const path = require('path');
       SH.saves.erase(0);
     })();
 
-    // Chapter 2, more to do: Bram's question, his three rings, plums for Iris
+    // Chapter 2, more to do: Garrick's question, his three rings, plums for Iris
     (function () {
       SH.test.load('ring', { story: false }); G.progress.bonds = {}; G.progress.mem = {}; SH.test.choice = 0; const p = P(), w = G.world;
       const bram = w.npcs.find(n => n.id === 'bram'); SH.test.place(bram.x / T + 1, 16); for (let i = 0; i < 4; i++) step({}, null); step({}, ['up']);
@@ -757,7 +757,7 @@ const path = require('path');
       for (let i = 0; i < 400 && (i < 30 || G.state === 'talk'); i++) talk({}, null);
       const pl = w.things.find(e => e.kind === 'pickup' && e.what === 'plums'); p.x = pl.x; p.y = pl.y; for (let i = 0; i < 300 && (i < 5 || G.state === 'talk'); i++) talk({}, null);
       const b = G.progress.bonds.bram || { pts: 0 };
-      check('Chapter 2: Bram asks why she stays (remembered); his three rings fall to a cut, a rising strike and an air strike; plums are found for Iris', asked && rings.every(r => r.hit) && G.recalls('bramTruth') && G.recalls('rings') && G.recalls('plums') && b.pts >= 20,
+      check('Chapter 2: Garrick asks why she stays (remembered); his three rings fall to a cut, a rising strike and an air strike; plums are found for Iris', asked && rings.every(r => r.hit) && G.recalls('bramTruth') && G.recalls('rings') && G.recalls('plums') && b.pts >= 20,
         { asked, rings: rings.map(r => r.hit), remembered: Object.keys(G.progress.mem), bram: b.pts });
     })();
 
@@ -771,7 +771,7 @@ const path = require('path');
       G.explainClose(); const closed = G.state === 'play';
       const m2 = G.world.motes[1]; P().x = m2.x; P().y = m2.y + 20; step({}, null); step({}, null);
       const list = Object.keys(SH.STORY.EXPLAIN).length;
-      check('Explained once, and not at once: the first Starlight opens a card after a pause, it holds the game; the second does not; ten systems are listed', notYet && waited > 300 && shown && title === 'Starlight' && held && closed && G.state === 'play' && list === 10, { shown, title, held, closed, again: G.state, listed: list });
+      check('Explained once, and not at once: the first Stardust opens a card after a pause, it holds the game; the second does not; ten systems are listed', notYet && waited > 300 && shown && title === 'Stardust' && held && closed && G.state === 'play' && list === 10, { shown, title, held, closed, again: G.state, listed: list });
       G.noExplain = true;
     })();
 

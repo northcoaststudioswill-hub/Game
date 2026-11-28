@@ -106,12 +106,12 @@
       else if (e.kind === 'shadow' && !e.dead && e.state !== 'idle') { hole(e.x, e.y - 20, 110, 0.85); for (const d of e.darts) hole(d.x, d.y, 34, 0.8); }
     }
     if (p.charging) hole(p.x + p.facing * 12, p.y - 24, 40 + Math.min(40, p.chargeT), 0.9, 0.7);
-    for (const l of w.lanterns) if (l.lit) hole(l.px, l.py - 40, 120 + fl, 1, 0.9);
+    for (const l of w.lanterns) hole(l.px, l.py - 30, 60, 0.55);   // waystones stand out pale against the dark; they give no light
     for (const n of w.npcs) if (!n.hidden) hole(n.x, n.y - 24, 70, 0.6);
     for (const m of w.motes || []) if (!m.got) hole(m.x, m.y, 20, 0.7);
     for (const f of w.fireballs || []) hole(f.x, f.y, f.big ? 110 : 70, 1, 0.8);
     for (const e of w.things) {
-      if (e.kind === 'brazier' && e.lit) hole(e.x, e.y - 34, 100 + fl, 1, 0.9);
+      if (e.kind === 'brazier' && !e.lit) hole(e.x, e.y - 20, 50, 0.6);
       else if (e.kind === 'stag' && e.state !== 'down') hole(e.x, e.y - 22, 80, 0.8);
       else if (e.kind === 'wyrm' && !e.dead && e.boss) hole(e.x, e.y - e.h / 2, 120, 0.6);
       else if (e.kind === 'bulb') hole(e.x, e.y, 34, 0.5);
@@ -995,24 +995,19 @@
   }
 
   // ---------------------------------------------------------------- props
+  // Waystones: standing stones along the road, carved with the names of travellers who passed. Touching one, Wren
+  // cuts her own mark into it (that is what 'lit' means in the code: marked). No light; a fresh cut catches the sky.
   function drawLantern(ctx, l, t) {
-    const x = l.px, y = l.py, big = l.end;
-    const h = big ? 58 : 42;
-    if (l.lit) {
-      const r = (big ? 70 : 46) + Math.sin(t * 0.08 + x) * 3;
-      const g = ctx.createRadialGradient(x, y - h, 2, x, y - h, r);
-      g.addColorStop(0, 'rgba(255,214,130,0.55)'); g.addColorStop(1, 'rgba(255,214,130,0)');
-      ctx.fillStyle = g; ctx.fillRect(x - r, y - h - r, r * 2, r * 2);
-    }
-    ctx.fillStyle = '#1b1830'; ctx.fillRect(x - 2, y - h + 6, 4, h - 6);
-    ctx.fillRect(x - 6, y - 2, 12, 2);
-    ctx.fillStyle = '#1b1830'; ctx.fillRect(x - 7, y - h - 8, 14, 16);
-    ctx.fillStyle = l.lit ? (Math.sin(t * 0.2 + x) > -0.8 ? PAL.warm : PAL.gold) : '#3a3560';
-    ctx.fillRect(x - 5, y - h - 6, 10, 12);
-    ctx.fillStyle = '#1b1830'; ctx.fillRect(x - 1, y - h - 6, 2, 12);
-    if (big) {
-      ctx.fillStyle = l.lit ? '#fff6d8' : '#5a5590';
-      ctx.fillRect(x - 1, y - h - 22, 2, 10); ctx.fillRect(x - 5, y - h - 18, 10, 2);
+    const x = l.px, y = l.py, big = l.end, h = big ? 52 : 38, w = big ? 16 : 12;
+    ctx.fillStyle = '#0a0818'; ctx.fillRect(x - w / 2 - 1, y - h - 1, w + 2, h + 1); ctx.fillRect(x - w / 2 + 1, y - h - 4, w - 2, 4);
+    ctx.fillStyle = '#8a8ea6'; ctx.fillRect(x - w / 2, y - h, w, h); ctx.fillRect(x - w / 2 + 2, y - h - 3, w - 4, 3);
+    ctx.fillStyle = '#b8bcd0'; ctx.fillRect(x - w / 2, y - h, 2, h); ctx.fillStyle = '#5a5e78'; ctx.fillRect(x + w / 2 - 2, y - h, 2, h);
+    ctx.fillStyle = '#5a5e78'; for (let r = 0; r < (big ? 9 : 6); r++) ctx.fillRect(x - w / 2 + 3, y - h + 5 + r * 4, w - 6 - ((r * 3) % 4), 1);   // other travellers' names
+    ctx.fillStyle = '#e8eef8'; ctx.fillRect(x - w / 2 - 2, y - 2, w + 4, 2);   // snow or dust at its foot
+    if (big) { ctx.fillStyle = '#e8c070'; ctx.fillRect(x - 1, y - h - 12, 2, 8); ctx.fillRect(x - 4, y - h - 9, 8, 2); }   // a star cut on the top of the last stone
+    if (l.lit) {   // her mark, freshly cut: a little W of a wing, catching the sky
+      const k = 0.7 + 0.3 * Math.sin(t * 0.05 + x), my = y - h + (big ? 18 : 12);
+      ctx.fillStyle = 'rgba(223,230,255,' + k + ')'; ctx.fillRect(x - 4, my, 1, 4); ctx.fillRect(x - 3, my + 4, 2, 1); ctx.fillRect(x - 1, my + 2, 1, 3); ctx.fillRect(x + 1, my + 4, 2, 1); ctx.fillRect(x + 3, my, 1, 4);
     }
   }
 
@@ -1073,17 +1068,19 @@
     const g = ctx.createLinearGradient(x - 20, 0, x + wd + 20, 0); g.addColorStop(0, 'rgba(170,140,255,0)'); g.addColorStop(0.5, 'rgba(170,140,255,0.14)'); g.addColorStop(1, 'rgba(170,140,255,0)');
     ctx.fillStyle = g; ctx.fillRect(x - 20, top, wd + 40, bot - top);
   }
+  // The Eclipse's seals: knots of black glass that nothing but fire will move. Melted ('lit'), they are a puddle of slag.
   function drawBrazier(ctx, b, t) {
     const x = b.x, y = b.y;
-    ctx.fillStyle = '#2a2236'; ctx.fillRect(x - 3, y - 22, 6, 22); ctx.fillRect(x - 9, y - 2, 18, 2);
-    ctx.fillStyle = '#4a3a5a'; ctx.fillRect(x - 11, y - 30, 22, 8); ctx.fillStyle = '#6a5a7a'; ctx.fillRect(x - 11, y - 30, 22, 2);
     if (b.lit) {
-      const f = Math.sin(t * 0.3 + x) * 2;
-      const g = ctx.createRadialGradient(x, y - 36, 2, x, y - 36, 44); g.addColorStop(0, 'rgba(255,170,80,0.55)'); g.addColorStop(1, 'rgba(255,170,80,0)');
-      ctx.fillStyle = g; ctx.fillRect(x - 44, y - 80, 88, 88);
-      ctx.fillStyle = '#ff8a3a'; ctx.beginPath(); ctx.moveTo(x - 9, y - 30); ctx.lineTo(x, y - 48 + f); ctx.lineTo(x + 9, y - 30); ctx.fill();
-      ctx.fillStyle = '#ffe08a'; ctx.beginPath(); ctx.moveTo(x - 4, y - 30); ctx.lineTo(x, y - 40 - f); ctx.lineTo(x + 4, y - 30); ctx.fill();
-    } else { ctx.fillStyle = '#1a1424'; ctx.fillRect(x - 8, y - 32, 16, 3); }
+      ctx.fillStyle = '#1a1626'; ctx.beginPath(); ctx.ellipse(x, y - 2, 14, 4, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#3a2a3a'; ctx.beginPath(); ctx.ellipse(x - 2, y - 3, 8, 2, 0, 0, Math.PI * 2); ctx.fill();
+      const cool = Math.max(0, 1 - ((b.litT = (b.litT || 0) + 1) / 240)); if (cool > 0) { ctx.globalAlpha = cool; ctx.fillStyle = '#ff8a3a'; ctx.fillRect(x - 6, y - 4, 12, 2); ctx.globalAlpha = 1; }
+      return;
+    }
+    ctx.fillStyle = '#0a0818'; ctx.beginPath(); ctx.moveTo(x - 13, y); ctx.lineTo(x - 9, y - 22); ctx.lineTo(x - 2, y - 34); ctx.lineTo(x + 4, y - 26); ctx.lineTo(x + 11, y - 30); ctx.lineTo(x + 13, y); ctx.fill();
+    ctx.fillStyle = '#1e1a36'; ctx.beginPath(); ctx.moveTo(x - 11, y); ctx.lineTo(x - 8, y - 20); ctx.lineTo(x - 2, y - 31); ctx.lineTo(x + 3, y - 24); ctx.lineTo(x + 10, y - 27); ctx.lineTo(x + 11, y); ctx.fill();
+    ctx.strokeStyle = 'rgba(190,170,255,0.7)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x - 2, y - 31); ctx.lineTo(x - 1, y - 2); ctx.moveTo(x + 10, y - 27); ctx.lineTo(x + 5, y - 2); ctx.stroke();
+    ctx.fillStyle = '#c8b8ff'; ctx.fillRect(x - 3, y - 16, 2, 2);   // her mark, an eye of glass
   }
   // Wyrms: a long, low, armored body; the head glows red while winding up; stars circle it when dazed.
   // Drawn twice: once enlarged in the outline colour, then in colour, so it reads against any ground.
@@ -1168,10 +1165,16 @@
   function drawWoods(ctx, e, t) {
     const R = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(e.x + x), Math.round(e.y + y), w, h); };
     if (e.kind === 'pickup') {
-      if (e.what === 'lamp') {   // a street lamp on a bracket: dark until she touches it
-        R(-1, -30, 2, 30, '#0a0818'); R(-5, -34, 10, 3, '#3a3470'); R(-4, -44, 8, 10, e.got ? '#ffd27a' : '#1c1838'); R(-5, -46, 10, 2, '#3a3470');
-        if (e.got) { const fl = 0.8 + 0.2 * Math.sin(t * 0.2 + e.x); const gl = ctx.createRadialGradient(e.x, e.y - 39, 1, e.x, e.y - 39, 54 * fl); gl.addColorStop(0, 'rgba(255,214,140,0.6)'); gl.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = gl; ctx.fillRect(e.x - 56, e.y - 96, 112, 112); R(-2, -42, 4, 6, '#fff6d8'); }
-        else { R(-1, -50 + Math.round(Math.sin(t * 0.1 + e.x) * 2), 2, 2, '#ffd27a'); }
+      if (e.what === 'lamp') {   // (called lamps in the code) a bare name plaque on a door, or a lost book in the Library
+        const lib = SH.game.world && SH.game.world.room.def.id === 'library', bob = Math.round(Math.sin(t * 0.1 + e.x) * 2);
+        if (lib) {   // a book of names, flung down open on the gallery; put back, it is gone to its shelf
+          if (e.got) return;
+          R(-8, -6, 16, 6, '#0a0818'); R(-7, -5, 7, 4, '#f4f0e0'); R(0, -5, 7, 4, '#e8e0c8'); R(-1, -6, 2, 6, '#6a2a3a'); for (let k = 0; k < 3; k++) { R(-6, -4 + k, 5, 1, '#8a7a9a'); R(1, -4 + k, 5, 1, '#8a7a9a'); }
+          R(-1, -16 + bob, 2, 2, '#ffd27a'); return;
+        }
+        R(-9, -40, 18, 10, '#0a0818'); R(-8, -39, 16, 8, e.got ? '#e8dcc0' : '#3a3660');   // a plaque by the door
+        if (e.got) { R(-6, -37, 12, 1, '#2a2650'); R(-5, -35, 10, 1, '#2a2650'); R(-7, -33, 2, 1, '#c8a050'); }   // her letters, still wet
+        else { R(-6, -36, 12, 1, '#4a4678'); R(-1, -48 + bob, 2, 2, '#ffd27a'); }   // scraped bare
         return;
       }
       if (e.what === 'cages') {   // dead stars in black glass cages, hanging in the dark
@@ -1183,7 +1186,7 @@
         if (!e.got) { R(-1, -26 + Math.round(Math.sin(t * 0.1) * 2), 2, 2, '#ffd27a'); }
         return;
       }
-      if (e.what === 'forge') {   // Bram's forge: an anvil, and a lump of star-steel with a light inside
+      if (e.what === 'forge') {   // Garrick's forge: an anvil, and a lump of star-steel with a light inside
         R(-14, -10, 28, 10, '#0a0818'); R(-13, -9, 26, 9, '#3a3446'); R(-8, -16, 16, 6, '#0a0818'); R(-7, -15, 14, 5, '#4a4a5a'); R(-7, -15, 14, 1, '#8a8aa0');
         const gl = 0.6 + 0.4 * Math.sin(t * 0.08); R(-2, -20, 5, 4, '#1c1a36'); ctx.globalAlpha = gl; R(-1, -19, 3, 2, '#b9a8ff'); ctx.globalAlpha = 1;
         R(16, -22, 3, 22, '#2a2418'); R(14, -24, 7, 3, '#5a5e72');   // the hammer, propped
@@ -1214,9 +1217,10 @@
         R(10, -6, 6, 6, '#0a0818'); R(11, -5, 4, 4, '#8a6a3a'); R(12, -4, 2, 1, '#c8a050');   // a miner's lamp, its crown stamped in the brass
         return;
       }
-      if (e.what === 'darklamp') {   // the family lamp on its hook: dark until the debt is paid
-        R(-1, -40, 2, 10, '#0a0818'); R(-5, -31, 10, 2, '#3a2a1a'); R(-4, -29, 8, 11, '#0a0818'); R(-3, -28, 6, 9, SH.game.flags.hunt ? '#ffd27a' : '#1a1830'); R(-5, -18, 10, 2, '#3a2a1a');
-        if (!SH.game.flags.hunt) R(-2, -27, 1, 3, 'rgba(255,255,255,0.35)');
+      if (e.what === 'darklamp') {   // the nail where Mother's mirror hung, with the pawn ticket tucked behind it
+        R(-8, -44, 16, 20, 'rgba(0,0,0,0.25)');   // the paler patch where the mirror was
+        R(-1, -42, 2, 3, '#8a8ea0'); R(-4, -39, 8, 10, '#0a0818'); R(-3, -38, 6, 8, '#e8dcc0'); R(-2, -36, 4, 1, '#8a6a4a'); R(-2, -34, 3, 1, '#8a6a4a'); R(-2, -32, 4, 1, '#c84a3a');
+        if (!e.got) R(-1, -50 + Math.round(Math.sin(t * 0.1 + e.x) * 2), 2, 2, '#ffd27a');
         return;
       }
       if (e.got) return;

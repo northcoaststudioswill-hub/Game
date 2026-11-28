@@ -232,12 +232,12 @@
     $('stars').classList.toggle('show', !!show);
     if (!show) return;
     const S = SH.stars;
-    $('st-have').innerHTML = `&#10022; <b>${S.free()}</b> Starlight to spend (${S.gathered()} gathered). Starlight is the gold motes in every level; replay a chapter to find more.`;
+    $('st-have').innerHTML = `&#10022; <b>${S.free()}</b> Stardust to spend (${S.gathered()} gathered). Stardust is the gold motes in every level; replay a chapter to find more.`;
     let html = '';
     for (const d of S.DEFS) {
       const lv = S.level(d.id), max = d.costs.length, locked = S.locked(d);
       html += `<div class="star-row"><span class="pipsrow">${'&#9733;'.repeat(lv)}${'&#9734;'.repeat(max - lv)}</span><div><b>${esc(d.name)}</b><small>${locked ? 'Sleeping until the Flame wakes.' : esc(d.text)}</small></div>`
-        + (lv >= max ? '<span class="dim">Lit</span>' : `<button class="btn" data-star="${d.id}" ${S.canBuy(d) ? '' : 'disabled'}>&#10022; ${S.cost(d)}</button>`) + '</div>';
+        + (lv >= max ? '<span class="dim">Full</span>' : `<button class="btn" data-star="${d.id}" ${S.canBuy(d) ? '' : 'disabled'}>&#10022; ${S.cost(d)}</button>`) + '</div>';
     }
     $('st-body').innerHTML = html;
     $('st-body').querySelectorAll('button[data-star]').forEach(b => b.addEventListener('click', () => { if (S.buy(b.dataset.star)) { H.hearts(SH.game.world.player.hearts, SH.game.world.player.maxHearts); H.stars(true); } }));
@@ -276,7 +276,7 @@
     const people = Object.keys(ST.BONDS).filter(id => bonds[id]).map(id => `<span style="white-space:nowrap;margin-right:8px"><img src="${SH.art.portraitURL(id)}" alt="">${'\u2665'.repeat(G.heartsFor(bonds[id].pts))}</span>`).join('');
     const mem = Object.keys(G.progress.mem || {}).length;
     $('m-status').innerHTML = `<div class="wide"><b>${esc(ch.label)}: ${esc(ch.name)}</b>${esc(G.goalText() || 'Keep going')}</div>`
-      + `<div><b>Starlight here</b>&#10022; ${w.motes.filter(m => m.got).length} of ${w.motes.length} &middot; ${SH.stars.free()} to spend</div>`
+      + `<div><b>Stardust here</b>&#10022; ${w.motes.filter(m => m.got).length} of ${w.motes.length} &middot; ${SH.stars.free()} to spend</div>`
       + `<div><b>Choices remembered</b>${mem || 'None yet'}</div>`
       + `<div class="wide"><b>Level ${SH.xp.level()}${SH.xp.level() < SH.xp.max() ? ' &middot; ' + SH.xp.span()[0] + ' / ' + SH.xp.span()[1] + ' XP to level ' + (SH.xp.level() + 1) + ': ' + esc(SH.xp.PERKS[SH.xp.level() + 1].name) : ' &middot; highest for now'}</b>${SH.xp.PERKS.slice(2, SH.xp.level() + 1).map(k => esc(k.name)).join(', ') || 'No perks yet. Fight, hunt, gather and help to earn them.'}</div>`
       + (people ? `<div class="wide"><b>Bonds</b>${people}</div>` : '');
@@ -311,7 +311,7 @@
       for (let i = 0; i < G.chapter; i++) html += `<p><b>${esc(ST.CHAPTERS[i].label)}, ${esc(ST.CHAPTERS[i].name)}.</b> ${esc(ST.CHAPTERS[i].summary)}</p>`;
       html += `<p><b>${esc(ch.label)}, ${esc(ch.name)}.</b> ${esc(ch.card)}</p>`;
       const ms = G.progress.motes || {}, sum = Object.values(ms).reduce((a, b) => a + b, 0);
-      if (sum) html += `<p><b>Starlight gathered:</b> &#10022; ${sum}. Spend it in the pause menu, under Constellation.</p>`;
+      if (sum) html += `<p><b>Stardust gathered:</b> &#10022; ${sum}. Spend it in the pause menu, under Constellation.</p>`;
       const mem = Object.values(G.progress.mem || {});
       if (mem.length) { html += '<h3>Things I did</h3><ul class="mem-list">' + mem.map(m => `<li class="${m.good === true ? 'good' : m.good === false ? 'bad' : ''}">${esc(m.text)}</li>`).join('') + '</ul><p><small>Green: someone is better for it. Red: it will cost her. Gold: it could go either way. The story comes back to these, and some write a page of their own.</small></p>'; }
     } else if (jTab === 'bonds') {

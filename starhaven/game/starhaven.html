@@ -638,7 +638,7 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
   </div>
   <div id="f-help"><span>&#8597; choose</span><span>A / tap: select</span><span>B: back</span></div>
   <div id="wm" class="wm"></div>
-  <div id="f-ver">v0.6.0 &middot; Prologue to Chapter 4</div>
+  <div id="f-ver">v0.7.0 &middot; Prologue to Chapter 4</div>
 </div>
 <div id="saving">&#10022; Saved</div>
 
@@ -869,12 +869,12 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
     wren: { name: 'Wren', color: '#ffd27a' },
     caelum: { name: 'Lord Caelum', color: '#b9a8ff' },
     queen: { name: 'Vael, the Eclipse', color: '#c8a8ff' },
-    bram: { name: 'Bram', color: '#f0a860' },
+    bram: { name: 'Garrick', color: '#f0a860' },
     iris: { name: 'Iris', color: '#9fe0ff' },
     nessa: { name: 'Nessa', color: '#c8d0e0' },
     lissa: { name: 'Lissa', color: '#b8e8a0' },
     rowan: { name: 'Lord Rowan', color: '#e8c070' },
-    corvin: { name: 'Corvin, lamp merchant', color: '#d8b070' },
+    corvin: { name: 'Corvin, pawnbroker', color: '#d8b070' },
     thane: { name: 'Thane', color: '#e0a0b0' },
     mirelle: { name: 'Old Mirelle', color: '#e8c8a8' },
     narr: { name: '', color: '#b9b2dd' },
@@ -882,15 +882,15 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
 
   // How the game works, told the first time each thing matters (once per save) and listed under "How it works".
   S.EXPLAIN = {
-    starlight: { icon: '\u2726', title: 'Starlight', text: 'The gold motes in every level. The counter beside MENU shows how many this level holds. Spend Starlight in the pause menu, under Constellation, on more hearts and stronger Bond Arts.' },
-    lantern: { icon: '\u2600', title: 'Lanterns', text: 'Lighting a lantern fills your hearts. If Wren is knocked out she comes back at the last one she lit, with nothing lost.' },
+    starlight: { icon: '\u2726', title: 'Stardust', text: 'The gold motes in every level: dust shaken off the stars as they turn. The counter beside MENU shows how many this level holds. Spend Stardust in the pause menu, under Constellation, on more hearts and stronger Bond Arts.' },
+    lantern: { icon: '\u2726', title: 'Waystones', text: 'Standing stones along every road, carved with the names of travellers who passed. Touch one and Wren cuts her mark into it: her hearts fill, and if she is knocked out she comes back to the last one she marked, with nothing lost.' },
     bonds: { icon: '\u2665', title: 'Bonds', text: 'What you say and do moves people toward you or away. A green card means closer, a red card means further, and the card says why. Each person has five hearts. A new heart plays a scene, gives Wren something real in a fight, and writes new pages in her journal. The journal shows what each heart gives and where each bond is heading.' },
     bow: { icon: '\u27B3', title: 'The starbow', text: 'Wren has a bow again, on its own button: BOW on the screen, I on a keyboard, RB on a controller. It aims itself at the nearest thing in front of her; hold up as you shoot to aim high. An arrow through a spy\'s wing brings it down: finish it with your daggers before it rises.' },
     moves: { icon: '\u2694', title: 'Wren\'s blades', text: 'Strike three times for a combo. Up and strike is a rising strike (and cuts straight up in the air). Strike during a dash is a lunge, her hardest hit. Down and strike in the air bounces her off what is below. Hold down on the ground to guard: blows from the front stop, and a guard raised at the last moment is a parry that leaves the enemy open. She cannot guard a fall or what is behind her.' },
     remember: { icon: '\u2726', title: 'This will be remembered', text: 'Some decisions change scenes later in the story. Green: someone is better for it. Red: it will cost her. Gold: it could go either way. They are listed in Wren\'s journal, under What Wren has done.' },
     bondbar: { icon: '\u263E', title: 'The bond bar and Bond Arts', text: 'The bar under your hearts fills as your hits land, faster for long unbroken strings. When it is full, a BOND ART button appears: a huge attack, with a memory. Nothing can hurt Wren while it plays.' },
     moons: { icon: '\u25CF', title: 'Moons and the Flame', text: 'Each Flame costs one moon. Hold the button and let go for a flame wave that costs two. Moons refill slowly by themselves, and quickly when your daggers land.' },
-    xp: { icon: '\u2191', title: 'Levels', text: 'Wren earns experience by fighting, hunting, gathering Starlight, helping people and finishing chapters. Each level gives a perk for good; the bar under the Starlight count shows how close the next one is. Levels are earned, the Constellation is where you choose.' },
+    xp: { icon: '\u2191', title: 'Levels', text: 'Wren earns experience by fighting, hunting, gathering Stardust, helping people and finishing chapters. Each level gives a perk for good; the bar under the Stardust count shows how close the next one is. Levels are earned, the Constellation is where you choose.' },
     opening: { icon: '\u2727', title: 'Perfect dodge', text: 'Dash through an attack at the last moment and time slows: an opening. For a moment every cut does more and gets past armor.' },
   };
 
@@ -900,11 +900,11 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
     shadowDown: [['caelum', 'It\'s down. Now, Wren, before it remembers it can fly.'], ['caelum', 'Down again. Cut.']],
     pageLost: [['thane', 'They have a page! Oh, that was a good page.']],
     ready: [['caelum', 'Now, Wren. Reach down the bond. I\'ll answer.'], ['caelum', 'The bond is singing. Use it.']],
-    dodge: [['caelum', 'Beautiful. Did Bram teach you that, or were you born rude?'], ['caelum', 'I felt that one miss you. Do it again.']],
-    low: [['caelum', 'You\'re hurt. I can feel it. Find a lantern.'], ['caelum', 'Wren. Breathe. Then a lantern.']],
+    dodge: [['caelum', 'Beautiful. Did Garrick teach you that, or were you born rude?'], ['caelum', 'I felt that one miss you. Do it again.']],
+    low: [['caelum', 'You\'re hurt. I can feel it. Find a waystone.'], ['caelum', 'Wren. Breathe. Then a waystone.']],
     kill: [['caelum', 'One less of the Iron King\'s toys.']],
-    motesAll: [['caelum', 'Every scrap of starlight. Starhaven will remember that.']],
-    stars: [['caelum', 'You\'re carrying enough starlight to light a star. Pause, and look at your Constellation.']],
+    motesAll: [['caelum', 'Every grain of stardust. Starhaven will remember that.']],
+    stars: [['caelum', 'You\'re carrying enough stardust to build a small star. Pause, and look at your Constellation.']],
     boss2: [['caelum', 'It\'s angry. Good. Angry things make mistakes.']],
     boss3: [['caelum', 'Nearly, Wren. Don\'t get greedy now.']],
     choke: [['caelum', 'Fire down its throat. I\'m stealing that.']],
@@ -931,19 +931,19 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
   };
 
   // Short version of the story so far, for the journal.
-  S.RECAP = 'Wren was a mortal huntress feeding her two sisters through a starving winter. She shot down a low star to sell its light, and it was the heir of the Dawn House. Lord Rowan took her up the Stair through the Horizon as payment: a light for a light. When Vael, the Eclipse, swallowed the Houses of the sky, Wren went into the Umbra after him, took a loan of light from Lord Caelum of the Dusk House, and won the Eclipse\'s three trials. The Eclipse killed her anyway. Caelum gave her half of his own star, and she woke up Lit, tethered to him.';
+  S.RECAP = 'Wren was an earthborn huntress keeping her two sisters alive through a starving winter. She shot down a low star and sold its heart to the pawnbroker, and it was the unnamed heir of the Dawn House. The Accord took every name in her village until Wren gave up her own and went up the Stair with Lord Rowan: a name for a name. When Vael, the Eclipse, unnamed the Houses of the sky, Wren went into the Umbra after him. Lord Caelum of the Dusk House kept her name for her there, and she won the Eclipse\'s three trials. The Eclipse killed her anyway. Caelum gave her half of his own true name, and she woke up Starborn, tethered to him.';
 
   S.CHAPTERS = [
     {
       id: 'woods', label: 'Prologue, part 1', name: 'The Winter Woods', room: 'woods', mortal: true,
       abilities: { double: false, dash: false, daggers: false, bow: true },
-      card: 'Hollowmere, the last village Below before the Horizon. Wren is nineteen, mortal, and the only hunter in a family that owes the lamp merchant more light than it can pay.',
+      card: 'Hollowmere, the last village Below before the Horizon. Wren is nineteen, earthborn, and the only hunter in a family that has pawned everything it owns to get through the winter.',
       goals: [
         { id: 'hunt', text: 'Check your three snares', count: 3, counter: 'snares' },
         { id: 'stag', text: 'Shoot the low star over the clearing' },
       ],
-      summary: 'Wren shot down a low star to pay the lamp debt. It was the heir of the Dawn House. Before dawn every lamp in Hollowmere went out, the Stair came down into the square, and Wren went up it with Lord Rowan: a light for a light.',
-      done: 'A light for a light. Wren goes up through the Horizon into the sky, and doesn\'t look back, because if she does she won\'t go.',
+      summary: 'Wren shot down a low star and sold its heart to pay the pawnbroker. It was the unnamed heir of the Dawn House. Before dawn all of Hollowmere woke without its names, the Stair came down into the square, and Wren gave up her own name and went up it with Lord Rowan: a name for a name.',
+      done: 'A name for a name. Wren goes up through the Horizon into the sky without her own, and doesn\'t look back, because if she does she won\'t go.',
       after: 'beyond_wall',
     },
     {
@@ -952,10 +952,10 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
       goals: [
         { id: 'riddle', text: 'Trial 1, the Weighing: give the dark one memory at an altar' },
         { id: 'maze', text: 'Trial 2, the Climb: cross the Umbra (keep going right)' },
-        { id: 'beast', text: 'Trial 3, the Dark: outrun it to the light' },
+        { id: 'beast', text: 'Trial 3, the Dark: outrun it to the end of the Umbra' },
       ],
-      summary: 'Wren won the Eclipse\'s three trials and freed Rowan. The Eclipse killed her anyway. Caelum gave her half of his own star, and she woke up Lit, tethered to him by a pull she never agreed to.',
-      done: 'Wren is Lit now. Rowan carries her home to the Dawnhold. But a pull in her chest drags the other way, toward the Dusk House.',
+      summary: 'Wren won the Eclipse\'s three trials and freed Rowan. The Eclipse killed her anyway. Caelum gave her half of his own true name, and she woke up Starborn, tethered to him by a pull she never agreed to.',
+      done: 'Wren is Starborn now. Rowan carries her home to the Dawnhold. But a pull in her chest drags the other way, toward the Dusk House.',
     },
     {
       id: 'ch1', label: 'Chapter 1', name: 'Ashes', room: 'ashes',
@@ -965,7 +965,7 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
         { id: 'mural', text: 'Paint the first mural on the dark street' },
         { id: 'rooftop', text: 'Meet Caelum on his rooftop, at the end of the street' },
       ],
-      summary: 'Caelum called in his debt of light and took Wren out of the Dawnhold to Starhaven. Her first mural woke up a street. On his rooftop he told her the truth about the Tether. Rowan called it theft and declared war.',
+      summary: 'Caelum called in the debt of her name and took Wren out of the Dawnhold to Starhaven. Her first mural woke up a street. On his rooftop he told her the truth about the Tether. Rowan called it theft and declared war.',
       done: 'In the Dawnhold, Rowan finds an empty bed and calls it theft. By morning, the Dawn House is marching on the Dusk House.',
       after: 'evening1',
     },
@@ -977,20 +977,20 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
         { id: 'rise', text: 'Land a rising strike on the dummy' },
         { id: 'lunge', text: 'Land a dash strike on the dummy' },
         { id: 'guard', text: 'Stand by the dummy and guard its swing' },
-        { id: 'pit', text: 'Cross Bram\'s glass pit by bouncing on the buds' },
+        { id: 'pit', text: 'Cross Garrick\'s glass pit by bouncing on the buds' },
         { id: 'sprites', text: 'Clear the glasslings past the north gate', count: 3 },
         { id: 'report', text: 'Talk to Caelum when you are ready to leave' },
       ],
-      summary: 'Wren trained with Bram and cleared the Iron King\'s glasslings. Iris saw a vision: the Iron King knows Wren\'s name, and his iron is reaching for her sisters.',
+      summary: 'Wren trained with Garrick and cleared the Iron King\'s glasslings. Iris saw a vision: the Iron King knows Wren\'s name, and his iron is reaching for her sisters.',
       done: 'The Iron King knows Wren\'s name. Across the water, Nessa and Lissa don\'t know they\'re in danger.',
       after: 'evening2',
     },
     {
-      id: 'ch3', label: 'Chapter 3', name: 'First Light', room: 'mountain',
+      id: 'ch3', label: 'Chapter 3', name: 'First Flame', room: 'mountain',
       abilities: { flame: true },
       card: 'Wren wakes with fire in her hand. Starhaven\'s scholar, Thane, thinks he knows why. And in the mountains above the city, something big is killing shepherds.',
       goals: [
-        { id: 'flame', text: 'Light the three braziers with Flame' },
+        { id: 'flame', text: 'Melt the Eclipse\'s three glass seals with Flame' },
         { id: 'wall', text: 'Melt the eclipse glass off the mountain road' },
         { id: 'hunt', text: 'Hunt the beast killing shepherds' },
       ],
@@ -1001,13 +1001,13 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
     {
       id: 'ch4', label: 'Chapter 4', name: 'The Spy in the Library', room: 'library',
       abilities: { flame: true, fbow: true },
-      card: 'Three nights after the Old Wyrm, something with wings landed on the Library roof. By morning, pages were missing from books nobody had opened in a hundred years. Thane has a starbow for Wren, and Bram has strung it himself.',
+      card: 'Three nights after the Old Wyrm, something with wings landed on the Library roof. By morning, pages were missing from books nobody had opened in a hundred years. Thane has a starbow for Wren, and Garrick has strung it himself.',
       goals: [
         { id: 'sky', text: 'Shoot the spies out of the courtyard sky', count: 2, counter: 'skyspies' },
         { id: 'stacks_done', text: 'Drive the spies out of the stacks before they carry off the pages', count: 3, counter: 'stackspies' },
         { id: 'shadow', text: 'Bring down the Spymaster\'s Shadow' },
       ],
-      summary: 'The Iron King sent winged spies into the Library, led by a thing of shadow and iron. Wren shot them out of the air with a starbow Bram strung for her. The Shadow carried a letter sealed with the Dawn House\'s sunburst.',
+      summary: 'The Iron King sent winged spies into the Library, led by a thing of shadow and iron. Wren shot them out of the air with a starbow Garrick strung for her. The Shadow carried a letter sealed with the Dawn House\'s sunburst.',
       done: 'Rowan is writing to the Iron King. Whatever the Dawn House has become, it is no longer only Starhaven\'s enemy. It is his ally.',
       after: 'evening4',
     },
@@ -1017,7 +1017,8 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
     // ======================================================== Prologue part 1: the Winter Woods
     woods_start: [
       ['narr', 'Below, in Hollowmere: the last village before the Horizon, where the sky comes down to the ground. Deep winter.'],
-      ['narr', 'Here, light is bought. Low stars drift down in the cold, poachers shoot them, and the lamp merchants sell their light back by the jar. When you cannot pay, the merchant takes the light back. The sisters\' lamp has been dark for nine days.'],
+      ['narr', 'Low stars drift down here in the coldest winters. Every child Below knows two things about them: that a star\'s heart hardens into starstone, which sells for a season of bread, and that the Accord forbids anyone to touch one.'],
+      ['narr', 'The sisters owe Corvin the pawnbroker for the whole winter: Mother\'s mirror, the clock, the good pot, Father\'s second bow. The ticket runs out at the new moon.'],
       ['nessa', 'You\'re going out again? There\'s nothing left out there, Wren.'],
       ['wren', 'There\'s always something. You just have to go farther than everyone else.'],
       ['lissa', 'Bring back anything green? I found seeds in Mother\'s old trunk. When the thaw comes, I want to be ready.'],
@@ -1049,32 +1050,32 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
       { do: 'bond', who: 'nessa', pts: 10, why: 'She won\'t have to burn the last chair.' },
     ],
     woods_darklamp: [
-      ['narr', 'The family lamp, on its hook by the door. Dark since Corvin\'s man came for the starlight they could not pay for. He took the light and left the glass, which is the custom, and is meant to be a kindness.'],
-      ['wren', 'A dark lamp in Hollowmere is a cold house, and a cold house is a grave by spring. One bright star would pay the debt and the winter both.'],
+      ['narr', 'The nail by the door where Mother\'s mirror used to hang. Corvin has it now, with the clock and the good pot. The pawn ticket is tucked behind the nail, so nobody has to look at it.'],
+      ['wren', 'One star\'s heart would buy back everything on that ticket, and the winter too.'],
     ],
     woods_stone: [
       ['narr', 'An Accord stone, older than the village: white stone that never takes the snow, a sun cut into the east face and a moon into the west. Under the sun, worn almost smooth:'],
-      ['narr', 'WHAT IS PUT OUT BELOW IS PAID FOR IN LIGHT.'],
+      ['narr', 'WHAT IS STRUCK FROM THE SKY IS PAID FOR WITH A NAME.'],
       ['wren', 'Father touched it for luck every time we went out. He said the sky keeps its accounts better than any merchant, and it never forgets a debt.'],
     ],
     woods_crater: [
-      ['narr', 'A crater, old and snowed over, where a star came down years ago. Someone has dug it out to the bottom: iron stakes, a broken sledge, a miner\'s lamp with a crown stamped into the brass.'],
+      ['narr', 'A crater, old and snowed over, where a star came down years ago. Someone has dug it out to the bottom: iron stakes, a broken sledge, a miner\'s pick with a crown stamped into the iron.'],
       ['wren', 'The Iron King\'s prospectors. They come over the sea for stars that fell and went cold, and burn what is left of them in his furnaces.'],
       ['wren', 'Even they only take the dead ones.'],
     ],
     // ---------------- things left where they happened: the world's lore, to look at
     look_cages: [
       ['narr', 'Cages of black glass hang in the dark beside the road, dozens of them. In each one, a star the size of a fist, grey as ash and quite dead.'],
-      ['narr', 'Each cage has a label, in a neat small hand. EMBER. RIME. TIDE. BRIAR. GALE. One is empty, and its label says DUSK.'],
+      ['narr', 'Each cage has a label, in a neat small hand. CINDER. RIME. TIDE. BRIAR. GALE. One is empty, and its label says DUSK.'],
       ['wren', 'She keeps them. Pieces of every House, like a hunter keeps antlers.'],
     ],
     look_rail: [
-      ['narr', 'A rail at the edge of the overlook, worn smooth by hands. Past it there is nothing to stand on at all: cloud, all the way down, lit silver by the stars.'],
-      ['narr', 'Far under the cloud, through a gap, a scatter of small gold lights. A village Below. It could be any of them.'],
-      ['wren', 'Somewhere down there Nessa is lighting a lamp I paid for.'],
+      ['narr', 'A rail at the edge of the overlook, worn smooth by hands. Past it there is nothing to stand on at all: cloud, all the way down, silver under the stars.'],
+      ['narr', 'Far under the cloud, through a gap, a scatter of small roofs with smoke going up. A village Below. It could be any of them.'],
+      ['wren', 'Somewhere down there Nessa has a sister she can\'t remember the name of. I hope it doesn\'t hurt. I hope it does a little.'],
     ],
     look_forge: [
-      ['narr', 'Bram\'s forge, at the edge of the ring. On the anvil, a lump of metal that is not quite metal: dark, heavy, with a light deep inside it that will not go out.'],
+      ['narr', 'Garrick\'s forge, at the edge of the ring. On the anvil, a lump of metal that is not quite metal: dark, heavy, with a hum deep inside it that you feel in your teeth.'],
       ['narr', 'Star-steel. The Dusk House finds where a star came down, waits a year for it to cool, and forges it. It is never sold. It is the one thing the Iron King cannot buy.'],
     ],
     look_camp: [
@@ -1083,7 +1084,7 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
       ['wren', 'The Iron King\'s men came for the Wyrm\'s hoard. The Wyrm came for them.'],
     ],
     look_orrery: [
-      ['narr', 'An orrery the height of three men stands in the reading hall: the sky as it was, in brass and glass. Seven great lamps for the seven Houses turn slowly round a dark centre.'],
+      ['narr', 'An orrery the height of three men stands in the reading hall: the sky as it was, in brass and glass. Seven great stones, each cut with a House\'s name, turn slowly round a dark centre.'],
       ['narr', 'Where the centre should be, someone has hung a disc of black glass, and painted on the brass under it, small: NEVER AGAIN.'],
       { if: 'shadow', then: [['wren', 'There is a thin gold line scratched across the whole of it, from Dawn to Dusk. Like a road. Like a map.']] },
     ],
@@ -1139,13 +1140,13 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
       ] },
     ],
     woods_tracks: [
-      ["wren", "Light, low between the trees. A low star. They only come down this far in the coldest winters."],
-      ["wren", "The lamp merchants pay a month of bread for a bright one."],
+      ["wren", "Something white, low between the trees, humming. A low star. They only come down this far in the coldest winters."],
+      ["wren", "Corvin pays a season of bread for a star's heart, and doesn't ask where it came from."],
       { if: "steady", then: [["wren", "My hands are steady. Father's targets saw to that."]] },
     ],
     woods_stag: [
       { do: "flag", name: "stagseen" },
-      ["narr", "In the clearing, a star hangs low enough to touch: a ball of white light the size of a lamb, drifting over the snow, trailing light like a veil."],
+      ["narr", "In the clearing, a star hangs low enough to touch: a ball of white fire the size of a lamb, humming one low note, drifting over the snow and trailing a veil of frost."],
       ["wren", "The old stories say some of them are children. That they grow up into the sky."],
       ["wren", "The old stories don't feed anyone."],
       { do: "goal", id: "stag" },
@@ -1155,48 +1156,54 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
       { do: "art", id: "hunt", title: "The Low Star" },
       { do: "cue", name: "shoot" },
       ["narr", "The arrow flies true."],
-      ["narr", "The star falls into the snow and goes out slowly, like a held breath. For one moment the whole wood is warm, as if it were morning."],
+      ["narr", "The star falls into the snow and goes still, like a held breath. For one moment the whole wood is warm, and very close to her ear, someone says a word she does not know."],
       ["wren", "...What did I just do?"],
       { do: "art", id: "cottage", title: "That night" },
-      ["narr", "Corvin the lamp merchant paid for the jar without a word, which should have been the first warning. Corvin always has a word. That night there is bread, and the lamp is lit again, and Lissa laughs. Even Nessa smiles."],
+      ["narr", "Corvin weighed the star's heart and paid without a word, and gave back Mother's mirror besides, which should have been the first warning. Corvin always has a word. That night there is bread, and the fire is high, and Lissa laughs. Even Nessa smiles."],
       { if: "green", then: [["lissa", "You found green! In this! Wren, it's alive. I'm putting it in the window."], { do: "bond", who: "lissa", pts: 10, why: "Her seeds have company now." }] },
       { if: "wood", then: [["narr", "The fire is high, and nobody has to look at the chairs."]] },
       { if: "wolfKilled", then: [["nessa", "A wolf pelt. That's a winter coat for Lissa. Good."], ["narr", "Lissa does not look at it."]] },
       { if: "rabbitAte", then: [["nessa", "There's fur on your sleeve. I'm glad one of us ate today."], { do: "bond", who: "nessa", pts: -5, why: "She said she was glad. She wasn't only glad." }] },
-      ["narr", "When Wren washes, the gold will not come off her hands. It is under the skin, faint, the colour of the star."],
+      ["narr", "When Wren washes, a word stays on her palm, written in a hand she has never seen, in letters that are not letters. It will not scrub off."],
       ["nessa", "Wren. What did you shoot?"],
       { do: "art", id: "square", title: "Before dawn" },
-      ["narr", "An hour before dawn, every lamp in Hollowmere goes out at once. Not blown out: emptied. The whole village comes into the square in the dark, holding cold glass."],
+      ["narr", "An hour before dawn, Hollowmere wakes up, and nobody can remember anybody's name. Mothers stand over cradles. Old men stand in their doorways. The whole village comes out into the square in the cold, and nobody can call anyone."],
+      ["narr", "Every name is gone but one. Whenever anyone tries to speak, the only name that comes out is hers."],
       { do: "cue", name: "stair" },
-      ["narr", "In the east the Horizon brightens, though it is not morning. A stair of light comes down out of it, step by step over the rooftops, and touches the well in the middle of the square."],
+      ["narr", "In the east the Horizon opens, though it is not morning. A stair of white stone comes down out of the sky, step by step over the rooftops, and touches the well in the middle of the square."],
       ["narr", "He comes down it slowly, so that everyone can see him. Tall and golden, crowned with morning, and the snow melts on every step he takes."],
-      ["rowan", "A light of the Dawn House was put out in your wood. Until it is paid for, no lamp Below this Horizon will burn."],
-      ["corvin", "It was her! The Hale girl! She sold it to me. I didn't know what it was, my lord, I swear it on my scales."],
-      ["narr", "Every face in the square turns to Wren, and to the gold in her hands."],
+      ["rowan", "A star of the Dawn House was struck down in your wood before it was ever named. Until that is paid for, no one Below this Horizon has a name."],
+      ["corvin", "Wren Hale. It's her, my lord, I can say it, it's the only one I can say! She sold me its heart. I didn't know what it was, I swear it on my scales."],
+      ["narr", "Every face in the square turns to Wren, and to the word written on her hand."],
       { choose: [
         { text: "Step forward: \"I did.\"", remember: ["rowanHonest", "Told Lord Rowan the truth in the square.", true], then: [["rowan", "Honest, at least. That will make this easier."]] },
-        { text: "\"It was a low star. We were starving.\"", then: [["rowan", "It was the heir of the Dawn House. In a hundred years it would have been a morning star. Now it is a jar of lamp oil on a merchant's shelf."]] },
+        { text: "\"It was a low star. We were starving.\"", then: [["rowan", "It was the heir of the Dawn House. In a hundred years it would have been a morning star. Now its heart is on a pawnbroker's scales."]] },
         { text: "Reach for your knife", remember: ["rowanKnife", "Reached for a knife against a Lord of the sky.", null], then: [["rowan", "Put it down, huntress. Mortal steel won't touch me, and I didn't come down here to hurt anyone."]] },
       ] },
-      ["rowan", "The Accord of the Horizon is old and simple. A light put out Below is paid for with a light. Yours."],
-      ["nessa", "Then take me instead."],
+      ["rowan", "The Accord of the Horizon is old and simple. A name struck from the sky is paid for with a name. Yours."],
+      ["nessa", "Then take mine."],
       { if: "nessaHard", then: [["narr", "Yesterday Wren told her she couldn't be carried forever. This is Nessa's answer."]] },
-      ["wren", "No. Nessa, no."],
-      ["rowan", "There is another way. Come up the Stair with me and keep the Dawn House's lamps in its place, for the rest of your days. Your sisters keep their lives. And every lamp in this village will be burning by morning."],
-      ["narr", "Nobody in the square says a word. They do not have to. Every one of them is holding a cold lamp."],
+      ["wren", "No. No."],
+      ["rowan", "There is another way. Give up your own name, come up the Stair, and serve the Dawn House under the name that star never got to use. Your sisters keep theirs. This village has its names back by morning."],
+      ["narr", "Nobody in the square says a word. Nobody in the square can."],
       ["lissa", "Wren..."],
-      ["wren", "Look after each other. Lissa, plant your seeds. Nessa... eat something."],
+      ["wren", "Look after each other."],
+      ["narr", "She tries to say their names, and nothing comes. She takes Lissa's face in her hands instead."],
+      ["wren", "Plant your seeds."],
+      ["narr", "And then Nessa's cold hands."],
+      ["wren", "Eat something."],
       ["nessa", "Come back."],
       ["wren", "I will."],
-      ["narr", "Nobody makes her. That is the worst part. She walks to the foot of the Stair on her own, and behind her, one by one, the lamps of Hollowmere come back on."],
+      ["narr", "Nobody makes her. That is the worst part. She walks to the foot of the Stair on her own, and behind her the names come back, one voice at a time, all over the square. Nessa calls something after her. By the third step Wren cannot tell what it was."],
       ["narr", "Rowan lifts her onto a white mare made of morning, and they ride up, toward the edge of the world, where the sky comes down to meet it."],
       { do: "art", id: null },
       { do: "mode", name: "flight", variant: "wall" },
       { do: "art", id: "wall", title: "The Horizon" },
-      ["narr", "The night itself shimmers like a curtain: the Horizon, where the sky comes down to the ground. At dawn it opens, and the mare climbs the light like a stair."],
+      ["narr", "The night itself shimmers like a curtain: the Horizon, where the sky comes down to the ground. At dawn it opens, and the mare climbs the white stair into it."],
       ["rowan", "Nobody will hurt you up there. You have my word."],
-      ["wren", "You put out a whole village to find me."],
-      ["rowan", "...Yes. I did. I would rather you hated me than the Accord came for them instead."],
+      ["rowan", "Up there you will be Aurelle. It was going to be the star's name."],
+      ["wren", "You took the names of everyone I love to find me."],
+      ["rowan", "...Yes. I did. I would rather you hated me than the Accord kept them."],
       ["narr", "Above the Horizon, it is always morning."],
       { do: "flag", name: "stag" },
       { do: "complete" },
@@ -1205,7 +1212,7 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
     // ---------------- Above the Horizon: the Dawnhold, the Eclipse, the debt of light, the trials
     beyond_wall: [
       { do: "art", id: "garden", title: "The Dawnhold" },
-      ["narr", "The Dawnhold is beautiful: gardens where it is always early morning, music that never stops, and a Lord who is kind, in his careful way."],
+      ["narr", "The Dawnhold is beautiful: gardens where it is always early morning, music that never stops, and a Lord who is kind, in his careful way. Everyone calls her Aurelle. She answers to it. She hates that she answers to it."],
       ["rowan", "I had paints brought from three Houses. You said once that you used to paint."],
       ["wren", "I said that one time. At dinner. You remembered?"],
       ["rowan", "I remember everything you say. You say so little."],
@@ -1215,25 +1222,27 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
       ] },
       ["narr", "She paints for the first time in years. She is never allowed past the garden walls."],
       { do: "art", id: "thorns", title: "The Eclipse" },
-      ["narr", "Then the Eclipse came. One by one the Houses of the sky went dark, and the Dawnhold's morning began to dim."],
-      ["queen", "Every House will go dark for me. Every Lord will bring me his light. Starting with the Dawn."],
+      ["narr", "Then the Eclipse came. One by one the Houses of the sky were unnamed: their people forgot what they were called, and then who they were. The Dawnhold's morning began to dim."],
+      ["queen", "Every House will be forgotten for me. Every Lord will kneel and tell me his true name. Starting with the Dawn."],
       ["narr", "Vael, the Eclipse, dragged the Seven Lords down into the Umbra, the dark between the stars. When she took Rowan, Wren went after him."],
       ["wren", "He took me from my home. But he never hurt me, and nobody else was going to save him."],
       { do: "art", id: "cell", title: "The Umbra" },
       ["narr", "The Umbra. A cell, a fever, and a cut from a shard of her black glass that would not close."],
       { do: "cue", name: "caelum" },
-      ["caelum", "So you're the mortal who walked in here on purpose. That was either very brave or very stupid."],
+      ["caelum", "So you're the earthborn who walked in here on purpose. That was either very brave or very stupid."],
       ["wren", "Who... are you?"],
-      ["caelum", "Caelum. Lord of the Dusk House, and the Eclipse's favorite prisoner. That cut will put your light out by morning. I can lend you some of mine."],
-      ["caelum", "A loan, not a gift. You'll carry it on your wrist, and one day I'll ask for it back, in my own city. Say yes, huntress."],
+      ["caelum", "Caelum. Lord of the Dusk House, and the Eclipse's favorite prisoner. That cut will finish you by morning. You're fading because nothing down here knows what to call you. Tell me your name. Your real one."],
+      ["wren", "I don't have one any more. I gave it away."],
+      ["caelum", "Nothing given is gone. Tell me anyway, and I'll keep it for you, and say it when you need it said. A loan, not a gift: one day I'll call you by it in my own city, and you'll come. Say yes, huntress."],
       { choose: [
         { text: "\"Why would you help me?\"", bond: { caelum: 5 }, why: "A fair question. He respects those.", then: [["caelum", "Because you're the first person in fifty years to make her nervous. I'd like you alive."]] },
         { text: "\"What do you really want?\"", bond: { caelum: 10 }, why: "Straight to it. He liked that more than he showed.", then: [["caelum", "Someone on my side when this is over. Someone who doesn't kneel."]] },
-        { text: "\"I don't make deals with the Lit.\"", bond: { caelum: 5 }, why: "Half dead and still stubborn. He was impressed anyway.", then: [["caelum", "Then you'll be dark by morning, before the first trial. Your choice."]] },
+        { text: "\"I don't make deals with the Starborn.\"", bond: { caelum: 5 }, why: "Half dead and still stubborn. He was impressed anyway.", then: [["caelum", "Then you'll be gone by morning, before the first trial, and nobody will even know what to put on the stone. Your choice."]] },
       ] },
-      ["wren", "...Yes."],
+      ["wren", "...Wren. It was Wren."],
       { do: "meet", who: "caelum" },
-      ["narr", "A ring of tiny stars curls around Wren's wrist, glowing faintly. The debt is made."],
+      ["caelum", "Wren."],
+      ["narr", "He says it once, quietly, and for the first time since the Stair she remembers what it sounds like. His own name curls round her wrist in tiny letters of stars. The debt is made."],
       { do: "art", id: "thorns", title: "The Eclipse" },
       ["queen", "Three trials, little huntress. The Weighing, the Climb, and the Dark. Win them all, and I let your Dawn lord go."],
       ["queen", "Lose one, and you both stay in my Umbra forever."],
@@ -1244,7 +1253,7 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
       ["queen", "The first trial. The Weighing. Everything has a weight down here, little huntress, and you are carrying too much."],
       ["queen", "Three altars. Lay one memory on one of them, and the dark will keep it. Any one. Choose."],
       { do: "flag", name: "asked" },
-      ["narr", "Something wakes above each altar: a bowstring, a paintbrush, a girl's laugh caught in the light like a moth."],
+      ["narr", "Something wakes above each altar: a bowstring, a paintbrush, a girl's laugh caught in the air like a moth."],
       ["wren", "Father's voice. The first time I painted. Nessa laughing. ...She wants me to choose which part of me to lose."],
       { do: "goal", id: "riddle" },
     ],
@@ -1262,7 +1271,7 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
     ],
     deep_altar_laugh: [
       ["wren", "Nessa laughing. She hardly does it anyway. ...Take it."],
-      ["narr", "The light goes out of the moth. Wren knows her sister laughs. She can no longer hear it."],
+      ["narr", "The moth folds its wings and is gone. Wren knows her sister laughs. She can no longer hear it."],
       { do: "remember", key: "gaveLaugh", text: "Gave the dark the sound of Nessa laughing.", good: false },
       { do: "goto", id: "deep_weighed" },
     ],
@@ -1271,8 +1280,8 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
       { do: "flag", name: "riddle" },
       { do: "open", id: "riddlegate" },
       { if: "green", then: [["narr", "In the window of a cottage far Below, a sprig of wintergreen is still alive."]] },
-      ["caelum", "Well done, huntress. Can you hear me? The loan on your wrist lets me speak to you. And lend you a little more."],
-      ["narr", "The stars on Wren's wrist burn bright. Her legs feel lighter than they have ever felt."],
+      ["caelum", "Well done, Wren. Can you hear me? I hold your name; I can speak to you through it. And lend you a little of mine."],
+      ["narr", "The letters on Wren's wrist grow warm. Her legs feel stronger than they have ever felt."],
       { do: "goal", id: "maze" },
     ],
     deep_wall: [
@@ -1281,10 +1290,10 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
     ],
     deep_dash: [
       ["wren", "Too far to jump."],
-      ["caelum", "Then don't jump. Move like light does. Fast, and all at once."],
+      ["caelum", "Then don't jump. Fall forward, the way a star falls. Fast, and all at once."],
     ],
     deep_thorns: [
-      ["queen", "My glass remembers mortals. It remembers how you bleed. And my glasslings are hungry."],
+      ["queen", "My glass remembers the earthborn. It remembers how you bleed. And my glasslings are hungry."],
       ["caelum", "They are only glass, Wren. You have a knife and you have skinned worse. Break them."],
     ],
     deep_under: [
@@ -1311,7 +1320,7 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
           ["caelum", "Because you walked in here on purpose. For someone else. I had forgotten people could do that."],
         ] },
         { text: "\"I don't trust you.\"", bond: { caelum: 5 }, why: "He would have thought less of her if she did.", then: [
-          ["caelum", "Good. Don't. Trust the stars on your wrist: they cannot lie, even when I do."],
+          ["caelum", "Good. Don't. Trust the name on your wrist: it cannot lie, even when I do."],
         ] },
       ] },
       ["caelum", "Fifty years she has held the Seven Lords in this dark. She makes us watch each other kneel."],
@@ -1319,15 +1328,15 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
     ],
     deep_rowan: [
       { do: "flag", name: "d_rowan" },
-      ["rowan", "Wren. No. You were supposed to stay behind my walls. I gave orders."],
-      ["wren", "You gave a great many orders. I climbed the wall."],
-      ["narr", "The cage is black glass. Where his hands have gripped it, they are cut, and his light runs out of the cuts like water."],
+      ["rowan", "Aurelle. No. You were supposed to stay behind my walls. I gave orders."],
+      ["wren", "That isn't my name. You gave a great many orders. I climbed the wall."],
+      ["narr", "The cage is black glass. Where his hands have gripped it, they are cut, and his blood runs gold out of the cuts like water."],
       { choose: [
         { text: "\"I came to get you out.\"", remember: ["rowanCame", "Told Rowan, through the bars, that she came for him.", true], then: [
           ["rowan", "Nobody comes for a Lord of the sky. We are the ones who come."],
           ["wren", "Then it was past time somebody did."],
         ] },
-        { text: "\"A light for a light. That's your law. I'm paying it.\"", remember: ["rowanDebt", "Told Rowan she came to pay a debt, nothing more.", null], then: [
+        { text: "\"A name for a name. That's your law. I'm paying it.\"", remember: ["rowanDebt", "Told Rowan she came to pay a debt, nothing more.", null], then: [
           ["rowan", "You owe me nothing. You never did. I only did not know how else to keep you."],
         ] },
       ] },
@@ -1337,7 +1346,7 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
     deep_chase: [
       { do: "flag", name: "maze" },
       ["queen", "You climbed my dark. Then the last trial is the Dark itself. Wake up, my hunger. She's yours."],
-      ["caelum", "Wren. Run. Don't look back. Run for the light."],
+      ["caelum", "Wren. Run. Don't look back. Run until the dark runs out."],
       { do: "goal", id: "beast" },
       { do: "wyrm" },
     ],
@@ -1345,17 +1354,19 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
       { do: "flag", name: "beast" },
       { do: "art", id: "trials", title: "The Eclipse's Throne" },
       { do: "cue", name: "end" },
-      ["queen", "Three trials. A mortal won all three. That has never happened."],
+      ["queen", "Three trials. An earthborn girl won all three. That has never happened."],
       ["queen", "I keep my word. Your Dawn lord is free. All the Lords are free."],
       ["narr", "Then, smiling, the Eclipse drove a shard of black glass into Wren's heart."],
       ["wren", "Tell my sisters..."],
-      { do: "art", id: "rebirth", title: "Caelum's Light" },
-      ["narr", "Her light went out. The Eclipse fell. And Caelum, free at last, was already kneeling beside her."],
+      { do: "art", id: "rebirth", title: "Caelum's Name" },
+      ["narr", "Her heart stopped. The Eclipse fell. And Caelum, free at last, was already kneeling beside her."],
       ["caelum", "No. Not like this. Not you."],
-      ["narr", "He opened his hands, and the light of his own star came out of him, silver and violet. He gave her half of it."],
+      ["narr", "He bent and said his own true name against her mouth, the whole of it, a name nobody had heard in fifty years. Half of it stayed with her."],
       { do: "cue", name: "rise" },
-      ["narr", "It burned through her like a comet. Her heart started again. The freckles on her face began to glow, faintly, like stars at dusk. She was not mortal any more. She was Lit."],
-      ["narr", "And she felt it: a pull in her chest, steady as gravity, running straight to him. Two stars sharing one light fall into orbit."],
+      ["narr", "It went through her like a comet. Her heart started again. The freckles on her face began to shine, faintly, like stars at dusk. She was not earthborn any more. She was Starborn."],
+      ["caelum", "Wren. Open your eyes, Wren."],
+      ["narr", "And when he said it, it was hers again."],
+      ["narr", "And she felt it: a pull in her chest, steady as gravity, running straight to him. Two stars that share one name fall into orbit."],
       ["wren", "...Caelum? What did you do?"],
       ["caelum", "...What I had to."],
       ["narr", "Before he could say anything more, Rowan pulled her into his arms, and carried her home to the Dawnhold."],
@@ -1365,14 +1376,15 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
     // ======================================================== Chapter 1: Ashes
     ashes_start: [
       { do: 'art', id: 'spring', title: 'The Dawnhold, three months later' },
-      ['narr', 'Three months later. Rowan has given Wren everything: silk, music, a garden, guards at every door.'],
+      ['narr', 'Three months later. Rowan has given Aurelle everything: silk, music, a garden, guards at every door. He has not once called her Wren.'],
       ['narr', 'He has not given her a way out. And every night the pull in her chest drags east, toward the Dusk House.'],
       ['wren', 'I can feel him. Even from here. What did he do to me?'],
       { do: 'art', id: 'window', title: 'Midnight at the Dawnhold' },
       ['narr', 'Midnight. The Dawnhold is asleep. Wren is not.'],
       ['caelum', 'Good evening, Wren. You look like you haven\'t slept in three months.'],
+      ['wren', 'Nobody has called me that since the Umbra.'],
       ['wren', 'Caelum. You can\'t be here. If Rowan finds the Lord of Dusk in his house...'],
-      ['caelum', 'They\'d be terribly rude about it. I\'m here for what I\'m owed: the light I lent you in the Umbra. It can only be paid back in my city.'],
+      ['caelum', 'They\'d be terribly rude about it. I\'m here for what I\'m owed. I have kept your name for you since the Umbra; here, it belongs to Rowan\'s House. In my city I can give it back to you whole.'],
       { do: 'meet', who: 'caelum' },
       { choose: [
         { text: '"Fine. Get me out of here."', bond: { caelum: 10 }, why: 'No hesitation. He had hoped, and not let himself expect it.', then: [
@@ -1388,11 +1400,11 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
       ['wren', 'And this pull in my chest? Since the Umbra, I can feel you. All the time. What did you do to me?'],
       ['caelum', 'I\'ll tell you everything, I promise. Not here, with Rowan\'s guards outside the door.'],
       ['caelum', 'Take my hand. And don\'t scream. It carries.'],
-      ['narr', 'He does not use the door. He opens the window, and then he becomes light: a streak of shadow and silver, with Wren held inside it, falling upward.'],
+      ['narr', 'He does not use the door. He opens the window, and then he falls upward like a star: a streak of shadow and silver, with Wren held inside it.'],
       { do: 'art', id: null },
       { do: 'mode', name: 'flight' },
       ['narr', 'They come down on a mountain road in the cold, with the smell of pine, and Wren\'s legs do not quite work.'],
-      ['caelum', 'The wards will not let me carry you in. From here we walk. The Lit can fall from one place to another, like a star: I\'ll meet you up the road.'],
+      ['caelum', 'The wards will not let me carry you in. From here we walk. The Starborn can fall from one place to another, like a star: I\'ll meet you up the road.'],
       { do: 'goal', id: 'arrive' },
       { do: 'winnow', npc: 'caelum', to: 41 },
     ],
@@ -1400,18 +1412,19 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
     ashes_mirelle: [
       { if: 'cat', then: [
         ['mirelle', 'She came home with soot on her nose and no apology. That was you, on the awning? Bless you, girl.'],
-        ['mirelle', 'We have not had a stranger do a kindness on this street since the lamps went out.'],
+        ['mirelle', 'We have not had a stranger do a kindness on this street since it forgot its names.'],
       ], else: [
         ['mirelle', 'You are the one he brought back. Hm. Thinner than I expected.'],
-        ['mirelle', 'If you are going up the street: my cat, Ember. Black, rude, about so big. She climbs when the dark frightens her, and it is all dark now.'],
+        ['mirelle', 'If you are going up the street: my cat, Soot. Black, rude, about so big. She climbs when the street frightens her, and it frightens everyone now.'],
+        ['mirelle', 'And if you have a brush on you, girl: the Eclipse\'s people scraped the names off our doors when she took the city\'s Lord. A house nobody can name, nobody comes home to. Four on this street, still bare.'],
         ['wren', 'I\'ll look up as I go.'],
       ] },
     ],
     ashes_lamps: [
-      ['narr', 'The fourth lamp catches. All down the street, gold runs from window to window, and somewhere a shutter opens that has been shut for months.'],
-      ['narr', 'Old Mirelle has come out onto her step to look up at them.'],
-      ['mirelle', 'Forty years I lit those, till my knees gave out before the lamps did. Nobody asked you to. That is the right way to do it.'],
-      { do: 'remember', key: 'lamps', text: 'Lit the four dark lamps on Mirelle\'s street, unasked.', good: true },
+      ['narr', 'The fourth name goes back on its door. All down the street, shutters open, one after another, and somewhere somebody calls a neighbour by name for the first time in months.'],
+      ['narr', 'Old Mirelle has come out onto her step to read them.'],
+      ['mirelle', 'Forty years I painted those names, till my hands shook too much to keep a line. Nobody asked you to. That is the right way to do it.'],
+      { do: 'remember', key: 'lamps', text: 'Painted the names back on four doors on Mirelle\'s street, unasked.', good: true },
       ['wren', 'It felt wrong, walking past them.'],
       ['mirelle', 'Then you will do, girl. This city is made of people who could not walk past.'],
     ],
@@ -1428,13 +1441,13 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
       { do: 'starlight', n: 5, why: 'a page for the Library' },
     ],
     ashes_overlook: [
-      ['caelum', 'That glow ahead is Starhaven. Hidden from every other House for a thousand years.'],
+      ['caelum', 'Those spires ahead are Starhaven. Hidden from every other House for a thousand years.'],
       ['wren', 'Why show it to me?'],
-      ['caelum', 'Because the Iron King is coming, and my city has gone dark. It needs someone who can make it shine again.'],
+      ['caelum', 'Because the Iron King is coming, and my city has half forgotten itself. Streets without names, doors without names. It needs someone who can remind it.'],
       { do: 'winnow', npc: 'caelum', to: 57 },
     ],
     ashes_gate: [
-      ['caelum', 'The war took our painters and our lamplighters. Half of Starhaven sits in the dark now.'],
+      ['caelum', 'The war took our painters and our sign-carvers. Half of Starhaven has forgotten what it is called.'],
       ['caelum', 'You painted once, before the hunting. You told me, in the Umbra.'],
       ['wren', '...I remember. I haven\'t held a brush since.'],
       ['caelum', 'There\'s a bare wall halfway down this street. Paint something on it.'],
@@ -1457,10 +1470,10 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
       ['caelum', 'This is the Rooftop House. It\'s yours too, if you want it.'],
       ['wren', 'And if I don\'t?'],
       ['caelum', 'Then you get a very nice room and a very annoying neighbor.'],
-      ['caelum', 'You painted my street awake in one night. Do you know how long it\'s been dark?'],
+      ['caelum', 'You painted my street awake in one night. Do you know how long it\'s been asleep?'],
       { choose: [
         { text: '"How long?"', bond: { caelum: 5 }, why: 'She asked about his city before she asked about herself.', then: [
-          ['caelum', 'Fifty years. Since she took me, and my painters and lamplighters went to war without me. I came home three months ago and could not make myself look at it.'],
+          ['caelum', 'Fifty years. Since she took me, and my painters and carvers went to war without me. I came home three months ago and could not make myself look at it.'],
         ] },
         { text: '"Is that why you really brought me here?"', bond: { caelum: 10 }, why: 'She saw straight through him. He is not used to that.', then: [
           ['caelum', 'Partly. And partly because I remember a girl in the Umbra who didn\'t break. I wanted to see her again.'],
@@ -1470,7 +1483,7 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
         ] },
       ] },
       ['wren', 'You promised to tell me. This pull. What is it?'],
-      ['caelum', 'A tether. When your light went out, I gave you half of mine. Two stars that share one light fall into orbit. You will feel me for the rest of your life, and I will feel you.'],
+      ['caelum', 'A tether. When your heart stopped, I gave you half of my true name. Two stars that share one name fall into orbit. You will feel me for the rest of your life, and I will feel you. Say my whole name anywhere in the sky, and I will hear it.'],
       ['caelum', 'I did it while you were dead. There was no one to ask.'],
       { choose: [
         { text: '"You tied yourself to me without asking."', bond: { caelum: 5 }, why: 'She was angry, and said so to his face. He respects that more than he can say.', remember: ['tetherAngry', 'Told Caelum he had no right to tie her to him.', null], then: [
@@ -1513,7 +1526,7 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
           ['caelum', 'I\'d do it again to keep them safe. I hate that I\'d do it again.'],
         ] },
       ] },
-      ['caelum', 'The Five will test you tomorrow. Bram will try to break you. Iris will try to read you. Let them.'],
+      ['caelum', 'The Five will test you tomorrow. Garrick will try to break you. Iris will try to read you. Let them.'],
       ['wren', 'And you?'],
       { do: 'bond', who: 'caelum', pts: 20, why: 'An evening together.' },
       ['caelum', 'I\'ll be watching from somewhere I can pretend I\'m not.'],
@@ -1521,12 +1534,12 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
 
     // ======================================================== Chapter 2: The Five
     ring_start: [
-      ['bram', 'So you\'re the huntress who walked out of the Umbra. I\'m Bram. I run the Training Ring.'],
+      ['bram', 'So you\'re the huntress who walked out of the Umbra. I\'m Garrick. I run the Training Ring.'],
       { do: 'meet', who: 'bram' },
       ['bram', 'Half the Dawn House wants your head for running off with our Lord. Or him running off with you. The songs disagree.'],
       ['bram', 'Either way, there\'s an army on our southern border with your name on its banners. Caelum says you can fight. I\'d like to see it.'],
       { choose: [
-        { text: '"Point me at something."', bond: { bram: 10 }, why: 'A fighter\'s answer. Bram speaks that language.', then: [
+        { text: '"Point me at something."', bond: { bram: 10 }, why: 'A fighter\'s answer. Garrick speaks that language.', then: [
           ['bram', 'Ha! I like you already. Don\'t tell Caelum.'],
         ] },
         { text: '"Caelum talks about me?"', bond: { bram: 5 }, why: 'She made him laugh inside a minute.', then: [
@@ -1575,7 +1588,7 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
       { do: 'gate', id: 'northgate' },
     ],
     iris: [
-      ['iris', 'Oh! You\'re the new one. I\'m Iris. I read the stars: every life is a thread of light, and I can see where they cross.'],
+      ['iris', 'Oh! You\'re the new one. I\'m Iris. I read the stars: every life is a thread across the sky, and I can see where they cross.'],
       { do: 'meet', who: 'iris' },
       ['iris', 'Yours is very tangled and very shiny. Anyway, hi!'],
       { choose: [
@@ -1586,23 +1599,23 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
           ['iris', 'Shiny is very good! Mostly. Shiny things get noticed.'],
         ] },
       ] },
-      ['iris', 'Go stab things. Bram likes that.'],
+      ['iris', 'Go stab things. Garrick likes that.'],
     ],
     ring_done: [
-      ['caelum', 'Three glasslings, on your first day. Bram owes me a drink.'],
-      ['bram', 'Bram owes nobody anything.'],
+      ['caelum', 'Three glasslings, on your first day. Garrick owes me a drink.'],
+      ['bram', 'Garrick owes nobody anything.'],
       ['caelum', 'The Iron King is testing our walls, Wren. Next time it won\'t be sprites.'],
       { do: 'winnow', npc: 'iris', near: 2 },
       ['iris', 'Wait! Before anyone goes anywhere. When the last sprite broke, I saw something.'],
       { do: 'meet', who: 'iris' },
       { do: 'art', id: 'vision', title: 'Iris\'s vision' },
-      ['narr', 'Threads of light, crossing the sea. An iron crown, pulling on two of them.'],
-      ['iris', 'Two mortal girls. Your thread is tied to theirs, Wren. And the iron is getting closer.'],
+      ['narr', 'Threads across the sky, crossing the sea. An iron crown, pulling on two of them.'],
+      ['iris', 'Two earthborn girls. Your thread is tied to theirs, Wren. And the iron is getting closer.'],
       ['wren', 'My sisters.'],
       ['caelum', 'Then the Iron King knows who you are. Those sprites weren\'t testing our walls. They were looking for you.'],
       ['bram', 'The Dawn at our southern border, iron at our north. He wants us fighting Rowan while he walks in the back door.'],
       { choose: [
-        { text: '"If he touches them, I\'ll kill him."', bond: { bram: 10 }, why: 'Bram trusts people who know what they would kill for.', then: [
+        { text: '"If he touches them, I\'ll kill him."', bond: { bram: 10 }, why: 'Garrick trusts people who know what they would kill for.', then: [
           ['bram', 'Get in line, huntress. But I\'ll hold your coat.'],
         ] },
         { text: '"How do we keep them safe?"', bond: { caelum: 10 }, why: 'She said "we" without noticing. He noticed.', then: [
@@ -1622,10 +1635,10 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
       { do: 'art', id: 'city', title: 'Evening: Starhaven' },
       ['narr', 'Night falls over Starhaven. Wren can\'t stop thinking about her sisters, and she doesn\'t want to be alone.'],
       { do: 'art', id: null },
-      { do: 'mode', name: 'city', title: 'THE LAMP SQUARE, EVENING', spots: [{ who: 'caelum', label: 'with Caelum, on the rooftop' }, { who: 'bram', label: 'with Bram, at the Ring' }, { who: 'iris', label: 'with Iris, in her tower' }] },
+      { do: 'mode', name: 'city', title: 'THE SQUARE OF NAMES, EVENING', spots: [{ who: 'caelum', label: 'with Caelum, on the rooftop' }, { who: 'bram', label: 'with Garrick, at the Ring' }, { who: 'iris', label: 'with Iris, in her tower' }] },
       { choose: [
         { text: 'Caelum, on the rooftop', then: [{ do: 'goto', id: 'ev2_caelum' }] },
-        { text: 'Bram, at the Training Ring', then: [{ do: 'goto', id: 'ev2_bram' }] },
+        { text: 'Garrick, at the Training Ring', then: [{ do: 'goto', id: 'ev2_bram' }] },
         { text: 'Iris, in her tower above the Library', then: [{ do: 'goto', id: 'ev2_iris' }] },
       ] },
     ],
@@ -1654,8 +1667,8 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
     ring_bram_talk: [
       ['bram', 'Before you swing at anything: why are you here, huntress? Not "he stole me". Why are you still here?'],
       { choose: [
-        { text: '"Because nobody here has lied to me yet."', bond: { bram: 10 }, why: 'He respects a reason that small and that true.', remember: ['bramTruth', 'Told Bram she stays because nobody here has lied to her.', true], then: [['bram', 'Hm. Give it a week. But that\'s a soldier\'s answer. I\'ll take it.']] },
-        { text: '"I\'m here to get strong enough to leave."', bond: { bram: 5 }, why: 'Honest. He\'d have said the same at your age.', remember: ['bramLeave', 'Told Bram she is here to get strong enough to leave.', null], then: [['bram', 'Then I\'ll train you well enough that leaving is your choice and not anyone else\'s.']] },
+        { text: '"Because nobody here has lied to me yet."', bond: { bram: 10 }, why: 'He respects a reason that small and that true.', remember: ['bramTruth', 'Told Garrick she stays because nobody here has lied to her.', true], then: [['bram', 'Hm. Give it a week. But that\'s a soldier\'s answer. I\'ll take it.']] },
+        { text: '"I\'m here to get strong enough to leave."', bond: { bram: 5 }, why: 'Honest. He\'d have said the same at your age.', remember: ['bramLeave', 'Told Garrick she is here to get strong enough to leave.', null], then: [['bram', 'Then I\'ll train you well enough that leaving is your choice and not anyone else\'s.']] },
         { text: '"That\'s between me and your Lord."', bond: { bram: -5 }, why: 'He has buried people who kept things from him.', then: [['bram', 'Everything in this city is between you and the people who\'ll bleed next to you. Remember that.']] },
       ] },
       ['bram', 'There are three rings hung past the dummy. Cut them all and I\'ll believe your feet as well as your mouth.'],
@@ -1666,7 +1679,7 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
       ['wren', 'My father, on straw. I left the bow Below. The eye came with me.'],
       { if: 'gaveVoice', then: [['wren', 'I can\'t remember his voice any more. I gave it away. I remember his hands on the bow.']] },
       ['bram', 'Daggers for now. When you\'ve earned a starbow, I\'ll string it myself.'],
-      { do: 'remember', key: 'rings', text: 'Cut all three of Bram\'s rings.', good: true },
+      { do: 'remember', key: 'rings', text: 'Cut all three of Garrick\'s rings.', good: true },
       { do: 'bond', who: 'bram', pts: 10, liked: true, why: 'Three for three. He stopped pretending not to watch.' },
     ],
     ring_plums: [
@@ -1675,8 +1688,8 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
       { do: 'remember', key: 'plums', text: 'Saved a twist of sugared plums from the north wood.', good: true },
     ],
     ev2_bram: [
-      { do: 'art', id: 'fire', title: 'Evening with Bram' },
-      ['narr', 'The Training Ring after dark. Bram is burning old practice dummies in a fire pit.'],
+      { do: 'art', id: 'fire', title: 'Evening with Garrick' },
+      ['narr', 'The Training Ring after dark. Garrick is burning old practice dummies in a fire pit.'],
       ['bram', 'Come to gloat? You broke my best dummy.'],
       { if: 'rings', then: [['bram', 'And cut my rings. All three. I\'ve had captains who couldn\'t.']] },
       { if: 'bramTruth', then: [['bram', 'You said nobody here had lied to you yet. Still true?'], ['wren', 'Still true.'], ['bram', 'Good. Keep counting.']] },
@@ -1684,7 +1697,7 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
         { text: 'Bring him spiced bread from the market', liked: 'bram', bond: { bram: 15 }, then: [
           ['bram', 'Is that from the Night Market? Sit down, huntress. You\'re officially my favorite. Don\'t tell Iris.'],
         ] },
-        { text: '"Spar with me again."', bond: { bram: 10 }, why: 'Asking for more is the fastest way to Bram\'s good side.', then: [
+        { text: '"Spar with me again."', bond: { bram: 10 }, why: 'Asking for more is the fastest way to Garrick\'s good side.', then: [
           ['bram', 'Now you\'re talking.'],
           ['narr', 'You spar until neither of you can lift an arm, then lie in the sand laughing.'],
         ] },
@@ -1699,7 +1712,7 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
     ],
     ev2_iris: [
       { do: 'art', id: 'observatory', title: 'Evening with Iris' },
-      ['narr', 'A round tower above the Library, full of maps, candles and threads of starlight hanging in the air.'],
+      ['narr', 'A round tower above the Library, full of maps, candles and threads of silver hanging in the air, one for every star she has ever read.'],
       ['iris', 'You came! Nobody visits the seer. They\'re afraid I\'ll tell them how they die.'],
       { if: 'plums', then: [['wren', 'I found these in the north wood. I think they were coming to you.'], ['iris', 'SUGARED PLUMS. I saw these arriving and I didn\'t dare believe it. You are my favorite thread.'], { do: 'bond', who: 'iris', pts: 15, liked: true, why: 'Sugared plums, carried out of a thornwood, for her.' }] },
       { choose: [
@@ -1728,46 +1741,46 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
     ],
     heart_caelum_3: [
       { do: 'art', id: 'rooftop', title: 'Caelum: heart 3' },
-      ['narr', 'Caelum takes her hand and falls upward, a streak of light, and before Wren can argue they are over the city, and Starhaven is a sea of small gold lights.'],
+      ['narr', 'Caelum takes her hand and falls upward, a streak of shadow and silver, and before Wren can argue they are over the city, and Starhaven is spread out under them like a map with all its names written in.'],
       ['caelum', 'You did this. One street, and already my people are painting their doors again.'],
       ['wren', 'Our people.'],
       ['narr', 'Caelum doesn\'t say anything. He doesn\'t have to.'],
     ],
     heart_bram_2: [
-      { do: 'art', id: 'fire', title: 'Bram: heart 2' },
+      { do: 'art', id: 'fire', title: 'Garrick: heart 2' },
       ['bram', 'I don\'t say this often. I don\'t say it at all, actually.'],
       ['bram', 'Welcome to the Five, Wren. Properly.'],
     ],
     heart_iris_2: [
       { do: 'art', id: 'observatory', title: 'Iris: heart 2' },
-      ['iris', 'Here. A thread of starlight. Tie it on your wrist.'],
+      ['iris', 'Here. A thread of silver. Tie it on your wrist.'],
       ['iris', 'If you ever get lost, pull it, and I\'ll find you. I always find my friends.'],
     ],
 
-    // ======================================================== Chapter 3: First Light
+    // ======================================================== Chapter 3: First Flame
     lib_start: [
       { do: 'art', id: 'spark', title: 'The morning after' },
       ['narr', 'That night, for the first time since the Umbra, Wren dreams of fire instead of black glass.'],
-      ['narr', 'She wakes with her palm glowing, warm as an ember. It doesn\'t burn her. It feels like it has always been there.'],
+      ['narr', 'She wakes with her palm glowing, warm as a coal from the hearth. It doesn\'t burn her. It feels like it has always been there.'],
       { do: 'art', id: 'library', title: 'The Library of Starhaven' },
       ['thane', 'Sit, sit. Don\'t touch the books with that hand. I\'m Thane. I keep the Library, and I have a theory about you.'],
       { do: 'meet', who: 'thane' },
-      ['thane', 'For fifty years the Eclipse swallowed a piece of every House\'s star and hoarded it in the Umbra. Flame, frost, shadow, light, tide, thorn and wind.'],
-      ['thane', 'When she fell, all of it broke loose. Most of it went home. Some of it went into the only star that had just been lit.'],
+      ['thane', 'For fifty years the Eclipse swallowed a piece of every House\'s star and hoarded it in the Umbra. Flame, frost, shadow, dawn, tide, thorn and wind.'],
+      ['thane', 'When she fell, all of it broke loose. Most of it went home. Some of it went into the only star that had just been named.'],
       ['wren', 'Mine.'],
-      ['caelum', 'Seven Houses\' light, sleeping in one woman. Every Lord in the sky will want it back. Or want her.'],
+      ['caelum', 'Seven Houses\' gifts, sleeping in one woman. Every Lord in the sky will want it back. Or want her.'],
       { choose: [
         { text: '"They can try."', bond: { caelum: 5, thane: 5 }, why: 'Neither of them doubted it for a second.', then: [['caelum', 'That\'s my girl. Our girl. Starhaven\'s. I\'ll stop talking.']] },
         { text: '"Can it be taken out of me?"', bond: { thane: 10 }, why: 'The right question. Thane has waited for someone to ask it.', then: [['thane', 'Honestly? I don\'t know. Nobody has ever done this. I\'d rather learn what it does than what it costs to remove.']] },
         { text: '"Does Rowan know?"', bond: { caelum: 10 }, why: 'She thought of the war before she thought of herself.', then: [['caelum', 'If he doesn\'t yet, he will soon. It won\'t make him want you back any less.']] },
       ] },
-      ['thane', 'Flame is the one that woke. Let\'s see what it does. There are three braziers in the courtyard. Light them.'],
+      ['thane', 'Flame is the one that woke. Let\'s see what it does. The Eclipse left three seals of her glass in the courtyard; nothing has ever moved them. Melt them.'],
       { do: 'art', id: null },
       { do: 'flag', name: 'giftgot' },
       { do: 'goal', id: 'flame' },
     ],
     lib_braziers: [
-      ['thane', 'All three! Fire answers you. Wonderful. Terrifying, but wonderful.'],
+      ['thane', 'All three, melted to slag! Fire answers you. Wonderful. Terrifying, but wonderful.'],
       ['caelum', 'Good, because I need it. Shepherds are dying on the mountain road. Something big has been taking their flocks, then them.'],
       ['caelum', 'And the road is choked with the Eclipse\'s last glass. Steel won\'t cut it. Fire might.'],
       { do: 'flag', name: 'flame' },
@@ -1800,7 +1813,7 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
     mtn_peak: [
       { do: 'open', id: 'arenagate' },
       { do: 'art', id: 'peak', title: 'The peak' },
-      ['narr', 'The Old Wyrm falls. Below, the mountain road is clear for the first time in years, all the way down to the lights of Starhaven.'],
+      ['narr', 'The Old Wyrm falls. Below, the mountain road is clear for the first time in years, all the way down to the roofs of Starhaven.'],
       ['caelum', 'You hunted it down like you were born for it. You were, I suppose.'],
       ['narr', 'Then the sky turns gold and rose, like morning, though it is past noon, and the snow begins to melt.'],
       ['rowan', 'Wren.'],
@@ -1828,7 +1841,7 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
       { do: 'art', id: 'city', title: 'Evening: Starhaven' },
       ['narr', 'The whole city heard about the Old Wyrm by sundown. Wren can\'t walk ten steps without someone thanking her. She needs somewhere quiet.'],
       { do: 'art', id: null },
-      { do: 'mode', name: 'city', title: 'THE LAMP SQUARE, EVENING', spots: [{ who: 'caelum', label: 'with Caelum, on the rooftop' }, { who: 'thane', label: 'with Thane, in the Library' }] },
+      { do: 'mode', name: 'city', title: 'THE SQUARE OF NAMES, EVENING', spots: [{ who: 'caelum', label: 'with Caelum, on the rooftop' }, { who: 'thane', label: 'with Thane, in the Library' }] },
       { choose: [
         { text: 'Caelum, on the rooftop', then: [{ do: 'goto', id: 'ev3_caelum' }] },
         { text: 'Thane, in the Library', then: [{ do: 'goto', id: 'ev3_thane' }] },
@@ -1841,11 +1854,11 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
       ['caelum', 'Did it?'],
       { choose: [
         { text: '"No. I meant it."', bond: { caelum: 15 }, why: 'She called Starhaven home, and meant it.', then: [['narr', 'Caelum is quiet for a long moment. When he finally smiles, it\'s the first time Wren has seen him look young.']] },
-        { text: 'Light a small flame between your hands', liked: 'caelum', bond: { caelum: 15 }, then: [['caelum', 'Show-off.'], ['narr', 'He holds his hands around hers, and the little flame burns gold and violet together.']] },
+        { text: 'Call a small flame between your hands', liked: 'caelum', bond: { caelum: 15 }, then: [['caelum', 'Show-off.'], ['narr', 'He holds his hands around hers, and the little flame burns gold and violet together.']] },
         { text: '"Ask me again some other night."', bond: { caelum: 10 }, why: 'His own words, handed back to him. He laughed.', then: [['caelum', 'Using my own lines against me. That\'s cruel, Wren. I respect it.']] },
       ] },
       { do: 'bond', who: 'caelum', pts: 20, why: 'An evening together.' },
-      ['narr', 'They stay until the lamps below go out one street at a time, and the stars come down to meet them.'],
+      ['narr', 'They stay until the city below goes quiet one street at a time, and the stars come down to meet them.'],
     ],
     ev3_thane: [
       { do: 'art', id: 'library', title: 'Evening with Thane' },
@@ -1854,7 +1867,7 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
       { choose: [
         { text: 'Bring him a rare book from the Night Market', liked: 'thane', bond: { thane: 15 }, then: [['thane', 'Is this... a first copy of the Tide House star charts? Where did you... no, don\'t tell me. I\'ll cry on it.']] },
         { text: '"Ask your forty-one questions."', bond: { thane: 10 }, why: 'Nobody has ever let him get to forty-one.', then: [['narr', 'He asks all forty-one. Then he asks nine more. By the end, you both understand the fire a little better.']] },
-        { text: 'Ask about the other six powers', bond: { thane: 5 }, why: 'Curiosity is the way to Thane\'s heart.', then: [['thane', 'Frost, shadow, light, tide, thorn and wind. Asleep, for now. Something will wake each of them. I\'d very much like to be there when it does.']] },
+        { text: 'Ask about the other six powers', bond: { thane: 5 }, why: 'Curiosity is the way to Thane\'s heart.', then: [['thane', 'Frost, shadow, dawn, tide, thorn and wind. Asleep, for now. Something will wake each of them. I\'d very much like to be there when it does.']] },
       ] },
       { do: 'bond', who: 'thane', pts: 20, why: 'An evening together.' },
       ['thane', 'You know, Caelum hasn\'t smiled like he does now in a long time. Whatever you\'re doing to him, keep doing it.'],
@@ -1875,11 +1888,11 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
       ['thane', 'Every map of Starhaven we own. And the Library\'s own floor plans.'],
       ['wren', 'Then they\'ll be back for the rest.'],
       { do: 'art', id: null },
-      ['thane', 'Which is why I have this. Bram strung it last night, and then pretended he hadn\'t.'],
-      ['narr', 'A bow of dark ash, light as a held breath. The string hums when Wren touches it: a note she feels in her teeth.'],
+      ['thane', 'Which is why I have this. Garrick strung it last night, and then pretended he hadn\'t.'],
+      ['narr', 'A bow of dark ash, as light as a held breath. The string hums when Wren touches it: a note she feels in her teeth.'],
       ['wren', 'A starbow.'],
       ['thane', 'It shoots where you mean, not where you point. Mostly. I have a theory about the "mostly".'],
-      { if: 'rings', then: [['thane', 'Bram says you cut all three of his rings. He said, and I quote, "Give her the good one."']] },
+      { if: 'rings', then: [['thane', 'Garrick says you cut all three of his rings. He said, and I quote, "Give her the good one."']] },
       { do: 'flag', name: 'bow4' },
       ['caelum', 'Wren. The roof.'],
       ['narr', 'Two shapes unfold from the Library\'s eaves: riveted iron wings, iron masks, eyes like coals, and a dull furnace glow in each chest. They drop into the courtyard air and hang there, out of reach of any knife.'],
@@ -1926,10 +1939,10 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
       { do: 'boss' },
     ],
     lib4_lamps: [
-      ['narr', 'The fourth reading lamp catches, and the stacks are gold from the floor to the dome.'],
-      ['thane', 'Nobody has read in here at night since the war. I had forgotten what it looks like with the lamps lit. Thank you.'],
-      { do: 'remember', key: 'readlamps', text: 'Relit the reading lamps in the Library stacks.', good: true },
-      { do: 'bond', who: 'thane', pts: 10, liked: true, why: 'She gave him his Library back, one lamp at a time.' },
+      ['narr', 'The fourth lost book goes back on its shelf, and the whole gallery hums, the way a Library does when it knows where everything is again.'],
+      ['thane', 'The Eclipse\'s people pulled the books that held the Houses\' names and threw them anywhere. I have been finding them for three months. Four in one night. Thank you.'],
+      { do: 'remember', key: 'readlamps', text: 'Put four lost books of names back on their shelves.', good: true },
+      { do: 'bond', who: 'thane', pts: 10, liked: true, why: 'She gave him his Library back, one book at a time.' },
     ],
     lib4_end: [
       { do: 'flag', name: 'shadow' },
@@ -1955,9 +1968,9 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
     ],
     evening4: [
       { do: 'art', id: 'city', title: 'Evening: Starhaven' },
-      ['narr', 'The Library\'s lamps burn all night. Half the city comes to look at the hole in the dome, and the other half comes to look at Wren.'],
+      ['narr', 'The Library stays open all night. Half the city comes to look at the hole in the dome, and the other half comes to look at Wren.'],
       { do: 'art', id: null },
-      { do: 'mode', name: 'city', title: 'THE LAMP SQUARE, EVENING', spots: [{ who: 'caelum', label: 'with Caelum, on the rooftop' }, { who: 'thane', label: 'with Thane, in the Library' }, { who: 'iris', label: 'with Iris, in her tower' }] },
+      { do: 'mode', name: 'city', title: 'THE SQUARE OF NAMES, EVENING', spots: [{ who: 'caelum', label: 'with Caelum, on the rooftop' }, { who: 'thane', label: 'with Thane, in the Library' }, { who: 'iris', label: 'with Iris, in her tower' }] },
       { choose: [
         { text: 'Caelum, on the rooftop', then: [{ do: 'goto', id: 'ev4_caelum' }] },
         { text: 'Thane, in the Library', then: [{ do: 'goto', id: 'ev4_thane' }] },
@@ -1995,7 +2008,7 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
           ['thane', 'Something older than the Houses, in a house nobody finds twice. She draws the sky. Whatever she erases from her chart stops being there.'],
         ] },
         { text: 'Help him with the dome', bond: { thane: 10 }, why: 'She stayed and did the dull part with him.', then: [
-          ['narr', 'They work until the lamps gutter. He tells her the name of every book they pass. She remembers four of them.'],
+          ['narr', 'They work until the candles gutter. He tells her the name of every book they pass. She remembers four of them.'],
         ] },
       ] },
       { do: 'bond', who: 'thane', pts: 20, why: 'An evening together.' },
@@ -2015,12 +2028,12 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
         ] },
       ] },
       { do: 'bond', who: 'iris', pts: 20, why: 'An evening together.' },
-      ['narr', 'The tower lamp burns late. Below, Starhaven goes to sleep under a sky that has been read and found kind.'],
+      ['narr', 'The tower window stays open late. Below, Starhaven goes to sleep under a sky that has been read and found kind.'],
     ],
     finale: [
       { do: 'art', id: 'city', title: 'Next: Chapter 5, The Cartographer\'s House' },
       ['narr', 'A week later, Starhaven sleeps under a sky full of stars.'],
-      { if: 'sketchbook', then: [['narr', 'On the sill of the Rooftop House a sketchbook lies open. The newest page is not the Umbra. It is the Library, with every lamp lit.']] },
+      { if: 'sketchbook', then: [['narr', 'On the sill of the Rooftop House a sketchbook lies open. The newest page is not the Umbra. It is the Library, with every book back in its place.']] },
       { if: 'cat', then: [['narr', 'On Mirelle\'s step, a black cat watches the sky over the Library, and does not blink.']] },
       ['narr', 'In the Library, Thane has pinned the letter to the wall and drawn a circle around one word: Cartographer.'],
       ['narr', 'Across the sea, in a house nobody finds twice, a pen stops. Something has noticed a star it did not draw.'],
@@ -2030,14 +2043,14 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
 
   // The journal's "People" page. Unlocked as Wren meets or hears of them.
   S.PEOPLE = [
-    { id: 'wren', name: 'Wren', text: 'You. A mortal huntress who died in the Umbra and woke up Lit, with half of Caelum\'s star in her and freckles that glow. Fights with daggers. Used to paint.' },
-    { id: 'sisters', name: 'Nessa and Lissa', text: 'Wren\'s sisters, still mortal, Below. Nessa is sharp-tongued and protective. Lissa is gentle and loves her garden.' },
+    { id: 'wren', name: 'Wren', text: 'You. An earthborn huntress who gave up her name, died in the Umbra and woke up Starborn, with half of Caelum\'s true name in her and freckles that shine. Fights with daggers. Used to paint.' },
+    { id: 'sisters', name: 'Nessa and Lissa', text: 'Wren\'s sisters, still earthborn, Below. Nessa is sharp-tongued and protective. Lissa is gentle and loves her garden.' },
     { id: 'rowan', name: 'Lord Rowan', text: 'Lord of the Dawn House. He took Wren up the Stair for putting out his House\'s heir-star, and she saved him in the Umbra. Kind in his careful way, terrified of losing her, and now at war with the Dusk House.' },
-    { id: 'queen', name: 'Vael, the Eclipse', text: 'The tyrant who swallowed the Houses\' light and held their Lords in the Umbra. Gone now, but her black glass is everywhere, and so is she, in Wren\'s dreams.' },
+    { id: 'queen', name: 'Vael, the Eclipse', text: 'The tyrant who unnamed the Houses one by one and held their Lords in the Umbra. Gone now, but her black glass is everywhere, and so is she, in Wren\'s dreams.' },
     { id: 'caelum', name: 'Lord Caelum', text: 'Lord of the Dusk House and ruler of Starhaven. Charming in public, burdened in private. He gave Wren half of his own star when she died, and tethered her to him without asking. He is dimmer for it.' },
     { id: 'ironking', name: 'The Iron King', text: 'A king Below, across the sea, who mines fallen stars for his furnaces. He has learned to wake the Eclipse\'s glass, and he knows Wren\'s name.' },
-    { id: 'bram', name: 'Bram', text: 'One of the Five. A general and brawler who runs the Training Ring. The big brother of the group.' },
-    { id: 'iris', name: 'Iris', text: 'One of the Five. She reads the stars: every life is a thread of light to her. Oddly cheerful about it.' },
+    { id: 'bram', name: 'Garrick', text: 'One of the Five. A general and brawler who runs the Training Ring. The big brother of the group.' },
+    { id: 'iris', name: 'Iris', text: 'One of the Five. She reads the stars: every life is a thread across the sky to her. Oddly cheerful about it.' },
     { id: 'thane', name: 'Thane', text: 'One of the Five. Keeper of the Library and its star charts. Has a theory about everything, including Wren\'s fire.' },
   ];
   // Who you know about at the start of each chapter (the intro covers the first five).
@@ -2067,17 +2080,17 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
         { h: 4, name: 'Falling', text: 'He teaches her to fall from star to star beside him. (Chapters to come.)' },
         { h: 5, name: 'Keep it, or cut it', text: 'Starfall. She decides about the Tether, and the ending changes. (Chapters to come.)' },
       ] },
-    bram: { toward: 'A brother. At the siege of Starhaven, Bram holds whichever gate Wren asks him to, if he trusts her enough to be asked.',
+    bram: { toward: 'A brother. At the siege of Starhaven, Garrick holds whichever gate Wren asks him to, if he trusts her enough to be asked.',
       steps: [
-        { h: 2, name: 'Shield-brother', text: 'Once in each place, the first blow that would hurt Wren is taken on Bram\'s shield instead.', now: true },
+        { h: 2, name: 'Shield-brother', text: 'Once in each place, the first blow that would hurt Wren is taken on Garrick\'s shield instead.', now: true },
         { h: 3, name: 'The long count', text: 'One more heart for Wren. (Chapters to come.)' },
         { h: 4, name: 'Back to back', text: 'A Bond Art fought together. (Chapters to come.)' },
         { h: 5, name: 'The gate holds', text: 'He stands at the siege. (Chapters to come.)' },
       ] },
     iris: { toward: 'The truth of what she saw. Iris has seen how this ends and will not say, until she is sure Wren can bear it.',
       steps: [
-        { h: 2, name: 'Sharp eyes', text: 'Starlight is drawn to Wren from much further away.', now: true },
-        { h: 3, name: 'A thread pulled', text: 'Hidden Starlight shows on the path. (Chapters to come.)' },
+        { h: 2, name: 'Sharp eyes', text: 'Stardust is drawn to Wren from much further away.', now: true },
+        { h: 3, name: 'A thread pulled', text: 'Hidden stardust shows on the path. (Chapters to come.)' },
         { h: 4, name: 'Second sight', text: 'A Bond Art that slows the world. (Chapters to come.)' },
         { h: 5, name: 'What she saw', text: 'She tells Wren the ending, in time to change it. (Chapters to come.)' },
       ] },
@@ -2105,51 +2118,51 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
   const L = (id, part, title, when, hint, text) => ({ id, part, title, when, hint, text });
   S.LORE_PARTS = ['Below', 'The sky', 'The war', 'People', 'Things I chose'];
   S.LORE = [
-    L('wall', 0, 'The Horizon', { ch: 0 }, '', 'East of the village the trees stop at the edge of the world, where the sky comes down to the ground like a curtain of light. The Lit live above it. The old Accord says they stay up there and we stay Below, and for five hundred years the only ones who tested it were hunters who had run out of everything else. Like me.'),
+    L('wall', 0, 'The Horizon', { ch: 0 }, '', 'East of the village the trees stop at the edge of the world, where the sky comes down to the ground like a standing curtain. The Starborn live above it. The old Accord says they stay up there and we stay Below, and for five hundred years the only ones who tested it were hunters who had run out of everything else. Like me.'),
     L('winter', 0, 'This winter', { ch: 0 }, '', 'Three snares, checked at first light. A rabbit is two days. Nothing is two days of Nessa pretending she already ate. Father stopped hunting the year the money went; I learned the bow from a man who took a goat as payment and thought he had the better of it.'),
-    L('w_lamp', 0, 'The lamp debt', { seen: 'w_darklamp' }, 'Something by the cottage door.', 'In Hollowmere light is bought by the jar from the lamp merchants, and Corvin is the only one this side of the river. You pay at the new moon. If you cannot, he takes the light back and leaves you the glass. We owed him for three moons. I would have shot any star in the sky to pay him, and I did.'),
+    L('w_lamp', 0, 'The pawn ticket', { seen: 'w_darklamp' }, 'Something by the cottage door.', 'Mother\'s mirror, the clock, the good pot, Father\'s second bow. Corvin is the only pawnbroker this side of the river, and the ticket ran out at the new moon. I would have shot any star in the sky to buy them back, and I did.'),
     L('w_stone', 0, 'The Accord stone', { seen: 'w_stone' }, 'Something by the frozen creek.', 'White stone that never takes the snow, a sun on one face and a moon on the other. There is one at every village along the Horizon. WHAT IS PUT OUT BELOW IS PAID FOR IN LIGHT. Father touched it for luck. I walked past it that morning with an arrow on the string and did not.'),
-    L('w_crater', 2, 'The prospectors', { seen: 'w_crater' }, 'Something in the woods, under the snow.', 'An old star-fall, dug out to the bottom by the Iron King\'s men: iron stakes, a broken sledge, a miner\'s lamp with a crown on the brass. They cross the sea for stars that fell and died, and burn them in his furnaces. Everyone Below hates them. Everyone Below has bought his iron.'),
-    L('stag', 0, 'The low star', { ch: 1 }, 'Finish the hunt in the Winter Woods.', 'It did not run. I have turned that over more than anything since. A low star, drifting over the snow as if it had been told to wait. Low stars come down in the coldest winters and the lamp merchants pay well. Nobody told me some of them are children.'),
-    L('lifeforlife', 0, 'A light for a light', { ch: 1 }, 'Finish the hunt in the Winter Woods.', 'That is the whole of their law, as far as Lord Rowan explained it in the square, with every lamp in Hollowmere dark around him. I put out a light of the Dawn House. The Dawn is owed a light. He could have taken mine on the spot. He took me up the Stair instead, alive, to keep his lamps, and I have never decided whether that was mercy.'),
+    L('w_crater', 2, 'The prospectors', { seen: 'w_crater' }, 'Something in the woods, under the snow.', 'An old star-fall, dug out to the bottom by the Iron King\'s men: iron stakes, a broken sledge, a miner\'s pick with a crown on the iron. They cross the sea for stars that fell and died, and burn them in his furnaces. Everyone Below hates them. Everyone Below has bought his iron.'),
+    L('stag', 0, 'The low star', { ch: 1 }, 'Finish the hunt in the Winter Woods.', 'It did not run. I have turned that over more than anything since. A low star, drifting over the snow as if it had been told to wait, humming one note. Low stars come down in the coldest winters and their hearts sell for bread. Nobody told me some of them are children who have not been named yet.'),
+    L('lifeforlife', 0, 'A name for a name', { ch: 1 }, 'Finish the hunt in the Winter Woods.', 'That is the whole of their law, as far as Lord Rowan explained it in the square, with a whole village standing round him unable to say each other\'s names. The star I shot had never been named. The Dawn is owed a name. He took mine, and gave me the star\'s to wear instead, and I have never decided whether that was mercy.'),
     L('spring', 1, 'The Dawnhold', { ch: 1 }, 'Go up through the Horizon.', 'A garden where it is always early morning. A Lord who is kind the way a locked door is safe. Rowan gave me a room, a garden and no reason to leave, and I was grateful for all three long past the point I should have been.'),
-    L('queen', 1, 'The Eclipse', { ch: 1 }, 'Go into the Umbra.', 'Vael. She swallowed the Houses one at a time and their Lords with them. She did not want their light for anything. She wanted them to watch it go. She kept her court in the Umbra, the dark between the stars, where nothing shines that she did not allow.'),
+    L('queen', 1, 'The Eclipse', { ch: 1 }, 'Go into the Umbra.', 'Vael. She unnamed the Houses one at a time and took their Lords with them. Their people forgot what they were called, and then who they were. She did not want their names for anything. She wanted them to watch them go. She kept her court in the Umbra, the dark between the stars, where nothing has a name she did not give it.'),
     L('trials', 1, 'Three trials', { ch: 2 }, 'Survive the Umbra.', 'The Weighing, the Climb, the Dark. Win all three and Rowan went free; that was her word, and she never expected to keep it. I gave her a memory. I climbed her stair. The Dark I outran, and she killed me anyway. I remember the glass being cold, and then I remember nothing.'),
-    L('blood', 1, 'What his light did', { ch: 2 }, 'Survive the Umbra.', 'Mortals do not come back. Caelum opened his hands over me and gave me half of his own star, and I did, and what got up was not what lay down. Faster. Harder to kill. Freckles that glow when I am angry, which is often. He is dimmer now than he was. He has never once said so.'),
+    L('blood', 1, 'What his name did', { ch: 2 }, 'Survive the Umbra.', 'The earthborn do not come back. Caelum said his own true name over me, the whole of it, and half of it stayed, and I did, and what got up was not what lay down. Faster. Harder to kill. Freckles that shine when I am angry, which is often. Half a name is less than a whole one. He has never once said what it costs him.'),
     L('dusk', 1, 'The Dusk House', { ch: 2 }, 'Leave the Dawnhold.', 'The other Houses call it the House of nightmares, and Caelum lets them. A House everyone is afraid of is a House nobody visits. What is actually inside it has been hidden for a thousand years, and he has spent five hundred of them making sure it stays that way.'),
-    L('starhaven', 1, 'Starhaven', { ch: 2 }, 'Leave the Dawnhold.', 'A city on an island of the sky, moonstone streets and star-topped roofs, with a river that runs off the edge and falls as rain somewhere Below. People here stay up late on purpose. When the Eclipse swallowed the Houses, it was the one light she never found. It is the thing he is protecting when he plays the villain, and now I have seen it I would play one too.'),
-    L('winnow', 1, 'Falling', { met: 'caelum' }, 'Meet Lord Caelum.', 'The Lit can drop from one place to another like a falling star: a streak of light, a smell like rain on hot stone, and they are across the room or across the sky. Caelum does it without looking. He says it costs him nothing. He is lying about how much.'),
-    L('paint', 1, 'Painting the walls', { ch: 3 }, 'Paint in Starhaven.', 'I had not held a brush since the Umbra. The street was dark and the wall was bare and my hands remembered before I did. Where I paint, the lamps come back. Nobody has explained that to me and I have stopped asking, in case it stops.'),
+    L('starhaven', 1, 'Starhaven', { ch: 2 }, 'Leave the Dawnhold.', 'A city on an island of the sky, moonstone streets and star-topped roofs, with a river that runs off the edge and falls as rain somewhere Below. People here stay up late on purpose. When the Eclipse unnamed the Houses, it was the one city she never found. It is the thing he is protecting when he plays the villain, and now I have seen it I would play one too.'),
+    L('winnow', 1, 'Falling', { met: 'caelum' }, 'Meet Lord Caelum.', 'The Starborn can drop from one place to another like a falling star: a streak of shadow and silver, a smell like rain on hot stone, and they are across the room or across the sky. Caelum does it without looking. He says it costs him nothing. He is lying about how much.'),
+    L('paint', 1, 'Painting the walls', { ch: 3 }, 'Paint in Starhaven.', 'I had not held a brush since the Umbra. The street had forgotten its own name and the wall was bare and my hands remembered before I did. Where I paint, the street wakes up: shutters open, people come out and call each other. Nobody has explained that to me and I have stopped asking, in case it stops.'),
     L('five', 1, 'The Five', { ch: 3 }, 'Come to the Training Ring.', 'Caelum\'s inner circle. Not a council; closer to a family that argues at dinner. A general, a seer and a scholar I have met. There are two more I have not, and the others change the subject when I count.'),
-    L('matebond', 1, 'The Tether', { ch: 3 }, 'Come to the Training Ring.', 'Two stars that share one light fall into orbit. That is all it is, Thane says, as if that were small. Caelum gave me half his light while I was dead, and now I feel him the way you feel the ground under your feet. Nobody asked me. I am still deciding what I think about that.'),
+    L('matebond', 1, 'The Tether', { ch: 3 }, 'Come to the Training Ring.', 'Two stars that share one name fall into orbit. That is all it is, Thane says, as if that were small. Caelum gave me half his true name while I was dead, and now I feel him the way you feel the ground under your feet, and if I say his whole name anywhere in the sky he will hear it. Nobody asked me. I am still deciding what I think about that.'),
     L('rowanwar', 2, 'Rowan\'s war', { ch: 3 }, 'Come to the Training Ring.', 'Caelum called in his debt and took me out of the Dawnhold in front of Rowan\'s whole house. Rowan has called it theft and marched on the Dusk House. He believes he is rescuing me. That is the worst of it: he truly does.'),
     L('ironking', 2, 'The Iron King', { ch: 3 }, 'Come to the Training Ring.', 'A king Below, across the sea, who mines fallen stars to feed his furnaces. Two Houses at each other\'s throats is exactly what he was waiting for. He has learned to wake the Eclipse\'s glass and send it walking, and one of his glasslings knew my name.'),
-    L('thornwood', 2, 'What the Eclipse left', { ch: 3 }, 'Come to the Training Ring.', 'She is gone and her glass is not. It grows wherever her dark touched, black and cold, and it remembers being part of her. Now the Iron King wakes it into glasslings. Bram says break them at the knees. He is right, and I hate the sound they make.'),
-    L('flame', 2, 'Fire', { ch: 4 }, 'Climb the mountain.', 'It came out of my palm in my sleep. Thane says the Eclipse spent fifty years swallowing a piece of every House\'s star, and when she fell the pieces scattered. Most went home. Some fell into the only star that had just been lit. Mine. The Ember House\'s spark woke first. He says "first" very carefully.'),
+    L('thornwood', 2, 'What the Eclipse left', { ch: 3 }, 'Come to the Training Ring.', 'She is gone and her glass is not. It grows wherever her dark touched, black and cold, and it remembers being part of her. Now the Iron King wakes it into glasslings. Garrick says break them at the knees. He is right, and I hate the sound they make.'),
+    L('flame', 2, 'Fire', { ch: 4 }, 'Climb the mountain.', 'It came out of my palm in my sleep. Thane says the Eclipse spent fifty years taking a piece of every House\'s gift along with its name, and when she fell the pieces scattered. Most went home. Some fell into the only star that had just been named. Mine. The Cinder House\'s gift woke first. He says "first" very carefully.'),
     L('wyrm', 2, 'The Old Wyrm', { ch: 4 }, 'Climb the mountain.', 'It has slept in the hollow under the peak since before the Houses went up into the sky. It eats fallen stars, Thane says; you can see the last ones it swallowed, still glowing through its belly. Fifty years of the Eclipse left it starving. Its head is plate; its back is not. It hates fire down its throat. Something woke it, and it was not us.'),
-    L('cloudsea', 1, 'The cloud sea', { ch: 2 }, 'Leave the Dawnhold.', 'Starhaven does not stand on anything. Look over any rail and there is cloud, all the way down, lit from above by the stars and from below by the lamps of Below coming through the gaps. Other Houses drift out there on their own islands. Caelum says you stop looking down after a month. I have not stopped.'),
-    L('rim', 2, 'The Rim', { ch: 3 }, 'Come to the Training Ring.', 'The north edge of the island, past Bram\'s ring. The old wall is half down, and the Eclipse\'s black glass grows up through the stones like frost on a window. The glasslings come out of it. Bram says the glass was not there a year ago, and that it is growing toward the city.'),
-    L('steel', 3, 'Star-steel', { seen: 'r_forge' }, 'Something by Bram\'s ring.', 'Bram\'s armour is forged from a fallen star, the way the Dusk House does it: you find where one came down, you wait a year for it to cool, and you never, ever sell it. The Iron King burns them for fuel. Bram has opinions about that and most of them are swearing.'),
-    L('d_cages', 1, 'The Eclipse\'s cages', { seen: 'd_cages' }, 'Something beside the Umbra\'s road.', 'Dead stars in black glass cages, labelled in a neat hand, one for every House she swallowed. The Dusk cage was empty. I did not understand that until Caelum told me he had kept his light hidden from her for fifty years, and paid for it every day.'),
-    L('a_rail', 0, 'Over the rail', { seen: 'a_rail' }, 'Something on the overlook in Starhaven.', 'From the overlook you can see a village Below, through a gap in the cloud: a handful of gold lights, very small. I do not know if it is Hollowmere. I have decided it is.'),
+    L('cloudsea', 1, 'The cloud sea', { ch: 2 }, 'Leave the Dawnhold.', 'Starhaven does not stand on anything. Look over any rail and there is cloud, all the way down, silver under the stars, with the roofs and smoke of Below showing through the gaps. Other Houses drift out there on their own islands. Caelum says you stop looking down after a month. I have not stopped.'),
+    L('rim', 2, 'The Rim', { ch: 3 }, 'Come to the Training Ring.', 'The north edge of the island, past Garrick\'s ring. The old wall is half down, and the Eclipse\'s black glass grows up through the stones like frost on a window. The glasslings come out of it. Garrick says the glass was not there a year ago, and that it is growing toward the city.'),
+    L('steel', 3, 'Star-steel', { seen: 'r_forge' }, 'Something by Garrick\'s ring.', 'Garrick\'s armour is forged from a fallen star, the way the Dusk House does it: you find where one came down, you wait a year for it to cool, and you never, ever sell it. The Iron King burns them for fuel. Garrick has opinions about that and most of them are swearing.'),
+    L('d_cages', 1, 'The Eclipse\'s cages', { seen: 'd_cages' }, 'Something beside the Umbra\'s road.', 'Dead stars in black glass cages, labelled in a neat hand, one for every House she unnamed. The Dusk cage was empty. I did not understand that until Caelum told me he had kept his true name from her for fifty years, and paid for it every day.'),
+    L('a_rail', 0, 'Over the rail', { seen: 'a_rail' }, 'Something on the overlook in Starhaven.', 'From the overlook you can see a village Below, through a gap in the cloud: a handful of roofs and chimney smoke, very small. I do not know if it is Hollowmere. I have decided it is.'),
     L('m_camp', 2, 'The prospectors\' camp', { seen: 'm_camp' }, 'Something on the mountain road.', 'The Iron King\'s men were up the mountain before us, with picks and a ledger. They came for the stars the Old Wyrm had hoarded, and they never came down. Every page of the ledger is a list of stars, and what they were worth, burned.'),
     L('l_orrery', 1, 'The orrery', { seen: 'l_orrery' }, 'Something in the Library\'s reading hall.', 'The sky as it was: seven Houses in brass, turning round a disc of black glass with NEVER AGAIN painted under it. Thane says every child in Starhaven is brought to see it once. I think the Five come back to see it more than once.'),
-    L('sq_lamp', 1, 'The First Lamp', { seen: 'sq_lamp' }, 'Something to look at in the Lamp Square.', 'Lit the night the city was hidden, and never out since. The lamplighters are a guild older than the Five. When a child is born in Starhaven they are carried to it and their hand is pressed to the brass, so the city knows them in the dark.'),
-    L('sq_names', 2, 'The Stone of Names', { seen: 'sq_names' }, 'Something to look at in the Lamp Square.', 'Fifty years under the Eclipse, and Starhaven was never found. It still paid. Everyone who left the city to fight her and did not come back is cut into the stone, small, so they all fit. Bram can find forty-one of them without looking. I counted.'),
-    L('sq_well', 1, 'The Star Well', { seen: 'sq_well' }, 'Something to look at in the Lamp Square.', 'You say what you would give up, not what you want, and drop the coin. I stood there a long time. I said: being the one who has to be strong. The coin did not make a sound. I do not know what that means and I am not asking Iris.'),
-    L('fbow', 2, 'The starbow', { ch: 5 }, 'Reach the Library.', 'Dark ash, light as a held breath, and a string that hums a note I feel in my teeth. Bram strung it the night after the Old Wyrm and told nobody. It shoots where I mean, not where I point. Father would have called that cheating. Father would have loved it.'),
+    L('sq_lamp', 1, 'The Founding Stone', { seen: 'sq_lamp' }, 'Something to look at in the Square of Names.', 'The city\'s name, cut into a block of white stone the night Starhaven was hidden, and every name since in smaller letters round it. When a child is born here they are carried to the stone and their name is carved, so the city knows them. The Eclipse never found it. That is the only reason Starhaven still knows what it is called.'),
+    L('sq_names', 2, 'The Wall of the Fallen', { seen: 'sq_names' }, 'Something to look at in the Square of Names.', 'Fifty years under the Eclipse, and Starhaven was never found. It still paid. Everyone who left the city to fight her and did not come back is cut into the wall, small, so they all fit. Garrick can find forty-one of them without looking. I counted.'),
+    L('sq_well', 1, 'The Star Well', { seen: 'sq_well' }, 'Something to look at in the Square of Names.', 'You say what you would give up, not what you want, and drop the coin. I stood there a long time. I said: being the one who has to be strong. The coin did not make a sound. I do not know what that means and I am not asking Iris.'),
+    L('fbow', 2, 'The starbow', { ch: 5 }, 'Reach the Library.', 'Dark ash, as light as a held breath, and a string that hums a note I feel in my teeth. Garrick strung it the night after the Old Wyrm and told nobody. It shoots where I mean, not where I point. Father would have called that cheating. Father would have loved it.'),
     L('spies', 2, 'The Iron King\'s spies', { ch: 5 }, 'Reach the Library.', 'Riveted iron wings, iron masks, and a furnace in each chest burning a scrap of some stolen star. Nothing behind the masks that I could find. They do not want to fight. They want maps: the river gates, the wards, the Library\'s own floor plans. Somebody is planning to walk into this city, and wants to know where the doors are.'),
     L('letter', 2, 'A letter, sealed with the sun', { mem: 'rowanChoice' }, 'Bring down the Spymaster\'s Shadow.', '"She will be at the Library at first light. Take the maps. Leave her to me." The Dawn House\'s sunburst, in gold wax. Rowan is trading Starhaven\'s doors to the Iron King for me. He thinks he is rescuing me. I think the Iron King thinks so too, and is laughing.'),
     L('letter2', 2, 'A letter, sealed with the sun', { mem: 'rowanDoubt' }, 'Bring down the Spymaster\'s Shadow.', '"She will be at the Library at first light. Take the maps. Leave her to me." The Dawn House\'s sunburst, in gold wax. I said Rowan would never. I keep saying it, in my head, to see if it gets truer. It does not.'),
     L('letter3', 2, 'A letter, sealed with the sun', { mem: 'rowanFear' }, 'Bring down the Spymaster\'s Shadow.', '"She will be at the Library at first light. Take the maps. Leave her to me." The Dawn House\'s sunburst, in gold wax. He would hand the Iron King every door in this city to have me back behind his. That is not love. I am not sure what it is. I am sure it is not love.'),
     L('weaver', 1, 'The Cartographer', { flag: 'shadow' }, 'Something written in a margin.', 'One word in iron-grey ink, in a hand that is not Rowan\'s: Cartographer. Thane went white. Iris says the Cartographer draws the sky, and whatever she erases from her chart stops being there, and that my sisters\' names are on it. I have stopped asking Iris questions I do not want answered.'),
-    L('c_readlamps', 4, 'The reading lamps', { mem: 'readlamps' }, 'Something to do in the Library stacks.', 'Four lamps on the high galleries, dark since the war. I lit them while the dust was still settling from the spies, and Thane stood in the middle of the stacks and turned round and round like a child at a festival.'),
+    L('c_readlamps', 4, 'The lost books', { mem: 'readlamps' }, 'Something to do in the Library stacks.', 'Four books of the Houses\' names, thrown into corners when the Eclipse\'s people came looking. I put them back while the dust was still settling from the spies, and Thane stood in the middle of the stacks and turned round and round like a child at a festival.'),
     L('p_caelum1', 3, 'Caelum, as I found him', { met: 'caelum' }, 'Meet Lord Caelum.', 'Lord of the Dusk House. He stood in the Umbra wearing the Eclipse\'s favor like a coat he meant to burn. Everything he says in public is a blade pointed somewhere. I am learning to hear what he says when it is pointed nowhere.'),
     L('p_caelum2', 3, 'Caelum, on the rooftop', { pts: ['caelum', 40] }, 'Grow closer to Caelum (heart 2).', 'He told me he watched the last trial and could not move. Five hundred years old and useless, he said. He has ruled alone so long that he says "I" when he means the whole city. I do not think anyone has asked him how he is since before I was born.'),
     L('p_caelum3', 3, 'Caelum, what he keeps', { pts: ['caelum', 120] }, 'Grow closer to Caelum (heart 3).', 'He keeps every sketch I throw away. I found them flattened inside a book of old star charts, in order. He does not know that I know. I have started throwing away better ones.'),
-    L('p_bram1', 3, 'Bram', { met: 'bram' }, 'Meet Bram.', 'General of Dusk\'s armies, and the one who makes the bread. He was born in a war camp and learned to fight before he learned to read, and is touchy about only one of those. He hits the practice dummy as if it owes him money.'),
-    L('p_bram2', 3, 'Bram, by the fire', { pts: ['bram', 40] }, 'Grow closer to Bram (heart 2).', 'He welcomed me to the Five "properly", which I gather he has done for nobody in a century. He lost a company once, following an order he thought was wrong. He follows no order now without saying what he thinks of it first. Caelum calls this insubordination, fondly.'),
-    L('p_iris1', 3, 'Iris', { met: 'iris' }, 'Meet Iris.', 'She reads the sky the way I read tracks in snow. Every life is a thread of light across it, and she sees where they cross: what might happen, tangled, all at once. A small star follows her about; she says it adopted her. She is cheerful about it the way people are cheerful in a storm. She collects old maps of places that have changed, and sugared plums, and she already knew my name.'),
+    L('p_bram1', 3, 'Garrick', { met: 'bram' }, 'Meet Garrick.', 'General of Dusk\'s armies, and the one who makes the bread. He was born in a war camp and learned to fight before he learned to read, and is touchy about only one of those. He hits the practice dummy as if it owes him money.'),
+    L('p_bram2', 3, 'Garrick, by the fire', { pts: ['bram', 40] }, 'Grow closer to Garrick (heart 2).', 'He welcomed me to the Five "properly", which I gather he has done for nobody in a century. He lost a company once, following an order he thought was wrong. He follows no order now without saying what he thinks of it first. Caelum calls this insubordination, fondly.'),
+    L('p_iris1', 3, 'Iris', { met: 'iris' }, 'Meet Iris.', 'She reads the sky the way I read tracks in snow. Every life is a thread across it, and she sees where they cross: what might happen, tangled, all at once. A small star follows her about; she says it adopted her. She is cheerful about it the way people are cheerful in a storm. She collects old maps of places that have changed, and sugared plums, and she already knew my name.'),
     L('p_iris2', 3, 'Iris, what she will not say', { pts: ['iris', 40] }, 'Grow closer to Iris (heart 2).', 'I asked her how this ends. She laughed, and then she did not. She said some threads fray if you look at them too hard, and that mine is the only one in the city she cannot see past a certain night. She would not tell me which night.'),
     L('p_thane1', 3, 'Thane', { met: 'thane' }, 'Meet Thane.', 'Keeper of the Library. He has a theory about everything and tests them on whoever is nearest. Ink on both cuffs. He talks to the books, and I am not completely certain they do not answer.'),
     L('p_thane2', 3, 'Thane, in the margins', { pts: ['thane', 40] }, 'Grow closer to Thane (heart 2).', 'He showed me a page with seven House sigils and a column beside each for what the Eclipse swallowed. Six of the columns have a question mark, in his small exact hand, and my name. He has forty-one questions for me. He apologized for the number, and then asked the first one.'),
@@ -2165,11 +2178,11 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
     L('d_tally', 1, 'The tally in the cells', { seen: 'd_tally' }, 'Something to find under the Umbra\'s road.', 'More than four hundred marks before I stopped counting, and under them a warning in another hand: she keeps her word, that is the trap. Whoever cut it understood her better than I did. I read it, I said "noted", and I walked upstairs and let her keep her word to me.'),
     L('d_pack', 0, 'I was not the first', { seen: 'd_pack' }, 'Something to find under the Umbra\'s road.', 'A mortal hunter\'s pack in the cells, older than my grandmother. A woman\'s, I think, by the knife. She went up the Stair and down into the Umbra and nobody at home ever knew why she did not come back. I took the ribbon off her pack. It is tied round my quiver strap now.'),
     L('c_rowanCame', 4, 'Through the bars', { mem: 'rowanCame' }, 'A choice in the Umbra.', 'I told him I came to get him out, and I watched it land. Nobody comes for a Lord of the sky. I think that one sentence is why he cannot let me go now. I meant it as a kindness. It was one. It was also the first bar of a different cage.'),
-    L('c_rowanDebt', 4, 'A debt, paid', { mem: 'rowanDebt' }, 'A choice in the Umbra.', 'I told him it was the law, a light for a light, and nothing more. He said I never owed him anything. It was the most honest thing he ever said to me, and he said it from inside a cage.'),
-    L('c_lamps', 4, 'Four lamps', { mem: 'lamps' }, 'Something to do on the street in Starhaven.', 'Mirelle was a lamplighter for forty years. When the Eclipse fell the guild was half gone and the lamps on her street stayed dark, because nobody had the heart to climb. I climbed. I did not know I was doing anything but climbing. She says that is the only way the First Lamp ever stays lit.'),
+    L('c_rowanDebt', 4, 'A debt, paid', { mem: 'rowanDebt' }, 'A choice in the Umbra.', 'I told him it was the law, a name for a name, and nothing more. He said I never owed him anything. It was the most honest thing he ever said to me, and he said it from inside a cage.'),
+    L('c_lamps', 4, 'Four names', { mem: 'lamps' }, 'Something to do on the street in Starhaven.', 'Mirelle painted the names on the doors of her street for forty years. When the Eclipse\'s people scraped them off, nobody had the heart to paint them back. I did. I did not know I was doing anything but painting. She says a house only comes home when someone writes its name.'),
     L('c_cat', 4, 'Mirelle\'s cat', { mem: 'cat' }, 'Someone in Starhaven needs help.', 'On an awning, furious, perfectly able to get down. The first thing I did in this city that was not about a war. I think about that more than it deserves.'),
     L('c_page', 4, 'The torn page', { mem: 'page' }, 'Something to find on the mountain.', 'Frozen to the rock on the mountain road, in Thane\'s hand: "wyrms sleep facing the wind". He lost it up there years ago, before the Eclipse, when he still went looking at things himself. He held it by the edges and said nothing for a while, which he never does.'),
-    L('c_bram', 4, 'What I told Bram', { mem: 'bramTruth' }, 'A choice at the Training Ring.', 'He asked why I stay. I said: because nobody here has lied to me yet. He said to give it a week. He also said it was a soldier\'s answer, and from Bram that is a medal.'),
+    L('c_bram', 4, 'What I told Garrick', { mem: 'bramTruth' }, 'A choice at the Training Ring.', 'He asked why I stay. I said: because nobody here has lied to me yet. He said to give it a week. He also said it was a soldier\'s answer, and from Garrick that is a medal.'),
   ];
 })(window.SH = window.SH || {});
 
@@ -2279,7 +2292,7 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
       { x0: 76, x1: 80, text: 'Rowan. {TALK} to him through the bars.', until: 'd_rowan' },
       { x0: 80, x1: 85, text: 'Black glass cuts. Jump over it. Her glasslings are waiting on the far side.' },
       { x0: 86, x1: 92, text: 'The Eclipse\'s glasslings. Break them with {ATTACK}. They glow before they lunge: step back, then cut.', until: 'maze' },
-      { x0: 88, x1: 94, text: 'The last trial is just ahead, and there is no way back. {LEFT} Starlight still behind you.', until: 'maze', motesLeft: true },
+      { x0: 88, x1: 94, text: 'The last trial is just ahead, and there is no way back. {LEFT} Stardust still behind you.', until: 'maze', motesLeft: true },
       { x0: 94, x1: 104, text: 'RUN. Keep moving right and jump the gaps.' },
     ],
     triggers: [
@@ -2329,7 +2342,7 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
       ['oneway', 97, 101, 12],          // a balcony,
       ['oneway', 101, 104, 10],         // and the eave, level with the roof: three easy steps up
       ['oneway', 86, 90, 12],           // an awning: something is sitting on it
-      ['oneway', 57, 60, 13], ['oneway', 63, 66, 11],   // balconies, each with a dark street lamp to light
+      ['oneway', 57, 60, 13], ['oneway', 63, 66, 11],   // balconies, each with a door whose name was scraped off
       ['oneway', 76, 79, 13], ['oneway', 80, 83, 10],
       ['solid', 104, 118, 10, 16],      // the Rooftop House
       ['solid', 118, 122, 0, 20],
@@ -2337,8 +2350,8 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
     hints: [
       { x0: 3, x1: 14, text: 'Caelum will meet you up the road.' },
       { x0: 90, x1: 104, text: 'Crates, balcony, eave: three jumps up to the roof.', flag: 'painted' },
-      { x0: 54, x1: 68, text: 'The street lamps are dark. Climb the balconies and touch each lamp to light it. Four on this street.', flag: 'arrive', until: 'lamps4' },
-      { x0: 75, x1: 85, text: 'Two more lamps up on these balconies.', flag: 'arrive', until: 'lamps4' },
+      { x0: 54, x1: 68, text: 'The names have been scraped off these doors. Climb the balconies and touch each bare plaque to paint the name back. Four on this street.', flag: 'arrive', until: 'lamps4' },
+      { x0: 75, x1: 85, text: 'Two more bare doors up on these balconies.', flag: 'arrive', until: 'lamps4' },
     ],
     triggers: [
       { x: 4, script: 'ashes_start' },
@@ -2370,7 +2383,7 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
     shapes: [
       ['solid', 0, 2, 0, 20],
       ['ground', 2, 41, 16],
-      ['ground', 41, 60, 16],           // Bram's thorn pit
+      ['ground', 41, 60, 16],           // Garrick's thorn pit
       ['thorns', 42, 59, 16],             // sunk into the floor: you fall in, you cannot walk into them
       ['oneway', 47, 49, 14],            // somewhere to land between buds
       ['oneway', 52, 54, 14],
@@ -2383,7 +2396,7 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
       { x0: 14, x1: 32, text: 'Rising strike: {UPSTRIKE}, next to the dummy.', flag: 'combo1', until: 'rise' },
       { x0: 14, x1: 32, text: 'Dash strike: {DASH} toward the dummy, then {ATTACK} while you are still moving.', flag: 'rise', until: 'lunge' },
       { x0: 14, x1: 32, text: 'Guard: stand beside the dummy, face it, and {GUARD} when it says "swinging".', flag: 'lunge', until: 'guard' },
-      { x0: 26, x1: 36, text: 'Bram\'s rings are for your daggers (Wren has no bow here). Cut all three: the low one from the ground, the middle one with a rising strike ({UPSTRIKE}), the high one from a jump.', until: 'rings3' },
+      { x0: 26, x1: 36, text: 'Garrick\'s rings are for your daggers (Wren has no bow here). Cut all three: the low one from the ground, the middle one with a rising strike ({UPSTRIKE}), the high one from a jump.', until: 'rings3' },
       { x0: 36, x1: 60, text: 'Jump onto a bud and it bounces you (for a higher bounce, strike down as you land: {DOWNSTRIKE}). Land on the planks between them and take them one at a time.', flag: 'combo', until: 'pit' },
       { x0: 61, x1: 69, text: 'Remember the four: combo, rising strike ({UPSTRIKE}), dash strike ({DASH} then {ATTACK}), and guard ({GUARD}).', flag: 'pit' },
       { x0: 69, x1: 80, text: 'Glasslings glow orange before they lunge. {DASH} through the lunge, then strike.', flag: 'pit' },
@@ -2397,7 +2410,7 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
     npcs: [{ id: 'bram', x: 11, optional: 'ring_bram_talk' }, { id: 'iris', x: 62.5, optional: 'iris' }],
     spawns: [{ kind: 'pickup', what: 'forge', x: 8, y: 16 }, 
       { kind: 'dummy', x: 24 },
-      // Bram's three rings: one at chest height, one that wants a rising strike, one that wants a strike from a jump
+      // Garrick's three rings: one at chest height, one that wants a rising strike, one that wants a strike from a jump
       { kind: 'target', blade: true, x: 28, y: 14.9 }, { kind: 'target', blade: true, x: 31, y: 13.2 }, { kind: 'target', blade: true, x: 34.5, y: 11.6 },
       { kind: 'pickup', what: 'plums', x: 97 },
       { kind: 'bulb', x: 45.5, y: 12.6 },
@@ -2415,7 +2428,7 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
     dummyCombo: 'ring_combo',          // landing a full 3-hit combo on the dummy runs this
   };
 
-  // ---------------------------------------------------------------- Chapter 3: First Light (Flame, wyrmlings, the Old Wyrm)
+  // ---------------------------------------------------------------- Chapter 3: First Flame (Flame, wyrmlings, the Old Wyrm)
   SH.ROOMS.mountain = {
     id: 'mountain', width: 164, height: 20, theme: 'city', music: 'mountain',
     zones: [{ x: 0, theme: 'city' }, { x: 40, theme: 'mountain' }],
@@ -2448,7 +2461,7 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
       { x0: 6, x1: 30, text: 'Call the flame with {GIFT}. Each flame costs one moon (beside your hearts); they refill over time, faster when your daggers land.', flag: 'giftgot', until: 'flame' },
       { x0: 6, x1: 27, text: 'Hold {GIFT} and let go for a flame wave: it costs two moons, hits twice as hard and burns through everything in its path.', flag: 'flame' },
       { x0: 27, x1: 34, text: 'Eclipse glass: steel won\'t cut it. Melt it with {GIFT}.', flag: 'flame' },
-      { x0: 110, x1: 117, text: 'The Old Wyrm\'s hollow is ahead, and there is no way back out. {LEFT} Starlight still behind you.', flag: 'wall', until: 'bossmet', motesLeft: true },
+      { x0: 110, x1: 117, text: 'The Old Wyrm\'s hollow is ahead, and there is no way back out. {LEFT} Stardust still behind you.', flag: 'wall', until: 'bossmet', motesLeft: true },
       { x0: 66, x1: 82, text: 'Wyrmlings charge in a straight line, head armored. Jump over the charge, then strike from behind while it\'s dazed.', flag: 'wall' },
     ],
     triggers: [
@@ -2498,8 +2511,8 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
       { x0: 2, x1: 36, text: 'An arrow pins a spy\'s wing and it falls. Cut it with {ATTACK} while it is down, before it gets up.', flag: 'pinned1', until: 'sky' },
       { x0: 2, x1: 36, text: 'Spies fly above your daggers. Shoot with {BOW}: it aims at the nearest flyer in front of you. Hold up as you shoot to aim high.', flag: 'bow4', until: 'sky' },
       { x0: 37, x1: 118, text: 'The spies go for the open books on the lecterns. Shoot one off before it carries a page away. Climb the galleries for the high one.', flag: 'stacks4', until: 'stacks_done' },
-      { x0: 112, x1: 118, text: 'The reading hall is ahead, and there is no way back out. {LEFT} Starlight still behind you.', flag: 'stacks_done', until: 'shadowmet', motesLeft: true },
-      { x0: 37, x1: 112, text: 'The reading lamps are dark. Climb up and touch each one to light it: four in the stacks.', flag: 'stacks_done', until: 'lamps4' },
+      { x0: 112, x1: 118, text: 'The reading hall is ahead, and there is no way back out. {LEFT} Stardust still behind you.', flag: 'stacks_done', until: 'shadowmet', motesLeft: true },
+      { x0: 37, x1: 112, text: 'Books of names lie flung about the galleries. Climb up and touch each one to shelve it: four in the stacks.', flag: 'stacks_done', until: 'lamps4' },
     ],
     triggers: [
       { x: 4, script: 'lib4_start' },
@@ -3527,8 +3540,8 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
       const gw2 = SH.game.world; if (gw2 && gw2.onGuard) gw2.onGuard(parry);
       return false;
     }
-    { const gw = SH.game.world;   // Bram, heart 2: his shield takes the first blow in each place
-      if (gw && !gw.bramUsed && SH.game.boon('bram')) { gw.bramUsed = true; this.invuln = SH.PLAYER.hurtInvuln; fx.word(this.x, this.y - 64, 'BRAM\'S SHIELD', '#ffd27a', 90); fx.ring(this.x, this.y - 22, '#ffd27a', 34, 16, 2); SH.sfx.play('thud'); return false; } }
+    { const gw = SH.game.world;   // Garrick, heart 2: his shield takes the first blow in each place
+      if (gw && !gw.bramUsed && SH.game.boon('bram')) { gw.bramUsed = true; this.invuln = SH.PLAYER.hurtInvuln; fx.word(this.x, this.y - 64, 'GARRICK\'S SHIELD', '#ffd27a', 90); fx.ring(this.x, this.y - 22, '#ffd27a', 34, 16, 2); SH.sfx.play('thud'); return false; } }
     this.hearts = Math.max(0, this.hearts - dmg);
     { const gw = SH.game.world;   // Caelum, heart 3: at the last heart, the Bond Art is ready
       if (gw && this.hearts === 1 && !gw.caelumUsed && SH.game.boon('caelum', 3) && SH.arts.max) { gw.caelumUsed = true; SH.arts.meter = SH.arts.max; SH.fx.word(this.x, this.y - 64, 'HE IS WITH YOU', '#b9a8ff', 90); } }
@@ -3677,7 +3690,7 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
     this.tiltV += -this.tilt * 0.12; this.tiltV *= 0.86; this.tilt += this.tiltV;
     if (this.flash > 0) this.flash--;
     if (this.comboT > 0) this.comboT--; else this.combo = 0;
-    // Bram's guard lesson: the dummy's arm swings round. Guard it. It never hurts.
+    // Garrick's guard lesson: the dummy's arm swings round. Guard it. It never hurts.
     const G = SH.game, w = G.world, p = w && w.player;
     if (G.activeGoal === 'guard' && p && G.state === 'play') {
       this.armT = (this.armT || 0) + 1;
@@ -3767,7 +3780,7 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
     return { landed: true, killed: true };
   };
 
-  // ---------------- Brazier: only fire lights it.
+  // ---------------- The Eclipse's glass seals (called braziers in the code): only fire melts them.
   function Brazier(x, y) { Object.assign(this, { kind: 'brazier', x, y, w: 18, h: 30, lit: false, fireOnly: true }); }
   Brazier.prototype.reset = function () { };
   Brazier.prototype.hittable = function () { return !this.lit; };
@@ -3775,8 +3788,8 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
   Brazier.prototype.update = function () { };
   Brazier.prototype.takeHit = function (hit) {
     if (!hit.fire) { SH.fx.word(this.x, this.y - 44, 'needs fire', '#ffb057', 40); return { landed: true }; }
-    this.lit = true; SH.sfx.play('lantern');
-    SH.fx.burst(this.x, this.y - 32, 20, { speed: 2.4, life: 34, gravity: -0.05, colors: ['#ff8a3a', '#ffd27a', '#fff6d8'], glow: true });
+    this.lit = true; SH.sfx.play('thud'); SH.fx.kick(3);   // the seal melts
+    SH.fx.burst(this.x, this.y - 20, 24, { speed: 2.6, life: 36, gravity: 0.08, colors: ['#1a1626', '#6a5aa8', '#ff8a3a', '#ffd27a'] });
     return { landed: true };
   };
 
@@ -3809,7 +3822,7 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
     this.near = !this.broken && !SH.game.flags.riddle && !!SH.game.flags.asked && Math.abs(p.x - this.x) < 26 && Math.abs(p.y - this.y) < 30 && p.grounded;
     if (this.near && (world.input.pressed.up || world.input.pressed.attack)) { this.near = false; p.atkBuf = 0; world.onAltar(this); }   // the gold CHOOSE button, or STRIKE
   };
-  function Target(x, y, blade) { Object.assign(this, { kind: 'target', x, y, hit: false, arrowOnly: !blade, blade: !!blade, wob: 0 }); }   // blade: Bram's rings, cut with daggers
+  function Target(x, y, blade) { Object.assign(this, { kind: 'target', x, y, hit: false, arrowOnly: !blade, blade: !!blade, wob: 0 }); }   // blade: Garrick's rings, cut with daggers
   Target.prototype.reset = function () { };
   Target.prototype.hittable = function () { return !this.hit; };
   Target.prototype.hurtBox = function () { return { l: this.x - 10, r: this.x + 10, t: this.y - 15, b: this.y + 15 }; };
@@ -5010,10 +5023,10 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
   X.AT = [0, 30, 80, 150, 240, 350, 480];                 // total XP needed for level 1, 2, 3...
   X.PERKS = [null, null,
     { name: 'Quick hands', text: 'Everything in Wren\'s hands is ready again sooner: the bow now, and whatever comes after it.' },
-    { name: 'Light feet', text: 'Wren recovers her footing faster. When she learns to dash, it will be ready again sooner.' },
+    { name: 'Quick feet', text: 'Wren recovers her footing faster. When she learns to dash, it will be ready again sooner.' },
     { name: 'Hard to kill', text: 'One more heart.' },
     { name: 'Bonded', text: 'Every level starts with the bond bar a third full.' },
-    { name: 'Hunter\'s patience', text: 'Starlight drifts to you from further away.' },
+    { name: 'Hunter\'s patience', text: 'Stardust drifts to you from further away.' },
     { name: 'Steady aim', text: 'Arrows from the starbow fly a fifth faster.' },
   ];
   const prog = () => SH.game.progress;
@@ -5128,7 +5141,7 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
   const ARTS = {
     // memory: the story panel that cuts in beside the face; line: what is said as it does
     starfall: { name: 'STARFALL', who: 'caelum', sub: 'BOND ART - CAELUM', c1: '#2c3d74', c2: '#b9a8ff', c3: '#fff6d8', memory: 'rooftop', line: 'YOU WERE NEVER ALONE. NOT ONCE.' },
-    firstlight: { name: 'FIRST LIGHT', who: 'wren', sub: 'BOND ART - WREN', c1: '#a8452a', c2: '#ffb057', c3: '#fff6d8', memory: 'fire', line: 'IT DOES NOT BURN. IT WAS ALWAYS MINE.' },
+    firstlight: { name: 'FIRST FLAME', who: 'wren', sub: 'BOND ART - WREN', c1: '#a8452a', c2: '#ffb057', c3: '#fff6d8', memory: 'fire', line: 'IT DOES NOT BURN. IT WAS ALWAYS MINE.' },
   };
   A.ARTS = ARTS;
 
@@ -5391,7 +5404,7 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
   const LOOKS = {
     wren: { skin: '#f6dcc6', hair: '#e0703f', style: 'braid', top: '#2f8f7a', trim: '#ffd27a', legs: '#3b3150', boots: '#6a4430', eye: '#3a8a6a', coat: true },
     wrenLit: { skin: '#f6dcc6', hair: '#e0703f', style: 'braid', top: '#4a46a6', trim: '#dfe6ff', legs: '#2a2650', boots: '#3a2a3a', eye: '#3a8a6a', coat: true, lit: true },   // once she is Lit: Starhaven's dusk blue
-    corvin: { skin: '#e8c8a8', hair: '#6a5a4a', style: 'shaved', top: '#5a4a2a', trim: '#c8a050', robe: '#3a3020', eye: '#3a2a1a', glasses: true, build: 1 },   // the lamp merchant, his scales at his belt
+    corvin: { skin: '#e8c8a8', hair: '#6a5a4a', style: 'shaved', top: '#5a4a2a', trim: '#c8a050', robe: '#3a3020', eye: '#3a2a1a', glasses: true, build: 1 },   // the pawnbroker, his scales at his belt
     mirelle: { skin: '#e8c8a8', hair: '#d8d4e0', style: 'bun', top: '#5a4a7a', trim: '#f4f0e0', robe: '#3e345a', eye: '#3a2a1a', basket: true, small: 1 },
     caelum: { skin: '#ecd5c8', hair: '#1a1530', style: 'swept', top: '#241f48', trim: '#cfd6ff', legs: '#14122a', boots: '#0c0a1c', wings: true, eye: '#a58bff', tall: 2, coat: true },
     bram: { skin: '#d9a77f', hair: '#3a2a20', style: 'shaved', top: '#3a3666', trim: '#c8d0f0', legs: '#24223e', boots: '#141226', build: 1, beard: '#8a4426', eye: '#2a1a10', pauldron: true, emblem: true },   // the Dusk House's general: star-steel at the shoulder
@@ -6278,7 +6291,7 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
     [1480, 'caelum', 'Storm over the border. Hold tight, and steer us through the gaps.'],
     [1900, 'wren', 'The pull in my chest. It stopped.'],
     [2100, 'caelum', 'That is because you are finally going the right way.'],
-    [2360, 'caelum', 'There. Do you see the lights? Starhaven.'],
+    [2360, 'caelum', 'There. Do you see the spires? Starhaven.'],
   ];
   // The same way of seeing, a different night: Rowan's mare through the winter pines, to the Horizon and up the Stair. { variant: 'wall' }
   const RD = { frames: 1700 };
@@ -6416,9 +6429,9 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
       }
       if (s.flash > 30) { ctx.fillStyle = 'rgba(255,80,110,' + ((s.flash - 30) / 25) + ')'; ctx.fillRect(0, 0, vw, VH); }
       // what to do, and how it's going
-      SH.ptext(ctx, (wall ? 'WISPS ' : 'STARLIGHT ') + s.stars, 12, 12, '#ffd27a', 2, '#0a0818');
+      SH.ptext(ctx, (wall ? 'WISPS ' : 'STARDUST ') + s.stars, 12, 12, '#ffd27a', 2, '#0a0818');
       if (wall && t > FL.frames - 110) { ctx.fillStyle = 'rgba(255,250,240,' + Math.min(1, (t - (FL.frames - 110)) / 80) + ')'; ctx.fillRect(0, 0, vw, VH); }   // through the Horizon
-      if (t < 260) plate(ctx, wall ? 'STEER WITH THE STICK. GATHER THE WISPS. LEAN ROUND THE PINES.' : 'STEER WITH THE STICK. GATHER STARLIGHT. LEAN AWAY FROM ARROWS.', vw, 34, '#fff6d8');
+      if (t < 260) plate(ctx, wall ? 'STEER WITH THE STICK. GATHER THE WISPS. LEAN ROUND THE PINES.' : 'STEER WITH THE STICK. GATHER STARDUST. LEAN AWAY FROM ARROWS.', vw, 34, '#fff6d8');
       const left = Math.max(0, 1 - k); ctx.fillStyle = '#0a0818'; ctx.fillRect(vw - 112, 12, 100, 7); ctx.fillStyle = '#b9a8ff'; ctx.fillRect(vw - 111, 13, 98 * (1 - left), 5); SH.ptext(ctx, wall ? 'THE HORIZON' : 'STARHAVEN', vw - 112, 23, '#b9a8ff', 1);
     },
   };
@@ -6488,9 +6501,9 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
   // The square is a flat place seen in depth: the ground runs away from the eye to the house fronts at the back, and
   // everyone on it is drawn larger the nearer they stand. s.x runs 0..420 across; s.y runs 96 (far) to 300 (near).
   const SQ_LORE = [
-    { id: 'sq_lamp', x: 210, y: 150, label: 'THE FIRST LAMP', text: 'The First Lamp. Lit the night the city was hidden, and never out since. Everyone who lives here has touched it once: the brass is worn gold at the height of a child\'s hand.' },
-    { id: 'sq_names', x: 112, y: 214, label: 'THE STONE OF NAMES', text: 'The Stone of Names. Everyone Starhaven lost to the Eclipse, cut small so they all fit. Someone leaves fresh bread at the foot of it every evening.' },
-    { id: 'sq_well', x: 316, y: 214, label: 'THE STAR WELL', text: 'The Star Well. You drop a coin and say what you would give up, not what you want. Iris says it has never been wrong. Bram says it is a hole with water in it.' },
+    { id: 'sq_lamp', x: 210, y: 150, label: 'THE FOUNDING STONE', text: 'The Founding Stone. STARHAVEN, cut deep the night the city was hidden, and every child\'s name since in smaller letters round it. The stone is worn smooth at the height of a child\'s hand.' },
+    { id: 'sq_names', x: 112, y: 214, label: 'THE WALL OF THE FALLEN', text: 'The Wall of the Fallen. Everyone Starhaven lost to the Eclipse, cut small so they all fit. Someone leaves fresh bread at the foot of it every evening.' },
+    { id: 'sq_well', x: 316, y: 214, label: 'THE STAR WELL', text: 'The Star Well. You drop a coin and say what you would give up, not what you want. Iris says it has never been wrong. Garrick says it is a hole with water in it.' },
   ];
   MODES.city = {
     skippable: false,
@@ -6502,7 +6515,7 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
     autoResult: () => (SH.test && SH.test.choice) || 0,
     report: s => ({ x: s.x, y: s.y, near: s.near, lore: s.lore, read: Object.keys(s.read), spots: s.spots.map(p => ({ who: p.who, x: p.x, y: p.y })) }),
     step(s, input, c) {
-      if (c.t === 30) say('wren', 'The whole square is lit. I could go anywhere tonight. Or just look around first.', 200);
+      if (c.t === 30) say('wren', 'The whole square is out tonight. I could go anywhere. Or just look around first.', 200);
       if (s.pick >= 0) { if (++s.pickT > 40) M.end(s.pick); return; }
       const ax = (input.held.right ? 1 : 0) - (input.held.left ? 1 : 0), ay = (input.held.down ? 1 : 0) - (input.held.up ? 1 : 0), n = Math.hypot(ax, ay) || 1;
       const nx = s.x + ax / n * 2.1, ny = s.y + ay / n * 1.9;
@@ -6566,13 +6579,12 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
       const things = [];
       const sprite = (x, y, fn) => things.push({ y, draw() { const p = pr(x, y), k = p[2] * 1.75; ctx.save(); ctx.translate(Math.round(p[0]), Math.round(p[1])); ctx.scale(k, k); fn(p); ctx.restore(); } });
       const shadow = (rx) => { ctx.fillStyle = 'rgba(0,0,0,0.4)'; ctx.beginPath(); ctx.ellipse(0, 0, rx, rx * 0.3, 0, 0, 6.3); ctx.fill(); };
-      sprite(210, 150, p => {   // the First Lamp: a brass post on a stepped plinth, older than anything round it
+      sprite(210, 150, p => {   // the Founding Stone, on a stepped plinth
         shadow(22); ctx.fillStyle = '#3a3470'; ctx.fillRect(-16, -6, 32, 6); ctx.fillStyle = '#4a4488'; ctx.fillRect(-12, -11, 24, 5); ctx.fillStyle = '#5a54a0'; ctx.fillRect(-12, -11, 24, 1);
-        ctx.fillStyle = '#8a6a2a'; ctx.fillRect(-2, -58, 4, 47); ctx.fillStyle = '#e8c070'; ctx.fillRect(-2, -30, 4, 6); ctx.fillStyle = '#c8a050'; ctx.fillRect(-7, -60, 14, 3);
-        const fl = 0.85 + 0.15 * Math.sin(t * 0.2) * Math.sin(t * 0.07); glow(0, -68, 46 * fl, 'rgba(255,220,150,0.75)'); ctx.fillStyle = '#ffd27a'; ctx.fillRect(-5, -74, 10, 13); ctx.fillStyle = '#fff6d8'; ctx.fillRect(-2, -71, 4, 7); ctx.fillStyle = '#8a6a2a'; ctx.fillRect(-6, -76, 12, 2);
-        for (let i = 0; i < 4; i++) { const a = t * 0.02 + i * 1.6, r = 14 + Math.sin(t * 0.05 + i) * 4; ctx.fillStyle = 'rgba(255,230,160,0.8)'; ctx.fillRect(Math.cos(a) * r, -68 + Math.sin(a) * r * 0.6, 1, 1); }   // moths
+        ctx.fillStyle = '#dfe2ee'; ctx.fillRect(-11, -52, 22, 41); ctx.fillStyle = '#ffffff'; ctx.fillRect(-11, -52, 22, 2); ctx.fillStyle = '#b8bcd0'; ctx.fillRect(7, -50, 4, 39);   // the Founding Stone: white, older than anything round it
+        ctx.fillStyle = '#8a6a2a'; ctx.fillRect(-8, -46, 16, 3); for (let r = 0; r < 10; r++) { ctx.fillStyle = '#9aa0b8'; ctx.fillRect(-8 + (r % 3), -40 + r * 3, 14 - (r % 4) * 2, 1); }   // STARHAVEN, and every name since
       });
-      sprite(112, 214, () => {   // the Stone of Names, with the bread somebody always leaves
+      sprite(112, 214, () => {   // the Wall of the Fallen, with the bread somebody always leaves
         shadow(14); ctx.fillStyle = '#4a4668'; ctx.fillRect(-9, -34, 18, 34); ctx.fillStyle = '#5c5880'; ctx.fillRect(-9, -34, 18, 2); ctx.fillStyle = '#4a4668'; ctx.beginPath(); ctx.arc(0, -34, 9, Math.PI, 0); ctx.fill();
         ctx.fillStyle = '#2a2644'; for (let r = 0; r < 9; r++) ctx.fillRect(-6 + (r % 2), -30 + r * 3, 11 - (r % 3), 1);
         ctx.fillStyle = '#c89a5a'; ctx.fillRect(-13, -4, 7, 4); ctx.fillStyle = '#e8c070'; ctx.fillRect(-13, -4, 7, 1); ctx.fillStyle = '#fff6d8'; ctx.fillRect(8, -7, 2, 7); glow(9, -9, 8, 'rgba(255,210,122,0.6)'); ctx.fillStyle = '#ffb057'; ctx.fillRect(8, -9, 2, 2);
@@ -6604,7 +6616,7 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
       { const lx = 40 + Math.sin(t * 0.02) * 3; ctx.strokeStyle = '#04030c'; ctx.beginPath(); ctx.moveTo(36, 0); ctx.lineTo(lx, 44); ctx.stroke(); glow(lx, 54, 44, 'rgba(255,200,120,0.4)'); ctx.fillStyle = '#ffd27a'; ctx.fillRect(lx - 6, 44, 12, 16); ctx.fillStyle = '#fff6d8'; ctx.fillRect(lx - 2, 48, 4, 8); ctx.fillStyle = '#04030c'; ctx.fillRect(lx - 7, 42, 14, 3); ctx.fillRect(lx - 7, 59, 14, 2); }
       for (let i = 0; i < 16; i++) { const px = ((i * 97 + t * (0.3 + i % 3 * 0.15)) % (vw + 40)) - 20, py = ((i * 53 + t * 0.2 + Math.sin(t * 0.02 + i) * 14) % VH + VH) % VH; ctx.globalAlpha = 0.5; ctx.fillStyle = i % 2 ? '#c8b8ff' : '#fff6d8'; ctx.fillRect(px, py, 2, 2); } ctx.globalAlpha = 1;
       const vg = ctx.createRadialGradient(cx, VH * 0.6, 120, cx, VH * 0.6, vw * 0.66); vg.addColorStop(0, 'rgba(4,4,16,0)'); vg.addColorStop(1, 'rgba(4,4,16,0.7)'); ctx.fillStyle = vg; ctx.fillRect(0, 0, vw, VH);
-      plate(ctx, c.opts.title || 'THE LAMP SQUARE', vw, 8, '#ffd27a');
+      plate(ctx, c.opts.title || 'THE SQUARE OF NAMES', vw, 8, '#ffd27a');
       if (cap.t <= 0) {
         if (s.near >= 0 && s.pick < 0) plate(ctx, 'SPEND THE EVENING ' + s.spots[s.near].label.toUpperCase() + '  -  PRESS JUMP', vw, VH - 26, '#fff6d8');
         else if (s.lore >= 0 && s.pick < 0) plate(ctx, SQ_LORE[s.lore].label + '  -  PRESS JUMP TO LOOK', vw, VH - 26, '#ffd27a');
@@ -7013,12 +7025,12 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
       else if (e.kind === 'shadow' && !e.dead && e.state !== 'idle') { hole(e.x, e.y - 20, 110, 0.85); for (const d of e.darts) hole(d.x, d.y, 34, 0.8); }
     }
     if (p.charging) hole(p.x + p.facing * 12, p.y - 24, 40 + Math.min(40, p.chargeT), 0.9, 0.7);
-    for (const l of w.lanterns) if (l.lit) hole(l.px, l.py - 40, 120 + fl, 1, 0.9);
+    for (const l of w.lanterns) hole(l.px, l.py - 30, 60, 0.55);   // waystones stand out pale against the dark; they give no light
     for (const n of w.npcs) if (!n.hidden) hole(n.x, n.y - 24, 70, 0.6);
     for (const m of w.motes || []) if (!m.got) hole(m.x, m.y, 20, 0.7);
     for (const f of w.fireballs || []) hole(f.x, f.y, f.big ? 110 : 70, 1, 0.8);
     for (const e of w.things) {
-      if (e.kind === 'brazier' && e.lit) hole(e.x, e.y - 34, 100 + fl, 1, 0.9);
+      if (e.kind === 'brazier' && !e.lit) hole(e.x, e.y - 20, 50, 0.6);
       else if (e.kind === 'stag' && e.state !== 'down') hole(e.x, e.y - 22, 80, 0.8);
       else if (e.kind === 'wyrm' && !e.dead && e.boss) hole(e.x, e.y - e.h / 2, 120, 0.6);
       else if (e.kind === 'bulb') hole(e.x, e.y, 34, 0.5);
@@ -7902,24 +7914,19 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
   }
 
   // ---------------------------------------------------------------- props
+  // Waystones: standing stones along the road, carved with the names of travellers who passed. Touching one, Wren
+  // cuts her own mark into it (that is what 'lit' means in the code: marked). No light; a fresh cut catches the sky.
   function drawLantern(ctx, l, t) {
-    const x = l.px, y = l.py, big = l.end;
-    const h = big ? 58 : 42;
-    if (l.lit) {
-      const r = (big ? 70 : 46) + Math.sin(t * 0.08 + x) * 3;
-      const g = ctx.createRadialGradient(x, y - h, 2, x, y - h, r);
-      g.addColorStop(0, 'rgba(255,214,130,0.55)'); g.addColorStop(1, 'rgba(255,214,130,0)');
-      ctx.fillStyle = g; ctx.fillRect(x - r, y - h - r, r * 2, r * 2);
-    }
-    ctx.fillStyle = '#1b1830'; ctx.fillRect(x - 2, y - h + 6, 4, h - 6);
-    ctx.fillRect(x - 6, y - 2, 12, 2);
-    ctx.fillStyle = '#1b1830'; ctx.fillRect(x - 7, y - h - 8, 14, 16);
-    ctx.fillStyle = l.lit ? (Math.sin(t * 0.2 + x) > -0.8 ? PAL.warm : PAL.gold) : '#3a3560';
-    ctx.fillRect(x - 5, y - h - 6, 10, 12);
-    ctx.fillStyle = '#1b1830'; ctx.fillRect(x - 1, y - h - 6, 2, 12);
-    if (big) {
-      ctx.fillStyle = l.lit ? '#fff6d8' : '#5a5590';
-      ctx.fillRect(x - 1, y - h - 22, 2, 10); ctx.fillRect(x - 5, y - h - 18, 10, 2);
+    const x = l.px, y = l.py, big = l.end, h = big ? 52 : 38, w = big ? 16 : 12;
+    ctx.fillStyle = '#0a0818'; ctx.fillRect(x - w / 2 - 1, y - h - 1, w + 2, h + 1); ctx.fillRect(x - w / 2 + 1, y - h - 4, w - 2, 4);
+    ctx.fillStyle = '#8a8ea6'; ctx.fillRect(x - w / 2, y - h, w, h); ctx.fillRect(x - w / 2 + 2, y - h - 3, w - 4, 3);
+    ctx.fillStyle = '#b8bcd0'; ctx.fillRect(x - w / 2, y - h, 2, h); ctx.fillStyle = '#5a5e78'; ctx.fillRect(x + w / 2 - 2, y - h, 2, h);
+    ctx.fillStyle = '#5a5e78'; for (let r = 0; r < (big ? 9 : 6); r++) ctx.fillRect(x - w / 2 + 3, y - h + 5 + r * 4, w - 6 - ((r * 3) % 4), 1);   // other travellers' names
+    ctx.fillStyle = '#e8eef8'; ctx.fillRect(x - w / 2 - 2, y - 2, w + 4, 2);   // snow or dust at its foot
+    if (big) { ctx.fillStyle = '#e8c070'; ctx.fillRect(x - 1, y - h - 12, 2, 8); ctx.fillRect(x - 4, y - h - 9, 8, 2); }   // a star cut on the top of the last stone
+    if (l.lit) {   // her mark, freshly cut: a little W of a wing, catching the sky
+      const k = 0.7 + 0.3 * Math.sin(t * 0.05 + x), my = y - h + (big ? 18 : 12);
+      ctx.fillStyle = 'rgba(223,230,255,' + k + ')'; ctx.fillRect(x - 4, my, 1, 4); ctx.fillRect(x - 3, my + 4, 2, 1); ctx.fillRect(x - 1, my + 2, 1, 3); ctx.fillRect(x + 1, my + 4, 2, 1); ctx.fillRect(x + 3, my, 1, 4);
     }
   }
 
@@ -7980,17 +7987,19 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
     const g = ctx.createLinearGradient(x - 20, 0, x + wd + 20, 0); g.addColorStop(0, 'rgba(170,140,255,0)'); g.addColorStop(0.5, 'rgba(170,140,255,0.14)'); g.addColorStop(1, 'rgba(170,140,255,0)');
     ctx.fillStyle = g; ctx.fillRect(x - 20, top, wd + 40, bot - top);
   }
+  // The Eclipse's seals: knots of black glass that nothing but fire will move. Melted ('lit'), they are a puddle of slag.
   function drawBrazier(ctx, b, t) {
     const x = b.x, y = b.y;
-    ctx.fillStyle = '#2a2236'; ctx.fillRect(x - 3, y - 22, 6, 22); ctx.fillRect(x - 9, y - 2, 18, 2);
-    ctx.fillStyle = '#4a3a5a'; ctx.fillRect(x - 11, y - 30, 22, 8); ctx.fillStyle = '#6a5a7a'; ctx.fillRect(x - 11, y - 30, 22, 2);
     if (b.lit) {
-      const f = Math.sin(t * 0.3 + x) * 2;
-      const g = ctx.createRadialGradient(x, y - 36, 2, x, y - 36, 44); g.addColorStop(0, 'rgba(255,170,80,0.55)'); g.addColorStop(1, 'rgba(255,170,80,0)');
-      ctx.fillStyle = g; ctx.fillRect(x - 44, y - 80, 88, 88);
-      ctx.fillStyle = '#ff8a3a'; ctx.beginPath(); ctx.moveTo(x - 9, y - 30); ctx.lineTo(x, y - 48 + f); ctx.lineTo(x + 9, y - 30); ctx.fill();
-      ctx.fillStyle = '#ffe08a'; ctx.beginPath(); ctx.moveTo(x - 4, y - 30); ctx.lineTo(x, y - 40 - f); ctx.lineTo(x + 4, y - 30); ctx.fill();
-    } else { ctx.fillStyle = '#1a1424'; ctx.fillRect(x - 8, y - 32, 16, 3); }
+      ctx.fillStyle = '#1a1626'; ctx.beginPath(); ctx.ellipse(x, y - 2, 14, 4, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#3a2a3a'; ctx.beginPath(); ctx.ellipse(x - 2, y - 3, 8, 2, 0, 0, Math.PI * 2); ctx.fill();
+      const cool = Math.max(0, 1 - ((b.litT = (b.litT || 0) + 1) / 240)); if (cool > 0) { ctx.globalAlpha = cool; ctx.fillStyle = '#ff8a3a'; ctx.fillRect(x - 6, y - 4, 12, 2); ctx.globalAlpha = 1; }
+      return;
+    }
+    ctx.fillStyle = '#0a0818'; ctx.beginPath(); ctx.moveTo(x - 13, y); ctx.lineTo(x - 9, y - 22); ctx.lineTo(x - 2, y - 34); ctx.lineTo(x + 4, y - 26); ctx.lineTo(x + 11, y - 30); ctx.lineTo(x + 13, y); ctx.fill();
+    ctx.fillStyle = '#1e1a36'; ctx.beginPath(); ctx.moveTo(x - 11, y); ctx.lineTo(x - 8, y - 20); ctx.lineTo(x - 2, y - 31); ctx.lineTo(x + 3, y - 24); ctx.lineTo(x + 10, y - 27); ctx.lineTo(x + 11, y); ctx.fill();
+    ctx.strokeStyle = 'rgba(190,170,255,0.7)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x - 2, y - 31); ctx.lineTo(x - 1, y - 2); ctx.moveTo(x + 10, y - 27); ctx.lineTo(x + 5, y - 2); ctx.stroke();
+    ctx.fillStyle = '#c8b8ff'; ctx.fillRect(x - 3, y - 16, 2, 2);   // her mark, an eye of glass
   }
   // Wyrms: a long, low, armored body; the head glows red while winding up; stars circle it when dazed.
   // Drawn twice: once enlarged in the outline colour, then in colour, so it reads against any ground.
@@ -8075,10 +8084,16 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
   function drawWoods(ctx, e, t) {
     const R = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(e.x + x), Math.round(e.y + y), w, h); };
     if (e.kind === 'pickup') {
-      if (e.what === 'lamp') {   // a street lamp on a bracket: dark until she touches it
-        R(-1, -30, 2, 30, '#0a0818'); R(-5, -34, 10, 3, '#3a3470'); R(-4, -44, 8, 10, e.got ? '#ffd27a' : '#1c1838'); R(-5, -46, 10, 2, '#3a3470');
-        if (e.got) { const fl = 0.8 + 0.2 * Math.sin(t * 0.2 + e.x); const gl = ctx.createRadialGradient(e.x, e.y - 39, 1, e.x, e.y - 39, 54 * fl); gl.addColorStop(0, 'rgba(255,214,140,0.6)'); gl.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = gl; ctx.fillRect(e.x - 56, e.y - 96, 112, 112); R(-2, -42, 4, 6, '#fff6d8'); }
-        else { R(-1, -50 + Math.round(Math.sin(t * 0.1 + e.x) * 2), 2, 2, '#ffd27a'); }
+      if (e.what === 'lamp') {   // (called lamps in the code) a bare name plaque on a door, or a lost book in the Library
+        const lib = SH.game.world && SH.game.world.room.def.id === 'library', bob = Math.round(Math.sin(t * 0.1 + e.x) * 2);
+        if (lib) {   // a book of names, flung down open on the gallery; put back, it is gone to its shelf
+          if (e.got) return;
+          R(-8, -6, 16, 6, '#0a0818'); R(-7, -5, 7, 4, '#f4f0e0'); R(0, -5, 7, 4, '#e8e0c8'); R(-1, -6, 2, 6, '#6a2a3a'); for (let k = 0; k < 3; k++) { R(-6, -4 + k, 5, 1, '#8a7a9a'); R(1, -4 + k, 5, 1, '#8a7a9a'); }
+          R(-1, -16 + bob, 2, 2, '#ffd27a'); return;
+        }
+        R(-9, -40, 18, 10, '#0a0818'); R(-8, -39, 16, 8, e.got ? '#e8dcc0' : '#3a3660');   // a plaque by the door
+        if (e.got) { R(-6, -37, 12, 1, '#2a2650'); R(-5, -35, 10, 1, '#2a2650'); R(-7, -33, 2, 1, '#c8a050'); }   // her letters, still wet
+        else { R(-6, -36, 12, 1, '#4a4678'); R(-1, -48 + bob, 2, 2, '#ffd27a'); }   // scraped bare
         return;
       }
       if (e.what === 'cages') {   // dead stars in black glass cages, hanging in the dark
@@ -8090,7 +8105,7 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
         if (!e.got) { R(-1, -26 + Math.round(Math.sin(t * 0.1) * 2), 2, 2, '#ffd27a'); }
         return;
       }
-      if (e.what === 'forge') {   // Bram's forge: an anvil, and a lump of star-steel with a light inside
+      if (e.what === 'forge') {   // Garrick's forge: an anvil, and a lump of star-steel with a light inside
         R(-14, -10, 28, 10, '#0a0818'); R(-13, -9, 26, 9, '#3a3446'); R(-8, -16, 16, 6, '#0a0818'); R(-7, -15, 14, 5, '#4a4a5a'); R(-7, -15, 14, 1, '#8a8aa0');
         const gl = 0.6 + 0.4 * Math.sin(t * 0.08); R(-2, -20, 5, 4, '#1c1a36'); ctx.globalAlpha = gl; R(-1, -19, 3, 2, '#b9a8ff'); ctx.globalAlpha = 1;
         R(16, -22, 3, 22, '#2a2418'); R(14, -24, 7, 3, '#5a5e72');   // the hammer, propped
@@ -8121,9 +8136,10 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
         R(10, -6, 6, 6, '#0a0818'); R(11, -5, 4, 4, '#8a6a3a'); R(12, -4, 2, 1, '#c8a050');   // a miner's lamp, its crown stamped in the brass
         return;
       }
-      if (e.what === 'darklamp') {   // the family lamp on its hook: dark until the debt is paid
-        R(-1, -40, 2, 10, '#0a0818'); R(-5, -31, 10, 2, '#3a2a1a'); R(-4, -29, 8, 11, '#0a0818'); R(-3, -28, 6, 9, SH.game.flags.hunt ? '#ffd27a' : '#1a1830'); R(-5, -18, 10, 2, '#3a2a1a');
-        if (!SH.game.flags.hunt) R(-2, -27, 1, 3, 'rgba(255,255,255,0.35)');
+      if (e.what === 'darklamp') {   // the nail where Mother's mirror hung, with the pawn ticket tucked behind it
+        R(-8, -44, 16, 20, 'rgba(0,0,0,0.25)');   // the paler patch where the mirror was
+        R(-1, -42, 2, 3, '#8a8ea0'); R(-4, -39, 8, 10, '#0a0818'); R(-3, -38, 6, 8, '#e8dcc0'); R(-2, -36, 4, 1, '#8a6a4a'); R(-2, -34, 3, 1, '#8a6a4a'); R(-2, -32, 4, 1, '#c84a3a');
+        if (!e.got) R(-1, -50 + Math.round(Math.sin(t * 0.1 + e.x) * 2), 2, 2, '#ffd27a');
         return;
       }
       if (e.got) return;
@@ -8381,7 +8397,7 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
         if (what === 'plums') { G.queueScript('ring_plums'); return; }
         if (what === 'cat') { G.queueScript('ashes_cat_found'); return; }
         if (what === 'page') { G.queueScript('mtn_page'); return; }
-        if (what === 'lamp') { G.flags.n_lamps = (G.flags.n_lamps || 0) + 1; SH.xp.gain(5, true); SH.sfx.play('lantern'); fx.word(player.x, player.y - 50, 'Lamp ' + G.flags.n_lamps + '/4', '#ffd27a', 70); fx.ring(player.x, player.y - 30, '#ffd27a', 40, 20, 2); this.cityLightTarget = Math.min(1, (this.cityLightTarget || 0) + 0.08); if (G.flags.n_lamps === 4) { G.flags.lamps4 = true; G.queueScript(def.lampScript || 'ashes_lamps'); } return; }
+        if (what === 'lamp') { G.flags.n_lamps = (G.flags.n_lamps || 0) + 1; SH.xp.gain(5, true); SH.sfx.play('select'); fx.word(player.x, player.y - 50, (def.id === 'library' ? 'Book ' : 'Name ') + G.flags.n_lamps + '/4', '#ffd27a', 70); fx.ring(player.x, player.y - 30, '#ffd27a', 40, 20, 2); this.cityLightTarget = Math.min(1, (this.cityLightTarget || 0) + 0.08); if (G.flags.n_lamps === 4) { G.flags.lamps4 = true; G.queueScript(def.lampScript || 'ashes_lamps'); } return; }
         const LOOK = { cages: 'd_cages', rail: 'a_rail', forge: 'r_forge', camp: 'm_camp', orrery: 'l_orrery' };   // the world's lore, left where it happened
         if (LOOK[what]) { G.progress.seen = G.progress.seen || {}; G.progress.seen[LOOK[what]] = 1; SH.xp.gain(6, true); G.queueScript('look_' + what); return; }
         if (what === 'darklamp' || what === 'stone' || what === 'crater') { G.progress.seen = G.progress.seen || {}; G.progress.seen['w_' + what] = 1; SH.xp.gain(6, true); G.queueScript('woods_' + what); return; }   // the woods' lore: things to look at
@@ -8487,7 +8503,7 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
     // how the chapter went: time, hearts lost, Starlight gathered (your best is kept)
     const secs = Math.round((w.frames || 0) / 60);
     const stats = [`Time ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`, `Hits taken ${w.player.stats.hurt}`];
-    if (total) stats.push(`Starlight ${got} / ${total}${got === total ? ' \u2726 all of it' : ''}`);
+    if (total) stats.push(`Stardust ${got} / ${total}${got === total ? ' \u2726 all of it' : ''}`);
     G.save();
     G.hud.card({ label: ch.label + ' complete', name: ch.name, text: ch.done, goals: null, stats, button: 'Continue' }, () => {
       if (ch.after) { G.afterScript = cont; G.runScript(ch.after); } else cont();
@@ -8552,7 +8568,7 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
         const sc0 = sc;
         SH.modes.start(st.name, st, r => {
           if (st.name === 'flight' && st.variant === 'wall') { if (r && r.stars) { SH.xp.gain(Math.min(20, r.stars)); G.hud.toast('Wisps gathered on the ride: ' + r.stars + '.'); } }
-          else if (st.name === 'flight' && r) { G.bond('caelum', r.stars >= 40 ? 10 : 5, r.stars >= 40, r.stars >= 40 ? 'She leaned into the flight instead of away from it.' : 'She held on. That was enough for a first flight.'); G.hud.toast('Starlight gathered on the wing: ' + r.stars + (r.stars >= 40 ? '. Caelum noticed.' : '.')); }
+          else if (st.name === 'flight' && r) { G.bond('caelum', r.stars >= 40 ? 10 : 5, r.stars >= 40, r.stars >= 40 ? 'She leaned into the flight instead of away from it.' : 'She held on. That was enough for a first flight.'); G.hud.toast('Stardust gathered on the wing: ' + r.stars + (r.stars >= 40 ? '. Caelum noticed.' : '.')); }
           const nx = sc0.steps[sc0.i];
           if (typeof r === 'number' && nx && nx.choose) { sc0.i++; G.choosing = nx.choose; return G.pick(Math.min(r, nx.choose.length - 1)); }
           G.advance();
@@ -8584,7 +8600,7 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
     switch (st.do) {
       case 'mode': break;   // skipped along with the scene
       case 'remember': G.remember(st.key, st.text, st.good); break;
-      case 'starlight': SH.xp.gain(15); G.progress.bonus = (G.progress.bonus || 0) + st.n; G.hud.toast('\u2726 +' + st.n + ' Starlight: ' + st.why); SH.sfx.play('lantern'); G.save(); break;
+      case 'starlight': SH.xp.gain(15); G.progress.bonus = (G.progress.bonus || 0) + st.n; G.hud.toast('\u2726 +' + st.n + ' Stardust: ' + st.why); SH.sfx.play('lantern'); G.save(); break;
       case 'goal': G.activeGoal = st.id; G.hud.goal(true); break;
       case 'explain': G.explain(st.key); break;
       case 'flag': G.flags[st.name] = true; G.hud.goal(); if (st.name === 'giftgot') G.explain('moons'); break;
@@ -8750,7 +8766,7 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
       m.got = true; SH.sfx.play('mote'); G.explain('starlight'); SH.xp.gain(1);
       fx.burst(m.x, m.y, 6, { speed: 1.6, life: 18, gravity: -0.03, colors: ['#ffd27a', '#fff6d8'], glow: true });
       G.hud.motes(w.motes.filter(x => x.got).length, w.motes.length, true);
-      if (w.motes.every(x => x.got)) { SH.arts.whisper('motesAll'); SH.fx.word(p.x, p.y - 64, 'ALL STARLIGHT', '#ffd27a', 90); }
+      if (w.motes.every(x => x.got)) { SH.arts.whisper('motesAll'); SH.fx.word(p.x, p.y - 64, 'ALL STARDUST', '#ffd27a', 90); }
     }
 
     const def = w.room.def;
@@ -8847,7 +8863,7 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
         fx.ring(l.px, l.py - 46, '#ffd27a', 50, 26, 2);
         fx.burst(l.px, l.py - 46, 16, { speed: 2, life: 30, gravity: -0.03, colors: ['#ffd27a', '#fff6d8'], glow: true });
         G.explain('lantern');
-        G.hud.toast('Lantern lit: hearts restored. You come back here if knocked out.');
+        G.hud.toast('Waystone marked: hearts restored. You come back here if knocked out.');
       }
       if (at && w.checkpoint !== l) w.checkpoint = l;
     }
@@ -8878,7 +8894,7 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
       const c = w.npcs.find(n => n.id === 'caelum'); c.optional = 'ring_done';
       G.activeGoal = 'report'; G.hud.goal(true);
       const left = w.motes.filter(m => !m.got).length;
-      G.hud.toast(left ? 'Caelum is here. ' + left + ' Starlight still out there: gather it, then talk to him.' : 'Caelum is here. Talk to him when you are ready.');
+      G.hud.toast(left ? 'Caelum is here. ' + left + ' Stardust still out there: gather it, then talk to him.' : 'Caelum is here. Talk to him when you are ready.');
     }
 
     // control hints and the TALK / PAINT button
@@ -9014,7 +9030,7 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
       if (G.boss) G.boss.wake();
       if (w.wyrm && w.wyrm.on) w.wyrm.x = p.x - 13 * TS;
       G.snapCamera();
-      G.hud.toast('Knocked out. Back at the last lantern, no harm done.');
+      G.hud.toast('Knocked out. Back at the last waystone, no harm done.');
     }
     if (w.koT >= 46) w.fade = Math.max(0, 1 - (w.koT - 46) / 25);
     if (w.koT > 72) { w.koT = 0; w.fade = 0; }
@@ -9368,12 +9384,12 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
     $('stars').classList.toggle('show', !!show);
     if (!show) return;
     const S = SH.stars;
-    $('st-have').innerHTML = `&#10022; <b>${S.free()}</b> Starlight to spend (${S.gathered()} gathered). Starlight is the gold motes in every level; replay a chapter to find more.`;
+    $('st-have').innerHTML = `&#10022; <b>${S.free()}</b> Stardust to spend (${S.gathered()} gathered). Stardust is the gold motes in every level; replay a chapter to find more.`;
     let html = '';
     for (const d of S.DEFS) {
       const lv = S.level(d.id), max = d.costs.length, locked = S.locked(d);
       html += `<div class="star-row"><span class="pipsrow">${'&#9733;'.repeat(lv)}${'&#9734;'.repeat(max - lv)}</span><div><b>${esc(d.name)}</b><small>${locked ? 'Sleeping until the Flame wakes.' : esc(d.text)}</small></div>`
-        + (lv >= max ? '<span class="dim">Lit</span>' : `<button class="btn" data-star="${d.id}" ${S.canBuy(d) ? '' : 'disabled'}>&#10022; ${S.cost(d)}</button>`) + '</div>';
+        + (lv >= max ? '<span class="dim">Full</span>' : `<button class="btn" data-star="${d.id}" ${S.canBuy(d) ? '' : 'disabled'}>&#10022; ${S.cost(d)}</button>`) + '</div>';
     }
     $('st-body').innerHTML = html;
     $('st-body').querySelectorAll('button[data-star]').forEach(b => b.addEventListener('click', () => { if (S.buy(b.dataset.star)) { H.hearts(SH.game.world.player.hearts, SH.game.world.player.maxHearts); H.stars(true); } }));
@@ -9412,7 +9428,7 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
     const people = Object.keys(ST.BONDS).filter(id => bonds[id]).map(id => `<span style="white-space:nowrap;margin-right:8px"><img src="${SH.art.portraitURL(id)}" alt="">${'\u2665'.repeat(G.heartsFor(bonds[id].pts))}</span>`).join('');
     const mem = Object.keys(G.progress.mem || {}).length;
     $('m-status').innerHTML = `<div class="wide"><b>${esc(ch.label)}: ${esc(ch.name)}</b>${esc(G.goalText() || 'Keep going')}</div>`
-      + `<div><b>Starlight here</b>&#10022; ${w.motes.filter(m => m.got).length} of ${w.motes.length} &middot; ${SH.stars.free()} to spend</div>`
+      + `<div><b>Stardust here</b>&#10022; ${w.motes.filter(m => m.got).length} of ${w.motes.length} &middot; ${SH.stars.free()} to spend</div>`
       + `<div><b>Choices remembered</b>${mem || 'None yet'}</div>`
       + `<div class="wide"><b>Level ${SH.xp.level()}${SH.xp.level() < SH.xp.max() ? ' &middot; ' + SH.xp.span()[0] + ' / ' + SH.xp.span()[1] + ' XP to level ' + (SH.xp.level() + 1) + ': ' + esc(SH.xp.PERKS[SH.xp.level() + 1].name) : ' &middot; highest for now'}</b>${SH.xp.PERKS.slice(2, SH.xp.level() + 1).map(k => esc(k.name)).join(', ') || 'No perks yet. Fight, hunt, gather and help to earn them.'}</div>`
       + (people ? `<div class="wide"><b>Bonds</b>${people}</div>` : '');
@@ -9447,7 +9463,7 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
       for (let i = 0; i < G.chapter; i++) html += `<p><b>${esc(ST.CHAPTERS[i].label)}, ${esc(ST.CHAPTERS[i].name)}.</b> ${esc(ST.CHAPTERS[i].summary)}</p>`;
       html += `<p><b>${esc(ch.label)}, ${esc(ch.name)}.</b> ${esc(ch.card)}</p>`;
       const ms = G.progress.motes || {}, sum = Object.values(ms).reduce((a, b) => a + b, 0);
-      if (sum) html += `<p><b>Starlight gathered:</b> &#10022; ${sum}. Spend it in the pause menu, under Constellation.</p>`;
+      if (sum) html += `<p><b>Stardust gathered:</b> &#10022; ${sum}. Spend it in the pause menu, under Constellation.</p>`;
       const mem = Object.values(G.progress.mem || {});
       if (mem.length) { html += '<h3>Things I did</h3><ul class="mem-list">' + mem.map(m => `<li class="${m.good === true ? 'good' : m.good === false ? 'bad' : ''}">${esc(m.text)}</li>`).join('') + '</ul><p><small>Green: someone is better for it. Red: it will cost her. Gold: it could go either way. The story comes back to these, and some write a page of their own.</small></p>'; }
     } else if (jTab === 'bonds') {
@@ -9625,11 +9641,11 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
   // The opening: a short film before the title, with the credits over picture. Any button skips it.
   // (Sootborn opens this way; Starhaven used to go from the logos straight to a menu.)
   F.FILM = [
-    { id: 'hunt', frames: 290, cue: ['shoot', 150], credit: 'NORTH COAST STUDIOS PRESENTS', cap: 'Below the Horizon, light is bought by the jar. Her family\'s lamp had been dark for nine days.' },
-    { id: 'square', frames: 250, cue: ['stair', 40], credit: 'IN ASSOCIATION WITH E CONCEPTS', cap: 'The star she shot belonged to the sky. By dawn, so did she.' },
+    { id: 'hunt', frames: 290, cue: ['shoot', 150], credit: 'NORTH COAST STUDIOS PRESENTS', cap: 'Below the Horizon, a star\'s heart sells for a season of bread. Her family had pawned everything else.' },
+    { id: 'square', frames: 250, cue: ['stair', 40], credit: 'IN ASSOCIATION WITH E CONCEPTS', cap: 'The star she shot had no name yet. By dawn, neither did she.' },
     { id: 'thorns', frames: 220, cap: 'Then the Eclipse swallowed the sky, one House at a time.' },
     { id: 'trials', frames: 230, cap: 'Three trials to win them back. She died on the last.' },
-    { id: 'rebirth', frames: 300, cue: ['rise', 110], flash: true, cap: 'And woke with half of a Lord\'s star inside her, and a pull she never chose.' },
+    { id: 'rebirth', frames: 300, cue: ['rise', 110], flash: true, cap: 'And woke with half of a Lord\'s true name inside her, and a pull she never chose.' },
     { id: 'city', frames: 210, flash: true, cap: 'This is what came after.' },
   ];
   let film = null, filmTimer = 0;

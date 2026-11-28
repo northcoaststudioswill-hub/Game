@@ -402,8 +402,8 @@
       const gw2 = SH.game.world; if (gw2 && gw2.onGuard) gw2.onGuard(parry);
       return false;
     }
-    { const gw = SH.game.world;   // Bram, heart 2: his shield takes the first blow in each place
-      if (gw && !gw.bramUsed && SH.game.boon('bram')) { gw.bramUsed = true; this.invuln = SH.PLAYER.hurtInvuln; fx.word(this.x, this.y - 64, 'BRAM\'S SHIELD', '#ffd27a', 90); fx.ring(this.x, this.y - 22, '#ffd27a', 34, 16, 2); SH.sfx.play('thud'); return false; } }
+    { const gw = SH.game.world;   // Garrick, heart 2: his shield takes the first blow in each place
+      if (gw && !gw.bramUsed && SH.game.boon('bram')) { gw.bramUsed = true; this.invuln = SH.PLAYER.hurtInvuln; fx.word(this.x, this.y - 64, 'GARRICK\'S SHIELD', '#ffd27a', 90); fx.ring(this.x, this.y - 22, '#ffd27a', 34, 16, 2); SH.sfx.play('thud'); return false; } }
     this.hearts = Math.max(0, this.hearts - dmg);
     { const gw = SH.game.world;   // Caelum, heart 3: at the last heart, the Bond Art is ready
       if (gw && this.hearts === 1 && !gw.caelumUsed && SH.game.boon('caelum', 3) && SH.arts.max) { gw.caelumUsed = true; SH.arts.meter = SH.arts.max; SH.fx.word(this.x, this.y - 64, 'HE IS WITH YOU', '#b9a8ff', 90); } }

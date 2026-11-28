@@ -114,7 +114,7 @@
     this.tiltV += -this.tilt * 0.12; this.tiltV *= 0.86; this.tilt += this.tiltV;
     if (this.flash > 0) this.flash--;
     if (this.comboT > 0) this.comboT--; else this.combo = 0;
-    // Bram's guard lesson: the dummy's arm swings round. Guard it. It never hurts.
+    // Garrick's guard lesson: the dummy's arm swings round. Guard it. It never hurts.
     const G = SH.game, w = G.world, p = w && w.player;
     if (G.activeGoal === 'guard' && p && G.state === 'play') {
       this.armT = (this.armT || 0) + 1;
@@ -204,7 +204,7 @@
     return { landed: true, killed: true };
   };
 
-  // ---------------- Brazier: only fire lights it.
+  // ---------------- The Eclipse's glass seals (called braziers in the code): only fire melts them.
   function Brazier(x, y) { Object.assign(this, { kind: 'brazier', x, y, w: 18, h: 30, lit: false, fireOnly: true }); }
   Brazier.prototype.reset = function () { };
   Brazier.prototype.hittable = function () { return !this.lit; };
@@ -212,8 +212,8 @@
   Brazier.prototype.update = function () { };
   Brazier.prototype.takeHit = function (hit) {
     if (!hit.fire) { SH.fx.word(this.x, this.y - 44, 'needs fire', '#ffb057', 40); return { landed: true }; }
-    this.lit = true; SH.sfx.play('lantern');
-    SH.fx.burst(this.x, this.y - 32, 20, { speed: 2.4, life: 34, gravity: -0.05, colors: ['#ff8a3a', '#ffd27a', '#fff6d8'], glow: true });
+    this.lit = true; SH.sfx.play('thud'); SH.fx.kick(3);   // the seal melts
+    SH.fx.burst(this.x, this.y - 20, 24, { speed: 2.6, life: 36, gravity: 0.08, colors: ['#1a1626', '#6a5aa8', '#ff8a3a', '#ffd27a'] });
     return { landed: true };
   };
 
@@ -246,7 +246,7 @@
     this.near = !this.broken && !SH.game.flags.riddle && !!SH.game.flags.asked && Math.abs(p.x - this.x) < 26 && Math.abs(p.y - this.y) < 30 && p.grounded;
     if (this.near && (world.input.pressed.up || world.input.pressed.attack)) { this.near = false; p.atkBuf = 0; world.onAltar(this); }   // the gold CHOOSE button, or STRIKE
   };
-  function Target(x, y, blade) { Object.assign(this, { kind: 'target', x, y, hit: false, arrowOnly: !blade, blade: !!blade, wob: 0 }); }   // blade: Bram's rings, cut with daggers
+  function Target(x, y, blade) { Object.assign(this, { kind: 'target', x, y, hit: false, arrowOnly: !blade, blade: !!blade, wob: 0 }); }   // blade: Garrick's rings, cut with daggers
   Target.prototype.reset = function () { };
   Target.prototype.hittable = function () { return !this.hit; };
   Target.prototype.hurtBox = function () { return { l: this.x - 10, r: this.x + 10, t: this.y - 15, b: this.y + 15 }; };

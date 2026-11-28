@@ -38,7 +38,7 @@
   const ARTS = {
     // memory: the story panel that cuts in beside the face; line: what is said as it does
     starfall: { name: 'STARFALL', who: 'caelum', sub: 'BOND ART - CAELUM', c1: '#2c3d74', c2: '#b9a8ff', c3: '#fff6d8', memory: 'rooftop', line: 'YOU WERE NEVER ALONE. NOT ONCE.' },
-    firstlight: { name: 'FIRST LIGHT', who: 'wren', sub: 'BOND ART - WREN', c1: '#a8452a', c2: '#ffb057', c3: '#fff6d8', memory: 'fire', line: 'IT DOES NOT BURN. IT WAS ALWAYS MINE.' },
+    firstlight: { name: 'FIRST FLAME', who: 'wren', sub: 'BOND ART - WREN', c1: '#a8452a', c2: '#ffb057', c3: '#fff6d8', memory: 'fire', line: 'IT DOES NOT BURN. IT WAS ALWAYS MINE.' },
   };
   A.ARTS = ARTS;
 

@@ -121,7 +121,7 @@
         if (what === 'plums') { G.queueScript('ring_plums'); return; }
         if (what === 'cat') { G.queueScript('ashes_cat_found'); return; }
         if (what === 'page') { G.queueScript('mtn_page'); return; }
-        if (what === 'lamp') { G.flags.n_lamps = (G.flags.n_lamps || 0) + 1; SH.xp.gain(5, true); SH.sfx.play('lantern'); fx.word(player.x, player.y - 50, 'Lamp ' + G.flags.n_lamps + '/4', '#ffd27a', 70); fx.ring(player.x, player.y - 30, '#ffd27a', 40, 20, 2); this.cityLightTarget = Math.min(1, (this.cityLightTarget || 0) + 0.08); if (G.flags.n_lamps === 4) { G.flags.lamps4 = true; G.queueScript(def.lampScript || 'ashes_lamps'); } return; }
+        if (what === 'lamp') { G.flags.n_lamps = (G.flags.n_lamps || 0) + 1; SH.xp.gain(5, true); SH.sfx.play('select'); fx.word(player.x, player.y - 50, (def.id === 'library' ? 'Book ' : 'Name ') + G.flags.n_lamps + '/4', '#ffd27a', 70); fx.ring(player.x, player.y - 30, '#ffd27a', 40, 20, 2); this.cityLightTarget = Math.min(1, (this.cityLightTarget || 0) + 0.08); if (G.flags.n_lamps === 4) { G.flags.lamps4 = true; G.queueScript(def.lampScript || 'ashes_lamps'); } return; }
         const LOOK = { cages: 'd_cages', rail: 'a_rail', forge: 'r_forge', camp: 'm_camp', orrery: 'l_orrery' };   // the world's lore, left where it happened
         if (LOOK[what]) { G.progress.seen = G.progress.seen || {}; G.progress.seen[LOOK[what]] = 1; SH.xp.gain(6, true); G.queueScript('look_' + what); return; }
         if (what === 'darklamp' || what === 'stone' || what === 'crater') { G.progress.seen = G.progress.seen || {}; G.progress.seen['w_' + what] = 1; SH.xp.gain(6, true); G.queueScript('woods_' + what); return; }   // the woods' lore: things to look at
@@ -227,7 +227,7 @@
     // how the chapter went: time, hearts lost, Starlight gathered (your best is kept)
     const secs = Math.round((w.frames || 0) / 60);
     const stats = [`Time ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`, `Hits taken ${w.player.stats.hurt}`];
-    if (total) stats.push(`Starlight ${got} / ${total}${got === total ? ' \u2726 all of it' : ''}`);
+    if (total) stats.push(`Stardust ${got} / ${total}${got === total ? ' \u2726 all of it' : ''}`);
     G.save();
     G.hud.card({ label: ch.label + ' complete', name: ch.name, text: ch.done, goals: null, stats, button: 'Continue' }, () => {
       if (ch.after) { G.afterScript = cont; G.runScript(ch.after); } else cont();
@@ -292,7 +292,7 @@
         const sc0 = sc;
         SH.modes.start(st.name, st, r => {
           if (st.name === 'flight' && st.variant === 'wall') { if (r && r.stars) { SH.xp.gain(Math.min(20, r.stars)); G.hud.toast('Wisps gathered on the ride: ' + r.stars + '.'); } }
-          else if (st.name === 'flight' && r) { G.bond('caelum', r.stars >= 40 ? 10 : 5, r.stars >= 40, r.stars >= 40 ? 'She leaned into the flight instead of away from it.' : 'She held on. That was enough for a first flight.'); G.hud.toast('Starlight gathered on the wing: ' + r.stars + (r.stars >= 40 ? '. Caelum noticed.' : '.')); }
+          else if (st.name === 'flight' && r) { G.bond('caelum', r.stars >= 40 ? 10 : 5, r.stars >= 40, r.stars >= 40 ? 'She leaned into the flight instead of away from it.' : 'She held on. That was enough for a first flight.'); G.hud.toast('Stardust gathered on the wing: ' + r.stars + (r.stars >= 40 ? '. Caelum noticed.' : '.')); }
           const nx = sc0.steps[sc0.i];
           if (typeof r === 'number' && nx && nx.choose) { sc0.i++; G.choosing = nx.choose; return G.pick(Math.min(r, nx.choose.length - 1)); }
           G.advance();
@@ -324,7 +324,7 @@
     switch (st.do) {
       case 'mode': break;   // skipped along with the scene
       case 'remember': G.remember(st.key, st.text, st.good); break;
-      case 'starlight': SH.xp.gain(15); G.progress.bonus = (G.progress.bonus || 0) + st.n; G.hud.toast('\u2726 +' + st.n + ' Starlight: ' + st.why); SH.sfx.play('lantern'); G.save(); break;
+      case 'starlight': SH.xp.gain(15); G.progress.bonus = (G.progress.bonus || 0) + st.n; G.hud.toast('\u2726 +' + st.n + ' Stardust: ' + st.why); SH.sfx.play('lantern'); G.save(); break;
       case 'goal': G.activeGoal = st.id; G.hud.goal(true); break;
       case 'explain': G.explain(st.key); break;
       case 'flag': G.flags[st.name] = true; G.hud.goal(); if (st.name === 'giftgot') G.explain('moons'); break;
@@ -490,7 +490,7 @@
       m.got = true; SH.sfx.play('mote'); G.explain('starlight'); SH.xp.gain(1);
       fx.burst(m.x, m.y, 6, { speed: 1.6, life: 18, gravity: -0.03, colors: ['#ffd27a', '#fff6d8'], glow: true });
       G.hud.motes(w.motes.filter(x => x.got).length, w.motes.length, true);
-      if (w.motes.every(x => x.got)) { SH.arts.whisper('motesAll'); SH.fx.word(p.x, p.y - 64, 'ALL STARLIGHT', '#ffd27a', 90); }
+      if (w.motes.every(x => x.got)) { SH.arts.whisper('motesAll'); SH.fx.word(p.x, p.y - 64, 'ALL STARDUST', '#ffd27a', 90); }
     }
 
     const def = w.room.def;
@@ -587,7 +587,7 @@
         fx.ring(l.px, l.py - 46, '#ffd27a', 50, 26, 2);
         fx.burst(l.px, l.py - 46, 16, { speed: 2, life: 30, gravity: -0.03, colors: ['#ffd27a', '#fff6d8'], glow: true });
         G.explain('lantern');
-        G.hud.toast('Lantern lit: hearts restored. You come back here if knocked out.');
+        G.hud.toast('Waystone marked: hearts restored. You come back here if knocked out.');
       }
       if (at && w.checkpoint !== l) w.checkpoint = l;
     }
@@ -618,7 +618,7 @@
       const c = w.npcs.find(n => n.id === 'caelum'); c.optional = 'ring_done';
       G.activeGoal = 'report'; G.hud.goal(true);
       const left = w.motes.filter(m => !m.got).length;
-      G.hud.toast(left ? 'Caelum is here. ' + left + ' Starlight still out there: gather it, then talk to him.' : 'Caelum is here. Talk to him when you are ready.');
+      G.hud.toast(left ? 'Caelum is here. ' + left + ' Stardust still out there: gather it, then talk to him.' : 'Caelum is here. Talk to him when you are ready.');
     }
 
     // control hints and the TALK / PAINT button
@@ -754,7 +754,7 @@
       if (G.boss) G.boss.wake();
       if (w.wyrm && w.wyrm.on) w.wyrm.x = p.x - 13 * TS;
       G.snapCamera();
-      G.hud.toast('Knocked out. Back at the last lantern, no harm done.');
+      G.hud.toast('Knocked out. Back at the last waystone, no harm done.');
     }
     if (w.koT >= 46) w.fade = Math.max(0, 1 - (w.koT - 46) / 25);
     if (w.koT > 72) { w.koT = 0; w.fade = 0; }
