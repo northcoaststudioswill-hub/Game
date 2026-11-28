@@ -6,7 +6,7 @@ const SAVE_KEY = 'godmode.exe.save.v1', SET_KEY = 'godmode.exe.settings.v1';
 const APP = {
   S: null, mode: 'title', menuOpen: false, dlgOpen: false, speed: 1,
   power: 'observe', createKind: 'grove', inspireK: ACCEL, tut: 0, camMoved: 0,
-  settings: { sound: true, retro: true }, hasSave: false, acc: 0, last: 0, saveT: 0, hidden: false
+  settings: { sound: true, retro: true, fx: 'auto', buzz: true }, hasSave: false, acc: 0, last: 0, saveT: 0, hidden: false
 };
 
 /* ---- storage (may be unavailable: private tabs, sandboxed frames) ---- */
@@ -19,11 +19,11 @@ function saveGame() {
   if (ok) APP.hasSave = true;
   return ok;
 }
-function saveSettings() { lsSet(SET_KEY, JSON.stringify({ sound: APP.settings.sound, retro: APP.settings.retro, tut: APP.tut })); }
+function saveSettings() { lsSet(SET_KEY, JSON.stringify({ sound: APP.settings.sound, retro: APP.settings.retro, tut: APP.tut, storyDone: APP.settings.storyDone || {}, fx: APP.settings.fx, buzz: APP.settings.buzz })); }
 function loadSettings() {
   try {
     const o = JSON.parse(lsGet(SET_KEY) || 'null');
-    if (o) { APP.settings.sound = o.sound !== false; APP.settings.retro = o.retro !== false; if (typeof o.tut === 'number') APP.tut = o.tut; }
+    if (o) { APP.settings.sound = o.sound !== false; APP.settings.retro = o.retro !== false; if (typeof o.tut === 'number') APP.tut = o.tut; APP.settings.storyDone = o.storyDone || {}; APP.settings.fx = o.fx || 'auto'; APP.settings.buzz = o.buzz !== false; }
   } catch (e) { /* defaults */ }
 }
 function loadGame() {
@@ -49,10 +49,10 @@ function showTitle() {
   R.viewShiftT = 0;
   bootText();
 }
-function startGame(fresh) {
+function startGame(fresh, goal) {
   if (fresh) {
     lsDel(SAVE_KEY); APP.hasSave = false;
-    setSim(newSim((Math.random() * 1e9) | 0));
+    setSim(newSim((Math.random() * 1e9) | 0, goal !== false));
     APP.tut = 0; APP.camMoved = 0;
     saveSettings();
   } else if (!APP.S) setSim(newSim(1));
@@ -67,6 +67,9 @@ function startGame(fresh) {
   APP.last = performance.now();
   saveGame();
 }
+
+/* ---- a little vibration for the big moments, where the phone supports it ---- */
+function buzz(ms) { if (APP.settings.buzz && navigator.vibrate) try { navigator.vibrate(ms); } catch (e) { /* ignore */ } }
 
 /* ---- sim events -> feedback ---- */
 function handleEvents(S) {
@@ -85,7 +88,7 @@ function handleEvents(S) {
         fxBolt(e.x, y, e.z);
         $('flash').style.transition = 'none'; $('flash').style.opacity = '0.75';
         requestAnimationFrame(() => { $('flash').style.transition = 'opacity .45s'; $('flash').style.opacity = '0'; });
-        sfx('smite'); break;
+        sfx('smite'); buzz(40); break;
       case 'shatter':
         fxSpark(e.x, y + 0.5, e.z, e.res === 'stone' ? '#c9ccdc' : e.res === 'wood' ? '#c98a4a' : '#ff4f6e', 22, 4, 5, -10, 1);
         ticker('Shattered: +' + e.n + ' ' + e.res + ' straight to the stockpile.', '');
@@ -108,7 +111,7 @@ function handleEvents(S) {
       case 'pulse': fxRing(e.x, y, e.z, BELIEFS[e.k].hex, 4.6, 0.9); break;
       case 'argue': fxSpark(e.x, y + 1.6, e.z, '#ff4f6e', 10, 1.4, 2.5, -2, 0.6); sfx('argue'); break;
       case 'inspire': fxBeam(e.x, y, e.z, BELIEFS[e.k].hex); fxSpark(e.x, y + 1.4, e.z, BELIEFS[e.k].hex, 24, 2.2, 4, -2, 1.2); sfx('inspire'); break;
-      case 'grab': sfx('grab'); break;
+      case 'grab': sfx('grab'); buzz(12); break;
       case 'drop': fxRing(e.x, y, e.z, '#3fe8ff', 1.6, 0.4); sfx('drop'); break;
       case 'age':
         if (e.k >= 0) { banner('AGE OF ' + BELIEFS[e.k].name, AGE_FX[e.k], BELIEFS[e.k].hex); sfx('age'); }
@@ -117,6 +120,37 @@ function handleEvents(S) {
         if (e.stage === 5) banner('THE SPIRE', 'A design has arrived. Create > Spire, or wait and see.', '#ff8ae6');
         else if (e.stage < 6) banner('OBJECTIVE COMPLETE', 'Next: ' + STAGES[e.stage].text, '#ffc857');
         sfx('stage'); break;
+      case 'love': fxSpark(e.x, y + 1.6, e.z, '#ff8ad8', 16, 1.2, 2.6, -1, 1.2); fxRing(e.x, y, e.z, '#ff8ad8', 2.2, 0.8); sfx('love'); break;
+      case 'breakup': sfx('argue'); break;
+      case 'leader':
+        fxBeam(e.x, y, e.z, BELIEFS[e.k].hex); fxRing(e.x, y, e.z, BELIEFS[e.k].hex, 3.4, 1);
+        if (e.fresh) banner('A VOICE FOR ' + BELIEFS[e.k].name, getC(S, e.id) ? getC(S, e.id).name + ' leads the ' + e.name : e.name, BELIEFS[e.k].hex);
+        sfx('age'); break;
+      case 'fight': fxSpark(e.x, y + 1.2, e.z, '#ff9d3c', 12, 1.4, 2.6, -4, 0.6); sfx('argue'); break;
+      case 'punch': fxSpark(e.x, y + 1.0, e.z, '#ffffff', 3, 0.6, 1.4, -4, 0.3); if (Math.random() < 0.35) sfx('punch'); break;
+      case 'ko': fxSpark(e.x, y + 0.6, e.z, '#ffd447', 10, 1, 2, -3, 0.8); break;
+      case 'war':
+        banner('WAR', 'The ' + (getF(S, e.a) || {}).name + ' against the ' + (getF(S, e.b) || {}).name + '. Bless the battlefield for a truce.', '#ff4f6e');
+        fxRing(e.x, y, e.z, '#ff4f6e', 7, 1.4); R.shake = Math.max(R.shake, 0.3); sfx('war'); break;
+      case 'peace': fxRing(e.x, y, e.z, '#ffffff', 6, 1.2); sfx('stage'); break;
+      case 'steal': if (e.caught) { fxSpark(e.x, y + 1.4, e.z, '#ff4f6e', 8, 1, 2, -2, 0.6); sfx('deny'); } break;
+      case 'coin': fxSpark(e.x, y + 1.3, e.z, '#ffd447', 3, 0.5, 1.8, -5, 0.5); if (Math.random() < 0.5) sfx('coin'); break;
+      case 'shop': fxRing(e.x, y, e.z, '#ffd447', 2.4, 0.8); break;
+      case 'festival': banner('FESTIVAL', 'Everyone to the hearth.', '#ffd447'); sfx('stage'); break;
+      case 'grownup': fxSpark(e.x, y + 1.2, e.z, '#7dffc4', 12, 1, 2.4, -2, 1); break;
+      case 'fish': fxSpark(e.x, y + 0.4, e.z, '#9fd8ff', 10, 1, 2.6, -8, 0.7); break;
+      case 'elder': break;
+      case 'steer': fxRing(e.x, y, e.z, '#ff8ae6', 2.6, 0.9); fxSpark(e.x, y + 1.4, e.z, '#ff8ae6', 18, 1.4, 3, -2, 1); sfx('inspire'); break;
+      case 'spireReady': banner('THE SPIRE', 'Yours to build whenever you choose. Or never.', '#ff8ae6'); sfx('stage'); break;
+      case 'invent': banner('BOATS', 'Someone has worked out that wood floats. Next: a dock.', '#7dd3ff'); sfx('stage'); break;
+      case 'boat': fxSpark(e.x, y + 1, e.z, '#ffffff', 16, 1.6, 3, -4, 0.8); sfx('built'); break;
+      case 'sail': fxRing(e.x, SEA_Y, e.z, '#ffffff', 3, 0.8); break;
+      case 'dock': fxRing(e.x, SEA_Y, e.z, '#7dd3ff', 2.5, 0.6); break;
+      case 'discover': banner('LAND', e.name, '#7dffc4'); fxBeam(e.x, 0, e.z, '#7dffc4'); sfx('stage'); break;
+      case 'exodus': banner('EXODUS', 'They are leaving to found ' + e.name + '.', '#ff8ae6'); sfx('age'); break;
+      case 'founded': banner('A NEW SETTLEMENT', e.name, '#ffd447'); fxBeam(e.x, y, e.z, '#ffd447'); fxRing(e.x, y, e.z, '#ffd447', 4, 1); sfx('stage'); break;
+      case 'raid': banner('RAID', 'From ' + e.from + ', against ' + e.to + '.', '#ff4f6e'); sfx('war'); break;
+      case 'revelation': banner('REVELATION: ' + e.name, e.text, '#ff8ae6'); sfx('stage'); buzz([20, 40, 20]); break;
       case 'restore': banner('RESTORED FROM BACKUP', 'Six new minds. They do not remember.', '#ff8ae6'); break;
       case 'singularity': {
         R.singT = 0; R.singHex = e.k >= 0 ? BELIEFS[e.k].hex : '#ff5fd2';
@@ -142,7 +176,7 @@ function frame(now) {
   APP.last = now;
   if (!(dt > 0) || dt > 0.25) dt = 0.016;        // tab was asleep: do not fast-forward
   const S = APP.S;
-  const running = APP.mode === 'play' && !APP.menuOpen && !APP.dlgOpen && !APP.hidden;
+  const running = APP.mode === 'play' && !APP.menuOpen && !APP.dlgOpen && !APP.lifeOpen && !APP.hidden;
   if (running) {
     APP.acc += dt * APP.speed;
     let n = 0;

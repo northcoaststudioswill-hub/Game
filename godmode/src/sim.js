@@ -5,27 +5,31 @@
 
 /* ------------------------------------------------------------------ setup */
 
-function newSim(seed) {
+function newSim(seed, goal) {
   const S = {
-    v: 1, seed, world: makeWorld(seed), t: 0, day: 0.08,
+    v: 2, seed, world: makeWorld(seed), t: 0, day: 0.08,
     res: { food: 12, wood: 4, stone: 0, insight: 0 },
-    cycles: 70, cyclesMax: 100,
+    cycles: 100, cyclesMax: 100, rev: 0,
     citizens: [], buildings: [], graves: [], nextId: 1,
     events: [], log: [],
     stage: 0, flags: {}, age: -1, counts: [0, 0, 0, 0],
     stats: { bless: 0, smite: 0, create: 0, inspire: 0, intervene: 0, observe: 0, births: 0, deaths: 0, kills: 0 },
-    sandbox: false, freeCycles: false, ending: -2,
+    sandbox: false, freeCycles: false, ending: -2, goal: goal !== false, dead: {},
     spireUnlocked: false, spireUnlockT: 0,
     birthCd: 42, secAcc: 0, planT: 4, selected: 0, held: 0, emptyT: 0, used: {}
   };
   S.rng = mulberry32((seed ^ 0x9e3779b9) >>> 0);
-  S.buildings.push({ id: S.nextId++, type: 'fire', x: 0, z: 0, progress: 1, built: true, rot: 0 });
+  S.buildings.push({ id: S.nextId++, type: 'fire', x: 0, z: 0, progress: 1, built: true, rot: 0, set: 1, isle: 0 });
   const lean = [DEV, DEV, DREAD, ACCEL, KIN, -1];
   for (let i = 0; i < 6; i++) {
     const a = i / 6 * TAU + 0.4;
     const c = addCitizen(S, Math.sin(a) * 2.8, Math.cos(a) * 2.8);
     if (lean[i] >= 0) c.b[lean[i]] = 0.3;
+    c.age = GROW_SECS + S.rng() * 400;
+    memo(S, c, 'Woke up on the island beside five strangers, with no memory of before.');
   }
+  fillSociety(S);
+  fillVoyage(S);
   rebuildObstacles(S);
   logMsg(S, 'ISLAND.SIM loaded. Six minds running. They think the sky is weather.', 'sys');
   return S;
@@ -34,7 +38,9 @@ function newSim(seed) {
 function addCitizen(S, x, z) {
   const r = S.rng;
   let name = NAMES[(r() * NAMES.length) | 0];
-  for (let i = 0; i < 60 && S.used[name]; i++) name = NAMES[(r() * NAMES.length) | 0];
+  const taken = n => S.used[n] || (S.nameCd && S.nameCd[n] > S.t);
+  for (let i = 0; i < 60 && taken(name); i++) name = NAMES[(r() * NAMES.length) | 0];
+  if (taken(name)) { const free = NAMES.filter(n => !taken(n)); if (free.length) name = free[(r() * free.length) | 0]; }
   S.used[name] = 1;
   const c = {
     id: S.nextId++, name, x, z, px: x, pz: z, face: r() * TAU,
@@ -46,6 +52,10 @@ function addCitizen(S, x, z) {
     emote: -1, emoteT: 0, inspired: null, cmdT: 0, talkCd: 4 + r() * 10, obsT: 0, age: 0,
     hue: r(), skin: (r() * 4) | 0, moving: false, prayCd: 0, stuckT: 0, lastD: 0, fx: 0, fz: 0, pulseT: 0, stall: 0
   };
+  fillCitizen(c);
+  fillLife(c, S);
+  c.set = 1; c.boat = 0; c.isle = S.world.isles ? isleNear(S.world, x, z) : 0;
+  c.life = 1500 + r() * 700;
   S.citizens.push(c);
   return c;
 }
@@ -55,6 +65,7 @@ function addCitizen(S, x, z) {
 function isNight(S) { return S.day >= NIGHT_FROM; }
 function popCap(S) {
   let n = 6;
+  if (S.sets) for (const t of S.sets) if (t.id !== 1 && !t.empty) n += 4;
   for (const b of S.buildings) if (b.type === 'hut' && b.built) n += 3;
   return Math.min(POP_MAX, n);
 }
@@ -89,14 +100,17 @@ function addRel(a, b, d) {
 function refreshDom(S, c) {
   let k = 0;
   for (let i = 1; i < 4; i++) if (c.b[i] > c.b[k]) k = i;
-  const dom = c.b[k] >= 0.4 ? k : -1;
+  let dom = c.b[k] >= 0.4 ? k : -1;
+  if (c.dom >= 0 && dom !== c.dom && c.b[c.dom] >= 0.34 && c.b[k] < c.b[c.dom] + 0.08) dom = c.dom;   // hysteresis
   if (dom !== c.dom) {
     const was = c.dom;
     c.dom = dom;
     if (dom >= 0) {
       emote(c, BELIEF_EMOTE[dom], 3);
       ev(S, 'convert', { id: c.id, k: dom, x: c.x, z: c.z });
-      logMsg(S, c.name + (was >= 0 ? ' abandons ' + BELIEFS[was].name + ' for ' : ' now holds to ') + BELIEFS[dom].name + '.', 'b' + dom);
+      if (!(c.convT > S.t - 60)) logMsg(S, c.name + (was >= 0 ? ' abandons ' + BELIEFS[was].name + ' for ' : ' now holds to ') + BELIEFS[dom].name + '.', 'b' + dom);
+      c.convT = S.t;
+      memo(S, c, was >= 0 ? 'Gave up ' + BELIEFS[was].name + ' for ' + BELIEFS[dom].name + '.' : 'Came to believe: "' + BELIEFS[dom].creed + '"');
       if (!c.inspired) whisper(S, 'meme1', 'MEMETICS: an idea has just copied itself into a mind. Ideas use them to reproduce.');
     }
   }
@@ -104,6 +118,7 @@ function refreshDom(S, c) {
 function addBelief(S, c, k, d) {
   if (d <= 0) return;
   if (c.inspired && c.inspired.k !== k) return;      // a prophet cannot be talked out of it
+  if (c.title === 'leader' && c.dom !== k) d *= 0.35;  // nor, easily, can a faith leader
   c.b[k] = clamp(c.b[k] + d, 0, 1);
   for (let j = 0; j < 4; j++) if (j !== k) c.b[j] *= (1 - Math.min(0.9, d * 0.7));
   refreshDom(S, c);
@@ -112,16 +127,19 @@ function workSpeed(S, c) {
   let w = 1 + 0.4 * c.b[DREAD] - 0.1 * c.b[DEV];
   if (c.happy < 0.25) w *= 0.7;
   if (S.age === DREAD) w *= 1.25;
+  w *= 1 + Math.min(0.2, (S.tools || 0) * 0.02);
+  if ((S.rev || 0) >= 4) w *= 1.1;                       // engines
   return w;
 }
 function rebuildObstacles(S) {
-  const W = S.world, o = [W.mountain, W.pond];
-  for (const b of S.buildings) if (b.type !== 'farm') o.push({ x: b.x, z: b.z, r: BUILD[b.type].r * 0.8, id: b.id });
+  const W = S.world, o = [];
+  for (const I of W.isles) for (const q of [I.mountain, I.pond]) if (q) o.push({ x: I.cx + q.x, z: I.cz + q.z, r: q.r });
+  for (const b of S.buildings) if (b.type !== 'farm' && b.type !== 'dock') o.push({ x: b.x, z: b.z, r: BUILD[b.type].r * 0.8, id: b.id });
   S.obst = o;
 }
-function pendingCost(S, res) {
+function pendingCost(S, res, set) {
   let n = 0;
-  for (const b of S.buildings) if (!b.built) n += (BUILD[b.type].cost[res] || 0) * (1 - b.progress);
+  for (const b of S.buildings) if (!b.built && (b.set || 1) === (set || 1)) n += (BUILD[b.type].cost[res] || 0) * (1 - b.progress);
   return n;
 }
 
@@ -144,15 +162,16 @@ function moveToward(S, c, tx, tz, speed, dt, stop) {
       nz = o.z + oz / qd * rr + (ox / qd) * side * step * 0.7;
     }
   }
-  const r = hyp(nx, nz), lim = rimR(S.world, Math.atan2(nx, nz)) - 1.5;
-  if (r > lim) { nx *= lim / r; nz *= lim / r; }
+  const I = S.world.isles[c.isle || 0], lx = nx - I.cx, lz = nz - I.cz;
+  const r = hyp(lx, lz), lim = rimR(I, Math.atan2(lx, lz)) - 1.5;
+  if (r > lim) { nx = I.cx + lx * lim / r; nz = I.cz + lz * lim / r; }
   const mvx = nx - c.x, mvz = nz - c.z;
   if (mvx * mvx + mvz * mvz > 1e-8) c.face += angDiff(c.face, Math.atan2(mvx, mvz)) * Math.min(1, dt * 12);
   c.x = nx; c.z = nz; c.moving = true;
   // give up on unreachable targets
   c.stuckT += dt;
   if (c.stuckT > 4) {
-    if (d > c.lastD - 0.4) { c.stuckT = 0; c.lastD = 1e9; return 'stuck'; }
+    if (d > c.lastD - 0.4) { c.stuckT = 0; c.lastD = 1e9; return d < 2.5 ? true : 'stuck'; }   // close enough counts as there
     c.stuckT = 0; c.lastD = d;
   }
   return false;
@@ -180,7 +199,7 @@ function nearestNode(S, c, type) {
   const nodes = S.world.nodes;
   for (let i = 0; i < nodes.length; i++) {
     const n = nodes[i];
-    if (n.dead || n.type !== type || n.amount <= 0) continue;
+    if (n.dead || n.type !== type || n.amount <= 0 || (n.isle || 0) !== (c.isle || 0)) continue;
     let claimed = 0;
     for (const o of S.citizens) if (o !== c && o.state === 'gather' && o.tk === 'node' && o.tid === i && o.ph < 2) claimed++;
     if (claimed >= 2) continue;
@@ -189,6 +208,13 @@ function nearestNode(S, c, type) {
   }
   return best;
 }
+/* does this isle have any of a resource left right now? (cached for a second) */
+function isleHas(S, isle, type) {
+  const key = (isle || 0) + type;
+  if (!S._has || S._hasT !== (S.t | 0)) { S._has = {}; S._hasT = S.t | 0; }
+  if (S._has[key] === undefined) S._has[key] = S.world.nodes.some(n => !n.dead && n.amount > 0 && n.type === type && (n.isle || 0) === (isle || 0));
+  return S._has[key];
+}
 function countDoing(S, state, tk) {
   let n = 0;
   for (const c of S.citizens) if (c.state === state && (tk === undefined || c.tk === tk)) n++;
@@ -196,7 +222,8 @@ function countDoing(S, state, tk) {
 }
 function hasRes(S, b) {
   const cost = BUILD[b.type].cost;
-  for (const k in cost) if (S.res[k] < 0.6) return k;
+  const res = resOf(S, b.set || 1);
+  for (const k in cost) if ((k === 'insight' ? S.res : res)[k] < 0.6) return k;
   return '';
 }
 function buildersAt(S, id) {
@@ -208,7 +235,7 @@ function buildersAt(S, id) {
 function startGather(S, c, res, why) {
   if (res === 'food') {
     let farm = null, fd = 1e9;
-    for (const b of S.buildings) if (b.type === 'farm' && b.built && b.food > 0) {
+    for (const b of S.buildings) if (b.type === 'farm' && b.built && b.food > 0 && b.isle === c.isle) {
       const d = hyp(b.x - c.x, b.z - c.z);
       if (d < fd) { fd = d; farm = b; }
     }
@@ -228,7 +255,8 @@ function startGather(S, c, res, why) {
 }
 function startDeposit(S, c) {
   setState(c, 'gather', 'Carrying ' + c.carry.type + ' back to the hearth.');
-  c.ph = 2; c.tk = 'node'; c.tid = -1; c.gres = c.carry.type; spotNear(c, 0, 0, BUILD.fire.r + 0.5);
+  const h = hearthOf(S, c);
+  c.ph = 2; c.tk = 'node'; c.tid = -1; c.gres = c.carry.type; spotNear(c, h.x, h.z, BUILD.fire.r + 0.5);
 }
 function startBuild(S, c, b, why) {
   setState(c, 'build', why || ('Building the ' + BUILD[b.type].name.replace('The ', '') + '.'));
@@ -262,8 +290,9 @@ function findPartner(S, c) {
 }
 
 function think(S, c) {
-  const B = c.b, pop = S.citizens.length, night = isNight(S), r = S.rng;
+  const B = c.b, pop = setPop(S, c.set || 1), night = isNight(S), r = S.rng, RS = RES(S, c), HH = hearthOf(S, c);
   if (c.carry) { startDeposit(S, c); return; }
+  if (c.grow < 1) { kidThink(S, c); return; }
 
   let bestU = -1, bestFn = null;
   const consider = (u, fn) => { u *= 0.85 + r() * 0.3; if (u > bestU) { bestU = u; bestFn = fn; } };
@@ -271,10 +300,10 @@ function think(S, c) {
   // --- eat
   const hungry = 0.55 + 0.36 * B[ACCEL];
   if (c.hunger > hungry) {
-    if (S.res.food >= 1) {
+    if (RS.food >= 1) {
       consider(2.2 + c.hunger * 3, () => {
         setState(c, 'eat', c.hunger > 0.85 ? 'Starving! Running to the hearth.' : 'Hungry. Going to the hearth to eat.');
-        c.tk = 'fire'; spotNear(c, 0, 0, BUILD.fire.r + 0.5);
+        c.tk = 'fire'; spotNear(c, HH.x, HH.z, BUILD.fire.r + 0.5);
       });
     } else {
       const i = nearestNode(S, c, 'bush');
@@ -283,6 +312,7 @@ function think(S, c) {
         setState(c, 'eat', 'The stockpile is empty. Foraging for berries.');
         c.tk = 'bush'; c.tid = i; spotNear(c, n.x, n.z, 0.8);
       });
+      else consider(2.0 + c.hunger * 3, () => fishForFood(S, c));
     }
   }
 
@@ -297,7 +327,7 @@ function think(S, c) {
     consider(1.9 - up, () => {
       const h = getB(S, c.home);
       setState(c, 'sleep', h ? 'It is dark. Heading home to sleep.' : 'No bed for me. Sleeping by the fire.');
-      if (h) spotNear(c, h.x, h.z, BUILD.hut.r + 0.45); else spotNear(c, 0, 0, BUILD.fire.r + 0.9);
+      if (h) spotNear(c, h.x, h.z, BUILD.hut.r + 0.45); else spotNear(c, HH.x, HH.z, BUILD.fire.r + 0.9);
     });
   }
 
@@ -309,11 +339,11 @@ function think(S, c) {
   // --- build
   let site = null, su = -1;
   for (const b of S.buildings) {
-    if (b.built) continue;
+    if (b.built || b.isle !== c.isle || (b.set || 1) !== (c.set || 1)) continue;
     if (hasRes(S, b)) continue;
     const nb = buildersAt(S, b.id), maxB = b.type === 'spire' ? 5 : 2;
     if (nb >= maxB) continue;
-    let u = 1.25 + 0.5 * B[DREAD] - nb * 0.2 - hyp(b.x - c.x, b.z - c.z) * 0.01;
+    let u = 1.25 + 0.5 * B[DREAD] - nb * 0.2 - hyp(b.x - c.x, b.z - c.z) * 0.01 + decreeBonus(S, c, 'build');
     if (b.type === 'spire') u += 0.5 * B[ACCEL] + 0.35 * B[DREAD] - 0.45 * B[KIN] + 0.1;
     if (u > su) { su = u; site = b; }
   }
@@ -321,25 +351,26 @@ function think(S, c) {
     site.type === 'spire' ? 'The Spire must rise. I do not know why I know that.' : null));
 
   // --- gather
-  const foodT = pop * 2.5 + 4, woodT = 9 + pendingCost(S, 'wood') + (S.spireUnlocked && !firstB(S, 'spire') ? 20 : 0);
-  const stoneT = 7 + pendingCost(S, 'stone') + (S.spireUnlocked && !firstB(S, 'spire') ? 20 : 0);
+  const foodT = pop * 2.5 + 4, woodT = 9 + pendingCost(S, 'wood', c.set) + (S.spireUnlocked && !firstB(S, 'spire') ? 20 : 0);
+  const stoneT = 7 + pendingCost(S, 'stone', c.set) + (S.spireUnlocked && !firstB(S, 'spire') ? 20 : 0);
   const need = (have, target) => clamp(1 - have / target, 0, 1);
   let nf = 0, nw = 0, ns = 0;
-  for (const o of S.citizens) if (o.state === 'gather' && o !== c) { if (o.gres === 'food') nf++; else if (o.gres === 'wood') nw++; else ns++; }
-  const fNeed = need(S.res.food, foodT), wNeed = need(S.res.wood, woodT), sNeed = need(S.res.stone, stoneT);
-  consider(0.35 + 1.7 * fNeed + 0.3 * B[KIN] - nf * 0.22, () => {
-    if (!startGather(S, c, 'food', fNeed > 0.5 ? 'Food is running low. Picking berries.' : 'Gathering food for the stockpile.')) setIdle(S, c);
+  for (const o of S.citizens) if (o.state === 'gather' && o !== c && o.set === c.set) { if (o.gres === 'food') nf++; else if (o.gres === 'wood') nw++; else ns++; }
+  const fNeed = need(RS.food, foodT), wNeed = need(RS.wood, woodT), sNeed = need(RS.stone, stoneT);
+  consider(0.35 + 1.7 * fNeed + 0.3 * B[KIN] - nf * 0.22 + decreeBonus(S, c, 'food'), () => {
+    if (!startGather(S, c, 'food', fNeed > 0.5 ? 'Food is running low. Picking berries.' : 'Gathering food for the stockpile.') && !fishForFood(S, c)) setIdle(S, c);
   });
-  consider(0.3 + 1.25 * wNeed - nw * 0.22, () => {
+  const hasT = isleHas(S, c.isle, 'tree'), hasR = isleHas(S, c.isle, 'rock');
+  if (hasT) consider(0.3 + 1.25 * wNeed - nw * 0.22 + decreeBonus(S, c, 'wood'), () => {
     if (!startGather(S, c, 'wood', wNeed > 0.3 ? 'We need wood. Off to chop a tree.' : 'Topping up the woodpile.')) setIdle(S, c);
   });
-  consider(0.3 + 1.25 * sNeed - ns * 0.22, () => {
+  if (hasR) consider(0.3 + 1.25 * sNeed - ns * 0.22, () => {
     if (!startGather(S, c, 'stone', sNeed > 0.3 ? 'We need stone. Heading to the rocks.' : 'Fetching some spare stone.')) setIdle(S, c);
   });
 
   // --- tend a farm that is still growing
   for (const b of S.buildings) {
-    if (b.type !== 'farm' || !b.built || b.food > 0) continue;
+    if (b.type !== 'farm' || !b.built || b.food > 0 || b.isle !== c.isle) continue;
     let tended = false;
     for (const o of S.citizens) if (o.state === 'farm' && o.tid === b.id) tended = true;
     if (tended) continue;
@@ -350,18 +381,20 @@ function think(S, c) {
   // --- worship
   if (B[DEV] + B[DREAD] > 0.25 && !(c.prayCd > 0) && countB(S, 'shrine', true) > 0 && countDoing(S, 'worship') < 4 * countB(S, 'shrine', true)) {
     const sh = nearestBuilt(S, c, 'shrine');
-    const u = 0.2 + 1.3 * B[DEV] + 0.9 * B[DREAD] * (0.4 + c.fear) - 1.2 * B[KIN];
+    if (sh) { const u = 0.2 + 1.3 * B[DEV] + 0.9 * B[DREAD] * (0.4 + c.fear) - 1.2 * B[KIN] + decreeBonus(S, c, 'worship');
     consider(u, () => startWork(S, c, 'worship', sh, B[DREAD] > B[DEV]
-      ? 'If I pray hard enough, perhaps it will spare me.' : 'Going to the shrine to thank the Watcher.'));
+      ? 'If I pray hard enough, perhaps it will spare me.' : 'Going to the shrine to thank the Watcher.')); }
   }
 
   // --- study
   if (countB(S, 'lab', true) > 0 && countDoing(S, 'study') < 2 + countB(S, 'lab', true)) {
     const lab = nearestBuilt(S, c, 'lab');
+    if (lab) {
     const sp = firstB(S, 'spire');
     const push = (sp && !sp.built && S.res.insight < 20) ? 0.7 : 0;
-    consider(0.15 + 0.8 * c.curio + 1.1 * B[ACCEL] + push, () => startWork(S, c, 'study', lab,
+    consider(0.15 + 0.8 * c.curio + 1.1 * B[ACCEL] + push + decreeBonus(S, c, 'study'), () => startWork(S, c, 'study', lab,
       B[ACCEL] > 0.5 ? 'The Terminal is waiting. There is so much to compute.' : 'Curious. Going to study at the Terminal.'));
+    }
   }
 
   // --- socialise
@@ -374,12 +407,15 @@ function think(S, c) {
   consider(0.28 + 0.55 * c.curio, () => {
     const far = c.curio > 0.6;
     const a = r() * TAU, d = far ? 6 + r() * 9 : 1.5 + r() * 4;
-    clampWalk(S.world, (far ? 0 : c.x) + Math.sin(a) * d, (far ? 0 : c.z) + Math.cos(a) * d, _pt);
+    const I = S.world.isles[c.isle || 0], fd = far ? Math.min(d, I.R * 0.8) : d;
+    clampWalk(S.world, (far ? I.cx : c.x) + Math.sin(a) * fd, (far ? I.cz : c.z) + Math.cos(a) * fd, _pt);
     setState(c, 'wander', far ? 'What is over there? Going to look.' : 'Stretching my legs.');
     c.tx = _pt.x; c.tz = _pt.z; c.tk = far ? 'explore' : '';
   });
   consider(0.22, () => setIdle(S, c));
 
+  societyOptions(S, c, consider, night);
+  voyageOptions(S, c, consider, night);
   bestFn();
 }
 function setIdle(S, c) {
@@ -388,7 +424,7 @@ function setIdle(S, c) {
 }
 function nearestBuilt(S, c, type) {
   let best = null, bd = 1e9;
-  for (const b of S.buildings) if (b.type === type && b.built) {
+  for (const b of S.buildings) if (b.type === type && b.built && b.isle === c.isle) {
     const d = hyp(b.x - c.x, b.z - c.z);
     if (d < bd) { bd = d; best = b; }
   }
@@ -402,9 +438,10 @@ function updateCitizen(S, c, dt) {
   const B = c.b;
 
   // needs
-  let hr = 0.0085;
+  let hr = c.grow < 1 ? 0.005 : 0.0085;
   if (S.age === ACCEL) hr *= 1.2;
   if (c.state === 'sleep' && c.ph === 1) hr *= 0.4;
+  if (c.boat) hr *= 0.4;                          // rations at sea
   c.hunger = Math.min(1, c.hunger + hr * dt);
   if (c.hunger >= 1) {
     c.health -= dt * 0.02; B[DEV] = Math.max(0, B[DEV] - dt * 0.01);
@@ -436,9 +473,10 @@ function updateCitizen(S, c, dt) {
     }
   }
   if (c.state === 'held') return;
-  if (c.fear > 0.75 && c.state !== 'flee') startFlee(S, c, c.fx, c.fz);
+  if (c.boat && !VOY_STATES[c.state]) { c.state = 'aboard'; c.ph = 0; }      // nothing else happens at sea
+  if (c.fear > 0.75 && c.state !== 'flee' && !c.boat) startFlee(S, c, c.fx, c.fz);
 
-  const sp = 2.25 * c.tr.speed * (c.carry ? 0.88 : 1) * (c.hunger > 0.9 ? 0.8 : 1);
+  const sp = 2.25 * c.tr.speed * (c.carry ? 0.88 : 1) * (c.hunger > 0.9 ? 0.8 : 1) * (c.elder ? 0.78 : 1);
   const ws = workSpeed(S, c);
   let m;
   switch (c.state) {
@@ -485,7 +523,7 @@ function updateCitizen(S, c, dt) {
       } else {
         m = moveToward(S, c, c.tx, c.tz, sp, dt, 0.3);
         if (m) {
-          if (c.carry) { S.res[c.carry.type] += c.carry.n; ev(S, 'deposit', { x: c.x, z: c.z, res: c.carry.type }); }
+          if (c.carry) { RES(S, c)[c.carry.type] += c.carry.n; c.coin++; ev(S, 'deposit', { x: c.x, z: c.z, res: c.carry.type }); }
           c.carry = null;
           finish(S, c);
         }
@@ -499,8 +537,9 @@ function updateCitizen(S, c, dt) {
         if (m === 'stuck') { finish(S, c); break; }
         if (m) {
           if (c.tk === 'fire') {
-            if (S.res.food < 1) { finish(S, c); break; }
-            S.res.food -= 1;
+            const RS = RES(S, c);
+            if (RS.food < 1) { finish(S, c); break; }
+            RS.food -= 1;
           } else {
             const n = S.world.nodes[c.tid];
             if (!n || n.dead || n.amount <= 0) { finish(S, c); break; }
@@ -528,21 +567,21 @@ function updateCitizen(S, c, dt) {
         if (m) { c.ph = 1; c.t = 14 + S.rng() * 8; }
       } else {
         faceTo(c, b.x, b.z, dt);
-        const def = BUILD[b.type], dp = dt * ws / def.work;
+        const def = BUILD[b.type], dp = dt * ws / def.work, RS = resOf(S, b.set || 1);
         let lack = '';
-        for (const k in def.cost) if (S.res[k] < def.cost[k] * dp) lack = k;
+        for (const k in def.cost) if ((k === 'insight' ? S.res : RS)[k] < def.cost[k] * dp) lack = k;
         if (lack) {
           c.stall += dt; b.stall = lack;
           c.thought = 'Waiting. The ' + def.name.replace('The ', '') + ' needs more ' + lack + '.';
           if (c.stall > 2.5) finish(S, c);
         } else {
           c.stall = 0; b.stall = '';
-          for (const k in def.cost) S.res[k] -= def.cost[k] * dp;
+          for (const k in def.cost) (k === 'insight' ? S.res : RS)[k] -= def.cost[k] * dp;
           b.progress += dp;
           if (b.type === 'spire') spireMilestones(S, b);
           if (b.progress >= 1) completeBuilding(S, b);
           c.t -= dt;
-          if (c.t <= 0) finish(S, c);
+          if (c.t <= 0) { c.coin++; finish(S, c); }
         }
       }
       break;
@@ -700,6 +739,7 @@ function updateCitizen(S, c, dt) {
     case 'mourn': {
       if (c.ph === 0) {
         m = moveToward(S, c, c.tx, c.tz, sp * 0.8, dt, 0.4);
+        if (m === 'stuck') { c.ph = 1; c.t = 5; emote(c, EM.skull, 3); break; }
         if (m) { c.ph = 1; c.t = 5; emote(c, EM.skull, 3); }
       } else {
         c.t -= dt;
@@ -707,6 +747,11 @@ function updateCitizen(S, c, dt) {
       }
       break;
     }
+
+    default:
+      if (SOCIAL_STATES[c.state]) updateSocial(S, c, dt, sp);
+      else if (VOY_STATES[c.state]) updateVoyage(S, c, dt, sp);
+      else finish(S, c);
   }
 }
 
@@ -715,11 +760,54 @@ function updateCitizen(S, c, dt) {
 function transmit(S, from, to, str) {
   let k = from.dom;
   if (k < 0) { k = 0; for (let i = 1; i < 4; i++) if (from.b[i] > from.b[k]) k = i; if (from.b[k] < 0.12) return -1; }
-  let pw = str * from.b[k] * (from.inspired ? 2.2 : 1) * (0.6 + 0.8 * Math.max(0, relOf(from, to))) * (0.7 + 0.6 * to.curio);
-  if (to.dom >= 0 && to.dom !== k) pw *= 1 - 0.6 * to.b[to.dom];
+  let pw = str * ((S.rev || 0) >= 1 ? 1.1 : 1) * from.b[k] * (from.inspired ? 2.2 : 1) * (0.6 + 0.8 * Math.max(0, relOf(from, to))) * (0.7 + 0.6 * to.curio);
+  if (to.dom >= 0 && to.dom !== k) {
+    // a believer resists other ideas; one who holds a minority idea closes ranks harder
+    const pop = S.citizens.length, minority = pop >= 4 && S.counts[to.dom] / pop < 0.3;
+    pw *= 1 - (minority ? 0.85 : 0.6) * to.b[to.dom];
+  }
   if (k !== KIN) pw *= 1 - 0.3 * to.b[KIN];
+  pw *= staleness(S, k);
   addBelief(S, to, k, pw);
   return k;
+}
+
+/* an idea everyone already holds is old news: word of mouth for the island's majority
+   belief weakens as its share climbs past half (1 at 50%, 0.35 at 100%). Preaching is
+   not affected, so the player's Inspire still works on a settled island. */
+function staleness(S, k) {
+  const pop = S.citizens.length;
+  if (pop < 4) return 1;
+  const share = S.counts[k] / pop;
+  return share <= 0.5 ? 1 : 1 - 1.3 * (share - 0.5);
+}
+
+/* rival ideas for a schism: what a doubter of belief k turns to */
+const HERESY = [[KIN, ACCEL], [KIN], [DEV], [DEV, DREAD]];
+
+/* when one idea holds nearly everyone, curious minds start to doubt it. Once a second,
+   each restless, curious, unprophesied holder of the majority belief may break toward
+   a rival idea. This keeps a minority alive, and opposed minorities argue. */
+function heresy(S) {
+  const cs = S.citizens, pop = cs.length;
+  if (pop < 5) return;
+  let top = 0;
+  for (let k = 1; k < 4; k++) if (S.counts[k] > S.counts[top]) top = k;
+  const share = S.counts[top] / pop;
+  if (share < 0.65) return;
+  const p = 0.016 * (share - 0.55) / 0.45;
+  for (const c of cs) {
+    if (c.dom !== top || c.inspired || c.state === 'held' || c.state === 'sleep') continue;
+    if (S.rng() > p * (0.4 + c.curio + 0.5 * c.tr.curious)) continue;
+    const opts = HERESY[top], k = opts[(S.rng() * opts.length) | 0];
+    addBelief(S, c, k, 0.45 + 0.25 * c.curio);
+    if (c.dom === k) {
+      c.thought = 'Everyone says ' + BELIEFS[top].creed + ' I am not so sure.';
+      emote(c, BELIEF_EMOTE[k], 3);
+      whisper(S, 'heresy1', 'SCHISM: when everyone believes the same thing, someone starts to wonder. ' + c.name + ' has broken from ' + BELIEFS[top].name + '.');
+    }
+    return;   // at most one doubter a second
+  }
 }
 
 function converse(S, a, b) {
@@ -733,19 +821,22 @@ function converse(S, a, b) {
     b.thought = 'Argued with ' + a.name + ' about ' + BELIEFS[a.dom].name + '. Fools.';
     ev(S, 'argue', { a: a.id, b: b.id, x: (a.x + b.x) / 2, z: (a.z + b.z) / 2 });
     whisper(S, 'argue1', a.name + ' and ' + b.name + ' are shouting. Two ideas are competing for the same hosts.');
+    addTension(S, a.fac, b.fac, 1);
+    if (relOf(a, b) < -0.4 && a.tr.brave > 0.55 && S.rng() < 0.35) { a.talkCd = b.talkCd = 12; startFight(S, a, b, b.name + ' insulted ' + BELIEFS[a.dom].name + '.'); return; }
   } else {
     const ka = transmit(S, a, b, 0.24), kb = transmit(S, b, a, 0.18);
     if (ka >= 0) ev(S, 'meme', { from: a.id, to: b.id, k: ka });
     if (kb >= 0) ev(S, 'meme', { from: b.id, to: a.id, k: kb });
     let sim = 0;
     for (let k = 0; k < 4; k++) sim += a.b[k] * b.b[k];
-    addRel(a, b, 0.09 + 0.08 * sim + 0.05 * (a.b[KIN] + b.b[KIN]));
+    addRel(a, b, 0.09 + 0.08 * sim + 0.05 * (a.b[KIN] + b.b[KIN]) + 0.14 * chem(a, b) - 0.02);
     a.happy = Math.min(1, a.happy + 0.06); b.happy = Math.min(1, b.happy + 0.06);
     a.b[KIN] = Math.min(1, a.b[KIN] + 0.012 * a.happy); b.b[KIN] = Math.min(1, b.b[KIN] + 0.012 * b.happy);
     a.curio = Math.max(0, a.curio - 0.15); b.curio = Math.max(0, b.curio - 0.15);
     S.res.insight += 0.5;
     a.thought = 'Good talk with ' + b.name + '.'; b.thought = 'Good talk with ' + a.name + '.';
     if (relOf(a, b) > 0.5 && S.rng() < 0.5) { emote(a, EM.heart, 2); emote(b, EM.heart, 2); }
+    socialTalk(S, a, b);
   }
   a.talkCd = 10 + S.rng() * 12 - 5 * a.b[KIN];
   b.talkCd = 10 + S.rng() * 12 - 5 * b.b[KIN];
@@ -756,14 +847,31 @@ function kill(S, c, cause) {
   if (i < 0) return;
   S.citizens.splice(i, 1);
   if (c.state === 'talk') { const p = getC(S, c.partner); if (p) finish(S, p); }
-  S.graves.push({ x: c.x, z: c.z, t: 110, name: c.name });
+  S.graves.push({ x: c.x, z: c.z, t: cause === 'age' || cause === 'peace' ? 160 : 110, name: c.name });
   S.stats.deaths++;
+  S.stats['died_' + cause] = (S.stats['died_' + cause] || 0) + 1;
+  if (cause === 'age' || cause === 'peace') S.stats.oldAge = (S.stats.oldAge || 0) + 1;
+  if (!S.dead) S.dead = {};
+  S.dead[c.id] = c.name;
+  if (S.boats) for (const b of S.boats) b.crew = b.crew.filter(id => id !== c.id);
+  S.used[c.name] = 0;
+  if (!S.nameCd) S.nameCd = {};
+  S.nameCd[c.name] = S.t + 900;   // fifteen minutes before a new baby gets the same name
+  for (const o of S.citizens) {
+    if (o.mate === c.id) memo(S, o, 'Lost ' + c.name + ', their partner.');
+    else if (o.par.indexOf(c.id) >= 0) memo(S, o, 'Lost their parent, ' + c.name + '.');
+    else if (c.par.indexOf(o.id) >= 0) memo(S, o, 'Lost their child, ' + c.name + '.');
+    else if ((o.rel[c.id] || 0) > 0.55) memo(S, o, 'Lost a dear friend, ' + c.name + '.');
+  }
   if (S.selected === c.id) S.selected = 0;
   if (S.held === c.id) S.held = 0;
   ev(S, 'death', { id: c.id, x: c.x, z: c.z, cause });
   if (cause === 'starve') {
     logMsg(S, c.name + ' has starved. The simulation does not consider this an error.', 'bad');
+  } else if (cause === 'war') {
+    logMsg(S, c.name + ' did not get up. The battle has its first grave.', 'bad');
   }
+  onDeath(S, c);
   // friends grieve and turn to one another
   for (const o of S.citizens) {
     const aff = o.rel[c.id] || 0;
@@ -772,7 +880,7 @@ function kill(S, c, cause) {
       o.happy = Math.max(0, o.happy - 0.3 * aff - 0.1);
       addBelief(S, o, KIN, 0.1 * aff);
       if (cause === 'smite') o.b[DEV] *= 0.75;
-      if (o.state !== 'flee' && o.state !== 'held' && o.fear < 0.7 && S.rng() < 0.7) {
+      if (o.state !== 'flee' && o.state !== 'held' && !o.boat && !VOY_STATES[o.state] && o.isle === isleNear(S.world, c.x, c.z) && o.fear < 0.7 && S.rng() < 0.7) {
         setState(o, 'mourn', c.name + ' is gone. I should have said more.');
         o.tx = c.x + (S.rng() - 0.5) * 1.6; o.tz = c.z + (S.rng() - 0.5) * 1.6;
       }
@@ -793,8 +901,14 @@ function canPlace(S, type, x, z) {
   }
   return true;
 }
-function placeBuilding(S, type, x, z, auto) {
-  const b = { id: S.nextId++, type, x, z, progress: 0, built: false, rot: S.rng() * TAU, auto: !!auto, stall: '' };
+function setAt(S, x, z) {
+  const isle = isleNear(S.world, x, z);
+  let best = 0, bd = 1e9;
+  for (const t of S.sets || []) if (t.isle === isle && !t.empty) { const d = hyp(t.x - x, t.z - z); if (d < bd) { bd = d; best = t.id; } }
+  return best;
+}
+function placeBuilding(S, type, x, z, auto, setId) {
+  const b = { id: S.nextId++, type, x, z, progress: 0, built: false, rot: S.rng() * TAU, auto: !!auto, stall: '', set: setId || setAt(S, x, z) || 1, isle: isleNear(S.world, x, z) };
   if (type === 'farm') { b.growth = 0; b.food = 0; b.rot = ((S.rng() * 4) | 0) * TAU / 4; }
   S.buildings.push(b);
   // clear resource nodes under the footprint
@@ -803,14 +917,15 @@ function placeBuilding(S, type, x, z, auto) {
   ev(S, 'placed', { id: b.id, x, z, kind: type });
   return b;
 }
-function findSite(S, type) {
-  const r = S.rng;
+function findSite(S, type, setId) {
+  const r = S.rng, t = S.sets ? setById(S, setId || 1) : { x: 0, z: 0, isle: 0 };
   const base = type === 'spire' ? 5.5 : 3.6;
   for (let ring = 0; ring < 9; ring++) {
     const rad = base + ring * 1.1, a0 = r() * TAU, steps = 10 + ring * 2;
     for (let i = 0; i < steps; i++) {
       const a = a0 + i / steps * TAU;
-      const x = Math.sin(a) * rad, z = Math.cos(a) * rad;
+      const x = t.x + Math.sin(a) * rad, z = t.z + Math.cos(a) * rad;
+      if (isleNear(S.world, x, z) !== (t.isle || 0)) continue;
       if (canPlace(S, type, x, z)) return { x, z };
     }
   }
@@ -829,17 +944,19 @@ function completeBuilding(S, b) {
   if (b.type === 'shrine') whisper(S, 'shrine1', 'The Shrine is finished. They have built an input device for you.');
   if (b.type === 'lab') whisper(S, 'lab1', 'The Terminal is on. Someone typed: WHO IS RUNNING THIS? Nothing answered. Not yet.');
   if (b.type === 'hut') assignHomes(S);
+  if (b.type === 'shop') { const o = getC(S, b.owner); logMsg(S, shopName(S, b) + ' is open for business.', 'good'); if (o) { o.happy = Math.min(1, o.happy + 0.2); emote(o, EM.coin, 3); } }
+  if (b.type === 'shrine' || b.type === 'lab' || b.type === 'shop') maybeFestival(S, 'the new ' + (b.type === 'shop' ? BIZ[b.biz].name : def.name) + ' is finished.', b.set || 1);
   if (b.type === 'spire') singularity(S, b);
 }
 function assignHomes(S) {
   const occ = {};
   for (const c of S.citizens) {
-    if (c.home && !getB(S, c.home)) c.home = 0;
+    if (c.home) { const h = getB(S, c.home); if (!h || (h.set || 1) !== (c.set || 1)) c.home = 0; }
     if (c.home) occ[c.home] = (occ[c.home] || 0) + 1;
   }
   for (const c of S.citizens) {
     if (c.home) continue;
-    for (const b of S.buildings) if (b.type === 'hut' && b.built && (occ[b.id] || 0) < 3) {
+    for (const b of S.buildings) if (b.type === 'hut' && b.built && (occ[b.id] || 0) < 3 && (b.set || 1) === (c.set || 1)) {
       c.home = b.id; occ[b.id] = (occ[b.id] || 0) + 1; break;
     }
   }
@@ -854,9 +971,9 @@ function spireMilestones(S, b) {
 function planner(S) {
   let pending = 0;
   const has = {}, pend = {};
-  for (const b of S.buildings) { has[b.type] = (has[b.type] || 0) + 1; if (!b.built) { pending++; pend[b.type] = 1; } }
-  const pop = S.citizens.length, cap = popCap(S);
-  if (S.spireUnlocked && !has.spire && S.t - S.spireUnlockT > 75) {
+  for (const b of S.buildings) { if ((b.set || 1) !== 1) continue; has[b.type] = (has[b.type] || 0) + 1; if (!b.built) { pending++; pend[b.type] = 1; } }
+  const pop = setPop(S, 1), cap = 6 + 3 * S.buildings.filter(b => b.type === 'hut' && b.built && (b.set || 1) === 1).length;
+  if (S.goal && S.spireUnlocked && !has.spire && S.t - S.spireUnlockT > 75) {
     const p = findSite(S, 'spire');
     if (p) {
       placeBuilding(S, 'spire', p.x, p.z, true);
@@ -867,12 +984,12 @@ function planner(S) {
   if (pending >= 2) return;
   let want = '';
   const hutsAll = has.hut || 0;
-  if (pop >= cap - 1 && 6 + hutsAll * 3 < POP_MAX + 1 && !pend.hut && hutsAll < BUILD.hut.max) want = 'hut';
-  else if ((has.farm || 0) < Math.min(3, Math.ceil(pop / 5)) && !pend.farm && (pop >= 7 || S.res.food < pop * 1.5)) want = 'farm';
+  if (pop >= cap - 1 && popCap(S) < POP_MAX && !pend.hut && hutsAll < BUILD.hut.max) want = 'hut';
+  else if ((has.farm || 0) < Math.min(5, Math.ceil(pop / 5)) && !pend.farm && (pop >= 7 || S.res.food < pop * 1.5)) want = 'farm';
   else if (pop >= 8 || S.t > 300) {
     const labFirst = S.counts[ACCEL] > S.counts[DEV] + S.counts[DREAD];
     const wantShrine = !has.shrine || (has.shrine < 2 && S.counts[DEV] + S.counts[DREAD] >= 7);
-    const wantLab = (!has.lab && (pop >= 9 || S.t > 360 || !!has.shrine && labFirst)) || (has.lab < 2 && pop >= 13 && S.stage >= 4);
+    const wantLab = (!has.lab && (pop >= 9 || S.t > 360 || !!has.shrine && labFirst)) || (has.lab < 2 && pop >= 13 && (S.stage >= 4 || S.t > 600));
     if (wantShrine && wantLab) want = labFirst ? 'lab' : 'shrine';
     else if (wantShrine && !pend.shrine) want = 'shrine';
     else if (wantLab && !pend.lab) want = 'lab';
@@ -895,7 +1012,13 @@ function secondTick(S) {
     const dx = a.x - b.x, dz = a.z - b.z;
     if (dx * dx + dz * dz > 6.5) continue;
     if (a.state === 'sleep' || b.state === 'sleep') continue;
-    addRel(a, b, 0.003);
+    addRel(a, b, 0.003 + 0.004 * chem(a, b));
+    // rival camps sour on each other; the poor resent the rich they stand next to
+    if (a.fac && b.fac && a.fac !== b.fac) {
+      const fa = getF(S, a.fac), fb = getF(S, b.fac);
+      if (fa && fb && opposed(fa.k, fb.k)) { addRel(a, b, -0.008); addTension(S, a.fac, b.fac, 0.006); }
+    }
+    if (a.coin > b.coin + 12) oneRel(b, a, -0.004); else if (b.coin > a.coin + 12) oneRel(a, b, -0.004);
     transmit(S, a, b, 0.012); transmit(S, b, a, 0.012);
   }
 
@@ -903,20 +1026,22 @@ function secondTick(S) {
   const counts = [0, 0, 0, 0];
   for (const c of cs) { refreshDom(S, c); if (c.dom >= 0) counts[c.dom]++; }
   S.counts = counts;
+  heresy(S);
   let age = -1;
   if (pop >= 4) for (let k = 0; k < 4; k++) if (counts[k] / pop >= 0.5) age = k;
   if (age !== S.age) {
     S.age = age;
     ev(S, 'age', { k: age });
-    if (age >= 0) logMsg(S, 'ZEITGEIST: the AGE OF ' + BELIEFS[age].name + ' begins. Effect: ' + AGE_FX[age] + '.', 'b' + age);
+    if (age >= 0) { logMsg(S, 'ZEITGEIST: the AGE OF ' + BELIEFS[age].name + ' begins. Effect: ' + AGE_FX[age] + '.', 'b' + age); maybeFestival(S, 'the Age of ' + BELIEFS[age].name + ' has begun.'); }
     else logMsg(S, 'ZEITGEIST: no idea holds the majority now.', '');
   }
 
   // god energy
-  let regen = 0.9;
+  let regen = 0.9 + 0.15 * (S.rev || 0);
   if (S.age === DEV) regen *= 1.5; else if (S.age === KIN) regen *= 0.7;
   if (S.sandbox) regen *= 3;
   S.cycles = Math.min(S.cyclesMax, S.cycles + regen);
+  revelationTick(S);
 
   // nature
   for (const n of S.world.nodes) {
@@ -940,21 +1065,19 @@ function secondTick(S) {
 
   // births
   S.birthCd -= 1;
-  if (S.birthCd <= 0 && pop >= 2 && pop < popCap(S) && S.res.food >= pop * 1.2 + 3) {
+  if (S.birthCd <= 0 && pop >= 2 && pop < popCap(S)) {
     let avg = 0;
     for (const c of cs) avg += c.happy;
-    if (avg / pop > 0.42) {
-      let pa = null, pb = null, br = -2;
-      for (let i = 0; i < pop; i++) for (let j = i + 1; j < pop; j++) {
-        const rr = relOf(cs[i], cs[j]) + S.rng() * 0.2;
-        if (rr > br) { br = rr; pa = cs[i]; pb = cs[j]; }
-      }
-      const home = getB(S, pa.home) || firstB(S, 'fire');
+    let pair = avg / pop > 0.42 ? couplesBirth(S) : null;
+    if (pair && resOf(S, pair[0].set).food < setPop(S, pair[0].set) * 1.2 + 3) pair = null;
+    if (pair) {
+      const pa = pair[0], pb = pair[1];
+      const home = getB(S, pa.home) || hearthOf(S, pa);
       clampWalk(S.world, home.x + (S.rng() - 0.5) * 3, home.z + 1.8 + S.rng(), _pt);
       const n = addCitizen(S, _pt.x, _pt.z);
-      for (let k = 0; k < 4; k++) n.b[k] = (pa.b[k] + pb.b[k]) * 0.3;
+      makeChild(S, pa, pb, n);
+      if ((S.rev || 0) >= 2) n.life *= 1.15;                // medicine
       n.hunger = 0.1;
-      addRel(n, pa, 0.5); addRel(n, pb, 0.5);
       S.stats.births++;
       S.birthCd = S.age === KIN ? 20 : 42;
       ev(S, 'birth', { id: n.id, x: n.x, z: n.z });
@@ -962,6 +1085,7 @@ function secondTick(S) {
       if (cs.length === 10) whisper(S, 'pop10', 'Ten minds. Their conversations now carry more information than their bodies do.');
     } else S.birthCd = 8;
   } else if (S.birthCd <= 0) S.birthCd = 5;
+  voyageTick(S);
 
   // extinction is not allowed to end the session
   if (pop === 0) {
@@ -969,12 +1093,14 @@ function secondTick(S) {
     if (S.emptyT === 2) logMsg(S, 'POPULATION 0. Restoring six minds from backup. They will not remember. You will.', 'sys');
     if (S.emptyT >= 5) {
       S.emptyT = 0; S.used = {};
-      for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; addCitizen(S, Math.sin(a) * 2.8, Math.cos(a) * 2.8); }
+      for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; const c = addCitizen(S, Math.sin(a) * 2.8, Math.cos(a) * 2.8); c.age = GROW_SECS + S.rng() * 300; memo(S, c, 'Restored from backup. Remembers nothing before today.'); }
       S.res.food = Math.max(S.res.food, 12);
       ev(S, 'restore', {});
     }
   }
 
+  societyTick(S);
+  lifeTick(S);
   objectives(S);
   if (S.t > 25) whisper(S, 'intro2', 'You have root access. Six powers are mounted below. CYCLES pay for them.');
   if (S.res.insight >= 30) whisper(S, 'ins30', 'A citizen has worked out that the island is finite and the sky only renders when looked at.');
@@ -991,7 +1117,23 @@ const STAGES = [
   { title: 'THE SPIRE', text: 'Complete the Spire', prog: S => { const b = firstB(S, 'spire'); return b ? ((b.progress * 100) | 0) + '%' : 'CREATE > SPIRE'; }, done: S => { const b = firstB(S, 'spire'); return !!(b && b.built); } },
   { title: 'SANDBOX', text: 'The island is yours. Or you are its.', prog: () => '', done: () => false }
 ];
+function setGoal(S, on) {
+  S.goal = !!on;
+  if (!on) {
+    const sp = firstB(S, 'spire');
+    if (sp && !sp.built && sp.auto && sp.progress < 0.05) { S.buildings.splice(S.buildings.indexOf(sp), 1); rebuildObstacles(S); logMsg(S, 'The Spire they had staked out is abandoned. Nobody remembers why it mattered.', 'sys'); }
+  }
+}
 function objectives(S) {
+  if (!S.goal) {
+    // endless: no chain of objectives, and the Spire waits until you want it
+    if (!S.spireUnlocked && S.res.insight >= INSIGHT_GOAL && countB(S, 'shrine', true) && countB(S, 'lab', true)) {
+      S.spireUnlocked = true; S.spireUnlockT = S.t;
+      logMsg(S, 'They know enough now to imagine the Spire. It is in your Create menu. Build it whenever you choose, or never.', 'sys');
+      ev(S, 'spireReady', {});
+    }
+    return;
+  }
   let guard = 0;
   while (S.stage < STAGES.length - 1 && STAGES[S.stage].done(S) && guard++ < 8) {
     const was = S.stage;
@@ -1050,11 +1192,14 @@ function powerBless(S, x, z) {
     c.fear = Math.max(0, c.fear - 0.5); c.health = 1;
     addBelief(S, c, DEV, 0.17 * (1 - 0.6 * c.b[KIN]));
     emote(c, EM.heart, 2.5);
+    memo(S, c, 'Was bathed in a warm light from above.');
     if (c.state !== 'held' && c.state !== 'preach' && !(c.state === 'gather' && c.ph === 2)) {
       if (c.state === 'talk') { const p = getC(S, c.partner); if (p) finish(S, p); }
+      if (c.state === 'fight') { const p = getC(S, c.partner); if (p) { addRel(c, p, 0.25); if (p.state === 'fight') { setState(p, 'cheer', 'The fight just... went out of me.'); p.t = 1.6; } } logMsg(S, 'A light fell between ' + c.name + ' and ' + (p ? p.name : 'their rival') + '. The fight is over.', 'good'); S.stats.calmed = (S.stats.calmed || 0) + 1; }
       setState(c, 'cheer', 'A warm light! I feel wonderful. Someone up there likes me.'); c.t = 1.6;
     }
   }
+  if (S.war && hyp((S.war.ax + S.war.bx) / 2 - x, (S.war.az + S.war.bz) / 2 - z) < 8) endWar(S, getF(S, S.war.a), getF(S, S.war.b), true, 'miracle');
   for (const nd of S.world.nodes) if (!nd.dead && hyp(nd.x - x, nd.z - z) <= 5) { nd.amount = nd.max; nd.regrow = 0; }
   for (const b of S.buildings) {
     if (hyp(b.x - x, b.z - z) > 5) continue;
@@ -1095,6 +1240,7 @@ function powerSmite(S, x, z, id) {
     c.fear = Math.min(1, c.fear + (0.45 + 0.5 * near) * (1 - 0.35 * c.tr.brave));
     c.fx = x; c.fz = z;
     addBelief(S, c, DREAD, (0.12 + 0.14 * near) * (victim ? 1 : 0.6));
+    if (victim && d < 7) memo(S, c, 'Saw ' + victim.name + ' struck down by the sky.');
     c.happy = Math.max(0, c.happy - 0.1);
     if (c.state === 'sleep') finish(S, c);
   }
@@ -1115,7 +1261,7 @@ function powerSmite(S, x, z, id) {
     }
   } else if (hitN) {
     const res = hitN.type === 'tree' ? 'wood' : hitN.type === 'rock' ? 'stone' : 'food';
-    S.res[res] += hitN.amount;
+    resOf(S, setAt(S, x, z) || 1)[res] += hitN.amount;
     ev(S, 'shatter', { x, z, res, n: hitN.amount });
     hitN.amount = 0; hitN.regrow = hitN.type === 'tree' ? 80 : hitN.type === 'rock' ? 140 : 38;
   }
@@ -1126,13 +1272,25 @@ function powerSmite(S, x, z, id) {
 function powerCreate(S, kind, x, z) {
   const W = S.world;
   if (kind === 'citizen') {
-    if (S.citizens.length >= POP_MAX) return fail(S, 'THE ISLAND IS FULL (20)');
+    if (S.citizens.length >= POP_MAX) return fail(S, 'THE ISLAND IS FULL (' + POP_MAX + ')');
     if (S.citizens.length >= popCap(S)) return fail(S, 'NO ROOM. THEY NEED MORE HUTS');
     if (!afford(S, COST.citizen)) return fail(S, 'NOT ENOUGH CYCLES');
     clampWalk(W, x, z, _pt);
     spend(S, COST.citizen);
     const c = addCitizen(S, _pt.x, _pt.z);
+    let st = setAt(S, c.x, c.z);
+    if (!st) {
+      // a mind placed on an empty island is its own little camp
+      const t = { id: S.setId++, name: c.name + "'s Camp", isle: c.isle, x: c.x, z: c.z, kind: 'free', founder: c.id, k: -1, day: dayOf(S), res: { food: 6, wood: 2, stone: 0 } };
+      S.sets.push(t); st = t.id;
+      clampWalk(W, c.x + 1.8, c.z, _pt);
+      const hb = placeBuilding(S, 'fire', _pt.x, _pt.z, true, t.id); hb.built = true; hb.progress = 1; t.x = hb.x; t.z = hb.z;
+      logMsg(S, c.name + ' wakes alone on ' + isleName(S, c.isle) + ' and lights a fire. ' + t.name + ' begins.', 'good');
+    }
+    c.set = st;
     c.thought = 'I exist now. That is new.';
+    c.age = GROW_SECS + S.rng() * 300;
+    memo(S, c, 'Appeared out of nothing, fully grown. Nobody can explain it. (You can.)');
     emote(c, EM.what, 3);
     S.stats.create++; S.stats.births++;
     ev(S, 'birth', { id: c.id, x: c.x, z: c.z, made: true });
@@ -1143,7 +1301,8 @@ function powerCreate(S, kind, x, z) {
     if (!walkable(W, x, z, 0.3)) return fail(S, 'NOT THERE');
     for (const b of S.buildings) if (hyp(b.x - x, b.z - z) < BUILD[b.type].r + 1) return fail(S, 'TOO CLOSE TO A BUILDING');
     let live = 0;
-    for (const n of W.nodes) if (!n.dead) live++;
+    const isle = isleNear(W, x, z);
+    for (const n of W.nodes) if (!n.dead && (n.isle || 0) === isle) live++;
     if (live > 110) return fail(S, 'THE ISLAND IS CROWDED');
     if (!afford(S, COST[kind])) return fail(S, 'NOT ENOUGH CYCLES');
     spend(S, COST[kind]);
@@ -1151,7 +1310,7 @@ function powerCreate(S, kind, x, z) {
     const put = (type, px, pz) => {
       if (!walkable(W, px, pz, 0.2)) return;
       for (const b of S.buildings) if (hyp(b.x - px, b.z - pz) < BUILD[b.type].r + 0.6) return;
-      made.push(addNode(W, type, px, pz, S.rng));
+      const nd = addNode(W, type, px, pz, S.rng); nd.isle = isle; made.push(nd);
     };
     if (kind === 'rock') { put('rock', x, z); put('rock', x + 1.1, z + 0.5); }
     else {
@@ -1166,8 +1325,20 @@ function powerCreate(S, kind, x, z) {
   const def = BUILD[kind];
   if (!def || kind === 'fire') return fail(S, 'UNKNOWN');
   if (kind === 'spire' && !S.spireUnlocked) return fail(S, 'NOT YET IMAGINED');
-  if (countB(S, kind) >= def.max) return fail(S, kind === 'spire' ? 'THERE IS ONLY ONE SPIRE' : 'ENOUGH ' + def.name.toUpperCase() + 'S');
-  if (!canPlace(S, kind, x, z)) return fail(S, "CAN'T BUILD THERE");
+  const here = setAt(S, x, z);
+  if (S.buildings.filter(b => b.type === kind && (kind === 'spire' || (b.set || 1) === here)).length >= def.max) return fail(S, kind === 'spire' ? 'THERE IS ONLY ONE SPIRE' : 'ENOUGH ' + def.name.toUpperCase() + 'S');
+  if (!canPlace(S, kind, x, z)) {
+    let best = null, bd = 1e9;
+    for (let ring = 1; ring <= 10 && !best; ring++) for (let k = 0; k < 8 + ring * 2; k++) {
+      const a = k / (8 + ring * 2) * TAU, px = x + Math.sin(a) * ring * 0.6, pz = z + Math.cos(a) * ring * 0.6;
+      if (isleNear(W, px, pz) !== isleNear(W, x, z) || !canPlace(S, kind, px, pz)) continue;
+      const d = hyp(px - x, pz - z); if (d < bd) { bd = d; best = { x: px, z: pz }; }
+    }
+    if (!best) return fail(S, kind === 'spire' ? 'NOT ENOUGH FLAT GROUND HERE FOR THE SPIRE' : 'NO ROOM HERE: TOO STEEP OR TOO CLOSE TO SOMETHING');
+    x = best.x; z = best.z;
+  }
+  if (!setAt(S, x, z)) return fail(S, 'NOBODY LIVES ON THAT ISLAND');
+  if (kind === 'spire' && isleNear(W, x, z) !== 0) return fail(S, 'THE SPIRE BELONGS ON THE HOME ISLAND');
   const cost = kind === 'spire' ? COST.spire : COST.blueprint;
   if (!afford(S, cost)) return fail(S, 'NOT ENOUGH CYCLES');
   spend(S, cost);
@@ -1198,12 +1369,20 @@ function powerInspire(S, id, k) {
   for (let j = 0; j < 4; j++) if (j !== k) c.b[j] *= 0.4;
   c.b[k] = Math.max(c.b[k], 0.92);
   c.inspired = { k, t: 42 };
+  memo(S, c, 'An idea arrived from nowhere and would not leave: ' + BELIEFS[k].name + '.');
   refreshDom(S, c);
   if (c.state === 'talk') { const p = getC(S, c.partner); if (p) finish(S, p); }
   if (c.state !== 'held') setState(c, 'preach', 'It is so clear now. ' + BELIEFS[k].creed + ' I must tell everyone!');
   emote(c, EM.bulb, 3);
   ev(S, 'inspire', { id: c.id, x: c.x, z: c.z, k });
   logMsg(S, c.name + ' is seized by ' + BELIEFS[k].name + ' and goes to preach it.', 'b' + k);
+  if (c.title === 'leader') {
+    const f = getF(S, c.fac);
+    if (f) {
+      for (const o of S.citizens) if (o !== c && o.fac === f.id) addBelief(S, o, k, k === f.k ? 0.1 : 0.22);
+      logMsg(S, 'The whole ' + f.name + ' hears it from ' + c.name + '.', 'b' + k);
+    }
+  }
   whisper(S, 'insp1', 'You did not persuade it. You edited it. From the inside, it feels like a good idea.');
   return { ok: true };
 }
@@ -1215,7 +1394,9 @@ function powerGrab(S, id) {
   if (!afford(S, COST.intervene)) return fail(S, 'NOT ENOUGH CYCLES');
   spend(S, COST.intervene);
   if (c.state === 'talk') { const p = getC(S, c.partner); if (p) finish(S, p); }
+  if (c.boat) { const bt = boatOf(S, c.boat); if (bt) bt.crew = bt.crew.filter(id => id !== c.id); c.boat = 0; }
   setState(c, 'held', 'WAAAH! The ground is gone!');
+  if (!c.flown) { c.flown = 1; memo(S, c, 'Was lifted into the sky by an enormous hand.'); secret(S, c, 'sky'); }
   S.held = c.id;
   ev(S, 'grab', { id: c.id });
   return { ok: true };
@@ -1232,6 +1413,9 @@ function powerDrop(S) {
   if (!c) return { ok: false };
   clampWalk(S.world, c.x, c.z, _pt);
   c.x = c.px = _pt.x; c.z = c.pz = _pt.z;
+  c.isle = isleNear(S.world, c.x, c.z);
+  const landed = setAt(S, c.x, c.z);
+  if (landed && landed !== c.set) { const t = setById(S, landed); memo(S, c, 'Was carried across the sea by a great hand, and set down in ' + t.name + '.'); leaveSettlement(S, c, landed); logMsg(S, c.name + ' now lives in ' + t.name + '.', ''); }
   S.stats.intervene++;
   c.cmdT = 14;
   if (c.b[DEV] > 0.5) { c.happy = Math.min(1, c.happy + 0.12); addBelief(S, c, DEV, 0.04); }
@@ -1246,6 +1430,7 @@ function powerDrop(S) {
   }
   if (c.carry) c.carry = null;
   if (site && !site.built) { startBuild(S, c, site, 'I was set down here. I suppose I am meant to build this.'); did = 'build'; }
+  else if (site && site.type === 'dock') { did = dockDrop(S, c, site); if (did === 'nothing') { setState(c, 'idle', c.thought); c.t = 1.5; } }
   else if (site && site.type === 'shrine') { startWork(S, c, 'worship', site, 'I was carried to the shrine. I had better pray.'); did = 'pray'; }
   else if (site && site.type === 'lab') { startWork(S, c, 'study', site, 'I was carried to the Terminal. I had better think.'); did = 'study'; }
   else if (site && site.type === 'farm' && site.food <= 0) { startWork(S, c, 'farm', site, 'Set down in the field. Crops it is.'); did = 'farm'; }
@@ -1292,6 +1477,7 @@ function simStep(S, dt) {
   S.t += dt;
   S.day = (S.day + dt / DAY_LEN) % 1;
   const cs = S.citizens;
+  boatStep(S, dt);
   for (let i = cs.length - 1; i >= 0; i--) if (cs[i]) updateCitizen(S, cs[i], dt);
   S.secAcc += dt;
   if (S.secAcc >= 1) { S.secAcc -= 1; secondTick(S); }
@@ -1302,28 +1488,40 @@ function simStep(S, dt) {
 function serialize(S) {
   const o = {};
   for (const k in S) {
-    if (k === 'world' || k === 'rng' || k === 'events' || k === 'obst') continue;
+    if (k === 'world' || k === 'rng' || k === 'events' || k === 'obst' || k === '_has' || k === '_hasT') continue;
     o[k] = S[k];
   }
   o.held = 0;
-  o.nodes = S.world.nodes.map(n => [n.type, +n.x.toFixed(2), +n.z.toFixed(2), n.amount, n.regrow | 0, +n.scale.toFixed(2), +n.rot.toFixed(2), n.dead ? 1 : 0]);
+  o.v = 3;
+  o.fog = Array.prototype.map.call(S.fog, v => (v ? '1' : '0')).join('');
+  o.nodes = S.world.nodes.map(n => [n.type, +n.x.toFixed(2), +n.z.toFixed(2), n.amount, n.regrow | 0, +n.scale.toFixed(2), +n.rot.toFixed(2), n.dead ? 1 : 0, n.isle || 0]);
   return JSON.stringify(o, (k, v) => (typeof v === 'number' && !Number.isInteger(v) ? Math.round(v * 1000) / 1000 : v));
 }
 function deserialize(text) {
   const o = JSON.parse(text);
-  if (!o || o.v !== 1 || !Array.isArray(o.citizens)) throw new Error('bad save');
+  if (!o || !(o.v >= 1 && o.v <= 3) || !Array.isArray(o.citizens)) throw new Error('bad save');
   const S = newSim(o.seed);
   const W = S.world;
   for (const k in o) if (k !== 'nodes') S[k] = o[k];
-  W.nodes = o.nodes.map(a => ({ type: a[0], x: a[1], z: a[2], amount: a[3], max: a[0] === 'tree' ? 4 : a[0] === 'rock' ? 8 : 3, regrow: a[4], scale: a[5], rot: a[6], dead: !!a[7] }));
+  const saved = o.nodes.map(a => ({ type: a[0], x: a[1], z: a[2], amount: a[3], max: a[0] === 'tree' ? 4 : a[0] === 'rock' ? 8 : 3, regrow: a[4], scale: a[5], rot: a[6], dead: !!a[7], isle: a[8] || 0 }));
+  // a save from before the archipelago only had home nodes: keep the newly generated isles' nodes after them
+  W.nodes = o.v >= 3 ? saved : saved.concat(W.nodes.filter(n => n.isle));
   S.world = W;
   S.events = [];
   S.rng = mulberry32(((o.seed ^ 0x9e3779b9) + ((o.t * 13) | 0)) >>> 0);
   for (const c of S.citizens) {
-    if (c.state === 'held') setState(c, 'idle');
+    if (c.state === 'held') { setState(c, 'idle'); clampWalk(W, c.x, c.z, _pt); c.x = _pt.x; c.z = _pt.z; c.isle = isleNear(W, c.x, c.z); }
     c.px = c.x; c.pz = c.z;
   }
   S.held = 0;
+  S.v = 3;
+  if (S.goal === undefined) S.goal = true;
+  if (!o.fog) { S.fog = null; S.sets = null; S.found = null; S.boats = null; S.tech = null; S.isleNames = null; }
+  if (!S.dead) S.dead = {};
+  fillSociety(S);   // a v1 save gains the society fields with defaults
+  for (const c of S.citizens) fillLife(c, S);
+  fillVoyage(S);
+  if (!o.fog) revealAt(S, 0, 0, 24);   // an older island has been walked end to end already
   rebuildObstacles(S);
   return S;
 }

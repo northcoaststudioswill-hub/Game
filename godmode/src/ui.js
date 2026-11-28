@@ -23,14 +23,16 @@ const HINTS = {
   intervene: 'Intervene: drag a citizen and drop them'
 };
 const TUT = [
-  { t: 'LOOK AROUND', h: '<b>Drag</b> to orbit the island. <b>Pinch</b> (or scroll) to zoom. Two fingers pan.', done: () => APP.camMoved > 130 },
-  { t: 'OBSERVE', h: 'Those are your citizens. <b>Tap one</b> to read its mind: needs, beliefs, and what it is doing and why.', done: S => S.stats.observe > 0 },
+  { t: 'LOOK AROUND', h: '<b>Drag</b> to orbit the island. <b>Pinch</b> (or scroll) to zoom. Two fingers pan.', done: S => APP.camMoved > 130 || S.stats.observe > 0 || S.stats.bless > 0 },
+  { t: 'OBSERVE', h: 'Those are your people. <b>Tap one</b> to read their mind: needs, beliefs, and what they are doing and why.', done: S => S.stats.observe > 0 },
+  { t: 'ONE LIFE', h: 'With someone selected, tap <b>LIFE</b>: what they want, what they hide, their story, how they feel about everyone, and your hand on all of it. Time stops while you look.', done: () => !!UI.lifeUsed },
   { t: 'BLESS', h: 'Pick <b>BLESS</b> below, then tap near some citizens. Fed, happy, and a little more devout.', done: S => S.stats.bless > 0 },
   { t: 'INTERVENE', h: 'Pick <b>INTERVENE</b>, then <b>drag a citizen</b> into the air. Drop them on a tree, a rock or a friend and they take the hint.', done: S => S.stats.intervene > 0 },
   { t: 'CREATE', h: 'Pick <b>CREATE</b>, choose something, tap the ground. Blueprints get built once the citizens have materials.', done: S => S.stats.create > 0 },
   { t: 'INSPIRE', h: 'Pick <b>INSPIRE</b>, choose an idea, tap a citizen. They will preach it, and ideas spread whenever citizens talk. Watch the hats.', done: S => S.stats.inspire > 0 },
   { t: 'SMITE', h: '<b>SMITE</b> is lightning. It kills, flattens, and shatters rocks into instant stone. Witnesses learn Dread. Entirely optional.', done: S => S.stats.smite > 0, soft: true },
-  { t: 'YOUR JOB', h: 'Powers cost <b>CYCLES</b> (the bar above the powers). The coloured strip up top shows what the island believes. Follow the <b>amber objective</b>. Good luck, GODMODE.', done: () => false, last: true }
+  { t: 'YOUR JOB', h: S => 'Powers cost <b>CYCLES</b> (the bar above the powers). The coloured strip up top shows what people believe. When they take to boats, <b>&#9678;</b> jumps around the world. ' +
+      (S.goal ? 'Follow the <b>amber objective</b>.' : 'There is <b>no goal</b>: take them wherever you like.') + ' Good luck, GODMODE.', done: () => false, last: true }
 ];
 
 function initUI() {
@@ -38,14 +40,27 @@ function initUI() {
   $('btnSpeed').onclick = () => { sfx('click'); setSpeed(APP.speed === 1 ? 2 : APP.speed === 2 ? 4 : 1); };
   $('pw').querySelectorAll('button').forEach(b => { b.onclick = () => { auInit(); sfx('click'); setPower(b.dataset.p === APP.power && b.dataset.p !== 'observe' ? 'observe' : b.dataset.p); }; });
   $('inClose').onclick = () => { sfx('click'); selectCitizen(0); UI.inspectB = 0; };
+  storyInit();
+  $('btnGo').onclick = () => { sfx('click'); goNext(); };
+  $('inLife').onclick = () => { sfx('click'); if (APP.S.selected) openLife(APP.S.selected); };
+  $('lfClose').onclick = () => { sfx('click'); closeLife(); };
+  $('lfTabs').querySelectorAll('button').forEach(b => { b.onclick = () => { sfx('click'); UI.lifeTab = b.dataset.t; UI.lifePick = ''; renderLife(); }; });
+  $('mGoal').onclick = () => {
+    const S = APP.S; if (!S || S.sandbox) return;
+    setGoal(S, !S.goal); sfx('click'); refreshMenu();
+    logMsg(S, S.goal ? 'GOAL SET: the path to the Spire is back on.' : 'GOAL CLEARED: no objectives. The island simply goes on.', 'sys');
+  };
   $('inFollow').onclick = () => { sfx('click'); R.cam.follow = R.cam.follow ? 0 : APP.S.selected; };
   $('tutNext').onclick = () => { sfx('click'); tutAdvance(); };
   $('tutSkip').onclick = () => { sfx('click'); APP.tut = -1; saveSettings(); };
 
   $('btnNew').onclick = () => {
     auInit(); sfx('click');
-    if (APP.hasSave) confirmDlg('NEW WORLD', 'This erases the saved island and starts again with six new minds.', 'Erase and start', () => startGame(true));
-    else startGame(true);
+    const pick = () => showDlg('WHAT KIND OF WORLD?',
+      '<span class="big">ENDLESS</span>No goal. The island runs forever: people grow old, die, and their children carry on. The Spire becomes something you can build when they know enough, if you ever want to.\n\n<span class="big">WITH A GOAL</span>A path of objectives that ends in the Spire and the Singularity. After that the island keeps running.\n\n<span class="sys">You can switch between them any time from the pause menu.</span>',
+      [{ label: 'Endless', fn: () => startGame(true, false) }, { label: 'With a goal', fn: () => startGame(true, true) }]);
+    if (APP.hasSave) confirmDlg('NEW WORLD', 'This erases the saved island and starts again with six new minds.', 'Erase and start', pick);
+    else pick();
   };
   $('btnContinue').onclick = () => { auInit(); sfx('click'); startGame(false); };
   $('btnHow').onclick = () => { auInit(); sfx('click'); openMenu('help'); };
@@ -54,6 +69,8 @@ function initUI() {
   $('menuBack').onclick = () => { sfx('click'); if (APP.mode === 'title') closeMenu(); else menuView('main'); };
   $('mSpeed').querySelectorAll('button').forEach(b => { b.onclick = () => { sfx('click'); setSpeed(+b.dataset.s); }; });
   $('mSound').onclick = () => { APP.settings.sound = !APP.settings.sound; saveSettings(); refreshMenu(); sfx('click'); };
+  $('mFx').onclick = () => { const o = ['auto', 'full', 'light']; APP.settings.fx = o[(o.indexOf(APP.settings.fx || 'auto') + 1) % 3]; setLowFx(APP.settings.fx === 'light' || (APP.settings.fx === 'auto' && R.fps && R.fps < 26)); saveSettings(); refreshMenu(); sfx('click'); };
+  $('mBuzz').onclick = () => { APP.settings.buzz = !APP.settings.buzz; saveSettings(); refreshMenu(); sfx('click'); buzz(20); };
   $('mGfx').onclick = () => { APP.settings.retro = !APP.settings.retro; R.retro = APP.settings.retro; resizeRender(); saveSettings(); refreshMenu(); sfx('click'); };
   $('mFree').onclick = () => { APP.S.freeCycles = !APP.S.freeCycles; refreshMenu(); sfx('click'); };
   $('mHelp').onclick = () => { sfx('click'); menuView('help'); };
@@ -72,23 +89,39 @@ function updateUI(S, dt) {
   if (UI.tickerT > 0) { UI.tickerT -= dt; if (UI.tickerT <= 0) $('ticker').classList.remove('show'); }
   if (UI.bannerT > 0) { UI.bannerT -= dt; if (UI.bannerT <= 0) $('banner').classList.remove('show'); }
   if (UI.hintT > 0) { UI.hintT -= dt; if (UI.hintT <= 0) refreshHint(); }
+  UI.storyDt = (UI.storyDt || 0) + dt;
   UI.tickT -= dt;
   if (UI.tickT > 0) return;
   UI.tickT = 0.18;
+  storyTick(S, UI.storyDt); UI.storyDt = 0;
 
   const pop = S.citizens.length;
-  $('rFood').textContent = S.res.food | 0; $('rWood').textContent = S.res.wood | 0;
-  $('rStone').textContent = S.res.stone | 0; $('rInsight').textContent = S.res.insight | 0;
+  const vt = viewedSet(S), vr = resOf(S, vt.id);
+  $('rFood').textContent = vr.food | 0; $('rWood').textContent = vr.wood | 0;
+  $('rStone').textContent = vr.stone | 0; $('rInsight').textContent = S.res.insight | 0;
   $('rPop').textContent = pop + '/' + popCap(S);
-  $('cFood').classList.toggle('low', S.res.food < pop * 0.5);
+  $('cFood').classList.toggle('low', vr.food < setPop(S, vt.id) * 0.5);
   setW($('cycFill'), S.cycles / S.cyclesMax);
   $('cycNum').textContent = S.freeCycles ? 'UNLIMITED' : (S.cycles | 0) + ' / ' + S.cyclesMax;
   for (let k = 0; k < 4; k++) $('z' + k).style.width = (pop ? S.counts[k] / pop * 100 : 0).toFixed(1) + '%';
   const zl = $('zlabel');
-  if (S.age >= 0) { zl.textContent = 'AGE OF ' + BELIEFS[S.age].name; zl.style.color = BELIEFS[S.age].hex; }
-  else { zl.textContent = 'NO CREED RULES'; zl.style.color = ''; }
-  const st = STAGES[S.stage];
-  $('qTitle').textContent = st.title; $('qText').textContent = st.text; $('qProg').textContent = st.prog(S);
+  if (S.age >= 0) { zl.textContent = 'AGE OF ' + BELIEFS[S.age].name; zl.style.color = BELIEFS[S.age].hex; $('zeit').style.borderColor = BELIEFS[S.age].hex; }
+  else { zl.textContent = 'NO MAJORITY CREED'; zl.style.color = ''; $('zeit').style.borderColor = ''; }
+  if (S.story) {
+    $('qTitle').textContent = 'STORY';
+    $('qText').textContent = 'Chapter ' + (S.story.ch + 1) + ': ' + CHAPTERS[S.story.ch].title;
+    $('qProg').textContent = (S.story.step + 1) + '/' + CHAPTERS[S.story.ch].steps.length;
+  } else if (!S.goal || S.sandbox) {
+    $('qTitle').textContent = S.sandbox ? 'SANDBOX' : 'ENDLESS';
+    const sp = firstB(S, 'spire');
+    const nsets = S.sets.filter(t => !t.empty && setPop(S, t.id)).length, nfound = S.found.filter(Boolean).length;
+    $('qText').textContent = 'Year ' + dayOf(S) + ' \u00b7 gen ' + generation(S) + (nsets > 1 ? ' \u00b7 ' + nsets + ' towns' : '') + (nfound > 1 ? ' \u00b7 ' + nfound + '/' + S.found.length + ' isles' : '') +
+      (S.sandbox ? '' : sp ? (sp.built ? '' : ' \u00b7 Spire ' + ((sp.progress * 100) | 0) + '%') : S.spireUnlocked ? ' \u00b7 Spire ready' : '');
+    $('qProg').textContent = S.citizens.length + ' alive';
+  } else {
+    const st = STAGES[S.stage];
+    $('qTitle').textContent = st.title; $('qText').textContent = st.text; $('qProg').textContent = st.prog(S);
+  }
 
   // power affordability
   $('pw').querySelectorAll('button').forEach(b => {
@@ -118,22 +151,13 @@ function updateInspect(S) {
   if (c) {
     const dom = c.dom;
     $('inDot').style.background = dom >= 0 ? BELIEFS[dom].hex : '#06231a';
-    $('inName').textContent = c.name + ' / ' + (dom >= 0 ? BELIEFS[dom].who : 'Undecided');
+    $('inName').textContent = c.name + ', ' + ageYears(c) + ' / ' + (dom >= 0 ? BELIEFS[dom].who : 'Undecided');
     $('inThought').textContent = c.thought;
-    $('inNeeds').hidden = false; $('inBel').hidden = false; $('inFollow').hidden = false;
+    $('inNeeds').hidden = false; $('inBel').hidden = false; $('inFollow').hidden = false; $('inLife').hidden = false;
     setW($('nFed'), 1 - c.hunger); setW($('nJoy'), c.happy); setW($('nFear'), c.fear); setW($('nCur'), c.curio);
     $('nFed').style.background = c.hunger > 0.8 ? 'var(--bad)' : '';
     for (let k = 0; k < 4; k++) setW($('bl' + k), c.b[k]);
-    let friend = null, rival = null, fv = 0.25, rv = -0.12;
-    for (const o of S.citizens) {
-      const v = c.rel[o.id] || 0;
-      if (v > fv) { fv = v; friend = o; }
-      if (v < rv) { rv = v; rival = o; }
-    }
-    const home = c.home ? 'has a hut' : 'homeless';
-    $('inFoot').innerHTML = 'friend <b>' + (friend ? friend.name : 'none yet') + '</b>' +
-      (rival ? ' rival <b>' + rival.name + '</b>' : '') + ' <span>' + home + '</span>' +
-      (c.inspired ? ' <b style="color:' + BELIEFS[c.inspired.k].hex + '">PREACHING ' + Math.ceil(c.inspired.t) + 's</b>' : '');
+    $('inFoot').innerHTML = citizenFoot(S, c);
     $('inFollow').classList.toggle('on', R.cam.follow === c.id);
   } else {
     const def = BUILD[b.type];
@@ -145,12 +169,165 @@ function updateInspect(S) {
       for (const k in def.cost) parts.push(Math.ceil(def.cost[k] * (1 - b.progress)) + ' ' + k);
       extra += ' Still needs: ' + parts.join(', ') + '.' + (b.stall ? ' Waiting for ' + b.stall + '.' : '');
     } else if (b.type === 'farm') extra += b.food > 0 ? ' Ripe: ' + b.food + ' food to harvest.' : ' Growing: ' + ((b.growth * 100) | 0) + '%.';
-    else if (b.type === 'hut') { let n = 0; for (const o of S.citizens) if (o.home === b.id) n++; extra += ' Residents: ' + n + '/3.'; }
-    else if (b.type === 'fire') extra += ' Capacity ' + popCap(S) + ' minds.';
+    else if (b.type === 'hut') { const rs = S.citizens.filter(o => o.home === b.id).map(o => o.name); extra += ' Residents (' + rs.length + '/3): ' + (rs.join(', ') || 'nobody') + '.'; }
+    else if (b.type === 'shop') {
+      const ow = getC(S, b.owner), staff = S.citizens.filter(o => o.job === b.id && o.id !== b.owner).map(o => o.name);
+      $('inName').textContent = (b.built ? shopName(S, b) : BIZ[b.biz].name + ' / blueprint ' + ((b.progress * 100) | 0) + '%');
+      extra = BIZ[b.biz].desc + ' Owner: ' + (ow ? ow.name + ' (' + ow.coin + ' coin)' : 'nobody') + '. Staff: ' + (staff.join(', ') || 'none') + '. Takings so far: ' + (b.till || 0) + ' coin.' + (b.built ? '' : ' ' + extra.slice(def.desc.length));
+    }
+    else if (b.type === 'fire') {
+      const t = setById(S, b.set || 1), r = resOf(S, t.id), f = getC(S, t.founder);
+      $('inName').textContent = t.name;
+      extra = 'The hearth of ' + t.name + ', a ' + SET_KINDS[t.kind].name + ' on ' + isleName(S, t.isle) + ', since year ' + t.day + '. ' + SET_KINDS[t.kind].desc +
+        (t.id !== 1 ? ' Founded by ' + (f ? f.name : nameOf(S, t.founder)) + '.' : '') + ' ' + setPop(S, t.id) + ' living here. Stockpile: ' + (r.food | 0) + ' food, ' + (r.wood | 0) + ' wood, ' + (r.stone | 0) + ' stone.' +
+        (t.k >= 0 ? ' Their creed: ' + BELIEFS[t.k].name + '.' : '');
+      const rv = S.sets.filter(o => o !== t && (S.rival[rivalKey(o.id, t.id)] || 0) >= 4).map(o => o.name);
+      if (rv.length) extra += ' Bad blood with ' + rv.join(', ') + '.';
+    }
+    else if (b.type === 'dock') { $('inName').textContent = 'Dock of ' + setById(S, b.set || 1).name; const bs = S.boats.filter(x => x.set === b.set); extra += ' Boats: ' + (bs.map(x => x.name + ' (' + (x.st === 'docked' ? 'moored' : 'at sea') + ')').join(', ') || 'none yet') + '.'; }
     $('inThought').textContent = extra;
-    $('inNeeds').hidden = true; $('inBel').hidden = true; $('inFollow').hidden = true;
+    $('inNeeds').hidden = true; $('inBel').hidden = true; $('inFollow').hidden = true; $('inLife').hidden = true;
     $('inFoot').textContent = '';
   }
+}
+
+/* the settlement nearest where the camera is looking */
+function viewedSet(S) {
+  let best = S.sets[0], bd = 1e9;
+  for (const t of S.sets) { if (t.empty) continue; const d = hyp(t.x - R.cam.tx, t.z - R.cam.tz); if (d < bd) { bd = d; best = t; } }
+  return best;
+}
+/* jump the camera: each settlement in turn, then any boat at sea */
+function goNext() {
+  const S = APP.S, spots = [];
+  for (const t of S.sets) if (!t.empty && setPop(S, t.id)) spots.push({ x: t.x, z: t.z, d: 30, title: t.name.toUpperCase(), text: t.name + ' on ' + isleName(S, t.isle) + ': ' + setPop(S, t.id) + ' souls, a ' + SET_KINDS[t.kind].name + '.' });
+  for (const b of S.boats) if (b.st === 'out' || b.st === 'back' || b.st === 'wait') spots.push({ x: b.x, z: b.z, d: 22, boat: b.id, title: b.name.toUpperCase(), text: b.name + ' at sea' + (b.m && b.m.kind === 'settle' ? ', carrying the founders of ' + b.m.name : b.m && b.m.kind === 'raid' ? ', full of raiders' : b.m && b.m.kind === 'trade' ? ', carrying traders' : ', exploring') + '.' });
+  spots.push({ x: 0, z: 0, d: Math.min(140, Math.max(40, S.knownR * 1.6)), title: 'THE KNOWN WORLD', text: 'Everything they have seen so far: ' + S.found.filter(Boolean).length + ' of the islands.' });
+  if (!spots.length) return;
+  if (UI.goI === undefined) { const v = viewedSet(S); UI.goI = Math.max(0, spots.findIndex(p => hyp(p.x - v.x, p.z - v.z) < 1)); }
+  UI.goI = (UI.goI + 1) % spots.length;
+  const p = spots[UI.goI], C = R.cam;
+  C.follow = 0; C.auto = false; C.tx = p.x; C.tz = p.z; C.dist = p.d;
+  UI.goBoat = p.boat || 0;
+  banner(p.title || 'VIEW', p.text, '#7dd3ff');
+}
+
+/* ------------------------------------------------------------ life panel
+   Everything about one person: who they are, what they want, what they hide, what has
+   happened to them, how they feel about everyone, and the god's hand. Time stands still
+   while it is open. */
+function openLife(id) {
+  UI.lifeId = id; UI.lifeTab = UI.lifeTab || 'soul'; UI.lifePick = '';
+  APP.lifeOpen = true; UI.lifeUsed = true;
+  $('life').hidden = false; $('app').classList.add('modal');
+  renderLife();
+}
+function closeLife() { APP.lifeOpen = false; $('life').hidden = true; $('app').classList.remove('modal'); }
+const esc = t => String(t).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+function moodWord(c) {
+  if (c.hunger > 0.8) return 'starving';
+  if (c.fear > 0.5) return 'terrified';
+  if (c.state === 'fight' || c.state === 'tantrum') return 'furious';
+  if (c.happy > 0.8) return 'happy';
+  if (c.happy > 0.55) return 'content';
+  if (c.happy > 0.3) return 'low';
+  return 'miserable';
+}
+function renderLife() {
+  const S = APP.S, c = getC(S, UI.lifeId);
+  if (!c) { closeLife(); return; }
+  $('lfTabs').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.t === UI.lifeTab));
+  $('lfDot').style.background = c.dom >= 0 ? BELIEFS[c.dom].hex : '#06231a';
+  $('lfName').textContent = c.name + ', ' + ageYears(c) + (c.elder ? ' (old)' : c.grow < 1 ? ' (child)' : '');
+  $('lfFoot').textContent = 'CYCLES ' + (S.freeCycles ? 'UNLIMITED' : (S.cycles | 0) + ' / ' + S.cyclesMax) + '  \u00b7  time stands still while you look';
+  const B = $('lfBody'); let h = '';
+  const f = c.fac ? getF(S, c.fac) : null;
+  if (UI.lifeTab === 'soul') {
+    const tr = lifeTraits(c);
+    h += '<div><b class="who">' + esc(c.name) + '</b> is ' + tr.slice(0, 3).join(', ') + ' and ' + tr[3] + '. ' +
+      'Generation ' + c.gen + (c.par.length ? ', child of ' + c.par.map(id => esc(nameOf(S, id))).join(' and ') : '') + '. ' +
+      (c.dom >= 0 ? (/^[aeiou]/i.test(BELIEFS[c.dom].who) ? 'An ' : 'A ') + BELIEFS[c.dom].who.toLowerCase() + ' of ' + BELIEFS[c.dom].name : 'Believes nothing in particular') +
+      (f ? (c.title === 'leader' ? ', and leads the ' : ', of the ') + esc(f.name) : '') + '. ' +
+      'Lives in ' + esc(setById(S, c.set).name) + ' on ' + esc(isleName(S, c.isle)) + (c.boat ? ', though right now they are at sea' : '') + '. ' +
+      'Feeling ' + moodWord(c) + '. ' + c.coin + ' coin. ' + (c.grow < 1 ? '' : 'Expected to live to about ' + ageYears({ age: c.life, grow: 1 }) + '.') + '</div>';
+    h += '<div class="dim">Thinking: &ldquo;' + esc(c.thought) + '&rdquo;</div>';
+    h += '<h4>WHAT THEY WANT</h4>';
+    const ds = lifeDesires(S, c).slice(0, 6);
+    if (!ds.length) h += '<div class="dim">Nothing, for once.</div>';
+    for (const d of ds) h += '<div class="it"><span>' + esc(d.text) + '</span><button data-grant="' + d.key + '">GRANT ' + STEER.desire.cost + '</button></div>';
+    h += '<h4>WHAT THEY HIDE</h4>';
+    const ss = lifeSecrets(S, c);
+    if (!ss.length) h += '<div class="dim">No secrets. An open book.</div>';
+    for (const x of ss) h += '<div class="it sec"><span>' + esc(x.text) + '</span><button data-reveal="' + x.k + '" data-who="' + (x.who || 0) + '">REVEAL ' + STEER.reveal.cost + '</button></div>';
+    h += '<h4>WHAT THEY BELIEVE</h4><div>' + BELIEFS.map((bf, k) => '<span style="color:' + bf.hex + '">' + bf.name + ' ' + Math.round(c.b[k] * 100) + '%</span>').join(' &middot; ') + '</div>';
+  } else if (UI.lifeTab === 'story') {
+    h += '<div class="dim">Year ' + dayOf(S) + ' now. Newest first.</div>';
+    for (let i = c.mem.length - 1; i >= 0; i--) h += '<div class="mem"><time>Year ' + c.mem[i].d + '</time><span>' + esc(c.mem[i].text) + '</span></div>';
+  } else if (UI.lifeTab === 'people') {
+    const rows = S.citizens.filter(o => o !== c).map(o => ({ o, mine: c.rel[o.id] || 0, theirs: o.rel[c.id] || 0, lab: relLabel(c, o) }));
+    rows.sort((a, b) => (b.lab ? 1 : 0) - (a.lab ? 1 : 0) || Math.abs(b.mine) - Math.abs(a.mine));
+    h += '<div class="dim">How ' + esc(c.name) + ' feels about each person, and how they feel back. Tap a name to look into them.</div>';
+    h += '<div class="ppl"><span class="dim">PERSON</span><span class="dim">THEY FEEL</span><span class="dim">FEEL BACK</span>';
+    const bar = v => '<div class="op"><b style="left:' + (v < 0 ? 50 + v * 50 : 50) + '%;width:' + Math.abs(v) * 50 + '%;background:' + (v < 0 ? 'var(--bad)' : 'var(--line)') + '"></b></div>';
+    for (const r of rows) h += '<button data-goto="' + r.o.id + '">' + esc(r.o.name) + (r.lab ? ' <i>' + r.lab + '</i>' : '') + '</button>' + bar(r.mine) + bar(r.theirs);
+    h += '</div>';
+  } else {
+    if (UI.lifePick) {
+      h += '<div>' + STEER[UI.lifePick].name.replace('...', '') + ' whom?</div>';
+      const def = STEER[UI.lifePick];
+      const rows = S.citizens.filter(o => o !== c && (!def.adultsOnly || (adult(o) && adult(c) && !kin(o, c) && o.set === c.set))).sort((a, b) => Math.abs(c.rel[b.id] || 0) - Math.abs(c.rel[a.id] || 0));
+      for (const o of rows) h += '<button class="act" data-who="' + o.id + '"><span>' + esc(o.name) + ' <span class="dim">' + (relLabel(c, o) || '') + '</span></span><small>' + STEER[UI.lifePick].cost + '</small></button>';
+      h += '<button class="act" data-back="1"><span>Back</span></button>';
+    } else {
+      h += '<div class="dim">Your hand on ' + esc(c.name) + '\'s life. Each costs CYCLES.</div>';
+      for (const k in STEER) h += '<button class="act" data-act="' + k + '"><span>' + STEER[k].name + '</span><small>' + STEER[k].cost + '</small></button>';
+    }
+  }
+  if (UI.lifeMsg) { h = '<div class="it sec"><span>' + esc(UI.lifeMsg) + '</span></div>' + h; UI.lifeMsg = ''; }
+  B.innerHTML = h;
+  const run = (act, who, key) => {
+    const r = steer(S, c, act, who, key);
+    if (!r.ok) { flashHint(r.msg); sfx('deny'); }
+    else { sfx('inspire'); UI.lifeMsg = r.msg; handleEvents(S); }
+    UI.lifePick = '';
+    if (!getC(S, UI.lifeId)) { closeLife(); return; }
+    renderLife();
+  };
+  B.querySelectorAll('[data-grant]').forEach(b => { b.onclick = () => run('desire', 0, b.dataset.grant); });
+  B.querySelectorAll('[data-reveal]').forEach(b => { b.onclick = () => run('reveal', +b.dataset.who, b.dataset.reveal); });
+  B.querySelectorAll('[data-goto]').forEach(b => { b.onclick = () => { sfx('click'); const id = +b.dataset.goto; selectCitizen(id); UI.lifeId = id; renderLife(); B.scrollTop = 0; }; });
+  B.querySelectorAll('[data-act]').forEach(b => { b.onclick = () => { const k = b.dataset.act; if (STEER[k].who) { sfx('click'); UI.lifePick = k; renderLife(); B.scrollTop = 0; } else run(k); }; });
+  B.querySelectorAll('[data-who]:not([data-reveal])').forEach(b => { b.onclick = () => run(UI.lifePick, +b.dataset.who); });
+  B.querySelectorAll('[data-back]').forEach(b => { b.onclick = () => { sfx('click'); UI.lifePick = ''; renderLife(); }; });
+}
+
+/* who this citizen is to everyone else: role, money, family and opinions */
+const REL_ORDER = ['partner', 'parent', 'child', 'best friend', 'enemy', 'friend', 'rival'];
+function citizenFoot(S, c) {
+  const parts = [];
+  const f = c.fac ? getF(S, c.fac) : null;
+  if (c.grow < 1) parts.push('<span>child, grown in ' + Math.ceil((1 - c.grow) * GROW_SECS) + 's</span>');
+  if (f) parts.push('<b style="color:' + BELIEFS[f.k].hex + '">' + (c.title === 'leader' ? 'LEADS ' : '') + 'THE ' + f.name.toUpperCase() + '</b>' +
+    (c.title === 'leader' ? ' <span>(' + facMembers(S, f).length + ')</span>' : ''));
+  const job = c.job ? getB(S, c.job) : null;
+  if (job) parts.push(job.owner === c.id ? 'owns <b>' + (job.built ? shopName(S, job) : 'a ' + BIZ[job.biz].name.toLowerCase() + ' (being built)') + '</b>'
+    : 'works for <b>' + ((getC(S, job.owner) || {}).name || '?') + '</b>');
+  parts.push('<span>' + c.coin + ' coin, ' + (c.home ? 'has a hut' : 'homeless') + '</span>');
+  if (c.state === 'hermit') parts.push('<b style="color:var(--bad)">LIVING ALONE</b>');
+  if (c.inspired) parts.push('<b style="color:' + BELIEFS[c.inspired.k].hex + '">PREACHING ' + Math.ceil(c.inspired.t) + 's</b>');
+  // people: the closest bonds first, then the strongest opinions
+  const ppl = [];
+  for (const o of S.citizens) {
+    if (o === c) continue;
+    const lab = relLabel(c, o);
+    if (lab) ppl.push({ lab, o, v: Math.abs(c.rel[o.id] || 0) });
+  }
+  ppl.sort((a, b) => REL_ORDER.indexOf(a.lab) - REL_ORDER.indexOf(b.lab) || b.v - a.v);
+  const ppHtml = ppl.slice(0, 5).map(p => {
+    const bad = p.lab === 'enemy' || p.lab === 'rival';
+    return '<span>' + p.lab + '</span> <b' + (bad ? ' style="color:var(--bad)"' : '') + '>' + p.o.name + '</b>';
+  }).join(' &middot; ');
+  return parts.join(' &middot; ') + '<br>' + (ppHtml || '<span>no strong feelings about anyone yet</span>');
 }
 
 /* ------------------------------------------------------- powers and hints */
@@ -167,7 +344,7 @@ function refreshSub(S) {
     for (const it of CREATE_ITEMS) {
       if (it.k === 'spire' && !S.spireUnlocked) continue;
       const b = document.createElement('button');
-      b.className = it.k === APP.createKind ? 'on' : '';
+      b.className = it.k === APP.createKind ? 'on' : ''; b.dataset.k = it.k;
       b.innerHTML = it.name + '<small>' + (it.cost ? it.cost : 'free') + '</small>';
       b.onclick = () => { sfx('click'); APP.createKind = it.k; UI.lastSub = ''; refreshSub(APP.S); };
       sub.appendChild(b);
@@ -175,7 +352,7 @@ function refreshSub(S) {
   } else {
     BELIEFS.forEach((bf, k) => {
       const b = document.createElement('button');
-      b.className = 'bel' + (k === APP.inspireK ? ' on' : '');
+      b.className = 'bel' + (k === APP.inspireK ? ' on' : ''); b.dataset.k = 'b' + k;
       b.style.setProperty('--bc', bf.hex);
       b.style.color = k === APP.inspireK ? '#06231a' : bf.hex;
       b.textContent = bf.name;
@@ -235,15 +412,18 @@ function banner(title, sub, hex) {
 
 function updateTutorial(S) {
   const el = $('tut');
-  const show = APP.tut >= 0 && APP.tut < TUT.length && APP.mode === 'play' && S.stage < 6;
+  const show = APP.tut >= 0 && APP.tut < TUT.length && APP.mode === 'play' && S.stage < 6 && !S.story;
   if (!show) { if (!el.hidden) el.hidden = true; UI.tutShown = -2; return; }
   const step = TUT[APP.tut];
   if (step.done(S)) { tutAdvance(); return; }
+  // the card steps aside while someone is being inspected, so the screen is not all panels
+  const busy = !$('inspect').hidden && !step.last && APP.tut !== 2;
+  if (busy) { if (!el.hidden) el.hidden = true; UI.tutShown = -2; return; }
   if (UI.tutShown === APP.tut) return;
   UI.tutShown = APP.tut;
   el.hidden = false;
   $('tutStep').textContent = (APP.tut + 1) + '/' + TUT.length + ' ' + step.t;
-  $('tutText').innerHTML = step.h;
+  $('tutText').innerHTML = typeof step.h === 'function' ? step.h(S) : step.h;
   $('tutNext').textContent = step.last ? 'DONE' : 'NEXT';
 }
 function tutAdvance() {
@@ -275,9 +455,13 @@ function menuView(v) {
 function refreshMenu() {
   $('mSound').textContent = 'Sound: ' + (APP.settings.sound ? 'on' : 'off');
   $('mGfx').textContent = 'Pixels: ' + (APP.settings.retro ? 'retro' : 'sharp');
+  $('mFx').textContent = 'Effects: ' + (APP.settings.fx || 'auto') + (APP.settings.fx === 'auto' || !APP.settings.fx ? (R.lowFx ? ' (light)' : ' (full)') : '');
+  $('mBuzz').textContent = 'Vibration: ' + (APP.settings.buzz ? 'on' : 'off');
   $('mSpeed').querySelectorAll('button').forEach(b => b.classList.toggle('on', +b.dataset.s === APP.speed));
   const S = APP.S;
   $('mFree').hidden = !(S && S.sandbox);
+  $('mGoal').hidden = !S || S.sandbox || APP.mode !== 'play';
+  if (S) $('mGoal').textContent = S.goal ? 'Goal: the Spire (tap for endless)' : 'Goal: none, endless (tap to aim for the Spire)';
   if (S) $('mFree').textContent = 'Unlimited cycles: ' + (S.freeCycles ? 'on' : 'off');
   $('mSave').textContent = 'Save now';
 }

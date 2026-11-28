@@ -26,7 +26,7 @@ function angDiff(a, b) {
 const SIM_DT = 1 / 20;      // fixed simulation step, seconds
 const DAY_LEN = 200;        // seconds per island day
 const NIGHT_FROM = 0.76;    // fraction of the day at which night begins
-const POP_MAX = 20;
+const POP_MAX = 40;
 
 /* ---- the four belief archetypes ---- */
 const DEV = 0, DREAD = 1, ACCEL = 2, KIN = 3;
@@ -60,14 +60,18 @@ function opposed(a, b) {
 const BUILD = {
   fire:   { name: 'Hearth',    r: 1.5,  cost: {}, work: 1, max: 1,
             desc: 'The stockpile and the heart of the village. It does not go out.' },
-  hut:    { name: 'Hut',       r: 1.35, cost: { wood: 10 }, work: 14, max: 6,
+  hut:    { name: 'Hut',       r: 1.35, cost: { wood: 10 }, work: 14, max: 8,
             desc: 'Houses three citizens. More huts, more minds.' },
-  farm:   { name: 'Farm',      r: 1.7,  cost: { wood: 8, stone: 3 }, work: 12, max: 4,
+  farm:   { name: 'Farm',      r: 1.7,  cost: { wood: 8, stone: 3 }, work: 12, max: 6,
             desc: 'Grows food on a loop. Tending speeds it up.' },
   shrine: { name: 'Shrine',    r: 1.4,  cost: { wood: 8, stone: 12 }, work: 20, max: 3,
             desc: 'Prayer here refills your CYCLES and deepens DEVOTION.' },
   lab:    { name: 'Terminal',  r: 1.5,  cost: { wood: 12, stone: 16 }, work: 26, max: 3,
             desc: 'Study here produces INSIGHT and breeds ACCELERATION.' },
+  shop:   { name: 'Shop',      r: 1.3,  cost: { wood: 8, stone: 4 }, work: 14, max: 3,
+            desc: 'A business. Somebody owns it, and somebody works for them.' },
+  dock:   { name: 'Dock',      r: 0.9,  cost: { wood: 10 }, work: 10, max: 9,
+            desc: 'A pier on the shore. Boats are built and launched here.' },
   spire:  { name: 'The Spire', r: 2.3,  cost: { wood: 60, stone: 70, insight: 150 }, work: 240, max: 1,
             desc: 'Nobody remembers designing it.' }
 };
@@ -84,5 +88,6 @@ const NAMES = ['Bip', 'Momo', 'Tavi', 'Zuzu', 'Pem', 'Kiko', 'Olo', 'Nim', 'Rue'
 
 /* emote icon indices (atlas order in render.js) */
 const EM = { heart: 0, bang: 1, what: 2, zzz: 3, food: 4, bolt: 5, eye: 6, spark: 7,
-  note: 8, skull: 9, dots: 10, bulb: 11, anger: 12, halo: 13, chip: 14, leaf: 15 };
+  note: 8, skull: 9, dots: 10, bulb: 11, anger: 12, halo: 13, chip: 14, leaf: 15,
+  coin: 16, fist: 17, baby: 18, crown: 19, fish: 20, dizzy: 21, cup: 22, flag: 23 };
 const BELIEF_EMOTE = [EM.halo, EM.bolt, EM.chip, EM.leaf];
