@@ -1,0 +1,132 @@
+/* MISTAKE BAY - the director. Pulls cues from the writers' room and performs them:
+   types the script, moves the cast, runs captions, the booth, the couch's choices and the credits. */
+(function(){
+const LE=globalThis.LE,St=LE.Stage,Au=LE.Audio,$=id=>document.getElementById(id);
+const KEY='mistakebay.v1';
+const D={S:null,E:null,players:[],turn:0,rating:'ma',speed:1,paused:false,skip:null,running:false,gen:0};
+function load(){try{const j=JSON.parse(localStorage.getItem(KEY)||'null');if(j){D.S=j.S||null;Au.crowd=j.crowd||'light';Au.music=j.music!==false;D.players=j.players||[];D.rating=j.rating||'ma';Au.voice=j.voice&&j.voice!=='blip'?j.voice:'speech';Au.on=j.sound!==false}}catch(e){}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify({S:D.S,players:D.players,rating:D.rating,voice:Au.voice,sound:Au.on,crowd:Au.crowd,music:Au.music}))}catch(e){}}
+const txt=c=>D.rating==='14'?c.clean:c.text;
+const esc=s=>String(s).replace(/[&<>]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[m]));
+
+/* waits that respect pause, speed and a tap to skip */
+function wait(sec,fixed){const my=D.gen;return new Promise(res=>{let left=sec/(fixed?1:D.speed),last=performance.now();
+  const done=()=>{D.skip=null;res()};D.skip=fixed?null:done;
+  (function loop(){if(my!==D.gen)return res();const n=performance.now();if(!D.paused)left-=(n-last)/1000;last=n;if(left<=0)return done();setTimeout(loop,40)})()})}
+
+/* ---------- script pane ---------- */
+function page(cls,html){const el=document.createElement('div');el.className='ln '+cls;el.innerHTML=html;const p=$('script');p.querySelectorAll('.now').forEach(x=>x.classList.remove('now'));el.classList.add('now');p.appendChild(el);p.scrollTop=p.scrollHeight;return el}
+
+/* ---------- performing one cue ---------- */
+async function perform(c){
+ if(c.t==='slug'){St.hush();$('cap').hidden=true;St.setScene(c.set==='ft'?'living':c.set,c.on,c.flags);St.fx.spot=null;St.fx.bars=0;St.fx.calm=0;St.fx.glitch=0;St.fx.ft=c.mode==='ft'?c.on.slice():null;if(c.mode!=='ft'&&c.mode!=='sesh')St.setHolds(c.set);St.fx.haze=c.mode==='sesh'?1:0;if(c.mode==='sesh')for(const a of St.actors)a.emo='high';if(c.mode==='ft'){St.tod='day';Au.phrase('conf')}if(c.back){St.fade=0;St.fx.flash=1;D.ln=1;page('slug','BACK TO: '+esc(c.name));await wait(.35,true);return}St.fade=1;Au.bumper(c.set);D.ln=0;D.prev=null;D.dutch=0;page('slug',esc(c.label||('INT. '+c.name)));await wait(1.5)}
+ else if(c.t==='enter'){St.shot('wide');St.enter(c.who);page('act',esc(c.name.toUpperCase())+' enters.');await wait(.8)}
+ else if(c.t==='exit'){St.shot('wide');St.exit(c.who);page('act',esc(c.name.toUpperCase())+' exits.');await wait(.7)}
+ else if(c.t==='action'){St.hush();St.shot('wide');page('act',esc(c.text));cap('', c.text,'#b8b0c8',true);await wait(Math.max(1.6,c.text.split(' ').length*.26));await react(c.sfx)}
+ else if(c.t==='line'){const t=txt(c);page('dl','<b style="color:'+c.col+'">'+esc(c.name.toUpperCase())+'</b>'+(c.paren?'<i>('+esc(c.paren)+')</i>':'')+'<span>'+esc(t)+'</span>');
+  cap(c.name,t,c.col);St.speak(c.who);if(D.prev&&D.prev!==c.who&&Math.random()<.22)St.cross(c.who,D.prev);frame(c,t);if(D.rage){D.rage=0;St.rage(c.who);St.fx.lines=2.2;St.fx.shake=1.2;St.shot('xclose',c.who)}else if(/!["']?$/.test(t)||/[A-Z]{5,}/.test(t))St.hop(c.who,260);const words=t.split(' ').length,dur=Math.max(1.8,Math.min(8,1.4+words*.33));
+  if(D.rating==='14'&&c.swears)Au.bleep();await voice(t,LE.CAST[c.who]||{},c.who,dur);
+  St.hush();D.prev=c.who;D.ln++;await react(c.sfx,c.who)}
+ else if(c.t==='booth'){St.hush();$('cap').hidden=true;const b=$('booth');b.hidden=false;b.className=c.kind==='reporter'?'rep':'';$('boothTag').textContent=c.kind==='reporter'?'SIDELINE':c.quick?'BOOTH CUT-IN':'THE BOOTH';if(c.quick)Au.phrase('conf');
+  St.boothShow(c.kind==='reporter'?['tess']:['hal','nigel']);await wait(.3,true);
+  for(const l of c.lines){St.boothSpeak({Hal:'hal',Nigel:'nigel',Tess:'tess'}[l.name]||null);page('vo','<b>'+esc(l.name.toUpperCase())+' (V.O.)</b><span>'+esc(l.text)+'</span>');$('boothName').textContent=l.name;$('boothName').style.color=l.col;$('boothText').textContent=l.text;
+   if(l.id)St.speak(l.id);await voice(l.text,l.v,l.id||l.name,Math.max(1.6,1+l.text.split(' ').length*.25));St.hush()}
+  St.boothHide();b.hidden=true}
+ else if(c.t==='card'){St.hush();$('cap').hidden=true;const k=$('card');k.className='card '+c.kind;$('cardTitle').textContent=c.title;$('cardSub').textContent=c.sub||'';k.hidden=false;
+  if(c.kind==='open')Au.theme();else Au.sting();if(c.kind==='title'||c.kind==='prev'||c.kind==='guest')page('note',esc(c.title)+(c.sub?' - '+esc(c.sub):''));
+  await wait(c.kind==='open'?3:c.kind==='prev'?4:2.4,true);k.hidden=true}
+ else if(c.t==='couch'){St.hush();St.shot('wide');D.dutch=c.kind==='fight'?5:c.kind==='weird'?2:0;page('note','THE COUCH: '+esc(c.text));Au.stab();St.react('!');const k=$('card');k.className='card act couch';$('cardTitle').textContent=c.text;$('cardSub').textContent='the couch interrupts';k.hidden=false;await wait(1.1,true);k.hidden=true}
+ else if(c.t==='do'){const d=St.act(c.who,c.kind,c.to,c.prop);if(d){St.hush();const snd={torch:'torch',dab:'bubble',cough:'cough',plunge:'squelch',wrench:'clank',snake:'squelch',hydro:'spray',spray:'spray',mop:'squelch',photo:'click',slap:'slap',throw:'whoosh',send:'whoosh',pass:'whoosh',drink:'gulp',gag:'cough'}[c.kind];if(snd&&Au.fxs)Au.fxs(snd);
+   if(!c.bg){St.shot(c.kind==='dab'||c.kind==='cough'||c.kind==='gag'||c.kind==='torch'?'close':c.to?'two':'med',c.who,c.to);await wait(Math.min(d,c.kind==='dab'?2.6:1.5))}}}
+ else if(c.t==='sfx'){await react(c.sfx)}
+ else if(c.t==='save'){save()}
+ else if(c.t==='fx'){if(c.fx==='shake'){St.fx.shake=.9;St.gasp()}else if(c.fx==='rant')D.rage=1;else if(c.fx==='glitch'){St.hush();St.shot('wide');St.fx.glitch=1.6;St.fx.shake=.5;St.gasp();if(Au.fxs)Au.fxs('glitch');await wait(1.3)}else if(c.fx==='beam'){St.hush();St.shot('wide');St.fx.calm=1;if(Au.fxs)Au.fxs('chord');await wait(1.3)}else if(c.fx==='beamup'){St.shot('wide');St.beamUp('sav');if(Au.fxs)Au.fxs('chorddown');await wait(1.2)}else if(c.fx==='beamoff'){St.fx.calm=0}else if(c.fx==='grow'||c.fx==='shrink'){St.size(c.who,c.fx==='grow'?1.22:0);St.shot('wide');if(Au.fxs)Au.fxs(c.fx==='grow'?'whoosh':'squelch');await wait(.8)}else if(c.fx==='haze'){St.fx.haze=1;for(const a of St.actors)a.emo='high'}}
+ else if(c.t==='cut'){St.hush();$('cap').hidden=true;St.fx.flash=1;St.fx.sepia=c.on;if(c.on)Au.phrase('cut');await wait(.25,true)}
+ else if(c.t==='conf'){St.hush();if(!St.actors.find(a=>a.id===c.who&&!a.leaving)){St.enter(c.who);await wait(.7)}const t=txt(c);page('dl','<b style="color:'+c.col+'">'+esc(c.name.toUpperCase())+'</b><i>(to camera)</i><span>'+esc(t)+'</span>');
+  St.fx.bars=1;St.fx.spot=c.who;St.fx.flash=.8;St.shot('close',c.who);Au.phrase('conf');cap(c.name,t,c.col);$('cap').classList.add('conf');$('capTag').textContent=c.tag;St.speak(c.who);
+  if(D.rating==='14'&&c.swears)Au.bleep();await voice(t,LE.CAST[c.who]||{},c.who,Math.max(2,1.4+t.split(' ').length*.33));St.hush();St.express(c.who,['deadpan','side','roll'][Math.floor(Math.random()*3)],1.2);await wait(.9);
+  St.fx.bars=0;St.fx.spot=null;St.fx.flash=.6;$('cap').classList.remove('conf');$('cap').hidden=true;St.shot('wide')}
+ else if(c.t==='news'){St.hush();$('cap').hidden=true;const k=$('card');k.className='card news';$('cardTitle').textContent='CHANNEL SIX';$('cardSub').innerHTML=c.lines.map(l=>'<span>'+esc(l)+'</span>').join('');k.hidden=false;Au.phrase('news');for(const l of c.lines)page('note','CHANNEL SIX: '+esc(l));await wait(2.2+c.lines.length*1.6,true);k.hidden=true}
+ else if(c.t==='choice'){return await choice(c)}
+ else if(c.t==='picked'){page('note',"WRITERS' ROOM: "+esc(c.text)+(c.auto?' (the algorithm picked)':''));await wait(.5)}
+ else if(c.t==='credits'){credits(c)}}
+function cap(name,text,col,act){const el=$('cap');el.hidden=false;el.className=act?'act':'';$('capTag').textContent='';$('capName').textContent=name;$('capName').style.background=col;$('capName').hidden=!name;$('capText').textContent=text}
+/* one line out loud: the character's spoken voice if the device has one, otherwise their cartoon voice */
+async function voice(text,v,key,dur){if(/^\s*\(/.test(text)&&/\)\s*$/.test(text)){await wait(dur);return}
+ if(Au.voice==='speech'&&!Au.broken){Au.rate=D.speed>1?1.2:1;const p=Au.say(text,v,key);D.skip=()=>Au.hush();if(await p){await wait(.12);return}D.skip=null}
+ if(Au.voice!=='off')Au.toon(text,v,key,dur/D.speed);const w=wait(dur);const sk=D.skip;D.skip=()=>{Au.hush();sk&&sk()};await w}
+/* the director picks a shot for each line: close-ups, two-shots, low angles, a tilted frame for fights */
+function frame(c,t){const who=c.who,others=St.actors.filter(a=>a.id!==who&&!a.leaving),r=Math.random(),loud=/!["']?$/.test(t)||/[A-Z]{5,}/.test(t)&&t!==t.toUpperCase();
+ if(D.dutch>0){D.dutch--;return St.shot('dutch',who)}
+ if(D.ln===0)return St.shot(others.length?'wide':'med',who);
+ if(c.aside||loud&&r<.6){if(loud)St.fx.lines=.9;return St.shot('xclose',who)}
+ if(r<.38)return St.shot('close',who);
+ if(r<.62&&others.length)return St.shot('two',who,D.prev&&D.prev!==who&&others.find(a=>a.id===D.prev)?D.prev:others[0].id);
+ if(r<.78)return St.shot('med',who);if(r<.9)return St.shot('low',who);St.shot('wide')}
+/* after a punchline the audience answers and the camera cuts to somebody's face */
+async function react(sfx,who){if(!sfx){if(who&&Math.random()<.22){const id=St.reaction(['deadpan','side','roll','shock'][Math.floor(Math.random()*4)]);if(id){St.shot('close',id);await wait(.9)}}return}
+ const ex=sfx==='gasp'?'shock':sfx==='aww'?'laugh':['deadpan','side','laugh','roll','shock'][Math.floor(Math.random()*5)],id=St.reaction(ex,sfx==='gasp'?'?':sfx==='aww'?'♥':'!');
+ if(id)St.shot(sfx==='biglaugh'?'xclose':'close',id);else St.shot('wide');
+ if(sfx==='laugh'){Au.laugh(false);St.bounce();await wait(.9)}else if(sfx==='biglaugh'){Au.laugh(true);St.bounce();if(id&&Math.random()<.35)St.spit(id);await wait(1.4)}else if(sfx==='gasp'){Au.gasp();St.gasp();await wait(1)}else if(sfx==='aww'){Au.aww();await wait(1.3)}
+ if(sfx==='biglaugh'&&id){const id2=St.reaction('laugh');if(id2&&id2!==id){St.shot('close',id2);await wait(.8)}}}
+
+/* ---------- the couch decides ---------- */
+function choice(c){return new Promise(res=>{const my=D.gen;St.hush();$('cap').hidden=true;const box=$('choice');box.hidden=false;
+  const pl=D.players.length?D.players[D.turn++%D.players.length]:'';
+  $('chKind').textContent=c.kind==='cut'?'WHERE DO WE CUT TO?':c.kind==='note'?'NETWORK NOTE':"WRITERS' ROOM";
+  $('chWho').textContent=pl?pl+', your call':'Couch, your call';$('chQ').textContent=c.q;
+  const list=$('chOpts');list.innerHTML='';let left=25,done=false;
+  Au.bedStart();const fin=k=>{if(done)return;done=true;Au.bedStop();box.hidden=true;document.removeEventListener('keydown',key);Au.pick();res(k)};
+  c.options.forEach((o,i)=>{const b=document.createElement('button');b.className='opt';b.id='opt'+(i+1);b.innerHTML='<em>'+(i+1)+'</em><span><strong>'+esc(o.t)+'</strong>'+(o.sub?'<small>'+esc(o.sub)+'</small>':'')+'</span>';b.onclick=()=>fin(o.k);list.appendChild(b)});
+  const dice=document.createElement('button');dice.className='opt dice';dice.id='optAuto';dice.innerHTML='<em>0</em><span><strong>Let the algorithm write it</strong></span>';dice.onclick=()=>fin(null);list.appendChild(dice);
+  const key=e=>{const n=+e.key;if(n>=1&&n<=c.options.length)fin(c.options[n-1].k);else if(e.key==='0')fin(null)};document.addEventListener('keydown',key);
+  (function tick(){if(done||my!==D.gen)return;if(!D.paused){left-=.25;$('chTime').style.width=Math.max(0,left/25*100)+'%';if(left<=5&&Math.abs(left%1)<.01)Au.tick()}if(left<=0)return fin(null);setTimeout(tick,250)})()})}
+
+/* ---------- running an episode ---------- */
+async function runEpisode(opt){const my=++D.gen;D.running=true;D.E=LE.startEpisode(D.S,opt);$('script').innerHTML='';show('show');page('note',LE.TITLE+(opt&&opt.endless?' - THE ENDLESS CHANNEL':' - EPISODE '+D.S.ep));
+ let ans,c;while((c=D.E.next(ans))){ans=undefined;if(my!==D.gen)return;const r=await perform(c);if(c.t==='choice')ans=r;if(my!==D.gen)return}
+ D.running=false;save()}
+function credits(c){St.hush();$('cap').hidden=true;$('crTitle').textContent='"'+c.title+'"';$('crEp').textContent='EPISODE '+c.ep;$('crShare').textContent=c.share.toFixed(1);$('crReview').textContent=c.review;
+ $('crStats').innerHTML=[['SWEAR JAR','$'+c.fines.toLocaleString()],['LAUGHS / BOOS',c.laughs+' / '+c.boos],['LINES',c.lines],['SEASON BEST',c.best.toFixed(1)]].concat(c.awards).map(a=>'<div><dt>'+esc(a[0])+'</dt><dd>'+esc(a[1])+'</dd></div>').join('');
+ $('crChoices').innerHTML=c.choices.map(x=>'<li>'+esc(x.t)+(x.auto?' <i>(algorithm)</i>':'')+'</li>').join('');$('crTease').textContent=c.teaser;show('credits');Au.phrase('credits')}
+function show(id){for(const s of['menu','show','credits','castPage','townPage'])$(s).hidden=s!==id;if(id==='menu')menu()}
+function menu(){$('btnContinue').hidden=!(D.S&&D.S.ep>0);if(D.S&&D.S.ep>0)$('btnContinue').textContent='Continue season: episode '+(D.S.ep+1);
+ $('players').value=D.players.join(', ');seg('rating',D.rating);seg('voice',Au.voice);seg('crowd',Au.crowd);seg('music',Au.music?'on':'off');$('btnTown').hidden=!(D.S&&D.S.ep>0);$('voiceNote').textContent=Au.ctx?Au.status():''}
+function seg(name,val){document.querySelectorAll('[data-'+name+']').forEach(b=>b.classList.toggle('on',b.dataset[name]===val))}
+function readPlayers(){D.players=$('players').value.split(/[,\n]/).map(s=>s.trim()).filter(Boolean).slice(0,8)}
+function townPage(){const S=D.S,nm=id=>(LE.CAST[id]||{}).name||id,T=S.town||{approval:50,jar:0},rel=Object.entries(S.rel||{}).filter(e=>e[1]).sort((a,b)=>b[1]-a[1]),row=e=>'<li>'+esc(e[0].split('|').map(nm).join(' and '))+' <b>'+(e[1]>0?'+':'')+e[1]+'</b></li>';
+ const gags=Object.entries(S.gags||{}).sort((a,b)=>b[1]-a[1]).map(e=>'<li>'+esc((LE.RUNNERS.find(r=>r.id===e[0])||{name:e[0]}).name)+' <b>'+e[1]+'</b></li>').join('');
+ const fl=[];if(S.flags.dome2)fl.push('The Mayor lives in a second, smaller Dome.');if(S.flags.fountain)fl.push('There is a memorial fountain for someone who is not dead.');if(S.flags.nuggetjob)fl.push('The baby has a job. Tuesdays and Thursdays.');if(T.brick)fl.push("Brick's business ideas: "+T.brick.w+" worked, "+T.brick.l+" did not. The latest was \""+T.brick.last+"\".");if(T.patch)fl.push("Zeke's game is on patch 0."+T.patch+". Everybody has asked him to stop.");if(T.sav)fl.push("A light has come down "+T.sav+" time"+(T.sav>1?"s":"")+". Sav's tape: "+(T.tape||0)+" of 7 tracks.");if(S.flags.lindaate)fl.push('The lake monster ate her date. He is "fine".');
+ $('townBody').innerHTML='<dl id="townStats"><div><dt>EPISODES AIRED</dt><dd>'+S.ep+'</dd></div><div><dt>DOME, DAY</dt><dd>'+(1461+S.ep*7)+'</dd></div><div><dt>MAYOR APPROVAL</dt><dd>'+T.approval+'%</dd></div><div><dt>SWEAR JAR</dt><dd>$'+T.jar.toLocaleString()+'</dd></div><div><dt>BEST RATING</dt><dd>'+(S.best||0).toFixed(1)+'</dd></div></dl>'
+  +(fl.length?'<div><div class="kicker">STATE OF THE TOWN</div><ul>'+fl.map(f=>'<li>'+esc(f)+'</li>').join('')+'</ul></div>':'')
+  +(rel.length?'<div><div class="kicker">WHO LIKES WHO</div><ul>'+rel.slice(0,4).map(row).join('')+(rel.length>4?rel.slice(-3).map(row).join(''):'')+'</ul></div>':'')
+  +(gags?'<div><div class="kicker">RUNNING GAGS, TIMES SEEN</div><ul>'+gags+'</ul></div>':'')
+  +((S.facts||[]).length?'<div><div class="kicker">RUMORS GOING ROUND</div><ul>'+S.facts.slice(-10).reverse().map(f=>'<li>'+esc(nm(f.who)+' '+f.d)+'.</li>').join('')+'</ul></div>':'')
+  +'<div><div class="kicker">WHAT HAS HAPPENED</div><ol>'+(S.log||[]).map(l=>'<li>Episode '+l.ep+': '+esc(l.t)+'</li>').join('')+'</ol></div>';show('townPage')}
+function castPage(){const wrap=$('castGrid');if(!wrap.children.length){const add=(id,c)=>{const d=document.createElement('div');d.className='cc';d.tabIndex=0;d.setAttribute('role','button');d.onclick=()=>{Au.init();Au.hush();const l=c.hi[0];if(Au.voice==='speech'&&!Au.broken)Au.say(l,c,id).then(ok=>{if(!ok)Au.toon(l,c,id,3)});else Au.toon(l,c,id,3);$('castSay').textContent=c.name+': '+l};d.appendChild(St.portrait(id,96));d.insertAdjacentHTML('beforeend','<div><b>'+esc(c.name)+'</b><small>'+esc(c.tag)+'</small>'+(c.world?'<i>from '+esc(c.world)+'</i>':'')+'</div>');wrap.appendChild(d)};
+  for(const id of LE.CAST_IDS)add(id,LE.CAST[id]);for(const id of LE.GUEST_IDS)add(id,LE.CAST[id])}show('castPage')}
+
+function start(){load();St.init($('stage'));St.setScene('living',['june','zeke','beef','brick'],{});St.fade=0;
+ let last=performance.now();(function frame(n){const dt=Math.min(.05,(n-last)/1000);last=n;if(!D.paused)St.tick(dt);St.draw();requestAnimationFrame(frame)})(last);
+ const go=fresh=>{Au.init();readPlayers();if(fresh||!D.S)D.S=LE.createSeason((Date.now()^(Math.random()*1e9))>>>0);D.turn=0;save();runEpisode()};
+ $('btnNew').onclick=()=>go(true);$('btnEndless').onclick=()=>{Au.init();readPlayers();if(!D.S)D.S=LE.createSeason((Date.now()^(Math.random()*1e9))>>>0);D.turn=0;save();runEpisode({endless:true})};
+ {const z=LE.Improv.size();$('sizeNote').textContent='Right now the town can say about '+z.lines.toLocaleString()+' different generated lines across '+z.topics+' topics, and build '+z.plots.toLocaleString()+' different plots before one repeats.'}$('btnContinue').onclick=()=>go(false);$('btnCast').onclick=castPage;$('btnTown').onclick=townPage;$('btnTownBack').onclick=()=>show('menu');
+ document.querySelectorAll('[data-crowd]').forEach(b=>b.onclick=()=>{Au.init();Au.crowd=b.dataset.crowd;seg('crowd',Au.crowd);if(Au.crowd!=='off')Au.laugh(true,true);save()});
+ document.querySelectorAll('[data-music]').forEach(b=>b.onclick=()=>{Au.init();Au.music=b.dataset.music==='on';seg('music',Au.music?'on':'off');if(Au.music)Au.phrase('funk');save()});$('btnCastBack').onclick=()=>show('menu');
+ $('btnNext').onclick=()=>{Au.init();runEpisode()};$('btnMenu').onclick=()=>{D.gen++;show('menu')};$('btnQuit').onclick=()=>{D.gen++;Au.hush();St.boothHide();Au.bedStop();St.fx.sepia=false;St.fx.bars=0;St.fx.spot=null;St.fx.ft=null;St.fx.haze=0;D.paused=false;show('menu')};
+ $('btnCopy').onclick=()=>{const t=D.E.scriptText();const ok=()=>{$('btnCopy').textContent='Copied'};const fb=()=>{const ta=$('copyBox');ta.hidden=false;ta.value=t;ta.select()};try{navigator.clipboard.writeText(t).then(ok,fb)}catch(e){fb()}};
+ document.querySelectorAll('[data-rating]').forEach(b=>b.onclick=()=>{D.rating=b.dataset.rating;seg('rating',D.rating);save()});
+ document.querySelectorAll('[data-voice]').forEach(b=>b.onclick=()=>{Au.init();Au.voice=b.dataset.voice;Au.broken=false;Au.fails=0;seg('voice',Au.voice);$('voiceNote').textContent=Au.status();save()});
+ $('btnTest').onclick=async()=>{Au.init();Au.hush();Au.theme();await new Promise(r=>setTimeout(r,2300));for(const id of['brick','june','cache']){const c=LE.CAST[id],l=c.hi[0];$('voiceNote').textContent=c.name+': '+l;const ok=await Au.say(l,c,id);if(!ok){Au.toon(l,c,id,2.5);await new Promise(r=>setTimeout(r,2600))}}$('voiceNote').textContent=Au.status()};
+ const acts=$('acts');for(const k in LE.ACTIONS){const b=document.createElement('button');b.id='act_'+k;b.textContent=LE.ACTIONS[k].t;b.onclick=()=>{if(!D.E||!D.running)return;if(D.E.act(k)){b.classList.add('fired');setTimeout(()=>b.classList.remove('fired'),1200);Au.pick()}};acts.appendChild(b)}
+ const aud=k=>{if(!D.E||!D.running)return;D.E.audience(k);if(k==='laugh'){Au.laugh(false);St.react('!')}else{Au.boo();St.react('?')}};
+ $('btnLaugh').onclick=()=>aud('laugh');$('btnBoo').onclick=()=>aud('boo');
+ $('btnPause').onclick=()=>{D.paused=!D.paused;$('btnPause').textContent=D.paused?'Play':'Pause';if(D.paused)Au.hush()};
+ $('btnSpeed').onclick=()=>{D.speed=D.speed===1?1.5:D.speed===1.5?2.5:1;$('btnSpeed').textContent='Speed '+D.speed+'x'};
+ $('btnSound').onclick=()=>{Au.on=!Au.on;$('btnSound').textContent=Au.on?'Sound on':'Sound off';if(!Au.on)Au.hush();else Au.init();save()};
+ $('stageWrap').addEventListener('click',e=>{if(e.target.closest('button'))return;if(D.skip)D.skip()});
+ document.addEventListener('keydown',e=>{if($('show').hidden||e.target.tagName==='INPUT')return;if(e.key===' '){e.preventDefault();if(D.skip)D.skip()}else if(e.key==='l'||e.key==='L')aud('laugh');else if(e.key==='b'||e.key==='B')aud('boo');else if(e.key==='p'||e.key==='P')$('btnPause').click()});
+ show('menu')}
+LE.D=D;
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
+})();
