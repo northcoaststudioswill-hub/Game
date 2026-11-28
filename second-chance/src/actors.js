@@ -9,11 +9,25 @@
   SC.time = { scale: 1, hitstop: 0, slowT: 0, slowK: 1 };
   SC.slowmo = (k, t) => { SC.time.slowK = k; SC.time.slowT = t; };
 
+  /* nobody ends up in the river: if a step lands over the water, it is taken back */
+  function keepDry(a) {
+    if (W.dry(a.pos.x, a.pos.z, a.pos.y)) { a.dryX = a.pos.x; a.dryZ = a.pos.z; }
+    else if (a.dryX !== undefined) { a.pos.x = a.dryX; a.pos.z = a.dryZ; } else a.pos.x = Math.min(a.pos.x, 46);
+  }
+  /* a dash to a point, walked in short steps: it stops at a wall or a railing instead of landing on the far side of it */
+  function sweep(a, tx, tz) {
+    const dx = tx - a.pos.x, dz = tz - a.pos.z, n = Math.min(60, Math.max(1, Math.ceil(Math.hypot(dx, dz) / 0.2)));
+    for (let i = 0; i < n; i++) { a.pos.x += dx / n; a.pos.z += dz / n; W.collide(a.pos, a.r, a.pos.y, a.h); keepDry(a); }
+  }
   function physics(a, dt) {
-    a.pos.x += a.vel.x * dt; a.pos.z += a.vel.z * dt;
-    a.pos.x = SC.clamp(a.pos.x, -45.5, 64.6); a.pos.z = SC.clamp(a.pos.z, -45.6, 49.5);
-    if (a.pos.x > 46 && a.pos.y < 2 && !(a.pos.x < 52 && a.pos.z > 4 && a.pos.z < 18) && !(a.pos.z > 10.5 && a.pos.z < 13.5) && !(a.pos.x > 61 && a.pos.z > 7 && a.pos.z < 17)) { a.pos.x = Math.min(a.pos.x, 46); }
-    W.collide(a.pos, a.r, a.pos.y, a.h);
+    // anything fast (a dodge, a knock-back, a thrown Hollow) is walked in short steps, so that on a slow frame it cannot
+    // pass clean through a railing
+    const n = Math.min(8, Math.max(1, Math.ceil(Math.hypot(a.vel.x, a.vel.z) * dt / 0.2))), h = dt / n;
+    for (let i = 0; i < n; i++) {
+      a.pos.x += a.vel.x * h; a.pos.z += a.vel.z * h;
+      a.pos.x = SC.clamp(a.pos.x, -45.5, 64.6); a.pos.z = SC.clamp(a.pos.z, -45.6, 49.5);
+      W.collide(a.pos, a.r, a.pos.y, a.h); keepDry(a);
+    }
     const g = W.ground(a.pos.x, a.pos.z, a.pos.y);
     if (a.onGround) { if (a.pos.y - g <= T.step + 0.06) { a.pos.y = g; a.vy = 0; } else a.onGround = false; }
     if (!a.onGround) {
@@ -49,9 +63,10 @@
   pl.heal = n => { pl.hp = Math.min(pl.maxHp(), pl.hp + n); };
   pl.gain = n => { if (pl.path) pl.meter = Math.min(T.meter, pl.meter + n); };
   pl.hand = function (out) { return pl.model.bones.haL.getWorldPosition(out); };
-  pl.place = function (x, y, z, yaw) { pl.pos.set(x, y, z); pl.vel.set(0, 0, 0); pl.vy = 0; pl.onGround = true; pl.visY = y; if (yaw !== undefined) pl.yaw = yaw; pl.model.group.position.copy(pl.pos); pl.model.group.rotation.y = pl.yaw; };
+  pl.place = function (x, y, z, yaw) { pl.pos.set(x, y, z); pl.dryX = undefined; pl.vel.set(0, 0, 0); pl.vy = 0; pl.onGround = true; pl.visY = y; if (yaw !== undefined) pl.yaw = yaw; pl.model.group.position.copy(pl.pos); pl.model.group.rotation.y = pl.yaw; };
   pl.setState = function (s) { pl.state = s; pl.st = 0; };
-  pl.landed = function () { FX.puff(pl.pos, 3, 0.7); SC.audio.sfx('land'); SC.cam.shake(0.12); };
+  pl.landed = function (vy) { FX.puff(pl.pos, 3, 0.7); SC.audio.sfx('land'); SC.cam.shake(0.12); pl.model.anim.land(Math.min(6.5, -(vy || -10) * 0.36)); };
+  SC.on('bark', who => { if (!who && !combat.active && pl.state === 'idle' && pl.control && pl.onGround) pl.fid = { fn: (t, k) => P.shrug(k), dur: 1.5, k: 0 }; });
 
   function alive(e) { return e && !e.gone && e.state !== 'dead' && e.state !== 'spawn'; }
   function pickTarget(maxD, minDot, dx, dz, skip) {
@@ -143,7 +158,7 @@
     const c = pl.cnt, e = c.e, path = SC.PATHS[pl.path || 'ember'];
     if (pl.st < 0.14) {
       const k = pl.st / 0.14, dx = e.pos.x - c.from.x, dz = e.pos.z - c.from.z, d = Math.hypot(dx, dz) || 1, stop = Math.max(0, d - e.r - 0.75);
-      pl.pos.x = c.from.x + dx / d * stop * SC.easeOut(k); pl.pos.z = c.from.z + dz / d * stop * SC.easeOut(k); W.collide(pl.pos, pl.r, pl.pos.y, pl.h); face(e.pos.x, e.pos.z);
+      sweep(pl, c.from.x + dx / d * stop * SC.easeOut(k), c.from.z + dz / d * stop * SC.easeOut(k)); face(e.pos.x, e.pos.z);
       pl.pose = P.uppercutW; pl.poseRate = 40; pl.vel.set(0, 0, 0);
     } else {
       if (!c.hit) {
@@ -192,7 +207,7 @@
     if (pl.inv > 0) { if (pl.state === 'dodge') pl.stats.evaded = (pl.stats.evaded || 0) + 1; return false; }
     pl.hp -= Math.round(dmg * SC.diff().hurt); pl.counterT = 0; const dx = pl.pos.x - fx, dz = pl.pos.z - fz, d = Math.hypot(dx, dz) || 1;
     pl.vel.set(dx / d * (heavy ? 9 : 5), 0, dz / d * (heavy ? 9 : 5));
-    pl.setState(heavy ? 'down' : 'hurt'); pl.inv = heavy ? 1.5 : 0.7; pl.hurtSide = Math.random() < 0.5 ? -1 : 1;
+    pl.setState(heavy ? 'down' : 'hurt'); pl.inv = heavy ? 1.5 : 0.7; pl.hurtF = (dx * Math.sin(pl.yaw) + dz * Math.cos(pl.yaw)) / d; pl.hurtS = (dx * Math.cos(pl.yaw) - dz * Math.sin(pl.yaw)) / d;
     _a.copy(pl.pos); _a.y += 1.4; FX.burst(_a, 0xff3b30, 1.4);
     if (heavy) { _a.y += 0.6; FX.word('KRAK!', _a, '#ff3b30', 1.5); }
     SC.time.hitstop = heavy ? 0.1 : 0.05; SC.cam.shake(heavy ? 0.6 : 0.3); SC.audio.sfx('hurt'); SC.emit('flash', '#ff3b30');
@@ -255,7 +270,8 @@
       _a.set(t.pos.x + cx * r, t.pos.y, t.pos.z + cz * r); W.collide(_a, pl.r, t.pos.y, pl.h);
       const g = W.ground(_a.x, _a.z, t.pos.y + 0.5), ox = _a.x - t.pos.x, oz = _a.z - t.pos.z, od = Math.hypot(ox, oz);
       if (Math.abs(g - t.pos.y) > 0.7 || od < 0.5 || od > r + 0.6) continue;
-      if (W.ray(t.pos.x, t.pos.y + 0.4, t.pos.z, ox / od, 0, oz / od, od) < od - 0.02) continue;
+      if (!W.dry(_a.x, _a.z, t.pos.y)) continue;                                               // not into the river
+      if (W.ray(t.pos.x, t.pos.y + 0.4, t.pos.z, ox / od, 0, oz / od, od, true) < od - 0.02) continue;   // not through a wall, or a railing
       return _a;
     }
     return _a.copy(pl.pos);
@@ -294,7 +310,7 @@
     if (pw.id === 'ember') {
       const up = 0.4;
       if (st < up) { const k = st / up; pl.lift = Math.sin(k * Math.PI * 0.62) * 2.1; fwd(pl.yaw, _a);
-        _b.copy(pl.pos); pl.pos.x = pw.from.x + _a.x * pw.dist * k; pl.pos.z = pw.from.z + _a.z * pw.dist * k; W.collide(pl.pos, pl.r, pl.pos.y, pl.h); pl.pose = P.leap; pl.poseRate = 22; }
+        _b.copy(pl.pos); sweep(pl, pw.from.x + _a.x * pw.dist * k, pw.from.z + _a.z * pw.dist * k); pl.pose = P.leap; pl.poseRate = 22; }
       else { if (pw.step === 0) { pw.step = 1; pl.lift = 0; emberImpact(); } pl.pose = P.slamDown; pl.poseRate = 45; }
       if (st > 0.95) pl.setState('idle');
     } else if (pw.id === 'shade') {
@@ -369,7 +385,7 @@
   function startFinisher(e) {
     pl.setState('finish'); pl.fin = { e, step: 0 }; pl.inv = 3; combat.freeze = e; e.state = 'held'; e.st = 0; e.vel.set(0, 0, 0);
     const dx = pl.pos.x - e.pos.x, dz = pl.pos.z - e.pos.z, d = Math.hypot(dx, dz) || 1;
-    pl.pos.x = e.pos.x + dx / d * (e.r + 0.9); pl.pos.z = e.pos.z + dz / d * (e.r + 0.9); W.collide(pl.pos, pl.r, pl.pos.y, pl.h);
+    sweep(pl, e.pos.x + dx / d * (e.r + 0.9), e.pos.z + dz / d * (e.r + 0.9));
     face(e.pos.x, e.pos.z); e.yaw = Math.atan2(pl.pos.x - e.pos.x, pl.pos.z - e.pos.z);
     SC.cam.lock = null; SC.cam.finisher(pl, e); SC.slowmo(0.45, 0.5); SC.audio.sfx('finishWind'); SC.emit('letterbox', true);
   }
@@ -425,7 +441,10 @@
       case 'idle': case 'run': {
         const sp = T.playerSpeed * mag, k = 1 - Math.exp(-T.playerAccel / T.playerSpeed * dt);
         pl.vel.x += (mx / (mag || 1) * sp - pl.vel.x) * k; pl.vel.z += (mz / (mag || 1) * sp - pl.vel.z) * k;
-        if (mag > 0.08) pl.yaw = SC.dampAng(pl.yaw, Math.atan2(mx, mz), T.turnRate, dt);
+        // locked on: square up to the target and move around it; otherwise turn to where you are going
+        const lk = SC.cam.lock; pl.strafe = alive(lk) && Math.abs(lk.pos.y - pl.pos.y) < 2.5 && SC.dist2(pl.pos.x, pl.pos.z, lk.pos.x, lk.pos.z) < 14;
+        if (pl.strafe) pl.yaw = SC.dampAng(pl.yaw, Math.atan2(lk.pos.x - pl.pos.x, lk.pos.z - pl.pos.z), 12, dt);
+        else if (mag > 0.08) pl.yaw = SC.dampAng(pl.yaw, Math.atan2(mx, mz), T.turnRate, dt);
         pl.state = mag > 0.08 ? 'run' : 'idle';
         break; }
       case 'attack': {
@@ -443,9 +462,9 @@
         pl.vel.set(pl.ddx * sp, 0, pl.ddz * sp);
         if (pl.dodgeBack) { pl.pose = P.hurt(0); pl.pose = SC.mixPose(P.guard(0), P.leap, 0.35); pl.lift = Math.sin(Math.min(1, k) * Math.PI) * 0.45; pl.poseRate = 30; }
         else { pl.pose = P.roll(Math.min(1, k)); pl.poseRate = 60; }
-        if (k >= 1) { pl.lift = 0; pl.setState('idle'); pl.model.anim.cur.hips[0] = 0; }
+        if (k >= 1) { pl.lift = 0; pl.setState('idle'); pl.model.anim.cur.hips[0] = 0; pl.model.anim.land(pl.dodgeBack ? 3 : 2); }
         break; }
-      case 'hurt': pl.vel.multiplyScalar(Math.exp(-9 * dt)); pl.pose = P.hurt(pl.hurtSide); pl.poseRate = 30; if (pl.st > 0.34) pl.setState('idle'); break;
+      case 'hurt': pl.vel.multiplyScalar(Math.exp(-9 * dt)); pl.pose = P.hurtDir(pl.hurtF || 0, pl.hurtS || 0); pl.poseRate = 30; if (pl.st > 0.34) pl.setState('idle'); break;
       case 'down': pl.vel.multiplyScalar(Math.exp(-6 * dt));
         pl.pose = pl.st < 0.75 ? P.down() : P.kneel(); pl.poseRate = pl.st < 0.75 ? 16 : 12; if (pl.st > 1.15) pl.setState('idle'); break;
       case 'power': updatePower(dt); break;
@@ -454,7 +473,7 @@
       case 'climb': updateClimb(dt); break;
       case 'grab': updateGrab(dt, mx, mz, mag, can && inp.buffered('attack', 0.22)); break;
       case 'hurl': pl.vel.set(0, 0, 0); pl.pose = P.hurl; pl.poseRate = 30; if (pl.st > 0.32) pl.setState('idle'); break;
-      case 'interact': pl.vel.set(0, 0, 0); pl.pose = P.kneel(); pl.poseRate = 10; break;
+      case 'interact': pl.vel.set(0, 0, 0); pl.pose = P.inspect(pl.t); pl.poseRate = 10; break;
       case 'dead': pl.vel.multiplyScalar(Math.exp(-6 * dt)); pl.pose = P.down(); pl.poseRate = 12; break;
       case 'revive': {
         pl.vel.multiplyScalar(Math.exp(-6 * dt));
@@ -476,15 +495,32 @@
     pl.speed = Math.hypot(pl.vel.x, pl.vel.z);
     if (!pl.pose) {
       if (!pl.onGround) { pl.pose = SC.mixPose(P.leap, P.idle(pl.t), 0.45); pl.poseRate = 10; }
-      else if (pl.state === 'run' || pl.speed > 0.6) { pl.runPh += pl.speed * dt * 1.72; pl.pose = P.run(pl.runPh, pl.speed / T.playerSpeed); pl.poseRate = 20;
-        if (Math.sin(pl.runPh) * pl._ls < 0) SC.audio.sfx('step'); pl._ls = Math.sin(pl.runPh); }
-      else { pl.pose = inCombat ? P.guard(pl.t) : P.idle(pl.t); pl.poseRate = 10; }
+      else if (pl.state === 'run' || pl.speed > 0.6) { pl.runPh += pl.speed * dt * 1.72; pl.poseRate = 20; pl.fid = null; pl.idleT = 0;
+        if (pl.strafe && pl.state !== 'scripted') { const rel = SC.angDiff(pl.yaw, Math.atan2(pl.vel.x, pl.vel.z)); pl.pose = P.move(pl.runPh, pl.speed / T.playerSpeed, Math.cos(rel), Math.sin(rel), 1); }
+        else pl.pose = P.move(pl.runPh, pl.speed / T.playerSpeed, 1, 0, inCombat ? 0.3 : 0);
+        if (Math.sin(pl.runPh) * pl._ls < 0) { SC.audio.sfx('step'); if (!W.underRoof(pl.pos.x, pl.pos.y + 0.5, pl.pos.z)) G.splashAt(pl.pos.x + Math.sin(pl.yaw) * 0.15, pl.pos.y, pl.pos.z + Math.cos(pl.yaw) * 0.15, 0.7, 0.3); }
+        pl._ls = Math.sin(pl.runPh); }
+      else {
+        // left alone for a while, he finds something to do with his hands
+        if (inCombat || !can || pl.state !== 'idle' || SC.ui.blocking()) { pl.idleT = 0; if (inCombat || pl.state !== 'idle') pl.fid = null; } else pl.idleT = (pl.idleT || 0) + dt;
+        if (pl.fid) { pl.fid.k += dt / pl.fid.dur; if (pl.fid.k >= 1) pl.fid = null; }
+        else if (pl.idleT > (pl.nextFid || 5)) { const f = P.FIDGETS[pl.fidN = ((pl.fidN === undefined ? -1 : pl.fidN) + 1) % P.FIDGETS.length]; pl.fid = { fn: P[f[0]], dur: f[1], k: 0 }; pl.idleT = 0; pl.nextFid = SC.rand(7, 12); }
+        pl.pose = pl.fid ? pl.fid.fn(pl.t, pl.fid.k) : inCombat ? P.guard(pl.t) : P.idle(pl.t); pl.poseRate = 10; }
     }
-    const m = pl.model; m.anim.apply(pl.pose, pl.poseRate, Math.max(dt, 0.0001));
+    const m = pl.model;
+    // eyes: whoever he is fighting, else whatever is worth a look, else straight ahead
+    if ((pl.state === 'idle' || pl.state === 'run') && !pl.fid && pl.onGround) {
+      let lt = alive(SC.cam.lock) ? SC.cam.lock : null;
+      if (!lt && inCombat) lt = pickTarget(9, -2, Math.sin(pl.yaw), Math.cos(pl.yaw));
+      if (lt) m.anim.lookAt(lt.pos.x, lt.pos.y + lt.h * 0.85, lt.pos.z, pl.strafe ? 0.5 : 1);
+      else if (pl.lookPt) m.anim.lookAt(pl.lookPt.x, pl.lookPt.y, pl.lookPt.z, 1);
+      else if (can) { const it = W.lookable(pl.pos); if (it) m.anim.lookAt(it.x, it.y + (it.lookY !== undefined ? it.lookY : (it.mh || 1.7) - 0.45), it.z, 0.85); }
+    }
+    m.anim.apply(pl.pose, pl.poseRate, Math.max(dt, 0.0001));
     pl.visY = Math.abs(pl.visY - pl.pos.y) > 1.2 || !pl.onGround || pl.state === 'climb' ? pl.pos.y : SC.damp(pl.visY, pl.pos.y, 22, dt);
     m.group.position.set(pl.pos.x, pl.visY, pl.pos.z); m.group.rotation.y = pl.yaw; m.inner.position.y = pl.lift;
     m.face(pl.state === 'hurt' || pl.state === 'down' ? 'hurt' : pl.state === 'dead' || (pl.state === 'revive' && pl.st < 0.9) ? 'dead' : pl.state === 'attack' || pl.state === 'power' || pl.state === 'finish' || pl.state === 'revive' || pl.state === 'counter' ? 'angry'
-      : pl.faceOverride || ((pl.t % 3.7) < 0.12 ? 'shut' : inCombat ? 'angry' : 'neutral'));
+      : pl.faceOverride || (inCombat ? 'angry' : 'neutral'));
     m.tint(pl.inv > 0 && pl.state !== 'power' && pl.state !== 'finish' && pl.state !== 'dodge' && (pl.t * 14 | 0) % 2 ? 0.35 : 0);
     updateChains();
   };
@@ -534,6 +570,7 @@
       if (o.heavy && !o.power) { _a.y += 0.7; FX.word(SC.pick(['WHAM!', 'KRAK!', 'POW!', 'THWAK!']), _a, '#ffe14a', 1.5); }
       SC.audio.sfx('hit', o.heavy ? 1 : 0);
     }
+    this.hurtF = dx * Math.sin(this.yaw) + dz * Math.cos(this.yaw); this.hurtS = dx * Math.cos(this.yaw) - dz * Math.sin(this.yaw);
     const big = this.K.armor ? 0.3 : 1;
     this.vel.x += dx * (o.heavy ? 9 : 3.6) * big; this.vel.z += dz * (o.heavy ? 9 : 3.6) * big;
     if (this.hp <= 0) {
@@ -610,6 +647,7 @@
     FX.spawn({ tex: G.tex.alert, pos: e.head, follow: e.head, size: 0.5, grow: 1.1, life: 0.45, depthTest: false, order: 28, hold: 0.7 }); SC.audio.sfx('alert');
   }
 
+  Ep.landed = function (vy) { this.model.anim.land(Math.min(6, -vy * 0.3)); };
   Ep.update = function (dt) {
     const e = this, K = e.K, m = e.model; e.t += dt; e.st += dt;
     if (combat.freeze && combat.freeze !== e) { return; }
@@ -698,7 +736,7 @@
         break; }
       case 'recover': e.vel.multiplyScalar(Math.exp(-10 * dt)); pose = SC.mixPose(P[K.atk](1), P.lurk(e.t), SC.smooth(SC.clamp(e.st / K.rec, 0, 1))); rate = 10;
         if (e.st >= K.rec * (e.kind === 'boss' && e.phase > 1 ? 0.8 : 1)) { e.release(); e.state = 'chase'; e.st = 0; e.cool = SC.rand(K.cool[0], K.cool[1]); } break;
-      case 'hurt': e.vel.multiplyScalar(Math.exp(-7 * dt)); pose = P.hurt(e.strafe); rate = 30; if (e.st > (e.kind === 'boss' ? 0.5 : 0.4)) { e.state = 'chase'; e.st = 0; e.cool = Math.max(e.cool, 0.5); } break;
+      case 'hurt': e.vel.multiplyScalar(Math.exp(-7 * dt)); pose = P.hurtDir(e.hurtF || -1, e.hurtS || 0); rate = 30; if (e.st > (e.kind === 'boss' ? 0.5 : 0.4)) { e.state = 'chase'; e.st = 0; e.cool = Math.max(e.cool, 0.5); } break;
       case 'down': e.vel.multiplyScalar(Math.exp(-3.5 * dt)); pose = e.st < 1.0 ? P.down() : P.kneel(); rate = e.st < 1 ? 18 : 10; if (e.st > 1.45) { e.state = 'chase'; e.st = 0; e.cool = SC.rand(0.4, 1.2); } break;
       case 'bound': e.vel.set(0, 0, 0); e.bound -= dt; pose = P.bound(e.t); rate = 30;
         if ((e.t * 3 | 0) !== ((e.t - dt) * 3 | 0)) FX.ring(e.pos, SC.PATHS.tether.color, 0.9, 1.3, 0.34);
@@ -730,7 +768,14 @@
     if (e.state !== 'hurt' && e.state !== 'down') e.splatted = false;
     if (e.enc && e.enc.arena && e.state !== 'dead') { const A = e.enc.arena; e.pos.x = SC.clamp(e.pos.x, A[0], A[2]); e.pos.z = SC.clamp(e.pos.z, A[1], A[3]); }
     if (e.pos.y < (e.enc && e.enc.floor !== undefined ? e.enc.floor - 0.5 : -1) && e.state !== 'dead') { e.pos.y = e.enc.floor; e.vy = 0; e.onGround = true; if (e.enc.arena) { e.pos.x = (e.enc.arena[0] + e.enc.arena[2]) / 2; e.pos.z = (e.enc.arena[1] + e.enc.arena[3]) / 2; } }
-    if (!pose) { const sp = Math.hypot(e.vel.x, e.vel.z); if (sp > 0.5) { e.runPh += sp * dt * (e.kind === 'boss' ? 1.7 : 2.3); pose = e.kind === 'boss' || e.kind === 'knifer' ? P.run(e.runPh, sp / K.speed) : P.shamble(e.runPh, sp / K.speed + 0.5, e.t); } else pose = e.kind === 'boss' ? P.guard(e.t) : P.lurk(e.t); }
+    if (!pose) { const sp = Math.hypot(e.vel.x, e.vel.z);
+      if (sp > 0.5) { // they keep their faces to you and their feet go where they are going: sideways round the ring, backwards out of reach
+        const rel = SC.angDiff(e.yaw, Math.atan2(e.vel.x, e.vel.z)), fx = Math.cos(rel), sx = Math.sin(rel);
+        e.runPh += sp * dt * (e.kind === 'boss' ? 1.7 : 2.3); pose = e.kind === 'boss' || e.kind === 'knifer' ? P.move(e.runPh, sp / K.speed, fx, sx, e.kind === 'boss' ? 0.6 : 0.15) : P.shamble(e.runPh, sp / K.speed + 0.5, e.t, fx, sx); }
+      else pose = e.kind === 'boss' ? P.guard(e.t) : P.lurk(e.t);
+      // Voss, with something to say: two fingers to the brim
+      if (e.tipT > 0) { e.tipT -= dt; const h = P.hatTip(e.t); pose = Object.assign({}, pose, { clL: h.clL, shL: h.shL, elL: h.elL, haL: h.haL, gripL: h.gripL }); } }
+    if (e.state === 'chase' || e.state === 'wait' || e.state === 'recover') m.anim.lookAt(pl.pos.x, pl.pos.y + 1.55, pl.pos.z, 0.9);
     m.anim.apply(pose, rate, Math.max(dt, 0.0001));
     m.group.position.copy(e.pos); m.group.rotation.y = e.yaw; m.group.visible = !e.vanished;
     m.tint(e.flash > 0 ? 0.9 : 0);

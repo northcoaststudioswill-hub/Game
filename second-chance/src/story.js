@@ -40,11 +40,11 @@
   /* Nell on the radio: each call plays once */
   const CALLS = {
     wake: [
-      { who: 'nell', text: 'Dez, it is Nell. You were due at the Parish drop forty minutes ago. Tell me you are in a ditch.' },
+      { who: 'nell', text: 'Dez, it\'s Nell. You were due at the Parish drop forty minutes ago. Tell me you\'re in a ditch.' },
       { who: 'hero', text: 'Close. Alley. I got shot.' },
       { who: 'nell', text: 'Ha. Okay. ...Wait. Are you serious?' },
-      { who: 'hero', text: 'Three times. I am feeling much better.' },
-      { who: 'nell', face: 'angry', text: 'I am writing that down so I can be furious about it later. *Stay on the radio.*' }],
+      { who: 'hero', text: 'Three times. I\'m feeling much better.' },
+      { who: 'nell', face: 'angry', text: 'I\'m writing that down so I can be furious about it later. *Stay on the radio.*' }],
     street: [
       { who: 'nell', text: 'I looked up Pier 9 Freight. Owned by something called *Long Night Holdings*. No phone, no people, one post box.' },
       { who: 'hero', text: 'Sounds friendly.' },
@@ -53,28 +53,30 @@
       { who: 'hero', text: 'Nell. Otis says a woman asked for me by name tonight.' },
       { who: 'nell', text: 'Nobody asks for you by name, Dez. I have to *bribe* people to ask for you by name.' }],
     masks: [
-      { who: 'nell', face: 'shock', text: 'Masks? In crates? Dez, I am calling the cops.' },
+      { who: 'nell', face: 'shock', text: 'Masks? In crates? Dez, I\'m calling the cops.' },
       { who: 'hero', text: 'And telling them what? A dead courier found the Halloween stock?' },
-      { who: 'nell', text: '...Fine. But I am judging you, and I am doing it out loud.' }],
+      { who: 'nell', text: '...Fine. But I\'m judging you, and I\'m doing it out loud.' }],
     photo: [
-      { who: 'hero', face: 'hurt', text: 'Nell. There was a photo in the satchel. It is Josie. Dated *last Thursday*.' },
-      { who: 'nell', face: 'hurt', text: '...Dez. Do not do this to yourself again. Six years you looked.' },
+      { who: 'hero', face: 'hurt', text: 'Nell. There was a photo in the satchel. It\'s Josie. Dated *last Thursday*.' },
+      { who: 'nell', face: 'hurt', text: '...Dez. Don\'t do this to yourself again. Six years you looked.' },
       { who: 'hero', face: 'angry', text: 'She was alive last Thursday.' },
-      { who: 'nell', text: 'Then find out who has her. *Then come home.* That part is not optional.' }],
+      { who: 'nell', text: 'Then find out who has her. *Then come home.* That part isn\'t optional.' }],
     bridge: [
-      { who: 'nell', text: 'Whatever is on that roof, you do not have to be clever. Just be alive at the end.' },
+      { who: 'nell', text: 'Whatever is on that roof, you don\'t have to be clever. Just be alive at the end.' },
       { who: 'hero', face: 'smirk', text: 'Bit late for that.' },
       { who: 'nell', text: 'Then be *you* at the end. Same thing, mostly.' }]
   };
+  const FIRST = { move: 1, look: 1, clue: 1, mark: 1 };
   S.call = function (id, delay) {
-    if (S.enc || co.step) { SC.after((delay || 0) + 3, () => S.call(id, 0)); return; }
+    // Nell's first call comes while you find your feet, as it does in the telling; every other call waits for coaching and fights to finish
+    if (S.enc || (co.step && !(id === 'wake' && FIRST[co.step]))) { SC.after((delay || 0) + 3, () => S.call(id, 0)); return; }
     if (id === 'bridge' && F.nell_mood === 'angry') CALLS.bridge = [{ who: 'nell', face: 'hurt', text: 'Whatever is on that roof... just be alive at the end. You can hate me after.' }, { who: 'hero', text: 'Counting on both.' }];
-    if (id === 'bridge' && F.nell_mood === 'ask') CALLS.bridge = [{ who: 'nell', text: 'Dez. The man with the ledger. If it is the one on that roof, finish it. If it is not...' }, { who: 'hero', text: 'Then I have a longer night than I thought.' }];
+    if (id === 'bridge' && F.nell_mood === 'ask') CALLS.bridge = [{ who: 'nell', text: 'Dez. The man with the ledger. If it\'s the one on that roof, finish it. If it\'s not...' }, { who: 'hero', text: 'Then I have a longer night than I thought.' }];
     if (F['call_' + id]) return; F['call_' + id] = 1; save(); SC.after(delay || 0, () => U.radio(CALLS[id])); };
   const BARKS = {
     finish: ['PAID IN FULL.', 'SIGN HERE. AND HERE.', 'CONSIDER THAT RETURNED TO SENDER.', 'NO TIP NECESSARY.'],
-    second: ['NOPE. NOT TONIGHT.'], climb: ['DEAD AN HOUR AND I AM DOING CARDIO.'], counter: ['TOO SLOW. STORY OF YOUR LIFE.'],
-    drum: ['I HAVE A FEW REGRETS. THAT IS NOT ONE.'], ruth: ['GOOD NIGHT, RUTH.'], josie: ['...JOSIE?']
+    second: ['NOPE. NOT TONIGHT.'], climb: ['DEAD AN HOUR AND I\'M DOING CARDIO.'], counter: ['TOO SLOW. STORY OF YOUR LIFE.'],
+    drum: ['I HAVE A FEW REGRETS. THAT\'S NOT ONE.'], ruth: ['GOOD NIGHT, RUTH.'], josie: ['...JOSIE?']
   };
   S.bark = function (id, chance) { if (chance !== undefined && Math.random() > chance) return; const l = BARKS[id]; U.bark(l[(Math.random() * l.length) | 0]); };
   const CHAPTERS = { 1: 'ELEVEN FORTY-SEVEN', 2: 'PIER 9', 3: 'THE LEDGER', 4: 'EVERYBODY PAYS' };
@@ -132,30 +134,31 @@
     { id: 'manifest', title: 'MANIFEST: FORTY CRATES', flag: 'clue_manifest', draw: () => drawManifest() },
     { id: 'hideout', title: 'JOSIE\'S WALL: "GOT OUT"', flag: 'clue_hideout', p: [27, 9.6, -36.6], l: [27, 9.2, -40] }
   ];
+  S.CLUES = CARDS.filter(c => c.flag !== 'ruth_done').length;   // Ruth's story is a card on the board, not a clue on the counter
   const DEDS = [
     { id: 'shooter', a: 'casings', b: 'ledger', title: 'VOSS PULLED THE TRIGGER', text: 'He shot me, then wrote me down like a delivery. "Collected, 11:47."' },
     { id: 'factory', a: 'bike', b: 'masks', title: 'PIER 9 MAKES HOLLOWS', text: 'Not a warehouse. A factory. People go in, masks come out.' },
     { id: 'quota', a: 'loft', b: 'ledger', title: 'MERCY NEEDS FORTY', text: 'Forty souls by Sunday, and every name gets ruled off in red.' },
     { id: 'envelope', a: 'otis', b: 'photo', title: 'IT WAS NEVER THE MONEY', text: 'Someone made sure I carried Josie\'s picture tonight. Someone else wanted it back badly enough to kill me.' },
     { id: 'stock', a: 'ruth', b: 'masks', bonus: true, title: 'RUTH WAS STOCK', text: 'Not a rent problem. Ruth was inventory, and so is half this street.' },
-    { id: 'setup', a: 'docket', b: 'otis', bonus: true, title: 'NELL SENT ME TO MEET HER', text: 'The woman at the Lethe asked for me by name, and Nell made sure I would be the one who came.' },
-    { id: 'redcoat', a: 'runner', b: 'photo', bonus: true, title: 'JOSIE IS NOT A PRISONER', text: 'The runner took orders from a woman in a red coat. The woman in the photo is wearing one.' },
-    { id: 'inside', a: 'hideout', b: 'runner', bonus: true, title: 'SHE IS WORKING AGAINST MERCY', text: 'The runner says she gives orders at Pier 9. Her wall says she has been getting Mercy\'s forty out, one by one, from the inside.' },
+    { id: 'setup', a: 'docket', b: 'otis', bonus: true, title: 'NELL SENT ME TO MEET HER', text: 'The woman at the Lethe asked for me by name, and Nell made sure I\'d be the one who came.' },
+    { id: 'redcoat', a: 'runner', b: 'photo', bonus: true, title: 'JOSIE ISN\'T A PRISONER', text: 'The runner took orders from a woman in a red coat. The woman in the photo is wearing one.' },
+    { id: 'inside', a: 'hideout', b: 'runner', bonus: true, title: 'SHE\'S WORKING AGAINST MERCY', text: 'The runner says she gives orders at Pier 9. Her wall says she\'s been getting Mercy\'s forty out, one by one, from the inside.' },
     { id: 'window', a: 'photowall', b: 'photo', bonus: true, title: 'THE WINDOW IS IN THE MERIDIAN', text: 'The arched window behind Josie is on the Meridian\'s top floor. All week she was a few hundred yards from me.' },
     { id: 'chapel', a: 'manifest', b: 'loft', bonus: true, title: 'FORTY CRATES, FORTY SOULS', text: 'Mercy wants forty by Sunday, and Sunday forty crates go to her chapel on Canal Street.' },
-    { id: 'terms', a: 'tally', b: 'photo', bonus: true, title: 'JOSIE MADE A DEAL', text: 'Eleven years ago my sister bought a second chance, and she has been paying it off ever since.' },
-    { id: 'watching', a: 'red', b: 'runner', bonus: true, title: 'SHE IS WATCHING ME WORK', text: 'The lady in red gives the orders at Pier 9, and tonight she stood on a roof and watched me take it apart.' },
+    { id: 'terms', a: 'tally', b: 'photo', bonus: true, title: 'JOSIE MADE A DEAL', text: 'Eleven years ago my sister bought a second chance, and she\'s been paying it off ever since.' },
+    { id: 'watching', a: 'red', b: 'runner', bonus: true, title: 'SHE\'S WATCHING ME WORK', text: 'The lady in red gives the orders at Pier 9, and tonight she stood on a roof and watched me take it apart.' },
     { id: 'twobooks', a: 'warning', b: 'ledger', bonus: true, title: 'TWO MEN KEEP LEDGERS', text: 'Voss kept one. Tally keeps the other. Josie only warned me about one of them.' }
   ];
-  const WRONG = ['BOTH TRUE. NEITHER HELPS.', 'NELL WOULD CALL THAT A STRETCH. NELL WOULD BE RIGHT.', 'THAT IS NOT A LEAD. THAT IS TWO THINGS NEXT TO EACH OTHER.', 'NO. AND I SAY THAT AS A MAN WHO WAS SHOT TODAY.'];
+  const WRONG = ['BOTH TRUE. NEITHER HELPS.', 'NELL WOULD CALL THAT A STRETCH. NELL WOULD BE RIGHT.', 'THAT\'S NOT A LEAD. THAT\'S TWO THINGS NEXT TO EACH OTHER.', 'NO. AND I SAY THAT AS A MAN WHO WAS SHOT TODAY.'];
   let wrongN = 0;
   S.deduce = function (a, b) {
     const d = DEDS.find(x => (x.a === a && x.b === b) || (x.a === b && x.b === a));
     if (!d) return { ok: false, text: WRONG[wrongN++ % WRONG.length] };
-    if (F['ded_' + d.id]) return { ok: false, text: 'ALREADY PINNED. I AM DEAD, NOT FORGETFUL.' };
+    if (F['ded_' + d.id]) return { ok: false, text: 'ALREADY PINNED. I\'M DEAD, NOT FORGETFUL.' };
     F['ded_' + d.id] = 1; pl.scrip += 10; save();
     const n = DEDS.filter(x => !x.bonus && F['ded_' + x.id]).length;
-    return { ok: true, text: '*' + d.title + '.* +10 SCRIP' + (n === 4 && !d.bonus ? '. THAT IS THE WHOLE SHAPE OF IT.' : '') };
+    return { ok: true, text: '*' + d.title + '.* +10 SCRIP' + (n === 4 && !d.bonus ? '. THAT\'S THE WHOLE SHAPE OF IT.' : '') };
   };
   S.boardReady = () => CARDS.filter(c => F[c.flag]).length >= 2;
   S.openBoard = function () {
@@ -239,7 +242,7 @@
     if (id === 'alley') U.toast('HOLLOWS. EMPTY SUITS WITH SOMEBODY ELSE INSIDE.', 3.5);
     if (id === 'street') startChase();
     if (id === 'yard') U.toast('THE SHUTTER IS DEAD. THERE MUST BE A *BREAKER*.', 3.5);
-    if (id === 'wh') U.toast('QUIET. THERE IS AN *OFFICE* UP THE STAIRS.', 3.5);
+    if (id === 'wh') U.toast('QUIET. THERE\'S AN *OFFICE* UP THE STAIRS.', 3.5);
     if (id === 'roof') U.toast('ONE ROOF LEFT. THE MERIDIAN.', 3);
     if (id === 'pier') U.toast('THE PIER IS CLEAR. THEY WERE GUARDING A *STRONGBOX*.', 3.5);
   }
@@ -253,7 +256,7 @@
     combo: { n: 'THE FIGHT 1 / 3', touch: 'TAP *ATTACK* THREE TIMES IN A ROW: A *COMBO*', keys: '*J* OR *CLICK* THREE TIMES IN A ROW: A *COMBO*', btn: 'bA' },
     dodge: { n: 'THE FIGHT 2 / 3', touch: 'ONE IS WINDING UP. TAP *DODGE* TO ROLL CLEAR!', keys: 'ONE IS WINDING UP. *SPACE* TO ROLL CLEAR!', btn: 'bD' },
     power: { n: 'THE FIGHT 3 / 3', touch: 'NOW YOUR POWER: TAP THE *COLOURED BUTTON*. IT USES A THIRD OF THE BAR.', keys: 'NOW YOUR POWER: PRESS *L*. IT USES A THIRD OF THE BAR.', btn: 'bP' },
-    finish: { n: 'FINISHER', touch: 'IT IS STAGGERED. GET CLOSE AND TAP *FINISH*', keys: 'IT IS STAGGERED. GET CLOSE AND PRESS *E* TO FINISH IT', btn: 'bI' },
+    finish: { n: 'FINISHER', touch: 'IT\'S STAGGERED. GET CLOSE AND TAP *FINISH*', keys: 'IT\'S STAGGERED. GET CLOSE AND PRESS *E* TO FINISH IT', btn: 'bI' },
     grab: { n: 'GRAB AND THROW', touch: 'ONE IS DOWN. TAP *GRAB*, TURN TO AIM, THEN *ATTACK* TO THROW', keys: 'ONE IS DOWN. PRESS *E* TO GRAB, TURN TO AIM, *J* TO THROW', btn: 'bI' },
     counter: { n: 'COUNTER', touch: 'TIME IS SLOW. TAP *ATTACK* NOW!', keys: 'TIME IS SLOW. *J* NOW!', btn: 'bA' }
   };
@@ -288,7 +291,7 @@
       case 'power':
         if (pl.meter < pl.cost()) pl.meter = pl.cost();
         if ((st.powers || 0) > (co.base.powers || 0) || co.t > 12 || !S.enc) { SC.combat.passive = false; F.co_fight = 1; save(); coach(null);
-          SC.after(1.2, () => U.toast('THAT IS THE BASICS. FINISHERS, THROWS AND THE REST ARE IN *HOW TO PLAY* (PAUSE).', 4)); } break;
+          SC.after(1.2, () => U.toast('THAT\'S THE BASICS. FINISHERS, THROWS AND THE REST ARE IN *HOW TO PLAY* (PAUSE).', 4)); } break;
     }
   }
   /* the first time a piece of the page matters, point at it */
@@ -308,14 +311,14 @@
     'LOOK AROUND, THEN STEP INTO THE MARK': [{ who: 'hero', text: 'The glowing ring on the ground. Tally said step into it, so I step into it.' }],
     'STEP INTO THE MARK': [{ who: 'hero', text: 'The glowing ring on the ground, back up the alley. Stand in it and decide.' }],
     'FOLLOW THE BLOOD OUT TO FERRY STREET': [{ who: 'hero', text: 'The alley opens onto Ferry Street, past the dumpsters. Just keep walking.' }],
-    'CATCH THE RUNNER BEFORE HE GETS AWAY': [{ who: 'hero', text: 'He is making for the alley and the fire escape. Cut him off, or let the power do it.' }],
-    'PIER 9 FREIGHT: OPEN THE YARD GATE': [{ who: 'nell', text: 'Pier 9\'s gate is on the north side of Ferry Street, Dez. Big sign, rusty gate. You cannot miss it. You will try.' }],
+    'CATCH THE RUNNER BEFORE HE GETS AWAY': [{ who: 'hero', text: 'He\'s making for the alley and the fire escape. Cut him off, or let the power do it.' }],
+    'PIER 9 FREIGHT: OPEN THE YARD GATE': [{ who: 'nell', text: 'Pier 9\'s gate is on the north side of Ferry Street, Dez. Big sign, rusty gate. You can\'t miss it. You\'ll try.' }],
     'SEARCH THE YARD': [{ who: 'hero', text: 'Walk into the yard. Whatever is waiting in there will come to me.' }],
     'THROW THE BREAKER TO RAISE THE SHUTTER': [{ who: 'nell', text: 'On those yards the breaker is always on the far wall. East side. Yellow box.' }],
     'GO INTO WAREHOUSE 9': [{ who: 'hero', text: 'The shutter under the big nine is up. In I go.' }],
     'SEARCH THE OFFICE UP THE STAIRS': [{ who: 'hero', text: 'Stairs up the west side of the warehouse, to the mezzanine. The office has a desk lamp on.' }],
     'TAKE THE BACK STAIRS TO THE ROOF': [{ who: 'hero', text: 'Back stairs, far corner of the mezzanine. The roof key does the door at the top.' }],
-    'CROSS THE PLANK TO THE NEXT ROOF': [{ who: 'hero', text: 'There is a plank over the gap at the north-west corner of this roof.' }],
+    'CROSS THE PLANK TO THE NEXT ROOF': [{ who: 'hero', text: 'There\'s a plank over the gap at the north-west corner of this roof.' }],
     'THE MERIDIAN ROOF. VOSS IS WAITING.': [{ who: 'nell', text: 'Scaffold bridge from that roof to the Meridian, Dez. East. Then the man in the white coat.' }]
   };
   function hints(rdt) {
@@ -339,8 +342,8 @@
     SC.after(1.1, () => {
       const f = Math.atan2(r.pos.x - pl.pos.x, r.pos.z - pl.pos.z); pl.yaw = f;
       U.say([
-        { who: 'cap', text: 'He went down hard. Under the mask was a face that had not finished being a person yet.' },
-        { who: 'runner', text: 'Key... take the key. She said you would come. She said you *always* come.' },
+        { who: 'cap', text: 'He went down hard. Under the mask was a face that hadn\'t finished being a person yet.' },
+        { who: 'runner', text: 'Key... take the key. She said you\'d come. She said you *always* come.' },
         { who: 'hero', face: 'angry', text: 'Who said?' },
         { who: 'runner', text: 'The lady in the red coat. She gives the orders at Pier 9. Not the Deacon. *Her.*' },
         { who: 'hero', face: 'shock', text: '...' },
@@ -353,10 +356,10 @@
   }
   function escaped() {
     S.runner = null; F.chase = 0; F.key = 1; save(); objective();
-    U.toast('HE IS GONE. INTO THE STAIRWELL AND AWAY.', 3);
+    U.toast('HE\'S GONE. INTO THE STAIRWELL AND AWAY.', 3);
     SC.after(1.5, () => U.radio([
       { who: 'hero', face: 'angry', text: 'Nell. I lost him. And the key with him.' },
-      { who: 'nell', text: 'Pier 9 takes deliveries from us. Their gate code is in our book. *4471.* You are welcome.' },
+      { who: 'nell', text: 'Pier 9 takes deliveries from us. Their gate code is in our book. *4471.* You\'re welcome.' },
       { who: 'hero', text: 'Since when do we deliver to Pier 9?' },
       { who: 'nell', face: 'hurt', text: '...Since a while. Go on.' }]));
     S.call('street', 9);
@@ -370,7 +373,7 @@
       { who: 'clerk', text: 'A competitor. She does not lend. She *takes*.' }] },
     { id: 'josie', label: '"Did you know about Josie?"', lines: [
       { who: 'clerk', text: 'I know every account on the books.' },
-      { who: 'hero', face: 'angry', text: 'That is not an answer.' },
+      { who: 'hero', face: 'angry', text: 'That\'s not an answer.' },
       { who: 'clerk', text: 'Your sister\'s account was opened eleven years ago, on a wet night not unlike this one. It has *never been closed*.' },
       { who: 'hero', face: 'shock', text: 'She made a deal. Like me.' },
       { who: 'clerk', text: 'Every second chance comes with terms. Miss Calloway read hers rather more carefully than you did.' }],
@@ -386,7 +389,7 @@
   function tallyMenu() {
     const left = TALLY_Q.filter(q => !F['tq_' + q.id] && (!q.when || q.when()));
     const choices = left.map(q => ({ label: q.label, fn: () => { F['tq_' + q.id] = 1; if (q.fn) q.fn(); save(); }, lines: () => q.lines.concat([tallyMenu()]) }));
-    choices.push({ label: '"That is all."', lines: [{ who: 'clerk', text: 'Then the ledger stays open, Mr. Calloway.' }] });
+    choices.push({ label: '"That\'s all."', lines: [{ who: 'clerk', text: 'Then the ledger stays open, Mr. Calloway.' }] });
     return { who: 'clerk', text: left.length ? 'You have questions. Ask them. I bill by the hour, but tonight the hour is yours.' : 'I believe you have asked me everything I am prepared to answer.', choices };
   }
   S.askTally = function (back) { F.tally_talk = 1; save(); U.say([tallyMenu()], back); };
@@ -399,15 +402,15 @@
       { who: 'nell', text: 'Dez? You went quiet on me.' },
       { who: 'hero', face: 'angry', text: 'Job 4471. "Requested courier: Calloway. Authorised: N. Szabo." *You* put me on that run, Nell.' },
       { who: 'nell', face: 'hurt', text: '...She called the dispatch line last month. Said her name was Josie. She knew things only Josie could know.' },
-      { who: 'nell', face: 'hurt', text: 'She said she could not come home. Not yet. She only wanted to *see* you. Once. From across a room.' },
-      { who: 'hero', face: 'hurt', text: 'And you did not tell me.' },
+      { who: 'nell', face: 'hurt', text: 'She said she couldn\'t come home. Not yet. She only wanted to *see* you. Once. From across a room.' },
+      { who: 'hero', face: 'hurt', text: 'And you didn\'t tell me.' },
       { who: 'nell', face: 'hurt', text: 'You spent six years tearing this city apart for her. I watched it nearly kill you. I wanted to be *sure*.', choices: [
         { label: '"You should have told me."', fn: () => { F.nell_mood = 'angry'; pl.meter = SC.T.meter; }, lines: [
-          { who: 'nell', face: 'hurt', text: 'I know. I will be sorry about it for the rest of my life. Be angry at me later. *Alive.*' }] },
+          { who: 'nell', face: 'hurt', text: 'I know. I\'ll be sorry about it for the rest of my life. Be angry at me later. *Alive.*' }] },
         { label: '"You were protecting me. You always do."', fn: () => { F.nell_mood = 'kind'; pl.hp = pl.maxHp(); }, lines: [
-          { who: 'nell', face: 'smirk', text: 'Somebody has to. You are *terrible* at it.' }] },
+          { who: 'nell', face: 'smirk', text: 'Somebody has to. You\'re *terrible* at it.' }] },
         { label: '"What else did she say? Exactly."', fn: () => { F.nell_mood = 'ask'; F.clue_warning = 1; pl.echoes++; }, lines: [
-          { who: 'nell', text: 'That you would be in danger the moment she reached out. And one more thing. I wrote it down.' },
+          { who: 'nell', text: 'That you\'d be in danger the moment she reached out. And one more thing. I wrote it down.' },
           { who: 'nell', text: '"Tell him not to trust the man with the ledger."' },
           { who: 'hero', face: 'shock', text: '...Which one?' }] }] }], () => {
       pl.control = true; save(); boardTip();
@@ -458,7 +461,7 @@
     }
   };
   const echoOffice = {
-    post: [{ who: 'hero', face: 'angry', text: 'So that is who holds the pen. *Mother Mercy.*' }],
+    post: [{ who: 'hero', face: 'angry', text: 'So that\'s who holds the pen. *Mother Mercy.*' }],
     play(done) {
       U.showHud(false); pl.place(-26.3, 4, -9.2, Math.atan2(-2.7, -1)); pl.setState('scripted'); pl.script = t => P.idle(t); pl.scriptRate = 8;
       SC.echo.play({
@@ -469,7 +472,7 @@
           mercy: [[0, -29.6, 4, -16.8, null, lt => P.run(lt * 5, 0.25)], [2.4, -28.4, 4, -10.95, -0.83, lt => P.mercy(lt)], [3.4, -28.4, 4, -10.95, -0.83, P.mercyTouch]]
         },
         events: [[3.0, () => U.say([
-          { who: 'mercy', text: 'Forty by Sunday, Deacon. The Long Night is patient. *I am not.*' },
+          { who: 'mercy', text: 'Forty by Sunday, Deacon. The Long Night is patient. *I\'m not.*' },
           { who: 'voss', text: 'The courier saw the masks at Pier 9.' },
           { who: 'mercy', text: 'Then close his account. *Personally.*' }], () => SC.echo.finish())]],
         cam: [v3(-24.0, 5.35, -6.2), v3(-28.6, 5.0, -10.6), v3(-24.5, 5.25, -6.9), v3(-28.6, 5.05, -10.6), 42]
@@ -556,10 +559,10 @@
     const e = SC.spawnEnemy('boss', 22, 11, -34, ENC.boss); e.state = 'wait'; e.model.group.scale.set(1, 1, 1); e.yaw = -Math.PI / 2; S.bossE = e;
     pl.yaw = Math.PI / 2;
     cam.move(v3(26.5, 12.1, -31.5), v3(22, 12.9, -34), v3(18.6, 11.9, -32.2), v3(22, 12.6, -34), 4.5, 40);
-    const lines = again ? [{ who: 'voss', text: 'Back again, Calloway? *Death* does not seem to stick to you.' }, { who: 'hero', face: 'angry', text: 'Neither do you. Let us fix one of those.' }] : [
+    const lines = again ? [{ who: 'voss', text: 'Back again, Calloway? *Death* doesn\'t seem to stick to you.' }, { who: 'hero', face: 'angry', text: 'Neither do you. Let\'s fix one of those.' }] : [
       { who: 'voss', text: 'Calloway. I put *three* in you myself. I counted.' },
       { who: 'hero', face: 'angry', text: 'Count again.' },
-      { who: 'voss', text: 'Mother Mercy pays me by the soul. For yours, I think she will pay *twice*.' },
+      { who: 'voss', text: 'Mother Mercy pays me by the soul. For yours, I think she\'ll pay *twice*.' },
       { who: 'hero', face: 'smirk', text: 'Then come and collect, Deacon.' }];
     run([0.8, n => U.say(lines, n), n => { SC.emit('letterbox', false); pl.setState('idle'); pl.control = true; cam.endCine(0.8); U.showHud(true); e.state = 'chase'; e.st = 0; e.cool = 1.2;
       S.enc = ENC.boss; ENC.boss.wave = 0; ENC.boss.wait = 0; U.boss(e, 'DEACON VOSS'); objective(); S.duel = {};
@@ -573,12 +576,12 @@
     cam.move(c0, l0, c0.clone().addScaledVector(r, 1.2).setY(c0.y + 0.4), l0, 9, 42);
     run([0.6, n => U.say([
         { who: 'cap', text: 'He came apart like wet newspaper. What was left of him said one thing.' },
-        { who: 'voss', text: 'She has... the whole city on her books. You are a *rounding error*.' },
+        { who: 'voss', text: 'She has... the whole city on her books. You\'re a *rounding error*.' },
         { who: 'clerk', text: 'A name, Mr. Calloway. As agreed.' },
         { who: 'hero', face: 'angry', text: '*Mother Mercy.*' },
         { who: 'clerk', text: 'Then the ledger stays open. You have until dawn. Do try not to die a second time.' }].concat(
-        F.nell_mood === 'angry' ? [{ who: 'nell', text: 'Dez? Are you there?' }, { who: 'hero', text: 'I am here. We are going to have a long talk, Nell.' }, { who: 'nell', face: 'hurt', text: 'I know.' }] :
-        F.nell_mood === 'kind' ? [{ who: 'nell', text: 'Dez? Tell me you are breathing.' }, { who: 'hero', face: 'smirk', text: 'Not technically. Put the kettle on.' }, { who: 'nell', text: 'It is one in the morning.' }, { who: 'hero', text: 'Then put it on anyway.' }] :
+        F.nell_mood === 'angry' ? [{ who: 'nell', text: 'Dez? Are you there?' }, { who: 'hero', text: 'I\'m here. We\'re going to have a long talk, Nell.' }, { who: 'nell', face: 'hurt', text: 'I know.' }] :
+        F.nell_mood === 'kind' ? [{ who: 'nell', text: 'Dez? Tell me you\'re breathing.' }, { who: 'hero', face: 'smirk', text: 'Not technically. Put the kettle on.' }, { who: 'nell', text: 'It\'s one in the morning.' }, { who: 'hero', text: 'Then put it on anyway.' }] :
         F.nell_mood === 'ask' ? [{ who: 'cap', text: 'Tally tipped his hat and wrote something down. A man with a ledger. I had met two of them tonight, and I had only killed one.' }] :
         [{ who: 'nell', text: 'Dez?' }, { who: 'hero', text: 'Still here. Somehow.' }], [
         ...(F.tally_josie ? [{ who: 'cap', text: 'Somewhere out there my sister was paying off a second chance of her own. I meant to find out what it was costing her.' }] : []),
@@ -604,7 +607,7 @@
     G.amb.intensity = sv.amb; G.scene.remove(jo.group); G.scene.remove(me.group);
     U.page({ cols: '1fr 1fr', rows: '1fr', panels: [
       { img: a, area: '1 / 1 / 2 / 2', cap: 'ACROSS THE ALLEY. THE SAME NIGHT.', cap2: '"YOUR BROTHER IS VERY HARD TO KILL, JOSEPHINE."', cap2Cls: 'w' },
-      { img: b, area: '1 / 2 / 2 / 3', cap: '"I KNOW."', capCls: 'w', cap2: '"I AM COUNTING ON IT."', cap2Cls: 'w', fx: '?!' }
+      { img: b, area: '1 / 2 / 2 / 3', cap: '"I KNOW."', capCls: 'w', cap2: '"I\'M COUNTING ON IT."', cap2Cls: 'w', fx: '?!' }
     ] }, done);
   }
 
@@ -613,7 +616,7 @@
   /* ---------- set up interactables and markers ---------- */
   S.init = function () {
     clerk = S.clerk = SC.makeHumanoid('clerk'); G.scene.add(clerk.group); clerk.group.visible = false;
-    W.dyn.push(t => { if (clerk.group.visible) clerk.anim.apply(P.clerk(t), 6, 0.016); });
+    W.dyn.push(t => { if (clerk.group.visible) { clerk.anim.lookAt(pl.pos.x, pl.pos.y + 1.6, pl.pos.z, 0.8); clerk.anim.apply(P.clerk(t), 6, 0.016); } });
     pl.model.setGlow(0xf6f2e6, '#f6f2e6');
     // crossings: a turning mark on the ground
     Object.keys(CROSS).forEach(id => {
@@ -627,7 +630,7 @@
       { who: 'hero', face: 'hurt', text: 'Close range. Somebody stood right here and *took their time*.' }], null, echoAlley) });
     W.addInteract({ id: 'bike', x: 9.2, y: 0, z: 13.7, fx: 9.3, fz: 15, r: 2.2, label: 'LOOK', marker: 'clue', mh: 1.4, when: () => F.e_alley && !F.clue_bike, act: clue('bike', [
       { who: 'cap', text: 'My bike. My satchel, slit open and empty. The Parish payroll is gone.' },
-      { who: 'hero', text: 'There is a freight tag in the spokes. *PIER 9.* They did not even bother to hide it.' }]) });
+      { who: 'hero', text: 'There\'s a freight tag in the spokes. *PIER 9.* They didn\'t even bother to hide it.' }]) });
     W.addInteract({ id: 'photo', x: -19.6, y: 0, z: 0.5, fx: -20.6, fz: 0.6, r: 1.9, label: 'LOOK', marker: 'clue', mh: 2.2, when: () => F.e_wh && !F.clue_photo, act: clue('photo', [
       { who: 'cap', text: 'Dumped on a crate like trash: my satchel. Everything gone but one envelope, torn open.' },
       { who: 'cap', text: 'Inside, a photograph. A woman at a window, looking out at the river. On the back, in pencil: a date. *Last Thursday.*' },
@@ -636,12 +639,12 @@
       { who: 'hero', face: 'angry', text: 'Last Thursday. She was *alive* last Thursday.' }], () => S.call('photo', 1.5)) });
     W.addInteract({ id: 'masks', x: 21, y: 0, z: -16.3, fx: 21, fz: -18.4, r: 2.2, label: 'LOOK', marker: 'clue', mh: 1.6, when: () => F.e_yard && !F.clue_masks, act: clue('masks', [
       { who: 'cap', text: 'The container is full of crates. The crates are full of white masks, packed in straw like eggs.' },
-      { who: 'hero', face: 'shock', text: 'They are not hiring muscle. They are *hollowing people out* and wearing what is left.' }], () => S.call('masks', 1.5)) });
+      { who: 'hero', face: 'shock', text: 'They\'re not hiring muscle. They\'re *hollowing people out* and wearing what\'s left.' }], () => S.call('masks', 1.5)) });
     W.addInteract({ id: 'ledger', x: -27.2, y: 4, z: -8.7, fx: -29, fz: -8.7, r: 2.1, label: 'SEARCH', marker: 'clue', mh: 1.8, when: () => F.e_wh && !F.ledger, act: clue('ledger', [
       { who: 'cap', text: 'A ledger under the desk lamp. Columns of names, each one ruled out in red.' },
       { who: 'hero', face: 'angry', text: 'D. CALLOWAY. Last line. Signed off by *Deacon Voss*, "collected, 11:47".' },
       { who: 'cap', text: 'Clipped to the page: a key marked ROOF, and a note. "Bring the book to the Meridian."' },
-      { who: 'cap', text: 'The ink on the last line is still wet. The room has not let go of who wrote it.' }], () => { setFlag('ledger'); U.toast('*ROOF KEY* TAKEN. THE BACK STAIRS GO UP.', 3.5); }, echoOffice) });
+      { who: 'cap', text: 'The ink on the last line is still wet. The room hasn\'t let go of who wrote it.' }], () => { setFlag('ledger'); U.toast('*ROOF KEY* TAKEN. THE BACK STAIRS GO UP.', 3.5); }, echoOffice) });
     W.addInteract({ id: 'loft', x: -27.8, y: 9, z: -26.7, fx: -29.7, fz: -26.7, r: 2.1, label: 'LOOK', marker: 'clue', mh: 1.8, when: () => !F.clue_loft, act: clue('loft', [
       { who: 'cap', text: 'A pigeon loft with no pigeons. Somebody has been using it as a letterbox.' },
       { who: 'hero', text: '"Mercy wants forty by Sunday." Forty what? ...Forty *of us*.' }]) });
@@ -660,30 +663,33 @@
     W.dyn.push((t, dt) => {
       const on = !!F.e_alley; otis.group.visible = on; otisBox.on = on; if (!on) return;
       const d = SC.dist2(pl.pos.x, pl.pos.z, -2.75, 27.6); if (d < 6 && pl.pos.y < 2 && pl.pos.x > -3.5) otis.yaw = SC.dampAng(otis.yaw, Math.atan2(pl.pos.x + 2.75, pl.pos.z - 27.6), 3, dt);
-      otis.group.rotation.y = otis.yaw; otis.anim.apply(P.barkeep(t), 6, Math.max(dt, 0.0001)); otis.face(S.otisFace || 'neutral');
+      otis.group.rotation.y = otis.yaw; if (SC.dist2(pl.pos.x, pl.pos.z, otis.group.position.x, otis.group.position.z) < 9) otis.anim.lookAt(pl.pos.x, pl.pos.y + 1.6, pl.pos.z, 1); otis.anim.apply(P.barkeep(t), 6, Math.max(dt, 0.0001)); otis.face(S.otisFace || 'neutral');
+      // the living breathe out steam in this cold. Dez, you will notice, does not.
+      otis.br = (otis.br || 0) - dt; if (otis.br < 0 && d < 16) { otis.br = 3.4; const hp = otis.bones.head.getWorldPosition(v3()); hp.x += Math.sin(otis.yaw) * 0.22; hp.z += Math.cos(otis.yaw) * 0.22; hp.y -= 0.02;
+        G.fx.spawn({ tex: G.tex.puff, pos: hp, size: 0.12, grow: 0.42, life: 1.3, color: 0xdfe8ff, alpha: 0.5, vel: v3(Math.sin(otis.yaw) * 0.25, 0.22, Math.cos(otis.yaw) * 0.25), hold: 0.2 }); }
     });
     const otisBox = W.solid(-3.5, 27.2, -2.3, 28.0, 0, 1.9, { cam: false }); // beside the door, and right up to the wall: no gap to get caught in
     const tail = [
       { who: 'otis', text: 'A woman. Came in at half past eleven, asked which courier runs the Parish job. Asked for you *by name*.' },
-      { who: 'otis', text: 'Left an envelope for you to carry. Did not drink. Paid anyway, which in this bar makes you a saint.' },
+      { who: 'otis', text: 'Left an envelope for you to carry. Didn\'t drink. Paid anyway, which in this bar makes you a saint.' },
       { who: 'hero', text: 'What did she look like?' },
       { who: 'otis', face: 'shock', text: 'Dark hair. Older than she wanted to be. And Dez... *she had your eyes.*' }];
     W.addInteract({ id: 'otis', x: -2.0, y: 0, z: 27.6, fx: -2.75, fz: 27.6, r: 1.8, label: 'TALK', marker: 'clue', mh: 2.4, when: () => F.e_alley && !F.clue_otis, act: clue('otis', [
       { who: 'otis', text: 'Dez Calloway. Somebody said you got shot in my alley.' },
       { who: 'hero', text: 'Somebody exaggerated. I got shot *near* your alley.' },
       { who: 'otis', text: 'You look like hell.' },
-      { who: 'hero', face: 'smirk', text: 'I have been. It is overrated.' },
+      { who: 'hero', face: 'smirk', text: 'I\'ve been. It\'s overrated.' },
       { who: 'hero', text: 'The Parish envelope, Otis. Who handed it off tonight?' },
-      { who: 'otis', face: 'angry', text: 'I pour drinks. I do not keep a guest book.', choices: [
+      { who: 'otis', face: 'angry', text: 'I pour drinks. I don\'t keep a guest book.', choices: [
         { label: 'Joke: "You remember every tab since 1971. You remember her."', lines: [
-          { who: 'otis', face: 'smirk', text: '...Ha. Fine. Since you are dead and all. *Dead men drink free.*' }].concat(tail), fn: () => { S.otisFace = 'smirk'; pl.heal(40); SC.audio.sfx('glass'); } },
+          { who: 'otis', face: 'smirk', text: '...Ha. Fine. Since you\'re dead and all. *Dead men drink free.*' }].concat(tail), fn: () => { S.otisFace = 'smirk'; pl.heal(40); SC.audio.sfx('glass'); } },
         { label: 'Lean on him: "Two Hollows just tried to eat me outside your door. Talk."', lines: [
-          { who: 'otis', face: 'shock', text: 'Easy. Easy. I have got a family and a bad back.' }].concat(tail), fn: () => { S.otisFace = 'shock'; } },
+          { who: 'otis', face: 'shock', text: 'Easy. Easy. I\'ve got a family and a bad back.' }].concat(tail), fn: () => { S.otisFace = 'shock'; } },
         { label: 'Pay him: slide over 10 scrip', when: () => pl.scrip >= 10, lines: [
           { who: 'otis', text: 'Funny money. Spends fine, though.' }].concat(tail, [{ who: 'otis', text: 'One more thing, on the house. She walked toward Pier 9 when she left. Not away from it.' }]),
           fn: () => { pl.scrip -= 10; S.otisFace = 'neutral'; pl.gain(40); } }] }], () => S.call('otis', 1)) });
     W.addInteract({ id: 'otis2', x: -2.0, y: 0, z: 27.6, fx: -2.75, fz: 27.6, r: 1.8, label: 'TALK', when: () => F.clue_otis, act: () => {
-      U.say([{ who: 'otis', face: 'smirk', text: SC.pick(['Go find her, Dez. I will keep your stool warm.', 'You are still dead, right? Because you are still dripping on my step.', 'Tab is open. It is always open. That is the problem with you Calloways.']) }]); } });
+      U.say([{ who: 'otis', face: 'smirk', text: SC.pick(['Go find her, Dez. I\'ll keep your stool warm.', 'You\'re still dead, right? Because you\'re still dripping on my step.', 'Tab is open. It\'s always open. That\'s the problem with you Calloways.']) }]); } });
     // a woman in a red coat on the warehouse roof, watching the yard. Look at her and she is gone.
     const red = S.red = SC.makeHumanoid('josie'); G.scene.add(red.group); red.group.visible = false; red.k = 0;
     const RED = { x: 5.82, y: 9.15, z: -6.5 }; // on the parapet itself, against the sky
@@ -704,7 +710,7 @@
       }
     });
     function watched() {
-      F.seen_red = 1; F.clue_red = 1; pl.echoes++; save(); red.staged = true;
+      F.seen_red = 1; F.clue_red = 1; pl.echoes++; save(); red.staged = true; SC.after(0.9, () => G.lightning());
       pl.control = false; pl.vel.set(0, 0, 0); pl.setState('scripted'); pl.script = t => P.idle(t); pl.scriptRate = 8; pl.faceOverride = 'shock';
       pl.yaw = Math.atan2(RED.x - pl.pos.x, RED.z - pl.pos.z); U.showHud(false);
       const b = v3(Math.sin(pl.yaw), 0, Math.cos(pl.yaw)), side = v3(-b.z, 0, b.x);
@@ -717,7 +723,7 @@
     }
     // Mags, at her booth in the Lethe since before Dez could walk
     const mags = S.mags = SC.makeHumanoid('mags'); G.scene.add(mags.group); mags.group.position.set(-15.2, 0, 21.95); mags.group.rotation.y = Math.PI;
-    W.dyn.push((t, dt) => { if (G.camera.position.distanceToSquared(mags.group.position) < 900) mags.anim.apply(P.seated(t), 6, Math.max(dt, 0.0001)); mags.face(S.magsFace || 'neutral'); });
+    W.dyn.push((t, dt) => { if (G.camera.position.distanceToSquared(mags.group.position) < 900) { if (SC.dist2(pl.pos.x, pl.pos.z, -15.2, 21.95) < 6) mags.anim.lookAt(pl.pos.x, pl.pos.y + 1.6, pl.pos.z, 1); mags.anim.apply(P.seated(t), 6, Math.max(dt, 0.0001)); } mags.face(S.magsFace || 'neutral'); });
     const MAGS_Q = [
       { id: 'street', label: '"How long have you been coming here, Mags?"', lines: [
         { who: 'mags', text: 'Since Halloran was a good street. Then the cannery closed, then the ferry stopped, then the *people* did.' },
@@ -727,30 +733,30 @@
         { who: 'mags', text: 'Same window, every night. Somebody up there likes to look at the river.' }], fn: () => { F.mags_meridian = 1; } },
       { id: 'mercy', label: '"Ever heard of Mother Mercy?"', lines: [
         { who: 'mags', face: 'hurt', text: 'Runs a soup kitchen on Canal. The Long Night Chapel. Hot food and a hymn.' },
-        { who: 'mags', face: 'hurt', text: 'Folks go in hungry and come out *quiet*. My nephew went in in March. He still comes by. He does not say much.' }] },
+        { who: 'mags', face: 'hurt', text: 'Folks go in hungry and come out *quiet*. My nephew went in in March. He still comes by. He doesn\'t say much.' }] },
       { id: 'josie', label: '"Do you remember Josie?"', lines: [
         { who: 'mags', face: 'smirk', text: 'Your sister? Sharp kid, sharper tongue. She did her homework in this booth while your father did his drinking at the bar.' },
-        { who: 'mags', text: 'I always thought she would be the one of you who got out. Maybe she did. Getting out is not the same as getting away.' }] }
+        { who: 'mags', text: 'I always thought she\'d be the one of you who got out. Maybe she did. Getting out isn\'t the same as getting away.' }] }
     ];
     const magsMenu = () => {
       const left = MAGS_Q.filter(q => !F['mq_' + q.id]);
       const choices = left.map(q => ({ label: q.label, fn: () => { F['mq_' + q.id] = 1; if (q.fn) q.fn(); save(); }, lines: () => q.lines.concat([magsMenu()]) }));
-      choices.push({ label: '"Look after yourself, Mags."', lines: [{ who: 'mags', face: 'smirk', text: 'At my age, sweetheart, that is the only thing I do.' }] });
+      choices.push({ label: '"Look after yourself, Mags."', lines: [{ who: 'mags', face: 'smirk', text: 'At my age, sweetheart, that\'s the only thing I do.' }] });
       return { who: 'mags', text: left.length < MAGS_Q.length ? 'Something else on your mind?' : 'Dez Calloway. You look like your father did on a Friday. Sit down before you fall down.', choices };
     };
     W.addInteract({ id: 'mags', x: -13.5, y: 0, z: 21.9, fx: -15.2, fz: 21.95, r: 1.7, label: 'TALK', marker: MAGS_Q.length ? 'clue' : null, mh: 1.6, when: () => !MAGS_Q.every(q => F['mq_' + q.id]), act: () => {
       pl.control = false; pl.vel.set(0, 0, 0); S.magsFace = 'smirk'; U.say([magsMenu()], () => { pl.control = true; S.magsFace = 'neutral'; }); } });
     W.addInteract({ id: 'mags2', x: -13.5, y: 0, z: 21.9, fx: -15.2, fz: 21.95, r: 1.7, label: 'TALK', when: () => MAGS_Q.every(q => F['mq_' + q.id]), act: () => {
-      U.say([{ who: 'mags', text: SC.pick(['Go on. Whatever you are doing, do it before dawn. Nothing good happens on this street after dawn either, but at least you can see it coming.', 'Tell Otis the ice is melting in my glass. He will know what I mean.']) }]); } });
+      U.say([{ who: 'mags', text: SC.pick(['Go on. Whatever you\'re doing, do it before dawn. Nothing good happens on this street after dawn either, but at least you can see it coming.', 'Tell Otis the ice is melting in my glass. He\'ll know what I mean.']) }]); } });
     // the jukebox, which knows one song
     W.addInteract({ id: 'juke', x: -16.3, y: 0, z: 22.5, fx: -17.5, fz: 22.5, r: 1.4, label: 'PLAY', act: () => {
-      SC.audio.juke(); if (!F.juke) { F.juke = 1; U.toast('THE JUKEBOX KNOWS ONE SONG. IT IS NOT A GOOD SONG.', 3); SC.after(1.4, () => U.bark('DAD PLAYED THIS EVERY FRIDAY. EVERY. FRIDAY.', 3)); } } });
+      SC.audio.juke(); if (!F.juke) { F.juke = 1; U.toast('THE JUKEBOX KNOWS ONE SONG. IT\'S NOT A GOOD SONG.', 3); SC.after(1.4, () => U.bark('DAD PLAYED THIS EVERY FRIDAY. EVERY. FRIDAY.', 3)); } } });
     // thirty years of regulars behind glass
     const photoLine = { who: 'hero', face: 'shock', text: '...Arched windows. *The same as the one behind Josie in the photo.*' };
     const wallLines = [
       { who: 'cap', text: 'Thirty years of regulars, curling behind glass.' },
       { who: 'hero', text: 'Dad. Third stool from the end, every Friday, until his liver filed a complaint.' },
-      { who: 'hero', face: 'hurt', text: 'And Josie and me, sitting on the bar, the night she turned sixteen. Otis took it. She is laughing at something I said. I do not remember what.' },
+      { who: 'hero', face: 'hurt', text: 'And Josie and me, sitting on the bar, the night she turned sixteen. Otis took it. She\'s laughing at something I said. I don\'t remember what.' },
       { who: 'cap', text: 'At the edge of the frame: the Meridian, the year it opened. A row of arched windows on the top floor.' }];
     W.addInteract({ id: 'photowall', x: -16.4, y: 0, z: 25.6, fx: -17.8, fz: 25.6, r: 1.6, label: 'LOOK', marker: 'clue', mh: 2.4, when: () => !F.clue_photowall,
       act: it => clue('photowall', wallLines.concat(F.clue_photo ? [photoLine] : []), () => { if (F.clue_photo) U.toast('THE WINDOW IN THE PHOTO. *TRY THE CASE BOARD.*', 3); })(it) });
@@ -759,7 +765,7 @@
       F.safe = 1; pl.scrip += 30; save(); SC.audio.sfx('coin');
       U.say([{ who: 'cap', text: 'Otis\'s safe. The combination is written inside a matchbook on top of it. Of course it is.' },
         { who: 'cap', text: 'Inside: the night\'s takings in scrip, and a betting slip eleven years old with my father\'s name on it. He lost.' },
-        { who: 'hero', face: 'smirk', text: 'I will call it a loan, Otis.' }], () => U.toast('*+30 SCRIP*', 2)); } });
+        { who: 'hero', face: 'smirk', text: 'I\'ll call it a loan, Otis.' }], () => U.toast('*+30 SCRIP*', 2)); } });
     // Ruth's shop on Ferry Street
     W.addInteract({ id: 'ruthshop', x: -30, y: 0.15, z: 16.6, fx: -30, fz: 18, r: 2.2, label: 'LOOK', act: () => {
       U.say(F.ruth_done ? [{ who: 'cap', text: '"R. Okafor, Alterations." The boards are still up. Somebody has left a bunch of flowers against the door.' }, { who: 'hero', text: 'Good night, Ruth.' }]
@@ -767,14 +773,14 @@
           : [{ who: 'cap', text: '"R. Okafor, Alterations. Closed until further notice." Boarded up from the inside, which is a strange way to close a shop.' }]); } });
     // Josie's room, on the Meridian's top floor
     W.addInteract({ id: 'hideout', x: 27, y: 7.6, z: -38.5, fx: 27, fz: -40, r: 1.9, label: 'LOOK', marker: 'clue', mh: 2.4, when: () => !F.clue_hideout, act: clue('hideout', [
-      { who: 'cap', text: 'A wall of names. Forty of them, pinned up with string, the way I would have done it.' },
+      { who: 'cap', text: 'A wall of names. Forty of them, pinned up with string, the way I\'d have done it.' },
       { who: 'cap', text: 'Most have a red line through them. Next to the lines, in Josie\'s handwriting: *GOT OUT. GOT OUT. MOVED TO HER SISTER\'S. GOT OUT.*' },
-      { who: 'hero', face: 'shock', text: 'She is not collecting them for Mercy. She is getting them *out*. One at a time, from the inside.' },
+      { who: 'hero', face: 'shock', text: 'She\'s not collecting them for Mercy. She\'s getting them *out*. One at a time, from the inside.' },
       { who: 'hero', face: 'hurt', text: 'Ruth Okafor has no line through her. Neither do I.' }]) });
     W.addInteract({ id: 'radio', x: 23.9, y: 7.6, z: -27.5, fx: 22.6, fz: -27.5, r: 1.6, label: 'LISTEN', when: () => !F.radio_heard, act: () => {
       F.radio_heard = 1; save(); SC.audio.sfx('static'); pl.control = false;
       U.say([{ who: 'cap', text: 'A shortwave set, tuned low. Ninth Street Couriers, night dispatch. Nell, reading out the jobs.' },
-        { who: 'hero', face: 'hurt', text: 'She has been listening to my runs. Every address, every night.' },
+        { who: 'hero', face: 'hurt', text: 'She\'s been listening to my runs. Every address, every night.' },
         { who: 'hero', face: 'hurt', text: 'Eleven years without a phone call, and she was listening the whole time.' }], () => { pl.control = true; }); } });
     W.addInteract({ id: 'chair', x: 29.0, y: 7.6, z: -33, fx: 31.6, fz: -33, r: 1.4, label: 'SIT', when: () => !F.echo_josie, act: () => {
       F.echo_josie = 1; save(); pl.control = false; U.showHud(false);
@@ -795,7 +801,7 @@
     W.addInteract({ id: 'strongbox', x: 64.3, y: 0, z: 9.3, fx: 64.3, fz: 8, r: 1.6, label: 'OPEN', marker: 'clue', mh: 1.4, when: () => F.e_pier && !F.clue_manifest, act: clue('manifest', [
       { who: 'cap', text: 'A strongbox, chained to the pier. Inside: scrip, a lot of it, and a shipping manifest wrapped in oilcloth.' },
       { who: 'cap', text: '*Long Night Holdings.* Forty crates, marked "perishable". Pier 9 to the Long Night Chapel, Canal Street. *Sunday.*' },
-      { who: 'hero', face: 'angry', text: 'Forty crates. Forty by Sunday. They are not shipping masks. They are shipping *people*.' }], () => { pl.scrip += 40; U.toast('*+40 SCRIP*', 2); }) });
+      { who: 'hero', face: 'angry', text: 'Forty crates. Forty by Sunday. They\'re not shipping masks. They\'re shipping *people*.' }], () => { pl.scrip += 40; U.toast('*+40 SCRIP*', 2); }) });
     // ladders
     Object.keys(W.ladders).forEach(id => {
       const L = W.ladders[id], ok = id === 'yard' ? () => F.gate : id === 'loft' ? () => F.e_yard : () => F.intro;
@@ -815,13 +821,13 @@
       ruth.group.visible = true;
       const d = SC.dist2(pl.pos.x, pl.pos.z, RP.x, RP.z);
       if (d < 7 && Math.abs(pl.pos.y - RP.y) < 2) ruth.yaw = SC.dampAng(ruth.yaw, Math.atan2(pl.pos.x - RP.x, pl.pos.z - RP.z), 3, dt);
-      ruth.group.rotation.y = ruth.yaw; ruth.anim.apply(P.ruth(t), 6, Math.max(dt, 0.0001));
+      ruth.group.rotation.y = ruth.yaw; if (d < 9) ruth.anim.lookAt(pl.pos.x, pl.pos.y + 1.6, pl.pos.z, 0.9); ruth.anim.apply(P.ruth(t), 6, Math.max(dt, 0.0001));
       if (ruth.rising) { ruth.up += dt; ruth.group.position.y = RP.y + ruth.up * ruth.up * 0.6; ruth.fade(Math.max(0, 1 - ruth.up / 2.6)); if (ruth.up > 2.6) { ruth.rising = false; ruth.group.visible = false; } }
     });
     const ruthSays = {
       meet: [
         { who: 'ruth', face: 'hurt', text: 'You can see me? Nobody sees me. I hang the washing every night and nobody looks up.' },
-        { who: 'hero', text: 'I see you fine. I am not exactly alive myself.' },
+        { who: 'hero', text: 'I see you fine. I\'m not exactly alive myself.' },
         { who: 'ruth', text: 'Ruth Okafor. I took in sewing. A man in a white coat came about the rent last Tuesday, and then I was up here.' },
         { who: 'ruth', face: 'hurt', text: 'He took my locket. Ezra\'s picture. I heard them say the boxes go to *Pier 9*, up on the containers.' }],
       again: [{ who: 'ruth', face: 'hurt', text: 'The containers at Pier 9, courier. Up top. Please.' }],
@@ -835,7 +841,7 @@
     W.addInteract({ id: 'ruth2', x: RP.x, y: RP.y, z: RP.z, r: 2.4, label: 'TALK', when: () => F.ruth_met && !F.locket && !F.ruth_done, act: talkRuth });
     function talkRuth() {
       pl.control = false; pl.vel.set(0, 0, 0);
-      const lines = !F.ruth_met ? ruthSays.meet.concat(F.locket ? [{ who: 'hero', text: 'A gold locket, sailor in the picture? I have it here.' }] : [{ who: 'hero', text: 'Pier 9. I am headed that way.' }]) : [];
+      const lines = !F.ruth_met ? ruthSays.meet.concat(F.locket ? [{ who: 'hero', text: 'A gold locket, sailor in the picture? I have it here.' }] : [{ who: 'hero', text: 'Pier 9. I\'m headed that way.' }]) : [];
       const giving = !!F.locket;
       U.say(F.ruth_met ? (giving ? ruthSays.give : ruthSays.again) : (giving ? lines.concat(ruthSays.give.slice(1)) : lines), () => {
         pl.control = true; F.ruth_met = 1;
@@ -863,14 +869,14 @@
     SC.on('dead', () => SC.after(1.7, () => U.dead(S.load)));
     SC.on('kill', e => { if (e.kind === 'boss') S.bossDown = true; });
     SC.on('finisherEnd', e => { if (e.kind === 'boss') ending(e); });
-    const vossSays = (e, a, b) => U.barks([{ text: a, who: e, dur: 2.2 }, { text: b, dur: 2.2 }]);
-    SC.on('bossPhase', e => SC.after(1.6, () => vossSays(e, 'YOU ARE NOT EVEN SUPPOSED TO BE UPRIGHT.', 'I GET THAT A LOT.')));
+    const vossSays = (e, a, b) => { e.tipT = 1.4; U.barks([{ text: a, who: e, dur: 2.2 }, { text: b, dur: 2.2 }]); };
+    SC.on('bossPhase', e => SC.after(1.6, () => vossSays(e, 'YOU\'RE NOT EVEN SUPPOSED TO BE UPRIGHT.', 'I GET THAT A LOT.')));
     S.vossSays = vossSays;
     SC.on('bossTick', e => {
       if (!S.duel) S.duel = {};
-      if (!S.duel.low && e.hp < e.maxHp * 0.25 && e.hp > 0) { S.duel.low = 1; vossSays(e, 'SHE WILL ONLY WRITE YOU DOWN AGAIN.', 'THEN SHE NEEDS A BIGGER PEN.'); }
+      if (!S.duel.low && e.hp < e.maxHp * 0.25 && e.hp > 0) { S.duel.low = 1; vossSays(e, 'SHE\'LL ONLY WRITE YOU DOWN AGAIN.', 'THEN SHE NEEDS A BIGGER PEN.'); }
     });
-    SC.on('bossPhase', e => { SC.spawnEnemy('hollow', e.pos.x + 3, 11, e.pos.z + 3, ENC.boss); SC.spawnEnemy('hollow', e.pos.x - 3, 11, e.pos.z - 3, ENC.boss); U.toast('"UP! ALL OF YOU! HE IS ONE DEAD MAN!"', 2.6); });
+    SC.on('bossPhase', e => { SC.spawnEnemy('hollow', e.pos.x + 3, 11, e.pos.z + 3, ENC.boss); SC.spawnEnemy('hollow', e.pos.x - 3, 11, e.pos.z - 3, ENC.boss); U.toast('"UP! ALL OF YOU! HE\'S ONE DEAD MAN!"', 2.6); });
   };
 
   /* ---------- flow ---------- */

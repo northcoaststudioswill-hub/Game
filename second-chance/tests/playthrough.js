@@ -50,7 +50,7 @@ const path = require('path');
         else stick(dx / d, dzz / d);
         B.step(1);
       }
-      I.script = null; if (SC.story.enc) B.log.push('FIGHT TIMEOUT ' + SC.story.enc.id + ' enemies ' + SC.enemies.map(e => e.kind + ':' + e.state + ':' + Math.round(e.hp) + '@' + e.pos.x.toFixed(1) + ',' + e.pos.y.toFixed(1) + ',' + e.pos.z.toFixed(1)).join(' ') + ' player@' + pl.pos.x.toFixed(1) + ',' + pl.pos.y.toFixed(1) + ',' + pl.pos.z.toFixed(1) + ' ' + pl.state);
+      I.script = null; if (SC.story.enc) B.log.push('FIGHT TIMEOUT ' + SC.story.enc.id + ' enemies ' + SC.enemies.map(e => e.kind + ':' + e.state + ':' + Math.round(e.hp) + '@' + e.pos.x.toFixed(1) + ',' + e.pos.y.toFixed(1) + ',' + e.pos.z.toFixed(1)).join(' ') + ' player@' + pl.pos.x.toFixed(1) + ',' + pl.pos.y.toFixed(1) + ',' + pl.pos.z.toFixed(1) + ' ' + pl.state + ' st=' + pl.st.toFixed(2) + ' time=' + JSON.stringify(SC.time) + ' freeze=' + U.freeze + ' cfreeze=' + (SC.combat.freeze ? SC.combat.freeze.kind : null) + ' ctl=' + pl.control + ' vel=' + pl.vel.x.toFixed(2) + ',' + pl.vel.z.toFixed(2) + ' script=' + JSON.stringify(I.script) + ' camyaw=' + cam.yaw.toFixed(2) + ' mode=' + cam.mode);
       return !SC.story.enc;
     };
     B.go = function (x, z, o) {
@@ -102,6 +102,36 @@ const path = require('path');
     B.mark = m => B.log.push('ok ' + m + ' t=' + (B.frames * DT).toFixed(0) + 's hp=' + Math.round(pl.hp) + ' chance=' + pl.chance);
   }, [process.env.SKILL === '0' ? 0 : 1, process.env.DIFF || '']);
   const ev = (f, a) => page.evaluate(f, a);
+  if (process.env.WH) {
+    const res = await ev(([n, id]) => {
+      const out = [];
+      for (let i = 0; i < n; i++) {
+        localStorage.setItem('second-chance-save-v1', JSON.stringify({ v: 1, cp: 'yard', flags: { intro: 1, path: id, e_alley: 1, e_street: 1, key: 1, gate: 1, e_yard: 1, breaker: 1, co_fight: 1, tip_power: 1 }, path: id, rank: 1, echoes: 0, time: 0 }));
+        SC.ui.closeMenu(); SC.story.load(); BOT.step(10); SC.debug.flags(['breaker']); SC.debug.warp(10, 0, -6.5); BOT.log.length = 0; SC.player.meter = 100; SC.player.hp = 1e4;
+        BOT.go(1, -6.5, { until: () => !!SC.story.enc || !!SC.flags.e_wh }); BOT.step(60); BOT.fight(); const at = SC.player.pos.x.toFixed(1) + ',' + SC.player.pos.z.toFixed(1);
+        { const p = SC.player.pos; if (p.z < -12.2) BOT.path([[-12.3, Math.min(p.z, -16.1)], [-12.3, -9]]); else if (p.z > 0 && p.x > -8.6) BOT.path([[-9.4, Math.max(p.z, 2.3)], [-9.4, -2]]); }
+        const ok = BOT.go(-15, -2) && BOT.go(-18.9, 0.4);
+        out.push((ok && SC.flags.e_wh ? 'ok' : 'STUCK from ' + at + ' ' + BOT.log.join(' | ').slice(0, 300)));
+      }
+      return out;
+    }, [+process.env.WH, pathId]);
+    console.log(res.join('\n')); await browser.close(); return;
+  }
+  if (process.env.PIER) {
+    const res = await ev(([n, id]) => {
+      const out = [];
+      for (let i = 0; i < n; i++) {
+        localStorage.setItem('second-chance-save-v1', JSON.stringify({ v: 1, cp: 'alley', flags: { intro: 1, path: id, e_alley: 1, e_street: 1, key: 1, co_fight: 1, tip_power: 1 }, path: id, rank: 1, echoes: 0, time: 0 }));
+        SC.ui.closeMenu(); SC.story.load(); BOT.step(10); SC.debug.warp(50, 0, 12); BOT.log.length = 0; SC.player.meter = 100;
+        BOT.go(53, 12); BOT.go(58.5, 12, { until: () => !!SC.story.enc }); BOT.step(40); const ok = BOT.fight(120);
+        out.push((ok ? 'ok ' : 'STUCK ') + BOT.log.join(' | ').slice(0, 500));
+        if (!ok) { const p = SC.player.pos; out.push('SOLIDS ' + SC.world.solids.filter(q => q.on && q.x0 < p.x + 1.2 && q.x1 > p.x - 1.2 && q.z0 < p.z + 1.2 && q.z1 > p.z - 1.2).map(q => [q.x0, q.z0, q.x1, q.z1, q.y0, q.y1].map(v => +(+v).toFixed(2)).join(',') + (q.tag ? ' ' + q.tag : '')).join(' ; '));
+          out.push('GROUND ' + SC.world.ground(p.x, p.z, p.y) + ' ahead ' + SC.world.ground(p.x + 0.5, p.z, p.y) + ' y=' + p.y + ' onGround=' + SC.player.onGround); break; }
+      }
+      return out;
+    }, [+process.env.PIER, pathId]);
+    console.log(res.join('\n')); await browser.close(); return;
+  }
   const snap = async n => { if (shots) { await page.evaluate(() => { SC.gfx.render(); }); await page.waitForTimeout(250); await page.screenshot({ path: path.join(shots, n + '.png') }); } };
 
   await ev(() => { SC.ui.menuFns.n(); SC.ui.menuFns.g(); BOT.step(2); }); await snap('p01-intro-page-1');
@@ -131,8 +161,9 @@ const path = require('path');
     BOT.path([[27, -16], [22.6, -6], [22.6, 1.3], [25.2, 0.8]]); BOT.climb(25.2, 0.7, 5.2); BOT.path([[27.4, -1.6], [29.2, -1.6], [25.2, -1.6]]); BOT.use(); if (SC.player.pos.y > 0.3) BOT.log.push('YARD LADDER did not bring us down');
     if (!SC.flags.locket) BOT.log.push('NO LOCKET'); BOT.go(21, -15.9); BOT.use('clue_masks'); BOT.go(26, -9); BOT.go(30.9, -8); BOT.use('breaker'); BOT.wait(3); }); await snap('p14-shutter');
   await ev(() => { BOT.path([[18, 3], [18, 8], [6, 12], [0, 17], [0, 33]]); BOT.climb(-2.7, 37.8, 11); BOT.go(-14, 38.0); BOT.use('ruth_done'); BOT.wait(1.2); }); await snap('p15-ruth');
-  await ev(() => { BOT.go(-5.3, 37.8); BOT.use(); BOT.path([[0, 30], [0, 17], [18, 8], [18, 3], [10, -6.5]]); BOT.go(1, -6.5, { until: () => !!SC.story.enc }); BOT.step(60); }); await snap('p16-warehouse');
-  await ev(() => { BOT.fight(); BOT.mark('warehouse'); BOT.go(-15, -2); BOT.go(-18.9, 0.4); BOT.use('clue_photo'); BOT.go(-12, -4); BOT.go(-12.6, 3.7); BOT.go(-23.5, 3.7); BOT.go(-30.6, 3.4); }); await snap('p17-mezzanine');
+  await ev(() => { BOT.go(-5.3, 37.8); BOT.use(); BOT.path([[0, 30], [0, 17], [18, 8], [18, 3], [10, -6.5]]); BOT.go(1, -6.5, { until: () => !!SC.story.enc || !!SC.flags.e_wh }); BOT.step(60); }); await snap('p16-warehouse');
+  // the fight can end behind any of the three storage racks: leave by the gap between them rather than walk into one
+  await ev(() => { BOT.fight(); BOT.mark('warehouse'); { const p = SC.player.pos; if (p.z < -12.2) BOT.path([[-12.3, Math.min(p.z, -16.1)], [-12.3, -9]]); else if (p.z > 0 && p.x > -8.6) BOT.path([[-9.4, Math.max(p.z, 2.3)], [-9.4, -2]]); } BOT.go(-15, -2); BOT.go(-18.9, 0.4); BOT.use('clue_photo'); BOT.go(-12, -4); BOT.go(-12.6, 3.7); BOT.go(-23.5, 3.7); BOT.go(-30.6, 3.4); }); await snap('p17-mezzanine');
   await ev(() => { BOT.go(-26.6, -8.7); SC.input.press('interact'); BOT.step(3); let n = 0; while (!SC.echo.on && n++ < 400) { if (SC.ui.blocking()) { SC.ui.tap(); BOT.step(8); } else BOT.step(1); } BOT.wait(2.5); }); await snap('p18-echo-office');
   await ev(() => { let n = 0; while (n++ < 3000 && (SC.ui.blocking() || SC.echo.on || !SC.player.control)) { if (SC.ui.blocking()) { SC.ui.tap(); BOT.step(8); } else BOT.step(1); } if (!SC.flags.ledger) BOT.log.push('LEDGER not set');
     BOT.go(-27.6, -10.9); BOT.use('clue_docket'); BOT.choice = 2;

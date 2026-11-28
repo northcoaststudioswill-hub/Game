@@ -335,7 +335,7 @@ html,body{margin:0;height:100%;background:var(--ink);overflow:hidden;overscroll-
 <script>
 'use strict';
 /* SECOND CHANCE - core: namespace, maths, tunables. */
-const SC = window.SC = { V: '0.7.0' };
+const SC = window.SC = { V: '0.8.0' };
 
 SC.clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 SC.lerp = (a, b, t) => a + (b - a) * t;
@@ -460,15 +460,18 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     buildMaterials();
     buildSky();
     buildRain();
+    buildSplash();
     G.resize();
   };
 
   /* Toon material: three flat tones, the middle one printed with halftone dots. */
+  G.uRim = { value: new THREE.Vector3(0.34, 0.42, 0.72) };
   G.toon = function (opts) {
+    const rim = opts && opts.rim; if (opts && 'rim' in opts) { opts = Object.assign({}, opts); delete opts.rim; }
     const m = new THREE.MeshToonMaterial(Object.assign({ gradientMap: G.gradient }, opts));
     m.onBeforeCompile = function (sh) {
-      sh.uniforms.uDot = G.uDot; sh.uniforms.uKey = G.uKey;
-      sh.fragmentShader = 'uniform float uDot;\nuniform vec3 uKey;\n' + sh.fragmentShader.replace('#include <opaque_fragment>', [
+      sh.uniforms.uDot = G.uDot; sh.uniforms.uKey = G.uKey; sh.uniforms.uRim = G.uRim;
+      sh.fragmentShader = 'uniform float uDot;\nuniform vec3 uKey;\nuniform vec3 uRim;\n' + sh.fragmentShader.replace('#include <opaque_fragment>', [
         '{',
         '  float scL = dot(reflectedLight.directDiffuse, vec3(0.3333)) / (dot(uKey * diffuseColor.rgb, vec3(0.3333)) + 0.0005);',
         '  if (scL > 0.12 && scL < 0.86) {',
@@ -477,10 +480,13 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
         '    float scM = 1.0 - smoothstep(0.30, 0.36, scD);',
         '    outgoingLight = mix(outgoingLight, reflectedLight.indirectDiffuse * 0.9, scM);',
         '  }',
+        rim ? '  float scR = 1.0 - max(dot(normalize(vViewPosition), normal), 0.0);' : '',
+        rim ? '  outgoingLight += uRim * (0.35 + 0.65 * diffuseColor.rgb) * smoothstep(0.66, 0.7, scR) * clamp(normal.y * 0.9 + 0.75, 0.0, 1.0);' : '',
         '}',
         '#include <opaque_fragment>'
       ].join('\n'));
     };
+    if (rim) m.customProgramCacheKey = () => 'sc-rim';
     return m;
   };
 
@@ -819,7 +825,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     const s = G.scene, sky = new THREE.Group(); G.sky = sky; s.add(sky);
     const t = TEX.sky.clone(); t.wrapS = THREE.RepeatWrapping; t.repeat.set(24, 1); t.needsUpdate = true;
     const dome = new THREE.Mesh(new THREE.CylinderGeometry(300, 300, 260, 32, 1, true), new THREE.MeshBasicMaterial({ map: t, side: THREE.BackSide, fog: false, depthWrite: false }));
-    dome.position.y = 100; dome.renderOrder = -10; sky.add(dome);
+    dome.position.y = 100; dome.renderOrder = -10; sky.add(dome); G.dome = dome;
     const moon = new THREE.Group();
     const mk = (r, c, z) => { const m = new THREE.Mesh(new THREE.CircleGeometry(r, 40), new THREE.MeshBasicMaterial({ color: c, fog: false, depthWrite: false })); m.position.z = z; m.renderOrder = -9; return m; };
     moon.add(mk(33, INK, 0), mk(30, 0xfff2c4, 0.5), mk(6, 0xe8d49a, 1), mk(3.4, 0xe8d49a, 1));
@@ -853,6 +859,39 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
       p[j] = x; p[j + 1] = hide ? -50 : y; p[j + 2] = z; p[j + 3] = x + 0.11; p[j + 4] = hide ? -50 : y + 0.7; p[j + 5] = z;
     }
     rain.m.geometry.attributes.position.needsUpdate = true;
+  }
+
+  /* ---------- wet streets: a ring where each drop lands, and lightning over the river ---------- */
+  let splash;
+  const _sm = new THREE.Matrix4(), _sq = new THREE.Quaternion(), _sv = new THREE.Vector3(), _ss = new THREE.Vector3(), _sc = new THREE.Color();
+  function buildSplash() {
+    const N = 48, geo = new THREE.PlaneGeometry(1, 1); geo.rotateX(-Math.PI / 2);
+    const tex = canvasTex(64, 64, (g, w) => { g.clearRect(0, 0, w, w); g.strokeStyle = '#fff'; g.lineWidth = 3.5; g.beginPath(); g.arc(32, 32, 25, 0, 7); g.stroke(); g.lineWidth = 1.5; g.beginPath(); g.arc(32, 32, 13, 0, 7); g.stroke(); });
+    const m = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }), N);
+    m.frustumCulled = false; m.renderOrder = 4; const d = [];
+    for (let i = 0; i < N; i++) { d.push({ x: 0, y: -99, z: 0, t: 9, life: 0.4, s: 0.4 }); m.setColorAt(i, _sc.setScalar(0)); m.setMatrixAt(i, _sm.makeScale(0, 0, 0)); }
+    G.scene.add(m); splash = { m, d, N, i: 0, acc: 0 };
+  }
+  G.splashAt = function (x, y, z, size, life) { const s = splash, d = s.d[s.i]; s.i = (s.i + 1) % s.N; d.x = x; d.y = y + 0.04; d.z = z; d.t = 0; d.life = life || 0.38; d.s = size || 0.4; };
+  function updateSplash(dt, focus) {
+    const s = splash, W = SC.world;
+    if (W && dt > 0) { s.acc += dt * 34; let n = 0;
+      while (s.acc >= 1 && n++ < 4) { s.acc -= 1; const x = focus.x + SC.rand(-13, 13), z = focus.z + SC.rand(-13, 13), y = W.ground(x, z, focus.y + 0.6);
+        if (Math.abs(y - focus.y) < 3 && !W.underRoof(x, y + 0.5, z)) G.splashAt(x, y, z, SC.rand(0.22, 0.5)); } }
+    for (let i = 0; i < s.N; i++) {
+      const d = s.d[i]; if (d.t > d.life) { if (d.y > -90) { d.y = -99; s.m.setMatrixAt(i, _sm.makeScale(0, 0, 0)); } continue; }
+      d.t += dt; const k = Math.min(1, d.t / d.life), sc = d.s * (0.25 + 0.75 * k);
+      s.m.setMatrixAt(i, _sm.compose(_sv.set(d.x, d.y, d.z), _sq, _ss.set(sc, 1, sc))); s.m.setColorAt(i, _sc.setScalar((1 - k) * 0.55));
+    }
+    s.m.instanceMatrix.needsUpdate = true; s.m.instanceColor.needsUpdate = true;
+  }
+  G.boltT = 0; G.boltNext = 30;
+  G.lightning = function () { G.boltT = 0.55; SC.after ? SC.after(0.5, () => SC.audio.sfx('thunder')) : SC.audio.sfx('thunder'); };
+  function updateBolt(rdt) {
+    if (SC.state === 'play' && rdt > 0) { G.boltNext -= rdt; if (G.boltNext <= 0) { G.boltNext = SC.rand(40, 85); G.lightning(); } }
+    let k = 0;
+    if (G.boltT > 0) { G.boltT -= rdt; const t = G.boltT; k = t > 0.47 ? 1 : t > 0.4 ? 0.15 : t > 0.3 ? 0.85 : Math.max(0, t / 0.3) * 0.5; }
+    if (k !== G.boltK) { G.boltK = k; G.amb.intensity = Math.PI * (1 + 1.5 * k); if (G.dome) G.dome.material.color.setScalar(1 + 1.6 * k); G.scene.background.setRGB(0.063 + 0.3 * k, 0.086 + 0.33 * k, 0.227 + 0.45 * k); }
   }
 
   /* ---------- effects: pooled sprites and ground decals ---------- */
@@ -942,7 +981,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
   const _sp = new THREE.Vector3();
   G.update = function (dt, rdt, focus) {
     FX.update(dt, rdt);
-    updateRain(rdt);
+    updateRain(rdt); updateSplash(dt, focus); updateBolt(rdt);
     if (G.flashT > 0) { G.flashT -= rdt; G.flash.intensity = Math.max(0, G.flashI * G.flashT / G.flashT0); } else G.flash.intensity = 0;
     // shadow box follows the action, snapped so the edges do not crawl
     const snap = 60 / 2048 * 4; _sp.set(Math.round(focus.x / snap) * snap, 0, Math.round(focus.z / snap) * snap);
@@ -1007,17 +1046,17 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
 
   // the runner: a quick, light Hollow in a rust hood, hands empty but for a key
   SPECS.runner = Object.assign({}, SPECS.knifer, { weapon: null, h: 0.93, pal: Object.assign({}, SPECS.knifer.pal, { top: 0xb5613a, trim: 0x6a3418, wrap: 0xb5613a, shirt: 0x6a3418, tie: 0x6a3418, hair: 0x6a3418 }) });
-  function tbox(w, h, d, top, bot) {
-    const g = new THREE.BoxGeometry(w, h, d), p = g.attributes.position;
+  function tbox(w, h, d, top, bot, hs) {
+    const g = new THREE.BoxGeometry(w, h, d, 1, hs || 1, 1), p = g.attributes.position;
     top = top === undefined ? 1 : top; bot = bot === undefined ? 1 : bot;
-    for (let i = 0; i < p.count; i++) { const k = p.getY(i) > 0 ? top : bot; p.setX(i, p.getX(i) * k); p.setZ(i, p.getZ(i) * k); }
+    for (let i = 0; i < p.count; i++) { const k = SC.lerp(bot, top, p.getY(i) / h + 0.5); p.setX(i, p.getX(i) * k); p.setZ(i, p.getZ(i) * k); }
     g.computeVertexNormals(); return g;
   }
   function limb(rt, rb, h) { const g = new THREE.CylinderGeometry(rt, rb, h, 7); return g; }
 
   /* ---------- faces ---------- */
   const hex = c => '#' + ('000000' + c.toString(16)).slice(-6);
-  function drawFace(g, kind, expr, glow) {
+  function drawFace(g, kind, expr, glow, blink) {
     const S = 128, ink = '#07070d';
     g.setTransform(1, 0, 0, 1, 0, 0); g.lineCap = 'round'; g.lineJoin = 'round';
     const eye = (x, y, w, h, iris, lid) => {
@@ -1032,7 +1071,8 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
       g.fillStyle = '#e8b48a'; g.fillRect(0, 0, S, S);
       g.fillStyle = '#b97f5c'; g.beginPath(); g.moveTo(0, 40); g.lineTo(34, 62); g.lineTo(30, 96); g.lineTo(52, 128); g.lineTo(0, 128); g.fill();
       g.fillStyle = '#b97f5c'; g.fillRect(40, 106, 60, 22);
-      const e = { neutral: [5.5, 0.35, 0, 0], angry: [5, 0.5, 7, 0], hurt: [3, 0.9, -6, 0], shock: [8, 0, -3, -4], smirk: [5, 0.45, 3, 0], shut: [1, 1.2, 0, 0], dead: [1, 1.2, -4, 0] }[expr] || [5.5, 0.35, 0, 0];
+      let e = { neutral: [5.5, 0.35, 0, 0], angry: [5, 0.5, 7, 0], hurt: [3, 0.9, -6, 0], shock: [8, 0, -3, -4], smirk: [5, 0.45, 3, 0], shut: [1, 1.2, 0, 0], dead: [1, 1.2, -4, 0] }[expr] || [5.5, 0.35, 0, 0];
+      if (blink) e = [1, 1.2, e[2], e[3]];
       eye(42, 60, 11, e[0], '#3b2a20', e[1]); eye(86, 60, 11, e[0], glow, e[1]);
       stroke([28, 44 + e[3] - e[2] * 0.3, 54, 46 + e[3] + e[2]], 7); stroke([100, 44 + e[3] - e[2] * 0.3, 74, 46 + e[3] + e[2]], 7);
       stroke([66, 58, 62, 80, 68, 83], 3);
@@ -1067,7 +1107,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
       g.fillStyle = '#b97f5c'; g.beginPath(); g.moveTo(0, 48); g.lineTo(28, 66); g.lineTo(26, 128); g.lineTo(0, 128); g.fill();
       g.fillStyle = nell ? '#c2452e' : mags ? '#c9cbd6' : '#15151f'; g.beginPath(); g.moveTo(0, 0); g.lineTo(S, 0); g.lineTo(S, 34); g.quadraticCurveTo(nell ? 70 : 96, nell ? 40 : 30, nell ? 30 : 62, 40); g.lineTo(0, 46); g.fill();
       if (!nell) { g.fillStyle = '#f6f2e6'; g.beginPath(); g.moveTo(84, 0); g.lineTo(100, 0); g.lineTo(88, 34); g.lineTo(78, 34); g.fill(); }
-      const shut = expr === 'shut', glad = expr === 'smirk', sad = expr === 'hurt';
+      const shut = expr === 'shut' || blink, glad = expr === 'smirk', sad = expr === 'hurt';
       [[42, -1], [86, 1]].forEach(a => {
         g.fillStyle = ink; g.beginPath(); g.ellipse(a[0], 63, 11, shut || glad ? 3 : 7, 0, 0, 7); g.fill();
         if (!shut && !glad) { g.fillStyle = '#fff'; g.beginPath(); g.ellipse(a[0], 64, 8, 5, 0, 0, 7); g.fill(); g.fillStyle = nell ? '#3f6b55' : '#3b2a20'; g.beginPath(); g.arc(a[0], 64, 4, 0, 7); g.fill(); }
@@ -1086,7 +1126,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
       g.fillStyle = '#6a3f28'; g.beginPath(); g.moveTo(0, 30); g.lineTo(26, 60); g.lineTo(24, 128); g.lineTo(0, 128); g.fill();
       g.fillStyle = 'rgba(255,255,255,0.18)'; g.beginPath(); g.ellipse(80, 18, 26, 9, -0.2, 0, 7); g.fill();
       [[42, -1], [86, 1]].forEach(a => {
-        const wink = expr === 'smirk' && a[1] > 0;
+        const wink = blink || (expr === 'smirk' && a[1] > 0);
         g.fillStyle = ink; g.beginPath(); g.ellipse(a[0], 60, 10, wink ? 2 : 6, 0, 0, 7); g.fill();
         if (!wink) { g.fillStyle = '#fff'; g.beginPath(); g.ellipse(a[0], 61, 7, 4, 0, 0, 7); g.fill(); g.fillStyle = '#2a1a10'; g.beginPath(); g.arc(a[0], 61, 3.5, 0, 7); g.fill(); }
       });
@@ -1101,8 +1141,8 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
       g.fillStyle = '#2a1e18'; g.beginPath(); g.moveTo(0, 0); g.lineTo(S, 0); g.lineTo(S, 30); g.quadraticCurveTo(92, 44, 64, 34); g.quadraticCurveTo(36, 44, 0, 32); g.fill();
       const sad = expr === 'hurt' || expr === 'dead', glad = expr === 'smirk';
       [[42, -1], [86, 1]].forEach(a => {
-        g.fillStyle = ink; g.beginPath(); g.ellipse(a[0], 62, 11, glad ? 4 : 7, 0, 0, 7); g.fill();
-        if (!glad) { g.fillStyle = '#fff'; g.beginPath(); g.ellipse(a[0], 63, 8, 5, 0, 0, 7); g.fill(); g.fillStyle = '#3b2a20'; g.beginPath(); g.arc(a[0], 63, 4, 0, 7); g.fill(); }
+        g.fillStyle = ink; g.beginPath(); g.ellipse(a[0], 62, 11, glad || blink ? 4 : 7, 0, 0, 7); g.fill();
+        if (!glad && !blink) { g.fillStyle = '#fff'; g.beginPath(); g.ellipse(a[0], 63, 8, 5, 0, 0, 7); g.fill(); g.fillStyle = '#3b2a20'; g.beginPath(); g.arc(a[0], 63, 4, 0, 7); g.fill(); }
         stroke([a[0] - 12 * a[1], 54, a[0] - 15 * a[1], 50], 2.5);
         stroke([a[0] - 12, sad ? 46 + a[1] * 3 : 48, a[0] + 12, sad ? 46 - a[1] * 3 : 47], 4);
       });
@@ -1170,16 +1210,21 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     return g;
   }
 
-  /* ---------- the builder ---------- */
+  /* ---------- the builder ----------
+     One skeleton for everybody: 38 joints. Trunk in four (hips, spine, spine2, chest), collar bones, wrists with fingers and
+     a thumb, feet with toes, coat tails and hair in two links. Limbs and trunk are single skins that bend at the joints. */
+  const BLINKS = { hero: 1, nell: 1, josie: 1, mags: 1, otis: 1, ruth: 1 };
   SC.makeHumanoid = function (kind, opts) {
     const sp = opts ? Object.assign({}, SPECS[kind], opts) : SPECS[kind], b = sp.b, pal = sp.pal;
     const defs = [
-      ['root', null, 0, 0, 0], ['hips', 'root', 0, 0.96, 0], ['spine', 'hips', 0, 0.1, 0], ['chest', 'spine', 0, 0.2, 0], ['neck', 'chest', 0, 0.27, 0], ['head', 'neck', 0, 0.07, 0],
-      ['shL', 'chest', 0.215 * b, 0.2, 0], ['elL', 'shL', 0, -0.29, 0], ['haL', 'elL', 0, -0.26, 0],
-      ['shR', 'chest', -0.215 * b, 0.2, 0], ['elR', 'shR', 0, -0.29, 0], ['haR', 'elR', 0, -0.26, 0],
-      ['thL', 'hips', 0.1 * b, -0.04, 0], ['shnL', 'thL', 0, -0.44, 0], ['ftL', 'shnL', 0, -0.42, 0],
-      ['thR', 'hips', -0.1 * b, -0.04, 0], ['shnR', 'thR', 0, -0.44, 0], ['ftR', 'shnR', 0, -0.42, 0],
-      ['tailL', 'hips', 0.13 * b, -0.02, 0.02], ['tailR', 'hips', -0.13 * b, -0.02, 0.02], ['tailB', 'hips', 0, -0.02, -0.1 * b],
+      ['root', null, 0, 0, 0], ['hips', 'root', 0, 0.96, 0], ['spine', 'hips', 0, 0.1, 0], ['spine2', 'spine', 0, 0.11, 0], ['chest', 'spine2', 0, 0.09, 0],
+      ['neck', 'chest', 0, 0.27, 0], ['head', 'neck', 0, 0.07, 0], ['hair', 'head', 0, 0.12, -0.1], ['lock', 'head', 0, 0.26, 0.02],
+      ['clL', 'chest', 0.06 * b, 0.2, 0], ['shL', 'clL', 0.155 * b, 0, 0], ['elL', 'shL', 0, -0.29, 0], ['haL', 'elL', 0, -0.26, 0], ['fiL', 'haL', 0, -0.085, 0], ['thuL', 'haL', 0, -0.03, 0.04 * b],
+      ['clR', 'chest', -0.06 * b, 0.2, 0], ['shR', 'clR', -0.155 * b, 0, 0], ['elR', 'shR', 0, -0.29, 0], ['haR', 'elR', 0, -0.26, 0], ['fiR', 'haR', 0, -0.085, 0], ['thuR', 'haR', 0, -0.03, 0.04 * b],
+      ['thL', 'hips', 0.1 * b, -0.04, 0], ['shnL', 'thL', 0, -0.44, 0], ['ftL', 'shnL', 0, -0.42, 0], ['toL', 'ftL', 0, -0.035, 0.12],
+      ['thR', 'hips', -0.1 * b, -0.04, 0], ['shnR', 'thR', 0, -0.44, 0], ['ftR', 'shnR', 0, -0.42, 0], ['toR', 'ftR', 0, -0.035, 0.12],
+      ['tailL', 'hips', 0.13 * b, -0.02, 0.02], ['tailL2', 'tailL', 0, -0.29, 0.03], ['tailR', 'hips', -0.13 * b, -0.02, 0.02], ['tailR2', 'tailR', 0, -0.29, 0.03],
+      ['tailB', 'hips', 0, -0.02, -0.1 * b], ['tailB2', 'tailB', 0, -0.29, 0],
       ['sc1', 'chest', 0, 0.25, -0.13], ['sc2', 'sc1', 0, 0, -0.27], ['sc3', 'sc2', 0, 0, -0.27]
     ];
     const bones = {}, list = [], world = {};
@@ -1188,18 +1233,21 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
       bones[d[0]] = bn; list.push(bn);
       if (d[1]) { bones[d[1]].add(bn); world[d[0]] = world[d[1]].clone().add(bn.position); } else world[d[0]] = bn.position.clone();
     });
+    const bi = nm => bones[nm].userData.idx;
     const A = { pos: [], nor: [], col: [], si: [], sw: [], idx: [] }, O = { pos: [], si: [], sw: [], idx: [] };
     const v = new THREE.Vector3(), n = new THREE.Vector3(), m = new THREE.Matrix4(), m3 = new THREE.Matrix3(), col = new THREE.Color();
     const q = new THREE.Quaternion(), e = new THREE.Euler(), one = new THREE.Vector3(1, 1, 1);
-    function part(bone, geo, x, y, z, color, rot, ol) {
-      const w = world[bone], bi = bones[bone].userData.idx;
+    /* a rigid piece on one joint; with sk = [joint2, yFull, yNone] the part of it past yNone leans over to a second joint */
+    function part(bone, geo, x, y, z, color, rot, ol, sk) {
+      const w = world[bone], b0 = bi(bone), b1 = sk ? bi(sk[0]) : 0;
       e.set(rot ? rot[0] : 0, rot ? rot[1] : 0, rot ? rot[2] : 0); q.setFromEuler(e);
       m.compose(v.set(x + w.x, y + w.y, z + w.z), q, one); m3.getNormalMatrix(m); col.set(color);
-      const p = geo.attributes.position, nn = geo.attributes.normal, base = A.pos.length / 3, ix = geo.index;
+      const p = geo.attributes.position, nn = geo.attributes.normal, base = A.pos.length / 3, ix = geo.index, wts = [];
       for (let i = 0; i < p.count; i++) {
         v.fromBufferAttribute(p, i).applyMatrix4(m); A.pos.push(v.x, v.y, v.z);
+        const k = sk ? SC.clamp((v.y - sk[2]) / (sk[1] - sk[2]), 0, 1) : 0; wts.push(k);
         n.fromBufferAttribute(nn, i).applyMatrix3(m3).normalize(); A.nor.push(n.x, n.y, n.z);
-        A.col.push(col.r, col.g, col.b); A.si.push(bi, 0, 0, 0); A.sw.push(1, 0, 0, 0);
+        A.col.push(col.r, col.g, col.b); A.si.push(b0, b1, 0, 0); A.sw.push(1 - k, k, 0, 0);
       }
       if (ix) for (let i = 0; i < ix.count; i++) A.idx.push(base + ix.getX(i)); else for (let i = 0; i < p.count; i++) A.idx.push(base + i);
       ol = ol === undefined ? 0.022 : ol;
@@ -1209,82 +1257,133 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
         const sx = 1 + 2 * ol / Math.max(0.02, bb.max.x - bb.min.x), sy = 1 + 2 * ol / Math.max(0.02, bb.max.y - bb.min.y), sz = 1 + 2 * ol / Math.max(0.02, bb.max.z - bb.min.z);
         for (let i = 0; i < p.count; i++) {
           v.fromBufferAttribute(p, i); v.set(cx + (v.x - cx) * sx, cy + (v.y - cy) * sy, cz + (v.z - cz) * sz).applyMatrix4(m);
-          O.pos.push(v.x, v.y, v.z); O.si.push(bi, 0, 0, 0); O.sw.push(1, 0, 0, 0);
+          O.pos.push(v.x, v.y, v.z); O.si.push(b0, b1, 0, 0); O.sw.push(1 - wts[i], wts[i], 0, 0);
         }
         if (ix) for (let i = 0; i < ix.count; i++) O.idx.push(ob + ix.getX(i)); else for (let i = 0; i < p.count; i++) O.idx.push(ob + i);
       }
     }
-    // trunk
-    part('hips', tbox(0.34 * b, 0.2, 0.23 * b, 1, 0.9), 0, 0, 0, sp.coat || sp.apron ? pal.top : pal.pants);
-    part('hips', tbox(0.36 * b, 0.05, 0.25 * b), 0, 0.09, 0, pal.trim, null, 0.012);
-    part('spine', tbox(0.33 * b, 0.24, 0.21 * b, 1.08, 1), 0, 0.09, 0, pal.top);
-    part('chest', tbox(0.46 * b, 0.3, 0.25 * b, 1, 0.78), 0, 0.12, 0, pal.top);
-    part('chest', tbox(0.13 * b, 0.3, 0.03), 0, 0.1, 0.118 * b, pal.shirt, null, 0);
-    part('chest', tbox(0.04, 0.24, 0.02), 0, 0.09, 0.136 * b, pal.tie, null, 0);
+    /* a skin drawn through rings, top to bottom. ring: [y, rx, rz, colour, weights, cz, square]; weights: [joint, w, joint, w...] */
+    function loft(cx, rings, seg, ol, capT, capB, sq0) {
+      const pos = [], idx = [], nr = rings.length;
+      for (let i = 0; i < nr; i++) {
+        const r = rings[i], ex = 1 - 0.6 * (r[6] === undefined ? sq0 || 0 : r[6]);
+        for (let k = 0; k < seg; k++) {
+          const a = k / seg * Math.PI * 2, c = Math.cos(a), s = Math.sin(a);
+          pos.push(cx + r[1] * Math.sign(c) * Math.pow(Math.abs(c), ex), r[0], (r[5] || 0) + r[2] * Math.sign(s) * Math.pow(Math.abs(s), ex));
+        }
+      }
+      for (let i = 0; i < nr - 1; i++) for (let k = 0; k < seg; k++) {
+        const a = i * seg + k, b2 = i * seg + (k + 1) % seg, c = a + seg, d = b2 + seg; idx.push(a, b2, c, b2, d, c);
+      }
+      let top = -1, bot = -1;
+      if (capT) { top = pos.length / 3; pos.push(cx, rings[0][0] + rings[0][1] * 0.25, rings[0][5] || 0); for (let k = 0; k < seg; k++) idx.push(top, (k + 1) % seg, k); }
+      if (capB) { const o = (nr - 1) * seg, r = rings[nr - 1]; bot = pos.length / 3; pos.push(cx, r[0] - r[1] * 0.2, r[5] || 0); for (let k = 0; k < seg; k++) idx.push(bot, o + k, o + (k + 1) % seg); }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+      const nn = g.attributes.normal, base = A.pos.length / 3, ob = O.pos.length / 3, cnt = pos.length / 3;
+      ol = ol === undefined ? 0.02 : ol;
+      for (let i = 0; i < cnt; i++) {
+        const r = rings[i === top ? 0 : i === bot ? nr - 1 : (i / seg) | 0], w = r[4];
+        A.pos.push(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]); A.nor.push(nn.getX(i), nn.getY(i), nn.getZ(i)); col.set(r[3]); A.col.push(col.r, col.g, col.b);
+        const si = [bi(w[0]), w[2] ? bi(w[2]) : 0, w[4] ? bi(w[4]) : 0, 0], sw = [w[1], w[3] || 0, w[5] || 0, 0];
+        A.si.push(si[0], si[1], si[2], 0); A.sw.push(sw[0], sw[1], sw[2], 0);
+        if (ol > 0) { O.pos.push(pos[i * 3] + nn.getX(i) * ol, pos[i * 3 + 1] + nn.getY(i) * ol, pos[i * 3 + 2] + nn.getZ(i) * ol); O.si.push(si[0], si[1], si[2], 0); O.sw.push(sw[0], sw[1], sw[2], 0); }
+      }
+      for (let i = 0; i < idx.length; i++) { A.idx.push(base + idx[i]); if (ol > 0) O.idx.push(ob + idx[i]); }
+      g.dispose();
+    }
+
+    // trunk: one skin from the collar to the seat, shared out over four joints so it curves instead of hinging
+    const topC = pal.top, lowC = sp.coat || sp.apron ? pal.top : pal.pants;
+    loft(0, [
+      [1.535, 0.07, 0.065, topC, ['chest', 1], 0, 0.2], [1.5, 0.17 * b, 0.105 * b, topC, ['chest', 1], 0, 0.3], [1.44, 0.205 * b, 0.126 * b, topC, ['chest', 1]],
+      [1.33, 0.21 * b, 0.13 * b, topC, ['chest', 1], 0.004], [1.24, 0.19 * b, 0.12 * b, topC, ['chest', 0.6, 'spine2', 0.4]], [1.16, 0.172 * b, 0.109 * b, topC, ['spine2', 0.7, 'spine', 0.3]],
+      [1.09, 0.165 * b, 0.105 * b, topC, ['spine', 0.7, 'spine2', 0.3]], [1.04, 0.168 * b, 0.108 * b, topC, ['spine', 0.5, 'hips', 0.5]],
+      [1.04, 0.168 * b, 0.108 * b, lowC, ['spine', 0.5, 'hips', 0.5]], [0.97, 0.176 * b, 0.116 * b, lowC, ['hips', 1]], [0.88, 0.165 * b, 0.11 * b, lowC, ['hips', 1]], [0.855, 0.12 * b, 0.09 * b, lowC, ['hips', 1]]
+    ], 10, 0.022, true, true, 0.5);
+    loft(0, [[1.072, 0.18 * b, 0.12 * b, pal.trim, ['spine', 0.5, 'hips', 0.5]], [1.022, 0.182 * b, 0.122 * b, pal.trim, ['spine', 0.4, 'hips', 0.6]]], 10, 0.012, false, false, 0.5);
+    loft(0, [[1.63, 0.05, 0.05, pal.skin, ['head', 1]], [1.6, 0.052, 0.052, pal.skin, ['head', 0.5, 'neck', 0.5]], [1.55, 0.057, 0.057, pal.skin, ['neck', 1]], [1.5, 0.064, 0.064, pal.skin, ['neck', 0.4, 'chest', 0.6]]], 8, 0.01);
+    part('chest', tbox(0.13 * b, 0.26, 0.03), 0, 0.12, 0.126 * b, pal.shirt, null, 0);
+    part('chest', tbox(0.04, 0.21, 0.02), 0, 0.11, 0.144 * b, pal.tie, null, 0);
     if (sp.coat) {
-      part('chest', tbox(0.1, 0.2, 0.03), 0.1 * b, 0.14, 0.125 * b, pal.trim, [0, 0, -0.2], 0.01);
-      part('chest', tbox(0.1, 0.2, 0.03), -0.1 * b, 0.14, 0.125 * b, pal.trim, [0, 0, 0.2], 0.01);
+      part('chest', tbox(0.1, 0.2, 0.03), 0.1 * b, 0.14, 0.133 * b, pal.trim, [0, 0, -0.2], 0.01);
+      part('chest', tbox(0.1, 0.2, 0.03), -0.1 * b, 0.14, 0.133 * b, pal.trim, [0, 0, 0.2], 0.01);
       part('chest', tbox(0.12, 0.13, 0.05), 0.12 * b, 0.32, -0.02, pal.top, [0, 0, 0.5]);
       part('chest', tbox(0.12, 0.13, 0.05), -0.12 * b, 0.32, -0.02, pal.top, [0, 0, -0.5]);
-      part('tailL', tbox(0.2 * b, 0.56, 0.05, 1, 1.25), 0.02, -0.28, 0.05, pal.top, [0, -0.5, 0]);
-      part('tailR', tbox(0.2 * b, 0.56, 0.05, 1, 1.25), -0.02, -0.28, 0.05, pal.top, [0, 0.5, 0]);
-      part('tailB', tbox(0.34 * b, 0.6, 0.05, 1, 1.25), 0, -0.3, 0, pal.top);
+      for (let i = 0; i < 3; i++) part('spine', tbox(0.03, 0.03, 0.02), 0.05 * b, 0.1 - i * 0.075, 0.112 * b, pal.trim, null, 0.006, ['hips', 0.98, 1.08]);
+      part('tailL', tbox(0.2 * b, 0.56, 0.05, 1, 1.25, 4), 0.02, -0.28, 0.05, pal.top, [0, -0.5, 0], undefined, ['tailL2', 0.58, 0.72]);
+      part('tailR', tbox(0.2 * b, 0.56, 0.05, 1, 1.25, 4), -0.02, -0.28, 0.05, pal.top, [0, 0.5, 0], undefined, ['tailR2', 0.58, 0.72]);
+      part('tailB', tbox(0.34 * b, 0.6, 0.05, 1, 1.25, 4), 0, -0.3, 0, pal.top, null, undefined, ['tailB2', 0.58, 0.72]);
     }
     if (sp.apron) part('hips', tbox(0.3 * b, 0.5, 0.04, 1, 0.9), 0, -0.2, 0.13 * b, pal.shirt);
-    part('neck', limb(0.055, 0.065, 0.12), 0, 0.02, 0, pal.skin, null, 0.01);
-    // arms
+    // arms and legs: one sleeve from shoulder to cuff, one trouser leg from hip to boot
     [['L', 1], ['R', -1]].forEach(s => {
-      const L = s[0], hero = kind === 'hero' && L === 'L';
-      part('sh' + L, tbox(0.15 * b, 0.13, 0.17 * b, 0.85, 1), 0.01 * s[1], 0, 0, pal.top);
-      part('sh' + L, limb(0.062 * b, 0.054 * b, 0.3), 0, -0.15, 0, pal.top);
-      part('el' + L, limb(0.054 * b, 0.044 * b, 0.27), 0, -0.13, 0, hero ? pal.wrap : pal.top);
-      if (sp.coat && !hero) part('el' + L, tbox(0.125 * b, 0.07, 0.125 * b), 0, -0.22, 0, pal.trim, null, 0.01);
-      if (!hero) part('ha' + L, tbox(0.085 * b, 0.11, 0.095 * b, 1, 0.8), 0, -0.05, 0, L === 'R' || !sp.glowHand ? pal.glove : pal.skin);
-      part('th' + L, limb(0.085 * b, 0.066 * b, 0.46), 0, -0.22, 0, pal.pants);
-      part('shn' + L, limb(0.064 * b, 0.05 * b, 0.42), 0, -0.2, 0, pal.pants);
-      part('shn' + L, tbox(0.125 * b, 0.16, 0.135 * b, 1.05, 0.95), 0, -0.33, 0, pal.boots, null, 0.012);
-      part('ft' + L, tbox(0.115 * b, 0.1, 0.27, 0.8, 1), 0, -0.01, 0.065, pal.boots);
+      const L = s[0], d = s[1], hero = kind === 'hero' && L === 'L', sh = 'sh' + L, el = 'el' + L, cl = 'cl' + L, th = 'th' + L, shn = 'shn' + L, ft = 'ft' + L;
+      const up = pal.top, fore = hero ? pal.wrap : pal.top, ax = 0.215 * b * d, lx = 0.1 * b * d;
+      loft(ax, [
+        [1.528, 0.03 * b, 0.03 * b, up, [sh, 0.5, cl, 0.5]], [1.512, 0.062 * b, 0.064 * b, up, [sh, 0.6, cl, 0.4]], [1.47, 0.078 * b, 0.084 * b, up, [sh, 0.85, cl, 0.15]],
+        [1.4, 0.07 * b, 0.074 * b, up, [sh, 1]], [1.3, 0.062 * b, 0.064 * b, up, [sh, 1]], [1.215, 0.057 * b, 0.058 * b, up, [sh, 1]],
+        [1.19, 0.056 * b, 0.057 * b, up, [sh, 0.72, el, 0.28]], [1.17, 0.057 * b, 0.058 * b, up, [sh, 0.5, el, 0.5], -0.004], [1.15, 0.056 * b, 0.057 * b, up, [sh, 0.28, el, 0.72]],
+        [1.125, 0.055 * b, 0.056 * b, up, [el, 1]], [1.125, 0.055 * b, 0.056 * b, fore, [el, 1]], [1.03, 0.05 * b, 0.052 * b, fore, [el, 1]], [0.945, 0.044 * b, 0.046 * b, fore, [el, 1]], [0.918, 0.04 * b, 0.042 * b, fore, [el, 0.6, 'ha' + L, 0.4]]
+      ], 8, 0.02, true, true, 0.25);
+      if (sp.coat && !hero) loft(ax, [[0.99, 0.058 * b, 0.06 * b, pal.trim, [el, 1]], [0.93, 0.056 * b, 0.058 * b, pal.trim, [el, 1]]], 8, 0.014, true, true, 0.25);
+      if (!hero) {
+        const hc = L === 'R' || !sp.glowHand ? pal.glove : pal.skin;
+        part('ha' + L, tbox(0.05 * b, 0.09, 0.088 * b, 1, 0.92), 0, -0.045, 0.004, hc, null, 0.018);
+        part('fi' + L, tbox(0.046 * b, 0.075, 0.084 * b, 1, 0.78), 0, -0.036, 0.002, hc, null, 0.018);
+        part('thu' + L, tbox(0.034 * b, 0.062, 0.036 * b, 1, 0.8), 0, -0.03, 0.012, hc, null, 0.014);
+      }
+      const pc = pal.pants, bc = pal.boots;
+      loft(lx, [
+        [0.965, 0.07 * b, 0.075 * b, pc, ['hips', 1]], [0.92, 0.09 * b, 0.096 * b, pc, [th, 0.6, 'hips', 0.4]], [0.86, 0.09 * b, 0.096 * b, pc, [th, 1]], [0.74, 0.082 * b, 0.088 * b, pc, [th, 1]],
+        [0.58, 0.07 * b, 0.074 * b, pc, [th, 1]], [0.52, 0.067 * b, 0.07 * b, pc, [th, 0.75, shn, 0.25]], [0.48, 0.068 * b, 0.071 * b, pc, [th, 0.5, shn, 0.5], 0.006], [0.44, 0.065 * b, 0.068 * b, pc, [th, 0.25, shn, 0.75]],
+        [0.38, 0.064 * b, 0.068 * b, pc, [shn, 1], -0.006], [0.28, 0.06 * b, 0.064 * b, pc, [shn, 1], -0.008], [0.222, 0.053 * b, 0.056 * b, pc, [shn, 1]],
+        [0.226, 0.066 * b, 0.07 * b, bc, [shn, 1]], [0.12, 0.062 * b, 0.066 * b, bc, [shn, 1]], [0.07, 0.06 * b, 0.066 * b, bc, [shn, 0.5, ft, 0.5]], [0.03, 0.056 * b, 0.06 * b, bc, [ft, 1]]
+      ], 8, 0.02, true, true, 0.25);
+      part(ft, tbox(0.118 * b, 0.085, 0.165, 0.86, 1), 0, -0.0175, 0.032, bc);
+      part('to' + L, tbox(0.112 * b, 0.06, 0.1, 0.72, 1), 0, 0.005, 0.036, bc);
+      part(ft, tbox(0.124 * b, 0.022, 0.172), 0, -0.05, 0.032, 0x2f2f3c, null, 0);
     });
     // hair, hoods, hats, ears
+    const hairSk = ['hair', 1.48, 1.68];
     if (sp.hair === 'hero') {
       part('head', tbox(0.25, 0.1, 0.26, 0.8, 1), 0, 0.235, -0.02, pal.hair, [-0.12, 0, 0]);
-      part('head', tbox(0.245, 0.2, 0.09, 1, 0.8), 0, 0.13, -0.105, pal.hair);
+      part('head', tbox(0.245, 0.2, 0.09, 1, 0.8, 2), 0, 0.13, -0.105, pal.hair, null, undefined, ['hair', 1.6, 1.76]);
       part('head', tbox(0.04, 0.12, 0.14), 0.118, 0.17, -0.03, pal.hair, null, 0.01);
       part('head', tbox(0.04, 0.12, 0.14), -0.118, 0.17, -0.03, pal.hair, null, 0.01);
-      part('head', tbox(0.09, 0.07, 0.17, 0.4, 1), -0.055, 0.275, 0.07, pal.hair, [0.35, 0.25, 0.1]);
-      part('head', tbox(0.075, 0.075, 0.2, 0.4, 1), 0.06, 0.28, 0.075, pal.streak, [0.42, -0.2, -0.1]);
+      part('lock', tbox(0.09, 0.07, 0.17, 0.4, 1), -0.055, 0.015, 0.05, pal.hair, [0.35, 0.25, 0.1]);
+      part('lock', tbox(0.075, 0.075, 0.2, 0.4, 1), 0.06, 0.02, 0.055, pal.streak, [0.42, -0.2, -0.1]);
       part('head', tbox(0.07, 0.06, 0.16, 0.3, 1), 0, 0.3, -0.06, pal.hair, [-0.5, 0, 0]);
     }
     if (sp.hair === 'bun') {
       part('head', tbox(0.25, 0.1, 0.26, 0.8, 1), 0, 0.235, -0.02, pal.hair, [-0.12, 0, 0]);
       part('head', tbox(0.245, 0.18, 0.08, 1, 0.85), 0, 0.14, -0.11, pal.hair);
-      part('head', tbox(0.12, 0.12, 0.11), 0, 0.2, -0.16, pal.hair);
+      part('hair', tbox(0.12, 0.12, 0.11), 0, 0.08, -0.06, pal.hair);
     }
     if (sp.robe) {
-      part('tailL', tbox(0.22 * b, 0.86, 0.05, 1, 1.35), 0.02, -0.42, 0.05, pal.top, [0, -0.5, 0]);
-      part('tailR', tbox(0.22 * b, 0.86, 0.05, 1, 1.35), -0.02, -0.42, 0.05, pal.top, [0, 0.5, 0]);
-      part('tailB', tbox(0.36 * b, 0.9, 0.05, 1, 1.35), 0, -0.44, 0, pal.top);
+      part('tailL', tbox(0.22 * b, 0.86, 0.05, 1, 1.35, 5), 0.02, -0.42, 0.05, pal.top, [0, -0.5, 0], undefined, ['tailL2', 0.56, 0.74]);
+      part('tailR', tbox(0.22 * b, 0.86, 0.05, 1, 1.35, 5), -0.02, -0.42, 0.05, pal.top, [0, 0.5, 0], undefined, ['tailR2', 0.56, 0.74]);
+      part('tailB', tbox(0.36 * b, 0.9, 0.05, 1, 1.35, 5), 0, -0.44, 0, pal.top, null, undefined, ['tailB2', 0.56, 0.74]);
       part('hips', tbox(0.34 * b, 0.82, 0.05, 1, 1.3), 0, -0.4, 0.12 * b, pal.top);
       part('chest', tbox(0.2, 0.07, 0.27 * b), 0, 0.29, 0.005, pal.trim, null, 0.01);
     }
     if (sp.hair === 'bob') {
       part('head', tbox(0.26, 0.11, 0.27, 0.8, 1), 0, 0.235, -0.02, pal.hair, [-0.12, 0, 0]);
-      part('head', tbox(0.26, 0.24, 0.1, 1, 1.05), 0, 0.1, -0.11, pal.hair);
-      part('head', tbox(0.05, 0.24, 0.2), 0.125, 0.1, -0.01, pal.hair, null, 0.01); part('head', tbox(0.05, 0.24, 0.2), -0.125, 0.1, -0.01, pal.hair, null, 0.01);
-      part('head', tbox(0.22, 0.06, 0.08), 0.02, 0.24, 0.09, pal.hair, [0.3, 0, -0.15]);
+      part('head', tbox(0.26, 0.24, 0.1, 1, 1.05, 3), 0, 0.1, -0.11, pal.hair, null, undefined, ['hair', 1.58, 1.74]);
+      part('head', tbox(0.05, 0.24, 0.2, 1, 1, 3), 0.125, 0.1, -0.01, pal.hair, null, 0.01, ['hair', 1.56, 1.72]); part('head', tbox(0.05, 0.24, 0.2, 1, 1, 3), -0.125, 0.1, -0.01, pal.hair, null, 0.01, ['hair', 1.56, 1.72]);
+      part('lock', tbox(0.22, 0.06, 0.08), 0.02, -0.02, 0.07, pal.hair, [0.3, 0, -0.15]);
     }
     if (sp.hair === 'long') {
       part('head', tbox(0.25, 0.11, 0.27, 0.8, 1), 0, 0.235, -0.02, pal.hair, [-0.12, 0, 0]);
-      part('head', tbox(0.25, 0.4, 0.1, 1, 1.1), 0, 0.02, -0.12, pal.hair);
-      part('head', tbox(0.05, 0.36, 0.18), 0.125, 0.04, -0.02, pal.hair, null, 0.01); part('head', tbox(0.05, 0.36, 0.18), -0.125, 0.04, -0.02, pal.hair, null, 0.01);
-      part('head', tbox(0.06, 0.08, 0.2, 0.4, 1), 0.07, 0.27, 0.06, pal.streak || pal.hair, [0.4, -0.2, -0.1]);
+      part('head', tbox(0.25, 0.4, 0.1, 1, 1.1, 4), 0, 0.02, -0.12, pal.hair, null, undefined, hairSk);
+      part('head', tbox(0.05, 0.36, 0.18, 1, 1, 4), 0.125, 0.04, -0.02, pal.hair, null, 0.01, hairSk); part('head', tbox(0.05, 0.36, 0.18, 1, 1, 4), -0.125, 0.04, -0.02, pal.hair, null, 0.01, hairSk);
+      part('lock', tbox(0.06, 0.08, 0.2, 0.4, 1), 0.07, 0.01, 0.04, pal.streak || pal.hair, [0.4, -0.2, -0.1]);
     }
     if (sp.headset) {
       part('head', tbox(0.26, 0.03, 0.05), 0, 0.285, 0.0, 0x23232e, null, 0.008);
       part('head', tbox(0.04, 0.09, 0.08), 0.14, 0.13, 0.0, 0x23232e, null, 0.01);
       part('head', tbox(0.015, 0.015, 0.13), 0.13, 0.08, 0.08, 0x23232e, [0.3, -0.4, 0], 0.006);
     }
-    if (sp.bowtie) { part('chest', tbox(0.11, 0.05, 0.03), 0, 0.27, 0.13 * b, pal.tie, null, 0.008); part('chest', tbox(0.27 * b, 0.26, 0.02, 1, 0.7), 0, 0.1, 0.122 * b, pal.trim, null, 0.006); }
+    if (sp.bowtie) { part('chest', tbox(0.11, 0.05, 0.03), 0, 0.27, 0.136 * b, pal.tie, null, 0.008); part('chest', tbox(0.25 * b, 0.24, 0.02, 1, 0.7), 0, 0.12, 0.134 * b, pal.trim, null, 0.006); }
     if (sp.veil) {
       part('head', tbox(0.3, 0.5, 0.31, 0.25, 1), 0, 0.38, -0.02, pal.top);
       part('head', tbox(0.3, 0.3, 0.12, 1, 0.9), 0, 0.12, -0.13, pal.top);
@@ -1314,7 +1413,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
       g.setIndex(S.idx); return g;
     };
     const group = new THREE.Group(), inner = new THREE.Group(); group.add(inner); inner.scale.setScalar(sp.h);
-    const bodyMat = G.toon({ vertexColors: true });
+    const bodyMat = G.toon({ vertexColors: true, rim: 1 });
     const mesh = new THREE.SkinnedMesh(mkGeo(A, true), bodyMat);
     mesh.add(bones.root); inner.add(mesh); mesh.updateMatrixWorld(true);
     const skel = new THREE.Skeleton(list); mesh.bind(skel);
@@ -1324,18 +1423,21 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
 
     // head with a drawn face
     const faces = {}, faceCv = {};
-    const faceMat = G.toon({});
+    const faceMat = G.toon({ rim: 1 });
     const model = { kind, spec: sp, group, inner, bones, mesh, ol, bodyMat, faceMat, mats: [bodyMat, faceMat], glow: '#ff5a1f', extra: [] };
-    model.face = function (expr) {
-      if (model.expr === expr) return; model.expr = expr;
-      let t = faces[expr];
+    const showFace = function () {
+      const key = model.expr + (model.blink ? '~' : '');
+      let t = faces[key];
       if (!t) {
-        const c = faceCv[expr] = document.createElement('canvas'); c.width = c.height = 128;
-        drawFace(c.getContext('2d'), sp.face, expr, model.glow);
-        t = faces[expr] = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+        const c = faceCv[key] = document.createElement('canvas'); c.width = c.height = 128;
+        drawFace(c.getContext('2d'), sp.face, model.expr, model.glow, model.blink);
+        t = faces[key] = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
       }
-      faceMat.map = t; faceMat.needsUpdate = true;
+      if (faceMat.map !== t) { const first = !faceMat.map; faceMat.map = t; if (first) faceMat.needsUpdate = true; }
     };
+    model.face = function (expr) { if (model.expr === expr) return; model.expr = expr; showFace(); };
+    model.blinks = !!BLINKS[sp.face]; model.blink = false;
+    model.setBlink = function (on) { if (model.blink === on) return; model.blink = on; showFace(); };
     const hd = G.inked(headGeo(0.118, 0.142, 0.125), faceMat, 0.02);
     hd.position.set(0, 0.14, 0.012); bones.head.add(hd); model.head = hd;
     model.face('neutral');
@@ -1343,16 +1445,17 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
 
     if (sp.scarf) {
       const sm = model.scarfMat = G.toon({ color: 0xff5a1f }); model.mats.push(sm);
-      add('chest', tbox(0.25, 0.09, 0.24), sm, 0, 0.275, 0.005, 0.02);
+      add('chest', tbox(0.25, 0.09, 0.25), sm, 0, 0.275, 0.005, 0.02);
       add('sc1', tbox(0.15, 0.035, 0.3), sm, 0, 0, -0.13, 0.016);
       add('sc2', tbox(0.14, 0.035, 0.3), sm, 0, 0, -0.13, 0.016);
       add('sc3', tbox(0.12, 0.035, 0.3, 1, 1), sm, 0, 0, -0.13, 0.016);
     }
     if (sp.glowHand) {
       const gm = model.glowMat = new THREE.MeshBasicMaterial({ color: 0xff5a1f, fog: false });
-      add('haL', tbox(0.095, 0.115, 0.1, 1, 0.8), gm, 0, -0.05, 0, 0.02);
+      add('haL', tbox(0.054, 0.09, 0.09, 1, 0.92), gm, 0, -0.045, 0.004, 0.018);
+      add('fiL', tbox(0.05, 0.075, 0.086, 1, 0.78), gm, 0, -0.036, 0.002, 0.018); add('thuL', tbox(0.036, 0.062, 0.038, 1, 0.8), gm, 0, -0.03, 0.012, 0.014);
       add('elL', tbox(0.115, 0.03, 0.115), gm, 0, -0.07, 0, 0); add('elL', tbox(0.11, 0.03, 0.11), gm, 0, -0.16, 0, 0);
-      add('chest', tbox(0.05, 0.05, 0.02), gm, 0.09, 0.16, 0.135, 0).rotation.z = 0.785;
+      add('chest', tbox(0.05, 0.05, 0.02), gm, 0.09, 0.16, 0.146, 0).rotation.z = 0.785;
     }
     const steel = G.toon({ color: 0xd9dde6 }), dark = G.toon({ color: 0x23232e });
     if (sp.weapon === 'knife') { add('haR', tbox(0.025, 0.3, 0.07, 1, 0.2), steel, 0, -0.25, 0.02, 0.014); model.mats.push(steel); }
@@ -1374,7 +1477,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
       model.glow = css;
       if (model.scarfMat) model.scarfMat.color.set(colorHex);
       if (model.glowMat) model.glowMat.color.set(colorHex);
-      Object.keys(faceCv).forEach(k => { drawFace(faceCv[k].getContext('2d'), sp.face, k, css); faces[k].needsUpdate = true; });
+      Object.keys(faceCv).forEach(k => { const bl = k.slice(-1) === '~'; drawFace(faceCv[k].getContext('2d'), sp.face, bl ? k.slice(0, -1) : k, css, bl); faces[k].needsUpdate = true; });
     };
     model.tint = function (k) { for (let i = 0; i < model.mats.length; i++) model.mats[i].emissive.setScalar(k); };
     model.height = 1.82 * sp.h;
@@ -1390,25 +1493,112 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     };
     model.fade = function (k) { model.mats.forEach(m => { m.opacity = k * 0.6; }); if (model.ghostInk) model.ghostInk.opacity = Math.min(1, k * 0.85); };
     model.anim = new Anim(model);
+    if (sp.weapon && sp.weapon !== 'lantern') model.anim.gripMin[1] = 1;
+    if (sp.weapon === 'lantern') model.anim.gripMin[0] = 1;
+    if (sp.book) model.anim.gripMin[0] = 0.8;
     return model;
   };
 
-  /* ---------- animation: every frame a pose is chosen and the joints ease toward it ---------- */
-  const NAMES = ['hips', 'spine', 'chest', 'neck', 'head', 'shL', 'elL', 'haL', 'shR', 'elR', 'haR', 'thL', 'shnL', 'ftL', 'thR', 'shnR', 'ftR', 'tailL', 'tailR', 'tailB', 'sc1', 'sc2', 'sc3'];
-  const ZERO = [0, 0, 0], REST = { sc1: [-1.12, 0, 0], sc2: [-0.25, 0, 0], sc3: [-0.1, 0, 0] };
+  /* ---------- animation ----------
+     Every frame a pose is chosen and the joints ease toward it. A pose only has to name the joints it cares about: the
+     rest are worked out (collar bones from the upper arms, fingers from how hard the arm is working, toes from the foot,
+     the second links of coat and trunk from the first). On top of that sit layers no pose has to think about: the head
+     and chest turn to look at something, the body banks into a turn, cloth and hair lag behind, knees give on a landing. */
+  const NAMES = ['hips', 'spine', 'spine2', 'chest', 'neck', 'head', 'hair', 'lock', 'clL', 'shL', 'elL', 'haL', 'fiL', 'thuL', 'clR', 'shR', 'elR', 'haR', 'fiR', 'thuR',
+    'thL', 'shnL', 'ftL', 'toL', 'thR', 'shnR', 'ftR', 'toR', 'tailL', 'tailL2', 'tailR', 'tailR2', 'tailB', 'tailB2', 'sc1', 'sc2', 'sc3'];
+  SC.JOINTS = NAMES;
+  const ZERO = [0, 0, 0], REST = { sc1: [-1.12, 0, 0], sc2: [-0.25, 0, 0], sc3: [-0.1, 0, 0] }, _t = [0, 0, 0];
+  const DERIVED = { spine2: 1, clL: 1, clR: 1, fiL: 1, fiR: 1, thuL: 1, thuR: 1, toL: 1, toR: 1, tailL2: 1, tailR2: 1, tailB2: 1 };
   function Anim(model) {
     this.m = model; this.cur = {}; NAMES.forEach(nm => { this.cur[nm] = [0, 0, 0]; });
     this.y = 0; this.baseY = model.bones.hips.position.y;
+    this.grip = [0.2, 0.2]; this.gripMin = [0, 0];
+    this.lk = null; this.lookYaw = 0; this.lookPitch = 0;
+    this.sx = 0; this.sz = 0; this.svx = 0; this.svz = 0; this.bank = 0; this.tip = 0; this.dip = 0; this.dipV = 0;
+    this.px = null; this.pz = 0; this.pyaw = 0; this.pf = 0; this.blinkT = 1 + Math.random() * 4;
   }
+  /* look at a point in the world this frame (ask again next frame to keep looking) */
+  Anim.prototype.lookAt = function (x, y, z, w) { const l = this.lk || (this.lk = { x: 0, y: 0, z: 0, w: 0, on: false }); l.x = x; l.y = y; l.z = z; l.w = w === undefined ? 1 : w; l.on = true; };
+  Anim.prototype.land = function (k) { this.dipV += k; };
+  function derive(nm, pose, an) {
+    switch (nm) {
+      case 'spine2': { const s = pose.spine || ZERO, c = pose.chest || ZERO; _t[0] = ((s[0] || 0) + (c[0] || 0)) * 0.25; _t[1] = ((s[1] || 0) + (c[1] || 0)) * 0.25; _t[2] = ((s[2] || 0) + (c[2] || 0)) * 0.25; return _t; }
+      case 'clL': case 'clR': {
+        const d = nm === 'clL' ? 1 : -1, sh = pose[d > 0 ? 'shL' : 'shR'] || ZERO, x = sh[0] || 0, z = (sh[2] || 0) * d;
+        const elev = SC.clamp(0.2 * Math.max(0, -x - 1.3) + 0.28 * Math.max(0, z - 0.45), 0, 0.45), prot = x < 0 ? SC.clamp(-x, 0, 1.6) * 0.14 : -SC.clamp(x, 0, 1) * 0.12;
+        _t[0] = 0; _t[1] = -d * prot; _t[2] = d * elev; return _t; }
+      case 'fiL': case 'fiR': { const d = nm === 'fiL' ? 1 : -1, g = an.grip[d > 0 ? 0 : 1]; _t[0] = 0; _t[1] = 0; _t[2] = -d * (0.22 + 1.4 * g); return _t; }
+      case 'thuL': case 'thuR': { const d = nm === 'thuL' ? 1 : -1, g = an.grip[d > 0 ? 0 : 1]; _t[0] = -0.45 * (1 - g); _t[1] = 0; _t[2] = -d * (0.1 + 0.85 * g); return _t; }
+      case 'toL': case 'toR': { const L = nm === 'toL' ? 'L' : 'R', a = pose['th' + L] || ZERO, s = pose['shn' + L] || ZERO, f = pose['ft' + L] || ZERO;
+        _t[0] = -0.7 * SC.clamp((a[0] || 0) + (s[0] || 0) + (f[0] || 0), 0, 1); _t[1] = 0; _t[2] = 0; return _t; }
+      default: { const a = pose[nm.slice(0, -1)] || ZERO; _t[0] = (a[0] || 0) * 0.35; _t[1] = 0; _t[2] = (a[2] || 0) * 0.35; return _t; }
+    }
+  }
+  const gripOf = (pose, L, el) => { const g = pose['grip' + L]; if (g !== undefined) return g; const e = pose[el]; return SC.clamp(((e ? -(e[0] || 0) : 0) - 0.8) / 0.7, 0, 1); };
   Anim.prototype.apply = function (pose, rate, dt) {
-    const k = rate >= 999 ? 1 : 1 - Math.exp(-rate * dt), b = this.m.bones;
+    const snap = rate >= 999, k = snap ? 1 : 1 - Math.exp(-rate * dt), M = this.m, b = M.bones, cur = this.cur, own2 = pose.spine2 !== undefined;
+    // hands close as the arm works; a hand with a weapon in it never opens
+    const kg = snap ? 1 : 1 - Math.exp(-16 * dt), g = this.grip;
+    g[0] += (Math.max(this.gripMin[0], gripOf(pose, 'L', 'elL')) - g[0]) * kg; g[1] += (Math.max(this.gripMin[1], gripOf(pose, 'R', 'elR')) - g[1]) * kg;
     for (let i = 0; i < NAMES.length; i++) {
-      const nm = NAMES[i], c = this.cur[nm], t = pose[nm] || REST[nm] || ZERO;
-      c[0] += ((t[0] || 0) - c[0]) * k; c[1] += ((t[1] || 0) - c[1]) * k; c[2] += ((t[2] || 0) - c[2]) * k;
+      const nm = NAMES[i], c = cur[nm]; let t = pose[nm], f = 1;
+      if (!t) t = DERIVED[nm] ? derive(nm, pose, this) : REST[nm] || ZERO;
+      else if (!own2 && (nm === 'spine' || nm === 'chest')) f = 0.75;
+      c[0] += ((t[0] || 0) * f - c[0]) * k; c[1] += ((t[1] || 0) * f - c[1]) * k; c[2] += ((t[2] || 0) * f - c[2]) * k;
       b[nm].rotation.set(c[0], c[1], c[2]);
     }
     this.y += ((pose.y || 0) - this.y) * k;
-    b.hips.position.y = this.baseY + this.y;
+
+    // how the body is really moving, read off where it was last frame
+    const gp = M.group.position, gy = M.group.rotation.y;
+    let fv = 0, sv = 0, w = 0, af = 0;
+    if (!snap && this.px !== null && dt > 0.002) {
+      let vx = (gp.x - this.px) / dt, vz = (gp.z - this.pz) / dt; const sp = Math.hypot(vx, vz);
+      if (sp < 40) {
+        if (sp > 14) { vx *= 14 / sp; vz *= 14 / sp; }
+        fv = vx * Math.sin(gy) + vz * Math.cos(gy); sv = vx * Math.cos(gy) - vz * Math.sin(gy);
+        w = SC.clamp(SC.angDiff(this.pyaw, gy) / dt, -10, 10); af = SC.clamp((fv - this.pf) / dt, -50, 50);
+      }
+    }
+    if (snap) { this.sx = this.sz = this.svx = this.svz = this.bank = this.tip = this.dip = this.dipV = 0; this.lookYaw = this.lookPitch = 0; }
+    if (dt > 0.002 || snap) { this.px = gp.x; this.pz = gp.z; this.pyaw = gy; this.pf = fv; }
+    if (!snap) {
+      // cloth and hair: a sprung weight that lags behind every start, stop and turn
+      const h = Math.min(dt, 0.033), tx = SC.clamp(af * 0.02, -0.55, 0.55), tz = SC.clamp(-w * 0.085 - sv * 0.05, -0.6, 0.6);
+      this.svx += ((tx - this.sx) * 70 - this.svx * 7.5) * h; this.sx += this.svx * h;
+      this.svz += ((tz - this.sz) * 70 - this.svz * 7.5) * h; this.sz += this.svz * h;
+      this.bank = SC.damp(this.bank, SC.clamp(-w * fv * 0.017, -0.3, 0.3), 7, dt);
+      this.tip = SC.damp(this.tip, SC.clamp(af * 0.007, -0.14, 0.18), 5, dt);
+      this.dipV += (-this.dip * 150 - this.dipV * 15) * h; this.dip += this.dipV * h;
+      // looking: head first, then neck, then the chest comes round
+      const l = this.lk; let ty = 0, tp = 0;
+      if (l && l.on) {
+        const hy = gp.y + 1.6 * M.spec.h, dx = l.x - gp.x, dz = l.z - gp.z, d = Math.hypot(dx, dz), a = SC.angDiff(gy, Math.atan2(dx, dz));
+        if (d > 0.25 && Math.abs(a) < 2.1) { ty = SC.clamp(a, -1.15, 1.15) * l.w; tp = SC.clamp(-Math.atan2(l.y - hy, d), -0.55, 0.6) * l.w; }
+        l.on = false;
+      }
+      this.lookYaw = SC.damp(this.lookYaw, ty, 8, dt); this.lookPitch = SC.damp(this.lookPitch, tp, 8, dt);
+      if (M.blinks) { this.blinkT -= dt; if (this.blinkT < 0) { if (M.blink) { M.setBlink(false); this.blinkT = SC.rand(1.8, 5.2); } else { M.setBlink(true); this.blinkT = 0.1; } } }
+    }
+    const sx = this.sx, sz = this.sz, ly = this.lookYaw, lp = this.lookPitch, bk = this.bank, dp = Math.max(0, this.dip);
+    let r;
+    if (ly || lp) {
+      r = b.head.rotation; r.set(r.x + lp * 0.5, r.y + ly * 0.45, r.z); r = b.neck.rotation; r.set(r.x + lp * 0.3, r.y + ly * 0.25, r.z);
+      r = b.chest.rotation; r.set(r.x + lp * 0.2, r.y + ly * 0.2, r.z); r = b.spine2.rotation; r.y += ly * 0.1;
+    }
+    if (bk || this.tip) { r = b.hips.rotation; r.z += bk; b.spine.rotation.x += this.tip; b.spine2.rotation.z += bk * 0.4; r = b.head.rotation; r.set(r.x - this.tip * 0.6, r.y, r.z - bk * 0.8); }
+    if (sx || sz) {
+      r = b.tailB.rotation; r.set(r.x + sx, r.y, r.z + sz); r = b.tailB2.rotation; r.set(r.x + sx * 1.3, r.y, r.z + sz * 1.3);
+      r = b.tailL.rotation; r.set(r.x + sx * 0.8, r.y, r.z + sz); r = b.tailL2.rotation; r.set(r.x + sx * 1.2, r.y, r.z + sz * 1.3);
+      r = b.tailR.rotation; r.set(r.x + sx * 0.8, r.y, r.z + sz); r = b.tailR2.rotation; r.set(r.x + sx * 1.2, r.y, r.z + sz * 1.3);
+      b.sc1.rotation.y += sz * 1.1; b.sc2.rotation.y += sz * 1.4; r = b.sc3.rotation; r.set(r.x - sx * 0.5, r.y + sz * 1.6, r.z);
+      r = b.hair.rotation; r.set(r.x + sx * 0.7, r.y, r.z + sz * 0.8); r = b.lock.rotation; r.set(r.x - sx * 0.5, r.y, r.z + sz * 0.6);
+    }
+    if (dp > 0.001) {
+      b.thL.rotation.x -= dp * 0.9; b.thR.rotation.x -= dp * 0.9; b.shnL.rotation.x += dp * 1.7; b.shnR.rotation.x += dp * 1.7; b.ftL.rotation.x -= dp * 0.8; b.ftR.rotation.x -= dp * 0.8;
+      b.spine.rotation.x += dp * 0.35; b.clL.rotation.z += dp * 0.3; b.clR.rotation.z -= dp * 0.3;
+    }
+    b.hips.position.y = this.baseY + this.y - dp * 0.3;
   };
   SC.Anim = Anim;
 
@@ -1416,9 +1606,12 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     const o = { y: SC.lerp(a.y || 0, b.y || 0, t) };
     for (let i = 0; i < NAMES.length; i++) {
       const nm = NAMES[i], pa = a[nm], pb = b[nm]; if (!pa && !pb) continue;
+      if ((!pa || !pb) && DERIVED[nm]) continue;          // one side leaves it to be worked out: so does the blend
       const x = pa || REST[nm] || ZERO, z = pb || REST[nm] || ZERO;
       o[nm] = [SC.lerp(x[0] || 0, z[0] || 0, t), SC.lerp(x[1] || 0, z[1] || 0, t), SC.lerp(x[2] || 0, z[2] || 0, t)];
     }
+    if (a.gripL !== undefined && b.gripL !== undefined) o.gripL = SC.lerp(a.gripL, b.gripL, t);
+    if (a.gripR !== undefined && b.gripR !== undefined) o.gripR = SC.lerp(a.gripR, b.gripR, t);
     return o;
   }
   /* keys: [[time, pose], ...] */
@@ -1451,7 +1644,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     sc1: [-0.12 + 0.1 * Math.sin(ph * 2), 0.12 * a, 0], sc2: [0.08 * c, 0.2 * c, 0], sc3: [0.12 * a, -0.25 * a, 0],
     y: -0.05 * f + 0.045 * Math.cos(ph * 2) * f }; };
   /* enemies shamble rather than run */
-  P.shamble = (ph, s, t) => { const o = P.run(ph, s * 0.6); o.spine = [0.38, 0, Math.sin(ph) * 0.08]; o.head = [0.05, Math.sin(t * 0.9) * 0.25, 0.18];
+  P.shamble = (ph, s, t, fx, sx) => { const o = fx === undefined ? P.run(ph, s * 0.6) : P.move(ph, s * 0.6, fx, sx, 0); o.spine = [0.38, o.spine[1], Math.sin(ph) * 0.08]; o.head = [0.05, Math.sin(t * 0.9) * 0.25, 0.18];
     o.shL = [-0.35 + 0.3 * Math.sin(ph), 0, 0.12]; o.elL = [-0.55, 0, 0]; o.shR = [-0.35 - 0.3 * Math.sin(ph), 0, -0.12]; o.elR = [-0.55, 0, 0]; return o; };
   P.lurk = t => ({ spine: [0.36 + Math.sin(t * 1.3) * 0.03, 0, Math.sin(t * 0.7) * 0.05], chest: [0.1, 0, 0], head: [0.1, Math.sin(t * 0.9) * 0.3, 0.2],
     shL: [-0.2, 0, 0.1], elL: [-0.5, 0, 0], shR: [-0.2, 0, -0.1], elR: [-0.5, 0, 0], thL: [-0.12, 0, 0.08], shnL: [0.25, 0, 0], thR: [0.1, 0, -0.08], shnR: [0.2, 0, 0], y: -0.05 });
@@ -1531,7 +1724,77 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
   P.barkeep = t => ({ spine: [0.05, 0, 0], head: [0.05, Math.sin(t * 0.5) * 0.2, 0], shL: [-0.9, 0.3, 0.2], elL: [-1.4, 0, 0], shR: [-0.8 + Math.sin(t * 5) * 0.08, -0.3, -0.2], elR: [-1.5, 0, 0.2 + Math.sin(t * 5) * 0.15],
     thL: [-0.05, 0, 0.08], thR: [0.05, 0, -0.08], y: Math.sin(t * 1.6) * 0.008 });
   P.radio = t => ({ spine: [0.1, 0, 0], head: [0.1, 0.25, 0.08], shR: [-0.6, 0, -0.5], elR: [-2.2, 0, 0], shL: [-0.35, 0, 0.15], elL: [-1.2, 0, 0], y: 0 });
-  P.clerk = t => ({ spine: [0.04, 0, 0], head: [0.1 + Math.sin(t * 0.8) * 0.04, Math.sin(t * 0.6) * 0.1, 0], shL: [-0.75, 0, 0.1], elL: [-1.5, 0, 0], shR: [-0.2, 0, -0.1], elR: [-1.7, 0, 0.3], thL: [0, 0, 0.03], thR: [0, 0, -0.03], y: Math.sin(t * 1.4) * 0.03 + 0.06 });
+  P.clerk = t => ({ spine: [0.04, 0, 0], head: [0.1 + Math.sin(t * 0.8) * 0.04, Math.sin(t * 0.6) * 0.1, 0], shL: [-0.5, 0, 0.1], elL: [-1.3, 0, 0], haL: [0.55, 0, 0], shR: [-0.2, 0, -0.1], elR: [-1.7, 0, 0.3], haR: [0.2, 0, 0.3], gripR: 0.8, thL: [0, 0, 0.03], thR: [0, 0, -0.03], y: Math.sin(t * 1.4) * 0.03 + 0.06 });
+
+  /* ---------- poses that use the new joints ---------- */
+  const L3 = (a, b, t) => [SC.lerp(a[0], b[0], t), SC.lerp(a[1], b[1], t), SC.lerp(a[2], b[2], t)];
+  /* running in any direction while the chest stays where it was pointed: fx forward, sx to the runner's left (each -1..1),
+     guard 0..1 brings the hands up. Hips turn most of the way to the line of travel, the trunk winds back, past about
+     100 degrees the legs backpedal. Straight ahead with the hands down it is P.run. */
+  P.move = (ph, s, fx, sx, guard) => {
+    const th = Math.atan2(sx, fx), g = guard || 0;
+    if (Math.abs(th) < 0.04 && g < 0.02) return P.run(ph, s);
+    const back = Math.abs(th) > 1.75, rel = back ? th - Math.sign(th) * Math.PI : th, tw = SC.clamp(rel, -1.1, 1.1) * 0.6, r = rel - tw;
+    const f = SC.clamp(s, 0.25, 1.15) * (back ? 0.8 : 1), p = back ? -ph : ph, a = Math.sin(p), c = Math.cos(p), cf = Math.cos(r), sf = Math.sin(r);
+    const lean = (back ? -0.08 : 0.2 * cf) * f, side = Math.sin(th), fw = back ? -0.35 : cf;
+    return {
+      hips: [0, tw - 0.14 * a * f, 0], spine: [lean, -tw * 0.4, -0.1 * side * f], chest: [0.1 * f * (back ? 0 : 1), -tw * 0.6 + 0.26 * a * f * (1 - g * 0.7), 0], neck: [0, -0.1 * a * f * (1 - g), 0], head: [-lean, 0, 0.06 * side * f],
+      shL: L3([0.85 * a * f, 0, 0.12], [-0.95, 0, 0.25], g), elL: L3([-1.25 - 0.35 * a, 0, 0], [-1.75, 0, 0], g), shR: L3([-0.85 * a * f, 0, -0.12], [-0.45, 0, -0.35], g), elR: L3([-1.25 + 0.35 * a, 0, 0], [-2.05, 0, 0], g),
+      thL: [(-0.95 * a * cf - 0.12) * f, 0, 0.03 + 0.5 * a * sf * f], shnL: [(0.22 + 1.15 * Math.max(0, c)) * f, 0, 0], ftL: [0.25 * Math.max(0, -a), 0, 0],
+      thR: [(0.95 * a * cf - 0.12) * f, 0, -0.03 - 0.5 * a * sf * f], shnR: [(0.22 + 1.15 * Math.max(0, -c)) * f, 0, 0], ftR: [0.25 * Math.max(0, a), 0, 0],
+      tailL: [0.75 * f * fw + 0.15 * c, 0, 0.3 * f], tailR: [0.75 * f * fw - 0.15 * c, 0, -0.3 * f], tailB: [0.95 * f * fw + 0.12 * Math.sin(p * 2), 0, 0],
+      sc1: [SC.lerp(-1.0, -0.12, Math.max(0, fw) * Math.min(1, f)) + 0.1 * Math.sin(p * 2), 0.12 * a, 0], sc2: [0.08 * c, 0.2 * c, 0], sc3: [0.12 * a, -0.25 * a, 0],
+      gripL: 0.5 + 0.5 * g, gripR: 0.5 + 0.5 * g, y: -0.05 * f + 0.045 * Math.cos(p * 2) * f - 0.05 * g };
+  };
+  /* flinch the way the blow pushed: fx > 0 from behind, sx > 0 toward the left */
+  P.hurtDir = (fx, sx) => ({
+    spine: [0.42 * fx, 0.25 * sx, -0.3 * sx], chest: [0.22 * fx, 0.25 * sx, -0.15 * sx], neck: [0, 0, 0.1 * sx], head: [fx > 0 ? -0.35 * fx : 0.45 * fx, 0, 0.3 * sx],
+    clL: [0, 0, 0.3], clR: [0, 0, -0.3], shL: [-0.5 - 0.35 * fx, 0, 1.0 - 0.3 * sx], elL: [-0.8, 0, 0], shR: [-0.5 - 0.35 * fx, 0, -1.0 - 0.3 * sx], elR: [-0.8, 0, 0], haL: [-0.4, 0, 0], haR: [-0.4, 0, 0],
+    thL: [-0.35 - 0.3 * fx, 0, 0.1 + 0.25 * Math.max(0, sx)], shnL: [0.7, 0, 0], thR: [0.1 - 0.3 * fx, 0, -0.1 + 0.25 * Math.min(0, sx)], shnR: [0.5, 0, 0],
+    sc1: [-0.6, 0, 0], gripL: 0, gripR: 0, y: -0.14 });
+  /* Dez, left alone: the things a man does with his hands when he has just found out he is dead */
+  P.fidgetArm = (t, k) => { const e = Math.sin(Math.min(1, k * 3) * Math.PI / 2) * Math.sin(Math.min(1, (1 - k) * 4) * Math.PI / 2), fl = Math.sin(t * 7);
+    return mix(P.idle(t), { spine: [0.04, 0.12, 0], chest: [0.04, 0.16, 0], neck: [0.1, 0.2, 0], head: [0.24, 0.28, 0.08], clL: [0, -0.2, 0.15],
+      shL: [-0.8, 0, 0.12], elL: [-1.8, 0, 0], haL: [-0.3 + 0.25 * Math.sin(t * 1.6), 0.9, 0], fiL: [0, 0, -0.7 - 0.55 * fl], thuL: [-0.3, 0, -0.4 - 0.3 * fl],
+      shR: [-0.5, 0, -0.5], elR: [-1.6, 0, 0], haR: [0, 0, 0.5], gripR: 0.1, thL: [-0.05, 0, 0.06], shnL: [0.08, 0, 0], thR: [0.05, 0, -0.06], shnR: [0.06, 0, 0], y: -0.012 }, e); };
+  P.fidgetCollar = (t, k) => { const e = Math.sin(Math.min(1, k * 3.5) * Math.PI / 2) * Math.sin(Math.min(1, (1 - k) * 4) * Math.PI / 2), tug = Math.sin(k * 26) * 0.08 * e;
+    return mix(P.idle(t), { spine: [0.02, 0, 0], chest: [-0.05, 0, 0], neck: [-0.1, 0.25, 0.08], head: [-0.12, 0.3, 0.1], clL: [0, 0, 0.32 + tug], clR: [0, 0, -0.32 - tug],
+      shL: [-0.55, 0, 0.55], elL: [-2.35 + tug, 0, 0], haL: [0.3, 0, -0.4], shR: [-0.55, 0, -0.55], elR: [-2.35 - tug, 0, 0], haR: [0.3, 0, 0.4], gripL: 0.9, gripR: 0.9,
+      thL: [-0.05, 0, 0.06], shnL: [0.08, 0, 0], thR: [0.05, 0, -0.06], shnR: [0.06, 0, 0], sc1: [-1.0 + tug * 2, 0, 0], y: -0.01 }, e); };
+  P.fidgetRain = (t, k) => { const e = Math.sin(Math.min(1, k * 3.5) * Math.PI / 2) * Math.sin(Math.min(1, (1 - k) * 4) * Math.PI / 2), w = Math.sin(k * 14);
+    return mix(P.idle(t), { spine: [-0.08, 0, 0], chest: [-0.1, -0.1, 0], neck: [-0.2, 0, 0], head: [-0.3 + 0.1 * w, -0.2 * w, 0], clR: [0, 0, -0.35],
+      shR: [-1.75, 0.35, -0.3], elR: [-2.3, 0, 0], haR: [0.3 * w, 0, 0.5], gripR: 0, shL: [0.06, 0, 0.13], elL: [-0.28, 0, 0],
+      thL: [-0.05, 0, 0.06], shnL: [0.08, 0, 0], thR: [0.05, 0, -0.06], shnR: [0.06, 0, 0], y: -0.012 }, e); };
+  P.FIDGETS = [['fidgetArm', 3.2], ['fidgetCollar', 2.2], ['fidgetRain', 1.9]];
+  /* palms up, shoulders to the ears: the punchline */
+  P.shrug = k => { const e = Math.sin(Math.min(1, k * 4) * Math.PI / 2) * Math.sin(Math.min(1, (1 - k) * 3) * Math.PI / 2);
+    return mix(P.idle(0), { spine: [-0.03, 0, 0], head: [-0.05, 0.12, 0.14], clL: [0, 0, 0.42], clR: [0, 0, -0.42], shL: [-0.12, 0.65, 0.16], elL: [-1.45, 0, 0], haL: [0.45, 1.3, 0],
+      shR: [-0.12, -0.65, -0.16], elR: [-1.45, 0, 0], haR: [0.45, -1.3, 0], gripL: 0, gripR: 0, thL: [-0.05, 0, 0.06], shnL: [0.08, 0, 0], thR: [0.05, 0, -0.06], shnR: [0.06, 0, 0], y: -0.012 }, e); };
+  /* down on one knee over something on the ground, one hand out to it */
+  P.inspect = t => ({ spine: [0.5, 0.12, 0], chest: [0.2, 0.15, 0], neck: [0.25, 0, 0], head: [0.3, Math.sin(t * 0.9) * 0.12, 0], clR: [0, 0.25, 0],
+    shL: [-0.5, 0, 0.25], elL: [-1.5, 0, 0], shR: [-1.05, 0, -0.1], elR: [-0.55 + Math.sin(t * 2.2) * 0.06, 0, 0], haR: [-0.35, 0, 0], fiR: [0, 0, 0.15 + 0.12 * Math.sin(t * 5)], thuR: [-0.5, 0, 0.1], gripL: 0.6,
+    thL: [-1.5, 0, 0.1], shnL: [1.6, 0, 0], thR: [0.15, 0, -0.1], shnR: [1.6, 0, 0], ftR: [0.6, 0, 0], toR: [-0.9, 0, 0], tailB: [0.9, 0, 0], tailL: [0.3, 0, 0.5], tailR: [0.7, 0, -0.3], sc1: [-1.2, 0, 0], y: -0.46 });
+  /* two fingers to the brim: Voss, when he has something to say */
+  P.hatTip = t => ({ hips: [0, -0.2, 0], spine: [0.04, 0.1, 0], chest: [0, 0.1, 0], head: [0.18, 0.15, -0.06], clL: [0, 0, 0.3], shL: [-1.5, 0.5, 0.55], elL: [-2.15 + Math.sin(t * 3) * 0.03, 0, 0], haL: [0.4, 0, -0.3], gripL: 0.75,
+    shR: [0.1, 0, -0.2], elR: [-0.25, 0, 0], haR: [0.5, 0, 0], thL: [-0.12, 0, 0.1], shnL: [0.15, 0, 0], thR: [0.1, 0, -0.1], shnR: [0.1, 0, 0], y: -0.02 });
+  // hands for the poses that were drawn before anyone had fingers: fists where there is hitting, open where there is not
+  const grip = (list, l, r) => list.forEach(p => { p.gripL = l; p.gripR = r; });
+  grip([A1w, A1s, A2w, A2s, A3w, A3s, P.uppercutW, P.uppercut, P.slamDown, P.leap, P.cloak, P.castWind, P.castYank, P.lift, Sw, Ss, Lw, Ls, Ow, Os], 1, 1);
+  grip([P.castThrow], 0, 1); grip([P.riseSlash], 0.15, 1); grip([P.hurl, P.present, P.mercyTouch], 0, 0); grip([P.mantle], 0.7, 0.7);
+  // a wrist cocks and snaps through; the collar bones wind up with it
+  Sw.haR = [-0.55, 0, 0]; Ss.haR = [0.45, 0, 0]; Ow.haR = [-0.6, 0, 0]; Ow.haL = [-0.6, 0, 0]; Os.haR = [0.5, 0, 0]; Os.haL = [0.5, 0, 0]; Lw.haR = [-0.3, 0, 0]; Ls.haR = [0.25, 0, 0];
+  A1s.haR = [0.2, 0, 0]; A2s.haL = [0.2, 0, 0]; P.uppercut.haL = [-0.3, 0, 0]; P.castThrow.haL = [0.3, 0, 0]; P.castThrow.fiL = [0, 0, 0.25]; P.castThrow.thuL = [-0.8, 0, 0.2];
+  A3s.toR = [0.5, 0, 0]; A3s.ftR = [0.5, 0, 0]; P.slamDown.haL = [0.5, 0, 0];
+  { const g0 = P.guard, r0 = P.lurk, i0 = P.idle, k0 = P.kneel, c0 = P.climb, st0 = P.stunned, sh0 = P.shamble;
+    P.guard = t => { const o = g0(t); o.gripL = 1; o.gripR = 1; o.clL = [0, -0.18, 0.12 + Math.sin(t * 3) * 0.03]; o.clR = [0, 0.1, -0.1 - Math.sin(t * 3) * 0.03]; o.toR = [-0.25, 0, 0]; return o; };
+    P.lurk = t => { const o = r0(t), tw = Math.max(0, Math.sin(t * 2.3 + 1) - 0.86) * 5; o.gripL = 0.45; o.gripR = 0.45; o.clL = [0, 0, 0.22 + tw * 0.3]; o.clR = [0, 0, -0.22]; o.haL = [0.3 + tw, 0, -0.2]; o.haR = [0.3, 0, 0.2]; o.neck = [0.1, 0, tw * 0.35]; return o; };
+    P.shamble = (ph, s, t, fx, sx) => { const o = sh0(ph, s, t, fx, sx); o.gripL = 0.45; o.gripR = 0.45; o.clL = [0, 0, 0.22]; o.clR = [0, 0, -0.22]; o.haL = [0.4, 0, -0.2]; o.haR = [0.4, 0, 0.2]; return o; };
+    P.idle = t => { const o = i0(t), br = Math.sin(t * 1.7), sh = Math.sin(t * 0.31) * 0.5 + Math.sin(t * 0.17) * 0.5;
+      o.hips = [0, 0, 0.035 * sh]; o.spine[2] = -0.03 * sh; o.thL[2] = 0.06 - 0.035 * sh; o.thR[2] = -0.06 - 0.035 * sh; o.shnL[0] = 0.08 + 0.1 * Math.max(0, -sh); o.shnR[0] = 0.06 + 0.1 * Math.max(0, sh);
+      o.clL = [0, 0, 0.03 + 0.025 * br]; o.clR = [0, 0, -0.03 - 0.025 * br]; o.haL = [0, 0, -0.08]; o.haR = [0, 0, 0.08]; o.gripL = 0.12 + 0.06 * Math.sin(t * 0.9); o.gripR = 0.15; return o; };
+    P.kneel = () => { const o = k0(); o.toR = [-0.9, 0, 0]; o.gripL = 0.3; o.gripR = 0.5; return o; };
+    P.climb = ph => { const o = c0(ph), a = Math.sin(ph); o.gripL = 1; o.gripR = 1; o.clL = [0, 0, 0.3 + 0.15 * a]; o.clR = [0, 0, -0.3 + 0.15 * a]; o.toL = [-0.5, 0, 0]; o.toR = [-0.5, 0, 0]; o.ftL = [-0.3, 0, 0]; o.ftR = [-0.3, 0, 0]; return o; };
+    P.stunned = t => { const o = st0(t); o.gripL = 0; o.gripR = 0; o.haL = [0, 0, Math.sin(t * 4) * 0.3]; o.haR = [0, 0, Math.sin(t * 3.4) * 0.3]; o.clL = [0, 0, -0.15]; o.clR = [0, 0, 0.15]; return o; }; }
 
   /* A studio shot of one character, used for the speaker pictures in dialogue. */
   SC.portrait = function (kind, expr, bg, glow) {
@@ -1595,10 +1858,11 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     }
   };
   /* Distance along a ray to the first thing in the way. The camera uses this to stay out of walls. */
-  W.ray = function (ox, oy, oz, dx, dy, dz, max) {
+  /* the camera's rays pass through railings and fences (cam: false); with all set, nothing does */
+  W.ray = function (ox, oy, oz, dx, dy, dz, max, all) {
     let best = max; const L = W.solids;
     for (let i = 0; i < L.length; i++) {
-      const s = L[i]; if (!s.on || !s.cam) continue;
+      const s = L[i]; if (!s.on || (!s.cam && !all)) continue;
       const y1 = s.ramp ? Math.max(s.ramp.a, s.ramp.b) : s.y1;
       let t0 = 0, t1 = best, a, b, inv;
       if (Math.abs(dx) < 1e-6) { if (ox < s.x0 || ox > s.x1) continue; } else { inv = 1 / dx; a = (s.x0 - ox) * inv; b = (s.x1 - ox) * inv; if (a > b) { const q = a; a = b; b = q; } if (a > t0) t0 = a; if (b < t1) t1 = b; if (t0 > t1) continue; }
@@ -1613,6 +1877,8 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     }
     return best;
   };
+  /* false over the river: east of the quay, off the boardwalk and the pier */
+  W.dry = (x, z, y) => !(x > 46 && y < 2 && !(x < 52 && z > 4 && z < 18) && !(z > 10.5 && z < 13.5) && !(x > 61 && z > 7 && z < 17));
   W.underRoof = (x, y, z) => (x > -32 && x < 6 && z > -20 && z < 6 && y < 8.4) || W.inLethe(x, y, z) || W.inLoft(x, y, z);
   W.inLoft = (x, y, z) => x > 22 && x < 31.7 && z > -40 && z < -22.3 && y > 7 && y < 10.9;
   W.inLethe = (x, y, z) => x > -25.2 && x < -3.6 && z > 19 && z < 32 && y < 3.4;
@@ -2156,9 +2422,29 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
 
     W.statics = batch.build(G.scene); batch = null;
     buildRiver();
+    buildPuddles();
     barrel(6.2, 9.4); barrel(-22, 15.8, 0.15); barrel(17, -12.5); barrel(24.6, -6.2); barrel(10.8, -4.4);
     barrel(-6, -12.2); barrel(-17, -1.6); barrel(-20, -30, 9); barrel(6.5, -26, 11); barrel(26, -40.6, 11); barrel(16.5, -27, 11);
   };
+
+  /* ---------- standing water: it has been raining since before he died ---------- */
+  function buildPuddles() {
+    const texs = [5, 11].map(seed => G.canvasTex(128, 128, (g, w, h) => {
+      const rnd = SC.seeded(seed), blob = () => { g.beginPath(); for (let i = 0; i < 5; i++) { const a = rnd() * 6.3, r = rnd() * 16; g.ellipse(64 + Math.cos(a) * r, 64 + Math.sin(a) * r * 0.7, 26 + rnd() * 18, 18 + rnd() * 14, rnd() * 3, 0, 7); } };
+      g.clearRect(0, 0, w, h); g.lineJoin = 'round';
+      blob(); g.strokeStyle = 'rgba(7,7,13,0.85)'; g.lineWidth = 5; g.stroke(); g.fillStyle = 'rgba(14,18,54,0.78)'; g.fill();
+      g.save(); g.clip(); g.fillStyle = 'rgba(96,118,214,0.32)'; g.beginPath(); g.ellipse(52, 50, 40, 15, -0.3, 0, 7); g.fill();
+      g.strokeStyle = 'rgba(214,226,255,0.75)'; g.lineWidth = 2.2; g.lineCap = 'round';
+      for (let i = 0; i < 5; i++) { const x = 30 + rnd() * 60, y = 40 + rnd() * 46, l = 8 + rnd() * 16; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + l * 0.5, y - 3, x + l, y); g.stroke(); }
+      g.restore();
+    }));
+    const mats = texs.map(t => new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+    const geo = new THREE.PlaneGeometry(1, 1); geo.rotateX(-Math.PI / 2);
+    [[1.0, 38.9, 3.2, 2.2, 0.3], [-0.9, 30.6, 2.3, 1.6, 1.2], [1.6, 23.2, 2.7, 1.7, -0.4],
+      [-26, 13.6, 3.8, 2.4, 0.1], [-12, 10, 3.2, 2.1, 2.8], [2, 13.9, 3.6, 2.3, 0.5], [14, 9.7, 3, 1.9, -0.2], [25, 13.8, 3.8, 2.5, 3.3], [37, 10.4, 3.2, 2.1, 0.4],
+      [12.5, -3, 3.6, 2.3, 0.9], [22, -13, 3.2, 2.1, -0.6], [29.5, -9.4, 2.7, 1.9, 2.2], [-11, 33, 2.8, 1.9, 0.2, 11]
+    ].forEach((p, i) => { const m = new THREE.Mesh(geo, mats[i % 2]); m.position.set(p[0], (p[5] || 0) + 0.03, p[1]); m.scale.set(p[2], 1, p[3]); m.rotation.y = p[4]; m.renderOrder = 2; G.scene.add(m); });
+  }
 
   /* ---------- the river: dark water, ink-stroke ripples, a tug that rides the swell ---------- */
   function buildRiver() {
@@ -2241,6 +2527,16 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
       if (!it.on || (it.when && !it.when())) continue;
       if (Math.abs(p.y - it.y) > 2.2) continue;
       const d = SC.dist2(p.x, p.z, it.x, it.z); if (d < it.r && d < bd) { bd = d; best = it; }
+    }
+    return best;
+  };
+  /* the nearest thing worth a glance: further out than you can use it from */
+  W.lookable = function (p) {
+    let best = null, bd = 6.5;
+    for (const it of W.interacts) {
+      if (!it.on || (it.when && !it.when())) continue;
+      if (Math.abs(p.y - it.y) > 2.2) continue;
+      const d = SC.dist2(p.x, p.z, it.x, it.z); if (d < bd) { bd = d; best = it; }
     }
     return best;
   };
@@ -2368,6 +2664,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     slam: () => { noise(0.5, { f: 400, to: 70, type: 'lowpass', gain: 0.8 }); tone(60, 0.5, { type: 'sine', to: 30, gain: 0.8 }); },
     roar: () => { tone(90, 0.9, { type: 'sawtooth', to: 55, gain: 0.4 }); noise(0.9, { f: 500, to: 200, q: 2, gain: 0.3 }); },
     dazed: () => { tone(1200, 0.12, { type: 'triangle', gain: 0.2 }); tone(900, 0.12, { type: 'triangle', gain: 0.2, at: ctx.currentTime + 0.1 }); tone(1200, 0.2, { type: 'triangle', gain: 0.2, at: ctx.currentTime + 0.2 }); },
+    thunder: () => { noise(2.4, { f: 220, to: 50, type: 'lowpass', gain: 0.55, att: 0.08 }); noise(0.35, { f: 1400, to: 300, q: 0.7, gain: 0.25 }); tone(55, 1.6, { type: 'sine', to: 30, gain: 0.35, att: 0.05 }); },
     dissolve: () => noise(0.5, { f: 3000, to: 300, q: 1.5, gain: 0.2, att: 0.05 }),
     door: () => { noise(1.1, { f: 180, to: 120, q: 4, gain: 0.5, att: 0.1 }); tone(70, 1, { type: 'sawtooth', gain: 0.1 }); },
     clue: () => { tone(523, 0.12, { type: 'triangle', gain: 0.2 }); tone(784, 0.3, { type: 'triangle', gain: 0.2, at: ctx.currentTime + 0.1 }); },
@@ -2654,11 +2951,25 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
   SC.time = { scale: 1, hitstop: 0, slowT: 0, slowK: 1 };
   SC.slowmo = (k, t) => { SC.time.slowK = k; SC.time.slowT = t; };
 
+  /* nobody ends up in the river: if a step lands over the water, it is taken back */
+  function keepDry(a) {
+    if (W.dry(a.pos.x, a.pos.z, a.pos.y)) { a.dryX = a.pos.x; a.dryZ = a.pos.z; }
+    else if (a.dryX !== undefined) { a.pos.x = a.dryX; a.pos.z = a.dryZ; } else a.pos.x = Math.min(a.pos.x, 46);
+  }
+  /* a dash to a point, walked in short steps: it stops at a wall or a railing instead of landing on the far side of it */
+  function sweep(a, tx, tz) {
+    const dx = tx - a.pos.x, dz = tz - a.pos.z, n = Math.min(60, Math.max(1, Math.ceil(Math.hypot(dx, dz) / 0.2)));
+    for (let i = 0; i < n; i++) { a.pos.x += dx / n; a.pos.z += dz / n; W.collide(a.pos, a.r, a.pos.y, a.h); keepDry(a); }
+  }
   function physics(a, dt) {
-    a.pos.x += a.vel.x * dt; a.pos.z += a.vel.z * dt;
-    a.pos.x = SC.clamp(a.pos.x, -45.5, 64.6); a.pos.z = SC.clamp(a.pos.z, -45.6, 49.5);
-    if (a.pos.x > 46 && a.pos.y < 2 && !(a.pos.x < 52 && a.pos.z > 4 && a.pos.z < 18) && !(a.pos.z > 10.5 && a.pos.z < 13.5) && !(a.pos.x > 61 && a.pos.z > 7 && a.pos.z < 17)) { a.pos.x = Math.min(a.pos.x, 46); }
-    W.collide(a.pos, a.r, a.pos.y, a.h);
+    // anything fast (a dodge, a knock-back, a thrown Hollow) is walked in short steps, so that on a slow frame it cannot
+    // pass clean through a railing
+    const n = Math.min(8, Math.max(1, Math.ceil(Math.hypot(a.vel.x, a.vel.z) * dt / 0.2))), h = dt / n;
+    for (let i = 0; i < n; i++) {
+      a.pos.x += a.vel.x * h; a.pos.z += a.vel.z * h;
+      a.pos.x = SC.clamp(a.pos.x, -45.5, 64.6); a.pos.z = SC.clamp(a.pos.z, -45.6, 49.5);
+      W.collide(a.pos, a.r, a.pos.y, a.h); keepDry(a);
+    }
     const g = W.ground(a.pos.x, a.pos.z, a.pos.y);
     if (a.onGround) { if (a.pos.y - g <= T.step + 0.06) { a.pos.y = g; a.vy = 0; } else a.onGround = false; }
     if (!a.onGround) {
@@ -2694,9 +3005,10 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
   pl.heal = n => { pl.hp = Math.min(pl.maxHp(), pl.hp + n); };
   pl.gain = n => { if (pl.path) pl.meter = Math.min(T.meter, pl.meter + n); };
   pl.hand = function (out) { return pl.model.bones.haL.getWorldPosition(out); };
-  pl.place = function (x, y, z, yaw) { pl.pos.set(x, y, z); pl.vel.set(0, 0, 0); pl.vy = 0; pl.onGround = true; pl.visY = y; if (yaw !== undefined) pl.yaw = yaw; pl.model.group.position.copy(pl.pos); pl.model.group.rotation.y = pl.yaw; };
+  pl.place = function (x, y, z, yaw) { pl.pos.set(x, y, z); pl.dryX = undefined; pl.vel.set(0, 0, 0); pl.vy = 0; pl.onGround = true; pl.visY = y; if (yaw !== undefined) pl.yaw = yaw; pl.model.group.position.copy(pl.pos); pl.model.group.rotation.y = pl.yaw; };
   pl.setState = function (s) { pl.state = s; pl.st = 0; };
-  pl.landed = function () { FX.puff(pl.pos, 3, 0.7); SC.audio.sfx('land'); SC.cam.shake(0.12); };
+  pl.landed = function (vy) { FX.puff(pl.pos, 3, 0.7); SC.audio.sfx('land'); SC.cam.shake(0.12); pl.model.anim.land(Math.min(6.5, -(vy || -10) * 0.36)); };
+  SC.on('bark', who => { if (!who && !combat.active && pl.state === 'idle' && pl.control && pl.onGround) pl.fid = { fn: (t, k) => P.shrug(k), dur: 1.5, k: 0 }; });
 
   function alive(e) { return e && !e.gone && e.state !== 'dead' && e.state !== 'spawn'; }
   function pickTarget(maxD, minDot, dx, dz, skip) {
@@ -2788,7 +3100,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     const c = pl.cnt, e = c.e, path = SC.PATHS[pl.path || 'ember'];
     if (pl.st < 0.14) {
       const k = pl.st / 0.14, dx = e.pos.x - c.from.x, dz = e.pos.z - c.from.z, d = Math.hypot(dx, dz) || 1, stop = Math.max(0, d - e.r - 0.75);
-      pl.pos.x = c.from.x + dx / d * stop * SC.easeOut(k); pl.pos.z = c.from.z + dz / d * stop * SC.easeOut(k); W.collide(pl.pos, pl.r, pl.pos.y, pl.h); face(e.pos.x, e.pos.z);
+      sweep(pl, c.from.x + dx / d * stop * SC.easeOut(k), c.from.z + dz / d * stop * SC.easeOut(k)); face(e.pos.x, e.pos.z);
       pl.pose = P.uppercutW; pl.poseRate = 40; pl.vel.set(0, 0, 0);
     } else {
       if (!c.hit) {
@@ -2837,7 +3149,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     if (pl.inv > 0) { if (pl.state === 'dodge') pl.stats.evaded = (pl.stats.evaded || 0) + 1; return false; }
     pl.hp -= Math.round(dmg * SC.diff().hurt); pl.counterT = 0; const dx = pl.pos.x - fx, dz = pl.pos.z - fz, d = Math.hypot(dx, dz) || 1;
     pl.vel.set(dx / d * (heavy ? 9 : 5), 0, dz / d * (heavy ? 9 : 5));
-    pl.setState(heavy ? 'down' : 'hurt'); pl.inv = heavy ? 1.5 : 0.7; pl.hurtSide = Math.random() < 0.5 ? -1 : 1;
+    pl.setState(heavy ? 'down' : 'hurt'); pl.inv = heavy ? 1.5 : 0.7; pl.hurtF = (dx * Math.sin(pl.yaw) + dz * Math.cos(pl.yaw)) / d; pl.hurtS = (dx * Math.cos(pl.yaw) - dz * Math.sin(pl.yaw)) / d;
     _a.copy(pl.pos); _a.y += 1.4; FX.burst(_a, 0xff3b30, 1.4);
     if (heavy) { _a.y += 0.6; FX.word('KRAK!', _a, '#ff3b30', 1.5); }
     SC.time.hitstop = heavy ? 0.1 : 0.05; SC.cam.shake(heavy ? 0.6 : 0.3); SC.audio.sfx('hurt'); SC.emit('flash', '#ff3b30');
@@ -2900,7 +3212,8 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
       _a.set(t.pos.x + cx * r, t.pos.y, t.pos.z + cz * r); W.collide(_a, pl.r, t.pos.y, pl.h);
       const g = W.ground(_a.x, _a.z, t.pos.y + 0.5), ox = _a.x - t.pos.x, oz = _a.z - t.pos.z, od = Math.hypot(ox, oz);
       if (Math.abs(g - t.pos.y) > 0.7 || od < 0.5 || od > r + 0.6) continue;
-      if (W.ray(t.pos.x, t.pos.y + 0.4, t.pos.z, ox / od, 0, oz / od, od) < od - 0.02) continue;
+      if (!W.dry(_a.x, _a.z, t.pos.y)) continue;                                               // not into the river
+      if (W.ray(t.pos.x, t.pos.y + 0.4, t.pos.z, ox / od, 0, oz / od, od, true) < od - 0.02) continue;   // not through a wall, or a railing
       return _a;
     }
     return _a.copy(pl.pos);
@@ -2939,7 +3252,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     if (pw.id === 'ember') {
       const up = 0.4;
       if (st < up) { const k = st / up; pl.lift = Math.sin(k * Math.PI * 0.62) * 2.1; fwd(pl.yaw, _a);
-        _b.copy(pl.pos); pl.pos.x = pw.from.x + _a.x * pw.dist * k; pl.pos.z = pw.from.z + _a.z * pw.dist * k; W.collide(pl.pos, pl.r, pl.pos.y, pl.h); pl.pose = P.leap; pl.poseRate = 22; }
+        _b.copy(pl.pos); sweep(pl, pw.from.x + _a.x * pw.dist * k, pw.from.z + _a.z * pw.dist * k); pl.pose = P.leap; pl.poseRate = 22; }
       else { if (pw.step === 0) { pw.step = 1; pl.lift = 0; emberImpact(); } pl.pose = P.slamDown; pl.poseRate = 45; }
       if (st > 0.95) pl.setState('idle');
     } else if (pw.id === 'shade') {
@@ -3014,7 +3327,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
   function startFinisher(e) {
     pl.setState('finish'); pl.fin = { e, step: 0 }; pl.inv = 3; combat.freeze = e; e.state = 'held'; e.st = 0; e.vel.set(0, 0, 0);
     const dx = pl.pos.x - e.pos.x, dz = pl.pos.z - e.pos.z, d = Math.hypot(dx, dz) || 1;
-    pl.pos.x = e.pos.x + dx / d * (e.r + 0.9); pl.pos.z = e.pos.z + dz / d * (e.r + 0.9); W.collide(pl.pos, pl.r, pl.pos.y, pl.h);
+    sweep(pl, e.pos.x + dx / d * (e.r + 0.9), e.pos.z + dz / d * (e.r + 0.9));
     face(e.pos.x, e.pos.z); e.yaw = Math.atan2(pl.pos.x - e.pos.x, pl.pos.z - e.pos.z);
     SC.cam.lock = null; SC.cam.finisher(pl, e); SC.slowmo(0.45, 0.5); SC.audio.sfx('finishWind'); SC.emit('letterbox', true);
   }
@@ -3070,7 +3383,10 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
       case 'idle': case 'run': {
         const sp = T.playerSpeed * mag, k = 1 - Math.exp(-T.playerAccel / T.playerSpeed * dt);
         pl.vel.x += (mx / (mag || 1) * sp - pl.vel.x) * k; pl.vel.z += (mz / (mag || 1) * sp - pl.vel.z) * k;
-        if (mag > 0.08) pl.yaw = SC.dampAng(pl.yaw, Math.atan2(mx, mz), T.turnRate, dt);
+        // locked on: square up to the target and move around it; otherwise turn to where you are going
+        const lk = SC.cam.lock; pl.strafe = alive(lk) && Math.abs(lk.pos.y - pl.pos.y) < 2.5 && SC.dist2(pl.pos.x, pl.pos.z, lk.pos.x, lk.pos.z) < 14;
+        if (pl.strafe) pl.yaw = SC.dampAng(pl.yaw, Math.atan2(lk.pos.x - pl.pos.x, lk.pos.z - pl.pos.z), 12, dt);
+        else if (mag > 0.08) pl.yaw = SC.dampAng(pl.yaw, Math.atan2(mx, mz), T.turnRate, dt);
         pl.state = mag > 0.08 ? 'run' : 'idle';
         break; }
       case 'attack': {
@@ -3088,9 +3404,9 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
         pl.vel.set(pl.ddx * sp, 0, pl.ddz * sp);
         if (pl.dodgeBack) { pl.pose = P.hurt(0); pl.pose = SC.mixPose(P.guard(0), P.leap, 0.35); pl.lift = Math.sin(Math.min(1, k) * Math.PI) * 0.45; pl.poseRate = 30; }
         else { pl.pose = P.roll(Math.min(1, k)); pl.poseRate = 60; }
-        if (k >= 1) { pl.lift = 0; pl.setState('idle'); pl.model.anim.cur.hips[0] = 0; }
+        if (k >= 1) { pl.lift = 0; pl.setState('idle'); pl.model.anim.cur.hips[0] = 0; pl.model.anim.land(pl.dodgeBack ? 3 : 2); }
         break; }
-      case 'hurt': pl.vel.multiplyScalar(Math.exp(-9 * dt)); pl.pose = P.hurt(pl.hurtSide); pl.poseRate = 30; if (pl.st > 0.34) pl.setState('idle'); break;
+      case 'hurt': pl.vel.multiplyScalar(Math.exp(-9 * dt)); pl.pose = P.hurtDir(pl.hurtF || 0, pl.hurtS || 0); pl.poseRate = 30; if (pl.st > 0.34) pl.setState('idle'); break;
       case 'down': pl.vel.multiplyScalar(Math.exp(-6 * dt));
         pl.pose = pl.st < 0.75 ? P.down() : P.kneel(); pl.poseRate = pl.st < 0.75 ? 16 : 12; if (pl.st > 1.15) pl.setState('idle'); break;
       case 'power': updatePower(dt); break;
@@ -3099,7 +3415,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
       case 'climb': updateClimb(dt); break;
       case 'grab': updateGrab(dt, mx, mz, mag, can && inp.buffered('attack', 0.22)); break;
       case 'hurl': pl.vel.set(0, 0, 0); pl.pose = P.hurl; pl.poseRate = 30; if (pl.st > 0.32) pl.setState('idle'); break;
-      case 'interact': pl.vel.set(0, 0, 0); pl.pose = P.kneel(); pl.poseRate = 10; break;
+      case 'interact': pl.vel.set(0, 0, 0); pl.pose = P.inspect(pl.t); pl.poseRate = 10; break;
       case 'dead': pl.vel.multiplyScalar(Math.exp(-6 * dt)); pl.pose = P.down(); pl.poseRate = 12; break;
       case 'revive': {
         pl.vel.multiplyScalar(Math.exp(-6 * dt));
@@ -3121,15 +3437,32 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     pl.speed = Math.hypot(pl.vel.x, pl.vel.z);
     if (!pl.pose) {
       if (!pl.onGround) { pl.pose = SC.mixPose(P.leap, P.idle(pl.t), 0.45); pl.poseRate = 10; }
-      else if (pl.state === 'run' || pl.speed > 0.6) { pl.runPh += pl.speed * dt * 1.72; pl.pose = P.run(pl.runPh, pl.speed / T.playerSpeed); pl.poseRate = 20;
-        if (Math.sin(pl.runPh) * pl._ls < 0) SC.audio.sfx('step'); pl._ls = Math.sin(pl.runPh); }
-      else { pl.pose = inCombat ? P.guard(pl.t) : P.idle(pl.t); pl.poseRate = 10; }
+      else if (pl.state === 'run' || pl.speed > 0.6) { pl.runPh += pl.speed * dt * 1.72; pl.poseRate = 20; pl.fid = null; pl.idleT = 0;
+        if (pl.strafe && pl.state !== 'scripted') { const rel = SC.angDiff(pl.yaw, Math.atan2(pl.vel.x, pl.vel.z)); pl.pose = P.move(pl.runPh, pl.speed / T.playerSpeed, Math.cos(rel), Math.sin(rel), 1); }
+        else pl.pose = P.move(pl.runPh, pl.speed / T.playerSpeed, 1, 0, inCombat ? 0.3 : 0);
+        if (Math.sin(pl.runPh) * pl._ls < 0) { SC.audio.sfx('step'); if (!W.underRoof(pl.pos.x, pl.pos.y + 0.5, pl.pos.z)) G.splashAt(pl.pos.x + Math.sin(pl.yaw) * 0.15, pl.pos.y, pl.pos.z + Math.cos(pl.yaw) * 0.15, 0.7, 0.3); }
+        pl._ls = Math.sin(pl.runPh); }
+      else {
+        // left alone for a while, he finds something to do with his hands
+        if (inCombat || !can || pl.state !== 'idle' || SC.ui.blocking()) { pl.idleT = 0; if (inCombat || pl.state !== 'idle') pl.fid = null; } else pl.idleT = (pl.idleT || 0) + dt;
+        if (pl.fid) { pl.fid.k += dt / pl.fid.dur; if (pl.fid.k >= 1) pl.fid = null; }
+        else if (pl.idleT > (pl.nextFid || 5)) { const f = P.FIDGETS[pl.fidN = ((pl.fidN === undefined ? -1 : pl.fidN) + 1) % P.FIDGETS.length]; pl.fid = { fn: P[f[0]], dur: f[1], k: 0 }; pl.idleT = 0; pl.nextFid = SC.rand(7, 12); }
+        pl.pose = pl.fid ? pl.fid.fn(pl.t, pl.fid.k) : inCombat ? P.guard(pl.t) : P.idle(pl.t); pl.poseRate = 10; }
     }
-    const m = pl.model; m.anim.apply(pl.pose, pl.poseRate, Math.max(dt, 0.0001));
+    const m = pl.model;
+    // eyes: whoever he is fighting, else whatever is worth a look, else straight ahead
+    if ((pl.state === 'idle' || pl.state === 'run') && !pl.fid && pl.onGround) {
+      let lt = alive(SC.cam.lock) ? SC.cam.lock : null;
+      if (!lt && inCombat) lt = pickTarget(9, -2, Math.sin(pl.yaw), Math.cos(pl.yaw));
+      if (lt) m.anim.lookAt(lt.pos.x, lt.pos.y + lt.h * 0.85, lt.pos.z, pl.strafe ? 0.5 : 1);
+      else if (pl.lookPt) m.anim.lookAt(pl.lookPt.x, pl.lookPt.y, pl.lookPt.z, 1);
+      else if (can) { const it = W.lookable(pl.pos); if (it) m.anim.lookAt(it.x, it.y + (it.lookY !== undefined ? it.lookY : (it.mh || 1.7) - 0.45), it.z, 0.85); }
+    }
+    m.anim.apply(pl.pose, pl.poseRate, Math.max(dt, 0.0001));
     pl.visY = Math.abs(pl.visY - pl.pos.y) > 1.2 || !pl.onGround || pl.state === 'climb' ? pl.pos.y : SC.damp(pl.visY, pl.pos.y, 22, dt);
     m.group.position.set(pl.pos.x, pl.visY, pl.pos.z); m.group.rotation.y = pl.yaw; m.inner.position.y = pl.lift;
     m.face(pl.state === 'hurt' || pl.state === 'down' ? 'hurt' : pl.state === 'dead' || (pl.state === 'revive' && pl.st < 0.9) ? 'dead' : pl.state === 'attack' || pl.state === 'power' || pl.state === 'finish' || pl.state === 'revive' || pl.state === 'counter' ? 'angry'
-      : pl.faceOverride || ((pl.t % 3.7) < 0.12 ? 'shut' : inCombat ? 'angry' : 'neutral'));
+      : pl.faceOverride || (inCombat ? 'angry' : 'neutral'));
     m.tint(pl.inv > 0 && pl.state !== 'power' && pl.state !== 'finish' && pl.state !== 'dodge' && (pl.t * 14 | 0) % 2 ? 0.35 : 0);
     updateChains();
   };
@@ -3179,6 +3512,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
       if (o.heavy && !o.power) { _a.y += 0.7; FX.word(SC.pick(['WHAM!', 'KRAK!', 'POW!', 'THWAK!']), _a, '#ffe14a', 1.5); }
       SC.audio.sfx('hit', o.heavy ? 1 : 0);
     }
+    this.hurtF = dx * Math.sin(this.yaw) + dz * Math.cos(this.yaw); this.hurtS = dx * Math.cos(this.yaw) - dz * Math.sin(this.yaw);
     const big = this.K.armor ? 0.3 : 1;
     this.vel.x += dx * (o.heavy ? 9 : 3.6) * big; this.vel.z += dz * (o.heavy ? 9 : 3.6) * big;
     if (this.hp <= 0) {
@@ -3255,6 +3589,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     FX.spawn({ tex: G.tex.alert, pos: e.head, follow: e.head, size: 0.5, grow: 1.1, life: 0.45, depthTest: false, order: 28, hold: 0.7 }); SC.audio.sfx('alert');
   }
 
+  Ep.landed = function (vy) { this.model.anim.land(Math.min(6, -vy * 0.3)); };
   Ep.update = function (dt) {
     const e = this, K = e.K, m = e.model; e.t += dt; e.st += dt;
     if (combat.freeze && combat.freeze !== e) { return; }
@@ -3343,7 +3678,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
         break; }
       case 'recover': e.vel.multiplyScalar(Math.exp(-10 * dt)); pose = SC.mixPose(P[K.atk](1), P.lurk(e.t), SC.smooth(SC.clamp(e.st / K.rec, 0, 1))); rate = 10;
         if (e.st >= K.rec * (e.kind === 'boss' && e.phase > 1 ? 0.8 : 1)) { e.release(); e.state = 'chase'; e.st = 0; e.cool = SC.rand(K.cool[0], K.cool[1]); } break;
-      case 'hurt': e.vel.multiplyScalar(Math.exp(-7 * dt)); pose = P.hurt(e.strafe); rate = 30; if (e.st > (e.kind === 'boss' ? 0.5 : 0.4)) { e.state = 'chase'; e.st = 0; e.cool = Math.max(e.cool, 0.5); } break;
+      case 'hurt': e.vel.multiplyScalar(Math.exp(-7 * dt)); pose = P.hurtDir(e.hurtF || -1, e.hurtS || 0); rate = 30; if (e.st > (e.kind === 'boss' ? 0.5 : 0.4)) { e.state = 'chase'; e.st = 0; e.cool = Math.max(e.cool, 0.5); } break;
       case 'down': e.vel.multiplyScalar(Math.exp(-3.5 * dt)); pose = e.st < 1.0 ? P.down() : P.kneel(); rate = e.st < 1 ? 18 : 10; if (e.st > 1.45) { e.state = 'chase'; e.st = 0; e.cool = SC.rand(0.4, 1.2); } break;
       case 'bound': e.vel.set(0, 0, 0); e.bound -= dt; pose = P.bound(e.t); rate = 30;
         if ((e.t * 3 | 0) !== ((e.t - dt) * 3 | 0)) FX.ring(e.pos, SC.PATHS.tether.color, 0.9, 1.3, 0.34);
@@ -3375,7 +3710,14 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     if (e.state !== 'hurt' && e.state !== 'down') e.splatted = false;
     if (e.enc && e.enc.arena && e.state !== 'dead') { const A = e.enc.arena; e.pos.x = SC.clamp(e.pos.x, A[0], A[2]); e.pos.z = SC.clamp(e.pos.z, A[1], A[3]); }
     if (e.pos.y < (e.enc && e.enc.floor !== undefined ? e.enc.floor - 0.5 : -1) && e.state !== 'dead') { e.pos.y = e.enc.floor; e.vy = 0; e.onGround = true; if (e.enc.arena) { e.pos.x = (e.enc.arena[0] + e.enc.arena[2]) / 2; e.pos.z = (e.enc.arena[1] + e.enc.arena[3]) / 2; } }
-    if (!pose) { const sp = Math.hypot(e.vel.x, e.vel.z); if (sp > 0.5) { e.runPh += sp * dt * (e.kind === 'boss' ? 1.7 : 2.3); pose = e.kind === 'boss' || e.kind === 'knifer' ? P.run(e.runPh, sp / K.speed) : P.shamble(e.runPh, sp / K.speed + 0.5, e.t); } else pose = e.kind === 'boss' ? P.guard(e.t) : P.lurk(e.t); }
+    if (!pose) { const sp = Math.hypot(e.vel.x, e.vel.z);
+      if (sp > 0.5) { // they keep their faces to you and their feet go where they are going: sideways round the ring, backwards out of reach
+        const rel = SC.angDiff(e.yaw, Math.atan2(e.vel.x, e.vel.z)), fx = Math.cos(rel), sx = Math.sin(rel);
+        e.runPh += sp * dt * (e.kind === 'boss' ? 1.7 : 2.3); pose = e.kind === 'boss' || e.kind === 'knifer' ? P.move(e.runPh, sp / K.speed, fx, sx, e.kind === 'boss' ? 0.6 : 0.15) : P.shamble(e.runPh, sp / K.speed + 0.5, e.t, fx, sx); }
+      else pose = e.kind === 'boss' ? P.guard(e.t) : P.lurk(e.t);
+      // Voss, with something to say: two fingers to the brim
+      if (e.tipT > 0) { e.tipT -= dt; const h = P.hatTip(e.t); pose = Object.assign({}, pose, { clL: h.clL, shL: h.shL, elL: h.elL, haL: h.haL, gripL: h.gripL }); } }
+    if (e.state === 'chase' || e.state === 'wait' || e.state === 'recover') m.anim.lookAt(pl.pos.x, pl.pos.y + 1.55, pl.pos.z, 0.9);
     m.anim.apply(pose, rate, Math.max(dt, 0.0001));
     m.group.position.copy(e.pos); m.group.rotation.y = e.yaw; m.group.visible = !e.vanished;
     m.tint(e.flash > 0 ? 0.9 : 0);
@@ -3523,7 +3865,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
   U.radioBusy = () => !!U.rad || radioQ.length > 0;
   /* a one-liner in a speech balloon over Dez's head */
   const barkQ = [];
-  U.bark = function (text, dur, who) { const el = $('bark'); el.innerHTML = fmt(text); el.classList.add('on'); el.classList.toggle('foe', !!who); U.barkT = dur || 2.4; U.barkWho = who || null; };
+  U.bark = function (text, dur, who) { const el = $('bark'); el.innerHTML = fmt(text); el.classList.add('on'); el.classList.toggle('foe', !!who); U.barkT = dur || 2.4; U.barkWho = who || null; SC.emit('bark', who || null); };
   U.barks = function (list) { list.forEach(b => barkQ.push(b)); if (!(U.barkT > 0)) { const b = barkQ.shift(); U.bark(b.text, b.dur, b.who); } };
   /* a chapter title, across the middle of the page for a moment */
   U.chapter = function (n, title) {
@@ -3730,7 +4072,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
   U.end = function (st, onAgain) {
     openMenu('<div class="card"><div class="tag">END OF ISSUE #1</div><h2 style="margin-top:8px">TO BE CONTINUED</h2><p>Deacon Voss paid in full. Mother Mercy still owes.</p>' +
       '<table><tr><td>TIME</td><td>' + Math.floor(st.time / 60) + ' min ' + ('0' + Math.floor(st.time % 60)).slice(-2) + ' s</td></tr><tr><td>PATH</td><td>' + st.path + '</td></tr><tr><td>HOLLOWS PUT DOWN</td><td>' + st.kills + '</td></tr>' +
-      '<tr><td>FINISHERS</td><td>' + st.finishers + '</td></tr><tr><td>LATE DODGES</td><td>' + st.perfect + ' (' + st.counters + ' countered)</td></tr><tr><td>CLUES</td><td>' + st.clues + ' of 14 &middot; ' + st.deds + ' deductions</td></tr>' +
+      '<tr><td>FINISHERS</td><td>' + st.finishers + '</td></tr><tr><td>LATE DODGES</td><td>' + st.perfect + ' (' + st.counters + ' countered)</td></tr><tr><td>CLUES</td><td>' + st.clues + ' of ' + SC.story.CLUES + ' &middot; ' + st.deds + ' deductions</td></tr>' +
       '<tr><td>IOUS</td><td>' + st.ious + ' of ' + st.iousTotal + '</td></tr><tr><td>RUTH</td><td>' + (st.ruth ? 'At rest' : 'Still hanging the washing') + '</td></tr><tr><td>CHALLENGE</td><td>' + st.diff + '</td></tr><tr><td>SECOND CHANCES USED</td><td>' + st.chances + '</td></tr></table>' +
       '<div class="mbtn y" data-go="a">PLAY AGAIN</div></div>', { a: () => { closeMenu(); onAgain(); } });
     U.freeze = true;
@@ -3761,7 +4103,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     $('tagCh').classList.toggle('used', p.chance <= 0);
     const path = p.path ? SC.PATHS[p.path] : null, ready = path && p.meter >= p.cost();
     $('tagPw').classList.toggle('hide', !path); if (path) $('tagPw').textContent = path.power + (p.rank > 1 ? ' II' : '');
-    $('tagEc').classList.toggle('hide', !p.echoes); if (p.echoes) $('tagEc').textContent = 'CLUES ' + p.echoes + '/14';
+    $('tagEc').classList.toggle('hide', !p.echoes); if (p.echoes) $('tagEc').textContent = 'CLUES ' + p.echoes + '/' + SC.story.CLUES;
     if (U._sc !== p.scrip) { const el = $('tagSc'); el.classList.toggle('hide', !p.scrip); el.textContent = 'SCRIP ' + p.scrip; if (U._sc !== undefined && p.scrip > U._sc) { el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); } U._sc = p.scrip; }
     $('bP').classList.toggle('low', !ready); $('bPl').innerHTML = (path ? path.btn : 'POWER') + (SC.input.touch ? '' : '<small>L</small>');
     $('bPf').style.transform = 'scaleY(' + (path ? 1 - Math.min(1, p.meter / p.cost()) : 1) + ')';
@@ -3908,11 +4250,11 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
   /* Nell on the radio: each call plays once */
   const CALLS = {
     wake: [
-      { who: 'nell', text: 'Dez, it is Nell. You were due at the Parish drop forty minutes ago. Tell me you are in a ditch.' },
+      { who: 'nell', text: 'Dez, it\'s Nell. You were due at the Parish drop forty minutes ago. Tell me you\'re in a ditch.' },
       { who: 'hero', text: 'Close. Alley. I got shot.' },
       { who: 'nell', text: 'Ha. Okay. ...Wait. Are you serious?' },
-      { who: 'hero', text: 'Three times. I am feeling much better.' },
-      { who: 'nell', face: 'angry', text: 'I am writing that down so I can be furious about it later. *Stay on the radio.*' }],
+      { who: 'hero', text: 'Three times. I\'m feeling much better.' },
+      { who: 'nell', face: 'angry', text: 'I\'m writing that down so I can be furious about it later. *Stay on the radio.*' }],
     street: [
       { who: 'nell', text: 'I looked up Pier 9 Freight. Owned by something called *Long Night Holdings*. No phone, no people, one post box.' },
       { who: 'hero', text: 'Sounds friendly.' },
@@ -3921,28 +4263,30 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
       { who: 'hero', text: 'Nell. Otis says a woman asked for me by name tonight.' },
       { who: 'nell', text: 'Nobody asks for you by name, Dez. I have to *bribe* people to ask for you by name.' }],
     masks: [
-      { who: 'nell', face: 'shock', text: 'Masks? In crates? Dez, I am calling the cops.' },
+      { who: 'nell', face: 'shock', text: 'Masks? In crates? Dez, I\'m calling the cops.' },
       { who: 'hero', text: 'And telling them what? A dead courier found the Halloween stock?' },
-      { who: 'nell', text: '...Fine. But I am judging you, and I am doing it out loud.' }],
+      { who: 'nell', text: '...Fine. But I\'m judging you, and I\'m doing it out loud.' }],
     photo: [
-      { who: 'hero', face: 'hurt', text: 'Nell. There was a photo in the satchel. It is Josie. Dated *last Thursday*.' },
-      { who: 'nell', face: 'hurt', text: '...Dez. Do not do this to yourself again. Six years you looked.' },
+      { who: 'hero', face: 'hurt', text: 'Nell. There was a photo in the satchel. It\'s Josie. Dated *last Thursday*.' },
+      { who: 'nell', face: 'hurt', text: '...Dez. Don\'t do this to yourself again. Six years you looked.' },
       { who: 'hero', face: 'angry', text: 'She was alive last Thursday.' },
-      { who: 'nell', text: 'Then find out who has her. *Then come home.* That part is not optional.' }],
+      { who: 'nell', text: 'Then find out who has her. *Then come home.* That part isn\'t optional.' }],
     bridge: [
-      { who: 'nell', text: 'Whatever is on that roof, you do not have to be clever. Just be alive at the end.' },
+      { who: 'nell', text: 'Whatever is on that roof, you don\'t have to be clever. Just be alive at the end.' },
       { who: 'hero', face: 'smirk', text: 'Bit late for that.' },
       { who: 'nell', text: 'Then be *you* at the end. Same thing, mostly.' }]
   };
+  const FIRST = { move: 1, look: 1, clue: 1, mark: 1 };
   S.call = function (id, delay) {
-    if (S.enc || co.step) { SC.after((delay || 0) + 3, () => S.call(id, 0)); return; }
+    // Nell's first call comes while you find your feet, as it does in the telling; every other call waits for coaching and fights to finish
+    if (S.enc || (co.step && !(id === 'wake' && FIRST[co.step]))) { SC.after((delay || 0) + 3, () => S.call(id, 0)); return; }
     if (id === 'bridge' && F.nell_mood === 'angry') CALLS.bridge = [{ who: 'nell', face: 'hurt', text: 'Whatever is on that roof... just be alive at the end. You can hate me after.' }, { who: 'hero', text: 'Counting on both.' }];
-    if (id === 'bridge' && F.nell_mood === 'ask') CALLS.bridge = [{ who: 'nell', text: 'Dez. The man with the ledger. If it is the one on that roof, finish it. If it is not...' }, { who: 'hero', text: 'Then I have a longer night than I thought.' }];
+    if (id === 'bridge' && F.nell_mood === 'ask') CALLS.bridge = [{ who: 'nell', text: 'Dez. The man with the ledger. If it\'s the one on that roof, finish it. If it\'s not...' }, { who: 'hero', text: 'Then I have a longer night than I thought.' }];
     if (F['call_' + id]) return; F['call_' + id] = 1; save(); SC.after(delay || 0, () => U.radio(CALLS[id])); };
   const BARKS = {
     finish: ['PAID IN FULL.', 'SIGN HERE. AND HERE.', 'CONSIDER THAT RETURNED TO SENDER.', 'NO TIP NECESSARY.'],
-    second: ['NOPE. NOT TONIGHT.'], climb: ['DEAD AN HOUR AND I AM DOING CARDIO.'], counter: ['TOO SLOW. STORY OF YOUR LIFE.'],
-    drum: ['I HAVE A FEW REGRETS. THAT IS NOT ONE.'], ruth: ['GOOD NIGHT, RUTH.'], josie: ['...JOSIE?']
+    second: ['NOPE. NOT TONIGHT.'], climb: ['DEAD AN HOUR AND I\'M DOING CARDIO.'], counter: ['TOO SLOW. STORY OF YOUR LIFE.'],
+    drum: ['I HAVE A FEW REGRETS. THAT\'S NOT ONE.'], ruth: ['GOOD NIGHT, RUTH.'], josie: ['...JOSIE?']
   };
   S.bark = function (id, chance) { if (chance !== undefined && Math.random() > chance) return; const l = BARKS[id]; U.bark(l[(Math.random() * l.length) | 0]); };
   const CHAPTERS = { 1: 'ELEVEN FORTY-SEVEN', 2: 'PIER 9', 3: 'THE LEDGER', 4: 'EVERYBODY PAYS' };
@@ -4000,30 +4344,31 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     { id: 'manifest', title: 'MANIFEST: FORTY CRATES', flag: 'clue_manifest', draw: () => drawManifest() },
     { id: 'hideout', title: 'JOSIE\'S WALL: "GOT OUT"', flag: 'clue_hideout', p: [27, 9.6, -36.6], l: [27, 9.2, -40] }
   ];
+  S.CLUES = CARDS.filter(c => c.flag !== 'ruth_done').length;   // Ruth's story is a card on the board, not a clue on the counter
   const DEDS = [
     { id: 'shooter', a: 'casings', b: 'ledger', title: 'VOSS PULLED THE TRIGGER', text: 'He shot me, then wrote me down like a delivery. "Collected, 11:47."' },
     { id: 'factory', a: 'bike', b: 'masks', title: 'PIER 9 MAKES HOLLOWS', text: 'Not a warehouse. A factory. People go in, masks come out.' },
     { id: 'quota', a: 'loft', b: 'ledger', title: 'MERCY NEEDS FORTY', text: 'Forty souls by Sunday, and every name gets ruled off in red.' },
     { id: 'envelope', a: 'otis', b: 'photo', title: 'IT WAS NEVER THE MONEY', text: 'Someone made sure I carried Josie\'s picture tonight. Someone else wanted it back badly enough to kill me.' },
     { id: 'stock', a: 'ruth', b: 'masks', bonus: true, title: 'RUTH WAS STOCK', text: 'Not a rent problem. Ruth was inventory, and so is half this street.' },
-    { id: 'setup', a: 'docket', b: 'otis', bonus: true, title: 'NELL SENT ME TO MEET HER', text: 'The woman at the Lethe asked for me by name, and Nell made sure I would be the one who came.' },
-    { id: 'redcoat', a: 'runner', b: 'photo', bonus: true, title: 'JOSIE IS NOT A PRISONER', text: 'The runner took orders from a woman in a red coat. The woman in the photo is wearing one.' },
-    { id: 'inside', a: 'hideout', b: 'runner', bonus: true, title: 'SHE IS WORKING AGAINST MERCY', text: 'The runner says she gives orders at Pier 9. Her wall says she has been getting Mercy\'s forty out, one by one, from the inside.' },
+    { id: 'setup', a: 'docket', b: 'otis', bonus: true, title: 'NELL SENT ME TO MEET HER', text: 'The woman at the Lethe asked for me by name, and Nell made sure I\'d be the one who came.' },
+    { id: 'redcoat', a: 'runner', b: 'photo', bonus: true, title: 'JOSIE ISN\'T A PRISONER', text: 'The runner took orders from a woman in a red coat. The woman in the photo is wearing one.' },
+    { id: 'inside', a: 'hideout', b: 'runner', bonus: true, title: 'SHE\'S WORKING AGAINST MERCY', text: 'The runner says she gives orders at Pier 9. Her wall says she\'s been getting Mercy\'s forty out, one by one, from the inside.' },
     { id: 'window', a: 'photowall', b: 'photo', bonus: true, title: 'THE WINDOW IS IN THE MERIDIAN', text: 'The arched window behind Josie is on the Meridian\'s top floor. All week she was a few hundred yards from me.' },
     { id: 'chapel', a: 'manifest', b: 'loft', bonus: true, title: 'FORTY CRATES, FORTY SOULS', text: 'Mercy wants forty by Sunday, and Sunday forty crates go to her chapel on Canal Street.' },
-    { id: 'terms', a: 'tally', b: 'photo', bonus: true, title: 'JOSIE MADE A DEAL', text: 'Eleven years ago my sister bought a second chance, and she has been paying it off ever since.' },
-    { id: 'watching', a: 'red', b: 'runner', bonus: true, title: 'SHE IS WATCHING ME WORK', text: 'The lady in red gives the orders at Pier 9, and tonight she stood on a roof and watched me take it apart.' },
+    { id: 'terms', a: 'tally', b: 'photo', bonus: true, title: 'JOSIE MADE A DEAL', text: 'Eleven years ago my sister bought a second chance, and she\'s been paying it off ever since.' },
+    { id: 'watching', a: 'red', b: 'runner', bonus: true, title: 'SHE\'S WATCHING ME WORK', text: 'The lady in red gives the orders at Pier 9, and tonight she stood on a roof and watched me take it apart.' },
     { id: 'twobooks', a: 'warning', b: 'ledger', bonus: true, title: 'TWO MEN KEEP LEDGERS', text: 'Voss kept one. Tally keeps the other. Josie only warned me about one of them.' }
   ];
-  const WRONG = ['BOTH TRUE. NEITHER HELPS.', 'NELL WOULD CALL THAT A STRETCH. NELL WOULD BE RIGHT.', 'THAT IS NOT A LEAD. THAT IS TWO THINGS NEXT TO EACH OTHER.', 'NO. AND I SAY THAT AS A MAN WHO WAS SHOT TODAY.'];
+  const WRONG = ['BOTH TRUE. NEITHER HELPS.', 'NELL WOULD CALL THAT A STRETCH. NELL WOULD BE RIGHT.', 'THAT\'S NOT A LEAD. THAT\'S TWO THINGS NEXT TO EACH OTHER.', 'NO. AND I SAY THAT AS A MAN WHO WAS SHOT TODAY.'];
   let wrongN = 0;
   S.deduce = function (a, b) {
     const d = DEDS.find(x => (x.a === a && x.b === b) || (x.a === b && x.b === a));
     if (!d) return { ok: false, text: WRONG[wrongN++ % WRONG.length] };
-    if (F['ded_' + d.id]) return { ok: false, text: 'ALREADY PINNED. I AM DEAD, NOT FORGETFUL.' };
+    if (F['ded_' + d.id]) return { ok: false, text: 'ALREADY PINNED. I\'M DEAD, NOT FORGETFUL.' };
     F['ded_' + d.id] = 1; pl.scrip += 10; save();
     const n = DEDS.filter(x => !x.bonus && F['ded_' + x.id]).length;
-    return { ok: true, text: '*' + d.title + '.* +10 SCRIP' + (n === 4 && !d.bonus ? '. THAT IS THE WHOLE SHAPE OF IT.' : '') };
+    return { ok: true, text: '*' + d.title + '.* +10 SCRIP' + (n === 4 && !d.bonus ? '. THAT\'S THE WHOLE SHAPE OF IT.' : '') };
   };
   S.boardReady = () => CARDS.filter(c => F[c.flag]).length >= 2;
   S.openBoard = function () {
@@ -4107,7 +4452,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     if (id === 'alley') U.toast('HOLLOWS. EMPTY SUITS WITH SOMEBODY ELSE INSIDE.', 3.5);
     if (id === 'street') startChase();
     if (id === 'yard') U.toast('THE SHUTTER IS DEAD. THERE MUST BE A *BREAKER*.', 3.5);
-    if (id === 'wh') U.toast('QUIET. THERE IS AN *OFFICE* UP THE STAIRS.', 3.5);
+    if (id === 'wh') U.toast('QUIET. THERE\'S AN *OFFICE* UP THE STAIRS.', 3.5);
     if (id === 'roof') U.toast('ONE ROOF LEFT. THE MERIDIAN.', 3);
     if (id === 'pier') U.toast('THE PIER IS CLEAR. THEY WERE GUARDING A *STRONGBOX*.', 3.5);
   }
@@ -4121,7 +4466,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     combo: { n: 'THE FIGHT 1 / 3', touch: 'TAP *ATTACK* THREE TIMES IN A ROW: A *COMBO*', keys: '*J* OR *CLICK* THREE TIMES IN A ROW: A *COMBO*', btn: 'bA' },
     dodge: { n: 'THE FIGHT 2 / 3', touch: 'ONE IS WINDING UP. TAP *DODGE* TO ROLL CLEAR!', keys: 'ONE IS WINDING UP. *SPACE* TO ROLL CLEAR!', btn: 'bD' },
     power: { n: 'THE FIGHT 3 / 3', touch: 'NOW YOUR POWER: TAP THE *COLOURED BUTTON*. IT USES A THIRD OF THE BAR.', keys: 'NOW YOUR POWER: PRESS *L*. IT USES A THIRD OF THE BAR.', btn: 'bP' },
-    finish: { n: 'FINISHER', touch: 'IT IS STAGGERED. GET CLOSE AND TAP *FINISH*', keys: 'IT IS STAGGERED. GET CLOSE AND PRESS *E* TO FINISH IT', btn: 'bI' },
+    finish: { n: 'FINISHER', touch: 'IT\'S STAGGERED. GET CLOSE AND TAP *FINISH*', keys: 'IT\'S STAGGERED. GET CLOSE AND PRESS *E* TO FINISH IT', btn: 'bI' },
     grab: { n: 'GRAB AND THROW', touch: 'ONE IS DOWN. TAP *GRAB*, TURN TO AIM, THEN *ATTACK* TO THROW', keys: 'ONE IS DOWN. PRESS *E* TO GRAB, TURN TO AIM, *J* TO THROW', btn: 'bI' },
     counter: { n: 'COUNTER', touch: 'TIME IS SLOW. TAP *ATTACK* NOW!', keys: 'TIME IS SLOW. *J* NOW!', btn: 'bA' }
   };
@@ -4156,7 +4501,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
       case 'power':
         if (pl.meter < pl.cost()) pl.meter = pl.cost();
         if ((st.powers || 0) > (co.base.powers || 0) || co.t > 12 || !S.enc) { SC.combat.passive = false; F.co_fight = 1; save(); coach(null);
-          SC.after(1.2, () => U.toast('THAT IS THE BASICS. FINISHERS, THROWS AND THE REST ARE IN *HOW TO PLAY* (PAUSE).', 4)); } break;
+          SC.after(1.2, () => U.toast('THAT\'S THE BASICS. FINISHERS, THROWS AND THE REST ARE IN *HOW TO PLAY* (PAUSE).', 4)); } break;
     }
   }
   /* the first time a piece of the page matters, point at it */
@@ -4176,14 +4521,14 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     'LOOK AROUND, THEN STEP INTO THE MARK': [{ who: 'hero', text: 'The glowing ring on the ground. Tally said step into it, so I step into it.' }],
     'STEP INTO THE MARK': [{ who: 'hero', text: 'The glowing ring on the ground, back up the alley. Stand in it and decide.' }],
     'FOLLOW THE BLOOD OUT TO FERRY STREET': [{ who: 'hero', text: 'The alley opens onto Ferry Street, past the dumpsters. Just keep walking.' }],
-    'CATCH THE RUNNER BEFORE HE GETS AWAY': [{ who: 'hero', text: 'He is making for the alley and the fire escape. Cut him off, or let the power do it.' }],
-    'PIER 9 FREIGHT: OPEN THE YARD GATE': [{ who: 'nell', text: 'Pier 9\'s gate is on the north side of Ferry Street, Dez. Big sign, rusty gate. You cannot miss it. You will try.' }],
+    'CATCH THE RUNNER BEFORE HE GETS AWAY': [{ who: 'hero', text: 'He\'s making for the alley and the fire escape. Cut him off, or let the power do it.' }],
+    'PIER 9 FREIGHT: OPEN THE YARD GATE': [{ who: 'nell', text: 'Pier 9\'s gate is on the north side of Ferry Street, Dez. Big sign, rusty gate. You can\'t miss it. You\'ll try.' }],
     'SEARCH THE YARD': [{ who: 'hero', text: 'Walk into the yard. Whatever is waiting in there will come to me.' }],
     'THROW THE BREAKER TO RAISE THE SHUTTER': [{ who: 'nell', text: 'On those yards the breaker is always on the far wall. East side. Yellow box.' }],
     'GO INTO WAREHOUSE 9': [{ who: 'hero', text: 'The shutter under the big nine is up. In I go.' }],
     'SEARCH THE OFFICE UP THE STAIRS': [{ who: 'hero', text: 'Stairs up the west side of the warehouse, to the mezzanine. The office has a desk lamp on.' }],
     'TAKE THE BACK STAIRS TO THE ROOF': [{ who: 'hero', text: 'Back stairs, far corner of the mezzanine. The roof key does the door at the top.' }],
-    'CROSS THE PLANK TO THE NEXT ROOF': [{ who: 'hero', text: 'There is a plank over the gap at the north-west corner of this roof.' }],
+    'CROSS THE PLANK TO THE NEXT ROOF': [{ who: 'hero', text: 'There\'s a plank over the gap at the north-west corner of this roof.' }],
     'THE MERIDIAN ROOF. VOSS IS WAITING.': [{ who: 'nell', text: 'Scaffold bridge from that roof to the Meridian, Dez. East. Then the man in the white coat.' }]
   };
   function hints(rdt) {
@@ -4207,8 +4552,8 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     SC.after(1.1, () => {
       const f = Math.atan2(r.pos.x - pl.pos.x, r.pos.z - pl.pos.z); pl.yaw = f;
       U.say([
-        { who: 'cap', text: 'He went down hard. Under the mask was a face that had not finished being a person yet.' },
-        { who: 'runner', text: 'Key... take the key. She said you would come. She said you *always* come.' },
+        { who: 'cap', text: 'He went down hard. Under the mask was a face that hadn\'t finished being a person yet.' },
+        { who: 'runner', text: 'Key... take the key. She said you\'d come. She said you *always* come.' },
         { who: 'hero', face: 'angry', text: 'Who said?' },
         { who: 'runner', text: 'The lady in the red coat. She gives the orders at Pier 9. Not the Deacon. *Her.*' },
         { who: 'hero', face: 'shock', text: '...' },
@@ -4221,10 +4566,10 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
   }
   function escaped() {
     S.runner = null; F.chase = 0; F.key = 1; save(); objective();
-    U.toast('HE IS GONE. INTO THE STAIRWELL AND AWAY.', 3);
+    U.toast('HE\'S GONE. INTO THE STAIRWELL AND AWAY.', 3);
     SC.after(1.5, () => U.radio([
       { who: 'hero', face: 'angry', text: 'Nell. I lost him. And the key with him.' },
-      { who: 'nell', text: 'Pier 9 takes deliveries from us. Their gate code is in our book. *4471.* You are welcome.' },
+      { who: 'nell', text: 'Pier 9 takes deliveries from us. Their gate code is in our book. *4471.* You\'re welcome.' },
       { who: 'hero', text: 'Since when do we deliver to Pier 9?' },
       { who: 'nell', face: 'hurt', text: '...Since a while. Go on.' }]));
     S.call('street', 9);
@@ -4238,7 +4583,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
       { who: 'clerk', text: 'A competitor. She does not lend. She *takes*.' }] },
     { id: 'josie', label: '"Did you know about Josie?"', lines: [
       { who: 'clerk', text: 'I know every account on the books.' },
-      { who: 'hero', face: 'angry', text: 'That is not an answer.' },
+      { who: 'hero', face: 'angry', text: 'That\'s not an answer.' },
       { who: 'clerk', text: 'Your sister\'s account was opened eleven years ago, on a wet night not unlike this one. It has *never been closed*.' },
       { who: 'hero', face: 'shock', text: 'She made a deal. Like me.' },
       { who: 'clerk', text: 'Every second chance comes with terms. Miss Calloway read hers rather more carefully than you did.' }],
@@ -4254,7 +4599,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
   function tallyMenu() {
     const left = TALLY_Q.filter(q => !F['tq_' + q.id] && (!q.when || q.when()));
     const choices = left.map(q => ({ label: q.label, fn: () => { F['tq_' + q.id] = 1; if (q.fn) q.fn(); save(); }, lines: () => q.lines.concat([tallyMenu()]) }));
-    choices.push({ label: '"That is all."', lines: [{ who: 'clerk', text: 'Then the ledger stays open, Mr. Calloway.' }] });
+    choices.push({ label: '"That\'s all."', lines: [{ who: 'clerk', text: 'Then the ledger stays open, Mr. Calloway.' }] });
     return { who: 'clerk', text: left.length ? 'You have questions. Ask them. I bill by the hour, but tonight the hour is yours.' : 'I believe you have asked me everything I am prepared to answer.', choices };
   }
   S.askTally = function (back) { F.tally_talk = 1; save(); U.say([tallyMenu()], back); };
@@ -4267,15 +4612,15 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
       { who: 'nell', text: 'Dez? You went quiet on me.' },
       { who: 'hero', face: 'angry', text: 'Job 4471. "Requested courier: Calloway. Authorised: N. Szabo." *You* put me on that run, Nell.' },
       { who: 'nell', face: 'hurt', text: '...She called the dispatch line last month. Said her name was Josie. She knew things only Josie could know.' },
-      { who: 'nell', face: 'hurt', text: 'She said she could not come home. Not yet. She only wanted to *see* you. Once. From across a room.' },
-      { who: 'hero', face: 'hurt', text: 'And you did not tell me.' },
+      { who: 'nell', face: 'hurt', text: 'She said she couldn\'t come home. Not yet. She only wanted to *see* you. Once. From across a room.' },
+      { who: 'hero', face: 'hurt', text: 'And you didn\'t tell me.' },
       { who: 'nell', face: 'hurt', text: 'You spent six years tearing this city apart for her. I watched it nearly kill you. I wanted to be *sure*.', choices: [
         { label: '"You should have told me."', fn: () => { F.nell_mood = 'angry'; pl.meter = SC.T.meter; }, lines: [
-          { who: 'nell', face: 'hurt', text: 'I know. I will be sorry about it for the rest of my life. Be angry at me later. *Alive.*' }] },
+          { who: 'nell', face: 'hurt', text: 'I know. I\'ll be sorry about it for the rest of my life. Be angry at me later. *Alive.*' }] },
         { label: '"You were protecting me. You always do."', fn: () => { F.nell_mood = 'kind'; pl.hp = pl.maxHp(); }, lines: [
-          { who: 'nell', face: 'smirk', text: 'Somebody has to. You are *terrible* at it.' }] },
+          { who: 'nell', face: 'smirk', text: 'Somebody has to. You\'re *terrible* at it.' }] },
         { label: '"What else did she say? Exactly."', fn: () => { F.nell_mood = 'ask'; F.clue_warning = 1; pl.echoes++; }, lines: [
-          { who: 'nell', text: 'That you would be in danger the moment she reached out. And one more thing. I wrote it down.' },
+          { who: 'nell', text: 'That you\'d be in danger the moment she reached out. And one more thing. I wrote it down.' },
           { who: 'nell', text: '"Tell him not to trust the man with the ledger."' },
           { who: 'hero', face: 'shock', text: '...Which one?' }] }] }], () => {
       pl.control = true; save(); boardTip();
@@ -4326,7 +4671,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     }
   };
   const echoOffice = {
-    post: [{ who: 'hero', face: 'angry', text: 'So that is who holds the pen. *Mother Mercy.*' }],
+    post: [{ who: 'hero', face: 'angry', text: 'So that\'s who holds the pen. *Mother Mercy.*' }],
     play(done) {
       U.showHud(false); pl.place(-26.3, 4, -9.2, Math.atan2(-2.7, -1)); pl.setState('scripted'); pl.script = t => P.idle(t); pl.scriptRate = 8;
       SC.echo.play({
@@ -4337,7 +4682,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
           mercy: [[0, -29.6, 4, -16.8, null, lt => P.run(lt * 5, 0.25)], [2.4, -28.4, 4, -10.95, -0.83, lt => P.mercy(lt)], [3.4, -28.4, 4, -10.95, -0.83, P.mercyTouch]]
         },
         events: [[3.0, () => U.say([
-          { who: 'mercy', text: 'Forty by Sunday, Deacon. The Long Night is patient. *I am not.*' },
+          { who: 'mercy', text: 'Forty by Sunday, Deacon. The Long Night is patient. *I\'m not.*' },
           { who: 'voss', text: 'The courier saw the masks at Pier 9.' },
           { who: 'mercy', text: 'Then close his account. *Personally.*' }], () => SC.echo.finish())]],
         cam: [v3(-24.0, 5.35, -6.2), v3(-28.6, 5.0, -10.6), v3(-24.5, 5.25, -6.9), v3(-28.6, 5.05, -10.6), 42]
@@ -4424,10 +4769,10 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     const e = SC.spawnEnemy('boss', 22, 11, -34, ENC.boss); e.state = 'wait'; e.model.group.scale.set(1, 1, 1); e.yaw = -Math.PI / 2; S.bossE = e;
     pl.yaw = Math.PI / 2;
     cam.move(v3(26.5, 12.1, -31.5), v3(22, 12.9, -34), v3(18.6, 11.9, -32.2), v3(22, 12.6, -34), 4.5, 40);
-    const lines = again ? [{ who: 'voss', text: 'Back again, Calloway? *Death* does not seem to stick to you.' }, { who: 'hero', face: 'angry', text: 'Neither do you. Let us fix one of those.' }] : [
+    const lines = again ? [{ who: 'voss', text: 'Back again, Calloway? *Death* doesn\'t seem to stick to you.' }, { who: 'hero', face: 'angry', text: 'Neither do you. Let\'s fix one of those.' }] : [
       { who: 'voss', text: 'Calloway. I put *three* in you myself. I counted.' },
       { who: 'hero', face: 'angry', text: 'Count again.' },
-      { who: 'voss', text: 'Mother Mercy pays me by the soul. For yours, I think she will pay *twice*.' },
+      { who: 'voss', text: 'Mother Mercy pays me by the soul. For yours, I think she\'ll pay *twice*.' },
       { who: 'hero', face: 'smirk', text: 'Then come and collect, Deacon.' }];
     run([0.8, n => U.say(lines, n), n => { SC.emit('letterbox', false); pl.setState('idle'); pl.control = true; cam.endCine(0.8); U.showHud(true); e.state = 'chase'; e.st = 0; e.cool = 1.2;
       S.enc = ENC.boss; ENC.boss.wave = 0; ENC.boss.wait = 0; U.boss(e, 'DEACON VOSS'); objective(); S.duel = {};
@@ -4441,12 +4786,12 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     cam.move(c0, l0, c0.clone().addScaledVector(r, 1.2).setY(c0.y + 0.4), l0, 9, 42);
     run([0.6, n => U.say([
         { who: 'cap', text: 'He came apart like wet newspaper. What was left of him said one thing.' },
-        { who: 'voss', text: 'She has... the whole city on her books. You are a *rounding error*.' },
+        { who: 'voss', text: 'She has... the whole city on her books. You\'re a *rounding error*.' },
         { who: 'clerk', text: 'A name, Mr. Calloway. As agreed.' },
         { who: 'hero', face: 'angry', text: '*Mother Mercy.*' },
         { who: 'clerk', text: 'Then the ledger stays open. You have until dawn. Do try not to die a second time.' }].concat(
-        F.nell_mood === 'angry' ? [{ who: 'nell', text: 'Dez? Are you there?' }, { who: 'hero', text: 'I am here. We are going to have a long talk, Nell.' }, { who: 'nell', face: 'hurt', text: 'I know.' }] :
-        F.nell_mood === 'kind' ? [{ who: 'nell', text: 'Dez? Tell me you are breathing.' }, { who: 'hero', face: 'smirk', text: 'Not technically. Put the kettle on.' }, { who: 'nell', text: 'It is one in the morning.' }, { who: 'hero', text: 'Then put it on anyway.' }] :
+        F.nell_mood === 'angry' ? [{ who: 'nell', text: 'Dez? Are you there?' }, { who: 'hero', text: 'I\'m here. We\'re going to have a long talk, Nell.' }, { who: 'nell', face: 'hurt', text: 'I know.' }] :
+        F.nell_mood === 'kind' ? [{ who: 'nell', text: 'Dez? Tell me you\'re breathing.' }, { who: 'hero', face: 'smirk', text: 'Not technically. Put the kettle on.' }, { who: 'nell', text: 'It\'s one in the morning.' }, { who: 'hero', text: 'Then put it on anyway.' }] :
         F.nell_mood === 'ask' ? [{ who: 'cap', text: 'Tally tipped his hat and wrote something down. A man with a ledger. I had met two of them tonight, and I had only killed one.' }] :
         [{ who: 'nell', text: 'Dez?' }, { who: 'hero', text: 'Still here. Somehow.' }], [
         ...(F.tally_josie ? [{ who: 'cap', text: 'Somewhere out there my sister was paying off a second chance of her own. I meant to find out what it was costing her.' }] : []),
@@ -4472,7 +4817,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     G.amb.intensity = sv.amb; G.scene.remove(jo.group); G.scene.remove(me.group);
     U.page({ cols: '1fr 1fr', rows: '1fr', panels: [
       { img: a, area: '1 / 1 / 2 / 2', cap: 'ACROSS THE ALLEY. THE SAME NIGHT.', cap2: '"YOUR BROTHER IS VERY HARD TO KILL, JOSEPHINE."', cap2Cls: 'w' },
-      { img: b, area: '1 / 2 / 2 / 3', cap: '"I KNOW."', capCls: 'w', cap2: '"I AM COUNTING ON IT."', cap2Cls: 'w', fx: '?!' }
+      { img: b, area: '1 / 2 / 2 / 3', cap: '"I KNOW."', capCls: 'w', cap2: '"I\'M COUNTING ON IT."', cap2Cls: 'w', fx: '?!' }
     ] }, done);
   }
 
@@ -4481,7 +4826,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
   /* ---------- set up interactables and markers ---------- */
   S.init = function () {
     clerk = S.clerk = SC.makeHumanoid('clerk'); G.scene.add(clerk.group); clerk.group.visible = false;
-    W.dyn.push(t => { if (clerk.group.visible) clerk.anim.apply(P.clerk(t), 6, 0.016); });
+    W.dyn.push(t => { if (clerk.group.visible) { clerk.anim.lookAt(pl.pos.x, pl.pos.y + 1.6, pl.pos.z, 0.8); clerk.anim.apply(P.clerk(t), 6, 0.016); } });
     pl.model.setGlow(0xf6f2e6, '#f6f2e6');
     // crossings: a turning mark on the ground
     Object.keys(CROSS).forEach(id => {
@@ -4495,7 +4840,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
       { who: 'hero', face: 'hurt', text: 'Close range. Somebody stood right here and *took their time*.' }], null, echoAlley) });
     W.addInteract({ id: 'bike', x: 9.2, y: 0, z: 13.7, fx: 9.3, fz: 15, r: 2.2, label: 'LOOK', marker: 'clue', mh: 1.4, when: () => F.e_alley && !F.clue_bike, act: clue('bike', [
       { who: 'cap', text: 'My bike. My satchel, slit open and empty. The Parish payroll is gone.' },
-      { who: 'hero', text: 'There is a freight tag in the spokes. *PIER 9.* They did not even bother to hide it.' }]) });
+      { who: 'hero', text: 'There\'s a freight tag in the spokes. *PIER 9.* They didn\'t even bother to hide it.' }]) });
     W.addInteract({ id: 'photo', x: -19.6, y: 0, z: 0.5, fx: -20.6, fz: 0.6, r: 1.9, label: 'LOOK', marker: 'clue', mh: 2.2, when: () => F.e_wh && !F.clue_photo, act: clue('photo', [
       { who: 'cap', text: 'Dumped on a crate like trash: my satchel. Everything gone but one envelope, torn open.' },
       { who: 'cap', text: 'Inside, a photograph. A woman at a window, looking out at the river. On the back, in pencil: a date. *Last Thursday.*' },
@@ -4504,12 +4849,12 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
       { who: 'hero', face: 'angry', text: 'Last Thursday. She was *alive* last Thursday.' }], () => S.call('photo', 1.5)) });
     W.addInteract({ id: 'masks', x: 21, y: 0, z: -16.3, fx: 21, fz: -18.4, r: 2.2, label: 'LOOK', marker: 'clue', mh: 1.6, when: () => F.e_yard && !F.clue_masks, act: clue('masks', [
       { who: 'cap', text: 'The container is full of crates. The crates are full of white masks, packed in straw like eggs.' },
-      { who: 'hero', face: 'shock', text: 'They are not hiring muscle. They are *hollowing people out* and wearing what is left.' }], () => S.call('masks', 1.5)) });
+      { who: 'hero', face: 'shock', text: 'They\'re not hiring muscle. They\'re *hollowing people out* and wearing what\'s left.' }], () => S.call('masks', 1.5)) });
     W.addInteract({ id: 'ledger', x: -27.2, y: 4, z: -8.7, fx: -29, fz: -8.7, r: 2.1, label: 'SEARCH', marker: 'clue', mh: 1.8, when: () => F.e_wh && !F.ledger, act: clue('ledger', [
       { who: 'cap', text: 'A ledger under the desk lamp. Columns of names, each one ruled out in red.' },
       { who: 'hero', face: 'angry', text: 'D. CALLOWAY. Last line. Signed off by *Deacon Voss*, "collected, 11:47".' },
       { who: 'cap', text: 'Clipped to the page: a key marked ROOF, and a note. "Bring the book to the Meridian."' },
-      { who: 'cap', text: 'The ink on the last line is still wet. The room has not let go of who wrote it.' }], () => { setFlag('ledger'); U.toast('*ROOF KEY* TAKEN. THE BACK STAIRS GO UP.', 3.5); }, echoOffice) });
+      { who: 'cap', text: 'The ink on the last line is still wet. The room hasn\'t let go of who wrote it.' }], () => { setFlag('ledger'); U.toast('*ROOF KEY* TAKEN. THE BACK STAIRS GO UP.', 3.5); }, echoOffice) });
     W.addInteract({ id: 'loft', x: -27.8, y: 9, z: -26.7, fx: -29.7, fz: -26.7, r: 2.1, label: 'LOOK', marker: 'clue', mh: 1.8, when: () => !F.clue_loft, act: clue('loft', [
       { who: 'cap', text: 'A pigeon loft with no pigeons. Somebody has been using it as a letterbox.' },
       { who: 'hero', text: '"Mercy wants forty by Sunday." Forty what? ...Forty *of us*.' }]) });
@@ -4528,30 +4873,33 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     W.dyn.push((t, dt) => {
       const on = !!F.e_alley; otis.group.visible = on; otisBox.on = on; if (!on) return;
       const d = SC.dist2(pl.pos.x, pl.pos.z, -2.75, 27.6); if (d < 6 && pl.pos.y < 2 && pl.pos.x > -3.5) otis.yaw = SC.dampAng(otis.yaw, Math.atan2(pl.pos.x + 2.75, pl.pos.z - 27.6), 3, dt);
-      otis.group.rotation.y = otis.yaw; otis.anim.apply(P.barkeep(t), 6, Math.max(dt, 0.0001)); otis.face(S.otisFace || 'neutral');
+      otis.group.rotation.y = otis.yaw; if (SC.dist2(pl.pos.x, pl.pos.z, otis.group.position.x, otis.group.position.z) < 9) otis.anim.lookAt(pl.pos.x, pl.pos.y + 1.6, pl.pos.z, 1); otis.anim.apply(P.barkeep(t), 6, Math.max(dt, 0.0001)); otis.face(S.otisFace || 'neutral');
+      // the living breathe out steam in this cold. Dez, you will notice, does not.
+      otis.br = (otis.br || 0) - dt; if (otis.br < 0 && d < 16) { otis.br = 3.4; const hp = otis.bones.head.getWorldPosition(v3()); hp.x += Math.sin(otis.yaw) * 0.22; hp.z += Math.cos(otis.yaw) * 0.22; hp.y -= 0.02;
+        G.fx.spawn({ tex: G.tex.puff, pos: hp, size: 0.12, grow: 0.42, life: 1.3, color: 0xdfe8ff, alpha: 0.5, vel: v3(Math.sin(otis.yaw) * 0.25, 0.22, Math.cos(otis.yaw) * 0.25), hold: 0.2 }); }
     });
     const otisBox = W.solid(-3.5, 27.2, -2.3, 28.0, 0, 1.9, { cam: false }); // beside the door, and right up to the wall: no gap to get caught in
     const tail = [
       { who: 'otis', text: 'A woman. Came in at half past eleven, asked which courier runs the Parish job. Asked for you *by name*.' },
-      { who: 'otis', text: 'Left an envelope for you to carry. Did not drink. Paid anyway, which in this bar makes you a saint.' },
+      { who: 'otis', text: 'Left an envelope for you to carry. Didn\'t drink. Paid anyway, which in this bar makes you a saint.' },
       { who: 'hero', text: 'What did she look like?' },
       { who: 'otis', face: 'shock', text: 'Dark hair. Older than she wanted to be. And Dez... *she had your eyes.*' }];
     W.addInteract({ id: 'otis', x: -2.0, y: 0, z: 27.6, fx: -2.75, fz: 27.6, r: 1.8, label: 'TALK', marker: 'clue', mh: 2.4, when: () => F.e_alley && !F.clue_otis, act: clue('otis', [
       { who: 'otis', text: 'Dez Calloway. Somebody said you got shot in my alley.' },
       { who: 'hero', text: 'Somebody exaggerated. I got shot *near* your alley.' },
       { who: 'otis', text: 'You look like hell.' },
-      { who: 'hero', face: 'smirk', text: 'I have been. It is overrated.' },
+      { who: 'hero', face: 'smirk', text: 'I\'ve been. It\'s overrated.' },
       { who: 'hero', text: 'The Parish envelope, Otis. Who handed it off tonight?' },
-      { who: 'otis', face: 'angry', text: 'I pour drinks. I do not keep a guest book.', choices: [
+      { who: 'otis', face: 'angry', text: 'I pour drinks. I don\'t keep a guest book.', choices: [
         { label: 'Joke: "You remember every tab since 1971. You remember her."', lines: [
-          { who: 'otis', face: 'smirk', text: '...Ha. Fine. Since you are dead and all. *Dead men drink free.*' }].concat(tail), fn: () => { S.otisFace = 'smirk'; pl.heal(40); SC.audio.sfx('glass'); } },
+          { who: 'otis', face: 'smirk', text: '...Ha. Fine. Since you\'re dead and all. *Dead men drink free.*' }].concat(tail), fn: () => { S.otisFace = 'smirk'; pl.heal(40); SC.audio.sfx('glass'); } },
         { label: 'Lean on him: "Two Hollows just tried to eat me outside your door. Talk."', lines: [
-          { who: 'otis', face: 'shock', text: 'Easy. Easy. I have got a family and a bad back.' }].concat(tail), fn: () => { S.otisFace = 'shock'; } },
+          { who: 'otis', face: 'shock', text: 'Easy. Easy. I\'ve got a family and a bad back.' }].concat(tail), fn: () => { S.otisFace = 'shock'; } },
         { label: 'Pay him: slide over 10 scrip', when: () => pl.scrip >= 10, lines: [
           { who: 'otis', text: 'Funny money. Spends fine, though.' }].concat(tail, [{ who: 'otis', text: 'One more thing, on the house. She walked toward Pier 9 when she left. Not away from it.' }]),
           fn: () => { pl.scrip -= 10; S.otisFace = 'neutral'; pl.gain(40); } }] }], () => S.call('otis', 1)) });
     W.addInteract({ id: 'otis2', x: -2.0, y: 0, z: 27.6, fx: -2.75, fz: 27.6, r: 1.8, label: 'TALK', when: () => F.clue_otis, act: () => {
-      U.say([{ who: 'otis', face: 'smirk', text: SC.pick(['Go find her, Dez. I will keep your stool warm.', 'You are still dead, right? Because you are still dripping on my step.', 'Tab is open. It is always open. That is the problem with you Calloways.']) }]); } });
+      U.say([{ who: 'otis', face: 'smirk', text: SC.pick(['Go find her, Dez. I\'ll keep your stool warm.', 'You\'re still dead, right? Because you\'re still dripping on my step.', 'Tab is open. It\'s always open. That\'s the problem with you Calloways.']) }]); } });
     // a woman in a red coat on the warehouse roof, watching the yard. Look at her and she is gone.
     const red = S.red = SC.makeHumanoid('josie'); G.scene.add(red.group); red.group.visible = false; red.k = 0;
     const RED = { x: 5.82, y: 9.15, z: -6.5 }; // on the parapet itself, against the sky
@@ -4572,7 +4920,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
       }
     });
     function watched() {
-      F.seen_red = 1; F.clue_red = 1; pl.echoes++; save(); red.staged = true;
+      F.seen_red = 1; F.clue_red = 1; pl.echoes++; save(); red.staged = true; SC.after(0.9, () => G.lightning());
       pl.control = false; pl.vel.set(0, 0, 0); pl.setState('scripted'); pl.script = t => P.idle(t); pl.scriptRate = 8; pl.faceOverride = 'shock';
       pl.yaw = Math.atan2(RED.x - pl.pos.x, RED.z - pl.pos.z); U.showHud(false);
       const b = v3(Math.sin(pl.yaw), 0, Math.cos(pl.yaw)), side = v3(-b.z, 0, b.x);
@@ -4585,7 +4933,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     }
     // Mags, at her booth in the Lethe since before Dez could walk
     const mags = S.mags = SC.makeHumanoid('mags'); G.scene.add(mags.group); mags.group.position.set(-15.2, 0, 21.95); mags.group.rotation.y = Math.PI;
-    W.dyn.push((t, dt) => { if (G.camera.position.distanceToSquared(mags.group.position) < 900) mags.anim.apply(P.seated(t), 6, Math.max(dt, 0.0001)); mags.face(S.magsFace || 'neutral'); });
+    W.dyn.push((t, dt) => { if (G.camera.position.distanceToSquared(mags.group.position) < 900) { if (SC.dist2(pl.pos.x, pl.pos.z, -15.2, 21.95) < 6) mags.anim.lookAt(pl.pos.x, pl.pos.y + 1.6, pl.pos.z, 1); mags.anim.apply(P.seated(t), 6, Math.max(dt, 0.0001)); } mags.face(S.magsFace || 'neutral'); });
     const MAGS_Q = [
       { id: 'street', label: '"How long have you been coming here, Mags?"', lines: [
         { who: 'mags', text: 'Since Halloran was a good street. Then the cannery closed, then the ferry stopped, then the *people* did.' },
@@ -4595,30 +4943,30 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
         { who: 'mags', text: 'Same window, every night. Somebody up there likes to look at the river.' }], fn: () => { F.mags_meridian = 1; } },
       { id: 'mercy', label: '"Ever heard of Mother Mercy?"', lines: [
         { who: 'mags', face: 'hurt', text: 'Runs a soup kitchen on Canal. The Long Night Chapel. Hot food and a hymn.' },
-        { who: 'mags', face: 'hurt', text: 'Folks go in hungry and come out *quiet*. My nephew went in in March. He still comes by. He does not say much.' }] },
+        { who: 'mags', face: 'hurt', text: 'Folks go in hungry and come out *quiet*. My nephew went in in March. He still comes by. He doesn\'t say much.' }] },
       { id: 'josie', label: '"Do you remember Josie?"', lines: [
         { who: 'mags', face: 'smirk', text: 'Your sister? Sharp kid, sharper tongue. She did her homework in this booth while your father did his drinking at the bar.' },
-        { who: 'mags', text: 'I always thought she would be the one of you who got out. Maybe she did. Getting out is not the same as getting away.' }] }
+        { who: 'mags', text: 'I always thought she\'d be the one of you who got out. Maybe she did. Getting out isn\'t the same as getting away.' }] }
     ];
     const magsMenu = () => {
       const left = MAGS_Q.filter(q => !F['mq_' + q.id]);
       const choices = left.map(q => ({ label: q.label, fn: () => { F['mq_' + q.id] = 1; if (q.fn) q.fn(); save(); }, lines: () => q.lines.concat([magsMenu()]) }));
-      choices.push({ label: '"Look after yourself, Mags."', lines: [{ who: 'mags', face: 'smirk', text: 'At my age, sweetheart, that is the only thing I do.' }] });
+      choices.push({ label: '"Look after yourself, Mags."', lines: [{ who: 'mags', face: 'smirk', text: 'At my age, sweetheart, that\'s the only thing I do.' }] });
       return { who: 'mags', text: left.length < MAGS_Q.length ? 'Something else on your mind?' : 'Dez Calloway. You look like your father did on a Friday. Sit down before you fall down.', choices };
     };
     W.addInteract({ id: 'mags', x: -13.5, y: 0, z: 21.9, fx: -15.2, fz: 21.95, r: 1.7, label: 'TALK', marker: MAGS_Q.length ? 'clue' : null, mh: 1.6, when: () => !MAGS_Q.every(q => F['mq_' + q.id]), act: () => {
       pl.control = false; pl.vel.set(0, 0, 0); S.magsFace = 'smirk'; U.say([magsMenu()], () => { pl.control = true; S.magsFace = 'neutral'; }); } });
     W.addInteract({ id: 'mags2', x: -13.5, y: 0, z: 21.9, fx: -15.2, fz: 21.95, r: 1.7, label: 'TALK', when: () => MAGS_Q.every(q => F['mq_' + q.id]), act: () => {
-      U.say([{ who: 'mags', text: SC.pick(['Go on. Whatever you are doing, do it before dawn. Nothing good happens on this street after dawn either, but at least you can see it coming.', 'Tell Otis the ice is melting in my glass. He will know what I mean.']) }]); } });
+      U.say([{ who: 'mags', text: SC.pick(['Go on. Whatever you\'re doing, do it before dawn. Nothing good happens on this street after dawn either, but at least you can see it coming.', 'Tell Otis the ice is melting in my glass. He\'ll know what I mean.']) }]); } });
     // the jukebox, which knows one song
     W.addInteract({ id: 'juke', x: -16.3, y: 0, z: 22.5, fx: -17.5, fz: 22.5, r: 1.4, label: 'PLAY', act: () => {
-      SC.audio.juke(); if (!F.juke) { F.juke = 1; U.toast('THE JUKEBOX KNOWS ONE SONG. IT IS NOT A GOOD SONG.', 3); SC.after(1.4, () => U.bark('DAD PLAYED THIS EVERY FRIDAY. EVERY. FRIDAY.', 3)); } } });
+      SC.audio.juke(); if (!F.juke) { F.juke = 1; U.toast('THE JUKEBOX KNOWS ONE SONG. IT\'S NOT A GOOD SONG.', 3); SC.after(1.4, () => U.bark('DAD PLAYED THIS EVERY FRIDAY. EVERY. FRIDAY.', 3)); } } });
     // thirty years of regulars behind glass
     const photoLine = { who: 'hero', face: 'shock', text: '...Arched windows. *The same as the one behind Josie in the photo.*' };
     const wallLines = [
       { who: 'cap', text: 'Thirty years of regulars, curling behind glass.' },
       { who: 'hero', text: 'Dad. Third stool from the end, every Friday, until his liver filed a complaint.' },
-      { who: 'hero', face: 'hurt', text: 'And Josie and me, sitting on the bar, the night she turned sixteen. Otis took it. She is laughing at something I said. I do not remember what.' },
+      { who: 'hero', face: 'hurt', text: 'And Josie and me, sitting on the bar, the night she turned sixteen. Otis took it. She\'s laughing at something I said. I don\'t remember what.' },
       { who: 'cap', text: 'At the edge of the frame: the Meridian, the year it opened. A row of arched windows on the top floor.' }];
     W.addInteract({ id: 'photowall', x: -16.4, y: 0, z: 25.6, fx: -17.8, fz: 25.6, r: 1.6, label: 'LOOK', marker: 'clue', mh: 2.4, when: () => !F.clue_photowall,
       act: it => clue('photowall', wallLines.concat(F.clue_photo ? [photoLine] : []), () => { if (F.clue_photo) U.toast('THE WINDOW IN THE PHOTO. *TRY THE CASE BOARD.*', 3); })(it) });
@@ -4627,7 +4975,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
       F.safe = 1; pl.scrip += 30; save(); SC.audio.sfx('coin');
       U.say([{ who: 'cap', text: 'Otis\'s safe. The combination is written inside a matchbook on top of it. Of course it is.' },
         { who: 'cap', text: 'Inside: the night\'s takings in scrip, and a betting slip eleven years old with my father\'s name on it. He lost.' },
-        { who: 'hero', face: 'smirk', text: 'I will call it a loan, Otis.' }], () => U.toast('*+30 SCRIP*', 2)); } });
+        { who: 'hero', face: 'smirk', text: 'I\'ll call it a loan, Otis.' }], () => U.toast('*+30 SCRIP*', 2)); } });
     // Ruth's shop on Ferry Street
     W.addInteract({ id: 'ruthshop', x: -30, y: 0.15, z: 16.6, fx: -30, fz: 18, r: 2.2, label: 'LOOK', act: () => {
       U.say(F.ruth_done ? [{ who: 'cap', text: '"R. Okafor, Alterations." The boards are still up. Somebody has left a bunch of flowers against the door.' }, { who: 'hero', text: 'Good night, Ruth.' }]
@@ -4635,14 +4983,14 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
           : [{ who: 'cap', text: '"R. Okafor, Alterations. Closed until further notice." Boarded up from the inside, which is a strange way to close a shop.' }]); } });
     // Josie's room, on the Meridian's top floor
     W.addInteract({ id: 'hideout', x: 27, y: 7.6, z: -38.5, fx: 27, fz: -40, r: 1.9, label: 'LOOK', marker: 'clue', mh: 2.4, when: () => !F.clue_hideout, act: clue('hideout', [
-      { who: 'cap', text: 'A wall of names. Forty of them, pinned up with string, the way I would have done it.' },
+      { who: 'cap', text: 'A wall of names. Forty of them, pinned up with string, the way I\'d have done it.' },
       { who: 'cap', text: 'Most have a red line through them. Next to the lines, in Josie\'s handwriting: *GOT OUT. GOT OUT. MOVED TO HER SISTER\'S. GOT OUT.*' },
-      { who: 'hero', face: 'shock', text: 'She is not collecting them for Mercy. She is getting them *out*. One at a time, from the inside.' },
+      { who: 'hero', face: 'shock', text: 'She\'s not collecting them for Mercy. She\'s getting them *out*. One at a time, from the inside.' },
       { who: 'hero', face: 'hurt', text: 'Ruth Okafor has no line through her. Neither do I.' }]) });
     W.addInteract({ id: 'radio', x: 23.9, y: 7.6, z: -27.5, fx: 22.6, fz: -27.5, r: 1.6, label: 'LISTEN', when: () => !F.radio_heard, act: () => {
       F.radio_heard = 1; save(); SC.audio.sfx('static'); pl.control = false;
       U.say([{ who: 'cap', text: 'A shortwave set, tuned low. Ninth Street Couriers, night dispatch. Nell, reading out the jobs.' },
-        { who: 'hero', face: 'hurt', text: 'She has been listening to my runs. Every address, every night.' },
+        { who: 'hero', face: 'hurt', text: 'She\'s been listening to my runs. Every address, every night.' },
         { who: 'hero', face: 'hurt', text: 'Eleven years without a phone call, and she was listening the whole time.' }], () => { pl.control = true; }); } });
     W.addInteract({ id: 'chair', x: 29.0, y: 7.6, z: -33, fx: 31.6, fz: -33, r: 1.4, label: 'SIT', when: () => !F.echo_josie, act: () => {
       F.echo_josie = 1; save(); pl.control = false; U.showHud(false);
@@ -4663,7 +5011,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     W.addInteract({ id: 'strongbox', x: 64.3, y: 0, z: 9.3, fx: 64.3, fz: 8, r: 1.6, label: 'OPEN', marker: 'clue', mh: 1.4, when: () => F.e_pier && !F.clue_manifest, act: clue('manifest', [
       { who: 'cap', text: 'A strongbox, chained to the pier. Inside: scrip, a lot of it, and a shipping manifest wrapped in oilcloth.' },
       { who: 'cap', text: '*Long Night Holdings.* Forty crates, marked "perishable". Pier 9 to the Long Night Chapel, Canal Street. *Sunday.*' },
-      { who: 'hero', face: 'angry', text: 'Forty crates. Forty by Sunday. They are not shipping masks. They are shipping *people*.' }], () => { pl.scrip += 40; U.toast('*+40 SCRIP*', 2); }) });
+      { who: 'hero', face: 'angry', text: 'Forty crates. Forty by Sunday. They\'re not shipping masks. They\'re shipping *people*.' }], () => { pl.scrip += 40; U.toast('*+40 SCRIP*', 2); }) });
     // ladders
     Object.keys(W.ladders).forEach(id => {
       const L = W.ladders[id], ok = id === 'yard' ? () => F.gate : id === 'loft' ? () => F.e_yard : () => F.intro;
@@ -4683,13 +5031,13 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
       ruth.group.visible = true;
       const d = SC.dist2(pl.pos.x, pl.pos.z, RP.x, RP.z);
       if (d < 7 && Math.abs(pl.pos.y - RP.y) < 2) ruth.yaw = SC.dampAng(ruth.yaw, Math.atan2(pl.pos.x - RP.x, pl.pos.z - RP.z), 3, dt);
-      ruth.group.rotation.y = ruth.yaw; ruth.anim.apply(P.ruth(t), 6, Math.max(dt, 0.0001));
+      ruth.group.rotation.y = ruth.yaw; if (d < 9) ruth.anim.lookAt(pl.pos.x, pl.pos.y + 1.6, pl.pos.z, 0.9); ruth.anim.apply(P.ruth(t), 6, Math.max(dt, 0.0001));
       if (ruth.rising) { ruth.up += dt; ruth.group.position.y = RP.y + ruth.up * ruth.up * 0.6; ruth.fade(Math.max(0, 1 - ruth.up / 2.6)); if (ruth.up > 2.6) { ruth.rising = false; ruth.group.visible = false; } }
     });
     const ruthSays = {
       meet: [
         { who: 'ruth', face: 'hurt', text: 'You can see me? Nobody sees me. I hang the washing every night and nobody looks up.' },
-        { who: 'hero', text: 'I see you fine. I am not exactly alive myself.' },
+        { who: 'hero', text: 'I see you fine. I\'m not exactly alive myself.' },
         { who: 'ruth', text: 'Ruth Okafor. I took in sewing. A man in a white coat came about the rent last Tuesday, and then I was up here.' },
         { who: 'ruth', face: 'hurt', text: 'He took my locket. Ezra\'s picture. I heard them say the boxes go to *Pier 9*, up on the containers.' }],
       again: [{ who: 'ruth', face: 'hurt', text: 'The containers at Pier 9, courier. Up top. Please.' }],
@@ -4703,7 +5051,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     W.addInteract({ id: 'ruth2', x: RP.x, y: RP.y, z: RP.z, r: 2.4, label: 'TALK', when: () => F.ruth_met && !F.locket && !F.ruth_done, act: talkRuth });
     function talkRuth() {
       pl.control = false; pl.vel.set(0, 0, 0);
-      const lines = !F.ruth_met ? ruthSays.meet.concat(F.locket ? [{ who: 'hero', text: 'A gold locket, sailor in the picture? I have it here.' }] : [{ who: 'hero', text: 'Pier 9. I am headed that way.' }]) : [];
+      const lines = !F.ruth_met ? ruthSays.meet.concat(F.locket ? [{ who: 'hero', text: 'A gold locket, sailor in the picture? I have it here.' }] : [{ who: 'hero', text: 'Pier 9. I\'m headed that way.' }]) : [];
       const giving = !!F.locket;
       U.say(F.ruth_met ? (giving ? ruthSays.give : ruthSays.again) : (giving ? lines.concat(ruthSays.give.slice(1)) : lines), () => {
         pl.control = true; F.ruth_met = 1;
@@ -4731,14 +5079,14 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     SC.on('dead', () => SC.after(1.7, () => U.dead(S.load)));
     SC.on('kill', e => { if (e.kind === 'boss') S.bossDown = true; });
     SC.on('finisherEnd', e => { if (e.kind === 'boss') ending(e); });
-    const vossSays = (e, a, b) => U.barks([{ text: a, who: e, dur: 2.2 }, { text: b, dur: 2.2 }]);
-    SC.on('bossPhase', e => SC.after(1.6, () => vossSays(e, 'YOU ARE NOT EVEN SUPPOSED TO BE UPRIGHT.', 'I GET THAT A LOT.')));
+    const vossSays = (e, a, b) => { e.tipT = 1.4; U.barks([{ text: a, who: e, dur: 2.2 }, { text: b, dur: 2.2 }]); };
+    SC.on('bossPhase', e => SC.after(1.6, () => vossSays(e, 'YOU\'RE NOT EVEN SUPPOSED TO BE UPRIGHT.', 'I GET THAT A LOT.')));
     S.vossSays = vossSays;
     SC.on('bossTick', e => {
       if (!S.duel) S.duel = {};
-      if (!S.duel.low && e.hp < e.maxHp * 0.25 && e.hp > 0) { S.duel.low = 1; vossSays(e, 'SHE WILL ONLY WRITE YOU DOWN AGAIN.', 'THEN SHE NEEDS A BIGGER PEN.'); }
+      if (!S.duel.low && e.hp < e.maxHp * 0.25 && e.hp > 0) { S.duel.low = 1; vossSays(e, 'SHE\'LL ONLY WRITE YOU DOWN AGAIN.', 'THEN SHE NEEDS A BIGGER PEN.'); }
     });
-    SC.on('bossPhase', e => { SC.spawnEnemy('hollow', e.pos.x + 3, 11, e.pos.z + 3, ENC.boss); SC.spawnEnemy('hollow', e.pos.x - 3, 11, e.pos.z - 3, ENC.boss); U.toast('"UP! ALL OF YOU! HE IS ONE DEAD MAN!"', 2.6); });
+    SC.on('bossPhase', e => { SC.spawnEnemy('hollow', e.pos.x + 3, 11, e.pos.z + 3, ENC.boss); SC.spawnEnemy('hollow', e.pos.x - 3, 11, e.pos.z - 3, ENC.boss); U.toast('"UP! ALL OF YOU! HE\'S ONE DEAD MAN!"', 2.6); });
   };
 
   /* ---------- flow ---------- */

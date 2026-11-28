@@ -47,15 +47,18 @@
     buildMaterials();
     buildSky();
     buildRain();
+    buildSplash();
     G.resize();
   };
 
   /* Toon material: three flat tones, the middle one printed with halftone dots. */
+  G.uRim = { value: new THREE.Vector3(0.34, 0.42, 0.72) };
   G.toon = function (opts) {
+    const rim = opts && opts.rim; if (opts && 'rim' in opts) { opts = Object.assign({}, opts); delete opts.rim; }
     const m = new THREE.MeshToonMaterial(Object.assign({ gradientMap: G.gradient }, opts));
     m.onBeforeCompile = function (sh) {
-      sh.uniforms.uDot = G.uDot; sh.uniforms.uKey = G.uKey;
-      sh.fragmentShader = 'uniform float uDot;\nuniform vec3 uKey;\n' + sh.fragmentShader.replace('#include <opaque_fragment>', [
+      sh.uniforms.uDot = G.uDot; sh.uniforms.uKey = G.uKey; sh.uniforms.uRim = G.uRim;
+      sh.fragmentShader = 'uniform float uDot;\nuniform vec3 uKey;\nuniform vec3 uRim;\n' + sh.fragmentShader.replace('#include <opaque_fragment>', [
         '{',
         '  float scL = dot(reflectedLight.directDiffuse, vec3(0.3333)) / (dot(uKey * diffuseColor.rgb, vec3(0.3333)) + 0.0005);',
         '  if (scL > 0.12 && scL < 0.86) {',
@@ -64,10 +67,13 @@
         '    float scM = 1.0 - smoothstep(0.30, 0.36, scD);',
         '    outgoingLight = mix(outgoingLight, reflectedLight.indirectDiffuse * 0.9, scM);',
         '  }',
+        rim ? '  float scR = 1.0 - max(dot(normalize(vViewPosition), normal), 0.0);' : '',
+        rim ? '  outgoingLight += uRim * (0.35 + 0.65 * diffuseColor.rgb) * smoothstep(0.66, 0.7, scR) * clamp(normal.y * 0.9 + 0.75, 0.0, 1.0);' : '',
         '}',
         '#include <opaque_fragment>'
       ].join('\n'));
     };
+    if (rim) m.customProgramCacheKey = () => 'sc-rim';
     return m;
   };
 
@@ -406,7 +412,7 @@
     const s = G.scene, sky = new THREE.Group(); G.sky = sky; s.add(sky);
     const t = TEX.sky.clone(); t.wrapS = THREE.RepeatWrapping; t.repeat.set(24, 1); t.needsUpdate = true;
     const dome = new THREE.Mesh(new THREE.CylinderGeometry(300, 300, 260, 32, 1, true), new THREE.MeshBasicMaterial({ map: t, side: THREE.BackSide, fog: false, depthWrite: false }));
-    dome.position.y = 100; dome.renderOrder = -10; sky.add(dome);
+    dome.position.y = 100; dome.renderOrder = -10; sky.add(dome); G.dome = dome;
     const moon = new THREE.Group();
     const mk = (r, c, z) => { const m = new THREE.Mesh(new THREE.CircleGeometry(r, 40), new THREE.MeshBasicMaterial({ color: c, fog: false, depthWrite: false })); m.position.z = z; m.renderOrder = -9; return m; };
     moon.add(mk(33, INK, 0), mk(30, 0xfff2c4, 0.5), mk(6, 0xe8d49a, 1), mk(3.4, 0xe8d49a, 1));
@@ -440,6 +446,39 @@
       p[j] = x; p[j + 1] = hide ? -50 : y; p[j + 2] = z; p[j + 3] = x + 0.11; p[j + 4] = hide ? -50 : y + 0.7; p[j + 5] = z;
     }
     rain.m.geometry.attributes.position.needsUpdate = true;
+  }
+
+  /* ---------- wet streets: a ring where each drop lands, and lightning over the river ---------- */
+  let splash;
+  const _sm = new THREE.Matrix4(), _sq = new THREE.Quaternion(), _sv = new THREE.Vector3(), _ss = new THREE.Vector3(), _sc = new THREE.Color();
+  function buildSplash() {
+    const N = 48, geo = new THREE.PlaneGeometry(1, 1); geo.rotateX(-Math.PI / 2);
+    const tex = canvasTex(64, 64, (g, w) => { g.clearRect(0, 0, w, w); g.strokeStyle = '#fff'; g.lineWidth = 3.5; g.beginPath(); g.arc(32, 32, 25, 0, 7); g.stroke(); g.lineWidth = 1.5; g.beginPath(); g.arc(32, 32, 13, 0, 7); g.stroke(); });
+    const m = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }), N);
+    m.frustumCulled = false; m.renderOrder = 4; const d = [];
+    for (let i = 0; i < N; i++) { d.push({ x: 0, y: -99, z: 0, t: 9, life: 0.4, s: 0.4 }); m.setColorAt(i, _sc.setScalar(0)); m.setMatrixAt(i, _sm.makeScale(0, 0, 0)); }
+    G.scene.add(m); splash = { m, d, N, i: 0, acc: 0 };
+  }
+  G.splashAt = function (x, y, z, size, life) { const s = splash, d = s.d[s.i]; s.i = (s.i + 1) % s.N; d.x = x; d.y = y + 0.04; d.z = z; d.t = 0; d.life = life || 0.38; d.s = size || 0.4; };
+  function updateSplash(dt, focus) {
+    const s = splash, W = SC.world;
+    if (W && dt > 0) { s.acc += dt * 34; let n = 0;
+      while (s.acc >= 1 && n++ < 4) { s.acc -= 1; const x = focus.x + SC.rand(-13, 13), z = focus.z + SC.rand(-13, 13), y = W.ground(x, z, focus.y + 0.6);
+        if (Math.abs(y - focus.y) < 3 && !W.underRoof(x, y + 0.5, z)) G.splashAt(x, y, z, SC.rand(0.22, 0.5)); } }
+    for (let i = 0; i < s.N; i++) {
+      const d = s.d[i]; if (d.t > d.life) { if (d.y > -90) { d.y = -99; s.m.setMatrixAt(i, _sm.makeScale(0, 0, 0)); } continue; }
+      d.t += dt; const k = Math.min(1, d.t / d.life), sc = d.s * (0.25 + 0.75 * k);
+      s.m.setMatrixAt(i, _sm.compose(_sv.set(d.x, d.y, d.z), _sq, _ss.set(sc, 1, sc))); s.m.setColorAt(i, _sc.setScalar((1 - k) * 0.55));
+    }
+    s.m.instanceMatrix.needsUpdate = true; s.m.instanceColor.needsUpdate = true;
+  }
+  G.boltT = 0; G.boltNext = 30;
+  G.lightning = function () { G.boltT = 0.55; SC.after ? SC.after(0.5, () => SC.audio.sfx('thunder')) : SC.audio.sfx('thunder'); };
+  function updateBolt(rdt) {
+    if (SC.state === 'play' && rdt > 0) { G.boltNext -= rdt; if (G.boltNext <= 0) { G.boltNext = SC.rand(40, 85); G.lightning(); } }
+    let k = 0;
+    if (G.boltT > 0) { G.boltT -= rdt; const t = G.boltT; k = t > 0.47 ? 1 : t > 0.4 ? 0.15 : t > 0.3 ? 0.85 : Math.max(0, t / 0.3) * 0.5; }
+    if (k !== G.boltK) { G.boltK = k; G.amb.intensity = Math.PI * (1 + 1.5 * k); if (G.dome) G.dome.material.color.setScalar(1 + 1.6 * k); G.scene.background.setRGB(0.063 + 0.3 * k, 0.086 + 0.33 * k, 0.227 + 0.45 * k); }
   }
 
   /* ---------- effects: pooled sprites and ground decals ---------- */
@@ -529,7 +568,7 @@
   const _sp = new THREE.Vector3();
   G.update = function (dt, rdt, focus) {
     FX.update(dt, rdt);
-    updateRain(rdt);
+    updateRain(rdt); updateSplash(dt, focus); updateBolt(rdt);
     if (G.flashT > 0) { G.flashT -= rdt; G.flash.intensity = Math.max(0, G.flashI * G.flashT / G.flashT0); } else G.flash.intensity = 0;
     // shadow box follows the action, snapped so the edges do not crawl
     const snap = 60 / 2048 * 4; _sp.set(Math.round(focus.x / snap) * snap, 0, Math.round(focus.z / snap) * snap);

@@ -42,10 +42,11 @@
     }
   };
   /* Distance along a ray to the first thing in the way. The camera uses this to stay out of walls. */
-  W.ray = function (ox, oy, oz, dx, dy, dz, max) {
+  /* the camera's rays pass through railings and fences (cam: false); with all set, nothing does */
+  W.ray = function (ox, oy, oz, dx, dy, dz, max, all) {
     let best = max; const L = W.solids;
     for (let i = 0; i < L.length; i++) {
-      const s = L[i]; if (!s.on || !s.cam) continue;
+      const s = L[i]; if (!s.on || (!s.cam && !all)) continue;
       const y1 = s.ramp ? Math.max(s.ramp.a, s.ramp.b) : s.y1;
       let t0 = 0, t1 = best, a, b, inv;
       if (Math.abs(dx) < 1e-6) { if (ox < s.x0 || ox > s.x1) continue; } else { inv = 1 / dx; a = (s.x0 - ox) * inv; b = (s.x1 - ox) * inv; if (a > b) { const q = a; a = b; b = q; } if (a > t0) t0 = a; if (b < t1) t1 = b; if (t0 > t1) continue; }
@@ -60,6 +61,8 @@
     }
     return best;
   };
+  /* false over the river: east of the quay, off the boardwalk and the pier */
+  W.dry = (x, z, y) => !(x > 46 && y < 2 && !(x < 52 && z > 4 && z < 18) && !(z > 10.5 && z < 13.5) && !(x > 61 && z > 7 && z < 17));
   W.underRoof = (x, y, z) => (x > -32 && x < 6 && z > -20 && z < 6 && y < 8.4) || W.inLethe(x, y, z) || W.inLoft(x, y, z);
   W.inLoft = (x, y, z) => x > 22 && x < 31.7 && z > -40 && z < -22.3 && y > 7 && y < 10.9;
   W.inLethe = (x, y, z) => x > -25.2 && x < -3.6 && z > 19 && z < 32 && y < 3.4;
@@ -603,9 +606,29 @@
 
     W.statics = batch.build(G.scene); batch = null;
     buildRiver();
+    buildPuddles();
     barrel(6.2, 9.4); barrel(-22, 15.8, 0.15); barrel(17, -12.5); barrel(24.6, -6.2); barrel(10.8, -4.4);
     barrel(-6, -12.2); barrel(-17, -1.6); barrel(-20, -30, 9); barrel(6.5, -26, 11); barrel(26, -40.6, 11); barrel(16.5, -27, 11);
   };
+
+  /* ---------- standing water: it has been raining since before he died ---------- */
+  function buildPuddles() {
+    const texs = [5, 11].map(seed => G.canvasTex(128, 128, (g, w, h) => {
+      const rnd = SC.seeded(seed), blob = () => { g.beginPath(); for (let i = 0; i < 5; i++) { const a = rnd() * 6.3, r = rnd() * 16; g.ellipse(64 + Math.cos(a) * r, 64 + Math.sin(a) * r * 0.7, 26 + rnd() * 18, 18 + rnd() * 14, rnd() * 3, 0, 7); } };
+      g.clearRect(0, 0, w, h); g.lineJoin = 'round';
+      blob(); g.strokeStyle = 'rgba(7,7,13,0.85)'; g.lineWidth = 5; g.stroke(); g.fillStyle = 'rgba(14,18,54,0.78)'; g.fill();
+      g.save(); g.clip(); g.fillStyle = 'rgba(96,118,214,0.32)'; g.beginPath(); g.ellipse(52, 50, 40, 15, -0.3, 0, 7); g.fill();
+      g.strokeStyle = 'rgba(214,226,255,0.75)'; g.lineWidth = 2.2; g.lineCap = 'round';
+      for (let i = 0; i < 5; i++) { const x = 30 + rnd() * 60, y = 40 + rnd() * 46, l = 8 + rnd() * 16; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + l * 0.5, y - 3, x + l, y); g.stroke(); }
+      g.restore();
+    }));
+    const mats = texs.map(t => new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+    const geo = new THREE.PlaneGeometry(1, 1); geo.rotateX(-Math.PI / 2);
+    [[1.0, 38.9, 3.2, 2.2, 0.3], [-0.9, 30.6, 2.3, 1.6, 1.2], [1.6, 23.2, 2.7, 1.7, -0.4],
+      [-26, 13.6, 3.8, 2.4, 0.1], [-12, 10, 3.2, 2.1, 2.8], [2, 13.9, 3.6, 2.3, 0.5], [14, 9.7, 3, 1.9, -0.2], [25, 13.8, 3.8, 2.5, 3.3], [37, 10.4, 3.2, 2.1, 0.4],
+      [12.5, -3, 3.6, 2.3, 0.9], [22, -13, 3.2, 2.1, -0.6], [29.5, -9.4, 2.7, 1.9, 2.2], [-11, 33, 2.8, 1.9, 0.2, 11]
+    ].forEach((p, i) => { const m = new THREE.Mesh(geo, mats[i % 2]); m.position.set(p[0], (p[5] || 0) + 0.03, p[1]); m.scale.set(p[2], 1, p[3]); m.rotation.y = p[4]; m.renderOrder = 2; G.scene.add(m); });
+  }
 
   /* ---------- the river: dark water, ink-stroke ripples, a tug that rides the swell ---------- */
   function buildRiver() {
@@ -688,6 +711,16 @@
       if (!it.on || (it.when && !it.when())) continue;
       if (Math.abs(p.y - it.y) > 2.2) continue;
       const d = SC.dist2(p.x, p.z, it.x, it.z); if (d < it.r && d < bd) { bd = d; best = it; }
+    }
+    return best;
+  };
+  /* the nearest thing worth a glance: further out than you can use it from */
+  W.lookable = function (p) {
+    let best = null, bd = 6.5;
+    for (const it of W.interacts) {
+      if (!it.on || (it.when && !it.when())) continue;
+      if (Math.abs(p.y - it.y) > 2.2) continue;
+      const d = SC.dist2(p.x, p.z, it.x, it.z); if (d < bd) { bd = d; best = it; }
     }
     return best;
   };

@@ -52,6 +52,7 @@
     slam: () => { noise(0.5, { f: 400, to: 70, type: 'lowpass', gain: 0.8 }); tone(60, 0.5, { type: 'sine', to: 30, gain: 0.8 }); },
     roar: () => { tone(90, 0.9, { type: 'sawtooth', to: 55, gain: 0.4 }); noise(0.9, { f: 500, to: 200, q: 2, gain: 0.3 }); },
     dazed: () => { tone(1200, 0.12, { type: 'triangle', gain: 0.2 }); tone(900, 0.12, { type: 'triangle', gain: 0.2, at: ctx.currentTime + 0.1 }); tone(1200, 0.2, { type: 'triangle', gain: 0.2, at: ctx.currentTime + 0.2 }); },
+    thunder: () => { noise(2.4, { f: 220, to: 50, type: 'lowpass', gain: 0.55, att: 0.08 }); noise(0.35, { f: 1400, to: 300, q: 0.7, gain: 0.25 }); tone(55, 1.6, { type: 'sine', to: 30, gain: 0.35, att: 0.05 }); },
     dissolve: () => noise(0.5, { f: 3000, to: 300, q: 1.5, gain: 0.2, att: 0.05 }),
     door: () => { noise(1.1, { f: 180, to: 120, q: 4, gain: 0.5, att: 0.1 }); tone(70, 1, { type: 'sawtooth', gain: 0.1 }); },
     clue: () => { tone(523, 0.12, { type: 'triangle', gain: 0.2 }); tone(784, 0.3, { type: 'triangle', gain: 0.2, at: ctx.currentTime + 0.1 }); },

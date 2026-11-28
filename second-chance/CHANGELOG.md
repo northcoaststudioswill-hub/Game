@@ -1,5 +1,59 @@
 # Second Chance: changelog
 
+## v0.8.0 (Nov 28 2026): a body that moves
+
+**One new skeleton for everybody**
+- 38 joints, up from 24, shared by all fourteen characters. New: a second spine joint, collar bones, fingers and a
+  thumb on each hand, toes, a second link in each coat tail and robe panel, a hair joint and a forelock joint.
+- Arms, legs, trunk and neck are single skins that bend at the elbow, knee, waist and shoulder, in place of stacked
+  boxes. Hands have a palm, fingers and a thumb. Boots have a toe that flexes and a sole.
+- Poses only name the joints they care about. The rest are worked out: collar bones from the upper arms, fists from
+  how hard the arm is working, toes from the foot, second links from the first. All 60 older poses still work.
+
+**Movement layered on top of every pose**
+- Looking: the head leads, then the neck and chest. Dez looks at who he is fighting, or at the nearest thing he
+  could use. Otis, Mags, Ruth and Mr. Tally watch him walk past. The Hollows keep their eyes on him.
+- Leaning: the body banks into a turn and tips with a start or a stop.
+- Cloth and hair: coat tails, robes, scarf, hair and forelock lag behind every start, stop and turn, on springs.
+- Landing: the knees give when anyone drops from a height, and after a dodge.
+- Blinking, for everyone with eyes.
+
+**Moving in every direction**
+- Locked on, Dez squares up to the target and moves around it: strafing either way, backpedalling, fists up. Off
+  the lock he runs as before, with his hands half up when a fight is on.
+- The Hollows sidestep round the ring and back away with their faces to you, where they used to slide.
+- Flinches go the way the blow pushed: from the front, from behind, from either side, for Dez and the Hollows.
+
+**New things to see**
+- Left alone, Dez looks at his marked arm and flexes the fingers, turns his collar up, wipes the rain off his face.
+  A shrug with his one-liners. He reaches a hand out to a clue. Voss touches his hat brim when he talks.
+- Fists close on a punch and open on a throw. Wrists cock and snap on the Hollows' swings.
+
+**Picture**
+- A cool rim of light on every character, so they stand out from the dark.
+- Puddles on the alley, Ferry Street, the yard and the west roof. A ring where each raindrop lands, and under
+  Dez's feet when he runs in the open.
+- Lightning now and then, with thunder; and once on cue, when the woman in red shows herself.
+- Otis breathes out steam in the cold. Dez does not.
+
+**Story**
+- Everybody but Mr. Tally now talks in contractions in the game, word for word with Chapter One, so one script
+  serves the prose and any voice recording. Mr. Tally still never uses them.
+- Nell's first call comes while you find your feet, before the casings, as it does in the chapter.
+- The clue counter read "/14"; there are fifteen. It is counted from the board now.
+
+**Fixes (both older than this version, found by this round of test runs)**
+- Shadowstep could come up on the far side of a railing: its wall check could not see railings. From there the
+  game put Dez back on the quay outside the pier fence, with no way in, and the fight could not be finished. It
+  now treats railings as walls and never picks a spot over the river.
+- On a slow frame (30 a second) a Shade dodge could pass clean through a railing. Fast movement is now taken in
+  short steps; the counter dash, the Ember leap and the step into a finisher walk their path the same way.
+- Nobody can be put in the river: a step that lands over the water is taken back.
+
+**For checking the work**
+- `tests/steps_poses.js` and `tests/steps_cast.js` draw any character in any pose on a plain backdrop;
+  `tests/steps_rig.js` puts every pose on every character and looks for bad numbers.
+
 ## v0.7.0 (Nov 28 2026): new players, and the Meridian's top floor
 
 **Onboarding**

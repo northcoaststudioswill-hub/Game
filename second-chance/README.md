@@ -83,6 +83,16 @@ New in v0.7, for new players and up on the Meridian's top floor:
 |---|---|---|
 | ![Dodge](playtest/43-coach-dodge.jpg) | ![Room](playtest/44-josie-room.jpg) | ![Echo](playtest/45-josie-echo.jpg) |
 
+New in v0.8, a new skeleton for the whole cast (the pictures above were taken before it and show the older models):
+
+| The cast, front and back | Sixteen of Dez's poses | Left alone, he looks at the mark |
+|---|---|---|
+| ![Cast](playtest/46-cast-new-skeleton.jpg) | ![Poses](playtest/47-pose-sheet.jpg) | ![Fidget](playtest/48-fidget-marked-arm.jpg) |
+
+| Strafing on a lock | The wet alley | Lightning |
+|---|---|---|
+| ![Strafe](playtest/49-strafe-on-lock.jpg) | ![Wet](playtest/50-wet-alley.jpg) | ![Lightning](playtest/51-lightning.jpg) |
+
 ## The camera rule
 
 **Third person, always.** There is no first-person mode in the game, for aiming, powers or anything else.
@@ -166,6 +176,20 @@ other end of the line, a case that turns out to be about his own family.
 - **Chapters**: four chapter cards mark the turns of the night. Dez has a line for finishers, close calls and
   climbing.
 - **The last page**: find Josie's photo and the issue ends on one more page, somewhere you have already been.
+
+### A body that moves (v0.8)
+
+Every character stands on one skeleton of 38 joints: a trunk in four, collar bones, fingers and thumbs, toes, coat
+tails and hair in two links. Limbs and trunk are single skins that bend at the joints.
+
+- **Layers over every pose:** looking (head, then neck, then chest), a lean into turns, cloth and hair on springs,
+  knees that give on a landing, blinking. No pose has to ask for any of it.
+- **Any direction:** on a lock, Dez faces the target and strafes or backpedals round it. The Hollows sidestep and
+  back away with their faces to you. Flinches follow the blow.
+- **Small things:** Dez looks at his marked arm when left alone, turns his collar up, wipes off the rain, shrugs at
+  his own jokes. Voss touches his hat. Otis breathes steam; Dez does not.
+- **The night:** rim light on the cast, puddles, a ring where each drop lands, lightning.
+- **One script:** game lines match the prose chapter word for word (contractions for everyone but Mr. Tally).
 
 ### For a new player (v0.7)
 
@@ -256,12 +280,39 @@ other end of the line, a case that turns out to be about his own family.
 
 - Build: `python3 second-chance/build.py` writes `second-chance/index.html` from `src/`.
 - `src/core.js` tunables and the path table. `gfx.js` renderer, toon material with halftone, drawn textures, static
-  batching, effects. `rig.js` skinned low-poly people, drawn faces, poses. `world.js` the level and collision.
+  batching, effects. `rig.js` the 38-joint skeleton, skinned people, drawn faces, poses and the movement layers. `world.js` the level and collision.
   `camera.js` the third-person camera. `actors.js` player, powers, enemies. `echo.js` the ghost replays. `ui.js` (HUD,
   dialogue with choices, the radio, the case board),
   `story.js`, `audio.js`, `input.js`, `main.js`.
 - Everything visible is made in code: no image, model or sound files.
-- With six enemies on screen the frame is about 110 draw calls and 23,000 triangles.
+- With six enemies on screen the frame is about 110 draw calls and 36,000 triangles (a character is about 1,700
+  triangles plus its ink shell; it was about 600 before v0.8).
+
+### The skeleton, and adding an animation
+
+Every character is built by `SC.makeHumanoid(kind)` in `rig.js` on the same 38 joints:
+
+| Part | Joints |
+|---|---|
+| Trunk and head | `hips`, `spine`, `spine2`, `chest`, `neck`, `head`, `hair`, `lock` (forelock) |
+| Each arm (`L`, `R`) | `cl` collar bone, `sh` shoulder, `el` elbow, `ha` wrist, `fi` fingers, `thu` thumb |
+| Each leg (`L`, `R`) | `th` hip, `shn` knee, `ft` ankle, `to` toes |
+| Cloth | `tailL`, `tailL2`, `tailR`, `tailR2`, `tailB`, `tailB2` (coat and robe), `sc1`, `sc2`, `sc3` (scarf) |
+
+A pose is a plain object: joint name to `[x, y, z]` in radians, plus `y` (how far the hips drop) and `gripL` /
+`gripR` (0 an open hand, 1 a fist). Leave out any joint you do not care about.
+
+- `x` swings forward and back (negative lifts an arm or a thigh forward, bends an elbow; positive bends a knee),
+  `y` twists, `z` goes out to the side (positive for the left side, negative for the right).
+- Collar bones, fingers, thumbs, toes, `spine2` and the second tail links are worked out when a pose leaves them
+  out, so a pose can be as short as `{ shL: [-1.5, 0, 0.2], elL: [-0.4, 0, 0] }`.
+- `SC.mixPose(a, b, k)` blends two poses. `SC.clip([[time, pose], ...], t)` plays keyframes.
+- `SC.pose.move(phase, speed, forward, left, guard)` is the any-direction run; `SC.pose.hurtDir(forward, left)` the
+  directional flinch.
+- On top of whatever pose is playing, `model.anim.lookAt(x, y, z, weight)` turns the head and chest for one frame,
+  and `model.anim.land(strength)` dips the knees. The lean, the cloth and the blinking look after themselves.
+- To see a pose: add it to `SC.pose` and run
+  `POSES=myPose node tests/shot.js out 1500 900 tests/steps_poses.js`.
 
 ## Tests
 
@@ -272,29 +323,41 @@ From the `second-chance/` folder, after building (needs Node and Playwright):
 | `node tests/playthrough.js ember` (or `shade`, `tether`) | A bot plays the whole slice on a fixed clock and fails if anything blocks it, if there is a console error, if the camera ever comes within 1.2 m of Dez, or if Dez is out of frame for more than 1% of play |
 | `SKILL=0 node tests/playthrough.js ember` | The same bot, never dodging |
 | `DIFF=hard node tests/playthrough.js shade` | The same bot on Hard (or `story`) |
+| `PIER=30 node tests/playthrough.js shade` (or `WH=25`) | Repeats just the pier fight, or the warehouse fight and the walk out of it, and reports any stall |
 | `node tests/shot.js <dir> 1280 640 tests/steps_v3.js` | Screenshots of Otis's choices, the radio, a chapter card, a one-liner, the case board and the last page |
-| `node tests/shot.js <dir> 1280 640 tests/steps_v2.js` | Checks the counter, a drum, a Caller's bottle, a wall splat, the fourth hit, the ledger and a climb, and prints what happened |
+| `node tests/shot.js <dir> 1280 640 tests/steps_v2.js` | Checks the counter, a drum, a Caller's bottle, a wall splat, the fourth hit, the ledger and a climb, and prints what happened. Out of date since v0.5: its ledger step fails |
+| `node tests/shot.js <dir> 1280 640 tests/steps_rig.js` | Puts every pose on every character and reports bad numbers or skin weights; then a turnaround of Dez |
+| `KIND=bruiser SHEET=c node tests/shot.js <dir> 1500 900 tests/steps_poses.js` | A sheet of 16 poses on one character on a plain backdrop (`SHEET=a`, `b` or `c`, or `POSES=idle,guard`) |
+| `node tests/shot.js <dir> 1500 1724 tests/steps_cast.js` | The whole cast, front and back |
+| `node tests/shot.js <dir> 1280 640 tests/steps_v8.js` | Fidgets, the lean, strafing on a lock, the Hollows circling |
+| `node tests/shot.js <dir> 1280 640 tests/steps_wet.js` | Puddles, Otis's breath, and the lightning flash by number |
 | `node tests/shot.js <dir> 1280 640 tests/steps_fx.js` | Screenshots of the powers, finisher, dodge, lock-on, second chance, pause |
 
-## What was and was not tested (Nov 28 2026, v0.7)
+## What was and was not tested (Nov 28 2026, v0.8)
 
 Tested, by script, in headless Chromium:
 
-- A new player's first minutes: title, how to play, the new-game card, and every coaching step in order (move, look,
-  the clue, the mark, the combo, the dodge, the power), with the Hollows holding back and then fighting normally.
-- Full playthroughs pass on all three paths, on Hard, on Story and never dodging, with coaching on. Each run also
-  climbs into Josie's room, reads her wall, listens to the radio, sits through the echo, and makes all thirteen
-  deductions.
-- Those runs caught a real level bug, now fixed: a crate on the boardwalk was floating, and with its two
-  neighbours it boxed a player in.
-- Health at the end of the boss: 87 to 128 on Normal and Story with dodging; on Hard, 41 (lowest 26); never
-  dodging, 26 (lowest 11). The coached fight holds the first Hollows back, so less scrip comes in early; the
-  hardest settings are tighter than in v0.6.
+- Eight full playthroughs pass on the final build: Ember twice, Shade twice and Tether on Normal, Shade on Hard,
+  Ember never dodging, Tether on Story never dodging. Thirteen deductions each, no console errors, camera rules
+  held. Lowest health over a whole run: 68 to 84 on Normal, 58 on Hard, 68 never dodging, 100 on Story.
+- Every pose on every character (714 combinations): no bad numbers, skin weights sum to one.
+- By eye, from studio sheets and in-game stills: the whole cast front and back, 48 poses on Dez and a Bruiser, the
+  dialogue portraits, the opening with Mr. Tally, fidgets, strafing, the lean into a turn, puddles, the lightning
+  flash (also checked by number).
+- **Those runs found a real bug, older than this version, now fixed.** About one Shade run in five stalled at the
+  pier: Shadowstep could put Dez on the far side of a railing, and a Shade dodge could pass through one on a slow
+  frame. After the fix the pier fight was repeated 70 times across the three paths and the warehouse fight 40
+  times, with no stall.
+- Earlier runs in this round also failed twice for a different reason: the test bot walked into a storage rack
+  after the warehouse fight. That was the bot's route, not the game; the bot now leaves by the gap between racks.
 
 Not tested:
 
 - **No person has played it**, and it has not run on a real phone. Thumb feel, camera speed, difficulty and frame
   rate on a device are unknown. The bot aims perfectly, so its results flatter the difficulty.
+- **Nobody has watched the new movement in motion.** It was checked from still frames. Strafing on a lock changes
+  how a fight feels in the hand and the bot never locks on, so that is untested in play.
+- The old `steps_v2.js` and `steps_phone.js` scripts no longer run (they failed the same way before this version).
 - Sound has not been heard by anyone; it is all synthesised and may need balancing.
 - Gamepad support is written but untested.
 - iOS Safari is untested.
