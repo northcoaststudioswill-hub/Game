@@ -37,6 +37,7 @@ async function perform(c){
   await wait(c.kind==='open'?3:c.kind==='prev'?4:2.4,true);k.hidden=true}
  else if(c.t==='couch'){St.hush();St.shot('wide');D.dutch=c.kind==='fight'?5:c.kind==='weird'?2:0;page('note','THE COUCH: '+esc(c.text));Au.stab();St.react('!');const k=$('card');k.className='card act couch';$('cardTitle').textContent=c.text;$('cardSub').textContent='the couch interrupts';k.hidden=false;await wait(1.1,true);k.hidden=true}
  else if(c.t==='sfx'){await react(c.sfx)}
+ else if(c.t==='save'){save()}
  else if(c.t==='fx'){if(c.fx==='shake'){St.fx.shake=.9;St.gasp()}else if(c.fx==='rant')D.rage=1;else if(c.fx==='haze'){St.fx.haze=1;for(const a of St.actors)a.emo='high'}}
  else if(c.t==='cut'){St.hush();$('cap').hidden=true;St.fx.flash=1;St.fx.sepia=c.on;if(c.on)Au.phrase('cut');await wait(.25,true)}
  else if(c.t==='conf'){St.hush();if(!St.actors.find(a=>a.id===c.who&&!a.leaving)){St.enter(c.who);await wait(.7)}const t=txt(c);page('dl','<b style="color:'+c.col+'">'+esc(c.name.toUpperCase())+'</b><i>(to camera)</i><span>'+esc(t)+'</span>');
@@ -80,7 +81,7 @@ function choice(c){return new Promise(res=>{const my=D.gen;St.hush();$('cap').hi
   (function tick(){if(done||my!==D.gen)return;if(!D.paused){left-=.25;$('chTime').style.width=Math.max(0,left/25*100)+'%';if(left<=5&&Math.abs(left%1)<.01)Au.tick()}if(left<=0)return fin(null);setTimeout(tick,250)})()})}
 
 /* ---------- running an episode ---------- */
-async function runEpisode(){const my=++D.gen;D.running=true;D.E=LE.startEpisode(D.S);$('script').innerHTML='';show('show');page('note',LE.TITLE+' - EPISODE '+D.S.ep);
+async function runEpisode(opt){const my=++D.gen;D.running=true;D.E=LE.startEpisode(D.S,opt);$('script').innerHTML='';show('show');page('note',LE.TITLE+(opt&&opt.endless?' - THE ENDLESS CHANNEL':' - EPISODE '+D.S.ep));
  let ans,c;while((c=D.E.next(ans))){ans=undefined;if(my!==D.gen)return;const r=await perform(c);if(c.t==='choice')ans=r;if(my!==D.gen)return}
  D.running=false;save()}
 function credits(c){St.hush();$('cap').hidden=true;$('crTitle').textContent='"'+c.title+'"';$('crEp').textContent='EPISODE '+c.ep;$('crShare').textContent=c.share.toFixed(1);$('crReview').textContent=c.review;
@@ -98,6 +99,7 @@ function townPage(){const S=D.S,nm=id=>(LE.CAST[id]||{}).name||id,T=S.town||{app
   +(fl.length?'<div><div class="kicker">STATE OF THE TOWN</div><ul>'+fl.map(f=>'<li>'+esc(f)+'</li>').join('')+'</ul></div>':'')
   +(rel.length?'<div><div class="kicker">WHO LIKES WHO</div><ul>'+rel.slice(0,4).map(row).join('')+(rel.length>4?rel.slice(-3).map(row).join(''):'')+'</ul></div>':'')
   +(gags?'<div><div class="kicker">RUNNING GAGS, TIMES SEEN</div><ul>'+gags+'</ul></div>':'')
+  +((S.facts||[]).length?'<div><div class="kicker">RUMORS GOING ROUND</div><ul>'+S.facts.slice(-10).reverse().map(f=>'<li>'+esc(nm(f.who)+' '+f.d)+'.</li>').join('')+'</ul></div>':'')
   +'<div><div class="kicker">WHAT HAS HAPPENED</div><ol>'+(S.log||[]).map(l=>'<li>Episode '+l.ep+': '+esc(l.t)+'</li>').join('')+'</ol></div>';show('townPage')}
 function castPage(){const wrap=$('castGrid');if(!wrap.children.length){const add=(id,c)=>{const d=document.createElement('div');d.className='cc';d.tabIndex=0;d.setAttribute('role','button');d.onclick=()=>{Au.init();Au.hush();const l=c.hi[0];if(Au.voice==='speech'&&!Au.broken)Au.say(l,c,id).then(ok=>{if(!ok)Au.toon(l,c,id,3)});else Au.toon(l,c,id,3);$('castSay').textContent=c.name+': '+l};d.appendChild(St.portrait(id,96));d.insertAdjacentHTML('beforeend','<div><b>'+esc(c.name)+'</b><small>'+esc(c.tag)+'</small>'+(c.world?'<i>from '+esc(c.world)+'</i>':'')+'</div>');wrap.appendChild(d)};
   for(const id of LE.CAST_IDS)add(id,LE.CAST[id]);for(const id of LE.GUEST_IDS)add(id,LE.CAST[id])}show('castPage')}
@@ -105,7 +107,8 @@ function castPage(){const wrap=$('castGrid');if(!wrap.children.length){const add
 function start(){load();St.init($('stage'));St.setScene('living',['june','zeke','beef','brick'],{});St.fade=0;
  let last=performance.now();(function frame(n){const dt=Math.min(.05,(n-last)/1000);last=n;if(!D.paused)St.tick(dt);St.draw();requestAnimationFrame(frame)})(last);
  const go=fresh=>{Au.init();readPlayers();if(fresh||!D.S)D.S=LE.createSeason((Date.now()^(Math.random()*1e9))>>>0);D.turn=0;save();runEpisode()};
- $('btnNew').onclick=()=>go(true);$('btnContinue').onclick=()=>go(false);$('btnCast').onclick=castPage;$('btnTown').onclick=townPage;$('btnTownBack').onclick=()=>show('menu');
+ $('btnNew').onclick=()=>go(true);$('btnEndless').onclick=()=>{Au.init();readPlayers();if(!D.S)D.S=LE.createSeason((Date.now()^(Math.random()*1e9))>>>0);D.turn=0;save();runEpisode({endless:true})};
+ {const z=LE.Improv.size();$('sizeNote').textContent='Right now the town can say about '+z.lines.toLocaleString()+' different generated lines across '+z.topics+' topics, and build '+z.plots.toLocaleString()+' different plots before one repeats.'}$('btnContinue').onclick=()=>go(false);$('btnCast').onclick=castPage;$('btnTown').onclick=townPage;$('btnTownBack').onclick=()=>show('menu');
  document.querySelectorAll('[data-crowd]').forEach(b=>b.onclick=()=>{Au.init();Au.crowd=b.dataset.crowd;seg('crowd',Au.crowd);if(Au.crowd!=='off')Au.laugh(true,true);save()});
  document.querySelectorAll('[data-music]').forEach(b=>b.onclick=()=>{Au.init();Au.music=b.dataset.music==='on';seg('music',Au.music?'on':'off');if(Au.music)Au.phrase('funk');save()});$('btnCastBack').onclick=()=>show('menu');
  $('btnNext').onclick=()=>{Au.init();runEpisode()};$('btnMenu').onclick=()=>{D.gen++;show('menu')};$('btnQuit').onclick=()=>{D.gen++;Au.hush();St.boothHide();Au.bedStop();St.fx.sepia=false;St.fx.bars=0;St.fx.spot=null;St.fx.ft=null;St.fx.haze=0;D.paused=false;show('menu')};

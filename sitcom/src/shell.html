@@ -73,7 +73,7 @@ input[type=text]{font:inherit;color:var(--ink);background:var(--room);border:2px
  <div class="kicker">NORTH COAST STUDIOS PRESENTS</div>
  <h1>MISTAKE BAY</h1>
  <p class="lede">A sitcom nobody wrote. Every episode is generated live from the cast, the town's memory and whatever the couch decides.</p>
- <div class="row"><button class="big" id="btnNew">New season</button><button class="big alt" id="btnContinue" hidden>Continue</button><button class="big alt" id="btnCast">Meet the cast</button><button class="big alt" id="btnTown" hidden>The town so far</button></div>
+ <div class="row"><button class="big" id="btnNew">New season</button><button class="big alt" id="btnContinue" hidden>Continue</button><button class="big alt" id="btnEndless">Endless channel</button><button class="big alt" id="btnCast">Meet the cast</button><button class="big alt" id="btnTown" hidden>The town so far</button></div>
  <div class="set">
   <label for="players">Who's on the couch?<small>Names, separated by commas. Each choice goes to the next person. Leave blank to decide together.</small><input type="text" id="players" placeholder="Sam, Jo, Alex" autocomplete="off"></label>
   <label>Rating<div class="seg"><button data-rating="ma" id="rMa">TV-MA: uncut</button><button data-rating="14" id="r14">TV-14: bleeped</button></div></label>
@@ -81,7 +81,8 @@ input[type=text]{font:inherit;color:var(--ink);background:var(--room);border:2px
  </div>
  <div class="set"><label>Studio audience<div class="seg"><button data-crowd="light" id="cLight">Big laughs only</button><button data-crowd="full" id="cFull">Full laugh track</button><button data-crowd="off" id="cOff">No audience</button></div></label>
   <label>Music<div class="seg"><button data-music="on" id="mOn">On</button><button data-music="off" id="mOff">Off</button></div></label></div>
- <p class="how">During the show: tap the screen or press Space to move a line along. Hit Laugh or Boo any time (L and B on a keyboard). Boo, and whoever is talking answers you. Choices use 1, 2, 3, or 0 to let the algorithm write it. The teal buttons under the screen change the scene while it is happening: start a fight, make someone confess, send somebody in, or just keep it going.</p>
+ <p class="how" id="sizeNote"></p>
+ <p class="how">Endless channel has no plot and no credits: the town just keeps talking, scene after scene, and you poke it with the buttons. During the show: tap the screen or press Space to move a line along. Hit Laugh or Boo any time (L and B on a keyboard). Boo, and whoever is talking answers you. Choices use 1, 2, 3, or 0 to let the algorithm write it. The teal buttons under the screen change the scene while it is happening: start a fight, make someone confess, send somebody in, or just keep it going.</p>
 </section>
 
 <section id="show" hidden>
@@ -129,6 +130,7 @@ input[type=text]{font:inherit;color:var(--ink);background:var(--room);border:2px
 /*@include wild.js*/
 /*@include crew.js*/
 /*@include edge.js*/
+/*@include improv.js*/
 /*@include engine.js*/
 /*@include stage.js*/
 /*@include audio.js*/

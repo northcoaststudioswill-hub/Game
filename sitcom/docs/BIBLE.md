@@ -97,6 +97,19 @@ The couch is The Watcher from GODMODE.EXE: the unseen intelligence everyone in t
 - **Booth cut-ins** land in the middle of scenes every ten lines or so.
 - **Three more premises**: a town civil war over nothing, a diet drug made of lake monster spit, and Consequence-Free Friday (a day with no H.R.).
 
+## The improv engine (Nov 28)
+
+`src/improv.js`. This is the part that makes the show talk to itself. A generated scene has no written script: each line is built when it is needed.
+
+- **Moves.** Every line is one of twelve moves (assert, accuse, deny, one-up, doubt, agree, scheme, improve, veto, threaten, pivot, recap). What comes next is chosen from what was just done (`NEXT`) and who is talking (`LEAN`): Brick accuses and schemes, the Mayor denies and changes the subject, June vetoes, Mort one-ups.
+- **Topics.** Twenty-two things the town talks about, each with names, claims, deeds and schemes, and links to where a conversation drifts next (`TOPICS`).
+- **Facts.** An accusation becomes a rumor that sticks to that person for the season. Later lines throw it back ("That's rich, coming from someone who..."). Rumors show on the town page and in the news.
+- **Generated plots.** Half of all episodes are built from topic x scheme x approach x outcome x cast, with the same choices and structure as the written ones.
+- **Triggers.** Scenes that fire off the town's state (`TRIGGERS`): a grudge at -3, a suspicious friendship at +3, an intervention at three rumors about one person, a recall when the Mayor polls low, a statue when he polls high, a town meeting when the swear jar fills, a running gag's third return.
+- **Endless channel.** No plot and no credits. Generated scenes, the crew's segments, guest bits, triggers and "what next?" choices, forever.
+
+Counted by `LE.Improv.size()` and the soak test: about 40,000 generated line forms, 1.6 million plot skeletons, and in a 12,000-cue endless run (roughly nine hours) two thirds of all spoken lines were said only once. To push that higher, add topics and move templates: every addition multiplies.
+
 ## Straight from the source (Nov 28)
 
 `src/edge.js` puts the characters' real lines from the games into their pools, with only the names changed:

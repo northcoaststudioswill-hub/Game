@@ -1,7 +1,7 @@
 // Generates many episodes with random couch answers and checks nothing breaks.
 import fs from 'node:fs';import vm from 'node:vm';import path from 'node:path';import {fileURLToPath} from 'node:url';
 const dir=path.dirname(fileURLToPath(import.meta.url));
-for(const f of['cast.js','guests.js','layers.js','plots.js','more.js','wild.js','crew.js','edge.js','engine.js'])vm.runInThisContext(fs.readFileSync(path.join(dir,'../src',f),'utf8'),{filename:f});
+for(const f of['cast.js','guests.js','layers.js','plots.js','more.js','wild.js','crew.js','edge.js','improv.js','engine.js'])vm.runInThisContext(fs.readFileSync(path.join(dir,'../src',f),'utf8'),{filename:f});
 const LE=globalThis.LE,N=+process.argv[2]||400,show=process.argv[3];
 let lines=0,eps=0,minL=1e9,maxL=0;const prem={},guests={},speakers={},titles=new Set(),errs=[];
 for(let s=1;s<=N/8;s++){const S=LE.createSeason(s*7919);
@@ -18,6 +18,10 @@ for(let s=1;s<=N/8;s++){const S=LE.createSeason(s*7919);
    if(show&&s===1&&e<+show)console.log(E.scriptText(),'\n=========================\n');
   }catch(x){errs.push('season '+s+' ep '+(e+1)+': '+x.message);if(errs.length>12)break}}
  if(errs.length>12)break}
+// endless mode: run a long stretch and count how often a spoken line repeats
+{const S=LE.createSeason(4242);S.ep=0;const E=LE.startEpisode(S,{endless:true});let ans,c,n=0,r=LE.rng(9);const seen=new Map();let tot=0;
+ try{while(n<12000&&(c=E.next(ans))){ans=undefined;n++;if(c.t==='choice')ans=r.pick(c.options).k;if(c.t==='line'){if(/[{}]|undefined|\[object/.test(c.text))throw new Error('bad endless text: '+c.text);tot++;seen.set(c.text,(seen.get(c.text)||0)+1)}if(c.t==='action'&&/[{}]|undefined/.test(c.text))throw new Error('bad endless action: '+c.text)}}catch(x){errs.push('endless: '+x.message)}
+ const rep=[...seen.values()].filter(v=>v>1).length;console.log('endless cues',n,'lines',tot,'distinct',seen.size,'('+(100*seen.size/tot).toFixed(1)+'% unique)','facts',S.facts.length,'size',JSON.stringify(LE.Improv.size()))}
 console.log('episodes',eps,'avg lines',(lines/eps).toFixed(1),'min',minL,'max',maxL,'titles',titles.size);
 console.log('premises',prem);console.log('guests used',Object.keys(guests).length,'of',LE.GUEST_IDS.length);
 console.log('speakers',Object.keys(speakers).length,'of',Object.keys(LE.CAST).length,'least:',Object.entries(speakers).sort((a,b)=>a[1]-b[1]).slice(0,5));
