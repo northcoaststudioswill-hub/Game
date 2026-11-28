@@ -27,6 +27,7 @@
     hints: [
       { x0: 9, x1: 17, text: 'Move with {MOVE}. Lissa and Nessa have something to say: walk up to them and use {TALK}.' },
       { x0: 17, x1: 26, text: 'Jump with {JUMP}. Wren is still mortal: one jump, no more.' },
+      { x0: 37, x1: 43, text: 'An Accord stone. Walk up to it to look.' },
       { x0: 47, x1: 53, text: 'A snare. Stand by it and use {TALK} to check it.' },
       { x0: 59, x1: 72, text: 'Father\'s old targets. Shoot with {SHOOT}: the high one needs a jump: shoot at the top of it.' },
       { x0: 90, x1: 100, text: 'A wolf. Shoot with {SHOOT} before it springs, or jump its lunge. What happens after the first arrow is up to you.', until: 'wolfdone' },
@@ -47,10 +48,11 @@
       { t: 'bush', x: 14.5 }, { t: 'bush', x: 27 }, { t: 'bush', x: 40.5 }, { t: 'bush', x: 52 }, { t: 'bush', x: 74 }, { t: 'bush', x: 93 }, { t: 'bush', x: 107 }, { t: 'bush', x: 121 }, { t: 'bush', x: 131 },
       { t: 'drift', x: 24.5 }, { t: 'drift', x: 34 }, { t: 'drift', x: 49 }, { t: 'drift', x: 68 }, { t: 'drift', x: 88 }, { t: 'drift', x: 101 }, { t: 'drift', x: 126 }, { t: 'drift', x: 136 }, { t: 'drift', x: 151 },
       { t: 'pine', x: 17.5 }, { t: 'pine', x: 42 }, { t: 'pine', x: 59 }, { t: 'pine', x: 77 }, { t: 'pine', x: 98 }, { t: 'pine', x: 122 }, { t: 'pine', x: 146 }, { t: 'pine', x: 156.5 },
-      { t: 'deadtree', x: 63 }, { t: 'deadtree', x: 67 }, { t: 'deadtree', x: 71 }, { t: 'bones', x: 103 }, { t: 'cairn', x: 109 },
+      { t: 'deadtree', x: 63 }, { t: 'deadtree', x: 67 }, { t: 'deadtree', x: 71 }, { t: 'bones', x: 108 }, { t: 'cairn', x: 109 },
     ],
     motes: [['line', 13, 18, 14.6], ['arc', 18.5, 23.5, 14.4, 2.6], ['line', 31, 37, 13.6], ['arc', 42.5, 48.5, 14.4, 2.8], ['arc', 53, 59, 14.4, 3.6], ['line', 82, 86, 10.6], ['line', 111, 117, 13.6], ['line', 120, 123, 14.6]],
     spawns: [
+      { kind: 'pickup', what: 'darklamp', x: 4.5 }, { kind: 'pickup', what: 'stone', x: 40 }, { kind: 'pickup', what: 'crater', x: 103 },
       { kind: 'pickup', what: 'wood', x: 25 }, { kind: 'pickup', what: 'wood', x: 33, y: 15 }, { kind: 'pickup', what: 'wood', x: 41 },
       { kind: 'snare', n: 1, x: 50 },
       { kind: 'target', x: 63, y: 14.9 }, { kind: 'target', x: 67, y: 11.3 }, { kind: 'target', x: 71, y: 14.9 },
@@ -127,7 +129,7 @@
     exitLight: 145,
     chase: { from: 94, wyrmX: 80, speed: 2.7 },
     gates: [{ id: 'riddlegate', x: 21, top: 6 }],
-    spawns: [{ kind: 'altar', what: 'voice', x: 9, y: 16 }, { kind: 'altar', what: 'paint', x: 13, y: 16 }, { kind: 'altar', what: 'laugh', x: 17, y: 16 },
+    spawns: [{ kind: 'pickup', what: 'cages', x: 12, y: 16 }, { kind: 'altar', what: 'voice', x: 9, y: 16 }, { kind: 'altar', what: 'paint', x: 13, y: 16 }, { kind: 'altar', what: 'laugh', x: 17, y: 16 },
       { kind: 'thornSprite', x: 89.6, y: 16, respawn: false }, { kind: 'thornSprite', x: 92.2, y: 16, respawn: false },
       { kind: 'thornSprite', x: 28, y: 30, respawn: false }, { kind: 'thornSprite', x: 50, y: 30, respawn: false }, { kind: 'thornSprite', x: 60, y: 30, respawn: false },
       { kind: 'pickup', what: 'pack', x: 4.5, y: 30 }, { kind: 'pickup', what: 'tally', x: 19.5, y: 30 }],   // the Eclipse's glasslings: the first things Wren ever breaks
@@ -176,7 +178,7 @@
     house: { x0: 104, x1: 118, top: 10 },
     lanterns: [{ x: 3, lit: true }],
     npcs: [{ id: 'caelum', x: 8 }, { id: 'mirelle', x: 62, optional: 'ashes_mirelle' }],
-    gates: [], spawns: [{ kind: 'pickup', what: 'cat', x: 88, y: 12 },
+    gates: [], spawns: [{ kind: 'pickup', what: 'rail', x: 34 }, { kind: 'pickup', what: 'cat', x: 88, y: 12 },
       { kind: 'pickup', what: 'lamp', x: 58.5, y: 13 }, { kind: 'pickup', what: 'lamp', x: 64.5, y: 11 }, { kind: 'pickup', what: 'lamp', x: 77.5, y: 13 }, { kind: 'pickup', what: 'lamp', x: 81.5, y: 10 }],
   };
 
@@ -215,7 +217,7 @@
     gates: [{ id: 'pitgate', x: 38, top: 6 }, { id: 'northgate', x: 64, top: 6 }],
     lanterns: [{ x: 4, lit: true }, { x: 61 }, { x: 68 }],
     npcs: [{ id: 'bram', x: 11, optional: 'ring_bram_talk' }, { id: 'iris', x: 62.5, optional: 'iris' }],
-    spawns: [
+    spawns: [{ kind: 'pickup', what: 'forge', x: 8, y: 16 }, 
       { kind: 'dummy', x: 24 },
       // Bram's three rings: one at chest height, one that wants a rising strike, one that wants a strike from a jump
       { kind: 'target', blade: true, x: 28, y: 14.9 }, { kind: 'target', blade: true, x: 31, y: 13.2 }, { kind: 'target', blade: true, x: 34.5, y: 11.6 },
@@ -279,7 +281,7 @@
     gates: [{ id: 'arenagate', x: 117, top: 6, open: true }],
     lanterns: [{ x: 4, lit: true }, { x: 46 }, { x: 69 }, { x: 119 }],   // the last one is inside the hollow, so a knockout keeps you in the fight
     npcs: [{ id: 'thane', x: 8 }, { id: 'caelum', x: 11 }],
-    spawns: [
+    spawns: [{ kind: 'pickup', what: 'camp', x: 108, y: 14 }, 
       { kind: 'pickup', what: 'page', x: 60, y: 12 },
       { kind: 'thornSprite', x: 43, respawn: false }, { kind: 'thornSprite', x: 52, y: 14, respawn: false }, { kind: 'thornSprite', x: 74, y: 12, respawn: false }, { kind: 'thornSprite', x: 88, respawn: false },
       { kind: 'brazier', x: 13 },
@@ -338,7 +340,7 @@
     ],
     motes: [['line', 9, 16, 18.6], ['line', 13, 17, 14.6], ['line', 25, 29, 13.6], ['line', 41, 49, 15.6], ['line', 47, 55, 12.6], ['line', 53, 61, 9.6], ['line', 61, 69, 6.6],
       ['line', 75, 85, 9.6], ['line', 83, 91, 6.6], ['line', 91, 101, 12.6], ['line', 99, 107, 9.6], ['line', 105, 113, 15.6], ['line', 124, 128, 13.6], ['line', 146, 150, 13.6]],
-    spawns: [
+    spawns: [{ kind: 'pickup', what: 'orrery', x: 44, y: 20 }, 
       { kind: 'spy', wave: 1, x: 16, y: 15 }, { kind: 'spy', wave: 1, x: 27, y: 14 },
       { kind: 'spy', wave: 2, x: 58, y: 14 }, { kind: 'spy', wave: 2, x: 88, y: 13 }, { kind: 'spy', wave: 2, x: 106, y: 14 },
       { kind: 'lectern', x: 44, y: 17 }, { kind: 'lectern', x: 80, y: 11 }, { kind: 'lectern', x: 100, y: 20 },

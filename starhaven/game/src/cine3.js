@@ -96,6 +96,44 @@
     C.post(g, t);
   };
 
+  // ---------------------------------------------------------------- Before dawn in Hollowmere: every lamp dark, and the Stair comes down
+  C.square = function (g, t, cue) {
+    const c = cam(t), d = cue && cue.name === 'stair' ? cue.t : -1, k = d < 0 ? 0 : ease(d / 90);
+    sky(g, ['#05060e', '#0c1022', '#1a1c38', '#2a2a4a']);
+    layer(g, c, 0.05, () => {
+      starfield(g, t, 60, 9, 70);
+      // the Horizon, low in the east: a curtain of light, brightening though it is not morning
+      for (let i = 0; i < 30; i++) { const x = 170 + i * 6, ph = Math.sin(t * 0.03 + i * 0.8), hh = 30 + ph * 6 + k * 40;
+        const gr = g.createLinearGradient(0, 100 - hh, 0, 100); gr.addColorStop(0, 'rgba(255,220,160,0)'); gr.addColorStop(1, 'rgba(255,220,160,' + (0.12 + k * 0.35 + ph * 0.03) + ')'); g.fillStyle = gr; g.fillRect(x, 100 - hh, 6, hh); }
+      glow(g, 260, 100, 60 + k * 70, 'rgba(255,214,150,' + (0.15 + k * 0.4) + ')');
+    });
+    layer(g, c, 0.4, () => {   // the village roofs, snow on them, every window dark
+      for (let i = -1; i < 9; i++) { const x = i * 42, h = 30 + rnd(i) * 18; R(g, x, 112 - h, 36, h + 20, '#141626'); g.fillStyle = '#1a1c30'; g.beginPath(); g.moveTo(x - 4, 112 - h); g.lineTo(x + 18, 112 - h - 16); g.lineTo(x + 40, 112 - h); g.fill();
+        g.fillStyle = '#dfe6f4'; g.beginPath(); g.moveTo(x - 2, 112 - h); g.lineTo(x + 18, 112 - h - 14); g.lineTo(x + 38, 112 - h); g.lineTo(x + 18, 112 - h - 10); g.fill();
+        R(g, x + 8, 112 - h + 10, 6, 7, '#0a0b16'); R(g, x + 22, 112 - h + 10, 6, 7, '#0a0b16'); }
+    });
+    // the Stair: steps of light laid down from the Horizon over the roofs to the well
+    if (k > 0) {
+      const n = 14, shown = Math.floor(k * n);
+      for (let i = 0; i < shown; i++) { const u = i / (n - 1), sx = 262 - u * 102, sy = 70 + u * 48, a = 0.55 + 0.25 * Math.sin(t * 0.1 + i);
+        glow(g, sx, sy, 14, 'rgba(255,233,168,' + a * 0.4 + ')'); R(g, sx - 9, sy, 18, 2, 'rgba(255,246,216,' + a + ')'); R(g, sx - 9, sy + 2, 18, 1, 'rgba(255,214,150,' + a * 0.6 + ')'); }
+    }
+    layer(g, c, 1, () => {
+      R(g, -30, 126, W + 60, 30, '#cfd6e8'); R(g, -30, 126, W + 60, 1, '#ffffff'); for (let i = 0; i < 40; i++) R(g, rnd(i * 5) * W, 128 + rnd(i * 9) * 20, 2, 1, '#e8eef8');
+      // the well, with the Stair touching it
+      R(g, 146, 106, 28, 20, '#3a3e52'); R(g, 144, 104, 32, 4, '#5a5e72'); R(g, 148, 84, 2, 20, '#2a2418'); R(g, 170, 84, 2, 20, '#2a2418'); R(g, 146, 82, 28, 3, '#2a2418');
+      if (k > 0.9) glow(g, 160, 110, 40, 'rgba(255,233,168,0.4)');
+      // the villagers, each with a cold lamp
+      for (let i = 0; i < 9; i++) { const x = 14 + i * 34 + (i > 3 ? 70 : 0), h = 26 + rnd(i * 3) * 6; if (x > W - 10) continue; R(g, x - 4, 126 - h, 8, h, '#1c1e2e'); R(g, x - 3, 126 - h - 7, 6, 7, '#2a2c3e'); R(g, x + 4, 126 - h + 10, 3, 5, '#0a0b16'); R(g, x + 5, 126 - h + 6, 1, 4, '#3a3e52'); }
+      person(g, 'nessa', 92, 134, 1, t); person(g, 'lissa', 78, 134, 1, t); person(g, 'wren', 112, 136, 1, t);
+      person(g, 'corvin', 214, 134, -1, t);
+      if (k > 0.95) person(g, 'rowan', 160, 128, -1, t);
+    });
+    if (k > 0) { g.fillStyle = 'rgba(255,220,160,' + 0.08 * k + ')'; g.fillRect(0, 0, W, H); }
+    layer(g, c, 1.8, () => { g.fillStyle = '#06070e'; g.beginPath(); g.moveTo(-40, 150); g.lineTo(-40, 90); g.lineTo(-6, 80); g.lineTo(10, 150); g.fill(); R(g, 304, 60, 40, 90, '#06070e'); R(g, 300, 66, 4, 30, '#2a2418'); R(g, 296, 94, 10, 12, '#0a0b16'); });   // a dark lamp on a post, close
+    C.post(g, t);
+  };
+
   // ---------------------------------------------------------------- Beyond the Horizon
   C.wall = function (g, t) {
     const c = cam(t), walk = Math.min(60, t * 0.05);

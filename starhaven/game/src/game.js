@@ -122,6 +122,9 @@
         if (what === 'cat') { G.queueScript('ashes_cat_found'); return; }
         if (what === 'page') { G.queueScript('mtn_page'); return; }
         if (what === 'lamp') { G.flags.n_lamps = (G.flags.n_lamps || 0) + 1; SH.xp.gain(5, true); SH.sfx.play('lantern'); fx.word(player.x, player.y - 50, 'Lamp ' + G.flags.n_lamps + '/4', '#ffd27a', 70); fx.ring(player.x, player.y - 30, '#ffd27a', 40, 20, 2); this.cityLightTarget = Math.min(1, (this.cityLightTarget || 0) + 0.08); if (G.flags.n_lamps === 4) { G.flags.lamps4 = true; G.queueScript(def.lampScript || 'ashes_lamps'); } return; }
+        const LOOK = { cages: 'd_cages', rail: 'a_rail', forge: 'r_forge', camp: 'm_camp', orrery: 'l_orrery' };   // the world's lore, left where it happened
+        if (LOOK[what]) { G.progress.seen = G.progress.seen || {}; G.progress.seen[LOOK[what]] = 1; SH.xp.gain(6, true); G.queueScript('look_' + what); return; }
+        if (what === 'darklamp' || what === 'stone' || what === 'crater') { G.progress.seen = G.progress.seen || {}; G.progress.seen['w_' + what] = 1; SH.xp.gain(6, true); G.queueScript('woods_' + what); return; }   // the woods' lore: things to look at
         if (what === 'pack' || what === 'tally') { G.progress.seen = G.progress.seen || {}; G.progress.seen['d_' + what] = 1; SH.xp.gain(8, true); G.queueScript('deep_' + what); return; }
         if (what === 'herb') { G.remember('green', 'Found wintergreen under the snow for Lissa.', true); G.queueScript('woods_herb'); return; }
         G.flags.n_wood = (G.flags.n_wood || 0) + 1;
@@ -331,7 +334,7 @@
       case 'emote': { const n = w.npcs.find(x => x.id === st.npc); if (n) n.emote = { e: st.e, t: 0 }; break; }
       case 'bond': G.bond(st.who, st.pts, st.liked, st.why); break;
       case 'art': G.hud.sceneArt(st.id, st.title); break;
-      case 'cue': G.hud.sceneCue(st.name); if (st.name === 'door' || st.name === 'end') SH.sfx.play('thud'); if (st.name === 'rise' || st.name === 'caelum') SH.sfx.play('chime'); break;
+      case 'cue': G.hud.sceneCue(st.name); if (st.name === 'door' || st.name === 'end') SH.sfx.play('thud'); if (st.name === 'rise' || st.name === 'caelum' || st.name === 'stair') SH.sfx.play('chime'); break;
       case 'goto': { const sc = G.script; sc.steps = sc.steps.slice(0, sc.i).concat(ST.SCRIPTS[st.id], sc.steps.slice(sc.i)); break; }
       case 'winnow': G.winnow(st.npc, st.near != null ? Math.floor(w.player.x / TS) + st.near : st.to, st.y); break;
       case 'complete': G.afterScript = () => G.completeChapter(); break;

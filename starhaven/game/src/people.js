@@ -21,6 +21,7 @@
   const LOOKS = {
     wren: { skin: '#f6dcc6', hair: '#e0703f', style: 'braid', top: '#2f8f7a', trim: '#ffd27a', legs: '#3b3150', boots: '#6a4430', eye: '#3a8a6a', coat: true },
     wrenLit: { skin: '#f6dcc6', hair: '#e0703f', style: 'braid', top: '#4a46a6', trim: '#dfe6ff', legs: '#2a2650', boots: '#3a2a3a', eye: '#3a8a6a', coat: true, lit: true },   // once she is Lit: Starhaven's dusk blue
+    corvin: { skin: '#e8c8a8', hair: '#6a5a4a', style: 'shaved', top: '#5a4a2a', trim: '#c8a050', robe: '#3a3020', eye: '#3a2a1a', glasses: true, build: 1 },   // the lamp merchant, his scales at his belt
     mirelle: { skin: '#e8c8a8', hair: '#d8d4e0', style: 'bun', top: '#5a4a7a', trim: '#f4f0e0', robe: '#3e345a', eye: '#3a2a1a', basket: true, small: 1 },
     caelum: { skin: '#ecd5c8', hair: '#1a1530', style: 'swept', top: '#241f48', trim: '#cfd6ff', legs: '#14122a', boots: '#0c0a1c', wings: true, eye: '#a58bff', tall: 2, coat: true },
     bram: { skin: '#d9a77f', hair: '#3a2a20', style: 'shaved', top: '#3a3666', trim: '#c8d0f0', legs: '#24223e', boots: '#141226', build: 1, beard: '#8a4426', eye: '#2a1a10', pauldron: true, emblem: true },   // the Dusk House's general: star-steel at the shoulder

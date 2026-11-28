@@ -34,7 +34,7 @@
       motes: ['#ffe9a8', '#fff6d8'],
     },
     winter: {
-      sky: ['#46557e', '#7a8cbc', '#b4c2e2', '#e2eafa'], stars: false, far: 'mountains', mid: 'pines', snow: true,
+      sky: ['#46557e', '#7a8cbc', '#b4c2e2', '#e2eafa'], stars: false, far: 'mountains', mid: 'pines', snow: true, horizon: true,
       farA: '#8a9ac4', farB: '#6a7aa6', midC: '#34405e', mist: 'rgba(255,255,255,0.22)',
       ground: '#1a2236', speck: '#222c44', edgeLight: '#ffffff', edgeMid: '#c8d6f0', grass: '#ffffff', grassDark: '#dfe8f8', side: '#2a3450',
       motes: ['#ffffff', '#e8f0ff'],
@@ -765,6 +765,14 @@
     // darker, sharper and more detailed, and slide faster. (Atmospheric perspective + detail gradient + parallax.)
     const haze = (a, y0) => { if (D.off.haze) return; const key = theme + y0; let hc = layers.haze[key]; if (!hc) { hc = layers.haze[key] = canvas(4, VH); const hx = hc.getContext('2d'), hg = hx.createLinearGradient(0, y0, 0, VH); hg.addColorStop(0, 'rgba(0,0,0,0)'); hg.addColorStop(0.55, T.sky[2]); hg.addColorStop(1, T.sky[3]); hx.fillStyle = hg; hx.fillRect(0, 0, 4, VH); } ctx.globalAlpha = alpha * a; ctx.drawImage(hc, 0, 0, vw, VH); ctx.globalAlpha = alpha; };
     tile(ctx, L.far, cx * 0.12, 10 - cy * 0.08, vw);
+    if (T.horizon) {   // Below: the Horizon, always there to the east, a standing curtain of light where the sky comes down
+      for (let i = 0; i < 48; i++) {
+        const x = ((i * 34 - cx * 0.04) % 1632 + 1632) % 1632 - 16; if (x > vw) continue;
+        const ph = Math.sin(t * 0.02 + i * 0.7), hh = 120 + ph * 22 + (i % 5) * 8, y0 = 200 - cy * 0.08;
+        const gr = ctx.createLinearGradient(0, y0 - hh, 0, y0); gr.addColorStop(0, 'rgba(255,240,210,0)'); gr.addColorStop(1, 'rgba(' + (i % 3 ? '255,236,200' : '210,225,255') + ',' + (0.3 + ph * 0.07) * alpha + ')');
+        ctx.fillStyle = gr; ctx.fillRect(x, y0 - hh, 34, hh);
+      }
+    }
     haze(0.5, 40);
     ctx.globalAlpha = alpha * 0.6; tile(ctx, L.mid, cx * 0.2 + 370, 6 - cy * 0.16, vw); ctx.globalAlpha = alpha;   // the same wood again, further off
     haze(0.42, 90);
@@ -1164,6 +1172,51 @@
         R(-1, -30, 2, 30, '#0a0818'); R(-5, -34, 10, 3, '#3a3470'); R(-4, -44, 8, 10, e.got ? '#ffd27a' : '#1c1838'); R(-5, -46, 10, 2, '#3a3470');
         if (e.got) { const fl = 0.8 + 0.2 * Math.sin(t * 0.2 + e.x); const gl = ctx.createRadialGradient(e.x, e.y - 39, 1, e.x, e.y - 39, 54 * fl); gl.addColorStop(0, 'rgba(255,214,140,0.6)'); gl.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = gl; ctx.fillRect(e.x - 56, e.y - 96, 112, 112); R(-2, -42, 4, 6, '#fff6d8'); }
         else { R(-1, -50 + Math.round(Math.sin(t * 0.1 + e.x) * 2), 2, 2, '#ffd27a'); }
+        return;
+      }
+      if (e.what === 'cages') {   // dead stars in black glass cages, hanging in the dark
+        for (let i = 0; i < 3; i++) { const cx0 = -16 + i * 16, cy0 = -46 + (i % 2) * 8 + Math.round(Math.sin(t * 0.03 + i) * 1.5); R(cx0, -90, 1, cy0 + 90 - 8, '#3a3458'); R(cx0 - 5, cy0 - 8, 11, 14, '#0a0818'); R(cx0 - 4, cy0 - 7, 9, 12, '#1a1630'); for (let k = 0; k < 3; k++) R(cx0 - 3 + k * 3, cy0 - 7, 1, 12, '#6a5aa8'); R(cx0 - 1, cy0 - 3, 3, 3, i === 1 ? '#1a1630' : '#8a8a96'); }
+        return;
+      }
+      if (e.what === 'rail') {   // the overlook rail; past it, nothing but cloud
+        R(-22, -16, 44, 2, '#0a0818'); R(-22, -15, 44, 1, '#c8bcff'); for (const px of [-20, -8, 4, 16]) R(px, -14, 2, 14, '#2a2650');
+        if (!e.got) { R(-1, -26 + Math.round(Math.sin(t * 0.1) * 2), 2, 2, '#ffd27a'); }
+        return;
+      }
+      if (e.what === 'forge') {   // Bram's forge: an anvil, and a lump of star-steel with a light inside
+        R(-14, -10, 28, 10, '#0a0818'); R(-13, -9, 26, 9, '#3a3446'); R(-8, -16, 16, 6, '#0a0818'); R(-7, -15, 14, 5, '#4a4a5a'); R(-7, -15, 14, 1, '#8a8aa0');
+        const gl = 0.6 + 0.4 * Math.sin(t * 0.08); R(-2, -20, 5, 4, '#1c1a36'); ctx.globalAlpha = gl; R(-1, -19, 3, 2, '#b9a8ff'); ctx.globalAlpha = 1;
+        R(16, -22, 3, 22, '#2a2418'); R(14, -24, 7, 3, '#5a5e72');   // the hammer, propped
+        return;
+      }
+      if (e.what === 'camp') {   // an abandoned prospectors' camp, half under snow
+        ctx.fillStyle = '#3a3e52'; ctx.beginPath(); ctx.moveTo(-22, 0); ctx.lineTo(-10, -18); ctx.lineTo(2, 0); ctx.fill(); ctx.fillStyle = '#e8eef8'; ctx.beginPath(); ctx.moveTo(-18, -4); ctx.lineTo(-10, -18); ctx.lineTo(-4, -8); ctx.fill();
+        R(8, -8, 10, 8, '#4a3020'); R(8, -8, 10, 1, '#6a4a2a'); R(10, -10, 6, 2, '#e8eef8'); R(20, -16, 2, 16, '#5a5e6e'); R(17, -17, 8, 2, '#8a8e9e');
+        return;
+      }
+      if (e.what === 'orrery') {   // the sky as it was: seven lamps round a disc of black glass
+        R(-1, -60, 2, 60, '#8a6a3a'); R(-10, -2, 20, 2, '#6a4a2a');
+        ctx.strokeStyle = '#c8a050'; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(e.x, e.y - 60, 30, 9, 0, 0, Math.PI * 2); ctx.stroke();
+        for (let i = 0; i < 7; i++) { const a = t * 0.006 + i * Math.PI * 2 / 7, ox = Math.cos(a) * 30, oy = Math.sin(a) * 9; R(ox - 1.5, -61.5 + oy, 3, 3, ['#ffd27a', '#b9a8ff', '#ff8a5a', '#cfe8ff', '#7ad8d0', '#8ac06a', '#e0e8ff'][i]); }
+        R(-5, -65, 10, 10, '#0a0818'); R(-4, -64, 8, 8, '#1a1630'); R(-4, -64, 8, 1, '#6a5aa8');
+        return;
+      }
+      if (e.what === 'stone') {   // an Accord stone: white, never takes the snow, a sun cut on one face
+        R(-7, -2, 14, 2, '#0a0818'); R(-5, -34, 10, 33, '#0a0818'); R(-4, -33, 8, 32, '#e8ecf4'); R(-4, -33, 2, 32, '#c8d0e0'); R(2, -33, 2, 32, '#ffffff'); R(-3, -36, 6, 3, '#0a0818'); R(-2, -35, 4, 2, '#e8ecf4');
+        R(-2, -26, 4, 4, '#e8c070'); R(-1, -28, 2, 1, '#e8c070'); R(-1, -21, 2, 1, '#e8c070'); R(-4, -25, 1, 2, '#e8c070'); R(3, -25, 1, 2, '#e8c070');
+        if (!e.got) { const gl = ctx.createRadialGradient(e.x, e.y - 20, 1, e.x, e.y - 20, 26); gl.addColorStop(0, 'rgba(255,246,216,' + (0.25 + 0.1 * Math.sin(t * 0.06)) + ')'); gl.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = gl; ctx.fillRect(e.x - 26, e.y - 46, 52, 52); }
+        return;
+      }
+      if (e.what === 'crater') {   // an old star-fall, dug out by the Iron King's prospectors
+        ctx.fillStyle = '#2a3048'; ctx.beginPath(); ctx.ellipse(e.x, e.y, 22, 5, 0, 0, Math.PI); ctx.fill(); R(-22, -1, 44, 1, '#e8eef8');
+        for (const sx of [-18, -6, 9, 19]) { R(sx, -14, 2, 14, '#5a5e6e'); R(sx, -14, 2, 1, '#9aa0b0'); }
+        R(-26, -4, 10, 3, '#4a3020'); R(-25, -5, 2, 1, '#6a4a2a');   // a broken sledge
+        R(10, -6, 6, 6, '#0a0818'); R(11, -5, 4, 4, '#8a6a3a'); R(12, -4, 2, 1, '#c8a050');   // a miner's lamp, its crown stamped in the brass
+        return;
+      }
+      if (e.what === 'darklamp') {   // the family lamp on its hook: dark until the debt is paid
+        R(-1, -40, 2, 10, '#0a0818'); R(-5, -31, 10, 2, '#3a2a1a'); R(-4, -29, 8, 11, '#0a0818'); R(-3, -28, 6, 9, SH.game.flags.hunt ? '#ffd27a' : '#1a1830'); R(-5, -18, 10, 2, '#3a2a1a');
+        if (!SH.game.flags.hunt) R(-2, -27, 1, 3, 'rgba(255,255,255,0.35)');
         return;
       }
       if (e.got) return;

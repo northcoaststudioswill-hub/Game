@@ -31,8 +31,8 @@ one.
 
 | Beat | Was (too close to the books) | Now (The Fallen Sky) |
 | --- | --- | --- |
-| The hunt | Shoots a white stag sacred to the fae | Shoots down a **low star** over the clearing to sell its light. It was the Dawn House's heir-star, a child of light not yet grown. |
-| The price | "A life for a life" under the Treaty; taken across the Wall | **"A light for a light"** under the **Accord of the Horizon**: she must take the dead star's place and keep the Dawn House's lamps. Rowan carries her up **the Stair**, a road of light that appears only at dawn. |
+| The hunt | Shoots a white stag sacred to the fae | Shoots down a **low star** over the clearing to pay the **lamp debt**: in **Hollowmere**, the last village Below the Horizon, light is bought by the jar, and the sisters' lamp has been dark for nine days. It was the Dawn House's heir-star. |
+| The price | "A life for a life" under the Treaty; a lord bursts into the cottage and takes her | **"A light for a light"** under the **Accord of the Horizon**. Since v0.6.0 there is no door scene: Wren poaches the star to pay **Corvin the lamp merchant**, the gold won't wash off her hands, and before dawn **every lamp in Hollowmere goes out**. The Stair comes down into the square, Corvin names her, and she **walks to the Stair herself** so the village gets its light back. |
 | The border | The Wall | **The Horizon**: the curtain of light at the world's edge. (The existing "ride to the Wall" scene and its light curtain stay, retold as the climb.) |
 | The gilded cage | Spring Court gardens | **The Dawnhold**: a gilded morning garden where the sun never fully rises and never sets. |
 | The tyrant | The Thorn Queen, thorns, Under the Mountain | **Vael, the Eclipse**: a queen who swallows Houses' light one by one, and drags their lords into **the Umbra**, the dark between stars. Her mark is black glass, not thorns. |

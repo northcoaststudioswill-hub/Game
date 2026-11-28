@@ -45,8 +45,8 @@
   // The opening: a short film before the title, with the credits over picture. Any button skips it.
   // (Sootborn opens this way; Starhaven used to go from the logos straight to a menu.)
   F.FILM = [
-    { id: 'hunt', frames: 290, cue: ['shoot', 150], credit: 'NORTH COAST STUDIOS PRESENTS', cap: 'She was nineteen, mortal, and the only hunter in a starving house.' },
-    { id: 'wall', frames: 230, credit: 'IN ASSOCIATION WITH E CONCEPTS', cap: 'The star she shot belonged to the sky. After that, so did she.' },
+    { id: 'hunt', frames: 290, cue: ['shoot', 150], credit: 'NORTH COAST STUDIOS PRESENTS', cap: 'Below the Horizon, light is bought by the jar. Her family\'s lamp had been dark for nine days.' },
+    { id: 'square', frames: 250, cue: ['stair', 40], credit: 'IN ASSOCIATION WITH E CONCEPTS', cap: 'The star she shot belonged to the sky. By dawn, so did she.' },
     { id: 'thorns', frames: 220, cap: 'Then the Eclipse swallowed the sky, one House at a time.' },
     { id: 'trials', frames: 230, cap: 'Three trials to win them back. She died on the last.' },
     { id: 'rebirth', frames: 300, cue: ['rise', 110], flash: true, cap: 'And woke with half of a Lord\'s star inside her, and a pull she never chose.' },

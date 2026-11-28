@@ -638,7 +638,7 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
   </div>
   <div id="f-help"><span>&#8597; choose</span><span>A / tap: select</span><span>B: back</span></div>
   <div id="wm" class="wm"></div>
-  <div id="f-ver">v0.5.0 &middot; Prologue to Chapter 4</div>
+  <div id="f-ver">v0.6.0 &middot; Prologue to Chapter 4</div>
 </div>
 <div id="saving">&#10022; Saved</div>
 
@@ -874,6 +874,7 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
     nessa: { name: 'Nessa', color: '#c8d0e0' },
     lissa: { name: 'Lissa', color: '#b8e8a0' },
     rowan: { name: 'Lord Rowan', color: '#e8c070' },
+    corvin: { name: 'Corvin, lamp merchant', color: '#d8b070' },
     thane: { name: 'Thane', color: '#e0a0b0' },
     mirelle: { name: 'Old Mirelle', color: '#e8c8a8' },
     narr: { name: '', color: '#b9b2dd' },
@@ -936,12 +937,12 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
     {
       id: 'woods', label: 'Prologue, part 1', name: 'The Winter Woods', room: 'woods', mortal: true,
       abilities: { double: false, dash: false, daggers: false, bow: true },
-      card: 'Before the Umbra, before the sky. Wren is nineteen, mortal, and the only hunter in a family that is slowly starving.',
+      card: 'Hollowmere, the last village Below before the Horizon. Wren is nineteen, mortal, and the only hunter in a family that owes the lamp merchant more light than it can pay.',
       goals: [
         { id: 'hunt', text: 'Check your three snares', count: 3, counter: 'snares' },
         { id: 'stag', text: 'Shoot the low star over the clearing' },
       ],
-      summary: 'Wren shot down a low star over the clearing. It was the heir of the Dawn House. That night Lord Rowan came for her and took her up the Stair: a light for a light.',
+      summary: 'Wren shot down a low star to pay the lamp debt. It was the heir of the Dawn House. Before dawn every lamp in Hollowmere went out, the Stair came down into the square, and Wren went up it with Lord Rowan: a light for a light.',
       done: 'A light for a light. Wren goes up through the Horizon into the sky, and doesn\'t look back, because if she does she won\'t go.',
       after: 'beyond_wall',
     },
@@ -1015,12 +1016,14 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
   S.SCRIPTS = {
     // ======================================================== Prologue part 1: the Winter Woods
     woods_start: [
-      ['narr', 'The mortal lands, deep winter. The village has eaten its last stores, and the woods are almost empty.'],
+      ['narr', 'Below, in Hollowmere: the last village before the Horizon, where the sky comes down to the ground. Deep winter.'],
+      ['narr', 'Here, light is bought. Low stars drift down in the cold, poachers shoot them, and the lamp merchants sell their light back by the jar. When you cannot pay, the merchant takes the light back. The sisters\' lamp has been dark for nine days.'],
       ['nessa', 'You\'re going out again? There\'s nothing left out there, Wren.'],
       ['wren', 'There\'s always something. You just have to go farther than everyone else.'],
       ['lissa', 'Bring back anything green? I found seeds in Mother\'s old trunk. When the thaw comes, I want to be ready.'],
       ['wren', 'I\'ll bring back dinner. Seeds are your department.'],
-      ['nessa', 'Be back before dark. People have seen low stars in the trees again. Don\'t go near them.'],
+      ['nessa', 'Be back before dark. People have seen low stars in the trees again. Don\'t go near them. You know what the Accord says.'],
+      ['wren', 'I know what Corvin pays.'],
       { do: 'goal', id: 'hunt' },
     ],
     woods_lissa: [
@@ -1044,6 +1047,45 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
       ['narr', 'Three armfuls of deadfall, dry under the snow. Wren ties them to carry home.'],
       { do: 'remember', key: 'wood', text: 'Carried firewood home for Nessa.', good: true },
       { do: 'bond', who: 'nessa', pts: 10, why: 'She won\'t have to burn the last chair.' },
+    ],
+    woods_darklamp: [
+      ['narr', 'The family lamp, on its hook by the door. Dark since Corvin\'s man came for the starlight they could not pay for. He took the light and left the glass, which is the custom, and is meant to be a kindness.'],
+      ['wren', 'A dark lamp in Hollowmere is a cold house, and a cold house is a grave by spring. One bright star would pay the debt and the winter both.'],
+    ],
+    woods_stone: [
+      ['narr', 'An Accord stone, older than the village: white stone that never takes the snow, a sun cut into the east face and a moon into the west. Under the sun, worn almost smooth:'],
+      ['narr', 'WHAT IS PUT OUT BELOW IS PAID FOR IN LIGHT.'],
+      ['wren', 'Father touched it for luck every time we went out. He said the sky keeps its accounts better than any merchant, and it never forgets a debt.'],
+    ],
+    woods_crater: [
+      ['narr', 'A crater, old and snowed over, where a star came down years ago. Someone has dug it out to the bottom: iron stakes, a broken sledge, a miner\'s lamp with a crown stamped into the brass.'],
+      ['wren', 'The Iron King\'s prospectors. They come over the sea for stars that fell and went cold, and burn what is left of them in his furnaces.'],
+      ['wren', 'Even they only take the dead ones.'],
+    ],
+    // ---------------- things left where they happened: the world's lore, to look at
+    look_cages: [
+      ['narr', 'Cages of black glass hang in the dark beside the road, dozens of them. In each one, a star the size of a fist, grey as ash and quite dead.'],
+      ['narr', 'Each cage has a label, in a neat small hand. EMBER. RIME. TIDE. BRIAR. GALE. One is empty, and its label says DUSK.'],
+      ['wren', 'She keeps them. Pieces of every House, like a hunter keeps antlers.'],
+    ],
+    look_rail: [
+      ['narr', 'A rail at the edge of the overlook, worn smooth by hands. Past it there is nothing to stand on at all: cloud, all the way down, lit silver by the stars.'],
+      ['narr', 'Far under the cloud, through a gap, a scatter of small gold lights. A village Below. It could be any of them.'],
+      ['wren', 'Somewhere down there Nessa is lighting a lamp I paid for.'],
+    ],
+    look_forge: [
+      ['narr', 'Bram\'s forge, at the edge of the ring. On the anvil, a lump of metal that is not quite metal: dark, heavy, with a light deep inside it that will not go out.'],
+      ['narr', 'Star-steel. The Dusk House finds where a star came down, waits a year for it to cool, and forges it. It is never sold. It is the one thing the Iron King cannot buy.'],
+    ],
+    look_camp: [
+      ['narr', 'A camp on the mountain road, long abandoned: iron tent pegs, a cold brazier, picks with crowns stamped on the handles. Snow has filled the tents.'],
+      ['narr', 'A ledger frozen to a crate. Every page is a list of stars: where they fell, how big, how long they burned in the furnace. The last page says only: THE WYRM HAS THEM. DO NOT GO UP.'],
+      ['wren', 'The Iron King\'s men came for the Wyrm\'s hoard. The Wyrm came for them.'],
+    ],
+    look_orrery: [
+      ['narr', 'An orrery the height of three men stands in the reading hall: the sky as it was, in brass and glass. Seven great lamps for the seven Houses turn slowly round a dark centre.'],
+      ['narr', 'Where the centre should be, someone has hung a disc of black glass, and painted on the brass under it, small: NEVER AGAIN.'],
+      { if: 'shadow', then: [['wren', 'There is a thin gold line scratched across the whole of it, from Dawn to Dusk. Like a road. Like a map.']] },
     ],
     woods_snare1: [
       ['wren', 'Empty. Sprung by the wind, or by something clever.'],
@@ -1116,37 +1158,45 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
       ["narr", "The star falls into the snow and goes out slowly, like a held breath. For one moment the whole wood is warm, as if it were morning."],
       ["wren", "...What did I just do?"],
       { do: "art", id: "cottage", title: "That night" },
-      ["narr", "That night there is bread and meat for the first time in weeks, bought with a jar of starlight. Lissa laughs. Even Nessa smiles."],
+      ["narr", "Corvin the lamp merchant paid for the jar without a word, which should have been the first warning. Corvin always has a word. That night there is bread, and the lamp is lit again, and Lissa laughs. Even Nessa smiles."],
       { if: "green", then: [["lissa", "You found green! In this! Wren, it's alive. I'm putting it in the window."], { do: "bond", who: "lissa", pts: 10, why: "Her seeds have company now." }] },
       { if: "wood", then: [["narr", "The fire is high, and nobody has to look at the chairs."]] },
       { if: "wolfKilled", then: [["nessa", "A wolf pelt. That's a winter coat for Lissa. Good."], ["narr", "Lissa does not look at it."]] },
       { if: "rabbitAte", then: [["nessa", "There's fur on your sleeve. I'm glad one of us ate today."], { do: "bond", who: "nessa", pts: -5, why: "She said she was glad. She wasn't only glad." }] },
-      { do: "cue", name: "door" },
-      ["narr", "Then the door bursts open, and morning comes in with him, in the middle of the night."],
-      ["rowan", "Who put out the star in the clearing?"],
-      ["narr", "He is tall and golden, crowned with a ring of morning light, and the snow on the step melts where he stands."],
+      ["narr", "When Wren washes, the gold will not come off her hands. It is under the skin, faint, the colour of the star."],
+      ["nessa", "Wren. What did you shoot?"],
+      { do: "art", id: "square", title: "Before dawn" },
+      ["narr", "An hour before dawn, every lamp in Hollowmere goes out at once. Not blown out: emptied. The whole village comes into the square in the dark, holding cold glass."],
+      { do: "cue", name: "stair" },
+      ["narr", "In the east the Horizon brightens, though it is not morning. A stair of light comes down out of it, step by step over the rooftops, and touches the well in the middle of the square."],
+      ["narr", "He comes down it slowly, so that everyone can see him. Tall and golden, crowned with morning, and the snow melts on every step he takes."],
+      ["rowan", "A light of the Dawn House was put out in your wood. Until it is paid for, no lamp Below this Horizon will burn."],
+      ["corvin", "It was her! The Hale girl! She sold it to me. I didn't know what it was, my lord, I swear it on my scales."],
+      ["narr", "Every face in the square turns to Wren, and to the gold in her hands."],
       { choose: [
-        { text: "Step forward: \"I did.\"", remember: ["rowanHonest", "Told Lord Rowan the truth at the door.", true], then: [["rowan", "Honest, at least. That will make this easier."]] },
-        { text: "\"It was a low star. We were starving.\"", then: [["rowan", "It was the heir of the Dawn House. In a hundred years it would have been a morning star. Now it is a jar of lamp oil."]] },
-        { text: "Reach for your knife", remember: ["rowanKnife", "Reached for a knife against a Lord of the sky.", null], then: [["rowan", "Put it down, huntress. Mortal steel won't touch me, and I didn't come here to hurt your family."]] },
+        { text: "Step forward: \"I did.\"", remember: ["rowanHonest", "Told Lord Rowan the truth in the square.", true], then: [["rowan", "Honest, at least. That will make this easier."]] },
+        { text: "\"It was a low star. We were starving.\"", then: [["rowan", "It was the heir of the Dawn House. In a hundred years it would have been a morning star. Now it is a jar of lamp oil on a merchant's shelf."]] },
+        { text: "Reach for your knife", remember: ["rowanKnife", "Reached for a knife against a Lord of the sky.", null], then: [["rowan", "Put it down, huntress. Mortal steel won't touch me, and I didn't come down here to hurt anyone."]] },
       ] },
       ["rowan", "The Accord of the Horizon is old and simple. A light put out Below is paid for with a light. Yours."],
       ["nessa", "Then take me instead."],
-      { if: "nessaHard", then: [["narr", "An hour ago Wren told her she couldn't be carried forever. This is Nessa's answer."]] },
+      { if: "nessaHard", then: [["narr", "Yesterday Wren told her she couldn't be carried forever. This is Nessa's answer."]] },
       ["wren", "No. Nessa, no."],
-      ["rowan", "There is another way. Come up the Stair with me, and keep the Dawn House's lamps in its place for the rest of your days. Your sisters keep their lives, and you keep yours."],
+      ["rowan", "There is another way. Come up the Stair with me and keep the Dawn House's lamps in its place, for the rest of your days. Your sisters keep their lives. And every lamp in this village will be burning by morning."],
+      ["narr", "Nobody in the square says a word. They do not have to. Every one of them is holding a cold lamp."],
       ["lissa", "Wren..."],
       ["wren", "Look after each other. Lissa, plant your seeds. Nessa... eat something."],
       ["nessa", "Come back."],
       ["wren", "I will."],
-      ["narr", "He lifts her onto a white mare made of morning. They ride east, to the edge of the world, where the sky comes down to meet it."],
+      ["narr", "Nobody makes her. That is the worst part. She walks to the foot of the Stair on her own, and behind her, one by one, the lamps of Hollowmere come back on."],
+      ["narr", "Rowan lifts her onto a white mare made of morning, and they ride up, toward the edge of the world, where the sky comes down to meet it."],
       { do: "art", id: null },
       { do: "mode", name: "flight", variant: "wall" },
       { do: "art", id: "wall", title: "The Horizon" },
       ["narr", "The night itself shimmers like a curtain: the Horizon, where the sky comes down to the ground. At dawn it opens, and the mare climbs the light like a stair."],
       ["rowan", "Nobody will hurt you up there. You have my word."],
-      ["wren", "You just took me from my home."],
-      ["rowan", "...Yes. I did."],
+      ["wren", "You put out a whole village to find me."],
+      ["rowan", "...Yes. I did. I would rather you hated me than the Accord came for them instead."],
       ["narr", "Above the Horizon, it is always morning."],
       { do: "flag", name: "stag" },
       { do: "complete" },
@@ -2057,8 +2107,11 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
   S.LORE = [
     L('wall', 0, 'The Horizon', { ch: 0 }, '', 'East of the village the trees stop at the edge of the world, where the sky comes down to the ground like a curtain of light. The Lit live above it. The old Accord says they stay up there and we stay Below, and for five hundred years the only ones who tested it were hunters who had run out of everything else. Like me.'),
     L('winter', 0, 'This winter', { ch: 0 }, '', 'Three snares, checked at first light. A rabbit is two days. Nothing is two days of Nessa pretending she already ate. Father stopped hunting the year the money went; I learned the bow from a man who took a goat as payment and thought he had the better of it.'),
+    L('w_lamp', 0, 'The lamp debt', { seen: 'w_darklamp' }, 'Something by the cottage door.', 'In Hollowmere light is bought by the jar from the lamp merchants, and Corvin is the only one this side of the river. You pay at the new moon. If you cannot, he takes the light back and leaves you the glass. We owed him for three moons. I would have shot any star in the sky to pay him, and I did.'),
+    L('w_stone', 0, 'The Accord stone', { seen: 'w_stone' }, 'Something by the frozen creek.', 'White stone that never takes the snow, a sun on one face and a moon on the other. There is one at every village along the Horizon. WHAT IS PUT OUT BELOW IS PAID FOR IN LIGHT. Father touched it for luck. I walked past it that morning with an arrow on the string and did not.'),
+    L('w_crater', 2, 'The prospectors', { seen: 'w_crater' }, 'Something in the woods, under the snow.', 'An old star-fall, dug out to the bottom by the Iron King\'s men: iron stakes, a broken sledge, a miner\'s lamp with a crown on the brass. They cross the sea for stars that fell and died, and burn them in his furnaces. Everyone Below hates them. Everyone Below has bought his iron.'),
     L('stag', 0, 'The low star', { ch: 1 }, 'Finish the hunt in the Winter Woods.', 'It did not run. I have turned that over more than anything since. A low star, drifting over the snow as if it had been told to wait. Low stars come down in the coldest winters and the lamp merchants pay well. Nobody told me some of them are children.'),
-    L('lifeforlife', 0, 'A light for a light', { ch: 1 }, 'Finish the hunt in the Winter Woods.', 'That is the whole of their law, as far as Lord Rowan explained it at our door. I put out a light of the Dawn House. The Dawn is owed a light. He could have taken mine on the spot. He took me up the Stair instead, alive, to keep his lamps, and I have never decided whether that was mercy.'),
+    L('lifeforlife', 0, 'A light for a light', { ch: 1 }, 'Finish the hunt in the Winter Woods.', 'That is the whole of their law, as far as Lord Rowan explained it in the square, with every lamp in Hollowmere dark around him. I put out a light of the Dawn House. The Dawn is owed a light. He could have taken mine on the spot. He took me up the Stair instead, alive, to keep his lamps, and I have never decided whether that was mercy.'),
     L('spring', 1, 'The Dawnhold', { ch: 1 }, 'Go up through the Horizon.', 'A garden where it is always early morning. A Lord who is kind the way a locked door is safe. Rowan gave me a room, a garden and no reason to leave, and I was grateful for all three long past the point I should have been.'),
     L('queen', 1, 'The Eclipse', { ch: 1 }, 'Go into the Umbra.', 'Vael. She swallowed the Houses one at a time and their Lords with them. She did not want their light for anything. She wanted them to watch it go. She kept her court in the Umbra, the dark between the stars, where nothing shines that she did not allow.'),
     L('trials', 1, 'Three trials', { ch: 2 }, 'Survive the Umbra.', 'The Weighing, the Climb, the Dark. Win all three and Rowan went free; that was her word, and she never expected to keep it. I gave her a memory. I climbed her stair. The Dark I outran, and she killed me anyway. I remember the glass being cold, and then I remember nothing.'),
@@ -2076,7 +2129,11 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
     L('wyrm', 2, 'The Old Wyrm', { ch: 4 }, 'Climb the mountain.', 'It has slept in the hollow under the peak since before the Houses went up into the sky. It eats fallen stars, Thane says; you can see the last ones it swallowed, still glowing through its belly. Fifty years of the Eclipse left it starving. Its head is plate; its back is not. It hates fire down its throat. Something woke it, and it was not us.'),
     L('cloudsea', 1, 'The cloud sea', { ch: 2 }, 'Leave the Dawnhold.', 'Starhaven does not stand on anything. Look over any rail and there is cloud, all the way down, lit from above by the stars and from below by the lamps of Below coming through the gaps. Other Houses drift out there on their own islands. Caelum says you stop looking down after a month. I have not stopped.'),
     L('rim', 2, 'The Rim', { ch: 3 }, 'Come to the Training Ring.', 'The north edge of the island, past Bram\'s ring. The old wall is half down, and the Eclipse\'s black glass grows up through the stones like frost on a window. The glasslings come out of it. Bram says the glass was not there a year ago, and that it is growing toward the city.'),
-    L('steel', 3, 'Star-steel', { met: 'bram' }, 'Meet Bram.', 'Bram\'s armour is forged from a fallen star, the way the Dusk House does it: you find where one came down, you wait a year for it to cool, and you never, ever sell it. The Iron King burns them for fuel. Bram has opinions about that and most of them are swearing.'),
+    L('steel', 3, 'Star-steel', { seen: 'r_forge' }, 'Something by Bram\'s ring.', 'Bram\'s armour is forged from a fallen star, the way the Dusk House does it: you find where one came down, you wait a year for it to cool, and you never, ever sell it. The Iron King burns them for fuel. Bram has opinions about that and most of them are swearing.'),
+    L('d_cages', 1, 'The Eclipse\'s cages', { seen: 'd_cages' }, 'Something beside the Umbra\'s road.', 'Dead stars in black glass cages, labelled in a neat hand, one for every House she swallowed. The Dusk cage was empty. I did not understand that until Caelum told me he had kept his light hidden from her for fifty years, and paid for it every day.'),
+    L('a_rail', 0, 'Over the rail', { seen: 'a_rail' }, 'Something on the overlook in Starhaven.', 'From the overlook you can see a village Below, through a gap in the cloud: a handful of gold lights, very small. I do not know if it is Hollowmere. I have decided it is.'),
+    L('m_camp', 2, 'The prospectors\' camp', { seen: 'm_camp' }, 'Something on the mountain road.', 'The Iron King\'s men were up the mountain before us, with picks and a ledger. They came for the stars the Old Wyrm had hoarded, and they never came down. Every page of the ledger is a list of stars, and what they were worth, burned.'),
+    L('l_orrery', 1, 'The orrery', { seen: 'l_orrery' }, 'Something in the Library\'s reading hall.', 'The sky as it was: seven Houses in brass, turning round a disc of black glass with NEVER AGAIN painted under it. Thane says every child in Starhaven is brought to see it once. I think the Five come back to see it more than once.'),
     L('sq_lamp', 1, 'The First Lamp', { seen: 'sq_lamp' }, 'Something to look at in the Lamp Square.', 'Lit the night the city was hidden, and never out since. The lamplighters are a guild older than the Five. When a child is born in Starhaven they are carried to it and their hand is pressed to the brass, so the city knows them in the dark.'),
     L('sq_names', 2, 'The Stone of Names', { seen: 'sq_names' }, 'Something to look at in the Lamp Square.', 'Fifty years under the Eclipse, and Starhaven was never found. It still paid. Everyone who left the city to fight her and did not come back is cut into the stone, small, so they all fit. Bram can find forty-one of them without looking. I counted.'),
     L('sq_well', 1, 'The Star Well', { seen: 'sq_well' }, 'Something to look at in the Lamp Square.', 'You say what you would give up, not what you want, and drop the coin. I stood there a long time. I said: being the one who has to be strong. The coin did not make a sound. I do not know what that means and I am not asking Iris.'),
@@ -2104,7 +2161,7 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
     L('c_wolfKilled', 4, 'The wolf I killed', { mem: 'wolfKilled' }, 'A choice in the Winter Woods.', 'A pelt is a month of bread. I would do it again. I have been told since that nothing in those woods that winter was only a wolf, and I would still do it again.'),
     L('c_green', 4, 'Wintergreen', { mem: 'green' }, 'Something to find in the Winter Woods.', 'Growing under the snow where the big pine fell. Lissa cried, which she will deny. One green thing, in that winter.'),
     L('c_paint', 4, 'A painting in spring', { mem: 'paintPromise' }, 'A promise in the Winter Woods.', 'I promised Lissa a painting when the thaw came. I was up the Stair before it did. I still owe it. I intend to pay.'),
-    L('c_rowan', 4, 'What I told Rowan', { mem: 'rowanHonest' }, 'A choice at our door.', 'He asked who put out the star and I stepped forward and said I did. Nessa has not forgiven me for being quicker than her. He called it honest. I think it is the reason he trusts my word now, even across a war.'),
+    L('c_rowan', 4, 'What I told Rowan', { mem: 'rowanHonest' }, 'A choice in the square.', 'He asked who put out the star and I stepped forward and said I did. Nessa has not forgiven me for being quicker than her. He called it honest. I think it is the reason he trusts my word now, even across a war.'),
     L('d_tally', 1, 'The tally in the cells', { seen: 'd_tally' }, 'Something to find under the Umbra\'s road.', 'More than four hundred marks before I stopped counting, and under them a warning in another hand: she keeps her word, that is the trap. Whoever cut it understood her better than I did. I read it, I said "noted", and I walked upstairs and let her keep her word to me.'),
     L('d_pack', 0, 'I was not the first', { seen: 'd_pack' }, 'Something to find under the Umbra\'s road.', 'A mortal hunter\'s pack in the cells, older than my grandmother. A woman\'s, I think, by the knife. She went up the Stair and down into the Umbra and nobody at home ever knew why she did not come back. I took the ribbon off her pack. It is tied round my quiver strap now.'),
     L('c_rowanCame', 4, 'Through the bars', { mem: 'rowanCame' }, 'A choice in the Umbra.', 'I told him I came to get him out, and I watched it land. Nobody comes for a Lord of the sky. I think that one sentence is why he cannot let me go now. I meant it as a kindness. It was one. It was also the first bar of a different cage.'),
@@ -2148,6 +2205,7 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
     hints: [
       { x0: 9, x1: 17, text: 'Move with {MOVE}. Lissa and Nessa have something to say: walk up to them and use {TALK}.' },
       { x0: 17, x1: 26, text: 'Jump with {JUMP}. Wren is still mortal: one jump, no more.' },
+      { x0: 37, x1: 43, text: 'An Accord stone. Walk up to it to look.' },
       { x0: 47, x1: 53, text: 'A snare. Stand by it and use {TALK} to check it.' },
       { x0: 59, x1: 72, text: 'Father\'s old targets. Shoot with {SHOOT}: the high one needs a jump: shoot at the top of it.' },
       { x0: 90, x1: 100, text: 'A wolf. Shoot with {SHOOT} before it springs, or jump its lunge. What happens after the first arrow is up to you.', until: 'wolfdone' },
@@ -2168,10 +2226,11 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
       { t: 'bush', x: 14.5 }, { t: 'bush', x: 27 }, { t: 'bush', x: 40.5 }, { t: 'bush', x: 52 }, { t: 'bush', x: 74 }, { t: 'bush', x: 93 }, { t: 'bush', x: 107 }, { t: 'bush', x: 121 }, { t: 'bush', x: 131 },
       { t: 'drift', x: 24.5 }, { t: 'drift', x: 34 }, { t: 'drift', x: 49 }, { t: 'drift', x: 68 }, { t: 'drift', x: 88 }, { t: 'drift', x: 101 }, { t: 'drift', x: 126 }, { t: 'drift', x: 136 }, { t: 'drift', x: 151 },
       { t: 'pine', x: 17.5 }, { t: 'pine', x: 42 }, { t: 'pine', x: 59 }, { t: 'pine', x: 77 }, { t: 'pine', x: 98 }, { t: 'pine', x: 122 }, { t: 'pine', x: 146 }, { t: 'pine', x: 156.5 },
-      { t: 'deadtree', x: 63 }, { t: 'deadtree', x: 67 }, { t: 'deadtree', x: 71 }, { t: 'bones', x: 103 }, { t: 'cairn', x: 109 },
+      { t: 'deadtree', x: 63 }, { t: 'deadtree', x: 67 }, { t: 'deadtree', x: 71 }, { t: 'bones', x: 108 }, { t: 'cairn', x: 109 },
     ],
     motes: [['line', 13, 18, 14.6], ['arc', 18.5, 23.5, 14.4, 2.6], ['line', 31, 37, 13.6], ['arc', 42.5, 48.5, 14.4, 2.8], ['arc', 53, 59, 14.4, 3.6], ['line', 82, 86, 10.6], ['line', 111, 117, 13.6], ['line', 120, 123, 14.6]],
     spawns: [
+      { kind: 'pickup', what: 'darklamp', x: 4.5 }, { kind: 'pickup', what: 'stone', x: 40 }, { kind: 'pickup', what: 'crater', x: 103 },
       { kind: 'pickup', what: 'wood', x: 25 }, { kind: 'pickup', what: 'wood', x: 33, y: 15 }, { kind: 'pickup', what: 'wood', x: 41 },
       { kind: 'snare', n: 1, x: 50 },
       { kind: 'target', x: 63, y: 14.9 }, { kind: 'target', x: 67, y: 11.3 }, { kind: 'target', x: 71, y: 14.9 },
@@ -2248,7 +2307,7 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
     exitLight: 145,
     chase: { from: 94, wyrmX: 80, speed: 2.7 },
     gates: [{ id: 'riddlegate', x: 21, top: 6 }],
-    spawns: [{ kind: 'altar', what: 'voice', x: 9, y: 16 }, { kind: 'altar', what: 'paint', x: 13, y: 16 }, { kind: 'altar', what: 'laugh', x: 17, y: 16 },
+    spawns: [{ kind: 'pickup', what: 'cages', x: 12, y: 16 }, { kind: 'altar', what: 'voice', x: 9, y: 16 }, { kind: 'altar', what: 'paint', x: 13, y: 16 }, { kind: 'altar', what: 'laugh', x: 17, y: 16 },
       { kind: 'thornSprite', x: 89.6, y: 16, respawn: false }, { kind: 'thornSprite', x: 92.2, y: 16, respawn: false },
       { kind: 'thornSprite', x: 28, y: 30, respawn: false }, { kind: 'thornSprite', x: 50, y: 30, respawn: false }, { kind: 'thornSprite', x: 60, y: 30, respawn: false },
       { kind: 'pickup', what: 'pack', x: 4.5, y: 30 }, { kind: 'pickup', what: 'tally', x: 19.5, y: 30 }],   // the Eclipse's glasslings: the first things Wren ever breaks
@@ -2297,7 +2356,7 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
     house: { x0: 104, x1: 118, top: 10 },
     lanterns: [{ x: 3, lit: true }],
     npcs: [{ id: 'caelum', x: 8 }, { id: 'mirelle', x: 62, optional: 'ashes_mirelle' }],
-    gates: [], spawns: [{ kind: 'pickup', what: 'cat', x: 88, y: 12 },
+    gates: [], spawns: [{ kind: 'pickup', what: 'rail', x: 34 }, { kind: 'pickup', what: 'cat', x: 88, y: 12 },
       { kind: 'pickup', what: 'lamp', x: 58.5, y: 13 }, { kind: 'pickup', what: 'lamp', x: 64.5, y: 11 }, { kind: 'pickup', what: 'lamp', x: 77.5, y: 13 }, { kind: 'pickup', what: 'lamp', x: 81.5, y: 10 }],
   };
 
@@ -2336,7 +2395,7 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
     gates: [{ id: 'pitgate', x: 38, top: 6 }, { id: 'northgate', x: 64, top: 6 }],
     lanterns: [{ x: 4, lit: true }, { x: 61 }, { x: 68 }],
     npcs: [{ id: 'bram', x: 11, optional: 'ring_bram_talk' }, { id: 'iris', x: 62.5, optional: 'iris' }],
-    spawns: [
+    spawns: [{ kind: 'pickup', what: 'forge', x: 8, y: 16 }, 
       { kind: 'dummy', x: 24 },
       // Bram's three rings: one at chest height, one that wants a rising strike, one that wants a strike from a jump
       { kind: 'target', blade: true, x: 28, y: 14.9 }, { kind: 'target', blade: true, x: 31, y: 13.2 }, { kind: 'target', blade: true, x: 34.5, y: 11.6 },
@@ -2400,7 +2459,7 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
     gates: [{ id: 'arenagate', x: 117, top: 6, open: true }],
     lanterns: [{ x: 4, lit: true }, { x: 46 }, { x: 69 }, { x: 119 }],   // the last one is inside the hollow, so a knockout keeps you in the fight
     npcs: [{ id: 'thane', x: 8 }, { id: 'caelum', x: 11 }],
-    spawns: [
+    spawns: [{ kind: 'pickup', what: 'camp', x: 108, y: 14 }, 
       { kind: 'pickup', what: 'page', x: 60, y: 12 },
       { kind: 'thornSprite', x: 43, respawn: false }, { kind: 'thornSprite', x: 52, y: 14, respawn: false }, { kind: 'thornSprite', x: 74, y: 12, respawn: false }, { kind: 'thornSprite', x: 88, respawn: false },
       { kind: 'brazier', x: 13 },
@@ -2459,7 +2518,7 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
     ],
     motes: [['line', 9, 16, 18.6], ['line', 13, 17, 14.6], ['line', 25, 29, 13.6], ['line', 41, 49, 15.6], ['line', 47, 55, 12.6], ['line', 53, 61, 9.6], ['line', 61, 69, 6.6],
       ['line', 75, 85, 9.6], ['line', 83, 91, 6.6], ['line', 91, 101, 12.6], ['line', 99, 107, 9.6], ['line', 105, 113, 15.6], ['line', 124, 128, 13.6], ['line', 146, 150, 13.6]],
-    spawns: [
+    spawns: [{ kind: 'pickup', what: 'orrery', x: 44, y: 20 }, 
       { kind: 'spy', wave: 1, x: 16, y: 15 }, { kind: 'spy', wave: 1, x: 27, y: 14 },
       { kind: 'spy', wave: 2, x: 58, y: 14 }, { kind: 'spy', wave: 2, x: 88, y: 13 }, { kind: 'spy', wave: 2, x: 106, y: 14 },
       { kind: 'lectern', x: 44, y: 17 }, { kind: 'lectern', x: 80, y: 11 }, { kind: 'lectern', x: 100, y: 20 },
@@ -4360,6 +4419,7 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
     nessa: { bg: ['#4a4a5a', '#16161e'], skin: '#f0d4c0', shade: '#d4b49e', hair: '#2a1a14', hairD: '#140c08', eye: '#5a6a7a', style: 'braid', ears: false, cloth: '#5a5a6a', clothD: '#3a3a48' },
     lissa: { bg: ['#4a6a3a', '#141e10'], skin: '#f6dcc6', shade: '#dcbca8', hair: '#b8864a', hairD: '#8a5a2a', eye: '#6a9a5a', style: 'long', ears: false, cloth: '#4a7a4a', clothD: '#2f5a2f', flower: true },
     rowan: { bg: ['#c8904a', '#3a2410'], skin: '#f2d8b8', shade: '#d4b490', hair: '#e8c070', hairD: '#b8903a', eye: '#4ac06a', style: 'swept', ears: true, cloth: '#b07a34', clothD: '#7a5222', trim: '#fff0c0', antlers: true },
+    corvin: { bg: ['#6a5a34', '#1c160c'], skin: '#e8c8a8', shade: '#c8a484', hair: '#6a5a4a', hairD: '#4a3e32', eye: '#3a2a1a', style: 'shaved', ears: true, cloth: '#5a4a2a', clothD: '#3a3020', trim: '#c8a050', glasses: true, broad: true },
     mirelle: { bg: ['#6a4a34', '#1c120c'], skin: '#e8c8a8', shade: '#c8a484', hair: '#d8d4e0', hairD: '#a8a4b8', eye: '#3a2a1a', style: 'bun', ears: true, cloth: '#5a4a7a', clothD: '#3e345a', trim: '#f4f0e0' },
     thane: { bg: ['#5a2a3a', '#1a0c12'], skin: '#8a5a3c', shade: '#6e4630', hair: '#2a2a2a', hairD: '#9a9a9a', eye: '#3a2a1a', style: 'shaved', ears: true, cloth: '#6a2a3a', clothD: '#4a1a26', trim: '#e8c070', glasses: true },
     iris: { bg: ['#2a5a7a', '#0c1a2a'], skin: '#f2d9c8', shade: '#dcbca8', hair: '#f4f0ff', hairD: '#c8c0e8', eye: '#8fd8ff', style: 'bun', ears: true, cloth: '#3a4a9a', clothD: '#24306a', orbit: true, seer: true },
@@ -4381,6 +4441,7 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
       else if (k === 'wren') { if (who === 'wren_m') { g.fillStyle = 'rgba(255,255,255,0.14)'; for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(4 + i * 13, 48); g.lineTo(10 + i * 13, 14 + h(i) * 10); g.lineTo(16 + i * 13, 48); g.fill(); } for (let i = 0; i < 10; i++) R(h(i) * 48, h(i + 9) * 40, 1, 1, '#ffffff'); } else for (let i = 0; i < 12; i++) R(h(i) * 48, h(i + 20) * 34, 1, 1, i % 2 ? '#ffd27a' : '#fff6d8'); }
       else if (k === 'bram') { const fg = g.createRadialGradient(24, 50, 2, 24, 50, 34); fg.addColorStop(0, 'rgba(255,150,70,0.6)'); fg.addColorStop(1, 'rgba(255,150,70,0)'); g.fillStyle = fg; g.fillRect(0, 0, 48, 48); for (let i = 0; i < 4; i++) { R(4 + i * 3, 4, 1, 16, 'rgba(200,210,226,0.5)'); } }
       else if (k === 'iris') { const pts = [[3, 6], [10, 3], [8, 14], [38, 4], [44, 10], [40, 18], [45, 24]]; g.strokeStyle = 'rgba(220,230,255,0.35)'; g.beginPath(); pts.slice(0, 3).forEach(([px, py], i) => i ? g.lineTo(px, py) : g.moveTo(px, py)); g.stroke(); g.beginPath(); pts.slice(3).forEach(([px, py], i) => i ? g.lineTo(px, py) : g.moveTo(px, py)); g.stroke(); for (const [px, py] of pts) R(px, py, 1, 1, '#fff6d8'); }   // the sky she reads
+      else if (k === 'corvin') { for (let y = 6; y < 36; y += 10) { R(0, y + 7, 48, 1, '#3a2a14'); for (let x = 2; x < 48; x += 6) { const lit = h(x * 3 + y) < 0.6; R(x, y, 4, 7, '#2a2418'); if (lit) { g.globalAlpha = 0.8; R(x + 1, y + 2, 2, 4, '#ffd27a'); g.globalAlpha = 0.25; R(x - 1, y - 1, 6, 9, '#ffd27a'); g.globalAlpha = 1; } } } }   // shelves of bottled starlight
       else if (k === 'thane' || k === 'mirelle') { for (let y = 2; y < 34; y += 9) for (let x = 0; x < 48; x += 3) { const bh = 5 + h(x + y) * 3; g.globalAlpha = 0.45; R(x, y + 8 - bh, 2, bh, ['#7a2a3a', '#2c3d74', '#8a6a2a', '#3a5a2a'][(x + y) % 4]); } g.globalAlpha = 1; }
       else if (k === 'nessa' || k === 'lissa') { for (let x = 0; x < 48; x += 7) { g.globalAlpha = 0.25; R(x, 0, 6, 48, '#4a3020'); g.globalAlpha = 1; } if (k === 'lissa') { R(38, 6, 1, 8, '#4a7a4a'); R(36, 5, 3, 2, '#8fd16b'); R(39, 8, 3, 2, '#8fd16b'); } }
       else if (k === 'rowan') { g.save(); g.translate(24, 10); for (let i = 0; i < 12; i++) { g.rotate(Math.PI / 6); g.fillStyle = 'rgba(255,240,200,0.14)'; g.beginPath(); g.moveTo(0, 0); g.lineTo(-3, 40); g.lineTo(3, 40); g.fill(); } g.restore(); }   // morning, rising behind him
@@ -5330,6 +5391,7 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
   const LOOKS = {
     wren: { skin: '#f6dcc6', hair: '#e0703f', style: 'braid', top: '#2f8f7a', trim: '#ffd27a', legs: '#3b3150', boots: '#6a4430', eye: '#3a8a6a', coat: true },
     wrenLit: { skin: '#f6dcc6', hair: '#e0703f', style: 'braid', top: '#4a46a6', trim: '#dfe6ff', legs: '#2a2650', boots: '#3a2a3a', eye: '#3a8a6a', coat: true, lit: true },   // once she is Lit: Starhaven's dusk blue
+    corvin: { skin: '#e8c8a8', hair: '#6a5a4a', style: 'shaved', top: '#5a4a2a', trim: '#c8a050', robe: '#3a3020', eye: '#3a2a1a', glasses: true, build: 1 },   // the lamp merchant, his scales at his belt
     mirelle: { skin: '#e8c8a8', hair: '#d8d4e0', style: 'bun', top: '#5a4a7a', trim: '#f4f0e0', robe: '#3e345a', eye: '#3a2a1a', basket: true, small: 1 },
     caelum: { skin: '#ecd5c8', hair: '#1a1530', style: 'swept', top: '#241f48', trim: '#cfd6ff', legs: '#14122a', boots: '#0c0a1c', wings: true, eye: '#a58bff', tall: 2, coat: true },
     bram: { skin: '#d9a77f', hair: '#3a2a20', style: 'shaved', top: '#3a3666', trim: '#c8d0f0', legs: '#24223e', boots: '#141226', build: 1, beard: '#8a4426', eye: '#2a1a10', pauldron: true, emblem: true },   // the Dusk House's general: star-steel at the shoulder
@@ -5800,6 +5862,44 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
     if (open > 0) { g.fillStyle = 'rgba(120,150,220,' + 0.14 * open + ')'; g.fillRect(0, 0, W, H); }
     layer(g, c, 1.8, () => { g.fillStyle = '#0c0706'; g.beginPath(); g.moveTo(-40, 150); g.lineTo(-40, 100); g.quadraticCurveTo(-4, 104, 10, 150); g.fill(); R(g, 300, 0, 40, 18, '#0c0706'); });
     if (d >= 0 && d < 8) { g.fillStyle = 'rgba(220,235,255,' + (1 - d / 8) * 0.8 + ')'; g.fillRect(0, 0, W, H); }
+    C.post(g, t);
+  };
+
+  // ---------------------------------------------------------------- Before dawn in Hollowmere: every lamp dark, and the Stair comes down
+  C.square = function (g, t, cue) {
+    const c = cam(t), d = cue && cue.name === 'stair' ? cue.t : -1, k = d < 0 ? 0 : ease(d / 90);
+    sky(g, ['#05060e', '#0c1022', '#1a1c38', '#2a2a4a']);
+    layer(g, c, 0.05, () => {
+      starfield(g, t, 60, 9, 70);
+      // the Horizon, low in the east: a curtain of light, brightening though it is not morning
+      for (let i = 0; i < 30; i++) { const x = 170 + i * 6, ph = Math.sin(t * 0.03 + i * 0.8), hh = 30 + ph * 6 + k * 40;
+        const gr = g.createLinearGradient(0, 100 - hh, 0, 100); gr.addColorStop(0, 'rgba(255,220,160,0)'); gr.addColorStop(1, 'rgba(255,220,160,' + (0.12 + k * 0.35 + ph * 0.03) + ')'); g.fillStyle = gr; g.fillRect(x, 100 - hh, 6, hh); }
+      glow(g, 260, 100, 60 + k * 70, 'rgba(255,214,150,' + (0.15 + k * 0.4) + ')');
+    });
+    layer(g, c, 0.4, () => {   // the village roofs, snow on them, every window dark
+      for (let i = -1; i < 9; i++) { const x = i * 42, h = 30 + rnd(i) * 18; R(g, x, 112 - h, 36, h + 20, '#141626'); g.fillStyle = '#1a1c30'; g.beginPath(); g.moveTo(x - 4, 112 - h); g.lineTo(x + 18, 112 - h - 16); g.lineTo(x + 40, 112 - h); g.fill();
+        g.fillStyle = '#dfe6f4'; g.beginPath(); g.moveTo(x - 2, 112 - h); g.lineTo(x + 18, 112 - h - 14); g.lineTo(x + 38, 112 - h); g.lineTo(x + 18, 112 - h - 10); g.fill();
+        R(g, x + 8, 112 - h + 10, 6, 7, '#0a0b16'); R(g, x + 22, 112 - h + 10, 6, 7, '#0a0b16'); }
+    });
+    // the Stair: steps of light laid down from the Horizon over the roofs to the well
+    if (k > 0) {
+      const n = 14, shown = Math.floor(k * n);
+      for (let i = 0; i < shown; i++) { const u = i / (n - 1), sx = 262 - u * 102, sy = 70 + u * 48, a = 0.55 + 0.25 * Math.sin(t * 0.1 + i);
+        glow(g, sx, sy, 14, 'rgba(255,233,168,' + a * 0.4 + ')'); R(g, sx - 9, sy, 18, 2, 'rgba(255,246,216,' + a + ')'); R(g, sx - 9, sy + 2, 18, 1, 'rgba(255,214,150,' + a * 0.6 + ')'); }
+    }
+    layer(g, c, 1, () => {
+      R(g, -30, 126, W + 60, 30, '#cfd6e8'); R(g, -30, 126, W + 60, 1, '#ffffff'); for (let i = 0; i < 40; i++) R(g, rnd(i * 5) * W, 128 + rnd(i * 9) * 20, 2, 1, '#e8eef8');
+      // the well, with the Stair touching it
+      R(g, 146, 106, 28, 20, '#3a3e52'); R(g, 144, 104, 32, 4, '#5a5e72'); R(g, 148, 84, 2, 20, '#2a2418'); R(g, 170, 84, 2, 20, '#2a2418'); R(g, 146, 82, 28, 3, '#2a2418');
+      if (k > 0.9) glow(g, 160, 110, 40, 'rgba(255,233,168,0.4)');
+      // the villagers, each with a cold lamp
+      for (let i = 0; i < 9; i++) { const x = 14 + i * 34 + (i > 3 ? 70 : 0), h = 26 + rnd(i * 3) * 6; if (x > W - 10) continue; R(g, x - 4, 126 - h, 8, h, '#1c1e2e'); R(g, x - 3, 126 - h - 7, 6, 7, '#2a2c3e'); R(g, x + 4, 126 - h + 10, 3, 5, '#0a0b16'); R(g, x + 5, 126 - h + 6, 1, 4, '#3a3e52'); }
+      person(g, 'nessa', 92, 134, 1, t); person(g, 'lissa', 78, 134, 1, t); person(g, 'wren', 112, 136, 1, t);
+      person(g, 'corvin', 214, 134, -1, t);
+      if (k > 0.95) person(g, 'rowan', 160, 128, -1, t);
+    });
+    if (k > 0) { g.fillStyle = 'rgba(255,220,160,' + 0.08 * k + ')'; g.fillRect(0, 0, W, H); }
+    layer(g, c, 1.8, () => { g.fillStyle = '#06070e'; g.beginPath(); g.moveTo(-40, 150); g.lineTo(-40, 90); g.lineTo(-6, 80); g.lineTo(10, 150); g.fill(); R(g, 304, 60, 40, 90, '#06070e'); R(g, 300, 66, 4, 30, '#2a2418'); R(g, 296, 94, 10, 12, '#0a0b16'); });   // a dark lamp on a post, close
     C.post(g, t);
   };
 
@@ -6841,7 +6941,7 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
       motes: ['#ffe9a8', '#fff6d8'],
     },
     winter: {
-      sky: ['#46557e', '#7a8cbc', '#b4c2e2', '#e2eafa'], stars: false, far: 'mountains', mid: 'pines', snow: true,
+      sky: ['#46557e', '#7a8cbc', '#b4c2e2', '#e2eafa'], stars: false, far: 'mountains', mid: 'pines', snow: true, horizon: true,
       farA: '#8a9ac4', farB: '#6a7aa6', midC: '#34405e', mist: 'rgba(255,255,255,0.22)',
       ground: '#1a2236', speck: '#222c44', edgeLight: '#ffffff', edgeMid: '#c8d6f0', grass: '#ffffff', grassDark: '#dfe8f8', side: '#2a3450',
       motes: ['#ffffff', '#e8f0ff'],
@@ -7572,6 +7672,14 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
     // darker, sharper and more detailed, and slide faster. (Atmospheric perspective + detail gradient + parallax.)
     const haze = (a, y0) => { if (D.off.haze) return; const key = theme + y0; let hc = layers.haze[key]; if (!hc) { hc = layers.haze[key] = canvas(4, VH); const hx = hc.getContext('2d'), hg = hx.createLinearGradient(0, y0, 0, VH); hg.addColorStop(0, 'rgba(0,0,0,0)'); hg.addColorStop(0.55, T.sky[2]); hg.addColorStop(1, T.sky[3]); hx.fillStyle = hg; hx.fillRect(0, 0, 4, VH); } ctx.globalAlpha = alpha * a; ctx.drawImage(hc, 0, 0, vw, VH); ctx.globalAlpha = alpha; };
     tile(ctx, L.far, cx * 0.12, 10 - cy * 0.08, vw);
+    if (T.horizon) {   // Below: the Horizon, always there to the east, a standing curtain of light where the sky comes down
+      for (let i = 0; i < 48; i++) {
+        const x = ((i * 34 - cx * 0.04) % 1632 + 1632) % 1632 - 16; if (x > vw) continue;
+        const ph = Math.sin(t * 0.02 + i * 0.7), hh = 120 + ph * 22 + (i % 5) * 8, y0 = 200 - cy * 0.08;
+        const gr = ctx.createLinearGradient(0, y0 - hh, 0, y0); gr.addColorStop(0, 'rgba(255,240,210,0)'); gr.addColorStop(1, 'rgba(' + (i % 3 ? '255,236,200' : '210,225,255') + ',' + (0.3 + ph * 0.07) * alpha + ')');
+        ctx.fillStyle = gr; ctx.fillRect(x, y0 - hh, 34, hh);
+      }
+    }
     haze(0.5, 40);
     ctx.globalAlpha = alpha * 0.6; tile(ctx, L.mid, cx * 0.2 + 370, 6 - cy * 0.16, vw); ctx.globalAlpha = alpha;   // the same wood again, further off
     haze(0.42, 90);
@@ -7973,6 +8081,51 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
         else { R(-1, -50 + Math.round(Math.sin(t * 0.1 + e.x) * 2), 2, 2, '#ffd27a'); }
         return;
       }
+      if (e.what === 'cages') {   // dead stars in black glass cages, hanging in the dark
+        for (let i = 0; i < 3; i++) { const cx0 = -16 + i * 16, cy0 = -46 + (i % 2) * 8 + Math.round(Math.sin(t * 0.03 + i) * 1.5); R(cx0, -90, 1, cy0 + 90 - 8, '#3a3458'); R(cx0 - 5, cy0 - 8, 11, 14, '#0a0818'); R(cx0 - 4, cy0 - 7, 9, 12, '#1a1630'); for (let k = 0; k < 3; k++) R(cx0 - 3 + k * 3, cy0 - 7, 1, 12, '#6a5aa8'); R(cx0 - 1, cy0 - 3, 3, 3, i === 1 ? '#1a1630' : '#8a8a96'); }
+        return;
+      }
+      if (e.what === 'rail') {   // the overlook rail; past it, nothing but cloud
+        R(-22, -16, 44, 2, '#0a0818'); R(-22, -15, 44, 1, '#c8bcff'); for (const px of [-20, -8, 4, 16]) R(px, -14, 2, 14, '#2a2650');
+        if (!e.got) { R(-1, -26 + Math.round(Math.sin(t * 0.1) * 2), 2, 2, '#ffd27a'); }
+        return;
+      }
+      if (e.what === 'forge') {   // Bram's forge: an anvil, and a lump of star-steel with a light inside
+        R(-14, -10, 28, 10, '#0a0818'); R(-13, -9, 26, 9, '#3a3446'); R(-8, -16, 16, 6, '#0a0818'); R(-7, -15, 14, 5, '#4a4a5a'); R(-7, -15, 14, 1, '#8a8aa0');
+        const gl = 0.6 + 0.4 * Math.sin(t * 0.08); R(-2, -20, 5, 4, '#1c1a36'); ctx.globalAlpha = gl; R(-1, -19, 3, 2, '#b9a8ff'); ctx.globalAlpha = 1;
+        R(16, -22, 3, 22, '#2a2418'); R(14, -24, 7, 3, '#5a5e72');   // the hammer, propped
+        return;
+      }
+      if (e.what === 'camp') {   // an abandoned prospectors' camp, half under snow
+        ctx.fillStyle = '#3a3e52'; ctx.beginPath(); ctx.moveTo(-22, 0); ctx.lineTo(-10, -18); ctx.lineTo(2, 0); ctx.fill(); ctx.fillStyle = '#e8eef8'; ctx.beginPath(); ctx.moveTo(-18, -4); ctx.lineTo(-10, -18); ctx.lineTo(-4, -8); ctx.fill();
+        R(8, -8, 10, 8, '#4a3020'); R(8, -8, 10, 1, '#6a4a2a'); R(10, -10, 6, 2, '#e8eef8'); R(20, -16, 2, 16, '#5a5e6e'); R(17, -17, 8, 2, '#8a8e9e');
+        return;
+      }
+      if (e.what === 'orrery') {   // the sky as it was: seven lamps round a disc of black glass
+        R(-1, -60, 2, 60, '#8a6a3a'); R(-10, -2, 20, 2, '#6a4a2a');
+        ctx.strokeStyle = '#c8a050'; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(e.x, e.y - 60, 30, 9, 0, 0, Math.PI * 2); ctx.stroke();
+        for (let i = 0; i < 7; i++) { const a = t * 0.006 + i * Math.PI * 2 / 7, ox = Math.cos(a) * 30, oy = Math.sin(a) * 9; R(ox - 1.5, -61.5 + oy, 3, 3, ['#ffd27a', '#b9a8ff', '#ff8a5a', '#cfe8ff', '#7ad8d0', '#8ac06a', '#e0e8ff'][i]); }
+        R(-5, -65, 10, 10, '#0a0818'); R(-4, -64, 8, 8, '#1a1630'); R(-4, -64, 8, 1, '#6a5aa8');
+        return;
+      }
+      if (e.what === 'stone') {   // an Accord stone: white, never takes the snow, a sun cut on one face
+        R(-7, -2, 14, 2, '#0a0818'); R(-5, -34, 10, 33, '#0a0818'); R(-4, -33, 8, 32, '#e8ecf4'); R(-4, -33, 2, 32, '#c8d0e0'); R(2, -33, 2, 32, '#ffffff'); R(-3, -36, 6, 3, '#0a0818'); R(-2, -35, 4, 2, '#e8ecf4');
+        R(-2, -26, 4, 4, '#e8c070'); R(-1, -28, 2, 1, '#e8c070'); R(-1, -21, 2, 1, '#e8c070'); R(-4, -25, 1, 2, '#e8c070'); R(3, -25, 1, 2, '#e8c070');
+        if (!e.got) { const gl = ctx.createRadialGradient(e.x, e.y - 20, 1, e.x, e.y - 20, 26); gl.addColorStop(0, 'rgba(255,246,216,' + (0.25 + 0.1 * Math.sin(t * 0.06)) + ')'); gl.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = gl; ctx.fillRect(e.x - 26, e.y - 46, 52, 52); }
+        return;
+      }
+      if (e.what === 'crater') {   // an old star-fall, dug out by the Iron King's prospectors
+        ctx.fillStyle = '#2a3048'; ctx.beginPath(); ctx.ellipse(e.x, e.y, 22, 5, 0, 0, Math.PI); ctx.fill(); R(-22, -1, 44, 1, '#e8eef8');
+        for (const sx of [-18, -6, 9, 19]) { R(sx, -14, 2, 14, '#5a5e6e'); R(sx, -14, 2, 1, '#9aa0b0'); }
+        R(-26, -4, 10, 3, '#4a3020'); R(-25, -5, 2, 1, '#6a4a2a');   // a broken sledge
+        R(10, -6, 6, 6, '#0a0818'); R(11, -5, 4, 4, '#8a6a3a'); R(12, -4, 2, 1, '#c8a050');   // a miner's lamp, its crown stamped in the brass
+        return;
+      }
+      if (e.what === 'darklamp') {   // the family lamp on its hook: dark until the debt is paid
+        R(-1, -40, 2, 10, '#0a0818'); R(-5, -31, 10, 2, '#3a2a1a'); R(-4, -29, 8, 11, '#0a0818'); R(-3, -28, 6, 9, SH.game.flags.hunt ? '#ffd27a' : '#1a1830'); R(-5, -18, 10, 2, '#3a2a1a');
+        if (!SH.game.flags.hunt) R(-2, -27, 1, 3, 'rgba(255,255,255,0.35)');
+        return;
+      }
       if (e.got) return;
       const bob = Math.round(Math.sin(t * 0.08 + e.x) * 1.5);
       const gl = ctx.createRadialGradient(e.x, e.y - 8, 1, e.x, e.y - 8, 22); gl.addColorStop(0, 'rgba(255,246,216,0.3)'); gl.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = gl; ctx.fillRect(e.x - 22, e.y - 30, 44, 44);
@@ -8229,6 +8382,9 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
         if (what === 'cat') { G.queueScript('ashes_cat_found'); return; }
         if (what === 'page') { G.queueScript('mtn_page'); return; }
         if (what === 'lamp') { G.flags.n_lamps = (G.flags.n_lamps || 0) + 1; SH.xp.gain(5, true); SH.sfx.play('lantern'); fx.word(player.x, player.y - 50, 'Lamp ' + G.flags.n_lamps + '/4', '#ffd27a', 70); fx.ring(player.x, player.y - 30, '#ffd27a', 40, 20, 2); this.cityLightTarget = Math.min(1, (this.cityLightTarget || 0) + 0.08); if (G.flags.n_lamps === 4) { G.flags.lamps4 = true; G.queueScript(def.lampScript || 'ashes_lamps'); } return; }
+        const LOOK = { cages: 'd_cages', rail: 'a_rail', forge: 'r_forge', camp: 'm_camp', orrery: 'l_orrery' };   // the world's lore, left where it happened
+        if (LOOK[what]) { G.progress.seen = G.progress.seen || {}; G.progress.seen[LOOK[what]] = 1; SH.xp.gain(6, true); G.queueScript('look_' + what); return; }
+        if (what === 'darklamp' || what === 'stone' || what === 'crater') { G.progress.seen = G.progress.seen || {}; G.progress.seen['w_' + what] = 1; SH.xp.gain(6, true); G.queueScript('woods_' + what); return; }   // the woods' lore: things to look at
         if (what === 'pack' || what === 'tally') { G.progress.seen = G.progress.seen || {}; G.progress.seen['d_' + what] = 1; SH.xp.gain(8, true); G.queueScript('deep_' + what); return; }
         if (what === 'herb') { G.remember('green', 'Found wintergreen under the snow for Lissa.', true); G.queueScript('woods_herb'); return; }
         G.flags.n_wood = (G.flags.n_wood || 0) + 1;
@@ -8438,7 +8594,7 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
       case 'emote': { const n = w.npcs.find(x => x.id === st.npc); if (n) n.emote = { e: st.e, t: 0 }; break; }
       case 'bond': G.bond(st.who, st.pts, st.liked, st.why); break;
       case 'art': G.hud.sceneArt(st.id, st.title); break;
-      case 'cue': G.hud.sceneCue(st.name); if (st.name === 'door' || st.name === 'end') SH.sfx.play('thud'); if (st.name === 'rise' || st.name === 'caelum') SH.sfx.play('chime'); break;
+      case 'cue': G.hud.sceneCue(st.name); if (st.name === 'door' || st.name === 'end') SH.sfx.play('thud'); if (st.name === 'rise' || st.name === 'caelum' || st.name === 'stair') SH.sfx.play('chime'); break;
       case 'goto': { const sc = G.script; sc.steps = sc.steps.slice(0, sc.i).concat(ST.SCRIPTS[st.id], sc.steps.slice(sc.i)); break; }
       case 'winnow': G.winnow(st.npc, st.near != null ? Math.floor(w.player.x / TS) + st.near : st.to, st.y); break;
       case 'complete': G.afterScript = () => G.completeChapter(); break;
@@ -9469,8 +9625,8 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
   // The opening: a short film before the title, with the credits over picture. Any button skips it.
   // (Sootborn opens this way; Starhaven used to go from the logos straight to a menu.)
   F.FILM = [
-    { id: 'hunt', frames: 290, cue: ['shoot', 150], credit: 'NORTH COAST STUDIOS PRESENTS', cap: 'She was nineteen, mortal, and the only hunter in a starving house.' },
-    { id: 'wall', frames: 230, credit: 'IN ASSOCIATION WITH E CONCEPTS', cap: 'The star she shot belonged to the sky. After that, so did she.' },
+    { id: 'hunt', frames: 290, cue: ['shoot', 150], credit: 'NORTH COAST STUDIOS PRESENTS', cap: 'Below the Horizon, light is bought by the jar. Her family\'s lamp had been dark for nine days.' },
+    { id: 'square', frames: 250, cue: ['stair', 40], credit: 'IN ASSOCIATION WITH E CONCEPTS', cap: 'The star she shot belonged to the sky. By dawn, so did she.' },
     { id: 'thorns', frames: 220, cap: 'Then the Eclipse swallowed the sky, one House at a time.' },
     { id: 'trials', frames: 230, cap: 'Three trials to win them back. She died on the last.' },
     { id: 'rebirth', frames: 300, cue: ['rise', 110], flash: true, cap: 'And woke with half of a Lord\'s star inside her, and a pull she never chose.' },

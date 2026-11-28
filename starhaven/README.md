@@ -31,9 +31,12 @@ link Will has. Hold your phone either way up.
 Between chapters there are **evenings**: choose who to spend the night with (Caelum, Bram, Iris or Thane) for scenes,
 gifts and bond hearts.
 
-## Playtest build: v0.5.0 (Nov 28, 2026)
+## Playtest build: v0.6.0 (Nov 28, 2026)
 
-The newest build: [`releases/v0.5.0/`](releases/v0.5.0/RELEASE-NOTES.md), with `starhaven-v0.5.0-share.zip` to send.
+The newest build: [`releases/v0.6.0/`](releases/v0.6.0/RELEASE-NOTES.md), with `starhaven-v0.6.0-share.zip` to send.
+A new opening (the lamp debt, the dark village, the Stair coming down into the square) and lore to find in every level.
+
+Before it, v0.5.0 ([notes](releases/v0.5.0/RELEASE-NOTES.md)):
 The whole cast redrawn for their Houses, star-eating wyrms, iron-winged spies, the Rim, a flight over the cloud sea,
 and new journal pages.
 
