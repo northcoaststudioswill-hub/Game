@@ -69,10 +69,13 @@
       const ph = a.run * Math.PI, s = Math.sin(ph), c = Math.cos(ph);
       const sp = Math.min(1, Math.abs(p.vx) / 3.2), sw = 0.55 + 0.45 * sp;   // a walk at low speed, a full run at speed
       // each leg: the thigh swings; the knee folds as the leg comes forward and straightens to meet the ground
-      const leg = (sn, cs) => [sn * 0.95 * sw - 0.08, 0.12 + Math.max(0, -cs) * 1.25 * sw + Math.max(0, cs) * 0.25];
-      return P({ yaw: 0.36, twist: s * 0.26 * sw, hyaw: 0.05 - s * 0.1 * sw, lean: 0.08 + 0.12 * sp, crouch: 0.4 + Math.abs(c) * 1.5 * sw, legF: leg(s, c), legB: leg(-s, -c),
-        // arms pump close to the body, elbows bent; the blades lie back along her forearms (grip 1) so they do not wave about
-        armF: [-s * 0.5 * sw + 0.1, -1.25 - 0.25 * Math.max(0, s)], armB: [s * 0.5 * sw + 0.25, -1.25 - 0.25 * Math.max(0, -s)], grip: 1, cloak: 0.25 + 0.5 * sp, lift: Math.abs(s) * 1.5 * sp });
+      const leg = (sn, cs) => [sn * 1.12 * sw - 0.1, 0.15 + Math.max(0, -cs) * 1.55 * sw + Math.max(0, cs) * 0.3];
+      // a hunter's run: pitched forward, head level and looking where she goes, a long stride with a lift at each push
+      return P({ yaw: 0.26, twist: s * 0.34 * sw, hyaw: -0.02 - s * 0.05 * sw, lean: 0.17 + 0.17 * sp, crouch: 0.7 + Math.abs(c) * 1.9 * sw, legF: leg(s, c), legB: leg(-s, -c),
+        // arms swing against the legs, low and loose, the elbow folding as each comes forward; the blades are held
+        // point-down (forward grip) so they swing with the stride. (Held back along level forearms they made a bar
+        // across her chest that never moved: the run read as a shuffle.)
+        armF: [-s * 1.05 * sw + 0.2, -0.55 - 0.45 * Math.max(0, s)], armB: [s * 1.05 * sw + 0.25, -0.55 - 0.45 * Math.max(0, -s)], grip: 0, cloak: 0.35 + 0.6 * sp, lift: Math.abs(s) * 2.4 * sp });
     }
     if (name === 'idle') {
       // She is a hunter: she never quite stands still. She breathes, settles her weight from one foot to the other,

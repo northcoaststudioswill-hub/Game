@@ -209,6 +209,8 @@
       { label: 'Text speed', value: () => s.textSpeed[0].toUpperCase() + s.textSpeed.slice(1), left: () => cycle('textSpeed', speeds, -1), right: () => cycle('textSpeed', speeds, 1) },
       { label: 'Touch: strike down for me', value: () => s.autoDown ? 'On' : 'Off', left: () => flip('autoDown'), right: () => flip('autoDown') },
       { label: 'Screen shake', value: () => s.shake ? 'On' : 'Off', left: () => flip('shake'), right: () => flip('shake') },
+      { label: 'Picture', value: () => ({ auto: 'Auto', sharp: 'Sharp', fast: 'Smooth (faster)' })[s.quality] || 'Auto', left: () => { cycle('quality', ['auto', 'sharp', 'fast'], -1); SH.applyQuality(); }, right: () => { cycle('quality', ['auto', 'sharp', 'fast'], 1); SH.applyQuality(); } },
+      { label: 'Show frame rate', value: () => s.fps ? 'On' : 'Off', left: () => flip('fps'), right: () => flip('fps') },
       { label: 'Tune the movement feel', action: () => { $('front').classList.remove('show'); SH.game.hud.tune(true); SH.game.hud.tuneBack = () => { $('front').classList.add('show'); F.settings(back); }; } },
       { label: 'Back', action: back },
     ];

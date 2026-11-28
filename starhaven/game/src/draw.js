@@ -786,11 +786,13 @@
     { const LS = layers.levelScale; ctx.drawImage(layers.level, cx * LS, cy * LS, vw * LS, VH * LS, cx, cy, vw, VH); }
     {   // wind: tufts on open ground bend together in slow gusts (dry grass through the snow, weeds at the Rim and on the road)
       const TS = SH.TILE, room = w.room, zname = zones[zi].theme, col = { winter: ['#8a94b0', '#e8eefc'], mountain: ['#7a86a0', '#eef2fa'], dusk: ['#3f6a66', '#7aa89a'], thornwood: ['#3a3668', '#8a7ad0'] }[zname];
-      if (col) { const gust = Math.sin(t * 0.021) * 0.6 + Math.sin(t * 0.007 + 1) * 0.5; ctx.lineCap = 'round';
+      if (col) { const gust = Math.sin(t * 0.021) * 0.6 + Math.sin(t * 0.007 + 1) * 0.5; ctx.lineCap = 'round'; ctx.lineWidth = 0.7;
+        const blades = [new Path2D(), new Path2D()];   // every blade of one colour in one path, stroked once: one stroke per blade cost a third of the frame
         for (let tx = Math.floor(cx / TS) - 1; tx <= Math.floor((cx + vw) / TS) + 1; tx++) { const hh = ((tx * 2654435761) >>> 0) / 4294967296; if (hh > 0.42) continue;
           let ty = -1; for (let q = Math.floor(cy / TS); q < Math.floor((cy + VH) / TS) + 1; q++) if (room.get(tx, q) === SH.T_SOLID && room.get(tx, q - 1) === 0) { ty = q; break; } if (ty < 0) continue;
           const bx = tx * TS + 3 + hh * 40 % 16, by = ty * TS - 3;
-          for (let k = 0; k < 4; k++) { const len = 5 + ((tx * 7 + k * 13) % 6), bend = (gust + Math.sin(t * 0.05 + tx + k) * 0.25) * (2 + k * 0.6); ctx.strokeStyle = col[k % 2]; ctx.lineWidth = 0.7; ctx.beginPath(); ctx.moveTo(bx + k * 1.8, by); ctx.quadraticCurveTo(bx + k * 1.8 + bend * 0.3, by - len * 0.6, bx + k * 1.8 + bend, by - len); ctx.stroke(); } } }
+          for (let k = 0; k < 4; k++) { const len = 5 + ((tx * 7 + k * 13) % 6), bend = (gust + Math.sin(t * 0.05 + tx + k) * 0.25) * (2 + k * 0.6), pb = blades[k % 2]; pb.moveTo(bx + k * 1.8, by); pb.quadraticCurveTo(bx + k * 1.8 + bend * 0.3, by - len * 0.6, bx + k * 1.8 + bend, by - len); } }
+        ctx.strokeStyle = col[0]; ctx.stroke(blades[0]); ctx.strokeStyle = col[1]; ctx.stroke(blades[1]); }
     }
     if (w.street && (w.cityLight || 0) > 0.2) {   // light from the windows and doors of a lit street lies on the paving in warm pools
       const gy = 16 * SH.TILE, li = Math.min(1, w.cityLight); ctx.save(); ctx.globalCompositeOperation = 'lighter';

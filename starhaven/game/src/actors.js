@@ -96,6 +96,10 @@
   A.draw = function (ctx, n, t, o) {
     const sc = n.scale || 1; ensure(Math.abs(ctx.getTransform().a) * sc);
     const D = A.defs[n.id], f = n.facing || 1;
+    // Each person keeps their own finished drawing. In play it is redrawn 30 times a second, not 60: their idle
+    // movement is slow, and a phone cannot afford every body drawn in full every frame. Turning redraws at once.
+    const C = n._cache || (n._cache = {}), live = !n.still && SH.game && SH.game.state === 'play';
+    if (live && C.ss === SS && C.f === f && C.c && t - C.t < 2 && t >= C.t && !(n._af != null && n._af !== f)) { stamp(ctx, n, o, C.c, C.turn, sc); return; }
     // which clip: startled (an emote), talking, or idle; eased between so nobody snaps
     let S = D.clips.idle(t, n);
     n._talk = (n._talk || 0) + ((o.talking ? 1 : 0) - (n._talk || 0)) * 0.14;
@@ -122,14 +126,20 @@
     const m = mask.getContext('2d');
     m.globalCompositeOperation = 'source-over'; m.clearRect(0, 0, mask.width, mask.height); m.drawImage(cv, 0, 0);
     m.globalCompositeOperation = 'source-in'; m.fillStyle = '#0a0818'; m.fillRect(0, 0, mask.width, mask.height);
-    const og = outc.getContext('2d'), d = Math.max(1, Math.round(0.7 * SS)); og.clearRect(0, 0, outc.width, outc.height);
-    for (const [dx, dy] of [[d, 0], [-d, 0], [0, d], [0, -d], [d, d], [-d, d], [d, -d], [-d, -d]]) og.drawImage(mask, dx, dy);
+    let out = outc;
+    if (live) { if (!C.c || C.c.width !== outc.width) { C.c = document.createElement('canvas'); C.c.width = outc.width; C.c.height = outc.height; } out = C.c; }
+    const og = out.getContext('2d'), d = Math.max(1, Math.round(0.7 * SS)); og.clearRect(0, 0, out.width, out.height);
+    for (const [dx, dy] of [[d, 0], [-d, 0], [0, d], [0, -d]]) og.drawImage(mask, dx, dy);   // four passes make the outline; the figures carry their own ink line inside it
     og.drawImage(cv, 0, 0);
+    if (live) { C.ss = SS; C.f = f; C.t = t; C.turn = turn; }
+    stamp(ctx, n, o, out, turn, sc);
+  };
+  function stamp(ctx, n, o, img, turn, sc) {
     ctx.save(); ctx.translate(o.x, o.y); ctx.scale(turn * sc, sc);
     const sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = true;
-    ctx.drawImage(outc, -OX, -OY, CW, CH);
+    ctx.drawImage(img, -OX, -OY, CW, CH);
     ctx.imageSmoothingEnabled = sm; ctx.restore();
-  };
+  }
 
   // ================================================================ CAELUM, Lord of the Dusk House
   // The tallest. Narrow, long-legged, a high collar, a mantle of night hung from ONE shoulder, and one hand always

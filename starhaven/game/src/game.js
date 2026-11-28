@@ -8,7 +8,10 @@
   };
   SH.store = store;
   SH.tune = Object.assign({}, SH.TUNE_DEFAULTS, store.get('starhaven.tune.v1', {}));
-  SH.settings = Object.assign({ autoDown: true, sfx: 70, music: 50, textSpeed: 'normal', shake: true }, store.get('starhaven.settings.v1', {}));
+  SH.settings = Object.assign({ autoDown: true, sfx: 70, music: 50, textSpeed: 'normal', shake: true, quality: 'auto', fps: false }, store.get('starhaven.settings.v1', {}));
+  // Picture: Auto drops to half size by itself if this device is slow; Sharp never does; Smooth starts at half size.
+  SH.applyQuality = function () { const q = SH.settings.quality; SH.RS = q === 'fast' ? 1 : 2; if (SH.game) { SH.game.noAutoRS = q === 'sharp'; SH.game.drawN = 0; SH.game.gapMs = 16.7; SH.game.drawMs = 0; if (SH.game.canvas) SH.game.fit(); } };
+  if (SH.settings.quality === 'fast') SH.RS = 1;
 
   const G = SH.game = {
     state: 'front', world: null, frozen: false, slot: null,
@@ -783,11 +786,19 @@
     }
     const r0 = performance.now();
     G.render();
-    // A safety valve: if drawing sharp is too slow on this device, go back to native size for good.
+    // A safety valve: if drawing sharp is too slow on this device, go back to native size for good. It watches the
+    // time between pictures, not just the time spent issuing them: on a phone the painting happens afterwards, on the
+    // graphics chip, so a slow frame can look cheap to the script and still arrive late.
     if (SH.RS > 1 && G.state === 'play' && !G.noAutoRS) {
-      G.drawMs = (G.drawMs || 0) * 0.97 + (performance.now() - r0) * 0.03; G.drawN = (G.drawN || 0) + 1;
-      if (G.drawN > 240 && G.drawMs > 14) { SH.RS = 1; G.fit(); }
-    }
+      const gap = now - (G.lastNow || now); G.lastNow = now;
+      G.drawMs = (G.drawMs || 0) * 0.97 + (performance.now() - r0) * 0.03;
+      if (gap > 0 && gap < 100) { G.gapMs = (G.gapMs || 16.7) * 0.97 + gap * 0.03; G.drawN = (G.drawN || 0) + 1; }
+      if (G.drawN > 180 && (G.drawMs > 14 || G.gapMs > 22)) { SH.RS = 1; G.fit(); }
+    } else G.lastNow = now;
+    if (SH.settings.fps) {   // the frame rate, measured on this device, for finding out how it really runs
+      const m = G.fpsM || (G.fpsM = { n: 0, t0: now, el: null }); m.n++;
+      if (now - m.t0 > 500) { if (!m.el) { m.el = document.createElement('div'); m.el.id = 'fps-meter'; document.body.appendChild(m.el); } m.el.style.display = 'block'; m.el.textContent = Math.round(m.n * 1000 / (now - m.t0)) + ' fps' + (SH.RS > 1 ? ' \u00b7 sharp' : ' \u00b7 smooth'); m.n = 0; m.t0 = now; }
+    } else if (G.fpsM && G.fpsM.el) G.fpsM.el.style.display = 'none';
     requestAnimationFrame(G.loop);
   };
   G.render = function () {
