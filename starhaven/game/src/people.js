@@ -20,6 +20,7 @@
   // Everyone faces right in the sheet. build: 0 slight, 1 broad. robe: a long garment instead of legs.
   const LOOKS = {
     wren: { skin: '#f6dcc6', hair: '#e0703f', style: 'braid', top: '#2f8f7a', trim: '#ffd27a', legs: '#3b3150', boots: '#6a4430', eye: '#3a8a6a', coat: true },
+    wrenLit: { skin: '#f6dcc6', hair: '#e0703f', style: 'braid', top: '#4a46a6', trim: '#dfe6ff', legs: '#2a2650', boots: '#3a2a3a', eye: '#3a8a6a', coat: true, lit: true },   // once she is Lit: Starhaven's dusk blue
     mirelle: { skin: '#e8c8a8', hair: '#d8d4e0', style: 'bun', top: '#8a5a3a', trim: '#f4f0e0', robe: '#6a4a34', eye: '#3a2a1a', basket: true, small: 1 },
     caelum: { skin: '#ecd5c8', hair: '#1a1530', style: 'swept', top: '#241f48', trim: '#cfd6ff', legs: '#14122a', boots: '#0c0a1c', wings: true, eye: '#a58bff', tall: 2, coat: true },
     bram: { skin: '#d9a77f', hair: '#3a2a20', style: 'shaved', top: '#a8743a', trim: '#5a3a1c', legs: '#3a2a20', boots: '#241710', build: 1, beard: '#8a4426', eye: '#2a1a10', bare: true },
@@ -27,7 +28,7 @@
     thane: { skin: '#8a5a3c', hair: '#9a9a9a', style: 'shaved', top: '#6a2a3a', trim: '#e8c070', robe: '#5a2232', eye: '#3a2a1a', glasses: true, book: true },
     nessa: { skin: '#f0d4c0', hair: '#2a1a14', style: 'long', top: '#5a5a6a', trim: '#8a8a9a', robe: '#4a4a5a', eye: '#2a1a14', axe: true },
     lissa: { skin: '#f0d4c0', hair: '#b8864a', style: 'braid', top: '#4a7a4a', trim: '#c8e0a0', robe: '#3f6a3f', eye: '#2a1a14', basket: true, small: 2 },
-    rowan: { skin: '#f2d8b8', hair: '#e8c070', style: 'swept', top: '#3a5a2a', trim: '#e8c070', legs: '#2a3a1e', boots: '#3a2a14', eye: '#4ac06a', antlers: true, tall: 1, coat: true },
+    rowan: { skin: '#f2d8b8', hair: '#e8c070', style: 'swept', top: '#b07a34', trim: '#fff0c0', legs: '#4a3420', boots: '#3a2a14', eye: '#4ac06a', antlers: true, tall: 1, coat: true },
     queen: { skin: '#e8e4f2', hair: '#0c0a16', style: 'long', top: '#1a1630', trim: '#c8b8ff', robe: '#0e0c1c', eye: '#e8e0ff', crown: true, tall: 2 },
   };
 
@@ -82,6 +83,7 @@
     if (L.style === 'long') { R(-5, head - 2, 10, 4, hair); R(-5, head, 3, 10, hair); R(-3, head - 2, 6, 1, hairL); }
     if (L.style === 'braid') { R(-5, head - 2, 10, 4, hair); R(-5, head, 3, 6, hair); R(-3, head - 2, 6, 1, hairL); for (let i = 0; i < 5; i++) R(-7 + (i % 2), head + 5 + i * 3, 3, 3, i % 2 ? hairD : hair); R(3, head - 1, 2, 2, '#ff9ac0'); }
     if (L.glasses) { R(0, head + 2, 5, 1, '#e8c070'); R(0, head + 5, 5, 1, '#e8c070'); R(0, head + 2, 1, 4, '#e8c070'); R(4, head + 2, 1, 4, '#e8c070'); }
+    if (L.antlers) { g.globalAlpha = 0.22; R(-7, head - 9, 15, 8, '#ffe9a8'); R(-5, head - 12, 11, 3, '#ffe9a8'); g.globalAlpha = 1; }   // the light his crown gives off
     if (L.antlers) { for (let i = 0; i < 7; i++) { const hh = 2 + (3 - Math.abs(i - 3)); R(-4 + i * 1.5, head - 1 - hh, 1, hh, i % 2 ? '#ffd27a' : '#fff6d8'); } R(-4, head - 1, 9, 1, '#e8c070'); }   // a crown of morning light
     if (L.crown) { for (let i = 0; i < 5; i++) { R(-4 + i * 2, head - 6 + (i % 2) * 2, 1, 5 - (i % 2) * 2, '#1a1626'); R(-4 + i * 2, head - 6 + (i % 2) * 2, 1, 1, '#c8b8ff'); } R(-4, head - 2, 9, 1, '#6a5aa8'); }   // a crown of black glass
     if (L.wings) R(-4, head + 1, 9, 1, '#cfd6ff');                                                          // his circlet
@@ -106,6 +108,7 @@
   }
 
   function sheet(id) {
+    if (id === 'wren' && SH.game && SH.game.chapterDef && SH.game.chapterDef() && !SH.game.mortal) id = 'wrenLit';
     if (cache[id]) return cache[id];
     const L = LOOKS[id]; if (!L) return null;
     const c = canvas(W * 3, H), g = c.getContext('2d');

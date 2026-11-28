@@ -96,13 +96,13 @@
     C.post(g, t);
   };
 
-  // ---------------------------------------------------------------- Beyond the Wall
+  // ---------------------------------------------------------------- Beyond the Horizon
   C.wall = function (g, t) {
     const c = cam(t), walk = Math.min(60, t * 0.05);
     sky(g, ['#070a1e', '#141c44', '#2c3a72', '#5a5a9a']);
     layer(g, c, 0.05, () => { starfield(g, t, 80, 14, 90); moon(g, 60, 26, 9); });
     layer(g, c, 0.2, () => { g.fillStyle = '#1a2248'; for (let i = -1; i < 7; i++) { g.beginPath(); g.moveTo(i * 60 - 20, 112); g.lineTo(i * 60 + 12, 76 + rnd(i * 2) * 18); g.lineTo(i * 60 + 56, 112); g.fill(); } R(g, 24, 104, 8, 6, '#0c1030'); R(g, 27, 106, 2, 2, '#ffd27a'); glow(g, 28, 107, 9, 'rgba(255,210,122,0.5)'); });   // the cottage, one light, far behind
-    layer(g, c, 0.5, () => {   // the Wall: not stone, a standing curtain of light across the whole world
+    layer(g, c, 0.5, () => {   // the Horizon: not stone, a standing curtain of light across the whole world
       for (let x = 150; x < W + 30; x += 3) { const h = 118 + Math.sin(x * 0.07 + t * 0.02) * 4, a = 0.10 + 0.08 * Math.sin(x * 0.19 + t * 0.03); g.fillStyle = 'rgba(' + (x % 9 < 3 ? '160,255,220' : x % 9 < 6 ? '190,170,255' : '255,180,220') + ',' + a + ')'; g.fillRect(x, 124 - h, 3, h); }
       const ag = g.createLinearGradient(150, 0, 210, 0); ag.addColorStop(0, 'rgba(255,255,255,0)'); ag.addColorStop(1, 'rgba(255,255,255,0.10)'); g.fillStyle = ag; g.fillRect(150, 0, 60, 124);
       glow(g, 226, 100, 46 + Math.sin(t * 0.04) * 4, 'rgba(255,246,216,0.55)'); g.fillStyle = 'rgba(255,246,216,0.7)'; g.beginPath(); g.moveTo(214, 124); g.lineTo(214, 96); g.quadraticCurveTo(226, 78, 238, 96); g.lineTo(238, 124); g.fill();   // the door in it
@@ -201,7 +201,7 @@
   }
 
 
-  // ---------------------------------------------------------------- The Spring Court garden: she paints again, and he watches from the arch
+  // ---------------------------------------------------------------- The Dawnhold garden: she paints again, and he watches from the arch
   C.garden = function (g, t) {
     const c = cam(t);
     sky(g, ['#ffe9c8', '#ffd2d8', '#f6b6cc', '#e89ab8']);
@@ -214,7 +214,7 @@
     });
     layer(g, c, 0.4, () => {   // the garden wall she is never allowed past, with roses over it
       R(g, -30, 86, W + 60, 30, '#f2dcd0'); R(g, -30, 84, W + 60, 3, '#fff6ea'); for (let i = -1; i < 12; i++) R(g, i * 30 + 6, 86, 1, 30, '#e2c4b8');
-      for (let i = 0; i < 46; i++) { const x = rnd(i + 5) * (W + 40) - 20, y = 84 + rnd(i * 3) * 22; R(g, x, y, 3, 3, i % 3 ? '#e85a84' : '#fff0f4'); R(g, x + 3, y + 1, 2, 2, '#5a9a4a'); }
+      for (let i = 0; i < 46; i++) { const x = rnd(i + 5) * (W + 40) - 20, y = 84 + rnd(i * 3) * 22; R(g, x, y, 3, 3, i % 3 ? '#e85a84' : '#fffbe8'); R(g, x + 3, y + 1, 2, 2, '#5a9a4a'); }
       R(g, 258, 60, 36, 56, '#f2dcd0'); g.fillStyle = '#b87a90'; g.beginPath(); g.moveTo(264, 116); g.lineTo(264, 80); g.quadraticCurveTo(276, 64, 288, 80); g.lineTo(288, 116); g.fill();   // the gate, shut
       for (let i = 0; i < 4; i++) R(g, 266 + i * 6, 76, 1, 40, '#e8c070'); R(g, 264, 96, 24, 1, '#e8c070');
     });
@@ -222,12 +222,12 @@
       for (const [x, h, s] of [[40, 54, 1], [210, 60, 2], [300, 50, 3]]) {
         g.strokeStyle = '#6a4234'; g.lineWidth = 5; g.beginPath(); g.moveTo(x, 124); g.quadraticCurveTo(x + 4, 124 - h * 0.5, x - 3, 124 - h); g.stroke();
         g.lineWidth = 2; g.beginPath(); g.moveTo(x, 124 - h * 0.6); g.lineTo(x + 16, 124 - h * 0.9); g.moveTo(x, 124 - h * 0.7); g.lineTo(x - 15, 124 - h); g.stroke(); g.lineWidth = 1;
-        for (let k = 0; k < 16; k++) { const a = rnd(k + s * 9) * 6.3, r = rnd(k * 3 + s) * 22, sw = Math.sin(t * 0.02 + k + s) * 1.2; g.fillStyle = k % 3 === 0 ? '#ffd6e4' : k % 3 === 1 ? '#f7a4c2' : '#ee88ae'; g.beginPath(); g.arc(x - 2 + Math.cos(a) * r + sw, 124 - h - 6 + Math.sin(a) * r * 0.6, 8 + rnd(k) * 5, 0, 6.3); g.fill(); }
+        for (let k = 0; k < 16; k++) { const a = rnd(k + s * 9) * 6.3, r = rnd(k * 3 + s) * 22, sw = Math.sin(t * 0.02 + k + s) * 1.2; g.fillStyle = k % 3 === 0 ? '#fff0c8' : k % 3 === 1 ? '#ffd890' : '#f0b860'; g.beginPath(); g.arc(x - 2 + Math.cos(a) * r + sw, 124 - h - 6 + Math.sin(a) * r * 0.6, 8 + rnd(k) * 5, 0, 6.3); g.fill(); }
       }
     });
     layer(g, c, 1, () => {
       const lg = g.createLinearGradient(0, 122, 0, 150); lg.addColorStop(0, '#9ed488'); lg.addColorStop(1, '#5a9a58'); g.fillStyle = lg; g.fillRect(-30, 122, W + 60, 30); R(g, -30, 122, W + 60, 1, '#c8f0b0');
-      for (let i = 0; i < 60; i++) { const x = rnd(i + 70) * (W + 40) - 20; R(g, x, 123 + rnd(i * 2) * 24, 1, 3, '#7ab86a'); if (i % 4 === 0) R(g, x, 124 + rnd(i * 5) * 22, 2, 2, i % 8 ? '#fff0f4' : '#ffd27a'); }
+      for (let i = 0; i < 60; i++) { const x = rnd(i + 70) * (W + 40) - 20; R(g, x, 123 + rnd(i * 2) * 24, 1, 3, '#7ab86a'); if (i % 4 === 0) R(g, x, 124 + rnd(i * 5) * 22, 2, 2, i % 8 ? '#fffbe8' : '#ffd27a'); }
       // the easel: a night sky full of stars, growing stroke by stroke. She paints what she has never seen.
       g.strokeStyle = '#7a5a3a'; g.lineWidth = 2; g.beginPath(); g.moveTo(150, 96); g.lineTo(143, 138); g.moveTo(172, 96); g.lineTo(179, 138); g.moveTo(161, 100); g.lineTo(161, 136); g.stroke(); g.lineWidth = 1;
       R(g, 144, 88, 34, 30, '#5a4028'); R(g, 146, 90, 30, 26, '#fffaf0');
@@ -238,7 +238,7 @@
       const by = Math.sin(t * 0.16) * 3; g.strokeStyle = '#5a4028'; g.lineWidth = 1; g.beginPath(); g.moveTo(136, 118); g.lineTo(145, 104 + by); g.stroke(); R(g, 145, 103 + by, 2, 2, n < 44 ? '#2f2c6e' : '#ffd27a');
       person(g, 'rowan', 236, 138, -1, t);
     });
-    drift(g, t, 26, ['#ff9ac0', '#ffffff', '#ffd6e4'], false, 12);
+    drift(g, t, 26, ['#ffd27a', '#ffffff', '#fff0c8'], false, 12);
     layer(g, c, 1.8, () => {   // close to the eye: a bough of blossom, and the bars of the gate she has not noticed yet
       g.strokeStyle = '#3a1c2a'; g.lineWidth = 4; g.beginPath(); g.moveTo(-40, 6); g.quadraticCurveTo(40, 20, 110, 4); g.stroke(); g.lineWidth = 1;
       for (let i = 0; i < 14; i++) { g.fillStyle = i % 2 ? '#ffb8d0' : '#ffe0ea'; g.beginPath(); g.arc(-20 + i * 9 + Math.sin(t * 0.02 + i), 12 + rnd(i) * 10, 5 + rnd(i * 3) * 3, 0, 6.3); g.fill(); }
@@ -266,7 +266,7 @@
     layer(g, c, 0.75, () => { R(g, -30, 120, W + 60, 34, '#0a0814'); for (let i = 0; i < 9; i++) vine(g, 10 + i * 38 + rnd(i) * 14, 126, grow * (34 + rnd(i * 2) * 44), i, t, '#241f3a', '#c8b8ff'); });
     layer(g, c, 1, () => {
       R(g, -30, 132, W + 60, 20, '#06050c'); R(g, -30, 132, W + 60, 1, '#1c1830');
-      for (let i = 0; i < 12; i++) { const x = rnd(i + 31) * W, dead = grow > rnd(i * 7); R(g, x, 126, 1, 6, dead ? '#3a2a22' : '#5a9a4a'); R(g, x - 1, 124, 3, 3, dead ? '#4a3a30' : i % 2 ? '#ff9ac0' : '#fff0f4'); }   // Spring's flowers, dying one by one
+      for (let i = 0; i < 12; i++) { const x = rnd(i + 31) * W, dead = grow > rnd(i * 7); R(g, x, 126, 1, 6, dead ? '#3a2a22' : '#5a9a4a'); R(g, x - 1, 124, 3, 3, dead ? '#4a3a30' : i % 2 ? '#ffd27a' : '#fffbe8'); }   // Spring's flowers, dying one by one
       person(g, 'queen', 160, 138, 1, t);
       for (let i = 0; i < 6; i++) vine(g, 160 + (i - 2.5) * 16, 138, grow * (14 + rnd(i) * 16), i + 50, t, '#2a2444', i % 2 ? '#c8b8ff' : null);
     });

@@ -6,7 +6,7 @@ const { chromium } = require('playwright'); const path = require('path');
   const rate = +process.argv[2] || 4;
   const b = await chromium.launch(), page = await b.newPage({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2 });
   await page.route(/fonts\./, r => r.abort());
-  await page.goto('file://' + path.resolve(__dirname, '..', 'starhaven.html')); await page.waitForTimeout(300);
+  await page.goto('file://' + path.resolve(process.argv[3] || path.resolve(__dirname, '..', 'starhaven.html'))); await page.waitForTimeout(300);
   const cdp = await page.context().newCDPSession(page); await cdp.send('Emulation.setCPUThrottlingRate', { rate });
   await page.evaluate(() => { SH.front.go(() => { }); const f = SH.draw.frame; window.__n = 0; SH.draw.frame = function (a, c) { window.__n++; return f(a, c); }; });
   let low = 99;

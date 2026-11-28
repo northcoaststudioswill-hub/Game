@@ -102,26 +102,26 @@
     if (d >= 0 && d < 8) { g.fillStyle = 'rgba(255,255,255,' + (0.5 - d / 16) + ')'; g.fillRect(0, 0, W, H); }
   };
 
-  // crossing the Wall ------------------------------------------------------
+  // crossing the Horizon ------------------------------------------------------
   C.wall = function (g, t) {
     sky(g, '#0c1026', '#2a2448'); stars(g, 50, 5, t);
     R(g, 0, 112, W, 38, '#e8eef8');
-    // the Wall: a curtain of shimmering light between the mortal lands and the fae
+    // the Horizon: a curtain of shimmering light between Below and the sky
     for (let y = 0; y < 112; y += 2) { const x = 180 + Math.sin(y * 0.08 + t * 0.05) * 3; g.globalAlpha = 0.25 + 0.2 * Math.sin(y * 0.3 + t * 0.1); R(g, x, y, 6, 2, '#b9f0ff'); }
     g.globalAlpha = 1;
-    // beyond the Wall, it is spring
+    // beyond the Horizon, it is always morning
     g.save(); g.beginPath(); g.rect(186, 0, W - 186, H); g.clip();
     sky(g, '#f8d8e8', '#ffeef4'); R(g, 0, 112, W, 38, '#9ad08a');
-    for (let i = 0; i < 20; i++) R(g, 190 + rnd(i) * 130, 108 - rnd(i * 3) * 30, 4, 4, i % 2 ? '#ff9ac0' : '#fff0f6');
+    for (let i = 0; i < 20; i++) R(g, 190 + rnd(i) * 130, 108 - rnd(i * 3) * 30, 4, 4, i % 2 ? '#ffd27a' : '#fffbe8');
     g.restore();
     const k = ((t % 600) / 600), x = 40 + k * 220;
-    figure(g, x, 114, 30, '#3a5a2a', '#e8c070');           // the lord
+    figure(g, x, 114, 30, '#b07a34', '#fff0c0');           // the lord
     figure(g, x - 16, 114, 22, '#2f8f7a', '#d8653a');      // Wren, a step behind
     if (Math.abs(x - 183) < 20) glow(g, 183, 80, 50, 'rgba(185,240,255,0.5)');
     snow(g, t, 25, 0);
   };
 
-  // the Spring Court garden: Wren paints for the first time -------------------
+  // the Dawnhold garden: Wren paints for the first time -------------------
   C.garden = function (g, t) {
     sky(g, '#ffe4ee', '#fff6f0');
     R(g, 0, 108, W, 42, '#8ac87a'); R(g, 0, 108, W, 2, '#b8e8a0');
@@ -132,8 +132,8 @@
     for (let i = 0; i < n; i++) R(g, 149 + rnd(i) * 30, 65 + rnd(i * 3) * 24, 4, 2, cols[i % cols.length]);
     figure(g, 134, 112, 22, '#2f8f7a', '#d8653a');
     R(g, 138, 92 + Math.sin(t * 0.2) * 2, 6, 1, '#7a5a3a');
-    figure(g, 230, 112, 30, '#3a5a2a', '#e8c070');           // Rowan, watching
-    for (let i = 0; i < 30; i++) { const y = (rnd(i) * H + t * (0.3 + rnd(i) * 0.3)) % H, x = (rnd(i * 2) * W + Math.sin(t * 0.02 + i) * 10 + W) % W; R(g, x, y, 2, 2, i % 2 ? '#ff9ac0' : '#ffffff'); }
+    figure(g, 230, 112, 30, '#b07a34', '#fff0c0');           // Rowan, watching
+    for (let i = 0; i < 30; i++) { const y = (rnd(i) * H + t * (0.3 + rnd(i) * 0.3)) % H, x = (rnd(i * 2) * W + Math.sin(t * 0.02 + i) * 10 + W) % W; R(g, x, y, 2, 2, i % 2 ? '#ffd27a' : '#ffffff'); }
   };
 
   // the Thorn Queen's blight spreads ----------------------------------------
@@ -245,7 +245,7 @@
     g.drawImage(img, 0, 0, W, H); g.restore();
     const kind = DRIFT[id];
     if (kind === 'snow') snow(g, t, 50, 0.1);
-    else if (kind === 'petals') for (let i = 0; i < 24; i++) { const y = (rnd(i) * H + t * 0.3) % H, x = (rnd(i * 2) * W + Math.sin(t * 0.02 + i) * 10 + W) % W; R(g, x, y, 2, 2, i % 2 ? '#ff9ac0' : '#ffffff'); }
+    else if (kind === 'petals') for (let i = 0; i < 24; i++) { const y = (rnd(i) * H + t * 0.3) % H, x = (rnd(i * 2) * W + Math.sin(t * 0.02 + i) * 10 + W) % W; R(g, x, y, 2, 2, i % 2 ? '#ffd27a' : '#ffffff'); }
     else if (kind === 'embers') for (let i = 0; i < 20; i++) { const y = H - (rnd(i) * H + t * 0.4) % H, x = rnd(i * 2) * W + Math.sin(t * 0.03 + i) * 6; g.globalAlpha = y / H; R(g, x, y, 1, 2, '#ffb060'); g.globalAlpha = 1; }
     else if (kind === 'stars') for (let i = 0; i < 16; i++) { g.globalAlpha = Math.max(0, Math.sin(t * 0.03 + i * 1.7)); R(g, rnd(i) * W, rnd(i * 4) * 90, 1, 1, '#ffffff'); g.globalAlpha = 1; }
     else if (kind === 'threads') { g.strokeStyle = 'rgba(255,233,168,0.3)'; g.beginPath(); g.moveTo(0, 70 + Math.sin(t * 0.02) * 10); g.bezierCurveTo(100, 40, 220, 110 + Math.sin(t * 0.03) * 10, W, 60); g.stroke(); }

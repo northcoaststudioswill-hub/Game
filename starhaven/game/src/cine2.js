@@ -57,15 +57,15 @@
     });
   };
 
-  // ---------------------------------------------------------------- Midnight at the Spring Court: he comes to the window
+  // ---------------------------------------------------------------- Midnight at the Dawnhold: he comes to the window
   C.window = function (g, t) {
     const c = cam(t), arrive = Math.min(1, Math.max(0, (t - 70) / 60));
     R(g, 0, 0, W, H, '#1c0f1e');
-    layer(g, c, 0.25, () => {   // through the window: a spring night, petals on the wind
+    layer(g, c, 0.25, () => {   // through the window: a gold night, light drifting on the wind
       g.save(); g.beginPath(); g.moveTo(118, 118); g.lineTo(118, 50); g.quadraticCurveTo(160, 6, 202, 50); g.lineTo(202, 118); g.closePath(); g.clip();
       sky(g, ['#0c0a26', '#2a1c4a', '#6a3a6a']); starfield(g, t, 40, 9, 90); moon(g, 178, 46, 10);
       g.fillStyle = '#2a1c3a'; for (let i = 0; i < 6; i++) { g.beginPath(); g.arc(112 + i * 20, 122, 16 + rnd(i) * 6, 0, 6.3); g.fill(); }
-      drift(g, t, 22, ['#ff9ac0', '#ffffff'], false, 2);
+      drift(g, t, 22, ['#ffd27a', '#ffffff'], false, 2);
       if (arrive > 0) {   // a falling star first, then the man inside it, then the eyes
         const y = 120 - arrive * 22;
         for (let q = 0; q < 12; q++) { const kk = q / 12; g.globalAlpha = (1 - kk) * 0.7 * (arrive < 1 ? 1 : 0.4); g.fillStyle = q % 2 ? '#c8b8ff' : '#fff6d8'; g.beginPath(); g.ellipse(160 + kk * 60, y - 20 - kk * 70, 6 * (1 - kk * 0.6), 3, -1.1, 0, 6.3); g.fill(); }
@@ -92,25 +92,25 @@
     layer(g, c, 1.8, () => { R(g, -34, 0, 30, H, '#0a050c'); R(g, -6, 0, 3, H, '#e8c070'); g.fillStyle = '#0a050c'; g.beginPath(); g.moveTo(330, 150); g.lineTo(330, 60); g.quadraticCurveTo(296, 80, 300, 150); g.fill(); });
   };
 
-  // ---------------------------------------------------------------- The Spring Court: everything she could want, and guards at every door
+  // ---------------------------------------------------------------- The Dawnhold: everything she could want, and guards at every door
   C.spring = function (g, t) {
     const c = cam(t);
-    sky(g, ['#ffd9e4', '#ffc2d2', '#f7a8c0', '#e890b0']);
+    sky(g, ['#ffeec8', '#ffdca0', '#f6c07c', '#e8a060']);
     layer(g, c, 0.05, () => { glow(g, 70, 34, 90, 'rgba(255,246,216,0.75)'); g.fillStyle = '#fff6d8'; g.beginPath(); g.arc(70, 34, 13, 0, 6.3); g.fill(); g.save(); g.translate(70, 34); g.rotate(t * 0.002); for (let i = 0; i < 12; i++) { g.rotate(Math.PI / 6); g.fillStyle = 'rgba(255,246,216,0.10)'; g.beginPath(); g.moveTo(0, 0); g.lineTo(-10, 200); g.lineTo(10, 200); g.fill(); } g.restore(); });
-    layer(g, c, 0.2, () => { g.fillStyle = '#d87aa0'; for (let i = -1; i < 7; i++) { g.beginPath(); g.arc(i * 64 + 10, 112, 44 + rnd(i) * 14, Math.PI, 0); g.fill(); } });
-    layer(g, c, 0.45, () => { g.fillStyle = '#c0607e'; for (let i = -1; i < 12; i++) { g.beginPath(); g.arc(i * 30, 116, 16 + rnd(i * 3) * 8, Math.PI, 0); g.fill(); } for (let i = 0; i < 40; i++) R(g, rnd(i) * W, 100 + rnd(i * 2) * 14, 2, 2, i % 2 ? '#ffffff' : '#ffe9a8'); });
-    layer(g, c, 0.7, () => { for (const x of [28, 96, 224, 292]) { R(g, x, 22, 12, 106, '#fbeef2'); R(g, x, 22, 3, 106, '#e0c8d2'); R(g, x - 3, 18, 18, 5, '#e8c070'); R(g, x - 3, 124, 18, 4, '#e8c070'); } R(g, -30, 14, W + 60, 6, '#fbeef2'); R(g, -30, 20, W + 60, 2, '#e8c070'); });
+    layer(g, c, 0.2, () => { g.fillStyle = '#d89a5a'; for (let i = -1; i < 7; i++) { g.beginPath(); g.arc(i * 64 + 10, 112, 44 + rnd(i) * 14, Math.PI, 0); g.fill(); } });
+    layer(g, c, 0.45, () => { g.fillStyle = '#b87a44'; for (let i = -1; i < 12; i++) { g.beginPath(); g.arc(i * 30, 116, 16 + rnd(i * 3) * 8, Math.PI, 0); g.fill(); } for (let i = 0; i < 40; i++) R(g, rnd(i) * W, 100 + rnd(i * 2) * 14, 2, 2, i % 2 ? '#ffffff' : '#ffe9a8'); });
+    layer(g, c, 0.7, () => { for (const x of [28, 96, 224, 292]) { R(g, x, 22, 12, 106, '#fdf6e4'); R(g, x, 22, 3, 106, '#e6d4b0'); R(g, x - 3, 18, 18, 5, '#e8c070'); R(g, x - 3, 124, 18, 4, '#e8c070'); } R(g, -30, 14, W + 60, 6, '#fdf6e4'); R(g, -30, 20, W + 60, 2, '#e8c070'); });
     layer(g, c, 1, () => {
-      R(g, -30, 128, W + 60, 30, '#e8b8c8'); for (let i = -2; i < 24; i++) R(g, i * 16 + (i % 2) * 3, 128, 14, 1, '#f7d2de'); R(g, -30, 128, W + 60, 1, '#fbeef2');
+      R(g, -30, 128, W + 60, 30, '#e8cc9a'); for (let i = -2; i < 24; i++) R(g, i * 16 + (i % 2) * 3, 128, 14, 1, '#f6e2b8'); R(g, -30, 128, W + 60, 1, '#fdf6e4');
       // the fountain: water rises, arcs and falls
-      R(g, 140, 118, 40, 10, '#fbeef2'); R(g, 140, 118, 40, 2, '#ffffff'); R(g, 157, 96, 6, 22, '#fbeef2'); R(g, 152, 94, 16, 3, '#e8c070');
+      R(g, 140, 118, 40, 10, '#fdf6e4'); R(g, 140, 118, 40, 2, '#ffffff'); R(g, 157, 96, 6, 22, '#fdf6e4'); R(g, 152, 94, 16, 3, '#e8c070');
       for (let i = 0; i < 14; i++) { const k = ((t * 0.02 + i / 14) % 1), sd = i % 2 ? 1 : -1; g.globalAlpha = 1 - k; R(g, 160 + sd * k * 15, 94 - Math.sin(k * Math.PI) * 14 + k * 24, 1, 2, '#bfe8ff'); } g.globalAlpha = 1;
       person(g, 'wren', 116, 146, 1, t);
       // the guards never look at her, and never look away
-      for (const [x, f] of [[40, 1], [262, -1]]) { R(g, x - 4, 104, 8, 26, '#3a5a2a'); R(g, x - 3, 96, 6, 8, '#f2d8b8'); R(g, x - 4, 93, 8, 4, '#e8c070'); R(g, x + f * 6, 84, 1, 46, '#c8a050'); R(g, x + f * 5, 82, 3, 5, '#e8eef8'); }
+      for (const [x, f] of [[40, 1], [262, -1]]) { R(g, x - 4, 104, 8, 26, '#9a6a2e'); R(g, x - 3, 96, 6, 8, '#f2d8b8'); R(g, x - 4, 93, 8, 4, '#e8c070'); R(g, x + f * 6, 84, 1, 46, '#c8a050'); R(g, x + f * 5, 82, 3, 5, '#e8eef8'); }
     });
-    drift(g, t, 34, ['#ff9ac0', '#ffffff', '#ffd9e4'], false, 7);
-    layer(g, c, 1.7, () => { g.strokeStyle = '#7a3a52'; g.lineWidth = 4; g.beginPath(); g.moveTo(-40, 10); g.quadraticCurveTo(40, 26 + Math.sin(t * 0.02) * 2, 110, 6); g.stroke(); for (let i = 0; i < 16; i++) { const bx = -20 + i * 8, by = 14 + Math.sin(i * 0.9) * 8 + Math.sin(t * 0.03 + i) * 1.5; g.fillStyle = i % 3 ? '#ff9ac0' : '#ffffff'; g.beginPath(); g.arc(bx, by, 4, 0, 6.3); g.fill(); } });
+    drift(g, t, 34, ['#ffd27a', '#ffffff', '#ffeec8'], false, 7);
+    layer(g, c, 1.7, () => { g.strokeStyle = '#7a5a2a'; g.lineWidth = 4; g.beginPath(); g.moveTo(-40, 10); g.quadraticCurveTo(40, 26 + Math.sin(t * 0.02) * 2, 110, 6); g.stroke(); for (let i = 0; i < 16; i++) { const bx = -20 + i * 8, by = 14 + Math.sin(i * 0.9) * 8 + Math.sin(t * 0.03 + i) * 1.5; g.fillStyle = i % 3 ? '#ffd27a' : '#ffffff'; g.beginPath(); g.arc(bx, by, 4, 0, 6.3); g.fill(); } });
   };
 
   // ---------------------------------------------------------------- Starhaven at night
@@ -145,12 +145,12 @@
       // the Old Wyrm, fallen, already snowing over
       g.fillStyle = '#343e54'; g.beginPath(); g.ellipse(262, 128, 40, 11, -0.05, Math.PI, 0); g.fill(); g.fillStyle = '#e8eef8'; g.beginPath(); g.ellipse(262, 121, 30, 4, -0.05, Math.PI, 0); g.fill(); for (let i = 0; i < 5; i++) { g.fillStyle = '#c8d2e2'; g.beginPath(); g.moveTo(238 + i * 11, 119); g.lineTo(242 + i * 11, 111); g.lineTo(246 + i * 11, 119); g.fill(); }
       // flowers come up through the snow wherever Rowan stands
-      for (let i = 0; i < 16; i++) { const fx = 54 + rnd(i) * 70, grow = Math.min(1, Math.max(0, (t - 40 - i * 14) / 60)); if (!grow) continue; R(g, fx, 131 - grow * 6, 1, grow * 6, '#4a8a3a'); g.fillStyle = i % 2 ? '#ff9ac0' : '#ffe9a8'; g.beginPath(); g.arc(fx + 0.5, 131 - grow * 6, 2.2 * grow, 0, 6.3); g.fill(); }
+      for (let i = 0; i < 16; i++) { const fx = 54 + rnd(i) * 70, grow = Math.min(1, Math.max(0, (t - 40 - i * 14) / 60)); if (!grow) continue; R(g, fx, 131 - grow * 6, 1, grow * 6, '#4a8a3a'); g.fillStyle = i % 2 ? '#ffd27a' : '#ffe9a8'; g.beginPath(); g.arc(fx + 0.5, 131 - grow * 6, 2.2 * grow, 0, 6.3); g.fill(); }
       glow(g, 90, 112, 46, 'rgba(255,210,150,0.28)');
       person(g, 'rowan', 92, 134, 1, t); person(g, 'wren', 186, 135, -1, t); person(g, 'caelum', 214, 136, -1, t);
     });
     for (let i = 0; i < 46; i++) { const x = ((rnd(i) * W - t * (0.9 + rnd(i * 2))) % W + W) % W, y = (rnd(i * 5) * H + t * 0.3) % H; R(g, x, y, 3, 1, 'rgba(255,255,255,0.7)'); }   // wind-driven snow from his side meets...
-    for (let i = 0; i < 14; i++) { const x = (rnd(i + 90) * 140 + t * 0.25 + Math.sin(t * 0.03 + i) * 6) % 170, y = (rnd(i * 3 + 90) * H + t * 0.2) % H; R(g, x, y, 2, 2, i % 2 ? '#ff9ac0' : '#ffe9a8'); }   // ...petals from his
+    for (let i = 0; i < 14; i++) { const x = (rnd(i + 90) * 140 + t * 0.25 + Math.sin(t * 0.03 + i) * 6) % 170, y = (rnd(i * 3 + 90) * H + t * 0.2) % H; R(g, x, y, 2, 2, i % 2 ? '#ffd27a' : '#ffe9a8'); }   // ...petals from his
     layer(g, c, 1.7, () => { g.fillStyle = '#0a1020'; g.beginPath(); g.moveTo(-40, 150); g.lineTo(-40, 110); g.lineTo(-6, 100); g.lineTo(22, 124); g.lineTo(44, 150); g.fill(); g.beginPath(); g.moveTo(350, 150); g.lineTo(350, 96); g.lineTo(316, 118); g.lineTo(296, 150); g.fill(); });
   };
 

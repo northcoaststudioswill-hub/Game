@@ -137,7 +137,7 @@
       const mg = ctx.createRadialGradient(mx, my, 6, mx, my, 70); mg.addColorStop(0, 'rgba(255,246,216,0.5)'); mg.addColorStop(1, 'rgba(255,246,216,0)'); ctx.fillStyle = mg; ctx.fillRect(mx - 70, my - 70, 140, 140);
       ctx.fillStyle = '#fff6d8'; ctx.beginPath(); ctx.arc(mx, my, 20, 0, 6.3); ctx.fill(); ctx.fillStyle = mix(PAL.b0, PAL.b1); ctx.beginPath(); ctx.arc(mx + 8, my - 5, 18, 0, 6.3); ctx.fill();
       // far mountains, and at the end the lights of Starhaven between them
-      if (wall) {   // the Wall itself: a curtain of light across the whole horizon, taller as they come to it
+      if (wall) {   // the Horizon itself: a curtain of light across the whole horizon, taller as they come to it
         const wk = Math.max(0, (t - 500) / (FL.frames - 500)), wh = 30 + wk * wk * (hz + 40);
         for (let i = 0; i < 40; i++) { const bx = (i / 40) * (vw + 60) - 30 - s.x * 20, ph = Math.sin(t * 0.03 + i * 0.7), col = i % 3 === 0 ? '160,255,220' : i % 3 === 1 ? '150,190,255' : '220,170,255';
           const gr = ctx.createLinearGradient(0, hz - wh, 0, hz); gr.addColorStop(0, 'rgba(' + col + ',0)'); gr.addColorStop(0.6, 'rgba(' + col + ',' + (0.1 + wk * 0.3 + ph * 0.06) + ')'); gr.addColorStop(1, 'rgba(' + col + ',' + (0.25 + wk * 0.5) + ')');
@@ -206,9 +206,9 @@
       if (s.flash > 30) { ctx.fillStyle = 'rgba(255,80,110,' + ((s.flash - 30) / 25) + ')'; ctx.fillRect(0, 0, vw, VH); }
       // what to do, and how it's going
       SH.ptext(ctx, (wall ? 'WISPS ' : 'STARLIGHT ') + s.stars, 12, 12, '#ffd27a', 2, '#0a0818');
-      if (wall && t > FL.frames - 110) { ctx.fillStyle = 'rgba(255,250,240,' + Math.min(1, (t - (FL.frames - 110)) / 80) + ')'; ctx.fillRect(0, 0, vw, VH); }   // through the Wall
+      if (wall && t > FL.frames - 110) { ctx.fillStyle = 'rgba(255,250,240,' + Math.min(1, (t - (FL.frames - 110)) / 80) + ')'; ctx.fillRect(0, 0, vw, VH); }   // through the Horizon
       if (t < 260) plate(ctx, wall ? 'STEER WITH THE STICK. GATHER THE WISPS. LEAN ROUND THE PINES.' : 'STEER WITH THE STICK. GATHER STARLIGHT. LEAN AWAY FROM ARROWS.', vw, 34, '#fff6d8');
-      const left = Math.max(0, 1 - k); ctx.fillStyle = '#0a0818'; ctx.fillRect(vw - 112, 12, 100, 7); ctx.fillStyle = '#b9a8ff'; ctx.fillRect(vw - 111, 13, 98 * (1 - left), 5); SH.ptext(ctx, wall ? 'THE WALL' : 'STARHAVEN', vw - 112, 23, '#b9a8ff', 1);
+      const left = Math.max(0, 1 - k); ctx.fillStyle = '#0a0818'; ctx.fillRect(vw - 112, 12, 100, 7); ctx.fillStyle = '#b9a8ff'; ctx.fillRect(vw - 111, 13, 98 * (1 - left), 5); SH.ptext(ctx, wall ? 'THE HORIZON' : 'STARHAVEN', vw - 112, 23, '#b9a8ff', 1);
     },
   };
 

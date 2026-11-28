@@ -86,6 +86,10 @@
   // ---------------------------------------------------------------- drawing the figure (facing right, feet at 0,0)
   const COL = { skin: '#f6dcc6', hair: '#e0703f', hairD: '#a8452a', tunic: '#2f8f7a', tunicD: '#1f6656', tunicL: '#49b39a', cloak: '#2c3d74', cloakD: '#1c2850', cloakL: '#4a62a8', legs: '#3b3150', legsD: '#2a2238', boots: '#6a4430', belt: '#7a5632', blade: '#f2fbff', bladeD: '#9fc0d8', gold: '#ffd27a', goldD: '#d9973f' };
 
+  // Below, she wears the hunter's green she left home in. Once she is Lit, she dresses as Starhaven does:
+  // dusk blue with silver, a cloak like a piece of the night with stars in it.
+  const MORTAL = { tunic: '#2f8f7a', tunicD: '#1f6656', tunicL: '#49b39a', cloak: '#2c3d74', cloakD: '#1c2850', cloakL: '#4a62a8' };
+  const LIT = { tunic: '#4a46a6', tunicD: '#2e2b78', tunicL: '#7a76d8', cloak: '#16143a', cloakD: '#0b0a22', cloakL: '#3a3478' };
   function seg(g, len, w, col, round) { g.fillStyle = col; g.fillRect(-w / 2, 0, w, len); if (round) g.fillRect(-w / 2 + 0.5, len - 1, w - 1, 1.5); }
   function limb2(g, x, y, a1, a2, l1, l2, w, c1, c2, hand) {
     g.save(); g.translate(x, y); g.rotate(a1); seg(g, l1, w, c1);
@@ -98,6 +102,7 @@
 
   function figure(g, p, S, o) {
     const mortal = SH.game.mortal, t = p.anim.t;
+    Object.assign(COL, mortal ? MORTAL : LIT);
     const hip = -17 + S.crouch;
     g.save();
     g.translate(S.ox, 0);
@@ -112,6 +117,10 @@
     const fl = S.cloak, lf = S.lift, wav = Math.sin(t * 0.25) * fl * 2;
     g.fillStyle = COL.cloakD; g.beginPath(); g.moveTo(-3, -15); g.lineTo(-10 - fl * 9, 6 + lf - fl * 9 + wav); g.lineTo(-4 - fl * 4, 9 + lf * 0.6 - fl * 5); g.lineTo(2, -13); g.fill();
     g.fillStyle = COL.cloak; g.beginPath(); g.moveTo(-3, -15); g.lineTo(-8 - fl * 8, 3 + lf - fl * 8 + wav); g.lineTo(-2, 2 + lf * 0.4); g.lineTo(3, -14); g.fill();
+    if (!mortal) {   // stars in the cloak, twinkling one at a time
+      for (let i = 0; i < 5; i++) { const u = (i + 1) / 6, a = 0.45 + 0.55 * Math.abs(Math.sin(t * 0.05 + i * 1.9)); g.globalAlpha = a; g.fillStyle = i % 2 ? '#fff6d8' : '#c8b8ff'; g.fillRect(-3 + (-6 - fl * 7) * u + (i % 2) * 1.5, -14 + (16 + lf - fl * 7) * u + wav * u, 0.9, 0.9); }
+      g.globalAlpha = 1;
+    }
     g.restore();
     // front leg
     limb2(g, 1.5, hip, S.legF[0], S.legF[1], 9, 9, 5, COL.legs, COL.legs, gg => { gg.fillStyle = COL.boots; gg.fillRect(-2.6, -8, 5.2, 6); gg.fillRect(-2.5, -3.5, 7, 4); gg.fillStyle = '#8a5a3c'; gg.fillRect(-2.6, -8, 5.2, 1.2); gg.fillRect(2.5, -3.5, 2, 1); gg.fillStyle = '#3a2618'; gg.fillRect(-2.5, -0.6, 7, 1.1); });

@@ -16,19 +16,19 @@
 
   const THEMES = {
     deep: {
-      sky: ['#05040c', '#0c0a1a', '#151228', '#1e1a36'], stars: false, far: 'cave', mid: 'roots',   // the Umbra: the dark between stars, floored with black glass
+      sky: ['#05040c', '#0c0a1a', '#151228', '#1e1a36'], stars: true, far: 'void', mid: 'shards',   // the Umbra: the dark between stars, floored with black glass
       farA: '#16132a', farB: '#0e0c1e', midC: '#090714', mist: 'rgba(170,150,255,0.10)', glow: 'rgba(190,150,255,0.20)',
       ground: '#07060e', speck: '#1c1a30', edgeLight: '#e0d8ff', edgeMid: '#5a5290', grass: '#a898e8', grassDark: '#4a427a', side: '#18152c',
       motes: ['#e0d8ff', '#ffd8f0'],
     },
     dusk: {
-      sky: ['#0d0c26', '#2a2058', '#5a3270', '#9a5070'], stars: true, far: 'mountains', mid: 'trees',
+      sky: ['#0d0c26', '#2a2058', '#5a3270', '#9a5070'], stars: true, far: 'clouds', mid: 'trees', consts: true,
       farA: '#2e2560', farB: '#221b4a', midC: '#16123a', mist: 'rgba(255,150,170,0.12)',
       ground: '#0b0a18', speck: '#151230', edgeLight: '#ffd6e0', edgeMid: '#8a5a8a', grass: '#7aa89a', grassDark: '#3f6a66', side: '#241c46',
       motes: ['#ffe9a8', '#ffc0d0'],
     },
     city: {
-      sky: ['#070a22', '#151a48', '#2a2a60', '#3a3270'], stars: true, far: 'mountains', mid: 'spires',
+      sky: ['#070a22', '#151a48', '#2a2a60', '#3a3270'], stars: true, far: 'clouds', mid: 'spires', consts: true,
       farA: '#1e2458', farB: '#161b46', midC: '#121540', mist: 'rgba(150,140,230,0.12)',
       ground: '#0b0b1a', speck: '#141632', edgeLight: '#e6dcff', edgeMid: '#6a62a8', grass: '#6a7ab8', grassDark: '#3a4278', side: '#22264e',
       motes: ['#ffe9a8', '#fff6d8'],
@@ -137,9 +137,10 @@
     gr.addColorStop(0, T.sky[0]); gr.addColorStop(0.45, T.sky[1]); gr.addColorStop(0.78, T.sky[2]); gr.addColorStop(1, T.sky[3]);
     g.fillStyle = gr; g.fillRect(0, 0, 16, 360);
     out.sky = s;
-    out.far = T.far === 'cave' ? makeCave(T) : T.far === 'hall' ? makeHall(T) : makeMountains(T);
+    out.far = T.far === 'cave' ? makeCave(T) : T.far === 'void' ? makeVoid(T) : T.far === 'clouds' ? makeCloudSea(T) : T.far === 'hall' ? makeHall(T) : makeMountains(T);
+    if (T.consts) out.consts = makeConstellations();
     out.near = makeNear(T, name);
-    out.mid = T.mid === 'stacks' ? makeStacks(T) : T.mid === 'roots' ? makeRoots(T) : T.mid === 'spires' ? makeSpires(T) : T.mid === 'pines' ? makePines(T) : makeTrees(T);
+    out.mid = T.mid === 'stacks' ? makeStacks(T) : T.mid === 'roots' ? makeRoots(T) : T.mid === 'shards' ? makeShards(T) : T.mid === 'spires' ? makeSpires(T) : T.mid === 'pines' ? makePines(T) : makeTrees(T);
     return out;
   }
   // The nearest background layer: things with real detail, just behind where Wren walks.
@@ -155,11 +156,13 @@
         g.fillStyle = lite; g.fillRect(x + 2, top + 8, 2, h - top - 22);
         g.strokeStyle = dark; g.lineWidth = 3; g.beginPath(); g.moveTo(x + 50, h); g.lineTo(x + 78, 40); g.moveTo(x + 64, h); g.lineTo(x + 92, 40); g.stroke();
         g.lineWidth = 2; for (let k = 0; k < 12; k++) { const yy = h - 18 - k * 20, xx = x + 50 + (h - yy) * 0.108; g.beginPath(); g.moveTo(xx, yy); g.lineTo(xx + 14, yy); g.stroke(); }
-      } else if (name === 'deep') {   // pillars of rock with a lit edge, and roots hanging between them
-        const pw = 16 + r() * 14, top = 30 + r() * 60;
-        g.fillStyle = dark; g.fillRect(x, top, pw, h - top); g.beginPath(); g.moveTo(x - 6, h); g.lineTo(x + 2, top + 30); g.lineTo(x + pw - 2, top + 30); g.lineTo(x + pw + 8, h); g.fill();
-        g.fillStyle = lite; g.fillRect(x, top, 2, h - top); for (let k = 0; k < 6; k++) g.fillRect(x + 3 + r() * (pw - 6), top + 10 + r() * 200, 2, 1);
-        g.strokeStyle = dark; g.lineWidth = 2; g.beginPath(); g.moveTo(x + pw, 0); g.quadraticCurveTo(x + pw + 40, 70 + r() * 40, x + 122, 0); g.stroke();
+      } else if (name === 'deep') {   // columns of black glass, cut in facets, one edge catching the violet light
+        const pw = 16 + r() * 16, top = 20 + r() * 70, lean = (r() - 0.5) * 14;
+        g.fillStyle = dark; g.beginPath(); g.moveTo(x - 4, h); g.lineTo(x + lean, top + 10); g.lineTo(x + pw * 0.5 + lean, top - 18); g.lineTo(x + pw + lean, top + 10); g.lineTo(x + pw + 4, h); g.fill();
+        g.strokeStyle = 'rgba(190,170,255,0.45)'; g.lineWidth = 1; g.beginPath(); g.moveTo(x + pw * 0.5 + lean, top - 18); g.lineTo(x + pw * 0.45, h); g.stroke();
+        g.strokeStyle = lite; g.beginPath(); g.moveTo(x - 3, h); g.lineTo(x + lean + 1, top + 10); g.lineTo(x + pw * 0.5 + lean, top - 18); g.stroke();
+        for (let k = 0; k < 3; k++) { g.fillStyle = '#e0d8ff'; g.globalAlpha = 0.5; g.fillRect(x + 3 + r() * (pw - 6), top + 20 + r() * 180, 1, 1); g.globalAlpha = 1; }
+        g.fillStyle = dark; for (let k = 0; k < 3; k++) { const sx = x + pw + 20 + k * 26 + r() * 10, sl = 20 + r() * 60; g.beginPath(); g.moveTo(sx - 4, 0); g.lineTo(sx + 4, 0); g.lineTo(sx + 1, sl); g.fill(); }
       } else if (name === 'thornwood') {   // twisted trunks with thorned branches
         g.strokeStyle = dark; g.lineCap = 'round'; g.lineWidth = 9; g.beginPath(); g.moveTo(x, h); g.quadraticCurveTo(x + 14, h - 90, x - 6, h - 170); g.stroke();
         for (let k = 0; k < 4; k++) { const by = h - 70 - k * 30, dir = k % 2 ? 1 : -1; g.lineWidth = 4; g.beginPath(); g.moveTo(x + 4, by); g.quadraticCurveTo(x + dir * 30, by - 20, x + dir * 52, by - 8 - r() * 20); g.stroke(); g.fillStyle = dark; for (let q = 0; q < 3; q++) { const tx = x + dir * (16 + q * 12), ty = by - 12 - q * 2; g.beginPath(); g.moveTo(tx - 2, ty); g.lineTo(tx, ty - 7); g.lineTo(tx + 2, ty); g.fill(); } }
@@ -233,6 +236,84 @@
     }
     return c;
   }
+  // Starhaven's far view: it stands on the sky. Far below, a sea of cloud; through the gaps, the lamps of Below;
+  // between, other islands of the sky drift, rock underneath and towers on top.
+  function makeCloudSea(T) {
+    const w = 1600, c = canvas(w, 360), g = c.getContext('2d'), r = rng(23);
+    for (let i = 0; i < 6; i++) {   // islands of the other Houses, far off
+      const x = 80 + i * 270 + r() * 120, y = 150 + r() * 70, iw = 50 + r() * 70;
+      g.fillStyle = T.farB; g.beginPath(); g.moveTo(x - iw / 2, y); g.lineTo(x + iw / 2, y); g.lineTo(x + iw * 0.18, y + iw * 0.55); g.lineTo(x - iw * 0.05, y + iw * 0.8); g.lineTo(x - iw * 0.25, y + iw * 0.45); g.fill();
+      for (let k = 0; k < 4; k++) { const tx = x - iw / 2 + 6 + r() * (iw - 14), th = 8 + r() * 24; g.fillRect(tx, y - th, 5, th); g.beginPath(); g.moveTo(tx - 1, y - th); g.lineTo(tx + 2.5, y - th - 7); g.lineTo(tx + 6, y - th); g.fill(); if (r() < 0.6) { g.fillStyle = '#ffd27a'; g.fillRect(tx + 2, y - th + 4, 1, 2); g.fillStyle = T.farB; } }
+      g.fillStyle = 'rgba(255,220,150,0.18)'; g.fillRect(x - iw / 2, y, iw, 1);
+    }
+    // the cloud sea, in two banks, lit from above by the stars
+    const bank = (base, amp, col, rim, seed) => {
+      g.fillStyle = col; g.beginPath(); g.moveTo(0, 360);
+      for (let x = 0; x <= w; x += 6) { const y = base - Math.abs(Math.sin(x * 0.013 + seed) * amp) - Math.abs(Math.sin(x * 0.037 + seed * 3)) * amp * 0.4; g.lineTo(x, y); }
+      g.lineTo(w, 360); g.fill();
+      g.strokeStyle = rim; g.lineWidth = 1.5; g.beginPath();
+      for (let x = 0; x <= w; x += 6) { const y = base - Math.abs(Math.sin(x * 0.013 + seed) * amp) - Math.abs(Math.sin(x * 0.037 + seed * 3)) * amp * 0.4; x ? g.lineTo(x, y) : g.moveTo(x, y); }
+      g.stroke();
+    };
+    bank(268, 16, SH.shade(T.farA, 1.25), 'rgba(230,220,255,0.35)', 0.4);
+    for (let i = 0; i < 16; i++) {   // gaps in the cloud, and Below's lamps far down through them
+      const x = r() * w, y = 290 + r() * 30, gw = 30 + r() * 40;
+      g.fillStyle = SH.shade(T.farB, 0.55); g.beginPath(); g.ellipse(x, y, gw, 5 + r() * 4, 0, 0, Math.PI * 2); g.fill();
+      for (let k = 0; k < 5; k++) { g.fillStyle = r() < 0.5 ? '#ffd27a' : '#ffb070'; g.fillRect(x - gw * 0.6 + r() * gw * 1.2, y - 2 + r() * 4, 1, 1); }
+    }
+    bank(332, 12, SH.shade(T.farA, 1.05), 'rgba(230,220,255,0.25)', 2.2);
+    return c;
+  }
+  // Constellations: a few figures in the sky with faint lines between their stars. The Houses are named for them.
+  function makeConstellations() {
+    const w = 2400, c = canvas(w, 240), g = c.getContext('2d'), r = rng(77);
+    const figs = [
+      [[0, 30], [22, 10], [48, 18], [70, 4], [92, 26], [70, 44]],            // the Bow
+      [[0, 0], [16, 22], [40, 30], [62, 22], [78, 0], [40, 54]],              // the Crown
+      [[0, 40], [24, 26], [36, 0], [52, 24], [80, 34], [102, 18]],            // the Comet
+      [[0, 10], [30, 0], [44, 26], [30, 50], [0, 40], [14, 24]],              // the Lamp
+      [[0, 0], [20, 14], [44, 12], [60, 32], [86, 36]],                       // the Wren
+    ];
+    for (let i = 0; i < 9; i++) {
+      const f = figs[i % figs.length], ox = 120 + i * 260 + r() * 80, oy = 20 + r() * 110, sc = 0.9 + r() * 0.5;
+      g.strokeStyle = 'rgba(200,210,255,0.16)'; g.lineWidth = 1; g.beginPath();
+      f.forEach(([x, y], k) => { const px = ox + x * sc, py = oy + y * sc; k ? g.lineTo(px, py) : g.moveTo(px, py); }); g.stroke();
+      for (const [x, y] of f) { const px = ox + x * sc, py = oy + y * sc; g.fillStyle = 'rgba(255,246,216,0.95)'; g.fillRect(px - 1, py - 1, 2, 2); g.fillStyle = 'rgba(255,246,216,0.25)'; g.fillRect(px - 2, py, 5, 1); g.fillRect(px, py - 2, 1, 5); }
+    }
+    return c;
+  }
+  // The Umbra's far dark: dead stars, the ones the Eclipse swallowed, hanging as cold grey rings; and her ring above.
+  function makeVoid(T) {
+    const w = 1400, c = canvas(w, 360), g = c.getContext('2d'), r = rng(5);
+    for (let i = 0; i < 7; i++) {
+      const x = r() * w, gr = g.createRadialGradient(x, 220 + r() * 80, 4, x, 240, 150);
+      gr.addColorStop(0, T.glow); gr.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = gr; g.fillRect(x - 150, 90, 300, 270);
+    }
+    for (let i = 0; i < 22; i++) {
+      const x = r() * w, y = 30 + r() * 220, rad = 2 + r() * 7;
+      g.strokeStyle = 'rgba(150,140,190,' + (0.18 + r() * 0.2).toFixed(2) + ')'; g.lineWidth = 1;
+      g.beginPath(); g.arc(x, y, rad, 0, Math.PI * 2); g.stroke(); g.fillStyle = '#05040c'; g.beginPath(); g.arc(x, y, rad - 1, 0, Math.PI * 2); g.fill();
+    }
+    g.strokeStyle = 'rgba(200,170,255,0.22)'; g.lineWidth = 2; g.beginPath(); g.arc(w * 0.3, 70, 46, 0, Math.PI * 2); g.stroke();   // the Eclipse's ring
+    g.strokeStyle = 'rgba(200,170,255,0.08)'; g.lineWidth = 8; g.beginPath(); g.arc(w * 0.3, 70, 50, 0, Math.PI * 2); g.stroke();
+    g.fillStyle = T.farA;   // great slabs of black glass, leaning, far off
+    for (let x = 0; x < w; x += 60) { const h = 50 + r() * 110, lean = (r() - 0.5) * 30; g.beginPath(); g.moveTo(x, 360); g.lineTo(x + 8 + lean, 360 - h); g.lineTo(x + 30 + lean, 360 - h - 14); g.lineTo(x + 58, 360); g.fill(); }
+    g.strokeStyle = 'rgba(168,152,232,0.18)'; for (let x = 0; x < w; x += 120) { g.beginPath(); g.moveTo(x + 20, 360); g.lineTo(x + 30 + (r() - 0.5) * 20, 230 + r() * 60); g.stroke(); }
+    return c;
+  }
+  // Shards of eclipse glass, hanging from the dark and standing up out of it.
+  function makeShards(T) {
+    const w = 1200, c = canvas(w, 360), g = c.getContext('2d'), r = rng(9);
+    const shard = (x, y0, len, wd, down) => {
+      const tip = down ? y0 + len : y0 - len;
+      g.fillStyle = T.midC; g.beginPath(); g.moveTo(x - wd, y0); g.lineTo(x + wd, y0); g.lineTo(x + wd * 0.3, tip); g.fill();
+      g.strokeStyle = 'rgba(168,152,232,0.22)'; g.lineWidth = 1; g.beginPath(); g.moveTo(x - wd + 1, y0); g.lineTo(x + wd * 0.3, tip); g.stroke();
+    };
+    for (let i = 0; i < 26; i++) shard(r() * w, 0, 50 + r() * 170, 3 + r() * 9, true);
+    for (let x = 0; x < w; x += 26) shard(x + r() * 20, 360, 24 + r() * 70, 5 + r() * 10, false);
+    return c;
+  }
   function makeCave(T) {
     // the Deep: far rock walls and a faint rose glow from somewhere below
     const w = 1400, c = canvas(w, 360), g = c.getContext('2d'), r = rng(5);
@@ -295,7 +376,7 @@
     for (let i = 0; i < 7; i++) {
       const x = 40 + i * 128 + r() * 50;
       if (name === 'library') { for (let k = 0; k < 5; k++) { const bw = 26 - k * 3, bx = x - bw / 2 + (k % 2) * 3; g.fillRect(bx, h - 8 - k * 7, bw, 7); } }   // piles of books
-      else if (name === 'deep') { const hh = 22 + r() * 30; g.beginPath(); g.moveTo(x - 16, h); g.lineTo(x - 3, h - hh); g.lineTo(x + 4, h - hh * 0.7); g.lineTo(x + 18, h); g.fill(); }
+      else if (name === 'deep') { const hh = 26 + r() * 34; g.beginPath(); g.moveTo(x - 10, h); g.lineTo(x - 2, h - hh); g.lineTo(x + 3, h - hh * 0.55); g.lineTo(x + 9, h - hh * 0.8); g.lineTo(x + 14, h); g.fill(); }
       else if (name === 'city') { if (i % 2) { g.fillRect(x - 14, h - 26, 28, 26); g.fillRect(x - 17, h - 30, 34, 5); } else { for (let k = 0; k < 5; k++) g.fillRect(x - 40 + k * 20, h - 30, 3, 30); g.fillRect(x - 44, h - 30, 90, 4); } }
       else if (name === 'thornwood') { g.lineWidth = 4; g.strokeStyle = col; g.beginPath(); g.moveTo(x - 30, h); g.quadraticCurveTo(x - 10, h - 50, x + 26, h - 30); g.stroke(); for (let k = 0; k < 5; k++) { const tx = x - 22 + k * 11, ty = h - 20 - k * 6 + (k > 3 ? 8 : 0); g.beginPath(); g.moveTo(tx, ty); g.lineTo(tx + 3, ty - 9); g.lineTo(tx + 6, ty); g.fill(); } }
       else { for (let k = 0; k < 9; k++) { const bx = x - 26 + k * 6.5, bh = 14 + Math.sin(k * 0.8) * 10 + r() * 10; g.beginPath(); g.moveTo(bx - 4, h); g.lineTo(bx, h - bh); g.lineTo(bx + 4, h); g.fill(); }   // a tuft of tall grass, or a pine bough
@@ -311,7 +392,7 @@
     return c;
   }
 
-  THEMES.winter.gstyle = 'earth'; THEMES.dusk.gstyle = 'earth'; THEMES.thornwood.gstyle = 'earth'; THEMES.deep.gstyle = 'rock'; THEMES.mountain.gstyle = 'strata'; THEMES.city.gstyle = 'brick'; THEMES.library.gstyle = 'brick';
+  THEMES.winter.gstyle = 'earth'; THEMES.dusk.gstyle = 'moonstone'; THEMES.thornwood.gstyle = 'earth'; THEMES.deep.gstyle = 'glass'; THEMES.mountain.gstyle = 'strata'; THEMES.city.gstyle = 'moonstone'; THEMES.library.gstyle = 'brick';
   function groundTile(g, T, style, x, y, tx, ty, depth, TS) {
     const H = (a, b) => { let h = (tx * 73856093) ^ (ty * 19349663) ^ (a * 83492791) ^ ((b || 0) * 2654435761); h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
     const lift = [1.42, 1.24, 1.12, 1.05, 1][depth], base = SH.shade(T.speck, lift);   // the ground stays a step quieter than the people on it
@@ -356,6 +437,31 @@
         if (H(12 + i) < 0.3) { g.fillStyle = SH.shade(base, tone * 0.55); g.fillRect(sx + 2 + (H(14 + i) * (w - 5) | 0), sy + 2, 1, Math.min(h - 3, 4)); }
       });
       if (depth <= 1) for (let i = 0; i < 4; i++) if (H(20 + i) < 0.5) { g.fillStyle = H(24 + i) < 0.5 ? T.grassDark : T.edgeMid; g.fillRect(x + (H(28 + i) * 22 | 0), y + (H(32 + i) * (depth ? 22 : 9) | 0), 2, 1); }   // moss
+    } else if (style === 'moonstone') {   // Starhaven's streets: pale slabs of moonstone, set in a running bond, with a gold star set in now and then
+      const off = (ty % 2) * 12, tone = 0.95 + H(1) * 0.22, stone = SH.shade('#2c2a58', tone * [1.25, 1, 0.9, 0.84, 0.8][depth]);
+      g.fillStyle = SH.shade(stone, 0.55); g.fillRect(x, y, TS, TS);
+      for (const sx of [x - 24 + off, x + off]) {
+        const x0 = Math.max(x, sx + 1), x1 = Math.min(x + TS, sx + 23); if (x1 <= x0) continue;
+        g.fillStyle = stone; g.fillRect(x0, y + 1, x1 - x0, TS - 2);
+        g.fillStyle = SH.shade(stone, 1.35); g.fillRect(x0, y + 1, x1 - x0, 1);
+        g.fillStyle = SH.shade(stone, 0.72); g.fillRect(x0, y + TS - 2, x1 - x0, 1);
+      }
+      for (let i = 0; i < 3; i++) if (H(4 + i) < 0.5) { g.fillStyle = SH.shade(stone, 1.5); g.fillRect(x + (H(8 + i) * 22 | 0), y + 3 + (H(12 + i) * 18 | 0), 1, 1); }   // flecks of light in the stone
+      if (depth === 0 && H(20) < 0.16) {   // a star of gold set into the street
+        const cx0 = x + 12, cy0 = y + 9; g.fillStyle = '#c9a050';
+        g.fillRect(cx0 - 3, cy0, 7, 1); g.fillRect(cx0, cy0 - 3, 1, 7); g.fillStyle = '#ffe9a8'; g.fillRect(cx0, cy0, 1, 1); g.fillRect(cx0 - 1, cy0 - 1, 3, 3);
+      }
+    } else if (style === 'glass') {   // the Umbra: black eclipse glass, broken into facets that catch a violet light
+      g.fillStyle = SH.shade(T.ground, 0.9); g.fillRect(x, y, TS, TS);
+      const k = H(1), ax = x + 4 + (k * 16 | 0), dir = H(2) < 0.5 ? 1 : -1, lite = depth === 0 ? 1 : 0.7 / depth;
+      g.fillStyle = SH.shade(T.speck, 0.9 + H(3) * 0.4);
+      g.beginPath(); g.moveTo(x, y); g.lineTo(ax, y); g.lineTo(ax + dir * 8, y + TS); g.lineTo(x, y + TS); g.fill();
+      g.fillStyle = SH.shade(T.speck, 0.6 + H(4) * 0.3);
+      g.beginPath(); g.moveTo(ax, y); g.lineTo(x + TS, y); g.lineTo(x + TS, y + TS); g.lineTo(ax + dir * 8, y + TS); g.fill();
+      g.strokeStyle = 'rgba(168,152,232,' + (0.35 * lite).toFixed(3) + ')'; g.lineWidth = 1;
+      g.beginPath(); g.moveTo(ax + 0.5, y); g.lineTo(ax + dir * 8 + 0.5, y + TS); g.stroke();
+      if (H(5) < 0.4) { g.beginPath(); g.moveTo(x, y + 4 + (H(6) * 14 | 0)); g.lineTo(ax + dir * 4, y + 10 + (H(7) * 8 | 0)); g.stroke(); }
+      if (H(8) < 0.3 * lite) { g.fillStyle = '#e0d8ff'; const gx = x + 2 + (H(9) * 20 | 0), gy = y + 2 + (H(10) * 18 | 0); g.fillRect(gx, gy, 1, 1); g.globalAlpha = 0.5; g.fillRect(gx - 1, gy, 3, 1); g.fillRect(gx, gy - 1, 1, 3); g.globalAlpha = 1; }
     } else {   // strata: the mountain's rock lies in tilted layers, with a crack here and there
       let yy = 0, i = 0;
       while (yy < TS) {
@@ -383,7 +489,7 @@
             // woods, boulders Under the Mountain, layered rock on the mountain. Near open air it is lighter.
           let depth = 0; while (depth < 4 && solid(tx, ty - depth - 1) && ty - depth - 1 >= 0) depth++;
           const d = r.def, inCity = d.cityFrom != null && tx >= d.cityFrom - 1 && (d.cityTo == null || tx <= d.cityTo + 1);
-          const style = inCity ? 'brick' : (T.gstyle || 'brick');
+          const style = inCity ? 'moonstone' : (T.gstyle || 'brick');
           groundTile(g, T, style, x, y, tx, ty, depth, TS);
           if (depth === 0 && !(ty > 0 && solid(tx, ty - 1))) { g.fillStyle = 'rgba(0,0,0,0.28)'; g.fillRect(x, y + 4, TS, 3); }   // shadow under the lip
         }
@@ -425,12 +531,12 @@
           g.fillStyle = '#c8a050'; if (endL) g.fillRect(x, y - 15, 3, 15); if (endR) g.fillRect(x + TS - 3, y - 15, 3, 15);
           g.fillStyle = '#2a1a10'; g.beginPath(); g.moveTo(x + (endL ? 2 : 0), y + 7); g.lineTo(x + TS - (endR ? 2 : 0), y + 7); g.lineTo(x + TS - (endR ? 8 : 0), y + 11); g.lineTo(x + (endL ? 8 : 0), y + 11); g.fill();
         } else if (T === THEMES.deep) {
-          g.fillStyle = '#0a0f0c'; g.fillRect(x, y - 1, TS, 10); g.fillStyle = '#34463c'; g.fillRect(x, y, TS, 8); g.fillStyle = '#56705e'; g.fillRect(x, y, TS, 2); g.fillStyle = '#243228'; g.fillRect(x, y + 6, TS, 2);
-          g.fillStyle = '#1c2a22'; g.fillRect(x + 11 + hsh, y + 2, 1, 4); g.fillStyle = '#6f9a5c'; g.fillRect(x + (hsh * 4) % 18, y - 1, 5, 2);
-          for (const [e, ex] of [[endL, x + 3], [endR, x + TS - 4]]) if (e) { for (let cy2 = y - 4; cy2 > y - 96; cy2 -= 5) { g.fillStyle = (cy2 / 5 | 0) % 2 ? '#3a4640' : '#252e2a'; g.fillRect(ex, cy2, 2, 4); } g.fillStyle = '#56705e'; g.fillRect(ex - 1, y - 3, 4, 3); }
-          if (hsh === 2) { g.fillStyle = '#243228'; g.fillRect(x + 8, y + 8, 2, 4); g.fillRect(x + 8, y + 13, 1, 2); }
+          g.fillStyle = '#05040a'; g.fillRect(x, y - 1, TS, 10); g.fillStyle = '#1e1a36'; g.fillRect(x, y, TS, 8); g.fillStyle = '#8a7ad0'; g.fillRect(x, y, TS, 1); g.fillStyle = '#3a3266'; g.fillRect(x, y + 1, TS, 1); g.fillStyle = '#120f24'; g.fillRect(x, y + 6, TS, 2);
+          g.fillStyle = '#2c2650'; g.beginPath(); g.moveTo(x + 4 + hsh * 3, y + 1); g.lineTo(x + 10 + hsh * 3, y + 1); g.lineTo(x + 6 + hsh * 3, y + 7); g.fill(); if (hsh === 1) { g.fillStyle = '#e0d8ff'; g.fillRect(x + 15, y, 1, 1); }
+          for (const [e, ex] of [[endL, x + 3], [endR, x + TS - 4]]) if (e) { for (let cy2 = y - 4; cy2 > y - 96; cy2 -= 5) { g.fillStyle = (cy2 / 5 | 0) % 2 ? '#3a3458' : '#221e38'; g.fillRect(ex, cy2, 2, 4); } g.fillStyle = '#8a7ad0'; g.fillRect(ex - 1, y - 3, 4, 2); }
+          g.fillStyle = '#120f24'; g.beginPath(); g.moveTo(x + 2, y + 8); g.lineTo(x + 7, y + 8); g.lineTo(x + 4, y + 13 + hsh); g.fill(); g.beginPath(); g.moveTo(x + 13, y + 8); g.lineTo(x + 19, y + 8); g.lineTo(x + 16, y + 11 + (hsh % 2) * 3); g.fill();
         } else if (inCity || T.gstyle === 'brick' || !T.gstyle) {
-          g.fillStyle = '#0a0818'; g.fillRect(x, y - 1, TS, 9); g.fillStyle = '#4a4478'; g.fillRect(x, y, TS, 7); g.fillStyle = '#7a72b0'; g.fillRect(x, y, TS, 2); g.fillStyle = '#322c58'; g.fillRect(x, y + 5, TS, 2);
+          g.fillStyle = '#0a0818'; g.fillRect(x, y - 1, TS, 9); g.fillStyle = '#4e4a86'; g.fillRect(x, y, TS, 7); g.fillStyle = '#c8bcff'; g.fillRect(x, y, TS, 1); g.fillStyle = '#c9a050'; g.fillRect(x, y + 1, TS, 1); g.fillStyle = '#322c58'; g.fillRect(x, y + 5, TS, 2);
           g.fillStyle = '#2a2450'; g.fillRect(x + 11, y + 2, 1, 3);
           // a striped awning valance hangs under it, scalloped
           for (let i = 0; i < 4; i++) { g.fillStyle = (tx * 4 + i) % 2 ? '#8a3a5a' : '#e8d8c0'; g.fillRect(x + i * 6, y + 7, 6, 5); g.beginPath(); g.arc(x + i * 6 + 3, y + 12, 3, 0, Math.PI); g.fill(); }
@@ -641,6 +747,7 @@
       }
       ctx.globalAlpha = alpha;
     }
+    if (L.consts && !D.off.haze) { ctx.globalAlpha = alpha * (0.75 + 0.25 * Math.sin(t * 0.01)); tile(ctx, L.consts, cx * 0.03, 6 - cy * 0.02, vw); ctx.globalAlpha = alpha; }
     if (w.room.def.cityGlowX != null) drawCity(ctx, w, vw, cx, cy);
     // Depth by air: each layer further away loses contrast and takes the colour of the sky; nearer layers are
     // darker, sharper and more detailed, and slide faster. (Atmospheric perspective + detail gradient + parallax.)
@@ -659,7 +766,7 @@
     ctx.globalCompositeOperation = 'lighter';
     for (let i = 0; i < (D.off.shafts ? 0 : 5); i++) {
       const sx0 = ((i * 211 - cx * 0.22) % (vw + 260) + vw + 260) % (vw + 260) - 130, wd = 26 + (i * 17) % 30, a = alpha * (0.035 + 0.02 * Math.sin(t * 0.012 + i * 1.7));
-      const sg = ctx.createLinearGradient(0, 0, 0, VH * 0.8); sg.addColorStop(0, 'rgba(' + (theme === 'deep' ? '255,150,180' : theme === 'city' ? '255,214,150' : '200,214,255') + ',' + a * 3 + ')'); sg.addColorStop(1, 'rgba(255,255,255,0)');
+      const sg = ctx.createLinearGradient(0, 0, 0, VH * 0.8); sg.addColorStop(0, 'rgba(' + (theme === 'deep' ? '190,160,255' : theme === 'city' ? '255,214,150' : '200,214,255') + ',' + a * 3 + ')'); sg.addColorStop(1, 'rgba(255,255,255,0)');
       ctx.fillStyle = sg; ctx.beginPath(); ctx.moveTo(sx0, 0); ctx.lineTo(sx0 + wd, 0); ctx.lineTo(sx0 + wd - 90, VH * 0.8); ctx.lineTo(sx0 - 110, VH * 0.8); ctx.fill();
     }
     ctx.globalCompositeOperation = 'source-over';
@@ -710,25 +817,61 @@
         w.street.push(b); x += b.bw;
       }
     }
-    for (const b of w.street) {
-      const x = b.x, bw = b.bw, bh = b.bh;
-      if (x + bw < cx - 20 || x > cx + vw + 20) continue;
-      ctx.fillStyle = b.hue < 0.5 ? '#1a1838' : '#201c40'; ctx.fillRect(x, gy - bh, bw - 6, bh);
-      ctx.fillStyle = '#2c2856'; ctx.beginPath(); ctx.moveTo(x - 4, gy - bh); ctx.lineTo(x + (bw - 6) / 2, gy - bh - 22); ctx.lineTo(x + bw - 2, gy - bh); ctx.fill();
+    // Starhaven's houses: moonstone walls, arched windows, and roofs that end in a dome with a crescent or a spire
+    // with a star on it. When the street is lit, the stars on the roofs light too, and bridges of light join them.
+    const star = (sx, sy, rad, col) => { ctx.fillStyle = col; ctx.beginPath(); for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? rad * 0.42 : rad; ctx.lineTo(sx + Math.cos(a) * rr, sy + Math.sin(a) * rr); } ctx.fill(); };
+    w.street.forEach((b, i) => {
+      const x = b.x, bw = b.bw - 6, bh = b.bh, top = gy - bh, cxm = x + bw / 2, kind = (b.hue * 3) | 0;
+      if (x + b.bw < cx - 40 || x > cx + vw + 40) return;
+      const wall = ['#24224a', '#2a2652', '#211f44'][kind];
+      ctx.fillStyle = wall; ctx.fillRect(x, top, bw, bh);
+      ctx.fillStyle = SH.shade(wall, 1.35); ctx.fillRect(x, top, 2, bh); ctx.fillRect(x, top, bw, 2);
+      ctx.fillStyle = SH.shade(wall, 0.7); ctx.fillRect(x + bw - 3, top, 3, bh);
+      for (let yy = top + 30; yy < gy - 30; yy += 44) { ctx.fillStyle = SH.shade(wall, 1.2); ctx.fillRect(x - 2, yy, bw + 4, 2); }   // a moulding at each floor
+      // the roof
+      let tipY;
+      if (kind === 0) {   // a dome with a crescent
+        ctx.fillStyle = '#3a3470'; ctx.beginPath(); ctx.ellipse(cxm, top, bw * 0.42, bw * 0.34, 0, Math.PI, 0); ctx.fill();
+        ctx.fillStyle = 'rgba(220,210,255,0.25)'; ctx.beginPath(); ctx.ellipse(cxm - bw * 0.12, top - bw * 0.16, bw * 0.08, bw * 0.12, -0.4, 0, Math.PI * 2); ctx.fill();
+        tipY = top - bw * 0.34 - 6; ctx.fillStyle = '#3a3470'; ctx.fillRect(cxm - 1, tipY + 2, 2, 6);
+      } else {            // a steep spire
+        const sh = 26 + bw * 0.3; ctx.fillStyle = kind === 1 ? '#34306a' : '#2e2a60';
+        ctx.beginPath(); ctx.moveTo(x - 4, top); ctx.lineTo(cxm, top - sh); ctx.lineTo(x + bw + 4, top); ctx.fill();
+        ctx.fillStyle = 'rgba(220,210,255,0.18)'; ctx.beginPath(); ctx.moveTo(x - 4, top); ctx.lineTo(cxm, top - sh); ctx.lineTo(cxm - 4, top); ctx.fill();
+        tipY = top - sh - 6;
+      }
+      const lit = light > 0.25 + b.hue * 0.5, tw = 0.75 + 0.25 * Math.sin(t * 0.06 + i * 1.7);
+      if (kind === 0) { ctx.fillStyle = lit ? '#ffe9a8' : '#5a5290'; ctx.beginPath(); ctx.arc(cxm, tipY, 5, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#3a3470'; ctx.beginPath(); ctx.arc(cxm + 2.5, tipY - 1.5, 4.2, 0, Math.PI * 2); ctx.fill(); }
+      else star(cxm, tipY, 5, lit ? '#ffe9a8' : '#5a5290');
+      if (lit) { ctx.globalAlpha = 0.28 * tw; const g = ctx.createRadialGradient(cxm, tipY, 1, cxm, tipY, 26); g.addColorStop(0, 'rgba(255,233,168,1)'); g.addColorStop(1, 'rgba(255,233,168,0)'); ctx.fillStyle = g; ctx.fillRect(cxm - 26, tipY - 26, 52, 52); ctx.globalAlpha = 1; }
+      b.tip = [cxm, tipY];
+      // arched windows; a round one under the roof
       for (const { wx, wy, k } of b.wins) {
+        if (wx + 10 > x + bw - 4) continue;
         const on = k < light * 1.1;
         ctx.fillStyle = on ? (Math.sin(t * 0.05 + wx) > -0.9 ? '#ffd98a' : '#e8b860') : '#0e0c22';
-        ctx.fillRect(wx, wy, 9, 12);
-        if (on) { ctx.globalAlpha = 0.18; ctx.fillStyle = '#ffd27a'; ctx.fillRect(wx - 6, wy - 6, 21, 24); ctx.globalAlpha = 1; }
+        ctx.beginPath(); ctx.moveTo(wx, wy + 13); ctx.lineTo(wx, wy + 4); ctx.arc(wx + 4.5, wy + 4, 4.5, Math.PI, 0); ctx.lineTo(wx + 9, wy + 13); ctx.fill();
+        if (on) { ctx.globalAlpha = 0.16; ctx.fillStyle = '#ffd27a'; ctx.fillRect(wx - 6, wy - 6, 21, 25); ctx.globalAlpha = 1; ctx.fillStyle = 'rgba(120,80,40,0.5)'; ctx.fillRect(wx + 4, wy + 1, 1, 12); }
       }
-      ctx.fillStyle = '#0c0a1e'; ctx.fillRect(x + (bw - 6) / 2 - 7, gy - 26, 14, 26);
+      ctx.fillStyle = light > 0.5 ? '#ffe9a8' : '#14122c'; ctx.beginPath(); ctx.arc(cxm, top + 14, 6, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = SH.shade(wall, 0.6); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(cxm - 6, top + 14); ctx.lineTo(cxm + 6, top + 14); ctx.moveTo(cxm, top + 8); ctx.lineTo(cxm, top + 20); ctx.stroke();
+      // the door, arched, with a step
+      ctx.fillStyle = '#0c0a1e'; ctx.beginPath(); ctx.moveTo(cxm - 7, gy); ctx.lineTo(cxm - 7, gy - 18); ctx.arc(cxm, gy - 18, 7, Math.PI, 0); ctx.lineTo(cxm + 7, gy); ctx.fill();
+      ctx.fillStyle = SH.shade(wall, 1.4); ctx.fillRect(cxm - 10, gy - 2, 20, 2);
+    });
+    // bridges of light from roof to roof, once the street is lit
+    if (light > 0.6) {
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = 'rgba(255,214,150,' + (0.25 * (light - 0.6) / 0.4).toFixed(3) + ')'; ctx.lineWidth = 1.5;
+      for (let i = 0; i + 1 < w.street.length; i += 2) { const a = w.street[i].tip, c = w.street[i + 1].tip; if (!a || !c || c[0] < cx - 40 || a[0] > cx + vw + 40) continue; const my = Math.min(a[1], c[1]) - 18; ctx.beginPath(); ctx.moveTo(a[0], a[1] + 6); ctx.quadraticCurveTo((a[0] + c[0]) / 2, my, c[0], c[1] + 6); ctx.stroke(); }
+      ctx.restore();
     }
-    // street lamps
+    // street lamps: a small caught star in an iron cage
     for (let lx = x0 + 60; lx < x1; lx += 200) {
       const on = light > 0.3;
-      if (on) { const g = ctx.createRadialGradient(lx, gy - 54, 2, lx, gy - 54, 50); g.addColorStop(0, 'rgba(255,214,130,0.4)'); g.addColorStop(1, 'rgba(255,214,130,0)'); ctx.fillStyle = g; ctx.fillRect(lx - 50, gy - 104, 100, 100); }
-      ctx.fillStyle = '#16142c'; ctx.fillRect(lx - 1, gy - 50, 3, 50); ctx.fillRect(lx - 5, gy - 58, 11, 8);
-      ctx.fillStyle = on ? PAL.warm : '#2a2850'; ctx.fillRect(lx - 3, gy - 56, 7, 5);
+      if (on) { const g = ctx.createRadialGradient(lx, gy - 56, 2, lx, gy - 56, 54); g.addColorStop(0, 'rgba(255,224,160,0.42)'); g.addColorStop(1, 'rgba(255,224,160,0)'); ctx.fillStyle = g; ctx.fillRect(lx - 54, gy - 110, 108, 108); }
+      ctx.fillStyle = '#16142c'; ctx.fillRect(lx - 1, gy - 48, 3, 48); ctx.fillRect(lx - 4, gy - 2, 9, 2);
+      ctx.strokeStyle = '#16142c'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(lx + 0.5, gy - 56, 7, 0, Math.PI * 2); ctx.stroke();
+      star(lx + 0.5, gy - 56, 4.5, on ? '#fff3c0' : '#2a2850');
     }
   }
   function drawArch(ctx, w, ax) {
