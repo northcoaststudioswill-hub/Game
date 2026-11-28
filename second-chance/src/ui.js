@@ -220,7 +220,7 @@
         const r = o.tryPair(pick, c.id); note = r.text; pick = null; SC.audio.sfx(r.ok ? 'clue' : 'deny'); if (r.ok) SC.audio.sting('deduce'); draw();
         if (!r.ok) { const b = document.querySelector('.board .cork'); b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); }
       }; });
-      openMenu('<div class="board"><div class="cork"><svg class="str"></svg>' + cards + '</div><div class="side"><h3>CASE: CALLOWAY, D.</h3><ul>' + deds + '</ul>' +
+      openMenu('<div class="board"><div class="cork"><svg class="str"></svg>' + cards + '</div><div class="side"><h3>' + (o.head || 'CASE: CALLOWAY, D.') + '</h3><ul>' + deds + '</ul>' +
         '<p class="note">' + fmt(note) + '</p><div class="mbtn y s" data-go="x">CLOSE THE BOARD</div></div></div>', go);
       U.freeze = true;
       requestAnimationFrame(() => strings(o));

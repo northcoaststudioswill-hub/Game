@@ -114,8 +114,11 @@ Lane behind it, the Long Night Chapel with its vestry and crypt, and (on Sunday)
 doorway and the next area is built and the last taken away.
 
 It is mostly not fighting. A delivery that gets you through a door; a door that wants a word; a boy to follow
-without being seen; people who want something; one fight, at the end. The **notebook** (NOTES, top right) keeps
-your jobs and what you know, and what you know opens replies in conversation. The **map** is in the pause menu.
+without being seen; people who want something; one fight a day. The **notebook** (NOTES, top right) keeps your
+jobs, and its second page, **What I Know**, is a pin-board like Part One's case board: every clue a card with a
+picture, and two that belong together pinned for a deduction. What you know also opens replies in conversation.
+The **map** is in the pause menu. As in Part One there are **echoes** (the crypt, and the bridge cabin on Sunday),
+radio nudges when you are stuck, coaching for a player who starts here, and chapter cards.
 
 **Saturday**: the dawn deal with Tally, the parcel, the crypt, two side jobs, nine IOUs, and an end card with ON TO
 SUNDAY. **Sunday** (from v0.12): the rain stopped and a mist on the water; three jobs in any order (Walt Hask and the
@@ -443,7 +446,26 @@ Every pushed version also goes to the game's own Claude link and to the North Co
 [RELEASE.md](RELEASE.md); `tools/arcade.py` stages the arcade update from the arcade's own records, so only this
 game changes there.
 
-## What was and was not tested (Nov 28 2026, v0.12)
+## What was and was not tested (Nov 28 2026, v0.13)
+
+- **All of Part Two, played by the bot on the final build, four ways:** Saturday and Sunday on Normal (Ember) and
+  on Hard on an Xbox controller (Shade); Sunday alone never dodging on a PlayStation controller, burning the book
+  (Tether), and on Normal (Ember). The full runs pin a deduction on the new board (and check a wrong pair is not
+  taken); the Sunday-alone runs play the bridge cabin's echo; the full runs play the crypt's. No console errors,
+  the camera never in a wall, never nearer Dez than 1.74 m.
+- **Part One passes** on the build before the last two fixes, which touch only Part Two's Sunday; **every pose on
+  every character** (33 kinds, 1,947 combinations) likewise.
+- The echoes, the board and both end cards were looked at in screenshots, at 1280x640 and at a phone held
+  sideways (844x390); the end cards' numbers now sit two to a row so they fit.
+- What it turned up: the cabin echo first stood Dez in the canal, where he stayed; Mercy's men could hide in the
+  pockets between the lock's balance beams, where a lantern-thrower kept the bot pinned until it died on Hard.
+  Both fixed (the fight on the bank keeps to the bank now).
+
+Not tested, and worth knowing:
+- **Nobody has played Part Two.** The coaching for a player who starts in Part Two has only been seen by the bot.
+- **Mercy is still easy for the bot,** which dodges perfectly; it never fell below 96% on any run.
+
+## Earlier: what was tested for v0.12
 
 - **All of Part Two, Saturday then Sunday, played start to finish by the bot on the final build, three times:**
   Ember on Normal (Pruitt convinced by Tommy's tip, the book given to Tally); Shade on Hard on an Xbox controller;

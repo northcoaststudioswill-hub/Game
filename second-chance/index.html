@@ -378,6 +378,7 @@ body.dev-pad #menu .padhint,body.dev-keys #menu .padhint{display:block}
 .card{transform:none;border:1px solid #0a0b0d;box-shadow:0 18px 60px rgba(0,0,0,.72);background:#e8e2d2 linear-gradient(rgba(0,0,0,.02),rgba(0,0,0,.09))}
 .card h2{font:400 clamp(20px,7vh,40px) var(--sfx);font-style:normal;color:var(--ink);-webkit-text-stroke:0;letter-spacing:.07em;border-bottom:1px solid rgba(7,8,10,.5);padding-bottom:5px;margin-bottom:9px}
 .card td:first-child{font:600 clamp(10px,2.7vh,13px) var(--ui);font-style:normal;color:var(--ink);letter-spacing:.14em}
+.card table.two td:nth-child(3){font:600 clamp(10px,2.7vh,13px) var(--ui);color:var(--ink);letter-spacing:.14em;white-space:nowrap;padding-left:26px}
 .mbtn{transform:none;border:1px solid var(--ink);box-shadow:none;font:600 clamp(12px,3.5vh,18px) var(--ui);font-style:normal;letter-spacing:.26em;background:rgba(232,226,210,.92);padding:9px 20px 9px 24px}
 .mbtn.y{background:var(--ink);color:var(--paper)}
 .mbtn:active{translate:0 1px;box-shadow:none}
@@ -481,7 +482,7 @@ body.dev-pad #menu .padhint,body.dev-keys #menu .padhint{display:block}
 <script>
 'use strict';
 /* SECOND CHANCE - core: namespace, maths, tunables. */
-const SC = window.SC = { V: '0.12.0' };
+const SC = window.SC = { V: '0.13.0' };
 
 SC.clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 SC.lerp = (a, b, t) => a + (b - a) * t;
@@ -5245,7 +5246,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
         const r = o.tryPair(pick, c.id); note = r.text; pick = null; SC.audio.sfx(r.ok ? 'clue' : 'deny'); if (r.ok) SC.audio.sting('deduce'); draw();
         if (!r.ok) { const b = document.querySelector('.board .cork'); b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); }
       }; });
-      openMenu('<div class="board"><div class="cork"><svg class="str"></svg>' + cards + '</div><div class="side"><h3>CASE: CALLOWAY, D.</h3><ul>' + deds + '</ul>' +
+      openMenu('<div class="board"><div class="cork"><svg class="str"></svg>' + cards + '</div><div class="side"><h3>' + (o.head || 'CASE: CALLOWAY, D.') + '</h3><ul>' + deds + '</ul>' +
         '<p class="note">' + fmt(note) + '</p><div class="mbtn y s" data-go="x">CLOSE THE BOARD</div></div></div>', go);
       U.freeze = true;
       requestAnimationFrame(() => strings(o));
@@ -6691,7 +6692,10 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
   const SAT_CLUES = 10;
   S.CLUES = CLUES.length;
   function know(id) { if (F['c_' + id]) return; F['c_' + id] = 1; pl.echoes = CLUES.filter(c => F['c_' + c.id]).length; SC.audio.sfx('clue');
-    if (F.notebook) U.toast('IN THE NOTEBOOK: *' + CLUES.find(c => c.id === id).title + '*', 2.6); save(); }
+    if (F.notebook) U.toast('IN THE NOTEBOOK: *' + CLUES.find(c => c.id === id).title + '*', 2.6);
+    // what Dez knows sharpens the mark, as it did on Friday night
+    if (pl.echoes >= 4 && pl.rank < 2) { pl.rank = 2; after(3, () => { U.toast('FOUR THINGS KNOWN. THE MARK BITES DEEPER: *' + (pl.path ? SC.PATHS[pl.path].power : 'YOUR POWER') + ' II*', 4); SC.audio.sfx('path'); }); }
+    save(); boardTip(); }
   const JOBS = [
     { id: 'book', main: true, title: 'MERCY\'S BOOK', who: 'Mr. Tally wants it by midnight', start: () => F.sunday, steps: [
       ['josie_note', 'Keep the Shepherd in the cut: the lock, or the bridge.'], ['josie_done', 'A note signed J.: the Owl Diner, the back booth.'], ['book', 'Lock 4, ten-fifty: the loading. Take the book.'],
@@ -6717,12 +6721,84 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
         const li = j.steps.map(st => { const done = !!F[st[0]], cur = !done && !now && !j.later; if (cur) now = true; const txt = typeof st[1] === 'function' ? st[1]() : st[1];
           return '<li class="' + (done ? 'done' : cur ? 'now' : '') + '">' + txt + '</li>'; }).join('');
         body += '<div class="job' + (j.main ? ' main' : '') + (j.later ? ' later' : '') + '"><h4>' + j.title + '</h4><small>' + j.who + '</small><ul>' + li + '</ul></div>'; });
-    } else CLUES.forEach(c => { const have = F['c_' + c.id]; body += '<div class="clue' + (have ? '' : ' no') + '"><b>' + (have ? c.title : '...') + '</b><span>' + (have ? c.text : '') + '</span></div>'; });
+    } else { openCase(back); return; }
     U.openMenu('<div class="card nb"><h2>DEZ CALLOWAY &middot; NOTEBOOK</h2><div class="tabs"><div class="mbtn s' + (tab === 'jobs' ? ' on' : '') + '" data-go="tj">JOBS</div><div class="mbtn s' + (tab === 'clues' ? ' on' : '') + '" data-go="tc">WHAT I KNOW</div></div>' +
       '<div class="cols">' + body + '</div><div class="foot"><div class="mbtn y s" data-go="x">CLOSE</div></div></div>',
-      { tj: () => S.openBoard('jobs', back), tc: () => S.openBoard('clues', back), x: () => { U.closeMenu(); if (back) back(); } });
+      { tj: () => S.openBoard('jobs', back), tc: () => openCase(back), x: () => { U.closeMenu(); if (back) back(); } });
     U.freeze = true;
   };
+  /* WHAT I KNOW: the notebook's back pages, a pin-board of everything Dez has seen and read. Pin two that belong together. */
+  const pics = {};
+  function paper(key, lines, stamp, tint) {
+    if (pics[key]) return pics[key];
+    const c = document.createElement('canvas'); c.width = 320; c.height = 200; const g = c.getContext('2d');
+    g.fillStyle = tint || '#efe6c8'; g.fillRect(0, 0, 320, 200); g.strokeStyle = 'rgba(60,90,140,0.3)'; g.lineWidth = 1;
+    for (let y = 40; y < 200; y += 22) { g.beginPath(); g.moveTo(10, y); g.lineTo(310, y); g.stroke(); }
+    lines.forEach((l, i) => { g.fillStyle = l[2] || '#23232e'; g.font = l[1]; g.fillText(l[0], 18, 34 + i * 22); });
+    if (stamp) { g.save(); g.translate(236, 152); g.rotate(-0.25); g.strokeStyle = '#c22a2a'; g.lineWidth = 4; g.strokeRect(-66, -20, 132, 40); g.fillStyle = '#c22a2a'; g.font = '900 19px Impact, sans-serif'; g.textAlign = 'center'; g.fillText(stamp, 0, 8); g.restore(); }
+    return (pics[key] = c.toDataURL('image/jpeg', 0.85));
+  }
+  function sketch(key, fn) {
+    if (pics[key]) return pics[key];
+    const c = document.createElement('canvas'); c.width = 320; c.height = 200; const g = c.getContext('2d'); g.fillStyle = '#e9e1c8'; g.fillRect(0, 0, 320, 200); fn(g);
+    return (pics[key] = c.toDataURL('image/jpeg', 0.85));
+  }
+  const HAND = 'italic 700 19px "Comic Sans MS", cursive', TYPE = '700 14px monospace', HEAD = '900 17px Impact, sans-serif';
+  const ART = {
+    parcel: () => paper('parcel', [['THE ALMONER', HEAD], ['LONG NIGHT CHAPEL', TYPE], ['CANAL STREET', TYPE], ['BY HAND, AFTER THE HYMN', TYPE], ['booked by: J.', HAND]], 'BY HAND', '#d9c49a'),
+    tally: () => U.pic('clerk', 'neutral'),
+    word: () => paper('word', [['Ida says the door wants:', 'italic 600 15px "Comic Sans MS", cursive'], ['"One more for', HAND], ['   the long night."', HAND]]),
+    hats: () => sketch('hats', g => { g.fillStyle = '#3a2a1c'; g.fillRect(10, 70, 300, 8); g.fillRect(10, 150, 300, 8);
+      [[40, 64], [100, 64], [160, 64], [220, 64], [280, 64], [50, 144], [120, 144], [190, 144], [260, 144]].forEach((p, i) => { g.fillStyle = ['#2a2a30', '#5a5048', '#1e2228', '#7a7a80'][i % 4];
+        g.beginPath(); g.ellipse(p[0], p[1], 26, 6, 0, 0, 7); g.fill(); g.fillRect(p[0] - 15, p[1] - 22, 30, 20); });
+      g.fillStyle = '#c22a2a'; g.font = '700 13px monospace'; g.fillText('A. FELD', 180, 100); g.fillStyle = '#23232e'; g.font = HEAD; g.fillText('HATS ARE KEPT', 92, 30); }),
+    note: () => paper('note', [['Dez.', HAND], ['The crypt. Count them.', HAND], ['Then get out.', HAND], ["Don't look for me.", HAND], ['            J.', HAND]]),
+    crates: () => sketch('crates', g => { for (let r = 0; r < 3; r++) for (let i = 0; i < 7; i++) { const x = 14 + i * 43 + r * 6, y = 28 + r * 54; g.fillStyle = ['#a58050', '#93703f', '#b48a58'][(i + r) % 3]; g.fillRect(x, y, 38, 44);
+        g.strokeStyle = '#5a4022'; g.lineWidth = 2; g.strokeRect(x, y, 38, 44); g.fillStyle = '#15100c'; [8, 19, 30].forEach(o => { g.beginPath(); g.arc(x + o, y + 12, 2.6, 0, 7); g.fill(); }); }
+      g.fillStyle = '#c22a2a'; g.font = '900 22px Impact, sans-serif'; g.fillText('x 60', 250, 192); }),
+    order: () => paper('order', [['LONG NIGHT HOLDINGS', HEAD], ['SHIPPING ORDER', TYPE], ['60  PERISHABLE', TYPE], ['BARGE SHEPHERD  LOCK 4  SUN 11PM', '700 12px monospace'], ['LIFT BRIDGE 11:20, BY ARRANGEMENT', '700 12px monospace']], 'SUNDAY'),
+    list: () => paper('list', [['58. ROURKE, THOMAS', TYPE], ['59. FELD, ABRAHAM', TYPE], ['60. OKONJO, PETER', TYPE], ['', TYPE], ['    J. Calloway', 'italic 700 22px "Comic Sans MS", cursive', '#8a1f24']]),
+    rosa: () => U.pic('rosa', 'hurt'),
+    bridge: () => U.pic('tommy', 'neutral'),
+    davey: () => paper('davey', [['21. GRAY, MARTHA', TYPE], ['22. HASK, DAVID', '700 16px monospace', '#8a1f24'], ['23. IBARRA, LUIS', TYPE], ['', TYPE], ["the lock-keeper's boy", 'italic 600 15px "Comic Sans MS", cursive']]),
+    envelopes: () => paper('envelopes', [['LONG NIGHT HOLDINGS', HEAD], ['', TYPE], ['11:20.', 'italic 600 26px Georgia, serif', '#3a3a42'], ['WITH THANKS.', 'italic 600 20px Georgia, serif', '#3a3a42']], null, '#c9ad7a'),
+    deed: () => U.pic('josie', 'neutral'),
+    loading: () => U.pic('almoner', 'neutral')
+  };
+  const DEDS = [
+    { id: 'forme', a: 'parcel', b: 'note', title: 'THE JOB WAS FOR ME', text: 'Booked by J., addressed to the Almoner, and the only hands it was meant for were mine.' },
+    { id: 'cargo', a: 'crates', b: 'list', title: 'THE SIXTY ARE THE CARGO', text: 'Sixty crates with air holes, sixty names on a list. They aren\'t shipping soup.' },
+    { id: 'bought', a: 'order', b: 'bridge', title: 'THE BRIDGE IS BOUGHT', text: 'The bridge goes up at 11:20 "by arrangement". The arrangement eats at the chapel and doesn\'t eat the soup.' },
+    { id: 'kept', a: 'hats', b: 'rosa', title: 'THEY KEEP WHAT YOU WERE', text: 'Abe left his hat on a shelf with his name in the band, and his wife in the soup line.' },
+    { id: 'wants', a: 'tally', b: 'list', bonus: true, title: 'TALLY WANTS THE SIXTY', text: 'He doesn\'t want a book. He wants what\'s written in it.' },
+    { id: 'lastup', a: 'list', b: 'note', bonus: true, title: 'SHE\'LL BE LAST UP THE PLANK', text: 'Her name is the last one on the list. "Don\'t look for me" means she knows where she\'ll be standing.' },
+    { id: 'ownlock', a: 'davey', b: 'order', bonus: true, title: 'HASK\'S BOY, THROUGH HASK\'S LOCK', text: 'The barge leaves from Lock 4, and the lock-keeper\'s son is on it. Somebody has a sense of humour.' },
+    { id: 'tommy', a: 'envelopes', b: 'bridge', bonus: true, title: 'TOMMY WAS RIGHT', text: 'Every night an envelope instead of soup. The boy who carried the bread saw everything.' },
+    { id: 'collects', a: 'deed', b: 'tally', bonus: true, title: 'HIS EMPLOYER COLLECTS PEOPLE', text: 'A book of people signed over at the door, and a man in a bowler hat who wants it by midnight for somebody he won\'t name.' }
+  ];
+  const WRONG = ['BOTH TRUE. NEITHER HELPS.', 'NELL WOULD CALL THAT A STRETCH. NELL WOULD BE RIGHT.', 'THAT\'S TWO THINGS ON A PAGE, NOT A LEAD.', 'NO. AND I SAY THAT AS A MAN WITH NO PULSE.'];
+  let wrongN = 0;
+  S.deduce = function (a, b) {
+    const d = DEDS.find(x => (x.a === a && x.b === b) || (x.a === b && x.b === a));
+    if (!d) return { ok: false, text: WRONG[wrongN++ % WRONG.length] };
+    if (F['ded_' + d.id]) return { ok: false, text: 'ALREADY PINNED. I\'M DEAD, NOT FORGETFUL.' };
+    F['ded_' + d.id] = 1; pl.scrip += 10; save();
+    const n = DEDS.filter(x => !x.bonus && F['ded_' + x.id]).length;
+    return { ok: true, text: '*' + d.title + '.* +10 SCRIP' + (n === 4 && !d.bonus ? '. THAT\'S THE WHOLE SHAPE OF IT.' : '') };
+  };
+  S.dedCount = () => DEDS.filter(x => F['ded_' + x.id]).length;
+  function openCase(back) {
+    pl.vel.set(0, 0, 0);
+    U.board({ head: 'WHAT I KNOW', note: 'PICK TWO THINGS THAT BELONG TOGETHER.',
+      cards: CLUES.map(c => ({ id: c.id, title: c.title, have: !!F['c_' + c.id], img: ART[c.id] })),
+      deds: DEDS.map(d => ({ a: d.a, b: d.b, title: d.title, text: d.text, bonus: d.bonus, done: () => !!F['ded_' + d.id] })),
+      tryPair: S.deduce, close() { S.openBoard('jobs', back); } });
+  }
+  S.openCase = openCase; S.endCards = () => ({ sat: endCard, sun: endPartTwo });
+  function boardTip() {
+    if (F.tip_board || !F.notebook) return;
+    if (DEDS.some(d => !d.bonus && F['c_' + d.a] && F['c_' + d.b] && !F['ded_' + d.id])) { F.tip_board = 1; after(3.2, () => U.toast('TWO THINGS IN THE NOTEBOOK BELONG TOGETHER. *NOTES, WHAT I KNOW*: PIN THEM.', 4.5)); }
+  }
 
   /* ---------- the map: the areas, how they join, where you are ---------- */
   const MAPA = { block: [780, 70, 250, 110, 'THE MERIDIAN', 'ACROSS THE RIVER'], canal: [330, 300, 700, 170, 'CANAL STREET', ''], market: [80, 300, 210, 120, 'UNDER THE ARCHES', ''],
@@ -6893,7 +6969,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     U.page({ cols: '1.3fr 1fr', rows: '1fr', panels: [
       { img: a, area: '1 / 1 / 2 / 2', cap: 'SATURDAY. 6:12 AM. THE MERIDIAN ROOF.', cap2: 'Voss was gone. I had given Mr. Tally a name. Dawn came anyway, the way it does.' },
       { img: b, area: '1 / 2 / 2 / 3', cap: 'I hadn\'t slept. The dead don\'t, it turns out.', cap2: 'The ledger was due at dawn. I waited for the man who keeps it.', cap2Cls: 'w' }] }, () => {
-      pl.control = true; U.showHud(true); objective(); U.toast('MORNING. *THE MERIDIAN ROOF.*', 2.6);
+      pl.control = true; U.showHud(true); objective(); U.toast('MORNING. *THE MERIDIAN ROOF.*', 2.6); if (!F.carried && SC.tipsOn()) after(1.2, () => coach('move'));
       after(24, () => { if (S.dawn && !S.scene) tallyScene(); });
     });
   }
@@ -6930,8 +7006,12 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
         U.page({ cols: '1.35fr 1fr', rows: '1fr', panels: [
           { img: a, area: '1 / 1 / 2 / 2', cap: 'CANAL STREET. SATURDAY, 9:40 PM.', cap2: 'I came in on the last train with a dead man\'s terms in my pocket. The Long Night Chapel was the only building on the street with its lights on.' },
           { img: b, area: '1 / 2 / 2 / 3', cap: 'Nell was early. Nell is always early.', cap2: 'Under the el the coffee is terrible and the man who pours it has never once asked a question.', cap2Cls: 'w' }] }, n); },
-      n => { scene(false); U.chapter(1, 'BY HAND'); S.call('arrive', 6); n(); }]);
+      n => { scene(false); chapter(1); S.call('arrive', 6); if (!F.carried && SC.tipsOn()) after(2.4, () => { if (!F.met_nell && !co.step) coach('talk'); }); n(); }]);
   }
+
+  /* ---------- chapters, each once ---------- */
+  const CHAPTERS = { 1: 'BY HAND', 2: 'THE HYMN', 3: 'THE LOCK', 4: 'THE LOADING', 5: 'FORECLOSURE' };
+  function chapter(n, delay) { if (F['ch_' + n]) return; F['ch_' + n] = 1; save(); after(delay || 0, () => U.chapter(n, CHAPTERS[n])); }
 
   /* ---------- Nell on the radio ---------- */
   const CALLS = {
@@ -7187,7 +7267,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
   function arriveVestry() {
     S.music = 'hymn'; pl.model.setSatchel(true);
     U.say([{ who: 'cap', text: 'Warm, after the street. Wax and old coats, and through the wall a hundred people singing something slow.' },
-      { who: 'hero', text: 'By hand, it says. Nobody\'s hand here but mine.' }], () => { objective(); S.call('inside', 4); });
+      { who: 'hero', text: 'By hand, it says. Nobody\'s hand here but mine.' }], () => { objective(); chapter(2, 0.3); S.call('inside', 6); });
   }
   function lookGrille() {
     F.grille = 1;
@@ -7230,11 +7310,41 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     U.say([{ who: 'cap', text: 'In the tin box: a list. Sixty names, typed. Most I didn\'t know. ABRAHAM FELD. THOMAS ROURKE.' }]
       .concat(F.rosa_met ? [{ who: 'hero', face: 'hurt', text: 'Abe Feld. Rosa\'s Abe.' }] : [])
       .concat([{ who: 'cap', text: 'The last name wasn\'t typed. It was written in by hand, in ink that was still a little wet.' }, { who: 'cap', text: '*J. CALLOWAY.*' },
-        { who: 'hero', face: 'shock', text: '...' }, { who: 'hero', face: 'angry', text: 'She put my sister on her own list.' }]), () => {
+        { who: 'hero', face: 'shock', text: '...' }, { who: 'hero', face: 'angry', text: 'She put my sister on her own list.' }]), () => echoList(() => {
       flag('list'); know('list'); pl.control = true; S.music = null; SC.audio.sfx('static');
       U.toast('UPSTAIRS, THE SINGING STOPPED.', 3);
       after(2.6, () => { if (!F.e_crypt && !S.enc && W.areaId === 'chapel') { SC.audio.sfx('alert'); startEnc('crypt'); } });
-    });
+    }));
+  }
+  /* ---------- echoes: the places that remember (Part One's alley and office did too) ---------- */
+  function echoEnd(done) { U.showHud(true); SC.emit('letterbox', false); cam.endCine(0.7); pl.setState('idle'); done(); }
+  function echoList(done) {
+    if (F.echo_list) { done(); return; } F.echo_list = 1;
+    U.showHud(false); pl.setState('scripted'); pl.script = t => P.study(t); pl.scriptRate = 8;
+    SC.echo.play({ cap: 'EARLIER TONIGHT. THE INK IS STILL WET.', dur: 40,
+      actors: { mercy: { kind: 'mercy', ghost: 0xc9a0ff }, alm: { kind: 'almoner', ghost: 0xbfe9ff } },
+      keys: { mercy: [[0, -1.6, 0, -9.4, null, lt => P.run(lt * 5, 0.25)], [2.2, -7.1, 0, -4.1, PI, lt => P.write(lt)]],
+        alm: [[0, -3.2, 0, -10.2, null, lt => P.run(lt * 5, 0.22)], [2.6, -8.9, 0, -4.8, 0.9, lt => P.idle(lt)]] },
+      events: [[3.0, () => U.say([
+        { who: 'mercy', text: 'One more, Almoner.' }, { who: 'almoner', text: 'Mother? The list is closed. Sixty.' },
+        { who: 'mercy', text: 'Then it is sixty-one. In my own hand, so there is no mistake about who wrote it.' },
+        { who: 'almoner', text: 'She has been useful to us.' },
+        { who: 'mercy', text: 'She has been useful to herself. A lamb that leads the other lambs out of the fold is not a lamb. Put her at the end of the line, where I can watch her walk.' }], () => SC.echo.finish())]],
+      cam: [v3(-4.4, 1.9, -8.6), v3(-7.4, 1.1, -3.4), v3(-4.9, 1.75, -7.9), v3(-7.4, 1.1, -3.3), 42]
+    }, () => U.say([{ who: 'hero', face: 'angry', text: 'Mercy wrote her in herself. Last in line, where she can watch.' }], () => echoEnd(done)));
+  }
+  function echoCabin(done) {
+    if (F.echo_cabin) { done(); return; } F.echo_cabin = 1;
+    U.showHud(false); pl.place(-16.6, 0, 6.2, Math.atan2(-3.5, -0.6)); pl.setState('scripted'); pl.script = t => P.idle(t); pl.scriptRate = 8;
+    SC.echo.play({ cap: 'LAST NIGHT, 11:20. THE CABIN REMEMBERS.', dur: 40,
+      actors: { pru: { kind: 'pruitt', ghost: 0xbfe9ff }, ush: { kind: 'usher', ghost: 0xc9a0ff } },
+      keys: { pru: [[0, -20.1, 0, 6.5, PI, lt => P.idle(lt)]],
+        ush: [[0, -20.1, 0, 0.6, 0, lt => P.run(lt * 5, 0.25)], [2.2, -20.1, 0, 5.1, 0, lt => P.idle(lt)], [2.8, -20.1, 0, 5.1, 0, P.present]] },
+      events: [[3.0, () => U.say([
+        { who: 'usher', text: 'From Mother. Tomorrow night, eleven-twenty.' }, { who: 'pruitt', text: 'You said it was furniture.' },
+        { who: 'usher', text: 'Everything is furniture, brother, if you carry it right.' }, { who: 'pruitt', text: '...Eleven-twenty.' }], () => SC.echo.finish())]],
+      cam: [v3(-15.8, 1.9, 2.2), v3(-20.1, 1.2, 5.6), v3(-16.4, 1.7, 2.8), v3(-20.1, 1.2, 5.8), 42]
+    }, () => U.say([{ who: 'hero', face: 'angry', text: 'Furniture.' }], () => echoEnd(done)));
   }
 
   /* ---------- Nell, after: the end of Saturday's work ---------- */
@@ -7254,12 +7364,19 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
       flag('debrief'); S.done = true; endCard();
     });
   }
+  /* the numbers at the end of a day, two to a row so the card fits a phone held sideways */
+  function stats(html) {
+    const cells = []; html.replace(/<tr><td>(.*?)<\/td><td>(.*?)<\/td><\/tr>/g, (m, a, b) => { cells.push([a, b]); return ''; });
+    let out = '<table class="two">'; for (let i = 0; i < cells.length; i += 2) out += '<tr>' + [cells[i], cells[i + 1]].map(c => c ? '<td>' + c[0] + '</td><td>' + c[1] + '</td>' : '<td></td><td></td>').join('') + '</tr>';
+    return out + '</table>';
+  }
   function endCard() {
     const st = pl.stats, side = [F.rosa_done, F.tommy_done].filter(Boolean).length, ious = IOUS.filter((q, j) => F['iou_' + j]).length;
     U.openMenu('<div class="card"><div class="tag">PART TWO &middot; THE LONG NIGHT</div><h2 style="margin-top:8px">END OF SATURDAY</h2><p>Sixty crates in a crypt. Sixty-one names on a list. Sunday is next.</p>' +
-      '<table><tr><td>TIME</td><td>' + Math.floor(S.time / 60) + ' min ' + ('0' + Math.floor(S.time % 60)).slice(-2) + ' s</td></tr><tr><td>PATH</td><td>' + SC.PATHS[pl.path].name + '</td></tr>' +
+      stats('<tr><td>TIME</td><td>' + Math.floor(S.time / 60) + ' min ' + ('0' + Math.floor(S.time % 60)).slice(-2) + ' s</td></tr><tr><td>PATH</td><td>' + SC.PATHS[pl.path].name + '</td></tr>' +
       '<tr><td>THE WORD</td><td>' + (F.paid ? 'Bought from Ida' : 'Overheard from Tommy') + '</td></tr><tr><td>WHAT YOU KNOW</td><td>' + pl.echoes + ' of ' + SAT_CLUES + '</td></tr>' +
-      '<tr><td>SIDE JOBS</td><td>' + side + ' of 2</td></tr><tr><td>IOUS</td><td>' + ious + ' of ' + IOUS.length + '</td></tr><tr><td>HOLLOWS PUT DOWN</td><td>' + st.kills + '</td></tr><tr><td>CHALLENGE</td><td>' + SC.diff().name + '</td></tr></table>' +
+      '<tr><td>SIDE JOBS</td><td>' + side + ' of 2</td></tr><tr><td>IOUS</td><td>' + ious + ' of ' + IOUS.length + '</td></tr><tr><td>HOLLOWS PUT DOWN</td><td>' + st.kills + '</td></tr>' + '<tr><td>FINISHERS</td><td>' + st.finishers + '</td></tr><tr><td>LATE DODGES</td><td>' + st.perfect + ' (' + st.counters + ' countered)</td></tr><tr><td>DEDUCTIONS</td><td>' + S.dedCount() + ' of ' + DEDS.length + '</td></tr><tr><td>SECOND CHANCES USED</td><td>' + st.chances + '</td></tr>' +
+      '<tr><td>CHALLENGE</td><td>' + SC.diff().name + '</td></tr>') +
       '<p class="sub">Sunday: the lock, the bridge, and Mercy\'s book. Or keep walking Canal Street tonight and finish what\'s left; Nell will start Sunday when you\'re ready.</p>' +
       '<div class="row"><div class="mbtn y" data-go="n">ON TO SUNDAY</div><div class="mbtn s" data-go="k">KEEP WALKING</div><div class="mbtn s" data-go="t">TITLE</div></div></div>',
       { n: () => { U.closeMenu(); sunday(); }, k: () => { U.closeMenu(); pl.control = true; objective(); }, t: () => { U.closeMenu(); S.title(); } });
@@ -7278,7 +7395,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
         U.page({ cols: '1.35fr 1fr', rows: '1fr', panels: [
           { img: a, area: '1 / 1 / 2 / 2', cap: 'SUNDAY. 9:10 PM. CANAL STREET.', cap2: 'The rain had stopped. The canal made its own weather instead, a mist that came up off the water and stood around the lamps like it was waiting to be asked in.' },
           { img: b, area: '1 / 2 / 2 / 3', cap: 'The chapel was dark. No line, no hymn.', cap2: 'Mother Mercy had moved her congregation down to the water. Lock 4, ten-fifty. Sixty-one names.', cap2Cls: 'w' }] }, n); },
-      n => { scene(false); U.chapter(2, 'THE LOCK'); save(); after(2.6, () => U.radio([
+      n => { scene(false); chapter(3); save(); after(2.6, () => U.radio([
         { who: 'nell', text: 'Two things. Walt Hask is in the Owl Diner on the south bank, and he hasn\'t been off his stool since six.' },
         { who: 'nell', text: 'And the man who works the lift bridge eats there too. Pruitt. He tips in nickels.' },
         { who: 'hero', text: 'The lock and the bridge. Either one keeps that barge in the cut.' },
@@ -7419,10 +7536,11 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
       n => { scene(false); flag('hask_done'); jobDone(); n(); }]);
   }
   function searchCabin() {
-    if (F.c_envelopes) { U.say([{ who: 'cap', text: 'The drawer was empty. The envelopes were in my pocket.' }]); return; }
+    pl.control = false;
+    if (F.c_envelopes) { U.say([{ who: 'cap', text: 'The drawer was empty. The envelopes were in my pocket.' }], () => { pl.control = true; }); return; }
     U.say([{ who: 'cap', text: 'The cabin was off the latch. A coat, a thermos, a radio talking to nobody about the weather.' },
       { who: 'cap', text: 'In the drawer under the levers, a stack of brown envelopes, slit neatly along the top. LONG NIGHT HOLDINGS. On the top one, in pencil: 11:20. WITH THANKS.' },
-      { who: 'hero', face: 'angry', text: 'Furniture, they\'ll have told him. Nobody gets hurt by a bridge.' }], () => { know('envelopes'); F.proof = 1; save(); objective(); });
+      { who: 'hero', face: 'angry', text: 'Furniture, they\'ll have told him. Nobody gets hurt by a bridge.' }], () => echoCabin(() => { pl.control = true; know('envelopes'); F.proof = 1; save(); objective(); }));
   }
   function talkPruitt() {
     if (F.pruitt_done) { U.say([{ who: 'pruitt', text: 'The bridge stays down. I heard you.' }]); return; }
@@ -7461,7 +7579,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
       { who: 'josie', text: 'Ten-fifty, at Lock 4. The Almoner reads them aboard, and he carries the book. I\'ll be in the line, because if I\'m not, she\'ll know.', choices: [
         { label: '"I\'m getting you out first."', lines: [{ who: 'josie', face: 'hurt', text: 'You\'re getting sixty-one out. I\'m one of them. Don\'t make me special, Dez. That\'s how they find you.' }].concat(end) },
         { label: '"And what do I do?"', lines: [{ who: 'josie', face: 'smirk', text: 'Don\'t wave.' }].concat(end) }] }], () => {
-      if (josieP) josieP.on = false; flag('josie_done'); know('deed'); know('loading'); pl.control = true; U.chapter(3, 'THE LOADING');
+      if (josieP) josieP.on = false; flag('josie_done'); know('deed'); know('loading'); pl.control = true; chapter(4);
       if (!(F.hask_done && F.pruitt_done)) after(3.5, () => U.toast(F.hask_done ? 'THE BRIDGE IS STILL BOUGHT. *PRUITT, IF YOU WANT AN EASIER NIGHT.*' : 'THE LOCK IS STILL OPEN. *HASK, IF YOU WANT AN EASIER NIGHT.*', 4.5));
     });
   }
@@ -7506,11 +7624,12 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
   }
   function startLockFight() {
     if (F.e_lock || S.enc) return;
-    const all = [[['usher', 22, -14.6], ['hollow', 18, -8], ['hollow', 26.4, -8.6], ['knifer', 30, -13.4]],
-      [['usher', 12.6, -14.4], ['bruiser', 28.6, -10.4], ['hollow', 16, -12.4], ['knifer', 24, -6.4]],
-      [['usher', 34, -14.2], ['usher', 19, -6.2], ['hollow', 30, -7.2], ['hollow', 14, -9.4], ['caller', 36.4, -7.6]]];
+    // the bank between the road and the lock beams: nobody fights from the pockets between the beams
+    const all = [[['usher', 22, -14.6], ['hollow', 18, -10.2], ['hollow', 26.4, -10.4], ['knifer', 30, -13.4]],
+      [['usher', 12.6, -14.4], ['bruiser', 28.6, -10.4], ['hollow', 13.4, -12.4], ['knifer', 24, -11]],
+      [['usher', 34, -14.2], ['usher', 19, -10.6], ['hollow', 30, -11], ['hollow', 14, -10.2], ['caller', 36.4, -11]]];
     const n = 3 - (F.hask_done ? 1 : 0) - (F.pruitt_done ? 1 : 0);
-    ENC.lock = { id: 'lock', arena: [-1, -16, 40, -4.8], floor: 0, waves: n >= 3 ? all : n === 2 ? [all[0], all[2]] : [all[2]] };
+    ENC.lock = { id: 'lock', arena: [-1, -16, 40, -8.8], floor: 0, waves: n >= 3 ? all : n === 2 ? [all[0], all[2]] : [all[2]] };
     U.toast('THE LINE BROKE. *MERCY\'S MEN, OUT OF THE MIST.*', 3); SC.audio.sfx('alert'); startEnc('lock');
     if (F.rosa_done) after(9, () => { if (!S.enc) return; here(() => { const ro = person('rosa', 36.6, 0, -15.0, -2.4, t => P.talk(t), { solid: false }); U.barks([{ text: 'NOT MY ABE, YOU DON\'T!', who: { pos: v3(ro.x, 0, ro.z), h: 1.6 }, dur: 2.4 }]); }); });
     if (F.hask_ok) after(16, () => { if (S.enc) U.barks([{ text: 'THAT\'S MY LOCK, YOU DEVILS!', who: { pos: v3(35, 0, -15.6), h: 1.8 }, dur: 2.4 }]); });
@@ -7534,8 +7653,8 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     run([0.8, n => U.say(lines, n), n => {
       FX.ink(v3(m.x, m.y, m.z), 6, 1.2); m.on = false; scene(false); pl.setState('idle');
       const e = SC.spawnEnemy('mercy', 2.6, 0, -12.6, null); e.cool = 1.4;
-      ENC.mercy = { id: 'mercy', boss: true, arena: [-1, -16, 40, -4.8], floor: 0, waves: [[]], wave: 0, wait: 0 }; e.enc = ENC.mercy; S.enc = ENC.mercy; S.mercyE = e; S.duel = {};
-      U.boss(e, 'MOTHER MERCY'); objective(); n(); }]);
+      ENC.mercy = { id: 'mercy', boss: true, arena: [-1, -16, 40, -8.8], floor: 0, waves: [[]], wave: 0, wait: 0 }; e.enc = ENC.mercy; S.enc = ENC.mercy; S.mercyE = e; S.duel = {};
+      U.boss(e, 'MOTHER MERCY'); objective(); chapter(5, 0.2); n(); }]);
   }
   function mercyDown(e) {
     if (F.mercy) return;
@@ -7604,16 +7723,84 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     const st = pl.stats, side = [F.rosa_done, F.tommy_done].filter(Boolean).length, ious = IOUS.filter((q, j) => F['iou_' + j]).length;
     U.openMenu('<div class="card"><div class="tag">PART TWO &middot; THE LONG NIGHT</div><h2 style="margin-top:8px">END OF PART TWO</h2><p>' +
       (F.burned ? 'Mother Mercy\'s book burned green. Sixty-one people belong to nobody. Mr. Tally\'s account: in arrears.' : 'Mother Mercy\'s book went under Mr. Tally\'s arm. Your account stays open, in good standing. The sixty-one went home anyway, for now.') + '</p>' +
-      '<table><tr><td>TIME</td><td>' + Math.floor(S.time / 60) + ' min ' + ('0' + Math.floor(S.time % 60)).slice(-2) + ' s</td></tr><tr><td>PATH</td><td>' + SC.PATHS[pl.path].name + '</td></tr>' +
+      stats('<tr><td>TIME</td><td>' + Math.floor(S.time / 60) + ' min ' + ('0' + Math.floor(S.time % 60)).slice(-2) + ' s</td></tr><tr><td>PATH</td><td>' + SC.PATHS[pl.path].name + '</td></tr>' +
       '<tr><td>THE SHEPHERD</td><td>' + (F.hask_done && F.pruitt_done ? 'Aground, and the bridge down' : F.hask_done ? 'Aground in the mud' : 'Kept in by the bridge') + '</td></tr>' +
       '<tr><td>THE ALMONER</td><td>' + (F.almoner_caught ? 'Caught' : 'Tripped by Josie') + '</td></tr><tr><td>THE BOOK</td><td>' + (F.burned ? 'Burned' : 'Given to Mr. Tally') + '</td></tr>' +
       '<tr><td>WHAT YOU KNOW</td><td>' + pl.echoes + ' of ' + CLUES.length + '</td></tr><tr><td>SATURDAY\'S PROMISES</td><td>' + side + ' of 2 kept</td></tr><tr><td>IOUS</td><td>' + ious + ' of ' + IOUS.length + '</td></tr>' +
-      '<tr><td>HOLLOWS PUT DOWN</td><td>' + st.kills + '</td></tr><tr><td>CHALLENGE</td><td>' + SC.diff().name + '</td></tr></table>' +
+      '<tr><td>HOLLOWS PUT DOWN</td><td>' + st.kills + '</td></tr>' + '<tr><td>FINISHERS</td><td>' + st.finishers + '</td></tr><tr><td>LATE DODGES</td><td>' + st.perfect + ' (' + st.counters + ' countered)</td></tr><tr><td>DEDUCTIONS</td><td>' + S.dedCount() + ' of ' + DEDS.length + '</td></tr><tr><td>SECOND CHANCES USED</td><td>' + st.chances + '</td></tr>' +
+      '<tr><td>CHALLENGE</td><td>' + SC.diff().name + '</td></tr>') +
       '<p class="sub">Part Three: whoever Mr. Tally works for. You can keep walking Canal Street.</p>' +
       '<div class="row"><div class="mbtn y" data-go="k">KEEP WALKING</div><div class="mbtn s" data-go="t">TITLE</div></div></div>',
       { k: () => { U.closeMenu(); pl.control = true; S.go('canal', 'cross'); }, t: () => { U.closeMenu(); S.title(); } });
     U.freeze = true;
   }
+
+  /* ---------- stuck on the same thing for a while: a nudge on the radio, once per objective ---------- */
+  const HINTS = {
+    'DAWN. THE LEDGER WAS DUE.': [{ who: 'hero', text: 'Mr. Tally likes a view. The edge of the roof, over the river.' }],
+    'NELL\'S AT THE COFFEE STALL UNDER THE EL': [{ who: 'nell', text: 'Under the tracks, Dez. This side of the water, west of you. The stall with the red roof and the terrible coffee.' }],
+    'THE PARCEL GOES TO THE CHAPEL. TRY THE FRONT DOOR.': [{ who: 'nell', text: 'The chapel\'s across the water. Over the lift bridge at the west end, then along the far bank to the steps.' }],
+    'ROUND THE SIDE: THROUGH THE ARCHES TO BELL LANE': [{ who: 'hero', text: 'The arches under the el, west of the chapel. Straight through the market and out the far end into Bell Lane.' }],
+    'THE DOOR WANTS A WORD. SOMEBODY IN THE MARKET SELLS EVERYTHING.': [{ who: 'nell', text: 'Ida Krupa. The pawn booth halfway down the market, on the right. If it can be sold, Ida has it.' }],
+    'THE ROURKE BOY, AT THE BAKERY. FOLLOW HIM TO THE DOOR.': [{ who: 'hero', text: 'The bakery, just inside the south arch. Let him get well ahead. When he stops and turns round, I stop too.' }],
+    'BELL LANE. GIVE BROTHER COLE THE WORD.': [{ who: 'hero', text: 'Out the north end of the market. The vestry door is on the right, under the lamp.' }],
+    'THE VESTRY. DELIVER THE PARCEL.': [{ who: 'hero', text: 'The Almoner\'s desk, by the lamp, near the door I came in.' }],
+    'THE CRYPT. COUNT THEM.': [{ who: 'hero', text: 'Down the stairs behind the gate. The crates are at the far end, in rows.' }],
+    'THE PAPER NAILED TO THE POST': [{ who: 'hero', text: 'A wooden post in front of the crates, with a sheet of paper on it.' }],
+    'THE TIN BOX ON THE TABLE': [{ who: 'hero', text: 'A trestle table against the wall at the near end, by the stairs. A tin box on it.' }],
+    'OUT. BACK TO NELL AT THE COFFEE STALL.': [{ who: 'hero', text: 'The coal chute, in the far corner of the crypt. It comes out in Bell Lane.' }],
+    'HASK. THE OWL DINER, AT THE COUNTER.': [{ who: 'nell', text: 'The Owl Diner, south bank, west end, under the big orange sign. Hask is the one on the stool who looks like a wet Sunday.' }],
+    'THE PADDLE KEY: BEHIND THE LOCKHOUSE DOOR': [{ who: 'hero', text: 'The lock-keeper\'s house is at the east end of the north bank, past the lock.' }],
+    'LOCK 4: WIND THE PADDLES': [{ who: 'hero', text: 'The iron gear by the lock, on either bank, between the two pairs of gates.' }],
+    'THE BRIDGE MAN EATS AT THE OWL DINER': [{ who: 'nell', text: 'Pruitt sits in a booth, not at the counter. He likes to see the door.' }],
+    'PROOF OF THE ARRANGEMENT: THE BRIDGE CABIN': [{ who: 'hero', text: 'His cabin is the green hut by the lift bridge, south bank, under the el. He\'s in the diner. It\'s empty.' }],
+    'BACK TO PRUITT, WITH THE PROOF': [{ who: 'hero', text: 'Back to the diner. The booth on the right, under the wall lamp.' }],
+    'THE OWL DINER. THE BACK BOOTH.': [{ who: 'nell', text: 'The back booth is the one in the far corner, Dez. Where you\'d sit if you didn\'t want to be seen.' }],
+    'LOCK 4. TEN-FIFTY. THE LOADING.': [{ who: 'nell', text: 'They\'re lining up on the north bank by the barge. Walk up to the line, Dez. I\'m right behind you. Metaphorically.' }]
+  };
+  function hints(rdt) {
+    if (!SC.tipsOn() || !pl.control || S.enc || S.scene || U.blocking() || U.menuOpen || SC.state !== 'play') return;
+    S.objT = (S.objT || 0) + rdt; const key = S.lastObj;
+    if (S.objT > 75 && HINTS[key] && !F['hint_' + key]) { F['hint_' + key] = 1; U.radio(HINTS[key]); S.objT = 0; }
+  }
+  /* ---------- a player who never played Part One: first steps, the notebook, a fight ---------- */
+  const CO = {
+    move: { n: 'FIRST STEPS 1 / 3', touch: 'LEFT THUMB: *MOVE*', keys: '*{move}*: MOVE', btn: 'stick' },
+    look: { n: 'FIRST STEPS 2 / 3', touch: 'DRAG THE RIGHT SIDE OF THE SCREEN: *TURN THE CAMERA*', keys: '*DRAG THE MOUSE* OR USE THE *ARROW KEYS*: TURN THE CAMERA', pad: '*RIGHT STICK*: TURN THE CAMERA', drag: true },
+    talk: { n: 'FIRST STEPS 3 / 3', touch: 'WALK UP TO SOMEBODY AND TAP *TALK*. A *?* MEANS THEY HAVE SOMETHING FOR YOU.', keys: 'WALK UP TO SOMEBODY AND PRESS *{interact}*. A *?* MEANS THEY HAVE SOMETHING FOR YOU.', btn: 'bI' },
+    combo: { n: 'THE FIGHT 1 / 2', touch: 'TAP *ATTACK* THREE TIMES IN A ROW: A *COMBO*. *DODGE* WHEN ONE WINDS UP.', keys: '*{attack}* THREE TIMES IN A ROW: A *COMBO*. *{dodge}* WHEN ONE WINDS UP.', btn: 'bA' },
+    power: { n: 'THE FIGHT 2 / 2', touch: 'NOW YOUR POWER: TAP THE *COLOURED BUTTON*.', keys: 'NOW YOUR POWER: PRESS *{power}*.', btn: 'bP' }
+  };
+  const co = { step: null, t: 0 };
+  function coach(step) { co.step = step; co.t = 0; co.yaw = cam.yaw; co.turn = 0; co.from = pl.pos.clone(); co.base = Object.assign({}, pl.stats); U.coach(step ? CO[step] : null); }
+  function coachUpdate(rdt) {
+    if (!co.step) {
+      if (F.carried || !SC.tipsOn() || SC.state !== 'play') return;
+      if (S.enc && S.enc.id === 'crypt' && !F.co_fight && pl.control) { F.co_fight = 1; coach('combo'); }
+      return;
+    }
+    if (!SC.tipsOn()) { coach(null); return; }
+    if (!pl.control || U.blocking() || cam.mode !== 'follow') return;
+    co.t += rdt; const st = pl.stats;
+    if (co.step === 'move' && (pl.pos.distanceTo(co.from) > 3 || co.t > 20)) coach('look');
+    else if (co.step === 'look') { co.turn += Math.abs(SC.angDiff(co.yaw, cam.yaw)); co.yaw = cam.yaw; if (co.turn > 1.0 || co.t > 20) coach(S.dawn ? null : 'talk'); }
+    else if (co.step === 'talk' && (F.met_nell || co.t > 30)) coach(null);
+    else if (co.step === 'combo' && ((st.combos || 0) > (co.base.combos || 0) || co.t > 14 || !S.enc)) { if (S.enc) { if (pl.meter < pl.cost()) pl.meter = pl.cost(); coach('power'); } else coach(null); }
+    else if (co.step === 'power' && ((st.powers || 0) > (co.base.powers || 0) || co.t > 12 || !S.enc)) coach(null);
+  }
+  /* the first time a piece of the screen matters, point at it */
+  function callouts() {
+    if (!SC.tipsOn() || !pl.control || U.blocking() || U.menuOpen || cam.mode !== 'follow' || co.step || S.enc || S.scene || SC.state !== 'play') return;
+    const once = (k, id, text) => { if (F['cl_' + k]) return false; F['cl_' + k] = 1; U.callout(id, text); return true; };
+    if (F.notebook && once('notes', 'caseBtn', 'THE *NOTEBOOK*: YOUR JOBS, AND WHAT YOU KNOW.')) return;
+    if (F.met_nell && once('obj', 'obj', 'WHAT TO DO NEXT. THE *DIAMOND* ON SCREEN POINTS THE WAY, EVEN TO THE NEXT DOORWAY.')) return;
+    if (pl.hp < pl.maxHp() * 0.65 && once('chance', 'tagCh', 'YOUR *SECOND CHANCE*: GO DOWN ONCE AND YOU GET BACK UP. A MARK GIVES IT BACK.')) return;
+    if (pl.scrip > 0 && F.met_nell && once('scrip', 'tagSc', '*SCRIP*. SPEND IT WITH MR. TALLY AT THE MARKS.')) return;
+    if (F.v_market && once('pause', 'pause', '*PAUSE*: THE MAP OF CANAL STREET, HOW TO PLAY, SETTINGS.')) return;
+  }
+  /* Dez, out loud, in a fight */
+  const BARKS = { finish: ['PAID IN FULL.', 'SIGNED FOR.', 'RETURN TO SENDER.', 'NO TIP NECESSARY.', 'THAT\'S THE HYMN OVER.'], second: ['NOPE. STILL NOT TONIGHT.'], lantern: ['LIGHTS OUT.', 'AND STAY DOWN.'] };
+  function bark(id, chance) { if (chance !== undefined && Math.random() > chance) return; const l = BARKS[id]; U.bark(l[(Math.random() * l.length) | 0]); }
 
   /* ---------- set up, the title, new game, load ---------- */
   S.pauseNote = () => F.sunday ? ['THE LOCK: ' + (F.hask_done ? 'RUN DOWN' : F.key ? 'KEY IN HAND' : F.hask_ok ? 'HASK SAYS YES' : 'HASK AT THE DINER'), 'THE BRIDGE: ' + (F.pruitt_done ? 'STAYS DOWN' : F.proof ? 'PROOF IN HAND' : 'PRUITT AT THE DINER')].join(' &middot; ') : [F.rosa_met ? 'ABE\'S HAT: ' + (F.rosa_done ? 'RETURNED' : F.hat ? 'TAKE IT TO ROSA' : 'IN THE CHAPEL') : '', F.list ? 'TOMMY: ' + (F.tommy_done ? 'GONE HOME' : 'AT THE BAKERY') : ''].filter(Boolean).join(' &middot; ');
@@ -7623,13 +7810,15 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     W.dyn0 = true;
     SC.on('dead', () => after(1.7, () => U.dead(S.load)));
     SC.on('dazed', () => { if (!F.tutFinish) { F.tutFinish = 1; U.toast('WIDE OPEN. GET CLOSE AND HIT *INTERACT* TO FINISH IT.', 4); } });
-    SC.on('secondchance', () => after(1.4, () => U.toast('*SECOND CHANCE* SPENT. A CROSSING GIVES IT BACK.', 3.5)));
+    SC.on('secondchance', () => { after(1.0, () => bark('second')); after(1.4, () => U.toast('*SECOND CHANCE* SPENT. A MARK GIVES IT BACK.', 3.5)); });
+    SC.on('finisherEnd', e => { if (!e.K.boss) bark('finish', 0.5); });
+    SC.on('kill', e => { if (e.K.usher && !e.wasFinished) after(0.4, () => bark('lantern', 0.6)); });
     // Sunday: the Almoner with the book, and Mother Mercy
     SC.on('caught', r => { if (r.kind === 'almoner' && S.chase === r) bookTaken(r, true); });
     SC.on('escaped', r => { if (r.kind === 'almoner' && S.chase === r) bookTaken(null, false); });
     SC.on('finisherEnd', e => { if (e.kind === 'mercy') mercyDown(e); });
     SC.on('bossPhase', e => { if (e.kind !== 'mercy' || !S.enc) return;
-      [['hollow', 6, -14.2], ['hollow', 20, -14.6], ['usher', 13, -5.6]].forEach(k => SC.spawnEnemy(k[0], k[1], 0, k[2], S.enc));
+      [['hollow', 6, -14.2], ['hollow', 22, -14.6], ['usher', 13, -10]].forEach(k => SC.spawnEnemy(k[0], k[1], 0, k[2], S.enc));
       after(1.4, () => U.barks([{ text: 'UP, MY LAMBS. UP.', who: e, dur: 2.2 }, { text: 'LET THEM SLEEP.', dur: 2.2 }])); });
     SC.on('bossTick', e => { if (e.kind !== 'mercy' || !S.duel) return;
       if (!S.duel.low && e.hp < e.maxHp * 0.25 && e.hp > 0) { S.duel.low = 1; U.barks([{ text: 'I KEPT THEIR FEAR FOR THEM. WHO KEEPS IT NOW?', who: e, dur: 2.4 }, { text: 'THEY DO.', dur: 2 }]); } });
@@ -7646,7 +7835,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
   };
   function reset() {
     timers.length = 0; SC.clearEnemies(); S.enc = null; S.scene = false; S.dawn = false; S.done = false; S.tail = null; S.tp = null; S.music = null; S.moving = false; S.fin = null; S.chase = null; S.hk = null;
-    Object.keys(pl.stats).forEach(k => { pl.stats[k] = 0; }); U.boss(null); cam.lock = null; SC.combat.passive = false; U.radioStop && U.radioStop();
+    Object.keys(pl.stats).forEach(k => { pl.stats[k] = 0; }); U.boss(null); SC.echo.stop(); coach(null); cam.lock = null; SC.combat.passive = false; U.radioStop && U.radioStop();
   }
   S.newGame = function () {
     reset(); Object.keys(SC.up).forEach(k => { SC.up[k] = 0; });
@@ -7667,7 +7856,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     G.setTime(F.sunday ? 'sunday' : 'night'); enter(S.cp.area, S.cp.at); pl.control = true; U.showHud(true); SC.emit('letterbox', false);
     pl.model.setSatchel(!!F.met_nell && !F.opened);
     if (F.sunday && (F.hask_done || F.pruitt_done)) F.josie_note = 1;
-    if (F.sunday && !F.ending) after(0.8, () => U.chapter(F.josie_done ? 3 : 2, F.josie_done ? 'THE LOADING' : 'THE LOCK')); document.getElementById('toast').classList.remove('on');
+    if (F.sunday && !F.ending) after(0.8, () => U.chapter(F.josie_done ? 4 : 3, CHAPTERS[F.josie_done ? 4 : 3])); document.getElementById('toast').classList.remove('on');
     if (W.areaId === 'chapel' && !F.e_crypt) S.music = F.list ? null : 'hymn';
     objective();
   };
@@ -7677,12 +7866,12 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     for (let i = timers.length - 1; i >= 0; i--) { timers[i].t -= rdt; if (timers[i].t <= 0) { const f = timers[i].fn; timers.splice(i, 1); f(); } }
     if (SC.state !== 'play') return;
     if (pl.control) S.time += rdt;
-    updateEnc(dt); exits();
+    SC.echo.update(dt); updateEnc(dt); exits(); coachUpdate(rdt); hints(rdt);
     // the music: the hymn through the vestry wall, a warmer street in the market
     if (W.areaId === 'chapel') S.music = !F.list && !F.e_crypt && !S.enc && !F.sunday ? 'hymn' : null; else if (W.areaId === 'market') S.music = pl.pos.z > -58.4 ? 'bar' : null; else if (W.areaId === 'diner') S.music = 'bar'; else S.music = null;
     if (F.sunday) sundayTick(dt);
     if (W.areaId === 'chapel' && F.list && !F.e_crypt && !S.enc && pl.pos.y < 1 && pl.onGround && pl.control && !U.blocking() && !S.armed) { S.armed = true; after(1.5, () => { S.armed = false; if (!F.e_crypt && !S.enc && W.areaId === 'chapel' && pl.pos.y < 1) startEnc('crypt'); }); }
-    S.ot = (S.ot || 0) + rdt; if (S.ot > 0.5) { S.ot = 0; if (!S.scene && !U.blocking()) objective(); }
+    S.ot = (S.ot || 0) + rdt; if (S.ot > 0.5) { S.ot = 0; if (!S.scene && !U.blocking()) objective(); callouts(); }
   };
 })();
 'use strict';

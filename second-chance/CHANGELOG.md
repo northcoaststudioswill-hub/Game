@@ -1,5 +1,27 @@
 # Second Chance: changelog
 
+## v0.13.0 (Nov 28 2026): Part Two brought up to Part One's finish
+
+Part Two had the story but not the finish Part One has. Now it does.
+
+- **What I know is a pin-board again.** The notebook's second page is a case board like Part One's: every clue
+  is a card with a picture (the parcel, Josie's note, the shipping order, the list with her name written in red,
+  the crates, the hats, the envelopes, the faces). Pin two that belong together: four deductions and five extra
+  ones, +10 scrip each, with string between the cards. A nudge tells you when two things are ready to pin.
+- **Echoes in Part Two.** Two places remember, as the alley and the office did in Part One: in the crypt, Mother
+  Mercy writing Josie's name onto the list herself ("Put her at the end of the line, where I can watch her walk"),
+  and on Sunday, the bridge cabin the night before, an usher handing Pruitt his envelope.
+- **Nudges when stuck.** Stay on the same objective for a while and Nell or Dez says where to go, once, for every
+  step of Saturday and Sunday (as in Part One; off with tips).
+- **Coaching for a new player.** Starting with Part Two, without Part One behind you: first steps on the roof
+  (move, look), how to talk to people, and the basics of the fight in the crypt. Callouts point at the notebook,
+  the objective, your second chance, scrip and the pause menu the first time each matters.
+- **The mark sharpens.** Four things known raises your power to its second rank, as three clues do in Part One.
+- **Dez talks in a fight again:** finishers, a lantern put out, a second chance spent.
+- **Five chapters:** By Hand, The Hymn, The Lock, The Loading, Foreclosure.
+- **The end cards** show the fight numbers Part One does (finishers, late dodges, deductions, second chances), set
+  two to a row so they fit a phone held sideways.
+
 ## v0.12.0 (Nov 28 2026): Part Two, Sunday, and the end of The Long Night
 
 Part Two is finished: Saturday now goes on into Sunday, and Sunday ends the part.
