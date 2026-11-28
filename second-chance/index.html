@@ -52,6 +52,44 @@ html,body{margin:0;height:100%;background:var(--ink);overflow:hidden;overscroll-
 #placeCap{position:absolute;left:50%;top:calc(15vh + var(--st));translate:-50% 0;background:var(--ink);color:var(--yel);border:3px solid var(--yel);padding:3px 16px 4px;font:italic 900 clamp(14px,4.4vh,22px) var(--sfx);
   letter-spacing:2px;transform:skewX(-10deg);opacity:0;pointer-events:none;white-space:nowrap;z-index:5}
 #placeCap.on{animation:place 2.6s ease-out}
+#coach{position:absolute;left:50%;bottom:calc(21vh + var(--sb));translate:-50% 0;max-width:min(60vw,520px);background:var(--yel);border:4px solid var(--ink);box-shadow:5px 5px 0 var(--ink);
+  padding:5px 14px 7px;font:700 clamp(12px,3.4vh,17px)/1.25 var(--hand);text-transform:uppercase;text-align:center;opacity:0;transition:opacity .25s;pointer-events:none;z-index:6;transform:rotate(-1deg)}
+#coach small{display:block;font:italic 900 clamp(9px,2.4vh,12px) var(--sfx);letter-spacing:2px;color:#c22a2a}
+#coach.on{opacity:1}
+#coach.mute,#callout.mute{visibility:hidden}
+.btn.coach{animation:coachRing .9s infinite}
+#stick.coach{opacity:1;border-color:var(--yel);animation:coachRing .9s infinite}
+@keyframes coachRing{0%{box-shadow:4px 5px 0 var(--ink),0 0 0 0 rgba(255,225,74,.95)}100%{box-shadow:4px 5px 0 var(--ink),0 0 0 18px rgba(255,225,74,0)}}
+#dragHint{position:absolute;right:28%;top:44%;opacity:0;pointer-events:none;font:italic 900 14px var(--sfx);color:var(--paper);-webkit-text-stroke:4px var(--ink);paint-order:stroke fill;text-align:center}
+#dragHint i{display:block;width:70px;height:28px;margin:0 auto 4px;border:4px solid var(--paper);border-radius:14px;position:relative;box-shadow:0 0 0 3px var(--ink)}
+#dragHint i::after{content:"";position:absolute;top:2px;left:4px;width:16px;height:16px;border-radius:50%;background:var(--yel);border:2px solid var(--ink);animation:drag 1.2s ease-in-out infinite alternate}
+@keyframes drag{to{left:44px}}
+#dragHint.on{opacity:1}
+#callout{position:absolute;translate:-50% 0;max-width:240px;background:var(--paper);border:3px solid var(--ink);box-shadow:4px 4px 0 var(--ink);padding:4px 10px;font:700 clamp(10px,2.7vh,13px)/1.25 var(--hand);
+  text-transform:uppercase;text-align:center;opacity:0;transition:opacity .2s;pointer-events:none;z-index:7;--ax:0px}
+#callout::before{content:"";position:absolute;left:calc(50% + var(--ax));top:-12px;margin-left:-9px;border:9px solid transparent;border-bottom:11px solid var(--ink);border-top:0}
+#callout.up{translate:-50% -100%}
+#callout.up::before{top:auto;bottom:-12px;border-bottom:0;border-top:11px solid var(--ink)}
+#callout.on{opacity:1}
+.card.newrun{max-width:min(94vw,560px)}
+.newrun .choice{display:block;text-align:left;min-width:0;width:100%;margin-top:7px;padding:5px 14px}
+.newrun .choice b{display:block;font:italic 900 clamp(14px,4vh,20px) var(--sfx);letter-spacing:1px}
+.newrun .choice small{display:block;font:700 clamp(9px,2.5vh,12px)/1.2 var(--hand);text-transform:uppercase;letter-spacing:0;font-style:normal}
+.newrun .tips{width:100%;min-width:0;margin-top:10px;background:#c9cbd6}
+.newrun .tips.on{background:#bfe9ff}
+.newrun .row{display:flex;gap:10px;justify-content:center}
+.newrun .row .mbtn{min-width:min(36vw,170px)}
+.card.howto{max-width:min(97vw,980px);padding:8px 14px 12px}
+.howto h2{margin:0 0 6px;font-size:clamp(18px,5vh,30px)}
+.howto .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;text-align:left}
+.howto .hp{background:#fff;border:3px solid var(--ink);padding:5px 8px;box-shadow:3px 3px 0 var(--ink)}
+.howto h4{margin:0 0 3px;font:italic 900 clamp(11px,3vh,15px) var(--sfx);color:#c22a2a;letter-spacing:.5px}
+.howto .keys{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:3px}
+.howto kbd,.howto .mini{font:italic 900 clamp(9px,2.3vh,11px) var(--sfx);background:var(--ink);color:var(--yel);padding:1px 6px;letter-spacing:.5px}
+.howto .mini.red{background:#ff3b30;color:#fff}.howto .mini.org{background:#ff5a1f;color:var(--ink)}.howto .mini.yel{background:var(--yel);color:var(--ink);border:2px solid var(--ink)}
+.howto .mini.dia{background:var(--yel);color:var(--ink)}.howto .mini.brn{background:#c9a063;color:var(--ink)}
+.howto p{margin:0;font:700 clamp(9px,2.4vh,12px)/1.25 var(--hand);text-transform:uppercase}
+@media (orientation:portrait){.howto .grid{grid-template-columns:1fr 1fr}}
 @keyframes place{0%{opacity:0;translate:-50% -10px}15%{opacity:1;translate:-50% 0}80%{opacity:1}100%{opacity:0}}
 .card.mapcard{max-width:min(97vw,980px);padding:8px 12px 12px}
 .mapcard h2{margin:0 0 4px;font-size:clamp(18px,5vh,30px)}
@@ -279,6 +317,9 @@ html,body{margin:0;height:100%;background:var(--ink);overflow:hidden;overscroll-
   <div id="bark"></div>
   <div id="chapter"></div>
   <div id="placeCap"></div>
+  <div id="coach"></div>
+  <div id="callout"></div>
+  <div id="dragHint"><i></i><span>DRAG</span></div>
   <div id="page" class="hide"></div>
   <div id="menu" class="hide"></div>
   <div id="rotate">TURN YOUR PHONE SIDEWAYS &middot; TAP TO HIDE</div>
@@ -294,7 +335,7 @@ html,body{margin:0;height:100%;background:var(--ink);overflow:hidden;overscroll-
 <script>
 'use strict';
 /* SECOND CHANCE - core: namespace, maths, tunables. */
-const SC = window.SC = { V: '0.6.0' };
+const SC = window.SC = { V: '0.7.0' };
 
 SC.clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 SC.lerp = (a, b, t) => a + (b - a) * t;
@@ -360,7 +401,8 @@ SC.DIFF = {
   hard: { name: 'HARD', hurt: 1.4, hp: 1.25, tokens: 3 }
 };
 /* per-device settings, kept apart from the save so a new game does not reset them */
-SC.settings = { diff: 'normal', sound: true, sens: 1, quality: 0 };
+SC.settings = { diff: 'normal', sound: true, sens: 1, quality: 0, tips: true };
+SC.tipsOn = () => SC.settings.tips !== false;
 try { Object.assign(SC.settings, JSON.parse(localStorage.getItem('second-chance-settings') || '{}')); } catch (e) { /* defaults */ }
 SC.saveSettings = () => { try { localStorage.setItem('second-chance-settings', JSON.stringify(SC.settings)); } catch (e) { /* not saved */ } };
 SC.diff = () => SC.DIFF[SC.settings.diff] || SC.DIFF.normal;
@@ -1571,7 +1613,8 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     }
     return best;
   };
-  W.underRoof = (x, y, z) => (x > -32 && x < 6 && z > -20 && z < 6 && y < 8.4) || W.inLethe(x, y, z);
+  W.underRoof = (x, y, z) => (x > -32 && x < 6 && z > -20 && z < 6 && y < 8.4) || W.inLethe(x, y, z) || W.inLoft(x, y, z);
+  W.inLoft = (x, y, z) => x > 22 && x < 31.7 && z > -40 && z < -22.3 && y > 7 && y < 10.9;
   W.inLethe = (x, y, z) => x > -25.2 && x < -3.6 && z > 19 && z < 32 && y < 3.4;
   W.inside = (x, z) => x > -31.4 && x < 5.4 && z > -19.4 && z < 5.4;
 
@@ -1602,6 +1645,24 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
       const near = holes.some(r => X[i] <= r[2] + 0.01 && X[i + 1] >= r[0] - 0.01 && Z[j] <= r[3] + 0.01 && Z[j + 1] >= r[1] - 0.01);
       B('brick', X[i], Z[j], X[i + 1], Z[j + 1], 0, 3.4, base, { outline: near ? 0 : 0.1 });
     }
+  }
+  /* the Meridian: solid up to the top floor, then a room carved out of the top floor, then the roof slab */
+  const MER = { x0: -2, z0: -46, x1: 32, z1: -22, h: 11, fy: 7.6, room: [22, -40, 31.6, -22.4], holes: [[22, -40, 31.6, -22.4], [27.4, -22.4, 28.6, -22], [31.6, -34.2, 32, -31.8]] };
+  function meridian() {
+    const m = MER, col = 0x5a6690, base = 0x3a4468;
+    B('brick', m.x0, m.z0, m.x1, m.z1, 0, 3.4, base, { outline: 0.1, col: false });
+    B('win', m.x0, m.z0, m.x1, m.z1, 3.4, m.fy, col, { snap: true, outline: 0.12, col: false });
+    B('flat', m.x0 - 0.2, m.z0 - 0.2, m.x1 + 0.2, m.z1 + 0.2, 3.3, 3.62, 0x15151f, { outline: 0, col: false });
+    solid(m.x0, m.z0, m.x1, m.z1, 0, m.fy);
+    const u = a => Array.from(new Set(a)).sort((p, q) => p - q), xs = [m.x0, m.x1], zs = [m.z0, m.z1];
+    m.holes.forEach(r => { xs.push(r[0], r[2]); zs.push(r[1], r[3]); });
+    const X = u(xs), Z = u(zs), inside = (r, x, z) => x > r[0] && x < r[2] && z > r[1] && z < r[3];
+    for (let i = 0; i < X.length - 1; i++) for (let j = 0; j < Z.length - 1; j++) {
+      const cx = (X[i] + X[i + 1]) / 2, cz = (Z[j] + Z[j + 1]) / 2; if (m.holes.some(r => inside(r, cx, cz))) continue;
+      const near = m.holes.some(r => X[i] <= r[2] + 0.01 && X[i + 1] >= r[0] - 0.01 && Z[j] <= r[3] + 0.01 && Z[j + 1] >= r[1] - 0.01);
+      B('win', X[i], Z[j], X[i + 1], Z[j + 1], m.fy, m.h - 0.12, col, { snap: true, outline: near ? 0 : 0.12 });
+    }
+    B('roof', m.x0, m.z0, m.x1, m.z1, m.h - 0.12, m.h, 0x5a6088, { outline: 0.06 });
   }
   function building(x0, z0, x1, z1, h, color, base) {
     B('win', x0, z0, x1, z1, 3.4, h - 0.06, color, { snap: true, outline: 0.12, col: false });
@@ -1810,7 +1871,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
 
     // ----- north side: tall blocks at each end, warehouse, yard -----
     building(-46, -46, -32, 6, 13, 0x6f5c98, 0x473a6c);
-    building(32, -46, 46, 6, 12, 0x3f7a7a, 0x2a5458);
+    building(32, -46, 46, 6, 6, 0x3f7a7a, 0x2a5458);   // kept low, so the Meridian's top floor can see the river
     building(-46, -54, 46, -46, 15, 0x4a5078, 0x343b5c);
     // yard fence and gate
     B('metal', 6, 5.7, 16, 6, 0, 3.2, 0x8d94ac, { outline: 0.05 }); B('metal', 20, 5.7, 32, 6, 0, 3.2, 0x8d94ac, { outline: 0.05 });
@@ -1889,7 +1950,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
 
     // ----- rooftops -----
     building(-32, -46, -10, -22, 9, 0x8a6048, 0x5c3c2c);                           // block C (9 m)
-    building(-2, -46, 32, -22, 11, 0x5a6690, 0x3a4468);                             // the Meridian (11 m)
+    meridian();                                                                       // the Meridian (11 m), with Josie's room on the top floor
     ramp('wood', -27, -22.3, -25, -19.7, 8.2, 9, 8.4, 'z', 0xb98a55); rails(-27, -22.3, -25, -19.7, 9, 8.4, 'z'); // plank: warehouse -> C
     parapet(-32, -46, -10, -22, 9, [{ side: 's', a: -27.2, b: -24.8 }, { side: 'e', a: -35.8, b: -32.7 }]);
     ramp('wood', -10.3, -35.5, -1.7, -33, 8.6, 9, 11, 'x', 0xb98a55); rails(-10.3, -35.5, -1.7, -33, 9, 11, 'x'); // scaffold bridge: C -> Meridian
@@ -1957,6 +2018,50 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     B('metal', -24.9, 30.2, -24.0, 31.2, 0, 1.1, 0x3a3f5c, { outline: 0.04 }); D('flat', -23.96, 0.62, 30.7, 0.04, 0.2, 0.2, 0xc9a063, { outline: 0 });
     cyl('flat', -21.7, 3.0, 29, 0.01, 0.01, 0.5, 0x15151f, { outline: 0 }); D('glow', -21.7, 2.7, 29, 0.12, 0.16, 0.12, 0xffe9a0, { outline: 0 });
 
+    // ----- v0.7: Josie's room, the top floor of the Meridian -----
+    {
+      const fy = MER.fy, R = MER.room, FL = 0x5c4a3a;
+      B('wood', R[0], R[1], R[2], R[3], fy, fy + 0.03, FL, { outline: 0, col: false });
+      B('flat', R[0], R[1], R[2], R[3], 10.7, 10.88, 0x23232e, { outline: 0, col: false });
+      for (let z = R[1] + 2; z < R[3]; z += 3.2) D('flat', (R[0] + R[2]) / 2, 10.6, z, R[2] - R[0], 0.18, 0.22, 0x15151f, { outline: 0.02 });
+      // the arched window over the river, the one in the photograph
+      solid(31.66, -34.2, 31.8, -31.8, fy, 10.9, { cam: false });
+      D('glass', 31.72, fy + 1.6, -33, 0.03, 2.6, 2.4, 0xffffff, { outline: 0 });
+      D('flat', 31.74, fy + 1.6, -33, 0.06, 2.6, 0.12, 0x15151f, { outline: 0 }); D('flat', 31.74, fy + 1.4, -33, 0.06, 0.1, 2.4, 0x15151f, { outline: 0 });
+      for (let i = 0; i <= 8; i++) { const a = i / 8 * Math.PI, r = 1.2; D('flat', 31.74, fy + 2.9 + Math.sin(a) * r * 0.55, -33 + Math.cos(a) * r, 0.08, 0.16, 0.34, 0x15151f, { rx: a - Math.PI / 2, outline: 0 }); }
+      [[-34.3], [-31.7]].forEach(z => D('flat', 31.74, fy + 1.6, z[0], 0.1, 3.4, 0.16, 0x15151f, { outline: 0.02 }));
+      // a chair facing it, a crate for a table, a mug
+      D('wood', 30.1, fy + 0.45, -33, 0.55, 0.08, 0.55, 0x8a1f24, { outline: 0.02 }); D('wood', 29.85, fy + 0.85, -33, 0.06, 0.8, 0.55, 0x8a1f24, { outline: 0.02 });
+      [[0.22, 0.22], [0.22, -0.22], [-0.22, 0.22], [-0.22, -0.22]].forEach(o => D('flat', 30.1 + o[0], fy + 0.22, -33 + o[1], 0.05, 0.44, 0.05, 0x23232e, { outline: 0 }));
+      solid(29.75, -33.35, 30.45, -32.65, fy, fy + 0.5, { cam: false });
+      crateStatic(30.8, -34.6, 0.6, fy, 0xd9a05f); cyl('flat', 30.8, fy + 0.68, -34.6, 0.07, 0.06, 0.14, 0xece6d6, { seg: 8, outline: 0.015 });
+      // a mattress on the floor, a blanket in red
+      B('wood', 22.3, -39.6, 24.3, -36.4, fy, fy + 0.3, 0xd9cfa8, { outline: 0.03 }); D('flat', 23.3, fy + 0.33, -37.4, 1.9, 0.05, 1.8, 0x8a1f24, { outline: 0.015 });
+      // the desk and the radio
+      B('wood', 22.2, -28.6, 23.2, -26.4, fy, fy + 0.78, 0x6e4a2c, { outline: 0.03 });
+      D('flat', 22.6, fy + 0.98, -27.5, 0.5, 0.38, 0.9, 0x3a2414, { outline: 0.02 }); D('glow', 22.87, fy + 1.0, -27.5, 0.02, 0.16, 0.55, 0xffb52e, { outline: 0 });
+      cyl('flat', 22.6, fy + 1.55, -27.85, 0.01, 0.01, 0.8, 0x15151f, { outline: 0 });
+      // her own case board on the north wall: forty names, string, crosses
+      D('flat', 27, fy + 1.7, -39.95, 6.2, 2.2, 0.06, 0x8a6a48, { outline: 0.03 });
+      const nr = SC.seeded(83);
+      for (let i = 0; i < 40; i++) { const x = 24.3 + (i % 10) * 0.56, y = fy + 0.85 + Math.floor(i / 10) * 0.48;
+        D('flat', x, y, -39.9, 0.42, 0.3, 0.02, nr() < 0.5 ? 0xece6d6 : 0xd9cfa8, { outline: 0 }); if (nr() < 0.55) D('flat', x, y, -39.88, 0.36, 0.04, 0.01, 0xc22a2a, { rz: 0.6, outline: 0 }); }
+      for (let i = 0; i < 6; i++) D('flat', 27 + (nr() - 0.5) * 4, fy + 1.7 + (nr() - 0.5) * 1.2, -39.86, 1.5 + nr(), 0.03, 0.01, 0xc22a2a, { rz: (nr() - 0.5) * 2, outline: 0 });
+      // the way in: a window on the south side, and a ladder up to it from the yard
+      D('flat', 28, fy + 2.6, -22.05, 1.5, 0.12, 0.12, 0x15151f, { outline: 0.02 });
+    }
+    ladder('loft', 28, -22, 0, 1, 0, MER.fy, 28, -23.7);
+
+    // ----- v0.7: the Cut, behind the warehouse -----
+    barrelFire(-4.2, -36.6);
+    B('metal', -9.3, -26.6, -8.3, -25.6, 0, 0.9, 0x8d94ac, { outline: 0.03 }); D('flat', -8.8, 0.95, -26.1, 1.1, 0.05, 1.1, 0x23232e, { outline: 0.02 });
+    [[-9.2, -26.5], [-8.4, -26.5], [-9.2, -25.7], [-8.4, -25.7]].forEach(p => cyl('flat', p[0], 0.1, p[1], 0.08, 0.08, 0.05, 0x15151f, { rz: Math.PI / 2, outline: 0 }));
+    D('flat', -2.06, 1.2, -38, 0.08, 2.4, 1.3, 0x3a2414, { outline: 0.03 });
+    for (let i = 0; i < 6; i++) D('flat', -2.14, 1.0 + i * 0.07, -38.3 + i * 0.12, 0.05, 0.07, 0.12, 0x8d94ac, { rz: 0.4, outline: 0 });
+    sign('MERCY FEEDS', -2.08, 3.4, -30.5, -Math.PI / 2, 4.2, 1.0, '#ece6d6', '#8a1f24');
+    [[-9.4, -33], [-9.4, -34.2], [-8.8, -33.6]].forEach((p, i) => crateStatic(p[0], p[1], 0.6, i === 2 ? 0.6 : 0, 0x6e4a2c));
+    B('flat', -9.9, -24.8, -8.9, -22.6, 0, 0.12, 0x6f8fb0, { outline: 0.02 });
+
     // ----- v0.6: Ferry Street shopfronts -----
     const shop = (x0, x1, glowCol, awn) => {
       const cx = (x0 + x1) / 2, w = x1 - x0;
@@ -1996,7 +2101,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     sign('FERRY \u00b7 NO SERVICE', 48.4, 3.25, 14.5, Math.PI, 3.2, 0.7, '#ece6d6', '#3f6b55');
     B('wood', 48.4, 4.4, 51.6, 7.4, 0, 2.5, 0x8a6a48, { outline: 0.05 }); B('roof', 48.2, 4.2, 51.8, 7.6, 2.5, 2.7, 0x3a3f5c, { outline: 0.04 });
     sign('BAIT', 50, 3.1, 7.62, 0, 2, 0.6, '#ffe14a', '#8a1f24');
-    [[46.6, 8.4], [46.6, 10.6], [47.4, 9.4]].forEach((p, i) => crateStatic(p[0], p[1], 0.7, i === 2 ? 0.7 : 0, 0x3a3f5c));
+    [[46.5, 4.5, 0], [47.3, 4.5, 0], [46.5, 4.5, 0.7]].forEach(p => crateStatic(p[0], p[1], 0.7, p[2], 0x3a3f5c)); // stacked in the corner, the top one on the bottom one
     [[47.2, 4.8], [50.8, 4.8], [47.2, 8.2], [50.8, 8.2]].forEach(p => {});
     const cx0 = 49.5, cz0 = 11.8;
     [[-0.9, -0.9], [0.9, -0.9], [-0.9, 0.9], [0.9, 0.9]].forEach(o => D('metal', cx0 + o[0], 4, cz0 + o[1], 0.22, 8, 0.22, 0xffb52e, { outline: 0.03 }));
@@ -2655,7 +2760,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
       if (d < reach + 0.5 && (ex * f.x + ez * f.z) / Math.max(d, 0.01) > 0.1) { W.lightBarrel(b); _c.set(b.x, b.y + 0.8, b.z); FX.burst(_c, 0xffffff, 0.8); }
     }
     if (hits >= 1) {
-      SC.time.hitstop = heavy ? 0.11 : 0.05; SC.cam.shake(heavy ? 0.4 : 0.14); pl.gain(heavy ? 9 : 6);
+      SC.time.hitstop = heavy ? 0.11 : 0.05; SC.cam.shake(heavy ? 0.4 : 0.14); pl.gain(heavy ? 9 : 6); if (i === 2) pl.stats.combos = (pl.stats.combos || 0) + 1;
       if (heavy && pl.path === 'ember') { FX.ring(pl.pos, path.color, 0.6, 2.6, 0.35); FX.light(pl.pos, path.color, 40, 0.3); }
     }
   }
@@ -2729,7 +2834,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
   SC.hitPlayer = function (dmg, fx, fz, heavy) {
     if (pl.state === 'dead' || pl.state === 'finish' || pl.state === 'scripted' || pl.state === 'revive' || pl.state === 'power' || pl.state === 'climb' || pl.state === 'counter' || pl.state === 'grab' || !pl.control) return false;
     if (pl.state === 'dodge' && !pl.perfected && pl.st < (pl.path === 'shade' ? 0.3 : T.perfectWindow)) { perfectDodge(); return false; }
-    if (pl.inv > 0) return false;
+    if (pl.inv > 0) { if (pl.state === 'dodge') pl.stats.evaded = (pl.stats.evaded || 0) + 1; return false; }
     pl.hp -= Math.round(dmg * SC.diff().hurt); pl.counterT = 0; const dx = pl.pos.x - fx, dz = pl.pos.z - fz, d = Math.hypot(dx, dz) || 1;
     pl.vel.set(dx / d * (heavy ? 9 : 5), 0, dz / d * (heavy ? 9 : 5));
     pl.setState(heavy ? 'down' : 'hurt'); pl.inv = heavy ? 1.5 : 0.7; pl.hurtSide = Math.random() < 0.5 ? -1 : 1;
@@ -2749,7 +2854,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
   function usePower(mx, mz, mag) {
     const path = SC.PATHS[pl.path], f = fwd(pl.yaw, _a);
     const dx = mag > 0.3 ? mx / mag : f.x, dz = mag > 0.3 ? mz / mag : f.z;
-    pl.meter -= pl.cost(); pl.setState('power'); pl.pw = { id: pl.path, step: 0, hops: 0 }; pl.inv = Math.max(pl.inv, 1.2);
+    pl.meter -= pl.cost(); pl.stats.powers = (pl.stats.powers || 0) + 1; pl.setState('power'); pl.pw = { id: pl.path, step: 0, hops: 0 }; pl.inv = Math.max(pl.inv, 1.2);
     SC.emit('power', pl.path);
     if (pl.path === 'ember') {
       const t = pickTarget(7, -0.2, dx, dz); pl.pw.from = pl.pos.clone();
@@ -3207,8 +3312,8 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
         e.cool -= dt; const dy = Math.abs(pl.pos.y - e.pos.y);
         const playerOK = pl.state !== 'dead' && pl.state !== 'scripted' && pl.control && dy < 1.6;
         if (e.kind === 'boss') { bossThink(e, d, toYaw, dt, playerOK); }
-        else if (K.ranged) { if (playerOK && e.cool <= 0 && d < K.range && d > 2.5) { e.state = 'windup'; e.st = 0; alert(e); } }
-        else if (playerOK && e.cool <= 0 && combat.tokens < combat.maxTokens && d < K.range + 0.4) {
+        else if (K.ranged) { if (playerOK && !combat.passive && e.cool <= 0 && d < K.range && d > 2.5) { e.state = 'windup'; e.st = 0; alert(e); } }
+        else if (playerOK && !combat.passive && e.cool <= 0 && combat.tokens < combat.maxTokens && d < K.range + 0.4) {
           e.token = true; combat.tokens++; e.state = 'windup'; e.st = 0; alert(e);
         }
         if (e.state === 'chase') {
@@ -3221,9 +3326,10 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
         }
         break; }
       case 'windup': {
-        e.vel.multiplyScalar(Math.exp(-10 * dt)); if (e.st < K.wind * 0.75) e.yaw = SC.dampAng(e.yaw, toYaw, 9, dt);
-        pose = P[K.atk](-(1 - e.st / K.wind)); rate = 26;
-        if (e.st >= K.wind) { e.state = 'strike'; e.st = 0; e.struck = false; const f = fwd(e.yaw, _a);
+        const wind = K.wind * (e.windMul || 1);
+        e.vel.multiplyScalar(Math.exp(-10 * dt)); if (e.st < wind * 0.75) e.yaw = SC.dampAng(e.yaw, toYaw, 9, dt);
+        pose = P[K.atk](-(1 - e.st / wind)); rate = 26; if (e.windMul) e.flash = (e.st * 6 | 0) % 2 ? 0.05 : 0;
+        if (e.st >= wind) { e.windMul = 0; e.state = 'strike'; e.st = 0; e.struck = false; const f = fwd(e.yaw, _a);
           if (K.atk === 'lunge') e.vel.set(f.x * 18, 0, f.z * 18); else if (K.atk === 'swing') e.vel.set(f.x * 5, 0, f.z * 5); }
         break; }
       case 'strike': {
@@ -3515,10 +3621,59 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
   function closeMenu() { $('menu').classList.add('hide'); U.menuOpen = false; U.menuFns = null; U.freeze = false; SC.input.reset(); }
   U.closeMenu = closeMenu;
   U.title = function (hasSave, onNew, onCont) {
-    openMenu('<div style="text-align:center"><div class="tag">ISSUE #1 &middot; DEAD ON ARRIVAL</div><div class="logo"><span>SECOND</span>CHANCE</div>' +
-      '<div style="margin-top:3vh">' + (hasSave ? '<div class="mbtn y" data-go="c">CONTINUE</div><div class="mbtn s" data-go="n">NEW GAME</div>' : '<div class="mbtn y" data-go="n">START</div>') + '</div></div>',
-      { n: () => { closeMenu(); onNew(); }, c: () => { closeMenu(); onCont(); } }, true);
+    const draw = () => openMenu('<div style="text-align:center"><div class="tag">ISSUE #1 &middot; DEAD ON ARRIVAL</div><div class="logo"><span>SECOND</span>CHANCE</div>' +
+      '<div style="margin-top:3vh">' + (hasSave ? '<div class="mbtn y" data-go="c">CONTINUE</div><div class="mbtn s" data-go="n">NEW GAME</div>' : '<div class="mbtn y" data-go="n">START</div>') +
+      '<div class="mbtn s" data-go="h">HOW TO PLAY</div></div></div>',
+      { n: () => { closeMenu(); U.newRun(onNew, draw); }, c: () => { closeMenu(); onCont(); }, h: () => U.howto(draw) }, true);
+    draw();
   };
+  /* before a new game: how hard, and whether to be coached */
+  U.newRun = function (go, back) {
+    const st = SC.settings, row = (id, name, text) => '<div class="mbtn s choice' + (st.diff === id ? ' y' : '') + '" data-go="d_' + id + '"><b>' + name + '</b><small>' + text + '</small></div>';
+    const draw = () => { openMenu('<div class="card newrun"><h2>HOW DO YOU PLAY?</h2>' +
+      row('story', 'STORY', 'For the mystery. Hits hurt about half as much.') + row('normal', 'NORMAL', 'The fight as it was meant. Dodge, and use your power.') + row('hard', 'HARD', 'Hollows hit harder, take more, and come at you three at once.') +
+      '<div class="mbtn s tips' + (st.tips !== false ? ' on' : '') + '" data-go="t">TIPS AND COACHING: ' + (st.tips !== false ? 'ON' : 'OFF') + '</div>' +
+      '<div class="row"><div class="mbtn s" data-go="b">BACK</div><div class="mbtn y" data-go="g">BEGIN</div></div></div>', {
+      d_story: () => { st.diff = 'story'; SC.saveSettings(); draw(); }, d_normal: () => { st.diff = 'normal'; SC.saveSettings(); draw(); }, d_hard: () => { st.diff = 'hard'; SC.saveSettings(); draw(); },
+      t: () => { st.tips = st.tips === false; SC.saveSettings(); draw(); }, g: () => { closeMenu(); go(); }, b: () => { closeMenu(); back(); } }); U.freeze = true; };
+    draw();
+  };
+  /* how to play: the controls and the page furniture, one panel each */
+  U.howto = function (back) {
+    const t = SC.input.touch, k = (a, b) => '<kbd>' + (t ? a : b) + '</kbd>';
+    const pn = (title, keys, text) => '<div class="hp"><h4>' + title + '</h4><div class="keys">' + keys + '</div><p>' + text + '</p></div>';
+    openMenu('<div class="card howto"><h2>HOW TO PLAY</h2><div class="grid">' +
+      pn('MOVE AND LOOK', k('LEFT THUMB', 'W A S D') + k('DRAG RIGHT SIDE', 'MOUSE / ARROWS'), 'The camera follows from behind. Leave it alone and it swings back behind you.') +
+      pn('FIGHT', k('ATTACK', 'J / CLICK'), 'Tap three times for a combo. Some upgrades add a fourth hit. A Hollow on the ground can be grabbed and thrown.') +
+      pn('DODGE', k('DODGE', 'SPACE'), 'Roll out of the way. Dodge just as a blow lands and time slows: attack then to counter.') +
+      pn('YOUR POWER', k('POWER', 'L / Q'), 'Ember, Shade or Tether. Uses a third of the bar under your health. Fighting fills it.') +
+      pn('INTERACT', k('LOOK / TALK', 'E'), 'Look at a <b>?</b>, talk, climb a ladder, open things. When a big one is staggered it says FINISH.') +
+      pn('THE TOP OF THE PAGE', '<span class="mini red">HEALTH</span><span class="mini org">POWER</span><span class="mini yel">2ND CHANCE</span>', 'Go down once and you get back up. A glowing mark on the ground (a crossing) saves, heals and gives it back.') +
+      pn('WHERE TO GO', '<span class="mini yel">OBJECTIVE</span><span class="mini dia">&#9670;</span>', 'Top right says what to do next. The yellow diamond on screen points to it. The map is in the pause menu.') +
+      pn('THE CASE', '<span class="mini brn">CASE</span><span class="mini yel">SCRIP</span>', 'Clues go on the case board: pin two that fit. Scrip buys upgrades from Mr. Tally at the crossings.') +
+      '</div><div class="mbtn y" data-go="x">GOT IT</div></div>', { x: () => { closeMenu(); back(); } });
+    U.freeze = true;
+  };
+
+  /* ---------- coaching: one step at a time, the button to press lit up ---------- */
+  U.coach = function (c) {
+    const el = $('coach'); document.querySelectorAll('.btn.coach,#stick.coach').forEach(b => b.classList.remove('coach')); $('dragHint').classList.remove('on');
+    if (!c) { el.classList.remove('on'); U.coachNow = null; return; }
+    U.coachNow = c; el.innerHTML = (c.n ? '<small>' + c.n + '</small>' : '') + fmt(SC.input.touch ? c.touch : c.keys); el.classList.add('on');
+    if (SC.input.touch && c.btn) { const b = $(c.btn); if (b) b.classList.add('coach'); }
+    if (c.drag && SC.input.touch) $('dragHint').classList.add('on');
+  };
+  /* a caption pointing at a piece of the page, the first time it matters */
+  const calloutQ = [];
+  U.callout = function (id, text) { calloutQ.push({ id, text }); if (!U.callT) nextCallout(); };
+  function nextCallout() {
+    const c = calloutQ.shift(), el = $('callout'); if (!c) { el.classList.remove('on'); U.callT = 0; return; }
+    const t = $(c.id); if (!t || !t.getBoundingClientRect().width) { nextCallout(); return; }
+    const r = t.getBoundingClientRect(), W = window.innerWidth; el.innerHTML = fmt(c.text); el.classList.add('on');
+    const below = r.top < window.innerHeight * 0.5, x = SC.clamp(r.left + r.width / 2, 120, W - 120);
+    el.style.left = x + 'px'; el.style.top = (below ? r.bottom + 14 : r.top - 14) + 'px'; el.classList.toggle('up', !below);
+    el.style.setProperty('--ax', (r.left + r.width / 2 - x) + 'px'); U.callT = 4.8;
+  }
   U.choosePath = function (cb, cur, head) {
     let h = '<div><div class="phead">' + (head || 'HOW WILL YOU COLLECT?') + '</div><div id="paths">';
     Object.keys(SC.PATHS).forEach(id => { const p = SC.PATHS[id];
@@ -3538,11 +3693,13 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     const keep = () => { SC.settings.sound = SC.audio.on; SC.settings.sens = SC.input.sens; SC.settings.quality = U.userQuality ? G.quality : 0; SC.saveSettings(); draw(); U.freeze = true; };
     const draw = () => openMenu('<div class="card split"><h2>PAUSED</h2><div>' + CONTROLS +
       '<p class="sub">IOUS FOUND ' + found + '/' + (S.IOUS ? S.IOUS.length : 10) + ' &middot; SCRIP ' + SC.player.scrip + (side ? '<br>SIDE: ' + side : '') + '</p></div>' +
-      '<div><div class="mbtn y" data-go="r">RESUME</div><div class="mbtn s" data-go="m">MAP</div><div class="mbtn s" data-go="b">CASE BOARD</div><div class="mbtn s" data-go="d">CHALLENGE: ' + SC.diff().name + '</div><div class="mbtn s" data-go="q">PICTURE: ' + (G.quality >= 1 ? 'SHARP' : 'FAST') + '</div><div class="mbtn s" data-go="s">SOUND: ' + (SC.audio.on ? 'ON' : 'OFF') + '</div>' +
+      '<div><div class="mbtn y" data-go="r">RESUME</div><div class="mbtn s" data-go="m">MAP</div><div class="mbtn s" data-go="h">HOW TO PLAY</div><div class="mbtn s" data-go="tp">TIPS: ' + (SC.settings.tips !== false ? 'ON' : 'OFF') + '</div><div class="mbtn s" data-go="b">CASE BOARD</div><div class="mbtn s" data-go="d">CHALLENGE: ' + SC.diff().name + '</div><div class="mbtn s" data-go="q">PICTURE: ' + (G.quality >= 1 ? 'SHARP' : 'FAST') + '</div><div class="mbtn s" data-go="s">SOUND: ' + (SC.audio.on ? 'ON' : 'OFF') + '</div>' +
       '<div class="mbtn s" data-go="v">CAMERA SPEED: ' + (SC.input.sens === 1 ? 'NORMAL' : SC.input.sens > 1 ? 'FAST' : 'SLOW') + '</div><div class="mbtn s" data-go="c">BACK TO LAST CROSSING</div></div></div>', {
       r: () => { closeMenu(); U.paused = false; }, q: () => { G.setQuality(G.quality >= 1 ? 0.5 : 1); U.userQuality = true; keep(); }, s: () => { SC.audio.toggle(); keep(); },
       b: () => { closeMenu(); U.paused = false; SC.story.openBoard(); },
       m: () => { U.map(SC.story.mapData(), () => { draw(); U.freeze = true; }); },
+      h: () => U.howto(() => { draw(); U.freeze = true; }),
+      tp: () => { SC.settings.tips = SC.settings.tips === false; if (SC.settings.tips === false) U.coach(null); keep(); },
       d: () => { const o = ['story', 'normal', 'hard']; SC.settings.diff = o[(o.indexOf(SC.settings.diff) + 1) % 3]; keep(); },
       v: () => { SC.input.sens = SC.input.sens === 1 ? 1.5 : SC.input.sens > 1 ? 0.65 : 1; keep(); }, c: () => { closeMenu(); U.paused = false; SC.story.load(); }
     });
@@ -3573,7 +3730,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
   U.end = function (st, onAgain) {
     openMenu('<div class="card"><div class="tag">END OF ISSUE #1</div><h2 style="margin-top:8px">TO BE CONTINUED</h2><p>Deacon Voss paid in full. Mother Mercy still owes.</p>' +
       '<table><tr><td>TIME</td><td>' + Math.floor(st.time / 60) + ' min ' + ('0' + Math.floor(st.time % 60)).slice(-2) + ' s</td></tr><tr><td>PATH</td><td>' + st.path + '</td></tr><tr><td>HOLLOWS PUT DOWN</td><td>' + st.kills + '</td></tr>' +
-      '<tr><td>FINISHERS</td><td>' + st.finishers + '</td></tr><tr><td>LATE DODGES</td><td>' + st.perfect + ' (' + st.counters + ' countered)</td></tr><tr><td>CLUES</td><td>' + st.clues + ' of 13 &middot; ' + st.deds + ' deductions</td></tr>' +
+      '<tr><td>FINISHERS</td><td>' + st.finishers + '</td></tr><tr><td>LATE DODGES</td><td>' + st.perfect + ' (' + st.counters + ' countered)</td></tr><tr><td>CLUES</td><td>' + st.clues + ' of 14 &middot; ' + st.deds + ' deductions</td></tr>' +
       '<tr><td>IOUS</td><td>' + st.ious + ' of ' + st.iousTotal + '</td></tr><tr><td>RUTH</td><td>' + (st.ruth ? 'At rest' : 'Still hanging the washing') + '</td></tr><tr><td>CHALLENGE</td><td>' + st.diff + '</td></tr><tr><td>SECOND CHANCES USED</td><td>' + st.chances + '</td></tr></table>' +
       '<div class="mbtn y" data-go="a">PLAY AGAIN</div></div>', { a: () => { closeMenu(); onAgain(); } });
     U.freeze = true;
@@ -3586,13 +3743,15 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
   U.boss = function (e, name) { U.bossE = e; $('boss').classList.toggle('hide', !e); if (e) $('bossNm').textContent = name; };
   const _v = new THREE.Vector3(); let lastPrompt = '';
   U.hud = function (rdt) {
+    if (U.callT > 0 && !U.freeze) { U.callT -= rdt; if (U.callT <= 0) nextCallout(); }
     if (U.rad && !U.freeze) { U.rad.t -= rdt; if (U.rad.t <= 0) radioNext(); }
     if (U.barkT > 0) {
       U.barkT -= rdt; const el = $('bark'); if (U.barkT <= 0 || SC.cam.mode !== 'follow') { el.classList.remove('on'); U.barkT = 0; if (barkQ.length && SC.cam.mode === 'follow') { const b = barkQ.shift(); U.bark(b.text, b.dur, b.who); } }
       else { const p = SC.player, w = U.barkWho; if (w && w.gone) { U.barkT = 0.01; } if (w) _v.set(w.pos.x, w.pos.y + (w.h || 1.8) + 0.6, w.pos.z).project(G.camera); else _v.set(p.pos.x, p.visY + 2.3, p.pos.z).project(G.camera); el.style.transform = 'translate(' + ((_v.x * 0.5 + 0.5) * window.innerWidth) + 'px,' + ((-_v.y * 0.5 + 0.5) * window.innerHeight) + 'px) translate(-50%,-100%)'; }
     }
     $('caseBtn').classList.toggle('hide', !SC.story.boardReady || !SC.story.boardReady());
-    const mute = !!(U.pg || U.menuOpen); $('radio').classList.toggle('mute', mute); $('bark').classList.toggle('mute', mute);
+    const mute = !!(U.pg || U.menuOpen || U.dlg); $('radio').classList.toggle('mute', mute && !U.dlg); $('bark').classList.toggle('mute', !!(U.pg || U.menuOpen));
+    $('coach').classList.toggle('mute', mute || SC.cam.mode !== 'follow'); $('callout').classList.toggle('mute', !!(U.pg || U.menuOpen));
     const d = U.dlg;
     if (d && !d.full) { d.n += rdt * 62; const n = Math.floor(d.n); if (n >= d.text.length) { d.full = true; $('dlgTx').innerHTML = fmt(d.lines[d.i].text); } else { if (n % 3 === 0 && $('dlgTx').textContent.length !== n) SC.audio.sfx('blip'); $('dlgTx').textContent = d.text.slice(0, n); } }
     const p = SC.player, T = SC.T;
@@ -3602,7 +3761,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     $('tagCh').classList.toggle('used', p.chance <= 0);
     const path = p.path ? SC.PATHS[p.path] : null, ready = path && p.meter >= p.cost();
     $('tagPw').classList.toggle('hide', !path); if (path) $('tagPw').textContent = path.power + (p.rank > 1 ? ' II' : '');
-    $('tagEc').classList.toggle('hide', !p.echoes); if (p.echoes) $('tagEc').textContent = 'CLUES ' + p.echoes + '/13';
+    $('tagEc').classList.toggle('hide', !p.echoes); if (p.echoes) $('tagEc').textContent = 'CLUES ' + p.echoes + '/14';
     if (U._sc !== p.scrip) { const el = $('tagSc'); el.classList.toggle('hide', !p.scrip); el.textContent = 'SCRIP ' + p.scrip; if (U._sc !== undefined && p.scrip > U._sc) { el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); } U._sc = p.scrip; }
     $('bP').classList.toggle('low', !ready); $('bPl').innerHTML = (path ? path.btn : 'POWER') + (SC.input.touch ? '' : '<small>L</small>');
     $('bPf').style.transform = 'scaleY(' + (path ? 1 - Math.min(1, p.meter / p.cost()) : 1) + ')';
@@ -3776,6 +3935,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
       { who: 'nell', text: 'Then be *you* at the end. Same thing, mostly.' }]
   };
   S.call = function (id, delay) {
+    if (S.enc || co.step) { SC.after((delay || 0) + 3, () => S.call(id, 0)); return; }
     if (id === 'bridge' && F.nell_mood === 'angry') CALLS.bridge = [{ who: 'nell', face: 'hurt', text: 'Whatever is on that roof... just be alive at the end. You can hate me after.' }, { who: 'hero', text: 'Counting on both.' }];
     if (id === 'bridge' && F.nell_mood === 'ask') CALLS.bridge = [{ who: 'nell', text: 'Dez. The man with the ledger. If it is the one on that roof, finish it. If it is not...' }, { who: 'hero', text: 'Then I have a longer night than I thought.' }];
     if (F['call_' + id]) return; F['call_' + id] = 1; save(); SC.after(delay || 0, () => U.radio(CALLS[id])); };
@@ -3837,7 +3997,8 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     { id: 'red', title: 'A WOMAN IN RED, ON THE ROOF', flag: 'clue_red', p: [14, 2.4, -6], l: [4.7, 9.8, -12.5] },
     { id: 'tally', title: 'TALLY: "SHE READ HER TERMS"', flag: 'tally_josie', draw: () => U.pic('clerk', 'neutral') },
     { id: 'photowall', title: 'THE MERIDIAN, OPENING YEAR', flag: 'clue_photowall', p: [-15.6, 1.9, 25.6], l: [-17.8, 1.9, 25.6] },
-    { id: 'manifest', title: 'MANIFEST: FORTY CRATES', flag: 'clue_manifest', draw: () => drawManifest() }
+    { id: 'manifest', title: 'MANIFEST: FORTY CRATES', flag: 'clue_manifest', draw: () => drawManifest() },
+    { id: 'hideout', title: 'JOSIE\'S WALL: "GOT OUT"', flag: 'clue_hideout', p: [27, 9.6, -36.6], l: [27, 9.2, -40] }
   ];
   const DEDS = [
     { id: 'shooter', a: 'casings', b: 'ledger', title: 'VOSS PULLED THE TRIGGER', text: 'He shot me, then wrote me down like a delivery. "Collected, 11:47."' },
@@ -3847,6 +4008,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     { id: 'stock', a: 'ruth', b: 'masks', bonus: true, title: 'RUTH WAS STOCK', text: 'Not a rent problem. Ruth was inventory, and so is half this street.' },
     { id: 'setup', a: 'docket', b: 'otis', bonus: true, title: 'NELL SENT ME TO MEET HER', text: 'The woman at the Lethe asked for me by name, and Nell made sure I would be the one who came.' },
     { id: 'redcoat', a: 'runner', b: 'photo', bonus: true, title: 'JOSIE IS NOT A PRISONER', text: 'The runner took orders from a woman in a red coat. The woman in the photo is wearing one.' },
+    { id: 'inside', a: 'hideout', b: 'runner', bonus: true, title: 'SHE IS WORKING AGAINST MERCY', text: 'The runner says she gives orders at Pier 9. Her wall says she has been getting Mercy\'s forty out, one by one, from the inside.' },
     { id: 'window', a: 'photowall', b: 'photo', bonus: true, title: 'THE WINDOW IS IN THE MERIDIAN', text: 'The arched window behind Josie is on the Meridian\'s top floor. All week she was a few hundred yards from me.' },
     { id: 'chapel', a: 'manifest', b: 'loft', bonus: true, title: 'FORTY CRATES, FORTY SOULS', text: 'Mercy wants forty by Sunday, and Sunday forty crates go to her chapel on Canal Street.' },
     { id: 'terms', a: 'tally', b: 'photo', bonus: true, title: 'JOSIE MADE A DEAL', text: 'Eleven years ago my sister bought a second chance, and she has been paying it off ever since.' },
@@ -3884,7 +4046,8 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     { id: 'roofe', name: 'ANTENNA ROOF', r: [3.5, 18, 46, 50], y: [8.5, 12] },
     { id: 'whroof', name: 'WAREHOUSE ROOF', r: [-32, -20, 6, 6], y: [8, 10.6] },
     { id: 'roofc', name: 'PIGEON ROOF', r: [-32, -46, -10, -22], y: [8.5, 12] },
-    { id: 'meridian', name: 'THE MERIDIAN', r: [-2, -46, 32, -22], y: [10.5, 15] }
+    { id: 'meridian', name: 'THE MERIDIAN', r: [-2, -46, 32, -22], y: [10.5, 15] },
+    { id: 'hideout', name: 'JOSIE\'S ROOM', r: [22, -40, 31.6, -22.4], y: [7, 10.4] }
   ];
   S.districtAt = (x, y, z) => S.DISTRICTS.find(d => x >= d.r[0] && x <= d.r[2] && z >= d.r[1] && z <= d.r[3] && y >= d.y[0] && y <= d.y[1]);
   S.mapData = () => ({
@@ -3895,7 +4058,9 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
   S.dedCount = () => DEDS.filter(x => F['ded_' + x.id]).length;
   function boardTip() { if (F.tip_board) return; const can = DEDS.some(d => F[CARDS.find(c => c.id === d.a).flag] && F[CARDS.find(c => c.id === d.b).flag] && !F['ded_' + d.id]);
     if (can) { F.tip_board = 1; SC.after(1.2, () => U.toast('TWO CLUES THAT FIT. OPEN THE *CASE* BOARD (TOP RIGHT) AND PIN THEM TOGETHER.', 5)); } }
-  S.tip = function (id) { if (F['tip_' + id]) return; F['tip_' + id] = 1; SC.after(id === 'counter' || id === 'throw' || id === 'aim' ? 0 : 0.6, () => U.toast(TIPS[id], 4)); };
+  S.tip = function (id) { if (F['tip_' + id]) return; F['tip_' + id] = 1;
+    if (SC.tipsOn() && (id === 'throw' || id === 'counter')) { S.coachBrief(id === 'throw' ? 'grab' : 'counter', id === 'counter' ? 1.6 : 5); return; }
+    if (id === 'scrip' && SC.tipsOn()) return; SC.after(id === 'counter' || id === 'throw' || id === 'aim' ? 0 : 0.6, () => U.toast(TIPS[id], 4)); };
   function read() { try { const d = JSON.parse(localStorage.getItem(SAVE)); return d && d.v === 1 ? d : null; } catch (e) { return null; } }
   S.hasSave = () => !!read();
   S.wipe = () => { try { localStorage.removeItem(SAVE); } catch (e) { /* nothing to wipe */ } };
@@ -3916,6 +4081,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     else if (!F.hatch) { t = 'TAKE THE BACK STAIRS TO THE ROOF'; g = { x: -13.6, y: 8, z: -18.2 }; }
     else if (!F.e_roof && !F.bossIntro) { t = 'CROSS THE PLANK TO THE NEXT ROOF'; g = { x: -26, y: 9, z: -24 }; }
     else if (!F.boss) { t = 'THE MERIDIAN ROOF. VOSS IS WAITING.'; g = { x: 2, y: 11, z: -34.2 }; }
+    if (t !== S.lastObj) { S.lastObj = t; S.objT = 0; }
     U.objective(t); S.goal = g;
   }
   S.objective = objective;
@@ -3944,6 +4110,86 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     if (id === 'wh') U.toast('QUIET. THERE IS AN *OFFICE* UP THE STAIRS.', 3.5);
     if (id === 'roof') U.toast('ONE ROOF LEFT. THE MERIDIAN.', 3);
     if (id === 'pier') U.toast('THE PIER IS CLEAR. THEY WERE GUARDING A *STRONGBOX*.', 3.5);
+  }
+
+  /* ---------- coaching a new player: one step at a time, each step gives up and moves on by itself ---------- */
+  const CO = {
+    move: { n: 'FIRST STEPS 1 / 4', touch: 'LEFT THUMB: *MOVE*', keys: '*W A S D*: MOVE', btn: 'stick' },
+    look: { n: 'FIRST STEPS 2 / 4', touch: 'DRAG THE RIGHT SIDE OF THE SCREEN: *TURN THE CAMERA*', keys: '*DRAG THE MOUSE* OR USE THE *ARROW KEYS*: TURN THE CAMERA', drag: true },
+    clue: { n: 'FIRST STEPS 3 / 4', touch: 'A *?* MARKS SOMETHING TO LOOK AT. WALK UP TO IT AND TAP *LOOK*', keys: 'A *?* MARKS SOMETHING TO LOOK AT. WALK UP TO IT AND PRESS *E*', btn: 'bI' },
+    mark: { n: 'FIRST STEPS 4 / 4', touch: 'STEP INTO THE GLOWING *MARK* ON THE GROUND AND TAP *THE MARK*', keys: 'STEP INTO THE GLOWING *MARK* ON THE GROUND AND PRESS *E*', btn: 'bI' },
+    combo: { n: 'THE FIGHT 1 / 3', touch: 'TAP *ATTACK* THREE TIMES IN A ROW: A *COMBO*', keys: '*J* OR *CLICK* THREE TIMES IN A ROW: A *COMBO*', btn: 'bA' },
+    dodge: { n: 'THE FIGHT 2 / 3', touch: 'ONE IS WINDING UP. TAP *DODGE* TO ROLL CLEAR!', keys: 'ONE IS WINDING UP. *SPACE* TO ROLL CLEAR!', btn: 'bD' },
+    power: { n: 'THE FIGHT 3 / 3', touch: 'NOW YOUR POWER: TAP THE *COLOURED BUTTON*. IT USES A THIRD OF THE BAR.', keys: 'NOW YOUR POWER: PRESS *L*. IT USES A THIRD OF THE BAR.', btn: 'bP' },
+    finish: { n: 'FINISHER', touch: 'IT IS STAGGERED. GET CLOSE AND TAP *FINISH*', keys: 'IT IS STAGGERED. GET CLOSE AND PRESS *E* TO FINISH IT', btn: 'bI' },
+    grab: { n: 'GRAB AND THROW', touch: 'ONE IS DOWN. TAP *GRAB*, TURN TO AIM, THEN *ATTACK* TO THROW', keys: 'ONE IS DOWN. PRESS *E* TO GRAB, TURN TO AIM, *J* TO THROW', btn: 'bI' },
+    counter: { n: 'COUNTER', touch: 'TIME IS SLOW. TAP *ATTACK* NOW!', keys: 'TIME IS SLOW. *J* NOW!', btn: 'bA' }
+  };
+  const co = S.co = { step: null, t: 0 };
+  function coach(step) { co.step = step; co.t = 0; co.yaw = cam.yaw; co.turn = 0; co.from = pl.pos.clone(); co.base = Object.assign({}, pl.stats); U.coach(step ? CO[step] : null); }
+  S.coachBrief = function (step, secs) { if (!SC.tipsOn() || co.step) return; U.coach(CO[step]); co.brief = secs || 4.5; };
+  function coachUpdate(rdt) {
+    if (co.brief > 0 && !co.step) { co.brief -= rdt; if (co.brief <= 0) U.coach(null); }
+    if (!co.step) return;
+    if (!SC.tipsOn()) { SC.combat.passive = false; coach(null); return; }
+    if (!pl.control || U.blocking() || cam.mode !== 'follow') return;
+    co.t += rdt; const st = pl.stats;
+    switch (co.step) {
+      case 'move': if (pl.pos.distanceTo(co.from) > 3 || co.t > 20) coach('look'); break;
+      case 'look': co.turn += Math.abs(SC.angDiff(co.yaw, cam.yaw)); co.yaw = cam.yaw; if (co.turn > 1.0 || co.t > 20) coach(F.clue_casings ? 'mark' : 'clue'); break;
+      case 'clue': if (F.clue_casings || co.t > 45) coach('mark'); break;
+      case 'mark': if (F.path) { F.co_intro = 1; coach(null); } break;
+      case 'combo':
+        if ((st.combos || 0) > (co.base.combos || 0) || co.t > 14) coach('dodge');
+        if (!S.enc) { SC.combat.passive = false; coach(null); } break;
+      case 'dodge': {
+        if (!S.enc) { SC.combat.passive = false; coach(null); break; }
+        if (!co.foe || co.foe.gone || co.foe.state === 'dead') {
+          const E = SC.enemies.filter(e => e.hittable() && e.kind === 'hollow'); if (!E.length) { coach('power'); break; }
+          E.sort((a, b) => a.pos.distanceTo(pl.pos) - b.pos.distanceTo(pl.pos)); co.foe = E[0]; co.hp = pl.hp; co.tries = (co.tries || 0);
+          const e = co.foe; e.release(); e.token = true; SC.combat.tokens++; e.state = 'windup'; e.st = 0; e.windMul = 2.6; e.vel.set(0, 0, 0); SC.slowmo(0.55, 1.1); SC.audio.sfx('alert');
+        } else if (co.foe.state === 'recover' || co.foe.state === 'chase') {
+          const ok = pl.hp >= co.hp; co.tries++; co.foe = null;
+          if (ok) { U.toast('*NICE.* A LATE DODGE SLOWS TIME. ATTACK THEN TO COUNTER.', 3.2); coach('power'); }
+          else if (co.tries >= 2) coach('power'); else U.toast('IT CAUGHT YOU. AGAIN: WATCH FOR THE FLASHING WIND-UP.', 2.6);
+        } break; }
+      case 'power':
+        if (pl.meter < pl.cost()) pl.meter = pl.cost();
+        if ((st.powers || 0) > (co.base.powers || 0) || co.t > 12 || !S.enc) { SC.combat.passive = false; F.co_fight = 1; save(); coach(null);
+          SC.after(1.2, () => U.toast('THAT IS THE BASICS. FINISHERS, THROWS AND THE REST ARE IN *HOW TO PLAY* (PAUSE).', 4)); } break;
+    }
+  }
+  /* the first time a piece of the page matters, point at it */
+  function callouts() {
+    if (!SC.tipsOn() || !pl.control || U.blocking() || cam.mode !== 'follow') return;
+    const once = (k, id, text) => { if (F['cl_' + k]) return false; F['cl_' + k] = 1; U.callout(id, text); return true; };
+    if (co.step || S.enc) return;
+    if (F.path && once('power', 'mBar', 'YOUR *POWER BAR*. FIGHTING FILLS IT.')) return;
+    if (F.co_intro && F.path && !S.enc && once('obj', 'obj', 'WHAT TO DO NEXT. THE YELLOW *DIAMOND* ON SCREEN POINTS THE WAY.')) return;
+    if (pl.hp < pl.maxHp() * 0.65 && once('chance', 'tagCh', 'YOUR *SECOND CHANCE*: GO DOWN ONCE AND YOU GET BACK UP. A CROSSING GIVES IT BACK.')) return;
+    if (pl.scrip > 0 && once('scrip', 'tagSc', '*SCRIP*. SPEND IT WITH MR. TALLY AT THE CROSSINGS.')) return;
+    if (S.boardReady() && once('case', 'caseBtn', 'THE *CASE BOARD*. PIN TWO CLUES THAT FIT.')) return;
+    if (F.e_alley && !S.enc && once('pause', 'pause', '*PAUSE*: THE MAP, HOW TO PLAY, AND SETTINGS.')) return;
+  }
+  /* stuck on the same thing for a while: a nudge, once per objective */
+  const HINTS = {
+    'LOOK AROUND, THEN STEP INTO THE MARK': [{ who: 'hero', text: 'The glowing ring on the ground. Tally said step into it, so I step into it.' }],
+    'STEP INTO THE MARK': [{ who: 'hero', text: 'The glowing ring on the ground, back up the alley. Stand in it and decide.' }],
+    'FOLLOW THE BLOOD OUT TO FERRY STREET': [{ who: 'hero', text: 'The alley opens onto Ferry Street, past the dumpsters. Just keep walking.' }],
+    'CATCH THE RUNNER BEFORE HE GETS AWAY': [{ who: 'hero', text: 'He is making for the alley and the fire escape. Cut him off, or let the power do it.' }],
+    'PIER 9 FREIGHT: OPEN THE YARD GATE': [{ who: 'nell', text: 'Pier 9\'s gate is on the north side of Ferry Street, Dez. Big sign, rusty gate. You cannot miss it. You will try.' }],
+    'SEARCH THE YARD': [{ who: 'hero', text: 'Walk into the yard. Whatever is waiting in there will come to me.' }],
+    'THROW THE BREAKER TO RAISE THE SHUTTER': [{ who: 'nell', text: 'On those yards the breaker is always on the far wall. East side. Yellow box.' }],
+    'GO INTO WAREHOUSE 9': [{ who: 'hero', text: 'The shutter under the big nine is up. In I go.' }],
+    'SEARCH THE OFFICE UP THE STAIRS': [{ who: 'hero', text: 'Stairs up the west side of the warehouse, to the mezzanine. The office has a desk lamp on.' }],
+    'TAKE THE BACK STAIRS TO THE ROOF': [{ who: 'hero', text: 'Back stairs, far corner of the mezzanine. The roof key does the door at the top.' }],
+    'CROSS THE PLANK TO THE NEXT ROOF': [{ who: 'hero', text: 'There is a plank over the gap at the north-west corner of this roof.' }],
+    'THE MERIDIAN ROOF. VOSS IS WAITING.': [{ who: 'nell', text: 'Scaffold bridge from that roof to the Meridian, Dez. East. Then the man in the white coat.' }]
+  };
+  function hints(rdt) {
+    if (!SC.tipsOn() || !pl.control || S.enc || U.blocking() || SC.state !== 'play') return;
+    S.objT = (S.objT || 0) + rdt; const key = S.lastObj;
+    if (S.objT > 75 && HINTS[key] && !F['hint_' + key]) { F['hint_' + key] = 1; U.radio(HINTS[key]); S.objT = 0; }
   }
 
   /* ---------- the chase: a Hollow takes the yard key and runs for the roofs ---------- */
@@ -4130,8 +4376,8 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     SC.audio.sfx('path');
     run([0.7, n => { const h = pl.hand(v3()); FX.burst(h, p.color, 2.2); FX.ring(pl.pos, p.color, 0.4, 3.6, 0.7); FX.light(pl.pos, p.color, 120, 1); cam.shake(0.5); SC.emit('flash', p.css); h.y += 1.1; FX.word(p.name + '!', h, p.cssHot, 2); n(); },
       1.5, n => { SC.emit('letterbox', false); pl.faceOverride = null; pl.setState('idle'); pl.control = true; cam.endCine(0.7); U.showHud(true); pl.meter = SC.T.meter;
-        U.toast('THE MARK IS YOURS. *' + p.power + '* SITS ON THE POWER BUTTON.', 4); startEnc('alley'); n(); },
-      3.2, n => { if (S.enc) U.toast('*ATTACK* THREE TIMES FOR A COMBO. *DODGE* LATE AND TIME SLOWS.', 4.5); n(); }]);
+        if (!SC.tipsOn() || F.co_fight) U.toast('THE MARK IS YOURS. *' + p.power + '* SITS ON THE POWER BUTTON.', 4); startEnc('alley');
+        if (SC.tipsOn() && !F.co_fight) { SC.combat.passive = true; SC.after(1.2, () => coach('combo')); } n(); }]);
   }
 
   /* ---------- cutscenes ---------- */
@@ -4170,7 +4416,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
         { who: 'clerk', text: 'On terms. Start with whoever killed you. And step into *the mark* when you have decided how you will collect.' }
       ], n); },
       n => { hideClerk(); SC.emit('letterbox', false); pl.faceOverride = null; pl.setState('idle'); pl.control = true; cam.snapBehind(Math.PI); cam.endCine(0.9); U.showHud(true); setFlag('intro');
-        U.toast(SC.input.touch ? 'LEFT THUMB MOVES. DRAG THE RIGHT SIDE TO TURN THE CAMERA.' : 'WASD MOVES. DRAG THE MOUSE OR USE THE ARROWS TO TURN THE CAMERA.', 5);
+        if (SC.tipsOn() && !F.co_intro) coach('move');
         S.chapter(1, 0.3); S.call('wake', 6); n(); }]);
   }
   function bossIntro() {
@@ -4387,6 +4633,32 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
       U.say(F.ruth_done ? [{ who: 'cap', text: '"R. Okafor, Alterations." The boards are still up. Somebody has left a bunch of flowers against the door.' }, { who: 'hero', text: 'Good night, Ruth.' }]
         : F.ruth_met ? [{ who: 'cap', text: '"R. Okafor, Alterations. Closed until further notice."' }, { who: 'hero', face: 'angry', text: 'The notice was a man in a white coat.' }]
           : [{ who: 'cap', text: '"R. Okafor, Alterations. Closed until further notice." Boarded up from the inside, which is a strange way to close a shop.' }]); } });
+    // Josie's room, on the Meridian's top floor
+    W.addInteract({ id: 'hideout', x: 27, y: 7.6, z: -38.5, fx: 27, fz: -40, r: 1.9, label: 'LOOK', marker: 'clue', mh: 2.4, when: () => !F.clue_hideout, act: clue('hideout', [
+      { who: 'cap', text: 'A wall of names. Forty of them, pinned up with string, the way I would have done it.' },
+      { who: 'cap', text: 'Most have a red line through them. Next to the lines, in Josie\'s handwriting: *GOT OUT. GOT OUT. MOVED TO HER SISTER\'S. GOT OUT.*' },
+      { who: 'hero', face: 'shock', text: 'She is not collecting them for Mercy. She is getting them *out*. One at a time, from the inside.' },
+      { who: 'hero', face: 'hurt', text: 'Ruth Okafor has no line through her. Neither do I.' }]) });
+    W.addInteract({ id: 'radio', x: 23.9, y: 7.6, z: -27.5, fx: 22.6, fz: -27.5, r: 1.6, label: 'LISTEN', when: () => !F.radio_heard, act: () => {
+      F.radio_heard = 1; save(); SC.audio.sfx('static'); pl.control = false;
+      U.say([{ who: 'cap', text: 'A shortwave set, tuned low. Ninth Street Couriers, night dispatch. Nell, reading out the jobs.' },
+        { who: 'hero', face: 'hurt', text: 'She has been listening to my runs. Every address, every night.' },
+        { who: 'hero', face: 'hurt', text: 'Eleven years without a phone call, and she was listening the whole time.' }], () => { pl.control = true; }); } });
+    W.addInteract({ id: 'chair', x: 29.0, y: 7.6, z: -33, fx: 31.6, fz: -33, r: 1.4, label: 'SIT', when: () => !F.echo_josie, act: () => {
+      F.echo_josie = 1; save(); pl.control = false; U.showHud(false);
+      pl.place(26.6, 7.6, -30.6, Math.atan2(30.1 - 26.6, -33 + 30.6)); pl.setState('scripted'); pl.script = t => P.idle(t); pl.scriptRate = 8;
+      const shot = () => { SC.emit('flash', '#ffffff'); cam.shake(0.25); SC.audio.sfx('gunshot'); SC.echo.over('jo', P.hurt(1), 0.25); };
+      SC.echo.play({
+        cap: '11:47 PM. ELEVEN BLOCKS AWAY.', dur: 7.2,
+        actors: { jo: { kind: 'josie', ghost: 0xff8fa0 } },
+        keys: { jo: [[0, 30.1, 7.6, -33, Math.PI / 2, t => P.seated(t)], [2.6, 30.1, 7.6, -33, Math.PI / 2, t => P.seated(t), 'shock'], [3.4, 30.4, 7.6, -33, Math.PI / 2, P.present, 'hurt'],
+          [5.0, 30.4, 7.6, -33, null, t => P.run(t * 9, 0.95)], [6.4, 28, 7.6, -23.4, null, t => P.run(t * 9, 0.95)]] },
+        events: [[1.6, shot], [2.0, shot], [2.4, shot]],
+        cam: [v3(25.2, 9.2, -37.4), v3(30.3, 8.6, -33), v3(25.7, 9.0, -36.6), v3(30.3, 8.7, -33), 38]
+      }, () => U.say([
+        { who: 'hero', face: 'hurt', text: 'She heard it. Three shots, eleven blocks away, and she knew which ones they were.' },
+        { who: 'hero', face: 'angry', text: 'She was out of that window before I hit the ground. Running toward it, not away.' }], () => { U.showHud(true); SC.emit('letterbox', false); cam.endCine(0.7); pl.setState('idle'); pl.control = true; }));
+    } });
     // the strongbox the Hollows were guarding on the pier
     W.addInteract({ id: 'strongbox', x: 64.3, y: 0, z: 9.3, fx: 64.3, fz: 8, r: 1.6, label: 'OPEN', marker: 'clue', mh: 1.4, when: () => F.e_pier && !F.clue_manifest, act: clue('manifest', [
       { who: 'cap', text: 'A strongbox, chained to the pier. Inside: scrip, a lot of it, and a shipping manifest wrapped in oilcloth.' },
@@ -4394,12 +4666,12 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
       { who: 'hero', face: 'angry', text: 'Forty crates. Forty by Sunday. They are not shipping masks. They are shipping *people*.' }], () => { pl.scrip += 40; U.toast('*+40 SCRIP*', 2); }) });
     // ladders
     Object.keys(W.ladders).forEach(id => {
-      const L = W.ladders[id], ok = id === 'yard' ? () => F.gate : () => F.intro;
+      const L = W.ladders[id], ok = id === 'yard' ? () => F.gate : id === 'loft' ? () => F.e_yard : () => F.intro;
       W.addInteract({ id: 'lu_' + id, x: L.x, y: L.y0, z: L.z, r: 1.6, label: 'CLIMB', marker: 'climb', mh: 2.4, when: ok, act: () => { pl.startClimb(L, false); if (!F.tip_climb) SC.after(1.5, () => S.bark('climb')); S.tip('climb'); } });
       W.addInteract({ id: 'ld_' + id, x: L.ex, y: L.y1, z: L.ez, r: 1.5, label: 'CLIMB DOWN', when: ok, act: () => pl.startClimb(L, true) });
     });
     // Tally's IOUs, left where the dead dropped them
-    S.IOUS = [[-40, 11, 21.5], [40, 9, 47], [39.2, 0.15, 17.2], [29.2, 5.2, -1.6], [-30.6, 4, 3.4], [-3, 0, -44.8], [-31, 9, -45.1], [30.6, 11, -45], [-22.4, 0, 27.4], [64.2, 0, 16.2]];
+    S.IOUS = [[-40, 11, 21.5], [40, 9, 47], [39.2, 0.15, 17.2], [29.2, 5.2, -1.6], [-30.6, 4, 3.4], [-3, 0, -44.8], [-31, 9, -45.1], [30.6, 11, -45], [-22.4, 0, 27.4], [64.2, 0, 16.2], [30.8, 7.6, -24]];
     S.IOUS.forEach((p, i) => W.addCollectible({ id: 'iou' + i, kind: 'iou', x: p[0], y: p[1], z: p[2], avail: () => !F['iou_' + i], take() {
       F['iou_' + i] = 1; pl.scrip += 15; save(); const n = S.IOUS.filter((q, j) => F['iou_' + j]).length;
       U.toast("TALLY'S IOU " + n + '/' + S.IOUS.length + '. *+15 SCRIP*' + (n === 1 ? '. THE DEAD LEAVE THESE LYING AROUND.' : ''), 3.2); } }));
@@ -4453,7 +4725,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
       { who: 'cap', text: 'Job 4471. Parish envelope. Requested courier: *Calloway*. Authorised: *N. Szabo*.' },
       { who: 'hero', face: 'shock', text: 'Nell?' },
       { who: 'hero', face: 'hurt', text: 'Nell put me on that run.' }]) });
-    SC.on('dazed', e => { if (!F.tutFinish) { F.tutFinish = 1; U.toast('WIDE OPEN. GET CLOSE AND HIT *INTERACT* TO FINISH IT.', 4); } });
+    SC.on('dazed', e => { if (!F.tutFinish) { F.tutFinish = 1; if (SC.tipsOn()) S.coachBrief('finish', 5); else U.toast('WIDE OPEN. GET CLOSE AND HIT *INTERACT* TO FINISH IT.', 4); } });
     SC.on('secondchance', () => { SC.after(1.0, () => S.bark('second')); SC.after(1.4, () => U.toast('*SECOND CHANCE* SPENT. A CROSSING GIVES IT BACK.', 3.5)); });
     SC.on('finisherEnd', e => { if (e.kind !== 'boss') S.bark('finish', 0.5); });
     SC.on('dead', () => SC.after(1.7, () => U.dead(S.load)));
@@ -4477,7 +4749,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     U.title(S.hasSave(), S.newGame, S.load);
   };
   S.newGame = function () {
-    S.wipe(); W.reset(); SC.clearEnemies(); SC.echo.stop(); S.runner = null; S.duel = null; timers.length = 0; Object.keys(SC.up).forEach(k => { SC.up[k] = 0; }); pl.scrip = 0; S.done = false; S.bossDown = false; U.boss(null); cam.lock = null;
+    S.wipe(); W.reset(); SC.clearEnemies(); SC.echo.stop(); S.runner = null; S.duel = null; coach(null); SC.combat.passive = false; timers.length = 0; Object.keys(SC.up).forEach(k => { SC.up[k] = 0; }); pl.scrip = 0; S.done = false; S.bossDown = false; U.boss(null); cam.lock = null;
     Object.keys(pl.stats).forEach(k => { pl.stats[k] = 0; });
     F = SC.flags = {}; S.cp = 'alley'; S.time = 0; S.enc = null; pl.path = null; pl.rank = 1; pl.echoes = 0; pl.hp = pl.maxHp(); pl.meter = 0; pl.chance = 1;
     pl.model.setGlow(0xf6f2e6, '#f6f2e6'); intro();
@@ -4487,7 +4759,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     document.getElementById('toast').classList.remove('on');
     SC.state = 'play'; F = SC.flags = d.flags || {}; S.cp = d.cp || 'alley'; S.time = d.time || 0; S.enc = null; timers.length = 0; SC.echo.stop(); pl.climbPh = 0;
     Object.keys(SC.up).forEach(k => { SC.up[k] = (d.up && d.up[k]) || 0; }); pl.scrip = d.scrip || 0; W.reset();
-    SC.clearEnemies(); U.boss(null); cam.lock = null; S.bossDown = false; S.duel = null; SC.time.hitstop = 0; SC.time.slowT = 0;
+    SC.clearEnemies(); U.boss(null); cam.lock = null; S.bossDown = false; S.duel = null; coach(null); SC.combat.passive = false; SC.time.hitstop = 0; SC.time.slowT = 0;
     if (d.stats) Object.assign(pl.stats, d.stats);
     pl.rank = d.rank || 1; pl.echoes = d.echoes || 0; pl.hp = pl.maxHp(); pl.chance = 1; pl.meter = d.path ? 68 : 0; pl.inv = 0; pl.lift = 0; pl.revived = false; pl.faceOverride = null;
     if (d.path) pl.setPath(d.path); else { pl.path = null; pl.model.setGlow(0xf6f2e6, '#f6f2e6'); }
@@ -4504,6 +4776,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     for (let i = timers.length - 1; i >= 0; i--) { timers[i].t -= rdt; if (timers[i].t <= 0) { const f = timers[i].fn; timers.splice(i, 1); f(); } }
     if (SC.state !== 'play') return;
     if (pl.control) S.time += rdt;
+    coachUpdate(rdt); S.ct = (S.ct || 0) + rdt; if (S.ct > 0.4) { S.ct = 0; callouts(); } hints(rdt);
     S.vt = (S.vt || 0) + rdt;
     if (S.vt > 0.5) { S.vt = 0; const d = S.districtAt(pl.pos.x, pl.pos.y, pl.pos.z);
       if (d && !F['v_' + d.id]) { F['v_' + d.id] = 1; if (S.time > 20 && pl.control) U.place(d.name); } SC.audio.inside = W.inLethe(pl.pos.x, pl.pos.y, pl.pos.z); }

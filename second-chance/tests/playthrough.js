@@ -39,11 +39,14 @@ const path = require('path');
         const E = SC.enemies.filter(e => e.hittable());
         if (!E.length) { I.script = null; B.step(1); continue; }
         E.sort((p, q) => Math.hypot(p.pos.x - pl.pos.x, p.pos.z - pl.pos.z) - Math.hypot(q.pos.x - pl.pos.x, q.pos.z - pl.pos.z));
-        const e = E[0], dx = e.pos.x - pl.pos.x, dzz = e.pos.z - pl.pos.z, d = Math.hypot(dx, dzz) || 1;
+        const e = E[0]; let tx = e.pos.x, tz = e.pos.z;
+        // the pier has one way on and one way through: go by the corners rather than into the railings
+        if (SC.story.enc.id === 'pier') { if (pl.pos.x < 52.4 && tx > 52) { tx = 52.8; tz = 12; } else if (pl.pos.x < 61.3 && tx > 61 && (tz < 10.6 || tz > 13.4)) { tx = 61.8; tz = 12; } }
+        const dx = tx - pl.pos.x, dzz = tz - pl.pos.z, d = Math.hypot(dx, dzz) || 1, de = Math.hypot(e.pos.x - pl.pos.x, e.pos.z - pl.pos.z);
         const th = SC.enemies.find(t => ((t.state === 'strike' && t.st < 0.1) || (t.state === 'windup' && t.st > t.K.wind - 0.1) || (t.state === 'leap' && t.lp.step === 1 && t.lp.t > 0.72)) && Math.hypot(t.pos.x - pl.pos.x, t.pos.z - pl.pos.z) < 5.5);
         if (th && pl.dodgeCd <= 0 && B.skill !== 0) { const tx = th.pos.x - pl.pos.x, tz = th.pos.z - pl.pos.z, td = Math.hypot(tx, tz) || 1; stick(-tz / td, tx / td); I.press('dodge'); }
         else if (pl.path && pl.meter >= 34 && d < 6 && n % 30 === 0) I.press('power');
-        else if (d < 2.1 + e.r) { I.script = null; if (n % 4 === 0) I.press('attack'); }
+        else if (de < 2.1 + e.r) { I.script = null; if (n % 4 === 0) I.press('attack'); }
         else stick(dx / d, dzz / d);
         B.step(1);
       }
@@ -101,7 +104,7 @@ const path = require('path');
   const ev = (f, a) => page.evaluate(f, a);
   const snap = async n => { if (shots) { await page.evaluate(() => { SC.gfx.render(); }); await page.waitForTimeout(250); await page.screenshot({ path: path.join(shots, n + '.png') }); } };
 
-  await ev(() => { SC.ui.menuFns.n(); BOT.step(2); }); await snap('p01-intro-page-1');
+  await ev(() => { SC.ui.menuFns.n(); SC.ui.menuFns.g(); BOT.step(2); }); await snap('p01-intro-page-1');
   await ev(() => { SC.ui.tap(); BOT.step(10); SC.ui.tap(); BOT.step(10); }); await snap('p02-intro-page');
   await ev(() => { SC.ui.tap(); BOT.step(10); SC.ui.tap(); BOT.step(50); }); await snap('p03-wake');
   await ev(() => { BOT.wait(3); }); await snap('p04-dialogue');
@@ -122,7 +125,10 @@ const path = require('path');
     BOT.path([[20, 11], [38, 12], [45, 12], [51, 14.5], [53, 12]]); BOT.go(58.5, 12, { until: () => !!SC.story.enc }); BOT.step(40); BOT.fight(); BOT.mark('pier');
     BOT.path([[63, 12], [64.2, 9.6]]); BOT.use('clue_manifest'); BOT.path([[64.2, 15.8], [63, 12], [53, 12], [51, 14.5], [45, 12]]); BOT.path([[20, 11], [33, 11], [39.2, 17.2]]); BOT.go(9.2, 13.4); BOT.use('clue_bike'); BOT.go(18, 7.4); BOT.use('gate'); BOT.wait(1.6); }); await snap('p12-gate');
   await ev(() => { BOT.go(18, 2.9); BOT.cross(['hp', 'dmg', 'well']); BOT.mark('yard crossing up=' + JSON.stringify(SC.up) + ' scrip=' + SC.player.scrip); BOT.go(18, -3, { until: () => !!SC.story.enc }); BOT.step(50); }); await snap('p13-yard');
-  await ev(() => { BOT.fight(); BOT.mark('yard'); BOT.climb(25.2, 0.7, 5.2); BOT.path([[27.4, -1.6], [29.2, -1.6], [25.2, -1.6]]); BOT.use(); if (SC.player.pos.y > 0.3) BOT.log.push('YARD LADDER did not bring us down');
+  await ev(() => { BOT.fight(); BOT.mark('yard'); BOT.path([[26, -12], [28, -20.6]]); BOT.climb(28, -21.2, 7.6); BOT.path([[27, -36], [27, -38.5]]); BOT.use('clue_hideout');
+    BOT.path([[24, -30], [23.9, -27.5]]); BOT.use('radio_heard'); BOT.path([[29, -31], [29.0, -33]]); BOT.use('echo_josie'); BOT.go(30.8, -24.2); BOT.go(28, -23.7); BOT.use();
+    if (SC.player.pos.y > 0.3) BOT.log.push('LOFT LADDER did not bring us down'); BOT.mark('josie room iou=' + BOT.iou());
+    BOT.path([[27, -16], [22.6, -6], [22.6, 1.3], [25.2, 0.8]]); BOT.climb(25.2, 0.7, 5.2); BOT.path([[27.4, -1.6], [29.2, -1.6], [25.2, -1.6]]); BOT.use(); if (SC.player.pos.y > 0.3) BOT.log.push('YARD LADDER did not bring us down');
     if (!SC.flags.locket) BOT.log.push('NO LOCKET'); BOT.go(21, -15.9); BOT.use('clue_masks'); BOT.go(26, -9); BOT.go(30.9, -8); BOT.use('breaker'); BOT.wait(3); }); await snap('p14-shutter');
   await ev(() => { BOT.path([[18, 3], [18, 8], [6, 12], [0, 17], [0, 33]]); BOT.climb(-2.7, 37.8, 11); BOT.go(-14, 38.0); BOT.use('ruth_done'); BOT.wait(1.2); }); await snap('p15-ruth');
   await ev(() => { BOT.go(-5.3, 37.8); BOT.use(); BOT.path([[0, 30], [0, 17], [18, 8], [18, 3], [10, -6.5]]); BOT.go(1, -6.5, { until: () => !!SC.story.enc }); BOT.step(60); }); await snap('p16-warehouse');
@@ -134,7 +140,7 @@ const path = require('path');
   await ev(() => { BOT.go(-26, -17); BOT.go(-26, -21); BOT.go(-26, -25, { until: () => !!SC.story.enc }); BOT.step(50); }); await snap('p20-roof-fight');
   await ev(() => { BOT.fight(); BOT.mark('rooftop fight'); BOT.go(-27.3, -26.7); BOT.use('clue_loft');
     BOT.mark('nell ' + SC.flags.nell_mood);
-    BOT.boardRes = BOT.board([['casings', 'ledger'], ['bike', 'masks'], ['loft', 'ledger'], ['otis', 'photo'], ['ruth', 'masks'], ['docket', 'otis'], ['warning', 'ledger'], ['runner', 'photo'], ['tally', 'photo'], ['red', 'runner'], ['photowall', 'photo'], ['manifest', 'loft'], ['casings', 'bike']]); BOT.mark('board scrip=' + SC.player.scrip); BOT.path([[-27.5, -30], [-31, -38], [-31, -45.1], [-31, -38], [-24, -32.5], [-12, -32.8], [-6, -34.2]]); }); await snap('p21-bridge');
+    BOT.boardRes = BOT.board([['casings', 'ledger'], ['bike', 'masks'], ['loft', 'ledger'], ['otis', 'photo'], ['ruth', 'masks'], ['docket', 'otis'], ['warning', 'ledger'], ['runner', 'photo'], ['tally', 'photo'], ['red', 'runner'], ['photowall', 'photo'], ['manifest', 'loft'], ['hideout', 'runner'], ['casings', 'bike']]); BOT.mark('board scrip=' + SC.player.scrip); BOT.path([[-27.5, -30], [-31, -38], [-31, -45.1], [-31, -38], [-24, -32.5], [-12, -32.8], [-6, -34.2]]); }); await snap('p21-bridge');
   await ev(() => { BOT.go(1.5, -34.2, { until: () => !SC.player.control }); BOT.wait(1.2); }); await snap('p22-boss-intro');
   await ev(() => { BOT.taps(); BOT.wait(1.5); let n = 0; while (SC.story.enc && n++ < 250) BOT.step(1); }); await snap('p23-boss');
   await ev(() => { BOT.fight(400); BOT.mark('boss'); BOT.wait(2.5); BOT.taps(); BOT.wait(1.5); });
@@ -155,7 +161,7 @@ const path = require('path');
     return { page: !!SC.ui.pg, flags: Object.keys(SC.flags).length, doorsShut: Object.keys(W.doors).every(k => W.doors[k].sol.on), cratesWhole: W.crates.every(c => c.alive), enemies: SC.enemies.length, path: SC.player.path }; });
   console.log(JSON.stringify(res, null, 1));
   console.log(errs.length ? 'ERRORS:\n' + errs.slice(0, 10).join('\n') : 'no console errors');
-  const pass = res.ended && res.deds >= 11 && res.pages >= 2 && res.again.page && res.again.doorsShut && res.again.cratesWhole && !res.again.path && !errs.length && res.minD >= 1.2 && res.offscreenFrames / Math.max(1, res.followFrames) < 0.01 && !res.log.some(l => !l.startsWith('ok'));
+  const pass = res.ended && res.deds >= 12 && res.pages >= 2 && res.again.page && res.again.doorsShut && res.again.cratesWhole && !res.again.path && !errs.length && res.minD >= 1.2 && res.offscreenFrames / Math.max(1, res.followFrames) < 0.01 && !res.log.some(l => !l.startsWith('ok'));
   console.log(pass ? 'PASS' : 'FAIL');
   await browser.close(); process.exit(pass ? 0 : 1);
 })();

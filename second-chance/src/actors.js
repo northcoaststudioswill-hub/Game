@@ -115,7 +115,7 @@
       if (d < reach + 0.5 && (ex * f.x + ez * f.z) / Math.max(d, 0.01) > 0.1) { W.lightBarrel(b); _c.set(b.x, b.y + 0.8, b.z); FX.burst(_c, 0xffffff, 0.8); }
     }
     if (hits >= 1) {
-      SC.time.hitstop = heavy ? 0.11 : 0.05; SC.cam.shake(heavy ? 0.4 : 0.14); pl.gain(heavy ? 9 : 6);
+      SC.time.hitstop = heavy ? 0.11 : 0.05; SC.cam.shake(heavy ? 0.4 : 0.14); pl.gain(heavy ? 9 : 6); if (i === 2) pl.stats.combos = (pl.stats.combos || 0) + 1;
       if (heavy && pl.path === 'ember') { FX.ring(pl.pos, path.color, 0.6, 2.6, 0.35); FX.light(pl.pos, path.color, 40, 0.3); }
     }
   }
@@ -189,7 +189,7 @@
   SC.hitPlayer = function (dmg, fx, fz, heavy) {
     if (pl.state === 'dead' || pl.state === 'finish' || pl.state === 'scripted' || pl.state === 'revive' || pl.state === 'power' || pl.state === 'climb' || pl.state === 'counter' || pl.state === 'grab' || !pl.control) return false;
     if (pl.state === 'dodge' && !pl.perfected && pl.st < (pl.path === 'shade' ? 0.3 : T.perfectWindow)) { perfectDodge(); return false; }
-    if (pl.inv > 0) return false;
+    if (pl.inv > 0) { if (pl.state === 'dodge') pl.stats.evaded = (pl.stats.evaded || 0) + 1; return false; }
     pl.hp -= Math.round(dmg * SC.diff().hurt); pl.counterT = 0; const dx = pl.pos.x - fx, dz = pl.pos.z - fz, d = Math.hypot(dx, dz) || 1;
     pl.vel.set(dx / d * (heavy ? 9 : 5), 0, dz / d * (heavy ? 9 : 5));
     pl.setState(heavy ? 'down' : 'hurt'); pl.inv = heavy ? 1.5 : 0.7; pl.hurtSide = Math.random() < 0.5 ? -1 : 1;
@@ -209,7 +209,7 @@
   function usePower(mx, mz, mag) {
     const path = SC.PATHS[pl.path], f = fwd(pl.yaw, _a);
     const dx = mag > 0.3 ? mx / mag : f.x, dz = mag > 0.3 ? mz / mag : f.z;
-    pl.meter -= pl.cost(); pl.setState('power'); pl.pw = { id: pl.path, step: 0, hops: 0 }; pl.inv = Math.max(pl.inv, 1.2);
+    pl.meter -= pl.cost(); pl.stats.powers = (pl.stats.powers || 0) + 1; pl.setState('power'); pl.pw = { id: pl.path, step: 0, hops: 0 }; pl.inv = Math.max(pl.inv, 1.2);
     SC.emit('power', pl.path);
     if (pl.path === 'ember') {
       const t = pickTarget(7, -0.2, dx, dz); pl.pw.from = pl.pos.clone();
@@ -667,8 +667,8 @@
         e.cool -= dt; const dy = Math.abs(pl.pos.y - e.pos.y);
         const playerOK = pl.state !== 'dead' && pl.state !== 'scripted' && pl.control && dy < 1.6;
         if (e.kind === 'boss') { bossThink(e, d, toYaw, dt, playerOK); }
-        else if (K.ranged) { if (playerOK && e.cool <= 0 && d < K.range && d > 2.5) { e.state = 'windup'; e.st = 0; alert(e); } }
-        else if (playerOK && e.cool <= 0 && combat.tokens < combat.maxTokens && d < K.range + 0.4) {
+        else if (K.ranged) { if (playerOK && !combat.passive && e.cool <= 0 && d < K.range && d > 2.5) { e.state = 'windup'; e.st = 0; alert(e); } }
+        else if (playerOK && !combat.passive && e.cool <= 0 && combat.tokens < combat.maxTokens && d < K.range + 0.4) {
           e.token = true; combat.tokens++; e.state = 'windup'; e.st = 0; alert(e);
         }
         if (e.state === 'chase') {
@@ -681,9 +681,10 @@
         }
         break; }
       case 'windup': {
-        e.vel.multiplyScalar(Math.exp(-10 * dt)); if (e.st < K.wind * 0.75) e.yaw = SC.dampAng(e.yaw, toYaw, 9, dt);
-        pose = P[K.atk](-(1 - e.st / K.wind)); rate = 26;
-        if (e.st >= K.wind) { e.state = 'strike'; e.st = 0; e.struck = false; const f = fwd(e.yaw, _a);
+        const wind = K.wind * (e.windMul || 1);
+        e.vel.multiplyScalar(Math.exp(-10 * dt)); if (e.st < wind * 0.75) e.yaw = SC.dampAng(e.yaw, toYaw, 9, dt);
+        pose = P[K.atk](-(1 - e.st / wind)); rate = 26; if (e.windMul) e.flash = (e.st * 6 | 0) % 2 ? 0.05 : 0;
+        if (e.st >= wind) { e.windMul = 0; e.state = 'strike'; e.st = 0; e.struck = false; const f = fwd(e.yaw, _a);
           if (K.atk === 'lunge') e.vel.set(f.x * 18, 0, f.z * 18); else if (K.atk === 'swing') e.vel.set(f.x * 5, 0, f.z * 5); }
         break; }
       case 'strike': {

@@ -60,7 +60,8 @@
     }
     return best;
   };
-  W.underRoof = (x, y, z) => (x > -32 && x < 6 && z > -20 && z < 6 && y < 8.4) || W.inLethe(x, y, z);
+  W.underRoof = (x, y, z) => (x > -32 && x < 6 && z > -20 && z < 6 && y < 8.4) || W.inLethe(x, y, z) || W.inLoft(x, y, z);
+  W.inLoft = (x, y, z) => x > 22 && x < 31.7 && z > -40 && z < -22.3 && y > 7 && y < 10.9;
   W.inLethe = (x, y, z) => x > -25.2 && x < -3.6 && z > 19 && z < 32 && y < 3.4;
   W.inside = (x, z) => x > -31.4 && x < 5.4 && z > -19.4 && z < 5.4;
 
@@ -91,6 +92,24 @@
       const near = holes.some(r => X[i] <= r[2] + 0.01 && X[i + 1] >= r[0] - 0.01 && Z[j] <= r[3] + 0.01 && Z[j + 1] >= r[1] - 0.01);
       B('brick', X[i], Z[j], X[i + 1], Z[j + 1], 0, 3.4, base, { outline: near ? 0 : 0.1 });
     }
+  }
+  /* the Meridian: solid up to the top floor, then a room carved out of the top floor, then the roof slab */
+  const MER = { x0: -2, z0: -46, x1: 32, z1: -22, h: 11, fy: 7.6, room: [22, -40, 31.6, -22.4], holes: [[22, -40, 31.6, -22.4], [27.4, -22.4, 28.6, -22], [31.6, -34.2, 32, -31.8]] };
+  function meridian() {
+    const m = MER, col = 0x5a6690, base = 0x3a4468;
+    B('brick', m.x0, m.z0, m.x1, m.z1, 0, 3.4, base, { outline: 0.1, col: false });
+    B('win', m.x0, m.z0, m.x1, m.z1, 3.4, m.fy, col, { snap: true, outline: 0.12, col: false });
+    B('flat', m.x0 - 0.2, m.z0 - 0.2, m.x1 + 0.2, m.z1 + 0.2, 3.3, 3.62, 0x15151f, { outline: 0, col: false });
+    solid(m.x0, m.z0, m.x1, m.z1, 0, m.fy);
+    const u = a => Array.from(new Set(a)).sort((p, q) => p - q), xs = [m.x0, m.x1], zs = [m.z0, m.z1];
+    m.holes.forEach(r => { xs.push(r[0], r[2]); zs.push(r[1], r[3]); });
+    const X = u(xs), Z = u(zs), inside = (r, x, z) => x > r[0] && x < r[2] && z > r[1] && z < r[3];
+    for (let i = 0; i < X.length - 1; i++) for (let j = 0; j < Z.length - 1; j++) {
+      const cx = (X[i] + X[i + 1]) / 2, cz = (Z[j] + Z[j + 1]) / 2; if (m.holes.some(r => inside(r, cx, cz))) continue;
+      const near = m.holes.some(r => X[i] <= r[2] + 0.01 && X[i + 1] >= r[0] - 0.01 && Z[j] <= r[3] + 0.01 && Z[j + 1] >= r[1] - 0.01);
+      B('win', X[i], Z[j], X[i + 1], Z[j + 1], m.fy, m.h - 0.12, col, { snap: true, outline: near ? 0 : 0.12 });
+    }
+    B('roof', m.x0, m.z0, m.x1, m.z1, m.h - 0.12, m.h, 0x5a6088, { outline: 0.06 });
   }
   function building(x0, z0, x1, z1, h, color, base) {
     B('win', x0, z0, x1, z1, 3.4, h - 0.06, color, { snap: true, outline: 0.12, col: false });
@@ -299,7 +318,7 @@
 
     // ----- north side: tall blocks at each end, warehouse, yard -----
     building(-46, -46, -32, 6, 13, 0x6f5c98, 0x473a6c);
-    building(32, -46, 46, 6, 12, 0x3f7a7a, 0x2a5458);
+    building(32, -46, 46, 6, 6, 0x3f7a7a, 0x2a5458);   // kept low, so the Meridian's top floor can see the river
     building(-46, -54, 46, -46, 15, 0x4a5078, 0x343b5c);
     // yard fence and gate
     B('metal', 6, 5.7, 16, 6, 0, 3.2, 0x8d94ac, { outline: 0.05 }); B('metal', 20, 5.7, 32, 6, 0, 3.2, 0x8d94ac, { outline: 0.05 });
@@ -378,7 +397,7 @@
 
     // ----- rooftops -----
     building(-32, -46, -10, -22, 9, 0x8a6048, 0x5c3c2c);                           // block C (9 m)
-    building(-2, -46, 32, -22, 11, 0x5a6690, 0x3a4468);                             // the Meridian (11 m)
+    meridian();                                                                       // the Meridian (11 m), with Josie's room on the top floor
     ramp('wood', -27, -22.3, -25, -19.7, 8.2, 9, 8.4, 'z', 0xb98a55); rails(-27, -22.3, -25, -19.7, 9, 8.4, 'z'); // plank: warehouse -> C
     parapet(-32, -46, -10, -22, 9, [{ side: 's', a: -27.2, b: -24.8 }, { side: 'e', a: -35.8, b: -32.7 }]);
     ramp('wood', -10.3, -35.5, -1.7, -33, 8.6, 9, 11, 'x', 0xb98a55); rails(-10.3, -35.5, -1.7, -33, 9, 11, 'x'); // scaffold bridge: C -> Meridian
@@ -446,6 +465,50 @@
     B('metal', -24.9, 30.2, -24.0, 31.2, 0, 1.1, 0x3a3f5c, { outline: 0.04 }); D('flat', -23.96, 0.62, 30.7, 0.04, 0.2, 0.2, 0xc9a063, { outline: 0 });
     cyl('flat', -21.7, 3.0, 29, 0.01, 0.01, 0.5, 0x15151f, { outline: 0 }); D('glow', -21.7, 2.7, 29, 0.12, 0.16, 0.12, 0xffe9a0, { outline: 0 });
 
+    // ----- v0.7: Josie's room, the top floor of the Meridian -----
+    {
+      const fy = MER.fy, R = MER.room, FL = 0x5c4a3a;
+      B('wood', R[0], R[1], R[2], R[3], fy, fy + 0.03, FL, { outline: 0, col: false });
+      B('flat', R[0], R[1], R[2], R[3], 10.7, 10.88, 0x23232e, { outline: 0, col: false });
+      for (let z = R[1] + 2; z < R[3]; z += 3.2) D('flat', (R[0] + R[2]) / 2, 10.6, z, R[2] - R[0], 0.18, 0.22, 0x15151f, { outline: 0.02 });
+      // the arched window over the river, the one in the photograph
+      solid(31.66, -34.2, 31.8, -31.8, fy, 10.9, { cam: false });
+      D('glass', 31.72, fy + 1.6, -33, 0.03, 2.6, 2.4, 0xffffff, { outline: 0 });
+      D('flat', 31.74, fy + 1.6, -33, 0.06, 2.6, 0.12, 0x15151f, { outline: 0 }); D('flat', 31.74, fy + 1.4, -33, 0.06, 0.1, 2.4, 0x15151f, { outline: 0 });
+      for (let i = 0; i <= 8; i++) { const a = i / 8 * Math.PI, r = 1.2; D('flat', 31.74, fy + 2.9 + Math.sin(a) * r * 0.55, -33 + Math.cos(a) * r, 0.08, 0.16, 0.34, 0x15151f, { rx: a - Math.PI / 2, outline: 0 }); }
+      [[-34.3], [-31.7]].forEach(z => D('flat', 31.74, fy + 1.6, z[0], 0.1, 3.4, 0.16, 0x15151f, { outline: 0.02 }));
+      // a chair facing it, a crate for a table, a mug
+      D('wood', 30.1, fy + 0.45, -33, 0.55, 0.08, 0.55, 0x8a1f24, { outline: 0.02 }); D('wood', 29.85, fy + 0.85, -33, 0.06, 0.8, 0.55, 0x8a1f24, { outline: 0.02 });
+      [[0.22, 0.22], [0.22, -0.22], [-0.22, 0.22], [-0.22, -0.22]].forEach(o => D('flat', 30.1 + o[0], fy + 0.22, -33 + o[1], 0.05, 0.44, 0.05, 0x23232e, { outline: 0 }));
+      solid(29.75, -33.35, 30.45, -32.65, fy, fy + 0.5, { cam: false });
+      crateStatic(30.8, -34.6, 0.6, fy, 0xd9a05f); cyl('flat', 30.8, fy + 0.68, -34.6, 0.07, 0.06, 0.14, 0xece6d6, { seg: 8, outline: 0.015 });
+      // a mattress on the floor, a blanket in red
+      B('wood', 22.3, -39.6, 24.3, -36.4, fy, fy + 0.3, 0xd9cfa8, { outline: 0.03 }); D('flat', 23.3, fy + 0.33, -37.4, 1.9, 0.05, 1.8, 0x8a1f24, { outline: 0.015 });
+      // the desk and the radio
+      B('wood', 22.2, -28.6, 23.2, -26.4, fy, fy + 0.78, 0x6e4a2c, { outline: 0.03 });
+      D('flat', 22.6, fy + 0.98, -27.5, 0.5, 0.38, 0.9, 0x3a2414, { outline: 0.02 }); D('glow', 22.87, fy + 1.0, -27.5, 0.02, 0.16, 0.55, 0xffb52e, { outline: 0 });
+      cyl('flat', 22.6, fy + 1.55, -27.85, 0.01, 0.01, 0.8, 0x15151f, { outline: 0 });
+      // her own case board on the north wall: forty names, string, crosses
+      D('flat', 27, fy + 1.7, -39.95, 6.2, 2.2, 0.06, 0x8a6a48, { outline: 0.03 });
+      const nr = SC.seeded(83);
+      for (let i = 0; i < 40; i++) { const x = 24.3 + (i % 10) * 0.56, y = fy + 0.85 + Math.floor(i / 10) * 0.48;
+        D('flat', x, y, -39.9, 0.42, 0.3, 0.02, nr() < 0.5 ? 0xece6d6 : 0xd9cfa8, { outline: 0 }); if (nr() < 0.55) D('flat', x, y, -39.88, 0.36, 0.04, 0.01, 0xc22a2a, { rz: 0.6, outline: 0 }); }
+      for (let i = 0; i < 6; i++) D('flat', 27 + (nr() - 0.5) * 4, fy + 1.7 + (nr() - 0.5) * 1.2, -39.86, 1.5 + nr(), 0.03, 0.01, 0xc22a2a, { rz: (nr() - 0.5) * 2, outline: 0 });
+      // the way in: a window on the south side, and a ladder up to it from the yard
+      D('flat', 28, fy + 2.6, -22.05, 1.5, 0.12, 0.12, 0x15151f, { outline: 0.02 });
+    }
+    ladder('loft', 28, -22, 0, 1, 0, MER.fy, 28, -23.7);
+
+    // ----- v0.7: the Cut, behind the warehouse -----
+    barrelFire(-4.2, -36.6);
+    B('metal', -9.3, -26.6, -8.3, -25.6, 0, 0.9, 0x8d94ac, { outline: 0.03 }); D('flat', -8.8, 0.95, -26.1, 1.1, 0.05, 1.1, 0x23232e, { outline: 0.02 });
+    [[-9.2, -26.5], [-8.4, -26.5], [-9.2, -25.7], [-8.4, -25.7]].forEach(p => cyl('flat', p[0], 0.1, p[1], 0.08, 0.08, 0.05, 0x15151f, { rz: Math.PI / 2, outline: 0 }));
+    D('flat', -2.06, 1.2, -38, 0.08, 2.4, 1.3, 0x3a2414, { outline: 0.03 });
+    for (let i = 0; i < 6; i++) D('flat', -2.14, 1.0 + i * 0.07, -38.3 + i * 0.12, 0.05, 0.07, 0.12, 0x8d94ac, { rz: 0.4, outline: 0 });
+    sign('MERCY FEEDS', -2.08, 3.4, -30.5, -Math.PI / 2, 4.2, 1.0, '#ece6d6', '#8a1f24');
+    [[-9.4, -33], [-9.4, -34.2], [-8.8, -33.6]].forEach((p, i) => crateStatic(p[0], p[1], 0.6, i === 2 ? 0.6 : 0, 0x6e4a2c));
+    B('flat', -9.9, -24.8, -8.9, -22.6, 0, 0.12, 0x6f8fb0, { outline: 0.02 });
+
     // ----- v0.6: Ferry Street shopfronts -----
     const shop = (x0, x1, glowCol, awn) => {
       const cx = (x0 + x1) / 2, w = x1 - x0;
@@ -485,7 +548,7 @@
     sign('FERRY \u00b7 NO SERVICE', 48.4, 3.25, 14.5, Math.PI, 3.2, 0.7, '#ece6d6', '#3f6b55');
     B('wood', 48.4, 4.4, 51.6, 7.4, 0, 2.5, 0x8a6a48, { outline: 0.05 }); B('roof', 48.2, 4.2, 51.8, 7.6, 2.5, 2.7, 0x3a3f5c, { outline: 0.04 });
     sign('BAIT', 50, 3.1, 7.62, 0, 2, 0.6, '#ffe14a', '#8a1f24');
-    [[46.6, 8.4], [46.6, 10.6], [47.4, 9.4]].forEach((p, i) => crateStatic(p[0], p[1], 0.7, i === 2 ? 0.7 : 0, 0x3a3f5c));
+    [[46.5, 4.5, 0], [47.3, 4.5, 0], [46.5, 4.5, 0.7]].forEach(p => crateStatic(p[0], p[1], 0.7, p[2], 0x3a3f5c)); // stacked in the corner, the top one on the bottom one
     [[47.2, 4.8], [50.8, 4.8], [47.2, 8.2], [50.8, 8.2]].forEach(p => {});
     const cx0 = 49.5, cz0 = 11.8;
     [[-0.9, -0.9], [0.9, -0.9], [-0.9, 0.9], [0.9, 0.9]].forEach(o => D('metal', cx0 + o[0], 4, cz0 + o[1], 0.22, 8, 0.22, 0xffb52e, { outline: 0.03 }));

@@ -67,6 +67,7 @@
       { who: 'nell', text: 'Then be *you* at the end. Same thing, mostly.' }]
   };
   S.call = function (id, delay) {
+    if (S.enc || co.step) { SC.after((delay || 0) + 3, () => S.call(id, 0)); return; }
     if (id === 'bridge' && F.nell_mood === 'angry') CALLS.bridge = [{ who: 'nell', face: 'hurt', text: 'Whatever is on that roof... just be alive at the end. You can hate me after.' }, { who: 'hero', text: 'Counting on both.' }];
     if (id === 'bridge' && F.nell_mood === 'ask') CALLS.bridge = [{ who: 'nell', text: 'Dez. The man with the ledger. If it is the one on that roof, finish it. If it is not...' }, { who: 'hero', text: 'Then I have a longer night than I thought.' }];
     if (F['call_' + id]) return; F['call_' + id] = 1; save(); SC.after(delay || 0, () => U.radio(CALLS[id])); };
@@ -128,7 +129,8 @@
     { id: 'red', title: 'A WOMAN IN RED, ON THE ROOF', flag: 'clue_red', p: [14, 2.4, -6], l: [4.7, 9.8, -12.5] },
     { id: 'tally', title: 'TALLY: "SHE READ HER TERMS"', flag: 'tally_josie', draw: () => U.pic('clerk', 'neutral') },
     { id: 'photowall', title: 'THE MERIDIAN, OPENING YEAR', flag: 'clue_photowall', p: [-15.6, 1.9, 25.6], l: [-17.8, 1.9, 25.6] },
-    { id: 'manifest', title: 'MANIFEST: FORTY CRATES', flag: 'clue_manifest', draw: () => drawManifest() }
+    { id: 'manifest', title: 'MANIFEST: FORTY CRATES', flag: 'clue_manifest', draw: () => drawManifest() },
+    { id: 'hideout', title: 'JOSIE\'S WALL: "GOT OUT"', flag: 'clue_hideout', p: [27, 9.6, -36.6], l: [27, 9.2, -40] }
   ];
   const DEDS = [
     { id: 'shooter', a: 'casings', b: 'ledger', title: 'VOSS PULLED THE TRIGGER', text: 'He shot me, then wrote me down like a delivery. "Collected, 11:47."' },
@@ -138,6 +140,7 @@
     { id: 'stock', a: 'ruth', b: 'masks', bonus: true, title: 'RUTH WAS STOCK', text: 'Not a rent problem. Ruth was inventory, and so is half this street.' },
     { id: 'setup', a: 'docket', b: 'otis', bonus: true, title: 'NELL SENT ME TO MEET HER', text: 'The woman at the Lethe asked for me by name, and Nell made sure I would be the one who came.' },
     { id: 'redcoat', a: 'runner', b: 'photo', bonus: true, title: 'JOSIE IS NOT A PRISONER', text: 'The runner took orders from a woman in a red coat. The woman in the photo is wearing one.' },
+    { id: 'inside', a: 'hideout', b: 'runner', bonus: true, title: 'SHE IS WORKING AGAINST MERCY', text: 'The runner says she gives orders at Pier 9. Her wall says she has been getting Mercy\'s forty out, one by one, from the inside.' },
     { id: 'window', a: 'photowall', b: 'photo', bonus: true, title: 'THE WINDOW IS IN THE MERIDIAN', text: 'The arched window behind Josie is on the Meridian\'s top floor. All week she was a few hundred yards from me.' },
     { id: 'chapel', a: 'manifest', b: 'loft', bonus: true, title: 'FORTY CRATES, FORTY SOULS', text: 'Mercy wants forty by Sunday, and Sunday forty crates go to her chapel on Canal Street.' },
     { id: 'terms', a: 'tally', b: 'photo', bonus: true, title: 'JOSIE MADE A DEAL', text: 'Eleven years ago my sister bought a second chance, and she has been paying it off ever since.' },
@@ -175,7 +178,8 @@
     { id: 'roofe', name: 'ANTENNA ROOF', r: [3.5, 18, 46, 50], y: [8.5, 12] },
     { id: 'whroof', name: 'WAREHOUSE ROOF', r: [-32, -20, 6, 6], y: [8, 10.6] },
     { id: 'roofc', name: 'PIGEON ROOF', r: [-32, -46, -10, -22], y: [8.5, 12] },
-    { id: 'meridian', name: 'THE MERIDIAN', r: [-2, -46, 32, -22], y: [10.5, 15] }
+    { id: 'meridian', name: 'THE MERIDIAN', r: [-2, -46, 32, -22], y: [10.5, 15] },
+    { id: 'hideout', name: 'JOSIE\'S ROOM', r: [22, -40, 31.6, -22.4], y: [7, 10.4] }
   ];
   S.districtAt = (x, y, z) => S.DISTRICTS.find(d => x >= d.r[0] && x <= d.r[2] && z >= d.r[1] && z <= d.r[3] && y >= d.y[0] && y <= d.y[1]);
   S.mapData = () => ({
@@ -186,7 +190,9 @@
   S.dedCount = () => DEDS.filter(x => F['ded_' + x.id]).length;
   function boardTip() { if (F.tip_board) return; const can = DEDS.some(d => F[CARDS.find(c => c.id === d.a).flag] && F[CARDS.find(c => c.id === d.b).flag] && !F['ded_' + d.id]);
     if (can) { F.tip_board = 1; SC.after(1.2, () => U.toast('TWO CLUES THAT FIT. OPEN THE *CASE* BOARD (TOP RIGHT) AND PIN THEM TOGETHER.', 5)); } }
-  S.tip = function (id) { if (F['tip_' + id]) return; F['tip_' + id] = 1; SC.after(id === 'counter' || id === 'throw' || id === 'aim' ? 0 : 0.6, () => U.toast(TIPS[id], 4)); };
+  S.tip = function (id) { if (F['tip_' + id]) return; F['tip_' + id] = 1;
+    if (SC.tipsOn() && (id === 'throw' || id === 'counter')) { S.coachBrief(id === 'throw' ? 'grab' : 'counter', id === 'counter' ? 1.6 : 5); return; }
+    if (id === 'scrip' && SC.tipsOn()) return; SC.after(id === 'counter' || id === 'throw' || id === 'aim' ? 0 : 0.6, () => U.toast(TIPS[id], 4)); };
   function read() { try { const d = JSON.parse(localStorage.getItem(SAVE)); return d && d.v === 1 ? d : null; } catch (e) { return null; } }
   S.hasSave = () => !!read();
   S.wipe = () => { try { localStorage.removeItem(SAVE); } catch (e) { /* nothing to wipe */ } };
@@ -207,6 +213,7 @@
     else if (!F.hatch) { t = 'TAKE THE BACK STAIRS TO THE ROOF'; g = { x: -13.6, y: 8, z: -18.2 }; }
     else if (!F.e_roof && !F.bossIntro) { t = 'CROSS THE PLANK TO THE NEXT ROOF'; g = { x: -26, y: 9, z: -24 }; }
     else if (!F.boss) { t = 'THE MERIDIAN ROOF. VOSS IS WAITING.'; g = { x: 2, y: 11, z: -34.2 }; }
+    if (t !== S.lastObj) { S.lastObj = t; S.objT = 0; }
     U.objective(t); S.goal = g;
   }
   S.objective = objective;
@@ -235,6 +242,86 @@
     if (id === 'wh') U.toast('QUIET. THERE IS AN *OFFICE* UP THE STAIRS.', 3.5);
     if (id === 'roof') U.toast('ONE ROOF LEFT. THE MERIDIAN.', 3);
     if (id === 'pier') U.toast('THE PIER IS CLEAR. THEY WERE GUARDING A *STRONGBOX*.', 3.5);
+  }
+
+  /* ---------- coaching a new player: one step at a time, each step gives up and moves on by itself ---------- */
+  const CO = {
+    move: { n: 'FIRST STEPS 1 / 4', touch: 'LEFT THUMB: *MOVE*', keys: '*W A S D*: MOVE', btn: 'stick' },
+    look: { n: 'FIRST STEPS 2 / 4', touch: 'DRAG THE RIGHT SIDE OF THE SCREEN: *TURN THE CAMERA*', keys: '*DRAG THE MOUSE* OR USE THE *ARROW KEYS*: TURN THE CAMERA', drag: true },
+    clue: { n: 'FIRST STEPS 3 / 4', touch: 'A *?* MARKS SOMETHING TO LOOK AT. WALK UP TO IT AND TAP *LOOK*', keys: 'A *?* MARKS SOMETHING TO LOOK AT. WALK UP TO IT AND PRESS *E*', btn: 'bI' },
+    mark: { n: 'FIRST STEPS 4 / 4', touch: 'STEP INTO THE GLOWING *MARK* ON THE GROUND AND TAP *THE MARK*', keys: 'STEP INTO THE GLOWING *MARK* ON THE GROUND AND PRESS *E*', btn: 'bI' },
+    combo: { n: 'THE FIGHT 1 / 3', touch: 'TAP *ATTACK* THREE TIMES IN A ROW: A *COMBO*', keys: '*J* OR *CLICK* THREE TIMES IN A ROW: A *COMBO*', btn: 'bA' },
+    dodge: { n: 'THE FIGHT 2 / 3', touch: 'ONE IS WINDING UP. TAP *DODGE* TO ROLL CLEAR!', keys: 'ONE IS WINDING UP. *SPACE* TO ROLL CLEAR!', btn: 'bD' },
+    power: { n: 'THE FIGHT 3 / 3', touch: 'NOW YOUR POWER: TAP THE *COLOURED BUTTON*. IT USES A THIRD OF THE BAR.', keys: 'NOW YOUR POWER: PRESS *L*. IT USES A THIRD OF THE BAR.', btn: 'bP' },
+    finish: { n: 'FINISHER', touch: 'IT IS STAGGERED. GET CLOSE AND TAP *FINISH*', keys: 'IT IS STAGGERED. GET CLOSE AND PRESS *E* TO FINISH IT', btn: 'bI' },
+    grab: { n: 'GRAB AND THROW', touch: 'ONE IS DOWN. TAP *GRAB*, TURN TO AIM, THEN *ATTACK* TO THROW', keys: 'ONE IS DOWN. PRESS *E* TO GRAB, TURN TO AIM, *J* TO THROW', btn: 'bI' },
+    counter: { n: 'COUNTER', touch: 'TIME IS SLOW. TAP *ATTACK* NOW!', keys: 'TIME IS SLOW. *J* NOW!', btn: 'bA' }
+  };
+  const co = S.co = { step: null, t: 0 };
+  function coach(step) { co.step = step; co.t = 0; co.yaw = cam.yaw; co.turn = 0; co.from = pl.pos.clone(); co.base = Object.assign({}, pl.stats); U.coach(step ? CO[step] : null); }
+  S.coachBrief = function (step, secs) { if (!SC.tipsOn() || co.step) return; U.coach(CO[step]); co.brief = secs || 4.5; };
+  function coachUpdate(rdt) {
+    if (co.brief > 0 && !co.step) { co.brief -= rdt; if (co.brief <= 0) U.coach(null); }
+    if (!co.step) return;
+    if (!SC.tipsOn()) { SC.combat.passive = false; coach(null); return; }
+    if (!pl.control || U.blocking() || cam.mode !== 'follow') return;
+    co.t += rdt; const st = pl.stats;
+    switch (co.step) {
+      case 'move': if (pl.pos.distanceTo(co.from) > 3 || co.t > 20) coach('look'); break;
+      case 'look': co.turn += Math.abs(SC.angDiff(co.yaw, cam.yaw)); co.yaw = cam.yaw; if (co.turn > 1.0 || co.t > 20) coach(F.clue_casings ? 'mark' : 'clue'); break;
+      case 'clue': if (F.clue_casings || co.t > 45) coach('mark'); break;
+      case 'mark': if (F.path) { F.co_intro = 1; coach(null); } break;
+      case 'combo':
+        if ((st.combos || 0) > (co.base.combos || 0) || co.t > 14) coach('dodge');
+        if (!S.enc) { SC.combat.passive = false; coach(null); } break;
+      case 'dodge': {
+        if (!S.enc) { SC.combat.passive = false; coach(null); break; }
+        if (!co.foe || co.foe.gone || co.foe.state === 'dead') {
+          const E = SC.enemies.filter(e => e.hittable() && e.kind === 'hollow'); if (!E.length) { coach('power'); break; }
+          E.sort((a, b) => a.pos.distanceTo(pl.pos) - b.pos.distanceTo(pl.pos)); co.foe = E[0]; co.hp = pl.hp; co.tries = (co.tries || 0);
+          const e = co.foe; e.release(); e.token = true; SC.combat.tokens++; e.state = 'windup'; e.st = 0; e.windMul = 2.6; e.vel.set(0, 0, 0); SC.slowmo(0.55, 1.1); SC.audio.sfx('alert');
+        } else if (co.foe.state === 'recover' || co.foe.state === 'chase') {
+          const ok = pl.hp >= co.hp; co.tries++; co.foe = null;
+          if (ok) { U.toast('*NICE.* A LATE DODGE SLOWS TIME. ATTACK THEN TO COUNTER.', 3.2); coach('power'); }
+          else if (co.tries >= 2) coach('power'); else U.toast('IT CAUGHT YOU. AGAIN: WATCH FOR THE FLASHING WIND-UP.', 2.6);
+        } break; }
+      case 'power':
+        if (pl.meter < pl.cost()) pl.meter = pl.cost();
+        if ((st.powers || 0) > (co.base.powers || 0) || co.t > 12 || !S.enc) { SC.combat.passive = false; F.co_fight = 1; save(); coach(null);
+          SC.after(1.2, () => U.toast('THAT IS THE BASICS. FINISHERS, THROWS AND THE REST ARE IN *HOW TO PLAY* (PAUSE).', 4)); } break;
+    }
+  }
+  /* the first time a piece of the page matters, point at it */
+  function callouts() {
+    if (!SC.tipsOn() || !pl.control || U.blocking() || cam.mode !== 'follow') return;
+    const once = (k, id, text) => { if (F['cl_' + k]) return false; F['cl_' + k] = 1; U.callout(id, text); return true; };
+    if (co.step || S.enc) return;
+    if (F.path && once('power', 'mBar', 'YOUR *POWER BAR*. FIGHTING FILLS IT.')) return;
+    if (F.co_intro && F.path && !S.enc && once('obj', 'obj', 'WHAT TO DO NEXT. THE YELLOW *DIAMOND* ON SCREEN POINTS THE WAY.')) return;
+    if (pl.hp < pl.maxHp() * 0.65 && once('chance', 'tagCh', 'YOUR *SECOND CHANCE*: GO DOWN ONCE AND YOU GET BACK UP. A CROSSING GIVES IT BACK.')) return;
+    if (pl.scrip > 0 && once('scrip', 'tagSc', '*SCRIP*. SPEND IT WITH MR. TALLY AT THE CROSSINGS.')) return;
+    if (S.boardReady() && once('case', 'caseBtn', 'THE *CASE BOARD*. PIN TWO CLUES THAT FIT.')) return;
+    if (F.e_alley && !S.enc && once('pause', 'pause', '*PAUSE*: THE MAP, HOW TO PLAY, AND SETTINGS.')) return;
+  }
+  /* stuck on the same thing for a while: a nudge, once per objective */
+  const HINTS = {
+    'LOOK AROUND, THEN STEP INTO THE MARK': [{ who: 'hero', text: 'The glowing ring on the ground. Tally said step into it, so I step into it.' }],
+    'STEP INTO THE MARK': [{ who: 'hero', text: 'The glowing ring on the ground, back up the alley. Stand in it and decide.' }],
+    'FOLLOW THE BLOOD OUT TO FERRY STREET': [{ who: 'hero', text: 'The alley opens onto Ferry Street, past the dumpsters. Just keep walking.' }],
+    'CATCH THE RUNNER BEFORE HE GETS AWAY': [{ who: 'hero', text: 'He is making for the alley and the fire escape. Cut him off, or let the power do it.' }],
+    'PIER 9 FREIGHT: OPEN THE YARD GATE': [{ who: 'nell', text: 'Pier 9\'s gate is on the north side of Ferry Street, Dez. Big sign, rusty gate. You cannot miss it. You will try.' }],
+    'SEARCH THE YARD': [{ who: 'hero', text: 'Walk into the yard. Whatever is waiting in there will come to me.' }],
+    'THROW THE BREAKER TO RAISE THE SHUTTER': [{ who: 'nell', text: 'On those yards the breaker is always on the far wall. East side. Yellow box.' }],
+    'GO INTO WAREHOUSE 9': [{ who: 'hero', text: 'The shutter under the big nine is up. In I go.' }],
+    'SEARCH THE OFFICE UP THE STAIRS': [{ who: 'hero', text: 'Stairs up the west side of the warehouse, to the mezzanine. The office has a desk lamp on.' }],
+    'TAKE THE BACK STAIRS TO THE ROOF': [{ who: 'hero', text: 'Back stairs, far corner of the mezzanine. The roof key does the door at the top.' }],
+    'CROSS THE PLANK TO THE NEXT ROOF': [{ who: 'hero', text: 'There is a plank over the gap at the north-west corner of this roof.' }],
+    'THE MERIDIAN ROOF. VOSS IS WAITING.': [{ who: 'nell', text: 'Scaffold bridge from that roof to the Meridian, Dez. East. Then the man in the white coat.' }]
+  };
+  function hints(rdt) {
+    if (!SC.tipsOn() || !pl.control || S.enc || U.blocking() || SC.state !== 'play') return;
+    S.objT = (S.objT || 0) + rdt; const key = S.lastObj;
+    if (S.objT > 75 && HINTS[key] && !F['hint_' + key]) { F['hint_' + key] = 1; U.radio(HINTS[key]); S.objT = 0; }
   }
 
   /* ---------- the chase: a Hollow takes the yard key and runs for the roofs ---------- */
@@ -421,8 +508,8 @@
     SC.audio.sfx('path');
     run([0.7, n => { const h = pl.hand(v3()); FX.burst(h, p.color, 2.2); FX.ring(pl.pos, p.color, 0.4, 3.6, 0.7); FX.light(pl.pos, p.color, 120, 1); cam.shake(0.5); SC.emit('flash', p.css); h.y += 1.1; FX.word(p.name + '!', h, p.cssHot, 2); n(); },
       1.5, n => { SC.emit('letterbox', false); pl.faceOverride = null; pl.setState('idle'); pl.control = true; cam.endCine(0.7); U.showHud(true); pl.meter = SC.T.meter;
-        U.toast('THE MARK IS YOURS. *' + p.power + '* SITS ON THE POWER BUTTON.', 4); startEnc('alley'); n(); },
-      3.2, n => { if (S.enc) U.toast('*ATTACK* THREE TIMES FOR A COMBO. *DODGE* LATE AND TIME SLOWS.', 4.5); n(); }]);
+        if (!SC.tipsOn() || F.co_fight) U.toast('THE MARK IS YOURS. *' + p.power + '* SITS ON THE POWER BUTTON.', 4); startEnc('alley');
+        if (SC.tipsOn() && !F.co_fight) { SC.combat.passive = true; SC.after(1.2, () => coach('combo')); } n(); }]);
   }
 
   /* ---------- cutscenes ---------- */
@@ -461,7 +548,7 @@
         { who: 'clerk', text: 'On terms. Start with whoever killed you. And step into *the mark* when you have decided how you will collect.' }
       ], n); },
       n => { hideClerk(); SC.emit('letterbox', false); pl.faceOverride = null; pl.setState('idle'); pl.control = true; cam.snapBehind(Math.PI); cam.endCine(0.9); U.showHud(true); setFlag('intro');
-        U.toast(SC.input.touch ? 'LEFT THUMB MOVES. DRAG THE RIGHT SIDE TO TURN THE CAMERA.' : 'WASD MOVES. DRAG THE MOUSE OR USE THE ARROWS TO TURN THE CAMERA.', 5);
+        if (SC.tipsOn() && !F.co_intro) coach('move');
         S.chapter(1, 0.3); S.call('wake', 6); n(); }]);
   }
   function bossIntro() {
@@ -678,6 +765,32 @@
       U.say(F.ruth_done ? [{ who: 'cap', text: '"R. Okafor, Alterations." The boards are still up. Somebody has left a bunch of flowers against the door.' }, { who: 'hero', text: 'Good night, Ruth.' }]
         : F.ruth_met ? [{ who: 'cap', text: '"R. Okafor, Alterations. Closed until further notice."' }, { who: 'hero', face: 'angry', text: 'The notice was a man in a white coat.' }]
           : [{ who: 'cap', text: '"R. Okafor, Alterations. Closed until further notice." Boarded up from the inside, which is a strange way to close a shop.' }]); } });
+    // Josie's room, on the Meridian's top floor
+    W.addInteract({ id: 'hideout', x: 27, y: 7.6, z: -38.5, fx: 27, fz: -40, r: 1.9, label: 'LOOK', marker: 'clue', mh: 2.4, when: () => !F.clue_hideout, act: clue('hideout', [
+      { who: 'cap', text: 'A wall of names. Forty of them, pinned up with string, the way I would have done it.' },
+      { who: 'cap', text: 'Most have a red line through them. Next to the lines, in Josie\'s handwriting: *GOT OUT. GOT OUT. MOVED TO HER SISTER\'S. GOT OUT.*' },
+      { who: 'hero', face: 'shock', text: 'She is not collecting them for Mercy. She is getting them *out*. One at a time, from the inside.' },
+      { who: 'hero', face: 'hurt', text: 'Ruth Okafor has no line through her. Neither do I.' }]) });
+    W.addInteract({ id: 'radio', x: 23.9, y: 7.6, z: -27.5, fx: 22.6, fz: -27.5, r: 1.6, label: 'LISTEN', when: () => !F.radio_heard, act: () => {
+      F.radio_heard = 1; save(); SC.audio.sfx('static'); pl.control = false;
+      U.say([{ who: 'cap', text: 'A shortwave set, tuned low. Ninth Street Couriers, night dispatch. Nell, reading out the jobs.' },
+        { who: 'hero', face: 'hurt', text: 'She has been listening to my runs. Every address, every night.' },
+        { who: 'hero', face: 'hurt', text: 'Eleven years without a phone call, and she was listening the whole time.' }], () => { pl.control = true; }); } });
+    W.addInteract({ id: 'chair', x: 29.0, y: 7.6, z: -33, fx: 31.6, fz: -33, r: 1.4, label: 'SIT', when: () => !F.echo_josie, act: () => {
+      F.echo_josie = 1; save(); pl.control = false; U.showHud(false);
+      pl.place(26.6, 7.6, -30.6, Math.atan2(30.1 - 26.6, -33 + 30.6)); pl.setState('scripted'); pl.script = t => P.idle(t); pl.scriptRate = 8;
+      const shot = () => { SC.emit('flash', '#ffffff'); cam.shake(0.25); SC.audio.sfx('gunshot'); SC.echo.over('jo', P.hurt(1), 0.25); };
+      SC.echo.play({
+        cap: '11:47 PM. ELEVEN BLOCKS AWAY.', dur: 7.2,
+        actors: { jo: { kind: 'josie', ghost: 0xff8fa0 } },
+        keys: { jo: [[0, 30.1, 7.6, -33, Math.PI / 2, t => P.seated(t)], [2.6, 30.1, 7.6, -33, Math.PI / 2, t => P.seated(t), 'shock'], [3.4, 30.4, 7.6, -33, Math.PI / 2, P.present, 'hurt'],
+          [5.0, 30.4, 7.6, -33, null, t => P.run(t * 9, 0.95)], [6.4, 28, 7.6, -23.4, null, t => P.run(t * 9, 0.95)]] },
+        events: [[1.6, shot], [2.0, shot], [2.4, shot]],
+        cam: [v3(25.2, 9.2, -37.4), v3(30.3, 8.6, -33), v3(25.7, 9.0, -36.6), v3(30.3, 8.7, -33), 38]
+      }, () => U.say([
+        { who: 'hero', face: 'hurt', text: 'She heard it. Three shots, eleven blocks away, and she knew which ones they were.' },
+        { who: 'hero', face: 'angry', text: 'She was out of that window before I hit the ground. Running toward it, not away.' }], () => { U.showHud(true); SC.emit('letterbox', false); cam.endCine(0.7); pl.setState('idle'); pl.control = true; }));
+    } });
     // the strongbox the Hollows were guarding on the pier
     W.addInteract({ id: 'strongbox', x: 64.3, y: 0, z: 9.3, fx: 64.3, fz: 8, r: 1.6, label: 'OPEN', marker: 'clue', mh: 1.4, when: () => F.e_pier && !F.clue_manifest, act: clue('manifest', [
       { who: 'cap', text: 'A strongbox, chained to the pier. Inside: scrip, a lot of it, and a shipping manifest wrapped in oilcloth.' },
@@ -685,12 +798,12 @@
       { who: 'hero', face: 'angry', text: 'Forty crates. Forty by Sunday. They are not shipping masks. They are shipping *people*.' }], () => { pl.scrip += 40; U.toast('*+40 SCRIP*', 2); }) });
     // ladders
     Object.keys(W.ladders).forEach(id => {
-      const L = W.ladders[id], ok = id === 'yard' ? () => F.gate : () => F.intro;
+      const L = W.ladders[id], ok = id === 'yard' ? () => F.gate : id === 'loft' ? () => F.e_yard : () => F.intro;
       W.addInteract({ id: 'lu_' + id, x: L.x, y: L.y0, z: L.z, r: 1.6, label: 'CLIMB', marker: 'climb', mh: 2.4, when: ok, act: () => { pl.startClimb(L, false); if (!F.tip_climb) SC.after(1.5, () => S.bark('climb')); S.tip('climb'); } });
       W.addInteract({ id: 'ld_' + id, x: L.ex, y: L.y1, z: L.ez, r: 1.5, label: 'CLIMB DOWN', when: ok, act: () => pl.startClimb(L, true) });
     });
     // Tally's IOUs, left where the dead dropped them
-    S.IOUS = [[-40, 11, 21.5], [40, 9, 47], [39.2, 0.15, 17.2], [29.2, 5.2, -1.6], [-30.6, 4, 3.4], [-3, 0, -44.8], [-31, 9, -45.1], [30.6, 11, -45], [-22.4, 0, 27.4], [64.2, 0, 16.2]];
+    S.IOUS = [[-40, 11, 21.5], [40, 9, 47], [39.2, 0.15, 17.2], [29.2, 5.2, -1.6], [-30.6, 4, 3.4], [-3, 0, -44.8], [-31, 9, -45.1], [30.6, 11, -45], [-22.4, 0, 27.4], [64.2, 0, 16.2], [30.8, 7.6, -24]];
     S.IOUS.forEach((p, i) => W.addCollectible({ id: 'iou' + i, kind: 'iou', x: p[0], y: p[1], z: p[2], avail: () => !F['iou_' + i], take() {
       F['iou_' + i] = 1; pl.scrip += 15; save(); const n = S.IOUS.filter((q, j) => F['iou_' + j]).length;
       U.toast("TALLY'S IOU " + n + '/' + S.IOUS.length + '. *+15 SCRIP*' + (n === 1 ? '. THE DEAD LEAVE THESE LYING AROUND.' : ''), 3.2); } }));
@@ -744,7 +857,7 @@
       { who: 'cap', text: 'Job 4471. Parish envelope. Requested courier: *Calloway*. Authorised: *N. Szabo*.' },
       { who: 'hero', face: 'shock', text: 'Nell?' },
       { who: 'hero', face: 'hurt', text: 'Nell put me on that run.' }]) });
-    SC.on('dazed', e => { if (!F.tutFinish) { F.tutFinish = 1; U.toast('WIDE OPEN. GET CLOSE AND HIT *INTERACT* TO FINISH IT.', 4); } });
+    SC.on('dazed', e => { if (!F.tutFinish) { F.tutFinish = 1; if (SC.tipsOn()) S.coachBrief('finish', 5); else U.toast('WIDE OPEN. GET CLOSE AND HIT *INTERACT* TO FINISH IT.', 4); } });
     SC.on('secondchance', () => { SC.after(1.0, () => S.bark('second')); SC.after(1.4, () => U.toast('*SECOND CHANCE* SPENT. A CROSSING GIVES IT BACK.', 3.5)); });
     SC.on('finisherEnd', e => { if (e.kind !== 'boss') S.bark('finish', 0.5); });
     SC.on('dead', () => SC.after(1.7, () => U.dead(S.load)));
@@ -768,7 +881,7 @@
     U.title(S.hasSave(), S.newGame, S.load);
   };
   S.newGame = function () {
-    S.wipe(); W.reset(); SC.clearEnemies(); SC.echo.stop(); S.runner = null; S.duel = null; timers.length = 0; Object.keys(SC.up).forEach(k => { SC.up[k] = 0; }); pl.scrip = 0; S.done = false; S.bossDown = false; U.boss(null); cam.lock = null;
+    S.wipe(); W.reset(); SC.clearEnemies(); SC.echo.stop(); S.runner = null; S.duel = null; coach(null); SC.combat.passive = false; timers.length = 0; Object.keys(SC.up).forEach(k => { SC.up[k] = 0; }); pl.scrip = 0; S.done = false; S.bossDown = false; U.boss(null); cam.lock = null;
     Object.keys(pl.stats).forEach(k => { pl.stats[k] = 0; });
     F = SC.flags = {}; S.cp = 'alley'; S.time = 0; S.enc = null; pl.path = null; pl.rank = 1; pl.echoes = 0; pl.hp = pl.maxHp(); pl.meter = 0; pl.chance = 1;
     pl.model.setGlow(0xf6f2e6, '#f6f2e6'); intro();
@@ -778,7 +891,7 @@
     document.getElementById('toast').classList.remove('on');
     SC.state = 'play'; F = SC.flags = d.flags || {}; S.cp = d.cp || 'alley'; S.time = d.time || 0; S.enc = null; timers.length = 0; SC.echo.stop(); pl.climbPh = 0;
     Object.keys(SC.up).forEach(k => { SC.up[k] = (d.up && d.up[k]) || 0; }); pl.scrip = d.scrip || 0; W.reset();
-    SC.clearEnemies(); U.boss(null); cam.lock = null; S.bossDown = false; S.duel = null; SC.time.hitstop = 0; SC.time.slowT = 0;
+    SC.clearEnemies(); U.boss(null); cam.lock = null; S.bossDown = false; S.duel = null; coach(null); SC.combat.passive = false; SC.time.hitstop = 0; SC.time.slowT = 0;
     if (d.stats) Object.assign(pl.stats, d.stats);
     pl.rank = d.rank || 1; pl.echoes = d.echoes || 0; pl.hp = pl.maxHp(); pl.chance = 1; pl.meter = d.path ? 68 : 0; pl.inv = 0; pl.lift = 0; pl.revived = false; pl.faceOverride = null;
     if (d.path) pl.setPath(d.path); else { pl.path = null; pl.model.setGlow(0xf6f2e6, '#f6f2e6'); }
@@ -795,6 +908,7 @@
     for (let i = timers.length - 1; i >= 0; i--) { timers[i].t -= rdt; if (timers[i].t <= 0) { const f = timers[i].fn; timers.splice(i, 1); f(); } }
     if (SC.state !== 'play') return;
     if (pl.control) S.time += rdt;
+    coachUpdate(rdt); S.ct = (S.ct || 0) + rdt; if (S.ct > 0.4) { S.ct = 0; callouts(); } hints(rdt);
     S.vt = (S.vt || 0) + rdt;
     if (S.vt > 0.5) { S.vt = 0; const d = S.districtAt(pl.pos.x, pl.pos.y, pl.pos.z);
       if (d && !F['v_' + d.id]) { F['v_' + d.id] = 1; if (S.time > 20 && pl.control) U.place(d.name); } SC.audio.inside = W.inLethe(pl.pos.x, pl.pos.y, pl.pos.z); }

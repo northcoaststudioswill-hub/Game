@@ -1,5 +1,27 @@
 # Second Chance: changelog
 
+## v0.7.0 (Nov 28 2026): new players, and the Meridian's top floor
+
+**Onboarding**
+- How to play (title and pause), eight panels.
+- A card before a new game: Story, Normal or Hard in plain words; tips and coaching on or off.
+- Coached first steps (move, look, the clue, the mark) and a coached first fight (combo; a slow, flashing wind-up to
+  dodge, with time slowed; the power). The button to press pulses on a phone. Every step moves on by itself.
+- Pointers at the power bar, second chance, scrip, case board, objective and pause button, the first time each
+  matters. Short coaching for the first finisher, throw and counter.
+- A nudge from Dez or Nell when stuck on one objective for over a minute, once per objective.
+- Radio calls and pointers wait until a fight and the coaching are over.
+
+**World**
+- Josie's room on the Meridian's top floor, up a ladder from the Pier 9 yard: the arched window over the river, her
+  chair, her radio tuned to Dez's dispatch, her wall of forty names. A third echo, a clue, an IOU (eleven in all),
+  an extra deduction. Fourteen clues.
+- The teal block beside the Meridian is now two storeys, so the river shows from the top floor.
+- The Cut is dressed: a fire barrel, a chained service door, a stencil, a cart, a mattress.
+
+**Fixes**
+- A floating crate on the boardwalk could box a player in; the crates are stacked in the corner now.
+
 ## v0.6.0 (Nov 28 2026): more of the block
 
 **New places**

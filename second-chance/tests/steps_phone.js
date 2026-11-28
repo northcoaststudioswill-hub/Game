@@ -4,7 +4,7 @@ module.exports = async (page, shot) => {
   const snap = async n => { await page.waitForTimeout(260); await shot(n); };
   await page.touchscreen.tap(30, 30);
   await snap('m01-title');
-  await ev(() => { SC.manual = true; window.ST = s => { const n = Math.round(s * 60); for (let i = 0; i < n; i++) SC.tick(1 / 60); }; localStorage.clear(); SC.ui.menuFns.n(); ST(0.1); });
+  await ev(() => { SC.manual = true; window.ST = s => { const n = Math.round(s * 60); for (let i = 0; i < n; i++) SC.tick(1 / 60); }; localStorage.clear(); SC.ui.menuFns.n(); SC.ui.menuFns.g(); ST(0.1); });
   for (let i = 0; i < 2; i++) { await page.waitForTimeout(320); await ev(() => { SC.ui.tap(); ST(0.4); }); }
   await snap('m02-page');
   await page.waitForTimeout(320); await ev(() => { SC.ui.tap(); ST(4); }); await snap('m03-dialogue');

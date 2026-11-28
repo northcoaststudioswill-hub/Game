@@ -197,10 +197,59 @@
   function closeMenu() { $('menu').classList.add('hide'); U.menuOpen = false; U.menuFns = null; U.freeze = false; SC.input.reset(); }
   U.closeMenu = closeMenu;
   U.title = function (hasSave, onNew, onCont) {
-    openMenu('<div style="text-align:center"><div class="tag">ISSUE #1 &middot; DEAD ON ARRIVAL</div><div class="logo"><span>SECOND</span>CHANCE</div>' +
-      '<div style="margin-top:3vh">' + (hasSave ? '<div class="mbtn y" data-go="c">CONTINUE</div><div class="mbtn s" data-go="n">NEW GAME</div>' : '<div class="mbtn y" data-go="n">START</div>') + '</div></div>',
-      { n: () => { closeMenu(); onNew(); }, c: () => { closeMenu(); onCont(); } }, true);
+    const draw = () => openMenu('<div style="text-align:center"><div class="tag">ISSUE #1 &middot; DEAD ON ARRIVAL</div><div class="logo"><span>SECOND</span>CHANCE</div>' +
+      '<div style="margin-top:3vh">' + (hasSave ? '<div class="mbtn y" data-go="c">CONTINUE</div><div class="mbtn s" data-go="n">NEW GAME</div>' : '<div class="mbtn y" data-go="n">START</div>') +
+      '<div class="mbtn s" data-go="h">HOW TO PLAY</div></div></div>',
+      { n: () => { closeMenu(); U.newRun(onNew, draw); }, c: () => { closeMenu(); onCont(); }, h: () => U.howto(draw) }, true);
+    draw();
   };
+  /* before a new game: how hard, and whether to be coached */
+  U.newRun = function (go, back) {
+    const st = SC.settings, row = (id, name, text) => '<div class="mbtn s choice' + (st.diff === id ? ' y' : '') + '" data-go="d_' + id + '"><b>' + name + '</b><small>' + text + '</small></div>';
+    const draw = () => { openMenu('<div class="card newrun"><h2>HOW DO YOU PLAY?</h2>' +
+      row('story', 'STORY', 'For the mystery. Hits hurt about half as much.') + row('normal', 'NORMAL', 'The fight as it was meant. Dodge, and use your power.') + row('hard', 'HARD', 'Hollows hit harder, take more, and come at you three at once.') +
+      '<div class="mbtn s tips' + (st.tips !== false ? ' on' : '') + '" data-go="t">TIPS AND COACHING: ' + (st.tips !== false ? 'ON' : 'OFF') + '</div>' +
+      '<div class="row"><div class="mbtn s" data-go="b">BACK</div><div class="mbtn y" data-go="g">BEGIN</div></div></div>', {
+      d_story: () => { st.diff = 'story'; SC.saveSettings(); draw(); }, d_normal: () => { st.diff = 'normal'; SC.saveSettings(); draw(); }, d_hard: () => { st.diff = 'hard'; SC.saveSettings(); draw(); },
+      t: () => { st.tips = st.tips === false; SC.saveSettings(); draw(); }, g: () => { closeMenu(); go(); }, b: () => { closeMenu(); back(); } }); U.freeze = true; };
+    draw();
+  };
+  /* how to play: the controls and the page furniture, one panel each */
+  U.howto = function (back) {
+    const t = SC.input.touch, k = (a, b) => '<kbd>' + (t ? a : b) + '</kbd>';
+    const pn = (title, keys, text) => '<div class="hp"><h4>' + title + '</h4><div class="keys">' + keys + '</div><p>' + text + '</p></div>';
+    openMenu('<div class="card howto"><h2>HOW TO PLAY</h2><div class="grid">' +
+      pn('MOVE AND LOOK', k('LEFT THUMB', 'W A S D') + k('DRAG RIGHT SIDE', 'MOUSE / ARROWS'), 'The camera follows from behind. Leave it alone and it swings back behind you.') +
+      pn('FIGHT', k('ATTACK', 'J / CLICK'), 'Tap three times for a combo. Some upgrades add a fourth hit. A Hollow on the ground can be grabbed and thrown.') +
+      pn('DODGE', k('DODGE', 'SPACE'), 'Roll out of the way. Dodge just as a blow lands and time slows: attack then to counter.') +
+      pn('YOUR POWER', k('POWER', 'L / Q'), 'Ember, Shade or Tether. Uses a third of the bar under your health. Fighting fills it.') +
+      pn('INTERACT', k('LOOK / TALK', 'E'), 'Look at a <b>?</b>, talk, climb a ladder, open things. When a big one is staggered it says FINISH.') +
+      pn('THE TOP OF THE PAGE', '<span class="mini red">HEALTH</span><span class="mini org">POWER</span><span class="mini yel">2ND CHANCE</span>', 'Go down once and you get back up. A glowing mark on the ground (a crossing) saves, heals and gives it back.') +
+      pn('WHERE TO GO', '<span class="mini yel">OBJECTIVE</span><span class="mini dia">&#9670;</span>', 'Top right says what to do next. The yellow diamond on screen points to it. The map is in the pause menu.') +
+      pn('THE CASE', '<span class="mini brn">CASE</span><span class="mini yel">SCRIP</span>', 'Clues go on the case board: pin two that fit. Scrip buys upgrades from Mr. Tally at the crossings.') +
+      '</div><div class="mbtn y" data-go="x">GOT IT</div></div>', { x: () => { closeMenu(); back(); } });
+    U.freeze = true;
+  };
+
+  /* ---------- coaching: one step at a time, the button to press lit up ---------- */
+  U.coach = function (c) {
+    const el = $('coach'); document.querySelectorAll('.btn.coach,#stick.coach').forEach(b => b.classList.remove('coach')); $('dragHint').classList.remove('on');
+    if (!c) { el.classList.remove('on'); U.coachNow = null; return; }
+    U.coachNow = c; el.innerHTML = (c.n ? '<small>' + c.n + '</small>' : '') + fmt(SC.input.touch ? c.touch : c.keys); el.classList.add('on');
+    if (SC.input.touch && c.btn) { const b = $(c.btn); if (b) b.classList.add('coach'); }
+    if (c.drag && SC.input.touch) $('dragHint').classList.add('on');
+  };
+  /* a caption pointing at a piece of the page, the first time it matters */
+  const calloutQ = [];
+  U.callout = function (id, text) { calloutQ.push({ id, text }); if (!U.callT) nextCallout(); };
+  function nextCallout() {
+    const c = calloutQ.shift(), el = $('callout'); if (!c) { el.classList.remove('on'); U.callT = 0; return; }
+    const t = $(c.id); if (!t || !t.getBoundingClientRect().width) { nextCallout(); return; }
+    const r = t.getBoundingClientRect(), W = window.innerWidth; el.innerHTML = fmt(c.text); el.classList.add('on');
+    const below = r.top < window.innerHeight * 0.5, x = SC.clamp(r.left + r.width / 2, 120, W - 120);
+    el.style.left = x + 'px'; el.style.top = (below ? r.bottom + 14 : r.top - 14) + 'px'; el.classList.toggle('up', !below);
+    el.style.setProperty('--ax', (r.left + r.width / 2 - x) + 'px'); U.callT = 4.8;
+  }
   U.choosePath = function (cb, cur, head) {
     let h = '<div><div class="phead">' + (head || 'HOW WILL YOU COLLECT?') + '</div><div id="paths">';
     Object.keys(SC.PATHS).forEach(id => { const p = SC.PATHS[id];
@@ -220,11 +269,13 @@
     const keep = () => { SC.settings.sound = SC.audio.on; SC.settings.sens = SC.input.sens; SC.settings.quality = U.userQuality ? G.quality : 0; SC.saveSettings(); draw(); U.freeze = true; };
     const draw = () => openMenu('<div class="card split"><h2>PAUSED</h2><div>' + CONTROLS +
       '<p class="sub">IOUS FOUND ' + found + '/' + (S.IOUS ? S.IOUS.length : 10) + ' &middot; SCRIP ' + SC.player.scrip + (side ? '<br>SIDE: ' + side : '') + '</p></div>' +
-      '<div><div class="mbtn y" data-go="r">RESUME</div><div class="mbtn s" data-go="m">MAP</div><div class="mbtn s" data-go="b">CASE BOARD</div><div class="mbtn s" data-go="d">CHALLENGE: ' + SC.diff().name + '</div><div class="mbtn s" data-go="q">PICTURE: ' + (G.quality >= 1 ? 'SHARP' : 'FAST') + '</div><div class="mbtn s" data-go="s">SOUND: ' + (SC.audio.on ? 'ON' : 'OFF') + '</div>' +
+      '<div><div class="mbtn y" data-go="r">RESUME</div><div class="mbtn s" data-go="m">MAP</div><div class="mbtn s" data-go="h">HOW TO PLAY</div><div class="mbtn s" data-go="tp">TIPS: ' + (SC.settings.tips !== false ? 'ON' : 'OFF') + '</div><div class="mbtn s" data-go="b">CASE BOARD</div><div class="mbtn s" data-go="d">CHALLENGE: ' + SC.diff().name + '</div><div class="mbtn s" data-go="q">PICTURE: ' + (G.quality >= 1 ? 'SHARP' : 'FAST') + '</div><div class="mbtn s" data-go="s">SOUND: ' + (SC.audio.on ? 'ON' : 'OFF') + '</div>' +
       '<div class="mbtn s" data-go="v">CAMERA SPEED: ' + (SC.input.sens === 1 ? 'NORMAL' : SC.input.sens > 1 ? 'FAST' : 'SLOW') + '</div><div class="mbtn s" data-go="c">BACK TO LAST CROSSING</div></div></div>', {
       r: () => { closeMenu(); U.paused = false; }, q: () => { G.setQuality(G.quality >= 1 ? 0.5 : 1); U.userQuality = true; keep(); }, s: () => { SC.audio.toggle(); keep(); },
       b: () => { closeMenu(); U.paused = false; SC.story.openBoard(); },
       m: () => { U.map(SC.story.mapData(), () => { draw(); U.freeze = true; }); },
+      h: () => U.howto(() => { draw(); U.freeze = true; }),
+      tp: () => { SC.settings.tips = SC.settings.tips === false; if (SC.settings.tips === false) U.coach(null); keep(); },
       d: () => { const o = ['story', 'normal', 'hard']; SC.settings.diff = o[(o.indexOf(SC.settings.diff) + 1) % 3]; keep(); },
       v: () => { SC.input.sens = SC.input.sens === 1 ? 1.5 : SC.input.sens > 1 ? 0.65 : 1; keep(); }, c: () => { closeMenu(); U.paused = false; SC.story.load(); }
     });
@@ -255,7 +306,7 @@
   U.end = function (st, onAgain) {
     openMenu('<div class="card"><div class="tag">END OF ISSUE #1</div><h2 style="margin-top:8px">TO BE CONTINUED</h2><p>Deacon Voss paid in full. Mother Mercy still owes.</p>' +
       '<table><tr><td>TIME</td><td>' + Math.floor(st.time / 60) + ' min ' + ('0' + Math.floor(st.time % 60)).slice(-2) + ' s</td></tr><tr><td>PATH</td><td>' + st.path + '</td></tr><tr><td>HOLLOWS PUT DOWN</td><td>' + st.kills + '</td></tr>' +
-      '<tr><td>FINISHERS</td><td>' + st.finishers + '</td></tr><tr><td>LATE DODGES</td><td>' + st.perfect + ' (' + st.counters + ' countered)</td></tr><tr><td>CLUES</td><td>' + st.clues + ' of 13 &middot; ' + st.deds + ' deductions</td></tr>' +
+      '<tr><td>FINISHERS</td><td>' + st.finishers + '</td></tr><tr><td>LATE DODGES</td><td>' + st.perfect + ' (' + st.counters + ' countered)</td></tr><tr><td>CLUES</td><td>' + st.clues + ' of 14 &middot; ' + st.deds + ' deductions</td></tr>' +
       '<tr><td>IOUS</td><td>' + st.ious + ' of ' + st.iousTotal + '</td></tr><tr><td>RUTH</td><td>' + (st.ruth ? 'At rest' : 'Still hanging the washing') + '</td></tr><tr><td>CHALLENGE</td><td>' + st.diff + '</td></tr><tr><td>SECOND CHANCES USED</td><td>' + st.chances + '</td></tr></table>' +
       '<div class="mbtn y" data-go="a">PLAY AGAIN</div></div>', { a: () => { closeMenu(); onAgain(); } });
     U.freeze = true;
@@ -268,13 +319,15 @@
   U.boss = function (e, name) { U.bossE = e; $('boss').classList.toggle('hide', !e); if (e) $('bossNm').textContent = name; };
   const _v = new THREE.Vector3(); let lastPrompt = '';
   U.hud = function (rdt) {
+    if (U.callT > 0 && !U.freeze) { U.callT -= rdt; if (U.callT <= 0) nextCallout(); }
     if (U.rad && !U.freeze) { U.rad.t -= rdt; if (U.rad.t <= 0) radioNext(); }
     if (U.barkT > 0) {
       U.barkT -= rdt; const el = $('bark'); if (U.barkT <= 0 || SC.cam.mode !== 'follow') { el.classList.remove('on'); U.barkT = 0; if (barkQ.length && SC.cam.mode === 'follow') { const b = barkQ.shift(); U.bark(b.text, b.dur, b.who); } }
       else { const p = SC.player, w = U.barkWho; if (w && w.gone) { U.barkT = 0.01; } if (w) _v.set(w.pos.x, w.pos.y + (w.h || 1.8) + 0.6, w.pos.z).project(G.camera); else _v.set(p.pos.x, p.visY + 2.3, p.pos.z).project(G.camera); el.style.transform = 'translate(' + ((_v.x * 0.5 + 0.5) * window.innerWidth) + 'px,' + ((-_v.y * 0.5 + 0.5) * window.innerHeight) + 'px) translate(-50%,-100%)'; }
     }
     $('caseBtn').classList.toggle('hide', !SC.story.boardReady || !SC.story.boardReady());
-    const mute = !!(U.pg || U.menuOpen); $('radio').classList.toggle('mute', mute); $('bark').classList.toggle('mute', mute);
+    const mute = !!(U.pg || U.menuOpen || U.dlg); $('radio').classList.toggle('mute', mute && !U.dlg); $('bark').classList.toggle('mute', !!(U.pg || U.menuOpen));
+    $('coach').classList.toggle('mute', mute || SC.cam.mode !== 'follow'); $('callout').classList.toggle('mute', !!(U.pg || U.menuOpen));
     const d = U.dlg;
     if (d && !d.full) { d.n += rdt * 62; const n = Math.floor(d.n); if (n >= d.text.length) { d.full = true; $('dlgTx').innerHTML = fmt(d.lines[d.i].text); } else { if (n % 3 === 0 && $('dlgTx').textContent.length !== n) SC.audio.sfx('blip'); $('dlgTx').textContent = d.text.slice(0, n); } }
     const p = SC.player, T = SC.T;
@@ -284,7 +337,7 @@
     $('tagCh').classList.toggle('used', p.chance <= 0);
     const path = p.path ? SC.PATHS[p.path] : null, ready = path && p.meter >= p.cost();
     $('tagPw').classList.toggle('hide', !path); if (path) $('tagPw').textContent = path.power + (p.rank > 1 ? ' II' : '');
-    $('tagEc').classList.toggle('hide', !p.echoes); if (p.echoes) $('tagEc').textContent = 'CLUES ' + p.echoes + '/13';
+    $('tagEc').classList.toggle('hide', !p.echoes); if (p.echoes) $('tagEc').textContent = 'CLUES ' + p.echoes + '/14';
     if (U._sc !== p.scrip) { const el = $('tagSc'); el.classList.toggle('hide', !p.scrip); el.textContent = 'SCRIP ' + p.scrip; if (U._sc !== undefined && p.scrip > U._sc) { el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); } U._sc = p.scrip; }
     $('bP').classList.toggle('low', !ready); $('bPl').innerHTML = (path ? path.btn : 'POWER') + (SC.input.touch ? '' : '<small>L</small>');
     $('bPf').style.transform = 'scaleY(' + (path ? 1 - Math.min(1, p.meter / p.cost()) : 1) + ')';

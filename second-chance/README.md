@@ -73,6 +73,16 @@ New in v0.6, more of the block:
 |---|---|
 | ![Landing](playtest/38-ferry-landing.jpg) | ![Map](playtest/39-map.jpg) |
 
+New in v0.7, for new players and up on the Meridian's top floor:
+
+| How to play | Before a new game | First steps, coached |
+|---|---|---|
+| ![How to play](playtest/40-how-to-play.jpg) | ![New game](playtest/41-new-game.jpg) | ![Coach](playtest/42-coach-first-steps.jpg) |
+
+| The coached dodge | Josie's room | 11:47 PM, eleven blocks away |
+|---|---|---|
+| ![Dodge](playtest/43-coach-dodge.jpg) | ![Room](playtest/44-josie-room.jpg) | ![Echo](playtest/45-josie-echo.jpg) |
+
 ## The camera rule
 
 **Third person, always.** There is no first-person mode in the game, for aiming, powers or anything else.
@@ -157,6 +167,33 @@ other end of the line, a case that turns out to be about his own family.
   climbing.
 - **The last page**: find Josie's photo and the issue ends on one more page, somewhere you have already been.
 
+### For a new player (v0.7)
+
+- **How to play**, from the title screen and the pause menu: eight panels covering movement, fighting, dodging, the
+  power, interacting, the top of the screen, finding your way and the case.
+- **Before a new game**, a card to choose Story, Normal or Hard in plain words, and to turn tips and coaching on or
+  off (also in the pause menu).
+- **Coached first steps.** On waking: move, turn the camera, look at the **?**, step into the mark. In the first
+  fight the Hollows hold back while you land a combo; then one winds up slowly, flashing, with time slowed, so you
+  can practise the dodge (it lets you try twice); then the power. On a phone the button to press pulses; on a
+  keyboard the key is named. Every step gives up and moves on by itself if you take too long.
+- **Pointers.** The first time the power bar, the second chance, scrip, the case board, the objective and the pause
+  button matter, a caption points at each.
+- **Short coaching** the first time a finisher, a throw or a counter is possible.
+- **Nudges.** Stuck on the same objective for over a minute, and Dez thinks aloud or Nell radios a hint for it,
+  once per objective.
+
+### Up on the Meridian (v0.7)
+
+- **Josie's room.** Once the Pier 9 yard is clear, a ladder on the Meridian's south wall climbs to a window on its
+  top floor. Inside: the arched window from her photograph, looking out over the river (the teal block next door is
+  lower now, so the river is in view); a chair facing it; a mattress; a shortwave radio tuned to Dez's dispatch
+  channel; and her own case board, forty names, most crossed out. A new clue, a new IOU, and an extra deduction.
+- **A third echo.** Sit in her chair and the room shows you 11:47 PM last night: Josie at the window when the three
+  shots came.
+- **The Cut**, behind the warehouse: a fire barrel, a chained service door into the Meridian, a stencil on the wall,
+  a shopping cart, a mattress.
+
 ### More of the block (v0.6)
 
 - **The Lethe.** Walk in through the side door Otis keeps propped open. A bar room with a back bar of bottles, stools,
@@ -239,17 +276,20 @@ From the `second-chance/` folder, after building (needs Node and Playwright):
 | `node tests/shot.js <dir> 1280 640 tests/steps_v2.js` | Checks the counter, a drum, a Caller's bottle, a wall splat, the fourth hit, the ledger and a climb, and prints what happened |
 | `node tests/shot.js <dir> 1280 640 tests/steps_fx.js` | Screenshots of the powers, finisher, dodge, lock-on, second chance, pause |
 
-## What was and was not tested (Nov 28 2026, v0.6)
+## What was and was not tested (Nov 28 2026, v0.7)
 
 Tested, by script, in headless Chromium:
 
-- Full playthroughs pass on all three paths, on Hard, on Story and never dodging. Every run now also walks into the
-  Lethe, talks to Mags, reads the photo wall, opens the safe, walks out to the pier, takes the smugglers' drop and
-  opens the strongbox, makes twelve deductions, and reaches the end card, with no console errors.
-- The Lethe and the landing checked on foot: in through the side door, through to the back room and out again;
-  along the boardwalk, out along the pier, the fight, the strongbox and the IOU at the end.
-- Camera: closest approach to Dez 1.7 m, inside the Lethe included; out of frame for under 0.4% of frames.
-- Health at the end of the boss: 99 to 119 of 150 on Normal, 73 on Hard and never dodging, 148 on Story.
+- A new player's first minutes: title, how to play, the new-game card, and every coaching step in order (move, look,
+  the clue, the mark, the combo, the dodge, the power), with the Hollows holding back and then fighting normally.
+- Full playthroughs pass on all three paths, on Hard, on Story and never dodging, with coaching on. Each run also
+  climbs into Josie's room, reads her wall, listens to the radio, sits through the echo, and makes all thirteen
+  deductions.
+- Those runs caught a real level bug, now fixed: a crate on the boardwalk was floating, and with its two
+  neighbours it boxed a player in.
+- Health at the end of the boss: 87 to 128 on Normal and Story with dodging; on Hard, 41 (lowest 26); never
+  dodging, 26 (lowest 11). The coached fight holds the first Hollows back, so less scrip comes in early; the
+  hardest settings are tighter than in v0.6.
 
 Not tested:
 

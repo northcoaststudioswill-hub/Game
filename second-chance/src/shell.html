@@ -52,6 +52,44 @@ html,body{margin:0;height:100%;background:var(--ink);overflow:hidden;overscroll-
 #placeCap{position:absolute;left:50%;top:calc(15vh + var(--st));translate:-50% 0;background:var(--ink);color:var(--yel);border:3px solid var(--yel);padding:3px 16px 4px;font:italic 900 clamp(14px,4.4vh,22px) var(--sfx);
   letter-spacing:2px;transform:skewX(-10deg);opacity:0;pointer-events:none;white-space:nowrap;z-index:5}
 #placeCap.on{animation:place 2.6s ease-out}
+#coach{position:absolute;left:50%;bottom:calc(21vh + var(--sb));translate:-50% 0;max-width:min(60vw,520px);background:var(--yel);border:4px solid var(--ink);box-shadow:5px 5px 0 var(--ink);
+  padding:5px 14px 7px;font:700 clamp(12px,3.4vh,17px)/1.25 var(--hand);text-transform:uppercase;text-align:center;opacity:0;transition:opacity .25s;pointer-events:none;z-index:6;transform:rotate(-1deg)}
+#coach small{display:block;font:italic 900 clamp(9px,2.4vh,12px) var(--sfx);letter-spacing:2px;color:#c22a2a}
+#coach.on{opacity:1}
+#coach.mute,#callout.mute{visibility:hidden}
+.btn.coach{animation:coachRing .9s infinite}
+#stick.coach{opacity:1;border-color:var(--yel);animation:coachRing .9s infinite}
+@keyframes coachRing{0%{box-shadow:4px 5px 0 var(--ink),0 0 0 0 rgba(255,225,74,.95)}100%{box-shadow:4px 5px 0 var(--ink),0 0 0 18px rgba(255,225,74,0)}}
+#dragHint{position:absolute;right:28%;top:44%;opacity:0;pointer-events:none;font:italic 900 14px var(--sfx);color:var(--paper);-webkit-text-stroke:4px var(--ink);paint-order:stroke fill;text-align:center}
+#dragHint i{display:block;width:70px;height:28px;margin:0 auto 4px;border:4px solid var(--paper);border-radius:14px;position:relative;box-shadow:0 0 0 3px var(--ink)}
+#dragHint i::after{content:"";position:absolute;top:2px;left:4px;width:16px;height:16px;border-radius:50%;background:var(--yel);border:2px solid var(--ink);animation:drag 1.2s ease-in-out infinite alternate}
+@keyframes drag{to{left:44px}}
+#dragHint.on{opacity:1}
+#callout{position:absolute;translate:-50% 0;max-width:240px;background:var(--paper);border:3px solid var(--ink);box-shadow:4px 4px 0 var(--ink);padding:4px 10px;font:700 clamp(10px,2.7vh,13px)/1.25 var(--hand);
+  text-transform:uppercase;text-align:center;opacity:0;transition:opacity .2s;pointer-events:none;z-index:7;--ax:0px}
+#callout::before{content:"";position:absolute;left:calc(50% + var(--ax));top:-12px;margin-left:-9px;border:9px solid transparent;border-bottom:11px solid var(--ink);border-top:0}
+#callout.up{translate:-50% -100%}
+#callout.up::before{top:auto;bottom:-12px;border-bottom:0;border-top:11px solid var(--ink)}
+#callout.on{opacity:1}
+.card.newrun{max-width:min(94vw,560px)}
+.newrun .choice{display:block;text-align:left;min-width:0;width:100%;margin-top:7px;padding:5px 14px}
+.newrun .choice b{display:block;font:italic 900 clamp(14px,4vh,20px) var(--sfx);letter-spacing:1px}
+.newrun .choice small{display:block;font:700 clamp(9px,2.5vh,12px)/1.2 var(--hand);text-transform:uppercase;letter-spacing:0;font-style:normal}
+.newrun .tips{width:100%;min-width:0;margin-top:10px;background:#c9cbd6}
+.newrun .tips.on{background:#bfe9ff}
+.newrun .row{display:flex;gap:10px;justify-content:center}
+.newrun .row .mbtn{min-width:min(36vw,170px)}
+.card.howto{max-width:min(97vw,980px);padding:8px 14px 12px}
+.howto h2{margin:0 0 6px;font-size:clamp(18px,5vh,30px)}
+.howto .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;text-align:left}
+.howto .hp{background:#fff;border:3px solid var(--ink);padding:5px 8px;box-shadow:3px 3px 0 var(--ink)}
+.howto h4{margin:0 0 3px;font:italic 900 clamp(11px,3vh,15px) var(--sfx);color:#c22a2a;letter-spacing:.5px}
+.howto .keys{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:3px}
+.howto kbd,.howto .mini{font:italic 900 clamp(9px,2.3vh,11px) var(--sfx);background:var(--ink);color:var(--yel);padding:1px 6px;letter-spacing:.5px}
+.howto .mini.red{background:#ff3b30;color:#fff}.howto .mini.org{background:#ff5a1f;color:var(--ink)}.howto .mini.yel{background:var(--yel);color:var(--ink);border:2px solid var(--ink)}
+.howto .mini.dia{background:var(--yel);color:var(--ink)}.howto .mini.brn{background:#c9a063;color:var(--ink)}
+.howto p{margin:0;font:700 clamp(9px,2.4vh,12px)/1.25 var(--hand);text-transform:uppercase}
+@media (orientation:portrait){.howto .grid{grid-template-columns:1fr 1fr}}
 @keyframes place{0%{opacity:0;translate:-50% -10px}15%{opacity:1;translate:-50% 0}80%{opacity:1}100%{opacity:0}}
 .card.mapcard{max-width:min(97vw,980px);padding:8px 12px 12px}
 .mapcard h2{margin:0 0 4px;font-size:clamp(18px,5vh,30px)}
@@ -279,6 +317,9 @@ html,body{margin:0;height:100%;background:var(--ink);overflow:hidden;overscroll-
   <div id="bark"></div>
   <div id="chapter"></div>
   <div id="placeCap"></div>
+  <div id="coach"></div>
+  <div id="callout"></div>
+  <div id="dragHint"><i></i><span>DRAG</span></div>
   <div id="page" class="hide"></div>
   <div id="menu" class="hide"></div>
   <div id="rotate">TURN YOUR PHONE SIDEWAYS &middot; TAP TO HIDE</div>
