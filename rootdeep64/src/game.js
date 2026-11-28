@@ -217,9 +217,9 @@ function rdAbandon(){if(RUN){runTally();bankBuds();RD.dew+=RUN.dew;RD.keys+=RUN.
 
 /* ---------------- the Hearth (hub) ---------------- */
 const STATIONS=[{id:'mirror',n:'MIRROR OF DEW',l:'MIRROR',x:28*HK},{id:'arm',n:'ARMORY',l:'ARMORY',x:71*HK},{id:'keep',n:'KEEPSAKE SHELF',l:'SHELF',x:114*HK},{id:'codex',n:'CODEX',l:'CODEX',x:157*HK},{id:'heat',n:'HEAT GATE',l:'HEAT',x:200*HK}];
-const NPCPOS={ERIN:[88,-100],LOUIE:[120,-46],RANGER:[188,-54],MARCUS:[206,-106],SCOUT:[34,-50]};
+const NPCPOS={WILL:[150,-128],ERIN:[88,-100],LOUIE:[120,-46],RANGER:[188,-54],MARCUS:[206,-106],SCOUT:[34,-50]};
 const HUBNPC={};
-const NPCSPD={ERIN:32,LOUIE:46,RANGER:36,MARCUS:27,SCOUT:38};
+const NPCSPD={WILL:34,ERIN:32,LOUIE:46,RANGER:36,MARCUS:27,SCOUT:38};
 const BED={x:41*HK,y:H-84},DOOR={x:W/2,y:H-13},BOARD={x:W/2+58,y:H-20};
 /* the first time you descend, any keeper can go; the one(s) you pick stay open, the others come home later */
 function charEarned(id){if(id==='WILL')return(RD.stats.maxCh||0)>=4;if(id==='ERIN')return(RD.gift.ERIN||0)>=3;
@@ -241,13 +241,15 @@ function charsUpdate(dt){for(const np of pollJoin()){np.csel=Math.max(0,CHARS.fi
   else if(d.pr.b){p.ready=false;diveT=0;snd(330,.05)}}
  if(PL.length&&PL.every(p=>p.ready)){diveT+=dt;if(diveT>(PL.length>1?.7:.05)){if(firstPick()){RD.starter=PL[0].char;RD.open={};for(const p of PL)RD.open[p.char]=1}rdSave();rdStartRun();state='run'}}else diveT=0}
 const NPCROUTE={
+ WILL:[[150,-128],[118,-142,1],[166,-84],[150,-128]],
  ERIN:[[88,-100],[76,-84,1],[24,-112,1],[88,-100]],
  LOUIE:[[120,-46],'P3',[96,-64],[64,-44],'P3'],
  RANGER:[[188,-54],[168,-78],[196,-96],[188,-54]],
  MARCUS:[[206,-106],[196,-64],[172,-116],[206,-106]],
  SCOUT:[[34,-50],[140,-130,1],[52,-84,1],[34,-50]]};
 /* a house character someone is playing as is out with you, not standing in the Hearth */
-function npcHere(who){return!PL.some(p=>p.char===who)}
+function npcHere(who){if(who==='WILL'&&!(RD.starter&&charUnlocked('WILL')))return false; /* Will is only home once he's come home */
+ return!PL.some(p=>p.char===who)}
 function hubNpcReset(){for(const who of NPCS){const hx2=NPCPOS[who][0]*HK,hy=H+NPCPOS[who][1];
  const route=NPCROUTE[who].map(pt=>pt==='P3'?'P3':{x:pt[0]*HK,y:H+pt[1],act:!!pt[2]});
  HUBNPC[who]={x:hx2,y:hy,hx:hx2,hy,route,ri:0,jx:0,jy:0,act:0,wait:.3+Math.random()*.8,yaw:0,mv:0}}}

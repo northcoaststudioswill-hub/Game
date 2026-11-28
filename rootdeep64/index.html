@@ -397,8 +397,9 @@ const KEEPS=[
  {who:'MARCUS',id:'stone',  n:'RIVER STONE',    d:'+1 cast charge, +20% cast damage.'},
  {who:'RANGER',id:'charm',  n:'BRAMBLE CHARM',  d:'Foes that touch you take damage back.'},
  {who:'SCOUT', id:'jar',    n:'BUG JAR',        d:'Foes drop 35% more Moondew.'}];
-const NPCS=['ERIN','LOUIE','RANGER','MARCUS','SCOUT'];
+const NPCS=['ERIN','LOUIE','RANGER','MARCUS','SCOUT','WILL'];
 const LINES={
+ WILL:["Go on. I've had my turn with the deep. It likes you better anyway.","Keep the Lantern low in the Vault. Water carries light further than you'd think.","I used to count the chambers on my fingers. Now I count who comes home.","Erin asks me what's down there. I tell her: mostly stairs, and then the rest.","If you see a light down there that isn't yours, don't chase it. Let it come to you.","Marcus had an idea for me. 'Retire.' The worst part is he's right.","The road taught me one thing: every way out loops back to a door. Pick a good one.","You carry it better than I did. Don't tell Marcus. He'll want a turn being right."],
  ERIN:["The lantern's warm up here, Will. Down there it's all roots and old dark.","Bring me back a story, not just dew. Though dew spends better.","Louie dug up the floor again. He's looking for the way down, I think.","Every keeper before you came back up changed. Mostly taller. Don't ask.","If the Hollow Keeper wears your face — be kind to it. Then hit it. Hard.","One day the roots will bloom instead of bite. You'll be why.","Marcus has hated everything since 2019. It's his cardio.","The bed's sprouting faster since you started diving. Coincidence, I'm sure.","Take a PEB down with you. I worry less. Slightly less. Barely less.","If a bud scatters, plant its story here. The bed remembers them all."],
  LOUIE:["WOOF. (Translation: the floor smells like adventure and old socks.)","ARF ARF. (He has packed you a stick. It is a good stick.)","WHINE... (He dreams of chasing the Grub Mother. He always wins.)","RUFF! (Translation: bring back snacks from the deep. Any snacks.)","BOOF. (He believes in you. Unconditionally. Loudly.)","GROWL. (That one was at Marcus. Marcus deserved it.)","WHINE? (He would simply like to go down too. He is told no. Daily.)","BOOF. (Translation: the grubs fear you now. He taught them to.)","SNIFF SNIFF. (You smell like deep water and courage. Mostly deep water.)"],
  RANGER:["Paths below shift like paths above. Mark your turns or don't come back.","Thornback was the garden's problem. His mother's the garden's history.","Bramble taught me: the way through is usually on fire. Ember agrees.","Take the elite doors. Cowards get common boons and common graves.","Marcus complains about the dark. Then he sleeps in it like a baby.","Patrolled the door twice today. It only whispered once. Improvement.","A string of buds at your back is a squad. Treat them like one.","Ember Core runs hot. If your boots smoke, you're close to the Keeper."],
@@ -438,7 +439,7 @@ const RDCINE=[
  {d:6,bg:'crack',lines:[['LOUIE','WOOF. (The ground just growled.)'],['ERIN','The light is going DOWN, Will. Something under us is hungry.']]},
  {d:7.5,bg:'hearth',lines:[['SCOUT','Statistically, one of us should supervise from up here.'],['MARCUS','Great. A haunted basement. Put it on the list of things I hate.'],['ERIN','Bring me back a story, keeper.']]},
  {d:4,bg:'door',lines:[[null,'So the keeper went down.']]}];
-const RDCPLATE={ERIN:'#b8304a',MARCUS:'#3a3a44',SCOUT:'#1f6a72',LOUIE:'#7a4a28',RANGER:'#38603a'};
+const RDCPLATE={WILL:'#2a4a8a',ERIN:'#b8304a',MARCUS:'#3a3a44',SCOUT:'#1f6a72',LOUIE:'#7a4a28',RANGER:'#38603a'};
 const SPFX=['EMBER buds lob fire at your foes.','PEB buds block a hit meant for you.','DEW buds slowly mend you.','ZIP buds: +speed, and pickups drift to you.','LEAF buds: foes drop more petals.','LUCKY buds: +crit. The deep approves.'];
 const TRADES=[{g:[0,3],t:[3,1]},{g:[1,3],t:[2,1]},{g:[2,3],t:[4,1]},{g:[3,3],t:[5,1]},{g:[4,3],t:[5,1]}];
 const SELLS=[{ty:5,dew:12},{ty:4,dew:6},{ty:3,dew:5}];
@@ -662,9 +663,9 @@ function rdAbandon(){if(RUN){runTally();bankBuds();RD.dew+=RUN.dew;RD.keys+=RUN.
 
 /* ---------------- the Hearth (hub) ---------------- */
 const STATIONS=[{id:'mirror',n:'MIRROR OF DEW',l:'MIRROR',x:28*HK},{id:'arm',n:'ARMORY',l:'ARMORY',x:71*HK},{id:'keep',n:'KEEPSAKE SHELF',l:'SHELF',x:114*HK},{id:'codex',n:'CODEX',l:'CODEX',x:157*HK},{id:'heat',n:'HEAT GATE',l:'HEAT',x:200*HK}];
-const NPCPOS={ERIN:[88,-100],LOUIE:[120,-46],RANGER:[188,-54],MARCUS:[206,-106],SCOUT:[34,-50]};
+const NPCPOS={WILL:[150,-128],ERIN:[88,-100],LOUIE:[120,-46],RANGER:[188,-54],MARCUS:[206,-106],SCOUT:[34,-50]};
 const HUBNPC={};
-const NPCSPD={ERIN:32,LOUIE:46,RANGER:36,MARCUS:27,SCOUT:38};
+const NPCSPD={WILL:34,ERIN:32,LOUIE:46,RANGER:36,MARCUS:27,SCOUT:38};
 const BED={x:41*HK,y:H-84},DOOR={x:W/2,y:H-13},BOARD={x:W/2+58,y:H-20};
 /* the first time you descend, any keeper can go; the one(s) you pick stay open, the others come home later */
 function charEarned(id){if(id==='WILL')return(RD.stats.maxCh||0)>=4;if(id==='ERIN')return(RD.gift.ERIN||0)>=3;
@@ -686,13 +687,15 @@ function charsUpdate(dt){for(const np of pollJoin()){np.csel=Math.max(0,CHARS.fi
   else if(d.pr.b){p.ready=false;diveT=0;snd(330,.05)}}
  if(PL.length&&PL.every(p=>p.ready)){diveT+=dt;if(diveT>(PL.length>1?.7:.05)){if(firstPick()){RD.starter=PL[0].char;RD.open={};for(const p of PL)RD.open[p.char]=1}rdSave();rdStartRun();state='run'}}else diveT=0}
 const NPCROUTE={
+ WILL:[[150,-128],[118,-142,1],[166,-84],[150,-128]],
  ERIN:[[88,-100],[76,-84,1],[24,-112,1],[88,-100]],
  LOUIE:[[120,-46],'P3',[96,-64],[64,-44],'P3'],
  RANGER:[[188,-54],[168,-78],[196,-96],[188,-54]],
  MARCUS:[[206,-106],[196,-64],[172,-116],[206,-106]],
  SCOUT:[[34,-50],[140,-130,1],[52,-84,1],[34,-50]]};
 /* a house character someone is playing as is out with you, not standing in the Hearth */
-function npcHere(who){return!PL.some(p=>p.char===who)}
+function npcHere(who){if(who==='WILL'&&!(RD.starter&&charUnlocked('WILL')))return false; /* Will is only home once he's come home */
+ return!PL.some(p=>p.char===who)}
 function hubNpcReset(){for(const who of NPCS){const hx2=NPCPOS[who][0]*HK,hy=H+NPCPOS[who][1];
  const route=NPCROUTE[who].map(pt=>pt==='P3'?'P3':{x:pt[0]*HK,y:H+pt[1],act:!!pt[2]});
  HUBNPC[who]={x:hx2,y:hy,hx:hx2,hy,route,ri:0,jx:0,jy:0,act:0,wait:.3+Math.random()*.8,yaw:0,mv:0}}}
