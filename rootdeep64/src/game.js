@@ -246,6 +246,8 @@ const NPCROUTE={
  RANGER:[[188,-54],[168,-78],[196,-96],[188,-54]],
  MARCUS:[[206,-106],[196,-64],[172,-116],[206,-106]],
  SCOUT:[[34,-50],[140,-130,1],[52,-84,1],[34,-50]]};
+/* a house character someone is playing as is out with you, not standing in the Hearth */
+function npcHere(who){return!PL.some(p=>p.char===who)}
 function hubNpcReset(){for(const who of NPCS){const hx2=NPCPOS[who][0]*HK,hy=H+NPCPOS[who][1];
  const route=NPCROUTE[who].map(pt=>pt==='P3'?'P3':{x:pt[0]*HK,y:H+pt[1],act:!!pt[2]});
  HUBNPC[who]={x:hx2,y:hy,hx:hx2,hy,route,ri:0,jx:0,jy:0,act:0,wait:.3+Math.random()*.8,yaw:0,mv:0}}}
@@ -264,7 +266,7 @@ function hubTarget(p){let best=null,bs=1e9;const fx=p.ax||0,fy=p.ay===undefined?
  const consider=(t,reach,bias)=>{const dx=t.x-p.x,dy=t.y-p.y,d=Math.hypot(dx,dy);if(d>reach)return;const facing=d>2?(dx*fx+dy*fy)/d:1;
   const sc=d-facing*6+bias;if(sc<bs){bs=sc;best=t}};
  for(const s of STATIONS)consider({kind:'station',id:s.id,n:s.id==='heat'&&RD.stats.escapes<1?'HEAT GATE (SEALED)':s.n,x:s.x,y:38},24,-4);
- for(const who of NPCS){const n2=HUBNPC[who];const follow=who==='LOUIE'&&n2.route[n2.ri]==='P3';consider({kind:'npc',who,n:who,x:n2.x,y:n2.y},follow?11:19,follow?8:2)}
+ for(const who of NPCS){if(!npcHere(who))continue;const n2=HUBNPC[who];const follow=who==='LOUIE'&&n2.route[n2.ri]==='P3';consider({kind:'npc',who,n:who,x:n2.x,y:n2.y},follow?11:19,follow?8:2)}
  consider({kind:'sprouts',n:'SPROUT LEDGER',x:BED.x,y:BED.y},22,-4);
  consider({kind:'board',n:"KEEPER'S BOARD",x:BOARD.x,y:BOARD.y},20,-4);
  consider({kind:'descend',n:'THE ROOT DOOR — DESCEND',x:DOOR.x,y:DOOR.y},20,-6);
@@ -277,7 +279,7 @@ function hubUpdate(dt){if(pressed('sel')||pressed('start')){rdSave();menuSel=0;s
  for(const p of PL.slice())if(!p.dev.live&&PL.length>1){dropPlayer(p);joinMsg='PLAYER '+(p.ix+1)+' DISCONNECTED';joinT=2}
  for(const p of PL){movePlayer(p,dt,84);aimVec(p)}
  separate(PL,12)
- for(const who of NPCS){const n=HUBNPC[who];if(!n)continue;
+ for(const who of NPCS){const n=HUBNPC[who];if(!n||!npcHere(who))continue;
   if(n.act>0)n.act-=dt;n.mv=0;
   if(n.wait>0){n.wait-=dt;continue}
   let rp=n.route[n.ri],tx2,ty2;
@@ -287,9 +289,9 @@ function hubUpdate(dt){if(pressed('sel')||pressed('start')){rdSave();menuSel=0;s
    n.wait=who==='MARCUS'&&n.ri===0?1.2+Math.random()*1.4:.5+Math.random()*1.3;
    n.ri=(n.ri+1)%n.route.length;n.jx=R(-6,6);n.jy=R(-3,3)}
   else{const sp=NPCSPD[who]||32;n.x+=dx/d*sp*dt;n.y+=dy/d*sp*dt;n.yaw=Math.atan2(dx,dy);n.mv=1}}
- for(let i=0;i<NPCS.length;i++)for(let j=i+1;j<NPCS.length;j++){const a=HUBNPC[NPCS[i]],c=HUBNPC[NPCS[j]];if(!a||!c)continue;
+ for(let i=0;i<NPCS.length;i++)for(let j=i+1;j<NPCS.length;j++){const a=HUBNPC[NPCS[i]],c=HUBNPC[NPCS[j]];if(!a||!c||!npcHere(NPCS[i])||!npcHere(NPCS[j]))continue;
   const dx=c.x-a.x,dy=c.y-a.y,d=Math.hypot(dx,dy);if(d>0&&d<22){const push=(22-d)/2,ux=dx/d,uy=dy/d;a.x-=ux*push;a.y-=uy*push;c.x+=ux*push;c.y+=uy*push}}
- for(const who of NPCS){const n=HUBNPC[who];if(!n)continue;for(const p of PL){const dx=n.x-p.x,dy=n.y-p.y,d=Math.hypot(dx,dy);if(d>.01&&d<13){n.x+=dx/d*(13-d);n.y+=dy/d*(13-d)}}}
+ for(const who of NPCS){const n=HUBNPC[who];if(!n||!npcHere(who))continue;for(const p of PL){const dx=n.x-p.x,dy=n.y-p.y,d=Math.hypot(dx,dy);if(d>.01&&d<13){n.x+=dx/d*(13-d);n.y+=dy/d*(13-d)}}}
  for(const who of NPCS){const n=HUBNPC[who];if(n){if(n.y>H-36)n.y=H-36;if(n.y<46)n.y=46;n.x=Math.max(12,Math.min(W-12,n.x))}}
  for(const p of PL){const t=hubTarget(p);p.hubT=t;
   if(t&&p.dev.pr.a){snd(520,.05);menuDev=p.dev;

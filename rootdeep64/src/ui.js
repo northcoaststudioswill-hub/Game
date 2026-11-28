@@ -66,7 +66,7 @@ function drawList(items,sel,y,step){items.forEach((s,i)=>{const on=i===sel;hitbo
 /* ---------------- HUD: the Hearth ---------------- */
 function hudHub(){
  for(const s of STATIONS){const q=project(s.x,25,29);if(q){const locked=s.id==='heat'&&RD.stats.escapes<1;ctext(s.l,Math.max(23,q.y-10),1,locked?'#6a6284':'#e8e0f8','#120a18',q.x)}}
- for(const who of NPCS){const n=HUBNPC[who];if(!n)continue;const q=project(n.x,who==='LOUIE'?15:26,n.y);
+ for(const who of NPCS){const n=HUBNPC[who];if(!n||!npcHere(who))continue;const q=project(n.x,who==='LOUIE'?15:26,n.y);
   if(q&&state==='hub'){const ev=NET.client?(NET.mk[who]?{mission:NET.mk[who]==='?'}:null):storyNext(who);if(ev){const turnin=!!ev.mission,by2=q.y-28+Math.sin(time*5)*2;r('#120a18',q.x-6,by2-1,12,15);r(turnin?'#58c048':'#ffd94d',q.x-5,by2,10,13);ctext(turnin?'?':'!',by2+1,1,'#120a18',null,q.x)}}
   if(q)ctext(who,q.y-11,1,'#c8c0d8','#120a18',q.x)}
  {const q=project(DOOR.x,6,DOOR.y+4);if(q)ctext('DESCEND',q.y,1,'#f8c070','#120a18',q.x)}

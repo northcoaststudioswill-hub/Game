@@ -336,7 +336,7 @@ function sceneHub(dt){setLight([.3,.9,.45],[.78,.66,.52],[.5,.42,.44]);setFog('#
  /* the Root Door */
  prop(PROP.hatch,DOOR.x,0,DOOR.y);mPush();mT(DOOR.x,-8.5,DOOR.y);draw(PROP.hatchDark,{unlit:true});mPop();
  sprite(DOOR.x,2,DOOR.y,44,hex('#58f0c0'),.3+.1*Math.sin(time*3),true);
- for(const who of NPCS){const n=HUBNPC[who];if(!n)continue;shadow(n.x,n.y,who==='LOUIE'?7:6);
+ for(const who of NPCS){const n=HUBNPC[who];if(!n||!npcHere(who))continue;shadow(n.x,n.y,who==='LOUIE'?7:6);
   let lk=null,nd=70;for(const p of PL){const d=Math.hypot(p.x-n.x,p.y-n.y);if(d<nd){nd=d;lk=Math.atan2(p.x-n.x,p.y-n.y)}}
   drawCast(who,n.x,n.y,n.yaw||0,{id:'n'+who,npc:who,act:n.act>0,talk:state==='talk'&&talkNPC===who,look:lk,happy:nd<44});
   if(n.act>0)sprite(n.x,27+Math.sin(time*8)*1,n.y,4,hex('#fff3b0'),1,true)}

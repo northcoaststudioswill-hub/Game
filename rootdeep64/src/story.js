@@ -162,7 +162,7 @@ const EVENTS=[
 /* what does this NPC have for you right now? turn-ins first, then new asks, then things that happened */
 function storyNext(who){loreInit();
  /* a keeper's quest item, brought home */
- for(const ch in KQUESTS){const f=RD.kqFound[ch];if(f===undefined)continue;const st=KQUESTS[ch].steps[f];if(st&&st.npc===who)return{id:'kq_'+ch+'_'+f,lines:st.lines,rew:st.rew,kq:ch,kqs:st}}
+ for(const ch in KQUESTS){const f=RD.kqFound[ch];if(f===undefined)continue;const st=KQUESTS[ch].steps[f];if(st&&(st.npc===who||(who==='SCOUT'&&!npcHere(st.npc))))return{id:'kq_'+ch+'_'+f,lines:st.lines,rew:st.rew,kq:ch,kqs:st}}
  for(const m of MISSIONS)if(m.who===who&&missionOpen(m)&&RD.flags['mt_'+m.id]&&missionDone(m))return{id:'md_'+m.id,lines:m.done,rew:m.rew,mission:m};
  for(const m of MISSIONS)if(m.who===who&&missionOpen(m)&&!RD.flags['mt_'+m.id])return{id:'mt_'+m.id,lines:m.ask,ask:m};
  for(const e of EVENTS)if(e.who===who&&!RD.flags['ev_'+e.id]&&e.when())return{id:'ev_'+e.id,lines:e.lines,rew:e.rew};

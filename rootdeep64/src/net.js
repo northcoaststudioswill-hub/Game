@@ -120,7 +120,7 @@ function netSendMeta(){if(!NET.rooms.m)return;
   boon:state==='boon'?boonOffer:null,shop:state==='shop'?shopItems.map(i=>({n:i.n,d:i.d,p:i.p,sold:!!i.sold})):null,
   talk:state==='talk'?[talkNPC,talkWho,talkTxt,talkLine,talkStart,talkEv?talkEv.lines.length:0,talkEv&&talkEv.rew||null]:null,
   echo:echoRead?echoRead.id:null,boons:RUN?RUN.boons:null};
- const mk={};if(state==='hub')for(const w of NPCS){const e=storyNext(w);if(e)mk[w]=e.mission?'?':'!'}
+ const mk={};if(state==='hub')for(const w of NPCS){if(!npcHere(w))continue;const e=storyNext(w);if(e)mk[w]=e.mission?'?':'!'}
  const m={rd:rdSummary(),ui,mk};let s=JSON.stringify(m);
  if(s.length>3900){m.rd.seen={};m.rd.killK={};m.rd.lastRun=m.rd.lastRun&&{chamber:m.rd.lastRun.chamber,kills:m.rd.lastRun.kills,dew:m.rd.lastRun.dew,biome:m.rd.lastRun.biome};s=JSON.stringify(m)}
  if(s===NET.lastMeta||s.length>3990)return;NET.lastMeta=s;NET.rooms.m.presence({m}).catch(()=>{})}
