@@ -663,9 +663,11 @@
     ctx.save();
     ctx.translate(-cx + sx, -cy + sy);
     if (def.cityFrom != null) drawStreet(ctx, w, cx, vw, t);
+    if (SETS[def.id]) SETS[def.id](ctx, w, cx, vw, t, false);   // this room's own set: what makes it this place and no other
     if (def.arch != null) drawArch(ctx, w, def.arch);
     if (def.cottage != null) drawCottage(ctx, w, def.cottage, t);
     ctx.drawImage(layers.level, cx, cy, vw, VH, cx, cy, vw, VH);
+    if (SETS[def.id]) SETS[def.id](ctx, w, cx, vw, t, true);    // ...and the marks on its floor
     if (def.house) drawHouse(ctx, w, def.house);
     if (def.mural) drawMural(ctx, w, def.mural, t);
     for (const g of w.gates) drawGate(ctx, g);
@@ -679,7 +681,6 @@
       ctx.globalAlpha = 1; ctx.fillStyle = '#ffd27a'; ctx.fillRect(m.x - 1, my - 4, 3, 9); ctx.fillRect(m.x - 4, my - 1, 9, 3);
       ctx.fillStyle = '#fff6d8'; ctx.fillRect(m.x - 1, my - 1, 3, 3);
     }
-    for (const n of w.npcs) (SH.people.has(n.id) ? SH.people.draw : SH.art.npc)(ctx, n, t);
     for (const e of w.things) {
       if (!e.boss && (e.x < cx - 80 || e.x > cx + vw + 80)) continue;
       if (SH.ch4 && SH.ch4.draws(e.kind)) { SH.ch4.draw(ctx, e, t); continue; }
@@ -734,6 +735,7 @@
     ctx = main; ctx.save();
     if (zoom !== 1) { ctx.translate(zfx, zfy); ctx.scale(zoom, zoom); if (cam.roll) ctx.rotate(cam.roll); ctx.translate(-zfx, -zfy); }
     ctx.save(); ctx.translate(-cx + sx, -cy + sy);
+    for (const n of w.npcs) (SH.people.has(n.id) ? SH.people.draw : SH.art.npc)(ctx, n, t);   // people are drawn sharp, like Wren
     {   // her shadow, cast straight down onto whatever is under her: smaller and fainter the higher she is
       const p = w.player, TS = SH.TILE, room = w.room, tx = Math.floor(p.x / TS); let gy2 = null;
       for (let ty = Math.floor((p.y - 1) / TS); ty < Math.floor(p.y / TS) + 9; ty++) { const tt = room.get(tx, ty); if (SH.isSolid(tt) || tt === SH.T_ONEWAY) { gy2 = ty * TS; break; } }
@@ -753,6 +755,13 @@
         ctx.restore();
       }
       if (p.parryT > 0 && w.time % 6 < 3) { ctx.fillStyle = '#ffd27a'; ctx.fillRect(Math.round(p.x) - 1, Math.round(p.y) - 52, 2, 2); } }
+    for (const m of fx.marks) {   // her mark: three strokes written one after another, then left to dry and fade
+      const strokes = [[-7, -5, -3.5, 5], [-3.5, 5, 0, -3], [0, -3, 3.5, 5], [3.5, 5, 7, -5]], a = m.t > 40 ? Math.max(0, 1 - (m.t - 40) / 24) : 1;
+      ctx.save(); ctx.translate(m.x, m.y - Math.min(6, m.t * 0.12)); ctx.scale(m.dir * 1.25, 1.25); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      for (const pass of [0, 1]) { ctx.strokeStyle = pass ? '#fbf6e6' : '#0a0818'; ctx.lineWidth = pass ? 2 : 4; ctx.globalAlpha = a;
+        strokes.forEach((s4, i) => { const k = Math.max(0, Math.min(1, (m.t - i * 3) / 4)); if (k <= 0) return; ctx.beginPath(); ctx.moveTo(s4[0], s4[1]); ctx.lineTo(s4[0] + (s4[2] - s4[0]) * k, s4[1] + (s4[3] - s4[1]) * k); ctx.stroke(); }); }
+      ctx.restore(); ctx.globalAlpha = 1;
+    }
     if (w.wyrm && w.wyrm.on) drawWyrm(ctx, w.wyrm, cy, t);
     drawParticles(ctx, fx);
     ctx.restore();
@@ -854,6 +863,61 @@
     ctx.fillRect(x - 1, y - 74, 3, 3); ctx.fillRect(x - 5, y - 73, 11, 1); ctx.fillRect(x, y - 79, 1, 13);
     ctx.restore();
   }
+
+  // ---------------------------------------------------------------- set pieces, one per room (ART.md: every place says who it belongs to)
+  // Each is called twice: once behind the ground (decal = false) and once on top of it (decal = true).
+  const SETS = {
+    // Garrick's Ring. A general's yard: the shields of the company he lost hang on the wall behind it, each over its
+    // owner's name, one hook empty; the Dusk House's banners; a sparring circle inlaid in the moonstone. Past the
+    // north gate, the Rim: the same city with the names taken out. Posts whose plaques are scraped blank, and a
+    // waystone gone under the glass.
+    ring(ctx, w, cx, vw, t, decal) {
+      const TS = SH.TILE, gy = 16 * TS, R = (x, y, ww, hh, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), ww, hh); };
+      if (decal) {
+        // the sparring circle, inlaid in the street: seen edge-on, two gold lines and the House's star at its heart
+        const ccx = 24.5 * TS, yy = gy - 3;
+        ctx.strokeStyle = '#c9a050'; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(ccx, yy, 78, 3, 0, 0, Math.PI * 2); ctx.stroke(); ctx.strokeStyle = 'rgba(201,160,80,0.5)'; ctx.beginPath(); ctx.ellipse(ccx, yy, 60, 2.2, 0, 0, Math.PI * 2); ctx.stroke();
+        R(ccx - 5, yy, 11, 1, '#ffe9a8'); R(ccx - 1, yy - 2, 3, 5, '#ffe9a8');
+        // the Rim: plaques scraped blank on leaning posts
+        for (const [px, lean] of [[70, -0.06], [78.5, 0.09], [88, -0.12], [99, 0.07], [109, -0.05]]) {
+          ctx.save(); ctx.translate(px * TS, gy); ctx.rotate(lean);
+          R(-1.5, -30, 3, 30, '#0a0818'); R(-0.5, -29, 1, 29, '#3a3660'); R(-9, -30, 18, 11, '#0a0818'); R(-8, -29, 16, 9, '#56527e'); R(-8, -29, 16, 1, '#7a76a8');
+          ctx.strokeStyle = '#2a2650'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(-6, -27); ctx.lineTo(5, -22); ctx.moveTo(-5, -22); ctx.lineTo(6, -26); ctx.moveTo(-6, -24.5); ctx.lineTo(6, -24); ctx.stroke();   // the name, scraped out
+          ctx.restore();
+        }
+        // a waystone the glass has taken: the names on it run under the black and stop
+        ctx.save(); ctx.translate(74 * TS, gy); ctx.rotate(0.5);
+        R(-6, -34, 12, 34, '#0a0818'); R(-5, -33, 10, 33, '#8a8ea6'); R(-5, -33, 2, 33, '#b8bcd0'); for (let r = 0; r < 4; r++) R(-2, -29 + r * 4, 5 - r, 1, '#5a5e78');
+        ctx.fillStyle = '#0a0818'; ctx.beginPath(); ctx.moveTo(-7, -18); ctx.lineTo(-2, -24); ctx.lineTo(2, -15); ctx.lineTo(7, -20); ctx.lineTo(7, 1); ctx.lineTo(-7, 1); ctx.fill();
+        ctx.strokeStyle = 'rgba(154,138,224,0.7)'; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.moveTo(-7, -18); ctx.lineTo(-2, -24); ctx.lineTo(2, -15); ctx.lineTo(7, -20); ctx.stroke();
+        ctx.restore();
+        return;
+      }
+      // ---- behind the ground: the shield wall
+      const x0 = 2.3 * TS, ww = 116, wh = 54, top = gy - wh;
+      R(x0 - 2, top - 5, ww + 4, 5, '#0a0818'); R(x0 - 1, top - 4, ww + 2, 4, '#4e4a86'); R(x0 - 1, top - 4, ww + 2, 1, '#c8bcff');
+      R(x0, top, ww, wh, '#2c2a58'); for (let r = 0; r < 5; r++) { R(x0, top + r * 11, ww, 1, '#1e1c40'); for (let c = 0; c < 6; c++) R(x0 + c * 20 + (r % 2) * 10, top + r * 11, 1, 11, '#1e1c40'); }
+      for (let r = 0; r < 3; r++) for (let c = 0; c < 14; c++) {
+        const sx = x0 + 6 + c * 8, sy = top + 9 + r * 16, i = r * 14 + c, missing = i === 17;
+        R(sx - 0.5, sy - 5.5, 1, 2, '#0a0818');   // the hook
+        if (!missing) {
+          ctx.fillStyle = '#0a0818'; ctx.beginPath(); ctx.arc(sx, sy, 3.6, 0, 6.3); ctx.fill();
+          ctx.fillStyle = ['#8f96c0', '#7a80aa', '#9aa0c8'][i % 3]; ctx.beginPath(); ctx.arc(sx, sy, 2.9, 0, 6.3); ctx.fill();
+          R(sx - 2, sy - 2, 2, 1, '#dfe4f8'); if (i % 4 === 1) R(sx, sy, 2, 1, '#555a86'); if (i % 5 === 2) R(sx - 1, sy + 1, 1, 2, '#555a86');   // a dent, a cut: no two alike
+          R(sx - 0.5, sy - 0.5, 1, 1, '#ffd27a');
+        }
+        R(sx - 3, sy + 5, 6, 2, missing ? '#56527e' : '#c9a050'); if (!missing) R(sx - 2, sy + 5.5, 3 + (i % 3), 1, '#5a3e1c');   // the name under it; under the empty hook, a blank
+      }
+      // the Dusk House's banners, either side: indigo, a silver crescent and star, the hem stirring
+      for (const bx of [x0 - 9, x0 + ww + 9]) {
+        R(bx - 1, gy - 92, 3, 92, '#0a0818'); R(bx, gy - 91, 1, 91, '#5a5490'); R(bx - 6, gy - 93, 13, 3, '#0a0818'); R(bx - 5, gy - 92, 11, 1, '#c8bcff');
+        const sw = Math.sin(t * 0.03 + bx) * 1.5;
+        ctx.fillStyle = '#0a0818'; ctx.beginPath(); ctx.moveTo(bx - 6, gy - 90); ctx.lineTo(bx + 7, gy - 90); ctx.lineTo(bx + 7 + sw, gy - 50); ctx.lineTo(bx + 0.5 + sw * 0.6, gy - 56); ctx.lineTo(bx - 6 + sw, gy - 50); ctx.fill();
+        ctx.fillStyle = '#2a2a7a'; ctx.beginPath(); ctx.moveTo(bx - 5, gy - 89); ctx.lineTo(bx + 6, gy - 89); ctx.lineTo(bx + 6 + sw, gy - 52); ctx.lineTo(bx + 0.5 + sw * 0.6, gy - 58); ctx.lineTo(bx - 5 + sw, gy - 52); ctx.fill();
+        ctx.fillStyle = '#dfe6ff'; ctx.beginPath(); ctx.arc(bx + 0.5, gy - 76, 3.4, 0, 6.3); ctx.fill(); ctx.fillStyle = '#2a2a7a'; ctx.beginPath(); ctx.arc(bx + 2, gy - 77, 3, 0, 6.3); ctx.fill(); R(bx + 2, gy - 69, 1, 3, '#dfe6ff'); R(bx + 1, gy - 68, 3, 1, '#dfe6ff');
+      }
+    },
+  };
 
   // ---------------------------------------------------------------- Starhaven pieces
   // House fronts along the street. Their windows light up as the street is restored (w.cityLight 0..1).
@@ -1215,6 +1279,7 @@
         else { R(-6, -36, 12, 1, '#4a4678'); R(-1, -48 + bob, 2, 2, '#ffd27a'); }   // scraped bare
         return;
       }
+      if (e.what === 'shields') { if (!e.got) R(-1, -70 + Math.round(Math.sin(t * 0.1) * 2), 2, 2, '#ffd27a'); return; }   // the wall itself is the room's set
       if (e.what === 'cages') {   // dead stars in black glass cages, hanging in the dark
         for (let i = 0; i < 3; i++) { const cx0 = -16 + i * 16, cy0 = -46 + (i % 2) * 8 + Math.round(Math.sin(t * 0.03 + i) * 1.5); R(cx0, -90, 1, cy0 + 90 - 8, '#3a3458'); R(cx0 - 5, cy0 - 8, 11, 14, '#0a0818'); R(cx0 - 4, cy0 - 7, 9, 12, '#1a1630'); for (let k = 0; k < 3; k++) R(cx0 - 3 + k * 3, cy0 - 7, 1, 12, '#6a5aa8'); R(cx0 - 1, cy0 - 3, 3, 3, i === 1 ? '#1a1630' : '#8a8a96'); }
         return;
@@ -1343,44 +1408,47 @@
     if (e.state === 'down' && out >= 1 && t % 6 === 0) SH.fx.burst(e.x + (Math.random() - 0.5) * 16, e.y - 6, 1, { speed: 0.2, life: 50, gravity: -0.02, colors: ['#fff6d8', '#cfd6ff'], glow: true });   // its light leaving
     ctx.restore();
   }
+  // A glassling: a piece of the Eclipse's glass, woken and sent walking. It is UNNAMED (ART.md): no eyes, no mouth,
+  // only a smooth blank plate where a face would be, a cluster of shards and four needle legs. It moves in stops,
+  // like glass: skitter, freeze. Before it lunges it rears and its plate flares white. Hurt, it cracks.
   function drawSprite(ctx, e, t) {
     if (e.dead) return;
-    const d = e.def, cy = e.y - d.h / 2;
-    let x = e.x;
-    const angry = e.state === 'windup' || e.state === 'lunge';
-    if (e.state === 'windup') x += Math.round(Math.sin(e.t * 1.7) * 1.5);
-    if (angry) {
-      const k = e.state === 'windup' ? e.t / d.windup : 1;
-      const g = ctx.createRadialGradient(x, cy, 2, x, cy, 30);
-      g.addColorStop(0, `rgba(255,150,60,${0.55 * k})`); g.addColorStop(1, 'rgba(255,150,60,0)');
-      ctx.fillStyle = g; ctx.fillRect(x - 30, cy - 30, 60, 60);
-    }
+    const d = e.def, dir = e.dir || 1, st = e.state, cyy = e.y - d.h / 2;
+    const rear = st === 'windup' ? Math.min(1, e.t / d.windup) : 0, lunge = st === 'lunge' ? 1 : 0, slump = st === 'recover' || st === 'stagger' ? 1 : 0;
+    const step = st === 'wander' ? Math.floor(t / 5) % 4 : 0;                  // legs move on the beat, then hold: a skitter
+    const x = Math.round(e.x) + (st === 'windup' ? Math.round(Math.sin(e.t * 2.1) * rear * 1.2) : 0);
+    const hurt = 1 - e.hp / d.hp, white = e.flash > 0;
+    const glass = white ? '#ffffff' : '#141126', glassL = white ? '#ffffff' : '#2e2752', edge = white ? '#ffffff' : '#9a8ae0';
     ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.beginPath(); ctx.ellipse(x, e.y, 12, 3, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = '#0a0818'; ctx.lineWidth = 3; ctx.lineCap = 'round';
-    for (let i = 0; i < 4; i++) { const lx = x - 9 + i * 6, sw = (e.state === 'wander' || e.state === 'lunge') ? Math.sin(t * 0.4 + i * 1.6) * 3 : 0; ctx.beginPath(); ctx.moveTo(lx, cy + 6); ctx.lineTo(lx + sw, e.y - 1); ctx.stroke(); }
-    ctx.strokeStyle = angry ? PAL.spriteAngry : PAL.spriteRim; ctx.lineWidth = 1;
-    for (let i = 0; i < 4; i++) { const lx = x - 9 + i * 6, sw = (e.state === 'wander' || e.state === 'lunge') ? Math.sin(t * 0.4 + i * 1.6) * 3 : 0; ctx.beginPath(); ctx.moveTo(lx, cy + 6); ctx.lineTo(lx + sw, e.y - 1); ctx.stroke(); }
-    const spikes = 10, rot = e.wobble * 0.2 * (e.dir || 1) + (e.state === 'windup' ? e.t * 0.12 : Math.sin(t * 0.03 + x) * 0.08);
-    const body = e.flash > 0 ? '#ffffff' : angry ? '#6a4a1c' : PAL.sprite;
-    const rim = e.flash > 0 ? '#ffffff' : angry ? PAL.spriteAngry : PAL.spriteRim;
-    ctx.fillStyle = '#0a0818'; star(ctx, x, cy, 16, 10.5, spikes, rot);
-    ctx.fillStyle = rim;
-    star(ctx, x, cy, 14, 9, spikes, rot);
-    ctx.fillStyle = body;
-    star(ctx, x, cy + 1, 11.5, 7.5, spikes, rot);
-    ctx.fillStyle = 'rgba(255,255,255,0.22)'; ctx.fillRect(Math.round(x - 5), Math.round(cy - 5), 4, 2);   // a glint
-    // eyes look toward where it's going
-    ctx.fillStyle = angry ? '#ffe0a0' : PAL.spriteEye;
-    const ex = (e.dir || 1) * 3;
-    ctx.fillRect(Math.round(x + ex - 4), Math.round(cy - 2), 3, 3);
-    ctx.fillRect(Math.round(x + ex + 2), Math.round(cy - 2), 3, 3);
-    if (e.state === 'recover' || e.state === 'stagger') { ctx.fillStyle = '#ffffff'; ctx.globalAlpha = 0.6; ctx.fillRect(Math.round(x + ex - 4), Math.round(cy), 3, 1); ctx.fillRect(Math.round(x + ex + 2), Math.round(cy), 3, 1); ctx.globalAlpha = 1; }
-    // health pips once it's been hit
-    if (e.hp < d.hp) {
-      const n = Math.ceil(d.hp / SH.COMBAT.damage), left = Math.ceil(e.hp / SH.COMBAT.damage);
-      for (let i = 0; i < n; i++) { ctx.fillStyle = i < left ? '#c8b8ff' : '#2a2a3a'; ctx.fillRect(Math.round(x - n * 4 + i * 8 + 1), Math.round(e.y - d.h - 12), 6, 3); }
+    ctx.save(); ctx.translate(x, cyy + slump * 4); ctx.scale(dir, 1); ctx.rotate(-rear * 0.42 + lunge * 0.3 + slump * 0.12);
+    // needle legs: two joints, planted wide
+    for (let i = 0; i < 4; i++) {
+      const lx = -8 + i * 5.4, lift = (st === 'wander' && step === i) ? -3 : 0, out = (i < 2 ? -1 : 1) * (4 + (i % 2) * 2) + lunge * -4;
+      for (const pass of [0, 1]) { ctx.strokeStyle = pass ? edge : '#0a0818'; ctx.lineWidth = pass ? 0.8 : 2.4; ctx.beginPath(); ctx.moveTo(lx, 3); ctx.lineTo(lx + out * 0.6, 6 + lift); ctx.lineTo(lx + out, d.h / 2 - slump * 4 + lift); ctx.stroke(); }
     }
-  }
+    // the cluster: shards fanned from the core; they spread when it rears and lie back when it lunges
+    const fan = 1 + rear * 0.5 - lunge * 0.45 - slump * 0.3;
+    const SH5 = [[-2.5, 15, 3.2], [-1.6, 19, 3.8], [-0.7, 17, 3.4], [0.15, 13, 3.0], [-3.3, 11, 2.6], [0.9, 9, 2.4]];
+    for (const pass of [0, 1, 2]) for (const [a0, len, wd] of SH5) {
+      const a = -Math.PI / 2 + (a0 * 0.42) * fan, tx = Math.cos(a) * len, ty = Math.sin(a) * len, nx = -Math.sin(a) * wd, ny = Math.cos(a) * wd;
+      if (pass === 0) { ctx.fillStyle = '#0a0818'; ctx.beginPath(); ctx.moveTo(nx * 1.35, ny * 1.35 + 2); ctx.lineTo(tx * 1.08, ty * 1.08); ctx.lineTo(-nx * 1.35, -ny * 1.35 + 2); ctx.fill(); }
+      else if (pass === 1) { ctx.fillStyle = glass; ctx.beginPath(); ctx.moveTo(nx, ny + 2); ctx.lineTo(tx, ty); ctx.lineTo(-nx, -ny + 2); ctx.fill(); ctx.fillStyle = glassL; ctx.beginPath(); ctx.moveTo(0, 2); ctx.lineTo(tx, ty); ctx.lineTo(-nx, -ny + 2); ctx.fill(); }
+      else { ctx.strokeStyle = edge; ctx.lineWidth = 0.6; ctx.beginPath(); ctx.moveTo(-nx, -ny + 2); ctx.lineTo(tx, ty); ctx.stroke(); }
+    }
+    ctx.fillStyle = '#0a0818'; ctx.beginPath(); ctx.ellipse(0, 3, 9.5, 6.5, 0, 0, 6.3); ctx.fill(); ctx.fillStyle = glass; ctx.beginPath(); ctx.ellipse(0, 3, 8.2, 5.4, 0, 0, 6.3); ctx.fill();
+    // the plate where a face would be: smooth, pale, blank. It flares white as the lunge comes.
+    const px = 5.5, py = 1.5, flare = rear;
+    ctx.fillStyle = '#0a0818'; ctx.beginPath(); ctx.ellipse(px, py, 5.4, 6.6, 0.15, 0, 6.3); ctx.fill();
+    ctx.fillStyle = white ? '#ffffff' : SH.shade('#b4b0cc', 1 + flare * 0.5); ctx.beginPath(); ctx.ellipse(px, py, 4.4, 5.6, 0.15, 0, 6.3); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,' + (0.35 + flare * 0.65) + ')'; ctx.beginPath(); ctx.ellipse(px + 1.2, py - 2, 1.6, 2.6, 0.5, 0, 6.3); ctx.fill();
+    if (flare > 0) { ctx.globalAlpha = flare * 0.5; ctx.fillStyle = '#e8e0ff'; ctx.beginPath(); ctx.ellipse(px, py, 8 + flare * 4, 9 + flare * 4, 0.15, 0, 6.3); ctx.fill(); ctx.globalAlpha = 1; }
+    // cracks: the more it is hurt, the further they run across the plate and into the shards
+    if (hurt > 0.01) { ctx.strokeStyle = '#0a0818'; ctx.lineWidth = 0.7; ctx.beginPath(); ctx.moveTo(px + 2, py - 5); ctx.lineTo(px + 0.5, py - 1.5); ctx.lineTo(px + 2.2, py + 1);
+      if (hurt > 0.34) { ctx.lineTo(px - 0.5, py + 4.5); ctx.moveTo(px + 0.5, py - 1.5); ctx.lineTo(px - 3, py - 2.5); }
+      if (hurt > 0.6) { ctx.moveTo(px - 3, py - 2.5); ctx.lineTo(-4, -6); ctx.lineTo(-3, -12); ctx.moveTo(px + 2.2, py + 1); ctx.lineTo(px + 4.2, py + 2); }
+      ctx.stroke(); }
+    ctx.restore();
+  }   // (no health pips: its cracks say how close it is to breaking)
   function star(ctx, x, y, R, r, n, rot) {
     ctx.beginPath();
     for (let i = 0; i < n * 2; i++) { const a = rot + i / (n * 2) * Math.PI * 2, rr = i % 2 ? r : R; i ? ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr) : ctx.moveTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); }

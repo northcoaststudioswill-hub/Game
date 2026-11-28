@@ -1,12 +1,14 @@
 // Starhaven — game feel effects: particles, rings, hit-stop, shake, slow-motion, floating words.
 (function (SH) {
   const fx = {
-    parts: [], rings: [], words: [], ghosts: [], lines: [],
+    parts: [], rings: [], words: [], ghosts: [], lines: [], marks: [],
     hitstop: 0, shake: 0, flash: 0, flashColor: '#fff',
     slowmo: 0,
   };
 
-  fx.reset = function () { fx.parts.length = fx.rings.length = fx.words.length = fx.ghosts.length = fx.lines.length = 0; fx.hitstop = fx.shake = fx.flash = fx.slowmo = 0; };
+  // Wren's mark, written on what she has just cut three times: a small wing, three strokes (ART.md).
+  fx.mark = function (x, y, dir) { fx.marks.push({ x, y, dir: dir || 1, t: 0 }); };
+  fx.reset = function () { fx.parts.length = fx.rings.length = fx.words.length = fx.ghosts.length = fx.lines.length = fx.marks.length = 0; fx.hitstop = fx.shake = fx.flash = fx.slowmo = 0; };
 
   fx.stop = function (frames) { fx.hitstop = Math.max(fx.hitstop, frames); };
   fx.kick = function (amount) { if (SH.settings && SH.settings.shake === false) return; fx.shake = Math.max(fx.shake, amount); };
@@ -52,6 +54,7 @@
     for (const r of fx.rings) { r.life--; r.r = r.r1 * (1 - Math.pow(r.life / r.max, 2)); }
     fx.rings = fx.rings.filter(r => r.life > 0);
     for (const w of fx.words) { w.life--; w.y -= 0.35; }
+    for (const m of fx.marks) m.t++; fx.marks = fx.marks.filter(m => m.t < 64);
     fx.words = fx.words.filter(w => w.life > 0);
     for (const l of fx.lines) { l.life--; if (l.dist != null) l.dist += l.grow; }
     fx.lines = fx.lines.filter(l => l.life > 0);

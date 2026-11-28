@@ -222,6 +222,11 @@
       ['narr', 'Far under the cloud, through a gap, a scatter of small roofs with smoke going up. A village Below. It could be any of them.'],
       ['wren', 'Somewhere down there Nessa has a sister she can\'t remember the name of. I hope it doesn\'t hurt. I hope it does a little.'],
     ],
+    look_shields: [
+      ['narr', 'A wall of shields behind the ring, three rows deep, each on its own hook, each over a small plate with a name cut in it. No two are dented alike.'],
+      ['narr', 'Forty-one shields. Forty-two hooks. Under the empty one, the plate is blank.'],
+      ['wren', 'His company. The one he lost. He hung them where he has to look at them every morning.'],
+    ],
     look_forge: [
       ['narr', 'Garrick\'s forge, at the edge of the ring. On the anvil, a lump of metal that is not quite metal: dark, heavy, with a hum deep inside it that you feel in your teeth.'],
       ['narr', 'Star-steel. The Dusk House finds where a star came down, waits a year for it to cool, and forges it. It is never sold. It is the one thing the Iron King cannot buy.'],
@@ -729,7 +734,7 @@
     ring_pit: [
       ['bram', 'Ha! Clean. Now some real work.'],
       ['bram', 'Glasslings. The Iron King has learned to wake the Eclipse\'s glass and send it walking. Three came over the north wall last night. Clear them out.'],
-      ['bram', 'They glow orange right before they lunge. Dash through the lunge, then cut them down.'],
+      ['bram', 'No eyes, no mouth, nothing to read. But they rear back and the face goes white right before they lunge. Dash through it, then cut them down.'],
       { do: 'bond', who: 'bram', pts: 10, why: 'Clean across his glass pit.' },
       { do: 'flag', name: 'pit' },
       { do: 'goal', id: 'sprites' },

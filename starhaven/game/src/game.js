@@ -122,7 +122,7 @@
         if (what === 'cat') { G.queueScript('ashes_cat_found'); return; }
         if (what === 'page') { G.queueScript('mtn_page'); return; }
         if (what === 'lamp') { G.flags.n_lamps = (G.flags.n_lamps || 0) + 1; SH.xp.gain(5, true); SH.sfx.play('select'); fx.word(player.x, player.y - 50, (def.id === 'library' ? 'Book ' : 'Name ') + G.flags.n_lamps + '/4', '#ffd27a', 70); fx.ring(player.x, player.y - 30, '#ffd27a', 40, 20, 2); this.cityLightTarget = Math.min(1, (this.cityLightTarget || 0) + 0.08); if (G.flags.n_lamps === 4) { G.flags.lamps4 = true; G.queueScript(def.lampScript || 'ashes_lamps'); } return; }
-        const LOOK = { cages: 'd_cages', rail: 'a_rail', forge: 'r_forge', camp: 'm_camp', orrery: 'l_orrery' };   // the world's lore, left where it happened
+        const LOOK = { shields: 'r_shields', cages: 'd_cages', rail: 'a_rail', forge: 'r_forge', camp: 'm_camp', orrery: 'l_orrery' };   // the world's lore, left where it happened
         if (LOOK[what]) { G.progress.seen = G.progress.seen || {}; G.progress.seen[LOOK[what]] = 1; SH.xp.gain(6, true); G.queueScript('look_' + what); return; }
         if (what === 'darklamp' || what === 'stone' || what === 'crater') { G.progress.seen = G.progress.seen || {}; G.progress.seen['w_' + what] = 1; SH.xp.gain(6, true); G.queueScript('woods_' + what); return; }   // the woods' lore: things to look at
         if (what === 'pack' || what === 'tally') { G.progress.seen = G.progress.seen || {}; G.progress.seen['d_' + what] = 1; SH.xp.gain(8, true); G.queueScript('deep_' + what); return; }

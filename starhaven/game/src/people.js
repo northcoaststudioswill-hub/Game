@@ -160,9 +160,12 @@
     const breathe = n.still ? 1 : 1 + 0.02 * Math.sin(t * 0.055 + seed), sway = n.still ? 0 : Math.sin(t * 0.021 + seed * 2) * 0.018;
     const shift = n.still ? 0 : ((t + seed * 5) % 520 < 40 ? Math.round(Math.sin(((t + seed * 5) % 520) / 40 * Math.PI) * 2) : 0);
     const nod = talking ? Math.round(Math.abs(Math.sin(t * 0.3)) * 1.5) : 0;
+    if (SH.actors && SH.actors.has(n.id)) SH.actors.draw(ctx, n, t, { x, y: Math.round(n.y), talking });   // their own body and their own way of standing
+    else {
     ctx.save(); ctx.translate(x + shift * f, y); ctx.rotate(sway + (talking ? Math.sin(t * 0.15) * 0.02 : 0)); ctx.scale(f, breathe);
     ctx.drawImage(s, (talking ? (Math.floor(t / 7) % 2) : frame) * W, 0, W, H, -FX, -FY - nod, W, H);
     ctx.restore();
+    }
     // name plate and bubbles
     if (n.near || n.bubble) {
       const name = SH.STORY.CAST[n.id].name, tw = SH.ptextW(name, 1) + 8;

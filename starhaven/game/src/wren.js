@@ -354,16 +354,31 @@
     const fade = s.f > en ? Math.max(0, 1 - (s.f - en) / 5) : 1;
     const tail = s.f > en ? Math.min(1, (s.f - en) / 4) : Math.max(0, k - 0.8);
     if (d.arc === 'thrust') {
-      // a lance of light straight ahead
+      // one straight stroke, pulled fast: three bristle lines that run dry toward the hand
       const len = 26 + 34 * easeOut(k);
-      ctx.globalAlpha = fade * 0.5; ctx.fillStyle = '#9fe8ff'; ctx.beginPath(); ctx.moveTo(8, -30); ctx.lineTo(8 + len + 8, -24); ctx.lineTo(8, -18); ctx.fill();
-      ctx.globalAlpha = fade; ctx.fillStyle = '#fffbe8'; ctx.beginPath(); ctx.moveTo(10, -27); ctx.lineTo(10 + len, -24); ctx.lineTo(10, -21); ctx.fill();
+      for (let i = 0; i < 5; i++) { const yy = -28 + i * 2, dry = ((i * 37) % 11) / 11; ctx.globalAlpha = fade * (i === 2 ? 1 : 0.7); ctx.fillStyle = i === 1 && !SH.game.mortal ? '#b9a8ff' : '#fbf6e6'; ctx.fillRect(10 + dry * len * 0.5, yy, len * (1 - dry * 0.5) - Math.abs(i - 2) * 5, 1.6); }
+      ctx.globalAlpha = fade; ctx.fillStyle = '#fffdf4'; ctx.beginPath(); ctx.ellipse(10 + len, -24, 5, 2.4, 0, 0, 6.3); ctx.fill();
       ctx.globalAlpha = 1; return;
     }
+    // Her cuts are brush strokes (she is a painter, and in this world a mark is a name): loaded and solid where the
+    // blade leads, dry and streaked where it has been. Bone-white paint; once she is Starborn, a line of dusk in it.
+    const star = !SH.game.mortal;
     for (const A of ARCS[d.arc] || ARCS.high) {
-      crescent(ctx, A.cx, A.cy, A.R + 3, A.a0, A.a1, tail, k, A.th + 5, fade * 0.45, '#8fdcff');
-      crescent(ctx, A.cx, A.cy, A.R, A.a0, A.a1, tail, k, A.th, fade, '#fffbe8');
-      crescent(ctx, A.cx, A.cy, A.R - 1, A.a0, A.a1, Math.max(tail, k - 0.35), k, A.th * 0.45, fade, '#ffe9a8');
+      const N = 7, ccw = A.a1 < A.a0, ang = u => A.a0 + (A.a1 - A.a0) * u;
+      ctx.lineCap = 'butt';
+      for (let i = 0; i < N; i++) {
+        const v = (i + 0.5) / N, edge = Math.abs(v - 0.5) * 2;                       // 0 in the middle of the brush, 1 at its edges
+        const r = A.R - A.th * 0.85 * v, dry = ((i * 37) % 11) / 11;                 // each bristle runs dry at its own place
+        const u0 = Math.min(k, tail + 0.10 + dry * 0.30 + edge * 0.12), u1 = Math.max(u0, k - edge * edge * 0.16);
+        if (u1 - u0 < 0.02) continue;
+        ctx.globalAlpha = fade * (0.55 + 0.45 * (1 - edge));
+        ctx.strokeStyle = star && i === 2 ? '#b9a8ff' : i % 3 === 1 ? '#e4dccb' : '#fbf6e6'; ctx.lineWidth = A.th * 0.85 / N + 0.7;
+        ctx.beginPath(); ctx.arc(A.cx, A.cy, r, ang(u0), ang(u1), ccw); ctx.stroke();
+        if (dry > 0.5 && u0 - tail > 0.16) { ctx.globalAlpha = fade * 0.5; ctx.beginPath(); ctx.arc(A.cx, A.cy, r, ang(Math.max(tail, u0 - 0.16)), ang(u0 - 0.07), ccw); ctx.stroke(); }   // a skip, where the brush caught
+      }
+      // the loaded tip of the brush, where the blade is now
+      if (s.f <= en) { const hx = A.cx + Math.cos(ang(k)) * (A.R - A.th * 0.42), hy = A.cy + Math.sin(ang(k)) * (A.R - A.th * 0.42); ctx.globalAlpha = fade; ctx.fillStyle = '#fffdf4'; ctx.beginPath(); ctx.ellipse(hx, hy, A.th * 0.5, A.th * 0.32, ang(k) + Math.PI / 2, 0, 6.3); ctx.fill(); }
+      ctx.globalAlpha = 1;
     }
   }
 })(window.SH = window.SH || {});

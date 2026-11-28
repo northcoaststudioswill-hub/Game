@@ -82,6 +82,8 @@
     if (!narr) $('d-face').src = SH.art.portraitURL(faceWho);
     $('d-name').textContent = c.name;
     $('d-name').style.color = c.color; el.style.setProperty('--spk', c.color);
+    // whose plaque this is: the sign of their House hangs beside the name (ART.md)
+    el.dataset.house = { caelum: 'dusk', bram: 'dusk', iris: 'dusk', thane: 'dusk', mirelle: 'dusk', rowan: 'dawn', queen: 'eclipse', nessa: 'below', lissa: 'below', corvin: 'below', wren: (SH.game.mortal ? 'below' : 'wing') }[who] || '';
     el.classList.add('show');
     H.typeStart(text, narr);
   };

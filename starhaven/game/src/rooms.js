@@ -208,7 +208,7 @@
       { x0: 26, x1: 36, text: 'Garrick\'s rings are for your daggers (Wren has no bow here). Cut all three: the low one from the ground, the middle one with a rising strike ({UPSTRIKE}), the high one from a jump.', until: 'rings3' },
       { x0: 36, x1: 60, text: 'Jump onto a bud and it bounces you (for a higher bounce, strike down as you land: {DOWNSTRIKE}). Land on the planks between them and take them one at a time.', flag: 'combo', until: 'pit' },
       { x0: 61, x1: 69, text: 'Remember the four: combo, rising strike ({UPSTRIKE}), dash strike ({DASH} then {ATTACK}), and guard ({GUARD}).', flag: 'pit' },
-      { x0: 69, x1: 80, text: 'Glasslings glow orange before they lunge. {DASH} through the lunge, then strike.', flag: 'pit' },
+      { x0: 69, x1: 80, text: 'A glassling rears back and its blank face flares white before it lunges. {DASH} through the lunge, then strike.', flag: 'pit' },
     ],
     triggers: [
       { x: 4, script: 'ring_start' },
@@ -217,7 +217,7 @@
     gates: [{ id: 'pitgate', x: 38, top: 6 }, { id: 'northgate', x: 64, top: 6 }],
     lanterns: [{ x: 4, lit: true }, { x: 61 }, { x: 68 }],
     npcs: [{ id: 'bram', x: 11, optional: 'ring_bram_talk' }, { id: 'iris', x: 62.5, optional: 'iris' }],
-    spawns: [{ kind: 'pickup', what: 'forge', x: 8, y: 16 }, 
+    spawns: [{ kind: 'pickup', what: 'forge', x: 8, y: 16 }, { kind: 'pickup', what: 'shields', x: 6.6, y: 16 }, 
       { kind: 'dummy', x: 24 },
       // Garrick's three rings: one at chest height, one that wants a rising strike, one that wants a strike from a jump
       { kind: 'target', blade: true, x: 28, y: 14.9 }, { kind: 'target', blade: true, x: 31, y: 13.2 }, { kind: 'target', blade: true, x: 34.5, y: 11.6 },

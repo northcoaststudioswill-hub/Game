@@ -579,6 +579,39 @@ html body[data-mode]:not(.none):not(.nil) #toast { top: 56px !important; bottom:
 body.upright #b-bow { right: calc(max(24px, env(safe-area-inset-right)) + 126px); bottom: calc(12vh + 266px); }
 #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 40px); bottom: 214px; }
 body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px); bottom: calc(12vh + 190px); }
+
+/* ================= Named and Unnamed (ART.md): the interface is cut stone, inlaid line and ink. Flat, square, engraved. ================= */
+#dialog { --spk: #b9a8ff; border-radius: 0 !important; background: #14122a !important; border: 0 !important; padding: 18px 20px 14px 16px !important;
+  box-shadow: 0 0 0 1px #05040e, 0 0 0 3px #2a2650, 0 0 0 4px #05040e, 0 10px 0 -4px rgba(5,4,14,.55) !important; outline: 1px solid rgba(232,192,112,.42); outline-offset: -7px; }
+#dialog::before, #dialog::after { content: '' !important; position: absolute; width: 7px !important; height: 7px !important; top: 3px !important; bottom: auto !important; transform: rotate(45deg) !important; background: #14122a !important; border: 1px solid rgba(232,192,112,.7); box-shadow: none !important; }
+#dialog::before { left: 3px !important; right: auto !important; } #dialog::after { right: 3px !important; left: auto !important; }
+/* the speaker's name: a plaque hung on the slab, cut in spaced capitals, with the sign of their House */
+#d-name { position: absolute !important; left: 12px !important; top: -27px !important; margin: 0 !important; padding: 5px 14px 4px 34px !important; border-radius: 0 !important; clip-path: none !important;
+  font-family: var(--display) !important; font-weight: 800 !important; font-size: 13px !important; letter-spacing: .22em !important; text-transform: uppercase; color: #0a0818 !important;
+  background: var(--spk) !important; box-shadow: 0 0 0 1px #05040e, inset 0 -3px 0 rgba(5,4,14,.22), inset 0 1px 0 rgba(255,255,255,.35) !important; }
+#d-name::before { content: '' !important; position: absolute; left: 9px; top: 50%; width: 17px; height: 17px; margin: -9px 0 0 0 !important; background: center/contain no-repeat; }
+#d-name::after { content: ''; position: absolute; left: 8px; right: 8px; bottom: -6px; height: 5px; background: linear-gradient(90deg, #05040e 0 3px, transparent 3px calc(100% - 3px), #05040e calc(100% - 3px)); }   /* the two pins it hangs by */
+#dialog[data-house="dusk"] #d-name::before { background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2016%2016%27%3E%3Cpath%20d%3D%27M10.5%202.2a6%206%200%201%200%203.3%209.6A5%205%200%200%201%2010.5%202.2z%27%20fill%3D%27%230a0818%27/%3E%3Cpath%20d%3D%27M12.2%203.4l.5%201.3%201.3.5-1.3.5-.5%201.3-.5-1.3-1.3-.5%201.3-.5z%27%20fill%3D%27%230a0818%27/%3E%3C/svg%3E"); } #dialog[data-house="dawn"] #d-name::before { background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2016%2016%27%3E%3Cpath%20d%3D%27M2%2012a6%206%200%200%201%2012%200z%27%20fill%3D%27%230a0818%27/%3E%3Cpath%20d%3D%27M8%201.4v3M2.6%204.2l2%202M13.4%204.2l-2%202M1%2013.4h14%27%20stroke%3D%27%230a0818%27%20stroke-width%3D%271.3%27%20fill%3D%27none%27/%3E%3C/svg%3E"); }
+#dialog[data-house="eclipse"] #d-name::before { background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2016%2016%27%3E%3Ccircle%20cx%3D%278%27%20cy%3D%278%27%20r%3D%275.2%27%20fill%3D%27none%27%20stroke%3D%27%230a0818%27%20stroke-width%3D%271.6%27/%3E%3C/svg%3E"); } #dialog[data-house="below"] #d-name::before { background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2016%2016%27%3E%3Cpath%20d%3D%27M2%2012.5h12M5%2012.5V8.5l3-3%203%203v4%27%20fill%3D%27none%27%20stroke%3D%27%230a0818%27%20stroke-width%3D%271.4%27/%3E%3C/svg%3E"); }
+#dialog[data-house="wing"] #d-name::before { background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2016%2016%27%3E%3Cpath%20d%3D%27M1.5%204l3%208.5L8%206l3.5%206.5%203-8.5%27%20fill%3D%27none%27%20stroke%3D%27%230a0818%27%20stroke-width%3D%271.7%27%20stroke-linejoin%3D%27round%27%20stroke-linecap%3D%27round%27/%3E%3C/svg%3E"); }
+#dialog[data-house="eclipse"] { background: #07060e !important; outline-color: rgba(200,184,255,.3); }   /* the Eclipse speaks from a slab with no gold on it */
+#dialog[data-house="eclipse"] #d-name { letter-spacing: .34em !important; }
+#d-face { border-radius: 0 !important; background: #05040e !important; padding: 2px !important; box-shadow: 0 0 0 1px var(--spk), 0 0 0 3px #05040e !important; border: 0 !important; }
+/* the narrator has no plaque: ink, centred, on a slab with no colour */
+#dialog.narr { outline-color: rgba(200,196,220,.28); box-shadow: 0 0 0 1px #05040e, 0 0 0 3px #201d3c, 0 0 0 4px #05040e !important; }
+#dialog.narr #d-text::before { content: '' !important; display: block; width: 34px; height: 9px; margin: 0 auto 5px; background: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%20200%2010%27%3E%3Cpath%20d%3D%27M2%205c20-3%2060-3%2096-1%2030%201%2060%201%20100-1-30%204-70%205-100%204C60%206%2030%207%202%207z%27%20fill%3D%27%23e8c070%27/%3E%3Cpath%20d%3D%27M150%206c14%200%2030-1%2046-2-14%203-30%204-46%204z%27%20fill%3D%27%23e8c070%27%20opacity%3D%27.5%27/%3E%3C/svg%3E") center/100% 100% no-repeat; opacity: .75; }
+/* choices are written lines; the chosen one is underlined with a brush stroke, not boxed */
+.choice { border-radius: 0 !important; border: 0 !important; border-left: 2px solid rgba(232,192,112,.25) !important; background: none !important; padding: 7px 10px 9px 22px !important; transform: none !important; color: #cfc8ea; }
+.choice::before { content: '' !important; left: 8px !important; width: 5px !important; height: 5px !important; margin-top: -4px !important; transform: rotate(45deg); border: 1px solid rgba(232,192,112,.6) !important; background: none !important; box-shadow: none !important; }
+.choice.sel { color: #fff6d8; border-left-color: #e8c070 !important; background: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%20200%2010%27%3E%3Cpath%20d%3D%27M2%205c20-3%2060-3%2096-1%2030%201%2060%201%20100-1-30%204-70%205-100%204C60%206%2030%207%202%207z%27%20fill%3D%27%23e8c070%27/%3E%3Cpath%20d%3D%27M150%206c14%200%2030-1%2046-2-14%203-30%204-46%204z%27%20fill%3D%27%23e8c070%27%20opacity%3D%27.5%27/%3E%3C/svg%3E") left 20px bottom 2px / calc(100% - 34px) 7px no-repeat !important; }
+.choice.sel::before { background: #e8c070 !important; }
+/* hearts are marks, cut in a row: her own wing. A lost one is scraped out: still there, but blank */
+#hearts { gap: 3px !important; padding: 4px 7px 3px; background: #14122a; box-shadow: 0 0 0 1px #05040e, 0 0 0 2px #2a2650, 0 0 0 3px #05040e; }
+#hearts .gem { width: 17px !important; height: 17px !important; border: 0 !important; border-radius: 0 !important; transform: none !important; box-shadow: none !important; background: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2016%2016%27%3E%3Cpath%20d%3D%27M2%203.5l2.6%209L8%206l3.4%206.5%202.6-9%27%20fill%3D%27none%27%20stroke%3D%27%23f2ead2%27%20stroke-width%3D%272.1%27%20stroke-linejoin%3D%27round%27%20stroke-linecap%3D%27round%27/%3E%3C/svg%3E") center/contain no-repeat !important; }
+#hearts .gem.empty { background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2016%2016%27%3E%3Cpath%20d%3D%27M2%203.5l2.6%209L8%206l3.4%206.5%202.6-9%27%20fill%3D%27none%27%20stroke%3D%27%233a3660%27%20stroke-width%3D%272.1%27%20stroke-linejoin%3D%27round%27%20stroke-linecap%3D%27round%27%20stroke-dasharray%3D%271.6%202.2%27/%3E%3C/svg%3E") !important; opacity: 1 !important; }
+#hearts .gem::before, #hearts .gem::after { display: none !important; }
+/* cards (chapter, help) are slabs too */
+.card { border-radius: 0 !important; }
 </style>
 </head>
 <body>
@@ -638,7 +671,7 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
   </div>
   <div id="f-help"><span>&#8597; choose</span><span>A / tap: select</span><span>B: back</span></div>
   <div id="wm" class="wm"></div>
-  <div id="f-ver">v0.8.0 &middot; Prologue to Chapter 4</div>
+  <div id="f-ver">v0.9.0 &middot; Prologue to Chapter 4</div>
 </div>
 <div id="saving">&#10022; Saved</div>
 
@@ -1075,6 +1108,11 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
       ['narr', 'A rail at the edge of the overlook, worn smooth by hands. Past it there is nothing to stand on at all: cloud, all the way down, silver under the stars.'],
       ['narr', 'Far under the cloud, through a gap, a scatter of small roofs with smoke going up. A village Below. It could be any of them.'],
       ['wren', 'Somewhere down there Nessa has a sister she can\'t remember the name of. I hope it doesn\'t hurt. I hope it does a little.'],
+    ],
+    look_shields: [
+      ['narr', 'A wall of shields behind the ring, three rows deep, each on its own hook, each over a small plate with a name cut in it. No two are dented alike.'],
+      ['narr', 'Forty-one shields. Forty-two hooks. Under the empty one, the plate is blank.'],
+      ['wren', 'His company. The one he lost. He hung them where he has to look at them every morning.'],
     ],
     look_forge: [
       ['narr', 'Garrick\'s forge, at the edge of the ring. On the anvil, a lump of metal that is not quite metal: dark, heavy, with a hum deep inside it that you feel in your teeth.'],
@@ -1583,7 +1621,7 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
     ring_pit: [
       ['bram', 'Ha! Clean. Now some real work.'],
       ['bram', 'Glasslings. The Iron King has learned to wake the Eclipse\'s glass and send it walking. Three came over the north wall last night. Clear them out.'],
-      ['bram', 'They glow orange right before they lunge. Dash through the lunge, then cut them down.'],
+      ['bram', 'No eyes, no mouth, nothing to read. But they rear back and the face goes white right before they lunge. Dash through it, then cut them down.'],
       { do: 'bond', who: 'bram', pts: 10, why: 'Clean across his glass pit.' },
       { do: 'flag', name: 'pit' },
       { do: 'goal', id: 'sprites' },
@@ -2144,6 +2182,7 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
     L('wyrm', 2, 'The Old Wyrm', { ch: 4 }, 'Climb the mountain.', 'It has slept in the hollow under the peak since before the Houses went up into the sky. It eats fallen stars, Thane says; you can see the last ones it swallowed, still glowing through its belly. Fifty years of the Eclipse left it starving. Its head is plate; its back is not. It hates fire down its throat. Something woke it, and it was not us.'),
     L('cloudsea', 1, 'The cloud sea', { ch: 2 }, 'Leave the Dawnhold.', 'Starhaven does not stand on anything. Look over any rail and there is cloud, all the way down, silver under the stars, with the roofs and smoke of Below showing through the gaps. Other Houses drift out there on their own islands. Caelum says you stop looking down after a month. I have not stopped.'),
     L('rim', 2, 'The Rim', { ch: 3 }, 'Come to the Training Ring.', 'The north edge of the island, past Garrick\'s ring. The old wall is half down, and the Eclipse\'s black glass grows up through the stones like frost on a window. The glasslings come out of it. Garrick says the glass was not there a year ago, and that it is growing toward the city.'),
+    L('r_shields', 3, 'Forty-one shields', { seen: 'r_shields' }, 'Something behind Garrick\'s ring.', 'The Third Company\'s shields hang on the wall of the ring, each over its owner\'s name. Garrick followed an order he thought was wrong, and forty-one of them did not come back. There are forty-two hooks. I asked Iris whose the empty one is, and she said, very gently, that it is his.'),
     L('steel', 3, 'Star-steel', { seen: 'r_forge' }, 'Something by Garrick\'s ring.', 'Garrick\'s armour is forged from a fallen star, the way the Dusk House does it: you find where one came down, you wait a year for it to cool, and you never, ever sell it. The Iron King burns them for fuel. Garrick has opinions about that and most of them are swearing.'),
     L('d_cages', 1, 'The Eclipse\'s cages', { seen: 'd_cages' }, 'Something beside the Umbra\'s road.', 'Dead stars in black glass cages, labelled in a neat hand, one for every House she unnamed. The Dusk cage was empty. I did not understand that until Caelum told me he had kept his true name from her for fifty years, and paid for it every day.'),
     L('a_rail', 0, 'Over the rail', { seen: 'a_rail' }, 'Something on the overlook in Starhaven.', 'From the overlook you can see a village Below, through a gap in the cloud: a handful of roofs and chimney smoke, very small. I do not know if it is Hollowmere. I have decided it is.'),
@@ -2401,7 +2440,7 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
       { x0: 26, x1: 36, text: 'Garrick\'s rings are for your daggers (Wren has no bow here). Cut all three: the low one from the ground, the middle one with a rising strike ({UPSTRIKE}), the high one from a jump.', until: 'rings3' },
       { x0: 36, x1: 60, text: 'Jump onto a bud and it bounces you (for a higher bounce, strike down as you land: {DOWNSTRIKE}). Land on the planks between them and take them one at a time.', flag: 'combo', until: 'pit' },
       { x0: 61, x1: 69, text: 'Remember the four: combo, rising strike ({UPSTRIKE}), dash strike ({DASH} then {ATTACK}), and guard ({GUARD}).', flag: 'pit' },
-      { x0: 69, x1: 80, text: 'Glasslings glow orange before they lunge. {DASH} through the lunge, then strike.', flag: 'pit' },
+      { x0: 69, x1: 80, text: 'A glassling rears back and its blank face flares white before it lunges. {DASH} through the lunge, then strike.', flag: 'pit' },
     ],
     triggers: [
       { x: 4, script: 'ring_start' },
@@ -2410,7 +2449,7 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
     gates: [{ id: 'pitgate', x: 38, top: 6 }, { id: 'northgate', x: 64, top: 6 }],
     lanterns: [{ x: 4, lit: true }, { x: 61 }, { x: 68 }],
     npcs: [{ id: 'bram', x: 11, optional: 'ring_bram_talk' }, { id: 'iris', x: 62.5, optional: 'iris' }],
-    spawns: [{ kind: 'pickup', what: 'forge', x: 8, y: 16 }, 
+    spawns: [{ kind: 'pickup', what: 'forge', x: 8, y: 16 }, { kind: 'pickup', what: 'shields', x: 6.6, y: 16 }, 
       { kind: 'dummy', x: 24 },
       // Garrick's three rings: one at chest height, one that wants a rising strike, one that wants a strike from a jump
       { kind: 'target', blade: true, x: 28, y: 14.9 }, { kind: 'target', blade: true, x: 31, y: 13.2 }, { kind: 'target', blade: true, x: 34.5, y: 11.6 },
@@ -3072,12 +3111,14 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
 // Starhaven — game feel effects: particles, rings, hit-stop, shake, slow-motion, floating words.
 (function (SH) {
   const fx = {
-    parts: [], rings: [], words: [], ghosts: [], lines: [],
+    parts: [], rings: [], words: [], ghosts: [], lines: [], marks: [],
     hitstop: 0, shake: 0, flash: 0, flashColor: '#fff',
     slowmo: 0,
   };
 
-  fx.reset = function () { fx.parts.length = fx.rings.length = fx.words.length = fx.ghosts.length = fx.lines.length = 0; fx.hitstop = fx.shake = fx.flash = fx.slowmo = 0; };
+  // Wren's mark, written on what she has just cut three times: a small wing, three strokes (ART.md).
+  fx.mark = function (x, y, dir) { fx.marks.push({ x, y, dir: dir || 1, t: 0 }); };
+  fx.reset = function () { fx.parts.length = fx.rings.length = fx.words.length = fx.ghosts.length = fx.lines.length = fx.marks.length = 0; fx.hitstop = fx.shake = fx.flash = fx.slowmo = 0; };
 
   fx.stop = function (frames) { fx.hitstop = Math.max(fx.hitstop, frames); };
   fx.kick = function (amount) { if (SH.settings && SH.settings.shake === false) return; fx.shake = Math.max(fx.shake, amount); };
@@ -3123,6 +3164,7 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
     for (const r of fx.rings) { r.life--; r.r = r.r1 * (1 - Math.pow(r.life / r.max, 2)); }
     fx.rings = fx.rings.filter(r => r.life > 0);
     for (const w of fx.words) { w.life--; w.y -= 0.35; }
+    for (const m of fx.marks) m.t++; fx.marks = fx.marks.filter(m => m.t < 64);
     fx.words = fx.words.filter(w => w.life > 0);
     for (const l of fx.lines) { l.life--; if (l.dist != null) l.dist += l.grow; }
     fx.lines = fx.lines.filter(l => l.life > 0);
@@ -3524,6 +3566,7 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
         SH.game.punch(r.killed ? 0.12 : d.finisher ? 0.08 : 0.035);
         { const hb2 = tgt.hurtBox(); fx.spark((Math.max(hb.l, hb2.l) + Math.min(hb.r, hb2.r)) / 2, (Math.max(hb.t, hb2.t) + Math.min(hb.b, hb2.b)) / 2, s.kind === 'pogo' ? Math.PI / 2 : s.kind === 'up' ? -Math.PI / 2 : (this.facing > 0 ? 0 : Math.PI), d.finisher || r.killed); }
         if (r.killed && !tgt.boss && (tgt.kind === 'wyrm' || tgt.kind === 'thornSprite')) { const nm = { thrust: ['RUN THROUGH', 'DASH STRIKE'], up: ['SKYBOUND', 'RISING STRIKE'], pogo: ['FROM ABOVE', 'DOWN STRIKE'] }[s.kind]; if (nm) SH.arts.finisher(nm[0], nm[1], '#9fe8ff'); }
+        if (d.finisher && s.kind !== 'pogo') { const hb3 = tgt.hurtBox(); fx.mark((hb3.l + hb3.r) / 2, (hb3.t + hb3.b) / 2, this.facing); }   // the third cut finishes her mark
         SH.sfx.play(r.killed ? 'kill' : 'hit');
         fx.stop(r.killed ? C.killStop : d.stop);
         fx.kick(r.killed ? 4 : d.finisher ? 3 : 1.6);
@@ -5572,9 +5615,12 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
     const breathe = n.still ? 1 : 1 + 0.02 * Math.sin(t * 0.055 + seed), sway = n.still ? 0 : Math.sin(t * 0.021 + seed * 2) * 0.018;
     const shift = n.still ? 0 : ((t + seed * 5) % 520 < 40 ? Math.round(Math.sin(((t + seed * 5) % 520) / 40 * Math.PI) * 2) : 0);
     const nod = talking ? Math.round(Math.abs(Math.sin(t * 0.3)) * 1.5) : 0;
+    if (SH.actors && SH.actors.has(n.id)) SH.actors.draw(ctx, n, t, { x, y: Math.round(n.y), talking });   // their own body and their own way of standing
+    else {
     ctx.save(); ctx.translate(x + shift * f, y); ctx.rotate(sway + (talking ? Math.sin(t * 0.15) * 0.02 : 0)); ctx.scale(f, breathe);
     ctx.drawImage(s, (talking ? (Math.floor(t / 7) % 2) : frame) * W, 0, W, H, -FX, -FY - nod, W, H);
     ctx.restore();
+    }
     // name plate and bubbles
     if (n.near || n.bubble) {
       const name = SH.STORY.CAST[n.id].name, tw = SH.ptextW(name, 1) + 8;
@@ -5594,6 +5640,333 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
     }
   };
   SH.people = P;
+})(window.SH = window.SH || {});
+
+</script>
+<script>
+// ---- src/actors.js
+// Starhaven — the actor system (ART.md, "Character identity").
+// One definition per character: their own skeleton (proportions), palette, costume layers and authored clips.
+// Shared here: the clock, joint solving (feet stay planted), limb drawing, the outline, the turn.
+// A character is identifiable by silhouette, by idle stance and by how they move, with no name on screen.
+// Units are world pixels; the figure faces right with its feet at (0, 0); y is up-negative.
+// Angles: 0 points down, negative swings forward, positive swings back (as in wren.js).
+(function (SH) {
+  const A = SH.actors = { defs: {} };
+  const SS = 2, CW = 120, CH = 104, OX = 60, OY = 92;      // each actor is drawn finer than the world, then laid in
+  let cv = null, mask = null, outc = null;
+  function ensure() {
+    if (cv) return;
+    const mk = () => { const c = document.createElement('canvas'); c.width = CW * SS; c.height = CH * SS; return c; };
+    cv = mk(); mask = mk(); outc = mk();
+  }
+  const shade = (c, k) => SH.shade(c, k);
+  const ease = k => { k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k); };
+  // a behaviour that comes round every `period` frames and lasts `len`: returns 0..1..0, eased in and out
+  const beat = (t, period, len, off) => { const u = ((t + (off || 0)) % period + period) % period; return u > len ? 0 : ease(Math.min(1, Math.min(u, len - u) / (len * 0.28))); };
+  const mixN = (a, b, k) => a + (b - a) * k;
+  const mixA = (a, b, k) => [mixN(a[0], b[0], k), mixN(a[1], b[1], k)];
+  function mixPose(P, Q, k) { const o = {}; for (const key in P) { const a = P[key], b = Q[key] !== undefined ? Q[key] : a; o[key] = Array.isArray(a) ? mixA(a, b, k) : mixN(a, b, k); } return o; }
+  const BASE = { hipX: 0, hipY: 0, lean: 0, head: 0, breath: 0, footF: [3, 0], footB: [-3, 0], armF: [0, 0], armB: [0, 0], mouth: 0, blink: 0 };
+  const P = o => Object.assign({}, BASE, o);
+
+  // ---- shared drawing
+  function seg(g, len, w, w2, col) {
+    g.fillStyle = col; g.beginPath(); g.moveTo(-w / 2, 0); g.lineTo(w / 2, 0); g.lineTo(w2 / 2, len); g.lineTo(-w2 / 2, len); g.fill();
+    g.fillStyle = 'rgba(10,8,30,0.24)'; g.beginPath(); g.moveTo(-w / 2, 0); g.lineTo(-w / 2 + w * 0.32, 0); g.lineTo(-w2 / 2 + w2 * 0.32, len); g.lineTo(-w2 / 2, len); g.fill();
+    g.fillStyle = 'rgba(255,255,255,0.13)'; g.beginPath(); g.moveTo(w / 2 - w * 0.2, 0); g.lineTo(w / 2, 0); g.lineTo(w2 / 2, len); g.lineTo(w2 / 2 - w2 * 0.2, len); g.fill();
+  }
+  // a two-bone limb by angles; `end` draws the hand or foot at its tip, `mid` draws at the joint
+  function limb(g, x, y, a1, a2, l1, l2, w, c1, c2, end, mid) {
+    g.save(); g.translate(x, y); g.rotate(a1);
+    g.fillStyle = c1; g.beginPath(); g.arc(0, 0.3, w / 2, 0, 6.3); g.fill();
+    seg(g, l1, w, w * 0.84, c1);
+    g.translate(0, l1 - 0.5); g.fillStyle = c1; g.beginPath(); g.arc(0, 0, w * 0.42, 0, 6.3); g.fill();
+    if (mid) mid(g);
+    g.rotate(a2); seg(g, l2, w * 0.82, w * 0.64, c2);
+    if (end) { g.translate(0, l2); end(g); }
+    g.restore();
+  }
+  // solve a leg so the foot lands where the clip put it: the feet never slide
+  function legIK(hx, hy, fx, fy, l1, l2) {
+    const dx = fx - hx, dy = fy - hy, d = Math.max(1, Math.min(l1 + l2 - 0.05, Math.hypot(dx, dy)));
+    const base = Math.atan2(-dx, dy), A1 = Math.acos(Math.max(-1, Math.min(1, (l1 * l1 + d * d - l2 * l2) / (2 * l1 * d)))), B = Math.acos(Math.max(-1, Math.min(1, (l1 * l1 + l2 * l2 - d * d) / (2 * l1 * l2))));
+    return [base - A1, Math.PI - B];
+  }
+  // a face in profile: eye, brow, nose, mouth; shared so everyone belongs to one world, placed per head
+  function face(g, o) {
+    const { x, y, skin, eye, brow, blink, mouth, lash } = o, sk2 = shade(skin, 0.82);
+    g.fillStyle = sk2; g.beginPath(); g.moveTo(x + 2.6, y + 0.6); g.lineTo(x + 3.5, y + 2.2); g.lineTo(x + 2.4, y + 2.5); g.fill();                    // nose
+    g.strokeStyle = brow; g.lineWidth = o.browW || 0.7; g.beginPath(); g.moveTo(x - 1.6, y - 2.0 + (o.browTilt || 0)); g.lineTo(x + 1.6, y - 2.2 - (o.browTilt || 0)); g.stroke();
+    if (blink > 0.5) { g.strokeStyle = shade(skin, 0.55); g.lineWidth = 0.55; g.beginPath(); g.moveTo(x - 1.2, y); g.lineTo(x + 1.4, y); g.stroke(); }
+    else {
+      g.fillStyle = '#ffffff'; g.beginPath(); g.ellipse(x, y - 0.1, 1.5, 1.1, 0, 0, 6.3); g.fill();
+      g.fillStyle = eye; g.beginPath(); g.arc(x + 0.45 + (o.look || 0), y - 0.1, 0.95, 0, 6.3); g.fill();
+      g.fillStyle = '#12101e'; g.beginPath(); g.arc(x + 0.6 + (o.look || 0), y - 0.1, 0.45, 0, 6.3); g.fill();
+      g.fillStyle = '#ffffff'; g.fillRect(x + 0.7 + (o.look || 0), y - 0.7, 0.45, 0.45);
+      if (lash) { g.strokeStyle = lash; g.lineWidth = 0.5; g.beginPath(); g.moveTo(x - 1.6, y - 0.6); g.quadraticCurveTo(x, y - 1.6, x + 1.7, y - 0.7); g.stroke(); }
+    }
+    if (mouth > 0.3) { g.fillStyle = '#3a1418'; g.fillRect(x + 0.4, y + 3.4, 1.9, 0.6 + mouth * 0.9); }
+    else { g.fillStyle = o.lips || shade(skin, 0.62); g.fillRect(x + 0.4, y + 3.5, 1.9, 0.5); }
+  }
+  A.h = { seg, limb, legIK, face, shade, beat, ease, P, mixPose };
+
+  // ---------------------------------------------------------------- drawing one actor
+  function render(g, D, S, t, n) {
+    const K = D.skel, pal = D.pal;
+    const hx = S.hipX, hy = -(K.thigh + K.shin) + K.sink + S.hipY;      // the hips
+    const J = { hx, hy, lean: S.lean, t, n, S,
+      sh: [hx + Math.sin(-S.lean) * 0 + K.torso * Math.sin(S.lean), hy - K.torso * Math.cos(S.lean)] };     // base of the neck
+    const lF = legIK(hx + K.hipF, hy, S.footF[0], S.footF[1], K.thigh, K.shin), lB = legIK(hx + K.hipB, hy, S.footB[0], S.footB[1], K.thigh, K.shin);
+    const torsoSpace = fn => { g.save(); g.translate(hx, hy); g.rotate(S.lean); fn(); g.restore(); };
+    if (D.back) torsoSpace(() => D.back(g, J, S));
+    torsoSpace(() => limb(g, K.armB, -K.torso + 1.5, S.armB[0], S.armB[1], K.upper, K.fore, K.armW, pal.armD || shade(pal.top, 0.72), pal.foreD || shade(pal.fore || pal.top, 0.72), gg => D.hand && D.hand(gg, true, J), null));
+    if (!K.robe) {
+      limb(g, hx + K.hipB, hy, lB[0], lB[1], K.thigh, K.shin, K.legW, shade(pal.legs, 0.72), shade(pal.legs, 0.72), gg => D.foot(gg, true));
+      limb(g, hx + K.hipF, hy, lF[0], lF[1], K.thigh, K.shin, K.legW, pal.legs, pal.legs, gg => D.foot(gg, false), D.knee);
+    }
+    torsoSpace(() => { D.torso(g, J, S); g.save(); g.translate(K.headX || 0, -K.torso - K.neck); g.rotate(S.head); D.head(g, J, S); g.restore(); });
+    torsoSpace(() => limb(g, K.armF, -K.torso + 1.5, S.armF[0], S.armF[1], K.upper, K.fore, K.armW, pal.arm || pal.top, pal.fore || pal.top, gg => D.hand && D.hand(gg, false, J), null));
+    if (D.front) torsoSpace(() => D.front(g, J, S));
+  }
+
+  A.has = id => !!A.defs[id];
+  // Draw actor `n.id` with feet at (x, y). o.talking: they are the one speaking.
+  A.draw = function (ctx, n, t, o) {
+    ensure();
+    const D = A.defs[n.id], f = n.facing || 1;
+    // which clip: startled (an emote), talking, or idle; eased between so nobody snaps
+    let S = D.clips.idle(t, n);
+    n._talk = (n._talk || 0) + ((o.talking ? 1 : 0) - (n._talk || 0)) * 0.14;
+    if (n._talk > 0.02) S = mixPose(S, D.clips.talk(t, n), ease(n._talk));
+    if (n.emote && n.emote.e !== '...' && n.emote.t < 46) S = mixPose(S, D.clips.react(n.emote.t / 46, t, n), ease(Math.min(1, n.emote.t / 6)) * ease(Math.min(1, (46 - n.emote.t) / 10)));
+    if (o.talking) S.mouth = Math.floor(t / 7) % 2 ? 1 : 0;
+    const seed = (n.id.charCodeAt(0) * 37 + n.id.length * 91) % 300;
+    S.blink = (t + seed) % (D.blinkEvery || 230) < 6 ? 1 : 0;
+    // turning: the figure narrows to an edge and opens out facing the other way
+    n._af = n._af == null ? f : n._af + (f - n._af) * 0.22;
+    const turn = Math.abs(n._af) < 0.12 ? 0.12 * (n._af < 0 ? -1 : 1) : n._af;
+
+    const g = cv.getContext('2d');
+    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height);
+    g.setTransform(SS, 0, 0, SS, OX * SS, OY * SS);
+    render(g, D, S, t, n);
+    // form light, flat: a lit upper edge and a cool shadow toward the feet (no gradient across materials)
+    g.setTransform(SS, 0, 0, SS, 0, 0); g.globalCompositeOperation = 'source-atop';
+    g.fillStyle = 'rgba(24,16,70,0.20)'; g.fillRect(0, OY - 12, CW, 14);
+    g.fillStyle = 'rgba(255,240,205,0.10)'; g.fillRect(0, 0, CW, OY - D.skel.thigh - D.skel.shin - D.skel.torso + 4);
+    g.globalCompositeOperation = 'source-over';
+
+    const m = mask.getContext('2d');
+    m.globalCompositeOperation = 'source-over'; m.clearRect(0, 0, mask.width, mask.height); m.drawImage(cv, 0, 0);
+    m.globalCompositeOperation = 'source-in'; m.fillStyle = '#0a0818'; m.fillRect(0, 0, mask.width, mask.height);
+    const og = outc.getContext('2d'), d = Math.max(1, Math.round(0.7 * SS)); og.clearRect(0, 0, outc.width, outc.height);
+    for (const [dx, dy] of [[d, 0], [-d, 0], [0, d], [0, -d], [d, d], [-d, d], [d, -d], [-d, -d]]) og.drawImage(mask, dx, dy);
+    og.drawImage(cv, 0, 0);
+    ctx.save(); ctx.translate(o.x, o.y); ctx.scale(turn, 1);
+    const sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(outc, -OX, -OY, CW, CH);
+    ctx.imageSmoothingEnabled = sm; ctx.restore();
+  };
+
+  // ================================================================ CAELUM, Lord of the Dusk House
+  // The tallest. Narrow, long-legged, a high collar, a mantle of night hung from ONE shoulder, and one hand always
+  // behind his back. Fifty years of playing the villain: control is the performance. He does not fidget and he does
+  // not jump; when something surprises him he gets taller.
+  {
+    const pal = { top: '#201c44', legs: '#14122a', skin: '#ecd5c8', hair: '#1a1530', silver: '#cfd6ff', mantle: '#0e0b22', eye: '#a58bff' };
+    const idle = (t) => {
+      const br = Math.sin(t * 0.028), look = beat(t, 460, 110, 60);
+      return P({ hipX: -1.2, hipY: br * 0.25, lean: -0.035 - look * 0.03, head: 0.13 - look * 0.36, breath: br,
+        footF: [5, 0], footB: [-3.5, 0], armF: [0.06 + br * 0.01, -0.14], armB: [0.32, -1.3] });   // the far hand rests at the small of his back, out of sight
+    };
+    A.defs.caelum = {
+      blinkEvery: 310, pal,
+      skel: { thigh: 12.5, shin: 12, torso: 17, neck: 2.2, upper: 8.2, fore: 8, sink: 0.4, hipF: 1.2, hipB: -1.4, armF: 1.6, armB: -2.4, legW: 4.2, armW: 3.3 },
+      clips: {
+        idle,
+        // the free hand turns over, lazily, palm up; the head tilts; nothing else moves
+        talk: (t) => { const s = Math.sin(t * 0.085), b = idle(t); return Object.assign(b, { head: 0.06 + s * 0.035, armF: [-0.62 - s * 0.06, -1.05 + Math.sin(t * 0.05) * 0.12] }); },
+        // he does not jump: he straightens, and lifts his chin
+        react: (k, t) => Object.assign(idle(t), { hipX: -0.2, hipY: -0.9, lean: 0.0, head: -0.16, armF: [0.02, -0.05] }),
+      },
+      foot: (g, back) => { g.fillStyle = back ? '#08071a' : '#0c0a1c'; g.fillRect(-2.2, -9, 4.4, 9); g.beginPath(); g.moveTo(-2.2, -3); g.lineTo(2.2, -3); g.quadraticCurveTo(6.2, -2.4, 6.4, 0); g.lineTo(-2.2, 0); g.fill();
+        if (!back) { g.fillStyle = '#2a2650'; g.fillRect(1.4, -9, 0.8, 6); g.fillStyle = pal.silver; g.fillRect(-2.2, -9.2, 4.4, 0.6); } },
+      hand: (g, back) => { g.fillStyle = pal.silver; g.fillRect(-1.9, -2.6, 3.8, 0.7); g.fillStyle = back ? shade(pal.skin, 0.8) : pal.skin; g.beginPath(); g.ellipse(0, 0.6, 1.5, 2.1, 0, 0, 6.3); g.fill(); },
+      // behind him: the mantle, a piece of the night sky, hung from his back shoulder to the calf; it is the only
+      // part of him that moves freely
+      back: (g, J) => {
+        const t = J.t, sw = Math.sin(t * 0.035) * 1.6, sw2 = Math.sin(t * 0.05 + 1) * 1.2, top = -17;
+        g.fillStyle = pal.mantle; g.beginPath(); g.moveTo(-1, top - 1); g.lineTo(-6, top + 1); g.quadraticCurveTo(-11 + sw * 0.4, top + 16, -12.5 + sw, top + 33); g.lineTo(-8 + sw2, top + 36.5); g.lineTo(-3.5 + sw * 0.5, top + 34); g.quadraticCurveTo(-2, top + 16, 1, top + 4); g.fill();
+        g.strokeStyle = '#3a2a6a'; g.lineWidth = 0.6; g.beginPath(); g.moveTo(-5.4, top + 2); g.quadraticCurveTo(-9.6 + sw * 0.4, top + 16, -11 + sw, top + 32); g.moveTo(-3, top + 6); g.quadraticCurveTo(-5 + sw * 0.3, top + 20, -5.6 + sw * 0.6, top + 34); g.stroke();
+        g.strokeStyle = pal.silver; g.lineWidth = 0.5; g.beginPath(); g.moveTo(-12.5 + sw, top + 33); g.lineTo(-8 + sw2, top + 36.5); g.lineTo(-3.5 + sw * 0.5, top + 34); g.stroke();
+        for (let i = 0; i < 11; i++) { const u = (i + 1) / 12, a = 0.35 + 0.65 * Math.abs(Math.sin(t * 0.04 + i * 2.3)), sx = -3 - 6.5 * u + ((i * 5) % 4) - 1.5 + sw * u, sy = top + 4 + 29 * u; g.globalAlpha = a; g.fillStyle = i % 3 ? '#c8b8ff' : '#fff6d8'; g.fillRect(sx, sy, 0.7, 0.7); if (i % 4 === 0) { g.fillRect(sx - 0.7, sy + 0.2, 2.1, 0.3); g.fillRect(sx + 0.2, sy - 0.7, 0.3, 2.1); } }
+        g.globalAlpha = 1;
+      },
+      // a long coat, closed to the throat, cut close: one clean line from collar to calf
+      torso: (g, J, S) => {
+        const c = pal.top, cD = shade(c, 0.68), cL = shade(c, 1.4);
+        g.fillStyle = c; g.beginPath(); g.moveTo(-3.6, -17); g.lineTo(3.8, -17); g.lineTo(3.4, -9); g.lineTo(3.0, -1); g.lineTo(4.6, 12); g.lineTo(-4.4, 12.5); g.lineTo(-3.2, -1); g.lineTo(-3.4, -9); g.fill();
+        g.fillStyle = cD; g.beginPath(); g.moveTo(-3.6, -17); g.lineTo(-1.6, -17); g.lineTo(-1.4, -1); g.lineTo(-2.2, 12.3); g.lineTo(-4.4, 12.5); g.lineTo(-3.2, -1); g.lineTo(-3.4, -9); g.fill();
+        g.fillStyle = cL; g.beginPath(); g.moveTo(2.6, -16.6); g.lineTo(3.8, -17); g.lineTo(3.4, -9); g.lineTo(3.0, -2); g.lineTo(2.4, -2); g.fill();
+        g.strokeStyle = pal.silver; g.lineWidth = 0.55; g.beginPath(); g.moveTo(1.0, -16.4); g.lineTo(1.0, -1); g.lineTo(2.0, 12); g.stroke();                  // the silver edge of the closing
+        g.fillStyle = pal.silver; for (let i = 0; i < 5; i++) g.fillRect(0.5, -14.6 + i * 3, 1.0, 0.7);                                                      // clasps
+        g.fillStyle = cD; g.fillRect(-3.2, -1.6, 6.3, 1.4); g.fillStyle = pal.silver; g.fillRect(0.4, -1.5, 1.3, 1.2);                                        // a narrow belt
+        g.strokeStyle = cD; g.lineWidth = 0.5; g.beginPath(); g.moveTo(-0.4, 1); g.lineTo(-1.2, 12); g.moveTo(3.0, 1); g.lineTo(3.8, 11.8); g.stroke();        // folds in the skirt of the coat
+        // the high collar, standing to the jaw
+        g.fillStyle = cD; g.beginPath(); g.moveTo(-3.2, -17); g.lineTo(-3.4, -20.6); g.lineTo(-0.6, -19.2); g.lineTo(0, -17); g.fill();
+        g.fillStyle = c; g.beginPath(); g.moveTo(0, -17); g.lineTo(-0.2, -20.2); g.lineTo(3.2, -19.4); g.lineTo(3.6, -17); g.fill(); g.fillStyle = pal.silver; g.fillRect(-0.3, -20.3, 3.5, 0.5);
+        // the clasp that holds the mantle: an evening star
+        g.fillStyle = pal.silver; g.beginPath(); g.arc(-2.2, -16.2, 1.5, 0, 6.3); g.fill(); g.fillStyle = '#ffffff'; g.fillRect(-2.5, -16.5, 0.7, 0.7);
+      },
+      head: (g, J, S) => {
+        const sk = pal.skin, skD = shade(sk, 0.82), hair = pal.hair;
+        g.fillStyle = skD; g.fillRect(-1.2, -1.4, 3, 3.4);                                                                                                    // neck
+        g.fillStyle = sk; g.beginPath(); g.moveTo(-3.4, -9.6); g.quadraticCurveTo(1, -10.8, 4.4, -9); g.lineTo(4.8, -5); g.quadraticCurveTo(4.6, -1.6, 3.0, -0.2); g.quadraticCurveTo(0.8, 0.5, -1.2, -0.6); g.lineTo(-3.6, -3); g.fill();   // a long face, a narrow jaw
+        g.fillStyle = skD; g.beginPath(); g.moveTo(-3.6, -3.2); g.lineTo(-1.2, -0.6); g.quadraticCurveTo(0.8, 0.5, 3.0, -0.2); g.lineTo(3.4, -1.2); g.quadraticCurveTo(1, -0.6, -1.8, -3); g.fill();
+        g.fillStyle = shade(sk, 0.92); g.beginPath(); g.ellipse(-2.4, -5, 1.0, 1.6, 0, 0, 6.3); g.fill();                                                    // ear
+        face(g, { x: 2.5, y: -5.6, skin: sk, eye: pal.eye, brow: hair, browW: 0.8, browTilt: 0.25, blink: S.blink, mouth: S.mouth, lash: '#1a1530', lips: '#b98478' });
+        // hair: swept back off the brow, one lock fallen forward; a circlet with the evening star set in it
+        g.fillStyle = hair; g.beginPath(); g.moveTo(-4.6, -3.4); g.quadraticCurveTo(-6.2, -10, -2.6, -12.4); g.quadraticCurveTo(2, -13.6, 5.2, -10.6); g.lineTo(4.6, -8.8); g.lineTo(2.2, -9.6); g.lineTo(-0.8, -8.6); g.lineTo(-2.4, -6.4); g.lineTo(-2.8, -2.6); g.fill();
+        g.fillStyle = shade(hair, 0.6); g.beginPath(); g.moveTo(-4.6, -3.4); g.quadraticCurveTo(-5.6, -8, -3.8, -10.6); g.lineTo(-3, -3); g.fill();
+        g.strokeStyle = '#4a4480'; g.lineWidth = 0.5; g.beginPath(); g.moveTo(-3.2, -11); g.quadraticCurveTo(0.6, -12.6, 4.2, -10.4); g.moveTo(-3.8, -8.8); g.quadraticCurveTo(-1, -11, 2.4, -11); g.stroke();
+        g.strokeStyle = hair; g.lineWidth = 0.9; g.beginPath(); g.moveTo(4.2, -9.6); g.quadraticCurveTo(5.8, -7.6, 5.0, -5.4); g.stroke();                       // the lock that will not stay back
+        g.fillStyle = pal.silver; g.beginPath(); g.moveTo(-3.6, -9.0); g.lineTo(4.6, -9.4); g.lineTo(4.6, -8.7); g.lineTo(-3.6, -8.2); g.fill();
+        g.fillStyle = '#ffffff'; g.fillRect(2.6, -10.3, 1.0, 1.0); g.globalAlpha = 0.5 + 0.3 * Math.sin(J.t * 0.06); g.fillRect(2.0, -9.95, 2.2, 0.3); g.fillRect(2.95, -10.9, 0.3, 2.2); g.globalAlpha = 1;
+      },
+    };
+  }
+
+  // ================================================================ GARRICK, general of the Dusk House
+  // The widest. Barrel chest, short legs, thick neck, plate on both shoulders, a shield slung on his back.
+  // Feet planted wide, arms crossed, big slow breaths; he takes up room on purpose. When something lands, he
+  // laughs with his whole chest.
+  {
+    const pal = { top: '#3a3666', legs: '#24223e', skin: '#d9a77f', hair: '#3a2a20', beard: '#8a4426', steel: '#8f96c0', steelL: '#dfe4f8', steelD: '#555a86', gold: '#ffd27a', leather: '#4a3424', arm: '#3a3666', fore: '#555a86' };
+    const idle = (t) => {
+      const br = Math.sin(t * 0.034), roll = beat(t, 540, 80, 200), crack = beat(t, 540, 50, 470);
+      return P({ hipY: 0.6 - br * 0.3, lean: 0.03 - roll * 0.05, head: 0.02 + crack * 0.26 * Math.sin(t * 0.25), breath: br,
+        footF: [7, 0], footB: [-6.5, 0], armF: mixA([-0.1, -1.5], [0.18, -0.3], roll), armB: [-0.2, -1.66] });   // arms crossed: both forearms lie across the chest
+    };
+    A.defs.bram = {
+      blinkEvery: 260, pal,
+      skel: { thigh: 9.2, shin: 9, torso: 17.5, neck: 0.8, upper: 7.6, fore: 7.2, sink: 0.6, hipF: 2.4, hipB: -2.6, armF: 3.6, armB: -3.4, legW: 6.2, armW: 5.6, headX: 0.6 },
+      clips: {
+        idle,
+        // a fist thumps his chest on the beat of what he is saying; every few beats a finger jabs
+        talk: (t) => { const b = idle(t), ph = (t % 120) / 120, jab = ph > 0.7 ? ease((ph - 0.7) / 0.1) * ease((1 - ph) / 0.15) : 0, th = Math.max(0, Math.sin(t * 0.21));
+          return Object.assign(b, { lean: 0.05 + jab * 0.06, head: -0.03 - th * 0.03, armF: mixA([-0.72 + th * 0.1, -1.95 + th * 0.25], [-1.25, -0.25], jab), armB: [0.25, -0.55] }); },
+        // he throws his head back and laughs; the chest shakes
+        react: (k, t) => Object.assign(idle(t), { hipY: 0.6 + Math.abs(Math.sin(t * 0.6)) * 0.9, lean: -0.1, head: -0.42 + Math.sin(t * 0.9) * 0.05, armF: [0.3, -0.5], armB: [0.5, -0.4], mouth: 1 }),
+      },
+      foot: (g, back) => { g.fillStyle = back ? '#100c18' : '#1c1626'; g.fillRect(-3.2, -8, 6.4, 8); g.beginPath(); g.moveTo(-3.2, -3.4); g.lineTo(3.2, -3.4); g.quadraticCurveTo(7.6, -2.8, 7.6, 0); g.lineTo(-3.2, 0); g.fill();
+        if (!back) { g.fillStyle = pal.steelD; g.fillRect(-3.4, -8.4, 6.8, 3.2); g.fillStyle = pal.steel; g.fillRect(-2.6, -8.4, 6, 2.6); g.fillStyle = pal.steelL; g.fillRect(2.2, -8.4, 1.2, 2.6); } },
+      knee: (g) => { g.fillStyle = pal.steelD; g.beginPath(); g.ellipse(0.8, 0, 3.2, 3.4, 0, 0, 6.3); g.fill(); g.fillStyle = pal.steel; g.beginPath(); g.ellipse(1.2, -0.3, 2.4, 2.6, 0, 0, 6.3); g.fill(); g.fillStyle = pal.steelL; g.fillRect(1.8, -2, 1, 2); },
+      hand: (g, back) => { g.fillStyle = pal.steelD; g.fillRect(-2.8, -4.4, 5.6, 3.4); g.fillStyle = pal.steel; g.fillRect(-2.0, -4.4, 4.8, 3.0); g.fillStyle = pal.steelL; g.fillRect(1.8, -4.4, 1.0, 3.0);
+        g.fillStyle = back ? shade(pal.skin, 0.8) : pal.skin; g.beginPath(); g.arc(0, 0.6, 2.5, 0, 6.3); g.fill(); g.fillStyle = 'rgba(0,0,0,0.2)'; g.fillRect(-2.4, 1.2, 4.8, 0.6); },
+      // on his back: a round shield of star-steel, dented, with the Dusk star on its boss
+      back: (g, J) => {
+        g.fillStyle = pal.steelD; g.beginPath(); g.ellipse(-9.6, -9.5, 4.6, 10, 0.1, 0, 6.3); g.fill();
+        g.fillStyle = pal.steel; g.beginPath(); g.ellipse(-10.4, -9.5, 3.6, 9, 0.1, 0, 6.3); g.fill();
+        g.fillStyle = pal.steelL; g.fillRect(-13.4, -14, 0.9, 8); g.fillStyle = pal.steelD; g.fillRect(-12, -5, 1.8, 0.7); g.fillRect(-11.4, -13, 0.7, 2); g.fillStyle = pal.gold; g.fillRect(-12.6, -10.2, 1.6, 1.6);   // dents
+        g.strokeStyle = pal.leather; g.lineWidth = 1.4; g.beginPath(); g.moveTo(-6.4, -16.5); g.lineTo(5, -4); g.stroke();
+      },
+      // a cuirass over a barrel of a chest; the plates overlap downward; a fur collar; the House's star
+      torso: (g, J, S) => {
+        const b = S.breath * 0.5, c = pal.top;
+        g.fillStyle = pal.steelD; g.beginPath(); g.moveTo(-8.2, -17); g.lineTo(8.6 + b, -17); g.lineTo(9.6 + b, -9); g.lineTo(7.4, -1); g.lineTo(7.2, 2.5); g.lineTo(-7.4, 2.5); g.lineTo(-7.0, -1); g.lineTo(-8.8, -9); g.fill();
+        g.fillStyle = pal.steel; g.beginPath(); g.moveTo(-5.2, -17); g.lineTo(8.6 + b, -17); g.lineTo(9.6 + b, -9); g.lineTo(7.4, -1); g.lineTo(-4.4, -1); g.lineTo(-5.6, -9); g.fill();
+        g.fillStyle = pal.steelL; g.beginPath(); g.moveTo(6.6 + b, -16.4); g.lineTo(8.6 + b, -17); g.lineTo(9.6 + b, -9); g.lineTo(8.2, -3); g.lineTo(7.0, -3); g.lineTo(8.0, -9); g.fill();
+        g.strokeStyle = pal.steelD; g.lineWidth = 0.6; g.beginPath(); g.moveTo(-5, -11.6); g.quadraticCurveTo(2, -9.6, 9.2 + b, -11.4); g.moveTo(-4.6, -6.4); g.quadraticCurveTo(2, -4.6, 8.4, -6.2); g.stroke();     // where the plates overlap
+        g.fillStyle = pal.gold; g.fillRect(2.4, -14.6, 0.9, 2.9); g.fillRect(1.4, -13.6, 2.9, 0.9);                                                               // the Dusk House's star
+        g.fillStyle = pal.leather; g.fillRect(-7.2, -1.2, 14.6, 2.6); g.fillStyle = shade(pal.leather, 1.5); g.fillRect(-7.2, -1.2, 14.6, 0.5); g.fillStyle = pal.gold; g.fillRect(2.2, -1.4, 3, 3);                // belt
+        g.fillStyle = c; g.beginPath(); g.moveTo(-7.4, 1.4); g.lineTo(7.2, 1.4); g.lineTo(8.2, 7.6); g.lineTo(-8.2, 7.6); g.fill(); g.fillStyle = shade(c, 0.7); g.fillRect(-8.2, 1.4, 4, 6.2);                   // the skirt of his gambeson
+        g.strokeStyle = shade(c, 0.6); g.lineWidth = 0.5; for (let i = -1; i < 3; i++) { g.beginPath(); g.moveTo(i * 3.4, 1.6); g.lineTo(i * 3.8, 7.4); g.stroke(); }
+        // pauldrons on both shoulders: the far one first
+        g.fillStyle = pal.steelD; g.beginPath(); g.ellipse(-4.6, -16.6, 4.4, 3.2, -0.15, 0, 6.3); g.fill();
+        g.fillStyle = pal.steelD; g.beginPath(); g.ellipse(4.4, -16.8, 5.6, 4.0, 0.12, 0, 6.3); g.fill(); g.fillStyle = pal.steel; g.beginPath(); g.ellipse(4.8, -17.3, 4.8, 3.2, 0.12, 0, 6.3); g.fill();
+        g.fillStyle = pal.steelL; g.beginPath(); g.ellipse(6.0, -18.6, 2.2, 0.8, 0.12, 0, 6.3); g.fill(); g.fillStyle = pal.gold; g.fillRect(3, -14.6, 3.6, 0.6);
+        // a fur collar, in tufts
+        for (let i = 0; i < 6; i++) { g.fillStyle = i % 2 ? '#5a4634' : '#6e5842'; g.beginPath(); g.ellipse(-4.4 + i * 1.9, -17.6 - (i % 2) * 0.5, 1.7, 1.5, 0, 0, 6.3); g.fill(); }
+      },
+      head: (g, J, S) => {
+        const sk = pal.skin, skD = shade(sk, 0.8);
+        g.fillStyle = skD; g.fillRect(-2.6, -1.2, 5.6, 2.8);                                                                                                  // a neck like a post
+        g.fillStyle = sk; g.beginPath(); g.moveTo(-4.4, -9); g.quadraticCurveTo(0.6, -10.4, 4.8, -8.6); g.lineTo(5.2, -4.4); g.lineTo(4.6, -0.4); g.lineTo(-2.2, -0.2); g.lineTo(-4.6, -3); g.fill();   // a square head
+        g.fillStyle = skD; g.fillRect(-4.6, -5, 1.6, 3);
+        g.fillStyle = shade(sk, 0.9); g.beginPath(); g.ellipse(-3.0, -4.8, 1.2, 1.7, 0, 0, 6.3); g.fill();
+        face(g, { x: 2.6, y: -5.6, skin: sk, eye: '#5a3a22', brow: pal.hair, browW: 1.1, browTilt: -0.15, blink: S.blink, mouth: 0 });
+        g.fillStyle = '#a85a4a'; g.fillRect(3.6, -8.4, 0.6, 5.2);                                                                                           // the scar through his brow
+        // the beard: full, rust-red, squared off; it opens when he laughs
+        g.fillStyle = pal.beard; g.beginPath(); g.moveTo(-3.6, -3.6); g.lineTo(5.2, -3.4); g.lineTo(5.4, -0.6); g.lineTo(4.2, 2.6 + S.mouth * 0.8); g.lineTo(-1.6, 2.2 + S.mouth * 0.8); g.lineTo(-3.8, -0.4); g.fill();
+        g.fillStyle = shade(pal.beard, 0.7); g.beginPath(); g.moveTo(-3.8, -0.4); g.lineTo(-1.6, 2.2 + S.mouth * 0.8); g.lineTo(1, 2.4 + S.mouth * 0.8); g.lineTo(-1.4, -0.6); g.fill();
+        g.strokeStyle = shade(pal.beard, 1.35); g.lineWidth = 0.45; g.beginPath(); g.moveTo(1.2, -2.6); g.lineTo(1.6, 1.6); g.moveTo(3.2, -2.6); g.lineTo(3.4, 1.4); g.stroke();
+        if (S.mouth > 0.3) { g.fillStyle = '#3a1418'; g.fillRect(1.6, -2.0, 2.8, 1.4); g.fillStyle = '#f4f0e0'; g.fillRect(1.8, -2.0, 2.4, 0.5); } else { g.fillStyle = '#4a1a10'; g.fillRect(1.8, -1.8, 2.4, 0.5); }
+        g.fillStyle = pal.hair; g.beginPath(); g.moveTo(-4.6, -6); g.quadraticCurveTo(-5, -10, 0, -10.8); g.quadraticCurveTo(3.6, -10.8, 5.0, -8.8); g.lineTo(4.2, -8.4); g.quadraticCurveTo(0, -9.6, -3.4, -8); g.lineTo(-3.6, -5.4); g.fill();   // cropped close
+      },
+    };
+  }
+
+  // ================================================================ IRIS, seer of the Dusk House
+  // The smallest. A bell of robe to the ground, sleeves too long for her arms, a great knot of white hair with
+  // star-pins in it, a brass ring held up to read the sky through. She is never looking at the ground and she is
+  // never still: on her toes, rocking, one finger tracing lines only she can see.
+  {
+    const pal = { top: '#3a4a9a', legs: '#24306a', robe: '#24306a', skin: '#f2d9c8', hair: '#f4f0ff', silver: '#dfe6ff', brass: '#c8a050', eye: '#8fd8ff', arm: '#3a4a9a', fore: '#3a4a9a' };
+    const idle = (t) => {
+      const rock = Math.sin(t * 0.052), tr = t * 0.06, ring = beat(t, 400, 100, 130);
+      return P({ hipX: rock * 1.3, hipY: -0.8 - Math.abs(rock) * 0.7, lean: rock * 0.03 - 0.03, head: -0.34 + ring * 0.2 + Math.sin(t * 0.03) * 0.04, breath: Math.sin(t * 0.05),
+        footF: [2, 0], footB: [-2, 0], armF: mixA([-2.25 + Math.sin(tr) * 0.32, -0.3 + Math.cos(tr * 1.3) * 0.35], [-1.0, -0.8], ring), armB: mixA([-0.55, -1.65], [-2.05, -1.15], ring) });
+    };
+    A.defs.iris = {
+      blinkEvery: 170, pal,
+      skel: { thigh: 7, shin: 7, torso: 11, neck: 1.2, upper: 5.6, fore: 5.6, sink: 0, hipF: 1, hipB: -1, armF: 1.6, armB: -1.6, legW: 3, armW: 3.4, robe: true },
+      clips: {
+        idle,
+        // both hands flutter and she bounces: she talks with all of her
+        talk: (t) => Object.assign(idle(t), { hipY: -0.8 - Math.abs(Math.sin(t * 0.16)) * 1.6, head: -0.12 + Math.sin(t * 0.13) * 0.08, armF: [-1.25 + Math.sin(t * 0.34) * 0.3, -0.95 + Math.cos(t * 0.27) * 0.35], armB: [-1.05 + Math.cos(t * 0.31) * 0.3, -1.15 + Math.sin(t * 0.25) * 0.3] }),
+        // she pops up on her toes, sleeves flying
+        react: (k, t) => Object.assign(idle(t), { hipY: -1 - Math.sin(k * Math.PI) * 4, head: -0.2, armF: [-2.5, -0.3], armB: [-2.7, 0.2] }),
+      },
+      foot: () => { },
+      // the sleeve hangs past her hand: you see a bell of cloth and the tips of her fingers
+      hand: (g, back, J) => { const c = back ? shade(pal.top, 0.72) : pal.top; g.fillStyle = c; g.beginPath(); g.moveTo(-1.6, -4.5); g.lineTo(1.6, -4.5); g.lineTo(3.4, 1.6); g.lineTo(-3.4, 1.6); g.fill(); g.fillStyle = pal.silver; g.fillRect(-3.4, 1.0, 6.8, 0.7);
+        g.fillStyle = pal.skin; g.fillRect(-0.9, 1.6, 1.8, 1.7);
+        if (back) { g.strokeStyle = pal.brass; g.lineWidth = 0.9; g.beginPath(); g.arc(0, 6.4, 3.4, 0, 6.3); g.stroke(); g.lineWidth = 0.4; g.beginPath(); g.moveTo(-3.4, 6.4); g.lineTo(3.4, 6.4); g.moveTo(0, 3); g.lineTo(0, 9.8); g.stroke(); g.fillStyle = '#fff6d8'; g.fillRect(-0.4, 6, 0.8, 0.8); } },   // the brass ring she reads the sky through
+      back: (g, J) => {   // the robe is one bell from her ribs to the ground; it lags behind her rocking
+        const lag = -J.S.hipX * 0.5, top = -11;
+        g.fillStyle = shade(pal.robe, 0.72); g.beginPath(); g.moveTo(-3.6, top + 4); g.quadraticCurveTo(-7 + lag, top + 14, -8.4 + lag * 1.4 - J.hx, -J.hy); g.lineTo(8.4 + lag * 1.4 - J.hx, -J.hy); g.quadraticCurveTo(7 + lag, top + 14, 3.6, top + 4); g.fill();
+      },
+      torso: (g, J, S) => {
+        const lag = -S.hipX * 0.5, top = -11, gx = -J.hx, gy = -J.hy, c = pal.robe;
+        g.fillStyle = c; g.beginPath(); g.moveTo(-3.2, top + 3); g.quadraticCurveTo(-5.6 + lag, top + 14, -7 + lag * 1.4 + gx, gy); g.lineTo(8.4 + lag * 1.4 + gx, gy); g.quadraticCurveTo(7 + lag, top + 14, 3.6, top + 3); g.fill();
+        g.fillStyle = shade(c, 1.3); g.beginPath(); g.moveTo(2.8, top + 4); g.quadraticCurveTo(6 + lag, top + 14, 7.2 + lag * 1.4 + gx, gy); g.lineTo(8.4 + lag * 1.4 + gx, gy); g.quadraticCurveTo(7 + lag, top + 14, 3.6, top + 3); g.fill();
+        g.strokeStyle = shade(c, 0.66); g.lineWidth = 0.5; for (const fx of [-2, 1, 4]) { g.beginPath(); g.moveTo(fx * 0.5, top + 8); g.quadraticCurveTo(fx + lag, top + 16, fx * 1.5 + lag * 1.4 + gx, gy - 0.6); g.stroke(); }
+        g.fillStyle = pal.silver; g.fillRect(-7 + lag * 1.4 + gx, gy - 1.1, 15.4, 0.7);                                                                       // the hem
+        for (const [sx, sy, k] of [[-2, 0.3, 0], [3, 0.42, 1], [0.5, 0.62, 2], [4.5, 0.78, 3], [-3, 0.8, 4], [1.5, 0.9, 5]]) { g.globalAlpha = 0.5 + 0.5 * Math.abs(Math.sin(J.t * 0.04 + k * 1.7)); g.fillStyle = '#fff6d8'; g.fillRect(sx + lag * sy + gx * sy, top + 6 + (gy - top - 8) * sy, 0.7, 0.7); }
+        g.globalAlpha = 1;
+        // the bodice, and a wide soft collar
+        g.fillStyle = pal.top; g.beginPath(); g.moveTo(-3.4, top); g.lineTo(3.6, top); g.lineTo(3.8, top + 5); g.lineTo(-3.4, top + 5); g.fill(); g.fillStyle = shade(pal.top, 0.72); g.fillRect(-3.4, top, 1.8, 5);
+        g.fillStyle = pal.silver; g.beginPath(); g.moveTo(-3.8, top - 0.4); g.lineTo(4.2, top - 0.4); g.lineTo(2.6, top + 2.2); g.lineTo(0.4, top + 0.8); g.lineTo(-2.6, top + 2.0); g.fill();
+        g.fillStyle = pal.brass; g.fillRect(-3.4, top + 4.4, 7.2, 0.9);
+      },
+      head: (g, J, S) => {
+        const sk = pal.skin, skD = shade(sk, 0.84), hair = pal.hair, hairD = '#c8c0e8';
+        g.fillStyle = skD; g.fillRect(-0.8, -1.2, 2.4, 2.4);
+        // the knot of hair, behind the head: bigger than the head ought to carry, with star-pins through it
+        g.fillStyle = hairD; g.beginPath(); g.arc(-4.4, -9.6, 5.0, 0, 6.3); g.fill(); g.fillStyle = hair; g.beginPath(); g.arc(-4.0, -10.0, 4.4, 0, 6.3); g.fill();
+        g.strokeStyle = hairD; g.lineWidth = 0.5; g.beginPath(); g.arc(-4.0, -10.0, 2.6, 0.6, 4.2); g.stroke(); g.beginPath(); g.arc(-4.0, -10.0, 3.6, 3.4, 5.6); g.stroke();
+        g.strokeStyle = pal.brass; g.lineWidth = 0.6; g.beginPath(); g.moveTo(-8.6, -13.6); g.lineTo(-0.4, -7.6); g.moveTo(-7.8, -6); g.lineTo(-1.2, -12.6); g.stroke(); g.fillStyle = '#fff6d8'; g.fillRect(-9.2, -14.2, 1.2, 1.2); g.fillRect(-8.4, -6.4, 1.2, 1.2);
+        g.fillStyle = sk; g.beginPath(); g.moveTo(-3, -8.6); g.quadraticCurveTo(1, -9.8, 4.2, -8.2); g.lineTo(4.6, -4.2); g.quadraticCurveTo(4.2, -1, 2.4, -0.2); g.quadraticCurveTo(0.2, 0.4, -1.4, -0.8); g.lineTo(-3.2, -3); g.fill();   // a round young face
+        g.fillStyle = skD; g.beginPath(); g.moveTo(-3.2, -3); g.lineTo(-1.4, -0.8); g.quadraticCurveTo(0.2, 0.4, 2.4, -0.2); g.lineTo(2.8, -1); g.quadraticCurveTo(0.6, -0.6, -1.6, -2.8); g.fill();
+        face(g, { x: 2.3, y: -4.9, skin: sk, eye: pal.eye, brow: hairD, browW: 0.6, browTilt: -0.3, blink: S.blink, mouth: S.mouth, lash: '#8a86b0', look: 0.2 });
+        g.globalAlpha = 0.3; g.fillStyle = '#ff8a9a'; g.beginPath(); g.ellipse(1.0, -2.8, 1.3, 0.8, 0, 0, 6.3); g.fill(); g.globalAlpha = 1;
+        g.fillStyle = hair; g.beginPath(); g.moveTo(-3.6, -3.4); g.quadraticCurveTo(-5, -9, -1.6, -10.6); g.quadraticCurveTo(2.6, -11.6, 4.8, -9); g.lineTo(4.4, -7.4); g.lineTo(2.4, -8.4); g.lineTo(0, -7.2); g.lineTo(-2, -6); g.lineTo(-2.4, -3); g.fill();
+        g.fillStyle = pal.silver; g.fillRect(-2.4, -8.6, 6.8, 0.6); g.fillStyle = '#ffffff'; g.fillRect(2.6, -9.3, 0.9, 0.9);                                    // her circlet
+        g.strokeStyle = hair; g.lineWidth = 0.7; g.beginPath(); g.moveTo(4.2, -7.6); g.quadraticCurveTo(5.4, -5.6, 4.6, -3.6); g.stroke();                       // a wisp that got away
+      },
+    };
+  }
 })(window.SH = window.SH || {});
 
 </script>
@@ -7017,16 +7390,31 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
     const fade = s.f > en ? Math.max(0, 1 - (s.f - en) / 5) : 1;
     const tail = s.f > en ? Math.min(1, (s.f - en) / 4) : Math.max(0, k - 0.8);
     if (d.arc === 'thrust') {
-      // a lance of light straight ahead
+      // one straight stroke, pulled fast: three bristle lines that run dry toward the hand
       const len = 26 + 34 * easeOut(k);
-      ctx.globalAlpha = fade * 0.5; ctx.fillStyle = '#9fe8ff'; ctx.beginPath(); ctx.moveTo(8, -30); ctx.lineTo(8 + len + 8, -24); ctx.lineTo(8, -18); ctx.fill();
-      ctx.globalAlpha = fade; ctx.fillStyle = '#fffbe8'; ctx.beginPath(); ctx.moveTo(10, -27); ctx.lineTo(10 + len, -24); ctx.lineTo(10, -21); ctx.fill();
+      for (let i = 0; i < 5; i++) { const yy = -28 + i * 2, dry = ((i * 37) % 11) / 11; ctx.globalAlpha = fade * (i === 2 ? 1 : 0.7); ctx.fillStyle = i === 1 && !SH.game.mortal ? '#b9a8ff' : '#fbf6e6'; ctx.fillRect(10 + dry * len * 0.5, yy, len * (1 - dry * 0.5) - Math.abs(i - 2) * 5, 1.6); }
+      ctx.globalAlpha = fade; ctx.fillStyle = '#fffdf4'; ctx.beginPath(); ctx.ellipse(10 + len, -24, 5, 2.4, 0, 0, 6.3); ctx.fill();
       ctx.globalAlpha = 1; return;
     }
+    // Her cuts are brush strokes (she is a painter, and in this world a mark is a name): loaded and solid where the
+    // blade leads, dry and streaked where it has been. Bone-white paint; once she is Starborn, a line of dusk in it.
+    const star = !SH.game.mortal;
     for (const A of ARCS[d.arc] || ARCS.high) {
-      crescent(ctx, A.cx, A.cy, A.R + 3, A.a0, A.a1, tail, k, A.th + 5, fade * 0.45, '#8fdcff');
-      crescent(ctx, A.cx, A.cy, A.R, A.a0, A.a1, tail, k, A.th, fade, '#fffbe8');
-      crescent(ctx, A.cx, A.cy, A.R - 1, A.a0, A.a1, Math.max(tail, k - 0.35), k, A.th * 0.45, fade, '#ffe9a8');
+      const N = 7, ccw = A.a1 < A.a0, ang = u => A.a0 + (A.a1 - A.a0) * u;
+      ctx.lineCap = 'butt';
+      for (let i = 0; i < N; i++) {
+        const v = (i + 0.5) / N, edge = Math.abs(v - 0.5) * 2;                       // 0 in the middle of the brush, 1 at its edges
+        const r = A.R - A.th * 0.85 * v, dry = ((i * 37) % 11) / 11;                 // each bristle runs dry at its own place
+        const u0 = Math.min(k, tail + 0.10 + dry * 0.30 + edge * 0.12), u1 = Math.max(u0, k - edge * edge * 0.16);
+        if (u1 - u0 < 0.02) continue;
+        ctx.globalAlpha = fade * (0.55 + 0.45 * (1 - edge));
+        ctx.strokeStyle = star && i === 2 ? '#b9a8ff' : i % 3 === 1 ? '#e4dccb' : '#fbf6e6'; ctx.lineWidth = A.th * 0.85 / N + 0.7;
+        ctx.beginPath(); ctx.arc(A.cx, A.cy, r, ang(u0), ang(u1), ccw); ctx.stroke();
+        if (dry > 0.5 && u0 - tail > 0.16) { ctx.globalAlpha = fade * 0.5; ctx.beginPath(); ctx.arc(A.cx, A.cy, r, ang(Math.max(tail, u0 - 0.16)), ang(u0 - 0.07), ccw); ctx.stroke(); }   // a skip, where the brush caught
+      }
+      // the loaded tip of the brush, where the blade is now
+      if (s.f <= en) { const hx = A.cx + Math.cos(ang(k)) * (A.R - A.th * 0.42), hy = A.cy + Math.sin(ang(k)) * (A.R - A.th * 0.42); ctx.globalAlpha = fade; ctx.fillStyle = '#fffdf4'; ctx.beginPath(); ctx.ellipse(hx, hy, A.th * 0.5, A.th * 0.32, ang(k) + Math.PI / 2, 0, 6.3); ctx.fill(); }
+      ctx.globalAlpha = 1;
     }
   }
 })(window.SH = window.SH || {});
@@ -7699,9 +8087,11 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
     ctx.save();
     ctx.translate(-cx + sx, -cy + sy);
     if (def.cityFrom != null) drawStreet(ctx, w, cx, vw, t);
+    if (SETS[def.id]) SETS[def.id](ctx, w, cx, vw, t, false);   // this room's own set: what makes it this place and no other
     if (def.arch != null) drawArch(ctx, w, def.arch);
     if (def.cottage != null) drawCottage(ctx, w, def.cottage, t);
     ctx.drawImage(layers.level, cx, cy, vw, VH, cx, cy, vw, VH);
+    if (SETS[def.id]) SETS[def.id](ctx, w, cx, vw, t, true);    // ...and the marks on its floor
     if (def.house) drawHouse(ctx, w, def.house);
     if (def.mural) drawMural(ctx, w, def.mural, t);
     for (const g of w.gates) drawGate(ctx, g);
@@ -7715,7 +8105,6 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
       ctx.globalAlpha = 1; ctx.fillStyle = '#ffd27a'; ctx.fillRect(m.x - 1, my - 4, 3, 9); ctx.fillRect(m.x - 4, my - 1, 9, 3);
       ctx.fillStyle = '#fff6d8'; ctx.fillRect(m.x - 1, my - 1, 3, 3);
     }
-    for (const n of w.npcs) (SH.people.has(n.id) ? SH.people.draw : SH.art.npc)(ctx, n, t);
     for (const e of w.things) {
       if (!e.boss && (e.x < cx - 80 || e.x > cx + vw + 80)) continue;
       if (SH.ch4 && SH.ch4.draws(e.kind)) { SH.ch4.draw(ctx, e, t); continue; }
@@ -7770,6 +8159,7 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
     ctx = main; ctx.save();
     if (zoom !== 1) { ctx.translate(zfx, zfy); ctx.scale(zoom, zoom); if (cam.roll) ctx.rotate(cam.roll); ctx.translate(-zfx, -zfy); }
     ctx.save(); ctx.translate(-cx + sx, -cy + sy);
+    for (const n of w.npcs) (SH.people.has(n.id) ? SH.people.draw : SH.art.npc)(ctx, n, t);   // people are drawn sharp, like Wren
     {   // her shadow, cast straight down onto whatever is under her: smaller and fainter the higher she is
       const p = w.player, TS = SH.TILE, room = w.room, tx = Math.floor(p.x / TS); let gy2 = null;
       for (let ty = Math.floor((p.y - 1) / TS); ty < Math.floor(p.y / TS) + 9; ty++) { const tt = room.get(tx, ty); if (SH.isSolid(tt) || tt === SH.T_ONEWAY) { gy2 = ty * TS; break; } }
@@ -7789,6 +8179,13 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
         ctx.restore();
       }
       if (p.parryT > 0 && w.time % 6 < 3) { ctx.fillStyle = '#ffd27a'; ctx.fillRect(Math.round(p.x) - 1, Math.round(p.y) - 52, 2, 2); } }
+    for (const m of fx.marks) {   // her mark: three strokes written one after another, then left to dry and fade
+      const strokes = [[-7, -5, -3.5, 5], [-3.5, 5, 0, -3], [0, -3, 3.5, 5], [3.5, 5, 7, -5]], a = m.t > 40 ? Math.max(0, 1 - (m.t - 40) / 24) : 1;
+      ctx.save(); ctx.translate(m.x, m.y - Math.min(6, m.t * 0.12)); ctx.scale(m.dir * 1.25, 1.25); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      for (const pass of [0, 1]) { ctx.strokeStyle = pass ? '#fbf6e6' : '#0a0818'; ctx.lineWidth = pass ? 2 : 4; ctx.globalAlpha = a;
+        strokes.forEach((s4, i) => { const k = Math.max(0, Math.min(1, (m.t - i * 3) / 4)); if (k <= 0) return; ctx.beginPath(); ctx.moveTo(s4[0], s4[1]); ctx.lineTo(s4[0] + (s4[2] - s4[0]) * k, s4[1] + (s4[3] - s4[1]) * k); ctx.stroke(); }); }
+      ctx.restore(); ctx.globalAlpha = 1;
+    }
     if (w.wyrm && w.wyrm.on) drawWyrm(ctx, w.wyrm, cy, t);
     drawParticles(ctx, fx);
     ctx.restore();
@@ -7890,6 +8287,61 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
     ctx.fillRect(x - 1, y - 74, 3, 3); ctx.fillRect(x - 5, y - 73, 11, 1); ctx.fillRect(x, y - 79, 1, 13);
     ctx.restore();
   }
+
+  // ---------------------------------------------------------------- set pieces, one per room (ART.md: every place says who it belongs to)
+  // Each is called twice: once behind the ground (decal = false) and once on top of it (decal = true).
+  const SETS = {
+    // Garrick's Ring. A general's yard: the shields of the company he lost hang on the wall behind it, each over its
+    // owner's name, one hook empty; the Dusk House's banners; a sparring circle inlaid in the moonstone. Past the
+    // north gate, the Rim: the same city with the names taken out. Posts whose plaques are scraped blank, and a
+    // waystone gone under the glass.
+    ring(ctx, w, cx, vw, t, decal) {
+      const TS = SH.TILE, gy = 16 * TS, R = (x, y, ww, hh, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), ww, hh); };
+      if (decal) {
+        // the sparring circle, inlaid in the street: seen edge-on, two gold lines and the House's star at its heart
+        const ccx = 24.5 * TS, yy = gy - 3;
+        ctx.strokeStyle = '#c9a050'; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(ccx, yy, 78, 3, 0, 0, Math.PI * 2); ctx.stroke(); ctx.strokeStyle = 'rgba(201,160,80,0.5)'; ctx.beginPath(); ctx.ellipse(ccx, yy, 60, 2.2, 0, 0, Math.PI * 2); ctx.stroke();
+        R(ccx - 5, yy, 11, 1, '#ffe9a8'); R(ccx - 1, yy - 2, 3, 5, '#ffe9a8');
+        // the Rim: plaques scraped blank on leaning posts
+        for (const [px, lean] of [[70, -0.06], [78.5, 0.09], [88, -0.12], [99, 0.07], [109, -0.05]]) {
+          ctx.save(); ctx.translate(px * TS, gy); ctx.rotate(lean);
+          R(-1.5, -30, 3, 30, '#0a0818'); R(-0.5, -29, 1, 29, '#3a3660'); R(-9, -30, 18, 11, '#0a0818'); R(-8, -29, 16, 9, '#56527e'); R(-8, -29, 16, 1, '#7a76a8');
+          ctx.strokeStyle = '#2a2650'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(-6, -27); ctx.lineTo(5, -22); ctx.moveTo(-5, -22); ctx.lineTo(6, -26); ctx.moveTo(-6, -24.5); ctx.lineTo(6, -24); ctx.stroke();   // the name, scraped out
+          ctx.restore();
+        }
+        // a waystone the glass has taken: the names on it run under the black and stop
+        ctx.save(); ctx.translate(74 * TS, gy); ctx.rotate(0.5);
+        R(-6, -34, 12, 34, '#0a0818'); R(-5, -33, 10, 33, '#8a8ea6'); R(-5, -33, 2, 33, '#b8bcd0'); for (let r = 0; r < 4; r++) R(-2, -29 + r * 4, 5 - r, 1, '#5a5e78');
+        ctx.fillStyle = '#0a0818'; ctx.beginPath(); ctx.moveTo(-7, -18); ctx.lineTo(-2, -24); ctx.lineTo(2, -15); ctx.lineTo(7, -20); ctx.lineTo(7, 1); ctx.lineTo(-7, 1); ctx.fill();
+        ctx.strokeStyle = 'rgba(154,138,224,0.7)'; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.moveTo(-7, -18); ctx.lineTo(-2, -24); ctx.lineTo(2, -15); ctx.lineTo(7, -20); ctx.stroke();
+        ctx.restore();
+        return;
+      }
+      // ---- behind the ground: the shield wall
+      const x0 = 2.3 * TS, ww = 116, wh = 54, top = gy - wh;
+      R(x0 - 2, top - 5, ww + 4, 5, '#0a0818'); R(x0 - 1, top - 4, ww + 2, 4, '#4e4a86'); R(x0 - 1, top - 4, ww + 2, 1, '#c8bcff');
+      R(x0, top, ww, wh, '#2c2a58'); for (let r = 0; r < 5; r++) { R(x0, top + r * 11, ww, 1, '#1e1c40'); for (let c = 0; c < 6; c++) R(x0 + c * 20 + (r % 2) * 10, top + r * 11, 1, 11, '#1e1c40'); }
+      for (let r = 0; r < 3; r++) for (let c = 0; c < 14; c++) {
+        const sx = x0 + 6 + c * 8, sy = top + 9 + r * 16, i = r * 14 + c, missing = i === 17;
+        R(sx - 0.5, sy - 5.5, 1, 2, '#0a0818');   // the hook
+        if (!missing) {
+          ctx.fillStyle = '#0a0818'; ctx.beginPath(); ctx.arc(sx, sy, 3.6, 0, 6.3); ctx.fill();
+          ctx.fillStyle = ['#8f96c0', '#7a80aa', '#9aa0c8'][i % 3]; ctx.beginPath(); ctx.arc(sx, sy, 2.9, 0, 6.3); ctx.fill();
+          R(sx - 2, sy - 2, 2, 1, '#dfe4f8'); if (i % 4 === 1) R(sx, sy, 2, 1, '#555a86'); if (i % 5 === 2) R(sx - 1, sy + 1, 1, 2, '#555a86');   // a dent, a cut: no two alike
+          R(sx - 0.5, sy - 0.5, 1, 1, '#ffd27a');
+        }
+        R(sx - 3, sy + 5, 6, 2, missing ? '#56527e' : '#c9a050'); if (!missing) R(sx - 2, sy + 5.5, 3 + (i % 3), 1, '#5a3e1c');   // the name under it; under the empty hook, a blank
+      }
+      // the Dusk House's banners, either side: indigo, a silver crescent and star, the hem stirring
+      for (const bx of [x0 - 9, x0 + ww + 9]) {
+        R(bx - 1, gy - 92, 3, 92, '#0a0818'); R(bx, gy - 91, 1, 91, '#5a5490'); R(bx - 6, gy - 93, 13, 3, '#0a0818'); R(bx - 5, gy - 92, 11, 1, '#c8bcff');
+        const sw = Math.sin(t * 0.03 + bx) * 1.5;
+        ctx.fillStyle = '#0a0818'; ctx.beginPath(); ctx.moveTo(bx - 6, gy - 90); ctx.lineTo(bx + 7, gy - 90); ctx.lineTo(bx + 7 + sw, gy - 50); ctx.lineTo(bx + 0.5 + sw * 0.6, gy - 56); ctx.lineTo(bx - 6 + sw, gy - 50); ctx.fill();
+        ctx.fillStyle = '#2a2a7a'; ctx.beginPath(); ctx.moveTo(bx - 5, gy - 89); ctx.lineTo(bx + 6, gy - 89); ctx.lineTo(bx + 6 + sw, gy - 52); ctx.lineTo(bx + 0.5 + sw * 0.6, gy - 58); ctx.lineTo(bx - 5 + sw, gy - 52); ctx.fill();
+        ctx.fillStyle = '#dfe6ff'; ctx.beginPath(); ctx.arc(bx + 0.5, gy - 76, 3.4, 0, 6.3); ctx.fill(); ctx.fillStyle = '#2a2a7a'; ctx.beginPath(); ctx.arc(bx + 2, gy - 77, 3, 0, 6.3); ctx.fill(); R(bx + 2, gy - 69, 1, 3, '#dfe6ff'); R(bx + 1, gy - 68, 3, 1, '#dfe6ff');
+      }
+    },
+  };
 
   // ---------------------------------------------------------------- Starhaven pieces
   // House fronts along the street. Their windows light up as the street is restored (w.cityLight 0..1).
@@ -8251,6 +8703,7 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
         else { R(-6, -36, 12, 1, '#4a4678'); R(-1, -48 + bob, 2, 2, '#ffd27a'); }   // scraped bare
         return;
       }
+      if (e.what === 'shields') { if (!e.got) R(-1, -70 + Math.round(Math.sin(t * 0.1) * 2), 2, 2, '#ffd27a'); return; }   // the wall itself is the room's set
       if (e.what === 'cages') {   // dead stars in black glass cages, hanging in the dark
         for (let i = 0; i < 3; i++) { const cx0 = -16 + i * 16, cy0 = -46 + (i % 2) * 8 + Math.round(Math.sin(t * 0.03 + i) * 1.5); R(cx0, -90, 1, cy0 + 90 - 8, '#3a3458'); R(cx0 - 5, cy0 - 8, 11, 14, '#0a0818'); R(cx0 - 4, cy0 - 7, 9, 12, '#1a1630'); for (let k = 0; k < 3; k++) R(cx0 - 3 + k * 3, cy0 - 7, 1, 12, '#6a5aa8'); R(cx0 - 1, cy0 - 3, 3, 3, i === 1 ? '#1a1630' : '#8a8a96'); }
         return;
@@ -8379,44 +8832,47 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
     if (e.state === 'down' && out >= 1 && t % 6 === 0) SH.fx.burst(e.x + (Math.random() - 0.5) * 16, e.y - 6, 1, { speed: 0.2, life: 50, gravity: -0.02, colors: ['#fff6d8', '#cfd6ff'], glow: true });   // its light leaving
     ctx.restore();
   }
+  // A glassling: a piece of the Eclipse's glass, woken and sent walking. It is UNNAMED (ART.md): no eyes, no mouth,
+  // only a smooth blank plate where a face would be, a cluster of shards and four needle legs. It moves in stops,
+  // like glass: skitter, freeze. Before it lunges it rears and its plate flares white. Hurt, it cracks.
   function drawSprite(ctx, e, t) {
     if (e.dead) return;
-    const d = e.def, cy = e.y - d.h / 2;
-    let x = e.x;
-    const angry = e.state === 'windup' || e.state === 'lunge';
-    if (e.state === 'windup') x += Math.round(Math.sin(e.t * 1.7) * 1.5);
-    if (angry) {
-      const k = e.state === 'windup' ? e.t / d.windup : 1;
-      const g = ctx.createRadialGradient(x, cy, 2, x, cy, 30);
-      g.addColorStop(0, `rgba(255,150,60,${0.55 * k})`); g.addColorStop(1, 'rgba(255,150,60,0)');
-      ctx.fillStyle = g; ctx.fillRect(x - 30, cy - 30, 60, 60);
-    }
+    const d = e.def, dir = e.dir || 1, st = e.state, cyy = e.y - d.h / 2;
+    const rear = st === 'windup' ? Math.min(1, e.t / d.windup) : 0, lunge = st === 'lunge' ? 1 : 0, slump = st === 'recover' || st === 'stagger' ? 1 : 0;
+    const step = st === 'wander' ? Math.floor(t / 5) % 4 : 0;                  // legs move on the beat, then hold: a skitter
+    const x = Math.round(e.x) + (st === 'windup' ? Math.round(Math.sin(e.t * 2.1) * rear * 1.2) : 0);
+    const hurt = 1 - e.hp / d.hp, white = e.flash > 0;
+    const glass = white ? '#ffffff' : '#141126', glassL = white ? '#ffffff' : '#2e2752', edge = white ? '#ffffff' : '#9a8ae0';
     ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.beginPath(); ctx.ellipse(x, e.y, 12, 3, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = '#0a0818'; ctx.lineWidth = 3; ctx.lineCap = 'round';
-    for (let i = 0; i < 4; i++) { const lx = x - 9 + i * 6, sw = (e.state === 'wander' || e.state === 'lunge') ? Math.sin(t * 0.4 + i * 1.6) * 3 : 0; ctx.beginPath(); ctx.moveTo(lx, cy + 6); ctx.lineTo(lx + sw, e.y - 1); ctx.stroke(); }
-    ctx.strokeStyle = angry ? PAL.spriteAngry : PAL.spriteRim; ctx.lineWidth = 1;
-    for (let i = 0; i < 4; i++) { const lx = x - 9 + i * 6, sw = (e.state === 'wander' || e.state === 'lunge') ? Math.sin(t * 0.4 + i * 1.6) * 3 : 0; ctx.beginPath(); ctx.moveTo(lx, cy + 6); ctx.lineTo(lx + sw, e.y - 1); ctx.stroke(); }
-    const spikes = 10, rot = e.wobble * 0.2 * (e.dir || 1) + (e.state === 'windup' ? e.t * 0.12 : Math.sin(t * 0.03 + x) * 0.08);
-    const body = e.flash > 0 ? '#ffffff' : angry ? '#6a4a1c' : PAL.sprite;
-    const rim = e.flash > 0 ? '#ffffff' : angry ? PAL.spriteAngry : PAL.spriteRim;
-    ctx.fillStyle = '#0a0818'; star(ctx, x, cy, 16, 10.5, spikes, rot);
-    ctx.fillStyle = rim;
-    star(ctx, x, cy, 14, 9, spikes, rot);
-    ctx.fillStyle = body;
-    star(ctx, x, cy + 1, 11.5, 7.5, spikes, rot);
-    ctx.fillStyle = 'rgba(255,255,255,0.22)'; ctx.fillRect(Math.round(x - 5), Math.round(cy - 5), 4, 2);   // a glint
-    // eyes look toward where it's going
-    ctx.fillStyle = angry ? '#ffe0a0' : PAL.spriteEye;
-    const ex = (e.dir || 1) * 3;
-    ctx.fillRect(Math.round(x + ex - 4), Math.round(cy - 2), 3, 3);
-    ctx.fillRect(Math.round(x + ex + 2), Math.round(cy - 2), 3, 3);
-    if (e.state === 'recover' || e.state === 'stagger') { ctx.fillStyle = '#ffffff'; ctx.globalAlpha = 0.6; ctx.fillRect(Math.round(x + ex - 4), Math.round(cy), 3, 1); ctx.fillRect(Math.round(x + ex + 2), Math.round(cy), 3, 1); ctx.globalAlpha = 1; }
-    // health pips once it's been hit
-    if (e.hp < d.hp) {
-      const n = Math.ceil(d.hp / SH.COMBAT.damage), left = Math.ceil(e.hp / SH.COMBAT.damage);
-      for (let i = 0; i < n; i++) { ctx.fillStyle = i < left ? '#c8b8ff' : '#2a2a3a'; ctx.fillRect(Math.round(x - n * 4 + i * 8 + 1), Math.round(e.y - d.h - 12), 6, 3); }
+    ctx.save(); ctx.translate(x, cyy + slump * 4); ctx.scale(dir, 1); ctx.rotate(-rear * 0.42 + lunge * 0.3 + slump * 0.12);
+    // needle legs: two joints, planted wide
+    for (let i = 0; i < 4; i++) {
+      const lx = -8 + i * 5.4, lift = (st === 'wander' && step === i) ? -3 : 0, out = (i < 2 ? -1 : 1) * (4 + (i % 2) * 2) + lunge * -4;
+      for (const pass of [0, 1]) { ctx.strokeStyle = pass ? edge : '#0a0818'; ctx.lineWidth = pass ? 0.8 : 2.4; ctx.beginPath(); ctx.moveTo(lx, 3); ctx.lineTo(lx + out * 0.6, 6 + lift); ctx.lineTo(lx + out, d.h / 2 - slump * 4 + lift); ctx.stroke(); }
     }
-  }
+    // the cluster: shards fanned from the core; they spread when it rears and lie back when it lunges
+    const fan = 1 + rear * 0.5 - lunge * 0.45 - slump * 0.3;
+    const SH5 = [[-2.5, 15, 3.2], [-1.6, 19, 3.8], [-0.7, 17, 3.4], [0.15, 13, 3.0], [-3.3, 11, 2.6], [0.9, 9, 2.4]];
+    for (const pass of [0, 1, 2]) for (const [a0, len, wd] of SH5) {
+      const a = -Math.PI / 2 + (a0 * 0.42) * fan, tx = Math.cos(a) * len, ty = Math.sin(a) * len, nx = -Math.sin(a) * wd, ny = Math.cos(a) * wd;
+      if (pass === 0) { ctx.fillStyle = '#0a0818'; ctx.beginPath(); ctx.moveTo(nx * 1.35, ny * 1.35 + 2); ctx.lineTo(tx * 1.08, ty * 1.08); ctx.lineTo(-nx * 1.35, -ny * 1.35 + 2); ctx.fill(); }
+      else if (pass === 1) { ctx.fillStyle = glass; ctx.beginPath(); ctx.moveTo(nx, ny + 2); ctx.lineTo(tx, ty); ctx.lineTo(-nx, -ny + 2); ctx.fill(); ctx.fillStyle = glassL; ctx.beginPath(); ctx.moveTo(0, 2); ctx.lineTo(tx, ty); ctx.lineTo(-nx, -ny + 2); ctx.fill(); }
+      else { ctx.strokeStyle = edge; ctx.lineWidth = 0.6; ctx.beginPath(); ctx.moveTo(-nx, -ny + 2); ctx.lineTo(tx, ty); ctx.stroke(); }
+    }
+    ctx.fillStyle = '#0a0818'; ctx.beginPath(); ctx.ellipse(0, 3, 9.5, 6.5, 0, 0, 6.3); ctx.fill(); ctx.fillStyle = glass; ctx.beginPath(); ctx.ellipse(0, 3, 8.2, 5.4, 0, 0, 6.3); ctx.fill();
+    // the plate where a face would be: smooth, pale, blank. It flares white as the lunge comes.
+    const px = 5.5, py = 1.5, flare = rear;
+    ctx.fillStyle = '#0a0818'; ctx.beginPath(); ctx.ellipse(px, py, 5.4, 6.6, 0.15, 0, 6.3); ctx.fill();
+    ctx.fillStyle = white ? '#ffffff' : SH.shade('#b4b0cc', 1 + flare * 0.5); ctx.beginPath(); ctx.ellipse(px, py, 4.4, 5.6, 0.15, 0, 6.3); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,' + (0.35 + flare * 0.65) + ')'; ctx.beginPath(); ctx.ellipse(px + 1.2, py - 2, 1.6, 2.6, 0.5, 0, 6.3); ctx.fill();
+    if (flare > 0) { ctx.globalAlpha = flare * 0.5; ctx.fillStyle = '#e8e0ff'; ctx.beginPath(); ctx.ellipse(px, py, 8 + flare * 4, 9 + flare * 4, 0.15, 0, 6.3); ctx.fill(); ctx.globalAlpha = 1; }
+    // cracks: the more it is hurt, the further they run across the plate and into the shards
+    if (hurt > 0.01) { ctx.strokeStyle = '#0a0818'; ctx.lineWidth = 0.7; ctx.beginPath(); ctx.moveTo(px + 2, py - 5); ctx.lineTo(px + 0.5, py - 1.5); ctx.lineTo(px + 2.2, py + 1);
+      if (hurt > 0.34) { ctx.lineTo(px - 0.5, py + 4.5); ctx.moveTo(px + 0.5, py - 1.5); ctx.lineTo(px - 3, py - 2.5); }
+      if (hurt > 0.6) { ctx.moveTo(px - 3, py - 2.5); ctx.lineTo(-4, -6); ctx.lineTo(-3, -12); ctx.moveTo(px + 2.2, py + 1); ctx.lineTo(px + 4.2, py + 2); }
+      ctx.stroke(); }
+    ctx.restore();
+  }   // (no health pips: its cracks say how close it is to breaking)
   function star(ctx, x, y, R, r, n, rot) {
     ctx.beginPath();
     for (let i = 0; i < n * 2; i++) { const a = rot + i / (n * 2) * Math.PI * 2, rr = i % 2 ? r : R; i ? ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr) : ctx.moveTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
@@ -8553,7 +9009,7 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
         if (what === 'cat') { G.queueScript('ashes_cat_found'); return; }
         if (what === 'page') { G.queueScript('mtn_page'); return; }
         if (what === 'lamp') { G.flags.n_lamps = (G.flags.n_lamps || 0) + 1; SH.xp.gain(5, true); SH.sfx.play('select'); fx.word(player.x, player.y - 50, (def.id === 'library' ? 'Book ' : 'Name ') + G.flags.n_lamps + '/4', '#ffd27a', 70); fx.ring(player.x, player.y - 30, '#ffd27a', 40, 20, 2); this.cityLightTarget = Math.min(1, (this.cityLightTarget || 0) + 0.08); if (G.flags.n_lamps === 4) { G.flags.lamps4 = true; G.queueScript(def.lampScript || 'ashes_lamps'); } return; }
-        const LOOK = { cages: 'd_cages', rail: 'a_rail', forge: 'r_forge', camp: 'm_camp', orrery: 'l_orrery' };   // the world's lore, left where it happened
+        const LOOK = { shields: 'r_shields', cages: 'd_cages', rail: 'a_rail', forge: 'r_forge', camp: 'm_camp', orrery: 'l_orrery' };   // the world's lore, left where it happened
         if (LOOK[what]) { G.progress.seen = G.progress.seen || {}; G.progress.seen[LOOK[what]] = 1; SH.xp.gain(6, true); G.queueScript('look_' + what); return; }
         if (what === 'darklamp' || what === 'stone' || what === 'crater') { G.progress.seen = G.progress.seen || {}; G.progress.seen['w_' + what] = 1; SH.xp.gain(6, true); G.queueScript('woods_' + what); return; }   // the woods' lore: things to look at
         if (what === 'pack' || what === 'tally') { G.progress.seen = G.progress.seen || {}; G.progress.seen['d_' + what] = 1; SH.xp.gain(8, true); G.queueScript('deep_' + what); return; }
@@ -9396,6 +9852,8 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
     if (!narr) $('d-face').src = SH.art.portraitURL(faceWho);
     $('d-name').textContent = c.name;
     $('d-name').style.color = c.color; el.style.setProperty('--spk', c.color);
+    // whose plaque this is: the sign of their House hangs beside the name (ART.md)
+    el.dataset.house = { caelum: 'dusk', bram: 'dusk', iris: 'dusk', thane: 'dusk', mirelle: 'dusk', rowan: 'dawn', queen: 'eclipse', nessa: 'below', lissa: 'below', corvin: 'below', wren: (SH.game.mortal ? 'below' : 'wing') }[who] || '';
     el.classList.add('show');
     H.typeStart(text, narr);
   };

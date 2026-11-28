@@ -1,0 +1,323 @@
+// Starhaven — the actor system (ART.md, "Character identity").
+// One definition per character: their own skeleton (proportions), palette, costume layers and authored clips.
+// Shared here: the clock, joint solving (feet stay planted), limb drawing, the outline, the turn.
+// A character is identifiable by silhouette, by idle stance and by how they move, with no name on screen.
+// Units are world pixels; the figure faces right with its feet at (0, 0); y is up-negative.
+// Angles: 0 points down, negative swings forward, positive swings back (as in wren.js).
+(function (SH) {
+  const A = SH.actors = { defs: {} };
+  const SS = 2, CW = 120, CH = 104, OX = 60, OY = 92;      // each actor is drawn finer than the world, then laid in
+  let cv = null, mask = null, outc = null;
+  function ensure() {
+    if (cv) return;
+    const mk = () => { const c = document.createElement('canvas'); c.width = CW * SS; c.height = CH * SS; return c; };
+    cv = mk(); mask = mk(); outc = mk();
+  }
+  const shade = (c, k) => SH.shade(c, k);
+  const ease = k => { k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k); };
+  // a behaviour that comes round every `period` frames and lasts `len`: returns 0..1..0, eased in and out
+  const beat = (t, period, len, off) => { const u = ((t + (off || 0)) % period + period) % period; return u > len ? 0 : ease(Math.min(1, Math.min(u, len - u) / (len * 0.28))); };
+  const mixN = (a, b, k) => a + (b - a) * k;
+  const mixA = (a, b, k) => [mixN(a[0], b[0], k), mixN(a[1], b[1], k)];
+  function mixPose(P, Q, k) { const o = {}; for (const key in P) { const a = P[key], b = Q[key] !== undefined ? Q[key] : a; o[key] = Array.isArray(a) ? mixA(a, b, k) : mixN(a, b, k); } return o; }
+  const BASE = { hipX: 0, hipY: 0, lean: 0, head: 0, breath: 0, footF: [3, 0], footB: [-3, 0], armF: [0, 0], armB: [0, 0], mouth: 0, blink: 0 };
+  const P = o => Object.assign({}, BASE, o);
+
+  // ---- shared drawing
+  function seg(g, len, w, w2, col) {
+    g.fillStyle = col; g.beginPath(); g.moveTo(-w / 2, 0); g.lineTo(w / 2, 0); g.lineTo(w2 / 2, len); g.lineTo(-w2 / 2, len); g.fill();
+    g.fillStyle = 'rgba(10,8,30,0.24)'; g.beginPath(); g.moveTo(-w / 2, 0); g.lineTo(-w / 2 + w * 0.32, 0); g.lineTo(-w2 / 2 + w2 * 0.32, len); g.lineTo(-w2 / 2, len); g.fill();
+    g.fillStyle = 'rgba(255,255,255,0.13)'; g.beginPath(); g.moveTo(w / 2 - w * 0.2, 0); g.lineTo(w / 2, 0); g.lineTo(w2 / 2, len); g.lineTo(w2 / 2 - w2 * 0.2, len); g.fill();
+  }
+  // a two-bone limb by angles; `end` draws the hand or foot at its tip, `mid` draws at the joint
+  function limb(g, x, y, a1, a2, l1, l2, w, c1, c2, end, mid) {
+    g.save(); g.translate(x, y); g.rotate(a1);
+    g.fillStyle = c1; g.beginPath(); g.arc(0, 0.3, w / 2, 0, 6.3); g.fill();
+    seg(g, l1, w, w * 0.84, c1);
+    g.translate(0, l1 - 0.5); g.fillStyle = c1; g.beginPath(); g.arc(0, 0, w * 0.42, 0, 6.3); g.fill();
+    if (mid) mid(g);
+    g.rotate(a2); seg(g, l2, w * 0.82, w * 0.64, c2);
+    if (end) { g.translate(0, l2); end(g); }
+    g.restore();
+  }
+  // solve a leg so the foot lands where the clip put it: the feet never slide
+  function legIK(hx, hy, fx, fy, l1, l2) {
+    const dx = fx - hx, dy = fy - hy, d = Math.max(1, Math.min(l1 + l2 - 0.05, Math.hypot(dx, dy)));
+    const base = Math.atan2(-dx, dy), A1 = Math.acos(Math.max(-1, Math.min(1, (l1 * l1 + d * d - l2 * l2) / (2 * l1 * d)))), B = Math.acos(Math.max(-1, Math.min(1, (l1 * l1 + l2 * l2 - d * d) / (2 * l1 * l2))));
+    return [base - A1, Math.PI - B];
+  }
+  // a face in profile: eye, brow, nose, mouth; shared so everyone belongs to one world, placed per head
+  function face(g, o) {
+    const { x, y, skin, eye, brow, blink, mouth, lash } = o, sk2 = shade(skin, 0.82);
+    g.fillStyle = sk2; g.beginPath(); g.moveTo(x + 2.6, y + 0.6); g.lineTo(x + 3.5, y + 2.2); g.lineTo(x + 2.4, y + 2.5); g.fill();                    // nose
+    g.strokeStyle = brow; g.lineWidth = o.browW || 0.7; g.beginPath(); g.moveTo(x - 1.6, y - 2.0 + (o.browTilt || 0)); g.lineTo(x + 1.6, y - 2.2 - (o.browTilt || 0)); g.stroke();
+    if (blink > 0.5) { g.strokeStyle = shade(skin, 0.55); g.lineWidth = 0.55; g.beginPath(); g.moveTo(x - 1.2, y); g.lineTo(x + 1.4, y); g.stroke(); }
+    else {
+      g.fillStyle = '#ffffff'; g.beginPath(); g.ellipse(x, y - 0.1, 1.5, 1.1, 0, 0, 6.3); g.fill();
+      g.fillStyle = eye; g.beginPath(); g.arc(x + 0.45 + (o.look || 0), y - 0.1, 0.95, 0, 6.3); g.fill();
+      g.fillStyle = '#12101e'; g.beginPath(); g.arc(x + 0.6 + (o.look || 0), y - 0.1, 0.45, 0, 6.3); g.fill();
+      g.fillStyle = '#ffffff'; g.fillRect(x + 0.7 + (o.look || 0), y - 0.7, 0.45, 0.45);
+      if (lash) { g.strokeStyle = lash; g.lineWidth = 0.5; g.beginPath(); g.moveTo(x - 1.6, y - 0.6); g.quadraticCurveTo(x, y - 1.6, x + 1.7, y - 0.7); g.stroke(); }
+    }
+    if (mouth > 0.3) { g.fillStyle = '#3a1418'; g.fillRect(x + 0.4, y + 3.4, 1.9, 0.6 + mouth * 0.9); }
+    else { g.fillStyle = o.lips || shade(skin, 0.62); g.fillRect(x + 0.4, y + 3.5, 1.9, 0.5); }
+  }
+  A.h = { seg, limb, legIK, face, shade, beat, ease, P, mixPose };
+
+  // ---------------------------------------------------------------- drawing one actor
+  function render(g, D, S, t, n) {
+    const K = D.skel, pal = D.pal;
+    const hx = S.hipX, hy = -(K.thigh + K.shin) + K.sink + S.hipY;      // the hips
+    const J = { hx, hy, lean: S.lean, t, n, S,
+      sh: [hx + Math.sin(-S.lean) * 0 + K.torso * Math.sin(S.lean), hy - K.torso * Math.cos(S.lean)] };     // base of the neck
+    const lF = legIK(hx + K.hipF, hy, S.footF[0], S.footF[1], K.thigh, K.shin), lB = legIK(hx + K.hipB, hy, S.footB[0], S.footB[1], K.thigh, K.shin);
+    const torsoSpace = fn => { g.save(); g.translate(hx, hy); g.rotate(S.lean); fn(); g.restore(); };
+    if (D.back) torsoSpace(() => D.back(g, J, S));
+    torsoSpace(() => limb(g, K.armB, -K.torso + 1.5, S.armB[0], S.armB[1], K.upper, K.fore, K.armW, pal.armD || shade(pal.top, 0.72), pal.foreD || shade(pal.fore || pal.top, 0.72), gg => D.hand && D.hand(gg, true, J), null));
+    if (!K.robe) {
+      limb(g, hx + K.hipB, hy, lB[0], lB[1], K.thigh, K.shin, K.legW, shade(pal.legs, 0.72), shade(pal.legs, 0.72), gg => D.foot(gg, true));
+      limb(g, hx + K.hipF, hy, lF[0], lF[1], K.thigh, K.shin, K.legW, pal.legs, pal.legs, gg => D.foot(gg, false), D.knee);
+    }
+    torsoSpace(() => { D.torso(g, J, S); g.save(); g.translate(K.headX || 0, -K.torso - K.neck); g.rotate(S.head); D.head(g, J, S); g.restore(); });
+    torsoSpace(() => limb(g, K.armF, -K.torso + 1.5, S.armF[0], S.armF[1], K.upper, K.fore, K.armW, pal.arm || pal.top, pal.fore || pal.top, gg => D.hand && D.hand(gg, false, J), null));
+    if (D.front) torsoSpace(() => D.front(g, J, S));
+  }
+
+  A.has = id => !!A.defs[id];
+  // Draw actor `n.id` with feet at (x, y). o.talking: they are the one speaking.
+  A.draw = function (ctx, n, t, o) {
+    ensure();
+    const D = A.defs[n.id], f = n.facing || 1;
+    // which clip: startled (an emote), talking, or idle; eased between so nobody snaps
+    let S = D.clips.idle(t, n);
+    n._talk = (n._talk || 0) + ((o.talking ? 1 : 0) - (n._talk || 0)) * 0.14;
+    if (n._talk > 0.02) S = mixPose(S, D.clips.talk(t, n), ease(n._talk));
+    if (n.emote && n.emote.e !== '...' && n.emote.t < 46) S = mixPose(S, D.clips.react(n.emote.t / 46, t, n), ease(Math.min(1, n.emote.t / 6)) * ease(Math.min(1, (46 - n.emote.t) / 10)));
+    if (o.talking) S.mouth = Math.floor(t / 7) % 2 ? 1 : 0;
+    const seed = (n.id.charCodeAt(0) * 37 + n.id.length * 91) % 300;
+    S.blink = (t + seed) % (D.blinkEvery || 230) < 6 ? 1 : 0;
+    // turning: the figure narrows to an edge and opens out facing the other way
+    n._af = n._af == null ? f : n._af + (f - n._af) * 0.22;
+    const turn = Math.abs(n._af) < 0.12 ? 0.12 * (n._af < 0 ? -1 : 1) : n._af;
+
+    const g = cv.getContext('2d');
+    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height);
+    g.setTransform(SS, 0, 0, SS, OX * SS, OY * SS);
+    render(g, D, S, t, n);
+    // form light, flat: a lit upper edge and a cool shadow toward the feet (no gradient across materials)
+    g.setTransform(SS, 0, 0, SS, 0, 0); g.globalCompositeOperation = 'source-atop';
+    g.fillStyle = 'rgba(24,16,70,0.20)'; g.fillRect(0, OY - 12, CW, 14);
+    g.fillStyle = 'rgba(255,240,205,0.10)'; g.fillRect(0, 0, CW, OY - D.skel.thigh - D.skel.shin - D.skel.torso + 4);
+    g.globalCompositeOperation = 'source-over';
+
+    const m = mask.getContext('2d');
+    m.globalCompositeOperation = 'source-over'; m.clearRect(0, 0, mask.width, mask.height); m.drawImage(cv, 0, 0);
+    m.globalCompositeOperation = 'source-in'; m.fillStyle = '#0a0818'; m.fillRect(0, 0, mask.width, mask.height);
+    const og = outc.getContext('2d'), d = Math.max(1, Math.round(0.7 * SS)); og.clearRect(0, 0, outc.width, outc.height);
+    for (const [dx, dy] of [[d, 0], [-d, 0], [0, d], [0, -d], [d, d], [-d, d], [d, -d], [-d, -d]]) og.drawImage(mask, dx, dy);
+    og.drawImage(cv, 0, 0);
+    ctx.save(); ctx.translate(o.x, o.y); ctx.scale(turn, 1);
+    const sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(outc, -OX, -OY, CW, CH);
+    ctx.imageSmoothingEnabled = sm; ctx.restore();
+  };
+
+  // ================================================================ CAELUM, Lord of the Dusk House
+  // The tallest. Narrow, long-legged, a high collar, a mantle of night hung from ONE shoulder, and one hand always
+  // behind his back. Fifty years of playing the villain: control is the performance. He does not fidget and he does
+  // not jump; when something surprises him he gets taller.
+  {
+    const pal = { top: '#201c44', legs: '#14122a', skin: '#ecd5c8', hair: '#1a1530', silver: '#cfd6ff', mantle: '#0e0b22', eye: '#a58bff' };
+    const idle = (t) => {
+      const br = Math.sin(t * 0.028), look = beat(t, 460, 110, 60);
+      return P({ hipX: -1.2, hipY: br * 0.25, lean: -0.035 - look * 0.03, head: 0.13 - look * 0.36, breath: br,
+        footF: [5, 0], footB: [-3.5, 0], armF: [0.06 + br * 0.01, -0.14], armB: [0.32, -1.3] });   // the far hand rests at the small of his back, out of sight
+    };
+    A.defs.caelum = {
+      blinkEvery: 310, pal,
+      skel: { thigh: 12.5, shin: 12, torso: 17, neck: 2.2, upper: 8.2, fore: 8, sink: 0.4, hipF: 1.2, hipB: -1.4, armF: 1.6, armB: -2.4, legW: 4.2, armW: 3.3 },
+      clips: {
+        idle,
+        // the free hand turns over, lazily, palm up; the head tilts; nothing else moves
+        talk: (t) => { const s = Math.sin(t * 0.085), b = idle(t); return Object.assign(b, { head: 0.06 + s * 0.035, armF: [-0.62 - s * 0.06, -1.05 + Math.sin(t * 0.05) * 0.12] }); },
+        // he does not jump: he straightens, and lifts his chin
+        react: (k, t) => Object.assign(idle(t), { hipX: -0.2, hipY: -0.9, lean: 0.0, head: -0.16, armF: [0.02, -0.05] }),
+      },
+      foot: (g, back) => { g.fillStyle = back ? '#08071a' : '#0c0a1c'; g.fillRect(-2.2, -9, 4.4, 9); g.beginPath(); g.moveTo(-2.2, -3); g.lineTo(2.2, -3); g.quadraticCurveTo(6.2, -2.4, 6.4, 0); g.lineTo(-2.2, 0); g.fill();
+        if (!back) { g.fillStyle = '#2a2650'; g.fillRect(1.4, -9, 0.8, 6); g.fillStyle = pal.silver; g.fillRect(-2.2, -9.2, 4.4, 0.6); } },
+      hand: (g, back) => { g.fillStyle = pal.silver; g.fillRect(-1.9, -2.6, 3.8, 0.7); g.fillStyle = back ? shade(pal.skin, 0.8) : pal.skin; g.beginPath(); g.ellipse(0, 0.6, 1.5, 2.1, 0, 0, 6.3); g.fill(); },
+      // behind him: the mantle, a piece of the night sky, hung from his back shoulder to the calf; it is the only
+      // part of him that moves freely
+      back: (g, J) => {
+        const t = J.t, sw = Math.sin(t * 0.035) * 1.6, sw2 = Math.sin(t * 0.05 + 1) * 1.2, top = -17;
+        g.fillStyle = pal.mantle; g.beginPath(); g.moveTo(-1, top - 1); g.lineTo(-6, top + 1); g.quadraticCurveTo(-11 + sw * 0.4, top + 16, -12.5 + sw, top + 33); g.lineTo(-8 + sw2, top + 36.5); g.lineTo(-3.5 + sw * 0.5, top + 34); g.quadraticCurveTo(-2, top + 16, 1, top + 4); g.fill();
+        g.strokeStyle = '#3a2a6a'; g.lineWidth = 0.6; g.beginPath(); g.moveTo(-5.4, top + 2); g.quadraticCurveTo(-9.6 + sw * 0.4, top + 16, -11 + sw, top + 32); g.moveTo(-3, top + 6); g.quadraticCurveTo(-5 + sw * 0.3, top + 20, -5.6 + sw * 0.6, top + 34); g.stroke();
+        g.strokeStyle = pal.silver; g.lineWidth = 0.5; g.beginPath(); g.moveTo(-12.5 + sw, top + 33); g.lineTo(-8 + sw2, top + 36.5); g.lineTo(-3.5 + sw * 0.5, top + 34); g.stroke();
+        for (let i = 0; i < 11; i++) { const u = (i + 1) / 12, a = 0.35 + 0.65 * Math.abs(Math.sin(t * 0.04 + i * 2.3)), sx = -3 - 6.5 * u + ((i * 5) % 4) - 1.5 + sw * u, sy = top + 4 + 29 * u; g.globalAlpha = a; g.fillStyle = i % 3 ? '#c8b8ff' : '#fff6d8'; g.fillRect(sx, sy, 0.7, 0.7); if (i % 4 === 0) { g.fillRect(sx - 0.7, sy + 0.2, 2.1, 0.3); g.fillRect(sx + 0.2, sy - 0.7, 0.3, 2.1); } }
+        g.globalAlpha = 1;
+      },
+      // a long coat, closed to the throat, cut close: one clean line from collar to calf
+      torso: (g, J, S) => {
+        const c = pal.top, cD = shade(c, 0.68), cL = shade(c, 1.4);
+        g.fillStyle = c; g.beginPath(); g.moveTo(-3.6, -17); g.lineTo(3.8, -17); g.lineTo(3.4, -9); g.lineTo(3.0, -1); g.lineTo(4.6, 12); g.lineTo(-4.4, 12.5); g.lineTo(-3.2, -1); g.lineTo(-3.4, -9); g.fill();
+        g.fillStyle = cD; g.beginPath(); g.moveTo(-3.6, -17); g.lineTo(-1.6, -17); g.lineTo(-1.4, -1); g.lineTo(-2.2, 12.3); g.lineTo(-4.4, 12.5); g.lineTo(-3.2, -1); g.lineTo(-3.4, -9); g.fill();
+        g.fillStyle = cL; g.beginPath(); g.moveTo(2.6, -16.6); g.lineTo(3.8, -17); g.lineTo(3.4, -9); g.lineTo(3.0, -2); g.lineTo(2.4, -2); g.fill();
+        g.strokeStyle = pal.silver; g.lineWidth = 0.55; g.beginPath(); g.moveTo(1.0, -16.4); g.lineTo(1.0, -1); g.lineTo(2.0, 12); g.stroke();                  // the silver edge of the closing
+        g.fillStyle = pal.silver; for (let i = 0; i < 5; i++) g.fillRect(0.5, -14.6 + i * 3, 1.0, 0.7);                                                      // clasps
+        g.fillStyle = cD; g.fillRect(-3.2, -1.6, 6.3, 1.4); g.fillStyle = pal.silver; g.fillRect(0.4, -1.5, 1.3, 1.2);                                        // a narrow belt
+        g.strokeStyle = cD; g.lineWidth = 0.5; g.beginPath(); g.moveTo(-0.4, 1); g.lineTo(-1.2, 12); g.moveTo(3.0, 1); g.lineTo(3.8, 11.8); g.stroke();        // folds in the skirt of the coat
+        // the high collar, standing to the jaw
+        g.fillStyle = cD; g.beginPath(); g.moveTo(-3.2, -17); g.lineTo(-3.4, -20.6); g.lineTo(-0.6, -19.2); g.lineTo(0, -17); g.fill();
+        g.fillStyle = c; g.beginPath(); g.moveTo(0, -17); g.lineTo(-0.2, -20.2); g.lineTo(3.2, -19.4); g.lineTo(3.6, -17); g.fill(); g.fillStyle = pal.silver; g.fillRect(-0.3, -20.3, 3.5, 0.5);
+        // the clasp that holds the mantle: an evening star
+        g.fillStyle = pal.silver; g.beginPath(); g.arc(-2.2, -16.2, 1.5, 0, 6.3); g.fill(); g.fillStyle = '#ffffff'; g.fillRect(-2.5, -16.5, 0.7, 0.7);
+      },
+      head: (g, J, S) => {
+        const sk = pal.skin, skD = shade(sk, 0.82), hair = pal.hair;
+        g.fillStyle = skD; g.fillRect(-1.2, -1.4, 3, 3.4);                                                                                                    // neck
+        g.fillStyle = sk; g.beginPath(); g.moveTo(-3.4, -9.6); g.quadraticCurveTo(1, -10.8, 4.4, -9); g.lineTo(4.8, -5); g.quadraticCurveTo(4.6, -1.6, 3.0, -0.2); g.quadraticCurveTo(0.8, 0.5, -1.2, -0.6); g.lineTo(-3.6, -3); g.fill();   // a long face, a narrow jaw
+        g.fillStyle = skD; g.beginPath(); g.moveTo(-3.6, -3.2); g.lineTo(-1.2, -0.6); g.quadraticCurveTo(0.8, 0.5, 3.0, -0.2); g.lineTo(3.4, -1.2); g.quadraticCurveTo(1, -0.6, -1.8, -3); g.fill();
+        g.fillStyle = shade(sk, 0.92); g.beginPath(); g.ellipse(-2.4, -5, 1.0, 1.6, 0, 0, 6.3); g.fill();                                                    // ear
+        face(g, { x: 2.5, y: -5.6, skin: sk, eye: pal.eye, brow: hair, browW: 0.8, browTilt: 0.25, blink: S.blink, mouth: S.mouth, lash: '#1a1530', lips: '#b98478' });
+        // hair: swept back off the brow, one lock fallen forward; a circlet with the evening star set in it
+        g.fillStyle = hair; g.beginPath(); g.moveTo(-4.6, -3.4); g.quadraticCurveTo(-6.2, -10, -2.6, -12.4); g.quadraticCurveTo(2, -13.6, 5.2, -10.6); g.lineTo(4.6, -8.8); g.lineTo(2.2, -9.6); g.lineTo(-0.8, -8.6); g.lineTo(-2.4, -6.4); g.lineTo(-2.8, -2.6); g.fill();
+        g.fillStyle = shade(hair, 0.6); g.beginPath(); g.moveTo(-4.6, -3.4); g.quadraticCurveTo(-5.6, -8, -3.8, -10.6); g.lineTo(-3, -3); g.fill();
+        g.strokeStyle = '#4a4480'; g.lineWidth = 0.5; g.beginPath(); g.moveTo(-3.2, -11); g.quadraticCurveTo(0.6, -12.6, 4.2, -10.4); g.moveTo(-3.8, -8.8); g.quadraticCurveTo(-1, -11, 2.4, -11); g.stroke();
+        g.strokeStyle = hair; g.lineWidth = 0.9; g.beginPath(); g.moveTo(4.2, -9.6); g.quadraticCurveTo(5.8, -7.6, 5.0, -5.4); g.stroke();                       // the lock that will not stay back
+        g.fillStyle = pal.silver; g.beginPath(); g.moveTo(-3.6, -9.0); g.lineTo(4.6, -9.4); g.lineTo(4.6, -8.7); g.lineTo(-3.6, -8.2); g.fill();
+        g.fillStyle = '#ffffff'; g.fillRect(2.6, -10.3, 1.0, 1.0); g.globalAlpha = 0.5 + 0.3 * Math.sin(J.t * 0.06); g.fillRect(2.0, -9.95, 2.2, 0.3); g.fillRect(2.95, -10.9, 0.3, 2.2); g.globalAlpha = 1;
+      },
+    };
+  }
+
+  // ================================================================ GARRICK, general of the Dusk House
+  // The widest. Barrel chest, short legs, thick neck, plate on both shoulders, a shield slung on his back.
+  // Feet planted wide, arms crossed, big slow breaths; he takes up room on purpose. When something lands, he
+  // laughs with his whole chest.
+  {
+    const pal = { top: '#3a3666', legs: '#24223e', skin: '#d9a77f', hair: '#3a2a20', beard: '#8a4426', steel: '#8f96c0', steelL: '#dfe4f8', steelD: '#555a86', gold: '#ffd27a', leather: '#4a3424', arm: '#3a3666', fore: '#555a86' };
+    const idle = (t) => {
+      const br = Math.sin(t * 0.034), roll = beat(t, 540, 80, 200), crack = beat(t, 540, 50, 470);
+      return P({ hipY: 0.6 - br * 0.3, lean: 0.03 - roll * 0.05, head: 0.02 + crack * 0.26 * Math.sin(t * 0.25), breath: br,
+        footF: [7, 0], footB: [-6.5, 0], armF: mixA([-0.1, -1.5], [0.18, -0.3], roll), armB: [-0.2, -1.66] });   // arms crossed: both forearms lie across the chest
+    };
+    A.defs.bram = {
+      blinkEvery: 260, pal,
+      skel: { thigh: 9.2, shin: 9, torso: 17.5, neck: 0.8, upper: 7.6, fore: 7.2, sink: 0.6, hipF: 2.4, hipB: -2.6, armF: 3.6, armB: -3.4, legW: 6.2, armW: 5.6, headX: 0.6 },
+      clips: {
+        idle,
+        // a fist thumps his chest on the beat of what he is saying; every few beats a finger jabs
+        talk: (t) => { const b = idle(t), ph = (t % 120) / 120, jab = ph > 0.7 ? ease((ph - 0.7) / 0.1) * ease((1 - ph) / 0.15) : 0, th = Math.max(0, Math.sin(t * 0.21));
+          return Object.assign(b, { lean: 0.05 + jab * 0.06, head: -0.03 - th * 0.03, armF: mixA([-0.72 + th * 0.1, -1.95 + th * 0.25], [-1.25, -0.25], jab), armB: [0.25, -0.55] }); },
+        // he throws his head back and laughs; the chest shakes
+        react: (k, t) => Object.assign(idle(t), { hipY: 0.6 + Math.abs(Math.sin(t * 0.6)) * 0.9, lean: -0.1, head: -0.42 + Math.sin(t * 0.9) * 0.05, armF: [0.3, -0.5], armB: [0.5, -0.4], mouth: 1 }),
+      },
+      foot: (g, back) => { g.fillStyle = back ? '#100c18' : '#1c1626'; g.fillRect(-3.2, -8, 6.4, 8); g.beginPath(); g.moveTo(-3.2, -3.4); g.lineTo(3.2, -3.4); g.quadraticCurveTo(7.6, -2.8, 7.6, 0); g.lineTo(-3.2, 0); g.fill();
+        if (!back) { g.fillStyle = pal.steelD; g.fillRect(-3.4, -8.4, 6.8, 3.2); g.fillStyle = pal.steel; g.fillRect(-2.6, -8.4, 6, 2.6); g.fillStyle = pal.steelL; g.fillRect(2.2, -8.4, 1.2, 2.6); } },
+      knee: (g) => { g.fillStyle = pal.steelD; g.beginPath(); g.ellipse(0.8, 0, 3.2, 3.4, 0, 0, 6.3); g.fill(); g.fillStyle = pal.steel; g.beginPath(); g.ellipse(1.2, -0.3, 2.4, 2.6, 0, 0, 6.3); g.fill(); g.fillStyle = pal.steelL; g.fillRect(1.8, -2, 1, 2); },
+      hand: (g, back) => { g.fillStyle = pal.steelD; g.fillRect(-2.8, -4.4, 5.6, 3.4); g.fillStyle = pal.steel; g.fillRect(-2.0, -4.4, 4.8, 3.0); g.fillStyle = pal.steelL; g.fillRect(1.8, -4.4, 1.0, 3.0);
+        g.fillStyle = back ? shade(pal.skin, 0.8) : pal.skin; g.beginPath(); g.arc(0, 0.6, 2.5, 0, 6.3); g.fill(); g.fillStyle = 'rgba(0,0,0,0.2)'; g.fillRect(-2.4, 1.2, 4.8, 0.6); },
+      // on his back: a round shield of star-steel, dented, with the Dusk star on its boss
+      back: (g, J) => {
+        g.fillStyle = pal.steelD; g.beginPath(); g.ellipse(-9.6, -9.5, 4.6, 10, 0.1, 0, 6.3); g.fill();
+        g.fillStyle = pal.steel; g.beginPath(); g.ellipse(-10.4, -9.5, 3.6, 9, 0.1, 0, 6.3); g.fill();
+        g.fillStyle = pal.steelL; g.fillRect(-13.4, -14, 0.9, 8); g.fillStyle = pal.steelD; g.fillRect(-12, -5, 1.8, 0.7); g.fillRect(-11.4, -13, 0.7, 2); g.fillStyle = pal.gold; g.fillRect(-12.6, -10.2, 1.6, 1.6);   // dents
+        g.strokeStyle = pal.leather; g.lineWidth = 1.4; g.beginPath(); g.moveTo(-6.4, -16.5); g.lineTo(5, -4); g.stroke();
+      },
+      // a cuirass over a barrel of a chest; the plates overlap downward; a fur collar; the House's star
+      torso: (g, J, S) => {
+        const b = S.breath * 0.5, c = pal.top;
+        g.fillStyle = pal.steelD; g.beginPath(); g.moveTo(-8.2, -17); g.lineTo(8.6 + b, -17); g.lineTo(9.6 + b, -9); g.lineTo(7.4, -1); g.lineTo(7.2, 2.5); g.lineTo(-7.4, 2.5); g.lineTo(-7.0, -1); g.lineTo(-8.8, -9); g.fill();
+        g.fillStyle = pal.steel; g.beginPath(); g.moveTo(-5.2, -17); g.lineTo(8.6 + b, -17); g.lineTo(9.6 + b, -9); g.lineTo(7.4, -1); g.lineTo(-4.4, -1); g.lineTo(-5.6, -9); g.fill();
+        g.fillStyle = pal.steelL; g.beginPath(); g.moveTo(6.6 + b, -16.4); g.lineTo(8.6 + b, -17); g.lineTo(9.6 + b, -9); g.lineTo(8.2, -3); g.lineTo(7.0, -3); g.lineTo(8.0, -9); g.fill();
+        g.strokeStyle = pal.steelD; g.lineWidth = 0.6; g.beginPath(); g.moveTo(-5, -11.6); g.quadraticCurveTo(2, -9.6, 9.2 + b, -11.4); g.moveTo(-4.6, -6.4); g.quadraticCurveTo(2, -4.6, 8.4, -6.2); g.stroke();     // where the plates overlap
+        g.fillStyle = pal.gold; g.fillRect(2.4, -14.6, 0.9, 2.9); g.fillRect(1.4, -13.6, 2.9, 0.9);                                                               // the Dusk House's star
+        g.fillStyle = pal.leather; g.fillRect(-7.2, -1.2, 14.6, 2.6); g.fillStyle = shade(pal.leather, 1.5); g.fillRect(-7.2, -1.2, 14.6, 0.5); g.fillStyle = pal.gold; g.fillRect(2.2, -1.4, 3, 3);                // belt
+        g.fillStyle = c; g.beginPath(); g.moveTo(-7.4, 1.4); g.lineTo(7.2, 1.4); g.lineTo(8.2, 7.6); g.lineTo(-8.2, 7.6); g.fill(); g.fillStyle = shade(c, 0.7); g.fillRect(-8.2, 1.4, 4, 6.2);                   // the skirt of his gambeson
+        g.strokeStyle = shade(c, 0.6); g.lineWidth = 0.5; for (let i = -1; i < 3; i++) { g.beginPath(); g.moveTo(i * 3.4, 1.6); g.lineTo(i * 3.8, 7.4); g.stroke(); }
+        // pauldrons on both shoulders: the far one first
+        g.fillStyle = pal.steelD; g.beginPath(); g.ellipse(-4.6, -16.6, 4.4, 3.2, -0.15, 0, 6.3); g.fill();
+        g.fillStyle = pal.steelD; g.beginPath(); g.ellipse(4.4, -16.8, 5.6, 4.0, 0.12, 0, 6.3); g.fill(); g.fillStyle = pal.steel; g.beginPath(); g.ellipse(4.8, -17.3, 4.8, 3.2, 0.12, 0, 6.3); g.fill();
+        g.fillStyle = pal.steelL; g.beginPath(); g.ellipse(6.0, -18.6, 2.2, 0.8, 0.12, 0, 6.3); g.fill(); g.fillStyle = pal.gold; g.fillRect(3, -14.6, 3.6, 0.6);
+        // a fur collar, in tufts
+        for (let i = 0; i < 6; i++) { g.fillStyle = i % 2 ? '#5a4634' : '#6e5842'; g.beginPath(); g.ellipse(-4.4 + i * 1.9, -17.6 - (i % 2) * 0.5, 1.7, 1.5, 0, 0, 6.3); g.fill(); }
+      },
+      head: (g, J, S) => {
+        const sk = pal.skin, skD = shade(sk, 0.8);
+        g.fillStyle = skD; g.fillRect(-2.6, -1.2, 5.6, 2.8);                                                                                                  // a neck like a post
+        g.fillStyle = sk; g.beginPath(); g.moveTo(-4.4, -9); g.quadraticCurveTo(0.6, -10.4, 4.8, -8.6); g.lineTo(5.2, -4.4); g.lineTo(4.6, -0.4); g.lineTo(-2.2, -0.2); g.lineTo(-4.6, -3); g.fill();   // a square head
+        g.fillStyle = skD; g.fillRect(-4.6, -5, 1.6, 3);
+        g.fillStyle = shade(sk, 0.9); g.beginPath(); g.ellipse(-3.0, -4.8, 1.2, 1.7, 0, 0, 6.3); g.fill();
+        face(g, { x: 2.6, y: -5.6, skin: sk, eye: '#5a3a22', brow: pal.hair, browW: 1.1, browTilt: -0.15, blink: S.blink, mouth: 0 });
+        g.fillStyle = '#a85a4a'; g.fillRect(3.6, -8.4, 0.6, 5.2);                                                                                           // the scar through his brow
+        // the beard: full, rust-red, squared off; it opens when he laughs
+        g.fillStyle = pal.beard; g.beginPath(); g.moveTo(-3.6, -3.6); g.lineTo(5.2, -3.4); g.lineTo(5.4, -0.6); g.lineTo(4.2, 2.6 + S.mouth * 0.8); g.lineTo(-1.6, 2.2 + S.mouth * 0.8); g.lineTo(-3.8, -0.4); g.fill();
+        g.fillStyle = shade(pal.beard, 0.7); g.beginPath(); g.moveTo(-3.8, -0.4); g.lineTo(-1.6, 2.2 + S.mouth * 0.8); g.lineTo(1, 2.4 + S.mouth * 0.8); g.lineTo(-1.4, -0.6); g.fill();
+        g.strokeStyle = shade(pal.beard, 1.35); g.lineWidth = 0.45; g.beginPath(); g.moveTo(1.2, -2.6); g.lineTo(1.6, 1.6); g.moveTo(3.2, -2.6); g.lineTo(3.4, 1.4); g.stroke();
+        if (S.mouth > 0.3) { g.fillStyle = '#3a1418'; g.fillRect(1.6, -2.0, 2.8, 1.4); g.fillStyle = '#f4f0e0'; g.fillRect(1.8, -2.0, 2.4, 0.5); } else { g.fillStyle = '#4a1a10'; g.fillRect(1.8, -1.8, 2.4, 0.5); }
+        g.fillStyle = pal.hair; g.beginPath(); g.moveTo(-4.6, -6); g.quadraticCurveTo(-5, -10, 0, -10.8); g.quadraticCurveTo(3.6, -10.8, 5.0, -8.8); g.lineTo(4.2, -8.4); g.quadraticCurveTo(0, -9.6, -3.4, -8); g.lineTo(-3.6, -5.4); g.fill();   // cropped close
+      },
+    };
+  }
+
+  // ================================================================ IRIS, seer of the Dusk House
+  // The smallest. A bell of robe to the ground, sleeves too long for her arms, a great knot of white hair with
+  // star-pins in it, a brass ring held up to read the sky through. She is never looking at the ground and she is
+  // never still: on her toes, rocking, one finger tracing lines only she can see.
+  {
+    const pal = { top: '#3a4a9a', legs: '#24306a', robe: '#24306a', skin: '#f2d9c8', hair: '#f4f0ff', silver: '#dfe6ff', brass: '#c8a050', eye: '#8fd8ff', arm: '#3a4a9a', fore: '#3a4a9a' };
+    const idle = (t) => {
+      const rock = Math.sin(t * 0.052), tr = t * 0.06, ring = beat(t, 400, 100, 130);
+      return P({ hipX: rock * 1.3, hipY: -0.8 - Math.abs(rock) * 0.7, lean: rock * 0.03 - 0.03, head: -0.34 + ring * 0.2 + Math.sin(t * 0.03) * 0.04, breath: Math.sin(t * 0.05),
+        footF: [2, 0], footB: [-2, 0], armF: mixA([-2.25 + Math.sin(tr) * 0.32, -0.3 + Math.cos(tr * 1.3) * 0.35], [-1.0, -0.8], ring), armB: mixA([-0.55, -1.65], [-2.05, -1.15], ring) });
+    };
+    A.defs.iris = {
+      blinkEvery: 170, pal,
+      skel: { thigh: 7, shin: 7, torso: 11, neck: 1.2, upper: 5.6, fore: 5.6, sink: 0, hipF: 1, hipB: -1, armF: 1.6, armB: -1.6, legW: 3, armW: 3.4, robe: true },
+      clips: {
+        idle,
+        // both hands flutter and she bounces: she talks with all of her
+        talk: (t) => Object.assign(idle(t), { hipY: -0.8 - Math.abs(Math.sin(t * 0.16)) * 1.6, head: -0.12 + Math.sin(t * 0.13) * 0.08, armF: [-1.25 + Math.sin(t * 0.34) * 0.3, -0.95 + Math.cos(t * 0.27) * 0.35], armB: [-1.05 + Math.cos(t * 0.31) * 0.3, -1.15 + Math.sin(t * 0.25) * 0.3] }),
+        // she pops up on her toes, sleeves flying
+        react: (k, t) => Object.assign(idle(t), { hipY: -1 - Math.sin(k * Math.PI) * 4, head: -0.2, armF: [-2.5, -0.3], armB: [-2.7, 0.2] }),
+      },
+      foot: () => { },
+      // the sleeve hangs past her hand: you see a bell of cloth and the tips of her fingers
+      hand: (g, back, J) => { const c = back ? shade(pal.top, 0.72) : pal.top; g.fillStyle = c; g.beginPath(); g.moveTo(-1.6, -4.5); g.lineTo(1.6, -4.5); g.lineTo(3.4, 1.6); g.lineTo(-3.4, 1.6); g.fill(); g.fillStyle = pal.silver; g.fillRect(-3.4, 1.0, 6.8, 0.7);
+        g.fillStyle = pal.skin; g.fillRect(-0.9, 1.6, 1.8, 1.7);
+        if (back) { g.strokeStyle = pal.brass; g.lineWidth = 0.9; g.beginPath(); g.arc(0, 6.4, 3.4, 0, 6.3); g.stroke(); g.lineWidth = 0.4; g.beginPath(); g.moveTo(-3.4, 6.4); g.lineTo(3.4, 6.4); g.moveTo(0, 3); g.lineTo(0, 9.8); g.stroke(); g.fillStyle = '#fff6d8'; g.fillRect(-0.4, 6, 0.8, 0.8); } },   // the brass ring she reads the sky through
+      back: (g, J) => {   // the robe is one bell from her ribs to the ground; it lags behind her rocking
+        const lag = -J.S.hipX * 0.5, top = -11;
+        g.fillStyle = shade(pal.robe, 0.72); g.beginPath(); g.moveTo(-3.6, top + 4); g.quadraticCurveTo(-7 + lag, top + 14, -8.4 + lag * 1.4 - J.hx, -J.hy); g.lineTo(8.4 + lag * 1.4 - J.hx, -J.hy); g.quadraticCurveTo(7 + lag, top + 14, 3.6, top + 4); g.fill();
+      },
+      torso: (g, J, S) => {
+        const lag = -S.hipX * 0.5, top = -11, gx = -J.hx, gy = -J.hy, c = pal.robe;
+        g.fillStyle = c; g.beginPath(); g.moveTo(-3.2, top + 3); g.quadraticCurveTo(-5.6 + lag, top + 14, -7 + lag * 1.4 + gx, gy); g.lineTo(8.4 + lag * 1.4 + gx, gy); g.quadraticCurveTo(7 + lag, top + 14, 3.6, top + 3); g.fill();
+        g.fillStyle = shade(c, 1.3); g.beginPath(); g.moveTo(2.8, top + 4); g.quadraticCurveTo(6 + lag, top + 14, 7.2 + lag * 1.4 + gx, gy); g.lineTo(8.4 + lag * 1.4 + gx, gy); g.quadraticCurveTo(7 + lag, top + 14, 3.6, top + 3); g.fill();
+        g.strokeStyle = shade(c, 0.66); g.lineWidth = 0.5; for (const fx of [-2, 1, 4]) { g.beginPath(); g.moveTo(fx * 0.5, top + 8); g.quadraticCurveTo(fx + lag, top + 16, fx * 1.5 + lag * 1.4 + gx, gy - 0.6); g.stroke(); }
+        g.fillStyle = pal.silver; g.fillRect(-7 + lag * 1.4 + gx, gy - 1.1, 15.4, 0.7);                                                                       // the hem
+        for (const [sx, sy, k] of [[-2, 0.3, 0], [3, 0.42, 1], [0.5, 0.62, 2], [4.5, 0.78, 3], [-3, 0.8, 4], [1.5, 0.9, 5]]) { g.globalAlpha = 0.5 + 0.5 * Math.abs(Math.sin(J.t * 0.04 + k * 1.7)); g.fillStyle = '#fff6d8'; g.fillRect(sx + lag * sy + gx * sy, top + 6 + (gy - top - 8) * sy, 0.7, 0.7); }
+        g.globalAlpha = 1;
+        // the bodice, and a wide soft collar
+        g.fillStyle = pal.top; g.beginPath(); g.moveTo(-3.4, top); g.lineTo(3.6, top); g.lineTo(3.8, top + 5); g.lineTo(-3.4, top + 5); g.fill(); g.fillStyle = shade(pal.top, 0.72); g.fillRect(-3.4, top, 1.8, 5);
+        g.fillStyle = pal.silver; g.beginPath(); g.moveTo(-3.8, top - 0.4); g.lineTo(4.2, top - 0.4); g.lineTo(2.6, top + 2.2); g.lineTo(0.4, top + 0.8); g.lineTo(-2.6, top + 2.0); g.fill();
+        g.fillStyle = pal.brass; g.fillRect(-3.4, top + 4.4, 7.2, 0.9);
+      },
+      head: (g, J, S) => {
+        const sk = pal.skin, skD = shade(sk, 0.84), hair = pal.hair, hairD = '#c8c0e8';
+        g.fillStyle = skD; g.fillRect(-0.8, -1.2, 2.4, 2.4);
+        // the knot of hair, behind the head: bigger than the head ought to carry, with star-pins through it
+        g.fillStyle = hairD; g.beginPath(); g.arc(-4.4, -9.6, 5.0, 0, 6.3); g.fill(); g.fillStyle = hair; g.beginPath(); g.arc(-4.0, -10.0, 4.4, 0, 6.3); g.fill();
+        g.strokeStyle = hairD; g.lineWidth = 0.5; g.beginPath(); g.arc(-4.0, -10.0, 2.6, 0.6, 4.2); g.stroke(); g.beginPath(); g.arc(-4.0, -10.0, 3.6, 3.4, 5.6); g.stroke();
+        g.strokeStyle = pal.brass; g.lineWidth = 0.6; g.beginPath(); g.moveTo(-8.6, -13.6); g.lineTo(-0.4, -7.6); g.moveTo(-7.8, -6); g.lineTo(-1.2, -12.6); g.stroke(); g.fillStyle = '#fff6d8'; g.fillRect(-9.2, -14.2, 1.2, 1.2); g.fillRect(-8.4, -6.4, 1.2, 1.2);
+        g.fillStyle = sk; g.beginPath(); g.moveTo(-3, -8.6); g.quadraticCurveTo(1, -9.8, 4.2, -8.2); g.lineTo(4.6, -4.2); g.quadraticCurveTo(4.2, -1, 2.4, -0.2); g.quadraticCurveTo(0.2, 0.4, -1.4, -0.8); g.lineTo(-3.2, -3); g.fill();   // a round young face
+        g.fillStyle = skD; g.beginPath(); g.moveTo(-3.2, -3); g.lineTo(-1.4, -0.8); g.quadraticCurveTo(0.2, 0.4, 2.4, -0.2); g.lineTo(2.8, -1); g.quadraticCurveTo(0.6, -0.6, -1.6, -2.8); g.fill();
+        face(g, { x: 2.3, y: -4.9, skin: sk, eye: pal.eye, brow: hairD, browW: 0.6, browTilt: -0.3, blink: S.blink, mouth: S.mouth, lash: '#8a86b0', look: 0.2 });
+        g.globalAlpha = 0.3; g.fillStyle = '#ff8a9a'; g.beginPath(); g.ellipse(1.0, -2.8, 1.3, 0.8, 0, 0, 6.3); g.fill(); g.globalAlpha = 1;
+        g.fillStyle = hair; g.beginPath(); g.moveTo(-3.6, -3.4); g.quadraticCurveTo(-5, -9, -1.6, -10.6); g.quadraticCurveTo(2.6, -11.6, 4.8, -9); g.lineTo(4.4, -7.4); g.lineTo(2.4, -8.4); g.lineTo(0, -7.2); g.lineTo(-2, -6); g.lineTo(-2.4, -3); g.fill();
+        g.fillStyle = pal.silver; g.fillRect(-2.4, -8.6, 6.8, 0.6); g.fillStyle = '#ffffff'; g.fillRect(2.6, -9.3, 0.9, 0.9);                                    // her circlet
+        g.strokeStyle = hair; g.lineWidth = 0.7; g.beginPath(); g.moveTo(4.2, -7.6); g.quadraticCurveTo(5.4, -5.6, 4.6, -3.6); g.stroke();                       // a wisp that got away
+      },
+    };
+  }
+})(window.SH = window.SH || {});
