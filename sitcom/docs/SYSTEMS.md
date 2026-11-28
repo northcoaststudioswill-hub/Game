@@ -1,0 +1,60 @@
+# The optional systems around the show
+
+The brief is in `DIRECTIVE.md`. This is what was built against it and how it fits together.
+
+## The rule
+
+The engine (`src/engine.js`) is still the only thing that decides what happens. Everything here either **listens** to it or hands it **circumstances**:
+
+- The engine emits structured events through `E.emit` (`start, title, scene, line, burn, enter, choice, seg, idea, patch, pod, sav, job, fight, couch, runner, trigger, guest, callback, act2, rel, end`). `src/meta.js` receives them in `LE.Meta.on`.
+- Network orders reach the engine only through `LE.Meta.direct(S)`, which returns things like "this premise", "favor this cast member", "five segments instead of three". No dialogue is ever written outside the engine.
+- `src/meta.js` has no DOM in it, so the whole thing runs in Node for testing. `src/metaui.js` is the drawer.
+
+Nothing existing was replaced. With both systems off, the only differences from the backup are the memory callbacks and the episode guide.
+
+## What is always on
+
+**Memory, sitcom-style.**
+
+| Tier | Where | Lifetime |
+|---|---|---|
+| Scene | the engine's own state (`E.stage`, last speaker, etc.) | the scene |
+| Episode | `E.*`, `E.ev` (last 300 events) | the episode |
+| Recurring | `S.mem.rec`, max 20 | fades about 22% an episode; gone under a threshold; a callback refreshes it, and after three callbacks it is retired |
+| Canon | `S.mem.canon`, max 12 | kept: Sav's first visit, Brick's first winning idea, a network move, a cancellation |
+
+Once an episode the engine asks `LE.Meta.recall`. If something is remembered, one character brings it up as a joke that works without having seen the old episode.
+
+**Episode archive.** `S.arch`, the last 40 episodes in full (title, summary, cast, guest, significant events, a quote that got a big laugh, the running joke, share, and prediction and audience results when those are on). Older ones collapse into a count and a best-of.
+
+## Predictions (`opt.bets`)
+
+- Markets are generated from the state at that moment: which segments are likely tonight (simulated 400 times from the engine's own weighting), who is on stage and who dislikes whom, how often each person lands a big laugh, how often people walk in, Brick's average "bro" count.
+- Durations: right now, this scene, tonight, this season (resolves up to three episodes later), long shots, and combos of two outcomes.
+- Every market resolves from an event or from saved state. Nothing is matched against dialogue text.
+- States: won, lost, pending (open), voided, expired (no result, stake returned).
+- **Natural predictions:** if a couch button materially affects one (starting a fight while "who gets insulted next" is open, patching the game while "will Zeke patch tonight" is open), it is voided and the stake comes back. Couch buttons are never disabled.
+- **Couch challenges:** one per episode, no stake, paid for making something happen with the buttons.
+- Coins are pretend. 1,000 to start, free top-up any time, nothing is locked when they run out.
+- The odds are checked in `test/meta.mjs`: over thousands of episodes, things priced at 26% happen about 28% of the time, 52% about 52%, 73% about 71%.
+
+## The network (`opt.net`)
+
+- Eight audience groups score each episode out of ten from what actually happened in it (which segments ran, swearing, callbacks, fights, new pairings of characters, repeats of last week).
+- Tracked: viewers, retention, rating, network approval, cult following, controversy, fatigue, and each character's popularity. The audience mix drifts toward whichever groups are being fed.
+- Ten recurring fans post about real events from the episode: reviews, theories built on the town's actual rumors, debates, complaints, predictions, requests.
+- Orders for the next episode, paid from a budget that ratings refill: commission a plot, more screen time for someone, book a guest, lean the comedy, short or long episode, feature a location, start a rivalry, holiday special, experimental episode, clip show (cut from the archive's real quotes), bring back an old storyline.
+- Growth moves the show up through five homes, from public access to a streaming deal. Low approval two weeks running gets it cancelled, and it comes back the next week somewhere else. There is no game over.
+
+## Interface
+
+- **Remote** button under the stage opens a drawer beside the show (a bottom sheet on a phone). It never pauses anything. Tabs appear only for systems that are on.
+- **Alerts:** one small tag on the screen for a new market or a settled bet. Can be switched off.
+- **Clean view:** just the screen.
+- **Keep playing:** starts the next episode by itself after the credits.
+- Toggles are on the menu and in the drawer, and can be flipped mid-season.
+
+## Tests
+
+    node test/soak.mjs 1600     # the show itself, plus 12,000 cues of the endless channel
+    node test/meta.mjs 40 30    # 4,800 episodes with the systems on, off and mixed

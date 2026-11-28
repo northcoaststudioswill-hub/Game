@@ -88,8 +88,8 @@ async function runEpisode(opt){const my=++D.gen;D.running=true;D.E=LE.startEpiso
  D.running=false;save()}
 function credits(c){St.hush();$('cap').hidden=true;$('crTitle').textContent='"'+c.title+'"';$('crEp').textContent='EPISODE '+c.ep;$('crShare').textContent=c.share.toFixed(1);$('crReview').textContent=c.review;
  $('crStats').innerHTML=[['SWEAR JAR','$'+c.fines.toLocaleString()],['LAUGHS / BOOS',c.laughs+' / '+c.boos],['LINES',c.lines],['SEASON BEST',c.best.toFixed(1)]].concat(c.awards).map(a=>'<div><dt>'+esc(a[0])+'</dt><dd>'+esc(a[1])+'</dd></div>').join('');
- $('crChoices').innerHTML=c.choices.map(x=>'<li>'+esc(x.t)+(x.auto?' <i>(algorithm)</i>':'')+'</li>').join('');$('crTease').textContent=c.teaser;show('credits');Au.phrase('credits')}
-function show(id){for(const s of['menu','show','credits','castPage','townPage'])$(s).hidden=s!==id;if(id==='menu')menu()}
+ $('crChoices').innerHTML=c.choices.map(x=>'<li>'+esc(x.t)+(x.auto?' <i>(algorithm)</i>':'')+'</li>').join('');$('crTease').textContent=c.teaser;if(LE.MetaUI)LE.MetaUI.credits(c);show('credits');Au.phrase('credits')}
+function show(id){for(const s of['menu','show','credits','castPage','townPage'])$(s).hidden=s!==id;if(id==='menu'){menu();if(LE.MetaUI){LE.MetaUI.menu();document.body.classList.remove('clean')}}}
 function menu(){$('btnContinue').hidden=!(D.S&&D.S.ep>0);if(D.S&&D.S.ep>0)$('btnContinue').textContent='Continue season: episode '+(D.S.ep+1);
  $('players').value=D.players.join(', ');seg('rating',D.rating);seg('voice',Au.voice);seg('crowd',Au.crowd);seg('music',Au.music?'on':'off');$('btnTown').hidden=!(D.S&&D.S.ep>0);$('voiceNote').textContent=Au.ctx?Au.status():''}
 function seg(name,val){document.querySelectorAll('[data-'+name+']').forEach(b=>b.classList.toggle('on',b.dataset[name]===val))}
@@ -106,7 +106,7 @@ function townPage(){const S=D.S,nm=id=>(LE.CAST[id]||{}).name||id,T=S.town||{app
 function castPage(){const wrap=$('castGrid');if(!wrap.children.length){const add=(id,c)=>{const d=document.createElement('div');d.className='cc';d.tabIndex=0;d.setAttribute('role','button');d.onclick=()=>{Au.init();Au.hush();const l=c.hi[0];if(Au.voice==='speech'&&!Au.broken)Au.say(l,c,id).then(ok=>{if(!ok)Au.toon(l,c,id,3)});else Au.toon(l,c,id,3);$('castSay').textContent=c.name+': '+l};d.appendChild(St.portrait(id,96));d.insertAdjacentHTML('beforeend','<div><b>'+esc(c.name)+'</b><small>'+esc(c.tag)+'</small>'+(c.world?'<i>from '+esc(c.world)+'</i>':'')+'</div>');wrap.appendChild(d)};
   for(const id of LE.CAST_IDS)add(id,LE.CAST[id]);for(const id of LE.GUEST_IDS)add(id,LE.CAST[id])}show('castPage')}
 
-function start(){load();St.init($('stage'));St.setScene('living',['june','zeke','beef','brick'],{});St.fade=0;
+function start(){load();if(LE.MetaUI)LE.MetaUI.init();St.init($('stage'));St.setScene('living',['june','zeke','beef','brick'],{});St.fade=0;
  let last=performance.now();(function frame(n){const dt=Math.min(.05,(n-last)/1000);last=n;if(!D.paused)St.tick(dt);St.draw();requestAnimationFrame(frame)})(last);
  const go=fresh=>{Au.init();readPlayers();if(fresh||!D.S)D.S=LE.createSeason((Date.now()^(Math.random()*1e9))>>>0);D.turn=0;save();runEpisode()};
  $('btnNew').onclick=()=>go(true);$('btnEndless').onclick=()=>{Au.init();readPlayers();if(!D.S)D.S=LE.createSeason((Date.now()^(Math.random()*1e9))>>>0);D.turn=0;save();runEpisode({endless:true})};
@@ -127,6 +127,6 @@ function start(){load();St.init($('stage'));St.setScene('living',['june','zeke',
  $('stageWrap').addEventListener('click',e=>{if(e.target.closest('button'))return;if(D.skip)D.skip()});
  document.addEventListener('keydown',e=>{if($('show').hidden||e.target.tagName==='INPUT')return;if(e.key===' '){e.preventDefault();if(D.skip)D.skip()}else if(e.key==='l'||e.key==='L')aud('laugh');else if(e.key==='b'||e.key==='B')aud('boo');else if(e.key==='p'||e.key==='P')$('btnPause').click()});
  show('menu')}
-LE.D=D;
+LE.D=D;LE.save=save;
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
 })();

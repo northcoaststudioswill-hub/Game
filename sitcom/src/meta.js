@@ -1,0 +1,247 @@
+/* ================================================================
+   MISTAKE BAY - everything around the show. No DOM in here.
+   The engine stays in charge of what happens. This file only LISTENS
+   to the structured events the engine emits (E.emit / LE.Meta.on) and,
+   for network orders, hands the engine a few circumstances to work
+   with (LE.Meta.direct). It never writes dialogue.
+
+     MEMORY     always on. Scene and episode memory are the engine's own
+                (E.*). Here: RECURRING memories that fade unless they
+                are brought back, and CANON for the big ones.
+     ARCHIVE    always on. One bounded entry per episode.
+     PREDICTIONS  optional (opt.bets). Markets are generated from the
+                current state, priced from estimated probabilities, and
+                resolved from events and state, never from the words.
+     NETWORK    optional (opt.net). A simulated audience scores what
+                actually happened; fans post about it; the player can
+                place orders for the next episode.
+   ================================================================ */
+(function(){
+const LE=globalThis.LE;
+const M=LE.Meta={opt:{bets:false,net:false,notify:true,auto:false},live:null,onChange:null,seq:0};
+const nm=id=>(LE.CAST[id]||{}).name||id,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),ping=(k,d)=>{if(M.onChange)try{M.onChange(k,d)}catch(e){}};
+const GROUPS={absurd:'Absurd comedy',edgy:'Offensive and proud',character:'Here for the characters',chaos:'Chaos',satire:'Social satire',gags:'Running gags',heart:'The feelings people',experimental:'Weird episodes'};
+M.GROUPS=GROUPS;
+M.PREMS={scheme:'A get-rich scheme',coverup:'A cover-up',decree:"A Mayor's decree",viral:'Somebody goes viral',bet:'A bet that goes too far',baby:'They lose the baby',lake:'The lake monster has a date',audit:'An audit',cult:'Somebody starts a religion',dead:'Somebody is legally dead',war:'The town picks sides',drug:'A miracle drug',friday:'A day with no H.R.',gen:'Let the town improvise it'};
+M.TONES={chaos:['More chaos',{game:3,idea:3,job:2}],heart:['More hanging out',{sesh:3,ft:3}],satire:['More satire',{pod:3,camp:3,feud:2}],weird:['Weirder',{game:3,pod:2,idea:2}]};
+const TIERS=[[0,'Channel 6 Public Access'],[350,'Regional cable'],[800,'Basic cable, after midnight'],[1600,'Prime time'],[3200,'A streaming deal nobody understands']];
+M.TIERS=TIERS;
+const SEGQ={idea:'Will Brick pitch a business idea tonight?',game:'Will Zeke patch the game tonight?',pod:'Will somebody end up on a podcast tonight?',feud:'Will Mort and the Mayor have it out tonight?',job:'Will the Drain Daddies get a house call tonight?',sesh:'Will the crew light up tonight?',camp:'Will there be a campaign meeting tonight?',ft:'Will anybody FaceTime tonight?',sav:'Will the light come down tonight?'};
+const SEGN={idea:'a Brick idea',game:'a patch',pod:'a podcast',feud:'a Mort and Mayor fight',job:'a house call',sesh:'a sesh',camp:'a campaign meeting',ft:'a FaceTime',sav:'the light'};
+
+function need(S){
+ S.mem=S.mem||{rec:[],canon:[],n:0};
+ S.stat=S.stat||{scn:10,ent:3,nobig:2,big:{},lines:{},share:[],bscn:4,bbro:30,top:{lead:10,foil:5,brick:6,other:9},up:5,down:5,eps:0};
+ S.arch=S.arch||[];S.archOld=S.archOld||{n:0,best:null};
+ S.bank=S.bank||{coin:1000,won:0,lost:0,n:0,hit:0,big:null,hist:[],long:[],refills:0,rivals:null};
+ if(!S.net){const g={};for(const k in GROUPS)g[k]=1/8;S.net={budget:120,viewers:120,rating:0,ret:60,cult:5,contro:10,approval:55,fatigue:0,tier:0,pop:{},groups:g,scores:{},feed:[],awards:[],order:{},low:0,home:TIERS[0][1],pairs:{},lastSegs:[],lastPrems:[],cancels:0,eps:0,hist:[]}}
+ return S}
+M.need=need;
+const mrng=(S,salt)=>LE.rng(((S.seed>>>0)^Math.imul(S.ep+1,40503)^salt)>>>0);
+
+/* ---------------- memory ---------------- */
+function addMem(S,o){const mm=S.mem;if(mm.rec.concat(mm.canon).some(x=>x.np===o.np))return;const it={id:'r'+(++mm.n),np:o.np,ep:S.ep,w:o.w||1,uses:0,who:o.who||[]};
+ if(o.canon){mm.canon.push(it);if(mm.canon.length>12)mm.canon.shift()}else{mm.rec.push(it);if(mm.rec.length>20){mm.rec.sort((a,b)=>b.w-a.w);mm.rec.length=20}}}
+function fadeMem(S){const mm=S.mem;for(const x of mm.rec)x.w*=.78;mm.rec=mm.rec.filter(x=>x.w>=.3)}
+/* the engine asks, once an episode, whether anybody brings up the past */
+M.recall=function(S,R,DIR){need(S);if(DIR&&DIR.recall)return{id:'order',np:DIR.recall};const mm=S.mem,c=mm.rec.filter(x=>x.ep<S.ep).concat(mm.canon.filter(x=>x.ep<S.ep).map(x=>Object.assign({cn:1},x)));
+ if(!c.length||!R.chance(.55))return null;const m=R.weighted(c,x=>x.cn?.45:x.w),real=mm.rec.find(x=>x.id===m.id);
+ if(real){real.uses++;real.w+=.35;if(real.uses>=3)mm.rec.splice(mm.rec.indexOf(real),1)}/* a callback is good for three goes, then it is retired */
+ return{id:m.id,np:m.np}};
+M.canRecall=S=>{need(S);return S.mem.rec.concat(S.mem.canon).some(x=>x.ep<S.ep)};
+
+/* ---------------- predictions ---------------- */
+const odds=p=>Math.max(1.05,Math.min(40,Math.round(.93/Math.max(p,.012)*20)/20));
+function mk(def){const m=Object.assign({id:'m'+(++M.seq),st:'open',bet:null,res:null,tags:[]},def);let t=0;for(const o of m.opts)t+=o.p;for(const o of m.opts){o.p=clamp(o.p/(t||1),.015,.97);o.odds=odds(o.p)}return m}
+const yn=(p,y,n)=>[{k:'y',t:y||'Yes',p},{k:'n',t:n||'No',p:1-p}];
+function open(L,m){if(L.markets.filter(x=>x.st==='open').length>=8)return;L.markets.push(m);ping('new',m)}
+const TRIG=.22;
+function segSim(S,dir){const r=mrng(S,911),N=400,K=['feud','ft','camp','job','sesh','idea','game','pod'],smp=[],sure=!S.segs.sav&&S.ep>=2;
+ for(let i=0;i<N;i++){const got={},cnt=Object.assign({},S.segs),cold=r.chance(.55)?r.pick(['sesh','job','ft','idea','game','pod']):null;if(cold){got[cold]=1;cnt[cold]=(cnt[cold]||0)+1}
+  let ks=K.filter(k=>k!==cold);const n=(dir.segs||3)-(r.chance(TRIG)?1:0);for(let j=0;j<n&&ks.length;j++){const k=r.weighted(ks,x=>((dir.tone||{})[x]||1)/(1+(cnt[x]||0)));got[k]=1;cnt[k]=(cnt[k]||0)+1;ks=ks.filter(x=>x!==k)}
+  if(sure||r.chance(.22)||(got.game&&r.chance(.35)))got.sav=1;smp.push(got)}
+ return{p:k=>smp.filter(g=>g[k]).length/N,both:(a,b)=>smp.filter(g=>g[a]&&g[b]).length/N,sure}}
+function startMarkets(S,E,L){const r=mrng(S,77),dir=E.dir||{},sim=segSim(S,dir),K=r.shuffle(['idea','game','pod','feud','job','sesh','camp','ft']);
+ let n=0;for(const k of K){const p=sim.p(k);if(p>.1&&p<.9&&n<2){n++;open(L,mk({q:SEGQ[k],dur:'ep',type:'seg',k,tags:[k],opts:yn(p)}))}}
+ if(!sim.sure){const p=sim.p('sav');open(L,mk({q:SEGQ.sav,dur:p<.15?'long':'ep',type:'seg',k:'sav',tags:['sav'],opts:yn(p)}))}
+ {const a=K[2],b=K[3],p=sim.both(a,b);if(p>.02)open(L,mk({q:'Combo: both '+SEGN[a]+' and '+SEGN[b]+' tonight?',dur:'combo',type:'combo',ks:[a,b],seen:{},tags:[a,b],opts:yn(p,'Both happen','Not both')}))}
+ if(r.chance(.5)||dir.premise){let t=0;const w=LE.RUNNERS.map(x=>{const v=1/(1+(S.gags[x.id]||0));t+=v;return v});open(L,mk({q:"Which running joke comes back tonight?",dur:'ep',type:'runner',opts:LE.RUNNERS.map((x,i)=>({k:x.id,t:x.name[0].toUpperCase()+x.name.slice(1),p:w[i]/t}))}))}
+ else open(L,mk({q:"Is tonight's plot one of the written ones, or does the town improvise it?",dur:'ep',type:'gen',opts:[{k:'wr',t:'Written',p:.5},{k:'gen',t:'Improvised',p:.5}]}));
+ if(M.canRecall(S)&&!dir.recall)open(L,mk({q:'Will somebody bring up an old episode tonight?',dur:'ep',type:'callback',opts:yn(.55)}));
+ if(r.chance(.5)){const sh=S.stat.share.slice().sort((a,b)=>a-b),line=sh.length>=3?sh[Math.floor(sh.length/2)]+.05:14.55;open(L,mk({q:"Tonight's audience share: over or under "+line.toFixed(2)+'?',dur:'ep',type:'share',line,opts:[{k:'over',t:'Over',p:.5},{k:'under',t:'Under',p:.5}]}))}
+ else{const u=S.stat.up/(S.stat.up+S.stat.down);open(L,mk({q:"The Mayor's approval is "+S.town.approval+"%. Up or down by the credits?",dur:'ep',type:'appr',opts:[{k:'up',t:'Up',p:u},{k:'down',t:'Down',p:1-u}]}))}}
+function titleMarkets(S,E,L,e){const T=S.stat.top,t=T.lead+T.foil+T.brick+T.other,o=[{k:'lead',id:e.lead,t:nm(e.lead),p:T.lead/t},{k:'foil',id:e.foil,t:nm(e.foil),p:T.foil/t}];
+ if(e.lead!=='brick'&&e.foil!=='brick')o.push({k:'brick',id:'brick',t:'Brick',p:T.brick/t});o.push({k:'other',t:'Somebody else',p:(T.other+(o.length<3?T.brick:0))/t});
+ open(L,mk({q:'Who gets the most lines tonight?',dur:'ep',type:'top',opts:o}))}
+function sceneMarkets(S,E,L,e){if(e.mode==='ft')return;const r=mrng(S,E.evn*13+5),on=e.on.filter(id=>LE.CAST[id]&&!LE.CAST[id].silent),St=S.stat,kinds=r.shuffle(['burn','big','enter','bro']);let n=0;
+ for(const k of kinds){if(n>=(r.chance(.35)?2:1))break;
+  if(k==='burn'&&on.length>=3){n++;open(L,mk({q:'Who gets insulted next?',dur:'now',type:'burn',tags:['burn'],opts:on.slice(0,5).map(id=>{let w=1;for(const o of on)if(o!==id){const rk=o<id?o+'|'+id:id+'|'+o;w+=Math.max(0,-(S.rel[rk]||0))*.25}return{k:id,t:nm(id),p:w}})}))}
+  else if(k==='big'&&on.length>=2){n++;const none=clamp(St.nobig/St.scn,.05,.5),o=on.slice(0,4).map(id=>({k:id,t:nm(id),p:((St.big[id]||0)+2)/((St.lines[id]||0)+30)}));let t=0;for(const x of o)t+=x.p;const rest=on.length>4?.12:.03;for(const x of o)x.p=x.p/t*(1-none-rest);
+   o.push({k:'other',t:'Somebody else',p:rest},{k:'none',t:'Nobody, this scene',p:none});open(L,mk({q:'Who lands the next big laugh?',dur:'now',type:'big',tags:['big'],opts:o}))}
+  else if(k==='enter'){n++;open(L,mk({q:'Will anybody else walk into this scene?',dur:'scene',type:'enter',tags:['enter'],opts:yn(clamp(St.ent/St.scn,.06,.9))}))}
+  else if(k==='bro'&&e.on.indexOf('brick')>=0){n++;const line=Math.max(1,Math.round(St.bbro/St.bscn))-.5;open(L,mk({q:"Brick says 'bro' over or under "+line+' times before the scene changes?',dur:'scene',type:'bro',b0:e.bro,line,tags:['bro'],opts:[{k:'over',t:'Over',p:.5},{k:'under',t:'Under',p:.5}]}))}}}
+/* what an event means for one market: a winning key, '__exp', or nothing yet */
+function resolve(m,e,S,E){const t=e.t;switch(m.type){
+ case'seg':if(t==='seg'&&e.k===m.k)return'y';if(t==='act2'||t==='end')return'n';break;
+ case'combo':if(t==='seg'&&m.ks.indexOf(e.k)>=0){m.seen[e.k]=1;if(m.ks.every(k=>m.seen[k]))return'y'}if(t==='act2'||t==='end')return'n';break;
+ case'ideawin':if(t==='idea')return e.win?'y':'n';if(t==='end')return'__exp';break;
+ case'runner':if(t==='runner'&&e.i===0)return e.id;if(t==='end')return'__exp';break;
+ case'gen':if(t==='title')return e.gen?'gen':'wr';if(t==='end')return'__exp';break;
+ case'callback':if(t==='callback')return'y';if(t==='end')return'n';break;
+ case'share':if(t==='end')return e.share>m.line?'over':'under';break;
+ case'appr':if(t==='end')return e.appr1>e.appr0?'up':e.appr1<e.appr0?'down':'__void';break;
+ case'top':if(t==='end'){const o=m.opts.find(x=>x.id===e.top);return o?o.k:'other'}break;
+ case'burn':if(t==='burn'&&m.opts.some(o=>o.k===e.to))return e.to;if(t==='scene'||t==='end')return'__exp';break;
+ case'big':if(t==='line'&&e.sfx==='biglaugh')return m.opts.some(o=>o.k===e.who)?e.who:'other';if(t==='scene'||t==='end')return'none';break;
+ case'enter':if(t==='enter'&&!e.couch)return'y';if(t==='scene'||t==='end')return'n';break;
+ case'bro':if(t==='scene'||t==='end')return(E.bro-m.b0)>m.line?'over':'under';break}}
+function longResolve(m,S){const T=S.town;switch(m.type){
+ case'brickwin':if(((T.brick||{}).w||0)>m.w0)return'y';if(S.ep>=m.until)return'n';break;
+ case'patchto':if((T.patch||0)>=m.target)return'y';if(S.ep>=m.until)return'n';break;
+ case'apprx':if(S.ep>=m.until)return T.approval>m.x?'y':'n';break;
+ case'tape':if((T.tape||0)>=7)return'y';if(S.ep>=m.until)return'n';break}}
+function newLong(S){const r=mrng(S,3301),T=S.town,B=S.bank,k=r.pick(['brickwin','patchto','apprx','tape'].filter(t=>!B.long.some(m=>m.type===t&&m.st==='open')&&(t!=='tape'||(T.tape||0)<7)));if(!k)return;const u=S.ep+3;let m;
+ if(k==='brickwin')m={q:'Will one of Brick\'s ideas actually work by the end of episode '+u+'?',type:k,w0:(T.brick||{}).w||0,opts:yn(1-Math.pow(1-.42*.3,3))};
+ else if(k==='patchto'){const tg=(T.patch||0)+2;m={q:"Will Zeke's game reach patch 0."+tg+' by the end of episode '+u+'?',type:k,target:tg,opts:yn(.34)}}
+ else if(k==='apprx'){const x=clamp(Math.round(T.approval/5)*5,20,80);m={q:"Will the Mayor's approval be above "+x+'% after episode '+u+'?',type:k,x,opts:yn(T.approval>x+4?.7:T.approval<x-4?.25:.47)}}
+ else m={q:'Long shot: will Sav finish his whole seven-track tape by the end of episode '+(S.ep+5)+'?',type:k,opts:yn(clamp(.03+(T.tape||0)*.06,.03,.6))};
+ m=mk(Object.assign(m,{dur:k==='tape'?'long':'multi',until:k==='tape'?S.ep+5:u,born:S.ep}));B.long.push(m);ping('new',m)}
+function settle(S,L,m,k){m.res=k;const B=S.bank;if(!m.bet){m.st=k==='__void'?'void':k==='__exp'?'expired':'closed';return}
+ const b=m.bet,h={ep:S.ep,q:m.q,pick:b.t,stake:b.stake,pay:0,st:''};
+ if(k==='__void'||k==='__exp'){B.coin+=b.stake;m.st=h.st=k==='__void'?'void':'expired';h.pay=b.stake}
+ else if(k===b.k){const pay=Math.round(b.stake*b.odds);B.coin+=pay;B.won+=pay-b.stake;B.n++;B.hit++;m.st=h.st='won';h.pay=pay;if(!B.big||pay>B.big.pay)B.big={pay,q:m.q,pick:b.t,ep:S.ep,odds:b.odds};if(L&&L.x){L.x.bw++;L.x.bnet+=pay-b.stake}}
+ else{B.lost+=b.stake;B.n++;m.st=h.st='lost';if(L&&L.x){L.x.bl++;L.x.bnet-=b.stake}}
+ h.ans=(m.opts.find(o=>o.k===k)||{}).t||'';B.hist.unshift(h);if(B.hist.length>40)B.hist.length=40;ping(m.st,m)}
+/* which open markets a couch action materially interferes with */
+const VOID={fight:['burn','big','bro'],walkin:['enter','burn','big'],patch:['big','bro','game'],ft:['ft','big','bro'],booth:[],conf:[]};
+const CHAL=[['fightwith',220,x=>'Start a fight with '+nm(x)+' in it'],['patch2',180,()=>'Get Zeke to patch the game twice tonight'],['walk3',160,()=>'Make three people walk in tonight'],['boothsesh',260,()=>'Throw to the booth in the middle of a sesh'],['four',200,()=>'Fire four couch actions inside one scene']];
+function newChal(S){const r=mrng(S,515),c=r.pick(CHAL),x=r.pick(LE.TALKERS);return{type:c[0],reward:c[1],x,q:c[2](x),st:'open',n:0}}
+function chalEvent(S,L,e){const c=L.chal;if(!c||c.st!=='open')return;let win=false;
+ if(c.type==='fightwith'&&e.t==='fight'&&(e.a===c.x||e.b===c.x))win=true;
+ if(c.type==='patch2'&&e.t==='patch'&&e.couch&&++c.n>=2)win=true;
+ if(c.type==='walk3'&&e.t==='enter'&&e.couch&&++c.n>=3)win=true;
+ if(c.type==='boothsesh'&&e.t==='couch'&&e.kind==='booth'&&e.mode==='sesh')win=true;
+ if(c.type==='four'&&e.t==='couch'&&L.x.scn&&L.x.scn.couch>=4)win=true;
+ if(win){c.st='won';S.bank.coin+=c.reward;S.bank.hist.unshift({ep:S.ep,q:'CHALLENGE: '+c.q,pick:'done',stake:0,pay:c.reward,st:'won'});L.x.bw++;L.x.bnet+=c.reward;ping('chal',c)}else if(e.t==='end')c.st='expired'}
+M.bet=function(S,id,k,stake){need(S);const L=M.live,m=((L&&L.markets)||[]).concat(S.bank.long).find(x=>x.id===id);if(!m||m.st!=='open'||m.bet)return'closed';stake=Math.floor(stake);if(!(stake>=1)||S.bank.coin<stake)return'broke';
+ const o=m.opts.find(x=>x.k===k);if(!o)return'closed';S.bank.coin-=stake;m.bet={k,stake,odds:o.odds,t:o.t};ping('bet',m);return'ok'};
+M.refill=function(S){need(S);S.bank.coin=Math.max(S.bank.coin,1000);S.bank.refills++;ping('bank')};
+M.markets=S=>{need(S);const L=M.live;return((L&&L.markets)||[]).concat(S.bank.long)};
+M.board=function(S){need(S);const B=S.bank,rows=Object.entries(B.rivals||{}).map(e=>({u:e[0],coin:e[1]}));rows.push({u:'YOU (the couch)',coin:B.coin,me:1});return rows.sort((a,b)=>b.coin-a.coin)};
+
+/* ---------------- the audience ---------------- */
+const FANS=[{u:'@domewatcher',g:'satire',fav:'glenn',tic:' the lid is not temporary.'},{u:'@brickhive',g:'chaos',fav:'brick',tic:' BRO.'},{u:'@june_did_nothing_wrong',g:'character',fav:'june',tic:' filing this.'},{u:'@lakemom1987',g:'heart',fav:'linda',tic:' bless.'},{u:'@goosetruther',g:'gags',fav:'gary',tic:' the goose knows.'},{u:'@mortposting',g:'edgy',fav:'mort',tic:' meat.'},{u:'@patchnotes_enjoyer',g:'experimental',fav:'zeke',tic:' (not a bug)'},{u:'@kevin_the_hot_dog',g:'absurd',fav:'vern',tic:' one star. i loved it.'},{u:'@firsttimewatcher',g:'character',fav:'trish',tic:' is it always like this?'},{u:'@cancel_this_show',g:'edgy',fav:'cache',tic:' i will be watching next week to stay mad.',hater:1}];
+M.FANS=FANS;
+const POST={
+ idea:[(d)=>'"'+d.name+'" '+(d.win?'WORKING is the most unrealistic thing this show has done and I include the lake monster.':'failing is the only stable thing in my life.'),(d)=>d.win?'he won. brick won. I do not know how to feel. I bought a visor.':'they laughed at the lazy river too. and they were right to.'],
+ patch:[(d)=>'the patch that "'+d.note+'" is canon to me now. never fix it.',(d)=>'STOP. FUCKING. WITH. THE GAME. (please never stop)'],
+ pod:[(d)=>nm(d.who)+' on '+d.show+' is the best four minutes this show has done.',(d)=>'every time they do '+d.show+' I learn nothing and feel great.'],
+ sav:[()=>'who is the realtor. WHO IS THE REALTOR. why is he the only one who seems okay.',()=>'the light guy told them to hydrate and I went and got a glass of water. what is this show doing to me.'],
+ fight:[(d)=>nm(d.a)+' vs '+nm(d.b)+' had no reason to go that hard.',(d)=>'the couch made '+nm(d.a)+' and '+nm(d.b)+' fight and honestly? correct.'],
+ callback:[(d)=>'they brought back '+d.np+'!!! the writers remember!!! (there are no writers)',(d)=>'if you did not get the '+d.np+' bit, good. be free.'],
+ job:[(d)=>'what was IN '+nm(d.owner)+"'s house. I need a list. I need a lawyer.",(d)=>'the drain daddies have seen things and gary has said four words about it.']};
+function audience(S,E,L,e){const N=S.net,x=L.x,r=mrng(S,2024),has=k=>x.segs.indexOf(k)>=0?1:0,tot=Math.max(1,E.total);
+ const rep=N.lastSegs.length?x.segs.filter(k=>N.lastSegs.indexOf(k)>=0).length/Math.max(1,x.segs.length):0,samePrem=N.lastPrems.indexOf(x.prem)>=0&&x.prem!=='gen'?1:0;
+ const fat=clamp(rep*.5+samePrem*.4+(x.runner&&(S.gags[E.runner&&E.runner.id]||0)>4?.2:0),0,1),nov=clamp(x.newPairs/6,0,1);
+ const f={absurd:clamp((has('game')+has('sav')+has('idea'))/2.2+nov*.3,0,1),edgy:clamp(E.swears/tot*9+E.m.filth*.08,0,1),character:clamp((has('sesh')+has('feud')+has('ft'))/2.4+x.callbacks*.25+nov*.2,0,1),
+  chaos:clamp(E.m.chaos*.1+x.couch*.05+x.fights*.2,0,1),satire:clamp((has('pod')+has('camp'))/1.6+has('feud')*.2,0,1),gags:clamp((x.runner?.35:0)+x.callbacks*.3+E.bro/tot*1.2,0,1),
+  heart:clamp(E.m.heart*.13+x.aww*.1+has('sav')*.25,0,1),experimental:clamp((x.gen?.35:0)+has('game')*.3+has('sav')*.3+((E.dir||{}).special?.35:0)+nov*.3,0,1)};
+ let rating=0;const sc={};for(const g in GROUPS){sc[g]=clamp(4.2+5.2*f[g]-2.2*fat+(r.next()-.5)*1.2,1,10);rating+=N.groups[g]*sc[g]}
+ /* the crowd drifts toward whoever is being fed */
+ {let t=0;for(const g in GROUPS){N.groups[g]=clamp(N.groups[g]*(1+(sc[g]-6)*.03),.04,.4);t+=N.groups[g]}for(const g in GROUPS)N.groups[g]/=t}
+ N.scores=sc;N.rating=Math.round(rating*10)/10;N.fatigue=Math.round(fat*100);N.ret=Math.round(clamp(N.ret*.5+(52+(rating-5)*9-fat*18)*.5,20,97));
+ N.viewers=Math.max(40,Math.round(N.viewers*(.86+rating/40)+(N.ret-50)+N.cult*.4));N.contro=Math.round(clamp(N.contro*.6+(f.edgy*80+x.fights*8-f.heart*20)*.4,0,100));
+ N.cult=Math.round(clamp(N.cult*.9+((sc.experimental+sc.gags+sc.absurd)/3-5.5)*5,0,100));N.approval=Math.round(clamp(N.approval*.55+((rating-5.8)*30+42-N.contro*.12+(r.next()-.5)*26)*.45,0,100));
+ for(const id in N.pop)N.pop[id]*=.85;for(const id in x.lines)N.pop[id]=(N.pop[id]||0)+x.lines[id]/tot*40+(x.big[id]||0)*2.5;
+ N.eps++;N.hist.push({ep:S.ep,r:N.rating,v:N.viewers});if(N.hist.length>24)N.hist.shift();
+ N.lastSegs=x.segs.slice();N.lastPrems.push(x.prem);if(N.lastPrems.length>3)N.lastPrems.shift();
+ /* the fans */
+ const posts=[],top=e.top,fans=r.shuffle(FANS).slice(0,5),evs=x.evs.slice(),say=(fan,t,kind)=>posts.push({u:fan.u,t:t+(r.chance(.3)?fan.tic:''),k:kind,ep:S.ep});
+ for(const fan of fans){const s=sc[fan.g],kinds=['review'];if(evs.length)kinds.push('event','event');if(S.facts&&S.facts.length)kinds.push('theory');kinds.push('debate');if(!x.lines[fan.fav]||fat>.3)kinds.push('complaint','complaint');kinds.push('predict','request');
+  const k=r.pick(kinds),fav=nm(fan.fav);
+  if(k==='review'){const st=clamp(Math.round(s/2-(fan.hater?1:0)),1,5);say(fan,st+'/5. '+(st>=4?r.pick(['"'+e.title+'" is why I pay for nothing and watch this.','best one in weeks. '+nm(top)+' was unreal.','I laughed so hard my landlord texted.']):st===3?r.pick(['fine. a normal amount of unhinged.','mid, but '+nm(top)+' carried.']):r.pick(['"'+e.title+'" felt like a rerun of a thing they have not done yet.','not enough '+GROUPS[fan.g].toLowerCase()+'. I know what I like.'])),'review')}
+  else if(k==='event'){const ev=evs.splice(r.int(evs.length),1)[0],p=POST[ev.k];if(p)say(fan,r.pick(p)(ev),'post');else say(fan,'what did I just watch.','post')}
+  else if(k==='theory'){const fc=r.pick(S.facts.slice(-8));say(fan,'THEORY: '+nm(fc.who)+' '+fc.d+' because of the hum under the hill. it all connects. I have a corkboard.','theory')}
+  else if(k==='debate'){const o=r.pick(FANS.filter(z=>z!==fan));say(fan,nm(top)+' carried tonight and I will not be taking questions.','debate');posts.push({u:o.u,t:'replying to '+fan.u+': '+nm(top)+' had '+(x.lines[top]||0)+' lines and I counted the jokes. I ran out of fingers at two.',k:'debate',ep:S.ep})}
+  else if(k==='complaint')say(fan,fat>.3?r.pick(['we get it. '+(SEGN[x.segs[0]]||'that bit')+' again. find a new toy.','same plot as last week with different shirts.']):r.pick(['where was '+fav+'?? justice for '+fav+'.',fav+' got '+(x.lines[fan.fav]||0)+' lines tonight. I am writing to the network. I AM the network.']),'complaint')
+  else if(k==='predict')say(fan,r.pick(['calling it now: next week '+fav+' finds out about the game.','prediction: the Mayor loses an election to the goose by episode '+(S.ep+4)+'.','brick lands a winner within three episodes. I have money on it.','the light guy is coming back. he always comes back.']),'predict')
+  else say(fan,r.pick(['petition for a whole episode of just '+fav+' and Gary in the van.','more '+fav+'. that is the note. that is the whole note.',S.arch.length?'bring back "'+r.pick(S.arch).title+'". unfinished business.':'do a holiday one.']),'request')}
+ N.feed=posts.concat(N.feed).slice(0,40);
+ /* money, reach, awards, and the axe */
+ N.budget+=Math.round(10+N.rating*4+N.tier*8);
+ let tier=0;for(let i=0;i<TIERS.length;i++)if(N.viewers>=TIERS[i][0])tier=i;const aw=t=>{if(!N.awards.some(a=>a.t===t)){N.awards.push({ep:S.ep,t});ping('award',t)}};
+ if(tier>N.tier){N.tier=tier;N.home=TIERS[tier][1];N.budget+=100;aw('Picked up by: '+TIERS[tier][1]);addMem(S,{np:'the week the show moved to '+TIERS[tier][1].toLowerCase(),canon:1})}
+ if(N.rating>=8)aw('First episode rated 8 or better');if(N.eps>=10)aw('Ten episodes on the air');if(N.eps>=50)aw('Fifty episodes. Syndication money.');if(N.cult>=50)aw('A cult following');if(N.contro>=70)aw('A strongly worded letter from a parents group');
+ if(N.viewers>=1000)aw('One million viewers (the network counts in thousands and rounds up)');{const pk=Object.keys(N.pop).sort((a,b)=>N.pop[b]-N.pop[a])[0];if(pk&&N.pop[pk]>60)aw('The Golden Goose for Most Popular Resident: '+nm(pk))}
+ N.low=N.approval<36?N.low+1:0;
+ if(N.low>=2&&N.eps>=5){N.low=0;N.cancels++;N.revive=1;N.approval=55;N.viewers=Math.round(N.viewers*.7);N.cult=clamp(N.cult+20,0,100);N.home=r.pick(['a streaming service nobody has heard of','an independent production, paid for by Brick','a rival network that picked it up out of spite','public access again, by popular demand']);
+  aw('Cancelled, then un-cancelled (number '+N.cancels+')');addMem(S,{np:'the time the show got cancelled',canon:1});N.feed.unshift({u:'@cancel_this_show',t:'they cancelled it. I did this. ...wait, why is it back. WHY IS IT BACK.',k:'post',ep:S.ep});ping('cancel',N.home)}
+ return posts}
+M.ORDERS=[['theme',40,'Commission a plot'],['push',30,'More screen time for'],['guest',30,'Book a guest star'],['tone',35,'Lean the comedy'],['len',20,'Episode length'],['home',25,'Feature a location'],['rivalry',35,'Start a rivalry'],['holiday',50,'Holiday special'],['exp',60,'Experimental episode'],['clip',25,'Clip show'],['comeback',45,'Bring back an old storyline']];
+M.order=function(S,k,v){need(S);const N=S.net,def=M.ORDERS.find(o=>o[0]===k);if(!def)return'no';if(k in N.order){N.budget+=def[1];delete N.order[k];ping('order');return'off'}if(N.budget<def[1])return'broke';N.budget-=def[1];N.order[k]=v===undefined?1:v;ping('order');return'ok'};
+/* network orders become circumstances for the engine, never lines */
+M.direct=function(S){need(S);const N=S.net,d={},r=mrng(S,808);
+ if(N.revive){N.revive=0;d.boothOpen=["We were cancelled last week, Nigel.","And yet here we are, Hal, on "+N.home+". Like a rash."];d.card=['PREVIOUSLY CANCELLED','now on '+N.home]}
+ if(!M.opt.net)return d;const o=N.order||{};N.aired=o;N.order={};
+ if(o.theme)d.premise=o.theme;if(o.push)d.push=o.push;if(o.guest)d.guest=o.guest;if(o.tone&&M.TONES[o.tone])d.tone=M.TONES[o.tone][1];if(o.len)d.segs=o.len==='short'?1:5;if(o.home)d.home=o.home;
+ if(o.rivalry){const p=String(o.rivalry).split('|');if(p.length===2){const k=p[0]<p[1]?p[0]+'|'+p[1]:p[1]+'|'+p[0];S.rel[k]=Math.min(S.rel[k]||0,-3)}}
+ if(o.holiday){d.special='holiday';d.titlePre=r.pick(['A Very ','The ','Somebody Ruined '])+r.pick(['Dome Day','Goose Eve',"Wendy's Remembrance Day",'Swear Jar Sunday','Lid Appreciation Night','Patch Day'])+': ';d.card=['A MISTAKE BAY HOLIDAY SPECIAL','the network asked for one'];d.tone=d.tone||M.TONES.heart[1]}
+ if(o.exp){d.special='exp';d.premise='gen';d.segs=Math.max(d.segs||0,4);d.tone=M.TONES.weird[1];d.card=d.card||['AN EXPERIMENTAL EPISODE','nobody approved this']}
+ if(o.clip){const c=r.shuffle(S.arch.filter(a=>a.quote)).slice(0,3).map(a=>({ep:a.ep,title:a.title,who:a.quote.who,quote:a.quote.text}));if(c.length){d.clips=c;d.special=d.special||'clip'}}
+ if(o.comeback){const a=S.arch.find(z=>z.ep===+o.comeback);if(a){if(a.prem&&a.prem!=='gen'&&!d.premise)d.premise=a.prem;d.recall='the whole "'+a.title+'" business'}}
+ return d};
+
+/* ---------------- the event tap ---------------- */
+const newX=()=>({lines:{},big:{},quotes:[],segs:[],notes:[],evs:[],scenes:0,couch:0,fights:0,callbacks:0,aww:0,newPairs:0,scn:null,bw:0,bl:0,bnet:0,runner:null,title:'',prem:'',gen:false,guest:null,posts:null});
+function closeScene(S,E,x){const s=x.scn;if(!s)return;const St=S.stat;St.scn++;if(s.ent)St.ent++;if(!s.big)St.nobig++;if(s.brick){St.bscn++;St.bbro+=E.bro-s.bro0}
+ if(St.scn>400){for(const k of['scn','ent','nobig','bscn','bbro'])St[k]=Math.round(St[k]/2)}x.scn=null}
+M.on=function(S,E,e){need(S);let L=M.live;if(!L||L.E!==E){/* a new episode: anything left unsettled from the last one is refunded */
+  if(L)for(const m of L.markets)if(m.st==='open'&&m.bet)settle(S,null,m,'__void');L=M.live={E,x:newX(),markets:[],chal:null};if(M.opt.bets&&!E.dir.endless&&e.t==='start')L.chal=newChal(S)}
+ const x=L.x;
+ switch(e.t){
+  case'start':if(M.opt.bets){startMarkets(S,E,L);if(!S.bank.rivals){S.bank.rivals={};for(const f of FANS)S.bank.rivals[f.u]=1000}}break;
+  case'title':x.title=e.title;x.prem=e.prem;x.gen=e.gen;break;
+  case'scene':closeScene(S,E,x);break;
+  case'line':x.lines[e.who]=(x.lines[e.who]||0)+1;if(e.sfx==='biglaugh'){x.big[e.who]=(x.big[e.who]||0)+1;if(x.scn)x.scn.big++;if(x.quotes.length<14&&e.text.length<150)x.quotes.push({who:nm(e.who),text:e.text})}else if(e.sfx==='aww')x.aww++;break;
+  case'enter':if(!e.couch&&x.scn)x.scn.ent++;break;
+  case'seg':x.segs.push(e.k);break;
+  case'idea':x.notes.push('Brick pitched "'+e.name+'". It '+(e.win?'worked.':'did not work.'));x.evs.push({k:'idea',name:e.name,win:e.win});addMem(S,{np:'the "'+e.name+'" thing',w:e.win?1.3:1,who:['brick'],canon:e.win&&!((S.town.brick||{}).w>1)});break;
+  case'patch':x.notes.push('Zeke shipped patch 0.'+e.n+' ("'+e.note+'").');x.evs.push({k:'patch',note:e.note});addMem(S,{np:'the patch that "'+e.note+'"',who:['zeke']});break;
+  case'pod':x.notes.push(nm(e.who)+' ended up on '+e.show+'.');x.evs.push({k:'pod',show:e.show,who:e.who});addMem(S,{np:'the time '+nm(e.who)+' went on '+e.show,who:[e.who]});break;
+  case'sav':x.notes.push('A light came down for '+nm(e.who)+'.');x.evs.push({k:'sav',who:e.who});addMem(S,{np:e.first?'the guy in the light':'the light coming back for '+nm(e.who),canon:e.first,w:.8});break;
+  case'job':x.notes.push('The Drain Daddies did '+nm(e.owner)+"'s house.");x.evs.push({k:'job',owner:e.owner});addMem(S,{np:'what they found in '+nm(e.owner)+"'s bathroom",w:.8,who:[e.owner]});break;
+  case'fight':x.fights++;x.notes.push('The couch started a fight between '+nm(e.a)+' and '+nm(e.b)+'.');x.evs.push({k:'fight',a:e.a,b:e.b});addMem(S,{np:'the fight between '+nm(e.a)+' and '+nm(e.b),w:.9,who:[e.a,e.b]});break;
+  case'couch':x.couch++;if(x.scn)x.scn.couch++;break;
+  case'runner':if(e.i===0)x.runner=e.name;break;
+  case'callback':x.callbacks++;x.notes.push('Somebody brought up '+e.np+'.');x.evs.push({k:'callback',np:e.np});break;
+  case'guest':x.guest=e.id;break;
+  case'trigger':x.notes.push({grudge:'Bad blood boiled over.',bromance:'Two of them got suspiciously nice.',rumors:'There was an intervention.',recall:'The Mayor faced a recall.',statue:'The Mayor ordered a statue of himself.',jar:'The town met about the swear jar.'}[e.id]||'Something came due.');break}
+ if(M.opt.bets){
+  if(e.t==='couch'){const tg=VOID[e.kind]||['big','bro'];for(const m of L.markets)if(m.st==='open'&&m.tags.some(t=>tg.indexOf(t)>=0))settle(S,L,m,'__void')}
+  for(const m of L.markets)if(m.st==='open'){const k=resolve(m,e,S,E);if(k!==undefined)settle(S,L,m,k)}
+  chalEvent(S,L,e);
+  if(e.t==='scene')sceneMarkets(S,E,L,e);
+  else if(e.t==='title')titleMarkets(S,E,L,e);
+  else if(e.t==='seg'&&e.k==='idea')open(L,mk({q:"Brick's idea: will it actually work?",dur:'now',type:'ideawin',opts:yn(.3,'It works','It fails')}));
+  if(L.markets.length>30)L.markets=L.markets.filter(m=>m.st==='open').concat(L.markets.filter(m=>m.st!=='open').slice(-14))}
+ if(e.t==='scene'){x.scn={big:0,ent:0,couch:0,bro0:e.bro,brick:e.on.indexOf('brick')>=0};x.scenes++;const on=e.on.filter(id=>LE.TALKERS.indexOf(id)>=0);for(let i=0;i<on.length;i++)for(let j=i+1;j<on.length;j++){const k=on[i]<on[j]?on[i]+'|'+on[j]:on[j]+'|'+on[i];if(!S.net.pairs[k]){S.net.pairs[k]=1;x.newPairs++}}}
+ if(e.t==='end')endEpisode(S,E,L,e);
+ ping('ev',e)};
+function endEpisode(S,E,L,e){const x=L.x,St=S.stat,B=S.bank;closeScene(S,E,x);
+ for(const id in x.lines)St.lines[id]=(St.lines[id]||0)+x.lines[id];for(const id in x.big)St.big[id]=(St.big[id]||0)+x.big[id];St.share.push(e.share);if(St.share.length>12)St.share.shift();St.eps++;
+ {const R0=E.roles,k=e.top===R0.lead?'lead':e.top===R0.foil?'foil':e.top==='brick'?'brick':'other';St.top[k]++}if(e.appr1>e.appr0)St.up++;else if(e.appr1<e.appr0)St.down++;
+ if(M.opt.bets){for(const m of L.markets)if(m.st==='open')settle(S,L,m,'__exp');
+  for(const m of B.long)if(m.st==='open'){const k=longResolve(m,S);if(k!==undefined)settle(S,L,m,k)}B.long=B.long.filter(m=>m.st==='open').concat(B.long.filter(m=>m.st!=='open').slice(-4));
+  if(B.long.filter(m=>m.st==='open').length<2)newLong(S);
+  const r=mrng(S,6006);for(const u in B.rivals){B.rivals[u]=Math.round(B.rivals[u]+(r.next()-.47)*520);if(B.rivals[u]<50)B.rivals[u]=500}}
+ fadeMem(S);addMem(S,{np:'the whole "'+e.title+'" business',w:.75,who:[E.roles.lead]});
+ if(M.opt.net)x.posts=audience(S,E,L,e);
+ /* the archive */
+ const logs=S.log.filter(l=>l.ep===S.ep).map(l=>l.t),cast=Object.keys(x.lines).sort((a,b)=>x.lines[b]-x.lines[a]).slice(0,4).map(nm),r2=mrng(S,4004),N=S.net;
+ const a={ep:S.ep,title:e.title,prem:e.prem,sum:logs.length?logs.slice(-2).join(' '):'The town talked. Nobody learned anything.',cast,guest:e.guest?nm(e.guest):'',events:x.notes.slice(0,7),quote:x.quotes.length?r2.pick(x.quotes):null,runner:x.runner||'',share:e.share,
+  bets:M.opt.bets&&(x.bw+x.bl)?{w:x.bw,l:x.bl,net:x.bnet}:null,aud:M.opt.net?{rating:N.rating,viewers:N.viewers,posts:(x.posts||[]).slice(0,3)}:null,order:M.opt.net&&N.aired&&Object.keys(N.aired).length?Object.keys(N.aired):null};
+ a.star=!!(e.share>=(S.best||0)||(a.aud&&a.aud.rating>=8)||x.evs.some(v=>v.k==='idea'&&v.win)||x.evs.some(v=>v.k==='sav'&&S.town.sav===1));
+ S.arch.push(a);while(S.arch.length>40){const o=S.arch.shift();S.archOld.n++;if(!S.archOld.best||o.share>S.archOld.best.share)S.archOld.best={ep:o.ep,title:o.title,share:o.share}}
+ L.last=a}
+M.report=function(S){const L=M.live;return L&&L.last?{arch:L.last,bets:M.opt.bets,net:M.opt.net}:null};
+})();

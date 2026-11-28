@@ -69,6 +69,26 @@ input[type=text]{font:inherit;color:var(--ink);background:var(--room);border:2px
 #castGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:10px}
 .cc{cursor:pointer;display:flex;gap:10px;align-items:center;background:var(--panel);border-radius:10px;padding:8px;min-width:0}.cc canvas{border-radius:8px;flex:none;width:72px;height:72px}.cc div{display:grid;gap:2px;min-width:0}.cc small{color:var(--dim);font-size:.72rem}.cc i{color:var(--teal);font-size:.72rem}
 @media (prefers-reduced-motion:reduce){#chTime{transition:none}}
+/* the remote: optional systems, in a drawer beside the show */
+#remote{position:fixed;z-index:8;top:0;right:0;bottom:0;width:min(420px,100vw);background:var(--panel);border-left:3px solid var(--line);display:flex;flex-direction:column;box-shadow:-18px 0 40px rgba(0,0,0,.45);padding-bottom:env(safe-area-inset-bottom,0px)}
+#rmHead{display:flex;gap:8px;align-items:flex-start;padding:10px 12px;border-bottom:2px solid var(--line)}#rmTabs{flex:1}#rmTabs button{font-family:var(--disp);font-size:.68rem;letter-spacing:.04em;padding:.5em .7em}
+#rmBody{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:10px;font-size:.93rem}#rmBody p{margin:0}#rmBody .dimp,#crMeta .dimp{color:var(--dim);font-size:.85rem}
+@media (min-width:1280px){body.rm{padding-right:436px}}
+@media (max-width:899px),(max-aspect-ratio:5/4){#remote{top:auto;left:0;width:100%;height:62vh;border-left:0;border-top:3px solid var(--line);box-shadow:0 -18px 40px rgba(0,0,0,.5)}}
+.bank{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.bank>div{background:var(--room);border-radius:8px;padding:8px 10px;display:grid;gap:2px;min-width:0}.bank small,.met dt{color:var(--dim);font-size:.7rem;letter-spacing:.06em}.bank b{font-family:var(--disp);font-size:1rem;color:var(--gold);overflow-wrap:anywhere}
+.stk{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.stk button{padding:.35em .7em}.stk button.on,#rmTabs button.on{background:var(--gold);border-color:var(--gold);color:#221606;font-weight:700}
+.mk{border:2px solid var(--line);border-radius:10px;padding:10px;display:grid;gap:6px;background:var(--room)}.mk.won{border-color:var(--teal)}.mk.lost{border-color:var(--hot)}.mk.void,.mk.expired,.mk.closed{opacity:.7}.mk.chal{border-color:var(--gold);border-style:dashed}
+.mkTop{display:flex;justify-content:space-between;gap:8px;font-family:var(--disp);font-size:.62rem;letter-spacing:.08em}.mkTop .tag{color:var(--teal)}.mkTop .res{color:var(--gold)}.mkQ{font-weight:700}.mkO{display:flex;flex-wrap:wrap;gap:6px}.mkO button{flex:1 1 auto;padding:.45em .6em;text-align:left}.mkO b{color:var(--gold);float:right;margin-left:.6em}.mkB{color:var(--dim);font-size:.88rem}.up{color:var(--teal)}.dn{color:var(--hot)}
+#rmBody details{border-top:1px solid var(--line);padding-top:8px}#rmBody summary{cursor:pointer;font-weight:700}.lb,.hist{margin:6px 0 0;padding-left:1.4em;display:grid;gap:3px}.lb b{float:right;color:var(--gold)}.lb .me{color:var(--teal);font-weight:700}.hist .won{color:var(--teal)}.hist .lost{color:var(--hot)}.hist span{font-family:var(--disp);font-size:.6rem;margin-right:.4em}
+.met{display:grid;gap:6px;margin:0}.met>div{display:grid;grid-template-columns:minmax(0,11em) 1fr;gap:8px;align-items:center}.met dd{margin:0;display:flex;gap:8px;align-items:center}.met dd b{font-size:.8rem;white-space:nowrap}.bar{flex:1;height:8px;background:var(--room);border-radius:4px;overflow:hidden}.bar i{display:block;height:100%}
+.home{font-family:var(--disp);color:var(--gold)}.orders{display:grid;gap:6px}.ord{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr) auto;gap:6px;align-items:center}.ord.on{color:var(--gold)}.ord select{font:inherit;color:var(--ink);background:var(--room);border:2px solid var(--line);border-radius:8px;padding:.35em;min-width:0;width:100%}.ord button{padding:.35em .7em;min-width:4.6em}.ord button:disabled{opacity:.4;cursor:not-allowed}
+.post{background:var(--room);border-radius:10px;padding:8px 10px}.post b{color:var(--teal)}.post small{color:var(--dim)}.post p{margin:.2em 0 0}.post.complaint b{color:var(--hot)}.post.theory b{color:var(--gold)}.feed{display:grid;gap:8px}
+.epi p{margin:.5em 0 0!important}.epi ul{margin:.5em 0 0;padding-left:1.2em}.epi blockquote{margin:.6em 0 0;padding:.4em .7em;border-left:3px solid var(--gold);font-family:var(--mono)}.epi .post{margin-top:6px}.star{color:var(--gold)}.epi small{color:var(--dim)}
+.ways{margin:0;display:grid;gap:4px}.ways dt{font-weight:700;color:var(--gold);margin-top:6px}.ways dd{margin:0;color:var(--dim)}
+#tick{position:absolute;z-index:4;left:10px;top:10px;max-width:54%;text-align:left;font-size:.8rem;padding:.4em .7em;background:rgba(20,14,30,.9);border-color:var(--gold);color:var(--ink);border-radius:999px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#crMeta{display:grid;gap:8px;max-width:60ch}#crMeta p{margin:0}
+/* clean view: nothing but the screen */
+body.clean #script,body.clean #acts,body.clean #bar>*:not(#btnClean),body.clean #tick{display:none!important}body.clean #show{grid-template-columns:minmax(0,1fr)!important;height:auto!important;max-width:min(1500px,calc((100vh - 70px)*16/9))}body.clean #bar{justify-content:flex-end;opacity:.45}body.clean #bar:hover,body.clean #bar:focus-within{opacity:1}
 </style>
 
 <section id="menu">
@@ -83,6 +103,8 @@ input[type=text]{font:inherit;color:var(--ink);background:var(--room);border:2px
  </div>
  <div class="set"><label>Studio audience<div class="seg"><button data-crowd="light" id="cLight">Big laughs only</button><button data-crowd="full" id="cFull">Full laugh track</button><button data-crowd="off" id="cOff">No audience</button></div></label>
   <label>Music<div class="seg"><button data-music="on" id="mOn">On</button><button data-music="off" id="mOff">Off</button></div></label></div>
+ <div class="set"><label>Ways to play <small>All optional, and you can change them mid-season. With everything off it is simply the show.</small><span id="waysTog"></span></label>
+  <div class="row"><button id="btnGuide" hidden>Episode guide</button><button id="btnNet" hidden>The network</button></div></div>
  <p class="how" id="sizeNote"></p>
  <p class="how">Endless channel has no plot and no credits: the town just keeps talking, scene after scene, and you poke it with the buttons. During the show: tap the screen or press Space to move a line along. Hit Laugh or Boo any time (L and B on a keyboard). Boo, and whoever is talking answers you. Choices use 1, 2, 3, or 0 to let the algorithm write it. The teal buttons under the screen change the scene while it is happening: start a fight, make someone confess, send somebody in, or just keep it going.</p>
 </section>
@@ -90,6 +112,7 @@ input[type=text]{font:inherit;color:var(--ink);background:var(--room);border:2px
 <section id="show" hidden>
  <div id="stageWrap">
   <canvas id="stage" aria-label="The stage"></canvas>
+  <button id="tick" hidden></button>
   <div id="cap" hidden><span class="row"><span id="capName"></span><span id="capTag"></span></span><span id="capText"></span></div>
   <div id="booth" hidden><span id="boothTag">THE BOOTH</span><span id="boothName"></span><span id="boothText"></span></div>
   <div id="card" class="card" hidden><div id="cardTitle"></div><div id="cardSub"></div></div>
@@ -97,7 +120,7 @@ input[type=text]{font:inherit;color:var(--ink);background:var(--room);border:2px
  </div>
  <div id="script" aria-live="off"></div>
  <div id="acts" aria-label="Couch actions"></div>
- <div id="bar"><button class="aud" id="btnLaugh">Laugh</button><button class="aud" id="btnBoo">Boo</button><span class="sp"></span><button id="btnPause">Pause</button><button id="btnSpeed">Speed 1x</button><button id="btnSound">Sound on</button><button id="btnQuit">Menu</button></div>
+ <div id="bar"><button class="aud" id="btnLaugh">Laugh</button><button class="aud" id="btnBoo">Boo</button><span class="sp"></span><button id="btnPause">Pause</button><button id="btnSpeed">Speed 1x</button><button id="btnSound">Sound on</button><button id="btnClean">Clean view</button><button id="btnRemote">Remote</button><button id="btnQuit">Menu</button></div>
 </section>
 
 <section id="credits" hidden>
@@ -108,6 +131,7 @@ input[type=text]{font:inherit;color:var(--ink);background:var(--room);border:2px
  <dl id="crStats"></dl>
  <div><div class="kicker">WHAT THE COUCH WROTE</div><ol id="crChoices"></ol></div>
  <p id="crTease"></p>
+ <div id="crMeta" hidden></div>
  <div class="row"><button class="big" id="btnNext">Next episode</button><button class="big alt" id="btnCopy">Copy the script</button><button class="big alt" id="btnMenu">Menu</button></div>
  <textarea id="copyBox" hidden readonly></textarea>
 </section>
@@ -123,6 +147,7 @@ input[type=text]{font:inherit;color:var(--ink);background:var(--room);border:2px
  <div id="castGrid"></div>
 </section>
 
+<aside id="remote" hidden aria-label="The remote"><div id="rmHead"><div class="seg" id="rmTabs"></div><button id="rmClose">Close</button></div><div id="rmBody"></div></aside>
 <script>
 /*@include cast.js*/
 /*@include guests.js*/
@@ -136,8 +161,10 @@ input[type=text]{font:inherit;color:var(--ink);background:var(--room);border:2px
 /*@include acts.js*/
 /*@include deep.js*/
 /*@include feed.js*/
+/*@include meta.js*/
 /*@include engine.js*/
 /*@include stage.js*/
 /*@include audio.js*/
+/*@include metaui.js*/
 /*@include main.js*/
 </script>
