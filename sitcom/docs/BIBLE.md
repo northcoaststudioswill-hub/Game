@@ -344,3 +344,11 @@ Who is who from Grok Fable Astra: **Kyron Strains** is the Byron character, **Bo
 - These three are cast more often (`LE.RARE`), and the podcast slot comes up more (`LE.SEGW.pod`).
 - **ICE CREAM RUN** (`LE.SEGX.scoop`). June and Zeke's weekly ice cream turns into a mission (8 in `SC_MISSION`). Two interruptions are pulled from three kinds: Brick appearing from nowhere with the rig, Brick pitching a business idea, and Zeke using a quiet stretch to bring June round to his and the Mayor's side. `S.town.junepct` tracks how converted she is; it creeps up a point at a time and is capped below half.
 - **JUNE HAS HAD ENOUGH** (`LE.SEGX.crashout`). June is sweet and composed, tries twice to be nice to a rude stranger (bad drivers, customer service, passers-by, a customer; 8 in `CR`), puts her purse down, and goes off. Then she is the nicest person in town again. Strangers are never seen; the narrator carries them.
+
+## More lines (pass 35)
+
+- Every pool for all twelve regulars is deeper (about 500 new lines): greetings, yes/no, reactions, panics, exits, asides, takes, confessionals, dark lines, brags, a second rant each, burns.
+- About 75 new two-person exchanges across 50 pairings, mostly the ones that only had one. Exchanges can now run three or four lines (speakers alternate), not just call and answer.
+- 30 new episode goals, three per character.
+- The newest segments got more options: 5 more numbers for Kyron to question, 3 more ice cream missions, more orders, interruptions, conversion attempts and endings, and 4 more crash-outs.
+- Vern no longer has two of Bobby Ratchet's greetings (left over from before Bobby was his own character).

@@ -64,7 +64,7 @@ LE.startEpisode=function(S,opts){
  function*action(text){let sfx=null;const m=text.match(/\s\^(\^|o|a)?$/);if(m){sfx=m[1]==='^'?'biglaugh':m[1]==='o'?'gasp':m[1]==='a'?'aww':'laugh';text=text.slice(0,m.index)}text=fill(text);{const sub=subjects(text);if(sub.length)for(const w of LE.ACT_WORDS||[])if(w[0].test(text)){if(E.justDid!==sub[0]+w[1])yield{t:'do',who:sub[0],kind:w[1],to:sub[1]||null,prop:w[2]||null,bg:true};break}E.justDid=null}
   E.script.push({k:'action',text});yield{t:'action',text,sfx}}
  function*pair(a,b){const ex=LE.PAIR[a+'>'+b];
-  if(ex&&!C[a].guest){const p=fresh('pair.'+a+'>'+b,ex);yield*say(a,p[0]);yield*say(b,p[1]+' ^')}
+  if(ex&&!C[a].guest){const p=fresh('pair.'+a+'>'+b,ex);for(let i=0;i<p.length;i++)yield*say(i%2?b:a,p[i]+(i===p.length-1?' ^':''))}
   else{yield*say(a,C[a].guest?pool(a,'hi'):pool(a,'burn',b));yield*say(b,(C[a].guest?pool(b,'burn',a):pool(b,'huh'))+' ^')}}
  function*run(list,o){o=o||{};for(const raw of list){
    while(E.q.length)yield*interrupt(E.q.shift());
