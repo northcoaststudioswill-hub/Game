@@ -272,7 +272,9 @@ Mort and Brick at the corner table of The Gutter with a list. They go through th
 
 - **THE DEPARTMENT OF EXPLAINING.** Zeke, deep in it: a basement, nine screens, a binder labelled EXPLAINING, four hundred replies. People bring him the Dome, the hearing, the weekly elections, the cigars, the Wendy's parking lot; he has a talking point for each ("Every town has the right to a lid"). Brick tells him he is deep in the hasbara. Then he slips, hears himself, and takes it back. The joke is the spin: what gets satirized is a messaging operation and the man running it.
 - **A VERY MISTAKE BAY HANUKKAH.** Everybody comes to June and Zeke's. Gifts at the door, the latke argument (applesauce or sour cream; Mort settles it: both), Brick running a book on the dreidel with chocolate coins, Saphhy in the good mood, sometimes Sav through the ceiling with his mother's kugel, and the candles. Mort was there the first time and told them the oil would not last the night; it is the only time he has been wrong about how long something would take. The network's "holiday special" order now commissions this.
-- Both run without interruptions, and Brick's J habit is switched off inside them.
+- Revised the same day: nothing is switched off in either. The Hanukkah special keeps the show's full voice (Brick's J greeting, the ham, Mort swearing at the candles, the latke war, Trish parking on the porch, the Mayor's speech, Zeke's binder under the table) and the usual interruptions can land in it. It is built from a pool of seventeen beats and pulls five to seven a time, so no two are the same and no beat is guaranteed.
+- **Triston** also wanders through scenes now: always sniffing ("allergies"), always looking for a bag ("it's a friend's"), always just back from a tour or a music video with somebody famous he cannot name, and always telling the story. Twelfth year running. Nobody wants to hear it.
+- **Zeke and Brick are best friends**, whatever they call each other. Their relationship score is floored at +2, and there are lines where each admits it to the camera and never to the other.
 
 ## Triston, the pill, and Brick's wife (Nov 28)
 
