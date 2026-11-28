@@ -203,6 +203,14 @@ In `src/extra.js`.
 - **June lets a J slip** now and then, at Zeke, Mort or the Mayor, and is mortified.
 - Five more topics (the outside, the checkpoint, the garden, the cellar, the game show): 45 in all.
 
+## The Mayor speaks, the leak, and the worst house calls (Nov 28)
+
+In `src/extra.js`.
+
+- **A MESSAGE FROM YOUR MAYOR.** Press conferences: an opening statement from behind two podiums, an announcement, two questions from residents and two dodges, then he leaves by the door marked SAFE.
+- **The leak.** When Brick pitches an idea, Zeke is often caught recording it on his phone "for the campaign". At the next press conference the Mayor announces that idea as his own; Brick storms in, and Zeke looks at his shoes. Counted on the town page.
+- **THE WORST HOUSE CALL.** A second kind of plumbing job where everything goes wrong three times, each worse than the last, at the home of a large, foul, closely related family. Brick supervises and talks fights, bets and strategy. The family comes out with a rake; Gary takes off his cap and fights all of them; then they pay, in cash, in a coffee can, and the money is always good.
+
 ## Character layers
 
 Each regular is now several codex characters folded into one, so they have more to draw on. `src/layers.js` holds the added lines.
