@@ -264,6 +264,10 @@ Separate from the one-scene joke ideas (BRICK HAS AN IDEA), this is a storyline 
 
 Once a venture is open it comes back most weeks until it ends, so an arc runs about five to eight episodes. Eight ventures. The town page shows the current one, its stage and cash, and the all-time sold and closed record. Predictions has a market on whether it moves forward tonight.
 
+## Haters' Hour (Nov 28)
+
+Mort and Brick at the corner table of The Gutter with a list. They go through three names (anyone in town, the baby, the Dome, Sav, or the couch itself), each hating them in his own voice, and agree on every one. Then Brick calls Mort a J, and that is the one thing they will never agree on. Four endings, including the one where each admits Zeke is on his list "on the back, in pencil". It nudges their relationship up each time.
+
 ## Character layers
 
 Each regular is now several codex characters folded into one, so they have more to draw on. `src/layers.js` holds the added lines.
