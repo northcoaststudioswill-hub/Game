@@ -27,7 +27,7 @@ Every person has a new name and a new look. The voice and the jokes are the ones
 | **Vern** | Gas Guy (cut from Knockout) | "Two stars", "Would not recommend", "Air is free" | Name, look, now the Gas-N-Go clerk |
 | **Desmond** | Corbin | One question, every single time | The question ("You gonna finish that?"), the name, the look. Nothing of the real person is left |
 | **Volt** | NEXX | Content, goji wraps, hoodies, does not walk anywhere, four hundred unread | Name, look |
-| **Linda** | Bessie | The lake monster, very old, Brick named her | The loosest adaptation: she is a divorced lake monster in pearls and a kiddie pool. Tell me if you want her closer to Bessie ("only ever wanted to say hello") |
+| **Kael Brennick** | Kael Brennick (Sootborn) | Narrates everything, counts everything, "I'm early. You're high.", "Somebody has to fix the valves." | Nothing but the setting: he is the grim hero of a tragic RPG living in a sitcom. Was the guest "Rhett"; now a recurring regular under his own name. Replaced Linda the lake monster (Bessie), who was cut along with her two plots |
 
 ### Guest stars (each has a scene of their own, and crashes act three)
 

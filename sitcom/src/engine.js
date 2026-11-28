@@ -41,7 +41,7 @@ LE.startEpisode=function(S,opts){
  function who(tok){if(E.roles[tok])return E.roles[tok];if(C[tok])return tok;throw new Error('unknown speaker '+tok)}
  function pool(id,p,target){if(p==='burn'&&target){ev('burn',{from:id,to:target});if(id!=='zeke'&&LE.ZDEF&&LE.ZDEF[target]&&E.stage.indexOf('zeke')>=0)E.zdef=target}const to=target&&LE.TO&&LE.TO[id+'>'+target]&&LE.TO[id+'>'+target][p];if(to&&R.chance(.7))return fresh(id+'>'+target+'.'+p,to).replace(/\{T\}/g,name(target));const c=C[id],arr=c[p]&&c[p].length?c[p]:c.huh;return fresh(id+'.'+p,arr).replace(/\{T\}/g,target?name(target):'you')}
  function castRole(spec,taken){let from=(spec.from||REG).filter(x=>taken.indexOf(x)<0);if(!from.length)from=REG.filter(x=>taken.indexOf(x)<0);
-  return R.weighted(from,x=>(DIR.push===x?5:1)*((spec.like||[]).indexOf(x)>=0?3:1)/(1+(S.apps[x]||0)*.35))}
+  return R.weighted(from,x=>(DIR.push===x?5:(LE.RARE&&LE.RARE[x])||1)*((spec.like||[]).indexOf(x)>=0?3:1)/(1+(S.apps[x]||0)*.35))}
 
  function*say(id,text,o){o=o||{};let sfx=null;const m=text.match(/\s\^(\^|o|a)?$/);
   if(m){sfx=m[1]==='^'?'biglaugh':m[1]==='o'?'gasp':m[1]==='a'?'aww':'laugh';text=text.slice(0,m.index)}
@@ -66,6 +66,9 @@ LE.startEpisode=function(S,opts){
    while(E.q.length)yield*interrupt(E.q.shift());
    if(!o.noRiff&&(E.since||0)>=(E.nextRiff||(E.nextRiff=9+R.int(5)))&&E.stage.length){E.since=0;E.nextRiff=9+R.int(6);const B=LE.BOOTH,p=fresh('riff',B.riff),two=R.chance(.7);E.script.push({k:'booth',text:'HAL (V.O.): '+p[0]});if(two)E.script.push({k:'booth',text:'NIGEL (V.O.): '+p[1]});
     yield{t:'booth',quick:true,lines:two?[{name:B.a.name,col:B.a.col,text:p[0],v:B.a},{name:B.b.name,col:B.b.col,text:p[1],v:B.b}]:[{name:B.b.name,col:B.b.col,text:p[1],v:B.b}]}}
+   /* Kael Brennick turns up, narrating, every so often */
+   if(LE.KENTER&&!o.noK&&E.set!=='ft'&&E.mode!=='sav'&&E.stage.length>=2&&E.stage.indexOf('rhett')<0&&(E.kk=(E.kk||0)+1)>=(E.kn||(E.kn=40+R.int(40)))&&E.lastSfx){E.kk=0;E.kn=70+R.int(60);const o1=E.last&&E.stage.indexOf(E.last)>=0&&!C[E.last].silent?E.last:E.stage.find(x=>!C[x].silent);
+    E.stage.push('rhett');ev('enter',{who:'rhett'});yield{t:'enter',who:'rhett',name:name('rhett')};yield*action(fresh('kenter',LE.KENTER).slice(1));yield*say('rhett',fresh('knarr',LE.KNARR)+' ^');if(o1&&LE.KSTOP[o1])yield*say(o1,fresh('kstop.'+o1,LE.KSTOP[o1])+' ^^');else if(o1)yield*say(o1,'Is he... narrating? ^^')}
    /* Zeke loses the thread: after a laugh, every so often, if he is in the room */
    if(LE.ZDIS&&E.set!=='ft'&&E.mode!=='sav'&&E.stage.indexOf('zeke')>=0&&(E.zk=(E.zk||0)+1)>=(E.zn||(E.zn=10+R.int(7)))&&E.lastSfx&&E.last&&E.last!=='zeke'){E.zk=0;E.zn=11+R.int(8);const o1=E.last,dog=R.chance(.5);
     if(dog&&E.stage.indexOf('beef')<0){E.stage.push('beef');ev('enter',{who:'beef'});yield{t:'enter',who:'beef',name:name('beef')};yield*action('BEEF waddles in. ZEKE stops hearing words.')}
@@ -146,7 +149,7 @@ LE.startEpisode=function(S,opts){
  /* a scene made of nothing but generated conversation */
  function*freeScene(ids,opt){opt=opt||{};const set=opt.set||R.pick(LE.Improv.sets);E.roles.lead=ids[0];E.roles.foil=ids[1];E.roles.mark=ids[2]||ids[0];
   yield*scene({set,on:ids,do:LE.Improv.chain(ctx,ids,x=>x,{n:opt.n||(9+R.int(6)),topic:opt.topic,first:opt.first})},{})}
- function pickCast(n){const out=[];const pool=LE.TALKERS.slice();while(out.length<n&&pool.length){const id=R.weighted(pool,x=>(DIR.push===x?4:1)/(1+(E.lines[x]||0)*.15));out.push(id);pool.splice(pool.indexOf(id),1)}
+ function pickCast(n){const out=[];const pool=LE.TALKERS.slice();while(out.length<n&&pool.length){const id=R.weighted(pool,x=>(DIR.push===x?4:(LE.RARE&&LE.RARE[x])||1)/(1+(E.lines[x]||0)*.15));out.push(id);pool.splice(pool.indexOf(id),1)}
   if(n>=3&&R.chance(.4)){const g=R.pick(LE.GUEST_IDS.filter(x=>!C[x].silent));out[out.length-1]=g}return out}
  function*headlines(){const T2=S.town,st={dome:1461+S.ep*7,approval:T2.approval,jar:T2.jar.toLocaleString('en-US'),buy:R.pick(LE.JARBUYS),hum:9+S.ep*3,elec:2+R.int(5)};let pl=[LE.NEWS[0],LE.NEWS[1],LE.NEWS[3],LE.NEWS[4],LE.NEWS[7]];if(T2.jar)pl.push(LE.NEWS[2]);
   if(T2.houses.length){st.house=T2.houses[T2.houses.length-1].toUpperCase();pl.push(LE.NEWS[8])}const hl=R.shuffle(pl).slice(0,2).map(x=>x.replace(/\{(\w+)\}/g,(m,k)=>st[k]));
