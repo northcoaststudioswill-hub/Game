@@ -252,6 +252,18 @@ Six more recurring scene types, in `src/extra.js`:
 
 Plus more Dome incidents, garden plants, Brick ideas, patches, feuds, seshes, calls, cold opens, cutaways, tags and one-liners, and four more topics. 55 topics now.
 
+## Brick's Business Ideas (Nov 28)
+
+Separate from the one-scene joke ideas (BRICK HAS AN IDEA), this is a storyline that carries across episodes, with money in it. One venture at a time, kept in `S.town.biz`, moving a stage each time the segment runs:
+
+1. **The pitch.** He asks a regular for half the startup money. They invest or they don't.
+2. **Launch day.** Units sold, money in, money out. Gary reads the numbers.
+3. **The numbers.** Up or down, depending on how it has gone so far. Mort may offer a loan, the Mayor a tax, or Zeke may be recording.
+4. **The crisis.** The venture's built-in flaw arrives. Gary can fix it, or he can't.
+5. **The exit.** If it is healthy and ahead of what was put in, somebody buys it and the investors get paid (and like Brick more). If not, it closes, he folds the banner, and the investors are out their money (and like him less).
+
+Once a venture is open it comes back most weeks until it ends, so an arc runs about five to eight episodes. Eight ventures. The town page shows the current one, its stage and cash, and the all-time sold and closed record. Predictions has a market on whether it moves forward tonight.
+
 ## Character layers
 
 Each regular is now several codex characters folded into one, so they have more to draw on. `src/layers.js` holds the added lines.
