@@ -20,6 +20,8 @@ const hash=s=>{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h
 
 LE.createSeason=function(seed){return{v:1,seed:seed>>>0,ep:0,rel:{},flags:{},log:[],used:{},lastPrem:[],lastGuests:[],apps:{},best:0}};
 const relKey=(a,b)=>a<b?a+'|'+b:b+'|'+a;
+/* scenes where nobody wanders in or cuts across: somebody is telling a story */
+const QUIET={sav:1,exile:1,timeline:1};
 
 LE.startEpisode=function(S,opts){
  opts=opts||{};S.ep++;S.gags=S.gags||{};for(const l of S.log)l.t=l.t.replace(/^log /,'');S.town=S.town||{approval:50,jar:0};S.segs=S.segs||{};S.town.houses=S.town.houses||[];
@@ -69,21 +71,21 @@ LE.startEpisode=function(S,opts){
    if(!o.noRiff&&(E.since||0)>=(E.nextRiff||(E.nextRiff=9+R.int(5)))&&E.stage.length){E.since=0;E.nextRiff=9+R.int(6);const B=LE.BOOTH,p=fresh('riff',B.riff),two=R.chance(.7);E.script.push({k:'booth',text:'HAL (V.O.): '+p[0]});if(two)E.script.push({k:'booth',text:'NIGEL (V.O.): '+p[1]});
     yield{t:'booth',quick:true,lines:two?[{name:B.a.name,col:B.a.col,text:p[0],v:B.a},{name:B.b.name,col:B.b.col,text:p[1],v:B.b}]:[{name:B.b.name,col:B.b.col,text:p[1],v:B.b}]}}
    /* Brick calls Zeke, wherever Zeke is: it's time */
-   if(LE.BCALL&&!o.noK&&E.set!=='ft'&&E.mode!=='sav'&&E.mode!=='sesh'&&E.stage.indexOf('zeke')>=0&&E.stage.indexOf('brick')<0&&(E.bk=(E.bk||0)+1)>=(E.bn||(E.bn=18+R.int(16)))&&E.lastSfx){E.bk=0;E.bn=45+R.int(40);const B=LE.BCALL,yes=R.chance(.4);yield*action(fresh('bring',B.ring).slice(1));yield*phone('brick',fresh('bcall',B.call));yield*say('zeke',fresh(yes?'bzyes':'bzno',yes?B.zyes:B.zno));yield*phone('brick',fresh(yes?'bgood':'blate',yes?B.good:B.late)+' ^^');if(!yes)E.jcursed=1;E.wantSesh=1;ev('bcall',{yes})}
+   if(LE.BCALL&&!o.noK&&E.set!=='ft'&&!QUIET[E.mode]&&E.mode!=='sesh'&&E.stage.indexOf('zeke')>=0&&E.stage.indexOf('brick')<0&&(E.bk=(E.bk||0)+1)>=(E.bn||(E.bn=18+R.int(16)))&&E.lastSfx){E.bk=0;E.bn=45+R.int(40);const B=LE.BCALL,yes=R.chance(.4);yield*action(fresh('bring',B.ring).slice(1));yield*phone('brick',fresh('bcall',B.call));yield*say('zeke',fresh(yes?'bzyes':'bzno',yes?B.zyes:B.zno));yield*phone('brick',fresh(yes?'bgood':'blate',yes?B.good:B.late)+' ^^');if(!yes)E.jcursed=1;E.wantSesh=1;ev('bcall',{yes})}
    /* Kael Brennick turns up, narrating, every so often */
-   if(LE.KENTER&&!o.noK&&E.set!=='ft'&&E.mode!=='sav'&&E.stage.length>=2&&E.stage.indexOf('rhett')<0&&(E.kk=(E.kk||0)+1)>=(E.kn||(E.kn=40+R.int(40)))&&E.lastSfx){E.kk=0;E.kn=70+R.int(60);const o1=E.last&&E.stage.indexOf(E.last)>=0&&!C[E.last].silent?E.last:E.stage.find(x=>!C[x].silent);
+   if(LE.KENTER&&!o.noK&&E.set!=='ft'&&!QUIET[E.mode]&&E.stage.length>=2&&E.stage.indexOf('rhett')<0&&(E.kk=(E.kk||0)+1)>=(E.kn||(E.kn=40+R.int(40)))&&E.lastSfx){E.kk=0;E.kn=70+R.int(60);const o1=E.last&&E.stage.indexOf(E.last)>=0&&!C[E.last].silent?E.last:E.stage.find(x=>!C[x].silent);
     E.stage.push('rhett');ev('enter',{who:'rhett'});yield{t:'enter',who:'rhett',name:name('rhett')};yield*action(fresh('kenter',LE.KENTER).slice(1));yield*say('rhett',fresh('knarr',LE.KNARR)+' ^');if(o1&&LE.KSTOP[o1])yield*say(o1,fresh('kstop.'+o1,LE.KSTOP[o1])+' ^^');else if(o1)yield*say(o1,'Is he... narrating? ^^')}
    /* June is never far away: she walks in, clipboard first, and has a note for whoever is talking */
-   if(LE.JROAST&&!o.noK&&E.set!=='ft'&&E.mode!=='sav'&&E.stage.length>=2&&E.stage.indexOf('june')<0&&(E.jw=(E.jw||0)+1)>=(E.jwn||(E.jwn=14+R.int(10)))&&E.last&&!C[E.last].silent&&E.lastSfx){E.jw=0;E.jwn=18+R.int(12);const t=E.last;E.stage.push('june');ev('enter',{who:'june'});yield{t:'enter',who:'june',name:name('june')};yield*action(fresh('jenter',LE.JENTER).slice(1));yield*say('june',pool('june','burn',t)+' ^^');if(E.stage.indexOf(t)>=0)yield*say(t,pool(t,'huh'))}
+   if(LE.JROAST&&!o.noK&&E.set!=='ft'&&!QUIET[E.mode]&&E.stage.length>=2&&E.stage.indexOf('june')<0&&(E.jw=(E.jw||0)+1)>=(E.jwn||(E.jwn=14+R.int(10)))&&E.last&&!C[E.last].silent&&E.lastSfx){E.jw=0;E.jwn=18+R.int(12);const t=E.last;E.stage.push('june');ev('enter',{who:'june'});yield{t:'enter',who:'june',name:name('june')};yield*action(fresh('jenter',LE.JENTER).slice(1));yield*say('june',pool('june','burn',t)+' ^^');if(E.stage.indexOf(t)>=0)yield*say(t,pool(t,'huh'))}
    /* Saphhy has two moods */
-   if(LE.SAPH&&E.set!=='ft'&&E.mode!=='sav'&&E.mode!=='drive'&&E.stage.indexOf('trish')>=0&&(E.sk=(E.sk||0)+1)>=(E.sn||(E.sn=8+R.int(7)))&&E.lastSfx&&E.last){E.sk=0;E.sn=11+R.int(9);const t=E.last!=='trish'&&E.stage.indexOf(E.last)>=0?E.last:(E.stage.find(x=>x!=='trish')||'trish'),K=LE.SAPH,f=l=>l.replace(/\{T\}/g,name(t).toUpperCase()).replace('{w}',R.pick(K.words));
+   if(LE.SAPH&&E.set!=='ft'&&!QUIET[E.mode]&&E.mode!=='drive'&&E.stage.indexOf('trish')>=0&&(E.sk=(E.sk||0)+1)>=(E.sn||(E.sn=8+R.int(7)))&&E.lastSfx&&E.last){E.sk=0;E.sn=11+R.int(9);const t=E.last!=='trish'&&E.stage.indexOf(E.last)>=0?E.last:(E.stage.find(x=>x!=='trish')||'trish'),K=LE.SAPH,f=l=>l.replace(/\{T\}/g,name(t).toUpperCase()).replace('{w}',R.pick(K.words));
     if(R.chance(.6))yield*action(f(fresh('sapcute',K.cute)).slice(1));else{yield*action(f(fresh('saprage',K.rage)).slice(1));yield{t:'fx',fx:'shake'};yield*action(f(fresh('saprage2',K.rage2)).slice(1));if(K.back[t]&&E.stage.indexOf(t)>=0)yield*say(t,K.back[t]);yield*run([fresh('sapcalm',K.calm)],{noK:true});ev('saph',{rage:1})}}
    /* Lil Cache cannot stay out of it */
-   if(LE.JROAST&&E.mode!=='sav'&&E.stage.indexOf('cache')>=0&&(E.ck=(E.ck||0)+1)>=(E.cn||(E.cn=7+R.int(5)))&&E.last&&E.last!=='cache'&&E.lastSfx){E.ck=0;E.cn=8+R.int(6);if(R.chance(.3)){yield{t:'fx',fx:'spawn',who:'cache'};yield*say('cache',fresh('cspawn',LE.CSPAWN)+' ^^')}else yield*say('cache',pool('cache',R.pick(['take','aside','brag','take']))+' ^')}
+   if(LE.JROAST&&!QUIET[E.mode]&&E.stage.indexOf('cache')>=0&&(E.ck=(E.ck||0)+1)>=(E.cn||(E.cn=7+R.int(5)))&&E.last&&E.last!=='cache'&&E.lastSfx){E.ck=0;E.cn=8+R.int(6);if(R.chance(.3)){yield{t:'fx',fx:'spawn',who:'cache'};yield*say('cache',fresh('cspawn',LE.CSPAWN)+' ^^')}else yield*say('cache',pool('cache',R.pick(['take','aside','brag','take']))+' ^')}
    /* June roasts whoever just got the laugh */
-   if(LE.JROAST&&E.mode!=='sav'&&E.stage.indexOf('june')>=0&&(E.jk=(E.jk||0)+1)>=(E.jn||(E.jn=5+R.int(4)))&&E.last&&E.last!=='june'&&!C[E.last].silent&&E.lastSfx){E.jk=0;E.jn=6+R.int(5);yield*say('june',pool('june','burn',E.last)+' ^^')}
+   if(LE.JROAST&&!QUIET[E.mode]&&E.stage.indexOf('june')>=0&&(E.jk=(E.jk||0)+1)>=(E.jn||(E.jn=5+R.int(4)))&&E.last&&E.last!=='june'&&!C[E.last].silent&&E.lastSfx){E.jk=0;E.jn=6+R.int(5);yield*say('june',pool('june','burn',E.last)+' ^^')}
    /* Zeke loses the thread: after a laugh, every so often, if he is in the room */
-   if(LE.ZDIS&&E.set!=='ft'&&E.mode!=='sav'&&E.stage.indexOf('zeke')>=0&&(E.zk=(E.zk||0)+1)>=(E.zn||(E.zn=10+R.int(7)))&&E.lastSfx&&E.last&&E.last!=='zeke'){E.zk=0;E.zn=11+R.int(8);const o1=E.last,dog=R.chance(.5);
+   if(LE.ZDIS&&E.set!=='ft'&&!QUIET[E.mode]&&E.stage.indexOf('zeke')>=0&&(E.zk=(E.zk||0)+1)>=(E.zn||(E.zn=10+R.int(7)))&&E.lastSfx&&E.last&&E.last!=='zeke'){E.zk=0;E.zn=11+R.int(8);const o1=E.last,dog=R.chance(.5);
     if(dog&&E.stage.indexOf('beef')<0){E.stage.push('beef');ev('enter',{who:'beef'});yield{t:'enter',who:'beef',name:name('beef')};yield*action('BEEF waddles in. ZEKE stops hearing words.')}
     yield*say('zeke',fresh(dog?'zdog':'zdis',dog?LE.ZDOG:LE.ZDIS)+' ^');if(R.chance(.45)&&!C[o1].silent&&E.stage.indexOf(o1)>=0)yield*say(o1,fresh('zback',LE.ZBACK))}
    const c=raw[0];
@@ -173,7 +175,7 @@ LE.startEpisode=function(S,opts){
    if(n%3===0&&(yield*trigger())){}
    else{const r=R.next();
     if(r<.46)yield*freeScene(pickCast(2+R.int(3)));
-    else if(r<.7)yield*segment(R.weighted(['feud','ft','camp','job','sesh','idea','game','pod','soul','trial','drive','wedding','spawns','dome','garden','jshow','press','wreck','lines','wheel','timeline','date','sav'],x=>1/(1+(S.segs[x]||0))),true);
+    else if(r<.7)yield*segment(R.weighted(['feud','ft','camp','job','sesh','idea','game','pod','soul','trial','drive','wedding','spawns','dome','garden','jshow','press','wreck','lines','wheel','timeline','date','exile','sav'],x=>1/(1+(S.segs[x]||0))),true);
     else if(r<.8){const gid=R.pick(LE.GUEST_IDS),G=C[gid];E.roles.g=gid;E.roles.pal=R.pick(LE.TALKERS);yield{t:'card',kind:'guest',title:'SPECIAL GUEST STAR',sub:G.name+' · '+G.tag};yield*scene({set:G.bit.set,on:['pal','g'],do:G.bit.do},{inVoice:['g']})}
     else if(r<.88){const two=R.shuffle(LE.TALKERS).slice(0,2);E.roles.x=two[0];E.roles.y=two[1];const cd=fresh('cold',LE.COLD);yield*scene({set:cd.set,on:['x','y'],do:cd.do},{})}
     else{const hooks=[0,1,2].map(i=>{const ids=pickCast(2+(i%2)),tp=fresh('topic',Object.keys(LE.TOPICS)),set=R.pick(LE.Improv.sets);return{k:'abc'[i],ids,tp,set,t:ids.map(name).join(' and ')+', about '+LE.TOPICS[tp].n[0],sub:'at '+LE.SETS[set]}});
@@ -258,7 +260,7 @@ LE.startEpisode=function(S,opts){
   yield{t:'card',kind:'guest',title:'SPECIAL GUEST STAR',sub:G.name+' · '+G.tag};
   yield*scene({set:G.bit.set,on:['pal','g'],do:G.bit.do},{inVoice:['g']});
   {const sb=sceneBooth();yield*booth(sb.ok,sb.ex)}
-  {let ks=['feud','ft','camp','job','sesh','idea','game','pod','soul','trial','drive','wedding','spawns','dome','garden','jshow','press','wreck','lines','wheel','timeline','date'].filter(k=>k!==E.coldSeg);for(let n=0;n<(DIR.segs||3);n++){if(n===0&&(yield*trigger()))continue;const k=E.wantSesh&&ks.indexOf('sesh')>=0?(E.wantSesh=0,'sesh'):R.weighted(ks,x=>((DIR.tone||{})[x]||1)/(1+(S.segs[x]||0)));ks=ks.filter(x=>x!==k);yield*segment(k,true)}}
+  {let ks=['feud','ft','camp','job','sesh','idea','game','pod','soul','trial','drive','wedding','spawns','dome','garden','jshow','press','wreck','lines','wheel','timeline','date','exile'].filter(k=>k!==E.coldSeg);for(let n=0;n<(DIR.segs||3);n++){if(n===0&&(yield*trigger()))continue;const k=E.wantSesh&&ks.indexOf('sesh')>=0?(E.wantSesh=0,'sesh'):R.weighted(ks,x=>((DIR.tone||{})[x]||1)/(1+(S.segs[x]||0)));ks=ks.filter(x=>x!==k);yield*segment(k,true)}}
   /* ----- act two ----- */
   if(!S.segs.sav&&S.ep>=2||R.chance(.5))yield*segment('sav',true);
   E.mode='';ev('act2',{});
