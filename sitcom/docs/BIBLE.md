@@ -220,6 +220,10 @@ In `src/extra.js`, with two small hooks in the engine.
 - **More of the three amigos:** more ways to light it, hit it and send it, and six more seshes.
 - **Brick, darker:** a new set of bleak one-liners.
 
+## Brick's lines (Nov 28)
+
+A segment where Brick opens the book and sets odds on the episode he is in: whether tonight's goal gets done, whether the ratings beat the line, whether the Mayor's numbers go up, whether somebody drags up old business, whether the light comes down. The prices come from the same estimates the prediction system uses (`LE.Meta.book`), spoken as "three to one against". He says which side he is on. At the end of the episode a call comes in with how the book did, and his all-time record is on the town page. With Predictions switched on, each line he calls also opens as a real market, at slightly boosted odds, under BRICK'S BOOK.
+
 ## Character layers
 
 Each regular is now several codex characters folded into one, so they have more to draw on. `src/layers.js` holds the added lines.

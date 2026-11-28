@@ -26,8 +26,8 @@ M.PREMS={scheme:'A get-rich scheme',coverup:'A cover-up',decree:"A Mayor's decre
 M.TONES={chaos:['More chaos',{game:3,idea:3,job:2,drive:3,wreck:4}],heart:['More hanging out',{sesh:3,ft:3,wedding:3}],satire:['More satire',{pod:3,camp:3,feud:2,trial:3,dome:3,jshow:2,press:4}],weird:['Weirder',{game:3,pod:2,idea:2,soul:3,spawns:3}]};
 const TIERS=[[0,'Channel 6 Public Access'],[350,'Regional cable'],[800,'Basic cable, after midnight'],[1600,'Prime time'],[3200,'A streaming deal nobody understands']];
 M.TIERS=TIERS;
-const SEGQ={press:'Will the Mayor hold a press conference tonight?',wreck:'Will the Drain Daddies wreck a house tonight?',dome:'Will something happen at the edge of the Dome tonight?',garden:"Will anybody visit Mort's garden tonight?",jshow:"Will Brick host WHO'S THAT J? tonight?",wedding:'Will June and Zeke try to pick a wedding date tonight?',spawns:'Will there be a spawn report from Cache tonight?',drive:'Will Trish take somebody for a drive in the Yukon tonight?',soul:'Will anybody go down to Mort\'s cellar tonight?',trial:"Will the Mayor's hearing come up (and get postponed) tonight?",idea:'Will Brick pitch a business idea tonight?',game:'Will Zeke patch the game tonight?',pod:'Will somebody end up on a podcast tonight?',feud:'Will Mort and the Mayor have it out tonight?',job:'Will the Drain Daddies get a house call tonight?',sesh:'Will the crew light up tonight?',camp:'Will there be a campaign meeting tonight?',ft:'Will anybody FaceTime tonight?',sav:'Will the light come down tonight?'};
-const SEGN={press:'a press conference',wreck:'a wrecked house',dome:'a Dome incident',garden:'a trip to the garden',jshow:"an episode of Who's That J?",wedding:'wedding planning',spawns:'a spawn report',drive:'a ride in the Yukon',soul:'a trip to the cellar',trial:'a hearing',idea:'a Brick idea',game:'a patch',pod:'a podcast',feud:'a Mort and Mayor fight',job:'a house call',sesh:'a sesh',camp:'a campaign meeting',ft:'a FaceTime',sav:'the light'};
+const SEGQ={lines:'Will Brick call the lines tonight?',press:'Will the Mayor hold a press conference tonight?',wreck:'Will the Drain Daddies wreck a house tonight?',dome:'Will something happen at the edge of the Dome tonight?',garden:"Will anybody visit Mort's garden tonight?",jshow:"Will Brick host WHO'S THAT J? tonight?",wedding:'Will June and Zeke try to pick a wedding date tonight?',spawns:'Will there be a spawn report from Cache tonight?',drive:'Will Trish take somebody for a drive in the Yukon tonight?',soul:'Will anybody go down to Mort\'s cellar tonight?',trial:"Will the Mayor's hearing come up (and get postponed) tonight?",idea:'Will Brick pitch a business idea tonight?',game:'Will Zeke patch the game tonight?',pod:'Will somebody end up on a podcast tonight?',feud:'Will Mort and the Mayor have it out tonight?',job:'Will the Drain Daddies get a house call tonight?',sesh:'Will the crew light up tonight?',camp:'Will there be a campaign meeting tonight?',ft:'Will anybody FaceTime tonight?',sav:'Will the light come down tonight?'};
+const SEGN={lines:"Brick's betting lines",press:'a press conference',wreck:'a wrecked house',dome:'a Dome incident',garden:'a trip to the garden',jshow:"an episode of Who's That J?",wedding:'wedding planning',spawns:'a spawn report',drive:'a ride in the Yukon',soul:'a trip to the cellar',trial:'a hearing',idea:'a Brick idea',game:'a patch',pod:'a podcast',feud:'a Mort and Mayor fight',job:'a house call',sesh:'a sesh',camp:'a campaign meeting',ft:'a FaceTime',sav:'the light'};
 
 function need(S){
  S.mem=S.mem||{rec:[],canon:[],n:0};
@@ -56,12 +56,12 @@ function mk(def){const m=Object.assign({id:'m'+(++M.seq),st:'open',bet:null,res:
 const yn=(p,y,n)=>[{k:'y',t:y||'Yes',p},{k:'n',t:n||'No',p:1-p}];
 function open(L,m){if(L.markets.filter(x=>x.st==='open').length>=8)return;L.markets.push(m);ping('new',m)}
 const TRIG=.22;
-function segSim(S,dir){const r=mrng(S,911),N=400,K=['feud','ft','camp','job','sesh','idea','game','pod','soul','trial','drive','wedding','spawns','dome','garden','jshow','press','wreck'],smp=[],sure=!S.segs.sav&&S.ep>=2;
+function segSim(S,dir){const r=mrng(S,911),N=400,K=['feud','ft','camp','job','sesh','idea','game','pod','soul','trial','drive','wedding','spawns','dome','garden','jshow','press','wreck','lines'],smp=[],sure=!S.segs.sav&&S.ep>=2;
  for(let i=0;i<N;i++){const got={},cnt=Object.assign({},S.segs),cold=r.chance(.55)?r.pick(['sesh','job','ft','idea','game','pod','soul','dome','jshow','press','wreck']):null;if(cold){got[cold]=1;cnt[cold]=(cnt[cold]||0)+1}
   let ks=K.filter(k=>k!==cold);const n=(dir.segs||3)-(r.chance(TRIG)?1:0);for(let j=0;j<n&&ks.length;j++){const k=r.weighted(ks,x=>((dir.tone||{})[x]||1)/(1+(cnt[x]||0)));got[k]=1;cnt[k]=(cnt[k]||0)+1;ks=ks.filter(x=>x!==k)}
   if(sure||r.chance(.5)||(got.game&&r.chance(.35)))got.sav=1;smp.push(got)}
  return{p:k=>smp.filter(g=>g[k]).length/N,both:(a,b)=>smp.filter(g=>g[a]&&g[b]).length/N,sure}}
-function startMarkets(S,E,L){const r=mrng(S,77),dir=E.dir||{},sim=segSim(S,dir),K=r.shuffle(['idea','game','pod','feud','job','sesh','camp','ft','soul','trial','drive','wedding','spawns','dome','garden','jshow','press','wreck']);
+function startMarkets(S,E,L){const r=mrng(S,77),dir=E.dir||{},sim=segSim(S,dir),K=r.shuffle(['idea','game','pod','feud','job','sesh','camp','ft','soul','trial','drive','wedding','spawns','dome','garden','jshow','press','wreck','lines']);
  let n=0;for(const k of K){const p=sim.p(k);if(p>.1&&p<.9&&n<2){n++;open(L,mk({q:SEGQ[k],dur:'ep',type:'seg',k,tags:[k],opts:yn(p)}))}}
  if(!sim.sure){const p=sim.p('sav');open(L,mk({q:SEGQ.sav,dur:p<.15?'long':'ep',type:'seg',k:'sav',tags:['sav'],opts:yn(p)}))}
  {const a=K[2],b=K[3],p=sim.both(a,b);if(p>.02)open(L,mk({q:'Combo: both '+SEGN[a]+' and '+SEGN[b]+' tonight?',dur:'combo',type:'combo',ks:[a,b],seen:{},tags:[a,b],opts:yn(p,'Both happen','Not both')}))}
@@ -76,7 +76,7 @@ function titleMarkets(S,E,L,e){const T=S.stat.top,t=T.lead+T.foil+T.brick+T.othe
 function sceneMarkets(S,E,L,e){if(e.mode==='ft')return;const r=mrng(S,E.evn*13+5),on=e.on.filter(id=>LE.CAST[id]&&!LE.CAST[id].silent),St=S.stat,kinds=r.shuffle(['burn','big','enter','bro']);let n=0;
  for(const k of kinds){if(n>=(r.chance(.35)?2:1))break;
   if(k==='burn'&&on.length>=3){n++;open(L,mk({q:'Who gets insulted next?',dur:'now',type:'burn',tags:['burn'],opts:on.slice(0,5).map(id=>{let w=1;for(const o of on)if(o!==id){const rk=o<id?o+'|'+id:id+'|'+o;w+=Math.max(0,-(S.rel[rk]||0))*.25}return{k:id,t:nm(id),p:w}})}))}
-  else if(k==='big'&&on.length>=2){n++;const none=clamp(St.nobig/St.scn,.05,.5),o=on.slice(0,4).map(id=>({k:id,t:nm(id),p:((St.big[id]||0)+2)/((St.lines[id]||0)+30)}));let t=0;for(const x of o)t+=x.p;const rest=on.length>4?.12:.03;for(const x of o)x.p=x.p/t*(1-none-rest);
+  else if(k==='big'&&on.length>=2){n++;const none=clamp(St.nobig/St.scn,.05,.5),o=on.slice(0,4).map(id=>({k:id,t:nm(id),p:((St.big[id]||0)+2)/((St.lines[id]||0)+30)}));let t=0;for(const x of o)t+=x.p;const rest=on.length>4?.16:.11;for(const x of o)x.p=x.p/t*(1-none-rest);
    o.push({k:'other',t:'Somebody else',p:rest},{k:'none',t:'Nobody, this scene',p:none});open(L,mk({q:'Who lands the next big laugh?',dur:'now',type:'big',tags:['big'],opts:o}))}
   else if(k==='enter'){n++;open(L,mk({q:'Will anybody else walk into this scene?',dur:'scene',type:'enter',tags:['enter'],opts:yn(clamp(St.ent/St.scn,.06,.9))}))}
   else if(k==='bro'&&e.on.indexOf('brick')>=0){n++;const line=Math.max(1,Math.round(St.bbro/St.bscn))-.5;open(L,mk({q:"Brick says 'bro' over or under "+line+' times before the scene changes?',dur:'scene',type:'bro',b0:e.bro,line,tags:['bro'],opts:[{k:'over',t:'Over',p:.5},{k:'under',t:'Under',p:.5}]}))}}}
@@ -124,6 +124,14 @@ function chalEvent(S,L,e){const c=L.chal;if(!c||c.st!=='open')return;let win=fal
  if(c.type==='boothsesh'&&e.t==='couch'&&e.kind==='booth'&&e.mode==='sesh')win=true;
  if(c.type==='four'&&e.t==='couch'&&L.x.scn&&L.x.scn.couch>=4)win=true;
  if(win){c.st='won';S.bank.coin+=c.reward;S.bank.hist.unshift({ep:S.ep,q:'CHALLENGE: '+c.q,pick:'done',stake:0,pay:c.reward,st:'won'});L.x.bw++;L.x.bnet+=c.reward;ping('chal',c)}else if(e.t==='end')c.st='expired'}
+/* BRICK'S BOOK: props he calls on the show, priced from the same estimates as every other market */
+M.book=function(S,E){need(S);const St=S.stat,out=[],seen=t=>E.ev.some(v=>v.t===t);
+ if(E.goal&&E.goalWin===undefined)out.push({type:'goal',p:(St.gy||4)/((St.gy||4)+(St.gn||6)),q:'Will '+nm(E.roles.lead)+' manage to '+E.goal+' tonight?',say:nm(E.roles.lead)+' actually gets to '+E.goal,y:'Somehow, yes',n:'No'});
+ {const sh=St.share.slice().sort((a,b)=>a-b),line=sh.length>=3?sh[Math.floor(sh.length/2)]+.05:14.55;out.push({type:'share',line,p:.5,q:"Tonight's audience share: over "+line.toFixed(2)+'?',say:'the ratings come in over '+line.toFixed(1),y:'Over',n:'Under',ky:'over',kn:'under'})}
+ {const u=St.up/(St.up+St.down);out.push({type:'appr',p:u,q:"The Mayor's approval ("+S.town.approval+'%) is up by the credits?',say:"the Mayor's numbers go UP",y:'Up',n:'Down',ky:'up',kn:'down'})}
+ if(!seen('callback')&&!seen('act2')&&M.canRecall(S))out.push({type:'callback',p:.55,q:'Will somebody bring up an old episode tonight?',say:'somebody drags up old business',y:'Yes',n:'No'});
+ if(!seen('act2')&&!E.ev.some(v=>v.t==='seg'&&v.k==='sav')&&!(!S.segs.sav&&S.ep>=2))out.push({type:'seg',k:'sav',p:.5,q:'Will the light come down tonight?',say:'the calm guy shows up in the light',y:'Yes',n:'No'});
+ return out};
 M.bet=function(S,id,k,stake){need(S);const L=M.live,m=((L&&L.markets)||[]).concat(S.bank.long).find(x=>x.id===id);if(!m||m.st!=='open'||m.bet)return'closed';stake=Math.floor(stake);if(!(stake>=1)||S.bank.coin<stake)return'broke';
  const o=m.opts.find(x=>x.k===k);if(!o)return'closed';S.bank.coin-=stake;m.bet={k,stake,odds:o.odds,t:o.t};ping('bet',m);return'ok'};
 M.refill=function(S){need(S);S.bank.coin=Math.max(S.bank.coin,1000);S.bank.refills++;ping('bank')};
@@ -227,6 +235,7 @@ M.on=function(S,E,e){need(S);let L=M.live;if(!L||L.E!==E){/* a new episode: anyt
   case'runner':if(e.i===0)x.runner=e.name;break;
   case'callback':x.callbacks++;x.notes.push('Somebody brought up '+e.np+'.');x.evs.push({k:'callback',np:e.np});break;
   case'guest':x.guest=e.id;break;
+  case'book':x.notes.push('Brick called the lines.');if(M.opt.bets)for(const p of e.props||[]){const m=mk({q:"BRICK'S BOOK: "+p.q,dur:'book',type:p.type,k:p.k,line:p.line,opts:[{k:p.ky||'y',t:p.y,p:p.p},{k:p.kn||'n',t:p.n,p:1-p.p}]});for(const o of m.opts)o.odds=Math.round(o.odds*1.12*20)/20;open(L,m)}break;
   case'goal':x.goal=e;break;
   case'goalres':{const St=S.stat;St.gy=(St.gy||4)+(e.win?1:0);St.gn=(St.gn||6)+(e.win?0:1);x.notes.unshift(nm(e.who)+' set out to '+e.goal+'. '+(e.win?'It happened.':'It did not happen.'));x.evs.push({k:'goal',who:e.who,goal:e.goal,win:e.win});break}
   case'soul':x.notes.push(e.kind==='signed'?nm(e.who)+' sold Mort a soul for '+e.want+'.':e.kind==='pit'?nm(e.who)+' saw the pit under the cellar.':nm(e.who)+' went down to the cellar and came back up unsigned.');x.evs.push({k:'soul',who:e.who,kind:e.kind});if(e.kind==='signed')addMem(S,{np:'the soul '+nm(e.who)+' sold for '+e.want,who:[e.who,'mort']});break;

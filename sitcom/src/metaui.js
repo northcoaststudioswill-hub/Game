@@ -7,7 +7,7 @@
 (function(){
 const LE=globalThis.LE,M=LE.Meta,$=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
 const U=LE.MetaUI={tab:'setup',stake:50,open:false,dirty:false,pend:0},OK='mistakebay.opt',nm=id=>(LE.CAST[id]||{}).name||id,num=n=>Math.round(n).toLocaleString('en-US');
-const DUR={now:'RIGHT NOW',scene:'THIS SCENE',ep:'TONIGHT',multi:'THIS SEASON',long:'LONG SHOT',combo:'COMBO'};
+const DUR={book:"BRICK'S BOOK (BOOSTED)",now:'RIGHT NOW',scene:'THIS SCENE',ep:'TONIGHT',multi:'THIS SEASON',long:'LONG SHOT',combo:'COMBO'};
 const S=()=>LE.D&&LE.D.S?M.need(LE.D.S):null;
 function loadOpt(){try{const j=JSON.parse(localStorage.getItem(OK)||'null');if(j){M.opt.bets=!!j.bets;M.opt.net=!!j.net;M.opt.notify=j.notify!==false;M.opt.auto=!!j.auto}}catch(e){}}
 function saveOpt(){try{localStorage.setItem(OK,JSON.stringify(M.opt))}catch(e){}}
