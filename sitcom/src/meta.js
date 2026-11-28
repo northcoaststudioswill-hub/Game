@@ -23,11 +23,11 @@ const nm=id=>(LE.CAST[id]||{}).name||id,clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
 const GROUPS={absurd:'Absurd comedy',edgy:'Offensive and proud',character:'Here for the characters',chaos:'Chaos',satire:'Social satire',gags:'Running gags',heart:'The feelings people',experimental:'Weird episodes'};
 M.GROUPS=GROUPS;
 M.PREMS={scheme:'A get-rich scheme',coverup:'A cover-up',decree:"A Mayor's decree",viral:'Somebody goes viral',bet:'A bet that goes too far',baby:'They lose the baby',audit:'An audit',cult:'Somebody starts a religion',dead:'Somebody is legally dead',war:'The town picks sides',drug:'A miracle drug',friday:'A day with no H.R.',gen:'Let the town improvise it'};
-M.TONES={chaos:['More chaos',{game:3,idea:3,job:2,drive:3}],heart:['More hanging out',{sesh:3,ft:3}],satire:['More satire',{pod:3,camp:3,feud:2,trial:3}],weird:['Weirder',{game:3,pod:2,idea:2,soul:3}]};
+M.TONES={chaos:['More chaos',{game:3,idea:3,job:2,drive:3}],heart:['More hanging out',{sesh:3,ft:3,wedding:3}],satire:['More satire',{pod:3,camp:3,feud:2,trial:3}],weird:['Weirder',{game:3,pod:2,idea:2,soul:3,spawns:3}]};
 const TIERS=[[0,'Channel 6 Public Access'],[350,'Regional cable'],[800,'Basic cable, after midnight'],[1600,'Prime time'],[3200,'A streaming deal nobody understands']];
 M.TIERS=TIERS;
-const SEGQ={drive:'Will Trish take somebody for a drive in the Yukon tonight?',soul:'Will anybody go down to Mort\'s cellar tonight?',trial:"Will the Mayor's hearing come up (and get postponed) tonight?",idea:'Will Brick pitch a business idea tonight?',game:'Will Zeke patch the game tonight?',pod:'Will somebody end up on a podcast tonight?',feud:'Will Mort and the Mayor have it out tonight?',job:'Will the Drain Daddies get a house call tonight?',sesh:'Will the crew light up tonight?',camp:'Will there be a campaign meeting tonight?',ft:'Will anybody FaceTime tonight?',sav:'Will the light come down tonight?'};
-const SEGN={drive:'a ride in the Yukon',soul:'a trip to the cellar',trial:'a hearing',idea:'a Brick idea',game:'a patch',pod:'a podcast',feud:'a Mort and Mayor fight',job:'a house call',sesh:'a sesh',camp:'a campaign meeting',ft:'a FaceTime',sav:'the light'};
+const SEGQ={wedding:'Will June and Zeke try to pick a wedding date tonight?',spawns:'Will there be a spawn report from Cache tonight?',drive:'Will Trish take somebody for a drive in the Yukon tonight?',soul:'Will anybody go down to Mort\'s cellar tonight?',trial:"Will the Mayor's hearing come up (and get postponed) tonight?",idea:'Will Brick pitch a business idea tonight?',game:'Will Zeke patch the game tonight?',pod:'Will somebody end up on a podcast tonight?',feud:'Will Mort and the Mayor have it out tonight?',job:'Will the Drain Daddies get a house call tonight?',sesh:'Will the crew light up tonight?',camp:'Will there be a campaign meeting tonight?',ft:'Will anybody FaceTime tonight?',sav:'Will the light come down tonight?'};
+const SEGN={wedding:'wedding planning',spawns:'a spawn report',drive:'a ride in the Yukon',soul:'a trip to the cellar',trial:'a hearing',idea:'a Brick idea',game:'a patch',pod:'a podcast',feud:'a Mort and Mayor fight',job:'a house call',sesh:'a sesh',camp:'a campaign meeting',ft:'a FaceTime',sav:'the light'};
 
 function need(S){
  S.mem=S.mem||{rec:[],canon:[],n:0};
@@ -56,12 +56,12 @@ function mk(def){const m=Object.assign({id:'m'+(++M.seq),st:'open',bet:null,res:
 const yn=(p,y,n)=>[{k:'y',t:y||'Yes',p},{k:'n',t:n||'No',p:1-p}];
 function open(L,m){if(L.markets.filter(x=>x.st==='open').length>=8)return;L.markets.push(m);ping('new',m)}
 const TRIG=.22;
-function segSim(S,dir){const r=mrng(S,911),N=400,K=['feud','ft','camp','job','sesh','idea','game','pod','soul','trial','drive'],smp=[],sure=!S.segs.sav&&S.ep>=2;
+function segSim(S,dir){const r=mrng(S,911),N=400,K=['feud','ft','camp','job','sesh','idea','game','pod','soul','trial','drive','wedding','spawns'],smp=[],sure=!S.segs.sav&&S.ep>=2;
  for(let i=0;i<N;i++){const got={},cnt=Object.assign({},S.segs),cold=r.chance(.55)?r.pick(['sesh','job','ft','idea','game','pod','soul']):null;if(cold){got[cold]=1;cnt[cold]=(cnt[cold]||0)+1}
   let ks=K.filter(k=>k!==cold);const n=(dir.segs||3)-(r.chance(TRIG)?1:0);for(let j=0;j<n&&ks.length;j++){const k=r.weighted(ks,x=>((dir.tone||{})[x]||1)/(1+(cnt[x]||0)));got[k]=1;cnt[k]=(cnt[k]||0)+1;ks=ks.filter(x=>x!==k)}
   if(sure||r.chance(.5)||(got.game&&r.chance(.35)))got.sav=1;smp.push(got)}
  return{p:k=>smp.filter(g=>g[k]).length/N,both:(a,b)=>smp.filter(g=>g[a]&&g[b]).length/N,sure}}
-function startMarkets(S,E,L){const r=mrng(S,77),dir=E.dir||{},sim=segSim(S,dir),K=r.shuffle(['idea','game','pod','feud','job','sesh','camp','ft','soul','trial','drive']);
+function startMarkets(S,E,L){const r=mrng(S,77),dir=E.dir||{},sim=segSim(S,dir),K=r.shuffle(['idea','game','pod','feud','job','sesh','camp','ft','soul','trial','drive','wedding','spawns']);
  let n=0;for(const k of K){const p=sim.p(k);if(p>.1&&p<.9&&n<2){n++;open(L,mk({q:SEGQ[k],dur:'ep',type:'seg',k,tags:[k],opts:yn(p)}))}}
  if(!sim.sure){const p=sim.p('sav');open(L,mk({q:SEGQ.sav,dur:p<.15?'long':'ep',type:'seg',k:'sav',tags:['sav'],opts:yn(p)}))}
  {const a=K[2],b=K[3],p=sim.both(a,b);if(p>.02)open(L,mk({q:'Combo: both '+SEGN[a]+' and '+SEGN[b]+' tonight?',dur:'combo',type:'combo',ks:[a,b],seen:{},tags:[a,b],opts:yn(p,'Both happen','Not both')}))}
@@ -142,6 +142,8 @@ const POST={
  callback:[(d)=>'they brought back '+d.np+'!!! the writers remember!!! (there are no writers)',(d)=>'if you did not get the '+d.np+' bit, good. be free.'],
  goal:[(d)=>d.win?nm(d.who)+' actually did it. '+nm(d.who)+' set out to '+d.goal+' and DID it. I do not know this show any more.':nm(d.who)+' was never going to '+d.goal+' and I watched all of it anyway.',(d)=>d.win?'a goal got ACHIEVED on this show. check outside. is the Dome still there.':'"'+d.goal+'" lol. lmao, even.'],
  soul:[(d)=>d.kind==='signed'?nm(d.who)+' really signed it. page two is going to be SO bad.':'the jar with the name already on it. I have not been right since.',(d)=>'mort has the best job on television and it is not even his main job.'],
+ wedding:[(d)=>'attempt '+d.n+' at a wedding date. I have been engaged to this engagement for years.',(d)=>'just get MARRIED. in the Yukon. I do not care.'],
+ spawns:[(d)=>'the spawns '+d.what+' and honestly good for them.',(d)=>d.n+' spawns and not one of them will stream the album. iconic.'],
  drive:[(d)=>nm(d.who)+' in the Yukon is the most scared I have ever seen a cartoon.',(d)=>'"I\'M GONNA HIT YOU" is my ringtone now. my mother is concerned.'],
  trial:[(d)=>'hearing number '+d.n+'. postponed. I have aged. the Mayor has not.',(d)=>'"there will be nothing because there is nothing" is on my wall now.'],
  job:[(d)=>'what was IN '+nm(d.owner)+"'s house. I need a list. I need a lawyer.",(d)=>'the drain daddies have seen things and gary has said four words about it.']};
@@ -223,6 +225,8 @@ M.on=function(S,E,e){need(S);let L=M.live;if(!L||L.E!==E){/* a new episode: anyt
   case'goal':x.goal=e;break;
   case'goalres':{const St=S.stat;St.gy=(St.gy||4)+(e.win?1:0);St.gn=(St.gn||6)+(e.win?0:1);x.notes.unshift(nm(e.who)+' set out to '+e.goal+'. '+(e.win?'It happened.':'It did not happen.'));x.evs.push({k:'goal',who:e.who,goal:e.goal,win:e.win});break}
   case'soul':x.notes.push(e.kind==='signed'?nm(e.who)+' sold Mort a soul for '+e.want+'.':e.kind==='pit'?nm(e.who)+' saw the pit under the cellar.':nm(e.who)+' went down to the cellar and came back up unsigned.');x.evs.push({k:'soul',who:e.who,kind:e.kind});if(e.kind==='signed')addMem(S,{np:'the soul '+nm(e.who)+' sold for '+e.want,who:[e.who,'mort']});break;
+  case'wedding':x.notes.push('June and Zeke failed to pick a wedding date (attempt '+e.n+').');x.evs.push({k:'wedding',n:e.n});break;
+  case'spawns':x.notes.push("Cache's spawns "+e.what+'.');x.evs.push({k:'spawns',what:e.what,n:e.n});addMem(S,{np:"the time Cache's spawns "+e.what,w:.8,who:['cache']});break;
   case'drive':x.notes.push('Trish took '+nm(e.who)+' for a drive in the Yukon.');x.evs.push({k:'drive',who:e.who});addMem(S,{np:'the drive '+nm(e.who)+' took in the Yukon',w:.8,who:['trish',e.who]});break;
   case'trial':x.notes.push("The Mayor's hearing was postponed (number "+e.n+').');x.evs.push({k:'trial',n:e.n});break;
   case'trigger':x.notes.push({grudge:'Bad blood boiled over.',bromance:'Two of them got suspiciously nice.',rumors:'There was an intervention.',recall:'The Mayor faced a recall.',statue:'The Mayor ordered a statue of himself.',jar:'The town met about the swear jar.'}[e.id]||'Something came due.');break}

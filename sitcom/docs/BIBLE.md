@@ -184,6 +184,15 @@ Lives in `src/town.js`.
 - **Desmond** is cut. **Sav** now turns up in about half of episodes.
 - More lines from each character's own lore (Will, Marcus, Derek, Erin, David, NEXX, Louie).
 
+## More of everything (Nov 28)
+
+Lives in `src/extra.js`.
+
+- **The bong.** In a sesh, when June gets it she gets the anxious kind ("Did I lock the stand? Did I lock it or did I think about locking it?"). When Zeke gets it he will not stop talking about the next update, and everybody, in their own voice, tells him to stop.
+- **Two more recurring segments.** THE WEDDING (June and Zeke try to pick a date; attempt number goes up, dates picked stays at zero) and SPAWN REPORT (Cache's spawns multiply and go do something on their own).
+- **Eight more topics** for arguments and generated plots: the Yukon, Saphhy, Zeke's unseen sister, Trish's lodger, the spawns, the big red button, the wedding, the pit. 40 topics now.
+- Six more Brick ideas, eight more patches, four feuds, six seshes, five calls, five cold opens, five cutaways, three tags, more house calls, and new roasts for everybody.
+
 ## Character layers
 
 Each regular is now several codex characters folded into one, so they have more to draw on. `src/layers.js` holds the added lines.
