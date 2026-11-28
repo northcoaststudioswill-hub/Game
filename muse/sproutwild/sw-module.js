@@ -31,7 +31,7 @@ if(SW.intro){const hasCot=SW.buildings.some(b=>b.k==='cottage'),hasBed=SW.buildi
  wildCaught=Object.keys(SW.caught||{}).length>1,talked=(SW.talkN&&SW.talkN.LOUIE)>0||SW.quest>0;
  SW.quest=(SW.badges.length||SW.champion||(hasCot&&hasBed&&wildCaught))?5:
   !talked?0:!SW.party.length?1:!wildCaught?2:!hasCot?3:!hasBed?4:5}
-function swSave(){try{localStorage.setItem('sproutwild-v1',JSON.stringify(SW))}catch(e){}}
+function swSave(){try{localStorage.setItem((WSLOTS&&WSLOTS[wSlot])||'sproutwild-v1',JSON.stringify(SW))}catch(e){}}
 let W4={sector:'BASE',nodes:[],prodT:0,msg:'',msgT:0,stepAcc:0,grassT:0,grace:0,placeK:null,cursor:{x:5,y:3},assignB:-1,partyMode:'view',gymQueue:null,dayT:40,askWho:null,treasure:null};
 function swSay(s,t){W4.msg=s;W4.msgT=t||2.2}
 function swSnd(f,d,f2){snd(f||660,d||.06,f2)}
@@ -181,7 +181,113 @@ const WSPECIES=[
   spr:["..sggs....ss....sggs....",".sgllgs..sgggs..sgllgs..",".sggggsssggggsssgggggs..","sgggggggggggggggggggggs.","sgddggggggggggggggddgs..",".sgggggggggggggggggs....","..sggccccccccccggs......","..sgckkcccccckkcgs......","...sgccckkcccgs.......","...sgcccccccccgs.......","....sgdgdgdggs...sgls...","...sggggggggggs.sgggs...","...sggggggggggs..sgs....","....sggggggggs..........","....sggg..gggs..........","....sgg....ggs..........","....sgg....ggs..........","...sdds....sdds.........","........................","........................"],
   pal:{s:'#0f2814',g:'#4cb040',d:'#256b24',l:'#98e078',c:'#f0e8c8',k:'#0a180c',w:'#ffffff'}}];
 const WEVO={CINDERCAP:'EMBERCAP',DRIZZLET:'TIDESTAG',FERNFANG:'FERNHOWL'};
-for(const s of WSPECIES){const w=Math.max(...s.spr.map(r2=>r2.length));s.spr=s.spr.map(r2=>r2.padEnd(w,'.'));s._spr=SWSPR(s.spr,s.pal)}
+/* ================================================================
+   FABLE (v5): THE BUDDY RENDERER. Every buddy is drawn from shapes
+   (blobs, limbs, polygons) at 2x detail, then baked the way a sprite
+   artist would finish it: hard pixels, a lit top edge, a shaded
+   underside, one dark outline. The old letter-grid art (s.spr) is
+   kept as the fallback. Design space is 24x24, feet near y=23, and
+   every buddy FACES LEFT (the battle flips yours to face right).
+   D.b = shaded blob, D.e = flat ellipse, D.l = limb, D.p = polygon.
+   ================================================================ */
+const SWB_S=2,SWB_W=24,SWB_H=24;
+function swbTone(h,kr,kg,kb,ad){const n=parseInt(h.slice(1),16),f=(v,k)=>('0'+Math.round(Math.max(0,Math.min(255,v*k+ad))).toString(16)).slice(-2);return'#'+f(n>>16,kr)+f(n>>8&255,kg)+f(n&255,kb)}
+const swbDk=c=>swbTone(c,.62,.6,.72,0),swbLt=c=>swbTone(c,1.18,1.16,1.08,14);
+function swbMake(fn){const S=SWB_S,w=SWB_W*S,h=SWB_H*S,mkc=(W_,H_)=>{const c=document.createElement('canvas');c.width=W_;c.height=H_;return c};
+ const c=mkc(w,h),x=c.getContext('2d',{willReadFrequently:true});x.setTransform(S,0,0,S,0,0);
+ const D={e(cx,cy,rx,ry,col){x.fillStyle=col;x.beginPath();x.ellipse(cx,cy,Math.max(.2,rx),Math.max(.2,ry),0,0,7);x.fill()},
+  b(cx,cy,rx,ry,col){D.e(cx,cy,rx,ry,swbDk(col));D.e(cx-rx*.1,cy-ry*.13,rx*.87,ry*.85,col);D.e(cx-rx*.36,cy-ry*.42,rx*.3,ry*.22,swbLt(col))},
+  p(pts,col){x.fillStyle=col;x.beginPath();x.moveTo(pts[0][0],pts[0][1]);for(let i=1;i<pts.length;i++)x.lineTo(pts[i][0],pts[i][1]);x.closePath();x.fill()},
+  l(x1,y1,x2,y2,wd,col){x.strokeStyle=col;x.lineWidth=wd;x.lineCap='round';x.beginPath();x.moveTo(x1,y1);x.lineTo(x2,y2);x.stroke()},
+  r(x_,y_,w_,h_,col){x.fillStyle=col;x.fillRect(x_,y_,w_,h_)},
+  eye(cx,cy,rr=1.6,look=-.45){D.e(cx,cy,rr,rr*1.15,'#ffffff');D.e(cx+look,cy+.15,rr*.62,rr*.8,'#1c1420');D.r(cx+look-.75,cy-.8,.7,.7,'#ffffff')}};
+ fn(D);x.setTransform(1,0,0,1,0,0);
+ const d=x.getImageData&&x.getImageData(0,0,w,h),hit=mkc(w,h),ol=mkc(w+2*S,h+2*S),hol=mkc(w+2*S,h+2*S);
+ if(d&&d.data){const q=d.data,n=w*h,on=new Uint8Array(n);
+  for(let k=0;k<n;k++){if(q[k*4+3]>=120){on[k]=1;q[k*4+3]=255}else q[k*4+3]=0}
+  for(let k=w;k<n-w;k++){if(!on[k])continue;const i=k*4;if(!on[k-w]){q[i]=Math.min(255,q[i]*1.16+14);q[i+1]=Math.min(255,q[i+1]*1.14+12);q[i+2]=Math.min(255,q[i+2]*1.08+8)}else if(!on[k+w]||!on[Math.min(n-1,k+2*w)]){q[i]*=.74;q[i+1]*=.72;q[i+2]*=.84}}
+  x.putImageData(d,0,0);
+  const hx=hit.getContext('2d'),hd=hx.createImageData(w,h);for(let k=0;k<n;k++){hd.data[k*4]=hd.data[k*4+1]=hd.data[k*4+2]=255;hd.data[k*4+3]=on[k]?255:0}hx.putImageData(hd,0,0);
+  const sil=mkc(w,h),sx=sil.getContext('2d'),sd=sx.createImageData(w,h);for(let k=0;k<n;k++){sd.data[k*4]=20;sd.data[k*4+1]=16;sd.data[k*4+2]=30;sd.data[k*4+3]=on[k]?255:0}sx.putImageData(sd,0,0);
+  for(const[cv,top]of[[ol,c],[hol,hit]]){const ox=cv.getContext('2d');for(let dx=-S;dx<=S;dx++)for(let dy=-S;dy<=S;dy++)if(Math.abs(dx)+Math.abs(dy)<=S+1)ox.drawImage(sil,S+dx,S+dy);ox.drawImage(top,S,S)}}
+ return{img:c,hit,ol,hol,w:SWB_W,h:SWB_H,ow:SWB_W+2,oh:SWB_H+2,fable:1}}
+const SWBUD={
+CINDERCAP(D){const cr='#f8e8c8',rd='#d8402a',og='#f8902c';
+ D.l(9,21,9,22.5,2.4,'#e0c090');D.l(15,21,15,22.5,2.4,'#e0c090');D.b(12,17.5,5.2,4.6,cr);D.l(7,17,5.5,18.5,1.6,cr);D.l(17,17,18.5,18.5,1.6,cr);
+ D.p([[12,.5],[9.8,5],[14.2,5]],'#f8c030');D.p([[12,2.2],[10.9,5],[13.1,5]],'#fff0a0');
+ D.b(12,9.5,9,5.8,rd);D.e(12,13.6,8.4,1.6,'#8e2416');D.e(7.5,9,1.6,1.3,og);D.e(13,6.6,1.9,1.4,og);D.e(17,10,1.4,1.1,og);
+ D.eye(9.6,17,1.7);D.eye(14.2,17,1.7);D.r(11.2,19.6,1.6,.8,'#8a3a30')},
+MAGMOSS(D){const rk='#9a6c48',ms='#58b848';
+ D.l(7,21,7,22.6,3,'#75522f');D.l(17,21,17,22.6,3,'#75522f');D.b(12,15,9.5,7.5,rk);
+ D.l(6,14,9,16.5,.9,'#f8902c');D.l(9,16.5,8,19,.9,'#f8902c');D.l(16,13,18,16,.9,'#f8902c');D.l(18,16,16.5,18.5,.9,'#ffd060');
+ D.b(12,8.5,8.5,3.8,ms);D.e(6,10.5,2.2,1.6,ms);D.e(17.5,10.8,2.4,1.6,ms);D.e(11.5,11,2,1.4,ms);
+ D.l(12,6,12,2.5,1,'#3a7d2e');D.e(10.3,2.6,2,1.1,'#8fd45e');D.e(13.8,2.2,2,1.1,'#8fd45e');
+ D.eye(8.8,15,1.5);D.eye(14.6,15,1.5);D.r(8,13,2,.7,'#5a3a20');D.r(13.8,13,2,.7,'#5a3a20');D.r(10.8,18,2.4,.8,'#5a3a20')},
+PEBBLIT(D){const g1='#a8b0c0';
+ D.l(8,20,8,22.5,2.6,g1);D.l(15,20,15,22.5,2.6,g1);D.b(12.5,17,6,4.5,g1);D.l(19,15.5,21.5,12.5,1.8,g1);D.e(21.8,12,1.6,1.4,'#c8d0dc');
+ D.p([[5,7],[3.2,2.5],[8,5]],'#7c8698');D.p([[14,5],[18.5,2.5],[17,7.5]],'#7c8698');D.b(10.5,10.5,6.6,5.6,g1);D.e(8.5,13.2,3.2,2.2,'#e8ecf2');
+ D.eye(7.6,9.6,1.6);D.eye(13,9.6,1.6);D.e(7.2,12.4,1,.8,'#2a2a34');D.r(7.4,14.2,2,.7,'#6a3a40');D.e(13.5,6.5,1.4,1,'#c8d0dc')},
+BOULDERHOUND(D){const g1='#7c8698';
+ D.l(8,18,7.5,22.5,2.6,'#565f6e');D.l(17.5,18,18,22.5,2.6,'#565f6e');D.l(10.5,18,10.5,22.5,2.6,g1);D.l(15,18,15,22.5,2.6,g1);D.b(13.5,14.5,8,5,g1);
+ D.p([[9,10],[11,6.5],[13,10]],'#aab4c4');D.p([[12.5,9.5],[15,5.5],[17,9.5]],'#aab4c4');D.p([[16.5,10],[19,7],[20.5,11]],'#aab4c4');D.l(21,13,23,10.5,1.6,g1);
+ D.p([[3.5,8.5],[3,4.5],[6.5,7.5]],'#565f6e');D.p([[8,7.5],[10.5,4.5],[10,9]],'#565f6e');D.b(6.5,11.5,5,4.4,g1);
+ D.e(3.6,13,2.6,1.8,'#dfe5ee');D.e(2,12.4,.9,.7,'#2a2a34');D.eye(5.4,10.6,1.5);D.r(3,14.4,2,.6,'#6a3a40');D.l(8.5,15.5,11,15.8,1.4,'#c03828')},
+DRIZZLET(D){const b1='#48a0f0';
+ D.l(8,5,5.5,2.2,.9,b1);D.e(5.2,1.9,1.3,1.3,'#a8d8f8');D.l(15,4.5,17.8,2,.9,b1);D.e(18.1,1.7,1.3,1.3,'#a8d8f8');
+ D.l(5.5,16,3,17.5,1.8,b1);D.l(18.5,16,21,17.5,1.8,b1);D.l(9.5,21.5,9,22.8,2,'#2a68b8');D.l(14.5,21.5,15,22.8,2,'#2a68b8');
+ D.p([[12,2],[5.6,13],[18.4,13]],b1);D.b(12,15.5,7,6.5,b1);D.e(12,18,4.6,3.4,'#d8f0ff');D.e(9.6,6.5,1,2,'#a8d8f8');
+ D.eye(9.4,12.6,1.8);D.eye(14.8,12.6,1.8);D.e(12,15.6,1.2,.8,'#c04060');D.e(7.2,14.6,1,.6,'#f0a0b8');D.e(17,14.6,1,.6,'#f0a0b8')},
+TIDEBUD(D){const b1='#58a8f0',lf='#58c048';
+ D.e(12,21.5,9,2,'#3a9a48');D.e(12,21,8,1.5,lf);D.p([[3,17],[1,12.5],[7,15]],lf);D.p([[21,17],[23,12.5],[17,15]],lf);
+ D.b(12,14.5,7.5,6.5,b1);D.e(12,17.5,4.5,3,'#d8f2fc');D.l(12,8,12,4,1.1,'#3a7d2e');D.e(9.8,4,2.4,1.4,lf);D.e(14.4,3.4,2.4,1.4,'#8fd45e');D.e(12,2.6,1.2,1.2,'#f8a0c8');
+ D.eye(9.2,12.8,1.7);D.eye(14.8,12.8,1.7);D.r(11.2,15.6,1.6,.7,'#2b5c98')},
+ZIPWIG(D){const y1='#f0d020';
+ for(const[x1,x2]of[[5,2.5],[6,3],[8,5.5],[19,21.5],[18,21],[16,18.5]])D.l(x1,18,x2,21.5,.9,'#3a3020');
+ D.l(10,5.5,7.5,2,.8,'#3a3020');D.l(14,5.5,16.5,2,.8,'#3a3020');D.e(7.3,1.8,1.2,1.2,'#fff070');D.e(16.7,1.8,1.2,1.2,'#fff070');
+ D.b(12,14,8.5,6.8,y1);D.l(12,9,12,20.5,.9,'#a88810');D.p([[7.5,11],[9.8,13.4],[8.2,13.4],[10,17],[6.6,13.8],[8.2,13.8]],'#ffffff');
+ D.b(12,8,4.6,3.4,'#4a3c28');D.eye(10.3,8,1.3);D.eye(13.7,8,1.3)},
+VOLTHARE(D){const y1='#f0d020',cr='#fff6d8';
+ D.p([[8,9],[6,1],[9,3.5],[8.5,.5],[11.5,8]],y1);D.p([[13,8],[15.5,.5],[15.5,4],[18.5,1.5],[16.5,9]],y1);
+ D.l(8,20.5,5.5,22.5,2.6,y1);D.l(16,20.5,18.5,22.5,2.6,y1);D.e(18.5,18,2,2,cr);D.b(12,17,5.8,5,y1);D.e(12,18.5,3.4,3,cr);
+ D.b(12,10.5,5.6,4.6,y1);D.e(8,12.5,1.3,.9,'#f8a030');D.e(16,12.5,1.3,.9,'#f8a030');
+ D.eye(9.6,10.2,1.6);D.eye(14.4,10.2,1.6);D.e(12,12.4,.8,.6,'#3a3020');D.r(11.3,13.4,1.4,.6,'#8a4030')},
+FERNFANG(D){const g1='#58c048',dg='#2f7a2e';
+ D.l(11,19,10,22.6,2.2,dg);D.l(15.5,19,16.5,22.6,2.2,g1);D.l(18,16,22.5,12,2.2,g1);D.e(22.3,10.6,1.8,2.8,'#8fd45e');D.b(13.5,15.5,5.5,4.6,g1);
+ D.p([[9,7],[8,1],[12,5.5]],'#8fd45e');D.p([[11,6],[12.5,.5],[14.5,6]],g1);D.p([[13.5,6.5],[17,2],[16.5,8]],dg);
+ D.b(8.5,10.5,5.6,4.4,g1);D.e(5.5,12.6,3.2,2,'#f0e8c8');D.p([[3.5,13.5],[4.2,15.8],[5,13.5]],'#ffffff');D.p([[6,13.8],[6.7,16],[7.4,13.8]],'#ffffff');
+ D.eye(7.4,9.6,1.6);D.l(9.5,16,7.5,17.5,1.6,g1)},
+BLOOMBOAR(D){const br='#8a5c36';
+ D.l(8,18,8,22.6,2.6,'#5a3a20');D.l(18,18,18,22.6,2.6,'#5a3a20');D.l(11,18.5,11,22.6,2.6,br);D.l(15.5,18.5,15.5,22.6,2.6,br);D.l(21.5,13,23,11.5,1,br);
+ D.b(13.5,14.5,8.2,5.6,br);D.b(13.5,9.6,6.6,2.8,'#58b848');
+ for(const[fx,fy,c]of[[9,8,'#f078c0'],[12.5,6.6,'#f8d040'],[16,7.6,'#ffffff'],[18.5,9.4,'#f078c0']]){D.e(fx,fy,1.6,1.4,c);D.e(fx,fy,.6,.6,'#f8a030')}
+ D.p([[6.5,9.5],[7.5,6.5],[9,10]],'#5a3a20');D.b(6,13.5,4.8,4.4,br);D.e(2.6,15,2.2,1.8,'#c89878');D.r(1.6,14.6,.7,.9,'#5a3a20');D.r(3,14.6,.7,.9,'#5a3a20');
+ D.p([[4,16.5],[2.5,19],[5.2,17.4]],'#fff8e0');D.eye(5.6,12.4,1.4)},
+CLOVERIMP(D){const pk='#f078c0';
+ D.l(9.5,20.5,9,22.6,2.2,'#c05296');D.l(14.5,20.5,15,22.6,2.2,'#c05296');D.l(17,18,21,15,1.2,pk);D.p([[20,13],[23,14],[21.5,16.5]],'#c05296');
+ D.b(12,17,4.8,4.4,pk);D.l(7.5,16.5,5.5,14.5,1.4,pk);D.l(16.5,16.5,18.5,14.5,1.4,pk);D.p([[5.5,8],[2,5],[6.5,11]],pk);D.p([[18.5,8],[22,5],[17.5,11]],pk);
+ D.b(12,10.5,6.2,5,pk);D.l(12,5.5,12,3.5,.9,'#3a7d2e');for(const[cx,cy]of[[10.6,2.4],[13.4,2.4],[12,1],[12,3.6]])D.e(cx,cy,1.4,1.2,'#58c048');
+ D.eye(9.4,10.4,1.7);D.eye(14.6,10.4,1.7);D.p([[10.6,13],[12,14.4],[13.4,13]],'#8a2a60');D.r(11.5,13,1,.8,'#ffffff')},
+AURICORN(D){const gd='#f8d878',dk='#d8a848';
+ D.l(8.5,17,8,22.6,1.8,dk);D.l(17.5,17,18,22.6,1.8,dk);D.l(11,17.5,11,22.6,1.8,gd);D.l(15.5,17.5,15.5,22.6,1.8,gd);for(const lx of[8,11,15.5,18])D.r(lx-1,21.6,2,1.2,'#fff8e0');
+ D.l(20,13,22.5,16.5,1.8,'#fff0b0');D.b(13.5,14,6.8,4.4,gd);D.l(8.5,13,7,8.5,3,gd);D.p([[7.5,5],[9,2.8],[9,6]],dk);D.p([[5.5,5],[4.5,.3],[7,4.6]],'#ffd94d');
+ D.b(6,7.5,3.8,3.2,gd);D.e(3.4,8.8,2,1.5,'#fff0b0');D.l(8.5,6,10.5,12,1.6,'#fff0b0');D.eye(5.6,7.2,1.3);D.r(2.6,9.4,.7,.6,'#a06a30')},
+EMBERCAP(D){const cr='#f8e0bc',rd='#a02c18',lv='#f8902c';
+ D.l(8.5,21,8,22.8,3,'#d8a878');D.l(15.5,21,16,22.8,3,'#d8a878');D.b(12,17.5,6.4,5,cr);D.l(6.5,17,4,19.5,2,cr);D.l(17.5,17,20,19.5,2,cr);
+ D.e(10,1.6,1.2,1.2,'#f8c030');D.e(13.6,.9,1,1,'#f8902c');D.p([[2,13],[8,3.5],[16,3.5],[22,13]],rd);D.b(12,11,10.4,4,rd);D.e(12,14,9.6,1.6,'#5e160c');
+ D.e(12,3.6,4,1.4,'#fff0a0');D.l(9.5,4,8.5,8,1.4,lv);D.l(14.5,4,16,9.5,1.4,lv);D.l(12,4,12,6.5,1.2,'#ffd060');
+ D.eye(9.4,17,1.8);D.eye(14.6,17,1.8);D.r(8,15,2.4,.8,'#8a5a40');D.r(13.6,15,2.4,.8,'#8a5a40');D.p([[10.6,19.4],[12,20.6],[13.4,19.4]],'#8a3a30')},
+TIDESTAG(D){const b1='#3a8ad8',dk='#20508e';
+ D.l(8.5,17,8,22.6,1.9,dk);D.l(17.5,17,18,22.6,1.9,dk);D.l(11,17.5,11,22.6,1.9,b1);D.l(15.5,17.5,15.5,22.6,1.9,b1);
+ D.e(20.5,12.5,1.6,1.6,'#eaf6ff');D.b(13.5,14,7,4.6,b1);D.e(13.5,16,5,2,'#eaf6ff');D.l(8.5,13,7,8.5,3.2,b1);
+ for(const[x1,y1,x2,y2]of[[6,5.5,4,1],[4.8,3,2.5,2.2],[7.5,5.5,10,1],[9,3,11.5,2.6],[9.4,2,8.6,.3]])D.l(x1,y1,x2,y2,1.1,'#f08898');
+ D.b(6,8,3.8,3.2,b1);D.e(3.4,9.2,2,1.5,'#8fcbf8');D.eye(5.6,7.6,1.3);D.r(2.6,9.8,.7,.6,dk)},
+FERNHOWL(D){const g1='#4cb040',dg='#256b24';
+ D.l(9,18,8.5,22.6,2.4,dg);D.l(18,18,18.5,22.6,2.4,dg);D.l(11.5,18.5,11.5,22.6,2.4,g1);D.l(16,18.5,16,22.6,2.4,g1);
+ D.p([[19,14],[23.5,9],[22,16]],'#98e078');D.l(19.5,15,22,12,2,g1);D.b(14,14.5,7.2,4.8,g1);D.e(11.5,16.5,3.5,1.6,'#c8f0a8');
+ for(const[px,py]of[[10,10],[12,8.5],[14,8.6],[16,9.6]])D.p([[px-1.4,py+2],[px,py-3],[px+1.4,py+2]],'#98e078');
+ D.p([[4.5,7],[4,2.5],[7.2,6]],dg);D.p([[8,6.2],[10.5,2.5],[10.5,7.5]],dg);D.b(7,10,4.8,4,g1);
+ D.p([[1,11.5],[5,10],[5,13.6]],'#f0e8c8');D.e(1.4,11.4,.8,.7,'#1c2a1c');D.p([[3,13.2],[3.6,14.8],[4.2,13.2]],'#ffffff');D.eye(6.2,9.4,1.4)}};
+for(const s of WSPECIES){const w=Math.max(...s.spr.map(r2=>r2.length));s.spr=s.spr.map(r2=>r2.padEnd(w,'.'));s._old=SWSPR(s.spr,s.pal);s._spr=SWBUD[s.id]?swbMake(SWBUD[s.id]):s._old}
 function wSp(id){return WSPECIES.find(s=>s.id===id)}
 function wStats(m){const s=wSp(m.sp);return{max:s.hp+10+(m.lv-1)*4,atk:s.atk+(m.lv-1)*2,def:s.def+(m.lv-1)*2,spd:s.spd+(m.lv-1)}}
 function wXpNext(lv){return Math.round(8*Math.pow(lv,1.5))}
@@ -261,8 +367,9 @@ function wBaseReady(){const ms=WBASEMS[SW.baseLv];return!!ms&&ms.every(([key])=>
 function wPlot(){return{c0:0,c1:22,r0:0,r1:23}}
 function wCellFree(gx,gy){const x=wCellX(gx),y=wCellY(gy),cx=x+10,cy=y+10;
  if(gx<0||gx>22||gy<0||gy>23)return false;
- if(x>206&&x<254&&y>8&&y<66)return false;
- if(Math.hypot(cx-WW/2,cy-(W4.wh-22))<30)return false;
+ if(x>172&&x<290&&y<112)return false;
+ if(cx>218&&cx<262&&cy>100)return false; /* the lane from the Lantern to the south road stays clear */
+ if(cx>284&&cx<340&&cy>150&&cy<204)return false; /* the camp fire */
  if(cx>158&&cx<322&&cy>324&&cy<392)return false; /* the garden: nothing builds on the plots */
  for(const b of W4.bushes||[])if(Math.hypot(cx-b.x,cy-b.y)<18)return false;
  if(SW.quest<2&&Math.hypot(cx-240,cy-296)<52)return false;
@@ -297,8 +404,8 @@ const WW=480,WH=360;
 const wCellX=gx=>10+gx*20, wCellY=gy=>38+gy*20;
 const WCHOICE=[{sp:'CINDERCAP',x:184,y:302},{sp:'DRIZZLET',x:240,y:286},{sp:'FERNFANG',x:296,y:302}];
 
-function wCamUpdate(tx,ty){W4.cam=W4.cam||{x:0,y:0};
- W4.cam.x=Math.max(0,Math.min(WW-W,tx-W/2));W4.cam.y=Math.max(0,Math.min((W4.wh||360)-H,ty-H/2))}
+function wCamUpdate(tx,ty){W4.cam=W4.cam||{x:0,y:0};if(!W4.fld&&ty<240)ty-=Math.min(60,(240-ty)*.7); /* near the Great Lantern the view leans up to take it in */
+ W4.cam.x=Math.max(0,Math.min(WW-W,tx-W/2));W4.cam.y=Math.max(W4.fld?0:-44,Math.min((W4.wh||360)-H,ty-H/2))}
 function wGrassPatches(){return[{x:36,y:70,w:76,h:44},{x:368,y:64,w:78,h:46},{x:60,y:200,w:84,h:48},{x:330,y:210,w:88,h:50},{x:196,y:140,w:80,h:44},{x:392,y:140,w:64,h:40},{x:150,y:262,w:90,h:46}]}
 function wInitPatch(){if(W4.patchBuds&&W4.patchBuds.length)return; /* the patch is alive — never reseed it */
  W4.patchBuds=WPLOTS.slice(0,wPlotCount()).map(([x,y])=>({sx:x,sy:y,x,y,type:-1,age:-4,stage:0,mode:'soil',item:false,tx:0,ty:0,dlv:0,seedTy:null,by:null,forPlot:null,bush:null,itemTy:0,t:0}));
@@ -351,8 +458,9 @@ function wEnterSector(id){W4.sector=id;SW.sector=id;const sec=wSector(id);W4.ww=
  P3.x=id==='BASE'?WW/2-20:WW/2-30;P3.y=id==='BASE'?292:W4.wh-30;P3.ax=0;P3.ay=-1;W4.grassT=0;W4.grace=1.2;
  W4.part={x:P3.x-14,y:P3.y+6};W4.cam=null;wCamUpdate(P3.x,P3.y);
  if(id==='BASE'){lou.x=WW/2-56;lou.y=290}
+ {const fr0=W4.from;W4.fld=FMAPS[id]?fBuild(id,fr0):null;W4.from=null;W4.bf=W4.fld?null:fBaseBuild();if(W4.fld)wCamUpdate(P3.x,P3.y);else wBaseArrive(fr0)}
  if(!SW.visited[sec.id]){SW.visited[sec.id]=1;W4.banner={txt:sec.n,sub:WSECSUB[sec.id]||'',t:3}}
- else swSay(sec.n,2.2);swSave()}
+ swSave()}
 /* ---------- base production: workers turn time into resources ---------- */
 function wProdTick(){SW.buildings.forEach((b,bi)=>{const def=wBuildDef(b.k);if(!def.yields)return;
   const crew=wCrewAt(bi);if(!crew.length)return;
@@ -375,6 +483,7 @@ W4.floats=[];
    WORLD (sectors + base share one walker)
    ================================================================ */
 function wSolidAt(x,y){const sec=wSector(W4.sector);
+ if(W4.sector==='BASE'&&x>196&&x<284&&y<86)return true; /* the Great Lantern's trunk */
  if(x<10||x>WW-10||y<28||y>(W4.wh||360)-10)return true;
  if(W4.sector==='TOWN'&&((x>58&&x<136&&y>88&&y<134)||(x>346&&x<424&&y>88&&y<134)))return true;
  for(const nd of W4.nodes)if(!nd.got&&Math.abs(x-nd.x)<10&&Math.abs(y-nd.y)<8)return true;
@@ -403,24 +512,26 @@ function wSproutInfo(px,py){ /* the catch-all: any sprout can be asked what it i
     return{k:'sproutinfo',txt:'ASK',x:bx+6+wi*10,y:by+22,msg:TYPES[here[wi].type].n+' SPROUT · working the '+wBuildDef(b.k).n+' · skill '+(here[wi].wxp||0)}}}
  return null}
 function wNear(){const sec=wSector(W4.sector),px=P3.x+P3.ax*13,py=P3.y+P3.ay*13;
+ {const ex=wNearExtra(px,py);if(ex)return ex}
+ const aimT=!!(W4.bf&&W4.bf.sq.length&&fAim(W4.bf).tg);
  if(W4.loose)for(const lb of W4.loose)if(Math.hypot(px-lb.x,py-lb.y)<17)return{k:'wildpluck',lb,txt:'PLUCK '+TYPES[lb.type].n+' SPROUT'};
  if(W4.sector==='BASE'&&W4.patchBuds)for(const pb of W4.patchBuds)
   if(pb.type>=0&&pb.stage>=2&&Math.hypot(px-pb.x,py-pb.y)<17)return{k:'pluck',pb,txt:'PLUCK '+TYPES[pb.type].n+' SPROUT'};
- for(const nd of W4.nodes)if(!nd.got&&Math.hypot(px-nd.x,py-nd.y)<17)
-  return{k:'node',nd,txt:nd.k==='tree'?'CHOP':nd.k==='rock'?'MINE':'PICK'};
+ for(const nd of W4.nodes)if(!nd.got&&nd.k!=='bush'&&Math.hypot(px-nd.x,py-nd.y)<17)
+  return{k:'node',nd,txt:wNodeLabel(nd)};
  if(W4.sector==='BASE'&&SW.tendStage>=3&&W4.tend&&W4.tend.buds)for(const tb of W4.tend.buds)
   if(tb.st==='grown'&&Math.hypot(px-tb.x,py-tb.y)<18)return{k:'tendpluck',b:tb,txt:'PLUCK '+TYPES[tb.type].n+' SPROUT'};
- if(W4.sector==='BASE'&&SW.quest<=1&&!SW.tendDone&&Math.hypot(px-240,py-352)<26)return{k:'patch',txt:SW.tendStage===0?'WATER THE SEEDS':SW.tendStage>=3?'PLUCK THE GROWN ONES':'THE SPROUT PATCH'};
+ if(false&&W4.sector==='BASE'&&SW.quest<=1&&!SW.tendDone&&Math.hypot(px-240,py-352)<26)return{k:'patch',txt:SW.tendStage===0?'WATER THE SEEDS':SW.tendStage>=3?'PLUCK THE GROWN ONES':'THE SPROUT PATCH'};
  if(W4.sector==='BASE'&&SW.quest===1&&SW.tendDone&&!SW.party.length)for(const c of WCHOICE)
-   if(Math.hypot(px-c.x,py-c.y)<17)return{k:'choice',sp:c.sp,txt:'BEFRIEND '+c.sp};
+   if(Math.hypot(px-c.x,py-c.y)<24)return{k:'choice',sp:c.sp,txt:'GREET '+c.sp};
  if(sec.gym>=0&&Math.hypot(px-WW/2,py-66)<20)return{k:'gym',txt:'GYM'};
  if(W4.sector!=='BASE'&&Math.hypot(px-WW/2,py-(W4.wh-22))<17)return{k:'sign',txt:'LANTERN GATE'};
- for(const np of wNpcList())if(Math.hypot(px-np.x,py-np.y)<16)return{k:'npc',who:np.who,txt:'TALK'};
  if(W4.sector==='BASE'){for(const b of SW.buildings){const bx=wCellX(b.gx)+10,by=wCellY(b.gy)+12;
    if(Math.hypot(px-bx,py-by)<18)return{k:'bld',b,txt:wBuildDef(b.k).n}}
-  if(Math.hypot(px-lou.x,py-lou.y)<17)return{k:'louie',txt:'LOUIE'};
-  if(Math.hypot(px-WW/2,py-46)<18)return{k:'lantern',txt:'BASE LANTERN'};
-  if(Math.hypot(px-WW/2,py-(W4.wh-22))<17)return{k:'sign',txt:'LANTERN GATE'}}
+  if(Math.hypot(px-WW/2,py-74)<24)return{k:'lantern',txt:'THE GREAT LANTERN'}}
+ if(aimT)return null;
+ if(W4.sector==='BASE'&&Math.hypot(px-lou.x,py-lou.y)<17)return{k:'louie',txt:'PET LOUIE'}; /* Louie and people come last: they follow you about and must never take the button from what you are facing */
+ for(const np of wNpcList())if(Math.hypot(px-np.x,py-np.y)<16)return{k:'npc',who:np.who,txt:'TALK TO '+np.who}; /* people last: they wander, and must never steal the button from what you are facing */
  const si=wSproutInfo(px,py);if(si)return si; return null}
 const WTOOLCOST=[{w:6,s:3,i:0},{w:14,s:8,i:2},{w:24,s:14,i:5}];
 function wToolCost(tool,lv){const c=WTOOLCOST[lv];return tool==='axe'?c:{w:c.s,s:c.w,i:c.i}}
@@ -436,14 +547,10 @@ function wGather(nd){nd.got=true;
  if(nd.k==='tree'){SW.res.wood+=2+(SW.tools.axe>=3?1:0);swSay('+2 WOOD',1.2);swSnd(220,.07,140)}
  if(nd.k==='rock'){SW.res.stone+=2+(SW.tools.pick>=3?1:0);swSay('+2 STONE',1.2);swSnd(160,.07,110)}
  if(nd.k==='bush'){SW.res.berry+=1;if(Math.random()<.3)SW.res.petal+=3;swSay('+1 BERRY',1.2);swSnd(520,.06,760)}
- if(Math.random()<.25){const es=(wSector(W4.sector).table||[])[0];
-  const bt2=nd.k==='tree'?4:nd.k==='rock'?1:(es?wSp(es[0]).t[0]:4);
-  SW.buds[TYPES[bt2].n]=(SW.buds[TYPES[bt2].n]||0)+1;
-  W4.floats.push({x:nd.x,y:nd.y-12,txt:'+1 '+TYPES[bt2].n+' SPROUT',t:1.6,c:'#7ee787'})}
  swSave()}
 let lou={x:60,y:120};
-function worldUpdate(dt){const sec=wSector(W4.sector);
- SW.playT+=dt;W4.prodT+=dt;if(W4.prodT>=25){W4.prodT=0;wProdTick()}
+function worldUpdate(dt){if(W4.fld){fUpdate(dt);return}const sec=wSector(W4.sector);
+ SW.playT+=dt;
  if(W4.grace>0)W4.grace-=dt;
  W4.swingCd=Math.max(0,(W4.swingCd||0)-dt);W4.stamT=(W4.stamT||0)+dt;
  if(SW.stam<100&&W4.stamT>1)SW.stam=Math.min(100,SW.stam+7*dt);
@@ -501,16 +608,11 @@ function worldUpdate(dt){const sec=wSector(W4.sector);
     if(nd.got)W4.cmdWork=null;
     else{W4.part.x=nd.x;W4.part.y=nd.y+9;cw.t-=dt;
      if(cw.t<=0){cw.t=.34;nd.hp-=2;nd.shake=.25;W4.floats.push({x:nd.x,y:nd.y-14,txt:'-2',t:.7,c:'#ffe8b0'});swSnd(240,.04,140);
-      if(nd.hp<=0){wGather(nd);W4.cmdWork=null}}}}
+      if(nd.hp<=0){wNodeDrop(nd);W4.cmdWork=null}}}}
    else{const dx=P3.x-W4.part.x,dy=(P3.y+8)-W4.part.y,d=Math.hypot(dx,dy);
     if(d>17){W4.part.x+=dx/d*68*dt;W4.part.y+=dy/d*68*dt}}}}
  if(W4.sector==='BASE'){if(W4.petCd>0)W4.petCd-=dt;
-  const lm=W4.louMode||'follow';
-  if(lm==='guide'&&W4.louTarget){const dx=W4.louTarget.x-lou.x,dy=W4.louTarget.y-lou.y,d=Math.hypot(dx,dy);
-   if(d<5)W4.louMode='wait';else{lou.x+=dx/d*62*dt;lou.y+=dy/d*62*dt}}
-  else if(lm==='wait'&&W4.louTarget){if(Math.hypot(P3.x-lou.x,P3.y-lou.y)<24){swSay('Louie: '+W4.louTarget.label,3.4);W4.louMode='follow';W4.louTarget=null}}
-  else{const dx=P3.x-lou.x,dy=P3.y-lou.y,d=Math.hypot(dx,dy);
-   if(d>26){lou.x+=dx/d*40*dt;lou.y+=dy/d*40*dt}}
+  wLouTick(dt);
   if(!W4.amb)W4.amb=[0,1,3,4].map(i=>({type:i,x:60+i*100,y:150+((i*67)%220),tx:0,ty:0,t:i}));
   for(const a of W4.amb){a.t-=dt;
    if(a.t<0){a.tx=26+Math.random()*(WW-52);a.ty=70+Math.random()*((W4.wh||360)-110);a.t=2+Math.random()*3}
@@ -528,7 +630,8 @@ function worldUpdate(dt){const sec=wSector(W4.sector);
  if(W4.treasure&&Math.hypot(P3.x-W4.treasure.x,P3.y-W4.treasure.y)<11){const tx2=W4.treasure.x,ty2=W4.treasure.y;W4.treasure=null;SW.treasures=(SW.treasures||0)+1;wTreasureReward(tx2,ty2)}
  W4.near=wNear();
  if(pressed('a')&&W4.near){const n=W4.near;
-  if(n.k==='node')wSwing(n.nd);
+  if(n.k==='fbud')wPluckSeed(n.b);
+  else if(n.k==='node')wNodeAct(n.nd);
   else if(n.k==='sign'){if(W4.sector==='BASE'&&SW.quest===2&&!SW.gateSeen){SW.gateSeen=1;W4.gatePage=0;state='g4gate';swSave()}
    else{swSel=Math.max(0,WSECTORS.findIndex(s=>s.id===W4.sector));state='g4map'}}
   else if(n.k==='gym'){if(SW.quest<5)swSay(WGYMS[sec.gym].leader+': "Easy, keeper. Set up camp and catch a buddy first — then we battle."',3.4);
@@ -557,10 +660,8 @@ function worldUpdate(dt){const sec=wSector(W4.sector);
   swSave()}
  else if(n.k==='patch'){if(SW.quest===0){swSay('Louie first — he is waiting by the path, and he watches this patch.',2.2);return}wStartTend()}
   else if(n.k==='npc'){if(n.who==='PIP'||n.who==='ELDER')wOpenAsk(n.who);else{W4.talk={who:n.who,page:0};SW.talkN[n.who]=(SW.talkN[n.who]||0)+1}}
-  else if(n.k==='louie'){swSel=0;W4.louTip='';
-   if(SW.quest===0){SW.quest=1;swSay('Louie wags approval. He will show you the patch — follow him!',2.6);swSnd(784,.09,1175);swSave();W4.louTarget={x:198,y:330};W4.louMode='guide'}
-   state='g4lou'}
-  else if(n.k==='lantern'){swSel=0;state='g4lamp'}
+  else if(n.k==='louie')wLouTalk();
+  else if(n.k==='lantern'){if(!wLit())swSay('The Great Lantern is dark and cracked. It is hungry for anything that grows.',3.2);else{swSel=0;state='g4lamp'}}
   else if(n.k==='bld'){const b=n.b;
    if(b.k==='cottage'){swSel=0;state='g4cot'}
    else if(b.k==='nursery'){W4.nurB=SW.buildings.indexOf(b);swSel=0;state='g4nur'}
@@ -568,26 +669,7 @@ function worldUpdate(dt){const sec=wSector(W4.sector);
    else if(wBuildDef(b.k).yields){W4.assignB=SW.buildings.indexOf(b);swSel=0;state='g4assign'}
    else swSay(wBuildDef(b.k).n+' — '+wBuildDef(b.k).d,3)}
   return}
- if(pressed('sel')){SW.cmdMode=SW.cmdMode==='sprout'?'buddy':'sprout';swSnd(660,.06,990);swSave();
-  W4.floats.push({x:P3.x,y:P3.y-18,txt:SW.cmdMode==='sprout'?'COMMAND: SPROUTS':'COMMAND: BUDDY',t:1.6,c:'#ffd94d'});
-  if(!SW.lessons.cmd){SW.lessons.cmd=1;swSay(SW.cmdMode==='sprout'?'B throws a sprout — it brings things to you. Hold B to whistle.':'B sends your buddy to work a node. SELECT swaps command.',3.4)}}
- if(SW.cmdMode==='sprout'){
-  if(pressed('b')){wThrowSprout();W4.bThrowT=.26}
-  if(keys.b){W4.bHold=(W4.bHold||0)+dt;
-   if(W4.bHold>.5){const wr2=Math.min(54,14+W4.bHold*80);W4.whistle={r:wr2};
-    for(const f of W4.fol||[])if(['work','seek','bring','haul'].includes(f.mode)&&Math.hypot(f.x-P3.x,f.y-P3.y)<wr2){f.mode='return';f.item=null;f.tgtKind=null;f.tgtNode=null}}
-   else if(W4.bHold>.26){W4.bThrowT-=dt;if(W4.bThrowT<=0){wThrowSprout();W4.bThrowT=.26}}}
-  else{W4.bHold=0;W4.whistle=null}}
- else{
-  if(pressed('b')){const fx=P3.ax||0,fy=P3.ay||1,lx=P3.x+fx*46,ly=P3.y+fy*46;
-   W4.tossFx={x:lx,y:ly,t:.45};
-   const nd=(W4.nodes||[]).filter(n2=>!n2.got).sort((a,b)=>Math.hypot(a.x-lx,a.y-ly)-Math.hypot(b.x-lx,b.y-ly))[0];
-   if(nd&&Math.hypot(nd.x-lx,nd.y-ly)<30&&SW.party.some(m=>m.hp>0)){W4.cmdT={nd};swSnd(520,.06,760)}
-   else swSnd(240,.05)}
-  if(keys.b){W4.bHold=(W4.bHold||0)+dt;
-   if(W4.bHold>.5){const wr2=Math.min(54,14+W4.bHold*80);W4.whistle={r:wr2};
-    for(const f of W4.fol||[])if(['work','seek','bring','haul'].includes(f.mode)&&Math.hypot(f.x-P3.x,f.y-P3.y)<wr2){f.mode='return';f.item=null;f.tgtKind=null;f.tgtNode=null}}}
-  else{W4.bHold=0;W4.whistle=null}}
+ fBaseTick(dt);
  if(pressed('start')){swSel=0;state='g4pause'}}
 function wDrawTree(x,y,s){
  r('#3c2a16',x-6*s,y-1*s,12*s,3*s);
@@ -665,7 +747,7 @@ function wBakeGround(){const sec=wSector(W4.sector),pal=sec.pal,wh=W4.wh||360;
   for(let px2=176;px2<304;px2+=16)for(let py2=10;py2<86;py2+=12)R((px2+py2)%32?'#9a8f7a':'#8a7f6a',px2,py2,15,11);
   R('#6e6350',174,7,132,3);R('#6e6350',174,85,132,3)}
  W4.groundCv=cv;W4.groundFor=sec.id+'x'+wh}
-function wDrawWorld(){const sec=wSector(W4.sector),pal=sec.pal;
+function wDrawWorld(){if(W4.fld){fDraw();return}const sec=wSector(W4.sector),pal=sec.pal;
  const cam=W4.cam||{x:0,y:0};
  r('#0c120a',0,0,W,H);
  g.save();g.translate(-cam.x,-cam.y);
@@ -735,19 +817,8 @@ function wDrawWorld(){const sec=wSector(W4.sector),pal=sec.pal;
   for(let fx2=312;fx2<=450;fx2+=23)r('#8a6a48',fx2,W4.wh-62,3,11);
   for(const h of(W4.groundHearts||[])){r('#f078c0',h.x-3,h.y-2,3,3);r('#f078c0',h.x,h.y-2,3,3);
    r('#f078c0',h.x-2,h.y+1,5,2);r('#f078c0',h.x-1,h.y+3,3,1)}
-  if(W4.sector==='BASE'){const lx=WW/2,fl=.5+.5*Math.sin(time*2.2);
-   r('rgba(0,0,0,.25)',lx-30,84,60,5);
-   r('#8a7f6a',lx-26,80,52,5);r('#9a8f7a',lx-26,80,52,2);
-   r('#8a7f6a',lx-20,74,40,6);r('#9a8f7a',lx-20,74,40,2);
-   r('#6e6350',lx-13,30,6,44);r('#6e6350',lx+7,30,6,44);
-   r('#8a7f6a',lx-13,30,6,3);r('#8a7f6a',lx+7,30,6,3);
-   r('#5a4a34',lx-19,22,38,8);r('#7a2e22',lx-21,18,42,5);r('#8a3a2a',lx-21,18,42,2);
-   r('#ffd23f',lx-1,12,2,6);r('#fff3b0',lx-2,10,4,4);
-   g.globalAlpha=.15+.08*fl;r('#ffd94d',lx-12,31,24,32);g.globalAlpha=1;
-   r('#3c2a16',lx-10,31,20,3);r('#3c2a16',lx-10,59,20,3);r('#3c2a16',lx-10,31,3,31);r('#3c2a16',lx+7,31,3,31);
-   r('#ffd94d',lx-5,38,10,17);r('#fff3b0',lx-3,41,6,11);r('#ffffff',lx-1,44,2,5);
-   text('LV'+SW.baseLv,lx-tw('LV'+SW.baseLv,1)/2,88,1,'#ffd23f',null)}
-  for(const b of SW.buildings)wDrawBuilding(b);
+  if(W4.sector==='BASE')wShrine();
+  for(const b of SW.buildings)if(wCellY(b.gy)+18<=P3.y)wDrawBuilding(b);
   {const sid=W4.sector,pm=(sid==='PEAK'?8:sid==='SHORE'?0:6);
    for(let i2=0;i2<pm;i2++){const sd=i2*47.3+sid.length*13;
     if(sid==='PEAK'){const px2=((sd*7+time*9*(1+i2%3))%(WW+16))-8,py2=((sd*3+time*16)%(W4.wh+10))-5;r('rgba(255,255,255,.85)',Math.round(px2),Math.round(py2),1,1)}
@@ -755,31 +826,19 @@ function wDrawWorld(){const sec=wSector(W4.sector),pal=sec.pal;
     else if(sid==='WASTES'){const px2=((sd*11+time*46)%(WW+30))-15,py2=(sd*5)%(W4.wh-40)+30;r('rgba(232,200,150,.5)',Math.round(px2),Math.round(py2),3,1)}
     else{const px2=((sd*9+time*11)%(WW+14))-7,py2=((sd*4+time*6)%(W4.wh-50))+24;r(i2%2?'rgba(240,184,216,.75)':'rgba(255,255,255,.7)',Math.round(px2+Math.sin(time*1.4+i2*2)*3),Math.round(py2),2,1)}}}
   for(const np of wNpcList()){r('rgba(0,0,0,.25)',np.x-7,np.y-1,14,3);
-   if(np.who==='WILL'){const sx=P3.x,sy=P3.y,sax=P3.ax,say2=P3.ay,san=P3.anim;P3.ax=0;P3.ay=1;P3.anim=0;
-    drawPlayerSpr(np.x,np.y+2,1.2);P3.x=sx;P3.y=sy;P3.ax=sax;P3.ay=say2;P3.anim=san}
-   else if(SWCHR[np.who])wChar(np.who,np.x,np.y+Math.round(Math.sin(time*2.1+np.x*.7)*0.8),20);
-   if(Math.hypot(P3.x-np.x,P3.y-np.y)>34){r('rgba(10,14,8,.55)',np.x-tw(np.who,1)/2-2,np.y+2,tw(np.who,1)+4,9);
+   fChibi(Math.round(np.x),Math.round(np.y)+3,FLOOK[np.who]||FLOOK.WILL,np.dir||[0,1],!!np.mv);
+   if(Math.hypot(P3.x-np.x,P3.y-np.y)<70&&!(W4.quips||[]).some(q=>q.who===np.who)){r('rgba(10,14,8,.55)',np.x-tw(np.who,1)/2-2,np.y+2,tw(np.who,1)+4,9);
    text(np.who,np.x-tw(np.who,1)/2,np.y+3,1,'#ffe8b0',null)}}
   r('rgba(0,0,0,.22)',Math.round(lou.x)-9,Math.round(lou.y)+4,18,3);
   const lf=((time*2)|0)%2;g.drawImage(lf?LOU.l[0]:LOU.l[1],Math.round(lou.x)-12,Math.round(lou.y)-6,24,12);
-  if(Math.hypot(P3.x-lou.x,P3.y-lou.y)>34){r('rgba(10,14,8,.55)',Math.round(lou.x)-tw('LOUIE',1)/2-2,Math.round(lou.y)+6,tw('LOUIE',1)+4,9);
+  if(Math.hypot(P3.x-lou.x,P3.y-lou.y)<70&&!(W4.quips||[]).some(q=>q.who==='LOUIE')){r('rgba(10,14,8,.55)',Math.round(lou.x)-tw('LOUIE',1)/2-2,Math.round(lou.y)+6,tw('LOUIE',1)+4,9);
   text('LOUIE',Math.round(lou.x)-tw('LOUIE',1)/2,Math.round(lou.y)+7,1,'#ffe8b0',null)}
-  if(W4.louMode==='wait'||SW.quest===0)text('!',Math.round(lou.x)-1,Math.round(lou.y)-17,2,'#ffd94d',null)
+  if(W4.louLead)text('!',Math.round(lou.x)-1,Math.round(lou.y)-17,2,'#ffd94d',null)
   if(SW.quest===1&&SW.tendDone&&!SW.party.length)for(const c of WCHOICE){const spr=wSp(c.sp)._spr,bob=Math.sin(time*3+c.x)*1;
    r('rgba(0,0,0,.22)',c.x-8,c.y-1,16,3);
-   g.drawImage(spr.ol,Math.round(c.x)-11,Math.round(c.y)-19+bob,22,Math.round(22*spr.oh/spr.ow));
+   g.drawImage(spr.ol,Math.round(c.x)-13,Math.round(c.y)-spr.oh+4+Math.round(bob),spr.ow,spr.oh);
    if(Math.hypot(P3.x-c.x,P3.y-c.y)>34){r('rgba(10,14,8,.55)',c.x-tw(c.sp,1)/2-2,c.y+3,tw(c.sp,1)+4,9);
    text(c.sp,c.x-tw(c.sp,1)/2,c.y+4,1,'#ffe8b0',null)}}}
- {const gx=WW/2,gy2=W4.wh-6,fl2=.5+.5*Math.sin(time*2.4);
- r('rgba(0,0,0,.25)',gx-20,gy2-2,40,4);
- r('#5c6675',gx-19,gy2-34,6,32);r('#5c6675',gx+13,gy2-34,6,32);
- r('#7c8698',gx-19,gy2-34,6,3);r('#7c8698',gx+13,gy2-34,6,3);
- r('#8a6a48',gx-21,gy2-40,42,7);r('#ffd23f',gx-2,gy2-38,4,3);
- g.globalAlpha=.30+.18*fl2;r('#7ee7ff',gx-12,gy2-32,24,30);g.globalAlpha=1;
- r('#bdf3ff',gx-8,gy2-28,16,22);r('#ffffff',gx-3,gy2-24,6,14);
- if(((time*1.3)|0)%2)r('#fff3b0',gx+15,gy2-30,2,2);else r('#fff3b0',gx-17,gy2-18,2,2);
- r('rgba(10,14,8,.55)',gx-tw('LANTERN GATE',1)/2-2,gy2-52,tw('LANTERN GATE',1)+4,9);
- text('LANTERN GATE',gx-tw('LANTERN GATE',1)/2,gy2-51,1,'#ffe8b0',null)}
  if(W4.sector==='BASE'&&W4.jobPos)SW.crew.forEach((c,ci)=>{if(c.job!==-2&&c.job!==-3)return;const jp=W4.jobPos[ci];if(!jp)return;
   drawBud({x:Math.round(jp.x),y:Math.round(jp.y)+2,type:c.type,stage:2,z:0,a:ci*1.71,mv:!!(jp.nd&&Math.hypot(jp.x-jp.nd.x,jp.y-jp.nd.y)>7),st:'idle',fx:1});
   const sw2=Math.sin(time*7+ci)>0;
@@ -788,25 +847,21 @@ function wDrawWorld(){const sec=wSector(W4.sector),pal=sec.pal;
  {const lead=SW.party.find(m=>m.hp>0);
   if(lead&&W4.part){const spr=wSp(lead.sp)._spr,bob=Math.sin(time*5)*1;
    r('rgba(0,0,0,.22)',W4.part.x-8,W4.part.y-1,16,3);
-   g.drawImage(spr.ol,Math.round(W4.part.x)-12,Math.round(W4.part.y)-20+bob,24,Math.round(24*spr.oh/spr.ow))}}
+   g.drawImage(spr.ol,Math.round(W4.part.x)-13,Math.round(W4.part.y)-spr.oh+4+Math.round(bob),spr.ow,spr.oh)}}
  if(W4.tossFx){const tf=W4.tossFx,ld=SW.party.find(m=>m.hp>0);
   r('#ffd23f',tf.x-5,tf.y-1,10,2);r('#ffd23f',tf.x-1,tf.y-5,2,10);
   if(ld){const ls=wSp(ld.sp)._spr;g.drawImage(ls.ol,Math.round(tf.x)-7,Math.round(tf.y)-17,14,Math.round(14*ls.oh/ls.ow))}}
- for(const f of (W4.fol||[])){if(f.mode==='away'||f.y>P3.y)continue;wDrawFol(f)}
- r('rgba(0,0,0,.25)',P3.x-8,P3.y+1,16,3);
- if(SW.keeper==='WILL')drawPlayerSpr(P3.x,P3.y,1.4);
- else{if(SWCHR[SW.keeper]){const kmv=(keys.left||keys.right||keys.up||keys.down)?Math.abs(Math.sin(time*9))*2:Math.sin(time*2)*0.6;wChar(SW.keeper,P3.x,P3.y-kmv,20)}
-  r('rgba(0,0,0,.25)',P3.x-7,P3.y-1,14,3)}
+ if(W4.bf){fSqDraw(W4.bf,false);wkDraw(false)}
+ wHero(P3.x,P3.y);
  if(W4.sector==='BASE'&&W4.patchBuds)for(const pb of W4.patchBuds)if(pb.type>=0&&pb.y>P3.y)wDrawPatchBud(pb);
  if(W4.tend&&W4.tend.active)for(const b2 of W4.tend.buds){if(b2.y<=P3.y)continue;
   drawBud({x:Math.round(b2.x),y:Math.round(b2.y)+2,type:b2.type,stage:b2.stage||0,z:0,a:b2.type*1.3,mv:b2.st==='go'||b2.st==='carry',st:'idle',fx:1});
   if(b2.item){r('#c93a2e',Math.round(b2.x)-2,Math.round(b2.y)-12,5,5);r('#7ec850',Math.round(b2.x),Math.round(b2.y)-14,2,2)}}
- for(const f of (W4.fol||[])){if(f.mode==='away'||f.y<=P3.y)continue;wDrawFol(f)}
+ if(W4.sector==='BASE')for(const b of SW.buildings)if(wCellY(b.gy)+18>P3.y)wDrawBuilding(b);
+ if(W4.bf){fSqDraw(W4.bf,true);wkDraw(true);fRing(W4.bf)}
  for(const f of W4.floats){const ft=wFit(f.txt,190),cx0=W4.cam?W4.cam.x:0;
   const fx2=Math.max(cx0+tw(ft,1)/2+3,Math.min(cx0+W-tw(ft,1)/2-3,f.x));
   text(ft,Math.round(fx2-tw(ft,1)/2),Math.round(f.y-(1.4-f.t)*8),1,f.c,null)}
- if(W4.whistle){g.strokeStyle='rgba(255,244,180,.75)';g.lineWidth=1;g.beginPath();g.arc(P3.x,P3.y-4,W4.whistle.r,0,7);g.stroke()}
- text('SEL: '+(SW.cmdMode==='sprout'?'SPROUT':'BUDDY'),(W4.cam?W4.cam.x:0)+8,(W4.cam?W4.cam.y:0)+H-40,1,SW.cmdMode==='sprout'?'#7ee787':'#a8c898',null)
  for(const [fk,fo] of (W4.front||[])){if(fk==='n')wDrawNode(fo);else wDrawDecor(fo)}
  if(W4.sector==='PEAK'&&SW.bottieSeen&&!SW.bottieBeat){wChar('BOTTIE',300,124+Math.round(Math.sin(time*1.7)*2),22);
   if(Math.hypot(P3.x-300,P3.y-120)>34){r('rgba(10,14,8,.55)',300-tw('BOTTIE',1)/2-2,126,tw('BOTTIE',1)+4,9);text('BOTTIE',300-tw('BOTTIE',1)/2,127,1,'#7ee7ff',null)}}
@@ -822,29 +877,10 @@ function wDrawWorld(){const sec=wSector(W4.sector),pal=sec.pal;
   if(dk>.15&&W4.sector==='BASE'){r('rgba(255,190,80,'+(dk*.05).toFixed(3)+')',196,40,88,88);
    r('rgba(255,190,80,'+(dk*.10).toFixed(3)+')',214,58,52,52);
    r('rgba(255,200,100,'+(dk*.24).toFixed(3)+')',227,71,26,26)}}
- g.restore();
- if(W4.banner&&W4.banner.t>0){r('#0e1a0a',35,30,170,34);r('#ffd23f',35,30,170,2);
-  text(W4.banner.txt,W/2-tw(W4.banner.txt,2)/2,35,2,'#ffffff',null);
-  text(W4.banner.sub,W/2-tw(W4.banner.sub,1)/2,53,1,'#cfe0b8',null)}
- if(SW.quest<5&&!(W4.banner&&W4.banner.t>0)){r('rgba(10,14,8,.72)',0,18,W,12);
-  text(wFit('» '+(SW.quest===1&&!SW.tendDone?(SW.tendStage>=3?'Pluck 2 grown sprouts at the patch':SW.tendStage>=1?'Watch them grow as they carry':'Water the seeds at the SPROUT PATCH'):WQUEST[SW.quest]),232),6,20,1,'#ffd94d',null)}
- r('rgba(10,14,8,.72)',0,0,W,18);
- text(sec.n,6,5,1,'#ffd94d',null);
- if(SW.stam<99){r('#00000088',0,18,W,3);r(SW.stam>40?'#7ee787':SW.stam>18?'#ffd94d':'#e04838',0,18,Math.round(W*SW.stam/100),3)}
- const rs='W'+SW.res.wood+' S'+SW.res.stone+' P'+SW.res.petal+' SP'+wBudTotal()+(W4.sector==='BASE'?' ♥'+SW.hearts:'');
- text(rs,W-6-tw(rs,1),5,1,'#d8e8c8',null);
- const sig=SW.badges.length;text('SIGILS '+sig+'/4',6,H-12,1,sig>=4?'#ffd94d':'#a8c898',null);
- const dph=wDark()<=0?'DAY':wDark()<.6?'DUSK':'NIGHT',dl='DAY '+(SW.day||1)+' · '+dph;
- text(dl,W-6-tw(dl,1),H-12,1,'#a8c898',null);
- if(W4.near)ctext('A: '+W4.near.txt,H-24,1,'#ffffff',null);
- if(W4.msgT>0&&W4.msg){const mlines=swWrap(W4.msg,W-30).slice(0,2),extra=(mlines.length-1)*11;
-  r('rgba(10,10,16,.85)',10,H-40-extra,W-20,14+extra);
-  mlines.forEach((l,j)=>text(l,Math.round(W/2-tw(l,1)/2),H-37-extra+j*11,1,'#ffe8b0',null))}
+ wQuipDraw();g.restore();
+ fxAtmos();wHud();
  if(W4.talk){const tk=W4.talk,line=tk.page===0?WTALK[tk.who][(SW.talkN[tk.who]-1)%3]:'Hand over the lantern?';
-  r('#f8f4e0',8,H-58,W-16,50);r('#282838',8,H-58,W-16,3);
-  text(tk.who,14,H-50,1,'#a33b2e',null);
-  swWrap(line,218).slice(0,2).forEach((l,j)=>text(l,14,H-40+j*11,1,'#282838',null));
-  text(tk.page===0?'A: MORE · B: BYE':'A: BECOME '+tk.who+' · B: BYE',14,H-18,1,'#585868',null)}}
+  uiSay(tk.who,line,null,tk.page===0?'A  MORE · B  BYE':'A  BECOME '+tk.who+' · B  NO')}}
 
 function wDrawBuilding(b){const x=wCellX(b.gx),y=wCellY(b.gy);
  if(b.k==='cottage'){r('rgba(0,0,0,.18)',x-2,y+18,24,3);
@@ -1016,7 +1052,7 @@ function wNextGoal(){
   if(q===3)return{x:240,y:300,label:'Build the COTTAGE anywhere open — START, then BUILD, then place it.'};
   return{x:240,y:300,label:'Build a GARDEN BED on any open ground. Meadow trees have the wood.'}}
  if(!SW.buildings.some(b=>b.k==='cottage'))return{x:240,y:300,label:'Build a COTTAGE first — START menu, then BUILD. Any open ground works. Woof.'}
- if(wBaseReady())return{x:WW/2,y:70,label:'The missions are done! Ring the Base Lantern — the plot grows!'};
+ if(wBaseReady())return{x:WW/2,y:70,label:'The missions are done! Ring the Great Lantern — the plot grows!'};
  if(SW.crew.length&&!wAssignedCount()&&SW.buildings.length)return{x:wCellX(SW.buildings[0].gx)+10,y:wCellY(SW.buildings[0].gy)+30,label:'Give a sprout a job — walk to a building and press A. Sprouts work; buddies fight.'};
  if(SW.badges.length<4)return{x:WW/2,y:(W4.wh||360)-40,label:'Adventure! The Lantern Gate leads to sectors and gyms.'};
  return{x:WW/2,y:70,label:'Home sweet home. Everything is built, boss.'}}
@@ -1044,9 +1080,11 @@ function wLampRows(){const rows=[];
 function lampUpdate(){const rows=wLampRows();swNav(rows.length);
  if(pressed('b')){state='g4world';return}
  if(pressed('a')){const rw=rows[swSel];
-  if(rw.act==='ring'){wConfirm('Ring the Base Lantern? Sunkeep grows to LV'+(SW.baseLv+1)+' — more crew room, new plans.',()=>{SW.baseLv++;swSnd(880,.14,1318);
-   swSay('The Base Lantern blazes brighter — BASE LEVEL '+SW.baseLv+'!',3);swSave();state='g4world'});return}
+  if(rw.act==='ring'){wConfirm('Ring the Great Lantern? Sunkeep grows to LV'+(SW.baseLv+1)+' — more crew room, new plans.',()=>{SW.baseLv++;swSnd(880,.14,1318);
+   swSay('The Great Lantern blazes brighter — BASE LEVEL '+SW.baseLv+'!',3);swSave();state='g4world'});return}
   else if(rw.act==='board')state='g4base';
+  else if(rw.act==='rest'){for(const m of SW.party)m.hp=wStats(m).max;SW.stam=100;swSnd(880,.1,1175);swSay('The light mends everyone. Buddies fully rested.',2.6);swSave();state='g4world'}
+  else if(rw.act==='travel'){W4.mapRO=0;swSel=Math.max(0,WSECTORS.findIndex(s=>s.id===W4.sector));state='g4map'}
   else if(rw.act==='leave')state='g4world';
   else{if(SW.hearts>=rw.price){SW.hearts-=rw.price;SW.unlocked[rw.act]=1;swSnd(784,.1,1175);
     swSay('Plans pinned up! '+(rw.act==='sawmill'?'SAWMILL':'LANTERN STATUE')+' is in the BUILD menu now.',3);swSave();swSel=0}
@@ -1095,7 +1133,7 @@ function wStartWildAt(pick,lv){
  if(BT.aiIx<0)BT.aiIx=0;
  const isNew=!SW.seen[pick];SW.seen[pick]=1;wSetupBattle();BT.log=[{txt:'A wild '+pick+' appeared!'}];
  if(isNew)BT.log.push({txt:'NEW! '+pick+' was added to the Field Guide.'});
- if(!SW.tutSeen){SW.tutSeen=1;BT.log.push({txt:'Weaken it, then SPROUT: toss a sprout to take command!'},{txt:'A sprout of the same type commands best. Your KEEPER move fires once!'})}
+ if(!SW.tutSeen){SW.tutSeen=1;BT.log.push({txt:'Wild buddies went dim when the Lantern cracked. Tire it out, then SWARM: your sprouts carry the light back to it.'},{txt:'Kin sprouts bloom best. No sprout is used up — shaken ones just sit out the fight.'})}
  BT.after='menu';swSnd(392,.12,262)}
 function wStartGym(gi,rematch){const g=WGYMS[gi];
  BT={mode:'gym',gym:gi,rematch:!!rematch,queue:g.team.map(([sp,lv])=>wMakeMon(sp,lv+(rematch?4:0))),aiIx:SW.party.findIndex(m=>m.hp>0)};
@@ -1110,6 +1148,7 @@ function wDamage(att,def,move,aSt,dSt){const A=wStats(att).atk*(1+.25*(aSt.atk||
  const crit=Math.random()<(move.crit?.22:.06)?1.5:1;
  let dmg=Math.max(1,Math.round(move.p*(A/D)*(0.32+att.lv*0.05)*stab*mult*crit*(0.85+Math.random()*0.3)/1.4));
  if(SW.keeper==='MARCUS'&&SW.party.includes(att))dmg=Math.max(1,Math.round(dmg*1.12));
+ if(!SW.badges.length&&SW.party.includes(def))dmg=Math.min(dmg,Math.ceil(wStats(def).max*.45)); /* before the first Sigil nothing takes more than 45% in one hit */
  return{dmg,mult,crit:crit>1}}
 function wDoMove(att,def,move,aSt,dSt,who){ /* returns log lines, applies damage */
  if(move.p===0){if(move.eff==='atkup'){aSt.atk=Math.min(3,(aSt.atk||0)+1);return[att.sp+"'s ATTACK rose!"]}
@@ -1138,9 +1177,9 @@ function wResolveTurn(myMove){const me=btCur(),foe=BT.foe;
  if(BT.log.length===0)BT.log.push({txt:'...'});
  if(!BT.after)BT.after='menu';BT.phase='msg'}
 function wFoeDown(){const me=btCur(),foe=BT.foe;BT.log.push({txt:foe.sp+' fainted!'});
- if(BT.mode==='wild'){const bt2=TYPES[wSp(foe.sp).t[0]].n;SW.buds[bt2]=(SW.buds[bt2]||0)+1;
-  BT.log.push({txt:'Its '+bt2+' bud hops over to your crew! (+1 bud)'})}
- const gain=Math.round((5+foe.lv*3)*(BT.mode==='gym'||BT.mode==='raid'?1.5:1));
+ if(BT.mode==='wild'){const dk=[0,1].includes(wSp(foe.sp).t[0])?'ore':'fiber';SW.res[dk]=(SW.res[dk]||0)+1;
+  BT.log.push({txt:'It dropped '+dk.toUpperCase()+'. (+1)'})}
+ const gain=Math.round((5+foe.lv*3)*(BT.mode==='gym'||BT.mode==='raid'||BT.mode==='trainer'?1.5:1));
  me.xp+=gain;BT.log.push({txt:me.sp+' gained '+gain+' XP!'});
  let need=wXpNext(me.lv);
  while(me.xp>=need&&me.lv<40){me.xp-=need;me.lv++;const ns=wStats(me);me.hp=Math.min(ns.max,me.hp+4);
@@ -1153,14 +1192,17 @@ function wFoeDown(){const me=btCur(),foe=BT.foe;BT.log.push({txt:foe.sp+' fainte
   me.hp=Math.min(newMax,me.hp+newMax-oldMax);me.moves=wMovesAt(wSp(me.sp),me.lv);
   SW.seen[evoTo]=1;SW.caught[evoTo]=1;
   BT.log.push({txt:'What? Your buddy is evolving!'},{txt:'It evolved into '+evoTo+'!'});swSnd(523,.12,1046)}
- if((BT.mode==='gym'||BT.mode==='raid')&&BT.queue.length){const nw=!SW.seen[BT.queue[0].sp];BT.foe=BT.queue.shift();SW.seen[BT.foe.sp]=1;
-  BT.foeStage={atk:0,def:0};BT.log.push({txt:(BT.mode==='raid'?'BOTTIE':WGYMS[BT.gym].leader)+' sent out '+BT.foe.sp+'!'});if(nw)BT.log.push({txt:'NEW! '+BT.foe.sp+' was added to the Field Guide.'});
+ if((BT.mode==='gym'||BT.mode==='raid'||BT.mode==='trainer')&&BT.queue.length){const nw=!SW.seen[BT.queue[0].sp];BT.foe=BT.queue.shift();SW.seen[BT.foe.sp]=1;
+  BT.foeStage={atk:0,def:0};BT.log.push({txt:(BT.mode==='raid'?'BOTTIE':BT.mode==='trainer'?BT.tn.who:WGYMS[BT.gym].leader)+' sent out '+BT.foe.sp+'!'});if(nw)BT.log.push({txt:'NEW! '+BT.foe.sp+' was added to the Field Guide.'});
   BT.after='menu';BT.phase='msg';return}
  if(BT.mode==='gym'){const g=WGYMS[BT.gym];
   if(g.crown){SW.gymDone[BT.gym]=1;if(BT.gym===5)SW.bottieBeat=1;if(!BT.rematch)SW.champion=1}
   else if(!BT.rematch){SW.badges.push(g.sig);SW.gymDone[BT.gym]=1}
   SW.res.petal+=g.prize;
   BT.log.push({txt:g.win},{txt:BT.rematch?'Rematch won! +'+g.prize+' petals.':(g.crown?'The crown of light is yours! +'+g.prize+' petals.':'You earned the '+g.sig+'! +'+g.prize+' petals.')});
+  BT.won=true;BT.after='endwin';BT.phase='msg';return}
+ if(BT.mode==='trainer'){const np=BT.tn;SW.fl[np.fk]=1;SW.res.petal+=np.prize;BT.log.push({txt:np.win},{txt:'You won! +'+np.prize+' petals.'});
+  if(np.boss)BT.log.push({txt:'The IRON DOME flickers out across the valley. The roads are open!'});
   BT.won=true;BT.after='endwin';BT.phase='msg';return}
  if(BT.mode==='raid'){SW.res.petal+=50;BT.log.push({txt:'RAID REPELLED! Bottie clanks off, dropping petals. (+50)'});
   BT.won=true;BT.after='endwin';BT.phase='msg';return}
@@ -1176,14 +1218,15 @@ function wMineDown(){BT.log.push({txt:btCur().sp+' fainted!'});
  if(wAliveParty().length){BT.after='forceswitch';BT.forced=true;BT.phase='msg'}
  else{BT.log.push({txt:'You have no buddies left...'});
   if(BT.mode==='gym')BT.log.push({txt:WGYMS[BT.gym].lose});
+  if(BT.mode==='trainer')BT.log.push({txt:BT.tn.lose});
   if(BT.mode==='raid')BT.log.push({txt:'BOTTIE: bzzt. The feed always collects. (He trashed the place.)'});
   BT.after='blackout';BT.phase='msg'}}
 function wBlackout(){const lost=Math.floor(SW.res.petal*.1);SW.res.petal-=lost;
  for(const m of SW.party)m.hp=wStats(m).max;
  BT=null;wEnterSector('BASE');state='g4world';swSay('You rushed back to Sunkeep Base. (-'+lost+' petals)',3.5);swSave()}
-function wBattleEnd(){const won=BT&&BT.won;BT=null;W4.grassT=0;W4.grace=2.5;
+function wBattleEnd(){const won=BT&&BT.won,cb=BT&&BT.onEnd,bt0=BT;BT=null;W4.grassT=0;W4.grace=2.5;
  if(won&&SW.keeper==='ERIN')for(const m of SW.party)if(m.hp>0)m.hp=Math.min(wStats(m).max,m.hp+Math.ceil(wStats(m).max*.15));
- state='g4world';swSave()}
+ state='g4world';if(cb)cb(!!won,bt0);swSave()}
 function wKeeperMove(){if(BT.keeperUsed){swSnd(140,.08);return}
  BT.keeperUsed=true;const foe=BT.foe;BT.log=[];BT.t=0;BT.phase='msg';BT.shake=2;
  if(SW.keeper==='WILL'){BT.foeStage.atk=Math.max(-3,BT.foeStage.atk-1);BT.dazzle=true;
@@ -1217,7 +1260,7 @@ function battleUpdate(dt){if(!BT){state='g4world';return}BT.t+=dt;if(BT.shake>0)
   if(pressed('a')){const o=opts[swSel];
    if(o==='FIGHT'){BT.phase='moves';swSel=0}
    else if(o==='KEEPER')wKeeperMove();
-   else if(o==='SPROUT'){if(wBudTotal()<=0){BT.log=[{txt:'No sprouts to toss! Win a battle — defeated wilds leave a sprout behind.'}];BT.after='menu';BT.phase='msg';BT.t=0}
+   else if(o==='SPROUT'){if(wBudTotal()<=0){BT.log=[{txt:'No sprouts with you. Pluck some, or carry things home so the Lantern grows more.'}];BT.after='menu';BT.phase='msg';BT.t=0}
     else{BT.phase='budpick';swSel=0}}
    else if(o==='BUDDY'){BT.phase='party';swSel=0;BT.partyFrom='menu'}
    else if(o==='RUN'){if(Math.random()<.7){if(BT.mode==='raid'){const lost=Math.min(15,SW.res.petal);SW.res.petal-=lost;BT.log=[{txt:'You fled — Bottie trashed the place on his way out. (-'+lost+' petals)'}]}else BT.log=[{txt:'Got away safely!'}];BT.after='endwin';BT.phase='msg';BT.t=0}
@@ -1227,7 +1270,7 @@ function battleUpdate(dt){if(!BT){state='g4world';return}BT.t+=dt;if(BT.shake>0)
      if(btCur().hp<=0)wMineDown();else BT.after='menu'}}
    return}
   return}
- if(BT.phase==='budpick'){const list=TYPES.map((t2,i)=>i).filter(i=>(SW.buds[TYPES[i].n]||0)>0);
+ if(BT.phase==='budpick'){const list=TYPES.map((t2,i)=>i).filter(i=>(SW.buds[TYPES[i].n]||0)>0&&!(BT.dz&&BT.dz[i]));
   if(!list.length){BT.phase='menu'}
   else{wGridNav(2,list.length);
    if(pressed('b')){BT.phase='menu';swSel=0;return}
@@ -1253,18 +1296,18 @@ function battleUpdate(dt){if(!BT){state='g4world';return}BT.t+=dt;if(BT.shake>0)
   if(BT.orbT<=0){if(BT.orbOk){const foe=BT.foe;SW.caught[foe.sp]=1;
      if(SW.quest===2){SW.quest=3;swSave();later(()=>swSay('First catch! Now build your buddy a home — a COTTAGE (START · BUILD).',3.6),1600)}
      if(SW.party.length<3)SW.party.push(foe);else SW.box.push(foe);
-     BT.log=[{txt:'The '+TYPES[BT.tossIx||0].n+' sprout took command of '+foe.sp+'!'},{txt:SW.party.includes(foe)?foe.sp+' joined your buddies.':foe.sp+' now works for you — sent to your base box.'}];
+     BT.log=[{txt:'The '+TYPES[BT.tossIx||0].n+' sprouts bloom on '+foe.sp+'. It remembers the Lantern light!'},{txt:SW.party.includes(foe)?foe.sp+' joined your buddies.':foe.sp+' now works for you — sent to your base box.'}];
      BT.after='endwin';BT.phase='msg';BT.t=0}
-    else{BT.log=[{txt:'Oh no! '+BT.foe.sp+' shook the sprout off!'}];BT.phase='msg';BT.t=0;
+    else{BT.dz=BT.dz||{};BT.dz[BT.tossIx||0]=1;BT.log=[{txt:BT.foe.sp+' shook the sprouts off! They sit out the rest of this fight.'}];BT.phase='msg';BT.t=0;
      const lines=wDoMove(BT.foe,btCur(),wFoeMove(),BT.foeStage,BT.myStage);
      BT.log=BT.log.concat(lines.map(t=>({txt:t})));
      if(btCur().hp<=0)wMineDown();else BT.after='menu'}}
   return}}
 function wLerpC(a,b,k){const pa=[1,3,5].map(i=>parseInt(a.substr(i,2),16)),pb=[1,3,5].map(i=>parseInt(b.substr(i,2),16));
  return'rgb('+pa.map((v,i)=>Math.round(v+(pb[i]-v)*k)).join(',')+')'}
-function wThrowBud(ix){const bn=TYPES[ix].n;SW.buds[bn]--;const foe=BT.foe,frac=foe.hp/wStats(foe).max;
+function wThrowBud(ix){const bn=TYPES[ix].n,nS=Math.max(1,Math.min(5,SW.buds[bn]||1));BT.tossN=nS;const foe=BT.foe,frac=foe.hp/wStats(foe).max;
  const p=Math.min(.96,Math.max(.05,wSp(foe.sp).catch*(1.55-frac*.95)*wKinship(ix,foe.sp)*(SW.keeper==='WILL'?1.15:1)));
- BT.tossIx=ix;BT.orbOk=SW.quest===2?true:Math.random()<p; /* the intro catch cannot fail */
+ BT.tossIx=ix;BT.orbOk=SW.quest===2?true:Math.random()<1-Math.pow(1-p*.6,nS); /* the intro catch cannot fail */
  BT.orbT=1.5;BT.phase='orb';swSnd(880,.08,1320);swSave()}
 function wDrawBattle(){const sec=wSector(W4.sector),pal=sec?sec.pal:{g:'#5da244',g2:'#4c8a38',a:'#c4ec8a'};
  const HY=H*0.40,sky=sec&&sec.id==='WASTES'?['#f2b95e','#f9deb0']:sec&&sec.id==='GLOOM'?['#17122a','#241b40']:sec&&sec.id==='PEAK'?['#cfe4f2','#eef6fb']:['#8fd0f0','#d8f2fc'];
@@ -1293,11 +1336,12 @@ function wDrawBattle(){const sec=wSector(W4.sector),pal=sec?sec.pal:{g:'#5da244'
  r('#8a7a52',FGx-46,FGy-3,92,7);r(pal.g2,FGx-42,FGy-6,84,6);r(pal.g,FGx-36,FGy-7,72,3);
  r('#8a7a52',MGx-46,MGy-3,92,7);r(pal.g2,MGx-42,MGy-6,84,6);r(pal.g,MGx-36,MGy-7,72,3);
  for(let i=0;i<7;i++){r(pal.a,FGx-38+i*12,FGy-9,1,3);r(pal.a,MGx-34+i*11,MGy-9,1,3)}
- if(BT.phase!=='orb'||BT.orbT>.5)g.drawImage(fspr.ol,FGx-fw/2+fsh,FGy-fh+Math.round(Math.sin(time*2.2)*1.5),fw,fh);
- g.drawImage(mspr.ol,MGx-mw2/2+msh,MGy-mh2+Math.round(Math.sin(time*2.2+1.3)*1.5),mw2,mh2);
+ g.drawImage(fspr.ol,FGx-fw/2+fsh,FGy-fh+Math.round(Math.sin(time*2.2)*1.5),fw,fh);
+ {const mx_=Math.round(MGx-mw2/2+msh),my_=Math.round(MGy-mh2+Math.round(Math.sin(time*2.2+1.3)*1.5));if(mspr.fable){g.save();g.translate(mx_+mw2,my_);g.scale(-1,1);g.drawImage(mspr.ol,0,0,mw2,mh2);g.restore()}else g.drawImage(mspr.ol,mx_,my_,mw2,mh2)};
  if(BT.phase==='orb'){const t=1.5-BT.orbT,k=Math.min(1,t/1.1),
    ox=(MGx+12)+(FGx-(MGx+12))*k,oy=(MGy-30)+((FGy-12)-(MGy-30))*k-Math.sin(k*Math.PI)*H*0.16;
-drawBud({x:Math.round(ox),y:Math.round(oy)+4,type:BT.tossIx||0,stage:2,z:7,a:1,mv:false,st:'idle',fx:1})}
+for(let i=0;i<(BT.tossN||1);i++)drawBud({x:Math.round(k>=1?FGx+(i-((BT.tossN||1)-1)/2)*11:ox-i*12*(1-k)),y:Math.round(k>=1?FGy-18-(i%2)*14:oy+(i%2)*5)+4,type:BT.tossIx||0,stage:2,z:k>=1?((time*10+i)|0)%2*2:7,a:i+1,mv:k>=1,st:'idle',fx:1});
+  if(k>=1&&BT.orbOk)for(let i=0;i<8;i++){const a=i*.785+time*4;r(i%2?'#fff3b0':TYPES[BT.tossIx||0].l,Math.round(FGx+Math.cos(a)*(20+t*8)),Math.round(FGy-24+Math.sin(a)*(14+t*6)),2,2)}}
  /* info boxes */
  const fmax=wStats(foe).max;
  r('#282838',4,4,108,30);r('#f8f4e0',6,6,104,26);r(TYPES[wSp(foe.sp).t[0]].d,6,6,4,26);
@@ -1324,8 +1368,8 @@ drawBud({x:Math.round(ox),y:Math.round(oy)+4,type:BT.tossIx||0,stage:2,z:7,a:1,m
    text(m.t>=0?WT[m.t]:'—',x+62,y,1,TYPES[m.t]?TYPES[m.t].d:'#585868',null);
    text('PW '+m.p,x+88,y,1,'#585868',null)});
   const cur=WMOVES[mv[swSel]];text(cur.d,10,H-11,1,'#585868',null)}
- else if(BT.phase==='budpick'){text('TOSS WHICH SPROUT?  (kinship matters!)',10,H-50,1,'#282838',null);
-  TYPES.map((t2,i)=>i).filter(i=>(SW.buds[TYPES[i].n]||0)>0).forEach((ix,j)=>{const kin=wKinship(ix,BT.foe.sp);
+ else if(BT.phase==='budpick'){text('SWARM WITH WHICH?  (kin blooms best)',10,H-50,1,'#282838',null);
+  TYPES.map((t2,i)=>i).filter(i=>(SW.buds[TYPES[i].n]||0)>0&&!(BT.dz&&BT.dz[i])).forEach((ix,j)=>{const kin=wKinship(ix,BT.foe.sp);
    const tag=kin===1.5?'KIN!':kin===1.25?'STRONG':kin===.75?'WEAK':'';
    const col=j%2,row=(j/2)|0,x=8+col*116,y=H-36+row*13,on=j===swSel;
    if(on)r('#f8e060',x-3,y-2,112,12);
@@ -1335,7 +1379,7 @@ drawBud({x:Math.round(ox),y:Math.round(oy)+4,type:BT.tossIx||0,stage:2,z:7,a:1,m
   opts.forEach((o,i)=>{const col=i%2,row=(i/2)|0,x=122+col*58,y=H-50+row*14,on=i===swSel;
    if(on)r('#f8e060',x-3,y-2,56,12);
    const used=o==='KEEPER'&&BT.keeperUsed;
-   text(used?'KEEPER·':o.split(' ')[0],x,y,1,used?'#98988a':'#282838',null);
+   text(used?'KEEPER·':o.startsWith('SPROUT')?'SWARM':o.split(' ')[0],x,y,1,used?'#98988a':'#282838',null);
    if(o.startsWith('SPROUT '))text('x'+wBudTotal(),x+40,y,1,'#585868',null)})}}
 
 /* ================================================================
@@ -1673,7 +1717,7 @@ function swDrawTitle(){r('#101408',0,0,W,H);
  if(((time*1.4)|0)%2)ctext('PRESS A',H-30,2,'#ffd94d',null);
  ctext('CATCH · BUILD · BATTLE',H-14,1,'#7a9a68',null)}
 function wIntroDone(){SW.intro=1;wEnterSector('BASE');state='g4world';
- swSay('Louie is waiting by the path — go say hi!',3.4);swSave();
+ swSave();
  SW.lessons.start=1}
 function introUpdate(){W4.introT=(W4.introT||0)+1/60;
  if(pressed('b')){wIntroDone();return}
@@ -1722,12 +1766,14 @@ function drawStarter(){swShell('CHOOSE YOUR FIRST PARTNER','');
 function mapUpdate(){swNav(WSECTORS.length);
  if(pressed('b')){state='g4world';return}
  if(pressed('a')){const s=WSECTORS[swSel];
-  if(s.id!=='BASE'&&SW.quest<2){swSnd(140,.09);swSay(SW.quest===0?'Louie first — he is waiting by the path.':'Grow your sprouts first — tend the patch by the clearing.',2);return}
+  if(s.id!=='BASE'&&SW.quest<2){swSnd(140,.09);swSay('Wake the Lantern and greet a buddy first.',2.4);return}
   if(SW.badges.length<s.req){swSnd(140,.09);swSay('Locked — needs '+s.req+' Sigils.',1.6);return}
+  if(W4.mapRO){swSnd(140,.09);swSay('This is only the map. Travel from a Lantern post, or the Great Lantern at home.',2.8);return}
+  if(s.id!=='BASE'&&!SW.visited[s.id]){swSnd(140,.09);swSay('You have not lit a post there yet. Walk the road first.',2.6);return}
   wEnterSector(s.id);state='g4world'}}
 function drawMap(){swShell('SECTORS','SIGILS '+SW.badges.length+'/4');
  swRows(WSECTORS.map(s=>({a:s.n+(W4.sector===s.id?' · HERE':''),
-  b:SW.badges.length<s.req?'NEEDS '+s.req+' SIGILS':s.gym>=0?(SW.gymDone[s.gym]?'SIGIL ✓':'GYM'):''})),
+  b:SW.badges.length<s.req?'NEEDS '+s.req+' SIGIL'+(s.req>1?'S':''):(s.id!=='BASE'&&!SW.visited[s.id])?'no post lit yet':s.gym>=0?(SW.gymDone[s.gym]?'SIGIL ✓':'GYM'):'lit'})),
   swSel,WSECTORS[swSel].sub+' Wilds Lv '+(WSECTORS[swSel].lv?WSECTORS[swSel].lv.join('-'):'—')+'.')}
 function swPauseUpdate(){const rows=['BUDDIES','BUDDY GUIDE','BUILD','SECTORS','BASE','KEEPER','GUIDE','RESUME'];swNav(rows.length);
  if(pressed('b')){state='g4world';return}
@@ -1735,15 +1781,15 @@ function swPauseUpdate(){const rows=['BUDDIES','BUDDY GUIDE','BUILD','SECTORS','
   if(r2==='BUDDIES'){swSel=0;state='g4party'}
   else if(r2==='BUDDY GUIDE'){swSel=0;state='g4dex'}
   else if(r2==='BUILD'){if(W4.sector!=='BASE'){swSay('Building happens at Sunkeep Base.',1.8);state='g4world'}else{swSel=0;state='g4build'}}
-  else if(r2==='SECTORS'){swSel=Math.max(0,WSECTORS.findIndex(s=>s.id===W4.sector));state='g4map'}
+  else if(r2==='SECTORS'){W4.mapRO=1;swSel=Math.max(0,WSECTORS.findIndex(s=>s.id===W4.sector));state='g4map'}
   else if(r2==='BASE'){state='g4base'}
   else if(r2==='KEEPER'){swSel=['WILL','ERIN','MARCUS'].indexOf(SW.keeper);state='g4keeper'}
   else if(r2==='GUIDE'){W4.guidePage=0;state='g4guide'}
   else state='g4world'}}
 function drawPause(){swShell('KEEPER MENU','');
  swRows([{a:'BUDDIES',b:SW.party.length+(SW.party.length===1?' buddy':' buddies')},{a:'BUDDY GUIDE',b:Object.keys(SW.caught).length+'/'+WSPECIES.length+' caught'},
-  {a:'BUILD',b:W4.sector==='BASE'?'at base':'go to base'},{a:'SECTORS',b:WSECTORS.length+' pockets'},
-  {a:'BASE',b:'Level '+SW.baseLv},{a:'KEEPER',b:SW.keeper},{a:'GUIDE',b:'how everything works'},{a:'RESUME',b:''}],swSel,'Buds x'+wBudTotal()+' · Tonics x'+SW.tonics+' · Berry '+SW.res.berry+' · Ingot '+SW.res.ingot)}
+  {a:'BUILD',b:W4.sector==='BASE'?'at base':'go to base'},{a:'MAP',b:'travel is by Lantern'},
+  {a:'WORK BOARD',b:'Sunkeep Lv'+SW.baseLv},{a:'KEEPER',b:SW.keeper},{a:'GUIDE',b:'how everything works'},{a:'RESUME',b:''}],swSel,'Sprouts '+wBudTotal()+' (pouch '+(SW.pouch||8)+') · Tonics '+SW.tonics+' · Berry '+SW.res.berry+' · Ingot '+SW.res.ingot+' · Ore '+(SW.res.ore||0)+' · Fiber '+(SW.res.fiber||0))}
 function partyUpdate(){swNav(Math.max(1,SW.party.length+1));
  if(pressed('b')){state='g4pause';swSel=0;return}
  if(pressed('a')){if(swSel===SW.party.length){swSel=0;state='g4box';return}
@@ -1773,13 +1819,13 @@ function drawDex(){swShell('BUDDY GUIDE','');
 function buildUpdate(){swNav(WBUILD.length);
  if(pressed('b')){state='g4world';return}
  if(pressed('a')){const def=WBUILD[swSel];
-  if(def.lock&&!SW.unlocked[def.k]){swSnd(140,.08);swSay('Plans for sale at the Base Lantern — gratitude hearts only.',2.2);return}
+  if(def.lock&&!SW.unlocked[def.k]){swSnd(140,.08);swSay('Plans for sale at the Great Lantern — gratitude hearts only.',2.2);return}
   const owned=SW.buildings.filter(b=>b.k===def.k).length;
   if(def.max&&owned>=def.max){swSnd(140,.08);swSay('Already standing.',1.4);return}
   if(!wCanPay(def.cost)){swSnd(140,.08);swSay('Not enough: '+wCostStr(def.cost),1.6);return}
-  W4.placeK=def.k;W4.cursor={x:5,y:2};state='g4place'}}
-function drawBuild(){swShell('BUILD AT SUNKEEP','WOOD '+SW.res.wood+' STONE '+SW.res.stone+' INGOT '+SW.res.ingot);
- swRows(WBUILD.map(d2=>{if(d2.lock&&!SW.unlocked[d2.k])return{a:'???',b:'♥ '+d2.price+' · Base Lantern'};
+  W4.placeK=def.k;W4.cursor={x:Math.max(0,Math.min(22,Math.round((P3.x-20)/20))),y:Math.max(0,Math.min(23,Math.round((P3.y-38)/20)+2))};state='g4place'}}
+function drawBuild(){swShell('BUILD','♣'+SW.res.wood+' ◆'+SW.res.stone+' ingot '+SW.res.ingot);
+ swRows(WBUILD.map(d2=>{if(d2.lock&&!SW.unlocked[d2.k])return{a:'???',b:'♥ '+d2.price+' · Great Lantern'};
    const owned=SW.buildings.filter(b=>b.k===d2.k).length;
    return{a:d2.n+(owned?' x'+owned:''),b:wCanPay(d2.cost)?wCostStr(d2.cost):wCostStr(d2.cost)+' ✗'}}),
   swSel,(WBUILD[swSel].lock&&!SW.unlocked[WBUILD[swSel].k])
@@ -1803,7 +1849,7 @@ function drawPlace(){wDrawWorld();const cam=W4.cam||{x:0,y:0};
  r(ok?'rgba(126,231,135,.25)':'rgba(240,120,120,.25)',x,y,20,20);
  r(cc,x,y,20,1);r(cc,x,y+19,20,1);r(cc,x,y,1,20);r(cc,x+19,y,1,20);
  g.restore();
- ctext('PLACE: '+wBuildDef(W4.placeK).n+' — A: BUILD · B: BACK',30,1,'#ffd94d',null)}
+ uiPill('PLACE '+wBuildDef(W4.placeK).n+'  ·  B  BACK',H-30,'A')}
 function cotUpdate(){const hasBench=SW.buildings.some(b=>b.k==='bench');
  const rows=['REST','BREW TONIC','BUY SPROUT · 12p','BUY TONIC · 25p','LEAVE'];swNav(rows.length);
  if(pressed('b')){state='g4world';return}
@@ -1830,14 +1876,14 @@ function nurUpdate(){const b=SW.buildings[W4.nurB];if(!b){state='g4world';return
   else if(r2==='WORKERS'){W4.assignB=W4.nurB;swSel=0;state='g4assign'}
   else if(r2.startsWith('PLANT')){const e=WNURPLANT.find(x2=>r2.includes(x2[0]));
    const cost=e[0]==='LUCKY'?{berry:5,ingot:1}:{berry:e[2]};
-   if(wCanPay(cost)){wPay(cost);b.crop={kind:e[0],sp:e[1],t:0,stage:1};swSay('Planted a '+e[0]+' sprout. A tender speeds it up.',2);swSnd(784,.07);swSave()}
+   if(wCanPay(cost)){wPay(cost);b.crop={kind:e[0],sp:e[1],t:0,stage:1};swSay('Berries set out for a '+e[0]+' kind. A tender brings it sooner.',2.4);swSnd(784,.07);swSave()}
    else{swSnd(140,.08);swSay('Needs '+e[2]+' BERRY'+(e[0]==='LUCKY'?' + 1 INGOT':'')+'.',1.8)}}
-  else if(r2.startsWith('GROWING')){swSnd(660,.05);swSay(b.crop.kind+' sprout — stage '+b.crop.stage+'/3. '+((b.workers&&b.workers.length)?'Your tender is on it.':'Assign a tender to grow it faster.'),2)}
-  else if(r2==='HARVEST'){if(!b.crop||b.crop.stage<3){swSnd(140,.08);swSay('Not ready yet — sprouts take time.',1.6)}
+  else if(r2.startsWith('GROWING')){swSnd(660,.05);swSay('A dim '+b.crop.kind+' buddy is on its way: '+b.crop.stage+'/3.',2)}
+  else if(r2==='HARVEST'){if(!b.crop||b.crop.stage<3){swSnd(140,.08);swSay('Nobody at the door yet.',1.6)}
    else{const m=wMakeMon(b.crop.sp,1);SW.seen[m.sp]=1;SW.caught[m.sp]=1;
     if(SW.party.length<3)SW.party.push(m);else SW.box.push(m);
-    const bt2=TYPES[wSp(m.sp).t[0]].n;SW.buds[bt2]=(SW.buds[bt2]||0)+2;
-    swSay(m.sp+' sprouted and joined you! +2 '+bt2+' buds',2.2);swSnd(784,.09,1175);b.crop=null;swSave()}}
+    
+    swSay(m.sp+' followed the light in. It is with you now.',2.4);swSnd(784,.09,1175);b.crop=null;swSave()}}
   else if(r2==='CLEAR BED'){b.crop=null;swSay('Bed cleared.',1.2);swSave()}}}
 function drawNur(){const b=SW.buildings[W4.nurB];if(!b)return;
  swShell('SPROUT NURSERY','BERRY '+SW.res.berry+' · INGOT '+SW.res.ingot);
@@ -1935,7 +1981,8 @@ function g4Draw(){ox=0;oy=0; /* Sprouts' camera globals: drawBud subtracts them;
  case 'g4engage':engageDraw();return;
   case 'g4battle':wDrawBattle();return;
  default:if(state==='g4gate'){drawGate();return}wDrawWorld();if(state==='g4place')drawPlace();if(state==='g4gym')drawGym();return}}
-const SWF={state:()=>state,start:()=>g4StartTitle(),meta:()=>SW,bt:()=>BT,
+const SWF={op:()=>wOp(),spots:()=>W4.fld&&W4.fld.spots,wk:()=>{wkSync();return W4.wk},wkSkills:w=>wkSkills(w),craftQ:()=>SW.craftQ,bf:()=>W4.bf,fld:()=>W4.fld,travel:(to,from)=>{W4.from=from;wEnterSector(to);state='g4world'},state:()=>state,start:()=>g4StartTitle(),meta:()=>SW,bt:()=>BT,
+ species:()=>WSPECIES,
  starter:(i)=>wPickStarter(i),
  enter:(id)=>{wEnterSector(id);state='g4world'},
  give:(k,n)=>{SW.res[k]=(SW.res[k]||0)+n;swSave()},
