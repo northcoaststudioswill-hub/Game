@@ -144,7 +144,7 @@
     // contact shadow, then a soft glow so they read in the dark
     ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.ellipse(x, Math.round(n.y), 11, 3, 0, 0, Math.PI * 2); ctx.fill();
     const LK = LOOKS[n.id] || {};
-    if (LK.antlers) {   // the Lord of Dawn: his crown gives off a morning light
+    if (LK.antlers && !(SH.actors && SH.actors.has(n.id))) {   // the Lord of Dawn: his crown gives off a morning light
       const gl = ctx.createRadialGradient(x, y - 62, 1, x, y - 62, 20); gl.addColorStop(0, 'rgba(255,233,168,0.45)'); gl.addColorStop(1, 'rgba(255,233,168,0)');
       ctx.fillStyle = gl; ctx.fillRect(x - 20, y - 82, 40, 40);
     }

@@ -671,7 +671,7 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
   </div>
   <div id="f-help"><span>&#8597; choose</span><span>A / tap: select</span><span>B: back</span></div>
   <div id="wm" class="wm"></div>
-  <div id="f-ver">v0.11.0 &middot; Prologue to Chapter 4</div>
+  <div id="f-ver">v0.12.0 &middot; Prologue to Chapter 4</div>
 </div>
 <div id="saving">&#10022; Saved</div>
 
@@ -4511,9 +4511,33 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
   };
 
   // variant: undefined (resting), 'talk' (mouth open) or 'blink'
+  // Portraits are the characters themselves (body3.js), framed head and shoulders and turned toward you, so the face
+  // in the dialogue is the face in the world. Behind each, something of their House.
+  function figPortrait(who, variant) {
+    const id = who === 'wren_m' ? 'wren' : who, D = SH.actors && SH.actors.defs[id];
+    const F = id === 'wren' ? SH.wren.figure(who === 'wren_m') : D && D.fig;
+    if (!F || !SH.body3) return null;
+    const N = 128, c = canvas(N, N), g = c.getContext('2d'), L = LOOKS[who] || LOOKS[id] || { bg: ['#2a2650', '#0c0a1e'] };
+    const gr = g.createRadialGradient(N * 0.5, N * 0.4, 4, N * 0.5, N * 0.5, N * 0.75); gr.addColorStop(0, L.bg[0]); gr.addColorStop(1, L.bg[1]); g.fillStyle = gr; g.fillRect(0, 0, N, N);
+    const house = { caelum: 'dusk', bram: 'dusk', iris: 'dusk', thane: 'dusk', mirelle: 'dusk', rowan: 'dawn', queen: 'eclipse', nessa: 'below', lissa: 'below', corvin: 'below', wren_m: 'below', wren: 'dusk' }[who] || 'dusk';
+    const h = i => { const x = Math.sin(i * 127.1 + who.length * 31.7) * 43758.5453; return x - Math.floor(x); };
+    if (house === 'dusk') { for (let i = 0; i < 30; i++) { g.fillStyle = i % 4 ? 'rgba(207,214,255,0.6)' : '#fff6d8'; g.fillRect(h(i) * N, h(i + 40) * N * 0.6, i % 5 ? 1 : 2, i % 5 ? 1 : 2); } g.strokeStyle = 'rgba(232,192,112,0.25)'; g.beginPath(); g.moveTo(10, 20); g.lineTo(26, 12); g.lineTo(40, 22); g.moveTo(92, 14); g.lineTo(108, 24); g.lineTo(118, 12); g.stroke(); }
+    else if (house === 'dawn') { g.save(); g.translate(N / 2, N * 0.32); for (let i = 0; i < 16; i++) { g.rotate(Math.PI / 8); g.fillStyle = 'rgba(255,240,200,0.12)'; g.beginPath(); g.moveTo(0, 0); g.lineTo(-6, N); g.lineTo(6, N); g.fill(); } g.restore(); }
+    else if (house === 'eclipse') { g.save(); g.translate(N / 2, N * 0.36); for (let i = 0; i < 36; i++) { g.rotate(Math.PI / 18); g.strokeStyle = 'rgba(200,184,255,' + (i % 2 ? 0.18 : 0.35) + ')'; g.beginPath(); g.moveTo(0, 34); g.lineTo(0, 46 + (i % 3) * 6); g.stroke(); } g.fillStyle = '#05040a'; g.beginPath(); g.arc(0, 0, 34, 0, 6.3); g.fill(); g.strokeStyle = 'rgba(232,224,255,0.8)'; g.beginPath(); g.arc(0, 0, 34, 0, 6.3); g.stroke(); g.restore(); }
+    else { for (let i = 0; i < 26; i++) { g.fillStyle = 'rgba(255,255,255,0.5)'; g.fillRect(h(i) * N, h(i + 9) * N, 1, 1); } }
+    // the figure: head and shoulders, three-quarters toward you
+    const K = F.K, sc = 5.4, headY = -(K.thigh + K.shin) - K.torso - K.neck - K.headR * 0.82 + (K.sink || 0);
+    g.save(); g.translate(N * 0.5, N * 0.47 - headY * sc); g.scale(sc, sc);
+    const S = { ox: 0, crouch: 0, lean: 0, head: 0, armF: [0.05, -0.1], armB: [0.05, -0.1], legF: [0, 0], legB: [0, 0], cloak: 0, lift: 0 };
+    SH.body3.draw(g, F, S, { yaw: 1.05, headYaw: 0.05, t: 0, blink: variant === 'blink', mouth: variant === 'talk' ? 1 : 0, freckles: who === 'wren', look: 0 });
+    g.restore();
+    const vg = g.createRadialGradient(N / 2, N / 2, N * 0.35, N / 2, N / 2, N * 0.75); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(4,3,14,0.55)'); g.fillStyle = vg; g.fillRect(0, 0, N, N);
+    return c;
+  }
   A.portrait = function (who, variant) {
     const key = 'p_' + who + (variant || '');
     if (cache[key]) return cache[key];
+    { const fp = figPortrait(who, variant); if (fp) return (cache[key] = fp); }
     const L = LOOKS[who], c = canvas(48, 48), g = c.getContext('2d');
     const R = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
     // backdrop
@@ -5496,6 +5520,43 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
     g.beginPath(); g.ellipse(cx, cy, r, ry, v.rot || 0, 0, 6.2832); g.fillStyle = gr; g.fill();
     g.strokeStyle = 'rgba(10,8,24,0.5)'; g.lineWidth = 0.4; g.stroke();
   }
+  // A shell: a garment or a torso as one continuous surface, made of cross-sections along a spine. Each section is an
+  // ellipse (half-depth dx front to back, half-width dz side to side); seen from the figure's turn, its edge on screen
+  // is where that ellipse's outline falls, so a chest is broad from the front and deep from the side, as a chest is.
+  function drawShell(g, v) {
+    const S = v.secs, n = S.length, Lp = [], Rp = [];
+    for (let i = 0; i < n; i++) {
+      const s = S[i], a = Math.min(n - 1, i + 1), b = Math.max(0, i - 1), dx = S[a].c[0] - S[b].c[0], dy = S[a].c[1] - S[b].c[1], L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L;
+      Lp.push([s.c[0] - nx * s.hw, s.c[1] - ny * s.hw]); Rp.push([s.c[0] + nx * s.hw, s.c[1] + ny * s.hw]);
+    }
+    const path = () => {
+      g.beginPath(); g.moveTo(Lp[0][0], Lp[0][1]);
+      for (let i = 1; i < n; i++) { const p = Lp[i - 1], q = Lp[i]; g.quadraticCurveTo(p[0], p[1], (p[0] + q[0]) / 2, (p[1] + q[1]) / 2); }
+      g.lineTo(Lp[n - 1][0], Lp[n - 1][1]);
+      if (v.o.round) g.quadraticCurveTo(S[n - 1].c[0] + (S[n - 1].c[0] - S[n - 2].c[0]) * 0.6, S[n - 1].c[1] + (S[n - 1].c[1] - S[n - 2].c[1]) * 0.6, Rp[n - 1][0], Rp[n - 1][1]); else g.lineTo(Rp[n - 1][0], Rp[n - 1][1]);
+      for (let i = n - 1; i > 0; i--) { const p = Rp[i], q = Rp[i - 1]; g.quadraticCurveTo(p[0], p[1], (p[0] + q[0]) / 2, (p[1] + q[1]) / 2); }
+      g.lineTo(Rp[0][0], Rp[0][1]);
+      if (v.o.roundTop) g.quadraticCurveTo(S[0].c[0] - (S[1].c[0] - S[0].c[0]) * 0.5, S[0].c[1] - (S[1].c[1] - S[0].c[1]) * 0.5, Lp[0][0], Lp[0][1]);
+      g.closePath();
+    };
+    // light across the shell, from its lit edge to its shadowed one, measured at its widest section
+    let wi = 0; for (let i = 1; i < n; i++) if (S[i].hw > S[wi].hw) wi = i;
+    const s = S[wi], Lw = Lp[wi], Rw = Rp[wi], litR = ((Rw[0] - Lw[0]) * LX + (Rw[1] - Lw[1]) * LY) > 0, c = v.col;
+    const A = litR ? Lw : Rw, Bq = litR ? Rw : Lw, gr = g.createLinearGradient(A[0], A[1], Bq[0], Bq[1]);
+    gr.addColorStop(0, sh(c, 0.5)); gr.addColorStop(0.3, sh(c, 0.82)); gr.addColorStop(0.62, c); gr.addColorStop(0.88, sh(c, 1.28)); gr.addColorStop(1, sh(c, 1.06));
+    path(); g.fillStyle = gr; g.fill();
+    // what the garment carries: folds that run along it, bands across it, a hem
+    g.save(); path(); g.clip();
+    const at = (u, side) => { const f = u * (n - 1), i = Math.min(n - 2, Math.floor(f)), k = f - i, P1 = side < 0 ? Lp : Rp; return [P1[i][0] + (P1[i + 1][0] - P1[i][0]) * k, P1[i][1] + (P1[i + 1][1] - P1[i][1]) * k]; };
+    const cross = (u, w) => { const l = at(u, -1), r = at(u, 1); return [l[0] + (r[0] - l[0]) * w, l[1] + (r[1] - l[1]) * w]; };
+    for (const f of v.o.folds || []) { const [w, u0, u1, col] = f; g.strokeStyle = col || 'rgba(8,6,24,0.32)'; g.lineWidth = 0.55; g.beginPath(); const p0 = cross(u0, w), p1 = cross((u0 + u1) / 2, w + 0.04), p2 = cross(u1, w + 0.08); g.moveTo(p0[0], p0[1]); g.quadraticCurveTo(p1[0], p1[1], p2[0], p2[1]); g.stroke(); }
+    for (const b of v.o.bands || []) { const [u, w, col] = b, l = at(u, -1), r = at(u, 1); g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.moveTo(l[0], l[1]); g.lineTo(r[0], r[1]); g.stroke(); g.strokeStyle = 'rgba(255,255,255,0.28)'; g.lineWidth = w * 0.3; g.beginPath(); g.moveTo(l[0], l[1] - w * 0.3); g.lineTo(r[0], r[1] - w * 0.3); g.stroke(); }
+    if (v.o.line) for (const [w, u0, u1, col, lw] of v.o.line) { const p0 = cross(u0, w), p1 = cross(u1, w); g.strokeStyle = col; g.lineWidth = lw || 0.5; g.beginPath(); g.moveTo(p0[0], p0[1]); g.lineTo(p1[0], p1[1]); g.stroke(); }
+    if (v.o.after) v.o.after(g, cross);
+    g.restore();
+    path(); g.strokeStyle = 'rgba(10,8,24,0.55)'; g.lineWidth = 0.45; g.stroke();
+    if (v.o.hem) { g.strokeStyle = v.o.hem; g.lineWidth = 0.8; g.beginPath(); g.moveTo(Lp[n - 1][0], Lp[n - 1][1]); g.lineTo(Rp[n - 1][0], Rp[n - 1][1]); g.stroke(); }
+  }
   // The list a figure is built into. Everything is added in body space and projected here.
   function Build(yaw) {
     const L = [];
@@ -5505,7 +5566,9 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
       cap(a, b, ra, rb, col, o) { const A = P(a), Bq = P(b); L.push({ k: 0, a: A, b: Bq, ra, rb, col, o, d: (A[2] + Bq[2]) / 2 + ((o && o.bias) || 0) }); },
       ball(c, r, col, o) { const C = P(c); L.push({ k: 1, c: C, r, ry: (o && o.ry) || r, rot: o && o.rot, col, d: C[2] + ((o && o.bias) || 0) }); },
       fn(d, fn) { L.push({ k: 2, d, fn }); },
-      draw(g) { L.sort((u, v) => u.d - v.d); for (const v of L) { if (v.k === 0) drawCap(g, v); else if (v.k === 1) drawBall(g, v); else v.fn(g); } },
+      // secs: [{ p: body-space centre, dx, dz, tw: extra turn }]
+      shell(secs, col, o) { const pr = secs.map(s => { const C = P(s.p), a = yaw + (s.tw || 0); return { c: C, hw: Math.sqrt(Math.pow(s.dx * Math.cos(a), 2) + Math.pow(s.dz * Math.sin(a), 2)) }; }); L.push({ k: 3, secs: pr, col, o: o || {}, d: pr.reduce((m, s) => m + s.c[2], 0) / pr.length + ((o && o.bias) || 0) }); },
+      draw(g) { L.sort((u, v) => u.d - v.d); for (const v of L) { if (v.k === 0) drawCap(g, v); else if (v.k === 1) drawBall(g, v); else if (v.k === 3) drawShell(g, v); else v.fn(g); } },
     };
   }
 
@@ -5541,11 +5604,15 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
     }
     J.legs = legs;
     // pelvis, belly, chest: three rounded masses, the chest turned by the twist
-    bd.ball(hip, K.pelvisR, pal.hips || pal.top, { ry: K.pelvisR * 0.85 });
-    bd.cap(hip, add(hip, mul(up, K.torso * 0.55)), K.waistR + 0.3, K.waistR, pal.top);
-    bd.cap(add(hip, mul(up, K.torso * 0.5)), add(hip, mul(up, K.torso * 0.86)), K.waistR, K.chestR, pal.top, { bias: 0.02 });
-    if (F.skirt) { const s = F.skirt; bd.cap(add(hip, mul(up, s.top || 0)), add(hip, add(mul(up, -s.len), [s.back || 0, 0, 0])), s.r0, s.r1, s.col || pal.top, { flat: true, bias: s.bias != null ? s.bias : 0.03, band: s.hem ? [[0.96, 0.8, s.hem]] : null }); }
-    if (F.belt) bd.cap(add(hip, mul(up, K.torso * 0.16)), add(hip, mul(up, K.torso * 0.22)), K.waistR + 0.55, K.waistR + 0.5, F.belt, { bias: 0.2 });
+    // the torso: one surface from the seat to the shoulders; deeper at the chest than the waist, broad at the shoulders
+    { const T = K.torso, dep = K.depth || 0.72, tws = u => tw * u;
+      const sec = (h, rw, u) => ({ p: add(hip, mul(up, T * h)), dx: rw * dep, dz: rw, tw: tws(u) });
+      const tb = (F.torsoBands || []).map(b => b), bands = F.belt ? [[0.2, 1.6, F.belt]].concat(tb) : tb;
+      bd.shell([sec(-0.12, K.pelvisR * 0.9, 0), sec(0.12, K.pelvisR, 0.1), sec(0.38, K.waistR, 0.4), sec(0.62, K.chestR * 0.96, 0.7), sec(0.84, K.chestR, 0.9), sec(1.0, K.shW + K.armR[0] * 0.55, 1)],
+        pal.top, { roundTop: true, bands, folds: F.torsoFolds, line: F.torsoLines, after: F.torsoAfter ? (g, cross) => F.torsoAfter(g, cross, J) : null }); }
+    if (F.skirt) { const s = F.skirt, dep = s.dep || 0.85, N = 5, secs = [];
+      for (let i = 0; i < N; i++) { const u = i / (N - 1), r = s.r0 + (s.r1 - s.r0) * Math.pow(u, s.flare || 1); secs.push({ p: add(add(hip, mul(up, (s.top || 0) - (s.top + s.len) * u)), [(s.back || 0) * u * u - (S.ox ? 0 : 0) + (s.sway ? s.sway(u, J) : 0), 0, 0]), dx: r * dep, dz: r, tw: 0 }); }
+      bd.shell(secs, s.col || pal.top, { hem: s.hem, bias: s.bias != null ? s.bias : 0.05, folds: s.folds || [[0.25, 0.1, 1], [0.5, 0.2, 1], [0.75, 0.1, 1]], line: s.line }); }
     // arms: the near one and the far one, their roots carried round by the twist
     const arms = [];
     for (const [sgn, ang, far] of [[1, S.armF, false], [-1, S.armB, true]]) {
@@ -5555,7 +5622,7 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
       bd.ball(root, K.armR[0] + 0.25, ac, { bias: sgn * 0.01 });
       bd.cap(root, elbow, K.armR[0], K.armR[1], ac);
       bd.cap(elbow, wrist, K.armR[1] + (K.cuff || 0) * 0.3, K.armR[2] + (K.cuff || 0), fc, { band: F.wristBand ? [[0.1, 0.55, F.wristBand], [0.9, 0.55, F.wristBand]] : null });
-      if (!F.noHands) bd.ball(add(wrist, mul(d2, K.armR[2] * 0.9)), K.armR[2] + 0.35, far ? sh(pal.skin, 0.82) : pal.skin, { bias: 0.02 });
+      if (!F.noHands) { const hc = far ? sh(pal.skin, 0.82) : pal.skin, h0 = add(wrist, mul(d2, K.armR[2] * 0.4)), h1 = add(wrist, mul(d2, K.armR[2] * 2.1)); bd.cap(h0, h1, K.armR[2] + 0.2, K.armR[2] * 0.75, hc, { bias: 0.02 }); bd.ball(add(add(h0, mul(d2, 0.6)), add(mul(fwd, 0.9), mul(side, sgn * 0.3))), K.armR[2] * 0.55, hc, { bias: 0.03 }); }
       if (F.pauldron && (!far || F.pauldron === 'both')) bd.ball(add(root, add(mul(up, 0.9), mul(side, sgn * 0.5))), K.armR[0] + 1.15, far ? sh(F.pauldronCol, 0.8) : F.pauldronCol, { ry: K.armR[0] + 0.5, bias: sgn * 0.3 });
       const hand = add(wrist, mul(d2, K.armR[2] * 1.2)), hp = bd.P(hand), wp = bd.P(wrist), ep = bd.P(elbow);
       const item = far ? o.itemF : o.itemN;
@@ -5756,7 +5823,7 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
     // contact shadow, then a soft glow so they read in the dark
     ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.ellipse(x, Math.round(n.y), 11, 3, 0, 0, Math.PI * 2); ctx.fill();
     const LK = LOOKS[n.id] || {};
-    if (LK.antlers) {   // the Lord of Dawn: his crown gives off a morning light
+    if (LK.antlers && !(SH.actors && SH.actors.has(n.id))) {   // the Lord of Dawn: his crown gives off a morning light
       const gl = ctx.createRadialGradient(x, y - 62, 1, x, y - 62, 20); gl.addColorStop(0, 'rgba(255,233,168,0.45)'); gl.addColorStop(1, 'rgba(255,233,168,0)');
       ctx.fillStyle = gl; ctx.fillRect(x - 20, y - 82, 40, 40);
     }
@@ -6208,6 +6275,147 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
           bd.fn(bd.P(J.hip)[2] + 9, g => { for (const [u, v, k] of [[0.25, -0.3, 0], [0.4, 0.4, 1], [0.6, -0.1, 2], [0.75, 0.5, 3], [0.8, -0.5, 4], [0.92, 0.1, 5]]) { const q = bd.P(add(J.hip, [1.5, u * 14, 0])), wdt = 3 + u * 5; g.globalAlpha = 0.5 + 0.5 * Math.abs(Math.sin(t * 0.04 + k * 1.7)); g.fillStyle = '#fff6d8'; g.fillRect(q[0] + v * wdt, q[1], 0.7, 0.7); } g.globalAlpha = 1; });
         },
       }; }
+  }
+
+  // ================================================================ the rest of the cast, as figures with depth
+  // Each has their own build, costume and way of standing (ART.md, "Character identity").
+  {
+    const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]], mul = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
+    const mk = (id, blinkEvery, fig, idle, talk, react) => { A.defs[id] = { blinkEvery, fig, clips: { idle, talk: talk || ((t, n) => Object.assign(idle(t, n), { head: idle(t, n).head - 0.04 })), react: react || ((k, t, n) => Object.assign(idle(t, n), { hipY: -Math.sin(k * Math.PI) * 1.5, head: -0.15 })) } }; };
+    const K0 = (o) => Object.assign({ thigh: 9.5, shin: 9.5, torso: 13.5, neck: 1.6, headR: 4.8, upper: 6.8, fore: 6.6, hipW: 2.2, shW: 4.0, legR: [2.5, 2.0, 1.4], armR: [1.7, 1.45, 1.15], pelvisR: 3.8, waistR: 3.1, chestR: 4.1, neckR: 1.3, boot: 0.6, foot: 4.0, armOut: 0.12 }, o);
+
+    // ---- Wren, in scenes and conversations: the same figure she is in play
+    A.defs.wren = { blinkEvery: 230, get fig() { const F = SH.wren.figure(SH.game.mortal); F.yaw = 0.62; F.footScale = 0.5; return F; },
+      clips: { idle: t => P({ hipY: Math.sin(t * 0.06) * 0.4, lean: 0.03, head: -0.03, footF: [3, 0], footB: [-3, 0], armF: [-0.12, -0.3], armB: [0.2, -0.25], hyaw: Math.sin(t * 0.011) * 0.15 }),
+        talk: t => P({ hipY: Math.sin(t * 0.06) * 0.4, lean: 0.04, head: -0.05, footF: [3, 0], footB: [-3, 0], armF: [-0.6 + Math.sin(t * 0.1) * 0.15, -1.1], armB: [0.2, -0.25] }),
+        react: (k, t) => P({ hipY: -Math.sin(k * Math.PI) * 1.4, lean: -0.08, head: -0.12, footF: [3, 0], footB: [-3, 0], armF: [-0.9, -1.2], armB: [-0.3, -1.0] }) } };
+
+    // ---- Lord Rowan of the Dawn House: warm, generous, holds on until it breaks. He stands square and open, chest
+    // out, and reaches toward whoever he is talking to. A crown of morning rays; amber and cream; a cloak of gold.
+    { const amber = '#b07a34', cream = '#fff0c0', gold = '#e8c070';
+      mk('rowan', 250, {
+        yaw: 0.85, headYaw: -0.05, footScale: 0.5, look: 0.1,
+        K: K0({ thigh: 11, shin: 10.5, torso: 15, headR: 4.9, shW: 4.9, chestR: 4.9, waistR: 3.6, pelvisR: 4.1, legR: [2.7, 2.2, 1.5], armR: [1.9, 1.6, 1.25] }),
+        pal: { skin: '#f2d8b8', top: amber, hips: '#8a5a22', legs: '#4a3420', boots: '#3a2a14', hair: '#e8c070', eye: '#4ac06a', sleeve: amber, brow: '#b8903a' },
+        skirt: { top: 1, len: 7, r0: 4.2, r1: 5.4, col: amber, hem: cream }, belt: '#5a3a14', wristBand: cream, pauldron: true, pauldronCol: gold,
+        torsoLines: [[0.5, 0.15, 0.95, cream, 0.6]],
+        hair: [{ al: 2.7, p: -0.9, k: 0.32, r: 1.0 }, { al: 0.6, p: -0.95, k: 0.74, r: 0.52, bias: 3 }, { al: -0.3, p: -0.98, k: 0.72, r: 0.5, bias: 3 }, { al: 1.6, p: -0.4, k: 0.72, r: 0.55, bias: 3 }, { al: 2.4, p: 0.2, k: 0.62, r: 0.55, bias: -1 }],
+        extra(bd, J) {
+          // the crown of morning: rays standing out of a gold band; it gives off a warm light
+          bd.fn(J.Hc[2] + J.K.headR * 1.6, g => {
+                        for (let i = 0; i < 9; i++) { const al = -1.1 + i * 0.32, b = J.onHead(al, -0.62, 1.04), tp = J.onHead(al, -0.62 - 0.55 - (i % 2) * 0.25, 1.25); if (b[2] < -0.2) continue; g.strokeStyle = i % 2 ? '#ffd27a' : '#fff6d8'; g.lineWidth = 0.9; g.beginPath(); g.moveTo(b[0], b[1]); g.lineTo(tp[0], tp[1]); g.stroke(); }
+            g.strokeStyle = gold; g.lineWidth = 0.9; g.beginPath(); let f = true; for (let al = -1.2; al <= 1.9; al += 0.25) { const q = J.onHead(al, -0.62, 1.03); if (q[2] < -0.15) continue; f ? g.moveTo(q[0], q[1]) : g.lineTo(q[0], q[1]); f = false; } g.stroke();
+          });
+          // a short cloak of gold, from both shoulders
+          const top = add(J.chest, [-2, 0.5, 0]), a1 = bd.P(add(top, mul(J.side, 4.4))), a2 = bd.P(add(top, mul(J.side, -4.4))), b1 = bd.P(add(top, [-4, 19, 5])), b2 = bd.P(add(top, [-5, 19, -5]));
+          bd.fn(Math.min(a1[2], a2[2]) - 3, g => { g.fillStyle = '#a8742c'; g.beginPath(); g.moveTo(a1[0], a1[1]); g.quadraticCurveTo(b1[0] + 2, (a1[1] + b1[1]) / 2, b1[0], b1[1]); g.lineTo(b2[0], b2[1]); g.quadraticCurveTo(b2[0], (a2[1] + b2[1]) / 2, a2[0], a2[1]); g.closePath(); g.fill(); g.strokeStyle = cream; g.lineWidth = 0.6; g.beginPath(); g.moveTo(b1[0], b1[1]); g.lineTo(b2[0], b2[1]); g.stroke(); });
+        },
+      },
+      t => { const br = Math.sin(t * 0.03); return P({ hipY: br * 0.3, lean: -0.03, head: 0.02, footF: [4, 0], footB: [-4, 0], armF: [-0.35 + br * 0.03, -0.55], armB: [0.12, -0.3], hyaw: Math.sin(t * 0.009) * 0.12 }); },
+      t => { const s = Math.sin(t * 0.08); return P({ lean: 0.04, head: 0.0, footF: [4, 0], footB: [-4, 0], armF: [-1.15 + s * 0.12, -0.35], armB: [0.12, -0.3] }); },     // he reaches toward you, palm open
+      (k, t) => P({ lean: -0.06, head: -0.12, footF: [4, 0], footB: [-4, 0], armF: [-0.7, -1.5], armB: [-0.3, -1.4], hipY: -Math.sin(k * Math.PI) }));
+    }
+
+    // ---- Thane, keeper of the Library: a long scholar's robe, spectacles, a rolled star chart. He stoops, head
+    // forward, as if reading something on the ground; now and then he pushes his spectacles up.
+    { const robe = '#5a2232', top = '#6a2a3a', gold = '#e8c070';
+      mk('thane', 200, {
+        yaw: 0.62, headYaw: 0.1, footScale: 0.4, look: 0.1,
+        K: K0({ robe: true, thigh: 10, shin: 10, torso: 14.4, headR: 4.6, shW: 3.9, chestR: 3.9, waistR: 3.4, pelvisR: 3.9 }),
+        pal: { skin: '#8a5a3c', top, hips: robe, legs: robe, boots: robe, hair: '#9a9a9a', eye: '#3a2a1a', sleeve: top, brow: '#cfcfcf' },
+        skirt: { top: 4, len: 18.5, r0: 3.9, r1: 6.0, col: robe, hem: gold, line: [[0.5, 0.05, 0.98, gold, 0.5]] }, belt: gold, wristBand: gold,
+        hair: [{ al: 2.7, p: -0.55, k: 0.5, r: 0.85, col: '#bcbcbc' }, { al: 1.6, p: -0.3, k: 0.7, r: 0.5, bias: 3, col: '#bcbcbc' }],
+        itemN(g) { g.fillStyle = '#e8dcc0'; g.fillRect(-1.2, -6, 2.4, 9); g.fillStyle = gold; g.fillRect(-1.2, -6, 2.4, 0.8); g.fillRect(-1.2, 2.2, 2.4, 0.8); g.fillStyle = '#2c3d74'; g.fillRect(-0.4, -3, 0.8, 0.8); g.fillRect(-0.4, 0, 0.8, 0.8); },
+        extra(bd, J) {   // spectacles, gold, sitting on the nose
+          bd.fn(J.Hc[2] + J.K.headR * 1.8, g => { for (const s of [1, -1]) { const q = J.onHead(s * 0.44, -0.12); if (q[2] < 0.1) continue; g.strokeStyle = gold; g.lineWidth = 0.5; g.beginPath(); g.ellipse(q[0], q[1], 1.6 * Math.min(1, q[2] * 1.2) + 0.2, 1.4, 0, 0, 6.3); g.stroke(); } const a = J.onHead(0.44, -0.12), b = J.onHead(-0.44, -0.12); g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); });
+        },
+      },
+      t => { const push = beat(t, 520, 50, 150); return P({ lean: 0.1, head: 0.2 - push * 0.15, footF: [3, 0], footB: [-3, 0], armF: [-0.5, -1.1], armB: mixA([0.15, -0.2], [-1.0, -2.4], push), hyaw: Math.sin(t * 0.008) * 0.1 }); },
+      t => P({ lean: 0.06, head: 0.08 + Math.sin(t * 0.1) * 0.04, footF: [3, 0], footB: [-3, 0], armF: [-0.5, -1.1], armB: [-0.9 + Math.sin(t * 0.13) * 0.2, -1.2] }));   // he lectures with the free hand
+    }
+
+    // ---- Old Mirelle: a lamplighter's widow, now a painter of names. Small, stooped, a basket on her arm; she
+    // sways a little as she stands, the way old people do.
+    { const robe = '#3e345a', top = '#5a4a7a';
+      mk('mirelle', 200, {
+        yaw: 0.6, headYaw: 0.1, footScale: 0.4,
+        K: K0({ robe: true, thigh: 8, shin: 8, torso: 11.5, headR: 4.6, shW: 3.5, chestR: 3.8, waistR: 3.6, pelvisR: 4.0 }),
+        pal: { skin: '#e8c8a8', top, hips: robe, legs: robe, boots: robe, hair: '#d8d4e0', eye: '#3a2a1a', sleeve: top, brow: '#a8a4b8' },
+        skirt: { top: 3, len: 14.5, r0: 4.0, r1: 5.8, col: robe, hem: '#f4f0e0' }, belt: '#2a2240',
+        hair: [{ al: 2.9, p: -0.9, k: 0.4, r: 0.9 }, { al: 3.0, p: -0.6, k: 1.15, r: 0.6, col: '#c8c4d4' }],
+        itemF(g) { g.fillStyle = '#a8743a'; g.beginPath(); g.ellipse(0, 2, 4, 2.6, 0, 0, Math.PI); g.fill(); g.strokeStyle = '#a8743a'; g.lineWidth = 0.7; g.beginPath(); g.arc(0, 2, 3.6, Math.PI, 0); g.stroke(); g.fillStyle = '#ffe9a8'; g.fillRect(-2, 1, 1.4, 1.4); g.fillStyle = '#9fe8ff'; g.fillRect(0.5, 0.6, 1.4, 1.4); },
+      },
+      t => { const s = Math.sin(t * 0.02); return P({ hipX: s * 0.6, lean: 0.16, head: 0.18, footF: [2, 0], footB: [-2, 0], armF: [-0.3, -0.8], armB: [-0.2, -1.4] }); });
+    }
+
+    // ---- Nessa: the older sister, sharp-tongued and protective. Weight on one hip, arms folded, the axe leaning
+    // against her. When she talks she jabs her chin.
+    { const dress = '#4a4a5a', top = '#5a5a6a';
+      mk('nessa', 220, {
+        yaw: 0.66, headYaw: 0.12, footScale: 0.5,
+        K: K0({ robe: true, thigh: 9.5, shin: 9.5, torso: 13, headR: 4.6, shW: 3.6, chestR: 3.6, waistR: 2.8, pelvisR: 3.7 }),
+        pal: { skin: '#f0d4c0', top, hips: dress, legs: dress, boots: dress, hair: '#2a1a14', eye: '#5a6a7a', sleeve: top, brow: '#2a1a14' },
+        skirt: { top: 2.5, len: 17.5, r0: 3.7, r1: 5.2, col: dress, hem: '#8a8a9a' }, belt: '#3a2a1e',
+        hair: [{ al: 2.7, p: -0.9, k: 0.32, r: 1.0 }, { al: 0.7, p: -0.95, k: 0.74, r: 0.5, bias: 3 }, { al: -0.2, p: -1.0, k: 0.72, r: 0.48, bias: 3 }, { al: 1.6, p: -0.3, k: 0.72, r: 0.55, bias: 3 }, { al: 2.6, p: 0.6, k: 0.75, r: 0.55, bias: -1 }, { al: 2.7, p: 1.1, k: 0.85, r: 0.45, bias: -1 }],
+        itemN(g) { g.fillStyle = '#6a4a2a'; g.fillRect(-0.6, -2, 1.2, 15); g.fillStyle = '#9aa0b0'; g.beginPath(); g.moveTo(-0.6, 9); g.lineTo(3.6, 8); g.lineTo(3.6, 13); g.lineTo(-0.6, 12); g.fill(); g.fillStyle = '#d8dce8'; g.fillRect(3.2, 8, 0.6, 5); },
+      },
+      t => { const s = Math.sin(t * 0.03); return P({ hipX: 1.2, lean: -0.04, head: 0.02 + s * 0.02, footF: [3, 0], footB: [-3, 0], armF: [-0.2, -1.7], armB: [-0.05, -1.9] }); },
+      t => P({ hipX: 1.2, lean: 0.02, head: -0.06 + Math.abs(Math.sin(t * 0.18)) * 0.08, footF: [3, 0], footB: [-3, 0], armF: [-0.2, -1.7], armB: [-0.05, -1.9] }));
+    }
+
+    // ---- Lissa: the youngest; small, gentle, a basket of seeds held in both hands; she rises on her toes and
+    // fidgets with it.
+    { const dress = '#3f6a3f', top = '#4a7a4a';
+      mk('lissa', 180, {
+        yaw: 0.6, headYaw: 0.15, footScale: 0.4, look: 0.2,
+        K: K0({ robe: true, thigh: 7.5, shin: 7.5, torso: 11, headR: 4.6, shW: 3.1, chestR: 3.1, waistR: 2.6, pelvisR: 3.2, upper: 5.6, fore: 5.4 }),
+        pal: { skin: '#f6dcc6', top, hips: dress, legs: dress, boots: dress, hair: '#b8864a', eye: '#6a9a5a', sleeve: top, brow: '#8a5a2a' },
+        skirt: { top: 2.5, len: 13.5, r0: 3.2, r1: 4.6, col: dress, hem: '#c8e0a0' }, belt: '#2f5a2f',
+        hair: [{ al: 2.7, p: -0.9, k: 0.32, r: 1.0 }, { al: 0.7, p: -0.95, k: 0.74, r: 0.5, bias: 3 }, { al: -0.25, p: -1.0, k: 0.72, r: 0.5, bias: 3 }, { al: 1.7, p: 0.1, k: 0.75, r: 0.6, bias: 3 }, { al: 2.8, p: 0.5, k: 0.85, r: 0.6, bias: -1 }],
+        itemN(g) { g.fillStyle = '#a8743a'; g.fillRect(-3, 0, 6, 3.6); g.fillStyle = '#d9a060'; g.fillRect(-3, 0, 6, 0.8); g.fillStyle = '#8fd16b'; g.fillRect(-1.4, -1.4, 1.3, 1.6); g.fillRect(0.8, -1, 1.2, 1.3); },
+        extra(bd, J) { bd.fn(J.Hc[2] + 9, g => { const q = J.onHead(1.0, -0.75, 1.05); if (q[2] < 0) return; g.fillStyle = '#ffd27a'; g.beginPath(); g.arc(q[0], q[1], 1.1, 0, 6.3); g.fill(); g.fillStyle = '#fff6d8'; g.fillRect(q[0] - 0.4, q[1] - 0.4, 0.8, 0.8); }); },   // a flower in her hair
+      },
+      t => { const up = Math.max(0, Math.sin(t * 0.05)); return P({ hipY: -up * 1.0, lean: 0.02, head: -0.1 + Math.sin(t * 0.04) * 0.06, footF: [1.5, 0], footB: [-1.5, 0], armF: [-0.55 + Math.sin(t * 0.09) * 0.08, -1.0], armB: [-0.5, -1.05] }); });
+    }
+
+    // ---- Corvin the pawnbroker: portly, careful, his scales at his belt. He rubs his hands.
+    { const coat = '#5a4a2a';
+      mk('corvin', 240, {
+        yaw: 0.7, headYaw: 0.05, footScale: 0.5,
+        K: K0({ thigh: 9, shin: 9, torso: 13, headR: 4.8, shW: 4.4, chestR: 5.2, waistR: 5.4, pelvisR: 5.0, legR: [2.7, 2.2, 1.5] }),
+        pal: { skin: '#e8c8a8', top: coat, hips: '#3a3020', legs: '#3a3020', boots: '#1c160c', hair: '#6a5a4a', eye: '#3a2a1a', sleeve: coat, brow: '#4a3e32' },
+        skirt: { top: 1, len: 8, r0: 5.0, r1: 5.4, col: coat, hem: '#c8a050' }, belt: '#2a2010',
+        hair: [{ al: 2.8, p: -0.4, k: 0.55, r: 0.8 }, { al: 1.6, p: -0.3, k: 0.7, r: 0.5, bias: 3 }],
+        extra(bd, J) {
+          bd.fn(J.Hc[2] + J.K.headR * 1.8, g => { for (const s of [1, -1]) { const q = J.onHead(s * 0.44, -0.12); if (q[2] < 0.1) continue; g.strokeStyle = '#c8a050'; g.lineWidth = 0.5; g.beginPath(); g.arc(q[0], q[1], 1.3, 0, 6.3); g.stroke(); } });
+          const sc = bd.P(add(J.hip, [3.5, -1, 3.5])); bd.fn(sc[2] + 5, g => { g.strokeStyle = '#c8a050'; g.lineWidth = 0.5; g.beginPath(); g.moveTo(sc[0] - 3, sc[1]); g.lineTo(sc[0] + 3, sc[1]); g.moveTo(sc[0], sc[1] - 1); g.lineTo(sc[0], sc[1]); g.stroke(); for (const d of [-3, 3]) { g.beginPath(); g.moveTo(sc[0] + d, sc[1]); g.lineTo(sc[0] + d - 1, sc[1] + 3); g.lineTo(sc[0] + d + 1, sc[1] + 3); g.closePath(); g.stroke(); } });   // his scales
+        },
+      },
+      t => { const rub = Math.sin(t * 0.25) * beat(t, 300, 80, 40); return P({ lean: 0.05, head: 0.05, footF: [3, 0], footB: [-3, 0], armF: [-0.7 + rub * 0.1, -1.3], armB: [-0.6 - rub * 0.1, -1.35] }); });
+    }
+
+    // ---- Vael, the Eclipse: tall and almost perfectly still. A black gown that pools on the ground, a crown of black
+    // glass, and behind her head the sun she put out. When she moves, it is only her head, slowly.
+    { const gown = '#0e0c1c', top = '#1a1630';
+      mk('queen', 400, {
+        yaw: 0.9, headYaw: -0.1, footScale: 0.3, look: 0,
+        K: K0({ robe: true, thigh: 12, shin: 12, torso: 16, neck: 2.6, headR: 4.6, shW: 3.6, chestR: 3.6, waistR: 2.6, pelvisR: 3.6, upper: 8, fore: 8 }),
+        pal: { skin: '#e8e4f2', top, hips: gown, legs: gown, boots: gown, hair: '#0c0a16', eye: '#e8e0ff', sleeve: top, brow: '#0c0a16', lips: '#5a3a8a' },
+        skirt: { top: 3, len: 24, r0: 3.6, r1: 8.5, col: gown, hem: '#8a7ad0', flare: 1.8 }, belt: '#6a5aa8',
+        hair: [{ al: 2.7, p: -0.9, k: 0.32, r: 1.0 }, { al: 0.6, p: -0.98, k: 0.72, r: 0.5, bias: 3 }, { al: -0.4, p: -0.98, k: 0.72, r: 0.5, bias: 3 }, { al: 1.6, p: 0.2, k: 0.72, r: 0.6, bias: 3 }, { al: 2.6, p: 0.9, k: 0.85, r: 0.7, bias: -1 }, { al: -1.6, p: 0.2, k: 0.72, r: 0.6, bias: -2 }],
+        extra(bd, J) {
+          const c = bd.P(add(J.hc, [-1.5, 0, 0]));
+          bd.fn(c[2] - 8, g => {   // the sun she put out: a black disc with a cold corona, behind her head
+            for (let i = 0; i < 24; i++) { const a = i * Math.PI / 12 + J.t * 0.002, r0 = 9.5, r1 = 12 + (i % 3) * 2.5; g.strokeStyle = 'rgba(200,184,255,' + (i % 2 ? 0.35 : 0.6) + ')'; g.lineWidth = 0.6; g.beginPath(); g.moveTo(c[0] + Math.cos(a) * r0, c[1] + Math.sin(a) * r0); g.lineTo(c[0] + Math.cos(a) * r1, c[1] + Math.sin(a) * r1); g.stroke(); }
+            g.fillStyle = '#05040a'; g.beginPath(); g.arc(c[0], c[1], 9, 0, 6.3); g.fill(); g.strokeStyle = 'rgba(232,224,255,0.85)'; g.lineWidth = 0.7; g.beginPath(); g.arc(c[0], c[1], 9, 0, 6.3); g.stroke();
+          });
+          bd.fn(J.Hc[2] + J.K.headR * 1.6, g => { for (let i = 0; i < 7; i++) { const al = -1.0 + i * 0.4, b = J.onHead(al, -0.62, 1.03), tp = J.onHead(al, -0.62 - 0.45 - (i % 2) * 0.3, 1.2); if (b[2] < -0.2) continue; g.fillStyle = '#1a1626'; g.beginPath(); g.moveTo(b[0] - 0.7, b[1]); g.lineTo(tp[0], tp[1]); g.lineTo(b[0] + 0.7, b[1]); g.fill(); g.strokeStyle = '#c8b8ff'; g.lineWidth = 0.3; g.beginPath(); g.moveTo(b[0] - 0.6, b[1]); g.lineTo(tp[0], tp[1]); g.stroke(); } });   // her crown of black glass
+        },
+      },
+      t => P({ lean: -0.02, head: 0.05 + Math.sin(t * 0.008) * 0.06, footF: [1, 0], footB: [-1, 0], armF: [-0.25, -0.5], armB: [-0.25, -0.6], hyaw: Math.sin(t * 0.006) * 0.25 }),
+      t => P({ lean: -0.03, head: 0.02, footF: [1, 0], footB: [-1, 0], armF: [-0.8, -0.9], armB: [-0.25, -0.6] }),
+      (k, t) => P({ lean: -0.02, head: -0.08, footF: [1, 0], footB: [-1, 0], armF: [-0.25, -0.5], armB: [-0.25, -0.6] }));   // nothing startles her
+    }
   }
 })(window.SH = window.SH || {});
 
@@ -6668,18 +6876,18 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
   // ---------------------------------------------------------------- The Dawnhold garden: she paints again, and he watches from the arch
   C.garden = function (g, t) {
     const c = cam(t);
-    sky(g, ['#ffe9c8', '#ffd2d8', '#f6b6cc', '#e89ab8']);
+    sky(g, ['#ffe9c8', '#ffe6b8', '#f4cc8a', '#e8b880']);
     layer(g, c, 0.05, () => { glow(g, 232, 30, 80, 'rgba(255,246,216,0.8)'); g.fillStyle = '#fffbe8'; g.beginPath(); g.arc(232, 30, 11, 0, 6.3); g.fill(); });
     layer(g, c, 0.18, () => {   // the manor, far off, rose-stone and gold
-      R(g, 30, 62, 90, 50, '#e8a8bc'); R(g, 22, 76, 14, 36, '#dc98b0'); R(g, 114, 70, 16, 42, '#dc98b0');
-      g.fillStyle = '#c87a98'; g.beginPath(); g.moveTo(26, 62); g.lineTo(75, 40); g.lineTo(124, 62); g.fill(); g.beginPath(); g.moveTo(20, 76); g.lineTo(29, 60); g.lineTo(38, 76); g.fill(); g.beginPath(); g.moveTo(112, 70); g.lineTo(122, 54); g.lineTo(132, 70); g.fill();
+      R(g, 30, 62, 90, 50, '#e8c08a'); R(g, 22, 76, 14, 36, '#e0b070'); R(g, 114, 70, 16, 42, '#e0b070');
+      g.fillStyle = '#c8985a'; g.beginPath(); g.moveTo(26, 62); g.lineTo(75, 40); g.lineTo(124, 62); g.fill(); g.beginPath(); g.moveTo(20, 76); g.lineTo(29, 60); g.lineTo(38, 76); g.fill(); g.beginPath(); g.moveTo(112, 70); g.lineTo(122, 54); g.lineTo(132, 70); g.fill();
       for (let i = 0; i < 5; i++) { R(g, 40 + i * 16, 72, 6, 12, '#fff2d8'); g.fillStyle = '#fff2d8'; g.beginPath(); g.arc(43 + i * 16, 72, 3, Math.PI, 0); g.fill(); }
-      g.fillStyle = '#d88aa8'; for (let i = -1; i < 8; i++) { g.beginPath(); g.arc(i * 52 + 14, 114, 30 + rnd(i) * 12, Math.PI, 0); g.fill(); }
+      g.fillStyle = '#d8a870'; for (let i = -1; i < 8; i++) { g.beginPath(); g.arc(i * 52 + 14, 114, 30 + rnd(i) * 12, Math.PI, 0); g.fill(); }
     });
     layer(g, c, 0.4, () => {   // the garden wall she is never allowed past, with roses over it
-      R(g, -30, 86, W + 60, 30, '#f2dcd0'); R(g, -30, 84, W + 60, 3, '#fff6ea'); for (let i = -1; i < 12; i++) R(g, i * 30 + 6, 86, 1, 30, '#e2c4b8');
-      for (let i = 0; i < 46; i++) { const x = rnd(i + 5) * (W + 40) - 20, y = 84 + rnd(i * 3) * 22; R(g, x, y, 3, 3, i % 3 ? '#e85a84' : '#fffbe8'); R(g, x + 3, y + 1, 2, 2, '#5a9a4a'); }
-      R(g, 258, 60, 36, 56, '#f2dcd0'); g.fillStyle = '#b87a90'; g.beginPath(); g.moveTo(264, 116); g.lineTo(264, 80); g.quadraticCurveTo(276, 64, 288, 80); g.lineTo(288, 116); g.fill();   // the gate, shut
+      R(g, -30, 86, W + 60, 30, '#f2e6c8'); R(g, -30, 84, W + 60, 3, '#fff6ea'); for (let i = -1; i < 12; i++) R(g, i * 30 + 6, 86, 1, 30, '#e6d4b4');
+      for (let i = 0; i < 46; i++) { const x = rnd(i + 5) * (W + 40) - 20, y = 84 + rnd(i * 3) * 22; R(g, x, y, 3, 3, i % 3 ? '#e89a4a' : '#fffbe8'); R(g, x + 3, y + 1, 2, 2, '#5a9a4a'); }
+      R(g, 258, 60, 36, 56, '#f2e6c8'); g.fillStyle = '#b8885a'; g.beginPath(); g.moveTo(264, 116); g.lineTo(264, 80); g.quadraticCurveTo(276, 64, 288, 80); g.lineTo(288, 116); g.fill();   // the gate, shut
       for (let i = 0; i < 4; i++) R(g, 266 + i * 6, 76, 1, 40, '#e8c070'); R(g, 264, 96, 24, 1, '#e8c070');
     });
     layer(g, c, 0.7, () => {   // cherry trees with real crowns
@@ -6697,16 +6905,16 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
       R(g, 144, 88, 34, 30, '#5a4028'); R(g, 146, 90, 30, 26, '#fffaf0');
       const n = Math.min(70, Math.floor(t / 5));
       for (let i = 0; i < n; i++) { const px = 146 + rnd(i + 3) * 27, py = 90 + rnd(i * 3 + 1) * 24; R(g, px, py, 3 + (i % 2), 2, i < 44 ? (i % 3 ? '#1c1a4a' : '#2f2c6e') : i % 2 ? '#ffd27a' : '#fff6d8'); }
-      R(g, 138, 132, 8, 4, '#8a6a4a'); R(g, 139, 131, 2, 2, '#2f2c6e'); R(g, 142, 131, 2, 2, '#ffd27a'); R(g, 136, 131, 2, 2, '#e85a84');
+      R(g, 138, 132, 8, 4, '#8a6a4a'); R(g, 139, 131, 2, 2, '#2f2c6e'); R(g, 142, 131, 2, 2, '#ffd27a'); R(g, 136, 131, 2, 2, '#e89a4a');
       person(g, 'wren', 128, 138, 1, t);
       const by = Math.sin(t * 0.16) * 3; g.strokeStyle = '#5a4028'; g.lineWidth = 1; g.beginPath(); g.moveTo(136, 118); g.lineTo(145, 104 + by); g.stroke(); R(g, 145, 103 + by, 2, 2, n < 44 ? '#2f2c6e' : '#ffd27a');
       person(g, 'rowan', 236, 138, -1, t);
     });
     drift(g, t, 26, ['#ffd27a', '#ffffff', '#fff0c8'], false, 12);
     layer(g, c, 1.8, () => {   // close to the eye: a bough of blossom, and the bars of the gate she has not noticed yet
-      g.strokeStyle = '#3a1c2a'; g.lineWidth = 4; g.beginPath(); g.moveTo(-40, 6); g.quadraticCurveTo(40, 20, 110, 4); g.stroke(); g.lineWidth = 1;
-      for (let i = 0; i < 14; i++) { g.fillStyle = i % 2 ? '#ffb8d0' : '#ffe0ea'; g.beginPath(); g.arc(-20 + i * 9 + Math.sin(t * 0.02 + i), 12 + rnd(i) * 10, 5 + rnd(i * 3) * 3, 0, 6.3); g.fill(); }
-      for (let i = 0; i < 3; i++) R(g, 316 + i * 12, 0, 4, H, '#3a1c2a');
+      g.strokeStyle = '#3a2a1c'; g.lineWidth = 4; g.beginPath(); g.moveTo(-40, 6); g.quadraticCurveTo(40, 20, 110, 4); g.stroke(); g.lineWidth = 1;
+      for (let i = 0; i < 14; i++) { g.fillStyle = i % 2 ? '#ffd8a0' : '#fff0d0'; g.beginPath(); g.arc(-20 + i * 9 + Math.sin(t * 0.02 + i), 12 + rnd(i) * 10, 5 + rnd(i * 3) * 3, 0, 6.3); g.fill(); }
+      for (let i = 0; i < 3; i++) R(g, 316 + i * 12, 0, 4, H, '#3a2a1c');
     });
   };
 
@@ -7567,6 +7775,7 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
     };
   }
   let WF = { m: null, s: null };
+  W.figure = mortal => mortal ? (WF.m || (WF.m = wrenFigure(true))) : (WF.s || (WF.s = wrenFigure(false)));   // for scenes and conversations
   function figure3(g, p, S, o, name) {
     const mortal = SH.game.mortal; Object.assign(COL, mortal ? MORTAL : LIT);
     const F = mortal ? (WF.m || (WF.m = wrenFigure(true))) : (WF.s || (WF.s = wrenFigure(false)));

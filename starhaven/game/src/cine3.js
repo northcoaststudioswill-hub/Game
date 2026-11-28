@@ -242,18 +242,18 @@
   // ---------------------------------------------------------------- The Dawnhold garden: she paints again, and he watches from the arch
   C.garden = function (g, t) {
     const c = cam(t);
-    sky(g, ['#ffe9c8', '#ffd2d8', '#f6b6cc', '#e89ab8']);
+    sky(g, ['#ffe9c8', '#ffe6b8', '#f4cc8a', '#e8b880']);
     layer(g, c, 0.05, () => { glow(g, 232, 30, 80, 'rgba(255,246,216,0.8)'); g.fillStyle = '#fffbe8'; g.beginPath(); g.arc(232, 30, 11, 0, 6.3); g.fill(); });
     layer(g, c, 0.18, () => {   // the manor, far off, rose-stone and gold
-      R(g, 30, 62, 90, 50, '#e8a8bc'); R(g, 22, 76, 14, 36, '#dc98b0'); R(g, 114, 70, 16, 42, '#dc98b0');
-      g.fillStyle = '#c87a98'; g.beginPath(); g.moveTo(26, 62); g.lineTo(75, 40); g.lineTo(124, 62); g.fill(); g.beginPath(); g.moveTo(20, 76); g.lineTo(29, 60); g.lineTo(38, 76); g.fill(); g.beginPath(); g.moveTo(112, 70); g.lineTo(122, 54); g.lineTo(132, 70); g.fill();
+      R(g, 30, 62, 90, 50, '#e8c08a'); R(g, 22, 76, 14, 36, '#e0b070'); R(g, 114, 70, 16, 42, '#e0b070');
+      g.fillStyle = '#c8985a'; g.beginPath(); g.moveTo(26, 62); g.lineTo(75, 40); g.lineTo(124, 62); g.fill(); g.beginPath(); g.moveTo(20, 76); g.lineTo(29, 60); g.lineTo(38, 76); g.fill(); g.beginPath(); g.moveTo(112, 70); g.lineTo(122, 54); g.lineTo(132, 70); g.fill();
       for (let i = 0; i < 5; i++) { R(g, 40 + i * 16, 72, 6, 12, '#fff2d8'); g.fillStyle = '#fff2d8'; g.beginPath(); g.arc(43 + i * 16, 72, 3, Math.PI, 0); g.fill(); }
-      g.fillStyle = '#d88aa8'; for (let i = -1; i < 8; i++) { g.beginPath(); g.arc(i * 52 + 14, 114, 30 + rnd(i) * 12, Math.PI, 0); g.fill(); }
+      g.fillStyle = '#d8a870'; for (let i = -1; i < 8; i++) { g.beginPath(); g.arc(i * 52 + 14, 114, 30 + rnd(i) * 12, Math.PI, 0); g.fill(); }
     });
     layer(g, c, 0.4, () => {   // the garden wall she is never allowed past, with roses over it
-      R(g, -30, 86, W + 60, 30, '#f2dcd0'); R(g, -30, 84, W + 60, 3, '#fff6ea'); for (let i = -1; i < 12; i++) R(g, i * 30 + 6, 86, 1, 30, '#e2c4b8');
-      for (let i = 0; i < 46; i++) { const x = rnd(i + 5) * (W + 40) - 20, y = 84 + rnd(i * 3) * 22; R(g, x, y, 3, 3, i % 3 ? '#e85a84' : '#fffbe8'); R(g, x + 3, y + 1, 2, 2, '#5a9a4a'); }
-      R(g, 258, 60, 36, 56, '#f2dcd0'); g.fillStyle = '#b87a90'; g.beginPath(); g.moveTo(264, 116); g.lineTo(264, 80); g.quadraticCurveTo(276, 64, 288, 80); g.lineTo(288, 116); g.fill();   // the gate, shut
+      R(g, -30, 86, W + 60, 30, '#f2e6c8'); R(g, -30, 84, W + 60, 3, '#fff6ea'); for (let i = -1; i < 12; i++) R(g, i * 30 + 6, 86, 1, 30, '#e6d4b4');
+      for (let i = 0; i < 46; i++) { const x = rnd(i + 5) * (W + 40) - 20, y = 84 + rnd(i * 3) * 22; R(g, x, y, 3, 3, i % 3 ? '#e89a4a' : '#fffbe8'); R(g, x + 3, y + 1, 2, 2, '#5a9a4a'); }
+      R(g, 258, 60, 36, 56, '#f2e6c8'); g.fillStyle = '#b8885a'; g.beginPath(); g.moveTo(264, 116); g.lineTo(264, 80); g.quadraticCurveTo(276, 64, 288, 80); g.lineTo(288, 116); g.fill();   // the gate, shut
       for (let i = 0; i < 4; i++) R(g, 266 + i * 6, 76, 1, 40, '#e8c070'); R(g, 264, 96, 24, 1, '#e8c070');
     });
     layer(g, c, 0.7, () => {   // cherry trees with real crowns
@@ -271,16 +271,16 @@
       R(g, 144, 88, 34, 30, '#5a4028'); R(g, 146, 90, 30, 26, '#fffaf0');
       const n = Math.min(70, Math.floor(t / 5));
       for (let i = 0; i < n; i++) { const px = 146 + rnd(i + 3) * 27, py = 90 + rnd(i * 3 + 1) * 24; R(g, px, py, 3 + (i % 2), 2, i < 44 ? (i % 3 ? '#1c1a4a' : '#2f2c6e') : i % 2 ? '#ffd27a' : '#fff6d8'); }
-      R(g, 138, 132, 8, 4, '#8a6a4a'); R(g, 139, 131, 2, 2, '#2f2c6e'); R(g, 142, 131, 2, 2, '#ffd27a'); R(g, 136, 131, 2, 2, '#e85a84');
+      R(g, 138, 132, 8, 4, '#8a6a4a'); R(g, 139, 131, 2, 2, '#2f2c6e'); R(g, 142, 131, 2, 2, '#ffd27a'); R(g, 136, 131, 2, 2, '#e89a4a');
       person(g, 'wren', 128, 138, 1, t);
       const by = Math.sin(t * 0.16) * 3; g.strokeStyle = '#5a4028'; g.lineWidth = 1; g.beginPath(); g.moveTo(136, 118); g.lineTo(145, 104 + by); g.stroke(); R(g, 145, 103 + by, 2, 2, n < 44 ? '#2f2c6e' : '#ffd27a');
       person(g, 'rowan', 236, 138, -1, t);
     });
     drift(g, t, 26, ['#ffd27a', '#ffffff', '#fff0c8'], false, 12);
     layer(g, c, 1.8, () => {   // close to the eye: a bough of blossom, and the bars of the gate she has not noticed yet
-      g.strokeStyle = '#3a1c2a'; g.lineWidth = 4; g.beginPath(); g.moveTo(-40, 6); g.quadraticCurveTo(40, 20, 110, 4); g.stroke(); g.lineWidth = 1;
-      for (let i = 0; i < 14; i++) { g.fillStyle = i % 2 ? '#ffb8d0' : '#ffe0ea'; g.beginPath(); g.arc(-20 + i * 9 + Math.sin(t * 0.02 + i), 12 + rnd(i) * 10, 5 + rnd(i * 3) * 3, 0, 6.3); g.fill(); }
-      for (let i = 0; i < 3; i++) R(g, 316 + i * 12, 0, 4, H, '#3a1c2a');
+      g.strokeStyle = '#3a2a1c'; g.lineWidth = 4; g.beginPath(); g.moveTo(-40, 6); g.quadraticCurveTo(40, 20, 110, 4); g.stroke(); g.lineWidth = 1;
+      for (let i = 0; i < 14; i++) { g.fillStyle = i % 2 ? '#ffd8a0' : '#fff0d0'; g.beginPath(); g.arc(-20 + i * 9 + Math.sin(t * 0.02 + i), 12 + rnd(i) * 10, 5 + rnd(i * 3) * 3, 0, 6.3); g.fill(); }
+      for (let i = 0; i < 3; i++) R(g, 316 + i * 12, 0, 4, H, '#3a2a1c');
     });
   };
 

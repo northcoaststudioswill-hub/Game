@@ -31,9 +31,13 @@ link Will has. Hold your phone either way up.
 Between chapters there are **evenings**: choose who to spend the night with (Caelum, Bram, Iris or Thane) for scenes,
 gifts and bond hearts.
 
-## Playtest build: v0.11.0 (Nov 28, 2026)
+## Playtest build: v0.12.0 (Nov 28, 2026)
 
-The newest build: [`releases/v0.11.0/`](releases/v0.11.0/RELEASE-NOTES.md), with `starhaven-v0.11.0-share.zip` to send.
+The newest build: [`releases/v0.12.0/`](releases/v0.12.0/RELEASE-NOTES.md), with `starhaven-v0.12.0-share.zip` to send.
+The whole cast as 3D figures with shaped bodies and costumes, each with their own stance, and portraits rendered
+from the figures.
+
+Before it, v0.11.0 ([notes](releases/v0.11.0/RELEASE-NOTES.md)):
 Figures with depth: Wren, Caelum, Garrick and Iris rebuilt as shaded 3D figures that turn, twist and look about,
 and the bow held the right way.
 

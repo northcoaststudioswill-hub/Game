@@ -41,6 +41,43 @@
     g.beginPath(); g.ellipse(cx, cy, r, ry, v.rot || 0, 0, 6.2832); g.fillStyle = gr; g.fill();
     g.strokeStyle = 'rgba(10,8,24,0.5)'; g.lineWidth = 0.4; g.stroke();
   }
+  // A shell: a garment or a torso as one continuous surface, made of cross-sections along a spine. Each section is an
+  // ellipse (half-depth dx front to back, half-width dz side to side); seen from the figure's turn, its edge on screen
+  // is where that ellipse's outline falls, so a chest is broad from the front and deep from the side, as a chest is.
+  function drawShell(g, v) {
+    const S = v.secs, n = S.length, Lp = [], Rp = [];
+    for (let i = 0; i < n; i++) {
+      const s = S[i], a = Math.min(n - 1, i + 1), b = Math.max(0, i - 1), dx = S[a].c[0] - S[b].c[0], dy = S[a].c[1] - S[b].c[1], L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L;
+      Lp.push([s.c[0] - nx * s.hw, s.c[1] - ny * s.hw]); Rp.push([s.c[0] + nx * s.hw, s.c[1] + ny * s.hw]);
+    }
+    const path = () => {
+      g.beginPath(); g.moveTo(Lp[0][0], Lp[0][1]);
+      for (let i = 1; i < n; i++) { const p = Lp[i - 1], q = Lp[i]; g.quadraticCurveTo(p[0], p[1], (p[0] + q[0]) / 2, (p[1] + q[1]) / 2); }
+      g.lineTo(Lp[n - 1][0], Lp[n - 1][1]);
+      if (v.o.round) g.quadraticCurveTo(S[n - 1].c[0] + (S[n - 1].c[0] - S[n - 2].c[0]) * 0.6, S[n - 1].c[1] + (S[n - 1].c[1] - S[n - 2].c[1]) * 0.6, Rp[n - 1][0], Rp[n - 1][1]); else g.lineTo(Rp[n - 1][0], Rp[n - 1][1]);
+      for (let i = n - 1; i > 0; i--) { const p = Rp[i], q = Rp[i - 1]; g.quadraticCurveTo(p[0], p[1], (p[0] + q[0]) / 2, (p[1] + q[1]) / 2); }
+      g.lineTo(Rp[0][0], Rp[0][1]);
+      if (v.o.roundTop) g.quadraticCurveTo(S[0].c[0] - (S[1].c[0] - S[0].c[0]) * 0.5, S[0].c[1] - (S[1].c[1] - S[0].c[1]) * 0.5, Lp[0][0], Lp[0][1]);
+      g.closePath();
+    };
+    // light across the shell, from its lit edge to its shadowed one, measured at its widest section
+    let wi = 0; for (let i = 1; i < n; i++) if (S[i].hw > S[wi].hw) wi = i;
+    const s = S[wi], Lw = Lp[wi], Rw = Rp[wi], litR = ((Rw[0] - Lw[0]) * LX + (Rw[1] - Lw[1]) * LY) > 0, c = v.col;
+    const A = litR ? Lw : Rw, Bq = litR ? Rw : Lw, gr = g.createLinearGradient(A[0], A[1], Bq[0], Bq[1]);
+    gr.addColorStop(0, sh(c, 0.5)); gr.addColorStop(0.3, sh(c, 0.82)); gr.addColorStop(0.62, c); gr.addColorStop(0.88, sh(c, 1.28)); gr.addColorStop(1, sh(c, 1.06));
+    path(); g.fillStyle = gr; g.fill();
+    // what the garment carries: folds that run along it, bands across it, a hem
+    g.save(); path(); g.clip();
+    const at = (u, side) => { const f = u * (n - 1), i = Math.min(n - 2, Math.floor(f)), k = f - i, P1 = side < 0 ? Lp : Rp; return [P1[i][0] + (P1[i + 1][0] - P1[i][0]) * k, P1[i][1] + (P1[i + 1][1] - P1[i][1]) * k]; };
+    const cross = (u, w) => { const l = at(u, -1), r = at(u, 1); return [l[0] + (r[0] - l[0]) * w, l[1] + (r[1] - l[1]) * w]; };
+    for (const f of v.o.folds || []) { const [w, u0, u1, col] = f; g.strokeStyle = col || 'rgba(8,6,24,0.32)'; g.lineWidth = 0.55; g.beginPath(); const p0 = cross(u0, w), p1 = cross((u0 + u1) / 2, w + 0.04), p2 = cross(u1, w + 0.08); g.moveTo(p0[0], p0[1]); g.quadraticCurveTo(p1[0], p1[1], p2[0], p2[1]); g.stroke(); }
+    for (const b of v.o.bands || []) { const [u, w, col] = b, l = at(u, -1), r = at(u, 1); g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.moveTo(l[0], l[1]); g.lineTo(r[0], r[1]); g.stroke(); g.strokeStyle = 'rgba(255,255,255,0.28)'; g.lineWidth = w * 0.3; g.beginPath(); g.moveTo(l[0], l[1] - w * 0.3); g.lineTo(r[0], r[1] - w * 0.3); g.stroke(); }
+    if (v.o.line) for (const [w, u0, u1, col, lw] of v.o.line) { const p0 = cross(u0, w), p1 = cross(u1, w); g.strokeStyle = col; g.lineWidth = lw || 0.5; g.beginPath(); g.moveTo(p0[0], p0[1]); g.lineTo(p1[0], p1[1]); g.stroke(); }
+    if (v.o.after) v.o.after(g, cross);
+    g.restore();
+    path(); g.strokeStyle = 'rgba(10,8,24,0.55)'; g.lineWidth = 0.45; g.stroke();
+    if (v.o.hem) { g.strokeStyle = v.o.hem; g.lineWidth = 0.8; g.beginPath(); g.moveTo(Lp[n - 1][0], Lp[n - 1][1]); g.lineTo(Rp[n - 1][0], Rp[n - 1][1]); g.stroke(); }
+  }
   // The list a figure is built into. Everything is added in body space and projected here.
   function Build(yaw) {
     const L = [];
@@ -50,7 +87,9 @@
       cap(a, b, ra, rb, col, o) { const A = P(a), Bq = P(b); L.push({ k: 0, a: A, b: Bq, ra, rb, col, o, d: (A[2] + Bq[2]) / 2 + ((o && o.bias) || 0) }); },
       ball(c, r, col, o) { const C = P(c); L.push({ k: 1, c: C, r, ry: (o && o.ry) || r, rot: o && o.rot, col, d: C[2] + ((o && o.bias) || 0) }); },
       fn(d, fn) { L.push({ k: 2, d, fn }); },
-      draw(g) { L.sort((u, v) => u.d - v.d); for (const v of L) { if (v.k === 0) drawCap(g, v); else if (v.k === 1) drawBall(g, v); else v.fn(g); } },
+      // secs: [{ p: body-space centre, dx, dz, tw: extra turn }]
+      shell(secs, col, o) { const pr = secs.map(s => { const C = P(s.p), a = yaw + (s.tw || 0); return { c: C, hw: Math.sqrt(Math.pow(s.dx * Math.cos(a), 2) + Math.pow(s.dz * Math.sin(a), 2)) }; }); L.push({ k: 3, secs: pr, col, o: o || {}, d: pr.reduce((m, s) => m + s.c[2], 0) / pr.length + ((o && o.bias) || 0) }); },
+      draw(g) { L.sort((u, v) => u.d - v.d); for (const v of L) { if (v.k === 0) drawCap(g, v); else if (v.k === 1) drawBall(g, v); else if (v.k === 3) drawShell(g, v); else v.fn(g); } },
     };
   }
 
@@ -86,11 +125,15 @@
     }
     J.legs = legs;
     // pelvis, belly, chest: three rounded masses, the chest turned by the twist
-    bd.ball(hip, K.pelvisR, pal.hips || pal.top, { ry: K.pelvisR * 0.85 });
-    bd.cap(hip, add(hip, mul(up, K.torso * 0.55)), K.waistR + 0.3, K.waistR, pal.top);
-    bd.cap(add(hip, mul(up, K.torso * 0.5)), add(hip, mul(up, K.torso * 0.86)), K.waistR, K.chestR, pal.top, { bias: 0.02 });
-    if (F.skirt) { const s = F.skirt; bd.cap(add(hip, mul(up, s.top || 0)), add(hip, add(mul(up, -s.len), [s.back || 0, 0, 0])), s.r0, s.r1, s.col || pal.top, { flat: true, bias: s.bias != null ? s.bias : 0.03, band: s.hem ? [[0.96, 0.8, s.hem]] : null }); }
-    if (F.belt) bd.cap(add(hip, mul(up, K.torso * 0.16)), add(hip, mul(up, K.torso * 0.22)), K.waistR + 0.55, K.waistR + 0.5, F.belt, { bias: 0.2 });
+    // the torso: one surface from the seat to the shoulders; deeper at the chest than the waist, broad at the shoulders
+    { const T = K.torso, dep = K.depth || 0.72, tws = u => tw * u;
+      const sec = (h, rw, u) => ({ p: add(hip, mul(up, T * h)), dx: rw * dep, dz: rw, tw: tws(u) });
+      const tb = (F.torsoBands || []).map(b => b), bands = F.belt ? [[0.2, 1.6, F.belt]].concat(tb) : tb;
+      bd.shell([sec(-0.12, K.pelvisR * 0.9, 0), sec(0.12, K.pelvisR, 0.1), sec(0.38, K.waistR, 0.4), sec(0.62, K.chestR * 0.96, 0.7), sec(0.84, K.chestR, 0.9), sec(1.0, K.shW + K.armR[0] * 0.55, 1)],
+        pal.top, { roundTop: true, bands, folds: F.torsoFolds, line: F.torsoLines, after: F.torsoAfter ? (g, cross) => F.torsoAfter(g, cross, J) : null }); }
+    if (F.skirt) { const s = F.skirt, dep = s.dep || 0.85, N = 5, secs = [];
+      for (let i = 0; i < N; i++) { const u = i / (N - 1), r = s.r0 + (s.r1 - s.r0) * Math.pow(u, s.flare || 1); secs.push({ p: add(add(hip, mul(up, (s.top || 0) - (s.top + s.len) * u)), [(s.back || 0) * u * u - (S.ox ? 0 : 0) + (s.sway ? s.sway(u, J) : 0), 0, 0]), dx: r * dep, dz: r, tw: 0 }); }
+      bd.shell(secs, s.col || pal.top, { hem: s.hem, bias: s.bias != null ? s.bias : 0.05, folds: s.folds || [[0.25, 0.1, 1], [0.5, 0.2, 1], [0.75, 0.1, 1]], line: s.line }); }
     // arms: the near one and the far one, their roots carried round by the twist
     const arms = [];
     for (const [sgn, ang, far] of [[1, S.armF, false], [-1, S.armB, true]]) {
@@ -100,7 +143,7 @@
       bd.ball(root, K.armR[0] + 0.25, ac, { bias: sgn * 0.01 });
       bd.cap(root, elbow, K.armR[0], K.armR[1], ac);
       bd.cap(elbow, wrist, K.armR[1] + (K.cuff || 0) * 0.3, K.armR[2] + (K.cuff || 0), fc, { band: F.wristBand ? [[0.1, 0.55, F.wristBand], [0.9, 0.55, F.wristBand]] : null });
-      if (!F.noHands) bd.ball(add(wrist, mul(d2, K.armR[2] * 0.9)), K.armR[2] + 0.35, far ? sh(pal.skin, 0.82) : pal.skin, { bias: 0.02 });
+      if (!F.noHands) { const hc = far ? sh(pal.skin, 0.82) : pal.skin, h0 = add(wrist, mul(d2, K.armR[2] * 0.4)), h1 = add(wrist, mul(d2, K.armR[2] * 2.1)); bd.cap(h0, h1, K.armR[2] + 0.2, K.armR[2] * 0.75, hc, { bias: 0.02 }); bd.ball(add(add(h0, mul(d2, 0.6)), add(mul(fwd, 0.9), mul(side, sgn * 0.3))), K.armR[2] * 0.55, hc, { bias: 0.03 }); }
       if (F.pauldron && (!far || F.pauldron === 'both')) bd.ball(add(root, add(mul(up, 0.9), mul(side, sgn * 0.5))), K.armR[0] + 1.15, far ? sh(F.pauldronCol, 0.8) : F.pauldronCol, { ry: K.armR[0] + 0.5, bias: sgn * 0.3 });
       const hand = add(wrist, mul(d2, K.armR[2] * 1.2)), hp = bd.P(hand), wp = bd.P(wrist), ep = bd.P(elbow);
       const item = far ? o.itemF : o.itemN;

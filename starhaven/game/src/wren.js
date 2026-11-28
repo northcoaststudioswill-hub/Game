@@ -289,6 +289,7 @@
     };
   }
   let WF = { m: null, s: null };
+  W.figure = mortal => mortal ? (WF.m || (WF.m = wrenFigure(true))) : (WF.s || (WF.s = wrenFigure(false)));   // for scenes and conversations
   function figure3(g, p, S, o, name) {
     const mortal = SH.game.mortal; Object.assign(COL, mortal ? MORTAL : LIT);
     const F = mortal ? (WF.m || (WF.m = wrenFigure(true))) : (WF.s || (WF.s = wrenFigure(false)));

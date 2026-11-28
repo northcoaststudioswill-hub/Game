@@ -141,6 +141,18 @@ Will asked for characters that look three-dimensional in the 2D world, and anima
 - Known weakness: simple volumes make people a little toy-like. Next is costume shaping (panels, folds, proper
   hands) on top of the same skeleton.
 
+## 7c. Shells, the whole cast, and portraits (v0.12.0)
+
+- **Shells** (`bd.shell` in body3.js): a torso or a garment is one surface of elliptical cross-sections along a
+  spine. Seen from the figure's turn, each section's outline is where its ellipse falls, so a chest is broad from the
+  front and deep from the side. Shells carry folds, bands (belts), lines (a coat's closing) and a hem.
+- **Hands** are a palm and a thumb, not a ball.
+- **Every character is a figure now**, each with their own build, costume and stance: Wren (also in scenes), Rowan,
+  Caelum, Garrick, Iris, Thane, Mirelle, Nessa, Lissa, Corvin and Vael.
+- **Portraits are rendered from the figures** (`figPortrait` in art.js), head and shoulders, turned toward you, with
+  a House motif behind: stars for Dusk, rays for Dawn, the dead sun for the Eclipse, snow for Below.
+- Next: walking and gestures for the cast; enemies as figures; costume panels and better faces.
+
 ## 8. How it is organised in code
 
 - `src/actors.js`: the actor system. One definition per character: skeleton proportions, palette, costume layers,
