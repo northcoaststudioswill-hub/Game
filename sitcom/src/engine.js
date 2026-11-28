@@ -56,6 +56,8 @@ LE.startEpisode=function(S,opts){
   if(E.heck&&!E.heckled&&!C[id].silent){E.heck=false;E.heckled=true;const h=pool(id,'heck');
    E.lines[id]++;E.total++;E.script.push({k:'line',who:name(id).toUpperCase(),paren:'to the couch',text:h});
    yield{t:'line',who:id,name:name(id),text:h,clean:h.replace(LE.BLEEP,'[BLEEP]'),paren:'to the couch',sfx:'laugh',swears:0,col:C[id].col,aside:true}}}
+ /* a voice on the phone: heard, not on stage */
+ function*phone(id,text){let sfx=null;const m=text.match(/\s\^(\^|o|a)?$/);if(m){sfx=m[1]==='^'?'biglaugh':'laugh';text=text.slice(0,m.index)}if(LE.ALWAYS&&LE.ALWAYS[id])text=LE.ALWAYS[id](text,R);E.lines[id]=(E.lines[id]||0)+1;E.total++;E.script.push({k:'line',who:name(id).toUpperCase(),paren:'on the phone',text});ev('line',{who:id,sfx,text});yield{t:'line',who:id,name:name(id),text,clean:text.replace(LE.BLEEP,'[BLEEP]'),paren:'on the phone',sfx,swears:0,col:C[id].col,aside:true}}
  function subjects(text){const lo=text.toLowerCase();return E.stage.map(id=>({id,i:lo.indexOf(name(id).toLowerCase().split(' ')[0])})).filter(x=>x.i>=0).sort((a,b)=>a.i-b.i).map(x=>x.id)}
  function*action(text){let sfx=null;const m=text.match(/\s\^(\^|o|a)?$/);if(m){sfx=m[1]==='^'?'biglaugh':m[1]==='o'?'gasp':m[1]==='a'?'aww':'laugh';text=text.slice(0,m.index)}text=fill(text);{const sub=subjects(text);if(sub.length)for(const w of LE.ACT_WORDS||[])if(w[0].test(text)){if(E.justDid!==sub[0]+w[1])yield{t:'do',who:sub[0],kind:w[1],to:sub[1]||null,prop:w[2]||null,bg:true};break}E.justDid=null}
   E.script.push({k:'action',text});yield{t:'action',text,sfx}}
@@ -66,6 +68,8 @@ LE.startEpisode=function(S,opts){
    while(E.q.length)yield*interrupt(E.q.shift());
    if(!o.noRiff&&(E.since||0)>=(E.nextRiff||(E.nextRiff=9+R.int(5)))&&E.stage.length){E.since=0;E.nextRiff=9+R.int(6);const B=LE.BOOTH,p=fresh('riff',B.riff),two=R.chance(.7);E.script.push({k:'booth',text:'HAL (V.O.): '+p[0]});if(two)E.script.push({k:'booth',text:'NIGEL (V.O.): '+p[1]});
     yield{t:'booth',quick:true,lines:two?[{name:B.a.name,col:B.a.col,text:p[0],v:B.a},{name:B.b.name,col:B.b.col,text:p[1],v:B.b}]:[{name:B.b.name,col:B.b.col,text:p[1],v:B.b}]}}
+   /* Brick calls Zeke, wherever Zeke is: it's time */
+   if(LE.BCALL&&!o.noK&&E.set!=='ft'&&E.mode!=='sav'&&E.mode!=='sesh'&&E.stage.indexOf('zeke')>=0&&E.stage.indexOf('brick')<0&&(E.bk=(E.bk||0)+1)>=(E.bn||(E.bn=18+R.int(16)))&&E.lastSfx){E.bk=0;E.bn=45+R.int(40);const B=LE.BCALL,yes=R.chance(.4);yield*action(fresh('bring',B.ring).slice(1));yield*phone('brick',fresh('bcall',B.call));yield*say('zeke',fresh(yes?'bzyes':'bzno',yes?B.zyes:B.zno));yield*phone('brick',fresh(yes?'bgood':'blate',yes?B.good:B.late)+' ^^');if(!yes)E.jcursed=1;E.wantSesh=1;ev('bcall',{yes})}
    /* Kael Brennick turns up, narrating, every so often */
    if(LE.KENTER&&!o.noK&&E.set!=='ft'&&E.mode!=='sav'&&E.stage.length>=2&&E.stage.indexOf('rhett')<0&&(E.kk=(E.kk||0)+1)>=(E.kn||(E.kn=40+R.int(40)))&&E.lastSfx){E.kk=0;E.kn=70+R.int(60);const o1=E.last&&E.stage.indexOf(E.last)>=0&&!C[E.last].silent?E.last:E.stage.find(x=>!C[x].silent);
     E.stage.push('rhett');ev('enter',{who:'rhett'});yield{t:'enter',who:'rhett',name:name('rhett')};yield*action(fresh('kenter',LE.KENTER).slice(1));yield*say('rhett',fresh('knarr',LE.KNARR)+' ^');if(o1&&LE.KSTOP[o1])yield*say(o1,fresh('kstop.'+o1,LE.KSTOP[o1])+' ^^');else if(o1)yield*say(o1,'Is he... narrating? ^^')}
@@ -254,7 +258,7 @@ LE.startEpisode=function(S,opts){
   yield{t:'card',kind:'guest',title:'SPECIAL GUEST STAR',sub:G.name+' · '+G.tag};
   yield*scene({set:G.bit.set,on:['pal','g'],do:G.bit.do},{inVoice:['g']});
   {const sb=sceneBooth();yield*booth(sb.ok,sb.ex)}
-  {let ks=['feud','ft','camp','job','sesh','idea','game','pod','soul','trial','drive','wedding','spawns','dome','garden','jshow','press','wreck'].filter(k=>k!==E.coldSeg);for(let n=0;n<(DIR.segs||3);n++){if(n===0&&(yield*trigger()))continue;const k=R.weighted(ks,x=>((DIR.tone||{})[x]||1)/(1+(S.segs[x]||0)));ks=ks.filter(x=>x!==k);yield*segment(k,true)}}
+  {let ks=['feud','ft','camp','job','sesh','idea','game','pod','soul','trial','drive','wedding','spawns','dome','garden','jshow','press','wreck'].filter(k=>k!==E.coldSeg);for(let n=0;n<(DIR.segs||3);n++){if(n===0&&(yield*trigger()))continue;const k=E.wantSesh&&ks.indexOf('sesh')>=0?(E.wantSesh=0,'sesh'):R.weighted(ks,x=>((DIR.tone||{})[x]||1)/(1+(S.segs[x]||0)));ks=ks.filter(x=>x!==k);yield*segment(k,true)}}
   /* ----- act two ----- */
   if(!S.segs.sav&&S.ep>=2||R.chance(.5))yield*segment('sav',true);
   E.mode='';ev('act2',{});
@@ -286,6 +290,7 @@ LE.startEpisode=function(S,opts){
    E.script.push({k:'note',text:'DID '+name(L).toUpperCase()+' '+E.goal.toUpperCase()+'? '+(win?'SOMEHOW, YES.':'NO.')});yield{t:'card',kind:'act',title:'DID '+name(L).toUpperCase()+' '+E.goal.toUpperCase()+'?',sub:win?R.pick(['Somehow, yes.','Yes. Nobody is more surprised than '+name(L)+'.','Technically.']):R.pick(['No.','Not even close.','No. But a lot of other things happened.','Ask again next week.'])};
    if(les){yield*say(L,fresh('lesson',win?LE.LESSON_WIN:LE.LESSON_LOSE).replace('{goal}',E.goal)+' ^a',{voice:false});if(oth)yield*say(oth,fresh('lback',LE.LESSON_BACK)+' ^^',{voice:true})}
    else{const nl=fresh('nolesson',LE.NO_LESSON);E.script.push({k:'note',text:'WHAT DID WE LEARN TODAY? '+nl});yield{t:'card',kind:'act',title:'WHAT DID WE LEARN TODAY?',sub:nl}}
+   if(E.jcursed&&(L==='zeke'||E.stage.indexOf('zeke')>=0)&&!win){yield*action("ZEKE's phone buzzes. One text. From BRICK.");yield*phone('brick',fresh('btold',LE.BCALL.told)+' ^^')}
    ev('goalres',{who:L,goal:E.goal,win,lesson:les});S.town.goals=S.town.goals||{w:0,l:0};S.town.goals[win?'w':'l']++}
   {const T=S.town,sh0=share();E.appr0=T.approval;T.jar+=E.swears*250;T.approval=Math.max(3,Math.min(97,Math.round(T.approval+E.m.heart*2-E.m.chaos*1.5+(R.next()*6-3))));
    let best=null;for(const k in S.rel)if(S.rel[k]<0&&(!best||S.rel[k]<S.rel[best]))best=k;const st={dome:1461+S.ep*7,approval:T.approval,jar:T.jar.toLocaleString('en-US'),buy:R.pick(LE.JARBUYS),hum:9+S.ep*3,gag:E.runner.name.toUpperCase(),gagn:(S.gags[E.runner.id]||1)+(S.gags[E.runner.id]===1?' TIME':' TIMES')};

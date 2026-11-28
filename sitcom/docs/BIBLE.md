@@ -211,6 +211,15 @@ In `src/extra.js`.
 - **The leak.** When Brick pitches an idea, Zeke is often caught recording it on his phone "for the campaign". At the next press conference the Mayor announces that idea as his own; Brick storms in, and Zeke looks at his shoes. Counted on the town page.
 - **THE WORST HOUSE CALL.** A second kind of plumbing job where everything goes wrong three times, each worse than the last, at the home of a large, foul, closely related family. Brick supervises and talks fights, bets and strategy. The family comes out with a rake; Gary takes off his cap and fights all of them; then they pay, in cash, in a coffee can, and the money is always good.
 
+## It's time (Nov 28)
+
+In `src/extra.js`, with two small hooks in the engine.
+
+- **Brick's call.** Wherever Zeke is, his phone can ring: "Bro. It's time. See one, send one." If Zeke says he can't, Brick tells him that not being on Brick's time makes him a J, and that whatever happens to him next should be expected. The next crew segment becomes a sesh. If Zeke's goal then fails, a text arrives: "Bro. Told you, bro. Expected." Phone lines are heard without the caller walking on.
+- **WHO'S THAT J?** now has four formats (classic, "J or not a J", the lightning round, and a J as the contestant), fifteen more clues, more prizes, openers and sign-offs.
+- **More of the three amigos:** more ways to light it, hit it and send it, and six more seshes.
+- **Brick, darker:** a new set of bleak one-liners.
+
 ## Character layers
 
 Each regular is now several codex characters folded into one, so they have more to draw on. `src/layers.js` holds the added lines.
