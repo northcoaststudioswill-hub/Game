@@ -320,3 +320,16 @@ Taken from how the non-AI shows in this format are written.
 - A new guest: copy any entry in `src/guests.js`, give them a `bit` and a `crash` line, and add a look in `src/stage.js` (`LOOKS`).
 - A new premise: copy one in `src/plots.js`. The grammar is at the top of that file.
 - Then `python3 build.py` and `node test/soak.mjs 800`.
+
+## The narrator, cut-ins and sound (pass 33)
+
+Stage directions are no longer a silent line of text.
+
+- **The Narrator.** Every stage direction is read aloud by its own voice (deep, British, storybook), on a parchment strip tagged THE NARRATOR. Menu setting "Narrator": *Reads the action* or *Text only*. With voices set to Cartoon or Off it follows that setting.
+- **On screen.** Directions that are a feed (`CHAT:`, `THE TIMELINE:`) show as a green terminal card with typing sounds instead of narration.
+- **Sound words.** `SND` in `src/main.js` maps what a direction says to a sound and, for the loud ones, a comic word that pops on the stage (HONK!, SLAM!, RING RING, WOOF!, KA-CHING!, POW!, BOOM!). About a quarter of directions get one. A few (honk, phone, boom, siren, cash) can also fire under a spoken line, with long cool-downs so they stay special.
+- **35 new effects** in `src/audio.js` (`FX2`): phone, horn, boom, crash, slam, knock, crickets, gavel, cash register, shimmer, power-down, bark, scream, clink, wheel ratchet, thunder, applause, ta-da, sad trombone, siren, splash, typing, record scratch, wind, slide whistle, boing, pop, rimshot, drum roll, dun-dun-dun, record beep, baby, alarm, zap.
+- **29 new jingles** (`PH`). `JING` in `src/main.js` gives each kind of card its own music: game show for Who's That J and the Wheel, press theme for the Mayor, romance for date night and the wedding, 8-bit for patch notes (and a broken one when the bug is back), a sports theme for Brick's Lines, hustle plus a cash register for his business, a choir for Sav, klezmer for the Hanukkah special, oom-pah for house calls, a rock riff and horn for the Yukon, and so on. The goal card plays a fanfare and applause on a yes and a sad trombone on a no. Plain MEANWHILE / LATER cards rotate through five stings; time cards rotate through three stabs with a slide whistle, boing or pop. The newer sets all have bumper music.
+- Also: a rimshot after some big laughs, dun-dun-dun when somebody loses it, thunder on a shake, a ratchet on the wheel.
+
+To add one: a new sound is a function in `FX2`; a new jingle is a row in `PH`; wire either with one row in `SND` or `JING`.

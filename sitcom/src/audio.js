@@ -14,6 +14,7 @@ const LE=globalThis.LE,A=LE.Audio={on:true,voice:'speech',ctx:null,broken:false,
 const F='Samantha|Karen|Moira|Tessa|Victoria|Kathy|Fiona|Susan|Zira|Hazel|Allison|Ava|Serena|Nicky|Catherine|Martha|Aria|Jenny|Michelle|Sonia|Libby|Female|Flo|Sandy|Shelley|Google US English',
  M='Daniel|Alex|Fred|Rishi|Ralph|Albert|David|Mark|George|Aaron|Arthur|Gordon|Oliver|Tom|Lee|Bruce|Guy|Ryan|Eric|Male|Eddy|Reed|Rocko|Junior|Grandpa';
 LE.VP={
+ narr:{g:'m',want:'Daniel|Arthur|Oliver|Gordon|George|UK English Male'},
  triston:{g:'m',want:'Eddy|Rocko|Ryan|Guy'},bobby:{g:'m',want:'Tom|Alex|Evan|Reed'},kyron:{g:'m',want:'Rocko|Bruce|Ralph|Fred'},keith:{g:'m',want:'Eddy|Aaron|Daniel|Guy'},scap:{g:'m',want:'Junior|Ryan|Nathan|Eddy'},sav:{g:'m',want:'Evan|Nathan|Alex|Daniel|Tom'},zeke:{g:'m',want:'Aaron|Alex|Tom|Guy|Mark'},june:{g:'f',want:'Samantha|Ava|Allison|Aria|Jenny|Zira'},brick:{g:'m',want:'Bruce|Reed|Eddy|David|Fred'},gary:{g:'m',want:'Ralph|Albert|Rocko|George'},
  beef:{g:'x',want:'Bad News|Bahh|Albert|Ralph'},cache:{g:'x',want:'Zarvox|Trinoids|Fred|Junior'},glenn:{g:'m',want:'Arthur|Daniel|Gordon|George|UK English Male|Oliver'},trish:{g:'f',want:'Kathy|Nicky|Michelle|Susan|Victoria'},
  vern:{g:'m',want:'Fred|Albert|Ralph|Mark'},desmond:{g:'m',want:'Rishi|Tom|Lee|Eric'},volt:{g:'m',want:'Junior|Eddy|Ryan|Guy'},linda:{g:'f',want:'Moira|Fiona|Tessa|Hazel|Serena|UK English Female|Karen'},
@@ -31,7 +32,7 @@ A.init=function(){try{if(!A.ctx)A.ctx=new (window.AudioContext||window.webkitAud
  A.assign();try{if(window.speechSynthesis&&!A.primed){A.primed=true;const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}}catch(e){}};
 /* hand every character a different device voice. Only natural-sounding ones: the novelty and old robotic voices are never used. */
 const BAD=/Zarvox|Trinoids|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Organ|Whisper|Jester|Good News|Wobble|Superstar|Albert|Fred|Ralph|Junior|Kathy|Princess|Deranged|Hysterical|Eddy|Flo|Grandma|Grandpa|Reed|Rocko|Sandy|Shelley|Bruce|Vicki|Agnes|eSpeak|Compact|Novelty/i,
- GOOD=/Premium|Enhanced|Natural|Neural|Online|Siri/i,ACC={glenn:'GB',Nigel:'GB',reggie:'GB',brood:'GB',countess:'GB',sum:'GB',linda:'IE',hex:'IE',champ:'AU',rhett:'IE',mort:'AU',chyron:'US',Hal:'US',hustle:'US',coach:'US'};
+ GOOD=/Premium|Enhanced|Natural|Neural|Online|Siri/i,ACC={narr:'GB',glenn:'GB',Nigel:'GB',reggie:'GB',brood:'GB',countess:'GB',sum:'GB',linda:'IE',hex:'IE',champ:'AU',rhett:'IE',mort:'AU',chyron:'US',Hal:'US',hustle:'US',coach:'US'};
 A.assign=function(){let vs=[];try{vs=window.speechSynthesis?speechSynthesis.getVoices():[]}catch(e){}
  let en=vs.filter(v=>/^en/i.test(v.lang));const nat=en.filter(v=>!BAD.test(v.name));if(nat.length)en=nat;A.count=en.length;if(!en.length)return;const used=new Map(),ids=Object.keys(LE.VP);
  const isF=v=>new RegExp(F+'|Natasha|Clara|Emma|Ana|Heera|Kate|Stephanie|Isla|Molly','i').test(v.name)&&!/\bMale\b/i.test(v.name),isM=v=>new RegExp(M+'|James|William|Liam|Christopher|Brian|Andrew|Roger|Steffan|Thomas|Ravi|Evan|Nathan|Jamie|Matthew','i').test(v.name)&&!/Female/i.test(v.name);
@@ -74,6 +75,43 @@ A.fxs=function(k){if(!live())return;
  else if(k==='slap'){noise(.07,.3,1800,.8,'bandpass',x=>1-x)}
  else if(k==='whoosh'){noise(.35,.1,900,.7,'bandpass',x=>Math.sin(x*3.14))}
  else if(k==='gulp'){tone(260,.09,'sine',.07,150);tone(240,.09,'sine',.07,140,.3)}};
+/* ---------- the sound effects of things happening: cartoon foley, all synthesized ---------- */
+const P2=n=>Math.pow(2,n/12),FX2={
+ ring(){for(let i=0;i<2;i++)for(let j=0;j<8;j++)tone(j%2?1180:1480,.05,'square',.04,0,i*.55+j*.05)},
+ honk(){[0,.22].forEach((t,i)=>{tone(311,i?.55:.14,'sawtooth',.07,0,t);tone(392,i?.55:.14,'sawtooth',.06,0,t)})},
+ boom(){noise(1.2,.4,120,.7,'lowpass',x=>(1-x)*(1-x));tone(90,.9,'sine',.25,30)},
+ crash(){noise(.5,.25,3000,.5,'highpass',x=>1-x);for(let i=0;i<7;i++)tone(1800+Math.random()*2600,.12,'triangle',.05,0,.03+i*.05+Math.random()*.03)},
+ slam(){noise(.12,.4,300,.8,'lowpass',x=>1-x);tone(110,.15,'sine',.2,50)},
+ knock(){for(let i=0;i<3;i++){tone(180,.06,'sine',.2,90,i*.16);noise(.04,.12,700,1,'bandpass',x=>1-x,i*.16)}},
+ cricket(){for(let i=0;i<4;i++)for(let j=0;j<3;j++)tone(4200,.03,'sine',.025,0,i*.42+j*.05)},
+ gavel(){[0,.28].forEach(t=>{noise(.05,.3,1200,1,'bandpass',x=>1-x,t);tone(240,.08,'square',.1,120,t)})},
+ kaching(){tone(1320,.08,'square',.05);tone(1760,.5,'triangle',.07,0,.09);tone(2640,.6,'sine',.04,0,.09);noise(.15,.06,6000,1,'highpass',x=>1-x,.02)},
+ shimmer(){[0,4,7,11,12,16,19,24].forEach((n,i)=>tone(1046*P2(n),.5,'sine',.03,0,i*.07))},
+ powerdown(){tone(420,1.1,'sawtooth',.06,40)},
+ bark(){for(let i=0;i<2;i++){tone(420,.11,'sawtooth',.12,170,i*.22);noise(.1,.12,900,1,'bandpass',x=>1-x,i*.22)}},
+ scream(){tone(720,.9,'triangle',.05,1450);tone(735,.9,'sawtooth',.02,1480)},
+ clink(){tone(2400,.35,'sine',.06);tone(3150,.3,'sine',.04,0,.03)},
+ ratchet(){for(let i=0;i<14;i++)tone(900,.02,'square',.05,0,i*i*.012+i*.05);tone(1568,.5,'triangle',.06,0,3.1)},
+ thunder(){noise(1.8,.35,160,.6,'lowpass',x=>Math.min(1,x*20)*(1-x)*(.6+.4*Math.sin(x*40)))},
+ applause(){noise(1.8,.14,2400,.5,'bandpass',x=>Math.min(1,x*4)*(1-x)*(.5+Math.random()*.5))},
+ tada(){[523,659,784].forEach((f,i)=>tone(f,.12,'sawtooth',.04,0,i*.1));[523,659,784,1046].forEach(f=>tone(f,.7,'sawtooth',.03,0,.32))},
+ womp(){[233,220,208,196].forEach((f,i)=>tone(f,i===3?.95:.36,'sawtooth',.06,f*(i===3?.7:.95),i*.4))},
+ siren(){for(let i=0;i<3;i++){tone(600,.35,'sine',.06,950,i*.7);tone(950,.35,'sine',.06,600,i*.7+.35)}},
+ splash(){noise(.7,.2,1400,.6,'bandpass',x=>Math.min(1,x*10)*(1-x)*(1-x));for(let i=0;i<5;i++)tone(300+Math.random()*300,.06,'sine',.05,150,.25+i*.08)},
+ typing(){for(let i=0;i<10;i++)tone(1600+Math.random()*600,.015,'square',.04,0,i*.07+Math.random()*.03)},
+ scratch(){noise(.3,.2,1800,2,'bandpass',x=>Math.sin(x*3.14));tone(900,.28,'sawtooth',.06,180)},
+ wind(){noise(1.6,.1,500,1.5,'bandpass',x=>Math.sin(x*3.14))},
+ slide(){tone(400,.45,'sine',.07,1500)},slidedown(){tone(1500,.5,'sine',.07,350)},
+ boing(){tone(180,.18,'sine',.09,520);tone(520,.3,'sine',.07,240,.16)},
+ pop(){tone(500,.06,'sine',.1,1200)},
+ rimshot(){noise(.06,.25,1800,1,'bandpass',x=>1-x);noise(.06,.25,1800,1,'bandpass',x=>1-x,.14);noise(.5,.1,7000,.7,'highpass',x=>1-x,.3);tone(140,.1,'sine',.2,50,.3)},
+ drumroll(){for(let i=0;i<22;i++)noise(.035,.1+i*.006,1500,1,'bandpass',x=>1-x,i*.045);noise(.6,.12,7000,.7,'highpass',x=>1-x,1)},
+ dundun(){tone(98,.5,'sawtooth',.09);tone(92.5,.5,'sawtooth',.09,0,.45);tone(78,1.2,'sawtooth',.1,0,.9);tone(39,1.2,'sine',.14,0,.9)},
+ rec(){tone(1000,.12,'sine',.05);tone(1000,.12,'sine',.05,0,.2)},
+ waah(){for(let i=0;i<3;i++)tone(520,.35,'sawtooth',.04,700,i*.45)},
+ alarm(){for(let i=0;i<6;i++)tone(i%2?880:660,.14,'square',.05,0,i*.15)},
+ zap(){tone(1800,.25,'sawtooth',.05,120)}};
+{const fx0=A.fxs;A.fxs=function(k){if(!live())return;if(FX2[k])return FX2[k]();fx0(k)};A.FXK=Object.keys(FX2)}
 /* ---------- music: short synthesized cues. A.music turns all of it on or off ---------- */
 A.music=true;
 const NOTE=n=>220*Math.pow(2,n/12);
@@ -103,12 +141,41 @@ const PH={
  cut:[['pluck',.07,[[12,1,0],[7,1,1],[0,2,2]]],['kick',.07,[2]]],
  news:[['brass',.11,[[0,1,0],[0,1,1],[7,1,2],[5,1,3],[7,3,4]]],['kick',.11,[0,1,2,3,4]]],
  theme:[['pluck',.16,[[7,1,0],[7,1,1],[11,1,2],[14,1,3],[11,1,4],[14,1,5],[19,2,6],[18,1,8],[16,1,9],[14,1,10],[11,1,11],[14,3,12]]],['bass',.16,[[-5,2,0],[-5,2,2],[-1,2,4],[2,2,6],[0,2,8],[-3,2,10],[-5,3,12]]],['hat',.16,[0,1,2,3,4,5,6,7,8,9,10,11,12]],['kick',.16,[0,4,8,12]]],
+ gameshow:[['brass',.1,[[0,1,0],[4,1,1],[7,1,2],[12,1,3],[9,1,4],[12,1,5],[16,3,6]]],['bass',.1,[[-12,1,0],[-12,1,2],[-7,1,4],[-8,1,5],[-12,3,6]]],['hat',.1,[0,1,2,3,4,5,6,7,8]],['kick',.1,[0,2,4,6]]],
+ press:[['brass',.13,[[7,1,0],[7,.5,1],[7,.5,1.5],[12,2,2],[10,1,4],[7,1,5],[12,3,6]]],['bass',.13,[[-5,2,0],[-5,2,2],[-7,2,4],[-12,3,6]]],['kick',.13,[0,2,4,6]]],
+ romance:[['keys',.26,[[4,1,0],[7,1,1],[11,1,2],[12,2,3],[9,1,5],[7,3,6]]],['pad',.26,[[-8,5,0],[-5,4,5]]]],
+ chip:[['pluck',.08,[[12,1,0],[16,1,1],[19,1,2],[24,1,3],[19,1,4],[24,1,5],[28,2,6],[26,1,8],[28,3,9]]],['bass',.08,[[-12,2,0],[-12,2,2],[-5,2,4],[-12,3,6]]]],
+ chipdown:[['pluck',.09,[[12,1,0],[11,1,1],[10,1,2],[9,1,3],[3,1,4],[2,1,5],[-4,4,6]]]],
+ hustle:[['bass',.12,[[-12,1,0],[0,1,1],[-12,1,2],[-2,1,3],[0,1,4],[3,1,5],[5,1,6],[7,2,7]]],['pluck',.12,[[12,1,1],[12,1,3],[15,1,5],[19,2,7]]],['kick',.12,[0,2,4,6,7]],['hat',.12,[1,3,5]]],
+ sports:[['brass',.11,[[0,1,0],[0,.5,1],[0,.5,1.5],[5,1,2],[7,1,3],[5,1,4],[7,1,5],[12,4,6]]],['brass',.11,[[-5,1,0],[0,1,2],[4,4,6]]],['kick',.11,[0,1,2,3,4,5,6]],['bass',.11,[[-12,2,0],[-7,2,2],[-5,2,4],[-12,4,6]]]],
+ heaven:[['pad',.3,[[0,6,0],[4,6,0],[7,6,0],[12,6,1],[16,5,2]]],['keys',.15,[[12,1,2],[16,1,3],[19,1,4],[24,1,5],[28,4,6]]]],
+ mystic:[['keys',.14,[[0,1,0],[2,1,1],[4,1,2],[6,1,3],[8,1,4],[10,1,5],[12,1,6],[14,4,7]]],['pad',.14,[[-12,10,0],[-6,10,0]]]],
+ klez:[['pluck',.12,[[0,1,0],[1,1,1],[4,1,2],[5,1,3],[7,1,4],[5,1,5],[4,1,6],[1,1,7],[0,1,8],[4,1,9],[7,1,10],[12,3,11]]],['bass',.12,[[-12,1,0],[-5,1,1],[-12,1,2],[-5,1,3],[-12,1,4],[-5,1,5],[-12,1,6],[-5,1,7],[-12,1,8],[-5,1,9],[-12,1,10],[-12,3,11]]],['hat',.12,[1,3,5,7,9]]],
+ work:[['bass',.16,[[-12,1,0],[-5,1,2],[-12,1,4],[-5,1,6],[-10,1,8],[-12,2,9]]],['brass',.16,[[4,1,1],[7,1,1],[4,1,3],[7,1,3],[4,1,5],[7,1,5],[2,1,7],[0,2,9]]]],
+ rock:[['brass',.11,[[-12,1,0],[-12,1,1],[-9,1,2],[-12,1,3],[-7,1,4],[-12,1,5],[-6,1,6],[-7,3,7]]],['kick',.11,[0,2,4,6,7]],['hat',.11,[1,3,5]]],
+ grump:[['brass',.2,[[-12,2,0],[-13,2,2],[-12,1,4],[-17,3,5]]],['bass',.2,[[-24,4,0],[-29,4,4]]]],
+ synth:[['pluck',.11,[[0,1,0],[0,1,1],[3,1,2],[0,1,3],[7,1,4],[0,1,5],[8,1,6],[7,3,7]]],['pad',.11,[[-12,10,0],[-5,10,0]]],['kick',.11,[0,2,4,6,8]]],
+ playful:[['pluck',.13,[[12,1,0],[7,1,1],[12,1,2],[16,1,3],[14,1,4],[11,1,5],[12,2,6]]],['bass',.13,[[-12,1,0],[-5,1,2],[-7,1,4],[-12,2,6]]]],
+ night:[['keys',.22,[[10,2,0],[14,2,0],[17,2,0],[9,2,3],[12,2,3],[16,2,3],[7,4,6],[10,4,6],[14,4,6]]],['bass',.22,[[-2,1,0],[-5,1,2],[-3,1,3],[-7,1,5],[-5,4,6]]],['hat',.22,[1,2,4,5,7]]],
+ lesson:[['keys',.22,[[0,1,0],[4,1,1],[7,1,2],[12,2,3],[11,1,5],[9,1,6],[12,4,7]]],['pad',.22,[[-12,5,0],[-7,3,5],[-12,4,7]]]],
+ lullaby:[['keys',.24,[[16,1,0],[12,1,1],[16,1,2],[12,1,3],[14,1,4],[11,1,5],[12,3,6]]]],
+ fanfare:[['brass',.1,[[0,1,0],[0,.5,1],[0,.5,1.5],[0,1,2],[5,1,3],[9,1,4],[12,4,5]]],['brass',.1,[[4,4,5],[7,4,5]]],['kick',.1,[0,1,2,5]],['bass',.1,[[-12,4,5]]]],
+ gold:[['keys',.18,[[12,1,0],[19,1,1],[24,1,2],[19,1,3],[26,3,4]]],['pad',.18,[[0,7,0],[7,7,0]]]],
+ trans1:[['pluck',.09,[[0,1,0],[7,1,1],[12,1,2],[16,2,3]]],['bass',.09,[[-12,2,3]]]],
+ trans2:[['keys',.1,[[12,1,0],[9,1,1],[5,1,2],[7,3,3]]],['hat',.1,[0,1,2]]],
+ trans3:[['brass',.12,[[7,1,0],[5,1,1],[0,3,2]]],['kick',.12,[0,1,2]]],
+ trans4:[['bass',.1,[[-12,1,0],[-10,1,1],[-9,1,2],[-7,1,3],[-5,3,4]]],['hat',.1,[0,2,4]]],
+ stab2:[['pluck',.06,[[0,1,0],[4,1,1],[7,1,2],[12,1,3],[16,1,4],[19,2,5]]]],
+ stab3:[['keys',.08,[[19,1,0],[12,1,1],[19,2,2]]]],
+ titlecard:[['brass',.12,[[7,1,0],[11,1,1],[14,1,2],[19,4,3]]],['pluck',.12,[[19,1,3],[23,1,4],[26,2,5]]],['bass',.12,[[-5,4,3]]],['kick',.12,[0,3]]],
+ guest:[['brass',.1,[[0,1,0],[4,1,1],[7,1,2],[12,1,3],[7,1,4],[12,4,5]]],['kick',.1,[0,2,4,5]],['bass',.1,[[-12,4,5]]]],
+ prev:[['keys',.13,[[0,1,0],[3,1,1],[7,1,2],[10,1,3],[7,1,4],[3,1,5],[0,3,6]]],['hat',.13,[0,2,4,6]]],
  credits:[['keys',.2,[[7,2,0],[11,2,2],[14,2,4],[12,2,6],[11,2,8],[7,2,10],[9,2,12],[7,4,14],[4,2,18],[7,2,20],[11,2,22],[9,2,24],[7,6,26]]],['bass',.2,[[-5,4,0],[-8,4,4],[-10,4,8],[-3,6,12],[-8,4,18],[-10,4,22],[-5,6,26]]],['hat',.2,[2,6,10,14,18,22,26,30]]]};
 A.phrase=function(name,gain){const ph=PH[name];if(!ph||!live()||!A.music)return;const t0=now()+.03,v=(gain||1)*.09;
  for(const [k,sp,notes] of ph){if(k==='hat')for(const st of notes)hat(t0+st*sp);else if(k==='kick')for(const st of notes)kick(t0+st*sp);else for(const [n,len,st] of notes)inst(k,NOTE(n),t0+st*sp,len*sp,v)}};
-const SETMUSIC={living:'lounge',kitchen:'lounge',stand:'twang',van:'twang',pier:'twang',gas:'funk',diner:'doowop',laundry:'doowop',gutter:'funk',hall:'pomp',hoa:'pomp',data:'spooky',basement:'spooky',lantern:'spooky',cage:'block',house:'spooky',church:'sad',cemetery:'spooky',lot:'funk',dispensary:'lounge',restroom:'funk'};
+const SETMUSIC={living:'lounge',kitchen:'lounge',stand:'twang',van:'twang',pier:'twang',gas:'funk',diner:'doowop',laundry:'doowop',gutter:'funk',hall:'pomp',hoa:'pomp',data:'spooky',basement:'spooky',lantern:'spooky',cage:'block',house:'spooky',church:'sad',cemetery:'spooky',lot:'funk',dispensary:'lounge',restroom:'funk',cellar:'mystic',garden:'gold',office:'pomp',dogpark:'playful',wall:'dark',gym:'rock',court:'grump',studio:'block',yukon:'rock',wheel:'gameshow',roof:'night',creek:'twang',yard:'work'};
 A.bumper=function(set){A.phrase(SETMUSIC[set]||'funk')};
-A.sting=function(){A.phrase('sting')};A.stab=function(){A.phrase('couch')};A.theme=function(){A.phrase('theme')};
+A.sting=function(){A.phrase(['sting','trans1','trans2','trans3','trans4'][Math.floor(Math.random()*5)])};A.stab=function(){A.phrase(['couch','stab2','stab3'][Math.floor(Math.random()*3)]);A.fxs(['slide','boing','pop','slidedown'][Math.floor(Math.random()*4)])};A.PH=PH;A.theme=function(){A.phrase('theme')};
 /* a quiet ticking bed while the couch decides */
 A.bedStart=function(){A.bedStop();if(!live()||!A.music)return;let i=0;const seq=[-12,-12,-5,-12,-9,-12,-5,-7];A.bed=setInterval(()=>{if(!live()||!A.music)return;inst('bass',NOTE(seq[i%8]),now()+.02,.2,.05);if(i%2)hat(now()+.02,.025);i++},260)};
 A.bedStop=function(){if(A.bed){clearInterval(A.bed);A.bed=null}};

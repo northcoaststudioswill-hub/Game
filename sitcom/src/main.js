@@ -4,8 +4,8 @@
 const LE=globalThis.LE,St=LE.Stage,Au=LE.Audio,$=id=>document.getElementById(id);
 const KEY='mistakebay.v1';
 const D={S:null,E:null,players:[],turn:0,rating:'ma',speed:1,paused:false,skip:null,running:false,gen:0};
-function load(){try{const j=JSON.parse(localStorage.getItem(KEY)||'null');if(j){D.S=j.S||null;Au.crowd=j.crowd||'light';Au.music=j.music!==false;D.players=j.players||[];D.rating=j.rating||'ma';Au.voice=j.voice&&j.voice!=='blip'?j.voice:'speech';Au.on=j.sound!==false}}catch(e){}}
-function save(){try{localStorage.setItem(KEY,JSON.stringify({S:D.S,players:D.players,rating:D.rating,voice:Au.voice,sound:Au.on,crowd:Au.crowd,music:Au.music}))}catch(e){}}
+function load(){try{const j=JSON.parse(localStorage.getItem(KEY)||'null');if(j){D.S=j.S||null;Au.crowd=j.crowd||'light';Au.music=j.music!==false;D.players=j.players||[];D.rating=j.rating||'ma';Au.voice=j.voice&&j.voice!=='blip'?j.voice:'speech';Au.on=j.sound!==false;D.narr=j.narr!==false}}catch(e){}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify({S:D.S,players:D.players,rating:D.rating,voice:Au.voice,sound:Au.on,crowd:Au.crowd,music:Au.music,narr:D.narr}))}catch(e){}}
 const txt=c=>D.rating==='14'?c.clean:c.text;
 const esc=s=>String(s).replace(/[&<>]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[m]));
 
@@ -22,9 +22,12 @@ async function perform(c){
  if(c.t==='slug'){St.hush();$('cap').hidden=true;St.setScene(c.set==='ft'?'living':c.set,c.on,c.flags);St.fx.spot=null;St.fx.bars=0;St.fx.calm=0;St.fx.glitch=0;St.fx.ft=c.mode==='ft'?c.on.slice():null;if(c.mode!=='ft'&&c.mode!=='sesh')St.setHolds(c.set);St.fx.haze=c.mode==='sesh'?1:0;if(c.mode==='sesh')for(const a of St.actors)a.emo='high';if(c.mode==='ft'){St.tod='day';Au.phrase('conf')}if(c.back){St.fade=0;St.fx.flash=1;D.ln=1;page('slug','BACK TO: '+esc(c.name));await wait(.35,true);return}St.fade=1;Au.bumper(c.set);D.ln=0;D.prev=null;D.dutch=0;page('slug',esc(c.label||('INT. '+c.name)));await wait(1.5)}
  else if(c.t==='enter'){St.shot('wide');St.enter(c.who);page('act',esc(c.name.toUpperCase())+' enters.');await wait(.8)}
  else if(c.t==='exit'){St.shot('wide');St.exit(c.who);page('act',esc(c.name.toUpperCase())+' exits.');await wait(.7)}
- else if(c.t==='action'){St.hush();St.shot('wide');page('act',esc(c.text));cap('', c.text,'#b8b0c8',true);await wait(Math.max(1.6,c.text.split(' ').length*.26));await react(c.sfx)}
+ else if(c.t==='action'){St.hush();St.shot('wide');page('act',esc(c.text));cap('', c.text,'#b8b0c8',true);const w=c.text.split(' ').length,scr=/^[A-Z][A-Z' ]+:/.test(c.text);sound(c.text);
+  if(scr){$('cap').classList.add('scr');$('capTag').textContent='ON SCREEN';Au.fxs('typing');await wait(Math.max(1.6,w*.26))}
+  else if(D.narr!==false){$('cap').classList.add('narr');$('capTag').textContent='THE NARRATOR';await voice(c.text.replace(/\b[A-Z][A-Z']{2,}\b/g,x=>x[0]+x.slice(1).toLowerCase()),NARR,'narr',Math.max(1.6,w*.3))}
+  else await wait(Math.max(1.6,w*.26));await react(c.sfx)}
  else if(c.t==='line'){const t=txt(c);page('dl','<b style="color:'+c.col+'">'+esc(c.name.toUpperCase())+'</b>'+(c.paren?'<i>('+esc(c.paren)+')</i>':'')+'<span>'+esc(t)+'</span>');
-  cap(c.name,t,c.col);St.speak(c.who);if(D.prev&&D.prev!==c.who&&Math.random()<.22)St.cross(c.who,D.prev);frame(c,t);if(D.rage){D.rage=0;St.rage(c.who);St.fx.lines=2.2;St.fx.shake=1.2;St.shot('xclose',c.who)}else if(/!["']?$/.test(t)||/[A-Z]{5,}/.test(t))St.hop(c.who,260);const words=t.split(' ').length,dur=Math.max(1.8,Math.min(8,1.4+words*.33));
+  cap(c.name,t,c.col);St.speak(c.who);if(D.prev&&D.prev!==c.who&&Math.random()<.22)St.cross(c.who,D.prev);frame(c,t);if(Math.random()<.5)sound(t,1);if(D.rage){D.rage=0;Au.fxs('dundun');St.rage(c.who);St.fx.lines=2.2;St.fx.shake=1.2;St.shot('xclose',c.who)}else if(/!["']?$/.test(t)||/[A-Z]{5,}/.test(t))St.hop(c.who,260);const words=t.split(' ').length,dur=Math.max(1.8,Math.min(8,1.4+words*.33));
   if(D.rating==='14'&&c.swears)Au.bleep();await voice(t,LE.CAST[c.who]||{},c.who,dur);
   St.hush();D.prev=c.who;D.ln++;await react(c.sfx,c.who)}
  else if(c.t==='booth'){St.hush();$('cap').hidden=true;const b=$('booth');b.hidden=false;b.className=c.kind==='reporter'?'rep':'';$('boothTag').textContent=c.kind==='reporter'?'SIDELINE':c.quick?'BOOTH CUT-IN':'THE BOOTH';if(c.quick)Au.phrase('conf');
@@ -33,14 +36,14 @@ async function perform(c){
    if(l.id)St.speak(l.id);await voice(l.text,l.v,l.id||l.name,Math.max(1.6,1+l.text.split(' ').length*.25));St.hush()}
   St.boothHide();b.hidden=true}
  else if(c.t==='card'){St.hush();$('cap').hidden=true;const k=$('card');k.className='card '+c.kind;$('cardTitle').textContent=c.title;$('cardSub').textContent=c.sub||'';k.hidden=false;
-  if(c.kind==='open')Au.theme();else Au.sting();if(c.kind==='title'||c.kind==='prev'||c.kind==='guest')page('note',esc(c.title)+(c.sub?' - '+esc(c.sub):''));
+  jingle(c);if(c.kind==='title'||c.kind==='prev'||c.kind==='guest')page('note',esc(c.title)+(c.sub?' - '+esc(c.sub):''));
   await wait(c.kind==='open'?3:c.kind==='prev'?4:2.4,true);k.hidden=true}
  else if(c.t==='couch'){St.hush();St.shot('wide');D.dutch=c.kind==='fight'?5:c.kind==='weird'?2:0;page('note',esc(c.text));Au.stab();St.react('!');const k=$('card');k.className='card time';$('cardTitle').textContent=c.text;$('cardSub').textContent='';k.hidden=false;await wait(1.25,true);k.hidden=true}
  else if(c.t==='do'){const d=St.act(c.who,c.kind,c.to,c.prop);if(d){St.hush();const snd={punch:'slap',clap:'slap',dig:'squelch',jump:'whoosh',spin:'whoosh',wave:null,sign:'click',cry:null,torch:'torch',dab:'bubble',cough:'cough',plunge:'squelch',wrench:'clank',snake:'squelch',hydro:'spray',spray:'spray',mop:'squelch',photo:'click',slap:'slap',throw:'whoosh',send:'whoosh',pass:'whoosh',drink:'gulp',gag:'cough'}[c.kind];if(snd&&Au.fxs)Au.fxs(snd);
    if(!c.bg){St.shot(c.kind==='dab'||c.kind==='cough'||c.kind==='gag'||c.kind==='torch'?'close':c.to?'two':'med',c.who,c.to);await wait(Math.min(d,c.kind==='dab'?2.6:1.5))}}}
  else if(c.t==='sfx'){await react(c.sfx)}
  else if(c.t==='save'){save()}
- else if(c.t==='fx'){if(c.fx==='shake'){St.fx.shake=.9;St.gasp()}else if(c.fx==='rant')D.rage=1;else if(c.fx==='glitch'){St.hush();St.shot('wide');St.fx.glitch=1.6;St.fx.shake=.5;St.gasp();if(Au.fxs)Au.fxs('glitch');await wait(1.3)}else if(c.fx==='beam'){St.hush();St.shot('wide');St.fx.calm=1;if(Au.fxs)Au.fxs('chord');await wait(1.3)}else if(c.fx==='beamup'){St.shot('wide');St.beamUp('sav');if(Au.fxs)Au.fxs('chorddown');await wait(1.2)}else if(c.fx==='beamoff'){St.fx.calm=0}else if(c.fx==='wheel'){St.shot('wide');St.fx.wheel=2.2;if(Au.fxs)Au.fxs('torch');await wait(2.3)}else if(c.fx==='spawn'){St.spawn(c.who);if(Au.fxs)Au.fxs('glitch');await wait(.9)}else if(c.fx==='grow'||c.fx==='shrink'){St.size(c.who,c.fx==='grow'?1.22:0);St.shot('wide');if(Au.fxs)Au.fxs(c.fx==='grow'?'whoosh':'squelch');await wait(.8)}else if(c.fx==='haze'){St.fx.haze=1;for(const a of St.actors)a.emo='high'}}
+ else if(c.t==='fx'){if(c.fx==='shake'){St.fx.shake=.9;St.gasp();Au.fxs('thunder')}else if(c.fx==='rant')D.rage=1;else if(c.fx==='glitch'){St.hush();St.shot('wide');St.fx.glitch=1.6;St.fx.shake=.5;St.gasp();if(Au.fxs)Au.fxs('glitch');await wait(1.3)}else if(c.fx==='beam'){St.hush();St.shot('wide');St.fx.calm=1;if(Au.fxs)Au.fxs('chord');await wait(1.3)}else if(c.fx==='beamup'){St.shot('wide');St.beamUp('sav');if(Au.fxs)Au.fxs('chorddown');await wait(1.2)}else if(c.fx==='beamoff'){St.fx.calm=0}else if(c.fx==='wheel'){St.shot('wide');St.fx.wheel=2.2;if(Au.fxs)Au.fxs('ratchet');await wait(2.3)}else if(c.fx==='spawn'){St.spawn(c.who);if(Au.fxs)Au.fxs('glitch');await wait(.9)}else if(c.fx==='grow'||c.fx==='shrink'){St.size(c.who,c.fx==='grow'?1.22:0);St.shot('wide');if(Au.fxs)Au.fxs(c.fx==='grow'?'slide':'slidedown');await wait(.8)}else if(c.fx==='haze'){St.fx.haze=1;for(const a of St.actors)a.emo='high'}}
  else if(c.t==='cut'){St.hush();$('cap').hidden=true;St.fx.flash=1;St.fx.sepia=c.on;if(c.on)Au.phrase('cut');await wait(.25,true)}
  else if(c.t==='conf'){St.hush();if(!St.actors.find(a=>a.id===c.who&&!a.leaving)){St.enter(c.who);await wait(.7)}const t=txt(c);page('dl','<b style="color:'+c.col+'">'+esc(c.name.toUpperCase())+'</b><i>(to camera)</i><span>'+esc(t)+'</span>');
   St.fx.bars=1;St.fx.spot=c.who;St.fx.flash=.8;St.shot('close',c.who);Au.phrase('conf');cap(c.name,t,c.col);$('cap').classList.add('conf');$('capTag').textContent=c.tag;St.speak(c.who);
@@ -50,6 +53,30 @@ async function perform(c){
  else if(c.t==='choice'){return await choice(c)}
  else if(c.t==='picked'){page('note',"WRITERS' ROOM: "+esc(c.text)+(c.auto?' (the algorithm picked)':''));await wait(.5)}
  else if(c.t==='credits'){credits(c)}}
+/* ---------- the narrator, sound words and jingles ---------- */
+const NARR={pitch:.8,rate:.94};
+/* [what the words say, the sound, the word that pops on screen, ok to fire under a spoken line] */
+const SND=[[/gonna hit you|\bhonks?\b|lays on the horn/i,'honk','HONK!',1],[/phone (rings|buzzes|goes off)|\bincoming call\b|\brings\.|it's time\b.*send one/i,'ring','RING RING',1],[/explod|blows up|detonat|\bnukes?\b|\bboom\b/i,'boom','BOOM!',1],
+ [/crash|smash|shatter|collaps|falls (over|off|through|down)|breaks (it|in half|off)/i,'crash','CRASH!',0],[/door (opens|slams|bursts|flies)|kicks (in|open)|bursts in|slams/i,'slam','SLAM!',0],[/\bknocks?\b|knocking/i,'knock','KNOCK KNOCK',0],
+ [/gavel/i,'gavel','BANG! BANG!',0],[/screams?\b|shriek|rage mode/i,'scream','AAAAAH!',0],[/\bbarks?\b|waddles in|growls/i,'bark','WOOF!',0],[/\bclinks?\b|toast\b/i,'clink','',0],
+ [/warm light|golden|\bgold\b|glows|halo/i,'shimmer','',0],[/lights go out|power (goes|cuts|dies)|stops humming|goes dark/i,'powerdown','',0],[/thunder|lightning strikes|storm/i,'thunder','KRAKOOM!',0],
+ [/applau|\bcheers?\b|standing ovation|crowd goes/i,'applause','',0],[/siren|police|\bcops?\b|ambulance/i,'siren','WEE-OO',1],[/splash|floods?|sewage|geyser|the pipe (bursts|goes)|toilet/i,'splash','SPLOOSH!',0],
+ [/laptop|typing|keyboard|uploads|buffering/i,'typing','',0],[/glitch|static|flickers/i,'glitch','',0],[/spotlight|music starts|ta-?da/i,'tada','TA-DA!',0],[/it works\b|somehow, yes|actually works/i,'tada','',0],
+ [/nothing happens|does not work|doesn't work|it does not help|still broken/i,'womp','',0],[/\$[0-9]|cash register|wad of|pays (him|her|them|up)|ka-?ching/i,'kaching','KA-CHING!',1],[/\bsigns\b|contract|soul\b/i,'dundun','',0],
+ [/records\b|recording|camera|goes live|red light/i,'rec','REC',0],[/snowflake|wind\b|draft|the crack/i,'wind','',0],[/wheel (spins|turns|clicks)|spins the wheel/i,'ratchet','',0],[/swings|punch|slaps|tackles|headbutt|throws a/i,'slap','POW!',0],
+ [/a pause|silence|nobody (speaks|moves|says|answers)|long one|crickets/i,'cricket','',0],[/everybody stops|freezes|stops (dead|cold)|record scratch/i,'scratch','',0],[/cries|crying|wails/i,'waah','WAAAH!',0],[/runs|sprints|bolts|is gone\b/i,'whoosh','ZOOM!',0],[/zaps?\b|shock|sparks/i,'zap','ZAP!',0]];
+const COOL={};let lastSnd=0;
+function sound(t,line){if(!Au.on||!Au.fxs)return;const n=performance.now();if(line&&n-lastSnd<6000)return;for(const [re,fx,word,ok] of SND){if(line&&!ok)continue;if(!re.test(t))continue;if(COOL[fx]&&n-COOL[fx]<(line?30000:7000))continue;COOL[fx]=lastSnd=n;Au.fxs(fx);if(fx==='honk'||fx==='boom'||fx==='thunder')St.fx.shake=.6;if(word)burst(word);return fx}}
+function burst(w){const b=$('burst');b.hidden=true;b.textContent=w;void b.offsetWidth;b.hidden=false;clearTimeout(burst.t);burst.t=setTimeout(()=>{b.hidden=true},960)}
+/* every kind of card has its own music: [title, jingle, sound] */
+const JING=[[/WHO'S THAT J|WHEEL OF FORTUNE/,'gameshow','applause'],[/MESSAGE FROM YOUR MAYOR|CAMPAIGN|RECALL|DEPARTMENT OF EXPLAINING/,'press',''],[/TOWN MEETING|TRIBUNAL|CLERK/,'pomp','gavel'],[/DATE NIGHT|WEDDING/,'romance',''],
+ [/PATCH NOTES/,'chip',''],[/IT IS BACK/,'chipdown','glitch'],[/BUSINESS IDEAS|HAS AN IDEA/,'hustle','kaching'],[/BRICK'S LINES/,'sports',''],[/LIGHT AGAIN|LIGHT COMES DOWN|SUSPICIOUSLY NICE/,'heaven','shimmer'],[/GARDEN/,'gold','shimmer'],
+ [/MORT|TIMELINE/,'mystic',''],[/HANUKKAH/,'klez',''],[/HOUSE CALL|ON THE JOB/,'work','clank'],[/YUKON/,'rock','honk'],[/HATERS/,'grump',''],[/THE PILL|INTERVENTION/,'synth',''],[/SPAWN|GOING LIVE|^LIVE:/,'block','rec'],
+ [/GARY SAYS/,'','drumroll'],[/BEEF'S DAY/,'playful','bark'],[/NIGHT SHIFT/,'night',''],[/DOME WATCH/,'spooky','wind'],[/INCOMING CALL/,'','ring'],[/WHAT DID WE LEARN/,'lesson',''],[/^ACT TWO$/,'titlecard','']];
+function jingle(c){if(c.kind==='open')return Au.theme();if(c.kind==='title')return Au.phrase('titlecard');if(c.kind==='guest'){Au.phrase('guest');Au.fxs('applause');return}if(c.kind==='prev')return Au.phrase('prev');
+ if(c.win===true){Au.phrase('fanfare');Au.fxs('applause');return}if(c.win===false)return Au.fxs('womp');
+ for(const [re,ph,fx] of JING)if(re.test(c.title)){if(ph)Au.phrase(ph);if(fx)Au.fxs(fx);return}Au.sting()}
+LE.SND=SND;LE.JING=JING;
 function cap(name,text,col,act){const el=$('cap');el.hidden=false;el.className=act?'act':'';$('capTag').textContent='';$('capName').textContent=name;$('capName').style.background=col;$('capName').hidden=!name;$('capText').textContent=text}
 /* one line out loud: the character's spoken voice if the device has one, otherwise their cartoon voice */
 async function voice(text,v,key,dur){if(/^\s*\(/.test(text)&&/\)\s*$/.test(text)){await wait(dur);return}
@@ -67,7 +94,7 @@ function frame(c,t){const who=c.who,others=St.actors.filter(a=>a.id!==who&&!a.le
 async function react(sfx,who){if(!sfx){if(who&&Math.random()<.22){const id=St.reaction(['deadpan','side','roll','shock'][Math.floor(Math.random()*4)]);if(id){St.shot('close',id);await wait(.9)}}return}
  const ex=sfx==='gasp'?'shock':sfx==='aww'?'laugh':['deadpan','side','laugh','roll','shock'][Math.floor(Math.random()*5)],id=St.reaction(ex,sfx==='gasp'?'?':sfx==='aww'?'♥':'!');
  if(id)St.shot(sfx==='biglaugh'?'xclose':'close',id);else St.shot('wide');
- if(sfx==='laugh'){Au.laugh(false);St.bounce();await wait(.9)}else if(sfx==='biglaugh'){Au.laugh(true);St.bounce();if(id&&Math.random()<.35)St.spit(id);await wait(1.4)}else if(sfx==='gasp'){Au.gasp();St.gasp();await wait(1)}else if(sfx==='aww'){Au.aww();await wait(1.3)}
+ if(sfx==='laugh'){Au.laugh(false);St.bounce();await wait(.9)}else if(sfx==='biglaugh'){Au.laugh(true);if(Math.random()<.18)Au.fxs('rimshot');St.bounce();if(id&&Math.random()<.35)St.spit(id);await wait(1.4)}else if(sfx==='gasp'){Au.gasp();St.gasp();await wait(1)}else if(sfx==='aww'){Au.aww();await wait(1.3)}
  if(sfx==='biglaugh'&&id){const id2=St.reaction('laugh');if(id2&&id2!==id){St.shot('close',id2);await wait(.8)}}}
 
 /* ---------- the couch decides ---------- */
@@ -91,7 +118,7 @@ function credits(c){St.hush();$('cap').hidden=true;$('crTitle').textContent='"'+
  $('crChoices').innerHTML=c.choices.map(x=>'<li>'+esc(x.t)+(x.auto?' <i>(algorithm)</i>':'')+'</li>').join('');$('crTease').textContent=c.teaser;if(LE.MetaUI)LE.MetaUI.credits(c);show('credits');Au.phrase('credits')}
 function show(id){for(const s of['menu','show','credits','castPage','townPage'])$(s).hidden=s!==id;if(id==='menu'){menu();if(LE.MetaUI){LE.MetaUI.menu();document.body.classList.remove('clean')}}}
 function menu(){$('btnContinue').hidden=!(D.S&&D.S.ep>0);if(D.S&&D.S.ep>0)$('btnContinue').textContent='Continue season: episode '+(D.S.ep+1);
- $('players').value=D.players.join(', ');seg('rating',D.rating);seg('voice',Au.voice);seg('crowd',Au.crowd);seg('music',Au.music?'on':'off');$('btnTown').hidden=!(D.S&&D.S.ep>0);$('voiceNote').textContent=Au.ctx?Au.status():''}
+ $('players').value=D.players.join(', ');seg('rating',D.rating);seg('voice',Au.voice);seg('crowd',Au.crowd);seg('music',Au.music?'on':'off');seg('narr',D.narr!==false?'on':'off');$('btnTown').hidden=!(D.S&&D.S.ep>0);$('voiceNote').textContent=Au.ctx?Au.status():''}
 function seg(name,val){document.querySelectorAll('[data-'+name+']').forEach(b=>b.classList.toggle('on',b.dataset[name]===val))}
 function readPlayers(){D.players=$('players').value.split(/[,\n]/).map(s=>s.trim()).filter(Boolean).slice(0,8)}
 function townPage(){const S=D.S,nm=id=>(LE.CAST[id]||{}).name||id,T=S.town||{approval:50,jar:0},rel=Object.entries(S.rel||{}).filter(e=>e[1]).sort((a,b)=>b[1]-a[1]),row=e=>'<li>'+esc(e[0].split('|').map(nm).join(' and '))+' <b>'+(e[1]>0?'+':'')+e[1]+'</b></li>';
@@ -111,8 +138,9 @@ function start(){load();if(LE.MetaUI)LE.MetaUI.init();St.init($('stage'));St.set
  const go=fresh=>{Au.init();readPlayers();if(fresh||!D.S)D.S=LE.createSeason((Date.now()^(Math.random()*1e9))>>>0);D.turn=0;save();runEpisode()};
  $('btnNew').onclick=()=>go(true);$('btnEndless').onclick=()=>{Au.init();readPlayers();if(!D.S)D.S=LE.createSeason((Date.now()^(Math.random()*1e9))>>>0);D.turn=0;save();runEpisode({endless:true})};
  {const z=LE.Improv.size();$('sizeNote').textContent='Right now the town can say about '+z.lines.toLocaleString()+' different generated lines across '+z.topics+' topics, and build '+z.plots.toLocaleString()+' different plots before one repeats.'}$('btnContinue').onclick=()=>go(false);$('btnCast').onclick=castPage;$('btnTown').onclick=townPage;$('btnTownBack').onclick=()=>show('menu');
+ document.querySelectorAll('[data-narr]').forEach(b=>b.onclick=()=>{Au.init();D.narr=b.dataset.narr==='on';seg('narr',D.narr?'on':'off');if(D.narr){Au.hush();const l='Meanwhile, in Mistake Bay, nobody had learned anything.';if(Au.voice==='speech'&&!Au.broken)Au.say(l,NARR,'narr').then(ok=>{if(!ok)Au.toon(l,NARR,'narr',3)});else if(Au.voice!=='off')Au.toon(l,NARR,'narr',3)}save()});
  document.querySelectorAll('[data-crowd]').forEach(b=>b.onclick=()=>{Au.init();Au.crowd=b.dataset.crowd;seg('crowd',Au.crowd);if(Au.crowd!=='off')Au.laugh(true,true);save()});
- document.querySelectorAll('[data-music]').forEach(b=>b.onclick=()=>{Au.init();Au.music=b.dataset.music==='on';seg('music',Au.music?'on':'off');if(Au.music)Au.phrase('funk');save()});$('btnCastBack').onclick=()=>show('menu');
+ document.querySelectorAll('[data-music]').forEach(b=>b.onclick=()=>{Au.init();Au.music=b.dataset.music==='on';seg('music',Au.music?'on':'off');seg('narr',D.narr!==false?'on':'off');if(Au.music)Au.phrase('funk');save()});$('btnCastBack').onclick=()=>show('menu');
  $('btnNext').onclick=()=>{Au.init();runEpisode()};$('btnMenu').onclick=()=>{D.gen++;show('menu')};$('btnQuit').onclick=()=>{D.gen++;Au.hush();St.boothHide();Au.bedStop();St.fx.sepia=false;St.fx.bars=0;St.fx.spot=null;St.fx.ft=null;St.fx.haze=0;D.paused=false;show('menu')};
  $('btnCopy').onclick=()=>{const t=D.E.scriptText();const ok=()=>{$('btnCopy').textContent='Copied'};const fb=()=>{const ta=$('copyBox');ta.hidden=false;ta.value=t;ta.select()};try{navigator.clipboard.writeText(t).then(ok,fb)}catch(e){fb()}};
  document.querySelectorAll('[data-rating]').forEach(b=>b.onclick=()=>{D.rating=b.dataset.rating;seg('rating',D.rating);save()});

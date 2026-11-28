@@ -38,6 +38,11 @@ input[type=text]{font:inherit;color:var(--ink);background:var(--room);border:2px
 .card.news{background:#0d1a3a;align-items:flex-start;text-align:left;padding:6%}.card.news #cardTitle{color:#fff;text-shadow:none;background:#c8202c;padding:.1em .4em;font-size:clamp(1rem,3vw,1.8rem)}.card.news #cardSub{max-width:none;display:grid;gap:.5em;font-weight:700;font-size:clamp(.9rem,2.4vw,1.5rem)}.card.news #cardSub span{border-left:5px solid var(--gold);padding-left:.5em}
 #townStats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:0}#townStats div{border-top:2px solid var(--line);padding-top:6px}#townStats dt{font-size:.7rem;letter-spacing:.1em;color:var(--dim)}#townStats dd{margin:0;font-weight:700;font-size:1.3rem;font-variant-numeric:tabular-nums}#townBody{display:grid;gap:18px}#townBody ul,#townBody ol{margin:.4em 0 0;padding-left:1.2em;color:var(--ink)}#townBody b{color:var(--gold)}
 #cap.act #capText{font-style:italic;font-weight:500;color:var(--dim)}
+#cap.narr{left:14px;right:14px;bottom:10px;padding:8px 14px 10px;background:rgba(26,19,12,.9);border-left:5px solid #e8dcc0;border-radius:0 10px 10px 0}#cap.narr #capText{font-family:Georgia,'Times New Roman',serif;color:#f3e8cb}#cap.narr #capTag{color:#e8dcc0}
+#cap.scr{left:14px;right:14px;bottom:10px;padding:8px 14px 10px;background:rgba(4,16,10,.92);border:2px solid #39d98a;border-radius:8px}#cap.scr #capText{font-family:ui-monospace,Menlo,Consolas,monospace;font-style:normal;color:#8ff5bf;font-size:clamp(.85rem,2vw,1.25rem)}#cap.scr #capTag{color:#39d98a}
+#burst{position:absolute;left:50%;top:27%;font-family:var(--disp);font-size:clamp(2rem,9vw,5.5rem);line-height:1;color:#ffe14a;-webkit-text-stroke:.045em #1b1424;text-shadow:.07em .07em 0 var(--hot);pointer-events:none;white-space:nowrap;animation:burst .95s ease-out forwards}
+@keyframes burst{0%{transform:translate(-50%,-50%) rotate(-7deg) scale(.2);opacity:0}18%{transform:translate(-50%,-50%) rotate(-7deg) scale(1.18);opacity:1}30%{transform:translate(-50%,-50%) rotate(-7deg) scale(1)}75%{opacity:1}100%{transform:translate(-50%,-50%) rotate(-7deg) scale(1.05);opacity:0}}
+@media (prefers-reduced-motion:reduce){#burst{animation-duration:.01s;animation-delay:.9s;transform:translate(-50%,-50%)}}
 #booth{position:absolute;bottom:10px;left:10px;right:10px;background:rgba(20,14,30,.94);border:2px solid var(--gold);border-radius:8px;padding:8px 12px;display:grid;gap:2px;max-width:640px}
 #booth.rep{border-color:var(--teal)}#boothTag{font-family:var(--disp);font-size:.62rem;letter-spacing:.14em;color:var(--gold)}#booth.rep #boothTag{color:var(--teal)}
 #boothName{font-family:var(--disp);font-size:.8rem}#boothText{font-size:clamp(.9rem,2vw,1.2rem);font-weight:500}
@@ -102,7 +107,8 @@ body.clean #script,body.clean #acts,body.clean #bar>*:not(#btnClean),body.clean 
   <label>Voices<div class="seg"><button data-voice="speech" id="vSpeech">Spoken</button><button data-voice="toon" id="vToon">Cartoon</button><button data-voice="off" id="vOff">Off</button><button id="btnTest">Test the sound</button></div><small id="voiceNote">Everyone has their own voice. Tap Test the sound to hear three of them. On a phone, turn the volume up.</small></label>
  </div>
  <div class="set"><label>Studio audience<div class="seg"><button data-crowd="light" id="cLight">Big laughs only</button><button data-crowd="full" id="cFull">Full laugh track</button><button data-crowd="off" id="cOff">No audience</button></div></label>
-  <label>Music<div class="seg"><button data-music="on" id="mOn">On</button><button data-music="off" id="mOff">Off</button></div></label></div>
+  <label>Music<div class="seg"><button data-music="on" id="mOn">On</button><button data-music="off" id="mOff">Off</button></div></label>
+  <label>Narrator<div class="seg"><button data-narr="on" id="nOn">Reads the action</button><button data-narr="off" id="nOff">Text only</button></div></label></div>
  <div class="set"><label>Ways to play <small>All optional, and you can change them mid-season. With everything off it is simply the show.</small><span id="waysTog"></span></label>
   <div class="row"><button id="btnGuide" hidden>Episode guide</button><button id="btnNet" hidden>The network</button></div></div>
  <p class="how" id="sizeNote"></p>
@@ -114,6 +120,7 @@ body.clean #script,body.clean #acts,body.clean #bar>*:not(#btnClean),body.clean 
   <canvas id="stage" aria-label="The stage"></canvas>
   <button id="tick" hidden></button>
   <div id="cap" hidden><span class="row"><span id="capName"></span><span id="capTag"></span></span><span id="capText"></span></div>
+  <div id="burst" hidden aria-hidden="true"></div>
   <div id="booth" hidden><span id="boothTag">THE BOOTH</span><span id="boothName"></span><span id="boothText"></span></div>
   <div id="card" class="card" hidden><div id="cardTitle"></div><div id="cardSub"></div></div>
   <div id="choice" hidden><div class="row"><span id="chKind"></span><span id="chWho"></span></div><div id="chBar"><div id="chTime"></div></div><div id="chQ"></div><div id="chOpts"></div></div>
