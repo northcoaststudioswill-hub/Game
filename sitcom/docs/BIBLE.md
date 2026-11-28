@@ -333,3 +333,14 @@ Stage directions are no longer a silent line of text.
 - Also: a rimshot after some big laughs, dun-dun-dun when somebody loses it, thunder on a shake, a ratchet on the wheel.
 
 To add one: a new sound is a function in `FX2`; a new jingle is a row in `PH`; wire either with one row in `SND` or `JING`.
+
+## Feed guests harder, ice cream runs, June's crash-outs (pass 34)
+
+Who is who from Grok Fable Astra: **Kyron Strains** is the Byron character, **Bobby Ratchet** is the Bobby character, **Big Keith** is the Big Eth character. All of this is pool material; nothing is guaranteed on a given night.
+
+- **Kyron Strains.** "Kyron Strains" is now explicitly a fake name: he said so many dumb things under the old one that he had to leave his last town. Nobody gets to finish saying the old name (a truck horn covers it). Everybody in the cast has cookie-hoodie jokes aimed at him (`COOKIE`, wired into `LE.TO['x>kyron']`). He questions every number anyone says, whatever it is (`K_NUM`: the price of a hot dog, eggs in a dozen, the time), and the town is sick of it. New podcast-slot scene `argue` ("KYRON STRAINS IS STILL TALKING"): he argues with an object, then everyone, then himself after they leave.
+- **Bobby Ratchet.** Reads statements out loud and takes them personally. A specific audit for each cast member (`BOB`).
+- **Big Keith.** Always live, always sorry, apologising in advance, sponsor reads mid-breakdown, the ukulele. Chat lines aimed at each cast member (`KTH`).
+- These three are cast more often (`LE.RARE`), and the podcast slot comes up more (`LE.SEGW.pod`).
+- **ICE CREAM RUN** (`LE.SEGX.scoop`). June and Zeke's weekly ice cream turns into a mission (8 in `SC_MISSION`). Two interruptions are pulled from three kinds: Brick appearing from nowhere with the rig, Brick pitching a business idea, and Zeke using a quiet stretch to bring June round to his and the Mayor's side. `S.town.junepct` tracks how converted she is; it creeps up a point at a time and is capped below half.
+- **JUNE HAS HAD ENOUGH** (`LE.SEGX.crashout`). June is sweet and composed, tries twice to be nice to a rude stranger (bad drivers, customer service, passers-by, a customer; 8 in `CR`), puts her purse down, and goes off. Then she is the nicest person in town again. Strangers are never seen; the narrator carries them.
