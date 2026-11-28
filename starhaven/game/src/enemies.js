@@ -142,7 +142,7 @@
     return { landed: true, killed: false };
   };
 
-  // ---------------- Thorn bud: floats over thorns. Pogo off it; it closes, then reopens.
+  // ---------------- Star-bud: floats over the glass. Pogo off it; it closes, then reopens.
   function Bulb(x, y) {
     const d = SH.ENEMY_DEFS.bulb;
     Object.assign(this, { kind: 'bulb', x, y, r: d.r, w: d.r * 2, h: d.r * 2, closed: 0, t: Math.random() * 6 });

@@ -21,15 +21,15 @@
   const LOOKS = {
     wren: { skin: '#f6dcc6', hair: '#e0703f', style: 'braid', top: '#2f8f7a', trim: '#ffd27a', legs: '#3b3150', boots: '#6a4430', eye: '#3a8a6a', coat: true },
     wrenLit: { skin: '#f6dcc6', hair: '#e0703f', style: 'braid', top: '#4a46a6', trim: '#dfe6ff', legs: '#2a2650', boots: '#3a2a3a', eye: '#3a8a6a', coat: true, lit: true },   // once she is Lit: Starhaven's dusk blue
-    mirelle: { skin: '#e8c8a8', hair: '#d8d4e0', style: 'bun', top: '#8a5a3a', trim: '#f4f0e0', robe: '#6a4a34', eye: '#3a2a1a', basket: true, small: 1 },
+    mirelle: { skin: '#e8c8a8', hair: '#d8d4e0', style: 'bun', top: '#5a4a7a', trim: '#f4f0e0', robe: '#3e345a', eye: '#3a2a1a', basket: true, small: 1 },
     caelum: { skin: '#ecd5c8', hair: '#1a1530', style: 'swept', top: '#241f48', trim: '#cfd6ff', legs: '#14122a', boots: '#0c0a1c', wings: true, eye: '#a58bff', tall: 2, coat: true },
-    bram: { skin: '#d9a77f', hair: '#3a2a20', style: 'shaved', top: '#a8743a', trim: '#5a3a1c', legs: '#3a2a20', boots: '#241710', build: 1, beard: '#8a4426', eye: '#2a1a10', bare: true },
-    iris: { skin: '#f2d9c8', hair: '#f4f0ff', style: 'bun', top: '#4f88c0', trim: '#ffe9a8', robe: '#3f72a8', eye: '#8fd8ff', thread: true },
-    thane: { skin: '#8a5a3c', hair: '#9a9a9a', style: 'shaved', top: '#6a2a3a', trim: '#e8c070', robe: '#5a2232', eye: '#3a2a1a', glasses: true, book: true },
+    bram: { skin: '#d9a77f', hair: '#3a2a20', style: 'shaved', top: '#3a3666', trim: '#c8d0f0', legs: '#24223e', boots: '#141226', build: 1, beard: '#8a4426', eye: '#2a1a10', pauldron: true, emblem: true },   // the Dusk House's general: star-steel at the shoulder
+    iris: { skin: '#f2d9c8', hair: '#f4f0ff', style: 'bun', top: '#3a4a9a', trim: '#dfe6ff', robe: '#24306a', eye: '#8fd8ff', orbit: true, starry: '#fff6d8', circlet: '#dfe6ff' },   // the seer: she reads the sky, and a small star keeps her company
+    thane: { skin: '#8a5a3c', hair: '#9a9a9a', style: 'shaved', top: '#6a2a3a', trim: '#e8c070', robe: '#5a2232', eye: '#3a2a1a', glasses: true, chart: true, starry: '#e8c070' },   // keeper of the star charts
     nessa: { skin: '#f0d4c0', hair: '#2a1a14', style: 'long', top: '#5a5a6a', trim: '#8a8a9a', robe: '#4a4a5a', eye: '#2a1a14', axe: true },
     lissa: { skin: '#f0d4c0', hair: '#b8864a', style: 'braid', top: '#4a7a4a', trim: '#c8e0a0', robe: '#3f6a3f', eye: '#2a1a14', basket: true, small: 2 },
     rowan: { skin: '#f2d8b8', hair: '#e8c070', style: 'swept', top: '#b07a34', trim: '#fff0c0', legs: '#4a3420', boots: '#3a2a14', eye: '#4ac06a', antlers: true, tall: 1, coat: true },
-    queen: { skin: '#e8e4f2', hair: '#0c0a16', style: 'long', top: '#1a1630', trim: '#c8b8ff', robe: '#0e0c1c', eye: '#e8e0ff', crown: true, tall: 2 },
+    queen: { skin: '#e8e4f2', hair: '#0c0a16', style: 'long', top: '#1a1630', trim: '#c8b8ff', robe: '#0e0c1c', eye: '#e8e0ff', crown: true, tall: 2, eclipse: true },
   };
 
   function drawBody(g, L, frame) {
@@ -39,10 +39,15 @@
     const hip = -18 - tall, sh = -34 - tall * 2 + small + breathe, head = sh - 11;   // y of hips, shoulders, top of the head
     const top = L.top, topL = shade(top, 1.28), topD = shade(top, 0.72), skin = L.skin, skinD = shade(skin, 0.8), skinL = shade(skin, 1.08);
     const hair = L.hair, hairL = shade(hair, 1.4), hairD = shade(hair, 0.7);
+    if (L.eclipse) {   // behind her head, the sun she put out: a black disc with a cold corona
+      const ex = FX, ey = FY + head + 3;
+      g.fillStyle = '#c8b8ff'; for (let k = 0; k < 16; k++) { const a = k * Math.PI / 8, r1 = 11 + (k % 2) * 3; g.fillRect(Math.round(ex + Math.cos(a) * r1), Math.round(ey + Math.sin(a) * r1), 1, 1); }
+      g.fillStyle = '#8a7ad0'; g.beginPath(); g.arc(ex, ey, 10, 0, 6.3); g.fill(); g.fillStyle = '#05040a'; g.beginPath(); g.arc(ex, ey, 9, 0, 6.3); g.fill();
+    }
     // a mantle of dusk behind him, with stars in it (the Lord of Dusk; the Lit have no wings)
     if (L.wings) {
-      R(-11, sh - 2, 8, 40, '#0e0b22'); R(-12, sh + 34, 7, 6, '#0e0b22'); R(-11, sh - 2, 1, 38, '#3a2a6a');
-      for (let i = 0; i < 6; i++) R(-10 + (i * 3) % 6, sh + 3 + i * 6, 1, 1, i % 2 ? '#c8b8ff' : '#fff6d8');
+      R(-11, sh - 2, 8, 40, '#0e0b22'); R(-13, sh + 30, 9, 10, '#0e0b22'); R(-14, sh + 36, 6, 4, '#0e0b22'); R(-11, sh - 2, 1, 38, '#3a2a6a');
+      for (let i = 0; i < 9; i++) R(-12 + (i * 3) % 7, sh + 2 + i * 4, 1, 1, i % 3 === 0 ? '#fff6d8' : '#c8b8ff');   // a piece of the night sky, with stars in it
     }
     if (L.style === 'long') { R(-6, head + 3, 4, 20, hairD); R(-5, head + 3, 2, 18, hair); }
     // legs or a robe
@@ -52,6 +57,7 @@
       R(-3, hip + 4, 1, -hip - 6, rbD); R(2, hip + 6, 1, -hip - 8, rbD);          // folds
       R(-8 - broad, -2, 16 + broad * 2, 2, rbD); R(-8 - broad, -3, 16 + broad * 2, 1, L.trim);
       R(-4, -1, 3, 1, '#1a1220'); R(3, -1, 3, 1, '#1a1220');
+      if (L.starry) { for (const [sx2, sy2] of [[-5, hip + 3], [-2, hip + 9], [2, hip + 5], [4, hip + 13], [-4, hip + 15], [0, hip + 16]]) R(sx2, sy2, 1, 1, L.starry); }   // stars stitched in
     } else {
       const lg = L.legs, lgD = shade(lg, 0.72), lgL = shade(lg, 1.3), bt = L.boots;
       R(-5 - broad, hip, 4 + broad, -hip - 4, lgD); R(1, hip, 4 + broad, -hip - 4, lg); R(4 + broad, hip, 1, -hip - 4, lgL);
@@ -71,7 +77,7 @@
     R(-2, sh - 2, 5, 3, skinD);
     R(-4, head, 9, 10, skin); R(-4, head, 2, 10, skinD); R(-4, head + 8, 9, 2, skinD); R(4, head + 2, 1, 5, skinL);
     R(5, head + 5, 1, 2, skin);                                                                             // nose
-    R(-5, head + 3, 2, 4, skin); R(-6, head + 1, 2, 3, skin);                                               // a pointed ear
+    R(-5, head + 3, 2, 4, skin); R(-5, head + 4, 1, 2, skinD);                                               // an ear (round: the Lit are not fae)
     if (L.beard) { R(-2, head + 6, 7, 5, L.beard); R(-3, head + 5, 2, 4, L.beard); R(0, head + 11, 4, 1, shade(L.beard, 0.7)); }
     else R(2, head + 8, 3, 1, shade(skin, 0.62));                                                           // mouth
     if (blink) R(1, head + 4, 3, 1, shade(skin, 0.55)); else { R(1, head + 3, 3, 2, '#ffffff'); R(2, head + 3, 2, 2, L.eye); }
@@ -81,16 +87,19 @@
     if (L.style === 'shaved') { R(-4, head - 1, 9, 2, hair); R(-4, head, 2, 3, hair); R(-2, head - 1, 5, 1, hairL); }
     if (L.style === 'bun') { R(-5, head - 2, 10, 4, hair); R(-5, head, 2, 6, hair); R(-7, head - 5, 6, 6, hair); R(-6, head - 5, 4, 1, hairL); R(-3, head - 2, 6, 1, hairL); R(-7, head - 1, 6, 1, hairD); }
     if (L.style === 'long') { R(-5, head - 2, 10, 4, hair); R(-5, head, 3, 10, hair); R(-3, head - 2, 6, 1, hairL); }
-    if (L.style === 'braid') { R(-5, head - 2, 10, 4, hair); R(-5, head, 3, 6, hair); R(-3, head - 2, 6, 1, hairL); for (let i = 0; i < 5; i++) R(-7 + (i % 2), head + 5 + i * 3, 3, 3, i % 2 ? hairD : hair); R(3, head - 1, 2, 2, '#ff9ac0'); }
+    if (L.style === 'braid') { R(-5, head - 2, 10, 4, hair); R(-5, head, 3, 6, hair); R(-3, head - 2, 6, 1, hairL); for (let i = 0; i < 5; i++) R(-7 + (i % 2), head + 5 + i * 3, 3, 3, i % 2 ? hairD : hair); R(3, head - 1, 2, 2, '#ffd27a'); }
     if (L.glasses) { R(0, head + 2, 5, 1, '#e8c070'); R(0, head + 5, 5, 1, '#e8c070'); R(0, head + 2, 1, 4, '#e8c070'); R(4, head + 2, 1, 4, '#e8c070'); }
-    if (L.antlers) { g.globalAlpha = 0.22; R(-7, head - 9, 15, 8, '#ffe9a8'); R(-5, head - 12, 11, 3, '#ffe9a8'); g.globalAlpha = 1; }   // the light his crown gives off
-    if (L.antlers) { for (let i = 0; i < 7; i++) { const hh = 2 + (3 - Math.abs(i - 3)); R(-4 + i * 1.5, head - 1 - hh, 1, hh, i % 2 ? '#ffd27a' : '#fff6d8'); } R(-4, head - 1, 9, 1, '#e8c070'); }   // a crown of morning light
+    if (L.antlers) { for (let i = 0; i < 9; i++) { const hh = 2 + (4 - Math.abs(i - 4)) * 1.2; R(-5 + i * 1.3, head - 1 - Math.round(hh), 1, Math.round(hh), i % 2 ? '#ffd27a' : '#fff6d8'); } R(-5, head - 1, 11, 1, '#e8c070'); R(0, head - 1, 1, 1, '#ffffff'); }   // a crown of morning rays
     if (L.crown) { for (let i = 0; i < 5; i++) { R(-4 + i * 2, head - 6 + (i % 2) * 2, 1, 5 - (i % 2) * 2, '#1a1626'); R(-4 + i * 2, head - 6 + (i % 2) * 2, 1, 1, '#c8b8ff'); } R(-4, head - 2, 9, 1, '#6a5aa8'); }   // a crown of black glass
-    if (L.wings) R(-4, head + 1, 9, 1, '#cfd6ff');                                                          // his circlet
+    if (L.wings) { R(-4, head + 1, 9, 1, '#cfd6ff'); R(1, head, 1, 1, '#ffffff'); }                       // his circlet, with an evening star set in it
+    if (L.circlet) { R(-4, head, 9, 1, L.circlet); R(0, head - 1, 1, 1, '#ffffff'); }
     // what they carry
+    if (L.pauldron) { R(0, sh - 1, 8, 4, '#7a80aa'); R(0, sh - 1, 8, 1, '#d8dcf0'); R(1, sh + 3, 6, 1, '#4a4e78'); R(-tw, sh, 3, 3, '#5a5e88'); }   // star-steel at the shoulder
+    if (L.emblem) { R(-3, sh + 6, 3, 1, '#ffd27a'); R(-2, sh + 5, 1, 3, '#ffd27a'); }                        // the Dusk House's star on his chest
+    if (L.chart) { R(4, sh + 9, 3, 11, '#e8dcc0'); R(4, sh + 9, 3, 1, '#c8a050'); R(4, sh + 19, 3, 1, '#c8a050'); R(5, sh + 12, 1, 1, '#2c3d74'); R(5, sh + 15, 1, 1, '#2c3d74'); }   // a rolled star chart
     if (L.book) { R(4, sh + 10, 7, 9, '#3a2a5a'); R(4, sh + 10, 7, 1, '#e8c070'); R(10, sh + 10, 1, 9, '#f4f0e0'); }
     if (L.axe) { R(8, sh - 2, 2, hip - sh + 18, '#6a4a2a'); R(6, sh - 5, 7, 5, '#9aa0b0'); R(6, sh - 5, 7, 1, '#d8dce8'); }
-    if (L.basket) { R(4, sh + 14, 9, 6, '#a8743a'); R(4, sh + 14, 9, 1, '#d9a060'); R(5, sh + 12, 2, 2, '#ff9ac0'); R(9, sh + 12, 2, 2, '#ffe9a8'); R(7, sh + 11, 2, 2, '#b9a8ff'); }
+    if (L.basket) { R(4, sh + 14, 9, 6, '#a8743a'); R(4, sh + 14, 9, 1, '#d9a060'); R(5, sh + 12, 2, 2, '#ffe9a8'); R(9, sh + 12, 2, 2, '#9fe8ff'); R(7, sh + 11, 2, 2, '#b9a8ff'); }   // star-fruit from the sky gardens
   }
 
   // A one-pixel dark outline round every frame, so people read against any background.
@@ -133,9 +142,18 @@
     const x = Math.round(n.x), y = Math.round(n.y) + hop, f = n.facing || 1;
     // contact shadow, then a soft glow so they read in the dark
     ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.ellipse(x, Math.round(n.y), 11, 3, 0, 0, Math.PI * 2); ctx.fill();
-    if (LOOKS[n.id].thread) {   // Iris sees the threads of fate
-      ctx.strokeStyle = '#ffe9a8'; ctx.globalAlpha = 0.7; ctx.beginPath(); ctx.moveTo(x + f * 6, y - 20);
-      ctx.bezierCurveTo(x + f * 16, y - 34 + Math.sin(t * 0.05) * 4, x + f * 22, y - 10, x + f * 30, y - 26); ctx.stroke(); ctx.globalAlpha = 1;
+    const LK = LOOKS[n.id] || {};
+    if (LK.antlers) {   // the Lord of Dawn: his crown gives off a morning light
+      const gl = ctx.createRadialGradient(x, y - 62, 1, x, y - 62, 20); gl.addColorStop(0, 'rgba(255,233,168,0.45)'); gl.addColorStop(1, 'rgba(255,233,168,0)');
+      ctx.fillStyle = gl; ctx.fillRect(x - 20, y - 82, 40, 40);
+    }
+    if (LK.wings) {   // the Lord of Dusk: a little of the night drifts off his mantle, like a comet's tail
+      for (let i = 0; i < 6; i++) { const k = ((t * 0.006 + i / 6) % 1), mx = x - f * (8 + k * 26) + Math.sin(t * 0.02 + i) * 2, my = y - 44 + i * 6 - k * 10; ctx.globalAlpha = (1 - k) * 0.8; ctx.fillStyle = i % 2 ? '#c8b8ff' : '#fff6d8'; ctx.fillRect(Math.round(mx), Math.round(my), 1, 1); }
+      ctx.globalAlpha = 1;
+    }
+    if (LK.orbit) {   // Iris: a small star turns round her, the way the sky turns round the pole
+      for (let i = 0; i < 3; i++) { const a = t * 0.03 + i * 2.1, ox = Math.cos(a) * 16, oy = Math.sin(a) * 5, front = Math.sin(a) > 0; ctx.globalAlpha = front ? 1 : 0.45; ctx.fillStyle = i ? '#cfe8ff' : '#fff6d8'; ctx.fillRect(Math.round(x + ox), Math.round(y - 30 + oy), i ? 1 : 2, i ? 1 : 2); }
+      ctx.globalAlpha = 1;
     }
     const talking = SH.game && SH.game.speaking === n.id && SH.game.hud && SH.game.hud.typing && SH.game.hud.typing();
     const breathe = n.still ? 1 : 1 + 0.02 * Math.sin(t * 0.055 + seed), sway = n.still ? 0 : Math.sin(t * 0.021 + seed * 2) * 0.018;

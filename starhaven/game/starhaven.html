@@ -431,7 +431,7 @@ h2 { letter-spacing: .12em; text-transform: uppercase; }
    court's colour in its border and rules, and its motto. Dusk is violet and silver, the Thorn Queen's Deep is blood-red,
    the mortal lands are grey and frost. */
 body { --court: #b9a8ff; --court-deep: #2c2466; }
-body[data-court="thorn"] { --court: #ff5a78; --court-deep: #4a1426; }
+body[data-court="thorn"] { --court: #b9a8ff; --court-deep: #1a1436; }
 body[data-court="mortal"] { --court: #c8d6f0; --court-deep: #2a3450; }
 .card { border: 1px solid var(--court); border-radius: 3px; padding: 14px 24px 18px; text-align: center;
   background: linear-gradient(180deg, color-mix(in srgb, var(--court-deep) 55%, #0e0c22) 0, #0e0c22 46%, #0a0818 100%);
@@ -638,7 +638,7 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
   </div>
   <div id="f-help"><span>&#8597; choose</span><span>A / tap: select</span><span>B: back</span></div>
   <div id="wm" class="wm"></div>
-  <div id="f-ver">v0.4.0 &middot; Prologue to Chapter 4</div>
+  <div id="f-ver">v0.5.0 &middot; Prologue to Chapter 4</div>
 </div>
 <div id="saving">&#10022; Saved</div>
 
@@ -844,7 +844,7 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
     // Charging into a wall brings rocks down and dazes it; fire down its throat while it breathes in chokes it.
     oldWyrm: { name: 'The Old Wyrm', hp: 32, breathReach: 170, w: 80, h: 44, wander: 0.4, sight: 1200, sightY: 160, windup: 44,
       chargeSpeed: 6.4, chargeFrames: 90, stun: 130, rest: 50, damage: 1, gravity: 0.5, scale: 1.7, rocks: 5, boss: true },
-    bulb: { name: 'Thorn bud', r: 13, regrow: 40 },
+    bulb: { name: 'Star-bud', r: 13, regrow: 40 },
   };
 })(window.SH = window.SH || {});
 
@@ -1832,7 +1832,7 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
       { if: 'rings', then: [['thane', 'Bram says you cut all three of his rings. He said, and I quote, "Give her the good one."']] },
       { do: 'flag', name: 'bow4' },
       ['caelum', 'Wren. The roof.'],
-      ['narr', 'Two shapes unfold from the Library\'s eaves: grey wings, iron masks, eyes like coals. They drop into the courtyard air and hang there, out of reach of any knife.'],
+      ['narr', 'Two shapes unfold from the Library\'s eaves: riveted iron wings, iron masks, eyes like coals, and a dull furnace glow in each chest. They drop into the courtyard air and hang there, out of reach of any knife.'],
       ['thane', 'The Iron King\'s spies. They fly where daggers can\'t follow. That is rather the point of the bow.'],
       { do: 'explain', key: 'bow' },
       { do: 'goal', id: 'sky' },
@@ -2064,7 +2064,7 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
     L('trials', 1, 'Three trials', { ch: 2 }, 'Survive the Umbra.', 'The Weighing, the Climb, the Dark. Win all three and Rowan went free; that was her word, and she never expected to keep it. I gave her a memory. I climbed her stair. The Dark I outran, and she killed me anyway. I remember the glass being cold, and then I remember nothing.'),
     L('blood', 1, 'What his light did', { ch: 2 }, 'Survive the Umbra.', 'Mortals do not come back. Caelum opened his hands over me and gave me half of his own star, and I did, and what got up was not what lay down. Faster. Harder to kill. Freckles that glow when I am angry, which is often. He is dimmer now than he was. He has never once said so.'),
     L('dusk', 1, 'The Dusk House', { ch: 2 }, 'Leave the Dawnhold.', 'The other Houses call it the House of nightmares, and Caelum lets them. A House everyone is afraid of is a House nobody visits. What is actually inside it has been hidden for a thousand years, and he has spent five hundred of them making sure it stays that way.'),
-    L('starhaven', 1, 'Starhaven', { ch: 2 }, 'Leave the Dawnhold.', 'A city on a river under a sky with too many stars, with painted shutters and people who stay up late on purpose. When the Eclipse swallowed the Houses, it was the one light she never found. It is the thing he is protecting when he plays the villain, and now I have seen it I would play one too.'),
+    L('starhaven', 1, 'Starhaven', { ch: 2 }, 'Leave the Dawnhold.', 'A city on an island of the sky, moonstone streets and star-topped roofs, with a river that runs off the edge and falls as rain somewhere Below. People here stay up late on purpose. When the Eclipse swallowed the Houses, it was the one light she never found. It is the thing he is protecting when he plays the villain, and now I have seen it I would play one too.'),
     L('winnow', 1, 'Falling', { met: 'caelum' }, 'Meet Lord Caelum.', 'The Lit can drop from one place to another like a falling star: a streak of light, a smell like rain on hot stone, and they are across the room or across the sky. Caelum does it without looking. He says it costs him nothing. He is lying about how much.'),
     L('paint', 1, 'Painting the walls', { ch: 3 }, 'Paint in Starhaven.', 'I had not held a brush since the Umbra. The street was dark and the wall was bare and my hands remembered before I did. Where I paint, the lamps come back. Nobody has explained that to me and I have stopped asking, in case it stops.'),
     L('five', 1, 'The Five', { ch: 3 }, 'Come to the Training Ring.', 'Caelum\'s inner circle. Not a council; closer to a family that argues at dinner. A general, a seer and a scholar I have met. There are two more I have not, and the others change the subject when I count.'),
@@ -2073,12 +2073,15 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
     L('ironking', 2, 'The Iron King', { ch: 3 }, 'Come to the Training Ring.', 'A king Below, across the sea, who mines fallen stars to feed his furnaces. Two Houses at each other\'s throats is exactly what he was waiting for. He has learned to wake the Eclipse\'s glass and send it walking, and one of his glasslings knew my name.'),
     L('thornwood', 2, 'What the Eclipse left', { ch: 3 }, 'Come to the Training Ring.', 'She is gone and her glass is not. It grows wherever her dark touched, black and cold, and it remembers being part of her. Now the Iron King wakes it into glasslings. Bram says break them at the knees. He is right, and I hate the sound they make.'),
     L('flame', 2, 'Fire', { ch: 4 }, 'Climb the mountain.', 'It came out of my palm in my sleep. Thane says the Eclipse spent fifty years swallowing a piece of every House\'s star, and when she fell the pieces scattered. Most went home. Some fell into the only star that had just been lit. Mine. The Ember House\'s spark woke first. He says "first" very carefully.'),
-    L('wyrm', 2, 'The Old Wyrm', { ch: 4 }, 'Climb the mountain.', 'It has slept in the hollow under the peak since before the Houses went up into the sky. It eats fallen stars, Thane says, and fifty years of the Eclipse left it starving. Its head is plate; its back is not. It hates fire down its throat. Something woke it, and it was not us.'),
+    L('wyrm', 2, 'The Old Wyrm', { ch: 4 }, 'Climb the mountain.', 'It has slept in the hollow under the peak since before the Houses went up into the sky. It eats fallen stars, Thane says; you can see the last ones it swallowed, still glowing through its belly. Fifty years of the Eclipse left it starving. Its head is plate; its back is not. It hates fire down its throat. Something woke it, and it was not us.'),
+    L('cloudsea', 1, 'The cloud sea', { ch: 2 }, 'Leave the Dawnhold.', 'Starhaven does not stand on anything. Look over any rail and there is cloud, all the way down, lit from above by the stars and from below by the lamps of Below coming through the gaps. Other Houses drift out there on their own islands. Caelum says you stop looking down after a month. I have not stopped.'),
+    L('rim', 2, 'The Rim', { ch: 3 }, 'Come to the Training Ring.', 'The north edge of the island, past Bram\'s ring. The old wall is half down, and the Eclipse\'s black glass grows up through the stones like frost on a window. The glasslings come out of it. Bram says the glass was not there a year ago, and that it is growing toward the city.'),
+    L('steel', 3, 'Star-steel', { met: 'bram' }, 'Meet Bram.', 'Bram\'s armour is forged from a fallen star, the way the Dusk House does it: you find where one came down, you wait a year for it to cool, and you never, ever sell it. The Iron King burns them for fuel. Bram has opinions about that and most of them are swearing.'),
     L('sq_lamp', 1, 'The First Lamp', { seen: 'sq_lamp' }, 'Something to look at in the Lamp Square.', 'Lit the night the city was hidden, and never out since. The lamplighters are a guild older than the Five. When a child is born in Starhaven they are carried to it and their hand is pressed to the brass, so the city knows them in the dark.'),
     L('sq_names', 2, 'The Stone of Names', { seen: 'sq_names' }, 'Something to look at in the Lamp Square.', 'Fifty years under the Eclipse, and Starhaven was never found. It still paid. Everyone who left the city to fight her and did not come back is cut into the stone, small, so they all fit. Bram can find forty-one of them without looking. I counted.'),
     L('sq_well', 1, 'The Star Well', { seen: 'sq_well' }, 'Something to look at in the Lamp Square.', 'You say what you would give up, not what you want, and drop the coin. I stood there a long time. I said: being the one who has to be strong. The coin did not make a sound. I do not know what that means and I am not asking Iris.'),
     L('fbow', 2, 'The starbow', { ch: 5 }, 'Reach the Library.', 'Dark ash, light as a held breath, and a string that hums a note I feel in my teeth. Bram strung it the night after the Old Wyrm and told nobody. It shoots where I mean, not where I point. Father would have called that cheating. Father would have loved it.'),
-    L('spies', 2, 'The Iron King\'s spies', { ch: 5 }, 'Reach the Library.', 'Grey wings, iron masks, and nothing behind the masks that I could find. They do not want to fight. They want maps: the river gates, the wards, the Library\'s own floor plans. Somebody is planning to walk into this city, and wants to know where the doors are.'),
+    L('spies', 2, 'The Iron King\'s spies', { ch: 5 }, 'Reach the Library.', 'Riveted iron wings, iron masks, and a furnace in each chest burning a scrap of some stolen star. Nothing behind the masks that I could find. They do not want to fight. They want maps: the river gates, the wards, the Library\'s own floor plans. Somebody is planning to walk into this city, and wants to know where the doors are.'),
     L('letter', 2, 'A letter, sealed with the sun', { mem: 'rowanChoice' }, 'Bring down the Spymaster\'s Shadow.', '"She will be at the Library at first light. Take the maps. Leave her to me." The Dawn House\'s sunburst, in gold wax. Rowan is trading Starhaven\'s doors to the Iron King for me. He thinks he is rescuing me. I think the Iron King thinks so too, and is laughing.'),
     L('letter2', 2, 'A letter, sealed with the sun', { mem: 'rowanDoubt' }, 'Bring down the Spymaster\'s Shadow.', '"She will be at the Library at first light. Take the maps. Leave her to me." The Dawn House\'s sunburst, in gold wax. I said Rowan would never. I keep saying it, in my head, to see if it gets truer. It does not.'),
     L('letter3', 2, 'A letter, sealed with the sun', { mem: 'rowanFear' }, 'Bring down the Spymaster\'s Shadow.', '"She will be at the Library at first light. Take the maps. Leave her to me." The Dawn House\'s sunburst, in gold wax. He would hand the Iron King every door in this city to have me back behind his. That is not love. I am not sure what it is. I am sure it is not love.'),
@@ -2089,7 +2092,7 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
     L('p_caelum3', 3, 'Caelum, what he keeps', { pts: ['caelum', 120] }, 'Grow closer to Caelum (heart 3).', 'He keeps every sketch I throw away. I found them flattened inside a book of old star charts, in order. He does not know that I know. I have started throwing away better ones.'),
     L('p_bram1', 3, 'Bram', { met: 'bram' }, 'Meet Bram.', 'General of Dusk\'s armies, and the one who makes the bread. He was born in a war camp and learned to fight before he learned to read, and is touchy about only one of those. He hits the practice dummy as if it owes him money.'),
     L('p_bram2', 3, 'Bram, by the fire', { pts: ['bram', 40] }, 'Grow closer to Bram (heart 2).', 'He welcomed me to the Five "properly", which I gather he has done for nobody in a century. He lost a company once, following an order he thought was wrong. He follows no order now without saying what he thinks of it first. Caelum calls this insubordination, fondly.'),
-    L('p_iris1', 3, 'Iris', { met: 'iris' }, 'Meet Iris.', 'She sees threads: what might happen, tangled, all at once. She is cheerful about it the way people are cheerful in a storm. She collects old maps of places that have changed, and sugared plums, and she already knew my name.'),
+    L('p_iris1', 3, 'Iris', { met: 'iris' }, 'Meet Iris.', 'She reads the sky the way I read tracks in snow. Every life is a thread of light across it, and she sees where they cross: what might happen, tangled, all at once. A small star follows her about; she says it adopted her. She is cheerful about it the way people are cheerful in a storm. She collects old maps of places that have changed, and sugared plums, and she already knew my name.'),
     L('p_iris2', 3, 'Iris, what she will not say', { pts: ['iris', 40] }, 'Grow closer to Iris (heart 2).', 'I asked her how this ends. She laughed, and then she did not. She said some threads fray if you look at them too hard, and that mine is the only one in the city she cannot see past a certain night. She would not tell me which night.'),
     L('p_thane1', 3, 'Thane', { met: 'thane' }, 'Meet Thane.', 'Keeper of the Library. He has a theory about everything and tests them on whoever is nearest. Ink on both cuffs. He talks to the books, and I am not completely certain they do not answer.'),
     L('p_thane2', 3, 'Thane, in the margins', { pts: ['thane', 40] }, 'Grow closer to Thane (heart 2).', 'He showed me a page with seven House sigils and a column beside each for what the Eclipse swallowed. Six of the columns have a question mark, in his small exact hand, and my name. He has forty-one questions for me. He apologized for the number, and then asked the first one.'),
@@ -3643,7 +3646,7 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
     return { landed: true, killed: false };
   };
 
-  // ---------------- Thorn bud: floats over thorns. Pogo off it; it closes, then reopens.
+  // ---------------- Star-bud: floats over the glass. Pogo off it; it closes, then reopens.
   function Bulb(x, y) {
     const d = SH.ENEMY_DEFS.bulb;
     Object.assign(this, { kind: 'bulb', x, y, r: d.r, w: d.r * 2, h: d.r * 2, closed: 0, t: Math.random() * 6 });
@@ -4262,7 +4265,7 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
     if (!e.active() && e.wave === 1) { ctx.fillStyle = '#0a0818'; ctx.fillRect(-6, -14, 12, 14); ctx.fillStyle = '#ff5a5a'; ctx.fillRect(-3, -11, 2, 1); ctx.fillRect(2, -11, 2, 1); ctx.restore(); return; }   // folded on a ledge, eyes open
     if (e.state === 'down') {
       ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.ellipse(0, 1, 18, 4, 0, 0, 6.3); ctx.fill();
-      ctx.rotate(0.15 * e.dir); wings(ctx, 20, -0.6, fl ? '#ffffff' : '#241f3a', '#6a5a9a');
+      ctx.rotate(0.15 * e.dir); wings(ctx, 20, -0.6, fl ? '#ffffff' : '#34384a', '#9a7a4a');
       ctx.fillStyle = fl ? '#ffffff' : '#14102a'; ctx.fillRect(-6, -10, 12, 9); ctx.fillStyle = '#8a8aa0'; ctx.fillRect(-4, -14, 8, 5);
       for (let i = 0; i < 3; i++) { const a = t * 0.12 + i * 2.1; ctx.fillStyle = '#ffd27a'; ctx.fillRect(Math.cos(a) * 10 - 1, -20 + Math.sin(a) * 3, 2, 2); }   // dazed
       ctx.restore(); return;
@@ -4273,10 +4276,11 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
     if (e.state === 'dive') ctx.rotate(Math.atan2(e.vy, e.vx * e.dir) * 0.6 * e.dir);
     ctx.scale(e.dir, 1);
     ctx.fillStyle = '#0a0818'; ctx.save(); ctx.translate(0, -8); wings(ctx, e.state === 'dive' ? 16 : 24, up, fl ? '#ffffff' : '#0a0818', '#0a0818'); ctx.restore();
-    ctx.save(); ctx.translate(0, -9); wings(ctx, e.state === 'dive' ? 14 : 22, up, fl ? '#ffffff' : '#3a3260', '#c8b8ff'); ctx.restore();
+    ctx.save(); ctx.translate(0, -9); wings(ctx, e.state === 'dive' ? 14 : 22, up, fl ? '#ffffff' : '#4a4e60', '#d0a060'); ctx.restore();   // the Iron King's work: riveted iron wings with brass edges
     ctx.fillStyle = '#0a0818'; ctx.fillRect(-6, -19, 12, 15); ctx.fillStyle = fl ? '#ffffff' : '#1c1830'; ctx.fillRect(-5, -18, 10, 13);   // a hooded body
     ctx.fillStyle = '#d8d8ea'; ctx.fillRect(-4, -18, 8, 6); ctx.fillStyle = '#8a8aa0'; ctx.fillRect(-4, -14, 8, 2);                    // the iron mask, catching the light
-    ctx.fillStyle = mark ? '#ffffff' : '#ff3a4a'; ctx.fillRect(1, -16, 2, 2); ctx.fillRect(-3, -16, 2, 2);
+    ctx.fillStyle = mark ? '#ffffff' : '#ff8a3a'; ctx.fillRect(1, -16, 2, 2); ctx.fillRect(-3, -16, 2, 2);   // eyes like coals
+    { const fk = 0.6 + 0.4 * Math.sin(t * 0.3 + e.x); ctx.fillStyle = '#ff9a40'; ctx.globalAlpha = fk; ctx.fillRect(-2, -10, 4, 3); ctx.globalAlpha = 1; ctx.fillStyle = '#fff0c0'; ctx.fillRect(-1, -9, 2, 1); }   // a furnace in its chest, burning a stolen star
     ctx.fillStyle = '#14102a'; ctx.fillRect(-3, -5, 2, 5); ctx.fillRect(1, -5, 2, 5); ctx.fillStyle = '#8a8aa0'; ctx.fillRect(-3, 0, 2, 2); ctx.fillRect(1, 0, 2, 2);   // talons
     ctx.restore();
     if (e.state === 'steal' && e.lect) {   // a page lifting off the book toward it, and how long until it is gone
@@ -4352,13 +4356,13 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
     wren_m: { bg: ['#3a4a6a', '#121a2a'], skin: '#f6dcc6', shade: '#e2b89c', hair: '#d8653a', hairD: '#9e3f22', eye: '#3f9c7a', style: 'pony', ears: false, cloth: '#2f8f7a', clothD: '#1f6656', scarf: '#c8a060' },
     caelum: { bg: ['#3a2a6a', '#120d2a'], skin: '#ecd5c8', shade: '#cfb0a4', hair: '#1a1530', hairD: '#0c0a1a', eye: '#a58bff', style: 'swept', ears: true, cloth: '#1c1838', clothD: '#0e0c20', trim: '#cfd6ff', circlet: true, wings: true },
     queen: { bg: ['#2a1f4a', '#07050f'], skin: '#e8e4f2', shade: '#c4bcd8', hair: '#0c0a16', hairD: '#05040a', eye: '#e8e0ff', style: 'long', ears: true, cloth: '#1a1630', clothD: '#0e0c1c', crown: true, lips: '#5a3a8a' },
-    bram: { bg: ['#5a3a1c', '#1c1008'], skin: '#d9a77f', shade: '#b8865f', hair: '#3a2a20', hairD: '#2a1c14', eye: '#5a3a22', style: 'shaved', ears: true, cloth: '#a8743a', clothD: '#6e4a22', beard: '#8a4426', scar: true, broad: true },
+    bram: { bg: ['#5a3a1c', '#1c1008'], skin: '#d9a77f', shade: '#b8865f', hair: '#3a2a20', hairD: '#2a1c14', eye: '#5a3a22', style: 'shaved', ears: true, cloth: '#3a3666', clothD: '#24224a', trim: '#c8d0f0', beard: '#8a4426', scar: true, broad: true, pauldron: true },
     nessa: { bg: ['#4a4a5a', '#16161e'], skin: '#f0d4c0', shade: '#d4b49e', hair: '#2a1a14', hairD: '#140c08', eye: '#5a6a7a', style: 'braid', ears: false, cloth: '#5a5a6a', clothD: '#3a3a48' },
     lissa: { bg: ['#4a6a3a', '#141e10'], skin: '#f6dcc6', shade: '#dcbca8', hair: '#b8864a', hairD: '#8a5a2a', eye: '#6a9a5a', style: 'long', ears: false, cloth: '#4a7a4a', clothD: '#2f5a2f', flower: true },
     rowan: { bg: ['#c8904a', '#3a2410'], skin: '#f2d8b8', shade: '#d4b490', hair: '#e8c070', hairD: '#b8903a', eye: '#4ac06a', style: 'swept', ears: true, cloth: '#b07a34', clothD: '#7a5222', trim: '#fff0c0', antlers: true },
-    mirelle: { bg: ['#6a4a34', '#1c120c'], skin: '#e8c8a8', shade: '#c8a484', hair: '#d8d4e0', hairD: '#a8a4b8', eye: '#3a2a1a', style: 'bun', ears: true, cloth: '#8a5a3a', clothD: '#6a4a34', trim: '#f4f0e0' },
+    mirelle: { bg: ['#6a4a34', '#1c120c'], skin: '#e8c8a8', shade: '#c8a484', hair: '#d8d4e0', hairD: '#a8a4b8', eye: '#3a2a1a', style: 'bun', ears: true, cloth: '#5a4a7a', clothD: '#3e345a', trim: '#f4f0e0' },
     thane: { bg: ['#5a2a3a', '#1a0c12'], skin: '#8a5a3c', shade: '#6e4630', hair: '#2a2a2a', hairD: '#9a9a9a', eye: '#3a2a1a', style: 'shaved', ears: true, cloth: '#6a2a3a', clothD: '#4a1a26', trim: '#e8c070', glasses: true },
-    iris: { bg: ['#2a5a7a', '#0c1a2a'], skin: '#f2d9c8', shade: '#dcbca8', hair: '#f4f0ff', hairD: '#c8c0e8', eye: '#8fd8ff', style: 'bun', ears: true, cloth: '#4f88c0', clothD: '#2f5a88', thread: true },
+    iris: { bg: ['#2a5a7a', '#0c1a2a'], skin: '#f2d9c8', shade: '#dcbca8', hair: '#f4f0ff', hairD: '#c8c0e8', eye: '#8fd8ff', style: 'bun', ears: true, cloth: '#3a4a9a', clothD: '#24306a', orbit: true, seer: true },
   };
 
   // variant: undefined (resting), 'talk' (mouth open) or 'blink'
@@ -4376,14 +4380,14 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
       if (k === 'caelum') { for (let i = 0; i < 16; i++) R(h(i) * 48, h(i + 40) * 30, 1, 1, i % 4 ? '#cfd6ff' : '#fff6d8'); g.fillStyle = 'rgba(255,246,216,0.5)'; g.beginPath(); g.arc(38, 9, 4, 0, 6.3); g.fill(); g.fillStyle = L.bg[0]; g.beginPath(); g.arc(40, 8, 3.6, 0, 6.3); g.fill(); }
       else if (k === 'wren') { if (who === 'wren_m') { g.fillStyle = 'rgba(255,255,255,0.14)'; for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(4 + i * 13, 48); g.lineTo(10 + i * 13, 14 + h(i) * 10); g.lineTo(16 + i * 13, 48); g.fill(); } for (let i = 0; i < 10; i++) R(h(i) * 48, h(i + 9) * 40, 1, 1, '#ffffff'); } else for (let i = 0; i < 12; i++) R(h(i) * 48, h(i + 20) * 34, 1, 1, i % 2 ? '#ffd27a' : '#fff6d8'); }
       else if (k === 'bram') { const fg = g.createRadialGradient(24, 50, 2, 24, 50, 34); fg.addColorStop(0, 'rgba(255,150,70,0.6)'); fg.addColorStop(1, 'rgba(255,150,70,0)'); g.fillStyle = fg; g.fillRect(0, 0, 48, 48); for (let i = 0; i < 4; i++) { R(4 + i * 3, 4, 1, 16, 'rgba(200,210,226,0.5)'); } }
-      else if (k === 'iris') { g.strokeStyle = 'rgba(255,233,168,0.5)'; for (let i = 0; i < 3; i++) { g.beginPath(); g.moveTo(0, 8 + i * 9); g.bezierCurveTo(16, 2 + i * 12, 30, 20 + i * 4, 48, 6 + i * 10); g.stroke(); } for (let i = 0; i < 8; i++) R(h(i) * 48, h(i + 3) * 26, 1, 1, '#fff6d8'); }
+      else if (k === 'iris') { const pts = [[3, 6], [10, 3], [8, 14], [38, 4], [44, 10], [40, 18], [45, 24]]; g.strokeStyle = 'rgba(220,230,255,0.35)'; g.beginPath(); pts.slice(0, 3).forEach(([px, py], i) => i ? g.lineTo(px, py) : g.moveTo(px, py)); g.stroke(); g.beginPath(); pts.slice(3).forEach(([px, py], i) => i ? g.lineTo(px, py) : g.moveTo(px, py)); g.stroke(); for (const [px, py] of pts) R(px, py, 1, 1, '#fff6d8'); }   // the sky she reads
       else if (k === 'thane' || k === 'mirelle') { for (let y = 2; y < 34; y += 9) for (let x = 0; x < 48; x += 3) { const bh = 5 + h(x + y) * 3; g.globalAlpha = 0.45; R(x, y + 8 - bh, 2, bh, ['#7a2a3a', '#2c3d74', '#8a6a2a', '#3a5a2a'][(x + y) % 4]); } g.globalAlpha = 1; }
       else if (k === 'nessa' || k === 'lissa') { for (let x = 0; x < 48; x += 7) { g.globalAlpha = 0.25; R(x, 0, 6, 48, '#4a3020'); g.globalAlpha = 1; } if (k === 'lissa') { R(38, 6, 1, 8, '#4a7a4a'); R(36, 5, 3, 2, '#8fd16b'); R(39, 8, 3, 2, '#8fd16b'); } }
-      else if (k === 'rowan') { for (let i = 0; i < 12; i++) { g.fillStyle = i % 2 ? 'rgba(255,154,192,0.7)' : 'rgba(255,255,255,0.7)'; g.fillRect(h(i) * 48, h(i + 7) * 36, 2, 2); } }
-      else if (k === 'queen') { g.strokeStyle = 'rgba(255,74,90,0.5)'; g.lineWidth = 2; for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(i * 14, 48); g.quadraticCurveTo(i * 14 + 10, 20, i * 14 - 4, 0); g.stroke(); } g.lineWidth = 1; }
+      else if (k === 'rowan') { g.save(); g.translate(24, 10); for (let i = 0; i < 12; i++) { g.rotate(Math.PI / 6); g.fillStyle = 'rgba(255,240,200,0.14)'; g.beginPath(); g.moveTo(0, 0); g.lineTo(-3, 40); g.lineTo(3, 40); g.fill(); } g.restore(); }   // morning, rising behind him
+      else if (k === 'queen') { g.save(); g.translate(24, 18); for (let i = 0; i < 24; i++) { g.rotate(Math.PI / 12); g.fillStyle = 'rgba(200,184,255,' + (i % 2 ? 0.18 : 0.32) + ')'; g.beginPath(); g.moveTo(-1, 0); g.lineTo(0, 22 + (i % 3) * 3); g.lineTo(1, 0); g.fill(); } g.fillStyle = '#05040a'; g.beginPath(); g.arc(0, 0, 18, 0, 6.3); g.fill(); g.strokeStyle = 'rgba(224,212,255,0.8)'; g.beginPath(); g.arc(0, 0, 18, 0, 6.3); g.stroke(); g.restore(); }   // the eclipse she is named for
     }
     if (L.wings) { R(4, 34, 10, 14, '#0e0b22'); R(34, 34, 10, 14, '#0e0b22'); for (const [sx2, sy2] of [[6, 38], [10, 43], [37, 40], [41, 36], [8, 46], [39, 45]]) R(sx2, sy2, 1, 1, '#c8b8ff'); }   // his mantle of dusk, with stars in it
-    if (L.thread) { g.strokeStyle = '#ffe9a8'; g.globalAlpha = 0.8; g.beginPath(); g.moveTo(0, 40); g.bezierCurveTo(14, 24, 30, 46, 48, 30); g.stroke(); g.globalAlpha = 1; }
+    if (L.orbit) { g.strokeStyle = 'rgba(223,230,255,0.45)'; g.beginPath(); g.ellipse(24, 40, 22, 5, -0.15, 0, 6.3); g.stroke(); R(43, 37, 2, 2, '#fff6d8'); R(5, 43, 1, 1, '#cfe8ff'); }   // a small star turning round her
     // long hair behind
     if (L.style === 'long') { R(11, 10, 26, 34, L.hair); }
     if (L.style === 'pony') { R(32, 14, 6, 16, L.hair); R(34, 28, 5, 8, L.hairD); }
@@ -4391,6 +4395,8 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
     const sw = L.broad ? 40 : 32, sx = 24 - sw / 2;
     R(sx, 38, sw, 10, L.cloth); R(sx, 38, 4, 10, L.clothD);
     if (L.trim) { R(18, 37, 12, 2, L.trim); R(22, 39, 4, 9, L.trim); }
+    if (L.pauldron) { R(sx, 37, 11, 5, '#7a80aa'); R(sx + sw - 11, 37, 11, 5, '#7a80aa'); R(sx, 37, 11, 1, '#d8dcf0'); R(sx + sw - 11, 37, 11, 1, '#d8dcf0'); R(23, 42, 2, 2, '#ffd27a'); R(22, 43, 4, 1, '#ffd27a'); }   // star-steel
+    if (L.seer) { for (const [px, py] of [[sx + 6, 42], [sx + 12, 45], [sx + 22, 43], [sx + 27, 46]]) R(px, py, 1, 1, '#fff6d8'); }
     if (L.scarf) { R(15, 35, 18, 4, L.scarf); R(15, 38, 4, 7, L.scarf); }
     // neck + face
     R(20, 32, 8, 7, L.shade);
@@ -4418,6 +4424,7 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
     if (variant === 'blink') { R(18, 20, 4, 3, L.skin); R(26, 20, 4, 3, L.skin); R(18, 22, 4, 1, L.shade); R(26, 22, 4, 1, L.shade); }
     if (L.beard) { R(15, 25, 18, 11, L.beard); R(17, 36, 14, 3, L.beard); R(21, 28, 6, 1, '#4a1a10'); R(18, 24, 12, 2, L.beard); }
     if (L.scar) { R(27, 16, 1, 9, '#a85a4a'); }
+    if (L.seer) { R(15, 12, 18, 1, '#dfe6ff'); R(23, 10, 2, 2, '#ffffff'); }
     if (L.circlet) { R(15, 13, 18, 1, '#cfd6ff'); R(23, 11, 2, 3, '#ffffff'); R(22, 12, 4, 1, '#ffffff'); }
     if (L.crown) {
       for (let i = 0; i < 6; i++) { R(14 + i * 4, 3 + (i % 2) * 2, 2, 8 - (i % 2) * 2, '#1a1626'); R(14 + i * 4, 3 + (i % 2) * 2, 1, 2, '#e0d4ff'); }   // black glass
@@ -5323,15 +5330,15 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
   const LOOKS = {
     wren: { skin: '#f6dcc6', hair: '#e0703f', style: 'braid', top: '#2f8f7a', trim: '#ffd27a', legs: '#3b3150', boots: '#6a4430', eye: '#3a8a6a', coat: true },
     wrenLit: { skin: '#f6dcc6', hair: '#e0703f', style: 'braid', top: '#4a46a6', trim: '#dfe6ff', legs: '#2a2650', boots: '#3a2a3a', eye: '#3a8a6a', coat: true, lit: true },   // once she is Lit: Starhaven's dusk blue
-    mirelle: { skin: '#e8c8a8', hair: '#d8d4e0', style: 'bun', top: '#8a5a3a', trim: '#f4f0e0', robe: '#6a4a34', eye: '#3a2a1a', basket: true, small: 1 },
+    mirelle: { skin: '#e8c8a8', hair: '#d8d4e0', style: 'bun', top: '#5a4a7a', trim: '#f4f0e0', robe: '#3e345a', eye: '#3a2a1a', basket: true, small: 1 },
     caelum: { skin: '#ecd5c8', hair: '#1a1530', style: 'swept', top: '#241f48', trim: '#cfd6ff', legs: '#14122a', boots: '#0c0a1c', wings: true, eye: '#a58bff', tall: 2, coat: true },
-    bram: { skin: '#d9a77f', hair: '#3a2a20', style: 'shaved', top: '#a8743a', trim: '#5a3a1c', legs: '#3a2a20', boots: '#241710', build: 1, beard: '#8a4426', eye: '#2a1a10', bare: true },
-    iris: { skin: '#f2d9c8', hair: '#f4f0ff', style: 'bun', top: '#4f88c0', trim: '#ffe9a8', robe: '#3f72a8', eye: '#8fd8ff', thread: true },
-    thane: { skin: '#8a5a3c', hair: '#9a9a9a', style: 'shaved', top: '#6a2a3a', trim: '#e8c070', robe: '#5a2232', eye: '#3a2a1a', glasses: true, book: true },
+    bram: { skin: '#d9a77f', hair: '#3a2a20', style: 'shaved', top: '#3a3666', trim: '#c8d0f0', legs: '#24223e', boots: '#141226', build: 1, beard: '#8a4426', eye: '#2a1a10', pauldron: true, emblem: true },   // the Dusk House's general: star-steel at the shoulder
+    iris: { skin: '#f2d9c8', hair: '#f4f0ff', style: 'bun', top: '#3a4a9a', trim: '#dfe6ff', robe: '#24306a', eye: '#8fd8ff', orbit: true, starry: '#fff6d8', circlet: '#dfe6ff' },   // the seer: she reads the sky, and a small star keeps her company
+    thane: { skin: '#8a5a3c', hair: '#9a9a9a', style: 'shaved', top: '#6a2a3a', trim: '#e8c070', robe: '#5a2232', eye: '#3a2a1a', glasses: true, chart: true, starry: '#e8c070' },   // keeper of the star charts
     nessa: { skin: '#f0d4c0', hair: '#2a1a14', style: 'long', top: '#5a5a6a', trim: '#8a8a9a', robe: '#4a4a5a', eye: '#2a1a14', axe: true },
     lissa: { skin: '#f0d4c0', hair: '#b8864a', style: 'braid', top: '#4a7a4a', trim: '#c8e0a0', robe: '#3f6a3f', eye: '#2a1a14', basket: true, small: 2 },
     rowan: { skin: '#f2d8b8', hair: '#e8c070', style: 'swept', top: '#b07a34', trim: '#fff0c0', legs: '#4a3420', boots: '#3a2a14', eye: '#4ac06a', antlers: true, tall: 1, coat: true },
-    queen: { skin: '#e8e4f2', hair: '#0c0a16', style: 'long', top: '#1a1630', trim: '#c8b8ff', robe: '#0e0c1c', eye: '#e8e0ff', crown: true, tall: 2 },
+    queen: { skin: '#e8e4f2', hair: '#0c0a16', style: 'long', top: '#1a1630', trim: '#c8b8ff', robe: '#0e0c1c', eye: '#e8e0ff', crown: true, tall: 2, eclipse: true },
   };
 
   function drawBody(g, L, frame) {
@@ -5341,10 +5348,15 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
     const hip = -18 - tall, sh = -34 - tall * 2 + small + breathe, head = sh - 11;   // y of hips, shoulders, top of the head
     const top = L.top, topL = shade(top, 1.28), topD = shade(top, 0.72), skin = L.skin, skinD = shade(skin, 0.8), skinL = shade(skin, 1.08);
     const hair = L.hair, hairL = shade(hair, 1.4), hairD = shade(hair, 0.7);
+    if (L.eclipse) {   // behind her head, the sun she put out: a black disc with a cold corona
+      const ex = FX, ey = FY + head + 3;
+      g.fillStyle = '#c8b8ff'; for (let k = 0; k < 16; k++) { const a = k * Math.PI / 8, r1 = 11 + (k % 2) * 3; g.fillRect(Math.round(ex + Math.cos(a) * r1), Math.round(ey + Math.sin(a) * r1), 1, 1); }
+      g.fillStyle = '#8a7ad0'; g.beginPath(); g.arc(ex, ey, 10, 0, 6.3); g.fill(); g.fillStyle = '#05040a'; g.beginPath(); g.arc(ex, ey, 9, 0, 6.3); g.fill();
+    }
     // a mantle of dusk behind him, with stars in it (the Lord of Dusk; the Lit have no wings)
     if (L.wings) {
-      R(-11, sh - 2, 8, 40, '#0e0b22'); R(-12, sh + 34, 7, 6, '#0e0b22'); R(-11, sh - 2, 1, 38, '#3a2a6a');
-      for (let i = 0; i < 6; i++) R(-10 + (i * 3) % 6, sh + 3 + i * 6, 1, 1, i % 2 ? '#c8b8ff' : '#fff6d8');
+      R(-11, sh - 2, 8, 40, '#0e0b22'); R(-13, sh + 30, 9, 10, '#0e0b22'); R(-14, sh + 36, 6, 4, '#0e0b22'); R(-11, sh - 2, 1, 38, '#3a2a6a');
+      for (let i = 0; i < 9; i++) R(-12 + (i * 3) % 7, sh + 2 + i * 4, 1, 1, i % 3 === 0 ? '#fff6d8' : '#c8b8ff');   // a piece of the night sky, with stars in it
     }
     if (L.style === 'long') { R(-6, head + 3, 4, 20, hairD); R(-5, head + 3, 2, 18, hair); }
     // legs or a robe
@@ -5354,6 +5366,7 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
       R(-3, hip + 4, 1, -hip - 6, rbD); R(2, hip + 6, 1, -hip - 8, rbD);          // folds
       R(-8 - broad, -2, 16 + broad * 2, 2, rbD); R(-8 - broad, -3, 16 + broad * 2, 1, L.trim);
       R(-4, -1, 3, 1, '#1a1220'); R(3, -1, 3, 1, '#1a1220');
+      if (L.starry) { for (const [sx2, sy2] of [[-5, hip + 3], [-2, hip + 9], [2, hip + 5], [4, hip + 13], [-4, hip + 15], [0, hip + 16]]) R(sx2, sy2, 1, 1, L.starry); }   // stars stitched in
     } else {
       const lg = L.legs, lgD = shade(lg, 0.72), lgL = shade(lg, 1.3), bt = L.boots;
       R(-5 - broad, hip, 4 + broad, -hip - 4, lgD); R(1, hip, 4 + broad, -hip - 4, lg); R(4 + broad, hip, 1, -hip - 4, lgL);
@@ -5373,7 +5386,7 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
     R(-2, sh - 2, 5, 3, skinD);
     R(-4, head, 9, 10, skin); R(-4, head, 2, 10, skinD); R(-4, head + 8, 9, 2, skinD); R(4, head + 2, 1, 5, skinL);
     R(5, head + 5, 1, 2, skin);                                                                             // nose
-    R(-5, head + 3, 2, 4, skin); R(-6, head + 1, 2, 3, skin);                                               // a pointed ear
+    R(-5, head + 3, 2, 4, skin); R(-5, head + 4, 1, 2, skinD);                                               // an ear (round: the Lit are not fae)
     if (L.beard) { R(-2, head + 6, 7, 5, L.beard); R(-3, head + 5, 2, 4, L.beard); R(0, head + 11, 4, 1, shade(L.beard, 0.7)); }
     else R(2, head + 8, 3, 1, shade(skin, 0.62));                                                           // mouth
     if (blink) R(1, head + 4, 3, 1, shade(skin, 0.55)); else { R(1, head + 3, 3, 2, '#ffffff'); R(2, head + 3, 2, 2, L.eye); }
@@ -5383,16 +5396,19 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
     if (L.style === 'shaved') { R(-4, head - 1, 9, 2, hair); R(-4, head, 2, 3, hair); R(-2, head - 1, 5, 1, hairL); }
     if (L.style === 'bun') { R(-5, head - 2, 10, 4, hair); R(-5, head, 2, 6, hair); R(-7, head - 5, 6, 6, hair); R(-6, head - 5, 4, 1, hairL); R(-3, head - 2, 6, 1, hairL); R(-7, head - 1, 6, 1, hairD); }
     if (L.style === 'long') { R(-5, head - 2, 10, 4, hair); R(-5, head, 3, 10, hair); R(-3, head - 2, 6, 1, hairL); }
-    if (L.style === 'braid') { R(-5, head - 2, 10, 4, hair); R(-5, head, 3, 6, hair); R(-3, head - 2, 6, 1, hairL); for (let i = 0; i < 5; i++) R(-7 + (i % 2), head + 5 + i * 3, 3, 3, i % 2 ? hairD : hair); R(3, head - 1, 2, 2, '#ff9ac0'); }
+    if (L.style === 'braid') { R(-5, head - 2, 10, 4, hair); R(-5, head, 3, 6, hair); R(-3, head - 2, 6, 1, hairL); for (let i = 0; i < 5; i++) R(-7 + (i % 2), head + 5 + i * 3, 3, 3, i % 2 ? hairD : hair); R(3, head - 1, 2, 2, '#ffd27a'); }
     if (L.glasses) { R(0, head + 2, 5, 1, '#e8c070'); R(0, head + 5, 5, 1, '#e8c070'); R(0, head + 2, 1, 4, '#e8c070'); R(4, head + 2, 1, 4, '#e8c070'); }
-    if (L.antlers) { g.globalAlpha = 0.22; R(-7, head - 9, 15, 8, '#ffe9a8'); R(-5, head - 12, 11, 3, '#ffe9a8'); g.globalAlpha = 1; }   // the light his crown gives off
-    if (L.antlers) { for (let i = 0; i < 7; i++) { const hh = 2 + (3 - Math.abs(i - 3)); R(-4 + i * 1.5, head - 1 - hh, 1, hh, i % 2 ? '#ffd27a' : '#fff6d8'); } R(-4, head - 1, 9, 1, '#e8c070'); }   // a crown of morning light
+    if (L.antlers) { for (let i = 0; i < 9; i++) { const hh = 2 + (4 - Math.abs(i - 4)) * 1.2; R(-5 + i * 1.3, head - 1 - Math.round(hh), 1, Math.round(hh), i % 2 ? '#ffd27a' : '#fff6d8'); } R(-5, head - 1, 11, 1, '#e8c070'); R(0, head - 1, 1, 1, '#ffffff'); }   // a crown of morning rays
     if (L.crown) { for (let i = 0; i < 5; i++) { R(-4 + i * 2, head - 6 + (i % 2) * 2, 1, 5 - (i % 2) * 2, '#1a1626'); R(-4 + i * 2, head - 6 + (i % 2) * 2, 1, 1, '#c8b8ff'); } R(-4, head - 2, 9, 1, '#6a5aa8'); }   // a crown of black glass
-    if (L.wings) R(-4, head + 1, 9, 1, '#cfd6ff');                                                          // his circlet
+    if (L.wings) { R(-4, head + 1, 9, 1, '#cfd6ff'); R(1, head, 1, 1, '#ffffff'); }                       // his circlet, with an evening star set in it
+    if (L.circlet) { R(-4, head, 9, 1, L.circlet); R(0, head - 1, 1, 1, '#ffffff'); }
     // what they carry
+    if (L.pauldron) { R(0, sh - 1, 8, 4, '#7a80aa'); R(0, sh - 1, 8, 1, '#d8dcf0'); R(1, sh + 3, 6, 1, '#4a4e78'); R(-tw, sh, 3, 3, '#5a5e88'); }   // star-steel at the shoulder
+    if (L.emblem) { R(-3, sh + 6, 3, 1, '#ffd27a'); R(-2, sh + 5, 1, 3, '#ffd27a'); }                        // the Dusk House's star on his chest
+    if (L.chart) { R(4, sh + 9, 3, 11, '#e8dcc0'); R(4, sh + 9, 3, 1, '#c8a050'); R(4, sh + 19, 3, 1, '#c8a050'); R(5, sh + 12, 1, 1, '#2c3d74'); R(5, sh + 15, 1, 1, '#2c3d74'); }   // a rolled star chart
     if (L.book) { R(4, sh + 10, 7, 9, '#3a2a5a'); R(4, sh + 10, 7, 1, '#e8c070'); R(10, sh + 10, 1, 9, '#f4f0e0'); }
     if (L.axe) { R(8, sh - 2, 2, hip - sh + 18, '#6a4a2a'); R(6, sh - 5, 7, 5, '#9aa0b0'); R(6, sh - 5, 7, 1, '#d8dce8'); }
-    if (L.basket) { R(4, sh + 14, 9, 6, '#a8743a'); R(4, sh + 14, 9, 1, '#d9a060'); R(5, sh + 12, 2, 2, '#ff9ac0'); R(9, sh + 12, 2, 2, '#ffe9a8'); R(7, sh + 11, 2, 2, '#b9a8ff'); }
+    if (L.basket) { R(4, sh + 14, 9, 6, '#a8743a'); R(4, sh + 14, 9, 1, '#d9a060'); R(5, sh + 12, 2, 2, '#ffe9a8'); R(9, sh + 12, 2, 2, '#9fe8ff'); R(7, sh + 11, 2, 2, '#b9a8ff'); }   // star-fruit from the sky gardens
   }
 
   // A one-pixel dark outline round every frame, so people read against any background.
@@ -5435,9 +5451,18 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
     const x = Math.round(n.x), y = Math.round(n.y) + hop, f = n.facing || 1;
     // contact shadow, then a soft glow so they read in the dark
     ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.ellipse(x, Math.round(n.y), 11, 3, 0, 0, Math.PI * 2); ctx.fill();
-    if (LOOKS[n.id].thread) {   // Iris sees the threads of fate
-      ctx.strokeStyle = '#ffe9a8'; ctx.globalAlpha = 0.7; ctx.beginPath(); ctx.moveTo(x + f * 6, y - 20);
-      ctx.bezierCurveTo(x + f * 16, y - 34 + Math.sin(t * 0.05) * 4, x + f * 22, y - 10, x + f * 30, y - 26); ctx.stroke(); ctx.globalAlpha = 1;
+    const LK = LOOKS[n.id] || {};
+    if (LK.antlers) {   // the Lord of Dawn: his crown gives off a morning light
+      const gl = ctx.createRadialGradient(x, y - 62, 1, x, y - 62, 20); gl.addColorStop(0, 'rgba(255,233,168,0.45)'); gl.addColorStop(1, 'rgba(255,233,168,0)');
+      ctx.fillStyle = gl; ctx.fillRect(x - 20, y - 82, 40, 40);
+    }
+    if (LK.wings) {   // the Lord of Dusk: a little of the night drifts off his mantle, like a comet's tail
+      for (let i = 0; i < 6; i++) { const k = ((t * 0.006 + i / 6) % 1), mx = x - f * (8 + k * 26) + Math.sin(t * 0.02 + i) * 2, my = y - 44 + i * 6 - k * 10; ctx.globalAlpha = (1 - k) * 0.8; ctx.fillStyle = i % 2 ? '#c8b8ff' : '#fff6d8'; ctx.fillRect(Math.round(mx), Math.round(my), 1, 1); }
+      ctx.globalAlpha = 1;
+    }
+    if (LK.orbit) {   // Iris: a small star turns round her, the way the sky turns round the pole
+      for (let i = 0; i < 3; i++) { const a = t * 0.03 + i * 2.1, ox = Math.cos(a) * 16, oy = Math.sin(a) * 5, front = Math.sin(a) > 0; ctx.globalAlpha = front ? 1 : 0.45; ctx.fillStyle = i ? '#cfe8ff' : '#fff6d8'; ctx.fillRect(Math.round(x + ox), Math.round(y - 30 + oy), i ? 1 : 2, i ? 1 : 2); }
+      ctx.globalAlpha = 1;
     }
     const talking = SH.game && SH.game.speaking === n.id && SH.game.hud && SH.game.hud.typing && SH.game.hud.typing();
     const breathe = n.still ? 1 : 1 + 0.02 * Math.sin(t * 0.055 + seed), sway = n.still ? 0 : Math.sin(t * 0.021 + seed * 2) * 0.018;
@@ -6145,6 +6170,8 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
   FLY.lines = [
     [70, 'caelum', 'Don\'t look down. Actually, do. It\'s the best part.'],
     [330, 'wren', 'You could have used a door.'],
+    [440, 'wren', 'There is nothing under us. Caelum. There is NOTHING under us.'],
+    [500, 'caelum', 'There is a great deal of cloud under us. And Below, under that. Every House is an island out here.'],
     [560, 'caelum', 'Rowan\'s archers have seen us. Lean with me.'],
     [930, 'wren', 'They\'re shooting at their own Lord\'s guest!'],
     [1130, 'caelum', 'At me. You, they would like back.'],
@@ -6204,7 +6231,7 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
     draw(ctx, s, vw, VH, c) {
       const wall = s.v === 'wall', FL = wall ? RD : FLY;
       const PAL = wall ? { a0: [8, 12, 34], a1: [20, 30, 70], b0: [40, 60, 110], b1: [120, 200, 190], m0: [14, 26, 34], m1: [10, 40, 44], s0a: [190, 205, 235], s0b: [225, 240, 245], s1a: [90, 110, 160], s1b: [150, 190, 200] }
-        : { a0: [40, 26, 70], a1: [8, 8, 30], b0: [214, 120, 150], b1: [52, 44, 110], m0: [90, 50, 90], m1: [20, 18, 52], s0a: [150, 90, 130], s0b: [34, 34, 90], s1a: [40, 30, 70], s1b: [6, 8, 26] };
+        : { a0: [40, 26, 70], a1: [8, 8, 30], b0: [226, 160, 120], b1: [52, 44, 110], m0: [90, 60, 80], m1: [20, 18, 52], s0a: [236, 210, 200], s0b: [120, 110, 180], s1a: [150, 120, 150], s1b: [40, 36, 90] };   // over the cloud sea, from the Dawnhold's gold into Dusk
       const t = c.t, hz = Math.round(VH * 0.56 - s.y * 26), k = t / FL.frames, cx = vw / 2;
       // sky: Spring's rose dusk behind them gives way to Dusk's deep violet
       const g = ctx.createLinearGradient(0, 0, 0, hz);
@@ -6225,14 +6252,18 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
       }
       ctx.fillStyle = mix(PAL.m0, PAL.m1);
       if (wall) for (let i = -2; i < 40; i++) { const bx = i * 26 - ((s.x * 60 + t * 0.4) % 26), h = 26 + ((i * 53) % 31 + 31) % 31; ctx.beginPath(); ctx.moveTo(bx, hz); ctx.lineTo(bx + 9, hz - h); ctx.lineTo(bx + 18, hz); ctx.fill(); }
-      else for (let i = -2; i < 14; i++) { const bx = i * 90 - ((s.x * 60 + t * 0.05) % 90), h = 22 + ((i * 53) % 37 + 37) % 37; ctx.beginPath(); ctx.moveTo(bx, hz); ctx.lineTo(bx + 45, hz - h); ctx.lineTo(bx + 100, hz); ctx.fill(); }
+      else for (let i = -2; i < 14; i++) {   // the islands of other Houses, drifting on the cloud sea
+        const bx = i * 90 - ((s.x * 60 + t * 0.05) % 90), h = 14 + ((i * 53) % 37 + 37) % 37, iw = 40 + (i * 17 % 30 + 30) % 30, top = hz - h;
+        ctx.beginPath(); ctx.moveTo(bx, top); ctx.lineTo(bx + iw, top); ctx.lineTo(bx + iw * 0.6, top + iw * 0.45); ctx.lineTo(bx + iw * 0.4, top + iw * 0.6); ctx.lineTo(bx + iw * 0.2, top + iw * 0.3); ctx.fill();
+        for (let q = 0; q < 3; q++) { const tx = bx + 6 + q * (iw / 3), th = 5 + ((i + q) * 7 % 9 + 9) % 9; ctx.fillRect(tx, top - th, 3, th); }
+      }
       const near = Math.max(0, (t - (FL.frames - 760)) / 760);
       if (near > 0 && !wall) {
         const cw = 60 + near * 220, cxx = cx - s.x * 30;
         const gl = ctx.createRadialGradient(cxx, hz, 4, cxx, hz, cw); gl.addColorStop(0, 'rgba(255,210,122,' + (0.7 * near) + ')'); gl.addColorStop(1, 'rgba(255,210,122,0)'); ctx.fillStyle = gl; ctx.fillRect(cxx - cw, hz - cw, cw * 2, cw);
         for (let i = 0; i < 26; i++) { const bw = 5 + (i * 7) % 9, bh = (8 + (i * 13) % 26) * (0.3 + near), bx = cxx - cw * 0.7 + i * cw * 1.4 / 26; ctx.fillStyle = '#16122e'; ctx.fillRect(bx, hz - bh, bw * (0.4 + near), bh); if (i % 2) { ctx.fillStyle = '#ffd27a'; ctx.fillRect(bx + 1, hz - bh + 3, 2, 2); ctx.fillRect(bx + 1, hz - bh * 0.5, 2, 2); } }
       }
-      // the sea below, rushing toward us
+      // the cloud sea below, rushing toward us
       const sg = ctx.createLinearGradient(0, hz, 0, VH); sg.addColorStop(0, mix(PAL.s0a, PAL.s0b)); sg.addColorStop(1, mix(PAL.s1a, PAL.s1b)); ctx.fillStyle = sg; ctx.fillRect(0, hz, vw, VH - hz);
       for (let i = 0; i < 9; i++) { const zz = ((i / 9 + t * 0.012) % 1), yy = hz + (VH - hz) * zz * zz; ctx.fillStyle = 'rgba(255,255,255,' + (0.05 + zz * 0.1) + ')'; for (let j = -6; j < 7; j++) { const xx = cx + (j * 70 - s.x * 80) * (0.25 + zz * 1.6); ctx.fillRect(xx, yy, 14 * (0.3 + zz), 1 + zz); } }
       // speed: faint streaks pulled out from the middle of the picture
@@ -6243,7 +6274,7 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
         const [x, y, sc] = P(o), a = Math.min(1, (1 - o.z) * 3);
         ctx.globalAlpha = a;
         if (o.kind === 'star') { const r = 2 + sc * 2.2; ctx.fillStyle = 'rgba(255,210,122,0.35)'; ctx.fillRect(x - r * 1.6, y - r * 1.6, r * 3.2, r * 3.2); ctx.fillStyle = '#ffd27a'; ctx.fillRect(x - r / 3, y - r, r * 0.66, r * 2); ctx.fillRect(x - r, y - r / 3, r * 2, r * 0.66); ctx.fillStyle = '#fff6d8'; ctx.fillRect(x - r / 3, y - r / 3, r * 0.66, r * 0.66); }
-        else if (o.kind === 'arrow') { const r = 1 + sc * 1.6; ctx.strokeStyle = '#e8c070'; ctx.lineWidth = Math.max(1, r * 0.5); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + (x - cx) * 0.12 * o.z * 6, y - 26 * o.z * 3); ctx.stroke(); ctx.fillStyle = '#7ac05a'; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.3); ctx.fill(); ctx.fillStyle = '#fff6d8'; ctx.fillRect(x - 1, y - 1, 2, 2); }
+        else if (o.kind === 'arrow') { const r = 1 + sc * 1.6; ctx.strokeStyle = '#e8c070'; ctx.lineWidth = Math.max(1, r * 0.5); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + (x - cx) * 0.12 * o.z * 6, y - 26 * o.z * 3); ctx.stroke(); ctx.fillStyle = '#ffd27a'; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.3); ctx.fill(); ctx.fillStyle = '#fff6d8'; ctx.fillRect(x - 1, y - 1, 2, 2); }
         else if (wall) { const r = 8 + sc * 13; ctx.globalAlpha = a; ctx.fillStyle = '#2a1c14'; ctx.fillRect(x - r * 0.12, y, r * 0.24, r * 1.6); for (let q = 0; q < 3; q++) { ctx.fillStyle = q ? '#123028' : '#0c241e'; ctx.beginPath(); ctx.moveTo(x, y - r * (1.5 - q * 0.5)); ctx.lineTo(x - r * (0.6 + q * 0.3), y + r * (q * 0.5)); ctx.lineTo(x + r * (0.6 + q * 0.3), y + r * (q * 0.5)); ctx.fill(); ctx.fillStyle = '#e8f0ff'; ctx.fillRect(x - r * 0.3, y - r * (1.1 - q * 0.5), r * 0.6, Math.max(1, r * 0.1)); } }
         else { const r = 7 + sc * 11; ctx.globalAlpha = a * 0.78; ctx.fillStyle = '#2a2452'; ctx.beginPath(); ctx.ellipse(x, y - r * 0.25, r * 1.3, r * 0.8, 0, 0, 6.3); ctx.fill(); ctx.fillStyle = '#14102c'; ctx.beginPath(); ctx.ellipse(x, y, r * 1.5, r, 0, 0, 6.3); ctx.ellipse(x + r, y + r * 0.2, r, r * 0.7, 0, 0, 6.3); ctx.ellipse(x - r, y + r * 0.3, r * 1.1, r * 0.7, 0, 0, 6.3); ctx.fill(); if ((t + (o.x * 100 | 0)) % 50 < 4) { ctx.strokeStyle = '#cfd6ff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, y - r * 0.4); ctx.lineTo(x - 5, y + r * 0.2); ctx.lineTo(x + 4, y + r * 0.3); ctx.lineTo(x - 2, y + r); ctx.stroke(); } }
       }
@@ -6468,10 +6499,10 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
       things.sort((a, b) => a.y - b.y).forEach(th => th.draw());
       // what can be read, marked with a small star until it has been
       SQ_LORE.forEach((L, i) => { if (s.read[L.id]) return; const p = pr(L.x, L.y), by = Math.sin(t * 0.08 + i) * 2; ctx.fillStyle = '#ffd27a'; ctx.fillRect(Math.round(p[0]) - 1, Math.round(p[1] - (i ? 78 : 150) * p[2] + by) - 3, 2, 6); ctx.fillRect(Math.round(p[0]) - 3, Math.round(p[1] - (i ? 78 : 150) * p[2] + by) - 1, 6, 2); });
-      // ---- close to the eye: an archway we are looking through, a lantern on it, petals on the wind
+      // ---- close to the eye: an archway we are looking through, a lantern on it, motes of starlight on the wind
       ctx.fillStyle = '#04030c'; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(54, 0); ctx.quadraticCurveTo(22, 40, 26, VH); ctx.lineTo(0, VH); ctx.fill(); ctx.beginPath(); ctx.moveTo(vw, 0); ctx.lineTo(vw - 54, 0); ctx.quadraticCurveTo(vw - 22, 40, vw - 26, VH); ctx.lineTo(vw, VH); ctx.fill();
       { const lx = 40 + Math.sin(t * 0.02) * 3; ctx.strokeStyle = '#04030c'; ctx.beginPath(); ctx.moveTo(36, 0); ctx.lineTo(lx, 44); ctx.stroke(); glow(lx, 54, 44, 'rgba(255,200,120,0.4)'); ctx.fillStyle = '#ffd27a'; ctx.fillRect(lx - 6, 44, 12, 16); ctx.fillStyle = '#fff6d8'; ctx.fillRect(lx - 2, 48, 4, 8); ctx.fillStyle = '#04030c'; ctx.fillRect(lx - 7, 42, 14, 3); ctx.fillRect(lx - 7, 59, 14, 2); }
-      for (let i = 0; i < 16; i++) { const px = ((i * 97 + t * (0.3 + i % 3 * 0.15)) % (vw + 40)) - 20, py = ((i * 53 + t * 0.2 + Math.sin(t * 0.02 + i) * 14) % VH + VH) % VH; ctx.globalAlpha = 0.5; ctx.fillStyle = i % 2 ? '#ff9ac0' : '#fff6d8'; ctx.fillRect(px, py, 2, 2); } ctx.globalAlpha = 1;
+      for (let i = 0; i < 16; i++) { const px = ((i * 97 + t * (0.3 + i % 3 * 0.15)) % (vw + 40)) - 20, py = ((i * 53 + t * 0.2 + Math.sin(t * 0.02 + i) * 14) % VH + VH) % VH; ctx.globalAlpha = 0.5; ctx.fillStyle = i % 2 ? '#c8b8ff' : '#fff6d8'; ctx.fillRect(px, py, 2, 2); } ctx.globalAlpha = 1;
       const vg = ctx.createRadialGradient(cx, VH * 0.6, 120, cx, VH * 0.6, vw * 0.66); vg.addColorStop(0, 'rgba(4,4,16,0)'); vg.addColorStop(1, 'rgba(4,4,16,0.7)'); ctx.fillStyle = vg; ctx.fillRect(0, 0, vw, VH);
       plate(ctx, c.opts.title || 'THE LAMP SQUARE', vw, 8, '#ffd27a');
       if (cap.t <= 0) {
@@ -6816,14 +6847,14 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
       motes: ['#ffffff', '#e8f0ff'],
     },
     mountain: {
-      sky: ['#1c2433', '#3a4a62', '#7a8aa6', '#c8d2e2'], stars: false, far: 'mountains', mid: 'pines', snow: true,
+      sky: ['#1c2433', '#3a4a62', '#7a8aa6', '#c8d2e2'], stars: false, far: 'mountains', mid: 'pines', snow: true, cloudSea: true,
       farA: '#5a6a86', farB: '#44526e', midC: '#232c3c', mist: 'rgba(220,230,245,0.18)',
       ground: '#141a24', speck: '#1c2432', edgeLight: '#ffffff', edgeMid: '#9aa6c0', grass: '#e8eef8', grassDark: '#b8c4d8', side: '#2a3446',
       motes: ['#ffffff', '#dfe8f8'],
     },
-    thornwood: {
-      sky: ['#0c0b24', '#221a4c', '#4a2c64', '#864674'], stars: true, far: 'mountains', mid: 'trees',
-      farA: '#3a2c68', farB: '#281f52', midC: '#1a1538', mist: 'rgba(210,110,170,0.16)', glow: 'rgba(255,90,140,0.18)',
+    thornwood: {   // the Rim: the north edge of Starhaven's island, open to the sky, where the Eclipse's glass creeps in
+      sky: ['#080a24', '#1a1c4c', '#34306a', '#5a4a86'], stars: true, far: 'clouds', mid: 'shards', consts: true,
+      farA: '#3a3470', farB: '#262256', midC: '#141230', mist: 'rgba(170,150,255,0.14)', glow: 'rgba(170,140,255,0.18)',
       ground: '#0a0b17', speck: '#121430', edgeLight: '#c3cdff', edgeMid: '#56609c', grass: '#5ba39a', grassDark: '#2f6a66', side: '#20264d',
       motes: ['#cfe0ff', '#ffe9a8'],
     },
@@ -6865,7 +6896,7 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
     }
   };
   // How dark each place is away from a light: [colour, strength].
-  const DARK = { library: ['#0a0503', 0.36], deep: ['#03020a', 0.46], thornwood: ['#0a0414', 0.3], winter: ['#04061a', 0.34], dusk: ['#06041a', 0.34], city: ['#06041a', 0.26], mountain: ['#040818', 0.36] };
+  const DARK = { library: ['#0a0503', 0.36], deep: ['#03020a', 0.46], thornwood: ['#06041a', 0.3], winter: ['#04061a', 0.34], dusk: ['#06041a', 0.34], city: ['#06041a', 0.26], mountain: ['#040818', 0.36] };
   function drawLight(ctx, w, cx, cy, vw, VH, t, themeA, themeB, k) {
     const a = DARK[themeA] || DARK.dusk, b = DARK[themeB] || a, strength = a[1] + (b[1] - a[1]) * k;
     const c = layers.dark, g = c.getContext('2d');
@@ -6939,7 +6970,14 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
         g.strokeStyle = lite; g.beginPath(); g.moveTo(x - 3, h); g.lineTo(x + lean + 1, top + 10); g.lineTo(x + pw * 0.5 + lean, top - 18); g.stroke();
         for (let k = 0; k < 3; k++) { g.fillStyle = '#e0d8ff'; g.globalAlpha = 0.5; g.fillRect(x + 3 + r() * (pw - 6), top + 20 + r() * 180, 1, 1); g.globalAlpha = 1; }
         g.fillStyle = dark; for (let k = 0; k < 3; k++) { const sx = x + pw + 20 + k * 26 + r() * 10, sl = 20 + r() * 60; g.beginPath(); g.moveTo(sx - 4, 0); g.lineTo(sx + 4, 0); g.lineTo(sx + 1, sl); g.fill(); }
-      } else if (name === 'thornwood') {   // twisted trunks with thorned branches
+      } else if (name === 'thornwood') {   // the Rim: the old north wall, broken, with black glass growing up through it
+        const ww = 26 + r() * 30, wh = 60 + r() * 90;
+        g.fillStyle = dark; g.fillRect(x, h - wh, ww, wh); for (let k = 0; k < 4; k++) g.fillRect(x + k * (ww / 4), h - wh - 6 - (k % 2) * 4, ww / 4 - 2, 8);   // crenels, half fallen
+        g.fillStyle = lite; g.fillRect(x, h - wh, 2, wh);
+        for (let k = 0; k < 3; k++) { const sx = x + ww + 6 + k * 14 + r() * 8, sl = 40 + r() * 90, wd = 4 + r() * 5;
+          g.fillStyle = '#0a0818'; g.beginPath(); g.moveTo(sx - wd, h); g.lineTo(sx + (r() - 0.5) * 8, h - sl); g.lineTo(sx + wd, h); g.fill();
+          g.strokeStyle = 'rgba(190,170,255,0.5)'; g.lineWidth = 1; g.beginPath(); g.moveTo(sx - wd + 1, h); g.lineTo(sx, h - sl + 2); g.stroke(); }
+      } else if (name === 'thornwood-old') {   // (the old thorn trunks, unused)
         g.strokeStyle = dark; g.lineCap = 'round'; g.lineWidth = 9; g.beginPath(); g.moveTo(x, h); g.quadraticCurveTo(x + 14, h - 90, x - 6, h - 170); g.stroke();
         for (let k = 0; k < 4; k++) { const by = h - 70 - k * 30, dir = k % 2 ? 1 : -1; g.lineWidth = 4; g.beginPath(); g.moveTo(x + 4, by); g.quadraticCurveTo(x + dir * 30, by - 20, x + dir * 52, by - 8 - r() * 20); g.stroke(); g.fillStyle = dark; for (let q = 0; q < 3; q++) { const tx = x + dir * (16 + q * 12), ty = by - 12 - q * 2; g.beginPath(); g.moveTo(tx - 2, ty); g.lineTo(tx, ty - 7); g.lineTo(tx + 2, ty); g.fill(); } }
         g.strokeStyle = lite; g.lineWidth = 1; g.beginPath(); g.moveTo(x - 3, h); g.quadraticCurveTo(x + 10, h - 90, x - 9, h - 168); g.stroke();
@@ -6973,6 +7011,11 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
     ridge(g, w, 250, 80, T.farA, 'rgba(255,255,255,0.25)', 1.3);
     const m = g.createLinearGradient(0, 200, 0, 300); m.addColorStop(0, 'rgba(0,0,0,0)'); m.addColorStop(1, T.mist);
     g.fillStyle = m; g.fillRect(0, 200, w, 160);
+    if (T.cloudSea) {   // up here the peaks stand out of a sea of cloud, and Below is somewhere under it
+      for (let x = 0; x < w; x += 4) { const y = 268 - Math.abs(Math.sin(x * 0.011) * 10) - Math.abs(Math.sin(x * 0.033 + 1)) * 5; g.fillStyle = 'rgba(236,240,250,0.85)'; g.fillRect(x, y, 4, 360 - y); g.fillStyle = 'rgba(255,255,255,0.9)'; g.fillRect(x, y, 4, 1); }
+      g.fillStyle = 'rgba(160,170,200,0.35)'; for (let x = 0; x < w; x += 4) { const y = 300 - Math.abs(Math.sin(x * 0.017 + 2) * 8); g.fillRect(x, y, 4, 360 - y); }
+      return c;
+    }
     ridge(g, w, 300, 46, T.farB, null, 2.1);
     return c;
   }
@@ -7154,7 +7197,7 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
       if (name === 'library') { for (let k = 0; k < 5; k++) { const bw = 26 - k * 3, bx = x - bw / 2 + (k % 2) * 3; g.fillRect(bx, h - 8 - k * 7, bw, 7); } }   // piles of books
       else if (name === 'deep') { const hh = 26 + r() * 34; g.beginPath(); g.moveTo(x - 10, h); g.lineTo(x - 2, h - hh); g.lineTo(x + 3, h - hh * 0.55); g.lineTo(x + 9, h - hh * 0.8); g.lineTo(x + 14, h); g.fill(); }
       else if (name === 'city') { if (i % 2) { g.fillRect(x - 14, h - 26, 28, 26); g.fillRect(x - 17, h - 30, 34, 5); } else { for (let k = 0; k < 5; k++) g.fillRect(x - 40 + k * 20, h - 30, 3, 30); g.fillRect(x - 44, h - 30, 90, 4); } }
-      else if (name === 'thornwood') { g.lineWidth = 4; g.strokeStyle = col; g.beginPath(); g.moveTo(x - 30, h); g.quadraticCurveTo(x - 10, h - 50, x + 26, h - 30); g.stroke(); for (let k = 0; k < 5; k++) { const tx = x - 22 + k * 11, ty = h - 20 - k * 6 + (k > 3 ? 8 : 0); g.beginPath(); g.moveTo(tx, ty); g.lineTo(tx + 3, ty - 9); g.lineTo(tx + 6, ty); g.fill(); } }
+      else if (name === 'thornwood') { for (let k = 0; k < 3; k++) { const hh = 18 + r() * 30, sx = x - 14 + k * 12; g.beginPath(); g.moveTo(sx - 5, h); g.lineTo(sx + (r() - 0.5) * 6, h - hh); g.lineTo(sx + 5, h); g.fill(); } }   // glass shards
       else { for (let k = 0; k < 9; k++) { const bx = x - 26 + k * 6.5, bh = 14 + Math.sin(k * 0.8) * 10 + r() * 10; g.beginPath(); g.moveTo(bx - 4, h); g.lineTo(bx, h - bh); g.lineTo(bx + 4, h); g.fill(); }   // a tuft of tall grass, or a pine bough
         if (i % 3 === 0) { g.beginPath(); g.moveTo(x + 40, h); g.lineTo(x + 58, h - 52); g.lineTo(x + 76, h); g.fill(); g.beginPath(); g.moveTo(x + 46, h - 18); g.lineTo(x + 58, h - 62); g.lineTo(x + 70, h - 18); g.fill(); } }
     }
@@ -7168,7 +7211,7 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
     return c;
   }
 
-  THEMES.winter.gstyle = 'earth'; THEMES.dusk.gstyle = 'moonstone'; THEMES.thornwood.gstyle = 'earth'; THEMES.deep.gstyle = 'glass'; THEMES.mountain.gstyle = 'strata'; THEMES.city.gstyle = 'moonstone'; THEMES.library.gstyle = 'brick';
+  THEMES.winter.gstyle = 'earth'; THEMES.dusk.gstyle = 'moonstone'; THEMES.thornwood.gstyle = 'rock'; THEMES.deep.gstyle = 'glass'; THEMES.mountain.gstyle = 'strata'; THEMES.city.gstyle = 'moonstone'; THEMES.library.gstyle = 'brick';
   function groundTile(g, T, style, x, y, tx, ty, depth, TS) {
     const H = (a, b) => { let h = (tx * 73856093) ^ (ty * 19349663) ^ (a * 83492791) ^ ((b || 0) * 2654435761); h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
     const lift = [1.42, 1.24, 1.12, 1.05, 1][depth], base = SH.shade(T.speck, lift);   // the ground stays a step quieter than the people on it
@@ -7297,10 +7340,10 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
         const d = r.def, inCity = d.cityFrom != null && tx >= d.cityFrom - 1 && (d.cityTo == null || tx <= d.cityTo + 1);
         const endL = get(tx - 1, ty) !== SH.T_ONEWAY, endR = get(tx + 1, ty) !== SH.T_ONEWAY, hsh = (tx * 7 + ty * 13) % 5;
         if (T === THEMES.thornwood && !inCity) {
-          g.fillStyle = '#0a0818'; g.fillRect(x, y - 1, TS, 9); g.fillStyle = '#3a2430'; g.fillRect(x, y, TS, 7); g.fillStyle = '#5a3444'; g.fillRect(x, y, TS, 2);
-          g.fillStyle = '#2a1622'; for (let i = 0; i < 4; i++) g.fillRect(x + i * 6 + (hsh % 3), y + 3, 4, 1);
-          g.fillStyle = '#3a2430'; for (let i = 0; i < 3; i++) { g.beginPath(); g.moveTo(x + 2 + i * 8, y + 7); g.lineTo(x + 5 + i * 8, y + 12 + (i + hsh) % 3); g.lineTo(x + 7 + i * 8, y + 7); g.fill(); }
-          if (hsh === 0) { g.fillStyle = '#ff5a78'; g.fillRect(x + 10, y + 9, 2, 2); }
+          g.fillStyle = '#0a0818'; g.fillRect(x, y - 1, TS, 9); g.fillStyle = '#36325e'; g.fillRect(x, y, TS, 7); g.fillStyle = '#9a90d8'; g.fillRect(x, y, TS, 1); g.fillStyle = '#5a5490'; g.fillRect(x, y + 1, TS, 1);   // a broken moonstone ledge
+          g.fillStyle = '#24204a'; for (let i = 0; i < 4; i++) g.fillRect(x + i * 6 + (hsh % 3), y + 3, 4, 1);
+          g.fillStyle = '#0e0c20'; for (let i = 0; i < 3; i++) { g.beginPath(); g.moveTo(x + 2 + i * 8, y + 7); g.lineTo(x + 5 + i * 8, y + 12 + (i + hsh) % 3); g.lineTo(x + 7 + i * 8, y + 7); g.fill(); }   // glass hanging under it
+          if (hsh === 0) { g.fillStyle = '#c8b8ff'; g.fillRect(x + 10, y + 9, 1, 1); }
         } else if (T === THEMES.library) {   // a wooden gallery with a rail and turned balusters
           g.fillStyle = '#0a0604'; g.fillRect(x, y - 1, TS, 9); g.fillStyle = '#6a4228'; g.fillRect(x, y, TS, 6); g.fillStyle = '#9a6a3e'; g.fillRect(x, y, TS, 2); g.fillStyle = '#3a2416'; g.fillRect(x, y + 5, TS, 2);
           g.fillStyle = '#4a2e1c'; g.fillRect(x, y - 13, TS, 2); for (let i = 0; i < 3; i++) { g.fillRect(x + 3 + i * 8, y - 12, 2, 12); }
@@ -7845,7 +7888,7 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
   // Drawn twice: once enlarged in the outline colour, then in colour, so it reads against any ground.
   function wyrmBody(ctx, e, t, ol) {
     const fl = e.flash > 0 && !ol;
-    const body = ol || (fl ? '#ffffff' : '#4a566e'), dark = ol || (fl ? '#ffffff' : '#343e54'), belly = ol || (fl ? '#ffffff' : '#7a86a0'), plate = ol || (fl ? '#ffffff' : '#c8d2e2');
+    const body = ol || (fl ? '#ffffff' : '#2e2a52'), dark = ol || (fl ? '#ffffff' : '#1c1a36'), belly = ol || (fl ? '#ffffff' : '#4a4280'), plate = ol || (fl ? '#ffffff' : '#9a8ae0');   // a star-eater: night-dark hide, black glass plates, and the light it has swallowed showing through
     const g = ol ? 1.6 : 0;   // outline growth
     const wave = e.state === 'charge' ? Math.sin(e.t * 0.8) * 2 : Math.sin(t * 0.05) * 1;
     const open = e.state === 'inhale' || e.state === 'breath' || e.state === 'roar';
@@ -7868,6 +7911,11 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
       for (let i = 0; i < 5; i++) { const bx = -22 + i * 9, by = -12 + Math.sin(i * 0.9 + t * 0.08) * wave; ctx.strokeStyle = dark; ctx.lineWidth = 1; for (let k = 0; k < 2; k++) { ctx.beginPath(); ctx.arc(bx - 2 + k * 4, by - 1 + k * 3, 3, 0.2, Math.PI - 0.2); ctx.stroke(); } ctx.fillStyle = 'rgba(255,255,255,0.14)'; ctx.fillRect(bx - 4, by - 7, 5, 1); }
       ctx.fillStyle = plate; for (let i = 0; i < 3; i++) { const tx = -28 - i * 5, ty = -13 + i * 3 + wave * (0.5 + i * 0.4); ctx.beginPath(); ctx.moveTo(tx - 2, ty + 2); ctx.lineTo(tx, ty - 3); ctx.lineTo(tx + 2, ty + 2); ctx.fill(); }
       ctx.fillStyle = '#e8eef8'; for (let i = 0; i < 4; i++) ctx.fillRect(-17 + i * 10, -1, 3, 1);
+      for (let i = 0; i < 7; i++) {   // swallowed stars, glowing under the skin of its belly
+        const sx = -24 + i * 6 + Math.sin(i * 2.3) * 2, sy = -10 + Math.sin(i * 1.7 + t * 0.04) * 2, a = 0.5 + 0.5 * Math.sin(t * 0.07 + i * 1.3);
+        ctx.globalAlpha = a * 0.35; ctx.fillStyle = '#ffd27a'; ctx.fillRect(sx - 1.5, sy - 1.5, 4, 4); ctx.globalAlpha = 0.6 + a * 0.4; ctx.fillStyle = '#fff6d8'; ctx.fillRect(sx, sy, 1, 1);
+      }
+      ctx.globalAlpha = 1;
     }
     // head
     ctx.save(); ctx.translate(14, -14 + headUp); ctx.rotate(headUp * -0.03);

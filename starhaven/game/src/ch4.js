@@ -260,7 +260,7 @@
     if (!e.active() && e.wave === 1) { ctx.fillStyle = '#0a0818'; ctx.fillRect(-6, -14, 12, 14); ctx.fillStyle = '#ff5a5a'; ctx.fillRect(-3, -11, 2, 1); ctx.fillRect(2, -11, 2, 1); ctx.restore(); return; }   // folded on a ledge, eyes open
     if (e.state === 'down') {
       ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.ellipse(0, 1, 18, 4, 0, 0, 6.3); ctx.fill();
-      ctx.rotate(0.15 * e.dir); wings(ctx, 20, -0.6, fl ? '#ffffff' : '#241f3a', '#6a5a9a');
+      ctx.rotate(0.15 * e.dir); wings(ctx, 20, -0.6, fl ? '#ffffff' : '#34384a', '#9a7a4a');
       ctx.fillStyle = fl ? '#ffffff' : '#14102a'; ctx.fillRect(-6, -10, 12, 9); ctx.fillStyle = '#8a8aa0'; ctx.fillRect(-4, -14, 8, 5);
       for (let i = 0; i < 3; i++) { const a = t * 0.12 + i * 2.1; ctx.fillStyle = '#ffd27a'; ctx.fillRect(Math.cos(a) * 10 - 1, -20 + Math.sin(a) * 3, 2, 2); }   // dazed
       ctx.restore(); return;
@@ -271,10 +271,11 @@
     if (e.state === 'dive') ctx.rotate(Math.atan2(e.vy, e.vx * e.dir) * 0.6 * e.dir);
     ctx.scale(e.dir, 1);
     ctx.fillStyle = '#0a0818'; ctx.save(); ctx.translate(0, -8); wings(ctx, e.state === 'dive' ? 16 : 24, up, fl ? '#ffffff' : '#0a0818', '#0a0818'); ctx.restore();
-    ctx.save(); ctx.translate(0, -9); wings(ctx, e.state === 'dive' ? 14 : 22, up, fl ? '#ffffff' : '#3a3260', '#c8b8ff'); ctx.restore();
+    ctx.save(); ctx.translate(0, -9); wings(ctx, e.state === 'dive' ? 14 : 22, up, fl ? '#ffffff' : '#4a4e60', '#d0a060'); ctx.restore();   // the Iron King's work: riveted iron wings with brass edges
     ctx.fillStyle = '#0a0818'; ctx.fillRect(-6, -19, 12, 15); ctx.fillStyle = fl ? '#ffffff' : '#1c1830'; ctx.fillRect(-5, -18, 10, 13);   // a hooded body
     ctx.fillStyle = '#d8d8ea'; ctx.fillRect(-4, -18, 8, 6); ctx.fillStyle = '#8a8aa0'; ctx.fillRect(-4, -14, 8, 2);                    // the iron mask, catching the light
-    ctx.fillStyle = mark ? '#ffffff' : '#ff3a4a'; ctx.fillRect(1, -16, 2, 2); ctx.fillRect(-3, -16, 2, 2);
+    ctx.fillStyle = mark ? '#ffffff' : '#ff8a3a'; ctx.fillRect(1, -16, 2, 2); ctx.fillRect(-3, -16, 2, 2);   // eyes like coals
+    { const fk = 0.6 + 0.4 * Math.sin(t * 0.3 + e.x); ctx.fillStyle = '#ff9a40'; ctx.globalAlpha = fk; ctx.fillRect(-2, -10, 4, 3); ctx.globalAlpha = 1; ctx.fillStyle = '#fff0c0'; ctx.fillRect(-1, -9, 2, 1); }   // a furnace in its chest, burning a stolen star
     ctx.fillStyle = '#14102a'; ctx.fillRect(-3, -5, 2, 5); ctx.fillRect(1, -5, 2, 5); ctx.fillStyle = '#8a8aa0'; ctx.fillRect(-3, 0, 2, 2); ctx.fillRect(1, 0, 2, 2);   // talons
     ctx.restore();
     if (e.state === 'steal' && e.lect) {   // a page lifting off the book toward it, and how long until it is gone

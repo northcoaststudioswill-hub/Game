@@ -979,7 +979,7 @@
       { if: 'rings', then: [['thane', 'Bram says you cut all three of his rings. He said, and I quote, "Give her the good one."']] },
       { do: 'flag', name: 'bow4' },
       ['caelum', 'Wren. The roof.'],
-      ['narr', 'Two shapes unfold from the Library\'s eaves: grey wings, iron masks, eyes like coals. They drop into the courtyard air and hang there, out of reach of any knife.'],
+      ['narr', 'Two shapes unfold from the Library\'s eaves: riveted iron wings, iron masks, eyes like coals, and a dull furnace glow in each chest. They drop into the courtyard air and hang there, out of reach of any knife.'],
       ['thane', 'The Iron King\'s spies. They fly where daggers can\'t follow. That is rather the point of the bow.'],
       { do: 'explain', key: 'bow' },
       { do: 'goal', id: 'sky' },

@@ -40,14 +40,14 @@
       motes: ['#ffffff', '#e8f0ff'],
     },
     mountain: {
-      sky: ['#1c2433', '#3a4a62', '#7a8aa6', '#c8d2e2'], stars: false, far: 'mountains', mid: 'pines', snow: true,
+      sky: ['#1c2433', '#3a4a62', '#7a8aa6', '#c8d2e2'], stars: false, far: 'mountains', mid: 'pines', snow: true, cloudSea: true,
       farA: '#5a6a86', farB: '#44526e', midC: '#232c3c', mist: 'rgba(220,230,245,0.18)',
       ground: '#141a24', speck: '#1c2432', edgeLight: '#ffffff', edgeMid: '#9aa6c0', grass: '#e8eef8', grassDark: '#b8c4d8', side: '#2a3446',
       motes: ['#ffffff', '#dfe8f8'],
     },
-    thornwood: {
-      sky: ['#0c0b24', '#221a4c', '#4a2c64', '#864674'], stars: true, far: 'mountains', mid: 'trees',
-      farA: '#3a2c68', farB: '#281f52', midC: '#1a1538', mist: 'rgba(210,110,170,0.16)', glow: 'rgba(255,90,140,0.18)',
+    thornwood: {   // the Rim: the north edge of Starhaven's island, open to the sky, where the Eclipse's glass creeps in
+      sky: ['#080a24', '#1a1c4c', '#34306a', '#5a4a86'], stars: true, far: 'clouds', mid: 'shards', consts: true,
+      farA: '#3a3470', farB: '#262256', midC: '#141230', mist: 'rgba(170,150,255,0.14)', glow: 'rgba(170,140,255,0.18)',
       ground: '#0a0b17', speck: '#121430', edgeLight: '#c3cdff', edgeMid: '#56609c', grass: '#5ba39a', grassDark: '#2f6a66', side: '#20264d',
       motes: ['#cfe0ff', '#ffe9a8'],
     },
@@ -89,7 +89,7 @@
     }
   };
   // How dark each place is away from a light: [colour, strength].
-  const DARK = { library: ['#0a0503', 0.36], deep: ['#03020a', 0.46], thornwood: ['#0a0414', 0.3], winter: ['#04061a', 0.34], dusk: ['#06041a', 0.34], city: ['#06041a', 0.26], mountain: ['#040818', 0.36] };
+  const DARK = { library: ['#0a0503', 0.36], deep: ['#03020a', 0.46], thornwood: ['#06041a', 0.3], winter: ['#04061a', 0.34], dusk: ['#06041a', 0.34], city: ['#06041a', 0.26], mountain: ['#040818', 0.36] };
   function drawLight(ctx, w, cx, cy, vw, VH, t, themeA, themeB, k) {
     const a = DARK[themeA] || DARK.dusk, b = DARK[themeB] || a, strength = a[1] + (b[1] - a[1]) * k;
     const c = layers.dark, g = c.getContext('2d');
@@ -163,7 +163,14 @@
         g.strokeStyle = lite; g.beginPath(); g.moveTo(x - 3, h); g.lineTo(x + lean + 1, top + 10); g.lineTo(x + pw * 0.5 + lean, top - 18); g.stroke();
         for (let k = 0; k < 3; k++) { g.fillStyle = '#e0d8ff'; g.globalAlpha = 0.5; g.fillRect(x + 3 + r() * (pw - 6), top + 20 + r() * 180, 1, 1); g.globalAlpha = 1; }
         g.fillStyle = dark; for (let k = 0; k < 3; k++) { const sx = x + pw + 20 + k * 26 + r() * 10, sl = 20 + r() * 60; g.beginPath(); g.moveTo(sx - 4, 0); g.lineTo(sx + 4, 0); g.lineTo(sx + 1, sl); g.fill(); }
-      } else if (name === 'thornwood') {   // twisted trunks with thorned branches
+      } else if (name === 'thornwood') {   // the Rim: the old north wall, broken, with black glass growing up through it
+        const ww = 26 + r() * 30, wh = 60 + r() * 90;
+        g.fillStyle = dark; g.fillRect(x, h - wh, ww, wh); for (let k = 0; k < 4; k++) g.fillRect(x + k * (ww / 4), h - wh - 6 - (k % 2) * 4, ww / 4 - 2, 8);   // crenels, half fallen
+        g.fillStyle = lite; g.fillRect(x, h - wh, 2, wh);
+        for (let k = 0; k < 3; k++) { const sx = x + ww + 6 + k * 14 + r() * 8, sl = 40 + r() * 90, wd = 4 + r() * 5;
+          g.fillStyle = '#0a0818'; g.beginPath(); g.moveTo(sx - wd, h); g.lineTo(sx + (r() - 0.5) * 8, h - sl); g.lineTo(sx + wd, h); g.fill();
+          g.strokeStyle = 'rgba(190,170,255,0.5)'; g.lineWidth = 1; g.beginPath(); g.moveTo(sx - wd + 1, h); g.lineTo(sx, h - sl + 2); g.stroke(); }
+      } else if (name === 'thornwood-old') {   // (the old thorn trunks, unused)
         g.strokeStyle = dark; g.lineCap = 'round'; g.lineWidth = 9; g.beginPath(); g.moveTo(x, h); g.quadraticCurveTo(x + 14, h - 90, x - 6, h - 170); g.stroke();
         for (let k = 0; k < 4; k++) { const by = h - 70 - k * 30, dir = k % 2 ? 1 : -1; g.lineWidth = 4; g.beginPath(); g.moveTo(x + 4, by); g.quadraticCurveTo(x + dir * 30, by - 20, x + dir * 52, by - 8 - r() * 20); g.stroke(); g.fillStyle = dark; for (let q = 0; q < 3; q++) { const tx = x + dir * (16 + q * 12), ty = by - 12 - q * 2; g.beginPath(); g.moveTo(tx - 2, ty); g.lineTo(tx, ty - 7); g.lineTo(tx + 2, ty); g.fill(); } }
         g.strokeStyle = lite; g.lineWidth = 1; g.beginPath(); g.moveTo(x - 3, h); g.quadraticCurveTo(x + 10, h - 90, x - 9, h - 168); g.stroke();
@@ -197,6 +204,11 @@
     ridge(g, w, 250, 80, T.farA, 'rgba(255,255,255,0.25)', 1.3);
     const m = g.createLinearGradient(0, 200, 0, 300); m.addColorStop(0, 'rgba(0,0,0,0)'); m.addColorStop(1, T.mist);
     g.fillStyle = m; g.fillRect(0, 200, w, 160);
+    if (T.cloudSea) {   // up here the peaks stand out of a sea of cloud, and Below is somewhere under it
+      for (let x = 0; x < w; x += 4) { const y = 268 - Math.abs(Math.sin(x * 0.011) * 10) - Math.abs(Math.sin(x * 0.033 + 1)) * 5; g.fillStyle = 'rgba(236,240,250,0.85)'; g.fillRect(x, y, 4, 360 - y); g.fillStyle = 'rgba(255,255,255,0.9)'; g.fillRect(x, y, 4, 1); }
+      g.fillStyle = 'rgba(160,170,200,0.35)'; for (let x = 0; x < w; x += 4) { const y = 300 - Math.abs(Math.sin(x * 0.017 + 2) * 8); g.fillRect(x, y, 4, 360 - y); }
+      return c;
+    }
     ridge(g, w, 300, 46, T.farB, null, 2.1);
     return c;
   }
@@ -378,7 +390,7 @@
       if (name === 'library') { for (let k = 0; k < 5; k++) { const bw = 26 - k * 3, bx = x - bw / 2 + (k % 2) * 3; g.fillRect(bx, h - 8 - k * 7, bw, 7); } }   // piles of books
       else if (name === 'deep') { const hh = 26 + r() * 34; g.beginPath(); g.moveTo(x - 10, h); g.lineTo(x - 2, h - hh); g.lineTo(x + 3, h - hh * 0.55); g.lineTo(x + 9, h - hh * 0.8); g.lineTo(x + 14, h); g.fill(); }
       else if (name === 'city') { if (i % 2) { g.fillRect(x - 14, h - 26, 28, 26); g.fillRect(x - 17, h - 30, 34, 5); } else { for (let k = 0; k < 5; k++) g.fillRect(x - 40 + k * 20, h - 30, 3, 30); g.fillRect(x - 44, h - 30, 90, 4); } }
-      else if (name === 'thornwood') { g.lineWidth = 4; g.strokeStyle = col; g.beginPath(); g.moveTo(x - 30, h); g.quadraticCurveTo(x - 10, h - 50, x + 26, h - 30); g.stroke(); for (let k = 0; k < 5; k++) { const tx = x - 22 + k * 11, ty = h - 20 - k * 6 + (k > 3 ? 8 : 0); g.beginPath(); g.moveTo(tx, ty); g.lineTo(tx + 3, ty - 9); g.lineTo(tx + 6, ty); g.fill(); } }
+      else if (name === 'thornwood') { for (let k = 0; k < 3; k++) { const hh = 18 + r() * 30, sx = x - 14 + k * 12; g.beginPath(); g.moveTo(sx - 5, h); g.lineTo(sx + (r() - 0.5) * 6, h - hh); g.lineTo(sx + 5, h); g.fill(); } }   // glass shards
       else { for (let k = 0; k < 9; k++) { const bx = x - 26 + k * 6.5, bh = 14 + Math.sin(k * 0.8) * 10 + r() * 10; g.beginPath(); g.moveTo(bx - 4, h); g.lineTo(bx, h - bh); g.lineTo(bx + 4, h); g.fill(); }   // a tuft of tall grass, or a pine bough
         if (i % 3 === 0) { g.beginPath(); g.moveTo(x + 40, h); g.lineTo(x + 58, h - 52); g.lineTo(x + 76, h); g.fill(); g.beginPath(); g.moveTo(x + 46, h - 18); g.lineTo(x + 58, h - 62); g.lineTo(x + 70, h - 18); g.fill(); } }
     }
@@ -392,7 +404,7 @@
     return c;
   }
 
-  THEMES.winter.gstyle = 'earth'; THEMES.dusk.gstyle = 'moonstone'; THEMES.thornwood.gstyle = 'earth'; THEMES.deep.gstyle = 'glass'; THEMES.mountain.gstyle = 'strata'; THEMES.city.gstyle = 'moonstone'; THEMES.library.gstyle = 'brick';
+  THEMES.winter.gstyle = 'earth'; THEMES.dusk.gstyle = 'moonstone'; THEMES.thornwood.gstyle = 'rock'; THEMES.deep.gstyle = 'glass'; THEMES.mountain.gstyle = 'strata'; THEMES.city.gstyle = 'moonstone'; THEMES.library.gstyle = 'brick';
   function groundTile(g, T, style, x, y, tx, ty, depth, TS) {
     const H = (a, b) => { let h = (tx * 73856093) ^ (ty * 19349663) ^ (a * 83492791) ^ ((b || 0) * 2654435761); h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
     const lift = [1.42, 1.24, 1.12, 1.05, 1][depth], base = SH.shade(T.speck, lift);   // the ground stays a step quieter than the people on it
@@ -521,10 +533,10 @@
         const d = r.def, inCity = d.cityFrom != null && tx >= d.cityFrom - 1 && (d.cityTo == null || tx <= d.cityTo + 1);
         const endL = get(tx - 1, ty) !== SH.T_ONEWAY, endR = get(tx + 1, ty) !== SH.T_ONEWAY, hsh = (tx * 7 + ty * 13) % 5;
         if (T === THEMES.thornwood && !inCity) {
-          g.fillStyle = '#0a0818'; g.fillRect(x, y - 1, TS, 9); g.fillStyle = '#3a2430'; g.fillRect(x, y, TS, 7); g.fillStyle = '#5a3444'; g.fillRect(x, y, TS, 2);
-          g.fillStyle = '#2a1622'; for (let i = 0; i < 4; i++) g.fillRect(x + i * 6 + (hsh % 3), y + 3, 4, 1);
-          g.fillStyle = '#3a2430'; for (let i = 0; i < 3; i++) { g.beginPath(); g.moveTo(x + 2 + i * 8, y + 7); g.lineTo(x + 5 + i * 8, y + 12 + (i + hsh) % 3); g.lineTo(x + 7 + i * 8, y + 7); g.fill(); }
-          if (hsh === 0) { g.fillStyle = '#ff5a78'; g.fillRect(x + 10, y + 9, 2, 2); }
+          g.fillStyle = '#0a0818'; g.fillRect(x, y - 1, TS, 9); g.fillStyle = '#36325e'; g.fillRect(x, y, TS, 7); g.fillStyle = '#9a90d8'; g.fillRect(x, y, TS, 1); g.fillStyle = '#5a5490'; g.fillRect(x, y + 1, TS, 1);   // a broken moonstone ledge
+          g.fillStyle = '#24204a'; for (let i = 0; i < 4; i++) g.fillRect(x + i * 6 + (hsh % 3), y + 3, 4, 1);
+          g.fillStyle = '#0e0c20'; for (let i = 0; i < 3; i++) { g.beginPath(); g.moveTo(x + 2 + i * 8, y + 7); g.lineTo(x + 5 + i * 8, y + 12 + (i + hsh) % 3); g.lineTo(x + 7 + i * 8, y + 7); g.fill(); }   // glass hanging under it
+          if (hsh === 0) { g.fillStyle = '#c8b8ff'; g.fillRect(x + 10, y + 9, 1, 1); }
         } else if (T === THEMES.library) {   // a wooden gallery with a rail and turned balusters
           g.fillStyle = '#0a0604'; g.fillRect(x, y - 1, TS, 9); g.fillStyle = '#6a4228'; g.fillRect(x, y, TS, 6); g.fillStyle = '#9a6a3e'; g.fillRect(x, y, TS, 2); g.fillStyle = '#3a2416'; g.fillRect(x, y + 5, TS, 2);
           g.fillStyle = '#4a2e1c'; g.fillRect(x, y - 13, TS, 2); for (let i = 0; i < 3; i++) { g.fillRect(x + 3 + i * 8, y - 12, 2, 12); }
@@ -1069,7 +1081,7 @@
   // Drawn twice: once enlarged in the outline colour, then in colour, so it reads against any ground.
   function wyrmBody(ctx, e, t, ol) {
     const fl = e.flash > 0 && !ol;
-    const body = ol || (fl ? '#ffffff' : '#4a566e'), dark = ol || (fl ? '#ffffff' : '#343e54'), belly = ol || (fl ? '#ffffff' : '#7a86a0'), plate = ol || (fl ? '#ffffff' : '#c8d2e2');
+    const body = ol || (fl ? '#ffffff' : '#2e2a52'), dark = ol || (fl ? '#ffffff' : '#1c1a36'), belly = ol || (fl ? '#ffffff' : '#4a4280'), plate = ol || (fl ? '#ffffff' : '#9a8ae0');   // a star-eater: night-dark hide, black glass plates, and the light it has swallowed showing through
     const g = ol ? 1.6 : 0;   // outline growth
     const wave = e.state === 'charge' ? Math.sin(e.t * 0.8) * 2 : Math.sin(t * 0.05) * 1;
     const open = e.state === 'inhale' || e.state === 'breath' || e.state === 'roar';
@@ -1092,6 +1104,11 @@
       for (let i = 0; i < 5; i++) { const bx = -22 + i * 9, by = -12 + Math.sin(i * 0.9 + t * 0.08) * wave; ctx.strokeStyle = dark; ctx.lineWidth = 1; for (let k = 0; k < 2; k++) { ctx.beginPath(); ctx.arc(bx - 2 + k * 4, by - 1 + k * 3, 3, 0.2, Math.PI - 0.2); ctx.stroke(); } ctx.fillStyle = 'rgba(255,255,255,0.14)'; ctx.fillRect(bx - 4, by - 7, 5, 1); }
       ctx.fillStyle = plate; for (let i = 0; i < 3; i++) { const tx = -28 - i * 5, ty = -13 + i * 3 + wave * (0.5 + i * 0.4); ctx.beginPath(); ctx.moveTo(tx - 2, ty + 2); ctx.lineTo(tx, ty - 3); ctx.lineTo(tx + 2, ty + 2); ctx.fill(); }
       ctx.fillStyle = '#e8eef8'; for (let i = 0; i < 4; i++) ctx.fillRect(-17 + i * 10, -1, 3, 1);
+      for (let i = 0; i < 7; i++) {   // swallowed stars, glowing under the skin of its belly
+        const sx = -24 + i * 6 + Math.sin(i * 2.3) * 2, sy = -10 + Math.sin(i * 1.7 + t * 0.04) * 2, a = 0.5 + 0.5 * Math.sin(t * 0.07 + i * 1.3);
+        ctx.globalAlpha = a * 0.35; ctx.fillStyle = '#ffd27a'; ctx.fillRect(sx - 1.5, sy - 1.5, 4, 4); ctx.globalAlpha = 0.6 + a * 0.4; ctx.fillStyle = '#fff6d8'; ctx.fillRect(sx, sy, 1, 1);
+      }
+      ctx.globalAlpha = 1;
     }
     // head
     ctx.save(); ctx.translate(14, -14 + headUp); ctx.rotate(headUp * -0.03);

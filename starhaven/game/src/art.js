@@ -11,13 +11,13 @@
     wren_m: { bg: ['#3a4a6a', '#121a2a'], skin: '#f6dcc6', shade: '#e2b89c', hair: '#d8653a', hairD: '#9e3f22', eye: '#3f9c7a', style: 'pony', ears: false, cloth: '#2f8f7a', clothD: '#1f6656', scarf: '#c8a060' },
     caelum: { bg: ['#3a2a6a', '#120d2a'], skin: '#ecd5c8', shade: '#cfb0a4', hair: '#1a1530', hairD: '#0c0a1a', eye: '#a58bff', style: 'swept', ears: true, cloth: '#1c1838', clothD: '#0e0c20', trim: '#cfd6ff', circlet: true, wings: true },
     queen: { bg: ['#2a1f4a', '#07050f'], skin: '#e8e4f2', shade: '#c4bcd8', hair: '#0c0a16', hairD: '#05040a', eye: '#e8e0ff', style: 'long', ears: true, cloth: '#1a1630', clothD: '#0e0c1c', crown: true, lips: '#5a3a8a' },
-    bram: { bg: ['#5a3a1c', '#1c1008'], skin: '#d9a77f', shade: '#b8865f', hair: '#3a2a20', hairD: '#2a1c14', eye: '#5a3a22', style: 'shaved', ears: true, cloth: '#a8743a', clothD: '#6e4a22', beard: '#8a4426', scar: true, broad: true },
+    bram: { bg: ['#5a3a1c', '#1c1008'], skin: '#d9a77f', shade: '#b8865f', hair: '#3a2a20', hairD: '#2a1c14', eye: '#5a3a22', style: 'shaved', ears: true, cloth: '#3a3666', clothD: '#24224a', trim: '#c8d0f0', beard: '#8a4426', scar: true, broad: true, pauldron: true },
     nessa: { bg: ['#4a4a5a', '#16161e'], skin: '#f0d4c0', shade: '#d4b49e', hair: '#2a1a14', hairD: '#140c08', eye: '#5a6a7a', style: 'braid', ears: false, cloth: '#5a5a6a', clothD: '#3a3a48' },
     lissa: { bg: ['#4a6a3a', '#141e10'], skin: '#f6dcc6', shade: '#dcbca8', hair: '#b8864a', hairD: '#8a5a2a', eye: '#6a9a5a', style: 'long', ears: false, cloth: '#4a7a4a', clothD: '#2f5a2f', flower: true },
     rowan: { bg: ['#c8904a', '#3a2410'], skin: '#f2d8b8', shade: '#d4b490', hair: '#e8c070', hairD: '#b8903a', eye: '#4ac06a', style: 'swept', ears: true, cloth: '#b07a34', clothD: '#7a5222', trim: '#fff0c0', antlers: true },
-    mirelle: { bg: ['#6a4a34', '#1c120c'], skin: '#e8c8a8', shade: '#c8a484', hair: '#d8d4e0', hairD: '#a8a4b8', eye: '#3a2a1a', style: 'bun', ears: true, cloth: '#8a5a3a', clothD: '#6a4a34', trim: '#f4f0e0' },
+    mirelle: { bg: ['#6a4a34', '#1c120c'], skin: '#e8c8a8', shade: '#c8a484', hair: '#d8d4e0', hairD: '#a8a4b8', eye: '#3a2a1a', style: 'bun', ears: true, cloth: '#5a4a7a', clothD: '#3e345a', trim: '#f4f0e0' },
     thane: { bg: ['#5a2a3a', '#1a0c12'], skin: '#8a5a3c', shade: '#6e4630', hair: '#2a2a2a', hairD: '#9a9a9a', eye: '#3a2a1a', style: 'shaved', ears: true, cloth: '#6a2a3a', clothD: '#4a1a26', trim: '#e8c070', glasses: true },
-    iris: { bg: ['#2a5a7a', '#0c1a2a'], skin: '#f2d9c8', shade: '#dcbca8', hair: '#f4f0ff', hairD: '#c8c0e8', eye: '#8fd8ff', style: 'bun', ears: true, cloth: '#4f88c0', clothD: '#2f5a88', thread: true },
+    iris: { bg: ['#2a5a7a', '#0c1a2a'], skin: '#f2d9c8', shade: '#dcbca8', hair: '#f4f0ff', hairD: '#c8c0e8', eye: '#8fd8ff', style: 'bun', ears: true, cloth: '#3a4a9a', clothD: '#24306a', orbit: true, seer: true },
   };
 
   // variant: undefined (resting), 'talk' (mouth open) or 'blink'
@@ -35,14 +35,14 @@
       if (k === 'caelum') { for (let i = 0; i < 16; i++) R(h(i) * 48, h(i + 40) * 30, 1, 1, i % 4 ? '#cfd6ff' : '#fff6d8'); g.fillStyle = 'rgba(255,246,216,0.5)'; g.beginPath(); g.arc(38, 9, 4, 0, 6.3); g.fill(); g.fillStyle = L.bg[0]; g.beginPath(); g.arc(40, 8, 3.6, 0, 6.3); g.fill(); }
       else if (k === 'wren') { if (who === 'wren_m') { g.fillStyle = 'rgba(255,255,255,0.14)'; for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(4 + i * 13, 48); g.lineTo(10 + i * 13, 14 + h(i) * 10); g.lineTo(16 + i * 13, 48); g.fill(); } for (let i = 0; i < 10; i++) R(h(i) * 48, h(i + 9) * 40, 1, 1, '#ffffff'); } else for (let i = 0; i < 12; i++) R(h(i) * 48, h(i + 20) * 34, 1, 1, i % 2 ? '#ffd27a' : '#fff6d8'); }
       else if (k === 'bram') { const fg = g.createRadialGradient(24, 50, 2, 24, 50, 34); fg.addColorStop(0, 'rgba(255,150,70,0.6)'); fg.addColorStop(1, 'rgba(255,150,70,0)'); g.fillStyle = fg; g.fillRect(0, 0, 48, 48); for (let i = 0; i < 4; i++) { R(4 + i * 3, 4, 1, 16, 'rgba(200,210,226,0.5)'); } }
-      else if (k === 'iris') { g.strokeStyle = 'rgba(255,233,168,0.5)'; for (let i = 0; i < 3; i++) { g.beginPath(); g.moveTo(0, 8 + i * 9); g.bezierCurveTo(16, 2 + i * 12, 30, 20 + i * 4, 48, 6 + i * 10); g.stroke(); } for (let i = 0; i < 8; i++) R(h(i) * 48, h(i + 3) * 26, 1, 1, '#fff6d8'); }
+      else if (k === 'iris') { const pts = [[3, 6], [10, 3], [8, 14], [38, 4], [44, 10], [40, 18], [45, 24]]; g.strokeStyle = 'rgba(220,230,255,0.35)'; g.beginPath(); pts.slice(0, 3).forEach(([px, py], i) => i ? g.lineTo(px, py) : g.moveTo(px, py)); g.stroke(); g.beginPath(); pts.slice(3).forEach(([px, py], i) => i ? g.lineTo(px, py) : g.moveTo(px, py)); g.stroke(); for (const [px, py] of pts) R(px, py, 1, 1, '#fff6d8'); }   // the sky she reads
       else if (k === 'thane' || k === 'mirelle') { for (let y = 2; y < 34; y += 9) for (let x = 0; x < 48; x += 3) { const bh = 5 + h(x + y) * 3; g.globalAlpha = 0.45; R(x, y + 8 - bh, 2, bh, ['#7a2a3a', '#2c3d74', '#8a6a2a', '#3a5a2a'][(x + y) % 4]); } g.globalAlpha = 1; }
       else if (k === 'nessa' || k === 'lissa') { for (let x = 0; x < 48; x += 7) { g.globalAlpha = 0.25; R(x, 0, 6, 48, '#4a3020'); g.globalAlpha = 1; } if (k === 'lissa') { R(38, 6, 1, 8, '#4a7a4a'); R(36, 5, 3, 2, '#8fd16b'); R(39, 8, 3, 2, '#8fd16b'); } }
-      else if (k === 'rowan') { for (let i = 0; i < 12; i++) { g.fillStyle = i % 2 ? 'rgba(255,154,192,0.7)' : 'rgba(255,255,255,0.7)'; g.fillRect(h(i) * 48, h(i + 7) * 36, 2, 2); } }
-      else if (k === 'queen') { g.strokeStyle = 'rgba(255,74,90,0.5)'; g.lineWidth = 2; for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(i * 14, 48); g.quadraticCurveTo(i * 14 + 10, 20, i * 14 - 4, 0); g.stroke(); } g.lineWidth = 1; }
+      else if (k === 'rowan') { g.save(); g.translate(24, 10); for (let i = 0; i < 12; i++) { g.rotate(Math.PI / 6); g.fillStyle = 'rgba(255,240,200,0.14)'; g.beginPath(); g.moveTo(0, 0); g.lineTo(-3, 40); g.lineTo(3, 40); g.fill(); } g.restore(); }   // morning, rising behind him
+      else if (k === 'queen') { g.save(); g.translate(24, 18); for (let i = 0; i < 24; i++) { g.rotate(Math.PI / 12); g.fillStyle = 'rgba(200,184,255,' + (i % 2 ? 0.18 : 0.32) + ')'; g.beginPath(); g.moveTo(-1, 0); g.lineTo(0, 22 + (i % 3) * 3); g.lineTo(1, 0); g.fill(); } g.fillStyle = '#05040a'; g.beginPath(); g.arc(0, 0, 18, 0, 6.3); g.fill(); g.strokeStyle = 'rgba(224,212,255,0.8)'; g.beginPath(); g.arc(0, 0, 18, 0, 6.3); g.stroke(); g.restore(); }   // the eclipse she is named for
     }
     if (L.wings) { R(4, 34, 10, 14, '#0e0b22'); R(34, 34, 10, 14, '#0e0b22'); for (const [sx2, sy2] of [[6, 38], [10, 43], [37, 40], [41, 36], [8, 46], [39, 45]]) R(sx2, sy2, 1, 1, '#c8b8ff'); }   // his mantle of dusk, with stars in it
-    if (L.thread) { g.strokeStyle = '#ffe9a8'; g.globalAlpha = 0.8; g.beginPath(); g.moveTo(0, 40); g.bezierCurveTo(14, 24, 30, 46, 48, 30); g.stroke(); g.globalAlpha = 1; }
+    if (L.orbit) { g.strokeStyle = 'rgba(223,230,255,0.45)'; g.beginPath(); g.ellipse(24, 40, 22, 5, -0.15, 0, 6.3); g.stroke(); R(43, 37, 2, 2, '#fff6d8'); R(5, 43, 1, 1, '#cfe8ff'); }   // a small star turning round her
     // long hair behind
     if (L.style === 'long') { R(11, 10, 26, 34, L.hair); }
     if (L.style === 'pony') { R(32, 14, 6, 16, L.hair); R(34, 28, 5, 8, L.hairD); }
@@ -50,6 +50,8 @@
     const sw = L.broad ? 40 : 32, sx = 24 - sw / 2;
     R(sx, 38, sw, 10, L.cloth); R(sx, 38, 4, 10, L.clothD);
     if (L.trim) { R(18, 37, 12, 2, L.trim); R(22, 39, 4, 9, L.trim); }
+    if (L.pauldron) { R(sx, 37, 11, 5, '#7a80aa'); R(sx + sw - 11, 37, 11, 5, '#7a80aa'); R(sx, 37, 11, 1, '#d8dcf0'); R(sx + sw - 11, 37, 11, 1, '#d8dcf0'); R(23, 42, 2, 2, '#ffd27a'); R(22, 43, 4, 1, '#ffd27a'); }   // star-steel
+    if (L.seer) { for (const [px, py] of [[sx + 6, 42], [sx + 12, 45], [sx + 22, 43], [sx + 27, 46]]) R(px, py, 1, 1, '#fff6d8'); }
     if (L.scarf) { R(15, 35, 18, 4, L.scarf); R(15, 38, 4, 7, L.scarf); }
     // neck + face
     R(20, 32, 8, 7, L.shade);
@@ -77,6 +79,7 @@
     if (variant === 'blink') { R(18, 20, 4, 3, L.skin); R(26, 20, 4, 3, L.skin); R(18, 22, 4, 1, L.shade); R(26, 22, 4, 1, L.shade); }
     if (L.beard) { R(15, 25, 18, 11, L.beard); R(17, 36, 14, 3, L.beard); R(21, 28, 6, 1, '#4a1a10'); R(18, 24, 12, 2, L.beard); }
     if (L.scar) { R(27, 16, 1, 9, '#a85a4a'); }
+    if (L.seer) { R(15, 12, 18, 1, '#dfe6ff'); R(23, 10, 2, 2, '#ffffff'); }
     if (L.circlet) { R(15, 13, 18, 1, '#cfd6ff'); R(23, 11, 2, 3, '#ffffff'); R(22, 12, 4, 1, '#ffffff'); }
     if (L.crown) {
       for (let i = 0; i < 6; i++) { R(14 + i * 4, 3 + (i % 2) * 2, 2, 8 - (i % 2) * 2, '#1a1626'); R(14 + i * 4, 3 + (i % 2) * 2, 1, 2, '#e0d4ff'); }   // black glass
