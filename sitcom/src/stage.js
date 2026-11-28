@@ -32,7 +32,7 @@ const LOOKS=LE.LOOKS={
  soggy:{skin:'#88b8d8',hair:'long',hc:'#285878',top:'#3878b8',bot:'#284868',hat:'crown',hatc:'#c8b048',acc:['beard','drip']},
  todd:{skin:'#e8c0a0',hair:'buzz',hc:'#503018',top:'#58783a',bot:'#58783a',hat:'helmet',hatc:'#486830',s:.95},
  pappy:{skin:'#e0b898',hair:'bald',top:'#a0a0b0',bot:'#605850',acc:['beard'],hc:'#f0f0f0',s:.86},
- rhett:{skin:'#e8b890',hair:'spike',hc:'#8a2018',top:'#484048',bot:'#302830',acc:['scarf'],sc:'#a83028'},
+ rhett:{skin:'#e8b890',hair:'spike',hc:'#e8c040',top:'#f0ece0',bot:'#302830',acc:['cape','scarf','clip'],sc:'#7a3ab0'},
  sum:{skin:'#f0d8c8',hair:'long',hc:'#f0e0a0',top:'#f4f0e8',bot:'#f4f0e8',acc:['clip'],hat:'crown',hatc:'#e8c848',s:1.05},
  mort:{skin:'#d8b8a0',hair:'bald',top:'#287878',bot:'#287878',hat:'hood',hatc:'#38a8a0',acc:['beard','glass'],hc:'#ffffff'},
  reggie:{skin:'#c09070',hair:'long',hc:'#281828',top:'#9858c8',bot:'#382848',hat:'wide',hatc:'#281828',acc:['cape','stache'],sc:'#682898'},

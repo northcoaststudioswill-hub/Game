@@ -27,7 +27,7 @@ Every person has a new name and a new look. The voice and the jokes are the ones
 | **Vern** | Gas Guy (cut from Knockout) | "Two stars", "Would not recommend", "Air is free" | Name, look, now the Gas-N-Go clerk |
 | **Desmond** | Corbin | One question, every single time | The question ("You gonna finish that?"), the name, the look. Nothing of the real person is left |
 | **Volt** | NEXX | Content, goji wraps, hoodies, does not walk anywhere, four hundred unread | Name, look |
-| **Kael Brennick** | Kael Brennick (Sootborn) | Narrates everything, counts everything, "I'm early. You're high.", "Somebody has to fix the valves." | Nothing but the setting: he is the grim hero of a tragic RPG living in a sitcom. Was the guest "Rhett"; now a recurring regular under his own name. Replaced Linda the lake monster (Bessie), who was cut along with her two plots |
+| **Kael Brennick** | Kael Brennick (Sootborn) | Narrates everything, counts everything, "I'm early. You're high.", "Somebody has to fix the valves." | He lives in town as the clerk "Edric Sorrel" (his bought name from Sootborn), gilded, with a cape; he counts the Mayor's votes, and the clerk voice keeps slipping into the narrator. Everybody knows. Was the guest "Rhett"; now a recurring regular under his own name. Replaced Linda the lake monster (Bessie), who was cut along with her two plots |
 
 ### Guest stars (each has a scene of their own, and crashes act three)
 
