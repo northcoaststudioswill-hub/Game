@@ -40,7 +40,12 @@
     SC.on('letterbox', on => { $('bars').classList.toggle('on', !!on); $('hud').classList.toggle('cine', !!on); });
     SC.on('nometer', () => { const b = $('mBar'); b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); });
     SC.on('path', id => { const p = SC.PATHS[id]; document.documentElement.style.setProperty('--path', p.css); document.documentElement.style.setProperty('--hot', p.cssHot); $('whoPic').src = U.pic('hero', 'neutral'); });
-    U.resize();
+    SC.on('device', () => U.hints());
+    SC.on('pad', (on, gp) => {
+      if (on) { U.toast('CONTROLLER CONNECTED. PRESS ANY BUTTON TO USE IT.', 3); return; }
+      U.toast('CONTROLLER DISCONNECTED.', 3); if (SC.state === 'play' && !U.blocking()) U.pause();
+    });
+    U.resize(); U.hints();
   };
   U.resize = function () {
     const c = $('lines'), w = c.width = Math.round(window.innerWidth / 2), h = c.height = Math.round(window.innerHeight / 2), g = c.getContext('2d'), rnd = SC.seeded(5);
@@ -63,13 +68,13 @@
     if (l.choices) {
       d.choosing = true; d.full = true; $('dlgTx').innerHTML = fmt(l.text);
       l.choices.forEach((c, k) => { const ok = !c.when || c.when(), b = document.createElement('div'); b.className = 'ch' + (ok ? '' : ' off'); b.innerHTML = '<kbd>' + (k + 1) + '</kbd>' + fmt(c.label); b.dataset.k = k; ch.appendChild(b); });
-      ch.classList.remove('hide');
+      ch.classList.remove('hide'); U.focKey = null; if (SC.input.device !== 'touch') refocus();
     }
   }
   /* a reply picked in a conversation: its own lines go in next, then the talk carries on */
   U.pick = function (k) {
     const d = U.dlg; if (!d || !d.choosing) return false; const c = d.lines[d.i].choices[k]; if (!c || (c.when && !c.when())) { SC.audio.sfx('deny'); return false; }
-    d.choosing = false; $('dlgCh').classList.add('hide'); SC.audio.sfx('ui'); if (c.fn) c.fn();
+    d.choosing = false; $('dlgCh').classList.add('hide'); setFocus(null); SC.audio.sfx('ui'); if (c.fn) c.fn();
     const add = typeof c.lines === 'function' ? c.lines() : (c.lines || []);
     d.lines.splice(d.i + 1, 0, ...add); nextLine(); return true;
   };
@@ -79,10 +84,56 @@
     const d = U.dlg; if (!d || d.choosing) return;
     if (!d.full) { d.full = true; $('dlgTx').innerHTML = fmt(d.lines[d.i].text); } else { SC.audio.sfx('ui'); nextLine(); }
   };
+  /* ---------- a cursor for people without a pointer: every menu, every reply, the case board ---------- */
+  const focusables = () => U.menuOpen ? Array.from(document.querySelectorAll('#menu [data-go]')).filter(e => !e.classList.contains('off') && !e.classList.contains('no') && e.getBoundingClientRect().width > 0)
+    : (U.dlg && U.dlg.choosing) ? Array.from(document.querySelectorAll('#dlgCh .ch')).filter(e => !e.classList.contains('off')) : [];
+  const fkey = e => e.dataset.go !== undefined ? 'g:' + e.dataset.go : 'k:' + e.dataset.k;
+  function setFocus(el, quiet) {
+    document.querySelectorAll('.foc').forEach(e => e.classList.remove('foc')); U.focEl = el || null; if (!el) return;
+    el.classList.add('foc'); U.focKey = fkey(el); if (el.scrollIntoView) { try { el.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (e) { /* old browser */ } }
+    if (!quiet) SC.audio.sfx('blip');
+  }
+  /* put the cursor back where it was after a menu redraws itself, or on the main button of a new one */
+  function refocus() {
+    const L = focusables(); if (!L.length) { U.focEl = null; return; }
+    setFocus(L.find(e => fkey(e) === U.focKey) || L.find(e => e.classList.contains('cd')) || L.find(e => e.classList.contains('y') && !e.classList.contains('choice')) || L[0], true);
+  }
+  U.nav = function (dx, dy) {
+    const L = focusables(); if (!L.length) return;
+    const cur = U.focEl && L.indexOf(U.focEl) >= 0 ? U.focEl : null; if (!cur) { setFocus(L[0]); return; }
+    const a = cur.getBoundingClientRect(), ax = a.left + a.width / 2, ay = a.top + a.height / 2; let best = null, bs = 1e9;
+    for (const e of L) { if (e === cur) continue; const r = e.getBoundingClientRect(), ex = r.left + r.width / 2 - ax, ey = r.top + r.height / 2 - ay, along = ex * dx + ey * dy, across = Math.abs(ex * dy) + Math.abs(ey * dx);
+      if (along < 4) continue; const sc = along + across * 2.4; if (sc < bs) { bs = sc; best = e; } }
+    if (best) setFocus(best);
+  };
+  U.confirm = function () {
+    if (U.menuOpen) { const el = U.focEl && document.body.contains(U.focEl) ? U.focEl : null; if (!el) { refocus(); return; } SC.audio.sfx('ui'); const fn = U.menuFns && U.menuFns[el.dataset.go]; if (fn) fn(el); return; }
+    if (U.dlg && U.dlg.choosing) { if (U.focEl && document.body.contains(U.focEl)) U.pick(+U.focEl.dataset.k); else refocus(); return; }
+    U.tap();
+  };
+  /* the way out of whatever is open: its BACK, CLOSE, RESUME or GO ON */
+  U.back = function () {
+    if (U.menuOpen && U.menuFns) { const k = ['x', 'b', 'r'].find(q => U.menuFns[q] && document.querySelector('#menu [data-go="' + q + '"]')); if (k && !U.noBack) { SC.audio.sfx('ui'); U.menuFns[k](); } return; }
+    if (U.dlg && !U.dlg.choosing) U.tap(); else if (U.pg) U.tap();
+  };
   U.key = function (a) {
     if (a === 'pause') { if (U.paused) { closeMenu(); U.paused = false; } else if (!U.blocking() && SC.state === 'play') U.pause(); return true; }
     if (U.blocking()) { if (a === 'interact' || a === 'attack' || a === 'dodge' || a === 'any') U.tap(); return true; }
+    if (a === 'board') { if (SC.state === 'play' && SC.player.control && !SC.combat.active && $('caseBtn').getBoundingClientRect().width) SC.story.openBoard(); return true; }
+    if (a === 'map') { if (SC.state === 'play' && SC.player.control && !SC.combat.active) { U.map(SC.story.mapData(), () => {}); U.freeze = true; } return true; }
     return false;
+  };
+  /* the words on the page follow whatever is in the player's hands */
+  U.hints = function () {
+    const I = SC.input, t = I.device === 'touch', sm = a => t ? '' : '<small>' + (I.device === 'keys' && a === 'attack' ? 'J / CLICK' : I.name(a)) + '</small>';
+    $('bL').firstElementChild.innerHTML = 'LOCK' + sm('lock'); $('bD').firstElementChild.innerHTML = 'DODGE' + sm('dodge'); $('bA').firstElementChild.innerHTML = 'ATTACK' + sm('attack');
+    lastPrompt = null; if (U.coachNow) U.coach(U.coachNow);
+    const go = document.querySelector('#page .go'); if (go) go.innerHTML = (t ? 'TAP' : I.name('confirm')) + ' &#9654;';
+    const cb = $('caseBtn'); if (cb) cb.innerHTML = 'CASE' + (t ? '' : '<small>' + I.name('board') + '</small>');
+    const ph = document.querySelector('#menu .padhint'); if (ph) ph.innerHTML = padHint(!!ph.dataset.back);
+    if (I.device === 'touch') setFocus(null); else if (U.blocking() && !U.focEl) refocus();
+    // browsers will not start sound for a controller alone: say so once, rather than leave a player wondering
+    if (I.device === 'pad' && !U.toldSound && SC.audio.ctx && SC.audio.ctx.state !== 'running') { U.toldSound = true; U.toast('NO SOUND YET: BROWSERS ONLY START IT AFTER A *CLICK*, A *TAP* OR A *KEY*.', 5); }
   };
 
   /* ---------- the radio: Nell talks while you keep moving; nothing to tap ---------- */
@@ -97,13 +148,14 @@
     U.rad = { t: 1.6 + plain(l.text).length * 0.05 };
   }
   U.radioBusy = () => !!U.rad || radioQ.length > 0;
+  U.radioStop = function () { radioQ.length = 0; U.rad = null; $('radio').classList.remove('on'); };
   /* a one-liner in a speech balloon over Dez's head */
   const barkQ = [];
   U.bark = function (text, dur, who) { const el = $('bark'); el.innerHTML = fmt(text); el.classList.add('on'); el.classList.toggle('foe', !!who); U.barkT = dur || 2.4; U.barkWho = who || null; SC.emit('bark', who || null); };
   U.barks = function (list) { list.forEach(b => barkQ.push(b)); if (!(U.barkT > 0)) { const b = barkQ.shift(); U.bark(b.text, b.dur, b.who); } };
   /* a chapter title, across the middle of the page for a moment */
   U.chapter = function (n, title) {
-    const el = $('chapter'); el.innerHTML = '<small>CHAPTER ' + n + '</small>' + title; el.classList.remove('on'); void el.offsetWidth; el.classList.add('on'); SC.audio.sfx('page');
+    const el = $('chapter'); el.innerHTML = '<small>' + (n ? 'CHAPTER ' + n : 'BEFORE') + '</small>' + title; el.classList.remove('on'); void el.offsetWidth; el.classList.add('on'); SC.audio.sfx('page'); SC.audio.sting('chapter');
   };
 
   U.place = function (name) { const el = $('placeCap'); el.textContent = name; el.classList.remove('on'); void el.offsetWidth; el.classList.add('on'); };
@@ -144,7 +196,7 @@
 
   /* ---------- the case board: pin two clues together and see if they make sense ---------- */
   U.board = function (o) {
-    let pick = null, note = o.note || 'TAP TWO CLUES THAT BELONG TOGETHER.';
+    let pick = null, note = o.note || 'PICK TWO CLUES THAT BELONG TOGETHER.';
     const draw = () => {
       let cards = '';
       o.cards.forEach(c => { cards += '<div class="cd' + (c.have ? '' : ' no') + (pick === c.id ? ' sel' : '') + '" data-go="c_' + c.id + '" data-id="' + c.id + '">' +
@@ -155,7 +207,7 @@
       o.cards.forEach(c => { go['c_' + c.id] = () => {
         if (!c.have) { SC.audio.sfx('deny'); return; }
         if (!pick || pick === c.id) { pick = pick === c.id ? null : c.id; draw(); return; }
-        const r = o.tryPair(pick, c.id); note = r.text; pick = null; SC.audio.sfx(r.ok ? 'clue' : 'deny'); draw();
+        const r = o.tryPair(pick, c.id); note = r.text; pick = null; SC.audio.sfx(r.ok ? 'clue' : 'deny'); if (r.ok) SC.audio.sting('deduce'); draw();
         if (!r.ok) { const b = document.querySelector('.board .cork'); b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); }
       }; });
       openMenu('<div class="board"><div class="cork"><svg class="str"></svg>' + cards + '</div><div class="side"><h3>CASE: CALLOWAY, D.</h3><ul>' + deds + '</ul>' +
@@ -182,7 +234,7 @@
       d.innerHTML = (p.cap ? '<div class="cp' + (p.capCls ? ' ' + p.capCls : '') + '">' + fmt(p.cap) + '</div>' : '') + (p.cap2 ? '<div class="cp b' + (p.cap2Cls ? ' ' + p.cap2Cls : '') + '">' + fmt(p.cap2) + '</div>' : '') + (p.fx ? '<div class="fx">' + p.fx + '</div>' : '');
       el.appendChild(d);
     });
-    const go = document.createElement('div'); go.className = 'go'; go.innerHTML = 'TAP &#9654;'; el.appendChild(go);
+    const go = document.createElement('div'); go.className = 'go'; go.innerHTML = (SC.input.device === 'touch' ? 'TAP' : SC.input.name('confirm')) + ' &#9654;'; el.appendChild(go);
     $('radio').classList.add('mute'); $('bark').classList.add('mute');
     el.classList.remove('hide'); U.pg = { n: 0, def, done, t: performance.now() }; U.freeze = true; pageNext(true);
   };
@@ -193,8 +245,12 @@
   }
 
   /* ---------- menus ---------- */
-  function openMenu(html, fns, clear) { $('toast').classList.remove('on'); $('placeCap').classList.remove('on'); $('radio').classList.add('mute'); $('bark').classList.add('mute'); const m = $('menu'); m.innerHTML = html; m.classList.remove('hide'); m.classList.toggle('clear', !!clear); U.menuOpen = true; U.menuFns = fns; }
-  function closeMenu() { $('menu').classList.add('hide'); U.menuOpen = false; U.menuFns = null; U.freeze = false; SC.input.reset(); }
+  const padHint = back => { const I = SC.input; return (I.device === 'pad' ? 'D-PAD OR STICK' : 'ARROWS') + ': MOVE &nbsp; ' + I.glyph('confirm') + ' CHOOSE' + (back ? ' &nbsp; ' + I.glyph('back') + ' BACK' : ''); };
+  function openMenu(html, fns, clear) { $('toast').classList.remove('on'); $('placeCap').classList.remove('on'); $('radio').classList.add('mute'); $('bark').classList.add('mute'); const m = $('menu'); m.innerHTML = html; m.classList.remove('hide'); m.classList.toggle('clear', !!clear); U.menuOpen = true; U.menuFns = fns;
+    const I = SC.input, hasBack = ['x', 'b', 'r'].some(q => fns && fns[q] && m.querySelector('[data-go="' + q + '"]'));
+    m.insertAdjacentHTML('beforeend', '<div class="padhint"' + (hasBack ? ' data-back="1"' : '') + '>' + padHint(hasBack) + '</div>');
+    if (I.device !== 'touch') refocus(); }
+  function closeMenu() { $('menu').classList.add('hide'); U.menuOpen = false; U.menuFns = null; U.freeze = false; U.focEl = null; U.focKey = null; SC.input.reset(); }
   U.closeMenu = closeMenu;
   U.title = function (hasSave, onNew, onCont) {
     const draw = () => openMenu('<div style="text-align:center"><div class="tag">ISSUE #1 &middot; DEAD ON ARRIVAL</div><div class="logo"><span>SECOND</span>CHANCE</div>' +
@@ -216,14 +272,14 @@
   };
   /* how to play: the controls and the page furniture, one panel each */
   U.howto = function (back) {
-    const t = SC.input.touch, k = (a, b) => '<kbd>' + (t ? a : b) + '</kbd>';
+    const I = SC.input, t = I.device === 'touch', pad = I.device === 'pad', k = (a, b, act) => pad && act ? I.glyph(act) : '<kbd>' + (t ? a : b) + '</kbd>';
     const pn = (title, keys, text) => '<div class="hp"><h4>' + title + '</h4><div class="keys">' + keys + '</div><p>' + text + '</p></div>';
     openMenu('<div class="card howto"><h2>HOW TO PLAY</h2><div class="grid">' +
-      pn('MOVE AND LOOK', k('LEFT THUMB', 'W A S D') + k('DRAG RIGHT SIDE', 'MOUSE / ARROWS'), 'The camera follows from behind. Leave it alone and it swings back behind you.') +
-      pn('FIGHT', k('ATTACK', 'J / CLICK'), 'Tap three times for a combo. Some upgrades add a fourth hit. A Hollow on the ground can be grabbed and thrown.') +
-      pn('DODGE', k('DODGE', 'SPACE'), 'Roll out of the way. Dodge just as a blow lands and time slows: attack then to counter.') +
-      pn('YOUR POWER', k('POWER', 'L / Q'), 'Ember, Shade or Tether. Uses a third of the bar under your health. Fighting fills it.') +
-      pn('INTERACT', k('LOOK / TALK', 'E'), 'Look at a <b>?</b>, talk, climb a ladder, open things. When a big one is staggered it says FINISH.') +
+      pn('MOVE AND LOOK', k('LEFT THUMB', 'W A S D', 'move') + k('DRAG RIGHT SIDE', 'MOUSE / ARROWS', 'look'), 'The camera follows from behind. Leave it alone and it swings back behind you.') +
+      pn('FIGHT', k('ATTACK', 'J / CLICK', 'attack') + (pad ? I.glyph('lock') : ''), 'Keep ' + (pad ? 'pressing' : 'tapping') + ': jab, cross, hook, kick. Attack out of a run for a flying knee, out of a dodge for a rising elbow. A Hollow on the ground can be grabbed and thrown.') +
+      pn('DODGE', k('DODGE', 'SPACE', 'dodge'), 'Roll out of the way. Dodge just as a blow lands and time slows: attack then to counter.') +
+      pn('YOUR POWER', k('POWER', 'L / Q', 'power'), 'Ember, Shade or Tether. Uses a third of the bar under your health. Fighting fills it.') +
+      pn('INTERACT', k('LOOK / TALK', 'E', 'interact'), 'Look at a <b>?</b>, talk, climb a ladder, open things. When a big one is staggered it says FINISH.') +
       pn('THE TOP OF THE PAGE', '<span class="mini red">HEALTH</span><span class="mini org">POWER</span><span class="mini yel">2ND CHANCE</span>', 'Go down once and you get back up. A glowing mark on the ground (a crossing) saves, heals and gives it back.') +
       pn('WHERE TO GO', '<span class="mini yel">OBJECTIVE</span><span class="mini dia">&#9670;</span>', 'Top right says what to do next. The yellow diamond on screen points to it. The map is in the pause menu.') +
       pn('THE CASE', '<span class="mini brn">CASE</span><span class="mini yel">SCRIP</span>', 'Clues go on the case board: pin two that fit. Scrip buys upgrades from Mr. Tally at the crossings.') +
@@ -235,9 +291,10 @@
   U.coach = function (c) {
     const el = $('coach'); document.querySelectorAll('.btn.coach,#stick.coach').forEach(b => b.classList.remove('coach')); $('dragHint').classList.remove('on');
     if (!c) { el.classList.remove('on'); U.coachNow = null; return; }
-    U.coachNow = c; el.innerHTML = (c.n ? '<small>' + c.n + '</small>' : '') + fmt(SC.input.touch ? c.touch : c.keys); el.classList.add('on');
-    if (SC.input.touch && c.btn) { const b = $(c.btn); if (b) b.classList.add('coach'); }
-    if (c.drag && SC.input.touch) $('dragHint').classList.add('on');
+    const I = SC.input, dev = I.device, raw = dev === 'touch' ? c.touch : dev === 'pad' && c.pad ? c.pad : c.keys;
+    U.coachNow = c; el.innerHTML = (c.n ? '<small>' + c.n + '</small>' : '') + fmt(raw.replace(/\{(\w+)\}/g, (m, a) => I.name(a))); el.classList.add('on');
+    if (c.btn) { const b = $(c.btn); if (b) b.classList.add('coach'); }
+    if (c.drag && dev === 'touch') $('dragHint').classList.add('on');
   };
   /* a caption pointing at a piece of the page, the first time it matters */
   const calloutQ = [];
@@ -259,18 +316,22 @@
     openMenu(h, fns); U.freeze = true;
     document.querySelectorAll('#paths canvas').forEach(c => SC.drawSigil(c.getContext('2d'), c.dataset.s, 160, false));
   };
-  const CONTROLS = '<table><tr><td>MOVE</td><td>Left thumb &middot; WASD &middot; left stick</td></tr><tr><td>CAMERA</td><td>Drag right side &middot; mouse drag &middot; arrows &middot; right stick</td></tr>' +
-    '<tr><td>ATTACK</td><td>Button &middot; J or click &middot; pad X. Three hits make a combo.</td></tr><tr><td>DODGE</td><td>Button &middot; Space &middot; pad B. Dodge late and time slows.</td></tr>' +
-    '<tr><td>POWER</td><td>Button &middot; L or Q &middot; pad Y. Costs a third of the bar.</td></tr><tr><td>INTERACT</td><td>Button &middot; E &middot; pad A. Look, open, finish.</td></tr><tr><td>LOCK-ON</td><td>Button &middot; Tab &middot; pad RB</td></tr></table>';
+  /* the controls, for whatever is in the player's hands */
+  const controls = () => { const I = SC.input, g = a => I.device === 'touch' ? '<b>' + I.name(a) + '</b>' : I.glyph(a), r = (n, a, t) => '<tr><td>' + n + '</td><td>' + a + (t ? ' ' + t : '') + '</td></tr>';
+    return '<table class="ctl">' + r('MOVE', g('move')) + r('CAMERA', g('look') + (I.device === 'keys' ? ' <kbd>ARROWS</kbd>' : I.device === 'pad' ? ' <kbd class="gp gp-w">L3</kbd> behind you' : '')) +
+      r('ATTACK', g('attack'), 'Jab, cross, hook, kick.') + r('DODGE', g('dodge'), 'Dodge late and time slows.') + r('POWER', g('power'), 'Costs a third of the bar.') +
+      r('INTERACT', g('interact'), 'Look, talk, climb, finish.') + r('LOCK-ON', g('lock') + (I.device === 'pad' ? ' <kbd class="gp gp-w">D-PAD</kbd> next' : '')) + (I.device === 'touch' ? '' : r('CASE / MAP', g('board') + ' ' + g('map'))) + '</table>'; };
   U.pause = function () {
     U.paused = true; U.freeze = true;
     const F = SC.flags, S = SC.story, found = S.IOUS ? S.IOUS.filter((q, j) => F['iou_' + j]).length : 0;
     const side = F.ruth_done ? "RUTH'S LOCKET: RETURNED" : F.locket ? "RUTH'S LOCKET: TAKE IT BACK TO HER ROOF" : F.ruth_met ? "RUTH'S LOCKET: PIER 9, ON THE CONTAINERS" : '';
     const keep = () => { SC.settings.sound = SC.audio.on; SC.settings.sens = SC.input.sens; SC.settings.quality = U.userQuality ? G.quality : 0; SC.saveSettings(); draw(); U.freeze = true; };
-    const draw = () => openMenu('<div class="card split"><h2>PAUSED</h2><div>' + CONTROLS +
+    const draw = () => openMenu('<div class="card split"><h2>PAUSED</h2><div>' + controls() +
       '<p class="sub">IOUS FOUND ' + found + '/' + (S.IOUS ? S.IOUS.length : 10) + ' &middot; SCRIP ' + SC.player.scrip + (side ? '<br>SIDE: ' + side : '') + '</p></div>' +
-      '<div><div class="mbtn y" data-go="r">RESUME</div><div class="mbtn s" data-go="m">MAP</div><div class="mbtn s" data-go="h">HOW TO PLAY</div><div class="mbtn s" data-go="tp">TIPS: ' + (SC.settings.tips !== false ? 'ON' : 'OFF') + '</div><div class="mbtn s" data-go="b">CASE BOARD</div><div class="mbtn s" data-go="d">CHALLENGE: ' + SC.diff().name + '</div><div class="mbtn s" data-go="q">PICTURE: ' + (G.quality >= 1 ? 'SHARP' : 'FAST') + '</div><div class="mbtn s" data-go="s">SOUND: ' + (SC.audio.on ? 'ON' : 'OFF') + '</div>' +
-      '<div class="mbtn s" data-go="v">CAMERA SPEED: ' + (SC.input.sens === 1 ? 'NORMAL' : SC.input.sens > 1 ? 'FAST' : 'SLOW') + '</div><div class="mbtn s" data-go="c">BACK TO LAST CROSSING</div></div></div>', {
+      '<div><div class="mbtn y wide" data-go="r">RESUME</div><div class="opts"><div class="mbtn s" data-go="m">MAP</div><div class="mbtn s" data-go="b">CASE BOARD</div><div class="mbtn s" data-go="h">HOW TO PLAY</div><div class="mbtn s" data-go="tp">TIPS: ' + (SC.settings.tips !== false ? 'ON' : 'OFF') + '</div><div class="mbtn s" data-go="d">CHALLENGE: ' + SC.diff().name + '</div><div class="mbtn s" data-go="q">PICTURE: ' + (G.quality >= 1 ? 'SHARP' : 'FAST') + '</div><div class="mbtn s" data-go="s">SOUND: ' + (SC.audio.on ? 'ON' : 'OFF') + '</div>' +
+      '<div class="mbtn s" data-go="v">CAMERA: ' + (SC.input.sens === 1 ? 'NORMAL' : SC.input.sens > 1 ? 'FAST' : 'SLOW') + '</div><div class="mbtn s" data-go="iy">LOOK UP/DOWN: ' + (SC.settings.invY ? 'FLIPPED' : 'NORMAL') + '</div><div class="mbtn s" data-go="rb">RUMBLE: ' + (SC.settings.rumble !== false ? 'ON' : 'OFF') + '</div></div>' + (S.pro ? '<div class="mbtn s wide" data-go="sk" style="margin-top:8px">SKIP THE OPENING</div>' : '<div class="mbtn s wide" data-go="c" style="margin-top:8px">BACK TO LAST CROSSING</div>') + '</div></div>', {
+      sk: () => { closeMenu(); U.paused = false; S.skipOpening(); },
+      iy: () => { SC.settings.invY = !SC.settings.invY; keep(); }, rb: () => { SC.settings.rumble = SC.settings.rumble === false; keep(); if (SC.settings.rumble !== false) SC.input.rumble(0.6, 0.8, 180); },
       r: () => { closeMenu(); U.paused = false; }, q: () => { G.setQuality(G.quality >= 1 ? 0.5 : 1); U.userQuality = true; keep(); }, s: () => { SC.audio.toggle(); keep(); },
       b: () => { closeMenu(); U.paused = false; SC.story.openBoard(); },
       m: () => { U.map(SC.story.mapData(), () => { draw(); U.freeze = true; }); },
@@ -334,12 +395,12 @@
     $('hpFill').style.transform = $('hpLag').style.transform = 'scaleX(' + Math.max(0, p.hp / p.maxHp()) + ')';
     $('hpBar').style.width = 'calc(clamp(120px,30vw,250px) * ' + (p.maxHp() / T.hp) + ')';
     $('mFill').style.transform = 'scaleX(' + (p.meter / T.meter) + ')';
-    $('tagCh').classList.toggle('used', p.chance <= 0);
+    $('tagCh').classList.toggle('used', p.chance <= 0); $('tagCh').classList.toggle('hide', !SC.flags.intro);
     const path = p.path ? SC.PATHS[p.path] : null, ready = path && p.meter >= p.cost();
     $('tagPw').classList.toggle('hide', !path); if (path) $('tagPw').textContent = path.power + (p.rank > 1 ? ' II' : '');
     $('tagEc').classList.toggle('hide', !p.echoes); if (p.echoes) $('tagEc').textContent = 'CLUES ' + p.echoes + '/' + SC.story.CLUES;
     if (U._sc !== p.scrip) { const el = $('tagSc'); el.classList.toggle('hide', !p.scrip); el.textContent = 'SCRIP ' + p.scrip; if (U._sc !== undefined && p.scrip > U._sc) { el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); } U._sc = p.scrip; }
-    $('bP').classList.toggle('low', !ready); $('bPl').innerHTML = (path ? path.btn : 'POWER') + (SC.input.touch ? '' : '<small>L</small>');
+    $('bP').classList.toggle('low', !ready); $('bPl').innerHTML = (path ? path.btn : 'POWER') + (SC.input.device === 'touch' ? '' : '<small>' + SC.input.name('power') + '</small>');
     $('bPf').style.transform = 'scaleY(' + (path ? 1 - Math.min(1, p.meter / p.cost()) : 1) + ')';
     $('bL').classList.toggle('on', !!SC.cam.lock);
     if (U.bossE) { const k = Math.max(0, U.bossE.hp / U.bossE.maxHp); $('bossFill').style.transform = $('bossLag').style.transform = 'scaleX(' + k + ')'; }
@@ -352,8 +413,8 @@
       else if (!SC.combat.active) { const it = SC.world.nearestInteract(p.pos); if (it) label = it.label; }
     }
     if (label !== lastPrompt) {
-      lastPrompt = label; $('bIl').innerHTML = (label || 'LOOK').replace(' ', '<br>'); $('bI').classList.toggle('hot', hot || !!label);
-      $('prompt').classList.toggle('hide', !label); if (label) $('prompt').innerHTML = (SC.input.touch ? '' : '<kbd>E</kbd>') + label;
+      lastPrompt = label; $('bIl').innerHTML = (label || 'LOOK').replace(' ', '<br>') + (SC.input.device === 'touch' ? '' : '<small>' + SC.input.name(p.state === 'grab' ? 'attack' : 'interact') + '</small>'); $('bI').classList.toggle('hot', hot || !!label);
+      $('prompt').classList.toggle('hide', !label); if (label) $('prompt').innerHTML = SC.input.glyph(p.state === 'grab' ? 'attack' : 'interact') + label;
     }
     // objective marker
     const g = SC.story.goal, el = $('goal');

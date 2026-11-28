@@ -1,5 +1,67 @@
 # Second Chance: changelog
 
+## v0.9.0 (Nov 28 2026): the opening, a controller in your hands, a camera that stays outside
+
+**The opening, rebuilt**
+- A first page that says who you are: Dez Calloway, courier, a satchel picked up at the Lethe at 11:40, Nell on the
+  night desk, a bike that goes out from under him at 11:45.
+- Then you play the last two minutes of his life. Up off Ferry Street with Hollows closing from both ends, into
+  the only alley, with Nell in your ear working out too late that it is a dead end. It teaches moving and looking.
+- The shooting is staged in the alley: a black shape steps out at the far wall, an arm comes up, three shots,
+  counted. He never sees the face. The shape takes the satchel.
+- The death page is reshot from the ground, under the NO WAY OUT sign. The wake happens where he fell.
+- The crossing mark and the second-chance tag stay hidden until he has them. The alley echo's ghost carries the
+  satchel. Skip the opening from the pause menu.
+
+**Controller: a full pass, played start to finish on a simulated pad**
+- Before this, a controller (or a keyboard alone) could not start the game: no menu took anything but a tap or a
+  click. Now every menu, reply, the path card, Tally's shop, the case board and the map take the d-pad or stick,
+  with a cursor you can see. Bottom button chooses, right button goes back. Arrows, Enter and Esc do the same.
+- The game notices what is in your hands (touch, keys or pad) the moment you use it, and every prompt, coaching
+  line, the how-to page, the pause screen's control list and the on-screen buttons change to match. Xbox,
+  PlayStation and Nintendo button names, picked from the controller's own id.
+- Sticks: a round dead zone, a curve on the camera stick, the camera speed setting now applies, and up/down can
+  be flipped.
+- More on the pad: left trigger dodges, right trigger attacks, View opens the case board, d-pad up the map, click
+  the left stick to bring the camera behind you. Locked on, flick the right stick or use the d-pad for the next one.
+- Rumble for hits given and taken, finishers, a second chance, hard landings. It can be turned off.
+- A message when a controller connects; the game pauses if it drops out.
+- A stick still pushed over from walking no longer drags a menu cursor around when a conversation opens.
+- Browsers will not start sound from a controller alone. The game now says so once, so nobody sits in silence
+  wondering.
+- Push the stick gently and he walks.
+
+**The camera stays out of the walls**
+- Rebuilt how it handles walls: it feels along five lines the size of the picture's edges, rides up a wall or steps
+  aside when boxed in, and is walked back out if anything still puts it in one. Staged shots get the same check.
+- Measured: standing Dez at 103 places and swinging the camera right round at three heights, the lens was inside
+  something solid in 144 frames out of 25,956 before, and in none after; close enough to cut the picture in
+  1,350 before and 101 after.
+
+**Fighting**
+- The string is four hits now: jab, cross, a hook to the body, the kick. PAST DUE still adds the leap.
+- Attack out of a full run for a flying knee. Attack coming out of a dodge for a rising elbow that lifts them.
+- Hollows fold round a body blow, fall on their faces when hit from behind, and go up in the air off the elbow.
+- A Hollow sometimes swings twice (never on Story). A Bruiser with room to run puts its head down and charges.
+- While they wait their turn they claw the air, turn the knife over, slap the pipe into a palm.
+- Dez kicks back up onto his feet. He stands to talk and to read a wall, and only kneels for things on the ground.
+
+**Sound**
+- A short room on everything, so a punch in an alley sounds like it happened in one. Sounds are placed left and
+  right of the camera and fade with distance.
+- Rain that never stops and the hum of a city, both muffled indoors. Sirens, a ship's horn, a train, a drip.
+- Feet sound different on wet street, boards, metal, gravel and the warehouse floor.
+- A separate sound for each kind of blow, never quite the same twice. Breath on an effort, a grunt on a hit, the
+  Hollows moaning through their masks.
+- A score in D minor that changes with what is happening: a walking bass and brushes on the street, a kit and a
+  riff in a fight, more of both for Voss, a pulse and a held string in the opening chase, a trio in the bar. Short
+  phrases for a chapter card, a deduction and a death.
+
+**For checking the work**
+- `PAD=1 node tests/playthrough.js` plays the whole slice through a simulated controller and fails if the cursor
+  cannot reach anything. `tests/steps_cam.js` is the camera stress test. `tests/steps_audio.js` renders every
+  sound and every kind of music offline and checks for silence, clipping and bad numbers.
+
 ## v0.8.0 (Nov 28 2026): a body that moves
 
 **One new skeleton for everybody**

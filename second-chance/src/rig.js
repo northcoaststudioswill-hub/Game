@@ -445,6 +445,15 @@
       add('elL', tbox(0.115, 0.03, 0.115), gm, 0, -0.07, 0, 0); add('elL', tbox(0.11, 0.03, 0.11), gm, 0, -0.16, 0, 0);
       add('chest', tbox(0.05, 0.05, 0.02), gm, 0.09, 0.16, 0.146, 0).rotation.z = 0.785;
     }
+    if (kind === 'hero') {
+      // the Parish satchel: across the chest, on the left hip. He only has it for the first four minutes.
+      const lm = G.toon({ color: 0x6a4424, rim: 1 }), sm2 = G.toon({ color: 0x3a2412, rim: 1 }); model.mats.push(lm, sm2);
+      const bag = add('spine', tbox(0.1, 0.24, 0.3, 1, 0.92), lm, 0.21, -0.12, -0.03, 0.02), flap = add('spine', tbox(0.11, 0.1, 0.31), sm2, 0.212, -0.04, -0.03, 0.012);
+      const strap = add('chest', tbox(0.045, 0.62, 0.02), sm2, -0.01, 0.08, 0.15, 0.008); strap.rotation.z = -0.62;
+      const strapB = add('chest', tbox(0.045, 0.62, 0.02), sm2, -0.01, 0.08, -0.15, 0.008); strapB.rotation.z = -0.62;
+      model.satchel = [bag, flap, strap, strapB]; model.satchel.forEach(o => { o.visible = false; });
+      model.setSatchel = on => model.satchel.forEach(o => { o.visible = !!on; });
+    }
     const steel = G.toon({ color: 0xd9dde6 }), dark = G.toon({ color: 0x23232e });
     if (sp.weapon === 'knife') { add('haR', tbox(0.025, 0.3, 0.07, 1, 0.2), steel, 0, -0.25, 0.02, 0.014); model.mats.push(steel); }
     if (sp.weapon === 'pipe') { add('haR', limb(0.035, 0.035, 0.9), steel, 0, -0.42, 0, 0.016); add('haR', limb(0.06, 0.06, 0.12), dark, 0, -0.84, 0, 0.016); model.mats.push(steel, dark); }
@@ -643,14 +652,29 @@
   const A2s = { hips: [0, -0.75, 0], spine: [0.2, -0.3, 0], chest: [0.12, -0.5, 0], head: [-0.05, 1.2, 0], shL: [-1.45, -0.7, 0.35], elL: [-0.85, 0, 0], shR: [0.3, 0, -0.4], elR: [-2.0, 0, 0], thL: [-0.6, 0, 0.1], shnL: [0.7, 0, 0], thR: [0.5, 0, -0.14], shnR: [0.3, 0, 0], ftR: [-0.4, 0, 0], tailB: [0.5, 0, 0], sc1: [-0.4, 0.5, 0], y: -0.15 };
   const A3w = { hips: [0, -0.5, 0], spine: [0.35, 0, 0], chest: [0.1, -0.2, 0], head: [-0.2, 0.6, 0], shL: [-0.6, 0, 0.5], elL: [-1.6, 0, 0], shR: [-0.6, 0, -0.5], elR: [-1.6, 0, 0], thL: [-0.5, 0, 0.1], shnL: [0.9, 0, 0], thR: [-0.9, 0, -0.1], shnR: [1.7, 0, 0], y: -0.22 };
   const A3s = { hips: [-0.25, 1.35, 0.1], spine: [0.1, -0.3, -0.2], chest: [0, -0.4, 0], neck: [0, -0.3, 0], head: [0, -0.35, 0], shL: [0.4, 0, 0.9], elL: [-0.6, 0, 0], shR: [-0.5, 0, -1.0], elR: [-0.9, 0, 0], thL: [0.1, 0, 0.12], shnL: [0.22, 0, 0], thR: [-0.25, 0, -1.5], shnR: [0.06, 0, 0], ftR: [0.5, 0, 0], tailB: [0.6, 0, 0.5], sc1: [-0.5, -0.6, 0], y: -0.04 };
+  // the hook: a left to the body, thrown from the hips
+  const A4w = { hips: [0, 0.75, 0], spine: [0.22, 0.3, 0.06], chest: [0.12, 0.45, 0], head: [-0.05, -1.05, 0], shL: [0.55, 0, 0.75], elL: [-1.6, 0, 0], shR: [-0.95, 0, -0.2], elR: [-1.95, 0, 0], thL: [0.15, 0, 0.12], shnL: [0.5, 0, 0], thR: [-0.5, 0, -0.12], shnR: [0.7, 0, 0], tailB: [0.3, 0, 0.3], sc1: [-0.9, -0.3, 0], y: -0.2 };
+  const A4s = { hips: [0, -0.85, 0], spine: [0.26, -0.35, -0.08], chest: [0.14, -0.6, 0], head: [-0.05, 1.3, 0], shL: [-0.85, -0.95, 0.75], elL: [-1.55, 0, 0], haL: [0, 0, -0.3], shR: [0.35, 0, -0.45], elR: [-2.1, 0, 0], thL: [-0.55, 0, 0.16], shnL: [0.75, 0, 0], thR: [0.5, 0, -0.14], shnR: [0.35, 0, 0], ftR: [-0.4, 0, 0], tailB: [0.5, 0, -0.4], sc1: [-0.5, 0.6, 0], y: -0.2 };
+  // the knee: off a run, both hands pulling down, one knee coming up through whatever is there
+  const A5w = { spine: [0.5, 0, 0], chest: [0.2, 0, 0], head: [-0.5, 0, 0], shL: [-1.9, 0, 0.35], elL: [-0.7, 0, 0], shR: [-1.9, 0, -0.35], elR: [-0.7, 0, 0], thL: [-0.9, 0, 0.1], shnL: [1.3, 0, 0], thR: [0.5, 0, -0.1], shnR: [0.9, 0, 0], tailB: [1.1, 0, 0], sc1: [-0.2, 0, 0], y: -0.3 };
+  const A5s = { hips: [-0.25, 0, 0], spine: [-0.1, 0, 0], chest: [0.1, 0, 0], head: [0.05, 0, 0], shL: [-0.7, 0, 0.3], elL: [-1.9, 0, 0], shR: [-0.7, 0, -0.3], elR: [-1.9, 0, 0], thL: [0.45, 0, 0.1], shnL: [0.5, 0, 0], ftL: [0.6, 0, 0], thR: [-1.85, 0, -0.05], shnR: [2.2, 0, 0], ftR: [0.5, 0, 0], tailB: [0.2, 0, 0], tailL: [0.4, 0, 0.5], tailR: [0.4, 0, -0.5], sc1: [-0.1, 0, 0], y: 0.05 };
+  // the riser: up out of a roll with an elbow leading
+  const A6w = { hips: [0, -0.6, 0], spine: [0.85, -0.2, 0], chest: [0.3, -0.3, 0], head: [-0.6, 0.6, 0], shL: [-0.5, 0, 0.4], elL: [-1.9, 0, 0], shR: [0.4, 0, -0.5], elR: [-2.2, 0, 0], thL: [-1.5, 0, 0.15], shnL: [1.9, 0, 0], thR: [-0.5, 0, -0.15], shnR: [1.6, 0, 0], ftR: [0.5, 0, 0], tailB: [1.2, 0, 0], sc1: [-0.3, 0, 0], y: -0.55 };
+  const A6s = { hips: [0, 0.7, 0], spine: [-0.3, 0.25, 0], chest: [-0.22, 0.4, 0], head: [0.35, -0.9, 0], clR: [0, 0, -0.45], shR: [-2.75, 0.3, -0.35], elR: [-2.3, 0, 0], shL: [0.45, 0, 0.55], elL: [-1.3, 0, 0], thL: [-0.15, 0, 0.1], shnL: [0.12, 0, 0], ftL: [0.45, 0, 0], toL: [-0.6, 0, 0], thR: [-0.75, 0, -0.1], shnR: [1.2, 0, 0], tailB: [-0.3, 0, 0], sc1: [0.5, -0.4, 0], y: 0.14 };
+  [A4w, A4s, A5w, A5s, A6w, A6s].forEach(p => { p.gripL = 1; p.gripR = 1; });
+  /* 0 jab, 1 cross, 2 the kick that ends the string, 3 the PAST DUE leap, 4 hook, 5 running knee, 6 riser out of a dodge */
   P.attack = (i, t) => {
     const g = P.guard(0);
     if (i === 0) return clip([[0, g], [0.06, A1w], [0.13, A1s], [0.24, A1s], [0.42, g]], t);
     if (i === 1) return clip([[0, g], [0.07, A2w], [0.15, A2s], [0.27, A2s], [0.46, g]], t);
     if (i === 2) return clip([[0, g], [0.12, A3w], [0.22, A3s], [0.38, A3s], [0.62, g]], t);
+    if (i === 4) return clip([[0, g], [0.07, A4w], [0.14, A4s], [0.26, A4s], [0.44, g]], t);
+    if (i === 5) return clip([[0, A5w], [0.08, A5w], [0.15, A5s], [0.3, A5s], [0.5, g]], t);
+    if (i === 6) return clip([[0, A6w], [0.07, A6w], [0.15, A6s], [0.34, A6s], [0.55, g]], t);
     return clip([[0, g], [0.16, P.leap], [0.3, P.slamDown], [0.52, P.slamDown], [0.8, g]], t);
   };
-  P.ATTACK = [{ dur: 0.4, hit: 0.12, chain: 0.2 }, { dur: 0.44, hit: 0.14, chain: 0.22 }, { dur: 0.62, hit: 0.2, chain: 0.42 }, { dur: 0.82, hit: 0.3, chain: 9 }];
+  P.ATTACK = [{ dur: 0.4, hit: 0.12, chain: 0.2 }, { dur: 0.44, hit: 0.14, chain: 0.22 }, { dur: 0.62, hit: 0.2, chain: 0.42 }, { dur: 0.82, hit: 0.3, chain: 9 },
+    { dur: 0.42, hit: 0.13, chain: 0.21 }, { dur: 0.5, hit: 0.14, chain: 0.3 }, { dur: 0.55, hit: 0.14, chain: 0.32 }];
   P.roll = k => { const tuck = { hips: [k * Math.PI * 2, 0, 0], spine: [0.95, 0, 0], chest: [0.5, 0, 0], head: [0.5, 0, 0], shL: [-1.1, 0, 0.2], elL: [-2.0, 0, 0], shR: [-1.1, 0, -0.2], elR: [-2.0, 0, 0], thL: [-2.0, 0, 0.1], shnL: [2.2, 0, 0], thR: [-1.9, 0, -0.1], shnR: [2.2, 0, 0], tailB: [1.3, 0, 0], tailL: [1, 0, 0.5], tailR: [1, 0, -0.5], sc1: [-0.2, 0, 0], y: -0.52 }; return tuck; };
   P.dash = () => ({ spine: [0.75, 0, 0], chest: [0.2, 0, 0], head: [-0.75, 0, 0], shL: [1.1, 0, 0.35], elL: [-0.3, 0, 0], shR: [1.1, 0, -0.35], elR: [-0.3, 0, 0], thL: [-1.15, 0, 0], shnL: [1.2, 0, 0], thR: [0.75, 0, 0], shnR: [0.5, 0, 0], tailB: [1.4, 0, 0], tailL: [1.2, 0, 0.4], tailR: [1.2, 0, -0.4], sc1: [0.1, 0, 0], y: -0.3 });
   P.hurt = s => ({ spine: [-0.4, 0.3 * s, 0], chest: [-0.2, 0.3 * s, 0], head: [-0.45, 0, 0.2 * s], shL: [-0.5, 0, 1.0], elL: [-0.8, 0, 0], shR: [-0.5, 0, -1.0], elR: [-0.8, 0, 0], thL: [-0.35, 0, 0.1], shnL: [0.7, 0, 0], thR: [0.1, 0, -0.1], shnR: [0.5, 0, 0], sc1: [-0.6, 0, 0], y: -0.14 });
@@ -721,7 +745,7 @@
      100 degrees the legs backpedal. Straight ahead with the hands down it is P.run. */
   P.move = (ph, s, fx, sx, guard) => {
     const th = Math.atan2(sx, fx), g = guard || 0;
-    if (Math.abs(th) < 0.04 && g < 0.02) return P.run(ph, s);
+    if (Math.abs(th) < 0.04 && g < 0.02) return s < 0.62 ? (s < 0.42 ? P.walk(ph, s) : mix(P.walk(ph, s), P.run(ph, s), (s - 0.42) / 0.2)) : P.run(ph, s);
     const back = Math.abs(th) > 1.75, rel = back ? th - Math.sign(th) * Math.PI : th, tw = SC.clamp(rel, -1.1, 1.1) * 0.6, r = rel - tw;
     const f = SC.clamp(s, 0.25, 1.15) * (back ? 0.8 : 1), p = back ? -ph : ph, a = Math.sin(p), c = Math.cos(p), cf = Math.cos(r), sf = Math.sin(r);
     const lean = (back ? -0.08 : 0.2 * cf) * f, side = Math.sin(th), fw = back ? -0.35 : cf;
@@ -762,6 +786,40 @@
   P.inspect = t => ({ spine: [0.5, 0.12, 0], chest: [0.2, 0.15, 0], neck: [0.25, 0, 0], head: [0.3, Math.sin(t * 0.9) * 0.12, 0], clR: [0, 0.25, 0],
     shL: [-0.5, 0, 0.25], elL: [-1.5, 0, 0], shR: [-1.05, 0, -0.1], elR: [-0.55 + Math.sin(t * 2.2) * 0.06, 0, 0], haR: [-0.35, 0, 0], fiR: [0, 0, 0.15 + 0.12 * Math.sin(t * 5)], thuR: [-0.5, 0, 0.1], gripL: 0.6,
     thL: [-1.5, 0, 0.1], shnL: [1.6, 0, 0], thR: [0.15, 0, -0.1], shnR: [1.6, 0, 0], ftR: [0.6, 0, 0], toR: [-0.9, 0, 0], tailB: [0.9, 0, 0], tailL: [0.3, 0, 0.5], tailR: [0.7, 0, -0.3], sc1: [-1.2, 0, 0], y: -0.46 });
+  /* standing and listening, weight on one leg, a hand that will not keep still */
+  P.talk = t => { const g = Math.sin(t * 1.9), h = Math.max(0, Math.sin(t * 0.8)); return mix(P.idle(t), { spine: [0.02, 0, -0.03], chest: [0.02, 0, 0], neck: [0, 0, 0.04], head: [0.04 * g, 0.05, 0.05],
+    clR: [0, 0, -0.08 * h], shR: [-0.55 * h, 0.2, -0.18], elR: [-1.5 * h - 0.2, 0, 0], haR: [0.3 * g * h, -0.9 * h, 0], gripR: 0.15, shL: [0.05, 0, 0.12], elL: [-0.35, 0, 0],
+    hips: [0, 0, 0.05], thL: [-0.05, 0, 0.1], shnL: [0.05, 0, 0], thR: [0.08, 0, -0.03], shnR: [0.14, 0, 0], y: -0.014 }, 0.85); };
+  /* reading a wall: chin in hand, the other arm across */
+  P.study = t => ({ hips: [0, 0, 0.04], spine: [0.08, 0, -0.03], chest: [0.06, -0.08, 0], neck: [0.05, 0, 0], head: [-0.12 + Math.sin(t * 0.7) * 0.05, Math.sin(t * 0.45) * 0.14, 0.06],
+    clR: [0, 0.1, -0.1], shR: [-0.75, 0.25, -0.1], elR: [-2.25, 0, 0], haR: [0.2, 0, 0.3], gripR: 0.55, shL: [-0.35, -0.55, 0.12], elL: [-1.55, 0, 0], haL: [0, 0, -0.2], gripL: 0.4,
+    thL: [-0.06, 0, 0.1], shnL: [0.06, 0, 0], thR: [0.08, 0, -0.04], shnR: [0.12, 0, 0], sc1: [-1.15, 0, 0], y: -0.014 });
+  /* a walk, for a stick pushed gently: upright, hands low, heel to toe */
+  P.walk = (ph, s) => { const a = Math.sin(ph), c = Math.cos(ph), f = SC.clamp(s * 2.2, 0.4, 1); return {
+    hips: [0, -0.07 * a, 0.03 * a], spine: [0.05, 0, -0.02 * a], chest: [0.03, 0.12 * a, 0], neck: [0, -0.05 * a, 0], head: [-0.05, 0, 0],
+    shL: [0.38 * a * f, 0, 0.1], elL: [-0.32 - 0.14 * Math.max(0, a), 0, 0], shR: [-0.38 * a * f, 0, -0.1], elR: [-0.32 - 0.14 * Math.max(0, -a), 0, 0],
+    thL: [(-0.5 * a - 0.03) * f, 0, 0.03], shnL: [(0.1 + 0.62 * Math.max(0, c)) * f, 0, 0], ftL: [-0.22 * Math.max(0, a) + 0.2 * Math.max(0, -a), 0, 0],
+    thR: [(0.5 * a - 0.03) * f, 0, -0.03], shnR: [(0.1 + 0.62 * Math.max(0, -c)) * f, 0, 0], ftR: [-0.22 * Math.max(0, -a) + 0.2 * Math.max(0, a), 0, 0],
+    tailL: [0.18 * f + 0.06 * c, 0, 0.08], tailR: [0.18 * f - 0.06 * c, 0, -0.08], tailB: [0.22 * f + 0.05 * Math.sin(ph * 2), 0, 0],
+    sc1: [-1.05 + 0.04 * Math.sin(ph * 2), 0.05 * a, 0], sc2: [-0.22, 0.06 * c, 0], sc3: [-0.1, -0.1 * a, 0], gripL: 0.2, gripR: 0.2, y: -0.015 + 0.02 * Math.cos(ph * 2) * f }; };
+  /* a blow to the body: he folds round it */
+  P.hurtGut = s => ({ hips: [0.15, 0, 0], spine: [0.75, 0.1 * s, 0.06 * s], chest: [0.4, 0, 0], neck: [0.2, 0, 0], head: [0.3, 0, 0.12 * s], clL: [0, -0.3, 0], clR: [0, 0.3, 0],
+    shL: [-0.5, -0.7, 0.2], elL: [-1.7, 0, 0], shR: [-0.5, 0.7, -0.2], elR: [-1.7, 0, 0], thL: [-0.55, 0, 0.14], shnL: [0.9, 0, 0], thR: [-0.3, 0, -0.14], shnR: [0.8, 0, 0], gripL: 0.2, gripR: 0.2, sc1: [-0.9, 0, 0], y: -0.24 });
+  /* down, the other way up: for when it came from behind */
+  P.downFace = () => ({ hips: [1.5, 0, 0], spine: [-0.1, 0, 0], head: [-0.35, 0.7, 0], shL: [-2.4, 0, 0.8], elL: [-0.8, 0, 0], shR: [-0.4, 0, -0.9], elR: [-1.2, 0, 0], thL: [0.1, 0, 0.3], shnL: [0.3, 0, 0], thR: [0.25, 0, -0.15], shnR: [0.9, 0, 0], ftL: [0.7, 0, 0], ftR: [0.7, 0, 0], gripL: 0, gripR: 0, y: -0.82 });
+  /* back onto his feet: knees to chest, then a kick up */
+  P.kip = k => mix({ hips: [-1.2, 0, 0], spine: [0.5, 0, 0], chest: [0.3, 0, 0], head: [0.4, 0, 0], shL: [-2.6, 0, 0.3], elL: [-1.9, 0, 0], shR: [-2.6, 0, -0.3], elR: [-1.9, 0, 0], thL: [-2.0, 0, 0.1], shnL: [1.7, 0, 0], thR: [-2.0, 0, -0.1], shnR: [1.7, 0, 0], y: -0.6 },
+    { spine: [0.5, 0, 0], chest: [0.2, 0, 0], head: [-0.2, 0, 0], shL: [0.6, 0, 0.5], elL: [-0.6, 0, 0], shR: [0.6, 0, -0.5], elR: [-0.6, 0, 0], thL: [-1.2, 0, 0.15], shnL: [1.7, 0, 0], thR: [-1.0, 0, -0.15], shnR: [1.6, 0, 0], y: -0.4 }, SC.smooth(SC.clamp(k, 0, 1)));
+  /* what they do while they wait their turn: 0 claws at the air, 1 turns the blade over, 2 the pipe into the palm */
+  P.menace = (kind, t, k) => { const e = Math.sin(Math.min(1, k * 3) * Math.PI / 2) * Math.sin(Math.min(1, (1 - k) * 3) * Math.PI / 2), base = P.lurk(t);
+    const to = kind === 2 ? { spine: [0.2, 0, 0], head: [0.05, 0, -0.15], shR: [-0.75, 0.2, -0.2], elR: [-1.5, 0, 0], haR: [-0.5 + Math.sin(k * 19) * 0.5, 0, 0], shL: [-0.7, 0.5, 0.15], elL: [-1.4, 0, 0], haL: [0, 1.2, 0], gripL: 0 }
+      : kind === 1 ? { spine: [0.25, 0.2, 0], head: [0, 0.3, 0.2], shR: [-0.9, 0, -0.3], elR: [-1.7, 0, 0], haR: [Math.sin(k * 22) * 0.9, Math.cos(k * 22) * 0.9, 0], shL: [-0.3, 0, 0.3], elL: [-0.9, 0, 0] }
+        : { spine: [0.15, 0, Math.sin(k * 12) * 0.1], neck: [0, 0, 0.5], head: [-0.2, Math.sin(k * 9) * 0.3, 0.35], clL: [0, 0, 0.4], clR: [0, 0, -0.4], shL: [-1.6 + Math.sin(k * 14) * 0.4, 0, 0.6], elL: [-1.2, 0, 0], shR: [-1.6 - Math.sin(k * 14) * 0.4, 0, -0.6], elR: [-1.2, 0, 0], gripL: 0.5, gripR: 0.5 };
+    return mix(base, Object.assign({}, base, to), e); };
+  /* the Bruiser's charge: shoulder first, and nothing clever about it */
+  const Cw = { hips: [0, 0.5, 0], spine: [0.5, 0.2, 0], chest: [0.2, 0.3, 0], head: [-0.4, -0.7, 0], shL: [-0.6, 0, 0.5], elL: [-1.7, 0, 0], shR: [0.5, 0, -0.4], elR: [-1.2, 0, 0], thL: [-0.9, 0, 0.15], shnL: [1.4, 0, 0], thR: [0.2, 0, -0.15], shnR: [0.9, 0, 0], toR: [-0.6, 0, 0], gripL: 1, gripR: 1, y: -0.4 };
+  P.charge = (k, ph) => { if (k < 0) return mix(P.lurk(0), Cw, SC.smooth(SC.clamp(1 + k, 0, 1))); const o = P.run(ph || 0, 1.1); o.hips = [0, 0.55, 0]; o.spine = [0.75, 0.2, 0]; o.chest = [0.25, 0.3, 0]; o.head = [-0.7, -0.7, 0];
+    o.clL = [0, -0.45, 0.3]; o.shL = [-0.5, -0.4, 0.3]; o.elL = [-1.9, 0, 0]; o.shR = [0.7, 0, -0.5]; o.elR = [-0.9, 0, 0]; o.gripL = 1; o.gripR = 1; return o; };
   /* two fingers to the brim: Voss, when he has something to say */
   P.hatTip = t => ({ hips: [0, -0.2, 0], spine: [0.04, 0.1, 0], chest: [0, 0.1, 0], head: [0.18, 0.15, -0.06], clL: [0, 0, 0.3], shL: [-1.5, 0.5, 0.55], elL: [-2.15 + Math.sin(t * 3) * 0.03, 0, 0], haL: [0.4, 0, -0.3], gripL: 0.75,
     shR: [0.1, 0, -0.2], elR: [-0.25, 0, 0], haR: [0.5, 0, 0], thL: [-0.12, 0, 0.1], shnL: [0.15, 0, 0], thR: [0.1, 0, -0.1], shnR: [0.1, 0, 0], y: -0.02 });

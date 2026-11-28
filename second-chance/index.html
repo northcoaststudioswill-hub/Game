@@ -277,6 +277,28 @@ html,body{margin:0;height:100%;background:var(--ink);overflow:hidden;overscroll-
   #paths{flex-direction:column;align-items:center}.pcard{rotate:0deg!important;width:86vw;max-width:none;display:grid;grid-template-columns:auto 1fr;column-gap:10px;text-align:left;align-items:center}
   .pcard canvas{grid-row:span 4;width:76px;height:76px}.pcard p{margin:2px 0 0}
   #page{grid-template-columns:1fr!important;grid-auto-rows:1fr}#page .pn{grid-column:auto!important;grid-row:auto!important}}
+/* ---------- a cursor for controller and keyboard, and pictures of the buttons ---------- */
+.foc{outline:5px solid #fff!important;outline-offset:3px;box-shadow:0 0 0 9px var(--ink),0 0 26px 8px var(--yel)!important;position:relative;z-index:5;animation:focPulse .8s infinite}
+.mbtn.foc{scale:1.06}.pcard.foc{translate:0 -10px}.board .cd.foc{translate:0 -5px;z-index:6}#dlgCh .ch.foc{background:#fff}
+@keyframes focPulse{50%{outline-color:var(--yel)}}
+body.dev-touch .foc{outline:none!important;box-shadow:none!important;animation:none;scale:1}
+kbd.gp{display:inline-grid;place-items:center;min-width:1.55em;height:1.55em;padding:0 .35em;border-radius:1em;background:#23232e;color:#fff;border:2px solid #07070d;font:900 .82em/1 var(--hand);font-style:normal;letter-spacing:0;vertical-align:middle;box-sizing:border-box}
+kbd.gp.gp-w{border-radius:.45em;background:#f4f1e6;color:#07070d}
+kbd.gp.xbox.gp-a{background:#3aa655}kbd.gp.xbox.gp-b{background:#d83b3b}kbd.gp.xbox.gp-x{background:#2f6fd8}kbd.gp.xbox.gp-y{background:#e6b422;color:#07070d}
+kbd.gp.ps.gp-a{color:#8fb8ff}kbd.gp.ps.gp-b{color:#ff8a8a}kbd.gp.ps.gp-x{color:#f0a6e0}kbd.gp.ps.gp-y{color:#7fe0c0}
+kbd.gp.nin{background:#3a3a44}
+#prompt kbd.gp{margin-right:8px;font-size:.8em}
+#coach kbd.gp,#toast kbd.gp{font-size:.8em}
+.card table.ctl td{padding:3px 8px;vertical-align:middle}.card table.ctl kbd{background:var(--yel);color:var(--ink);padding:1px 7px;font:inherit}.card table.ctl kbd.gp{padding:0 .35em;color:#fff;background:#23232e;font:900 .82em/1 var(--hand)}
+.card table.ctl kbd.gp.gp-w{background:#f4f1e6;color:#07070d}.card table.ctl kbd.gp.xbox.gp-a{background:#3aa655}.card table.ctl kbd.gp.xbox.gp-b{background:#d83b3b}.card table.ctl kbd.gp.xbox.gp-x{background:#2f6fd8}.card table.ctl kbd.gp.xbox.gp-y{background:#e6b422;color:#07070d}
+#caseBtn small{display:block;font:700 8px var(--hand);opacity:.75;margin-top:-2px}
+body.dev-pad #stick,body.dev-pad #dragHint{display:none!important}
+body.dev-pad .btn{pointer-events:none}
+body.dev-pad .btn small{font-size:11px;opacity:1;background:var(--ink);color:#fff;border-radius:9px;padding:1px 6px;display:inline-block;margin-top:3px}
+.card.split .opts{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;margin-top:8px}.card.split .opts .mbtn{margin:0;min-width:0;padding:5px 10px;font-size:clamp(11px,3.1vh,16px)}
+.card.split .mbtn.wide{min-width:0;width:100%;box-sizing:border-box}
+#menu .padhint{position:absolute;left:50%;bottom:calc(8px + var(--sb));translate:-50% 0;font:700 clamp(10px,2.6vh,13px) var(--hand);text-transform:uppercase;color:var(--paper);background:rgba(7,7,13,.8);padding:3px 12px;white-space:nowrap;pointer-events:none;display:none}
+body.dev-pad #menu .padhint,body.dev-keys #menu .padhint{display:block}
 </style>
 </head>
 <body>
@@ -335,7 +357,7 @@ html,body{margin:0;height:100%;background:var(--ink);overflow:hidden;overscroll-
 <script>
 'use strict';
 /* SECOND CHANCE - core: namespace, maths, tunables. */
-const SC = window.SC = { V: '0.8.0' };
+const SC = window.SC = { V: '0.9.0' };
 
 SC.clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 SC.lerp = (a, b, t) => a + (b - a) * t;
@@ -357,7 +379,7 @@ SC.PATHS = {
     id: 'ember', name: 'EMBER', title: 'THE FURNACE', power: 'PYRE', btn: 'PYRE',
     color: 0xff5a1f, hot: 0xffd23a, css: '#ff5a1f', cssHot: '#ffd23a',
     blurb: 'Wrath. Leap and bring the fire down on everything near you.',
-    passive: 'The third hit of a combo bursts into flame.',
+    passive: 'The kick that ends a combo bursts into flame.',
     word: 'FWOOM!'
   },
   shade: {
@@ -401,7 +423,7 @@ SC.DIFF = {
   hard: { name: 'HARD', hurt: 1.4, hp: 1.25, tokens: 3 }
 };
 /* per-device settings, kept apart from the save so a new game does not reset them */
-SC.settings = { diff: 'normal', sound: true, sens: 1, quality: 0, tips: true };
+SC.settings = { diff: 'normal', sound: true, sens: 1, quality: 0, tips: true, rumble: true, invY: false };
 SC.tipsOn = () => SC.settings.tips !== false;
 try { Object.assign(SC.settings, JSON.parse(localStorage.getItem('second-chance-settings') || '{}')); } catch (e) { /* defaults */ }
 SC.saveSettings = () => { try { localStorage.setItem('second-chance-settings', JSON.stringify(SC.settings)); } catch (e) { /* not saved */ } };
@@ -1457,6 +1479,15 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
       add('elL', tbox(0.115, 0.03, 0.115), gm, 0, -0.07, 0, 0); add('elL', tbox(0.11, 0.03, 0.11), gm, 0, -0.16, 0, 0);
       add('chest', tbox(0.05, 0.05, 0.02), gm, 0.09, 0.16, 0.146, 0).rotation.z = 0.785;
     }
+    if (kind === 'hero') {
+      // the Parish satchel: across the chest, on the left hip. He only has it for the first four minutes.
+      const lm = G.toon({ color: 0x6a4424, rim: 1 }), sm2 = G.toon({ color: 0x3a2412, rim: 1 }); model.mats.push(lm, sm2);
+      const bag = add('spine', tbox(0.1, 0.24, 0.3, 1, 0.92), lm, 0.21, -0.12, -0.03, 0.02), flap = add('spine', tbox(0.11, 0.1, 0.31), sm2, 0.212, -0.04, -0.03, 0.012);
+      const strap = add('chest', tbox(0.045, 0.62, 0.02), sm2, -0.01, 0.08, 0.15, 0.008); strap.rotation.z = -0.62;
+      const strapB = add('chest', tbox(0.045, 0.62, 0.02), sm2, -0.01, 0.08, -0.15, 0.008); strapB.rotation.z = -0.62;
+      model.satchel = [bag, flap, strap, strapB]; model.satchel.forEach(o => { o.visible = false; });
+      model.setSatchel = on => model.satchel.forEach(o => { o.visible = !!on; });
+    }
     const steel = G.toon({ color: 0xd9dde6 }), dark = G.toon({ color: 0x23232e });
     if (sp.weapon === 'knife') { add('haR', tbox(0.025, 0.3, 0.07, 1, 0.2), steel, 0, -0.25, 0.02, 0.014); model.mats.push(steel); }
     if (sp.weapon === 'pipe') { add('haR', limb(0.035, 0.035, 0.9), steel, 0, -0.42, 0, 0.016); add('haR', limb(0.06, 0.06, 0.12), dark, 0, -0.84, 0, 0.016); model.mats.push(steel, dark); }
@@ -1655,14 +1686,29 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
   const A2s = { hips: [0, -0.75, 0], spine: [0.2, -0.3, 0], chest: [0.12, -0.5, 0], head: [-0.05, 1.2, 0], shL: [-1.45, -0.7, 0.35], elL: [-0.85, 0, 0], shR: [0.3, 0, -0.4], elR: [-2.0, 0, 0], thL: [-0.6, 0, 0.1], shnL: [0.7, 0, 0], thR: [0.5, 0, -0.14], shnR: [0.3, 0, 0], ftR: [-0.4, 0, 0], tailB: [0.5, 0, 0], sc1: [-0.4, 0.5, 0], y: -0.15 };
   const A3w = { hips: [0, -0.5, 0], spine: [0.35, 0, 0], chest: [0.1, -0.2, 0], head: [-0.2, 0.6, 0], shL: [-0.6, 0, 0.5], elL: [-1.6, 0, 0], shR: [-0.6, 0, -0.5], elR: [-1.6, 0, 0], thL: [-0.5, 0, 0.1], shnL: [0.9, 0, 0], thR: [-0.9, 0, -0.1], shnR: [1.7, 0, 0], y: -0.22 };
   const A3s = { hips: [-0.25, 1.35, 0.1], spine: [0.1, -0.3, -0.2], chest: [0, -0.4, 0], neck: [0, -0.3, 0], head: [0, -0.35, 0], shL: [0.4, 0, 0.9], elL: [-0.6, 0, 0], shR: [-0.5, 0, -1.0], elR: [-0.9, 0, 0], thL: [0.1, 0, 0.12], shnL: [0.22, 0, 0], thR: [-0.25, 0, -1.5], shnR: [0.06, 0, 0], ftR: [0.5, 0, 0], tailB: [0.6, 0, 0.5], sc1: [-0.5, -0.6, 0], y: -0.04 };
+  // the hook: a left to the body, thrown from the hips
+  const A4w = { hips: [0, 0.75, 0], spine: [0.22, 0.3, 0.06], chest: [0.12, 0.45, 0], head: [-0.05, -1.05, 0], shL: [0.55, 0, 0.75], elL: [-1.6, 0, 0], shR: [-0.95, 0, -0.2], elR: [-1.95, 0, 0], thL: [0.15, 0, 0.12], shnL: [0.5, 0, 0], thR: [-0.5, 0, -0.12], shnR: [0.7, 0, 0], tailB: [0.3, 0, 0.3], sc1: [-0.9, -0.3, 0], y: -0.2 };
+  const A4s = { hips: [0, -0.85, 0], spine: [0.26, -0.35, -0.08], chest: [0.14, -0.6, 0], head: [-0.05, 1.3, 0], shL: [-0.85, -0.95, 0.75], elL: [-1.55, 0, 0], haL: [0, 0, -0.3], shR: [0.35, 0, -0.45], elR: [-2.1, 0, 0], thL: [-0.55, 0, 0.16], shnL: [0.75, 0, 0], thR: [0.5, 0, -0.14], shnR: [0.35, 0, 0], ftR: [-0.4, 0, 0], tailB: [0.5, 0, -0.4], sc1: [-0.5, 0.6, 0], y: -0.2 };
+  // the knee: off a run, both hands pulling down, one knee coming up through whatever is there
+  const A5w = { spine: [0.5, 0, 0], chest: [0.2, 0, 0], head: [-0.5, 0, 0], shL: [-1.9, 0, 0.35], elL: [-0.7, 0, 0], shR: [-1.9, 0, -0.35], elR: [-0.7, 0, 0], thL: [-0.9, 0, 0.1], shnL: [1.3, 0, 0], thR: [0.5, 0, -0.1], shnR: [0.9, 0, 0], tailB: [1.1, 0, 0], sc1: [-0.2, 0, 0], y: -0.3 };
+  const A5s = { hips: [-0.25, 0, 0], spine: [-0.1, 0, 0], chest: [0.1, 0, 0], head: [0.05, 0, 0], shL: [-0.7, 0, 0.3], elL: [-1.9, 0, 0], shR: [-0.7, 0, -0.3], elR: [-1.9, 0, 0], thL: [0.45, 0, 0.1], shnL: [0.5, 0, 0], ftL: [0.6, 0, 0], thR: [-1.85, 0, -0.05], shnR: [2.2, 0, 0], ftR: [0.5, 0, 0], tailB: [0.2, 0, 0], tailL: [0.4, 0, 0.5], tailR: [0.4, 0, -0.5], sc1: [-0.1, 0, 0], y: 0.05 };
+  // the riser: up out of a roll with an elbow leading
+  const A6w = { hips: [0, -0.6, 0], spine: [0.85, -0.2, 0], chest: [0.3, -0.3, 0], head: [-0.6, 0.6, 0], shL: [-0.5, 0, 0.4], elL: [-1.9, 0, 0], shR: [0.4, 0, -0.5], elR: [-2.2, 0, 0], thL: [-1.5, 0, 0.15], shnL: [1.9, 0, 0], thR: [-0.5, 0, -0.15], shnR: [1.6, 0, 0], ftR: [0.5, 0, 0], tailB: [1.2, 0, 0], sc1: [-0.3, 0, 0], y: -0.55 };
+  const A6s = { hips: [0, 0.7, 0], spine: [-0.3, 0.25, 0], chest: [-0.22, 0.4, 0], head: [0.35, -0.9, 0], clR: [0, 0, -0.45], shR: [-2.75, 0.3, -0.35], elR: [-2.3, 0, 0], shL: [0.45, 0, 0.55], elL: [-1.3, 0, 0], thL: [-0.15, 0, 0.1], shnL: [0.12, 0, 0], ftL: [0.45, 0, 0], toL: [-0.6, 0, 0], thR: [-0.75, 0, -0.1], shnR: [1.2, 0, 0], tailB: [-0.3, 0, 0], sc1: [0.5, -0.4, 0], y: 0.14 };
+  [A4w, A4s, A5w, A5s, A6w, A6s].forEach(p => { p.gripL = 1; p.gripR = 1; });
+  /* 0 jab, 1 cross, 2 the kick that ends the string, 3 the PAST DUE leap, 4 hook, 5 running knee, 6 riser out of a dodge */
   P.attack = (i, t) => {
     const g = P.guard(0);
     if (i === 0) return clip([[0, g], [0.06, A1w], [0.13, A1s], [0.24, A1s], [0.42, g]], t);
     if (i === 1) return clip([[0, g], [0.07, A2w], [0.15, A2s], [0.27, A2s], [0.46, g]], t);
     if (i === 2) return clip([[0, g], [0.12, A3w], [0.22, A3s], [0.38, A3s], [0.62, g]], t);
+    if (i === 4) return clip([[0, g], [0.07, A4w], [0.14, A4s], [0.26, A4s], [0.44, g]], t);
+    if (i === 5) return clip([[0, A5w], [0.08, A5w], [0.15, A5s], [0.3, A5s], [0.5, g]], t);
+    if (i === 6) return clip([[0, A6w], [0.07, A6w], [0.15, A6s], [0.34, A6s], [0.55, g]], t);
     return clip([[0, g], [0.16, P.leap], [0.3, P.slamDown], [0.52, P.slamDown], [0.8, g]], t);
   };
-  P.ATTACK = [{ dur: 0.4, hit: 0.12, chain: 0.2 }, { dur: 0.44, hit: 0.14, chain: 0.22 }, { dur: 0.62, hit: 0.2, chain: 0.42 }, { dur: 0.82, hit: 0.3, chain: 9 }];
+  P.ATTACK = [{ dur: 0.4, hit: 0.12, chain: 0.2 }, { dur: 0.44, hit: 0.14, chain: 0.22 }, { dur: 0.62, hit: 0.2, chain: 0.42 }, { dur: 0.82, hit: 0.3, chain: 9 },
+    { dur: 0.42, hit: 0.13, chain: 0.21 }, { dur: 0.5, hit: 0.14, chain: 0.3 }, { dur: 0.55, hit: 0.14, chain: 0.32 }];
   P.roll = k => { const tuck = { hips: [k * Math.PI * 2, 0, 0], spine: [0.95, 0, 0], chest: [0.5, 0, 0], head: [0.5, 0, 0], shL: [-1.1, 0, 0.2], elL: [-2.0, 0, 0], shR: [-1.1, 0, -0.2], elR: [-2.0, 0, 0], thL: [-2.0, 0, 0.1], shnL: [2.2, 0, 0], thR: [-1.9, 0, -0.1], shnR: [2.2, 0, 0], tailB: [1.3, 0, 0], tailL: [1, 0, 0.5], tailR: [1, 0, -0.5], sc1: [-0.2, 0, 0], y: -0.52 }; return tuck; };
   P.dash = () => ({ spine: [0.75, 0, 0], chest: [0.2, 0, 0], head: [-0.75, 0, 0], shL: [1.1, 0, 0.35], elL: [-0.3, 0, 0], shR: [1.1, 0, -0.35], elR: [-0.3, 0, 0], thL: [-1.15, 0, 0], shnL: [1.2, 0, 0], thR: [0.75, 0, 0], shnR: [0.5, 0, 0], tailB: [1.4, 0, 0], tailL: [1.2, 0, 0.4], tailR: [1.2, 0, -0.4], sc1: [0.1, 0, 0], y: -0.3 });
   P.hurt = s => ({ spine: [-0.4, 0.3 * s, 0], chest: [-0.2, 0.3 * s, 0], head: [-0.45, 0, 0.2 * s], shL: [-0.5, 0, 1.0], elL: [-0.8, 0, 0], shR: [-0.5, 0, -1.0], elR: [-0.8, 0, 0], thL: [-0.35, 0, 0.1], shnL: [0.7, 0, 0], thR: [0.1, 0, -0.1], shnR: [0.5, 0, 0], sc1: [-0.6, 0, 0], y: -0.14 });
@@ -1733,7 +1779,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
      100 degrees the legs backpedal. Straight ahead with the hands down it is P.run. */
   P.move = (ph, s, fx, sx, guard) => {
     const th = Math.atan2(sx, fx), g = guard || 0;
-    if (Math.abs(th) < 0.04 && g < 0.02) return P.run(ph, s);
+    if (Math.abs(th) < 0.04 && g < 0.02) return s < 0.62 ? (s < 0.42 ? P.walk(ph, s) : mix(P.walk(ph, s), P.run(ph, s), (s - 0.42) / 0.2)) : P.run(ph, s);
     const back = Math.abs(th) > 1.75, rel = back ? th - Math.sign(th) * Math.PI : th, tw = SC.clamp(rel, -1.1, 1.1) * 0.6, r = rel - tw;
     const f = SC.clamp(s, 0.25, 1.15) * (back ? 0.8 : 1), p = back ? -ph : ph, a = Math.sin(p), c = Math.cos(p), cf = Math.cos(r), sf = Math.sin(r);
     const lean = (back ? -0.08 : 0.2 * cf) * f, side = Math.sin(th), fw = back ? -0.35 : cf;
@@ -1774,6 +1820,40 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
   P.inspect = t => ({ spine: [0.5, 0.12, 0], chest: [0.2, 0.15, 0], neck: [0.25, 0, 0], head: [0.3, Math.sin(t * 0.9) * 0.12, 0], clR: [0, 0.25, 0],
     shL: [-0.5, 0, 0.25], elL: [-1.5, 0, 0], shR: [-1.05, 0, -0.1], elR: [-0.55 + Math.sin(t * 2.2) * 0.06, 0, 0], haR: [-0.35, 0, 0], fiR: [0, 0, 0.15 + 0.12 * Math.sin(t * 5)], thuR: [-0.5, 0, 0.1], gripL: 0.6,
     thL: [-1.5, 0, 0.1], shnL: [1.6, 0, 0], thR: [0.15, 0, -0.1], shnR: [1.6, 0, 0], ftR: [0.6, 0, 0], toR: [-0.9, 0, 0], tailB: [0.9, 0, 0], tailL: [0.3, 0, 0.5], tailR: [0.7, 0, -0.3], sc1: [-1.2, 0, 0], y: -0.46 });
+  /* standing and listening, weight on one leg, a hand that will not keep still */
+  P.talk = t => { const g = Math.sin(t * 1.9), h = Math.max(0, Math.sin(t * 0.8)); return mix(P.idle(t), { spine: [0.02, 0, -0.03], chest: [0.02, 0, 0], neck: [0, 0, 0.04], head: [0.04 * g, 0.05, 0.05],
+    clR: [0, 0, -0.08 * h], shR: [-0.55 * h, 0.2, -0.18], elR: [-1.5 * h - 0.2, 0, 0], haR: [0.3 * g * h, -0.9 * h, 0], gripR: 0.15, shL: [0.05, 0, 0.12], elL: [-0.35, 0, 0],
+    hips: [0, 0, 0.05], thL: [-0.05, 0, 0.1], shnL: [0.05, 0, 0], thR: [0.08, 0, -0.03], shnR: [0.14, 0, 0], y: -0.014 }, 0.85); };
+  /* reading a wall: chin in hand, the other arm across */
+  P.study = t => ({ hips: [0, 0, 0.04], spine: [0.08, 0, -0.03], chest: [0.06, -0.08, 0], neck: [0.05, 0, 0], head: [-0.12 + Math.sin(t * 0.7) * 0.05, Math.sin(t * 0.45) * 0.14, 0.06],
+    clR: [0, 0.1, -0.1], shR: [-0.75, 0.25, -0.1], elR: [-2.25, 0, 0], haR: [0.2, 0, 0.3], gripR: 0.55, shL: [-0.35, -0.55, 0.12], elL: [-1.55, 0, 0], haL: [0, 0, -0.2], gripL: 0.4,
+    thL: [-0.06, 0, 0.1], shnL: [0.06, 0, 0], thR: [0.08, 0, -0.04], shnR: [0.12, 0, 0], sc1: [-1.15, 0, 0], y: -0.014 });
+  /* a walk, for a stick pushed gently: upright, hands low, heel to toe */
+  P.walk = (ph, s) => { const a = Math.sin(ph), c = Math.cos(ph), f = SC.clamp(s * 2.2, 0.4, 1); return {
+    hips: [0, -0.07 * a, 0.03 * a], spine: [0.05, 0, -0.02 * a], chest: [0.03, 0.12 * a, 0], neck: [0, -0.05 * a, 0], head: [-0.05, 0, 0],
+    shL: [0.38 * a * f, 0, 0.1], elL: [-0.32 - 0.14 * Math.max(0, a), 0, 0], shR: [-0.38 * a * f, 0, -0.1], elR: [-0.32 - 0.14 * Math.max(0, -a), 0, 0],
+    thL: [(-0.5 * a - 0.03) * f, 0, 0.03], shnL: [(0.1 + 0.62 * Math.max(0, c)) * f, 0, 0], ftL: [-0.22 * Math.max(0, a) + 0.2 * Math.max(0, -a), 0, 0],
+    thR: [(0.5 * a - 0.03) * f, 0, -0.03], shnR: [(0.1 + 0.62 * Math.max(0, -c)) * f, 0, 0], ftR: [-0.22 * Math.max(0, -a) + 0.2 * Math.max(0, a), 0, 0],
+    tailL: [0.18 * f + 0.06 * c, 0, 0.08], tailR: [0.18 * f - 0.06 * c, 0, -0.08], tailB: [0.22 * f + 0.05 * Math.sin(ph * 2), 0, 0],
+    sc1: [-1.05 + 0.04 * Math.sin(ph * 2), 0.05 * a, 0], sc2: [-0.22, 0.06 * c, 0], sc3: [-0.1, -0.1 * a, 0], gripL: 0.2, gripR: 0.2, y: -0.015 + 0.02 * Math.cos(ph * 2) * f }; };
+  /* a blow to the body: he folds round it */
+  P.hurtGut = s => ({ hips: [0.15, 0, 0], spine: [0.75, 0.1 * s, 0.06 * s], chest: [0.4, 0, 0], neck: [0.2, 0, 0], head: [0.3, 0, 0.12 * s], clL: [0, -0.3, 0], clR: [0, 0.3, 0],
+    shL: [-0.5, -0.7, 0.2], elL: [-1.7, 0, 0], shR: [-0.5, 0.7, -0.2], elR: [-1.7, 0, 0], thL: [-0.55, 0, 0.14], shnL: [0.9, 0, 0], thR: [-0.3, 0, -0.14], shnR: [0.8, 0, 0], gripL: 0.2, gripR: 0.2, sc1: [-0.9, 0, 0], y: -0.24 });
+  /* down, the other way up: for when it came from behind */
+  P.downFace = () => ({ hips: [1.5, 0, 0], spine: [-0.1, 0, 0], head: [-0.35, 0.7, 0], shL: [-2.4, 0, 0.8], elL: [-0.8, 0, 0], shR: [-0.4, 0, -0.9], elR: [-1.2, 0, 0], thL: [0.1, 0, 0.3], shnL: [0.3, 0, 0], thR: [0.25, 0, -0.15], shnR: [0.9, 0, 0], ftL: [0.7, 0, 0], ftR: [0.7, 0, 0], gripL: 0, gripR: 0, y: -0.82 });
+  /* back onto his feet: knees to chest, then a kick up */
+  P.kip = k => mix({ hips: [-1.2, 0, 0], spine: [0.5, 0, 0], chest: [0.3, 0, 0], head: [0.4, 0, 0], shL: [-2.6, 0, 0.3], elL: [-1.9, 0, 0], shR: [-2.6, 0, -0.3], elR: [-1.9, 0, 0], thL: [-2.0, 0, 0.1], shnL: [1.7, 0, 0], thR: [-2.0, 0, -0.1], shnR: [1.7, 0, 0], y: -0.6 },
+    { spine: [0.5, 0, 0], chest: [0.2, 0, 0], head: [-0.2, 0, 0], shL: [0.6, 0, 0.5], elL: [-0.6, 0, 0], shR: [0.6, 0, -0.5], elR: [-0.6, 0, 0], thL: [-1.2, 0, 0.15], shnL: [1.7, 0, 0], thR: [-1.0, 0, -0.15], shnR: [1.6, 0, 0], y: -0.4 }, SC.smooth(SC.clamp(k, 0, 1)));
+  /* what they do while they wait their turn: 0 claws at the air, 1 turns the blade over, 2 the pipe into the palm */
+  P.menace = (kind, t, k) => { const e = Math.sin(Math.min(1, k * 3) * Math.PI / 2) * Math.sin(Math.min(1, (1 - k) * 3) * Math.PI / 2), base = P.lurk(t);
+    const to = kind === 2 ? { spine: [0.2, 0, 0], head: [0.05, 0, -0.15], shR: [-0.75, 0.2, -0.2], elR: [-1.5, 0, 0], haR: [-0.5 + Math.sin(k * 19) * 0.5, 0, 0], shL: [-0.7, 0.5, 0.15], elL: [-1.4, 0, 0], haL: [0, 1.2, 0], gripL: 0 }
+      : kind === 1 ? { spine: [0.25, 0.2, 0], head: [0, 0.3, 0.2], shR: [-0.9, 0, -0.3], elR: [-1.7, 0, 0], haR: [Math.sin(k * 22) * 0.9, Math.cos(k * 22) * 0.9, 0], shL: [-0.3, 0, 0.3], elL: [-0.9, 0, 0] }
+        : { spine: [0.15, 0, Math.sin(k * 12) * 0.1], neck: [0, 0, 0.5], head: [-0.2, Math.sin(k * 9) * 0.3, 0.35], clL: [0, 0, 0.4], clR: [0, 0, -0.4], shL: [-1.6 + Math.sin(k * 14) * 0.4, 0, 0.6], elL: [-1.2, 0, 0], shR: [-1.6 - Math.sin(k * 14) * 0.4, 0, -0.6], elR: [-1.2, 0, 0], gripL: 0.5, gripR: 0.5 };
+    return mix(base, Object.assign({}, base, to), e); };
+  /* the Bruiser's charge: shoulder first, and nothing clever about it */
+  const Cw = { hips: [0, 0.5, 0], spine: [0.5, 0.2, 0], chest: [0.2, 0.3, 0], head: [-0.4, -0.7, 0], shL: [-0.6, 0, 0.5], elL: [-1.7, 0, 0], shR: [0.5, 0, -0.4], elR: [-1.2, 0, 0], thL: [-0.9, 0, 0.15], shnL: [1.4, 0, 0], thR: [0.2, 0, -0.15], shnR: [0.9, 0, 0], toR: [-0.6, 0, 0], gripL: 1, gripR: 1, y: -0.4 };
+  P.charge = (k, ph) => { if (k < 0) return mix(P.lurk(0), Cw, SC.smooth(SC.clamp(1 + k, 0, 1))); const o = P.run(ph || 0, 1.1); o.hips = [0, 0.55, 0]; o.spine = [0.75, 0.2, 0]; o.chest = [0.25, 0.3, 0]; o.head = [-0.7, -0.7, 0];
+    o.clL = [0, -0.45, 0.3]; o.shL = [-0.5, -0.4, 0.3]; o.elL = [-1.9, 0, 0]; o.shR = [0.7, 0, -0.5]; o.elR = [-0.9, 0, 0]; o.gripL = 1; o.gripR = 1; return o; };
   /* two fingers to the brim: Voss, when he has something to say */
   P.hatTip = t => ({ hips: [0, -0.2, 0], spine: [0.04, 0.1, 0], chest: [0, 0.1, 0], head: [0.18, 0.15, -0.06], clL: [0, 0, 0.3], shL: [-1.5, 0.5, 0.55], elL: [-2.15 + Math.sin(t * 3) * 0.03, 0, 0], haL: [0.4, 0, -0.3], gripL: 0.75,
     shR: [0.1, 0, -0.2], elR: [-0.25, 0, 0], haR: [0.5, 0, 0], thL: [-0.12, 0, 0.1], shnL: [0.15, 0, 0], thR: [0.1, 0, -0.1], shnR: [0.1, 0, 0], y: -0.02 });
@@ -1876,6 +1956,18 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
       if (t0 < best) best = t0;
     }
     return best;
+  };
+  /* what is underfoot, for the sound of it */
+  W.surface = (x, y, z) => W.inLethe(x, y, z) || W.inLoft(x, y, z) || (x > 46 && y < 2) ? 'wood' : (y > 2 && y < 6.2 && x > 6 && z < 6) || (W.inside(x, z) && y > 3 && y < 7) ? 'metal'
+    : W.inside(x, z) && y < 3 ? 'conc' : y > 6 ? 'gravel' : 'wet';
+  /* is this point inside something the camera cannot see through (or within m of it)? */
+  W.inSolid = function (x, y, z, m) {
+    const L = W.solids; m = m || 0;
+    for (let i = 0; i < L.length; i++) {
+      const s = L[i]; if (!s.on || !s.cam || x <= s.x0 - m || x >= s.x1 + m || z <= s.z0 - m || z >= s.z1 + m || y <= s.y0 - m) continue;
+      if (y < (s.ramp ? W.topAt(s, x, z) : s.y1) + m) return true;
+    }
+    return false;
   };
   /* false over the river: east of the quay, off the boardwalk and the pier */
   W.dry = (x, z, y) => !(x > 46 && y < 2 && !(x < 52 && z > 4 && z < 18) && !(z > 10.5 && z < 13.5) && !(x > 61 && z > 7 && z < 17));
@@ -2611,121 +2703,273 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
   };
 })();
 'use strict';
-/* SECOND CHANCE - audio: everything is synthesised, so the game stays one file. */
+/* SECOND CHANCE - audio: everything is synthesised, so the game stays one file.
+   One mixer: effects, music and weather each on their own fader, all through a compressor, with a short room (a burst
+   of dying noise) that everything sends a little into, so a punch in an alley sounds like it happened in an alley. */
 (function () {
-  const A = SC.audio = { on: true, ctx: null, combat: 0 };
-  let ctx, master, mus, noiseBuf, next = 0, stepN = 0, seq = 0;
+  const A = SC.audio = { on: true, ctx: null, combat: 0, inside: false };
+  let ctx, master, comp, sfx, mus, amb, revIn, noiseBuf, rainG, rainF, humG, next = 0, stepN = 0, seq = 0, evT = 12, pan = 0, vol = 1, room = 0.16;
+  const R = (a, b) => a + Math.random() * (b - a);
+
+  function impulse(c, secs, decay) {
+    const n = Math.floor(c.sampleRate * secs), b = c.createBuffer(2, n, c.sampleRate);
+    for (let ch = 0; ch < 2; ch++) { const d = b.getChannelData(ch);
+      for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, decay);
+      // a few hard early echoes: brick on both sides, a wall at the end
+      [0.023, 0.041, 0.067, 0.11].forEach((t, k) => { const j = Math.floor((t + ch * 0.004) * c.sampleRate); if (j < n) d[j] += (k % 2 ? -0.7 : 0.8) / (k + 1); }); }
+    return b;
+  }
+  /* build the mixer on any context: the real one, or an offline one for the tests to listen with */
+  function build(c) {
+    ctx = A.ctx = c;
+    comp = ctx.createDynamicsCompressor(); comp.threshold.value = -8; comp.knee.value = 10; comp.ratio.value = 3; comp.attack.value = 0.012; comp.release.value = 0.22;   // a safety net for the loud moments, not a squash
+    master = ctx.createGain(); master.gain.value = A.on ? 0.9 : 0; comp.connect(master); master.connect(ctx.destination);
+    sfx = ctx.createGain(); sfx.gain.value = 1; sfx.connect(comp);
+    mus = A.mus = ctx.createGain(); mus.gain.value = 0.62; mus.connect(comp);
+    amb = ctx.createGain(); amb.gain.value = 1; amb.connect(comp);
+    const rev = ctx.createConvolver(), revOut = ctx.createGain(); rev.buffer = impulse(ctx, 1.7, 2.8); revOut.gain.value = 0.55;
+    revIn = ctx.createGain(); revIn.connect(rev); rev.connect(revOut); revOut.connect(comp);
+    noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    // weather: rain as filtered hiss that never stops, and the low hum of a city behind it
+    const rs = ctx.createBufferSource(); rs.buffer = noiseBuf; rs.loop = true; const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 700;
+    rainF = ctx.createBiquadFilter(); rainF.type = 'lowpass'; rainF.frequency.value = 6500; rainG = ctx.createGain(); rainG.gain.value = 0.0001;
+    rs.connect(hp); hp.connect(rainF); rainF.connect(rainG); rainG.connect(amb); rs.start();
+    humG = ctx.createGain(); humG.gain.value = 0.0001; humG.connect(amb);
+    [55, 82.6, 110.4].forEach((f, i) => { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = i ? 'sine' : 'triangle'; o.frequency.value = f; g.gain.value = i ? 0.3 : 0.6; o.connect(g); g.connect(humG); o.start(); });
+    next = ctx.currentTime + 0.1; seq = 0;
+  }
+  A.build = build;
   A.unlock = function () {
     if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
-    try { ctx = A.ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
-    master = ctx.createGain(); master.gain.value = A.on ? 0.8 : 0; master.connect(ctx.destination);
-    mus = ctx.createGain(); mus.gain.value = 0.5; mus.connect(master);
-    noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    next = ctx.currentTime + 0.1;
+    try { build(new (window.AudioContext || window.webkitAudioContext)()); } catch (e) { /* no sound on this device */ }
   };
-  A.toggle = function () { A.on = !A.on; if (master) master.gain.value = A.on ? 0.8 : 0; return A.on; };
+  A.toggle = function () { A.on = !A.on; if (master) master.gain.value = A.on ? 0.9 : 0; return A.on; };
+
+  /* ---------- two instruments: a pitched tone and a burst of filtered noise ---------- */
+  function out(g, o) {
+    let n = g; const p = o.pan !== undefined ? o.pan : pan;
+    if (p && ctx.createStereoPanner) { const sp = ctx.createStereoPanner(); sp.pan.value = SC.clamp(p, -1, 1); g.connect(sp); n = sp; }
+    n.connect(o.out || sfx); const r = o.rev !== undefined ? o.rev : room; if (r > 0) { const s = ctx.createGain(); s.gain.value = r; n.connect(s); s.connect(revIn); }
+  }
   function tone(f, dur, o) {
-    o = o || {}; const t = (o.at || ctx.currentTime), os = ctx.createOscillator(), g = ctx.createGain();
+    o = o || {}; const t = (o.at || ctx.currentTime), os = ctx.createOscillator(), g = ctx.createGain(), k = (o.gain || 0.2) * (o.out ? 1 : vol);
     os.type = o.type || 'square'; os.frequency.setValueAtTime(f, t); if (o.to) os.frequency.exponentialRampToValueAtTime(Math.max(20, o.to), t + dur);
-    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(o.gain || 0.2, t + (o.att || 0.005)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    os.connect(g); g.connect(o.out || master); os.start(t); os.stop(t + dur + 0.02);
+    if (o.vib) { const l = ctx.createOscillator(), lg = ctx.createGain(); l.frequency.value = o.vib; lg.gain.value = f * (o.vibAmt || 0.02); l.connect(lg); lg.connect(os.frequency); l.start(t); l.stop(t + dur + 0.02); }
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(k, t + (o.att || 0.005)); if (o.hold) g.gain.setValueAtTime(k, t + Math.min(dur * 0.9, o.hold)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    if (o.lp) { const fl = ctx.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.setValueAtTime(o.lp, t); if (o.lpTo) fl.frequency.exponentialRampToValueAtTime(o.lpTo, t + dur); fl.Q.value = o.q || 0.8; os.connect(fl); fl.connect(g); } else os.connect(g);
+    out(g, o); os.start(t); os.stop(t + dur + 0.02);
   }
   function noise(dur, o) {
-    o = o || {}; const t = (o.at || ctx.currentTime), s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+    o = o || {}; const t = (o.at || ctx.currentTime), s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(), k = (o.gain || 0.3) * (o.out ? 1 : vol);
     s.buffer = noiseBuf; s.loop = true; f.type = o.type || 'bandpass'; f.frequency.setValueAtTime(o.f || 1200, t); if (o.to) f.frequency.exponentialRampToValueAtTime(o.to, t + dur); f.Q.value = o.q || 1;
-    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(o.gain || 0.3, t + (o.att || 0.004)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    s.connect(f); f.connect(g); g.connect(o.out || master); s.start(t, Math.random()); s.stop(t + dur + 0.02);
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(k, t + (o.att || 0.004)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    s.connect(f); f.connect(g); out(g, o); s.start(t, Math.random()); s.stop(t + dur + 0.02);
   }
+  const now = () => ctx.currentTime;
+
+  /* ---------- the effects ---------- */
   const S = {
-    whoosh: v => noise(0.16, { f: v ? 500 : 900, to: v ? 1600 : 2600, q: 1.4, gain: 0.22, att: 0.03 }),
-    hit: v => { noise(0.1, { f: 1800, to: 500, gain: 0.45 }); tone(v ? 110 : 170, v ? 0.22 : 0.12, { type: 'sine', to: 50, gain: v ? 0.6 : 0.4 }); if (v) noise(0.25, { f: 300, to: 90, type: 'lowpass', gain: 0.5 }); },
-    hurt: () => { tone(220, 0.22, { type: 'sawtooth', to: 70, gain: 0.3 }); noise(0.14, { f: 900, to: 300, gain: 0.4 }); },
-    dodge: () => noise(0.22, { f: 400, to: 2400, q: 0.8, gain: 0.25, att: 0.04 }),
-    perfect: () => { tone(880, 0.5, { type: 'triangle', to: 1760, gain: 0.25 }); tone(1320, 0.6, { type: 'sine', gain: 0.18 }); },
-    land: () => tone(120, 0.14, { type: 'sine', to: 50, gain: 0.4 }),
-    step: () => noise(0.035, { f: 500 + (stepN++ % 2) * 160, q: 2, gain: 0.07 }),
-    crate: () => { noise(0.22, { f: 700, to: 200, gain: 0.5 }); tone(190, 0.1, { type: 'square', to: 80, gain: 0.2 }); },
-    pickup: () => { tone(660, 0.1, { type: 'triangle', gain: 0.22 }); tone(990, 0.2, { type: 'triangle', gain: 0.22, at: ctx.currentTime + 0.08 }); },
-    deny: () => tone(140, 0.14, { type: 'square', to: 100, gain: 0.16 }),
-    ui: () => tone(520, 0.06, { type: 'square', gain: 0.12 }),
-    blip: () => tone(300 + Math.random() * 60, 0.03, { type: 'square', gain: 0.05 }),
-    lock: () => { tone(700, 0.06, { type: 'square', gain: 0.14 }); tone(1050, 0.08, { type: 'square', gain: 0.14, at: ctx.currentTime + 0.06 }); },
-    alert: () => tone(980, 0.11, { type: 'square', to: 1300, gain: 0.1 }),
+    whoosh: v => noise(0.16, { f: v ? 500 : 900, to: v ? 1600 : 2600, q: 1.4, gain: 0.2, att: 0.03, rev: 0.05 }),
+    // four kinds of blow, each with a slap, a thud and (for the big ones) a crack; never quite the same twice
+    jab: () => { const d = R(0.92, 1.1); noise(0.05, { f: 2600 * d, to: 900, gain: 0.36 }); tone(200 * d, 0.08, { type: 'sine', to: 90, gain: 0.36 }); tone(1300, 0.012, { type: 'square', gain: 0.05 }); },
+    cross: () => { const d = R(0.9, 1.08); noise(0.07, { f: 1900 * d, to: 600, gain: 0.46 }); tone(160 * d, 0.13, { type: 'sine', to: 60, gain: 0.5 }); noise(0.02, { f: 5200, type: 'highpass', gain: 0.12 }); },
+    body: () => { const d = R(0.9, 1.1); noise(0.1, { f: 700 * d, to: 200, type: 'lowpass', gain: 0.55 }); tone(115 * d, 0.2, { type: 'sine', to: 45, gain: 0.62 }); noise(0.05, { f: 1500, to: 700, gain: 0.2 }); },
+    kick: () => { const d = R(0.92, 1.06); noise(0.12, { f: 2600 * d, to: 500, gain: 0.55 }); tone(125 * d, 0.25, { type: 'sine', to: 40, gain: 0.72 }); noise(0.3, { f: 320, to: 80, type: 'lowpass', gain: 0.5 }); noise(0.03, { f: 5600, type: 'highpass', gain: 0.26 }); },
+    hit: v => { noise(0.1, { f: R(1600, 2000), to: 500, gain: 0.45 }); tone(v ? 110 : 170, v ? 0.22 : 0.12, { type: 'sine', to: 50, gain: v ? 0.6 : 0.4 }); if (v) { noise(0.25, { f: 300, to: 90, type: 'lowpass', gain: 0.5 }); noise(0.03, { f: 5200, type: 'highpass', gain: 0.2 }); } },
+    hurt: () => { tone(220, 0.22, { type: 'sawtooth', to: 70, gain: 0.26, lp: 1400 }); noise(0.14, { f: 900, to: 300, gain: 0.42 }); tone(95, 0.2, { type: 'sine', to: 45, gain: 0.5 }); S.grunt(1); },
+    // a man making an effort, a man being hit: breath through a throat, not a note
+    effort: v => { const f = v ? 620 : 760; noise(0.09 + (v ? 0.05 : 0), { f, to: f * 0.7, q: 5, gain: 0.55, att: 0.012, rev: 0.05 }); noise(0.07, { f: f * 1.7, q: 7, gain: 0.3, att: 0.012, rev: 0.05 }); tone(v ? 118 : 138, 0.09, { type: 'sawtooth', to: 96, gain: 0.07, lp: 700, rev: 0.05 }); },
+    grunt: v => { noise(0.16, { f: 520, to: 360, q: 4, gain: 0.6, att: 0.01 }); tone(v ? 128 : 150, 0.17, { type: 'sawtooth', to: 86, gain: 0.12, lp: 620 }); },
+    // the Hollows: something breathing through a mask it did not choose
+    moan: v => { const f = R(78, 98) * (v ? 0.8 : 1); tone(f, 0.75, { type: 'sawtooth', to: f * 0.72, gain: 0.13, lp: 480, q: 5, att: 0.14, vib: 5.5, vibAmt: 0.03, rev: 0.5 }); noise(0.6, { f: 380, to: 240, q: 6, gain: 0.3, att: 0.18, rev: 0.5 }); },
+    hiss: () => noise(0.42, { f: 2600, to: 5200, q: 3.5, gain: 0.3, att: 0.2, rev: 0.3 }),
+    dodge: () => { noise(0.22, { f: 400, to: 2400, q: 0.8, gain: 0.24, att: 0.04 }); noise(0.1, { f: 900, q: 1.5, gain: 0.08, at: now() + 0.16 }); },
+    perfect: () => { tone(880, 0.5, { type: 'triangle', to: 1760, gain: 0.22, rev: 0.4 }); tone(1320, 0.6, { type: 'sine', gain: 0.16, rev: 0.4 }); noise(0.5, { f: 6000, to: 2000, q: 3, gain: 0.06, att: 0.1 }); },
+    land: () => { tone(120, 0.14, { type: 'sine', to: 50, gain: 0.42 }); noise(0.07, { f: 900, to: 300, gain: 0.16 }); },
+    // feet: 'wet' street, 'wood' boards, 'metal' steps and containers, 'gravel' roofs, 'conc' warehouse floor
+    step: s => { const a = stepN++ % 2, d = R(0.92, 1.08);
+      if (s === 'wood') { tone((a ? 150 : 132) * d, 0.06, { type: 'sine', to: 80, gain: 0.2, rev: 0.1 }); noise(0.03, { f: 900 * d, q: 3, gain: 0.3 }); }
+      else if (s === 'metal') { tone((a ? 640 : 560) * d, 0.09, { type: 'triangle', gain: 0.09, rev: 0.3 }); tone(940 * d, 0.06, { type: 'sine', gain: 0.05, rev: 0.3 }); noise(0.03, { f: 2400, q: 2, gain: 0.26 }); }
+      else if (s === 'gravel') { noise(0.07, { f: 1700 * d, q: 0.7, gain: 0.26 }); noise(0.03, { f: 3600, q: 1.5, gain: 0.14, at: now() + 0.02 }); }
+      else if (s === 'conc') { noise(0.045, { f: (a ? 620 : 520) * d, q: 2.2, gain: 0.6, rev: 0.3 }); }
+      else { noise(0.04, { f: (a ? 660 : 500) * d, q: 2, gain: 0.42 }); noise(0.06, { f: 3200 * d, to: 1800, q: 1.2, gain: 0.16, att: 0.008 }); } },
+    crate: () => { noise(0.22, { f: 700, to: 200, gain: 0.5 }); tone(190, 0.1, { type: 'square', to: 80, gain: 0.16 }); for (let i = 0; i < 4; i++) noise(0.05, { f: R(900, 2200), q: 4, gain: 0.12, at: now() + 0.05 + i * 0.045 }); },
+    pickup: () => { tone(660, 0.1, { type: 'triangle', gain: 0.2 }); tone(990, 0.2, { type: 'triangle', gain: 0.2, at: now() + 0.08 }); },
+    deny: () => tone(140, 0.14, { type: 'square', to: 100, gain: 0.14, lp: 900 }),
+    ui: () => { tone(520, 0.06, { type: 'square', gain: 0.16, rev: 0 }); noise(0.02, { f: 3000, q: 2, gain: 0.16, rev: 0 }); },
+    blip: () => tone(300 + Math.random() * 60, 0.035, { type: 'square', gain: 0.12, rev: 0 }),
+    lock: () => { tone(700, 0.06, { type: 'square', gain: 0.12, rev: 0 }); tone(1050, 0.08, { type: 'square', gain: 0.12, at: now() + 0.06, rev: 0 }); },
+    alert: () => { tone(980, 0.11, { type: 'square', to: 1300, gain: 0.09 }); S.hiss(); },
     leap: () => noise(0.4, { f: 300, to: 1800, q: 0.9, gain: 0.26, att: 0.1 }),
-    ember: () => { noise(0.9, { f: 500, to: 80, type: 'lowpass', gain: 0.9 }); tone(70, 0.7, { type: 'sine', to: 30, gain: 0.9 }); noise(0.5, { f: 3000, to: 800, gain: 0.25 }); },
-    shade: () => { noise(0.3, { f: 2600, to: 200, q: 2, gain: 0.3, att: 0.12 }); tone(330, 0.3, { type: 'sine', to: 80, gain: 0.2 }); },
+    ember: () => { noise(0.9, { f: 500, to: 80, type: 'lowpass', gain: 0.9 }); tone(70, 0.7, { type: 'sine', to: 30, gain: 0.9 }); noise(0.5, { f: 3000, to: 800, gain: 0.25 }); for (let i = 0; i < 5; i++) noise(0.08, { f: R(2000, 5000), q: 5, gain: 0.08, at: now() + 0.25 + i * 0.09 }); },
+    shade: () => { noise(0.3, { f: 2600, to: 200, q: 2, gain: 0.3, att: 0.12, rev: 0.5 }); tone(330, 0.3, { type: 'sine', to: 80, gain: 0.2, rev: 0.5 }); },
     shadeHit: () => { noise(0.14, { f: 4000, to: 1500, q: 3, gain: 0.5 }); tone(98, 0.3, { type: 'sine', to: 40, gain: 0.6 }); },
     chainThrow: () => noise(0.2, { f: 1200, to: 3200, q: 3, gain: 0.2, att: 0.05 }),
-    chain: () => { for (let i = 0; i < 6; i++) tone(1500 + Math.random() * 1400, 0.07, { type: 'square', gain: 0.07, at: ctx.currentTime + i * 0.035 }); },
-    chainYank: () => { for (let i = 0; i < 5; i++) tone(2400 - i * 300, 0.06, { type: 'square', gain: 0.08, at: ctx.currentTime + i * 0.025 }); tone(90, 0.3, { type: 'sine', to: 40, gain: 0.6 }); },
-    finishWind: () => tone(90, 0.5, { type: 'sawtooth', to: 400, gain: 0.2, att: 0.3 }),
-    finish: () => { noise(1.0, { f: 800, to: 60, type: 'lowpass', gain: 1 }); tone(60, 0.9, { type: 'sine', to: 28, gain: 1 }); tone(440, 0.7, { type: 'triangle', to: 880, gain: 0.2 }); },
-    revive: () => { tone(110, 1.1, { type: 'sawtooth', to: 880, gain: 0.25, att: 0.2 }); noise(0.8, { f: 200, to: 4000, gain: 0.4, att: 0.3 }); },
+    chain: () => { for (let i = 0; i < 6; i++) tone(1500 + Math.random() * 1400, 0.07, { type: 'square', gain: 0.06, at: now() + i * 0.035, rev: 0.3 }); },
+    chainYank: () => { for (let i = 0; i < 5; i++) tone(2400 - i * 300, 0.06, { type: 'square', gain: 0.07, at: now() + i * 0.025, rev: 0.3 }); tone(90, 0.3, { type: 'sine', to: 40, gain: 0.6 }); },
+    finishWind: () => { tone(90, 0.5, { type: 'sawtooth', to: 400, gain: 0.18, att: 0.3, lp: 1800 }); noise(0.5, { f: 400, to: 3000, q: 2, gain: 0.1, att: 0.3 }); },
+    finish: () => { noise(1.0, { f: 800, to: 60, type: 'lowpass', gain: 1 }); tone(60, 0.9, { type: 'sine', to: 28, gain: 1 }); tone(440, 0.7, { type: 'triangle', to: 880, gain: 0.18, rev: 0.5 }); noise(0.04, { f: 6000, type: 'highpass', gain: 0.3 }); },
+    revive: () => { tone(110, 1.1, { type: 'sawtooth', to: 880, gain: 0.22, att: 0.2, lp: 3000 }); noise(0.8, { f: 200, to: 4000, gain: 0.4, att: 0.3 }); },
     slam: () => { noise(0.5, { f: 400, to: 70, type: 'lowpass', gain: 0.8 }); tone(60, 0.5, { type: 'sine', to: 30, gain: 0.8 }); },
-    roar: () => { tone(90, 0.9, { type: 'sawtooth', to: 55, gain: 0.4 }); noise(0.9, { f: 500, to: 200, q: 2, gain: 0.3 }); },
-    dazed: () => { tone(1200, 0.12, { type: 'triangle', gain: 0.2 }); tone(900, 0.12, { type: 'triangle', gain: 0.2, at: ctx.currentTime + 0.1 }); tone(1200, 0.2, { type: 'triangle', gain: 0.2, at: ctx.currentTime + 0.2 }); },
-    thunder: () => { noise(2.4, { f: 220, to: 50, type: 'lowpass', gain: 0.55, att: 0.08 }); noise(0.35, { f: 1400, to: 300, q: 0.7, gain: 0.25 }); tone(55, 1.6, { type: 'sine', to: 30, gain: 0.35, att: 0.05 }); },
-    dissolve: () => noise(0.5, { f: 3000, to: 300, q: 1.5, gain: 0.2, att: 0.05 }),
-    door: () => { noise(1.1, { f: 180, to: 120, q: 4, gain: 0.5, att: 0.1 }); tone(70, 1, { type: 'sawtooth', gain: 0.1 }); },
-    clue: () => { tone(523, 0.12, { type: 'triangle', gain: 0.2 }); tone(784, 0.3, { type: 'triangle', gain: 0.2, at: ctx.currentTime + 0.1 }); },
-    path: () => { tone(196, 1.2, { type: 'sawtooth', to: 392, gain: 0.2, att: 0.3 }); tone(784, 1, { type: 'triangle', gain: 0.2, at: ctx.currentTime + 0.4 }); noise(1.1, { f: 300, to: 5000, gain: 0.25, att: 0.5 }); },
-    page: () => noise(0.12, { f: 2400, to: 900, q: 1, gain: 0.16 }),
-    static: () => { noise(0.22, { f: 2200, to: 1800, q: 0.7, gain: 0.12 }); tone(1100, 0.05, { type: 'square', gain: 0.04 }); },
-    glass: () => { tone(2400, 0.25, { type: 'sine', gain: 0.08 }); tone(3100, 0.3, { type: 'sine', gain: 0.05, at: ctx.currentTime + 0.04 }); },
+    roar: () => { tone(90, 0.9, { type: 'sawtooth', to: 55, gain: 0.36, lp: 900, vib: 9, vibAmt: 0.04 }); noise(0.9, { f: 500, to: 200, q: 2, gain: 0.3 }); },
+    dazed: () => { tone(1200, 0.12, { type: 'triangle', gain: 0.18 }); tone(900, 0.12, { type: 'triangle', gain: 0.18, at: now() + 0.1 }); tone(1200, 0.2, { type: 'triangle', gain: 0.18, at: now() + 0.2 }); },
+    thunder: () => { noise(2.6, { f: 220, to: 50, type: 'lowpass', gain: 0.6, att: 0.08, rev: 0.5 }); noise(0.35, { f: 1400, to: 300, q: 0.7, gain: 0.25 }); tone(55, 1.6, { type: 'sine', to: 30, gain: 0.35, att: 0.05 }); for (let i = 0; i < 3; i++) noise(0.5, { f: 180, to: 60, type: 'lowpass', gain: 0.25, at: now() + 0.9 + i * 0.5 }); },
+    dissolve: () => { noise(0.5, { f: 3000, to: 300, q: 1.5, gain: 0.2, att: 0.05, rev: 0.4 }); S.moan(1); },
+    door: () => { noise(1.1, { f: 180, to: 120, q: 4, gain: 0.5, att: 0.1 }); tone(70, 1, { type: 'sawtooth', gain: 0.08, lp: 500 }); for (let i = 0; i < 6; i++) tone(R(500, 900), 0.05, { type: 'square', gain: 0.03, at: now() + i * 0.16, rev: 0.4 }); },
+    clue: () => { tone(523, 0.14, { type: 'triangle', gain: 0.2, rev: 0.4 }); tone(784, 0.4, { type: 'triangle', gain: 0.2, at: now() + 0.1, rev: 0.4 }); tone(1047, 0.6, { type: 'sine', gain: 0.1, at: now() + 0.22, rev: 0.5 }); },
+    path: () => { tone(196, 1.2, { type: 'sawtooth', to: 392, gain: 0.2, att: 0.3, lp: 2400 }); tone(784, 1, { type: 'triangle', gain: 0.2, at: now() + 0.4, rev: 0.5 }); noise(1.1, { f: 300, to: 5000, gain: 0.25, att: 0.5 }); },
+    page: () => { noise(0.12, { f: 2400, to: 900, q: 1, gain: 0.16, rev: 0.05 }); noise(0.05, { f: 5000, q: 2, gain: 0.05, at: now() + 0.06, rev: 0 }); },
+    static: () => { noise(0.22, { f: 2200, to: 1800, q: 0.7, gain: 0.11, rev: 0 }); tone(1100, 0.05, { type: 'square', gain: 0.035, rev: 0 }); },
+    glass: () => { tone(2400, 0.25, { type: 'sine', gain: 0.08 }); tone(3100, 0.3, { type: 'sine', gain: 0.05, at: now() + 0.04 }); },
     fuse: () => noise(0.4, { f: 3000, to: 5000, q: 6, gain: 0.12 }),
-    boom: () => { noise(1.1, { f: 600, to: 50, type: 'lowpass', gain: 1 }); tone(55, 0.9, { type: 'sine', to: 25, gain: 0.9 }); noise(0.3, { f: 2500, to: 600, gain: 0.4 }); },
+    boom: () => { noise(1.1, { f: 600, to: 50, type: 'lowpass', gain: 1 }); tone(55, 0.9, { type: 'sine', to: 25, gain: 0.9 }); noise(0.3, { f: 2500, to: 600, gain: 0.4 }); for (let i = 0; i < 5; i++) noise(0.06, { f: R(800, 2600), q: 4, gain: 0.1, at: now() + 0.3 + i * 0.07 }); },
     splat: () => { noise(0.18, { f: 900, to: 200, q: 2, gain: 0.6 }); tone(90, 0.2, { type: 'sine', to: 40, gain: 0.6 }); },
     splash: () => { noise(0.35, { f: 2600, to: 400, q: 1.2, gain: 0.4 }); tone(800, 0.08, { type: 'triangle', to: 1600, gain: 0.1 }); },
-    coin: () => { tone(1320, 0.06, { type: 'square', gain: 0.08 }); tone(1760, 0.1, { type: 'square', gain: 0.08, at: ctx.currentTime + 0.05 }); },
-    climb: () => tone(220 + Math.random() * 40, 0.05, { type: 'square', gain: 0.08 }),
-    gunshot: () => { noise(0.25, { f: 3000, to: 300, gain: 0.9 }); tone(140, 0.2, { type: 'square', to: 50, gain: 0.4 }); },
-    echo: () => { tone(330, 1.6, { type: 'sine', to: 165, gain: 0.25, att: 0.4 }); tone(495, 1.6, { type: 'sine', to: 247, gain: 0.15, att: 0.6 }); noise(1.4, { f: 6000, to: 800, q: 4, gain: 0.08, att: 0.6 }); },
-    ascend: () => { [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.9, { type: 'sine', gain: 0.16, att: 0.1, at: ctx.currentTime + i * 0.18 })); }
+    coin: () => { tone(1320, 0.06, { type: 'square', gain: 0.07 }); tone(1760, 0.1, { type: 'square', gain: 0.07, at: now() + 0.05 }); },
+    climb: () => { tone(R(520, 600), 0.07, { type: 'triangle', gain: 0.1, rev: 0.3 }); noise(0.03, { f: 2000, q: 2, gain: 0.24 }); },
+    gunshot: () => { noise(0.3, { f: 3200, to: 300, gain: 1, rev: 0.6 }); tone(150, 0.22, { type: 'square', to: 45, gain: 0.5, lp: 1200 }); noise(0.03, { f: 6000, type: 'highpass', gain: 0.5 }); noise(0.8, { f: 500, to: 120, type: 'lowpass', gain: 0.3, att: 0.05, rev: 0.6 }); },
+    echo: () => { tone(330, 1.6, { type: 'sine', to: 165, gain: 0.25, att: 0.4, rev: 0.6 }); tone(495, 1.6, { type: 'sine', to: 247, gain: 0.15, att: 0.6, rev: 0.6 }); noise(1.4, { f: 6000, to: 800, q: 4, gain: 0.08, att: 0.6 }); },
+    ascend: () => { [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.9, { type: 'sine', gain: 0.16, att: 0.1, at: now() + i * 0.18, rev: 0.6 })); },
+    // far-off things: the city getting on with its night
+    siren: () => { for (let i = 0; i < 6; i++) tone(i % 2 ? 620 : 470, 0.5, { type: 'triangle', gain: 0.04, att: 0.1, hold: 0.4, at: now() + i * 0.5, lp: 900, rev: 0.8, pan: -0.6 + i * 0.1 }); },
+    horn: () => { tone(98, 2.4, { type: 'sawtooth', gain: 0.03, att: 0.4, hold: 1.8, lp: 320, rev: 0.8, pan: 0.6 }); tone(147, 2.4, { type: 'sawtooth', gain: 0.012, att: 0.5, hold: 1.8, lp: 300, rev: 0.8, pan: 0.6 }); },
+    train: () => { noise(4.5, { f: 110, to: 70, type: 'lowpass', gain: 0.35, att: 1.6, rev: 0.6, pan: -0.5 }); for (let i = 0; i < 10; i++) noise(0.05, { f: 700, q: 3, gain: 0.07, at: now() + 0.8 + i * 0.33, rev: 0.7, pan: -0.5 }); },
+    drip: () => tone(R(1400, 2100), 0.05, { type: 'sine', to: 900, gain: 0.1, rev: 0.7, pan: R(-0.7, 0.7) })
   };
-  A.sfx = function (name, v) { if (!ctx || !A.on || !S[name]) return; try { S[name](v); } catch (e) { /* audio is never worth a crash */ } };
+  /* play one. pos (a world position) puts it left or right of the camera and makes it quieter with distance */
+  A.sfx = function (name, v, pos) {
+    if (!ctx || !A.on || !S[name]) return;
+    pan = 0; vol = 1;
+    if (pos && SC.gfx && SC.gfx.camera) { const c = SC.gfx.camera, e = c.matrixWorld.elements, dx = pos.x - c.position.x, dy = pos.y - c.position.y, dz = pos.z - c.position.z, d = Math.hypot(dx, dy, dz);
+      pan = SC.clamp((dx * e[0] + dy * e[1] + dz * e[2]) / Math.max(4, d) * 1.1, -0.9, 0.9); vol = SC.clamp(1.25 - d / 26, 0.18, 1); }
+    try { S[name](v); } catch (e) { /* audio is never worth a crash */ }
+    pan = 0; vol = 1;
+  };
+  A.names = () => Object.keys(S);
 
-  /* a slow walking bass for the streets, drums when it turns into a fight */
-  const BASS = [38, 0, 38, 41, 0, 43, 0, 36, 38, 0, 45, 43, 0, 41, 36, 0], LEAD = [62, 65, 69, 0, 67, 65, 0, 62];
+  /* ---------- the score ----------
+     D minor, four chords, two bars each. One clock; what plays on it depends on where Dez is and what is happening:
+     a walking bass and brushes on the street, a kit and a riff in a fight, more of both for Voss, a pulse and nothing
+     else when he is running for his life, a trio in the bar. */
   const hz = n => 440 * Math.pow(2, (n - 69) / 12);
-  /* the jukebox at the Lethe: one tune, written for it, played once through */
+  const CH = [[38, 41, 45, 48], [34, 38, 41, 45], [31, 34, 38, 41], [33, 37, 40, 43]];   // Dm7, Bbmaj7, Gm7, A7
+  const WALK = [0, 2, 1, 3, 0, 1, 2, 3], RIFF = [62, 0, 65, 62, 0, 67, 65, 0, 62, 0, 60, 62, 0, 57, 0, 0], MOTIF = [74, 72, 69, 0, 65, 67, 69, 0];
   const JUKE = [67, 0, 64, 67, 69, 0, 67, 64, 62, 0, 60, 62, 64, 0, 0, 0, 67, 0, 64, 67, 72, 0, 71, 69, 67, 0, 64, 62, 60, 0, 0, 0];
-  const JBASS = [36, 43, 40, 43, 41, 48, 45, 48, 43, 50, 47, 50, 36, 43, 40, 43];
   A.juke = function () { A.jukeAt = seq; A.jukeOn = 64; A.sfx('ui'); };
-  A.tick = function (inCombat) {
-    if (!ctx || !A.on) return; A.combat += ((inCombat ? 1 : 0) - A.combat) * 0.03;
-    if (A.inside || A.jukeOn > 0) {
-      // indoors: a slow walking bass and brushes, and the jukebox if somebody fed it
-      const stT = 60 / 84 / 2;
-      while (next < ctx.currentTime + 0.15) {
-        const i = seq++ % 16;
-        if (i % 2 === 0) tone(hz(JBASS[(i >> 1) % 16]), stT * 1.8, { type: 'triangle', gain: 0.26, at: next, out: mus });
-        noise(0.09, { f: 5200, q: 0.6, gain: i % 4 === 2 ? 0.07 : 0.03, at: next, out: mus });
-        if (A.jukeOn > 0) { A.jukeOn--; const n = JUKE[(seq - A.jukeAt) % JUKE.length]; if (n) tone(hz(n), stT * 1.6, { type: 'square', gain: 0.06, at: next, out: mus }); if (n && i % 4 === 0) tone(hz(n - 12), stT * 3, { type: 'sine', gain: 0.08, at: next, out: mus }); }
-        next += stT;
+  const M = { out: null, rev: 0.22 };
+  const kickD = (t, g) => tone(120, 0.17, { type: 'sine', to: 38, gain: g, at: t, out: mus, rev: 0.05 });
+  const snare = (t, g) => { noise(0.14, { f: 1900, q: 0.7, gain: g, at: t, out: mus, rev: 0.25 }); tone(190, 0.08, { type: 'triangle', to: 120, gain: g * 0.5, at: t, out: mus, rev: 0.1 }); };
+  const hat = (t, g, open) => noise(open ? 0.16 : 0.035, { f: 7800, type: 'highpass', q: 0.8, gain: g, at: t, out: mus, rev: 0.05 });
+  const brush = (t, g) => noise(0.11, { f: 4200, q: 0.5, gain: g * 2.2, att: 0.03, at: t, out: mus, rev: 0.1 });
+  const stab = (t, ch, dur, g, type) => ch.forEach((n, k) => { if (k) tone(hz(n + 24), dur, { type: type || 'triangle', gain: g, att: 0.02, at: t + k * 0.012, out: mus, rev: 0.35, lp: type === 'sawtooth' ? 1800 : 0 }); });
+  A.mode = function () {
+    const st = SC.story, en = st && st.enc;
+    if (SC.state !== 'play') return 'title';
+    if (st && st.pro) return st.pro.step === 'shot' || st.pro.step === 'dead' ? 'still' : st.pro.step === 'page' || st.pro.step === 'up' ? 'street' : 'chase';
+    if (en && en.id === 'boss') return 'boss';
+    if (SC.combat && SC.combat.active) return 'fight';
+    if (A.inside || A.jukeOn > 0) return 'bar';
+    return 'street';
+  };
+  A.tick = function () {
+    if (!ctx || !A.on) return;
+    const mode = A.mode(), fight = mode === 'fight' || mode === 'boss', t0 = ctx.currentTime;
+    A.combat += ((fight ? 1 : 0) - A.combat) * 0.03;
+    // weather and the city follow him indoors and out
+    const indoors = A.inside || (SC.world && SC.player && SC.world.underRoof(SC.player.pos.x, SC.player.pos.y + 0.5, SC.player.pos.z));
+    rainG.gain.setTargetAtTime(SC.state === 'play' ? (indoors ? 0.012 : 0.05) : 0.03, t0, 0.5); rainF.frequency.setTargetAtTime(indoors ? 900 : 6500, t0, 0.5);
+    humG.gain.setTargetAtTime(indoors ? 0.006 : 0.014, t0, 1);
+    if (SC.state === 'play' && !fight && (evT -= 1 / 60) < 0) { evT = R(14, 34); const p = SC.player ? SC.player.pos : null;
+      S[indoors ? 'drip' : p && p.x > 30 ? (Math.random() < 0.6 ? 'horn' : 'siren') : SC.pick(['siren', 'train', 'drip', 'horn'])](); }
+    const bpm = mode === 'boss' ? 126 : mode === 'fight' ? 118 : mode === 'chase' ? 132 : mode === 'bar' ? 84 : 92, stepT = 60 / bpm / 4;
+    if (next < t0 - 0.3) next = t0 + 0.05;
+    while (next < t0 + 0.16) {
+      const i = seq % 16, bar = (seq >> 4), ch = CH[(bar >> 1) % 4], beat = i >> 2, sw = (i % 4 === 2 && !fight && mode !== 'chase') ? stepT * 0.34 : 0, t = next + sw;
+      if (mode === 'still' || mode === 'title') {
+        // almost nothing: one low note and the rain
+        if (i === 0 && bar % 2 === 0) tone(hz(26), stepT * 30, { type: 'sine', gain: 0.2, att: 1.2, at: t, out: mus, rev: 0.4 });
+        if (mode === 'title' && i === 8 && bar % 4 === 1) MOTIF.slice(0, 3).forEach((n, k) => tone(hz(n - 12), stepT * 6, { type: 'triangle', gain: 0.05, att: 0.05, at: t + k * stepT * 4, out: mus, rev: 0.6 }));
+      } else if (mode === 'chase') {
+        // running: a heart, a pulse, a string that will not resolve
+        if (i % 4 === 0) kickD(t, 0.5); if (i % 4 === 1) kickD(t, 0.22);
+        if (i % 2 === 0) tone(hz(38), stepT * 1.6, { type: 'sawtooth', gain: 0.1, at: t, out: mus, lp: 500, rev: 0.1 });
+        if (i === 0) tone(hz(62 + (bar % 4 === 3 ? 1 : 0)), stepT * 15, { type: 'sawtooth', gain: 0.035, att: 0.6, at: t, out: mus, lp: 1500, vib: 5, vibAmt: 0.004, rev: 0.5 });
+        if (i % 4 === 2) hat(t, 0.03);
+      } else if (mode === 'bar') {
+        if (i % 4 === 0) tone(hz(ch[WALK[(bar * 4 + beat) % 8]] + (beat === 3 ? 1 : 0)), stepT * 3.6, { type: 'triangle', gain: 0.26, at: t, out: mus, rev: 0.12 });
+        if (i % 4 === 0 || i % 4 === 2) brush(t, i % 8 === 4 ? 0.07 : 0.035);
+        if ((i === 6 || i === 14) && bar % 2 === 0) stab(t, ch, stepT * 3, 0.04);
+        if (A.jukeOn > 0 && i % 2 === 0) { A.jukeOn--; const n = JUKE[((seq - A.jukeAt) >> 1) % JUKE.length]; if (n) { tone(hz(n), stepT * 3.2, { type: 'square', gain: 0.05, at: t, out: mus, lp: 2200, rev: 0.3 }); if (i % 8 === 0) tone(hz(n - 12), stepT * 6, { type: 'sine', gain: 0.07, at: t, out: mus }); } }
+      } else {
+        const k = A.combat;
+        // the street under everything: a bass that walks, brushes, a chord now and then, a horn line every few bars
+        if (k < 0.75) {
+          if (i % 4 === 0) tone(hz(ch[WALK[(bar * 4 + beat) % 8]] + (beat === 3 && bar % 2 ? 1 : 0)), stepT * 3.4, { type: 'triangle', gain: 0.3 * (1 - k), at: t, out: mus, rev: 0.1 });
+          if (i % 4 === 0 || i % 4 === 2) brush(t, (i % 8 === 4 ? 0.06 : 0.028) * (1 - k));
+          if (i === 10 && bar % 2 === 1) stab(t, ch, stepT * 5, 0.035 * (1 - k));
+          if (bar % 8 >= 6 && i % 2 === 0) { const n = MOTIF[((bar % 2) * 8 + (i >> 1)) % 8]; if (n) tone(hz(n - 12), stepT * 2.6, { type: 'square', gain: 0.04 * (1 - k), att: 0.03, at: t, out: mus, lp: 1300, vib: 5, vibAmt: 0.006, rev: 0.4 }); }
+        }
+        // the fight on top: kit, a driven bass, brass stabs, the riff; all of it harder for Voss
+        if (k > 0.25) {
+          const boss = mode === 'boss';
+          if (i === 0 || i === 6 || i === 10 || (boss && i === 13)) kickD(t, 0.55 * k);
+          if (i === 4 || i === 12) snare(t, 0.3 * k);
+          hat(t, (i % 2 ? 0.025 : 0.05) * k, i === 14 && bar % 2 === 1);
+          if (i % 2 === 0) tone(hz(ch[0] + (i === 8 ? 12 : i === 14 ? 7 : 0)), stepT * 1.7, { type: 'sawtooth', gain: 0.17 * k, at: t, out: mus, lp: 700, rev: 0.05 });
+          if (i === 0 || (boss && i === 8) || i === 11) stab(t, ch, stepT * 2.2, 0.03 * k, 'sawtooth');
+          const n = RIFF[i]; if (n && bar % 4 < (boss ? 4 : 2)) tone(hz(n + (boss ? 12 : 0) + (boss && bar % 2 && i > 8 ? 1 : 0)), stepT * 1.5, { type: 'square', gain: 0.04 * k, at: t, out: mus, lp: 2400, rev: 0.25 });
+          if (boss && bar % 4 === 3 && i >= 12) tone(90 - (i - 12) * 8, 0.14, { type: 'sine', to: 50, gain: 0.4 * k, at: t, out: mus });
+        }
       }
-      return;
+      seq++; next += stepT;
     }
-    const stepT = 60 / (inCombat ? 118 : 92) / 2;
-    while (next < ctx.currentTime + 0.15) {
-      const i = seq++ % 16, b = BASS[i];
-      if (b) tone(hz(b), stepT * 1.7, { type: 'triangle', gain: 0.3, at: next, out: mus });
-      if (i % 2 === 0) noise(0.04, { f: 7000, q: 1, gain: 0.05 + (i % 4 === 0 ? 0.04 : 0), at: next, out: mus });
-      if (A.combat > 0.4) {
-        if (i % 8 === 0 || i % 8 === 5) tone(110, 0.16, { type: 'sine', to: 40, gain: 0.55, at: next, out: mus });
-        if (i % 8 === 4) noise(0.14, { f: 1700, q: 0.8, gain: 0.3, at: next, out: mus });
-        if (i % 2 === 1) tone(hz(LEAD[(i >> 1) % 8] || 62) * 2, stepT * 0.8, { type: 'square', gain: 0.045, at: next, out: mus });
-      } else if (i % 4 === 2 && LEAD[(seq >> 2) % 8]) tone(hz(LEAD[(seq >> 2) % 8]), stepT * 3, { type: 'sine', gain: 0.07, att: 0.08, at: next, out: mus });
-      next += stepT;
-    }
+  };
+  /* short pieces of music for moments: a clue falling into place, a chapter turning, a death, a second chance */
+  A.sting = function (kind) {
+    if (!ctx || !A.on) return; const t = ctx.currentTime, n = (m, at, dur, g, type) => tone(hz(m), dur, { type: type || 'triangle', gain: g || 0.09, att: 0.03, at: t + at, out: mus, rev: 0.5 });
+    if (kind === 'chapter') { n(50, 0, 1.6, 0.12, 'sawtooth'); n(57, 0.1, 1.5); n(62, 0.2, 1.4); n(65, 0.55, 1.2); n(69, 0.75, 1.4); }
+    else if (kind === 'death') { n(62, 0, 0.6); n(61, 0.35, 0.6); n(58, 0.7, 0.7); n(50, 1.1, 2.2, 0.12); n(38, 1.1, 2.4, 0.16, 'sine'); }
+    else if (kind === 'dead') { [0, 0.5, 1.0].forEach((d, k) => n(57 - k * 2, d, 0.9, 0.08)); n(26, 1.5, 3, 0.2, 'sine'); }
+    else if (kind === 'deduce') { n(62, 0, 0.25); n(65, 0.12, 0.25); n(69, 0.24, 0.3); n(74, 0.36, 0.9, 0.1); }
+    else if (kind === 'win') { [50, 57, 62, 66, 69, 74].forEach((m, k) => n(m, k * 0.14, 2.2 - k * 0.2, 0.08)); }
   };
 })();
 'use strict';
 /* SECOND CHANCE - input: left thumb moves, right thumb turns the camera, buttons on the right act.
    Keyboard, mouse and gamepad drive the same state. */
 (function () {
-  const I = SC.input = { move: { x: 0, y: 0 }, look: { x: 0, y: 0 }, touch: false, sens: 1 };
+  const I = SC.input = { move: { x: 0, y: 0 }, look: { x: 0, y: 0 }, touch: false, sens: 1, device: 'keys', padKind: 'xbox', padIndex: -1 };
+
+  /* ---------- which device is in the player's hands, and what its buttons are called ---------- */
+  const PADNAMES = {
+    xbox: { interact: 'A', dodge: 'B', attack: 'X', power: 'Y', lock: 'RB', pause: 'MENU', board: 'VIEW', map: 'D-PAD UP', move: 'LEFT STICK', look: 'RIGHT STICK', confirm: 'A', back: 'B' },
+    ps: { interact: '\u2715', dodge: '\u25cb', attack: '\u25a1', power: '\u25b3', lock: 'R1', pause: 'OPTIONS', board: 'SHARE', map: 'D-PAD UP', move: 'LEFT STICK', look: 'RIGHT STICK', confirm: '\u2715', back: '\u25cb' },
+    nin: { interact: 'B', dodge: 'A', attack: 'Y', power: 'X', lock: 'R', pause: '+', board: '\u2212', map: 'D-PAD UP', move: 'LEFT STICK', look: 'RIGHT STICK', confirm: 'B', back: 'A' }
+  };
+  const KEYNAMES = { interact: 'E', dodge: 'SPACE', attack: 'J', power: 'L', lock: 'TAB', pause: 'ESC', board: 'C', map: 'M', move: 'W A S D', look: 'MOUSE', confirm: 'ENTER', back: 'ESC' };
+  const TOUCHNAMES = { interact: 'LOOK', dodge: 'DODGE', attack: 'ATTACK', power: 'POWER', lock: 'LOCK', pause: 'II', board: 'CASE', map: 'II', move: 'LEFT THUMB', look: 'DRAG RIGHT SIDE', confirm: 'TAP', back: 'TAP' };
+  const SLOT = { interact: 'a', dodge: 'b', attack: 'x', power: 'y', confirm: 'a', back: 'b' };
+  I.name = act => (I.device === 'pad' ? PADNAMES[I.padKind] : I.device === 'touch' ? TOUCHNAMES : KEYNAMES)[act] || '';
+  /* the button as a little picture, for prompts; nothing on a touch screen, where the button itself is on the glass */
+  I.glyph = act => I.device === 'touch' ? '' : I.device === 'pad' ? '<kbd class="gp ' + I.padKind + (SLOT[act] ? ' gp-' + SLOT[act] : ' gp-w') + '">' + I.name(act) + '</kbd>' : '<kbd>' + I.name(act) + '</kbd>';
+  function setDevice(d) {
+    if (I.device === d) return; I.device = d;
+    const b = document.body; b.classList.toggle('dev-pad', d === 'pad'); b.classList.toggle('dev-keys', d === 'keys'); b.classList.toggle('dev-touch', d === 'touch');
+    b.dataset.pad = d === 'pad' ? I.padKind : ''; SC.emit('device', d);
+  }
+  I.setDevice = setDevice;
+  // by maker's number first, then by name. A PlayStation pad often calls itself just "Wireless Controller"; so does an Xbox one, with "Xbox" in front
+  const padKind = id => /045e|xbox|xinput/i.test(id) ? 'xbox' : /054c|sony|dualshock|dualsense|playstation|^wireless controller/i.test(id) ? 'ps' : /057e|nintendo|switch|joy-con|pro controller/i.test(id) ? 'nin' : 'xbox';
+  I.rumble = function (strong, weak, ms) {
+    if (I.device !== 'pad' || SC.settings.rumble === false) return;
+    const t = performance.now(); if (t < (I._rT || 0) && strong < (I._rS || 0)) return; I._rT = t + (ms || 80); I._rS = strong;   // a small buzz never cuts a big one short
+    const gp = (navigator.getGamepads ? navigator.getGamepads() : [])[I.padIndex], a = gp && gp.vibrationActuator;
+    try { if (a && a.playEffect) { const r = a.playEffect('dual-rumble', { startDelay: 0, duration: ms || 80, strongMagnitude: Math.min(1, strong), weakMagnitude: Math.min(1, weak) }); if (r && r.catch) r.catch(() => {}); }
+      else if (gp && gp.hapticActuators && gp.hapticActuators[0]) gp.hapticActuators[0].pulse(Math.min(1, strong), ms || 80); } catch (e) { /* no motors */ }
+    I.lastRumble = [strong, weak, ms];
+  };
   const press = {}, keys = {}, stick = { id: null, ox: 0, oy: 0, x: 0, y: 0 }, drag = { id: null, x: 0, y: 0, moved: 0, t: 0, mouse: false };
-  let lookX = 0, lookY = 0, padPrev = [];
+  let lookX = 0, lookY = 0, padPrev = {}, navX = 0, navY = 0, navT = 0, flick = 0, navArm = false;
   const now = () => performance.now() / 1000;
   I.press = n => { press[n] = now(); I.last = n; };
   I.buffered = (n, w) => press[n] !== undefined && now() - press[n] <= w;
@@ -2733,12 +2977,24 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
   I.take = n => { if (I.buffered(n, 0.25)) { delete press[n]; return true; } return false; };
   I.reset = () => { for (const k in press) delete press[k]; lookX = lookY = 0; };
 
-  const KEY = { KeyJ: 'attack', KeyK: 'dodge', Space: 'dodge', KeyL: 'power', KeyQ: 'power', KeyE: 'interact', KeyF: 'interact', Tab: 'lock', KeyR: 'lock', Escape: 'pause', KeyP: 'pause', Enter: 'interact' };
+  const KEY = { KeyJ: 'attack', KeyK: 'dodge', Space: 'dodge', KeyL: 'power', KeyQ: 'power', KeyE: 'interact', KeyF: 'interact', Tab: 'lock', KeyR: 'lock', Escape: 'pause', KeyP: 'pause', Enter: 'interact', KeyC: 'board', KeyM: 'map' };
+  // with a menu, a conversation or a page up, the same keys steer that instead
+  const NAVKEY = { ArrowUp: [0, -1], KeyW: [0, -1], ArrowDown: [0, 1], KeyS: [0, 1], ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0] };
+  const OKKEY = { Enter: 1, Space: 1, KeyE: 1, KeyF: 1, KeyJ: 1 }, BACKKEY = { Escape: 1, Backspace: 1 };
   I.init = function () {
     const stage = document.getElementById('stage'), el = document.getElementById('stick'), nub = el.firstElementChild;
     const blocked = () => SC.ui.blocking();
     window.addEventListener('keydown', e => {
-      if (e.repeat) return; keys[e.code] = true; SC.audio.unlock();
+      SC.audio.unlock(); setDevice('keys');
+      if (SC.ui.blocking()) {
+        if (NAVKEY[e.code]) { e.preventDefault(); SC.ui.nav(NAVKEY[e.code][0], NAVKEY[e.code][1]); return; }
+        if (e.repeat) return;
+        if (OKKEY[e.code]) { e.preventDefault(); SC.ui.confirm(); return; }
+        if (BACKKEY[e.code] || e.code === 'KeyP') { e.preventDefault(); if (SC.ui.paused) SC.ui.key('pause'); else SC.ui.back(); return; }
+        if (/^Digit/.test(e.code)) return;
+        if (KEY[e.code]) e.preventDefault(); SC.ui.key('any'); return;
+      }
+      if (e.repeat) return; keys[e.code] = true;
       if (KEY[e.code]) { e.preventDefault(); if (SC.ui.key(KEY[e.code])) return; I.press(KEY[e.code]); } else SC.ui.key('any');
       if (e.code.indexOf('Arrow') === 0) e.preventDefault();
     });
@@ -2748,9 +3004,12 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
       b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); SC.audio.unlock(); if (e.pointerType === 'touch') setTouch(); b.classList.add('dn'); if (!blocked()) I.press(b.dataset.act); });
       const up = () => b.classList.remove('dn'); b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('pointerleave', up);
     });
-    function setTouch() { if (!I.touch) { I.touch = true; document.body.classList.add('touch'); } }
+    function setTouch() { if (!I.touch) { I.touch = true; document.body.classList.add('touch'); } setDevice('touch'); }
+    document.body.classList.add('dev-keys');
     if (window.matchMedia && matchMedia('(pointer:coarse)').matches) setTouch();
-    window.addEventListener('pointerdown', e => { if (e.pointerType === 'touch') setTouch(); }, true);
+    window.addEventListener('pointerdown', e => { if (e.pointerType === 'touch') setTouch(); else setDevice('keys'); }, true);
+    window.addEventListener('gamepadconnected', e => { I.padIndex = e.gamepad.index; I.padKind = padKind(e.gamepad.id); SC.emit('pad', true, e.gamepad); });
+    window.addEventListener('gamepaddisconnected', e => { if (e.gamepad.index === I.padIndex) { I.padIndex = -1; SC.emit('pad', false, e.gamepad); if (I.device === 'pad') setDevice(I.touch ? 'touch' : 'keys'); } });
     stage.addEventListener('pointerdown', e => {
       SC.audio.unlock(); if (e.target.closest('.btn,[data-ui],.mbtn,.pcard,#rotate')) return;
       if (blocked()) { SC.ui.tap(); return; }
@@ -2786,14 +3045,43 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     if (keys.KeyA) mx -= 1; if (keys.KeyD) mx += 1; if (keys.KeyW) my += 1; if (keys.KeyS) my -= 1;
     let lx = lookX, ly = lookY; lookX = lookY = 0;
     if (keys.ArrowLeft) lx -= 2.4 * rdt; if (keys.ArrowRight) lx += 2.4 * rdt; if (keys.ArrowUp) ly -= 1.4 * rdt; if (keys.ArrowDown) ly += 1.4 * rdt;
-    const pads = navigator.getGamepads ? navigator.getGamepads() : [];
-    for (const gp of pads) {
-      if (!gp || !gp.connected) continue;
-      const dz = v => Math.abs(v) < 0.18 ? 0 : v;
-      mx += dz(gp.axes[0] || 0); my -= dz(gp.axes[1] || 0); lx += dz(gp.axes[2] || 0) * 2.8 * rdt; ly += dz(gp.axes[3] || 0) * 1.6 * rdt;
-      const map = { 0: 'interact', 1: 'dodge', 2: 'attack', 3: 'power', 5: 'lock', 11: 'lock', 9: 'pause', 7: 'attack', 4: 'power' };
-      gp.buttons.forEach((b, i) => { if (b.pressed && !padPrev[i] && map[i]) { SC.audio.unlock(); if (!SC.ui.key(map[i])) I.press(map[i]); } padPrev[i] = b.pressed; });
-      break;
+    // --- controller: the one last touched. Sticks have a round dead zone and a curve; buttons fire on the way down ---
+    const pads = navigator.getGamepads ? navigator.getGamepads() : []; let gp = null;
+    for (const g of pads) { if (!g || !g.connected) continue; if (!gp || g.index === I.padIndex) gp = g;
+      if (g.index !== I.padIndex && (g.buttons.some(b => b.pressed) || Math.hypot(g.axes[0] || 0, g.axes[1] || 0) > 0.6)) { gp = g; I.padIndex = g.index; I.padKind = padKind(g.id); break; } }
+    if (gp) {
+      if (I.padIndex < 0) { I.padIndex = gp.index; I.padKind = padKind(gp.id); }
+      const B = gp.buttons, down = i => !!(B[i] && (B[i].pressed || B[i].value > 0.5)), prev = padPrev[gp.index] || (padPrev[gp.index] = []);
+      const stickOf = (x, y) => { const m = Math.hypot(x, y); if (m < 0.2) return [0, 0, 0]; const k = Math.min(1, (m - 0.2) / 0.75) / m; return [x * k, y * k, m]; };
+      const L = stickOf(gp.axes[0] || 0, gp.axes[1] || 0), R = stickOf(gp.axes[2] || 0, gp.axes[3] || 0);
+      let any = L[2] > 0.5 || R[2] > 0.5; for (let i = 0; i < B.length; i++) if (down(i)) any = true;
+      if (any) { if (I.device !== 'pad') { I.padKind = padKind(gp.id); setDevice('pad'); } SC.audio.unlock(); }
+      const edge = i => down(i) && !prev[i], blocked = SC.ui.blocking();
+      if (I.device === 'pad' || any) {
+        if (blocked) {
+          // menus, conversations, pages: d-pad or stick moves, the bottom button chooses, the right one goes back
+          // a stick still pushed over from walking does nothing here until it has been let go once
+          const sxv = gp.axes[0] || 0, syv = gp.axes[1] || 0; if (Math.hypot(sxv, syv) < 0.3) navArm = true;
+          const dpx = (down(15) ? 1 : 0) - (down(14) ? 1 : 0), dpy = (down(13) ? 1 : 0) - (down(12) ? 1 : 0), useStick = navArm && !dpx && !dpy;
+          const nx = dpx || (useStick && Math.abs(sxv) > 0.6 && Math.abs(sxv) >= Math.abs(syv) ? Math.sign(sxv) : 0), ny = dpy || (useStick && Math.abs(syv) > 0.6 && Math.abs(syv) > Math.abs(sxv) ? Math.sign(syv) : 0);
+          if (nx || ny) { if (nx !== navX || ny !== navY) { SC.ui.nav(nx, ny); navT = 0.34; } else if ((navT -= rdt) <= 0) { SC.ui.nav(nx, ny); navT = 0.13; } } navX = nx; navY = ny;
+          if (edge(0)) SC.ui.confirm(); else if (edge(1)) SC.ui.back(); else if (edge(2) || edge(3)) SC.ui.key('any');
+          if (edge(9)) { if (SC.ui.paused) SC.ui.key('pause'); else SC.ui.back(); }
+          if (edge(8)) SC.ui.back();
+        } else {
+          navX = navY = 0; navArm = false;
+          mx += L[0]; my -= L[1];
+          const cv = v => v * Math.abs(v), sp = I.sens * (0.75 + 0.25 * R[2]);
+          lx += cv(R[0]) * 3.3 * sp * rdt; ly += cv(R[1]) * 1.9 * sp * rdt * (SC.settings.invY ? -1 : 1);
+          const map = { 0: 'interact', 1: 'dodge', 2: 'attack', 3: 'power', 4: 'power', 5: 'lock', 6: 'dodge', 7: 'attack', 8: 'board', 9: 'pause', 11: 'lock', 12: 'map' };
+          for (const i in map) if (edge(+i)) { if (!SC.ui.key(map[i])) I.press(map[i]); }
+          if (edge(10)) SC.cam.recenter();
+          // locked on: a flick of the right stick, or the d-pad, moves the lock to the next one over
+          const fx = (down(15) ? 1 : 0) - (down(14) ? 1 : 0) || (SC.cam.lock && Math.abs(gp.axes[2] || 0) > 0.75 ? Math.sign(gp.axes[2]) : 0);
+          if (fx && fx !== flick && SC.cam.lock) SC.cam.switchLock(fx); flick = fx;
+        }
+      }
+      for (let i = 0; i < B.length; i++) prev[i] = down(i);
     }
     if (I.script) { mx = I.script.x; my = I.script.y; lx += I.script.lx || 0; ly += I.script.ly || 0; }
     const m = Math.hypot(mx, my); if (m > 1) { mx /= m; my /= m; }
@@ -2832,15 +3120,43 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     }
     cam.lock = best; SC.audio.sfx(best ? 'lock' : 'deny');
   };
+  /* move the lock to the next one over, left (-1) or right (+1) as the camera sees them */
+  cam.switchLock = function (dir) {
+    if (!cam.lock) return; const p = SC.player, cur = cam.lock, a0 = Math.atan2(cur.pos.x - p.pos.x, cur.pos.z - p.pos.z); let best = null, bs = 9;
+    for (const e of SC.enemies) { if (e === cur || !ok(e) || Math.abs(e.pos.y - p.pos.y) > 4 || SC.dist2(e.pos.x, e.pos.z, p.pos.x, p.pos.z) > 24) continue;
+      const d = SC.angDiff(a0, Math.atan2(e.pos.x - p.pos.x, e.pos.z - p.pos.z)) * -dir; const s = d > 0.02 ? d : d + Math.PI * 2; if (s < bs) { bs = s; best = e; } }
+    if (best) { cam.lock = best; SC.audio.sfx('lock'); } else SC.audio.sfx('deny');
+  };
+  /* swing round behind the character */
+  cam.recenter = function () { cam.centerT = 0.45; };
   cam.relock = function (old) {
     const p = SC.player; let best = null, bd = 14;
     for (const e of SC.enemies) { if (e === old || !ok(e)) continue; const d = SC.dist2(e.pos.x, e.pos.z, p.pos.x, p.pos.z); if (d < bd) { bd = d; best = e; } }
     cam.lock = best;
   };
 
-  function clearance(pitch, yaw, want) {
-    const cp = Math.cos(pitch); _d.set(-Math.sin(yaw) * cp, Math.sin(pitch), -Math.cos(yaw) * cp);
-    return W.ray(cam.pivot.x, cam.pivot.y, cam.pivot.z, _d.x, _d.y, _d.z, want + 0.4) - 0.4;
+  /* How far back the lens can go along a line from the pivot before any part of the picture would cut into a wall:
+     five rays, the centre line and the four corners of a box a little bigger than the near plane, each stopped short. */
+  const MARGIN = 0.36, BOX = 0.3, _u = v3(), _s = v3(), _o = v3(), _e = v3();
+  function reach(pitch, yaw, want) {
+    const cp = Math.cos(pitch), sp = Math.sin(pitch), sy = Math.sin(yaw), cy = Math.cos(yaw);
+    _e.set(-sy * cp, sp, -cy * cp); _s.set(-cy, 0, sy); _u.set(-sy * -sp, cp, -cy * -sp);     // back, right, up
+    let d = W.ray(cam.pivot.x, cam.pivot.y, cam.pivot.z, _e.x, _e.y, _e.z, want + MARGIN) - MARGIN;
+    for (let i = 0; i < 4 && d > 0; i++) {
+      const a = i < 2 ? BOX : -BOX, b = i % 2 ? BOX * 0.7 : -BOX * 0.7;
+      _o.copy(cam.pivot).addScaledVector(_s, a).addScaledVector(_u, b);
+      // the corner lines start a step out from the character, so a wall he is leaning on does not count against them
+      const t = W.ray(_o.x + _e.x * 0.45, _o.y + _e.y * 0.45, _o.z + _e.z * 0.45, _e.x, _e.y, _e.z, want + MARGIN - 0.45) + 0.45 - MARGIN;
+      if (t < d) d = t;
+    }
+    return Math.max(0, d);
+  }
+  /* the last word: wherever the sums put it, the lens is walked back toward a safe point until it is out of the wall */
+  function unstick(pos, toward) {
+    if (!W.inSolid(pos.x, pos.y, pos.z, 0.26)) return false;
+    _o.copy(toward).sub(pos); const L = _o.length(); if (L < 0.01) return true; _o.multiplyScalar(1 / L);
+    for (let t = 0.12; t < L; t += 0.12) { if (!W.inSolid(pos.x + _o.x * t, pos.y + _o.y * t, pos.z + _o.z * t, 0.26)) { pos.addScaledVector(_o, t); return true; } }
+    pos.copy(toward); return true;
   }
 
   cam.update = function (rdt, dt) {
@@ -2848,7 +3164,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     if (cam.shakeAmt > 0.001) cam.shakeAmt *= Math.exp(-7 * rdt); else cam.shakeAmt = 0;
     if (cam.mode === 'cine') {
       const s = cam.shot; s.t += rdt; if (s.fn) s.fn(s.t, s);
-      c.position.copy(s.pos); c.lookAt(s.look); setFov(s.fov || 42);
+      c.position.copy(s.pos); if (!s.free) unstick(c.position, s.look); c.lookAt(s.look); setFov(s.fov || 42);
     } else {
       // --- input ---
       const lx = inp.look.x, ly = inp.look.y;
@@ -2866,6 +3182,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
         if (sep > 30) cam.lock = null; else { if (sep > 0.6) cam.yaw = SC.dampAng(cam.yaw, Math.atan2(dx, dz), 5.5, rdt); if (cam.sinceLook > 0.6) cam.pitch = SC.damp(cam.pitch, 0.36, 2.5, rdt); }
       } else if (p.state === 'climb') {
         cam.yaw = SC.dampAng(cam.yaw, p.yaw, cam.sinceLook > 0.6 ? 3 : 0, rdt); cam.pitch = SC.damp(cam.pitch, p.cl.phase === 'down' || p.cl.phase === 'over' ? 0.55 : 0.12, 2, rdt);
+      } else if (cam.centerT > 0) { cam.centerT -= rdt; cam.yaw = SC.dampAng(cam.yaw, p.yaw, 12, rdt); cam.pitch = SC.damp(cam.pitch, T.camPitch, 8, rdt);
       } else if (p.control && cam.sinceLook > 1.0 && p.speed > 1.5) {
         const diff = SC.angDiff(cam.yaw, p.yaw);
         if (Math.abs(diff) < 2.5) cam.yaw += diff * (1 - Math.exp(-1.25 * (p.speed / T.playerSpeed) * rdt));
@@ -2875,42 +3192,71 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
       const ty = p.visY + 1.15 + p.lift * 0.5;
       cam.pivot.x = SC.damp(cam.pivot.x, p.pos.x, 16, rdt); cam.pivot.z = SC.damp(cam.pivot.z, p.pos.z, 16, rdt);
       cam.pivot.y = Math.abs(cam.pivot.y - ty) > 6 ? ty : SC.damp(cam.pivot.y, ty, 7, rdt);
+      // the pivot trails the character a little; round a corner at speed it must not trail through the wall
+      { const ox = cam.pivot.x - p.pos.x, oy = cam.pivot.y - ty, oz = cam.pivot.z - p.pos.z, od = Math.hypot(ox, oy, oz);
+        if (od > 0.05) { const t = W.ray(p.pos.x, ty, p.pos.z, ox / od, oy / od, oz / od, od + 0.3) - 0.3; if (t < od) { const k = Math.max(0, t) / od; cam.pivot.set(p.pos.x + ox * k, ty + oy * k, p.pos.z + oz * k); } } }
       // --- how far back: further in a fight, further still with a far lock target ---
       let want = SC.lerp(T.camDist, T.camDistCombat, cam.combatK) + Math.min(2.6, sep * 0.22);
       if (G.portrait) want *= 1.18;
       // --- walls: if there is no room behind, climb, do not crowd the character ---
+      const TOP = 1.5, STEP = 0.2, enough = Math.min(want, 3.2);
       let lift = 0, best = -1;
-      for (let i = 0; i < 5; i++) {
-        const cl = clearance(Math.min(1.25, cam.pitch + i * 0.24), cam.yaw, want);
-        if (cl >= Math.min(want, 3.3)) { lift = i * 0.24; best = cl; break; }
-        if (cl > best + 0.25) { best = cl; lift = i * 0.24; }
+      for (let i = 0; i < 8; i++) {
+        const pt = Math.min(TOP, cam.pitch + i * STEP), cl = reach(pt, cam.yaw, want);
+        if (cl >= enough) { lift = pt - cam.pitch; best = cl; break; }
+        if (cl > best + 0.25) { best = cl; lift = pt - cam.pitch; }
+        if (pt >= TOP) break;
       }
-      cam.lift = SC.damp(cam.lift, lift, lift > cam.lift ? 9 : 2.2, rdt);
-      const pitch = Math.min(1.3, cam.pitch + cam.lift), cp = Math.cos(pitch);
+      // boxed in whichever way it tilts: swing round to the nearest side that has room, as a cameraman would step sideways
+      cam.swing = 0;
+      if (best < 1.9 && !cam.lock) {
+        let bs = 0, bd = best;
+        for (let k = 1; k <= 6 && !bs; k++) for (let s = -1; s <= 1 && !bs; s += 2) {
+          const yw = cam.yaw + s * k * 0.5;
+          for (let i = 0; i < 3; i++) { const cl = reach(Math.min(TOP, cam.pitch + i * 0.45), yw, want); if (cl >= 2.4) { bs = s * k * 0.5; bd = cl; break; } }
+        }
+        // if he is all but touching the lens, step aside at once rather than glide
+        if (bs) { cam.swing = bs; cam.yaw += Math.sign(bs) * Math.min(Math.abs(bs), Math.max((best < 1.3 ? 7 : cam.sinceLook < 0.5 ? 2 : 3.4) * rdt, best < 1.3 ? 0.5 : 0)); }
+      }
+      // tilt up fast when the view straight back is nearly shut, so the lens rides up the wall instead of closing on him
+      const shut = Math.abs(lift - cam.lift) > 0.1 && reach(Math.min(TOP, cam.pitch + cam.lift), cam.yaw, 2) < 1.5;
+      cam.lift = SC.damp(cam.lift, lift, shut ? 45 : lift > cam.lift ? 14 : 2.2, rdt);
+      let pitch = Math.min(TOP, cam.pitch + cam.lift), cp = Math.cos(pitch);
       _d.set(-Math.sin(cam.yaw) * cp, Math.sin(pitch), -Math.cos(cam.yaw) * cp);
-      _r.set(-Math.cos(cam.yaw), 0, Math.sin(cam.yaw)).multiplyScalar(0.34);
-      let d = W.ray(cam.pivot.x, cam.pivot.y, cam.pivot.z, _d.x, _d.y, _d.z, want + 0.4) - 0.4;
-      for (let s = -1; s <= 1; s += 2) {
-        _p.copy(_d).multiplyScalar(want).addScaledVector(_r, s); const L = _p.length(); _p.multiplyScalar(1 / L);
-        d = Math.min(d, W.ray(cam.pivot.x, cam.pivot.y, cam.pivot.z, _p.x, _p.y, _p.z, L + 0.3) - 0.4);
+      let d = SC.clamp(reach(pitch, cam.yaw, want), 0.5, want);
+      // on top of him this very frame, and a better angle is known: take it now, do not ease into it
+      if (d < 1.3 && best >= 1.3 && Math.abs(lift - cam.lift) > 0.02) {
+        cam.lift = lift; pitch = Math.min(TOP, cam.pitch + cam.lift); cp = Math.cos(pitch);
+        _d.set(-Math.sin(cam.yaw) * cp, Math.sin(pitch), -Math.cos(cam.yaw) * cp); d = SC.clamp(reach(pitch, cam.yaw, want), 0.5, want);
       }
-      d = SC.clamp(d, 1.25, want);
+      // nearly an arm's length: give up a little of the safety gap to the wall (still clear of it) to keep him whole in frame
+      if (d < 1.3) d = Math.min(1.3, d + 0.09);
+      // closer than an arm's length only if the wall truly leaves no choice
+      if (d < 1.3 && W.ray(cam.pivot.x, cam.pivot.y, cam.pivot.z, _d.x, _d.y, _d.z, 1.6) >= 1.58 && !W.inSolid(cam.pivot.x + _d.x * 1.3, cam.pivot.y + _d.y * 1.3, cam.pivot.z + _d.z * 1.3, 0.27)) d = 1.3;
       cam.dist = d < cam.dist ? d : SC.damp(cam.dist, d, 3.5, rdt);
       _p.copy(cam.pivot).addScaledVector(_d, cam.dist);
-      // never inside the character: if a sudden move (a shadowstep, a throw) brings them to the lens, back off and up
+      // never inside the character: if a sudden move (a shadowstep, a throw) brings them to the lens, back off and up,
+      // but only as far as there is room to
       { const hx = _p.x - p.pos.x, hy = _p.y - (p.visY + 1), hz = _p.z - p.pos.z, hd = Math.hypot(hx, hy, hz);
-        if (hd < 1.7) { const k = (1.7 - hd); if (hd > 0.05) { _p.x += hx / hd * k; _p.z += hz / hd * k; } _p.y += k * 1.2; } }
+        if (hd < 1.7) { const k = (1.7 - hd), ux = hd > 0.05 ? hx / hd : 0, uz = hd > 0.05 ? hz / hd : 0; _l.copy(_p);
+          // away and up if there is room; straight up if a wall is in the way; the other side of him as a last resort
+          const tries = [[ux * k, k * 1.2, uz * k], [0, k * 1.7, 0], [-ux * (k + hd * 2), k * 0.8, -uz * (k + hd * 2)]]; let done = false;
+          for (let i = 0; i < tries.length && !done; i++) { _p.set(_l.x + tries[i][0], _l.y + tries[i][1], _l.z + tries[i][2]);
+            _o.copy(_p).sub(_l); const ol = _o.length() || 1; done = !W.inSolid(_p.x, _p.y, _p.z, 0.3) && W.ray(_l.x, _l.y, _l.z, _o.x / ol, _o.y / ol, _o.z / ol, ol + 0.3) >= ol + 0.28; }
+          if (!done) _p.copy(_l); } }
+      unstick(_p, cam.pivot);
       _l.copy(cam.pivot); _l.y += 0.42 - Math.max(0, 3 - cam.dist) * 0.2;
       if (cam.lock) { const e = cam.lock, k = Math.min(0.32, 3 / (sep || 1)); _l.x += (e.pos.x - p.pos.x) * k; _l.z += (e.pos.z - p.pos.z) * k; _l.y += (e.pos.y - p.pos.y) * k; }
       if (cam.blend > 0) {
         cam.blend -= rdt; const k = SC.smooth(SC.clamp(1 - cam.blend / cam.blendT, 0, 1));
         c.position.copy(_p); c.lookAt(_l); _q.copy(c.quaternion);
-        c.position.lerpVectors(cam.fromPos, _p, k); c.quaternion.slerpQuaternions(cam.fromQ, _q, k);
+        c.position.lerpVectors(cam.fromPos, _p, k); c.quaternion.slerpQuaternions(cam.fromQ, _q, k); unstick(c.position, cam.pivot);
       } else { c.position.copy(_p); c.lookAt(_l); }
       setFov((G.portrait ? 74 : T.camFov) + cam.combatK * 3 + Math.max(0, 3.2 - cam.dist) * 9);
       if (p.control && p.state !== 'scripted') cam.minSeen = Math.min(cam.minSeen, c.position.distanceTo(_l.set(p.pos.x, p.visY + 1, p.pos.z)));
     }
-    if (cam.shakeAmt) { c.position.x += (Math.random() - 0.5) * cam.shakeAmt * 0.5; c.position.y += (Math.random() - 0.5) * cam.shakeAmt * 0.5; c.position.z += (Math.random() - 0.5) * cam.shakeAmt * 0.5; }
+    if (cam.shakeAmt) { _o.copy(c.position); c.position.x += (Math.random() - 0.5) * cam.shakeAmt * 0.5; c.position.y += (Math.random() - 0.5) * cam.shakeAmt * 0.5; c.position.z += (Math.random() - 0.5) * cam.shakeAmt * 0.5;
+      if (W.inSolid(c.position.x, c.position.y, c.position.z, 0.26)) c.position.copy(_o); }
     // lock-on marker
     if (cam.lock && cam.mode === 'follow') { const e = cam.lock; reticle.visible = true; reticle.position.set(e.pos.x, e.pos.y + e.h * 0.62, e.pos.z); const s = 0.95 + Math.sin(performance.now() * 0.008) * 0.06; reticle.scale.set(s, s, 1); reticle.material.rotation += rdt * 1.2; }
     else reticle.visible = false;
@@ -3007,7 +3353,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
   pl.hand = function (out) { return pl.model.bones.haL.getWorldPosition(out); };
   pl.place = function (x, y, z, yaw) { pl.pos.set(x, y, z); pl.dryX = undefined; pl.vel.set(0, 0, 0); pl.vy = 0; pl.onGround = true; pl.visY = y; if (yaw !== undefined) pl.yaw = yaw; pl.model.group.position.copy(pl.pos); pl.model.group.rotation.y = pl.yaw; };
   pl.setState = function (s) { pl.state = s; pl.st = 0; };
-  pl.landed = function (vy) { FX.puff(pl.pos, 3, 0.7); SC.audio.sfx('land'); SC.cam.shake(0.12); pl.model.anim.land(Math.min(6.5, -(vy || -10) * 0.36)); };
+  pl.landed = function (vy) { FX.puff(pl.pos, 3, 0.7); SC.audio.sfx('land'); SC.cam.shake(0.12); SC.input.rumble(0.35, 0.2, 90); pl.model.anim.land(Math.min(6.5, -(vy || -10) * 0.36)); };
   SC.on('bark', who => { if (!who && !combat.active && pl.state === 'idle' && pl.control && pl.onGround) pl.fid = { fn: (t, k) => P.shrug(k), dur: 1.5, k: 0 }; });
 
   function alive(e) { return e && !e.gone && e.state !== 'dead' && e.state !== 'spawn'; }
@@ -3026,13 +3372,18 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
   SC.pickTarget = pickTarget;
   function face(x, z) { pl.yaw = Math.atan2(x - pl.pos.x, z - pl.pos.z); }
 
-  const DMG = [9, 11, 19];
+  /* What Dez throws, by number: 0 jab, 1 cross, 4 hook, 2 the kick that ends the string, 3 the PAST DUE leap;
+     5 a flying knee off a run, 6 a rising elbow out of a dodge. NEXT is what an extra tap chains into. */
+  const DMG = [8, 10, 19, 24, 12, 15, 14], NEXT = { 0: 1, 1: 4, 4: 2, 2: 3, 5: 1, 6: 4 }, SND = ['jab', 'cross', 'kick', 'slam', 'body', 'kick', 'cross'];
+  const HEAVY = { 2: 1, 5: 1, 6: 1 };
   function startAttack(i, mx, mz, mag) {
-    pl.setState('attack'); pl.combo = i; pl.hitDone = false; pl.queued = false;
+    pl.setState('attack'); pl.combo = i; pl.hitDone = false; pl.queued = false; pl.sinceDodge = 9; pl.runT = 0;
+    SC.audio.sfx('effort', HEAVY[i] || i === 3 ? 1 : 0);
     const dx = mag > 0.3 ? mx : Math.sin(pl.yaw), dz = mag > 0.3 ? mz : Math.cos(pl.yaw);
     const t = pickTarget(4.4, 0.15, dx, dz);
-    if (t) { face(t.pos.x, t.pos.z); const d = SC.dist2(pl.pos.x, pl.pos.z, t.pos.x, t.pos.z) - (t.r + (i === 3 ? 0.6 : 1.0)); pl.lunge = SC.clamp(d, 0, i === 3 ? 4 : 3.2) / P.ATTACK[i].hit; }
-    else { if (mag > 0.3) pl.yaw = Math.atan2(mx, mz); pl.lunge = i === 3 ? 4 : 3.2; }
+    const far = i === 3 ? 4 : i === 5 ? 5.2 : 3.2;
+    if (t) { face(t.pos.x, t.pos.z); const d = SC.dist2(pl.pos.x, pl.pos.z, t.pos.x, t.pos.z) - (t.r + (i === 3 ? 0.6 : 1.0)); pl.lunge = SC.clamp(d, 0, far) / P.ATTACK[i].hit; }
+    else { if (mag > 0.3) pl.yaw = Math.atan2(mx, mz); pl.lunge = i === 5 ? 9 : far; }
     SC.audio.sfx('whoosh', i);
   }
   function pastDue() {
@@ -3048,17 +3399,18 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
   }
   function attackHit(i) {
     if (i === 3) { pastDue(); return; }
-    const f = fwd(pl.yaw, _a), heavy = i === 2, reach = heavy ? 2.5 : 2.05, minDot = heavy ? -0.25 : 0.2, path = pl.path ? SC.PATHS[pl.path] : null;
+    const f = fwd(pl.yaw, _a), heavy = !!HEAVY[i], reach = i === 2 ? 2.5 : heavy ? 2.3 : 2.05, minDot = i === 2 ? -0.25 : i === 6 ? -0.4 : 0.15, path = pl.path ? SC.PATHS[pl.path] : null;
     let hits = 0;
     _b.copy(pl.pos).addScaledVector(f, 1.15); _b.y += heavy ? 1.15 : 1.3;
-    FX.slash(_b, pl.yaw + (i === 1 ? 0.4 : -0.3), i === 1 && path ? path.color : 0xffffff, heavy ? 3.2 : 2.3, (i === 0 ? -0.5 : i === 1 ? 0.45 : 0.08));
+    if (i === 4) _b.y -= 0.25;
+    FX.slash(_b, pl.yaw + (i === 1 || i === 4 ? 0.4 : -0.3), (i === 1 || i === 6) && path ? path.color : 0xffffff, heavy ? 3.2 : 2.3, (i === 0 ? -0.5 : i === 1 ? 0.45 : i === 4 ? -0.15 : i === 6 ? 1.25 : i === 5 ? 0.9 : 0.08));
     for (const e of E) {
       if (!e.hittable() || Math.abs(e.pos.y - pl.pos.y) > 1.9) continue;
       const ex = e.pos.x - pl.pos.x, ez = e.pos.z - pl.pos.z, d = Math.hypot(ex, ez);
       if (d > reach + e.r) continue;
       if (d > 0.9 && (ex * f.x + ez * f.z) / d < minDot) continue;
-      e.hit(Math.round((DMG[i] + (pl.rank > 1 ? 1 : 0)) * dmgMul()), d > 0.01 ? ex / d : f.x, d > 0.01 ? ez / d : f.z, { heavy, combo: i });
-      if (heavy && pl.path === 'ember') e.burn = 3;
+      e.hit(Math.round((DMG[i] + (pl.rank > 1 ? 1 : 0)) * dmgMul()), d > 0.01 ? ex / d : f.x, d > 0.01 ? ez / d : f.z, { heavy, combo: i, snd: SND[i], gut: i === 4, launch: i === 6 });
+      if (i === 2 && pl.path === 'ember') e.burn = 3;
       hits++;
     }
     for (const c of W.crates) {
@@ -3072,8 +3424,8 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
       if (d < reach + 0.5 && (ex * f.x + ez * f.z) / Math.max(d, 0.01) > 0.1) { W.lightBarrel(b); _c.set(b.x, b.y + 0.8, b.z); FX.burst(_c, 0xffffff, 0.8); }
     }
     if (hits >= 1) {
-      SC.time.hitstop = heavy ? 0.11 : 0.05; SC.cam.shake(heavy ? 0.4 : 0.14); pl.gain(heavy ? 9 : 6); if (i === 2) pl.stats.combos = (pl.stats.combos || 0) + 1;
-      if (heavy && pl.path === 'ember') { FX.ring(pl.pos, path.color, 0.6, 2.6, 0.35); FX.light(pl.pos, path.color, 40, 0.3); }
+      SC.time.hitstop = heavy ? 0.11 : i === 4 ? 0.07 : 0.05; SC.cam.shake(heavy ? 0.4 : 0.14); pl.gain(heavy ? 9 : 6); if (i === 4) pl.stats.combos = (pl.stats.combos || 0) + 1;
+      if (i === 2 && pl.path === 'ember') { FX.ring(pl.pos, path.color, 0.6, 2.6, 0.35); FX.light(pl.pos, path.color, 40, 0.3); }
     }
   }
   function startDodge(mx, mz, mag) {
@@ -3152,14 +3504,14 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     pl.setState(heavy ? 'down' : 'hurt'); pl.inv = heavy ? 1.5 : 0.7; pl.hurtF = (dx * Math.sin(pl.yaw) + dz * Math.cos(pl.yaw)) / d; pl.hurtS = (dx * Math.cos(pl.yaw) - dz * Math.sin(pl.yaw)) / d;
     _a.copy(pl.pos); _a.y += 1.4; FX.burst(_a, 0xff3b30, 1.4);
     if (heavy) { _a.y += 0.6; FX.word('KRAK!', _a, '#ff3b30', 1.5); }
-    SC.time.hitstop = heavy ? 0.1 : 0.05; SC.cam.shake(heavy ? 0.6 : 0.3); SC.audio.sfx('hurt'); SC.emit('flash', '#ff3b30');
+    SC.time.hitstop = heavy ? 0.1 : 0.05; SC.cam.shake(heavy ? 0.6 : 0.3); SC.audio.sfx('hurt'); SC.emit('flash', '#ff3b30'); SC.input.rumble(heavy ? 1 : 0.75, heavy ? 1 : 0.5, heavy ? 280 : 170);
     if (pl.hp <= 0) { pl.hp = 0; die(); }
     return true;
   };
   function die() {
     if (pl.chance > 0) {
-      pl.chance = 0; pl.stats.chances++; pl.setState('revive'); pl.inv = 4; SC.slowmo(0.2, 0.9); SC.emit('secondchance');
-    } else { pl.setState('dead'); SC.cam.lock = null; SC.emit('dead'); }
+      pl.chance = 0; pl.stats.chances++; pl.setState('revive'); pl.inv = 4; SC.slowmo(0.2, 0.9); SC.emit('secondchance'); SC.input.rumble(1, 1, 600);
+    } else { pl.setState('dead'); SC.cam.lock = null; SC.emit('dead'); SC.audio.sting('death'); }
   }
 
   /* ---------- powers: the character does every one of them in full view ---------- */
@@ -3353,6 +3705,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
   pl.update = function (dt, rdt) {
     const inp = SC.input, can = pl.control && pl.state !== 'scripted';
     pl.t += dt; pl.st += dt; if (pl.inv > 0) pl.inv -= dt; pl.dodgeCd -= dt; if (pl.counterT > 0) pl.counterT -= rdt;
+    pl.sinceDodge = (pl.sinceDodge || 0) + dt; pl.runT = pl.state === 'run' && pl.speed > T.playerSpeed * 0.86 ? (pl.runT || 0) + dt : pl.state === 'attack' ? pl.runT : 0;
     let mx = 0, mz = 0, mag = 0;
     if (can) {
       const cy = SC.cam.yaw, sx = inp.move.x, sy = inp.move.y;
@@ -3375,8 +3728,9 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
         inp.clear('interact'); const e = finishable(), gb = !e && grabbable();
         if (e) startFinisher(e);
         else if (gb) startGrab(gb);
-        else if (!inCombat) { const it = W.nearestInteract(pl.pos); if (it) { pl.vel.set(0, 0, 0); face(it.fx === undefined ? it.x : it.fx, it.fz === undefined ? it.z : it.fz); it.act(it); } }
-      } else if (wantAtk && pl.onGround) { inp.clear('attack'); const e = finishable(); if (e && SC.dist2(pl.pos.x, pl.pos.z, e.pos.x, e.pos.z) < 2.2) startFinisher(e); else startAttack(0, mx, mz, mag); }
+        else if (!inCombat) { const it = W.nearestInteract(pl.pos); if (it) { pl.vel.set(0, 0, 0); face(it.fx === undefined ? it.x : it.fx, it.fz === undefined ? it.z : it.fz); pl.lookKind = it.label === 'TALK' ? 'talk' : (it.mh || 1.7) > 1.5 ? 'study' : 'inspect'; it.act(it); } }
+      } else if (wantAtk && pl.onGround) { inp.clear('attack'); const e = finishable(); if (e && SC.dist2(pl.pos.x, pl.pos.z, e.pos.x, e.pos.z) < 2.2) startFinisher(e);
+        else startAttack(pl.sinceDodge < 0.3 ? 6 : pl.runT > 0.45 && mag > 0.8 && !pl.strafe ? 5 : 0, mx, mz, mag); }
     }
 
     switch (pl.state) {
@@ -3395,7 +3749,9 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
         if (!pl.hitDone && pl.st >= A.hit) { pl.hitDone = true; attackHit(pl.combo); }
         if (wantAtk && pl.st > A.hit * 0.6) { inp.clear('attack'); pl.queued = true; }
         if (pl.combo === 3) pl.lift = pl.st < A.hit ? Math.sin(pl.st / A.hit * Math.PI) * 1.0 : 0;
-        if (pl.queued && pl.st >= A.chain && pl.combo < (SC.up.due ? 3 : 2)) startAttack(pl.combo + 1, mx, mz, mag);
+        else if (pl.combo === 5 || pl.combo === 6) pl.lift = pl.st < A.dur * 0.7 ? Math.sin(pl.st / (A.dur * 0.7) * Math.PI) * (pl.combo === 5 ? 0.45 : 0.3) : 0;
+        const nx = NEXT[pl.combo];
+        if (pl.queued && pl.st >= A.chain && nx !== undefined && (nx !== 3 || SC.up.due)) startAttack(nx, mx, mz, mag);
         else if (pl.st >= A.dur) { pl.lift = 0; pl.setState('idle'); }
         if (pl.state === 'attack') { pl.pose = P.attack(pl.combo, pl.st); pl.poseRate = 42; }
         break; }
@@ -3404,18 +3760,18 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
         pl.vel.set(pl.ddx * sp, 0, pl.ddz * sp);
         if (pl.dodgeBack) { pl.pose = P.hurt(0); pl.pose = SC.mixPose(P.guard(0), P.leap, 0.35); pl.lift = Math.sin(Math.min(1, k) * Math.PI) * 0.45; pl.poseRate = 30; }
         else { pl.pose = P.roll(Math.min(1, k)); pl.poseRate = 60; }
-        if (k >= 1) { pl.lift = 0; pl.setState('idle'); pl.model.anim.cur.hips[0] = 0; pl.model.anim.land(pl.dodgeBack ? 3 : 2); }
+        if (k >= 1) { pl.lift = 0; pl.setState('idle'); pl.model.anim.cur.hips[0] = 0; pl.model.anim.land(pl.dodgeBack ? 3 : 2); pl.sinceDodge = 0; }
         break; }
       case 'hurt': pl.vel.multiplyScalar(Math.exp(-9 * dt)); pl.pose = P.hurtDir(pl.hurtF || 0, pl.hurtS || 0); pl.poseRate = 30; if (pl.st > 0.34) pl.setState('idle'); break;
       case 'down': pl.vel.multiplyScalar(Math.exp(-6 * dt));
-        pl.pose = pl.st < 0.75 ? P.down() : P.kneel(); pl.poseRate = pl.st < 0.75 ? 16 : 12; if (pl.st > 1.15) pl.setState('idle'); break;
+        pl.pose = pl.st < 0.6 ? (pl.hurtF > 0.3 ? P.downFace() : P.down()) : pl.st < 0.95 && !(pl.hurtF > 0.3) ? P.kip((pl.st - 0.6) / 0.3) : P.kneel(); pl.poseRate = pl.st < 0.6 ? 16 : 14; if (pl.st > 1.15) pl.setState('idle'); break;
       case 'power': updatePower(dt); break;
       case 'finish': updateFinisher(dt); break;
       case 'counter': updateCounter(dt); break;
       case 'climb': updateClimb(dt); break;
       case 'grab': updateGrab(dt, mx, mz, mag, can && inp.buffered('attack', 0.22)); break;
       case 'hurl': pl.vel.set(0, 0, 0); pl.pose = P.hurl; pl.poseRate = 30; if (pl.st > 0.32) pl.setState('idle'); break;
-      case 'interact': pl.vel.set(0, 0, 0); pl.pose = P.inspect(pl.t); pl.poseRate = 10; break;
+      case 'interact': pl.vel.set(0, 0, 0); pl.pose = pl.lookKind === 'talk' ? P.talk(pl.t) : pl.lookKind === 'study' ? P.study(pl.t) : P.inspect(pl.t); pl.poseRate = 10; break;
       case 'dead': pl.vel.multiplyScalar(Math.exp(-6 * dt)); pl.pose = P.down(); pl.poseRate = 12; break;
       case 'revive': {
         pl.vel.multiplyScalar(Math.exp(-6 * dt));
@@ -3440,7 +3796,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
       else if (pl.state === 'run' || pl.speed > 0.6) { pl.runPh += pl.speed * dt * 1.72; pl.poseRate = 20; pl.fid = null; pl.idleT = 0;
         if (pl.strafe && pl.state !== 'scripted') { const rel = SC.angDiff(pl.yaw, Math.atan2(pl.vel.x, pl.vel.z)); pl.pose = P.move(pl.runPh, pl.speed / T.playerSpeed, Math.cos(rel), Math.sin(rel), 1); }
         else pl.pose = P.move(pl.runPh, pl.speed / T.playerSpeed, 1, 0, inCombat ? 0.3 : 0);
-        if (Math.sin(pl.runPh) * pl._ls < 0) { SC.audio.sfx('step'); if (!W.underRoof(pl.pos.x, pl.pos.y + 0.5, pl.pos.z)) G.splashAt(pl.pos.x + Math.sin(pl.yaw) * 0.15, pl.pos.y, pl.pos.z + Math.cos(pl.yaw) * 0.15, 0.7, 0.3); }
+        if (Math.sin(pl.runPh) * pl._ls < 0) { SC.audio.sfx('step', W.surface(pl.pos.x, pl.pos.y, pl.pos.z)); if (!W.underRoof(pl.pos.x, pl.pos.y + 0.5, pl.pos.z)) G.splashAt(pl.pos.x + Math.sin(pl.yaw) * 0.15, pl.pos.y, pl.pos.z + Math.cos(pl.yaw) * 0.15, 0.7, 0.3); }
         pl._ls = Math.sin(pl.runPh); }
       else {
         // left alone for a while, he finds something to do with his hands
@@ -3469,9 +3825,9 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
 
   /* ====================== ENEMIES ====================== */
   const KINDS = SC.KINDS = {
-    hollow: { hp: 42, speed: 3.4, r: 0.42, range: 1.75, wind: 0.56, rec: 0.75, dmg: 11, cool: [1.0, 2.1], atk: 'swing', ring: 3.4 },
+    hollow: { hp: 42, speed: 3.4, r: 0.42, range: 1.75, wind: 0.56, rec: 0.75, dmg: 11, cool: [1.0, 2.1], atk: 'swing', ring: 3.4, double: 0.3 },
     knifer: { hp: 30, speed: 4.9, r: 0.38, range: 5.4, wind: 0.46, rec: 0.85, dmg: 14, cool: [1.4, 2.6], atk: 'lunge', ring: 5.2 },
-    bruiser: { hp: 130, speed: 2.6, r: 0.62, range: 2.5, wind: 0.88, rec: 1.1, dmg: 26, cool: [1.3, 2.1], atk: 'slam', armor: true, finisher: true, ring: 3 },
+    bruiser: { hp: 130, speed: 2.6, r: 0.62, range: 2.5, wind: 0.88, rec: 1.1, dmg: 26, cool: [1.3, 2.1], atk: 'slam', armor: true, finisher: true, ring: 3, charge: true },
     runner: { hp: 20, speed: 5.5, r: 0.38, range: 0, wind: 1, rec: 1, dmg: 0, cool: [99, 99], atk: 'lunge', ring: 0, runner: true },
     caller: { hp: 30, speed: 3.6, r: 0.4, range: 12, wind: 0.72, rec: 0.9, dmg: 12, cool: [2.2, 3.6], atk: 'lob', ring: 8, ranged: true },
     boss: { hp: 400, speed: 4.2, r: 0.5, range: 2.9, wind: 0.48, rec: 0.8, dmg: 18, cool: [0.7, 1.3], atk: 'swing', armor: true, finisher: true, ring: 3 }
@@ -3510,8 +3866,10 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     if (!o.quiet) {
       FX.burst(_a, 0xffffff, o.heavy ? 1.7 : 1);
       if (o.heavy && !o.power) { _a.y += 0.7; FX.word(SC.pick(['WHAM!', 'KRAK!', 'POW!', 'THWAK!']), _a, '#ffe14a', 1.5); }
-      SC.audio.sfx('hit', o.heavy ? 1 : 0);
+      SC.audio.sfx(o.snd || 'hit', o.heavy ? 1 : 0, this.pos);
+      if (o.gut) { _a.y += 0.5; FX.word('OOF!', _a, '#ffffff', 1.0); }
     }
+    this.gut = !!o.gut;
     this.hurtF = dx * Math.sin(this.yaw) + dz * Math.cos(this.yaw); this.hurtS = dx * Math.cos(this.yaw) - dz * Math.sin(this.yaw);
     const big = this.K.armor ? 0.3 : 1;
     this.vel.x += dx * (o.heavy ? 9 : 3.6) * big; this.vel.z += dz * (o.heavy ? 9 : 3.6) * big;
@@ -3523,7 +3881,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     }
     if (this.state === 'bound') return;
     if (this.kind === 'boss') { if ((o.heavy || o.power) && this.armorT <= 0 && this.state !== 'leap' && this.state !== 'blink') { this.release(); this.state = 'hurt'; this.st = 0; this.armorT = 2.6; } return; }
-    if (!this.K.armor || o.heavy || o.power) { this.release(); this.state = (o.heavy && !this.K.armor) ? 'down' : 'hurt'; this.st = 0; if (this.state === 'down') { this.vy = 4.5; this.onGround = false; } }
+    if (!this.K.armor || o.heavy || o.power) { this.release(); this.state = (o.heavy && !this.K.armor) ? 'down' : 'hurt'; this.st = 0; if (this.state === 'down') { this.vy = o.launch ? 7.5 : 4.5; this.onGround = false; if (o.launch) { this.vel.x *= 0.35; this.vel.z *= 0.35; } } }
   };
   Ep.die = function (dx, dz, o) {
     this.state = 'dead'; this.st = 0; this.vel.set(dx * 7, 0, dz * 7); this.vy = 5.5; this.onGround = false; this.model.face('dead');
@@ -3583,10 +3941,10 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     const reach = (e.kind === 'boss' ? K.range : 1.75) + 0.35;
     if (d < reach && dy < 1.5 && (d < 0.8 || (dx * f.x + dz * f.z) / d > 0.25)) SC.hitPlayer(e.kind === 'boss' ? (e.sub === 2 ? 23 : K.dmg) : K.dmg, e.pos.x, e.pos.z, e.kind === 'boss' && e.sub === 2);
     _b.copy(e.pos).addScaledVector(f, 1.1); _b.y += 1.25; FX.slash(_b, e.yaw, e.kind === 'boss' ? 0xff3b30 : 0xdfe6ff, e.kind === 'boss' ? 3.2 : 2, SC.rand(-0.5, 0.5));
-    SC.audio.sfx('whoosh', 1);
+    SC.audio.sfx('whoosh', 1, e.pos);
   }
   function alert(e) {
-    FX.spawn({ tex: G.tex.alert, pos: e.head, follow: e.head, size: 0.5, grow: 1.1, life: 0.45, depthTest: false, order: 28, hold: 0.7 }); SC.audio.sfx('alert');
+    FX.spawn({ tex: G.tex.alert, pos: e.head, follow: e.head, size: 0.5, grow: 1.1, life: 0.45, depthTest: false, order: 28, hold: 0.7 }); SC.audio.sfx('alert', 0, e.pos);
   }
 
   Ep.landed = function (vy) { this.model.anim.land(Math.min(6, -vy * 0.3)); };
@@ -3600,7 +3958,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     if (e.pull) { e.pull.t -= dt; const k = Math.min(1, dt / Math.max(0.02, e.pull.t + dt)); e.pos.x += (e.pull.x - e.pos.x) * k; e.pos.z += (e.pull.z - e.pos.z) * k; if (e.pull.t <= 0) e.pull = null; }
 
     switch (e.state) {
-      case 'spawn': { const k = Math.min(1, e.st / 0.8); m.group.scale.set(1, SC.easeOut(k), 1); pose = P.lurk(e.t); if (k >= 1) { e.state = K.runner ? 'flee' : 'chase'; e.st = 0; } e.vel.set(0, 0, 0); break; }
+      case 'spawn': { const k = Math.min(1, e.st / 0.8); m.group.scale.set(1, SC.easeOut(k), 1); pose = P.lurk(e.t); if (!e.moaned) { e.moaned = true; SC.audio.sfx('moan', e.kind === 'bruiser', e.pos); } if (k >= 1) { e.state = K.runner ? 'flee' : 'chase'; e.st = 0; } e.vel.set(0, 0, 0); break; }
       case 'flee': {
         const w = e.route[e.wi];
         if (!w || w.exit) {
@@ -3649,37 +4007,54 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
         if (e.kind === 'boss') { bossThink(e, d, toYaw, dt, playerOK); }
         else if (K.ranged) { if (playerOK && !combat.passive && e.cool <= 0 && d < K.range && d > 2.5) { e.state = 'windup'; e.st = 0; alert(e); } }
         else if (playerOK && !combat.passive && e.cool <= 0 && combat.tokens < combat.maxTokens && d < K.range + 0.4) {
-          e.token = true; combat.tokens++; e.state = 'windup'; e.st = 0; alert(e);
+          e.token = true; combat.tokens++; e.state = 'windup'; e.st = 0; e.atkNow = K.atk; e.dbl = false; alert(e);
         }
+        // the Bruiser, with room to run: head down, shoulder first
+        else if (K.charge && playerOK && !combat.passive && e.cool <= 0.4 && combat.tokens < combat.maxTokens && d > 4.2 && d < 8.5 && Math.random() < dt * 0.9 && W.ray(e.pos.x, e.pos.y + 1, e.pos.z, dx / d, 0, dz / d, d, true) >= d - 0.1) {
+          e.token = true; combat.tokens++; e.state = 'windup'; e.st = 0; e.atkNow = 'charge'; SC.audio.sfx('roar', 0, e.pos); alert(e);
+        }
+        // nothing to do but wait: they find something to do with their hands
+        if (e.state === 'chase' && !K.ranged && e.kind !== 'boss') { if (e.gest) { e.gest.k += dt / e.gest.dur; if (e.gest.k >= 1) e.gest = null; } else if (d < 9 && (e.gestT = (e.gestT === undefined ? SC.rand(1, 5) : e.gestT) - dt) < 0) { e.gestT = SC.rand(3.5, 8); e.gest = { k: 0, dur: 1.3 }; if (Math.random() < 0.5) SC.audio.sfx('moan', e.kind === 'bruiser', e.pos); } }
         if (e.state === 'chase') {
           let tx = pl.pos.x, tz = pl.pos.z, sp = K.speed;
           const want = K.ranged ? K.ring : (e.cool <= 0.6 && combat.tokens < combat.maxTokens) ? K.range * 0.75 : K.ring + (e.kind === 'boss' ? 0 : 0.6);
           if (d < want + 0.5) { const a = Math.atan2(-dx, -dz) + e.strafe * 0.5; tx = pl.pos.x + Math.sin(a) * want; tz = pl.pos.z + Math.cos(a) * want; sp *= 0.6; if (Math.random() < dt * 0.25) e.strafe *= -1; }
-          if (!playerOK && d < 3) sp = 0;
+          if (!playerOK && d < 3) sp = 0; if (e.gest) sp *= 0.25;
           steer(e, tx, tz, sp, dt);
           e.yaw = SC.dampAng(e.yaw, toYaw, 7, dt);
         }
         break; }
       case 'windup': {
-        const wind = K.wind * (e.windMul || 1);
+        const atk = e.atkNow || K.atk, wind = (atk === 'charge' ? 0.8 : K.wind) * (e.windMul || 1); e.gest = null;
         e.vel.multiplyScalar(Math.exp(-10 * dt)); if (e.st < wind * 0.75) e.yaw = SC.dampAng(e.yaw, toYaw, 9, dt);
-        pose = P[K.atk](-(1 - e.st / wind)); rate = 26; if (e.windMul) e.flash = (e.st * 6 | 0) % 2 ? 0.05 : 0;
+        pose = P[atk](-(1 - e.st / wind)); rate = 26; if (e.windMul) e.flash = (e.st * 6 | 0) % 2 ? 0.05 : 0;
         if (e.st >= wind) { e.windMul = 0; e.state = 'strike'; e.st = 0; e.struck = false; const f = fwd(e.yaw, _a);
-          if (K.atk === 'lunge') e.vel.set(f.x * 18, 0, f.z * 18); else if (K.atk === 'swing') e.vel.set(f.x * 5, 0, f.z * 5); }
+          if (atk === 'lunge') e.vel.set(f.x * 18, 0, f.z * 18); else if (atk === 'charge') e.vel.set(f.x * 12.5, 0, f.z * 12.5); else if (atk === 'swing') e.vel.set(f.x * 5, 0, f.z * 5); }
         break; }
       case 'strike': {
-        pose = P[K.atk](e.st / 0.16); rate = 45;
+        const atk = e.atkNow || K.atk; pose = atk === 'charge' ? P.charge(1, e.runPh += dt * 16) : P[atk](e.st / 0.16); rate = 45;
+        if (atk === 'charge') {
+          // a straight line, and through anything light that is in it
+          const f = fwd(e.yaw, _a); if (e.st < 0.5) e.vel.set(f.x * 12.5, 0, f.z * 12.5); else e.vel.multiplyScalar(Math.exp(-9 * dt));
+          if (!e.struck && d < 1.55 && Math.abs(pl.pos.y - e.pos.y) < 1.5) { e.struck = true; SC.hitPlayer(22, e.pos.x - f.x, e.pos.z - f.z, true); }
+          if (!e.sw) { e.sw = true; SC.audio.sfx('leap', 0, e.pos); } if ((e.puffT = (e.puffT || 0) - dt) < 0) { e.puffT = 0.09; FX.puff(e.pos, 1, 0.6); }
+          for (const c of W.crates) if (c.alive && SC.dist2(c.x, c.z, e.pos.x, e.pos.z) < 1.3 && Math.abs(c.y - e.pos.y) < 1.5) W.breakCrate(c);
+          if (e.st > 0.72) { e.state = 'recover'; e.st = 0; e.sw = false; e.atkNow = null; }
+          break;
+        }
         if (K.atk === 'lunge') { if (e.st > 0.22) e.vel.multiplyScalar(Math.exp(-14 * dt)); if (!e.struck && d < 1.25 && Math.abs(pl.pos.y - e.pos.y) < 1.5) { e.struck = true; SC.hitPlayer(K.dmg, e.pos.x - Math.sin(e.yaw), e.pos.z - Math.cos(e.yaw), false); } if (e.st < 0.05 && !e.sw) { e.sw = true; SC.audio.sfx('whoosh', 1); } }
         else { e.vel.multiplyScalar(Math.exp(-10 * dt)); if (!e.struck && e.st >= (K.atk === 'slam' ? 0.12 : 0.05)) { e.struck = true; strike(e); } }
         if (e.st > (K.atk === 'lunge' ? 0.34 : 0.3)) {
           if (e.kind === 'boss' && e.sub === 1) { e.sub = 2; e.state = 'windup'; e.st = K.wind * 0.45; alert(e); }
+          // sometimes a Hollow does not stop at one
+          else if (K.double && !e.dbl && d < K.range + 1.2 && Math.random() < K.double * (SC.settings.diff === 'hard' ? 1.5 : SC.settings.diff === 'story' ? 0 : 1)) { e.dbl = true; e.state = 'windup'; e.st = K.wind * 0.42; e.struck = false; alert(e); }
           else { e.state = 'recover'; e.st = 0; e.sw = false; }
         }
         break; }
-      case 'recover': e.vel.multiplyScalar(Math.exp(-10 * dt)); pose = SC.mixPose(P[K.atk](1), P.lurk(e.t), SC.smooth(SC.clamp(e.st / K.rec, 0, 1))); rate = 10;
+      case 'recover': e.vel.multiplyScalar(Math.exp(-10 * dt)); pose = SC.mixPose(P[K.atk](1), P.lurk(e.t), SC.smooth(SC.clamp(e.st / K.rec, 0, 1))); rate = 10; e.atkNow = null;
         if (e.st >= K.rec * (e.kind === 'boss' && e.phase > 1 ? 0.8 : 1)) { e.release(); e.state = 'chase'; e.st = 0; e.cool = SC.rand(K.cool[0], K.cool[1]); } break;
-      case 'hurt': e.vel.multiplyScalar(Math.exp(-7 * dt)); pose = P.hurtDir(e.hurtF || -1, e.hurtS || 0); rate = 30; if (e.st > (e.kind === 'boss' ? 0.5 : 0.4)) { e.state = 'chase'; e.st = 0; e.cool = Math.max(e.cool, 0.5); } break;
-      case 'down': e.vel.multiplyScalar(Math.exp(-3.5 * dt)); pose = e.st < 1.0 ? P.down() : P.kneel(); rate = e.st < 1 ? 18 : 10; if (e.st > 1.45) { e.state = 'chase'; e.st = 0; e.cool = SC.rand(0.4, 1.2); } break;
+      case 'hurt': e.vel.multiplyScalar(Math.exp(-7 * dt)); pose = e.gut ? P.hurtGut(e.strafe) : P.hurtDir(e.hurtF || -1, e.hurtS || 0); rate = 30; if (e.st > (e.kind === 'boss' ? 0.5 : 0.4)) { e.state = 'chase'; e.st = 0; e.cool = Math.max(e.cool, 0.5); } break;
+      case 'down': e.vel.multiplyScalar(Math.exp(-3.5 * dt)); pose = e.st < 1.0 ? (e.hurtF > 0.3 ? P.downFace() : P.down()) : P.kneel(); rate = e.st < 1 ? 18 : 10; if (e.st > 1.45) { e.state = 'chase'; e.st = 0; e.cool = SC.rand(0.4, 1.2); } break;
       case 'bound': e.vel.set(0, 0, 0); e.bound -= dt; pose = P.bound(e.t); rate = 30;
         if ((e.t * 3 | 0) !== ((e.t - dt) * 3 | 0)) FX.ring(e.pos, SC.PATHS.tether.color, 0.9, 1.3, 0.34);
         if (e.bound <= 0) { e.bound = 0; e.state = 'chase'; e.st = 0; e.model.face('neutral'); e.cool = SC.rand(0.5, 1.2); } break;
@@ -3695,7 +4070,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
         pose = P.down(); rate = 20; e.vel.multiplyScalar(Math.exp(-2.5 * dt));
         const t0 = e.wasFinished ? 0.75 : 0.7;
         if (e.st > t0) { const k = Math.min(1, (e.st - t0) / 0.5); m.group.scale.setScalar(Math.max(0.02, 1 - k));
-          if (!e.inked) { e.inked = true; _a.copy(e.pos); FX.ink(_a, 6, 1.3); _a.y += 1; FX.burst(_a, SC.PATHS[pl.path || 'ember'].color, 1.4); SC.audio.sfx('dissolve'); }
+          if (!e.inked) { e.inked = true; _a.copy(e.pos); FX.ink(_a, 6, 1.3); _a.y += 1; FX.burst(_a, SC.PATHS[pl.path || 'ember'].color, 1.4); SC.audio.sfx('dissolve', 0, e.pos); }
           if (k >= 1) { e.remove(); return; } }
         break; }
     }
@@ -3715,6 +4090,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
         const rel = SC.angDiff(e.yaw, Math.atan2(e.vel.x, e.vel.z)), fx = Math.cos(rel), sx = Math.sin(rel);
         e.runPh += sp * dt * (e.kind === 'boss' ? 1.7 : 2.3); pose = e.kind === 'boss' || e.kind === 'knifer' ? P.move(e.runPh, sp / K.speed, fx, sx, e.kind === 'boss' ? 0.6 : 0.15) : P.shamble(e.runPh, sp / K.speed + 0.5, e.t, fx, sx); }
       else pose = e.kind === 'boss' ? P.guard(e.t) : P.lurk(e.t);
+      if (e.gest && e.state === 'chase') pose = P.menace(e.kind === 'bruiser' ? 2 : e.kind === 'knifer' ? 1 : 0, e.t, e.gest.k);
       // Voss, with something to say: two fingers to the brim
       if (e.tipT > 0) { e.tipT -= dt; const h = P.hatTip(e.t); pose = Object.assign({}, pose, { clL: h.clL, shL: h.shL, elL: h.elL, haL: h.haL, gripL: h.gripL }); } }
     if (e.state === 'chase' || e.state === 'wait' || e.state === 'recover') m.anim.lookAt(pl.pos.x, pl.pos.y + 1.55, pl.pos.z, 0.9);
@@ -3806,7 +4182,12 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     SC.on('letterbox', on => { $('bars').classList.toggle('on', !!on); $('hud').classList.toggle('cine', !!on); });
     SC.on('nometer', () => { const b = $('mBar'); b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); });
     SC.on('path', id => { const p = SC.PATHS[id]; document.documentElement.style.setProperty('--path', p.css); document.documentElement.style.setProperty('--hot', p.cssHot); $('whoPic').src = U.pic('hero', 'neutral'); });
-    U.resize();
+    SC.on('device', () => U.hints());
+    SC.on('pad', (on, gp) => {
+      if (on) { U.toast('CONTROLLER CONNECTED. PRESS ANY BUTTON TO USE IT.', 3); return; }
+      U.toast('CONTROLLER DISCONNECTED.', 3); if (SC.state === 'play' && !U.blocking()) U.pause();
+    });
+    U.resize(); U.hints();
   };
   U.resize = function () {
     const c = $('lines'), w = c.width = Math.round(window.innerWidth / 2), h = c.height = Math.round(window.innerHeight / 2), g = c.getContext('2d'), rnd = SC.seeded(5);
@@ -3829,13 +4210,13 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     if (l.choices) {
       d.choosing = true; d.full = true; $('dlgTx').innerHTML = fmt(l.text);
       l.choices.forEach((c, k) => { const ok = !c.when || c.when(), b = document.createElement('div'); b.className = 'ch' + (ok ? '' : ' off'); b.innerHTML = '<kbd>' + (k + 1) + '</kbd>' + fmt(c.label); b.dataset.k = k; ch.appendChild(b); });
-      ch.classList.remove('hide');
+      ch.classList.remove('hide'); U.focKey = null; if (SC.input.device !== 'touch') refocus();
     }
   }
   /* a reply picked in a conversation: its own lines go in next, then the talk carries on */
   U.pick = function (k) {
     const d = U.dlg; if (!d || !d.choosing) return false; const c = d.lines[d.i].choices[k]; if (!c || (c.when && !c.when())) { SC.audio.sfx('deny'); return false; }
-    d.choosing = false; $('dlgCh').classList.add('hide'); SC.audio.sfx('ui'); if (c.fn) c.fn();
+    d.choosing = false; $('dlgCh').classList.add('hide'); setFocus(null); SC.audio.sfx('ui'); if (c.fn) c.fn();
     const add = typeof c.lines === 'function' ? c.lines() : (c.lines || []);
     d.lines.splice(d.i + 1, 0, ...add); nextLine(); return true;
   };
@@ -3845,10 +4226,56 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     const d = U.dlg; if (!d || d.choosing) return;
     if (!d.full) { d.full = true; $('dlgTx').innerHTML = fmt(d.lines[d.i].text); } else { SC.audio.sfx('ui'); nextLine(); }
   };
+  /* ---------- a cursor for people without a pointer: every menu, every reply, the case board ---------- */
+  const focusables = () => U.menuOpen ? Array.from(document.querySelectorAll('#menu [data-go]')).filter(e => !e.classList.contains('off') && !e.classList.contains('no') && e.getBoundingClientRect().width > 0)
+    : (U.dlg && U.dlg.choosing) ? Array.from(document.querySelectorAll('#dlgCh .ch')).filter(e => !e.classList.contains('off')) : [];
+  const fkey = e => e.dataset.go !== undefined ? 'g:' + e.dataset.go : 'k:' + e.dataset.k;
+  function setFocus(el, quiet) {
+    document.querySelectorAll('.foc').forEach(e => e.classList.remove('foc')); U.focEl = el || null; if (!el) return;
+    el.classList.add('foc'); U.focKey = fkey(el); if (el.scrollIntoView) { try { el.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (e) { /* old browser */ } }
+    if (!quiet) SC.audio.sfx('blip');
+  }
+  /* put the cursor back where it was after a menu redraws itself, or on the main button of a new one */
+  function refocus() {
+    const L = focusables(); if (!L.length) { U.focEl = null; return; }
+    setFocus(L.find(e => fkey(e) === U.focKey) || L.find(e => e.classList.contains('cd')) || L.find(e => e.classList.contains('y') && !e.classList.contains('choice')) || L[0], true);
+  }
+  U.nav = function (dx, dy) {
+    const L = focusables(); if (!L.length) return;
+    const cur = U.focEl && L.indexOf(U.focEl) >= 0 ? U.focEl : null; if (!cur) { setFocus(L[0]); return; }
+    const a = cur.getBoundingClientRect(), ax = a.left + a.width / 2, ay = a.top + a.height / 2; let best = null, bs = 1e9;
+    for (const e of L) { if (e === cur) continue; const r = e.getBoundingClientRect(), ex = r.left + r.width / 2 - ax, ey = r.top + r.height / 2 - ay, along = ex * dx + ey * dy, across = Math.abs(ex * dy) + Math.abs(ey * dx);
+      if (along < 4) continue; const sc = along + across * 2.4; if (sc < bs) { bs = sc; best = e; } }
+    if (best) setFocus(best);
+  };
+  U.confirm = function () {
+    if (U.menuOpen) { const el = U.focEl && document.body.contains(U.focEl) ? U.focEl : null; if (!el) { refocus(); return; } SC.audio.sfx('ui'); const fn = U.menuFns && U.menuFns[el.dataset.go]; if (fn) fn(el); return; }
+    if (U.dlg && U.dlg.choosing) { if (U.focEl && document.body.contains(U.focEl)) U.pick(+U.focEl.dataset.k); else refocus(); return; }
+    U.tap();
+  };
+  /* the way out of whatever is open: its BACK, CLOSE, RESUME or GO ON */
+  U.back = function () {
+    if (U.menuOpen && U.menuFns) { const k = ['x', 'b', 'r'].find(q => U.menuFns[q] && document.querySelector('#menu [data-go="' + q + '"]')); if (k && !U.noBack) { SC.audio.sfx('ui'); U.menuFns[k](); } return; }
+    if (U.dlg && !U.dlg.choosing) U.tap(); else if (U.pg) U.tap();
+  };
   U.key = function (a) {
     if (a === 'pause') { if (U.paused) { closeMenu(); U.paused = false; } else if (!U.blocking() && SC.state === 'play') U.pause(); return true; }
     if (U.blocking()) { if (a === 'interact' || a === 'attack' || a === 'dodge' || a === 'any') U.tap(); return true; }
+    if (a === 'board') { if (SC.state === 'play' && SC.player.control && !SC.combat.active && $('caseBtn').getBoundingClientRect().width) SC.story.openBoard(); return true; }
+    if (a === 'map') { if (SC.state === 'play' && SC.player.control && !SC.combat.active) { U.map(SC.story.mapData(), () => {}); U.freeze = true; } return true; }
     return false;
+  };
+  /* the words on the page follow whatever is in the player's hands */
+  U.hints = function () {
+    const I = SC.input, t = I.device === 'touch', sm = a => t ? '' : '<small>' + (I.device === 'keys' && a === 'attack' ? 'J / CLICK' : I.name(a)) + '</small>';
+    $('bL').firstElementChild.innerHTML = 'LOCK' + sm('lock'); $('bD').firstElementChild.innerHTML = 'DODGE' + sm('dodge'); $('bA').firstElementChild.innerHTML = 'ATTACK' + sm('attack');
+    lastPrompt = null; if (U.coachNow) U.coach(U.coachNow);
+    const go = document.querySelector('#page .go'); if (go) go.innerHTML = (t ? 'TAP' : I.name('confirm')) + ' &#9654;';
+    const cb = $('caseBtn'); if (cb) cb.innerHTML = 'CASE' + (t ? '' : '<small>' + I.name('board') + '</small>');
+    const ph = document.querySelector('#menu .padhint'); if (ph) ph.innerHTML = padHint(!!ph.dataset.back);
+    if (I.device === 'touch') setFocus(null); else if (U.blocking() && !U.focEl) refocus();
+    // browsers will not start sound for a controller alone: say so once, rather than leave a player wondering
+    if (I.device === 'pad' && !U.toldSound && SC.audio.ctx && SC.audio.ctx.state !== 'running') { U.toldSound = true; U.toast('NO SOUND YET: BROWSERS ONLY START IT AFTER A *CLICK*, A *TAP* OR A *KEY*.', 5); }
   };
 
   /* ---------- the radio: Nell talks while you keep moving; nothing to tap ---------- */
@@ -3863,13 +4290,14 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     U.rad = { t: 1.6 + plain(l.text).length * 0.05 };
   }
   U.radioBusy = () => !!U.rad || radioQ.length > 0;
+  U.radioStop = function () { radioQ.length = 0; U.rad = null; $('radio').classList.remove('on'); };
   /* a one-liner in a speech balloon over Dez's head */
   const barkQ = [];
   U.bark = function (text, dur, who) { const el = $('bark'); el.innerHTML = fmt(text); el.classList.add('on'); el.classList.toggle('foe', !!who); U.barkT = dur || 2.4; U.barkWho = who || null; SC.emit('bark', who || null); };
   U.barks = function (list) { list.forEach(b => barkQ.push(b)); if (!(U.barkT > 0)) { const b = barkQ.shift(); U.bark(b.text, b.dur, b.who); } };
   /* a chapter title, across the middle of the page for a moment */
   U.chapter = function (n, title) {
-    const el = $('chapter'); el.innerHTML = '<small>CHAPTER ' + n + '</small>' + title; el.classList.remove('on'); void el.offsetWidth; el.classList.add('on'); SC.audio.sfx('page');
+    const el = $('chapter'); el.innerHTML = '<small>' + (n ? 'CHAPTER ' + n : 'BEFORE') + '</small>' + title; el.classList.remove('on'); void el.offsetWidth; el.classList.add('on'); SC.audio.sfx('page'); SC.audio.sting('chapter');
   };
 
   U.place = function (name) { const el = $('placeCap'); el.textContent = name; el.classList.remove('on'); void el.offsetWidth; el.classList.add('on'); };
@@ -3910,7 +4338,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
 
   /* ---------- the case board: pin two clues together and see if they make sense ---------- */
   U.board = function (o) {
-    let pick = null, note = o.note || 'TAP TWO CLUES THAT BELONG TOGETHER.';
+    let pick = null, note = o.note || 'PICK TWO CLUES THAT BELONG TOGETHER.';
     const draw = () => {
       let cards = '';
       o.cards.forEach(c => { cards += '<div class="cd' + (c.have ? '' : ' no') + (pick === c.id ? ' sel' : '') + '" data-go="c_' + c.id + '" data-id="' + c.id + '">' +
@@ -3921,7 +4349,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
       o.cards.forEach(c => { go['c_' + c.id] = () => {
         if (!c.have) { SC.audio.sfx('deny'); return; }
         if (!pick || pick === c.id) { pick = pick === c.id ? null : c.id; draw(); return; }
-        const r = o.tryPair(pick, c.id); note = r.text; pick = null; SC.audio.sfx(r.ok ? 'clue' : 'deny'); draw();
+        const r = o.tryPair(pick, c.id); note = r.text; pick = null; SC.audio.sfx(r.ok ? 'clue' : 'deny'); if (r.ok) SC.audio.sting('deduce'); draw();
         if (!r.ok) { const b = document.querySelector('.board .cork'); b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); }
       }; });
       openMenu('<div class="board"><div class="cork"><svg class="str"></svg>' + cards + '</div><div class="side"><h3>CASE: CALLOWAY, D.</h3><ul>' + deds + '</ul>' +
@@ -3948,7 +4376,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
       d.innerHTML = (p.cap ? '<div class="cp' + (p.capCls ? ' ' + p.capCls : '') + '">' + fmt(p.cap) + '</div>' : '') + (p.cap2 ? '<div class="cp b' + (p.cap2Cls ? ' ' + p.cap2Cls : '') + '">' + fmt(p.cap2) + '</div>' : '') + (p.fx ? '<div class="fx">' + p.fx + '</div>' : '');
       el.appendChild(d);
     });
-    const go = document.createElement('div'); go.className = 'go'; go.innerHTML = 'TAP &#9654;'; el.appendChild(go);
+    const go = document.createElement('div'); go.className = 'go'; go.innerHTML = (SC.input.device === 'touch' ? 'TAP' : SC.input.name('confirm')) + ' &#9654;'; el.appendChild(go);
     $('radio').classList.add('mute'); $('bark').classList.add('mute');
     el.classList.remove('hide'); U.pg = { n: 0, def, done, t: performance.now() }; U.freeze = true; pageNext(true);
   };
@@ -3959,8 +4387,12 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
   }
 
   /* ---------- menus ---------- */
-  function openMenu(html, fns, clear) { $('toast').classList.remove('on'); $('placeCap').classList.remove('on'); $('radio').classList.add('mute'); $('bark').classList.add('mute'); const m = $('menu'); m.innerHTML = html; m.classList.remove('hide'); m.classList.toggle('clear', !!clear); U.menuOpen = true; U.menuFns = fns; }
-  function closeMenu() { $('menu').classList.add('hide'); U.menuOpen = false; U.menuFns = null; U.freeze = false; SC.input.reset(); }
+  const padHint = back => { const I = SC.input; return (I.device === 'pad' ? 'D-PAD OR STICK' : 'ARROWS') + ': MOVE &nbsp; ' + I.glyph('confirm') + ' CHOOSE' + (back ? ' &nbsp; ' + I.glyph('back') + ' BACK' : ''); };
+  function openMenu(html, fns, clear) { $('toast').classList.remove('on'); $('placeCap').classList.remove('on'); $('radio').classList.add('mute'); $('bark').classList.add('mute'); const m = $('menu'); m.innerHTML = html; m.classList.remove('hide'); m.classList.toggle('clear', !!clear); U.menuOpen = true; U.menuFns = fns;
+    const I = SC.input, hasBack = ['x', 'b', 'r'].some(q => fns && fns[q] && m.querySelector('[data-go="' + q + '"]'));
+    m.insertAdjacentHTML('beforeend', '<div class="padhint"' + (hasBack ? ' data-back="1"' : '') + '>' + padHint(hasBack) + '</div>');
+    if (I.device !== 'touch') refocus(); }
+  function closeMenu() { $('menu').classList.add('hide'); U.menuOpen = false; U.menuFns = null; U.freeze = false; U.focEl = null; U.focKey = null; SC.input.reset(); }
   U.closeMenu = closeMenu;
   U.title = function (hasSave, onNew, onCont) {
     const draw = () => openMenu('<div style="text-align:center"><div class="tag">ISSUE #1 &middot; DEAD ON ARRIVAL</div><div class="logo"><span>SECOND</span>CHANCE</div>' +
@@ -3982,14 +4414,14 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
   };
   /* how to play: the controls and the page furniture, one panel each */
   U.howto = function (back) {
-    const t = SC.input.touch, k = (a, b) => '<kbd>' + (t ? a : b) + '</kbd>';
+    const I = SC.input, t = I.device === 'touch', pad = I.device === 'pad', k = (a, b, act) => pad && act ? I.glyph(act) : '<kbd>' + (t ? a : b) + '</kbd>';
     const pn = (title, keys, text) => '<div class="hp"><h4>' + title + '</h4><div class="keys">' + keys + '</div><p>' + text + '</p></div>';
     openMenu('<div class="card howto"><h2>HOW TO PLAY</h2><div class="grid">' +
-      pn('MOVE AND LOOK', k('LEFT THUMB', 'W A S D') + k('DRAG RIGHT SIDE', 'MOUSE / ARROWS'), 'The camera follows from behind. Leave it alone and it swings back behind you.') +
-      pn('FIGHT', k('ATTACK', 'J / CLICK'), 'Tap three times for a combo. Some upgrades add a fourth hit. A Hollow on the ground can be grabbed and thrown.') +
-      pn('DODGE', k('DODGE', 'SPACE'), 'Roll out of the way. Dodge just as a blow lands and time slows: attack then to counter.') +
-      pn('YOUR POWER', k('POWER', 'L / Q'), 'Ember, Shade or Tether. Uses a third of the bar under your health. Fighting fills it.') +
-      pn('INTERACT', k('LOOK / TALK', 'E'), 'Look at a <b>?</b>, talk, climb a ladder, open things. When a big one is staggered it says FINISH.') +
+      pn('MOVE AND LOOK', k('LEFT THUMB', 'W A S D', 'move') + k('DRAG RIGHT SIDE', 'MOUSE / ARROWS', 'look'), 'The camera follows from behind. Leave it alone and it swings back behind you.') +
+      pn('FIGHT', k('ATTACK', 'J / CLICK', 'attack') + (pad ? I.glyph('lock') : ''), 'Keep ' + (pad ? 'pressing' : 'tapping') + ': jab, cross, hook, kick. Attack out of a run for a flying knee, out of a dodge for a rising elbow. A Hollow on the ground can be grabbed and thrown.') +
+      pn('DODGE', k('DODGE', 'SPACE', 'dodge'), 'Roll out of the way. Dodge just as a blow lands and time slows: attack then to counter.') +
+      pn('YOUR POWER', k('POWER', 'L / Q', 'power'), 'Ember, Shade or Tether. Uses a third of the bar under your health. Fighting fills it.') +
+      pn('INTERACT', k('LOOK / TALK', 'E', 'interact'), 'Look at a <b>?</b>, talk, climb a ladder, open things. When a big one is staggered it says FINISH.') +
       pn('THE TOP OF THE PAGE', '<span class="mini red">HEALTH</span><span class="mini org">POWER</span><span class="mini yel">2ND CHANCE</span>', 'Go down once and you get back up. A glowing mark on the ground (a crossing) saves, heals and gives it back.') +
       pn('WHERE TO GO', '<span class="mini yel">OBJECTIVE</span><span class="mini dia">&#9670;</span>', 'Top right says what to do next. The yellow diamond on screen points to it. The map is in the pause menu.') +
       pn('THE CASE', '<span class="mini brn">CASE</span><span class="mini yel">SCRIP</span>', 'Clues go on the case board: pin two that fit. Scrip buys upgrades from Mr. Tally at the crossings.') +
@@ -4001,9 +4433,10 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
   U.coach = function (c) {
     const el = $('coach'); document.querySelectorAll('.btn.coach,#stick.coach').forEach(b => b.classList.remove('coach')); $('dragHint').classList.remove('on');
     if (!c) { el.classList.remove('on'); U.coachNow = null; return; }
-    U.coachNow = c; el.innerHTML = (c.n ? '<small>' + c.n + '</small>' : '') + fmt(SC.input.touch ? c.touch : c.keys); el.classList.add('on');
-    if (SC.input.touch && c.btn) { const b = $(c.btn); if (b) b.classList.add('coach'); }
-    if (c.drag && SC.input.touch) $('dragHint').classList.add('on');
+    const I = SC.input, dev = I.device, raw = dev === 'touch' ? c.touch : dev === 'pad' && c.pad ? c.pad : c.keys;
+    U.coachNow = c; el.innerHTML = (c.n ? '<small>' + c.n + '</small>' : '') + fmt(raw.replace(/\{(\w+)\}/g, (m, a) => I.name(a))); el.classList.add('on');
+    if (c.btn) { const b = $(c.btn); if (b) b.classList.add('coach'); }
+    if (c.drag && dev === 'touch') $('dragHint').classList.add('on');
   };
   /* a caption pointing at a piece of the page, the first time it matters */
   const calloutQ = [];
@@ -4025,18 +4458,22 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     openMenu(h, fns); U.freeze = true;
     document.querySelectorAll('#paths canvas').forEach(c => SC.drawSigil(c.getContext('2d'), c.dataset.s, 160, false));
   };
-  const CONTROLS = '<table><tr><td>MOVE</td><td>Left thumb &middot; WASD &middot; left stick</td></tr><tr><td>CAMERA</td><td>Drag right side &middot; mouse drag &middot; arrows &middot; right stick</td></tr>' +
-    '<tr><td>ATTACK</td><td>Button &middot; J or click &middot; pad X. Three hits make a combo.</td></tr><tr><td>DODGE</td><td>Button &middot; Space &middot; pad B. Dodge late and time slows.</td></tr>' +
-    '<tr><td>POWER</td><td>Button &middot; L or Q &middot; pad Y. Costs a third of the bar.</td></tr><tr><td>INTERACT</td><td>Button &middot; E &middot; pad A. Look, open, finish.</td></tr><tr><td>LOCK-ON</td><td>Button &middot; Tab &middot; pad RB</td></tr></table>';
+  /* the controls, for whatever is in the player's hands */
+  const controls = () => { const I = SC.input, g = a => I.device === 'touch' ? '<b>' + I.name(a) + '</b>' : I.glyph(a), r = (n, a, t) => '<tr><td>' + n + '</td><td>' + a + (t ? ' ' + t : '') + '</td></tr>';
+    return '<table class="ctl">' + r('MOVE', g('move')) + r('CAMERA', g('look') + (I.device === 'keys' ? ' <kbd>ARROWS</kbd>' : I.device === 'pad' ? ' <kbd class="gp gp-w">L3</kbd> behind you' : '')) +
+      r('ATTACK', g('attack'), 'Jab, cross, hook, kick.') + r('DODGE', g('dodge'), 'Dodge late and time slows.') + r('POWER', g('power'), 'Costs a third of the bar.') +
+      r('INTERACT', g('interact'), 'Look, talk, climb, finish.') + r('LOCK-ON', g('lock') + (I.device === 'pad' ? ' <kbd class="gp gp-w">D-PAD</kbd> next' : '')) + (I.device === 'touch' ? '' : r('CASE / MAP', g('board') + ' ' + g('map'))) + '</table>'; };
   U.pause = function () {
     U.paused = true; U.freeze = true;
     const F = SC.flags, S = SC.story, found = S.IOUS ? S.IOUS.filter((q, j) => F['iou_' + j]).length : 0;
     const side = F.ruth_done ? "RUTH'S LOCKET: RETURNED" : F.locket ? "RUTH'S LOCKET: TAKE IT BACK TO HER ROOF" : F.ruth_met ? "RUTH'S LOCKET: PIER 9, ON THE CONTAINERS" : '';
     const keep = () => { SC.settings.sound = SC.audio.on; SC.settings.sens = SC.input.sens; SC.settings.quality = U.userQuality ? G.quality : 0; SC.saveSettings(); draw(); U.freeze = true; };
-    const draw = () => openMenu('<div class="card split"><h2>PAUSED</h2><div>' + CONTROLS +
+    const draw = () => openMenu('<div class="card split"><h2>PAUSED</h2><div>' + controls() +
       '<p class="sub">IOUS FOUND ' + found + '/' + (S.IOUS ? S.IOUS.length : 10) + ' &middot; SCRIP ' + SC.player.scrip + (side ? '<br>SIDE: ' + side : '') + '</p></div>' +
-      '<div><div class="mbtn y" data-go="r">RESUME</div><div class="mbtn s" data-go="m">MAP</div><div class="mbtn s" data-go="h">HOW TO PLAY</div><div class="mbtn s" data-go="tp">TIPS: ' + (SC.settings.tips !== false ? 'ON' : 'OFF') + '</div><div class="mbtn s" data-go="b">CASE BOARD</div><div class="mbtn s" data-go="d">CHALLENGE: ' + SC.diff().name + '</div><div class="mbtn s" data-go="q">PICTURE: ' + (G.quality >= 1 ? 'SHARP' : 'FAST') + '</div><div class="mbtn s" data-go="s">SOUND: ' + (SC.audio.on ? 'ON' : 'OFF') + '</div>' +
-      '<div class="mbtn s" data-go="v">CAMERA SPEED: ' + (SC.input.sens === 1 ? 'NORMAL' : SC.input.sens > 1 ? 'FAST' : 'SLOW') + '</div><div class="mbtn s" data-go="c">BACK TO LAST CROSSING</div></div></div>', {
+      '<div><div class="mbtn y wide" data-go="r">RESUME</div><div class="opts"><div class="mbtn s" data-go="m">MAP</div><div class="mbtn s" data-go="b">CASE BOARD</div><div class="mbtn s" data-go="h">HOW TO PLAY</div><div class="mbtn s" data-go="tp">TIPS: ' + (SC.settings.tips !== false ? 'ON' : 'OFF') + '</div><div class="mbtn s" data-go="d">CHALLENGE: ' + SC.diff().name + '</div><div class="mbtn s" data-go="q">PICTURE: ' + (G.quality >= 1 ? 'SHARP' : 'FAST') + '</div><div class="mbtn s" data-go="s">SOUND: ' + (SC.audio.on ? 'ON' : 'OFF') + '</div>' +
+      '<div class="mbtn s" data-go="v">CAMERA: ' + (SC.input.sens === 1 ? 'NORMAL' : SC.input.sens > 1 ? 'FAST' : 'SLOW') + '</div><div class="mbtn s" data-go="iy">LOOK UP/DOWN: ' + (SC.settings.invY ? 'FLIPPED' : 'NORMAL') + '</div><div class="mbtn s" data-go="rb">RUMBLE: ' + (SC.settings.rumble !== false ? 'ON' : 'OFF') + '</div></div>' + (S.pro ? '<div class="mbtn s wide" data-go="sk" style="margin-top:8px">SKIP THE OPENING</div>' : '<div class="mbtn s wide" data-go="c" style="margin-top:8px">BACK TO LAST CROSSING</div>') + '</div></div>', {
+      sk: () => { closeMenu(); U.paused = false; S.skipOpening(); },
+      iy: () => { SC.settings.invY = !SC.settings.invY; keep(); }, rb: () => { SC.settings.rumble = SC.settings.rumble === false; keep(); if (SC.settings.rumble !== false) SC.input.rumble(0.6, 0.8, 180); },
       r: () => { closeMenu(); U.paused = false; }, q: () => { G.setQuality(G.quality >= 1 ? 0.5 : 1); U.userQuality = true; keep(); }, s: () => { SC.audio.toggle(); keep(); },
       b: () => { closeMenu(); U.paused = false; SC.story.openBoard(); },
       m: () => { U.map(SC.story.mapData(), () => { draw(); U.freeze = true; }); },
@@ -4100,12 +4537,12 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     $('hpFill').style.transform = $('hpLag').style.transform = 'scaleX(' + Math.max(0, p.hp / p.maxHp()) + ')';
     $('hpBar').style.width = 'calc(clamp(120px,30vw,250px) * ' + (p.maxHp() / T.hp) + ')';
     $('mFill').style.transform = 'scaleX(' + (p.meter / T.meter) + ')';
-    $('tagCh').classList.toggle('used', p.chance <= 0);
+    $('tagCh').classList.toggle('used', p.chance <= 0); $('tagCh').classList.toggle('hide', !SC.flags.intro);
     const path = p.path ? SC.PATHS[p.path] : null, ready = path && p.meter >= p.cost();
     $('tagPw').classList.toggle('hide', !path); if (path) $('tagPw').textContent = path.power + (p.rank > 1 ? ' II' : '');
     $('tagEc').classList.toggle('hide', !p.echoes); if (p.echoes) $('tagEc').textContent = 'CLUES ' + p.echoes + '/' + SC.story.CLUES;
     if (U._sc !== p.scrip) { const el = $('tagSc'); el.classList.toggle('hide', !p.scrip); el.textContent = 'SCRIP ' + p.scrip; if (U._sc !== undefined && p.scrip > U._sc) { el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); } U._sc = p.scrip; }
-    $('bP').classList.toggle('low', !ready); $('bPl').innerHTML = (path ? path.btn : 'POWER') + (SC.input.touch ? '' : '<small>L</small>');
+    $('bP').classList.toggle('low', !ready); $('bPl').innerHTML = (path ? path.btn : 'POWER') + (SC.input.device === 'touch' ? '' : '<small>' + SC.input.name('power') + '</small>');
     $('bPf').style.transform = 'scaleY(' + (path ? 1 - Math.min(1, p.meter / p.cost()) : 1) + ')';
     $('bL').classList.toggle('on', !!SC.cam.lock);
     if (U.bossE) { const k = Math.max(0, U.bossE.hp / U.bossE.maxHp); $('bossFill').style.transform = $('bossLag').style.transform = 'scaleX(' + k + ')'; }
@@ -4118,8 +4555,8 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
       else if (!SC.combat.active) { const it = SC.world.nearestInteract(p.pos); if (it) label = it.label; }
     }
     if (label !== lastPrompt) {
-      lastPrompt = label; $('bIl').innerHTML = (label || 'LOOK').replace(' ', '<br>'); $('bI').classList.toggle('hot', hot || !!label);
-      $('prompt').classList.toggle('hide', !label); if (label) $('prompt').innerHTML = (SC.input.touch ? '' : '<kbd>E</kbd>') + label;
+      lastPrompt = label; $('bIl').innerHTML = (label || 'LOOK').replace(' ', '<br>') + (SC.input.device === 'touch' ? '' : '<small>' + SC.input.name(p.state === 'grab' ? 'attack' : 'interact') + '</small>'); $('bI').classList.toggle('hot', hot || !!label);
+      $('prompt').classList.toggle('hide', !label); if (label) $('prompt').innerHTML = SC.input.glyph(p.state === 'grab' ? 'attack' : 'interact') + label;
     }
     // objective marker
     const g = SC.story.goal, el = $('goal');
@@ -4146,7 +4583,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
 
   function actor(id, a) {
     let m = cache[id];
-    if (!m) { m = cache[id] = SC.makeHumanoid(a.kind, a.opts); m.setGhost(a.ghost); }
+    if (!m) { m = cache[id] = SC.makeHumanoid(a.kind, a.opts); m.setGhost(a.ghost); if (a.satchel && m.setSatchel) m.setSatchel(true); }
     m.fade(1); G.scene.add(m.group); m.group.visible = true; m.expr = null; m.face(a.face || 'neutral');
     return m;
   }
@@ -4236,7 +4673,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
   Object.keys(ENC).forEach(k => { ENC[k].id = k; });
 
   /* ---------- save ---------- */
-  function save() { try { localStorage.setItem(SAVE, JSON.stringify({ v: 1, cp: S.cp, flags: F, path: pl.path, rank: pl.rank, echoes: pl.echoes, time: S.time, stats: pl.stats, scrip: pl.scrip, up: SC.up })); } catch (e) { /* private mode: play on without saving */ } }
+  function save() { if (S.pro) return; try { localStorage.setItem(SAVE, JSON.stringify({ v: 1, cp: S.cp, flags: F, path: pl.path, rank: pl.rank, echoes: pl.echoes, time: S.time, stats: pl.stats, scrip: pl.scrip, up: SC.up })); } catch (e) { /* private mode: play on without saving */ } }
   S.save = save;
   S.addScrip = function (n) { pl.scrip += n; if (!F.tip_scrip) S.tip('scrip'); };
   const TIPS = {
@@ -4413,7 +4850,8 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
   /* ---------- objectives ---------- */
   function objective() {
     let t = '', g = null;
-    if (S.enc) t = S.enc.id === 'boss' ? 'DEACON VOSS. MAKE HIM PAY.' : S.enc.id === 'pier' ? 'TAKE THE PIER' : 'PUT THE HOLLOWS DOWN';
+    if (S.pro) { t = S.pro.step === 'alley' ? 'RUN' : 'GET OFF THE STREET: INTO THE ALLEY'; g = S.pro.step === 'alley' ? { x: 0.3, y: 0, z: 36.5 } : { x: 0, y: 0, z: 20 }; }
+    else if (S.enc) t = S.enc.id === 'boss' ? 'DEACON VOSS. MAKE HIM PAY.' : S.enc.id === 'pier' ? 'TAKE THE PIER' : 'PUT THE HOLLOWS DOWN';
     else if (!F.path) { t = F.clue_casings ? 'STEP INTO THE MARK' : 'LOOK AROUND, THEN STEP INTO THE MARK'; g = CROSS.alley; }
     else if (!F.e_alley) t = 'PUT THE HOLLOWS DOWN';
     else if (!F.e_street) { t = 'FOLLOW THE BLOOD OUT TO FERRY STREET'; g = { x: 0, y: 0, z: 12 }; }
@@ -4459,16 +4897,16 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
 
   /* ---------- coaching a new player: one step at a time, each step gives up and moves on by itself ---------- */
   const CO = {
-    move: { n: 'FIRST STEPS 1 / 4', touch: 'LEFT THUMB: *MOVE*', keys: '*W A S D*: MOVE', btn: 'stick' },
-    look: { n: 'FIRST STEPS 2 / 4', touch: 'DRAG THE RIGHT SIDE OF THE SCREEN: *TURN THE CAMERA*', keys: '*DRAG THE MOUSE* OR USE THE *ARROW KEYS*: TURN THE CAMERA', drag: true },
-    clue: { n: 'FIRST STEPS 3 / 4', touch: 'A *?* MARKS SOMETHING TO LOOK AT. WALK UP TO IT AND TAP *LOOK*', keys: 'A *?* MARKS SOMETHING TO LOOK AT. WALK UP TO IT AND PRESS *E*', btn: 'bI' },
-    mark: { n: 'FIRST STEPS 4 / 4', touch: 'STEP INTO THE GLOWING *MARK* ON THE GROUND AND TAP *THE MARK*', keys: 'STEP INTO THE GLOWING *MARK* ON THE GROUND AND PRESS *E*', btn: 'bI' },
-    combo: { n: 'THE FIGHT 1 / 3', touch: 'TAP *ATTACK* THREE TIMES IN A ROW: A *COMBO*', keys: '*J* OR *CLICK* THREE TIMES IN A ROW: A *COMBO*', btn: 'bA' },
-    dodge: { n: 'THE FIGHT 2 / 3', touch: 'ONE IS WINDING UP. TAP *DODGE* TO ROLL CLEAR!', keys: 'ONE IS WINDING UP. *SPACE* TO ROLL CLEAR!', btn: 'bD' },
-    power: { n: 'THE FIGHT 3 / 3', touch: 'NOW YOUR POWER: TAP THE *COLOURED BUTTON*. IT USES A THIRD OF THE BAR.', keys: 'NOW YOUR POWER: PRESS *L*. IT USES A THIRD OF THE BAR.', btn: 'bP' },
-    finish: { n: 'FINISHER', touch: 'IT\'S STAGGERED. GET CLOSE AND TAP *FINISH*', keys: 'IT\'S STAGGERED. GET CLOSE AND PRESS *E* TO FINISH IT', btn: 'bI' },
-    grab: { n: 'GRAB AND THROW', touch: 'ONE IS DOWN. TAP *GRAB*, TURN TO AIM, THEN *ATTACK* TO THROW', keys: 'ONE IS DOWN. PRESS *E* TO GRAB, TURN TO AIM, *J* TO THROW', btn: 'bI' },
-    counter: { n: 'COUNTER', touch: 'TIME IS SLOW. TAP *ATTACK* NOW!', keys: 'TIME IS SLOW. *J* NOW!', btn: 'bA' }
+    move: { n: 'FIRST STEPS 1 / 4', touch: 'LEFT THUMB: *MOVE*', keys: '*{move}*: MOVE', btn: 'stick' },
+    look: { n: 'FIRST STEPS 2 / 4', touch: 'DRAG THE RIGHT SIDE OF THE SCREEN: *TURN THE CAMERA*', keys: '*DRAG THE MOUSE* OR USE THE *ARROW KEYS*: TURN THE CAMERA', pad: '*RIGHT STICK*: TURN THE CAMERA', drag: true },
+    clue: { n: 'FIRST STEPS 3 / 4', touch: 'A *?* MARKS SOMETHING TO LOOK AT. WALK UP TO IT AND TAP *LOOK*', keys: 'A *?* MARKS SOMETHING TO LOOK AT. WALK UP TO IT AND PRESS *{interact}*', btn: 'bI' },
+    mark: { n: 'FIRST STEPS 4 / 4', touch: 'STEP INTO THE GLOWING *MARK* ON THE GROUND AND TAP *THE MARK*', keys: 'STEP INTO THE GLOWING *MARK* ON THE GROUND AND PRESS *{interact}*', btn: 'bI' },
+    combo: { n: 'THE FIGHT 1 / 3', touch: 'TAP *ATTACK* THREE TIMES IN A ROW: A *COMBO*', keys: '*J* OR *CLICK* THREE TIMES IN A ROW: A *COMBO*', pad: '*{attack}* THREE TIMES IN A ROW: A *COMBO*', btn: 'bA' },
+    dodge: { n: 'THE FIGHT 2 / 3', touch: 'ONE IS WINDING UP. TAP *DODGE* TO ROLL CLEAR!', keys: 'ONE IS WINDING UP. *{dodge}* TO ROLL CLEAR!', btn: 'bD' },
+    power: { n: 'THE FIGHT 3 / 3', touch: 'NOW YOUR POWER: TAP THE *COLOURED BUTTON*. IT USES A THIRD OF THE BAR.', keys: 'NOW YOUR POWER: PRESS *{power}*. IT USES A THIRD OF THE BAR.', btn: 'bP' },
+    finish: { n: 'FINISHER', touch: 'IT\'S STAGGERED. GET CLOSE AND TAP *FINISH*', keys: 'IT\'S STAGGERED. GET CLOSE AND PRESS *{interact}* TO FINISH IT', btn: 'bI' },
+    grab: { n: 'GRAB AND THROW', touch: 'ONE IS DOWN. TAP *GRAB*, TURN TO AIM, THEN *ATTACK* TO THROW', keys: 'ONE IS DOWN. PRESS *{interact}* TO GRAB, TURN TO AIM, *{attack}* TO THROW', btn: 'bI' },
+    counter: { n: 'COUNTER', touch: 'TIME IS SLOW. TAP *ATTACK* NOW!', keys: 'TIME IS SLOW. *{attack}* NOW!', btn: 'bA' }
   };
   const co = S.co = { step: null, t: 0 };
   function coach(step) { co.step = step; co.t = 0; co.yaw = cam.yaw; co.turn = 0; co.from = pl.pos.clone(); co.base = Object.assign({}, pl.stats); U.coach(step ? CO[step] : null); }
@@ -4481,7 +4919,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     co.t += rdt; const st = pl.stats;
     switch (co.step) {
       case 'move': if (pl.pos.distanceTo(co.from) > 3 || co.t > 20) coach('look'); break;
-      case 'look': co.turn += Math.abs(SC.angDiff(co.yaw, cam.yaw)); co.yaw = cam.yaw; if (co.turn > 1.0 || co.t > 20) coach(F.clue_casings ? 'mark' : 'clue'); break;
+      case 'look': co.turn += Math.abs(SC.angDiff(co.yaw, cam.yaw)); co.yaw = cam.yaw; if (co.turn > 1.0 || co.t > 20) coach(S.pro ? null : F.clue_casings ? 'mark' : 'clue'); break;
       case 'clue': if (F.clue_casings || co.t > 45) coach('mark'); break;
       case 'mark': if (F.path) { F.co_intro = 1; coach(null); } break;
       case 'combo':
@@ -4658,7 +5096,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
         SC.echo.over('voss', P.recoil, 0.13); SC.emit('flash', '#ffffff'); cam.shake(0.35); SC.audio.sfx('gunshot'); };
       SC.echo.play({
         cap: '11:46 PM. THE ALLEY REMEMBERS.', dur: 6.6,
-        actors: { dez: { kind: 'hero', ghost: 0xbfe9ff }, voss: { kind: 'boss', opts: { weapon: 'gun' }, ghost: 0xff6a6a } },
+        actors: { dez: { kind: 'hero', ghost: 0xbfe9ff, satchel: true }, voss: { kind: 'boss', opts: { weapon: 'gun' }, ghost: 0xff6a6a } },
         keys: {
           dez: [[0, 0.2, 0, 28.5, 0, lt => P.run(lt * 11, 0.95)], [1.9, 0.3, 0, 37.4, 0, lt => P.idle(lt), 'shock'], [2.2, 0.3, 0, 37.4, 0, P.hurt(1), 'hurt'],
             [2.6, 0.3, 0, 37.4, 0, P.hurt(-1)], [3.0, 0.3, 0, 37.4, 0, P.down(), 'dead'], [3.5, 0.3, 0, 37.0, 0, P.down()]],
@@ -4731,27 +5169,141 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
   function hideClerk() { if (clerk.group.visible) { FX.ink(clerk.group.position, 7, 1.4); SC.audio.sfx('shade'); } clerk.group.visible = false; }
   function shot(px, py, pz, lx, ly, lz, fov, w, h) { const c = G.camera; c.position.set(px, py, pz); c.fov = fov; c.updateProjectionMatrix(); c.lookAt(lx, ly, lz); return G.snap(w || 768, h || 432); }
 
+  /* ---------- the opening ----------
+     Who he is and what the job is, on one page. Then the last two minutes of his life, played: off the bike on Ferry
+     Street, shapes closing from both ends, into the only alley, which is a dead end. Then three shots from a man he
+     never sees, and the page everybody has been waiting for. It teaches moving and looking on the way. */
+  const PRO = { body: [0.3, 37.2], voss0: [-2.2, 42.8], voss1: [-0.9, 40.9], bike: [7.9, 13.6] };
+  function proClear() {
+    const o = S.pro; if (!o) return; S.pro = null;
+    if (o.voss) G.scene.remove(o.voss.group); (o.hollows || []).forEach(h => G.scene.remove(h.m.group)); pl.model.setSatchel(false);
+  }
   function intro() {
-    SC.state = 'play'; U.showHud(false); pl.control = false; pl.setState('scripted'); pl.script = () => P.down(); pl.scriptRate = 999; pl.faceOverride = 'dead';
-    pl.place(0.3, 0, 40.4, Math.PI * 0.86); pl.model.anim.apply(P.down(), 999, 0.016); pl.model.face('dead'); pl.model.group.updateMatrixWorld(true);
+    proClear(); SC.state = 'play'; U.showHud(false); pl.control = false; pl.setState('scripted'); pl.scriptRate = 999; pl.faceOverride = null; clerk.group.visible = false;
+    const o = S.pro = { step: 'page', t: 0, hollows: [] }, m = pl.model, pose = (p, face) => { pl.script = () => p; m.anim.apply(p, 999, 0.016); m.face(face || 'neutral'); m.group.updateMatrixWorld(true); };
+    m.setSatchel(true);
+    // 1: the street, and a man on it with somewhere to be
+    pl.place(-7.5, 0.15, 16.9, Math.PI / 2); pose(P.run(0.6, 0.55));
+    const a = shot(3.6, 5.6, 7.4, -9.5, 1.6, 18.4, 46, 960, 432);
+    // 2: the Lethe, the satchel coming over the bar
+    const ot = S.otis, op = ot.group.position.clone(); ot.group.visible = true; ot.group.position.set(-11.6, 0, 30.85); ot.group.rotation.y = Math.PI; ot.anim.apply(P.present, 999, 0.016); ot.face('neutral');
+    pl.place(-11.2, 0, 28.95, 0.12); pose(SC.mixPose(P.idle(0), P.present, 0.7), 'smirk');
+    const b = shot(-8.5, 1.55, 27.6, -11.5, 1.2, 30.2, 40, 640, 432);
+    ot.group.position.copy(op); ot.group.visible = false;
+    // 3: Nell in his ear
+    pl.place(-2, 0.15, 16.9, Math.PI); pose(P.radio(0), 'smirk'); const hd = m.head.getWorldPosition(v3());
+    const c = shot(hd.x - 0.62, hd.y + 0.06, hd.z - 1.45, hd.x + 0.06, hd.y - 0.14, hd.z, 34, 560, 432);
+    // 4: the street comes up to meet him
+    pl.place(PRO.bike[0], 0, PRO.bike[1], -1.9); pose(P.down(), 'hurt');
+    const d = shot(5.6, 0.55, 11.5, 8.7, 0.45, 14.6, 44, 960, 432);
+    m.expr = null;
+    U.page({ cols: '1.2fr 0.8fr 1fr', rows: '1fr 1fr', panels: [
+      { img: a, area: '1 / 1 / 2 / 3', cap: 'FERRY STREET. 11:38 PM.', cap2: 'MY NAME IS *DEZ CALLOWAY*. I CARRY THINGS ACROSS THIS CITY FOR PARISH COURIERS. I DON\'T OPEN THEM. THAT\'S THE WHOLE JOB.' },
+      { img: b, area: '1 / 3 / 2 / 4', cap: 'THE LETHE. 11:40.', cap2: 'TONIGHT IT\'S A *SATCHEL*, LEFT BEHIND THE BAR FOR A COURIER. PAID IN ADVANCE. NOBODY PAYS IN ADVANCE.' },
+      { img: c, area: '2 / 1 / 3 / 2', cap: 'NELL, ON THE NIGHT DESK:', cap2: '"PARISH DROP BY MIDNIGHT, DEZ. DON\'T STOP FOR ANYTHING."', cap2Cls: 'w' },
+      { img: d, area: '2 / 2 / 3 / 4', cap: '11:45.', cap2: 'I STOPPED. NOT MY IDEA. SOMETHING TOOK THE FRONT WHEEL CLEAN OUT FROM UNDER ME.', fx: 'KRASH!' }
+    ] }, proStreet);
+  }
+  /* on the ground by the bike; then on his feet, and the street is not empty */
+  function proStreet() {
+    const o = S.pro; o.step = 'up'; pl.place(PRO.bike[0], 0, PRO.bike[1], -1.9); pl.st = 0; pl.scriptRate = 7; pl.faceOverride = 'hurt';
+    const up = [[0, P.down()], [0.8, P.sit()], [1.6, P.kneel()], [2.4, P.idle(0)]]; pl.script = t => SC.clip(up, t);
+    [[-15, 11.4, 1], [-17, 14.2, 1], [-19.5, 12.6, 1], [30, 10.8, -1], [32.5, 13.6, -1], [34, 11.9, -1]].forEach((q, i) => {
+      const hm = SC.makeHumanoid(i % 3 === 2 ? 'knifer' : 'hollow'); hm.group.position.set(q[0], 0, q[1]); hm.group.rotation.y = q[2] > 0 ? Math.PI / 2 : -Math.PI / 2; G.scene.add(hm.group);
+      o.hollows.push({ m: hm, dir: q[2], ph: i * 1.7, z0: q[1] }); });
+    SC.emit('letterbox', true); cam.move(v3(5.4, 0.8, 11.4), v3(8.4, 0.5, 14.3), v3(4.9, 1.7, 10.9), v3(8.0, 1.25, 13.8), 2.7, 44);
+    run([2.6, n => { pl.faceOverride = null; U.say([
+        { who: 'nell', text: 'Dez? You just dropped off my board. Talk to me.' },
+        { who: 'hero', face: 'hurt', text: 'Somebody put me off my bike. *On purpose.*' },
+        { who: 'cap', text: 'Shapes, at both ends of the street. Not walking the way people walk.', fn: () => cam.move(v3(6.2, 1.7, 12.6), v3(-14, 1.3, 12.6), v3(5.2, 1.8, 12.4), v3(-14, 1.3, 12.8), 4, 30) },
+        { who: 'nell', text: 'Then get off the street. *Now*, Dez.' }
+      ], n); },
+      n => { if (!S.pro) return; SC.emit('letterbox', false); pl.setState('idle'); pl.control = true; pl.yaw = -Math.PI / 2; cam.snapBehind(-Math.PI / 2); cam.endCine(0.8); U.showHud(true); o.step = 'run'; objective();
+        if (SC.tipsOn()) coach('move'); SC.after(0.4, () => U.chapter(0, 'THE PARISH DROP')); n(); }]);
+  }
+  /* every frame of the opening: the shapes come on, he is kept to the street and the alley, and the alley ends */
+  function proUpdate(dt) {
+    const o = S.pro; if (!o) return; o.t += dt;
+    const inAlley = pl.pos.z > 18.4;
+    o.hollows.forEach(h => { const g = h.m.group, lim = inAlley ? (h.dir > 0 ? -2.2 : 2.4) : (h.dir > 0 ? -7.5 : 21.5), tz = inAlley ? 17.2 + (h.z0 - 12) * 0.25 : h.z0;
+      const want = h.dir > 0 ? g.position.x < lim : g.position.x > lim, sp = (o.step === 'run' || o.step === 'alley') && want ? (inAlley ? 2.6 : 1.15) : 0;
+      g.position.x += h.dir * sp * dt; g.position.z += (tz - g.position.z) * Math.min(1, dt * 0.8); h.ph += sp * dt * 2.2;
+      h.m.anim.lookAt(pl.pos.x, pl.pos.y + 1.5, pl.pos.z, 1); h.m.anim.apply(sp > 0 ? P.shamble(h.ph, 0.9, o.t + h.ph) : P.lurk(o.t + h.ph), 10, Math.max(dt, 0.0001)); });
+    if (o.step === 'run' || o.step === 'alley') {
+      // the street, and the alley off it; nowhere else tonight
+      if (pl.pos.z < 17.7) { pl.pos.x = SC.clamp(pl.pos.x, -6.2, 20.2); pl.pos.z = Math.max(pl.pos.z, 8.5); if (Math.abs(pl.pos.x) > 3) pl.pos.z = Math.min(pl.pos.z, 17.5); }
+      else { pl.pos.x = SC.clamp(pl.pos.x, -3.05, 3.05); if (o.step === 'alley') pl.pos.z = Math.max(pl.pos.z, 19.4); }
+      if (o.step === 'run' && pl.pos.z > 20.5) { o.step = 'alley'; objective(); pl.yaw = SC.dampAng(pl.yaw, 0, 1, dt);
+        U.radio([{ who: 'nell', text: 'Where are you?' }, { who: 'hero', text: 'Halloran Alley. Back of the Lethe.' }, { who: 'nell', face: 'shock', text: 'Dez, no. Halloran\'s a *dead end*.' }]); }
+      if (o.step === 'run') { o.nag = (o.nag || 0) + dt; if (o.nag > 14) { o.nag = 0; U.radio([{ who: 'nell', text: 'The alley, Dez. Beside the Lethe. *Move.*' }]); } }
+      if (o.step === 'alley' && pl.pos.z > 35.2 && pl.onGround && pl.control) proShot();
+    } else if (o.step === 'shot') proShotUpdate(dt);
+  }
+  /* the dead end. A man steps out of the dark at the far wall; all he ever is, to Dez, is a shape and a count of three */
+  function proShot() {
+    const o = S.pro; o.step = 'shot'; o.t = 0; o.n = 0; pl.control = false; pl.vel.set(0, 0, 0); cam.lock = null; U.showHud(false); SC.emit('letterbox', true);
+    if (co.step === 'move' || co.step === 'look') coach(null);
+    pl.setState('scripted'); pl.scriptRate = 12; pl.faceOverride = 'shock'; o.z0 = Math.min(pl.pos.z, 36.6); o.x0 = pl.pos.x; pl.yaw = 0;
+    const vm = o.voss = SC.makeHumanoid('boss', { weapon: 'gun' }); vm.mats.forEach(mt => { mt.color.set(0x06060c); }); vm.group.position.set(PRO.voss0[0], 0, PRO.voss0[1]); vm.group.rotation.y = Math.PI; G.scene.add(vm.group);
+    o.who = { pos: vm.group.position, h: 1.95, gone: false };
+    cam.move(v3(1.7, 0.9, 33.0), v3(0, 2.4, 44), v3(1.3, 1.25, 34.4), v3(0, 2.2, 44), 1.4, 40);
+  }
+  function proShotUpdate(dt) {
+    const o = S.pro, t = o.t, vm = o.voss, vg = vm.group, dir = v3(PRO.body[0] - PRO.voss1[0], 0, 37.4 - PRO.voss1[1]).normalize(), vy = Math.atan2(dir.x, dir.z);
+    const at = (n, time, fn) => { if (o.n === n && t >= time) { o.n++; fn(); } };
+    // Dez: runs the last of it, pulls up, takes three, goes down
+    if (t < 1.0) { const k = SC.smooth(t / 1.0); pl.pos.set(SC.lerp(o.x0, PRO.body[0], k), 0, SC.lerp(o.z0, 37.4, k)); pl.script = () => P.run(t * 11, 0.9 * (1 - k * 0.6)); pl.faceOverride = 'shock'; }
+    else if (t < 3.5) pl.script = () => SC.mixPose(P.idle(t), P.guard(t), 0.35);
+    else if (t < 3.95) pl.script = () => P.hurtDir(-1, 0.4);
+    else if (t < 4.4) pl.script = () => P.hurtDir(-1, -0.5);
+    else if (t < 4.9) pl.script = () => P.hurtDir(-0.8, 0.2);
+    else { pl.script = () => P.down(); pl.scriptRate = 9; pl.faceOverride = 'dead'; pl.pos.z = SC.lerp(pl.pos.z, PRO.body[1], Math.min(1, dt * 3)); }
+    if (t >= 1 && t < 4.9) pl.yaw = SC.dampAng(pl.yaw, Math.atan2(vg.position.x - pl.pos.x, vg.position.z - pl.pos.z), 6, dt);
+    // the shape: out from the corner, an arm comes up, three flashes; then over to the body for the satchel, and gone
+    let vp;
+    if (t < 1.5) vp = P.idle(t);
+    else if (t < 2.7) { const k = SC.smooth((t - 1.5) / 1.2); vg.position.set(SC.lerp(PRO.voss0[0], PRO.voss1[0], k), 0, SC.lerp(PRO.voss0[1], PRO.voss1[1], k)); vg.rotation.y = SC.dampAng(vg.rotation.y, vy, 5, dt); vp = P.run(t * 7, 0.4); }
+    else if (t < 5.4) { vg.rotation.y = SC.dampAng(vg.rotation.y, vy, 8, dt); vp = o.kick > 0 ? P.recoil : P.aim(t); o.kick = (o.kick || 0) - dt; }
+    else if (t < 7.0) { const k = SC.smooth((t - 5.4) / 1.6); vg.position.set(SC.lerp(PRO.voss1[0], 0.15, k), 0, SC.lerp(PRO.voss1[1], 38.5, k)); vg.rotation.y = SC.dampAng(vg.rotation.y, Math.PI, 5, dt); vp = P.run(t * 7, 0.4); }
+    else if (t < 8.3) vp = P.kneel();
+    else { const k = Math.min(1, (t - 8.3) / 2.2); vg.position.set(SC.lerp(0.15, -1.2, k), 0, SC.lerp(38.5, 32, k)); vp = P.run(t * 7, 0.45); }
+    vm.anim.apply(vp, 12, Math.max(dt, 0.0001));
+    const bang = word => { const h = vm.bones.haR.getWorldPosition(v3()).addScaledVector(dir, 0.35); FX.burst(h, 0xffe14a, 1.2); FX.word('BLAM!', v3((h.x + pl.pos.x) / 2 + 0.5, 2.5, (h.z + pl.pos.z) / 2), '#ffffff', 1.3); FX.light(h, 0xffe9a0, 220, 0.14); U.radioStop();
+      o.kick = 0.13; SC.emit('flash', '#ffffff'); cam.shake(0.5); SC.audio.sfx('gunshot'); SC.input.rumble(1, 1, 220); U.bark(word, 0.42, o.who);
+      const c = v3(pl.pos.x, 1.25, pl.pos.z); FX.burst(c, 0xb3202a, 1.0); };
+    at(0, 1.05, () => U.bark('OF COURSE IT IS.', 1.5));
+    at(1, 1.55, () => { cam.move(v3(1.5, 1.72, 35.7), v3(-1.3, 1.45, 41.6), v3(1.35, 1.7, 36.1), v3(-0.9, 1.45, 40.9), 1.3, 36); SC.audio.sfx('alert'); });
+    at(2, 2.85, () => { const b = v3(PRO.voss1[0] - dir.x * 1.5 + dir.z * 0.5, 1.82, PRO.voss1[1] - dir.z * 1.5 - dir.x * 0.5); cam.move(b, v3(pl.pos.x, 1.3, pl.pos.z), b.clone().addScaledVector(dir, 0.35), v3(pl.pos.x, 1.25, pl.pos.z), 2.4, 33); });
+    at(3, 3.5, () => bang('ONE.')); at(4, 3.95, () => bang('TWO.')); at(5, 4.4, () => bang('THREE.'));
+    at(6, 5.0, () => { cam.move(v3(2.7, 4.8, 33.9), v3(0.2, 0.3, 38.0), v3(2.3, 5.6, 34.6), v3(0.2, 0.2, 37.8), 5.5, 40); G.splashAt(pl.pos.x, 0, pl.pos.z, 1.6, 0.6); });
+    at(7, 7.7, () => { pl.model.setSatchel(false); SC.audio.sfx('pickup'); });
+    at(8, 10.3, () => { SC.emit('letterbox', false); deathPage(); });
+  }
+  function deathPage() {
+    const o = S.pro; if (o && o.voss) o.voss.group.visible = false; if (o) o.step = 'dead';
+    pl.setState('scripted'); pl.script = () => P.down(); pl.scriptRate = 999; pl.faceOverride = 'dead';
+    pl.place(PRO.body[0], 0, PRO.body[1], Math.PI * 0.86); pl.model.setSatchel(false); pl.model.anim.apply(P.down(), 999, 0.016); pl.model.face('dead'); pl.model.group.updateMatrixWorld(true);
     clerk.group.visible = false;
-    const a = shot(2.7, 6.4, 33.2, 0.1, 0.2, 40.2, 40, 768, 720);
-    showClerk(1.0, 0, 38.2, 0.3);
-    const b = shot(0.1, 0.45, 40.9, 1.0, 1.72, 38.2, 36);
+    // down in the wet, close and low, the dead-end sign over him
+    const a = shot(2.15, 0.5, 33.5, -0.25, 1.25, 41.2, 47, 768, 720);
+    showClerk(1.0, 0, 35.0, 0.3);
+    const b = shot(0.1, 0.45, 37.7, 1.0, 1.72, 35.0, 36);
     pl.model.face('shock'); const hd = pl.model.head.getWorldPosition(v3());
     const c = shot(hd.x + 0.5, hd.y + 1.0, hd.z - 0.15, hd.x, hd.y, hd.z, 27);
-    pl.model.face('dead'); pl.model.expr = null;
+    pl.model.face('dead'); pl.model.expr = null; (o && o.hollows || []).forEach(h => { h.m.group.visible = false; });
     U.page({ cols: '1.25fr 1fr', rows: '1fr 1fr', panels: [
-      { img: a, area: '1 / 1 / 3 / 2', cap: '11:47 PM. HALLORAN ALLEY.', cap2: 'THREE SHOTS. I NEVER SAW THE FACE. I DIED HOLDING SOMEBODY ELSE\'S MONEY.', fx: 'BLAM!' },
+      { img: a, area: '1 / 1 / 3 / 2', cap: '11:47 PM. HALLORAN ALLEY.', cap2: 'THREE SHOTS. I NEVER SAW THE FACE. I DIED HOLDING SOMEBODY ELSE\'S MONEY.' },
       { img: b, area: '1 / 2 / 2 / 3', cap2: '"MR. CALLOWAY. YOUR ACCOUNT IS CLOSED... UNLESS YOU WOULD CARE TO *REOPEN* IT."', cap2Cls: 'w' },
       { img: c, area: '2 / 2 / 3 / 3', cap: '11:48.', cap2: 'I GOT A *SECOND CHANCE*. IT CAME WITH TERMS.' }
-    ] }, wake);
+    ] }, () => { proClear(); wake(); });
   }
+  /* for anyone who has seen it: straight to 11:47 */
+  S.skipOpening = function () { if (!S.pro || S.pro.step === 'dead') return; timers.length = 0; U.coach(null); co.step = null; SC.emit('letterbox', false); cam.endCine(0.01); deathPage(); };
   function wake() {
     SC.emit('letterbox', true); pl.st = 0; pl.scriptRate = 7; pl.faceOverride = 'hurt';
     const up = [[0, P.down()], [0.9, P.sit()], [1.9, P.kneel()], [2.9, P.idle(0)]];
     pl.script = t => SC.clip(up, t);
-    cam.move(v3(-2.3, 0.7, 42.3), v3(0.3, 0.5, 40), v3(-2.6, 1.5, 36.4), v3(0.7, 1.3, 39.1), 3.4, 44);
+    cam.move(v3(-2.3, 0.7, 39.1), v3(0.3, 0.5, 36.8), v3(-2.6, 1.5, 33.2), v3(0.7, 1.3, 35.9), 3.4, 44);
     run([3.3, n => { pl.faceOverride = 'neutral'; pl.yaw = Math.PI * 0.95; U.say([
         { who: 'clerk', text: 'Up you get, Mr. Calloway. The dead do not usually argue with the ledger. *You did.*' },
         { who: 'hero', face: 'shock', text: 'I was shot. I felt it. Who are you?' },
@@ -4761,7 +5313,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
         { who: 'clerk', text: 'On terms. Start with whoever killed you. And step into *the mark* when you have decided how you will collect.' }
       ], n); },
       n => { hideClerk(); SC.emit('letterbox', false); pl.faceOverride = null; pl.setState('idle'); pl.control = true; cam.snapBehind(Math.PI); cam.endCine(0.9); U.showHud(true); setFlag('intro');
-        if (SC.tipsOn() && !F.co_intro) coach('move');
+        if (SC.tipsOn() && !F.co_intro) coach('clue');
         S.chapter(1, 0.3); S.call('wake', 6); n(); }]);
   }
   function bossIntro() {
@@ -4832,7 +5384,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     Object.keys(CROSS).forEach(id => {
       const c = CROSS[id], mk = (tex, s, col, op) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(s, s), new THREE.MeshBasicMaterial({ map: tex, color: col, transparent: true, opacity: op, depthWrite: false, fog: false })); m.rotation.x = -Math.PI / 2; m.position.set(c.x, c.y + 0.05, c.z); m.renderOrder = 3; G.scene.add(m); return m; };
       const a = mk(G.tex.ring, 3.4, 0xffe14a, 0.9), b = mk(G.tex.disc, 2.3, 0xffe14a, 0.35);
-      W.dyn.push(t => { a.rotation.z = t * 0.5; const col = pl.path ? SC.PATHS[pl.path].color : 0xffe14a; a.material.color.set(col); b.material.color.set(col); b.material.opacity = 0.25 + Math.sin(t * 3) * 0.12; });
+      W.dyn.push(t => { a.visible = b.visible = !!F.intro; a.rotation.z = t * 0.5; const col = pl.path ? SC.PATHS[pl.path].color : 0xffe14a; a.material.color.set(col); b.material.color.set(col); b.material.opacity = 0.25 + Math.sin(t * 3) * 0.12; });
       W.addInteract({ id: 'x_' + id, x: c.x, y: c.y, z: c.z, r: 1.9, label: 'THE MARK', act: crossing(id), when: () => F.intro });
     });
     W.addInteract({ id: 'casings', x: 1.5, y: 0, z: 38.8, r: 1.9, label: 'LOOK', marker: 'clue', mh: 1.1, when: () => F.intro && !F.clue_casings, act: clue('casings', [
@@ -5103,7 +5655,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     pl.model.setGlow(0xf6f2e6, '#f6f2e6'); intro();
   };
   S.load = function () {
-    const d = read(); if (!d) { S.newGame(); return; }
+    const d = read(); if (!d || !d.flags || !d.flags.intro) { S.newGame(); return; }
     document.getElementById('toast').classList.remove('on');
     SC.state = 'play'; F = SC.flags = d.flags || {}; S.cp = d.cp || 'alley'; S.time = d.time || 0; S.enc = null; timers.length = 0; SC.echo.stop(); pl.climbPh = 0;
     Object.keys(SC.up).forEach(k => { SC.up[k] = (d.up && d.up[k]) || 0; }); pl.scrip = d.scrip || 0; W.reset();
@@ -5124,7 +5676,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     for (let i = timers.length - 1; i >= 0; i--) { timers[i].t -= rdt; if (timers[i].t <= 0) { const f = timers[i].fn; timers.splice(i, 1); f(); } }
     if (SC.state !== 'play') return;
     if (pl.control) S.time += rdt;
-    coachUpdate(rdt); S.ct = (S.ct || 0) + rdt; if (S.ct > 0.4) { S.ct = 0; callouts(); } hints(rdt);
+    proUpdate(dt); coachUpdate(rdt); S.ct = (S.ct || 0) + rdt; if (S.ct > 0.4) { S.ct = 0; callouts(); } hints(rdt);
     S.vt = (S.vt || 0) + rdt;
     if (S.vt > 0.5) { S.vt = 0; const d = S.districtAt(pl.pos.x, pl.pos.y, pl.pos.z);
       if (d && !F['v_' + d.id]) { F['v_' + d.id] = 1; if (S.time > 20 && pl.control) U.place(d.name); } SC.audio.inside = W.inLethe(pl.pos.x, pl.pos.y, pl.pos.z); }
@@ -5145,7 +5697,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
 /* SECOND CHANCE - main: boot and the frame loop. */
 (function () {
   const G = SC.gfx, pl = SC.player;
-  let last = 0, t = 0, slowAcc = 0, slowN = 0;
+  let last = 0, t = 0, slowAcc = 0, slowN = 0, hsPrev = 0;
   function boot() {
     G.init(document.getElementById('gl'));
     SC.world.build();
@@ -5161,8 +5713,9 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     SC.input.frame(rdt);
     let dt = rdt; const tm = SC.time;
     if (frozen) { dt = 0; rdt = 0; }
-    else if (tm.hitstop > 0) { tm.hitstop -= rdt; dt = 0; }
+    else if (tm.hitstop > 0) { if (tm.hitstop > hsPrev + 0.01) SC.input.rumble(tm.hitstop * 6, tm.hitstop * 9, 50 + tm.hitstop * 900); tm.hitstop -= rdt; dt = 0; }
     else if (tm.slowT > 0) { tm.slowT -= rdt; dt = rdt * tm.slowK; }
+    hsPrev = Math.max(0, tm.hitstop);
     t += dt;
     pl.update(dt, rdt);
     SC.updateEnemies(dt);

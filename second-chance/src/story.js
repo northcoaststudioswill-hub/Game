@@ -26,7 +26,7 @@
   Object.keys(ENC).forEach(k => { ENC[k].id = k; });
 
   /* ---------- save ---------- */
-  function save() { try { localStorage.setItem(SAVE, JSON.stringify({ v: 1, cp: S.cp, flags: F, path: pl.path, rank: pl.rank, echoes: pl.echoes, time: S.time, stats: pl.stats, scrip: pl.scrip, up: SC.up })); } catch (e) { /* private mode: play on without saving */ } }
+  function save() { if (S.pro) return; try { localStorage.setItem(SAVE, JSON.stringify({ v: 1, cp: S.cp, flags: F, path: pl.path, rank: pl.rank, echoes: pl.echoes, time: S.time, stats: pl.stats, scrip: pl.scrip, up: SC.up })); } catch (e) { /* private mode: play on without saving */ } }
   S.save = save;
   S.addScrip = function (n) { pl.scrip += n; if (!F.tip_scrip) S.tip('scrip'); };
   const TIPS = {
@@ -203,7 +203,8 @@
   /* ---------- objectives ---------- */
   function objective() {
     let t = '', g = null;
-    if (S.enc) t = S.enc.id === 'boss' ? 'DEACON VOSS. MAKE HIM PAY.' : S.enc.id === 'pier' ? 'TAKE THE PIER' : 'PUT THE HOLLOWS DOWN';
+    if (S.pro) { t = S.pro.step === 'alley' ? 'RUN' : 'GET OFF THE STREET: INTO THE ALLEY'; g = S.pro.step === 'alley' ? { x: 0.3, y: 0, z: 36.5 } : { x: 0, y: 0, z: 20 }; }
+    else if (S.enc) t = S.enc.id === 'boss' ? 'DEACON VOSS. MAKE HIM PAY.' : S.enc.id === 'pier' ? 'TAKE THE PIER' : 'PUT THE HOLLOWS DOWN';
     else if (!F.path) { t = F.clue_casings ? 'STEP INTO THE MARK' : 'LOOK AROUND, THEN STEP INTO THE MARK'; g = CROSS.alley; }
     else if (!F.e_alley) t = 'PUT THE HOLLOWS DOWN';
     else if (!F.e_street) { t = 'FOLLOW THE BLOOD OUT TO FERRY STREET'; g = { x: 0, y: 0, z: 12 }; }
@@ -249,16 +250,16 @@
 
   /* ---------- coaching a new player: one step at a time, each step gives up and moves on by itself ---------- */
   const CO = {
-    move: { n: 'FIRST STEPS 1 / 4', touch: 'LEFT THUMB: *MOVE*', keys: '*W A S D*: MOVE', btn: 'stick' },
-    look: { n: 'FIRST STEPS 2 / 4', touch: 'DRAG THE RIGHT SIDE OF THE SCREEN: *TURN THE CAMERA*', keys: '*DRAG THE MOUSE* OR USE THE *ARROW KEYS*: TURN THE CAMERA', drag: true },
-    clue: { n: 'FIRST STEPS 3 / 4', touch: 'A *?* MARKS SOMETHING TO LOOK AT. WALK UP TO IT AND TAP *LOOK*', keys: 'A *?* MARKS SOMETHING TO LOOK AT. WALK UP TO IT AND PRESS *E*', btn: 'bI' },
-    mark: { n: 'FIRST STEPS 4 / 4', touch: 'STEP INTO THE GLOWING *MARK* ON THE GROUND AND TAP *THE MARK*', keys: 'STEP INTO THE GLOWING *MARK* ON THE GROUND AND PRESS *E*', btn: 'bI' },
-    combo: { n: 'THE FIGHT 1 / 3', touch: 'TAP *ATTACK* THREE TIMES IN A ROW: A *COMBO*', keys: '*J* OR *CLICK* THREE TIMES IN A ROW: A *COMBO*', btn: 'bA' },
-    dodge: { n: 'THE FIGHT 2 / 3', touch: 'ONE IS WINDING UP. TAP *DODGE* TO ROLL CLEAR!', keys: 'ONE IS WINDING UP. *SPACE* TO ROLL CLEAR!', btn: 'bD' },
-    power: { n: 'THE FIGHT 3 / 3', touch: 'NOW YOUR POWER: TAP THE *COLOURED BUTTON*. IT USES A THIRD OF THE BAR.', keys: 'NOW YOUR POWER: PRESS *L*. IT USES A THIRD OF THE BAR.', btn: 'bP' },
-    finish: { n: 'FINISHER', touch: 'IT\'S STAGGERED. GET CLOSE AND TAP *FINISH*', keys: 'IT\'S STAGGERED. GET CLOSE AND PRESS *E* TO FINISH IT', btn: 'bI' },
-    grab: { n: 'GRAB AND THROW', touch: 'ONE IS DOWN. TAP *GRAB*, TURN TO AIM, THEN *ATTACK* TO THROW', keys: 'ONE IS DOWN. PRESS *E* TO GRAB, TURN TO AIM, *J* TO THROW', btn: 'bI' },
-    counter: { n: 'COUNTER', touch: 'TIME IS SLOW. TAP *ATTACK* NOW!', keys: 'TIME IS SLOW. *J* NOW!', btn: 'bA' }
+    move: { n: 'FIRST STEPS 1 / 4', touch: 'LEFT THUMB: *MOVE*', keys: '*{move}*: MOVE', btn: 'stick' },
+    look: { n: 'FIRST STEPS 2 / 4', touch: 'DRAG THE RIGHT SIDE OF THE SCREEN: *TURN THE CAMERA*', keys: '*DRAG THE MOUSE* OR USE THE *ARROW KEYS*: TURN THE CAMERA', pad: '*RIGHT STICK*: TURN THE CAMERA', drag: true },
+    clue: { n: 'FIRST STEPS 3 / 4', touch: 'A *?* MARKS SOMETHING TO LOOK AT. WALK UP TO IT AND TAP *LOOK*', keys: 'A *?* MARKS SOMETHING TO LOOK AT. WALK UP TO IT AND PRESS *{interact}*', btn: 'bI' },
+    mark: { n: 'FIRST STEPS 4 / 4', touch: 'STEP INTO THE GLOWING *MARK* ON THE GROUND AND TAP *THE MARK*', keys: 'STEP INTO THE GLOWING *MARK* ON THE GROUND AND PRESS *{interact}*', btn: 'bI' },
+    combo: { n: 'THE FIGHT 1 / 3', touch: 'TAP *ATTACK* THREE TIMES IN A ROW: A *COMBO*', keys: '*J* OR *CLICK* THREE TIMES IN A ROW: A *COMBO*', pad: '*{attack}* THREE TIMES IN A ROW: A *COMBO*', btn: 'bA' },
+    dodge: { n: 'THE FIGHT 2 / 3', touch: 'ONE IS WINDING UP. TAP *DODGE* TO ROLL CLEAR!', keys: 'ONE IS WINDING UP. *{dodge}* TO ROLL CLEAR!', btn: 'bD' },
+    power: { n: 'THE FIGHT 3 / 3', touch: 'NOW YOUR POWER: TAP THE *COLOURED BUTTON*. IT USES A THIRD OF THE BAR.', keys: 'NOW YOUR POWER: PRESS *{power}*. IT USES A THIRD OF THE BAR.', btn: 'bP' },
+    finish: { n: 'FINISHER', touch: 'IT\'S STAGGERED. GET CLOSE AND TAP *FINISH*', keys: 'IT\'S STAGGERED. GET CLOSE AND PRESS *{interact}* TO FINISH IT', btn: 'bI' },
+    grab: { n: 'GRAB AND THROW', touch: 'ONE IS DOWN. TAP *GRAB*, TURN TO AIM, THEN *ATTACK* TO THROW', keys: 'ONE IS DOWN. PRESS *{interact}* TO GRAB, TURN TO AIM, *{attack}* TO THROW', btn: 'bI' },
+    counter: { n: 'COUNTER', touch: 'TIME IS SLOW. TAP *ATTACK* NOW!', keys: 'TIME IS SLOW. *{attack}* NOW!', btn: 'bA' }
   };
   const co = S.co = { step: null, t: 0 };
   function coach(step) { co.step = step; co.t = 0; co.yaw = cam.yaw; co.turn = 0; co.from = pl.pos.clone(); co.base = Object.assign({}, pl.stats); U.coach(step ? CO[step] : null); }
@@ -271,7 +272,7 @@
     co.t += rdt; const st = pl.stats;
     switch (co.step) {
       case 'move': if (pl.pos.distanceTo(co.from) > 3 || co.t > 20) coach('look'); break;
-      case 'look': co.turn += Math.abs(SC.angDiff(co.yaw, cam.yaw)); co.yaw = cam.yaw; if (co.turn > 1.0 || co.t > 20) coach(F.clue_casings ? 'mark' : 'clue'); break;
+      case 'look': co.turn += Math.abs(SC.angDiff(co.yaw, cam.yaw)); co.yaw = cam.yaw; if (co.turn > 1.0 || co.t > 20) coach(S.pro ? null : F.clue_casings ? 'mark' : 'clue'); break;
       case 'clue': if (F.clue_casings || co.t > 45) coach('mark'); break;
       case 'mark': if (F.path) { F.co_intro = 1; coach(null); } break;
       case 'combo':
@@ -448,7 +449,7 @@
         SC.echo.over('voss', P.recoil, 0.13); SC.emit('flash', '#ffffff'); cam.shake(0.35); SC.audio.sfx('gunshot'); };
       SC.echo.play({
         cap: '11:46 PM. THE ALLEY REMEMBERS.', dur: 6.6,
-        actors: { dez: { kind: 'hero', ghost: 0xbfe9ff }, voss: { kind: 'boss', opts: { weapon: 'gun' }, ghost: 0xff6a6a } },
+        actors: { dez: { kind: 'hero', ghost: 0xbfe9ff, satchel: true }, voss: { kind: 'boss', opts: { weapon: 'gun' }, ghost: 0xff6a6a } },
         keys: {
           dez: [[0, 0.2, 0, 28.5, 0, lt => P.run(lt * 11, 0.95)], [1.9, 0.3, 0, 37.4, 0, lt => P.idle(lt), 'shock'], [2.2, 0.3, 0, 37.4, 0, P.hurt(1), 'hurt'],
             [2.6, 0.3, 0, 37.4, 0, P.hurt(-1)], [3.0, 0.3, 0, 37.4, 0, P.down(), 'dead'], [3.5, 0.3, 0, 37.0, 0, P.down()]],
@@ -521,27 +522,141 @@
   function hideClerk() { if (clerk.group.visible) { FX.ink(clerk.group.position, 7, 1.4); SC.audio.sfx('shade'); } clerk.group.visible = false; }
   function shot(px, py, pz, lx, ly, lz, fov, w, h) { const c = G.camera; c.position.set(px, py, pz); c.fov = fov; c.updateProjectionMatrix(); c.lookAt(lx, ly, lz); return G.snap(w || 768, h || 432); }
 
+  /* ---------- the opening ----------
+     Who he is and what the job is, on one page. Then the last two minutes of his life, played: off the bike on Ferry
+     Street, shapes closing from both ends, into the only alley, which is a dead end. Then three shots from a man he
+     never sees, and the page everybody has been waiting for. It teaches moving and looking on the way. */
+  const PRO = { body: [0.3, 37.2], voss0: [-2.2, 42.8], voss1: [-0.9, 40.9], bike: [7.9, 13.6] };
+  function proClear() {
+    const o = S.pro; if (!o) return; S.pro = null;
+    if (o.voss) G.scene.remove(o.voss.group); (o.hollows || []).forEach(h => G.scene.remove(h.m.group)); pl.model.setSatchel(false);
+  }
   function intro() {
-    SC.state = 'play'; U.showHud(false); pl.control = false; pl.setState('scripted'); pl.script = () => P.down(); pl.scriptRate = 999; pl.faceOverride = 'dead';
-    pl.place(0.3, 0, 40.4, Math.PI * 0.86); pl.model.anim.apply(P.down(), 999, 0.016); pl.model.face('dead'); pl.model.group.updateMatrixWorld(true);
+    proClear(); SC.state = 'play'; U.showHud(false); pl.control = false; pl.setState('scripted'); pl.scriptRate = 999; pl.faceOverride = null; clerk.group.visible = false;
+    const o = S.pro = { step: 'page', t: 0, hollows: [] }, m = pl.model, pose = (p, face) => { pl.script = () => p; m.anim.apply(p, 999, 0.016); m.face(face || 'neutral'); m.group.updateMatrixWorld(true); };
+    m.setSatchel(true);
+    // 1: the street, and a man on it with somewhere to be
+    pl.place(-7.5, 0.15, 16.9, Math.PI / 2); pose(P.run(0.6, 0.55));
+    const a = shot(3.6, 5.6, 7.4, -9.5, 1.6, 18.4, 46, 960, 432);
+    // 2: the Lethe, the satchel coming over the bar
+    const ot = S.otis, op = ot.group.position.clone(); ot.group.visible = true; ot.group.position.set(-11.6, 0, 30.85); ot.group.rotation.y = Math.PI; ot.anim.apply(P.present, 999, 0.016); ot.face('neutral');
+    pl.place(-11.2, 0, 28.95, 0.12); pose(SC.mixPose(P.idle(0), P.present, 0.7), 'smirk');
+    const b = shot(-8.5, 1.55, 27.6, -11.5, 1.2, 30.2, 40, 640, 432);
+    ot.group.position.copy(op); ot.group.visible = false;
+    // 3: Nell in his ear
+    pl.place(-2, 0.15, 16.9, Math.PI); pose(P.radio(0), 'smirk'); const hd = m.head.getWorldPosition(v3());
+    const c = shot(hd.x - 0.62, hd.y + 0.06, hd.z - 1.45, hd.x + 0.06, hd.y - 0.14, hd.z, 34, 560, 432);
+    // 4: the street comes up to meet him
+    pl.place(PRO.bike[0], 0, PRO.bike[1], -1.9); pose(P.down(), 'hurt');
+    const d = shot(5.6, 0.55, 11.5, 8.7, 0.45, 14.6, 44, 960, 432);
+    m.expr = null;
+    U.page({ cols: '1.2fr 0.8fr 1fr', rows: '1fr 1fr', panels: [
+      { img: a, area: '1 / 1 / 2 / 3', cap: 'FERRY STREET. 11:38 PM.', cap2: 'MY NAME IS *DEZ CALLOWAY*. I CARRY THINGS ACROSS THIS CITY FOR PARISH COURIERS. I DON\'T OPEN THEM. THAT\'S THE WHOLE JOB.' },
+      { img: b, area: '1 / 3 / 2 / 4', cap: 'THE LETHE. 11:40.', cap2: 'TONIGHT IT\'S A *SATCHEL*, LEFT BEHIND THE BAR FOR A COURIER. PAID IN ADVANCE. NOBODY PAYS IN ADVANCE.' },
+      { img: c, area: '2 / 1 / 3 / 2', cap: 'NELL, ON THE NIGHT DESK:', cap2: '"PARISH DROP BY MIDNIGHT, DEZ. DON\'T STOP FOR ANYTHING."', cap2Cls: 'w' },
+      { img: d, area: '2 / 2 / 3 / 4', cap: '11:45.', cap2: 'I STOPPED. NOT MY IDEA. SOMETHING TOOK THE FRONT WHEEL CLEAN OUT FROM UNDER ME.', fx: 'KRASH!' }
+    ] }, proStreet);
+  }
+  /* on the ground by the bike; then on his feet, and the street is not empty */
+  function proStreet() {
+    const o = S.pro; o.step = 'up'; pl.place(PRO.bike[0], 0, PRO.bike[1], -1.9); pl.st = 0; pl.scriptRate = 7; pl.faceOverride = 'hurt';
+    const up = [[0, P.down()], [0.8, P.sit()], [1.6, P.kneel()], [2.4, P.idle(0)]]; pl.script = t => SC.clip(up, t);
+    [[-15, 11.4, 1], [-17, 14.2, 1], [-19.5, 12.6, 1], [30, 10.8, -1], [32.5, 13.6, -1], [34, 11.9, -1]].forEach((q, i) => {
+      const hm = SC.makeHumanoid(i % 3 === 2 ? 'knifer' : 'hollow'); hm.group.position.set(q[0], 0, q[1]); hm.group.rotation.y = q[2] > 0 ? Math.PI / 2 : -Math.PI / 2; G.scene.add(hm.group);
+      o.hollows.push({ m: hm, dir: q[2], ph: i * 1.7, z0: q[1] }); });
+    SC.emit('letterbox', true); cam.move(v3(5.4, 0.8, 11.4), v3(8.4, 0.5, 14.3), v3(4.9, 1.7, 10.9), v3(8.0, 1.25, 13.8), 2.7, 44);
+    run([2.6, n => { pl.faceOverride = null; U.say([
+        { who: 'nell', text: 'Dez? You just dropped off my board. Talk to me.' },
+        { who: 'hero', face: 'hurt', text: 'Somebody put me off my bike. *On purpose.*' },
+        { who: 'cap', text: 'Shapes, at both ends of the street. Not walking the way people walk.', fn: () => cam.move(v3(6.2, 1.7, 12.6), v3(-14, 1.3, 12.6), v3(5.2, 1.8, 12.4), v3(-14, 1.3, 12.8), 4, 30) },
+        { who: 'nell', text: 'Then get off the street. *Now*, Dez.' }
+      ], n); },
+      n => { if (!S.pro) return; SC.emit('letterbox', false); pl.setState('idle'); pl.control = true; pl.yaw = -Math.PI / 2; cam.snapBehind(-Math.PI / 2); cam.endCine(0.8); U.showHud(true); o.step = 'run'; objective();
+        if (SC.tipsOn()) coach('move'); SC.after(0.4, () => U.chapter(0, 'THE PARISH DROP')); n(); }]);
+  }
+  /* every frame of the opening: the shapes come on, he is kept to the street and the alley, and the alley ends */
+  function proUpdate(dt) {
+    const o = S.pro; if (!o) return; o.t += dt;
+    const inAlley = pl.pos.z > 18.4;
+    o.hollows.forEach(h => { const g = h.m.group, lim = inAlley ? (h.dir > 0 ? -2.2 : 2.4) : (h.dir > 0 ? -7.5 : 21.5), tz = inAlley ? 17.2 + (h.z0 - 12) * 0.25 : h.z0;
+      const want = h.dir > 0 ? g.position.x < lim : g.position.x > lim, sp = (o.step === 'run' || o.step === 'alley') && want ? (inAlley ? 2.6 : 1.15) : 0;
+      g.position.x += h.dir * sp * dt; g.position.z += (tz - g.position.z) * Math.min(1, dt * 0.8); h.ph += sp * dt * 2.2;
+      h.m.anim.lookAt(pl.pos.x, pl.pos.y + 1.5, pl.pos.z, 1); h.m.anim.apply(sp > 0 ? P.shamble(h.ph, 0.9, o.t + h.ph) : P.lurk(o.t + h.ph), 10, Math.max(dt, 0.0001)); });
+    if (o.step === 'run' || o.step === 'alley') {
+      // the street, and the alley off it; nowhere else tonight
+      if (pl.pos.z < 17.7) { pl.pos.x = SC.clamp(pl.pos.x, -6.2, 20.2); pl.pos.z = Math.max(pl.pos.z, 8.5); if (Math.abs(pl.pos.x) > 3) pl.pos.z = Math.min(pl.pos.z, 17.5); }
+      else { pl.pos.x = SC.clamp(pl.pos.x, -3.05, 3.05); if (o.step === 'alley') pl.pos.z = Math.max(pl.pos.z, 19.4); }
+      if (o.step === 'run' && pl.pos.z > 20.5) { o.step = 'alley'; objective(); pl.yaw = SC.dampAng(pl.yaw, 0, 1, dt);
+        U.radio([{ who: 'nell', text: 'Where are you?' }, { who: 'hero', text: 'Halloran Alley. Back of the Lethe.' }, { who: 'nell', face: 'shock', text: 'Dez, no. Halloran\'s a *dead end*.' }]); }
+      if (o.step === 'run') { o.nag = (o.nag || 0) + dt; if (o.nag > 14) { o.nag = 0; U.radio([{ who: 'nell', text: 'The alley, Dez. Beside the Lethe. *Move.*' }]); } }
+      if (o.step === 'alley' && pl.pos.z > 35.2 && pl.onGround && pl.control) proShot();
+    } else if (o.step === 'shot') proShotUpdate(dt);
+  }
+  /* the dead end. A man steps out of the dark at the far wall; all he ever is, to Dez, is a shape and a count of three */
+  function proShot() {
+    const o = S.pro; o.step = 'shot'; o.t = 0; o.n = 0; pl.control = false; pl.vel.set(0, 0, 0); cam.lock = null; U.showHud(false); SC.emit('letterbox', true);
+    if (co.step === 'move' || co.step === 'look') coach(null);
+    pl.setState('scripted'); pl.scriptRate = 12; pl.faceOverride = 'shock'; o.z0 = Math.min(pl.pos.z, 36.6); o.x0 = pl.pos.x; pl.yaw = 0;
+    const vm = o.voss = SC.makeHumanoid('boss', { weapon: 'gun' }); vm.mats.forEach(mt => { mt.color.set(0x06060c); }); vm.group.position.set(PRO.voss0[0], 0, PRO.voss0[1]); vm.group.rotation.y = Math.PI; G.scene.add(vm.group);
+    o.who = { pos: vm.group.position, h: 1.95, gone: false };
+    cam.move(v3(1.7, 0.9, 33.0), v3(0, 2.4, 44), v3(1.3, 1.25, 34.4), v3(0, 2.2, 44), 1.4, 40);
+  }
+  function proShotUpdate(dt) {
+    const o = S.pro, t = o.t, vm = o.voss, vg = vm.group, dir = v3(PRO.body[0] - PRO.voss1[0], 0, 37.4 - PRO.voss1[1]).normalize(), vy = Math.atan2(dir.x, dir.z);
+    const at = (n, time, fn) => { if (o.n === n && t >= time) { o.n++; fn(); } };
+    // Dez: runs the last of it, pulls up, takes three, goes down
+    if (t < 1.0) { const k = SC.smooth(t / 1.0); pl.pos.set(SC.lerp(o.x0, PRO.body[0], k), 0, SC.lerp(o.z0, 37.4, k)); pl.script = () => P.run(t * 11, 0.9 * (1 - k * 0.6)); pl.faceOverride = 'shock'; }
+    else if (t < 3.5) pl.script = () => SC.mixPose(P.idle(t), P.guard(t), 0.35);
+    else if (t < 3.95) pl.script = () => P.hurtDir(-1, 0.4);
+    else if (t < 4.4) pl.script = () => P.hurtDir(-1, -0.5);
+    else if (t < 4.9) pl.script = () => P.hurtDir(-0.8, 0.2);
+    else { pl.script = () => P.down(); pl.scriptRate = 9; pl.faceOverride = 'dead'; pl.pos.z = SC.lerp(pl.pos.z, PRO.body[1], Math.min(1, dt * 3)); }
+    if (t >= 1 && t < 4.9) pl.yaw = SC.dampAng(pl.yaw, Math.atan2(vg.position.x - pl.pos.x, vg.position.z - pl.pos.z), 6, dt);
+    // the shape: out from the corner, an arm comes up, three flashes; then over to the body for the satchel, and gone
+    let vp;
+    if (t < 1.5) vp = P.idle(t);
+    else if (t < 2.7) { const k = SC.smooth((t - 1.5) / 1.2); vg.position.set(SC.lerp(PRO.voss0[0], PRO.voss1[0], k), 0, SC.lerp(PRO.voss0[1], PRO.voss1[1], k)); vg.rotation.y = SC.dampAng(vg.rotation.y, vy, 5, dt); vp = P.run(t * 7, 0.4); }
+    else if (t < 5.4) { vg.rotation.y = SC.dampAng(vg.rotation.y, vy, 8, dt); vp = o.kick > 0 ? P.recoil : P.aim(t); o.kick = (o.kick || 0) - dt; }
+    else if (t < 7.0) { const k = SC.smooth((t - 5.4) / 1.6); vg.position.set(SC.lerp(PRO.voss1[0], 0.15, k), 0, SC.lerp(PRO.voss1[1], 38.5, k)); vg.rotation.y = SC.dampAng(vg.rotation.y, Math.PI, 5, dt); vp = P.run(t * 7, 0.4); }
+    else if (t < 8.3) vp = P.kneel();
+    else { const k = Math.min(1, (t - 8.3) / 2.2); vg.position.set(SC.lerp(0.15, -1.2, k), 0, SC.lerp(38.5, 32, k)); vp = P.run(t * 7, 0.45); }
+    vm.anim.apply(vp, 12, Math.max(dt, 0.0001));
+    const bang = word => { const h = vm.bones.haR.getWorldPosition(v3()).addScaledVector(dir, 0.35); FX.burst(h, 0xffe14a, 1.2); FX.word('BLAM!', v3((h.x + pl.pos.x) / 2 + 0.5, 2.5, (h.z + pl.pos.z) / 2), '#ffffff', 1.3); FX.light(h, 0xffe9a0, 220, 0.14); U.radioStop();
+      o.kick = 0.13; SC.emit('flash', '#ffffff'); cam.shake(0.5); SC.audio.sfx('gunshot'); SC.input.rumble(1, 1, 220); U.bark(word, 0.42, o.who);
+      const c = v3(pl.pos.x, 1.25, pl.pos.z); FX.burst(c, 0xb3202a, 1.0); };
+    at(0, 1.05, () => U.bark('OF COURSE IT IS.', 1.5));
+    at(1, 1.55, () => { cam.move(v3(1.5, 1.72, 35.7), v3(-1.3, 1.45, 41.6), v3(1.35, 1.7, 36.1), v3(-0.9, 1.45, 40.9), 1.3, 36); SC.audio.sfx('alert'); });
+    at(2, 2.85, () => { const b = v3(PRO.voss1[0] - dir.x * 1.5 + dir.z * 0.5, 1.82, PRO.voss1[1] - dir.z * 1.5 - dir.x * 0.5); cam.move(b, v3(pl.pos.x, 1.3, pl.pos.z), b.clone().addScaledVector(dir, 0.35), v3(pl.pos.x, 1.25, pl.pos.z), 2.4, 33); });
+    at(3, 3.5, () => bang('ONE.')); at(4, 3.95, () => bang('TWO.')); at(5, 4.4, () => bang('THREE.'));
+    at(6, 5.0, () => { cam.move(v3(2.7, 4.8, 33.9), v3(0.2, 0.3, 38.0), v3(2.3, 5.6, 34.6), v3(0.2, 0.2, 37.8), 5.5, 40); G.splashAt(pl.pos.x, 0, pl.pos.z, 1.6, 0.6); });
+    at(7, 7.7, () => { pl.model.setSatchel(false); SC.audio.sfx('pickup'); });
+    at(8, 10.3, () => { SC.emit('letterbox', false); deathPage(); });
+  }
+  function deathPage() {
+    const o = S.pro; if (o && o.voss) o.voss.group.visible = false; if (o) o.step = 'dead';
+    pl.setState('scripted'); pl.script = () => P.down(); pl.scriptRate = 999; pl.faceOverride = 'dead';
+    pl.place(PRO.body[0], 0, PRO.body[1], Math.PI * 0.86); pl.model.setSatchel(false); pl.model.anim.apply(P.down(), 999, 0.016); pl.model.face('dead'); pl.model.group.updateMatrixWorld(true);
     clerk.group.visible = false;
-    const a = shot(2.7, 6.4, 33.2, 0.1, 0.2, 40.2, 40, 768, 720);
-    showClerk(1.0, 0, 38.2, 0.3);
-    const b = shot(0.1, 0.45, 40.9, 1.0, 1.72, 38.2, 36);
+    // down in the wet, close and low, the dead-end sign over him
+    const a = shot(2.15, 0.5, 33.5, -0.25, 1.25, 41.2, 47, 768, 720);
+    showClerk(1.0, 0, 35.0, 0.3);
+    const b = shot(0.1, 0.45, 37.7, 1.0, 1.72, 35.0, 36);
     pl.model.face('shock'); const hd = pl.model.head.getWorldPosition(v3());
     const c = shot(hd.x + 0.5, hd.y + 1.0, hd.z - 0.15, hd.x, hd.y, hd.z, 27);
-    pl.model.face('dead'); pl.model.expr = null;
+    pl.model.face('dead'); pl.model.expr = null; (o && o.hollows || []).forEach(h => { h.m.group.visible = false; });
     U.page({ cols: '1.25fr 1fr', rows: '1fr 1fr', panels: [
-      { img: a, area: '1 / 1 / 3 / 2', cap: '11:47 PM. HALLORAN ALLEY.', cap2: 'THREE SHOTS. I NEVER SAW THE FACE. I DIED HOLDING SOMEBODY ELSE\'S MONEY.', fx: 'BLAM!' },
+      { img: a, area: '1 / 1 / 3 / 2', cap: '11:47 PM. HALLORAN ALLEY.', cap2: 'THREE SHOTS. I NEVER SAW THE FACE. I DIED HOLDING SOMEBODY ELSE\'S MONEY.' },
       { img: b, area: '1 / 2 / 2 / 3', cap2: '"MR. CALLOWAY. YOUR ACCOUNT IS CLOSED... UNLESS YOU WOULD CARE TO *REOPEN* IT."', cap2Cls: 'w' },
       { img: c, area: '2 / 2 / 3 / 3', cap: '11:48.', cap2: 'I GOT A *SECOND CHANCE*. IT CAME WITH TERMS.' }
-    ] }, wake);
+    ] }, () => { proClear(); wake(); });
   }
+  /* for anyone who has seen it: straight to 11:47 */
+  S.skipOpening = function () { if (!S.pro || S.pro.step === 'dead') return; timers.length = 0; U.coach(null); co.step = null; SC.emit('letterbox', false); cam.endCine(0.01); deathPage(); };
   function wake() {
     SC.emit('letterbox', true); pl.st = 0; pl.scriptRate = 7; pl.faceOverride = 'hurt';
     const up = [[0, P.down()], [0.9, P.sit()], [1.9, P.kneel()], [2.9, P.idle(0)]];
     pl.script = t => SC.clip(up, t);
-    cam.move(v3(-2.3, 0.7, 42.3), v3(0.3, 0.5, 40), v3(-2.6, 1.5, 36.4), v3(0.7, 1.3, 39.1), 3.4, 44);
+    cam.move(v3(-2.3, 0.7, 39.1), v3(0.3, 0.5, 36.8), v3(-2.6, 1.5, 33.2), v3(0.7, 1.3, 35.9), 3.4, 44);
     run([3.3, n => { pl.faceOverride = 'neutral'; pl.yaw = Math.PI * 0.95; U.say([
         { who: 'clerk', text: 'Up you get, Mr. Calloway. The dead do not usually argue with the ledger. *You did.*' },
         { who: 'hero', face: 'shock', text: 'I was shot. I felt it. Who are you?' },
@@ -551,7 +666,7 @@
         { who: 'clerk', text: 'On terms. Start with whoever killed you. And step into *the mark* when you have decided how you will collect.' }
       ], n); },
       n => { hideClerk(); SC.emit('letterbox', false); pl.faceOverride = null; pl.setState('idle'); pl.control = true; cam.snapBehind(Math.PI); cam.endCine(0.9); U.showHud(true); setFlag('intro');
-        if (SC.tipsOn() && !F.co_intro) coach('move');
+        if (SC.tipsOn() && !F.co_intro) coach('clue');
         S.chapter(1, 0.3); S.call('wake', 6); n(); }]);
   }
   function bossIntro() {
@@ -622,7 +737,7 @@
     Object.keys(CROSS).forEach(id => {
       const c = CROSS[id], mk = (tex, s, col, op) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(s, s), new THREE.MeshBasicMaterial({ map: tex, color: col, transparent: true, opacity: op, depthWrite: false, fog: false })); m.rotation.x = -Math.PI / 2; m.position.set(c.x, c.y + 0.05, c.z); m.renderOrder = 3; G.scene.add(m); return m; };
       const a = mk(G.tex.ring, 3.4, 0xffe14a, 0.9), b = mk(G.tex.disc, 2.3, 0xffe14a, 0.35);
-      W.dyn.push(t => { a.rotation.z = t * 0.5; const col = pl.path ? SC.PATHS[pl.path].color : 0xffe14a; a.material.color.set(col); b.material.color.set(col); b.material.opacity = 0.25 + Math.sin(t * 3) * 0.12; });
+      W.dyn.push(t => { a.visible = b.visible = !!F.intro; a.rotation.z = t * 0.5; const col = pl.path ? SC.PATHS[pl.path].color : 0xffe14a; a.material.color.set(col); b.material.color.set(col); b.material.opacity = 0.25 + Math.sin(t * 3) * 0.12; });
       W.addInteract({ id: 'x_' + id, x: c.x, y: c.y, z: c.z, r: 1.9, label: 'THE MARK', act: crossing(id), when: () => F.intro });
     });
     W.addInteract({ id: 'casings', x: 1.5, y: 0, z: 38.8, r: 1.9, label: 'LOOK', marker: 'clue', mh: 1.1, when: () => F.intro && !F.clue_casings, act: clue('casings', [
@@ -893,7 +1008,7 @@
     pl.model.setGlow(0xf6f2e6, '#f6f2e6'); intro();
   };
   S.load = function () {
-    const d = read(); if (!d) { S.newGame(); return; }
+    const d = read(); if (!d || !d.flags || !d.flags.intro) { S.newGame(); return; }
     document.getElementById('toast').classList.remove('on');
     SC.state = 'play'; F = SC.flags = d.flags || {}; S.cp = d.cp || 'alley'; S.time = d.time || 0; S.enc = null; timers.length = 0; SC.echo.stop(); pl.climbPh = 0;
     Object.keys(SC.up).forEach(k => { SC.up[k] = (d.up && d.up[k]) || 0; }); pl.scrip = d.scrip || 0; W.reset();
@@ -914,7 +1029,7 @@
     for (let i = timers.length - 1; i >= 0; i--) { timers[i].t -= rdt; if (timers[i].t <= 0) { const f = timers[i].fn; timers.splice(i, 1); f(); } }
     if (SC.state !== 'play') return;
     if (pl.control) S.time += rdt;
-    coachUpdate(rdt); S.ct = (S.ct || 0) + rdt; if (S.ct > 0.4) { S.ct = 0; callouts(); } hints(rdt);
+    proUpdate(dt); coachUpdate(rdt); S.ct = (S.ct || 0) + rdt; if (S.ct > 0.4) { S.ct = 0; callouts(); } hints(rdt);
     S.vt = (S.vt || 0) + rdt;
     if (S.vt > 0.5) { S.vt = 0; const d = S.districtAt(pl.pos.x, pl.pos.y, pl.pos.z);
       if (d && !F['v_' + d.id]) { F['v_' + d.id] = 1; if (S.time > 20 && pl.control) U.place(d.name); } SC.audio.inside = W.inLethe(pl.pos.x, pl.pos.y, pl.pos.z); }

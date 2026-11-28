@@ -5,6 +5,7 @@ module.exports = async (page, shot) => {
   const SHEETS = {
     a: ['idle', 'guard', 'run@0.2', 'run@1.8', 'move:left', 'move:right', 'move:back', 'move:diag', 'attack0', 'attack1', 'attack2', 'hurtF', 'hurtB', 'hurtL', 'inspect', 'climb'],
     b: ['fidgetArm', 'fidgetCollar', 'fidgetRain', 'shrug', 'kneel', 'roll', 'leap', 'slamDown', 'castThrow', 'uppercut', 'lift', 'hurl', 'down', 'mantle', 'present', 'look'],
+    d: ['attack0', 'attack1', 'hook', 'attack2', 'knee', 'riser', 'walk', 'talk', 'study', 'hurtGut', 'downFace', 'kip', 'menace0', 'menace1', 'menace2', 'chargeW'],
     c: ['lurk', 'shamble', 'shamble:left', 'swingW', 'swingS', 'lungeS', 'slamW', 'slamS', 'stunned', 'bound', 'hurtF', 'down', 'hatTip', 'aim', 'carried', 'guard']
   };
   const names = (process.env.POSES ? process.env.POSES.split(',') : SHEETS[sheet]);
@@ -19,6 +20,8 @@ module.exports = async (page, shot) => {
         case 'fidgetArm': return P.fidgetArm(1, 0.5); case 'fidgetCollar': return P.fidgetCollar(1, 0.5); case 'fidgetRain': return P.fidgetRain(1, 0.5); case 'shrug': return P.shrug(0.45);
         case 'roll': return P.roll(0.5); case 'shamble': return P.shamble(1.9, 1, 1); case 'shamble:left': return P.shamble(1.9, 1, 1, 0, 1);
         case 'swingW': return P.swing(-0.05); case 'swingS': return P.swing(1); case 'lungeS': return P.lunge(1); case 'slamW': return P.slam(-0.05); case 'slamS': return P.slam(1);
+        case 'hook': return P.attack(4, 0.17); case 'knee': return P.attack(5, 0.2); case 'riser': return P.attack(6, 0.2); case 'walk': return P.walk(1.9, 0.35);
+        case 'kip': return P.kip(0.5); case 'menace0': return P.menace(0, 1, 0.45); case 'menace1': return P.menace(1, 1, 0.45); case 'menace2': return P.menace(2, 1, 0.45); case 'chargeW': return P.charge(-0.05);
         case 'look': return P.idle(1);
       }
       return typeof P[nm] === 'function' ? P[nm](1, 1) : P[nm];

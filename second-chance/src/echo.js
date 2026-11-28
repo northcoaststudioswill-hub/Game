@@ -9,7 +9,7 @@
 
   function actor(id, a) {
     let m = cache[id];
-    if (!m) { m = cache[id] = SC.makeHumanoid(a.kind, a.opts); m.setGhost(a.ghost); }
+    if (!m) { m = cache[id] = SC.makeHumanoid(a.kind, a.opts); m.setGhost(a.ghost); if (a.satchel && m.setSatchel) m.setSatchel(true); }
     m.fade(1); G.scene.add(m.group); m.group.visible = true; m.expr = null; m.face(a.face || 'neutral');
     return m;
   }

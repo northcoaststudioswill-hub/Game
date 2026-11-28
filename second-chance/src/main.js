@@ -2,7 +2,7 @@
 /* SECOND CHANCE - main: boot and the frame loop. */
 (function () {
   const G = SC.gfx, pl = SC.player;
-  let last = 0, t = 0, slowAcc = 0, slowN = 0;
+  let last = 0, t = 0, slowAcc = 0, slowN = 0, hsPrev = 0;
   function boot() {
     G.init(document.getElementById('gl'));
     SC.world.build();
@@ -18,8 +18,9 @@
     SC.input.frame(rdt);
     let dt = rdt; const tm = SC.time;
     if (frozen) { dt = 0; rdt = 0; }
-    else if (tm.hitstop > 0) { tm.hitstop -= rdt; dt = 0; }
+    else if (tm.hitstop > 0) { if (tm.hitstop > hsPrev + 0.01) SC.input.rumble(tm.hitstop * 6, tm.hitstop * 9, 50 + tm.hitstop * 900); tm.hitstop -= rdt; dt = 0; }
     else if (tm.slowT > 0) { tm.slowT -= rdt; dt = rdt * tm.slowK; }
+    hsPrev = Math.max(0, tm.hitstop);
     t += dt;
     pl.update(dt, rdt);
     SC.updateEnemies(dt);

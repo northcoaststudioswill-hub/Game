@@ -83,6 +83,20 @@ New in v0.7, for new players and up on the Meridian's top floor:
 |---|---|---|
 | ![Dodge](playtest/43-coach-dodge.jpg) | ![Room](playtest/44-josie-room.jpg) | ![Echo](playtest/45-josie-echo.jpg) |
 
+New in v0.9, the opening and a controller:
+
+| The first page | Off the bike, Hollows at both ends | The dead end |
+|---|---|---|
+| ![Page](playtest/52-opening-page.jpg) | ![Street](playtest/53-opening-street.jpg) | ![Dead end](playtest/54-the-dead-end.jpg) |
+
+| The page he dies on | Paused, on a controller | The case board with a cursor |
+|---|---|---|
+| ![Death](playtest/55-death-page.jpg) | ![Pause](playtest/56-controller-pause.jpg) | ![Board](playtest/57-controller-case-board.jpg) |
+
+| New moves |
+|---|
+| ![Moves](playtest/58-new-moves.jpg) |
+
 New in v0.8, a new skeleton for the whole cast (the pictures above were taken before it and show the older models):
 
 | The cast, front and back | Sixteen of Dez's poses | Left alone, he looks at the mark |
@@ -109,19 +123,25 @@ The automated playthrough (below) checks this on every frame of a whole run.
 
 ## Controls
 
-| | Phone | Keyboard and mouse | Gamepad |
-|---|---|---|---|
-| Move | Left thumb, anywhere on the left side | `W A S D` | Left stick |
-| Camera | Drag on the right side | Drag the mouse, or arrow keys | Right stick |
-| Attack | ATTACK | `J`, or click | X |
-| Dodge | DODGE | `Space` or `K` | B |
-| Power | The path button | `L` or `Q` | Y |
-| Interact | LOOK (its label changes) | `E` or `F` | A |
-| Lock-on | LOCK | `Tab` or `R` | RB |
-| Pause | II | `Esc` or `P` | Start |
+The game notices what you last touched (the screen, the keyboard or a controller) and every prompt and hint changes
+to match. Button names follow the controller: Xbox letters below; PlayStation and Nintendo pads show their own.
 
-- **Attack** three times for a combo: a straight, a hook with the marked hand, a spinning kick. Buy PAST DUE from
-  Tally and a fourth hit leaps and slams the combo home.
+| | Phone | Keyboard and mouse | Controller |
+|---|---|---|---|
+| Move | Left thumb, anywhere on the left side | `W A S D` | Left stick (push gently to walk) |
+| Camera | Drag on the right side | Drag the mouse, or arrow keys | Right stick; click the left stick to swing behind |
+| Attack | ATTACK | `J`, or click | X, or right trigger |
+| Dodge | DODGE | `Space` or `K` | B, or left trigger |
+| Power | The path button | `L` or `Q` | Y, or LB |
+| Interact | LOOK (its label changes) | `E` or `F` | A |
+| Lock-on | LOCK | `Tab` or `R` | RB, or click the right stick; d-pad or a flick of the right stick for the next one |
+| Case board / map | CASE, and the pause menu | `C` / `M` | View / d-pad up |
+| Pause | II | `Esc` or `P` | Menu |
+| Menus and replies | Tap | Arrows or `W A S D`, `Enter`, `Esc` | D-pad or left stick, A to choose, B to go back |
+
+- **Attack** and keep attacking: a jab, a cross, a hook to the body, a spinning kick. Buy PAST DUE from Tally and one
+  more leaps and slams the string home. Attack out of a full run for a flying knee; attack as you come out of a dodge
+  for a rising elbow.
 - **Dodge** is a roll with a moment of safety. Dodge just as a blow lands and time slows ("TOO SLOW!"). Hit
   **Attack** inside that slowdown to **counter**: Dez crosses the gap and lands a heavy blow.
 - **Power** costs a third of the bar. Hits, kills and late dodges refill it.
@@ -176,6 +196,18 @@ other end of the line, a case that turns out to be about his own family.
 - **Chapters**: four chapter cards mark the turns of the night. Dez has a line for finishers, close calls and
   climbing.
 - **The last page**: find Josie's photo and the issue ends on one more page, somewhere you have already been.
+
+### The opening, a controller, the camera, the noise (v0.9)
+
+- **The opening:** a page that says who Dez is and what the job is, then the last two minutes of his life, played:
+  off the bike, off the street, into the alley, three shots from a man he never sees. Then the page he dies on.
+- **Controller:** everything works on one, start to finish, with a cursor on every menu and the right button names.
+  Rumble, a flipped look, lock switching, and a pause when it disconnects.
+- **Camera:** it no longer goes into buildings. It rides up a wall or steps aside instead.
+- **Fighting:** a four-hit string, a running knee, a rising elbow, body blows that fold a Hollow in half, Hollows
+  that swing twice, a Bruiser that charges.
+- **Sound:** a room on everything, rain and a city behind it, feet that change with the ground, a blow for every
+  kind of hit, breath and moans, and a score that follows the night.
 
 ### A body that moves (v0.8)
 
@@ -323,6 +355,11 @@ From the `second-chance/` folder, after building (needs Node and Playwright):
 | `node tests/playthrough.js ember` (or `shade`, `tether`) | A bot plays the whole slice on a fixed clock and fails if anything blocks it, if there is a console error, if the camera ever comes within 1.2 m of Dez, or if Dez is out of frame for more than 1% of play |
 | `SKILL=0 node tests/playthrough.js ember` | The same bot, never dodging |
 | `DIFF=hard node tests/playthrough.js shade` | The same bot on Hard (or `story`) |
+| `PAD=1 node tests/playthrough.js ember` (or `PAD=ps`) | The same whole playthrough, but every action goes through a simulated controller: sticks, buttons, the d-pad cursor on every menu. Fails if the cursor cannot reach something |
+| `node tests/shot.js <dir> 1280 640 tests/steps_cam.js` | Camera stress test: Dez at 103 places from a real run, the camera swung right round at three heights; counts frames with the lens inside or against a wall |
+| `node tests/shot.js <dir> 800 400 tests/steps_audio.js` | Renders all 65 sounds and seven kinds of music offline through the game's mixer and checks for silence, clipping and bad numbers |
+| `node tests/shot.js <dir> 1280 640 tests/steps_open.js` | Plays and photographs the opening, beat by beat |
+| `node tests/shot.js <dir> 1280 640 tests/steps_pad.js` | What a controller player sees: cursor, button names, pause screen (`PADKIND=ps` or `nin`) |
 | `PIER=30 node tests/playthrough.js shade` (or `WH=25`) | Repeats just the pier fight, or the warehouse fight and the walk out of it, and reports any stall |
 | `node tests/shot.js <dir> 1280 640 tests/steps_v3.js` | Screenshots of Otis's choices, the radio, a chapter card, a one-liner, the case board and the last page |
 | `node tests/shot.js <dir> 1280 640 tests/steps_v2.js` | Checks the counter, a drum, a Caller's bottle, a wall splat, the fourth hit, the ledger and a climb, and prints what happened. Out of date since v0.5: its ledger step fails |
@@ -333,33 +370,40 @@ From the `second-chance/` folder, after building (needs Node and Playwright):
 | `node tests/shot.js <dir> 1280 640 tests/steps_wet.js` | Puddles, Otis's breath, and the lightning flash by number |
 | `node tests/shot.js <dir> 1280 640 tests/steps_fx.js` | Screenshots of the powers, finisher, dodge, lock-on, second chance, pause |
 
-## What was and was not tested (Nov 28 2026, v0.8)
+## What was and was not tested (Nov 28 2026, v0.9)
 
 Tested, by script, in headless Chromium:
 
-- Eight full playthroughs pass on the final build: Ember twice, Shade twice and Tether on Normal, Shade on Hard,
-  Ember never dodging, Tether on Story never dodging. Thirteen deductions each, no console errors, camera rules
-  held. Lowest health over a whole run: 68 to 84 on Normal, 58 on Hard, 68 never dodging, 100 on Story.
-- Every pose on every character (714 combinations): no bad numbers, skin weights sum to one.
-- By eye, from studio sheets and in-game stills: the whole cast front and back, 48 poses on Dez and a Bruiser, the
-  dialogue portraits, the opening with Mr. Tally, fidgets, strafing, the lean into a turn, puddles, the lightning
-  flash (also checked by number).
-- **Those runs found a real bug, older than this version, now fixed.** About one Shade run in five stalled at the
-  pier: Shadowstep could put Dez on the far side of a railing, and a Shade dodge could pass through one on a slow
-  frame. After the fix the pier fight was repeated 70 times across the three paths and the warehouse fight 40
-  times, with no stall.
-- Earlier runs in this round also failed twice for a different reason: the test bot walked into a storage rack
-  after the warehouse fight. That was the bot's route, not the game; the bot now leaves by the gap between racks.
+- **Nine full playthroughs pass on the final build:** Ember, Shade (twice) and Tether on Normal, Shade on Hard, Ember
+  never dodging, Tether on Story never dodging, and two on a controller. Each starts at the title, plays the new
+  opening, makes thirteen deductions and ends at PLAY AGAIN, with no console errors, the camera never in a wall and
+  never closer to Dez than 1.2 m. Lowest health over a run: 68 to 84 on Normal, 36 on Hard, 50 never dodging, 91 on
+  Story.
+- Earlier runs in this round failed five times before they passed. Two were real and are fixed: the camera could
+  end up on top of Dez after a Shadowstep, and a hair inside its minimum distance in tight corners. Three were the
+  test bot: it turned comic pages faster than the page allows, and twice walked on into scenery after a fight.
+- **On a controller:** two of those runs were played entirely through a simulated pad (one Xbox, one PlayStation),
+  from the title screen to PLAY AGAIN: every menu, reply, the path card, Tally's shop and fourteen pairs on the
+  case board by d-pad cursor. The first attempt could not get past the title; later ones found the stick
+  dragging the cursor and an Xbox pad being taken for a PlayStation one. All fixed.
+- **Camera:** in the stress test the lens is never inside a wall (144 frames before), and in the full runs never
+  (30 frames before, in a run where the bot does not even turn the camera).
+- **Sound:** all 65 effects and seven kinds of music render without silence, clipping or bad numbers, and their
+  loudness was balanced from those measurements.
+- **Poses:** 826 pose-and-character combinations, no bad numbers. The new moves were checked on a studio sheet.
+- The opening was photographed beat by beat and adjusted from the pictures.
 
 Not tested:
 
-- **No person has played it**, and it has not run on a real phone. Thumb feel, camera speed, difficulty and frame
-  rate on a device are unknown. The bot aims perfectly, so its results flatter the difficulty.
-- **Nobody has watched the new movement in motion.** It was checked from still frames. Strafing on a lock changes
-  how a fight feels in the hand and the bot never locks on, so that is untested in play.
-- The old `steps_v2.js` and `steps_phone.js` scripts no longer run (they failed the same way before this version).
-- Sound has not been heard by anyone; it is all synthesised and may need balancing.
-- Gamepad support is written but untested.
+- **No person has played it**, and it has not run on a real phone or with a real controller. The pad was simulated:
+  real sticks drift, real triggers are analogue, and rumble strength can only be judged in the hand.
+- **Nobody has heard any of it.** The sound was measured, not listened to. Levels are balanced by numbers; whether
+  the score is any good is a matter for ears.
+- Nobody has watched the new moves, the walk or the opening in motion; they were checked from still frames.
+- Button remapping is not offered.
+- The new moves change the fighting: the bot's lowest health over a run is in the same range as before (Hard is tighter: 36, from 58),
+  but a person may find the Bruiser's charge or the Hollows' second swing harder or easier than the numbers say.
+- The old `steps_v2.js` and `steps_phone.js` scripts no longer run (they failed the same way before v0.8).
 - iOS Safari is untested.
 - Two IOUs (the back alley behind the warehouse, and the Meridian roof) are not on the bot's route, so only their
   placement has been checked, not a walk to them.

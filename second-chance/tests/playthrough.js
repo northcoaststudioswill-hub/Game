@@ -12,7 +12,7 @@ const path = require('path');
   page.on('pageerror', e => errs.push('PAGEERROR ' + e.message + ' ' + (e.stack || '').split('\n').slice(1, 3).join(' ')));
   await page.goto('file://' + path.resolve(__dirname, '../index.html'));
   await page.waitForTimeout(1200);
-  await page.evaluate(([skill, diff]) => {
+  await page.evaluate(([skill, diff, padMode]) => {
     localStorage.clear(); SC.manual = true; if (diff) SC.settings.diff = diff;
     const DT = 1 / 30, pl = SC.player, cam = SC.cam, U = SC.ui, I = SC.input, B = window.BOT = { log: [], minD: 99, total: 0, off: 0, front: 0, frames: 0, hpLow: 100, skill };
     const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
@@ -24,7 +24,20 @@ const path = require('path');
       B.total++; if (Math.abs(b.x) > 1 || Math.abs(b.y) > 1 || b.z > 1 || Math.abs(c.x) > 1 || Math.abs(c.y) > 1 || c.z > 1) { B.off++; B.offAt = [pl.pos.x.toFixed(1), pl.pos.y.toFixed(1), pl.pos.z.toFixed(1), pl.state].join(','); }
       B.hpLow = Math.min(B.hpLow, pl.hp);
     }
-    B.step = n => { for (let i = 0; i < (n || 1); i++) { SC.tick(DT); B.frames++; check(); } };
+    // the lens must stay out of the walls: count frames where it is inside something solid, or close enough for the near plane to cut it
+    B.cam = { follow: 0, cine: 0, near: 0, frames: 0, at: [] };
+    function checkCam() {
+      if (SC.state !== 'play' || U.menuOpen) return; const k = SC.gfx.camera.position, W = SC.world, L = W.solids; B.cam.frames++;
+      let hit = 0;
+      for (let i = 0; i < L.length; i++) { const q = L[i]; if (!q.on || !q.cam) continue;
+        const top = q.ramp ? W.topAt(q, k.x, k.z) : q.y1;
+        if (k.x > q.x0 - 0.28 && k.x < q.x1 + 0.28 && k.z > q.z0 - 0.28 && k.z < q.z1 + 0.28 && k.y > q.y0 - 0.28 && k.y < top + 0.28) {
+          hit = Math.max(hit, (k.x > q.x0 && k.x < q.x1 && k.z > q.z0 && k.z < q.z1 && k.y > q.y0 && k.y < top) ? 2 : 1); if (hit === 2) break; } }
+      if (hit === 2) { B.cam[cam.mode === 'cine' ? 'cine' : 'follow']++; if (B.cam.at.length < 14 && (B.frames - (B.cam.last || -99)) > 45) { B.cam.at.push(cam.mode + (SC.echo.on ? ':echo' : '') + (U.blocking() ? ':dlg' : '') + ' cam ' + k.x.toFixed(1) + ',' + k.y.toFixed(1) + ',' + k.z.toFixed(1) + ' pl ' + pl.pos.x.toFixed(1) + ',' + pl.pos.y.toFixed(1) + ',' + pl.pos.z.toFixed(1) + ' ' + pl.state); } B.cam.last = B.frames; }
+      else if (hit === 1) B.cam.near++;
+    }
+    B.route = [];
+    B.step = n => { for (let i = 0; i < (n || 1); i++) { SC.tick(DT); B.frames++; check(); checkCam(); if (B.frames % 25 === 0 && pl.control && pl.onGround && SC.state === 'play' && cam.mode === 'follow' && (pl.state === 'run' || pl.state === 'idle')) B.route.push([+pl.pos.x.toFixed(2), +pl.pos.y.toFixed(2), +pl.pos.z.toFixed(2)]); } };
     B.wait = s => B.step(Math.round(s / DT));
     B.taps = () => { let n = 0; while (U.blocking() && !U.menuOpen && n++ < 300) { if (U.dlg && U.dlg.choosing) { U.pick(B.choice || 0); B.step(2); continue; } U.tap(); B.step(9); } };
     const stick = (wx, wz) => { const cy = cam.yaw; I.script = { x: -wx * Math.cos(cy) + wz * Math.sin(cy), y: wx * Math.sin(cy) + wz * Math.cos(cy) }; };
@@ -54,15 +67,16 @@ const path = require('path');
       return !SC.story.enc;
     };
     B.go = function (x, z, o) {
-      o = o || {}; const tol = o.tol || 0.45; let n = 0;
+      o = o || {}; const tol = o.tol || 0.45; let n = 0, fought = false;
       while (n++ < (o.max || 700)) {
         if (pl.state === 'dead') { B.log.push('DEAD on the way to ' + x + ',' + z); return false; }
-        if (SC.story.enc) { if (!B.fight()) return false; continue; }
+        // walking somewhere only to set a fight off: once it has been fought, that walk is done, wherever it ended
+        if (SC.story.enc) { if (!B.fight()) return false; if (o.until) { fought = true; break; } continue; }
         if (U.blocking()) { if (U.menuOpen) break; B.taps(); continue; }
         const dx = x - pl.pos.x, dz = z - pl.pos.z, d = Math.hypot(dx, dz); if (d < tol) break; if (o.until && o.until()) break;
         if (pl.control) stick(dx / d, dz / d); else I.script = null; B.step(1);
       }
-      I.script = null; const ok = Math.hypot(x - pl.pos.x, z - pl.pos.z) < tol + 0.4 || (o.until && o.until());
+      I.script = null; const ok = fought || Math.hypot(x - pl.pos.x, z - pl.pos.z) < tol + 0.4 || (o.until && o.until());
       if (!ok) B.log.push('GOTO FAIL ' + x + ',' + z + ' stopped at ' + pl.pos.x.toFixed(1) + ',' + pl.pos.y.toFixed(1) + ',' + pl.pos.z.toFixed(1) + ' state ' + pl.state);
       return ok;
     };
@@ -100,8 +114,53 @@ const path = require('path');
     };
     B.iou = () => SC.story.IOUS.filter((q, j) => SC.flags['iou_' + j]).length;
     B.mark = m => B.log.push('ok ' + m + ' t=' + (B.frames * DT).toFixed(0) + 's hp=' + Math.round(pl.hp) + ' chance=' + pl.chance);
-  }, [process.env.SKILL === '0' ? 0 : 1, process.env.DIFF || '']);
-  const ev = (f, a) => page.evaluate(f, a);
+
+    /* PAD=1: everything the bot does goes through a simulated controller, the way a player holding one would do it.
+       Sticks for movement, buttons for actions, the d-pad and A for every menu, reply and card. Nothing is called directly. */
+    if (padMode) {
+      const pad = window.PAD = { id: padMode === 'ps' ? 'DualSense Wireless Controller (STANDARD GAMEPAD Vendor: 054c Product: 0ce6)' : 'Xbox Wireless Controller (STANDARD GAMEPAD Vendor: 045e Product: 0b13)', index: 0, connected: true, mapping: 'standard', timestamp: 0, axes: [0, 0, 0, 0],
+        buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })), rumbles: 0, hold: {}, cant: [],
+        vibrationActuator: { playEffect: () => { pad.rumbles++; return Promise.resolve('complete'); } } };
+      Object.defineProperty(navigator, 'getGamepads', { value: () => [pad, null, null, null], configurable: true });
+      const BTN = { interact: 0, dodge: 1, attack: 2, power: 3, lock: 5, board: 8, pause: 9, up: 12, down: 13, left: 14, right: 15, confirm: 0, back: 1 };
+      const hit = (name, n) => { const b = pad.buttons[BTN[name]]; b.pressed = true; b.value = 1; pad.hold[BTN[name]] = n || 2; };
+      let inFrame = false; const frame0 = I.frame, press0 = I.press, tap0 = U.tap, pick0 = U.pick, tick0 = SC.tick;
+      I.frame = function (rdt) { inFrame = true; try { return frame0.call(I, rdt); } finally { inFrame = false; } };
+      SC.tick = function (rdt) { const r = tick0(rdt); for (const k in pad.hold) { if (--pad.hold[k] <= 0) { pad.buttons[k].pressed = false; pad.buttons[k].value = 0; delete pad.hold[k]; } } return r; };
+      I.press = function (n) { if (inFrame || BTN[n] === undefined) return press0(n); hit(n); };
+      Object.defineProperty(I, 'script', { get: () => null, set: v => { pad.axes[0] = v ? v.x : 0; pad.axes[1] = v ? -v.y : 0; }, configurable: true });
+      const tapBtn = name => { hit(name); B.step(2); B.step(2); };
+      U.tap = function () { if (inFrame) return tap0(); hit('confirm'); };
+      /* walk the cursor to a thing on screen with the d-pad, then press A */
+      const reach = (el, what) => {
+        if (!el || el.classList.contains('off') || !el.getBoundingClientRect().width) { if (el && el.classList.contains('off')) return false; pad.cant.push(what + ' is not on screen'); return false; }
+        let n = 0, last = null, stuck = 0;
+        while (U.focEl !== el && n++ < 60) {
+          if (!U.focEl) { tapBtn('down'); continue; }
+          const a = U.focEl.getBoundingClientRect(), b = el.getBoundingClientRect(), dx = b.left + b.width / 2 - (a.left + a.width / 2), dy = b.top + b.height / 2 - (a.top + a.height / 2);
+          const horiz = Math.abs(dx) > Math.abs(dy), first = stuck % 2 === 0 ? horiz : !horiz; last = U.focEl;
+          tapBtn(first ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up')); if (U.focEl === last) stuck++; else stuck = 0; if (stuck > 5) break;
+        }
+        if (U.focEl !== el) { const r = e => { const q = e.getBoundingClientRect(); return Math.round(q.left) + ',' + Math.round(q.top) + ' ' + Math.round(q.width) + 'x' + Math.round(q.height); };
+          const msg = 'cursor could not reach ' + what + ' [' + r(el) + '] from ' + (U.focEl ? (U.focEl.dataset.go || U.focEl.dataset.k) + ' [' + r(U.focEl) + ']' : 'nothing') + '; on screen: ' + Array.from(document.querySelectorAll('#menu [data-go], #dlgCh .ch')).map(e => (e.dataset.go || e.dataset.k) + (e.classList.contains('off') ? '(off)' : '') + '[' + r(e) + ']').join(' ');
+          pad.cant.push(msg); if (pad.cant.length > 3) throw new Error('PAD ' + msg); return false; }
+        return true;
+      };
+      U.pick = function (k) { if (inFrame) return pick0(k); const el = document.querySelector('#dlgCh .ch[data-k="' + k + '"]'); if (reach(el, 'reply ' + k)) { tapBtn('confirm'); return true; } return false; };
+      let real = U.menuFns;
+      Object.defineProperty(U, 'menuFns', { configurable: true, set: v => { real = v; }, get: () => {
+        if (inFrame || !real) return real;
+        return new Proxy(real, { get: (t, key) => typeof t[key] !== 'function' ? t[key] : () => { const el = document.querySelector('#menu [data-go="' + String(key) + '"]'); if (reach(el, 'menu item ' + String(key))) tapBtn('confirm'); } });
+      } });
+      const open0 = SC.story.openBoard; SC.story.openBoard = function () { if (inFrame || U.menuOpen) return open0(); tapBtn('board'); if (!U.menuOpen) { pad.cant.push('VIEW did not open the case board'); open0(); } };
+      B.pad = pad;
+    }
+  }, [process.env.SKILL === '0' ? 0 : 1, process.env.DIFF || '', process.env.PAD || '']);
+  let stage = 0; const t00 = Date.now();
+  const ev = async (f, a) => { const r = await page.evaluate(f, a); stage++;
+    if (process.env.VERBOSE) { const st = await page.evaluate(() => ({ log: BOT.log.slice(-2), cant: BOT.pad ? BOT.pad.cant.slice(-3) : [], time: Math.round(SC.story.time), frames: BOT.frames, at: [SC.player.pos.x.toFixed(1), SC.player.pos.z.toFixed(1)].join(','), blocking: SC.ui.blocking(), menu: SC.ui.menuOpen, state: SC.state })); console.log('stage', stage, ((Date.now() - t00) / 1000).toFixed(0) + 's', JSON.stringify(st)); }
+    if (process.env.STAGES && stage >= +process.env.STAGES) { console.log('stopped at stage', stage); await browser.close(); process.exit(0); }
+    return r; };
   if (process.env.WH) {
     const res = await ev(([n, id]) => {
       const out = [];
@@ -134,11 +193,17 @@ const path = require('path');
   }
   const snap = async n => { if (shots) { await page.evaluate(() => { SC.gfx.render(); }); await page.waitForTimeout(250); await page.screenshot({ path: path.join(shots, n + '.png') }); } };
 
-  await ev(() => { SC.ui.menuFns.n(); SC.ui.menuFns.g(); BOT.step(2); }); await snap('p01-intro-page-1');
-  await ev(() => { SC.ui.tap(); BOT.step(10); SC.ui.tap(); BOT.step(10); }); await snap('p02-intro-page');
-  await ev(() => { SC.ui.tap(); BOT.step(10); SC.ui.tap(); BOT.step(50); }); await snap('p03-wake');
-  await ev(() => { BOT.wait(3); }); await snap('p04-dialogue');
-  await ev(() => { BOT.taps(); BOT.wait(1.2); BOT.mark('intro'); }); await snap('p05-control');
+  await ev(() => { SC.ui.menuFns.n(); SC.ui.menuFns.g(); BOT.step(2); }); await snap('p01-opening-page');
+  // the opening: the set-up page, up off the street, into the alley, the three shots, the death page, Mr. Tally
+  // (a comic page turns on the wall clock, a quarter of a second a panel, so those taps wait in real time)
+  const turnPage = async () => { for (let i = 0; i < 14; i++) { const open = await page.evaluate(() => { if (SC.ui.pg) { SC.ui.tap(); BOT.step(4); } return !!SC.ui.pg; }); if (!open) break; await page.waitForTimeout(270); } };
+  await turnPage();
+  await ev(() => { let n = 0; while (n++ < 400 && !(SC.player.control && SC.story.pro && SC.story.pro.step === 'run')) { if (SC.ui.blocking()) { SC.ui.tap(); BOT.step(9); } else BOT.step(3); }
+    if (!SC.story.pro) BOT.log.push('OPENING did not start'); }); await snap('p02-street');
+  await ev(() => { BOT.path([[1.5, 13.5], [0.2, 19.5]]); BOT.go(0.3, 36.5, { until: () => !SC.player.control, max: 500 }); BOT.step(100); }); await snap('p03-three-shots');
+  await ev(() => { let n = 0; while (n++ < 900 && !SC.ui.pg) BOT.step(3); }); await snap('p04-death-page');
+  await turnPage();
+  await ev(() => { let n = 0; while (n++ < 900 && !SC.flags.intro) { if (SC.ui.blocking()) { SC.ui.tap(); BOT.step(9); } else BOT.step(3); } if (!SC.flags.intro) BOT.log.push('OPENING did not finish'); BOT.wait(1.2); BOT.mark('intro'); }); await snap('p05-control');
   await ev(() => { BOT.go(1.5, 39.4); SC.input.press('interact'); BOT.step(3); let n = 0; while (!SC.echo.on && n++ < 400) { if (SC.ui.blocking()) { SC.ui.tap(); BOT.step(8); } else BOT.step(1); } BOT.wait(2.3); }); await snap('p05b-echo-alley');
   await ev(() => { let n = 0; while (n++ < 3000 && (SC.ui.blocking() || SC.echo.on || !SC.player.control)) { if (SC.ui.blocking()) { SC.ui.tap(); BOT.step(8); } else BOT.step(1); } if (!SC.flags.clue_casings) BOT.log.push('CASINGS not set');
     BOT.go(0, 34.3); SC.input.press('interact'); BOT.step(3); }); await snap('p06-paths');
@@ -169,7 +234,7 @@ const path = require('path');
     BOT.go(-27.6, -10.9); BOT.use('clue_docket'); BOT.choice = 2;
     BOT.go(-24, -18.2); BOT.go(-17, -18.2); BOT.go(-13.6, -18.2, { tol: 0.6 }); BOT.use('hatch'); BOT.wait(1.6); BOT.go(-10.5, -18.2); BOT.go(-6, -13.2); BOT.cross(['dmg', 'due', 'word', 'hp'], true); BOT.mark('tally asked ' + BOT.asked); BOT.mark('roof crossing up=' + JSON.stringify(SC.up)); }); await snap('p19-roof');
   await ev(() => { BOT.go(-26, -17); BOT.go(-26, -21); BOT.go(-26, -25, { until: () => !!SC.story.enc }); BOT.step(50); }); await snap('p20-roof-fight');
-  await ev(() => { BOT.fight(); BOT.mark('rooftop fight'); BOT.go(-27.3, -26.7); BOT.use('clue_loft');
+  await ev(() => { BOT.fight(); BOT.mark('rooftop fight'); BOT.go(-24.5, -29.6); BOT.go(-27.3, -26.7); BOT.use('clue_loft');
     BOT.mark('nell ' + SC.flags.nell_mood);
     BOT.boardRes = BOT.board([['casings', 'ledger'], ['bike', 'masks'], ['loft', 'ledger'], ['otis', 'photo'], ['ruth', 'masks'], ['docket', 'otis'], ['warning', 'ledger'], ['runner', 'photo'], ['tally', 'photo'], ['red', 'runner'], ['photowall', 'photo'], ['manifest', 'loft'], ['hideout', 'runner'], ['casings', 'bike']]); BOT.mark('board scrip=' + SC.player.scrip); BOT.path([[-27.5, -30], [-31, -38], [-31, -45.1], [-31, -38], [-24, -32.5], [-12, -32.8], [-6, -34.2]]); }); await snap('p21-bridge');
   await ev(() => { BOT.go(1.5, -34.2, { until: () => !SC.player.control }); BOT.wait(1.2); }); await snap('p22-boss-intro');
@@ -184,15 +249,17 @@ const path = require('path');
   }
   let res = await ev(() => {
     BOT.wait(1);
-    return { board: BOT.boardRes, deds: Object.keys(SC.flags).filter(k => k.startsWith('ded_')).length, pages: BOT.pages, calls: Object.keys(SC.flags).filter(k => k.startsWith('call_')).join(' '), iou: BOT.iou(), scrip: SC.player.scrip, up: SC.up, ruth: !!SC.flags.ruth_done, log: BOT.log, minD: +BOT.minD.toFixed(2), minAt: BOT.minAt, offscreenFrames: BOT.off, offAt: BOT.offAt, followFrames: BOT.total, hpLow: Math.round(BOT.hpLow), flags: Object.keys(SC.flags).join(' '), ended: !!SC.story.done, menu: SC.ui.menuOpen, clock: Math.round(BOT.frames / 30), stats: SC.player.stats, rank: SC.player.rank };
+    return { pad: BOT.pad ? { device: SC.input.device, kind: SC.input.padKind, rumbles: BOT.pad.rumbles, cant: BOT.pad.cant } : null, route: BOT.route, camWalls: BOT.cam, board: BOT.boardRes, deds: Object.keys(SC.flags).filter(k => k.startsWith('ded_')).length, pages: BOT.pages, calls: Object.keys(SC.flags).filter(k => k.startsWith('call_')).join(' '), iou: BOT.iou(), scrip: SC.player.scrip, up: SC.up, ruth: !!SC.flags.ruth_done, log: BOT.log, minD: +BOT.minD.toFixed(2), minAt: BOT.minAt, offscreenFrames: BOT.off, offAt: BOT.offAt, followFrames: BOT.total, hpLow: Math.round(BOT.hpLow), flags: Object.keys(SC.flags).join(' '), ended: !!SC.story.done, menu: SC.ui.menuOpen, clock: Math.round(BOT.frames / 30), stats: SC.player.stats, rank: SC.player.rank };
   });
   await snap('p25-end');
   // PLAY AGAIN must put the level back without reloading the page
   res.again = await ev(() => { if (!SC.ui.menuFns || !SC.ui.menuFns.a) return { page: false, note: 'no end menu' }; SC.ui.menuFns.a(); BOT.step(5); const W = SC.world;
     return { page: !!SC.ui.pg, flags: Object.keys(SC.flags).length, doorsShut: Object.keys(W.doors).every(k => W.doors[k].sol.on), cratesWhole: W.crates.every(c => c.alive), enemies: SC.enemies.length, path: SC.player.path }; });
+  if (process.env.ROUTE) require('fs').writeFileSync(path.join(__dirname, 'route.json'), JSON.stringify(res.route));
+  res.routePoints = res.route.length; delete res.route;
   console.log(JSON.stringify(res, null, 1));
   console.log(errs.length ? 'ERRORS:\n' + errs.slice(0, 10).join('\n') : 'no console errors');
-  const pass = res.ended && res.deds >= 12 && res.pages >= 2 && res.again.page && res.again.doorsShut && res.again.cratesWhole && !res.again.path && !errs.length && res.minD >= 1.2 && res.offscreenFrames / Math.max(1, res.followFrames) < 0.01 && !res.log.some(l => !l.startsWith('ok'));
+  const pass = res.ended && res.deds >= 12 && res.pages >= 2 && res.again.page && res.again.doorsShut && res.again.cratesWhole && !res.again.path && !errs.length && res.minD >= 1.2 && res.offscreenFrames / Math.max(1, res.followFrames) < 0.01 && !res.log.some(l => !l.startsWith('ok')) && (!res.pad || (res.pad.device === 'pad' && !res.pad.cant.length)) && res.camWalls.follow + res.camWalls.cine === 0;
   console.log(pass ? 'PASS' : 'FAIL');
   await browser.close(); process.exit(pass ? 0 : 1);
 })();

@@ -277,6 +277,28 @@ html,body{margin:0;height:100%;background:var(--ink);overflow:hidden;overscroll-
   #paths{flex-direction:column;align-items:center}.pcard{rotate:0deg!important;width:86vw;max-width:none;display:grid;grid-template-columns:auto 1fr;column-gap:10px;text-align:left;align-items:center}
   .pcard canvas{grid-row:span 4;width:76px;height:76px}.pcard p{margin:2px 0 0}
   #page{grid-template-columns:1fr!important;grid-auto-rows:1fr}#page .pn{grid-column:auto!important;grid-row:auto!important}}
+/* ---------- a cursor for controller and keyboard, and pictures of the buttons ---------- */
+.foc{outline:5px solid #fff!important;outline-offset:3px;box-shadow:0 0 0 9px var(--ink),0 0 26px 8px var(--yel)!important;position:relative;z-index:5;animation:focPulse .8s infinite}
+.mbtn.foc{scale:1.06}.pcard.foc{translate:0 -10px}.board .cd.foc{translate:0 -5px;z-index:6}#dlgCh .ch.foc{background:#fff}
+@keyframes focPulse{50%{outline-color:var(--yel)}}
+body.dev-touch .foc{outline:none!important;box-shadow:none!important;animation:none;scale:1}
+kbd.gp{display:inline-grid;place-items:center;min-width:1.55em;height:1.55em;padding:0 .35em;border-radius:1em;background:#23232e;color:#fff;border:2px solid #07070d;font:900 .82em/1 var(--hand);font-style:normal;letter-spacing:0;vertical-align:middle;box-sizing:border-box}
+kbd.gp.gp-w{border-radius:.45em;background:#f4f1e6;color:#07070d}
+kbd.gp.xbox.gp-a{background:#3aa655}kbd.gp.xbox.gp-b{background:#d83b3b}kbd.gp.xbox.gp-x{background:#2f6fd8}kbd.gp.xbox.gp-y{background:#e6b422;color:#07070d}
+kbd.gp.ps.gp-a{color:#8fb8ff}kbd.gp.ps.gp-b{color:#ff8a8a}kbd.gp.ps.gp-x{color:#f0a6e0}kbd.gp.ps.gp-y{color:#7fe0c0}
+kbd.gp.nin{background:#3a3a44}
+#prompt kbd.gp{margin-right:8px;font-size:.8em}
+#coach kbd.gp,#toast kbd.gp{font-size:.8em}
+.card table.ctl td{padding:3px 8px;vertical-align:middle}.card table.ctl kbd{background:var(--yel);color:var(--ink);padding:1px 7px;font:inherit}.card table.ctl kbd.gp{padding:0 .35em;color:#fff;background:#23232e;font:900 .82em/1 var(--hand)}
+.card table.ctl kbd.gp.gp-w{background:#f4f1e6;color:#07070d}.card table.ctl kbd.gp.xbox.gp-a{background:#3aa655}.card table.ctl kbd.gp.xbox.gp-b{background:#d83b3b}.card table.ctl kbd.gp.xbox.gp-x{background:#2f6fd8}.card table.ctl kbd.gp.xbox.gp-y{background:#e6b422;color:#07070d}
+#caseBtn small{display:block;font:700 8px var(--hand);opacity:.75;margin-top:-2px}
+body.dev-pad #stick,body.dev-pad #dragHint{display:none!important}
+body.dev-pad .btn{pointer-events:none}
+body.dev-pad .btn small{font-size:11px;opacity:1;background:var(--ink);color:#fff;border-radius:9px;padding:1px 6px;display:inline-block;margin-top:3px}
+.card.split .opts{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;margin-top:8px}.card.split .opts .mbtn{margin:0;min-width:0;padding:5px 10px;font-size:clamp(11px,3.1vh,16px)}
+.card.split .mbtn.wide{min-width:0;width:100%;box-sizing:border-box}
+#menu .padhint{position:absolute;left:50%;bottom:calc(8px + var(--sb));translate:-50% 0;font:700 clamp(10px,2.6vh,13px) var(--hand);text-transform:uppercase;color:var(--paper);background:rgba(7,7,13,.8);padding:3px 12px;white-space:nowrap;pointer-events:none;display:none}
+body.dev-pad #menu .padhint,body.dev-keys #menu .padhint{display:block}
 </style>
 </head>
 <body>
