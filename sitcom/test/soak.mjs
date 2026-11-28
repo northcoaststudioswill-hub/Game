@@ -1,7 +1,7 @@
 // Generates many episodes with random couch answers and checks nothing breaks.
 import fs from 'node:fs';import vm from 'node:vm';import path from 'node:path';import {fileURLToPath} from 'node:url';
 const dir=path.dirname(fileURLToPath(import.meta.url));
-for(const f of['cast.js','guests.js','layers.js','plots.js','more.js','wild.js','crew.js','edge.js','improv.js','engine.js'])vm.runInThisContext(fs.readFileSync(path.join(dir,'../src',f),'utf8'),{filename:f});
+for(const f of['cast.js','guests.js','layers.js','plots.js','more.js','wild.js','crew.js','edge.js','improv.js','acts.js','engine.js'])vm.runInThisContext(fs.readFileSync(path.join(dir,'../src',f),'utf8'),{filename:f});
 const LE=globalThis.LE,N=+process.argv[2]||400,show=process.argv[3];
 let lines=0,eps=0,minL=1e9,maxL=0;const prem={},guests={},speakers={},titles=new Set(),errs=[];
 for(let s=1;s<=N/8;s++){const S=LE.createSeason(s*7919);
@@ -10,6 +10,7 @@ for(let s=1;s<=N/8;s++){const S=LE.createSeason(s*7919);
     if(c.t==='choice'){if(!c.options.length)throw new Error('empty choice');ans=r.chance(.15)?null:r.pick(c.options).k}
     if((c.t==='line'||c.t==='slug')&&r.chance(.08))E.act(r.pick(Object.keys(LE.ACTIONS)));
     if(c.t==='line'){if(/[{}]|undefined|\[object/.test(c.text))throw new Error('bad text: '+c.text);speakers[c.who]=(speakers[c.who]||0)+1;if(r.chance(.03))E.audience(r.chance(.5)?'laugh':'boo')}
+    if(c.t==='do'&&(!LE.CAST[c.who]||!c.kind))throw new Error('bad do');
     if(c.t==='conf'&&/[{}]|undefined/.test(c.text))throw new Error('bad conf');if(c.t==='news')for(const l of c.lines)if(/[{}]|undefined|NaN/.test(l))throw new Error('bad news: '+l);
     if(c.t==='action'&&/[{}]|undefined/.test(c.text))throw new Error('bad action: '+c.text);
     if(c.t==='booth')for(const l of c.lines)if(/[{}]|undefined|NaN/.test(l.text))throw new Error('bad booth: '+l.text);

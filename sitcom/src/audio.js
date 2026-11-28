@@ -60,6 +60,18 @@ A.bleep=function(d){tone(880,d||.22,'sine',.07)};
 A.door=function(){};
 A.tick=function(){tone(660,.03,'sine',.03)};
 A.pick=function(){tone(520,.07,'triangle',.07,780)};
+/* ---------- the sounds of people doing things ---------- */
+A.fxs=function(k){if(!live())return;
+ if(k==='torch'){noise(1.1,.07,5200,.6,'highpass',x=>Math.min(1,x*8)*(1-x*.3))}
+ else if(k==='bubble'){for(let i=0;i<14;i++)tone(140+Math.random()*120,.07,'sine',.07,90+Math.random()*60,.2+i*.085);noise(1.1,.05,900,.8,'lowpass',x=>x>.62?(1-x)*2.4:0,0)}
+ else if(k==='cough'){for(let i=0;i<3;i++)noise(.11,.16,700,.9,'bandpass',x=>1-x,i*.17)}
+ else if(k==='squelch'){for(let i=0;i<3;i++){tone(220,.16,'sine',.09,70,i*.5);noise(.12,.08,500,1,'lowpass',x=>1-x,i*.5)}}
+ else if(k==='clank'){for(let i=0;i<3;i++){tone(1250,.09,'triangle',.07,900,i*.36);tone(2100,.05,'square',.03,1700,i*.36)}}
+ else if(k==='spray'){noise(1.5,.1,2600,.7,'bandpass',x=>Math.min(1,x*6)*(1-x))}
+ else if(k==='click'){tone(1800,.03,'square',.06);tone(1200,.04,'square',.05,null,.07)}
+ else if(k==='slap'){noise(.07,.3,1800,.8,'bandpass',x=>1-x)}
+ else if(k==='whoosh'){noise(.35,.1,900,.7,'bandpass',x=>Math.sin(x*3.14))}
+ else if(k==='gulp'){tone(260,.09,'sine',.07,150);tone(240,.09,'sine',.07,140,.3)}};
 /* ---------- music: short synthesized cues. A.music turns all of it on or off ---------- */
 A.music=true;
 const NOTE=n=>220*Math.pow(2,n/12);

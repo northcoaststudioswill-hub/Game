@@ -2197,6 +2197,49 @@ LE.Improv.size=function(){let lines=0;for(const k in T){const t=T[k];lines+=t.n.
  lines*=1+PRE.length*.3;lines=Math.round(lines);const plots=TOPIC_IDS.reduce((n,k)=>n+T[k].s.length*T[k].c.length,0)*84*56;return{topics:TOPIC_IDS.length,lines,plots}};
 })();
 /* ================================================================
+   MISTAKE BAY - things they physically do.
+   A script line "!do who kind [target]" plays an action on stage:
+   props in hands, arm poses, smoke, water, things thrown. stage.js
+   draws them; this file says when they happen.
+     kinds: torch dab cough send pass plunge wrench snake hydro mop
+            spray gag photo slap throw drink point
+   Stage directions that already describe an action ("rips it",
+   "slaps", "throws a drink", "chugs") are matched by WORDS below and
+   get the animation automatically, in any scene.
+   ================================================================ */
+(function(){
+const LE=globalThis.LE;
+/* [pattern, kind, prop] : the first cast name in the sentence does it, the second receives it */
+LE.ACT_WORDS=[[/\brips?\b|\bhits it\b|takes a hit|sends it\b/i,'dab'],[/throws a drink|throws holy water/i,'throw','cup'],[/throws a chair/i,'throw','chair'],[/\bslaps?\b/i,'slap'],[/\bchugs\b|\bdrinks\b|\bsips\b/i,'drink'],[/takes a photo|is filming|films\b|phone comes out/i,'photo'],[/hands over|hands [^.]{0,30}(cash|bag|baby|drink|pamphlets)|\bbuys\b|takes the five/i,'pass','cash'],[/\bplunges?\b/i,'plunge'],[/\bmops\b/i,'mop'],[/\bcoughs?\b/i,'cough'],[/\bburps\b|lifts the lid/i,'gag'],[/\bpoints\b/i,'point'],[/hydro jet/i,'hydro'],[/wrench on/i,'wrench'],[/drain snake|feeds the snake/i,'snake']];
+
+/* the sesh: who lights, who it gets sent to, what they say after. {a} {b} are the people; A B their names in caps */
+LE.RITUAL={
+ light:[["!do {a} torch","*{A} heats the nail until it glows. Everybody watches it like a campfire."],["!do {a} torch","*{A} clicks the torch. Blue flame. The room gets quiet and respectful."],["!do {a} torch","*{A} lights the torch on the third try and acts like it was the first."]],
+ hit:[["!do {a} dab","*{A} rips it. Holds it. Regrets holding it.","!do {a} cough"],["!do {a} dab","*{A} rips it. The rig bubbles like a small, angry aquarium.","!do {a} cough"],["!do {a} dab","*{A} takes a hit the size of a weather system. ^"],["!do {a} dab","*{A} rips it, and for a second nobody is sure {A} is coming back."]],
+ send:[["!do {a} send {b}","{a}: See one, send one."],["!do {a} send {b}","*{A} passes the rig to {B}, with the care of somebody handing over a baby."],["!do {a} send {b}","{a}: Yours. Don't look at it. Just send it."]],
+ after:{brick:["Bro. BRO. I can see sideways, bro.","That one had a personality, bro.","Bro, my teeth are humming, bro.","See one, send one. That's the whole constitution, bro."],
+  zeke:["I can hear my teeth.","Is the van breathing?","I just forgot my own PIN. Out loud.","Okay. I'm fine. I'm a cloud. I'm fine."],
+  june:["As H.R., I didn't see that. As June: again.","That's going in the file. Under 'medicine'.","Oh, that's a write-up. For my lungs.","I'm documenting how good that was."],
+  gary:["Yep.","...Huh.","Good one."],mort:["I foresaw that. It was better in the vision.","Four thousand years, and that still gets me."],linda:["Darling, I've had Vikings hit softer.","Oh, that's lovely. Somebody top off my pool."],volt:["Bro, film that. No, don't. Yes. Film it."],trish:["I felt nothing. Give it back.","That's the first quiet I've had since March."],vern:["Two stars. One for each lung."],glenn:["I did not inhale. Next question.","That was a temporary lapse."],cache:["bzzt. Simulating being high. Simulation is very good."]}};
+/* on the job: work that goes wrong, dropped between the written lines */
+LE.JOBBEATS=[
+ ["!do brick plunge","*BRICK goes in with the plunger. The house makes a sound like a whale apologizing. ^","brick: Bro, it's fighting me, bro."],
+ ["!do gary wrench","*GARY puts a wrench on the pipe. The pipe comes off in his hand. So does some of the wall.","gary: Huh."],
+ ["!do brick snake","*BRICK feeds the drain snake in. Forty feet. Fifty. Something on the other end tugs twice. ^^","brick: Bro, it's got a GRIP, bro."],
+ ["!do gary spray","*A pipe bursts. GARY takes it full in the face and does not blink. ^","gary: Seen worse."],
+ ["!do brick photo","*BRICK takes a photo. Then a selfie with it. Then a video for the group chat.","brick: Bro, say hi to the bathroom, bro."],
+ ["!do brick gag","*BRICK lifts the lid, looks in, and puts the lid back down with real tenderness. ^^","brick: Bro. We're going to need the big van, bro."],
+ ["!do gary mop","*GARY mops. The mop dissolves.","gary: That's new."],
+ ["!do brick hydro","*BRICK fires up the hydro jet. For a moment the bathroom is weather. ^^","brick: Bro, THAT'S the good stuff, bro."],
+ ["!do brick plunge","*BRICK plunges. Something plunges back.","!do brick spray","brick: Bro, it's got PRESSURE, bro. It's got OPINIONS."],
+ ["!do gary snake","*GARY pulls the snake out. There's a hat on the end. Then a second hat. ^","gary: Whose hats."],
+ ["!do gary wrench","*GARY tightens one bolt. Every tap in the house turns on.","brick: Bro, undo that, bro.","*GARY loosens it. The lights go off. ^^"],
+ ["!do brick gag","*BRICK opens a cabinet under the sink. Closes it. Opens it again, to be sure.","brick: Bro, something in there has a little bed, bro."]];
+/* what people are holding while they talk, by place. Picked when a scene starts. */
+LE.HOLDS={gutter:['beer','beer','cup'],diner:['cup','food','cup'],gas:['slushie','slushie','food'],lot:['slushie','phone'],kitchen:['cup','food'],living:['cup','phone'],basement:['phone','cup'],dispensary:['rig','cup'],stand:['food'],cage:['cup'],laundry:['phone'],van:['rig','cup'],hall:['clip'],hoa:['clip','cup'],church:[],cemetery:[],pier:['beer'],lantern:['beer','rig'],data:['phone'],restroom:['phone'],house:['wrench']};
+LE.HOLD_OWN={june:['clip','clip','cup'],volt:['phone','phone'],trish:['cup','cup'],brick:['wrench','beer','rig'],vern:['slushie'],zeke:['phone','cup'],glenn:['clip'],cache:['phone']};
+})();
+/* ================================================================
    MISTAKE BAY - the writers' room. No DOM in here: it runs in node
    for the soak test and in the page for the show.
    An episode is a generator of cues. It stops at each 'choice' cue
@@ -2250,7 +2293,9 @@ LE.startEpisode=function(S,opts){
   if(E.heck&&!E.heckled&&!C[id].silent){E.heck=false;E.heckled=true;const h=pool(id,'heck');
    E.lines[id]++;E.total++;E.script.push({k:'line',who:name(id).toUpperCase(),paren:'to the couch',text:h});
    yield{t:'line',who:id,name:name(id),text:h,clean:h.replace(LE.BLEEP,'[BLEEP]'),paren:'to the couch',sfx:'laugh',swears:0,col:C[id].col,aside:true}}}
- function*action(text){let sfx=null;const m=text.match(/\s\^(\^|o|a)?$/);if(m){sfx=m[1]==='^'?'biglaugh':m[1]==='o'?'gasp':m[1]==='a'?'aww':'laugh';text=text.slice(0,m.index)}text=fill(text);E.script.push({k:'action',text});yield{t:'action',text,sfx}}
+ function subjects(text){const lo=text.toLowerCase();return E.stage.map(id=>({id,i:lo.indexOf(name(id).toLowerCase().split(' ')[0])})).filter(x=>x.i>=0).sort((a,b)=>a.i-b.i).map(x=>x.id)}
+ function*action(text){let sfx=null;const m=text.match(/\s\^(\^|o|a)?$/);if(m){sfx=m[1]==='^'?'biglaugh':m[1]==='o'?'gasp':m[1]==='a'?'aww':'laugh';text=text.slice(0,m.index)}text=fill(text);{const sub=subjects(text);if(sub.length)for(const w of LE.ACT_WORDS||[])if(w[0].test(text)){if(E.justDid!==sub[0]+w[1])yield{t:'do',who:sub[0],kind:w[1],to:sub[1]||null,prop:w[2]||null,bg:true};break}E.justDid=null}
+  E.script.push({k:'action',text});yield{t:'action',text,sfx}}
  function*pair(a,b){const ex=LE.PAIR[a+'>'+b];
   if(ex&&!C[a].guest){const p=fresh('pair.'+a+'>'+b,ex);yield*say(a,p[0]);yield*say(b,p[1]+' ^')}
   else{yield*say(a,C[a].guest?pool(a,'hi'):pool(a,'burn',b));yield*say(b,(C[a].guest?pool(b,'burn',a):pool(b,'huh'))+' ^')}}
@@ -2262,6 +2307,7 @@ LE.startEpisode=function(S,opts){
    if(c==='*'){yield*action(raw.slice(1));continue}
    if(c==='+'){const id=who(raw.slice(1));if(E.stage.indexOf(id)<0){E.stage.push(id);E.script.push({k:'action',text:name(id).toUpperCase()+' enters.'});yield{t:'enter',who:id,name:name(id)}}continue}
    if(c==='-'){const id=who(raw.slice(1)),i=E.stage.indexOf(id);if(i>=0){E.stage.splice(i,1);E.script.push({k:'action',text:name(id).toUpperCase()+' exits.'});yield{t:'exit',who:id,name:name(id)}}continue}
+   if(c==='!'){const p=raw.slice(1).split(' ');if(p[0]==='do'){const id=who(p[1]);if(E.stage.indexOf(id)<0){E.stage.push(id);yield{t:'enter',who:id,name:name(id)}}E.justDid=id+p[2];yield{t:'do',who:id,kind:p[2],to:p[3]?who(p[3]):null}}continue}
    if(c==='?'){const p=raw.slice(1).split(' ');if(p[0]==='pair')yield*pair(who(p[1]),who(p[2]));else{const id=who(p[1]);yield*say(id,pool(id,p[2],p[3]?who(p[3]):null)+(p[2]==='burn'||p[2]==='aside'||p[2]==='brag'?' ^':''))}continue}
    if(c==='#'){const t=fill(raw.replace(/^#log\s*/,'').trim());S.log.push({ep:S.ep,t});if(S.log.length>12)S.log.shift();continue}
    if(c==='='){const p=raw.slice(1).split(' ');S.flags[p[0]]=+p[1];continue}
@@ -2302,7 +2348,7 @@ LE.startEpisode=function(S,opts){
   else if(k==='rant'){yield{t:'fx',fx:'rant'};yield*say(a,pool(a,'rant')+' ^o');yield{t:'fx',fx:'shake'};if(b)yield*say(b,pool(b,'huh')+' ^^');yield*N(a,LE.RANT_AFTER);E.m.filth+=1;E.m.chaos+=1}
   else if(k==='feud'){const was=E.stage.slice();for(const id of['glenn','mort'])if(E.stage.indexOf(id)<0){E.stage.push(id);E.script.push({k:'action',text:name(id).toUpperCase()+' enters, mid-argument.'});yield{t:'enter',who:id,name:name(id)}}
    yield*run(fresh('feud',LE.FEUDS),{fixed:['glenn','mort','zeke'],noRiff:true});for(const id of['glenn','mort','zeke'])if(was.indexOf(id)<0&&E.stage.indexOf(id)>=0){E.stage.splice(E.stage.indexOf(id),1);yield{t:'exit',who:id,name:name(id)}}E.m.chaos+=1;const rk=relKey('glenn','mort');S.rel[rk]=Math.max(-5,(S.rel[rk]||0)-1)}
-  else if(k==='dab'){yield*action(R.pick(["Somebody produces a rig. Nobody asks from where.","A torch clicks. The room agrees, silently, to stop being productive.","See one, send one. The cloud arrives before the decision does."])+' ^');yield{t:'fx',fx:'haze'};yield*say(a,fresh('high',LE.HIGH),{voice:true});yield*say(b,fresh('high',LE.HIGH)+' ^^',{voice:true});if(c)yield*say(c,pool(c,'huh'));E.m.chaos+=.5;E.m.filth+=.5}
+  else if(k==='dab'){yield*action(R.pick(["Somebody produces a rig. Nobody asks from where.","A torch clicks. The room agrees, silently, to stop being productive.","See one, send one. The cloud arrives before the decision does."])+' ^');yield{t:'do',who:a,kind:'torch'};yield{t:'do',who:a,kind:'dab'};yield{t:'fx',fx:'haze'};yield*say(a,fresh('high',LE.HIGH),{voice:true});yield{t:'do',who:a,kind:'send',to:b};yield{t:'do',who:b,kind:'dab'};yield*say(b,fresh('high',LE.HIGH)+' ^^',{voice:true});if(c)yield*say(c,pool(c,'huh'));E.m.chaos+=.5;E.m.filth+=.5}
   else if(k==='ft'){const other=R.pick(LE.TALKERS.filter(x=>E.stage.indexOf(x)<0)),set=E.set,stage=E.stage.slice(),lead0=E.roles.lead;if(C[a].silent||!other)return;
    yield*scene({set:'ft',on:[a,other],mode:'ft',label:'FACETIME: '+name(a).toUpperCase()+' / '+name(other).toUpperCase(),do:[]},{});yield*pair(a,other);yield*pair(other,a);yield*say(a,pool(a,'exit'));
    E.set=set;E.stage=stage;E.roles.lead=lead0;E.script.push({k:'slug',text:'BACK TO: '+LE.SETS[set]});yield{t:'slug',set,name:LE.SETS[set],label:'BACK TO: '+LE.SETS[set],on:stage.slice(),flags:Object.assign({},S.flags),back:true}}
@@ -2353,7 +2399,7 @@ LE.startEpisode=function(S,opts){
  function*segment(k,card){S.segs[k]=(S.segs[k]||0)+1;
   if(k==='feud'){yield*feudScene();const rk=relKey('glenn','mort');S.rel[rk]=Math.max(-5,(S.rel[rk]||0)-1);return}
   if(k==='sesh'){if(card)yield{t:'card',kind:'act',title:'MEANWHILE',sub:'somebody found the torch'};const set=R.pick(['van','living','basement','lantern','kitchen','dispensary','lot','van']);
-   yield*scene({set,on:['brick','zeke','june'],mode:'sesh',label:'INT. '+LE.SETS[set]+' - A SESH',do:fresh('sesh',LE.SESH)},CO);yield*run(LE.Improv.chain(ctx,['brick','zeke','june'],x=>x,{n:4,after:'brick',first:'assert',open:true}),{noRiff:true});const rk=relKey('brick','zeke');S.rel[rk]=Math.min(5,(S.rel[rk]||0)+1);return}
+   yield*scene({set,on:['brick','zeke','june'],mode:'sesh',label:'INT. '+LE.SETS[set]+' - A SESH',do:ritual(['brick','zeke','june']).concat(fresh('sesh',LE.SESH))},CO);yield*run(LE.Improv.chain(ctx,['brick','zeke','june'],x=>x,{n:4,after:'brick',first:'assert',open:true}),{noRiff:true});const rk=relKey('brick','zeke');S.rel[rk]=Math.min(5,(S.rel[rk]||0)+1);return}
   if(k==='ft'){const b=fresh('ft',LE.FACETIME);if(card)yield{t:'card',kind:'act',title:'INCOMING CALL',sub:b.on.map(name).join(' and ')};
    yield*scene({set:'ft',on:b.on,mode:'ft',label:'FACETIME: '+b.on.map(x=>name(x).toUpperCase()).join(' / '),do:b.do},CO);return}
   if(k==='camp'){const K=LE.CAMPAIGN;E.vars.cn=String(2+R.int(5));E.vars.plan=fresh('plan',K.plan);E.vars.pitch=fresh('pitch',K.pitch);E.vars.poll=String(Math.max(3,Math.round(S.town.approval/5)));
@@ -2361,8 +2407,11 @@ LE.startEpisode=function(S,opts){
    yield*scene({set:R.pick(['hall','hoa','basement','diner']),on:['glenn','zeke'],do:fresh('campbit',K.bits).concat(R.chance(.6)?fresh('campmort',K.mort):[])},CO);S.town.elections=(S.town.elections||0)+1;return}
   if(k==='job'){const J=LE.JOBS,own=R.pick(LE.CAST_IDS.concat(LE.GUEST_IDS).filter(x=>x!=='brick'&&x!=='gary'&&x!=='beef'&&!C[x].silent));E.vars.owner=name(own);E.vars.gross=fresh('gross',J.gross);
    if(card)yield{t:'card',kind:'act',title:'ON THE JOB',sub:'Drain Daddies. We go deep.'};
-   yield*scene({set:'house',on:['brick','gary'],label:"INT. "+name(own).toUpperCase()+"'S HOUSE",do:fresh('jobbit',J.bits)},CO);LE.Improv.fact(ctx,own,R.pick(['van','dabs','money','meat']));yield*run(LE.Improv.chain(ctx,['brick','gary'],x=>x,{n:3,after:'gary',first:'accuse',prevAct:'assert',open:true,pure:true}),{noRiff:true});
+   yield*scene({set:'house',on:['brick','gary'],label:"INT. "+name(own).toUpperCase()+"'S HOUSE",do:(()=>{const b=fresh('jobbit',J.bits).slice(),w1=fresh('jobbeat',LE.JOBBEATS),w2=fresh('jobbeat',LE.JOBBEATS);b.splice(Math.min(4,b.length-1),0,...w1);b.splice(b.length-1,0,...w2);return b})()},CO);LE.Improv.fact(ctx,own,R.pick(['van','dabs','money','meat']));yield*run(LE.Improv.chain(ctx,['brick','gary'],x=>x,{n:3,after:'gary',first:'accuse',prevAct:'assert',open:true,pure:true}),{noRiff:true});
    S.town.houses.push(name(own));if(S.town.houses.length>6)S.town.houses.shift();const rk=relKey('brick',own);S.rel[rk]=Math.max(-5,(S.rel[rk]||0)-1);return}}
+ /* the sesh opens with somebody actually lighting it and sending it round */
+ function ritual(crew){const K=LE.RITUAL,o=R.shuffle(crew),n=Math.min(o.length,R.chance(.5)?3:2),out=[],f=(arr,a,b)=>arr.map(x=>x.replace(/\{a\}/g,a).replace(/\{b\}/g,b||a).replace(/\{A\}/g,name(a).toUpperCase()).replace(/\{B\}/g,b?name(b).toUpperCase():''));
+  out.push(...f(R.pick(K.light),o[0]));for(let i=0;i<n;i++){out.push(...f(R.pick(K.hit),o[i]));const af=K.after[o[i]];if(af)out.push(o[i]+': '+fresh('after.'+o[i],af)+(i===n-1?' ^^':' ^'));if(i<n-1)out.push(...f(R.pick(K.send),o[i],o[i+1]))}return out}
  /* Mort and the Mayor, at it again */
  function*feudScene(){const f=fresh('feud',LE.FEUDS),set=R.pick(['hall','hoa','diner','gutter','lantern']);yield{t:'card',kind:'act',title:'MEANWHILE',sub:'Mort and the Mayor. Again.'};
   yield*scene({set,on:['glenn','mort'],do:f},{fixed:['glenn','mort','zeke'],noRiff:true})}
@@ -2553,6 +2602,43 @@ function mouth(x,y,w,a){const open=a.talk>0?(.35+.65*Math.abs(Math.sin(a.tp*13))
  else if(ex==='laugh'){P(()=>{g.moveTo(x-w*.55,y-4);g.lineTo(x+w*.55,y-4);g.arc(x,y-4,w*.55,0,Math.PI);g.closePath()},'#6a1828',3);R('#ffffff',x-w*.4,y-3,w*.8,4)}
  else{g.lineWidth=4;g.strokeStyle=K;g.beginPath();if(a.emo==='mad'||a.emo==='sad'||ex==='mad')g.arc(x,y+7,w*.4,3.6,5.8);else if(a.emo==='flat'||ex==='deadpan'||ex==='side'||ex==='roll')g.moveTo(x-w*.35,y),g.lineTo(x+w*.35,y);else g.arc(x,y-5,w*.4,.5,2.6);g.stroke()}}
 
+/* ---------- actions: what an arm is doing, and what is in the hand ---------- */
+const DUR={torch:1.3,dab:3,cough:1,send:1,pass:1,plunge:2.2,wrench:2,snake:2.4,hydro:2.2,mop:1.8,photo:1.2,slap:.7,throw:1,drink:1.3,spray:1.4,gag:1.2,point:.9};
+function armPose(a){const t=St.t,A=a.act;
+ if(A){const k=A.t/A.dur;switch(A.kind){
+  case'torch':return{ang:1.45+Math.sin(t*22)*.03,prop:'torch'};
+  case'dab':return k<.25?{ang:1.3+k*4,prop:'rig'}:k<.62?{ang:2.3,prop:'rigm'}:{ang:1.1,prop:'rig'};
+  case'send':case'pass':return{ang:1.5,prop:k<.45?(A.prop||'rig'):null};
+  case'plunge':return{ang:.75+Math.abs(Math.sin(A.t*9))*.6,prop:'plunger'};
+  case'wrench':return{ang:1.3+Math.sin(A.t*11)*.45,prop:'wrench'};
+  case'snake':return{ang:1.05+Math.sin(A.t*5)*.15,prop:'snake'};
+  case'hydro':return{ang:1.5+Math.sin(A.t*30)*.03,prop:'hose'};
+  case'mop':return{ang:.65+Math.sin(A.t*6)*.3,prop:'mop'};
+  case'photo':return{ang:2.05,prop:'phone'};
+  case'slap':return{ang:k<.3?2.7:1.35,prop:null};
+  case'throw':return{ang:k<.4?2.9:1.2,prop:k<.4?(A.prop||'cup'):null};
+  case'drink':return{ang:2.75,prop:a.hold&&PROPS[a.hold]?a.hold:'cup'};
+  case'point':return{ang:1.55,prop:null};
+  case'gag':return{ang:2.6,prop:null}}}
+ if(a.hold){const sip=Math.sin(t*.9+a.ph)>.82;switch(a.hold){case'cup':case'beer':case'slushie':case'food':return{ang:sip?2.7:.95,prop:a.hold};case'phone':return{ang:2.05,prop:'phone'};case'clip':return{ang:1+(a.talk?0:Math.sin(t*14)*.04),prop:'clip'};case'rig':return{ang:1,prop:'rig'};case'wrench':return{ang:.55,prop:'wrench'}}}
+ return null}
+const PROPS={
+ rig(sd){B('#bfe8f0',-7,-30,14,30,5);R('#58b8f0',-5,-12,10,10);B('#bfe8f0',-4,-44,8,16,3);B('#d8d8e0',sd*6,-34,16,6,3);O('#f8a838',sd*20,-31,4)},
+ rigm(sd,a){g.translate(-sd*20,24);PROPS.rig(-sd,a);for(let i=0;i<3;i++){g.fillStyle='rgba(255,255,255,.8)';g.beginPath();g.arc(-3+i*3,-8-((St.t*40+i*7)%12),2,0,7);g.fill()}},
+ torch(sd){B('#3858a8',-6,-22,12,24,4);B('#c8c8d0',-3,-30,6,10,2);const f=6+Math.random()*5;P(()=>{g.moveTo(sd*2,-30);g.lineTo(sd*(16+f),-36);g.lineTo(sd*2,-40);g.closePath()},'#58c8ff',2);P(()=>{g.moveTo(sd*4,-32);g.lineTo(sd*(9+f*.5),-36);g.lineTo(sd*4,-38);g.closePath()},'#f8f8ff',1.5)},
+ plunger(){R('#a87848',-3,-6,6,58);P(()=>{g.moveTo(-15,52);g.quadraticCurveTo(0,30,15,52);g.closePath()},'#c83838')},
+ wrench(){B('#a8b0b8',-4,-34,8,40,3);P(()=>{g.moveTo(-10,-34);g.lineTo(-10,-48);g.lineTo(-3,-42);g.lineTo(3,-42);g.lineTo(10,-48);g.lineTo(10,-34);g.closePath()},'#a8b0b8')},
+ snake(sd){g.strokeStyle='#585860';g.lineWidth=5;g.beginPath();g.moveTo(0,0);for(let i=1;i<=10;i++)g.lineTo(sd*(i*5)+Math.sin(St.t*9+i)*7,i*9);g.stroke();B('#383840',-9,-12,18,16,5)},
+ hose(sd){B('#383840',-6,-10,12,16,4);B('#787880',sd*4,-8,22,10,3)},
+ mop(){R('#a87848',-3,-10,6,64);for(let i=-2;i<=2;i++)B('#e8e8e0',i*6-3,52,6,18,3)},
+ phone(){B('#181820',-8,-22,16,28,4);B('#58a8f0',-6,-19,12,20,2)},
+ cup(){B('#f4f0e4',-8,-18,16,22,4);B('#a86838',-6,-16,12,6,2)},
+ beer(){B('#a86828',-6,-24,12,28,3);B('#c88838',-3,-34,6,12,2);B('#f4e8c0',-6,-12,12,8,1)},
+ slushie(){P(()=>{g.moveTo(-9,-22);g.lineTo(9,-22);g.lineTo(6,4);g.lineTo(-6,4);g.closePath()},'#e8f0f8');R('#3888f0',-7,-18,14,14);R('#e83848',2,-36,3,18)},
+ food(){O('#d8a058',0,-10,13,9);R('#58a838',-11,-8,22,3);R('#883820',-11,-5,22,4);O('#d8a058',0,-2,13,6)},
+ clip(){B('#b88848',-11,-26,22,30,3);B('#ffffff',-8,-21,16,22,1);g.fillStyle='#585868';for(let i=0;i<4;i++)g.fillRect(-6,-18+i*5,12-(i%2)*4,2)},
+ cash(){B('#58a858',-12,-10,24,14,2);O('#88c888',0,-3,4)},
+ chair(){B('#885838',-12,-22,24,6,2);R('#885838',-12,-16,4,20);R('#885838',8,-16,4,20);R('#885838',-12,-40,4,20)}};
 /* ---------- a person ---------- */
 function human(L,a){const s=L.s||1;g.scale(s,s);const bw=L.w||56,legH=36,bh=74,hw=66,hh=70,by=-legH-bh,hy=by-hh+10+Math.sin(a.tp*13)*a.talk*2,look=a.face;
  const sw=a.walk?Math.sin(a.wp*12)*8:0,has=k=>(L.acc||[]).indexOf(k)>=0;
@@ -2560,7 +2646,9 @@ function human(L,a){const s=L.s||1;g.scale(s,s);const bw=L.w||56,legH=36,bh=74,h
  B(L.bot,-18+sw*.4,-legH,15,legH-6,4);B(L.bot,3-sw*.4,-legH,15,legH-6,4);
  B(L.shoe||'#2a2230',-21+sw*.4,-10,21,10,5);B(L.shoe||'#2a2230',0-sw*.4,-10,21,10,5);R('#f4f0e4',-20+sw*.4,-3,19,3);R('#f4f0e4',1-sw*.4,-3,19,3);
  const ar=a.talk>0?Math.sin(a.tp*7)*.5*a.talk:0;
- for(const sd of[-1,1]){g.save();g.translate(sd*(bw/2-2),by+16);g.rotate(sd*(.18+(sd===look?ar+.25*a.talk:0)));B(L.top,-7,0,14,44,7);O(L.skin,0,46,8);g.restore()}
+ const pose=armPose(a);
+ for(const sd of[-1,1]){g.save();g.translate(sd*(bw/2-2),by+16);const on=pose&&sd===look,rot=on?-sd*pose.ang:sd*(.18+(sd===look?ar+.25*a.talk:0));g.rotate(rot);B(L.top,-7,0,14,44,7);O(L.skin,0,46,8);
+  if(on&&pose.prop){g.translate(0,48);g.rotate(-rot);PROPS[pose.prop]&&PROPS[pose.prop](sd,a)}g.restore()}
  B(L.skin,-9,by-10,18,18,5);
  B(L.top,-bw/2,by,bw,bh,14);if(!L.over&&!has('tie')&&!has('scarf')){const lt=shade(L.top,1.22);P(()=>{g.moveTo(-13,by);g.lineTo(0,by+15);g.lineTo(-2,by);g.closePath()},lt,2.4);P(()=>{g.moveTo(13,by);g.lineTo(0,by+15);g.lineTo(2,by);g.closePath()},lt,2.4)}
  R(shade(L.bot,.8),-bw/2+3,by+bh-7,bw-6,5);
@@ -2738,7 +2826,7 @@ cage(){sky('#f08858','#f8d0a0');for(let i=0;i<8;i++)B(['#584868','#685878','#483
 
 /* ---------- direction ---------- */
 function layout(){const on=St.actors.filter(a=>!a.leaving),n=on.length;on.forEach((a,i)=>{const wide=(LOOKS[a.id]||{}).kind==='shell'?1:0;a.tx=n===1?W/2:190+i*(580/(n-1))+(wide&&i===0?40:0)})}
-function mk(id,x){return{id,x,tx:x,face:1,talk:0,tp:0,wp:0,walk:false,alpha:1,blink:0,bt:1+Math.random()*3,emo:'',emoIcon:'',emoT:0,top:0,expr:'',exprT:0,oy:0,vy:0,sx:0,shk:0,ph:Math.random()*6}}
+function mk(id,x){return{id,x,tx:x,face:1,talk:0,tp:0,wp:0,walk:false,alpha:1,blink:0,bt:1+Math.random()*3,emo:'',emoIcon:'',emoT:0,top:0,expr:'',exprT:0,oy:0,vy:0,sx:0,shk:0,ph:Math.random()*6,act:null,hold:null}}
 const EXT={stand:1,van:1,pier:1,cage:1,lantern:1,cemetery:1,lot:1};
 St.setScene=function(set,ids,flags){St.set=set;St.flags=flags||{};{const r=Math.random();St.tod=(set==='lantern'||set==='cemetery'||set==='lot')?'day':EXT[set]?(r<.5?'day':r<.78?'sunset':'night'):(r<.68?'day':'night');St.amb=EXT[set]?['goose','blimp','snow','sprout'][Math.floor(Math.random()*4)]:['sprout','dale','flicker','sprout','none'][Math.floor(Math.random()*5)]}St.actors=ids.map(id=>mk(id,0));layout();St.actors.forEach(a=>{a.x=a.tx});St.speaker=null;St.fade=1;St.cam={x:W/2,y:H/2,z:1,rot:0,t:null}};
 St.enter=function(id){if(St.actors.find(a=>a.id===id&&!a.leaving))return;const left=St.actors.length%2===0,a=mk(id,left?-120:W+120);if(left)St.actors.unshift(a);else St.actors.push(a);layout()};
@@ -2747,7 +2835,9 @@ St.speak=function(id,sfx){St.speaker=id;for(const a of St.actors){a.talk=a.id===
 St.hush=function(){St.speaker=null;for(const a of St.actors)a.talk=0};
 St.emote=function(id,icon,emo){const a=St.actors.find(q=>q.id===id);if(a){a.emoIcon=icon;a.emoT=1.4;if(emo!==undefined)a.emo=emo}};
 St.react=function(icon){for(const a of St.actors)if(a.id!==St.speaker&&Math.random()<.6){a.emoIcon=icon;a.emoT=1.2}};
-St.tick=function(dt){St.t+=dt;{const b=St.booth;b.k+=((b.on?1:0)-b.k)*Math.min(1,dt*9);for(const k in b.act){const a=b.act[k];if(a.talk)a.tp+=dt;a.bt-=dt;if(a.bt<0){a.blink=.12;a.bt=1.5+Math.random()*3}a.blink-=dt;a.vy-=1500*dt;a.oy=Math.max(0,a.oy+a.vy*dt);if(a.oy===0)a.vy=0}}for(const p of St.parts){p.vy+=700*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt}St.parts=St.parts.filter(p=>p.life>0&&p.y<GY+6);St.fade=Math.max(0,St.fade-dt*2.2);{const F=St.fx;F.barsK+=(F.bars-F.barsK)*Math.min(1,dt*10);F.hazeK+=(F.haze-F.hazeK)*Math.min(1,dt*1.5);F.lines=Math.max(0,F.lines-dt);F.shake=Math.max(0,F.shake-dt);F.flash=Math.max(0,F.flash-dt*4)}const sp=St.actors.find(a=>a.id===St.speaker);
+St.tick=function(dt){St.t+=dt;{const b=St.booth;b.k+=((b.on?1:0)-b.k)*Math.min(1,dt*9);for(const k in b.act){const a=b.act[k];if(a.talk)a.tp+=dt;a.bt-=dt;if(a.bt<0){a.blink=.12;a.bt=1.5+Math.random()*3}a.blink-=dt;a.vy-=1500*dt;a.oy=Math.max(0,a.oy+a.vy*dt);if(a.oy===0)a.vy=0}}for(const p of St.parts){p.vy+=(p.g===undefined?700:p.g)*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt;if(p.gr)p.r=(p.r||5)+p.gr*dt}St.parts=St.parts.filter(p=>p.life>0&&p.y<GY+6);if(St.parts.length>420)St.parts.splice(0,St.parts.length-420);
+ for(const it of St.items){it.t+=dt;if(it.t>=it.dur&&!it.done){it.done=1;it.end&&it.end()}}St.items=St.items.filter(i=>!i.done);
+ for(const a of St.actors)if(a.act){const A=a.act,k0=A.t/A.dur;A.t+=dt;const k=A.t/A.dur;actFx(a,A,k0,k,dt);if(k>=1)a.act=null}St.fade=Math.max(0,St.fade-dt*2.2);{const F=St.fx;F.barsK+=(F.bars-F.barsK)*Math.min(1,dt*10);F.hazeK+=(F.haze-F.hazeK)*Math.min(1,dt*1.5);F.lines=Math.max(0,F.lines-dt);F.shake=Math.max(0,F.shake-dt);F.flash=Math.max(0,F.flash-dt*4)}const sp=St.actors.find(a=>a.id===St.speaker);
  for(const a of St.actors){const d=a.tx-a.x;a.walk=Math.abs(d)>3;if(a.walk){a.x+=Math.sign(d)*Math.min(Math.abs(d),300*dt);a.wp+=dt;a.face=d>0?1:-1}
   else if(sp&&sp!==a)a.face=sp.x>a.x?1:-1;else if(sp===a){const o=St.actors.filter(q=>q!==a&&!q.leaving).sort((p,q)=>Math.abs(p.x-a.x)-Math.abs(q.x-a.x))[0];if(o)a.face=o.x>a.x?1:-1}
   a.vy-=1500*dt;a.oy=Math.max(0,a.oy+a.vy*dt);if(a.oy===0)a.vy=0;a.sx+=((a.talk&&!a.walk?a.face*16:0)-a.sx)*Math.min(1,dt*6);a.shk=Math.max(0,a.shk-dt);
@@ -2777,7 +2867,27 @@ St.gasp=function(){for(const a of St.actors)if(a.id!==St.speaker&&!a.walk){a.exp
 St.bounce=function(){for(const a of St.actors)if(a.id!==St.speaker&&!a.walk&&Math.random()<.6&&a.oy===0)a.vy=150+Math.random()*120};
 St.rage=function(id){const a=St.actors.find(q=>q.id===id);if(a){a.shk=2.2;a.expr='mad';a.exprT=4}};
 St.cross=function(id,to){const a=St.actors.find(q=>q.id===id),b=St.actors.find(q=>q.id===to);if(a&&b&&!a.walk&&Math.abs(a.x-b.x)>170)a.tx=b.x+(a.x<b.x?-120:120)};
-St.parts=[];
+St.parts=[];St.items=[];
+const mouthOf=a=>({x:a.x+a.face*10,y:(a.top||GY-180)+(BIG[(LOOKS[a.id]||{}).kind]?40:56)}),handOf=a=>({x:a.x+a.face*52,y:(a.top||GY-180)+96});
+function puff(x,y,n,col,sp,up){for(let i=0;i<n;i++)St.parts.push({x:x+(Math.random()-.5)*14,y:y+(Math.random()-.5)*10,vx:(Math.random()-.3)*sp,vy:-(up||30)-Math.random()*40,g:-8,r:8+Math.random()*10,gr:16+Math.random()*14,life:1.6+Math.random()*1.4,a:.5,c:col})}
+function water(x,y,n,dx,up){for(let i=0;i<n;i++)St.parts.push({x,y,vx:dx*(60+Math.random()*240)+(Math.random()-.5)*120,vy:-(up||120)-Math.random()*220,life:.9+Math.random()*.4,r:3+Math.random()*3,c:i%4?'#58a8e8':'#c8e8ff'})}
+/* what an action throws off, as it passes each moment */
+function actFx(a,A,k0,k,dt){const cross=x=>k0<x&&k>=x,m=mouthOf(a),h=handOf(a);
+ if(A.kind==='dab'){if(k>.62&&k<.95&&Math.random()<dt*26)puff(m.x+a.face*14,m.y,2,'#e8f0e0',a.face*120,20);if(cross(.62)){St.fx.haze=Math.max(St.fx.haze,.7);a.expr='laugh';a.exprT=1.6}if(cross(.5)){a.blink=.5}if(k>=1){a.emo='high'}}
+ else if(A.kind==='cough'){if(cross(.1)){a.shk=.9;puff(m.x+a.face*10,m.y,6,'#e8f0e0',a.face*160,10);a.expr='shock';a.exprT=.8}if(cross(.5))a.vy=160}
+ else if((A.kind==='send'||A.kind==='pass')&&cross(.45)){const b=St.actors.find(q=>q.id===A.to);if(b)St.items.push({x:h.x,y:h.y,tx:b.x-b.face*-40,ty:(b.top||GY-180)+96,t:0,dur:.5,kind:A.prop||'rig',spin:A.prop?6:0,end:()=>{if(!A.prop||A.prop==='rig'){b.hold='rig';a.hold=a.hold==='rig'?null:a.hold}b.vy=120}})}
+ else if(A.kind==='plunge'){if(cross(.35)||cross(.7)||cross(.95)){water(a.x+a.face*56,GY-30,14,a.face*.2,180);a.vy=110}}
+ else if(A.kind==='wrench'){if(cross(.3)||cross(.6)||cross(.9))for(let i=0;i<8;i++)St.parts.push({x:h.x,y:h.y-30,vx:(Math.random()-.5)*300,vy:-Math.random()*240,life:.4,r:2.5,c:'#f8d848'})}
+ else if(A.kind==='hydro'){if(Math.random()<dt*60)water(h.x+a.face*20,h.y-6,3,a.face*1.6,20)}
+ else if(A.kind==='spray'){if(Math.random()<dt*50)water(a.x-a.face*150,(a.top||GY-180)+70,3,a.face*1.5,10);if(cross(.1)){a.shk=1.3;a.expr='deadpan';a.exprT=2}}
+ else if(A.kind==='snake'&&cross(.7)){a.vy=140;a.shk=.5}
+ else if(A.kind==='photo'&&cross(.5)){St.fx.flash=.55}
+ else if(A.kind==='gag'&&cross(.2)){a.expr='shock';a.exprT=1;a.shk=.6;puff(a.x+a.face*50,GY-70,5,'#a8c868',40,30)}
+ else if(A.kind==='slap'&&cross(.3)){const b=St.actors.find(q=>q.id===A.to);if(b){b.shk=.8;b.vy=200;b.expr='shock';b.exprT=.9;for(let i=0;i<10;i++)St.parts.push({x:b.x,y:(b.top||GY-180)+50,vx:(Math.random()-.5)*380,vy:-Math.random()*300,life:.35,r:4,c:'#f8e048'})}}
+ else if(A.kind==='throw'&&cross(.4)){const b=St.actors.find(q=>q.id===A.to),tx=b?b.x:a.x+a.face*300,ty=b?(b.top||GY-180)+50:GY-120;St.items.push({x:h.x,y:h.y-60,tx,ty,t:0,dur:.45,kind:A.prop||'cup',spin:9,end:()=>{if(A.prop==='chair'){if(b){b.shk=.6;b.vy=160}}else{water(tx,ty,22,0,160)}if(b){b.expr='shock';b.exprT=1.2}}})}
+ else if(A.kind==='drink'&&cross(.7)){a.expr='laugh';a.exprT=.6}}
+St.act=function(id,kind,to,prop){const a=St.actors.find(q=>q.id===id&&!q.leaving);if(!a||!DUR[kind])return 0;const b=to&&St.actors.find(q=>q.id===to);if(b&&!a.walk)a.face=b.x>a.x?1:-1;a.act={kind,t:0,dur:DUR[kind],to:to||null,prop:prop||null};if(kind==='torch'||kind==='dab')a.hold='rig';return DUR[kind]};
+St.setHolds=function(set){const H=LE.HOLDS||{},O=LE.HOLD_OWN||{};for(const a of St.actors){const L=LOOKS[a.id]||{};if(L.kind){a.hold=null;continue}const own=O[a.id],r=Math.random();a.hold=own&&r<.5?own[Math.floor(Math.random()*own.length)]:(H[set]&&H[set].length&&r<.8?H[set][Math.floor(Math.random()*H[set].length)]:null)}};
 St.spit=function(id){const a=St.actors.find(q=>q.id===id);if(!a)return;for(let i=0;i<26;i++)St.parts.push({x:a.x+a.face*20,y:(a.top||GY-180)+62,vx:a.face*(180+Math.random()*260),vy:-60-Math.random()*200,life:.9,c:i%3?'#58b8f0':'#c8e8ff'})};
 St.express=function(id,expr,t){const a=St.actors.find(q=>q.id===id);if(a){a.expr=expr;a.exprT=t||1.5}};
 function ftDraw(){const F=St.fx,ids=F.ft.filter(id=>St.actors.find(a=>a.id===id)),n=ids.length||1,pw=Math.min(330,(W-60-(n-1)*22)/n),ph=H-70,x0=(W-(n*pw+(n-1)*22))/2;
@@ -2813,7 +2923,8 @@ St.draw=function(){if(!g)return;if(St.fx.ft)return ftDraw();g.setTransform(1,0,0
   else if(am==='dale'){const k=Math.sin(t*.55);if(k>.35){const up=Math.min(1,(k-.35)*5),x=W-64,y=GY-150+((1-up)*150);g.save();g.translate(x,y);B('#e8c0a0',-30,0,60,150,24);B('#786048',-32,-6,64,22,10);eyes(-4,44,12,8,{blink:0,expr:'side',emo:''},-1);g.lineWidth=4;g.strokeStyle=K;g.beginPath();g.moveTo(-14,72);g.lineTo(8,72);g.stroke();O('#f4f4f4',-34,100,20,9);O('#e89838',-34,98,15,5);g.restore()}}
   else if(am==='flicker'&&Math.sin(t*1.3)>.92&&Math.sin(t*40)>0){g.fillStyle='rgba(8,4,20,.35)';g.fillRect(0,0,W,GY)}}
  const order=St.actors.slice().sort((a,b)=>(a.id===St.speaker)-(b.id===St.speaker));for(const a of order)drawActor(a);
- for(const p of St.parts){g.fillStyle=p.c;g.globalAlpha=Math.min(1,p.life*2);g.beginPath();g.arc(p.x,p.y,5,0,7);g.fill()}g.globalAlpha=1;
+ for(const p of St.parts){g.fillStyle=p.c;g.globalAlpha=Math.min(p.a||1,p.life*2*(p.a||1));g.beginPath();g.arc(p.x,p.y,p.r||5,0,7);g.fill()}g.globalAlpha=1;
+ for(const it of St.items){const k=Math.min(1,it.t/it.dur),x=it.x+(it.tx-it.x)*k,y=it.y+(it.ty-it.y)*k-Math.sin(k*Math.PI)*90;g.save();g.translate(x,y);g.rotate(k*(it.spin||0));PROPS[it.kind]&&PROPS[it.kind](1,{});g.restore()}
  g.setTransform(1,0,0,1,0,0);
  if(St.tod==='night'){g.globalCompositeOperation='multiply';g.fillStyle=EXT[St.set]?'#8a92d4':'#b8bce6';g.fillRect(0,0,W,H);g.globalCompositeOperation='source-over';g.fillStyle='rgba(20,20,80,.12)';g.fillRect(0,0,W,H)}else if(St.tod==='sunset'){g.globalCompositeOperation='multiply';g.fillStyle='#ffd2a6';g.fillRect(0,0,W,H);g.globalCompositeOperation='source-over'}
  /* stylization: spotlight for confessionals, speed lines for shouting, sepia and scratches for cutaways, letterbox, cut flash */
@@ -2894,6 +3005,18 @@ A.bleep=function(d){tone(880,d||.22,'sine',.07)};
 A.door=function(){};
 A.tick=function(){tone(660,.03,'sine',.03)};
 A.pick=function(){tone(520,.07,'triangle',.07,780)};
+/* ---------- the sounds of people doing things ---------- */
+A.fxs=function(k){if(!live())return;
+ if(k==='torch'){noise(1.1,.07,5200,.6,'highpass',x=>Math.min(1,x*8)*(1-x*.3))}
+ else if(k==='bubble'){for(let i=0;i<14;i++)tone(140+Math.random()*120,.07,'sine',.07,90+Math.random()*60,.2+i*.085);noise(1.1,.05,900,.8,'lowpass',x=>x>.62?(1-x)*2.4:0,0)}
+ else if(k==='cough'){for(let i=0;i<3;i++)noise(.11,.16,700,.9,'bandpass',x=>1-x,i*.17)}
+ else if(k==='squelch'){for(let i=0;i<3;i++){tone(220,.16,'sine',.09,70,i*.5);noise(.12,.08,500,1,'lowpass',x=>1-x,i*.5)}}
+ else if(k==='clank'){for(let i=0;i<3;i++){tone(1250,.09,'triangle',.07,900,i*.36);tone(2100,.05,'square',.03,1700,i*.36)}}
+ else if(k==='spray'){noise(1.5,.1,2600,.7,'bandpass',x=>Math.min(1,x*6)*(1-x))}
+ else if(k==='click'){tone(1800,.03,'square',.06);tone(1200,.04,'square',.05,null,.07)}
+ else if(k==='slap'){noise(.07,.3,1800,.8,'bandpass',x=>1-x)}
+ else if(k==='whoosh'){noise(.35,.1,900,.7,'bandpass',x=>Math.sin(x*3.14))}
+ else if(k==='gulp'){tone(260,.09,'sine',.07,150);tone(240,.09,'sine',.07,140,.3)}};
 /* ---------- music: short synthesized cues. A.music turns all of it on or off ---------- */
 A.music=true;
 const NOTE=n=>220*Math.pow(2,n/12);
@@ -2977,7 +3100,7 @@ function page(cls,html){const el=document.createElement('div');el.className='ln 
 
 /* ---------- performing one cue ---------- */
 async function perform(c){
- if(c.t==='slug'){St.hush();$('cap').hidden=true;St.setScene(c.set==='ft'?'living':c.set,c.on,c.flags);St.fx.spot=null;St.fx.bars=0;St.fx.ft=c.mode==='ft'?c.on.slice():null;St.fx.haze=c.mode==='sesh'?1:0;if(c.mode==='sesh')for(const a of St.actors)a.emo='high';if(c.mode==='ft'){St.tod='day';Au.phrase('conf')}if(c.back){St.fade=0;St.fx.flash=1;D.ln=1;page('slug','BACK TO: '+esc(c.name));await wait(.35,true);return}St.fade=1;Au.bumper(c.set);D.ln=0;D.prev=null;D.dutch=0;page('slug',esc(c.label||('INT. '+c.name)));await wait(1.5)}
+ if(c.t==='slug'){St.hush();$('cap').hidden=true;St.setScene(c.set==='ft'?'living':c.set,c.on,c.flags);St.fx.spot=null;St.fx.bars=0;St.fx.ft=c.mode==='ft'?c.on.slice():null;if(c.mode!=='ft'&&c.mode!=='sesh')St.setHolds(c.set);St.fx.haze=c.mode==='sesh'?1:0;if(c.mode==='sesh')for(const a of St.actors)a.emo='high';if(c.mode==='ft'){St.tod='day';Au.phrase('conf')}if(c.back){St.fade=0;St.fx.flash=1;D.ln=1;page('slug','BACK TO: '+esc(c.name));await wait(.35,true);return}St.fade=1;Au.bumper(c.set);D.ln=0;D.prev=null;D.dutch=0;page('slug',esc(c.label||('INT. '+c.name)));await wait(1.5)}
  else if(c.t==='enter'){St.shot('wide');St.enter(c.who);page('act',esc(c.name.toUpperCase())+' enters.');await wait(.8)}
  else if(c.t==='exit'){St.shot('wide');St.exit(c.who);page('act',esc(c.name.toUpperCase())+' exits.');await wait(.7)}
  else if(c.t==='action'){St.hush();St.shot('wide');page('act',esc(c.text));cap('', c.text,'#b8b0c8',true);await wait(Math.max(1.6,c.text.split(' ').length*.26));await react(c.sfx)}
@@ -2994,6 +3117,8 @@ async function perform(c){
   if(c.kind==='open')Au.theme();else Au.sting();if(c.kind==='title'||c.kind==='prev'||c.kind==='guest')page('note',esc(c.title)+(c.sub?' - '+esc(c.sub):''));
   await wait(c.kind==='open'?3:c.kind==='prev'?4:2.4,true);k.hidden=true}
  else if(c.t==='couch'){St.hush();St.shot('wide');D.dutch=c.kind==='fight'?5:c.kind==='weird'?2:0;page('note','THE COUCH: '+esc(c.text));Au.stab();St.react('!');const k=$('card');k.className='card act couch';$('cardTitle').textContent=c.text;$('cardSub').textContent='the couch interrupts';k.hidden=false;await wait(1.1,true);k.hidden=true}
+ else if(c.t==='do'){const d=St.act(c.who,c.kind,c.to,c.prop);if(d){St.hush();const snd={torch:'torch',dab:'bubble',cough:'cough',plunge:'squelch',wrench:'clank',snake:'squelch',hydro:'spray',spray:'spray',mop:'squelch',photo:'click',slap:'slap',throw:'whoosh',send:'whoosh',pass:'whoosh',drink:'gulp',gag:'cough'}[c.kind];if(snd&&Au.fxs)Au.fxs(snd);
+   if(!c.bg){St.shot(c.kind==='dab'||c.kind==='cough'||c.kind==='gag'||c.kind==='torch'?'close':c.to?'two':'med',c.who,c.to);await wait(Math.min(d,c.kind==='dab'?2.6:1.5))}}}
  else if(c.t==='sfx'){await react(c.sfx)}
  else if(c.t==='save'){save()}
  else if(c.t==='fx'){if(c.fx==='shake'){St.fx.shake=.9;St.gasp()}else if(c.fx==='rant')D.rage=1;else if(c.fx==='haze'){St.fx.haze=1;for(const a of St.actors)a.emo='high'}}

@@ -97,6 +97,15 @@ The couch is The Watcher from GODMODE.EXE: the unseen intelligence everyone in t
 - **Booth cut-ins** land in the middle of scenes every ten lines or so.
 - **Three more premises**: a town civil war over nothing, a diet drug made of lake monster spit, and Consequence-Free Friday (a day with no H.R.).
 
+## Things they physically do (Nov 28)
+
+`src/acts.js` and the action code in `src/stage.js`. A script line `!do who kind [target]` plays an action: an arm pose, a prop in the hand, and what it throws off.
+
+- **The sesh**: somebody lights the torch, heats the nail, rips it (rig to the mouth, bubbles, then a cloud that fogs the room), coughs, and sends the rig across to the next person, who does the same. Who starts and who it goes to changes every time.
+- **On the job**: plunging (water comes back), a wrench (sparks, and usually the wrong pipe), the drain snake, the hydro jet, a burst pipe in Gary's face, the mop, a photo for the group chat. Two of these land in every job scene.
+- **Anywhere**: slaps, thrown drinks and chairs, things handed over, drinking, pointing, gagging, coughing. Stage directions that already say these things ("slaps", "throws a drink", "rips it", "chugs") trigger the animation automatically, so the older scripts got them for free.
+- **Holding things**: when a scene starts, people pick up something that fits the place or themselves: a beer at the bar, a slushie at the gas station, June's clipboard, Volt's phone, Brick's wrench.
+
 ## The improv engine (Nov 28)
 
 `src/improv.js`. This is the part that makes the show talk to itself. A generated scene has no written script: each line is built when it is needed.
