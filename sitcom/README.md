@@ -15,6 +15,8 @@ Cold open, title, act one, a choice, the fallout, a sideline interview, "meanwhi
 
 - **Choices** rotate round the names entered on the menu. 1, 2, 3 to pick; 0 lets the algorithm write it; 25 seconds on the clock.
 - **Laugh / Boo** (L / B) any time. They move the ratings, and a boo gets answered by whoever is talking.
+- **Couch actions**: the teal buttons under the screen fire mid-scene and write new dialogue for whoever is on stage: keep it going, start a fight, make them make up, make it weird, somebody walks in, throw somebody out, somebody confesses, throw to the booth. Up to three can queue.
+- **Voices**: every character is given a different spoken voice from the ones the device has (`LE.VP` in `src/audio.js` says who should sound like what), with their own pitch and speed. If the device has no spoken voices, each character gets a synthesized cartoon voice instead. Tap anyone on the cast page to hear them.
 - **The booth** (Hal and Nigel) comments from the episode's numbers, the way Front Office's booth does from a game's.
 - **The script** is typed beside the stage as it is performed, and can be copied at the end.
 - **Seasons** save in the browser: relationships, town flags and "previously on" carry over.

@@ -8,6 +8,7 @@ for(let s=1;s<=N/8;s++){const S=LE.createSeason(s*7919);
  for(let e=0;e<8;e++){let E;try{E=LE.startEpisode(S);let ans,c,n=0,r=LE.rng(s*31+e);
    while((c=E.next(ans))){ans=undefined;n++;if(n>2000)throw new Error('runaway');
     if(c.t==='choice'){if(!c.options.length)throw new Error('empty choice');ans=r.chance(.15)?null:r.pick(c.options).k}
+    if((c.t==='line'||c.t==='slug')&&r.chance(.08))E.act(r.pick(Object.keys(LE.ACTIONS)));
     if(c.t==='line'){if(/[{}]|undefined|\[object/.test(c.text))throw new Error('bad text: '+c.text);speakers[c.who]=(speakers[c.who]||0)+1;if(r.chance(.03))E.audience(r.chance(.5)?'laugh':'boo')}
     if(c.t==='action'&&/[{}]|undefined/.test(c.text))throw new Error('bad action: '+c.text);
     if(c.t==='booth')for(const l of c.lines)if(/[{}]|undefined|NaN/.test(l.text))throw new Error('bad booth: '+l.text);

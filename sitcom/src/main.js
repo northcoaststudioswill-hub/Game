@@ -4,7 +4,7 @@
 const LE=globalThis.LE,St=LE.Stage,Au=LE.Audio,$=id=>document.getElementById(id);
 const KEY='mistakebay.v1';
 const D={S:null,E:null,players:[],turn:0,rating:'ma',speed:1,paused:false,skip:null,running:false,gen:0};
-function load(){try{const j=JSON.parse(localStorage.getItem(KEY)||'null');if(j){D.S=j.S||null;D.players=j.players||[];D.rating=j.rating||'ma';Au.voice=j.voice||'blip';Au.on=j.sound!==false}}catch(e){}}
+function load(){try{const j=JSON.parse(localStorage.getItem(KEY)||'null');if(j){D.S=j.S||null;D.players=j.players||[];D.rating=j.rating||'ma';Au.voice=j.voice&&j.voice!=='blip'?j.voice:'speech';Au.on=j.sound!==false}}catch(e){}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify({S:D.S,players:D.players,rating:D.rating,voice:Au.voice,sound:Au.on}))}catch(e){}}
 const txt=c=>D.rating==='14'?c.clean:c.text;
 const esc=s=>String(s).replace(/[&<>]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[m]));
@@ -25,22 +25,25 @@ async function perform(c){
  else if(c.t==='action'){St.hush();page('act',esc(c.text));cap('', c.text,'#b8b0c8',true);await wait(Math.max(1.6,c.text.split(' ').length*.26));await react(c.sfx)}
  else if(c.t==='line'){const t=txt(c);page('dl','<b style="color:'+c.col+'">'+esc(c.name.toUpperCase())+'</b>'+(c.paren?'<i>('+esc(c.paren)+')</i>':'')+'<span>'+esc(t)+'</span>');
   cap(c.name,t,c.col);St.speak(c.who);const words=t.split(' ').length,dur=Math.max(1.5,Math.min(7,1.1+words*.27));
-  const v=LE.CAST[c.who]||{};let spoke=false;if(Au.voice==='speech'){const p=Au.say(t,v,c.who);const w=wait(30);D.skip=()=>{Au.stopSay&&Au.stopSay()};spoke=await Promise.race([p,w.then(()=>false)]);D.skip&&0}
-  if(!spoke){blips(v.pitch||1,dur);if(D.rating==='14'&&c.swears)Au.bleep();await wait(dur)}
+  if(D.rating==='14'&&c.swears)Au.bleep();await voice(t,LE.CAST[c.who]||{},c.who,dur);
   St.hush();await react(c.sfx)}
  else if(c.t==='booth'){St.hush();$('cap').hidden=true;const b=$('booth');b.hidden=false;b.className=c.kind==='reporter'?'rep':'';$('boothTag').textContent=c.kind==='reporter'?'SIDELINE':'THE BOOTH';
   for(const l of c.lines){page('vo','<b>'+esc(l.name.toUpperCase())+' (V.O.)</b><span>'+esc(l.text)+'</span>');$('boothName').textContent=l.name;$('boothName').style.color=l.col;$('boothText').textContent=l.text;
-   if(l.id)St.speak(l.id);let spoke=false;if(Au.voice==='speech'){D.skip=()=>{Au.stopSay&&Au.stopSay()};spoke=await Au.say(l.text,l.v,l.name)}
-   if(!spoke){const d=Math.max(1.6,1+l.text.split(' ').length*.25);blips(l.v.pitch||1,d);await wait(d)}St.hush()}
+   if(l.id)St.speak(l.id);await voice(l.text,l.v,l.id||l.name,Math.max(1.6,1+l.text.split(' ').length*.25));St.hush()}
   b.hidden=true}
  else if(c.t==='card'){St.hush();$('cap').hidden=true;const k=$('card');k.className='card '+c.kind;$('cardTitle').textContent=c.title;$('cardSub').textContent=c.sub||'';k.hidden=false;
   if(c.kind==='open')Au.theme();else Au.sting();if(c.kind==='title'||c.kind==='prev'||c.kind==='guest')page('note',esc(c.title)+(c.sub?' - '+esc(c.sub):''));
   await wait(c.kind==='open'?3:c.kind==='prev'?4:2.4,true);k.hidden=true}
+ else if(c.t==='couch'){St.hush();page('note','THE COUCH: '+esc(c.text));Au.stab();St.react('!');const k=$('card');k.className='card act couch';$('cardTitle').textContent=c.text;$('cardSub').textContent='the couch interrupts';k.hidden=false;await wait(1.1,true);k.hidden=true}
+ else if(c.t==='sfx'){await react(c.sfx)}
  else if(c.t==='choice'){return await choice(c)}
  else if(c.t==='picked'){page('note',"WRITERS' ROOM: "+esc(c.text)+(c.auto?' (the algorithm picked)':''));await wait(.5)}
  else if(c.t==='credits'){credits(c)}}
 function cap(name,text,col,act){const el=$('cap');el.hidden=false;el.className=act?'act':'';$('capName').textContent=name;$('capName').style.background=col;$('capName').hidden=!name;$('capText').textContent=text}
-function blips(p,dur){const my=D.gen,n=Math.floor(dur*9/ D.speed);let i=0;(function f(){if(my!==D.gen||i++>=n||!St.speaker)return;if(!D.paused&&Au.voice==='blip')Au.blip(p);setTimeout(f,95)})()}
+/* one line out loud: the character's spoken voice if the device has one, otherwise their cartoon voice */
+async function voice(text,v,key,dur){if(/^\s*\(/.test(text)&&/\)\s*$/.test(text)){await wait(dur);return}
+ if(Au.voice==='speech'&&!Au.broken){Au.rate=D.speed>1?1.25:1;const p=Au.say(text,v,key);D.skip=()=>Au.hush();if(await p)return;D.skip=null}
+ if(Au.voice!=='off')Au.toon(text,v,key,dur/D.speed);const w=wait(dur);const sk=D.skip;D.skip=()=>{Au.hush();sk&&sk()};await w}
 async function react(sfx){if(!sfx)return;if(sfx==='laugh'){Au.laugh(false);St.react('!');await wait(.7)}else if(sfx==='biglaugh'){Au.laugh(true);St.react('!');await wait(1.3)}else if(sfx==='gasp'){Au.gasp();St.react('?');await wait(.7)}else if(sfx==='aww'){Au.aww();St.react('♥');await wait(1)}}
 
 /* ---------- the couch decides ---------- */
@@ -64,25 +67,27 @@ function credits(c){St.hush();$('cap').hidden=true;$('crTitle').textContent='"'+
  $('crChoices').innerHTML=c.choices.map(x=>'<li>'+esc(x.t)+(x.auto?' <i>(algorithm)</i>':'')+'</li>').join('');$('crTease').textContent=c.teaser;show('credits');Au.theme()}
 function show(id){for(const s of['menu','show','credits','castPage'])$(s).hidden=s!==id;if(id==='menu')menu()}
 function menu(){$('btnContinue').hidden=!(D.S&&D.S.ep>0);if(D.S&&D.S.ep>0)$('btnContinue').textContent='Continue season: episode '+(D.S.ep+1);
- $('players').value=D.players.join(', ');seg('rating',D.rating);seg('voice',Au.voice)}
+ $('players').value=D.players.join(', ');seg('rating',D.rating);seg('voice',Au.voice);$('voiceNote').textContent=Au.ctx?Au.status():''}
 function seg(name,val){document.querySelectorAll('[data-'+name+']').forEach(b=>b.classList.toggle('on',b.dataset[name]===val))}
 function readPlayers(){D.players=$('players').value.split(/[,\n]/).map(s=>s.trim()).filter(Boolean).slice(0,8)}
-function castPage(){const wrap=$('castGrid');if(!wrap.children.length){const add=(id,c)=>{const d=document.createElement('div');d.className='cc';d.appendChild(St.portrait(id,96));d.insertAdjacentHTML('beforeend','<div><b>'+esc(c.name)+'</b><small>'+esc(c.tag)+'</small>'+(c.world?'<i>from '+esc(c.world)+'</i>':'')+'</div>');wrap.appendChild(d)};
+function castPage(){const wrap=$('castGrid');if(!wrap.children.length){const add=(id,c)=>{const d=document.createElement('div');d.className='cc';d.tabIndex=0;d.setAttribute('role','button');d.onclick=()=>{Au.init();Au.hush();const l=c.hi[0];if(Au.voice==='speech'&&!Au.broken)Au.say(l,c,id).then(ok=>{if(!ok)Au.toon(l,c,id,3)});else Au.toon(l,c,id,3);$('castSay').textContent=c.name+': '+l};d.appendChild(St.portrait(id,96));d.insertAdjacentHTML('beforeend','<div><b>'+esc(c.name)+'</b><small>'+esc(c.tag)+'</small>'+(c.world?'<i>from '+esc(c.world)+'</i>':'')+'</div>');wrap.appendChild(d)};
   for(const id of LE.CAST_IDS)add(id,LE.CAST[id]);for(const id of LE.GUEST_IDS)add(id,LE.CAST[id])}show('castPage')}
 
 function start(){load();St.init($('stage'));St.setScene('living',['june','zeke','beef','brick'],{});St.fade=0;
  let last=performance.now();(function frame(n){const dt=Math.min(.05,(n-last)/1000);last=n;if(!D.paused)St.tick(dt);St.draw();requestAnimationFrame(frame)})(last);
  const go=fresh=>{Au.init();readPlayers();if(fresh||!D.S)D.S=LE.createSeason((Date.now()^(Math.random()*1e9))>>>0);D.turn=0;save();runEpisode()};
  $('btnNew').onclick=()=>go(true);$('btnContinue').onclick=()=>go(false);$('btnCast').onclick=castPage;$('btnCastBack').onclick=()=>show('menu');
- $('btnNext').onclick=()=>{Au.init();runEpisode()};$('btnMenu').onclick=()=>{D.gen++;show('menu')};$('btnQuit').onclick=()=>{D.gen++;Au.stopSay&&Au.stopSay();D.paused=false;show('menu')};
+ $('btnNext').onclick=()=>{Au.init();runEpisode()};$('btnMenu').onclick=()=>{D.gen++;show('menu')};$('btnQuit').onclick=()=>{D.gen++;Au.hush();D.paused=false;show('menu')};
  $('btnCopy').onclick=()=>{const t=D.E.scriptText();const ok=()=>{$('btnCopy').textContent='Copied'};const fb=()=>{const ta=$('copyBox');ta.hidden=false;ta.value=t;ta.select()};try{navigator.clipboard.writeText(t).then(ok,fb)}catch(e){fb()}};
  document.querySelectorAll('[data-rating]').forEach(b=>b.onclick=()=>{D.rating=b.dataset.rating;seg('rating',D.rating);save()});
- document.querySelectorAll('[data-voice]').forEach(b=>b.onclick=()=>{Au.voice=b.dataset.voice;seg('voice',Au.voice);save()});
+ document.querySelectorAll('[data-voice]').forEach(b=>b.onclick=()=>{Au.init();Au.voice=b.dataset.voice;Au.broken=false;Au.fails=0;seg('voice',Au.voice);$('voiceNote').textContent=Au.status();save()});
+ $('btnTest').onclick=async()=>{Au.init();Au.hush();Au.theme();await new Promise(r=>setTimeout(r,2300));for(const id of['brick','june','cache']){const c=LE.CAST[id],l=c.hi[0];$('voiceNote').textContent=c.name+': '+l;const ok=await Au.say(l,c,id);if(!ok){Au.toon(l,c,id,2.5);await new Promise(r=>setTimeout(r,2600))}}$('voiceNote').textContent=Au.status()};
+ const acts=$('acts');for(const k in LE.ACTIONS){const b=document.createElement('button');b.id='act_'+k;b.textContent=LE.ACTIONS[k].t;b.onclick=()=>{if(!D.E||!D.running)return;if(D.E.act(k)){b.classList.add('fired');setTimeout(()=>b.classList.remove('fired'),1200);Au.pick()}};acts.appendChild(b)}
  const aud=k=>{if(!D.E||!D.running)return;D.E.audience(k);if(k==='laugh'){Au.laugh(false);St.react('!')}else{Au.boo();St.react('?')}};
  $('btnLaugh').onclick=()=>aud('laugh');$('btnBoo').onclick=()=>aud('boo');
- $('btnPause').onclick=()=>{D.paused=!D.paused;$('btnPause').textContent=D.paused?'Play':'Pause';if(D.paused&&Au.stopSay)Au.stopSay()};
+ $('btnPause').onclick=()=>{D.paused=!D.paused;$('btnPause').textContent=D.paused?'Play':'Pause';if(D.paused)Au.hush()};
  $('btnSpeed').onclick=()=>{D.speed=D.speed===1?1.5:D.speed===1.5?2.5:1;$('btnSpeed').textContent='Speed '+D.speed+'x'};
- $('btnSound').onclick=()=>{Au.on=!Au.on;$('btnSound').textContent=Au.on?'Sound on':'Sound off';if(!Au.on&&Au.stopSay)Au.stopSay();save()};
+ $('btnSound').onclick=()=>{Au.on=!Au.on;$('btnSound').textContent=Au.on?'Sound on':'Sound off';if(!Au.on)Au.hush();else Au.init();save()};
  $('stageWrap').addEventListener('click',e=>{if(e.target.closest('button'))return;if(D.skip)D.skip()});
  document.addEventListener('keydown',e=>{if($('show').hidden||e.target.tagName==='INPUT')return;if(e.key===' '){e.preventDefault();if(D.skip)D.skip()}else if(e.key==='l'||e.key==='L')aud('laugh');else if(e.key==='b'||e.key==='B')aud('boo');else if(e.key==='p'||e.key==='P')$('btnPause').click()});
  show('menu')}

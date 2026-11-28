@@ -774,6 +774,27 @@ LE.TWISTS=[
  {k:'live',t:"IT'S ALL BEING LIVESTREAMED. The chat is brutal.",m:{filth:1,chaos:1},do:["*A small red light blinks in the corner. It has been blinking the entire time.","foil: Are we... live?","lead: How many people are watching?","foil: Nine thousand. The top comment says 'the short one is mid'.","lead: I'm not the short one. ^","foil: The second comment clarifies. ^^"]}
 ];
 
+/* ---------- couch actions: fired mid-scene, they write new beats for whoever is on stage ----------
+   Lines here are neutral ({T} = the other person); the speaker's own burn / panic / aside pools do the rest. */
+LE.ACTIONS={
+ more:{t:'KEEP IT GOING'},
+ fight:{t:'START A FIGHT',
+  up:["Say that again. Slower. Into the good ear.","Outside. Right now. As soon as I finish this drink.","I have waited four years to not let that go.","Oh, we're doing this? I stretched this morning. By accident. But I stretched.","Take that back or I'm telling everyone about the lake."],
+  back:["You couldn't fight a parking ticket, {T}.","I will fold you like a lawn chair, {T}.","Bring a friend, {T}. Bring two. I'll wait.","{T}, I've been in three fights, and I lost all of them to people better than you.","Swing, {T}. I dare you. I have insurance and nothing to live for."],
+  ref:["Can everyone not, for one scene?","I'm filming this.","Ten bucks on the short one.","Should I get the hose? I'm getting the hose.","This is the best thing that's happened here since the fire."]},
+ makeup:{t:'MAKE THEM MAKE UP',
+  nice:["{T}. I don't say this enough. You're my favorite mistake.","Come here, {T}. Bring it in. Not that far in.","{T}, if I had to be stuck under a Dome with anybody, you'd be in my top nine.","{T}, I'd take a bullet for you. A small one. In the leg.","I told my therapist about you, {T}. She raised her rates."],
+  back:["...Are you dying?","Don't make it weird, {T}.","I'm telling everyone you said that.","Is this a trap? It feels like a trap. I love you too.","That's the nicest thing anyone's said to me. That's so sad."],
+  act:["{A} and {B} hug. It lasts one second too long.","{A} pats {B} on the head, like a horse.","{A} and {B} attempt a handshake, a fist bump and a hug at the same time. Nobody wins."]},
+ weird:{t:'MAKE IT WEIRD',act:["A goose walks through the scene. Nobody mentions it.","The lights flicker. Everyone's shadow is doing something slightly different.","Somewhere under the hill, the Data Center hums the first four notes of a song. Everyone knows it. Nobody can name it.","A sprout scurries across the floor carrying a single french fry, like a king's ransom.","The Dome hiccups. For one second it is noon. Then it isn't.","Everyone suddenly notices there has been a ham in the room this entire time.","A phone rings. Nobody here owns that ringtone. It stops when someone looks at it."]},
+ walkin:{t:'SOMEBODY WALKS IN'},
+ kick:{t:'THROW SOMEBODY OUT',out:["{T}. Out. The scene's too crowded and you're the least load-bearing.","{T}, the couch wants you gone. I don't make the rules. I just enjoy them.","Hey, {T}? There's a thing. Outside. For you. It's the outside.","{T}, read the room. Then leave it."]},
+ confess:{t:'SOMEBODY CONFESSES',
+  say:["Since we're all here: I've been using your toothbrush. For the dog.","I should say something. I'm the one who told the Mayor.","Okay. Full disclosure. I have never read a single thing I've signed. Including the marriage license.","I have a second family. They're also disappointed.","I can't keep it in. I clogged the toilet at City Hall. In 2021. It's still clogged. They built around it.","I've been pretending to know everyone's name. For years. I've been saying 'buddy' and praying.","The lake monster and I had a thing. It was brief. It was wet. I'm not sorry."],
+  after:["Anyway.","I feel so much lighter. You all look heavier.","We don't have to talk about it. Ever. Please.","So that's me. Who's next? No one? Cool. Cool cool cool."]},
+ booth:{t:'THROW TO THE BOOTH'}
+};
+
 /* ---------- reviews for the credits, picked by the episode's strongest meter ---------- */
 LE.REVIEWS={chaos:["'I don't know what happened, and neither did they.' - The Mistake Bay Bugle","'A triumph of bad decisions.' - Channel Six","'Unwatchable. I watched it twice.' - A goose"],
  heart:["'I cried. I'm told that's a violation.' - HOA Monthly","'Disgustingly sweet.' - The booth","'Somebody hugged. I'm calling my mother.' - The Bugle"],
