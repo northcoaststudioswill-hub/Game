@@ -268,6 +268,12 @@ Once a venture is open it comes back most weeks until it ends, so an arc runs ab
 
 Mort and Brick at the corner table of The Gutter with a list. They go through three names (anyone in town, the baby, the Dome, Sav, or the couch itself), each hating them in his own voice, and agree on every one. Then Brick calls Mort a J, and that is the one thing they will never agree on. Four endings, including the one where each admits Zeke is on his list "on the back, in pencil". It nudges their relationship up each time.
 
+## Two specials (Nov 28)
+
+- **THE DEPARTMENT OF EXPLAINING.** Zeke, deep in it: a basement, nine screens, a binder labelled EXPLAINING, four hundred replies. People bring him the Dome, the hearing, the weekly elections, the cigars, the Wendy's parking lot; he has a talking point for each ("Every town has the right to a lid"). Brick tells him he is deep in the hasbara. Then he slips, hears himself, and takes it back. The joke is the spin: what gets satirized is a messaging operation and the man running it.
+- **A VERY MISTAKE BAY HANUKKAH.** Everybody comes to June and Zeke's. Gifts at the door, the latke argument (applesauce or sour cream; Mort settles it: both), Brick running a book on the dreidel with chocolate coins, Saphhy in the good mood, sometimes Sav through the ceiling with his mother's kugel, and the candles. Mort was there the first time and told them the oil would not last the night; it is the only time he has been wrong about how long something would take. The network's "holiday special" order now commissions this.
+- Both run without interruptions, and Brick's J habit is switched off inside them.
+
 ## Character layers
 
 Each regular is now several codex characters folded into one, so they have more to draw on. `src/layers.js` holds the added lines.

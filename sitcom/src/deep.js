@@ -28,7 +28,7 @@ add('brick>zeke',[["Zeke. You J. C'mere, bro.","What does that MEAN?"],["Bro, th
 add('brick>mort',[["Morty, you J. Tell me how the game ends, bro.","You lose. You always lose. It's the only restful thing about you."],["Bro, that's a J prophecy if I ever heard one.","It isn't a prophecy. It's a receipt."],["What's up, wizard J?","I am not a wizard. I am a creditor."]]);
 add('brick>glenn',[["Mayor J! Bro! Big fan of the lid!","It's a DOME. And it's 'Your Honor J'. No. Wait."],["Bro, only a J has an election every week.","It's called a mandate!"],["You J'd the whole town with that speech, bro.","Thank you. ...Is that good?"]]);
 /* a third of the time he works it into whatever he was already saying */
-{const old=LE.ALWAYS.brick;LE.ALWAYS.brick=(s,R)=>{if(s[0]!=='('&&!/\bJ\b/.test(s)&&R.chance(.34))s=s.replace(/(^|[.!?] )(Zeke|Mort|Glenn)([,.!])/,(m,a,n,p)=>a+n+', you J'+p);return old(s,R)}}
+{const old=LE.ALWAYS.brick;LE.ALWAYS.brick=(s,R)=>{if(!LE.noJ&&s[0]!=='('&&!/\bJ\b/.test(s)&&R.chance(.34))s=s.replace(/(^|[.!?] )(Zeke|Mort|Glenn)([,.!])/,(m,a,n,p)=>a+n+', you J'+p);return old(s,R)}}
 
 /* ---------------- 2. Brick ---------------- */
 push('brick','brag',["I supervise, bro. It's like working, but with my arms crossed.","Somebody's gotta stand there and say 'little to the left', bro. That's a skill. I'm certified. By me.","Bro, I don't lift. I supervise the lifting. Different muscle. It's in the neck.","Respect my authority, bro. I had it laminated.","I'm not saying I'm always right, bro. I'm saying I've never been proven wrong by anybody I listened to.","Bro, I'm not fat. I'm load-bearing.","I delegate, bro. Up, down, sideways. One time I delegated a nap."]);
