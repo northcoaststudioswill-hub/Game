@@ -395,6 +395,33 @@ body.dev-pad #menu .padhint,body.dev-keys #menu .padhint{display:block}
 .ledger .up i{color:var(--red)}
 #rotate{background:var(--glass);color:var(--paper);border:1px solid var(--rule);box-shadow:none;font:600 12px var(--ui);font-style:normal;letter-spacing:.14em}
 #menu .padhint{font-family:var(--ui);letter-spacing:.16em}
+
+/* ---------- Part Two: the fade between areas, the notebook, the area map ---------- */
+#fade{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .35s;z-index:40}
+#fade.on{opacity:1}
+.card.nb{max-width:min(96vw,820px);text-align:left;padding:12px 18px 14px}
+.nb .tabs{display:flex;gap:8px;justify-content:center;margin:0 0 8px}
+.nb .tabs .mbtn{margin:0;min-width:0;padding:5px 16px}
+.nb .tabs .mbtn.on{background:var(--ink);color:var(--paper)}
+.nb .cols{display:grid;grid-template-columns:1fr 1fr;gap:6px 22px;max-height:62vh;overflow:auto}
+.nb .job{border-top:1px solid rgba(7,8,10,.35);padding:6px 0 4px}
+.nb .job h4{margin:0;font:600 clamp(11px,3vh,14px) var(--ui);letter-spacing:.18em}
+.nb .job.main h4{color:#7a1a14}
+.nb .job.later{opacity:.55}
+.nb .job small{display:block;font:italic 400 clamp(10px,2.6vh,13px) var(--sfx);opacity:.75;margin-bottom:3px}
+.nb .job li{list-style:none;margin:2px 0;font:400 clamp(10px,2.8vh,14px)/1.3 var(--hand)}
+.nb .job li.done{text-decoration:line-through;opacity:.5}
+.nb .job li.now{font-weight:700}
+.nb .job li.now::before{content:"\25B8 ";color:#7a1a14}
+.nb .job ul{margin:0;padding:0}
+.nb .clue{border-top:1px solid rgba(7,8,10,.35);padding:6px 0}
+.nb .clue b{display:block;font:600 clamp(10px,2.8vh,13px) var(--ui);letter-spacing:.14em}
+.nb .clue span{font:400 clamp(10px,2.8vh,14px)/1.3 var(--sfx)}
+.nb .clue.no b{opacity:.35}
+.nb .foot{text-align:center;margin-top:8px}
+@media (orientation:portrait){.nb .cols{grid-template-columns:1fr}}
+.card.amap{max-width:min(96vw,860px)}
+.card.amap canvas{width:min(88vw,800px);max-height:62vh;object-fit:contain;height:auto;border:1px solid var(--ink);display:block;margin:4px auto}
 </style>
 </head>
 <body>
@@ -403,6 +430,7 @@ body.dev-pad #menu .padhint,body.dev-keys #menu .padhint{display:block}
   <div id="tone"></div>
   <canvas id="lines"></canvas>
   <div id="flash"></div>
+  <div id="fade"></div>
   <div id="bars"><i></i><i></i></div>
   <div id="hud" class="off">
     <div id="goal" class="hide"><i></i><b></b></div>
@@ -453,7 +481,7 @@ body.dev-pad #menu .padhint,body.dev-keys #menu .padhint{display:block}
 <script>
 'use strict';
 /* SECOND CHANCE - core: namespace, maths, tunables. */
-const SC = window.SC = { V: '0.10.0' };
+const SC = window.SC = { V: '0.11.0' };
 
 SC.clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 SC.lerp = (a, b, t) => a + (b - a) * t;
@@ -627,7 +655,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     return m;
   };
   /* lamps: anything in the level that throws light. The eight nearest the action are handed to the shader each frame. */
-  G.lamps = [];
+  G.lamps = []; G.lampScale = 1;
   G.addLamp = function (x, y, z, color, power, radius, flicker) { const l = { p: new THREE.Vector3(x, y, z), c: new THREE.Color(color), k: power === undefined ? 1 : power, r: radius || 9, on: true, f: flicker || 0, d: 0 }; G.lamps.push(l); return l; };
   const _lp = new THREE.Vector3(), _near = [];
   function updateLamps(focus) {
@@ -639,7 +667,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
       const l = _near[i], P = G.uLampP.value[i], C = G.uLampC.value[i];
       if (!l) { P.set(0, -999, 0, 1); C.set(0, 0, 0); continue; }
       _lp.copy(l.p).applyMatrix4(cam.matrixWorldInverse); P.set(_lp.x, _lp.y, _lp.z, l.r);
-      const k = l.k * (l.f ? 1 - l.f * (0.5 + 0.5 * Math.sin(t * 13 + l.p.x) * Math.sin(t * 7.3 + l.p.z)) : 1) * Math.min(1, Math.max(0, (26 - l.d) / 6));
+      const k = G.lampScale * l.k * (l.f ? 1 - l.f * (0.5 + 0.5 * Math.sin(t * 13 + l.p.x) * Math.sin(t * 7.3 + l.p.z)) : 1) * Math.min(1, Math.max(0, (26 - l.d) / 6));
       C.set(l.c.r * k, l.c.g * k, l.c.b * k);
     }
   }
@@ -1004,12 +1032,14 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     dome.position.y = 108; dome.renderOrder = -10; sky.add(dome); G.dome = dome;
     // the moon, somewhere behind all that
     const spr = (size, col, op, x, y, z, order) => { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: TEX.glow, color: col, transparent: true, opacity: op, depthWrite: false, fog: false, blending: THREE.AdditiveBlending })); m.scale.set(size, size, 1); m.position.set(x, y, z); m.renderOrder = order || -9; sky.add(m); return m; };
-    spr(150, 0x8a9ab0, 0.3, -150, 124, -210); spr(34, 0xdfe6f0, 0.5, -150, 124, -210);
+    G.moon = [spr(150, 0x8a9ab0, 0.3, -150, 124, -210), spr(34, 0xdfe6f0, 0.5, -150, 124, -210)];
     // three ranks of city
     const ring = (tex, R, H, y, rep, order, off) => { const t = tex; t.repeat.set(rep, 1); t.offset.x = off || 0; const m = new THREE.Mesh(new THREE.CylinderGeometry(R, R, H, 56, 1, true), new THREE.MeshBasicMaterial({ map: t, side: THREE.BackSide, transparent: true, fog: false, depthWrite: false })); m.position.y = y + H / 2; m.renderOrder = order; sky.add(m); return m; };
-    ring(strip(31, { w: [40, 120], h: [0.3, 0.98], body: '#232b36', cell: [5, 6], p: 0.07, lit: 0.42, haze: 'rgba(60,68,78,0.9)' }), 300, 200, -14, 3, -8, 0.13);
-    ring(strip(57, { w: [34, 100], h: [0.25, 0.9], body: '#141a22', cell: [6, 8], p: 0.14, lit: 0.75, haze: 'rgba(40,46,54,0.8)' }), 245, 150, -12, 3, -7, 0.4);
-    ring(strip(83, { w: [30, 90], h: [0.2, 0.82], body: '#07090c', cell: [9, 11], p: 0.19, lit: 1.0, haze: 'rgba(18,21,26,0.7)' }), 190, 96, -9, 4, -6, 0);
+    G.rings = [];
+    G.rings.push(ring(strip(31, { w: [40, 120], h: [0.3, 0.98], body: '#232b36', cell: [5, 6], p: 0.07, lit: 0.42, haze: 'rgba(60,68,78,0.9)' }), 300, 200, -14, 3, -8, 0.13));
+    G.rings.push(ring(strip(57, { w: [34, 100], h: [0.25, 0.9], body: '#141a22', cell: [6, 8], p: 0.14, lit: 0.75, haze: 'rgba(40,46,54,0.8)' }), 245, 150, -12, 3, -7, 0.4));
+    G.rings.push(ring(strip(83, { w: [30, 90], h: [0.2, 0.82], body: '#07090c', cell: [9, 11], p: 0.19, lit: 1.0, haze: 'rgba(18,21,26,0.7)' }), 190, 96, -9, 4, -6, 0));
+    G.domeNight = ct;
     // the bridge, east over the river: two towers, the cables, a string of lamps along the deck
     const bt = canvasTex(1024, 256, (g, w, h) => {
       g.clearRect(0, 0, w, h); g.strokeStyle = g.fillStyle = '#1a2029'; const deck = h * 0.7;
@@ -1085,12 +1115,38 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     s.m.instanceMatrix.needsUpdate = true; s.m.instanceColor.needsUpdate = true;
   }
   G.boltT = 0; G.boltNext = 30;
+  /* the time of day. Night is the game; dawn is a grey morning after rain, with the city lights going out. */
+  G.tod = { id: 'night', bg: [0.02, 0.027, 0.04], amb: 1, bolts: true };
+  G.setTime = function (id) {
+    const night = id !== 'dawn', s = G.scene; G.boltK = undefined; G.boltT = 0;
+    G.tod = night ? { id: 'night', bg: [0.02, 0.027, 0.04], amb: 1, bolts: true } : { id: 'dawn', bg: [0.36, 0.38, 0.41], amb: 2.2, bolts: false };
+    s.background.setRGB(G.tod.bg[0], G.tod.bg[1], G.tod.bg[2]);
+    s.fog.color.set(night ? 0x0b0f15 : 0x6c7580); s.fog.density = night ? 0.0135 : 0.0095;
+    G.amb.color.setRGB(night ? 0.125 : 0.2, night ? 0.14 : 0.21, night ? 0.185 : 0.24); G.amb.intensity = Math.PI * G.tod.amb;
+    if (night) { G.uKey.value.set(0.5, 0.56, 0.72); G.sunDir.set(0.553, 0.754, 0.352).normalize(); G.sun.intensity = Math.PI; }
+    else { G.uKey.value.set(1.0, 0.8, 0.64); G.sunDir.set(0.86, 0.32, 0.4).normalize(); G.sun.intensity = Math.PI * 1.15; }
+    G.sun.color.setRGB(G.uKey.value.x, G.uKey.value.y, G.uKey.value.z);
+    G.lampScale = night ? 1 : 0.22;
+    if (!G.domeDawn) G.domeDawn = canvasTex(1024, 256, (g, w, h) => {
+      const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#3b434d'); gr.addColorStop(0.45, '#5f6873'); gr.addColorStop(0.72, '#8d8f93'); gr.addColorStop(0.86, '#b7a596'); gr.addColorStop(1, '#c9ab92');
+      g.fillStyle = gr; g.fillRect(0, 0, w, h); const rnd = SC.seeded(211);
+      for (let i = 0; i < 90; i++) { const x = rnd() * w, y = h * (0.15 + rnd() * 0.6), rx = 60 + rnd() * 200, ry = 8 + rnd() * 18, a = 0.08 + rnd() * 0.12;
+        [x, x - w, x + w].forEach(xx => { g.save(); g.translate(xx, y); g.scale(1, ry / rx); const r = g.createRadialGradient(0, 0, 0, 0, 0, rx); r.addColorStop(0, rnd() < 0.5 ? 'rgba(210,205,200,' + a + ')' : 'rgba(40,46,54,' + a + ')'); r.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = r; g.fillRect(-rx, -rx, rx * 2, rx * 2); g.restore(); }); }
+    }, true);
+    if (G.dome) { G.dome.material.map = night ? G.domeNight : G.domeDawn; G.dome.material.map.repeat.set(2, 1); G.dome.material.needsUpdate = true; }
+    (G.rings || []).forEach((r, i) => r.material.color.setScalar(night ? 1 : [2.6, 2.3, 2.0][i]));
+    (G.moon || []).forEach(m => { m.visible = night; });
+    (G.beams || []).forEach(m => { m.visible = night; });
+    if (G.train) G.train.m.material.color.setScalar(night ? 1 : 0.5);
+    if (rain) rain.m.material.opacity = night ? 0.3 : 0.16;
+    G.post.sat = night ? 0.2 : 0.3;
+  };
   G.lightning = function () { G.boltT = 0.55; SC.after ? SC.after(0.5, () => SC.audio.sfx('thunder')) : SC.audio.sfx('thunder'); };
   function updateBolt(rdt) {
-    if (SC.state === 'play' && rdt > 0) { G.boltNext -= rdt; if (G.boltNext <= 0) { G.boltNext = SC.rand(40, 85); G.lightning(); } }
+    if (SC.state === 'play' && rdt > 0 && G.tod.bolts) { G.boltNext -= rdt; if (G.boltNext <= 0) { G.boltNext = SC.rand(40, 85); G.lightning(); } }
     let k = 0;
     if (G.boltT > 0) { G.boltT -= rdt; const t = G.boltT; k = t > 0.47 ? 1 : t > 0.4 ? 0.15 : t > 0.3 ? 0.85 : Math.max(0, t / 0.3) * 0.5; }
-    if (k !== G.boltK) { G.boltK = k; G.amb.intensity = Math.PI * (1 + 1.5 * k); if (G.dome) G.dome.material.color.setScalar(1 + 1.6 * k); G.scene.background.setRGB(0.02 + 0.3 * k, 0.027 + 0.33 * k, 0.04 + 0.42 * k); }
+    if (k !== G.boltK) { G.boltK = k; const b = G.tod.bg; G.amb.intensity = Math.PI * G.tod.amb * (1 + 1.5 * k); if (G.dome) G.dome.material.color.setScalar(1 + 1.6 * k); G.scene.background.setRGB(b[0] + 0.3 * k, b[1] + 0.33 * k, b[2] + 0.42 * k); }
   }
 
   /* ---------- effects: pooled sprites and ground decals ---------- */
@@ -1293,6 +1349,21 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
 
   // the runner: a quick, light Hollow in a rust hood, hands empty but for a key
   SPECS.runner = Object.assign({}, SPECS.knifer, { weapon: null, h: 0.93, pal: Object.assign({}, SPECS.knifer.pal, { top: 0xb5613a, trim: 0x6a3418, wrap: 0xb5613a, shirt: 0x6a3418, tie: 0x6a3418, hair: 0x6a3418 }) });
+  /* Part Two: the people of Canal Street, and the chapel's men */
+  const civ = (base, o, pal) => Object.assign({}, SPECS[base], { civ: true }, o, { pal: Object.assign({}, SPECS[base].pal, pal) });
+  SPECS.usher = civ('clerk', { face: 'gen:d8c8b4:stern', h: 1.04, b: 1.06, hat: null, book: false, robe: true, weapon: 'lantern', civ: false },
+    { skin: 0xd8c8b4, top: 0x3a3a42, trim: 0x1c1c22, shirt: 0xe9e6da, tie: 0x1c1c22, pants: 0x2a2a30, wrap: 0x3a3a42, glove: 0x1c1c22 });
+  SPECS.cole = civ('otis', { face: 'gen:c48d68:stern', h: 1.06, robe: true, apron: false, bowtie: false }, { top: 0x3a3a42, trim: 0x1c1c22, shirt: 0xe9e6da, tie: 0x1c1c22, wrap: 0x3a3a42 });
+  SPECS.almoner = civ('clerk', { face: 'gen:e0d0bc:old', h: 1.0, hat: null, book: true, robe: true }, { skin: 0xd8c8b4, top: 0x15151f, trim: 0xe9e6da, shirt: 0xe9e6da, wrap: 0x15151f, hair: 0xc9cbd6 });
+  SPECS.tommy = civ('hero', { face: 'gen:e0ae88:young:3a2a1e', h: 0.97, b: 0.9, coat: false, scarf: false, glowHand: false }, { top: 0x6f6a5c, trim: 0x4a4638, shirt: 0xd9d2bf, tie: 0x4a4638, pants: 0x2f3038, streak: 0x3a2a1e, hair: 0x3a2a1e, glove: 0xe8b48a, wrap: 0x6f6a5c });
+  SPECS.rosa = civ('mags', { face: 'gen:d6a983:woman:b9b6ae', h: 0.88 }, { skin: 0xd6a983, top: 0x4a3f58, trim: 0x2e2638, hair: 0xb9b6ae, wrap: 0x4a3f58 });
+  SPECS.ida = civ('nell', { face: 'gen:dcae8a:glass:5a5650', h: 0.9, b: 0.98, hair: 'bun', headset: false }, { skin: 0xdcae8a, top: 0x5a4a3a, trim: 0x2e261e, hair: 0x5a5650, wrap: 0x5a4a3a, tie: 0x8a1f24 });
+  SPECS.vendor = civ('otis', { face: 'gen:c48d68:mous:2a2420', h: 1.0 }, { skin: 0xc48d68, top: 0xd9d2bf, trim: 0x3a3f4c, shirt: 0x3a3f4c, tie: 0x3a3f4c, hair: 0x2a2420 });
+  SPECS.hask = civ('otis', { face: 'gen:d09a74:beard:8d8a84', h: 1.02, b: 1.08, apron: false, bowtie: false }, { skin: 0xd09a74, top: 0x3c4a3a, trim: 0x232c22, shirt: 0xb9a57a, tie: 0x232c22, hair: 0x8d8a84, wrap: 0x3c4a3a });
+  // the crowd: six looks, mixed and matched
+  [['otis', 0x8a5a3c, 0x46505c, 0x2a2c33, 'gen:8a5a3c:mous:1a120c'], ['clerk', 0xd9c2a4, 0x5a4a3a, 0x23232e, 'gen:d9c2a4:old:c9c6bc'], ['hero', 0xe0ae88, 0x3a4250, 0x2a2420, 'gen:e0ae88:beard:2a2420'], ['mags', 0xcf9d78, 0x6a4a4a, 0x8d8a84, 'gen:cf9d78:woman:8d8a84'], ['ruth', 0x9a6a4c, 0x4a5a4a, 0x2a1e18, 'gen:9a6a4c:woman:2a1e18'], ['nell', 0xe8b48a, 0x3a3a52, 0x6a4a2a, 'gen:e8b48a:young:6a4a2a']]
+    .forEach((c, i) => { SPECS['civ' + i] = civ(c[0], { face: c[4], coat: c[0] !== 'mags' && c[0] !== 'ruth', scarf: false, glowHand: false, hat: i % 2 ? 'brim' : null, headset: false, book: false, apron: false, bowtie: false },
+      { skin: c[1], top: c[2], trim: 0x1c1e24, shirt: 0xb9b2a2, tie: 0x2a2c33, pants: 0x23242b, hair: c[3], streak: c[3], glove: c[1], wrap: c[2] }); });
   function tbox(w, h, d, top, bot, hs) {
     const g = new THREE.BoxGeometry(w, h, d, 1, hs || 1, 1), p = g.attributes.position;
     top = top === undefined ? 1 : top; bot = bot === undefined ? 1 : bot;
@@ -1314,7 +1385,36 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
       g.fillStyle = ink; g.fillRect(x - w - 4, y - h - 4, (w + 4) * 2, h * lid + 3);
     };
     const stroke = (pts, w, col) => { g.strokeStyle = col || ink; g.lineWidth = w; g.beginPath(); g.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) g.lineTo(pts[i], pts[i + 1]); g.stroke(); };
-    if (kind === 'hero') {
+    if (kind.slice(0, 4) === 'gen:') {
+      // the people of Part Two: one face, drawn to order. gen:<skin>:<look>[:<hair>]  looks: stern young old mous beard woman glass
+      const q = kind.split(':'), skin = '#' + q[1], st = q[2], hair = '#' + (q[3] || '2a2420'), shut = expr === 'shut' || expr === 'dead' || blink, woman = st === 'woman';
+      g.fillStyle = skin; g.fillRect(0, 0, S, S);
+      g.fillStyle = 'rgba(50,25,15,0.24)'; g.beginPath(); g.moveTo(0, 40); g.lineTo(28, 64); g.lineTo(26, 128); g.lineTo(0, 128); g.fill();
+      if (woman) { g.fillStyle = hair; g.beginPath(); g.moveTo(0, 0); g.lineTo(S, 0); g.lineTo(S, 36); g.quadraticCurveTo(92, 30, 60, 40); g.lineTo(0, 46); g.fill(); }
+      else if (st !== 'old' && st !== 'stern') { g.fillStyle = hair; g.fillRect(0, 0, S, st === 'young' ? 26 : 18); }
+      if (st === 'stern' || st === 'old') { g.fillStyle = 'rgba(30,15,10,0.22)'; [42, 86].forEach(x => { g.beginPath(); g.ellipse(x, 62, 17, 11, 0, 0, 7); g.fill(); }); g.fillRect(18, 74, 8, 30); g.fillRect(102, 74, 8, 30); }
+      const ew = st === 'young' || woman ? 10 : st === 'stern' ? 8 : 9, eh = st === 'young' || woman ? 6 : st === 'stern' ? 3.2 : 4.6, iris = st === 'stern' ? '#2a2420' : '#3b2a20';
+      [[42, -1], [86, 1]].forEach(a => {
+        if (shut) { stroke([a[0] - 10, 62, a[0] + 10, 62], 3); return; }
+        g.fillStyle = ink; g.beginPath(); g.ellipse(a[0], 61, ew + 2.5, eh + 2.5, 0, 0, 7); g.fill();
+        g.fillStyle = '#fff'; g.beginPath(); g.ellipse(a[0], 62, ew, eh, 0, 0, 7); g.fill();
+        g.fillStyle = iris; g.beginPath(); g.arc(a[0], 62, Math.min(eh + 0.5, 4.5), 0, 7); g.fill();
+        if (woman) stroke([a[0] + 10 * a[1], 56, a[0] + 15 * a[1], 52], 2.2);
+      });
+      const bc = st === 'old' ? '#d8d4ca' : st === 'woman' ? hair : ink, bw = st === 'stern' ? 7 : st === 'old' ? 4 : woman ? 3 : 5.5, ang = expr === 'angry' ? 6 : expr === 'hurt' ? -5 : st === 'stern' ? 3 : 0, lift = expr === 'shock' ? -5 : 0;
+      stroke([28, 47 + lift - ang * 0.3, 54, 50 + lift + ang], bw, bc); stroke([100, 47 + lift - ang * 0.3, 74, 50 + lift + ang], bw, bc);
+      stroke([64, 62, 60, 82, 67, 84], 2.6);
+      if (st === 'old') { stroke([24, 70, 30, 76], 1.6); stroke([104, 70, 98, 76], 1.6); stroke([40, 92, 36, 104], 1.6); stroke([88, 92, 92, 104], 1.6); stroke([30, 34, 98, 34], 1.4); stroke([36, 28, 92, 28], 1.2); }
+      if (st === 'mous') { g.fillStyle = hair; g.beginPath(); g.moveTo(42, 96); g.quadraticCurveTo(64, 86, 86, 96); g.quadraticCurveTo(88, 102, 78, 100); g.quadraticCurveTo(64, 94, 50, 100); g.quadraticCurveTo(40, 102, 42, 96); g.fill(); }
+      if (st === 'beard') { g.fillStyle = hair; g.globalAlpha = 0.85; g.beginPath(); g.moveTo(22, 80); g.quadraticCurveTo(30, 128, 64, 128); g.quadraticCurveTo(98, 128, 106, 80); g.lineTo(96, 84); g.quadraticCurveTo(64, 96, 32, 84); g.fill(); g.globalAlpha = 1; }
+      if (st === 'glass') { g.strokeStyle = ink; g.lineWidth = 3; [42, 86].forEach(x => { g.beginPath(); g.ellipse(x, 62, 15, 11, 0, 0, 7); g.stroke(); }); stroke([57, 60, 71, 60], 3); }
+      g.fillStyle = ink;
+      if (expr === 'smirk') stroke([50, 104, 64, 108, 80, 100], 3.6, woman ? '#8a3a3a' : ink);
+      else if (expr === 'shock') { g.beginPath(); g.ellipse(64, 106, 6, 8, 0, 0, 7); g.fill(); }
+      else if (expr === 'hurt' || expr === 'dead') stroke([50, 109, 64, 103, 78, 109], 3.6);
+      else if (expr === 'angry') stroke([48, 106, 80, 104], 4.5);
+      else stroke([52, 105, 76, 105], st === 'stern' ? 2.6 : 3.4, woman ? '#8a3a3a' : ink);
+    } else if (kind === 'hero') {
       g.fillStyle = '#e8b48a'; g.fillRect(0, 0, S, S);
       g.fillStyle = '#b97f5c'; g.beginPath(); g.moveTo(0, 40); g.lineTo(34, 62); g.lineTo(30, 96); g.lineTo(52, 128); g.lineTo(0, 128); g.fill();
       g.fillStyle = '#b97f5c'; g.fillRect(40, 106, 60, 22);
@@ -1683,7 +1783,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
       if (faceMat.map !== t) { const first = !faceMat.map; faceMat.map = t; if (first) faceMat.needsUpdate = true; }
     };
     model.face = function (expr) { if (model.expr === expr) return; model.expr = expr; showFace(); };
-    model.blinks = !!BLINKS[sp.face]; model.blink = false;
+    model.blinks = !!BLINKS[sp.face] || sp.face.slice(0, 4) === 'gen:'; model.blink = false;
     model.setBlink = function (on) { if (model.blink === on) return; model.blink = on; showFace(); };
     const hd = G.inked(headGeo(0.118, 0.142, 0.125), faceMat, 0.02);
     hd.position.set(0, 0.14, 0.012); bones.head.add(hd); model.head = hd;
@@ -2107,7 +2207,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     scene.add(new THREE.AmbientLight(new THREE.Color(0.27, 0.3, 0.5), Math.PI));
     const d = new THREE.DirectionalLight(new THREE.Color(0.8, 0.76, 0.56), Math.PI); d.position.set(2, 2.2, 3); scene.add(d);
     const m = SC.makeHumanoid(kind); if (glow) m.setGlow(glow[0], glow[1]); m.face(expr || 'neutral');
-    m.anim.apply(kind === 'clerk' ? P.clerk(0) : (['hero', 'ruth', 'mercy', 'nell', 'otis', 'josie', 'mags'].indexOf(kind) >= 0 ? P.idle(0) : P.lurk(1)), 999, 0.016);
+    m.anim.apply(kind === 'clerk' ? P.clerk(0) : (['hero', 'ruth', 'mercy', 'nell', 'otis', 'josie', 'mags'].indexOf(kind) >= 0 || SPECS[kind].civ ? P.idle(0) : P.lurk(1)), 999, 0.016);
     if (kind === 'ruth') m.setGhost(0x8fd8ff, 0.95);
     m.group.rotation.y = -0.35; scene.add(m.group);
     const hy = (kind === 'mercy' ? 1.74 : 1.62) * m.spec.h, cam = new THREE.PerspectiveCamera(kind === 'mercy' ? 27 : 24, 1, 0.1, 20);
@@ -2397,6 +2497,14 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     const fl = [];
     for (let i = 0; i < 3; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: G.tex.burst, color: i ? 0xff7a1f : 0xffe14a, transparent: true, depthWrite: false, fog: false })); s.position.set(x, 1.25 + i * 0.12, z); G.scene.add(s); fl.push(s); }
     W.dyn.push(t => fl.forEach((s, i) => { const k = 0.8 + 0.25 * Math.sin(t * (9 + i * 3) + i); s.scale.set(k * (1 - i * 0.2), k * 1.25 * (1 - i * 0.2), 1); s.material.rotation = Math.sin(t * 7 + i) * 0.3; }));
+  }
+
+  /* a ladder on a wall: (x, z) on the wall face, (nx, nz) the outward normal, climbing from y0 to top */
+  function ladder(id, x, z, nx, nz, y0, top, ex, ez) {
+    const tx = nz, tz = -nx, cx = x + nx * 0.07, cz = z + nz * 0.07, h = top - y0 + 1.1;
+    [-1, 1].forEach(sd => D('metal', cx + tx * 0.3 * sd, y0 + h / 2, cz + tz * 0.3 * sd, nx ? 0.08 : 0.08, h, nx ? 0.08 : 0.08, 0x23232e, { outline: 0.025 }));
+    for (let y = y0 + 0.35; y < top + 0.9; y += 0.38) D('flat', cx, y, cz, nx ? 0.06 : 0.62, 0.05, nx ? 0.62 : 0.06, 0x8d94ac, { outline: 0.015 });
+    W.ladders[id] = { id, x: x + nx * 0.42, z: z + nz * 0.42, nx, nz, y0, y1: top, ex, ez, yaw: Math.atan2(-nx, -nz) };
   }
 
   /* doors and gates that open: a mesh and a solid that switches off */
@@ -2729,13 +2837,6 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     B('metal', 63.8, 7.6, 64.8, 8.4, 0, 0.7, 0x3c5078, { outline: 0.04 }); D('flat', 64.3, 0.72, 8.0, 1.04, 0.06, 0.84, 0xffb52e, { outline: 0 });
 
     // ----- v0.2: ladders, the tenement roofs and the plank between them -----
-    /* a ladder on a wall: (x, z) on the wall face, (nx, nz) the outward normal, climbing from y0 to top */
-    function ladder(id, x, z, nx, nz, y0, top, ex, ez) {
-      const tx = nz, tz = -nx, cx = x + nx * 0.07, cz = z + nz * 0.07, h = top - y0 + 1.1;
-      [-1, 1].forEach(sd => D('metal', cx + tx * 0.3 * sd, y0 + h / 2, cz + tz * 0.3 * sd, nx ? 0.08 : 0.08, h, nx ? 0.08 : 0.08, 0x23232e, { outline: 0.025 }));
-      for (let y = y0 + 0.35; y < top + 0.9; y += 0.38) D('flat', cx, y, cz, nx ? 0.06 : 0.62, 0.05, nx ? 0.62 : 0.06, 0x8d94ac, { outline: 0.015 });
-      W.ladders[id] = { id, x: x + nx * 0.42, z: z + nz * 0.42, nx, nz, y0, y1: top, ex, ez, yaw: Math.atan2(-nx, -nz) };
-    }
     ladder('alleyW', -3.5, 37.8, 1, 0, 0, 11, -5.3, 37.8);
     ladder('alleyE', 3.5, 20.8, -1, 0, 0, 9, 5.3, 20.8);
     ladder('yard', 25.2, -0.35, 0, 1, 0, 5.2, 25.2, -1.7);
@@ -2875,7 +2976,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
   }
   W.lightBarrel = function (b, t) { if (b.alive && !b.fuse) { b.fuse = t || 0.45; SC.audio && SC.audio.sfx('fuse'); } };
   W.explode = function (b) {
-    if (!b.alive) return; b.alive = false; b.sol.on = false; G.scene.remove(b.m);
+    if (!b.alive) return; b.alive = false; b.sol.on = false; b.m.removeFromParent();
     const FX = G.fx, p = new THREE.Vector3(b.x, b.y + 0.6, b.z), R = 3.4;
     FX.ring(new THREE.Vector3(b.x, b.y, b.z), 0xff5a1f, 0.6, R, 0.5); FX.ring(new THREE.Vector3(b.x, b.y, b.z), 0xffe14a, 0.3, R * 0.7, 0.4);
     FX.burst(p, 0xff7a1f, 3.2); FX.burst(p, 0xffffff, 2); FX.puff(p, 6, 1.4, 0x3a3f5c);
@@ -2898,7 +2999,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     let m;
     if (o.kind === 'locket') { m = G.inked(new THREE.CylinderGeometry(0.2, 0.2, 0.06, 14), goldMat, 0.03); m.rotation.x = Math.PI / 2; const gem = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.08, 8), sealMat); m.add(gem); }
     else { m = G.inked(new THREE.BoxGeometry(0.46, 0.04, 0.32), noteMat, 0.03); const seal = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.06, 8), sealMat); seal.position.set(0.1, 0.03, 0.06); m.add(seal); }
-    const hold = new THREE.Group(); hold.add(m); hold.position.set(o.x, o.y + 0.75, o.z); G.scene.add(hold);
+    const hold = new THREE.Group(); hold.add(m); hold.position.set(o.x, o.y + 0.75, o.z); (W.areaRoot || G.scene).add(hold);
     const glint = new THREE.Sprite(new THREE.SpriteMaterial({ map: G.tex.burst, color: o.kind === 'locket' ? 0xffc23a : 0xffffff, transparent: true, depthWrite: false, fog: false }));
     glint.scale.set(0.9, 0.9, 1); hold.add(glint);
     const c = Object.assign({ hold, glint, t: Math.random() * 6 }, o); W.collect.push(c); return c;
@@ -2909,7 +3010,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     const it = Object.assign({ r: 2.1, on: true, y: 0, label: 'LOOK' }, o);
     if (it.marker) {
       const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: it.marker === 'clue' ? G.tex.mark : it.marker === 'climb' ? G.tex.up : G.tex.alert, transparent: true, depthWrite: false, fog: false }));
-      s.scale.set(0.9, 0.9, 1); s.position.set(it.x, it.y + (it.mh || 1.7), it.z); s.visible = false; G.scene.add(s); it.spr = s;
+      s.scale.set(0.9, 0.9, 1); s.position.set(it.x, it.y + (it.mh || 1.7), it.z); s.visible = false; (W.areaRoot || G.scene).add(s); it.spr = s;
     }
     W.interacts.push(it); return it;
   };
@@ -2952,13 +3053,13 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
   /* put the level back as it was at the start: doors shut, crates whole, nothing lying around */
   W.reset = function () {
     for (const k in W.doors) { const d = W.doors[k]; d.k = d.to = 0; d.sol.on = true; d.m.position.copy(d.from); }
-    if (W.sky) { W.sky.broken = false; W.sky.g.visible = true; W.sky.sol.on = true; } W.hallDark(false);
-    for (const c of W.crates) { if (!c.alive) { c.alive = true; c.sol.on = true; G.scene.add(c.m); } c.hp = 2; }
+    if (W.sky) { W.sky.broken = false; W.sky.g.visible = true; W.sky.sol.on = true; } if (W.hallLights.length) W.hallDark(false);
+    for (const c of W.crates) { if (!c.alive) { c.alive = true; c.sol.on = true; (W.areaRoot || G.scene).add(c.m); } c.hp = 2; }
     while (W.pickups.length) G.scene.remove(W.pickups.pop().o);
-    for (const b of W.barrels) { if (!b.alive) { b.alive = true; b.sol.on = true; G.scene.add(b.m); } b.fuse = 0; b.m.material.emissive.setScalar(0); }
+    for (const b of W.barrels) { if (!b.alive) { b.alive = true; b.sol.on = true; (W.areaRoot || G.scene).add(b.m); } b.fuse = 0; b.m.material.emissive.setScalar(0); }
   };
   W.breakCrate = function (c) {
-    if (!c.alive) return; c.alive = false; c.sol.on = false; G.scene.remove(c.m);
+    if (!c.alive) return; c.alive = false; c.sol.on = false; c.m.removeFromParent();
     const p = new THREE.Vector3(c.x, c.y + c.s / 2, c.z);
     G.fx.puff(p, 5, 1); G.fx.word(SC.pick(['KRAK!', 'SMASH!', 'KRUNCH!']), p, '#ffb52e', 1.2);
     if (c.loot) W.dropPickup(c.loot, c.x, c.y, c.z);
@@ -3002,6 +3103,396 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
       }
     }
   };
+  /* ---------- areas (Part Two): one place at a time, swapped whole at a doorway ----------
+     An area is { build(K), spawns, exits, inside, underRoof, dry, surface }. Everything its build adds to the scene is
+     caught in one group, so leaving the area takes all of it away: geometry, lamps, people, markers, solids. */
+  W.kit = { solid, B, D, cyl, building, buildingRooms, parapet, slabWithHoles, ramp, rails, sign, dumpster, car, lamp, container, crateStatic, crate,
+    acUnit, waterTower, fireEscape, barrelFire, door, ladder, barrel, batch: () => batch };
+  const BLOCK = { inside: W.inside, underRoof: W.underRoof, dry: W.dry, surface: W.surface, inLethe: W.inLethe, inLoft: W.inLoft };
+  W.AREAS = { block: Object.assign({ whole: true, build: () => W.build(), spawns: {}, exits: [] }, BLOCK) };
+  W.areaId = null; W.areaRoot = null;
+  W.capture = function (fn) {   // run fn with everything it adds to the scene put in the current area instead
+    const root = W.areaRoot; if (!root) return fn();
+    G.scene.add = function () { return root.add.apply(root, arguments); };
+    try { return fn(); } finally { delete G.scene.add; }
+  };
+  W.loadArea = function (id, populate) {
+    const def = W.AREAS[id]; if (!def) throw new Error('no area ' + id);
+    if (SC.clearEnemies) SC.clearEnemies();
+    if (W.areaRoot) { G.scene.remove(W.areaRoot); W.areaRoot.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
+    for (const p of W.pickups) p.o.removeFromParent();
+    [W.solids, W.dyn, W.interacts, W.pickups, W.crates, W.lamps, W.hallLights, W.barrels, W.collect, G.lamps].forEach(a => { a.length = 0; });
+    for (const k in W.ladders) delete W.ladders[k];
+    W.doors = {}; W.sky = null; W.van = null; W.dark = false;
+    Object.assign(W, { inside: () => false, underRoof: () => false, dry: () => true, inLethe: () => false, inLoft: () => false, surface: () => 'wet' });
+    ['inside', 'underRoof', 'dry', 'surface', 'inLethe', 'inLoft'].forEach(k => { if (def[k]) W[k] = def[k]; });
+    W.limits = def.limits || null;   // the edge of the world: Part One's block has its own, other areas are walled
+    W.areaRoot = new THREE.Group(); W.areaRoot.name = 'area:' + id; G.scene.add(W.areaRoot); W.areaId = id; W.area = def;
+    W.capture(() => {
+      if (def.whole) def.build(W.kit, W);
+      else { batch = new G.Batch(); try { def.build(W.kit, W); W.statics = batch.build(W.areaRoot); } finally { batch = null; } }
+      if (populate) populate(def);
+    });
+    return def;
+  };
+})();
+'use strict';
+/* SECOND CHANCE - areas: the places of Part Two. Each is built when you walk into it and taken away when you leave,
+   the way the old adventure games swap rooms at a door: Canal Street, the market under the arches, and the Long Night
+   Chapel with its crypt. Part One's block is an area too (world.js), used for the dawn on the Meridian roof.
+   Coordinates: x runs east, z runs south, y is up; a yaw of PI faces north. */
+(function () {
+  const G = SC.gfx, W = SC.world, PI = Math.PI;
+  let waterTex, puddleTex;
+
+  /* ---------- shared pieces ---------- */
+  function water(x0, z0, x1, z1, y) {
+    waterTex = waterTex || G.canvasTex(256, 256, (g, w, h) => {
+      const rnd = SC.seeded(91); g.fillStyle = '#0a0d12'; g.fillRect(0, 0, w, h);
+      for (let i = 0; i < 80; i++) { const yy = rnd() * h, x = rnd() * w, l = 16 + rnd() * 44; g.strokeStyle = rnd() < 0.7 ? 'rgba(80,92,110,0.5)' : 'rgba(190,200,215,0.42)'; g.lineWidth = 1 + rnd() * 1.4; g.beginPath(); g.moveTo(x, yy); g.lineTo(x + l, yy); g.stroke(); }
+    }, true);
+    const t = waterTex.clone(); t.needsUpdate = true; t.repeat.set((x1 - x0) / 8, (z1 - z0) / 8);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, z1 - z0), new THREE.MeshBasicMaterial({ map: t }));
+    m.rotation.x = -PI / 2; m.position.set((x0 + x1) / 2, y, (z0 + z1) / 2); G.scene.add(m);
+    W.dyn.push(tt => { t.offset.x = tt * 0.012; t.offset.y = Math.sin(tt * 0.3) * 0.02; });
+  }
+  /* a lamp's light lying on the water in a long broken streak */
+  function streak(x, y, z, color, len) {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(0.7, len), new THREE.MeshBasicMaterial({ map: G.tex.shaft, color, transparent: true, opacity: 0.22, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+    m.rotation.x = -PI / 2; m.position.set(x, y + 0.02, z); m.renderOrder = 3; G.scene.add(m);
+    W.dyn.push(t => { m.material.opacity = 0.16 + 0.07 * Math.sin(t * 2.3 + x); m.scale.x = 0.8 + 0.3 * Math.sin(t * 1.7 + z); });
+  }
+  function puddles(list) {
+    puddleTex = puddleTex || G.canvasTex(128, 128, (g, w, h) => {
+      const r = g.createRadialGradient(64, 64, 8, 64, 64, 60); r.addColorStop(0, 'rgba(6,8,12,0.85)'); r.addColorStop(0.75, 'rgba(10,13,18,0.6)'); r.addColorStop(1, 'rgba(10,13,18,0)');
+      g.fillStyle = r; g.beginPath(); g.ellipse(64, 64, 60, 42, 0, 0, 7); g.fill();
+      g.strokeStyle = 'rgba(200,210,225,0.35)'; g.lineWidth = 1.6; [[40, 52, 22], [70, 74, 18], [58, 60, 26]].forEach(p => { g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(p[0] + p[2], p[1] - 2); g.stroke(); });
+    });
+    const geo = new THREE.PlaneGeometry(1, 1); geo.rotateX(-PI / 2);
+    const mat = new THREE.MeshBasicMaterial({ map: puddleTex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+    list.forEach(p => { const m = new THREE.Mesh(geo, mat); m.position.set(p[0], (p[4] || 0) + 0.03, p[1]); m.scale.set(p[2], 1, p[3]); m.rotation.y = (p[0] * 7 + p[1]) % 3; m.renderOrder = 2; G.scene.add(m); });
+  }
+  /* a bare bulb on a cord, and the light it throws */
+  function bulb(K, x, y, z, color, power, radius, cord) {
+    K.cyl('flat', x, y + (cord || 0.6) / 2 + 0.1, z, 0.01, 0.01, cord || 0.6, 0x15151f, { outline: 0 });
+    K.D('glow', x, y, z, 0.16, 0.2, 0.16, color, { outline: 0 });
+    G.addLamp(x, y - 0.2, z, color, power, radius);
+  }
+  /* an arch over a doorway, drawn as a ring of brick: span w, springing at y0, centre x, face at z */
+  function arch(K, x, y0, z, w, depth, color) {
+    const n = 9, r = w / 2;
+    for (let k = 0; k < n; k++) {
+      const a0 = PI * k / n, a1 = PI * (k + 1) / n, p0 = [x - Math.cos(a0) * r, y0 + Math.sin(a0) * r * 0.8], p1 = [x - Math.cos(a1) * r, y0 + Math.sin(a1) * r * 0.8];
+      K.D('brick', (p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2, z, Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) + 0.08, 0.42, depth, color, { rz: Math.atan2(p1[1] - p0[1], p1[0] - p0[0]), outline: 0 });
+    }
+  }
+  /* iron railing along x at z (or along z at x), with posts; the camera sees through it, nobody walks through it */
+  function railX(K, x0, x1, z, h) {
+    h = h || 1.15; K.solid(x0, z - 0.08, x1, z + 0.08, -0.5, h + 0.1, { cam: false });
+    K.D('metal', (x0 + x1) / 2, h, z, x1 - x0, 0.07, 0.07, 0x23262c, { outline: 0 }); K.D('metal', (x0 + x1) / 2, h * 0.45, z, x1 - x0, 0.05, 0.05, 0x23262c, { outline: 0 });
+    for (let x = x0; x <= x1 + 0.01; x += 1.6) K.D('metal', x, h / 2, z, 0.07, h, 0.07, 0x1b1e23, { outline: 0 });
+  }
+  function railZ(K, z0, z1, x, h) {
+    h = h || 1.15; K.solid(x - 0.08, z0, x + 0.08, z1, -0.5, h + 0.1, { cam: false });
+    K.D('metal', x, h, (z0 + z1) / 2, 0.07, 0.07, z1 - z0, 0x23262c, { outline: 0 }); K.D('metal', x, h * 0.45, (z0 + z1) / 2, 0.05, 0.05, z1 - z0, 0x23262c, { outline: 0 });
+    for (let z = z0; z <= z1 + 0.01; z += 1.6) K.D('metal', x, h / 2, z, 0.07, h, 0.07, 0x1b1e23, { outline: 0 });
+  }
+  /* a lit window or shopfront set into a wall: face at z (north or south facing) */
+  function shopfront(K, cx, z, w, h, y, color, face) {
+    K.D('glow', cx, y + h / 2, z + face * 0.02, w, h, 0.04, color, { outline: 0 });
+    for (let x = cx - w / 2; x <= cx + w / 2 + 0.01; x += w / 4) K.D('flat', x, y + h / 2, z + face * 0.05, 0.09, h, 0.06, 0x101114, { outline: 0 });
+    K.D('flat', cx, y + h + 0.08, z + face * 0.05, w + 0.2, 0.16, 0.08, 0x101114, { outline: 0 });
+    G.addLamp(cx, y + h * 0.6, z + face * 1.2, color, 0.7, Math.max(5, w * 0.9));
+  }
+  SC.areaKit = { water, streak, puddles, bulb, arch, railX, railZ, shopfront };
+
+  /* ================= CANAL STREET ================= */
+  W.AREAS.canal = {
+    name: 'CANAL STREET', limits: [-42, -36, 42, 36],
+    spawns: { start: [-6.4, 0, 10.6, PI], arch: [-17, 0, -14.2, 0], cross: [-9.2, 0, 9.4, PI], bridge: [-27, 0, 7.5, PI] },
+    exits: [{ to: 'market', at: 'arch', box: [-18.8, -20, -15.2, -17.2], label: 'THE ARCHES' }],
+    dry: (x, z, y) => !(z > -3.95 && z < 3.95 && y < 0.6 && !(x > -30 && x < -24) && !(x > 23.25 && x < 24.75)),
+    underRoof: (x, y, z) => (x > -21.6 && x < -12.4 && y < 6.9) || (x > -18.9 && x < -15.1 && z < -16.2),
+    surface: (x, y, z) => (Math.abs(z) < 4.6 && ((x > -30 && x < -24) || (x > 23.2 && x < 24.8))) ? 'metal' : 'wet',
+    build(K) {
+      const { B, D, cyl, building, sign, lamp, car, crateStatic, barrelFire, solid } = K;
+      const ASPH = 0x34383f, WALK = 0x62666e, STONE = 0x4a4440;
+      // the two banks, and the cut of the canal between them
+      D('asphalt', 0, -0.25, -19.8, 86, 0.5, 31.6, ASPH, { outline: 0 });
+      D('asphalt', 0, -0.25, 19.8, 86, 0.5, 31.6, ASPH, { outline: 0 });
+      B('concrete', -43, -16.3, 43, -14, 0, 0.14, WALK, { outline: 0 });
+      B('concrete', -43, 14, 43, 16.3, 0, 0.14, WALK, { outline: 0 });
+      B('brick', -43, -4.6, 43, -4, -3.2, 0.1, STONE, { outline: 0 }); B('brick', -43, 4, 43, 4.6, -3.2, 0.1, STONE, { outline: 0 });
+      D('flat', 0, -3.4, 0, 86, 0.4, 8.2, 0x050608, { outline: 0 });
+      water(-43, -4, 22, 4, -1.3); water(22, -4, 31, 4, -2.3); water(31, -4, 43, 4, -0.8);
+      for (let x = -40; x < 42; x += 9) D('flat', x, 0.012, -9.2, 3, 0.02, 0.18, 0xc8c2ae, { outline: 0 });
+      for (let x = -40; x < 42; x += 9) D('flat', x + 4, 0.012, 9.2, 3, 0.02, 0.18, 0xc8c2ae, { outline: 0 });
+      [-4.3, 4.3].forEach(z => { railX(K, -43, -30.3, z); railX(K, -23.7, 23.15, z); railX(K, 24.85, 43, z); });
+
+      // the lift bridge, down for the night: a steel deck, trusses either side, the counterweight frame and the operator's cabin
+      D('metal', -27, -0.1, 0, 6.2, 0.2, 9.4, 0x3a3e45, { outline: 0 });
+      for (let z = -4.2; z <= 4.21; z += 0.7) D('flat', -27, 0.005, z, 5.9, 0.02, 0.05, 0x23262c, { outline: 0 });
+      [-30.15, -23.85].forEach(x => {
+        solid(x - 0.12, -4.6, x + 0.12, 4.6, -0.5, 1.7, { cam: false });
+        D('metal', x, 1.55, 0, 0.2, 0.2, 9.3, 0x262a30, { outline: 0 }); D('metal', x, 0.15, 0, 0.2, 0.3, 9.3, 0x262a30, { outline: 0 });
+        for (let k = 0; k < 8; k++) { const z = -4.4 + k * 1.1 + 0.55; D('metal', x, 0.85, z, 0.07, 1.6, 0.07, 0x262a30, { rx: k % 2 ? 0.75 : -0.75, outline: 0 }); }
+      });
+      B('metal', -31.7, 4.7, -30.5, 6.3, 0, 9.6, 0x262a30); B('metal', -23.5, 4.7, -22.3, 6.3, 0, 9.6, 0x262a30);
+      D('metal', -27, 9.35, 5.5, 9.6, 0.5, 1.5, 0x262a30); D('concrete', -27, 7.7, 5.5, 5.2, 2.6, 1.3, 0x46433f);
+      sign('LIFT BRIDGE', -27, 7.7, 4.83, PI, 3.4, 0.7, '#d8d2c0', '#15161a');
+      B('wood', -21.3, 6.8, -18.9, 9.2, 0, 2.8, 0x34402f); D('roof', -20.1, 2.95, 8, 2.9, 0.2, 2.9, 0x202328);
+      D('glow', -20.1, 1.8, 6.78, 1.4, 0.7, 0.04, 0xffd59a, { outline: 0 }); G.addLamp(-20.1, 1.8, 6.0, 0xffd59a, 0.7, 5);
+      sign('BRIDGE', -20.1, 2.45, 6.76, PI, 1.2, 0.3, '#ffd59a', '#15161a');
+      cyl('metal', -24.4, 0.9, 5.5, 0.12, 0.12, 1.8, 0x23262c, { outline: 0 }); D('glow', -24.4, 1.9, 5.5, 0.2, 0.2, 0.2, 0xff2a20, { outline: 0 });
+
+      // the lock: two pairs of gates, a walkway across the lower gate, balance beams on both banks, the keeper's house
+      [22, 31].forEach(x => { D('wood', x, -1.4, 0, 0.5, 3.2, 8, 0x241a12, { outline: 0 }); D('metal', x, 0.05, 0, 0.6, 0.12, 8, 0x262a30, { outline: 0 }); });
+      B('wood', 23.3, -4.3, 24.7, 4.3, -0.3, 0.02, 0x4a3a2a, { outline: 0 });
+      railZ(K, -4.3, 4.3, 23.25, 1.05); railZ(K, -4.3, 4.3, 24.75, 1.05);
+      [[22, -1], [22, 1], [31, -1], [31, 1]].forEach(p => { D('wood', p[0], 0.85, p[1] * 6.3, 0.34, 0.34, 4.4, 0x241a12, { rx: p[1] * 0.1, outline: 0 }); solid(p[0] - 0.2, p[1] > 0 ? 4.6 : -8.5, p[0] + 0.2, p[1] > 0 ? 8.5 : -4.6, 0, 1.05, { cam: false }); });
+      [[26.5, -5.6], [26.5, 5.6]].forEach(p => { cyl('metal', p[0], 0.45, p[1], 0.35, 0.42, 0.9, 0x262a30, { seg: 10 }); solid(p[0] - 0.4, p[1] - 0.4, p[0] + 0.4, p[1] + 0.4, 0, 0.9, { cam: false }); });
+      sign('LOCK 4', 26.5, 1.25, -4.55, 0, 1.4, 0.45, '#d8d2c0', '#15161a');
+
+      // the barge waiting in the cut for Sunday
+      D('flat', 9.5, -1.05, 0, 15.5, 0.9, 4.5, 0x1a1d22, { outline: 0 }); D('flat', 9.5, -0.5, 0, 15.2, 0.22, 4.1, 0x262a30, { outline: 0 });
+      D('flat', 8.6, -0.1, 0, 10.6, 0.7, 3.6, 0x3e3c32, { outline: 0 });
+      for (let x = 4; x < 14; x += 1.5) D('flat', x, 0.27, 0, 0.1, 0.06, 3.7, 0x23262c, { outline: 0 });
+      D('wood', 15.7, 0.45, 0, 2.2, 1.7, 3, 0x34342e, { outline: 0 }); D('glow', 15.7, 0.7, 1.52, 1.2, 0.5, 0.03, 0x8a7a5a, { outline: 0 });
+      sign('SHEPHERD', 9.5, -0.75, 2.27, 0, 3, 0.45, '#cfc9b8', '#1a1d22');
+      cyl('metal', 15.7, 2.2, 0, 0.05, 0.05, 2.2, 0x23262c, { outline: 0 }); G.addLamp(15.7, 2.6, 0, 0xffe0b0, 0.6, 6);
+
+      // the el: brick arches on the north bank, a steel deck over everything, iron columns to the south
+      B('metal', -21.6, -35.5, -12.4, 35.5, 7, 8.1, 0x202328, { outline: 0 });
+      [-21.6, -12.4].forEach(x => { D('metal', x, 7.25, 0, 0.25, 1.9, 71, 0x1b1e22, { outline: 0 }); for (let z = -34; z < 35; z += 2.2) D('metal', x, 7.25, z, 0.32, 1.9, 0.12, 0x23262c, { outline: 0 }); });
+      for (let z = -34; z < 35; z += 3) D('metal', -17, 6.85, z, 9.2, 0.3, 0.3, 0x1b1e22, { outline: 0 });
+      [12, 23, 33].forEach(z => [-21, -13].forEach(x => { B('metal', x - 0.32, z - 0.32, x + 0.32, z + 0.32, 0, 7, 0x262a30); D('metal', x, 6.7, z, 0.9, 0.4, 0.9, 0x23262c, { outline: 0 }); }));
+      [10, 22].forEach(z => bulb(K, -17, 6.3, z, 0xffd9a0, 0.8, 9, 0.5));
+      // the arches themselves, with the market lit inside
+      const ARCH = 0x4e3830;
+      B('brick', -22.3, -35.5, -18.9, -16.3, 0, 7, ARCH); B('brick', -15.1, -35.5, -11.6, -16.3, 0, 7, ARCH);
+      B('brick', -18.9, -35.5, -15.1, -20.2, 0, 7, ARCH); B('brick', -18.9, -20.2, -15.1, -16.3, 4.3, 7, ARCH);
+      arch(K, -17, 3.4, -16.2, 3.8, 0.5, 0x3e2a24);
+      D('glow', -17, 1.9, -20.1, 3.6, 3.8, 0.06, 0x6a4a30, { outline: 0 }); D('flat', -17, 1.6, -20.0, 1.2, 3.2, 0.05, 0x15100c, { outline: 0 });
+      sign('THE ARCHES · MARKET', -17, 5.4, -16.1, 0, 3.6, 0.65, '#ffd59a', '#15100c');
+      G.addLamp(-17, 2.6, -17.6, 0xffc98a, 1.1, 7);
+      // west of the arches: a closed bank and a tenement
+      building(-43, -35.5, -22.3, -16.3, 12, 0x4a4644, 0x302c2a);
+      shopfront(K, -33, -16.3, 6, 1.6, 0.8, 0xffe2b0, 1); sign('PALACE CAFE', -33, 3.2, -16.25, 0, 3.4, 0.6, '#ffe2b0', '#15161a');
+
+      // the Long Night Chapel: brick, a stepped gable, a red rose window, a tower and a soup line
+      const CH = 0x625850;
+      B('brick', -10, -35.5, 12, -16.3, 0, 11.5, CH, { outline: 0 });
+      for (let i = 0; i < 5; i++) D('brick', 0.5, 11.5 + i * 1.05 + 0.52, -16.6, 20 - i * 4.2, 1.05, 0.6, CH, { outline: 0 });
+      [-9.2, -3.9, 4.9, 11.2].forEach(x => B('brick', x - 0.6, -16.3, x + 0.6, -15.6, 0, 8.6, 0x564c44, { outline: 0 }));
+      B('brick', 8.4, -20.5, 12, -16.3, 0, 19, 0x5a5048, { outline: 0 }); cyl('roof', 10.2, 22.4, -18.4, 0.05, 2.5, 7, 0x24242a, { seg: 8 });
+      D('glow', 10.2, 16, -16.24, 1.2, 1.9, 0.05, 0x5a3a2a, { outline: 0 });
+      cyl('flat', 0.5, 8.4, -16.32, 2.75, 2.75, 0.1, 0x101114, { rx: PI / 2, seg: 28, outline: 0 }); cyl('glow', 0.5, 8.4, -16.26, 2.4, 2.4, 0.1, 0x9a1c14, { rx: PI / 2, seg: 28, outline: 0 });
+      for (let k = 0; k < 6; k++) D('flat', 0.5, 8.4, -16.18, 0.14, 4.8, 0.06, 0x101114, { rz: k * PI / 6, outline: 0 });
+      cyl('flat', 0.5, 8.4, -16.17, 0.6, 0.6, 0.08, 0x101114, { rx: PI / 2, seg: 16, outline: 0 });
+      D('wood', 0.5, 1.95, -16.26, 2.9, 3.9, 0.12, 0x24180f, { outline: 0 }); D('flat', 0.5, 1.95, -16.2, 0.08, 3.9, 0.08, 0x101114, { outline: 0 });
+      D('glow', 0.5, 4.15, -16.25, 2.9, 0.35, 0.05, 0xffb070, { outline: 0 });
+      B('concrete', -3.2, -16.3, 4.2, -15.0, 0, 0.17, 0x56544f, { outline: 0 }); B('concrete', -2.6, -16.3, 3.6, -15.6, 0.17, 0.33, 0x56544f, { outline: 0 });
+      sign('LONG NIGHT CHAPEL', 0.5, 5.15, -16.0, 0, 6.6, 0.85, '#e8e2d0', '#15161a');
+      D('wood', -6.6, 0.95, -14.6, 1.5, 1.6, 0.08, 0x24180f, { rx: -0.1, outline: 0 }); [-0.6, 0.6].forEach(o => D('wood', -6.6 + o, 0.6, -14.45, 0.06, 1.2, 0.06, 0x24180f, { rz: o * 0.2, outline: 0 }));
+      sign('HOT FOOD · ALL WELCOME', -6.6, 1.15, -14.53, 0, 1.4, 0.5, '#e8e2d0', '#15161a');
+      solid(-7.4, -14.8, -5.8, -14.3, 0, 1.7, { cam: false });
+      G.addLamp(0.5, 4.4, -15.0, 0xffd9a0, 1.3, 9); G.addLamp(0.5, 8.4, -14.0, 0xff3324, 0.55, 12);
+      // east: a terrace of houses, then the lock-keeper's
+      building(12, -35.5, 30, -16.3, 9, 0x524c48, 0x36322e);
+      [15, 20, 25].forEach(x => { B('concrete', x - 0.8, -16.3, x + 0.8, -15.3, 0, 0.3, 0x56544f, { outline: 0 }); D('wood', x, 1.4, -16.25, 1.0, 2.2, 0.08, 0x2a2018, { outline: 0 }); });
+      shopfront(K, 22.5, -16.3, 1.4, 1.0, 4.2, 0xffd59a, 1);
+      building(30, -35.5, 43, -16.3, 6.5, 0x48504a, 0x30362f);
+      D('wood', 35, 1.3, -16.25, 1.1, 2.4, 0.08, 0x24180f, { outline: 0 }); shopfront(K, 38.4, -16.3, 1.6, 1.1, 1.2, 0xffd59a, 1);
+      sign('LOCK-KEEPER', 35, 3.0, -16.22, 0, 2.4, 0.5, '#d8d2c0', '#15161a'); G.addLamp(35, 2.7, -15.4, 0xffe0b0, 0.9, 7);
+
+      // the south bank: a diner, the station stairs, a laundromat, a rope works, all facing the water
+      building(-43, 16.3, -22.3, 35.5, 8, 0x464a52, 0x2c3036);
+      shopfront(K, -32, 16.3, 13, 1.8, 0.7, 0xffe2b0, -1); sign('OWL DINER', -32, 3.3, 16.22, PI, 4, 0.9, '#ffb070', '#15161a'); G.addLamp(-32, 3.3, 15.2, 0xff9a50, 0.6, 8);
+      building(-21.4, 19.5, -12.6, 35.5, 6.2, 0x403c3a, 0x2c2826);
+      B('brick', -12, 16.3, -8.6, 19.5, 0, 3.6, 0x4a3a32); D('metal', -10.3, 1.5, 16.22, 2.4, 3.0, 0.06, 0x1b1e22, { outline: 0 });
+      for (let x = -11.4; x < -9.2; x += 0.25) D('metal', x, 1.5, 16.18, 0.05, 3.0, 0.05, 0x2a2e34, { outline: 0 });
+      sign('CANAL ST. · EL', -10.3, 3.2, 16.2, PI, 2.8, 0.5, '#d8d2c0', '#15161a'); G.addLamp(-10.3, 3.4, 15.4, 0xffe0b0, 0.8, 6);
+      building(-8.6, 16.3, 10, 35.5, 11, 0x4c5056, 0x32363c);
+      shopfront(K, 0, 16.3, 8, 1.7, 0.7, 0xd8e8f0, -1); sign('WASH & DRY', 0, 3.1, 16.22, PI, 3.2, 0.6, '#cfe6ff', '#15161a');
+      building(10, 16.3, 30, 35.5, 7, 0x484440, 0x2e2a26); sign('MERCER ROPE & SAIL', 20, 4.6, 16.22, PI, 6, 0.8, '#d8d2c0', '#15161a');
+      [16, 24].forEach(x => D('wood', x, 1.6, 16.22, 3, 3.2, 0.08, 0x2a2420, { outline: 0 }));
+      building(30, 16.3, 43, 35.5, 9, 0x3c4046, 0x282b30);
+      // the coffee stall under the el, open all night
+      B('wood', -18.7, 8.7, -15.3, 9.15, 0, 1.05, 0x3a2a1c); D('wood', -17, 1.09, 8.9, 3.6, 0.08, 0.7, 0x24180f, { outline: 0 });
+      B('wood', -18.8, 8.7, -18.6, 10.9, 0, 2.6, 0x3a2a1c); B('wood', -15.4, 8.7, -15.2, 10.9, 0, 2.6, 0x3a2a1c); B('flat', -18.8, 10.8, -15.2, 11, 0, 2.6, 0x24180f, { outline: 0 });
+      D('roof', -17, 2.75, 9.8, 4.2, 0.12, 2.8, 0x5a2a24, { rx: -0.12 });
+      cyl('metal', -16.2, 1.45, 9.4, 0.2, 0.2, 0.7, 0x7c828c, { seg: 10 }); [-17.6, -17.2].forEach(x => cyl('flat', x, 1.2, 8.95, 0.06, 0.05, 0.13, 0xd8d2c0, { seg: 8, outline: 0 }));
+      sign('COFFEE · ALL NIGHT', -17, 2.25, 8.66, PI, 2.4, 0.42, '#ffd59a', '#15100c'); G.addLamp(-17, 2.2, 9.6, 0xffd9a0, 1.3, 8);
+      barrelFire(-35.5, 10.5); G.addLamp(-35.5, 1.2, 10.5, 0xff8a2a, 1.2, 7, 0.5);
+
+      // the street: lamps along the water, parked cars, crates, a hydrant, the fences at either end
+      [-36, -7, 13, 36].forEach(x => { lamp(x, -5.2, 0, -1); lamp(x + 3, 5.2, 0, 1); });
+      [-36, -7, 13, 36].forEach(x => { streak(x, -1.3, -2.0, 0xffd8a8, 4); streak(x + 3, -1.3, 2.0, 0xffd8a8, 4); });
+      streak(0.5, -1.3, -1.5, 0xff3a2a, 3); streak(-32, -1.3, 2.2, 0xffc890, 3);
+      car(-36, -12.6, true, 0x34363c); car(18, -12.6, true, 0x2c3832); car(-3, 12.6, true, 0x46282a); car(27, 12.6, true, 0x2a2e38);
+      crateStatic(28.6, 14.6, 0.9); crateStatic(29.5, 14.7, 0.7); crateStatic(28.7, 14.6, 0.6, 0.9, 0x8a6a48);
+      cyl('flat', -4.6, 0.45, -14.6, 0.18, 0.22, 0.9, 0x8a1f24, {}); solid(-4.85, -14.85, -4.35, -14.35, 0, 0.9, { cam: false });
+      [[-40.8, -16.3, -4.6], [-40.8, 4.6, 16.3], [40.8, -16.3, -4.6], [40.8, 4.6, 16.3]].forEach(f => { B('wood', f[0] - 0.2, f[1], f[0] + 0.2, f[2], 0, 2.4, 0x3a2e22, { outline: 0 }); });
+      sign('DETOUR', -40.55, 1.8, -10, PI / 2, 2, 0.5, '#15161a', '#d8c060'); sign('CANAL AUTHORITY · NO ENTRY', 40.55, 1.8, 10, -PI / 2, 4, 0.5, '#d8d2c0', '#15161a');
+      puddles([[-30, -9, 3.4, 2], [-12, -7.5, 2.6, 1.6], [6, -10.5, 3, 1.8], [19, -7.2, 2.4, 1.6], [-26, 9.6, 3, 2], [-4, 7.4, 2.6, 1.7], [16, 10.4, 3.2, 1.9], [33, 7.6, 2.2, 1.5]]);
+    }
+  };
+
+  /* ================= UNDER THE ARCHES: the market inside the el's viaduct, and Bell Lane behind it ================= */
+  W.AREAS.market = {
+    name: 'UNDER THE ARCHES', limits: [-9, -76, 11, 4],
+    spawns: { arch: [0, 0, -2.4, PI], bell: [7.6, 0, -65, -PI / 2], chute: [4.6, 0, -68.2, 0], cross: [-3, 0, -65.5, 0] },
+    exits: [{ to: 'canal', at: 'arch', box: [-2.4, 0.9, 2.4, 2.8], label: 'CANAL STREET' }],
+    underRoof: (x, y, z) => z > -58.4 && z < 0.6,
+    surface: (x, y, z) => z > -58.4 && z < 0.6 ? 'conc' : 'wet',
+    build(K) {
+      const { B, D, cyl, sign, crateStatic, solid, dumpster } = K;
+      const BR = 0x4e3830, FL = 0x3e3a36;
+      D('concrete', 0, -0.25, -36, 18, 0.5, 80, FL, { outline: 0 });
+      for (let z = -57; z < 0; z += 2) D('flat', 0, 0.006, z, 13.6, 0.01, 0.05, 0x2a2622, { outline: 0 });
+      B('brick', -8.2, -58.4, -7.2, 0.6, 0, 7, BR, { outline: 0 }); B('brick', 7.2, -58.4, 8.2, 0.6, 0, 7, BR, { outline: 0 });
+      B('brick', -8.2, 0.6, -2.4, 1.4, 0, 7, BR, { outline: 0 }); B('brick', 2.4, 0.6, 8.2, 1.4, 0, 7, BR, { outline: 0 }); B('brick', -2.4, 0.6, 2.4, 1.4, 3.6, 7, BR, { outline: 0 });
+      arch(K, 0, 2.6, 1.0, 4.8, 0.9, 0x3e2a24);
+      D('asphalt', 0, -0.25, 3.2, 10, 0.5, 4, 0x34383f, { outline: 0 }); B('flat', -5, 4.2, 5, 4.6, 0, 5, 0x07080a, { outline: 0 });
+      solid(-2.4, 2.9, 2.4, 3.1, 0, 3, {});
+      // the vault: an arc of brick over the whole hall, ribs every six metres, a slab above it for the camera
+      B('brick', -8.2, -58.4, 8.2, 0.6, 6.5, 7, BR, { outline: 0 });
+      const vault = (z, d, col, t) => { const n = 8; for (let k = 0; k < n; k++) { const a0 = -PI / 2 + PI * k / n, a1 = -PI / 2 + PI * (k + 1) / n, p0 = [Math.sin(a0) * 7.2, 4.0 + Math.cos(a0) * 2.4], p1 = [Math.sin(a1) * 7.2, 4.0 + Math.cos(a1) * 2.4];
+        D('brick', (p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2, z, Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) + 0.1, t, d, col, { rz: Math.atan2(p1[1] - p0[1], p1[0] - p0[0]), outline: 0 }); } };
+      vault(-28.9, 59, 0x46322a, 0.3);
+      for (let z = -57; z < 0; z += 6) vault(z, 0.5, 0x3a2822, 0.5);
+      [-12, -24, -36, -48].forEach(z => { B('metal', -0.28, z - 0.28, 0.28, z + 0.28, 0, 6.5, 0x23262c); D('metal', 0, 0.2, z, 0.7, 0.4, 0.7, 0x1b1e22, { outline: 0 }); });
+      for (let z = -2; z > -57; z -= 2.2) D('glow', (z % 4.4 === 0 ? 0.6 : -0.6), 4.5 + Math.sin(z) * 0.1, z, 0.12, 0.14, 0.12, 0xffd08a, { outline: 0 });
+      D('flat', 0, 4.65, -29, 0.02, 0.02, 56, 0x15151f, { outline: 0 });
+      [-6, -20, -34, -48].forEach(z => G.addLamp(0, 4.2, z, 0xffcf90, 0.55, 11));
+
+      // a stall against a wall. side -1: west wall, the counter faces east. side 1: east wall, faces west.
+      const stall = (side, z0, z1, name, col, light) => {
+        const xw = side * 7.2, xf = side * 4.4, cx = (xw + xf) / 2, zc = (z0 + z1) / 2, w = z1 - z0;
+        B('wood', Math.min(xf, xf + side * 0.5), z0, Math.max(xf, xf + side * 0.5), z1, 0, 1.0, 0x3a2a1c, { outline: 0 });
+        D('wood', xf + side * 0.25, 1.04, zc, 0.7, 0.08, w + 0.1, 0x24180f, { outline: 0 });
+        [z0, z1].forEach(z => D('wood', xf, 1.45, z, 0.1, 2.9, 0.1, 0x24180f, { outline: 0 }));
+        for (let i = 0; i < Math.round(w / 0.8); i++) D('flat', cx, 2.95, z0 + 0.4 + i * 0.8, 3.2, 0.06, 0.8, i % 2 ? 0xcfc8b4 : col, { rz: side * 0.16, outline: 0 });
+        sign(name, xf + side * 0.02, 2.35, zc, side < 0 ? PI / 2 : -PI / 2, Math.min(w - 0.2, 3.4), 0.42, '#ffd59a', '#15100c');
+        G.addLamp(xf - side * 0.8, 2.3, zc, light || 0xffd08a, 0.9, 6);
+        K.D('glow', xf + side * 0.4, 2.55, zc, 0.14, 0.16, 0.14, light || 0xffd08a, { outline: 0 });
+      };
+      // bread (where the Rourke boy waits), fish, second-hand coats, radios, the pawnbroker, a pie cart
+      stall(-1, -10.4, -5.8, 'RUSZ BAKERY', 0x6a3a24);
+      for (let i = 0; i < 9; i++) cyl('flat', -4.55 - (i % 3) * 0.15, 1.16, -10 + i * 0.46, 0.11, 0.13, 0.3, 0xb4864e, { rz: PI / 2, seg: 8, outline: 0 });
+      stall(1, -20.4, -15.6, 'FRESH FISH', 0x2a4a5a, 0xe0e8f0);
+      D('flat', 4.7, 1.08, -18, 0.6, 0.06, 4.4, 0xdfe8ec, { outline: 0 }); for (let i = 0; i < 10; i++) D('flat', 4.65, 1.14, -19.8 + i * 0.4, 0.42, 0.05, 0.14, 0x9aa6b0, { ry: 0.2, outline: 0 });
+      stall(-1, -30.4, -23.8, 'SECOND HAND', 0x3a4a3a);
+      B('flat', -6.9, -30, -5.2, -24.2, 0, 1.85, 0x23262c, { vis: false }); D('metal', -6.05, 1.85, -27.1, 0.05, 0.05, 5.8, 0x23262c, { outline: 0 });
+      const coats = [0x3a3f4c, 0x5a4a3a, 0x2e2a28, 0x6a5a4a, 0x46322a, 0x34383f];
+      for (let i = 0; i < 14; i++) D('flat', -6.05 + (i % 2) * 0.15, 1.15, -29.7 + i * 0.4, 0.5, 1.35, 0.32, coats[i % coats.length], { ry: (i % 3 - 1) * 0.12, outline: 0 });
+      stall(-1, -46.4, -40.4, 'RADIO REPAIR', 0x3a3a52, 0xb0d0ff);
+      for (let i = 0; i < 6; i++) { D('wood', -6.5, 1.35 + (i % 2) * 0.5, -45.6 + (i >> 1) * 2, 0.6, 0.4, 0.8, 0x4a3a2a, { outline: 0 }); D('glow', -6.18, 1.35 + (i % 2) * 0.5, -45.6 + (i >> 1) * 2, 0.02, 0.12, 0.35, 0xffc070, { outline: 0 }); }
+      // Ida's: a booth with a grille, a lamp, three gold balls
+      B('wood', 4.4, -36.4, 7.2, -36.2, 0, 2.8, 0x2a2018, { outline: 0 }); B('wood', 4.4, -30.2, 7.2, -30.0, 0, 2.8, 0x2a2018, { outline: 0 });
+      B('wood', 4.3, -36.2, 4.5, -30.2, 0, 1.0, 0x2a2018, { outline: 0 }); B('wood', 4.3, -36.2, 4.5, -30.2, 2.2, 2.8, 0x2a2018, { outline: 0 });
+      solid(4.3, -36.2, 4.5, -30.2, 1.0, 2.2, { cam: false }); for (let z = -36; z < -30.2; z += 0.22) D('metal', 4.4, 1.6, z, 0.04, 1.2, 0.04, 0x8a7a50, { outline: 0 });
+      D('roof', 5.8, 2.85, -33.2, 3, 0.12, 6.6, 0x24180f, {}); sign('IDA KRUPA · PAWN · LOANS', 4.25, 3.3, -33.2, -PI / 2, 4, 0.5, '#ffd59a', '#15100c');
+      [-0.3, 0, 0.3].forEach((o, i) => { const g = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 8), G.toon({ color: 0xb8902a })); g.position.set(4.1, 3.9 - (i === 1 ? 0.25 : 0), -33.2 + o); G.scene.add(g); });
+      G.addLamp(5.6, 2.2, -33.2, 0xffd08a, 1.0, 6);
+      for (let i = 0; i < 8; i++) D('flat', 6.8, 0.6 + (i % 4) * 0.45, -35.6 + (i >> 2) * 4.8, 0.3, 0.3, 0.6, [0x8a7a50, 0x5a5a60, 0x6a3a24][i % 3], { outline: 0 });
+      stall(1, -50.4, -46.0, 'HOT PIES', 0x5a3a24);
+      // cover in the aisle: a stack of crates, a handcart, some baskets
+      crateStatic(-1.6, -19.6, 1.4); crateStatic(-1.5, -19.5, 0.9, 1.4, 0x8a6a48); crateStatic(-2.7, -19.3, 0.9);
+      B('wood', 2.4, -27.9, 3.8, -26.1, 0.3, 1.1, 0x4a3a2a); [[2.4, -27.6], [2.4, -26.4]].forEach(p => cyl('flat', p[0], 0.35, p[1], 0.35, 0.35, 0.08, 0x15151f, { rz: PI / 2, seg: 10, outline: 0 }));
+      crateStatic(-2.2, -42.6, 1.0); crateStatic(-1.3, -42.9, 0.8, 0, 0x8a6a48);
+      [[3.2, -52.6], [3.9, -53.2], [-3.4, -12.8]].forEach(p => { cyl('wood', p[0], 0.3, p[1], 0.32, 0.26, 0.6, 0x6a5030, { seg: 10 }); solid(p[0] - 0.32, p[1] - 0.32, p[0] + 0.32, p[1] + 0.32, 0, 0.6, { cam: false }); });
+
+      // the north arch, out into Bell Lane: open sky, rain, the chapel's side wall with the vestry door and its bell
+      B('brick', -8.2, -59.2, -2.4, -58.4, 0, 7, BR, { outline: 0 }); B('brick', 2.4, -59.2, 8.2, -58.4, 0, 7, BR, { outline: 0 }); B('brick', -2.4, -59.2, 2.4, -58.4, 3.6, 7, BR, { outline: 0 });
+      arch(K, 0, 2.6, -58.8, 4.8, 0.9, 0x3e2a24);
+      D('asphalt', 0, -0.25, -66.5, 22, 0.5, 15, 0x34383f, { outline: 0 });
+      B('brick', -9.2, -74.4, -8.2, -59.2, 0, 9, 0x464040, { outline: 0 }); B('brick', -9.2, -75.4, 11.2, -74.4, 0, 9, 0x403a38, { outline: 0 });
+      B('brick', 9.6, -74.4, 10.6, -59.2, 0, 12, 0x625850, { outline: 0 });
+      D('wood', 9.54, 1.35, -65, 0.1, 2.7, 1.7, 0x24180f, { outline: 0 }); D('glow', 9.5, 2.15, -65, 0.03, 0.3, 0.42, 0xffb070, { outline: 0 });
+      for (let k = -1; k <= 1; k++) D('metal', 9.48, 2.15, -65 + k * 0.12, 0.03, 0.34, 0.03, 0x15151f, { outline: 0 });
+      D('metal', 9.3, 3.15, -63.9, 0.3, 0.06, 0.06, 0x23262c, { outline: 0 }); cyl('metal', 9.15, 2.95, -63.9, 0.05, 0.15, 0.25, 0x8a7a50, { seg: 10 });
+      sign('VESTRY', 9.48, 3.4, -65, -PI / 2, 1.6, 0.4, '#d8d2c0', '#15161a');
+      G.addLamp(8.6, 3.1, -65, 0xffd59a, 1.1, 8);
+      D('metal', 5.4, 0.03, -70.4, 1.5, 0.06, 1.5, 0x262a30, { outline: 0 }); D('flat', 5.4, 0.07, -70.4, 0.05, 0.02, 1.5, 0x101114, { outline: 0 });
+      dumpster(-6.8, -70, true, 0x2e3a34); crateStatic(-7.2, -61.4, 0.9); crateStatic(-6.3, -61.2, 0.7);
+      K.lamp(-8.0, -67, 1, 0);
+      puddles([[-1, -63, 2.6, 1.7], [4, -69, 2.2, 1.4], [-4, -71.5, 2.4, 1.5]]);
+      sign('BELL LANE', -8.1, 3.4, -63, PI / 2, 2.2, 0.45, '#d8d2c0', '#15161a');
+    }
+  };
+
+  /* ================= THE LONG NIGHT CHAPEL: the vestry on the ground floor (y 6), the nave beyond a grille, the crypt below ================= */
+  W.AREAS.chapel = {
+    name: 'THE LONG NIGHT CHAPEL', limits: [-10.5, -30.5, 20.5, 0.5],
+    spawns: { vestry: [15.4, 6, -2.4, -PI / 2], crypt: [10, 0, -8, PI] },
+    exits: [{ to: 'market', at: 'bell', box: [19.45, -3.9, 20.1, -2.1], y: 5, label: 'BELL LANE' }],
+    underRoof: () => true,
+    surface: (x, y) => y > 5 ? 'wood' : 'conc',
+    build(K) {
+      const { B, D, cyl, sign, solid, ramp, rails, slabWithHoles, door } = K;
+      const BR = 0x4e4440, WOOD = 0x3a2a1c;
+      // the crypt: floor, walls, piers, three rows of crates
+      D('concrete', 5, -0.25, -15, 32, 0.5, 32, 0x34322f, { outline: 0 });
+      B('brick', -10.8, -31, 20.8, -30, 0, 15, BR, { outline: 0 }); B('brick', -10.8, 0, 20.8, 1, 0, 15, BR, { outline: 0 });
+      B('brick', -10.8, -30, -10, 0, 0, 15, BR, { outline: 0 }); B('brick', 20, -30, 20.8, 0, 0, 15, BR, { outline: 0 });
+      // iron columns rather than brick piers: something to hide behind that the camera can see past in a low room
+      [[-3, -9], [7, -9], [-3, -1.6]].forEach(p => { B('metal', p[0] - 0.16, p[1] - 0.16, p[0] + 0.16, p[1] + 0.16, 0, 5.6, 0x262a30, { outline: 0, s: { cam: false } }); D('metal', p[0], 5.35, p[1], 0.6, 0.3, 0.6, 0x1e2126, { outline: 0 }); D('metal', p[0], 0.12, p[1], 0.5, 0.24, 0.5, 0x1e2126, { outline: 0 }); });
+      slabWithHoles('wood', -10, -30, 20, 0, 5.6, 6, 0x3a2c20, [[15, -13, 18, -4]], []);
+      for (let z = -28; z < 0; z += 4) D('wood', 5, 5.45, z, 30, 0.3, 0.3, 0x24180f, { outline: 0 });
+      const CR = [0xa58050, 0x93703f, 0xb48a58];
+      [-18.5, -22.5, -26.5].forEach((z, r) => {
+        B('crate', -8.6, z - 0.5, 11.1, z + 0.5, 0, 1.0, 0xa58050, { vis: false });
+        for (let i = 0; i < 20; i++) {
+          const x = -8.1 + i * 0.97, c = CR[(i + r) % 3];
+          D('crate', x, 0.48, z, 0.92, 0.96, 0.92, c, { ry: ((i * 7 + r) % 5 - 2) * 0.02, outline: 0 });
+          [-0.22, 0, 0.22].forEach(o => D('flat', x + o, 0.965, z + 0.1, 0.07, 0.01, 0.07, 0x0a0a0c, { outline: 0 }));
+          [-0.22, 0, 0.22].forEach(o => D('flat', x + o, 0.62, z + 0.465, 0.07, 0.07, 0.01, 0x0a0a0c, { outline: 0 }));
+        }
+      });
+      // the shipping order on a post, the tin box on a trestle, the coal chute
+      B('wood', 3.8, -15.9, 4.2, -15.5, 0, 5.6, 0x2a2018, { outline: 0 }); D('flat', 4, 1.65, -15.47, 0.42, 0.56, 0.02, 0xd8d2c0, { outline: 0 });
+      B('wood', -8.4, -3.4, -5.8, -1.8, 0, 0.82, WOOD, { outline: 0 }); D('metal', -7.1, 0.92, -2.6, 0.55, 0.18, 0.38, 0x5a5e66, {});
+      D('metal', -9.4, 2.4, -28.4, 0.9, 5.2, 1.6, 0x262a30, { rz: -0.42 }); D('flat', -8.2, 0.25, -28.4, 1.8, 0.5, 1.8, 0x0c0c0e, { outline: 0 });
+      [[-4, 4.9, -6], [9, 4.9, -9], [3, 4.9, -21], [-6, 4.9, -27], [13, 4.9, -1.5], [-8, 4.9, -14], [12, 4.9, -24]].forEach(p => bulb(K, p[0], p[1], p[2], 0xffd9a0, 1.7, 11, 0.5));
+      // the stairs up to the vestry, railed, with a gate at the top
+      ramp('wood', 15, -13, 18, -4, 0, 0, 6, 'z', 0x3a2c20, { steps: true }); rails(15, -13, 18, -4, 0, 6, 'z');
+      solid(14.85, -13, 15.05, -4.4, 6, 7.2, { cam: false }); solid(17.95, -13, 18.15, -4.4, 6, 7.2, { cam: false }); solid(15, -13.15, 18, -12.95, 6, 7.2, { cam: false });
+      [[15, 'z'], [18, 'z']].forEach(r => D('metal', r[0], 7.05, -8.7, 0.06, 0.06, 8.6, 0x23262c, { outline: 0 })); D('metal', 16.5, 7.05, -13.05, 3, 0.06, 0.06, 0x23262c, { outline: 0 });
+      const gateMat = G.toon({ color: 0x2a2d33 });
+      door('cryptgate', new THREE.BoxGeometry(3, 2.3, 0.08), gateMat, 16.5, 7.15, -4.1, solid(15, -4.3, 18, -3.9, 6, 8.3), new THREE.Vector3(0, 2.6, 0));
+      for (let x = 15.2; x < 18; x += 0.3) D('metal', x, 7.15, -4.06, 0.04, 2.2, 0.04, 0x15151f, { outline: 0 });
+
+      // the vestry: walls, a grille into the nave, a desk with a lamp, robes, a shelf of hats, the door to Bell Lane
+      B('brick', 9.8, -14, 10.2, -9, 6, 10.6, BR, { outline: 0 }); B('brick', 9.8, -5, 10.2, 0, 6, 10.6, BR, { outline: 0 });
+      B('brick', 9.8, -9, 10.2, -5, 6, 7, BR, { outline: 0 }); B('brick', 9.8, -9, 10.2, -5, 9.2, 10.6, BR, { outline: 0 });
+      solid(9.8, -9, 10.2, -5, 7, 9.2, { cam: false }); for (let z = -8.8; z < -5; z += 0.32) D('metal', 10, 8.1, z, 0.06, 2.2, 0.06, 0x15151f, { outline: 0 });
+      for (let y = 7.4; y < 9.2; y += 0.6) D('metal', 10, y, -7, 0.05, 0.05, 4, 0x15151f, { outline: 0 });
+      B('brick', 10, -14.4, 20, -14, 6, 10.6, BR, { outline: 0 }); B('wood', 10, -14.4, 20, 0, 10.6, 11, 0x2a2018, { outline: 0 });
+      D('wood', 19.92, 7.35, -3, 0.08, 2.7, 1.7, 0x24180f, { outline: 0 }); D('glow', 19.9, 8.2, -3, 0.03, 0.28, 0.4, 0xffb070, { outline: 0 });
+      B('wood', 11.2, -3.2, 13.8, -1.2, 6, 6.82, 0x2e1e12, { outline: 0 }); B('wood', 11.4, -0.9, 12.2, -0.3, 6, 6.5, 0x24180f, { outline: 0 });
+      cyl('metal', 12.0, 7.0, -2.6, 0.08, 0.12, 0.35, 0x3a4a3a, { seg: 8 }); D('glow', 12.0, 7.3, -2.6, 0.32, 0.12, 0.32, 0xffe0a0, { outline: 0 });
+      D('flat', 12.9, 6.86, -2.0, 0.6, 0.04, 0.4, 0xd8d2c0, { ry: 0.2, outline: 0 }); D('flat', 12.6, 6.9, -2.5, 0.42, 0.12, 0.3, 0x7a5a2c, { outline: 0 });
+      G.addLamp(12.1, 7.5, -2.4, 0xffd59a, 1.3, 8);
+      B('wood', 10.6, -13.9, 14.4, -13.0, 6, 8.6, 0x24180f, { outline: 0 }); for (let i = 0; i < 6; i++) D('flat', 11.0 + i * 0.6, 7.5, -12.9, 0.5, 1.9, 0.06, 0x3a3a42, { outline: 0 });
+      D('wood', 19.6, 7.7, -10, 0.6, 0.06, 4.2, 0x24180f, { outline: 0 }); D('wood', 19.6, 8.5, -10, 0.6, 0.06, 4.2, 0x24180f, { outline: 0 });
+      for (let i = 0; i < 9; i++) { const z = -11.8 + (i % 5) * 0.85, y = i < 5 ? 7.73 : 8.53; cyl('flat', 19.55, y + 0.05, z, 0.24, 0.24, 0.03, [0x2a2a30, 0x3a3226, 0x1e2228][i % 3], { seg: 12, outline: 0 }); cyl('flat', 19.55, y + 0.17, z, 0.13, 0.15, 0.2, [0x2a2a30, 0x3a3226, 0x1e2228][i % 3], { seg: 12, outline: 0 }); }
+      sign('HATS ARE KEPT', 19.88, 9.05, -10, -PI / 2, 1.6, 0.32, '#d8d2c0', '#15161a');
+      D('wood', 19.85, 8.3, -6.4, 0.1, 1.8, 0.5, 0x2e1e12, { outline: 0 }); cyl('flat', 19.78, 8.6, -6.4, 0.18, 0.18, 0.03, 0xd8d2c0, { rz: PI / 2, seg: 16, outline: 0 });
+      G.addLamp(16, 9.6, -9, 0xffd9a0, 0.6, 9);
+
+      // the nave, seen through the grille: pews of the faithful, a pulpit, the rose window from inside
+      for (let z = -4; z > -28; z -= 2.6) { D('wood', -5.2, 6.45, z, 8.4, 0.9, 0.5, 0x24180f, { outline: 0 }); D('wood', 4.6, 6.45, z, 9.2, 0.9, 0.5, 0x24180f, { outline: 0 }); }
+      B('wood', 4.2, -15.6, 7.4, -13.4, 6, 7.4, 0x2e1e12, { outline: 0, s: { cam: false } }); D('wood', 5.8, 7.9, -14.5, 1.0, 0.1, 0.8, 0x2e1e12, { rz: 0.2, outline: 0 });
+      cyl('flat', 0, 11.4, -0.12, 2.6, 2.6, 0.1, 0x101114, { rx: PI / 2, seg: 28, outline: 0 }); cyl('glow', 0, 11.4, -0.18, 2.3, 2.3, 0.1, 0x7a1810, { rx: PI / 2, seg: 28, outline: 0 });
+      [[-8, -10], [-8, -20], [8, -24]].forEach(p => { cyl('flat', p[0], 7.0, p[1], 0.12, 0.16, 2, 0xd8d2c0, { seg: 8 }); D('glow', p[0], 8.1, p[1], 0.08, 0.22, 0.08, 0xffd080, { outline: 0 }); });
+      G.addLamp(5.8, 9, -14.5, 0xffc070, 1.1, 10); G.addLamp(-4, 12, -10, 0xffd9a0, 0.8, 14); G.addLamp(-4, 12, -22, 0xffd9a0, 0.7, 14); G.addLamp(0, 10, -2, 0xff3324, 0.4, 10);
+      B('wood', -10, -30, 9.8, 0, 15, 15.4, 0x1e1610, { outline: 0 });
+    }
+  };
+  /* dawn on the Meridian roof uses Part One's block, with a place to stand */
+  W.AREAS.block.spawns = { roof: [21, 11, -31, PI / 2] };
+  W.AREAS.block.name = 'THE MERIDIAN ROOF';
 })();
 'use strict';
 /* SECOND CHANCE - audio: everything is synthesised, so the game stays one file.
@@ -3169,6 +3660,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     if (st && st.pro) return st.pro.step === 'shot' || st.pro.step === 'dead' ? 'still' : st.pro.step === 'page' || st.pro.step === 'up' ? 'street' : 'chase';
     if (en && en.id === 'boss') return 'boss';
     if (SC.combat && SC.combat.active) return 'fight';
+    if (st && st.music) return st.music;
     if (A.inside || A.jukeOn > 0) return 'bar';
     return 'street';
   };
@@ -3186,7 +3678,11 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     if (next < t0 - 0.3) next = t0 + 0.05;
     while (next < t0 + 0.16) {
       const i = seq % 16, bar = (seq >> 4), ch = CH[(bar >> 1) % 4], beat = i >> 2, sw = (i % 4 === 2 && !fight && mode !== 'chase') ? stepT * 0.34 : 0, t = next + sw;
-      if (mode === 'still' || mode === 'title') {
+      if (mode === 'hymn') {
+        // through a wall: an organ that holds each chord a whole bar, and voices under it
+        if (i === 0) ch.forEach((n, k) => { tone(hz(n + 12), stepT * 17, { type: 'triangle', gain: 0.045, att: 0.9, at: t + k * 0.05, out: mus, rev: 0.7, lp: 1400 }); if (k < 2) tone(hz(n), stepT * 17, { type: 'sine', gain: 0.06, att: 1.1, at: t, out: mus, rev: 0.6 }); });
+        if (i === 0 && bar % 2 === 0) tone(hz(ch[1] + 24), stepT * 30, { type: 'sawtooth', gain: 0.018, att: 2.2, at: t, out: mus, rev: 0.8, lp: 900, vib: 4.5, vibAmt: 0.008 });
+      } else if (mode === 'still' || mode === 'title') {
         // almost nothing: one low note and the rain
         if (i === 0 && bar % 2 === 0) tone(hz(26), stepT * 30, { type: 'sine', gain: 0.2, att: 1.2, at: t, out: mus, rev: 0.4 });
         if (mode === 'title' && i === 8 && bar % 4 === 1) MOTIF.slice(0, 3).forEach((n, k) => tone(hz(n - 12), stepT * 6, { type: 'triangle', gain: 0.05, att: 0.05, at: t + k * stepT * 4, out: mus, rev: 0.6 }));
@@ -3614,7 +4110,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     const n = Math.min(8, Math.max(1, Math.ceil(Math.hypot(a.vel.x, a.vel.z) * dt / 0.2))), h = dt / n;
     for (let i = 0; i < n; i++) {
       a.pos.x += a.vel.x * h; a.pos.z += a.vel.z * h;
-      a.pos.x = SC.clamp(a.pos.x, -45.5, 64.6); a.pos.z = SC.clamp(a.pos.z, -45.6, 49.5);
+      const lim = W.limits || [-45.5, -45.6, 64.6, 49.5]; a.pos.x = SC.clamp(a.pos.x, lim[0], lim[2]); a.pos.z = SC.clamp(a.pos.z, lim[1], lim[3]);
       W.collide(a.pos, a.r, a.pos.y, a.h); keepDry(a);
     }
     const g = W.ground(a.pos.x, a.pos.z, a.pos.y);
@@ -4131,9 +4627,10 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     bruiser: { hp: 130, speed: 2.6, r: 0.62, range: 2.5, wind: 0.88, rec: 1.1, dmg: 26, cool: [1.3, 2.1], atk: 'slam', armor: true, finisher: true, ring: 3, charge: true },
     runner: { hp: 20, speed: 5.5, r: 0.38, range: 0, wind: 1, rec: 1, dmg: 0, cool: [99, 99], atk: 'lunge', ring: 0, runner: true },
     caller: { hp: 30, speed: 3.6, r: 0.4, range: 12, wind: 0.72, rec: 0.9, dmg: 12, cool: [2.2, 3.6], atk: 'lob', ring: 8, ranged: true },
+    usher: { hp: 70, speed: 3.0, r: 0.44, range: 1.9, wind: 0.62, rec: 0.8, dmg: 13, cool: [1.2, 2.2], atk: 'swing', ring: 3.6, usher: true },
     boss: { hp: 400, speed: 4.2, r: 0.5, range: 2.9, wind: 0.48, rec: 0.8, dmg: 18, cool: [0.7, 1.3], atk: 'swing', armor: true, finisher: true, ring: 3 }
   };
-  const SCRIP = { hollow: 3, knifer: 4, caller: 4, bruiser: 10, boss: 25 };
+  const SCRIP = { hollow: 3, knifer: 4, caller: 4, bruiser: 10, boss: 25, usher: 6 };
   function Enemy(kind, x, y, z, enc) {
     const K = this.K = KINDS[kind]; this.kind = kind; this.enc = enc || null;
     const m = this.model = SC.makeHumanoid(kind); G.scene.add(m.group);
@@ -4162,6 +4659,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     if (this.K.runner) { this.catchMe(dx, dz); return; }
     if (this.state === 'dazed') { this.flash = 0.1; return; }
     if (this.bound > 0) dmg *= 1.5;
+    if (this.blessed) dmg *= 0.6;     // an usher's lantern keeps them standing
     this.hp -= dmg; this.flash = 0.12;
     _a.copy(this.pos); _a.y += this.h * 0.68;
     if (!o.quiet) {
@@ -4240,7 +4738,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
       return;
     }
     const reach = (e.kind === 'boss' ? K.range : 1.75) + 0.35;
-    if (d < reach && dy < 1.5 && (d < 0.8 || (dx * f.x + dz * f.z) / d > 0.25)) SC.hitPlayer(e.kind === 'boss' ? (e.sub === 2 ? 23 : K.dmg) : K.dmg, e.pos.x, e.pos.z, e.kind === 'boss' && e.sub === 2);
+    if (d < reach && dy < 1.5 && (d < 0.8 || (dx * f.x + dz * f.z) / d > 0.25)) SC.hitPlayer(e.kind === 'boss' ? (e.sub === 2 ? 23 : K.dmg) : Math.round(K.dmg * (e.blessed ? 1.3 : 1)), e.pos.x, e.pos.z, e.kind === 'boss' && e.sub === 2);
     _b.copy(e.pos).addScaledVector(f, 1.1); _b.y += 1.25; FX.slash(_b, e.yaw, e.kind === 'boss' ? 0xff3b30 : 0xdfe6ff, e.kind === 'boss' ? 3.2 : 2, SC.rand(-0.5, 0.5));
     SC.audio.sfx('whoosh', 1, e.pos);
   }
@@ -4432,6 +4930,14 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
 
   SC.updateEnemies = function (dt) {
     combat.maxTokens = SC.diff().tokens;
+    /* ushers: a lantern each, and every Hollow within its light is harder to put down and hits harder */
+    for (const u of E) if (u.K.usher) {
+      const alive = u.state !== 'dead' && !u.gone;
+      if (!u.lamp && G.addLamp) u.lamp = G.addLamp(u.pos.x, u.pos.y + 1.4, u.pos.z, 0xffc070, 1.5, 7.5);
+      if (u.lamp) { u.lamp.on = alive; u.lamp.p.set(u.pos.x + Math.sin(u.yaw) * 0.4, u.pos.y + 1.3, u.pos.z + Math.cos(u.yaw) * 0.4); }
+    }
+    for (const e of E) { e.blessed = false; if (e.K.usher || e.kind === 'boss') continue;
+      for (const u of E) if (u.K.usher && u.state !== 'dead' && !u.gone && SC.dist2(u.pos.x, u.pos.z, e.pos.x, e.pos.z) < 6 && Math.abs(u.pos.y - e.pos.y) < 2) { e.blessed = true; break; } }
     for (let i = E.length - 1; i >= 0; i--) E[i].update(dt);
     updateShots(dt);
     let act = false;
@@ -4573,7 +5079,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     if (a === 'pause') { if (U.paused) { closeMenu(); U.paused = false; } else if (!U.blocking() && SC.state === 'play') U.pause(); return true; }
     if (U.blocking()) { if (a === 'interact' || a === 'attack' || a === 'dodge' || a === 'any') U.tap(); return true; }
     if (a === 'board') { if (SC.state === 'play' && SC.player.control && !SC.combat.active && $('caseBtn').getBoundingClientRect().width) SC.story.openBoard(); return true; }
-    if (a === 'map') { if (SC.state === 'play' && SC.player.control && !SC.combat.active) { U.map(SC.story.mapData(), () => {}); U.freeze = true; } return true; }
+    if (a === 'map') { if (SC.state === 'play' && SC.player.control && !SC.combat.active) { if (SC.story.openMap) SC.story.openMap(() => {}); else { U.map(SC.story.mapData(), () => {}); U.freeze = true; } } return true; }
     return false;
   };
   /* the words on the page follow whatever is in the player's hands */
@@ -4582,7 +5088,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     $('bL').firstElementChild.innerHTML = 'LOCK' + sm('lock'); $('bD').firstElementChild.innerHTML = 'DODGE' + sm('dodge'); $('bA').firstElementChild.innerHTML = 'ATTACK' + sm('attack');
     lastPrompt = null; if (U.coachNow) U.coach(U.coachNow);
     const go = document.querySelector('#page .go'); if (go) go.innerHTML = (t ? 'TAP' : I.name('confirm')) + ' &#9654;';
-    const cb = $('caseBtn'); if (cb) cb.innerHTML = 'CASE' + (t ? '' : '<small>' + I.name('board') + '</small>');
+    const cb = $('caseBtn'); if (cb) cb.innerHTML = (SC.story.caseLabel || 'CASE') + (t ? '' : '<small>' + I.name('board') + '</small>');
     const ph = document.querySelector('#menu .padhint'); if (ph) ph.innerHTML = padHint(!!ph.dataset.back);
     if (I.device === 'touch') setFocus(null); else if (U.blocking() && !U.focEl) refocus();
     // browsers will not start sound for a controller alone: say so once, rather than leave a player wondering
@@ -4704,12 +5210,13 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     m.insertAdjacentHTML('beforeend', '<div class="padhint"' + (hasBack ? ' data-back="1"' : '') + '>' + padHint(hasBack) + '</div>');
     if (I.device !== 'touch') refocus(); }
   function closeMenu() { $('menu').classList.add('hide'); U.menuOpen = false; U.menuFns = null; U.freeze = false; U.focEl = null; U.focKey = null; SC.input.reset(); }
-  U.closeMenu = closeMenu;
-  U.title = function (hasSave, onNew, onCont) {
-    const draw = () => openMenu('<div style="text-align:center"><div class="tag">PART ONE &middot; DEAD ON ARRIVAL</div><div class="logo"><span>SECOND</span>CHANCE</div>' +
+  U.closeMenu = closeMenu; U.openMenu = openMenu; U.SPEAK = SPEAK; U.fmt = fmt;
+  U.title = function (hasSave, onNew, onCont, o) {
+    o = o || { tag: 'PART ONE &middot; DEAD ON ARRIVAL', other: { label: 'PART TWO: THE LONG NIGHT', go: () => SC.switchPart(2) } };
+    const draw = () => openMenu('<div style="text-align:center"><div class="tag">' + o.tag + '</div><div class="logo"><span>SECOND</span>CHANCE</div>' +
       '<div style="margin-top:3vh">' + (hasSave ? '<div class="mbtn y" data-go="c">CONTINUE</div><div class="mbtn s" data-go="n">NEW GAME</div>' : '<div class="mbtn y" data-go="n">START</div>') +
-      '<div class="mbtn s" data-go="h">HOW TO PLAY</div></div></div>',
-      { n: () => { closeMenu(); U.newRun(onNew, draw); }, c: () => { closeMenu(); onCont(); }, h: () => U.howto(draw) }, true);
+      '<div class="mbtn s" data-go="h">HOW TO PLAY</div>' + (o.other ? '<div class="mbtn s" data-go="o">' + o.other.label + '</div>' : '') + '</div></div>',
+      { n: () => { closeMenu(); U.newRun(onNew, draw); }, c: () => { closeMenu(); onCont(); }, h: () => U.howto(draw), o: () => { closeMenu(); o.other.go(); } }, true);
     draw();
   };
   /* before a new game: how hard, and whether to be coached */
@@ -4777,17 +5284,17 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
   U.pause = function () {
     U.paused = true; U.freeze = true;
     const F = SC.flags, S = SC.story, found = S.IOUS ? S.IOUS.filter((q, j) => F['iou_' + j]).length : 0;
-    const side = F.ruth_done ? "RUTH'S LOCKET: RETURNED" : F.locket ? "RUTH'S LOCKET: TAKE IT BACK TO HER ROOF" : F.ruth_met ? "RUTH'S LOCKET: GANTRY WHARF, ON THE CONTAINERS" : '';
+    const side = S.pauseNote ? S.pauseNote() : F.ruth_done ? "RUTH'S LOCKET: RETURNED" : F.locket ? "RUTH'S LOCKET: TAKE IT BACK TO HER ROOF" : F.ruth_met ? "RUTH'S LOCKET: GANTRY WHARF, ON THE CONTAINERS" : '';
     const keep = () => { SC.settings.sound = SC.audio.on; SC.settings.sens = SC.input.sens; SC.settings.quality = U.userQuality ? G.quality : 0; SC.saveSettings(); draw(); U.freeze = true; };
     const draw = () => openMenu('<div class="card split"><h2>PAUSED</h2><div>' + controls() +
       '<p class="sub">IOUS FOUND ' + found + '/' + (S.IOUS ? S.IOUS.length : 10) + ' &middot; SCRIP ' + SC.player.scrip + (side ? '<br>SIDE: ' + side : '') + '</p></div>' +
-      '<div><div class="mbtn y wide" data-go="r">RESUME</div><div class="opts"><div class="mbtn s" data-go="m">MAP</div><div class="mbtn s" data-go="b">CASE BOARD</div><div class="mbtn s" data-go="h">HOW TO PLAY</div><div class="mbtn s" data-go="tp">TIPS: ' + (SC.settings.tips !== false ? 'ON' : 'OFF') + '</div><div class="mbtn s" data-go="d">CHALLENGE: ' + SC.diff().name + '</div><div class="mbtn s" data-go="q">PICTURE: ' + (G.quality >= 1 ? 'SHARP' : 'FAST') + '</div><div class="mbtn s" data-go="s">SOUND: ' + (SC.audio.on ? 'ON' : 'OFF') + '</div>' +
+      '<div><div class="mbtn y wide" data-go="r">RESUME</div><div class="opts"><div class="mbtn s" data-go="m">MAP</div><div class="mbtn s" data-go="b">' + (S.boardName || 'CASE BOARD') + '</div><div class="mbtn s" data-go="h">HOW TO PLAY</div><div class="mbtn s" data-go="tp">TIPS: ' + (SC.settings.tips !== false ? 'ON' : 'OFF') + '</div><div class="mbtn s" data-go="d">CHALLENGE: ' + SC.diff().name + '</div><div class="mbtn s" data-go="q">PICTURE: ' + (G.quality >= 1 ? 'SHARP' : 'FAST') + '</div><div class="mbtn s" data-go="s">SOUND: ' + (SC.audio.on ? 'ON' : 'OFF') + '</div>' +
       '<div class="mbtn s" data-go="v">CAMERA: ' + (SC.input.sens === 1 ? 'NORMAL' : SC.input.sens > 1 ? 'FAST' : 'SLOW') + '</div><div class="mbtn s" data-go="iy">LOOK UP/DOWN: ' + (SC.settings.invY ? 'FLIPPED' : 'NORMAL') + '</div><div class="mbtn s" data-go="rb">RUMBLE: ' + (SC.settings.rumble !== false ? 'ON' : 'OFF') + '</div></div>' + (S.pro ? '<div class="mbtn s wide" data-go="sk" style="margin-top:8px">SKIP THE OPENING</div>' : '<div class="mbtn s wide" data-go="c" style="margin-top:8px">BACK TO LAST CROSSING</div>') + '</div></div>', {
       sk: () => { closeMenu(); U.paused = false; S.skipOpening(); },
       iy: () => { SC.settings.invY = !SC.settings.invY; keep(); }, rb: () => { SC.settings.rumble = SC.settings.rumble === false; keep(); if (SC.settings.rumble !== false) SC.input.rumble(0.6, 0.8, 180); },
       r: () => { closeMenu(); U.paused = false; }, q: () => { G.setQuality(G.quality >= 1 ? 0.5 : 1); U.userQuality = true; keep(); }, s: () => { SC.audio.toggle(); keep(); },
       b: () => { closeMenu(); U.paused = false; SC.story.openBoard(); },
-      m: () => { U.map(SC.story.mapData(), () => { draw(); U.freeze = true; }); },
+      m: () => { if (S.openMap) S.openMap(() => { draw(); U.freeze = true; }); else U.map(SC.story.mapData(), () => { draw(); U.freeze = true; }); },
       h: () => U.howto(() => { draw(); U.freeze = true; }),
       tp: () => { SC.settings.tips = SC.settings.tips === false; if (SC.settings.tips === false) U.coach(null); keep(); },
       d: () => { const o = ['story', 'normal', 'hard']; SC.settings.diff = o[(o.indexOf(SC.settings.diff) + 1) % 3]; keep(); },
@@ -4822,7 +5329,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
       '<table><tr><td>TIME</td><td>' + Math.floor(st.time / 60) + ' min ' + ('0' + Math.floor(st.time % 60)).slice(-2) + ' s</td></tr><tr><td>PATH</td><td>' + st.path + '</td></tr><tr><td>HOLLOWS PUT DOWN</td><td>' + st.kills + '</td></tr>' +
       '<tr><td>FINISHERS</td><td>' + st.finishers + '</td></tr><tr><td>LATE DODGES</td><td>' + st.perfect + ' (' + st.counters + ' countered)</td></tr><tr><td>CLUES</td><td>' + st.clues + ' of ' + SC.story.CLUES + ' &middot; ' + st.deds + ' deductions</td></tr>' +
       '<tr><td>IOUS</td><td>' + st.ious + ' of ' + st.iousTotal + '</td></tr><tr><td>RUTH</td><td>' + (st.ruth ? 'At rest' : 'Still hanging the washing') + '</td></tr><tr><td>CHALLENGE</td><td>' + st.diff + '</td></tr><tr><td>SECOND CHANCES USED</td><td>' + st.chances + '</td></tr></table>' +
-      '<div class="mbtn y" data-go="a">PLAY AGAIN</div></div>', { a: () => { closeMenu(); onAgain(); } });
+      '<div class="row"><div class="mbtn s" data-go="a">PLAY AGAIN</div><div class="mbtn y" data-go="p">ON TO PART TWO</div></div></div>', { a: () => { closeMenu(); onAgain(); }, p: () => { closeMenu(); SC.switchPart(2); } });
     U.freeze = true;
   };
 
@@ -6048,13 +6555,687 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
   };
 })();
 'use strict';
+/* SECOND CHANCE - Part Two: The Long Night. Saturday on Canal Street.
+   Played in areas, one at a time: a dawn on the Meridian roof, Canal Street, the market under the arches with Bell Lane
+   behind it, and the Long Night Chapel with its crypt. Fewer fights than Part One and more of the city: a delivery, a
+   door that wants a word, a boy to follow without being seen, people with something to ask, and one fight at the end.
+   It runs instead of story.js when the game boots into Part Two (main.js), and offers the same few calls to the rest. */
+(function () {
+  const G = SC.gfx, W = SC.world, U = SC.ui, P = SC.pose, pl = SC.player, cam = SC.cam, FX = G.fx, PI = Math.PI;
+  const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
+  const S = SC.story2 = { goal: null, enc: null, time: 0, cp: { area: 'canal', at: 'cross' }, caseLabel: 'NOTES', boardName: 'NOTEBOOK', music: null };
+  const SAVE = 'second-chance-p2-v1', ONE = 'second-chance-save-v2', timers = [];
+  let F = {}, clerk = null, tommy = null;
+  const after = (t, fn) => timers.push({ t, fn });
+  function run(steps) { let i = 0; const next = () => { if (i >= steps.length) return; const s = steps[i++]; if (typeof s === 'number') after(s, next); else s(next); }; next(); }
+
+  /* ---------- saving ---------- */
+  function save() { if (S.noSave || SC.state !== 'play') return; try { localStorage.setItem(SAVE, JSON.stringify({ v: 1, cp: S.cp, flags: F, path: pl.path, rank: pl.rank, echoes: pl.echoes, time: S.time, stats: pl.stats, scrip: pl.scrip, up: SC.up, diff: SC.settings.diff })); } catch (e) { /* no storage */ } }
+  function read(key) { try { return JSON.parse(localStorage.getItem(key)); } catch (e) { return null; } }
+  S.save = save;
+  S.hasSave = () => { const d = read(SAVE); return !!(d && d.v === 1 && d.flags && d.flags.arrived); };
+  S.addScrip = function (n) { pl.scrip += n; };
+  const TIPS = {
+    counter: 'NOW! HIT *ATTACK* WHILE TIME IS SLOW TO *COUNTER*.', drum: 'LAMP OIL. HIT THE DRUM AND GET CLEAR.',
+    throw: 'HOLLOW ON THE GROUND. *INTERACT* TO PICK IT UP.', aim: 'TURN TO AIM. *ATTACK* TO THROW: INTO THE OTHERS, A WALL, OR A DRUM.', climb: 'UP THE LADDER. *INTERACT* AT THE TOP TO COME DOWN.'
+  };
+  S.tip = function (id) { if (F['tip_' + id] || !TIPS[id]) return; F['tip_' + id] = 1; U.toast(TIPS[id], 4); };
+
+  /* ---------- who speaks ---------- */
+  Object.assign(U.SPEAK, {
+    usher: { name: 'USHER', kind: 'usher', bg: 0x2a2a30, cls: 'dark' }, cole: { name: 'BROTHER COLE', kind: 'cole', bg: 0x2a2a30, cls: 'dark' },
+    almoner: { name: 'THE ALMONER', kind: 'almoner', bg: 0x15151f, cls: 'dark' }, tommy: { name: 'TOMMY ROURKE', kind: 'tommy', bg: 0x4a4638, cls: '' },
+    rosa: { name: 'ROSA FELD', kind: 'rosa', bg: 0x3a3048, cls: '' }, ida: { name: 'IDA KRUPA', kind: 'ida', bg: 0x4a3a2a, cls: '' },
+    joe: { name: 'JOE', kind: 'vendor', bg: 0x3a2a1c, cls: '' }
+  });
+
+  /* ---------- the notebook: jobs, and the things Dez knows ---------- */
+  const CLUES = [
+    { id: 'parcel', title: 'THE PARCEL', text: 'For the Almoner, Long Night Chapel. By hand, after the hymn. Booked by "J."' },
+    { id: 'tally', title: 'TALLY WANTS HER BOOK', text: 'Mercy keeps a ledger. Sixty souls against Sunday. Tally wants it by midnight, and won\'t say what happens to them.' },
+    { id: 'word', title: 'THE WORD', text: '"One more for the long night." It opens the vestry door.' },
+    { id: 'hats', title: 'THEY KEEP YOUR HAT', text: 'A shelf of hats in the vestry, a name in every band. Whoever wore them in didn\'t wear them out.' },
+    { id: 'note', title: 'JOSIE\'S NOTE', text: '"The crypt. Count them. Then get out. Don\'t look for me." Signed J.' },
+    { id: 'crates', title: 'SIXTY CRATES', text: 'Pine, new, under the chapel. Air holes in the lids. You don\'t drill air holes for soup.' },
+    { id: 'order', title: 'THE SHIPPING ORDER', text: 'Sixty, perishable. Barge SHEPHERD from Lock 4, Sunday at 11. The lift bridge up at 11:20, "by arrangement."' },
+    { id: 'list', title: 'THE LIST', text: 'Sixty names, typed. Abraham Feld. Thomas Rourke. And the last one written in by hand: J. Calloway.' },
+    { id: 'rosa', title: 'ROSA\'S ABE', text: 'Abe Feld went in for soup two weeks ago and came out not knowing his wife.' },
+    { id: 'bridge', title: 'THE BRIDGE MAN', text: 'The man who works the lift bridge gets an envelope every night instead of soup.' }
+  ];
+  S.CLUES = CLUES.length;
+  function know(id) { if (F['c_' + id]) return; F['c_' + id] = 1; pl.echoes = CLUES.filter(c => F['c_' + c.id]).length; SC.audio.sfx('clue');
+    if (F.notebook) U.toast('IN THE NOTEBOOK: *' + CLUES.find(c => c.id === id).title + '*', 2.6); save(); }
+  const JOBS = [
+    { id: 'hand', main: true, title: 'BY HAND', who: 'A parcel booked by "J."', start: () => true, steps: [
+      ['met_nell', 'Collect the parcel from Nell, at the coffee stall under the el.'], ['knocked', 'Find the way in: the vestry door, round the side in Bell Lane.'],
+      ['word', 'Learn the word that opens it.'], ['inside', 'Say it to Brother Cole.'], ['opened', 'Deliver the parcel.'],
+      ['counted', 'The crypt: count them.'], ['list', 'Find out who the sixty are.'], ['e_crypt', 'Get out of the crypt.'], ['debrief', 'Tell Nell.']] },
+    { id: 'hat', title: 'ABE\'S HAT', who: 'Rosa Feld, in the soup line', start: () => F.rosa_met, steps: [['hat', 'Find Abe\'s grey homburg inside the chapel.'], ['rosa_done', 'Bring it back to Rosa.']] },
+    { id: 'tommy', title: 'THE ROURKE BOY', who: 'Mags\'s nephew, at the bakery', start: () => F.list, steps: [['tommy_done', 'Talk Tommy into going home. He\'ll want proof.']] },
+    { id: 'iou', title: 'TALLY\'S IOUS', who: 'The dead leave them lying around', start: () => F.met_nell, steps: [['iou_all', () => 'Find them: ' + S.IOUS.filter((q, j) => F['iou_' + j]).length + ' of ' + S.IOUS.length + '.']] },
+    { id: 'sunday', title: 'SUNDAY', who: 'Next', later: true, start: () => F.debrief, steps: [['x_hask', 'The lock-keeper, Hask. Nell owes him a visit.'], ['x_bridge', 'The man on the lift bridge.'], ['x_book', 'Mercy\'s book.']] }
+  ];
+  S.boardReady = () => !!F.notebook;
+  S.openBoard = function (tab, back) {
+    pl.vel.set(0, 0, 0); tab = tab || S.nbTab || 'jobs'; S.nbTab = tab;
+    let body = '';
+    if (tab === 'jobs') {
+      JOBS.forEach(j => { if (!j.start()) return; let now = false;
+        const li = j.steps.map(st => { const done = !!F[st[0]], cur = !done && !now && !j.later; if (cur) now = true; const txt = typeof st[1] === 'function' ? st[1]() : st[1];
+          return '<li class="' + (done ? 'done' : cur ? 'now' : '') + '">' + txt + '</li>'; }).join('');
+        body += '<div class="job' + (j.main ? ' main' : '') + (j.later ? ' later' : '') + '"><h4>' + j.title + '</h4><small>' + j.who + '</small><ul>' + li + '</ul></div>'; });
+    } else CLUES.forEach(c => { const have = F['c_' + c.id]; body += '<div class="clue' + (have ? '' : ' no') + '"><b>' + (have ? c.title : '...') + '</b><span>' + (have ? c.text : '') + '</span></div>'; });
+    U.openMenu('<div class="card nb"><h2>DEZ CALLOWAY &middot; NOTEBOOK</h2><div class="tabs"><div class="mbtn s' + (tab === 'jobs' ? ' on' : '') + '" data-go="tj">JOBS</div><div class="mbtn s' + (tab === 'clues' ? ' on' : '') + '" data-go="tc">WHAT I KNOW</div></div>' +
+      '<div class="cols">' + body + '</div><div class="foot"><div class="mbtn y s" data-go="x">CLOSE</div></div></div>',
+      { tj: () => S.openBoard('jobs', back), tc: () => S.openBoard('clues', back), x: () => { U.closeMenu(); if (back) back(); } });
+    U.freeze = true;
+  };
+
+  /* ---------- the map: the areas, how they join, where you are ---------- */
+  const MAPA = { block: [780, 70, 250, 110, 'THE MERIDIAN', 'ACROSS THE RIVER'], canal: [330, 300, 700, 170, 'CANAL STREET', ''], market: [80, 300, 210, 120, 'UNDER THE ARCHES', ''],
+    lane: [80, 90, 210, 120, 'BELL LANE', ''], chapel: [360, 60, 300, 150, 'THE CHAPEL', 'VESTRY · CRYPT'] };
+  S.openMap = function (back) {
+    const here = W.areaId === 'market' && pl.pos.z < -58.4 ? 'lane' : W.areaId, gA = S.goalArea;
+    U.openMenu('<div class="card amap"><h2>CANAL STREET AND ROUND ABOUT</h2><canvas id="amapCv" width="1100" height="560"></canvas><p class="sub">IOUS FOUND ' + S.IOUS.filter((q, j) => F['iou_' + j]).length + ' OF ' + S.IOUS.length + '. THE DIAMOND IS WHERE YOU\'RE GOING.</p><div class="mbtn y s" data-go="x">BACK</div></div>', { x: () => { U.closeMenu(); back(); } });
+    U.freeze = true;
+    const c = document.getElementById('amapCv'), g = c.getContext('2d');
+    g.fillStyle = '#e4ddca'; g.fillRect(0, 0, c.width, c.height);
+    g.strokeStyle = '#15161a'; g.lineWidth = 5; [[290, 360, 330, 360], [185, 300, 185, 210], [290, 150, 360, 150]].forEach(l => { g.beginPath(); g.moveTo(l[0], l[1]); g.lineTo(l[2], l[3]); g.stroke(); });
+    g.textAlign = 'center';
+    Object.keys(MAPA).forEach(k => { const r = MAPA[k], seen = F['v_' + k] || (k === 'lane' && F.v_market) || k === here;
+      g.fillStyle = k === here ? '#2c2a26' : seen ? '#56524a' : '#9a958a'; g.fillRect(r[0], r[1], r[2], r[3]); g.strokeStyle = '#15161a'; g.lineWidth = 3; g.strokeRect(r[0], r[1], r[2], r[3]);
+      if (k === 'canal') { g.fillStyle = '#3e4a56'; g.fillRect(r[0] + 3, r[1] + 92, r[2] - 6, 26); g.fillStyle = '#9aa8b6'; g.font = '600 13px sans-serif'; g.fillText('THE CANAL · LOCK 4 · LIFT BRIDGE', r[0] + r[2] / 2, r[1] + 110); }
+      g.fillStyle = '#efe9da'; g.font = '700 ' + Math.min(24, Math.floor(r[2] / r[4].length * 1.6)) + 'px Georgia, serif'; g.fillText(seen ? r[4] : '?', r[0] + r[2] / 2, r[1] + (k === 'canal' ? 60 : r[3] / 2 + (r[5] ? -4 : 8)));
+      if (r[5] && seen) { g.font = '600 14px sans-serif'; g.fillText(r[5], r[0] + r[2] / 2, r[1] + r[3] / 2 + 20); }
+      const ious = S.IOUS.filter(q => (q[0] === k || (k === 'lane' && q[0] === 'market' && q[3] < -58.4)) && !(k === 'market' && q[3] < -58.4)), got = ious.filter(q => F['iou_' + S.IOUS.indexOf(q)]).length;
+      if (ious.length && seen) { g.font = '600 13px sans-serif'; g.fillText('IOUS ' + got + '/' + ious.length, r[0] + r[2] / 2, r[1] + r[3] - 10); }
+      if (k === here) { g.fillStyle = '#c23a2a'; g.beginPath(); g.arc(r[0] + 18, r[1] + 18, 8, 0, 7); g.fill(); }
+      if (k === gA) { g.save(); g.translate(r[0] + r[2] - 20, r[1] + 20); g.rotate(PI / 4); g.fillStyle = '#efe9da'; g.strokeStyle = '#15161a'; g.lineWidth = 3; g.fillRect(-9, -9, 18, 18); g.strokeRect(-9, -9, 18, 18); g.restore(); } });
+    g.fillStyle = '#15161a'; g.font = '600 14px sans-serif'; g.textAlign = 'left'; g.fillText('N ↑', 14, 24);
+  };
+
+  /* ---------- objectives: what next, and where (in this area, or the way out toward it) ---------- */
+  const WAYOUT = { canal: { market: [-17, 0, -18.4], chapel: [-17, 0, -18.4] }, market: { canal: [0, 0, 1.6], chapel: [7.6, 0, -65] }, chapel: { market: [19.2, 6, -3], canal: [19.2, 6, -3] }, block: {} };
+  function aim(area, x, y, z) {
+    S.goalArea = area === 'market' && z < -58.4 ? 'lane' : area;
+    if (area === W.areaId) return { x, y, z };
+    const w = (WAYOUT[W.areaId] || {})[area]; return w ? { x: w[0], y: w[1], z: w[2] } : null;
+  }
+  function objective() {
+    let t = '', g = null; S.goalArea = null;
+    if (S.scene) { U.objective(''); S.goal = null; return; }
+    if (S.dawn) { t = 'DAWN. THE LEDGER WAS DUE.'; g = { x: 29.6, y: 11, z: -31 }; }
+    else if (S.enc) t = S.enc.id === 'crypt' ? 'PUT THE LANTERN MEN DOWN FIRST' : 'PUT THEM DOWN';
+    else if (S.tail && S.tail.on) { t = 'FOLLOW TOMMY. DON\'T LET HIM SEE YOU.'; g = tommy ? { x: tommy.x, y: 0, z: tommy.z } : null; }
+    else if (!F.met_nell) { t = 'NELL\'S AT THE COFFEE STALL UNDER THE EL'; g = aim('canal', -15.6, 0, 7.6); }
+    else if (!F.knocked && !F.word) { if (!F.front) { t = 'THE PARCEL GOES TO THE CHAPEL. TRY THE FRONT DOOR.'; g = aim('canal', -1.2, 0.33, -14.6); } else { t = 'ROUND THE SIDE: THROUGH THE ARCHES TO BELL LANE'; g = aim('market', 7.6, 0, -65); } }
+    else if (!F.word) { if (F.lead) { t = 'THE ROURKE BOY, AT THE BAKERY. FOLLOW HIM TO THE DOOR.'; g = aim('market', -3.6, 0, -8); } else { t = 'THE DOOR WANTS A WORD. SOMEBODY IN THE MARKET SELLS EVERYTHING.'; g = aim('market', 4.0, 0, -33.2); } }
+    else if (!F.inside) { t = 'BELL LANE. GIVE BROTHER COLE THE WORD.'; g = aim('market', 7.6, 0, -65); }
+    else if (!F.opened) { t = 'THE VESTRY. DELIVER THE PARCEL.'; g = aim('chapel', 12.5, 6, -2.2); }
+    else if (!F.counted) { t = 'THE CRYPT. COUNT THEM.'; g = aim('chapel', 2, 0, -16.6); }
+    else if (!F.order) { t = 'THE PAPER NAILED TO THE POST'; g = aim('chapel', 4, 0, -14.9); }
+    else if (!F.list) { t = 'THE TIN BOX ON THE TABLE'; g = aim('chapel', -7.1, 0, -1.4); }
+    else if (!F.e_crypt) { t = 'BACK DOWN TO THE CRYPT'; g = aim('chapel', 10, 0, -8); }
+    else if (!F.debrief) { t = 'OUT. BACK TO NELL AT THE COFFEE STALL.'; g = W.areaId === 'chapel' ? { x: -8.6, y: 0, z: -28.4 } : aim('canal', -15.6, 0, 7.6); }
+    else { t = F.rosa_met && !F.rosa_done ? 'SATURDAY\'S DONE. ROSA\'S STILL WAITING ON A HAT.' : F.c_list && !F.tommy_done ? 'SATURDAY\'S DONE. THE ROURKE BOY IS STILL AT THE BAKERY.' : 'SATURDAY\'S DONE. SUNDAY IS NEXT.'; }
+    if (t !== S.lastObj) { S.lastObj = t; S.objT = 0; }
+    U.objective(t); S.goal = g;
+  }
+  S.objective = objective;
+  function flag(k) { F[k] = 1; save(); objective(); }
+
+  /* ---------- people ---------- */
+  function person(kind, x, y, z, yaw, pose, o) {
+    o = o || {}; const m = SC.makeHumanoid(kind); G.scene.add(m.group);
+    const p = { m, kind, x, y, z, yaw, pose: pose || (t => P.idle(t)), look: o.look !== false, face: o.face || 'neutral', t: Math.random() * 10, on: true, blinkT: 1 + Math.random() * 4, rate: o.rate || 6 };
+    m.group.position.set(x, y, z); m.group.rotation.y = yaw; m.anim.apply(p.pose(p.t), 999, 0.016); m.face(p.face);
+    if (o.solid !== false) p.sol = W.solid(x - 0.3, z - 0.3, x + 0.3, z + 0.3, y, y + 1.8, { cam: false });
+    W.dyn.push((t, dt) => {
+      m.group.visible = p.on; if (p.sol) p.sol.on = p.on && !p.moving; if (!p.on) return;
+      if (p.update) p.update(dt);
+      m.group.position.set(p.x, p.y, p.z); m.group.rotation.y = p.yaw;
+      if (G.camera.position.distanceToSquared(m.group.position) > 1700 && !p.always) return;
+      p.t += dt; const d = SC.dist2(pl.pos.x, pl.pos.z, p.x, p.z);
+      if (p.look && d < 5.5 && Math.abs(pl.pos.y - p.y) < 2.2) m.anim.lookAt(pl.pos.x, pl.pos.y + 1.6, pl.pos.z, 0.9);
+      m.anim.apply(p.pose(p.t), p.rate, Math.max(dt, 0.0001)); m.face(p.face);
+      if (m.blinks) { p.blinkT -= dt; if (p.blinkT < 0) { m.setBlink(true); if (p.blinkT < -0.13) { m.setBlink(false); p.blinkT = 2 + Math.random() * 4; } } }
+    });
+    return p;
+  }
+  const talkTo = (p, face) => { if (!p) return; p.face = face || 'neutral'; p.pose = t => P.talk(t); setTimeout(() => {}, 0); };
+  function face(p, x, z) { p.yaw = Math.atan2(x - p.x, z - p.z); }
+
+  /* the mark on the ground where Tally keeps his books */
+  function mark(id, x, y, z) {
+    const mk = (tex, s, op) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(s, s), new THREE.MeshBasicMaterial({ map: tex, color: 0xe8e2d0, transparent: true, opacity: op, depthWrite: false, fog: false })); m.rotation.x = -PI / 2; m.position.set(x, y + 0.05, z); m.renderOrder = 3; G.scene.add(m); return m; };
+    const a = mk(G.tex.ring, 3.4, 0.9), b = mk(G.tex.disc, 2.3, 0.3);
+    W.dyn.push(t => { a.rotation.z = t * 0.5; const col = pl.path ? SC.PATHS[pl.path].color : 0xe8e2d0; a.material.color.set(col); b.material.color.set(col); b.material.opacity = 0.18 + Math.sin(t * 3) * 0.1; });
+    W.addInteract({ id: 'x_' + id, x, y, z, r: 1.9, label: 'THE MARK', act: () => crossing(id) });
+  }
+  function showClerk(x, y, z, yaw) { clerk.group.visible = true; clerk.group.position.set(x, y, z); clerk.group.rotation.y = yaw; clerk.anim.apply(P.clerk(0), 999, 0.016); FX.ink(clerk.group.position, 4, 1); SC.audio.sfx('shade'); }
+  function hideClerk() { if (clerk.group.visible) { FX.ink(clerk.group.position, 6, 1.3); SC.audio.sfx('shade'); } clerk.group.visible = false; }
+  function crossing(id) {
+    S.cp = { area: W.areaId, at: id }; pl.hp = pl.maxHp(); pl.chance = 1; pl.control = false; SC.audio.sfx('clue'); save();
+    const a = Math.atan2(pl.pos.x - G.camera.position.x, pl.pos.z - G.camera.position.z); pl.yaw = a;
+    const tx = pl.pos.x + Math.sin(a) * 2.4 + Math.cos(a) * 1.0, tz = pl.pos.z + Math.cos(a) * 2.4 - Math.sin(a) * 1.0;
+    showClerk(tx, pl.pos.y, tz, Math.atan2(pl.pos.x - tx, pl.pos.z - tz));
+    const open = () => U.crossing({
+      buy(uid) { const u = SC.UPGRADES.find(q => q.id === uid), lv = SC.up[uid], cost = u.cost[lv]; if (lv >= u.max || pl.scrip < cost) { SC.audio.sfx('deny'); return; }
+        pl.scrip -= cost; SC.up[uid]++; if (uid === 'hp') pl.hp = pl.maxHp(); save(); SC.audio.sfx('path'); },
+      path() { U.choosePath(pick => { pl.setPath(pick); save(); open(); }, pl.path, 'KEEP YOUR PATH OR CHANGE IT'); },
+      leave() { hideClerk(); pl.control = true; U.toast('SAVED. HEALED. SECOND CHANCE RESTORED.', 2.6); objective(); },
+      ask: F.dawn_done ? () => U.say(TALLY_ASK(), open) : null
+    });
+    open();
+  }
+  const TALLY_ASK = () => [{ who: 'clerk', text: SC.pick(['Sunday midnight, Mr. Calloway. I have it written down, so there is no need for you to.', 'The book, Mr. Calloway. Not the woman. My employer is not interested in the woman.',
+    'You are wondering whether I know where your sister is. I know where everyone is. That is rather the point of a ledger.']) }];
+
+  /* ---------- area travel: fade, swap, place, fade back ---------- */
+  const fadeEl = () => document.getElementById('fade');
+  function fade(on) { const f = fadeEl(); if (f) f.classList.toggle('on', !!on); }
+  function enter(area, at) {
+    W.loadArea(area, populate);
+    const sp = W.area.spawns[at] || W.area.spawns.cross || Object.values(W.area.spawns)[0];
+    pl.place(sp[0], sp[1], sp[2], sp[3]); pl.setState('idle'); pl.model.group.visible = true; cam.lock = null; cam.mode = 'follow'; cam.snapBehind(sp[3]);
+    S.music = null;
+    if (!F['v_' + area] && SC.state === 'play') { F['v_' + area] = 1; if (area !== 'block') after(0.7, () => { if (!S.scene) U.place(W.area.name); }); }
+    objective(); save();
+  }
+  S.go = function (area, at, then) {
+    if (S.moving) return; S.moving = true; const had = pl.control; pl.control = false; pl.vel.set(0, 0, 0); fade(true); SC.audio.sfx('door');
+    after(0.38, () => { enter(area, at); fade(false); after(0.32, () => { S.moving = false; if (!S.scene) pl.control = had || true; if (then) then(); }); });
+  };
+  function exits() {
+    if (S.moving || S.scene || !pl.control || S.enc || SC.combat.active || U.blocking()) return;
+    const a = W.area; if (!a || !a.exits) return;
+    for (const e of a.exits) { const b = e.box;
+      if (pl.pos.x > b[0] && pl.pos.x < b[2] && pl.pos.z > b[1] && pl.pos.z < b[3] && pl.pos.y >= (e.y || -1) && (!e.when || e.when())) { S.go(e.to, e.at); return; } }
+  }
+
+  /* ---------- a staged scene: no control, letterbox, the HUD away ---------- */
+  function scene(on) {
+    S.scene = !!on; pl.control = !on; U.showHud(!on); SC.emit('letterbox', !!on); if (on) { pl.vel.set(0, 0, 0); U.objective(''); }
+    else { cam.endCine(0.7); pl.setState('idle'); objective(); }
+  }
+  function shot(px, py, pz, lx, ly, lz, fov, w, h) { const c = G.camera; c.position.set(px, py, pz); c.fov = fov; c.updateProjectionMatrix(); c.lookAt(lx, ly, lz); return G.snap(w, h); }
+
+  /* ---------- fights ---------- */
+  const ENC = {
+    crypt: { arena: [-9.4, -16.4, 19.4, -0.6], floor: 0, waves: [[['usher', 16.6, -14.8], ['hollow', 13.8, -11.4], ['hollow', 18.8, -15.4], ['knifer', 10.4, -14.6]], [['usher', -8.8, -12.4], ['bruiser', 8.8, -3.2], ['knifer', 13.6, -2.2], ['hollow', -6.4, -8], ['hollow', 1.4, -1.8]]] }
+  };
+  Object.keys(ENC).forEach(k => { ENC[k].id = k; });
+  function startEnc(id) { const e = ENC[id]; S.enc = e; e.wave = -1; e.wait = 0.2; objective(); }
+  function spawnWave(e) {
+    e.wave++; const made = e.waves[e.wave].map(s => SC.spawnEnemy(s[0], s[1], e.floor, s[2], e));
+    if (e.wave > 0) { U.toast('MORE OF THEM, FROM THE BACK.', 1.8); SC.audio.sfx('alert'); }
+    const u = made.find(m => m.kind === 'usher');
+    if (u) after(1.0, () => { if (!u.gone && u.state !== 'dead') U.barks([{ text: e.wave ? 'MOTHER COUNTS EVERY ONE OF US, COURIER.' : 'THE BOOK SAYS SIXTY. NOT SIXTY-ONE.', who: u, dur: 2.4 }]); });
+    if (!F.tip_usher && u) { F.tip_usher = 1; after(2.6, () => U.toast('THE LANTERN MEN KEEP THE OTHERS STANDING. *PUT THE LANTERNS OUT FIRST.*', 4.5)); }
+  }
+  function updateEnc(dt) {
+    const e = S.enc; if (!e) return;
+    if (e.wait > 0) { e.wait -= dt; if (e.wait <= 0) spawnWave(e); return; }
+    if (SC.enemies.some(x => x.enc === e)) return;
+    if (e.wave < e.waves.length - 1) { e.wait = 1.1; return; }
+    S.enc = null; SC.slowmo(0.3, 0.5); encDone(e.id);
+  }
+  function encDone(id) {
+    flag('e_' + id);
+    if (id === 'crypt') after(1.2, () => { U.say([{ who: 'cap', text: 'Then it was quiet again, the way a cellar is quiet. Upstairs, somebody was running.' },
+      { who: 'hero', face: 'angry', text: 'Time I wasn\'t here. The coal chute goes up to Bell Lane.' }], () => objective()); });
+  }
+
+  /* ---------- the morning: Tally on the Meridian roof ---------- */
+  function dawn() {
+    G.setTime('dawn'); S.dawn = true; enter('block', 'roof'); S.noSave = true;
+    pl.model.setSatchel(false);
+    W.capture(() => W.addInteract({ id: 'river', x: 29.6, y: 11, z: -31, r: 2.4, label: 'THE RIVER', marker: 'clue', mh: 1.6, act: tallyScene }));
+    const a = shot(14.6, 12.7, -38.2, 23.2, 12.1, -30.4, 44, 768, 520), b = shot(25.5, 12.5, -27.6, 20.6, 12.4, -31.4, 30, 768, 520);
+    U.page({ cols: '1.3fr 1fr', rows: '1fr', panels: [
+      { img: a, area: '1 / 1 / 2 / 2', cap: 'SATURDAY. 6:12 AM. THE MERIDIAN ROOF.', cap2: 'Voss was gone. I had given Mr. Tally a name. Dawn came anyway, the way it does.' },
+      { img: b, area: '1 / 2 / 2 / 3', cap: 'I hadn\'t slept. The dead don\'t, it turns out.', cap2: 'The ledger was due at dawn. I waited for the man who keeps it.', cap2Cls: 'w' }] }, () => {
+      pl.control = true; U.showHud(true); objective(); U.toast('MORNING. *THE MERIDIAN ROOF.*', 2.6);
+      after(24, () => { if (S.dawn && !S.scene) tallyScene(); });
+    });
+  }
+  function tallyScene() {
+    if (S.scene || F.dawn_done) return; scene(true); S.dawn = false;
+    pl.place(28.2, 11, -31.2, PI / 2); pl.setState('scripted'); pl.script = t => P.idle(t); pl.scriptRate = 6;
+    showClerk(30.4, 11, -33.0, Math.atan2(28.2 - 30.4, -31.2 + 33.0));
+    cam.move(v3(24.4, 12.8, -27.6), v3(29.2, 12.4, -32.0), v3(25.0, 12.7, -28.4), v3(29.4, 12.5, -32.2), 9, 38);
+    const end = [{ who: 'clerk', text: 'Until Sunday, then. I shall be counting.' }];
+    run([0.8, n => U.say([
+      { who: 'clerk', text: 'Dawn, Mr. Calloway. The ledger was to be closed at dawn.' },
+      { who: 'hero', text: 'I gave you a name.' },
+      { who: 'clerk', text: 'You did. Mother Mercy. A good name, and a true one. My employer was pleased.' },
+      { who: 'clerk', text: 'My employer would now like the rest of her book.' },
+      { who: 'hero', face: 'angry', text: 'Her book.' },
+      { who: 'clerk', text: 'She keeps a ledger, as I do. Sixty souls are entered in it against Sunday. Bring it to me by Sunday midnight, and your account stays open.' },
+      { who: 'hero', text: 'And if I don\'t?' },
+      { who: 'clerk', text: 'Then it closes. Accounts do. It is nothing personal, Mr. Calloway. It is bookkeeping.', choices: [
+        { label: '"Fine. Sunday."', lines: [{ who: 'clerk', text: 'Splendid.' }].concat(end) },
+        { label: '"Why does your employer want her book?"', fn: () => know('tally'), lines: [{ who: 'clerk', text: 'Because it is not hers. Nothing in it is.' }, { who: 'hero', face: 'angry', text: 'That\'s not an answer.' }, { who: 'clerk', text: 'It is the only one on offer.' }].concat(end) },
+        { label: '"What happens to the sixty?"', fn: () => { F.sixty_q = 1; know('tally'); }, lines: [{ who: 'clerk', text: 'That is not on your terms, Mr. Calloway.' }, { who: 'hero', face: 'angry', text: 'I\'m putting it on them.' }, { who: 'clerk', text: 'You may put whatever you like in the margins. I only read the columns.' }].concat(end) }] }], n),
+      n => { hideClerk(); n(); }, 1.0,
+      n => U.say([
+        { who: 'nell', text: 'Dez. You never came home.' },
+        { who: 'hero', text: 'I\'m on a roof. It\'s a long story and I\'m in most of it.' },
+        { who: 'nell', text: 'Somebody booked a job on our line at four this morning. For you, by name. Pick-up at the Lethe, delivery tonight to the Long Night Chapel, Canal Street. Booked by "J."' },
+        { who: 'hero', face: 'shock', text: '...J.' },
+        { who: 'nell', text: 'Twenty to ten. The coffee stall under the el. I\'m coming.' },
+        { who: 'hero', text: 'Nell.' },
+        { who: 'nell', face: 'angry', text: 'You were going to say no. I\'ve saved you the trouble.' }], n),
+      n => { F.dawn_done = 1; fade(true); n(); }, 0.6,
+      n => { G.setTime('night'); S.noSave = false; F.arrived = 1; pl.model.setSatchel(false); enter('canal', 'start'); pl.control = false; S.cp = { area: 'canal', at: 'cross' }; save(); fade(false); n(); }, 0.5,
+      n => { const a = shot(-8.6, 1.9, 12.6, 0.5, 6.4, -16, 44, 768, 520), b = shot(-12.6, 1.7, 9.6, -16.4, 1.5, 8.4, 36, 768, 520);
+        U.page({ cols: '1.35fr 1fr', rows: '1fr', panels: [
+          { img: a, area: '1 / 1 / 2 / 2', cap: 'CANAL STREET. SATURDAY, 9:40 PM.', cap2: 'I came in on the last train with a dead man\'s terms in my pocket. The Long Night Chapel was the only building on the street with its lights on.' },
+          { img: b, area: '1 / 2 / 2 / 3', cap: 'Nell was early. Nell is always early.', cap2: 'Under the el the coffee is terrible and the man who pours it has never once asked a question.', cap2Cls: 'w' }] }, n); },
+      n => { scene(false); U.chapter(1, 'BY HAND'); S.call('arrive', 6); n(); }]);
+  }
+
+  /* ---------- Nell on the radio ---------- */
+  const CALLS = {
+    arrive: [{ who: 'nell', text: 'I can see you from here. You walk like a man who owes money. Coffee stall, under the tracks.' }],
+    tail: [{ who: 'nell', text: 'Following somebody? Stay further back than feels right. People can feel a stare.' }],
+    inside: [{ who: 'nell', text: 'Dez? You\'ve gone quiet. I hate it when you go quiet.' }, { who: 'hero', text: 'I\'m in a church. Quiet is the house rule.' }]
+  };
+  S.call = function (id, delay) {
+    if (S.enc || S.scene) { after((delay || 0) + 3, () => S.call(id, 0)); return; }
+    if (F['call_' + id] || !CALLS[id]) return; F['call_' + id] = 1; after(delay || 0, () => U.radio(CALLS[id]));
+  };
+
+  /* ---------- the people of each area, and what they do ---------- */
+  const IOUS = S.IOUS = [['canal', -38.6, 0, -8.4], ['canal', -27, 0, 3.2], ['canal', 26.5, 0, 7.6], ['canal', 38.8, 0, 9.6], ['market', 6.6, 0, -48.2], ['market', -6.4, 0, -56.6], ['market', 8.6, 0, -73.2], ['chapel', 11.4, 6, -12.4], ['chapel', -9.4, 0, -24.6]];
+  function populate(def) {
+    const id = W.areaId;
+    IOUS.forEach((q, j) => { if (q[0] !== id) return; W.addCollectible({ id: 'iou' + j, kind: 'iou', x: q[1], y: q[2], z: q[3], avail: () => !F['iou_' + j], take() {
+      F['iou_' + j] = 1; pl.scrip += 15; const n = IOUS.filter((r, k) => F['iou_' + k]).length; if (n === IOUS.length) F.iou_all = 1; save();
+      U.toast("TALLY'S IOU " + n + '/' + IOUS.length + '. *+15 SCRIP*', 3); } }); });
+    if (id === 'canal') popCanal(); else if (id === 'market') popMarket(); else if (id === 'chapel') popChapel();
+  }
+  let nell = null, rosa = null, pike = null;
+  function popCanal() {
+    mark('cross', -9.2, 0, 9.4);
+    nell = person('nell', -15.4, 0, 7.7, 0.63, t => P.idle(t));
+    person('vendor', -17, 0, 10.0, PI, t => P.barkeep(t));
+    pike = person('usher', -1.3, 0.33, -15.25, 0, t => P.idle(t), { face: 'neutral' });
+    const line = [[4.6, 'civ0'], [5.8, 'civ3'], [7.0, 'rosa'], [8.2, 'civ1'], [9.4, 'civ4'], [10.6, 'civ2'], [11.8, 'civ5']];
+    line.forEach((p, i) => { const q = person(p[1], p[0], 0.14, -14.4, -PI / 2, i % 3 === 1 ? (t => P.study(t)) : (t => P.idle(t + i))); if (p[1] === 'rosa') rosa = q; });
+    W.addInteract({ id: 'nell', x: -15.1, y: 0, z: 8.4, r: 2.0, label: 'TALK', marker: 'clue', mh: 2.2, when: () => !F.met_nell || (F.e_crypt && !F.debrief), act: () => F.met_nell ? debrief() : meetNell() });
+    W.addInteract({ id: 'nell2', x: -15.1, y: 0, z: 8.4, r: 2.0, label: 'TALK', when: () => F.met_nell && !(F.e_crypt && !F.debrief), act: nellIdle });
+    W.addInteract({ id: 'pike', x: -1.3, y: 0.33, z: -14.2, r: 2.0, label: 'TALK', marker: F.front ? null : 'clue', mh: 2.4, when: () => true, act: talkPike });
+    W.addInteract({ id: 'rosa', x: 7.0, y: 0.14, z: -13.4, r: 1.8, label: 'TALK', marker: 'clue', mh: 2.2, when: () => F.met_nell && (!F.rosa_met || (F.hat && !F.rosa_done)), act: talkRosa });
+    W.addInteract({ id: 'rosa2', x: 7.0, y: 0.14, z: -13.4, r: 1.8, label: 'TALK', when: () => F.rosa_met && !(F.hat && !F.rosa_done), act: () => U.say([{ who: 'rosa', face: F.rosa_done ? 'smirk' : 'hurt', text: F.rosa_done ? 'I\'m keeping my place. Abe\'ll be out for his soup soon. He\'ll want to see his hat.' : 'A grey homburg. They keep them inside, I know they do.' }]) });
+    W.addInteract({ id: 'line', x: 10.2, y: 0.14, z: -13.4, r: 1.8, label: 'TALK', act: () => U.say([{ who: 'cap', text: SC.pick(['"Back of the line, brother." He didn\'t look at me. None of them did. They were looking at the door like it owed them something.', 'A man in a good coat gone shiny at the elbows. "They feed you, and you sleep. First good sleep in years." He smiled. It went nowhere near his eyes.']) }]) });
+    W.addInteract({ id: 'lock', x: 35, y: 0, z: -15.2, r: 1.8, label: 'KNOCK', act: () => U.say([{ who: 'cap', text: 'Nobody came. A card was pinned to the door: BACK SUNDAY. W. HASK, LOCK-KEEPER.' }, { who: 'hero', text: 'Sunday. Everybody\'s busy Sunday.' }]) });
+    W.addInteract({ id: 'el', x: -10.3, y: 0, z: 15.4, r: 1.8, label: 'LOOK', act: () => U.say([{ who: 'cap', text: 'The gate was down. A sign said the last train had gone, which I knew, because I\'d been on it.' }]) });
+    W.addInteract({ id: 'barge', x: 9.5, y: 0, z: -3.6, r: 2.4, label: 'LOOK', act: () => U.say([{ who: 'cap', text: 'A barge called SHEPHERD, tied up in the cut, its hold under a new tarpaulin. Empty, for now. Somebody had swept it.' }].concat(F.order ? [{ who: 'hero', face: 'angry', text: 'Sunday at eleven, from Lock 4. Not if I can help it.' }] : [])) });
+    W.addInteract({ id: 'bridgecab', x: -20.1, y: 0, z: 6.1, r: 1.8, label: 'LOOK', act: () => U.say([{ who: 'cap', text: 'The bridge cabin. A coat on the hook, a thermos, a radio playing to nobody. Whoever works the bridge had stepped out.' }].concat(F.c_bridge ? [{ who: 'hero', text: 'Out getting his envelope.' }] : [])) });
+  }
+  function popMarket() {
+    mark('cross', -3, 0, -65.5);
+    person('vendor', -6.2, 0, -8.1, PI / 2, t => P.barkeep(t));
+    person('civ2', 6.0, 0, -18, -PI / 2, t => P.barkeep(t));
+    person('civ1', -6.0, 0, -43.4, PI / 2, t => P.study(t));
+    person('civ0', 2.2, 0, -30.6, -PI / 2, t => P.idle(t));
+    person('civ3', -3.2, 0, -44.8, -PI / 2, t => P.talk(t));
+    person('civ4', 2.8, 0, -17.6, PI / 2, t => P.study(t));
+    person('ida', 6.0, 0, -33.2, -PI / 2, t => P.barkeep(t));
+    tommySetup();
+    W.addInteract({ id: 'ida', x: 3.7, y: 0, z: -33.2, r: 2.0, label: 'TALK', marker: !F.word && F.knocked ? 'clue' : null, mh: 2.2, act: talkIda });
+    W.addInteract({ id: 'cole', x: 8.6, y: 0, z: -65, r: 2.0, label: 'KNOCK', marker: !F.inside ? 'act' : null, mh: 2.6, when: () => !(S.tail && S.tail.on), act: knockCole });
+    W.addInteract({ id: 'bread', x: -3.9, y: 0, z: -9.6, r: 1.6, label: 'LOOK', when: () => !tommy || !tommy.on || F.tommy_done, act: () => U.say([{ who: 'joe', text: 'Bread\'s for the chapel tonight, friend. All of it. They pay in advance.' }, { who: 'hero', text: 'Nobody pays in advance.' }, { who: 'joe', text: 'These people do.' }]) });
+  }
+  function popChapel() {
+    const singing = !F.e_crypt;
+    if (singing) {
+      const seats = [[-7.4, -6.6], [-5.6, -6.6], [-2.6, -6.6], [2.6, -9.2], [4.8, -9.2], [7.2, -9.2], [-6.6, -9.2], [-3.4, -11.8], [1.8, -11.8], [6.2, -6.6], [-1.2, -9.2], [3.4, -4.0], [-4.4, -4.0]];
+      seats.forEach((s, i) => person('civ' + (i % 6), s[0], 6, s[1] + 0.55, PI, t => { const o = P.seated(t + i); o.head = [0.1 + Math.sin(t * 0.7 + i) * 0.04, 0, 0]; return o; }, { look: false, solid: false, face: 'shut' }));
+      person('almoner', 5.8, 7.4, -14.5, -PI / 2, t => P.talk(t * 0.6), { look: false, solid: false });
+    }
+    if (F.opened) W.openDoor('cryptgate', true);
+    W.addInteract({ id: 'parcel', x: 12.5, y: 6, z: -0.8, r: 2.0, label: 'THE PARCEL', marker: 'act', mh: 1.4, when: () => !F.opened, act: parcel });
+    W.addInteract({ id: 'gate', x: 16.5, y: 6, z: -3.2, r: 1.6, label: 'GATE', when: () => !F.opened, act: () => { SC.audio.sfx('deny'); U.toast('A GATE OVER THE STAIRS DOWN. *A NEW PADLOCK.*', 2.6); } });
+    W.addInteract({ id: 'grille', x: 10.9, y: 6, z: -7, r: 1.8, label: 'LOOK', marker: singing && !F.grille ? 'clue' : null, mh: 3.0, act: lookGrille });
+    W.addInteract({ id: 'hats', x: 18.8, y: 6, z: -10, r: 1.8, label: 'HATS', marker: (F.rosa_met && !F.hat) || !F.c_hats ? 'clue' : null, mh: 3.0, act: lookHats });
+    W.addInteract({ id: 'count', x: 2, y: 0, z: -16.8, r: 2.4, label: 'COUNT', marker: 'clue', mh: 1.8, when: () => F.opened && !F.counted, act: countCrates });
+    W.addInteract({ id: 'order', x: 4, y: 0, z: -14.9, r: 1.8, label: 'READ', marker: 'clue', mh: 2.4, when: () => F.opened && !F.order, act: readOrder });
+    W.addInteract({ id: 'list', x: -7.1, y: 0, z: -1.4, r: 1.9, label: 'OPEN', marker: 'clue', mh: 1.6, when: () => F.opened && F.counted && !F.list, act: openList });
+    W.addInteract({ id: 'list0', x: -7.1, y: 0, z: -1.4, r: 1.9, label: 'OPEN', when: () => F.opened && !F.counted, act: () => U.say([{ who: 'hero', text: 'A tin box. Josie said count them first. She always did like things in order.' }]) });
+    W.addInteract({ id: 'chute', x: -8.4, y: 0, z: -28.4, r: 2.0, label: 'CLIMB OUT', marker: F.e_crypt ? 'climb' : null, mh: 2.4, when: () => F.opened, act: () => {
+      if (S.enc) return; if (!F.e_crypt && F.list) { U.toast('NOT WITH THEM ON THE STAIRS.', 2); return; }
+      F.out = 1; S.go('market', 'chute', () => { if (F.e_crypt && !F.debrief) U.toast('BELL LANE. *NELL\'S AT THE COFFEE STALL.*', 3); }); } });
+  }
+
+  /* ---------- Nell, on the street at last ---------- */
+  function meetNell() {
+    const mood = F.nell_mood;
+    const hello = mood === 'angry' ? [{ who: 'nell', face: 'hurt', text: 'Dez.' }, { who: 'hero', text: 'Nell.' }, { who: 'nell', text: 'We were going to have a long talk. This isn\'t it. This is me handing you a parcel.' }]
+      : mood === 'kind' ? [{ who: 'nell', face: 'smirk', text: 'You look like a man who slept on a roof.' }, { who: 'hero', face: 'smirk', text: 'Sat on one. Sleeping\'s for the living.' }]
+        : [{ who: 'nell', face: 'smirk', text: 'You look terrible. Which, given the circumstances, is an improvement.' }];
+    pl.control = false; if (nell) { face(nell, pl.pos.x, pl.pos.z); nell.pose = t => P.talk(t); }
+    U.say(hello.concat([
+      { who: 'nell', text: 'Otis held it behind the bar all day. Wouldn\'t let me open it. Said it was addressed to the courier, not the dispatcher.' },
+      { who: 'cap', text: 'A brown envelope, sealed, heavier than paper. In capitals: THE ALMONER, LONG NIGHT CHAPEL. BY HAND, AFTER THE HYMN.' },
+      { who: 'hero', text: 'I don\'t open them. That\'s the whole job.' },
+      { who: 'nell', text: 'Then do the job. I\'ll be right here. I\'ve got coffee, a radio and a very bad feeling.' },
+      { who: 'nell', text: 'And take this. It\'s a dispatch book. Write things down, Dez. You never write anything down.' }]), () => {
+      if (nell) nell.pose = t => P.idle(t);
+      flag('met_nell'); F.notebook = 1; pl.model.setSatchel(true); know('parcel'); pl.control = true;
+      U.toast('THE NOTEBOOK: YOUR *JOBS* AND WHAT YOU *KNOW*. ' + (SC.input.device === 'touch' ? 'TAP *NOTES*, TOP RIGHT.' : 'OPEN IT WITH *' + SC.input.name('board') + '*.'), 5);
+      U.hints(); objective();
+    });
+  }
+  function nellIdle() {
+    U.say([{ who: 'nell', text: F.debrief ? SC.pick(['Sunday, Dez. Get some sleep. Or whatever it is you do now.', 'I\'ll find Hask. You find a way to stop being in the papers.']) :
+      F.word ? 'You\'ve got the word? Then stop drinking my coffee and go use it.' : F.knocked ? 'A word? Ask in the market. Everything under those arches is for sale, including the truth if you catch it on a good day.' :
+        SC.pick(['Front door\'s for the hungry, Dez. Deliveries go round the side. They always do.', 'Go on. I\'m timing you.']) }]);
+  }
+  /* ---------- the front door, and its usher ---------- */
+  function talkPike() {
+    if (F.front) { U.say([{ who: 'usher', text: F.e_crypt ? 'You. You were never here.' : 'Bell Lane, brother. Through the arches. And mind the hymn.' }]); return; }
+    pl.control = false;
+    U.say([
+      { who: 'usher', text: 'Soup\'s at the door, brother. The line\'s that way.' },
+      { who: 'hero', text: 'Delivery. For the Almoner.' },
+      { who: 'usher', text: 'Deliveries go round to the vestry. Bell Lane, through the arches. And nobody goes in after the hymn without the word.' },
+      { who: 'hero', text: 'What word?' },
+      { who: 'usher', text: 'If you have to ask, you\'re not family.' }], () => { pl.control = true; flag('front'); });
+  }
+  /* ---------- the vestry door ---------- */
+  function knockCole() {
+    if (F.e_crypt) { U.say([{ who: 'cap', text: 'The vestry door was off the latch. Whoever left last had left in a hurry.' }], () => S.go('chapel', 'vestry')); return; }
+    if (F.inside) { U.say([{ who: 'cole', text: 'Back again? Go in, then. Quietly.' }], () => S.go('chapel', 'vestry')); return; }
+    pl.control = false; SC.audio.sfx('door');
+    const word = { label: '"One more for the long night."', when: () => F.word, lines: [{ who: 'cole', text: '...Come in, then. Quietly. Hats on the shelf, and don\'t touch the Almoner\'s desk.' }], fn: () => { S.letIn = true; } };
+    const shut = text => [{ who: 'cole', text }, { who: 'cap', text: 'The hatch slid shut.' }];
+    U.say([
+      { who: 'cap', text: 'A hatch in the door slid open. One eye, and not a friendly one. Through the wall, a hundred people singing.' },
+      { who: 'cole', text: 'Hymn\'s started. Who\'s there?', choices: [word,
+        { label: '"A courier. A parcel for the Almoner."', when: () => !F.word, lines: shut('Couriers come in the morning.') },
+        { label: '"Mother Mercy sent me."', when: () => !F.word, lines: shut('Mother doesn\'t send. Mother calls.') }] }], () => {
+      pl.control = true;
+      if (S.letIn) { S.letIn = false; flag('inside'); S.go('chapel', 'vestry', () => arriveVestry()); return; }
+      if (!F.knocked) { flag('knocked'); U.toast('THE DOOR WANTS A WORD. *SOMEBODY IN THE MARKET WILL KNOW IT.*', 4); }
+    });
+  }
+  /* ---------- Ida, who sells everything ---------- */
+  function talkIda() {
+    pl.control = false;
+    const menu = () => ({ who: 'ida', text: F.word ? 'Anything else, love? I close when the hymn does.' : 'So. What\'ll it be?', choices: [
+      { label: 'Pay her 40 scrip for the word.', when: () => !F.word && pl.scrip >= 40, fn: () => { pl.scrip -= 40; F.paid = 1; }, lines: () => [{ who: 'ida', face: 'smirk', text: '"One more for the long night." Don\'t tell them where you heard it. I sell to them too.' }, { who: 'hero', text: 'Everybody does.' }] },
+      { label: '"I\'ll watch the boy."', when: () => !F.word && !F.lead, fn: () => { F.lead = 1; }, lines: () => [{ who: 'ida', text: 'Good lad. Let him get ahead of you. He\'s simple now, but he isn\'t blind.' }] },
+      { label: '"Who\'s the Rourke boy?"', when: () => !F.word, lines: () => [{ who: 'ida', face: 'hurt', text: 'Tommy. His aunt drinks at a bar across the river, Mags, you\'d know her. He used to be a nice boy.' }, { who: 'ida', face: 'hurt', text: 'He\'s still nice. He\'s just not there.' }, menu()] },
+      { label: '"Who are you, Ida?"', lines: () => [{ who: 'ida', text: 'Thirty years under these arches. I\'ve bought every wedding ring on Canal Street at least once. Some twice.' }, menu()] },
+      { label: '"Thanks, Ida."', lines: [] }] });
+    U.say([{ who: 'ida', text: 'Watches, rings, a good coat, the occasional false leg. What are you selling?' },
+      { who: 'hero', text: 'Buying. The word for the vestry door.' },
+      { who: 'ida', face: 'smirk', text: 'Ah. That one. Forty scrip and it\'s yours. Or save your money: the Rourke boy at the bakery carries their bread in every night at the hymn, and he says it at the door like a prayer.' }, menu()], () => {
+      pl.control = true;
+      if (F.paid && !F.word) { F.word = 1; know('word'); objective(); }
+      else { save(); objective(); }
+    });
+  }
+
+  /* ---------- following Tommy Rourke to the door ---------- */
+  const ROUTE = [[-3.6, -8], [-2.4, -13], [2.8, -19.4, 1], [1.6, -25], [-2.4, -29.2, 1], [-1.8, -36.6], [2.6, -41.2, 1], [1.4, -49], [0.6, -56], [1.4, -61.8, 1], [7.4, -65]];
+  function tommySetup() {
+    const T = S.tail || (S.tail = { on: false, sus: 0 });
+    T.on = false; T.state = F.tommy_done ? 'gone' : 'idle'; T.sus = 0; T.wi = 0; T.cool = 0;
+    tommy = S.tommyNPC = person('tommy', -3.6, 0, -8, -PI / 2, t => P.idle(t), { solid: false });
+    tommy.rate = 10; tommy.on = !F.tommy_done;
+    const marker = new THREE.Sprite(new THREE.SpriteMaterial({ map: G.tex.mark, transparent: true, depthWrite: false, depthTest: false, fog: false })); marker.renderOrder = 30; marker.visible = false; G.scene.add(marker);
+    tommy.update = dt => tailTick(T, dt, marker);
+    W.addInteract({ id: 'tommy', x: -3.6, y: 0, z: -8, r: 1.8, label: 'TALK', marker: F.list && !F.tommy_done ? 'clue' : null, mh: 2.2, when: () => tommy.on && T.state === 'idle' && Math.hypot(tommy.x + 3.6, tommy.z + 8) < 0.5, act: talkTommy });
+  }
+  function tailTick(T, dt, marker) {
+    const p = tommy, d = SC.dist2(pl.pos.x, pl.pos.z, p.x, p.z);
+    if (T.state === 'gone') { p.on = false; marker.visible = false; return; }
+    if (T.state === 'idle') {
+      p.pose = t => P.talk(t * 0.7); p.yaw = -PI / 2; p.x = -3.6; p.z = -8; p.moving = false; marker.visible = false;
+      if (T.cool > 0) { T.cool -= dt; return; }
+      if (F.lead && !F.word && !F.inside && d < 11 && pl.control && !U.blocking()) { T.wait = (T.wait || 0) + dt;
+        if (T.wait > 2.2) { T.wait = 0; T.state = 'walk'; T.on = true; T.wi = 1; T.sus = 0; U.toast('TOMMY\'S PICKED UP THE BREAD. *FOLLOW HIM. DON\'T LET HIM SEE YOU.*', 4.5); S.call('tail', 3); objective(); } }
+      return;
+    }
+    if (T.state === 'walk' || T.state === 'look' || T.state === 'back') {
+      const w = ROUTE[T.wi];
+      if (T.state === 'look') { T.lt -= dt; p.pose = t => P.idle(t); p.yaw = SC.dampAng(p.yaw, T.lookYaw, 6, dt); if (T.lt <= 0) { T.state = 'walk'; } }
+      else if (T.state === 'back') {
+        const wx = -3.6 - p.x, wz = -8 - p.z, wd = Math.hypot(wx, wz); if (wd < 0.3) { T.state = 'idle'; T.cool = 6; T.on = false; objective(); return; }
+        const sp = 2.6; p.x += wx / wd * sp * dt; p.z += wz / wd * sp * dt; p.yaw = Math.atan2(wx, wz); p.ph = (p.ph || 0) + dt * 9; p.pose = () => P.walk(p.ph, 1); p.moving = true;
+      } else {
+        const wx = w[0] - p.x, wz = w[1] - p.z, wd = Math.hypot(wx, wz);
+        if (wd < 0.25) {
+          if (T.wi === ROUTE.length - 1) { atDoor(T); return; }
+          if (w[2]) { T.state = 'look'; T.lt = 1.9; const b = ROUTE[T.wi - 1]; T.lookYaw = Math.atan2(b[0] - p.x, b[1] - p.z); }
+          T.wi++;
+        } else { const sp = 1.55; p.x += wx / wd * sp * dt; p.z += wz / wd * sp * dt; p.yaw = SC.dampAng(p.yaw, Math.atan2(wx, wz), 8, dt); p.ph = (p.ph || 0) + dt * 6.2; p.pose = () => P.walk(p.ph, 0.6); p.moving = true; }
+      }
+      // does he see you? only when he turns round, and only if you are close, in front of him and in the open; or if you crowd him
+      if (T.state !== 'back') {
+        let seen = 0;
+        if (T.state === 'look' && d < 10.5) {
+          const fx = Math.sin(p.yaw), fz = Math.cos(p.yaw), tx = (pl.pos.x - p.x) / (d || 1), tz = (pl.pos.z - p.z) / (d || 1);
+          if (fx * tx + fz * tz > 0.55) { const ray = W.ray(p.x, 1.55, p.z, tx, (pl.pos.y + 1.3 - 1.55) / (d || 1), tz, d, true); if (ray >= d - 0.5) seen = d < 5 ? 1.6 : 0.9; }
+        }
+        if (d < 2.4) seen = Math.max(seen, 1.2);
+        T.sus = SC.clamp(T.sus + (seen ? seen * dt : -0.3 * dt), 0, 1.2);
+        if (d > 25) { lost(T, 'I LOST HIM IN THE CROWD.'); return; }
+        if (T.sus >= 1) { spooked(T); return; }
+      }
+      marker.visible = T.sus > 0.08 && T.state !== 'back'; marker.material.map = T.sus > 0.75 ? G.tex.alert : G.tex.mark;
+      marker.position.set(p.x, 2.35 + T.sus * 0.25, p.z); const k = 0.35 + T.sus * 0.6; marker.scale.set(k, k, 1); marker.material.opacity = Math.min(1, 0.3 + T.sus);
+    }
+  }
+  function spooked(T) {
+    T.state = 'back'; T.sus = 0; T.on = false; SC.audio.sfx('alert'); U.barks([{ text: '...MISTER? YOU FOLLOWING ME?', who: { pos: v3(tommy.x, 0, tommy.z), h: 1.7 }, dur: 2.2 }]);
+    U.toast('HE MADE ME. *LET HIM SETTLE, THEN TRY AGAIN, FURTHER BACK.*', 4); objective();
+  }
+  function lost(T, why) { T.state = 'back'; T.on = false; T.sus = 0; U.toast(why + ' *HE\'LL BE BACK AT THE BAKERY.*', 3.4); objective(); }
+  function atDoor(T) {
+    T.state = 'door'; tommy.pose = t => P.idle(t); tommy.yaw = PI / 2; tommy.moving = false; SC.audio.sfx('door');
+    const d = SC.dist2(pl.pos.x, pl.pos.z, tommy.x, tommy.z), heard = d < 14.5;
+    U.barks([{ text: 'WHO\'S THERE?', who: { pos: v3(9.4, 0, -65), h: 1.9 }, dur: 1.8 }, { text: 'ONE MORE FOR THE LONG NIGHT.', who: { pos: v3(tommy.x, 0, tommy.z), h: 1.7 }, dur: 2.4 }]);
+    after(4.2, () => { T.on = false; T.state = 'gone'; tommy.on = false; FX.puff(v3(8.6, 1.2, -65), 3, 0.8, 0x7a7a7a);
+      if (heard) { F.word = 1; know('word'); U.toast('The word: *"One more for the long night."*', 4); objective(); }
+      else { U.toast('TOO FAR BACK TO HEAR IT. *HE\'LL BRING MORE BREAD IN A MINUTE.*', 4); after(14, () => { if (!F.word && W.areaId === 'market') { T.state = 'idle'; T.cool = 3; tommy.on = true; } }); objective(); } });
+  }
+  /* after the crypt: Tommy's name is on the list, and he might listen */
+  function talkTommy() {
+    if (!F.list) { U.say([{ who: 'tommy', text: 'Bread\'s for the chapel, mister. I can\'t sell you any. Mother says.' }]); return; }
+    pl.control = false; S.tp = S.tp || {};
+    const ask = () => ({ who: 'tommy', face: 'hurt', text: S.tp.n >= 2 ? '...' : 'I have to take the bread in.', choices: [
+      { label: '"Your name\'s on a list, Tommy. Typed."', when: () => F.c_list && !S.tp.list, fn: () => { S.tp.list = 1; S.tp.n = (S.tp.n || 0) + 1; }, lines: () => [{ who: 'tommy', text: 'Mother keeps all our names. So none of us gets lost.' }, { who: 'hero', text: 'She keeps them so she knows how many to ship.' }, next()] },
+      { label: '"I counted the crates in the crypt. Sixty. With air holes."', when: () => F.c_crates && !S.tp.crates, fn: () => { S.tp.crates = 1; S.tp.n = (S.tp.n || 0) + 1; }, lines: () => [{ who: 'tommy', face: 'shock', text: '...Air holes?' }, next()] },
+      { label: '"Your aunt Mags still keeps your seat at the Lethe."', when: () => !S.tp.mags, fn: () => { S.tp.mags = 1; S.tp.n = (S.tp.n || 0) + 1; }, lines: () => [{ who: 'tommy', face: 'hurt', text: 'Aunt Mags. She does the crossword in pen. She says pencil is for people who expect to be wrong.' }, next()] },
+      { label: '"Never mind."', lines: () => [] }] });
+    const next = () => (S.tp.n || 0) >= 2 && S.tp.list ? { who: 'tommy', face: 'hurt', text: 'I\'ll go to my aunt\'s. Tonight. Don\'t tell Mother.', fn: () => { S.tp.done = true; } } : ask();
+    U.say([{ who: 'tommy', text: 'Bread\'s for the chapel, mister.' }, ask()], () => {
+      pl.control = true;
+      if (S.tp.done && !F.tommy_done) {
+        U.say([{ who: 'tommy', text: 'Mister. The man on the lift bridge. Every night he comes for soup and they give him an envelope instead.' },
+          { who: 'hero', face: 'angry', text: 'By arrangement.' }, { who: 'tommy', text: 'Sunday he raises the bridge. That\'s what the envelopes are for.' }], () => {
+          flag('tommy_done'); know('bridge'); pl.scrip += 20; U.toast('TOMMY\'S GOING HOME. *+20 SCRIP*', 3);
+          tommy.moving = true; S.tail.state = 'gone'; after(0.1, () => { FX.puff(v3(tommy.x, 1, tommy.z), 3, 0.8, 0x7a7a7a); }); });
+      }
+    });
+  }
+
+  /* ---------- Rosa Feld, third in the soup line ---------- */
+  function talkRosa() {
+    pl.control = false;
+    if (F.hat && !F.rosa_done) {
+      U.say([{ who: 'hero', text: 'Grey homburg. A. FELD, in the band.' }, { who: 'rosa', face: 'smirk', text: 'That\'s it. That\'s his hat. It still smells of his hair oil. Forty years of the same hair oil.' }]
+        .concat(F.c_list ? [{ who: 'hero', face: 'hurt', text: 'Rosa. His name\'s on a list. Sunday they mean to ship him somewhere.' }, { who: 'rosa', face: 'angry', text: 'Then Sunday I\'ll be at that lock with a frying pan.' }] : [])
+        .concat([{ who: 'rosa', text: 'Take this. It\'s not much. Don\'t argue with a woman in a soup line.' }]), () => { pl.control = true; flag('rosa_done'); know('rosa'); pl.scrip += 30; U.toast('*+30 SCRIP*', 2); });
+      return;
+    }
+    U.say([
+      { who: 'rosa', text: 'You\'re not in the line, mister. You\'ve got the look of somebody who wants something.' },
+      { who: 'hero', text: 'I\'m looking for whoever goes in there and doesn\'t come out the same.' },
+      { who: 'rosa', face: 'hurt', text: 'Then you\'re looking for half this line. My Abe went in two weeks ago for soup. He comes out every night for more, and he doesn\'t know me.' },
+      { who: 'rosa', face: 'hurt', text: 'He had a hat he never took off. A grey homburg, forty years. They took it off him at the door. If you\'re going in, bring me his hat.' },
+      { who: 'rosa', text: 'I\'d like something of his that remembers him.' }], () => { pl.control = true; flag('rosa_met'); U.toast('A NEW JOB IN THE NOTEBOOK: *ABE\'S HAT*.', 3); });
+  }
+
+  /* ---------- inside the chapel ---------- */
+  function arriveVestry() {
+    S.music = 'hymn'; pl.model.setSatchel(true);
+    U.say([{ who: 'cap', text: 'Warm, after the street. Wax and old coats, and through the wall a hundred people singing something slow.' },
+      { who: 'hero', text: 'By hand, it says. Nobody\'s hand here but mine.' }], () => { objective(); S.call('inside', 4); });
+  }
+  function lookGrille() {
+    F.grille = 1;
+    U.say([{ who: 'cap', text: F.e_crypt ? 'The nave was empty now. Coats left on the pews, a hymn book open on the floor.' : 'Through the grille: the nave, full. Sixty, seventy people in their coats, singing with their eyes shut. In the pulpit an old man in black kept time with one finger on an open book.' }]
+      .concat(F.e_crypt ? [] : [{ who: 'hero', text: 'The Almoner. Taking attendance.' }]).concat(F.rosa_met && !F.e_crypt ? [{ who: 'hero', face: 'hurt', text: 'Somewhere in there is Abe Feld, without his hat.' }] : []));
+  }
+  function lookHats() {
+    const abe = F.rosa_met && !F.hat;
+    U.say([{ who: 'cap', text: 'Hats. Dozens of them on the shelves, men\'s and women\'s, each with a name pencilled inside the band.' }]
+      .concat(abe ? [{ who: 'cap', text: 'Third along, a grey homburg gone soft at the brim. Inside the band: A. FELD.' }, { who: 'hero', text: 'Forty years, and they keep it on a shelf.' }] : [{ who: 'hero', text: 'Whoever wore them in didn\'t wear them out.' }]), () => { know('hats'); if (abe) { flag('hat'); U.toast('*ABE\'S HAT.* TAKE IT BACK TO ROSA.', 3); } });
+  }
+  function parcel() {
+    pl.control = false;
+    const choose = () => ({ who: 'hero', text: 'I don\'t open them. That\'s the whole job.', choices: [
+      { label: 'Leave it on the desk and walk away.', lines: () => [{ who: 'hero', face: 'hurt', text: 'That\'s what I\'d have done yesterday.' }, { who: 'hero', face: 'angry', text: 'Yesterday I got shot.' }, choose()] },
+      { label: 'Open it.', fn: () => { S.opening = true; }, lines: () => [
+        { who: 'cap', text: 'Inside: a key on a loop of red string, and a note in a hand I\'d have known in the dark.' },
+        { who: 'cap', text: '"Dez. The crypt. Count them. Then get out. Don\'t look for me." Signed with one letter.' },
+        { who: 'hero', face: 'hurt', text: 'Eleven years, and she still signs with the one letter.' },
+        { who: 'hero', text: 'The delivery wasn\'t for the Almoner. It was for me.' }] }] });
+    U.say([{ who: 'cap', text: 'I put the envelope on the Almoner\'s desk. Nobody came. The hymn went round again.' }, choose()], () => {
+      pl.control = true; if (!S.opening) return; S.opening = false;
+      flag('opened'); know('note'); pl.model.setSatchel(false); W.openDoor('cryptgate'); SC.audio.sfx('door');
+      U.toast('THE KEY FITS THE GATE OVER THE STAIRS. *DOWN.*', 3.2);
+    });
+  }
+  function countCrates() {
+    scene(true); pl.setState('scripted'); pl.script = t => P.study(t); pl.scriptRate = 6;
+    cam.move(v3(12, 2.6, -15.2), v3(6, 0.6, -20), v3(-7, 2.4, -15.4), v3(-2, 0.6, -24), 6, 48);
+    run([0.6, n => U.say([{ who: 'hero', text: 'Twenty.' }], n), 0.6, n => U.say([{ who: 'hero', text: 'Forty.' }], n), 0.6, n => U.say([{ who: 'hero', face: 'angry', text: 'Sixty.' },
+      { who: 'cap', text: 'Sixty crates, pine, new. Air holes drilled in the lids and the sides.' }, { who: 'hero', face: 'angry', text: 'You don\'t drill air holes for soup.' }], n),
+      n => { scene(false); flag('counted'); know('crates'); n(); }]);
+  }
+  function readOrder() {
+    U.say([{ who: 'cap', text: 'Nailed to the post: LONG NIGHT HOLDINGS. SHIPPING ORDER. Sixty, perishable. Load Sunday, 10 PM. Barge SHEPHERD from Lock 4 at eleven. Lift bridge to be raised 11:20, by arrangement.' },
+      { who: 'hero', face: 'angry', text: 'By arrangement. Somebody on that bridge is being paid.' }], () => { flag('order'); know('order'); });
+  }
+  function openList() {
+    pl.control = false;
+    U.say([{ who: 'cap', text: 'In the tin box: a list. Sixty names, typed. Most I didn\'t know. ABRAHAM FELD. THOMAS ROURKE.' }]
+      .concat(F.rosa_met ? [{ who: 'hero', face: 'hurt', text: 'Abe Feld. Rosa\'s Abe.' }] : [])
+      .concat([{ who: 'cap', text: 'The last name wasn\'t typed. It was written in by hand, in ink that was still a little wet.' }, { who: 'cap', text: '*J. CALLOWAY.*' },
+        { who: 'hero', face: 'shock', text: '...' }, { who: 'hero', face: 'angry', text: 'She put my sister on her own list.' }]), () => {
+      flag('list'); know('list'); pl.control = true; S.music = null; SC.audio.sfx('static');
+      U.toast('UPSTAIRS, THE SINGING STOPPED.', 3);
+      after(2.6, () => { if (!F.e_crypt && !S.enc && W.areaId === 'chapel') { SC.audio.sfx('alert'); startEnc('crypt'); } });
+    });
+  }
+
+  /* ---------- Nell, after: the end of Saturday's work ---------- */
+  function debrief() {
+    pl.control = false; if (nell) { face(nell, pl.pos.x, pl.pos.z); nell.pose = t => P.talk(t); nell.face = 'neutral'; }
+    U.say([
+      { who: 'nell', text: 'You\'re in one piece. Mostly. What\'s down there?' },
+      { who: 'hero', text: 'Sixty crates with air holes. A barge called the Shepherd, Sunday at eleven, from Lock 4. A bridge somebody\'s paid to raise.' },
+      { who: 'hero', face: 'hurt', text: 'And a list. Josie\'s name is on it. Written in by hand.' },
+      { who: 'nell', face: 'shock', text: '...She\'s shipping her own people.' },
+      { who: 'hero', face: 'angry', text: 'She\'s shipping her problem. Josie\'s been getting Mercy\'s sixty out one at a time. Mercy noticed.' },
+      { who: 'nell', text: 'Then Sunday we get sixty-one out.' },
+      { who: 'hero', text: 'Sunday. The lock, the bridge, and the book.' },
+      { who: 'nell', text: 'The lock-keeper\'s a man called Hask. He owes me forty dollars and an apology. I\'ll find him.' },
+      { who: 'cap', text: 'Somewhere over the city Mr. Tally\'s ledger lay open at my name, and the ink was drying on Sunday.' }], () => {
+      if (nell) nell.pose = t => P.idle(t);
+      flag('debrief'); S.done = true; endCard();
+    });
+  }
+  function endCard() {
+    const st = pl.stats, side = [F.rosa_done, F.tommy_done].filter(Boolean).length, ious = IOUS.filter((q, j) => F['iou_' + j]).length;
+    U.openMenu('<div class="card"><div class="tag">PART TWO &middot; THE LONG NIGHT</div><h2 style="margin-top:8px">END OF SATURDAY</h2><p>Sixty crates in a crypt. Sixty-one names on a list. Sunday is next.</p>' +
+      '<table><tr><td>TIME</td><td>' + Math.floor(S.time / 60) + ' min ' + ('0' + Math.floor(S.time % 60)).slice(-2) + ' s</td></tr><tr><td>PATH</td><td>' + SC.PATHS[pl.path].name + '</td></tr>' +
+      '<tr><td>THE WORD</td><td>' + (F.paid ? 'Bought from Ida' : 'Overheard from Tommy') + '</td></tr><tr><td>WHAT YOU KNOW</td><td>' + pl.echoes + ' of ' + CLUES.length + '</td></tr>' +
+      '<tr><td>SIDE JOBS</td><td>' + side + ' of 2</td></tr><tr><td>IOUS</td><td>' + ious + ' of ' + IOUS.length + '</td></tr><tr><td>HOLLOWS PUT DOWN</td><td>' + st.kills + '</td></tr><tr><td>CHALLENGE</td><td>' + SC.diff().name + '</td></tr></table>' +
+      '<p class="sub">Sunday, the lock and the bridge, is the next part to be built. You can keep walking Canal Street to finish what\'s left.</p>' +
+      '<div class="row"><div class="mbtn y" data-go="k">KEEP WALKING</div><div class="mbtn s" data-go="t">TITLE</div></div></div>',
+      { k: () => { U.closeMenu(); pl.control = true; objective(); }, t: () => { U.closeMenu(); S.title(); } });
+    U.freeze = true;
+  }
+
+  /* ---------- set up, the title, new game, load ---------- */
+  S.pauseNote = () => [F.rosa_met ? 'ABE\'S HAT: ' + (F.rosa_done ? 'RETURNED' : F.hat ? 'TAKE IT TO ROSA' : 'IN THE CHAPEL') : '', F.list ? 'TOMMY: ' + (F.tommy_done ? 'GONE HOME' : 'AT THE BAKERY') : ''].filter(Boolean).join(' &middot; ');
+  S.init = function () {
+    SC.after = after; SC.flags = F;
+    clerk = S.clerk = SC.makeHumanoid('clerk'); G.scene.add(clerk.group); clerk.group.visible = false;
+    W.dyn0 = true;
+    SC.on('dead', () => after(1.7, () => U.dead(S.load)));
+    SC.on('dazed', () => { if (!F.tutFinish) { F.tutFinish = 1; U.toast('WIDE OPEN. GET CLOSE AND HIT *INTERACT* TO FINISH IT.', 4); } });
+    SC.on('secondchance', () => after(1.4, () => U.toast('*SECOND CHANCE* SPENT. A CROSSING GIVES IT BACK.', 3.5)));
+    pl.model.setGlow(0xf6f2e6, '#f6f2e6');
+  };
+  S.title = function () {
+    SC.state = 'title'; U.showHud(false); SC.clearEnemies(); clerk.group.visible = false; S.scene = false; S.dawn = false; fade(false);
+    G.setTime('night'); enter('canal', 'start'); pl.control = false; pl.setState('scripted'); pl.script = t => P.idle(t); pl.scriptRate = 6; pl.place(-12.2, 0, 11.2, PI); pl.model.group.visible = false;
+    cam.move(v3(-7.6, 1.8, 13.6), v3(0.5, 7.2, -16), v3(-5.6, 2.2, 12.4), v3(0.5, 7.8, -16), 40, 46);
+    U.title(S.hasSave(), S.newGame, S.load, { tag: 'PART TWO &middot; THE LONG NIGHT', other: { label: 'PART ONE: DEAD ON ARRIVAL', go: () => SC.switchPart(1) } });
+  };
+  function reset() {
+    timers.length = 0; SC.clearEnemies(); S.enc = null; S.scene = false; S.dawn = false; S.done = false; S.tail = null; S.tp = null; S.music = null; S.moving = false;
+    Object.keys(pl.stats).forEach(k => { pl.stats[k] = 0; }); U.boss(null); cam.lock = null; SC.combat.passive = false; U.radioStop && U.radioStop();
+  }
+  S.newGame = function () {
+    reset(); Object.keys(SC.up).forEach(k => { SC.up[k] = 0; });
+    F = SC.flags = {}; S.time = 0; S.cp = { area: 'canal', at: 'cross' }; pl.rank = 1; pl.echoes = 0; pl.chance = 1; pl.scrip = 40;
+    // Part One, finished on this device, comes with you: the path, what Tally sold you, the scrip, how it went with Nell
+    const one = read(ONE), done = one && one.flags && one.flags.boss;
+    if (done) { pl.setPath(one.path || 'ember'); Object.keys(SC.up).forEach(k => { SC.up[k] = (one.up && one.up[k]) || 0; }); pl.scrip = Math.max(40, one.scrip || 0); pl.rank = one.rank || 1;
+      ['nell_mood', 'clue_runner', 'ruth_done', 'tommy_aunt'].forEach(k => { if (one.flags[k]) F[k] = one.flags[k]; }); F.carried = 1; }
+    pl.hp = pl.maxHp(); pl.meter = 34; SC.state = 'play';
+    const go = () => { pl.control = false; U.showHud(false); dawn(); if (done) after(1.2, () => U.toast('CARRIED OVER FROM PART ONE: YOUR PATH, TALLY\'S UPGRADES, YOUR SCRIP.', 4)); };
+    if (pl.path) go(); else { pl.path = null; U.choosePath(pick => { pl.setPath(pick); go(); }, null, 'HOW WILL YOU COLLECT?'); }
+  };
+  S.load = function () {
+    const d = read(SAVE); if (!d || d.v !== 1 || !d.flags || !d.flags.arrived) { S.newGame(); return; }
+    reset(); SC.state = 'play'; F = SC.flags = d.flags; S.cp = d.cp || { area: 'canal', at: 'cross' }; S.time = d.time || 0;
+    Object.keys(SC.up).forEach(k => { SC.up[k] = (d.up && d.up[k]) || 0; }); pl.scrip = d.scrip || 0; if (d.stats) Object.assign(pl.stats, d.stats);
+    pl.rank = d.rank || 1; pl.echoes = CLUES.filter(c => F['c_' + c.id]).length; pl.setPath(d.path || 'ember'); pl.hp = pl.maxHp(); pl.chance = 1; pl.meter = 68; pl.inv = 0; pl.revived = false; pl.faceOverride = null;
+    G.setTime('night'); enter(S.cp.area, S.cp.at); pl.control = true; U.showHud(true); SC.emit('letterbox', false);
+    pl.model.setSatchel(!!F.met_nell && !F.opened); document.getElementById('toast').classList.remove('on');
+    if (W.areaId === 'chapel' && !F.e_crypt) S.music = F.list ? null : 'hymn';
+    objective();
+  };
+
+  /* ---------- every frame ---------- */
+  S.update = function (dt, rdt) {
+    for (let i = timers.length - 1; i >= 0; i--) { timers[i].t -= rdt; if (timers[i].t <= 0) { const f = timers[i].fn; timers.splice(i, 1); f(); } }
+    if (SC.state !== 'play') return;
+    if (pl.control) S.time += rdt;
+    updateEnc(dt); exits();
+    // the music: the hymn through the vestry wall, a warmer street in the market
+    if (W.areaId === 'chapel') S.music = !F.list && !F.e_crypt && !S.enc ? 'hymn' : null; else if (W.areaId === 'market') S.music = pl.pos.z > -58.4 ? 'bar' : null; else S.music = null;
+    if (W.areaId === 'chapel' && F.list && !F.e_crypt && !S.enc && pl.pos.y < 1 && pl.onGround && pl.control && !U.blocking() && !S.armed) { S.armed = true; after(1.5, () => { S.armed = false; if (!F.e_crypt && !S.enc && W.areaId === 'chapel' && pl.pos.y < 1) startEnc('crypt'); }); }
+    S.ot = (S.ot || 0) + rdt; if (S.ot > 0.5) { S.ot = 0; if (!S.scene && !U.blocking()) objective(); }
+  };
+})();
+'use strict';
 /* SECOND CHANCE - main: boot and the frame loop. */
 (function () {
   const G = SC.gfx, pl = SC.player;
   let last = 0, t = 0, slowAcc = 0, slowN = 0, hsPrev = 0;
+  /* which part to run: the last one chosen on this device, or #part1 / #part2 on the address */
+  SC.switchPart = function (n) {
+    try { localStorage.setItem('second-chance-part', String(n)); } catch (e) { /* no storage: the address carries it */ }
+    try { if (location.hash || n === 2) location.hash = 'part' + n; } catch (e) { /* a frame that will not take a hash */ }
+    location.reload();
+  };
   function boot() {
+    let part = 1; try { part = +localStorage.getItem('second-chance-part') || 1; } catch (e) { /* private mode */ }
+    if (/part2/i.test(location.hash)) part = 2; else if (/part1/i.test(location.hash)) part = 1;
+    SC.part = part === 2 && SC.story2 ? 2 : 1; SC.storyOne = SC.story; if (SC.part === 2) SC.story = SC.story2;
     G.init(document.getElementById('gl'));
-    SC.world.build();
+    if (SC.part === 1) SC.world.build();
     pl.init(); SC.cam.init(); SC.input.init(); SC.ui.init(); SC.story.init();
     window.addEventListener('resize', () => { G.resize(); SC.ui.resize(); });
     document.addEventListener('visibilitychange', () => { if (document.hidden && SC.state === 'play' && !SC.ui.blocking()) SC.ui.pause(); });

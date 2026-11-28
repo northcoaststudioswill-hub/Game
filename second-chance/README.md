@@ -106,6 +106,38 @@ New in v0.8, a new skeleton for the whole cast (the pictures above were taken be
 |---|---|---|
 | ![Strafe](playtest/49-strafe-on-lock.jpg) | ![Wet](playtest/50-wet-alley.jpg) | ![Lightning](playtest/51-lightning.jpg) |
 
+## Part Two: The Long Night (from v0.11)
+
+Saturday on Canal Street, the day after Part One. Choose it from the title screen (or from the end of Part One).
+Part Two is played in **areas**: Canal Street, the market Under the Arches with Bell Lane behind it, and the Long
+Night Chapel with its vestry and crypt. Walk through a doorway and the next area is built and the last taken away.
+
+It is mostly not fighting. A delivery that gets you through a door; a door that wants a word; a boy to follow
+without being seen; people who want something; one fight, at the end. The **notebook** (NOTES, top right) keeps
+your jobs and what you know, and what you know opens replies in conversation. The **map** is in the pause menu.
+
+The first pass is Saturday: the dawn deal with Tally, the parcel, the crypt, two side jobs, nine IOUs, and an end
+card. Sunday (the lock-keeper, the man on the lift bridge, and Mercy's book) is the next part to build.
+
+| Area | Where it joins |
+|---|---|
+| Canal Street | the arches (north bank, under the el) |
+| Under the Arches | Canal Street (south arch), Bell Lane (north arch) |
+| Bell Lane | the vestry door (with the word), the coal hatch (from the crypt) |
+| The Long Night Chapel | Bell Lane (the vestry door), the coal chute |
+
+| Dawn on the Meridian | Canal Street, 9:40 PM | Ida's, under the arches |
+|---|---|---|
+| ![Dawn](playtest/70-dawn.jpg) | ![Canal](playtest/71-canal.jpg) | ![Arches](playtest/72-arches.jpg) |
+
+| The nave, through the grille | The crypt | The notebook |
+|---|---|---|
+| ![Vestry](playtest/73-vestry.jpg) | ![Crypt](playtest/74-crypt.jpg) | ![Notebook](playtest/75-notebook.jpg) |
+
+How it is built: `src/areas.js` builds the areas with the same kit Part One's block uses (`W.kit`), and
+`W.loadArea(id)` swaps them (`src/world.js`). `src/part2.js` is the story, the people and the jobs; it stands in
+for `story.js` when the game boots into Part Two (`main.js`, `SC.switchPart`).
+
 ## The camera rule
 
 **Third person, always.** There is no first-person mode in the game, for aiming, powers or anything else.
@@ -381,6 +413,8 @@ From the `second-chance/` folder, after building (needs Node and Playwright):
 | `node tests/shot.js <dir> 1280 640 tests/steps_open.js` | Plays and photographs the opening, beat by beat |
 | `node tests/shot.js <dir> 1280 640 tests/steps_pad.js` | What a controller player sees: cursor, button names, pause screen (`PADKIND=ps` or `nin`) |
 | `PIER=30 node tests/playthrough.js shade` | Repeats just the pier fight and reports any stall |
+| `P2=1 node tests/playthrough.js ember` (with `PAD=1`, `PAD=ps`, `DIFF=hard`, `SKILL=0`) | Part Two start to finish: the dawn, Nell, the tail, the chapel, the crypt fight, both side jobs, the end card |
+| `HASH=part2 node tests/shot.js <dir> 1280 640 <steps>` | Opens the page in Part Two for screenshot scripts |
 | `HALL=10 node tests/playthrough.js shade` | The fight with Voss on the cold store floor, ten times: does anybody get stuck among the racks |
 | `PAD=1 BOARD=1 node tests/playthrough.js ember` | The case board alone, by controller: every card reached with the d-pad |
 | `node tests/shot.js <dir> 1280 640 tests/steps_look.js` | One frame from each part of the map, for judging light and the far city (`ONLY=street-e,roof`) |
@@ -399,7 +433,28 @@ Every pushed version also goes to the game's own Claude link and to the North Co
 [RELEASE.md](RELEASE.md); `tools/arcade.py` stages the arcade update from the arcade's own records, so only this
 game changes there.
 
-## What was and was not tested (Nov 28 2026, v0.10)
+## What was and was not tested (Nov 28 2026, v0.11)
+
+- **Part Two, played start to finish by the bot on the final build, five times:** Ember, Shade on Hard on an Xbox
+  controller, Tether never dodging, plus Shade and Tether (the second on a PlayStation controller, never dodging)
+  on the build before. Each takes the title, the dawn, Nell, the front door, Rosa, the knock, Ida, the tail, the
+  vestry, the hat, the parcel, the crypt, the fight, the chute, Tommy, Rosa again and Nell, and ends on the end
+  card with all twelve story flags set, no console errors, the camera never in a wall and never nearer Dez than
+  1.82 m. The tail was never seen by Tommy: the bot follows 12 m back, which a person may well not.
+- **Part One still passes,** twice on the final build (Ember, and Tether on a PlayStation controller).
+- **Every pose on every character,** 28 of them now: 1,652 combinations, no bad numbers.
+- What it turned up: Part One's edge of the world was hard-coded, so Dez stopped at an invisible line in the
+  market; a brick pier in the crypt pushed the camera to 0.55 m from Dez in one fight (now an iron column); the
+  first bot routes walked into a desk, a post and the stairwell gate.
+
+Not tested, and worth knowing:
+- **Nobody has played Part Two.** Whether the tail is too easy or too hard, whether people find Bell Lane, and how
+  long Saturday takes for a person are all unknown. The bot took about four and a half minutes, knowing the way.
+- **The crypt fight is easy for the bot** (it ended with full health on Normal and on Hard). It was made harder
+  once in this round; it may need more.
+- **Speed on a phone,** as before, and the dawn's light on a real screen.
+
+## Earlier: what was tested for v0.10
 
 Tested, by script, in headless Chromium:
 

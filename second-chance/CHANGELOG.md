@@ -1,5 +1,60 @@
 # Second Chance: changelog
 
+## v0.11.0 (Nov 28 2026): Part Two, The Long Night (first pass: Saturday)
+
+Part Two is a different kind of game from Part One: fewer fights, more of the city. It is played in areas, each one
+built when you walk into it and taken down when you leave, the way the old adventure games swap rooms at a door.
+
+**Getting there**
+- The title screen of Part One has PART TWO: THE LONG NIGHT, and the end of Part One has ON TO PART TWO. Part Two's
+  title has the way back. The game remembers which part you last played on this device.
+- If you finished Part One on this device, your path, Tally's upgrades and your scrip come with you, and how you
+  left things with Nell changes how she greets you. If not, you choose a path at the start.
+
+**The story, Saturday**
+- Dawn on the Meridian roof, in grey morning light: Mr. Tally comes to close the account and changes the terms
+  instead. Bring him Mother Mercy's ledger by Sunday midnight. Nell rings: somebody booked a job on Kestrel's line
+  at four this morning, for Dez by name, booked by "J."
+- Canal Street, 9:40 PM. Nell on screen for the first time, at the coffee stall under the el, with the parcel and
+  a notebook. The parcel is for the Almoner of the Long Night Chapel, by hand, after the hymn.
+- The front door's usher sends you round the side. The vestry door in Bell Lane, behind the market under the
+  arches, wants a word. Ida the pawnbroker will sell it to you, or tell you who to follow to hear it.
+- Follow Tommy Rourke (Mags's nephew) through the market to the door without being seen. He turns round at
+  stalls; if you are close, in front of him and in the open, a mark over his head fills, and he bolts back.
+- Inside, the parcel was never for the Almoner. In the crypt: sixty crates with air holes, a shipping order for
+  Sunday night (a barge from Lock 4, the lift bridge raised "by arrangement"), and a list of sixty names. The last
+  one is written in by hand: J. Calloway.
+- Then the singing upstairs stops and the ushers come down. Ushers carry lanterns; every Hollow in a lantern's
+  light is harder to put down and hits harder. Put the lanterns out first.
+- Out by the coal chute, and back to Nell. End of Saturday. You can keep walking to finish what is left.
+
+**Side jobs**
+- Abe's hat: Rosa Feld, in the soup line, wants her husband's hat back from inside the chapel.
+- The Rourke boy: talk Tommy into going home, with proof from the crypt. He tells you who is paid to raise the bridge.
+- Tally's IOUs: nine, across the areas.
+
+**New in the game**
+- Areas: Canal Street (the canal, a lift bridge, Lock 4 and the keeper's house, the barge, the el overhead, the
+  chapel front with its soup line), Under the Arches (the market in the el's viaduct, and Bell Lane behind it),
+  the Long Night Chapel (the vestry, the nave through a grille, the crypt), and Part One's block at dawn.
+- The notebook (NOTES, or the board button): jobs with their steps, and what Dez knows. What he knows opens
+  replies in conversation.
+- An area map from the pause menu or the map button.
+- A time of day: dawn, as well as night.
+- New people: Nell in person, Ida Krupa, Rosa Feld, Tommy Rourke, Brother Cole, the Almoner, the ushers, Joe at the
+  coffee stall, a soup line and a congregation. Each has a face drawn for them.
+- Music for the chapel: an organ and voices through the wall.
+
+**Fixed along the way**
+- The edge of the world was hard-coded to Part One's block, so in other places Dez stopped at an invisible line.
+  Each area has its own edge now.
+
+**Tests**
+- `P2=1 node tests/playthrough.js ember` plays all of Saturday: the dawn, Nell, the front door, Rosa, the knock,
+  Ida, the tail, the vestry, the hats, the parcel, the crypt, the fight, the chute, Tommy, Rosa again, Nell. With
+  `PAD=1` or `PAD=ps` it does it on a controller.
+- `HASH=part2` on `tests/shot.js` opens the page in Part Two.
+
 ## v0.10.0 (Nov 28 2026): a different night, and a noir picture
 
 Sootborn's High Docks level was built on the first build of this slice, and until now the two shared a spine:

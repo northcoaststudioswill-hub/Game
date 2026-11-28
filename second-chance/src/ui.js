@@ -130,7 +130,7 @@
     if (a === 'pause') { if (U.paused) { closeMenu(); U.paused = false; } else if (!U.blocking() && SC.state === 'play') U.pause(); return true; }
     if (U.blocking()) { if (a === 'interact' || a === 'attack' || a === 'dodge' || a === 'any') U.tap(); return true; }
     if (a === 'board') { if (SC.state === 'play' && SC.player.control && !SC.combat.active && $('caseBtn').getBoundingClientRect().width) SC.story.openBoard(); return true; }
-    if (a === 'map') { if (SC.state === 'play' && SC.player.control && !SC.combat.active) { U.map(SC.story.mapData(), () => {}); U.freeze = true; } return true; }
+    if (a === 'map') { if (SC.state === 'play' && SC.player.control && !SC.combat.active) { if (SC.story.openMap) SC.story.openMap(() => {}); else { U.map(SC.story.mapData(), () => {}); U.freeze = true; } } return true; }
     return false;
   };
   /* the words on the page follow whatever is in the player's hands */
@@ -139,7 +139,7 @@
     $('bL').firstElementChild.innerHTML = 'LOCK' + sm('lock'); $('bD').firstElementChild.innerHTML = 'DODGE' + sm('dodge'); $('bA').firstElementChild.innerHTML = 'ATTACK' + sm('attack');
     lastPrompt = null; if (U.coachNow) U.coach(U.coachNow);
     const go = document.querySelector('#page .go'); if (go) go.innerHTML = (t ? 'TAP' : I.name('confirm')) + ' &#9654;';
-    const cb = $('caseBtn'); if (cb) cb.innerHTML = 'CASE' + (t ? '' : '<small>' + I.name('board') + '</small>');
+    const cb = $('caseBtn'); if (cb) cb.innerHTML = (SC.story.caseLabel || 'CASE') + (t ? '' : '<small>' + I.name('board') + '</small>');
     const ph = document.querySelector('#menu .padhint'); if (ph) ph.innerHTML = padHint(!!ph.dataset.back);
     if (I.device === 'touch') setFocus(null); else if (U.blocking() && !U.focEl) refocus();
     // browsers will not start sound for a controller alone: say so once, rather than leave a player wondering
@@ -261,12 +261,13 @@
     m.insertAdjacentHTML('beforeend', '<div class="padhint"' + (hasBack ? ' data-back="1"' : '') + '>' + padHint(hasBack) + '</div>');
     if (I.device !== 'touch') refocus(); }
   function closeMenu() { $('menu').classList.add('hide'); U.menuOpen = false; U.menuFns = null; U.freeze = false; U.focEl = null; U.focKey = null; SC.input.reset(); }
-  U.closeMenu = closeMenu;
-  U.title = function (hasSave, onNew, onCont) {
-    const draw = () => openMenu('<div style="text-align:center"><div class="tag">PART ONE &middot; DEAD ON ARRIVAL</div><div class="logo"><span>SECOND</span>CHANCE</div>' +
+  U.closeMenu = closeMenu; U.openMenu = openMenu; U.SPEAK = SPEAK; U.fmt = fmt;
+  U.title = function (hasSave, onNew, onCont, o) {
+    o = o || { tag: 'PART ONE &middot; DEAD ON ARRIVAL', other: { label: 'PART TWO: THE LONG NIGHT', go: () => SC.switchPart(2) } };
+    const draw = () => openMenu('<div style="text-align:center"><div class="tag">' + o.tag + '</div><div class="logo"><span>SECOND</span>CHANCE</div>' +
       '<div style="margin-top:3vh">' + (hasSave ? '<div class="mbtn y" data-go="c">CONTINUE</div><div class="mbtn s" data-go="n">NEW GAME</div>' : '<div class="mbtn y" data-go="n">START</div>') +
-      '<div class="mbtn s" data-go="h">HOW TO PLAY</div></div></div>',
-      { n: () => { closeMenu(); U.newRun(onNew, draw); }, c: () => { closeMenu(); onCont(); }, h: () => U.howto(draw) }, true);
+      '<div class="mbtn s" data-go="h">HOW TO PLAY</div>' + (o.other ? '<div class="mbtn s" data-go="o">' + o.other.label + '</div>' : '') + '</div></div>',
+      { n: () => { closeMenu(); U.newRun(onNew, draw); }, c: () => { closeMenu(); onCont(); }, h: () => U.howto(draw), o: () => { closeMenu(); o.other.go(); } }, true);
     draw();
   };
   /* before a new game: how hard, and whether to be coached */
@@ -334,17 +335,17 @@
   U.pause = function () {
     U.paused = true; U.freeze = true;
     const F = SC.flags, S = SC.story, found = S.IOUS ? S.IOUS.filter((q, j) => F['iou_' + j]).length : 0;
-    const side = F.ruth_done ? "RUTH'S LOCKET: RETURNED" : F.locket ? "RUTH'S LOCKET: TAKE IT BACK TO HER ROOF" : F.ruth_met ? "RUTH'S LOCKET: GANTRY WHARF, ON THE CONTAINERS" : '';
+    const side = S.pauseNote ? S.pauseNote() : F.ruth_done ? "RUTH'S LOCKET: RETURNED" : F.locket ? "RUTH'S LOCKET: TAKE IT BACK TO HER ROOF" : F.ruth_met ? "RUTH'S LOCKET: GANTRY WHARF, ON THE CONTAINERS" : '';
     const keep = () => { SC.settings.sound = SC.audio.on; SC.settings.sens = SC.input.sens; SC.settings.quality = U.userQuality ? G.quality : 0; SC.saveSettings(); draw(); U.freeze = true; };
     const draw = () => openMenu('<div class="card split"><h2>PAUSED</h2><div>' + controls() +
       '<p class="sub">IOUS FOUND ' + found + '/' + (S.IOUS ? S.IOUS.length : 10) + ' &middot; SCRIP ' + SC.player.scrip + (side ? '<br>SIDE: ' + side : '') + '</p></div>' +
-      '<div><div class="mbtn y wide" data-go="r">RESUME</div><div class="opts"><div class="mbtn s" data-go="m">MAP</div><div class="mbtn s" data-go="b">CASE BOARD</div><div class="mbtn s" data-go="h">HOW TO PLAY</div><div class="mbtn s" data-go="tp">TIPS: ' + (SC.settings.tips !== false ? 'ON' : 'OFF') + '</div><div class="mbtn s" data-go="d">CHALLENGE: ' + SC.diff().name + '</div><div class="mbtn s" data-go="q">PICTURE: ' + (G.quality >= 1 ? 'SHARP' : 'FAST') + '</div><div class="mbtn s" data-go="s">SOUND: ' + (SC.audio.on ? 'ON' : 'OFF') + '</div>' +
+      '<div><div class="mbtn y wide" data-go="r">RESUME</div><div class="opts"><div class="mbtn s" data-go="m">MAP</div><div class="mbtn s" data-go="b">' + (S.boardName || 'CASE BOARD') + '</div><div class="mbtn s" data-go="h">HOW TO PLAY</div><div class="mbtn s" data-go="tp">TIPS: ' + (SC.settings.tips !== false ? 'ON' : 'OFF') + '</div><div class="mbtn s" data-go="d">CHALLENGE: ' + SC.diff().name + '</div><div class="mbtn s" data-go="q">PICTURE: ' + (G.quality >= 1 ? 'SHARP' : 'FAST') + '</div><div class="mbtn s" data-go="s">SOUND: ' + (SC.audio.on ? 'ON' : 'OFF') + '</div>' +
       '<div class="mbtn s" data-go="v">CAMERA: ' + (SC.input.sens === 1 ? 'NORMAL' : SC.input.sens > 1 ? 'FAST' : 'SLOW') + '</div><div class="mbtn s" data-go="iy">LOOK UP/DOWN: ' + (SC.settings.invY ? 'FLIPPED' : 'NORMAL') + '</div><div class="mbtn s" data-go="rb">RUMBLE: ' + (SC.settings.rumble !== false ? 'ON' : 'OFF') + '</div></div>' + (S.pro ? '<div class="mbtn s wide" data-go="sk" style="margin-top:8px">SKIP THE OPENING</div>' : '<div class="mbtn s wide" data-go="c" style="margin-top:8px">BACK TO LAST CROSSING</div>') + '</div></div>', {
       sk: () => { closeMenu(); U.paused = false; S.skipOpening(); },
       iy: () => { SC.settings.invY = !SC.settings.invY; keep(); }, rb: () => { SC.settings.rumble = SC.settings.rumble === false; keep(); if (SC.settings.rumble !== false) SC.input.rumble(0.6, 0.8, 180); },
       r: () => { closeMenu(); U.paused = false; }, q: () => { G.setQuality(G.quality >= 1 ? 0.5 : 1); U.userQuality = true; keep(); }, s: () => { SC.audio.toggle(); keep(); },
       b: () => { closeMenu(); U.paused = false; SC.story.openBoard(); },
-      m: () => { U.map(SC.story.mapData(), () => { draw(); U.freeze = true; }); },
+      m: () => { if (S.openMap) S.openMap(() => { draw(); U.freeze = true; }); else U.map(SC.story.mapData(), () => { draw(); U.freeze = true; }); },
       h: () => U.howto(() => { draw(); U.freeze = true; }),
       tp: () => { SC.settings.tips = SC.settings.tips === false; if (SC.settings.tips === false) U.coach(null); keep(); },
       d: () => { const o = ['story', 'normal', 'hard']; SC.settings.diff = o[(o.indexOf(SC.settings.diff) + 1) % 3]; keep(); },
@@ -379,7 +380,7 @@
       '<table><tr><td>TIME</td><td>' + Math.floor(st.time / 60) + ' min ' + ('0' + Math.floor(st.time % 60)).slice(-2) + ' s</td></tr><tr><td>PATH</td><td>' + st.path + '</td></tr><tr><td>HOLLOWS PUT DOWN</td><td>' + st.kills + '</td></tr>' +
       '<tr><td>FINISHERS</td><td>' + st.finishers + '</td></tr><tr><td>LATE DODGES</td><td>' + st.perfect + ' (' + st.counters + ' countered)</td></tr><tr><td>CLUES</td><td>' + st.clues + ' of ' + SC.story.CLUES + ' &middot; ' + st.deds + ' deductions</td></tr>' +
       '<tr><td>IOUS</td><td>' + st.ious + ' of ' + st.iousTotal + '</td></tr><tr><td>RUTH</td><td>' + (st.ruth ? 'At rest' : 'Still hanging the washing') + '</td></tr><tr><td>CHALLENGE</td><td>' + st.diff + '</td></tr><tr><td>SECOND CHANCES USED</td><td>' + st.chances + '</td></tr></table>' +
-      '<div class="mbtn y" data-go="a">PLAY AGAIN</div></div>', { a: () => { closeMenu(); onAgain(); } });
+      '<div class="row"><div class="mbtn s" data-go="a">PLAY AGAIN</div><div class="mbtn y" data-go="p">ON TO PART TWO</div></div></div>', { a: () => { closeMenu(); onAgain(); }, p: () => { closeMenu(); SC.switchPart(2); } });
     U.freeze = true;
   };
 

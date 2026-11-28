@@ -9,7 +9,7 @@ const path = require('path');
   const errs = [];
   page.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
   page.on('pageerror', e => errs.push('PAGEERROR ' + e.message + '\n' + (e.stack || '').split('\n').slice(0, 4).join('\n')));
-  await page.goto('file://' + path.resolve(__dirname, '../index.html'));
+  await page.goto('file://' + path.resolve(__dirname, '../index.html') + (process.env.HASH ? '#' + process.env.HASH : ''));
   await page.waitForTimeout(1500);
   const steps = require(path.resolve(process.argv[5] || path.join(__dirname, 'steps_title.js')));
   await steps(page, async name => { await page.screenshot({ path: path.join(out, name + '.png') }); console.log('shot', name); });

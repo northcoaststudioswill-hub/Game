@@ -395,6 +395,33 @@ body.dev-pad #menu .padhint,body.dev-keys #menu .padhint{display:block}
 .ledger .up i{color:var(--red)}
 #rotate{background:var(--glass);color:var(--paper);border:1px solid var(--rule);box-shadow:none;font:600 12px var(--ui);font-style:normal;letter-spacing:.14em}
 #menu .padhint{font-family:var(--ui);letter-spacing:.16em}
+
+/* ---------- Part Two: the fade between areas, the notebook, the area map ---------- */
+#fade{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .35s;z-index:40}
+#fade.on{opacity:1}
+.card.nb{max-width:min(96vw,820px);text-align:left;padding:12px 18px 14px}
+.nb .tabs{display:flex;gap:8px;justify-content:center;margin:0 0 8px}
+.nb .tabs .mbtn{margin:0;min-width:0;padding:5px 16px}
+.nb .tabs .mbtn.on{background:var(--ink);color:var(--paper)}
+.nb .cols{display:grid;grid-template-columns:1fr 1fr;gap:6px 22px;max-height:62vh;overflow:auto}
+.nb .job{border-top:1px solid rgba(7,8,10,.35);padding:6px 0 4px}
+.nb .job h4{margin:0;font:600 clamp(11px,3vh,14px) var(--ui);letter-spacing:.18em}
+.nb .job.main h4{color:#7a1a14}
+.nb .job.later{opacity:.55}
+.nb .job small{display:block;font:italic 400 clamp(10px,2.6vh,13px) var(--sfx);opacity:.75;margin-bottom:3px}
+.nb .job li{list-style:none;margin:2px 0;font:400 clamp(10px,2.8vh,14px)/1.3 var(--hand)}
+.nb .job li.done{text-decoration:line-through;opacity:.5}
+.nb .job li.now{font-weight:700}
+.nb .job li.now::before{content:"\25B8 ";color:#7a1a14}
+.nb .job ul{margin:0;padding:0}
+.nb .clue{border-top:1px solid rgba(7,8,10,.35);padding:6px 0}
+.nb .clue b{display:block;font:600 clamp(10px,2.8vh,13px) var(--ui);letter-spacing:.14em}
+.nb .clue span{font:400 clamp(10px,2.8vh,14px)/1.3 var(--sfx)}
+.nb .clue.no b{opacity:.35}
+.nb .foot{text-align:center;margin-top:8px}
+@media (orientation:portrait){.nb .cols{grid-template-columns:1fr}}
+.card.amap{max-width:min(96vw,860px)}
+.card.amap canvas{width:min(88vw,800px);max-height:62vh;object-fit:contain;height:auto;border:1px solid var(--ink);display:block;margin:4px auto}
 </style>
 </head>
 <body>
@@ -403,6 +430,7 @@ body.dev-pad #menu .padhint,body.dev-keys #menu .padhint{display:block}
   <div id="tone"></div>
   <canvas id="lines"></canvas>
   <div id="flash"></div>
+  <div id="fade"></div>
   <div id="bars"><i></i><i></i></div>
   <div id="hud" class="off">
     <div id="goal" class="hide"><i></i><b></b></div>
@@ -450,6 +478,7 @@ body.dev-pad #menu .padhint,body.dev-keys #menu .padhint{display:block}
 /*@include gfx.js*/
 /*@include rig.js*/
 /*@include world.js*/
+/*@include areas.js*/
 /*@include audio.js*/
 /*@include input.js*/
 /*@include camera.js*/
@@ -457,6 +486,7 @@ body.dev-pad #menu .padhint,body.dev-keys #menu .padhint{display:block}
 /*@include ui.js*/
 /*@include echo.js*/
 /*@include story.js*/
+/*@include part2.js*/
 /*@include main.js*/
 </script>
 </body>

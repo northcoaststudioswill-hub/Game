@@ -96,7 +96,7 @@
     return m;
   };
   /* lamps: anything in the level that throws light. The eight nearest the action are handed to the shader each frame. */
-  G.lamps = [];
+  G.lamps = []; G.lampScale = 1;
   G.addLamp = function (x, y, z, color, power, radius, flicker) { const l = { p: new THREE.Vector3(x, y, z), c: new THREE.Color(color), k: power === undefined ? 1 : power, r: radius || 9, on: true, f: flicker || 0, d: 0 }; G.lamps.push(l); return l; };
   const _lp = new THREE.Vector3(), _near = [];
   function updateLamps(focus) {
@@ -108,7 +108,7 @@
       const l = _near[i], P = G.uLampP.value[i], C = G.uLampC.value[i];
       if (!l) { P.set(0, -999, 0, 1); C.set(0, 0, 0); continue; }
       _lp.copy(l.p).applyMatrix4(cam.matrixWorldInverse); P.set(_lp.x, _lp.y, _lp.z, l.r);
-      const k = l.k * (l.f ? 1 - l.f * (0.5 + 0.5 * Math.sin(t * 13 + l.p.x) * Math.sin(t * 7.3 + l.p.z)) : 1) * Math.min(1, Math.max(0, (26 - l.d) / 6));
+      const k = G.lampScale * l.k * (l.f ? 1 - l.f * (0.5 + 0.5 * Math.sin(t * 13 + l.p.x) * Math.sin(t * 7.3 + l.p.z)) : 1) * Math.min(1, Math.max(0, (26 - l.d) / 6));
       C.set(l.c.r * k, l.c.g * k, l.c.b * k);
     }
   }
@@ -473,12 +473,14 @@
     dome.position.y = 108; dome.renderOrder = -10; sky.add(dome); G.dome = dome;
     // the moon, somewhere behind all that
     const spr = (size, col, op, x, y, z, order) => { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: TEX.glow, color: col, transparent: true, opacity: op, depthWrite: false, fog: false, blending: THREE.AdditiveBlending })); m.scale.set(size, size, 1); m.position.set(x, y, z); m.renderOrder = order || -9; sky.add(m); return m; };
-    spr(150, 0x8a9ab0, 0.3, -150, 124, -210); spr(34, 0xdfe6f0, 0.5, -150, 124, -210);
+    G.moon = [spr(150, 0x8a9ab0, 0.3, -150, 124, -210), spr(34, 0xdfe6f0, 0.5, -150, 124, -210)];
     // three ranks of city
     const ring = (tex, R, H, y, rep, order, off) => { const t = tex; t.repeat.set(rep, 1); t.offset.x = off || 0; const m = new THREE.Mesh(new THREE.CylinderGeometry(R, R, H, 56, 1, true), new THREE.MeshBasicMaterial({ map: t, side: THREE.BackSide, transparent: true, fog: false, depthWrite: false })); m.position.y = y + H / 2; m.renderOrder = order; sky.add(m); return m; };
-    ring(strip(31, { w: [40, 120], h: [0.3, 0.98], body: '#232b36', cell: [5, 6], p: 0.07, lit: 0.42, haze: 'rgba(60,68,78,0.9)' }), 300, 200, -14, 3, -8, 0.13);
-    ring(strip(57, { w: [34, 100], h: [0.25, 0.9], body: '#141a22', cell: [6, 8], p: 0.14, lit: 0.75, haze: 'rgba(40,46,54,0.8)' }), 245, 150, -12, 3, -7, 0.4);
-    ring(strip(83, { w: [30, 90], h: [0.2, 0.82], body: '#07090c', cell: [9, 11], p: 0.19, lit: 1.0, haze: 'rgba(18,21,26,0.7)' }), 190, 96, -9, 4, -6, 0);
+    G.rings = [];
+    G.rings.push(ring(strip(31, { w: [40, 120], h: [0.3, 0.98], body: '#232b36', cell: [5, 6], p: 0.07, lit: 0.42, haze: 'rgba(60,68,78,0.9)' }), 300, 200, -14, 3, -8, 0.13));
+    G.rings.push(ring(strip(57, { w: [34, 100], h: [0.25, 0.9], body: '#141a22', cell: [6, 8], p: 0.14, lit: 0.75, haze: 'rgba(40,46,54,0.8)' }), 245, 150, -12, 3, -7, 0.4));
+    G.rings.push(ring(strip(83, { w: [30, 90], h: [0.2, 0.82], body: '#07090c', cell: [9, 11], p: 0.19, lit: 1.0, haze: 'rgba(18,21,26,0.7)' }), 190, 96, -9, 4, -6, 0));
+    G.domeNight = ct;
     // the bridge, east over the river: two towers, the cables, a string of lamps along the deck
     const bt = canvasTex(1024, 256, (g, w, h) => {
       g.clearRect(0, 0, w, h); g.strokeStyle = g.fillStyle = '#1a2029'; const deck = h * 0.7;
@@ -554,12 +556,38 @@
     s.m.instanceMatrix.needsUpdate = true; s.m.instanceColor.needsUpdate = true;
   }
   G.boltT = 0; G.boltNext = 30;
+  /* the time of day. Night is the game; dawn is a grey morning after rain, with the city lights going out. */
+  G.tod = { id: 'night', bg: [0.02, 0.027, 0.04], amb: 1, bolts: true };
+  G.setTime = function (id) {
+    const night = id !== 'dawn', s = G.scene; G.boltK = undefined; G.boltT = 0;
+    G.tod = night ? { id: 'night', bg: [0.02, 0.027, 0.04], amb: 1, bolts: true } : { id: 'dawn', bg: [0.36, 0.38, 0.41], amb: 2.2, bolts: false };
+    s.background.setRGB(G.tod.bg[0], G.tod.bg[1], G.tod.bg[2]);
+    s.fog.color.set(night ? 0x0b0f15 : 0x6c7580); s.fog.density = night ? 0.0135 : 0.0095;
+    G.amb.color.setRGB(night ? 0.125 : 0.2, night ? 0.14 : 0.21, night ? 0.185 : 0.24); G.amb.intensity = Math.PI * G.tod.amb;
+    if (night) { G.uKey.value.set(0.5, 0.56, 0.72); G.sunDir.set(0.553, 0.754, 0.352).normalize(); G.sun.intensity = Math.PI; }
+    else { G.uKey.value.set(1.0, 0.8, 0.64); G.sunDir.set(0.86, 0.32, 0.4).normalize(); G.sun.intensity = Math.PI * 1.15; }
+    G.sun.color.setRGB(G.uKey.value.x, G.uKey.value.y, G.uKey.value.z);
+    G.lampScale = night ? 1 : 0.22;
+    if (!G.domeDawn) G.domeDawn = canvasTex(1024, 256, (g, w, h) => {
+      const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#3b434d'); gr.addColorStop(0.45, '#5f6873'); gr.addColorStop(0.72, '#8d8f93'); gr.addColorStop(0.86, '#b7a596'); gr.addColorStop(1, '#c9ab92');
+      g.fillStyle = gr; g.fillRect(0, 0, w, h); const rnd = SC.seeded(211);
+      for (let i = 0; i < 90; i++) { const x = rnd() * w, y = h * (0.15 + rnd() * 0.6), rx = 60 + rnd() * 200, ry = 8 + rnd() * 18, a = 0.08 + rnd() * 0.12;
+        [x, x - w, x + w].forEach(xx => { g.save(); g.translate(xx, y); g.scale(1, ry / rx); const r = g.createRadialGradient(0, 0, 0, 0, 0, rx); r.addColorStop(0, rnd() < 0.5 ? 'rgba(210,205,200,' + a + ')' : 'rgba(40,46,54,' + a + ')'); r.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = r; g.fillRect(-rx, -rx, rx * 2, rx * 2); g.restore(); }); }
+    }, true);
+    if (G.dome) { G.dome.material.map = night ? G.domeNight : G.domeDawn; G.dome.material.map.repeat.set(2, 1); G.dome.material.needsUpdate = true; }
+    (G.rings || []).forEach((r, i) => r.material.color.setScalar(night ? 1 : [2.6, 2.3, 2.0][i]));
+    (G.moon || []).forEach(m => { m.visible = night; });
+    (G.beams || []).forEach(m => { m.visible = night; });
+    if (G.train) G.train.m.material.color.setScalar(night ? 1 : 0.5);
+    if (rain) rain.m.material.opacity = night ? 0.3 : 0.16;
+    G.post.sat = night ? 0.2 : 0.3;
+  };
   G.lightning = function () { G.boltT = 0.55; SC.after ? SC.after(0.5, () => SC.audio.sfx('thunder')) : SC.audio.sfx('thunder'); };
   function updateBolt(rdt) {
-    if (SC.state === 'play' && rdt > 0) { G.boltNext -= rdt; if (G.boltNext <= 0) { G.boltNext = SC.rand(40, 85); G.lightning(); } }
+    if (SC.state === 'play' && rdt > 0 && G.tod.bolts) { G.boltNext -= rdt; if (G.boltNext <= 0) { G.boltNext = SC.rand(40, 85); G.lightning(); } }
     let k = 0;
     if (G.boltT > 0) { G.boltT -= rdt; const t = G.boltT; k = t > 0.47 ? 1 : t > 0.4 ? 0.15 : t > 0.3 ? 0.85 : Math.max(0, t / 0.3) * 0.5; }
-    if (k !== G.boltK) { G.boltK = k; G.amb.intensity = Math.PI * (1 + 1.5 * k); if (G.dome) G.dome.material.color.setScalar(1 + 1.6 * k); G.scene.background.setRGB(0.02 + 0.3 * k, 0.027 + 0.33 * k, 0.04 + 0.42 * k); }
+    if (k !== G.boltK) { G.boltK = k; const b = G.tod.bg; G.amb.intensity = Math.PI * G.tod.amb * (1 + 1.5 * k); if (G.dome) G.dome.material.color.setScalar(1 + 1.6 * k); G.scene.background.setRGB(b[0] + 0.3 * k, b[1] + 0.33 * k, b[2] + 0.42 * k); }
   }
 
   /* ---------- effects: pooled sprites and ground decals ---------- */

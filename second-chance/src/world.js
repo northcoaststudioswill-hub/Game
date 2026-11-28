@@ -278,6 +278,14 @@
     W.dyn.push(t => fl.forEach((s, i) => { const k = 0.8 + 0.25 * Math.sin(t * (9 + i * 3) + i); s.scale.set(k * (1 - i * 0.2), k * 1.25 * (1 - i * 0.2), 1); s.material.rotation = Math.sin(t * 7 + i) * 0.3; }));
   }
 
+  /* a ladder on a wall: (x, z) on the wall face, (nx, nz) the outward normal, climbing from y0 to top */
+  function ladder(id, x, z, nx, nz, y0, top, ex, ez) {
+    const tx = nz, tz = -nx, cx = x + nx * 0.07, cz = z + nz * 0.07, h = top - y0 + 1.1;
+    [-1, 1].forEach(sd => D('metal', cx + tx * 0.3 * sd, y0 + h / 2, cz + tz * 0.3 * sd, nx ? 0.08 : 0.08, h, nx ? 0.08 : 0.08, 0x23232e, { outline: 0.025 }));
+    for (let y = y0 + 0.35; y < top + 0.9; y += 0.38) D('flat', cx, y, cz, nx ? 0.06 : 0.62, 0.05, nx ? 0.62 : 0.06, 0x8d94ac, { outline: 0.015 });
+    W.ladders[id] = { id, x: x + nx * 0.42, z: z + nz * 0.42, nx, nz, y0, y1: top, ex, ez, yaw: Math.atan2(-nx, -nz) };
+  }
+
   /* doors and gates that open: a mesh and a solid that switches off */
   function door(id, geo, mat, x, y, z, sol, open) {
     const m = G.inked(geo, mat, 0.05); m.position.set(x, y, z); G.scene.add(m);
@@ -608,13 +616,6 @@
     B('metal', 63.8, 7.6, 64.8, 8.4, 0, 0.7, 0x3c5078, { outline: 0.04 }); D('flat', 64.3, 0.72, 8.0, 1.04, 0.06, 0.84, 0xffb52e, { outline: 0 });
 
     // ----- v0.2: ladders, the tenement roofs and the plank between them -----
-    /* a ladder on a wall: (x, z) on the wall face, (nx, nz) the outward normal, climbing from y0 to top */
-    function ladder(id, x, z, nx, nz, y0, top, ex, ez) {
-      const tx = nz, tz = -nx, cx = x + nx * 0.07, cz = z + nz * 0.07, h = top - y0 + 1.1;
-      [-1, 1].forEach(sd => D('metal', cx + tx * 0.3 * sd, y0 + h / 2, cz + tz * 0.3 * sd, nx ? 0.08 : 0.08, h, nx ? 0.08 : 0.08, 0x23232e, { outline: 0.025 }));
-      for (let y = y0 + 0.35; y < top + 0.9; y += 0.38) D('flat', cx, y, cz, nx ? 0.06 : 0.62, 0.05, nx ? 0.62 : 0.06, 0x8d94ac, { outline: 0.015 });
-      W.ladders[id] = { id, x: x + nx * 0.42, z: z + nz * 0.42, nx, nz, y0, y1: top, ex, ez, yaw: Math.atan2(-nx, -nz) };
-    }
     ladder('alleyW', -3.5, 37.8, 1, 0, 0, 11, -5.3, 37.8);
     ladder('alleyE', 3.5, 20.8, -1, 0, 0, 9, 5.3, 20.8);
     ladder('yard', 25.2, -0.35, 0, 1, 0, 5.2, 25.2, -1.7);
@@ -754,7 +755,7 @@
   }
   W.lightBarrel = function (b, t) { if (b.alive && !b.fuse) { b.fuse = t || 0.45; SC.audio && SC.audio.sfx('fuse'); } };
   W.explode = function (b) {
-    if (!b.alive) return; b.alive = false; b.sol.on = false; G.scene.remove(b.m);
+    if (!b.alive) return; b.alive = false; b.sol.on = false; b.m.removeFromParent();
     const FX = G.fx, p = new THREE.Vector3(b.x, b.y + 0.6, b.z), R = 3.4;
     FX.ring(new THREE.Vector3(b.x, b.y, b.z), 0xff5a1f, 0.6, R, 0.5); FX.ring(new THREE.Vector3(b.x, b.y, b.z), 0xffe14a, 0.3, R * 0.7, 0.4);
     FX.burst(p, 0xff7a1f, 3.2); FX.burst(p, 0xffffff, 2); FX.puff(p, 6, 1.4, 0x3a3f5c);
@@ -777,7 +778,7 @@
     let m;
     if (o.kind === 'locket') { m = G.inked(new THREE.CylinderGeometry(0.2, 0.2, 0.06, 14), goldMat, 0.03); m.rotation.x = Math.PI / 2; const gem = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.08, 8), sealMat); m.add(gem); }
     else { m = G.inked(new THREE.BoxGeometry(0.46, 0.04, 0.32), noteMat, 0.03); const seal = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.06, 8), sealMat); seal.position.set(0.1, 0.03, 0.06); m.add(seal); }
-    const hold = new THREE.Group(); hold.add(m); hold.position.set(o.x, o.y + 0.75, o.z); G.scene.add(hold);
+    const hold = new THREE.Group(); hold.add(m); hold.position.set(o.x, o.y + 0.75, o.z); (W.areaRoot || G.scene).add(hold);
     const glint = new THREE.Sprite(new THREE.SpriteMaterial({ map: G.tex.burst, color: o.kind === 'locket' ? 0xffc23a : 0xffffff, transparent: true, depthWrite: false, fog: false }));
     glint.scale.set(0.9, 0.9, 1); hold.add(glint);
     const c = Object.assign({ hold, glint, t: Math.random() * 6 }, o); W.collect.push(c); return c;
@@ -788,7 +789,7 @@
     const it = Object.assign({ r: 2.1, on: true, y: 0, label: 'LOOK' }, o);
     if (it.marker) {
       const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: it.marker === 'clue' ? G.tex.mark : it.marker === 'climb' ? G.tex.up : G.tex.alert, transparent: true, depthWrite: false, fog: false }));
-      s.scale.set(0.9, 0.9, 1); s.position.set(it.x, it.y + (it.mh || 1.7), it.z); s.visible = false; G.scene.add(s); it.spr = s;
+      s.scale.set(0.9, 0.9, 1); s.position.set(it.x, it.y + (it.mh || 1.7), it.z); s.visible = false; (W.areaRoot || G.scene).add(s); it.spr = s;
     }
     W.interacts.push(it); return it;
   };
@@ -831,13 +832,13 @@
   /* put the level back as it was at the start: doors shut, crates whole, nothing lying around */
   W.reset = function () {
     for (const k in W.doors) { const d = W.doors[k]; d.k = d.to = 0; d.sol.on = true; d.m.position.copy(d.from); }
-    if (W.sky) { W.sky.broken = false; W.sky.g.visible = true; W.sky.sol.on = true; } W.hallDark(false);
-    for (const c of W.crates) { if (!c.alive) { c.alive = true; c.sol.on = true; G.scene.add(c.m); } c.hp = 2; }
+    if (W.sky) { W.sky.broken = false; W.sky.g.visible = true; W.sky.sol.on = true; } if (W.hallLights.length) W.hallDark(false);
+    for (const c of W.crates) { if (!c.alive) { c.alive = true; c.sol.on = true; (W.areaRoot || G.scene).add(c.m); } c.hp = 2; }
     while (W.pickups.length) G.scene.remove(W.pickups.pop().o);
-    for (const b of W.barrels) { if (!b.alive) { b.alive = true; b.sol.on = true; G.scene.add(b.m); } b.fuse = 0; b.m.material.emissive.setScalar(0); }
+    for (const b of W.barrels) { if (!b.alive) { b.alive = true; b.sol.on = true; (W.areaRoot || G.scene).add(b.m); } b.fuse = 0; b.m.material.emissive.setScalar(0); }
   };
   W.breakCrate = function (c) {
-    if (!c.alive) return; c.alive = false; c.sol.on = false; G.scene.remove(c.m);
+    if (!c.alive) return; c.alive = false; c.sol.on = false; c.m.removeFromParent();
     const p = new THREE.Vector3(c.x, c.y + c.s / 2, c.z);
     G.fx.puff(p, 5, 1); G.fx.word(SC.pick(['KRAK!', 'SMASH!', 'KRUNCH!']), p, '#ffb52e', 1.2);
     if (c.loot) W.dropPickup(c.loot, c.x, c.y, c.z);
@@ -880,5 +881,37 @@
         G.scene.remove(p.o); W.pickups.splice(i, 1);
       }
     }
+  };
+  /* ---------- areas (Part Two): one place at a time, swapped whole at a doorway ----------
+     An area is { build(K), spawns, exits, inside, underRoof, dry, surface }. Everything its build adds to the scene is
+     caught in one group, so leaving the area takes all of it away: geometry, lamps, people, markers, solids. */
+  W.kit = { solid, B, D, cyl, building, buildingRooms, parapet, slabWithHoles, ramp, rails, sign, dumpster, car, lamp, container, crateStatic, crate,
+    acUnit, waterTower, fireEscape, barrelFire, door, ladder, barrel, batch: () => batch };
+  const BLOCK = { inside: W.inside, underRoof: W.underRoof, dry: W.dry, surface: W.surface, inLethe: W.inLethe, inLoft: W.inLoft };
+  W.AREAS = { block: Object.assign({ whole: true, build: () => W.build(), spawns: {}, exits: [] }, BLOCK) };
+  W.areaId = null; W.areaRoot = null;
+  W.capture = function (fn) {   // run fn with everything it adds to the scene put in the current area instead
+    const root = W.areaRoot; if (!root) return fn();
+    G.scene.add = function () { return root.add.apply(root, arguments); };
+    try { return fn(); } finally { delete G.scene.add; }
+  };
+  W.loadArea = function (id, populate) {
+    const def = W.AREAS[id]; if (!def) throw new Error('no area ' + id);
+    if (SC.clearEnemies) SC.clearEnemies();
+    if (W.areaRoot) { G.scene.remove(W.areaRoot); W.areaRoot.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
+    for (const p of W.pickups) p.o.removeFromParent();
+    [W.solids, W.dyn, W.interacts, W.pickups, W.crates, W.lamps, W.hallLights, W.barrels, W.collect, G.lamps].forEach(a => { a.length = 0; });
+    for (const k in W.ladders) delete W.ladders[k];
+    W.doors = {}; W.sky = null; W.van = null; W.dark = false;
+    Object.assign(W, { inside: () => false, underRoof: () => false, dry: () => true, inLethe: () => false, inLoft: () => false, surface: () => 'wet' });
+    ['inside', 'underRoof', 'dry', 'surface', 'inLethe', 'inLoft'].forEach(k => { if (def[k]) W[k] = def[k]; });
+    W.limits = def.limits || null;   // the edge of the world: Part One's block has its own, other areas are walled
+    W.areaRoot = new THREE.Group(); W.areaRoot.name = 'area:' + id; G.scene.add(W.areaRoot); W.areaId = id; W.area = def;
+    W.capture(() => {
+      if (def.whole) def.build(W.kit, W);
+      else { batch = new G.Batch(); try { def.build(W.kit, W); W.statics = batch.build(W.areaRoot); } finally { batch = null; } }
+      if (populate) populate(def);
+    });
+    return def;
   };
 })();

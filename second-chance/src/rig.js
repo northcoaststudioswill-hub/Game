@@ -34,6 +34,21 @@
 
   // the runner: a quick, light Hollow in a rust hood, hands empty but for a key
   SPECS.runner = Object.assign({}, SPECS.knifer, { weapon: null, h: 0.93, pal: Object.assign({}, SPECS.knifer.pal, { top: 0xb5613a, trim: 0x6a3418, wrap: 0xb5613a, shirt: 0x6a3418, tie: 0x6a3418, hair: 0x6a3418 }) });
+  /* Part Two: the people of Canal Street, and the chapel's men */
+  const civ = (base, o, pal) => Object.assign({}, SPECS[base], { civ: true }, o, { pal: Object.assign({}, SPECS[base].pal, pal) });
+  SPECS.usher = civ('clerk', { face: 'gen:d8c8b4:stern', h: 1.04, b: 1.06, hat: null, book: false, robe: true, weapon: 'lantern', civ: false },
+    { skin: 0xd8c8b4, top: 0x3a3a42, trim: 0x1c1c22, shirt: 0xe9e6da, tie: 0x1c1c22, pants: 0x2a2a30, wrap: 0x3a3a42, glove: 0x1c1c22 });
+  SPECS.cole = civ('otis', { face: 'gen:c48d68:stern', h: 1.06, robe: true, apron: false, bowtie: false }, { top: 0x3a3a42, trim: 0x1c1c22, shirt: 0xe9e6da, tie: 0x1c1c22, wrap: 0x3a3a42 });
+  SPECS.almoner = civ('clerk', { face: 'gen:e0d0bc:old', h: 1.0, hat: null, book: true, robe: true }, { skin: 0xd8c8b4, top: 0x15151f, trim: 0xe9e6da, shirt: 0xe9e6da, wrap: 0x15151f, hair: 0xc9cbd6 });
+  SPECS.tommy = civ('hero', { face: 'gen:e0ae88:young:3a2a1e', h: 0.97, b: 0.9, coat: false, scarf: false, glowHand: false }, { top: 0x6f6a5c, trim: 0x4a4638, shirt: 0xd9d2bf, tie: 0x4a4638, pants: 0x2f3038, streak: 0x3a2a1e, hair: 0x3a2a1e, glove: 0xe8b48a, wrap: 0x6f6a5c });
+  SPECS.rosa = civ('mags', { face: 'gen:d6a983:woman:b9b6ae', h: 0.88 }, { skin: 0xd6a983, top: 0x4a3f58, trim: 0x2e2638, hair: 0xb9b6ae, wrap: 0x4a3f58 });
+  SPECS.ida = civ('nell', { face: 'gen:dcae8a:glass:5a5650', h: 0.9, b: 0.98, hair: 'bun', headset: false }, { skin: 0xdcae8a, top: 0x5a4a3a, trim: 0x2e261e, hair: 0x5a5650, wrap: 0x5a4a3a, tie: 0x8a1f24 });
+  SPECS.vendor = civ('otis', { face: 'gen:c48d68:mous:2a2420', h: 1.0 }, { skin: 0xc48d68, top: 0xd9d2bf, trim: 0x3a3f4c, shirt: 0x3a3f4c, tie: 0x3a3f4c, hair: 0x2a2420 });
+  SPECS.hask = civ('otis', { face: 'gen:d09a74:beard:8d8a84', h: 1.02, b: 1.08, apron: false, bowtie: false }, { skin: 0xd09a74, top: 0x3c4a3a, trim: 0x232c22, shirt: 0xb9a57a, tie: 0x232c22, hair: 0x8d8a84, wrap: 0x3c4a3a });
+  // the crowd: six looks, mixed and matched
+  [['otis', 0x8a5a3c, 0x46505c, 0x2a2c33, 'gen:8a5a3c:mous:1a120c'], ['clerk', 0xd9c2a4, 0x5a4a3a, 0x23232e, 'gen:d9c2a4:old:c9c6bc'], ['hero', 0xe0ae88, 0x3a4250, 0x2a2420, 'gen:e0ae88:beard:2a2420'], ['mags', 0xcf9d78, 0x6a4a4a, 0x8d8a84, 'gen:cf9d78:woman:8d8a84'], ['ruth', 0x9a6a4c, 0x4a5a4a, 0x2a1e18, 'gen:9a6a4c:woman:2a1e18'], ['nell', 0xe8b48a, 0x3a3a52, 0x6a4a2a, 'gen:e8b48a:young:6a4a2a']]
+    .forEach((c, i) => { SPECS['civ' + i] = civ(c[0], { face: c[4], coat: c[0] !== 'mags' && c[0] !== 'ruth', scarf: false, glowHand: false, hat: i % 2 ? 'brim' : null, headset: false, book: false, apron: false, bowtie: false },
+      { skin: c[1], top: c[2], trim: 0x1c1e24, shirt: 0xb9b2a2, tie: 0x2a2c33, pants: 0x23242b, hair: c[3], streak: c[3], glove: c[1], wrap: c[2] }); });
   function tbox(w, h, d, top, bot, hs) {
     const g = new THREE.BoxGeometry(w, h, d, 1, hs || 1, 1), p = g.attributes.position;
     top = top === undefined ? 1 : top; bot = bot === undefined ? 1 : bot;
@@ -55,7 +70,36 @@
       g.fillStyle = ink; g.fillRect(x - w - 4, y - h - 4, (w + 4) * 2, h * lid + 3);
     };
     const stroke = (pts, w, col) => { g.strokeStyle = col || ink; g.lineWidth = w; g.beginPath(); g.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) g.lineTo(pts[i], pts[i + 1]); g.stroke(); };
-    if (kind === 'hero') {
+    if (kind.slice(0, 4) === 'gen:') {
+      // the people of Part Two: one face, drawn to order. gen:<skin>:<look>[:<hair>]  looks: stern young old mous beard woman glass
+      const q = kind.split(':'), skin = '#' + q[1], st = q[2], hair = '#' + (q[3] || '2a2420'), shut = expr === 'shut' || expr === 'dead' || blink, woman = st === 'woman';
+      g.fillStyle = skin; g.fillRect(0, 0, S, S);
+      g.fillStyle = 'rgba(50,25,15,0.24)'; g.beginPath(); g.moveTo(0, 40); g.lineTo(28, 64); g.lineTo(26, 128); g.lineTo(0, 128); g.fill();
+      if (woman) { g.fillStyle = hair; g.beginPath(); g.moveTo(0, 0); g.lineTo(S, 0); g.lineTo(S, 36); g.quadraticCurveTo(92, 30, 60, 40); g.lineTo(0, 46); g.fill(); }
+      else if (st !== 'old' && st !== 'stern') { g.fillStyle = hair; g.fillRect(0, 0, S, st === 'young' ? 26 : 18); }
+      if (st === 'stern' || st === 'old') { g.fillStyle = 'rgba(30,15,10,0.22)'; [42, 86].forEach(x => { g.beginPath(); g.ellipse(x, 62, 17, 11, 0, 0, 7); g.fill(); }); g.fillRect(18, 74, 8, 30); g.fillRect(102, 74, 8, 30); }
+      const ew = st === 'young' || woman ? 10 : st === 'stern' ? 8 : 9, eh = st === 'young' || woman ? 6 : st === 'stern' ? 3.2 : 4.6, iris = st === 'stern' ? '#2a2420' : '#3b2a20';
+      [[42, -1], [86, 1]].forEach(a => {
+        if (shut) { stroke([a[0] - 10, 62, a[0] + 10, 62], 3); return; }
+        g.fillStyle = ink; g.beginPath(); g.ellipse(a[0], 61, ew + 2.5, eh + 2.5, 0, 0, 7); g.fill();
+        g.fillStyle = '#fff'; g.beginPath(); g.ellipse(a[0], 62, ew, eh, 0, 0, 7); g.fill();
+        g.fillStyle = iris; g.beginPath(); g.arc(a[0], 62, Math.min(eh + 0.5, 4.5), 0, 7); g.fill();
+        if (woman) stroke([a[0] + 10 * a[1], 56, a[0] + 15 * a[1], 52], 2.2);
+      });
+      const bc = st === 'old' ? '#d8d4ca' : st === 'woman' ? hair : ink, bw = st === 'stern' ? 7 : st === 'old' ? 4 : woman ? 3 : 5.5, ang = expr === 'angry' ? 6 : expr === 'hurt' ? -5 : st === 'stern' ? 3 : 0, lift = expr === 'shock' ? -5 : 0;
+      stroke([28, 47 + lift - ang * 0.3, 54, 50 + lift + ang], bw, bc); stroke([100, 47 + lift - ang * 0.3, 74, 50 + lift + ang], bw, bc);
+      stroke([64, 62, 60, 82, 67, 84], 2.6);
+      if (st === 'old') { stroke([24, 70, 30, 76], 1.6); stroke([104, 70, 98, 76], 1.6); stroke([40, 92, 36, 104], 1.6); stroke([88, 92, 92, 104], 1.6); stroke([30, 34, 98, 34], 1.4); stroke([36, 28, 92, 28], 1.2); }
+      if (st === 'mous') { g.fillStyle = hair; g.beginPath(); g.moveTo(42, 96); g.quadraticCurveTo(64, 86, 86, 96); g.quadraticCurveTo(88, 102, 78, 100); g.quadraticCurveTo(64, 94, 50, 100); g.quadraticCurveTo(40, 102, 42, 96); g.fill(); }
+      if (st === 'beard') { g.fillStyle = hair; g.globalAlpha = 0.85; g.beginPath(); g.moveTo(22, 80); g.quadraticCurveTo(30, 128, 64, 128); g.quadraticCurveTo(98, 128, 106, 80); g.lineTo(96, 84); g.quadraticCurveTo(64, 96, 32, 84); g.fill(); g.globalAlpha = 1; }
+      if (st === 'glass') { g.strokeStyle = ink; g.lineWidth = 3; [42, 86].forEach(x => { g.beginPath(); g.ellipse(x, 62, 15, 11, 0, 0, 7); g.stroke(); }); stroke([57, 60, 71, 60], 3); }
+      g.fillStyle = ink;
+      if (expr === 'smirk') stroke([50, 104, 64, 108, 80, 100], 3.6, woman ? '#8a3a3a' : ink);
+      else if (expr === 'shock') { g.beginPath(); g.ellipse(64, 106, 6, 8, 0, 0, 7); g.fill(); }
+      else if (expr === 'hurt' || expr === 'dead') stroke([50, 109, 64, 103, 78, 109], 3.6);
+      else if (expr === 'angry') stroke([48, 106, 80, 104], 4.5);
+      else stroke([52, 105, 76, 105], st === 'stern' ? 2.6 : 3.4, woman ? '#8a3a3a' : ink);
+    } else if (kind === 'hero') {
       g.fillStyle = '#e8b48a'; g.fillRect(0, 0, S, S);
       g.fillStyle = '#b97f5c'; g.beginPath(); g.moveTo(0, 40); g.lineTo(34, 62); g.lineTo(30, 96); g.lineTo(52, 128); g.lineTo(0, 128); g.fill();
       g.fillStyle = '#b97f5c'; g.fillRect(40, 106, 60, 22);
@@ -424,7 +468,7 @@
       if (faceMat.map !== t) { const first = !faceMat.map; faceMat.map = t; if (first) faceMat.needsUpdate = true; }
     };
     model.face = function (expr) { if (model.expr === expr) return; model.expr = expr; showFace(); };
-    model.blinks = !!BLINKS[sp.face]; model.blink = false;
+    model.blinks = !!BLINKS[sp.face] || sp.face.slice(0, 4) === 'gen:'; model.blink = false;
     model.setBlink = function (on) { if (model.blink === on) return; model.blink = on; showFace(); };
     const hd = G.inked(headGeo(0.118, 0.142, 0.125), faceMat, 0.02);
     hd.position.set(0, 0.14, 0.012); bones.head.add(hd); model.head = hd;
@@ -848,7 +892,7 @@
     scene.add(new THREE.AmbientLight(new THREE.Color(0.27, 0.3, 0.5), Math.PI));
     const d = new THREE.DirectionalLight(new THREE.Color(0.8, 0.76, 0.56), Math.PI); d.position.set(2, 2.2, 3); scene.add(d);
     const m = SC.makeHumanoid(kind); if (glow) m.setGlow(glow[0], glow[1]); m.face(expr || 'neutral');
-    m.anim.apply(kind === 'clerk' ? P.clerk(0) : (['hero', 'ruth', 'mercy', 'nell', 'otis', 'josie', 'mags'].indexOf(kind) >= 0 ? P.idle(0) : P.lurk(1)), 999, 0.016);
+    m.anim.apply(kind === 'clerk' ? P.clerk(0) : (['hero', 'ruth', 'mercy', 'nell', 'otis', 'josie', 'mags'].indexOf(kind) >= 0 || SPECS[kind].civ ? P.idle(0) : P.lurk(1)), 999, 0.016);
     if (kind === 'ruth') m.setGhost(0x8fd8ff, 0.95);
     m.group.rotation.y = -0.35; scene.add(m.group);
     const hy = (kind === 'mercy' ? 1.74 : 1.62) * m.spec.h, cam = new THREE.PerspectiveCamera(kind === 'mercy' ? 27 : 24, 1, 0.1, 20);

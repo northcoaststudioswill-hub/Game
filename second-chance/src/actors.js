@@ -25,7 +25,7 @@
     const n = Math.min(8, Math.max(1, Math.ceil(Math.hypot(a.vel.x, a.vel.z) * dt / 0.2))), h = dt / n;
     for (let i = 0; i < n; i++) {
       a.pos.x += a.vel.x * h; a.pos.z += a.vel.z * h;
-      a.pos.x = SC.clamp(a.pos.x, -45.5, 64.6); a.pos.z = SC.clamp(a.pos.z, -45.6, 49.5);
+      const lim = W.limits || [-45.5, -45.6, 64.6, 49.5]; a.pos.x = SC.clamp(a.pos.x, lim[0], lim[2]); a.pos.z = SC.clamp(a.pos.z, lim[1], lim[3]);
       W.collide(a.pos, a.r, a.pos.y, a.h); keepDry(a);
     }
     const g = W.ground(a.pos.x, a.pos.z, a.pos.y);
@@ -542,9 +542,10 @@
     bruiser: { hp: 130, speed: 2.6, r: 0.62, range: 2.5, wind: 0.88, rec: 1.1, dmg: 26, cool: [1.3, 2.1], atk: 'slam', armor: true, finisher: true, ring: 3, charge: true },
     runner: { hp: 20, speed: 5.5, r: 0.38, range: 0, wind: 1, rec: 1, dmg: 0, cool: [99, 99], atk: 'lunge', ring: 0, runner: true },
     caller: { hp: 30, speed: 3.6, r: 0.4, range: 12, wind: 0.72, rec: 0.9, dmg: 12, cool: [2.2, 3.6], atk: 'lob', ring: 8, ranged: true },
+    usher: { hp: 70, speed: 3.0, r: 0.44, range: 1.9, wind: 0.62, rec: 0.8, dmg: 13, cool: [1.2, 2.2], atk: 'swing', ring: 3.6, usher: true },
     boss: { hp: 400, speed: 4.2, r: 0.5, range: 2.9, wind: 0.48, rec: 0.8, dmg: 18, cool: [0.7, 1.3], atk: 'swing', armor: true, finisher: true, ring: 3 }
   };
-  const SCRIP = { hollow: 3, knifer: 4, caller: 4, bruiser: 10, boss: 25 };
+  const SCRIP = { hollow: 3, knifer: 4, caller: 4, bruiser: 10, boss: 25, usher: 6 };
   function Enemy(kind, x, y, z, enc) {
     const K = this.K = KINDS[kind]; this.kind = kind; this.enc = enc || null;
     const m = this.model = SC.makeHumanoid(kind); G.scene.add(m.group);
@@ -573,6 +574,7 @@
     if (this.K.runner) { this.catchMe(dx, dz); return; }
     if (this.state === 'dazed') { this.flash = 0.1; return; }
     if (this.bound > 0) dmg *= 1.5;
+    if (this.blessed) dmg *= 0.6;     // an usher's lantern keeps them standing
     this.hp -= dmg; this.flash = 0.12;
     _a.copy(this.pos); _a.y += this.h * 0.68;
     if (!o.quiet) {
@@ -651,7 +653,7 @@
       return;
     }
     const reach = (e.kind === 'boss' ? K.range : 1.75) + 0.35;
-    if (d < reach && dy < 1.5 && (d < 0.8 || (dx * f.x + dz * f.z) / d > 0.25)) SC.hitPlayer(e.kind === 'boss' ? (e.sub === 2 ? 23 : K.dmg) : K.dmg, e.pos.x, e.pos.z, e.kind === 'boss' && e.sub === 2);
+    if (d < reach && dy < 1.5 && (d < 0.8 || (dx * f.x + dz * f.z) / d > 0.25)) SC.hitPlayer(e.kind === 'boss' ? (e.sub === 2 ? 23 : K.dmg) : Math.round(K.dmg * (e.blessed ? 1.3 : 1)), e.pos.x, e.pos.z, e.kind === 'boss' && e.sub === 2);
     _b.copy(e.pos).addScaledVector(f, 1.1); _b.y += 1.25; FX.slash(_b, e.yaw, e.kind === 'boss' ? 0xff3b30 : 0xdfe6ff, e.kind === 'boss' ? 3.2 : 2, SC.rand(-0.5, 0.5));
     SC.audio.sfx('whoosh', 1, e.pos);
   }
@@ -843,6 +845,14 @@
 
   SC.updateEnemies = function (dt) {
     combat.maxTokens = SC.diff().tokens;
+    /* ushers: a lantern each, and every Hollow within its light is harder to put down and hits harder */
+    for (const u of E) if (u.K.usher) {
+      const alive = u.state !== 'dead' && !u.gone;
+      if (!u.lamp && G.addLamp) u.lamp = G.addLamp(u.pos.x, u.pos.y + 1.4, u.pos.z, 0xffc070, 1.5, 7.5);
+      if (u.lamp) { u.lamp.on = alive; u.lamp.p.set(u.pos.x + Math.sin(u.yaw) * 0.4, u.pos.y + 1.3, u.pos.z + Math.cos(u.yaw) * 0.4); }
+    }
+    for (const e of E) { e.blessed = false; if (e.K.usher || e.kind === 'boss') continue;
+      for (const u of E) if (u.K.usher && u.state !== 'dead' && !u.gone && SC.dist2(u.pos.x, u.pos.z, e.pos.x, e.pos.z) < 6 && Math.abs(u.pos.y - e.pos.y) < 2) { e.blessed = true; break; } }
     for (let i = E.length - 1; i >= 0; i--) E[i].update(dt);
     updateShots(dt);
     let act = false;

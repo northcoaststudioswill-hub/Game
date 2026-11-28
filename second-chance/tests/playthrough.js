@@ -10,7 +10,7 @@ const path = require('path');
   const errs = [];
   page.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
   page.on('pageerror', e => errs.push('PAGEERROR ' + e.message + ' ' + (e.stack || '').split('\n').slice(1, 3).join(' ')));
-  await page.goto('file://' + path.resolve(__dirname, '../index.html'));
+  await page.goto('file://' + path.resolve(__dirname, '../index.html') + (process.env.P2 ? '#part2' : ''));
   await page.waitForTimeout(1200);
   await page.evaluate(([skill, diff, padMode]) => {
     localStorage.clear(); SC.manual = true; if (diff) SC.settings.diff = diff;
@@ -39,7 +39,9 @@ const path = require('path');
     B.route = [];
     B.step = n => { for (let i = 0; i < (n || 1); i++) { SC.tick(DT); B.frames++; check(); checkCam(); if (B.frames % 25 === 0 && pl.control && pl.onGround && SC.state === 'play' && cam.mode === 'follow' && (pl.state === 'run' || pl.state === 'idle')) B.route.push([+pl.pos.x.toFixed(2), +pl.pos.y.toFixed(2), +pl.pos.z.toFixed(2)]); } };
     B.wait = s => B.step(Math.round(s / DT));
-    B.taps = () => { let n = 0; while (U.blocking() && !U.menuOpen && n++ < 300) { if (U.dlg && U.dlg.choosing) { U.pick(B.choice || 0); B.step(2); continue; } U.tap(); B.step(9); } };
+    /* the reply to give: the one asked for, or the first that can be given */
+    B.pick = () => { const c = U.dlg.lines[U.dlg.i].choices, ok = q => q && (!q.when || q.when()); let k = B.choice || 0; if (k === 'first' || !ok(c[k])) k = c.findIndex(ok); return k; };
+    B.taps = () => { let n = 0; while (U.blocking() && !U.menuOpen && n++ < 300) { if (U.dlg && U.dlg.choosing) { U.pick(B.pick()); B.step(2); continue; } U.tap(); B.step(9); } };
     const stick = (wx, wz) => { const cy = cam.yaw; I.script = { x: -wx * Math.cos(cy) + wz * Math.sin(cy), y: wx * Math.sin(cy) + wz * Math.cos(cy) }; };
     B.fight = function (maxS) {
       let n = 0; const max = (maxS || 240) / DT;
@@ -82,7 +84,7 @@ const path = require('path');
     };
     B.use = function (flag) {
       I.press('interact'); B.step(3); let n = 0;
-      while (n++ < 3000) { if (U.menuOpen) break; if (U.dlg && U.dlg.choosing) { U.pick(B.choice || 0); B.step(2); continue; } if (U.blocking()) { U.tap(); B.step(8); continue; } if (pl.control && !SC.echo.on && pl.state !== 'climb' && pl.state !== 'interact') break; B.step(1); }
+      while (n++ < 3000) { if (U.menuOpen) break; if (U.dlg && U.dlg.choosing) { U.pick(B.pick()); B.step(2); continue; } if (U.blocking()) { U.tap(); B.step(8); continue; } if (pl.control && !SC.echo.on && pl.state !== 'climb' && pl.state !== 'interact') break; B.step(1); }
       B.step(3);
       if (flag && !SC.flags[flag]) B.log.push('USE did not set ' + flag + ' at ' + pl.pos.x.toFixed(1) + ',' + pl.pos.y.toFixed(1) + ',' + pl.pos.z.toFixed(1));
     };
@@ -205,6 +207,60 @@ const path = require('path');
   }
   const snap = async n => { if (shots) { await page.evaluate(() => { SC.gfx.render(); }); await page.waitForTimeout(250); await page.screenshot({ path: path.join(shots, n + '.png') }); } };
 
+  if (process.env.P2) {   // Part Two: the whole of Saturday on Canal Street, played by the bot
+    const turnPage = async () => { for (let i = 0; i < 14; i++) { const open = await page.evaluate(() => { if (SC.ui.pg) { SC.ui.tap(); BOT.step(4); } return !!SC.ui.pg; }); if (!open) break; await page.waitForTimeout(270); } };
+    const area = a => `BOT.go(${a}) `;
+    await ev(id => { localStorage.removeItem('second-chance-save-v2'); SC.ui.menuFns.n(); SC.ui.menuFns.g(); BOT.step(3); if (SC.ui.menuFns && SC.ui.menuFns[id]) SC.ui.menuFns[id](); BOT.step(6); if (SC.world.areaId !== 'block') BOT.log.push('DAWN did not load'); }, pathId); await snap('q01-dawn-page');
+    await turnPage();
+    await ev(() => { BOT.wait(1); BOT.go(28.4, -31.1); SC.input.press('interact'); BOT.step(4); let n = 0; BOT.choice = 2; while (n++ < 900 && !SC.ui.pg) { if (SC.ui.blocking()) BOT.taps(); else BOT.step(3); } if (!SC.flags.dawn_done) BOT.log.push('TALLY did not finish'); BOT.mark('dawn'); }); await snap('q02-canal-page');
+    await turnPage();
+    // the bot walks between areas: anything that is a doorway takes it on to the next one
+    await ev(() => { BOT.wait(1.5); BOT.taps(); BOT.choice = 0; if (SC.world.areaId !== 'canal') BOT.log.push('CANAL did not load');
+      BOT.path([[-10, 9.6], [-13.4, 8.2]]); BOT.use('met_nell'); BOT.mark('nell'); BOT.wait(1);
+      SC.story.openBoard(); BOT.step(2); SC.ui.menuFns.tc(); BOT.step(2); const clues = document.querySelectorAll('.nb .clue:not(.no)').length; SC.ui.menuFns.x(); BOT.step(2); BOT.mark('notebook clues=' + clues);
+      SC.story.openMap(() => {}); BOT.step(2); SC.ui.menuFns.x(); BOT.step(2);
+      BOT.path([[-17, 6.0], [-22, 6.5], [-27, 7.2], [-27, 0], [-27, -6], [-8, -10.6], [-1.3, -13.0]]); BOT.use('front'); BOT.mark('front door');
+      BOT.path([[3, -12.6], [7.0, -12.9]]); BOT.use('rosa_met'); BOT.mark('rosa');
+      BOT.path([[-10, -11], [-17, -12.4], [-17, -16]]); BOT.go(-17, -19, { until: () => SC.world.areaId === 'market' }); BOT.wait(1.2); BOT.taps();
+      if (SC.world.areaId !== 'market') BOT.log.push('ARCHES did not load'); }); await snap('q03-market');
+    await ev(() => { BOT.path([[1.8, -10], [1.8, -23], [1.8, -40], [1.8, -56], [1.0, -60], [7.2, -64.6]]); BOT.choice = 1; BOT.use('knocked'); BOT.choice = 0; BOT.mark('knocked');
+      BOT.path([[1.0, -60], [1.8, -50], [1.8, -40], [3.2, -33.2]]); BOT.choice = 1; BOT.use('lead'); BOT.choice = 0; BOT.mark('ida'); }); await snap('q04-ida');
+    // following Tommy: stay well back on his own trail, stop whenever he turns round
+    await ev(() => { BOT.path([[1.8, -23], [1.8, -10], [0.6, -2.8]]); let n = 0;
+      while (n++ < 30 * 20 && !(SC.story.tail && SC.story.tail.on)) BOT.step(1);
+      if (!(SC.story.tail && SC.story.tail.on)) BOT.log.push('TOMMY never set off');
+      const T = SC.story.tail, t = SC.story.tommyNPC, crumbs = []; n = 0; let maxSus = 0;
+      while (n++ < 30 * 150 && T.on && !SC.flags.word) {
+        if (SC.ui.blocking()) { BOT.taps(); continue; }
+        const last = crumbs[crumbs.length - 1]; if (!last || Math.hypot(t.x - last[0], t.z - last[1]) > 0.6) crumbs.push([t.x, t.z]);
+        while (crumbs.length > 1 && Math.hypot(crumbs[0][0] - SC.player.pos.x, crumbs[0][1] - SC.player.pos.z) < 0.8) crumbs.shift();
+        const dt = Math.hypot(t.x - SC.player.pos.x, t.z - SC.player.pos.z); maxSus = Math.max(maxSus, T.sus);
+        if (dt < 12.2 || T.state === 'look') { SC.input.script = null; BOT.step(1); continue; }
+        const c = crumbs[0], dx = c[0] - SC.player.pos.x, dz = c[1] - SC.player.pos.z, d = Math.hypot(dx, dz) || 1; const cy = SC.cam.yaw;
+        SC.input.script = { x: -(dx / d) * Math.cos(cy) + (dz / d) * Math.sin(cy), y: (dx / d) * Math.sin(cy) + (dz / d) * Math.cos(cy) }; BOT.step(1);
+      }
+      SC.input.script = null; BOT.wait(5); BOT.taps(); BOT.mark('tail word=' + !!SC.flags.word + ' maxSus=' + maxSus.toFixed(2) + ' state=' + T.state);
+      if (!SC.flags.word) BOT.log.push('TAIL failed: ' + T.state); }); await snap('q05-tail-end');
+    await ev(() => { BOT.path([[2.0, -60], [7.2, -64.6]]); BOT.choice = 0; SC.input.press('interact'); BOT.step(3); let n = 0; while (n++ < 900 && SC.world.areaId !== 'chapel') { if (SC.ui.blocking()) BOT.taps(); else BOT.step(2); }
+      BOT.wait(1.2); BOT.taps(); if (SC.world.areaId !== 'chapel') BOT.log.push('VESTRY did not load'); BOT.mark('inside'); }); await snap('q06-vestry');
+    await ev(() => { BOT.path([[18.6, -2.4], [18.7, -5], [18.8, -10]]); BOT.use('hat'); BOT.path([[18.7, -4.6], [18.6, -3.2], [14.4, -3.2], [14.4, -6], [11.4, -7]]); BOT.use('grille'); BOT.path([[14.4, -6], [14.4, -3.2], [14.3, -0.6]]); BOT.choice = 1; BOT.use('opened'); BOT.choice = 0; BOT.mark('parcel opened');
+      BOT.wait(2.5); BOT.path([[16.5, -2.8], [16.5, -5]]); BOT.go(16.5, -12.4, { tol: 0.6 }); BOT.path([[14, -14.4], [6, -14.4], [2.5, -14.4], [1.0, -15.6]]); BOT.use('counted'); BOT.wait(1); BOT.taps();
+      BOT.path([[4, -14.3]]); BOT.use('order'); BOT.path([[0.5, -6], [-7.1, -0.8]]); BOT.use('list'); BOT.mark('list'); BOT.wait(3.5); }); await snap('q07-crypt-fight');
+    await ev(() => { BOT.fight(300); BOT.mark('crypt fight'); BOT.wait(2); BOT.taps(); BOT.wait(1); BOT.taps();
+      const p = SC.player.pos; BOT.path([[Math.max(-9.3, Math.min(p.x, 14)), -12.4], [-9.3, -12.4], [-9.3, -28.0]]); BOT.use(); BOT.wait(1.5); BOT.taps(); if (SC.world.areaId !== 'market') BOT.log.push('CHUTE did not lead out');
+      BOT.path([[1.0, -60], [1.8, -50], [1.8, -40], [1.8, -23], [1.8, -12], [-2.4, -8.6]]); BOT.use('tommy_done'); BOT.mark('tommy'); BOT.wait(1); BOT.taps();
+      BOT.path([[0.6, -2]]); BOT.go(0, 2.2, { until: () => SC.world.areaId === 'canal' }); BOT.wait(1.2); BOT.taps();
+      BOT.path([[-10, -12.2], [3, -12.6], [7.0, -12.9]]); BOT.use('rosa_done'); BOT.mark('rosa done');
+      BOT.path([[-8, -10.6], [-27, -6], [-27, 0], [-27, 7.2], [-22, 6.5], [-17, 6.0], [-13.4, 8.2]]); BOT.use('debrief'); BOT.mark('debrief'); }); await snap('q08-end');
+    const res = await ev(() => {
+      const end = !!SC.ui.menuOpen; if (SC.ui.menuFns && SC.ui.menuFns.k) { SC.ui.menuFns.k(); BOT.step(5); }
+      return { pad: BOT.pad ? { device: SC.input.device, cant: BOT.pad.cant } : null, endCard: end, flags: Object.keys(SC.flags).join(' '), clues: SC.player.echoes, scrip: SC.player.scrip, log: BOT.log, camWalls: BOT.cam, minD: +BOT.minD.toFixed(2), minAt: BOT.minAt, offscreenFrames: BOT.off, offAt: BOT.offAt, followFrames: BOT.total, hpLow: Math.round(BOT.hpLow), clock: Math.round(BOT.frames / 30), stats: SC.player.stats };
+    });
+    console.log(JSON.stringify(res, null, 1)); console.log(errs.length ? 'ERRORS:\n' + errs.slice(0, 10).join('\n') : 'no console errors');
+    const F = res.flags.split(' '), need = ['dawn_done', 'met_nell', 'word', 'inside', 'opened', 'counted', 'order', 'list', 'e_crypt', 'debrief', 'rosa_done', 'tommy_done'];
+    const pass = res.endCard && need.every(k => F.includes(k)) && !errs.length && res.minD >= 1.2 && res.offscreenFrames / Math.max(1, res.followFrames) < 0.01 && !res.log.some(l => !l.startsWith('ok')) && res.camWalls.follow + res.camWalls.cine === 0 && (!res.pad || !res.pad.cant.length);
+    console.log(pass ? 'PASS' : 'FAIL'); await browser.close(); process.exit(pass ? 0 : 1);
+  }
   await ev(() => { SC.ui.menuFns.n(); SC.ui.menuFns.g(); BOT.step(2); }); await snap('p01-opening-page');
   // the opening: the set-up page, up off the street, into the alley, the three shots, the death page, Mr. Tally
   // (a comic page turns on the wall clock, a quarter of a second a panel, so those taps wait in real time)

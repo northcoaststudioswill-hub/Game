@@ -164,6 +164,7 @@
     if (st && st.pro) return st.pro.step === 'shot' || st.pro.step === 'dead' ? 'still' : st.pro.step === 'page' || st.pro.step === 'up' ? 'street' : 'chase';
     if (en && en.id === 'boss') return 'boss';
     if (SC.combat && SC.combat.active) return 'fight';
+    if (st && st.music) return st.music;
     if (A.inside || A.jukeOn > 0) return 'bar';
     return 'street';
   };
@@ -181,7 +182,11 @@
     if (next < t0 - 0.3) next = t0 + 0.05;
     while (next < t0 + 0.16) {
       const i = seq % 16, bar = (seq >> 4), ch = CH[(bar >> 1) % 4], beat = i >> 2, sw = (i % 4 === 2 && !fight && mode !== 'chase') ? stepT * 0.34 : 0, t = next + sw;
-      if (mode === 'still' || mode === 'title') {
+      if (mode === 'hymn') {
+        // through a wall: an organ that holds each chord a whole bar, and voices under it
+        if (i === 0) ch.forEach((n, k) => { tone(hz(n + 12), stepT * 17, { type: 'triangle', gain: 0.045, att: 0.9, at: t + k * 0.05, out: mus, rev: 0.7, lp: 1400 }); if (k < 2) tone(hz(n), stepT * 17, { type: 'sine', gain: 0.06, att: 1.1, at: t, out: mus, rev: 0.6 }); });
+        if (i === 0 && bar % 2 === 0) tone(hz(ch[1] + 24), stepT * 30, { type: 'sawtooth', gain: 0.018, att: 2.2, at: t, out: mus, rev: 0.8, lp: 900, vib: 4.5, vibAmt: 0.008 });
+      } else if (mode === 'still' || mode === 'title') {
         // almost nothing: one low note and the rain
         if (i === 0 && bar % 2 === 0) tone(hz(26), stepT * 30, { type: 'sine', gain: 0.2, att: 1.2, at: t, out: mus, rev: 0.4 });
         if (mode === 'title' && i === 8 && bar % 4 === 1) MOTIF.slice(0, 3).forEach((n, k) => tone(hz(n - 12), stepT * 6, { type: 'triangle', gain: 0.05, att: 0.05, at: t + k * stepT * 4, out: mus, rev: 0.6 }));

@@ -3,9 +3,18 @@
 (function () {
   const G = SC.gfx, pl = SC.player;
   let last = 0, t = 0, slowAcc = 0, slowN = 0, hsPrev = 0;
+  /* which part to run: the last one chosen on this device, or #part1 / #part2 on the address */
+  SC.switchPart = function (n) {
+    try { localStorage.setItem('second-chance-part', String(n)); } catch (e) { /* no storage: the address carries it */ }
+    try { if (location.hash || n === 2) location.hash = 'part' + n; } catch (e) { /* a frame that will not take a hash */ }
+    location.reload();
+  };
   function boot() {
+    let part = 1; try { part = +localStorage.getItem('second-chance-part') || 1; } catch (e) { /* private mode */ }
+    if (/part2/i.test(location.hash)) part = 2; else if (/part1/i.test(location.hash)) part = 1;
+    SC.part = part === 2 && SC.story2 ? 2 : 1; SC.storyOne = SC.story; if (SC.part === 2) SC.story = SC.story2;
     G.init(document.getElementById('gl'));
-    SC.world.build();
+    if (SC.part === 1) SC.world.build();
     pl.init(); SC.cam.init(); SC.input.init(); SC.ui.init(); SC.story.init();
     window.addEventListener('resize', () => { G.resize(); SC.ui.resize(); });
     document.addEventListener('visibilitychange', () => { if (document.hidden && SC.state === 'play' && !SC.ui.blocking()) SC.ui.pause(); });

@@ -1,0 +1,358 @@
+'use strict';
+/* SECOND CHANCE - areas: the places of Part Two. Each is built when you walk into it and taken away when you leave,
+   the way the old adventure games swap rooms at a door: Canal Street, the market under the arches, and the Long Night
+   Chapel with its crypt. Part One's block is an area too (world.js), used for the dawn on the Meridian roof.
+   Coordinates: x runs east, z runs south, y is up; a yaw of PI faces north. */
+(function () {
+  const G = SC.gfx, W = SC.world, PI = Math.PI;
+  let waterTex, puddleTex;
+
+  /* ---------- shared pieces ---------- */
+  function water(x0, z0, x1, z1, y) {
+    waterTex = waterTex || G.canvasTex(256, 256, (g, w, h) => {
+      const rnd = SC.seeded(91); g.fillStyle = '#0a0d12'; g.fillRect(0, 0, w, h);
+      for (let i = 0; i < 80; i++) { const yy = rnd() * h, x = rnd() * w, l = 16 + rnd() * 44; g.strokeStyle = rnd() < 0.7 ? 'rgba(80,92,110,0.5)' : 'rgba(190,200,215,0.42)'; g.lineWidth = 1 + rnd() * 1.4; g.beginPath(); g.moveTo(x, yy); g.lineTo(x + l, yy); g.stroke(); }
+    }, true);
+    const t = waterTex.clone(); t.needsUpdate = true; t.repeat.set((x1 - x0) / 8, (z1 - z0) / 8);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, z1 - z0), new THREE.MeshBasicMaterial({ map: t }));
+    m.rotation.x = -PI / 2; m.position.set((x0 + x1) / 2, y, (z0 + z1) / 2); G.scene.add(m);
+    W.dyn.push(tt => { t.offset.x = tt * 0.012; t.offset.y = Math.sin(tt * 0.3) * 0.02; });
+  }
+  /* a lamp's light lying on the water in a long broken streak */
+  function streak(x, y, z, color, len) {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(0.7, len), new THREE.MeshBasicMaterial({ map: G.tex.shaft, color, transparent: true, opacity: 0.22, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+    m.rotation.x = -PI / 2; m.position.set(x, y + 0.02, z); m.renderOrder = 3; G.scene.add(m);
+    W.dyn.push(t => { m.material.opacity = 0.16 + 0.07 * Math.sin(t * 2.3 + x); m.scale.x = 0.8 + 0.3 * Math.sin(t * 1.7 + z); });
+  }
+  function puddles(list) {
+    puddleTex = puddleTex || G.canvasTex(128, 128, (g, w, h) => {
+      const r = g.createRadialGradient(64, 64, 8, 64, 64, 60); r.addColorStop(0, 'rgba(6,8,12,0.85)'); r.addColorStop(0.75, 'rgba(10,13,18,0.6)'); r.addColorStop(1, 'rgba(10,13,18,0)');
+      g.fillStyle = r; g.beginPath(); g.ellipse(64, 64, 60, 42, 0, 0, 7); g.fill();
+      g.strokeStyle = 'rgba(200,210,225,0.35)'; g.lineWidth = 1.6; [[40, 52, 22], [70, 74, 18], [58, 60, 26]].forEach(p => { g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(p[0] + p[2], p[1] - 2); g.stroke(); });
+    });
+    const geo = new THREE.PlaneGeometry(1, 1); geo.rotateX(-PI / 2);
+    const mat = new THREE.MeshBasicMaterial({ map: puddleTex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+    list.forEach(p => { const m = new THREE.Mesh(geo, mat); m.position.set(p[0], (p[4] || 0) + 0.03, p[1]); m.scale.set(p[2], 1, p[3]); m.rotation.y = (p[0] * 7 + p[1]) % 3; m.renderOrder = 2; G.scene.add(m); });
+  }
+  /* a bare bulb on a cord, and the light it throws */
+  function bulb(K, x, y, z, color, power, radius, cord) {
+    K.cyl('flat', x, y + (cord || 0.6) / 2 + 0.1, z, 0.01, 0.01, cord || 0.6, 0x15151f, { outline: 0 });
+    K.D('glow', x, y, z, 0.16, 0.2, 0.16, color, { outline: 0 });
+    G.addLamp(x, y - 0.2, z, color, power, radius);
+  }
+  /* an arch over a doorway, drawn as a ring of brick: span w, springing at y0, centre x, face at z */
+  function arch(K, x, y0, z, w, depth, color) {
+    const n = 9, r = w / 2;
+    for (let k = 0; k < n; k++) {
+      const a0 = PI * k / n, a1 = PI * (k + 1) / n, p0 = [x - Math.cos(a0) * r, y0 + Math.sin(a0) * r * 0.8], p1 = [x - Math.cos(a1) * r, y0 + Math.sin(a1) * r * 0.8];
+      K.D('brick', (p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2, z, Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) + 0.08, 0.42, depth, color, { rz: Math.atan2(p1[1] - p0[1], p1[0] - p0[0]), outline: 0 });
+    }
+  }
+  /* iron railing along x at z (or along z at x), with posts; the camera sees through it, nobody walks through it */
+  function railX(K, x0, x1, z, h) {
+    h = h || 1.15; K.solid(x0, z - 0.08, x1, z + 0.08, -0.5, h + 0.1, { cam: false });
+    K.D('metal', (x0 + x1) / 2, h, z, x1 - x0, 0.07, 0.07, 0x23262c, { outline: 0 }); K.D('metal', (x0 + x1) / 2, h * 0.45, z, x1 - x0, 0.05, 0.05, 0x23262c, { outline: 0 });
+    for (let x = x0; x <= x1 + 0.01; x += 1.6) K.D('metal', x, h / 2, z, 0.07, h, 0.07, 0x1b1e23, { outline: 0 });
+  }
+  function railZ(K, z0, z1, x, h) {
+    h = h || 1.15; K.solid(x - 0.08, z0, x + 0.08, z1, -0.5, h + 0.1, { cam: false });
+    K.D('metal', x, h, (z0 + z1) / 2, 0.07, 0.07, z1 - z0, 0x23262c, { outline: 0 }); K.D('metal', x, h * 0.45, (z0 + z1) / 2, 0.05, 0.05, z1 - z0, 0x23262c, { outline: 0 });
+    for (let z = z0; z <= z1 + 0.01; z += 1.6) K.D('metal', x, h / 2, z, 0.07, h, 0.07, 0x1b1e23, { outline: 0 });
+  }
+  /* a lit window or shopfront set into a wall: face at z (north or south facing) */
+  function shopfront(K, cx, z, w, h, y, color, face) {
+    K.D('glow', cx, y + h / 2, z + face * 0.02, w, h, 0.04, color, { outline: 0 });
+    for (let x = cx - w / 2; x <= cx + w / 2 + 0.01; x += w / 4) K.D('flat', x, y + h / 2, z + face * 0.05, 0.09, h, 0.06, 0x101114, { outline: 0 });
+    K.D('flat', cx, y + h + 0.08, z + face * 0.05, w + 0.2, 0.16, 0.08, 0x101114, { outline: 0 });
+    G.addLamp(cx, y + h * 0.6, z + face * 1.2, color, 0.7, Math.max(5, w * 0.9));
+  }
+  SC.areaKit = { water, streak, puddles, bulb, arch, railX, railZ, shopfront };
+
+  /* ================= CANAL STREET ================= */
+  W.AREAS.canal = {
+    name: 'CANAL STREET', limits: [-42, -36, 42, 36],
+    spawns: { start: [-6.4, 0, 10.6, PI], arch: [-17, 0, -14.2, 0], cross: [-9.2, 0, 9.4, PI], bridge: [-27, 0, 7.5, PI] },
+    exits: [{ to: 'market', at: 'arch', box: [-18.8, -20, -15.2, -17.2], label: 'THE ARCHES' }],
+    dry: (x, z, y) => !(z > -3.95 && z < 3.95 && y < 0.6 && !(x > -30 && x < -24) && !(x > 23.25 && x < 24.75)),
+    underRoof: (x, y, z) => (x > -21.6 && x < -12.4 && y < 6.9) || (x > -18.9 && x < -15.1 && z < -16.2),
+    surface: (x, y, z) => (Math.abs(z) < 4.6 && ((x > -30 && x < -24) || (x > 23.2 && x < 24.8))) ? 'metal' : 'wet',
+    build(K) {
+      const { B, D, cyl, building, sign, lamp, car, crateStatic, barrelFire, solid } = K;
+      const ASPH = 0x34383f, WALK = 0x62666e, STONE = 0x4a4440;
+      // the two banks, and the cut of the canal between them
+      D('asphalt', 0, -0.25, -19.8, 86, 0.5, 31.6, ASPH, { outline: 0 });
+      D('asphalt', 0, -0.25, 19.8, 86, 0.5, 31.6, ASPH, { outline: 0 });
+      B('concrete', -43, -16.3, 43, -14, 0, 0.14, WALK, { outline: 0 });
+      B('concrete', -43, 14, 43, 16.3, 0, 0.14, WALK, { outline: 0 });
+      B('brick', -43, -4.6, 43, -4, -3.2, 0.1, STONE, { outline: 0 }); B('brick', -43, 4, 43, 4.6, -3.2, 0.1, STONE, { outline: 0 });
+      D('flat', 0, -3.4, 0, 86, 0.4, 8.2, 0x050608, { outline: 0 });
+      water(-43, -4, 22, 4, -1.3); water(22, -4, 31, 4, -2.3); water(31, -4, 43, 4, -0.8);
+      for (let x = -40; x < 42; x += 9) D('flat', x, 0.012, -9.2, 3, 0.02, 0.18, 0xc8c2ae, { outline: 0 });
+      for (let x = -40; x < 42; x += 9) D('flat', x + 4, 0.012, 9.2, 3, 0.02, 0.18, 0xc8c2ae, { outline: 0 });
+      [-4.3, 4.3].forEach(z => { railX(K, -43, -30.3, z); railX(K, -23.7, 23.15, z); railX(K, 24.85, 43, z); });
+
+      // the lift bridge, down for the night: a steel deck, trusses either side, the counterweight frame and the operator's cabin
+      D('metal', -27, -0.1, 0, 6.2, 0.2, 9.4, 0x3a3e45, { outline: 0 });
+      for (let z = -4.2; z <= 4.21; z += 0.7) D('flat', -27, 0.005, z, 5.9, 0.02, 0.05, 0x23262c, { outline: 0 });
+      [-30.15, -23.85].forEach(x => {
+        solid(x - 0.12, -4.6, x + 0.12, 4.6, -0.5, 1.7, { cam: false });
+        D('metal', x, 1.55, 0, 0.2, 0.2, 9.3, 0x262a30, { outline: 0 }); D('metal', x, 0.15, 0, 0.2, 0.3, 9.3, 0x262a30, { outline: 0 });
+        for (let k = 0; k < 8; k++) { const z = -4.4 + k * 1.1 + 0.55; D('metal', x, 0.85, z, 0.07, 1.6, 0.07, 0x262a30, { rx: k % 2 ? 0.75 : -0.75, outline: 0 }); }
+      });
+      B('metal', -31.7, 4.7, -30.5, 6.3, 0, 9.6, 0x262a30); B('metal', -23.5, 4.7, -22.3, 6.3, 0, 9.6, 0x262a30);
+      D('metal', -27, 9.35, 5.5, 9.6, 0.5, 1.5, 0x262a30); D('concrete', -27, 7.7, 5.5, 5.2, 2.6, 1.3, 0x46433f);
+      sign('LIFT BRIDGE', -27, 7.7, 4.83, PI, 3.4, 0.7, '#d8d2c0', '#15161a');
+      B('wood', -21.3, 6.8, -18.9, 9.2, 0, 2.8, 0x34402f); D('roof', -20.1, 2.95, 8, 2.9, 0.2, 2.9, 0x202328);
+      D('glow', -20.1, 1.8, 6.78, 1.4, 0.7, 0.04, 0xffd59a, { outline: 0 }); G.addLamp(-20.1, 1.8, 6.0, 0xffd59a, 0.7, 5);
+      sign('BRIDGE', -20.1, 2.45, 6.76, PI, 1.2, 0.3, '#ffd59a', '#15161a');
+      cyl('metal', -24.4, 0.9, 5.5, 0.12, 0.12, 1.8, 0x23262c, { outline: 0 }); D('glow', -24.4, 1.9, 5.5, 0.2, 0.2, 0.2, 0xff2a20, { outline: 0 });
+
+      // the lock: two pairs of gates, a walkway across the lower gate, balance beams on both banks, the keeper's house
+      [22, 31].forEach(x => { D('wood', x, -1.4, 0, 0.5, 3.2, 8, 0x241a12, { outline: 0 }); D('metal', x, 0.05, 0, 0.6, 0.12, 8, 0x262a30, { outline: 0 }); });
+      B('wood', 23.3, -4.3, 24.7, 4.3, -0.3, 0.02, 0x4a3a2a, { outline: 0 });
+      railZ(K, -4.3, 4.3, 23.25, 1.05); railZ(K, -4.3, 4.3, 24.75, 1.05);
+      [[22, -1], [22, 1], [31, -1], [31, 1]].forEach(p => { D('wood', p[0], 0.85, p[1] * 6.3, 0.34, 0.34, 4.4, 0x241a12, { rx: p[1] * 0.1, outline: 0 }); solid(p[0] - 0.2, p[1] > 0 ? 4.6 : -8.5, p[0] + 0.2, p[1] > 0 ? 8.5 : -4.6, 0, 1.05, { cam: false }); });
+      [[26.5, -5.6], [26.5, 5.6]].forEach(p => { cyl('metal', p[0], 0.45, p[1], 0.35, 0.42, 0.9, 0x262a30, { seg: 10 }); solid(p[0] - 0.4, p[1] - 0.4, p[0] + 0.4, p[1] + 0.4, 0, 0.9, { cam: false }); });
+      sign('LOCK 4', 26.5, 1.25, -4.55, 0, 1.4, 0.45, '#d8d2c0', '#15161a');
+
+      // the barge waiting in the cut for Sunday
+      D('flat', 9.5, -1.05, 0, 15.5, 0.9, 4.5, 0x1a1d22, { outline: 0 }); D('flat', 9.5, -0.5, 0, 15.2, 0.22, 4.1, 0x262a30, { outline: 0 });
+      D('flat', 8.6, -0.1, 0, 10.6, 0.7, 3.6, 0x3e3c32, { outline: 0 });
+      for (let x = 4; x < 14; x += 1.5) D('flat', x, 0.27, 0, 0.1, 0.06, 3.7, 0x23262c, { outline: 0 });
+      D('wood', 15.7, 0.45, 0, 2.2, 1.7, 3, 0x34342e, { outline: 0 }); D('glow', 15.7, 0.7, 1.52, 1.2, 0.5, 0.03, 0x8a7a5a, { outline: 0 });
+      sign('SHEPHERD', 9.5, -0.75, 2.27, 0, 3, 0.45, '#cfc9b8', '#1a1d22');
+      cyl('metal', 15.7, 2.2, 0, 0.05, 0.05, 2.2, 0x23262c, { outline: 0 }); G.addLamp(15.7, 2.6, 0, 0xffe0b0, 0.6, 6);
+
+      // the el: brick arches on the north bank, a steel deck over everything, iron columns to the south
+      B('metal', -21.6, -35.5, -12.4, 35.5, 7, 8.1, 0x202328, { outline: 0 });
+      [-21.6, -12.4].forEach(x => { D('metal', x, 7.25, 0, 0.25, 1.9, 71, 0x1b1e22, { outline: 0 }); for (let z = -34; z < 35; z += 2.2) D('metal', x, 7.25, z, 0.32, 1.9, 0.12, 0x23262c, { outline: 0 }); });
+      for (let z = -34; z < 35; z += 3) D('metal', -17, 6.85, z, 9.2, 0.3, 0.3, 0x1b1e22, { outline: 0 });
+      [12, 23, 33].forEach(z => [-21, -13].forEach(x => { B('metal', x - 0.32, z - 0.32, x + 0.32, z + 0.32, 0, 7, 0x262a30); D('metal', x, 6.7, z, 0.9, 0.4, 0.9, 0x23262c, { outline: 0 }); }));
+      [10, 22].forEach(z => bulb(K, -17, 6.3, z, 0xffd9a0, 0.8, 9, 0.5));
+      // the arches themselves, with the market lit inside
+      const ARCH = 0x4e3830;
+      B('brick', -22.3, -35.5, -18.9, -16.3, 0, 7, ARCH); B('brick', -15.1, -35.5, -11.6, -16.3, 0, 7, ARCH);
+      B('brick', -18.9, -35.5, -15.1, -20.2, 0, 7, ARCH); B('brick', -18.9, -20.2, -15.1, -16.3, 4.3, 7, ARCH);
+      arch(K, -17, 3.4, -16.2, 3.8, 0.5, 0x3e2a24);
+      D('glow', -17, 1.9, -20.1, 3.6, 3.8, 0.06, 0x6a4a30, { outline: 0 }); D('flat', -17, 1.6, -20.0, 1.2, 3.2, 0.05, 0x15100c, { outline: 0 });
+      sign('THE ARCHES · MARKET', -17, 5.4, -16.1, 0, 3.6, 0.65, '#ffd59a', '#15100c');
+      G.addLamp(-17, 2.6, -17.6, 0xffc98a, 1.1, 7);
+      // west of the arches: a closed bank and a tenement
+      building(-43, -35.5, -22.3, -16.3, 12, 0x4a4644, 0x302c2a);
+      shopfront(K, -33, -16.3, 6, 1.6, 0.8, 0xffe2b0, 1); sign('PALACE CAFE', -33, 3.2, -16.25, 0, 3.4, 0.6, '#ffe2b0', '#15161a');
+
+      // the Long Night Chapel: brick, a stepped gable, a red rose window, a tower and a soup line
+      const CH = 0x625850;
+      B('brick', -10, -35.5, 12, -16.3, 0, 11.5, CH, { outline: 0 });
+      for (let i = 0; i < 5; i++) D('brick', 0.5, 11.5 + i * 1.05 + 0.52, -16.6, 20 - i * 4.2, 1.05, 0.6, CH, { outline: 0 });
+      [-9.2, -3.9, 4.9, 11.2].forEach(x => B('brick', x - 0.6, -16.3, x + 0.6, -15.6, 0, 8.6, 0x564c44, { outline: 0 }));
+      B('brick', 8.4, -20.5, 12, -16.3, 0, 19, 0x5a5048, { outline: 0 }); cyl('roof', 10.2, 22.4, -18.4, 0.05, 2.5, 7, 0x24242a, { seg: 8 });
+      D('glow', 10.2, 16, -16.24, 1.2, 1.9, 0.05, 0x5a3a2a, { outline: 0 });
+      cyl('flat', 0.5, 8.4, -16.32, 2.75, 2.75, 0.1, 0x101114, { rx: PI / 2, seg: 28, outline: 0 }); cyl('glow', 0.5, 8.4, -16.26, 2.4, 2.4, 0.1, 0x9a1c14, { rx: PI / 2, seg: 28, outline: 0 });
+      for (let k = 0; k < 6; k++) D('flat', 0.5, 8.4, -16.18, 0.14, 4.8, 0.06, 0x101114, { rz: k * PI / 6, outline: 0 });
+      cyl('flat', 0.5, 8.4, -16.17, 0.6, 0.6, 0.08, 0x101114, { rx: PI / 2, seg: 16, outline: 0 });
+      D('wood', 0.5, 1.95, -16.26, 2.9, 3.9, 0.12, 0x24180f, { outline: 0 }); D('flat', 0.5, 1.95, -16.2, 0.08, 3.9, 0.08, 0x101114, { outline: 0 });
+      D('glow', 0.5, 4.15, -16.25, 2.9, 0.35, 0.05, 0xffb070, { outline: 0 });
+      B('concrete', -3.2, -16.3, 4.2, -15.0, 0, 0.17, 0x56544f, { outline: 0 }); B('concrete', -2.6, -16.3, 3.6, -15.6, 0.17, 0.33, 0x56544f, { outline: 0 });
+      sign('LONG NIGHT CHAPEL', 0.5, 5.15, -16.0, 0, 6.6, 0.85, '#e8e2d0', '#15161a');
+      D('wood', -6.6, 0.95, -14.6, 1.5, 1.6, 0.08, 0x24180f, { rx: -0.1, outline: 0 }); [-0.6, 0.6].forEach(o => D('wood', -6.6 + o, 0.6, -14.45, 0.06, 1.2, 0.06, 0x24180f, { rz: o * 0.2, outline: 0 }));
+      sign('HOT FOOD · ALL WELCOME', -6.6, 1.15, -14.53, 0, 1.4, 0.5, '#e8e2d0', '#15161a');
+      solid(-7.4, -14.8, -5.8, -14.3, 0, 1.7, { cam: false });
+      G.addLamp(0.5, 4.4, -15.0, 0xffd9a0, 1.3, 9); G.addLamp(0.5, 8.4, -14.0, 0xff3324, 0.55, 12);
+      // east: a terrace of houses, then the lock-keeper's
+      building(12, -35.5, 30, -16.3, 9, 0x524c48, 0x36322e);
+      [15, 20, 25].forEach(x => { B('concrete', x - 0.8, -16.3, x + 0.8, -15.3, 0, 0.3, 0x56544f, { outline: 0 }); D('wood', x, 1.4, -16.25, 1.0, 2.2, 0.08, 0x2a2018, { outline: 0 }); });
+      shopfront(K, 22.5, -16.3, 1.4, 1.0, 4.2, 0xffd59a, 1);
+      building(30, -35.5, 43, -16.3, 6.5, 0x48504a, 0x30362f);
+      D('wood', 35, 1.3, -16.25, 1.1, 2.4, 0.08, 0x24180f, { outline: 0 }); shopfront(K, 38.4, -16.3, 1.6, 1.1, 1.2, 0xffd59a, 1);
+      sign('LOCK-KEEPER', 35, 3.0, -16.22, 0, 2.4, 0.5, '#d8d2c0', '#15161a'); G.addLamp(35, 2.7, -15.4, 0xffe0b0, 0.9, 7);
+
+      // the south bank: a diner, the station stairs, a laundromat, a rope works, all facing the water
+      building(-43, 16.3, -22.3, 35.5, 8, 0x464a52, 0x2c3036);
+      shopfront(K, -32, 16.3, 13, 1.8, 0.7, 0xffe2b0, -1); sign('OWL DINER', -32, 3.3, 16.22, PI, 4, 0.9, '#ffb070', '#15161a'); G.addLamp(-32, 3.3, 15.2, 0xff9a50, 0.6, 8);
+      building(-21.4, 19.5, -12.6, 35.5, 6.2, 0x403c3a, 0x2c2826);
+      B('brick', -12, 16.3, -8.6, 19.5, 0, 3.6, 0x4a3a32); D('metal', -10.3, 1.5, 16.22, 2.4, 3.0, 0.06, 0x1b1e22, { outline: 0 });
+      for (let x = -11.4; x < -9.2; x += 0.25) D('metal', x, 1.5, 16.18, 0.05, 3.0, 0.05, 0x2a2e34, { outline: 0 });
+      sign('CANAL ST. · EL', -10.3, 3.2, 16.2, PI, 2.8, 0.5, '#d8d2c0', '#15161a'); G.addLamp(-10.3, 3.4, 15.4, 0xffe0b0, 0.8, 6);
+      building(-8.6, 16.3, 10, 35.5, 11, 0x4c5056, 0x32363c);
+      shopfront(K, 0, 16.3, 8, 1.7, 0.7, 0xd8e8f0, -1); sign('WASH & DRY', 0, 3.1, 16.22, PI, 3.2, 0.6, '#cfe6ff', '#15161a');
+      building(10, 16.3, 30, 35.5, 7, 0x484440, 0x2e2a26); sign('MERCER ROPE & SAIL', 20, 4.6, 16.22, PI, 6, 0.8, '#d8d2c0', '#15161a');
+      [16, 24].forEach(x => D('wood', x, 1.6, 16.22, 3, 3.2, 0.08, 0x2a2420, { outline: 0 }));
+      building(30, 16.3, 43, 35.5, 9, 0x3c4046, 0x282b30);
+      // the coffee stall under the el, open all night
+      B('wood', -18.7, 8.7, -15.3, 9.15, 0, 1.05, 0x3a2a1c); D('wood', -17, 1.09, 8.9, 3.6, 0.08, 0.7, 0x24180f, { outline: 0 });
+      B('wood', -18.8, 8.7, -18.6, 10.9, 0, 2.6, 0x3a2a1c); B('wood', -15.4, 8.7, -15.2, 10.9, 0, 2.6, 0x3a2a1c); B('flat', -18.8, 10.8, -15.2, 11, 0, 2.6, 0x24180f, { outline: 0 });
+      D('roof', -17, 2.75, 9.8, 4.2, 0.12, 2.8, 0x5a2a24, { rx: -0.12 });
+      cyl('metal', -16.2, 1.45, 9.4, 0.2, 0.2, 0.7, 0x7c828c, { seg: 10 }); [-17.6, -17.2].forEach(x => cyl('flat', x, 1.2, 8.95, 0.06, 0.05, 0.13, 0xd8d2c0, { seg: 8, outline: 0 }));
+      sign('COFFEE · ALL NIGHT', -17, 2.25, 8.66, PI, 2.4, 0.42, '#ffd59a', '#15100c'); G.addLamp(-17, 2.2, 9.6, 0xffd9a0, 1.3, 8);
+      barrelFire(-35.5, 10.5); G.addLamp(-35.5, 1.2, 10.5, 0xff8a2a, 1.2, 7, 0.5);
+
+      // the street: lamps along the water, parked cars, crates, a hydrant, the fences at either end
+      [-36, -7, 13, 36].forEach(x => { lamp(x, -5.2, 0, -1); lamp(x + 3, 5.2, 0, 1); });
+      [-36, -7, 13, 36].forEach(x => { streak(x, -1.3, -2.0, 0xffd8a8, 4); streak(x + 3, -1.3, 2.0, 0xffd8a8, 4); });
+      streak(0.5, -1.3, -1.5, 0xff3a2a, 3); streak(-32, -1.3, 2.2, 0xffc890, 3);
+      car(-36, -12.6, true, 0x34363c); car(18, -12.6, true, 0x2c3832); car(-3, 12.6, true, 0x46282a); car(27, 12.6, true, 0x2a2e38);
+      crateStatic(28.6, 14.6, 0.9); crateStatic(29.5, 14.7, 0.7); crateStatic(28.7, 14.6, 0.6, 0.9, 0x8a6a48);
+      cyl('flat', -4.6, 0.45, -14.6, 0.18, 0.22, 0.9, 0x8a1f24, {}); solid(-4.85, -14.85, -4.35, -14.35, 0, 0.9, { cam: false });
+      [[-40.8, -16.3, -4.6], [-40.8, 4.6, 16.3], [40.8, -16.3, -4.6], [40.8, 4.6, 16.3]].forEach(f => { B('wood', f[0] - 0.2, f[1], f[0] + 0.2, f[2], 0, 2.4, 0x3a2e22, { outline: 0 }); });
+      sign('DETOUR', -40.55, 1.8, -10, PI / 2, 2, 0.5, '#15161a', '#d8c060'); sign('CANAL AUTHORITY · NO ENTRY', 40.55, 1.8, 10, -PI / 2, 4, 0.5, '#d8d2c0', '#15161a');
+      puddles([[-30, -9, 3.4, 2], [-12, -7.5, 2.6, 1.6], [6, -10.5, 3, 1.8], [19, -7.2, 2.4, 1.6], [-26, 9.6, 3, 2], [-4, 7.4, 2.6, 1.7], [16, 10.4, 3.2, 1.9], [33, 7.6, 2.2, 1.5]]);
+    }
+  };
+
+  /* ================= UNDER THE ARCHES: the market inside the el's viaduct, and Bell Lane behind it ================= */
+  W.AREAS.market = {
+    name: 'UNDER THE ARCHES', limits: [-9, -76, 11, 4],
+    spawns: { arch: [0, 0, -2.4, PI], bell: [7.6, 0, -65, -PI / 2], chute: [4.6, 0, -68.2, 0], cross: [-3, 0, -65.5, 0] },
+    exits: [{ to: 'canal', at: 'arch', box: [-2.4, 0.9, 2.4, 2.8], label: 'CANAL STREET' }],
+    underRoof: (x, y, z) => z > -58.4 && z < 0.6,
+    surface: (x, y, z) => z > -58.4 && z < 0.6 ? 'conc' : 'wet',
+    build(K) {
+      const { B, D, cyl, sign, crateStatic, solid, dumpster } = K;
+      const BR = 0x4e3830, FL = 0x3e3a36;
+      D('concrete', 0, -0.25, -36, 18, 0.5, 80, FL, { outline: 0 });
+      for (let z = -57; z < 0; z += 2) D('flat', 0, 0.006, z, 13.6, 0.01, 0.05, 0x2a2622, { outline: 0 });
+      B('brick', -8.2, -58.4, -7.2, 0.6, 0, 7, BR, { outline: 0 }); B('brick', 7.2, -58.4, 8.2, 0.6, 0, 7, BR, { outline: 0 });
+      B('brick', -8.2, 0.6, -2.4, 1.4, 0, 7, BR, { outline: 0 }); B('brick', 2.4, 0.6, 8.2, 1.4, 0, 7, BR, { outline: 0 }); B('brick', -2.4, 0.6, 2.4, 1.4, 3.6, 7, BR, { outline: 0 });
+      arch(K, 0, 2.6, 1.0, 4.8, 0.9, 0x3e2a24);
+      D('asphalt', 0, -0.25, 3.2, 10, 0.5, 4, 0x34383f, { outline: 0 }); B('flat', -5, 4.2, 5, 4.6, 0, 5, 0x07080a, { outline: 0 });
+      solid(-2.4, 2.9, 2.4, 3.1, 0, 3, {});
+      // the vault: an arc of brick over the whole hall, ribs every six metres, a slab above it for the camera
+      B('brick', -8.2, -58.4, 8.2, 0.6, 6.5, 7, BR, { outline: 0 });
+      const vault = (z, d, col, t) => { const n = 8; for (let k = 0; k < n; k++) { const a0 = -PI / 2 + PI * k / n, a1 = -PI / 2 + PI * (k + 1) / n, p0 = [Math.sin(a0) * 7.2, 4.0 + Math.cos(a0) * 2.4], p1 = [Math.sin(a1) * 7.2, 4.0 + Math.cos(a1) * 2.4];
+        D('brick', (p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2, z, Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) + 0.1, t, d, col, { rz: Math.atan2(p1[1] - p0[1], p1[0] - p0[0]), outline: 0 }); } };
+      vault(-28.9, 59, 0x46322a, 0.3);
+      for (let z = -57; z < 0; z += 6) vault(z, 0.5, 0x3a2822, 0.5);
+      [-12, -24, -36, -48].forEach(z => { B('metal', -0.28, z - 0.28, 0.28, z + 0.28, 0, 6.5, 0x23262c); D('metal', 0, 0.2, z, 0.7, 0.4, 0.7, 0x1b1e22, { outline: 0 }); });
+      for (let z = -2; z > -57; z -= 2.2) D('glow', (z % 4.4 === 0 ? 0.6 : -0.6), 4.5 + Math.sin(z) * 0.1, z, 0.12, 0.14, 0.12, 0xffd08a, { outline: 0 });
+      D('flat', 0, 4.65, -29, 0.02, 0.02, 56, 0x15151f, { outline: 0 });
+      [-6, -20, -34, -48].forEach(z => G.addLamp(0, 4.2, z, 0xffcf90, 0.55, 11));
+
+      // a stall against a wall. side -1: west wall, the counter faces east. side 1: east wall, faces west.
+      const stall = (side, z0, z1, name, col, light) => {
+        const xw = side * 7.2, xf = side * 4.4, cx = (xw + xf) / 2, zc = (z0 + z1) / 2, w = z1 - z0;
+        B('wood', Math.min(xf, xf + side * 0.5), z0, Math.max(xf, xf + side * 0.5), z1, 0, 1.0, 0x3a2a1c, { outline: 0 });
+        D('wood', xf + side * 0.25, 1.04, zc, 0.7, 0.08, w + 0.1, 0x24180f, { outline: 0 });
+        [z0, z1].forEach(z => D('wood', xf, 1.45, z, 0.1, 2.9, 0.1, 0x24180f, { outline: 0 }));
+        for (let i = 0; i < Math.round(w / 0.8); i++) D('flat', cx, 2.95, z0 + 0.4 + i * 0.8, 3.2, 0.06, 0.8, i % 2 ? 0xcfc8b4 : col, { rz: side * 0.16, outline: 0 });
+        sign(name, xf + side * 0.02, 2.35, zc, side < 0 ? PI / 2 : -PI / 2, Math.min(w - 0.2, 3.4), 0.42, '#ffd59a', '#15100c');
+        G.addLamp(xf - side * 0.8, 2.3, zc, light || 0xffd08a, 0.9, 6);
+        K.D('glow', xf + side * 0.4, 2.55, zc, 0.14, 0.16, 0.14, light || 0xffd08a, { outline: 0 });
+      };
+      // bread (where the Rourke boy waits), fish, second-hand coats, radios, the pawnbroker, a pie cart
+      stall(-1, -10.4, -5.8, 'RUSZ BAKERY', 0x6a3a24);
+      for (let i = 0; i < 9; i++) cyl('flat', -4.55 - (i % 3) * 0.15, 1.16, -10 + i * 0.46, 0.11, 0.13, 0.3, 0xb4864e, { rz: PI / 2, seg: 8, outline: 0 });
+      stall(1, -20.4, -15.6, 'FRESH FISH', 0x2a4a5a, 0xe0e8f0);
+      D('flat', 4.7, 1.08, -18, 0.6, 0.06, 4.4, 0xdfe8ec, { outline: 0 }); for (let i = 0; i < 10; i++) D('flat', 4.65, 1.14, -19.8 + i * 0.4, 0.42, 0.05, 0.14, 0x9aa6b0, { ry: 0.2, outline: 0 });
+      stall(-1, -30.4, -23.8, 'SECOND HAND', 0x3a4a3a);
+      B('flat', -6.9, -30, -5.2, -24.2, 0, 1.85, 0x23262c, { vis: false }); D('metal', -6.05, 1.85, -27.1, 0.05, 0.05, 5.8, 0x23262c, { outline: 0 });
+      const coats = [0x3a3f4c, 0x5a4a3a, 0x2e2a28, 0x6a5a4a, 0x46322a, 0x34383f];
+      for (let i = 0; i < 14; i++) D('flat', -6.05 + (i % 2) * 0.15, 1.15, -29.7 + i * 0.4, 0.5, 1.35, 0.32, coats[i % coats.length], { ry: (i % 3 - 1) * 0.12, outline: 0 });
+      stall(-1, -46.4, -40.4, 'RADIO REPAIR', 0x3a3a52, 0xb0d0ff);
+      for (let i = 0; i < 6; i++) { D('wood', -6.5, 1.35 + (i % 2) * 0.5, -45.6 + (i >> 1) * 2, 0.6, 0.4, 0.8, 0x4a3a2a, { outline: 0 }); D('glow', -6.18, 1.35 + (i % 2) * 0.5, -45.6 + (i >> 1) * 2, 0.02, 0.12, 0.35, 0xffc070, { outline: 0 }); }
+      // Ida's: a booth with a grille, a lamp, three gold balls
+      B('wood', 4.4, -36.4, 7.2, -36.2, 0, 2.8, 0x2a2018, { outline: 0 }); B('wood', 4.4, -30.2, 7.2, -30.0, 0, 2.8, 0x2a2018, { outline: 0 });
+      B('wood', 4.3, -36.2, 4.5, -30.2, 0, 1.0, 0x2a2018, { outline: 0 }); B('wood', 4.3, -36.2, 4.5, -30.2, 2.2, 2.8, 0x2a2018, { outline: 0 });
+      solid(4.3, -36.2, 4.5, -30.2, 1.0, 2.2, { cam: false }); for (let z = -36; z < -30.2; z += 0.22) D('metal', 4.4, 1.6, z, 0.04, 1.2, 0.04, 0x8a7a50, { outline: 0 });
+      D('roof', 5.8, 2.85, -33.2, 3, 0.12, 6.6, 0x24180f, {}); sign('IDA KRUPA · PAWN · LOANS', 4.25, 3.3, -33.2, -PI / 2, 4, 0.5, '#ffd59a', '#15100c');
+      [-0.3, 0, 0.3].forEach((o, i) => { const g = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 8), G.toon({ color: 0xb8902a })); g.position.set(4.1, 3.9 - (i === 1 ? 0.25 : 0), -33.2 + o); G.scene.add(g); });
+      G.addLamp(5.6, 2.2, -33.2, 0xffd08a, 1.0, 6);
+      for (let i = 0; i < 8; i++) D('flat', 6.8, 0.6 + (i % 4) * 0.45, -35.6 + (i >> 2) * 4.8, 0.3, 0.3, 0.6, [0x8a7a50, 0x5a5a60, 0x6a3a24][i % 3], { outline: 0 });
+      stall(1, -50.4, -46.0, 'HOT PIES', 0x5a3a24);
+      // cover in the aisle: a stack of crates, a handcart, some baskets
+      crateStatic(-1.6, -19.6, 1.4); crateStatic(-1.5, -19.5, 0.9, 1.4, 0x8a6a48); crateStatic(-2.7, -19.3, 0.9);
+      B('wood', 2.4, -27.9, 3.8, -26.1, 0.3, 1.1, 0x4a3a2a); [[2.4, -27.6], [2.4, -26.4]].forEach(p => cyl('flat', p[0], 0.35, p[1], 0.35, 0.35, 0.08, 0x15151f, { rz: PI / 2, seg: 10, outline: 0 }));
+      crateStatic(-2.2, -42.6, 1.0); crateStatic(-1.3, -42.9, 0.8, 0, 0x8a6a48);
+      [[3.2, -52.6], [3.9, -53.2], [-3.4, -12.8]].forEach(p => { cyl('wood', p[0], 0.3, p[1], 0.32, 0.26, 0.6, 0x6a5030, { seg: 10 }); solid(p[0] - 0.32, p[1] - 0.32, p[0] + 0.32, p[1] + 0.32, 0, 0.6, { cam: false }); });
+
+      // the north arch, out into Bell Lane: open sky, rain, the chapel's side wall with the vestry door and its bell
+      B('brick', -8.2, -59.2, -2.4, -58.4, 0, 7, BR, { outline: 0 }); B('brick', 2.4, -59.2, 8.2, -58.4, 0, 7, BR, { outline: 0 }); B('brick', -2.4, -59.2, 2.4, -58.4, 3.6, 7, BR, { outline: 0 });
+      arch(K, 0, 2.6, -58.8, 4.8, 0.9, 0x3e2a24);
+      D('asphalt', 0, -0.25, -66.5, 22, 0.5, 15, 0x34383f, { outline: 0 });
+      B('brick', -9.2, -74.4, -8.2, -59.2, 0, 9, 0x464040, { outline: 0 }); B('brick', -9.2, -75.4, 11.2, -74.4, 0, 9, 0x403a38, { outline: 0 });
+      B('brick', 9.6, -74.4, 10.6, -59.2, 0, 12, 0x625850, { outline: 0 });
+      D('wood', 9.54, 1.35, -65, 0.1, 2.7, 1.7, 0x24180f, { outline: 0 }); D('glow', 9.5, 2.15, -65, 0.03, 0.3, 0.42, 0xffb070, { outline: 0 });
+      for (let k = -1; k <= 1; k++) D('metal', 9.48, 2.15, -65 + k * 0.12, 0.03, 0.34, 0.03, 0x15151f, { outline: 0 });
+      D('metal', 9.3, 3.15, -63.9, 0.3, 0.06, 0.06, 0x23262c, { outline: 0 }); cyl('metal', 9.15, 2.95, -63.9, 0.05, 0.15, 0.25, 0x8a7a50, { seg: 10 });
+      sign('VESTRY', 9.48, 3.4, -65, -PI / 2, 1.6, 0.4, '#d8d2c0', '#15161a');
+      G.addLamp(8.6, 3.1, -65, 0xffd59a, 1.1, 8);
+      D('metal', 5.4, 0.03, -70.4, 1.5, 0.06, 1.5, 0x262a30, { outline: 0 }); D('flat', 5.4, 0.07, -70.4, 0.05, 0.02, 1.5, 0x101114, { outline: 0 });
+      dumpster(-6.8, -70, true, 0x2e3a34); crateStatic(-7.2, -61.4, 0.9); crateStatic(-6.3, -61.2, 0.7);
+      K.lamp(-8.0, -67, 1, 0);
+      puddles([[-1, -63, 2.6, 1.7], [4, -69, 2.2, 1.4], [-4, -71.5, 2.4, 1.5]]);
+      sign('BELL LANE', -8.1, 3.4, -63, PI / 2, 2.2, 0.45, '#d8d2c0', '#15161a');
+    }
+  };
+
+  /* ================= THE LONG NIGHT CHAPEL: the vestry on the ground floor (y 6), the nave beyond a grille, the crypt below ================= */
+  W.AREAS.chapel = {
+    name: 'THE LONG NIGHT CHAPEL', limits: [-10.5, -30.5, 20.5, 0.5],
+    spawns: { vestry: [15.4, 6, -2.4, -PI / 2], crypt: [10, 0, -8, PI] },
+    exits: [{ to: 'market', at: 'bell', box: [19.45, -3.9, 20.1, -2.1], y: 5, label: 'BELL LANE' }],
+    underRoof: () => true,
+    surface: (x, y) => y > 5 ? 'wood' : 'conc',
+    build(K) {
+      const { B, D, cyl, sign, solid, ramp, rails, slabWithHoles, door } = K;
+      const BR = 0x4e4440, WOOD = 0x3a2a1c;
+      // the crypt: floor, walls, piers, three rows of crates
+      D('concrete', 5, -0.25, -15, 32, 0.5, 32, 0x34322f, { outline: 0 });
+      B('brick', -10.8, -31, 20.8, -30, 0, 15, BR, { outline: 0 }); B('brick', -10.8, 0, 20.8, 1, 0, 15, BR, { outline: 0 });
+      B('brick', -10.8, -30, -10, 0, 0, 15, BR, { outline: 0 }); B('brick', 20, -30, 20.8, 0, 0, 15, BR, { outline: 0 });
+      // iron columns rather than brick piers: something to hide behind that the camera can see past in a low room
+      [[-3, -9], [7, -9], [-3, -1.6]].forEach(p => { B('metal', p[0] - 0.16, p[1] - 0.16, p[0] + 0.16, p[1] + 0.16, 0, 5.6, 0x262a30, { outline: 0, s: { cam: false } }); D('metal', p[0], 5.35, p[1], 0.6, 0.3, 0.6, 0x1e2126, { outline: 0 }); D('metal', p[0], 0.12, p[1], 0.5, 0.24, 0.5, 0x1e2126, { outline: 0 }); });
+      slabWithHoles('wood', -10, -30, 20, 0, 5.6, 6, 0x3a2c20, [[15, -13, 18, -4]], []);
+      for (let z = -28; z < 0; z += 4) D('wood', 5, 5.45, z, 30, 0.3, 0.3, 0x24180f, { outline: 0 });
+      const CR = [0xa58050, 0x93703f, 0xb48a58];
+      [-18.5, -22.5, -26.5].forEach((z, r) => {
+        B('crate', -8.6, z - 0.5, 11.1, z + 0.5, 0, 1.0, 0xa58050, { vis: false });
+        for (let i = 0; i < 20; i++) {
+          const x = -8.1 + i * 0.97, c = CR[(i + r) % 3];
+          D('crate', x, 0.48, z, 0.92, 0.96, 0.92, c, { ry: ((i * 7 + r) % 5 - 2) * 0.02, outline: 0 });
+          [-0.22, 0, 0.22].forEach(o => D('flat', x + o, 0.965, z + 0.1, 0.07, 0.01, 0.07, 0x0a0a0c, { outline: 0 }));
+          [-0.22, 0, 0.22].forEach(o => D('flat', x + o, 0.62, z + 0.465, 0.07, 0.07, 0.01, 0x0a0a0c, { outline: 0 }));
+        }
+      });
+      // the shipping order on a post, the tin box on a trestle, the coal chute
+      B('wood', 3.8, -15.9, 4.2, -15.5, 0, 5.6, 0x2a2018, { outline: 0 }); D('flat', 4, 1.65, -15.47, 0.42, 0.56, 0.02, 0xd8d2c0, { outline: 0 });
+      B('wood', -8.4, -3.4, -5.8, -1.8, 0, 0.82, WOOD, { outline: 0 }); D('metal', -7.1, 0.92, -2.6, 0.55, 0.18, 0.38, 0x5a5e66, {});
+      D('metal', -9.4, 2.4, -28.4, 0.9, 5.2, 1.6, 0x262a30, { rz: -0.42 }); D('flat', -8.2, 0.25, -28.4, 1.8, 0.5, 1.8, 0x0c0c0e, { outline: 0 });
+      [[-4, 4.9, -6], [9, 4.9, -9], [3, 4.9, -21], [-6, 4.9, -27], [13, 4.9, -1.5], [-8, 4.9, -14], [12, 4.9, -24]].forEach(p => bulb(K, p[0], p[1], p[2], 0xffd9a0, 1.7, 11, 0.5));
+      // the stairs up to the vestry, railed, with a gate at the top
+      ramp('wood', 15, -13, 18, -4, 0, 0, 6, 'z', 0x3a2c20, { steps: true }); rails(15, -13, 18, -4, 0, 6, 'z');
+      solid(14.85, -13, 15.05, -4.4, 6, 7.2, { cam: false }); solid(17.95, -13, 18.15, -4.4, 6, 7.2, { cam: false }); solid(15, -13.15, 18, -12.95, 6, 7.2, { cam: false });
+      [[15, 'z'], [18, 'z']].forEach(r => D('metal', r[0], 7.05, -8.7, 0.06, 0.06, 8.6, 0x23262c, { outline: 0 })); D('metal', 16.5, 7.05, -13.05, 3, 0.06, 0.06, 0x23262c, { outline: 0 });
+      const gateMat = G.toon({ color: 0x2a2d33 });
+      door('cryptgate', new THREE.BoxGeometry(3, 2.3, 0.08), gateMat, 16.5, 7.15, -4.1, solid(15, -4.3, 18, -3.9, 6, 8.3), new THREE.Vector3(0, 2.6, 0));
+      for (let x = 15.2; x < 18; x += 0.3) D('metal', x, 7.15, -4.06, 0.04, 2.2, 0.04, 0x15151f, { outline: 0 });
+
+      // the vestry: walls, a grille into the nave, a desk with a lamp, robes, a shelf of hats, the door to Bell Lane
+      B('brick', 9.8, -14, 10.2, -9, 6, 10.6, BR, { outline: 0 }); B('brick', 9.8, -5, 10.2, 0, 6, 10.6, BR, { outline: 0 });
+      B('brick', 9.8, -9, 10.2, -5, 6, 7, BR, { outline: 0 }); B('brick', 9.8, -9, 10.2, -5, 9.2, 10.6, BR, { outline: 0 });
+      solid(9.8, -9, 10.2, -5, 7, 9.2, { cam: false }); for (let z = -8.8; z < -5; z += 0.32) D('metal', 10, 8.1, z, 0.06, 2.2, 0.06, 0x15151f, { outline: 0 });
+      for (let y = 7.4; y < 9.2; y += 0.6) D('metal', 10, y, -7, 0.05, 0.05, 4, 0x15151f, { outline: 0 });
+      B('brick', 10, -14.4, 20, -14, 6, 10.6, BR, { outline: 0 }); B('wood', 10, -14.4, 20, 0, 10.6, 11, 0x2a2018, { outline: 0 });
+      D('wood', 19.92, 7.35, -3, 0.08, 2.7, 1.7, 0x24180f, { outline: 0 }); D('glow', 19.9, 8.2, -3, 0.03, 0.28, 0.4, 0xffb070, { outline: 0 });
+      B('wood', 11.2, -3.2, 13.8, -1.2, 6, 6.82, 0x2e1e12, { outline: 0 }); B('wood', 11.4, -0.9, 12.2, -0.3, 6, 6.5, 0x24180f, { outline: 0 });
+      cyl('metal', 12.0, 7.0, -2.6, 0.08, 0.12, 0.35, 0x3a4a3a, { seg: 8 }); D('glow', 12.0, 7.3, -2.6, 0.32, 0.12, 0.32, 0xffe0a0, { outline: 0 });
+      D('flat', 12.9, 6.86, -2.0, 0.6, 0.04, 0.4, 0xd8d2c0, { ry: 0.2, outline: 0 }); D('flat', 12.6, 6.9, -2.5, 0.42, 0.12, 0.3, 0x7a5a2c, { outline: 0 });
+      G.addLamp(12.1, 7.5, -2.4, 0xffd59a, 1.3, 8);
+      B('wood', 10.6, -13.9, 14.4, -13.0, 6, 8.6, 0x24180f, { outline: 0 }); for (let i = 0; i < 6; i++) D('flat', 11.0 + i * 0.6, 7.5, -12.9, 0.5, 1.9, 0.06, 0x3a3a42, { outline: 0 });
+      D('wood', 19.6, 7.7, -10, 0.6, 0.06, 4.2, 0x24180f, { outline: 0 }); D('wood', 19.6, 8.5, -10, 0.6, 0.06, 4.2, 0x24180f, { outline: 0 });
+      for (let i = 0; i < 9; i++) { const z = -11.8 + (i % 5) * 0.85, y = i < 5 ? 7.73 : 8.53; cyl('flat', 19.55, y + 0.05, z, 0.24, 0.24, 0.03, [0x2a2a30, 0x3a3226, 0x1e2228][i % 3], { seg: 12, outline: 0 }); cyl('flat', 19.55, y + 0.17, z, 0.13, 0.15, 0.2, [0x2a2a30, 0x3a3226, 0x1e2228][i % 3], { seg: 12, outline: 0 }); }
+      sign('HATS ARE KEPT', 19.88, 9.05, -10, -PI / 2, 1.6, 0.32, '#d8d2c0', '#15161a');
+      D('wood', 19.85, 8.3, -6.4, 0.1, 1.8, 0.5, 0x2e1e12, { outline: 0 }); cyl('flat', 19.78, 8.6, -6.4, 0.18, 0.18, 0.03, 0xd8d2c0, { rz: PI / 2, seg: 16, outline: 0 });
+      G.addLamp(16, 9.6, -9, 0xffd9a0, 0.6, 9);
+
+      // the nave, seen through the grille: pews of the faithful, a pulpit, the rose window from inside
+      for (let z = -4; z > -28; z -= 2.6) { D('wood', -5.2, 6.45, z, 8.4, 0.9, 0.5, 0x24180f, { outline: 0 }); D('wood', 4.6, 6.45, z, 9.2, 0.9, 0.5, 0x24180f, { outline: 0 }); }
+      B('wood', 4.2, -15.6, 7.4, -13.4, 6, 7.4, 0x2e1e12, { outline: 0, s: { cam: false } }); D('wood', 5.8, 7.9, -14.5, 1.0, 0.1, 0.8, 0x2e1e12, { rz: 0.2, outline: 0 });
+      cyl('flat', 0, 11.4, -0.12, 2.6, 2.6, 0.1, 0x101114, { rx: PI / 2, seg: 28, outline: 0 }); cyl('glow', 0, 11.4, -0.18, 2.3, 2.3, 0.1, 0x7a1810, { rx: PI / 2, seg: 28, outline: 0 });
+      [[-8, -10], [-8, -20], [8, -24]].forEach(p => { cyl('flat', p[0], 7.0, p[1], 0.12, 0.16, 2, 0xd8d2c0, { seg: 8 }); D('glow', p[0], 8.1, p[1], 0.08, 0.22, 0.08, 0xffd080, { outline: 0 }); });
+      G.addLamp(5.8, 9, -14.5, 0xffc070, 1.1, 10); G.addLamp(-4, 12, -10, 0xffd9a0, 0.8, 14); G.addLamp(-4, 12, -22, 0xffd9a0, 0.7, 14); G.addLamp(0, 10, -2, 0xff3324, 0.4, 10);
+      B('wood', -10, -30, 9.8, 0, 15, 15.4, 0x1e1610, { outline: 0 });
+    }
+  };
+  /* dawn on the Meridian roof uses Part One's block, with a place to stand */
+  W.AREAS.block.spawns = { roof: [21, 11, -31, PI / 2] };
+  W.AREAS.block.name = 'THE MERIDIAN ROOF';
+})();
