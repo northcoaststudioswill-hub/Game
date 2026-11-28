@@ -31,9 +31,13 @@ link Will has. Hold your phone either way up.
 Between chapters there are **evenings**: choose who to spend the night with (Caelum, Bram, Iris or Thane) for scenes,
 gifts and bond hearts.
 
-## Playtest build: v0.9.0 (Nov 28, 2026)
+## Playtest build: v0.10.0 (Nov 28, 2026)
 
-The newest build: [`releases/v0.9.0/`](releases/v0.9.0/RELEASE-NOTES.md), with `starhaven-v0.9.0-share.zip` to send.
+The newest build: [`releases/v0.10.0/`](releases/v0.10.0/RELEASE-NOTES.md), with `starhaven-v0.10.0-share.zip` to send.
+The painted world: everything drawn sharp, a painted sky for each place, textured ground with Starhaven's names cut
+along its kerbs, light pools from windows, wind in the grass and idle habits for Wren.
+
+Before it, v0.9.0 ([notes](releases/v0.9.0/RELEASE-NOTES.md)):
 The identity overhaul, first section (see `ART.md`): Caelum, Garrick and Iris as their own bodies with their own
 animation, Wren's brush-stroke cuts and written mark, faceless glasslings, the Ring dressed as a place, and a
 name-plate interface.

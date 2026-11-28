@@ -129,24 +129,80 @@
   }
 
   function canvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+  // a canvas painted at twice its size (where the screen is drawn sharp), for layers near enough to show detail
+  function hdc(w, h) { const k = SH.RS > 1 ? 2 : 1, c = canvas(w * k, h * k); c._s = k; return c; }
+  function hdg(c) { const g = c.getContext('2d'); g.scale(c._s, c._s); return g; }
 
   function makeBackdrop(T, name) {
     const out = {};
-    const s = canvas(16, 360), g = s.getContext('2d');
-    const gr = g.createLinearGradient(0, 0, 0, 360);
-    gr.addColorStop(0, T.sky[0]); gr.addColorStop(0.45, T.sky[1]); gr.addColorStop(0.78, T.sky[2]); gr.addColorStop(1, T.sky[3]);
-    g.fillStyle = gr; g.fillRect(0, 0, 16, 360);
-    out.sky = s;
+    out.sky = makeSky(T, name);
     out.far = T.far === 'cave' ? makeCave(T) : T.far === 'void' ? makeVoid(T) : T.far === 'clouds' ? makeCloudSea(T) : T.far === 'hall' ? makeHall(T) : makeMountains(T);
     if (T.consts) out.consts = makeConstellations();
     out.near = makeNear(T, name);
     out.mid = T.mid === 'stacks' ? makeStacks(T) : T.mid === 'roots' ? makeRoots(T) : T.mid === 'shards' ? makeShards(T) : T.mid === 'spires' ? makeSpires(T) : T.mid === 'pines' ? makePines(T) : makeTrees(T);
     return out;
   }
+  // ---- the painter's brushes, for skies and far things. Everything here is soft on purpose: it is laid in smoothed.
+  function softBlob(g, x, y, rx, ry, rgb, a) { g.save(); g.translate(x, y); g.scale(1, ry / rx); const gr = g.createRadialGradient(0, 0, 0, 0, 0, rx); gr.addColorStop(0, 'rgba(' + rgb + ',' + a + ')'); gr.addColorStop(0.55, 'rgba(' + rgb + ',' + a * 0.45 + ')'); gr.addColorStop(1, 'rgba(' + rgb + ',0)'); g.fillStyle = gr; g.fillRect(-rx, -rx, rx * 2, rx * 2); g.restore(); }
+  // a bank of cloud: a run of soft blobs along a slow wave, lit along the top, dark underneath
+  function cloudBank(g, r, w, y, amp, size, body, top, under, n) {
+    for (let i = 0; i < n; i++) { const x = (i / n) * (w + size * 2) - size + r() * size * 0.5, yy = y + Math.sin(i * 0.9 + r() * 2) * amp + r() * amp * 0.5, rx = size * (0.7 + r() * 0.8);
+      softBlob(g, x, yy + rx * 0.22, rx, rx * 0.42, under, 0.5); softBlob(g, x, yy, rx, rx * 0.38, body, 0.75); softBlob(g, x - rx * 0.15, yy - rx * 0.16, rx * 0.6, rx * 0.16, top, 0.55); }
+  }
+  // dry-brush: long faint horizontal strokes, so the sky shows the hand that painted it
+  function dryBrush(g, r, w, h, rgb, n, a) { for (let i = 0; i < n; i++) { const y = r() * h, x = r() * w, len = 60 + r() * 220; g.fillStyle = 'rgba(' + rgb + ',' + (a * (0.4 + r() * 0.6)) + ')'; g.fillRect(x, y, len, 0.6 + r() * 1.4); if (x + len > w) g.fillRect(x - w, y, len, 1); } }
+  // The sky of each place, painted once. It does not scroll: it is too far away.
+  function makeSky(T, name) {
+    const w = 720, h = 360, c = canvas(w, h), g = c.getContext('2d'), r = rng(name.length * 91 + 17);
+    const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, T.sky[0]); gr.addColorStop(0.45, T.sky[1]); gr.addColorStop(0.78, T.sky[2]); gr.addColorStop(1, T.sky[3]);
+    g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    const night = name === 'city' || name === 'dusk' || name === 'thornwood';
+    if (night) {
+      // the river of stars: a band of dusk rose and violet poured across the sky, thick with small stars
+      for (let i = 0; i < 46; i++) { const u = i / 45, x = u * (w + 120) - 60, y = 40 + u * 130 + (r() - 0.5) * 50; softBlob(g, x, y, 60 + r() * 70, 26 + r() * 30, i % 3 ? '120,90,200' : '200,110,160', 0.10 + r() * 0.07); }
+      for (let i = 0; i < 12; i++) { const u = r(), x = u * w, y = 46 + u * 130 + (r() - 0.5) * 30; softBlob(g, x, y, 30 + r() * 40, 10 + r() * 12, '10,8,34', 0.35); }   // dark lanes in it
+      for (let i = 0; i < 520; i++) { const u = r(), off = (r() + r() + r() - 1.5) * 46, x = u * w, y = 46 + u * 130 + off; g.fillStyle = 'rgba(255,246,226,' + (0.25 + r() * 0.6) + ')'; g.fillRect(x, y, r() < 0.1 ? 1.2 : 0.7, 0.7); }
+      dryBrush(g, r, w, 200, '170,150,255', 34, 0.05);
+      // the moon: a crescent, craters, two halo rings
+      const mx = name === 'thornwood' ? 150 : 560, my = 62;
+      softBlob(g, mx, my, 90, 90, '200,196,255', 0.16); softBlob(g, mx, my, 44, 44, '255,246,216', 0.22);
+      g.strokeStyle = 'rgba(220,214,255,0.12)'; g.lineWidth = 1; g.beginPath(); g.arc(mx, my, 34, 0, 6.3); g.stroke(); g.strokeStyle = 'rgba(220,214,255,0.06)'; g.beginPath(); g.arc(mx, my, 52, 0, 6.3); g.stroke();
+      g.fillStyle = '#fff6d8'; g.beginPath(); g.arc(mx, my, 17, 0, 6.3); g.fill(); g.fillStyle = 'rgba(200,190,160,0.5)'; for (const [dx, dy, rr] of [[-6, -4, 3], [-9, 5, 2.2], [-3, 8, 1.6]]) { g.beginPath(); g.arc(mx + dx, my + dy, rr, 0, 6.3); g.fill(); }
+      g.fillStyle = T.sky[1]; g.beginPath(); g.arc(mx + 8, my - 5, 15.5, 0, 6.3); g.fill(); softBlob(g, mx + 8, my - 5, 17, 17, '42,32,88', 0.5);
+      // low cloud, lit from underneath by the city
+      cloudBank(g, r, w, 250, 14, 70, name === 'city' ? '60,52,120' : '70,50,110', name === 'city' ? '150,130,220' : '200,130,170', '20,16,50', 16);
+      softBlob(g, w * 0.5, 350, 380, 70, name === 'thornwood' ? '120,90,200' : '255,190,120', name === 'thornwood' ? 0.10 : 0.16);
+    } else if (name === 'winter') {
+      // a low white sun behind snow cloud; the whole sky brushed sideways by the wind
+      softBlob(g, 170, 120, 150, 110, '255,250,240', 0.5); softBlob(g, 170, 120, 40, 40, '255,255,255', 0.75);
+      cloudBank(g, r, w, 70, 20, 110, '150,165,205', '235,240,252', '90,104,150', 14); cloudBank(g, r, w, 170, 16, 90, '176,190,224', '250,252,255', '120,134,176', 14);
+      dryBrush(g, r, w, h, '255,255,255', 60, 0.07); dryBrush(g, r, w, h, '60,76,120', 30, 0.06);
+      // to the east, the Horizon: the sky comes down to the ground there, in a standing curtain
+      for (let i = 0; i < 26; i++) { const x = 500 + i * 9 + r() * 4, hh = 150 + r() * 80; const cg = g.createLinearGradient(0, 300 - hh, 0, 300); cg.addColorStop(0, 'rgba(255,240,205,0)'); cg.addColorStop(1, 'rgba(' + (i % 3 ? '255,236,196' : '206,226,255') + ',' + (0.10 + r() * 0.10) + ')'); g.fillStyle = cg; g.fillRect(x, 300 - hh, 9, hh); }
+    } else if (name === 'mountain') {
+      softBlob(g, 520, 90, 170, 120, '255,244,225', 0.4);
+      for (let i = 0; i < 9; i++) { const y = 30 + i * 22 + r() * 10, x = r() * w; softBlob(g, x, y, 150 + r() * 120, 8 + r() * 6, '236,242,252', 0.28); softBlob(g, x - w, y, 150, 8, '236,242,252', 0.28); }   // high thin cloud, pulled long
+      cloudBank(g, r, w, 280, 14, 100, '200,210,232', '255,255,255', '120,134,170', 14);
+      dryBrush(g, r, w, h, '255,255,255', 50, 0.06);
+    } else if (name === 'deep') {
+      // not a sky: the dark between the stars, with a slow violet smoke in it, and her ring
+      for (let i = 0; i < 30; i++) softBlob(g, r() * w, r() * h, 70 + r() * 120, 30 + r() * 50, i % 4 ? '60,44,120' : '120,80,170', 0.06 + r() * 0.05);
+      for (let i = 0; i < 14; i++) softBlob(g, r() * w, r() * h, 60 + r() * 80, 40 + r() * 40, '2,1,8', 0.5);
+      const ex = 520, ey = 96; softBlob(g, ex, ey, 110, 110, '170,140,255', 0.14);
+      for (let i = 0; i < 40; i++) { const a2 = i / 40 * 6.283, len = 14 + r() * 26; g.strokeStyle = 'rgba(210,196,255,' + (0.05 + r() * 0.10) + ')'; g.lineWidth = 1 + r() * 2; g.beginPath(); g.moveTo(ex + Math.cos(a2) * 40, ey + Math.sin(a2) * 40); g.lineTo(ex + Math.cos(a2) * (40 + len), ey + Math.sin(a2) * (40 + len)); g.stroke(); }
+      g.fillStyle = '#020108'; g.beginPath(); g.arc(ex, ey, 40, 0, 6.3); g.fill(); g.strokeStyle = 'rgba(232,224,255,0.75)'; g.lineWidth = 1.2; g.beginPath(); g.arc(ex, ey, 40, 0, 6.3); g.stroke();
+    } else if (name === 'library') {
+      for (let i = 0; i < 24; i++) softBlob(g, r() * w, r() * h, 80 + r() * 100, 40 + r() * 50, i % 3 ? '120,70,36' : '200,130,60', 0.07);
+      dryBrush(g, r, w, h, '255,200,130', 30, 0.035);
+    }
+    // the weave of the canvas, very faint
+    for (let i = 0; i < 1500; i++) { g.fillStyle = r() < 0.5 ? 'rgba(255,255,255,0.025)' : 'rgba(0,0,0,0.05)'; g.fillRect(r() * w, r() * h, 1, 1); }
+    return c;
+  }
   // The nearest background layer: things with real detail, just behind where Wren walks.
   function makeNear(T, name) {
     if (name === 'city') return null;
-    const w = 1100, h = 300, c = canvas(w, h), g = c.getContext('2d'), r = rng(name.length * 13 + 5);
+    const w = 1100, h = 300, c = hdc(w, h), g = hdg(c), r = rng(name.length * 13 + 5);
     const dark = SH.shade(T.midC, 0.75), lite = SH.shade(T.midC, 1.5);
     for (let i = 0; i < 9; i++) {
       const x = 50 + i * 122 + r() * 46;
@@ -213,7 +269,7 @@
     return c;
   }
   function makeTrees(T) {
-    const w = 1400, c = canvas(w, 360), g = c.getContext('2d'), r = rng(11);
+    const w = 1400, c = hdc(w, 360), g = hdg(c), r = rng(11);
     for (let i = 0; i < 26; i++) {
       const x = r() * w, top = 70 + r() * 150, tw = 5 + r() * 9;
       g.fillStyle = T.midC;
@@ -228,7 +284,7 @@
     return c;
   }
   function makePines(T) {
-    const w = 1300, c = canvas(w, 360), g = c.getContext('2d'), r = rng(41);
+    const w = 1300, c = hdc(w, 360), g = hdg(c), r = rng(41);
     for (let i = 0; i < 34; i++) {
       const x = r() * w, h = 120 + r() * 150, base = 340;
       g.fillStyle = T.midC; g.fillRect(x - 2, base - 30, 4, 40);
@@ -239,7 +295,7 @@
   }
   function makeSpires(T) {
     // Starhaven's skyline: towers with gold windows
-    const w = 1500, c = canvas(w, 360), g = c.getContext('2d'), r = rng(31);
+    const w = 1500, c = hdc(w, 360), g = hdg(c), r = rng(31);
     for (let i = 0; i < 40; i++) {
       const x = r() * w, bw = 14 + r() * 26, top = 120 + r() * 140;
       g.fillStyle = T.midC; g.fillRect(x, top, bw, 360 - top);
@@ -291,6 +347,7 @@
       g.strokeStyle = 'rgba(200,210,255,0.16)'; g.lineWidth = 1; g.beginPath();
       f.forEach(([x, y], k) => { const px = ox + x * sc, py = oy + y * sc; k ? g.lineTo(px, py) : g.moveTo(px, py); }); g.stroke();
       for (const [x, y] of f) { const px = ox + x * sc, py = oy + y * sc; g.fillStyle = 'rgba(255,246,216,0.95)'; g.fillRect(px - 1, py - 1, 2, 2); g.fillStyle = 'rgba(255,246,216,0.25)'; g.fillRect(px - 2, py, 5, 1); g.fillRect(px, py - 2, 1, 5); }
+      SH.nameMark(g, ox + 10 * sc, oy + 62 * sc, i * 13 + 5, 3 + (i % 3), 'rgba(232,192,112,0.38)', 1.1);   // each one's name, written under it
     }
     return c;
   }
@@ -316,7 +373,7 @@
   }
   // Shards of eclipse glass, hanging from the dark and standing up out of it.
   function makeShards(T) {
-    const w = 1200, c = canvas(w, 360), g = c.getContext('2d'), r = rng(9);
+    const w = 1200, c = hdc(w, 360), g = hdg(c), r = rng(9);
     const shard = (x, y0, len, wd, down) => {
       const tip = down ? y0 + len : y0 - len;
       g.fillStyle = T.midC; g.beginPath(); g.moveTo(x - wd, y0); g.lineTo(x + wd, y0); g.lineTo(x + wd * 0.3, tip); g.fill();
@@ -354,7 +411,7 @@
     return c;
   }
   function makeStacks(T) {   // bookcases, shelf over shelf, a few spines catching the lamplight
-    const w = 1200, c = canvas(w, 360), g = c.getContext('2d'), r = rng(17);
+    const w = 1200, c = hdc(w, 360), g = hdg(c), r = rng(17);
     for (let x = 0; x < w; x += 150) {
       const cw = 110 + r() * 20, top = 20 + r() * 60;
       g.fillStyle = T.midC; g.fillRect(x, top, cw, 360 - top); g.fillRect(x - 6, top - 8, cw + 12, 10);
@@ -366,7 +423,7 @@
     return c;
   }
   function makeRoots(T) {
-    const w = 1200, c = canvas(w, 360), g = c.getContext('2d'), r = rng(9);
+    const w = 1200, c = hdc(w, 360), g = hdg(c), r = rng(9);
     g.strokeStyle = T.midC; g.lineCap = 'round';
     for (let i = 0; i < 30; i++) {
       let x = r() * w, y = 0; g.lineWidth = 2 + r() * 5; g.beginPath(); g.moveTo(x, y);
@@ -403,6 +460,18 @@
     g.fillStyle = gr; g.fillRect(0, 0, w, VH);
     return c;
   }
+
+  // A glyph of the sky's script: three or four short cut strokes in a 4 x 6 cell, the same for the same seed.
+  // Everything that carries a name is written in it: kerbs, plaques, waystones, banners (ART.md, "Named").
+  SH.glyph = function (g, x, y, seed, col, sc) {
+    sc = sc || 1; let h = (seed * 2654435761) >>> 0; const r = () => ((h = (h * 1664525 + 1013904223) >>> 0) / 4294967296);
+    g.strokeStyle = col; g.lineWidth = 0.55 * sc; g.lineCap = 'round'; g.beginPath();
+    const n = 3 + (r() < 0.4 ? 1 : 0); let px = x + r() * 2 * sc, py = y + r() * 2 * sc;
+    for (let i = 0; i < n; i++) { const qx = x + r() * 4 * sc, qy = y + (i % 2 ? 3 + r() * 3 : r() * 3) * sc; g.moveTo(px, py); if (r() < 0.35) g.quadraticCurveTo(x + r() * 4 * sc, y + r() * 6 * sc, qx, qy); else g.lineTo(qx, qy); if (r() < 0.6) { px = qx; py = qy; } else { px = x + r() * 4 * sc; py = y + r() * 6 * sc; } }
+    g.stroke();
+  };
+  // A name: a short run of glyphs.
+  SH.nameMark = function (g, x, y, seed, len, col, sc) { for (let i = 0; i < len; i++) SH.glyph(g, x + i * 5 * (sc || 1), y, seed * 31 + i * 7, col, sc); };
 
   THEMES.winter.gstyle = 'earth'; THEMES.dusk.gstyle = 'moonstone'; THEMES.thornwood.gstyle = 'rock'; THEMES.deep.gstyle = 'glass'; THEMES.mountain.gstyle = 'strata'; THEMES.city.gstyle = 'moonstone'; THEMES.library.gstyle = 'brick';
   function groundTile(g, T, style, x, y, tx, ty, depth, TS) {
@@ -486,8 +555,53 @@
       if (H(60) < 0.3) { g.fillStyle = T.ground; let cx0 = x + 4 + (H(61) * 14 | 0); for (let cy0 = 0; cy0 < 16; cy0 += 3) { g.fillRect(cx0, y + 3 + cy0, 1, 3); cx0 += H(62, cy0) < 0.5 ? -1 : 1; } }
     }
   }
+  // The painter's pass over a ground tile, at half-pixel fineness: mottling like a wash that pooled, grain, the
+  // dark that gathers in joints, and for each material what belongs to it: frost on the woods' earth, a violet
+  // reflection sliding in the Umbra's glass, and, along the kerbs of Starhaven, the names of the city cut in a row.
+  function paintTile(g, T, style, x, y, tx, ty, depth, TS) {
+    const H = (a, b) => { let h = (tx * 73856093) ^ (ty * 19349663) ^ (a * 83492791) ^ ((b || 0) * 2654435761); h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+    g.save(); g.beginPath(); g.rect(x, y, TS, TS); g.clip();
+    // mottling: three soft pools of lighter and darker wash, bigger than a stone, so the wall is not a grid
+    for (let i = 0; i < 3; i++) { const px = x + H(100 + i) * TS, py = y + H(110 + i) * TS, pr = 9 + H(120 + i) * 12, dk = H(130 + i) < 0.55;
+      const gr = g.createRadialGradient(px, py, 1, px, py, pr); gr.addColorStop(0, dk ? 'rgba(6,4,20,0.20)' : 'rgba(210,200,255,0.085)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x, y, TS, TS); }
+    // grain
+    for (let i = 0; i < 14; i++) { g.fillStyle = H(140 + i) < 0.5 ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.16)'; g.fillRect(x + H(150 + i) * TS, y + H(160 + i) * TS, 0.5 + H(170 + i) * 0.8, 0.5); }
+    // depth: the further under the surface, the more shadow
+    if (depth > 0) { g.fillStyle = 'rgba(4,3,14,' + Math.min(0.42, depth * 0.11) + ')'; g.fillRect(x, y, TS, TS); }
+    if (style === 'moonstone') {
+      // a chipped corner, a hairline crack, wear polished pale where feet go
+      if (H(1, 2) < 0.3) { g.fillStyle = 'rgba(5,4,14,0.55)'; const cx0 = x + (H(2, 2) < 0.5 ? 0 : TS - 3), cy0 = y + (H(3, 2) < 0.5 ? 1 : TS - 4); g.beginPath(); g.moveTo(cx0, cy0); g.lineTo(cx0 + 3, cy0); g.lineTo(cx0 + 1, cy0 + 3); g.fill(); }
+      if (H(4, 2) < 0.22) { g.strokeStyle = 'rgba(5,4,14,0.6)'; g.lineWidth = 0.5; g.beginPath(); let cx0 = x + 3 + H(5, 2) * 16, cy0 = y + 2; g.moveTo(cx0, cy0); for (let k = 0; k < 5; k++) { cx0 += (H(6, k) - 0.5) * 4; cy0 += 3 + H(7, k) * 2; g.lineTo(cx0, cy0); } g.stroke(); g.strokeStyle = 'rgba(200,190,255,0.18)'; g.beginPath(); g.moveTo(cx0 + 0.6, cy0); g.lineTo(cx0 + 0.6, cy0 - 4); g.stroke(); }
+      if (depth === 0) {
+        g.fillStyle = 'rgba(232,226,255,0.10)'; g.fillRect(x, y + 1, TS, 1.5);
+        // the kerb: a band cut along the top of the street, and in it the names of Starhaven, one after another
+        g.fillStyle = 'rgba(5,4,14,0.45)'; g.fillRect(x, y + 5.5, TS, 0.5); g.fillRect(x, y + 13.5, TS, 0.5);
+        const worn = H(8, 2) < 0.18;   // here and there a name has been walked away
+        if (!worn) { SH.nameMark(g, x + 2.5, y + 7, tx * 131 + ty, 4, 'rgba(5,4,14,0.75)', 1); SH.nameMark(g, x + 2.9, y + 7.3, tx * 131 + ty, 4, 'rgba(232,192,112,0.55)', 1); }
+        else { g.fillStyle = 'rgba(200,190,255,0.08)'; g.fillRect(x + 2, y + 7.5, TS - 4, 4.5); }
+      }
+    } else if (style === 'earth') {
+      if (T.snow && depth <= 1) {   // frost working down into the soil in fingers
+        g.strokeStyle = 'rgba(232,240,255,0.5)'; g.lineWidth = 0.5;
+        for (let i = 0; i < 5; i++) { let fx = x + H(20 + i, 3) * TS, fy = y + (depth ? 0 : 4); g.beginPath(); g.moveTo(fx, fy); const len = 3 + H(30 + i, 3) * (depth ? 5 : 9); for (let k = 0; k < len; k += 2) { fx += (H(40 + i, k) - 0.5) * 1.6; fy += 2; g.lineTo(fx, fy); } g.stroke(); }
+      }
+      for (let i = 0; i < 3; i++) if (H(50 + i, 3) < 0.5) { g.strokeStyle = 'rgba(0,0,0,0.3)'; g.lineWidth = 0.5; g.beginPath(); const rx = x + H(60 + i, 3) * TS, ry = y + H(70 + i, 3) * TS; g.moveTo(rx, ry); g.quadraticCurveTo(rx + 3, ry + 2 + H(80 + i, 3) * 3, rx + 6 + H(90 + i, 3) * 4, ry + 1); g.stroke(); }   // fine roots
+    } else if (style === 'glass') {
+      // a reflection that does not belong to anything in the room: one pale bar sliding across each facet
+      const bx = x + H(1, 4) * TS; g.fillStyle = 'rgba(190,170,255,0.07)'; g.beginPath(); g.moveTo(bx, y); g.lineTo(bx + 3, y); g.lineTo(bx - 5, y + TS); g.lineTo(bx - 8, y + TS); g.fill();
+      if (depth === 0) { g.fillStyle = 'rgba(224,216,255,0.5)'; g.fillRect(x, y, TS, 0.6); g.fillStyle = 'rgba(224,216,255,0.12)'; g.fillRect(x, y + 0.6, TS, 2); }
+      if (H(2, 4) < 0.2) { g.strokeStyle = 'rgba(224,216,255,0.35)'; g.lineWidth = 0.4; const sx0 = x + 4 + H(3, 4) * 14, sy0 = y + 4 + H(4, 4) * 14; g.beginPath(); for (let k = 0; k < 5; k++) { const an = k * 1.26 + H(5, 4) * 6; g.moveTo(sx0, sy0); g.lineTo(sx0 + Math.cos(an) * (3 + H(6, k) * 5), sy0 + Math.sin(an) * (3 + H(6, k) * 5)); } g.stroke(); }   // a star crack
+    } else if (style === 'rock' || style === 'strata') {
+      if (T.snow && depth === 0) { g.fillStyle = 'rgba(255,255,255,0.22)'; for (let i = 0; i < 4; i++) g.fillRect(x + H(20 + i, 5) * TS, y + 4 + H(30 + i, 5) * 6, 2 + H(40 + i, 5) * 4, 0.6); }   // snow caught in the seams
+      for (let i = 0; i < 2; i++) if (H(50 + i, 5) < 0.4) { g.strokeStyle = 'rgba(0,0,0,0.35)'; g.lineWidth = 0.5; let cx0 = x + H(60 + i, 5) * TS, cy0 = y + H(70 + i, 5) * 10; g.beginPath(); g.moveTo(cx0, cy0); for (let k = 0; k < 4; k++) { cx0 += (H(80 + i, k) - 0.5) * 5; cy0 += 3; g.lineTo(cx0, cy0); } g.stroke(); }
+    } else if (style === 'brick') {
+      g.fillStyle = 'rgba(255,200,130,0.05)'; g.fillRect(x, y, TS, TS); if (H(1, 6) < 0.25) { g.fillStyle = 'rgba(0,0,0,0.3)'; g.fillRect(x + H(2, 6) * 18, y + (H(3, 6) < 0.5 ? 0 : 12), 5, 0.6); }
+    }
+    g.restore();
+  }
   function makeLevel(r, T) {
-    const TS = SH.TILE, c = canvas(r.pxW, r.pxH), g = c.getContext('2d'), rand = rng(21);
+    const LS = layers.levelScale = (SH.RS > 1 && r.pxW * 2 <= 8100) ? 2 : 1;   // the ground is painted at twice its size where the canvas allows
+    const TS = SH.TILE, c = canvas(r.pxW * LS, r.pxH * LS), g = c.getContext('2d'), rand = rng(21); g.scale(LS, LS);
     const get = (x, y) => r.get(x, y);
     const solid = (x, y) => get(x, y) === SH.T_SOLID;
     // a room that changes place (city -> mountain) changes its ground with it
@@ -503,6 +617,7 @@
           const d = r.def, inCity = d.cityFrom != null && tx >= d.cityFrom - 1 && (d.cityTo == null || tx <= d.cityTo + 1);
           const style = inCity ? 'moonstone' : (T.gstyle || 'brick');
           groundTile(g, T, style, x, y, tx, ty, depth, TS);
+          paintTile(g, T, style, x, y, tx, ty, depth, TS);
           if (depth === 0 && !(ty > 0 && solid(tx, ty - 1))) { g.fillStyle = 'rgba(0,0,0,0.28)'; g.fillRect(x, y + 4, TS, 3); }   // shadow under the lip
         }
         const openUp = !solid(tx, ty - 1) && ty > 0, openL = !solid(tx - 1, ty), openR = !solid(tx + 1, ty), openDown = !solid(tx, ty + 1) && ty < r.h - 1;
@@ -634,13 +749,11 @@
   };
 
   // ---------------------------------------------------------------- per frame
-  // The scenery is drawn at native size onto its own canvas and laid down once, enlarged. Wren, her weapons and the
-  // effects round her are then drawn on top at the screen's full sharpness (SH.RS), so the hero is the crispest thing
-  // in the picture and the cost stays close to what it was.
+  // Everything is drawn at the screen's full sharpness (SH.RS): painted backdrops laid in soft, the ground and the
+  // people on it crisp. Only the overlays (the dark, the vignette) are made small and enlarged.
   D.frame = function (main, w) {
     const vw = layers.viewW, cam = w.cam, fx = SH.fx, t = w.time, VH = SH.VIEW_H;
-    if (!layers.world || layers.world.width !== vw) layers.world = canvas(vw, VH);
-    let ctx = layers.world.getContext('2d'); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false;
+    let ctx = main; ctx.imageSmoothingEnabled = false;
     let sx = 0, sy = 0;
     if (fx.shake > 0) { sx = Math.round((Math.random() - 0.5) * fx.shake * 2); sy = Math.round((Math.random() - 0.5) * fx.shake * 2); }
     const cx = Math.round(cam.x), cy = Math.round(cam.y);
@@ -666,7 +779,23 @@
     if (SETS[def.id]) SETS[def.id](ctx, w, cx, vw, t, false);   // this room's own set: what makes it this place and no other
     if (def.arch != null) drawArch(ctx, w, def.arch);
     if (def.cottage != null) drawCottage(ctx, w, def.cottage, t);
-    ctx.drawImage(layers.level, cx, cy, vw, VH, cx, cy, vw, VH);
+    { const LS = layers.levelScale; ctx.drawImage(layers.level, cx * LS, cy * LS, vw * LS, VH * LS, cx, cy, vw, VH); }
+    {   // wind: tufts on open ground bend together in slow gusts (dry grass through the snow, weeds at the Rim and on the road)
+      const TS = SH.TILE, room = w.room, zname = zones[zi].theme, col = { winter: ['#8a94b0', '#e8eefc'], mountain: ['#7a86a0', '#eef2fa'], dusk: ['#3f6a66', '#7aa89a'], thornwood: ['#3a3668', '#8a7ad0'] }[zname];
+      if (col) { const gust = Math.sin(t * 0.021) * 0.6 + Math.sin(t * 0.007 + 1) * 0.5; ctx.lineCap = 'round';
+        for (let tx = Math.floor(cx / TS) - 1; tx <= Math.floor((cx + vw) / TS) + 1; tx++) { const hh = ((tx * 2654435761) >>> 0) / 4294967296; if (hh > 0.42) continue;
+          let ty = -1; for (let q = Math.floor(cy / TS); q < Math.floor((cy + VH) / TS) + 1; q++) if (room.get(tx, q) === SH.T_SOLID && room.get(tx, q - 1) === 0) { ty = q; break; } if (ty < 0) continue;
+          const bx = tx * TS + 3 + hh * 40 % 16, by = ty * TS - 3;
+          for (let k = 0; k < 4; k++) { const len = 5 + ((tx * 7 + k * 13) % 6), bend = (gust + Math.sin(t * 0.05 + tx + k) * 0.25) * (2 + k * 0.6); ctx.strokeStyle = col[k % 2]; ctx.lineWidth = 0.7; ctx.beginPath(); ctx.moveTo(bx + k * 1.8, by); ctx.quadraticCurveTo(bx + k * 1.8 + bend * 0.3, by - len * 0.6, bx + k * 1.8 + bend, by - len); ctx.stroke(); } } }
+    }
+    if (w.street && (w.cityLight || 0) > 0.2) {   // light from the windows and doors of a lit street lies on the paving in warm pools
+      const gy = 16 * SH.TILE, li = Math.min(1, w.cityLight); ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      for (const b of w.street) { if (b.x + b.bw < cx - 60 || b.x > cx + vw + 60 || b.hue * 0.5 + 0.25 > li) continue; const mx = b.x + (b.bw - 6) / 2, fl = 0.85 + 0.15 * Math.sin(t * 0.05 + b.x);
+        const pg = ctx.createRadialGradient(mx, gy - 3, 2, mx, gy - 3, b.bw * 0.55); pg.addColorStop(0, 'rgba(255,196,110,' + (0.30 * li * fl).toFixed(3) + ')'); pg.addColorStop(1, 'rgba(255,196,110,0)');
+        ctx.save(); ctx.translate(0, gy - 3); ctx.scale(1, 0.16); ctx.translate(0, -(gy - 3)); ctx.fillStyle = pg; ctx.fillRect(mx - b.bw, gy - 3 - b.bw, b.bw * 2, b.bw * 2); ctx.restore();
+        const dg = ctx.createLinearGradient(0, gy - 26, 0, gy); dg.addColorStop(0, 'rgba(255,214,140,0)'); dg.addColorStop(1, 'rgba(255,214,140,' + (0.22 * li).toFixed(3) + ')'); ctx.fillStyle = dg; ctx.beginPath(); ctx.moveTo(mx - 6, gy - 22); ctx.lineTo(mx + 6, gy - 22); ctx.lineTo(mx + 13, gy); ctx.lineTo(mx - 13, gy); ctx.fill(); }
+      ctx.restore();
+    }
     if (SETS[def.id]) SETS[def.id](ctx, w, cx, vw, t, true);    // ...and the marks on its floor
     if (def.house) drawHouse(ctx, w, def.house);
     if (def.mural) drawMural(ctx, w, def.mural, t);
@@ -729,12 +858,6 @@
       ctx.fillStyle = '#6a4a2a'; ctx.fillRect(-14, -1, 14, 2); ctx.fillStyle = '#c8d0e0'; ctx.fillRect(0, -2, 4, 4); ctx.fillStyle = '#e8e0c8'; ctx.fillRect(-16, -2, 3, 4);
       ctx.restore();
     }
-    // ---- the scenery is done: lay it down, then go on at full sharpness
-    ctx.restore(); ctx.restore();
-    main.drawImage(layers.world, 0, 0);
-    ctx = main; ctx.save();
-    if (zoom !== 1) { ctx.translate(zfx, zfy); ctx.scale(zoom, zoom); if (cam.roll) ctx.rotate(cam.roll); ctx.translate(-zfx, -zfy); }
-    ctx.save(); ctx.translate(-cx + sx, -cy + sy);
     for (const n of w.npcs) (SH.people.has(n.id) ? SH.people.draw : SH.art.npc)(ctx, n, t);   // people are drawn sharp, like Wren
     {   // her shadow, cast straight down onto whatever is under her: smaller and fainter the higher she is
       const p = w.player, TS = SH.TILE, room = w.room, tx = Math.floor(p.x / TS); let gy2 = null;
@@ -788,7 +911,7 @@
 
   function drawBackdrop(ctx, w, theme, cx, cy, vw, VH, alpha) {
     const T = THEMES[theme], L = layers.bg[theme], t = w.time;
-    ctx.globalAlpha = alpha;
+    ctx.globalAlpha = alpha; ctx.imageSmoothingEnabled = true;   // painted things are laid in soft
     ctx.drawImage(L.sky, 0, 0, vw, 360);
     if (T.stars) {
       for (const s of layers.stars) {
@@ -837,12 +960,12 @@
       ctx.globalAlpha = alpha * (0.3 + 0.3 * Math.sin(t * 0.04 + i));
       ctx.fillStyle = T.motes[i % 2]; ctx.fillRect(px, py, 2, 2);
     }
-    ctx.globalAlpha = 1;
+    ctx.globalAlpha = 1; ctx.imageSmoothingEnabled = false;
   }
 
   function tile(ctx, img, ox, oy, vw) {
-    const iw = img.width; let x = -(((ox % iw) + iw) % iw);
-    for (; x < vw; x += iw) ctx.drawImage(img, Math.round(x), Math.round(oy));
+    const k = img._s || 1, iw = img.width / k, ih = img.height / k; let x = -(((ox % iw) + iw) % iw);
+    for (; x < vw; x += iw) ctx.drawImage(img, Math.round(x * 2) / 2, Math.round(oy * 2) / 2, iw, ih);
   }
 
   function drawCity(ctx, w, vw, cx, cy) {

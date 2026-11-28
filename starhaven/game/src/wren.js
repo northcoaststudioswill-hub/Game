@@ -70,7 +70,17 @@
         // arms pump close to the body, elbows bent; the blades lie back along her forearms (grip 1) so they do not wave about
         armF: [-s * 0.5 * sw + 0.1, -1.25 - 0.25 * Math.max(0, s)], armB: [s * 0.5 * sw + 0.25, -1.25 - 0.25 * Math.max(0, -s)], grip: 1, cloak: 0.25 + 0.5 * sp, lift: Math.abs(s) * 1.5 * sp });
     }
-    if (name === 'idle') { const b = Math.sin(a.t * 0.06), b2 = Math.sin(a.t * 0.023); return P({ crouch: b * 0.6 + 0.6, lean: b2 * 0.012, armF: [-0.2 + b * 0.05, -0.35 + b2 * 0.04], armB: [0.28 - b * 0.05, -0.2], cloak: 0.06 + b2 * 0.05, sy: 1 + b * 0.008 }); }
+    if (name === 'idle') {
+      // She is a hunter: she never quite stands still. She breathes, settles her weight from one foot to the other,
+      // and every so often does one of three things: turns a blade over to look along its edge, rolls the shoulder
+      // that carried the bow for ten years, or lifts her head to the sky she now belongs to.
+      const b = Math.sin(a.t * 0.06), b2 = Math.sin(a.t * 0.023), sway = Math.sin(a.t * 0.017);
+      const beat = (period, len, off) => { const u = ((a.t + off) % period + period) % period; if (u > len) return 0; const k = Math.min(1, Math.min(u, len - u) / (len * 0.25)); return k * k * (3 - 2 * k); };
+      const edge = beat(660, 110, 300), roll = beat(660, 70, 80), sky = SH.game.mortal ? 0 : beat(660, 120, 520);
+      return P({ crouch: b * 0.6 + 0.6 + roll * 0.8, ox: sway * 0.7, lean: b2 * 0.012 - sky * 0.07 + edge * 0.03,
+        legF: [0.06 + sway * 0.05, 0.02], legB: [-0.08 + sway * 0.05, 0.05 + Math.max(0, -sway) * 0.12],
+        armF: [-0.2 + b * 0.05 - edge * 1.0, -0.35 + b2 * 0.04 - edge * 0.85], armB: [0.28 - b * 0.05 + roll * 0.5, -0.2 - roll * 0.5],
+        grip: edge * 0.5, cloak: 0.06 + b2 * 0.05 + sky * 0.08, lift: sky * 1.5, sy: 1 + b * 0.008 }); }
     if (name === 'rise' || name === 'apex' || name === 'fall') {   // one continuous arc through the air, by how fast she is rising or falling
       const k = Math.max(0, Math.min(1, (p.vy + 5) / 10));
       return k < 0.5 ? mix(POSES.rise, POSES.apex, k * 2) : mix(POSES.apex, POSES.fall, (k - 0.5) * 2);

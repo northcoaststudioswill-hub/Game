@@ -112,6 +112,19 @@ The interface is made of the same things as the world: **cut stone, inlaid line,
 - Outlines are dark and thin, and only on things that move.
 - Effects never carry a picture: a hit is the pose, the stroke and the enemy's reaction first; particles second.
 
+## 7a. How the picture is made (v0.10.0)
+
+- **Everything is drawn sharp** (`SH.RS`, twice the native 320 lines). The ground is painted at twice its size.
+- **Skies and far things are painted soft** (`makeSky`, `softBlob`, `cloudBank`, `dryBrush`) and laid in smoothed,
+  so distance reads as focus as well as colour. Each place has its own sky.
+- **Ground gets a painter's pass** (`paintTile`): mottling larger than a stone, grain, shadow with depth, and what
+  belongs to the material: frost fingers, a reflection in glass, cracks and chips in moonstone.
+- **The written motif is one function**, `SH.glyph` / `SH.nameMark`. Starhaven's kerbs carry the city's names in a
+  row; constellations have their names under them. Use it for every plaque, banner and stone from here on.
+- **Light lies on things:** lit windows and doors throw warm pools on the paving.
+- **Things move a little, always:** grass in the wind, banners, Wren's idle habits.
+- A slow device falls back to native size by itself.
+
 ## 8. How it is organised in code
 
 - `src/actors.js`: the actor system. One definition per character: skeleton proportions, palette, costume layers,
