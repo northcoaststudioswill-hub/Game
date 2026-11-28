@@ -69,8 +69,13 @@ def main():
         stop('hub/built.js does not hold "window.BUILT = ": the arcade changed its record. Read its tools/UPDATE.md.')
     cut = src.index(HEAD) + len(HEAD)
     data = json.loads(src[cut:].rstrip().rstrip(';'))
-    write = lambda d: src[:cut] + json.dumps(d, indent=1, ensure_ascii=True) + ';\n'
-    if write(data) != src:
+    # whoever wrote the record last may have escaped non-ASCII or not: write it back the way it came
+    write = None
+    for ea in (True, False):
+        w = (lambda e: lambda d: src[:cut] + json.dumps(d, indent=1, ensure_ascii=e) + ';\n')(ea)
+        if w(data) == src:
+            write = w; break
+    if not write:
         stop('hub/built.js does not survive a round trip, so writing it back could change other games. Nothing staged.')
     psrc = (a.live / 'hub/published.json').read_text(encoding='utf8')
     pub = json.loads(psrc)
