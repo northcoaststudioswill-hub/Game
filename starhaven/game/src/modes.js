@@ -33,7 +33,7 @@
     const c = M.cur; if (!c) return;
     ctx.imageSmoothingEnabled = false;
     MODES[c.name].draw(ctx, c.s, vw, VHf(), c);
-    if (cap.t > 0 && cap.who) drawCaption(ctx, vw, VHf());
+    if (cap.t > 0 && cap.who) { const k = OVK(); ctx.save(); ctx.scale(k, k); drawCaption(ctx, vw / k, VHf() / k); ctx.restore(); }
     if (c.t < 30) { ctx.fillStyle = 'rgba(5,5,13,' + (1 - c.t / 30) + ')'; ctx.fillRect(0, 0, vw, VHf()); }
   };
   M.state = () => M.cur ? Object.assign({ name: M.cur.name, t: M.cur.t }, MODES[M.cur.name].report ? MODES[M.cur.name].report(M.cur.s) : {}) : null;
@@ -55,7 +55,9 @@
     ctx.fillStyle = '#f2eeff'; lines.forEach((ln, i) => ctx.fillText(ln, x + 50, y + 24 + i * 14));
     ctx.globalAlpha = 1;
   }
-  function plate(ctx, text, vw, y, col) { const tw = SH.ptextW(text, 2); ctx.fillStyle = 'rgba(10,8,24,0.8)'; ctx.fillRect(vw / 2 - tw / 2 - 8, y - 4, tw + 16, 18); SH.ptext(ctx, text, Math.round(vw / 2 - tw / 2), y, col || '#fff6d8', 2); }
+  // words laid over a scene keep the size they had before the camera came in close
+  function OVK() { return SH.VIEW_H / (SH.VIEW_H0 || SH.VIEW_H); }
+  function plate(ctx, text, vw, y, col) { const k = OVK(); if (k !== 1 && !plate.in) { plate.in = true; ctx.save(); ctx.scale(k, k); plate(ctx, text, vw / k, y > SH.VIEW_H * 0.5 ? (y + 26) / k - 26 : y / k, col); ctx.restore(); plate.in = false; return; } const tw = SH.ptextW(text, 2); ctx.fillStyle = 'rgba(10,8,24,0.8)'; ctx.fillRect(vw / 2 - tw / 2 - 8, y - 4, tw + 16, 18); SH.ptext(ctx, text, Math.round(vw / 2 - tw / 2), y, col || '#fff6d8', 2); }
   const rnd = (a, b) => a + Math.random() * (b - a);
 
   const MODES = {};
@@ -211,10 +213,10 @@
       }
       if (s.flash > 30) { ctx.fillStyle = 'rgba(255,80,110,' + ((s.flash - 30) / 25) + ')'; ctx.fillRect(0, 0, vw, VH); }
       // what to do, and how it's going
-      SH.ptext(ctx, (wall ? 'WISPS ' : 'STARDUST ') + s.stars, 12, 12, '#ffd27a', 2, '#0a0818');
+      SH.ptext(ctx, (wall ? 'WISPS ' : 'STARDUST ') + s.stars, 10, 8, '#ffd27a', 1.4, '#0a0818');
       if (wall && t > FL.frames - 110) { ctx.fillStyle = 'rgba(255,250,240,' + Math.min(1, (t - (FL.frames - 110)) / 80) + ')'; ctx.fillRect(0, 0, vw, VH); }   // through the Horizon
       if (t < 260) plate(ctx, wall ? 'STEER WITH THE STICK. GATHER THE WISPS. LEAN ROUND THE PINES.' : 'STEER WITH THE STICK. GATHER STARDUST. LEAN AWAY FROM ARROWS.', vw, 34, '#fff6d8');
-      const left = Math.max(0, 1 - k); ctx.fillStyle = '#0a0818'; ctx.fillRect(vw - 112, 12, 100, 7); ctx.fillStyle = '#b9a8ff'; ctx.fillRect(vw - 111, 13, 98 * (1 - left), 5); SH.ptext(ctx, wall ? 'THE HORIZON' : 'STARHAVEN', vw - 112, 23, '#b9a8ff', 1);
+      const left = Math.max(0, 1 - k); ctx.fillStyle = '#0a0818'; ctx.fillRect(vw - 82, 9, 72, 5); ctx.fillStyle = '#b9a8ff'; ctx.fillRect(vw - 81, 10, 70 * (1 - left), 3); SH.ptext(ctx, wall ? 'THE HORIZON' : 'STARHAVEN', vw - 82, 16, '#b9a8ff', 0.9);
     },
   };
 

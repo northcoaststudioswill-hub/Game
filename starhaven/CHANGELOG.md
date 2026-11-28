@@ -1,5 +1,18 @@
 # Starhaven — Changelog
 
+## v0.14.0 — Close up (Nov 28, 2026)
+The camera comes in close: everyone in the game is drawn about one and a half times larger.
+
+- **A closer camera.** The game used to show 320 lines of the world at once; it now shows 208. Every person, enemy,
+  prop and tile is about 1.55 times larger on screen. The levels, jumps and physics are exactly the same; you see a
+  little less of the level around Wren.
+- **The backdrops are kept in frame.** They were painted for the taller view, so they are lifted to keep their
+  horizons, cloud seas and skylines in the picture.
+- **The screen's width follows its shape as before**, scaled to the new height.
+- **Words laid over the flight and the Square of Names** (the spoken lines, instructions, counters and the progress
+  bar) keep the size they had, so they do not swallow the picture.
+- **Faster to draw:** a smaller view is fewer pixels.
+
 ## v0.13.0 — Drawn, not rendered (Nov 28, 2026)
 Drawn, not rendered: the characters and portraits in a hand-drawn style, and lettering that belongs to the world.
 

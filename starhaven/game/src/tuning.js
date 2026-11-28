@@ -3,7 +3,8 @@
 (function (SH) {
   SH.TILE = 24;
   SH.RS = 2;        // render scale: the picture is drawn at twice its native size, so the people and weapons in it are sharp
-  SH.VIEW_H = 320; // native height (a close camera so Wren reads on a phone); width follows the screen's shape
+  SH.VIEW_H = 208;   // v0.14: the camera came in close (was 320) so the people are large on screen; the world is the same size
+  SH.VIEW_H0 = 320; // the height the backdrops were composed for // native height (a close camera so Wren reads on a phone); width follows the screen's shape
 
   // Movement. The in-game TUNE panel edits a copy of these.
   SH.TUNE_DEFAULTS = {

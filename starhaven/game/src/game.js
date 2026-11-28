@@ -818,7 +818,7 @@
   // ---------------------------------------------------------------- screen size
   G.fit = function () {
     const W = window.innerWidth, H = window.innerHeight;
-    const viewW = Math.max(420, Math.min(720, Math.round(SH.VIEW_H * W / H)));
+    const viewW = Math.max(Math.round(SH.VIEW_H * 1.31), Math.min(Math.round(SH.VIEW_H * 2.25), Math.round(SH.VIEW_H * W / H)));
     const scale = Math.min(W / viewW, H / SH.VIEW_H);
     const cv = G.canvas;
     // Held upright, the picture sits at the top and everything you touch or read sits below it.

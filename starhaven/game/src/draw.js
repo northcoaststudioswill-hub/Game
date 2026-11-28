@@ -911,6 +911,7 @@
 
   function drawBackdrop(ctx, w, theme, cx, cy, vw, VH, alpha) {
     const T = THEMES[theme], L = layers.bg[theme], t = w.time;
+    ctx.save(); ctx.translate(0, VH - SH.VIEW_H0);   // the backdrops were composed for a taller view: keep their horizons in the picture
     ctx.globalAlpha = alpha; ctx.imageSmoothingEnabled = true;   // painted things are laid in soft
     ctx.drawImage(L.sky, 0, 0, vw, 360);
     if (T.stars) {
@@ -961,6 +962,7 @@
       ctx.fillStyle = T.motes[i % 2]; ctx.fillRect(px, py, 2, 2);
     }
     ctx.globalAlpha = 1; ctx.imageSmoothingEnabled = false;
+    ctx.restore();
   }
 
   function tile(ctx, img, ox, oy, vw) {
