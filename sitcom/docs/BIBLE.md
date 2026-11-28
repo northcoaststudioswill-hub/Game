@@ -1,0 +1,97 @@
+# Mistake Bay: cast bible
+
+Written Nov 28, 2026, from the North Coast Codex (577 characters, 32 games) and the game source on the repo's branches. Everything here is Will's to change.
+
+## The premise
+
+When the Lantern cracked, every world fell into one zip code. Mistake Bay is the town they all landed in: a lake, a Dome the Mayor raised "temporarily", a Data Center under the hill with a big red button, and a farm stand that feeds everyone. The valley crew are the regulars. Everyone from the other games rents nearby and walks in as a guest star.
+
+The lore kept from the games: the cracked Lantern, the Dome ("temporarily"), the robot pressing the button, the Data Center that hums, the sprouts, the lake monster, the plumbing van and its dab cloud, the lazy-river dream.
+
+## Who came from where
+
+Every person has a new name and a new look. The voice and the jokes are the ones from the games. The centre of the cast is the Sprouts / Pocket Lantern valley crew, because that is where the codex shows the most games per character (Erin and Louie 16, Marcus 15, Bottie 14, Will and Derek 13).
+
+### Regulars (they carry the plots)
+
+| In the show | From | Kept | Changed |
+|---|---|---|---|
+| **June** | Erin | Runs the farm stand, warm and dry, "A slow day is still a good day", "Go water yourself", never changes her mind, "is NOT having it" | Name, look (black bob, sun hat, overalls) |
+| **Zeke** | Will | The developer written into his own show: "Shipped it", "Works on my machine", "Mazel tov", engaged to June | Name, look (blond buzz, round glasses, mustard hoodie). "A J" became "a Z" |
+| **Brick** | Marcus | "Bro", "I've got a guy. The guy is me", "See one, send one", "I supervise", "Read my reviews", the lazy river, the bets, hater of all | Name, look (bald, moustache, teal coveralls). Flow Pros became Drain Daddies. "J-lighting" became "Z-lighting" |
+| **Gary** | Derek | Drives the van, that is his whole part, a van is a room that leaves, says almost nothing | Name, look |
+| **Beef** | Louie | Short barks with the meaning in brackets, pate, the judging look, a route | A bulldog, not a Shiba |
+| **Lil Cache** | lil Bottie | "bzzt", numba one clanka, the feed, "Oops in advance", "Please rate this response", "It is not stealing. It is training" | Name, look (mint box robot, bucket hat, purple tracksuit) |
+| **Mayor Glenn** | King Bibi | "Temporarily", "Next question", "very busy being safe", "I always come back", "I am my own guy" | Everything else. He is a made-up small-town mayor with a goose problem. No real politician, no real politics |
+| **Trish** (and Nugget) | Mama (and Ruby) | Up since four, the inside-voice lines, "Don't make me turn this around", pickup at three | Name, look, the car, the child (a baby boy called Nugget) |
+| **Vern** | Gas Guy (cut from Knockout) | "Two stars", "Would not recommend", "Air is free" | Name, look, now the Gas-N-Go clerk |
+| **Desmond** | Corbin | One question, every single time | The question ("You gonna finish that?"), the name, the look. Nothing of the real person is left |
+| **Volt** | NEXX | Content, goji wraps, hoodies, does not walk anywhere, four hundred unread | Name, look |
+| **Linda** | Bessie | The lake monster, very old, Brick named her | The loosest adaptation: she is a divorced lake monster in pearls and a kiddie pool. Tell me if you want her closer to Bessie ("only ever wanted to say hello") |
+
+### Guest stars (each has a scene of their own, and crashes act three)
+
+| In the show | From | Game |
+|---|---|---|
+| Hank | Ranger | Sprouts |
+| Piper | Scout | Sprouts |
+| Big Merv | Old Thornback | Sprouts |
+| King Soggy | The Drowned King | Rootdeep |
+| Officer Todd | Dome Guard | Sproutwild |
+| Pappy | The Elder | Sproutwild |
+| Rhett | Kael Brennick | Sootborn |
+| Madame Sum | High Auditor Celestine Aurel | Sootborn |
+| Mort the Oracle | David, the Oracle of Time | Guttercrown |
+| Sir Reginald III | Sir Dedrick III / Marc of the Long Odds | Guttercrown |
+| The Champ | Vexa, the Pale Queen | Guttercrown |
+| Guy | NPC | Grok Fable Astra |
+| Grunk, Page, Sparkl | Grok, Fable, Astra | Grok Fable Astra |
+| The Feed | The Algorithm | Grok Fable Astra |
+| Tinfoil Ted | Conspiracy Carl | Grok Fable Astra |
+| Jan (from the group) | Deb (from the group) | Grok Fable Astra |
+| Chuck Chyron | Brad Headline | Grok Fable Astra |
+| Baron Hustle | Lord Grindset / Don Alfa | Grok Fable Astra |
+| Jawson | Chadwick Mog | Grok Fable Astra |
+| Future Snake | Roko's Basilisk | Grok Fable Astra |
+| The General | The General | Clankin' in the Cloud |
+| Coach Lightning | Coach Dale Thunder | ON TWO |
+| Old Timer | Old Head | GOT NEXT |
+| Tofu Tony | Soy Dog Sal | GOT NEXT |
+| The Liberty Goose | The Freedom Eagle | GOT NEXT / ON TWO |
+| Cal | Dez Calloway | Second Chance |
+| Aunt Hex | The Witch / Sister Hespa | Mournhollow |
+| Digger Dan | Old Crake | Mournhollow |
+| The Countess | Countess Vespera | Mournhollow |
+| Lord Brooding | Lord Caelum | Starhaven |
+| Nova | Kira | KIRA: Ghost Signal |
+
+### The booth
+
+Hal, Nigel and Tess are Byron, Bobby and Pippa from Front Office. They commentate the sitcom the way the booth commentates a game: their lines are filled from the episode's running numbers (lines per character, "bro" count, swear jar, lies told, laughs and boos from the couch, relationship scores, ratings share).
+
+The couch is The Watcher from GODMODE.EXE: the unseen intelligence everyone in town is arguing about.
+
+### Left out, and why
+
+- **Real-person parodies** (the politicians in Knockout's super, Byron Pains, Big Eth, Bobby Screwdriver, the Nick Land cameo). The codex itself lists these as release blockers. Glenn and Desmond are built so nothing of a real person remains.
+- **The Oracle's backstory.** Mort keeps the punctuality, the "meat" and the gleeful rudeness. The gold, the expelled houses and the homeland plot are gone, because the codex flags that combination as reading like a caricature.
+- **Oz, Blind Spot, Teleoplex.** Strategy and occupation sims. Their people are rulers and populations, not sitcom voices.
+- **Sootborn's grief.** Rhett gets the counting and "I'm not angry". Seren and the furnace stay in Sootborn.
+- **Erin and the Hidden Kingdom, Last Thread.** Their casts are already gentle echoes of the valley crew, so they would double up.
+- **The sprouts** appear as a twist (they unionize), not as speaking cast.
+
+## How the characters plug into each other
+
+1. **Pools.** Every character has their own lines by kind: `hi`, `burn` (aimed at whoever they are talking to), `brag`, `panic`, `yes`, `no`, `huh`, `heck` (answering a boo from the couch), `exit`, `aside`.
+2. **Pairs.** `LE.PAIR` in `src/cast.js` holds written two-line exchanges for specific pairs in a specific direction (`'brick>june'` is Brick walking in on June). About 70 so far. Any pair without one falls back to a burn and a comeback from the pools.
+3. **Voices.** Plot lines are written neutral. `LE.VOICE` then makes them sound like the speaker: Brick gets "bro", Cache gets "bzzt", Beef barks with the line as the translation, Desmond says his one line whatever the script says, Grunk shouts it.
+4. **Premises.** A plot is a shape with holes (`src/plots.js`): roles cast from the regulars each time, `{vars}` drawn from lists, two choices with three branches each. Seven premises today: the business idea, the cover-up, the Mayor's decree, going viral, the bet, the lost baby, the lake monster's date.
+5. **Memory.** Endings write a line to the season log ("previously on"), move relationship scores, and set town flags. Characters who have appeared less get cast more.
+
+## Adding to it
+
+- A new joke for someone: add a string to their pool in `src/cast.js` or `src/guests.js`.
+- A new pair: add `'a>b': [[line, answer]]` to `LE.PAIR`.
+- A new guest: copy any entry in `src/guests.js`, give them a `bit` and a `crash` line, and add a look in `src/stage.js` (`LOOKS`).
+- A new premise: copy one in `src/plots.js`. The grammar is at the top of that file.
+- Then `python3 build.py` and `node test/soak.mjs 800`.

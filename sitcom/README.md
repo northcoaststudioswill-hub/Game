@@ -1,0 +1,34 @@
+# Mistake Bay
+
+A couch party game that generates a sitcom live. There is no set story: each episode is assembled from the cast's own lines, plot shapes with holes in them, the town's memory of earlier episodes and what the couch chooses.
+
+`index.html` is the playable build (one file, no dependencies). After editing anything in `src/`:
+
+```
+python3 build.py
+node test/soak.mjs 800     # generates 800 episodes with random choices and checks every line
+```
+
+## How an episode runs
+
+Cold open, title, act one, a choice, the fallout, a sideline interview, "meanwhile" (the couch picks which guest star to cut to), act two, a second choice, a network note (a twist the couch drops in), act three with the twist and the guest crashing in, a tag, credits with the ratings.
+
+- **Choices** rotate round the names entered on the menu. 1, 2, 3 to pick; 0 lets the algorithm write it; 25 seconds on the clock.
+- **Laugh / Boo** (L / B) any time. They move the ratings, and a boo gets answered by whoever is talking.
+- **The booth** (Hal and Nigel) comments from the episode's numbers, the way Front Office's booth does from a game's.
+- **The script** is typed beside the stage as it is performed, and can be copied at the end.
+- **Seasons** save in the browser: relationships, town flags and "previously on" carry over.
+- **Rating**: TV-MA is uncut. TV-14 bleeps and blanks the swearing. The swear jar counts either way.
+
+## Files
+
+| File | What it holds |
+|---|---|
+| `src/cast.js` | The twelve regulars, their line pools, the pair exchanges, the voice rules |
+| `src/guests.js` | Thirty-three guest stars from the other games, each with a scene; the booth |
+| `src/plots.js` | Premises, cold opens, tags, twists, reviews. The line grammar is at the top |
+| `src/engine.js` | Casting, the episode generator, memory, ratings. No DOM, so it runs in node |
+| `src/stage.js` | Sets and characters, all drawn in code (`LOOKS` restyles anyone) |
+| `src/audio.js` | Synthesized audience, bleep, stings, optional spoken voices |
+| `src/main.js` | The director: performs cues, captions, choices, credits |
+| `docs/BIBLE.md` | Who each character came from, what was kept and changed, what was left out |

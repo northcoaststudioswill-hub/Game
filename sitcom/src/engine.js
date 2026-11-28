@@ -1,0 +1,166 @@
+/* ================================================================
+   MISTAKE BAY - the writers' room. No DOM in here: it runs in node
+   for the soak test and in the page for the show.
+   An episode is a generator of cues. It stops at each 'choice' cue
+   and waits for the couch; everything after is written from that
+   answer and from the season's memory (relationships, flags, log).
+   ================================================================ */
+(function(){
+const LE=globalThis.LE;
+LE.TITLE='MISTAKE BAY';
+LE.BLEEP=/\b(mother)?fuck\w*|\bbullshit\b|\bshit\w*|\basshole\w*|\bass\b|\bbitch\w*|\bdick\w*|\bgoddamn\w*/gi;
+
+function rng(seed){let a=seed>>>0;const next=()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+ const R={next,int:n=>Math.floor(next()*n),chance:p=>next()<p,pick:a=>a[Math.floor(next()*a.length)],
+  shuffle:a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(next()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a},
+  weighted:(items,w)=>{let t=0;const ws=items.map(x=>{const v=Math.max(0,w(x));t+=v;return v});if(t<=0)return R.pick(items);let r=next()*t;for(let i=0;i<items.length;i++){r-=ws[i];if(r<=0)return items[i]}return items[items.length-1]}};
+ return R}
+LE.rng=rng;
+const hash=s=>{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0};
+
+LE.createSeason=function(seed){return{v:1,seed:seed>>>0,ep:0,rel:{},flags:{},log:[],used:{},lastPrem:[],lastGuests:[],apps:{},best:0}};
+const relKey=(a,b)=>a<b?a+'|'+b:b+'|'+a;
+
+LE.startEpisode=function(S,opts){
+ opts=opts||{};S.ep++;
+ const R=rng(hash(S.seed+':'+S.ep)),C=LE.CAST,REG=LE.CAST_IDS,TALK=LE.TALKERS;
+ const E={n:S.ep,title:'',m:{chaos:0,heart:0,filth:0},lines:{},total:0,bro:0,swears:0,lies:0,laughs:0,boos:0,auto:0,script:[],roles:{},vars:{},stage:[],set:null,guest:null,heck:false,heckled:false,choices:[]};
+ const name=id=>C[id]?C[id].name:id;
+
+ /* a pool pick that does not repeat until the pool is used up (remembered across the season) */
+ function fresh(key,arr){if(!arr||!arr.length)return'';let u=S.used[key];if(!u||u.length>=arr.length)u=S.used[key]=[];
+  const left=[];for(let i=0;i<arr.length;i++)if(u.indexOf(i)<0)left.push(i);const i=R.pick(left);u.push(i);return arr[i]}
+ function fill(s,extra){return s.replace(/\{([a-zA-Z_0-9]+)(?:\.([a-z]+))?\}/g,(m,k,f)=>{
+   if(extra&&k in extra)return extra[k];
+   if(k in E.vars){const v=E.vars[k];return typeof v==='string'?v:(f?v[f]:v.n)}
+   if(k in E.roles)return name(E.roles[k]);if(C[k])return name(k);
+   throw new Error('unfilled slot '+m+' in: '+s)})}
+ function who(tok){if(E.roles[tok])return E.roles[tok];if(C[tok])return tok;throw new Error('unknown speaker '+tok)}
+ function pool(id,p,target){const c=C[id],arr=c[p]&&c[p].length?c[p]:c.huh;return fresh(id+'.'+p,arr).replace(/\{T\}/g,target?name(target):'you')}
+ function castRole(spec,taken){let from=(spec.from||REG).filter(x=>taken.indexOf(x)<0);if(!from.length)from=REG.filter(x=>taken.indexOf(x)<0);
+  return R.weighted(from,x=>((spec.like||[]).indexOf(x)>=0?3:1)/(1+(S.apps[x]||0)*.35))}
+
+ function*say(id,text,o){o=o||{};let sfx=null;const m=text.match(/\s\^(\^|o|a)?$/);
+  if(m){sfx=m[1]==='^'?'biglaugh':m[1]==='o'?'gasp':m[1]==='a'?'aww':'laugh';text=text.slice(0,m.index)}
+  text=fill(text);if(o.voice&&LE.VOICE[id]&&text[0]!=='(')text=LE.VOICE[id](text,R);
+  if(E.stage.indexOf(id)<0){E.stage.push(id);yield{t:'enter',who:id,name:name(id)}}
+  const sw=(text.match(LE.BLEEP)||[]).length;E.swears+=sw;E.bro+=(text.match(/\bbro\b/gi)||[]).length;
+  E.lines[id]=(E.lines[id]||0)+1;E.total++;if(sw)E.m.filth+=.25;
+  const clean=text.replace(LE.BLEEP,'[BLEEP]');
+  E.script.push({k:'line',who:name(id).toUpperCase(),paren:o.paren||'',text});
+  yield{t:'line',who:id,name:name(id),text,clean,paren:o.paren||'',sfx,swears:sw,col:C[id].col};
+  if(E.heck&&!E.heckled&&!C[id].silent){E.heck=false;E.heckled=true;const h=pool(id,'heck');
+   E.lines[id]++;E.total++;E.script.push({k:'line',who:name(id).toUpperCase(),paren:'to the couch',text:h});
+   yield{t:'line',who:id,name:name(id),text:h,clean:h.replace(LE.BLEEP,'[BLEEP]'),paren:'to the couch',sfx:'laugh',swears:0,col:C[id].col,aside:true}}}
+ function*action(text){let sfx=null;const m=text.match(/\s\^(\^|o|a)?$/);if(m){sfx=m[1]==='^'?'biglaugh':m[1]==='o'?'gasp':m[1]==='a'?'aww':'laugh';text=text.slice(0,m.index)}text=fill(text);E.script.push({k:'action',text});yield{t:'action',text,sfx}}
+ function*pair(a,b){const ex=LE.PAIR[a+'>'+b];
+  if(ex&&!C[a].guest){const p=fresh('pair.'+a+'>'+b,ex);yield*say(a,p[0]);yield*say(b,p[1]+' ^')}
+  else{yield*say(a,C[a].guest?pool(a,'hi'):pool(a,'burn',b));yield*say(b,(C[a].guest?pool(b,'burn',a):pool(b,'huh'))+' ^')}}
+ function*run(list,o){o=o||{};for(const raw of list){
+   const c=raw[0];
+   if(c==='*'){yield*action(raw.slice(1));continue}
+   if(c==='+'){const id=who(raw.slice(1));if(E.stage.indexOf(id)<0){E.stage.push(id);E.script.push({k:'action',text:name(id).toUpperCase()+' enters.'});yield{t:'enter',who:id,name:name(id)}}continue}
+   if(c==='-'){const id=who(raw.slice(1)),i=E.stage.indexOf(id);if(i>=0){E.stage.splice(i,1);E.script.push({k:'action',text:name(id).toUpperCase()+' exits.'});yield{t:'exit',who:id,name:name(id)}}continue}
+   if(c==='?'){const p=raw.slice(1).split(' ');if(p[0]==='pair')yield*pair(who(p[1]),who(p[2]));else{const id=who(p[1]);yield*say(id,pool(id,p[2],p[3]?who(p[3]):null)+(p[2]==='burn'||p[2]==='aside'||p[2]==='brag'?' ^':''))}continue}
+   if(c==='#'){const t=fill(raw.slice(1).trim());S.log.push({ep:S.ep,t});if(S.log.length>12)S.log.shift();continue}
+   if(c==='='){const p=raw.slice(1).split(' ');S.flags[p[0]]=+p[1];continue}
+   if(c==='~'){const p=raw.slice(1).split(' '),k=relKey(who(p[0]),who(p[1]));S.rel[k]=Math.max(-5,Math.min(5,(S.rel[k]||0)+(+p[2])));continue}
+   if(c==='%'){const p=raw.slice(1).split(' ');E.m[p[0]]+=+p[1];continue}
+   const m=raw.match(/^([a-z0-9_]+)(?:\(([^)]*)\))?:\s*([\s\S]*)$/);if(!m)throw new Error('bad line: '+raw);
+   const id=who(m[1]),written=(o.inVoice||[]).indexOf(m[1])>=0||(o.fixed||[]).indexOf(id)>=0&&m[1]===id;
+   yield*say(id,m[3],{paren:m[2],voice:!written})}}
+ function*scene(def,o){o=o||{};
+  if(def.set){const set=Array.isArray(def.set)?R.pick(def.set):def.set;E.set=set;E.heckled=false;
+   E.stage=[];for(const r of def.on||[]){const id=who(r);if(E.stage.indexOf(id)<0)E.stage.push(id)}
+   E.script.push({k:'slug',text:'INT. '+LE.SETS[set]});yield{t:'slug',set,name:LE.SETS[set],on:E.stage.slice(),flags:Object.assign({},S.flags)}}
+  yield*run(def.do,o)}
+ function*choose(kind,q,options,whoId){const got=yield{t:'choice',kind,q,who:whoId||null,options:options.map(x=>({k:x.k,t:x.t,sub:x.sub||''}))};
+  let o=options.find(x=>x.k===got),auto=false;if(!o){o=R.pick(options);auto=true;E.auto++}
+  if(o.m)for(const k in o.m)E.m[k]+=o.m[k];if(o.lie)E.lies++;
+  E.choices.push({q,t:o.t,auto});E.script.push({k:'note',text:"WRITERS' ROOM: "+o.t+(auto?' (the algorithm picked)':'')});
+  yield{t:'picked',kind,text:o.t,auto};return{o,auto}}
+ const share=()=>Math.max(1,Math.min(40,Math.round((7+E.laughs*.5-E.boos*.3+(E.m.chaos+E.m.heart+E.m.filth)*.7+(S.ep%5))*10)/10));
+ function*booth(pairs,extra){const p=R.pick(pairs),B=LE.BOOTH;const st=Object.assign({ep:S.ep,fines:E.swears*250,laughs:E.laughs,boos:E.boos,share:share(),lies:E.lies,chaos:Math.round(E.m.chaos),heart:Math.round(E.m.heart),bro:E.bro,lines:E.total,swears:E.swears,lead:name(E.roles.lead)},extra||{});
+  const f=s=>s.replace(/\{(\w+)\}/g,(m,k)=>k in st?st[k]:m);
+  E.script.push({k:'booth',text:'HAL (V.O.): '+f(p[0])});E.script.push({k:'booth',text:'NIGEL (V.O.): '+f(p[1])});
+  yield{t:'booth',lines:[{name:B.a.name,col:B.a.col,text:f(p[0]),v:B.a},{name:B.b.name,col:B.b.col,text:f(p[1]),v:B.b}]}}
+ function sceneBooth(){const B=LE.BOOTH.scene,ok=[],ids=Object.keys(E.lines).sort((a,b)=>E.lines[b]-E.lines[a]);
+  const A=[E.roles.lead,E.roles.foil,E.roles.mark];let best=null;for(const k in S.rel)if(S.rel[k]&&(!best||Math.abs(S.rel[k])>Math.abs(S.rel[best])))best=k;
+  const ex={top:name(ids[0]),topn:E.lines[ids[0]]};const q=A.slice().sort((a,b)=>(E.lines[a]||0)-(E.lines[b]||0))[0];ex.quiet=name(q);ex.quietn=E.lines[q]||0;
+  ok.push(B[0],B[5],B[10]);if(E.bro>1)ok.push(B[1]);if(E.swears>0)ok.push(B[2]);if(E.laughs+E.boos>0)ok.push(B[3]);if(E.lies>0)ok.push(B[4]);
+  if(best){const p=best.split('|');ex.a=name(p[0]);ex.b=name(p[1]);ex.rel=Math.abs(S.rel[best]);ok.push(S.rel[best]<0?B[6]:B[7])}
+  if(E.m.chaos>=3)ok.push(B[8]);if(E.m.heart>=3)ok.push(B[9]);return{ok,ex}}
+
+ function*episode(){
+  /* ----- casting ----- */
+  let prem=opts.premise?LE.PREMISES.find(p=>p.id===opts.premise):R.weighted(LE.PREMISES,p=>S.lastPrem.indexOf(p.id)>=0?(S.lastPrem.length>=LE.PREMISES.length-1?.2:0):1);
+  S.lastPrem.push(prem.id);if(S.lastPrem.length>4)S.lastPrem.shift();
+  const taken=(prem.fixed||[]).slice();
+  for(const r of['lead','foil','mark']){E.roles[r]=castRole(prem.roles[r],taken);taken.push(E.roles[r])}
+  const gpool=LE.GUEST_IDS.filter(g=>S.lastGuests.indexOf(g)<0);
+  E.roles.wild=R.chance(.7)?R.pick(gpool):R.pick(REG.filter(x=>taken.indexOf(x)<0));
+  for(const k in prem.vars)E.vars[k]=R.pick(prem.vars[k]);
+  E.title=fill(R.pick(prem.title));E.prem=prem.id;
+  const acast=taken.slice();for(const id of acast)S.apps[id]=(S.apps[id]||0)+1;
+  const o={fixed:prem.fixed||[]};
+
+  yield{t:'card',kind:'open',title:LE.TITLE,sub:'EPISODE '+S.ep,ep:S.ep};
+  yield*booth(LE.BOOTH.open);
+  if(S.log.length&&R.chance(.75)){const l=S.log[S.log.length-1];E.script.push({k:'note',text:'PREVIOUSLY: '+l.t});yield{t:'card',kind:'prev',title:'PREVIOUSLY ON '+LE.TITLE,sub:l.t}}
+  /* ----- cold open ----- */
+  {const two=R.shuffle(TALK).slice(0,2);E.roles.x=two[0];E.roles.y=two[1];const cd=fresh('cold',LE.COLD);yield*scene({set:cd.set,on:['x','y'],do:cd.do},o)}
+  E.script.push({k:'title',text:'"'+E.title+'"'});
+  yield{t:'card',kind:'title',title:E.title,sub:'starring '+acast.map(name).join(', ')};
+  /* ----- act one ----- */
+  yield*scene(prem.s1,o);
+  const c1=prem.c1,r1=yield*choose('plot',fill(c1.q),c1.o.map(x=>Object.assign({},x,{t:fill(x.t)})),who(c1.who));
+  yield*booth(r1.auto?LE.BOOTH.choice.auto:LE.BOOTH.choice[topOf(r1.o.m)]);
+  yield*scene(prem.s2[r1.o.k],o);
+  {const T=LE.REPORTER,L=E.roles.lead,qa=R.pick(T.q).replace(/\{who\}/g,name(L)),ans=pool(L,r1.o.lie?'panic':'brag');
+   E.script.push({k:'booth',text:'TESS (SIDELINE): '+qa});E.script.push({k:'booth',text:name(L).toUpperCase()+': '+ans});
+   yield{t:'booth',kind:'reporter',lines:[{name:T.name,col:T.col,text:qa,v:T},{name:name(L),col:C[L].col,text:ans,v:C[L],id:L}]}}
+  /* ----- meanwhile: the couch picks the guest ----- */
+  yield{t:'card',kind:'act',title:'MEANWHILE',sub:'somewhere else in '+LE.TITLE};
+  const three=R.shuffle(gpool.filter(g=>g!==E.roles.wild)).slice(0,3);
+  const rg=yield*choose('cut','Cut to:',three.map(g=>({k:g,t:C[g].name+', at '+LE.SETS[C[g].bit.set],sub:C[g].tag+' (from '+C[g].world+')'})));
+  const gid=rg.o.k,G=C[gid];E.guest=gid;S.lastGuests.push(gid);if(S.lastGuests.length>9)S.lastGuests.shift();
+  E.roles.g=gid;const pals=TALK.filter(x=>acast.indexOf(x)<0);E.roles.pal=R.pick(pals.length?pals:TALK);S.apps[E.roles.pal]=(S.apps[E.roles.pal]||0)+1;
+  yield{t:'card',kind:'guest',title:'SPECIAL GUEST STAR',sub:G.name+' · '+G.tag};
+  yield*scene({set:G.bit.set,on:['pal','g'],do:G.bit.do},{inVoice:['g']});
+  {const sb=sceneBooth();yield*booth(sb.ok,sb.ex)}
+  /* ----- act two ----- */
+  yield{t:'card',kind:'act',title:'ACT TWO',sub:E.title};
+  yield*scene({set:E.set==='living'?'gutter':'living',on:['lead','foil'],do:["?pair foil lead","lead: Whatever happens next, I want you to know: this was partly your fault. ^"]},o);
+  const c2=prem.c2,r2=yield*choose('plot',fill(c2.q),c2.o.map(x=>Object.assign({},x,{t:fill(x.t)})),who(c2.who));
+  yield*booth(r2.auto?LE.BOOTH.choice.auto:LE.BOOTH.choice[topOf(r2.o.m)]);
+  const tw=R.shuffle(LE.TWISTS).slice(0,3);
+  const rt=yield*choose('note','A note from the network:',tw.map(x=>({k:x.k,t:x.t,m:x.m})));
+  const twist=LE.TWISTS.find(x=>x.k===rt.o.k);
+  /* ----- act three: the ending, with the twist and the guest crashing in ----- */
+  const s3=prem.s3[r2.o.k],body=s3.do.filter(l=>'#=~%'.indexOf(l[0])<0),fx=s3.do.filter(l=>'#=~%'.indexOf(l[0])>=0);
+  const i1=Math.max(2,Math.floor(body.length*.4)),i2=Math.max(i1,Math.floor(body.length*.75));
+  const crash=['+g',G.crash].concat(G.silent?[]:['?riff lead huh']).concat(['?riff g exit','-g']);
+  const merged=body.slice(0,i1).concat(twist.do,body.slice(i1,i2),crash,body.slice(i2),fx);
+  yield*scene({set:s3.set,on:s3.on,do:merged},{fixed:o.fixed,inVoice:['g']});
+  /* ----- tag ----- */
+  yield{t:'card',kind:'act',title:'LATER',sub:''};
+  {const tg=fresh('tag',LE.TAGS);yield*scene({set:tg.set,on:tg.do.some(l=>/^foil/.test(l))?['lead','foil']:['lead','mark'],do:tg.do},o)}
+  yield*booth(LE.BOOTH.close);
+  /* ----- credits ----- */
+  const sh=share(),top=Object.keys(E.m).sort((a,b)=>E.m[b]-E.m[a])[0],kind=E.m[top]<2?'flat':top;
+  const ids=Object.keys(E.lines).sort((a,b)=>E.lines[b]-E.lines[a]);
+  const two=R.shuffle(REG).slice(0,2),teaser=R.pick(LE.TEASERS).replace('{a}',name(two[0])).replace('{b}',name(two[1])).replace('{world}',C[R.pick(LE.GUEST_IDS)].world);
+  S.best=Math.max(S.best||0,sh);
+  E.script.push({k:'note',text:'END OF EPISODE '+S.ep});
+  yield{t:'credits',ep:S.ep,title:E.title,share:sh,best:S.best,fines:E.swears*250,swears:E.swears,laughs:E.laughs,boos:E.boos,lines:E.total,review:R.pick(LE.REVIEWS[kind]),
+   awards:[['MOST LINES',name(ids[0])+' ('+E.lines[ids[0]]+')'],['SPECIAL GUEST',G.name+', from '+G.world],['LIES TOLD',String(E.lies)],['WRITTEN BY',E.auto?'the couch, with '+E.auto+' from the algorithm':'the couch']],
+   choices:E.choices.slice(),teaser,log:S.log.length?S.log[S.log.length-1].t:''};
+ }
+ const topOf=m=>{let b='chaos',v=-1;for(const k in m||{})if(m[k]>v){v=m[k];b=k}return b};
+ const it=episode();
+ E.next=ans=>{const r=it.next(ans);return r.done?null:r.value};
+ E.heckle=()=>{E.heck=true};
+ E.audience=k=>{if(k==='laugh')E.laughs++;else{E.boos++;E.heck=true}};
+ E.scriptText=()=>[LE.TITLE+' - EPISODE '+S.ep,''].concat(E.script.map(s=>s.k==='slug'?'\n'+s.text+'\n':s.k==='line'?'        '+s.who+(s.paren?' ('+s.paren+')':'')+'\n    '+s.text+'\n':s.k==='action'?s.text+'\n':s.k==='title'?'\n        '+s.text+'\n':'['+s.text+']\n')).join('\n');
+ return E};
+})();

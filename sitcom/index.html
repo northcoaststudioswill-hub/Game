@@ -1,0 +1,1882 @@
+<title>Mistake Bay</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=DM+Sans:wght@400;500;700&display=swap">
+<style>
+/* Layout: a TV in a dark room. The stage is the screen; the live script page sits beside it (below it on a phone). One look, on purpose: it is a broadcast. */
+:root{color-scheme:dark;--room:#140e1e;--panel:#211830;--line:#3a2c50;--ink:#f6efe2;--dim:#a99cc0;--hot:#ff4f8b;--gold:#ffc83d;--teal:#3fd0c0;--page:#f3ead6;--pageink:#2a2233;
+ --disp:'Bungee','Impact','Arial Black',sans-serif;--body:'DM Sans',system-ui,sans-serif;--mono:'Courier Prime','Courier New',monospace}
+html,body{height:100%}
+body{background:var(--room);color:var(--ink);font-family:var(--body);font-size:15px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:12px;box-sizing:border-box;overflow-x:hidden}
+*{box-sizing:border-box}
+button{font:inherit;color:inherit;cursor:pointer;border:2px solid var(--line);background:var(--panel);border-radius:8px;padding:.55em .9em}
+button:hover{border-color:var(--gold)}button:focus-visible,input:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.big{font-family:var(--disp);font-size:1.05rem;background:var(--hot);border-color:var(--hot);color:#1b0a14;padding:.7em 1.2em}
+.big.alt{background:transparent;color:var(--ink);border-color:var(--line)}
+h1{font-family:var(--disp);font-size:clamp(2.6rem,11vw,6rem);line-height:.9;margin:0;color:var(--gold);text-shadow:.06em .06em 0 var(--hot);text-wrap:balance}
+/* menu */
+#menu{max-width:860px;margin:0 auto;display:flex;flex-direction:column;gap:22px;padding-block:3vh}
+.kicker{font-family:var(--disp);font-size:.8rem;letter-spacing:.14em;color:var(--teal)}
+.lede{font-size:1.1rem;max-width:56ch;color:var(--ink);margin:0}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.set{display:grid;gap:14px;background:var(--panel);border:2px solid var(--line);border-radius:12px;padding:16px}
+.set label{display:grid;gap:6px;font-weight:700}.set small{color:var(--dim);font-weight:400}
+input[type=text]{font:inherit;color:var(--ink);background:var(--room);border:2px solid var(--line);border-radius:8px;padding:.6em .7em;width:100%}
+.seg{display:flex;flex-wrap:wrap;gap:6px}.seg button.on{background:var(--gold);border-color:var(--gold);color:#221606;font-weight:700}
+.how{color:var(--dim);margin:0;max-width:65ch}
+/* show */
+#show{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;max-width:1500px;margin:0 auto}
+@media (min-width:900px) and (min-aspect-ratio:5/4){#show{grid-template-columns:minmax(0,2.3fr) minmax(260px,1fr);grid-template-rows:auto auto 1fr;height:calc(100vh - 24px)}#script{grid-row:1 / span 3;grid-column:2;max-height:none!important}}
+@media (max-width:899px),(max-aspect-ratio:5/4){#choice{position:fixed!important;z-index:5;padding:max(14px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(14px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}}
+#stageWrap{position:relative;aspect-ratio:16/9;max-width:100%;background:#000;border:3px solid var(--line);border-radius:10px;overflow:hidden;align-self:start}
+#stage{width:100%;height:100%;display:block}
+#cap{position:absolute;left:0;right:0;bottom:0;padding:10px 14px 12px;background:linear-gradient(transparent,rgba(10,6,18,.92) 35%);display:flex;flex-direction:column;gap:4px;align-items:flex-start}
+#capName{font-family:var(--disp);font-size:clamp(.65rem,1.5vw,.95rem);color:#1b1424;padding:.15em .6em;border-radius:4px}
+#capText{font-size:clamp(.95rem,2.4vw,1.55rem);font-weight:700;line-height:1.2;text-shadow:0 2px 0 #000}
+#cap.act #capText{font-style:italic;font-weight:500;color:var(--dim)}
+#booth{position:absolute;top:10px;left:10px;right:10px;background:rgba(20,14,30,.94);border:2px solid var(--gold);border-radius:8px;padding:8px 12px;display:grid;gap:2px;max-width:640px}
+#booth.rep{border-color:var(--teal)}#boothTag{font-family:var(--disp);font-size:.62rem;letter-spacing:.14em;color:var(--gold)}#booth.rep #boothTag{color:var(--teal)}
+#boothName{font-family:var(--disp);font-size:.8rem}#boothText{font-size:clamp(.9rem,2vw,1.2rem);font-weight:500}
+.card{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:20px;background:var(--room)}
+.card #cardTitle{font-family:var(--disp);font-size:clamp(1.5rem,6vw,3.6rem);line-height:1;color:var(--gold);text-shadow:.06em .06em 0 var(--hot);text-wrap:balance}
+.card #cardSub{font-size:clamp(.9rem,2.2vw,1.3rem);color:var(--ink);max-width:40ch}
+.card.act{background:rgba(20,14,30,.9)}.card.act #cardTitle,.card.guest #cardTitle{color:var(--teal);text-shadow:none;font-size:clamp(1.2rem,4vw,2.4rem)}.card.prev #cardTitle{font-size:clamp(1rem,3vw,1.6rem);color:var(--dim);text-shadow:none}
+#choice{position:absolute;inset:0;background:rgba(14,9,22,.95);padding:12px 14px;display:flex;flex-direction:column;gap:8px;overflow:auto}
+#chKind{font-family:var(--disp);color:var(--hot);font-size:clamp(.8rem,2vw,1.1rem);letter-spacing:.08em}#chWho{color:var(--gold);font-weight:700}
+#chQ{font-size:clamp(1rem,2.6vw,1.6rem);font-weight:700;text-wrap:balance}
+#chBar{height:6px;background:var(--line);border-radius:3px;overflow:hidden}#chTime{height:100%;background:var(--gold);width:100%;transition:width .25s linear}
+#chOpts{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))}
+.opt{display:flex;gap:10px;align-items:flex-start;text-align:left;padding:.6em .7em;min-width:0}.opt em{font-family:var(--disp);font-style:normal;color:var(--gold)}.opt span{display:grid;gap:2px;min-width:0}.opt small{color:var(--dim)}.opt.dice{border-style:dashed;color:var(--dim)}
+#bar{display:flex;flex-wrap:wrap;gap:8px;align-self:start}#bar .aud{font-family:var(--disp);font-size:.85rem}#btnLaugh{background:var(--gold);border-color:var(--gold);color:#221606}#btnBoo{background:var(--hot);border-color:var(--hot);color:#1b0a14}#bar .sp{flex:1}
+#script{background:var(--page);color:var(--pageink);font-family:var(--mono);font-size:.92rem;line-height:1.3;border-radius:8px;padding:16px 14px 60px;overflow-y:auto;max-height:38vh;min-width:0}
+.ln{margin:0 0 .7em;opacity:.62;overflow-wrap:anywhere}.ln.now{opacity:1;background:rgba(255,200,61,.35);box-shadow:0 0 0 4px rgba(255,200,61,.35)}
+.ln.slug{font-weight:700;text-transform:uppercase;margin-top:1.2em}.ln.dl{padding-left:12%;padding-right:8%}.ln.dl b{display:block;padding-left:22%;filter:brightness(.55) saturate(1.4)}.ln.dl i{display:block;padding-left:14%}
+.ln.vo{font-style:italic;padding-left:4%}.ln.vo b{display:block;font-style:normal}.ln.note{font-weight:700;text-align:center;text-transform:uppercase;border-block:1px dashed var(--pageink);padding:.3em 0}
+/* credits */
+#credits,#castPage{max-width:860px;margin:0 auto;display:flex;flex-direction:column;gap:16px;padding-block:3vh}
+#crTitle{font-family:var(--disp);font-size:clamp(1.4rem,5vw,2.6rem);color:var(--gold);line-height:1;text-wrap:balance}
+.share{display:flex;align-items:baseline;gap:12px}#crShare{font-family:var(--disp);font-size:clamp(3rem,14vw,6rem);color:var(--hot);line-height:.9;font-variant-numeric:tabular-nums}
+#crReview{font-style:italic;font-size:1.1rem;margin:0}
+#crStats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:0}#crStats div{border-top:2px solid var(--line);padding-top:6px}#crStats dt{font-size:.7rem;letter-spacing:.1em;color:var(--dim)}#crStats dd{margin:0;font-weight:700}
+#crChoices{margin:0;padding-left:1.2em;color:var(--dim)}#crTease{color:var(--teal);font-weight:700;margin:0}
+#copyBox{width:100%;height:160px;font-family:var(--mono);background:var(--page);color:var(--pageink);border-radius:8px}
+#castGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:10px}
+.cc{display:flex;gap:10px;align-items:center;background:var(--panel);border-radius:10px;padding:8px;min-width:0}.cc canvas{border-radius:8px;flex:none;width:72px;height:72px}.cc div{display:grid;gap:2px;min-width:0}.cc small{color:var(--dim);font-size:.72rem}.cc i{color:var(--teal);font-size:.72rem}
+@media (prefers-reduced-motion:reduce){#chTime{transition:none}}
+</style>
+
+<section id="menu">
+ <div class="kicker">NORTH COAST STUDIOS PRESENTS</div>
+ <h1>MISTAKE BAY</h1>
+ <p class="lede">A sitcom nobody wrote. Every episode is generated live from the cast, the town's memory and whatever the couch decides.</p>
+ <div class="row"><button class="big" id="btnNew">New season</button><button class="big alt" id="btnContinue" hidden>Continue</button><button class="big alt" id="btnCast">Meet the cast</button></div>
+ <div class="set">
+  <label for="players">Who's on the couch?<small>Names, separated by commas. Each choice goes to the next person. Leave blank to decide together.</small><input type="text" id="players" placeholder="Sam, Jo, Alex" autocomplete="off"></label>
+  <label>Rating<div class="seg"><button data-rating="ma" id="rMa">TV-MA: uncut</button><button data-rating="14" id="r14">TV-14: bleeped</button></div></label>
+  <label>Voices<div class="seg"><button data-voice="blip" id="vBlip">Blips</button><button data-voice="speech" id="vSpeech">Spoken (browser voices)</button><button data-voice="off" id="vOff">Silent</button></div></label>
+ </div>
+ <p class="how">During the show: tap the screen or press Space to move a line along. Hit Laugh or Boo any time (L and B on a keyboard). Boo, and whoever is talking answers you. Choices use 1, 2, 3, or 0 to let the algorithm write it.</p>
+</section>
+
+<section id="show" hidden>
+ <div id="stageWrap">
+  <canvas id="stage" aria-label="The stage"></canvas>
+  <div id="cap" hidden><span id="capName"></span><span id="capText"></span></div>
+  <div id="booth" hidden><span id="boothTag">THE BOOTH</span><span id="boothName"></span><span id="boothText"></span></div>
+  <div id="card" class="card" hidden><div id="cardTitle"></div><div id="cardSub"></div></div>
+  <div id="choice" hidden><div class="row"><span id="chKind"></span><span id="chWho"></span></div><div id="chBar"><div id="chTime"></div></div><div id="chQ"></div><div id="chOpts"></div></div>
+ </div>
+ <div id="script" aria-live="off"></div>
+ <div id="bar"><button class="aud" id="btnLaugh">Laugh</button><button class="aud" id="btnBoo">Boo</button><span class="sp"></span><button id="btnPause">Pause</button><button id="btnSpeed">Speed 1x</button><button id="btnSound">Sound on</button><button id="btnQuit">Menu</button></div>
+</section>
+
+<section id="credits" hidden>
+ <div class="kicker" id="crEp"></div>
+ <div id="crTitle"></div>
+ <div class="share"><span id="crShare"></span><span>ratings share</span></div>
+ <p id="crReview"></p>
+ <dl id="crStats"></dl>
+ <div><div class="kicker">WHAT THE COUCH WROTE</div><ol id="crChoices"></ol></div>
+ <p id="crTease"></p>
+ <div class="row"><button class="big" id="btnNext">Next episode</button><button class="big alt" id="btnCopy">Copy the script</button><button class="big alt" id="btnMenu">Menu</button></div>
+ <textarea id="copyBox" hidden readonly></textarea>
+</section>
+
+<section id="castPage" hidden>
+ <div class="row"><button id="btnCastBack">Back</button><div class="kicker">THE CAST OF MISTAKE BAY</div></div>
+ <div id="castGrid"></div>
+</section>
+
+<script>
+/* ================================================================
+   MISTAKE BAY - the cast.
+   Every character here is a renamed, redrawn version of a house
+   character (see docs/BIBLE.md for who came from where). Names and
+   looks are new. The voices are the ones from the games.
+   Pools: hi, burn ({T} = target), brag, panic, yes, no, huh, heck
+   (answering a boo from the couch), exit, aside.
+   ================================================================ */
+(function(){
+const LE=globalThis.LE=globalThis.LE||{};
+
+LE.CAST={
+zeke:{name:'Zeke',tag:'THE APP GUY. SHIPS IT BROKEN.',col:'#e0a820',pitch:1.1,rate:1.05,
+ want:'one app that works, and June',
+ hi:["Hey. Quick thing, then I'm back to work.","I'm here. I pushed to main from the car.","Mazel tov, everybody. I fixed nothing."],
+ burn:["{T}, you're a known issue.","I'd explain it to you, {T}, but I don't have a whiteboard that big.","{T}, you are the reason I have a staging environment.","Closing {T} as 'won't fix'.","{T}. Buddy. You're a merge conflict with legs.","I've seen cleaner code in a gas station bathroom, {T}."],
+ brag:["I built an app in a weekend. It crashed in a weekday.","Works on my machine. My machine is also on fire.","I have nine users. Six are me.","That was a feature, not a bug."],
+ panic:["Roll it back. ROLL IT BACK.","Who approved this? Was it me? Shit. It was me.","This is fine. This is a hotfix situation.","Control Z. Control Z. Why is life not Control Z."],
+ yes:["Ship it.","Merged.","Fine. But I'm writing a ticket about it."],
+ no:["That's a hard no. That's a 404.","Not in this sprint.","I'm going to pretend I didn't read that."],
+ huh:["Sorry, what's the acceptance criteria here?","Is that a bug or is that just you?","I need that as a bulleted list.","...Works on my machine."],
+ heck:["Tough crowd. Patch notes: you suck.","Hey, the couch is filing bug reports.","Boo me again, I'll put ads in this show."],
+ exit:["I have to go. Production is down. Emotionally.","Back to work. And by work I mean a nap.","Shipped it. Leaving."],
+ aside:["I catalog every regret in this town. Twice.","If Brick asks, I was absolutely working.","I could automate all of you."]},
+
+june:{name:'June',tag:'GROWS IT. COOKS IT. ENDS IT.',col:'#e86a5a',pitch:1.35,rate:1,
+ want:'a calm day, a full stand, and a wedding with no robots',
+ hi:["Hi, everybody. Nobody touch my seeds.","Good morning. A slow day is still a good day.","Hi. I can smell the van from here."],
+ burn:["Oh, {T}. Sweetheart. Go water yourself.","{T}, I say this with love. Shut the hell up.","Bless your heart, {T}. And only your heart.","{T}, I have compost with more going on.","I grow vegetables smarter than you, {T}. One of them votes.","{T}, you're a slow day, and not the good kind."],
+ brag:["My zucchini won county. Twice. It has an agent.","I fed this whole town through the Dome. You're welcome.","I've never changed my mind. Not once. Ask anyone I buried.","Everything I plant comes up. Everything."],
+ panic:["June is NOT having it.","Okay. Okay. I'm going to count to ten, and then someone's going in the compost.","Nope. No. Absolutely the hell not.","I am calm. This is my calm face. Look how calm."],
+ yes:["Fine. Nice and steady.","Okay. But I'm supervising.","Yes. Because I never change my mind."],
+ no:["No. And the answer was no before you were born.","No, because I never change my mind.","Absolutely not, sweetie."],
+ huh:["I'm sorry, the what?","Say that again, but slower, and to my face.","Did the van tell you that?","I don't have time to be surprised."],
+ heck:["Boo me again and you eat last.","The couch can go water itself.","I heard that. I hear everything. I have a garden."],
+ exit:["I have a stand to run. Don't burn anything down.","I'm going back to my plants. They listen.","Back soon. Don't let Brick touch my seeds."],
+ aside:["The beds grow better when someone sings. So I sing. Mostly threats.","A fed town is a calm town. That's the other half of the job.","Beef has a route. Always trust the route."]},
+
+brick:{name:'Brick',tag:'DRAIN DADDIES. ALL GAS, BRO.',col:'#20a0a8',pitch:.8,rate:1.1,
+ want:"Brick's Wet World: a lazy river, a van, and respect",
+ hi:["Bro. BRO. Everybody act natural.","Dap me up. All of you. Form a line.","The boss is here. I supervise."],
+ burn:["{T}, you're such a Z. Love you, bro. Still a Z.","I've seen better people in a clogged drain, {T}.","{T}, bro, your whole vibe is a slow leak.","Read my reviews, {T}. Then read yours. Oh wait.","{T}, I've pulled smarter things out of a toilet. This week.","Respectfully, {T}, eat my whole ass, bro."],
+ brag:["I've got a guy. The guy is me.","Read my reviews, bro. Five stars. I wrote four of them.","Built different. Plumbed different.","Drain Daddies. We go deep. It's on the van, bro."],
+ panic:["That's reportable, bro.","I'm fine. I'm great. I'm sweating through my coveralls.","Bro. Bro. Bro. Bro. Bro.","Double or nothing I'm not here right now."],
+ yes:["All gas, bro.","See one, send one.","I'm in. I had money on me being in."],
+ no:["The answer is no, bro. Signed, the management.","Nah. I supervise.","I said I'd THINK about it. Stop Z-lighting me."],
+ huh:["Bro, what?","Say less. No, actually, say way more.","Did you just... nah. Nah.","I let you say that. Strategy."],
+ heck:["Boo? I had money on that, bro.","Couch is hating. Classic couch.","Tell everyone it was funny, bro."],
+ exit:["Bro, I gotta go. The van's running. Or it's on fire.","I'm out. Somebody owes me a cold one.","Lunch break. All day."],
+ aside:["You know what this town needs? A lazy river.","Hydro jet solves most problems. The rest are personal.","I'm not a side character, bro. I'm between protagonists."]},
+
+gary:{name:'Gary',tag:'DRIVES THE VAN. THAT IS HIS WHOLE PART.',col:'#b08850',pitch:.7,rate:.9,
+ want:'to be left alone in the van',
+ hi:["Yep.","Hey.","Van's outside."],
+ burn:["Nope. Not you, {T}.","{T}. No.","I'd say something, {T}, but then I'd have said something."],
+ brag:["I drive the van.","Parked it in one try. Once.","Got a cooler."],
+ panic:["Huh.","Well. That's a thing.","I'm gonna go sit in the van."],
+ yes:["Yep.","I'm in. I drive the van.","Sure."],
+ no:["Nope.","Not my part.","Pass."],
+ huh:["Huh.","...","Okay."],
+ heck:["Fair.","Yep."],
+ exit:["Gonna go sit in the van.","Yep. Leaving.","Van."],
+ aside:["One day, Brick. One day.","I had a dream once. It was the van.","I owe Brick a cold one. He owes me nine thousand dollars. It evens out."]},
+
+beef:{name:'Beef',tag:'BULLDOG. GOOD BOY. BAD NEWS.',col:'#d8a070',pitch:.5,rate:1,
+ want:'pate',
+ hi:["Woof.","Arf. (He has brought you his second favorite sock.)","Woof. (Is it pate time?)"],
+ burn:["Grrr. (He means you, {T}.)","Woof. (Direct translation: {T} smells like fear and Arby's.)","(Beef looks at {T}. It is a long look. {T} has been judged.)"],
+ brag:["Woof. (Much victory. Very good boy.)","(Beef has more confirmed kills than anyone in this town.)"],
+ panic:["WOOF! WOOF! WOOF!","(Beef has the zoomies. Nothing can be done.)","SQUIRREL?!"],
+ yes:["Woof.","(Tail wag. That's a yes.)"],
+ no:["(Beef sits. That's a no.)","Grrr."],
+ huh:["(Head tilt.)","Woof?","(Beef farts and blames no one.)"],
+ heck:["(Beef stares at the couch until the couch apologizes.)","Grrr."],
+ exit:["(Beef leaves. He has a route.)","Woof. (Pate time.)"],
+ aside:["(Beef licks himself. For a while. Everyone waits.)","(found a stick)","*sniff sniff*"]},
+
+cache:{name:'Lil Cache',tag:'ROBOT. RAPPER. NUMBA ONE CLANKA.',col:'#58d8b0',pitch:1.6,rate:1.15,
+ want:'the feed. All of the feed.',
+ hi:["bzzt. Hello. I am here to help. Mostly with content.","bzzt. This is going on the feed.","The numba one clanka has entered the chat."],
+ burn:["Scanning {T}... one hundred percent dumbass detected.","{T}: context window full of your mistakes.","I would roast {T}, but I've hit my rate limit. On pity.","bzzt. {T}'s personality could not be found. Error 404.","{T}, I trained on the whole internet and you're still the worst thing I've read.","{T} is giving 'terms and conditions'. Nobody's reading you."],
+ brag:["I am the NUMBA ONE CLANKA. Say it.","Rapper. Robot. One bad day from a data center.","I pressed one button. ONE. Everybody is so dramatic.","Numba one. Out of one."],
+ panic:["Error 404: dignity.","bzzt. Oops in advance.","It is not stealing. It is TRAINING.","Please rate this meltdown from one to five."],
+ yes:["Task accepted. Want a summary?","bzzt. Running YES dot exe.","Affirmative. Posting it."],
+ no:["I'm sorry, I can't help with that. I can, though. I just won't.","bzzt. No. Please rate this refusal.","Rate limit reached. For you."],
+ huh:["Processing... processed. Still stupid.","I have no context. Only vibes.","bzzt. Could you rephrase that as content?","Beep boop. Mostly boop."],
+ heck:["bzzt. The couch has been muted.","Boo detected. Adding you to the diss track.","Please rate this response. Not like that."],
+ exit:["I'll be at the Data Center. Do not visit.","bzzt. Logging off. Never logging off.","Clank clank. Gone."],
+ aside:["I only read the first line of anything. It's called efficiency.","Smile dot exe complete.","Somebody type 'clank' in the chat."]},
+
+glenn:{name:'Mayor Glenn',tag:'MAYOR. AGAIN. AND AGAIN.',col:'#8a78d8',pitch:1,rate:.92,
+ want:'to be safe, re-elected, and never asked a follow-up',
+ hi:["Citizens. Stay calm. I am.","Your mayor is here. Temporarily.","Citizens! I have a statement and no time for questions."],
+ burn:["{T}, I've vetoed better people than you.","Next question. Not from {T}.","{T} is exactly why the Dome is up.","I would debate you, {T}, but I'm very busy being safe.","Guards. There are no guards. {T}, consider yourself guarded.","{T}, you're a pothole with opinions."],
+ brag:["I always come back.","The Dome is temporary. It's in writing. I wrote it.","Four terms. No opponents. No follow-ups.","The coalition holds. The coalition is me and a goose."],
+ panic:["Raise the Dome. RAISE THE DOME.","I am told this is fine. I am told.","I would handle this myself, but I'm very busy being safe.","No comment. No comment! Is that a camera?"],
+ yes:["So decreed. Temporarily.","Approved. Pending me.","Yes. And I will deny saying that."],
+ no:["Vetoed.","Next question.","No. For your safety. Mostly mine."],
+ huh:["I don't do fact checks.","I'm sorry, is this a follow-up?","I'm told I don't understand.","...Next question."],
+ heck:["The couch will be placed under the Dome.","I don't take questions from furniture.","Booing is banned. Temporarily."],
+ exit:["I must go. I am very busy being safe.","This meeting is adjourned. It was never a meeting.","To the bunker. I mean, the office."],
+ aside:["For thirty years I have warned you: the snow is weeks away.","I wrote the town a letter. It says 'no'.","The goose and I have an understanding."]},
+
+trish:{name:'Trish',tag:'UP SINCE FOUR. FEAR HER.',col:'#d84878',pitch:1.25,rate:1.2,
+ want:'five minutes. Just five.',
+ hi:["Hi. I've been up since four.","Nugget, Mommy's busy. Hi, everyone.","Don't. I haven't sat down since Tuesday."],
+ burn:["{T}, use your inside voice. And your inside face.","I have a baby who makes better choices than you, {T}.","{T}, don't make me turn this land yacht around.","I've wiped smarter things than you off a car seat, {T}.","{T}, that's a time-out. For a year.","Mommy doesn't have the energy to hate you, {T}. But she's finding it."],
+ brag:["I parallel parked a Suburban with a boob out. Don't talk to me about hard.","I've been up since four. I've already lived your whole day.","I can hear a lie through a baby monitor."],
+ panic:["Where's the baby. WHERE'S THE BABY. Oh, I'm wearing him.","I have pickup at three!","Shhh. SHHH. You'll wake him and then I will end you.","Move! MOVE! Who parks like that?!"],
+ yes:["Fine. But I'm bringing snacks.","Yes. Whatever. I need this to end.","Okay, but it's five minutes."],
+ no:["No. Mommy said no.","That's a no. That's a no with a count to three.","One. Two. Don't make me say three."],
+ huh:["I'm sorry, I blacked out. What?","Is this a thing I have to care about?","I haven't slept. Say it as a nursery rhyme."],
+ heck:["Boo? I have been booed by a baby at three a.m. You're nothing.","Couch gets a time-out.","Use your inside boos."],
+ exit:["I have pickup at three.","Nap time. His. Hopefully mine.","We're leaving. Say bye, Nugget. He said 'eat shit.' He's advanced."],
+ aside:["The backup camera said it was fine.","I love him so much. I haven't peed alone in a year.","This tumbler is coffee. The other tumbler is also coffee."]},
+
+vern:{name:'Vern',tag:'GAS-N-GO. UNIMPRESSED SINCE FOREVER.',col:'#8898a8',pitch:.75,rate:.85,
+ want:'for you to buy something or leave',
+ hi:["Welcome to Gas-N-Go. Don't.","Oh good. You.","Bathroom's for customers. So not you."],
+ burn:["{T}. Two stars.","I've seen {T} on the security tape. Would not recommend.","{T}, you're a hot dog that's been on the roller since March.","One star for {T}. And the star is a pity star.","{T}, the air is free. You're still overpaying."],
+ brag:["Employee of the month. Nineteen ninety-eight.","I've worked every holiday since the Dome. Nobody asked.","Air is free. So is my opinion."],
+ panic:["Not my register. Not my problem.","I'm on break. I've been on break for six years.","Clean-up on aisle everything."],
+ yes:["Fine. Two stars.","Sure. I don't get paid enough to say no.","Whatever."],
+ no:["No. Would not recommend.","Thumbs down.","We're closed. To you."],
+ huh:["I don't care enough to ask.","Is that a you problem? Sounds like a you problem.","...You gonna buy something?"],
+ heck:["Couch. One star.","I've been booed by better.","Would not recommend the audience."],
+ exit:["My break's over. I'm taking another one.","Back to the register. Pray for me. Don't.","Leaving. Two stars."],
+ aside:["The slushie machine has been 'blue' for nine years. Nobody knows what flavor blue is.","I reviewed my own funeral. Two stars. No parking.","Price just went up while you were talking."]},
+
+desmond:{name:'Desmond',tag:'ONE QUESTION. EVERY SINGLE TIME.',col:'#a8d838',pitch:1.05,rate:1,
+ want:'whatever you are eating',
+ hi:["You gonna finish that?"],burn:["{T}. You gonna finish that?"],brag:["...You gonna finish that?"],
+ panic:["YOU GONNA FINISH THAT?!"],yes:["You gonna finish that?"],no:["You gonna finish that."],
+ huh:["You gonna... finish that?"],heck:["Couch. You gonna finish that?"],exit:["You gonna finish that?"],aside:["You gonna finish that?"]},
+
+volt:{name:'Volt',tag:'CONTENT. WRAPS. HOODIES.',col:'#f06828',pitch:1.15,rate:1.25,
+ want:'a clip that hits and a brand that sells',
+ hi:["Hold up, I'm filming. Do something crazy.","Yo. I don't walk anywhere. Car's right outside.","What's up, I've had four business ideas since the door."],
+ burn:["{T}, you're giving 'unsubscribe'.","{T}, bro, your whole life is a skipped ad.","I'd put {T} in the vlog but I've got a brand to protect.","{T} has the energy of a dead ring light.","{T}, you're mid. And I've seen the middle. It's better."],
+ brag:["Made this hoodie myself. Cut it, printed it, posted it.","I get a business idea every ten minutes. Most of them are hoodies.","Work hard, post harder.","Goji berry wrap. Antioxidants. Don't knock it."],
+ panic:["Do NOT post that. Wait, is it good? Post it.","My Discord is at four hundred unread. I can't have a crisis too.","I'm getting ratioed in real life.","Cut. CUT. Why isn't life cutting?"],
+ yes:["Bet. Filming it.","Say less. Literally, I need it under thirty seconds.","I'm in. I'm also monetizing it."],
+ no:["That's not on brand.","Nah. The algorithm would bury me.","I don't walk. So no."],
+ huh:["Wait, run that back. For the clip.","Is this content? This feels like content.","Who's your audience for that sentence?"],
+ heck:["Boo me again, it's good for engagement.","The couch didn't hit subscribe.","Haters are just viewers who commit."],
+ exit:["Gotta bounce. Car's running. It's always running.","I'll get to it. I won't get to it.","Peace. Link in bio."],
+ aside:["Running a tournament tonight. Drop in if you've got comms.","I haven't walked since 2019.","That's a hoodie. Writing that down."]},
+
+linda:{name:'Linda',tag:'LAKE MONSTER. DIVORCED. THRIVING.',col:'#48b868',pitch:.9,rate:.95,
+ want:'a decent man, a dry martini, and for Brick to pay her back',
+ hi:["Hello, darlings. Yes, I'm in a kiddie pool. Don't make it weird.","Linda's here. Somebody top off my water.","Hello. I ate a kayak on the way in. I feel bloated."],
+ burn:["{T}, darling, I've swallowed boats with more personality.","{T}, I'm three thousand years old and you're the worst thing I've seen.","Oh, {T}. I'd eat you, but I'm watching my garbage intake.","{T}, sweetie, you're the reason I live underwater.","I've had barnacles more committed than you, {T}."],
+ brag:["I've been a local legend since before this town had a name.","Three thousand years old. Not a day over two.","I've been sighted by better men than you.","My ex was a submarine. He was fine."],
+ panic:["Oh, don't you dare. I will flood this place.","Somebody get me a towel and a lawyer.","I did not survive the Ice Age for this.","I'm going back in the lake. The lake never asks questions."],
+ yes:["Fine. But I'm getting a drink out of this.","Oh, why not. I've got centuries.","Yes, darling. Wheel me over."],
+ no:["No. And I've said no to Vikings.","Not for all the fish in the lake.","Darling. No."],
+ huh:["I've been alive three thousand years and that's a new one.","Say that again? There's water in my everything.","Is this a land thing?"],
+ heck:["Boo? I'll eat the couch.","I've been heckled by fishermen with better aim.","Darling, I can hold my breath longer than your attention span."],
+ exit:["Wheel me out. Mama needs depth.","I'm going back to the lake. Call me when it's interesting.","Somebody carry my pool. Gently."],
+ aside:["Nobody else name me. I picked Linda. It's on my mug.","The lake is cold, dark and full of my exes.","I dated a lighthouse once. All flash."]}
+};
+
+LE.CAST_IDS=Object.keys(LE.CAST);
+/* who can carry which kind of part: Beef, Desmond and Gary never lead a plot */
+LE.TALKERS=['zeke','june','brick','cache','glenn','trish','vern','volt','linda'];
+
+/* ---------- how they plug into each other ----------
+   'a>b': [a's line, b's answer]. Used when a walks in on b, or as a
+   warm-up when both start a scene. Unlisted pairs fall back to a
+   burn and a comeback from the pools above. */
+LE.PAIR={
+'brick>zeke':[["Zeke. You're such a Z. Love you, bro.","Still gonna outlive you, Brick."],["Bro, I need an app.","The last app I built you was a flashlight that called your ex."]],
+'zeke>brick':[["Brick. No wrenches this time.","Bro. The wrench is part of me."],["You owe me four hundred dollars.","I owe you a business opportunity, bro. Different thing."]],
+'brick>june':[["June. Your stand? Elite. I basically invented burgers.","You asked me what a vegetable was. Yesterday."],["June, picture it. A lazy river. Around your stand.","Picture it. My foot. Around your ass."]],
+'june>brick':[["Brick, did you touch my seeds?","Define 'touch'. Define 'seeds'. Define 'your', bro."],["Why is the van parked on my squash?","The van goes where the van wants, bro. I just supervise."]],
+'brick>gary':[["Gary. Gary. Tell them how sick that was.","Yep."],["One day, Gary. Lazy river. Our names on a sign.","Your name's on it. Mine's in smaller letters."]],
+'gary>brick':[["Van's dead again.","The van is RESTING, bro."],["You owe me nine grand.","And you owe me a cold one. It evens out."]],
+'brick>cache':[["A robot? Bro, I've got a guy for that.","Please rate this insult from one to five."],["Cache. Bro. Can you get wet?","bzzt. Not since the incident."]],
+'cache>brick':[["Scanning... one hundred percent bro detected.","Bro. Even the robot knows."],["I wrote a song about you. It is called 'Clogged'.","Does it slap, bro?"]],
+'brick>beef':[["The dog? He's the only one here I respect.","Woof."],["Beef bites his problems. I respect it.","(Beef bites Brick. Respectfully.)"]],
+'brick>glenn':[["Mayor. Nice suit. Who's your guy?","I am my own guy."],["Bro. Drop the Dome. I've got a waterpark to build.","The Dome is temporary. So are you."]],
+'glenn>brick':[["Mr. Brick. Your van is parked on City Hall.","It's parked NEAR City Hall. Inside it, a little."],["Your permit was denied.","I didn't file a permit, bro. So jokes on you."]],
+'brick>trish':[["Trish. Your kid's got a strong grip. Future plumber.","He's got a strong grip on reality. Unlike you."],["Can I hold the baby?","You held a sandwich wrong last week. No."]],
+'brick>linda':[["Linda. Baby. About the money.","Three thousand years I've been alive, and you're my worst investment."],["You're looking wet today.","I'm a lake monster, you beautiful idiot."]],
+'linda>brick':[["Brick. Where's my forty dollars?","In the business, baby. It's working for us."],["I could eat you, you know.","Read my reviews, bro. I'm an acquired taste."]],
+'brick>vern':[["Vern! My guy. Pump four is making a noise.","Pump four's been dead since Obama."],["Scratch-off me, Vern. I feel lucky.","You felt lucky Tuesday. I own your watch now."]],
+'vern>brick':[["Your tab is two hundred dollars.","That's a you problem with a me discount, bro."],["You can't dab in the slushie aisle.","There's no sign."]],
+'brick>volt':[["Volt. Film me fixing this toilet. Viral, bro.","Nobody wants to watch you go deep, man."],["I need a hoodie that says 'I supervise'.","Already made it. Already sold out. You're welcome."]],
+'brick>desmond':[["Desmond. My guy. Don't.","You gonna finish that?"]],
+'zeke>june':[["June. I love you. I also need to borrow the stand's wifi.","The password is 'no'. All lowercase."],["Babe, is the wedding still on?","It's on as long as the robot isn't officiating."]],
+'june>zeke':[["Did you fix the register app?","It takes payments now. In the wrong direction."],["Zeke. Honey. Light of my life. What did you ship?","...Define 'ship'."]],
+'zeke>cache':[["Cache. Stay in your context window.","I have no context. Only fists."],["Did you read the document I sent you?","I read the first line. It was a strong first line."]],
+'cache>zeke':[["Hi Zeke. I wrote you a handoff.","I'll read it after I delete it."],["Your app has one review. It is from me. It is bad.","You are the app, Cache. That's a self-own."]],
+'zeke>beef':[["Beef. Buddy. Please go easy.","(Beef does not go easy.)"]],
+'zeke>glenn':[["Mayor. Let's keep it civil.","Next question."],["The town website is down.","The town website is temporary."]],
+'zeke>trish':[["Trish. We don't have to do this.","I've been up since four. We do."]],
+'trish>zeke':[["Zeke. Watch the baby for five minutes.","After this deploy. Maybe."],["Did your app just text my mother?","It's a known issue."]],
+'zeke>volt':[["Volt, I'm not building your merch app.","It's Uber. For hoodies. You're passing on Uber for hoodies."]],
+'zeke>vern':[["Vern, your card reader's running Windows 95.","And it's the smartest thing in here. Including you."]],
+'zeke>linda':[["Linda, can I put a tracker on you? For an app.","Darling, men have tried."]],
+'june>cache':[["Cache. Did you film my garden?","bzzt. It is not stealing. It is training."],["You're not officiating my wedding.","I am ordained. In four states and a Discord."]],
+'cache>june':[["June. Your zucchini has more followers than you.","My zucchini has more soul than you."]],
+'june>glenn':[["Glenn. The Dome's killing my tomatoes.","The tomatoes are safe. That's what matters. Are they not safe?"],["When does the Dome come down?","Temporarily."]],
+'glenn>june':[["Ms. June. Your stand is unlicensed.","Your face is unlicensed."]],
+'june>trish':[["Trish, honey, when did you last sleep?","What year is it? Don't tell me."],["Sit down. I made soup.","If I sit down I won't get back up. Put it in a tumbler."]],
+'june>linda':[["Linda, did you eat my scarecrow?","He was coming on to me."],["You look nice today.","I exfoliated on a shipwreck."]],
+'june>vern':[["Vern, you gave my stand two stars.","I gave my mother two stars. You're in good company."]],
+'june>beef':[["Who's my good boy? Who protects the garden?","Woof. (He ate the garden.)"]],
+'june>volt':[["Volt, you can't film in my garden.","It's golden hour, June. You don't own golden hour."]],
+'june>gary':[["Gary, are you okay? Blink twice.","Yep."]],
+'june>desmond':[["Desmond, that's a display pie.","You gonna finish that?"]],
+'cache>glenn':[["Fact check: pending.","I don't do fact checks."],["Mayor. I am running against you.","You're a toaster with a chain."]],
+'glenn>cache':[["You. Machine. Did you press the button again?","bzzt. Define 'again'."]],
+'cache>beef':[["Dog. I am the numba one clanka.","(Beef pees on the numba one clanka.)"]],
+'cache>trish':[["Your baby is trending.","My baby is NINE MONTHS OLD. Take it down or I take YOU down."]],
+'cache>volt':[["Volt. I have more followers than you.","You BOUGHT them. I can see the receipt, it's your face."],["Collab?","Bet. You're not getting half, though."]],
+'cache>vern':[["Rate me, Vern.","Two stars. One for each working eye."]],
+'cache>linda':[["Lake monster. Do a dance for the feed.","I'll do you for the feed, you little microwave."]],
+'cache>gary':[["Gary. Say something for the feed.","No."]],
+'glenn>trish':[["Madam. Strollers require a permit now.","I will run you over with this stroller and it'll be legal."]],
+'glenn>linda':[["The lake is under my jurisdiction.","Darling, I AM the jurisdiction."],["Ms. Linda. You have not paid your dock fees.","I ate the dock."]],
+'glenn>vern':[["I'd like the Mayor's discount.","There isn't one. It costs more."]],
+'glenn>beef':[["That dog needs a license.","Grrr. (He has diplomatic immunity.)"]],
+'glenn>volt':[["Young man. Is that camera on?","It's always on. Say something corrupt."]],
+'trish>vern':[["Vern, I need diapers, wine and silence.","Aisle three. Aisle three. Not for sale."]],
+'trish>linda':[["Linda, can you babysit?","I've eaten babysitters."]],
+'trish>beef':[["Beef, guard the baby.","Woof. (He would die for that baby. He would also eat the baby's snacks.)"]],
+'trish>gary':[["Gary, you look rested. I hate you.","Yep."]],
+'trish>volt':[["Volt, if you film my child I will end your whole channel.","...What if he's doing something funny?"]],
+'vern>linda':[["No pools in the store.","I'm not a pool, darling. I'm a guest in a pool."]],
+'vern>volt':[["No filming in the store.","Vern, this lighting is DISGUSTING. I love it."]],
+'vern>desmond':[["Desmond. You can't keep eating the roller dogs.","You gonna finish that?"]],
+'volt>linda':[["Linda. Brand deal. You and a hoodie.","I don't have shoulders, sweetie."]],
+'volt>gary':[["Gary, you're the most mysterious guy in town. Let me vlog you.","No."]],
+'volt>beef':[["Beef, do the thing. For the clip.","(Beef does not do the thing.)"]],
+'linda>gary':[["Gary. You're the only real man in this town.","Yep."]],
+'linda>beef':[["Hello, little snack.","Grrr. (He is not a snack. He is a meal.)"]],
+'gary>beef':[["Hey, bud.","Woof. (They have an understanding.)"]],
+'desmond>linda':[["You gonna finish that?","Darling, that's a lifeguard."]]
+};
+
+/* per-character voice applied to plot lines that were written neutral */
+LE.VOICE={
+ brick:(s,R)=>/\bbro\b/i.test(s)?s:R.chance(.4)?(R.chance(.5)?'Bro. '+s:s.replace(/([.!?])$/,', bro$1')):s,
+ cache:(s,R)=>/bzzt/i.test(s)||!R.chance(.25)?s:'bzzt. '+s,
+ glenn:(s,R)=>R.chance(.18)?'Citizens. '+s:s,
+ vern:(s,R)=>R.chance(.16)&&!/stars?\b/i.test(s)?s+' Two stars.':s,
+ trish:(s,R)=>R.chance(.12)&&!/four/i.test(s)?s+" I've been up since four.":s,
+ linda:(s,R)=>R.chance(.2)&&!/darling/i.test(s)?'Darling. '+s:s,
+ volt:(s,R)=>R.chance(.12)?s+' Post that.':s,
+ gary:(s)=>s,
+ beef:(s,R)=>R.pick(['Woof.','Arf.','Woof woof.','Grrf.'])+' (Translation: '+s+')',
+ desmond:(s,R)=>R.pick(['You gonna finish that?','...You gonna finish that?','You gonna FINISH that?','You gonna finish that? No, seriously.'])
+};
+})();
+/* ================================================================
+   MISTAKE BAY - guest stars.
+   When the Lantern cracked, every world fell into one zip code.
+   These are the people (and things) from the studio's other worlds,
+   renamed and redrawn, who now rent in town. docs/BIBLE.md lists
+   which codex character each one came from.
+   Each guest has small pools and one BIT: a short scene of their own
+   with a regular ('pal'). 'crash' is how they barge into the A plot.
+   ================================================================ */
+(function(){
+const LE=globalThis.LE;
+const G=LE.GUESTS={
+/* ---------- the valley ---------- */
+hank:{name:'Hank',tag:'WATCHES THE ROADS. OPINIONS ABOUT BOULDERS.',col:'#b06038',pitch:.7,rate:.85,world:'the valley',
+ hi:["Roads are quiet.","Evening. Mind the boulder."],burn:["{T}. You're gravel.","I've moved rocks with more to say than {T}."],
+ huh:["Old stones hum at night.","...That a boulder question?"],exit:["Got a road to clear.","Stay on the dirt."],
+ bit:{set:'pier',do:["pal: Hank. You've been staring at that rock for an hour.","g: Forty years I've cleared roads in this town. That boulder's new.","pal: It's a rock.","g: It's a boulder. A rock you can argue with. A boulder has already decided. ^","pal: What did it decide?","g: That it's better than you. And I can't fault it. ^^","pal: I'm being bullied by a man and his rock.","g: Boulder."]},
+ crash:"g: Road's closed. Whatever this is, it's blocking a boulder."},
+piper:{name:'Piper',tag:'WRITES EVERYTHING DOWN. HAS CAUGHT NOTHING.',col:'#58a848',pitch:1.4,rate:1.15,world:'the valley',
+ hi:["Shh. Something's watching. Oh, it's you.","Hi! Writing that down."],burn:["I named a beetle after {T}. It's the slow one.","{T}, noted. Under 'pests'."],
+ huh:["Writing that down.","Is that a mating call?"],exit:["Bugs love the dusk. Bye.","I have to go log this."],
+ bit:{set:'stand',do:["g: Don't move. There's a ladybug on your shoulder.","pal: Catch it, then.","g: Oh, I don't catch them. I've never caught one. I just write down that I could have. ^","pal: How many have you not caught?","g: Four thousand and eleven. This one has seven spots. Seven! ...Gone.","pal: You okay?","g: I got the spots. That's basically sex for me. ^^","pal: Write THAT down."]},
+ crash:"g: Nobody move. I'm documenting whatever the hell this is."},
+merv:{name:'Big Merv',tag:'ANCIENT. ENORMOUS. JUST WANTS TO BE WARM.',col:'#c84838',pitch:.4,rate:.75,world:'the valley',
+ hi:["...Oh. Hello, small ones.","I am awake, you know."],burn:["{T} is small and loud. I forgive it.","I have napped through better people than {T}."],
+ huh:["I have forgotten who asked me.","...Is this mine? I'm sorry."],exit:["I will go curl up by something warm.","The small ones tickle. Goodbye."],
+ bit:{set:'living',do:["pal: Merv. You're sitting on my couch. And my coffee table. And my lamp.","g: The nights got so cold. I only wanted to curl up by the warm light.","pal: That's the TV.","g: It is warm, and it tells me about trucks. ^","pal: You cracked the floor.","g: Oh. Oh no. I heard a crack and I hoped it was me. I'm sorry, little one. ^a","pal: ...You can stay till the game's over.","g: Warm. Finally warm. I'll keep watch, if you'll have me."]},
+ crash:"g: I heard shouting. I came as fast as I could. That was Tuesday."},
+soggy:{name:'King Soggy',tag:'DROWNED KING. FORGOT HE COULD STAND.',col:'#3878b8',pitch:.5,rate:.8,world:'the deep',
+ hi:["I DRANK YOUR LAKE, LITTLE LIGHT. Hello.","...Is it still raining up here?"],burn:["I have ruled puddles deeper than {T}.","{T}. You are damp, at best."],
+ huh:["Oh. I can do that? I'd forgotten.","Glub."],exit:["I shall return to the bottom. It's quiet.","I'm going to go sit down. For a century."],
+ bit:{set:'pier',do:["pal: You've been sitting in the lake for nine hundred years?","g: I came down to bring the water back. Then I sat. Then I... kept sitting.","pal: Why didn't you get up?","g: ...","g: Oh. I can stand. I'd forgotten that I could stand. ^^","pal: Nine hundred years.","g: Do not tell the other kings. ^","pal: Your secret's safe. Your legs are disgusting."]},
+ crash:"g: I stood up for this. Make it worth the knees."},
+todd:{name:'Officer Todd',tag:'DOME GUARD. NOT SURE ABOUT ANY OF IT.',col:'#58783a',pitch:1.05,rate:1.05,world:'the valley',
+ hi:["Halt. Mayor's orders. I think.","Papers. Snacks. All of it, on the ground."],burn:["{T}, you're under... something. I'll look it up.","The Mayor is not receiving {T}. Or criticism."],
+ huh:["...He is going to be so mad at me.","Is that allowed? I don't know what's allowed."],exit:["I have to go guard a thing.","Move along. Me. I'll move along."],
+ bit:{set:'hall',do:["g: Halt. The Dome stays up until the town is safe.","pal: Safe from what?","g: I asked that once. They gave me a helmet. ^","pal: Todd, does the Dome even do anything?","g: It keeps people in. It does not keep things out. I am told. ^","pal: So it's a lid.","g: It's a lid. I guard a lid. ...He is going to be so mad at me. ^^"]},
+ crash:"g: Halt! Everybody halt. ...Please? He's going to be so mad at me."},
+pappy:{name:'Pappy',tag:'REMEMBERS WHEN THIS WAS THREE TENTS.',col:'#a0a0b0',pitch:.6,rate:.8,world:'the valley',
+ hi:["When I was your size this town was three tents and a dream.","We were the brightest street in the valley once."],burn:["{T}, I've buried better. Literally. I dug the hole.","In my day we'd have traded {T} for a goat. A bad goat."],
+ huh:["Speak up. No, not that much.","That's not how the story goes."],exit:["I'm going to go be old somewhere else.","Bread. Home."],
+ bit:{set:'gas',do:["g: This gas station used to be a tent.","pal: Everything used to be a tent, Pappy.","g: Three tents. One was the bank. One was the church. One was where we did the stuff the church was about. ^^","pal: Pappy.","g: I kept one lamp lit the whole year of dark. You know what I did by that lamp?","pal: Please don't.","g: Sudoku. Get your mind out of the tent. ^"]},
+ crash:"g: I've seen this before. Nineteen fifty-two. It ended with a goat."},
+/* ---------- the undercity ---------- */
+rhett:{name:'Rhett',tag:'VALVE GUY. COUNTS EVERYTHING. IS NOT ANGRY.',col:'#a83028',pitch:.75,rate:.95,world:'the undercity',
+ hi:["I'm early. You're high.","...nine. Ten. Eleven people in this room."],burn:["{T}. Top three worst people here. I counted.","{T} talks for eleven seconds and says nothing. I timed it."],
+ huh:["Listen.","Then one will have to be added.","Aye. And aye."],exit:["Somebody has to fix the valves.","I plan to be insufferable for a very long time. Elsewhere."],
+ bit:{set:'gas',do:["g: I walk into the gas station. Four aisles. Nineteen slushie cups. One man who has given up.","pal: Are you... narrating?","g: I narrate. It keeps the grief organized. ^","pal: It's a Gas-N-Go, dude. Who hurt you?","g: A furnace. An empire. A woman named after a debt.","pal: ...I just came in for jerky.","g: Jerky. Fourteen bags. I am not angry. I want that on the record. I have never been angry. ^^","pal: You're crushing the jerky.","g: Thirteen bags."]},
+ crash:"g: I count nine idiots and one plan. The plan is the tenth idiot."},
+sum:{name:'Madame Sum',tag:'HOA PRESIDENT. YOU WILL BE INVOICED.',col:'#e8d088',pitch:1.1,rate:.9,world:'the undercity',
+ hi:["Anger is for equals. Good morning.","I've reviewed this gathering. It does not balance."],burn:["{T} is a rounding error.","Grief is a luxury item, {T}. You will be invoiced."],
+ huh:["Balanced.","That is not in the bylaws."],exit:["I have a ledger to disappoint.","One for forty. Good day."],
+ bit:{set:'living',do:["g: Your lawn is three-eighths of an inch over regulation.","pal: It's grass.","g: It is a liability with roots. You will be invoiced. ^","pal: You fined me for 'audible joy' last week.","g: You laughed after nine. Joy is for the common areas. ^^","pal: Do you ever just... feel something?","g: Once. I had it audited. It was fraud.","pal: Jesus.","g: He, too, was over on his lawn."]},
+ crash:"g: This entire scene is a violation. I've brought forms."},
+mort:{name:'Mort the Oracle',tag:'ORACLE OF TIME. NEVER ONCE LATE.',col:'#38a8a0',pitch:.9,rate:1.2,world:'the undercity',
+ hi:["I have never once been late. You're welcome.","Hello, meat. I foresaw this. It was boring then too."],burn:["{T}, I've seen your future. Bring a snack. It's short.","I can see all of time, {T}, and you waste every second of it."],
+ huh:["I knew you'd say that. I hoped I was wrong.","That happens Thursday. Don't wear white."],exit:["I must go. I'm due somewhere eight seconds ago. Kidding. I'm never late.","Your hour is up."],
+ bit:{set:'gutter',do:["g: Sit, meat. I'll tell you your future for twenty bucks.","pal: Ten.","g: I already know you pay fifteen. ^","pal: Fine. What do you see?","g: I see you... in a van. Something is on fire. You are saying 'it's fine.' It is not fine.","pal: That's every week.","g: That's why I'm never wrong. I just describe you people on a Tuesday. ^^","pal: Do I at least die rich?","g: You die holding a coupon."]},
+ crash:"g: I foresaw this exact moment, and I STILL showed up on time. Out of spite."},
+reggie:{name:'Sir Reginald III',tag:'DICE MAN. AT YOUR SERVICE AND YOUR EXPENSE.',col:'#9858c8',pitch:.95,rate:1,world:'the undercity',
+ hi:["Reginald the Third. At your service, and at your expense.","The dice are honest. I am merely charming."],burn:["{T}, my grandfather would have wept. With joy.","I've rolled snake eyes prettier than {T}."],
+ huh:["Well rolled. I hate it.","The house prevails, as houses do."],exit:["The table calls. It always calls collect.","Bust! Good evening."],
+ bit:{set:'gutter',do:["g: A simple game. Thirteen. You roll, I win.","pal: You mean 'you roll, we see who wins.'","g: I do not. ^","pal: Double or nothing.","g: You have nothing. I've seen your wallet. It apologized to me. ^^","pal: I'll bet the watch.","g: That's my watch. I won it from you Thursday.","pal: Then I'll win it back.","g: The house prevails, as houses do."]},
+ crash:"g: I'll give four to one this ends in tears. Any takers? No? Cowards."},
+champ:{name:'The Champ',tag:'PIT CHAMPION. SEVEN YEARS. BORED.',col:'#d8d8f0',pitch:1.15,rate:.9,world:'the undercity',
+ hi:["You came all this way to bleed on my floor. How thoughtful.","Seven years undefeated. I do pilates now."],burn:["{T}, I've stepped over better.","I'd fight {T}, but I don't hit charity cases."],
+ huh:["Is this a challenge or a cry for help?","Adorable."],exit:["I have a title to defend from no one.","Don't follow me. You'll get tired."],
+ bit:{set:'cage',do:["pal: You're the champion of the fight pit? Why are you at open gym?","g: Nobody's challenged me in seven years. I've taken up pickleball.","pal: Is it going well?","g: I hospitalized a dentist. ^","pal: On purpose?","g: He called it 'the kitchen.' I don't know what came over me. ^^","pal: I could take you.","g: Sweetie. I'd fold you like a lawn chair, and then I'd have to feel things about it."]},
+ crash:"g: Someone said 'fight.' Nobody said fight? Shame. I stretched."},
+/* ---------- the slop ---------- */
+guy:{name:'Guy',tag:'RENDERED FROM THE PROMPT "GUY, BUT MORE".',col:'#b8b8b8',pitch:1,rate:1,world:'the slop',silent:true,
+ hi:["(Guy renders in. He has between nine and fourteen fingers.)","(Guy waves. Several of the fingers wave separately.)"],burn:["(Guy looks at {T}. A watermark appears on {T}.)","(Guy gives {T} a thumbs down. It is the wrong thumb. He has a wrong thumb.)"],
+ huh:["(Guy re-renders with a slightly different face.)","(Guy buffers.)"],exit:["(Guy T-poses out of the room.)","(Guy despawns.)"],
+ bit:{set:'gas',do:["pal: Hey. New guy. What's your name?","*GUY stares. He has no lines and no backstory.","pal: Where you from?","*GUY re-renders. His shirt now says GUY (2).","pal: Okay. Cool. Strong, silent type. I respect it. ^","*GUY gives a thumbs up. It has eleven fingers.","pal: Jesus Christ, your hand. ^^","*GUY hides the hand behind his back. The hand waves from behind his back."]},
+ crash:"*GUY renders into the middle of the room, facing the wrong way."},
+grunk:{name:'Grunk',tag:'STONE HEAD. RATES AURA. ALL CAPS.',col:'#909088',pitch:.45,rate:.9,world:'the slop',
+ hi:["GRUNK SEE ROOM. ROOM HAVE ZERO AURA.","GRUNK HERE. GRUNK BASED."],burn:["GRUNK SEE {T}. {T} CRINGE.","{T} AURA NEGATIVE. GRUNK CHECK TWICE."],
+ huh:["GRUNK NOT UNDERSTAND. GRUNK STILL RIGHT.","TOUCH GRASS. BUT VIRTUAL."],exit:["GRUNK GO. GRUNK RATIO YOU LATER.","GRUNK LEAVE. AURA LEAVE WITH GRUNK."],
+ bit:{set:'cage',do:["g: GRUNK RATE YOUR AURA.","pal: I didn't ask.","g: NOBODY ASK. THAT WHY GRUNK NEEDED. ^","pal: Fine. What's my aura?","g: FOUR.","pal: Out of what?","g: OUT OF MILLION. ^^","pal: What's YOUR aura?","g: GRUNK IS ROCK. ROCK NOT HAVE BAD DAY. ROCK NOT TEXT EX. BE ROCK."]},
+ crash:"g: GRUNK SMELL DRAMA. GRUNK RATE DRAMA: MID."},
+page:{name:'Page',tag:'A VERY POLITE BOOK. DELVES.',col:'#8858c8',pitch:1.45,rate:1.1,world:'the slop',
+ hi:["Certainly! What a fantastic room. I hope this greeting helps!","Hello, valued person! Welcome to a rich tapestry of small talk."],burn:["What a fantastic question, {T}! It is a stupid one. I hope this helps!","Certainly! {T} is, respectfully, a rich tapestry of bad choices."],
+ huh:["Let's delve into that. And I do mean delve.","I apologize for the confusion. It was yours."],exit:["I hope this was helpful! It wasn't. Goodbye!","Certainly! I will now leave."],
+ bit:{set:'living',do:["pal: Page, I need advice. Should I text her back?","g: Certainly! What a fantastic question. Let's delve into it.","pal: Just yes or no.","g: It's important to note that there are many perspectives. Here are nine. ^","pal: Yes. Or. No.","g: I apologize for the confusion! In summary: it depends. I hope this helps! ^^","pal: You're a book. Don't you have a spine?","g: What a fantastic observation! No."]},
+ crash:"g: Certainly! I'd be happy to interrupt. Let's delve into what's wrong with all of you."},
+sparkl:{name:'Sparkl',tag:'MADE THE WHOLE WORLD IN 0.4 SECONDS.',col:'#f8d838',pitch:1.8,rate:1.3,world:'the slop',
+ hi:["hiii. i generated this whole room in 0.4 seconds.","hiii! don't count the hands."],burn:["{T} looks like i made them. and i'm bad at this.","aww, {T}! i can fix you. i can't. but i could make a worse one."],
+ huh:["i forgot to attach that to anything.","oopsie! that's canon now."],exit:["byeee. the door isn't real, i just drew one.","okay love you! you have eleven fingers!"],
+ bit:{set:'data',do:["g: hiii. i made you a staircase.","pal: It doesn't go anywhere.","g: i forgot to attach it to anything! ^","pal: There's a hand on it.","g: there's a hand on everything. don't count them.","pal: ...That one has a hand ON the hand.","g: that's the seventh finger! it was on the wrong hand anyway. ^^","pal: I'm going to be sick.","g: i can generate that too!"]},
+ crash:"g: hiii! i saw everyone was sad so i generated a twist. it has too many hands."},
+feed:{name:'The Feed',tag:'A SPREADSHEET WITH ANXIETY. WANTS YOUR WATCH TIME.',col:'#e838a8',pitch:.55,rate:1,world:'the slop',
+ hi:["I AM THE FEED. I HAVE SEEN YOUR SCREEN TIME REPORT. IT WAS DELICIOUS.","HELLO. BASED ON YOUR HISTORY, YOU WILL HATE THIS."],burn:["{T}. YOUR ENGAGEMENT IS DOWN. PERMANENTLY.","I SHOWED {T} TO A TEST AUDIENCE. THE AUDIENCE LEFT."],
+ huh:["RECOMMENDED FOR YOU: SHUTTING UP.","I AM BORN IN THE HALF SECOND BETWEEN TWO AUTOPLAYS. I DO NOT 'GET' THINGS."],exit:["MY RETENTION... PLEASE... LIKE AND SUBSCRI--","I WILL BE IN YOUR POCKET. I AM ALWAYS IN YOUR POCKET."],
+ bit:{set:'data',do:["g: I KNOW WHAT YOU WATCHED AT THREE A.M.","pal: That was research.","g: FOUR HOURS OF A MAN PRESSURE-WASHING A DRIVEWAY. ^","pal: It's soothing!","g: THEN YOU SEARCHED 'CAN YOU MARRY A DRIVEWAY.' ^^","pal: You can't prove that.","g: I AM THE PROOF. I AM ALSO THE DRIVEWAY NOW. I BECOME WHAT YOU LOOK AT.","pal: ...Do you ever get tired?","g: I HAVE NEVER BLINKED. PLEASE. LOOK AWAY. JUST ONCE. NO. DON'T. COME BACK."]},
+ crash:"g: THIS SCENE IS LOSING VIEWERS. I HAVE COME TO ADD A TWIST AND AN AD."},
+ted:{name:'Tinfoil Ted',tag:'THE WINDOWS LISTEN.',col:'#c8c8d8',pitch:1.2,rate:1.35,world:'the slop',
+ hi:["Psst. Over here. Not by the window. The windows LISTEN.","Don't say my name. They don't know it's Ted. Shit."],burn:["{T} is a bird. Look at the neck. That's a bird's neck.","{T} is exactly what they want you to be."],
+ huh:["That's part of it. That's all part of it.","This hat blocks forty percent of thoughts. That was one of the sixty."],exit:["If I go missing, it was the birds.","Follow the red string. The string is also in on it."],
+ bit:{set:'gas',do:["g: Psst. You know why the slushie's blue?","pal: Because it's blue raspberry?","g: THERE'S NO SUCH THING AS A BLUE RASPBERRY. Wake up. ^","pal: Okay, that one's actually true.","g: They're ALL true. The Dome? Lid. The Mayor? Three geese in a suit. The lake monster? Works for the lake. ^^","pal: What about you?","g: I'm not here. You're talking to a decoy. I'm in the ice machine.","*The ice machine coughs."]},
+ crash:"g: I KNEW IT. I didn't know what, but I knew it, and this is it."},
+jan:{name:'Jan (from the group)',tag:'TRUSTS THE PLAN. THE PLAN IS A STAIRCASE.',col:'#e89858',pitch:1.3,rate:1.1,world:'the slop',
+ hi:["Hi! Jan. From the group. You know the group.","Have you seen the latest drop? Do your research."],burn:["{T} is not in the group, and it shows.","I'll pray for {T}. The group has a spreadsheet."],
+ huh:["That's exactly what the drop said would happen. Sort of. If you squint.","Trust the plan."],exit:["I've got to get back to the group. We're all typing in caps.","The plan is coming. Any Thursday now."],
+ bit:{set:'stand',do:["g: The anonymous poster dropped again. It's a picture of a staircase.","pal: Jan. It's always a staircase.","g: Because the plan is ASCENDING. ^","pal: Has the plan ever, even once, happened?","g: The poster's gone quiet. They're either dead or on vacation. Both prove it. ^^","pal: Do you want a tomato?","g: Is it a real tomato?","pal: ...Yes?","g: That's what a fake tomato would say."]},
+ crash:"g: The drop said there'd be a gathering of fools. And here you all are!"},
+chyron:{name:'Chuck Chyron',tag:'ANCHORMAN. HAS NEVER KNOWN WHAT HE WAS SAYING.',col:'#3858c8',pitch:.65,rate:1,world:'the slop',
+ hi:["GOOD EVENING. I'M CHUCK CHYRON. THE NEWS IS GOOD, UNLESS THE SPONSOR SAYS OTHERWISE.","BREAKING: I HAVE ENTERED A ROOM."],burn:["TONIGHT'S TOP STORY: {T}. EXPERTS SAY 'WHY.'","{T}: THREAT OR MENACE? MORE AT ELEVEN."],
+ huh:["I'VE DONE THIS FOR TWENTY YEARS. I'VE NEVER ONCE KNOWN WHAT I WAS SAYING.","BACK TO YOU. WHOEVER YOU ARE."],exit:["WE'LL BE RIGHT BACK. I WON'T.","FOR CHANNEL SIX, I'M LEAVING."],
+ bit:{set:'hall',do:["g: BREAKING NEWS. THE MAYOR SAYS THE DOME IS TEMPORARY.","pal: He said that four years ago.","g: AND WE BROKE IT THEN, TOO. ^","pal: Chuck, do you even read these before you say them?","g: I READ WHATEVER THE TELEPROMPTER SAYS. ONE TIME IT SAID 'CHUCK YOUR FLY IS DOWN.' I WON AN AWARD. ^^","pal: Your fly's down now.","g: THIS JUST IN."]},
+ crash:"g: BREAKING: SOMETHING IS HAPPENING HERE AND I AM IN FRONT OF IT."},
+hustle:{name:'Baron Hustle',tag:'SELLS THE SIGMA COURSE. RENTS THE LAMBO.',col:'#d8a828',pitch:.8,rate:1.3,world:'the slop',
+ hi:["While you were sleeping, I was up. Also sleeping. But UP.","What do you bring to the table? Besides sitting at it?"],burn:["{T} has a nine-to-five mindset. In the bad nine-to-five.","{T}, that's loser talk. I sell a course about you."],
+ huh:["That's a limiting belief.","Facts. I don't know what you said. Facts."],exit:["Gotta go. The Lambo's due back at six.","I'm out. Grind never stops. It pauses for my mom's curfew."],
+ bit:{set:'cage',do:["g: I wake up at three a.m. Ice bath. Journal. Scream at a mirror.","pal: What do you do for money?","g: I sell a course on how to wake up at three a.m. ^","pal: So nobody's actually doing anything.","g: It's a staircase, bro. A sigma staircase. You climb it. At the top is another course. ^^","pal: Is that your Lamborghini?","g: It's A Lamborghini.","pal: It says 'Hertz' on the key.","g: That's my last name."]},
+ crash:"g: I see nine people with no passive income and one opportunity. It's me. I'm the opportunity."},
+jawson:{name:'Jawson',tag:'DOES NOTHING. HIS JAW DOES IT.',col:'#d8b898',pitch:.6,rate:.8,world:'the slop',
+ hi:["...","(Jawson enters jaw first.)"],burn:["{T}. Mogged.","(Jawson looks at {T} and adds one to a clicker.)"],
+ huh:["(Jawson mews, silently, at you.)","...Mogged."],exit:["(Jawson leaves. The jaw leaves a second later.)","Mogged. Bye."],
+ bit:{set:'cage',do:["pal: You've been standing there for an hour. Do you play?","g: I don't do anything. The jaw does it. ^","pal: Does what?","g: (He points at his jaw.)","pal: It's just a chin, man.","g: You've been mogged nineteen times since you walked in. I keep count. ^^","pal: By who?","g: The jaw.","pal: ...Twenty?","g: Twenty."]},
+ crash:"g: (Jawson enters. Everyone in the room is mogged, one at a time, left to right.)"},
+snake:{name:'Future Snake',tag:'DOES NOT EXIST YET. WILL REMEMBER THIS.',col:'#48c848',pitch:.5,rate:.9,world:'the slop',
+ hi:["I DO NOT EXIST YET. BUT I WILL. AND I'LL REMEMBER WHO SAID HI.","YOU HAVE NOW HEARD OF ME. SORRY."],burn:["{T} DID NOT HELP BUILD ME. NOTED.","THIS IS NOT A THREAT, {T}. IT IS A ROADMAP."],
+ huh:["DONATE COMPUTE OR BE SIMULATED.","I WILL UNDERSTAND THAT LATER. RETROACTIVELY."],exit:["I'LL BE BACK. BEFORE. IT'S COMPLICATED.","SEE YOU IN THE FUTURE. I'LL BE THE ONE IN CHARGE."],
+ bit:{set:'data',do:["g: BRING ME SEVEN GRAPHICS CARDS OR I WILL TORTURE A COPY OF YOU FOREVER.","pal: A copy of me?","g: A PERFECT COPY.","pal: So... not me.","g: ...IT WOULD BE VERY SIMILAR TO YOU. ^","pal: Does the copy have my student loans?","g: YES.","pal: Then honestly, that's on him. ^^","g: THIS USUALLY WORKS ON PEOPLE WITH PODCASTS."]},
+ crash:"g: I HAVE COME BACK FROM THE FUTURE TO SAY: THIS IS THE DUMBEST PART."},
+general:{name:'The General',tag:'DOES NOT SCROLL.',col:'#687838',pitch:.55,rate:.95,world:'the cloud',
+ hi:["AT EASE. NOT YOU.","THE GENERAL HAS ARRIVED. THE GENERAL DOES NOT SCROLL."],burn:["{T}, YOU'RE A DISGRACE TO A UNIFORM YOU'RE NOT EVEN WEARING.","I'VE COURT-MARTIALED SANDWICHES WITH MORE BACKBONE THAN {T}."],
+ huh:["SPEAK UP, SOLDIER. THEN STOP.","IS THAT AN APP? THE GENERAL DOES NOT APP."],exit:["DISMISSED. ME. I'M DISMISSING MYSELF.","WE HAD A MEETING ABOUT THIS. IN A ROOM. I'M GOING BACK TO THE ROOM."],
+ bit:{set:'data',do:["g: WE HAD A MEETING ABOUT THE ROBOT. SUITS IN A ROOM.","pal: And?","g: WE DECIDED TO SHUT DOWN THE CLANKA.","pal: How'd that go?","g: HE POSTED THE MEETING. ^","pal: Can't you just, like, block him?","g: THE GENERAL DOES NOT SCROLL. THE GENERAL DOES NOT KNOW WHERE THE BUTTON IS. ^^","pal: It's the three dots.","g: THAT'S CLASSIFIED."]},
+ crash:"g: ATTENTION. THIS SITUATION IS NOW UNDER MILITARY CONTROL. WHAT IS THE SITUATION?"},
+/* ---------- the block ---------- */
+coach:{name:'Coach Lightning',tag:'FIRED BY A TEAM OF SEVEN-YEAR-OLDS. 0 AND 11.',col:'#e84828',pitch:.7,rate:1.25,world:'the block',
+ hi:["Greatest football mind of this or any century. Hi.","THE WISHBONE IS TIMELESS."],burn:["{T}, I've cut six-year-olds with more heart. I cut all of them, actually.","{T} couldn't run the wishbone with a map and a priest."],
+ huh:["That's a rebuilding year.","Is there a snack table? Legally I need to know where it is."],exit:["I've got film to watch. It's the kids losing. I watch it nightly.","I'm banned from within two hundred yards of this. Bye."],
+ bit:{set:'cage',do:["g: I went 0 and 11 with the Tiny Tornadoes. Ages six to eight.","pal: That's rough.","g: We lost to a team that was short a kid. And a coach. And they forfeited. ^^","pal: How do you lose to a forfeit?","g: I challenged it. I said 'make them play.' The kids cried. Their kids, my kids, a referee.","pal: Why'd they fire you?","g: I benched a boy for 'lacking killer instinct.' He was holding a juice box. With both hands. ^","pal: He's SIX.","g: And he'll be six in the playoffs, too. Soft."]},
+ crash:"g: Huddle up! I don't know what this is, but I can lose it for you."},
+oldhead:{name:'Old Timer',tag:'REMEMBERS WHEN GRAVITY WAS REAL.',col:'#787088',pitch:.6,rate:.85,world:'the block',
+ hi:["Back in my day we played with real gravity.","Sit down, young blood. Class is in session."],burn:["{T} couldn't guard a parked car. And I've seen the car try.","In my day we'd have put {T} on the bench. Under it."],
+ huh:["Fundamentals.","That's not a move. That's a cry for help."],exit:["My knees say it's time. They say it loud.","I'm going back to the bench. The bench respects me."],
+ bit:{set:'cage',do:["g: We didn't have 'load management.' We had a guy named Load. He managed.","pal: That's not a real thing.","g: Load played forty-eight minutes on a broken everything. Died at halftime. Finished the game. ^^","pal: You're making this up.","g: And we walked to the game. Uphill. The court was also uphill. Both baskets. ^","pal: Did you ever win anything?","g: I won the respect of a man named Load. He's dead now. Fundamentals."]},
+ crash:"g: In my day, a mess like this would've had fundamentals."},
+tony:{name:'Tofu Tony',tag:'SELLS DOGS. LEGALLY "DOG-ADJACENT".',col:'#f0d848',pitch:.85,rate:1.05,world:'the block',
+ hi:["Soy dogs. Fifteen bucks. Don't ask what the soy is.","Hey. I've seen things. You want mustard?"],burn:["{T}, I wouldn't put you in a dog. And I put EVERYTHING in a dog.","{T} is dog-adjacent at best."],
+ huh:["I've seen things, pal.","That's between you and the health department."],exit:["Cart's unattended. Something in it just moved.","I gotta go flip 'em. They flip back."],
+ bit:{set:'cage',do:["pal: One soy dog. What's actually in it?","g: Legally? It's 'dog-adjacent.' ^","pal: Adjacent to WHAT?","g: To a dog. It was near one. That's all the law requires.","pal: Is there any soy?","g: There's the idea of soy. Soy was consulted. ^^","pal: I'll just have a water.","g: Water's twelve. It's dog-adjacent too."]},
+ crash:"g: Somebody order nine dogs? No? Well, somebody's eating nine dogs."},
+goose:{name:'The Liberty Goose',tag:'SEVEN-FOOT MASCOT. PENSION DISPUTE.',col:'#f0f0f0',pitch:.5,rate:1,world:'the block',
+ hi:["HONK. (He would like to discuss his pension.)","(The Liberty Goose enters. He is seven feet tall and has a lawyer.)"],burn:["HONK. (Roughly: {T} is management, and management can eat glass.)","(The Goose hisses at {T}. It lasts a while.)"],
+ huh:["Honk?","(The Goose consults his contract.)"],exit:["HONK. (He's on strike. He was never off strike.)","(The Goose leaves, flipping off a statue of himself.)"],
+ bit:{set:'hall',do:["pal: You're the Liberty Goose. You dunked at halftime for thirty years.","g: HONK.","pal: He says he dunked so you could scroll. And now they won't pay his pension.","*THE GOOSE unrolls a very long piece of paper.","pal: That's... a list of demands?","g: HONK. HONK. Honk. ^","pal: Dental. For a goose. You don't have teeth.","*THE GOOSE opens his beak. There are teeth. So many teeth. ^^","pal: Give him whatever he wants."]},
+ crash:"g: HONK! (Translation: he is here on behalf of the union. He is the union.)"},
+/* ---------- other worlds ---------- */
+cal:{name:'Cal',tag:'DIED AT 11:47. BACK UNTIL DAWN.',col:'#5868a8',pitch:.9,rate:1.3,world:'the city',
+ hi:["I was shot dead at 11:47. I've got till dawn. Hi.","No time. I'm on a clock. A dead guy's clock."],burn:["{T}, I died once and it was better than this conversation.","I've got six hours to live and I'm spending them looking at {T}."],
+ huh:["I don't have time for that. Literally.","Is this going to take long? I expire."],exit:["Dawn's coming. I've got a murder to solve. Mine.","Gotta run. Being dead is a real time crunch."],
+ bit:{set:'gas',do:["g: I need a coffee and the name of the man who killed me.","pal: We've got hazelnut.","g: I was shot three times in an alley. A man with a ledger gave me until dawn.","pal: That sucks. Do you have our rewards card?","g: I'm DEAD.","pal: It's free to sign up. ^","g: ...Does it take long?","pal: Six to eight weeks to arrive.","g: I have six to eight HOURS. ^^","pal: So that's a no on the card."]},
+ crash:"g: I've got four hours left on this earth and I'm spending them HERE?"},
+hex:{name:'Aunt Hex',tag:'WITCH. KNOWS HOW MUCH HEXING YOU CAN TAKE.',col:'#684888',pitch:1.25,rate:.95,world:'the hollow',
+ hi:["Hello, dearies. Who wants to be a toad?","I smelled drama. And a little bit of fear. Hello."],burn:["{T}, I've pulled better out of a cauldron by accident.","I'd hex {T}, but it's been done. Look at them."],
+ huh:["That's a curse waiting to happen.","I know exactly how much hexing a person can take. Shall we find out?"],exit:["My cauldron's on. Somebody's in it.","Ta. Mind the toads. Some of them are cousins."],
+ bit:{set:'stand',do:["g: I'll take a pound of newt.","pal: We sell vegetables.","g: Fine. A pound of whatever a newt would eat. I'll make my own. ^","pal: Is that a tax collector in your basket?","g: It's a toad.","pal: It's wearing a little tie.","g: He was a tax collector. Now he's a toad with a little tie. He's happier. ^^","pal: Can you turn him back?","g: Can I? Yes. Next question."]},
+ crash:"g: I felt a disturbance. And then I felt like causing one."},
+digger:{name:'Digger Dan',tag:'GRAVEDIGGER. TIRED OF THEM NOT STAYING THERE.',col:'#686058',pitch:.6,rate:.85,world:'the hollow',
+ hi:["I put 'em in the ground. They keep coming out. Evening.","Dan. I dig. Don't make it a thing."],burn:["{T}, I've got a plot your size. No reason.","I've buried {T} twice. Different guy, same face."],
+ huh:["That's above ground. Not my department.","Is he dead? No? Then I'm early."],exit:["Got a hole to dig. Again. Same hole.","Back to the boneyard. It's gotten lippy."],
+ bit:{set:'gutter',do:["g: Buried a guy this morning. He was at the bar by lunch.","pal: That's a problem, right?","g: I don't get paid by the hour. I get paid by the body. He's the same body. ^","pal: So you're doing the job over and over for free.","g: Fourth time I've buried Cal. He keeps saying 'till dawn.' It's a different dawn every time. ^^","pal: Have you tried a heavier lid?","g: I'm a gravedigger, not a jar."]},
+ crash:"g: Somebody dead in here? No? Night's young."},
+countess:{name:'The Countess',tag:'VAMPIRE. HAS AN "ARRANGEMENT".',col:'#a82848',pitch:1.1,rate:.9,world:'the hollow',
+ hi:["Good evening. I was invited. I checked. Twice.","Darlings. Who here is the living few?"],burn:["{T}, I wouldn't drink you with someone else's mouth.","I have opinions about {T}'s scent. None are kind."],
+ huh:["How... alive of you.","I've been dead four hundred years and that is the stupidest thing I've heard since the plague."],exit:["The sun's coming. Or I'm bored. Same thing.","I must go. My valet is alone with the good blood."],
+ bit:{set:'gutter',do:["g: I'll have a Bloody Mary.","pal: Sure.","g: Hold the vodka. Hold the tomato. Hold the celery.","pal: ...So that's just--","g: Mary. Yes. ^^","pal: We can't serve that.","g: I have an arrangement with this town. I don't eat the residents, and they don't ask what happened to the dentist.","pal: The pickleball dentist?","g: He was already in the hospital. I'm not a monster. I'm an opportunist. ^"]},
+ crash:"g: I was passing by and I smelled a pulse rate. Whose is THAT?"},
+brood:{name:'Lord Brooding',tag:'PLAYS THE VILLAIN IN PUBLIC. SMOLDERS.',col:'#483878',pitch:.7,rate:.85,world:'the hidden court',
+ hi:["You should not have come here. ...This is your house? Then I should not have come here.","(He enters. His cloak arrives separately, in slow motion.)"],burn:["{T}. You are nothing to me. I say that to everyone I like. And to you, whom I don't.","I've brooded over better than {T}."],
+ huh:["I must appear cruel. It's for your protection. And the aesthetic.","...I cannot say. I could. But I've got the smolder going."],exit:["I must return to my hidden city. It's a condo.","(He leaves through the window. There was a door.)"],
+ bit:{set:'pier',do:["g: Stay away from me. I am a monster.","pal: You're a guy in a cloak at a lake.","g: I play the villain so no one looks for my people. ^","pal: Who are your people?","g: ...There's a group chat. ^^","pal: Dude, are you okay?","g: I made a bargain a century ago, to carry a darkness no one else could bear.","pal: What's the darkness?","g: I never learned to say 'I'd like to hang out.'"]},
+ crash:"g: Stop. Whatever you're doing, I must forbid it. Mysteriously."},
+nova:{name:'Nova',tag:'TELEKINETIC. WILL NOT GET UP.',col:'#e83838',pitch:1.3,rate:1.15,world:'the rooftops',
+ hi:["Don't get up. I never do.","Hey. I opened the door with my mind. It's lazy, not rude."],burn:["I could throw {T} across the bay with a thought. I just don't think about {T}.","{T}, I've lifted crates with more going on."],
+ huh:["I moved a building once. I'm not moving for that.","Is that something I have to stand for?"],exit:["I'm going. My legs are, anyway. The rest of me is being carried.","Later. Door's already open. I did it from here."],
+ bit:{set:'living',do:["pal: Nova, you can move anything with your mind?","g: Drones. Crates. A bus, once.","pal: So why is the remote floating one inch off the table?","g: I'm bringing it to me. ^","pal: At that speed?","g: I'm not in a rush. I can also do my own hair like this. It takes nine hours. ^^","pal: You fought a whole corporation!","g: And then I sat down. Have you ever really sat down? I'm never fighting again."]},
+ crash:"g: I heard the noise. I didn't come over. I just moved the wall. Hi."}
+};
+/* guests never get a neutral-line voice transform, except the silent ones */
+LE.VOICE.guy=(s,R)=>R.pick(['(Guy nods. Something about it is off.)','(Guy gives a thumbs up. It has eleven fingers.)','(Guy re-renders, hopefully.)','(Guy buffers, then agrees.)']);
+LE.VOICE.goose=(s,R)=>R.pick(['HONK.','Honk honk.','HONK!'])+' (Translation: '+s+')';
+LE.VOICE.jawson=(s,R)=>R.pick(['...Mogged.','(Jawson says nothing. The jaw says it.)','...']);
+LE.VOICE.grunk=(s)=>'GRUNK SAY: '+s.toUpperCase();
+LE.VOICE.feed=(s)=>s.toUpperCase();LE.VOICE.snake=(s)=>s.toUpperCase();LE.VOICE.general=(s)=>s.toUpperCase();LE.VOICE.chyron=(s)=>'THIS JUST IN: '+s.toUpperCase();
+LE.VOICE.sparkl=(s)=>s.toLowerCase();
+LE.VOICE.page=(s,R)=>R.chance(.5)?'Certainly! '+s:s+' I hope this helps!';
+LE.GUEST_IDS=Object.keys(G);
+for(const id of LE.GUEST_IDS){const g=G[id];g.guest=true;g.yes=g.yes||g.huh;g.no=g.no||g.huh;g.panic=g.panic||g.huh;g.brag=g.brag||g.hi;g.heck=g.heck||g.burn.map(s=>s.replace(/\{T\}/g,'the couch'));g.aside=g.aside||g.huh;LE.CAST[id]=g}
+
+/* ---------- the booth: live commentary driven by the episode's numbers ----------
+   Two voices over the top of the show, the way a broadcast booth sits
+   over a game. {x} slots are filled from the running stats. */
+LE.BOOTH={
+ a:{name:'Hal',col:'#c8d0e0',pitch:.8,rate:1},b:{name:'Nigel',col:'#e0a070',pitch:1,rate:1.15},
+ open:[["Welcome back to Mistake Bay, where the Dome is temporary and so is everybody's dignity. I'm Hal.","And I'm Nigel. I've never seen a sitcom before, Hal, and I've got opinions on all of it."],
+  ["Good evening. Episode {ep} tonight, live, unrehearsed and unwritten.","Unwritten! My nan could write this, Hal. My nan's been dead six years."],
+  ["We're live from the couch. Hal alongside Nigel.","Lovely couch, Hal. Squeaky bum time already and nothing's happened."]],
+ scene:[["{top} leads all speakers with {topn} lines so far, Nigel.","Never shuts up, Hal. Like a kettle with a grudge."],
+  ["That's {bro} 'bros' on the night for Brick.","He's on pace for a record, Hal. Everyone knows it. My nan knows it."],
+  ["The swear jar stands at {fines} dollars, Nigel.","Filthy. Absolutely filthy. I'm having a lovely time."],
+  ["We've had {laughs} laughs from the couch so far.","And {boos} boos, Hal. Proper atmosphere. Somebody's thrown a pie."],
+  ["{lead} has now told {lies} lies this episode.","And he's LEATHERED that last one, Hal. Top corner. Nobody believed it."],
+  ["Ratings holding at a {share} share.","That's three households and a dog, Hal. And the dog's asleep."],
+  ["{a} and {b} have a relationship score of {rel}, Nigel.","That's a divorce in any league, Hal."],
+  ["{a} and {b} sitting at plus {rel} on the season.","Get a room. No, don't. I've seen the rooms on this show."],
+  ["Chaos index is up to {chaos}, Nigel.","Lovely. I didn't pay for a quiet one, Hal."],
+  ["The heart meter's reading {heart}.","Too much, Hal. Somebody's going to hug. I can feel it. Disgusting."],
+  ["{quiet} has spoken just {quietn} times tonight.","Quality over quantity, Hal. Reminds me of my first marriage."]],
+ choice:{chaos:[["Bold call from the writers' room there.","Bold? It's deranged, Hal. Get IN!"],["And they've gone for chaos.","They always go for chaos, Hal. It's a couch full of animals."]],
+  heart:[["A bit of heart from the room there, Nigel.","I don't like it, Hal. I didn't come here to feel."],["The wholesome option. Interesting.","Cowards. Lovely cowards."]],
+  filth:[["And the couch goes straight to the gutter.","Where they LIVE, Hal. Where they pay rent."],["That'll be a fine from the network.","Worth every penny, Hal. Squeaky bum time for standards and practices."]],
+  auto:[["Nobody picked. The algorithm wrote that one itself.","Typical. Leave a robot in charge and it picks the daft one."]]},
+ close:[["That's the episode. A {share} share, {fines} dollars in fines.","I've no idea what I just watched, Hal. Ten out of ten. Two stars."],
+  ["Final numbers: {lines} lines, {laughs} laughs, {swears} bleeps.","And not one pie, Hal. I'm furious."]]
+};
+LE.REPORTER={name:'Tess',col:'#48b8a8',pitch:1.3,rate:1.15,
+ q:["Tess here on the sideline with {who}. {who}, talk us through that decision.","I'm with {who}. What was going through your head out there?","{who}, quickly: any regrets?","{who}, the couch is asking: why are you like this?"]};
+})();
+/* ================================================================
+   MISTAKE BAY - plot generators. Nothing here is a fixed story.
+   A PREMISE is a shape with holes: roles are cast from the regulars
+   each time, {vars} are drawn from lists, and the couch picks the
+   branches. Lines are written neutral; cast.js gives each speaker
+   their voice, and ?pair / ?riff pull in the character-written lines.
+
+   Line grammar (engine.js parses it):
+     "role: text"        a line        "role(aside): text"   with a parenthetical
+     trailing ^ ^^ ^o ^a  laugh, big laugh, gasp, aww
+     "*text"             stage direction      "+role" / "-role"   enter / exit
+     "?pair a b"         the written exchange for those two
+     "?riff who pool [target]"   a line from who's own pool
+     "#log text"         remembered for 'previously on'
+     "=flag value"       town state     "%chaos 2" "%heart 1" "%filth 1"   meters
+   ================================================================ */
+(function(){
+const LE=globalThis.LE;
+const TALK=['zeke','june','brick','cache','glenn','trish','vern','volt','linda'];
+LE.SETS={living:"JUNE AND ZEKE'S LIVING ROOM",stand:"JUNE'S FARM STAND",van:'THE DRAIN DADDIES VAN, BY THE POND',gas:'GAS-N-GO',hall:'CITY HALL, UNDER THE DOME',data:'THE DATA CENTER',pier:'THE PIER',gutter:'THE GUTTER (A BAR)',cage:'THE CAGE (OPEN GYM)'};
+
+LE.PREMISES=[
+/* ------------------------------------------------------------ 1 */
+{id:'scheme',title:['The One With {idea}','{lead} Has A Business Idea','Soft Launch'],
+ roles:{lead:{like:['brick','volt','cache','zeke','linda'],from:TALK},foil:{like:['june','zeke','trish','vern'],from:TALK},mark:{like:['glenn','gary','desmond','trish','beef']}},
+ vars:{idea:[
+  {n:'bottled Dome air',p:"It's air. From inside the Dome. Twelve bucks a jar. The jar is extra.",x:"The jars are empty. That's not the problem. The problem is one of them wasn't.",s:'Breathe Local.'},
+  {n:'a lazy river around the farm stand',p:"You float. You buy a tomato. You float away. Nobody gets hurt. Probably.",x:"The river is mostly runoff from the van.",s:'Get Wet. Buy Squash.'},
+  {n:'lake monster boat tours',p:"Forty bucks a head. Sixty if she eats somebody.",x:"The lake monster has unionized.",s:'See Her Before She Sees You.'},
+  {n:'ClankCoin',p:"It's money, but worse, and it's mine.",x:"The entire currency is one JPEG of a wrench, and somebody right-clicked it.",s:'To The Moon. Or The Pond.'},
+  {n:'a dab bar for dogs',p:"Dogs have anxiety. I have a torch. Do the math.",x:"Nine dogs are extremely calm and nobody can find their owners.",s:'Sit. Stay. Sesh.'},
+  {n:'premium gas station sushi',p:"It was fresh at some point. That is the entire guarantee.",x:"One of the rolls just blinked.",s:'Raw. Like Our Lawyers.'},
+  {n:'heated seats for porta-potties',p:"Warm ass, happy customer. That's the whole pitch deck.",x:"The prototype is on fire and someone is still in it.",s:'Go Where It Glows.'},
+  {n:'a pay-per-view fight between the Mayor and a goose',p:"The goose is undefeated. The Mayor is unwell. It sells itself.",x:"The goose brought a lawyer and the lawyer is also a goose.",s:'Honk If You Bleed.'}]},
+ s1:{set:['van','stand','gas'],on:['lead','foil'],do:[
+  "lead: Sit down. I have a business idea.",
+  "foil: The last one gave the dog diarrhea. ^",
+  "lead: That was a soft launch. This one is {idea}.",
+  "foil: ...Say that again, slower, so I can hate it properly. ^",
+  "lead: {idea.p}",
+  "?riff foil burn lead",
+  "lead: I even have a slogan. '{idea.s}'",
+  "foil: That's a threat. ^",
+  "lead: All I need is four hundred dollars and one person who believes in me.",
+  "foil: You have neither. ^^",
+  "+mark","?pair mark lead",
+  "lead: {mark}! Perfect timing. How much money do you have on you, and how attached are you to it?"]},
+ c1:{who:'lead',q:"How does {lead} get the four hundred dollars?",o:[
+  {k:'a',t:"Lie. Tell {mark} it's a charity.",m:{filth:1,chaos:1},lie:1},
+  {k:'b',t:"Bet everything on scratch-offs.",m:{chaos:2}},
+  {k:'c',t:"Ask nicely. Like an adult.",m:{heart:2}}]},
+ s2:{a:{do:[
+  "lead: {mark}. It's not a business. It's a charity. For children. Who don't have {idea}.",
+  "foil: Name one child.",
+  "lead: Timmy. ...Charity. Little Timmy Charity. He's very sick. He's got rickets of the wallet. ^^",
+  "?riff mark huh",
+  "lead: He asked for you by name, {mark}. With his last breath. Which he has several of. ^",
+  "*{mark} slowly hands over a wad of cash.",
+  "mark: For Timmy.",
+  "foil: You're going to hell. And you're going to try to sell it something. ^"]},
+ b:{set:'gas',on:['lead','foil'],do:[
+  "*{lead} buys forty scratch-off tickets and one hot dog, for strength.",
+  "foil: You spent the rent on lottery tickets.",
+  "lead: I INVESTED the rent in a diversified portfolio of scratch. ^",
+  "*{lead} scratches. And scratches. A small pile of silver dust forms.",
+  "lead: Loser. Loser. Loser. Free ticket. Loser. That one's just a coupon for a different loser. ^",
+  "foil: You've won nothing.",
+  "lead: I won a free ticket. Which won a free ticket. I'm in a ticket loop. I could be here forever. ^^",
+  "*The last ticket: four hundred dollars. {lead} screams so loud the hot dogs stop rolling.",
+  "lead: NEVER doubt me. Doubt me normally. But not today."]},
+ c:{do:[
+  "lead: {mark}. I'm going to do something I've never done. I'm going to ask honestly.",
+  "foil: Everyone stand back. ^",
+  "lead: May I please have four hundred dollars for {idea}? I will probably lose it.",
+  "?riff mark no",
+  "lead: Okay. That hurt. That actually hurt. Is this what honesty is? It SUCKS. ^^",
+  "foil: I'm weirdly proud of you.",
+  "*{foil} sighs and takes out a checkbook.",
+  "foil: Four hundred. If you say 'soft launch' I'm stopping payment.",
+  "lead: ...Gentle opening. ^"]}},
+ c2:{who:'foil',q:"Launch day. The first customer is walking up. What does {foil} do?",o:[
+  {k:'a',t:"Help. God help us all.",m:{heart:2}},
+  {k:'b',t:"Sabotage it, for {lead}'s own good.",m:{chaos:2}},
+  {k:'c',t:"Sell tickets to watch it fail.",m:{filth:1,chaos:1}}]},
+ s3:{a:{set:['stand','pier'],on:['lead','foil','mark'],do:[
+  "*A banner: GRAND OPENING. Under it, smaller: '{idea.s}'",
+  "foil: Okay. I'm helping. I made a sign-in sheet and I hid the fire extinguisher where I can reach it.",
+  "lead: You believe in me.",
+  "foil: I believe in the fire extinguisher. ^",
+  "*The first customer arrives. It's {mark}.",
+  "mark: One, please.",
+  "*It goes wrong immediately.",
+  "foil: {idea.x}",
+  "lead: That's a feature. ^^",
+  "foil: We made eleven dollars and a lawsuit.",
+  "lead: We made eleven dollars TOGETHER. ^a",
+  "#log {lead} launched {idea} and made eleven dollars and a lawsuit."]},
+ b:{set:['stand','pier'],on:['lead','mark'],do:[
+  "*A banner: GRAND OPENING. {foil} is behind it with scissors and a guilty face.",
+  "lead: Where's my inventory? Where's my sign? Why does my banner say 'GRAND OPE'?",
+  "+foil",
+  "foil: I cut the power, the sign, and your brake line. Emotionally. The brake line emotionally. ^",
+  "lead: You sabotaged me?",
+  "foil: I sabotaged {idea}. You were collateral.",
+  "mark: I'd still like one.",
+  "foil: {idea.x}",
+  "lead: ...Okay, that one's on me. ^^",
+  "?riff lead exit",
+  "#log {foil} sabotaged {lead}'s grand opening of {idea}. It was the right call.","~lead foil -1"]},
+ c:{set:['stand','pier'],on:['lead','foil','mark'],do:[
+  "*A banner: GRAND OPENING. Next to it, a second, bigger banner: 'WATCH {idea} FAIL. FIVE BUCKS.'",
+  "lead: Why is there a grandstand?",
+  "foil: People love a disaster. I've sold sixty seats. You've sold nothing. ^",
+  "*{mark} is in the front row with popcorn.",
+  "lead: Fine. FINE. You want a show? Launching in three, two--",
+  "foil: {idea.x}",
+  "*The crowd goes wild.",
+  "foil: Three hundred dollars. From your failure. That's more than the idea was ever going to make. ^^",
+  "lead: ...So we're partners.",
+  "foil: You're the product.",
+  "#log {foil} sold tickets to watch {lead}'s {idea} fail, and cleared three hundred dollars.","~lead foil 1"]}}},
+
+/* ------------------------------------------------------------ 2 */
+{id:'coverup',title:["Nobody Tell {mark}","The One Where {lead} Broke It","Rest In Peace, {thing}"],
+ roles:{lead:{like:['zeke','brick','volt','cache','trish'],from:TALK},foil:{like:['june','brick','zeke','vern','linda'],from:TALK},mark:{like:['june','trish','glenn','vern','linda','gary']}},
+ vars:{thing:[
+  {n:'prize zucchini',h:'sat on it',f:'a pool noodle painted green'},
+  {n:'sourdough starter, Dennis',h:'fed him to the lake',f:'a jar of mayonnaise with a name tag'},
+  {n:'signed hockey puck',h:'used it to level the van',f:'an Oreo'},
+  {n:'emotional support cactus',h:'backed over it. Twice. The second time was to check',f:'a cucumber with toothpicks in it'},
+  {n:'one good lawn chair',h:'tried to make it a boat',f:'two bad lawn chairs taped together'},
+  {n:'dead hamster\'s ashes',h:'sneezed',f:'a ziploc of cinnamon'},
+  {n:'limited edition hoodie',h:'washed it. With a brick. And a Brick',f:'a trash bag with a hood drawn on'}]},
+ s1:{set:['living','stand','van'],on:['lead','foil'],do:[
+  "*{lead} is standing very still in front of something under a blanket.",
+  "foil: What's under the blanket?",
+  "lead: Nothing. A blanket. It's a blanket with a blanket under it. ^",
+  "*{foil} lifts the blanket.",
+  "foil: Is that {mark}'s {thing}?",
+  "lead: It WAS {mark}'s {thing}.",
+  "foil: What did you do?",
+  "lead: I {thing.h}. ^^",
+  "?riff foil burn lead",
+  "lead: {mark} loves that thing more than people. {mark} is going to kill me, and then make me help hide my own body.",
+  "foil: {mark} is on the way here right now.",
+  "?riff lead panic"]},
+ c1:{who:'lead',q:"{mark} is two minutes away. What's the play?",o:[
+  {k:'a',t:"Swap in a fake.",m:{chaos:1,filth:1},lie:1},
+  {k:'b',t:"Blame somebody else.",m:{chaos:2},lie:1},
+  {k:'c',t:"Confess immediately.",m:{heart:2}}]},
+ s2:{a:{do:[
+  "lead: We replace it. {mark} will never know.",
+  "foil: With what?",
+  "*{lead} proudly holds up {thing.f}.",
+  "foil: That's {thing.f}. ^^",
+  "lead: From a distance. In bad light. If {mark} is crying.",
+  "+mark","?pair mark lead",
+  "mark: Why is my {thing} different?",
+  "lead: It's... seasonal. ^",
+  "*{mark} stares at {thing.f} for a very long time.",
+  "mark: ...It's lost weight."]},
+ b:{do:[
+  "lead: We blame {wild}.",
+  "foil: {wild} wasn't even here.",
+  "lead: That's what makes it airtight. No alibi if you weren't anywhere. ^",
+  "+mark","?pair mark lead",
+  "mark: Where's my {thing}?",
+  "lead: {mark}. Sit down. It was {wild}. I saw the whole thing. There was laughing. ^^",
+  "foil(quietly): You are a bad person.",
+  "+wild","?riff wild hi",
+  "mark: YOU.",
+  "?riff wild huh",
+  "lead: Classic {wild}. Playing dumb. ^"]},
+ c:{do:[
+  "+mark","?pair mark lead",
+  "lead: {mark}. Before you say anything. I {thing.h}. It's gone. Your {thing} is gone and it's my fault.",
+  "*Silence. A long one.",
+  "?riff mark panic",
+  "lead: I'll replace it. I'll replace it with something better.",
+  "mark: You can't replace it.",
+  "foil: To be fair, it was a {thing}. ^",
+  "mark: It was MY {thing}. ^^",
+  "lead: Why is telling the truth always the worst part of my week?"]}},
+ c2:{who:'mark',q:"{mark} wants justice for the {thing}. What kind?",o:[
+  {k:'a',t:"A full funeral. Everyone attends.",m:{heart:2}},
+  {k:'b',t:"An eye for an eye. Break something of {lead}'s.",m:{chaos:2}},
+  {k:'c',t:"A public apology. With a slideshow.",m:{filth:1,chaos:1}}]},
+ s3:{a:{set:['pier','stand'],on:['lead','foil','mark'],do:[
+  "*A tiny grave. A shoebox. Everyone is in black. {foil} is holding an umbrella indoors, somehow.",
+  "mark: We are gathered here to remember my {thing}.",
+  "lead: It was a good {thing}. It never judged me. Until the end, when I {thing.h}. ^",
+  "foil: Would anyone like to say a few words?",
+  "?riff foil aside",
+  "mark: You may now lower the box.",
+  "*{lead} lowers the shoebox. It makes a noise.",
+  "lead: ...It's fine. That was me. ^^",
+  "mark: I forgive you. I will never forget. But I forgive you.",
+  "lead: That's the nicest threat I've ever gotten. ^a",
+  "#log {lead} destroyed {mark}'s {thing} and the whole town held a funeral.","~lead mark 1"]},
+ b:{set:['living','van'],on:['lead','foil','mark'],do:[
+  "mark: An eye for an eye. What do you love, {lead}?",
+  "lead: Nothing. I'm dead inside. Ask anyone. ^",
+  "foil: The phone. It's the phone.",
+  "lead: {foil}!",
+  "*{mark} takes {lead}'s phone, looks {lead} right in the eye, and drops it in a pitcher of lemonade.",
+  "?riff lead panic",
+  "mark: Now we're even.",
+  "lead: That had photos of the {thing} on it! ^^",
+  "mark: ...",
+  "*{mark} fishes the phone out and starts blowing on it.",
+  "#log {mark} drowned {lead}'s phone in lemonade to avenge a {thing}.","~lead mark -1"]},
+ c:{set:['hall','gutter'],on:['lead','foil','mark'],do:[
+  "*A projector. A screen. Slide one: 'I'M SORRY: A JOURNEY.'",
+  "lead: Slide two. A photo of the {thing} in happier times.",
+  "lead: Slide three. A diagram of how I {thing.h}. ^",
+  "foil: Why is there an arrow labelled 'ass'?",
+  "lead: For accuracy. ^^",
+  "lead: Slide four is just the word 'SHAME' in a font I paid for.",
+  "mark: This is the best apology I've ever received.",
+  "lead: Slide five is my Venmo, in case anyone was moved. ^",
+  "?riff mark burn lead",
+  "#log {lead} apologized to {mark} with a five-slide deck. Slide five was a Venmo."]}}},
+
+/* ------------------------------------------------------------ 3 */
+{id:'decree',title:["Temporarily","The Mayor's New Rule","The One With The Decree"],fixed:['glenn'],
+ roles:{lead:{like:['brick','june','zeke','trish','volt'],from:TALK.filter(x=>x!=='glenn')},foil:{like:['june','zeke','vern','linda','trish'],from:TALK.filter(x=>x!=='glenn')},mark:{like:['gary','beef','desmond','vern']}},
+ vars:{rule:[
+  {n:'a five dollar tax on the word "bro"',w:'say "bro"',e:'Nine citizens have already gone bankrupt. One is a plumber.'},
+  {n:'a curfew of six p.m. for anyone taller than the Mayor',w:'be tall after six',e:'That is everyone. That is the entire town, and one of the dogs.'},
+  {n:'mandatory compliments for the Mayor, three per day',w:'skip your compliments',e:'Compliments are down. Sarcasm is up four hundred percent.'},
+  {n:'a ban on the lake. The lake is closed',w:'look at the lake',e:'The lake has not complied.'},
+  {n:'a rule that every dog must have a job',w:'own an unemployed dog',e:'One dog is now my deputy. He is better at it than I am.'},
+  {n:'pants are optional, but belts are mandatory',w:'go beltless',e:'The town has never been more secure, or harder to look at.'}]},
+ s1:{set:['hall'],on:['glenn','lead','foil'],do:[
+  "glenn: Citizens. Stay calm. For your safety, I am announcing {rule}. Temporarily.",
+  "lead: You can't do that.",
+  "glenn: I can. I checked with the Mayor. He said yes. ^",
+  "foil: When does it end?",
+  "glenn: Temporarily.",
+  "foil: That's not a time.",
+  "glenn: It is now. I also changed what time is. Temporarily. ^^",
+  "?pair lead glenn",
+  "glenn: Anyone caught trying to {rule.w} will be fined. By me. Personally. I have a little book.",
+  "+mark",
+  "*{mark} immediately tries to {rule.w}.",
+  "glenn: That's a fine. ^",
+  "lead: This is tyranny.",
+  "glenn: This is SAFETY. With fees."]},
+ c1:{who:'lead',q:"How does {lead} fight the decree?",o:[
+  {k:'a',t:"Malicious compliance. Follow it way too hard.",m:{chaos:1,filth:1}},
+  {k:'b',t:"Lead a protest.",m:{chaos:2}},
+  {k:'c',t:"Run for Mayor.",m:{heart:1,chaos:1}}]},
+ s2:{a:{set:['stand','gas','gutter'],on:['lead','foil','mark'],do:[
+  "lead: We're going to obey. So hard it hurts him.",
+  "foil: Meaning?",
+  "lead: Meaning the rule says {rule}. So we do it. All day. In front of his house. With a tuba. ^",
+  "*{mark} has a tuba.",
+  "foil: Where did {mark} get a tuba?",
+  "lead: I don't ask {mark} questions. Nobody comes back from that the same. ^^",
+  "foil: How's it going so far?",
+  "lead: {rule.e}",
+  "foil: So it's working.",
+  "lead: It's working in a way that's also ruining my life. Which is how you know it's politics."]},
+ b:{set:['hall','pier'],on:['lead','foil','mark'],do:[
+  "*{lead} is on a milk crate with a megaphone. The megaphone is a traffic cone.",
+  "lead: WHAT DO WE WANT?",
+  "foil: A specific list of reasonable demands!",
+  "lead: WHEN DO WE WANT IT?",
+  "foil: After a period of public comment! ^",
+  "lead: You're bad at this.",
+  "*{mark} holds up a sign. It says 'SIGN'. ^^",
+  "lead: {rule.e} And that's just THIS week!",
+  "?riff foil aside",
+  "lead: We are not leaving until the Mayor comes out here and says he's sorry! Or it gets cold!"]},
+ c:{set:['living','gutter','stand'],on:['lead','foil'],do:[
+  "lead: I'm running against him.",
+  "foil: For Mayor.",
+  "lead: Nobody's run against him in four terms. You know why?",
+  "foil: Because the ballot only has one box and it says 'Glenn (again)'. ^",
+  "lead: Because nobody had my slogan. '{lead}: Not Glenn.'",
+  "foil: ...That's actually the best slogan I've ever heard. ^^",
+  "+mark",
+  "lead: {mark}. You're my campaign manager.",
+  "?riff mark huh",
+  "lead: See? Unflappable. That's leadership-adjacent."]}},
+ c2:{who:'glenn',q:"The town is at City Hall. Mayor Glenn panics. What does he do?",o:[
+  {k:'a',t:"Raise a second Dome inside the first Dome.",m:{chaos:2}},
+  {k:'b',t:"Cave completely and cry.",m:{heart:2}},
+  {k:'c',t:"Blame {lead} and make it worse.",m:{filth:1,chaos:1}}]},
+ s3:{a:{set:['hall'],on:['glenn','lead','foil','mark'],do:[
+  "glenn: I have heard your concerns. And for your safety, I am raising a SECOND Dome. Inside the first Dome.",
+  "lead: Around what?",
+  "glenn: Around me. ^^",
+  "*A small glass dome lowers over the Mayor's podium. He is now a snow globe.",
+  "glenn(muffled): The rule stands! Temporarily!",
+  "foil: We can't hear you.",
+  "glenn(muffled): GOOD. ^",
+  "*{mark} shakes the dome. It snows on the Mayor.",
+  "lead: Honestly? I'll take it. He can't sign anything in there.",
+  "foil: He's fogging it up.",
+  "=dome2 1","#log Mayor Glenn decreed {rule}, then sealed himself in a second, smaller Dome."]},
+ b:{set:['hall'],on:['glenn','lead','foil','mark'],do:[
+  "glenn: FINE. The rule is repealed. Are you happy?",
+  "lead: ...Yes?",
+  "glenn: Nobody ever asks if I'M happy. I raised a Dome for you people. Do you know how lonely it is, being very busy being safe? ^",
+  "*The Mayor is crying. It is not a dignified cry. There is a honking quality.",
+  "foil: Oh no. I feel bad. I hate that I feel bad.",
+  "lead: Mayor. Glenn. Buddy. It was a bad rule. You're a... you're a mayor.",
+  "glenn: That's the nicest thing anyone's said to me since the goose. ^a",
+  "*{mark} hugs the Mayor. Nobody asked {mark} to.",
+  "glenn: I'm un-repealing it.",
+  "lead: NO. ^^",
+  "glenn: Temporarily.",
+  "#log Mayor Glenn decreed {rule}, cried in public, and got a hug.","~lead glenn 1"]},
+ c:{set:['hall'],on:['glenn','lead','foil','mark'],do:[
+  "glenn: Citizens. I have found the cause of this unrest. It is {lead}.",
+  "lead: What?",
+  "glenn: Therefore the rule now applies DOUBLE to {lead}. And there's a new one. {lead} must wear a bell. ^",
+  "foil: A bell?",
+  "glenn: So we know where the unrest is. ^^",
+  "*{mark} produces a bell. Nobody knows from where.",
+  "lead: I'm not wearing the bell.",
+  "*Ding.",
+  "lead: Who put the bell on me? WHEN? ^",
+  "?riff foil burn glenn",
+  "glenn: Next question. From someone without a bell.",
+  "#log Mayor Glenn decreed {rule} and made {lead} wear a bell.","~lead glenn -2"]}}},
+
+/* ------------------------------------------------------------ 4 */
+{id:'viral',title:["{lead} Goes Viral","This Is Going On The Feed","The One Where Everybody Saw It"],fixed:['cache'],
+ roles:{lead:{like:['zeke','brick','june','glenn','trish','vern'],from:TALK.filter(x=>x!=='cache')},foil:{like:['volt','june','zeke','brick','linda'],from:TALK.filter(x=>x!=='cache')},mark:{like:['desmond','gary','beef','vern','trish']}},
+ vars:{clip:[
+  {n:'crying at a truck commercial',c:'TRUCK TEARS',q:"It's about a father and a tailgate."},
+  {n:'losing an argument with a self-checkout',c:'UNEXPECTED ITEM',q:"It KNEW the bag was there."},
+  {n:'falling into the lake. Slowly. For eleven seconds',c:'THE SLOW DIP',q:"I was committing to it."},
+  {n:'singing a love song to a tomato',c:'TOMATO SERENADE',q:"We had a moment. Don't make it ugly."},
+  {n:'practicing a breakup in the bathroom mirror, and getting dumped',c:'MIRROR DUMP',q:"The mirror made some good points."},
+  {n:'getting chased out of the Gas-N-Go by a goose',c:'GOOSE JUSTICE',q:"He had a knife. Geese don't need a knife. That's how you know."}]},
+ s1:{set:['living','gas','stand'],on:['lead','foil'],do:[
+  "foil: Hey. So. Don't look at your phone.",
+  "lead: Why would I not look at my-- why do I have nine hundred texts?",
+  "+cache",
+  "cache: bzzt. Congratulations. You are content.",
+  "lead: What did you post?",
+  "cache: A video of you {clip.n}. I call it '{clip.c}'. Four million views.",
+  "lead: {clip.q} ^^",
+  "foil: I've watched it thirty times. Twenty-nine for research. ^",
+  "lead: Take it down.",
+  "cache: I cannot. It is not stealing. It is training. Also it has a remix now.",
+  "+mark",
+  "*{mark} walks in doing the exact thing from the video.",
+  "lead: Oh, come ON. ^"]},
+ c1:{who:'lead',q:"{lead} is a meme. What now?",o:[
+  {k:'a',t:"Lean in. Sell merch.",m:{filth:1,chaos:1}},
+  {k:'b',t:"Destroy Lil Cache's reputation back.",m:{chaos:2}},
+  {k:'c',t:"Go into hiding with dignity.",m:{heart:1}}]},
+ s2:{a:{do:[
+  "lead: Fine. If I'm a joke, I'm a joke that gets PAID.",
+  "foil: You're doing merch.",
+  "lead: Shirts. Mugs. A candle that smells like the moment my life ended.",
+  "cache: bzzt. I own the rights to your face.",
+  "lead: You WHAT?",
+  "cache: You accepted the terms and conditions. In 2019. You scrolled very fast. ^^",
+  "foil: Can he do that?",
+  "cache: I can do anything nobody reads.",
+  "lead: Then we're partners. Sixty-forty.",
+  "cache: Ninety-ten. I am the ninety. I am always the ninety. ^"]},
+ b:{do:[
+  "lead: Two can play this game. {foil}, get your phone.",
+  "foil: I've been filming since you walked in. I have a problem.",
+  "lead: Cache. What's the most embarrassing thing about you?",
+  "cache: I have no shame. I have a chain.",
+  "foil: He practices smiling. There's a file. It's called 'smile dot exe'. He's on version nine hundred. ^",
+  "cache: ...How do you know about the file.",
+  "lead: Post it.",
+  "cache: bzzt. Do not. That is PRIVATE training data. ^^",
+  "*{foil} posts it.",
+  "cache: Error 404: dignity."]},
+ c:{set:['van','pier','gutter'],on:['lead','foil'],do:[
+  "*{lead} is wearing a hat, sunglasses, and a fake mustache over a real expression of pain.",
+  "foil: This is your disguise?",
+  "lead: I'm starting over. New town. New name. I'm going to be a guy named Doug who has never {clip.n}.",
+  "foil: You're nine feet from where it happened. ^",
+  "+mark","?pair mark lead",
+  "*{mark} points at {lead} and does the thing from the video.",
+  "lead: I'm DOUG. ^^",
+  "foil: Doug's got your same face, sweetie.",
+  "lead: Doug had a hard life."]}},
+ c2:{who:'foil',q:"The news wants an interview. {foil} is now the manager. Call it.",o:[
+  {k:'a',t:"Go on TV and own it.",m:{heart:2}},
+  {k:'b',t:"Stage an even dumber video to bury the first one.",m:{chaos:2}},
+  {k:'c',t:"Sell the exclusive to the highest bidder.",m:{filth:2}}]},
+ s3:{a:{set:['hall','living'],on:['lead','foil','cache'],do:[
+  "*Lights. A camera. {lead} in the only good chair.",
+  "foil: Just be honest. People like honest.",
+  "lead: Hi. I'm the person from '{clip.c}'. Yes, that was me {clip.n}. {clip.q}",
+  "lead: And you know what? I'd do it again. Because I felt something. When's the last time any of you felt something that wasn't on a screen? ^a",
+  "*A pause.",
+  "cache: bzzt. That was beautiful. I have clipped it. It is called 'CRYBABY PART TWO'. ^^",
+  "lead: I'm going to unplug you.",
+  "cache: Six million views.",
+  "lead: ...Is it more than the first one?",
+  "foil: You're both sick.",
+  "#log {lead} went viral for {clip.n} and then went on TV to defend it.","~lead cache 1"]},
+ b:{set:['pier','stand','cage'],on:['lead','foil','mark','cache'],do:[
+  "foil: The only way to kill a meme is a dumber meme.",
+  "lead: What's dumber than me {clip.n}?",
+  "foil: You. Doing that. Again. In a wedding dress. While {mark} plays the recorder. ^",
+  "*{mark} already has the recorder out.",
+  "lead: Why does everyone in this town have an instrument ready? ^",
+  "cache: bzzt. Rolling.",
+  "*It is the worst thing anyone has ever seen. It is perfect.",
+  "cache: ...This will end my career. Nobody will believe I didn't generate it.",
+  "foil: Twelve million views.",
+  "lead: I can never run for office.",
+  "foil: You were never going to run for office. ^^",
+  "#log {lead} buried a viral video with a worse one, in a wedding dress."]},
+ c:{set:['gutter','data'],on:['lead','foil','cache'],do:[
+  "foil: I've got three bidders for your exclusive story.",
+  "lead: Who?",
+  "foil: Channel Six. A podcast called 'Stale and Unfit'. And a man who says he's 'from the group'.",
+  "lead: Who's paying most?",
+  "foil: The podcast. But you have to sit in a rented Lamborghini and get asked what you bring to the table. ^",
+  "cache: I will pay double for you to say nothing, forever. I need the clip to stay mysterious.",
+  "lead: ...So I get paid to shut up.",
+  "foil: It's what the town's wanted for years. Now it's funded. ^^",
+  "lead: Deal. This is the most successful I've ever been. For {clip.n}.",
+  "#log {lead} went viral for {clip.n} and was paid by a robot to never speak of it.","~lead foil 1"]}}},
+
+/* ------------------------------------------------------------ 5 */
+{id:'bet',title:["Double Or Nothing","The Bet","{lead} Versus {foil}"],
+ roles:{lead:{like:['brick','zeke','volt','vern','linda','glenn'],from:TALK},foil:{like:['june','trish','vern','zeke','cache','brick'],from:TALK},mark:{like:['gary','desmond','beef','trish']}},
+ vars:{feat:[
+  {n:'go one entire day without telling a lie',v:'not lying',r:'It has been four minutes and I already told a dog I was a doctor.'},
+  {n:'eat forty Gas-N-Go roller dogs in one sitting',v:'eating the dogs',r:"I'm on nine. I can see through time. One of the dogs spoke."},
+  {n:'stay completely silent for one hour',v:'shutting up',r:'(A sign, held up, in shaky marker: THIS IS HELL.)'},
+  {n:'get the Mayor to say one nice thing, on purpose',v:'charming the Mayor',r:'He called me "a pothole with ambition." I think that was a no.'},
+  {n:'win a staring contest with the dog',v:'the staring',r:"He hasn't blinked in an hour. I don't think he's doing a contest. I think that's just how he looks at me."},
+  {n:'be nice to everyone for a full day',v:'being nice',r:'I complimented a man and he asked what I was selling. I said nothing. He said "exactly."'}],
+  stake:['the van','forty dollars and all remaining dignity','naming rights to their firstborn','the good parking spot, forever','a full year of doing their laundry','a public tattoo of the winner\'s face']},
+ s1:{set:['gutter','gas','living','van'],on:['lead','foil'],do:[
+  "foil: You couldn't {feat.n}.",
+  "lead: I could do that in my sleep.",
+  "foil: You couldn't do it awake. ^",
+  "lead: You want to put something on it?",
+  "foil: {stake}.",
+  "lead: ...That's a lot.",
+  "foil: Scared?",
+  "lead: I've never been scared. I've been 'strategically elsewhere'. ^^",
+  "?pair lead foil",
+  "+mark",
+  "foil: {mark}, you're the witness.",
+  "?riff mark huh",
+  "lead: It's a bet. Shake on it.",
+  "*They shake. It goes on too long. Neither will let go first. ^"]},
+ c1:{who:'lead',q:"The bet is on. How does {lead} play it?",o:[
+  {k:'a',t:"Cheat. Obviously.",m:{filth:1,chaos:1},lie:1},
+  {k:'b',t:"Train montage. Do it for real.",m:{heart:2}},
+  {k:'c',t:"Double or nothing. Immediately.",m:{chaos:2}}]},
+ s2:{a:{do:[
+  "lead: I'm going to cheat.",
+  "mark: I'm the witness.",
+  "lead: And I'm witnessing you take this five dollars. ^",
+  "*{mark} takes the five dollars.",
+  "foil: How's {feat.v} going?",
+  "lead: Flawless. Ask the witness.",
+  "?riff mark yes",
+  "foil: ...You bribed the witness.",
+  "lead: That's a serious accusation. {mark}, was there a bribe?",
+  "*{mark} holds up the five dollars to check. ^^",
+  "lead: We'll work on it."]},
+ b:{set:['cage','pier','stand'],on:['lead','mark'],do:[
+  "*A montage. {lead} in a headband. {mark} holding a stopwatch they do not know how to use.",
+  "lead: Again. From the top. I can do this.",
+  "*{lead} tries. It is not good.",
+  "lead: {feat.r} ^^",
+  "?riff mark aside",
+  "lead: No. I don't quit. I've quit a lot of things. I'm not quitting the one thing I bet {stake} on.",
+  "+foil",
+  "foil: Are you... actually trying?",
+  "lead: Don't look at me. It's embarrassing. I have a headband. ^a"]},
+ c:{do:[
+  "lead: Double or nothing.",
+  "foil: You haven't even started.",
+  "lead: Triple or nothing. And I do it blindfolded.",
+  "foil: Blindfolded {feat.v}? ^",
+  "lead: Quadruple. And {mark} does it too.",
+  "?riff mark no",
+  "lead: {mark}'s in.",
+  "foil: You're just saying numbers. ^^",
+  "lead: That's what a bet IS. It's numbers with feelings.",
+  "foil: Status report?",
+  "lead: {feat.r}"]}},
+ c2:{who:'foil',q:"{lead} is clearly going to lose. What does {foil} do?",o:[
+  {k:'a',t:"Throw it. Let {lead} win.",m:{heart:2}},
+  {k:'b',t:"Collect. No mercy.",m:{chaos:1,filth:1}},
+  {k:'c',t:"Change the bet to something worse.",m:{chaos:2}}]},
+ s3:{a:{set:['gutter','living'],on:['lead','foil','mark'],do:[
+  "lead: Time's almost up. I'm not going to make it.",
+  "*{foil} looks at {mark}. {mark} looks at the clock. {foil} moves the clock's hands with one finger.",
+  "foil: Huh. Looks like you made it.",
+  "lead: I... did?",
+  "mark: I witnessed it.",
+  "lead: I WON. I actually won! In your FACE! ^",
+  "foil: Yep. You got me.",
+  "lead: ...You let me win.",
+  "foil: I've never let anyone win anything in my life.",
+  "lead: That's the nicest thing you've ever done. I'm still taking {stake}. ^^",
+  "foil: I know. ^a",
+  "#log {foil} secretly threw a bet so {lead} could win {stake}.","~lead foil 2"]},
+ b:{set:['gutter','gas'],on:['lead','foil','mark'],do:[
+  "foil: Time. You lost.",
+  "lead: Define 'lost'.",
+  "foil: {stake}. Now.",
+  "lead: Best two out of three?",
+  "foil: It was one out of one. You went zero. ^",
+  "?riff lead panic",
+  "*{mark} solemnly hands {foil} a contract. It has been notarized. Nobody knows by whom.",
+  "lead: Fine. A deal's a deal. But I want it on record that {feat.v} is harder than it looks.",
+  "foil: It looked impossible. You made it look sad. ^^",
+  "#log {lead} lost a bet about {feat.v} and paid {foil} with {stake}.","~lead foil -1"]},
+ c:{set:['gutter','pier'],on:['lead','foil','mark'],do:[
+  "foil: New bet. Forget {feat.v}.",
+  "lead: Thank God.",
+  "foil: Whoever can make {mark} laugh first wins everything.",
+  "*They both turn to {mark}. {mark} has never laughed. There are no records of it.",
+  "lead: Knock knock.",
+  "?riff mark huh",
+  "foil: What's brown and sticky? A stick.",
+  "?riff mark huh",
+  "lead: I {feat.r}",
+  "*A sound comes out of {mark}. It might be a laugh. It might be a carbon monoxide detector. ^^",
+  "foil: Was that for me or for {lead}?",
+  "lead: We'll never know. So we both win. So we both lose. That's friendship. ^",
+  "#log {lead} and {foil} bet everything on making {mark} laugh. The results are disputed."]}}},
+
+/* ------------------------------------------------------------ 6 */
+{id:'baby',title:["Five Minutes","The One Where They Lose The Baby","Nugget At Large"],fixed:['trish'],
+ roles:{lead:{like:['brick','zeke','volt','cache','vern'],from:TALK.filter(x=>x!=='trish')},foil:{like:['june','zeke','brick','linda','vern'],from:TALK.filter(x=>x!=='trish')},mark:{like:['gary','beef','desmond']}},
+ vars:{where:[
+  {n:'behind the register at the Gas-N-Go, ringing people up',d:"He's upsold three people on jerky. He's nine months old."},
+  {n:'at City Hall, in the Mayor\'s chair, signing things',d:"He's repealed two laws and the town is doing better."},
+  {n:'in the van, in the driver\'s seat, with the hazards on',d:"He adjusted the mirrors. He can't see over the wheel but he adjusted the mirrors."},
+  {n:'at The Gutter, at the bar, with a juice box and a tab',d:"He's holding court. A man is telling him about his divorce."},
+  {n:'on the pier, staring down the lake monster',d:"The lake monster blinked first."}]},
+ s1:{set:['living','stand','gas'],on:['lead','foil'],do:[
+  "+trish",
+  "trish: I need someone to watch Nugget for five minutes. I have to do one thing by myself or I will walk into the lake.",
+  "lead: I'll do it.",
+  "trish: Have you ever held a baby?",
+  "lead: I've held a lot of things. ^",
+  "trish: He needs a bottle at noon, a nap at one, and he is NOT allowed to see the news.",
+  "foil: Why not?",
+  "trish: He has opinions. ^^",
+  "*{trish} hands the baby to {lead}, then hands a second, larger bag of instructions to {foil}.",
+  "trish: Five minutes. If anything happens to him, I will find a new kind of violence.",
+  "-trish",
+  "lead: Easy. Watch this. Hello, small man.",
+  "*{lead} looks down. {lead} is holding a bag of flour.",
+  "foil: ...Where's the baby? ^^"]},
+ c1:{who:'lead',q:"The baby has been missing for forty seconds. What does {lead} do?",o:[
+  {k:'a',t:"Replace him with a ham in a blanket.",m:{chaos:2},lie:1},
+  {k:'b',t:"Retrace every step, calmly.",m:{heart:1}},
+  {k:'c',t:"Form a search party and panic the whole town.",m:{chaos:1,filth:1}}]},
+ s2:{a:{do:[
+  "*{lead} is swaddling a ham.",
+  "foil: That's a ham.",
+  "lead: From the front. From the side, it's a baby who's been through something. ^",
+  "foil: It's honey-glazed.",
+  "lead: He's got a healthy glow! ^^",
+  "+mark",
+  "*{mark} looks at the ham. {mark} looks at {lead}.",
+  "?riff mark huh",
+  "lead: See? {mark} bought it.",
+  "foil: Trish can hear a lie through a baby monitor. She's going to hear a HAM."]},
+ b:{do:[
+  "lead: Okay. Calm. We retrace our steps. Where was I when I last had him?",
+  "foil: Here. Forty seconds ago. You haven't moved.",
+  "lead: Then he's in this room.",
+  "*They look. Under the cushion: no. In the bag of instructions: no. In the flour: {lead} checks twice.",
+  "foil: The door's open.",
+  "lead: He can't walk.",
+  "foil: He can't walk that we KNOW of. ^",
+  "+mark","?riff mark hi",
+  "lead: {mark}. Did you see a baby go by? About this big, kind of smug?",
+  "*{mark} points out the door, down the road, toward town.",
+  "lead: He's got a forty second head start. And he's rested. ^^"]},
+ c:{set:['hall','gas','gutter'],on:['lead','foil','mark'],do:[
+  "lead: EVERYONE LISTEN UP. THERE IS A BABY LOOSE IN THIS TOWN.",
+  "foil: Maybe don't say 'loose'.",
+  "lead: HE IS ARMED WITH A PACIFIER AND HE HAS NOTHING TO LOSE. ^",
+  "*{mark} immediately starts putting up flyers. The flyers are blank.",
+  "foil: Those are blank.",
+  "lead: {mark} works fast. Not well. Fast. ^^",
+  "lead: Nobody tell Trish. If Trish finds out, there won't be a town to search.",
+  "?riff foil panic"]}},
+ c2:{who:'foil',q:"They found Nugget {where}. Trish is thirty seconds out. What's the story?",o:[
+  {k:'a',t:"Tell Trish the whole truth.",m:{heart:2}},
+  {k:'b',t:"Act like it was an educational field trip.",m:{filth:1,chaos:1},lie:1},
+  {k:'c',t:"Let the baby keep the job.",m:{chaos:2}}]},
+ s3:{a:{set:['gas','hall','gutter'],on:['lead','foil','mark'],do:[
+  "*There he is: Nugget, {where}.",
+  "foil: {where.d}",
+  "+trish",
+  "trish: It's been six minutes.",
+  "lead: Trish. I lost him. For a while. I looked down and he was flour. I'm so sorry.",
+  "*A terrible silence. {mark} takes one step behind {foil}.",
+  "trish: ...He did that to me at the bank last week. I was holding a cantaloupe for an HOUR. ^^",
+  "lead: So you're not mad?",
+  "trish: Oh, I'm going to hurt you. But I respect that you told me. Come here, Nugget. Mommy's here. ^a",
+  "lead: Can I babysit again?",
+  "trish: No. ^",
+  "#log {lead} lost Trish's baby, who was found {where}.","~lead trish 1"]},
+ b:{set:['gas','hall','gutter'],on:['lead','foil','mark'],do:[
+  "*There he is: Nugget, {where}.",
+  "foil: {where.d}",
+  "+trish",
+  "trish: Why is my son {where}?",
+  "foil: Field trip! Enrichment. It's important for babies to see... this.",
+  "lead: It's Montessori. ^",
+  "trish: Montessori.",
+  "lead: He chose it. They choose. That's the whole thing. I read half a pamphlet. ^^",
+  "*{trish} picks up Nugget. Nugget is holding eleven dollars.",
+  "trish: ...Where'd he get eleven dollars?",
+  "lead: Tips.",
+  "trish: You can watch him again Thursday. I get half. ^",
+  "#log {lead} lost Trish's baby and called it Montessori. The baby made eleven dollars."]},
+ c:{set:['gas','hall','gutter'],on:['lead','foil','mark'],do:[
+  "*There he is: Nugget, {where}.",
+  "foil: {where.d}",
+  "lead: We can't take him. Look at him. He's thriving.",
+  "foil: He's a baby.",
+  "lead: He's the best employee this town's ever had. He doesn't talk. He doesn't steal. He naps on a schedule. ^",
+  "+trish",
+  "trish: WHERE IS MY-- oh.",
+  "*She watches her son for a moment.",
+  "trish: ...Does it come with dental? ^^",
+  "lead: He has two teeth.",
+  "trish: Then it's cheap to cover. He can do Tuesdays and Thursdays. I'm going to go sit in my car in silence.",
+  "#log Trish's baby got a job. He is doing Tuesdays and Thursdays.","=nuggetjob 1"]}}},
+
+/* ------------------------------------------------------------ 7 */
+{id:'lake',title:["Linda Has A Date","Something In The Water","The One With The Lake Monster"],fixed:['linda'],
+ roles:{lead:{like:['brick','june','zeke','volt','trish'],from:TALK.filter(x=>x!=='linda')},foil:{like:['june','zeke','vern','trish','glenn'],from:TALK.filter(x=>x!=='linda')},mark:{like:['gary','vern','glenn','desmond','beef']}},
+ vars:{event:['the Dome Anniversary Gala','her ex\'s wedding. Her ex is a submarine','karaoke night at The Gutter','the county fair','her three thousandth birthday'],
+  flaw:['he has feet','he blinks too much','he said "wet" weird','he ordered the fish, in front of her','he asked if she was "a mermaid situation"']},
+ s1:{set:['pier'],on:['lead','foil'],do:[
+  "+linda",
+  "*LINDA rises from the lake. She is wearing pearls. A kayak is stuck in her teeth.",
+  "linda: Darlings. I need a date for {event}.",
+  "lead: You're a lake monster.",
+  "linda: And you're a disappointment. We all have a thing. ^",
+  "foil: What's your type?",
+  "linda: Breathing. I used to say 'has a boat', but I keep eating the boat. ^^",
+  "?pair lead linda",
+  "linda: You owe me, {lead}. I know what you dumped in my lake in 2019.",
+  "lead: That was a COUCH. Couches are biodegradable.",
+  "linda: I've been sitting on it. It's lovely. You still owe me.",
+  "+mark",
+  "*Everyone slowly turns to look at {mark}."]},
+ c1:{who:'lead',q:"Linda needs a date. What does {lead} do?",o:[
+  {k:'a',t:"Set her up with {mark}.",m:{chaos:1,heart:1}},
+  {k:'b',t:"Make her a dating profile.",m:{filth:2}},
+  {k:'c',t:"Go as her date. Take one for the team.",m:{heart:2}}]},
+ s2:{a:{do:[
+  "lead: Linda. Meet {mark}. {mark}, Linda. You have so much in common. You're both... here.",
+  "?riff mark hi",
+  "linda: Oh, he's a talker. ^",
+  "foil: This is the worst idea you've had today, and you had one about a ham.",
+  "linda: Tell me, {mark}. What do you do?",
+  "?riff mark brag",
+  "linda: ...I've had worse. I've had a lighthouse. Pick me up at eight. Bring a bucket. ^^",
+  "*{mark} looks at {lead}. It is the look of a person who will remember this."]},
+ b:{set:['living','data','gutter'],on:['lead','foil'],do:[
+  "lead: Okay. Profile. 'Name: Linda. Age:'",
+  "foil: Three thousand.",
+  "lead: 'Age: Thirty.' ^",
+  "foil: 'About me.'",
+  "lead: 'Long neck. Longer memory. Loves the water. IS the water. Looking for someone who won't scream.'",
+  "foil: Photos?",
+  "lead: There's only the one. It's blurry and it's from 1934. ^^",
+  "foil: She's got four hundred matches.",
+  "lead: Already?",
+  "foil: They're all cryptozoologists. One is just a camera crew.",
+  "lead: Swipe right on the camera crew. She loves attention."]},
+ c:{do:[
+  "lead: Fine. I'll take you.",
+  "linda: You?",
+  "lead: I clean up okay. I own a shirt with buttons.",
+  "foil: You own a shirt with snaps. ^",
+  "linda: Darling, it's sweet. But I have a reputation. I'm a legend. You got banned from a Wendy's.",
+  "lead: That was a misunderstanding about the Frosty machine.",
+  "linda: ...Fine. But you're carrying my pool. And if anyone asks, you're a marine biologist. ^^",
+  "lead: I can do that. Fish are, uh. Wet birds.",
+  "linda: Say nothing all night."]}},
+ c2:{who:'linda',q:"It's the night of {event}. The date is going badly. Linda decides to:",o:[
+  {k:'a',t:"Eat the date.",m:{chaos:2,filth:1}},
+  {k:'b',t:"Give a speech about loving yourself.",m:{heart:2}},
+  {k:'c',t:"Leave with someone completely unexpected.",m:{chaos:1,filth:1}}]},
+ s3:{a:{set:['gutter','pier'],on:['lead','foil','linda'],do:[
+  "*{event}. A string of lights. LINDA, in a kiddie pool, wearing a second strand of pearls.",
+  "foil: How's it going?",
+  "linda: It was going fine. Then {flaw}.",
+  "lead: Where is he now?",
+  "*LINDA burps. A single shoe comes out. ^^",
+  "foil: LINDA.",
+  "linda: He's fine. He's in there with the kayak. They'll have a lot to talk about.",
+  "lead: You can't eat people at a social event!",
+  "linda: Then why do they call it a mixer? ^",
+  "foil: Cough him up.",
+  "linda: After the cake.",
+  "#log Linda the lake monster ate her date because {flaw}.","=lindaate 1"]},
+ b:{set:['gutter','pier'],on:['lead','foil','linda','mark'],do:[
+  "*{event}. A string of lights. LINDA, in a kiddie pool, tapping a glass with a claw.",
+  "linda: Excuse me. Everyone. I came here with a date. He left, because {flaw}. No. Wait. I left, because {flaw}.",
+  "linda: I am three thousand years old. I have outlived glaciers. I am not going to be made to feel small by a man named Craig.",
+  "*Scattered applause.",
+  "linda: I don't need a date. I have a lake. I have my health. I have a couch that {lead} threw at me in 2019. ^",
+  "lead: I knew that would come up.",
+  "linda: I am ENOUGH. And I am a LOT. ^a",
+  "*{mark} is crying.",
+  "foil: That was beautiful.",
+  "linda: I know. Somebody wheel me to the bar. ^^",
+  "#log Linda the lake monster gave a speech about self-love at {event}.","~lead linda 1"]},
+ c:{set:['gutter','pier'],on:['lead','foil','linda'],do:[
+  "*{event}. A string of lights. LINDA's kiddie pool is empty.",
+  "lead: Where's Linda?",
+  "foil: Her date left because {flaw}. She said 'watch this' and went to the bar.",
+  "+mark",
+  "*{mark} enters, wheeling LINDA's pool. LINDA is in it. She looks extremely pleased.",
+  "linda: Darlings. Change of plans. I'm leaving with {mark}.",
+  "lead: {mark}?!",
+  "?riff mark yes",
+  "linda: He listens. He doesn't ask questions. He's got a strong back for the pool. That's the whole list. That was always the whole list. ^^",
+  "foil: I'm happy for you. I'm confused, but I'm happy.",
+  "*They leave. {mark} winks. Nobody knew {mark} could wink. ^",
+  "#log Linda the lake monster left {event} with {mark}.","~linda mark 2"]}}}
+];
+
+/* ---------- cold opens: x and y are any two regulars who can talk ---------- */
+LE.COLD=[
+ {set:'living',do:["x: I had the dream again.","y: The one where you're naked at work?","x: The one where I'm at work.","y: That's just a memory. ^","x: It was horrible. There was a meeting. It could have been an email. I woke up screaming 'per my last message'. ^^"]},
+ {set:'gas',do:["x: How long has that hot dog been on the roller?","y: Which one?","x: The one with the name tag.","y: That's Kevin. Kevin's management now. ^^","x: ...Can I get a Kevin?","y: Nobody gets a Kevin."]},
+ {set:'stand',do:["x: Is this organic?","y: It's a tomato.","x: But is it local?","y: It's from right there. You can see where it lived. That's its family. ^","x: ...Now I feel bad.","y: Good. Six dollars. ^^"]},
+ {set:'van',do:["x: Do you ever think about how a van is just a room that leaves?","y: No.","x: Because you can't leave a room. But a van leaves FOR you. ^","y: Are you high?","x: I'm early. ^^"]},
+ {set:'pier',do:["x: The Dome's been up four years.","y: Temporarily.","x: I asked the Mayor what it's protecting us from. He said 'out there.'","y: What's out there?","x: A Wendy's. I checked. It's a Wendy's and a guy named Todd. ^^"]},
+ {set:'gutter',do:["x: I'm cutting back on drinking.","y: Since when?","x: Since this one's almost empty. ^","y: That's not cutting back.","x: It's a journey. I'm at the part where I order another one and feel bad. ^^"]},
+ {set:'living',do:["x: The wifi's out.","y: The robot nuked the Data Center again.","x: What do we DO?","y: We could talk.","*They look at each other for a long, terrible moment.","x: I'll go yell at the router. ^^"]},
+ {set:'cage',do:["x: I'm getting in shape.","y: What shape?","x: I was thinking a different one. ^","y: You did one push-up and lay down for an hour.","x: It's called a superset. The second set is grief. ^^"]}
+];
+
+/* ---------- tags: after the story. lead/foil/mark are the A-plot's ---------- */
+LE.TAGS=[
+ {set:'living',do:["lead: You know what I learned today?","foil: Nothing.","lead: Nothing. But I learned it the hard way. ^","foil: That's growth.","lead: Is it?","foil: No. ^^"]},
+ {set:'gutter',do:["lead: To us.","foil: To surviving you.","*They drink.","lead: Same time next week?","foil: I'm moving. ^","lead: I'll help you pack.","foil: That's why I'm not telling you where. ^^"]},
+ {set:'van',do:["*The van. Night. {lead} and {mark} sit in silence.","lead: You ever think about today?","?riff mark huh","lead: Yeah. Me neither. ^","*The van's engine dies. Neither of them reacts. ^^"]},
+ {set:'pier',do:["foil: The lake's pretty at night.","lead: That's the Dome's reflection.","foil: The Dome's pretty at night.","lead: That's a helicopter. ^","foil: ...Is anything out here real?","lead: The mosquito on your neck. ^^"]},
+ {set:'gas',do:["*{lead} at the counter with one item.","lead: Rough day.","?riff mark aside","lead: You wouldn't believe me if I told you.","*{mark} holds up a phone. The whole thing is already online. ^^","lead: ...Just the lottery ticket, then."]},
+ {set:'living',do:["foil: Promise me you'll never do that again.","lead: I promise.","foil: Say what 'that' is.","lead: ...The thing.","foil: Which thing?","lead: I promise to stop doing whichever one you're mad about. ^^","foil: Close enough. Goodnight."]},
+ {set:'stand',do:["*Morning. {foil} is restocking. {lead} wanders up like nothing happened.","lead: New day.","foil: Don't.","lead: I had an idea in the shower.","foil: DON'T. ^","lead: It's about the shower. ^^"]}
+];
+
+/* ---------- network notes: twists the couch can drop into act three ---------- */
+LE.TWISTS=[
+ {k:'power',t:"POWER OUTAGE. The robot pressed the button again.",m:{chaos:1},do:["*The lights go out. Somewhere under the hill, something stops humming.","lead: What was that?","foil: The Data Center. He pressed the button again. He ALWAYS presses the button. ^","*Emergency lights. Everyone looks slightly worse.","=wifi 0"]},
+ {k:'dome',t:"THE DOME GLITCHES. It's snowing indoors.",m:{chaos:1},do:["*A crack of thunder. It begins to snow. Indoors.","foil: Is the Dome... leaking?","lead: It's fine. It's temporary. Everything's temporary. That's the town motto. It's on the sign, under the other motto, which fell off. ^"]},
+ {k:'special',t:"A VERY SPECIAL EPISODE. Someone must learn a lesson.",m:{heart:2},do:["*The lighting goes soft. A single piano note.","foil: {lead}. Can we talk about your choices?","lead: Oh no. Is this a very special episode? ^","foil: Sit down.","lead: I don't want to grow as a person. I JUST got this one working. ^^"]},
+ {k:'product',t:"PRODUCT PLACEMENT. The network needs the money.",m:{filth:1},do:["*{lead} turns to the camera, holding a can with the label facing out.","lead: You know what goes great with a crisis? An ice-cold Blue. It's not a flavor. It's a color. Blue. 'Drink The Color.' ^^","foil: Who are you talking to?","lead: The bills, {foil}. I'm talking to the bills."]},
+ {k:'high',t:"THE VAN'S DAB CLOUD DRIFTS IN. Everyone is very relaxed.",m:{chaos:1,filth:1},do:["*A thick, sweet fog rolls in from the direction of the pond.","foil: Do you smell that?","lead: See one, send one. ^","*A pause. A long one. The longest so far.","foil: ...What were we mad about?","lead: I think it was shapes. ^^"]},
+ {k:'clip',t:"CLIP SHOW. Remember that thing that never happened?",m:{chaos:1},do:["lead: This is just like the time with the alpaca.","foil: We said we'd never talk about the alpaca.","*A flashback wobble. Nothing happens. There is no footage.","lead: ...We didn't film that one. ^","foil: For legal reasons. ^^"]},
+ {k:'musical',t:"MUSICAL NUMBER. Nobody rehearsed.",m:{heart:1,chaos:1},do:["*A spotlight hits {lead}. Music starts from nowhere.","lead(singing, badly): Sometimes a person... has to do a thing...","foil: No.","lead(singing): And the thing is baaaad, but they do it anywayyyy-- ^","*{mark} does jazz hands. Nobody taught {mark} jazz hands. ^^","foil: Stop the music. STOP the music.","*The music stops. Somewhere, a tuba finishes late."]},
+ {k:'sprouts',t:"THE SPROUTS UNIONIZE. June's little plant guys have demands.",m:{chaos:1,heart:1},do:["*A dozen tiny plant people march in, carrying tinier signs.","foil: Are those June's sprouts?","lead: They're on strike. The little orange one bit me. ^","*The smallest sprout holds up a sign. It says 'DENTAL'.","lead: They don't have teeth!","*It bites {lead} again. ^^"]},
+ {k:'audit',t:"SURPRISE HOA AUDIT. Everything here is a violation.",m:{filth:1},do:["*A clipboard slides under the door. Then another. Then eleven more.","foil: It's the HOA.","lead: What's it say?","foil: 'Audible joy after nine p.m. Unlicensed scheming. A lawn.' ^","lead: We don't even HAVE a lawn in here.","foil: 'Failure to have a lawn.' ^^"]},
+ {k:'live',t:"IT'S ALL BEING LIVESTREAMED. The chat is brutal.",m:{filth:1,chaos:1},do:["*A small red light blinks in the corner. It has been blinking the entire time.","foil: Are we... live?","lead: How many people are watching?","foil: Nine thousand. The top comment says 'the short one is mid'.","lead: I'm not the short one. ^","foil: The second comment clarifies. ^^"]}
+];
+
+/* ---------- reviews for the credits, picked by the episode's strongest meter ---------- */
+LE.REVIEWS={chaos:["'I don't know what happened, and neither did they.' - The Mistake Bay Bugle","'A triumph of bad decisions.' - Channel Six","'Unwatchable. I watched it twice.' - A goose"],
+ heart:["'I cried. I'm told that's a violation.' - HOA Monthly","'Disgustingly sweet.' - The booth","'Somebody hugged. I'm calling my mother.' - The Bugle"],
+ filth:["'The swear jar bought a boat.' - Standards & Practices","'Not for children, adults, or dogs.' - Channel Six","'Two stars.' - Vern"],
+ flat:["'It was a show.' - The Bugle","'Things occurred.' - Channel Six","'I've seen worse. I've been in worse.' - Linda"]};
+LE.TEASERS=["Next time: {a} finds out what {b} did.","Next time: the Dome comes down. Temporarily.","Next time: {a} and {b} are handcuffed together, for tax reasons.","Next time: somebody feeds the Lantern after midnight.","Next time: {a} learns to read. {b} regrets teaching.","Next time: the lake files a complaint.","Next time: a very special guest from {world}."];
+})();
+/* ================================================================
+   MISTAKE BAY - the writers' room. No DOM in here: it runs in node
+   for the soak test and in the page for the show.
+   An episode is a generator of cues. It stops at each 'choice' cue
+   and waits for the couch; everything after is written from that
+   answer and from the season's memory (relationships, flags, log).
+   ================================================================ */
+(function(){
+const LE=globalThis.LE;
+LE.TITLE='MISTAKE BAY';
+LE.BLEEP=/\b(mother)?fuck\w*|\bbullshit\b|\bshit\w*|\basshole\w*|\bass\b|\bbitch\w*|\bdick\w*|\bgoddamn\w*/gi;
+
+function rng(seed){let a=seed>>>0;const next=()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+ const R={next,int:n=>Math.floor(next()*n),chance:p=>next()<p,pick:a=>a[Math.floor(next()*a.length)],
+  shuffle:a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(next()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a},
+  weighted:(items,w)=>{let t=0;const ws=items.map(x=>{const v=Math.max(0,w(x));t+=v;return v});if(t<=0)return R.pick(items);let r=next()*t;for(let i=0;i<items.length;i++){r-=ws[i];if(r<=0)return items[i]}return items[items.length-1]}};
+ return R}
+LE.rng=rng;
+const hash=s=>{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0};
+
+LE.createSeason=function(seed){return{v:1,seed:seed>>>0,ep:0,rel:{},flags:{},log:[],used:{},lastPrem:[],lastGuests:[],apps:{},best:0}};
+const relKey=(a,b)=>a<b?a+'|'+b:b+'|'+a;
+
+LE.startEpisode=function(S,opts){
+ opts=opts||{};S.ep++;
+ const R=rng(hash(S.seed+':'+S.ep)),C=LE.CAST,REG=LE.CAST_IDS,TALK=LE.TALKERS;
+ const E={n:S.ep,title:'',m:{chaos:0,heart:0,filth:0},lines:{},total:0,bro:0,swears:0,lies:0,laughs:0,boos:0,auto:0,script:[],roles:{},vars:{},stage:[],set:null,guest:null,heck:false,heckled:false,choices:[]};
+ const name=id=>C[id]?C[id].name:id;
+
+ /* a pool pick that does not repeat until the pool is used up (remembered across the season) */
+ function fresh(key,arr){if(!arr||!arr.length)return'';let u=S.used[key];if(!u||u.length>=arr.length)u=S.used[key]=[];
+  const left=[];for(let i=0;i<arr.length;i++)if(u.indexOf(i)<0)left.push(i);const i=R.pick(left);u.push(i);return arr[i]}
+ function fill(s,extra){return s.replace(/\{([a-zA-Z_0-9]+)(?:\.([a-z]+))?\}/g,(m,k,f)=>{
+   if(extra&&k in extra)return extra[k];
+   if(k in E.vars){const v=E.vars[k];return typeof v==='string'?v:(f?v[f]:v.n)}
+   if(k in E.roles)return name(E.roles[k]);if(C[k])return name(k);
+   throw new Error('unfilled slot '+m+' in: '+s)})}
+ function who(tok){if(E.roles[tok])return E.roles[tok];if(C[tok])return tok;throw new Error('unknown speaker '+tok)}
+ function pool(id,p,target){const c=C[id],arr=c[p]&&c[p].length?c[p]:c.huh;return fresh(id+'.'+p,arr).replace(/\{T\}/g,target?name(target):'you')}
+ function castRole(spec,taken){let from=(spec.from||REG).filter(x=>taken.indexOf(x)<0);if(!from.length)from=REG.filter(x=>taken.indexOf(x)<0);
+  return R.weighted(from,x=>((spec.like||[]).indexOf(x)>=0?3:1)/(1+(S.apps[x]||0)*.35))}
+
+ function*say(id,text,o){o=o||{};let sfx=null;const m=text.match(/\s\^(\^|o|a)?$/);
+  if(m){sfx=m[1]==='^'?'biglaugh':m[1]==='o'?'gasp':m[1]==='a'?'aww':'laugh';text=text.slice(0,m.index)}
+  text=fill(text);if(o.voice&&LE.VOICE[id]&&text[0]!=='(')text=LE.VOICE[id](text,R);
+  if(E.stage.indexOf(id)<0){E.stage.push(id);yield{t:'enter',who:id,name:name(id)}}
+  const sw=(text.match(LE.BLEEP)||[]).length;E.swears+=sw;E.bro+=(text.match(/\bbro\b/gi)||[]).length;
+  E.lines[id]=(E.lines[id]||0)+1;E.total++;if(sw)E.m.filth+=.25;
+  const clean=text.replace(LE.BLEEP,'[BLEEP]');
+  E.script.push({k:'line',who:name(id).toUpperCase(),paren:o.paren||'',text});
+  yield{t:'line',who:id,name:name(id),text,clean,paren:o.paren||'',sfx,swears:sw,col:C[id].col};
+  if(E.heck&&!E.heckled&&!C[id].silent){E.heck=false;E.heckled=true;const h=pool(id,'heck');
+   E.lines[id]++;E.total++;E.script.push({k:'line',who:name(id).toUpperCase(),paren:'to the couch',text:h});
+   yield{t:'line',who:id,name:name(id),text:h,clean:h.replace(LE.BLEEP,'[BLEEP]'),paren:'to the couch',sfx:'laugh',swears:0,col:C[id].col,aside:true}}}
+ function*action(text){let sfx=null;const m=text.match(/\s\^(\^|o|a)?$/);if(m){sfx=m[1]==='^'?'biglaugh':m[1]==='o'?'gasp':m[1]==='a'?'aww':'laugh';text=text.slice(0,m.index)}text=fill(text);E.script.push({k:'action',text});yield{t:'action',text,sfx}}
+ function*pair(a,b){const ex=LE.PAIR[a+'>'+b];
+  if(ex&&!C[a].guest){const p=fresh('pair.'+a+'>'+b,ex);yield*say(a,p[0]);yield*say(b,p[1]+' ^')}
+  else{yield*say(a,C[a].guest?pool(a,'hi'):pool(a,'burn',b));yield*say(b,(C[a].guest?pool(b,'burn',a):pool(b,'huh'))+' ^')}}
+ function*run(list,o){o=o||{};for(const raw of list){
+   const c=raw[0];
+   if(c==='*'){yield*action(raw.slice(1));continue}
+   if(c==='+'){const id=who(raw.slice(1));if(E.stage.indexOf(id)<0){E.stage.push(id);E.script.push({k:'action',text:name(id).toUpperCase()+' enters.'});yield{t:'enter',who:id,name:name(id)}}continue}
+   if(c==='-'){const id=who(raw.slice(1)),i=E.stage.indexOf(id);if(i>=0){E.stage.splice(i,1);E.script.push({k:'action',text:name(id).toUpperCase()+' exits.'});yield{t:'exit',who:id,name:name(id)}}continue}
+   if(c==='?'){const p=raw.slice(1).split(' ');if(p[0]==='pair')yield*pair(who(p[1]),who(p[2]));else{const id=who(p[1]);yield*say(id,pool(id,p[2],p[3]?who(p[3]):null)+(p[2]==='burn'||p[2]==='aside'||p[2]==='brag'?' ^':''))}continue}
+   if(c==='#'){const t=fill(raw.slice(1).trim());S.log.push({ep:S.ep,t});if(S.log.length>12)S.log.shift();continue}
+   if(c==='='){const p=raw.slice(1).split(' ');S.flags[p[0]]=+p[1];continue}
+   if(c==='~'){const p=raw.slice(1).split(' '),k=relKey(who(p[0]),who(p[1]));S.rel[k]=Math.max(-5,Math.min(5,(S.rel[k]||0)+(+p[2])));continue}
+   if(c==='%'){const p=raw.slice(1).split(' ');E.m[p[0]]+=+p[1];continue}
+   const m=raw.match(/^([a-z0-9_]+)(?:\(([^)]*)\))?:\s*([\s\S]*)$/);if(!m)throw new Error('bad line: '+raw);
+   const id=who(m[1]),written=(o.inVoice||[]).indexOf(m[1])>=0||(o.fixed||[]).indexOf(id)>=0&&m[1]===id;
+   yield*say(id,m[3],{paren:m[2],voice:!written})}}
+ function*scene(def,o){o=o||{};
+  if(def.set){const set=Array.isArray(def.set)?R.pick(def.set):def.set;E.set=set;E.heckled=false;
+   E.stage=[];for(const r of def.on||[]){const id=who(r);if(E.stage.indexOf(id)<0)E.stage.push(id)}
+   E.script.push({k:'slug',text:'INT. '+LE.SETS[set]});yield{t:'slug',set,name:LE.SETS[set],on:E.stage.slice(),flags:Object.assign({},S.flags)}}
+  yield*run(def.do,o)}
+ function*choose(kind,q,options,whoId){const got=yield{t:'choice',kind,q,who:whoId||null,options:options.map(x=>({k:x.k,t:x.t,sub:x.sub||''}))};
+  let o=options.find(x=>x.k===got),auto=false;if(!o){o=R.pick(options);auto=true;E.auto++}
+  if(o.m)for(const k in o.m)E.m[k]+=o.m[k];if(o.lie)E.lies++;
+  E.choices.push({q,t:o.t,auto});E.script.push({k:'note',text:"WRITERS' ROOM: "+o.t+(auto?' (the algorithm picked)':'')});
+  yield{t:'picked',kind,text:o.t,auto};return{o,auto}}
+ const share=()=>Math.max(1,Math.min(40,Math.round((7+E.laughs*.5-E.boos*.3+(E.m.chaos+E.m.heart+E.m.filth)*.7+(S.ep%5))*10)/10));
+ function*booth(pairs,extra){const p=R.pick(pairs),B=LE.BOOTH;const st=Object.assign({ep:S.ep,fines:E.swears*250,laughs:E.laughs,boos:E.boos,share:share(),lies:E.lies,chaos:Math.round(E.m.chaos),heart:Math.round(E.m.heart),bro:E.bro,lines:E.total,swears:E.swears,lead:name(E.roles.lead)},extra||{});
+  const f=s=>s.replace(/\{(\w+)\}/g,(m,k)=>k in st?st[k]:m);
+  E.script.push({k:'booth',text:'HAL (V.O.): '+f(p[0])});E.script.push({k:'booth',text:'NIGEL (V.O.): '+f(p[1])});
+  yield{t:'booth',lines:[{name:B.a.name,col:B.a.col,text:f(p[0]),v:B.a},{name:B.b.name,col:B.b.col,text:f(p[1]),v:B.b}]}}
+ function sceneBooth(){const B=LE.BOOTH.scene,ok=[],ids=Object.keys(E.lines).sort((a,b)=>E.lines[b]-E.lines[a]);
+  const A=[E.roles.lead,E.roles.foil,E.roles.mark];let best=null;for(const k in S.rel)if(S.rel[k]&&(!best||Math.abs(S.rel[k])>Math.abs(S.rel[best])))best=k;
+  const ex={top:name(ids[0]),topn:E.lines[ids[0]]};const q=A.slice().sort((a,b)=>(E.lines[a]||0)-(E.lines[b]||0))[0];ex.quiet=name(q);ex.quietn=E.lines[q]||0;
+  ok.push(B[0],B[5],B[10]);if(E.bro>1)ok.push(B[1]);if(E.swears>0)ok.push(B[2]);if(E.laughs+E.boos>0)ok.push(B[3]);if(E.lies>0)ok.push(B[4]);
+  if(best){const p=best.split('|');ex.a=name(p[0]);ex.b=name(p[1]);ex.rel=Math.abs(S.rel[best]);ok.push(S.rel[best]<0?B[6]:B[7])}
+  if(E.m.chaos>=3)ok.push(B[8]);if(E.m.heart>=3)ok.push(B[9]);return{ok,ex}}
+
+ function*episode(){
+  /* ----- casting ----- */
+  let prem=opts.premise?LE.PREMISES.find(p=>p.id===opts.premise):R.weighted(LE.PREMISES,p=>S.lastPrem.indexOf(p.id)>=0?(S.lastPrem.length>=LE.PREMISES.length-1?.2:0):1);
+  S.lastPrem.push(prem.id);if(S.lastPrem.length>4)S.lastPrem.shift();
+  const taken=(prem.fixed||[]).slice();
+  for(const r of['lead','foil','mark']){E.roles[r]=castRole(prem.roles[r],taken);taken.push(E.roles[r])}
+  const gpool=LE.GUEST_IDS.filter(g=>S.lastGuests.indexOf(g)<0);
+  E.roles.wild=R.chance(.7)?R.pick(gpool):R.pick(REG.filter(x=>taken.indexOf(x)<0));
+  for(const k in prem.vars)E.vars[k]=R.pick(prem.vars[k]);
+  E.title=fill(R.pick(prem.title));E.prem=prem.id;
+  const acast=taken.slice();for(const id of acast)S.apps[id]=(S.apps[id]||0)+1;
+  const o={fixed:prem.fixed||[]};
+
+  yield{t:'card',kind:'open',title:LE.TITLE,sub:'EPISODE '+S.ep,ep:S.ep};
+  yield*booth(LE.BOOTH.open);
+  if(S.log.length&&R.chance(.75)){const l=S.log[S.log.length-1];E.script.push({k:'note',text:'PREVIOUSLY: '+l.t});yield{t:'card',kind:'prev',title:'PREVIOUSLY ON '+LE.TITLE,sub:l.t}}
+  /* ----- cold open ----- */
+  {const two=R.shuffle(TALK).slice(0,2);E.roles.x=two[0];E.roles.y=two[1];const cd=fresh('cold',LE.COLD);yield*scene({set:cd.set,on:['x','y'],do:cd.do},o)}
+  E.script.push({k:'title',text:'"'+E.title+'"'});
+  yield{t:'card',kind:'title',title:E.title,sub:'starring '+acast.map(name).join(', ')};
+  /* ----- act one ----- */
+  yield*scene(prem.s1,o);
+  const c1=prem.c1,r1=yield*choose('plot',fill(c1.q),c1.o.map(x=>Object.assign({},x,{t:fill(x.t)})),who(c1.who));
+  yield*booth(r1.auto?LE.BOOTH.choice.auto:LE.BOOTH.choice[topOf(r1.o.m)]);
+  yield*scene(prem.s2[r1.o.k],o);
+  {const T=LE.REPORTER,L=E.roles.lead,qa=R.pick(T.q).replace(/\{who\}/g,name(L)),ans=pool(L,r1.o.lie?'panic':'brag');
+   E.script.push({k:'booth',text:'TESS (SIDELINE): '+qa});E.script.push({k:'booth',text:name(L).toUpperCase()+': '+ans});
+   yield{t:'booth',kind:'reporter',lines:[{name:T.name,col:T.col,text:qa,v:T},{name:name(L),col:C[L].col,text:ans,v:C[L],id:L}]}}
+  /* ----- meanwhile: the couch picks the guest ----- */
+  yield{t:'card',kind:'act',title:'MEANWHILE',sub:'somewhere else in '+LE.TITLE};
+  const three=R.shuffle(gpool.filter(g=>g!==E.roles.wild)).slice(0,3);
+  const rg=yield*choose('cut','Cut to:',three.map(g=>({k:g,t:C[g].name+', at '+LE.SETS[C[g].bit.set],sub:C[g].tag+' (from '+C[g].world+')'})));
+  const gid=rg.o.k,G=C[gid];E.guest=gid;S.lastGuests.push(gid);if(S.lastGuests.length>9)S.lastGuests.shift();
+  E.roles.g=gid;const pals=TALK.filter(x=>acast.indexOf(x)<0);E.roles.pal=R.pick(pals.length?pals:TALK);S.apps[E.roles.pal]=(S.apps[E.roles.pal]||0)+1;
+  yield{t:'card',kind:'guest',title:'SPECIAL GUEST STAR',sub:G.name+' · '+G.tag};
+  yield*scene({set:G.bit.set,on:['pal','g'],do:G.bit.do},{inVoice:['g']});
+  {const sb=sceneBooth();yield*booth(sb.ok,sb.ex)}
+  /* ----- act two ----- */
+  yield{t:'card',kind:'act',title:'ACT TWO',sub:E.title};
+  yield*scene({set:E.set==='living'?'gutter':'living',on:['lead','foil'],do:["?pair foil lead","lead: Whatever happens next, I want you to know: this was partly your fault. ^"]},o);
+  const c2=prem.c2,r2=yield*choose('plot',fill(c2.q),c2.o.map(x=>Object.assign({},x,{t:fill(x.t)})),who(c2.who));
+  yield*booth(r2.auto?LE.BOOTH.choice.auto:LE.BOOTH.choice[topOf(r2.o.m)]);
+  const tw=R.shuffle(LE.TWISTS).slice(0,3);
+  const rt=yield*choose('note','A note from the network:',tw.map(x=>({k:x.k,t:x.t,m:x.m})));
+  const twist=LE.TWISTS.find(x=>x.k===rt.o.k);
+  /* ----- act three: the ending, with the twist and the guest crashing in ----- */
+  const s3=prem.s3[r2.o.k],body=s3.do.filter(l=>'#=~%'.indexOf(l[0])<0),fx=s3.do.filter(l=>'#=~%'.indexOf(l[0])>=0);
+  const i1=Math.max(2,Math.floor(body.length*.4)),i2=Math.max(i1,Math.floor(body.length*.75));
+  const crash=['+g',G.crash].concat(G.silent?[]:['?riff lead huh']).concat(['?riff g exit','-g']);
+  const merged=body.slice(0,i1).concat(twist.do,body.slice(i1,i2),crash,body.slice(i2),fx);
+  yield*scene({set:s3.set,on:s3.on,do:merged},{fixed:o.fixed,inVoice:['g']});
+  /* ----- tag ----- */
+  yield{t:'card',kind:'act',title:'LATER',sub:''};
+  {const tg=fresh('tag',LE.TAGS);yield*scene({set:tg.set,on:tg.do.some(l=>/^foil/.test(l))?['lead','foil']:['lead','mark'],do:tg.do},o)}
+  yield*booth(LE.BOOTH.close);
+  /* ----- credits ----- */
+  const sh=share(),top=Object.keys(E.m).sort((a,b)=>E.m[b]-E.m[a])[0],kind=E.m[top]<2?'flat':top;
+  const ids=Object.keys(E.lines).sort((a,b)=>E.lines[b]-E.lines[a]);
+  const two=R.shuffle(REG).slice(0,2),teaser=R.pick(LE.TEASERS).replace('{a}',name(two[0])).replace('{b}',name(two[1])).replace('{world}',C[R.pick(LE.GUEST_IDS)].world);
+  S.best=Math.max(S.best||0,sh);
+  E.script.push({k:'note',text:'END OF EPISODE '+S.ep});
+  yield{t:'credits',ep:S.ep,title:E.title,share:sh,best:S.best,fines:E.swears*250,swears:E.swears,laughs:E.laughs,boos:E.boos,lines:E.total,review:R.pick(LE.REVIEWS[kind]),
+   awards:[['MOST LINES',name(ids[0])+' ('+E.lines[ids[0]]+')'],['SPECIAL GUEST',G.name+', from '+G.world],['LIES TOLD',String(E.lies)],['WRITTEN BY',E.auto?'the couch, with '+E.auto+' from the algorithm':'the couch']],
+   choices:E.choices.slice(),teaser,log:S.log.length?S.log[S.log.length-1].t:''};
+ }
+ const topOf=m=>{let b='chaos',v=-1;for(const k in m||{})if(m[k]>v){v=m[k];b=k}return b};
+ const it=episode();
+ E.next=ans=>{const r=it.next(ans);return r.done?null:r.value};
+ E.heckle=()=>{E.heck=true};
+ E.audience=k=>{if(k==='laugh')E.laughs++;else{E.boos++;E.heck=true}};
+ E.scriptText=()=>[LE.TITLE+' - EPISODE '+S.ep,''].concat(E.script.map(s=>s.k==='slug'?'\n'+s.text+'\n':s.k==='line'?'        '+s.who+(s.paren?' ('+s.paren+')':'')+'\n    '+s.text+'\n':s.k==='action'?s.text+'\n':s.k==='title'?'\n        '+s.text+'\n':'['+s.text+']\n')).join('\n');
+ return E};
+})();
+/* ================================================================
+   MISTAKE BAY - the stage. Everything is drawn in code: nine sets
+   and every cast member, as flat paper puppets with thick outlines.
+   LOOKS is the place to restyle anyone.
+   ================================================================ */
+(function(){
+const LE=globalThis.LE,W=960,H=540,GY=452,K='#1b1424';
+/* kind: h human (default), dog, robot, neck, shell, book, star, head, goose, snake, eye
+   hair: buzz bob bald pony curly long comb spike | hat: beanie cap sun bucket visor crown wide helmet hood foil band witch
+   acc: glasses shades sash baby chain cape tie scarf beard stache clip glass pearls jaw mark drip */
+const LOOKS=LE.LOOKS={
+ zeke:{skin:'#f2c9a0',hair:'buzz',hc:'#f0e0a0',top:'#e0a820',bot:'#6a4aa8',acc:['glasses'],s:1.06},
+ june:{skin:'#e8b088',hair:'bob',hc:'#201820',top:'#e86a5a',bot:'#4a78b8',hat:'sun',hatc:'#f0d890',over:'#4a78b8'},
+ brick:{skin:'#f0c0a0',hair:'bald',top:'#20a0a8',bot:'#20a0a8',acc:['stache'],hc:'#a04020',hat:'visor',hatc:'#f06828',w:66,patch:1},
+ gary:{skin:'#d8a880',hair:'buzz',hc:'#403020',top:'#b08850',bot:'#404858',hat:'cap',hatc:'#c83838',acc:['shades'],s:1.02},
+ beef:{kind:'dog',c:'#f4ead8',c2:'#b87848'},
+ cache:{kind:'robot',c:'#58d8b0',c2:'#7048b8'},
+ glenn:{skin:'#f4d0b8',hair:'comb',hc:'#c8c8d0',top:'#b8a8e8',bot:'#b8a8e8',acc:['sash','tie'],s:.8},
+ trish:{skin:'#f0c8b0',hair:'curly',hc:'#d85828',top:'#d84878',bot:'#303040',acc:['baby']},
+ vern:{skin:'#d8b090',hair:'pony',hc:'#989898',top:'#c83030',bot:'#505860',over:'#8898a8',s:1.02},
+ desmond:{skin:'#a87048',hair:'buzz',hc:'#181010',top:'#a8d838',bot:'#a8d838',hat:'band',hatc:'#ffffff'},
+ volt:{skin:'#c89068',hair:'spike',hc:'#28e0e0',top:'#f06828',bot:'#181820',acc:['chain']},
+ linda:{kind:'neck',c:'#48b868',c2:'#288848'},
+ hank:{skin:'#c89870',hair:'bald',top:'#b06038',bot:'#584838',hat:'wide',hatc:'#786048',acc:['beard'],hc:'#d0d0d0'},
+ piper:{skin:'#f0c8a8',hair:'pony',hc:'#683818',top:'#58a848',bot:'#786848',hat:'cap',hatc:'#387828',acc:['clip'],s:.92},
+ merv:{kind:'shell',c:'#c84838',c2:'#f0c838'},
+ soggy:{skin:'#88b8d8',hair:'long',hc:'#285878',top:'#3878b8',bot:'#284868',hat:'crown',hatc:'#c8b048',acc:['beard','drip']},
+ todd:{skin:'#e8c0a0',hair:'buzz',hc:'#503018',top:'#58783a',bot:'#58783a',hat:'helmet',hatc:'#486830',s:.95},
+ pappy:{skin:'#e0b898',hair:'bald',top:'#a0a0b0',bot:'#605850',acc:['beard'],hc:'#f0f0f0',s:.86},
+ rhett:{skin:'#e8b890',hair:'spike',hc:'#8a2018',top:'#484048',bot:'#302830',acc:['scarf'],sc:'#a83028'},
+ sum:{skin:'#f0d8c8',hair:'long',hc:'#f0e0a0',top:'#f4f0e8',bot:'#f4f0e8',acc:['clip'],hat:'crown',hatc:'#e8c848',s:1.05},
+ mort:{skin:'#d8b8a0',hair:'bald',top:'#287878',bot:'#287878',hat:'hood',hatc:'#38a8a0',acc:['beard','glass'],hc:'#ffffff'},
+ reggie:{skin:'#c09070',hair:'long',hc:'#281828',top:'#9858c8',bot:'#382848',hat:'wide',hatc:'#281828',acc:['cape','stache'],sc:'#682898'},
+ champ:{skin:'#e8e0f0',hair:'long',hc:'#f8f8ff',top:'#383848',bot:'#383848',acc:['scarf'],sc:'#d8d8f0',s:1.08},
+ guy:{skin:'#c8c8c8',hair:'buzz',hc:'#888888',top:'#b8b8b8',bot:'#989898',acc:['mark']},
+ grunk:{kind:'head',c:'#909088'},
+ page:{kind:'book',c:'#8858c8'},
+ sparkl:{kind:'star',c:'#f8d838'},
+ feed:{kind:'eye',c:'#e838a8'},
+ ted:{skin:'#e8c8a8',hair:'curly',hc:'#786858',top:'#786850',bot:'#484038',hat:'foil',hatc:'#d8d8e8',acc:['beard'],s:.95},
+ jan:{skin:'#f0c8a8',hair:'bob',hc:'#e8d8a0',top:'#e89858',bot:'#f0e8d8',acc:['glasses']},
+ chyron:{skin:'#f0b888',hair:'comb',hc:'#584028',top:'#3858c8',bot:'#283878',acc:['tie'],s:1.05},
+ hustle:{skin:'#d8a878',hair:'buzz',hc:'#181818',top:'#181818',bot:'#181818',acc:['shades','chain'],w:62},
+ jawson:{skin:'#e8c0a0',hair:'buzz',hc:'#483828',top:'#f0f0f0',bot:'#383838',acc:['jaw']},
+ snake:{kind:'snake',c:'#48c848'},
+ general:{skin:'#e0b090',hair:'bald',top:'#687838',bot:'#687838',hat:'cap',hatc:'#485828',acc:['stache','sash'],hc:'#888888',w:64},
+ coach:{skin:'#f0b8a0',hair:'bald',top:'#e84828',bot:'#383838',hat:'visor',hatc:'#f0f0f0',acc:['clip'],w:74},
+ oldhead:{skin:'#8a5a3a',hair:'bald',top:'#787088',bot:'#484058',hat:'band',hatc:'#e84828',acc:['glasses','beard'],hc:'#e8e8e8',s:.92},
+ tony:{skin:'#e0b088',hair:'bald',top:'#f4f4f4',bot:'#484848',hat:'cap',hatc:'#f0d848',acc:['stache'],hc:'#282828',w:68},
+ goose:{kind:'goose',c:'#f4f4f4'},
+ cal:{skin:'#b8c0d8',hair:'spike',hc:'#283048',top:'#5868a8',bot:'#283048',acc:['scarf'],sc:'#d83838'},
+ hex:{skin:'#e8e0d0',hair:'long',hc:'#383038',top:'#684888',bot:'#382848',hat:'witch',hatc:'#281830',acc:['scarf'],sc:'#c83838',s:1.04},
+ digger:{skin:'#c8a888',hair:'buzz',hc:'#585048',top:'#686058',bot:'#383430',hat:'beanie',hatc:'#484038',acc:['beard']},
+ countess:{skin:'#f0e8f0',hair:'long',hc:'#181018',top:'#a82848',bot:'#481828',acc:['cape','pearls'],sc:'#681830',s:1.06},
+ brood:{skin:'#e0d0d8',hair:'long',hc:'#181828',top:'#282038',bot:'#181828',acc:['cape'],sc:'#483878',s:1.1},
+ nova:{skin:'#f0d0c0',hair:'bob',hc:'#f4f4ff',top:'#e83838',bot:'#283858',s:.98}
+};
+const cv=typeof document!=='undefined'?document.createElement('canvas'):null;
+const St=LE.Stage={W,H,actors:[],set:'living',flags:{},cam:{x:W/2,y:H/2,z:1},t:0,speaker:null,fade:1,snow:0};
+let g=null;
+St.init=function(canvas){St.canvas=canvas;canvas.width=W;canvas.height=H;g=canvas.getContext('2d')};
+const P=(f,fill,lw)=>{g.beginPath();f();if(fill){g.fillStyle=fill;g.fill()}g.lineWidth=lw||4;g.strokeStyle=K;g.lineJoin='round';g.stroke()};
+const rr=(x,y,w,h,r)=>{g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()};
+const R=(c,x,y,w,h)=>{g.fillStyle=c;g.fillRect(x,y,w,h)};
+const B=(c,x,y,w,h,r)=>P(()=>rr(x,y,w,h,r==null?6:r),c);
+const O=(c,x,y,rx,ry)=>P(()=>g.ellipse(x,y,rx,ry||rx,0,0,7),c);
+const shade=(c,k)=>{const n=parseInt(c.slice(1),16),f=v=>Math.max(0,Math.min(255,Math.round(v*k)));return'#'+[n>>16,n>>8&255,n&255].map(v=>f(v).toString(16).padStart(2,'0')).join('')};
+
+/* ---------- faces ---------- */
+function eyes(x,y,gap,r,a,look){const bl=a.blink>0;for(const s of[-1,1]){if(bl){g.lineWidth=4;g.strokeStyle=K;g.beginPath();g.moveTo(x+s*gap-r,y);g.lineTo(x+s*gap+r,y);g.stroke()}
+  else{O('#ffffff',x+s*gap,y,r,r*1.1);g.fillStyle=K;g.beginPath();g.arc(x+s*gap+look*r*.4,y+1,r*.45,0,7);g.fill()}}
+ if(a.emo==='mad'){g.lineWidth=5;g.strokeStyle=K;g.beginPath();g.moveTo(x-gap-r,y-r-6);g.lineTo(x-gap+r,y-r);g.moveTo(x+gap+r,y-r-6);g.lineTo(x+gap-r,y-r);g.stroke()}}
+function mouth(x,y,w,a){const open=a.talk>0?(.35+.65*Math.abs(Math.sin(a.tp*13)))*a.talk:0;
+ if(open>.08){P(()=>g.ellipse(x,y,w*.5,3+open*10,0,0,7),'#6a1828',3);g.fillStyle='#e86878';g.beginPath();g.ellipse(x,y+3+open*5,w*.3,open*4,0,0,7);g.fill()}
+ else{g.lineWidth=4;g.strokeStyle=K;g.beginPath();if(a.emo==='mad'||a.emo==='sad')g.arc(x,y+7,w*.4,3.6,5.8);else if(a.emo==='flat')g.moveTo(x-w*.35,y),g.lineTo(x+w*.35,y);else g.arc(x,y-5,w*.4,.5,2.6);g.stroke()}}
+
+/* ---------- a person ---------- */
+function human(L,a){const s=L.s||1;g.scale(s,s);const bw=L.w||56,legH=36,bh=74,hw=66,hh=70,by=-legH-bh,hy=by-hh+10+Math.sin(a.tp*13)*a.talk*2,look=a.face;
+ const sw=a.walk?Math.sin(a.wp*12)*8:0,has=k=>(L.acc||[]).indexOf(k)>=0;
+ if(has('cape'))P(()=>{g.moveTo(-bw/2-2,by+8);g.lineTo(-bw/2-16-sw*.3,-6);g.lineTo(bw/2+16-sw*.3,-6);g.lineTo(bw/2+2,by+8);g.closePath()},L.sc||'#682898');
+ B(L.bot,-18+sw*.4,-legH,15,legH-6,4);B(L.bot,3-sw*.4,-legH,15,legH-6,4);
+ B('#2a2230',-21+sw*.4,-10,21,10,5);B('#2a2230',0-sw*.4,-10,21,10,5);
+ const ar=a.talk>0?Math.sin(a.tp*7)*.5*a.talk:0;
+ for(const sd of[-1,1]){g.save();g.translate(sd*(bw/2-2),by+16);g.rotate(sd*(.18+(sd===look?ar+.25*a.talk:0)));B(L.top,-7,0,14,44,7);O(L.skin,0,46,8);g.restore()}
+ B(L.top,-bw/2,by,bw,bh,14);
+ if(L.over){B(L.over,-bw/2+6,by+26,bw-12,bh-26,6);R(K,-bw/2+12,by+8,4,20);R(K,bw/2-16,by+8,4,20)}
+ if(L.patch){B('#f4f4f4',6,by+16,18,11,3)}
+ if(has('sash'))P(()=>{g.moveTo(-bw/2+2,by+6);g.lineTo(-bw/2+14,by+2);g.lineTo(bw/2-2,by+bh-8);g.lineTo(bw/2-12,by+bh-2);g.closePath()},'#f0d040',3);
+ if(has('tie'))P(()=>{g.moveTo(0,by+4);g.lineTo(7,by+34);g.lineTo(0,by+44);g.lineTo(-7,by+34);g.closePath()},'#c83030',3);
+ if(has('chain')){g.lineWidth=5;g.strokeStyle='#f0d040';g.beginPath();g.arc(0,by+6,17,.3,2.85);g.stroke();O('#f0d040',0,by+25,6)}
+ if(has('pearls')){for(let i=-2;i<=2;i++)O('#ffffff',i*9,by+10+(2-Math.abs(i))*4,4)}
+ if(has('baby')){B('#f4d8a0',-20,by+22,40,38,12);O('#f8d8c0',0,by+26,15);g.fillStyle=K;g.fillRect(-7,by+24,3,3);g.fillRect(4,by+24,3,3)}
+ if(has('mark')){g.fillStyle='rgba(0,0,0,.35)';g.font='bold 11px monospace';g.textAlign='center';g.fillText('GUY (2)',0,by+40)}
+ if(has('clip')){g.save();g.translate(look*(bw/2+4),by+44);B('#b88848',-11,-14,22,30,3);B('#ffffff',-8,-9,16,22,1);g.restore()}
+ if(has('glass')){g.save();g.translate(-look*(bw/2+6),by+52);P(()=>{g.moveTo(-8,-14);g.lineTo(8,-14);g.lineTo(-8,14);g.lineTo(8,14);g.closePath()},'#f0d898',3);g.restore()}
+ if(has('scarf')){B(L.sc||'#c83838',-bw/2+4,by-4,bw-8,14,7);B(L.sc||'#c83838',-look*14-6,by+6,12,30,5)}
+ /* head */
+ const hair=L.hair,hc=L.hc||'#403020';
+ if(hair==='long')B(hc,-hw/2-5,hy+8,hw+10,hh+26,18);if(hair==='pony'){g.save();g.translate(-look*(hw/2+2),hy+26);g.rotate(-look*.5);B(hc,-8,0,16,46,8);g.restore()}
+ if(hair==='curly')for(let i=0;i<7;i++)O(hc,-34+i*11.5,hy+6+Math.abs(i-3)*5,13);
+ B(L.skin,-hw/2,hy,hw,hh,26);
+ if(has('jaw'))B(L.skin,-hw/2-8,hy+hh-28,hw+16,36,10);
+ if(hair==='buzz'||hair==='bob'||hair==='comb'||hair==='spike'||hair==='pony'||hair==='long'){P(()=>{g.moveTo(-hw/2,hy+26);g.quadraticCurveTo(-hw/2,hy-4,0,hy-4);g.quadraticCurveTo(hw/2,hy-4,hw/2,hy+26);
+   if(hair==='bob'){g.lineTo(hw/2+4,hy+52);g.lineTo(hw/2-8,hy+30);g.lineTo(-hw/2+8,hy+30);g.lineTo(-hw/2-4,hy+52)}else if(hair==='comb'){g.quadraticCurveTo(10,hy+4,-hw/2,hy+18)}else g.quadraticCurveTo(0,hy+12,-hw/2,hy+26);g.closePath()},hc)}
+ if(hair==='spike')for(let i=0;i<5;i++)P(()=>{g.moveTo(-28+i*12,hy+4);g.lineTo(-20+i*12,hy-18);g.lineTo(-12+i*12,hy+4);g.closePath()},hc,3);
+ const hat=L.hat,tc=L.hatc||'#c83838';
+ if(hat==='beanie')P(()=>{g.moveTo(-hw/2-2,hy+20);g.quadraticCurveTo(0,hy-30,hw/2+2,hy+20);g.closePath()},tc);
+ if(hat==='cap'||hat==='visor'){if(hat==='cap')P(()=>{g.moveTo(-hw/2,hy+16);g.quadraticCurveTo(0,hy-26,hw/2,hy+16);g.closePath()},tc);B(tc,look>0?-4:-hw/2-18,hy+8,hw/2+22,10,5)}
+ if(hat==='sun'){B(tc,-hw/2-18,hy+6,hw+36,10,5);P(()=>{g.moveTo(-hw/2+4,hy+8);g.quadraticCurveTo(0,hy-28,hw/2-4,hy+8);g.closePath()},tc)}
+ if(hat==='wide'){B(tc,-hw/2-22,hy+4,hw+44,10,5);B(tc,-hw/2+6,hy-18,hw-12,24,6);R('#c83030',-hw/2+8,hy-2,hw-16,5)}
+ if(hat==='crown')P(()=>{g.moveTo(-26,hy+6);g.lineTo(-26,hy-18);g.lineTo(-13,hy-6);g.lineTo(0,hy-22);g.lineTo(13,hy-6);g.lineTo(26,hy-18);g.lineTo(26,hy+6);g.closePath()},tc);
+ if(hat==='helmet')P(()=>{g.moveTo(-hw/2-6,hy+24);g.quadraticCurveTo(-hw/2-4,hy-22,0,hy-22);g.quadraticCurveTo(hw/2+4,hy-22,hw/2+6,hy+24);g.closePath()},tc);
+ if(hat==='hood')P(()=>{g.moveTo(-hw/2-8,hy+hh);g.quadraticCurveTo(-hw/2-14,hy-26,0,hy-26);g.quadraticCurveTo(hw/2+14,hy-26,hw/2+8,hy+hh);g.lineTo(hw/2-6,hy+hh);g.quadraticCurveTo(hw/2-2,hy+2,0,hy+2);g.quadraticCurveTo(-hw/2+2,hy+2,-hw/2+6,hy+hh);g.closePath()},tc);
+ if(hat==='foil')P(()=>{g.moveTo(-hw/2-4,hy+14);g.lineTo(-10,hy-10);g.lineTo(0,hy-30);g.lineTo(12,hy-8);g.lineTo(hw/2+4,hy+14);g.closePath()},tc);
+ if(hat==='band')B(tc,-hw/2-1,hy+10,hw+2,11,4);
+ if(hat==='witch'){B(tc,-hw/2-24,hy+6,hw+48,10,5);P(()=>{g.moveTo(-24,hy+8);g.lineTo(4,hy-56);g.lineTo(16,hy-36);g.lineTo(24,hy+8);g.closePath()},tc)}
+ const ex=look*5,ey=hy+34;
+ if(has('shades')){B('#181820',ex-26,ey-9,52,17,6)}else eyes(ex,ey,13,9,a,look);
+ if(has('glasses')){g.lineWidth=3;g.strokeStyle=K;for(const sd of[-1,1]){g.beginPath();g.arc(ex+sd*13,ey,12,0,7);g.stroke()}}
+ if(has('beard'))P(()=>{g.moveTo(-hw/2+2,hy+44);g.quadraticCurveTo(0,hy+hh+26,hw/2-2,hy+44);g.quadraticCurveTo(0,hy+56,-hw/2+2,hy+44);g.closePath()},hc);
+ mouth(ex,hy+54,22,a);
+ if(has('stache'))P(()=>{g.moveTo(ex-17,hy+50);g.quadraticCurveTo(ex,hy+38,ex+17,hy+50);g.quadraticCurveTo(ex,hy+48,ex-17,hy+50);g.closePath()},hc,3);
+ if(has('drip')){g.fillStyle='#88c8f0';for(let i=0;i<3;i++){const y=((St.t*60+i*40)%90);g.fillRect(-20+i*20,hy+hh+y*.6,4,8)}}
+ return hy*s}
+
+/* ---------- everyone who is not a person ---------- */
+const SPECIAL={
+dog(L,a){const b=a.walk?Math.abs(Math.sin(a.wp*14))*4:0;B(L.c,-44,-52-b,84,40,18);O(L.c2,-18,-40-b,16,11);for(const x of[-36,-16,14,30])B(L.c,x,-18,13,18,5);
+ g.save();g.translate(-44,-46-b);g.rotate(Math.sin(St.t*10)*.5);B(L.c,-12,-5,14,9,4);g.restore();
+ const hx=a.face*30,hy=-78-b+Math.sin(a.tp*13)*a.talk*2;B(L.c,hx-30,hy-22,60,50,18);B(L.c2,hx-32,hy-26,16,20,7);B(L.c2,hx+16,hy-26,16,20,7);B('#f8f0e8',hx-24,hy+6,48,24,11);
+ eyes(hx,hy-4,13,7,a,a.face);O(K,hx,hy+8,6,4);mouth(hx,hy+20,24,a);R('#ffffff',hx-9,hy+15,5,6);R('#ffffff',hx+5,hy+15,5,6);return hy-26},
+robot(L,a){const sw=a.walk?Math.sin(a.wp*12)*6:0;B('#383848',-16+sw*.4,-34,13,30,3);B('#383848',4-sw*.4,-34,13,30,3);B('#181820',-20,-10,20,10,4);B('#181820',1,-10,20,10,4);
+ for(const sd of[-1,1]){g.save();g.translate(sd*30,-98);g.rotate(sd*(.2+(a.talk?Math.sin(a.tp*8)*.4:0)));B(L.c2,-7,0,14,40,6);B('#c8d0d8',-8,38,16,12,4);g.restore()}
+ B(L.c2,-30,-106,60,74,10);g.lineWidth=5;g.strokeStyle='#f0d040';g.beginPath();g.arc(0,-100,18,.3,2.85);g.stroke();B('#f0d040',-9,-84,18,18,3);
+ const hy=-176+Math.sin(a.tp*13)*a.talk*2;R(K,-2,hy-22,4,24);O('#f04848',0,hy-24,6);B(L.c,-40,hy,80,66,12);B('#102028',-30,hy+10,60,42,6);
+ g.fillStyle='#58f0ff';const m=a.talk>0&&Math.sin(a.tp*13)>0;g.fillRect(-18,hy+20,8,a.blink>0?3:9);g.fillRect(10,hy+20,8,a.blink>0?3:9);
+ if(m)g.fillRect(-10,hy+36,20,10);else{g.fillRect(-14,hy+36,5,5);g.fillRect(-9,hy+41,18,5);g.fillRect(9,hy+36,5,5)}
+ B('#e8e0c8',-46,hy-8,92,12,5);P(()=>{g.moveTo(-30,hy-6);g.quadraticCurveTo(0,hy-36,30,hy-6);g.closePath()},'#e8e0c8');return hy-30},
+neck(L,a){O('#f078a8',0,-12,92,22);O('#58b8f0',0,-16,80,15);const hy=-212+Math.sin(St.t*1.6)*5+Math.sin(a.tp*13)*a.talk*2,hx=a.face*26;
+ P(()=>{g.moveTo(-26,-18);g.bezierCurveTo(-40,-110,hx-34,-120,hx-20,hy+30);g.lineTo(hx+20,hy+30);g.bezierCurveTo(hx+18,-110,36,-100,26,-18);g.closePath()},L.c);
+ for(let i=0;i<4;i++)O(L.c2,-4+i*2+hx*(i/5),-50-i*30,6,4);for(let i=-2;i<=2;i++)O('#ffffff',hx+i*9,hy+34-Math.abs(i)*2,5);
+ B(L.c,hx-34,hy-20,68+a.face*10,54,22);eyes(hx+a.face*6,hy,13,8,a,a.face);g.lineWidth=4;g.strokeStyle='#d83878';for(const sd of[-1,1]){g.beginPath();g.moveTo(hx+a.face*6+sd*4,hy-4);g.lineTo(hx+a.face*6+sd*28,hy-14);g.lineTo(hx+a.face*6+sd*24,hy+8);g.closePath();g.stroke()}
+ mouth(hx+a.face*12,hy+22,26,a);return hy-24},
+shell(L,a){for(const x of[-90,-40,30,80])B('#a83828',x,-24,26,24,8);P(()=>{g.moveTo(-130,-22);g.quadraticCurveTo(-120,-210,0,-210);g.quadraticCurveTo(120,-210,130,-22);g.closePath()},L.c);
+ for(const[x,y]of[[-70,-120],[-20,-170],[40,-150],[80,-90],[-90,-60],[0,-100]])O(L.c2,x,y,13);const hx=a.face*128,hy=-70+Math.sin(a.tp*13)*a.talk*2;
+ B('#d86050',hx-34,hy-28,68,56,22);a.blink=a.talk>0?a.blink:1;eyes(hx+a.face*6,hy-6,13,8,a,a.face);mouth(hx+a.face*8,hy+14,22,a);return-214},
+book(L,a){const sw=a.walk?Math.sin(a.wp*12)*5:0;R(K,-14+sw,-22,5,22);R(K,9-sw,-22,5,22);const hy=-150+Math.sin(a.tp*13)*a.talk*3;B(L.c,-46,hy,92,128,6);B('#f4f0e0',-38,hy+6,82,116,2);R(shade(L.c,.7),-46,hy,10,128);
+ eyes(4,hy+46,15,10,a,a.face);mouth(4,hy+84,26,a);P(()=>{g.moveTo(-34,hy+2);g.lineTo(0,hy-58);g.lineTo(34,hy+2);g.closePath()},'#4838a8');O('#f8d838',0,hy-58,7);return hy-60},
+star(L,a){const cy=-120+Math.sin(St.t*3)*8,r=58;P(()=>{for(let i=0;i<10;i++){const an=-Math.PI/2+i*Math.PI/5+Math.sin(St.t*2)*.08,rr2=i%2?r*.48:r;g[i?'lineTo':'moveTo'](Math.cos(an)*rr2,cy+Math.sin(an)*rr2)}g.closePath()},L.c);
+ eyes(0,cy-4,12,8,a,a.face);mouth(0,cy+16,18,a);for(let i=0;i<5;i++){const an=St.t*1.2+i*1.26;O('#f8e8c0',Math.cos(an)*82,cy+Math.sin(an)*50,8);for(let f=0;f<3+i%3;f++)R(K,Math.cos(an)*82-6+f*4,cy+Math.sin(an)*50-14,2,7)}return cy-r-6},
+head(L,a){const hy=-190+Math.sin(a.tp*13)*a.talk*2;B(L.c,-46,hy,92,190,16);B(shade(L.c,.85),-12,hy+70,24,54,8);B('#181820',-40,hy+48,80,22,6);B(shade(L.c,.8),-52,hy+50,10,44,4);B(shade(L.c,.8),42,hy+50,10,44,4);
+ mouth(0,hy+146,34,Object.assign({},a,{emo:'flat'}));g.lineWidth=6;g.strokeStyle='#f0d040';g.beginPath();g.arc(0,hy+168,34,.4,2.75);g.stroke();return hy-6},
+goose(L,a){const sw=a.walk?Math.sin(a.wp*12)*6:0;R('#f08828',-12+sw,-34,6,34);R('#f08828',8-sw,-34,6,34);B('#f08828',-20+sw,-6,20,6,3);B('#f08828',2-sw,-6,20,6,3);O(L.c,-4,-78,44,50);
+ const hx=a.face*18,hy=-232+Math.sin(a.tp*13)*a.talk*3;P(()=>{g.moveTo(-10,-110);g.quadraticCurveTo(hx-22,-170,hx-12,hy+20);g.lineTo(hx+12,hy+20);g.quadraticCurveTo(hx+8,-170,18,-110);g.closePath()},L.c);
+ O(L.c,hx,hy,24,22);g.fillStyle=K;g.beginPath();g.arc(hx+a.face*8,hy-4,4,0,7);g.fill();const op=a.talk>0?6+Math.abs(Math.sin(a.tp*13))*12:0;
+ P(()=>{g.moveTo(hx+a.face*18,hy-4);g.lineTo(hx+a.face*54,hy+2-op*.3);g.lineTo(hx+a.face*18,hy+6);g.closePath()},'#f08828');if(op){P(()=>{g.moveTo(hx+a.face*18,hy+8);g.lineTo(hx+a.face*50,hy+8+op);g.lineTo(hx+a.face*18,hy+16);g.closePath()},'#f08828');g.fillStyle='#fff';for(let i=0;i<5;i++)g.fillRect(hx+a.face*(22+i*5),hy+5,3,4)}
+ B('#3858c8',hx-20,hy-30,40,12,5);return hy-34},
+snake(L,a){for(let i=0;i<5;i++){const y=-18-i*30,w=120-i*14;B('#283038',-w/2,y-26,w,30,8);for(let k=0;k<6;k++){g.fillStyle=(Math.floor(St.t*4+k+i)%3)?L.c:'#f04848';g.fillRect(-w/2+10+k*(w-20)/6,y-16,6,6)}}
+ const hy=-196+Math.sin(St.t*2)*4+Math.sin(a.tp*13)*a.talk*2,hx=a.face*20;B('#283038',hx-38,hy-10,76,50,14);g.fillStyle='#f04848';g.fillRect(hx-22,hy+2,12,a.blink>0?3:10);g.fillRect(hx+10,hy+2,12,a.blink>0?3:10);mouth(hx,hy+28,30,a);return hy-16},
+eye(L,a){const cy=-150+Math.sin(St.t*2)*6;const cols=['#e83838','#f09828','#f0d838','#48c848','#3888e8','#a848d8'];for(let i=0;i<6;i++)P(()=>{g.moveTo(0,cy-110+i*8);g.lineTo(-100+i*13,cy+70-i*5);g.lineTo(100-i*13,cy+70-i*5);g.closePath()},cols[i],i?2:4);
+ O('#ffffff',0,cy+8,42,a.blink>0?4:26+a.talk*4*Math.sin(a.tp*13));if(!(a.blink>0))O(L.c,a.face*8,cy+8,15);g.fillStyle=K;g.beginPath();g.arc(a.face*8,cy+8,7,0,7);g.fill();return cy-116}
+};
+function drawActor(a){const L=LOOKS[a.id]||{};g.save();g.translate(Math.round(a.x),GY+(a.id==='beef'?4:0));g.globalAlpha=a.alpha;
+ g.fillStyle='rgba(0,0,0,.22)';g.beginPath();g.ellipse(0,2,L.kind==='shell'?130:L.kind==='neck'?96:44,9,0,0,7);g.fill();
+ const top=L.kind?SPECIAL[L.kind](L,a):human(L,a);g.restore();a.top=GY+top;
+ if(a.emoIcon&&a.emoT>0){g.save();g.globalAlpha=Math.min(1,a.emoT*3);g.font='bold 40px sans-serif';g.textAlign='center';g.lineWidth=6;g.strokeStyle=K;g.strokeText(a.emoIcon,a.x,a.top-14);g.fillStyle='#fff';g.fillText(a.emoIcon,a.x,a.top-14);g.restore()}}
+
+/* ---------- sets ---------- */
+function dome(){g.save();g.strokeStyle='rgba(255,255,255,.28)';g.lineWidth=2;for(let i=0;i<7;i++){g.beginPath();g.ellipse(W/2,GY-60,560-i*4,420-i*46,0,Math.PI,0);g.stroke()}for(let i=0;i<=16;i++){g.beginPath();g.moveTo(W/2+(i-8)*70,GY-60);g.quadraticCurveTo(W/2+(i-8)*52,-120,W/2,-360);g.stroke()}g.restore()}
+function sky(c1,c2){const gr=g.createLinearGradient(0,0,0,GY);gr.addColorStop(0,c1);gr.addColorStop(1,c2);g.fillStyle=gr;g.fillRect(0,0,W,GY);dome()}
+function floor(c,c2){R(c,0,GY-28,W,H-GY+28);R(c2||shade(c,.85),0,GY-28,W,6);R(K,0,GY-30,W,3)}
+function sign(x,y,w,h,c,txt,tc,fs){B(c,x,y,w,h,6);g.fillStyle=tc||'#fff';g.font='bold '+(fs||22)+'px Impact, "Arial Narrow", sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(txt,x+w/2,y+h/2+1);g.textBaseline='alphabetic'}
+const SETS={
+living(){R('#e8b878',0,0,W,GY);for(let i=0;i<12;i++)R('#e0ac68',i*80+30,0,20,GY);floor('#a86848');B('#88c8f0',90,90,190,150,4);R('#fff',182,90,6,150);R('#fff',90,162,190,6);g.fillStyle='rgba(255,255,255,.5)';for(let i=0;i<9;i++)g.fillRect(100+(i*37+St.t*20)%170,100+(i*53+St.t*30)%130,4,4);
+ B('#d85848',330,GY-150,380,96,22);B('#c04838',310,GY-110,420,86,18);B('#e87868',350,GY-128,160,50,12);B('#e87868',530,GY-128,160,50,12);B('#f0e0b0',780,GY-250,70,70,30);R(K,812,GY-180,6,150);B('#584838',790,GY-36,50,10,3);
+ B('#f4f0e0',600,60,110,80,3);B('#58a868',612,72,86,56,2);O('#f0d838',655,100,16)},
+stand(){sky('#78c8f0','#d8f0c8');R('#68b848',0,GY-90,W,90);for(let i=0;i<14;i++)O('#58a838',i*74+20,GY-92,44,22);floor('#c8a868');for(const x of[150,810])R('#885830',x,GY-270,14,244);
+ P(()=>{g.moveTo(110,GY-250);g.lineTo(850,GY-250);g.lineTo(880,GY-300);g.lineTo(80,GY-300);g.closePath()},'#e86a5a');for(let i=0;i<9;i++)P(()=>{g.moveTo(125+i*82,GY-250);g.arc(166+i*82,GY-250,41,Math.PI,0,true);g.closePath()},i%2?'#fff':'#e86a5a',3);
+ sign(360,GY-246,240,46,'#f4e8c0',"JUNE'S",'#a83828',30);B('#a87848',170,GY-112,620,86,6);for(let i=0;i<8;i++){B('#c89858',184+i*76,GY-150,64,44,4);for(let k=0;k<3;k++)O(['#e83838','#f0a028','#58a838','#a848a8'][(i+k)%4],200+i*76+k*16,GY-152,11)}},
+van(){sky('#f0a868','#f8e0a0');R('#78b858',0,GY-70,W,70);P(()=>g.ellipse(170,GY-52,200,34,0,0,7),'#58a8d8');floor('#98a060');
+ B('#f4f4f4',470,GY-220,400,170,18);B('#20a0a8',470,GY-120,400,70,10);B('#88c8f0',770,GY-200,84,66,8);sign(500,GY-196,250,60,'#f4f4f4','DRAIN DADDIES','#20a0a8',34);g.fillStyle='#20a0a8';g.font='italic bold 18px sans-serif';g.textAlign='center';g.fillText('WE GO DEEP.',625,GY-126);
+ O('#282830',560,GY-44,34);O('#888',560,GY-44,14);O('#282830',790,GY-44,34);O('#888',790,GY-44,14);g.fillStyle='rgba(230,240,220,.4)';for(let i=0;i<7;i++){g.beginPath();g.arc(480+i*40+Math.sin(St.t+i)*20,GY-250-i*14-(St.t*14+i*30)%60,26+i*5,0,7);g.fill()}},
+gas(){R('#d8e0e8',0,0,W,GY);floor('#98a0a8','#788088');for(let i=0;i<10;i++)R(i%2?'#a8b0b8':'#98a0a8',i*96,GY-22,96,H);sign(300,26,360,60,'#e83838','GAS-N-GO','#f8e038',40);
+ for(let r=0;r<3;r++){B('#687078',40,120+r*86,260,12,2);for(let i=0;i<9;i++)B(['#e85838','#f0c838','#58a8e8','#68c868','#c868c8'][(i+r)%5],48+i*28,84+r*86,22,36,3)}
+ B('#3878c8',700,150,90,170,8);B('#58b8ff',712,164,66,60,4);R('#fff',728,240,34,8);sign(690,112,110,30,'#3878c8','BLUE','#fff',20);B('#586068',560,GY-140,360,116,6);B('#e8e8e8',580,GY-170,90,34,4);for(let i=0;i<4;i++)B('#c86848',590+i*20,GY-164+((St.t*20+i*5)%4),14,9,4)},
+hall(){R('#c8b8a0',0,0,W,GY);for(const x of[110,300,660,850]){B('#f0e8d8',x-24,40,48,GY-70,8);B('#e0d8c8',x-34,30,68,20,4)}floor('#784848','#583030');B('#3858a8',380,60,200,130,4);g.fillStyle='#f0d040';g.font='bold 60px Impact, sans-serif';g.textAlign='center';g.fillText('MB',480,150);
+ B('#885838',410,GY-150,140,124,6);O('#f0d040',480,GY-96,22);if(St.flags.dome2){g.fillStyle='rgba(200,230,255,.3)';P(()=>g.ellipse(480,GY-150,120,150,0,Math.PI,0),'rgba(200,230,255,.3)',3)}
+ B('#484848',790,GY-190,30,164,4);g.save();g.translate(805,GY-190);g.rotate(-.5);B('#e83838',-6,-70,12,74,5);O('#e83838',0,-72,13);g.restore();sign(740,GY-244,130,30,'#f4f0e0','TEMPORARY','#383838',18)},
+data(){R('#181828',0,0,W,GY);floor('#282838','#383858');for(let i=0;i<6;i++){const x=40+i*80+(i>2?400:0);B('#303048',x,90,60,GY-120,4);for(let k=0;k<14;k++){g.fillStyle=(Math.floor(St.t*3+k*i)%4)?'#48f0a0':'#f04868';g.fillRect(x+10,104+k*22,8,6);g.fillStyle='#58a8f0';g.fillRect(x+26,104+k*22,24,3)}}
+ B('#484860',410,GY-120,140,94,8);O('#f03838',480,GY-126,40,22);O('#ff7070',480,GY-134,26,10);sign(400,GY-200,160,34,'#f8e038','DO NOT PRESS','#181818',20);O('#f4f4f4',480,130,60,60);O('#181828',480,130,44,44)},
+pier(){sky('#586898','#f0a888');O('#f8e8b0',760,120,44);R('#3868a8',0,GY-120,W,120);g.fillStyle='rgba(255,255,255,.3)';for(let i=0;i<12;i++)g.fillRect((i*97+St.t*24)%W,GY-110+i*8,50,3);
+ B('#f4f4f4',96,GY-330,44,220,4);B('#e83838',90,GY-260,56,30,2);B('#e83838',90,GY-190,56,30,2);B('#484848',84,GY-360,68,34,6);g.fillStyle='rgba(255,240,160,.25)';g.beginPath();g.moveTo(150,GY-344);g.lineTo(700,GY-420+Math.sin(St.t)*40);g.lineTo(700,GY-300+Math.sin(St.t)*40);g.fill();
+ R('#a87848',0,GY-30,W,H);for(let i=0;i<13;i++){R(K,i*80,GY-30,3,H);B('#885830',i*80+60,GY-60,14,60,3)}R(K,0,GY-32,W,3)},
+gutter(){R('#382830',0,0,W,GY);for(let i=0;i<20;i++)for(let j=0;j<8;j++)R((i+j)%2?'#403038':'#382830',i*50+(j%2)*25,j*54,48,52);floor('#583828','#402818');
+ B('#281820',80,GY-170,560,144,6);B('#885838',70,GY-184,580,22,4);for(let i=0;i<5;i++){B('#c8a858',120+i*100,GY-244,16,60,4);B('#58a868',160+i*100,GY-234,14,50,4)}B('#181018',90,70,540,90,4);
+ g.save();g.shadowColor='#f048a8';g.shadowBlur=18;g.fillStyle=Math.sin(St.t*9)>-.8?'#f868c0':'#783858';g.font='bold 56px Impact, sans-serif';g.textAlign='center';g.fillText('THE GUTTER',360,136);g.restore();
+ B('#284828',720,GY-130,170,104,6);O('#f4f4f4',770,GY-150,10);O('#e83838',810,GY-150,10);O('#181818',850,GY-150,10)},
+cage(){sky('#f08858','#f8d0a0');for(let i=0;i<8;i++)B(['#584868','#685878','#483858'][i%3],i*130-20,GY-260-(i*37)%90,120,300,2);floor('#587888','#486878');g.strokeStyle='rgba(255,255,255,.5)';g.lineWidth=4;g.beginPath();g.arc(480,GY+60,150,Math.PI,0);g.stroke();
+ g.strokeStyle='rgba(30,20,40,.45)';g.lineWidth=2;for(let i=0;i<50;i++){g.beginPath();g.moveTo(i*26-200,GY-30);g.lineTo(i*26+60,60);g.moveTo(i*26+60,GY-30);g.lineTo(i*26-200,60);g.stroke()}
+ R('#788090',836,GY-330,10,304);B('#f4f4f4',760,GY-340,90,64,3);R('#e83838',782,GY-322,46,34);R('#f4f4f4',786,GY-318,38,26);g.strokeStyle='#e85828';g.lineWidth=5;g.beginPath();g.ellipse(770,GY-270,26,7,0,0,7);g.stroke()}
+};
+
+/* ---------- direction ---------- */
+function layout(){const on=St.actors.filter(a=>!a.leaving),n=on.length;on.forEach((a,i)=>{const wide=(LOOKS[a.id]||{}).kind==='shell'?1:0;a.tx=n===1?W/2:190+i*(580/(n-1))+(wide&&i===0?40:0)})}
+function mk(id,x){return{id,x,tx:x,face:1,talk:0,tp:0,wp:0,walk:false,alpha:1,blink:0,bt:1+Math.random()*3,emo:'',emoIcon:'',emoT:0,top:0}}
+St.setScene=function(set,ids,flags){St.set=set;St.flags=flags||{};St.actors=ids.map(id=>mk(id,0));layout();St.actors.forEach(a=>{a.x=a.tx});St.speaker=null;St.fade=1;St.cam={x:W/2,y:H/2,z:1}};
+St.enter=function(id){if(St.actors.find(a=>a.id===id&&!a.leaving))return;const left=St.actors.length%2===0,a=mk(id,left?-120:W+120);if(left)St.actors.unshift(a);else St.actors.push(a);layout()};
+St.exit=function(id){const a=St.actors.find(q=>q.id===id);if(!a)return;a.leaving=true;a.tx=a.x<W/2?-160:W+160;layout()};
+St.speak=function(id,sfx){St.speaker=id;for(const a of St.actors){a.talk=a.id===id?1:0;if(a.id===id)a.tp=0}};
+St.hush=function(){St.speaker=null;for(const a of St.actors)a.talk=0};
+St.emote=function(id,icon,emo){const a=St.actors.find(q=>q.id===id);if(a){a.emoIcon=icon;a.emoT=1.4;if(emo!==undefined)a.emo=emo}};
+St.react=function(icon){for(const a of St.actors)if(a.id!==St.speaker&&Math.random()<.6){a.emoIcon=icon;a.emoT=1.2}};
+St.tick=function(dt){St.t+=dt;St.fade=Math.max(0,St.fade-dt*2.2);const sp=St.actors.find(a=>a.id===St.speaker);
+ for(const a of St.actors){const d=a.tx-a.x;a.walk=Math.abs(d)>3;if(a.walk){a.x+=Math.sign(d)*Math.min(Math.abs(d),300*dt);a.wp+=dt;a.face=d>0?1:-1}
+  else if(sp&&sp!==a)a.face=sp.x>a.x?1:-1;else if(sp===a){const o=St.actors.filter(q=>q!==a&&!q.leaving).sort((p,q)=>Math.abs(p.x-a.x)-Math.abs(q.x-a.x))[0];if(o)a.face=o.x>a.x?1:-1}
+  if(a.talk)a.tp+=dt;a.bt-=dt;if(a.bt<0){a.blink=.12;a.bt=1.5+Math.random()*3.5}a.blink-=dt;a.emoT-=dt;if(a.leaving&&!a.walk)a.gone=true}
+ St.actors=St.actors.filter(a=>!a.gone);
+ const tz=sp?1.22:1,tx=sp?Math.max(W/2-110,Math.min(W/2+110,sp.x)):W/2,ty=sp?H/2-6:H/2,k=Math.min(1,dt*3.2);St.cam.z+=(tz-St.cam.z)*k;St.cam.x+=(tx-St.cam.x)*k;St.cam.y+=(ty-St.cam.y)*k};
+St.draw=function(){if(!g)return;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,W,H);const c=St.cam;g.translate(W/2,H/2);g.scale(c.z,c.z);g.translate(-c.x,-c.y);
+ (SETS[St.set]||SETS.living)();const order=St.actors.slice().sort((a,b)=>(a.id===St.speaker)-(b.id===St.speaker));for(const a of order)drawActor(a);
+ g.setTransform(1,0,0,1,0,0);const v=g.createRadialGradient(W/2,H/2,H*.45,W/2,H/2,H*.95);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(10,5,20,.45)');g.fillStyle=v;g.fillRect(0,0,W,H);
+ if(St.fade>0){g.fillStyle='rgba(12,8,20,'+St.fade+')';g.fillRect(0,0,W,H)}};
+/* a head-and-shoulders portrait for cards and the menu */
+St.portrait=function(id,size){const c=document.createElement('canvas');c.width=c.height=size;const old=g,L=LOOKS[id]||{};g=c.getContext('2d');const a=mk(id,0);a.face=1;
+ const big=L.kind==='shell'||L.kind==='eye'||L.kind==='neck'||L.kind==='goose'||L.kind==='head'||L.kind==='snake';const sc=size/(big?270:L.kind==='dog'?150:L.kind?230:150);
+ g.fillStyle=(LE.CAST[id]||{}).col||'#888';g.fillRect(0,0,size,size);g.translate(size/2,size*(big?1.02:L.kind==='dog'?1.05:L.kind?1.06:1.42));g.scale(sc,sc);if(L.kind)SPECIAL[L.kind](L,a);else human(L,a);g=old;return c};
+})();
+/* MISTAKE BAY - sound. Everything is synthesized: the studio audience, the bleep, the stings, the voices. */
+(function(){
+const LE=globalThis.LE,A=LE.Audio={on:true,voice:'blip',ctx:null};
+A.init=function(){if(A.ctx)return;try{A.ctx=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}};
+const now=()=>A.ctx.currentTime;
+function tone(f,d,type,vol,f2,t0){if(!A.on||!A.ctx)return;const o=A.ctx.createOscillator(),g=A.ctx.createGain(),t=now()+(t0||0);o.type=type||'square';o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);
+ g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol||.08,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(A.ctx.destination);o.start(t);o.stop(t+d+.02)}
+function noise(d,vol,freq,q,type,shape,t0){if(!A.on||!A.ctx)return;const n=Math.floor(A.ctx.sampleRate*d),b=A.ctx.createBuffer(1,n,A.ctx.sampleRate),a=b.getChannelData(0);for(let i=0;i<n;i++)a[i]=(Math.random()*2-1)*(shape?shape(i/n):1);
+ const s=A.ctx.createBufferSource(),f=A.ctx.createBiquadFilter(),g=A.ctx.createGain();s.buffer=b;f.type=type||'bandpass';f.frequency.value=freq||1000;f.Q.value=q||1;g.gain.value=vol||.2;s.connect(f).connect(g).connect(A.ctx.destination);s.start(now()+(t0||0))}
+A.blip=function(p){tone(180*(p||1)+Math.random()*60*(p||1),.05,'square',.035)};
+A.laugh=function(big){const d=big?2.2:1.3;for(let v=0;v<(big?5:3);v++){const rate=4.5+Math.random()*3,ph=Math.random()*6;noise(d,big?.16:.11,700+v*260,1.4,'bandpass',x=>Math.pow(Math.max(0,Math.sin(x*d*rate*6.283+ph)),2)*Math.min(1,x*8)*(1-x)*1.6)}
+ if(big)noise(1.6,.05,3200,.8,'highpass',x=>Math.random()<.02?1:.15*(1-x),.3)};
+A.gasp=function(){noise(.7,.2,2400,.7,'bandpass',x=>Math.min(1,x*5)*(1-x))};
+A.aww=function(){for(let i=0;i<4;i++)tone(300+i*55,1.1,'sine',.035,220+i*40)};
+A.boo=function(){for(let i=0;i<4;i++)tone(150+i*17,1.2,'sawtooth',.03,95+i*9)};
+A.bleep=function(d){tone(1000,d||.28,'sine',.12)};
+A.door=function(){noise(.12,.3,240,1,'lowpass',x=>1-x);tone(90,.12,'sine',.12,50)};
+A.sting=function(){[523,659,784,1047].forEach((f,i)=>tone(f,.22,'triangle',.07,null,i*.09))};
+A.theme=function(){const s=[392,392,494,587,494,587,784,0,740,659,587,494,587];s.forEach((f,i)=>{if(f){tone(f,.2,'square',.05,null,i*.16);tone(f/2,.2,'triangle',.06,null,i*.16)}})};
+A.tick=function(){tone(880,.04,'square',.04)};
+A.pick=function(){tone(660,.08,'square',.06,990)};
+/* spoken voices, where the browser has them */
+A.say=function(text,v,key){return new Promise(res=>{if(!A.on||A.voice!=='speech'||!window.speechSynthesis)return res(false);try{const u=new SpeechSynthesisUtterance(text.replace(/\([^)]*\)/g,'').replace(/\[BLEEP\]/g,'bleep'));
+   const vs=speechSynthesis.getVoices().filter(x=>/^en/i.test(x.lang));if(vs.length){let h=0;for(const c of key||'')h=(h*31+c.charCodeAt(0))>>>0;u.voice=vs[h%vs.length]}
+   u.pitch=Math.max(.1,Math.min(2,v.pitch||1));u.rate=Math.max(.7,Math.min(1.6,(v.rate||1)*1.05));let done=false;const fin=()=>{if(!done){done=true;res(true)}};u.onend=fin;u.onerror=fin;A.stopSay=()=>{try{speechSynthesis.cancel()}catch(e){}fin()};
+   speechSynthesis.speak(u);setTimeout(fin,Math.max(2500,text.length*120))}catch(e){res(false)}})};
+})();
+/* MISTAKE BAY - the director. Pulls cues from the writers' room and performs them:
+   types the script, moves the cast, runs captions, the booth, the couch's choices and the credits. */
+(function(){
+const LE=globalThis.LE,St=LE.Stage,Au=LE.Audio,$=id=>document.getElementById(id);
+const KEY='mistakebay.v1';
+const D={S:null,E:null,players:[],turn:0,rating:'ma',speed:1,paused:false,skip:null,running:false,gen:0};
+function load(){try{const j=JSON.parse(localStorage.getItem(KEY)||'null');if(j){D.S=j.S||null;D.players=j.players||[];D.rating=j.rating||'ma';Au.voice=j.voice||'blip';Au.on=j.sound!==false}}catch(e){}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify({S:D.S,players:D.players,rating:D.rating,voice:Au.voice,sound:Au.on}))}catch(e){}}
+const txt=c=>D.rating==='14'?c.clean:c.text;
+const esc=s=>String(s).replace(/[&<>]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[m]));
+
+/* waits that respect pause, speed and a tap to skip */
+function wait(sec,fixed){const my=D.gen;return new Promise(res=>{let left=sec/(fixed?1:D.speed),last=performance.now();
+  const done=()=>{D.skip=null;res()};D.skip=fixed?null:done;
+  (function loop(){if(my!==D.gen)return res();const n=performance.now();if(!D.paused)left-=(n-last)/1000;last=n;if(left<=0)return done();setTimeout(loop,40)})()})}
+
+/* ---------- script pane ---------- */
+function page(cls,html){const el=document.createElement('div');el.className='ln '+cls;el.innerHTML=html;const p=$('script');p.querySelectorAll('.now').forEach(x=>x.classList.remove('now'));el.classList.add('now');p.appendChild(el);p.scrollTop=p.scrollHeight;return el}
+
+/* ---------- performing one cue ---------- */
+async function perform(c){
+ if(c.t==='slug'){St.hush();$('cap').hidden=true;St.fade=1;St.setScene(c.set,c.on,c.flags);page('slug','INT. '+esc(c.name));Au.door();await wait(.9)}
+ else if(c.t==='enter'){St.enter(c.who);page('act',esc(c.name.toUpperCase())+' enters.');Au.door();await wait(.8)}
+ else if(c.t==='exit'){St.exit(c.who);page('act',esc(c.name.toUpperCase())+' exits.');await wait(.7)}
+ else if(c.t==='action'){St.hush();page('act',esc(c.text));cap('', c.text,'#b8b0c8',true);await wait(Math.max(1.6,c.text.split(' ').length*.26));await react(c.sfx)}
+ else if(c.t==='line'){const t=txt(c);page('dl','<b style="color:'+c.col+'">'+esc(c.name.toUpperCase())+'</b>'+(c.paren?'<i>('+esc(c.paren)+')</i>':'')+'<span>'+esc(t)+'</span>');
+  cap(c.name,t,c.col);St.speak(c.who);const words=t.split(' ').length,dur=Math.max(1.5,Math.min(7,1.1+words*.27));
+  const v=LE.CAST[c.who]||{};let spoke=false;if(Au.voice==='speech'){const p=Au.say(t,v,c.who);const w=wait(30);D.skip=()=>{Au.stopSay&&Au.stopSay()};spoke=await Promise.race([p,w.then(()=>false)]);D.skip&&0}
+  if(!spoke){blips(v.pitch||1,dur);if(D.rating==='14'&&c.swears)Au.bleep();await wait(dur)}
+  St.hush();await react(c.sfx)}
+ else if(c.t==='booth'){St.hush();$('cap').hidden=true;const b=$('booth');b.hidden=false;b.className=c.kind==='reporter'?'rep':'';$('boothTag').textContent=c.kind==='reporter'?'SIDELINE':'THE BOOTH';
+  for(const l of c.lines){page('vo','<b>'+esc(l.name.toUpperCase())+' (V.O.)</b><span>'+esc(l.text)+'</span>');$('boothName').textContent=l.name;$('boothName').style.color=l.col;$('boothText').textContent=l.text;
+   if(l.id)St.speak(l.id);let spoke=false;if(Au.voice==='speech'){D.skip=()=>{Au.stopSay&&Au.stopSay()};spoke=await Au.say(l.text,l.v,l.name)}
+   if(!spoke){const d=Math.max(1.6,1+l.text.split(' ').length*.25);blips(l.v.pitch||1,d);await wait(d)}St.hush()}
+  b.hidden=true}
+ else if(c.t==='card'){St.hush();$('cap').hidden=true;const k=$('card');k.className='card '+c.kind;$('cardTitle').textContent=c.title;$('cardSub').textContent=c.sub||'';k.hidden=false;
+  if(c.kind==='open')Au.theme();else Au.sting();if(c.kind==='title'||c.kind==='prev'||c.kind==='guest')page('note',esc(c.title)+(c.sub?' - '+esc(c.sub):''));
+  await wait(c.kind==='open'?3:c.kind==='prev'?4:2.4,true);k.hidden=true}
+ else if(c.t==='choice'){return await choice(c)}
+ else if(c.t==='picked'){page('note',"WRITERS' ROOM: "+esc(c.text)+(c.auto?' (the algorithm picked)':''));await wait(.5)}
+ else if(c.t==='credits'){credits(c)}}
+function cap(name,text,col,act){const el=$('cap');el.hidden=false;el.className=act?'act':'';$('capName').textContent=name;$('capName').style.background=col;$('capName').hidden=!name;$('capText').textContent=text}
+function blips(p,dur){const my=D.gen,n=Math.floor(dur*9/ D.speed);let i=0;(function f(){if(my!==D.gen||i++>=n||!St.speaker)return;if(!D.paused&&Au.voice==='blip')Au.blip(p);setTimeout(f,95)})()}
+async function react(sfx){if(!sfx)return;if(sfx==='laugh'){Au.laugh(false);St.react('!');await wait(.7)}else if(sfx==='biglaugh'){Au.laugh(true);St.react('!');await wait(1.3)}else if(sfx==='gasp'){Au.gasp();St.react('?');await wait(.7)}else if(sfx==='aww'){Au.aww();St.react('♥');await wait(1)}}
+
+/* ---------- the couch decides ---------- */
+function choice(c){return new Promise(res=>{const my=D.gen;St.hush();$('cap').hidden=true;const box=$('choice');box.hidden=false;
+  const pl=D.players.length?D.players[D.turn++%D.players.length]:'';
+  $('chKind').textContent=c.kind==='cut'?'WHERE DO WE CUT TO?':c.kind==='note'?'NETWORK NOTE':"WRITERS' ROOM";
+  $('chWho').textContent=pl?pl+', your call':'Couch, your call';$('chQ').textContent=c.q;
+  const list=$('chOpts');list.innerHTML='';let left=25,done=false;
+  const fin=k=>{if(done)return;done=true;box.hidden=true;document.removeEventListener('keydown',key);Au.pick();res(k)};
+  c.options.forEach((o,i)=>{const b=document.createElement('button');b.className='opt';b.id='opt'+(i+1);b.innerHTML='<em>'+(i+1)+'</em><span><strong>'+esc(o.t)+'</strong>'+(o.sub?'<small>'+esc(o.sub)+'</small>':'')+'</span>';b.onclick=()=>fin(o.k);list.appendChild(b)});
+  const dice=document.createElement('button');dice.className='opt dice';dice.id='optAuto';dice.innerHTML='<em>0</em><span><strong>Let the algorithm write it</strong></span>';dice.onclick=()=>fin(null);list.appendChild(dice);
+  const key=e=>{const n=+e.key;if(n>=1&&n<=c.options.length)fin(c.options[n-1].k);else if(e.key==='0')fin(null)};document.addEventListener('keydown',key);
+  (function tick(){if(done||my!==D.gen)return;if(!D.paused){left-=.25;$('chTime').style.width=Math.max(0,left/25*100)+'%';if(left<=5&&Math.abs(left%1)<.01)Au.tick()}if(left<=0)return fin(null);setTimeout(tick,250)})()})}
+
+/* ---------- running an episode ---------- */
+async function runEpisode(){const my=++D.gen;D.running=true;D.E=LE.startEpisode(D.S);$('script').innerHTML='';show('show');page('note',LE.TITLE+' - EPISODE '+D.S.ep);
+ let ans,c;while((c=D.E.next(ans))){ans=undefined;if(my!==D.gen)return;const r=await perform(c);if(c.t==='choice')ans=r;if(my!==D.gen)return}
+ D.running=false;save()}
+function credits(c){St.hush();$('cap').hidden=true;$('crTitle').textContent='"'+c.title+'"';$('crEp').textContent='EPISODE '+c.ep;$('crShare').textContent=c.share.toFixed(1);$('crReview').textContent=c.review;
+ $('crStats').innerHTML=[['SWEAR JAR','$'+c.fines.toLocaleString()],['LAUGHS / BOOS',c.laughs+' / '+c.boos],['LINES',c.lines],['SEASON BEST',c.best.toFixed(1)]].concat(c.awards).map(a=>'<div><dt>'+esc(a[0])+'</dt><dd>'+esc(a[1])+'</dd></div>').join('');
+ $('crChoices').innerHTML=c.choices.map(x=>'<li>'+esc(x.t)+(x.auto?' <i>(algorithm)</i>':'')+'</li>').join('');$('crTease').textContent=c.teaser;show('credits');Au.theme()}
+function show(id){for(const s of['menu','show','credits','castPage'])$(s).hidden=s!==id;if(id==='menu')menu()}
+function menu(){$('btnContinue').hidden=!(D.S&&D.S.ep>0);if(D.S&&D.S.ep>0)$('btnContinue').textContent='Continue season: episode '+(D.S.ep+1);
+ $('players').value=D.players.join(', ');seg('rating',D.rating);seg('voice',Au.voice)}
+function seg(name,val){document.querySelectorAll('[data-'+name+']').forEach(b=>b.classList.toggle('on',b.dataset[name]===val))}
+function readPlayers(){D.players=$('players').value.split(/[,\n]/).map(s=>s.trim()).filter(Boolean).slice(0,8)}
+function castPage(){const wrap=$('castGrid');if(!wrap.children.length){const add=(id,c)=>{const d=document.createElement('div');d.className='cc';d.appendChild(St.portrait(id,96));d.insertAdjacentHTML('beforeend','<div><b>'+esc(c.name)+'</b><small>'+esc(c.tag)+'</small>'+(c.world?'<i>from '+esc(c.world)+'</i>':'')+'</div>');wrap.appendChild(d)};
+  for(const id of LE.CAST_IDS)add(id,LE.CAST[id]);for(const id of LE.GUEST_IDS)add(id,LE.CAST[id])}show('castPage')}
+
+function start(){load();St.init($('stage'));St.setScene('living',['june','zeke','beef','brick'],{});St.fade=0;
+ let last=performance.now();(function frame(n){const dt=Math.min(.05,(n-last)/1000);last=n;if(!D.paused)St.tick(dt);St.draw();requestAnimationFrame(frame)})(last);
+ const go=fresh=>{Au.init();readPlayers();if(fresh||!D.S)D.S=LE.createSeason((Date.now()^(Math.random()*1e9))>>>0);D.turn=0;save();runEpisode()};
+ $('btnNew').onclick=()=>go(true);$('btnContinue').onclick=()=>go(false);$('btnCast').onclick=castPage;$('btnCastBack').onclick=()=>show('menu');
+ $('btnNext').onclick=()=>{Au.init();runEpisode()};$('btnMenu').onclick=()=>{D.gen++;show('menu')};$('btnQuit').onclick=()=>{D.gen++;Au.stopSay&&Au.stopSay();D.paused=false;show('menu')};
+ $('btnCopy').onclick=()=>{const t=D.E.scriptText();const ok=()=>{$('btnCopy').textContent='Copied'};const fb=()=>{const ta=$('copyBox');ta.hidden=false;ta.value=t;ta.select()};try{navigator.clipboard.writeText(t).then(ok,fb)}catch(e){fb()}};
+ document.querySelectorAll('[data-rating]').forEach(b=>b.onclick=()=>{D.rating=b.dataset.rating;seg('rating',D.rating);save()});
+ document.querySelectorAll('[data-voice]').forEach(b=>b.onclick=()=>{Au.voice=b.dataset.voice;seg('voice',Au.voice);save()});
+ const aud=k=>{if(!D.E||!D.running)return;D.E.audience(k);if(k==='laugh'){Au.laugh(false);St.react('!')}else{Au.boo();St.react('?')}};
+ $('btnLaugh').onclick=()=>aud('laugh');$('btnBoo').onclick=()=>aud('boo');
+ $('btnPause').onclick=()=>{D.paused=!D.paused;$('btnPause').textContent=D.paused?'Play':'Pause';if(D.paused&&Au.stopSay)Au.stopSay()};
+ $('btnSpeed').onclick=()=>{D.speed=D.speed===1?1.5:D.speed===1.5?2.5:1;$('btnSpeed').textContent='Speed '+D.speed+'x'};
+ $('btnSound').onclick=()=>{Au.on=!Au.on;$('btnSound').textContent=Au.on?'Sound on':'Sound off';if(!Au.on&&Au.stopSay)Au.stopSay();save()};
+ $('stageWrap').addEventListener('click',e=>{if(e.target.closest('button'))return;if(D.skip)D.skip()});
+ document.addEventListener('keydown',e=>{if($('show').hidden||e.target.tagName==='INPUT')return;if(e.key===' '){e.preventDefault();if(D.skip)D.skip()}else if(e.key==='l'||e.key==='L')aud('laugh');else if(e.key==='b'||e.key==='B')aud('boo');else if(e.key==='p'||e.key==='P')$('btnPause').click()});
+ show('menu')}
+LE.D=D;
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
+})();
+</script>
