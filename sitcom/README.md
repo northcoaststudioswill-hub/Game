@@ -41,6 +41,7 @@ Cold open, title, act one, a choice, the fallout, a sideline interview, "meanwhi
 | `src/acts.js` | Physical actions: the sesh ritual, job-site work, the words that trigger animations, what people hold |
 | `src/deep.js` | Brick and the J, "I supervise", his business ideas, Zeke's broken game, and Sav |
 | `src/feed.js` | Online culture: the audit podcast, Stale & Unfit, the pile-on, the face-rating streamer |
+| `src/town.js` | Time cards, episode goals and lessons, Zeke and his dog, Mort's soul contracts, the Mayor's hearing, six more places |
 | `src/meta.js` | Everything around the show, no DOM: memory, episode archive, predictions, the simulated audience and the network. See `docs/SYSTEMS.md` |
 | `src/metaui.js` | The remote: the drawer, alerts, menu toggles |
 | `src/plots.js` | Premises, cold opens, tags, twists, reviews. The line grammar is at the top |

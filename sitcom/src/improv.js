@@ -5,7 +5,7 @@
    at the moment it is needed, from four things:
      1. a MOVE, chosen from what the last speaker just did (accuse ->
         deny / one-up / pivot ...) weighted by who is talking;
-     2. a TOPIC from the town (the Dome, the goose, the van ...), which
+     2. a TOPIC from the town (the Dome, the Mayor, the van ...), which
         the conversation holds or drifts off along links;
      3. FACTS: when someone is accused of something it becomes a rumor
         that sticks to them for the season and gets thrown back later;
@@ -44,15 +44,15 @@ crack:{n:['the crack in the Dome','that crack','the tape'],c:['is longer than it
 baby:{n:['the baby','Nugget','that kid'],c:['has a job now, and benefits','makes better calls than anyone in this room','has two teeth and a lawyer','holds eleven dollars like he earned it','is going to run this town by Thursday'],d:['got outbid by a baby','lost a staring contest to a baby','owes a baby money','lost the baby for forty seconds and called it Montessori'],s:['put the baby in charge and see what happens','get the baby to sign for it, he cannot read','run the baby against the Mayor'],to:['money','election','mayor']},
 meat:{n:['Tony\'s meat','the soy dog','whatever is in those dogs'],c:['is legally "dog-adjacent"','moved on its own last week','has never been tested and never will be','is the reason this town cannot donate blood','has soy in it the way a lake has fish'],d:['ate nine of Tony\'s dogs on a bet','asked what was in it and got an answer','found a tooth in one and kept eating'],s:['enter Tony\'s meat in the county fair as a pet','sell Tony\'s dogs as a diet','find out what is in them and then un-find it'],to:['hotdog','money','wendys']}
 };
-const TOPIC_IDS=Object.keys(T);
+
 
 /* the moves. {T} other person, {N}{C} topic and claim, {D} a deed, {S} scheme, {N0}{C0}{S0} what was just said, {N2}{C2} a drift */
 const A=LE.ACTS={
  assert:["I had a dream about it. {N} {C}. I woke up sweating.","My cousin works near there. {N} {C}. He's seen it.","Write this down: {N} {C}.","I've been quiet long enough. {N} {C}.","I'm telling you, {N} {C}.","Nobody wants to say it, so I will. {N} {C}.","Here's what they won't put on Channel Six: {N} {C}.","Think about it. {N} {C}. Now think about it AGAIN.","I've done the research. {N} {C}. I did the research in a parking lot, but still.","Fun fact, and it's not fun: {N} {C}."],
  accuse:["I wasn't going to bring it up, but {T} {D}.","Three people have told me {T} {D}. One of them was {T}.","You want to know why this town's like this? {T} {D}.","And you know who's behind it? {T}. {T} {D}.","Funny how {T} goes quiet whenever {N} comes up. Almost like {T} {D}.","I'm not saying {T} {D}. I'm saying it loudly, and in front of people.","Ask {T} about {N}. Go on. Ask the person who {D}.","Everybody's thinking it. {T} {D}. There. Now it's a thing."],
- deny:["Prove it. You can't. I burned the proof. I mean there was none.","I was asleep. For that whole year.","That was a different person with my face and my van.","I'd like to see the footage. No, I wouldn't. Is there footage?","That never happened. And if it did, I was provoked.","That's a narrative. Who told you that?","Lies. Slander. Mostly accurate, but SLANDER.","I was nowhere near {N}. I have a witness. He's a goose. He won't talk.","I don't have to answer that. I looked it up. I can just leave.","Okay, first of all, it was ONE time."],
+ deny:["Prove it. You can't. I burned the proof. I mean there was none.","I was asleep. For that whole year.","That was a different person with my face and my van.","I'd like to see the footage. No, I wouldn't. Is there footage?","That never happened. And if it did, I was provoked.","That's a narrative. Who told you that?","Lies. Slander. Mostly accurate, but SLANDER.","I don't have to answer that. I looked it up. I can just leave.","Okay, first of all, it was ONE time."],
  oneup:["Cute. Remind me which one of us {D}?","I'd be careful throwing that around if I were someone who {D}.","We all remember when {T} {D}. Some of us filmed it.","That's rich, coming from someone who {D}.","Oh, we're doing honesty now? Because {T} {D}.","Says the person who {D}.","You want to go there? {T} {D}. I've got photos.","Bold words from somebody who {D}."],
- doubt:["You read that on a napkin.","I've met {N}. That's not what {N} is about.","Every time you say something like that, a goose gets a vote.","That's the dumbest thing I've heard since somebody said {N0} {C0}.","Who told you that? Because I heard {N} {C}.","How would you even know that about {N}?","You don't believe that. You're just saying it because it's loud.","Source? And 'a guy' is not a source. 'A guy' is how we got the Dome."],
+ doubt:["You read that on a napkin.","I've met {N}. That's not what {N} is about.","That's the dumbest thing I've heard since somebody said {N0} {C0}.","Who told you that? Because I heard {N} {C}.","How would you even know that about {N}?","You don't believe that. You're just saying it because it's loud.","Source? And 'a guy' is not a source. 'A guy' is how we got the Dome."],
  agree:["Exactly. And that's why {N2} {C2}.","Finally, somebody said it. I've been saying {N} {C} since the Dome went up.","You know what, yes. And I'll go further: {N} {C}.","I agree, which worries me."],
  scheme:["I've run the numbers on a receipt. We {S}.","It's so simple it's stupid. We {S}.","Don't say no until I'm done. We {S}. Okay, now you can say no.","So here's the play. We {S}.","I've got a plan, and it's flawless. We {S}. Nobody gets hurt. Legally.","What if, and hear me out, we {S}?","Okay. Nobody panic. We just {S}. Today. Before anyone thinks.","There's only one way out of this. We {S}."],
  improve:["Good. But bigger. We {S0}, AND we {S}.","Sure. Or, and this one's free: we {S}.","Love it. One note. We {S} first, as a warm-up.","That's a start. A real plan would be to {S}."],
@@ -87,7 +87,7 @@ LE.Improv={
   if(id!=='gary'&&act!=='recap'&&R.chance(.3)){const p=R.pick(PRE);s=p+' '+(/[.?]$/.test(p)?s.charAt(0).toUpperCase()+s.slice(1):s.charAt(0).toLowerCase()+s.slice(1))}
   s=s.replace(/([.!?]\s+)([a-z])/g,(m,a,b)=>a+b.toUpperCase());return s.charAt(0).toUpperCase()+s.slice(1)},
  /* a run of conversation. returns script lines in the plots.js grammar */
- chain(ctx,ids,tok,opt){opt=opt||{};const R=ctx.R,out=[],st={topic:opt.topic||ctx.fresh('topic',TOPIC_IDS),N0:opt.N0,C0:opt.C0,S0:opt.S0};
+ chain(ctx,ids,tok,opt){opt=opt||{};const R=ctx.R,out=[],st={topic:opt.topic||ctx.fresh('topic',Object.keys(T)),N0:opt.N0,C0:opt.C0,S0:opt.S0};
   let last=opt.after||null,act=opt.first||'assert',prev=opt.prevAct||null;const n=opt.n||10,talk=ids.filter(x=>!C[x].silent);if(talk.length<2)return out;
   for(let i=0;i<n;i++){const cand=talk.filter(x=>x!==last),id=i===0&&opt.who?opt.who:R.weighted(cand,x=>1+(opt.lead===x?.6:0)),other=last&&last!==id?last:R.pick(talk.filter(x=>x!==id));
    if(i>0){const w=Object.assign({},NEXT[prev]||NEXT.assert),ln=LEAN[id]||{};act=R.weighted(Object.keys(w),k=>w[k]*(ln[k]||1))}
@@ -117,13 +117,13 @@ const OUTCOME=[
  {k:'viral',t:"Somebody films it.",m:{filth:1,chaos:1},open:["*A phone comes out. Then forty phones.","lead: Nobody post this.","*Everybody posts this. ^","foil: You're trending. Under a word I can't say on this channel. ^^"],log:"{L} tried to {S}, and the whole town watched the video."},
  {k:'mark',t:"{mark} takes over and it works.",m:{chaos:1,heart:1},open:["*{mark} steps forward and, without a word, fixes everything.","lead: ...How did you do that?","?riff mark brag","foil: We've been carrying the wrong person this whole time. ^^"],log:"{M} quietly took over {L}'s plan to {S}, and it worked."},
  {k:'sorry',t:"Give up and apologize.",m:{heart:2},open:["lead: Everyone. I'm sorry. I tried to {S}, and I shouldn't have.","*A long silence.","foil: Nobody accepts.","lead: That's fair. That's on the form. ^a"],log:"{L} gave up on trying to {S} and apologized. Nobody accepted."},
- {k:'goose',t:"A goose serves papers.",m:{chaos:2},open:["*A goose waddles in with an envelope in its beak.","lead: Don't take it. If you don't take it, it's not served.","*The goose puts it in {lead}'s pocket. ^^","foil: That's served."],log:"{L} tried to {S} and was sued by a goose."},
+ {k:'goose',t:"A process server shows up.",m:{chaos:2},open:["*A process server walks in with an envelope.","lead: Don't take it. If you don't take it, it's not served.","*The process server tucks it in {lead}'s pocket and pats it. ^^","foil: That's served."],log:"{L} tried to {S} and got served."},
  {k:'works',t:"It works. Completely. That's the problem.",m:{chaos:1,filth:1},open:["*It works. Completely. Immediately.","lead: ...It worked?","foil: Don't sound surprised. Now we have to live with it. ^","lead: I didn't have a plan for it working. ^^"],log:"{L} managed to {S}. The town has not recovered."},
  {k:'rival',t:"{foil} starts a better one across the street.",m:{chaos:1,filth:1},open:["foil: I've opened my own. Across the street. Same thing, but it works.","lead: You STOLE my idea!","foil: I improved your idea. Yours had you in it. ^^"],log:"{F} stole {L}'s plan to {S} and did it better across the street."},
  {k:'cover',t:"Deny it ever happened.",m:{filth:1,chaos:1},open:["lead: Nothing happened here.","foil: There's a crater.","lead: That crater's always been there. Look it up. Don't look it up. ^^"],log:"{L} tried to {S}, then denied the whole thing next to a crater."}];
 const SETS_ANY=['van','stand','gas','diner','gutter','laundry','lot','dispensary','hoa','hall','pier','lantern','kitchen','basement','church','cemetery','living','cage'];
 LE.Improv.premise=function(){return{id:'gen',gen:true,title:['x'],roles:{lead:{like:['brick','volt','zeke','mort','cache','vern','linda'],from:LE.TALKERS},foil:{like:['june','zeke','trish','vern','mort','linda','glenn'],from:LE.TALKERS},mark:{like:['gary','desmond','beef','trish','vern','glenn']}},vars:{},
- build(E,ctx){const R=ctx.R,r=E.roles,nm=ctx.name,topic=ctx.fresh('gentopic',TOPIC_IDS),t=T[topic],N=R.pick(t.n),Cc=ctx.fresh('claim.'+topic,t.c),S=ctx.fresh('scheme.'+topic,t.s);
+ build(E,ctx){const R=ctx.R,r=E.roles,nm=ctx.name,topic=ctx.fresh('gentopic',Object.keys(T)),t=T[topic],N=R.pick(t.n),Cc=ctx.fresh('claim.'+topic,t.c),S=ctx.fresh('scheme.'+topic,t.s);
   const tok=id=>id===r.lead?'lead':id===r.foil?'foil':id===r.mark?'mark':id,ids=[r.lead,r.foil,r.mark],sub=s=>s.replace(/\{N\}/g,N).replace(/\{C\}/g,Cc).replace(/\{S\}/g,S).replace(/\{L\}/g,nm(r.lead)).replace(/\{F\}/g,nm(r.foil)).replace(/\{M\}/g,nm(r.mark));
   const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
   this.title=[cap(N)+' '+Cc.split(/[,.]/)[0].split(' ').slice(0,5).join(' '),'The One Where '+nm(r.lead)+' Tries To '+cap(S.split(' ').slice(0,4).join(' ')),nm(r.lead)+' And '+cap(N)].map(x=>x.replace(/\b\w/g,c=>c.toUpperCase()));
@@ -156,5 +156,5 @@ LE.TRIGGERS=[
 LE.Improv.sets=SETS_ANY;
 /* how big is it? counted, not guessed. */
 LE.Improv.size=function(){let lines=0;for(const k in T){const t=T[k];lines+=t.n.length*t.c.length*(A.assert.length+A.pivot.length+A.agree.length)+t.d.length*(A.accuse.length+A.oneup.length)+t.s.length*(A.scheme.length+A.improve.length)}
- lines*=1+PRE.length*.3;lines=Math.round(lines);const plots=TOPIC_IDS.reduce((n,k)=>n+T[k].s.length*T[k].c.length,0)*84*56;return{topics:TOPIC_IDS.length,lines,plots}};
+ lines*=1+PRE.length*.3;lines=Math.round(lines);const plots=Object.keys(T).reduce((n,k)=>n+T[k].s.length*T[k].c.length,0)*84*56;return{topics:Object.keys(T).length,lines,plots}};
 })();

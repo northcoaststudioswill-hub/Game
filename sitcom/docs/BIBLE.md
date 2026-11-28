@@ -163,6 +163,19 @@ Lives in `src/feed.js`. Bits from Grok Fable Astra, with the people moved one st
 
 One new segment, PODCAST, picks one of the four and puts regulars in the other chair. New set: a podcast studio. The main cast get new lines about all of it (the pill, frame, body counts, being rated), and three more improv topics: the podcast, getting mogged, the timeline.
 
+## What the town is about (Nov 28)
+
+Lives in `src/town.js`.
+
+- **Time cards.** A couch button no longer announces itself. The show cuts on a cartoon card ("ONE WRONG WORD LATER", "JUST THEN", "ONE HOTFIX LATER") and carries on. `LE.INTER` has a few per button.
+- **A goal, and maybe a lesson.** After the title, a card says what the lead wants tonight (`LE.GOALS`, per character). Mid-episode somebody asks how it is going. After the tag: did it happen (more likely with heart, less with chaos and lies), then either an "I learned something today" speech that gets shot down, or a card saying nobody learned anything. It is also a prediction market and goes in the episode guide.
+- **Zeke.** Loves Beef and loses the thread: after a laugh, every dozen lines or so, he drifts (half the time the dog walks in and that is that). If anybody insults the Mayor, Mort or Brick while Zeke is in the room, he defends them: the Mayor is always doing the right thing, Mort is actually a pretty good guy, and Brick is his dude no matter what.
+- **Mort.** Souls and soul contracts in his lines, and a new segment, MORT'S OTHER WORK, in the Cellar of Gold: somebody comes down wanting something, he names the price, and they sign or they don't (`S.town.souls`). About a quarter of the time it is the fighting pit under the cellar instead. Gary wants nothing, which frightens him.
+- **The Mayor.** Sharper satire of a leader who can never leave office: the hearing over the cigars and champagne that keeps getting postponed (segment THE TRIBUNAL, counted in `S.town.hearings`), "there will be nothing because there is nothing", a coalition of cranks, reforming the court because it keeps ruling, an emergency whenever the numbers drop, and a map of the Wendy's parking lot he drew this morning.
+- **Six more places:** Mort's Cellar of Gold, the Mayor's office, the dog park, the edge of the Dome, the polling place, the H.O.A. tribunal.
+- **The goose is retired.** It was a running bit with no source behind it. The topic, the running gag and every stray line are gone. The Liberty Goose mascot is still a guest star.
+- The improv engine now reads its topic list live, so topics added after it loads (the game, Brick's ideas, podcasts, souls, the hearing, the dog and the rest) are actually used: 31 topics, up from 22.
+
 ## Character layers
 
 Each regular is now several codex characters folded into one, so they have more to draw on. `src/layers.js` holds the added lines.
