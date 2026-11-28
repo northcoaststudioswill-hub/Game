@@ -186,7 +186,7 @@
 
   /* called by anything that tries to hurt the player; returns true if it landed */
   SC.hitPlayer = function (dmg, fx, fz, heavy) {
-    if (pl.state === 'dead' || pl.state === 'finish' || pl.state === 'scripted' || pl.state === 'revive' || pl.state === 'power' || pl.state === 'climb' || pl.state === 'counter' || !pl.control) return false;
+    if (pl.state === 'dead' || pl.state === 'finish' || pl.state === 'scripted' || pl.state === 'revive' || pl.state === 'power' || pl.state === 'climb' || pl.state === 'counter' || pl.state === 'grab' || !pl.control) return false;
     if (pl.state === 'dodge' && !pl.perfected && pl.st < (pl.path === 'shade' ? 0.3 : T.perfectWindow)) { perfectDodge(); return false; }
     if (pl.inv > 0) return false;
     pl.hp -= Math.round(dmg * SC.diff().hurt); pl.counterT = 0; const dx = pl.pos.x - fx, dz = pl.pos.z - fz, d = Math.hypot(dx, dz) || 1;
@@ -333,6 +333,38 @@
     return best;
   }
   pl.finishable = finishable;
+
+  /* ---------- grab and throw: pick up a Hollow that is down, and put it somewhere useful ---------- */
+  const THROWABLE = { hollow: 1, knifer: 1, caller: 1 };
+  function grabbable() {
+    let best = null, bd = 2.6;
+    for (const e of E) {
+      if (!THROWABLE[e.kind] || e.gone || e.hp <= 0 || Math.abs(e.pos.y - pl.pos.y) > 1) continue;
+      if (e.state !== 'down' && !(e.state === 'hurt' && e.st > 0.05) && e.state !== 'bound') continue;
+      const d = SC.dist2(pl.pos.x, pl.pos.z, e.pos.x, e.pos.z); if (d < bd) { bd = d; best = e; }
+    }
+    return best;
+  }
+  pl.grabbable = grabbable;
+  function startGrab(e) {
+    pl.setState('grab'); pl.gr = { e, from: e.pos.clone() }; e.release(); e.state = 'carried'; e.st = 0; e.bound = 0; e.vel.set(0, 0, 0);
+    face(e.pos.x, e.pos.z); SC.audio.sfx('whoosh', 1); pl.inv = Math.max(pl.inv, 0.5); SC.cam.lock = null;
+    if (SC.story.tip) SC.story.tip('aim');
+  }
+  function updateGrab(dt, mx, mz, mag, wantAtk) {
+    const g = pl.gr, e = g.e; pl.vel.set(0, 0, 0);
+    if (e.gone) { pl.setState('idle'); return; }
+    if (mag > 0.3 && pl.st > 0.2) pl.yaw = SC.dampAng(pl.yaw, Math.atan2(mx, mz), 9, dt);
+    const lift = SC.smooth(Math.min(1, pl.st / 0.28));
+    e.pos.set(SC.lerp(g.from.x, pl.pos.x, lift), pl.pos.y + lift * 2.05, SC.lerp(g.from.z, pl.pos.z, lift)); e.yaw = pl.yaw + Math.PI / 2;
+    pl.pose = pl.st < 0.28 ? SC.mixPose(P.kneel(), P.lift, lift) : P.lift; pl.poseRate = 30;
+    if ((pl.st > 0.35 && wantAtk) || pl.st > 1.1) {
+      if (wantAtk) SC.input.clear('attack');
+      const f = fwd(pl.yaw, _a); e.state = 'thrown'; e.st = 0; e.vel.set(f.x * 17, 0, f.z * 17); e.vy = 3.5; e.onGround = false; e.splatted = false;
+      e.pos.set(pl.pos.x + f.x * 0.9, pl.pos.y + 1.6, pl.pos.z + f.z * 0.9);
+      pl.setState('hurl'); SC.audio.sfx('whoosh', 0); SC.cam.shake(0.25); pl.stats.throws = (pl.stats.throws || 0) + 1;
+    }
+  }
   function startFinisher(e) {
     pl.setState('finish'); pl.fin = { e, step: 0 }; pl.inv = 3; combat.freeze = e; e.state = 'held'; e.st = 0; e.vel.set(0, 0, 0);
     const dx = pl.pos.x - e.pos.x, dz = pl.pos.z - e.pos.z, d = Math.hypot(dx, dz) || 1;
@@ -381,8 +413,9 @@
     }
     if (free) {
       if (wantInt && pl.onGround) {
-        inp.clear('interact'); const e = finishable();
+        inp.clear('interact'); const e = finishable(), gb = !e && grabbable();
         if (e) startFinisher(e);
+        else if (gb) startGrab(gb);
         else if (!inCombat) { const it = W.nearestInteract(pl.pos); if (it) { pl.vel.set(0, 0, 0); face(it.fx === undefined ? it.x : it.fx, it.fz === undefined ? it.z : it.fz); it.act(it); } }
       } else if (wantAtk && pl.onGround) { inp.clear('attack'); const e = finishable(); if (e && SC.dist2(pl.pos.x, pl.pos.z, e.pos.x, e.pos.z) < 2.2) startFinisher(e); else startAttack(0, mx, mz, mag); }
     }
@@ -418,6 +451,8 @@
       case 'finish': updateFinisher(dt); break;
       case 'counter': updateCounter(dt); break;
       case 'climb': updateClimb(dt); break;
+      case 'grab': updateGrab(dt, mx, mz, mag, can && inp.buffered('attack', 0.22)); break;
+      case 'hurl': pl.vel.set(0, 0, 0); pl.pose = P.hurl; pl.poseRate = 30; if (pl.st > 0.32) pl.setState('idle'); break;
       case 'interact': pl.vel.set(0, 0, 0); pl.pose = P.kneel(); pl.poseRate = 10; break;
       case 'dead': pl.vel.multiplyScalar(Math.exp(-6 * dt)); pl.pose = P.down(); pl.poseRate = 12; break;
       case 'revive': {
@@ -477,7 +512,7 @@
   SC.Enemy = Enemy;
   SC.spawnEnemy = (kind, x, y, z, enc) => new Enemy(kind, x, y, z, enc);
   const Ep = Enemy.prototype;
-  Ep.hittable = function () { return !this.gone && this.state !== 'dead' && this.state !== 'spawn' && this.state !== 'held' && this.state !== 'wait' && this.state !== 'caught' && !this.vanished; };
+  Ep.hittable = function () { return !this.gone && this.state !== 'dead' && this.state !== 'spawn' && this.state !== 'held' && this.state !== 'wait' && this.state !== 'caught' && this.state !== 'carried' && this.state !== 'thrown' && !this.vanished; };
   Ep.release = function () { if (this.token) { this.token = false; combat.tokens = Math.max(0, combat.tokens - 1); } };
   Ep.bind = function (t) { if (this.K.runner) { this.catchMe(0, 0); return; } this.release(); this.bound = t; if (this.state !== 'dazed') { this.state = 'bound'; this.st = 0; } this.vel.set(0, 0, 0); this.model.face('bound'); };
   /* the runner goes down to the first thing that touches him, and stays down */
@@ -607,6 +642,25 @@
         else { const k = Math.min(1, e.st / 0.35); e.pos.set(SC.lerp(e.lad.from.x, L.ex, k), L.y1, SC.lerp(e.lad.from.z, L.ez, k)); pose = P.mantle; rate = 18; if (k >= 1) { e.state = 'flee'; e.wi++; e.onGround = true; } }
         m.anim.apply(pose, rate, Math.max(dt, 0.0001)); m.group.position.copy(e.pos); m.group.rotation.y = e.yaw; e.head.set(e.pos.x, e.pos.y + e.h + 0.45, e.pos.z);
         return; }
+      case 'carried': pose = P.carried(e.t); rate = 20; m.anim.apply(pose, rate, Math.max(dt, 0.0001));
+        m.group.position.copy(e.pos); m.group.rotation.y = e.yaw; m.face('hurt'); e.head.set(e.pos.x, e.pos.y + 1, e.pos.z); return;
+      case 'thrown': {
+        pose = P.carried(e.t * 2); rate = 30; m.face('hurt');
+        for (const o of E) {
+          if (o === e || !o.hittable() || o.state === 'thrown' || Math.abs(o.pos.y - e.pos.y) > 2) continue;
+          const ox = o.pos.x - e.pos.x, oz = o.pos.z - e.pos.z, od = Math.hypot(ox, oz);
+          if (od < e.r + o.r + 0.35) {
+            _a.copy(o.pos); _a.y += 1.2; FX.burst(_a, 0xffffff, 1.8); _a.y += 0.8; FX.word(SC.pick(['BOWLED!', 'STRIKE!', 'KER-RASH!']), _a, '#ffe14a', 1.7);
+            o.hit(Math.round(20 * (1 + 0.2 * SC.up.dmg)), ox / (od || 1), oz / (od || 1), { heavy: true, thrown: true }); SC.time.hitstop = 0.09; SC.cam.shake(0.5);
+            e.vel.multiplyScalar(0.25); e.hp -= 12; pl.gain(10);
+          }
+        }
+        for (const b of W.barrels) if (b.alive && SC.dist2(b.x, b.z, e.pos.x, e.pos.z) < 1.2 && Math.abs(b.y + 0.5 - e.pos.y) < 1.6) W.lightBarrel(b, 0.08);
+        if (e.onGround || e.st > 1.6) {
+          e.state = 'down'; e.st = 0.1; e.hp -= 10; e.flash = 0.12; _a.copy(e.pos); FX.puff(_a, 4, 0.9); _a.y += 1.2; FX.word('THUD!', _a, '#ffffff', 1.2); SC.audio.sfx('land');
+          if (e.hp <= 0) { e.hp = 0; e.die(Math.sin(e.yaw), Math.cos(e.yaw), {}); }
+        }
+        break; }
       case 'caught': e.vel.multiplyScalar(Math.exp(-5 * dt)); pose = e.st < 0.9 ? P.down() : P.sit(); rate = e.st < 0.9 ? 18 : 6; m.face('dead'); break;
       case 'chase': {
         e.cool -= dt; const dy = Math.abs(pl.pos.y - e.pos.y);
@@ -665,7 +719,7 @@
     }
     const spd = Math.hypot(e.vel.x, e.vel.z), ex0 = e.pos.x + e.vel.x * dt, ez0 = e.pos.z + e.vel.z * dt;
     if (e.state !== 'dead' || !e.wasFinished) physics(e, dt); else { e.vy -= T.gravity * 0.5 * dt; e.pos.y += e.vy * dt; }
-    if (spd > 3.6 && (e.state === 'hurt' || e.state === 'down') && e.st < 0.7 && !e.splatted && Math.hypot(e.pos.x - ex0, e.pos.z - ez0) > 0.03) {
+    if (spd > 3.6 && (e.state === 'hurt' || e.state === 'down' || e.state === 'thrown') && e.st < 0.7 && !e.splatted && Math.hypot(e.pos.x - ex0, e.pos.z - ez0) > 0.03) {
       e.splatted = true; e.vel.multiplyScalar(-0.15); e.state = 'hurt'; e.st = -0.6; pl.stats.splats++;
       _a.copy(e.pos); _a.y += 1.2; FX.burst(_a, 0xffffff, 1.6); FX.ink(_a, 3, 0.8); _a.y += 0.8; FX.word('SPLAT!', _a, '#ffffff', 1.5);
       SC.cam.shake(0.35); SC.audio.sfx('splat'); e.hp -= 8; e.flash = 0.12;
@@ -684,6 +738,7 @@
 
   /* ---------- Deacon Voss ---------- */
   function bossThink(e, d, toYaw, dt, ok) {
+    SC.emit('bossTick', e);
     if (!ok) return;
     if (e.phase === 1 && e.hp < e.maxHp * 0.5) { e.phase = 2; e.state = 'summon'; e.st = 0; e.armorT = 2; _a.copy(e.head); FX.word('RISE!', _a, '#ff3b30', 2.2); SC.cam.shake(0.8); SC.audio.sfx('roar'); SC.emit('bossPhase', e); return; }
     if (e.cool > 0) return;

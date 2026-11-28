@@ -1,5 +1,24 @@
 # Second Chance: changelog
 
+## v0.5.0 (Nov 28 2026): who keeps the books
+
+**Combat**
+- Grab and throw: pick up a downed Hollow with Interact, turn to aim, Attack to throw. Thrown Hollows bowl
+  over the ones they hit, splat on walls and set off drums.
+
+**Story**
+- Ask Mr. Tally at the crossings once the ledger has been read: four questions, one of them only if Josie's
+  warning reached you. His answer about Josie adds a clue and a line to the ending.
+- A woman in a red coat watches from the warehouse roof after the yard fight: a short staged look, then she is
+  gone. A new clue.
+- Voss and Dez trade lines during the boss fight, in speech balloons over each of them.
+
+**Case board**
+- Two more cards (the woman in red, Tally's answer) and two more extra deductions.
+
+**Fixes**
+- Mr. Tally stands where the camera can see both him and Dez.
+
 ## v0.4.0 (Nov 28 2026): closer to home
 
 **The chase**

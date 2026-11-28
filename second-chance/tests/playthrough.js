@@ -71,8 +71,10 @@ const path = require('path');
     };
     B.climb = function (x, z, wantY) { B.go(x, z, { tol: 0.35 }); B.use(); if (Math.abs(pl.pos.y - wantY) > 0.3) B.log.push('CLIMB ended at y ' + pl.pos.y.toFixed(2) + ' not ' + wantY + ' near ' + x + ',' + z); };
     B.path = pts => pts.forEach(p => B.go(p[0], p[1]));
-    B.cross = function (buys) { I.press('interact'); B.step(3); if (!U.menuOpen) { B.log.push('crossing did not open at ' + pl.pos.x.toFixed(1) + ',' + pl.pos.z.toFixed(1)); return; }
-      (buys || []).forEach(id => { if (U.menuFns['b_' + id]) U.menuFns['b_' + id](); }); U.menuFns.x(); B.step(3); };
+    B.cross = function (buys, ask) { I.press('interact'); B.step(3); if (!U.menuOpen) { B.log.push('crossing did not open at ' + pl.pos.x.toFixed(1) + ',' + pl.pos.z.toFixed(1)); return; }
+      (buys || []).forEach(id => { if (U.menuFns['b_' + id]) U.menuFns['b_' + id](); });
+      if (ask && U.menuFns.a) { const c = B.choice; B.choice = 0; U.menuFns.a(); B.step(2); B.taps(); B.choice = c; B.asked = ['who', 'josie', 'why', 'trust'].filter(k => SC.flags['tq_' + k]).join(','); }
+      if (U.menuOpen) U.menuFns.x(); B.step(3); };
     const page0 = U.page; B.pages = 0; U.page = function (d, done) { B.pages++; return page0(d, done); };
     B.board = function (pairs) { SC.story.openBoard(); const out = [];
       pairs.forEach(p => { U.menuFns['c_' + p[0]](); U.menuFns['c_' + p[1]](); out.push(document.querySelector('.board .note').textContent); });
@@ -123,11 +125,11 @@ const path = require('path');
   await ev(() => { BOT.go(-26.6, -8.7); SC.input.press('interact'); BOT.step(3); let n = 0; while (!SC.echo.on && n++ < 400) { if (SC.ui.blocking()) { SC.ui.tap(); BOT.step(8); } else BOT.step(1); } BOT.wait(2.5); }); await snap('p18-echo-office');
   await ev(() => { let n = 0; while (n++ < 3000 && (SC.ui.blocking() || SC.echo.on || !SC.player.control)) { if (SC.ui.blocking()) { SC.ui.tap(); BOT.step(8); } else BOT.step(1); } if (!SC.flags.ledger) BOT.log.push('LEDGER not set');
     BOT.go(-27.6, -10.9); BOT.use('clue_docket'); BOT.choice = 2;
-    BOT.go(-24, -18.2); BOT.go(-17, -18.2); BOT.go(-13.6, -18.2, { tol: 0.6 }); BOT.use('hatch'); BOT.wait(1.6); BOT.go(-10.5, -18.2); BOT.go(-6, -13.2); BOT.cross(['dmg', 'due', 'word', 'hp']); BOT.mark('roof crossing up=' + JSON.stringify(SC.up)); }); await snap('p19-roof');
+    BOT.go(-24, -18.2); BOT.go(-17, -18.2); BOT.go(-13.6, -18.2, { tol: 0.6 }); BOT.use('hatch'); BOT.wait(1.6); BOT.go(-10.5, -18.2); BOT.go(-6, -13.2); BOT.cross(['dmg', 'due', 'word', 'hp'], true); BOT.mark('tally asked ' + BOT.asked); BOT.mark('roof crossing up=' + JSON.stringify(SC.up)); }); await snap('p19-roof');
   await ev(() => { BOT.go(-26, -17); BOT.go(-26, -21); BOT.go(-26, -25, { until: () => !!SC.story.enc }); BOT.step(50); }); await snap('p20-roof-fight');
   await ev(() => { BOT.fight(); BOT.mark('rooftop fight'); BOT.go(-27.3, -26.7); BOT.use('clue_loft');
     BOT.mark('nell ' + SC.flags.nell_mood);
-    BOT.boardRes = BOT.board([['casings', 'ledger'], ['bike', 'masks'], ['loft', 'ledger'], ['otis', 'photo'], ['ruth', 'masks'], ['docket', 'otis'], ['warning', 'ledger'], ['runner', 'photo'], ['casings', 'bike']]); BOT.mark('board scrip=' + SC.player.scrip); BOT.path([[-27.5, -30], [-31, -38], [-31, -45.1], [-31, -38], [-24, -32.5], [-12, -32.8], [-6, -34.2]]); }); await snap('p21-bridge');
+    BOT.boardRes = BOT.board([['casings', 'ledger'], ['bike', 'masks'], ['loft', 'ledger'], ['otis', 'photo'], ['ruth', 'masks'], ['docket', 'otis'], ['warning', 'ledger'], ['runner', 'photo'], ['tally', 'photo'], ['red', 'runner'], ['casings', 'bike']]); BOT.mark('board scrip=' + SC.player.scrip); BOT.path([[-27.5, -30], [-31, -38], [-31, -45.1], [-31, -38], [-24, -32.5], [-12, -32.8], [-6, -34.2]]); }); await snap('p21-bridge');
   await ev(() => { BOT.go(1.5, -34.2, { until: () => !SC.player.control }); BOT.wait(1.2); }); await snap('p22-boss-intro');
   await ev(() => { BOT.taps(); BOT.wait(1.5); let n = 0; while (SC.story.enc && n++ < 250) BOT.step(1); }); await snap('p23-boss');
   await ev(() => { BOT.fight(400); BOT.mark('boss'); BOT.wait(2.5); BOT.taps(); BOT.wait(1.5); });
@@ -148,7 +150,7 @@ const path = require('path');
     return { page: !!SC.ui.pg, flags: Object.keys(SC.flags).length, doorsShut: Object.keys(W.doors).every(k => W.doors[k].sol.on), cratesWhole: W.crates.every(c => c.alive), enemies: SC.enemies.length, path: SC.player.path }; });
   console.log(JSON.stringify(res, null, 1));
   console.log(errs.length ? 'ERRORS:\n' + errs.slice(0, 10).join('\n') : 'no console errors');
-  const pass = res.ended && res.deds >= 7 && res.pages >= 2 && res.again.page && res.again.doorsShut && res.again.cratesWhole && !res.again.path && !errs.length && res.minD >= 1.2 && res.offscreenFrames / Math.max(1, res.followFrames) < 0.01 && !res.log.some(l => !l.startsWith('ok'));
+  const pass = res.ended && res.deds >= 9 && res.pages >= 2 && res.again.page && res.again.doorsShut && res.again.cratesWhole && !res.again.path && !errs.length && res.minD >= 1.2 && res.offscreenFrames / Math.max(1, res.followFrames) < 0.01 && !res.log.some(l => !l.startsWith('ok'));
   console.log(pass ? 'PASS' : 'FAIL');
   await browser.close(); process.exit(pass ? 0 : 1);
 })();

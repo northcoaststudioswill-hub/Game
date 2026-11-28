@@ -42,6 +42,9 @@ html,body{margin:0;height:100%;background:var(--ink);overflow:hidden;overscroll-
   text-transform:uppercase;text-align:center;opacity:0;transition:opacity .15s;pointer-events:none;box-shadow:3px 3px 0 var(--ink);z-index:4}
 #bark::after{content:"";position:absolute;left:50%;bottom:-12px;margin-left:-8px;border:8px solid transparent;border-top:10px solid var(--ink);border-bottom:0}
 #bark.on{opacity:1}
+#bark.foe{background:#15151f;color:var(--paper);border-color:var(--paper)}
+#bark.foe::after{border-top-color:var(--paper)}
+.ledger .row .mbtn.ask{background:#c9cbd6}
 #chapter{position:absolute;left:0;right:0;top:34%;text-align:center;font:italic 900 clamp(26px,10vh,58px)/1 var(--sfx);color:var(--yel);-webkit-text-stroke:9px var(--ink);paint-order:stroke fill;
   letter-spacing:1px;opacity:0;pointer-events:none;transform:rotate(-3deg);z-index:6}
 #chapter small{display:block;font-size:.38em;color:var(--paper);-webkit-text-stroke:5px var(--ink);margin-bottom:4px;letter-spacing:3px}
@@ -282,7 +285,7 @@ html,body{margin:0;height:100%;background:var(--ink);overflow:hidden;overscroll-
 <script>
 'use strict';
 /* SECOND CHANCE - core: namespace, maths, tunables. */
-const SC = window.SC = { V: '0.4.0' };
+const SC = window.SC = { V: '0.5.0' };
 
 SC.clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 SC.lerp = (a, b, t) => a + (b - a) * t;
@@ -1463,6 +1466,12 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
   P.ruth = t => ({ spine: [0.04, 0, 0], head: [0.15 + Math.sin(t * 0.6) * 0.05, Math.sin(t * 0.45) * 0.15, 0.08], shL: [-0.75, 0.35, 0.15], elL: [-1.6, 0, 0], shR: [-0.75, -0.35, -0.15], elR: [-1.6, 0, 0],
     tailB: [0.05 + Math.sin(t * 1.2) * 0.04, 0, 0], tailL: [0.02, 0, 0.06], tailR: [0.02, 0, -0.06], y: 0.12 + Math.sin(t * 1.5) * 0.05 });
   P.lob = k => P.swing(k);
+  P.lift = { spine: [-0.15, 0, 0], chest: [-0.1, 0, 0], head: [0.25, 0, 0], shL: [-2.85, 0, 0.35], elL: [-0.55, 0, 0], shR: [-2.85, 0, -0.35], elR: [-0.55, 0, 0],
+    thL: [-0.35, 0, 0.15], shnL: [0.45, 0, 0], thR: [0.2, 0, -0.15], shnR: [0.3, 0, 0], tailB: [0.1, 0, 0], y: -0.1 };
+  P.hurl = { spine: [0.55, 0, 0], chest: [0.25, 0, 0], head: [-0.45, 0, 0], shL: [-1.5, 0, 0.25], elL: [-0.1, 0, 0], shR: [-1.5, 0, -0.25], elR: [-0.1, 0, 0],
+    thL: [-0.9, 0, 0.1], shnL: [0.9, 0, 0], thR: [0.55, 0, -0.1], shnR: [0.2, 0, 0], ftR: [-0.4, 0, 0], tailB: [0.6, 0, 0], sc1: [-0.3, 0, 0], y: -0.2 };
+  P.carried = t => ({ hips: [0.2, 0, 1.45], spine: [0.1, 0, 0.1], head: [0.3, 0, 0.2], shL: [0.4 + Math.sin(t * 14) * 0.4, 0, 0.6], elL: [-0.4, 0, 0], shR: [0.4 - Math.sin(t * 14) * 0.4, 0, -0.6], elR: [-0.4, 0, 0],
+    thL: [-0.3 + Math.sin(t * 12) * 0.4, 0, 0.1], shnL: [0.6, 0, 0], thR: [-0.3 - Math.sin(t * 12) * 0.4, 0, -0.1], shnR: [0.6, 0, 0], y: 0 });
   P.barkeep = t => ({ spine: [0.05, 0, 0], head: [0.05, Math.sin(t * 0.5) * 0.2, 0], shL: [-0.9, 0.3, 0.2], elL: [-1.4, 0, 0], shR: [-0.8 + Math.sin(t * 5) * 0.08, -0.3, -0.2], elR: [-1.5, 0, 0.2 + Math.sin(t * 5) * 0.15],
     thL: [-0.05, 0, 0.08], thR: [0.05, 0, -0.08], y: Math.sin(t * 1.6) * 0.008 });
   P.radio = t => ({ spine: [0.1, 0, 0], head: [0.1, 0.25, 0.08], shR: [-0.6, 0, -0.5], elR: [-2.2, 0, 0], shL: [-0.35, 0, 0.15], elL: [-1.2, 0, 0], y: 0 });
@@ -2547,7 +2556,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
 
   /* called by anything that tries to hurt the player; returns true if it landed */
   SC.hitPlayer = function (dmg, fx, fz, heavy) {
-    if (pl.state === 'dead' || pl.state === 'finish' || pl.state === 'scripted' || pl.state === 'revive' || pl.state === 'power' || pl.state === 'climb' || pl.state === 'counter' || !pl.control) return false;
+    if (pl.state === 'dead' || pl.state === 'finish' || pl.state === 'scripted' || pl.state === 'revive' || pl.state === 'power' || pl.state === 'climb' || pl.state === 'counter' || pl.state === 'grab' || !pl.control) return false;
     if (pl.state === 'dodge' && !pl.perfected && pl.st < (pl.path === 'shade' ? 0.3 : T.perfectWindow)) { perfectDodge(); return false; }
     if (pl.inv > 0) return false;
     pl.hp -= Math.round(dmg * SC.diff().hurt); pl.counterT = 0; const dx = pl.pos.x - fx, dz = pl.pos.z - fz, d = Math.hypot(dx, dz) || 1;
@@ -2694,6 +2703,38 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     return best;
   }
   pl.finishable = finishable;
+
+  /* ---------- grab and throw: pick up a Hollow that is down, and put it somewhere useful ---------- */
+  const THROWABLE = { hollow: 1, knifer: 1, caller: 1 };
+  function grabbable() {
+    let best = null, bd = 2.6;
+    for (const e of E) {
+      if (!THROWABLE[e.kind] || e.gone || e.hp <= 0 || Math.abs(e.pos.y - pl.pos.y) > 1) continue;
+      if (e.state !== 'down' && !(e.state === 'hurt' && e.st > 0.05) && e.state !== 'bound') continue;
+      const d = SC.dist2(pl.pos.x, pl.pos.z, e.pos.x, e.pos.z); if (d < bd) { bd = d; best = e; }
+    }
+    return best;
+  }
+  pl.grabbable = grabbable;
+  function startGrab(e) {
+    pl.setState('grab'); pl.gr = { e, from: e.pos.clone() }; e.release(); e.state = 'carried'; e.st = 0; e.bound = 0; e.vel.set(0, 0, 0);
+    face(e.pos.x, e.pos.z); SC.audio.sfx('whoosh', 1); pl.inv = Math.max(pl.inv, 0.5); SC.cam.lock = null;
+    if (SC.story.tip) SC.story.tip('aim');
+  }
+  function updateGrab(dt, mx, mz, mag, wantAtk) {
+    const g = pl.gr, e = g.e; pl.vel.set(0, 0, 0);
+    if (e.gone) { pl.setState('idle'); return; }
+    if (mag > 0.3 && pl.st > 0.2) pl.yaw = SC.dampAng(pl.yaw, Math.atan2(mx, mz), 9, dt);
+    const lift = SC.smooth(Math.min(1, pl.st / 0.28));
+    e.pos.set(SC.lerp(g.from.x, pl.pos.x, lift), pl.pos.y + lift * 2.05, SC.lerp(g.from.z, pl.pos.z, lift)); e.yaw = pl.yaw + Math.PI / 2;
+    pl.pose = pl.st < 0.28 ? SC.mixPose(P.kneel(), P.lift, lift) : P.lift; pl.poseRate = 30;
+    if ((pl.st > 0.35 && wantAtk) || pl.st > 1.1) {
+      if (wantAtk) SC.input.clear('attack');
+      const f = fwd(pl.yaw, _a); e.state = 'thrown'; e.st = 0; e.vel.set(f.x * 17, 0, f.z * 17); e.vy = 3.5; e.onGround = false; e.splatted = false;
+      e.pos.set(pl.pos.x + f.x * 0.9, pl.pos.y + 1.6, pl.pos.z + f.z * 0.9);
+      pl.setState('hurl'); SC.audio.sfx('whoosh', 0); SC.cam.shake(0.25); pl.stats.throws = (pl.stats.throws || 0) + 1;
+    }
+  }
   function startFinisher(e) {
     pl.setState('finish'); pl.fin = { e, step: 0 }; pl.inv = 3; combat.freeze = e; e.state = 'held'; e.st = 0; e.vel.set(0, 0, 0);
     const dx = pl.pos.x - e.pos.x, dz = pl.pos.z - e.pos.z, d = Math.hypot(dx, dz) || 1;
@@ -2742,8 +2783,9 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     }
     if (free) {
       if (wantInt && pl.onGround) {
-        inp.clear('interact'); const e = finishable();
+        inp.clear('interact'); const e = finishable(), gb = !e && grabbable();
         if (e) startFinisher(e);
+        else if (gb) startGrab(gb);
         else if (!inCombat) { const it = W.nearestInteract(pl.pos); if (it) { pl.vel.set(0, 0, 0); face(it.fx === undefined ? it.x : it.fx, it.fz === undefined ? it.z : it.fz); it.act(it); } }
       } else if (wantAtk && pl.onGround) { inp.clear('attack'); const e = finishable(); if (e && SC.dist2(pl.pos.x, pl.pos.z, e.pos.x, e.pos.z) < 2.2) startFinisher(e); else startAttack(0, mx, mz, mag); }
     }
@@ -2779,6 +2821,8 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
       case 'finish': updateFinisher(dt); break;
       case 'counter': updateCounter(dt); break;
       case 'climb': updateClimb(dt); break;
+      case 'grab': updateGrab(dt, mx, mz, mag, can && inp.buffered('attack', 0.22)); break;
+      case 'hurl': pl.vel.set(0, 0, 0); pl.pose = P.hurl; pl.poseRate = 30; if (pl.st > 0.32) pl.setState('idle'); break;
       case 'interact': pl.vel.set(0, 0, 0); pl.pose = P.kneel(); pl.poseRate = 10; break;
       case 'dead': pl.vel.multiplyScalar(Math.exp(-6 * dt)); pl.pose = P.down(); pl.poseRate = 12; break;
       case 'revive': {
@@ -2838,7 +2882,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
   SC.Enemy = Enemy;
   SC.spawnEnemy = (kind, x, y, z, enc) => new Enemy(kind, x, y, z, enc);
   const Ep = Enemy.prototype;
-  Ep.hittable = function () { return !this.gone && this.state !== 'dead' && this.state !== 'spawn' && this.state !== 'held' && this.state !== 'wait' && this.state !== 'caught' && !this.vanished; };
+  Ep.hittable = function () { return !this.gone && this.state !== 'dead' && this.state !== 'spawn' && this.state !== 'held' && this.state !== 'wait' && this.state !== 'caught' && this.state !== 'carried' && this.state !== 'thrown' && !this.vanished; };
   Ep.release = function () { if (this.token) { this.token = false; combat.tokens = Math.max(0, combat.tokens - 1); } };
   Ep.bind = function (t) { if (this.K.runner) { this.catchMe(0, 0); return; } this.release(); this.bound = t; if (this.state !== 'dazed') { this.state = 'bound'; this.st = 0; } this.vel.set(0, 0, 0); this.model.face('bound'); };
   /* the runner goes down to the first thing that touches him, and stays down */
@@ -2968,6 +3012,25 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
         else { const k = Math.min(1, e.st / 0.35); e.pos.set(SC.lerp(e.lad.from.x, L.ex, k), L.y1, SC.lerp(e.lad.from.z, L.ez, k)); pose = P.mantle; rate = 18; if (k >= 1) { e.state = 'flee'; e.wi++; e.onGround = true; } }
         m.anim.apply(pose, rate, Math.max(dt, 0.0001)); m.group.position.copy(e.pos); m.group.rotation.y = e.yaw; e.head.set(e.pos.x, e.pos.y + e.h + 0.45, e.pos.z);
         return; }
+      case 'carried': pose = P.carried(e.t); rate = 20; m.anim.apply(pose, rate, Math.max(dt, 0.0001));
+        m.group.position.copy(e.pos); m.group.rotation.y = e.yaw; m.face('hurt'); e.head.set(e.pos.x, e.pos.y + 1, e.pos.z); return;
+      case 'thrown': {
+        pose = P.carried(e.t * 2); rate = 30; m.face('hurt');
+        for (const o of E) {
+          if (o === e || !o.hittable() || o.state === 'thrown' || Math.abs(o.pos.y - e.pos.y) > 2) continue;
+          const ox = o.pos.x - e.pos.x, oz = o.pos.z - e.pos.z, od = Math.hypot(ox, oz);
+          if (od < e.r + o.r + 0.35) {
+            _a.copy(o.pos); _a.y += 1.2; FX.burst(_a, 0xffffff, 1.8); _a.y += 0.8; FX.word(SC.pick(['BOWLED!', 'STRIKE!', 'KER-RASH!']), _a, '#ffe14a', 1.7);
+            o.hit(Math.round(20 * (1 + 0.2 * SC.up.dmg)), ox / (od || 1), oz / (od || 1), { heavy: true, thrown: true }); SC.time.hitstop = 0.09; SC.cam.shake(0.5);
+            e.vel.multiplyScalar(0.25); e.hp -= 12; pl.gain(10);
+          }
+        }
+        for (const b of W.barrels) if (b.alive && SC.dist2(b.x, b.z, e.pos.x, e.pos.z) < 1.2 && Math.abs(b.y + 0.5 - e.pos.y) < 1.6) W.lightBarrel(b, 0.08);
+        if (e.onGround || e.st > 1.6) {
+          e.state = 'down'; e.st = 0.1; e.hp -= 10; e.flash = 0.12; _a.copy(e.pos); FX.puff(_a, 4, 0.9); _a.y += 1.2; FX.word('THUD!', _a, '#ffffff', 1.2); SC.audio.sfx('land');
+          if (e.hp <= 0) { e.hp = 0; e.die(Math.sin(e.yaw), Math.cos(e.yaw), {}); }
+        }
+        break; }
       case 'caught': e.vel.multiplyScalar(Math.exp(-5 * dt)); pose = e.st < 0.9 ? P.down() : P.sit(); rate = e.st < 0.9 ? 18 : 6; m.face('dead'); break;
       case 'chase': {
         e.cool -= dt; const dy = Math.abs(pl.pos.y - e.pos.y);
@@ -3026,7 +3089,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     }
     const spd = Math.hypot(e.vel.x, e.vel.z), ex0 = e.pos.x + e.vel.x * dt, ez0 = e.pos.z + e.vel.z * dt;
     if (e.state !== 'dead' || !e.wasFinished) physics(e, dt); else { e.vy -= T.gravity * 0.5 * dt; e.pos.y += e.vy * dt; }
-    if (spd > 3.6 && (e.state === 'hurt' || e.state === 'down') && e.st < 0.7 && !e.splatted && Math.hypot(e.pos.x - ex0, e.pos.z - ez0) > 0.03) {
+    if (spd > 3.6 && (e.state === 'hurt' || e.state === 'down' || e.state === 'thrown') && e.st < 0.7 && !e.splatted && Math.hypot(e.pos.x - ex0, e.pos.z - ez0) > 0.03) {
       e.splatted = true; e.vel.multiplyScalar(-0.15); e.state = 'hurt'; e.st = -0.6; pl.stats.splats++;
       _a.copy(e.pos); _a.y += 1.2; FX.burst(_a, 0xffffff, 1.6); FX.ink(_a, 3, 0.8); _a.y += 0.8; FX.word('SPLAT!', _a, '#ffffff', 1.5);
       SC.cam.shake(0.35); SC.audio.sfx('splat'); e.hp -= 8; e.flash = 0.12;
@@ -3045,6 +3108,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
 
   /* ---------- Deacon Voss ---------- */
   function bossThink(e, d, toYaw, dt, ok) {
+    SC.emit('bossTick', e);
     if (!ok) return;
     if (e.phase === 1 && e.hp < e.maxHp * 0.5) { e.phase = 2; e.state = 'summon'; e.st = 0; e.armorT = 2; _a.copy(e.head); FX.word('RISE!', _a, '#ff3b30', 2.2); SC.cam.shake(0.8); SC.audio.sfx('roar'); SC.emit('bossPhase', e); return; }
     if (e.cool > 0) return;
@@ -3152,7 +3216,8 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
   U.pick = function (k) {
     const d = U.dlg; if (!d || !d.choosing) return false; const c = d.lines[d.i].choices[k]; if (!c || (c.when && !c.when())) { SC.audio.sfx('deny'); return false; }
     d.choosing = false; $('dlgCh').classList.add('hide'); SC.audio.sfx('ui'); if (c.fn) c.fn();
-    d.lines.splice(d.i + 1, 0, ...(c.lines || [])); nextLine(); return true;
+    const add = typeof c.lines === 'function' ? c.lines() : (c.lines || []);
+    d.lines.splice(d.i + 1, 0, ...add); nextLine(); return true;
   };
   U.tap = function () {
     if (U.menuOpen) return;
@@ -3179,7 +3244,9 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
   }
   U.radioBusy = () => !!U.rad || radioQ.length > 0;
   /* a one-liner in a speech balloon over Dez's head */
-  U.bark = function (text, dur) { const el = $('bark'); el.innerHTML = fmt(text); el.classList.add('on'); U.barkT = dur || 2.4; };
+  const barkQ = [];
+  U.bark = function (text, dur, who) { const el = $('bark'); el.innerHTML = fmt(text); el.classList.add('on'); el.classList.toggle('foe', !!who); U.barkT = dur || 2.4; U.barkWho = who || null; };
+  U.barks = function (list) { list.forEach(b => barkQ.push(b)); if (!(U.barkT > 0)) { const b = barkQ.shift(); U.bark(b.text, b.dur, b.who); } };
   /* a chapter title, across the middle of the page for a moment */
   U.chapter = function (n, title) {
     const el = $('chapter'); el.innerHTML = '<small>CHAPTER ' + n + '</small>' + title; el.classList.remove('on'); void el.offsetWidth; el.classList.add('on'); SC.audio.sfx('page');
@@ -3281,11 +3348,11 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
         rows += '<div class="up' + (done ? ' done' : '') + '"><div><b>' + u.name + '</b> <i>' + '&#9670;'.repeat(lv) + '&#9671;'.repeat(u.max - lv) + '</i><small>' + (done ? 'Owned' : u.text[lv]) + '</small></div>' +
           '<div class="mbtn s' + (can ? ' y' : ' off') + '" data-go="b_' + u.id + '">' + (done ? 'OWNED' : cost + ' SCRIP') + '</div></div>';
       });
-      const go = { p: () => { closeMenu(); fns.path(); }, x: () => { closeMenu(); fns.leave(); } };
+      const go = { p: () => { closeMenu(); fns.path(); }, x: () => { closeMenu(); fns.leave(); }, a: () => { closeMenu(); fns.ask(); } };
       SC.UPGRADES.forEach(u => { go['b_' + u.id] = () => { fns.buy(u.id); draw(); U.freeze = true; }; });
       openMenu('<div class="card ledger"><h2>THE CROSSING</h2><p>Saved. Healed. Second chance back. Mr. Tally has the ledger open.</p>' +
         '<div class="purse">SCRIP <b>' + p.scrip + '</b></div><div class="ups">' + rows + '</div>' +
-        '<div class="row"><div class="mbtn s" data-go="p">CHANGE PATH</div><div class="mbtn y" data-go="x">GO ON</div></div></div>', go);
+        '<div class="row">' + (fns.ask ? '<div class="mbtn s ask" data-go="a">ASK TALLY</div>' : '') + '<div class="mbtn s" data-go="p">CHANGE PATH</div><div class="mbtn y" data-go="x">GO ON</div></div></div>', go);
       U.freeze = true;
     };
     draw();
@@ -3297,7 +3364,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
   U.end = function (st, onAgain) {
     openMenu('<div class="card"><div class="tag">END OF ISSUE #1</div><h2 style="margin-top:8px">TO BE CONTINUED</h2><p>Deacon Voss paid in full. Mother Mercy still owes.</p>' +
       '<table><tr><td>TIME</td><td>' + Math.floor(st.time / 60) + ' min ' + ('0' + Math.floor(st.time % 60)).slice(-2) + ' s</td></tr><tr><td>PATH</td><td>' + st.path + '</td></tr><tr><td>HOLLOWS PUT DOWN</td><td>' + st.kills + '</td></tr>' +
-      '<tr><td>FINISHERS</td><td>' + st.finishers + '</td></tr><tr><td>LATE DODGES</td><td>' + st.perfect + ' (' + st.counters + ' countered)</td></tr><tr><td>CLUES</td><td>' + st.clues + ' of 10 &middot; ' + st.deds + ' deductions</td></tr>' +
+      '<tr><td>FINISHERS</td><td>' + st.finishers + '</td></tr><tr><td>LATE DODGES</td><td>' + st.perfect + ' (' + st.counters + ' countered)</td></tr><tr><td>CLUES</td><td>' + st.clues + ' of 11 &middot; ' + st.deds + ' deductions</td></tr>' +
       '<tr><td>IOUS</td><td>' + st.ious + ' of 8</td></tr><tr><td>RUTH</td><td>' + (st.ruth ? 'At rest' : 'Still hanging the washing') + '</td></tr><tr><td>CHALLENGE</td><td>' + st.diff + '</td></tr><tr><td>SECOND CHANCES USED</td><td>' + st.chances + '</td></tr></table>' +
       '<div class="mbtn y" data-go="a">PLAY AGAIN</div></div>', { a: () => { closeMenu(); onAgain(); } });
     U.freeze = true;
@@ -3312,8 +3379,8 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
   U.hud = function (rdt) {
     if (U.rad && !U.freeze) { U.rad.t -= rdt; if (U.rad.t <= 0) radioNext(); }
     if (U.barkT > 0) {
-      U.barkT -= rdt; const el = $('bark'); if (U.barkT <= 0 || SC.cam.mode !== 'follow') { el.classList.remove('on'); U.barkT = 0; }
-      else { const p = SC.player; _v.set(p.pos.x, p.visY + 2.3, p.pos.z).project(G.camera); el.style.transform = 'translate(' + ((_v.x * 0.5 + 0.5) * window.innerWidth) + 'px,' + ((-_v.y * 0.5 + 0.5) * window.innerHeight) + 'px) translate(-50%,-100%)'; }
+      U.barkT -= rdt; const el = $('bark'); if (U.barkT <= 0 || SC.cam.mode !== 'follow') { el.classList.remove('on'); U.barkT = 0; if (barkQ.length && SC.cam.mode === 'follow') { const b = barkQ.shift(); U.bark(b.text, b.dur, b.who); } }
+      else { const p = SC.player, w = U.barkWho; if (w && w.gone) { U.barkT = 0.01; } if (w) _v.set(w.pos.x, w.pos.y + (w.h || 1.8) + 0.6, w.pos.z).project(G.camera); else _v.set(p.pos.x, p.visY + 2.3, p.pos.z).project(G.camera); el.style.transform = 'translate(' + ((_v.x * 0.5 + 0.5) * window.innerWidth) + 'px,' + ((-_v.y * 0.5 + 0.5) * window.innerHeight) + 'px) translate(-50%,-100%)'; }
     }
     $('caseBtn').classList.toggle('hide', !SC.story.boardReady || !SC.story.boardReady());
     const mute = !!(U.pg || U.menuOpen); $('radio').classList.toggle('mute', mute); $('bark').classList.toggle('mute', mute);
@@ -3326,7 +3393,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     $('tagCh').classList.toggle('used', p.chance <= 0);
     const path = p.path ? SC.PATHS[p.path] : null, ready = path && p.meter >= p.cost();
     $('tagPw').classList.toggle('hide', !path); if (path) $('tagPw').textContent = path.power + (p.rank > 1 ? ' II' : '');
-    $('tagEc').classList.toggle('hide', !p.echoes); if (p.echoes) $('tagEc').textContent = 'CLUES ' + p.echoes + '/10';
+    $('tagEc').classList.toggle('hide', !p.echoes); if (p.echoes) $('tagEc').textContent = 'CLUES ' + p.echoes + '/11';
     if (U._sc !== p.scrip) { const el = $('tagSc'); el.classList.toggle('hide', !p.scrip); el.textContent = 'SCRIP ' + p.scrip; if (U._sc !== undefined && p.scrip > U._sc) { el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); } U._sc = p.scrip; }
     $('bP').classList.toggle('low', !ready); $('bPl').innerHTML = (path ? path.btn : 'POWER') + (SC.input.touch ? '' : '<small>L</small>');
     $('bPf').style.transform = 'scaleY(' + (path ? 1 - Math.min(1, p.meter / p.cost()) : 1) + ')';
@@ -3336,6 +3403,8 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     let label = '', hot = false;
     if (p.control && p.state !== 'scripted' && !U.blocking()) {
       if (p.finishable()) { label = 'FINISH!'; hot = true; }
+      else if (p.state === 'grab') { label = 'ATTACK: THROW'; hot = true; }
+      else if (p.grabbable()) { label = 'GRAB!'; hot = true; if (SC.story.tip) SC.story.tip('throw'); }
       else if (!SC.combat.active) { const it = SC.world.nearestInteract(p.pos); if (it) label = it.label; }
     }
     if (label !== lastPrompt) {
@@ -3463,7 +3532,9 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     scrip: 'SCRIP. HOLLOWS DROP IT. *TALLY* TAKES IT AT THE CROSSINGS.',
     counter: 'NOW! HIT *ATTACK* WHILE TIME IS SLOW TO *COUNTER*.',
     climb: 'UP ON THE ROOFS. WALK OFF AN EDGE, OR FIND THE LADDER TO CLIMB DOWN.',
-    drum: 'LAMP OIL. HIT THE DRUM AND GET CLEAR.'
+    drum: 'LAMP OIL. HIT THE DRUM AND GET CLEAR.',
+    throw: 'HOLLOW ON THE GROUND. *INTERACT* TO PICK IT UP.',
+    aim: 'TURN TO AIM. *ATTACK* TO THROW: INTO THE OTHERS, A WALL, OR A DRUM.'
   };
   /* Nell on the radio: each call plays once */
   const CALLS = {
@@ -3501,7 +3572,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
   const BARKS = {
     finish: ['PAID IN FULL.', 'SIGN HERE. AND HERE.', 'CONSIDER THAT RETURNED TO SENDER.', 'NO TIP NECESSARY.'],
     second: ['NOPE. NOT TONIGHT.'], climb: ['DEAD AN HOUR AND I AM DOING CARDIO.'], counter: ['TOO SLOW. STORY OF YOUR LIFE.'],
-    drum: ['I HAVE A FEW REGRETS. THAT IS NOT ONE.'], ruth: ['GOOD NIGHT, RUTH.']
+    drum: ['I HAVE A FEW REGRETS. THAT IS NOT ONE.'], ruth: ['GOOD NIGHT, RUTH.'], josie: ['...JOSIE?']
   };
   S.bark = function (id, chance) { if (chance !== undefined && Math.random() > chance) return; const l = BARKS[id]; U.bark(l[(Math.random() * l.length) | 0]); };
   const CHAPTERS = { 1: 'ELEVEN FORTY-SEVEN', 2: 'PIER 9', 3: 'THE LEDGER', 4: 'EVERYBODY PAYS' };
@@ -3551,7 +3622,9 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     { id: 'ruth', title: "RUTH'S STORY", flag: 'ruth_done', p: [-13.4, 12.2, 36.4], l: [-15.5, 12, 38.2] },
     { id: 'runner', title: 'THE RUNNER: "THE LADY IN RED"', flag: 'clue_runner', p: [7.2, 10.4, 28], l: [6.2, 9.2, 40] },
     { id: 'docket', title: 'JOB 4471, AUTH. N. SZABO', flag: 'clue_docket', draw: () => drawDocket() },
-    { id: 'warning', title: 'NOT THE MAN WITH THE LEDGER', flag: 'clue_warning', draw: () => drawNote() }
+    { id: 'warning', title: 'NOT THE MAN WITH THE LEDGER', flag: 'clue_warning', draw: () => drawNote() },
+    { id: 'red', title: 'A WOMAN IN RED, ON THE ROOF', flag: 'clue_red', p: [14, 2.4, -6], l: [4.7, 9.8, -12.5] },
+    { id: 'tally', title: 'TALLY: "SHE READ HER TERMS"', flag: 'tally_josie', draw: () => U.pic('clerk', 'neutral') }
   ];
   const DEDS = [
     { id: 'shooter', a: 'casings', b: 'ledger', title: 'VOSS PULLED THE TRIGGER', text: 'He shot me, then wrote me down like a delivery. "Collected, 11:47."' },
@@ -3561,6 +3634,8 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     { id: 'stock', a: 'ruth', b: 'masks', bonus: true, title: 'RUTH WAS STOCK', text: 'Not a rent problem. Ruth was inventory, and so is half this street.' },
     { id: 'setup', a: 'docket', b: 'otis', bonus: true, title: 'NELL SENT ME TO MEET HER', text: 'The woman at the Lethe asked for me by name, and Nell made sure I would be the one who came.' },
     { id: 'redcoat', a: 'runner', b: 'photo', bonus: true, title: 'JOSIE IS NOT A PRISONER', text: 'The runner took orders from a woman in a red coat. The woman in the photo is wearing one.' },
+    { id: 'terms', a: 'tally', b: 'photo', bonus: true, title: 'JOSIE MADE A DEAL', text: 'Eleven years ago my sister bought a second chance, and she has been paying it off ever since.' },
+    { id: 'watching', a: 'red', b: 'runner', bonus: true, title: 'SHE IS WATCHING ME WORK', text: 'The lady in red gives the orders at Pier 9, and tonight she stood on a roof and watched me take it apart.' },
     { id: 'twobooks', a: 'warning', b: 'ledger', bonus: true, title: 'TWO MEN KEEP LEDGERS', text: 'Voss kept one. Tally keeps the other. Josie only warned me about one of them.' }
   ];
   const WRONG = ['BOTH TRUE. NEITHER HELPS.', 'NELL WOULD CALL THAT A STRETCH. NELL WOULD BE RIGHT.', 'THAT IS NOT A LEAD. THAT IS TWO THINGS NEXT TO EACH OTHER.', 'NO. AND I SAY THAT AS A MAN WHO WAS SHOT TODAY.'];
@@ -3585,7 +3660,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
   S.dedCount = () => DEDS.filter(x => F['ded_' + x.id]).length;
   function boardTip() { if (F.tip_board) return; const can = DEDS.some(d => F[CARDS.find(c => c.id === d.a).flag] && F[CARDS.find(c => c.id === d.b).flag] && !F['ded_' + d.id]);
     if (can) { F.tip_board = 1; SC.after(1.2, () => U.toast('TWO CLUES THAT FIT. OPEN THE *CASE* BOARD (TOP RIGHT) AND PIN THEM TOGETHER.', 5)); } }
-  S.tip = function (id) { if (F['tip_' + id]) return; F['tip_' + id] = 1; SC.after(id === 'counter' ? 0 : 0.6, () => U.toast(TIPS[id], 4)); };
+  S.tip = function (id) { if (F['tip_' + id]) return; F['tip_' + id] = 1; SC.after(id === 'counter' || id === 'throw' || id === 'aim' ? 0 : 0.6, () => U.toast(TIPS[id], 4)); };
   function read() { try { const d = JSON.parse(localStorage.getItem(SAVE)); return d && d.v === 1 ? d : null; } catch (e) { return null; } }
   S.hasSave = () => !!read();
   S.wipe = () => { try { localStorage.removeItem(SAVE); } catch (e) { /* nothing to wipe */ } };
@@ -3672,6 +3747,35 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
       { who: 'nell', face: 'hurt', text: '...Since a while. Go on.' }]));
     S.call('street', 9);
   }
+
+  /* ---------- asking Mr. Tally what he is ---------- */
+  const TALLY_Q = [
+    { id: 'who', label: '"Who do you work for?"', lines: [
+      { who: 'clerk', text: 'An old firm. Older than this city. We lend *time*, Mr. Calloway, and we are very patient about collecting it.' },
+      { who: 'hero', text: 'And Mother Mercy?' },
+      { who: 'clerk', text: 'A competitor. She does not lend. She *takes*.' }] },
+    { id: 'josie', label: '"Did you know about Josie?"', lines: [
+      { who: 'clerk', text: 'I know every account on the books.' },
+      { who: 'hero', face: 'angry', text: 'That is not an answer.' },
+      { who: 'clerk', text: 'Your sister\'s account was opened eleven years ago, on a wet night not unlike this one. It has *never been closed*.' },
+      { who: 'hero', face: 'shock', text: 'She made a deal. Like me.' },
+      { who: 'clerk', text: 'Every second chance comes with terms. Miss Calloway read hers rather more carefully than you did.' }],
+      fn: () => { if (!F.tally_josie) { F.tally_josie = 1; pl.echoes++; SC.after(0.2, boardTip); } } },
+    { id: 'why', label: '"Why me? Why reopen my account?"', lines: [
+      { who: 'clerk', text: 'Because she asked.' },
+      { who: 'hero', face: 'shock', text: '...Josie asked you to bring me back?' },
+      { who: 'clerk', text: 'She asked us to keep you *useful*. I leave you to decide which of those you prefer.' }] },
+    { id: 'trust', label: '"Josie said not to trust the man with the ledger."', when: () => F.clue_warning, lines: [
+      { who: 'clerk', text: 'Very wise. I would not trust me either.' },
+      { who: 'clerk', text: 'But I am the only one on this roof tonight who has told you the truth. Ask yourself why that is.' }] }
+  ];
+  function tallyMenu() {
+    const left = TALLY_Q.filter(q => !F['tq_' + q.id] && (!q.when || q.when()));
+    const choices = left.map(q => ({ label: q.label, fn: () => { F['tq_' + q.id] = 1; if (q.fn) q.fn(); save(); }, lines: () => q.lines.concat([tallyMenu()]) }));
+    choices.push({ label: '"That is all."', lines: [{ who: 'clerk', text: 'Then the ledger stays open, Mr. Calloway.' }] });
+    return { who: 'clerk', text: left.length ? 'You have questions. Ask them. I bill by the hour, but tonight the hour is yours.' : 'I believe you have asked me everything I am prepared to answer.', choices };
+  }
+  S.askTally = function (back) { F.tally_talk = 1; save(); U.say([tallyMenu()], back); };
 
   /* ---------- the docket, and what Nell did ---------- */
   function confront() {
@@ -3766,7 +3870,10 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
       if (first) { U.choosePath(pick => { pl.setPath(pick); F.path = pick; save(); bargain(); }, null, 'HOW WILL YOU COLLECT?'); return; }
       save();
       // Tally keeps his books open at every crossing
-      const c = CROSS[id], a = pl.yaw; showClerk(c.x + Math.sin(a) * 2.3, c.y, c.z + Math.cos(a) * 2.3, a + Math.PI); FX.ink(clerk.group.position, 4, 1);
+      // he stands beyond Dez as the camera sees it, so the two of them are always in frame together
+      const c = CROSS[id], a = Math.atan2(pl.pos.x - G.camera.position.x, pl.pos.z - G.camera.position.z); pl.yaw = a;
+      const tx = pl.pos.x + Math.sin(a) * 2.4 + Math.cos(a) * 1.0, tz = pl.pos.z + Math.cos(a) * 2.4 - Math.sin(a) * 1.0;
+      showClerk(tx, c.y, tz, Math.atan2(pl.pos.x - tx, pl.pos.z - tz)); FX.ink(clerk.group.position, 4, 1);
       const open = () => U.crossing({
         buy(uid) {
           const u = SC.UPGRADES.find(x => x.id === uid), lv = SC.up[uid], cost = u.cost[lv];
@@ -3774,7 +3881,8 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
           pl.scrip -= cost; SC.up[uid]++; if (uid === 'hp') pl.hp = pl.maxHp(); save(); SC.audio.sfx('path');
         },
         path() { U.choosePath(pick => { const changed = pl.path !== pick; pl.setPath(pick); F.path = pick; save(); if (changed) { FX.ring(pl.pos, SC.PATHS[pick].color, 0.5, 3, 0.5); SC.audio.sfx('path'); } open(); }, pl.path, 'KEEP YOUR PATH OR CHANGE IT'); },
-        leave() { hideClerk(); pl.control = true; U.toast('SAVED. HEALED. SECOND CHANCE RESTORED.', 2.6); objective(); }
+        leave() { hideClerk(); pl.control = true; U.toast('SAVED. HEALED. SECOND CHANCE RESTORED.', 2.6); objective(); },
+        ask: F.ledger ? () => S.askTally(open) : null
       });
       open();
     };
@@ -3840,7 +3948,8 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
       { who: 'voss', text: 'Mother Mercy pays me by the soul. For yours, I think she will pay *twice*.' },
       { who: 'hero', face: 'smirk', text: 'Then come and collect, Deacon.' }];
     run([0.8, n => U.say(lines, n), n => { SC.emit('letterbox', false); pl.setState('idle'); pl.control = true; cam.endCine(0.8); U.showHud(true); e.state = 'chase'; e.st = 0; e.cool = 1.2;
-      S.enc = ENC.boss; ENC.boss.wave = 0; ENC.boss.wait = 0; U.boss(e, 'DEACON VOSS'); objective(); n(); }]);
+      S.enc = ENC.boss; ENC.boss.wave = 0; ENC.boss.wait = 0; U.boss(e, 'DEACON VOSS'); objective(); S.duel = {};
+      SC.after(3, () => { if (S.enc && !e.gone) S.vossSays(e, 'COURIER. YOU HAVE SOMETHING OF MINE.', 'IT WAS MINE FIRST. SO WAS I.'); }); n(); }]);
   }
   function ending(e) {
     S.enc = null; setFlag('boss'); U.boss(null); pl.control = false; pl.setState('scripted'); pl.script = t => P.idle(t); pl.scriptRate = 5; U.showHud(false); SC.emit('letterbox', true); SC.clearEnemies();
@@ -3858,6 +3967,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
         F.nell_mood === 'kind' ? [{ who: 'nell', text: 'Dez? Tell me you are breathing.' }, { who: 'hero', face: 'smirk', text: 'Not technically. Put the kettle on.' }, { who: 'nell', text: 'It is one in the morning.' }, { who: 'hero', text: 'Then put it on anyway.' }] :
         F.nell_mood === 'ask' ? [{ who: 'cap', text: 'Tally tipped his hat and wrote something down. A man with a ledger. I had met two of them tonight, and I had only killed one.' }] :
         [{ who: 'nell', text: 'Dez?' }, { who: 'hero', text: 'Still here. Somehow.' }], [
+        ...(F.tally_josie ? [{ who: 'cap', text: 'Somewhere out there my sister was paying off a second chance of her own. I meant to find out what it was costing her.' }] : []),
         { who: 'cap', text: 'It was 1:15 AM. Dawn was a long way off, and I had a debt to collect.' }
       ]), n),
       n => { hideClerk(); n(); }, 0.8,
@@ -3960,6 +4070,37 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
           fn: () => { pl.scrip -= 10; S.otisFace = 'neutral'; pl.gain(40); } }] }], () => S.call('otis', 1)) });
     W.addInteract({ id: 'otis2', x: -2.0, y: 0, z: 26.0, fx: -2.75, fz: 26, r: 2.1, label: 'TALK', when: () => F.clue_otis, act: () => {
       U.say([{ who: 'otis', face: 'smirk', text: SC.pick(['Go find her, Dez. I will keep your stool warm.', 'You are still dead, right? Because you are still dripping on my step.', 'Tab is open. It is always open. That is the problem with you Calloways.']) }]); } });
+    // a woman in a red coat on the warehouse roof, watching the yard. Look at her and she is gone.
+    const red = S.red = SC.makeHumanoid('josie'); G.scene.add(red.group); red.group.visible = false; red.k = 0;
+    const RED = { x: 5.82, y: 9.15, z: -6.5 }; // on the parapet itself, against the sky
+    W.dyn.push((t, dt) => {
+      const want = F.e_yard && !F.breaker && !F.seen_red;
+      if (!want && !red.leaving && !red.staged) { red.group.visible = false; return; }
+      red.group.visible = true;
+      if (!red.leaving) {
+        red.group.position.set(RED.x, RED.y, RED.z);
+        if (red.staged) { red.anim.apply(P.idle(t), 6, Math.max(dt, 0.0001)); red.group.rotation.y = Math.atan2(pl.pos.x - RED.x, pl.pos.z - RED.z); return; } red.group.rotation.y = Math.PI / 2 + Math.sin(t * 0.3) * 0.12; red.anim.apply(P.idle(t), 6, Math.max(dt, 0.0001)); red.face('neutral');
+        // after the yard goes quiet, Dez feels watched: one staged look up at the roof
+        if (pl.control && !SC.combat.active && !S.enc && SC.state === 'play' && pl.pos.x > 6 && pl.pos.z < 4 && SC.dist2(pl.pos.x, pl.pos.z, RED.x, RED.z) < 24) {
+          red.k += dt; if (red.k > 1.2) watched();
+        }
+      } else {
+        red.leaving += dt; const k = Math.min(1, red.leaving / 1.3); red.group.position.set(RED.x - k * 2.4, RED.y - Math.min(0.75, k * 2), RED.z); red.group.rotation.y = -Math.PI / 2;
+        red.anim.apply(P.run(red.leaving * 6, 0.4), 12, Math.max(dt, 0.0001)); if (k >= 1) { red.leaving = 0; red.staged = false; red.group.visible = false; }
+      }
+    });
+    function watched() {
+      F.seen_red = 1; F.clue_red = 1; pl.echoes++; save(); red.staged = true;
+      pl.control = false; pl.vel.set(0, 0, 0); pl.setState('scripted'); pl.script = t => P.idle(t); pl.scriptRate = 8; pl.faceOverride = 'shock';
+      pl.yaw = Math.atan2(RED.x - pl.pos.x, RED.z - pl.pos.z); U.showHud(false);
+      const b = v3(Math.sin(pl.yaw), 0, Math.cos(pl.yaw)), side = v3(-b.z, 0, b.x);
+      const c0 = pl.pos.clone().addScaledVector(b, -3.4).addScaledVector(side, 1.1); c0.y = pl.pos.y + 0.8;
+      cam.move(c0, v3(RED.x, RED.y + 0.6, RED.z), c0.clone().addScaledVector(b, 0.8), v3(RED.x, RED.y + 0.9, RED.z), 3.0, 26);
+      SC.audio.sfx('echo');
+      run([1.7, n => { red.leaving = 0.001; n(); }, 1.4, n => {
+        pl.faceOverride = null; pl.setState('idle'); pl.control = true; cam.endCine(0.6); U.showHud(true); S.bark('josie');
+        SC.after(2.6, () => U.radio([{ who: 'nell', text: 'Dez? You went quiet again.' }, { who: 'hero', face: 'hurt', text: 'Thought I saw someone. On the roof. Never mind.' }])); boardTip(); n(); }]);
+    }
     // ladders
     Object.keys(W.ladders).forEach(id => {
       const L = W.ladders[id], ok = id === 'yard' ? () => F.gate : () => F.intro;
@@ -4027,6 +4168,13 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     SC.on('dead', () => SC.after(1.7, () => U.dead(S.load)));
     SC.on('kill', e => { if (e.kind === 'boss') S.bossDown = true; });
     SC.on('finisherEnd', e => { if (e.kind === 'boss') ending(e); });
+    const vossSays = (e, a, b) => U.barks([{ text: a, who: e, dur: 2.2 }, { text: b, dur: 2.2 }]);
+    SC.on('bossPhase', e => SC.after(1.6, () => vossSays(e, 'YOU ARE NOT EVEN SUPPOSED TO BE UPRIGHT.', 'I GET THAT A LOT.')));
+    S.vossSays = vossSays;
+    SC.on('bossTick', e => {
+      if (!S.duel) S.duel = {};
+      if (!S.duel.low && e.hp < e.maxHp * 0.25 && e.hp > 0) { S.duel.low = 1; vossSays(e, 'SHE WILL ONLY WRITE YOU DOWN AGAIN.', 'THEN SHE NEEDS A BIGGER PEN.'); }
+    });
     SC.on('bossPhase', e => { SC.spawnEnemy('hollow', e.pos.x + 3, 11, e.pos.z + 3, ENC.boss); SC.spawnEnemy('hollow', e.pos.x - 3, 11, e.pos.z - 3, ENC.boss); U.toast('"UP! ALL OF YOU! HE IS ONE DEAD MAN!"', 2.6); });
   };
 
@@ -4038,7 +4186,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     U.title(S.hasSave(), S.newGame, S.load);
   };
   S.newGame = function () {
-    S.wipe(); W.reset(); SC.clearEnemies(); SC.echo.stop(); S.runner = null; timers.length = 0; Object.keys(SC.up).forEach(k => { SC.up[k] = 0; }); pl.scrip = 0; S.done = false; S.bossDown = false; U.boss(null); cam.lock = null;
+    S.wipe(); W.reset(); SC.clearEnemies(); SC.echo.stop(); S.runner = null; S.duel = null; timers.length = 0; Object.keys(SC.up).forEach(k => { SC.up[k] = 0; }); pl.scrip = 0; S.done = false; S.bossDown = false; U.boss(null); cam.lock = null;
     Object.keys(pl.stats).forEach(k => { pl.stats[k] = 0; });
     F = SC.flags = {}; S.cp = 'alley'; S.time = 0; S.enc = null; pl.path = null; pl.rank = 1; pl.echoes = 0; pl.hp = pl.maxHp(); pl.meter = 0; pl.chance = 1;
     pl.model.setGlow(0xf6f2e6, '#f6f2e6'); intro();
@@ -4048,7 +4196,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     document.getElementById('toast').classList.remove('on');
     SC.state = 'play'; F = SC.flags = d.flags || {}; S.cp = d.cp || 'alley'; S.time = d.time || 0; S.enc = null; timers.length = 0; SC.echo.stop(); pl.climbPh = 0;
     Object.keys(SC.up).forEach(k => { SC.up[k] = (d.up && d.up[k]) || 0; }); pl.scrip = d.scrip || 0; W.reset();
-    SC.clearEnemies(); U.boss(null); cam.lock = null; S.bossDown = false; SC.time.hitstop = 0; SC.time.slowT = 0;
+    SC.clearEnemies(); U.boss(null); cam.lock = null; S.bossDown = false; S.duel = null; SC.time.hitstop = 0; SC.time.slowT = 0;
     if (d.stats) Object.assign(pl.stats, d.stats);
     pl.rank = d.rank || 1; pl.echoes = d.echoes || 0; pl.hp = pl.maxHp(); pl.chance = 1; pl.meter = d.path ? 68 : 0; pl.inv = 0; pl.lift = 0; pl.revived = false; pl.faceOverride = null;
     if (d.path) pl.setPath(d.path); else { pl.path = null; pl.model.setGlow(0xf6f2e6, '#f6f2e6'); }

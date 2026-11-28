@@ -32,7 +32,9 @@
     scrip: 'SCRIP. HOLLOWS DROP IT. *TALLY* TAKES IT AT THE CROSSINGS.',
     counter: 'NOW! HIT *ATTACK* WHILE TIME IS SLOW TO *COUNTER*.',
     climb: 'UP ON THE ROOFS. WALK OFF AN EDGE, OR FIND THE LADDER TO CLIMB DOWN.',
-    drum: 'LAMP OIL. HIT THE DRUM AND GET CLEAR.'
+    drum: 'LAMP OIL. HIT THE DRUM AND GET CLEAR.',
+    throw: 'HOLLOW ON THE GROUND. *INTERACT* TO PICK IT UP.',
+    aim: 'TURN TO AIM. *ATTACK* TO THROW: INTO THE OTHERS, A WALL, OR A DRUM.'
   };
   /* Nell on the radio: each call plays once */
   const CALLS = {
@@ -70,7 +72,7 @@
   const BARKS = {
     finish: ['PAID IN FULL.', 'SIGN HERE. AND HERE.', 'CONSIDER THAT RETURNED TO SENDER.', 'NO TIP NECESSARY.'],
     second: ['NOPE. NOT TONIGHT.'], climb: ['DEAD AN HOUR AND I AM DOING CARDIO.'], counter: ['TOO SLOW. STORY OF YOUR LIFE.'],
-    drum: ['I HAVE A FEW REGRETS. THAT IS NOT ONE.'], ruth: ['GOOD NIGHT, RUTH.']
+    drum: ['I HAVE A FEW REGRETS. THAT IS NOT ONE.'], ruth: ['GOOD NIGHT, RUTH.'], josie: ['...JOSIE?']
   };
   S.bark = function (id, chance) { if (chance !== undefined && Math.random() > chance) return; const l = BARKS[id]; U.bark(l[(Math.random() * l.length) | 0]); };
   const CHAPTERS = { 1: 'ELEVEN FORTY-SEVEN', 2: 'PIER 9', 3: 'THE LEDGER', 4: 'EVERYBODY PAYS' };
@@ -120,7 +122,9 @@
     { id: 'ruth', title: "RUTH'S STORY", flag: 'ruth_done', p: [-13.4, 12.2, 36.4], l: [-15.5, 12, 38.2] },
     { id: 'runner', title: 'THE RUNNER: "THE LADY IN RED"', flag: 'clue_runner', p: [7.2, 10.4, 28], l: [6.2, 9.2, 40] },
     { id: 'docket', title: 'JOB 4471, AUTH. N. SZABO', flag: 'clue_docket', draw: () => drawDocket() },
-    { id: 'warning', title: 'NOT THE MAN WITH THE LEDGER', flag: 'clue_warning', draw: () => drawNote() }
+    { id: 'warning', title: 'NOT THE MAN WITH THE LEDGER', flag: 'clue_warning', draw: () => drawNote() },
+    { id: 'red', title: 'A WOMAN IN RED, ON THE ROOF', flag: 'clue_red', p: [14, 2.4, -6], l: [4.7, 9.8, -12.5] },
+    { id: 'tally', title: 'TALLY: "SHE READ HER TERMS"', flag: 'tally_josie', draw: () => U.pic('clerk', 'neutral') }
   ];
   const DEDS = [
     { id: 'shooter', a: 'casings', b: 'ledger', title: 'VOSS PULLED THE TRIGGER', text: 'He shot me, then wrote me down like a delivery. "Collected, 11:47."' },
@@ -130,6 +134,8 @@
     { id: 'stock', a: 'ruth', b: 'masks', bonus: true, title: 'RUTH WAS STOCK', text: 'Not a rent problem. Ruth was inventory, and so is half this street.' },
     { id: 'setup', a: 'docket', b: 'otis', bonus: true, title: 'NELL SENT ME TO MEET HER', text: 'The woman at the Lethe asked for me by name, and Nell made sure I would be the one who came.' },
     { id: 'redcoat', a: 'runner', b: 'photo', bonus: true, title: 'JOSIE IS NOT A PRISONER', text: 'The runner took orders from a woman in a red coat. The woman in the photo is wearing one.' },
+    { id: 'terms', a: 'tally', b: 'photo', bonus: true, title: 'JOSIE MADE A DEAL', text: 'Eleven years ago my sister bought a second chance, and she has been paying it off ever since.' },
+    { id: 'watching', a: 'red', b: 'runner', bonus: true, title: 'SHE IS WATCHING ME WORK', text: 'The lady in red gives the orders at Pier 9, and tonight she stood on a roof and watched me take it apart.' },
     { id: 'twobooks', a: 'warning', b: 'ledger', bonus: true, title: 'TWO MEN KEEP LEDGERS', text: 'Voss kept one. Tally keeps the other. Josie only warned me about one of them.' }
   ];
   const WRONG = ['BOTH TRUE. NEITHER HELPS.', 'NELL WOULD CALL THAT A STRETCH. NELL WOULD BE RIGHT.', 'THAT IS NOT A LEAD. THAT IS TWO THINGS NEXT TO EACH OTHER.', 'NO. AND I SAY THAT AS A MAN WHO WAS SHOT TODAY.'];
@@ -154,7 +160,7 @@
   S.dedCount = () => DEDS.filter(x => F['ded_' + x.id]).length;
   function boardTip() { if (F.tip_board) return; const can = DEDS.some(d => F[CARDS.find(c => c.id === d.a).flag] && F[CARDS.find(c => c.id === d.b).flag] && !F['ded_' + d.id]);
     if (can) { F.tip_board = 1; SC.after(1.2, () => U.toast('TWO CLUES THAT FIT. OPEN THE *CASE* BOARD (TOP RIGHT) AND PIN THEM TOGETHER.', 5)); } }
-  S.tip = function (id) { if (F['tip_' + id]) return; F['tip_' + id] = 1; SC.after(id === 'counter' ? 0 : 0.6, () => U.toast(TIPS[id], 4)); };
+  S.tip = function (id) { if (F['tip_' + id]) return; F['tip_' + id] = 1; SC.after(id === 'counter' || id === 'throw' || id === 'aim' ? 0 : 0.6, () => U.toast(TIPS[id], 4)); };
   function read() { try { const d = JSON.parse(localStorage.getItem(SAVE)); return d && d.v === 1 ? d : null; } catch (e) { return null; } }
   S.hasSave = () => !!read();
   S.wipe = () => { try { localStorage.removeItem(SAVE); } catch (e) { /* nothing to wipe */ } };
@@ -241,6 +247,35 @@
       { who: 'nell', face: 'hurt', text: '...Since a while. Go on.' }]));
     S.call('street', 9);
   }
+
+  /* ---------- asking Mr. Tally what he is ---------- */
+  const TALLY_Q = [
+    { id: 'who', label: '"Who do you work for?"', lines: [
+      { who: 'clerk', text: 'An old firm. Older than this city. We lend *time*, Mr. Calloway, and we are very patient about collecting it.' },
+      { who: 'hero', text: 'And Mother Mercy?' },
+      { who: 'clerk', text: 'A competitor. She does not lend. She *takes*.' }] },
+    { id: 'josie', label: '"Did you know about Josie?"', lines: [
+      { who: 'clerk', text: 'I know every account on the books.' },
+      { who: 'hero', face: 'angry', text: 'That is not an answer.' },
+      { who: 'clerk', text: 'Your sister\'s account was opened eleven years ago, on a wet night not unlike this one. It has *never been closed*.' },
+      { who: 'hero', face: 'shock', text: 'She made a deal. Like me.' },
+      { who: 'clerk', text: 'Every second chance comes with terms. Miss Calloway read hers rather more carefully than you did.' }],
+      fn: () => { if (!F.tally_josie) { F.tally_josie = 1; pl.echoes++; SC.after(0.2, boardTip); } } },
+    { id: 'why', label: '"Why me? Why reopen my account?"', lines: [
+      { who: 'clerk', text: 'Because she asked.' },
+      { who: 'hero', face: 'shock', text: '...Josie asked you to bring me back?' },
+      { who: 'clerk', text: 'She asked us to keep you *useful*. I leave you to decide which of those you prefer.' }] },
+    { id: 'trust', label: '"Josie said not to trust the man with the ledger."', when: () => F.clue_warning, lines: [
+      { who: 'clerk', text: 'Very wise. I would not trust me either.' },
+      { who: 'clerk', text: 'But I am the only one on this roof tonight who has told you the truth. Ask yourself why that is.' }] }
+  ];
+  function tallyMenu() {
+    const left = TALLY_Q.filter(q => !F['tq_' + q.id] && (!q.when || q.when()));
+    const choices = left.map(q => ({ label: q.label, fn: () => { F['tq_' + q.id] = 1; if (q.fn) q.fn(); save(); }, lines: () => q.lines.concat([tallyMenu()]) }));
+    choices.push({ label: '"That is all."', lines: [{ who: 'clerk', text: 'Then the ledger stays open, Mr. Calloway.' }] });
+    return { who: 'clerk', text: left.length ? 'You have questions. Ask them. I bill by the hour, but tonight the hour is yours.' : 'I believe you have asked me everything I am prepared to answer.', choices };
+  }
+  S.askTally = function (back) { F.tally_talk = 1; save(); U.say([tallyMenu()], back); };
 
   /* ---------- the docket, and what Nell did ---------- */
   function confront() {
@@ -335,7 +370,10 @@
       if (first) { U.choosePath(pick => { pl.setPath(pick); F.path = pick; save(); bargain(); }, null, 'HOW WILL YOU COLLECT?'); return; }
       save();
       // Tally keeps his books open at every crossing
-      const c = CROSS[id], a = pl.yaw; showClerk(c.x + Math.sin(a) * 2.3, c.y, c.z + Math.cos(a) * 2.3, a + Math.PI); FX.ink(clerk.group.position, 4, 1);
+      // he stands beyond Dez as the camera sees it, so the two of them are always in frame together
+      const c = CROSS[id], a = Math.atan2(pl.pos.x - G.camera.position.x, pl.pos.z - G.camera.position.z); pl.yaw = a;
+      const tx = pl.pos.x + Math.sin(a) * 2.4 + Math.cos(a) * 1.0, tz = pl.pos.z + Math.cos(a) * 2.4 - Math.sin(a) * 1.0;
+      showClerk(tx, c.y, tz, Math.atan2(pl.pos.x - tx, pl.pos.z - tz)); FX.ink(clerk.group.position, 4, 1);
       const open = () => U.crossing({
         buy(uid) {
           const u = SC.UPGRADES.find(x => x.id === uid), lv = SC.up[uid], cost = u.cost[lv];
@@ -343,7 +381,8 @@
           pl.scrip -= cost; SC.up[uid]++; if (uid === 'hp') pl.hp = pl.maxHp(); save(); SC.audio.sfx('path');
         },
         path() { U.choosePath(pick => { const changed = pl.path !== pick; pl.setPath(pick); F.path = pick; save(); if (changed) { FX.ring(pl.pos, SC.PATHS[pick].color, 0.5, 3, 0.5); SC.audio.sfx('path'); } open(); }, pl.path, 'KEEP YOUR PATH OR CHANGE IT'); },
-        leave() { hideClerk(); pl.control = true; U.toast('SAVED. HEALED. SECOND CHANCE RESTORED.', 2.6); objective(); }
+        leave() { hideClerk(); pl.control = true; U.toast('SAVED. HEALED. SECOND CHANCE RESTORED.', 2.6); objective(); },
+        ask: F.ledger ? () => S.askTally(open) : null
       });
       open();
     };
@@ -409,7 +448,8 @@
       { who: 'voss', text: 'Mother Mercy pays me by the soul. For yours, I think she will pay *twice*.' },
       { who: 'hero', face: 'smirk', text: 'Then come and collect, Deacon.' }];
     run([0.8, n => U.say(lines, n), n => { SC.emit('letterbox', false); pl.setState('idle'); pl.control = true; cam.endCine(0.8); U.showHud(true); e.state = 'chase'; e.st = 0; e.cool = 1.2;
-      S.enc = ENC.boss; ENC.boss.wave = 0; ENC.boss.wait = 0; U.boss(e, 'DEACON VOSS'); objective(); n(); }]);
+      S.enc = ENC.boss; ENC.boss.wave = 0; ENC.boss.wait = 0; U.boss(e, 'DEACON VOSS'); objective(); S.duel = {};
+      SC.after(3, () => { if (S.enc && !e.gone) S.vossSays(e, 'COURIER. YOU HAVE SOMETHING OF MINE.', 'IT WAS MINE FIRST. SO WAS I.'); }); n(); }]);
   }
   function ending(e) {
     S.enc = null; setFlag('boss'); U.boss(null); pl.control = false; pl.setState('scripted'); pl.script = t => P.idle(t); pl.scriptRate = 5; U.showHud(false); SC.emit('letterbox', true); SC.clearEnemies();
@@ -427,6 +467,7 @@
         F.nell_mood === 'kind' ? [{ who: 'nell', text: 'Dez? Tell me you are breathing.' }, { who: 'hero', face: 'smirk', text: 'Not technically. Put the kettle on.' }, { who: 'nell', text: 'It is one in the morning.' }, { who: 'hero', text: 'Then put it on anyway.' }] :
         F.nell_mood === 'ask' ? [{ who: 'cap', text: 'Tally tipped his hat and wrote something down. A man with a ledger. I had met two of them tonight, and I had only killed one.' }] :
         [{ who: 'nell', text: 'Dez?' }, { who: 'hero', text: 'Still here. Somehow.' }], [
+        ...(F.tally_josie ? [{ who: 'cap', text: 'Somewhere out there my sister was paying off a second chance of her own. I meant to find out what it was costing her.' }] : []),
         { who: 'cap', text: 'It was 1:15 AM. Dawn was a long way off, and I had a debt to collect.' }
       ]), n),
       n => { hideClerk(); n(); }, 0.8,
@@ -529,6 +570,37 @@
           fn: () => { pl.scrip -= 10; S.otisFace = 'neutral'; pl.gain(40); } }] }], () => S.call('otis', 1)) });
     W.addInteract({ id: 'otis2', x: -2.0, y: 0, z: 26.0, fx: -2.75, fz: 26, r: 2.1, label: 'TALK', when: () => F.clue_otis, act: () => {
       U.say([{ who: 'otis', face: 'smirk', text: SC.pick(['Go find her, Dez. I will keep your stool warm.', 'You are still dead, right? Because you are still dripping on my step.', 'Tab is open. It is always open. That is the problem with you Calloways.']) }]); } });
+    // a woman in a red coat on the warehouse roof, watching the yard. Look at her and she is gone.
+    const red = S.red = SC.makeHumanoid('josie'); G.scene.add(red.group); red.group.visible = false; red.k = 0;
+    const RED = { x: 5.82, y: 9.15, z: -6.5 }; // on the parapet itself, against the sky
+    W.dyn.push((t, dt) => {
+      const want = F.e_yard && !F.breaker && !F.seen_red;
+      if (!want && !red.leaving && !red.staged) { red.group.visible = false; return; }
+      red.group.visible = true;
+      if (!red.leaving) {
+        red.group.position.set(RED.x, RED.y, RED.z);
+        if (red.staged) { red.anim.apply(P.idle(t), 6, Math.max(dt, 0.0001)); red.group.rotation.y = Math.atan2(pl.pos.x - RED.x, pl.pos.z - RED.z); return; } red.group.rotation.y = Math.PI / 2 + Math.sin(t * 0.3) * 0.12; red.anim.apply(P.idle(t), 6, Math.max(dt, 0.0001)); red.face('neutral');
+        // after the yard goes quiet, Dez feels watched: one staged look up at the roof
+        if (pl.control && !SC.combat.active && !S.enc && SC.state === 'play' && pl.pos.x > 6 && pl.pos.z < 4 && SC.dist2(pl.pos.x, pl.pos.z, RED.x, RED.z) < 24) {
+          red.k += dt; if (red.k > 1.2) watched();
+        }
+      } else {
+        red.leaving += dt; const k = Math.min(1, red.leaving / 1.3); red.group.position.set(RED.x - k * 2.4, RED.y - Math.min(0.75, k * 2), RED.z); red.group.rotation.y = -Math.PI / 2;
+        red.anim.apply(P.run(red.leaving * 6, 0.4), 12, Math.max(dt, 0.0001)); if (k >= 1) { red.leaving = 0; red.staged = false; red.group.visible = false; }
+      }
+    });
+    function watched() {
+      F.seen_red = 1; F.clue_red = 1; pl.echoes++; save(); red.staged = true;
+      pl.control = false; pl.vel.set(0, 0, 0); pl.setState('scripted'); pl.script = t => P.idle(t); pl.scriptRate = 8; pl.faceOverride = 'shock';
+      pl.yaw = Math.atan2(RED.x - pl.pos.x, RED.z - pl.pos.z); U.showHud(false);
+      const b = v3(Math.sin(pl.yaw), 0, Math.cos(pl.yaw)), side = v3(-b.z, 0, b.x);
+      const c0 = pl.pos.clone().addScaledVector(b, -3.4).addScaledVector(side, 1.1); c0.y = pl.pos.y + 0.8;
+      cam.move(c0, v3(RED.x, RED.y + 0.6, RED.z), c0.clone().addScaledVector(b, 0.8), v3(RED.x, RED.y + 0.9, RED.z), 3.0, 26);
+      SC.audio.sfx('echo');
+      run([1.7, n => { red.leaving = 0.001; n(); }, 1.4, n => {
+        pl.faceOverride = null; pl.setState('idle'); pl.control = true; cam.endCine(0.6); U.showHud(true); S.bark('josie');
+        SC.after(2.6, () => U.radio([{ who: 'nell', text: 'Dez? You went quiet again.' }, { who: 'hero', face: 'hurt', text: 'Thought I saw someone. On the roof. Never mind.' }])); boardTip(); n(); }]);
+    }
     // ladders
     Object.keys(W.ladders).forEach(id => {
       const L = W.ladders[id], ok = id === 'yard' ? () => F.gate : () => F.intro;
@@ -596,6 +668,13 @@
     SC.on('dead', () => SC.after(1.7, () => U.dead(S.load)));
     SC.on('kill', e => { if (e.kind === 'boss') S.bossDown = true; });
     SC.on('finisherEnd', e => { if (e.kind === 'boss') ending(e); });
+    const vossSays = (e, a, b) => U.barks([{ text: a, who: e, dur: 2.2 }, { text: b, dur: 2.2 }]);
+    SC.on('bossPhase', e => SC.after(1.6, () => vossSays(e, 'YOU ARE NOT EVEN SUPPOSED TO BE UPRIGHT.', 'I GET THAT A LOT.')));
+    S.vossSays = vossSays;
+    SC.on('bossTick', e => {
+      if (!S.duel) S.duel = {};
+      if (!S.duel.low && e.hp < e.maxHp * 0.25 && e.hp > 0) { S.duel.low = 1; vossSays(e, 'SHE WILL ONLY WRITE YOU DOWN AGAIN.', 'THEN SHE NEEDS A BIGGER PEN.'); }
+    });
     SC.on('bossPhase', e => { SC.spawnEnemy('hollow', e.pos.x + 3, 11, e.pos.z + 3, ENC.boss); SC.spawnEnemy('hollow', e.pos.x - 3, 11, e.pos.z - 3, ENC.boss); U.toast('"UP! ALL OF YOU! HE IS ONE DEAD MAN!"', 2.6); });
   };
 
@@ -607,7 +686,7 @@
     U.title(S.hasSave(), S.newGame, S.load);
   };
   S.newGame = function () {
-    S.wipe(); W.reset(); SC.clearEnemies(); SC.echo.stop(); S.runner = null; timers.length = 0; Object.keys(SC.up).forEach(k => { SC.up[k] = 0; }); pl.scrip = 0; S.done = false; S.bossDown = false; U.boss(null); cam.lock = null;
+    S.wipe(); W.reset(); SC.clearEnemies(); SC.echo.stop(); S.runner = null; S.duel = null; timers.length = 0; Object.keys(SC.up).forEach(k => { SC.up[k] = 0; }); pl.scrip = 0; S.done = false; S.bossDown = false; U.boss(null); cam.lock = null;
     Object.keys(pl.stats).forEach(k => { pl.stats[k] = 0; });
     F = SC.flags = {}; S.cp = 'alley'; S.time = 0; S.enc = null; pl.path = null; pl.rank = 1; pl.echoes = 0; pl.hp = pl.maxHp(); pl.meter = 0; pl.chance = 1;
     pl.model.setGlow(0xf6f2e6, '#f6f2e6'); intro();
@@ -617,7 +696,7 @@
     document.getElementById('toast').classList.remove('on');
     SC.state = 'play'; F = SC.flags = d.flags || {}; S.cp = d.cp || 'alley'; S.time = d.time || 0; S.enc = null; timers.length = 0; SC.echo.stop(); pl.climbPh = 0;
     Object.keys(SC.up).forEach(k => { SC.up[k] = (d.up && d.up[k]) || 0; }); pl.scrip = d.scrip || 0; W.reset();
-    SC.clearEnemies(); U.boss(null); cam.lock = null; S.bossDown = false; SC.time.hitstop = 0; SC.time.slowT = 0;
+    SC.clearEnemies(); U.boss(null); cam.lock = null; S.bossDown = false; S.duel = null; SC.time.hitstop = 0; SC.time.slowT = 0;
     if (d.stats) Object.assign(pl.stats, d.stats);
     pl.rank = d.rank || 1; pl.echoes = d.echoes || 0; pl.hp = pl.maxHp(); pl.chance = 1; pl.meter = d.path ? 68 : 0; pl.inv = 0; pl.lift = 0; pl.revived = false; pl.faceOverride = null;
     if (d.path) pl.setPath(d.path); else { pl.path = null; pl.model.setGlow(0xf6f2e6, '#f6f2e6'); }

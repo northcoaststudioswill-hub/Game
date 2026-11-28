@@ -57,6 +57,12 @@ New in v0.4:
 |---|---|
 | ![Chase](playtest/29-chase.jpg) | ![Nell](playtest/30-nell-confront.jpg) |
 
+New in v0.5:
+
+| Grab and throw | A woman in red | Asking Mr. Tally | Voss talks back |
+|---|---|---|---|
+| ![Throw](playtest/31-throw.jpg) | ![Red](playtest/32-woman-in-red.jpg) | ![Tally](playtest/33-tally.jpg) | ![Voss](playtest/34-voss-lines.jpg) |
+
 ## The camera rule
 
 **Third person, always.** There is no first-person mode in the game, for aiming, powers or anything else.
@@ -141,6 +147,18 @@ other end of the line, a case that turns out to be about his own family.
   climbing.
 - **The last page**: find Josie's photo and the issue ends on one more page, somewhere you have already been.
 
+### Who keeps the books (v0.5)
+
+- **Grab and throw.** A Hollow on the ground can be picked up with **Interact**. Turn to aim, **Attack** to throw:
+  into another Hollow (it bowls them over), into a wall (it splats), or into a lamp-oil drum (it goes up).
+- **Asking Mr. Tally.** Once you have read Voss's ledger, ASK TALLY appears at the crossings. Who he works for,
+  what he knows about Josie, why he brought Dez back, and, if Josie's warning reached you, whether to trust him.
+  What he says about Josie changes how the issue ends.
+- **A woman in red.** When the yard goes quiet, Dez feels watched: a figure in a red coat on the warehouse roof,
+  there and then gone. A new clue.
+- **Voss talks back.** He and Dez trade lines as the fight opens, at the half-way mark and near the end.
+- Two more case board cards and two more extra deductions. Eleven clues in all.
+
 ### Closer to home (v0.4)
 
 - **The chase.** When the street fight ends, a Hollow takes the yard key and breaks from the far end of Ferry
@@ -192,23 +210,19 @@ From the `second-chance/` folder, after building (needs Node and Playwright):
 | `node tests/shot.js <dir> 1280 640 tests/steps_v2.js` | Checks the counter, a drum, a Caller's bottle, a wall splat, the fourth hit, the ledger and a climb, and prints what happened |
 | `node tests/shot.js <dir> 1280 640 tests/steps_fx.js` | Screenshots of the powers, finisher, dodge, lock-on, second chance, pause |
 
-## What was and was not tested (Nov 28 2026, v0.4)
+## What was and was not tested (Nov 28 2026, v0.5)
 
 Tested, by script, in headless Chromium:
 
-- Full playthroughs pass on all three paths, on Hard, on Story and never dodging. Every run chases and catches
-  the runner, finds the docket, has it out with Nell, makes eight deductions, sees the last page and reaches the
-  end card, with no console errors.
-- The chase the other way: left alone, the runner climbs the fire escape, crosses both roofs and the plank and
-  is gone in about 26 seconds; the gate code from Nell stands in for the key. All three answers to Nell checked
-  for their effects.
-- Before the start point was moved, the runner escaped in every run: he started next to his ladder. He now
-  starts at the far end of the street, and the bot cuts him off every time.
-- One Shade run in seven stalled in the boss fight (Voss on 11 health, nobody hitting anyone). Six reruns did
-  not repeat it. The likely cause is the bot's straight-line chasing getting stuck behind roof clutter, but that
-  is not confirmed; the test now logs positions if it happens again.
-- Camera: closest approach to Dez 1.7 m; out of frame for under 0.3% of frames.
-- Health at the end of the boss: 85 to 119 of 150 on Normal, 73 on Hard, 144 on Story.
+- Full playthroughs pass on all three paths, on Hard, on Story and never dodging. Every run catches the runner,
+  sees the woman in red, asks Tally all four questions, has it out with Nell, makes all ten deductions, sees the
+  last page and reaches the end card, with no console errors.
+- Grab and throw checked directly: a thrown Hollow knocks down the one it hits, and a throw into a drum sets it
+  off. Voss's first line shows over him in the fight. The bot does not use throws itself.
+- Camera: closest approach to Dez 1.71 m; out of frame for under 0.3% of frames.
+- Health at the end of the boss: 99 to 115 of 150 on Normal with dodging, 73 on Hard, 144 on Story. The
+  never-dodging bot had its closest call yet: down to 17 at one point, and 32 at the end.
+- One Shade run in v0.4 stalled in the boss fight; it has not recurred in the ten Shade runs since.
 
 Not tested:
 
