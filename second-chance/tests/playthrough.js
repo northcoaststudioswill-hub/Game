@@ -10,7 +10,7 @@ const path = require('path');
   const errs = [];
   page.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
   page.on('pageerror', e => errs.push('PAGEERROR ' + e.message + ' ' + (e.stack || '').split('\n').slice(1, 3).join(' ')));
-  await page.goto('file://' + path.resolve(__dirname, '../index.html') + (process.env.P2 ? '#part2' : ''));
+  await page.goto('file://' + path.resolve(__dirname, '../index.html') + (process.env.P2 || process.env.SUN ? '#part2' : ''));
   await page.waitForTimeout(1200);
   await page.evaluate(([skill, diff, padMode]) => {
     localStorage.clear(); SC.manual = true; if (diff) SC.settings.diff = diff;
@@ -207,9 +207,14 @@ const path = require('path');
   }
   const snap = async n => { if (shots) { await page.evaluate(() => { SC.gfx.render(); }); await page.waitForTimeout(250); await page.screenshot({ path: path.join(shots, n + '.png') }); } };
 
-  if (process.env.P2) {   // Part Two: the whole of Saturday on Canal Street, played by the bot
+  if (process.env.P2 || process.env.SUN) {   // Part Two, played by the bot: Saturday then Sunday (SUN=1: Sunday alone, from the end of a Saturday without Tommy)
     const turnPage = async () => { for (let i = 0; i < 14; i++) { const open = await page.evaluate(() => { if (SC.ui.pg) { SC.ui.tap(); BOT.step(4); } return !!SC.ui.pg; }); if (!open) break; await page.waitForTimeout(270); } };
-    const area = a => `BOT.go(${a}) `;
+    if (process.env.SUN) {
+      await ev(id => { const fl = { arrived: 1, dawn_done: 1, notebook: 1, met_nell: 1, front: 1, knocked: 1, word: 1, paid: 1, inside: 1, opened: 1, counted: 1, order: 1, list: 1, e_crypt: 1, debrief: 1, rosa_met: 1, hat: 1, rosa_done: 1, v_canal: 1, v_market: 1, v_chapel: 1, tip_usher: 1, call_arrive: 1, call_inside: 1 };
+        ['parcel', 'tally', 'word', 'hats', 'note', 'crates', 'order', 'list', 'rosa'].forEach(k => { fl['c_' + k] = 1; });
+        localStorage.setItem('second-chance-p2-v1', JSON.stringify({ v: 1, cp: { area: 'canal', at: 'cross' }, flags: fl, path: id, rank: 2, echoes: 9, time: 1500, scrip: 120, up: { hp: 1 } }));
+        SC.ui.closeMenu(); SC.story.load(); BOT.step(10); BOT.taps(); BOT.mark('saturday save'); SC.story.sunday(); BOT.step(45); }, pathId);
+    } else {
     await ev(id => { localStorage.removeItem('second-chance-save-v2'); SC.ui.menuFns.n(); SC.ui.menuFns.g(); BOT.step(3); if (SC.ui.menuFns && SC.ui.menuFns[id]) SC.ui.menuFns[id](); BOT.step(6); if (SC.world.areaId !== 'block') BOT.log.push('DAWN did not load'); }, pathId); await snap('q01-dawn-page');
     await turnPage();
     await ev(() => { BOT.wait(1); BOT.go(28.4, -31.1); SC.input.press('interact'); BOT.step(4); let n = 0; BOT.choice = 2; while (n++ < 900 && !SC.ui.pg) { if (SC.ui.blocking()) BOT.taps(); else BOT.step(3); } if (!SC.flags.dawn_done) BOT.log.push('TALLY did not finish'); BOT.mark('dawn'); }); await snap('q02-canal-page');
@@ -252,12 +257,49 @@ const path = require('path');
       BOT.path([[0.6, -2]]); BOT.go(0, 2.2, { until: () => SC.world.areaId === 'canal' }); BOT.wait(1.2); BOT.taps();
       BOT.path([[-10, -12.2], [3, -12.6], [7.0, -12.9]]); BOT.use('rosa_done'); BOT.mark('rosa done');
       BOT.path([[-8, -10.6], [-27, -6], [-27, 0], [-27, 7.2], [-22, 6.5], [-17, 6.0], [-13.4, 8.2]]); BOT.use('debrief'); BOT.mark('debrief'); }); await snap('q08-end');
+      await ev(() => { BOT.satEnd = !!SC.ui.menuOpen && !!SC.ui.menuFns.n; if (SC.ui.menuFns && SC.ui.menuFns.n) SC.ui.menuFns.n(); BOT.step(45); });
+    }
+    /* ---------------- Sunday ---------------- */
+    await turnPage();
+    const viaCabin = !!process.env.SUN;
+    await ev(() => { BOT.wait(1.5); BOT.taps(); if (!SC.flags.sunday) BOT.log.push('SUNDAY did not start'); if (SC.world.areaId !== 'canal') BOT.log.push('SUNDAY is not on the canal');
+      BOT.mark('sunday'); BOT.path([[-8, 13.6], [-31.9, 13.6]]); BOT.go(-32, 16.3, { until: () => SC.world.areaId === 'diner' }); BOT.wait(1.2); BOT.taps();
+      if (SC.world.areaId !== 'diner') BOT.log.push('DINER did not load'); BOT.mark('diner'); }); await snap('s01-diner');
+    const toCanal = `BOT.path([[0, -3.2]]); BOT.go(0, -4.9, { until: () => SC.world.areaId === 'canal' }); BOT.wait(1.2); BOT.taps(); if (SC.world.areaId !== 'canal') BOT.log.push('DINER door did not lead out');`;
+    const toDiner = `BOT.path([[-31.9, 13.6]]); BOT.go(-32, 16.3, { until: () => SC.world.areaId === 'diner' }); BOT.wait(1.2); BOT.taps(); if (SC.world.areaId !== 'diner') BOT.log.push('DINER did not load again');`;
+    await page.evaluate(([a, b]) => { BOT.toCanal = new Function(a); BOT.toDiner = new Function(b); }, [toCanal, toDiner]);
+    await ev(cab => { BOT.choice = 0; BOT.path([[-2, -2.2], [-4.0, -1.1]]); BOT.use('hask_ok'); BOT.mark('hask');
+      BOT.path([[2.6, -1.8], [4.0, -0.7]]); BOT.use('pruitt_met'); BOT.mark('pruitt: ' + (SC.flags.pruitt_done ? 'done, on Tommy\'s word' : 'wants proof'));
+      if (cab) { BOT.toCanal(); BOT.path([[-27, 13.4], [-27, 7.4], [-22, 6.5], [-20.1, 6.3]]); BOT.use('proof'); BOT.mark('cabin');
+        BOT.path([[-22, 6.5], [-27, 7.4], [-27, 13.4]]); BOT.toDiner(); BOT.path([[2.6, -1.8], [4.0, -0.7]]); BOT.use('pruitt_done'); BOT.mark('pruitt done'); }
+      let n = 0; while (n++ < 30 * 20 && !(SC.flags.josie_note && SC.world.interacts.some(i => i.id === 'josie'))) { if (SC.ui.blocking()) BOT.taps(); else BOT.step(3); }
+      BOT.path([[3.4, 1.4], [4.0, 2.7]]); BOT.use('josie_done'); BOT.mark('josie'); BOT.wait(1); BOT.taps(); }, viaCabin); await snap('s02-josie');
+    // the lock: across the bridge, along the far pavement clear of the loading, the key, the paddles
+    await ev(() => { BOT.toCanal(); BOT.path([[-27, 13.4], [-27, 7.4], [-27, 0], [-27, -6], [-20, -13.6], [-8, -13.8], [-2.5, -14.0], [6, -14.2], [14, -14.4], [22, -14.4], [30, -14.4], [34.6, -14.6]]); BOT.use('key'); BOT.mark('key');
+      BOT.path([[30, -12], [27.2, -8.4], [26.5, -7.2]]); BOT.use('hask_done'); BOT.mark('paddles'); BOT.wait(1); BOT.taps(); }); await snap('s03-drained');
+    await ev(() => { BOT.path([[26.5, -9.6], [20, -10]]); BOT.go(12, -9.6, { until: () => !!SC.story.fin }); BOT.wait(0.6); let n = 0;
+      while (n++ < 3000 && !SC.story.chase) { if (SC.ui.blocking()) BOT.taps(); else BOT.step(2); }
+      if (!SC.story.chase) BOT.log.push('ALMONER never ran'); BOT.mark('the loading'); }); await snap('s04-chase');
+    await ev(() => { let n = 0; const pl = SC.player, I = SC.input;
+      while (SC.story.chase && n++ < 30 * 30) { const r = SC.story.chase; if (SC.ui.blocking()) { BOT.taps(); continue; } if (!pl.control || r.state !== 'flee') { I.script = null; BOT.step(1); continue; }
+        const dx = r.pos.x - pl.pos.x, dz = r.pos.z - pl.pos.z, d = Math.hypot(dx, dz) || 1, cy = SC.cam.yaw; I.script = { x: -(dx / d) * Math.cos(cy) + (dz / d) * Math.sin(cy), y: (dx / d) * Math.sin(cy) + (dz / d) * Math.cos(cy) };
+        if (d < 8 && pl.meter >= pl.cost() && n % 15 === 0) I.press('power'); else if (d < 2.6) I.press('attack'); BOT.step(1); }
+      I.script = null; let k = 0; while (k++ < 2000 && !SC.story.enc) { if (SC.ui.blocking()) BOT.taps(); else BOT.step(2); }
+      BOT.mark('book: ' + (SC.flags.almoner_caught ? 'caught him' : 'josie tripped him')); if (!SC.flags.book) BOT.log.push('BOOK not taken');
+      BOT.fight(300); BOT.mark('the bank'); if (!SC.flags.e_lock) BOT.log.push('LOCK fight not won'); }); await snap('s05-mercy');
+    await ev(burn => { let n = 0; while (n++ < 2000 && !(SC.story.enc && SC.story.enc.id === 'mercy')) { if (SC.ui.blocking()) BOT.taps(); else BOT.step(2); }
+      if (!SC.story.enc) BOT.log.push('MERCY never came'); BOT.fight(400); BOT.mark('mercy hpLow=' + Math.round(BOT.hpLow));
+      BOT.choice = burn ? 1 : 0; n = 0; while (n++ < 2000 && !SC.ui.pg) { if (SC.ui.blocking()) BOT.taps(); else BOT.step(2); } BOT.choice = 0;
+      BOT.mark('tally: ' + (SC.flags.burned ? 'burned' : SC.flags.gave ? 'gave' : 'NEITHER')); }, !!process.env.BURN); await snap('s06-aftermath');
+    await turnPage(); await ev(() => { let n = 0; while (n++ < 400 && !SC.ui.pg && !SC.ui.menuOpen) BOT.step(2); }); await snap('s07-walkway'); await turnPage();
+    await ev(() => { let n = 0; while (n++ < 400 && !SC.ui.menuOpen) { if (SC.ui.blocking()) BOT.taps(); else BOT.step(2); } }); await snap('s08-end');
     const res = await ev(() => {
-      const end = !!SC.ui.menuOpen; if (SC.ui.menuFns && SC.ui.menuFns.k) { SC.ui.menuFns.k(); BOT.step(5); }
+      const end = !!SC.ui.menuOpen && /END OF PART TWO/.test(document.getElementById('menu').textContent); if (SC.ui.menuFns && SC.ui.menuFns.k) { SC.ui.menuFns.k(); BOT.step(30); }
       return { pad: BOT.pad ? { device: SC.input.device, cant: BOT.pad.cant } : null, endCard: end, flags: Object.keys(SC.flags).join(' '), clues: SC.player.echoes, scrip: SC.player.scrip, log: BOT.log, camWalls: BOT.cam, minD: +BOT.minD.toFixed(2), minAt: BOT.minAt, offscreenFrames: BOT.off, offAt: BOT.offAt, followFrames: BOT.total, hpLow: Math.round(BOT.hpLow), clock: Math.round(BOT.frames / 30), stats: SC.player.stats };
     });
     console.log(JSON.stringify(res, null, 1)); console.log(errs.length ? 'ERRORS:\n' + errs.slice(0, 10).join('\n') : 'no console errors');
-    const F = res.flags.split(' '), need = ['dawn_done', 'met_nell', 'word', 'inside', 'opened', 'counted', 'order', 'list', 'e_crypt', 'debrief', 'rosa_done', 'tommy_done'];
+    const F = res.flags.split(' '), need = (process.env.SUN ? [] : ['dawn_done', 'met_nell', 'word', 'inside', 'opened', 'counted', 'order', 'list', 'e_crypt', 'debrief', 'rosa_done', 'tommy_done'])
+      .concat(['sunday', 'hask_ok', 'key', 'hask_done', 'pruitt_done', 'josie_done', 'book', 'e_lock', 'mercy', 'ending']);
     const pass = res.endCard && need.every(k => F.includes(k)) && !errs.length && res.minD >= 1.2 && res.offscreenFrames / Math.max(1, res.followFrames) < 0.01 && !res.log.some(l => !l.startsWith('ok')) && res.camWalls.follow + res.camWalls.cine === 0 && (!res.pad || !res.pad.cant.length);
     console.log(pass ? 'PASS' : 'FAIL'); await browser.close(); process.exit(pass ? 0 : 1);
   }

@@ -380,7 +380,7 @@
       '<table><tr><td>TIME</td><td>' + Math.floor(st.time / 60) + ' min ' + ('0' + Math.floor(st.time % 60)).slice(-2) + ' s</td></tr><tr><td>PATH</td><td>' + st.path + '</td></tr><tr><td>HOLLOWS PUT DOWN</td><td>' + st.kills + '</td></tr>' +
       '<tr><td>FINISHERS</td><td>' + st.finishers + '</td></tr><tr><td>LATE DODGES</td><td>' + st.perfect + ' (' + st.counters + ' countered)</td></tr><tr><td>CLUES</td><td>' + st.clues + ' of ' + SC.story.CLUES + ' &middot; ' + st.deds + ' deductions</td></tr>' +
       '<tr><td>IOUS</td><td>' + st.ious + ' of ' + st.iousTotal + '</td></tr><tr><td>RUTH</td><td>' + (st.ruth ? 'At rest' : 'Still hanging the washing') + '</td></tr><tr><td>CHALLENGE</td><td>' + st.diff + '</td></tr><tr><td>SECOND CHANCES USED</td><td>' + st.chances + '</td></tr></table>' +
-      '<div class="row"><div class="mbtn s" data-go="a">PLAY AGAIN</div><div class="mbtn y" data-go="p">ON TO PART TWO</div></div></div>', { a: () => { closeMenu(); onAgain(); }, p: () => { closeMenu(); SC.switchPart(2); } });
+      '<div class="row"><div class="mbtn s" data-go="a">PLAY AGAIN</div><div class="mbtn y" data-go="p">ON TO PART TWO</div></div></div>', { a: () => { closeMenu(); onAgain(); }, p: () => { closeMenu(); try { localStorage.setItem('second-chance-go', '2'); } catch (e) { /* no storage: the title will do */ } SC.switchPart(2); } });
     U.freeze = true;
   };
 

@@ -162,7 +162,7 @@
     const st = SC.story, en = st && st.enc;
     if (SC.state !== 'play') return 'title';
     if (st && st.pro) return st.pro.step === 'shot' || st.pro.step === 'dead' ? 'still' : st.pro.step === 'page' || st.pro.step === 'up' ? 'street' : 'chase';
-    if (en && en.id === 'boss') return 'boss';
+    if (en && (en.id === 'boss' || en.boss)) return 'boss';
     if (SC.combat && SC.combat.active) return 'fight';
     if (st && st.music) return st.music;
     if (A.inside || A.jukeOn > 0) return 'bar';

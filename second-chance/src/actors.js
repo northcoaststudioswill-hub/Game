@@ -289,7 +289,7 @@
       if (d > 1.5 && (ex * f.x + ez * f.z) / d < 0.55) continue; list.push([d, e]); }
     list.sort((a, b) => a[0] - b[0]);
     pl.pw.targets = list.slice(0, max).map(a => a[1]);
-    pl.pw.targets.forEach((e, i) => { e.bind(e.kind === 'boss' ? 1.8 : 3.8); e.hit(10, 0, 0, { power: true, quiet: true }); pl.chains[i].target = e; pl.chains[i].m.material.color.set(path.color); });
+    pl.pw.targets.forEach((e, i) => { e.bind(e.K.boss ? 1.8 : 3.8); e.hit(10, 0, 0, { power: true, quiet: true }); pl.chains[i].target = e; pl.chains[i].m.material.color.set(path.color); });
     if (!pl.pw.targets.length) { pl.meter = Math.min(T.meter, pl.meter + pl.cost() * 0.5); pl.chains[0].target = { pos: v3(pl.pos.x + f.x * 8, pl.pos.y, pl.pos.z + f.z * 8), h: 2.4, fake: true }; pl.chains[0].m.material.color.set(path.color); }
     FX.light(pl.pos, path.color, 60, 0.5); SC.audio.sfx('chain');
   }
@@ -402,7 +402,7 @@
       if (f.step === 0) {
         f.step = 1; pl.stats.finishers++;
         _a.copy(e.pos); _a.y += 1.5; FX.burst(_a, path.color, 3); FX.burst(_a, 0xffffff, 2);
-        _a.y += 1.2; FX.word(e.kind === 'boss' ? 'PAID IN FULL!' : 'KA-THOOM!', _a, path.cssHot, 2.8);
+        _a.y += 1.2; FX.word(e.K.boss ? 'PAID IN FULL!' : 'KA-THOOM!', _a, path.cssHot, 2.8);
         FX.ring(e.pos, path.color, 0.5, 4, 0.5); FX.light(e.pos, path.color, 160, 0.7); FX.ink(e.pos, 8, 1.6);
         SC.time.hitstop = 0.2; SC.cam.shake(1.1); SC.audio.sfx('finish'); SC.emit('flash', path.css);
         e.finished();
@@ -543,9 +543,12 @@
     runner: { hp: 20, speed: 5.5, r: 0.38, range: 0, wind: 1, rec: 1, dmg: 0, cool: [99, 99], atk: 'lunge', ring: 0, runner: true },
     caller: { hp: 30, speed: 3.6, r: 0.4, range: 12, wind: 0.72, rec: 0.9, dmg: 12, cool: [2.2, 3.6], atk: 'lob', ring: 8, ranged: true },
     usher: { hp: 70, speed: 3.0, r: 0.44, range: 1.9, wind: 0.62, rec: 0.8, dmg: 13, cool: [1.2, 2.2], atk: 'swing', ring: 3.6, usher: true },
-    boss: { hp: 400, speed: 4.2, r: 0.5, range: 2.9, wind: 0.48, rec: 0.8, dmg: 18, cool: [0.7, 1.3], atk: 'swing', armor: true, finisher: true, ring: 3 }
+    boss: { hp: 400, speed: 4.2, r: 0.5, range: 2.9, wind: 0.48, rec: 0.8, dmg: 18, cool: [0.7, 1.3], atk: 'swing', armor: true, finisher: true, ring: 3, boss: true },
+    /* Part Two: Mother Mercy, who fights like a sermon, and the Almoner, who runs with her book */
+    mercy: { hp: 480, speed: 4.1, r: 0.48, range: 2.6, wind: 0.52, rec: 0.8, dmg: 18, cool: [0.6, 1.15], atk: 'swing', armor: true, finisher: true, ring: 3, boss: true, rise: 'UP, MY LAMBS!' },
+    almoner: { hp: 20, speed: 4.3, r: 0.38, range: 0, wind: 1, rec: 1, dmg: 0, cool: [99, 99], atk: 'lunge', ring: 0, runner: true }
   };
-  const SCRIP = { hollow: 3, knifer: 4, caller: 4, bruiser: 10, boss: 25, usher: 6 };
+  const SCRIP = { hollow: 3, knifer: 4, caller: 4, bruiser: 10, boss: 25, usher: 6, mercy: 30 };
   function Enemy(kind, x, y, z, enc) {
     const K = this.K = KINDS[kind]; this.kind = kind; this.enc = enc || null;
     const m = this.model = SC.makeHumanoid(kind); G.scene.add(m.group);
@@ -594,7 +597,7 @@
       return;
     }
     if (this.state === 'bound') return;
-    if (this.kind === 'boss') { if ((o.heavy || o.power) && this.armorT <= 0 && this.state !== 'leap' && this.state !== 'blink') { this.release(); this.state = 'hurt'; this.st = 0; this.armorT = 2.6; } return; }
+    if (this.K.boss) { if ((o.heavy || o.power) && this.armorT <= 0 && this.state !== 'leap' && this.state !== 'blink') { this.release(); this.state = 'hurt'; this.st = 0; this.armorT = 2.6; } return; }
     if (!this.K.armor || o.heavy || o.power) { this.release(); this.state = (o.heavy && !this.K.armor) ? 'down' : 'hurt'; this.st = 0; if (this.state === 'down') { this.vy = o.launch ? 7.5 : 4.5; this.onGround = false; if (o.launch) { this.vel.x *= 0.35; this.vel.z *= 0.35; } } }
   };
   Ep.die = function (dx, dz, o) {
@@ -652,9 +655,9 @@
       if (SC.dist2(pl.pos.x, pl.pos.z, _b.x, _b.z) < 2.6 && dy < 1.2) SC.hitPlayer(K.dmg, e.pos.x, e.pos.z, true);
       return;
     }
-    const reach = (e.kind === 'boss' ? K.range : 1.75) + 0.35;
-    if (d < reach && dy < 1.5 && (d < 0.8 || (dx * f.x + dz * f.z) / d > 0.25)) SC.hitPlayer(e.kind === 'boss' ? (e.sub === 2 ? 23 : K.dmg) : Math.round(K.dmg * (e.blessed ? 1.3 : 1)), e.pos.x, e.pos.z, e.kind === 'boss' && e.sub === 2);
-    _b.copy(e.pos).addScaledVector(f, 1.1); _b.y += 1.25; FX.slash(_b, e.yaw, e.kind === 'boss' ? 0xff3b30 : 0xdfe6ff, e.kind === 'boss' ? 3.2 : 2, SC.rand(-0.5, 0.5));
+    const reach = (e.K.boss ? K.range : 1.75) + 0.35;
+    if (d < reach && dy < 1.5 && (d < 0.8 || (dx * f.x + dz * f.z) / d > 0.25)) SC.hitPlayer(e.K.boss ? (e.sub === 2 ? 23 : K.dmg) : Math.round(K.dmg * (e.blessed ? 1.3 : 1)), e.pos.x, e.pos.z, e.K.boss && e.sub === 2);
+    _b.copy(e.pos).addScaledVector(f, 1.1); _b.y += 1.25; FX.slash(_b, e.yaw, e.K.boss ? 0xff3b30 : 0xdfe6ff, e.K.boss ? 3.2 : 2, SC.rand(-0.5, 0.5));
     SC.audio.sfx('whoosh', 1, e.pos);
   }
   function alert(e) {
@@ -718,7 +721,7 @@
       case 'chase': {
         e.cool -= dt; const dy = Math.abs(pl.pos.y - e.pos.y);
         const playerOK = pl.state !== 'dead' && pl.state !== 'scripted' && pl.control && dy < 1.6;
-        if (e.kind === 'boss') { bossThink(e, d, toYaw, dt, playerOK); }
+        if (e.K.boss) { bossThink(e, d, toYaw, dt, playerOK); }
         else if (K.ranged) { if (playerOK && !combat.passive && e.cool <= 0 && d < K.range && d > 2.5) { e.state = 'windup'; e.st = 0; alert(e); } }
         else if (playerOK && !combat.passive && e.cool <= 0 && combat.tokens < combat.maxTokens && d < K.range + 0.4) {
           e.token = true; combat.tokens++; e.state = 'windup'; e.st = 0; e.atkNow = K.atk; e.dbl = false; alert(e);
@@ -728,10 +731,10 @@
           e.token = true; combat.tokens++; e.state = 'windup'; e.st = 0; e.atkNow = 'charge'; SC.audio.sfx('roar', 0, e.pos); alert(e);
         }
         // nothing to do but wait: they find something to do with their hands
-        if (e.state === 'chase' && !K.ranged && e.kind !== 'boss') { if (e.gest) { e.gest.k += dt / e.gest.dur; if (e.gest.k >= 1) e.gest = null; } else if (d < 9 && (e.gestT = (e.gestT === undefined ? SC.rand(1, 5) : e.gestT) - dt) < 0) { e.gestT = SC.rand(3.5, 8); e.gest = { k: 0, dur: 1.3 }; if (Math.random() < 0.5) SC.audio.sfx('moan', e.kind === 'bruiser', e.pos); } }
+        if (e.state === 'chase' && !K.ranged && !e.K.boss) { if (e.gest) { e.gest.k += dt / e.gest.dur; if (e.gest.k >= 1) e.gest = null; } else if (d < 9 && (e.gestT = (e.gestT === undefined ? SC.rand(1, 5) : e.gestT) - dt) < 0) { e.gestT = SC.rand(3.5, 8); e.gest = { k: 0, dur: 1.3 }; if (Math.random() < 0.5) SC.audio.sfx('moan', e.kind === 'bruiser', e.pos); } }
         if (e.state === 'chase') {
           let tx = pl.pos.x, tz = pl.pos.z, sp = K.speed;
-          const want = K.ranged ? K.ring : (e.cool <= 0.6 && combat.tokens < combat.maxTokens) ? K.range * 0.75 : K.ring + (e.kind === 'boss' ? 0 : 0.6);
+          const want = K.ranged ? K.ring : (e.cool <= 0.6 && combat.tokens < combat.maxTokens) ? K.range * 0.75 : K.ring + (e.K.boss ? 0 : 0.6);
           if (d < want + 0.5) { const a = Math.atan2(-dx, -dz) + e.strafe * 0.5; tx = pl.pos.x + Math.sin(a) * want; tz = pl.pos.z + Math.cos(a) * want; sp *= 0.6; if (Math.random() < dt * 0.25) e.strafe *= -1; }
           if (!playerOK && d < 3) sp = 0; if (e.gest) sp *= 0.25;
           steer(e, tx, tz, sp, dt);
@@ -759,22 +762,22 @@
         if (K.atk === 'lunge') { if (e.st > 0.22) e.vel.multiplyScalar(Math.exp(-14 * dt)); if (!e.struck && d < 1.25 && Math.abs(pl.pos.y - e.pos.y) < 1.5) { e.struck = true; SC.hitPlayer(K.dmg, e.pos.x - Math.sin(e.yaw), e.pos.z - Math.cos(e.yaw), false); } if (e.st < 0.05 && !e.sw) { e.sw = true; SC.audio.sfx('whoosh', 1); } }
         else { e.vel.multiplyScalar(Math.exp(-10 * dt)); if (!e.struck && e.st >= (K.atk === 'slam' ? 0.12 : 0.05)) { e.struck = true; strike(e); } }
         if (e.st > (K.atk === 'lunge' ? 0.34 : 0.3)) {
-          if (e.kind === 'boss' && e.sub === 1) { e.sub = 2; e.state = 'windup'; e.st = K.wind * 0.45; alert(e); }
+          if (e.K.boss && e.sub === 1) { e.sub = 2; e.state = 'windup'; e.st = K.wind * 0.45; alert(e); }
           // sometimes a Hollow does not stop at one
           else if (K.double && !e.dbl && d < K.range + 1.2 && Math.random() < K.double * (SC.settings.diff === 'hard' ? 1.5 : SC.settings.diff === 'story' ? 0 : 1)) { e.dbl = true; e.state = 'windup'; e.st = K.wind * 0.42; e.struck = false; alert(e); }
           else { e.state = 'recover'; e.st = 0; e.sw = false; }
         }
         break; }
       case 'recover': e.vel.multiplyScalar(Math.exp(-10 * dt)); pose = SC.mixPose(P[K.atk](1), P.lurk(e.t), SC.smooth(SC.clamp(e.st / K.rec, 0, 1))); rate = 10; e.atkNow = null;
-        if (e.st >= K.rec * (e.kind === 'boss' && e.phase > 1 ? 0.8 : 1)) { e.release(); e.state = 'chase'; e.st = 0; e.cool = SC.rand(K.cool[0], K.cool[1]); } break;
-      case 'hurt': e.vel.multiplyScalar(Math.exp(-7 * dt)); pose = e.gut ? P.hurtGut(e.strafe) : P.hurtDir(e.hurtF || -1, e.hurtS || 0); rate = 30; if (e.st > (e.kind === 'boss' ? 0.5 : 0.4)) { e.state = 'chase'; e.st = 0; e.cool = Math.max(e.cool, 0.5); } break;
+        if (e.st >= K.rec * (e.K.boss && e.phase > 1 ? 0.8 : 1)) { e.release(); e.state = 'chase'; e.st = 0; e.cool = SC.rand(K.cool[0], K.cool[1]); } break;
+      case 'hurt': e.vel.multiplyScalar(Math.exp(-7 * dt)); pose = e.gut ? P.hurtGut(e.strafe) : P.hurtDir(e.hurtF || -1, e.hurtS || 0); rate = 30; if (e.st > (e.K.boss ? 0.5 : 0.4)) { e.state = 'chase'; e.st = 0; e.cool = Math.max(e.cool, 0.5); } break;
       case 'down': e.vel.multiplyScalar(Math.exp(-3.5 * dt)); pose = e.st < 1.0 ? (e.hurtF > 0.3 ? P.downFace() : P.down()) : P.kneel(); rate = e.st < 1 ? 18 : 10; if (e.st > 1.45) { e.state = 'chase'; e.st = 0; e.cool = SC.rand(0.4, 1.2); } break;
       case 'bound': e.vel.set(0, 0, 0); e.bound -= dt; pose = P.bound(e.t); rate = 30;
         if ((e.t * 3 | 0) !== ((e.t - dt) * 3 | 0)) FX.ring(e.pos, SC.PATHS.tether.color, 0.9, 1.3, 0.34);
         if (e.bound <= 0) { e.bound = 0; e.state = 'chase'; e.st = 0; e.model.face('neutral'); e.cool = SC.rand(0.5, 1.2); } break;
       case 'dazed': e.vel.multiplyScalar(Math.exp(-8 * dt)); pose = P.stunned(e.t); rate = 10;
         if ((e.t * 2 | 0) !== ((e.t - dt) * 2 | 0)) { _a.copy(e.head); FX.spawn({ tex: G.tex.burst, pos: _a, size: 0.5, grow: 0.9, life: 0.45, color: 0xffe14a, spin: 4 }); }
-        if (e.st > (e.kind === 'boss' ? 7 : 5)) { e.hp = e.maxHp * (e.kind === 'boss' ? 0.12 : 0.25); e.state = 'chase'; e.st = 0; e.cool = 0.8; SC.emit('undazed', e); } break;
+        if (e.st > (e.K.boss ? 7 : 5)) { e.hp = e.maxHp * (e.K.boss ? 0.12 : 0.25); e.state = 'chase'; e.st = 0; e.cool = 0.8; SC.emit('undazed', e); } break;
       case 'held': e.vel.set(0, 0, 0); pose = P.stunned(e.t); rate = 14; break;
       case 'wait': e.vel.set(0, 0, 0); pose = P.guard(e.t); rate = 8; break;
       case 'leap': bossLeap(e, dt); pose = e.pose; rate = 30; break;
@@ -802,8 +805,8 @@
     if (!pose) { const sp = Math.hypot(e.vel.x, e.vel.z);
       if (sp > 0.5) { // they keep their faces to you and their feet go where they are going: sideways round the ring, backwards out of reach
         const rel = SC.angDiff(e.yaw, Math.atan2(e.vel.x, e.vel.z)), fx = Math.cos(rel), sx = Math.sin(rel);
-        e.runPh += sp * dt * (e.kind === 'boss' ? 1.7 : 2.3); pose = e.kind === 'boss' || e.kind === 'knifer' ? P.move(e.runPh, sp / K.speed, fx, sx, e.kind === 'boss' ? 0.6 : 0.15) : P.shamble(e.runPh, sp / K.speed + 0.5, e.t, fx, sx); }
-      else pose = e.kind === 'boss' ? P.guard(e.t) : P.lurk(e.t);
+        e.runPh += sp * dt * (e.K.boss ? 1.7 : 2.3); pose = e.K.boss || e.kind === 'knifer' ? P.move(e.runPh, sp / K.speed, fx, sx, e.K.boss ? 0.6 : 0.15) : P.shamble(e.runPh, sp / K.speed + 0.5, e.t, fx, sx); }
+      else pose = e.K.boss ? P.guard(e.t) : P.lurk(e.t);
       if (e.gest && e.state === 'chase') pose = P.menace(e.kind === 'bruiser' ? 2 : e.kind === 'knifer' ? 1 : 0, e.t, e.gest.k);
       // Voss, with something to say: two fingers to the brim
       if (e.tipT > 0) { e.tipT -= dt; const h = P.hatTip(e.t); pose = Object.assign({}, pose, { clL: h.clL, shL: h.shL, elL: h.elL, haL: h.haL, gripL: h.gripL }); } }
@@ -819,7 +822,7 @@
   function bossThink(e, d, toYaw, dt, ok) {
     SC.emit('bossTick', e);
     if (!ok) return;
-    if (e.phase === 1 && e.hp < e.maxHp * 0.5) { e.phase = 2; e.state = 'summon'; e.st = 0; e.armorT = 2; _a.copy(e.head); FX.word('RISE!', _a, '#ff3b30', 2.2); SC.cam.shake(0.8); SC.audio.sfx('roar'); SC.emit('bossPhase', e); return; }
+    if (e.phase === 1 && e.hp < e.maxHp * 0.5) { e.phase = 2; e.state = 'summon'; e.st = 0; e.armorT = 2; _a.copy(e.head); FX.word(e.K.rise || 'RISE!', _a, '#ff3b30', 2.2); SC.cam.shake(0.8); SC.audio.sfx('roar'); SC.emit('bossPhase', e); return; }
     if (e.cool > 0) return;
     const r = Math.random();
     if (d > 6.5 || (r < 0.28 && d > 3)) { e.state = 'leap'; e.st = 0; e.lp = { step: 0, tx: pl.pos.x, tz: pl.pos.z }; alert(e); }
@@ -851,7 +854,7 @@
       if (!u.lamp && G.addLamp) u.lamp = G.addLamp(u.pos.x, u.pos.y + 1.4, u.pos.z, 0xffc070, 1.5, 7.5);
       if (u.lamp) { u.lamp.on = alive; u.lamp.p.set(u.pos.x + Math.sin(u.yaw) * 0.4, u.pos.y + 1.3, u.pos.z + Math.cos(u.yaw) * 0.4); }
     }
-    for (const e of E) { e.blessed = false; if (e.K.usher || e.kind === 'boss') continue;
+    for (const e of E) { e.blessed = false; if (e.K.usher || e.K.boss) continue;
       for (const u of E) if (u.K.usher && u.state !== 'dead' && !u.gone && SC.dist2(u.pos.x, u.pos.z, e.pos.x, e.pos.z) < 6 && Math.abs(u.pos.y - e.pos.y) < 2) { e.blessed = true; break; } }
     for (let i = E.length - 1; i >= 0; i--) E[i].update(dt);
     updateShots(dt);

@@ -579,8 +579,11 @@
     (G.moon || []).forEach(m => { m.visible = night; });
     (G.beams || []).forEach(m => { m.visible = night; });
     if (G.train) G.train.m.material.color.setScalar(night ? 1 : 0.5);
-    if (rain) rain.m.material.opacity = night ? 0.3 : 0.16;
+    if (rain) { rain.m.material.opacity = night ? 0.3 : 0.16; rain.m.visible = id !== 'sunday'; }
     G.post.sat = night ? 0.2 : 0.3;
+    /* Sunday night: the rain has stopped and the canal breathes a mist; no thunder, the lamps haloed */
+    if (id === 'sunday') { G.tod = { id: 'sunday', bg: [0.035, 0.042, 0.052], amb: 1.1, bolts: false }; s.background.setRGB(0.035, 0.042, 0.052); s.fog.color.set(0x161b22); s.fog.density = 0.021; G.amb.intensity = Math.PI * 1.1; G.post.bloom = 1.05; }
+    else G.post.bloom = 0.85;
   };
   G.lightning = function () { G.boltT = 0.55; SC.after ? SC.after(0.5, () => SC.audio.sfx('thunder')) : SC.audio.sfx('thunder'); };
   function updateBolt(rdt) {

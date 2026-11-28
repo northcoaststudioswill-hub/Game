@@ -1,5 +1,48 @@
 # Second Chance: changelog
 
+## v0.12.0 (Nov 28 2026): Part Two, Sunday, and the end of The Long Night
+
+Part Two is finished: Saturday now goes on into Sunday, and Sunday ends the part.
+
+**The tie-ins**
+- The end of Part One's ON TO PART TWO now goes straight into a new Part Two game (after the difficulty card),
+  instead of stopping at Part Two's title, unless there is already a Part Two game on this device to go back to.
+- Saturday's end card has ON TO SUNDAY. Or keep walking and finish what is left; Nell, at the stall, will start
+  Sunday when you are ready. What is not done on Saturday stays undone.
+- Saturday carries into Sunday: Tommy's tip about the bridge man is proof enough for Pruitt; if Tommy went home he
+  is not in the line at the lock (and the Almoner reads his name to nobody); Rosa, given her husband's hat back,
+  comes to the lock and finds him afterwards; the list from the crypt is what moves Hask. Part One's last page
+  ("I'm counting on it") is answered by Josie in the diner. How you left things with Nell in Part One changes her
+  last words.
+
+**Sunday**
+- 9:10 PM. The rain has stopped; a mist has come up off the canal instead (a new time of day: dry, misty, no
+  thunder). The chapel is dark. Mercy has moved her congregation down to the water.
+- A new area: **the Owl Diner** on the south bank. A counter with seven stools, three booths, a jukebox, Dot
+  behind the counter. Walt Hask the lock-keeper at the counter; Len Pruitt, who works the lift bridge, in a booth.
+- Three jobs, in any order:
+  - **The lock.** Show Hask the list (his son is on it), take the paddle key from behind the lockhouse door, and
+    wind the paddles at Lock 4. The pound runs out and the barge SHEPHERD settles in the mud, and stays there.
+  - **The bridge.** Find proof of Pruitt's arrangement (the envelopes in the bridge cabin, or Tommy's word) and
+    tell him the bridge stays down.
+  - **Josie.** After the first job, a note signed J.: the back booth. The book is not a list but a deed: whoever
+    holds it holds the sixty. Burn it, and they belong to nobody.
+- **The loading at Lock 4, 10:50.** The sixty in a line to the plank, the Almoner reading their names. Dez stops
+  him at "Calloway, J." He runs with the book: catch him, or Josie trips him at the lockhouse corner. Then
+  Mercy's men out of the mist, one wave fewer for each of the lock and the bridge you dealt with.
+- **Mother Mercy**, a boss of her own, with her own adds ("UP, MY LAMBS"). Then Mr. Tally and two men in grey
+  come for her, and for the book. Give it to him (the account stays in good standing) or burn it (in arrears).
+- Afterwards: the hold opened, Nell and the Kestrel couriers walking the sixty home, Rosa and Abe, Hask and his
+  boy, and Josie and Dez on the lock gate. END OF PART TWO, with what you chose and how.
+
+**Under the hood**
+- Bosses are a kind of enemy now (`boss: true` in `SC.KINDS`), not Deacon Voss by name, so Mercy fights with the
+  same rules (armour, the finisher, a second phase with adds). The Almoner is a runner like Part One's lookout.
+- Canal Street's pound and barge are built to move (`W.AREAS.canal.drain(k)`).
+- New people: Pruitt, Dot, Davey Hask, Abe Feld, and Tally's grey adjusters.
+- The test bot plays Sunday too: `P2=1` is now Saturday and Sunday; `SUN=1` is Sunday alone, from the end of a
+  Saturday without Tommy (so Pruitt needs the cabin), and `BURN=1` burns the book.
+
 ## v0.11.0 (Nov 28 2026): Part Two, The Long Night (first pass: Saturday)
 
 Part Two is a different kind of game from Part One: fewer fights, more of the city. It is played in areas, each one

@@ -3,6 +3,9 @@
    Played in areas, one at a time: a dawn on the Meridian roof, Canal Street, the market under the arches with Bell Lane
    behind it, and the Long Night Chapel with its crypt. Fewer fights than Part One and more of the city: a delivery, a
    door that wants a word, a boy to follow without being seen, people with something to ask, and one fight at the end.
+   Sunday follows on the same streets, with the rain stopped and a mist on the water, and an extra room: the Owl Diner.
+   Three jobs, any order (the lock, the bridge, a note signed J.), then the loading at Lock 4, the Almoner with the
+   book, Mother Mercy, and Mr. Tally come to collect.
    It runs instead of story.js when the game boots into Part Two (main.js), and offers the same few calls to the rest. */
 (function () {
   const G = SC.gfx, W = SC.world, U = SC.ui, P = SC.pose, pl = SC.player, cam = SC.cam, FX = G.fx, PI = Math.PI;
@@ -30,7 +33,9 @@
     usher: { name: 'USHER', kind: 'usher', bg: 0x2a2a30, cls: 'dark' }, cole: { name: 'BROTHER COLE', kind: 'cole', bg: 0x2a2a30, cls: 'dark' },
     almoner: { name: 'THE ALMONER', kind: 'almoner', bg: 0x15151f, cls: 'dark' }, tommy: { name: 'TOMMY ROURKE', kind: 'tommy', bg: 0x4a4638, cls: '' },
     rosa: { name: 'ROSA FELD', kind: 'rosa', bg: 0x3a3048, cls: '' }, ida: { name: 'IDA KRUPA', kind: 'ida', bg: 0x4a3a2a, cls: '' },
-    joe: { name: 'JOE', kind: 'vendor', bg: 0x3a2a1c, cls: '' }
+    joe: { name: 'JOE', kind: 'vendor', bg: 0x3a2a1c, cls: '' },
+    hask: { name: 'WALT HASK', kind: 'hask', bg: 0x3c4a3a, cls: '' }, pruitt: { name: 'LEN PRUITT', kind: 'pruitt', bg: 0x2f3a4a, cls: '' },
+    dot: { name: 'DOT', kind: 'dot', bg: 0x4a5656, cls: '' }, abe: { name: 'ABE FELD', kind: 'abe', bg: 0x4a4440, cls: '' }, davey: { name: 'DAVEY HASK', kind: 'davey', bg: 0x4a4638, cls: '' }
   });
 
   /* ---------- the notebook: jobs, and the things Dez knows ---------- */
@@ -44,20 +49,32 @@
     { id: 'order', title: 'THE SHIPPING ORDER', text: 'Sixty, perishable. Barge SHEPHERD from Lock 4, Sunday at 11. The lift bridge up at 11:20, "by arrangement."' },
     { id: 'list', title: 'THE LIST', text: 'Sixty names, typed. Abraham Feld. Thomas Rourke. And the last one written in by hand: J. Calloway.' },
     { id: 'rosa', title: 'ROSA\'S ABE', text: 'Abe Feld went in for soup two weeks ago and came out not knowing his wife.' },
-    { id: 'bridge', title: 'THE BRIDGE MAN', text: 'The man who works the lift bridge gets an envelope every night instead of soup.' }
+    { id: 'bridge', title: 'THE BRIDGE MAN', text: 'The man who works the lift bridge gets an envelope every night instead of soup.' },
+    // Sunday
+    { id: 'davey', title: 'D. HASK', text: 'Twenty-second on the list, typed: DAVID HASK. The lock-keeper\'s boy.' },
+    { id: 'envelopes', title: 'THE ENVELOPES', text: 'In the bridge cabin, a drawer of brown envelopes from Long Night Holdings. On the top one, in pencil: 11:20. WITH THANKS.' },
+    { id: 'deed', title: 'THE BOOK IS A DEED', text: 'Josie: everyone who signs Mercy\'s book at the door signs themselves over. Whoever holds it holds them. Burn it, and they belong to nobody.' },
+    { id: 'loading', title: 'THE LOADING', text: 'Ten-fifty, Lock 4. The Almoner reads the names and carries the book. Josie will be in the line.' }
   ];
+  const SAT_CLUES = 10;
   S.CLUES = CLUES.length;
   function know(id) { if (F['c_' + id]) return; F['c_' + id] = 1; pl.echoes = CLUES.filter(c => F['c_' + c.id]).length; SC.audio.sfx('clue');
     if (F.notebook) U.toast('IN THE NOTEBOOK: *' + CLUES.find(c => c.id === id).title + '*', 2.6); save(); }
   const JOBS = [
-    { id: 'hand', main: true, title: 'BY HAND', who: 'A parcel booked by "J."', start: () => true, steps: [
+    { id: 'book', main: true, title: 'MERCY\'S BOOK', who: 'Mr. Tally wants it by midnight', start: () => F.sunday, steps: [
+      ['josie_note', 'Keep the Shepherd in the cut: the lock, or the bridge.'], ['josie_done', 'A note signed J.: the Owl Diner, the back booth.'], ['book', 'Lock 4, ten-fifty: the loading. Take the book.'],
+      ['e_lock', 'Hold the bank.'], ['mercy', 'Mother Mercy.'], ['ending', 'Decide what the book is for.']] },
+    { id: 'lock', title: 'THE LOCK', who: 'Walt Hask, at the Owl Diner', start: () => F.sunday, steps: [['hask_met', 'Find Hask. He hasn\'t left the Owl Diner since six.'], ['hask_ok', 'Give him a reason.'],
+      ['key', 'The paddle key, on the hook behind the lockhouse door.'], ['hask_done', 'Wind the paddles at Lock 4 and run the pound down.']] },
+    { id: 'bridge', title: 'THE BRIDGE', who: 'The man who works the lift bridge', start: () => F.sunday, steps: [['pruitt_met', 'Find the bridge man. He eats at the Owl Diner.'], ['proof', 'Find proof of the arrangement.'], ['pruitt_done', 'Tell him the bridge stays down.']] },
+    { id: 'hand', main: true, title: 'BY HAND', who: 'A parcel booked by "J."', start: () => !F.sunday, steps: [
       ['met_nell', 'Collect the parcel from Nell, at the coffee stall under the el.'], ['knocked', 'Find the way in: the vestry door, round the side in Bell Lane.'],
       ['word', 'Learn the word that opens it.'], ['inside', 'Say it to Brother Cole.'], ['opened', 'Deliver the parcel.'],
       ['counted', 'The crypt: count them.'], ['list', 'Find out who the sixty are.'], ['e_crypt', 'Get out of the crypt.'], ['debrief', 'Tell Nell.']] },
-    { id: 'hat', title: 'ABE\'S HAT', who: 'Rosa Feld, in the soup line', start: () => F.rosa_met, steps: [['hat', 'Find Abe\'s grey homburg inside the chapel.'], ['rosa_done', 'Bring it back to Rosa.']] },
-    { id: 'tommy', title: 'THE ROURKE BOY', who: 'Mags\'s nephew, at the bakery', start: () => F.list, steps: [['tommy_done', 'Talk Tommy into going home. He\'ll want proof.']] },
+    { id: 'hat', title: 'ABE\'S HAT', who: 'Rosa Feld, in the soup line', start: () => F.rosa_met && (!F.sunday || F.rosa_done), steps: [['hat', 'Find Abe\'s grey homburg inside the chapel.'], ['rosa_done', 'Bring it back to Rosa.']] },
+    { id: 'tommy', title: 'THE ROURKE BOY', who: 'Mags\'s nephew, at the bakery', start: () => F.list && (!F.sunday || F.tommy_done), steps: [['tommy_done', 'Talk Tommy into going home. He\'ll want proof.']] },
     { id: 'iou', title: 'TALLY\'S IOUS', who: 'The dead leave them lying around', start: () => F.met_nell, steps: [['iou_all', () => 'Find them: ' + S.IOUS.filter((q, j) => F['iou_' + j]).length + ' of ' + S.IOUS.length + '.']] },
-    { id: 'sunday', title: 'SUNDAY', who: 'Next', later: true, start: () => F.debrief, steps: [['x_hask', 'The lock-keeper, Hask. Nell owes him a visit.'], ['x_bridge', 'The man on the lift bridge.'], ['x_book', 'Mercy\'s book.']] }
+    { id: 'sunday', title: 'SUNDAY', who: 'Next', later: true, start: () => F.debrief && !F.sunday, steps: [['x_hask', 'The lock-keeper, Hask. Nell owes him a visit.'], ['x_bridge', 'The man on the lift bridge.'], ['x_book', 'Mercy\'s book.']] }
   ];
   S.boardReady = () => !!F.notebook;
   S.openBoard = function (tab, back) {
@@ -77,19 +94,20 @@
 
   /* ---------- the map: the areas, how they join, where you are ---------- */
   const MAPA = { block: [780, 70, 250, 110, 'THE MERIDIAN', 'ACROSS THE RIVER'], canal: [330, 300, 700, 170, 'CANAL STREET', ''], market: [80, 300, 210, 120, 'UNDER THE ARCHES', ''],
-    lane: [80, 90, 210, 120, 'BELL LANE', ''], chapel: [360, 60, 300, 150, 'THE CHAPEL', 'VESTRY · CRYPT'] };
+    lane: [80, 90, 210, 120, 'BELL LANE', ''], chapel: [360, 60, 300, 150, 'THE CHAPEL', 'VESTRY · CRYPT'], diner: [350, 488, 170, 58, 'OWL DINER', ''] };
   S.openMap = function (back) {
     const here = W.areaId === 'market' && pl.pos.z < -58.4 ? 'lane' : W.areaId, gA = S.goalArea;
     U.openMenu('<div class="card amap"><h2>CANAL STREET AND ROUND ABOUT</h2><canvas id="amapCv" width="1100" height="560"></canvas><p class="sub">IOUS FOUND ' + S.IOUS.filter((q, j) => F['iou_' + j]).length + ' OF ' + S.IOUS.length + '. THE DIAMOND IS WHERE YOU\'RE GOING.</p><div class="mbtn y s" data-go="x">BACK</div></div>', { x: () => { U.closeMenu(); back(); } });
     U.freeze = true;
     const c = document.getElementById('amapCv'), g = c.getContext('2d');
     g.fillStyle = '#e4ddca'; g.fillRect(0, 0, c.width, c.height);
-    g.strokeStyle = '#15161a'; g.lineWidth = 5; [[290, 360, 330, 360], [185, 300, 185, 210], [290, 150, 360, 150]].forEach(l => { g.beginPath(); g.moveTo(l[0], l[1]); g.lineTo(l[2], l[3]); g.stroke(); });
+    g.strokeStyle = '#15161a'; g.lineWidth = 5; [[290, 360, 330, 360], [185, 300, 185, 210], [290, 150, 360, 150]].concat(F.sunday ? [[435, 470, 435, 488]] : []).forEach(l => { g.beginPath(); g.moveTo(l[0], l[1]); g.lineTo(l[2], l[3]); g.stroke(); });
     g.textAlign = 'center';
-    Object.keys(MAPA).forEach(k => { const r = MAPA[k], seen = F['v_' + k] || (k === 'lane' && F.v_market) || k === here;
+    Object.keys(MAPA).forEach(k => { if (k === 'diner' && !F.sunday) return; const r = MAPA[k], seen = F['v_' + k] || (k === 'lane' && F.v_market) || k === here;
       g.fillStyle = k === here ? '#2c2a26' : seen ? '#56524a' : '#9a958a'; g.fillRect(r[0], r[1], r[2], r[3]); g.strokeStyle = '#15161a'; g.lineWidth = 3; g.strokeRect(r[0], r[1], r[2], r[3]);
       if (k === 'canal') { g.fillStyle = '#3e4a56'; g.fillRect(r[0] + 3, r[1] + 92, r[2] - 6, 26); g.fillStyle = '#9aa8b6'; g.font = '600 13px sans-serif'; g.fillText('THE CANAL · LOCK 4 · LIFT BRIDGE', r[0] + r[2] / 2, r[1] + 110); }
       g.fillStyle = '#efe9da'; g.font = '700 ' + Math.min(24, Math.floor(r[2] / r[4].length * 1.6)) + 'px Georgia, serif'; g.fillText(seen ? r[4] : '?', r[0] + r[2] / 2, r[1] + (k === 'canal' ? 60 : r[3] / 2 + (r[5] ? -4 : 8)));
+      if (k === 'canal' && F.sunday) { g.font = '600 13px sans-serif'; g.fillText(F.hask_done ? 'THE POUND RUN DOWN' : 'LOCK 4 →', r[0] + r[2] * 0.82, r[1] + 82); }
       if (r[5] && seen) { g.font = '600 14px sans-serif'; g.fillText(r[5], r[0] + r[2] / 2, r[1] + r[3] / 2 + 20); }
       const ious = S.IOUS.filter(q => (q[0] === k || (k === 'lane' && q[0] === 'market' && q[3] < -58.4)) && !(k === 'market' && q[3] < -58.4)), got = ious.filter(q => F['iou_' + S.IOUS.indexOf(q)]).length;
       if (ious.length && seen) { g.font = '600 13px sans-serif'; g.fillText('IOUS ' + got + '/' + ious.length, r[0] + r[2] / 2, r[1] + r[3] - 10); }
@@ -99,7 +117,8 @@
   };
 
   /* ---------- objectives: what next, and where (in this area, or the way out toward it) ---------- */
-  const WAYOUT = { canal: { market: [-17, 0, -18.4], chapel: [-17, 0, -18.4] }, market: { canal: [0, 0, 1.6], chapel: [7.6, 0, -65] }, chapel: { market: [19.2, 6, -3], canal: [19.2, 6, -3] }, block: {} };
+  const WAYOUT = { canal: { market: [-17, 0, -18.4], chapel: [-17, 0, -18.4], diner: [-32, 0, 15.9] }, market: { canal: [0, 0, 1.6], chapel: [7.6, 0, -65], diner: [0, 0, 1.6] },
+    chapel: { market: [19.2, 6, -3], canal: [19.2, 6, -3], diner: [19.2, 6, -3] }, diner: { canal: [0, 0, -4.7], market: [0, 0, -4.7], chapel: [0, 0, -4.7] }, block: {} };
   function aim(area, x, y, z) {
     S.goalArea = area === 'market' && z < -58.4 ? 'lane' : area;
     if (area === W.areaId) return { x, y, z };
@@ -109,7 +128,8 @@
     let t = '', g = null; S.goalArea = null;
     if (S.scene) { U.objective(''); S.goal = null; return; }
     if (S.dawn) { t = 'DAWN. THE LEDGER WAS DUE.'; g = { x: 29.6, y: 11, z: -31 }; }
-    else if (S.enc) t = S.enc.id === 'crypt' ? 'PUT THE LANTERN MEN DOWN FIRST' : 'PUT THEM DOWN';
+    else if (S.enc) t = S.enc.id === 'crypt' ? 'PUT THE LANTERN MEN DOWN FIRST' : S.enc.id === 'mercy' ? 'MOTHER MERCY' : S.enc.id === 'lock' ? 'HOLD THE BANK. THE LANTERN MEN FIRST.' : 'PUT THEM DOWN';
+    else if (F.sunday) { const o = sundayGoal(); t = o[0]; g = o[1]; }
     else if (S.tail && S.tail.on) { t = 'FOLLOW TOMMY. DON\'T LET HIM SEE YOU.'; g = tommy ? { x: tommy.x, y: 0, z: tommy.z } : null; }
     else if (!F.met_nell) { t = 'NELL\'S AT THE COFFEE STALL UNDER THE EL'; g = aim('canal', -15.6, 0, 7.6); }
     else if (!F.knocked && !F.word) { if (!F.front) { t = 'THE PARCEL GOES TO THE CHAPEL. TRY THE FRONT DOOR.'; g = aim('canal', -1.2, 0.33, -14.6); } else { t = 'ROUND THE SIDE: THROUGH THE ARCHES TO BELL LANE'; g = aim('market', 7.6, 0, -65); } }
@@ -212,9 +232,9 @@
   function startEnc(id) { const e = ENC[id]; S.enc = e; e.wave = -1; e.wait = 0.2; objective(); }
   function spawnWave(e) {
     e.wave++; const made = e.waves[e.wave].map(s => SC.spawnEnemy(s[0], s[1], e.floor, s[2], e));
-    if (e.wave > 0) { U.toast('MORE OF THEM, FROM THE BACK.', 1.8); SC.audio.sfx('alert'); }
+    if (e.wave > 0) { U.toast(e.id === 'lock' ? 'MORE OF THEM, OUT OF THE MIST.' : 'MORE OF THEM, FROM THE BACK.', 1.8); SC.audio.sfx('alert'); }
     const u = made.find(m => m.kind === 'usher');
-    if (u) after(1.0, () => { if (!u.gone && u.state !== 'dead') U.barks([{ text: e.wave ? 'MOTHER COUNTS EVERY ONE OF US, COURIER.' : 'THE BOOK SAYS SIXTY. NOT SIXTY-ONE.', who: u, dur: 2.4 }]); });
+    if (u) after(1.0, () => { if (!u.gone && u.state !== 'dead') U.barks([{ text: e.id === 'lock' ? (e.wave ? 'MOTHER IS COMING DOWN, COURIER. SHE WILL WANT HER BOOK.' : 'THE BOOK, COURIER. EVERY NAME IN IT IS HERS.') : e.wave ? 'MOTHER COUNTS EVERY ONE OF US, COURIER.' : 'THE BOOK SAYS SIXTY. NOT SIXTY-ONE.', who: u, dur: 2.4 }]); });
     if (!F.tip_usher && u) { F.tip_usher = 1; after(2.6, () => U.toast('THE LANTERN MEN KEEP THE OTHERS STANDING. *PUT THE LANTERNS OUT FIRST.*', 4.5)); }
   }
   function updateEnc(dt) {
@@ -225,7 +245,9 @@
     S.enc = null; SC.slowmo(0.3, 0.5); encDone(e.id);
   }
   function encDone(id) {
+    if (id === 'mercy') return;      // her fight ends with the finisher, not with an empty street
     flag('e_' + id);
+    if (id === 'lock') after(1.4, () => { if (!F.mercy) mercyCalls(); });
     if (id === 'crypt') after(1.2, () => { U.say([{ who: 'cap', text: 'Then it was quiet again, the way a cellar is quiet. Upstairs, somebody was running.' },
       { who: 'hero', face: 'angry', text: 'Time I wasn\'t here. The coal chute goes up to Bell Lane.' }], () => objective()); });
   }
@@ -297,7 +319,7 @@
     IOUS.forEach((q, j) => { if (q[0] !== id) return; W.addCollectible({ id: 'iou' + j, kind: 'iou', x: q[1], y: q[2], z: q[3], avail: () => !F['iou_' + j], take() {
       F['iou_' + j] = 1; pl.scrip += 15; const n = IOUS.filter((r, k) => F['iou_' + k]).length; if (n === IOUS.length) F.iou_all = 1; save();
       U.toast("TALLY'S IOU " + n + '/' + IOUS.length + '. *+15 SCRIP*', 3); } }); });
-    if (id === 'canal') popCanal(); else if (id === 'market') popMarket(); else if (id === 'chapel') popChapel();
+    if (id === 'canal') { if (F.sunday) popCanalSunday(); else popCanal(); } else if (id === 'market') popMarket(); else if (id === 'chapel') popChapel(); else if (id === 'diner') popDiner();
   }
   let nell = null, rosa = null, pike = null;
   function popCanal() {
@@ -327,13 +349,13 @@
     person('civ3', -3.2, 0, -44.8, -PI / 2, t => P.talk(t));
     person('civ4', 2.8, 0, -17.6, PI / 2, t => P.study(t));
     person('ida', 6.0, 0, -33.2, -PI / 2, t => P.barkeep(t));
-    tommySetup();
+    if (!F.sunday) tommySetup(); else tommy = S.tommyNPC = null;
     W.addInteract({ id: 'ida', x: 3.7, y: 0, z: -33.2, r: 2.0, label: 'TALK', marker: !F.word && F.knocked ? 'clue' : null, mh: 2.2, act: talkIda });
     W.addInteract({ id: 'cole', x: 8.6, y: 0, z: -65, r: 2.0, label: 'KNOCK', marker: !F.inside ? 'act' : null, mh: 2.6, when: () => !(S.tail && S.tail.on), act: knockCole });
     W.addInteract({ id: 'bread', x: -3.9, y: 0, z: -9.6, r: 1.6, label: 'LOOK', when: () => !tommy || !tommy.on || F.tommy_done, act: () => U.say([{ who: 'joe', text: 'Bread\'s for the chapel tonight, friend. All of it. They pay in advance.' }, { who: 'hero', text: 'Nobody pays in advance.' }, { who: 'joe', text: 'These people do.' }]) });
   }
   function popChapel() {
-    const singing = !F.e_crypt;
+    const singing = !F.e_crypt && !F.sunday;
     if (singing) {
       const seats = [[-7.4, -6.6], [-5.6, -6.6], [-2.6, -6.6], [2.6, -9.2], [4.8, -9.2], [7.2, -9.2], [-6.6, -9.2], [-3.4, -11.8], [1.8, -11.8], [6.2, -6.6], [-1.2, -9.2], [3.4, -4.0], [-4.4, -4.0]];
       seats.forEach((s, i) => person('civ' + (i % 6), s[0], 6, s[1] + 0.55, PI, t => { const o = P.seated(t + i); o.head = [0.1 + Math.sin(t * 0.7 + i) * 0.04, 0, 0]; return o; }, { look: false, solid: false, face: 'shut' }));
@@ -373,6 +395,8 @@
     });
   }
   function nellIdle() {
+    if (F.debrief && !F.sunday) { U.say([{ who: 'nell', text: 'Ready for Sunday? Whatever you\'ve left undone tonight stays undone.', choices: [
+      { label: '"Let\'s do Sunday."', fn: () => { S.toSunday = true; }, lines: [{ who: 'nell', text: 'Get some sleep, then. Or whatever it is you do now.' }] }, { label: '"Not yet."', lines: [{ who: 'nell', text: 'I\'ll be here. I\'m always here.' }] }] }], () => { if (S.toSunday) { S.toSunday = false; sunday(); } }); return; }
     U.say([{ who: 'nell', text: F.debrief ? SC.pick(['Sunday, Dez. Get some sleep. Or whatever it is you do now.', 'I\'ll find Hask. You find a way to stop being in the papers.']) :
       F.word ? 'You\'ve got the word? Then stop drinking my coffee and go use it.' : F.knocked ? 'A word? Ask in the market. Everything under those arches is for sale, including the truth if you catch it on a good day.' :
         SC.pick(['Front door\'s for the hungry, Dez. Deliveries go round the side. They always do.', 'Go on. I\'m timing you.']) }]);
@@ -390,6 +414,7 @@
   }
   /* ---------- the vestry door ---------- */
   function knockCole() {
+    if (F.sunday) { U.say([{ who: 'cap', text: 'Nobody answered. The bell rang on in an empty house. Everybody who belonged to it had gone down to the water.' }]); return; }
     if (F.e_crypt) { U.say([{ who: 'cap', text: 'The vestry door was off the latch. Whoever left last had left in a hurry.' }], () => S.go('chapel', 'vestry')); return; }
     if (F.inside) { U.say([{ who: 'cole', text: 'Back again? Go in, then. Quietly.' }], () => S.go('chapel', 'vestry')); return; }
     pl.control = false; SC.audio.sfx('door');
@@ -407,6 +432,7 @@
   }
   /* ---------- Ida, who sells everything ---------- */
   function talkIda() {
+    if (F.sunday) { U.say([{ who: 'ida', text: F.ending ? 'I heard. Half the street heard. Somebody sold me a burnt hymn book for a nickel an hour ago.' : 'Sunday, love. I\'m only open for people who are leaving. Are you leaving?' }]); return; }
     pl.control = false;
     const menu = () => ({ who: 'ida', text: F.word ? 'Anything else, love? I close when the hymn does.' : 'So. What\'ll it be?', choices: [
       { label: 'Pay her 40 scrip for the word.', when: () => !F.word && pl.scrip >= 40, fn: () => { pl.scrip -= 40; F.paid = 1; }, lines: () => [{ who: 'ida', face: 'smirk', text: '"One more for the long night." Don\'t tell them where you heard it. I sell to them too.' }, { who: 'hero', text: 'Everybody does.' }] },
@@ -600,16 +626,365 @@
     const st = pl.stats, side = [F.rosa_done, F.tommy_done].filter(Boolean).length, ious = IOUS.filter((q, j) => F['iou_' + j]).length;
     U.openMenu('<div class="card"><div class="tag">PART TWO &middot; THE LONG NIGHT</div><h2 style="margin-top:8px">END OF SATURDAY</h2><p>Sixty crates in a crypt. Sixty-one names on a list. Sunday is next.</p>' +
       '<table><tr><td>TIME</td><td>' + Math.floor(S.time / 60) + ' min ' + ('0' + Math.floor(S.time % 60)).slice(-2) + ' s</td></tr><tr><td>PATH</td><td>' + SC.PATHS[pl.path].name + '</td></tr>' +
-      '<tr><td>THE WORD</td><td>' + (F.paid ? 'Bought from Ida' : 'Overheard from Tommy') + '</td></tr><tr><td>WHAT YOU KNOW</td><td>' + pl.echoes + ' of ' + CLUES.length + '</td></tr>' +
+      '<tr><td>THE WORD</td><td>' + (F.paid ? 'Bought from Ida' : 'Overheard from Tommy') + '</td></tr><tr><td>WHAT YOU KNOW</td><td>' + pl.echoes + ' of ' + SAT_CLUES + '</td></tr>' +
       '<tr><td>SIDE JOBS</td><td>' + side + ' of 2</td></tr><tr><td>IOUS</td><td>' + ious + ' of ' + IOUS.length + '</td></tr><tr><td>HOLLOWS PUT DOWN</td><td>' + st.kills + '</td></tr><tr><td>CHALLENGE</td><td>' + SC.diff().name + '</td></tr></table>' +
-      '<p class="sub">Sunday, the lock and the bridge, is the next part to be built. You can keep walking Canal Street to finish what\'s left.</p>' +
+      '<p class="sub">Sunday: the lock, the bridge, and Mercy\'s book. Or keep walking Canal Street tonight and finish what\'s left; Nell will start Sunday when you\'re ready.</p>' +
+      '<div class="row"><div class="mbtn y" data-go="n">ON TO SUNDAY</div><div class="mbtn s" data-go="k">KEEP WALKING</div><div class="mbtn s" data-go="t">TITLE</div></div></div>',
+      { n: () => { U.closeMenu(); sunday(); }, k: () => { U.closeMenu(); pl.control = true; objective(); }, t: () => { U.closeMenu(); S.title(); } });
+    U.freeze = true;
+  }
+
+  /* ======================================= SUNDAY ======================================= */
+  const here = fn => W.capture(fn);   // people added outside an area's populate still belong to the area
+  const finaleReady = () => F.josie_done && (F.hask_done || F.pruitt_done);
+  /* Saturday into Sunday: a page, the rain stopped, Nell on the radio with two names */
+  function sunday() {
+    if (F.sunday || S.moving) return;
+    scene(true); fade(true); SC.clearEnemies(); S.enc = null; if (S.tail) S.tail.on = false;
+    run([0.6, n => { F.sunday = 1; if (F.c_bridge) F.proof = 1; G.setTime('sunday'); S.cp = { area: 'canal', at: 'cross' }; enter('canal', 'start'); scene(true); pl.model.setSatchel(false); n(); }, 0.4,
+      n => { const a = shot(13.6, 2.4, 9.8, 26.5, 0.6, -1.5, 46, 768, 520), b = shot(-6.4, 1.6, -6.4, 0.5, 5.6, -16.2, 40, 768, 520); fade(false);
+        U.page({ cols: '1.35fr 1fr', rows: '1fr', panels: [
+          { img: a, area: '1 / 1 / 2 / 2', cap: 'SUNDAY. 9:10 PM. CANAL STREET.', cap2: 'The rain had stopped. The canal made its own weather instead, a mist that came up off the water and stood around the lamps like it was waiting to be asked in.' },
+          { img: b, area: '1 / 2 / 2 / 3', cap: 'The chapel was dark. No line, no hymn.', cap2: 'Mother Mercy had moved her congregation down to the water. Lock 4, ten-fifty. Sixty-one names.', cap2Cls: 'w' }] }, n); },
+      n => { scene(false); U.chapter(2, 'THE LOCK'); save(); after(2.6, () => U.radio([
+        { who: 'nell', text: 'Two things. Walt Hask is in the Owl Diner on the south bank, and he hasn\'t been off his stool since six.' },
+        { who: 'nell', text: 'And the man who works the lift bridge eats there too. Pruitt. He tips in nickels.' },
+        { who: 'hero', text: 'The lock and the bridge. Either one keeps that barge in the cut.' },
+        { who: 'nell', face: 'smirk', text: 'Both would be better. I\'m at the stall. I\'ll keep the coffee bad.' }].concat(F.c_bridge ? [{ who: 'hero', text: 'And Tommy Rourke already told me what Pruitt gets instead of soup.' }] : []))); n(); }]);
+  }
+  S.sunday = sunday;
+  function sundayGoal() {
+    if (S.chase) return ['CATCH THE ALMONER. HE HAS THE BOOK.', S.chase.gone ? null : { x: S.chase.pos.x, y: 0, z: S.chase.pos.z }];
+    if (F.ending) return [F.nell_end ? 'SUNDAY\'S DONE. CANAL STREET IS YOURS.' : 'SUNDAY\'S DONE. NELL\'S AT THE STALL.', F.nell_end ? null : aim('canal', -15.6, 0, 7.6)];
+    if (finaleReady()) return [F.book ? 'LOCK 4. FINISH IT.' : 'LOCK 4. TEN-FIFTY. THE LOADING.', aim('canal', 9.6, 0, -8.6)];
+    if (F.josie_note && !F.josie_done) return ['THE OWL DINER. THE BACK BOOTH.', aim('diner', 4.3, 0, 2.8)];
+    const hask = () => !F.hask_ok ? ['HASK. THE OWL DINER, AT THE COUNTER.', aim('diner', -4.0, 0, -0.6)] : !F.key ? ['THE PADDLE KEY: BEHIND THE LOCKHOUSE DOOR', aim('canal', 35, 0, -15.2)] : ['LOCK 4: WIND THE PADDLES', aim('canal', 26.5, 0, 6.4)];
+    const bridge = () => !F.pruitt_met ? ['THE BRIDGE MAN EATS AT THE OWL DINER', aim('diner', 4.1, 0, -0.2)] : !F.proof ? ['PROOF OF THE ARRANGEMENT: THE BRIDGE CABIN', aim('canal', -20.1, 0, 6.1)] : ['BACK TO PRUITT, WITH THE PROOF', aim('diner', 4.1, 0, -0.2)];
+    if (F.hask_done) return bridge(); if (F.pruitt_done) return hask();
+    return F.pruitt_met && !F.hask_ok ? bridge() : hask();
+  }
+  function jobDone() {
+    if (!F.josie_note) after(4, () => { if (F.josie_note) return; F.josie_note = 1; save(); objective(); U.radio([
+      { who: 'nell', text: 'Dez. A kid just left something at the stall for you. An envelope, one letter on the front.' }, { who: 'hero', text: 'J.' },
+      { who: 'nell', text: 'Inside it says OWL DINER. BACK BOOTH. NOW. Underlined twice.' }, { who: 'hero', face: 'hurt', text: 'She always did underline things twice.' }]);
+      // already in the diner: she comes in while you're on the radio
+      if (W.areaId === 'diner') after(7, () => { if (W.areaId !== 'diner' || F.josie_done) return; here(seatJosie); SC.audio.sfx('door'); U.toast('THE DOOR WENT. *SOMEBODY IN THE BACK BOOTH.*', 3.5); }); });
+    else if (F.hask_done && F.pruitt_done) after(2, () => U.toast('THE LOCK AND THE BRIDGE. *THE SHEPHERD ISN\'T GOING ANYWHERE.*', 3.5));
+    objective();
+  }
+
+  /* ---------- Canal Street on Sunday ---------- */
+  let line = [], josieP = null, almonerP = null, haskP = null, pruittP = null;
+  function popCanalSunday() {
+    line = []; josieP = null; almonerP = null;
+    mark('cross', -9.2, 0, 9.4);
+    if (F.hask_done) W.area.drain(1);
+    nell = person('nell', -15.4, 0, 7.7, 0.63, t => P.idle(t));
+    person('vendor', -17, 0, 10.0, PI, t => P.barkeep(t));
+    W.addInteract({ id: 'nell', x: -15.1, y: 0, z: 8.4, r: 2.0, label: 'TALK', marker: F.ending && !F.nell_end ? 'clue' : null, mh: 2.2, act: nellSunday });
+    if (!F.ending) { pike = person('usher', -1.3, 0.33, -15.25, 0, t => P.idle(t));
+      W.addInteract({ id: 'pike', x: -1.3, y: 0.33, z: -14.2, r: 2.0, label: 'TALK', act: () => U.say([{ who: 'usher', text: F.book ? 'You. You took Mother\'s book.' : F.josie_done ? 'Ten-fifty, brother. Mother says everybody is welcome to watch.' : 'Closed, brother. Mother has taken the family down to the water.' }]) }); }
+    W.addInteract({ id: 'key', x: 35, y: 0, z: -15.2, r: 1.8, label: 'THE KEY', marker: 'act', mh: 2.6, when: () => F.hask_ok && !F.key, act: takeKey });
+    W.addInteract({ id: 'lock', x: 35, y: 0, z: -15.2, r: 1.8, label: 'KNOCK', when: () => !(F.hask_ok && !F.key), act: () => U.say([{ who: 'cap', text: F.key ? 'Hask\'s door. I had his key. He had his pie.' : 'Nobody came. The card still said BACK SUNDAY. It was Sunday; Hask had a looser idea of it than the card did.' }]) });
+    [[26.5, -6.4], [26.5, 6.4]].forEach((c, i) => {
+      W.addInteract({ id: 'wind' + i, x: c[0], y: 0, z: c[1], r: 1.9, label: 'THE PADDLES', marker: 'act', mh: 1.8, when: () => F.key && !F.hask_done, act: windPaddles });
+      W.addInteract({ id: 'gear' + i, x: c[0], y: 0, z: c[1], r: 1.9, label: 'LOOK', when: () => !F.key || F.hask_done, act: () => U.say([{ who: 'cap', text: F.hask_done ? 'The gear, wound open. Below it the gate dripped into a lock with nothing left in it.' : 'The gear for the paddles, locked with an iron pin. Without the key it\'s a very heavy stool.' }]
+        .concat(!F.hask_done && !F.hask_met ? [{ who: 'hero', text: 'The lock-keeper will have the key. Nell says he lives at the Owl Diner.' }] : [])) });
+    });
+    W.addInteract({ id: 'bridgecab', x: -20.1, y: 0, z: 6.1, r: 1.8, label: 'SEARCH', marker: F.pruitt_met && !F.proof ? 'clue' : null, mh: 2.6, act: searchCabin });
+    W.addInteract({ id: 'barge', x: 9.5, y: 0, z: 3.6, r: 2.4, label: 'LOOK', act: () => U.say([{ who: 'cap', text: F.hask_done ? 'The Shepherd, sat in the mud a metre down with her keel showing. She would float again on Tuesday, if anybody wanted her to.' : 'The Shepherd, her tarpaulin rolled back and her hold open, a plank laid ready to the bank. The mist sat in the hold like it had booked a berth.' }]) });
+    W.addInteract({ id: 'el', x: -10.3, y: 0, z: 15.4, r: 1.8, label: 'LOOK', act: () => U.say([{ who: 'cap', text: 'The gate was down. Sunday trains are a rumour on this line.' }]) });
+    if (finaleReady() && !F.book) lineUp();
+    if (F.ending) { josieP = person('josie', 24, 0.02, -0.9, PI / 2, t => P.idle(t));
+      W.addInteract({ id: 'josie', x: 24, y: 0, z: -0.9, r: 1.8, label: 'TALK', act: () => U.say([{ who: 'josie', text: SC.pick(['Go home, Dez. Wherever that is now.', 'I used to think the city was a ledger. Now I think it\'s just a lot of people with nowhere to put their hats.', 'Mr. Tally\'s employer. I\'ve heard one name for him, once. I\'ll tell you when I\'m sure.']) }]) }); }
+  }
+  /* the loading: the sixty in a line to the plank, the Almoner at the head of it with the book */
+  function lineUp() {
+    const who = ['civ0', 'abe', 'civ3', 'davey', 'josie', 'civ1', F.tommy_done ? 'civ4' : 'tommy', 'civ2', 'civ5', 'civ4', 'civ0', 'civ3'];
+    who.forEach((k, i) => { const p = person(k, 8.2 - i * 1.05, 0, -6.3 - (i % 2) * 0.22, PI / 2, t => P.idle(t + i), { look: k === 'josie', face: k === 'josie' ? 'neutral' : 'shut' }); line.push(p); if (k === 'josie') josieP = p; });
+    almonerP = person('almoner', 9.7, 0, -5.2, -PI / 2, t => P.talk(t * 0.6), { look: false });
+    const m = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.08, 3.4), G.toon({ color: 0x4a3a2a })); m.position.set(9.6, F.hask_done ? 0.0 : 0.5, -2.9); m.rotation.x = F.hask_done ? -0.42 : -0.18; G.scene.add(m);
+  }
+  function scatter() {
+    line.forEach((p, i) => { if (p === josieP) { p.on = false; return; } p.face = 'shock'; p.moving = true;
+      const tx = -2 + (i % 4) * 1.2, tz = -15.2; p.update = dt => { const dx = tx - p.x, dz = tz - p.z, d = Math.hypot(dx, dz); if (d < 0.4) { p.on = false; return; }
+        p.x += dx / d * 2.6 * dt; p.z += dz / d * 2.6 * dt; p.yaw = Math.atan2(dx, dz); p.ph = (p.ph || 0) + dt * 9; p.pose = () => P.walk(p.ph, 1); }; });
+  }
+  function sundayTick() {
+    if (W.areaId !== 'canal') { if (S.fin && !S.scene && !S.enc) { S.fin = null; S.chase = null; } return; }
+    if (S.scene || S.fin || S.moving || !pl.control || U.blocking() || F.ending || !finaleReady()) return;
+    // the loading is a line on the north bank by the plank: walk up to it (or come back to it, after a fall)
+    if ((F.book ? pl.pos.x > -1 && pl.pos.x < 40 && pl.pos.z < -4.8 : pl.pos.x > -1 && pl.pos.x < 14 && pl.pos.z < -4.8 && pl.pos.z > -12.2) && pl.pos.y < 1) finale();
+  }
+  function finale() {
+    S.fin = true; S.cp = { area: 'canal', at: 'lock' }; save();
+    if (!F.book) loading(); else if (!F.e_lock) startLockFight(); else if (!F.mercy) mercyCalls();
+  }
+
+  /* ---------- Nell, Sunday ---------- */
+  function nellSunday() {
+    if (nell) { face(nell, pl.pos.x, pl.pos.z); }
+    if (F.ending) {
+      const m = F.nell_mood;
+      U.say([{ who: 'nell', text: 'Sixty-one, Dez. I counted them home myself.' }, { who: 'hero', text: 'You were always better at counting.' },
+        m === 'angry' ? { who: 'nell', face: 'hurt', text: 'We still have to have that long talk.' } : m === 'kind' ? { who: 'nell', face: 'smirk', text: 'You told me to put the kettle on. It\'s been on since Friday.' } : { who: 'nell', text: 'Go home. Wherever that is now.' },
+        F.burned ? { who: 'nell', face: 'hurt', text: 'And Dez? A man in a grey coat asked me what time the stall closes. I told him it doesn\'t.' } : { who: 'nell', face: 'hurt', text: 'And Dez? Whoever Tally gives that book to, they\'ll want the next one.' }], () => flag('nell_end'));
+      return;
+    }
+    U.say([{ who: 'nell', text: finaleReady() ? 'Ten-fifty. Go on. I\'ll have every Kestrel courier I can raise on that bank by eleven.' : F.josie_note && !F.josie_done ? 'The back booth, Dez. She won\'t wait. She never waited.' :
+      !F.hask_met ? 'Hask is in the diner. Counter, third stool. He\'s been on the same slice of pie since six.' : SC.pick(['Keep that barge in the cut, Dez. Lock or bridge.', 'The coffee\'s worse on Sundays. It\'s a tradition.']) }]);
+  }
+
+  /* ---------- the Owl Diner ---------- */
+  function popDiner() {
+    haskP = pruittP = josieP = null;
+    const dot = person('dot', -2.2, 0, 2.7, PI, t => P.barkeep(t));
+    W.addInteract({ id: 'dot', x: -2.2, y: 0, z: 0.0, r: 1.6, label: 'TALK', act: () => { face(dot, pl.pos.x, pl.pos.z); U.say([{ who: 'dot', text: F.ending ? 'On the house tonight, hon. Don\'t get used to it.' : SC.pick(['Coffee\'s a dime. Opinions are free and worth it.', 'Walt\'s had that pie since six. I\'ve stopped asking.', 'Len Pruitt orders the chops every night and leaves the fat. Thirty years.']) }]); } });
+    if (!F.hask_done) { haskP = person('hask', -4.0, 0.27, 0.35, 0, t => P.seated(t), { solid: false });
+      W.addInteract({ id: 'hask', x: -4.0, y: 0, z: -0.6, r: 1.6, label: 'TALK', marker: !F.hask_ok ? 'clue' : null, mh: 2.0, act: talkHask }); }
+    if (!F.pruitt_done) { pruittP = person('pruitt', 5.7, 0, 0.75, PI, t => P.seated(t), { solid: false });
+      W.addInteract({ id: 'pruitt', x: 4.1, y: 0, z: -0.2, r: 1.7, label: 'TALK', marker: !F.pruitt_met || F.proof ? 'clue' : null, mh: 2.0, act: talkPruitt }); }
+    if (F.josie_note && !F.josie_done) seatJosie();
+    person('civ2', -6.8, 0.27, 0.35, 0, t => P.seated(t + 2), { solid: false, look: false });
+    person('civ5', 6.6, 0, -4.15, 0, t => P.seated(t + 5), { solid: false, look: false });
+    W.addInteract({ id: 'juke', x: -7.6, y: 0, z: -3.4, r: 1.5, label: 'JUKEBOX', act: () => U.say([{ who: 'cap', text: SC.pick(['Somebody had put a nickel in for a ballad about a man who waits at a station. It had been playing, Dot said, since about 1949.', 'Twelve records, and every one of them about somebody leaving.']) }]) });
+  }
+  function seatJosie() {
+    if (josieP && josieP.on) return;
+    josieP = person('josie', 5.7, 0, 3.75, PI, t => P.seated(t), { solid: false });
+    W.addInteract({ id: 'josie', x: 4.1, y: 0, z: 2.8, r: 1.7, label: 'SIT DOWN', marker: 'clue', mh: 2.0, when: () => !F.josie_done, act: talkJosie });
+  }
+  function talkHask() {
+    if (F.hask_ok) { U.say([{ who: 'hask', text: 'Key\'s on the hook behind my door. Both paddles, mind. Open one and she only sulks.' }]); return; }
+    pl.control = false; S.hk = S.hk || {}; const first = !F.hask_met; F.hask_met = 1;
+    const menu = () => ({ who: 'hask', text: 'Anything else? My pie\'s getting cold. It\'s been getting cold since six.', choices: [
+      { label: 'Show him the list.', when: () => F.c_list, fn: () => { S.hk.ok = true; }, lines: () => [
+        { who: 'cap', text: 'I put the list on the counter between his cup and his pie. He read it the way men read the racing results, looking for one name and hoping not to find it.' },
+        { who: 'cap', text: 'Twenty-second, typed: DAVID HASK.' }, { who: 'hask', face: 'hurt', text: 'Davey.' },
+        { who: 'hask', face: 'hurt', text: 'He said he\'d found a church that would have him. I said good, somebody should. That was the last thing I said to him.' },
+        { who: 'hask', face: 'angry', text: 'There\'s a key on the hook behind my door. Go to the gear at Lock 4 and wind both paddles open, and the pound runs out into the river. That barge\'ll sit in the mud till Tuesday.' },
+        { who: 'hero', text: 'And you?' }, { who: 'hask', text: 'I\'m going to finish this pie. Then I\'m going to go and get my son.' }] },
+      { label: '"Nell says you owe her forty dollars."', when: () => !S.hk.nell, fn: () => { S.hk.nell = 1; }, lines: () => [{ who: 'hask', face: 'smirk', text: 'And an apology. She can have the forty.' }, menu()] },
+      { label: '"Who pays for the lock at eleven?"', when: () => !S.hk.who, fn: () => { S.hk.who = 1; }, lines: () => [{ who: 'hask', text: 'Long Night Holdings. Booked a month ago, cash. I don\'t ask what\'s in a barge. Barges don\'t answer.' }, menu()] },
+      { label: '"Enjoy the pie."', lines: () => [] }] });
+    U.say((first ? [{ who: 'hask', text: 'If Nell sent you, tell her I\'m good for it.' }, { who: 'hero', text: 'She sent me about the lock. Lock 4 lets a barge called the Shepherd out at eleven tonight.' },
+      { who: 'hask', text: 'Lock 4 lets out whatever pays. That\'s what a lock\'s for.' }] : [{ who: 'hask', text: 'You again.' }]).concat([menu()]), () => {
+      pl.control = true;
+      if (S.hk.ok) { S.hk.ok = false; flag('hask_ok'); know('davey'); U.toast('*THE PADDLE KEY*: BEHIND THE LOCKHOUSE DOOR.', 3.4); } else { save(); objective(); }
+    });
+  }
+  function takeKey() {
+    U.say([{ who: 'cap', text: 'The door gave to a shoulder, the way Hask said it would. On a hook behind it, a key the size of a spanner, on a loop of wire.' }, { who: 'hero', text: 'Lock 4. Both paddles.' }],
+      () => { flag('key'); SC.audio.sfx('clue'); U.toast('*THE PADDLE KEY.* THE GEAR AT LOCK 4.', 3); });
+  }
+  function windPaddles() {
+    scene(true); pl.setState('scripted'); pl.script = t => P.study(t); pl.scriptRate = 6;
+    cam.move(v3(20.5, 3.4, 9.6), v3(10, -0.5, 0), v3(19.2, 3.0, 8.6), v3(8, -1, 0), 7, 44);
+    SC.audio.sfx('door'); let k = 0; const def = W.area;
+    W.dyn.push((t, dt) => { if (k >= 1 || W.area !== def) return; k = Math.min(1, k + dt / 4.5); def.drain(k * k * (3 - 2 * k)); if (Math.random() < dt * 6) FX.puff(v3(22, -1.4, SC.rand(-3, 3)), 2, 1.0, 0x9aa0a8); });
+    run([0.8, n => U.say([{ who: 'cap', text: 'The gear fought me for a turn and a half and then gave. Under the gate the water found the way out and took it, all of it, with a noise like a long breath out.' }], n), 1.8,
+      n => U.say([{ who: 'cap', text: 'The Shepherd went down with it and settled in the mud on her keel, a metre below anywhere she could go.' }, { who: 'hero', face: 'smirk', text: 'Sit, Shepherd. Stay.' }], n),
+      n => { scene(false); flag('hask_done'); jobDone(); n(); }]);
+  }
+  function searchCabin() {
+    if (F.c_envelopes) { U.say([{ who: 'cap', text: 'The drawer was empty. The envelopes were in my pocket.' }]); return; }
+    U.say([{ who: 'cap', text: 'The cabin was off the latch. A coat, a thermos, a radio talking to nobody about the weather.' },
+      { who: 'cap', text: 'In the drawer under the levers, a stack of brown envelopes, slit neatly along the top. LONG NIGHT HOLDINGS. On the top one, in pencil: 11:20. WITH THANKS.' },
+      { who: 'hero', face: 'angry', text: 'Furniture, they\'ll have told him. Nobody gets hurt by a bridge.' }], () => { know('envelopes'); F.proof = 1; save(); objective(); });
+  }
+  function talkPruitt() {
+    if (F.pruitt_done) { U.say([{ who: 'pruitt', text: 'The bridge stays down. I heard you.' }]); return; }
+    pl.control = false; const first = !F.pruitt_met; F.pruitt_met = 1;
+    const proof = lines => () => { S.pr = 1; return lines.concat([
+      { who: 'pruitt', face: 'hurt', text: 'They said it was furniture. They said nobody gets hurt by a man sitting in a cabin for ten minutes with his hand on a lever.' },
+      { who: 'hero', face: 'angry', text: 'Sixty people, Pruitt. They drilled air holes.' }, { who: 'pruitt', face: 'shock', text: '...Air holes.' },
+      { who: 'hero', text: 'The bridge stays down tonight.' },
+      { who: 'pruitt', face: 'hurt', text: 'The bridge stays down. I\'ll go and sit on it, if it makes you feel better. It makes me feel better.' }]); };
+    const menu = () => ({ who: 'pruitt', text: 'Something else, friend?', choices: [
+      { label: 'Put an envelope on the table.', when: () => F.c_envelopes, lines: proof([{ who: 'cap', text: 'I put it next to his chops. LONG NIGHT HOLDINGS. 11:20. WITH THANKS.' }, { who: 'pruitt', face: 'shock', text: 'That\'s a private arrangement.' }, { who: 'hero', text: 'So\'s a coffin.' }]) },
+      { label: '"Tommy Rourke says you get an envelope instead of soup."', when: () => F.c_bridge && !F.c_envelopes, lines: proof([{ who: 'pruitt', face: 'hurt', text: 'The Rourke kid. He was a nice kid.' }, { who: 'hero', text: 'He still is. He went home to his aunt.' }]) },
+      { label: '"What time does the bridge go up tonight?"', when: () => !S.prq, fn: () => { S.prq = 1; }, lines: () => [{ who: 'pruitt', text: 'When a boat asks. It\'s a bridge, friend. It doesn\'t keep a diary.' }, { who: 'hero', text: 'Somebody keeps one for it.' }, menu()] },
+      { label: '"Enjoy your chops."', lines: () => [] }] });
+    U.say((first ? [{ who: 'pruitt', text: 'Booth\'s taken, friend.' }, { who: 'hero', text: 'You work the lift bridge.' }, { who: 'pruitt', text: 'Somebody has to. It doesn\'t work itself.' }] : [{ who: 'pruitt', text: 'You again.' }]).concat([menu()]), () => {
+      pl.control = true;
+      if (S.pr) { S.pr = 0; F.proof = 1; flag('pruitt_done'); know('bridge'); if (pruittP) { FX.puff(v3(pruittP.x, 1, pruittP.z), 3, 0.7, 0x7a7a7a); pruittP.on = false; } U.toast('*THE BRIDGE STAYS DOWN.*', 3); jobDone(); }
+      else { save(); objective(); }
+    });
+  }
+  function talkJosie() {
+    pl.control = false; if (josieP) josieP.face = 'neutral';
+    const end = [{ who: 'josie', text: 'Do what you always do. Turn up where you\'re not wanted, and refuse to fall down.' },
+      { who: 'cap', text: 'She put a dime on the table for the coffee and went out the front like a woman with nowhere in particular to be.' }];
+    U.say([
+      { who: 'josie', text: 'Sit down, Dez. You\'re looming. You always loomed.' }, { who: 'hero', text: 'Eleven years, Jo.' },
+      { who: 'josie', face: 'hurt', text: 'Eleven years. Then on Friday night I hear you\'ve been shot three times and walked it off, and on Saturday you\'re delivering parcels.' },
+      { who: 'hero', text: 'You booked the job.' }, { who: 'josie', text: 'I booked a courier. I asked for the one who never opens them.' },
+      { who: 'hero', text: 'I opened it.' }, { who: 'josie', face: 'smirk', text: 'I know. I was counting on it.' },
+      { who: 'hero', face: 'angry', text: 'Your name\'s on her list. In her hand.' },
+      { who: 'josie', text: 'Because she knows. A year I\'ve been walking them out of that chapel one at a time, and Mother has decided to ship me with the rest. It\'s very tidy. Mother likes tidy.' },
+      { who: 'hero', text: 'Tally wants her book.' },
+      { who: 'josie', face: 'angry', text: 'Of course he does. Listen to me. It isn\'t a list, Dez. It\'s a deed.' },
+      { who: 'josie', text: 'Everybody who signs it at the door signs themselves over. Whoever holds the book holds them. Mother holds it tonight. Mr. Tally works for somebody who collects.' },
+      { who: 'hero', text: 'And if nobody holds it?' }, { who: 'josie', text: 'Burn it, and they belong to nobody. To themselves. Which on a good day is the same thing.' },
+      { who: 'josie', text: 'Ten-fifty, at Lock 4. The Almoner reads them aboard, and he carries the book. I\'ll be in the line, because if I\'m not, she\'ll know.', choices: [
+        { label: '"I\'m getting you out first."', lines: [{ who: 'josie', face: 'hurt', text: 'You\'re getting sixty-one out. I\'m one of them. Don\'t make me special, Dez. That\'s how they find you.' }].concat(end) },
+        { label: '"And what do I do?"', lines: [{ who: 'josie', face: 'smirk', text: 'Don\'t wave.' }].concat(end) }] }], () => {
+      if (josieP) josieP.on = false; flag('josie_done'); know('deed'); know('loading'); pl.control = true; U.chapter(3, 'THE LOADING');
+      if (!(F.hask_done && F.pruitt_done)) after(3.5, () => U.toast(F.hask_done ? 'THE BRIDGE IS STILL BOUGHT. *PRUITT, IF YOU WANT AN EASIER NIGHT.*' : 'THE LOCK IS STILL OPEN. *HASK, IF YOU WANT AN EASIER NIGHT.*', 4.5));
+    });
+  }
+
+  /* ---------- the loading at Lock 4 ---------- */
+  function loading() {
+    scene(true); pl.place(2.4, 0, -9.6, PI / 2); pl.setState('scripted'); pl.script = t => P.idle(t); pl.scriptRate = 6;
+    cam.move(v3(-1.8, 2.0, -11.2), v3(8.6, 1.4, -5.6), v3(1.2, 1.8, -11.9), v3(9.6, 1.5, -5.4), 14, 40);
+    const names = [{ who: 'almoner', text: 'Feld, Abraham.' }, { who: 'almoner', text: 'Hask, David.' }].concat(F.tommy_done ? [{ who: 'almoner', text: 'Rourke, Thomas.' }, { who: 'almoner', text: '...Rourke, Thomas?' },
+      { who: 'cap', text: 'Nobody answered. Across the river a boy was doing his aunt\'s crossword in pen.' }] : [{ who: 'almoner', text: 'Rourke, Thomas.' }, { who: 'cap', text: 'Somewhere back down the line Tommy Rourke said "here", with his eyes shut, the way he said the word at the door.' }]);
+    run([0.8, n => U.say([{ who: 'cap', text: 'Ten-fifty. They had come down from the chapel two by two, in their coats, carrying nothing. The Almoner stood at the plank with the book open on his arm, and read them aboard.' }].concat(names, [
+      { who: 'almoner', text: 'Calloway, J.' },
+      { who: 'cap', text: 'She stepped out of the line. Red coat, the white streak, eleven years older. She didn\'t look at me. She was always good at that.', fn: () => { if (josieP) { josieP.z += 0.7; josieP.x += 0.4; josieP.face = 'neutral'; } } },
+      { who: 'hero', face: 'angry', text: 'She\'s not on your list.' }, { who: 'almoner', text: 'The courier.' }, { who: 'hero', face: 'angry', text: 'She\'s on mine.' },
+      { who: 'almoner', text: 'Brothers. Brothers! The book!' }]), n),
+      n => { scene(false); runAlmoner(); n(); }]);
+  }
+  const ARUN = [{ x: 13.6, z: -7.4 }, { x: 19.6, z: -10.2 }, { x: 27, z: -11 }, { x: 33.6, z: -11.6 }, { x: 38.4, z: -9.8 }, { exit: true }];
+  function runAlmoner() {
+    if (almonerP) almonerP.on = false; scatter();
+    const r = S.chase = SC.spawnEnemy('almoner', 10.1, 0, -5.6, null); r.route = ARUN.slice(); r.wi = 0; r.state = 'flee'; r.st = 0; r.model.group.scale.set(1, 1, 1);
+    SC.audio.sfx('alert'); U.toast('THE ALMONER\'S RUNNING WITH THE BOOK. *CATCH HIM!*', 3); objective();
+  }
+  function bookTaken(r, caught) {
+    S.chase = null; pl.vel.set(0, 0, 0); F.almoner_caught = caught ? 1 : 0;
+    if (!caught) here(() => { josieP = person('josie', 37.2, 0, -11.0, Math.atan2(38.4 - 37.2, -9.8 + 11.0), t => P.idle(t)); person('almoner', 38.6, 0, -9.6, -2.2, () => P.sit(), { look: false, face: 'hurt' }); });
+    after(caught ? 1.0 : 0.2, () => { scene(true); pl.setState('scripted'); pl.script = t => P.idle(t); pl.scriptRate = 6;
+      if (!caught) { pl.place(34.6, 0, -11.4, PI / 2); cam.move(v3(33.4, 2.0, -7.4), v3(37.6, 1.2, -10.4), v3(33.0, 1.8, -8.0), v3(37.8, 1.1, -10.4), 6, 42); }
+      U.say(caught ? [
+        { who: 'cap', text: 'He went down on the cobbles and the book went skating. I got to it first. It was heavier than a book has any right to be.' },
+        { who: 'almoner', text: 'You can\'t read it. Nobody reads it but Mother.' }, { who: 'hero', text: 'I\'m not going to read it.' },
+        { who: 'cap', text: 'He crawled away into the mist. Behind me the line had broken, and something else was coming down the street instead.' }] : [
+        { who: 'cap', text: 'He made the corner of the lockhouse and ran straight into a woman in a red coat, who put out one foot.' },
+        { who: 'josie', face: 'smirk', text: 'Evening, Almoner.' },
+        { who: 'cap', text: 'She picked the book up off the cobbles and threw it to me underhand, the way she used to throw me the house keys.' },
+        { who: 'josie', text: 'Don\'t read it. Hold on to it. They\'re coming.' }], () => {
+        if (r && !r.gone) { FX.puff(r.pos, 4, 1.0, 0x7a7a7a); r.remove(); }
+        if (!caught && josieP) { FX.puff(v3(josieP.x, 1, josieP.z), 3, 0.8, 0x7a7a7a); josieP.on = false; }
+        flag('book'); know('loading'); pl.model.setSatchel(true); scene(false); after(0.6, startLockFight);
+      });
+    });
+  }
+  function startLockFight() {
+    if (F.e_lock || S.enc) return;
+    const all = [[['usher', 22, -14.6], ['hollow', 18, -8], ['hollow', 26.4, -8.6], ['knifer', 30, -13.4]],
+      [['usher', 12.6, -14.4], ['bruiser', 28.6, -10.4], ['hollow', 16, -12.4], ['knifer', 24, -6.4]],
+      [['usher', 34, -14.2], ['usher', 19, -6.2], ['hollow', 30, -7.2], ['hollow', 14, -9.4], ['caller', 36.4, -7.6]]];
+    const n = 3 - (F.hask_done ? 1 : 0) - (F.pruitt_done ? 1 : 0);
+    ENC.lock = { id: 'lock', arena: [-1, -16, 40, -4.8], floor: 0, waves: n >= 3 ? all : n === 2 ? [all[0], all[2]] : [all[2]] };
+    U.toast('THE LINE BROKE. *MERCY\'S MEN, OUT OF THE MIST.*', 3); SC.audio.sfx('alert'); startEnc('lock');
+    if (F.rosa_done) after(9, () => { if (!S.enc) return; here(() => { const ro = person('rosa', 36.6, 0, -15.0, -2.4, t => P.talk(t), { solid: false }); U.barks([{ text: 'NOT MY ABE, YOU DON\'T!', who: { pos: v3(ro.x, 0, ro.z), h: 1.6 }, dur: 2.4 }]); }); });
+    if (F.hask_ok) after(16, () => { if (S.enc) U.barks([{ text: 'THAT\'S MY LOCK, YOU DEVILS!', who: { pos: v3(35, 0, -15.6), h: 1.8 }, dur: 2.4 }]); });
+  }
+  /* ---------- Mother Mercy ---------- */
+  function mercyCalls() {
+    scene(true); pl.setState('scripted'); pl.script = t => P.guard(t); pl.scriptRate = 6; SC.clearEnemies();
+    pl.place(8.6, 0, -9.6, Math.atan2(0.5 - 8.6, -15.4 + 9.6));
+    let m; here(() => { m = person('mercy', 0.5, 0.33, -15.5, 0.3, t => P.mercy(t), { look: false }); });
+    cam.move(v3(5.6, 1.5, -8.2), v3(0.5, 2.1, -15.2), v3(6.2, 1.4, -9.0), v3(0.5, 2.0, -15.4), 9, 34);
+    const seen = F.mercy_seen; F.mercy_seen = 1; save();
+    const lines = seen ? [{ who: 'mercy', text: 'Back again, courier. Death doesn\'t stick to your family.' }, { who: 'hero', face: 'angry', text: 'We\'re a slippery lot.' }] : [
+      { who: 'cap', text: 'The chapel door opened by itself. Mother Mercy came down the steps the way the mist did, without hurrying, as if the street had been laid for her to come down it.' },
+      { who: 'mercy', text: 'Courier. You have something of mine.' },
+      { who: 'hero', text: 'Your deacon said that. Right before he came apart.' },
+      { who: 'mercy', text: 'Deacon Voss was a hook on a string. I am the hand that holds the string.' },
+      { who: 'mercy', text: 'Every name in that book came to my door hungry and went away fed. They signed because they were tired of being afraid. I took the fear and kept it for them. That is what a shepherd does.' },
+      { who: 'hero', face: 'angry', text: 'Your shepherd\'s a barge. With crates in it.' },
+      { who: 'mercy', text: 'A flock is an asset, child. Mr. Tally\'s employer knows it. So do the people who pay better.' },
+      { who: 'hero', face: 'angry', text: 'Then I\'m foreclosing.' }];
+    run([0.8, n => U.say(lines, n), n => {
+      FX.ink(v3(m.x, m.y, m.z), 6, 1.2); m.on = false; scene(false); pl.setState('idle');
+      const e = SC.spawnEnemy('mercy', 2.6, 0, -12.6, null); e.cool = 1.4;
+      ENC.mercy = { id: 'mercy', boss: true, arena: [-1, -16, 40, -4.8], floor: 0, waves: [[]], wave: 0, wait: 0 }; e.enc = ENC.mercy; S.enc = ENC.mercy; S.mercyE = e; S.duel = {};
+      U.boss(e, 'MOTHER MERCY'); objective(); n(); }]);
+  }
+  function mercyDown(e) {
+    if (F.mercy) return;
+    const at = e.pos.clone(); S.enc = null; U.boss(null); SC.clearEnemies(); flag('mercy');
+    scene(true); pl.setState('scripted'); pl.script = t => P.idle(t); pl.scriptRate = 5; pl.model.setSatchel(true);
+    const yaw = Math.atan2(at.x - pl.pos.x, at.z - pl.pos.z); pl.yaw = yaw;
+    const fx = Math.sin(yaw), fz = Math.cos(yaw), rx = -fz, rz = fx;
+    let m, a1, a2, jo; here(() => {
+      m = person('mercy', at.x, 0, at.z, yaw + PI, () => P.kneel(), { look: false, solid: false });
+      a1 = person('adjuster', at.x + rx * 1.2 + fx * 0.8, 0, at.z + rz * 1.2 + fz * 0.8, yaw + PI, t => P.idle(t), { look: false, solid: false }); a2 = person('adjuster', at.x - rx * 1.2 + fx * 0.8, 0, at.z - rz * 1.2 + fz * 0.8, yaw + PI, t => P.idle(t), { look: false, solid: false });
+      jo = person('josie', pl.pos.x - rx * 1.4 - fx * 0.6, 0, pl.pos.z - rz * 1.4 - fz * 0.6, yaw, t => P.idle(t));
+      [a1, a2].forEach(p => { p.on = false; });
+    });
+    S.stage = [m, a1, a2, jo];
+    showClerk(at.x + rx * 2.4 - fx * 0.6, 0, at.z + rz * 2.4 - fz * 0.6, yaw + PI - 0.6);
+    const c0 = v3(pl.pos.x - fx * 2.6 - rx * 3.2, 1.7, pl.pos.z - fz * 2.6 - rz * 3.2), l0 = v3((pl.pos.x + at.x) / 2, 1.2, (pl.pos.z + at.z) / 2);
+    cam.move(c0, l0, c0.clone().addScaledVector(v3(rx, 0, rz), -1.0), l0, 12, 42);
+    const give = [{ who: 'hero', text: 'We had a deal.' }, { who: 'clerk', text: 'We did. It is a pleasure to do business with a man who reads the terms.' },
+      { who: 'cap', text: 'He put her book under his arm, next to his own. Down by the plank, sixty people stood very still, as if somebody had changed hands over their heads without asking.' },
+      { who: 'josie', face: 'hurt', text: 'You just sold them, Dez. To a better class of buyer.' }, { who: 'hero', face: 'hurt', text: 'I bought us time.' }, { who: 'josie', text: 'That\'s what they all say at the door.' }];
+    const burn = [{ who: 'hero', face: 'angry', text: 'Nobody holds them.' },
+      { who: 'cap', text: 'There was a fire going in a drum by the lockhouse. Mother\'s book went in spine first and burned slow and green, the way old paper does when it has a great deal to say.', fn: () => { FX.burst(v3(33.4, 1.4, -13.2), 0x8aff9a, 2.4); FX.light && FX.light(v3(33.4, 1.4, -13.2), 0x8aff9a, 160, 1.4); SC.audio.sfx('dissolve'); } },
+      { who: 'clerk', text: '...That was not yours to close, Mr. Calloway.' }, { who: 'hero', face: 'angry', text: 'It wasn\'t yours to open.' },
+      { who: 'clerk', text: 'My employer will make a note of it. Your account is in arrears. You will be hearing from us.' }, { who: 'cap', text: 'He wrote something down. Then he wasn\'t there.' },
+      { who: 'josie', face: 'smirk', text: 'You never could leave a thing alone.' }];
+    run([0.8, n => U.say([
+      { who: 'cap', text: 'She went down on her knees on the wet stones and stayed there, the way people in her line of work are always asking other people to.' },
+      { who: 'clerk', text: 'Good evening, Mr. Calloway. Mother Mercy. You are overdrawn, madam.' },
+      { who: 'mercy', text: 'Tally. You always come at the end. Like the bill.' }, { who: 'clerk', text: 'It is when I am needed.' },
+      { who: 'cap', text: 'Two men in grey came out of the mist without seeming to walk out of it. They helped her up very politely. Then they were not there, and neither was she.', fn: () => { [a1, a2].forEach(p => { p.on = true; FX.ink(v3(p.x, 0, p.z), 4, 1); }); after(1.6, () => { [m, a1, a2].forEach(p => { FX.ink(v3(p.x, 0, p.z), 5, 1.2); p.on = false; }); SC.audio.sfx('shade'); }); } },
+      { who: 'clerk', text: 'The book, Mr. Calloway. It is midnight in an hour, and your account stands open on it.' },
+      { who: 'josie', face: 'hurt', text: 'Dez. Don\'t.' },
+      { who: 'hero', text: 'Sixty-one names. One of them hers.', choices: [
+        { label: 'Give Mr. Tally the book.', fn: () => { F.gave = 1; }, lines: give },
+        { label: 'Burn it.', fn: () => { F.burned = 1; }, lines: burn }] }], n),
+      n => { hideClerk(); pl.model.setSatchel(false); save(); n(); }, 0.6, n => { aftermath(); n(); }]);
+  }
+  /* ---------- after: the hold opened, everybody walked home, two people on a lock gate ---------- */
+  function aftermath() {
+    fade(true);
+    run([0.6, n => {
+      (S.stage || []).forEach(p => { if (p) p.on = false; }); SC.clearEnemies();
+      here(() => {
+        person('nell', 13.6, 0, -8.6, -2.4, t => P.talk(t)); person('civ1', 15.0, 0, -9.6, PI, t => P.idle(t)); person('civ3', 12.4, 0, -10.2, PI / 2, t => P.idle(t + 1));
+        person('civ0', 10.6, 0, -6.2, -PI / 2, t => P.idle(t + 2)); person('civ5', 11.4, 0, -7.0, PI, t => P.study(t)); person('civ2', 16.2, 0, -12.6, 0.4, t => P.idle(t + 3));
+        if (F.rosa_done) { person('rosa', 18.6, 0, -10.2, -PI / 2, t => P.talk(t)); person('abe', 17.6, 0, -10.2, PI / 2, t => P.idle(t)); }
+        if (F.hask_ok) { person('hask', 21.3, 0, -12.0, -2.6, t => P.talk(t)); person('davey', 20.6, 0, -12.9, 0.5, t => P.idle(t)); }
+      });
+      n(); }, 0.35,
+      n => { fade(false); const a = shot(6.2, 3.0, -15.0, 17.5, 0.6, -6.5, 46, 768, 520), b = F.rosa_done ? shot(17.8, 1.65, -7.8, 18.1, 1.45, -10.2, 34, 768, 520) : F.hask_ok ? shot(22.6, 1.65, -9.8, 21.0, 1.4, -12.4, 34, 768, 520) : shot(12.4, 1.7, -6.4, 12.8, 1.4, -9.6, 36, 768, 520);
+        U.page({ cols: '1.35fr 1fr', rows: '1fr', panels: [
+          { img: a, area: '1 / 1 / 2 / 2', cap: 'ELEVEN O\'CLOCK. LOCK 4.', cap2: (F.hask_done ? 'The Shepherd sat in the mud with her hold open, ' : 'The Shepherd stayed in the cut with her hold open, ') + 'and Nell came down Canal Street at the head of every Kestrel courier she could raise, bike lamps lit, to walk the sixty home one at a time.' },
+          F.rosa_done ? { img: b, area: '1 / 2 / 2 / 3', cap: '"Abe. Abe, it\'s me."', cap2: 'He looked at the hat a long time before he looked at her. Then he put it on. Then he knew her.', cap2Cls: 'w' }
+            : F.hask_ok ? { img: b, area: '1 / 2 / 2 / 3', cap: 'Walt Hask found his boy by the gate.', cap2: 'He didn\'t say anything at all, which for Hask was a speech.', cap2Cls: 'w' }
+              : { img: b, area: '1 / 2 / 2 / 3', cap: 'Some of them knew where home was.', cap2: 'Some of them had to be told. Nell told them.', cap2Cls: 'w' }] }, n); },
+      n => { fade(true); n(); }, 0.4,
+      n => { here(() => { josieP = person('josie', 24, 0.02, -0.9, PI / 2, t => P.idle(t), { look: false }); });
+        pl.place(24, 0.02, 0.8, PI / 2); pl.setState('scripted'); pl.script = t => P.idle(t); pl.scriptRate = 6; n(); }, 0.35,
+      n => { fade(false); josieP.face = 'smirk'; const a = shot(20.2, 1.55, 3.6, 24.2, 1.45, 0, 40, 768, 520); josieP.face = 'hurt'; const b = shot(26.6, 1.62, -2.6, 24, 1.55, -0.6, 30, 768, 520);
+        U.page({ cols: '1.3fr 1fr', rows: '1fr', panels: [
+          { img: a, area: '1 / 1 / 2 / 2', cap: 'LATER. THE WALKWAY OVER THE LOCK GATE.', cap2: '"You\'re still dead, you know."  "I\'d noticed."' },
+          { img: b, area: '1 / 2 / 2 / 3', cap: '"Tally works for somebody who collects, Dez. Not just books."', capCls: 'w', cap2: '"Then I\'d better find out who."', cap2Cls: 'w' }] }, n); },
+      n => { scene(false); flag('ending'); S.cp = { area: 'canal', at: 'cross' }; save(); endPartTwo(); n(); }]);
+  }
+  function endPartTwo() {
+    const st = pl.stats, side = [F.rosa_done, F.tommy_done].filter(Boolean).length, ious = IOUS.filter((q, j) => F['iou_' + j]).length;
+    U.openMenu('<div class="card"><div class="tag">PART TWO &middot; THE LONG NIGHT</div><h2 style="margin-top:8px">END OF PART TWO</h2><p>' +
+      (F.burned ? 'Mother Mercy\'s book burned green. Sixty-one people belong to nobody. Mr. Tally\'s account: in arrears.' : 'Mother Mercy\'s book went under Mr. Tally\'s arm. Your account stays open, in good standing. The sixty-one went home anyway, for now.') + '</p>' +
+      '<table><tr><td>TIME</td><td>' + Math.floor(S.time / 60) + ' min ' + ('0' + Math.floor(S.time % 60)).slice(-2) + ' s</td></tr><tr><td>PATH</td><td>' + SC.PATHS[pl.path].name + '</td></tr>' +
+      '<tr><td>THE SHEPHERD</td><td>' + (F.hask_done && F.pruitt_done ? 'Aground, and the bridge down' : F.hask_done ? 'Aground in the mud' : 'Kept in by the bridge') + '</td></tr>' +
+      '<tr><td>THE ALMONER</td><td>' + (F.almoner_caught ? 'Caught' : 'Tripped by Josie') + '</td></tr><tr><td>THE BOOK</td><td>' + (F.burned ? 'Burned' : 'Given to Mr. Tally') + '</td></tr>' +
+      '<tr><td>WHAT YOU KNOW</td><td>' + pl.echoes + ' of ' + CLUES.length + '</td></tr><tr><td>SATURDAY\'S PROMISES</td><td>' + side + ' of 2 kept</td></tr><tr><td>IOUS</td><td>' + ious + ' of ' + IOUS.length + '</td></tr>' +
+      '<tr><td>HOLLOWS PUT DOWN</td><td>' + st.kills + '</td></tr><tr><td>CHALLENGE</td><td>' + SC.diff().name + '</td></tr></table>' +
+      '<p class="sub">Part Three: whoever Mr. Tally works for. You can keep walking Canal Street.</p>' +
       '<div class="row"><div class="mbtn y" data-go="k">KEEP WALKING</div><div class="mbtn s" data-go="t">TITLE</div></div></div>',
-      { k: () => { U.closeMenu(); pl.control = true; objective(); }, t: () => { U.closeMenu(); S.title(); } });
+      { k: () => { U.closeMenu(); pl.control = true; S.go('canal', 'cross'); }, t: () => { U.closeMenu(); S.title(); } });
     U.freeze = true;
   }
 
   /* ---------- set up, the title, new game, load ---------- */
-  S.pauseNote = () => [F.rosa_met ? 'ABE\'S HAT: ' + (F.rosa_done ? 'RETURNED' : F.hat ? 'TAKE IT TO ROSA' : 'IN THE CHAPEL') : '', F.list ? 'TOMMY: ' + (F.tommy_done ? 'GONE HOME' : 'AT THE BAKERY') : ''].filter(Boolean).join(' &middot; ');
+  S.pauseNote = () => F.sunday ? ['THE LOCK: ' + (F.hask_done ? 'RUN DOWN' : F.key ? 'KEY IN HAND' : F.hask_ok ? 'HASK SAYS YES' : 'HASK AT THE DINER'), 'THE BRIDGE: ' + (F.pruitt_done ? 'STAYS DOWN' : F.proof ? 'PROOF IN HAND' : 'PRUITT AT THE DINER')].join(' &middot; ') : [F.rosa_met ? 'ABE\'S HAT: ' + (F.rosa_done ? 'RETURNED' : F.hat ? 'TAKE IT TO ROSA' : 'IN THE CHAPEL') : '', F.list ? 'TOMMY: ' + (F.tommy_done ? 'GONE HOME' : 'AT THE BAKERY') : ''].filter(Boolean).join(' &middot; ');
   S.init = function () {
     SC.after = after; SC.flags = F;
     clerk = S.clerk = SC.makeHumanoid('clerk'); G.scene.add(clerk.group); clerk.group.visible = false;
@@ -617,6 +992,15 @@
     SC.on('dead', () => after(1.7, () => U.dead(S.load)));
     SC.on('dazed', () => { if (!F.tutFinish) { F.tutFinish = 1; U.toast('WIDE OPEN. GET CLOSE AND HIT *INTERACT* TO FINISH IT.', 4); } });
     SC.on('secondchance', () => after(1.4, () => U.toast('*SECOND CHANCE* SPENT. A CROSSING GIVES IT BACK.', 3.5)));
+    // Sunday: the Almoner with the book, and Mother Mercy
+    SC.on('caught', r => { if (r.kind === 'almoner' && S.chase === r) bookTaken(r, true); });
+    SC.on('escaped', r => { if (r.kind === 'almoner' && S.chase === r) bookTaken(null, false); });
+    SC.on('finisherEnd', e => { if (e.kind === 'mercy') mercyDown(e); });
+    SC.on('bossPhase', e => { if (e.kind !== 'mercy' || !S.enc) return;
+      [['hollow', 6, -14.2], ['hollow', 20, -14.6], ['usher', 13, -5.6]].forEach(k => SC.spawnEnemy(k[0], k[1], 0, k[2], S.enc));
+      after(1.4, () => U.barks([{ text: 'UP, MY LAMBS. UP.', who: e, dur: 2.2 }, { text: 'LET THEM SLEEP.', dur: 2.2 }])); });
+    SC.on('bossTick', e => { if (e.kind !== 'mercy' || !S.duel) return;
+      if (!S.duel.low && e.hp < e.maxHp * 0.25 && e.hp > 0) { S.duel.low = 1; U.barks([{ text: 'I KEPT THEIR FEAR FOR THEM. WHO KEEPS IT NOW?', who: e, dur: 2.4 }, { text: 'THEY DO.', dur: 2 }]); } });
     pl.model.setGlow(0xf6f2e6, '#f6f2e6');
   };
   S.title = function () {
@@ -624,9 +1008,12 @@
     G.setTime('night'); enter('canal', 'start'); pl.control = false; pl.setState('scripted'); pl.script = t => P.idle(t); pl.scriptRate = 6; pl.place(-12.2, 0, 11.2, PI); pl.model.group.visible = false;
     cam.move(v3(-7.6, 1.8, 13.6), v3(0.5, 7.2, -16), v3(-5.6, 2.2, 12.4), v3(0.5, 7.8, -16), 40, 46);
     U.title(S.hasSave(), S.newGame, S.load, { tag: 'PART TWO &middot; THE LONG NIGHT', other: { label: 'PART ONE: DEAD ON ARRIVAL', go: () => SC.switchPart(1) } });
+    // straight on from the end of Part One: no title, unless there is a Part Two game to go back to
+    let go = null; try { go = localStorage.getItem('second-chance-go'); localStorage.removeItem('second-chance-go'); } catch (e) { /* no storage */ }
+    if (go === '2' && !S.hasSave()) { U.closeMenu(); U.newRun(S.newGame, () => S.title()); }
   };
   function reset() {
-    timers.length = 0; SC.clearEnemies(); S.enc = null; S.scene = false; S.dawn = false; S.done = false; S.tail = null; S.tp = null; S.music = null; S.moving = false;
+    timers.length = 0; SC.clearEnemies(); S.enc = null; S.scene = false; S.dawn = false; S.done = false; S.tail = null; S.tp = null; S.music = null; S.moving = false; S.fin = null; S.chase = null; S.hk = null;
     Object.keys(pl.stats).forEach(k => { pl.stats[k] = 0; }); U.boss(null); cam.lock = null; SC.combat.passive = false; U.radioStop && U.radioStop();
   }
   S.newGame = function () {
@@ -645,8 +1032,10 @@
     reset(); SC.state = 'play'; F = SC.flags = d.flags; S.cp = d.cp || { area: 'canal', at: 'cross' }; S.time = d.time || 0;
     Object.keys(SC.up).forEach(k => { SC.up[k] = (d.up && d.up[k]) || 0; }); pl.scrip = d.scrip || 0; if (d.stats) Object.assign(pl.stats, d.stats);
     pl.rank = d.rank || 1; pl.echoes = CLUES.filter(c => F['c_' + c.id]).length; pl.setPath(d.path || 'ember'); pl.hp = pl.maxHp(); pl.chance = 1; pl.meter = 68; pl.inv = 0; pl.revived = false; pl.faceOverride = null;
-    G.setTime('night'); enter(S.cp.area, S.cp.at); pl.control = true; U.showHud(true); SC.emit('letterbox', false);
-    pl.model.setSatchel(!!F.met_nell && !F.opened); document.getElementById('toast').classList.remove('on');
+    G.setTime(F.sunday ? 'sunday' : 'night'); enter(S.cp.area, S.cp.at); pl.control = true; U.showHud(true); SC.emit('letterbox', false);
+    pl.model.setSatchel(!!F.met_nell && !F.opened);
+    if (F.sunday && (F.hask_done || F.pruitt_done)) F.josie_note = 1;
+    if (F.sunday && !F.ending) after(0.8, () => U.chapter(F.josie_done ? 3 : 2, F.josie_done ? 'THE LOADING' : 'THE LOCK')); document.getElementById('toast').classList.remove('on');
     if (W.areaId === 'chapel' && !F.e_crypt) S.music = F.list ? null : 'hymn';
     objective();
   };
@@ -658,7 +1047,8 @@
     if (pl.control) S.time += rdt;
     updateEnc(dt); exits();
     // the music: the hymn through the vestry wall, a warmer street in the market
-    if (W.areaId === 'chapel') S.music = !F.list && !F.e_crypt && !S.enc ? 'hymn' : null; else if (W.areaId === 'market') S.music = pl.pos.z > -58.4 ? 'bar' : null; else S.music = null;
+    if (W.areaId === 'chapel') S.music = !F.list && !F.e_crypt && !S.enc && !F.sunday ? 'hymn' : null; else if (W.areaId === 'market') S.music = pl.pos.z > -58.4 ? 'bar' : null; else if (W.areaId === 'diner') S.music = 'bar'; else S.music = null;
+    if (F.sunday) sundayTick(dt);
     if (W.areaId === 'chapel' && F.list && !F.e_crypt && !S.enc && pl.pos.y < 1 && pl.onGround && pl.control && !U.blocking() && !S.armed) { S.armed = true; after(1.5, () => { S.armed = false; if (!F.e_crypt && !S.enc && W.areaId === 'chapel' && pl.pos.y < 1) startEnc('crypt'); }); }
     S.ot = (S.ot || 0) + rdt; if (S.ot > 0.5) { S.ot = 0; if (!S.scene && !U.blocking()) objective(); }
   };
