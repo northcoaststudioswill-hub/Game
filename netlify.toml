@@ -1,0 +1,15 @@
+# GOT NEXT on Netlify: build the web version of the game and serve it.
+# (gotnext/build.py --public writes gotnext/site: index.html without the Dev Room, the Firebase files, the music.)
+[build]
+  command = "python3 gotnext/build.py --public"
+  publish = "gotnext/site"
+
+# the page always revalidates, so a friend who reopens the link gets the newest version
+[[headers]]
+  for = "/index.html"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
+[[headers]]
+  for = "/music/*"
+  [headers.values]
+    Cache-Control = "public, max-age=604800"

@@ -1,0 +1,5 @@
+tests/shots/*-sheet.png
+tests/shots/
+.frozen.html
+.old.html
+site/

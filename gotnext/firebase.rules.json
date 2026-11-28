@@ -1,0 +1,70 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+
+    "lobby": {
+      ".read": "auth != null",
+      "$pid": {
+        ".write": "auth != null && (!data.exists() || data.child('u').val() === auth.uid || (!newData.exists() && data.child('_t').isNumber() && data.child('_t').val() < now - 600000))",
+        ".validate": "newData.child('u').val() === auth.uid",
+        "$field": { ".validate": "(newData.isString() && newData.val().length <= 6000) || newData.isNumber()" }
+      }
+    },
+
+    "rooms": {
+      ".read": "auth != null",
+      "$room": {
+        "$pid": {
+          ".write": "auth != null && (!data.exists() || data.child('u').val() === auth.uid || (!newData.exists() && data.child('_t').isNumber() && data.child('_t').val() < now - 600000))",
+          ".validate": "newData.child('u').val() === auth.uid",
+          "$field": { ".validate": "(newData.isString() && newData.val().length <= 6000) || newData.isNumber()" }
+        }
+      }
+    },
+
+    "profiles": {
+      ".read": "auth != null",
+      "$uid": {
+        ".write": "auth != null && $uid === auth.uid",
+        "$field": { ".validate": "(newData.isString() && newData.val().length <= 40) || newData.isNumber()" }
+      }
+    },
+
+    "codes": {
+      ".read": "auth != null",
+      "$code": {
+        ".write": "auth != null && ((!data.exists() && newData.val() === auth.uid) || data.val() === auth.uid)",
+        ".validate": "newData.isString() && newData.val().length <= 64"
+      }
+    },
+
+    "friends": {
+      "$uid": {
+        ".read": "auth != null && $uid === auth.uid",
+        ".write": "auth != null && $uid === auth.uid",
+        "$friend": {
+          ".validate": "newData.hasChildren(['n', 't'])",
+          "n": { ".validate": "newData.isString() && newData.val().length <= 24" },
+          "t": { ".validate": "newData.isNumber()" },
+          "$other": { ".validate": false }
+        }
+      }
+    },
+
+    "requests": {
+      "$uid": {
+        ".read": "auth != null && $uid === auth.uid",
+        "$from": {
+          ".write": "auth != null && ($from === auth.uid || $uid === auth.uid)",
+          ".validate": "newData.hasChildren(['n', 't'])",
+          "n": { ".validate": "newData.isString() && newData.val().length <= 24" },
+          "c": { ".validate": "newData.isString() && newData.val().length <= 12" },
+          "via": { ".validate": "newData.isString() && newData.val().length <= 12" },
+          "t": { ".validate": "newData.isNumber()" },
+          "$other": { ".validate": false }
+        }
+      }
+    }
+  }
+}
