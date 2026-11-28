@@ -146,6 +146,7 @@
       const turn = (t.runSpeed * 2) / Math.max(1, t.turnFrames);
       const air = this.grounded ? 1 : t.airControl;
       let target = dir * t.runSpeed;
+      if (this.wallLock > 0 && this.kickedFrom && dir === this.kickedFrom) target = -this.kickedFrom * t.runSpeed;   // just kicked off: she cannot steer straight back into the wall
       if (this.swing && this.grounded && this.comboKind === 'ground') target *= 0.25;
       // Above run speed (after a dash-jump) bleed speed off gently instead of snapping.
       let rate;
@@ -157,6 +158,25 @@
       this.vx = approach(this.vx, target, rate);
       if (dir !== 0 && (!this.swing || this.swing.f >= this.swing.def.next)) this.facing = dir;
 
+      // ---- the wall: holding toward a wall in the air, a Starborn body catches on it and slides slowly; jumping
+      // kicks off it, up and away. One kick per wall until she lands or kicks off the wall facing it, so two walls
+      // can be climbed and one cannot.
+      const wallOK = can('wall') && !SH.game.mortal;
+      if (this.wallLock > 0) this.wallLock--;
+      if (this.wallGrace > 0) this.wallGrace--;
+      if (this.grounded) { this.kickedFrom = 0; this.wallSlide = 0; }
+      else if (wallOK && this.touchWall && dir === this.touchWall && this.vy > -1 && this.wallTall(world, this.touchWall)) {
+        this.wallSlide = this.touchWall; this.wallGrace = 7; this.wallSide = this.touchWall; this.facing = -this.touchWall;
+        if (this.vy > 1.5) { this.vy = 1.5; if (a.t % 6 === 0) fx.dust(this.x + this.touchWall * 8, this.y - 26, -this.touchWall, 1); }
+      } else this.wallSlide = 0;
+      if (wallOK && inp.pressed.jump && !this.grounded && this.coyote <= 0 && this.wallGrace > 0 && this.kickedFrom !== this.wallSide) {
+        this.jumpBuf = 0; this.wallGrace = 0; this.kickedFrom = this.wallSide; this.wallSlide = 0;
+        this.vy = -this.jumpV(t.jumpTiles * 0.92); this.vx = -this.wallSide * t.runSpeed * 1.35; this.facing = -this.wallSide;
+        this.rising = true; this.wallLock = 10; this.airDashes = 1; this.anim.squash = -0.6;
+        SH.sfx.play('djump'); fx.dust(this.x + this.wallSide * 8, this.y - 14, -this.wallSide, 6);
+        fx.ring(this.x + this.wallSide * 8, this.y - 18, '#dfe6ff', 16, 12, 2);
+        SH.game.explain && SH.game.explain('wall');
+      } else
       // ---- jump / double jump
       if (inp.pressed.jump && !this.grounded && this.coyote <= 0 && this.airJumps > 0) {
         this.airJumps--; this.jumpBuf = 0; this.doJump(true);
@@ -171,6 +191,7 @@
       let g = this.vy < 0 ? t.gravityUp : t.gravityDown;
       if (Math.abs(this.vy) < 1.4 && inp.held.jump) g *= t.apexFloat;
       this.vy = Math.min(this.vy + g, t.maxFall);
+      if (this.wallSlide && this.vy > 1.5) this.vy = 1.5;   // the wall holds her
     } else {
       // stunned after a hit: just fall and slow down
       this.vx = approach(this.vx, 0, 0.18);
@@ -202,6 +223,7 @@
     this.wasGrounded = this.grounded;
     const fallSpeed = this.vy;
     const res = SH.moveBody(world.room, this);
+    this.touchWall = res.wall;
     this.grounded = res.ground;
     this.groundTile = res.groundTile;
     if (res.ceil) this.rising = false;
@@ -238,6 +260,11 @@
     }
   };
 
+  // Is the wall on that side tall enough to hold on to (solid at her shoulder and at her hip)?
+  Player.prototype.wallTall = function (world, side) {
+    const TS = SH.TILE, tx = Math.floor((this.x + side * (this.w / 2 + 2)) / TS), room = world.room;
+    return SH.isSolid(room.get(tx, Math.floor((this.y - this.h + 4) / TS))) && SH.isSolid(room.get(tx, Math.floor((this.y - 12) / TS)));
+  };
   Player.prototype.doJump = function (isDouble) {
     const t = SH.tune, fx = SH.fx;
     this.vy = -this.jumpV(isDouble ? t.doubleJumpTiles : t.jumpTiles);

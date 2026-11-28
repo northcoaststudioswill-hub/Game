@@ -731,6 +731,14 @@ const path = require('path');
       SH.test.load('ring', { story: false }); const q = P(), e = G.world.things.find(t => t.kind === 'thornSprite'); e.x = q.x - 30; e.y = q.y; q.facing = 1; step({}, ['attack']); step({}, null);
       check('Experience: 30 XP is level 2 (quicker bow), 90 is level 3 (quicker dash), 150 is level 4 (+1 heart); shown and announced, and saved only from the chapter start (no farming by reload). Aim assist turns an undirected strike to the enemy', l0 === 1 && l2 === 2 && bow < 1 && l3 === 3 && dash < dash0 && l4 === 4 && h4 === h0 + 1 && band === 'LEVEL 4' && chip === 'LV 4' && saved && saved.xp === 0 && q.facing === -1,
         { levels: [l0, l2, l3, l4], hearts: [h0, h4], band, chip, savedXp: saved && saved.xp, turnedToEnemy: q.facing === -1 });
+      // Wall tech: a Starborn body slides down a wall she holds toward, and kicks off it once; earthborn Wren cannot
+      SH.test.load('ring', { story: false }); { const wp = P();
+        SH.test.place(3, 15); step({}, null); step({ jump: true, left: true }, ['jump']); for (let i = 0; i < 26; i++) step({ jump: i < 12, left: true }, null);
+        let slid = false, slow = 99; for (let i = 0; i < 14; i++) { step({ left: true }, null); if (wp.wallSlide) { slid = true; slow = Math.min(slow, wp.vy); } }
+        const y0 = wp.y; step({ left: true }, ['jump']); const kicked = wp.vx > 2 && wp.vy < -3; for (let i = 0; i < 8; i++) step({ left: true }, null); const away = wp.x > 3.6 * T && wp.y < y0;
+        for (let i = 0; i < 30; i++) step({ left: true }, null); step({ left: true }, ['jump']); const second = wp.vy < -3 && wp.vx > 2;   // back on the same wall: no second kick (a double jump may fire, but not away)
+        SH.test.load('woods', { story: false }); const mp = P(); SH.test.place(3, 15); step({}, null); step({ jump: true, left: true }, ['jump']); let mslid = false; for (let i = 0; i < 50; i++) { step({ left: true }, null); if (mp.wallSlide) mslid = true; }
+        check('Wall tech: Starborn Wren slides slowly down a wall she holds toward and kicks off it once, up and away; earthborn Wren cannot', slid && slow <= 1.5 && kicked && away && !second && !mslid, { slid, slideSpeed: slow, kicked, away, secondKick: second, mortalSlid: mslid }); }
       // No farming: bonds won mid-chapter are undone by Restart chapter and are not in the save; a bad slot loads safely
       SH.saves.erase(0); G.newGame(0); G.hud.cardGo(); G.bond('nessa', 30, false, 'test');
       const mid = (SH.saves.all()[0].bonds.nessa || { pts: 0 }).pts; document.getElementById('m-restart').click();
@@ -771,7 +779,7 @@ const path = require('path');
       G.explainClose(); const closed = G.state === 'play';
       const m2 = G.world.motes[1]; P().x = m2.x; P().y = m2.y + 20; step({}, null); step({}, null);
       const list = Object.keys(SH.STORY.EXPLAIN).length;
-      check('Explained once, and not at once: the first Stardust opens a card after a pause, it holds the game; the second does not; ten systems are listed', notYet && waited > 300 && shown && title === 'Stardust' && held && closed && G.state === 'play' && list === 10, { shown, title, held, closed, again: G.state, listed: list });
+      check('Explained once, and not at once: the first Stardust opens a card after a pause, it holds the game; the second does not; eleven systems are listed', notYet && waited > 300 && shown && title === 'Stardust' && held && closed && G.state === 'play' && list === 11, { shown, title, held, closed, again: G.state, listed: list });
       G.noExplain = true;
     })();
 

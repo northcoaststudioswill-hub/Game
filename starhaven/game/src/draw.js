@@ -508,6 +508,15 @@
         const openUp = !solid(tx, ty - 1) && ty > 0, openL = !solid(tx - 1, ty), openR = !solid(tx + 1, ty), openDown = !solid(tx, ty + 1) && ty < r.h - 1;
         if (openL) { g.fillStyle = T.side; g.fillRect(x, y, 2, TS); }
         if (openR) { g.fillStyle = T.side; g.fillRect(x + TS - 2, y, 2, TS); }
+        if (openUp && get(tx, ty - 1) === 0) {   // depth: the top of the block, seen a little from above. People stand on its near edge.
+          const dp = 7, back = SH.shade(T.edgeMid, T.snow ? 0.92 : 0.62), front = SH.shade(T.edgeMid, T.snow ? 1.0 : 0.9);
+          const eL = !solid(tx - 1, ty) ? 3 : 0, eR = !solid(tx + 1, ty) ? 3 : 0;   // the far corners are cut back where the block ends
+          g.fillStyle = back; g.beginPath(); g.moveTo(x, y); g.lineTo(x + eL, y - dp); g.lineTo(x + TS - eR, y - dp); g.lineTo(x + TS, y); g.fill();
+          g.fillStyle = front; g.beginPath(); g.moveTo(x, y); g.lineTo(x + eL * 0.45, y - 3); g.lineTo(x + TS - eR * 0.45, y - 3); g.lineTo(x + TS, y); g.fill();
+          g.fillStyle = 'rgba(255,255,255,0.16)'; g.fillRect(x + eL, y - dp, TS - eL - eR, 1);
+          g.fillStyle = 'rgba(0,0,0,0.22)'; if ((tx + ty) % 2 === 0) { g.beginPath(); g.moveTo(x + 11, y); g.lineTo(x + 12, y - dp); g.lineTo(x + 13, y - dp); g.lineTo(x + 12.5, y); g.fill(); }   // a joint running back
+          if (solid(tx - 1, ty - 1)) { g.fillStyle = 'rgba(0,0,0,0.3)'; g.fillRect(x, y - dp, 5, dp); } if (solid(tx + 1, ty - 1)) { g.fillStyle = 'rgba(0,0,0,0.3)'; g.fillRect(x + TS - 5, y - dp, 5, dp); }   // a wall's shadow lying on it
+        }
         if (openDown) { // a roof edge: hanging roots
           g.fillStyle = T.side; g.fillRect(x, y + TS - 2, TS, 2);
           if (rand() < 0.5) { g.fillStyle = T.grassDark; g.fillRect(x + ((rand() * TS) | 0), y + TS, 1, 3 + ((rand() * 8) | 0)); }
@@ -625,8 +634,13 @@
   };
 
   // ---------------------------------------------------------------- per frame
-  D.frame = function (ctx, w) {
+  // The scenery is drawn at native size onto its own canvas and laid down once, enlarged. Wren, her weapons and the
+  // effects round her are then drawn on top at the screen's full sharpness (SH.RS), so the hero is the crispest thing
+  // in the picture and the cost stays close to what it was.
+  D.frame = function (main, w) {
     const vw = layers.viewW, cam = w.cam, fx = SH.fx, t = w.time, VH = SH.VIEW_H;
+    if (!layers.world || layers.world.width !== vw) layers.world = canvas(vw, VH);
+    let ctx = layers.world.getContext('2d'); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false;
     let sx = 0, sy = 0;
     if (fx.shake > 0) { sx = Math.round((Math.random() - 0.5) * fx.shake * 2); sy = Math.round((Math.random() - 0.5) * fx.shake * 2); }
     const cx = Math.round(cam.x), cy = Math.round(cam.y);
@@ -714,6 +728,18 @@
       ctx.fillStyle = '#6a4a2a'; ctx.fillRect(-14, -1, 14, 2); ctx.fillStyle = '#c8d0e0'; ctx.fillRect(0, -2, 4, 4); ctx.fillStyle = '#e8e0c8'; ctx.fillRect(-16, -2, 3, 4);
       ctx.restore();
     }
+    // ---- the scenery is done: lay it down, then go on at full sharpness
+    ctx.restore(); ctx.restore();
+    main.drawImage(layers.world, 0, 0);
+    ctx = main; ctx.save();
+    if (zoom !== 1) { ctx.translate(zfx, zfy); ctx.scale(zoom, zoom); if (cam.roll) ctx.rotate(cam.roll); ctx.translate(-zfx, -zfy); }
+    ctx.save(); ctx.translate(-cx + sx, -cy + sy);
+    {   // her shadow, cast straight down onto whatever is under her: smaller and fainter the higher she is
+      const p = w.player, TS = SH.TILE, room = w.room, tx = Math.floor(p.x / TS); let gy2 = null;
+      for (let ty = Math.floor((p.y - 1) / TS); ty < Math.floor(p.y / TS) + 9; ty++) { const tt = room.get(tx, ty); if (SH.isSolid(tt) || tt === SH.T_ONEWAY) { gy2 = ty * TS; break; } }
+      if (gy2 != null && !p.hidden) { const hgt = Math.max(0, gy2 - p.y), k = Math.max(0.25, 1 - hgt / 150);
+        ctx.fillStyle = 'rgba(4,3,14,' + (0.42 * k).toFixed(3) + ')'; ctx.beginPath(); ctx.ellipse(p.x, gy2 - 2.5, 11 * k + 2, 2.6 * k + 0.6, 0, 0, Math.PI * 2); ctx.fill(); }
+    }
     for (const g of fx.ghosts) SH.wren.draw(ctx, w.player, { ghost: g });
     SH.wren.draw(ctx, w.player, {});
     { const p = w.player;   // guard: crossed blades held in front; bright for the first instant (the parry window)
@@ -731,16 +757,21 @@
     drawParticles(ctx, fx);
     ctx.restore();
 
+    // the overlays (foreground shapes, the dark, the vignette) go onto one native-size canvas and are laid on once
+    if (!layers.post || layers.post.width !== vw) layers.post = canvas(vw, VH);
+    const hd = ctx; ctx = layers.post.getContext('2d'); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, vw, VH); ctx.save();
+    if (zoom !== 1) { ctx.translate(zfx, zfy); ctx.scale(zoom, zoom); if (cam.roll) ctx.rotate(cam.roll); ctx.translate(-zfx, -zfy); }
     // the foreground: dark shapes close to the eye, sliding past faster than the world (depth, as in Hollow Knight)
     { const fgName = zones[zi].theme, fg = layers.fg[fgName] || (layers.fg[fgName] = makeForeground(fgName)), fxo = ((cx * 1.45) % fg.width + fg.width) % fg.width;
       ctx.globalAlpha = 0.9; for (let x0 = -fxo; x0 < vw; x0 += fg.width) ctx.drawImage(fg, Math.round(x0), Math.round(w.room.pxH - cy - fg.height + ((w.room.pxH - VH) - cy) * 0.35)); ctx.globalAlpha = 1; }
     if (!D.off.light) { const kk = zi > 0 ? Math.min(1, (mid - (zones[zi].x - 6)) / 12) : 0; drawLight(ctx, w, cx - sx, cy - sy, vw, VH, t, zones[Math.max(0, zi - 1)].theme, zones[zi].theme, kk); }
     ctx.restore();
+    ctx.drawImage(layers.vignette, 0, 0);
+    hd.restore(); ctx = hd; ctx.drawImage(layers.post, 0, 0);
     SH.arts.draw(ctx, w, vw, VH);
     // cinema bars slide in while people are talking
     w.letter = (w.letter || 0) + ((SH.game.state === 'talk' ? 1 : 0) - (w.letter || 0)) * 0.15;
     if (w.letter > 0.02) { const lh = Math.round(w.letter * 22); ctx.fillStyle = '#05050d'; ctx.fillRect(0, 0, vw, lh); ctx.fillRect(0, VH - lh, vw, lh); }
-    ctx.drawImage(layers.vignette, 0, 0);
     if (fx.flash > 0) { ctx.fillStyle = fx.flashColor; ctx.globalAlpha = Math.min(1, fx.flash / 6); ctx.fillRect(0, 0, vw, VH); ctx.globalAlpha = 1; }
     if (fx.slowmo > 0) { ctx.fillStyle = 'rgba(120,190,255,0.10)'; ctx.fillRect(0, 0, vw, VH); }
     if (w.fade > 0) { ctx.fillStyle = w.fadeColor || '#05050d'; ctx.globalAlpha = Math.min(1, w.fade); ctx.fillRect(0, 0, vw, VH); ctx.globalAlpha = 1; }
@@ -844,6 +875,13 @@
       const x = b.x, bw = b.bw - 6, bh = b.bh, top = gy - bh, cxm = x + bw / 2, kind = (b.hue * 3) | 0;
       if (x + b.bw < cx - 40 || x > cx + vw + 40) return;
       const wall = ['#24224a', '#2a2652', '#211f44'][kind];
+      {   // depth: the side wall of each house shows on the side away from the middle of the screen, and swings as you pass
+        const off = Math.max(-1, Math.min(1, ((x + bw / 2) - (cx + vw / 2)) / (vw * 0.5))), sd = Math.round(Math.abs(off) * 11);
+        if (sd > 0) { ctx.fillStyle = SH.shade(wall, 0.55); const sx0 = off > 0 ? x - sd : x + bw;
+          ctx.beginPath(); ctx.moveTo(sx0, top + 4); ctx.lineTo(sx0 + sd, top + (off > 0 ? 0 : 4)); if (off > 0) { ctx.lineTo(sx0 + sd, gy); ctx.lineTo(sx0, gy - 2); } else { ctx.lineTo(sx0 + sd, top + 4); ctx.lineTo(sx0 + sd, gy - 2); ctx.lineTo(sx0, gy); ctx.lineTo(sx0, top); }
+          ctx.fill();
+          ctx.fillStyle = SH.shade(wall, 0.4); for (let yy = top + 30; yy < gy - 30; yy += 44) ctx.fillRect(sx0, yy + 1, sd, 2); }
+      }
       ctx.fillStyle = wall; ctx.fillRect(x, top, bw, bh);
       ctx.fillStyle = SH.shade(wall, 1.35); ctx.fillRect(x, top, 2, bh); ctx.fillRect(x, top, bw, 2);
       ctx.fillStyle = SH.shade(wall, 0.7); ctx.fillRect(x + bw - 3, top, 3, bh);

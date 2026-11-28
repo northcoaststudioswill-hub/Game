@@ -2,6 +2,7 @@
 // Units: pixels and frames at 60 frames per second. One tile = 24 px.
 (function (SH) {
   SH.TILE = 24;
+  SH.RS = 2;        // render scale: the picture is drawn at twice its native size, so the people and weapons in it are sharp
   SH.VIEW_H = 320; // native height (a close camera so Wren reads on a phone); width follows the screen's shape
 
   // Movement. The in-game TUNE panel edits a copy of these.

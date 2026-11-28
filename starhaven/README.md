@@ -31,9 +31,13 @@ link Will has. Hold your phone either way up.
 Between chapters there are **evenings**: choose who to spend the night with (Caelum, Bram, Iris or Thane) for scenes,
 gifts and bond hearts.
 
-## Playtest build: v0.7.0 (Nov 28, 2026)
+## Playtest build: v0.8.0 (Nov 28, 2026)
 
-The newest build: [`releases/v0.7.0/`](releases/v0.7.0/RELEASE-NOTES.md), with `starhaven-v0.7.0-share.zip` to send.
+The newest build: [`releases/v0.8.0/`](releases/v0.8.0/RELEASE-NOTES.md), with `starhaven-v0.8.0-share.zip` to send.
+Graphics overhaul, first pass: Wren and her weapons redrawn in high definition, depth in the world (top faces, house
+side walls, a cast shadow), and a new wall kick.
+
+Before it, v0.7.0 ([notes](releases/v0.7.0/RELEASE-NOTES.md)):
 Names, not light: "a name for a name", the Starborn, the Cinder House, Garrick, waystones and Stardust. Nothing in
 the game is about lighting or gathering light any more.
 

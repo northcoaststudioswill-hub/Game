@@ -71,7 +71,7 @@
   };
 
   // What Wren can do in this chapter. Mortal in the Winter Woods: one jump, no dash, a bow instead of daggers.
-  const ABILITIES = { double: true, dash: true, daggers: true, bow: false, flame: false };
+  const ABILITIES = { double: true, dash: true, daggers: true, bow: false, flame: false, wall: true };
   G.can = name => { const ch = G.chapterDef(); const a = Object.assign({}, ABILITIES, ch && ch.abilities); return !!a[name]; };
   Object.defineProperty(G, 'mortal', { get: () => !!(G.chapterDef() && G.chapterDef().mortal) });
   G.chapterDef = () => ST.CHAPTERS[G.chapter];
@@ -781,13 +781,20 @@
         if (n === 5) acc = 0;
       } else { acc = 0; G.menuInput(); }
     }
+    const r0 = performance.now();
     G.render();
+    // A safety valve: if drawing sharp is too slow on this device, go back to native size for good.
+    if (SH.RS > 1 && G.state === 'play' && !G.noAutoRS) {
+      G.drawMs = (G.drawMs || 0) * 0.97 + (performance.now() - r0) * 0.03; G.drawN = (G.drawN || 0) + 1;
+      if (G.drawN > 240 && G.drawMs > 14) { SH.RS = 1; G.fit(); }
+    }
     requestAnimationFrame(G.loop);
   };
   G.render = function () {
     if (document.body.dataset.state !== G.state) document.body.dataset.state = G.state;
     const w = G.world;
     if (!w) return;
+    G.ctx.setTransform(SH.RS, 0, 0, SH.RS, 0, 0);
     G.ctx.imageSmoothingEnabled = false;
     if (G.mode) return SH.modes.draw(G.ctx, w.viewW);
     SH.draw.frame(G.ctx, w);
@@ -818,7 +825,7 @@
     const upright = H > W * 1.15;
     document.body.classList.toggle('upright', upright);
     document.documentElement.style.setProperty('--cvh', Math.floor(SH.VIEW_H * scale) + 'px');
-    if (cv.width !== viewW) { cv.width = viewW; cv.height = SH.VIEW_H; }
+    if (cv.width !== viewW * SH.RS) { cv.width = viewW * SH.RS; cv.height = SH.VIEW_H * SH.RS; }
     cv.style.width = Math.floor(viewW * scale) + 'px';
     cv.style.height = Math.floor(SH.VIEW_H * scale) + 'px';
     G.viewW = viewW;
