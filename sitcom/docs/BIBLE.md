@@ -150,6 +150,19 @@ Lives in `src/deep.js`.
 - **Sav.** Taken whole from Grok Fable Astra, name included: a real estate agent who makes music on the side, the only normal person. When somebody is alone a warm light comes down, the colours calm, and he says the place is fried, using the town's real numbers (elections held, swear jar, Brick's record, patch number). He plays the next track of his seven-track tape, then leaves for a showing at three, or because it got loud. He is not on the cast page.
 - Four more improv topics (the game, Brick's ideas, the J, the guy in the light), plus more sesh, FaceTime, feud, job and booth lines about all of it.
 
+## The feed gets into town (Nov 28)
+
+Lives in `src/feed.js`. Bits from Grok Fable Astra, with the people moved one step sideways and played a notch calmer than the main cast:
+
+| In the show | From | The bit |
+|---|---|---|
+| Bobby Ratchet, *The Ratchet Report* | Bobby Screwdriver | Reads a regular's bank statement off a big screen and tells them how screwed they are. Uses the season's real numbers. Gary is fine; Mort audits him back. |
+| Kyron Strains, *Stale & Unfit* | Byron Pains | Three hours, no edits. Asks the table / body count / high value questions, gets bigger every time he "wins", and is argued back down to size. |
+| Big Keith, *the K9K9 Podcast* | Big Eth | Always live, always apologizing. The timeline finds a receipt, cancels him, cancels whoever defends him (with a rumor the season actually minted about them), then leaves to cancel the colour beige. |
+| Scapula | the Slop Center | A looksmaxxing streamer who rates the town's faces live. Jawson can walk in and mog him. |
+
+One new segment, PODCAST, picks one of the four and puts regulars in the other chair. New set: a podcast studio. The main cast get new lines about all of it (the pill, frame, body counts, being rated), and three more improv topics: the podcast, getting mogged, the timeline.
+
 ## Character layers
 
 Each regular is now several codex characters folded into one, so they have more to draw on. `src/layers.js` holds the added lines.
