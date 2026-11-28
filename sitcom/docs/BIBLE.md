@@ -224,6 +224,13 @@ In `src/extra.js`, with two small hooks in the engine.
 
 A segment where Brick opens the book and sets odds on the episode he is in: whether tonight's goal gets done, whether the ratings beat the line, whether the Mayor's numbers go up, whether somebody drags up old business, whether the light comes down. The prices come from the same estimates the prediction system uses (`LE.Meta.book`), spoken as "three to one against". He says which side he is on. At the end of the episode a call comes in with how the book did, and his all-time record is on the town page. With Predictions switched on, each line he calls also opens as a real market, at slightly boosted odds, under BRICK'S BOOK.
 
+## The wheel, the other timelines, and words that move (Nov 28)
+
+- **MORT'S WHEEL OF FORTUNE.** Two contestants spin. The wheel has eight wedges and three of them say MORT. He reads each fortune ("A tall stranger will enter your life. He's a bailiff."), then keeps it. Nobody has ever won.
+- **THE OTHER TIMELINES.** In the garden, which is now gold, Mort wipes a still pool like a window and shows somebody a timeline: the Dome never went up, the lazy river got built, Zeke finished the game, Gary talked, he himself was kind ("We don't look at that one."). Twelve of them.
+- **Four more places:** the Wheel's studio, a rooftop under the Dome, the creek behind Row K (with a house in it), and Brick's yard (Brickland).
+- **Actions follow the words.** Stage directions now trigger nine more animations when the words call for them: punch, wave, clap, jump, spin, cry, sign, dig, bow, on top of the existing ones (torch, dab, plunge, wrench, throw and so on). "GARY headbutts the biggest one" throws a punch; "MORT kneels" bows; "SAPHHY waves" does nothing, because she is on a hip, but "TRISH waves" does.
+
 ## Character layers
 
 Each regular is now several codex characters folded into one, so they have more to draw on. `src/layers.js` holds the added lines.
