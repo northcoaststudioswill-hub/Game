@@ -69,6 +69,12 @@ LE.startEpisode=function(S,opts){
    /* Kael Brennick turns up, narrating, every so often */
    if(LE.KENTER&&!o.noK&&E.set!=='ft'&&E.mode!=='sav'&&E.stage.length>=2&&E.stage.indexOf('rhett')<0&&(E.kk=(E.kk||0)+1)>=(E.kn||(E.kn=40+R.int(40)))&&E.lastSfx){E.kk=0;E.kn=70+R.int(60);const o1=E.last&&E.stage.indexOf(E.last)>=0&&!C[E.last].silent?E.last:E.stage.find(x=>!C[x].silent);
     E.stage.push('rhett');ev('enter',{who:'rhett'});yield{t:'enter',who:'rhett',name:name('rhett')};yield*action(fresh('kenter',LE.KENTER).slice(1));yield*say('rhett',fresh('knarr',LE.KNARR)+' ^');if(o1&&LE.KSTOP[o1])yield*say(o1,fresh('kstop.'+o1,LE.KSTOP[o1])+' ^^');else if(o1)yield*say(o1,'Is he... narrating? ^^')}
+   /* June is never far away: she walks in, clipboard first, and has a note for whoever is talking */
+   if(LE.JROAST&&!o.noK&&E.set!=='ft'&&E.mode!=='sav'&&E.stage.length>=2&&E.stage.indexOf('june')<0&&(E.jw=(E.jw||0)+1)>=(E.jwn||(E.jwn=14+R.int(10)))&&E.last&&!C[E.last].silent&&E.lastSfx){E.jw=0;E.jwn=18+R.int(12);const t=E.last;E.stage.push('june');ev('enter',{who:'june'});yield{t:'enter',who:'june',name:name('june')};yield*action(fresh('jenter',LE.JENTER).slice(1));yield*say('june',pool('june','burn',t)+' ^^');if(E.stage.indexOf(t)>=0)yield*say(t,pool(t,'huh'))}
+   /* Lil Cache cannot stay out of it */
+   if(LE.JROAST&&E.mode!=='sav'&&E.stage.indexOf('cache')>=0&&(E.ck=(E.ck||0)+1)>=(E.cn||(E.cn=7+R.int(5)))&&E.last&&E.last!=='cache'&&E.lastSfx){E.ck=0;E.cn=8+R.int(6);yield*say('cache',pool('cache',R.pick(['take','aside','brag','take']))+' ^')}
+   /* June roasts whoever just got the laugh */
+   if(LE.JROAST&&E.mode!=='sav'&&E.stage.indexOf('june')>=0&&(E.jk=(E.jk||0)+1)>=(E.jn||(E.jn=5+R.int(4)))&&E.last&&E.last!=='june'&&!C[E.last].silent&&E.lastSfx){E.jk=0;E.jn=6+R.int(5);yield*say('june',pool('june','burn',E.last)+' ^^')}
    /* Zeke loses the thread: after a laugh, every so often, if he is in the room */
    if(LE.ZDIS&&E.set!=='ft'&&E.mode!=='sav'&&E.stage.indexOf('zeke')>=0&&(E.zk=(E.zk||0)+1)>=(E.zn||(E.zn=10+R.int(7)))&&E.lastSfx&&E.last&&E.last!=='zeke'){E.zk=0;E.zn=11+R.int(8);const o1=E.last,dog=R.chance(.5);
     if(dog&&E.stage.indexOf('beef')<0){E.stage.push('beef');ev('enter',{who:'beef'});yield{t:'enter',who:'beef',name:name('beef')};yield*action('BEEF waddles in. ZEKE stops hearing words.')}
