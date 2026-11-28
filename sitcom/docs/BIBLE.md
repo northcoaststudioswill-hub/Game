@@ -193,6 +193,16 @@ Lives in `src/extra.js`.
 - **Eight more topics** for arguments and generated plots: the Yukon, Saphhy, Zeke's unseen sister, Trish's lodger, the spawns, the big red button, the wedding, the pit. 40 topics now.
 - Six more Brick ideas, eight more patches, four feuds, six seshes, five calls, five cold opens, five cutaways, three tags, more house calls, and new roasts for everybody.
 
+## The Dome, the garden and the game show (Nov 28)
+
+In `src/extra.js`.
+
+- **DOME WATCH.** Something happens at the edge of the Dome (a crack with a sticker on it, a chalk door with a queue, a man outside with a squeegee), two residents weigh in, and the Mayor explains why it is fine. "The Dome is TEMPORARY." "It's day 1,500." "Temporarily!"
+- **MORT'S GARDEN.** Behind the cellar, always just after sunset. He grows time: afternoons, borrowed minutes, Mondays nobody wants, the Mayor's term as a hollow pumpkin, and one black rose he will not discuss. Visitors can pick something, for a price.
+- **WHO'S THAT J?** Brick's game show. He describes something one of the three Js did (Zeke, Mort, the Mayor) and two contestants guess which J. The J in question walks in, offended. Prizes are things like a slightly used visor. The clues are only ever things they do, and nobody ever says what a J is.
+- **June lets a J slip** now and then, at Zeke, Mort or the Mayor, and is mortified.
+- Five more topics (the outside, the checkpoint, the garden, the cellar, the game show): 45 in all.
+
 ## Character layers
 
 Each regular is now several codex characters folded into one, so they have more to draw on. `src/layers.js` holds the added lines.
