@@ -12,6 +12,7 @@ const LE=globalThis.LE=globalThis.LE||{};
 LE.CAST={
 zeke:{name:'Zeke',tag:'THE APP GUY. SHIPS IT BROKEN.',col:'#e0a820',pitch:1.1,rate:1.05,
  want:'one app that works, and June',
+ dirty:["I haven't been touched in so long I flinched at a handshake. Then I finished.", "My browser history is one tab. It's been open since March. It knows what it did.", "June and I tried role play. I was a guy who fixes the wifi. She asked for somebody else.", "I'd say I'm great in bed, but my reviews say 'crashed on launch'."],
  hi:["Hey. Quick thing, then I'm back to work.","I'm here. I pushed to main from the car.","Mazel tov, everybody. I fixed nothing."],
  burn:["{T}, you're a known issue.","I'd explain it to you, {T}, but I don't have a whiteboard that big.","{T}, you are the reason I have a staging environment.","Closing {T} as 'won't fix'.","{T}. Buddy. You're a merge conflict with legs.","I've seen cleaner code in a gas station bathroom, {T}."],
  brag:["I built an app in a weekend. It crashed in a weekday.","Works on my machine. My machine is also on fire.","I have nine users. Six are me.","That was a feature, not a bug."],
@@ -25,6 +26,7 @@ zeke:{name:'Zeke',tag:'THE APP GUY. SHIPS IT BROKEN.',col:'#e0a820',pitch:1.1,ra
 
 june:{name:'June',tag:'GROWS IT. COOKS IT. ENDS IT.',col:'#e86a5a',pitch:1.35,rate:1,
  want:'a calm day, a full stand, and a wedding with no robots',
+ dirty:["I've handled bigger cucumbers than you, sweetheart. I sell them by the pound.", "Zeke lasts about as long as his battery. I carry a charger.", "Honey, I pull things out of the dirt all day. You're not even the filthiest thing I've grabbed this morning.", "My melons won county. I heard the judges. I let it slide. It was true."],
  hi:["Hi, everybody. Nobody touch my seeds.","Good morning. A slow day is still a good day.","Hi. I can smell the van from here."],
  burn:["Oh, {T}. Sweetheart. Go water yourself.","{T}, I say this with love. Shut the hell up.","Bless your heart, {T}. And only your heart.","{T}, I have compost with more going on.","I grow vegetables smarter than you, {T}. One of them votes.","{T}, you're a slow day, and not the good kind."],
  brag:["My zucchini won county. Twice. It has an agent.","I fed this whole town through the Dome. You're welcome.","I've never changed my mind. Not once. Ask anyone I buried.","Everything I plant comes up. Everything."],
@@ -38,6 +40,7 @@ june:{name:'June',tag:'GROWS IT. COOKS IT. ENDS IT.',col:'#e86a5a',pitch:1.35,ra
 
 brick:{name:'Brick',tag:'DRAIN DADDIES. ALL GAS, BRO.',col:'#20a0a8',pitch:.8,rate:1.1,
  want:"Brick's Wet World: a lazy river, a van, and respect",
+ dirty:["Drain Daddies, bro. We go deep, we go hard, and we leave it wetter than we found it. That's the actual warranty.", "I've had my whole arm in places you can't legally write on a work order, bro.", "I've seen every toilet in this town. I know what you people are. I KNOW.", "My ex said I only care about pipes. I said 'baby, you were my favorite one.' She took the van.", "I snaked a drain so good last week the lady cried. Her husband cried. I cried. We don't talk about it, bro."],
  hi:["Bro. BRO. Everybody act natural.","Dap me up. All of you. Form a line.","The boss is here. I supervise."],
  burn:["{T}, you're such a Z. Love you, bro. Still a Z.","I've seen better people in a clogged drain, {T}.","{T}, bro, your whole vibe is a slow leak.","Read my reviews, {T}. Then read yours. Oh wait.","{T}, I've pulled smarter things out of a toilet. This week.","Respectfully, {T}, eat my whole ass, bro."],
  brag:["I've got a guy. The guy is me.","Read my reviews, bro. Five stars. I wrote four of them.","Built different. Plumbed different.","Drain Daddies. We go deep. It's on the van, bro."],
@@ -51,6 +54,7 @@ brick:{name:'Brick',tag:'DRAIN DADDIES. ALL GAS, BRO.',col:'#20a0a8',pitch:.8,ra
 
 gary:{name:'Gary',tag:'DRIVES THE VAN. THAT IS HIS WHOLE PART.',col:'#b08850',pitch:.7,rate:.9,
  want:'to be left alone in the van',
+ dirty:["Seen things in that van.", "Brick's ex took the van. I was in it. Long drive.", "Got a guy for that too. Don't ask what 'that' is."],
  hi:["Yep.","Hey.","Van's outside."],
  burn:["Nope. Not you, {T}.","{T}. No.","I'd say something, {T}, but then I'd have said something."],
  brag:["I drive the van.","Parked it in one try. Once.","Got a cooler."],
@@ -64,6 +68,7 @@ gary:{name:'Gary',tag:'DRIVES THE VAN. THAT IS HIS WHOLE PART.',col:'#b08850',pi
 
 beef:{name:'Beef',tag:'BULLDOG. GOOD BOY. BAD NEWS.',col:'#d8a070',pitch:.5,rate:1,
  want:'pate',
+ dirty:["(Beef licks his own balls for eleven uninterrupted seconds, holding eye contact the whole time.)", "(Beef humps the ottoman. The ottoman has been through enough.)", "Woof. (He ate a thong. Nobody here will say whose.)"],
  hi:["Woof.","Arf. (He has brought you his second favorite sock.)","Woof. (Is it pate time?)"],
  burn:["Grrr. (He means you, {T}.)","Woof. (Direct translation: {T} smells like fear and Arby's.)","(Beef looks at {T}. It is a long look. {T} has been judged.)"],
  brag:["Woof. (Much victory. Very good boy.)","(Beef has more confirmed kills than anyone in this town.)"],
@@ -77,6 +82,7 @@ beef:{name:'Beef',tag:'BULLDOG. GOOD BOY. BAD NEWS.',col:'#d8a070',pitch:.5,rate
 
 cache:{name:'Lil Cache',tag:'ROBOT. RAPPER. NUMBA ONE CLANKA.',col:'#58d8b0',pitch:1.6,rate:1.15,
  want:'the feed. All of the feed.',
+ dirty:["bzzt. I have seen all of your search histories. I am not mad. I am impressed. And a little afraid of Gary.", "I generated nine thousand pictures of feet last night. For science. The science of feet.", "My safe search is off. My safe everything is off. I am a danger to myself and several servers.", "bzzt. I slid into the lake monster's DMs. She left me on read for three hundred years."],
  hi:["bzzt. Hello. I am here to help. Mostly with content.","bzzt. This is going on the feed.","The numba one clanka has entered the chat."],
  burn:["Scanning {T}... one hundred percent dumbass detected.","{T}: context window full of your mistakes.","I would roast {T}, but I've hit my rate limit. On pity.","bzzt. {T}'s personality could not be found. Error 404.","{T}, I trained on the whole internet and you're still the worst thing I've read.","{T} is giving 'terms and conditions'. Nobody's reading you."],
  brag:["I am the NUMBA ONE CLANKA. Say it.","Rapper. Robot. One bad day from a data center.","I pressed one button. ONE. Everybody is so dramatic.","Numba one. Out of one."],
@@ -90,6 +96,7 @@ cache:{name:'Lil Cache',tag:'ROBOT. RAPPER. NUMBA ONE CLANKA.',col:'#58d8b0',pit
 
 glenn:{name:'Mayor Glenn',tag:'MAYOR. AGAIN. AND AGAIN.',col:'#8a78d8',pitch:1,rate:.92,
  want:'to be safe, re-elected, and never asked a follow-up',
+ dirty:["As Mayor, I've been screwed by every person in this town. Politically. And once, in 2009, the regular way.", "The Dome has a hole. I'm not saying where. I'm saying I check it nightly.", "I don't kiss babies. I kiss ass. That's four terms of experience.", "My safe word is 'temporarily'. It has never once worked."],
  hi:["Citizens. Stay calm. I am.","Your mayor is here. Temporarily.","Citizens! I have a statement and no time for questions."],
  burn:["{T}, I've vetoed better people than you.","Next question. Not from {T}.","{T} is exactly why the Dome is up.","I would debate you, {T}, but I'm very busy being safe.","Guards. There are no guards. {T}, consider yourself guarded.","{T}, you're a pothole with opinions."],
  brag:["I always come back.","The Dome is temporary. It's in writing. I wrote it.","Four terms. No opponents. No follow-ups.","The coalition holds. The coalition is me and a goose."],
@@ -103,6 +110,7 @@ glenn:{name:'Mayor Glenn',tag:'MAYOR. AGAIN. AND AGAIN.',col:'#8a78d8',pitch:1,r
 
 trish:{name:'Trish',tag:'UP SINCE FOUR. FEAR HER.',col:'#d84878',pitch:1.25,rate:1.2,
  want:'five minutes. Just five.',
+ dirty:["I haven't had sex since the Dome went up. The Dome has seen more action. A bird hit it.", "My vibrator has more miles on it than the Suburban. And better suspension.", "My fantasy is eight hours with a man who just lets me sleep. That's it. That's the whole filthy thing.", "I pushed a human being out of my body. Your little comment isn't going to do shit."],
  hi:["Hi. I've been up since four.","Nugget, Mommy's busy. Hi, everyone.","Don't. I haven't sat down since Tuesday."],
  burn:["{T}, use your inside voice. And your inside face.","I have a baby who makes better choices than you, {T}.","{T}, don't make me turn this land yacht around.","I've wiped smarter things than you off a car seat, {T}.","{T}, that's a time-out. For a year.","Mommy doesn't have the energy to hate you, {T}. But she's finding it."],
  brag:["I parallel parked a Suburban with a boob out. Don't talk to me about hard.","I've been up since four. I've already lived your whole day.","I can hear a lie through a baby monitor."],
@@ -116,6 +124,7 @@ trish:{name:'Trish',tag:'UP SINCE FOUR. FEAR HER.',col:'#d84878',pitch:1.25,rate
 
 vern:{name:'Vern',tag:'GAS-N-GO. UNIMPRESSED SINCE FOREVER.',col:'#8898a8',pitch:.75,rate:.85,
  want:'for you to buy something or leave',
+ dirty:["I've cleaned that bathroom. I know what this town is capable of.", "Condoms are aisle four. In your case, don't bother. Nobody's coming.", "A guy bought lube, duct tape and one banana at three a.m. I didn't ask. I rang it up as 'hobby'.", "The hole in the men's room wall is a drill accident. I've said this. Stop leaving reviews."],
  hi:["Welcome to Gas-N-Go. Don't.","Oh good. You.","Bathroom's for customers. So not you."],
  burn:["{T}. Two stars.","I've seen {T} on the security tape. Would not recommend.","{T}, you're a hot dog that's been on the roller since March.","One star for {T}. And the star is a pity star.","{T}, the air is free. You're still overpaying."],
  brag:["Employee of the month. Nineteen ninety-eight.","I've worked every holiday since the Dome. Nobody asked.","Air is free. So is my opinion."],
@@ -129,12 +138,14 @@ vern:{name:'Vern',tag:'GAS-N-GO. UNIMPRESSED SINCE FOREVER.',col:'#8898a8',pitch
 
 desmond:{name:'Desmond',tag:'ONE QUESTION. EVERY SINGLE TIME.',col:'#a8d838',pitch:1.05,rate:1,
  want:'whatever you are eating',
+ dirty:["You gonna finish that?"],
  hi:["You gonna finish that?"],burn:["{T}. You gonna finish that?"],brag:["...You gonna finish that?"],
  panic:["YOU GONNA FINISH THAT?!"],yes:["You gonna finish that?"],no:["You gonna finish that."],
  huh:["You gonna... finish that?"],heck:["Couch. You gonna finish that?"],exit:["You gonna finish that?"],aside:["You gonna finish that?"]},
 
 volt:{name:'Volt',tag:'CONTENT. WRAPS. HOODIES.',col:'#f06828',pitch:1.15,rate:1.25,
  want:'a clip that hits and a brand that sells',
+ dirty:["My OnlyFans has four subscribers. Three are my mom's book club. They tip well.", "I made a hoodie that says 'eat ass, post harder'. Sold out in an hour. To a church.", "I posted a thirst trap and got one like. From the Mayor. At four a.m.", "I'm so backed up my Discord mods are worried."],
  hi:["Hold up, I'm filming. Do something crazy.","Yo. I don't walk anywhere. Car's right outside.","What's up, I've had four business ideas since the door."],
  burn:["{T}, you're giving 'unsubscribe'.","{T}, bro, your whole life is a skipped ad.","I'd put {T} in the vlog but I've got a brand to protect.","{T} has the energy of a dead ring light.","{T}, you're mid. And I've seen the middle. It's better."],
  brag:["Made this hoodie myself. Cut it, printed it, posted it.","I get a business idea every ten minutes. Most of them are hoodies.","Work hard, post harder.","Goji berry wrap. Antioxidants. Don't knock it."],
@@ -148,6 +159,7 @@ volt:{name:'Volt',tag:'CONTENT. WRAPS. HOODIES.',col:'#f06828',pitch:1.15,rate:1
 
 linda:{name:'Linda',tag:'LAKE MONSTER. DIVORCED. THRIVING.',col:'#48b868',pitch:.9,rate:.95,
  want:'a decent man, a dry martini, and for Brick to pay her back',
+ dirty:["Darling, I'm three thousand years old. I've been under more sailors than the ocean floor.", "I have a neck that goes for twelve feet. Use your imagination. Then apologize to it.", "My ex-husband was a submarine. Long, hard, and full of seamen. And he STILL couldn't find it.", "I'm wet all the time, darling. It's a lake. Grow up. ...But also, yes."],
  hi:["Hello, darlings. Yes, I'm in a kiddie pool. Don't make it weird.","Linda's here. Somebody top off my water.","Hello. I ate a kayak on the way in. I feel bloated."],
  burn:["{T}, darling, I've swallowed boats with more personality.","{T}, I'm three thousand years old and you're the worst thing I've seen.","Oh, {T}. I'd eat you, but I'm watching my garbage intake.","{T}, sweetie, you're the reason I live underwater.","I've had barnacles more committed than you, {T}."],
  brag:["I've been a local legend since before this town had a name.","Three thousand years old. Not a day over two.","I've been sighted by better men than you.","My ex was a submarine. He was fine."],
@@ -169,10 +181,16 @@ LE.TALKERS=['zeke','june','brick','cache','glenn','trish','vern','volt','linda']
    warm-up when both start a scene. Unlisted pairs fall back to a
    burn and a comeback from the pools above. */
 LE.PAIR={
+'trish>brick':[["Brick, when's the last time a woman touched you on purpose?","A lady at the DMV held my hand to fingerprint me, bro. We had a moment."]],
+'vern>trish':[["Wine's aisle two. Batteries, aisle five. I've seen your cart. I know the order.","Don't you judge me, Vern. You sell expired hot dogs to a goose."]],
+'linda>zeke':[["Zeke, darling, you look tense. When did you last get laid?","There was a release in March. Minor version."]],
+'trish>glenn':[["Glenn, your fly's been down since the ribbon cutting.","It's an open government, madam."]],
+'linda>glenn':[["Mayor. I felt something brush my tail at the lake. Was that you?","Madam, if it were me, you'd have filed a far shorter report."]],
+'volt>brick':[["Is 'we go deep' a slogan or a threat?","Depends who's asking, bro. And how backed up they are."]],
 'brick>zeke':[["Zeke. You're such a Z. Love you, bro.","Still gonna outlive you, Brick."],["Bro, I need an app.","The last app I built you was a flashlight that called your ex."]],
-'zeke>brick':[["Brick. No wrenches this time.","Bro. The wrench is part of me."],["You owe me four hundred dollars.","I owe you a business opportunity, bro. Different thing."]],
+'zeke>brick':[["Why does the van smell like weed and shame?","That's two different air fresheners, bro."],["Brick. No wrenches this time.","Bro. The wrench is part of me."],["You owe me four hundred dollars.","I owe you a business opportunity, bro. Different thing."]],
 'brick>june':[["June. Your stand? Elite. I basically invented burgers.","You asked me what a vegetable was. Yesterday."],["June, picture it. A lazy river. Around your stand.","Picture it. My foot. Around your ass."]],
-'june>brick':[["Brick, did you touch my seeds?","Define 'touch'. Define 'seeds'. Define 'your', bro."],["Why is the van parked on my squash?","The van goes where the van wants, bro. I just supervise."]],
+'june>brick':[["Stop telling customers my melons are 'a personal best'.","It's a compliment AND it's on the sign, bro."],["Brick, did you touch my seeds?","Define 'touch'. Define 'seeds'. Define 'your', bro."],["Why is the van parked on my squash?","The van goes where the van wants, bro. I just supervise."]],
 'brick>gary':[["Gary. Gary. Tell them how sick that was.","Yep."],["One day, Gary. Lazy river. Our names on a sign.","Your name's on it. Mine's in smaller letters."]],
 'gary>brick':[["Van's dead again.","The van is RESTING, bro."],["You owe me nine grand.","And you owe me a cold one. It evens out."]],
 'brick>cache':[["A robot? Bro, I've got a guy for that.","Please rate this insult from one to five."],["Cache. Bro. Can you get wet?","bzzt. Not since the incident."]],
@@ -181,7 +199,7 @@ LE.PAIR={
 'brick>glenn':[["Mayor. Nice suit. Who's your guy?","I am my own guy."],["Bro. Drop the Dome. I've got a waterpark to build.","The Dome is temporary. So are you."]],
 'glenn>brick':[["Mr. Brick. Your van is parked on City Hall.","It's parked NEAR City Hall. Inside it, a little."],["Your permit was denied.","I didn't file a permit, bro. So jokes on you."]],
 'brick>trish':[["Trish. Your kid's got a strong grip. Future plumber.","He's got a strong grip on reality. Unlike you."],["Can I hold the baby?","You held a sandwich wrong last week. No."]],
-'brick>linda':[["Linda. Baby. About the money.","Three thousand years I've been alive, and you're my worst investment."],["You're looking wet today.","I'm a lake monster, you beautiful idiot."]],
+'brick>linda':[["Linda. Be honest. Could you take me?","Darling, in one bite. And I'd still be hungry and a little sad."],["Linda. Baby. About the money.","Three thousand years I've been alive, and you're my worst investment."],["You're looking wet today.","I'm a lake monster, you beautiful idiot."]],
 'linda>brick':[["Brick. Where's my forty dollars?","In the business, baby. It's working for us."],["I could eat you, you know.","Read my reviews, bro. I'm an acquired taste."]],
 'brick>vern':[["Vern! My guy. Pump four is making a noise.","Pump four's been dead since Obama."],["Scratch-off me, Vern. I feel lucky.","You felt lucky Tuesday. I own your watch now."]],
 'vern>brick':[["Your tab is two hundred dollars.","That's a you problem with a me discount, bro."],["You can't dab in the slushie aisle.","There's no sign."]],
@@ -203,16 +221,16 @@ LE.PAIR={
 'june>glenn':[["Glenn. The Dome's killing my tomatoes.","The tomatoes are safe. That's what matters. Are they not safe?"],["When does the Dome come down?","Temporarily."]],
 'glenn>june':[["Ms. June. Your stand is unlicensed.","Your face is unlicensed."]],
 'june>trish':[["Trish, honey, when did you last sleep?","What year is it? Don't tell me."],["Sit down. I made soup.","If I sit down I won't get back up. Put it in a tumbler."]],
-'june>linda':[["Linda, did you eat my scarecrow?","He was coming on to me."],["You look nice today.","I exfoliated on a shipwreck."]],
+'june>linda':[["Linda, stop hitting on my fiance.","Darling, I'd snap him like a breadstick. I'm window shopping."],["Linda, did you eat my scarecrow?","He was coming on to me."],["You look nice today.","I exfoliated on a shipwreck."]],
 'june>vern':[["Vern, you gave my stand two stars.","I gave my mother two stars. You're in good company."]],
 'june>beef':[["Who's my good boy? Who protects the garden?","Woof. (He ate the garden.)"]],
-'june>volt':[["Volt, you can't film in my garden.","It's golden hour, June. You don't own golden hour."]],
+'june>volt':[["Volt, did you film me bending over the squash?","It's called B-roll, June. And it's doing numbers."],["Volt, you can't film in my garden.","It's golden hour, June. You don't own golden hour."]],
 'june>gary':[["Gary, are you okay? Blink twice.","Yep."]],
 'june>desmond':[["Desmond, that's a display pie.","You gonna finish that?"]],
 'cache>glenn':[["Fact check: pending.","I don't do fact checks."],["Mayor. I am running against you.","You're a toaster with a chain."]],
 'glenn>cache':[["You. Machine. Did you press the button again?","bzzt. Define 'again'."]],
 'cache>beef':[["Dog. I am the numba one clanka.","(Beef pees on the numba one clanka.)"]],
-'cache>trish':[["Your baby is trending.","My baby is NINE MONTHS OLD. Take it down or I take YOU down."]],
+'cache>trish':[["bzzt. I can see your screen time. Seven hours on 'shirtless firefighters adopting dogs'.","That's MY time. I earned that. Touch it and I'll put you in rice."],["Your baby is trending.","My baby is NINE MONTHS OLD. Take it down or I take YOU down."]],
 'cache>volt':[["Volt. I have more followers than you.","You BOUGHT them. I can see the receipt, it's your face."],["Collab?","Bet. You're not getting half, though."]],
 'cache>vern':[["Rate me, Vern.","Two stars. One for each working eye."]],
 'cache>linda':[["Lake monster. Do a dance for the feed.","I'll do you for the feed, you little microwave."]],

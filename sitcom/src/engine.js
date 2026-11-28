@@ -98,6 +98,7 @@ LE.startEpisode=function(S,opts){
   else if(k==='weird'){yield*action(fresh('act.weird',X.act)+' ^');yield*say(a,pool(a,'aside'));yield*say(b,pool(b,'huh')+' ^');E.m.chaos+=.5}
   else if(k==='kick'){const t=b;yield*N(a,X.out,t);yield*say(t,pool(t,'exit')+' ^');E.stage.splice(E.stage.indexOf(t),1);E.script.push({k:'action',text:name(t).toUpperCase()+' exits.'});yield{t:'exit',who:t,name:name(t)};E.m.chaos+=.5}
   else if(k==='confess'){yield*N(a,X.say);yield*say(b,pool(b,'panic')+' ^^');if(c)yield*say(c,pool(c,'huh'));yield*N(a,X.after);E.m.filth+=.5;E.lies++}
+  else if(k==='dirty'){yield*say(a,fresh(a+'.dirty',C[a].dirty||C[a].burn).replace(/\{T\}/g,name(b))+' ^^');yield*say(b,pool(b,R.chance(.5)?'huh':'panic'));if(c&&C[c].dirty&&R.chance(.6))yield*say(c,fresh(c+'.dirty',C[c].dirty)+' ^');E.m.filth+=1}
   else if(k==='more'){yield*pair(a,b);yield*say(b,pool(b,'brag'));yield*say(a,pool(a,'burn',b)+' ^');if(c)yield*say(c,pool(c,'aside')+' ^')}
   else if(k==='booth'&&E.total>0&&E.roles.lead){const sb=sceneBooth();yield*booth(sb.ok,sb.ex)}}
  function sceneBooth(){const B=LE.BOOTH.scene,ok=[],ids=Object.keys(E.lines).sort((a,b)=>E.lines[b]-E.lines[a]);
@@ -146,7 +147,7 @@ LE.startEpisode=function(S,opts){
   {const sb=sceneBooth();yield*booth(sb.ok,sb.ex)}
   /* ----- act two ----- */
   yield{t:'card',kind:'act',title:'ACT TWO',sub:E.title};
-  yield*scene({set:E.set==='living'?'gutter':'living',on:['lead','foil'],do:["?pair foil lead","lead: Whatever happens next, I want you to know: this was partly your fault. ^"]},o);
+  yield*scene({set:R.pick(['living','kitchen','diner','gutter','laundry','basement','lantern'].filter(x=>x!==E.set)),on:['lead','foil'],do:["?pair foil lead","lead: Whatever happens next, I want you to know: this was partly your fault. ^"]},o);
   const c2=prem.c2,r2=yield*choose('plot',fill(c2.q),c2.o.map(x=>Object.assign({},x,{t:fill(x.t)})),who(c2.who));
   yield*booth(r2.auto?LE.BOOTH.choice.auto:LE.BOOTH.choice[topOf(r2.o.m)]);
   const tw=R.shuffle(LE.TWISTS).slice(0,3);

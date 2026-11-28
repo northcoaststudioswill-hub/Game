@@ -17,7 +17,7 @@
 (function(){
 const LE=globalThis.LE;
 const TALK=['zeke','june','brick','cache','glenn','trish','vern','volt','linda'];
-LE.SETS={living:"JUNE AND ZEKE'S LIVING ROOM",stand:"JUNE'S FARM STAND",van:'THE DRAIN DADDIES VAN, BY THE POND',gas:'GAS-N-GO',hall:'CITY HALL, UNDER THE DOME',data:'THE DATA CENTER',pier:'THE PIER',gutter:'THE GUTTER (A BAR)',cage:'THE CAGE (OPEN GYM)'};
+LE.SETS={living:"JUNE AND ZEKE'S LIVING ROOM",stand:"JUNE'S FARM STAND",van:'THE DRAIN DADDIES VAN, BY THE POND',gas:'GAS-N-GO',hall:'CITY HALL, UNDER THE DOME',data:'THE DATA CENTER',pier:'THE PIER',gutter:'THE GUTTER (A BAR)',cage:'THE CAGE (OPEN GYM)',kitchen:"JUNE'S KITCHEN",diner:"TONY'S DINER",laundry:'SPIN CITY LAUNDROMAT',basement:"ZEKE'S BASEMENT OFFICE",lantern:'LANTERN HILL, AT NIGHT',hoa:'THE H.O.A. MEETING ROOM'};
 
 LE.PREMISES=[
 /* ------------------------------------------------------------ 1 */
@@ -32,7 +32,7 @@ LE.PREMISES=[
   {n:'premium gas station sushi',p:"It was fresh at some point. That is the entire guarantee.",x:"One of the rolls just blinked.",s:'Raw. Like Our Lawyers.'},
   {n:'heated seats for porta-potties',p:"Warm ass, happy customer. That's the whole pitch deck.",x:"The prototype is on fire and someone is still in it.",s:'Go Where It Glows.'},
   {n:'a pay-per-view fight between the Mayor and a goose',p:"The goose is undefeated. The Mayor is unwell. It sells itself.",x:"The goose brought a lawyer and the lawyer is also a goose.",s:'Honk If You Bleed.'}]},
- s1:{set:['van','stand','gas'],on:['lead','foil'],do:[
+ s1:{set:['van','stand','gas','diner'],on:['lead','foil'],do:[
   "lead: Sit down. I have a business idea.",
   "foil: The last one gave the dog diarrhea. ^",
   "lead: That was a soft launch. This one is {idea}.",
@@ -82,7 +82,7 @@ LE.PREMISES=[
   {k:'a',t:"Help. God help us all.",m:{heart:2}},
   {k:'b',t:"Sabotage it, for {lead}'s own good.",m:{chaos:2}},
   {k:'c',t:"Sell tickets to watch it fail.",m:{filth:1,chaos:1}}]},
- s3:{a:{set:['stand','pier'],on:['lead','foil','mark'],do:[
+ s3:{a:{set:['stand','pier','lantern'],on:['lead','foil','mark'],do:[
   "*A banner: GRAND OPENING. Under it, smaller: '{idea.s}'",
   "foil: Okay. I'm helping. I made a sign-in sheet and I hid the fire extinguisher where I can reach it.",
   "lead: You believe in me.",
@@ -95,7 +95,7 @@ LE.PREMISES=[
   "foil: We made eleven dollars and a lawsuit.",
   "lead: We made eleven dollars TOGETHER. ^a",
   "#log {lead} launched {idea} and made eleven dollars and a lawsuit."]},
- b:{set:['stand','pier'],on:['lead','mark'],do:[
+ b:{set:['stand','pier','lantern'],on:['lead','mark'],do:[
   "*A banner: GRAND OPENING. {foil} is behind it with scissors and a guilty face.",
   "lead: Where's my inventory? Where's my sign? Why does my banner say 'GRAND OPE'?",
   "+foil",
@@ -107,7 +107,7 @@ LE.PREMISES=[
   "lead: ...Okay, that one's on me. ^^",
   "?riff lead exit",
   "#log {foil} sabotaged {lead}'s grand opening of {idea}. It was the right call.","~lead foil -1"]},
- c:{set:['stand','pier'],on:['lead','foil','mark'],do:[
+ c:{set:['stand','pier','lantern'],on:['lead','foil','mark'],do:[
   "*A banner: GRAND OPENING. Next to it, a second, bigger banner: 'WATCH {idea} FAIL. FIVE BUCKS.'",
   "lead: Why is there a grandstand?",
   "foil: People love a disaster. I've sold sixty seats. You've sold nothing. ^",
@@ -131,7 +131,7 @@ LE.PREMISES=[
   {n:'one good lawn chair',h:'tried to make it a boat',f:'two bad lawn chairs taped together'},
   {n:'dead hamster\'s ashes',h:'sneezed',f:'a ziploc of cinnamon'},
   {n:'limited edition hoodie',h:'washed it. With a brick. And a Brick',f:'a trash bag with a hood drawn on'}]},
- s1:{set:['living','stand','van'],on:['lead','foil'],do:[
+ s1:{set:['living','stand','van','kitchen','basement'],on:['lead','foil'],do:[
   "*{lead} is standing very still in front of something under a blanket.",
   "foil: What's under the blanket?",
   "lead: Nothing. A blanket. It's a blanket with a blanket under it. ^",
@@ -185,7 +185,7 @@ LE.PREMISES=[
   {k:'a',t:"A full funeral. Everyone attends.",m:{heart:2}},
   {k:'b',t:"An eye for an eye. Break something of {lead}'s.",m:{chaos:2}},
   {k:'c',t:"A public apology. With a slideshow.",m:{filth:1,chaos:1}}]},
- s3:{a:{set:['pier','stand'],on:['lead','foil','mark'],do:[
+ s3:{a:{set:['pier','stand','lantern'],on:['lead','foil','mark'],do:[
   "*A tiny grave. A shoebox. Everyone is in black. {foil} is holding an umbrella indoors, somehow.",
   "mark: We are gathered here to remember my {thing}.",
   "lead: It was a good {thing}. It never judged me. Until the end, when I {thing.h}. ^",
@@ -197,7 +197,7 @@ LE.PREMISES=[
   "mark: I forgive you. I will never forget. But I forgive you.",
   "lead: That's the nicest threat I've ever gotten. ^a",
   "#log {lead} destroyed {mark}'s {thing} and the whole town held a funeral.","~lead mark 1"]},
- b:{set:['living','van'],on:['lead','foil','mark'],do:[
+ b:{set:['living','van','kitchen'],on:['lead','foil','mark'],do:[
   "mark: An eye for an eye. What do you love, {lead}?",
   "lead: Nothing. I'm dead inside. Ask anyone. ^",
   "foil: The phone. It's the phone.",
@@ -209,7 +209,7 @@ LE.PREMISES=[
   "mark: ...",
   "*{mark} fishes the phone out and starts blowing on it.",
   "#log {mark} drowned {lead}'s phone in lemonade to avenge a {thing}.","~lead mark -1"]},
- c:{set:['hall','gutter'],on:['lead','foil','mark'],do:[
+ c:{set:['hall','gutter','hoa'],on:['lead','foil','mark'],do:[
   "*A projector. A screen. Slide one: 'I'M SORRY: A JOURNEY.'",
   "lead: Slide two. A photo of the {thing} in happier times.",
   "lead: Slide three. A diagram of how I {thing.h}. ^",
@@ -250,7 +250,7 @@ LE.PREMISES=[
   {k:'a',t:"Malicious compliance. Follow it way too hard.",m:{chaos:1,filth:1}},
   {k:'b',t:"Lead a protest.",m:{chaos:2}},
   {k:'c',t:"Run for Mayor.",m:{heart:1,chaos:1}}]},
- s2:{a:{set:['stand','gas','gutter'],on:['lead','foil','mark'],do:[
+ s2:{a:{set:['stand','gas','gutter','diner','laundry'],on:['lead','foil','mark'],do:[
   "lead: We're going to obey. So hard it hurts him.",
   "foil: Meaning?",
   "lead: Meaning the rule says {rule}. So we do it. All day. In front of his house. With a tuba. ^",
@@ -272,7 +272,7 @@ LE.PREMISES=[
   "lead: {rule.e} And that's just THIS week!",
   "?riff foil aside",
   "lead: We are not leaving until the Mayor comes out here and says he's sorry! Or it gets cold!"]},
- c:{set:['living','gutter','stand'],on:['lead','foil'],do:[
+ c:{set:['living','gutter','stand','kitchen','diner'],on:['lead','foil'],do:[
   "lead: I'm running against him.",
   "foil: For Mayor.",
   "lead: Nobody's run against him in four terms. You know why?",
@@ -336,7 +336,7 @@ LE.PREMISES=[
   {n:'singing a love song to a tomato',c:'TOMATO SERENADE',q:"We had a moment. Don't make it ugly."},
   {n:'practicing a breakup in the bathroom mirror, and getting dumped',c:'MIRROR DUMP',q:"The mirror made some good points."},
   {n:'getting chased out of the Gas-N-Go by a goose',c:'GOOSE JUSTICE',q:"He had a knife. Geese don't need a knife. That's how you know."}]},
- s1:{set:['living','gas','stand'],on:['lead','foil'],do:[
+ s1:{set:['living','gas','stand','kitchen','laundry'],on:['lead','foil'],do:[
   "foil: Hey. So. Don't look at your phone.",
   "lead: Why would I not look at my-- why do I have nine hundred texts?",
   "+cache",
@@ -376,7 +376,7 @@ LE.PREMISES=[
   "cache: bzzt. Do not. That is PRIVATE training data. ^^",
   "*{foil} posts it.",
   "cache: Error 404: dignity."]},
- c:{set:['van','pier','gutter'],on:['lead','foil'],do:[
+ c:{set:['van','pier','gutter','laundry','lantern'],on:['lead','foil'],do:[
   "*{lead} is wearing a hat, sunglasses, and a fake mustache over a real expression of pain.",
   "foil: This is your disguise?",
   "lead: I'm starting over. New town. New name. I'm going to be a guy named Doug who has never {clip.n}.",
@@ -390,7 +390,7 @@ LE.PREMISES=[
   {k:'a',t:"Go on TV and own it.",m:{heart:2}},
   {k:'b',t:"Stage an even dumber video to bury the first one.",m:{chaos:2}},
   {k:'c',t:"Sell the exclusive to the highest bidder.",m:{filth:2}}]},
- s3:{a:{set:['hall','living'],on:['lead','foil','cache'],do:[
+ s3:{a:{set:['hall','living','hoa'],on:['lead','foil','cache'],do:[
   "*Lights. A camera. {lead} in the only good chair.",
   "foil: Just be honest. People like honest.",
   "lead: Hi. I'm the person from '{clip.c}'. Yes, that was me {clip.n}. {clip.q}",
@@ -402,7 +402,7 @@ LE.PREMISES=[
   "lead: ...Is it more than the first one?",
   "foil: You're both sick.",
   "#log {lead} went viral for {clip.n} and then went on TV to defend it.","~lead cache 1"]},
- b:{set:['pier','stand','cage'],on:['lead','foil','mark','cache'],do:[
+ b:{set:['pier','stand','cage','lantern'],on:['lead','foil','mark','cache'],do:[
   "foil: The only way to kill a meme is a dumber meme.",
   "lead: What's dumber than me {clip.n}?",
   "foil: You. Doing that. Again. In a wedding dress. While {mark} plays the recorder. ^",
@@ -415,7 +415,7 @@ LE.PREMISES=[
   "lead: I can never run for office.",
   "foil: You were never going to run for office. ^^",
   "#log {lead} buried a viral video with a worse one, in a wedding dress."]},
- c:{set:['gutter','data'],on:['lead','foil','cache'],do:[
+ c:{set:['gutter','data','basement'],on:['lead','foil','cache'],do:[
   "foil: I've got three bidders for your exclusive story.",
   "lead: Who?",
   "foil: Channel Six. A podcast called 'Stale and Unfit'. And a man who says he's 'from the group'.",
@@ -438,7 +438,7 @@ LE.PREMISES=[
   {n:'win a staring contest with the dog',v:'the staring',r:"He hasn't blinked in an hour. I don't think he's doing a contest. I think that's just how he looks at me."},
   {n:'be nice to everyone for a full day',v:'being nice',r:'I complimented a man and he asked what I was selling. I said nothing. He said "exactly."'}],
   stake:['the van','forty dollars and all remaining dignity','naming rights to their firstborn','the good parking spot, forever','a full year of doing their laundry','a public tattoo of the winner\'s face']},
- s1:{set:['gutter','gas','living','van'],on:['lead','foil'],do:[
+ s1:{set:['gutter','gas','living','van','diner','laundry'],on:['lead','foil'],do:[
   "foil: You couldn't {feat.n}.",
   "lead: I could do that in my sleep.",
   "foil: You couldn't do it awake. ^",
@@ -469,7 +469,7 @@ LE.PREMISES=[
   "lead: That's a serious accusation. {mark}, was there a bribe?",
   "*{mark} holds up the five dollars to check. ^^",
   "lead: We'll work on it."]},
- b:{set:['cage','pier','stand'],on:['lead','mark'],do:[
+ b:{set:['cage','pier','stand','lantern'],on:['lead','mark'],do:[
   "*A montage. {lead} in a headband. {mark} holding a stopwatch they do not know how to use.",
   "lead: Again. From the top. I can do this.",
   "*{lead} tries. It is not good.",
@@ -495,7 +495,7 @@ LE.PREMISES=[
   {k:'a',t:"Throw it. Let {lead} win.",m:{heart:2}},
   {k:'b',t:"Collect. No mercy.",m:{chaos:1,filth:1}},
   {k:'c',t:"Change the bet to something worse.",m:{chaos:2}}]},
- s3:{a:{set:['gutter','living'],on:['lead','foil','mark'],do:[
+ s3:{a:{set:['gutter','living','diner','kitchen'],on:['lead','foil','mark'],do:[
   "lead: Time's almost up. I'm not going to make it.",
   "*{foil} looks at {mark}. {mark} looks at the clock. {foil} moves the clock's hands with one finger.",
   "foil: Huh. Looks like you made it.",
@@ -508,7 +508,7 @@ LE.PREMISES=[
   "lead: That's the nicest thing you've ever done. I'm still taking {stake}. ^^",
   "foil: I know. ^a",
   "#log {foil} secretly threw a bet so {lead} could win {stake}.","~lead foil 2"]},
- b:{set:['gutter','gas'],on:['lead','foil','mark'],do:[
+ b:{set:['gutter','gas','diner'],on:['lead','foil','mark'],do:[
   "foil: Time. You lost.",
   "lead: Define 'lost'.",
   "foil: {stake}. Now.",
@@ -519,7 +519,7 @@ LE.PREMISES=[
   "lead: Fine. A deal's a deal. But I want it on record that {feat.v} is harder than it looks.",
   "foil: It looked impossible. You made it look sad. ^^",
   "#log {lead} lost a bet about {feat.v} and paid {foil} with {stake}.","~lead foil -1"]},
- c:{set:['gutter','pier'],on:['lead','foil','mark'],do:[
+ c:{set:['gutter','pier','lantern','diner'],on:['lead','foil','mark'],do:[
   "foil: New bet. Forget {feat.v}.",
   "lead: Thank God.",
   "foil: Whoever can make {mark} laugh first wins everything.",
@@ -585,7 +585,7 @@ LE.PREMISES=[
   "lead: {mark}. Did you see a baby go by? About this big, kind of smug?",
   "*{mark} points out the door, down the road, toward town.",
   "lead: He's got a forty second head start. And he's rested. ^^"]},
- c:{set:['hall','gas','gutter'],on:['lead','foil','mark'],do:[
+ c:{set:['hall','gas','gutter','diner','hoa'],on:['lead','foil','mark'],do:[
   "lead: EVERYONE LISTEN UP. THERE IS A BABY LOOSE IN THIS TOWN.",
   "foil: Maybe don't say 'loose'.",
   "lead: HE IS ARMED WITH A PACIFIER AND HE HAS NOTHING TO LOSE. ^",
@@ -671,7 +671,7 @@ LE.PREMISES=[
   "?riff mark brag",
   "linda: ...I've had worse. I've had a lighthouse. Pick me up at eight. Bring a bucket. ^^",
   "*{mark} looks at {lead}. It is the look of a person who will remember this."]},
- b:{set:['living','data','gutter'],on:['lead','foil'],do:[
+ b:{set:['living','data','gutter','basement'],on:['lead','foil'],do:[
   "lead: Okay. Profile. 'Name: Linda. Age:'",
   "foil: Three thousand.",
   "lead: 'Age: Thirty.' ^",
@@ -697,7 +697,7 @@ LE.PREMISES=[
   {k:'a',t:"Eat the date.",m:{chaos:2,filth:1}},
   {k:'b',t:"Give a speech about loving yourself.",m:{heart:2}},
   {k:'c',t:"Leave with someone completely unexpected.",m:{chaos:1,filth:1}}]},
- s3:{a:{set:['gutter','pier'],on:['lead','foil','linda'],do:[
+ s3:{a:{set:['gutter','pier','lantern','diner'],on:['lead','foil','linda'],do:[
   "*{event}. A string of lights. LINDA, in a kiddie pool, wearing a second strand of pearls.",
   "foil: How's it going?",
   "linda: It was going fine. Then {flaw}.",
@@ -710,7 +710,7 @@ LE.PREMISES=[
   "foil: Cough him up.",
   "linda: After the cake.",
   "#log Linda the lake monster ate her date because {flaw}.","=lindaate 1"]},
- b:{set:['gutter','pier'],on:['lead','foil','linda','mark'],do:[
+ b:{set:['gutter','pier','lantern','diner'],on:['lead','foil','linda','mark'],do:[
   "*{event}. A string of lights. LINDA, in a kiddie pool, tapping a glass with a claw.",
   "linda: Excuse me. Everyone. I came here with a date. He left, because {flaw}. No. Wait. I left, because {flaw}.",
   "linda: I am three thousand years old. I have outlived glaciers. I am not going to be made to feel small by a man named Craig.",
@@ -722,7 +722,7 @@ LE.PREMISES=[
   "foil: That was beautiful.",
   "linda: I know. Somebody wheel me to the bar. ^^",
   "#log Linda the lake monster gave a speech about self-love at {event}.","~lead linda 1"]},
- c:{set:['gutter','pier'],on:['lead','foil','linda'],do:[
+ c:{set:['gutter','pier','lantern','diner'],on:['lead','foil','linda'],do:[
   "*{event}. A string of lights. LINDA's kiddie pool is empty.",
   "lead: Where's Linda?",
   "foil: Her date left because {flaw}. She said 'watch this' and went to the bar.",
@@ -746,6 +746,14 @@ LE.COLD=[
  {set:'pier',do:["x: The Dome's been up four years.","y: Temporarily.","x: I asked the Mayor what it's protecting us from. He said 'out there.'","y: What's out there?","x: A Wendy's. I checked. It's a Wendy's and a guy named Todd. ^^"]},
  {set:'gutter',do:["x: I'm cutting back on drinking.","y: Since when?","x: Since this one's almost empty. ^","y: That's not cutting back.","x: It's a journey. I'm at the part where I order another one and feel bad. ^^"]},
  {set:'living',do:["x: The wifi's out.","y: The robot nuked the Data Center again.","x: What do we DO?","y: We could talk.","*They look at each other for a long, terrible moment.","x: I'll go yell at the router. ^^"]},
+ {set:'kitchen',do:["x: Why is there a zucchini in the nightstand?","y: It's a vegetable.","x: It has a name tag.","y: Everyone in this house has needs. One of them is county-fair sized. ^^","x: ...Is that why it won a ribbon?","y: It won two. ^"]},
+ {set:'diner',do:["x: I'll have the special.","y: The special is regret.","x: What's it come with?","y: Fries, and a guy named Dale who watches you eat it. ^","x: ...Is Dale single? ^^"]},
+ {set:'laundry',do:["x: Whose thong is this?","y: Not mine.","x: It says 'PROPERTY OF THE MAYOR'.","y: Then it belongs to all of us. We pay taxes. ^^","x: I'm putting it back.","y: You've been holding it for a full minute. ^"]},
+ {set:'basement',do:["x: What are you doing down here?","y: Working.","x: The screen says 'lonely plumbers near you'.","y: It's market research. ^","x: You clicked 'chat now'.","y: THOROUGH market research. ^^"]},
+ {set:'lantern',do:["x: They say if you hook up under the cracked Lantern, you're cursed.","y: Cursed how?","x: You end up together. Forever. In this town.","y: ...I've hooked up with four people up here.","x: And look at you. ^^"]},
+ {set:'hoa',do:["x: Motion to ban nudity in the community pool.","y: Seconded.","x: Motion to make an exception for me.","y: On what grounds?","x: Have you SEEN me? ^","y: That's the grounds for the ban. ^^"]},
+ {set:'gutter',do:["x: I had a one night stand.","y: Good for you.","x: It was with a night stand. I was very drunk. It was oak. ^^","y: ...Did you call it after?","x: It's in my bedroom. It's weird now. ^"]},
+ {set:'gas',do:["x: Do you sell condoms?","y: What size?","x: ...What sizes are there?","y: Regular, large, and 'who are we kidding'. ^","x: I'll take the large.","y: I'll ring you up for the 'who are we kidding'. It's the same box. ^^"]},
  {set:'cage',do:["x: I'm getting in shape.","y: What shape?","x: I was thinking a different one. ^","y: You did one push-up and lay down for an hour.","x: It's called a superset. The second set is grief. ^^"]}
 ];
 
@@ -757,6 +765,9 @@ LE.TAGS=[
  {set:'pier',do:["foil: The lake's pretty at night.","lead: That's the Dome's reflection.","foil: The Dome's pretty at night.","lead: That's a helicopter. ^","foil: ...Is anything out here real?","lead: The mosquito on your neck. ^^"]},
  {set:'gas',do:["*{lead} at the counter with one item.","lead: Rough day.","?riff mark aside","lead: You wouldn't believe me if I told you.","*{mark} holds up a phone. The whole thing is already online. ^^","lead: ...Just the lottery ticket, then."]},
  {set:'living',do:["foil: Promise me you'll never do that again.","lead: I promise.","foil: Say what 'that' is.","lead: ...The thing.","foil: Which thing?","lead: I promise to stop doing whichever one you're mad about. ^^","foil: Close enough. Goodnight."]},
+ {set:'laundry',do:["*{lead} is sitting on a dryer. It is running.","foil: Are you okay?","lead: Don't talk to me. This is the most action I've had all year. ^^","foil: I'll come back.","lead: Bring quarters. ^"]},
+ {set:'kitchen',do:["lead: Is there any pie left?","foil: After today? You get the crust. The emotional crust.","lead: I'll take it. ^","*{lead} eats it standing over the sink, like an animal.","foil: You disgust me. Scoot over. ^^"]},
+ {set:'lantern',do:["*Lantern Hill. Night. {lead} and {foil}, looking at the town.","lead: You can see everything from up here.","foil: I can see into the Mayor's bathroom.","lead: ...Is he--","foil: He is. With the lights on. He's waving. ^^","lead: Wave back. He's the Mayor."]},
  {set:'stand',do:["*Morning. {foil} is restocking. {lead} wanders up like nothing happened.","lead: New day.","foil: Don't.","lead: I had an idea in the shower.","foil: DON'T. ^","lead: It's about the shower. ^^"]}
 ];
 
@@ -790,8 +801,9 @@ LE.ACTIONS={
  walkin:{t:'SOMEBODY WALKS IN'},
  kick:{t:'THROW SOMEBODY OUT',out:["{T}. Out. The scene's too crowded and you're the least load-bearing.","{T}, the couch wants you gone. I don't make the rules. I just enjoy them.","Hey, {T}? There's a thing. Outside. For you. It's the outside.","{T}, read the room. Then leave it."]},
  confess:{t:'SOMEBODY CONFESSES',
-  say:["Since we're all here: I've been using your toothbrush. For the dog.","I should say something. I'm the one who told the Mayor.","Okay. Full disclosure. I have never read a single thing I've signed. Including the marriage license.","I have a second family. They're also disappointed.","I can't keep it in. I clogged the toilet at City Hall. In 2021. It's still clogged. They built around it.","I've been pretending to know everyone's name. For years. I've been saying 'buddy' and praying.","The lake monster and I had a thing. It was brief. It was wet. I'm not sorry."],
+  say:["I slept with the HOA president. For a zoning variance. I didn't even get the variance.","That wasn't a yoga class I was teaching. I don't know what it was. Everybody paid, though.","I've been naked under this the whole time. Emotionally. And also the regular way.","I'm the one who's been leaving the reviews. All of them. Even the horny ones. Especially the horny ones.","Since we're all here: I've been using your toothbrush. For the dog.","I should say something. I'm the one who told the Mayor.","Okay. Full disclosure. I have never read a single thing I've signed. Including the marriage license.","I have a second family. They're also disappointed.","I can't keep it in. I clogged the toilet at City Hall. In 2021. It's still clogged. They built around it.","I've been pretending to know everyone's name. For years. I've been saying 'buddy' and praying.","The lake monster and I had a thing. It was brief. It was wet. I'm not sorry."],
   after:["Anyway.","I feel so much lighter. You all look heavier.","We don't have to talk about it. Ever. Please.","So that's me. Who's next? No one? Cool. Cool cool cool."]},
+ dirty:{t:'GET FILTHY'},
  booth:{t:'THROW TO THE BOOTH'}
 };
 

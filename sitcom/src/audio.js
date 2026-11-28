@@ -29,13 +29,16 @@ A.init=function(){try{if(!A.ctx)A.ctx=new (window.AudioContext||window.webkitAud
  if(!A.unmute){try{const n=2205,b=new Uint8Array(44+n),v=new DataView(b.buffer),w=(o,s)=>{for(let i=0;i<s.length;i++)b[o+i]=s.charCodeAt(i)};w(0,'RIFF');v.setUint32(4,36+n,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,22050,true);v.setUint32(28,22050,true);v.setUint16(32,1,true);v.setUint16(34,8,true);w(36,'data');v.setUint32(40,n,true);b.fill(128,44);
    let s='';for(let i=0;i<b.length;i++)s+=String.fromCharCode(b[i]);const el=new Audio('data:audio/wav;base64,'+btoa(s));el.loop=true;el.setAttribute('playsinline','');el.play().catch(()=>{});A.unmute=el}catch(e){}}
  A.assign();try{if(window.speechSynthesis&&!A.primed){A.primed=true;const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}}catch(e){}};
-/* hand every character a different device voice */
+/* hand every character a different device voice. Only natural-sounding ones: the novelty and old robotic voices are never used. */
+const BAD=/Zarvox|Trinoids|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Organ|Whisper|Jester|Good News|Wobble|Superstar|Albert|Fred|Ralph|Junior|Kathy|Princess|Deranged|Hysterical|Eddy|Flo|Grandma|Grandpa|Reed|Rocko|Sandy|Shelley|Bruce|Vicki|Agnes|eSpeak|Compact|Novelty/i,
+ GOOD=/Premium|Enhanced|Natural|Neural|Online|Siri/i,ACC={glenn:'GB',Nigel:'GB',reggie:'GB',brood:'GB',countess:'GB',sum:'GB',linda:'IE',hex:'IE',champ:'AU',rhett:'IE',mort:'AU',chyron:'US',Hal:'US',hustle:'US',coach:'US'};
 A.assign=function(){let vs=[];try{vs=window.speechSynthesis?speechSynthesis.getVoices():[]}catch(e){}
- let en=vs.filter(v=>/^en/i.test(v.lang));if(!en.length)en=vs;A.count=en.length;if(!en.length)return;const used=new Map(),ids=Object.keys(LE.VP);
- const isF=v=>new RegExp(F,'i').test(v.name),isM=v=>new RegExp(M,'i').test(v.name);
- for(const id of ids){const p=LE.VP[id];let cand=[];for(const w of p.want.split('|')){const m=en.filter(v=>v.name.toLowerCase().indexOf(w.toLowerCase())>=0&&!used.get(v.name));if(m.length){cand=m;break}}
-  if(!cand.length)cand=en.filter(v=>(p.g==='f'?isF(v):p.g==='m'?isM(v):!isF(v)&&!isM(v)));if(!cand.length)cand=en.filter(v=>p.g==='f'?!isM(v):!isF(v));if(!cand.length)cand=en;
-  cand.sort((a,b)=>(used.get(a.name)||0)-(used.get(b.name)||0));const v=cand[0],u=used.get(v.name)||0;used.set(v.name,u+1);A.map[id]={v,nudge:[1,.78,1.28,.62,1.5,.9,1.15][u%7]}}
+ let en=vs.filter(v=>/^en/i.test(v.lang));const nat=en.filter(v=>!BAD.test(v.name));if(nat.length)en=nat;A.count=en.length;if(!en.length)return;const used=new Map(),ids=Object.keys(LE.VP);
+ const isF=v=>new RegExp(F+'|Natasha|Clara|Emma|Ana|Heera|Kate|Stephanie|Isla|Molly','i').test(v.name)&&!/\bMale\b/i.test(v.name),isM=v=>new RegExp(M+'|James|William|Liam|Christopher|Brian|Andrew|Roger|Steffan|Thomas|Ravi|Evan|Nathan|Jamie|Matthew','i').test(v.name)&&!/Female/i.test(v.name);
+ const q=v=>(GOOD.test(v.name)?3:/Google/i.test(v.name)?2:0);
+ for(const id of ids){const p=LE.VP[id],f=p.g==='f'||id==='sparkl'||id==='page';let cand=en.filter(v=>f?isF(v):isM(v));if(!cand.length)cand=en.filter(v=>f?!isM(v):!isF(v));if(!cand.length)cand=en;
+  const acc=ACC[id],sc=v=>(used.get(v.name)||0)*10-q(v)-(acc&&new RegExp(acc+'$','i').test(v.lang.replace('_','-'))?4:0)-(p.want.split('|').some(w=>v.name.indexOf(w)>=0)?1:0);
+  cand=cand.slice().sort((a,b)=>sc(a)-sc(b));const v=cand[0],u=used.get(v.name)||0;used.set(v.name,u+1);A.map[id]={v,nudge:[1,.9,1.1,.84,1.16,.95,1.05,.8][u%8]}}
  A.ready=true};
 try{if(window.speechSynthesis)speechSynthesis.onvoiceschanged=()=>A.assign()}catch(e){}
 A.status=function(){if(A.voice==='off')return'Voices are off.';if(A.voice==='toon'||A.broken||!A.count)return(A.voice==='speech'?'This browser has no spoken voices it will play here, so everyone has a cartoon voice instead. ':'')+(LE.CAST_IDS.length+LE.GUEST_IDS.length+3)+' cartoon voices, one each.';
@@ -64,7 +67,7 @@ const VOW={a:[800,1200],e:[500,1900],i:[320,2300],o:[500,900],u:[350,750],y:[320
 const hash=s=>{let h=7;for(const c of s)h=(h*31+c.charCodeAt(0))>>>0;return h};
 A.toon=function(text,v,key,dur){if(!live())return;const h=hash(key||'x'),g=(LE.VP[key]||{}).g||'m';
  const base=(g==='f'?205:g==='x'?150:118)*Math.pow(v.pitch||1,.9)*(.9+(h%9)*.03),size=(g==='f'?1.16:g==='x'?.8+(h%5)*.15:.94)*(.94+(h>>3)%5*.03),wave=g==='x'?['square','sawtooth','triangle'][h%3]:'sawtooth';
- const vs=(text.replace(/\([^)]*\)/g,'').toLowerCase().match(/[aeiouy]+|[.,!?]/g)||['a']),step=Math.max(.085,Math.min(.2,.15/(v.rate||1))),n=Math.min(vs.length,Math.floor(dur/step));
+ const vs=(text.replace(/\([^)]*\)/g,'').toLowerCase().match(/[aeiouy]+|[.,!?]/g)||['a']),step=Math.max(.11,Math.min(.22,.18/(v.rate||1))),n=Math.min(vs.length,Math.floor(dur/step));
  const out=A.ctx.createGain();out.gain.value=2;out.connect(A.ctx.destination);let t=now()+.03;const q=/\?\s*$/.test(text);
  for(let i=0;i<n;i++){const s=vs[i];if(/[.,!?]/.test(s)){t+=step*.9;continue}const fm=VOW[s[0]]||VOW.a,k=i/n,f0=base*(1+.13*Math.sin(i*1.7+h)+(q&&k>.75?.25*(k-.75)*4:-.1*k)),d=step*.82;
   const o=A.ctx.createOscillator(),eg=A.ctx.createGain();o.type=wave;o.frequency.setValueAtTime(f0,t);o.frequency.linearRampToValueAtTime(f0*.93,t+d);eg.gain.setValueAtTime(0,t);eg.gain.linearRampToValueAtTime(1,t+.015);eg.gain.setTargetAtTime(0,t+d*.6,.03);
@@ -75,7 +78,7 @@ A.toon=function(text,v,key,dur){if(!live())return;const h=hash(key||'x'),g=(LE.V
 /* ---------- spoken voice. Resolves true when the line was spoken, false if speech is not available ---------- */
 A.say=function(text,v,key){return new Promise(res=>{if(!A.on||A.voice!=='speech'||A.broken||!window.speechSynthesis)return res(false);if(!A.ready)A.assign();const m=A.map[key];if(!m)return res(false);
   const clean=text.replace(/\([^)]*\)/g,' ').replace(/\[BLEEP\]/g,'bleep').replace(/bzzt/gi,'bzz').replace(/\s+/g,' ').trim();if(!/[a-z]/i.test(clean))return res(false);
-  try{const u=new SpeechSynthesisUtterance(clean);u.voice=m.v;u.lang=m.v.lang;u.pitch=Math.max(.1,Math.min(2,(v.pitch||1)*m.nudge));u.rate=Math.max(.6,Math.min(1.7,(v.rate||1)*1.05*(A.rate||1)));u.volume=1;
+  try{const u=new SpeechSynthesisUtterance(clean);u.voice=m.v;u.lang=m.v.lang;u.pitch=Math.max(.7,Math.min(1.4,(1+((v.pitch||1)-1)*.4)*m.nudge));u.rate=Math.max(.6,Math.min(1.3,.86*(1+((v.rate||1)-1)*.3)*(A.rate||1)));u.volume=1;
    let done=false,started=false;const fin=ok=>{if(!done){done=true;A.stopSay=null;res(ok)}};u.onstart=()=>{started=true};u.onend=()=>fin(true);u.onerror=()=>fin(started);
    A.stopSay=()=>{try{speechSynthesis.cancel()}catch(e){}fin(true)};try{speechSynthesis.cancel()}catch(e){}speechSynthesis.speak(u);
    setTimeout(()=>{if(!started&&!done){A.fails=(A.fails||0)+1;if(A.fails>=2)A.broken=true;try{speechSynthesis.cancel()}catch(e){}fin(false)}},1600);

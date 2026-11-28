@@ -19,14 +19,14 @@ function page(cls,html){const el=document.createElement('div');el.className='ln 
 
 /* ---------- performing one cue ---------- */
 async function perform(c){
- if(c.t==='slug'){St.hush();$('cap').hidden=true;St.fade=1;St.setScene(c.set,c.on,c.flags);page('slug','INT. '+esc(c.name));Au.door();await wait(.9)}
- else if(c.t==='enter'){St.enter(c.who);page('act',esc(c.name.toUpperCase())+' enters.');Au.door();await wait(.8)}
- else if(c.t==='exit'){St.exit(c.who);page('act',esc(c.name.toUpperCase())+' exits.');await wait(.7)}
- else if(c.t==='action'){St.hush();page('act',esc(c.text));cap('', c.text,'#b8b0c8',true);await wait(Math.max(1.6,c.text.split(' ').length*.26));await react(c.sfx)}
+ if(c.t==='slug'){St.hush();$('cap').hidden=true;St.fade=1;St.setScene(c.set,c.on,c.flags);D.ln=0;D.prev=null;D.dutch=0;page('slug','INT. '+esc(c.name));Au.door();await wait(.9)}
+ else if(c.t==='enter'){St.shot('wide');St.enter(c.who);page('act',esc(c.name.toUpperCase())+' enters.');Au.door();await wait(.8)}
+ else if(c.t==='exit'){St.shot('wide');St.exit(c.who);page('act',esc(c.name.toUpperCase())+' exits.');await wait(.7)}
+ else if(c.t==='action'){St.hush();St.shot('wide');page('act',esc(c.text));cap('', c.text,'#b8b0c8',true);await wait(Math.max(1.6,c.text.split(' ').length*.26));await react(c.sfx)}
  else if(c.t==='line'){const t=txt(c);page('dl','<b style="color:'+c.col+'">'+esc(c.name.toUpperCase())+'</b>'+(c.paren?'<i>('+esc(c.paren)+')</i>':'')+'<span>'+esc(t)+'</span>');
-  cap(c.name,t,c.col);St.speak(c.who);const words=t.split(' ').length,dur=Math.max(1.5,Math.min(7,1.1+words*.27));
+  cap(c.name,t,c.col);St.speak(c.who);frame(c,t);const words=t.split(' ').length,dur=Math.max(1.8,Math.min(8,1.4+words*.33));
   if(D.rating==='14'&&c.swears)Au.bleep();await voice(t,LE.CAST[c.who]||{},c.who,dur);
-  St.hush();await react(c.sfx)}
+  St.hush();D.prev=c.who;D.ln++;await react(c.sfx,c.who)}
  else if(c.t==='booth'){St.hush();$('cap').hidden=true;const b=$('booth');b.hidden=false;b.className=c.kind==='reporter'?'rep':'';$('boothTag').textContent=c.kind==='reporter'?'SIDELINE':'THE BOOTH';
   for(const l of c.lines){page('vo','<b>'+esc(l.name.toUpperCase())+' (V.O.)</b><span>'+esc(l.text)+'</span>');$('boothName').textContent=l.name;$('boothName').style.color=l.col;$('boothText').textContent=l.text;
    if(l.id)St.speak(l.id);await voice(l.text,l.v,l.id||l.name,Math.max(1.6,1+l.text.split(' ').length*.25));St.hush()}
@@ -34,7 +34,7 @@ async function perform(c){
  else if(c.t==='card'){St.hush();$('cap').hidden=true;const k=$('card');k.className='card '+c.kind;$('cardTitle').textContent=c.title;$('cardSub').textContent=c.sub||'';k.hidden=false;
   if(c.kind==='open')Au.theme();else Au.sting();if(c.kind==='title'||c.kind==='prev'||c.kind==='guest')page('note',esc(c.title)+(c.sub?' - '+esc(c.sub):''));
   await wait(c.kind==='open'?3:c.kind==='prev'?4:2.4,true);k.hidden=true}
- else if(c.t==='couch'){St.hush();page('note','THE COUCH: '+esc(c.text));Au.stab();St.react('!');const k=$('card');k.className='card act couch';$('cardTitle').textContent=c.text;$('cardSub').textContent='the couch interrupts';k.hidden=false;await wait(1.1,true);k.hidden=true}
+ else if(c.t==='couch'){St.hush();St.shot('wide');D.dutch=c.kind==='fight'?5:c.kind==='weird'?2:0;page('note','THE COUCH: '+esc(c.text));Au.stab();St.react('!');const k=$('card');k.className='card act couch';$('cardTitle').textContent=c.text;$('cardSub').textContent='the couch interrupts';k.hidden=false;await wait(1.1,true);k.hidden=true}
  else if(c.t==='sfx'){await react(c.sfx)}
  else if(c.t==='choice'){return await choice(c)}
  else if(c.t==='picked'){page('note',"WRITERS' ROOM: "+esc(c.text)+(c.auto?' (the algorithm picked)':''));await wait(.5)}
@@ -42,9 +42,22 @@ async function perform(c){
 function cap(name,text,col,act){const el=$('cap');el.hidden=false;el.className=act?'act':'';$('capName').textContent=name;$('capName').style.background=col;$('capName').hidden=!name;$('capText').textContent=text}
 /* one line out loud: the character's spoken voice if the device has one, otherwise their cartoon voice */
 async function voice(text,v,key,dur){if(/^\s*\(/.test(text)&&/\)\s*$/.test(text)){await wait(dur);return}
- if(Au.voice==='speech'&&!Au.broken){Au.rate=D.speed>1?1.25:1;const p=Au.say(text,v,key);D.skip=()=>Au.hush();if(await p)return;D.skip=null}
+ if(Au.voice==='speech'&&!Au.broken){Au.rate=D.speed>1?1.2:1;const p=Au.say(text,v,key);D.skip=()=>Au.hush();if(await p){await wait(.3);return}D.skip=null}
  if(Au.voice!=='off')Au.toon(text,v,key,dur/D.speed);const w=wait(dur);const sk=D.skip;D.skip=()=>{Au.hush();sk&&sk()};await w}
-async function react(sfx){if(!sfx)return;if(sfx==='laugh'){Au.laugh(false);St.react('!');await wait(.7)}else if(sfx==='biglaugh'){Au.laugh(true);St.react('!');await wait(1.3)}else if(sfx==='gasp'){Au.gasp();St.react('?');await wait(.7)}else if(sfx==='aww'){Au.aww();St.react('♥');await wait(1)}}
+/* the director picks a shot for each line: close-ups, two-shots, low angles, a tilted frame for fights */
+function frame(c,t){const who=c.who,others=St.actors.filter(a=>a.id!==who&&!a.leaving),r=Math.random(),loud=/!["']?$/.test(t)||/[A-Z]{5,}/.test(t)&&t!==t.toUpperCase();
+ if(D.dutch>0){D.dutch--;return St.shot('dutch',who)}
+ if(D.ln===0)return St.shot(others.length?'wide':'med',who);
+ if(c.aside||loud&&r<.6)return St.shot('xclose',who);
+ if(r<.38)return St.shot('close',who);
+ if(r<.62&&others.length)return St.shot('two',who,D.prev&&D.prev!==who&&others.find(a=>a.id===D.prev)?D.prev:others[0].id);
+ if(r<.78)return St.shot('med',who);if(r<.9)return St.shot('low',who);St.shot('wide')}
+/* after a punchline the audience answers and the camera cuts to somebody's face */
+async function react(sfx,who){if(!sfx){if(who&&Math.random()<.22){const id=St.reaction(['deadpan','side','roll','shock'][Math.floor(Math.random()*4)]);if(id){St.shot('close',id);await wait(.9)}}return}
+ const ex=sfx==='gasp'?'shock':sfx==='aww'?'laugh':['deadpan','side','laugh','roll','shock'][Math.floor(Math.random()*5)],id=St.reaction(ex,sfx==='gasp'?'?':sfx==='aww'?'♥':'!');
+ if(id)St.shot(sfx==='biglaugh'?'xclose':'close',id);else St.shot('wide');
+ if(sfx==='laugh'){Au.laugh(false);await wait(1.1)}else if(sfx==='biglaugh'){Au.laugh(true);await wait(1.7)}else if(sfx==='gasp'){Au.gasp();await wait(1)}else if(sfx==='aww'){Au.aww();await wait(1.3)}
+ if(sfx==='biglaugh'&&id){const id2=St.reaction('laugh');if(id2&&id2!==id){St.shot('close',id2);await wait(.8)}}}
 
 /* ---------- the couch decides ---------- */
 function choice(c){return new Promise(res=>{const my=D.gen;St.hush();$('cap').hidden=true;const box=$('choice');box.hidden=false;
