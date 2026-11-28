@@ -63,6 +63,16 @@ New in v0.5:
 |---|---|---|---|
 | ![Throw](playtest/31-throw.jpg) | ![Red](playtest/32-woman-in-red.jpg) | ![Tally](playtest/33-tally.jpg) | ![Voss](playtest/34-voss-lines.jpg) |
 
+New in v0.6, more of the block:
+
+| Inside the Lethe | Mags's booth and the jukebox | Ferry Street shopfronts |
+|---|---|---|
+| ![Lethe](playtest/35-lethe-bar.jpg) | ![Booths](playtest/36-lethe-booths.jpg) | ![Shops](playtest/37-shopfronts.jpg) |
+
+| Ferry Landing | The map |
+|---|---|
+| ![Landing](playtest/38-ferry-landing.jpg) | ![Map](playtest/39-map.jpg) |
+
 ## The camera rule
 
 **Third person, always.** There is no first-person mode in the game, for aiming, powers or anything else.
@@ -147,6 +157,25 @@ other end of the line, a case that turns out to be about his own family.
   climbing.
 - **The last page**: find Josie's photo and the issue ends on one more page, somewhere you have already been.
 
+### More of the block (v0.6)
+
+- **The Lethe.** Walk in through the side door Otis keeps propped open. A bar room with a back bar of bottles, stools,
+  a pool table, red booths under the front windows, a jukebox that knows one song, and a wall of thirty years of
+  photographs. Through a doorway at the back: Otis's storeroom and his safe. Indoors the music changes.
+- **Mags**, a regular in the corner booth since before Dez could walk. Ask her about the street, the Meridian,
+  Mother Mercy's soup kitchen on Canal Street, and Josie as a kid.
+- **The photo wall.** Dez and Josie on her sixteenth birthday, their father on his Friday stool, and the Meridian
+  the year it opened. A clue if you have found Josie's photo.
+- **Ferry Landing.** The barricade at the east end of Ferry Street is gone. A boardwalk on the river with a ticket
+  booth, a bait shack, a crane and benches; a moored tug, the Perseverance; and a pier out over the water.
+- **The smugglers' drop.** Hollows are guarding a strongbox at the end of the pier. Optional: take the pier and the
+  strongbox holds 40 scrip and a shipping manifest.
+- **Ferry Street shopfronts.** A diner, a pawn shop, a pharmacy, the Lethe's front windows, and Ruth's sewing shop,
+  boarded up from the inside.
+- **The map.** In the pause menu: the block in ink, places named once you have been there, IOU counts for each
+  place, red pins for the IOUs you have. Walking somewhere new puts its name across the top of the screen.
+- Ten IOUs now (one in the Lethe's back room, one at the end of the pier) and thirteen clues.
+
 ### Who keeps the books (v0.5)
 
 - **Grab and throw.** A Hollow on the ground can be picked up with **Interact**. Turn to aim, **Attack** to throw:
@@ -210,19 +239,17 @@ From the `second-chance/` folder, after building (needs Node and Playwright):
 | `node tests/shot.js <dir> 1280 640 tests/steps_v2.js` | Checks the counter, a drum, a Caller's bottle, a wall splat, the fourth hit, the ledger and a climb, and prints what happened |
 | `node tests/shot.js <dir> 1280 640 tests/steps_fx.js` | Screenshots of the powers, finisher, dodge, lock-on, second chance, pause |
 
-## What was and was not tested (Nov 28 2026, v0.5)
+## What was and was not tested (Nov 28 2026, v0.6)
 
 Tested, by script, in headless Chromium:
 
-- Full playthroughs pass on all three paths, on Hard, on Story and never dodging. Every run catches the runner,
-  sees the woman in red, asks Tally all four questions, has it out with Nell, makes all ten deductions, sees the
-  last page and reaches the end card, with no console errors.
-- Grab and throw checked directly: a thrown Hollow knocks down the one it hits, and a throw into a drum sets it
-  off. Voss's first line shows over him in the fight. The bot does not use throws itself.
-- Camera: closest approach to Dez 1.71 m; out of frame for under 0.3% of frames.
-- Health at the end of the boss: 99 to 115 of 150 on Normal with dodging, 73 on Hard, 144 on Story. The
-  never-dodging bot had its closest call yet: down to 17 at one point, and 32 at the end.
-- One Shade run in v0.4 stalled in the boss fight; it has not recurred in the ten Shade runs since.
+- Full playthroughs pass on all three paths, on Hard, on Story and never dodging. Every run now also walks into the
+  Lethe, talks to Mags, reads the photo wall, opens the safe, walks out to the pier, takes the smugglers' drop and
+  opens the strongbox, makes twelve deductions, and reaches the end card, with no console errors.
+- The Lethe and the landing checked on foot: in through the side door, through to the back room and out again;
+  along the boardwalk, out along the pier, the fight, the strongbox and the IOU at the end.
+- Camera: closest approach to Dez 1.7 m, inside the Lethe included; out of frame for under 0.4% of frames.
+- Health at the end of the boss: 99 to 119 of 150 on Normal, 73 on Hard and never dodging, 148 on Story.
 
 Not tested:
 

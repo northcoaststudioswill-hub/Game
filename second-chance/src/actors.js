@@ -11,7 +11,8 @@
 
   function physics(a, dt) {
     a.pos.x += a.vel.x * dt; a.pos.z += a.vel.z * dt;
-    a.pos.x = SC.clamp(a.pos.x, -45.5, 45.5); a.pos.z = SC.clamp(a.pos.z, -45.6, 49.5);
+    a.pos.x = SC.clamp(a.pos.x, -45.5, 64.6); a.pos.z = SC.clamp(a.pos.z, -45.6, 49.5);
+    if (a.pos.x > 46 && a.pos.y < 2 && !(a.pos.x < 52 && a.pos.z > 4 && a.pos.z < 18) && !(a.pos.z > 10.5 && a.pos.z < 13.5) && !(a.pos.x > 61 && a.pos.z > 7 && a.pos.z < 17)) { a.pos.x = Math.min(a.pos.x, 46); }
     W.collide(a.pos, a.r, a.pos.y, a.h);
     const g = W.ground(a.pos.x, a.pos.z, a.pos.y);
     if (a.onGround) { if (a.pos.y - g <= T.step + 0.06) { a.pos.y = g; a.vy = 0; } else a.onGround = false; }

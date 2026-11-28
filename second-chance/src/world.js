@@ -60,7 +60,8 @@
     }
     return best;
   };
-  W.underRoof = (x, y, z) => x > -32 && x < 6 && z > -20 && z < 6 && y < 8.4;
+  W.underRoof = (x, y, z) => (x > -32 && x < 6 && z > -20 && z < 6 && y < 8.4) || W.inLethe(x, y, z);
+  W.inLethe = (x, y, z) => x > -25.2 && x < -3.6 && z > 19 && z < 32 && y < 3.4;
   W.inside = (x, z) => x > -31.4 && x < 5.4 && z > -19.4 && z < 5.4;
 
   /* ---------- building helpers ---------- */
@@ -75,6 +76,21 @@
   function cyl(mat, x, y, z, rt, rb, h, color, o) {
     o = o || {}; const g = new THREE.CylinderGeometry(rt, rb, h, o.seg || 8);
     batch.add(mat, g, G.mx(x, y, z, o.ry, o.rx, o.rz), color, o.outline === undefined ? 0.05 : o.outline); g.dispose();
+  }
+  /* like building(), but the ground floor has rooms carved out of it: holes = [[x0, z0, x1, z1], ...] */
+  function buildingRooms(x0, z0, x1, z1, h, color, base, holes) {
+    B('win', x0, z0, x1, z1, 3.4, h - 0.06, color, { snap: true, outline: 0.12, col: false });
+    B('flat', x0 - 0.2, z0 - 0.2, x1 + 0.2, z1 + 0.2, 3.3, 3.62, 0x15151f, { outline: 0, col: false });
+    B('roof', x0, z0, x1, z1, h - 0.06, h, 0x5a6088, { outline: 0, col: false });
+    solid(x0, z0, x1, z1, 3.4, h);
+    const u = a => Array.from(new Set(a)).sort((p, q) => p - q), xs = [x0, x1], zs = [z0, z1];
+    holes.forEach(r => { xs.push(r[0], r[2]); zs.push(r[1], r[3]); });
+    const X = u(xs), Z = u(zs), inside = (r, x, z) => x > r[0] && x < r[2] && z > r[1] && z < r[3];
+    for (let i = 0; i < X.length - 1; i++) for (let j = 0; j < Z.length - 1; j++) {
+      const cx = (X[i] + X[i + 1]) / 2, cz = (Z[j] + Z[j + 1]) / 2; if (holes.some(r => inside(r, cx, cz))) continue;
+      const near = holes.some(r => X[i] <= r[2] + 0.01 && X[i + 1] >= r[0] - 0.01 && Z[j] <= r[3] + 0.01 && Z[j + 1] >= r[1] - 0.01);
+      B('brick', X[i], Z[j], X[i + 1], Z[j + 1], 0, 3.4, base, { outline: near ? 0 : 0.1 });
+    }
   }
   function building(x0, z0, x1, z1, h, color, base) {
     B('win', x0, z0, x1, z1, 3.4, h - 0.06, color, { snap: true, outline: 0.12, col: false });
@@ -240,9 +256,10 @@
     batch = new G.Batch(); W.doors = {};
     const ASPH = 0x4b5386, WALK = 0x868eb4;
     // ground
-    D('asphalt', 0, -0.25, 0, 110, 0.5, 116, ASPH, { outline: 0 });
+    D('asphalt', -4.5, -0.25, 0, 101, 0.5, 116, ASPH, { outline: 0 });
     // ----- south side: Halloran Alley between two tenements -----
-    building(-46, 18, -3.5, 50, 11, 0x9a566a, 0x6e3a4e);
+    // the west tenement, with the Lethe carved out of its ground floor: the bar, the back room, two doorways
+    buildingRooms(-46, 18, -3.5, 50, 11, 0x9a566a, 0x6e3a4e, [[-18, 19, -3.9, 32], [-25, 26, -18.4, 32], [-18.4, 28, -18, 29.4], [-3.9, 25.4, -3.5, 26.6]]);
     building(3.5, 18, 46, 50, 9, 0x5a76a4, 0x3c5078);
     B('brick', -3.5, 46, 3.5, 50, 0, 6.5, 0x6e3a4e, { outline: 0.1 });
     sign('LETHE', -3.38, 4.6, 23.5, Math.PI / 2, 3.4, 1.3, '#19d3c5', '#0b0d24');
@@ -258,14 +275,14 @@
     cyl('flat', 3.25, 5, 41.5, 0.12, 0.12, 8, 0x23232e, { outline: 0.03 }); cyl('flat', -3.25, 5.5, 26.6, 0.12, 0.12, 11, 0x23232e, { outline: 0.03 });
 
     // ----- Ferry Street -----
-    B('concrete', -40, 16, -3.5, 18, 0, 0.15, WALK, { outline: 0 }); B('concrete', 3.5, 16, 40, 18, 0, 0.15, WALK, { outline: 0 });
-    B('concrete', -40, 6, 16, 8, 0, 0.15, WALK, { outline: 0 }); B('concrete', 20, 6, 40, 8, 0, 0.15, WALK, { outline: 0 });
+    B('concrete', -40, 16, -3.5, 18, 0, 0.15, WALK, { outline: 0 }); B('concrete', 3.5, 16, 46, 18, 0, 0.15, WALK, { outline: 0 });
+    B('concrete', -40, 6, 16, 8, 0, 0.15, WALK, { outline: 0 }); B('concrete', 20, 6, 46, 8, 0, 0.15, WALK, { outline: 0 });
     for (let x = -37; x < 40; x += 6) D('flat', x, 0.012, 12, 2.6, 0.02, 0.22, 0xe8e2c8, { outline: 0 });
     for (let x = -2.6; x <= 2.7; x += 1.3) D('flat', x, 0.012, 17, 0.7, 0.02, 2.2, 0xe8e2c8, { outline: 0 });
-    B('wood', -41, 6, -40, 18, 0, 4.6, 0xb98a55, { outline: 0.08 }); B('wood', 40, 6, 41, 18, 0, 4.6, 0xb98a55, { outline: 0.08 });
-    building(-46, 6, -41, 18, 8, 0x4a5078, 0x343b5c); building(41, 6, 46, 18, 8, 0x4a5078, 0x343b5c);
+    B('wood', -41, 6, -40, 18, 0, 4.6, 0xb98a55, { outline: 0.08 });
+    building(-46, 6, -41, 18, 8, 0x4a5078, 0x343b5c);
     sign('ROAD CLOSED', -39.9, 2.6, 12, Math.PI / 2, 6, 1.4, '#07070d', '#ffe14a');
-    sign('SECOND CHANCE LOANS', 39.9, 2.9, 12, -Math.PI / 2, 8, 1.5, '#ffe14a', '#8a1f24');
+
     car(-15, 9.6, true, 0x9c2f3f); car(24, 14.6, true, 0x3f7a7a); car(-31, 14.4, true, 0xd9dde6);
     lamp(-24, 16.9, 0, -1); lamp(-6, 7.1, 0, 1); lamp(12, 16.9, 0, -1); lamp(30, 7.1, 0, 1);
     cyl('flat', 5.6, 0.55, 16.7, 0.18, 0.22, 0.8, 0xc22a2a, { outline: 0.04 }); cyl('flat', 5.6, 1, 16.7, 0.24, 0.18, 0.14, 0xc22a2a, { outline: 0.03 });
@@ -385,6 +402,104 @@
     crate(30, -34, 1, 11, 'hp'); crate(0.6, -24, 1, 11, 'hp'); crate(30, -40, 1, 11, 'meter');
     crate(-12, -24, 1, 9, 'hp'); crate(-30.6, -36, 1, 9, 'meter');
 
+    // ----- v0.6: inside the Lethe -----
+    const OAK = 0x6e4a2c, DARK = 0x3a2414;
+    B('wood', -18, 19, -3.9, 32, 0, 0.03, 0x7a5434, { outline: 0, col: false }); B('wood', -25, 26, -18.4, 32, 0, 0.03, 0x5c3c22, { outline: 0, col: false });
+    B('flat', -18, 19, -3.9, 32, 3.28, 3.4, 0x2a1a10, { outline: 0, col: false }); B('flat', -25, 26, -18.4, 32, 3.28, 3.4, 0x2a1a10, { outline: 0, col: false });
+    for (let x = -16; x < -4; x += 3) D('wood', x, 3.18, 25.5, 0.25, 0.2, 13, DARK, { outline: 0.02 });
+    [[-18, 19.05, -3.9, 19.25], [-18, 31.75, -3.9, 31.95], [-17.95, 19, -17.75, 32], [-4.15, 19, -3.95, 32]].forEach(r => B('wood', r[0], r[1], r[2], r[3], 0, 1.05, OAK, { outline: 0, col: false }));
+    // the bar: counter, back bar, bottles, a mirror
+    B('wood', -15.5, 29.5, -7.4, 30.3, 0, 1.08, OAK, { outline: 0.04 }); D('wood', -11.45, 1.13, 29.9, 8.4, 0.1, 1.0, DARK, { outline: 0.03 });
+    D('flat', -11.45, 0.18, 29.42, 8.1, 0.06, 0.06, 0xc9a063, { outline: 0 });
+    B('wood', -15.5, 31.3, -7.4, 31.75, 0, 1.0, DARK, { outline: 0.03 });
+    [1.35, 1.95, 2.55].forEach(y => D('wood', -11.45, y, 31.55, 8.1, 0.06, 0.4, DARK, { outline: 0.02 }));
+    D('glass', -11.45, 1.95, 31.72, 7.6, 1.6, 0.02, 0xffffff, { outline: 0 });
+    const brnd = SC.seeded(55), bottle = [0xffb52e, 0x3f6b55, 0x8a1f24, 0x9fd7ff, 0xc9a063, 0xece6d6];
+    [1.38, 1.98, 2.58].forEach(y => { for (let x = -15.2; x < -7.6; x += 0.32) if (brnd() < 0.78) { const h = 0.22 + brnd() * 0.18; D('glow', x, y + h / 2 + 0.03, 31.5 + (brnd() - 0.5) * 0.12, 0.1, h, 0.1, SC.pick(bottle), { outline: 0 }); } });
+    for (let x = -14.8; x < -7.8; x += 1.35) { cyl('flat', x, 0.38, 28.9, 0.04, 0.06, 0.76, 0x23232e, { outline: 0.015 }); cyl('flat', x, 0.8, 28.9, 0.26, 0.24, 0.1, 0x8a1f24, { seg: 10, outline: 0.025 }); solid(x - 0.2, 28.7, x + 0.2, 29.1, 0, 0.85, { cam: false }); }
+    // booths under the front windows
+    [-15.2, -10.4].forEach(x => {
+      B('wood', x - 1.3, 19.25, x + 1.3, 19.7, 0, 1.3, 0x8a1f24, { outline: 0.03 }); B('wood', x - 1.3, 19.7, x + 1.3, 20.25, 0, 0.5, 0x8a1f24, { outline: 0.03 });
+      B('wood', x - 1.1, 20.5, x + 1.1, 21.35, 0, 0.78, OAK, { outline: 0.03 });
+      B('wood', x - 1.3, 21.6, x + 1.3, 22.15, 0, 0.5, 0x8a1f24, { outline: 0.03 }); B('wood', x - 1.3, 22.15, x + 1.3, 22.6, 0, 1.3, 0x8a1f24, { outline: 0.03 });
+      D('glow', x + 0.5, 0.86, 20.9, 0.14, 0.14, 0.14, 0xffd76a, { outline: 0 });
+    });
+    // the pool table, the jukebox, the photo wall
+    B('wood', -12.4, 24.2, -9.6, 25.8, 0, 0.82, DARK, { outline: 0.04 }); D('flat', -11, 0.84, 25, 2.5, 0.04, 1.3, 0x2f7d5b, { outline: 0 });
+    [[-11.6, 24.9, 0xffe14a], [-10.8, 25.3, 0xc22a2a], [-10.4, 24.7, 0xece6d6]].forEach(b => cyl('glow', b[0], 0.92, b[1], 0.06, 0.06, 0.1, b[2], { seg: 8, outline: 0 }));
+    D('flat', -11.2, 0.92, 24.5, 1.4, 0.04, 0.04, 0xc9a063, { ry: 0.3, outline: 0.01 });
+    B('wood', -17.75, 21.9, -17.15, 23.1, 0, 1.55, 0x8a1f24, { outline: 0.04 });
+    D('glow', -17.12, 1.1, 22.5, 0.04, 0.7, 0.9, 0xffb52e, { outline: 0 }); D('glow', -17.12, 1.62, 22.5, 0.04, 0.22, 1.0, 0x19d3c5, { outline: 0 });
+    const prnd = SC.seeded(61);
+    for (let i = 0; i < 11; i++) { const z = 24.2 + (i % 4) * 0.85 + prnd() * 0.15, y = 1.4 + Math.floor(i / 4) * 0.62 + prnd() * 0.1;
+      D('flat', -17.72, y, z, 0.03, 0.46, 0.6, 0x15151f, { outline: 0 }); D('flat', -17.69, y, z, 0.03, 0.36, 0.5, prnd() < 0.5 ? 0xd9cfa8 : 0xb9b09a, { outline: 0 }); }
+    // lamps over the bar, a sign behind it
+    [-14, -9.5, -6].forEach(x => { cyl('flat', x, 2.95, 27.4, 0.02, 0.02, 0.6, 0x15151f, { outline: 0 }); cyl('flat', x, 2.55, 27.4, 0.12, 0.4, 0.3, 0x3f6b55, { seg: 10, outline: 0.03 }); D('glow', x, 2.38, 27.4, 0.32, 0.04, 0.32, 0xffe9a0, { outline: 0 }); });
+    // the front windows on Ferry Street, from both sides
+    [-15.2, -10.4].forEach(x => {
+      D('glow', x, 1.75, 17.95, 2.2, 1.5, 0.04, 0xffb06a, { outline: 0 }); D('flat', x, 1.75, 17.92, 0.08, 1.5, 0.06, 0x15151f, { outline: 0 }); D('flat', x, 1.0, 17.9, 2.4, 0.12, 0.12, 0x15151f, { outline: 0.02 });
+      D('glow', x, 1.75, 19.27, 2.2, 1.5, 0.03, 0x1a2456, { outline: 0 }); D('flat', x, 1.75, 19.3, 0.08, 1.5, 0.05, 0x15151f, { outline: 0 });
+    });
+    // the back room: crates, a cot, a safe
+    crateStatic(-24.3, 26.7, 0.9); crateStatic(-24.4, 27.7, 0.8); crateStatic(-24.3, 26.8, 0.7, 0.9, 0xd9a05f);
+    B('wood', -21.6, 30.9, -19.2, 31.8, 0, 0.45, 0x5c3c22, { outline: 0.03 }); D('flat', -20.4, 0.5, 31.35, 2.2, 0.08, 0.8, 0x6f8fb0, { outline: 0.02 });
+    B('metal', -24.9, 30.2, -24.0, 31.2, 0, 1.1, 0x3a3f5c, { outline: 0.04 }); D('flat', -23.96, 0.62, 30.7, 0.04, 0.2, 0.2, 0xc9a063, { outline: 0 });
+    cyl('flat', -21.7, 3.0, 29, 0.01, 0.01, 0.5, 0x15151f, { outline: 0 }); D('glow', -21.7, 2.7, 29, 0.12, 0.16, 0.12, 0xffe9a0, { outline: 0 });
+
+    // ----- v0.6: Ferry Street shopfronts -----
+    const shop = (x0, x1, glowCol, awn) => {
+      const cx = (x0 + x1) / 2, w = x1 - x0;
+      D('glow', cx, 1.6, 17.95, w - 0.6, 1.6, 0.04, glowCol, { outline: 0 });
+      for (let x = x0 + 0.3; x <= x1 - 0.29; x += (w - 0.6) / 3) D('flat', x, 1.6, 17.92, 0.1, 1.6, 0.06, 0x15151f, { outline: 0 });
+      D('flat', cx, 0.75, 17.9, w - 0.4, 0.14, 0.14, 0x15151f, { outline: 0.02 }); D('flat', cx, 2.45, 17.9, w - 0.4, 0.14, 0.14, 0x15151f, { outline: 0.02 });
+      if (awn) for (let i = 0; i < Math.round(w / 0.8); i++) D('flat', x0 + 0.4 + i * 0.8, 3.0, 17.35, 0.8, 0.08, 1.3, i % 2 ? 0xece6d6 : awn, { rx: -0.35, outline: 0.02 });
+    };
+    shop(8, 16, 0xffd76a, 0xc22a2a); shop(20, 30, 0xb9e0ff, 0x3f6b55); shop(34, 42, 0xd8ffd0, 0x2f6b8a);
+    for (let x = 20.5; x < 29.6; x += 0.4) D('flat', x, 1.6, 17.86, 0.04, 1.6, 0.04, 0x23232e, { outline: 0 });
+    D('glow', 38, 3.6, 17.9, 0.3, 0.9, 0.05, 0x2fd06a, { outline: 0 }); D('glow', 38, 3.6, 17.9, 0.9, 0.3, 0.05, 0x2fd06a, { outline: 0 });
+    // Ruth's shop, boarded up
+    D('flat', -30, 1.6, 17.95, 6, 1.6, 0.04, 0x1a2040, { outline: 0 });
+    for (let i = 0; i < 5; i++) D('wood', -30 + (i - 2) * 1.15, 1.6 + (i % 2 ? 0.2 : -0.15), 17.88, 1.3, 0.22, 0.06, 0xb98a55, { rz: (i % 2 ? 0.5 : -0.45), outline: 0.02 });
+    D('flat', -30, 2.95, 17.35, 6.4, 0.08, 1.2, 0x6f8fb0, { rx: -0.35, outline: 0.03 });
+
+    // ----- v0.6: Ferry Landing -----
+    const PLANK = 0xa5734a, PILE = 0x4a3020;
+    B('wood', 46, 4, 52, 18, -1.1, 0, PLANK, { outline: 0.05, col: false });
+    B('wood', 52, 10.5, 61, 13.5, -0.4, 0, PLANK, { outline: 0.04, col: false }); B('wood', 61, 7, 65, 17, -0.4, 0, PLANK, { outline: 0.05, col: false });
+    for (let x = 53; x < 61; x += 2) [10.5, 13.5].forEach(z => cyl('flat', x, -0.9, z, 0.16, 0.18, 1.6, PILE, { outline: 0.02 }));
+    [[61, 7], [65, 7], [61, 17], [65, 17], [63, 7], [63, 17], [65, 12]].forEach(p => cyl('flat', p[0], -0.7, p[1], 0.2, 0.22, 2.2, PILE, { outline: 0.02 }));
+    const fence = (x0, z0, x1, z1) => {
+      solid(Math.min(x0, x1) - 0.06, Math.min(z0, z1) - 0.06, Math.max(x0, x1) + 0.06, Math.max(z0, z1) + 0.06, -1, 1.6, { cam: false });
+      const L = Math.hypot(x1 - x0, z1 - z0), ry = Math.atan2(x1 - x0, z1 - z0);
+      D('flat', (x0 + x1) / 2, 0.95, (z0 + z1) / 2, 0.08, 0.08, L, 0x8d94ac, { ry, outline: 0.015 });
+      D('flat', (x0 + x1) / 2, 0.5, (z0 + z1) / 2, 0.05, 0.05, L, 0x8d94ac, { ry, outline: 0.01 });
+      const n = Math.max(1, Math.round(L / 1.6)); for (let i = 0; i <= n; i++) { const t = i / n; D('flat', x0 + (x1 - x0) * t, 0.5, z0 + (z1 - z0) * t, 0.09, 1.0, 0.09, 0x23232e, { outline: 0.015 }); }
+    };
+    fence(46, 4, 52, 4); fence(46, 18, 52, 18); fence(52, 4, 52, 10.5); fence(52, 13.5, 52, 18);
+    fence(52, 10.5, 61, 10.5); fence(52, 13.5, 61, 13.5); fence(61, 7, 61, 10.5); fence(61, 13.5, 61, 17);
+    fence(61, 7, 65, 7); fence(61, 17, 65, 17); fence(65, 7, 65, 17);
+    [[48, 4.3], [51.7, 6], [51.7, 16.5], [55, 10.8], [58, 13.2], [64.7, 9]].forEach(p => cyl('flat', p[0], 0.3, p[1], 0.18, 0.22, 0.6, 0x23232e, { outline: 0.02 }));
+    // the ticket booth, the bait shack, a crane over the water
+    B('wood', 47.2, 14.6, 49.6, 17.4, 0, 2.6, 0x3f6b55, { outline: 0.05 }); B('roof', 47, 14.4, 49.8, 17.6, 2.6, 2.8, 0x23232e, { outline: 0.04 });
+    D('glow', 48.4, 1.6, 14.56, 1.4, 0.8, 0.04, 0xffd76a, { outline: 0 });
+    sign('FERRY \u00b7 NO SERVICE', 48.4, 3.25, 14.5, Math.PI, 3.2, 0.7, '#ece6d6', '#3f6b55');
+    B('wood', 48.4, 4.4, 51.6, 7.4, 0, 2.5, 0x8a6a48, { outline: 0.05 }); B('roof', 48.2, 4.2, 51.8, 7.6, 2.5, 2.7, 0x3a3f5c, { outline: 0.04 });
+    sign('BAIT', 50, 3.1, 7.62, 0, 2, 0.6, '#ffe14a', '#8a1f24');
+    [[46.6, 8.4], [46.6, 10.6], [47.4, 9.4]].forEach((p, i) => crateStatic(p[0], p[1], 0.7, i === 2 ? 0.7 : 0, 0x3a3f5c));
+    [[47.2, 4.8], [50.8, 4.8], [47.2, 8.2], [50.8, 8.2]].forEach(p => {});
+    const cx0 = 49.5, cz0 = 11.8;
+    [[-0.9, -0.9], [0.9, -0.9], [-0.9, 0.9], [0.9, 0.9]].forEach(o => D('metal', cx0 + o[0], 4, cz0 + o[1], 0.22, 8, 0.22, 0xffb52e, { outline: 0.03 }));
+    solid(cx0 - 1.1, cz0 - 1.1, cx0 + 1.1, cz0 + 1.1, 0, 8.4, { cam: false });
+    D('metal', cx0, 8.2, cz0, 2.2, 0.5, 2.2, 0xffb52e, { outline: 0.04 }); D('flat', cx0 + 0.3, 8.9, cz0, 1.4, 0.9, 1.2, 0x23232e, { outline: 0.04 });
+    D('metal', cx0 + 5.5, 9.1, cz0, 12, 0.35, 0.5, 0xffb52e, { rz: 0.12, outline: 0.04 });
+    cyl('flat', cx0 + 10.5, 6.7, cz0, 0.02, 0.02, 4.6, 0x15151f, { outline: 0 }); D('flat', cx0 + 10.5, 4.4, cz0, 0.4, 0.5, 0.25, 0x23232e, { outline: 0.03 });
+    // benches facing the river
+    [[51, 8.7], [51, 15.3]].forEach(p => { D('wood', p[0], 0.45, p[1], 0.5, 0.08, 1.8, PLANK, { outline: 0.02 }); D('wood', p[0] - 0.22, 0.8, p[1], 0.08, 0.5, 1.8, PLANK, { outline: 0.02 });
+      solid(p[0] - 0.3, p[1] - 0.9, p[0] + 0.3, p[1] + 0.9, 0, 0.5, { cam: false }); });
+    lamp(46.6, 12.8, 1, 0); lamp(60.6, 16.6, -1, 0);
+    // the strongbox on the end of the pier
+    B('metal', 63.8, 7.6, 64.8, 8.4, 0, 0.7, 0x3c5078, { outline: 0.04 }); D('flat', 64.3, 0.72, 8.0, 1.04, 0.06, 0.84, 0xffb52e, { outline: 0 });
+
     // ----- v0.2: ladders, the tenement roofs and the plank between them -----
     /* a ladder on a wall: (x, z) on the wall face, (nx, nz) the outward normal, climbing from y0 to top */
     function ladder(id, x, z, nx, nz, y0, top, ex, ez) {
@@ -415,7 +530,8 @@
       [0.9, 0.6, 0.35].forEach((w, i) => D('flat', p[0], 11 + i * 0.35, p[1], w * 1.6, 0.04, 0.04, 0x23232e, { outline: 0.015, ry: 0.3 })); });
     B('brick', 10.5, 43, 11.7, 44.2, 9, 10.9, 0x3c5078, { outline: 0.05 });
     // the Lethe's side door, where Otis takes the air
-    D('flat', -3.46, 1.25, 26.0, 0.1, 2.5, 1.4, 0x1a120c, { outline: 0.03 }); D('glow', -3.4, 1.25, 26.0, 0.04, 2.2, 1.15, 0x6a3a1c, { outline: 0 });
+    D('flat', -3.38, 1.25, 24.7, 0.08, 2.4, 1.2, 0x3a2414, { outline: 0.03 }); D('flat', -3.3, 1.2, 24.25, 0.08, 0.08, 0.12, 0xc9a063, { outline: 0 });
+    D('flat', -3.48, 2.55, 26.0, 0.12, 0.1, 1.4, 0x15151f, { outline: 0.02 });
     D('glow', -3.38, 2.62, 26.0, 0.05, 0.12, 1.4, 0xffd76a, { outline: 0 }); D('flat', -3.2, 2.85, 26.0, 0.5, 0.06, 1.7, 0x23232e, { outline: 0.02 });
     // where the satchel was dumped, at the foot of the office stairs
     D('flat', -20.4, 1.48, 0.5, 0.55, 0.16, 0.4, 0x7a5a2c, { ry: 0.4, outline: 0.03 }); D('flat', -20.85, 1.43, 0.75, 0.32, 0.03, 0.22, 0xf4f1e6, { ry: -0.3, outline: 0.015 });
@@ -423,9 +539,33 @@
     crateStatic(-31.2, 4.9, 0.7, 4, 0xd9a05f);
 
     W.statics = batch.build(G.scene); batch = null;
+    buildRiver();
     barrel(6.2, 9.4); barrel(-22, 15.8, 0.15); barrel(17, -12.5); barrel(24.6, -6.2); barrel(10.8, -4.4);
     barrel(-6, -12.2); barrel(-17, -1.6); barrel(-20, -30, 9); barrel(6.5, -26, 11); barrel(26, -40.6, 11); barrel(16.5, -27, 11);
   };
+
+  /* ---------- the river: dark water, ink-stroke ripples, a tug that rides the swell ---------- */
+  function buildRiver() {
+    const t = G.canvasTex(256, 256, (g, w, h) => {
+      const rnd = SC.seeded(71); g.fillStyle = '#0d1436'; g.fillRect(0, 0, w, h);
+      for (let i = 0; i < 70; i++) { const y = rnd() * h, x = rnd() * w, l = 20 + rnd() * 50; g.strokeStyle = rnd() < 0.7 ? 'rgba(90,110,180,0.55)' : 'rgba(200,215,255,0.5)'; g.lineWidth = 1.5 + rnd() * 1.5; g.beginPath(); g.moveTo(x, y); g.lineTo(x + l, y); g.stroke(); }
+    }, true);
+    t.repeat.set(30, 30);
+    const water = new THREE.Mesh(new THREE.PlaneGeometry(200, 220), new THREE.MeshBasicMaterial({ map: t }));
+    water.rotation.x = -Math.PI / 2; water.position.set(146, -0.9, 10); G.scene.add(water);
+    const glint = new THREE.Mesh(new THREE.PlaneGeometry(6, 90), new THREE.MeshBasicMaterial({ color: 0xfff2c4, transparent: true, opacity: 0.16, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+    glint.rotation.x = -Math.PI / 2; glint.position.set(96, -0.85, 10); glint.rotation.z = 0.12; G.scene.add(glint);
+    const tug = new THREE.Group(), red = G.toon({ color: 0x8a1f24 }), cream = G.toon({ color: 0xece6d6 }), ink = G.toon({ color: 0x23232e });
+    const part = (geo, mat, x, y, z) => { const m = G.inked(geo, mat, 0.04); m.position.set(x, y, z); tug.add(m); return m; };
+    part(new THREE.BoxGeometry(8.5, 1.4, 2.8), red, 0, -0.2, 0); part(new THREE.BoxGeometry(8.6, 0.25, 2.9), ink, 0, 0.55, 0);
+    part(new THREE.BoxGeometry(2.6, 1.6, 2.0), cream, 0.8, 1.45, 0); part(new THREE.BoxGeometry(2.9, 0.15, 2.3), ink, 0.8, 2.3, 0);
+    part(new THREE.CylinderGeometry(0.3, 0.35, 1.4, 10), ink, -0.6, 2.9, 0);
+    for (let i = 0; i < 3; i++) part(new THREE.BoxGeometry(0.45, 0.45, 0.04), new THREE.MeshBasicMaterial({ color: 0xffd76a, fog: false }), 0.2 + i * 0.6, 1.55, 1.02);
+    tug.position.set(57.5, -0.55, 16.4); G.scene.add(tug);
+    const nm = G.canvasTex(256, 64, (g, w, h) => { g.fillStyle = '#ece6d6'; g.font = 'italic 900 36px Impact, sans-serif'; g.textAlign = 'center'; g.fillText('PERSEVERANCE', w / 2, 44); });
+    const plate = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 0.85), new THREE.MeshBasicMaterial({ map: nm, transparent: true })); plate.position.set(-1.6, -0.25, 1.42); tug.add(plate);
+    W.dyn.push(tt => { tug.position.y = -0.55 + Math.sin(tt * 0.9) * 0.08; tug.rotation.z = Math.sin(tt * 0.7) * 0.02; tug.rotation.x = Math.sin(tt * 0.55) * 0.015; t.offset.x = tt * 0.004; t.offset.y = Math.sin(tt * 0.2) * 0.01; });
+  }
 
   /* ---------- drums of lamp oil: hit one and step back ---------- */
   let drumMat, bandMat;

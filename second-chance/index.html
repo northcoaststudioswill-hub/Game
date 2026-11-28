@@ -49,6 +49,14 @@ html,body{margin:0;height:100%;background:var(--ink);overflow:hidden;overscroll-
   letter-spacing:1px;opacity:0;pointer-events:none;transform:rotate(-3deg);z-index:6}
 #chapter small{display:block;font-size:.38em;color:var(--paper);-webkit-text-stroke:5px var(--ink);margin-bottom:4px;letter-spacing:3px}
 #chapter.on{animation:chap 2.8s ease-out}
+#placeCap{position:absolute;left:50%;top:calc(15vh + var(--st));translate:-50% 0;background:var(--ink);color:var(--yel);border:3px solid var(--yel);padding:3px 16px 4px;font:italic 900 clamp(14px,4.4vh,22px) var(--sfx);
+  letter-spacing:2px;transform:skewX(-10deg);opacity:0;pointer-events:none;white-space:nowrap;z-index:5}
+#placeCap.on{animation:place 2.6s ease-out}
+@keyframes place{0%{opacity:0;translate:-50% -10px}15%{opacity:1;translate:-50% 0}80%{opacity:1}100%{opacity:0}}
+.card.mapcard{max-width:min(97vw,980px);padding:8px 12px 12px}
+.mapcard h2{margin:0 0 4px;font-size:clamp(18px,5vh,30px)}
+.mapcard canvas{display:block;width:100%;max-height:68vh;object-fit:contain;border:4px solid var(--ink);box-shadow:4px 4px 0 var(--ink)}
+.mapcard .mbtn{margin-top:6px}
 @keyframes chap{0%{opacity:0;translate:-30vw 0}12%{opacity:1;translate:0 0}80%{opacity:1;translate:3vw 0}100%{opacity:0;translate:30vw 0}}
 #dlgCh{display:flex;flex-direction:column;gap:5px;margin-top:8px;pointer-events:auto}
 #dlgCh .ch{background:var(--yel);border:3px solid var(--ink);padding:3px 10px;font:700 clamp(11px,3vh,15px)/1.2 var(--hand);text-transform:uppercase;cursor:pointer;box-shadow:3px 3px 0 var(--ink)}
@@ -270,6 +278,7 @@ html,body{margin:0;height:100%;background:var(--ink);overflow:hidden;overscroll-
   <div id="radio"><img id="radPic" alt=""><div><b id="radNm"></b><span id="radTx"></span></div></div>
   <div id="bark"></div>
   <div id="chapter"></div>
+  <div id="placeCap"></div>
   <div id="page" class="hide"></div>
   <div id="menu" class="hide"></div>
   <div id="rotate">TURN YOUR PHONE SIDEWAYS &middot; TAP TO HIDE</div>
@@ -285,7 +294,7 @@ html,body{margin:0;height:100%;background:var(--ink);overflow:hidden;overscroll-
 <script>
 'use strict';
 /* SECOND CHANCE - core: namespace, maths, tunables. */
-const SC = window.SC = { V: '0.5.0' };
+const SC = window.SC = { V: '0.6.0' };
 
 SC.clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 SC.lerp = (a, b, t) => a + (b - a) * t;
@@ -946,6 +955,8 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
       pal: { skin: 0xe8b48a, top: 0x6f8f5a, trim: 0x3f5a34, shirt: 0xece6d6, tie: 0x6f8f5a, pants: 0x2a2c33, boots: 0x15151f, hair: 0xc2452e, glove: 0xe8b48a, wrap: 0x6f8f5a } },
     otis: { h: 1.03, b: 1.18, face: 'otis', hair: 'bald', apron: true, bowtie: true,
       pal: { skin: 0x8a5a3c, top: 0xece6d6, trim: 0x2f3f62, shirt: 0x2f3f62, tie: 0x8a1f24, pants: 0x23232e, boots: 0x15151f, hair: 0x15151f, glove: 0x8a5a3c, wrap: 0xece6d6 } },
+    mags: { h: 0.86, b: 0.98, face: 'mags', hair: 'bun',
+      pal: { skin: 0xd9a37c, top: 0x8a6a9a, trim: 0x5c4470, shirt: 0xece6d6, tie: 0x8a6a9a, pants: 0x3a3f5c, boots: 0x23232e, hair: 0xc9cbd6, glove: 0xd9a37c, wrap: 0x8a6a9a } },
     josie: { h: 0.95, b: 0.86, face: 'josie', hair: 'long', coat: true,
       pal: { skin: 0xe8b48a, top: 0x8a1f24, trim: 0x5c1a26, shirt: 0x15151f, tie: 0x15151f, pants: 0x15151f, boots: 0x0c0c12, hair: 0x15151f, streak: 0xf6f2e6, glove: 0x15151f, wrap: 0x8a1f24 } },
     clerk: { h: 1.06, b: 0.84, face: 'clerk', hat: 'bowler', hair: 'bald', book: true,
@@ -1008,11 +1019,11 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
       g.fillStyle = '#b3202a'; g.beginPath(); g.moveTo(50, 108); g.quadraticCurveTo(64, 100, 78, 108); g.quadraticCurveTo(64, 116, 50, 108); g.fill();
       stroke([50, 108, 78, 108], 1.5);
       g.fillStyle = '#b09a7c'; g.fillRect(0, 118, S, 10);
-    } else if (kind === 'nell' || kind === 'josie') {
-      const nell = kind === 'nell';
+    } else if (kind === 'nell' || kind === 'josie' || kind === 'mags') {
+      const nell = kind === 'nell', mags = kind === 'mags';
       g.fillStyle = nell ? '#e8b48a' : '#e3ad86'; g.fillRect(0, 0, S, S);
       g.fillStyle = '#b97f5c'; g.beginPath(); g.moveTo(0, 48); g.lineTo(28, 66); g.lineTo(26, 128); g.lineTo(0, 128); g.fill();
-      g.fillStyle = nell ? '#c2452e' : '#15151f'; g.beginPath(); g.moveTo(0, 0); g.lineTo(S, 0); g.lineTo(S, 34); g.quadraticCurveTo(nell ? 70 : 96, nell ? 40 : 30, nell ? 30 : 62, 40); g.lineTo(0, 46); g.fill();
+      g.fillStyle = nell ? '#c2452e' : mags ? '#c9cbd6' : '#15151f'; g.beginPath(); g.moveTo(0, 0); g.lineTo(S, 0); g.lineTo(S, 34); g.quadraticCurveTo(nell ? 70 : 96, nell ? 40 : 30, nell ? 30 : 62, 40); g.lineTo(0, 46); g.fill();
       if (!nell) { g.fillStyle = '#f6f2e6'; g.beginPath(); g.moveTo(84, 0); g.lineTo(100, 0); g.lineTo(88, 34); g.lineTo(78, 34); g.fill(); }
       const shut = expr === 'shut', glad = expr === 'smirk', sad = expr === 'hurt';
       [[42, -1], [86, 1]].forEach(a => {
@@ -1021,8 +1032,9 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
         stroke([a[0] - 13 * a[1], 56, a[0] - 17 * a[1], 51], 2.5);
         stroke([a[0] - 12, sad ? 48 + a[1] * 3 : expr === 'angry' ? 50 - a[1] * 3 : 49, a[0] + 12, sad ? 48 - a[1] * 3 : expr === 'angry' ? 50 + a[1] * 3 : 47], 3.5);
       });
-      if (nell) { g.strokeStyle = ink; g.lineWidth = 3.5; [[42], [86]].forEach(a => { g.beginPath(); g.moveTo(a[0] - 16, 58); g.lineTo(a[0] + 15, 57); g.lineTo(a[0] + 12, 70); g.lineTo(a[0] - 12, 70); g.closePath(); g.stroke(); }); stroke([57, 60, 71, 60], 3);
-        g.fillStyle = 'rgba(185,90,60,0.6)'; for (let i = 0; i < 14; i++) g.fillRect(34 + (i * 29 % 60), 74 + (i * 11 % 10), 2, 2); }
+      if (mags) { stroke([22, 66, 28, 70], 1.8); stroke([106, 66, 100, 70], 1.8); stroke([44, 96, 40, 104], 1.8); stroke([84, 96, 88, 104], 1.8); stroke([50, 116, 78, 116], 1.5); }
+      if (nell || mags) { g.strokeStyle = ink; g.lineWidth = 3.5; [[42], [86]].forEach(a => { g.beginPath(); g.moveTo(a[0] - 16, 58); g.lineTo(a[0] + 15, 57); g.lineTo(a[0] + 12, 70); g.lineTo(a[0] - 12, 70); g.closePath(); g.stroke(); }); stroke([57, 60, 71, 60], 3);
+        if (nell) { g.fillStyle = 'rgba(185,90,60,0.6)'; for (let i = 0; i < 14; i++) g.fillRect(34 + (i * 29 % 60), 74 + (i * 11 % 10), 2, 2); } }
       stroke([64, 66, 61, 84, 67, 86], 2.5);
       g.fillStyle = '#a83a3a';
       if (glad) { stroke([48, 98, 64, 106, 80, 96], 4); } else if (expr === 'shock') { g.fillStyle = ink; g.beginPath(); g.ellipse(64, 102, 6, 8, 0, 0, 7); g.fill(); }
@@ -1466,6 +1478,8 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
   P.ruth = t => ({ spine: [0.04, 0, 0], head: [0.15 + Math.sin(t * 0.6) * 0.05, Math.sin(t * 0.45) * 0.15, 0.08], shL: [-0.75, 0.35, 0.15], elL: [-1.6, 0, 0], shR: [-0.75, -0.35, -0.15], elR: [-1.6, 0, 0],
     tailB: [0.05 + Math.sin(t * 1.2) * 0.04, 0, 0], tailL: [0.02, 0, 0.06], tailR: [0.02, 0, -0.06], y: 0.12 + Math.sin(t * 1.5) * 0.05 });
   P.lob = k => P.swing(k);
+  P.seated = t => ({ hips: [0, 0, 0], spine: [0.15, 0, 0], chest: [0.05, 0, 0], head: [0.1 + Math.sin(t * 0.4) * 0.05, Math.sin(t * 0.3) * 0.2, 0], shL: [-0.7, 0.2, 0.15], elL: [-1.3, 0, 0], shR: [-0.75, -0.2, -0.15], elR: [-1.2, 0, 0.1 + Math.sin(t * 0.8) * 0.05],
+    thL: [-1.55, 0, 0.08], shnL: [1.5, 0, 0], thR: [-1.55, 0, -0.08], shnR: [1.5, 0, 0], y: -0.43 });
   P.lift = { spine: [-0.15, 0, 0], chest: [-0.1, 0, 0], head: [0.25, 0, 0], shL: [-2.85, 0, 0.35], elL: [-0.55, 0, 0], shR: [-2.85, 0, -0.35], elR: [-0.55, 0, 0],
     thL: [-0.35, 0, 0.15], shnL: [0.45, 0, 0], thR: [0.2, 0, -0.15], shnR: [0.3, 0, 0], tailB: [0.1, 0, 0], y: -0.1 };
   P.hurl = { spine: [0.55, 0, 0], chest: [0.25, 0, 0], head: [-0.45, 0, 0], shL: [-1.5, 0, 0.25], elL: [-0.1, 0, 0], shR: [-1.5, 0, -0.25], elR: [-0.1, 0, 0],
@@ -1483,7 +1497,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     scene.add(new THREE.AmbientLight(new THREE.Color(0.27, 0.3, 0.5), Math.PI));
     const d = new THREE.DirectionalLight(new THREE.Color(0.8, 0.76, 0.56), Math.PI); d.position.set(2, 2.2, 3); scene.add(d);
     const m = SC.makeHumanoid(kind); if (glow) m.setGlow(glow[0], glow[1]); m.face(expr || 'neutral');
-    m.anim.apply(kind === 'clerk' ? P.clerk(0) : (['hero', 'ruth', 'mercy', 'nell', 'otis', 'josie'].indexOf(kind) >= 0 ? P.idle(0) : P.lurk(1)), 999, 0.016);
+    m.anim.apply(kind === 'clerk' ? P.clerk(0) : (['hero', 'ruth', 'mercy', 'nell', 'otis', 'josie', 'mags'].indexOf(kind) >= 0 ? P.idle(0) : P.lurk(1)), 999, 0.016);
     if (kind === 'ruth') m.setGhost(0x8fd8ff, 0.95);
     m.group.rotation.y = -0.35; scene.add(m.group);
     const hy = (kind === 'mercy' ? 1.74 : 1.62) * m.spec.h, cam = new THREE.PerspectiveCamera(kind === 'mercy' ? 27 : 24, 1, 0.1, 20);
@@ -1557,7 +1571,8 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     }
     return best;
   };
-  W.underRoof = (x, y, z) => x > -32 && x < 6 && z > -20 && z < 6 && y < 8.4;
+  W.underRoof = (x, y, z) => (x > -32 && x < 6 && z > -20 && z < 6 && y < 8.4) || W.inLethe(x, y, z);
+  W.inLethe = (x, y, z) => x > -25.2 && x < -3.6 && z > 19 && z < 32 && y < 3.4;
   W.inside = (x, z) => x > -31.4 && x < 5.4 && z > -19.4 && z < 5.4;
 
   /* ---------- building helpers ---------- */
@@ -1572,6 +1587,21 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
   function cyl(mat, x, y, z, rt, rb, h, color, o) {
     o = o || {}; const g = new THREE.CylinderGeometry(rt, rb, h, o.seg || 8);
     batch.add(mat, g, G.mx(x, y, z, o.ry, o.rx, o.rz), color, o.outline === undefined ? 0.05 : o.outline); g.dispose();
+  }
+  /* like building(), but the ground floor has rooms carved out of it: holes = [[x0, z0, x1, z1], ...] */
+  function buildingRooms(x0, z0, x1, z1, h, color, base, holes) {
+    B('win', x0, z0, x1, z1, 3.4, h - 0.06, color, { snap: true, outline: 0.12, col: false });
+    B('flat', x0 - 0.2, z0 - 0.2, x1 + 0.2, z1 + 0.2, 3.3, 3.62, 0x15151f, { outline: 0, col: false });
+    B('roof', x0, z0, x1, z1, h - 0.06, h, 0x5a6088, { outline: 0, col: false });
+    solid(x0, z0, x1, z1, 3.4, h);
+    const u = a => Array.from(new Set(a)).sort((p, q) => p - q), xs = [x0, x1], zs = [z0, z1];
+    holes.forEach(r => { xs.push(r[0], r[2]); zs.push(r[1], r[3]); });
+    const X = u(xs), Z = u(zs), inside = (r, x, z) => x > r[0] && x < r[2] && z > r[1] && z < r[3];
+    for (let i = 0; i < X.length - 1; i++) for (let j = 0; j < Z.length - 1; j++) {
+      const cx = (X[i] + X[i + 1]) / 2, cz = (Z[j] + Z[j + 1]) / 2; if (holes.some(r => inside(r, cx, cz))) continue;
+      const near = holes.some(r => X[i] <= r[2] + 0.01 && X[i + 1] >= r[0] - 0.01 && Z[j] <= r[3] + 0.01 && Z[j + 1] >= r[1] - 0.01);
+      B('brick', X[i], Z[j], X[i + 1], Z[j + 1], 0, 3.4, base, { outline: near ? 0 : 0.1 });
+    }
   }
   function building(x0, z0, x1, z1, h, color, base) {
     B('win', x0, z0, x1, z1, 3.4, h - 0.06, color, { snap: true, outline: 0.12, col: false });
@@ -1737,9 +1767,10 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     batch = new G.Batch(); W.doors = {};
     const ASPH = 0x4b5386, WALK = 0x868eb4;
     // ground
-    D('asphalt', 0, -0.25, 0, 110, 0.5, 116, ASPH, { outline: 0 });
+    D('asphalt', -4.5, -0.25, 0, 101, 0.5, 116, ASPH, { outline: 0 });
     // ----- south side: Halloran Alley between two tenements -----
-    building(-46, 18, -3.5, 50, 11, 0x9a566a, 0x6e3a4e);
+    // the west tenement, with the Lethe carved out of its ground floor: the bar, the back room, two doorways
+    buildingRooms(-46, 18, -3.5, 50, 11, 0x9a566a, 0x6e3a4e, [[-18, 19, -3.9, 32], [-25, 26, -18.4, 32], [-18.4, 28, -18, 29.4], [-3.9, 25.4, -3.5, 26.6]]);
     building(3.5, 18, 46, 50, 9, 0x5a76a4, 0x3c5078);
     B('brick', -3.5, 46, 3.5, 50, 0, 6.5, 0x6e3a4e, { outline: 0.1 });
     sign('LETHE', -3.38, 4.6, 23.5, Math.PI / 2, 3.4, 1.3, '#19d3c5', '#0b0d24');
@@ -1755,14 +1786,14 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     cyl('flat', 3.25, 5, 41.5, 0.12, 0.12, 8, 0x23232e, { outline: 0.03 }); cyl('flat', -3.25, 5.5, 26.6, 0.12, 0.12, 11, 0x23232e, { outline: 0.03 });
 
     // ----- Ferry Street -----
-    B('concrete', -40, 16, -3.5, 18, 0, 0.15, WALK, { outline: 0 }); B('concrete', 3.5, 16, 40, 18, 0, 0.15, WALK, { outline: 0 });
-    B('concrete', -40, 6, 16, 8, 0, 0.15, WALK, { outline: 0 }); B('concrete', 20, 6, 40, 8, 0, 0.15, WALK, { outline: 0 });
+    B('concrete', -40, 16, -3.5, 18, 0, 0.15, WALK, { outline: 0 }); B('concrete', 3.5, 16, 46, 18, 0, 0.15, WALK, { outline: 0 });
+    B('concrete', -40, 6, 16, 8, 0, 0.15, WALK, { outline: 0 }); B('concrete', 20, 6, 46, 8, 0, 0.15, WALK, { outline: 0 });
     for (let x = -37; x < 40; x += 6) D('flat', x, 0.012, 12, 2.6, 0.02, 0.22, 0xe8e2c8, { outline: 0 });
     for (let x = -2.6; x <= 2.7; x += 1.3) D('flat', x, 0.012, 17, 0.7, 0.02, 2.2, 0xe8e2c8, { outline: 0 });
-    B('wood', -41, 6, -40, 18, 0, 4.6, 0xb98a55, { outline: 0.08 }); B('wood', 40, 6, 41, 18, 0, 4.6, 0xb98a55, { outline: 0.08 });
-    building(-46, 6, -41, 18, 8, 0x4a5078, 0x343b5c); building(41, 6, 46, 18, 8, 0x4a5078, 0x343b5c);
+    B('wood', -41, 6, -40, 18, 0, 4.6, 0xb98a55, { outline: 0.08 });
+    building(-46, 6, -41, 18, 8, 0x4a5078, 0x343b5c);
     sign('ROAD CLOSED', -39.9, 2.6, 12, Math.PI / 2, 6, 1.4, '#07070d', '#ffe14a');
-    sign('SECOND CHANCE LOANS', 39.9, 2.9, 12, -Math.PI / 2, 8, 1.5, '#ffe14a', '#8a1f24');
+
     car(-15, 9.6, true, 0x9c2f3f); car(24, 14.6, true, 0x3f7a7a); car(-31, 14.4, true, 0xd9dde6);
     lamp(-24, 16.9, 0, -1); lamp(-6, 7.1, 0, 1); lamp(12, 16.9, 0, -1); lamp(30, 7.1, 0, 1);
     cyl('flat', 5.6, 0.55, 16.7, 0.18, 0.22, 0.8, 0xc22a2a, { outline: 0.04 }); cyl('flat', 5.6, 1, 16.7, 0.24, 0.18, 0.14, 0xc22a2a, { outline: 0.03 });
@@ -1882,6 +1913,104 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     crate(30, -34, 1, 11, 'hp'); crate(0.6, -24, 1, 11, 'hp'); crate(30, -40, 1, 11, 'meter');
     crate(-12, -24, 1, 9, 'hp'); crate(-30.6, -36, 1, 9, 'meter');
 
+    // ----- v0.6: inside the Lethe -----
+    const OAK = 0x6e4a2c, DARK = 0x3a2414;
+    B('wood', -18, 19, -3.9, 32, 0, 0.03, 0x7a5434, { outline: 0, col: false }); B('wood', -25, 26, -18.4, 32, 0, 0.03, 0x5c3c22, { outline: 0, col: false });
+    B('flat', -18, 19, -3.9, 32, 3.28, 3.4, 0x2a1a10, { outline: 0, col: false }); B('flat', -25, 26, -18.4, 32, 3.28, 3.4, 0x2a1a10, { outline: 0, col: false });
+    for (let x = -16; x < -4; x += 3) D('wood', x, 3.18, 25.5, 0.25, 0.2, 13, DARK, { outline: 0.02 });
+    [[-18, 19.05, -3.9, 19.25], [-18, 31.75, -3.9, 31.95], [-17.95, 19, -17.75, 32], [-4.15, 19, -3.95, 32]].forEach(r => B('wood', r[0], r[1], r[2], r[3], 0, 1.05, OAK, { outline: 0, col: false }));
+    // the bar: counter, back bar, bottles, a mirror
+    B('wood', -15.5, 29.5, -7.4, 30.3, 0, 1.08, OAK, { outline: 0.04 }); D('wood', -11.45, 1.13, 29.9, 8.4, 0.1, 1.0, DARK, { outline: 0.03 });
+    D('flat', -11.45, 0.18, 29.42, 8.1, 0.06, 0.06, 0xc9a063, { outline: 0 });
+    B('wood', -15.5, 31.3, -7.4, 31.75, 0, 1.0, DARK, { outline: 0.03 });
+    [1.35, 1.95, 2.55].forEach(y => D('wood', -11.45, y, 31.55, 8.1, 0.06, 0.4, DARK, { outline: 0.02 }));
+    D('glass', -11.45, 1.95, 31.72, 7.6, 1.6, 0.02, 0xffffff, { outline: 0 });
+    const brnd = SC.seeded(55), bottle = [0xffb52e, 0x3f6b55, 0x8a1f24, 0x9fd7ff, 0xc9a063, 0xece6d6];
+    [1.38, 1.98, 2.58].forEach(y => { for (let x = -15.2; x < -7.6; x += 0.32) if (brnd() < 0.78) { const h = 0.22 + brnd() * 0.18; D('glow', x, y + h / 2 + 0.03, 31.5 + (brnd() - 0.5) * 0.12, 0.1, h, 0.1, SC.pick(bottle), { outline: 0 }); } });
+    for (let x = -14.8; x < -7.8; x += 1.35) { cyl('flat', x, 0.38, 28.9, 0.04, 0.06, 0.76, 0x23232e, { outline: 0.015 }); cyl('flat', x, 0.8, 28.9, 0.26, 0.24, 0.1, 0x8a1f24, { seg: 10, outline: 0.025 }); solid(x - 0.2, 28.7, x + 0.2, 29.1, 0, 0.85, { cam: false }); }
+    // booths under the front windows
+    [-15.2, -10.4].forEach(x => {
+      B('wood', x - 1.3, 19.25, x + 1.3, 19.7, 0, 1.3, 0x8a1f24, { outline: 0.03 }); B('wood', x - 1.3, 19.7, x + 1.3, 20.25, 0, 0.5, 0x8a1f24, { outline: 0.03 });
+      B('wood', x - 1.1, 20.5, x + 1.1, 21.35, 0, 0.78, OAK, { outline: 0.03 });
+      B('wood', x - 1.3, 21.6, x + 1.3, 22.15, 0, 0.5, 0x8a1f24, { outline: 0.03 }); B('wood', x - 1.3, 22.15, x + 1.3, 22.6, 0, 1.3, 0x8a1f24, { outline: 0.03 });
+      D('glow', x + 0.5, 0.86, 20.9, 0.14, 0.14, 0.14, 0xffd76a, { outline: 0 });
+    });
+    // the pool table, the jukebox, the photo wall
+    B('wood', -12.4, 24.2, -9.6, 25.8, 0, 0.82, DARK, { outline: 0.04 }); D('flat', -11, 0.84, 25, 2.5, 0.04, 1.3, 0x2f7d5b, { outline: 0 });
+    [[-11.6, 24.9, 0xffe14a], [-10.8, 25.3, 0xc22a2a], [-10.4, 24.7, 0xece6d6]].forEach(b => cyl('glow', b[0], 0.92, b[1], 0.06, 0.06, 0.1, b[2], { seg: 8, outline: 0 }));
+    D('flat', -11.2, 0.92, 24.5, 1.4, 0.04, 0.04, 0xc9a063, { ry: 0.3, outline: 0.01 });
+    B('wood', -17.75, 21.9, -17.15, 23.1, 0, 1.55, 0x8a1f24, { outline: 0.04 });
+    D('glow', -17.12, 1.1, 22.5, 0.04, 0.7, 0.9, 0xffb52e, { outline: 0 }); D('glow', -17.12, 1.62, 22.5, 0.04, 0.22, 1.0, 0x19d3c5, { outline: 0 });
+    const prnd = SC.seeded(61);
+    for (let i = 0; i < 11; i++) { const z = 24.2 + (i % 4) * 0.85 + prnd() * 0.15, y = 1.4 + Math.floor(i / 4) * 0.62 + prnd() * 0.1;
+      D('flat', -17.72, y, z, 0.03, 0.46, 0.6, 0x15151f, { outline: 0 }); D('flat', -17.69, y, z, 0.03, 0.36, 0.5, prnd() < 0.5 ? 0xd9cfa8 : 0xb9b09a, { outline: 0 }); }
+    // lamps over the bar, a sign behind it
+    [-14, -9.5, -6].forEach(x => { cyl('flat', x, 2.95, 27.4, 0.02, 0.02, 0.6, 0x15151f, { outline: 0 }); cyl('flat', x, 2.55, 27.4, 0.12, 0.4, 0.3, 0x3f6b55, { seg: 10, outline: 0.03 }); D('glow', x, 2.38, 27.4, 0.32, 0.04, 0.32, 0xffe9a0, { outline: 0 }); });
+    // the front windows on Ferry Street, from both sides
+    [-15.2, -10.4].forEach(x => {
+      D('glow', x, 1.75, 17.95, 2.2, 1.5, 0.04, 0xffb06a, { outline: 0 }); D('flat', x, 1.75, 17.92, 0.08, 1.5, 0.06, 0x15151f, { outline: 0 }); D('flat', x, 1.0, 17.9, 2.4, 0.12, 0.12, 0x15151f, { outline: 0.02 });
+      D('glow', x, 1.75, 19.27, 2.2, 1.5, 0.03, 0x1a2456, { outline: 0 }); D('flat', x, 1.75, 19.3, 0.08, 1.5, 0.05, 0x15151f, { outline: 0 });
+    });
+    // the back room: crates, a cot, a safe
+    crateStatic(-24.3, 26.7, 0.9); crateStatic(-24.4, 27.7, 0.8); crateStatic(-24.3, 26.8, 0.7, 0.9, 0xd9a05f);
+    B('wood', -21.6, 30.9, -19.2, 31.8, 0, 0.45, 0x5c3c22, { outline: 0.03 }); D('flat', -20.4, 0.5, 31.35, 2.2, 0.08, 0.8, 0x6f8fb0, { outline: 0.02 });
+    B('metal', -24.9, 30.2, -24.0, 31.2, 0, 1.1, 0x3a3f5c, { outline: 0.04 }); D('flat', -23.96, 0.62, 30.7, 0.04, 0.2, 0.2, 0xc9a063, { outline: 0 });
+    cyl('flat', -21.7, 3.0, 29, 0.01, 0.01, 0.5, 0x15151f, { outline: 0 }); D('glow', -21.7, 2.7, 29, 0.12, 0.16, 0.12, 0xffe9a0, { outline: 0 });
+
+    // ----- v0.6: Ferry Street shopfronts -----
+    const shop = (x0, x1, glowCol, awn) => {
+      const cx = (x0 + x1) / 2, w = x1 - x0;
+      D('glow', cx, 1.6, 17.95, w - 0.6, 1.6, 0.04, glowCol, { outline: 0 });
+      for (let x = x0 + 0.3; x <= x1 - 0.29; x += (w - 0.6) / 3) D('flat', x, 1.6, 17.92, 0.1, 1.6, 0.06, 0x15151f, { outline: 0 });
+      D('flat', cx, 0.75, 17.9, w - 0.4, 0.14, 0.14, 0x15151f, { outline: 0.02 }); D('flat', cx, 2.45, 17.9, w - 0.4, 0.14, 0.14, 0x15151f, { outline: 0.02 });
+      if (awn) for (let i = 0; i < Math.round(w / 0.8); i++) D('flat', x0 + 0.4 + i * 0.8, 3.0, 17.35, 0.8, 0.08, 1.3, i % 2 ? 0xece6d6 : awn, { rx: -0.35, outline: 0.02 });
+    };
+    shop(8, 16, 0xffd76a, 0xc22a2a); shop(20, 30, 0xb9e0ff, 0x3f6b55); shop(34, 42, 0xd8ffd0, 0x2f6b8a);
+    for (let x = 20.5; x < 29.6; x += 0.4) D('flat', x, 1.6, 17.86, 0.04, 1.6, 0.04, 0x23232e, { outline: 0 });
+    D('glow', 38, 3.6, 17.9, 0.3, 0.9, 0.05, 0x2fd06a, { outline: 0 }); D('glow', 38, 3.6, 17.9, 0.9, 0.3, 0.05, 0x2fd06a, { outline: 0 });
+    // Ruth's shop, boarded up
+    D('flat', -30, 1.6, 17.95, 6, 1.6, 0.04, 0x1a2040, { outline: 0 });
+    for (let i = 0; i < 5; i++) D('wood', -30 + (i - 2) * 1.15, 1.6 + (i % 2 ? 0.2 : -0.15), 17.88, 1.3, 0.22, 0.06, 0xb98a55, { rz: (i % 2 ? 0.5 : -0.45), outline: 0.02 });
+    D('flat', -30, 2.95, 17.35, 6.4, 0.08, 1.2, 0x6f8fb0, { rx: -0.35, outline: 0.03 });
+
+    // ----- v0.6: Ferry Landing -----
+    const PLANK = 0xa5734a, PILE = 0x4a3020;
+    B('wood', 46, 4, 52, 18, -1.1, 0, PLANK, { outline: 0.05, col: false });
+    B('wood', 52, 10.5, 61, 13.5, -0.4, 0, PLANK, { outline: 0.04, col: false }); B('wood', 61, 7, 65, 17, -0.4, 0, PLANK, { outline: 0.05, col: false });
+    for (let x = 53; x < 61; x += 2) [10.5, 13.5].forEach(z => cyl('flat', x, -0.9, z, 0.16, 0.18, 1.6, PILE, { outline: 0.02 }));
+    [[61, 7], [65, 7], [61, 17], [65, 17], [63, 7], [63, 17], [65, 12]].forEach(p => cyl('flat', p[0], -0.7, p[1], 0.2, 0.22, 2.2, PILE, { outline: 0.02 }));
+    const fence = (x0, z0, x1, z1) => {
+      solid(Math.min(x0, x1) - 0.06, Math.min(z0, z1) - 0.06, Math.max(x0, x1) + 0.06, Math.max(z0, z1) + 0.06, -1, 1.6, { cam: false });
+      const L = Math.hypot(x1 - x0, z1 - z0), ry = Math.atan2(x1 - x0, z1 - z0);
+      D('flat', (x0 + x1) / 2, 0.95, (z0 + z1) / 2, 0.08, 0.08, L, 0x8d94ac, { ry, outline: 0.015 });
+      D('flat', (x0 + x1) / 2, 0.5, (z0 + z1) / 2, 0.05, 0.05, L, 0x8d94ac, { ry, outline: 0.01 });
+      const n = Math.max(1, Math.round(L / 1.6)); for (let i = 0; i <= n; i++) { const t = i / n; D('flat', x0 + (x1 - x0) * t, 0.5, z0 + (z1 - z0) * t, 0.09, 1.0, 0.09, 0x23232e, { outline: 0.015 }); }
+    };
+    fence(46, 4, 52, 4); fence(46, 18, 52, 18); fence(52, 4, 52, 10.5); fence(52, 13.5, 52, 18);
+    fence(52, 10.5, 61, 10.5); fence(52, 13.5, 61, 13.5); fence(61, 7, 61, 10.5); fence(61, 13.5, 61, 17);
+    fence(61, 7, 65, 7); fence(61, 17, 65, 17); fence(65, 7, 65, 17);
+    [[48, 4.3], [51.7, 6], [51.7, 16.5], [55, 10.8], [58, 13.2], [64.7, 9]].forEach(p => cyl('flat', p[0], 0.3, p[1], 0.18, 0.22, 0.6, 0x23232e, { outline: 0.02 }));
+    // the ticket booth, the bait shack, a crane over the water
+    B('wood', 47.2, 14.6, 49.6, 17.4, 0, 2.6, 0x3f6b55, { outline: 0.05 }); B('roof', 47, 14.4, 49.8, 17.6, 2.6, 2.8, 0x23232e, { outline: 0.04 });
+    D('glow', 48.4, 1.6, 14.56, 1.4, 0.8, 0.04, 0xffd76a, { outline: 0 });
+    sign('FERRY \u00b7 NO SERVICE', 48.4, 3.25, 14.5, Math.PI, 3.2, 0.7, '#ece6d6', '#3f6b55');
+    B('wood', 48.4, 4.4, 51.6, 7.4, 0, 2.5, 0x8a6a48, { outline: 0.05 }); B('roof', 48.2, 4.2, 51.8, 7.6, 2.5, 2.7, 0x3a3f5c, { outline: 0.04 });
+    sign('BAIT', 50, 3.1, 7.62, 0, 2, 0.6, '#ffe14a', '#8a1f24');
+    [[46.6, 8.4], [46.6, 10.6], [47.4, 9.4]].forEach((p, i) => crateStatic(p[0], p[1], 0.7, i === 2 ? 0.7 : 0, 0x3a3f5c));
+    [[47.2, 4.8], [50.8, 4.8], [47.2, 8.2], [50.8, 8.2]].forEach(p => {});
+    const cx0 = 49.5, cz0 = 11.8;
+    [[-0.9, -0.9], [0.9, -0.9], [-0.9, 0.9], [0.9, 0.9]].forEach(o => D('metal', cx0 + o[0], 4, cz0 + o[1], 0.22, 8, 0.22, 0xffb52e, { outline: 0.03 }));
+    solid(cx0 - 1.1, cz0 - 1.1, cx0 + 1.1, cz0 + 1.1, 0, 8.4, { cam: false });
+    D('metal', cx0, 8.2, cz0, 2.2, 0.5, 2.2, 0xffb52e, { outline: 0.04 }); D('flat', cx0 + 0.3, 8.9, cz0, 1.4, 0.9, 1.2, 0x23232e, { outline: 0.04 });
+    D('metal', cx0 + 5.5, 9.1, cz0, 12, 0.35, 0.5, 0xffb52e, { rz: 0.12, outline: 0.04 });
+    cyl('flat', cx0 + 10.5, 6.7, cz0, 0.02, 0.02, 4.6, 0x15151f, { outline: 0 }); D('flat', cx0 + 10.5, 4.4, cz0, 0.4, 0.5, 0.25, 0x23232e, { outline: 0.03 });
+    // benches facing the river
+    [[51, 8.7], [51, 15.3]].forEach(p => { D('wood', p[0], 0.45, p[1], 0.5, 0.08, 1.8, PLANK, { outline: 0.02 }); D('wood', p[0] - 0.22, 0.8, p[1], 0.08, 0.5, 1.8, PLANK, { outline: 0.02 });
+      solid(p[0] - 0.3, p[1] - 0.9, p[0] + 0.3, p[1] + 0.9, 0, 0.5, { cam: false }); });
+    lamp(46.6, 12.8, 1, 0); lamp(60.6, 16.6, -1, 0);
+    // the strongbox on the end of the pier
+    B('metal', 63.8, 7.6, 64.8, 8.4, 0, 0.7, 0x3c5078, { outline: 0.04 }); D('flat', 64.3, 0.72, 8.0, 1.04, 0.06, 0.84, 0xffb52e, { outline: 0 });
+
     // ----- v0.2: ladders, the tenement roofs and the plank between them -----
     /* a ladder on a wall: (x, z) on the wall face, (nx, nz) the outward normal, climbing from y0 to top */
     function ladder(id, x, z, nx, nz, y0, top, ex, ez) {
@@ -1912,7 +2041,8 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
       [0.9, 0.6, 0.35].forEach((w, i) => D('flat', p[0], 11 + i * 0.35, p[1], w * 1.6, 0.04, 0.04, 0x23232e, { outline: 0.015, ry: 0.3 })); });
     B('brick', 10.5, 43, 11.7, 44.2, 9, 10.9, 0x3c5078, { outline: 0.05 });
     // the Lethe's side door, where Otis takes the air
-    D('flat', -3.46, 1.25, 26.0, 0.1, 2.5, 1.4, 0x1a120c, { outline: 0.03 }); D('glow', -3.4, 1.25, 26.0, 0.04, 2.2, 1.15, 0x6a3a1c, { outline: 0 });
+    D('flat', -3.38, 1.25, 24.7, 0.08, 2.4, 1.2, 0x3a2414, { outline: 0.03 }); D('flat', -3.3, 1.2, 24.25, 0.08, 0.08, 0.12, 0xc9a063, { outline: 0 });
+    D('flat', -3.48, 2.55, 26.0, 0.12, 0.1, 1.4, 0x15151f, { outline: 0.02 });
     D('glow', -3.38, 2.62, 26.0, 0.05, 0.12, 1.4, 0xffd76a, { outline: 0 }); D('flat', -3.2, 2.85, 26.0, 0.5, 0.06, 1.7, 0x23232e, { outline: 0.02 });
     // where the satchel was dumped, at the foot of the office stairs
     D('flat', -20.4, 1.48, 0.5, 0.55, 0.16, 0.4, 0x7a5a2c, { ry: 0.4, outline: 0.03 }); D('flat', -20.85, 1.43, 0.75, 0.32, 0.03, 0.22, 0xf4f1e6, { ry: -0.3, outline: 0.015 });
@@ -1920,9 +2050,33 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     crateStatic(-31.2, 4.9, 0.7, 4, 0xd9a05f);
 
     W.statics = batch.build(G.scene); batch = null;
+    buildRiver();
     barrel(6.2, 9.4); barrel(-22, 15.8, 0.15); barrel(17, -12.5); barrel(24.6, -6.2); barrel(10.8, -4.4);
     barrel(-6, -12.2); barrel(-17, -1.6); barrel(-20, -30, 9); barrel(6.5, -26, 11); barrel(26, -40.6, 11); barrel(16.5, -27, 11);
   };
+
+  /* ---------- the river: dark water, ink-stroke ripples, a tug that rides the swell ---------- */
+  function buildRiver() {
+    const t = G.canvasTex(256, 256, (g, w, h) => {
+      const rnd = SC.seeded(71); g.fillStyle = '#0d1436'; g.fillRect(0, 0, w, h);
+      for (let i = 0; i < 70; i++) { const y = rnd() * h, x = rnd() * w, l = 20 + rnd() * 50; g.strokeStyle = rnd() < 0.7 ? 'rgba(90,110,180,0.55)' : 'rgba(200,215,255,0.5)'; g.lineWidth = 1.5 + rnd() * 1.5; g.beginPath(); g.moveTo(x, y); g.lineTo(x + l, y); g.stroke(); }
+    }, true);
+    t.repeat.set(30, 30);
+    const water = new THREE.Mesh(new THREE.PlaneGeometry(200, 220), new THREE.MeshBasicMaterial({ map: t }));
+    water.rotation.x = -Math.PI / 2; water.position.set(146, -0.9, 10); G.scene.add(water);
+    const glint = new THREE.Mesh(new THREE.PlaneGeometry(6, 90), new THREE.MeshBasicMaterial({ color: 0xfff2c4, transparent: true, opacity: 0.16, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+    glint.rotation.x = -Math.PI / 2; glint.position.set(96, -0.85, 10); glint.rotation.z = 0.12; G.scene.add(glint);
+    const tug = new THREE.Group(), red = G.toon({ color: 0x8a1f24 }), cream = G.toon({ color: 0xece6d6 }), ink = G.toon({ color: 0x23232e });
+    const part = (geo, mat, x, y, z) => { const m = G.inked(geo, mat, 0.04); m.position.set(x, y, z); tug.add(m); return m; };
+    part(new THREE.BoxGeometry(8.5, 1.4, 2.8), red, 0, -0.2, 0); part(new THREE.BoxGeometry(8.6, 0.25, 2.9), ink, 0, 0.55, 0);
+    part(new THREE.BoxGeometry(2.6, 1.6, 2.0), cream, 0.8, 1.45, 0); part(new THREE.BoxGeometry(2.9, 0.15, 2.3), ink, 0.8, 2.3, 0);
+    part(new THREE.CylinderGeometry(0.3, 0.35, 1.4, 10), ink, -0.6, 2.9, 0);
+    for (let i = 0; i < 3; i++) part(new THREE.BoxGeometry(0.45, 0.45, 0.04), new THREE.MeshBasicMaterial({ color: 0xffd76a, fog: false }), 0.2 + i * 0.6, 1.55, 1.02);
+    tug.position.set(57.5, -0.55, 16.4); G.scene.add(tug);
+    const nm = G.canvasTex(256, 64, (g, w, h) => { g.fillStyle = '#ece6d6'; g.font = 'italic 900 36px Impact, sans-serif'; g.textAlign = 'center'; g.fillText('PERSEVERANCE', w / 2, 44); });
+    const plate = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 0.85), new THREE.MeshBasicMaterial({ map: nm, transparent: true })); plate.position.set(-1.6, -0.25, 1.42); tug.add(plate);
+    W.dyn.push(tt => { tug.position.y = -0.55 + Math.sin(tt * 0.9) * 0.08; tug.rotation.z = Math.sin(tt * 0.7) * 0.02; tug.rotation.x = Math.sin(tt * 0.55) * 0.015; t.offset.x = tt * 0.004; t.offset.y = Math.sin(tt * 0.2) * 0.01; });
+  }
 
   /* ---------- drums of lamp oil: hit one and step back ---------- */
   let drumMat, bandMat;
@@ -2131,8 +2285,24 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
   /* a slow walking bass for the streets, drums when it turns into a fight */
   const BASS = [38, 0, 38, 41, 0, 43, 0, 36, 38, 0, 45, 43, 0, 41, 36, 0], LEAD = [62, 65, 69, 0, 67, 65, 0, 62];
   const hz = n => 440 * Math.pow(2, (n - 69) / 12);
+  /* the jukebox at the Lethe: one tune, written for it, played once through */
+  const JUKE = [67, 0, 64, 67, 69, 0, 67, 64, 62, 0, 60, 62, 64, 0, 0, 0, 67, 0, 64, 67, 72, 0, 71, 69, 67, 0, 64, 62, 60, 0, 0, 0];
+  const JBASS = [36, 43, 40, 43, 41, 48, 45, 48, 43, 50, 47, 50, 36, 43, 40, 43];
+  A.juke = function () { A.jukeAt = seq; A.jukeOn = 64; A.sfx('ui'); };
   A.tick = function (inCombat) {
     if (!ctx || !A.on) return; A.combat += ((inCombat ? 1 : 0) - A.combat) * 0.03;
+    if (A.inside || A.jukeOn > 0) {
+      // indoors: a slow walking bass and brushes, and the jukebox if somebody fed it
+      const stT = 60 / 84 / 2;
+      while (next < ctx.currentTime + 0.15) {
+        const i = seq++ % 16;
+        if (i % 2 === 0) tone(hz(JBASS[(i >> 1) % 16]), stT * 1.8, { type: 'triangle', gain: 0.26, at: next, out: mus });
+        noise(0.09, { f: 5200, q: 0.6, gain: i % 4 === 2 ? 0.07 : 0.03, at: next, out: mus });
+        if (A.jukeOn > 0) { A.jukeOn--; const n = JUKE[(seq - A.jukeAt) % JUKE.length]; if (n) tone(hz(n), stT * 1.6, { type: 'square', gain: 0.06, at: next, out: mus }); if (n && i % 4 === 0) tone(hz(n - 12), stT * 3, { type: 'sine', gain: 0.08, at: next, out: mus }); }
+        next += stT;
+      }
+      return;
+    }
     const stepT = 60 / (inCombat ? 118 : 92) / 2;
     while (next < ctx.currentTime + 0.15) {
       const i = seq++ % 16, b = BASS[i];
@@ -2381,7 +2551,8 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
 
   function physics(a, dt) {
     a.pos.x += a.vel.x * dt; a.pos.z += a.vel.z * dt;
-    a.pos.x = SC.clamp(a.pos.x, -45.5, 45.5); a.pos.z = SC.clamp(a.pos.z, -45.6, 49.5);
+    a.pos.x = SC.clamp(a.pos.x, -45.5, 64.6); a.pos.z = SC.clamp(a.pos.z, -45.6, 49.5);
+    if (a.pos.x > 46 && a.pos.y < 2 && !(a.pos.x < 52 && a.pos.z > 4 && a.pos.z < 18) && !(a.pos.z > 10.5 && a.pos.z < 13.5) && !(a.pos.x > 61 && a.pos.z > 7 && a.pos.z < 17)) { a.pos.x = Math.min(a.pos.x, 46); }
     W.collide(a.pos, a.r, a.pos.y, a.h);
     const g = W.ground(a.pos.x, a.pos.z, a.pos.y);
     if (a.onGround) { if (a.pos.y - g <= T.step + 0.06) { a.pos.y = g; a.vy = 0; } else a.onGround = false; }
@@ -3160,6 +3331,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     otis: { name: 'OTIS GREER', kind: 'otis', bg: 0x4a2a1a, cls: '' },
     josie: { name: 'JOSIE', kind: 'josie', bg: 0x2a0d1c, cls: 'dark' },
     runner: { name: 'THE RUNNER', kind: 'runner', bg: 0x6a3418, cls: 'pale' },
+    mags: { name: 'MAGS', kind: 'mags', bg: 0x5c4470, cls: '' },
     cap: { cls: 'cap' }
   };
   const pics = {};
@@ -3252,6 +3424,42 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     const el = $('chapter'); el.innerHTML = '<small>CHAPTER ' + n + '</small>' + title; el.classList.remove('on'); void el.offsetWidth; el.classList.add('on'); SC.audio.sfx('page');
   };
 
+  U.place = function (name) { const el = $('placeCap'); el.textContent = name; el.classList.remove('on'); void el.offsetWidth; el.classList.add('on'); };
+
+  /* ---------- the map: the block in ink, places named once you have been there ---------- */
+  U.map = function (d, back) {
+    openMenu('<div class="card mapcard"><h2>THE BLOCK</h2><canvas id="mapCv" width="1100" height="700"></canvas>' +
+      '<p class="sub">' + (d.here ? 'YOU ARE: ' + d.here + ' &middot; ' : '') + 'IOUS: ' + d.found.length + ' FOUND. RED PINS ARE THE ONES YOU HAVE.</p><div class="mbtn y s" data-go="x">BACK</div></div>', { x: () => { closeMenu(); back(); } });
+    U.freeze = true;
+    const c = $('mapCv'), g = c.getContext('2d'), W = c.width, H = c.height, X0 = -48, X1 = 67, Z0 = -48, Z1 = 52;
+    const mx = x => (x - X0) / (X1 - X0) * W, mz = z => (z - Z0) / (Z1 - Z0) * H;
+    const rect = (r, fill, stroke, lw) => { g.fillStyle = fill; g.fillRect(mx(r[0]), mz(r[1]), mx(r[2]) - mx(r[0]), mz(r[3]) - mz(r[1])); if (stroke) { g.lineWidth = lw || 3; g.strokeStyle = stroke; g.strokeRect(mx(r[0]), mz(r[1]), mx(r[2]) - mx(r[0]), mz(r[3]) - mz(r[1])); } };
+    g.fillStyle = '#efe6c8'; g.fillRect(0, 0, W, H);
+    g.fillStyle = 'rgba(7,7,13,0.08)'; for (let y = 0; y < H; y += 8) for (let x = (y / 8 % 2) * 4; x < W; x += 8) g.fillRect(x, y, 2, 2);
+    rect([46, Z0, X1, Z1], '#2a3a6e'); g.strokeStyle = 'rgba(200,215,255,0.5)'; g.lineWidth = 2;
+    for (let i = 0; i < 40; i++) { const x = mx(47 + (i * 7.3) % 19), y = mz(-46 + (i * 13.7) % 96); g.beginPath(); g.moveTo(x, y); g.lineTo(x + 26, y); g.stroke(); }
+    rect([46, 4, 52, 18], '#a5734a', '#07070d'); rect([52, 10.5, 61, 13.5], '#a5734a', '#07070d'); rect([61, 7, 65, 17], '#a5734a', '#07070d');
+    [[-40, 6, 46, 18], [-3.5, 18, 3.5, 46], [6, -21.5, 32, 6], [-32, -22, 32, -19.4], [-10, -46, -2, -22]].forEach(r => rect(r, '#8d94ac'));
+    const blocks = [[-46, 18, -3.5, 50], [3.5, 18, 46, 50], [-46, 6, -41, 18], [-46, -46, -32, 6], [32, -46, 46, 6], [-32, -46, -10, -22], [-2, -46, 32, -22], [-32, -20, 6, 6]];
+    blocks.forEach(r => rect(r, '#3a3f5c', '#07070d', 4));
+    d.districts.forEach(t => { if (!t.seen) return; if (t.roof) rect(t.r, 'rgba(255,225,74,0.18)'); else if (t.id === 'lethe' || t.id === 'wh') rect(t.r, 'rgba(255,176,106,0.5)', '#07070d', 2); });
+    rect([-25, 19, -3.9, 32], 'rgba(0,0,0,0)', 'rgba(7,7,13,0.35)', 2);
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    d.districts.forEach(t => {
+      const cx = mx((t.r[0] + t.r[2]) / 2), cy = mz((t.r[1] + t.r[3]) / 2) + (t.roof ? -18 : t.id === 'street' ? 0 : 0);
+      g.font = 'italic 900 ' + (t.roof ? 24 : 30) + 'px Impact, "Arial Black", sans-serif'; g.lineWidth = 7; g.strokeStyle = '#07070d';
+      const label = t.seen ? t.name : '???', sub = t.ious[1] ? 'IOUS ' + t.ious[0] + '/' + t.ious[1] : '';
+      g.fillStyle = t.seen ? (t.roof ? '#ffe14a' : '#f4f1e6') : '#8d94ac';
+      const y2 = t.roof ? cy + 34 : cy; g.strokeText(label, cx, y2); g.fillText(label, cx, y2);
+      if (sub && t.seen) { g.font = '700 18px sans-serif'; g.lineWidth = 5; g.strokeText(sub, cx, y2 + 24); g.fillStyle = '#ffffff'; g.fillText(sub, cx, y2 + 24); }
+    });
+    d.found.forEach(p => { const x = mx(p[0]), y = mz(p[2]); g.fillStyle = '#c22a2a'; g.strokeStyle = '#07070d'; g.lineWidth = 2; g.beginPath(); g.arc(x, y - 8, 6, 0, 7); g.fill(); g.stroke(); g.beginPath(); g.moveTo(x, y - 2); g.lineTo(x, y + 4); g.stroke(); });
+    if (d.goal) { const x = mx(d.goal.x), y = mz(d.goal.z); g.save(); g.translate(x, y); g.rotate(Math.PI / 4); g.fillStyle = '#ffe14a'; g.strokeStyle = '#07070d'; g.lineWidth = 3; g.fillRect(-8, -8, 16, 16); g.strokeRect(-8, -8, 16, 16); g.restore(); }
+    const p = d.player, px = mx(p.x), py = mz(p.z); g.save(); g.translate(px, py); g.rotate(-p.yaw + Math.PI);
+    g.fillStyle = '#ff5a1f'; g.strokeStyle = '#07070d'; g.lineWidth = 3; g.beginPath(); g.moveTo(0, -14); g.lineTo(10, 10); g.lineTo(0, 5); g.lineTo(-10, 10); g.closePath(); g.fill(); g.stroke(); g.restore();
+    g.font = 'italic 900 14px Impact, sans-serif'; g.fillStyle = '#07070d'; g.textAlign = 'left'; g.fillText('N \u2191', 12, 18); g.fillText('THE RIVER \u2192', W - 130, 18);
+  };
+
   /* ---------- the case board: pin two clues together and see if they make sense ---------- */
   U.board = function (o) {
     let pick = null, note = o.note || 'TAP TWO CLUES THAT BELONG TOGETHER.';
@@ -3303,7 +3511,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
   }
 
   /* ---------- menus ---------- */
-  function openMenu(html, fns, clear) { $('toast').classList.remove('on'); $('radio').classList.add('mute'); $('bark').classList.add('mute'); const m = $('menu'); m.innerHTML = html; m.classList.remove('hide'); m.classList.toggle('clear', !!clear); U.menuOpen = true; U.menuFns = fns; }
+  function openMenu(html, fns, clear) { $('toast').classList.remove('on'); $('placeCap').classList.remove('on'); $('radio').classList.add('mute'); $('bark').classList.add('mute'); const m = $('menu'); m.innerHTML = html; m.classList.remove('hide'); m.classList.toggle('clear', !!clear); U.menuOpen = true; U.menuFns = fns; }
   function closeMenu() { $('menu').classList.add('hide'); U.menuOpen = false; U.menuFns = null; U.freeze = false; SC.input.reset(); }
   U.closeMenu = closeMenu;
   U.title = function (hasSave, onNew, onCont) {
@@ -3329,11 +3537,12 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     const side = F.ruth_done ? "RUTH'S LOCKET: RETURNED" : F.locket ? "RUTH'S LOCKET: TAKE IT BACK TO HER ROOF" : F.ruth_met ? "RUTH'S LOCKET: PIER 9, ON THE CONTAINERS" : '';
     const keep = () => { SC.settings.sound = SC.audio.on; SC.settings.sens = SC.input.sens; SC.settings.quality = U.userQuality ? G.quality : 0; SC.saveSettings(); draw(); U.freeze = true; };
     const draw = () => openMenu('<div class="card split"><h2>PAUSED</h2><div>' + CONTROLS +
-      '<p class="sub">IOUS FOUND ' + found + '/8 &middot; SCRIP ' + SC.player.scrip + (side ? '<br>SIDE: ' + side : '') + '</p></div>' +
-      '<div><div class="mbtn y" data-go="r">RESUME</div><div class="mbtn s" data-go="b">CASE BOARD</div><div class="mbtn s" data-go="d">CHALLENGE: ' + SC.diff().name + '</div><div class="mbtn s" data-go="q">PICTURE: ' + (G.quality >= 1 ? 'SHARP' : 'FAST') + '</div><div class="mbtn s" data-go="s">SOUND: ' + (SC.audio.on ? 'ON' : 'OFF') + '</div>' +
+      '<p class="sub">IOUS FOUND ' + found + '/' + (S.IOUS ? S.IOUS.length : 10) + ' &middot; SCRIP ' + SC.player.scrip + (side ? '<br>SIDE: ' + side : '') + '</p></div>' +
+      '<div><div class="mbtn y" data-go="r">RESUME</div><div class="mbtn s" data-go="m">MAP</div><div class="mbtn s" data-go="b">CASE BOARD</div><div class="mbtn s" data-go="d">CHALLENGE: ' + SC.diff().name + '</div><div class="mbtn s" data-go="q">PICTURE: ' + (G.quality >= 1 ? 'SHARP' : 'FAST') + '</div><div class="mbtn s" data-go="s">SOUND: ' + (SC.audio.on ? 'ON' : 'OFF') + '</div>' +
       '<div class="mbtn s" data-go="v">CAMERA SPEED: ' + (SC.input.sens === 1 ? 'NORMAL' : SC.input.sens > 1 ? 'FAST' : 'SLOW') + '</div><div class="mbtn s" data-go="c">BACK TO LAST CROSSING</div></div></div>', {
       r: () => { closeMenu(); U.paused = false; }, q: () => { G.setQuality(G.quality >= 1 ? 0.5 : 1); U.userQuality = true; keep(); }, s: () => { SC.audio.toggle(); keep(); },
       b: () => { closeMenu(); U.paused = false; SC.story.openBoard(); },
+      m: () => { U.map(SC.story.mapData(), () => { draw(); U.freeze = true; }); },
       d: () => { const o = ['story', 'normal', 'hard']; SC.settings.diff = o[(o.indexOf(SC.settings.diff) + 1) % 3]; keep(); },
       v: () => { SC.input.sens = SC.input.sens === 1 ? 1.5 : SC.input.sens > 1 ? 0.65 : 1; keep(); }, c: () => { closeMenu(); U.paused = false; SC.story.load(); }
     });
@@ -3364,8 +3573,8 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
   U.end = function (st, onAgain) {
     openMenu('<div class="card"><div class="tag">END OF ISSUE #1</div><h2 style="margin-top:8px">TO BE CONTINUED</h2><p>Deacon Voss paid in full. Mother Mercy still owes.</p>' +
       '<table><tr><td>TIME</td><td>' + Math.floor(st.time / 60) + ' min ' + ('0' + Math.floor(st.time % 60)).slice(-2) + ' s</td></tr><tr><td>PATH</td><td>' + st.path + '</td></tr><tr><td>HOLLOWS PUT DOWN</td><td>' + st.kills + '</td></tr>' +
-      '<tr><td>FINISHERS</td><td>' + st.finishers + '</td></tr><tr><td>LATE DODGES</td><td>' + st.perfect + ' (' + st.counters + ' countered)</td></tr><tr><td>CLUES</td><td>' + st.clues + ' of 11 &middot; ' + st.deds + ' deductions</td></tr>' +
-      '<tr><td>IOUS</td><td>' + st.ious + ' of 8</td></tr><tr><td>RUTH</td><td>' + (st.ruth ? 'At rest' : 'Still hanging the washing') + '</td></tr><tr><td>CHALLENGE</td><td>' + st.diff + '</td></tr><tr><td>SECOND CHANCES USED</td><td>' + st.chances + '</td></tr></table>' +
+      '<tr><td>FINISHERS</td><td>' + st.finishers + '</td></tr><tr><td>LATE DODGES</td><td>' + st.perfect + ' (' + st.counters + ' countered)</td></tr><tr><td>CLUES</td><td>' + st.clues + ' of 13 &middot; ' + st.deds + ' deductions</td></tr>' +
+      '<tr><td>IOUS</td><td>' + st.ious + ' of ' + st.iousTotal + '</td></tr><tr><td>RUTH</td><td>' + (st.ruth ? 'At rest' : 'Still hanging the washing') + '</td></tr><tr><td>CHALLENGE</td><td>' + st.diff + '</td></tr><tr><td>SECOND CHANCES USED</td><td>' + st.chances + '</td></tr></table>' +
       '<div class="mbtn y" data-go="a">PLAY AGAIN</div></div>', { a: () => { closeMenu(); onAgain(); } });
     U.freeze = true;
   };
@@ -3393,7 +3602,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     $('tagCh').classList.toggle('used', p.chance <= 0);
     const path = p.path ? SC.PATHS[p.path] : null, ready = path && p.meter >= p.cost();
     $('tagPw').classList.toggle('hide', !path); if (path) $('tagPw').textContent = path.power + (p.rank > 1 ? ' II' : '');
-    $('tagEc').classList.toggle('hide', !p.echoes); if (p.echoes) $('tagEc').textContent = 'CLUES ' + p.echoes + '/11';
+    $('tagEc').classList.toggle('hide', !p.echoes); if (p.echoes) $('tagEc').textContent = 'CLUES ' + p.echoes + '/13';
     if (U._sc !== p.scrip) { const el = $('tagSc'); el.classList.toggle('hide', !p.scrip); el.textContent = 'SCRIP ' + p.scrip; if (U._sc !== undefined && p.scrip > U._sc) { el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); } U._sc = p.scrip; }
     $('bP').classList.toggle('low', !ready); $('bPl').innerHTML = (path ? path.btn : 'POWER') + (SC.input.touch ? '' : '<small>L</small>');
     $('bPf').style.transform = 'scaleY(' + (path ? 1 - Math.min(1, p.meter / p.cost()) : 1) + ')';
@@ -3520,7 +3729,8 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     yard: { arena: [6.6, -21.4, 31.4, 5.1], floor: 0, waves: [[['bruiser', 19, -10], ['hollow', 13, -6], ['hollow', 25, -8], ['caller', 28.5, -12]]] },
     wh: { arena: [-21.2, -18.9, 4.9, 4.9], floor: 0, waves: [[['hollow', -6, -8], ['hollow', -14, -6], ['hollow', -3, -3], ['knifer', -16, -10]], [['bruiser', -8, -7], ['knifer', -15, -3], ['knifer', 0, -11], ['caller', -18, -16]]] },
     roof: { arena: [-31.4, -45.4, -10.6, -22.6], floor: 9, waves: [[['knifer', -16, -30], ['knifer', -24, -40], ['hollow', -14, -38], ['hollow', -23, -29], ['caller', -28, -33]]] },
-    boss: { arena: [-1.4, -45.4, 31.4, -22.6], floor: 11, waves: [[['boss', 22, -34]]] }
+    boss: { arena: [-1.4, -45.4, 31.4, -22.6], floor: 11, waves: [[['boss', 22, -34]]] },
+    pier: { arena: [52.3, 7.3, 64.7, 16.7], floor: 0, waves: [[['hollow', 63, 9], ['hollow', 63, 15], ['knifer', 62.3, 12], ['caller', 64.2, 12.6]], [['bruiser', 63, 12], ['hollow', 62, 8.4]]] }
   };
   Object.keys(ENC).forEach(k => { ENC[k].id = k; });
 
@@ -3599,6 +3809,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
   }
   function drawDocket() { return shots.docket || (shots.docket = paper([['NINTH STREET COURIERS', '900 18px Impact, sans-serif'], ['JOB 4471   PARISH ENV.', '700 15px monospace'], ['REQ. COURIER: CALLOWAY', '700 15px monospace'], ['AUTH: N. SZABO', '700 15px monospace'], ['PICKUP: THE LETHE 11:30', '700 15px monospace']], 'URGENT')); }
   function drawNote() { return shots.warning || (shots.warning = paper([['Josie said:', 'italic 700 17px "Comic Sans MS", cursive'], ['"Tell him not to trust', 'italic 700 19px "Comic Sans MS", cursive'], [' the man with the ledger."', 'italic 700 19px "Comic Sans MS", cursive'], ['  - N.', 'italic 700 17px "Comic Sans MS", cursive']])); }
+  function drawManifest() { return shots.manifest || (shots.manifest = paper([['LONG NIGHT HOLDINGS', '900 17px Impact, sans-serif'], ['MANIFEST  PIER 9 > CANAL ST', '700 13px monospace'], ['40 CRATES   "PERISHABLE"', '700 15px monospace'], ['DELIVER: LONG NIGHT CHAPEL', '700 14px monospace'], ['BY SUNDAY', '700 15px monospace']], 'SUNDAY')); }
   function drawPhoto() {
     if (shots.photo) return shots.photo;
     const c = document.createElement('canvas'); c.width = 320; c.height = 200; const g = c.getContext('2d');
@@ -3614,7 +3825,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
   const CARDS = [
     { id: 'casings', title: 'THREE CASINGS', flag: 'clue_casings', p: [2.8, 1.7, 36.6], l: [1.3, 0.1, 38.9] },
     { id: 'bike', title: 'MY BIKE, PIER 9 TAG', flag: 'clue_bike', p: [7.6, 1.7, 12.6], l: [9.3, 0.3, 15] },
-    { id: 'otis', title: 'OTIS: SHE ASKED FOR ME', flag: 'clue_otis', p: [-0.4, 1.6, 27.4], l: [-2.8, 1.5, 26] },
+    { id: 'otis', title: 'OTIS: SHE ASKED FOR ME', flag: 'clue_otis', p: [-0.3, 1.6, 29.2], l: [-2.8, 1.5, 27.6] },
     { id: 'masks', title: 'CRATES OF MASKS', flag: 'clue_masks', p: [21, 2.6, -13.6], l: [21, 1, -18.4] },
     { id: 'photo', title: 'JOSIE, LAST THURSDAY', flag: 'clue_photo', draw: drawPhoto },
     { id: 'ledger', title: "VOSS'S LEDGER", flag: 'clue_ledger', p: [-26.4, 5.7, -7.4], l: [-29, 4.85, -8.8] },
@@ -3624,7 +3835,9 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     { id: 'docket', title: 'JOB 4471, AUTH. N. SZABO', flag: 'clue_docket', draw: () => drawDocket() },
     { id: 'warning', title: 'NOT THE MAN WITH THE LEDGER', flag: 'clue_warning', draw: () => drawNote() },
     { id: 'red', title: 'A WOMAN IN RED, ON THE ROOF', flag: 'clue_red', p: [14, 2.4, -6], l: [4.7, 9.8, -12.5] },
-    { id: 'tally', title: 'TALLY: "SHE READ HER TERMS"', flag: 'tally_josie', draw: () => U.pic('clerk', 'neutral') }
+    { id: 'tally', title: 'TALLY: "SHE READ HER TERMS"', flag: 'tally_josie', draw: () => U.pic('clerk', 'neutral') },
+    { id: 'photowall', title: 'THE MERIDIAN, OPENING YEAR', flag: 'clue_photowall', p: [-15.6, 1.9, 25.6], l: [-17.8, 1.9, 25.6] },
+    { id: 'manifest', title: 'MANIFEST: FORTY CRATES', flag: 'clue_manifest', draw: () => drawManifest() }
   ];
   const DEDS = [
     { id: 'shooter', a: 'casings', b: 'ledger', title: 'VOSS PULLED THE TRIGGER', text: 'He shot me, then wrote me down like a delivery. "Collected, 11:47."' },
@@ -3634,6 +3847,8 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     { id: 'stock', a: 'ruth', b: 'masks', bonus: true, title: 'RUTH WAS STOCK', text: 'Not a rent problem. Ruth was inventory, and so is half this street.' },
     { id: 'setup', a: 'docket', b: 'otis', bonus: true, title: 'NELL SENT ME TO MEET HER', text: 'The woman at the Lethe asked for me by name, and Nell made sure I would be the one who came.' },
     { id: 'redcoat', a: 'runner', b: 'photo', bonus: true, title: 'JOSIE IS NOT A PRISONER', text: 'The runner took orders from a woman in a red coat. The woman in the photo is wearing one.' },
+    { id: 'window', a: 'photowall', b: 'photo', bonus: true, title: 'THE WINDOW IS IN THE MERIDIAN', text: 'The arched window behind Josie is on the Meridian\'s top floor. All week she was a few hundred yards from me.' },
+    { id: 'chapel', a: 'manifest', b: 'loft', bonus: true, title: 'FORTY CRATES, FORTY SOULS', text: 'Mercy wants forty by Sunday, and Sunday forty crates go to her chapel on Canal Street.' },
     { id: 'terms', a: 'tally', b: 'photo', bonus: true, title: 'JOSIE MADE A DEAL', text: 'Eleven years ago my sister bought a second chance, and she has been paying it off ever since.' },
     { id: 'watching', a: 'red', b: 'runner', bonus: true, title: 'SHE IS WATCHING ME WORK', text: 'The lady in red gives the orders at Pier 9, and tonight she stood on a roof and watched me take it apart.' },
     { id: 'twobooks', a: 'warning', b: 'ledger', bonus: true, title: 'TWO MEN KEEP LEDGERS', text: 'Voss kept one. Tally keeps the other. Josie only warned me about one of them.' }
@@ -3657,6 +3872,26 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
       tryPair: S.deduce, close() { objective(); }
     });
   };
+  S.DISTRICTS = [
+    { id: 'alley', name: 'HALLORAN ALLEY', r: [-3.5, 18, 3.5, 46], y: [-1, 3] },
+    { id: 'lethe', name: 'THE LETHE', r: [-25, 19, -3.9, 32], y: [-1, 3.3] },
+    { id: 'street', name: 'FERRY STREET', r: [-40, 6, 46, 18], y: [-1, 3] },
+    { id: 'landing', name: 'FERRY LANDING', r: [46, 4, 65, 18], y: [-1, 3] },
+    { id: 'yard', name: 'PIER 9 YARD', r: [6, -21.5, 32, 6], y: [-1, 6] },
+    { id: 'wh', name: 'WAREHOUSE 9', r: [-32, -20, 6, 6], y: [-1, 7.9] },
+    { id: 'cut', name: 'THE CUT', r: [-10, -46, -2, -19.4], y: [-1, 3] },
+    { id: 'roofw', name: 'WASHING-LINE ROOF', r: [-46, 18, -3.5, 50], y: [10.5, 15] },
+    { id: 'roofe', name: 'ANTENNA ROOF', r: [3.5, 18, 46, 50], y: [8.5, 12] },
+    { id: 'whroof', name: 'WAREHOUSE ROOF', r: [-32, -20, 6, 6], y: [8, 10.6] },
+    { id: 'roofc', name: 'PIGEON ROOF', r: [-32, -46, -10, -22], y: [8.5, 12] },
+    { id: 'meridian', name: 'THE MERIDIAN', r: [-2, -46, 32, -22], y: [10.5, 15] }
+  ];
+  S.districtAt = (x, y, z) => S.DISTRICTS.find(d => x >= d.r[0] && x <= d.r[2] && z >= d.r[1] && z <= d.r[3] && y >= d.y[0] && y <= d.y[1]);
+  S.mapData = () => ({
+    districts: S.DISTRICTS.map(d => ({ id: d.id, name: d.name, r: d.r, roof: d.y[0] > 5, seen: !!F['v_' + d.id],
+      ious: S.IOUS.reduce((a, p, j) => { const dd = S.districtAt(p[0], p[1] + 0.1, p[2]); if (dd === d) { a[1]++; if (F['iou_' + j]) a[0]++; } return a; }, [0, 0]) })),
+    found: S.IOUS.filter((p, j) => F['iou_' + j]), player: { x: pl.pos.x, z: pl.pos.z, yaw: pl.yaw }, goal: S.goal, here: (S.districtAt(pl.pos.x, pl.pos.y, pl.pos.z) || {}).name
+  });
   S.dedCount = () => DEDS.filter(x => F['ded_' + x.id]).length;
   function boardTip() { if (F.tip_board) return; const can = DEDS.some(d => F[CARDS.find(c => c.id === d.a).flag] && F[CARDS.find(c => c.id === d.b).flag] && !F['ded_' + d.id]);
     if (can) { F.tip_board = 1; SC.after(1.2, () => U.toast('TWO CLUES THAT FIT. OPEN THE *CASE* BOARD (TOP RIGHT) AND PIN THEM TOGETHER.', 5)); } }
@@ -3668,7 +3903,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
   /* ---------- objectives ---------- */
   function objective() {
     let t = '', g = null;
-    if (S.enc) t = S.enc.id === 'boss' ? 'DEACON VOSS. MAKE HIM PAY.' : 'PUT THE HOLLOWS DOWN';
+    if (S.enc) t = S.enc.id === 'boss' ? 'DEACON VOSS. MAKE HIM PAY.' : S.enc.id === 'pier' ? 'TAKE THE PIER' : 'PUT THE HOLLOWS DOWN';
     else if (!F.path) { t = F.clue_casings ? 'STEP INTO THE MARK' : 'LOOK AROUND, THEN STEP INTO THE MARK'; g = CROSS.alley; }
     else if (!F.e_alley) t = 'PUT THE HOLLOWS DOWN';
     else if (!F.e_street) { t = 'FOLLOW THE BLOOD OUT TO FERRY STREET'; g = { x: 0, y: 0, z: 12 }; }
@@ -3708,6 +3943,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     if (id === 'yard') U.toast('THE SHUTTER IS DEAD. THERE MUST BE A *BREAKER*.', 3.5);
     if (id === 'wh') U.toast('QUIET. THERE IS AN *OFFICE* UP THE STAIRS.', 3.5);
     if (id === 'roof') U.toast('ONE ROOF LEFT. THE MERIDIAN.', 3);
+    if (id === 'pier') U.toast('THE PIER IS CLEAR. THEY WERE GUARDING A *STRONGBOX*.', 3.5);
   }
 
   /* ---------- the chase: a Hollow takes the yard key and runs for the roofs ---------- */
@@ -3974,7 +4210,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
       n => { if (F.clue_photo) cliffhanger(n); else n(); },
       n => { S.done = true;
         U.end({ time: S.time, path: SC.PATHS[pl.path].name, kills: pl.stats.kills, finishers: pl.stats.finishers, perfect: pl.stats.perfect, counters: pl.stats.counters, chances: pl.stats.chances, clues: pl.echoes,
-          ious: S.IOUS.filter((q, j) => F['iou_' + j]).length, ruth: !!F.ruth_done, diff: SC.diff().name, deds: S.dedCount() }, () => { SC.emit('letterbox', false); cam.mode = 'follow'; S.newGame(); }); n(); }]);
+          ious: S.IOUS.filter((q, j) => F['iou_' + j]).length, iousTotal: S.IOUS.length, ruth: !!F.ruth_done, diff: SC.diff().name, deds: S.dedCount() }, () => { SC.emit('letterbox', false); cam.mode = 'follow'; S.newGame(); }); n(); }]);
   }
 
   /* the last page: uptown, the same night */
@@ -4042,19 +4278,19 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
       if (!F.ledger) { U.toast('LOCKED. THE KEY WILL BE IN THAT *OFFICE*.', 2.6); SC.audio.sfx('deny'); return; }
       W.openDoor('hatch'); SC.audio.sfx('door'); setFlag('hatch'); S.chapter(4, 1.6); } });
     // Otis Greer, night bartender at the Lethe, out the side door for some air
-    const otis = S.otis = SC.makeHumanoid('otis'); G.scene.add(otis.group); otis.group.position.set(-2.75, 0, 26.0); otis.yaw = Math.PI / 2;
+    const otis = S.otis = SC.makeHumanoid('otis'); G.scene.add(otis.group); otis.group.position.set(-2.75, 0, 27.6); otis.yaw = Math.PI / 2;
     W.dyn.push((t, dt) => {
       const on = !!F.e_alley; otis.group.visible = on; otisBox.on = on; if (!on) return;
-      const d = SC.dist2(pl.pos.x, pl.pos.z, -2.75, 26); if (d < 6 && pl.pos.y < 2) otis.yaw = SC.dampAng(otis.yaw, Math.atan2(pl.pos.x + 2.75, pl.pos.z - 26), 3, dt);
+      const d = SC.dist2(pl.pos.x, pl.pos.z, -2.75, 27.6); if (d < 6 && pl.pos.y < 2 && pl.pos.x > -3.5) otis.yaw = SC.dampAng(otis.yaw, Math.atan2(pl.pos.x + 2.75, pl.pos.z - 27.6), 3, dt);
       otis.group.rotation.y = otis.yaw; otis.anim.apply(P.barkeep(t), 6, Math.max(dt, 0.0001)); otis.face(S.otisFace || 'neutral');
     });
-    const otisBox = W.solid(-3.5, 25.6, -2.3, 26.4, 0, 1.9, { cam: false }); // runs to the wall: no gap to get caught in
+    const otisBox = W.solid(-3.5, 27.2, -2.3, 28.0, 0, 1.9, { cam: false }); // beside the door, and right up to the wall: no gap to get caught in
     const tail = [
       { who: 'otis', text: 'A woman. Came in at half past eleven, asked which courier runs the Parish job. Asked for you *by name*.' },
       { who: 'otis', text: 'Left an envelope for you to carry. Did not drink. Paid anyway, which in this bar makes you a saint.' },
       { who: 'hero', text: 'What did she look like?' },
       { who: 'otis', face: 'shock', text: 'Dark hair. Older than she wanted to be. And Dez... *she had your eyes.*' }];
-    W.addInteract({ id: 'otis', x: -2.0, y: 0, z: 26.0, fx: -2.75, fz: 26, r: 2.1, label: 'TALK', marker: 'clue', mh: 2.4, when: () => F.e_alley && !F.clue_otis, act: clue('otis', [
+    W.addInteract({ id: 'otis', x: -2.0, y: 0, z: 27.6, fx: -2.75, fz: 27.6, r: 1.8, label: 'TALK', marker: 'clue', mh: 2.4, when: () => F.e_alley && !F.clue_otis, act: clue('otis', [
       { who: 'otis', text: 'Dez Calloway. Somebody said you got shot in my alley.' },
       { who: 'hero', text: 'Somebody exaggerated. I got shot *near* your alley.' },
       { who: 'otis', text: 'You look like hell.' },
@@ -4068,7 +4304,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
         { label: 'Pay him: slide over 10 scrip', when: () => pl.scrip >= 10, lines: [
           { who: 'otis', text: 'Funny money. Spends fine, though.' }].concat(tail, [{ who: 'otis', text: 'One more thing, on the house. She walked toward Pier 9 when she left. Not away from it.' }]),
           fn: () => { pl.scrip -= 10; S.otisFace = 'neutral'; pl.gain(40); } }] }], () => S.call('otis', 1)) });
-    W.addInteract({ id: 'otis2', x: -2.0, y: 0, z: 26.0, fx: -2.75, fz: 26, r: 2.1, label: 'TALK', when: () => F.clue_otis, act: () => {
+    W.addInteract({ id: 'otis2', x: -2.0, y: 0, z: 27.6, fx: -2.75, fz: 27.6, r: 1.8, label: 'TALK', when: () => F.clue_otis, act: () => {
       U.say([{ who: 'otis', face: 'smirk', text: SC.pick(['Go find her, Dez. I will keep your stool warm.', 'You are still dead, right? Because you are still dripping on my step.', 'Tab is open. It is always open. That is the problem with you Calloways.']) }]); } });
     // a woman in a red coat on the warehouse roof, watching the yard. Look at her and she is gone.
     const red = S.red = SC.makeHumanoid('josie'); G.scene.add(red.group); red.group.visible = false; red.k = 0;
@@ -4101,6 +4337,61 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
         pl.faceOverride = null; pl.setState('idle'); pl.control = true; cam.endCine(0.6); U.showHud(true); S.bark('josie');
         SC.after(2.6, () => U.radio([{ who: 'nell', text: 'Dez? You went quiet again.' }, { who: 'hero', face: 'hurt', text: 'Thought I saw someone. On the roof. Never mind.' }])); boardTip(); n(); }]);
     }
+    // Mags, at her booth in the Lethe since before Dez could walk
+    const mags = S.mags = SC.makeHumanoid('mags'); G.scene.add(mags.group); mags.group.position.set(-15.2, 0, 21.95); mags.group.rotation.y = Math.PI;
+    W.dyn.push((t, dt) => { if (G.camera.position.distanceToSquared(mags.group.position) < 900) mags.anim.apply(P.seated(t), 6, Math.max(dt, 0.0001)); mags.face(S.magsFace || 'neutral'); });
+    const MAGS_Q = [
+      { id: 'street', label: '"How long have you been coming here, Mags?"', lines: [
+        { who: 'mags', text: 'Since Halloran was a good street. Then the cannery closed, then the ferry stopped, then the *people* did.' },
+        { who: 'mags', face: 'smirk', text: 'I stayed. Somebody has to drink here or Otis gets ideas about closing.' }] },
+      { id: 'meridian', label: '"What do you know about the Meridian?"', lines: [
+        { who: 'mags', text: 'Hotel, then offices, then nothing for twenty years. And now lights on the top floor every night, and nobody uses the front door.' },
+        { who: 'mags', text: 'Same window, every night. Somebody up there likes to look at the river.' }], fn: () => { F.mags_meridian = 1; } },
+      { id: 'mercy', label: '"Ever heard of Mother Mercy?"', lines: [
+        { who: 'mags', face: 'hurt', text: 'Runs a soup kitchen on Canal. The Long Night Chapel. Hot food and a hymn.' },
+        { who: 'mags', face: 'hurt', text: 'Folks go in hungry and come out *quiet*. My nephew went in in March. He still comes by. He does not say much.' }] },
+      { id: 'josie', label: '"Do you remember Josie?"', lines: [
+        { who: 'mags', face: 'smirk', text: 'Your sister? Sharp kid, sharper tongue. She did her homework in this booth while your father did his drinking at the bar.' },
+        { who: 'mags', text: 'I always thought she would be the one of you who got out. Maybe she did. Getting out is not the same as getting away.' }] }
+    ];
+    const magsMenu = () => {
+      const left = MAGS_Q.filter(q => !F['mq_' + q.id]);
+      const choices = left.map(q => ({ label: q.label, fn: () => { F['mq_' + q.id] = 1; if (q.fn) q.fn(); save(); }, lines: () => q.lines.concat([magsMenu()]) }));
+      choices.push({ label: '"Look after yourself, Mags."', lines: [{ who: 'mags', face: 'smirk', text: 'At my age, sweetheart, that is the only thing I do.' }] });
+      return { who: 'mags', text: left.length < MAGS_Q.length ? 'Something else on your mind?' : 'Dez Calloway. You look like your father did on a Friday. Sit down before you fall down.', choices };
+    };
+    W.addInteract({ id: 'mags', x: -13.5, y: 0, z: 21.9, fx: -15.2, fz: 21.95, r: 1.7, label: 'TALK', marker: MAGS_Q.length ? 'clue' : null, mh: 1.6, when: () => !MAGS_Q.every(q => F['mq_' + q.id]), act: () => {
+      pl.control = false; pl.vel.set(0, 0, 0); S.magsFace = 'smirk'; U.say([magsMenu()], () => { pl.control = true; S.magsFace = 'neutral'; }); } });
+    W.addInteract({ id: 'mags2', x: -13.5, y: 0, z: 21.9, fx: -15.2, fz: 21.95, r: 1.7, label: 'TALK', when: () => MAGS_Q.every(q => F['mq_' + q.id]), act: () => {
+      U.say([{ who: 'mags', text: SC.pick(['Go on. Whatever you are doing, do it before dawn. Nothing good happens on this street after dawn either, but at least you can see it coming.', 'Tell Otis the ice is melting in my glass. He will know what I mean.']) }]); } });
+    // the jukebox, which knows one song
+    W.addInteract({ id: 'juke', x: -16.3, y: 0, z: 22.5, fx: -17.5, fz: 22.5, r: 1.4, label: 'PLAY', act: () => {
+      SC.audio.juke(); if (!F.juke) { F.juke = 1; U.toast('THE JUKEBOX KNOWS ONE SONG. IT IS NOT A GOOD SONG.', 3); SC.after(1.4, () => U.bark('DAD PLAYED THIS EVERY FRIDAY. EVERY. FRIDAY.', 3)); } } });
+    // thirty years of regulars behind glass
+    const photoLine = { who: 'hero', face: 'shock', text: '...Arched windows. *The same as the one behind Josie in the photo.*' };
+    const wallLines = [
+      { who: 'cap', text: 'Thirty years of regulars, curling behind glass.' },
+      { who: 'hero', text: 'Dad. Third stool from the end, every Friday, until his liver filed a complaint.' },
+      { who: 'hero', face: 'hurt', text: 'And Josie and me, sitting on the bar, the night she turned sixteen. Otis took it. She is laughing at something I said. I do not remember what.' },
+      { who: 'cap', text: 'At the edge of the frame: the Meridian, the year it opened. A row of arched windows on the top floor.' }];
+    W.addInteract({ id: 'photowall', x: -16.4, y: 0, z: 25.6, fx: -17.8, fz: 25.6, r: 1.6, label: 'LOOK', marker: 'clue', mh: 2.4, when: () => !F.clue_photowall,
+      act: it => clue('photowall', wallLines.concat(F.clue_photo ? [photoLine] : []), () => { if (F.clue_photo) U.toast('THE WINDOW IN THE PHOTO. *TRY THE CASE BOARD.*', 3); })(it) });
+    // Otis's safe, in the back room
+    W.addInteract({ id: 'safe', x: -23.3, y: 0, z: 30.7, fx: -24.4, fz: 30.7, r: 1.5, label: 'OPEN SAFE', marker: 'act', mh: 1.6, when: () => !F.safe, act: () => {
+      F.safe = 1; pl.scrip += 30; save(); SC.audio.sfx('coin');
+      U.say([{ who: 'cap', text: 'Otis\'s safe. The combination is written inside a matchbook on top of it. Of course it is.' },
+        { who: 'cap', text: 'Inside: the night\'s takings in scrip, and a betting slip eleven years old with my father\'s name on it. He lost.' },
+        { who: 'hero', face: 'smirk', text: 'I will call it a loan, Otis.' }], () => U.toast('*+30 SCRIP*', 2)); } });
+    // Ruth's shop on Ferry Street
+    W.addInteract({ id: 'ruthshop', x: -30, y: 0.15, z: 16.6, fx: -30, fz: 18, r: 2.2, label: 'LOOK', act: () => {
+      U.say(F.ruth_done ? [{ who: 'cap', text: '"R. Okafor, Alterations." The boards are still up. Somebody has left a bunch of flowers against the door.' }, { who: 'hero', text: 'Good night, Ruth.' }]
+        : F.ruth_met ? [{ who: 'cap', text: '"R. Okafor, Alterations. Closed until further notice."' }, { who: 'hero', face: 'angry', text: 'The notice was a man in a white coat.' }]
+          : [{ who: 'cap', text: '"R. Okafor, Alterations. Closed until further notice." Boarded up from the inside, which is a strange way to close a shop.' }]); } });
+    // the strongbox the Hollows were guarding on the pier
+    W.addInteract({ id: 'strongbox', x: 64.3, y: 0, z: 9.3, fx: 64.3, fz: 8, r: 1.6, label: 'OPEN', marker: 'clue', mh: 1.4, when: () => F.e_pier && !F.clue_manifest, act: clue('manifest', [
+      { who: 'cap', text: 'A strongbox, chained to the pier. Inside: scrip, a lot of it, and a shipping manifest wrapped in oilcloth.' },
+      { who: 'cap', text: '*Long Night Holdings.* Forty crates, marked "perishable". Pier 9 to the Long Night Chapel, Canal Street. *Sunday.*' },
+      { who: 'hero', face: 'angry', text: 'Forty crates. Forty by Sunday. They are not shipping masks. They are shipping *people*.' }], () => { pl.scrip += 40; U.toast('*+40 SCRIP*', 2); }) });
     // ladders
     Object.keys(W.ladders).forEach(id => {
       const L = W.ladders[id], ok = id === 'yard' ? () => F.gate : () => F.intro;
@@ -4108,7 +4399,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
       W.addInteract({ id: 'ld_' + id, x: L.ex, y: L.y1, z: L.ez, r: 1.5, label: 'CLIMB DOWN', when: ok, act: () => pl.startClimb(L, true) });
     });
     // Tally's IOUs, left where the dead dropped them
-    S.IOUS = [[-40, 11, 21.5], [40, 9, 47], [39.2, 0.15, 17.2], [29.2, 5.2, -1.6], [-30.6, 4, 3.4], [-3, 0, -44.8], [-31, 9, -45.1], [30.6, 11, -45]];
+    S.IOUS = [[-40, 11, 21.5], [40, 9, 47], [39.2, 0.15, 17.2], [29.2, 5.2, -1.6], [-30.6, 4, 3.4], [-3, 0, -44.8], [-31, 9, -45.1], [30.6, 11, -45], [-22.4, 0, 27.4], [64.2, 0, 16.2]];
     S.IOUS.forEach((p, i) => W.addCollectible({ id: 'iou' + i, kind: 'iou', x: p[0], y: p[1], z: p[2], avail: () => !F['iou_' + i], take() {
       F['iou_' + i] = 1; pl.scrip += 15; save(); const n = S.IOUS.filter((q, j) => F['iou_' + j]).length;
       U.toast("TALLY'S IOU " + n + '/' + S.IOUS.length + '. *+15 SCRIP*' + (n === 1 ? '. THE DEAD LEAVE THESE LYING AROUND.' : ''), 3.2); } }));
@@ -4213,6 +4504,9 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     for (let i = timers.length - 1; i >= 0; i--) { timers[i].t -= rdt; if (timers[i].t <= 0) { const f = timers[i].fn; timers.splice(i, 1); f(); } }
     if (SC.state !== 'play') return;
     if (pl.control) S.time += rdt;
+    S.vt = (S.vt || 0) + rdt;
+    if (S.vt > 0.5) { S.vt = 0; const d = S.districtAt(pl.pos.x, pl.pos.y, pl.pos.z);
+      if (d && !F['v_' + d.id]) { F['v_' + d.id] = 1; if (S.time > 20 && pl.control) U.place(d.name); } SC.audio.inside = W.inLethe(pl.pos.x, pl.pos.y, pl.pos.z); }
     updateEnc(dt);
     if (!pl.control || S.enc || pl.state === 'dead') return;
     const x = pl.pos.x, y = pl.pos.y, z = pl.pos.z;
@@ -4221,6 +4515,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     else if (F.breaker && !F.e_wh && W.inside(x, z) && x < 2.5 && y < 2) startEnc('wh');
     else if (F.hatch && !F.e_roof && !F.bossIntro && y > 8.7 && y < 10 && z < -23.6 && x < -11.5 && x > -31) startEnc('roof');
     if (F.clue_docket && !F.nell_talk && y > 8.2 && W.inside(x, z) && !SC.combat.active) confront();
+    if (F.e_street && !F.e_pier && x > 57.5 && z > 10 && z < 14 && y < 1) startEnc('pier');
     if (!F.call_bridge && x > -10 && x < -2 && y > 8.4 && z < -32 && z > -36.5) S.call('bridge');
     if (!F.boss && !S.bossDown && y > 10.6 && x > 0.4 && x < 31 && z < -23 && z > -45) bossIntro();
   };

@@ -24,6 +24,8 @@
       pal: { skin: 0xe8b48a, top: 0x6f8f5a, trim: 0x3f5a34, shirt: 0xece6d6, tie: 0x6f8f5a, pants: 0x2a2c33, boots: 0x15151f, hair: 0xc2452e, glove: 0xe8b48a, wrap: 0x6f8f5a } },
     otis: { h: 1.03, b: 1.18, face: 'otis', hair: 'bald', apron: true, bowtie: true,
       pal: { skin: 0x8a5a3c, top: 0xece6d6, trim: 0x2f3f62, shirt: 0x2f3f62, tie: 0x8a1f24, pants: 0x23232e, boots: 0x15151f, hair: 0x15151f, glove: 0x8a5a3c, wrap: 0xece6d6 } },
+    mags: { h: 0.86, b: 0.98, face: 'mags', hair: 'bun',
+      pal: { skin: 0xd9a37c, top: 0x8a6a9a, trim: 0x5c4470, shirt: 0xece6d6, tie: 0x8a6a9a, pants: 0x3a3f5c, boots: 0x23232e, hair: 0xc9cbd6, glove: 0xd9a37c, wrap: 0x8a6a9a } },
     josie: { h: 0.95, b: 0.86, face: 'josie', hair: 'long', coat: true,
       pal: { skin: 0xe8b48a, top: 0x8a1f24, trim: 0x5c1a26, shirt: 0x15151f, tie: 0x15151f, pants: 0x15151f, boots: 0x0c0c12, hair: 0x15151f, streak: 0xf6f2e6, glove: 0x15151f, wrap: 0x8a1f24 } },
     clerk: { h: 1.06, b: 0.84, face: 'clerk', hat: 'bowler', hair: 'bald', book: true,
@@ -86,11 +88,11 @@
       g.fillStyle = '#b3202a'; g.beginPath(); g.moveTo(50, 108); g.quadraticCurveTo(64, 100, 78, 108); g.quadraticCurveTo(64, 116, 50, 108); g.fill();
       stroke([50, 108, 78, 108], 1.5);
       g.fillStyle = '#b09a7c'; g.fillRect(0, 118, S, 10);
-    } else if (kind === 'nell' || kind === 'josie') {
-      const nell = kind === 'nell';
+    } else if (kind === 'nell' || kind === 'josie' || kind === 'mags') {
+      const nell = kind === 'nell', mags = kind === 'mags';
       g.fillStyle = nell ? '#e8b48a' : '#e3ad86'; g.fillRect(0, 0, S, S);
       g.fillStyle = '#b97f5c'; g.beginPath(); g.moveTo(0, 48); g.lineTo(28, 66); g.lineTo(26, 128); g.lineTo(0, 128); g.fill();
-      g.fillStyle = nell ? '#c2452e' : '#15151f'; g.beginPath(); g.moveTo(0, 0); g.lineTo(S, 0); g.lineTo(S, 34); g.quadraticCurveTo(nell ? 70 : 96, nell ? 40 : 30, nell ? 30 : 62, 40); g.lineTo(0, 46); g.fill();
+      g.fillStyle = nell ? '#c2452e' : mags ? '#c9cbd6' : '#15151f'; g.beginPath(); g.moveTo(0, 0); g.lineTo(S, 0); g.lineTo(S, 34); g.quadraticCurveTo(nell ? 70 : 96, nell ? 40 : 30, nell ? 30 : 62, 40); g.lineTo(0, 46); g.fill();
       if (!nell) { g.fillStyle = '#f6f2e6'; g.beginPath(); g.moveTo(84, 0); g.lineTo(100, 0); g.lineTo(88, 34); g.lineTo(78, 34); g.fill(); }
       const shut = expr === 'shut', glad = expr === 'smirk', sad = expr === 'hurt';
       [[42, -1], [86, 1]].forEach(a => {
@@ -99,8 +101,9 @@
         stroke([a[0] - 13 * a[1], 56, a[0] - 17 * a[1], 51], 2.5);
         stroke([a[0] - 12, sad ? 48 + a[1] * 3 : expr === 'angry' ? 50 - a[1] * 3 : 49, a[0] + 12, sad ? 48 - a[1] * 3 : expr === 'angry' ? 50 + a[1] * 3 : 47], 3.5);
       });
-      if (nell) { g.strokeStyle = ink; g.lineWidth = 3.5; [[42], [86]].forEach(a => { g.beginPath(); g.moveTo(a[0] - 16, 58); g.lineTo(a[0] + 15, 57); g.lineTo(a[0] + 12, 70); g.lineTo(a[0] - 12, 70); g.closePath(); g.stroke(); }); stroke([57, 60, 71, 60], 3);
-        g.fillStyle = 'rgba(185,90,60,0.6)'; for (let i = 0; i < 14; i++) g.fillRect(34 + (i * 29 % 60), 74 + (i * 11 % 10), 2, 2); }
+      if (mags) { stroke([22, 66, 28, 70], 1.8); stroke([106, 66, 100, 70], 1.8); stroke([44, 96, 40, 104], 1.8); stroke([84, 96, 88, 104], 1.8); stroke([50, 116, 78, 116], 1.5); }
+      if (nell || mags) { g.strokeStyle = ink; g.lineWidth = 3.5; [[42], [86]].forEach(a => { g.beginPath(); g.moveTo(a[0] - 16, 58); g.lineTo(a[0] + 15, 57); g.lineTo(a[0] + 12, 70); g.lineTo(a[0] - 12, 70); g.closePath(); g.stroke(); }); stroke([57, 60, 71, 60], 3);
+        if (nell) { g.fillStyle = 'rgba(185,90,60,0.6)'; for (let i = 0; i < 14; i++) g.fillRect(34 + (i * 29 % 60), 74 + (i * 11 % 10), 2, 2); } }
       stroke([64, 66, 61, 84, 67, 86], 2.5);
       g.fillStyle = '#a83a3a';
       if (glad) { stroke([48, 98, 64, 106, 80, 96], 4); } else if (expr === 'shock') { g.fillStyle = ink; g.beginPath(); g.ellipse(64, 102, 6, 8, 0, 0, 7); g.fill(); }
@@ -544,6 +547,8 @@
   P.ruth = t => ({ spine: [0.04, 0, 0], head: [0.15 + Math.sin(t * 0.6) * 0.05, Math.sin(t * 0.45) * 0.15, 0.08], shL: [-0.75, 0.35, 0.15], elL: [-1.6, 0, 0], shR: [-0.75, -0.35, -0.15], elR: [-1.6, 0, 0],
     tailB: [0.05 + Math.sin(t * 1.2) * 0.04, 0, 0], tailL: [0.02, 0, 0.06], tailR: [0.02, 0, -0.06], y: 0.12 + Math.sin(t * 1.5) * 0.05 });
   P.lob = k => P.swing(k);
+  P.seated = t => ({ hips: [0, 0, 0], spine: [0.15, 0, 0], chest: [0.05, 0, 0], head: [0.1 + Math.sin(t * 0.4) * 0.05, Math.sin(t * 0.3) * 0.2, 0], shL: [-0.7, 0.2, 0.15], elL: [-1.3, 0, 0], shR: [-0.75, -0.2, -0.15], elR: [-1.2, 0, 0.1 + Math.sin(t * 0.8) * 0.05],
+    thL: [-1.55, 0, 0.08], shnL: [1.5, 0, 0], thR: [-1.55, 0, -0.08], shnR: [1.5, 0, 0], y: -0.43 });
   P.lift = { spine: [-0.15, 0, 0], chest: [-0.1, 0, 0], head: [0.25, 0, 0], shL: [-2.85, 0, 0.35], elL: [-0.55, 0, 0], shR: [-2.85, 0, -0.35], elR: [-0.55, 0, 0],
     thL: [-0.35, 0, 0.15], shnL: [0.45, 0, 0], thR: [0.2, 0, -0.15], shnR: [0.3, 0, 0], tailB: [0.1, 0, 0], y: -0.1 };
   P.hurl = { spine: [0.55, 0, 0], chest: [0.25, 0, 0], head: [-0.45, 0, 0], shL: [-1.5, 0, 0.25], elL: [-0.1, 0, 0], shR: [-1.5, 0, -0.25], elR: [-0.1, 0, 0],
@@ -561,7 +566,7 @@
     scene.add(new THREE.AmbientLight(new THREE.Color(0.27, 0.3, 0.5), Math.PI));
     const d = new THREE.DirectionalLight(new THREE.Color(0.8, 0.76, 0.56), Math.PI); d.position.set(2, 2.2, 3); scene.add(d);
     const m = SC.makeHumanoid(kind); if (glow) m.setGlow(glow[0], glow[1]); m.face(expr || 'neutral');
-    m.anim.apply(kind === 'clerk' ? P.clerk(0) : (['hero', 'ruth', 'mercy', 'nell', 'otis', 'josie'].indexOf(kind) >= 0 ? P.idle(0) : P.lurk(1)), 999, 0.016);
+    m.anim.apply(kind === 'clerk' ? P.clerk(0) : (['hero', 'ruth', 'mercy', 'nell', 'otis', 'josie', 'mags'].indexOf(kind) >= 0 ? P.idle(0) : P.lurk(1)), 999, 0.016);
     if (kind === 'ruth') m.setGhost(0x8fd8ff, 0.95);
     m.group.rotation.y = -0.35; scene.add(m.group);
     const hy = (kind === 'mercy' ? 1.74 : 1.62) * m.spec.h, cam = new THREE.PerspectiveCamera(kind === 'mercy' ? 27 : 24, 1, 0.1, 20);

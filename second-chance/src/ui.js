@@ -13,6 +13,7 @@
     otis: { name: 'OTIS GREER', kind: 'otis', bg: 0x4a2a1a, cls: '' },
     josie: { name: 'JOSIE', kind: 'josie', bg: 0x2a0d1c, cls: 'dark' },
     runner: { name: 'THE RUNNER', kind: 'runner', bg: 0x6a3418, cls: 'pale' },
+    mags: { name: 'MAGS', kind: 'mags', bg: 0x5c4470, cls: '' },
     cap: { cls: 'cap' }
   };
   const pics = {};
@@ -105,6 +106,42 @@
     const el = $('chapter'); el.innerHTML = '<small>CHAPTER ' + n + '</small>' + title; el.classList.remove('on'); void el.offsetWidth; el.classList.add('on'); SC.audio.sfx('page');
   };
 
+  U.place = function (name) { const el = $('placeCap'); el.textContent = name; el.classList.remove('on'); void el.offsetWidth; el.classList.add('on'); };
+
+  /* ---------- the map: the block in ink, places named once you have been there ---------- */
+  U.map = function (d, back) {
+    openMenu('<div class="card mapcard"><h2>THE BLOCK</h2><canvas id="mapCv" width="1100" height="700"></canvas>' +
+      '<p class="sub">' + (d.here ? 'YOU ARE: ' + d.here + ' &middot; ' : '') + 'IOUS: ' + d.found.length + ' FOUND. RED PINS ARE THE ONES YOU HAVE.</p><div class="mbtn y s" data-go="x">BACK</div></div>', { x: () => { closeMenu(); back(); } });
+    U.freeze = true;
+    const c = $('mapCv'), g = c.getContext('2d'), W = c.width, H = c.height, X0 = -48, X1 = 67, Z0 = -48, Z1 = 52;
+    const mx = x => (x - X0) / (X1 - X0) * W, mz = z => (z - Z0) / (Z1 - Z0) * H;
+    const rect = (r, fill, stroke, lw) => { g.fillStyle = fill; g.fillRect(mx(r[0]), mz(r[1]), mx(r[2]) - mx(r[0]), mz(r[3]) - mz(r[1])); if (stroke) { g.lineWidth = lw || 3; g.strokeStyle = stroke; g.strokeRect(mx(r[0]), mz(r[1]), mx(r[2]) - mx(r[0]), mz(r[3]) - mz(r[1])); } };
+    g.fillStyle = '#efe6c8'; g.fillRect(0, 0, W, H);
+    g.fillStyle = 'rgba(7,7,13,0.08)'; for (let y = 0; y < H; y += 8) for (let x = (y / 8 % 2) * 4; x < W; x += 8) g.fillRect(x, y, 2, 2);
+    rect([46, Z0, X1, Z1], '#2a3a6e'); g.strokeStyle = 'rgba(200,215,255,0.5)'; g.lineWidth = 2;
+    for (let i = 0; i < 40; i++) { const x = mx(47 + (i * 7.3) % 19), y = mz(-46 + (i * 13.7) % 96); g.beginPath(); g.moveTo(x, y); g.lineTo(x + 26, y); g.stroke(); }
+    rect([46, 4, 52, 18], '#a5734a', '#07070d'); rect([52, 10.5, 61, 13.5], '#a5734a', '#07070d'); rect([61, 7, 65, 17], '#a5734a', '#07070d');
+    [[-40, 6, 46, 18], [-3.5, 18, 3.5, 46], [6, -21.5, 32, 6], [-32, -22, 32, -19.4], [-10, -46, -2, -22]].forEach(r => rect(r, '#8d94ac'));
+    const blocks = [[-46, 18, -3.5, 50], [3.5, 18, 46, 50], [-46, 6, -41, 18], [-46, -46, -32, 6], [32, -46, 46, 6], [-32, -46, -10, -22], [-2, -46, 32, -22], [-32, -20, 6, 6]];
+    blocks.forEach(r => rect(r, '#3a3f5c', '#07070d', 4));
+    d.districts.forEach(t => { if (!t.seen) return; if (t.roof) rect(t.r, 'rgba(255,225,74,0.18)'); else if (t.id === 'lethe' || t.id === 'wh') rect(t.r, 'rgba(255,176,106,0.5)', '#07070d', 2); });
+    rect([-25, 19, -3.9, 32], 'rgba(0,0,0,0)', 'rgba(7,7,13,0.35)', 2);
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    d.districts.forEach(t => {
+      const cx = mx((t.r[0] + t.r[2]) / 2), cy = mz((t.r[1] + t.r[3]) / 2) + (t.roof ? -18 : t.id === 'street' ? 0 : 0);
+      g.font = 'italic 900 ' + (t.roof ? 24 : 30) + 'px Impact, "Arial Black", sans-serif'; g.lineWidth = 7; g.strokeStyle = '#07070d';
+      const label = t.seen ? t.name : '???', sub = t.ious[1] ? 'IOUS ' + t.ious[0] + '/' + t.ious[1] : '';
+      g.fillStyle = t.seen ? (t.roof ? '#ffe14a' : '#f4f1e6') : '#8d94ac';
+      const y2 = t.roof ? cy + 34 : cy; g.strokeText(label, cx, y2); g.fillText(label, cx, y2);
+      if (sub && t.seen) { g.font = '700 18px sans-serif'; g.lineWidth = 5; g.strokeText(sub, cx, y2 + 24); g.fillStyle = '#ffffff'; g.fillText(sub, cx, y2 + 24); }
+    });
+    d.found.forEach(p => { const x = mx(p[0]), y = mz(p[2]); g.fillStyle = '#c22a2a'; g.strokeStyle = '#07070d'; g.lineWidth = 2; g.beginPath(); g.arc(x, y - 8, 6, 0, 7); g.fill(); g.stroke(); g.beginPath(); g.moveTo(x, y - 2); g.lineTo(x, y + 4); g.stroke(); });
+    if (d.goal) { const x = mx(d.goal.x), y = mz(d.goal.z); g.save(); g.translate(x, y); g.rotate(Math.PI / 4); g.fillStyle = '#ffe14a'; g.strokeStyle = '#07070d'; g.lineWidth = 3; g.fillRect(-8, -8, 16, 16); g.strokeRect(-8, -8, 16, 16); g.restore(); }
+    const p = d.player, px = mx(p.x), py = mz(p.z); g.save(); g.translate(px, py); g.rotate(-p.yaw + Math.PI);
+    g.fillStyle = '#ff5a1f'; g.strokeStyle = '#07070d'; g.lineWidth = 3; g.beginPath(); g.moveTo(0, -14); g.lineTo(10, 10); g.lineTo(0, 5); g.lineTo(-10, 10); g.closePath(); g.fill(); g.stroke(); g.restore();
+    g.font = 'italic 900 14px Impact, sans-serif'; g.fillStyle = '#07070d'; g.textAlign = 'left'; g.fillText('N \u2191', 12, 18); g.fillText('THE RIVER \u2192', W - 130, 18);
+  };
+
   /* ---------- the case board: pin two clues together and see if they make sense ---------- */
   U.board = function (o) {
     let pick = null, note = o.note || 'TAP TWO CLUES THAT BELONG TOGETHER.';
@@ -156,7 +193,7 @@
   }
 
   /* ---------- menus ---------- */
-  function openMenu(html, fns, clear) { $('toast').classList.remove('on'); $('radio').classList.add('mute'); $('bark').classList.add('mute'); const m = $('menu'); m.innerHTML = html; m.classList.remove('hide'); m.classList.toggle('clear', !!clear); U.menuOpen = true; U.menuFns = fns; }
+  function openMenu(html, fns, clear) { $('toast').classList.remove('on'); $('placeCap').classList.remove('on'); $('radio').classList.add('mute'); $('bark').classList.add('mute'); const m = $('menu'); m.innerHTML = html; m.classList.remove('hide'); m.classList.toggle('clear', !!clear); U.menuOpen = true; U.menuFns = fns; }
   function closeMenu() { $('menu').classList.add('hide'); U.menuOpen = false; U.menuFns = null; U.freeze = false; SC.input.reset(); }
   U.closeMenu = closeMenu;
   U.title = function (hasSave, onNew, onCont) {
@@ -182,11 +219,12 @@
     const side = F.ruth_done ? "RUTH'S LOCKET: RETURNED" : F.locket ? "RUTH'S LOCKET: TAKE IT BACK TO HER ROOF" : F.ruth_met ? "RUTH'S LOCKET: PIER 9, ON THE CONTAINERS" : '';
     const keep = () => { SC.settings.sound = SC.audio.on; SC.settings.sens = SC.input.sens; SC.settings.quality = U.userQuality ? G.quality : 0; SC.saveSettings(); draw(); U.freeze = true; };
     const draw = () => openMenu('<div class="card split"><h2>PAUSED</h2><div>' + CONTROLS +
-      '<p class="sub">IOUS FOUND ' + found + '/8 &middot; SCRIP ' + SC.player.scrip + (side ? '<br>SIDE: ' + side : '') + '</p></div>' +
-      '<div><div class="mbtn y" data-go="r">RESUME</div><div class="mbtn s" data-go="b">CASE BOARD</div><div class="mbtn s" data-go="d">CHALLENGE: ' + SC.diff().name + '</div><div class="mbtn s" data-go="q">PICTURE: ' + (G.quality >= 1 ? 'SHARP' : 'FAST') + '</div><div class="mbtn s" data-go="s">SOUND: ' + (SC.audio.on ? 'ON' : 'OFF') + '</div>' +
+      '<p class="sub">IOUS FOUND ' + found + '/' + (S.IOUS ? S.IOUS.length : 10) + ' &middot; SCRIP ' + SC.player.scrip + (side ? '<br>SIDE: ' + side : '') + '</p></div>' +
+      '<div><div class="mbtn y" data-go="r">RESUME</div><div class="mbtn s" data-go="m">MAP</div><div class="mbtn s" data-go="b">CASE BOARD</div><div class="mbtn s" data-go="d">CHALLENGE: ' + SC.diff().name + '</div><div class="mbtn s" data-go="q">PICTURE: ' + (G.quality >= 1 ? 'SHARP' : 'FAST') + '</div><div class="mbtn s" data-go="s">SOUND: ' + (SC.audio.on ? 'ON' : 'OFF') + '</div>' +
       '<div class="mbtn s" data-go="v">CAMERA SPEED: ' + (SC.input.sens === 1 ? 'NORMAL' : SC.input.sens > 1 ? 'FAST' : 'SLOW') + '</div><div class="mbtn s" data-go="c">BACK TO LAST CROSSING</div></div></div>', {
       r: () => { closeMenu(); U.paused = false; }, q: () => { G.setQuality(G.quality >= 1 ? 0.5 : 1); U.userQuality = true; keep(); }, s: () => { SC.audio.toggle(); keep(); },
       b: () => { closeMenu(); U.paused = false; SC.story.openBoard(); },
+      m: () => { U.map(SC.story.mapData(), () => { draw(); U.freeze = true; }); },
       d: () => { const o = ['story', 'normal', 'hard']; SC.settings.diff = o[(o.indexOf(SC.settings.diff) + 1) % 3]; keep(); },
       v: () => { SC.input.sens = SC.input.sens === 1 ? 1.5 : SC.input.sens > 1 ? 0.65 : 1; keep(); }, c: () => { closeMenu(); U.paused = false; SC.story.load(); }
     });
@@ -217,8 +255,8 @@
   U.end = function (st, onAgain) {
     openMenu('<div class="card"><div class="tag">END OF ISSUE #1</div><h2 style="margin-top:8px">TO BE CONTINUED</h2><p>Deacon Voss paid in full. Mother Mercy still owes.</p>' +
       '<table><tr><td>TIME</td><td>' + Math.floor(st.time / 60) + ' min ' + ('0' + Math.floor(st.time % 60)).slice(-2) + ' s</td></tr><tr><td>PATH</td><td>' + st.path + '</td></tr><tr><td>HOLLOWS PUT DOWN</td><td>' + st.kills + '</td></tr>' +
-      '<tr><td>FINISHERS</td><td>' + st.finishers + '</td></tr><tr><td>LATE DODGES</td><td>' + st.perfect + ' (' + st.counters + ' countered)</td></tr><tr><td>CLUES</td><td>' + st.clues + ' of 11 &middot; ' + st.deds + ' deductions</td></tr>' +
-      '<tr><td>IOUS</td><td>' + st.ious + ' of 8</td></tr><tr><td>RUTH</td><td>' + (st.ruth ? 'At rest' : 'Still hanging the washing') + '</td></tr><tr><td>CHALLENGE</td><td>' + st.diff + '</td></tr><tr><td>SECOND CHANCES USED</td><td>' + st.chances + '</td></tr></table>' +
+      '<tr><td>FINISHERS</td><td>' + st.finishers + '</td></tr><tr><td>LATE DODGES</td><td>' + st.perfect + ' (' + st.counters + ' countered)</td></tr><tr><td>CLUES</td><td>' + st.clues + ' of 13 &middot; ' + st.deds + ' deductions</td></tr>' +
+      '<tr><td>IOUS</td><td>' + st.ious + ' of ' + st.iousTotal + '</td></tr><tr><td>RUTH</td><td>' + (st.ruth ? 'At rest' : 'Still hanging the washing') + '</td></tr><tr><td>CHALLENGE</td><td>' + st.diff + '</td></tr><tr><td>SECOND CHANCES USED</td><td>' + st.chances + '</td></tr></table>' +
       '<div class="mbtn y" data-go="a">PLAY AGAIN</div></div>', { a: () => { closeMenu(); onAgain(); } });
     U.freeze = true;
   };
@@ -246,7 +284,7 @@
     $('tagCh').classList.toggle('used', p.chance <= 0);
     const path = p.path ? SC.PATHS[p.path] : null, ready = path && p.meter >= p.cost();
     $('tagPw').classList.toggle('hide', !path); if (path) $('tagPw').textContent = path.power + (p.rank > 1 ? ' II' : '');
-    $('tagEc').classList.toggle('hide', !p.echoes); if (p.echoes) $('tagEc').textContent = 'CLUES ' + p.echoes + '/11';
+    $('tagEc').classList.toggle('hide', !p.echoes); if (p.echoes) $('tagEc').textContent = 'CLUES ' + p.echoes + '/13';
     if (U._sc !== p.scrip) { const el = $('tagSc'); el.classList.toggle('hide', !p.scrip); el.textContent = 'SCRIP ' + p.scrip; if (U._sc !== undefined && p.scrip > U._sc) { el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); } U._sc = p.scrip; }
     $('bP').classList.toggle('low', !ready); $('bPl').innerHTML = (path ? path.btn : 'POWER') + (SC.input.touch ? '' : '<small>L</small>');
     $('bPf').style.transform = 'scaleY(' + (path ? 1 - Math.min(1, p.meter / p.cost()) : 1) + ')';

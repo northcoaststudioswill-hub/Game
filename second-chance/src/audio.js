@@ -74,8 +74,24 @@
   /* a slow walking bass for the streets, drums when it turns into a fight */
   const BASS = [38, 0, 38, 41, 0, 43, 0, 36, 38, 0, 45, 43, 0, 41, 36, 0], LEAD = [62, 65, 69, 0, 67, 65, 0, 62];
   const hz = n => 440 * Math.pow(2, (n - 69) / 12);
+  /* the jukebox at the Lethe: one tune, written for it, played once through */
+  const JUKE = [67, 0, 64, 67, 69, 0, 67, 64, 62, 0, 60, 62, 64, 0, 0, 0, 67, 0, 64, 67, 72, 0, 71, 69, 67, 0, 64, 62, 60, 0, 0, 0];
+  const JBASS = [36, 43, 40, 43, 41, 48, 45, 48, 43, 50, 47, 50, 36, 43, 40, 43];
+  A.juke = function () { A.jukeAt = seq; A.jukeOn = 64; A.sfx('ui'); };
   A.tick = function (inCombat) {
     if (!ctx || !A.on) return; A.combat += ((inCombat ? 1 : 0) - A.combat) * 0.03;
+    if (A.inside || A.jukeOn > 0) {
+      // indoors: a slow walking bass and brushes, and the jukebox if somebody fed it
+      const stT = 60 / 84 / 2;
+      while (next < ctx.currentTime + 0.15) {
+        const i = seq++ % 16;
+        if (i % 2 === 0) tone(hz(JBASS[(i >> 1) % 16]), stT * 1.8, { type: 'triangle', gain: 0.26, at: next, out: mus });
+        noise(0.09, { f: 5200, q: 0.6, gain: i % 4 === 2 ? 0.07 : 0.03, at: next, out: mus });
+        if (A.jukeOn > 0) { A.jukeOn--; const n = JUKE[(seq - A.jukeAt) % JUKE.length]; if (n) tone(hz(n), stT * 1.6, { type: 'square', gain: 0.06, at: next, out: mus }); if (n && i % 4 === 0) tone(hz(n - 12), stT * 3, { type: 'sine', gain: 0.08, at: next, out: mus }); }
+        next += stT;
+      }
+      return;
+    }
     const stepT = 60 / (inCombat ? 118 : 92) / 2;
     while (next < ctx.currentTime + 0.15) {
       const i = seq++ % 16, b = BASS[i];

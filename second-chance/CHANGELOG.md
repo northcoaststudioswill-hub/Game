@@ -1,5 +1,29 @@
 # Second Chance: changelog
 
+## v0.6.0 (Nov 28 2026): more of the block
+
+**New places**
+- The Lethe: a bar room and a back room carved out of the west tenement's ground floor, entered by the side door.
+  Counter, back bar, stools, booths, pool table, jukebox, photo wall, a safe. Indoor music.
+- Ferry Landing: the east end of Ferry Street opens onto the river. Boardwalk, ticket booth, bait shack, crane,
+  benches, lamps, a moored tug that rides the swell, and a railed pier.
+- Ferry Street shopfronts: diner, pawn shop, pharmacy, the Lethe's windows, Ruth's boarded-up shop.
+
+**New things to do**
+- Mags, a new regular at the Lethe, with four topics.
+- The jukebox, the photo wall (a clue), Otis's safe (30 scrip), Ruth's shop.
+- The smugglers' drop: an optional two-wave fight at the end of the pier, guarding a strongbox with 40 scrip and
+  a shipping manifest (a clue).
+- Two new IOUs (ten in all), two new clues (thirteen) and two extra deductions.
+
+**Finding your way**
+- A map in the pause menu, drawn in ink: places named once visited, IOU counts per place, pins for found IOUs,
+  your position and the objective.
+- A place name across the screen the first time you walk into somewhere new.
+
+**Changes**
+- Otis stands beside the Lethe's door now, not in it.
+
 ## v0.5.0 (Nov 28 2026): who keeps the books
 
 **Combat**
