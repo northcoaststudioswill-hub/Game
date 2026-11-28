@@ -1,7 +1,8 @@
 # SECOND CHANCE
 
-**Issue #1: Dead on Arrival.** A third-person supernatural action-adventure in one HTML file, built phone-first
-(landscape), in a cel-shaded comic-book style: thick ink outlines, flat colour, halftone shadow, lettered impacts.
+**Part One: Dead on Arrival.** A third-person supernatural action-adventure in one HTML file, built phone-first
+(landscape), and shot like a film noir: a wet city close to black and white, lamp pools, hard shadow, and a few
+colours kept (a scarf, a red coat, a neon sign).
 
 You are Dez Calloway, a courier shot dead in Halloran Alley at 11:47 PM. At 11:48 a man with a ledger offers you
 your life back until dawn, on terms: find out who is stealing souls in this city.
@@ -11,21 +12,19 @@ is inlined), downloads nothing, and works offline. Progress saves to the browser
 
 This is its own game. Nothing outside the `second-chance/` folder is touched by it.
 
-| Title | The opening page | Taking the mark |
+| The alley, and their van | Ferry Street | The ferry landing |
 |---|---|---|
-| ![Title](playtest/01-title.jpg) | ![Intro](playtest/02-intro-page.jpg) | ![Mark](playtest/03-taking-the-mark.jpg) |
+| ![Alley](playtest/59-alley-van.jpg) | ![Street](playtest/60-ferry-street.jpg) | ![Landing](playtest/61-landing.jpg) |
 
-| Ember: Pyre | Shade: Shadowstep | Tether: Grave Chain |
+| Salt Lane | She is watching | The Meridian roof |
 |---|---|---|
-| ![Ember](playtest/05-ember-pyre.jpg) | ![Shade](playtest/06-shade-shadowstep.jpg) | ![Tether](playtest/07-tether-grave-chain.jpg) |
+| ![Lane](playtest/62-salt-lane.jpg) | ![Watched](playtest/63-watched.jpg) | ![Roof](playtest/64-meridian-roof.jpg) |
 
-| Ferry Street | Warehouse 9 | The rooftops |
+| Through the skylight | Deacon Voss | A story page |
 |---|---|---|
-| ![Street](playtest/04-ferry-street.jpg) | ![Warehouse](playtest/09-warehouse.jpg) | ![Roof](playtest/10-rooftops.jpg) |
+| ![Office](playtest/65-office.jpg) | ![Voss](playtest/66-voss.jpg) | ![Page](playtest/67-page.jpg) |
 
-| Finisher camera | Deacon Voss | On a phone |
-|---|---|---|
-| ![Finisher](playtest/08-finisher-camera.jpg) | ![Voss](playtest/11-voss.jpg) | ![Phone](playtest/13-phone-landscape.jpg) |
+The pictures further down this page from before v0.10 show the old comic-book look and the old route.
 
 New in v0.2:
 
@@ -166,14 +165,18 @@ enemy), Grave Chain II (five targets).
 
 One connected block of the city (my estimate is ten to fifteen minutes for a person; nobody has timed it):
 
-1. **Halloran Alley.** Wake up, look at where you died, choose a path, first Hollows.
-2. **Ferry Street.** Two waves; the one with the knife has the yard key.
-3. **Pier 9 yard.** A Bruiser who needs finishing. Throw the breaker to raise the shutter.
-4. **Warehouse 9.** Two waves under the skylights, the office ledger, the back stairs.
-5. **The rooftops.** A plank to the next roof, an ambush, a scaffold bridge to the Meridian.
-6. **Deacon Voss.** Two phases, then a finisher and the end of the issue.
+1. **Halloran Alley.** Wake up, look at where you died, choose a path, first Hollows. Their van has the alley shut.
+2. **The Lethe.** Otis at the side door, then through the bar and out of its front door.
+3. **Ferry Street.** A lookout runs for the roofs. Catch him, or the landing will be ready for you. Your bike.
+4. **The ferry landing.** The pier fight, the strongbox, the manifest.
+5. **The quay and Salt Lane.** The satchel, the photograph, and the river way into Gantry Wharf.
+6. **The wharf yard.** A Bruiser who needs finishing. Crates of masks. Somebody on the Meridian, looking down.
+7. **Josie's room and the Meridian roof.** Her wall of names; up the hatch ladder; two waves on the roof.
+8. **Down over the roofs.** The scaffold to the pigeon roof, the plank to the cold store, a look through the glass.
+9. **The cold store.** In through the office skylight. The ledger. Then Deacon Voss on the floor below: two phases,
+   the lamps shot out, a breaker by the shutter, a finisher, and the end of part one.
 
-Three crossings save, heal and restore the second chance. Breakable crates hold health and power. Falling off a
+Four crossings save, heal and restore the second chance. Breakable crates hold health and power. Falling off a
 roof is allowed; the stairs and ladders take you back up.
 
 Enemies: **Hollows** (swing), **Knifers** (lunge from range), **Callers** (keep their distance and lob burning
@@ -196,6 +199,20 @@ other end of the line, a case that turns out to be about his own family.
 - **Chapters**: four chapter cards mark the turns of the night. Dez has a line for finishers, close calls and
   climbing.
 - **The last page**: find Josie's photo and the issue ends on one more page, somewhere you have already been.
+
+### A different night, a noir picture (v0.10)
+
+- **Why.** Sootborn's High Docks level was built on the first build of this slice and still shared its whole spine.
+  This version changes the route, the set pieces, the order of the story, the names and the look. The full list
+  is in [CHANGELOG.md](CHANGELOG.md).
+- **The route** is the list above. What is new on the ground: the van across the alley, the Lethe's front door,
+  the ladder on the corner of Ferry Street, the quay, Salt Lane, a hatch ladder from Josie's room to the Meridian
+  roof, a skylight that breaks, a breaker inside the cold store.
+- **The look.** No outlines, no halftone, no lettered impacts. Shape comes from light: a cold moon, about forty
+  lamps (street lamps, neon, windows, fires) of which the eight nearest light the scene, their glints on wet
+  ground, bloom, grain, and a grade that keeps only the true reds and ambers.
+- **The city beyond the map.** Cloud lit from below, three ranks of buildings, a bridge, searchlights, a train.
+- **The page.** Black glass and cold type on the HUD; narration in sentence case; story pages as photographs.
 
 ### The opening, a controller, the camera, the noise (v0.9)
 
@@ -241,7 +258,7 @@ tails and hair in two links. Limbs and trunk are single skins that bend at the j
 
 ### Up on the Meridian (v0.7)
 
-- **Josie's room.** Once the Pier 9 yard is clear, a ladder on the Meridian's south wall climbs to a window on its
+- **Josie's room.** Once the wharf yard is clear, a ladder on the Meridian's south wall climbs to a window on its
   top floor. Inside: the arched window from her photograph, looking out over the river (the teal block next door is
   lower now, so the river is in view); a chair facing it; a mattress; a shortwave radio tuned to Dez's dispatch
   channel; and her own case board, forty names, most crossed out. A new clue, a new IOU, and an extra deduction.
@@ -298,7 +315,7 @@ tails and hair in two links. Limbs and trunk are single skins that bend at the j
 - **Echoes.** Two clues replay what happened there as see-through ink figures, with the lights down: Dez's own
   murder in the alley, and who Voss answers to, in the warehouse office.
 - **Ladders and roofs.** Fire-escape ladders climb both tenements over Halloran Alley; a plank joins the two roofs.
-  A ladder in the Pier 9 yard climbs the container stack.
+  A ladder in the wharf yard climbs the container stack.
 - **Ruth Okafor.** A ghost who still hangs out her washing on the west roof. Her locket is somewhere in the yard.
 - **Tally's IOUs.** Eight notes hidden around the block, 15 scrip each.
 - **Scrip and the ledger.** Hollows and crates drop scrip. At any crossing after the first, Mr. Tally sells five
@@ -311,14 +328,17 @@ tails and hair in two links. Limbs and trunk are single skins that bend at the j
 ## How it is built
 
 - Build: `python3 second-chance/build.py` writes `second-chance/index.html` from `src/`.
-- `src/core.js` tunables and the path table. `gfx.js` renderer, toon material with halftone, drawn textures, static
-  batching, effects. `rig.js` the 38-joint skeleton, skinned people, drawn faces, poses and the movement layers. `world.js` the level and collision.
+- `src/core.js` tunables and the path table. `gfx.js` renderer: the surface material (soft two-tone light, the lamp
+  list, wet glints), the film grade and bloom, the sky and far city, drawn textures, static batching, effects. `rig.js` the 38-joint skeleton, skinned people, drawn faces, poses and the movement layers. `world.js` the level and collision.
   `camera.js` the third-person camera. `actors.js` player, powers, enemies. `echo.js` the ghost replays. `ui.js` (HUD,
   dialogue with choices, the radio, the case board),
   `story.js`, `audio.js`, `input.js`, `main.js`.
 - Everything visible is made in code: no image, model or sound files.
 - With six enemies on screen the frame is about 110 draw calls and 36,000 triangles (a character is about 1,700
-  triangles plus its ink shell; it was about 600 before v0.8).
+  triangles; it was about 600 before v0.8). Since v0.10 the frame is drawn to a buffer and graded: four small extra
+  passes on high quality, one on low.
+- Adding a light: `G.addLamp(x, y, z, colour, power, radius)` in `world.js`. Any number; the shader takes the eight
+  nearest the player each frame. They do not cast shadows, so keep the radius short near thin walls.
 
 ### The skeleton, and adding an animation
 
@@ -360,7 +380,10 @@ From the `second-chance/` folder, after building (needs Node and Playwright):
 | `node tests/shot.js <dir> 800 400 tests/steps_audio.js` | Renders all 65 sounds and seven kinds of music offline through the game's mixer and checks for silence, clipping and bad numbers |
 | `node tests/shot.js <dir> 1280 640 tests/steps_open.js` | Plays and photographs the opening, beat by beat |
 | `node tests/shot.js <dir> 1280 640 tests/steps_pad.js` | What a controller player sees: cursor, button names, pause screen (`PADKIND=ps` or `nin`) |
-| `PIER=30 node tests/playthrough.js shade` (or `WH=25`) | Repeats just the pier fight, or the warehouse fight and the walk out of it, and reports any stall |
+| `PIER=30 node tests/playthrough.js shade` | Repeats just the pier fight and reports any stall |
+| `HALL=10 node tests/playthrough.js shade` | The fight with Voss on the cold store floor, ten times: does anybody get stuck among the racks |
+| `PAD=1 BOARD=1 node tests/playthrough.js ember` | The case board alone, by controller: every card reached with the d-pad |
+| `node tests/shot.js <dir> 1280 640 tests/steps_look.js` | One frame from each part of the map, for judging light and the far city (`ONLY=street-e,roof`) |
 | `node tests/shot.js <dir> 1280 640 tests/steps_v3.js` | Screenshots of Otis's choices, the radio, a chapter card, a one-liner, the case board and the last page |
 | `node tests/shot.js <dir> 1280 640 tests/steps_v2.js` | Checks the counter, a drum, a Caller's bottle, a wall splat, the fourth hit, the ledger and a climb, and prints what happened. Out of date since v0.5: its ledger step fails |
 | `node tests/shot.js <dir> 1280 640 tests/steps_rig.js` | Puts every pose on every character and reports bad numbers or skin weights; then a turnaround of Dez |
@@ -376,7 +399,48 @@ Every pushed version also goes to the game's own Claude link and to the North Co
 [RELEASE.md](RELEASE.md); `tools/arcade.py` stages the arcade update from the arcade's own records, so only this
 game changes there.
 
-## What was and was not tested (Nov 28 2026, v0.9)
+## What was and was not tested (Nov 28 2026, v0.10)
+
+Tested, by script, in headless Chromium:
+
+- **Full playthroughs of the new route.** Eight passed over the last three builds, which differ from one another
+  only by one caption and one style rule; the last one was on the final build. Ember (three times), Shade, Shade on
+  Hard, Tether never dodging, Tether on an Xbox controller and Ember on a PlayStation controller. Each starts at
+  the title, plays the opening and the whole new mission, makes thirteen deductions, beats Voss in the cold store
+  and ends at PLAY AGAIN with no console errors.
+- **Camera.** In every run the lens was never inside a wall and never closer to Dez than 1.43 m. The stress test
+  (Dez at 311 places from a real run of the new route, camera swung right round at three heights; 22,428 frames):
+  inside a wall 0, close enough to cut the picture 0.
+- **The new fights.** Voss on the cold store floor ten times in a row, and the pier ten times: nobody stuck.
+- **On a controller.** Both controller runs reached every menu, reply, shop button and case-board card by d-pad.
+- **Sound and poses.** All 65 effects and seven kinds of music render clean; 826 pose-and-character combinations,
+  no bad numbers. Neither changed in this version.
+- **The look** was judged from pictures: one frame from each part of the map, before and after, and the bot's own
+  screenshots at every stage.
+
+What went wrong on the way:
+
+- The first bot run of the new route failed on one of the bot's own waypoints (it aimed at a crate).
+- The controller run failed three times. The cause was in the test, not the game: its cursor walker went back and
+  forth between two shop buttons once the buttons changed size. A person pressing down reaches the button. The
+  walker now notices when it has gone there and back.
+- Two things it turned up were real and are fixed: Nell's nudge could arrive over an open menu, and Voss standing
+  in wait counted as a fight.
+
+Not tested, and worth knowing:
+
+- **Speed on a real phone.** The picture is now drawn to a buffer and graded, with bloom on high quality, and every
+  surface checks eight lamps. All of this ran only on a software renderer, where frame rate means nothing. Low
+  quality drops the bloom and the anti-aliasing. If it is slow on your phone, that is the first thing to tell me.
+- **Brightness on a real screen.** It is a dark picture by design. Nobody has looked at it on a phone outdoors,
+  and there is no brightness setting yet.
+- **How hard it is.** Lowest health over a run was 84 to 96 on Normal, 75 on Hard and 96 never dodging: with the
+  street brawl gone and the pier sometimes one wave, the bot is barely scratched. No person has played it.
+- **Old screenshot scripts** (`steps_v2` to `steps_v7`, `steps_fx`, `steps_phone`) were not rerun; several place
+  Dez by the old route and will be out of date.
+- **Sootborn** was not touched. Only this game moved.
+
+## Earlier: what was tested for v0.9
 
 Tested, by script, in headless Chromium:
 

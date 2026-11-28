@@ -1,7 +1,7 @@
 // v0.8: the wet street. Puddles, rain rings, Otis breathing steam, and a lightning flash (checked by number too).
 module.exports = async (page, shot) => {
   const ev = f => page.evaluate(f);
-  await ev(() => { localStorage.setItem('second-chance-save-v1', JSON.stringify({ v: 1, cp: 'alley', flags: { intro: 1, path: 'ember', e_alley: 1 }, path: 'ember', rank: 1, echoes: 0, time: 0 })); SC.settings.tips = false; SC.ui.closeMenu(); SC.story.load(); });
+  await ev(() => { localStorage.setItem('second-chance-save-v2', JSON.stringify({ v: 1, cp: 'alley', flags: { intro: 1, path: 'ember', e_alley: 1 }, path: 'ember', rank: 1, echoes: 0, time: 0 })); SC.settings.tips = false; SC.ui.closeMenu(); SC.story.load(); });
   await page.waitForTimeout(1500); await shot('w01-alley');
   await ev(() => { SC.debug.warp(-0.6, 0, 28.6); SC.player.yaw = Math.PI * 0.6; SC.cam.snapBehind(); });
   await page.waitForTimeout(3600); await shot('w02-otis');

@@ -407,7 +407,7 @@
     const skel = new THREE.Skeleton(list); mesh.bind(skel);
     const olMat = new THREE.MeshBasicMaterial({ color: G.INK, side: THREE.BackSide });
     const ol = new THREE.SkinnedMesh(mkGeo(O, false), olMat); inner.add(ol); ol.bind(skel, new THREE.Matrix4());
-    mesh.castShadow = true; mesh.receiveShadow = true; mesh.frustumCulled = false; ol.frustumCulled = false;
+    mesh.castShadow = true; mesh.receiveShadow = true; mesh.frustumCulled = false; ol.frustumCulled = false; ol.visible = G.worldInk;
 
     // head with a drawn face
     const faces = {}, faceCv = {};

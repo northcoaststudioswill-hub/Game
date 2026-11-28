@@ -15,12 +15,12 @@ module.exports = async (page, shot) => {
   await page.waitForTimeout(300); await shot('pad-01-title');
   await ev(() => { HIT(13); HIT(0); }); await page.waitForTimeout(300); await shot('pad-02-howto');
   await ev(() => { HIT(1); HIT(12); HIT(12); HIT(0); }); await page.waitForTimeout(300); await shot('pad-03-newgame');
-  await ev(() => { localStorage.setItem('second-chance-save-v1', JSON.stringify({ v: 1, cp: 'alley', flags: { intro: 1 }, path: null, rank: 1, echoes: 0, time: 0 })); SC.ui.closeMenu(); SC.story.load(); TICK(40); });
+  await ev(() => { localStorage.setItem('second-chance-save-v2', JSON.stringify({ v: 1, cp: 'alley', flags: { intro: 1 }, path: null, rank: 1, echoes: 0, time: 0 })); SC.ui.closeMenu(); SC.story.load(); TICK(40); });
   await page.waitForTimeout(300); await shot('pad-04-coach-move');
   await ev(() => { SC.debug.warp(0.2, 0, 35.2); TICK(20); }); await shot('pad-05-prompt');
   await ev(() => { HIT(0); TICK(20); }); await page.waitForTimeout(400); await shot('pad-06-path-card');
   await ev(() => { HIT(15); HIT(0); TICK(30); HIT(9); }); await page.waitForTimeout(300); await shot('pad-07-pause');
-  await ev(() => { HIT(9); localStorage.setItem('second-chance-save-v1', JSON.stringify({ v: 1, cp: 'alley', flags: { intro: 1, path: 'ember', e_alley: 1, clue_casings: 1, clue_otis: 1, clue_bike: 1, co_fight: 1 }, path: 'ember', rank: 1, echoes: 3, time: 0 })); SC.story.load(); TICK(20); HIT(8); TICK(5); HIT(15); });
+  await ev(() => { HIT(9); localStorage.setItem('second-chance-save-v2', JSON.stringify({ v: 1, cp: 'alley', flags: { intro: 1, path: 'ember', e_alley: 1, clue_casings: 1, clue_otis: 1, clue_bike: 1, co_fight: 1 }, path: 'ember', rank: 1, echoes: 3, time: 0 })); SC.story.load(); TICK(20); HIT(8); TICK(5); HIT(15); });
   await page.waitForTimeout(400); await shot('pad-08-board');
   await ev(() => { HIT(1); TICK(5); SC.debug.warp(-1.6, 0, 27.6); TICK(15); HIT(0); TICK(60); for (let i = 0; i < 6 && !(SC.ui.dlg && SC.ui.dlg.choosing); i++) { HIT(0); TICK(12); } HIT(13); });
   await page.waitForTimeout(300); await shot('pad-09-reply');

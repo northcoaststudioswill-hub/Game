@@ -2,7 +2,7 @@
 // (For single poses on a plain backdrop use steps_poses.js and steps_cast.js.)
 module.exports = async (page, shot) => {
   const ev = f => page.evaluate(f);
-  await ev(() => { localStorage.setItem('second-chance-save-v1', JSON.stringify({ v: 1, cp: 'alley', flags: { intro: 1, path: 'ember', e_alley: 1, tip_power: 1, co_done: 1 }, path: 'ember', rank: 1, echoes: 0, time: 0 })); SC.settings.tips = false; SC.ui.closeMenu(); SC.story.load(); });
+  await ev(() => { localStorage.setItem('second-chance-save-v2', JSON.stringify({ v: 1, cp: 'alley', flags: { intro: 1, path: 'ember', e_alley: 1, tip_power: 1, co_done: 1 }, path: 'ember', rank: 1, echoes: 0, time: 0 })); SC.settings.tips = false; SC.ui.closeMenu(); SC.story.load(); });
   await page.waitForTimeout(900);
   await ev(() => { SC.manual = true; window.STEP = n => { for (let i = 0; i < n; i++) SC.tick(1 / 30); SC.gfx.render(); };
     window.CAM = (dx, dy, dz, ty, fov) => { const p = SC.player; SC.cam.cine(new THREE.Vector3(p.pos.x + dx, p.pos.y + dy, p.pos.z + dz), new THREE.Vector3(p.pos.x, p.pos.y + ty, p.pos.z), fov); };

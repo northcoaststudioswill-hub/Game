@@ -1,8 +1,8 @@
 'use strict';
-/* SECOND CHANCE - world: Halloran Alley, Ferry Street, the Pier 9 yard and warehouse, and the rooftops.
+/* SECOND CHANCE - world: Halloran Alley, Ferry Street, the ferry landing and the quay, Gantry Wharf and its cold store, and the rooftops.
    Everything is boxes and ramps: one list of solids serves walking, walls, and the camera. */
 (function () {
-  const G = SC.gfx, W = SC.world = { solids: [], dyn: [], interacts: [], pickups: [], crates: [], lamps: [], ladders: {}, barrels: [], collect: [] };
+  const G = SC.gfx, W = SC.world = { solids: [], dyn: [], interacts: [], pickups: [], crates: [], lamps: [], hallLights: [], ladders: {}, barrels: [], collect: [] };
   const STEP = SC.T.step;
   let batch;
 
@@ -74,7 +74,7 @@
     return false;
   };
   /* false over the river: east of the quay, off the boardwalk and the pier */
-  W.dry = (x, z, y) => !(x > 46 && y < 2 && !(x < 52 && z > 4 && z < 18) && !(z > 10.5 && z < 13.5) && !(x > 61 && z > 7 && z < 17));
+  W.dry = (x, z, y) => !(x > 46 && y < 2 && !(x < 52 && z > 4 && z < 18) && !(z > 10.5 && z < 13.5) && !(x > 61 && z > 7 && z < 17) && !(x < 50 && z > -11 && z <= 4));
   W.underRoof = (x, y, z) => (x > -32 && x < 6 && z > -20 && z < 6 && y < 8.4) || W.inLethe(x, y, z) || W.inLoft(x, y, z);
   W.inLoft = (x, y, z) => x > 22 && x < 31.7 && z > -40 && z < -22.3 && y > 7 && y < 10.9;
   W.inLethe = (x, y, z) => x > -25.2 && x < -3.6 && z > 19 && z < 32 && y < 3.4;
@@ -191,10 +191,10 @@
   function sign(text, x, y, z, ry, w, h, color, bg) {
     const key = text + color + bg;
     const t = signTex[key] || (signTex[key] = G.canvasTex(512, Math.round(512 * h / w), (g, cw, ch) => {
-      g.fillStyle = bg || '#0b0d24'; g.fillRect(0, 0, cw, ch); g.strokeStyle = '#07070d'; g.lineWidth = 14; g.strokeRect(7, 7, cw - 14, ch - 14);
-      g.font = 'italic 900 ' + Math.round(ch * 0.62) + 'px Impact, "Arial Black", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-      const tw = g.measureText(text).width, sc = Math.min(1, (cw - 60) / tw); g.translate(cw / 2, ch / 2 + 4); g.scale(sc, 1);
-      g.lineJoin = 'round'; g.lineWidth = 12; g.strokeStyle = '#07070d'; g.strokeText(text, 0, 0); g.fillStyle = color; g.fillText(text, 0, 0);
+      g.fillStyle = bg || '#0b0d12'; g.fillRect(0, 0, cw, ch); g.strokeStyle = color; g.globalAlpha = 0.45; g.lineWidth = 3; g.strokeRect(9, 9, cw - 18, ch - 18); g.globalAlpha = 1;
+      g.font = '700 ' + Math.round(ch * 0.5) + 'px "Avenir Next Condensed", "Futura", "Century Gothic", "Trebuchet MS", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      const sp = text.split('').join('\u200a'), tw = g.measureText(sp).width, sc = Math.min(1, (cw - 70) / tw); g.translate(cw / 2, ch / 2 + 3); g.scale(sc, 1);
+      g.shadowColor = color; g.shadowBlur = 18; g.fillStyle = color; g.fillText(sp, 0, 0); g.shadowBlur = 6; g.fillText(sp, 0, 0);
     }));
     const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t }));
     m.position.set(x, y, z); m.rotation.y = ry; G.scene.add(m);
@@ -230,10 +230,11 @@
     D('flat', x + dx * 0.9, 5.95, z + dz * 0.9, dx ? 1.9 : 0.1, 0.1, dz ? 1.9 : 0.1, 0x23232e, { outline: 0.03 });
     const lx = x + dx * 1.7, lz = z + dz * 1.7;
     D('flat', lx, 5.82, lz, 0.6, 0.2, 0.6, 0x23232e, { outline: 0.04 }); D('glow', lx, 5.7, lz, 0.44, 0.08, 0.44, 0xffe9a0, { outline: 0 });
-    const cone = new THREE.Mesh(new THREE.ConeGeometry(2.6, 5.7, 14, 1, true), new THREE.MeshBasicMaterial({ color: 0xffd76a, transparent: true, opacity: 0.1, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, fog: false }));
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(2.4, 5.7, 20, 1, true), new THREE.MeshBasicMaterial({ map: G.tex.shaft, color: 0xffd9a0, transparent: true, opacity: 0.07, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, fog: false }));
     cone.position.set(lx, 2.85, lz); cone.renderOrder = 6; G.scene.add(cone);
-    const pool = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 6.4), new THREE.MeshBasicMaterial({ map: G.tex.disc, color: 0xffd76a, transparent: true, opacity: 0.2, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+    const pool = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 6.4), new THREE.MeshBasicMaterial({ map: G.tex.glow, color: 0xffd9a0, transparent: true, opacity: 0.1, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
     pool.rotation.x = -Math.PI / 2; pool.position.set(lx, 0.2, lz); pool.renderOrder = 3; G.scene.add(pool);
+    G.addLamp(lx, 5.2, lz, 0xffe0bc, 1.15, 12.5);
     W.lamps.push({ cone, pool });
   }
   function container(x, z, alongX, color, y) {
@@ -293,7 +294,7 @@
     D('asphalt', -4.5, -0.25, 0, 101, 0.5, 116, ASPH, { outline: 0 });
     // ----- south side: Halloran Alley between two tenements -----
     // the west tenement, with the Lethe carved out of its ground floor: the bar, the back room, two doorways
-    buildingRooms(-46, 18, -3.5, 50, 11, 0x9a566a, 0x6e3a4e, [[-18, 19, -3.9, 32], [-25, 26, -18.4, 32], [-18.4, 28, -18, 29.4], [-3.9, 25.4, -3.5, 26.6]]);
+    buildingRooms(-46, 18, -3.5, 50, 11, 0x9a566a, 0x6e3a4e, [[-18, 19, -3.9, 32], [-25, 26, -18.4, 32], [-18.4, 28, -18, 29.4], [-3.9, 25.4, -3.5, 26.6], [-6.7, 18, -5.3, 19]]);
     building(3.5, 18, 46, 50, 9, 0x5a76a4, 0x3c5078);
     B('brick', -3.5, 46, 3.5, 50, 0, 6.5, 0x6e3a4e, { outline: 0.1 });
     sign('LETHE', -3.38, 4.6, 23.5, Math.PI / 2, 3.4, 1.3, '#19d3c5', '#0b0d24');
@@ -333,24 +334,23 @@
 
     // ----- north side: tall blocks at each end, warehouse, yard -----
     building(-46, -46, -32, 6, 13, 0x6f5c98, 0x473a6c);
-    building(32, -46, 46, 6, 6, 0x3f7a7a, 0x2a5458);   // kept low, so the Meridian's top floor can see the river
+    building(32, -46, 46, -11, 6, 0x3f7a7a, 0x2a5458);   // kept low, so the Meridian's top floor can see the river
+    building(32, -6, 46, 6, 6, 0x46707c, 0x2a4c58);     // and cut in two by Salt Lane, the way in from the quay
     building(-46, -54, 46, -46, 15, 0x4a5078, 0x343b5c);
     // yard fence and gate
     B('metal', 6, 5.7, 16, 6, 0, 3.2, 0x8d94ac, { outline: 0.05 }); B('metal', 20, 5.7, 32, 6, 0, 3.2, 0x8d94ac, { outline: 0.05 });
     D('flat', 16.1, 1.8, 5.85, 0.3, 3.6, 0.4, 0x23232e, { outline: 0.04 }); D('flat', 19.9, 1.8, 5.85, 0.3, 3.6, 0.4, 0x23232e, { outline: 0.04 });
-    sign('PIER 9 FREIGHT', 11, 4.1, 6.05, 0, 7, 1.3, '#ffe14a', '#0b0d24');
+    sign('GANTRY WHARF', 11, 4.1, 6.05, 0, 7, 1.3, '#e8e2d0', '#101216');
     const metalMat = G.toon({ map: G.tex.metal, color: 0xb5613a });
     door('gate', new THREE.BoxGeometry(3.8, 3, 0.16), metalMat, 18, 1.5, 5.85, solid(16, 5.7, 20, 6, 0, 3.2), new THREE.Vector3(3.9, 0, -0.25));
     // yard dressing
     container(27, -1.6, true, 0xb5613a); container(27, -1.6, true, 0x3f6b55, 2.6); container(9.3, -15, false, 0x3c5078);
     container(28.4, -14, false, 0x9c2f3f); container(21, -18.4, true, 0xc9a063);
     crateStatic(13, 3.6, 1.3); crateStatic(14.2, 3.9, 1); crateStatic(13.2, 3.7, 0.9, 1.3, 0xd9a05f);
-    crate(23, 3.8, 1, 0, 'hp'); crate(30.6, -7.4, 1, 0, 'meter'); crate(14, -17.6, 1, 0, 'hp'); crate(15.1, -17.9, 1);
+    crate(23, 3.8, 1, 0, 'hp'); crate(30.6, -13, 1, 0, 'meter'); crate(14, -17.6, 1, 0, 'hp'); crate(15.1, -17.9, 1);
     // forklift
     B('flat', 12.4, -1.2, 14.2, 0.2, 0.2, 1.3, 0xffb52e, { outline: 0.06 }); D('flat', 13.1, 1.75, -0.5, 1.2, 0.9, 1.2, 0x23232e, { outline: 0.04 });
     D('flat', 14.4, 1.2, -0.5, 0.12, 2.4, 1.1, 0x23232e, { outline: 0.03 }); D('flat', 14.95, 0.25, -0.5, 1, 0.07, 0.9, 0x8d94ac, { outline: 0.02 });
-    // breaker box on the east wall
-    D('metal', 31.8, 1.5, -8, 0.3, 1.2, 0.9, 0xffb52e, { outline: 0.05 }); D('flat', 31.62, 1.5, -8, 0.06, 0.5, 0.12, 0x15151f, { outline: 0 });
     lamp(8, -19.4, 1, 0); lamp(31.4, 3.6, -1, 0);
 
     // warehouse shell
@@ -362,11 +362,12 @@
     B('metal', 5.4, -9, 6, -4, 4.2, 8.4, WH, { outline: 0 });
     D('flat', 5.7, 2.1, -9.1, 0.8, 4.2, 0.3, RUST, { outline: 0.04 }); D('flat', 5.7, 2.1, -3.9, 0.8, 4.2, 0.3, RUST, { outline: 0.04 }); D('flat', 5.7, 4.3, -6.5, 0.8, 0.3, 5.5, RUST, { outline: 0.04 });
     B('flat', -32.06, 5.94, 6.06, 6.06, 0, 1.1, RUST, { outline: 0, col: false });
-    sign('9', 6.08, 6, -6.5, Math.PI / 2, 2, 2, '#ffe14a', '#0b0d24');
+    sign('COLD STORE', 6.08, 6, -6.5, Math.PI / 2, 5.4, 1.2, '#e8e2d0', '#101216');
     door('shutter', new THREE.BoxGeometry(0.2, 4.2, 5), G.toon({ map: G.tex.metal, color: 0xc9a063 }), 5.7, 2.1, -6.5, solid(5.4, -9, 6, -4, 0, 4.2), new THREE.Vector3(0, 4.0, 0));
     B('concrete', -31.4, -19.4, 5.4, 5.4, 0, 0.03, 0x7c82a2, { outline: 0, col: false });
     // roof with skylights and the stair hatch
-    slabWithHoles('roof', -32, -20, 6, 6, 8, 8.4, 0x5a6088, [[-20, -19.4, -12.5, -16.8]], [[-8, -6.5, -3, -1.5], [-18, -9, -13, -4], [-3, -16, 2, -12], [-28, -3, -24, 2]]);
+    slabWithHoles('roof', -32, -20, 6, 6, 8, 8.4, 0x5a6088, [[-20, -19.4, -12.5, -16.8], [-28, -3, -24, 2]], [[-8, -6.5, -3, -1.5], [-18, -9, -13, -4], [-3, -16, 2, -12]]);
+    skylight(-28, -3, -24, 2, 8.4);
     parapet(-32, -20, 6, 6, 8.4, [{ side: 'n', a: -27.2, b: -24.8 }, { side: 'n', a: -20.2, b: -12.3 }]);
     // stairwell: partition wall, bulkhead on the roof, roof door
     B('metal', -22, -17, -12.5, -16.8, 4, 8.4, WH, { vis: false, s: { cam: false } });
@@ -398,11 +399,13 @@
     [[-11, -7.5], [-1, -7.5], [-11, 3], [-1, -17]].forEach(p => B('concrete', p[0] - 0.3, p[1] - 0.3, p[0] + 0.3, p[1] + 0.3, 0, 8, 0x7c82a2, { outline: 0.04 }));
     crateStatic(3.6, -17.6, 1.6); crateStatic(3.9, -15.9, 1.2); crateStatic(3.7, -17.5, 1, 1.6, 0xd9a05f); crateStatic(-20.6, 0.6, 1.4); crateStatic(-25, -2, 1.3); crateStatic(-27.5, -14, 1.5);
     crate(-4.6, 4.4, 1, 0, 'hp'); crate(-5.7, 4.5, 1); crate(-18.6, -17.8, 1, 0, 'meter'); crate(2.6, 3.4, 1, 0, 'hp'); crate(-29.6, -18, 1, 0, 'hp');
+    // the breaker for the hall lamps, on the wall by the shutter
+    D('metal', 5.22, 1.5, -11.6, 0.3, 1.2, 0.9, 0xb89238, { outline: 0.05 }); D('flat', 5.04, 1.5, -11.6, 0.06, 0.5, 0.12, 0x15151f, { outline: 0 });
     // hanging lamps (real lights: the hall is all shadow otherwise)
     [[-4.5, -9.5], [-15.5, -1], [-26, -8]].forEach((p, i) => {
       cyl('flat', p[0], 7.2, p[1], 0.02, 0.02, 1.8, 0x15151f, { outline: 0 }); cyl('flat', p[0], 6.2, p[1], 0.2, 0.7, 0.4, 0x23232e, { seg: 10, outline: 0.04 });
       D('glow', p[0], 5.98, p[1], 0.5, 0.06, 0.5, 0xffe9a0, { outline: 0 });
-      const l = new THREE.PointLight(0xffd9a0, i === 2 ? 22 : 60, 20, 1.6); l.position.set(p[0], i === 2 ? 6.6 : 5.6, p[1]); G.scene.add(l);
+      const l = new THREE.PointLight(0xffd9a0, i === 2 ? 22 : 60, 20, 1.6); l.position.set(p[0], i === 2 ? 6.6 : 5.6, p[1]); G.scene.add(l); l.userData.base = l.intensity; W.hallLights.push(l);
     });
 
     // ----- back alley and the cut between the north blocks -----
@@ -441,7 +444,7 @@
     B('wood', -18, 19, -3.9, 32, 0, 0.03, 0x7a5434, { outline: 0, col: false }); B('wood', -25, 26, -18.4, 32, 0, 0.03, 0x5c3c22, { outline: 0, col: false });
     B('flat', -18, 19, -3.9, 32, 3.28, 3.4, 0x2a1a10, { outline: 0, col: false }); B('flat', -25, 26, -18.4, 32, 3.28, 3.4, 0x2a1a10, { outline: 0, col: false });
     for (let x = -16; x < -4; x += 3) D('wood', x, 3.18, 25.5, 0.25, 0.2, 13, DARK, { outline: 0.02 });
-    [[-18, 19.05, -3.9, 19.25], [-18, 31.75, -3.9, 31.95], [-17.95, 19, -17.75, 32], [-4.15, 19, -3.95, 32]].forEach(r => B('wood', r[0], r[1], r[2], r[3], 0, 1.05, OAK, { outline: 0, col: false }));
+    [[-18, 19.05, -6.7, 19.25], [-5.3, 19.05, -3.9, 19.25], [-18, 31.75, -3.9, 31.95], [-17.95, 19, -17.75, 32], [-4.15, 19, -3.95, 32]].forEach(r => B('wood', r[0], r[1], r[2], r[3], 0, 1.05, OAK, { outline: 0, col: false }));
     // the bar: counter, back bar, bottles, a mirror
     B('wood', -15.5, 29.5, -7.4, 30.3, 0, 1.08, OAK, { outline: 0.04 }); D('wood', -11.45, 1.13, 29.9, 8.4, 0.1, 1.0, DARK, { outline: 0.03 });
     D('flat', -11.45, 0.18, 29.42, 8.1, 0.06, 0.06, 0xc9a063, { outline: 0 });
@@ -503,16 +506,22 @@
       B('wood', 22.2, -28.6, 23.2, -26.4, fy, fy + 0.78, 0x6e4a2c, { outline: 0.03 });
       D('flat', 22.6, fy + 0.98, -27.5, 0.5, 0.38, 0.9, 0x3a2414, { outline: 0.02 }); D('glow', 22.87, fy + 1.0, -27.5, 0.02, 0.16, 0.55, 0xffb52e, { outline: 0 });
       cyl('flat', 22.6, fy + 1.55, -27.85, 0.01, 0.01, 0.8, 0x15151f, { outline: 0 });
-      // her own case board on the north wall: forty names, string, crosses
+      // her own case board on the north wall: sixty names, string, crosses
       D('flat', 27, fy + 1.7, -39.95, 6.2, 2.2, 0.06, 0x8a6a48, { outline: 0.03 });
       const nr = SC.seeded(83);
-      for (let i = 0; i < 40; i++) { const x = 24.3 + (i % 10) * 0.56, y = fy + 0.85 + Math.floor(i / 10) * 0.48;
-        D('flat', x, y, -39.9, 0.42, 0.3, 0.02, nr() < 0.5 ? 0xece6d6 : 0xd9cfa8, { outline: 0 }); if (nr() < 0.55) D('flat', x, y, -39.88, 0.36, 0.04, 0.01, 0xc22a2a, { rz: 0.6, outline: 0 }); }
+      for (let i = 0; i < 60; i++) { const x = 24.25 + (i % 12) * 0.5, y = fy + 0.78 + Math.floor(i / 12) * 0.42;
+        D('flat', x, y, -39.9, 0.38, 0.27, 0.02, nr() < 0.5 ? 0xece6d6 : 0xd9cfa8, { outline: 0 }); if (nr() < 0.55) D('flat', x, y, -39.88, 0.33, 0.04, 0.01, 0xc22a2a, { rz: 0.6, outline: 0 }); }
       for (let i = 0; i < 6; i++) D('flat', 27 + (nr() - 0.5) * 4, fy + 1.7 + (nr() - 0.5) * 1.2, -39.86, 1.5 + nr(), 0.03, 0.01, 0xc22a2a, { rz: (nr() - 0.5) * 2, outline: 0 });
       // the way in: a window on the south side, and a ladder up to it from the yard
       D('flat', 28, fy + 2.6, -22.05, 1.5, 0.12, 0.12, 0x15151f, { outline: 0.02 });
     }
     ladder('loft', 28, -22, 0, 1, 0, MER.fy, 28, -23.7);
+    // the way up from her room: a ladder on the west wall to a hatch in the roof
+    ladder('mer', 22, -31, 1, 0, MER.fy, 11, 20.8, -31);
+    D('flat', 22.5, 10.68, -31, 1.0, 0.04, 1.3, 0x07070d, { outline: 0 });
+    solid(22.0, -31.7, 23.1, -30.3, 11, 12, { cam: false });
+    [[22.05, -31.65, 23.05, -31.55], [22.05, -30.45, 23.05, -30.35], [22.95, -31.65, 23.05, -30.35]].forEach(r => B('metal', r[0], r[1], r[2], r[3], 11, 11.9, 0x3a3f4c, { outline: 0.03, col: false }));
+    D('metal', 23.2, 11.75, -31, 0.08, 1.2, 1.3, 0x3a3f4c, { rz: -0.5, outline: 0.03 });
 
     // ----- v0.7: the Cut, behind the warehouse -----
     barrelFire(-4.2, -36.6);
@@ -535,6 +544,11 @@
     shop(8, 16, 0xffd76a, 0xc22a2a); shop(20, 30, 0xb9e0ff, 0x3f6b55); shop(34, 42, 0xd8ffd0, 0x2f6b8a);
     for (let x = 20.5; x < 29.6; x += 0.4) D('flat', x, 1.6, 17.86, 0.04, 1.6, 0.04, 0x23232e, { outline: 0 });
     D('glow', 38, 3.6, 17.9, 0.3, 0.9, 0.05, 0x2fd06a, { outline: 0 }); D('glow', 38, 3.6, 17.9, 0.9, 0.3, 0.05, 0x2fd06a, { outline: 0 });
+    // the Lethe's front door on Ferry Street
+    D('flat', -6.75, 1.25, 17.92, 0.14, 2.5, 0.16, 0x15151f, { outline: 0.02 }); D('flat', -5.25, 1.25, 17.92, 0.14, 2.5, 0.16, 0x15151f, { outline: 0.02 }); D('flat', -6, 2.55, 17.92, 1.64, 0.14, 0.16, 0x15151f, { outline: 0.02 });
+    D('wood', -6.62, 1.2, 18.5, 0.08, 2.4, 0.95, 0x3a2414, { ry: 0.25, outline: 0.03 });                                // the door, standing open
+    D('flat', -6, 2.95, 17.4, 2.2, 0.08, 1.1, 0x2a1a10, { rx: -0.3, outline: 0.03 });
+    sign('THE LETHE', -9.2, 3.95, 17.9, Math.PI, 3.6, 0.9, '#19d3c5', '#0b0d12');
     // Ruth's shop, boarded up
     D('flat', -30, 1.6, 17.95, 6, 1.6, 0.04, 0x1a2040, { outline: 0 });
     for (let i = 0; i < 5; i++) D('wood', -30 + (i - 2) * 1.15, 1.6 + (i % 2 ? 0.2 : -0.15), 17.88, 1.3, 0.22, 0.06, 0xb98a55, { rz: (i % 2 ? 0.5 : -0.45), outline: 0.02 });
@@ -553,7 +567,7 @@
       D('flat', (x0 + x1) / 2, 0.5, (z0 + z1) / 2, 0.05, 0.05, L, 0x8d94ac, { ry, outline: 0.01 });
       const n = Math.max(1, Math.round(L / 1.6)); for (let i = 0; i <= n; i++) { const t = i / n; D('flat', x0 + (x1 - x0) * t, 0.5, z0 + (z1 - z0) * t, 0.09, 1.0, 0.09, 0x23232e, { outline: 0.015 }); }
     };
-    fence(46, 4, 52, 4); fence(46, 18, 52, 18); fence(52, 4, 52, 10.5); fence(52, 13.5, 52, 18);
+    fence(50, 4, 52, 4); fence(46, 18, 52, 18); fence(52, 4, 52, 10.5); fence(52, 13.5, 52, 18);
     fence(52, 10.5, 61, 10.5); fence(52, 13.5, 61, 13.5); fence(61, 7, 61, 10.5); fence(61, 13.5, 61, 17);
     fence(61, 7, 65, 7); fence(61, 17, 65, 17); fence(65, 7, 65, 17);
     [[48, 4.3], [51.7, 6], [51.7, 16.5], [55, 10.8], [58, 13.2], [64.7, 9]].forEach(p => cyl('flat', p[0], 0.3, p[1], 0.18, 0.22, 0.6, 0x23232e, { outline: 0.02 }));
@@ -563,13 +577,28 @@
     sign('FERRY \u00b7 NO SERVICE', 48.4, 3.25, 14.5, Math.PI, 3.2, 0.7, '#ece6d6', '#3f6b55');
     B('wood', 48.4, 4.4, 51.6, 7.4, 0, 2.5, 0x8a6a48, { outline: 0.05 }); B('roof', 48.2, 4.2, 51.8, 7.6, 2.5, 2.7, 0x3a3f5c, { outline: 0.04 });
     sign('BAIT', 50, 3.1, 7.62, 0, 2, 0.6, '#ffe14a', '#8a1f24');
-    [[46.5, 4.5, 0], [47.3, 4.5, 0], [46.5, 4.5, 0.7]].forEach(p => crateStatic(p[0], p[1], 0.7, p[2], 0x3a3f5c)); // stacked in the corner, the top one on the bottom one
-    [[47.2, 4.8], [50.8, 4.8], [47.2, 8.2], [50.8, 8.2]].forEach(p => {});
+    // the quay: planks along the river from the landing up to Salt Lane
+    B('wood', 46, -11, 50, 4, -1.1, 0, PLANK, { outline: 0.05, col: false });
+    fence(50, 4, 50, -11); fence(46, -11, 50, -11);
+    for (let z = -10; z < 4; z += 3.5) cyl('flat', 50, -0.9, z, 0.16, 0.18, 1.8, PILE, { outline: 0.02 });
+    [[49.6, 1.2], [49.6, -5.4]].forEach(p => cyl('flat', p[0], 0.3, p[1], 0.18, 0.22, 0.6, 0x23232e, { outline: 0.02 }));
+    [[49.3, -9.9, 0], [48.5, -10.1, 0], [49.2, -10, 0.7]].forEach(p => crateStatic(p[0], p[1], 0.7, p[2], 0x3a3f5c));
+    D('wood', 49.2, 0.18, -2.2, 0.9, 0.36, 2.6, 0x3a2414, { ry: 0.12, outline: 0.03 });                      // an upturned skiff
+    sign('SALT LANE', 46.08, 3.5, -3.3, Math.PI / 2, 3.4, 0.8, '#e8e2d0', '#101216');
+    lamp(49.7, -3.4, -1, 0);
+    // Salt Lane itself: a slot between two sheds, one lamp, somebody's rubbish
+    dumpster(37.2, -10.1, false, 0x39414a); crateStatic(44.4, -10.3, 0.9); crateStatic(44.5, -10.2, 0.6, 0.9, 0x6e4a2c);
+    D('flat', 40.6, 0.012, -8.3, 2.6, 0.02, 1.6, 0x1c2230, { outline: 0, ry: 0.3 });
+    cyl('flat', 34.2, 2.6, -6.12, 0.1, 0.1, 5.2, 0x23232e, { outline: 0.02 }); cyl('flat', 43.6, 2.2, -10.88, 0.09, 0.09, 4.4, 0x23232e, { outline: 0.02 });
+    D('flat', 39.5, 3.3, -6.1, 0.9, 0.12, 0.3, 0x23232e, { outline: 0.02 }); D('glow', 39.5, 3.18, -6.25, 0.5, 0.1, 0.3, 0xffe9a0, { outline: 0 });
+    W.laneLamp = [39.5, 3.1, -6.6];
+    // where the satchel was dumped
+    D('flat', 41.6, 0.14, -6.7, 0.55, 0.16, 0.4, 0x7a5a2c, { ry: 0.4, outline: 0.03 }); D('flat', 41.1, 0.06, -6.9, 0.32, 0.03, 0.22, 0xf4f1e6, { ry: -0.3, outline: 0.015 });
     const cx0 = 49.5, cz0 = 11.8;
-    [[-0.9, -0.9], [0.9, -0.9], [-0.9, 0.9], [0.9, 0.9]].forEach(o => D('metal', cx0 + o[0], 4, cz0 + o[1], 0.22, 8, 0.22, 0xffb52e, { outline: 0.03 }));
+    [[-0.9, -0.9], [0.9, -0.9], [-0.9, 0.9], [0.9, 0.9]].forEach(o => D('metal', cx0 + o[0], 4, cz0 + o[1], 0.22, 8, 0.22, 0x59605c, { outline: 0.03 }));
     solid(cx0 - 1.1, cz0 - 1.1, cx0 + 1.1, cz0 + 1.1, 0, 8.4, { cam: false });
-    D('metal', cx0, 8.2, cz0, 2.2, 0.5, 2.2, 0xffb52e, { outline: 0.04 }); D('flat', cx0 + 0.3, 8.9, cz0, 1.4, 0.9, 1.2, 0x23232e, { outline: 0.04 });
-    D('metal', cx0 + 5.5, 9.1, cz0, 12, 0.35, 0.5, 0xffb52e, { rz: 0.12, outline: 0.04 });
+    D('metal', cx0, 8.2, cz0, 2.2, 0.5, 2.2, 0x59605c, { outline: 0.04 }); D('flat', cx0 + 0.3, 8.9, cz0, 1.4, 0.9, 1.2, 0x23232e, { outline: 0.04 });
+    D('metal', cx0 + 5.5, 9.1, cz0, 12, 0.35, 0.5, 0x59605c, { rz: 0.12, outline: 0.04 });
     cyl('flat', cx0 + 10.5, 6.7, cz0, 0.02, 0.02, 4.6, 0x15151f, { outline: 0 }); D('flat', cx0 + 10.5, 4.4, cz0, 0.4, 0.5, 0.25, 0x23232e, { outline: 0.03 });
     // benches facing the river
     [[51, 8.7], [51, 15.3]].forEach(p => { D('wood', p[0], 0.45, p[1], 0.5, 0.08, 1.8, PLANK, { outline: 0.02 }); D('wood', p[0] - 0.22, 0.8, p[1], 0.08, 0.5, 1.8, PLANK, { outline: 0.02 });
@@ -589,8 +618,9 @@
     ladder('alleyW', -3.5, 37.8, 1, 0, 0, 11, -5.3, 37.8);
     ladder('alleyE', 3.5, 20.8, -1, 0, 0, 9, 5.3, 20.8);
     ladder('yard', 25.2, -0.35, 0, 1, 0, 5.2, 25.2, -1.7);
+    ladder('streetE', 6.6, 18, 0, -1, 0, 9, 6.6, 19.6);
     parapet(-46, 18, -3.5, 50, 11, [{ side: 'e', a: 37.0, b: 38.6 }, { side: 'e', a: 43.2, b: 44.8 }], 0x5c3c4e);
-    parapet(3.5, 18, 46, 50, 9, [{ side: 'w', a: 20.0, b: 21.6 }, { side: 'w', a: 43.2, b: 44.8 }], 0x2f3f62);
+    parapet(3.5, 18, 46, 50, 9, [{ side: 'w', a: 20.0, b: 21.6 }, { side: 'w', a: 43.2, b: 44.8 }, { side: 'n', a: 5.9, b: 7.3 }], 0x2f3f62);
     ramp('wood', -4.3, 43.3, 4.3, 44.7, 8.5, 11, 9, 'x', 0xb98a55); rails(-4.3, 43.3, 4.3, 44.7, 11, 9, 'x');
     [[-3.3, 43.25], [-3.3, 44.75], [3.3, 43.25], [3.3, 44.75]].forEach(p => D('flat', p[0], 6.5, p[1], 0.12, 13, 0.12, 0x23232e, { outline: 0.02 }));
     // west roof: laundry, a stair hut, a water tower
@@ -611,17 +641,62 @@
     D('flat', -3.38, 1.25, 24.7, 0.08, 2.4, 1.2, 0x3a2414, { outline: 0.03 }); D('flat', -3.3, 1.2, 24.25, 0.08, 0.08, 0.12, 0xc9a063, { outline: 0 });
     D('flat', -3.48, 2.55, 26.0, 0.12, 0.1, 1.4, 0x15151f, { outline: 0.02 });
     D('glow', -3.38, 2.62, 26.0, 0.05, 0.12, 1.4, 0xffd76a, { outline: 0 }); D('flat', -3.2, 2.85, 26.0, 0.5, 0.06, 1.7, 0x23232e, { outline: 0.02 });
-    // where the satchel was dumped, at the foot of the office stairs
-    D('flat', -20.4, 1.48, 0.5, 0.55, 0.16, 0.4, 0x7a5a2c, { ry: 0.4, outline: 0.03 }); D('flat', -20.85, 1.43, 0.75, 0.32, 0.03, 0.22, 0xf4f1e6, { ry: -0.3, outline: 0.015 });
     // back of the warehouse office: a gap in the stacks where something was hidden
     crateStatic(-31.2, 4.9, 0.7, 4, 0xd9a05f);
 
     W.statics = batch.build(G.scene); batch = null;
+    buildVan();
+    // neon, windows, fires: the eight nearest of these light whatever stands near them
+    const L = G.addLamp;
+    L(-2.4, 4.4, 23.5, 0x19d3c5, 0.9, 8); L(2.4, 5.0, 29, 0xff5a1f, 0.8, 8); L(0, 4.0, 44.6, 0xffc23a, 0.5, 7);                      // LETHE, ROOMS, NO WAY OUT
+    L(-2.6, 2.5, 26, 0xffe6c0, 0.6, 5.5);                                                                                           // the side door
+    L(-9.2, 3.6, 16.8, 0x19d3c5, 0.7, 8); L(-6, 2.4, 17.0, 0xffe2c0, 0.6, 5.5); L(-12.8, 1.8, 17.0, 0xffe2c0, 0.55, 6);              // THE LETHE on Ferry Street, its door, its windows
+    L(12, 1.8, 16.6, 0xffe6c0, 0.8, 7); L(25, 1.8, 16.6, 0xb9e0ff, 0.8, 7); L(38, 1.9, 16.6, 0x8fe8a0, 0.8, 7);                    // the shops
+    L(-14, 2.2, 27.4, 0xffe6c8, 1.0, 7.5); L(-9.5, 2.2, 27.4, 0xffe6c8, 1.0, 7.5); L(-6, 2.2, 27.4, 0xffe6c8, 1.0, 7.5); L(-11, 2.6, 22.5, 0xffc98a, 0.9, 8); L(-20, 2.4, 29.5, 0xffd9a0, 0.6, 6); L(-14, 1.2, 20.9, 0xffd76a, 0.6, 4.5); L(-16.6, 1.3, 22.5, 0xffb52e, 0.7, 4.5); L(-21.7, 2.5, 29, 0xffe9a0, 0.6, 5); // inside the Lethe
+    L(48.4, 1.7, 14.0, 0xffe6c0, 0.6, 5.5); L(57.8, 1.6, 15.2, 0xffe6c0, 0.45, 5);                                                    // the ticket booth, the tug
+    L(W.laneLamp[0], W.laneLamp[1], W.laneLamp[2], 0xffe2b0, 1.3, 10);                                                              // Salt Lane's one lamp
+    L(11, 3.9, 6.9, 0xe8e2d0, 0.5, 7);                                                                                              // GANTRY WHARF
+    L(35.5, 1.2, 9.2, 0xff8a2a, 1.2, 7, 0.5); L(-36, 1.2, 15, 0xff8a2a, 1.2, 7, 0.5); L(-4.2, 1.2, -36.6, 0xff8a2a, 1.2, 7, 0.5);  // barrel fires
+    L(15, 15.2, -44.6, 0xff3b30, 0.55, 20); L(-18, 12.4, -43.8, 0xffc23a, 0.8, 14);                                                  // MERIDIAN, EVERYBODY PAYS
+    L(22.9, 8.6, -27.5, 0xffb52e, 0.7, 5); L(30.6, 9.2, -33, 0x9fb8d8, 0.6, 6);                                                     // her radio, her window
+    L(-30, 5.5, -8.3, 0xffe9a0, 1.1, 6.5);                                                                                          // the desk lamp
+    W.van.lamps = [L(4.3, 0.9, 17.6, 0xfff0c0, 1.2, 7), L(-4.3, 0.9, 17.6, 0xff2a20, 1.1, 6), L(0, 2.0, 19.6, 0xff2a20, 0.35, 6)]; W.van.lamps.forEach(l => { l.on = false; });
     buildRiver();
     buildPuddles();
     barrel(6.2, 9.4); barrel(-22, 15.8, 0.15); barrel(17, -12.5); barrel(24.6, -6.2); barrel(10.8, -4.4);
-    barrel(-6, -12.2); barrel(-17, -1.6); barrel(-20, -30, 9); barrel(6.5, -26, 11); barrel(26, -40.6, 11); barrel(16.5, -27, 11);
+    barrel(-6, -12.2); barrel(-19.6, -6.4); barrel(-20, -30, 9); barrel(6.5, -26, 11); barrel(26, -40.6, 11); barrel(16.5, -27, 11);
   };
+
+  /* ---------- the Long Night van, backed across the mouth of the alley: how they meant to carry him out ---------- */
+  function buildVan() {
+    const g = new THREE.Group(), body = G.toon({ color: 0x2c3038 }), dark = G.toon({ color: 0x14161b }), part = (geo, mat, x, y, z, t) => { const m = G.inked(geo, mat, t === undefined ? 0.04 : t); m.position.set(x, y, z); g.add(m); return m; };
+    part(new THREE.BoxGeometry(4.5, 2.5, 2.2), body, -1.05, 1.75, 0); part(new THREE.BoxGeometry(1.9, 1.7, 2.1), body, 2.3, 1.35, 0); part(new THREE.BoxGeometry(6.6, 0.3, 2.0), dark, 0, 0.5, 0);
+    part(new THREE.BoxGeometry(0.9, 0.7, 1.9), new THREE.MeshBasicMaterial({ color: 0x0c1016 }), 2.75, 1.75, 0, 0);
+    [[-2.2, 1.02], [-2.2, -1.02], [2.2, 1.02], [2.2, -1.02]].forEach(p => { const w = part(new THREE.CylinderGeometry(0.42, 0.42, 0.28, 12), dark, p[0], 0.42, p[1], 0.03); w.rotation.x = Math.PI / 2; });
+    const name = G.canvasTex(512, 128, (c, w, h) => { c.fillStyle = '#d8d4c6'; c.font = '700 44px Georgia, serif'; c.textAlign = 'center'; c.fillText('LONG NIGHT HOLDINGS', w / 2, 62); c.font = '400 24px Georgia, serif'; c.fillText('CANAL STREET', w / 2, 100); });
+    [1.11, -1.11].forEach(z => { const p = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 0.9), new THREE.MeshBasicMaterial({ map: name, transparent: true })); p.position.set(-1.05, 2.1, z); p.rotation.y = z > 0 ? 0 : Math.PI; g.add(p); });
+    [[3.27, 0.7, 0xfff0c0], [3.27, -0.7, 0xfff0c0], [-3.32, 0.8, 0xff2a20], [-3.32, -0.8, 0xff2a20]].forEach(p => { const m = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.2, 0.34), new THREE.MeshBasicMaterial({ color: p[2], fog: false })); m.position.set(p[0], 0.95, p[1]); g.add(m); });
+    g.position.set(0, 0, 17.6); G.scene.add(g);
+    W.van = { g, sol: solid(-3.5, 16.5, 3.5, 18.7, 0, 3.1) };
+    W.setVan(false);
+  }
+  W.setVan = function (on) { if (!W.van || W.van.on === on) return; W.van.on = on; W.van.g.visible = on; W.van.sol.on = on; if (W.van.lamps) W.van.lamps.forEach(l => { l.on = on; }); };
+
+  /* ---------- the office skylight: one pane that can be put through ---------- */
+  function skylight(x0, z0, x1, z1, y) {
+    const g = new THREE.Group(), cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, ink = new THREE.MeshBasicMaterial({ color: 0x15151f });
+    const pane = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, 0.1, z1 - z0), new THREE.MeshBasicMaterial({ color: 0x9fd7ff, transparent: true, opacity: 0.28, depthWrite: false })); pane.position.set(cx, y - 0.06, cz); pane.renderOrder = 5; g.add(pane);
+    const bar = (w, d, x, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.44, d), ink); m.position.set(x, y - 0.18, z); G.scene.add(m); return m; };
+    bar(x1 - x0, 0.15, cx, z0 + 0.075); bar(x1 - x0, 0.15, cx, z1 - 0.075); bar(0.15, z1 - z0, x0 + 0.075, cz); bar(0.15, z1 - z0, x1 - 0.075, cz);
+    const mid = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.44, z1 - z0), ink); mid.position.set(cx, y - 0.18, cz); g.add(mid);
+    G.scene.add(g);
+    W.sky = { g, sol: solid(x0, z0, x1, z1, y - 0.4, y), x: cx, y, z: cz, broken: false };
+  }
+  W.breakSkylight = function (quiet) {
+    const s = W.sky; if (!s || s.broken) return; s.broken = true; s.g.visible = false; s.sol.on = false;
+    if (!quiet) { const p = new THREE.Vector3(s.x, s.y, s.z); for (let i = 0; i < 5; i++) G.fx.puff(p.clone().add(new THREE.Vector3(SC.rand(-1.4, 1.4), -0.4 - i * 0.7, SC.rand(-1.6, 1.6))), 2, 0.5, 0xcfe6ff); SC.audio && SC.audio.sfx('glass'); }
+  };
+  W.hallDark = function (on) { W.hallLights.forEach(l => { l.intensity = l.userData.base * (on ? 0.07 : 1); }); W.dark = !!on; };
 
   /* ---------- standing water: it has been raining since before he died ---------- */
   function buildPuddles() {
@@ -756,6 +831,7 @@
   /* put the level back as it was at the start: doors shut, crates whole, nothing lying around */
   W.reset = function () {
     for (const k in W.doors) { const d = W.doors[k]; d.k = d.to = 0; d.sol.on = true; d.m.position.copy(d.from); }
+    if (W.sky) { W.sky.broken = false; W.sky.g.visible = true; W.sky.sol.on = true; } W.hallDark(false);
     for (const c of W.crates) { if (!c.alive) { c.alive = true; c.sol.on = true; G.scene.add(c.m); } c.hp = 2; }
     while (W.pickups.length) G.scene.remove(W.pickups.pop().o);
     for (const b of W.barrels) { if (!b.alive) { b.alive = true; b.sol.on = true; G.scene.add(b.m); } b.fuse = 0; b.m.material.emissive.setScalar(0); }

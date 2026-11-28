@@ -3,7 +3,7 @@ module.exports = async (page, shot) => {
   const ev = (f, a) => page.evaluate(f, a);
   const out = {};
   await ev(() => { SC.manual = true; window.ST = s => { const n = Math.round(s * 60); for (let i = 0; i < n; i++) SC.tick(1 / 60); };
-    window.LOAD = (flags, at, yaw) => { localStorage.setItem('second-chance-save-v1', JSON.stringify({ v: 1, cp: 'alley', flags: Object.assign({ intro: 1, path: 'tether', ch_1: 1, call_wake: 1, tip_scrip: 1 }, flags), path: 'tether', rank: 1, echoes: 1, time: 0, scrip: 30, up: {} }));
+    window.LOAD = (flags, at, yaw) => { localStorage.setItem('second-chance-save-v2', JSON.stringify({ v: 1, cp: 'alley', flags: Object.assign({ intro: 1, path: 'tether', ch_1: 1, call_wake: 1, tip_scrip: 1 }, flags), path: 'tether', rank: 1, echoes: 1, time: 0, scrip: 30, up: {} }));
       if (SC.ui.menuOpen) SC.ui.closeMenu(); SC.story.load(); SC.player.place(at[0], at[1], at[2], yaw); SC.cam.snapBehind(yaw); ST(0.5); };
     window.TAPS = () => { let n = 0; while ((SC.ui.blocking() || !SC.player.control) && n++ < 400) { if (SC.ui.dlg && SC.ui.dlg.choosing) SC.ui.pick(window.PICK || 0); else SC.ui.tap(); ST(0.12); } }; });
   // the chase, lost: nobody touches him

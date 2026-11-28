@@ -1,7 +1,7 @@
 // Rig check: every pose on every character, no bad numbers; then a turnaround of the new skeleton.
 module.exports = async (page, shot) => {
   const ev = f => page.evaluate(f);
-  await ev(() => { localStorage.setItem('second-chance-save-v1', JSON.stringify({ v: 1, cp: 'alley', flags: { intro: 1, path: 'ember', e_alley: 1 }, path: 'ember', rank: 1, echoes: 0, time: 0 })); SC.ui.closeMenu(); SC.story.load(); });
+  await ev(() => { localStorage.setItem('second-chance-save-v2', JSON.stringify({ v: 1, cp: 'alley', flags: { intro: 1, path: 'ember', e_alley: 1 }, path: 'ember', rank: 1, echoes: 0, time: 0 })); SC.ui.closeMenu(); SC.story.load(); });
   await page.waitForTimeout(1200);
   const rep = await ev(() => {
     const P = SC.pose, out = { joints: SC.JOINTS.length, bones: SC.player.model.mesh.skeleton.bones.length, bad: [], poses: 0, kinds: 0 };

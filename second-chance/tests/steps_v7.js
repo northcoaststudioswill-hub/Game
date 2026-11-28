@@ -34,7 +34,7 @@ module.exports = async (page, shot) => {
   // the pointers on the page
   out.callouts = await ev(() => { ST(0.5); return Object.keys(SC.flags).filter(k => k.startsWith('cl_')); });
   // Josie's room
-  out.room = await ev(() => { localStorage.setItem('second-chance-save-v1', JSON.stringify({ v: 1, cp: 'yard', flags: { intro: 1, co_intro: 1, co_fight: 1, path: 'shade', ch_1: 1, ch_2: 1, call_wake: 1, e_alley: 1, e_street: 1, key: 1, gate: 1, e_yard: 1, seen_red: 1, tip_scrip: 1, cl_power: 1, cl_obj: 1, cl_pause: 1 }, path: 'shade', rank: 1, echoes: 3, time: 300, scrip: 20, up: {} }));
+  out.room = await ev(() => { localStorage.setItem('second-chance-save-v2', JSON.stringify({ v: 1, cp: 'yard', flags: { intro: 1, co_intro: 1, co_fight: 1, path: 'shade', ch_1: 1, ch_2: 1, call_wake: 1, e_alley: 1, e_street: 1, key: 1, gate: 1, e_yard: 1, seen_red: 1, tip_scrip: 1, cl_power: 1, cl_obj: 1, cl_pause: 1 }, path: 'shade', rank: 1, echoes: 3, time: 300, scrip: 20, up: {} }));
     SC.ui.closeMenu(); SC.story.load(); SC.player.place(28, 0, -19, Math.PI); SC.cam.snapBehind(Math.PI); ST(0.3);
     WALK(28, -21.2); SC.input.press('interact'); ST(3.5); const up = SC.player.pos.y.toFixed(2);
     WALK(27, -36); WALK(27, -38.5); SC.input.press('interact'); ST(0.1); TAPS(); const wall = !!SC.flags.clue_hideout;

@@ -6,7 +6,7 @@ module.exports = async (page, shot) => {
   await ev(() => {
     SC.manual = true; const DT = 1 / 60; window.ST = s => { const n = Math.round(s / DT); for (let i = 0; i < n; i++) SC.tick(DT); };
     window.SETUP = (path, kinds, up, at) => {
-      localStorage.setItem('second-chance-save-v1', JSON.stringify({ v: 1, cp: 'yard', flags: { intro: 1, path, e_alley: 1, e_street: 1, key: 1, gate: 1, e_yard: 1 }, path, rank: 1, echoes: 0, time: 0, scrip: 0, up: up || {} }));
+      localStorage.setItem('second-chance-save-v2', JSON.stringify({ v: 1, cp: 'yard', flags: { intro: 1, path, e_alley: 1, e_street: 1, key: 1, gate: 1, e_yard: 1 }, path, rank: 1, echoes: 0, time: 0, scrip: 0, up: up || {} }));
       if (SC.ui.menuOpen) SC.ui.closeMenu(); SC.story.load(); SC.player.meter = 100; const a = at || [18, -4]; SC.player.place(a[0], 0, a[1], Math.PI); SC.cam.snapBehind();
       (kinds || []).forEach((k, i, arr) => { const e = SC.spawnEnemy(k[0], k[1], 0, k[2], null); e.cool = 99; });
       ST(1.2);

@@ -1,5 +1,66 @@
 # Second Chance: changelog
 
+## v0.10.0 (Nov 28 2026): a different night, and a noir picture
+
+Sootborn's High Docks level was built on the first build of this slice, and until now the two shared a spine:
+the same alley, street, gate, yard, breaker, warehouse, office key, roof door, plank and rooftop boss, at the same
+coordinates. This version takes Second Chance somewhere else.
+
+**The mission runs the other way**
+- The Hollows' van is backed across the mouth of Halloran Alley when Dez wakes: that was how they meant to carry
+  him out. The way off the alley is Otis's side door, through the Lethe, and out of a new front door on Ferry Street.
+- There is no street brawl. A lookout by the landing sees him come out and runs for a ladder to the roofs to show
+  a lamp. Catch him and the landing is caught asleep (one wave). Lose him and they are ready (two).
+- The ferry landing is on the main line now: the pier fight, and a strongbox whose manifest says the freight goes
+  in from the river side.
+- New ground: the quay north from the landing, and Salt Lane, a slot cut through the east sheds into the wharf yard.
+  His satchel, and Josie's photograph, are dumped in the lane.
+- The wharf's street gate is chained on the inside. After the yard fight it can be unchained, as a short cut.
+- The cold store has no way in from the yard. The woman in the red coat is on the Meridian's parapet, over a ladder.
+  Up it is Josie's room, and a new hatch ladder from her room to the Meridian roof.
+- The roofs are crossed downward: a two-wave fight on the Meridian roof, the scaffold down to the pigeon roof,
+  the plank to the cold store roof. Through the glass, a staged look down at Voss counting envelopes under a lamp.
+- In through the office skylight. The ledger and the docket are read with him standing below.
+- Voss is fought on the cold store floor, among the racks. Halfway down he shoots out the lamps and whistles up
+  two more; a breaker by the shutter puts the light back and catches him flat-footed.
+- Gone: the yard key, the gate code, the breaker-and-shutter cutscene, the roof key, the two-wave street fight,
+  the warehouse clearance, the rooftop boss.
+- Crossings are in new places: the alley, the landing, Salt Lane, the cold store roof.
+- Mr. Tally will answer questions once the photograph is found (it used to need the ledger).
+
+**Names: the nines are gone**
+- Pier 9 Freight is Gantry Wharf. Warehouse 9 is the cold store. Ninth Street Couriers is Kestrel Couriers.
+- Mercy's quota is sixty, not forty (Sootborn has a forty of its own). Chapters two and three are NO SERVICE and
+  THE WINDOW.
+- "Roof key taken. The back stairs go up." was word for word in both games. It is not in this one any more.
+
+**The picture: noir, not comic**
+- No ink outlines, no halftone dots, no words jumping out of punches, no caption boxes.
+- Light does the drawing: a soft two-tone falloff under a cold moon, pools from street lamps, neon and lit windows
+  that light whoever stands near them (the eight nearest of about forty), and each lamp's glint on the wet ground.
+- The frame is graded like film: close to black and white, with the true reds and ambers kept (the scarf, a red
+  coat, a neon sign, a fire, a drum of lamp oil) and anything that is itself a light. Bright things bloom into the
+  rain. Grain and a vignette over all of it.
+- Thicker murk in the distance, finer and heavier rain, weathered walls with rain streaks instead of pen hatching,
+  blinds in the lit windows.
+- The screen furniture is black glass, thin rules and cold type. Narration and objectives are set in sentence
+  case; story pages are photographs with typed captions; menus are case-file paper.
+
+**The city beyond the map**
+- A low cloud ceiling lit from underneath, the moon behind it.
+- Three ranks of buildings fading into the haze, with runs of lit windows, tanks, masts and red lamps.
+- A suspension bridge over the river, searchlights working the cloud, and an elevated train that goes by to
+  the north-west.
+
+**Fixed along the way**
+- Nell's "you look stuck" nudge could arrive over an open menu and take the controller's cursor with it.
+- A boss waiting for his cue no longer counts as a fight (it kept the case board shut and the fight music on).
+
+**Tests**
+- The bot plays the new route start to finish. New: `HALL=n` (the fight with Voss, n times), `BOARD=1` (the case
+  board by controller), `tests/steps_look.js` (one frame from each part of the map). `WH=n` is gone with the fight
+  it tested. Saves from v0.9 are not carried over: the night is a different shape.
+
 ## v0.9.0 (Nov 28 2026): the opening, a controller in your hands, a camera that stays outside
 
 **The opening, rebuilt**

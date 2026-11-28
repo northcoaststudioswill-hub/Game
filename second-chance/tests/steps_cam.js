@@ -4,7 +4,7 @@
 module.exports = async (page, shot) => {
   const route = require('./route.json');
   const rep = await page.evaluate(route => {
-    localStorage.setItem('second-chance-save-v1', JSON.stringify({ v: 1, cp: 'alley', flags: { intro: 1, path: 'ember', e_alley: 1, e_street: 1, e_yard: 1, e_wh: 1, e_roof: 1, e_pier: 1, key: 1, gate: 1, breaker: 1, hatch: 1, ledger: 1, co_fight: 1, co_done: 1, tip_power: 1 }, path: 'ember', rank: 1, echoes: 0, time: 0 }));
+    localStorage.setItem('second-chance-save-v2', JSON.stringify({ v: 1, cp: 'alley', flags: { intro: 1, path: 'ember', e_alley: 1, e_street: 1, e_yard: 1, e_wh: 1, e_roof: 1, e_pier: 1, key: 1, gate: 1, breaker: 1, hatch: 1, ledger: 1, co_fight: 1, co_done: 1, tip_power: 1 }, path: 'ember', rank: 1, echoes: 0, time: 0 }));
     SC.settings.tips = false; SC.ui.closeMenu(); SC.story.load(); SC.manual = true; SC.debug.flags(['gate', 'hatch', 'breaker']);
     const pl = SC.player, cam = SC.cam, W = SC.world, L = W.solids, k = SC.gfx.camera.position, DT = 1 / 30;
     const pts = route.filter((p, i) => i % (+(window.CAMSTEP || 3)) === 0);

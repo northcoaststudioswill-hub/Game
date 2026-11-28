@@ -22,7 +22,17 @@
     return pics[key] || (pics[key] = SC.portrait(SPEAK[who].kind, face || 'neutral', SPEAK[who].bg, who === 'hero' && p ? [p.color, p.css] : null));
   };
   U.blocking = () => !!(U.dlg || U.pg || U.menuOpen);
-  const fmt = t => t.replace(/\*([^*]+)\*/g, '<b>$1</b>'), plain = t => t.replace(/\*/g, '');
+  /* The script was lettered in capitals, comic fashion. Narration is set in sentence case now: anything written all in
+     capitals is put back into ordinary case here, names kept, so nothing in the story files had to be retyped. */
+  const NAMES = ['Dez', 'Calloway', 'Voss', 'Deacon', 'Otis', 'Nell', 'Tally', 'Mother Mercy', 'Mercy', 'Josie', 'Josephine', 'Ruth', 'Ezra', 'Mags', 'Lethe', 'Meridian', 'Ferry Street', 'Ferry Landing', 'Halloran Alley', 'Salt Lane', 'Gantry Wharf',
+    'Hollows', 'Hollow', 'Kestrel', 'Long Night', 'Canal Street', 'Sunday', 'Thursday', 'Friday', 'Parish', 'Szabo', 'Okafor', 'Second Chance', 'Pyre', 'Shadowstep', 'Grave Chain'].map(n => [new RegExp('\\b' + n.toLowerCase() + '\\b', 'g'), n]);
+  const voice = U.voice = t => {
+    if (typeof t !== 'string' || /[a-z]/.test(t.replace(/<[^>]*>|\{[^}]*\}|&[a-z]+;/g, ''))) return t;
+    let s = t.toLowerCase().replace(/(^[\s"'*(]*|[.!?]["')*]*\s+["'*(]*)([a-z])/g, (m, a, b) => a + b.toUpperCase());
+    NAMES.forEach(n => { s = s.replace(n[0], n[1]); });
+    return s.replace(/\bi\b/g, 'I').replace(/\bmr\./g, 'Mr.').replace(/\biou(s?)\b/g, 'IOU$1').replace(/\b(\d+) ?(pm|am)\b/g, (m, a, b) => a + ' ' + b.toUpperCase()).replace(/\bii\b/g, 'II');
+  };
+  const fmt = t => voice(t).replace(/\*([^*]+)\*/g, '<b>$1</b>'), plain = t => voice(t).replace(/\*/g, '');
 
   U.init = function () {
     $('dlgCh').addEventListener('pointerdown', e => { const b = e.target.closest('.ch'); if (!b) return; e.stopPropagation(); SC.audio.unlock(); U.pick(+b.dataset.k); });
@@ -253,7 +263,7 @@
   function closeMenu() { $('menu').classList.add('hide'); U.menuOpen = false; U.menuFns = null; U.freeze = false; U.focEl = null; U.focKey = null; SC.input.reset(); }
   U.closeMenu = closeMenu;
   U.title = function (hasSave, onNew, onCont) {
-    const draw = () => openMenu('<div style="text-align:center"><div class="tag">ISSUE #1 &middot; DEAD ON ARRIVAL</div><div class="logo"><span>SECOND</span>CHANCE</div>' +
+    const draw = () => openMenu('<div style="text-align:center"><div class="tag">PART ONE &middot; DEAD ON ARRIVAL</div><div class="logo"><span>SECOND</span>CHANCE</div>' +
       '<div style="margin-top:3vh">' + (hasSave ? '<div class="mbtn y" data-go="c">CONTINUE</div><div class="mbtn s" data-go="n">NEW GAME</div>' : '<div class="mbtn y" data-go="n">START</div>') +
       '<div class="mbtn s" data-go="h">HOW TO PLAY</div></div></div>',
       { n: () => { closeMenu(); U.newRun(onNew, draw); }, c: () => { closeMenu(); onCont(); }, h: () => U.howto(draw) }, true);
@@ -324,7 +334,7 @@
   U.pause = function () {
     U.paused = true; U.freeze = true;
     const F = SC.flags, S = SC.story, found = S.IOUS ? S.IOUS.filter((q, j) => F['iou_' + j]).length : 0;
-    const side = F.ruth_done ? "RUTH'S LOCKET: RETURNED" : F.locket ? "RUTH'S LOCKET: TAKE IT BACK TO HER ROOF" : F.ruth_met ? "RUTH'S LOCKET: PIER 9, ON THE CONTAINERS" : '';
+    const side = F.ruth_done ? "RUTH'S LOCKET: RETURNED" : F.locket ? "RUTH'S LOCKET: TAKE IT BACK TO HER ROOF" : F.ruth_met ? "RUTH'S LOCKET: GANTRY WHARF, ON THE CONTAINERS" : '';
     const keep = () => { SC.settings.sound = SC.audio.on; SC.settings.sens = SC.input.sens; SC.settings.quality = U.userQuality ? G.quality : 0; SC.saveSettings(); draw(); U.freeze = true; };
     const draw = () => openMenu('<div class="card split"><h2>PAUSED</h2><div>' + controls() +
       '<p class="sub">IOUS FOUND ' + found + '/' + (S.IOUS ? S.IOUS.length : 10) + ' &middot; SCRIP ' + SC.player.scrip + (side ? '<br>SIDE: ' + side : '') + '</p></div>' +
@@ -365,7 +375,7 @@
     U.freeze = true;
   };
   U.end = function (st, onAgain) {
-    openMenu('<div class="card"><div class="tag">END OF ISSUE #1</div><h2 style="margin-top:8px">TO BE CONTINUED</h2><p>Deacon Voss paid in full. Mother Mercy still owes.</p>' +
+    openMenu('<div class="card"><div class="tag">END OF PART ONE</div><h2 style="margin-top:8px">TO BE CONTINUED</h2><p>Deacon Voss paid in full. Mother Mercy still owes.</p>' +
       '<table><tr><td>TIME</td><td>' + Math.floor(st.time / 60) + ' min ' + ('0' + Math.floor(st.time % 60)).slice(-2) + ' s</td></tr><tr><td>PATH</td><td>' + st.path + '</td></tr><tr><td>HOLLOWS PUT DOWN</td><td>' + st.kills + '</td></tr>' +
       '<tr><td>FINISHERS</td><td>' + st.finishers + '</td></tr><tr><td>LATE DODGES</td><td>' + st.perfect + ' (' + st.counters + ' countered)</td></tr><tr><td>CLUES</td><td>' + st.clues + ' of ' + SC.story.CLUES + ' &middot; ' + st.deds + ' deductions</td></tr>' +
       '<tr><td>IOUS</td><td>' + st.ious + ' of ' + st.iousTotal + '</td></tr><tr><td>RUTH</td><td>' + (st.ruth ? 'At rest' : 'Still hanging the washing') + '</td></tr><tr><td>CHALLENGE</td><td>' + st.diff + '</td></tr><tr><td>SECOND CHANCES USED</td><td>' + st.chances + '</td></tr></table>' +
@@ -375,7 +385,7 @@
 
   /* ---------- HUD ---------- */
   U.showHud = on => $('hud').classList.toggle('off', !on);
-  U.objective = function (t) { const o = $('obj'); if (o.textContent === t) return; o.textContent = t; o.classList.remove('pop'); void o.offsetWidth; o.classList.add('pop'); };
+  U.objective = function (t) { const o = $('obj'); if (o.dataset.t === t) return; o.dataset.t = t; o.textContent = voice(t); o.classList.remove('pop'); void o.offsetWidth; o.classList.add('pop'); };
   U.toast = function (t, dur) { const el = $('toast'); el.innerHTML = fmt(t); el.classList.add('on'); clearTimeout(U._tt); U._tt = setTimeout(() => el.classList.remove('on'), (dur || 3.2) * 1000); };
   U.boss = function (e, name) { U.bossE = e; $('boss').classList.toggle('hide', !e); if (e) $('bossNm').textContent = name; };
   const _v = new THREE.Vector3(); let lastPrompt = '';

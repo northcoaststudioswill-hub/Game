@@ -3,7 +3,7 @@ module.exports = async (page, shot) => {
   const ev = (f, a) => page.evaluate(f, a);
   const out = {};
   await ev(() => { SC.manual = true; window.ST = s => { const n = Math.round(s * 60); for (let i = 0; i < n; i++) SC.tick(1 / 60); };
-    window.LOAD = (flags, at, yaw, cp) => { localStorage.setItem('second-chance-save-v1', JSON.stringify({ v: 1, cp: cp || 'yard', flags: Object.assign({ intro: 1, path: 'ember', ch_1: 1, ch_2: 1, call_wake: 1, call_street: 1, tip_scrip: 1, e_alley: 1, e_street: 1, key: 1, gate: 1 }, flags), path: 'ember', rank: 1, echoes: 2, time: 0, scrip: 40, up: {} }));
+    window.LOAD = (flags, at, yaw, cp) => { localStorage.setItem('second-chance-save-v2', JSON.stringify({ v: 1, cp: cp || 'yard', flags: Object.assign({ intro: 1, path: 'ember', ch_1: 1, ch_2: 1, call_wake: 1, call_street: 1, tip_scrip: 1, e_alley: 1, e_street: 1, key: 1, gate: 1 }, flags), path: 'ember', rank: 1, echoes: 2, time: 0, scrip: 40, up: {} }));
       if (SC.ui.menuOpen) SC.ui.closeMenu(); SC.story.load(); SC.player.place(at[0], at[1], at[2], yaw); SC.cam.snapBehind(yaw); ST(0.4); };
     window.TAPS = pick => { let n = 0; while ((SC.ui.blocking() || !SC.player.control) && n++ < 500) { if (SC.ui.menuOpen) break; if (SC.ui.dlg && SC.ui.dlg.choosing) SC.ui.pick(pick ? pick() : 0); else SC.ui.tap(); ST(0.12); } }; });
   // throw a downed Hollow into a standing one

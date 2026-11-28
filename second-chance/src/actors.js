@@ -846,7 +846,7 @@
     for (let i = E.length - 1; i >= 0; i--) E[i].update(dt);
     updateShots(dt);
     let act = false;
-    for (const e of E) if (e.state !== 'dead' && SC.dist2(e.pos.x, e.pos.z, pl.pos.x, pl.pos.z) < 20 && Math.abs(e.pos.y - pl.pos.y) < 5) { act = true; break; }
+    for (const e of E) if (e.state !== 'dead' && e.state !== 'wait' && SC.dist2(e.pos.x, e.pos.z, pl.pos.x, pl.pos.z) < 20 && Math.abs(e.pos.y - pl.pos.y) < 5) { act = true; break; }
     combat.active = act;
     if (!E.length) combat.tokens = 0;
   };

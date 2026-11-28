@@ -3,7 +3,7 @@ module.exports = async (page, shot) => {
   const ev = (f, a) => page.evaluate(f, a);
   const out = {};
   await ev(() => { SC.manual = true; window.ST = s => { const n = Math.round(s * 60); for (let i = 0; i < n; i++) SC.tick(1 / 60); };
-    window.LOAD = (flags, at, yaw) => { localStorage.setItem('second-chance-save-v1', JSON.stringify({ v: 1, cp: 'alley', flags: Object.assign({ intro: 1, path: 'ember', ch_1: 1, call_wake: 1, call_street: 1, tip_scrip: 1, e_alley: 1, clue_otis: 1, clue_casings: 1 }, flags), path: 'ember', rank: 1, echoes: 2, time: 30, scrip: 40, up: {} }));
+    window.LOAD = (flags, at, yaw) => { localStorage.setItem('second-chance-save-v2', JSON.stringify({ v: 1, cp: 'alley', flags: Object.assign({ intro: 1, path: 'ember', ch_1: 1, call_wake: 1, call_street: 1, tip_scrip: 1, e_alley: 1, clue_otis: 1, clue_casings: 1 }, flags), path: 'ember', rank: 1, echoes: 2, time: 30, scrip: 40, up: {} }));
       if (SC.ui.menuOpen) SC.ui.closeMenu(); SC.story.load(); SC.player.place(at[0], at[1], at[2], yaw); SC.cam.snapBehind(yaw); ST(0.4); };
     window.WALK = (x, z, max) => { const p = SC.player; let n = 0; while (n++ < (max || 900)) { const dx = x - p.pos.x, dz = z - p.pos.z, d = Math.hypot(dx, dz); if (d < 0.4) break;
       const cy = SC.cam.yaw, wx = dx / d, wz = dz / d; SC.input.script = { x: -wx * Math.cos(cy) + wz * Math.sin(cy), y: wx * Math.sin(cy) + wz * Math.cos(cy) }; SC.tick(1 / 60); } SC.input.script = null; return Math.hypot(x - p.pos.x, z - p.pos.z) < 0.8; };

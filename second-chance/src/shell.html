@@ -299,6 +299,102 @@ body.dev-pad .btn small{font-size:11px;opacity:1;background:var(--ink);color:#ff
 .card.split .mbtn.wide{min-width:0;width:100%;box-sizing:border-box}
 #menu .padhint{position:absolute;left:50%;bottom:calc(8px + var(--sb));translate:-50% 0;font:700 clamp(10px,2.6vh,13px) var(--hand);text-transform:uppercase;color:var(--paper);background:rgba(7,7,13,.8);padding:3px 12px;white-space:nowrap;pointer-events:none;display:none}
 body.dev-pad #menu .padhint,body.dev-keys #menu .padhint{display:block}
+
+/* ================= noir: the page stops being a comic. Cold type, thin rules, black glass. Everything above this line
+   is the old sheet; this block restyles it rather than rewriting it, so the layout rules stay where they were tested. ================= */
+:root{--ink:#07080a;--paper:#e8e2d2;--yel:#e8e2d2;--red:#d8382c;
+  --sfx:"Bodoni 72","Bodoni MT","Didot","Playfair Display",Georgia,"Times New Roman",serif;
+  --hand:"American Typewriter","Courier Prime","Courier New",ui-monospace,monospace;
+  --ui:"Avenir Next Condensed","Futura","Century Gothic","Trebuchet MS","Helvetica Neue",Arial,sans-serif;
+  --glass:rgba(7,8,10,.72);--rule:rgba(232,226,210,.3)}
+#tone{background:none;box-shadow:none}
+#lines{display:none}
+#who .pic{border:1px solid var(--rule);box-shadow:none;background:#101114}
+#who .pic img,#dlg .pic img,#radio img{filter:grayscale(.82) contrast(1.08)}
+.bar{height:clamp(5px,1.5vh,8px);transform:none;border:0;background:rgba(232,226,210,.16);box-shadow:none;margin-bottom:6px}
+#tags span{transform:none;background:none;color:var(--paper);border:1px solid var(--rule);font:600 clamp(8px,2.2vh,11px) var(--ui);letter-spacing:.16em;padding:1px 7px 1px 8px}
+#tags .pw{background:none;color:var(--path);border-color:var(--path)}
+#tags .ch,#tags .sc{background:none;color:var(--paper)}
+#tags .ch.used{background:none;color:rgba(232,226,210,.35);border-color:rgba(232,226,210,.14)}
+#obj{background:var(--glass);color:var(--paper);border:0;border-left:2px solid var(--red);box-shadow:none;transform:none;font:400 clamp(10px,2.7vh,14px)/1.32 var(--hand);text-transform:none;padding:5px 12px 6px 10px}
+#obj.pop{animation:fadeIn .6s}
+@keyframes fadeIn{from{opacity:0;translate:8px 0}to{opacity:1}}
+#caseBtn,#pause{border:1px solid var(--rule);background:var(--glass);color:var(--paper);box-shadow:none;font-family:var(--ui);font-style:normal;letter-spacing:.14em}
+#toast{background:none;border:0;box-shadow:none;color:var(--paper);font:italic 400 clamp(13px,3.6vh,20px)/1.32 var(--sfx);text-transform:none;text-shadow:0 1px 2px #000,0 0 12px #000,0 0 28px #000,0 0 44px #000;letter-spacing:.01em;max-width:68vw;transition:opacity .6s}
+#toast b{font-style:normal;font-weight:700;color:#fff}
+#prompt{background:var(--glass);color:var(--paper);font:600 clamp(10px,2.8vh,14px) var(--ui);font-style:normal;letter-spacing:.2em;border:1px solid var(--rule);padding:5px 14px 5px 12px}
+#prompt kbd{background:none;color:var(--paper);border:1px solid var(--paper);padding:0 6px;font:inherit;letter-spacing:.05em}
+#goal i{background:none;border:1.5px solid var(--paper);box-shadow:0 0 8px #000,inset 0 0 4px #000;width:14px;height:14px;left:-7px;top:-7px}
+#goal b{font:600 10px var(--ui);font-style:normal;-webkit-text-stroke:0;letter-spacing:.12em;text-shadow:0 1px 3px #000,0 0 8px #000;top:12px}
+#chapter{font:400 clamp(28px,10vh,62px)/1.05 var(--sfx);font-style:normal;color:var(--paper);-webkit-text-stroke:0;text-shadow:0 2px 26px #000,0 0 4px #000;letter-spacing:.05em}
+#chapter small{font:600 .24em var(--ui);-webkit-text-stroke:0;letter-spacing:.6em;color:var(--paper);opacity:.85;margin-bottom:14px}
+#placeCap{background:none;border:0;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);color:var(--paper);font:600 clamp(10px,2.8vh,14px) var(--ui);font-style:normal;letter-spacing:.44em;padding:5px 16px 5px 22px;text-shadow:0 1px 6px #000,0 0 14px #000}
+#boss .nm{font:400 clamp(12px,3.4vh,19px) var(--sfx);font-style:normal;-webkit-text-stroke:0;letter-spacing:.34em;text-shadow:0 1px 6px #000}
+#coach,#callout{background:rgba(7,8,10,.86);border:1px solid var(--rule);box-shadow:none;color:var(--paper);text-transform:none;font-family:var(--hand)}
+#coach small{color:var(--paper);opacity:.75}
+#callout::before{display:none}
+#radio{background:rgba(7,8,10,.86);border:1px solid var(--rule);color:var(--paper);box-shadow:none}
+#radio.me{background:rgba(7,8,10,.86)}
+#radio b,#radio.me b{color:var(--paper);font-family:var(--ui);font-style:normal;letter-spacing:.2em;opacity:.8}
+#radio span{font:400 clamp(11px,3vh,15px)/1.3 var(--sfx);text-transform:none;color:var(--paper)}
+#bark{background:rgba(7,8,10,.8);border:0;border-radius:1px;color:var(--paper);font:italic 400 clamp(11px,3vh,15px)/1.25 var(--sfx);text-transform:none;box-shadow:none;padding:4px 10px 5px}
+#bark::after{display:none}
+#bark.foe{color:#ff9c90}
+.btn{border:1.5px solid rgba(232,226,210,.62);box-shadow:none;background:rgba(7,8,10,.4);color:var(--paper);font:600 clamp(9px,2.5vh,13px)/1 var(--ui);font-style:normal;letter-spacing:.16em}
+.btn.dn{box-shadow:none;background:rgba(232,226,210,.28)}
+.btn small{font-family:var(--ui);letter-spacing:.1em;opacity:.55}
+#bA{background:rgba(232,226,210,.13);border-width:2px;font-size:clamp(11px,3.2vh,16px)}
+#bP{background:rgba(7,8,10,.4);border-color:var(--path);color:var(--path)}
+#bP i{background:rgba(7,8,10,.62)}
+#bP.low{background:rgba(7,8,10,.4);color:rgba(232,226,210,.4);border-color:rgba(232,226,210,.28)}
+#bI{background:rgba(7,8,10,.4)}
+#bI.hot{background:rgba(232,226,210,.92);color:var(--ink)}
+#bL{background:rgba(7,8,10,.4)}
+#bL.on{background:var(--red);color:#fff;border-color:var(--red)}
+#stick{border:1.5px solid rgba(232,226,210,.4)}
+#stick i{background:rgba(232,226,210,.5);border:0;box-shadow:none}
+#dlg .pic{border:1px solid var(--rule);box-shadow:none;transform:none;background:#101114}
+#dlg .box{background:rgba(7,8,10,.88);color:var(--paper);border:0;border-top:1px solid var(--rule);box-shadow:none;border-radius:0;padding:15px 18px 14px}
+#dlg .nm{background:var(--ink);color:var(--paper);font:600 clamp(9px,2.4vh,12px) var(--ui);font-style:normal;transform:none;letter-spacing:.36em;top:-10px;left:16px;padding:2px 10px 2px 12px;border:1px solid var(--rule)}
+#dlg .tx{font:400 clamp(13px,3.6vh,19px)/1.38 var(--sfx);text-transform:none}
+#dlg .tx b{color:#fff;font-weight:700}
+#dlg .go{color:var(--paper);font-family:var(--ui)}
+#dlg.cap .box{background:radial-gradient(ellipse at 50% 55%,rgba(7,8,10,.82),rgba(7,8,10,.5) 62%,rgba(7,8,10,0) 100%);border:0;transform:none;text-align:center;padding:18px 9% 16px}
+#dlg.cap .tx{font:italic 400 clamp(14px,3.9vh,21px)/1.38 var(--sfx);text-shadow:0 1px 2px #000,0 0 14px #000}
+#dlg.dark .box,#dlg.pale .box{background:rgba(7,8,10,.88);color:var(--paper)}
+#dlgCh .ch{background:rgba(7,8,10,.9);color:var(--paper);border:1px solid var(--rule);box-shadow:none;transform:none;font:400 clamp(12px,3.2vh,16px)/1.3 var(--sfx);text-transform:none;border-radius:0}
+#dlgCh .ch.foc{background:rgba(232,226,210,.2)!important}
+#dlgCh .ch.off{opacity:.4}
+#dlgCh kbd{font-family:var(--ui);background:none;color:var(--paper);border:1px solid var(--rule)}
+#page{background:#0a0b0d}
+#page .pn{border:5px solid #e8e2d2;background-color:#0a0b0d;box-shadow:0 8px 26px rgba(0,0,0,.65);transition:opacity .5s,scale .5s ease-out}
+#page .pn::after{background:none;box-shadow:inset 0 0 70px rgba(0,0,0,.6)}
+#page .cp{background:rgba(7,8,10,.84);color:var(--paper);border:0;box-shadow:none;font:400 clamp(10px,2.8vh,15px)/1.32 var(--hand);text-transform:none;padding:6px 11px 7px}
+#page .cp.w{background:rgba(7,8,10,.84);border-radius:0;font:italic 400 clamp(11px,3vh,16px)/1.32 var(--sfx)}
+#page .fx{display:none}
+#page .go{background:none;color:var(--paper);font:600 11px var(--ui);font-style:normal;letter-spacing:.34em}
+#echoCap{background:var(--glass);color:var(--paper);border:0;border-left:2px solid var(--paper);box-shadow:none;transform:none;font:600 clamp(10px,2.8vh,14px) var(--ui);font-style:normal;letter-spacing:.3em;padding:5px 14px 5px 12px;-webkit-text-stroke:0}
+#stage.echo #tone{background:radial-gradient(ellipse at center,transparent 38%,rgba(7,8,10,.72) 100%);box-shadow:none}
+.card{transform:none;border:1px solid #0a0b0d;box-shadow:0 18px 60px rgba(0,0,0,.72);background:#e8e2d2 linear-gradient(rgba(0,0,0,.02),rgba(0,0,0,.09))}
+.card h2{font:400 clamp(20px,7vh,40px) var(--sfx);font-style:normal;color:var(--ink);-webkit-text-stroke:0;letter-spacing:.07em;border-bottom:1px solid rgba(7,8,10,.5);padding-bottom:5px;margin-bottom:9px}
+.card td:first-child{font:600 clamp(10px,2.7vh,13px) var(--ui);font-style:normal;color:var(--ink);letter-spacing:.14em}
+.mbtn{transform:none;border:1px solid var(--ink);box-shadow:none;font:600 clamp(12px,3.5vh,18px) var(--ui);font-style:normal;letter-spacing:.26em;background:rgba(232,226,210,.92);padding:9px 20px 9px 24px}
+.mbtn.y{background:var(--ink);color:var(--paper)}
+.mbtn:active{translate:0 1px;box-shadow:none}
+.foc{outline:2px solid #fff!important;outline-offset:3px;box-shadow:0 0 0 6px var(--ink),0 0 24px 6px rgba(232,226,210,.55)!important}
+.logo{font:400 clamp(40px,min(19vh,17vw),112px)/.92 var(--sfx);font-style:normal;color:var(--paper);-webkit-text-stroke:0;transform:none;letter-spacing:.05em;filter:none;text-shadow:0 4px 44px #000,0 0 6px #000}
+.logo span{font-style:italic;color:var(--paper)}
+.tag{background:none;color:var(--paper);border:0;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);font:600 clamp(9px,2.5vh,13px) var(--ui);font-style:normal;transform:none;box-shadow:none;letter-spacing:.42em;padding:5px 12px 5px 18px;text-shadow:0 1px 6px #000}
+.pcard{rotate:0deg!important;border:1px solid #0a0b0d;box-shadow:0 12px 40px rgba(0,0,0,.65)}
+.pcard canvas{border:1px solid var(--ink)}
+.pcard h3{font:400 clamp(18px,6vh,32px) var(--sfx);font-style:normal;-webkit-text-stroke:0;letter-spacing:.06em}
+.pcard em,.pcard u{font-family:var(--ui);font-style:normal;letter-spacing:.2em}
+.phead{font:400 clamp(15px,5vh,26px) var(--sfx);font-style:normal;-webkit-text-stroke:0;letter-spacing:.1em;text-shadow:0 2px 14px #000}
+.ledger .purse{transform:none;font:600 clamp(11px,3.1vh,15px) var(--ui);font-style:normal;letter-spacing:.2em}
+.ledger .up b{font:600 clamp(11px,3vh,15px) var(--ui);font-style:normal;color:var(--ink);letter-spacing:.12em}
+.ledger .up i{color:var(--red)}
+#rotate{background:var(--glass);color:var(--paper);border:1px solid var(--rule);box-shadow:none;font:600 12px var(--ui);font-style:normal;letter-spacing:.14em}
+#menu .padhint{font-family:var(--ui);letter-spacing:.16em}
 </style>
 </head>
 <body>

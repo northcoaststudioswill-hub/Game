@@ -3,7 +3,7 @@ module.exports = async (page, shot) => {
   const ev = (f, a) => page.evaluate(f, a);
   const snap = async n => { await page.waitForTimeout(300); await shot(n); };
   await ev(() => { SC.manual = true; window.ST = s => { const n = Math.round(s * 60); for (let i = 0; i < n; i++) SC.tick(1 / 60); };
-    window.LOAD = (flags, at, yaw) => { localStorage.setItem('second-chance-save-v1', JSON.stringify({ v: 1, cp: 'alley', flags: Object.assign({ intro: 1, path: 'ember', ch_1: 1, call_wake: 1, tip_scrip: 1 }, flags), path: 'ember', rank: 1, echoes: 1, time: 0, scrip: 30, up: {} }));
+    window.LOAD = (flags, at, yaw) => { localStorage.setItem('second-chance-save-v2', JSON.stringify({ v: 1, cp: 'alley', flags: Object.assign({ intro: 1, path: 'ember', ch_1: 1, call_wake: 1, tip_scrip: 1 }, flags), path: 'ember', rank: 1, echoes: 1, time: 0, scrip: 30, up: {} }));
       if (SC.ui.menuOpen) SC.ui.closeMenu(); SC.story.load(); SC.player.place(at[0], at[1], at[2], yaw); SC.cam.snapBehind(yaw); ST(0.8); }; });
   // Otis, with the reply choices up
   await ev(() => { LOAD({ e_alley: 1 }, [-0.9, 0, 26.6], -1.9); SC.input.press('interact'); ST(0.1); let n = 0; while (!(SC.ui.dlg && SC.ui.dlg.choosing) && n++ < 30) { SC.ui.tap(); ST(0.1); SC.ui.tap(); ST(0.1); } });
