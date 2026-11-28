@@ -36,6 +36,11 @@
     else if (house === 'dawn') { g.save(); g.translate(N / 2, N * 0.32); for (let i = 0; i < 16; i++) { g.rotate(Math.PI / 8); g.fillStyle = 'rgba(255,240,200,0.12)'; g.beginPath(); g.moveTo(0, 0); g.lineTo(-6, N); g.lineTo(6, N); g.fill(); } g.restore(); }
     else if (house === 'eclipse') { g.save(); g.translate(N / 2, N * 0.36); for (let i = 0; i < 36; i++) { g.rotate(Math.PI / 18); g.strokeStyle = 'rgba(200,184,255,' + (i % 2 ? 0.18 : 0.35) + ')'; g.beginPath(); g.moveTo(0, 34); g.lineTo(0, 46 + (i % 3) * 6); g.stroke(); } g.fillStyle = '#05040a'; g.beginPath(); g.arc(0, 0, 34, 0, 6.3); g.fill(); g.strokeStyle = 'rgba(232,224,255,0.8)'; g.beginPath(); g.arc(0, 0, 34, 0, 6.3); g.stroke(); g.restore(); }
     else { for (let i = 0; i < 26; i++) { g.fillStyle = 'rgba(255,255,255,0.5)'; g.fillRect(h(i) * N, h(i + 9) * N, 1, 1); } }
+    if (SH.faces && SH.faces.has(who)) {   // a drawn portrait
+      g.drawImage(SH.faces.draw(who, variant), 0, 0);
+      const vg = g.createRadialGradient(N / 2, N / 2, N * 0.4, N / 2, N / 2, N * 0.78); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(4,3,14,0.5)'); g.fillStyle = vg; g.fillRect(0, 0, N, N);
+      return c;
+    }
     // the figure: head and shoulders, three-quarters toward you
     const K = F.K, sc = 5.4, headY = -(K.thigh + K.shin) - K.torso - K.neck - K.headR * 0.82 + (K.sink || 0);
     g.save(); g.translate(N * 0.5, N * 0.47 - headY * sc); g.scale(sc, sc);
@@ -347,7 +352,7 @@
     }
     // name tag, and a speech bubble when they have something to say
     if (n.near || n.bubble) {
-      ctx.font = 'bold 10px system-ui, sans-serif'; ctx.textAlign = 'center';
+      ctx.font = "600 10px 'Cinzel', Georgia, serif"; ctx.textAlign = 'center';
       const name = SH.STORY.CAST[n.id].name;
       ctx.fillStyle = 'rgba(8,8,24,0.75)'; const tw = ctx.measureText(name).width + 8;
       ctx.fillRect(x - tw / 2, y - 72, tw, 13);

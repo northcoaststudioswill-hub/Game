@@ -1125,7 +1125,7 @@
     ctx.fillRect(x - 40, gy - 120, 16, 120); ctx.fillRect(x + 24, gy - 120, 16, 120);
     ctx.beginPath(); ctx.moveTo(x - 44, gy - 116); ctx.quadraticCurveTo(x, gy - 170, x + 44, gy - 116); ctx.lineTo(x + 44, gy - 104); ctx.quadraticCurveTo(x, gy - 150, x - 44, gy - 104); ctx.fill();
     ctx.fillStyle = PAL.gold; ctx.fillRect(x - 1, gy - 150, 3, 10); ctx.fillRect(x - 5, gy - 146, 11, 2);
-    ctx.font = 'bold 9px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#cfc4ff'; ctx.fillText('STARHAVEN', x, gy - 128);
+    ctx.font = "800 9px 'Cinzel', Georgia, serif"; ctx.textAlign = 'center'; ctx.fillStyle = '#cfc4ff'; ctx.fillText('STARHAVEN', x, gy - 128);
   }
   function drawHouse(ctx, w, h) {
     const TS = SH.TILE, x0 = h.x0 * TS, x1 = h.x1 * TS, top = h.top * TS, gy = 16 * TS;
@@ -1210,10 +1210,10 @@
       ctx.stroke();
     }
     ctx.globalAlpha = 1;
-    ctx.textAlign = 'center'; ctx.font = 'bold 11px system-ui, sans-serif';
+    ctx.textAlign = 'center'; ctx.font = "italic 12px 'IM Fell English', Georgia, serif"; ctx.lineJoin = 'round';   // words in the air are ink, written
     for (const wd of fx.words) {
       ctx.globalAlpha = Math.min(1, wd.life / 15);
-      ctx.fillStyle = '#05050d'; ctx.fillText(wd.text, wd.x + 1, wd.y + 1);
+      ctx.strokeStyle = 'rgba(5,5,13,0.85)'; ctx.lineWidth = 2.6; ctx.strokeText(wd.text, wd.x, wd.y);
       ctx.fillStyle = wd.color; ctx.fillText(wd.text, wd.x, wd.y);
     }
     ctx.globalAlpha = 1;

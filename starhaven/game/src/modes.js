@@ -41,7 +41,7 @@
   // A spoken line over the picture: a face, a name and the words, on a plate. It never stops the action.
   function drawCaption(ctx, vw, VH) {
     const C = SH.STORY.CAST[cap.who], k = Math.min(1, cap.t / 10), w = Math.min(vw - 40, 440), x = Math.round(vw / 2 - w / 2);
-    ctx.font = '600 12px system-ui, sans-serif'; ctx.textAlign = 'left';
+    ctx.font = "13px 'IM Fell English', Georgia, serif"; ctx.textAlign = 'left';
     const lines = []; let line = '';
     for (const wd of cap.text.split(' ')) { if (ctx.measureText(line + wd).width > w - 62) { lines.push(line); line = ''; } line += wd + ' '; }
     lines.push(line);

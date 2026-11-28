@@ -166,22 +166,27 @@
     ctx.drawImage(s, (talking ? (Math.floor(t / 7) % 2) : frame) * W, 0, W, H, -FX, -FY - nod, W, H);
     ctx.restore();
     }
-    // name plate and bubbles
+    // the name plate: a small slab with the name cut in it, hung over them; and the bubble when they have something to say
+    const plateY = y - 78;
     if (n.near || n.bubble) {
-      const name = SH.STORY.CAST[n.id].name, tw = SH.ptextW(name, 1) + 8;
-      ctx.fillStyle = '#0a0818'; ctx.fillRect(x - tw / 2 - 1, y - 73, tw + 2, 11);
-      ctx.fillStyle = '#1c1838'; ctx.fillRect(x - tw / 2, y - 72, tw, 9);
-      ctx.fillStyle = SH.STORY.CAST[n.id].color; ctx.fillRect(x - tw / 2, y - 72, tw, 1);
-      SH.ptext(ctx, name, Math.round(x - tw / 2 + 4), y - 70, SH.STORY.CAST[n.id].color, 1);
+      const name = SH.STORY.CAST[n.id].name, col = SH.STORY.CAST[n.id].color, tw = SH.ptextW(name, 1) + 12;
+      ctx.fillStyle = '#0a0818'; ctx.fillRect(x - tw / 2 - 1, plateY - 1, tw + 2, 12);
+      ctx.fillStyle = '#16142c'; ctx.fillRect(x - tw / 2, plateY, tw, 10);
+      ctx.fillStyle = col; ctx.fillRect(x - tw / 2, plateY + 9, tw, 1); ctx.globalAlpha = 0.5; ctx.fillRect(x - tw / 2 + 1, plateY + 1, tw - 2, 0.5); ctx.globalAlpha = 1;
+      ctx.save(); ctx.translate(x - tw / 2 - 2.5, plateY + 5); ctx.rotate(Math.PI / 4); ctx.fillStyle = col; ctx.fillRect(-1.2, -1.2, 2.4, 2.4); ctx.restore();
+      ctx.save(); ctx.translate(x + tw / 2 + 2.5, plateY + 5); ctx.rotate(Math.PI / 4); ctx.fillStyle = col; ctx.fillRect(-1.2, -1.2, 2.4, 2.4); ctx.restore();
+      SH.ptext(ctx, name, Math.round(x - tw / 2 + 6), plateY + 1.5, col, 1);
     }
     const e = n.emote ? n.emote.e : n.bubble ? '...' : null;
-    if (e) {
-      const by = y - 90 + (n.emote ? -Math.min(4, n.emote.t) : Math.round(Math.sin(t * 0.1) * 2));
-      ctx.fillStyle = '#0a0818'; ctx.fillRect(x - 10, by - 1, 20, 14); ctx.fillRect(x - 3, by + 12, 6, 4);
-      ctx.fillStyle = '#fff6d8'; ctx.fillRect(x - 9, by, 18, 12); ctx.fillRect(x - 2, by + 12, 4, 3);
-      if (e === 'heart') { ctx.fillStyle = '#ff5a78'; ctx.fillRect(x - 4, by + 3, 3, 3); ctx.fillRect(x + 1, by + 3, 3, 3); ctx.fillRect(x - 4, by + 5, 8, 2); ctx.fillRect(x - 3, by + 7, 6, 1); ctx.fillRect(x - 2, by + 8, 4, 1); ctx.fillRect(x - 1, by + 9, 2, 1); }
-      else if (e === '...') { ctx.fillStyle = '#1c1430'; for (let i = 0; i < 3; i++) ctx.fillRect(x - 6 + i * 5, by + 5, 2, 2); }
-      else SH.ptext(ctx, e, x - 2, by + 2, e === '!' ? '#d83a4a' : '#2c3d74', 2);
+    if (e) {   // a speech mark drawn in ink: a rounded slip of paper with a tail
+      const by = plateY - 20 + (n.emote ? -Math.min(4, n.emote.t) : Math.round(Math.sin(t * 0.1) * 1.5));
+      ctx.save(); ctx.lineJoin = 'round';
+      ctx.fillStyle = '#f6f0e0'; ctx.strokeStyle = '#1a1226'; ctx.lineWidth = 1.1;
+      ctx.beginPath(); ctx.moveTo(x - 9, by); ctx.quadraticCurveTo(x - 11, by + 6, x - 9, by + 12); ctx.lineTo(x - 2, by + 12); ctx.lineTo(x - 3, by + 17); ctx.lineTo(x + 3, by + 12); ctx.lineTo(x + 9, by + 12); ctx.quadraticCurveTo(x + 11, by + 6, x + 9, by); ctx.closePath(); ctx.fill(); ctx.stroke();
+      if (e === 'heart') { ctx.fillStyle = '#d83a5a'; ctx.beginPath(); ctx.moveTo(x, by + 10); ctx.bezierCurveTo(x - 7, by + 5, x - 4, by + 1, x, by + 4); ctx.bezierCurveTo(x + 4, by + 1, x + 7, by + 5, x, by + 10); ctx.fill(); }
+      else if (e === '...') { ctx.fillStyle = '#2a2040'; for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(x - 4.5 + i * 4.5, by + 6.5, 1.1, 0, 6.3); ctx.fill(); } }
+      else { ctx.font = "800 11px 'Cinzel', Georgia, serif"; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = e === '!' ? '#b82a3a' : '#2c3d74'; ctx.fillText(e, x, by + 6.5); }
+      ctx.restore();
     }
   };
   SH.people = P;

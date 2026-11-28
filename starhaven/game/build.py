@@ -29,6 +29,7 @@ ORDER = [
     'body3.js',      # figures with depth: a small 3D skeleton of shaded volumes, shared by everyone
     'people.js',     # the cast as shaded, outlined pixel sprites with blinks and emotes
     'actors.js',     # the actor system: each character's own body, costume and clips
+    'faces.js',      # portraits, drawn by hand
     'cine2.js',      # more animated cinematics, in parallax layers
     'cine3.js',      # the prologue's cinematics rebuilt, the Library and the observatory, and the film finish
     'modes.js',      # other perspectives: flight (into the screen), mural (face-on), city (from above)

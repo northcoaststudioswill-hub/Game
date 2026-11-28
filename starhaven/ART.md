@@ -153,6 +153,18 @@ Will asked for characters that look three-dimensional in the 2D world, and anima
   a House motif behind: stars for Dusk, rays for Dawn, the dead sun for the Eclipse, snow for Below.
 - Next: walking and gestures for the cast; enemies as figures; costume panels and better faces.
 
+## 7d. Drawn, not rendered (v0.13.0)
+
+- **Figures are inked and cel-shaded** (`cel()` in body3.js): flat colour, one hard-edged shadow away from the
+  light, a thin lit edge, and an ink line in a deep tone of the colour itself. No glossy gradients.
+- **Wren's hair is drawn by hand** (a swept copper crown, a fringe of locks, a plaited braid with a ribbon), her
+  eyes are larger, almond-shaped, with a heavy lid line and two catchlights, and she is drawn 10% larger than the
+  world. Her scarf trails as one tapered ribbon.
+- **Portraits are drawn**, not rendered (`src/faces.js`): a three-quarter bust on a real construction, with each
+  person's hair, costume, eyes and marks. Same inked, cel-shaded hand.
+- **In-world lettering is engraved**, not pixel: `SH.ptext` sets spaced Cinzel capitals with an ink edge; floating
+  words are italic IM Fell ink; name plates are slabs; speech marks are paper slips.
+
 ## 8. How it is organised in code
 
 - `src/actors.js`: the actor system. One definition per character: skeleton proportions, palette, costume layers,

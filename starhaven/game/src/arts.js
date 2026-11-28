@@ -24,16 +24,22 @@
     4: '101101111001001', 5: '111100110001110', 6: '011100110101010', 7: '111001010010010', 8: '010101010101010', 9: '010101011001110',
     ' ': '000000000000000', '!': '010010010000010', '?': '110001010000010', '.': '000000000000010', "'": '010010000000000', ',': '000000000010100', '-': '000000111000000', ':': '000010000010000',
   };
+  // In-world lettering is cut, not printed (ART.md): spaced capitals in the engraved face the rest of the interface
+  // uses, with a dark ink edge so it reads on anything. Same call as the old pixel font: (ctx, text, x, top, colour,
+  // size, shadow); size 1 is a small label, 2 a headline, 3 and up a banner.
+  const ENG = "'Cinzel', Georgia, serif", MEAS = document.createElement('canvas').getContext('2d');
+  const fontFor = sc => (sc >= 2 ? 800 : 600) + ' ' + Math.round(sc * 5.2 + 2.5) + 'px ' + ENG;
+  const spacing = sc => sc * 0.9;
+  SH.ptextW = function (str, sc) { sc = sc || 1; str = String(str).toUpperCase(); MEAS.font = fontFor(sc); return Math.ceil(MEAS.measureText(str).width + spacing(sc) * (str.length - 1)); };
   SH.ptext = function (g, str, x, y, col, scale, shadow) {
-    scale = scale || 1; str = String(str).toUpperCase();
-    const put = (ox, oy, c) => {
-      g.fillStyle = c;
-      for (let i = 0; i < str.length; i++) { const gl = G5[str[i]] || G5['?']; for (let p = 0; p < 15; p++) if (gl[p] === '1') g.fillRect(x + ox + i * 4 * scale + (p % 3) * scale, y + oy + ((p / 3) | 0) * scale, scale, scale); }
-    };
-    if (shadow) put(scale, scale, shadow);
-    put(0, 0, col || '#fff6d8');
+    const sc = scale || 1; str = String(str).toUpperCase();
+    g.save(); g.font = fontFor(sc); g.textBaseline = 'top'; g.textAlign = 'left';
+    const sp = spacing(sc), put = (ox, oy) => { let cx = x + ox; for (const ch of str) { g.fillText(ch, cx, y + oy); cx += g.measureText(ch).width + sp; } };
+    g.lineJoin = 'round'; g.strokeStyle = shadow || 'rgba(8,6,20,0.85)'; g.lineWidth = Math.max(1.5, sc * 1.1);
+    { let cx = x; for (const ch of str) { g.strokeText(ch, cx, y); cx += g.measureText(ch).width + sp; } }
+    g.fillStyle = col || '#fff6d8'; put(0, 0);
+    g.restore();
   };
-  SH.ptextW = (s, sc) => String(s).length * 4 * (sc || 1) - (sc || 1);
 
   const ARTS = {
     // memory: the story panel that cuts in beside the face; line: what is said as it does

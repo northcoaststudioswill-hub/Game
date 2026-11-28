@@ -260,11 +260,40 @@
       pal: { skin: COL.skin, top: C.tunic, hips: C.tunicD, legs: COL.legs, boots: leather, hair: COL.hair, eye: mortal ? '#4a6a3a' : '#2f8f7a', sleeve: C.tunic, fore: mortal ? leather : steel, brow: COL.hairD, lips: '#c8806a' },
       skirt: { top: 2.6, len: 5.4, r0: 4.0, r1: 5.7, col: C.tunic, hem: COL.gold }, belt: '#5a3e2a', bootBand: leatherL, wristBand: mortal ? leatherL : steelL,
       knee: mortal ? null : steel, pauldron: !mortal, pauldronCol: steel, freckles: true, browW: 0.7,
-      hair: [
-        { al: 2.7, p: -0.95, k: 0.34, r: 1.0 },                               // the crown, behind and above the skull
-        { al: 0.7, p: -0.85, k: 0.74, r: 0.5, bias: 3 }, { al: -0.25, p: -0.92, k: 0.72, r: 0.5, bias: 3 },   // the fringe
-        { al: 1.45, p: -0.5, k: 0.72, r: 0.55, bias: 3, col: COL.hairD }, { al: 0.15, p: -1.25, k: 0.72, r: 0.6, bias: 3 },
-      ],
+      hair: [], eyeScale: 1.28, lashes: true,
+      // Her hair, drawn by hand: a full copper crown swept back from the brow, a fringe of three locks that falls
+      // over it, a loose strand at the temple, and behind, the braid. The colour is the most saturated thing on screen
+      // after the Stardust: she is meant to be found at a glance.
+      hairBack(g, J) {
+        const on = J.onHead, t = J.t, S = J.S, sw = (S.cloak || 0) * 3 + Math.sin(t * 0.06) * 0.6 + (S.lift || 0) * 0.3;
+        const n0 = on(2.75, 0.25, 1.02), dirx = n0[0] - J.Hc[0] < 0 ? -1 : 1;     // the nape, and which way is behind her on screen
+        // the braid: plaits alternating left and right down a curve that swings out behind her
+        const P0 = n0, P1 = [n0[0] + dirx * (2.5 + sw), n0[1] + 6], P2 = [n0[0] + dirx * (4 + sw * 2.2), n0[1] + 13 - sw * 1.2];
+        const at = u => [(1 - u) * (1 - u) * P0[0] + 2 * u * (1 - u) * P1[0] + u * u * P2[0], (1 - u) * (1 - u) * P0[1] + 2 * u * (1 - u) * P1[1] + u * u * P2[1]];
+        for (let i = 0; i < 7; i++) { const u0 = i / 7, u1 = (i + 1) / 7, a = at(u0), b = at(u1), wdt = 2.1 - i * 0.18, side = i % 2 ? 1 : -1;
+          SH.body3.cel(g, (ox, oy) => { g.moveTo(a[0] + ox, a[1] + oy); g.quadraticCurveTo((a[0] + b[0]) / 2 + side * wdt + ox, (a[1] + b[1]) / 2 + oy, b[0] + ox, b[1] + oy); g.quadraticCurveTo((a[0] + b[0]) / 2 - side * wdt * 0.6 + ox, (a[1] + b[1]) / 2 + oy, a[0] + ox, a[1] + oy); g.closePath(); }, i % 2 ? COL.hairD : COL.hair, wdt); }
+        const e = at(1); g.fillStyle = COL.gold; g.beginPath(); g.ellipse(e[0], e[1] + 0.6, 1.1, 0.8, 0, 0, 6.3); g.fill();
+        g.strokeStyle = COL.gold; g.lineWidth = 0.6; g.beginPath(); g.moveTo(e[0], e[1] + 1); g.quadraticCurveTo(e[0] + dirx * 1.5, e[1] + 3, e[0] + dirx * (2 + sw * 0.4), e[1] + 4.5); g.moveTo(e[0], e[1] + 1); g.quadraticCurveTo(e[0] - dirx * 0.2, e[1] + 3.4, e[0] + dirx * 0.4, e[1] + 5); g.stroke();   // the ribbon, its ends flying
+        // the mass at the back of the head, behind the skull
+        SH.body3.cel(g, (ox, oy) => { const a = on(2.0, -1.0, 1.14), b = on(2.9, -0.2, 1.16), c = on(2.7, 0.45, 1.05), d = on(1.6, 0.2, 1.02), m = on(2.5, -0.55, 1.35);
+          g.moveTo(a[0] + ox, a[1] + oy); g.quadraticCurveTo(m[0] + ox, m[1] + oy, b[0] + ox, b[1] + oy); g.quadraticCurveTo(c[0] + ox + dirx * 0.8, c[1] + oy, c[0] + ox, c[1] + oy); g.lineTo(d[0] + ox, d[1] + oy); g.closePath(); }, COL.hairD, J.K.headR);
+      },
+      hairFront(g, J) {
+        const on = J.onHead, R = J.K.headR;
+        // the crown: from the far temple over the top and back to the nape, with the hairline across the brow
+        const pts = [on(-1.45, -0.05, 1.04), on(-1.2, -0.75, 1.13), on(-0.2, -1.32, 1.17), on(1.0, -1.2, 1.17), on(2.2, -0.75, 1.15), on(2.65, 0.15, 1.08), on(2.1, 0.42, 1.03), on(1.62, 0.06, 1.0),
+          on(1.35, -0.42, 1.02), on(0.95, -0.36, 1.03), on(0.6, -0.5, 1.03), on(0.32, -0.26, 1.04), on(0.05, -0.5, 1.03), on(-0.3, -0.3, 1.04), on(-0.55, -0.55, 1.03), on(-1.0, -0.42, 1.02)];
+        const shape = (ox, oy) => { g.moveTo(pts[0][0] + ox, pts[0][1] + oy); for (let i = 1; i <= pts.length; i++) { const p = pts[i - 1], q = pts[i % pts.length]; g.quadraticCurveTo(p[0] + ox, p[1] + oy, (p[0] + q[0]) / 2 + ox, (p[1] + q[1]) / 2 + oy); } g.closePath(); };
+        SH.body3.cel(g, shape, COL.hair, R * 0.9, { ink: '#5a1e0e', inkW: 0.5 });
+        // strands: a few lighter lines that follow the sweep back, and a sheen across the crown
+        g.save(); g.beginPath(); shape(0, 0); g.clip();
+        g.strokeStyle = '#f7a878'; g.lineWidth = 0.45; g.lineCap = 'round';
+        for (const [a0, a1, p0, p1] of [[0.1, 1.9, -1.05, -0.7], [-0.6, 1.4, -0.85, -0.55], [0.6, 2.3, -0.75, -0.2], [-0.9, 0.7, -0.6, -1.15]]) { const A = on(a0, p0, 1.1), M = on((a0 + a1) / 2, Math.min(p0, p1) - 0.25, 1.14), B = on(a1, p1, 1.1); g.beginPath(); g.moveTo(A[0], A[1]); g.quadraticCurveTo(M[0], M[1], B[0], B[1]); g.stroke(); }
+        g.strokeStyle = 'rgba(255,214,170,0.55)'; g.lineWidth = 0.9; const s0 = on(-0.6, -1.0, 1.12), s1 = on(0.6, -1.12, 1.14), s2 = on(1.5, -0.85, 1.14); g.beginPath(); g.moveTo(s0[0], s0[1]); g.quadraticCurveTo(s1[0], s1[1], s2[0], s2[1]); g.stroke();
+        g.restore();
+        // a loose strand at her temple
+        const t0 = on(1.25, -0.45, 1.03), t1 = on(1.0, 0.25, 1.06), t2 = on(1.12, 0.55, 1.08); g.strokeStyle = COL.hair; g.lineWidth = 0.55; g.beginPath(); g.moveTo(t0[0], t0[1]); g.quadraticCurveTo(t1[0], t1[1], t2[0], t2[1]); g.stroke();
+      },
       extra(bd, J, o) {
         const S = J.S, t = J.t, up = J.up, fl = S.cloak || 0, lf = S.lift || 0, add = SH.body3.add, mul = SH.body3.mul, wav = Math.sin(t * 0.25) * fl * 2;
         // the cloak: hung from both shoulders, falling behind her, lifting when she moves
@@ -348,12 +377,11 @@
 
     if (!gh) {
       // the scarf's tail trails in the world
-      ctx.lineCap = 'round';
-      for (let i = 1; i < p.scarf.length; i++) {
-        const q0 = p.scarf[i - 1], q1 = p.scarf[i];
-        ctx.strokeStyle = i % 2 ? COL.gold : COL.goldD; ctx.lineWidth = Math.max(1.5, 4.5 - i * 0.8);
-        ctx.beginPath(); ctx.moveTo(q0.x, q0.y); ctx.lineTo(q1.x, q1.y); ctx.stroke();
-      }
+      // one tapered ribbon, inked, lifting behind her
+      const L = p.scarf, n = L.length, side = [];
+      for (let i = 0; i < n; i++) { const q0 = L[Math.max(0, i - 1)], q1 = L[Math.min(n - 1, i + 1)], dx = q1.x - q0.x, dy = q1.y - q0.y, d = Math.hypot(dx, dy) || 1, wd = 2.4 * (1 - i / n) + 0.4; side.push([-dy / d * wd, dx / d * wd]); }
+      ctx.beginPath(); ctx.moveTo(L[0].x + side[0][0], L[0].y + side[0][1]); for (let i = 1; i < n; i++) ctx.lineTo(L[i].x + side[i][0], L[i].y + side[i][1]); for (let i = n - 1; i >= 0; i--) ctx.lineTo(L[i].x - side[i][0], L[i].y - side[i][1]); ctx.closePath();
+      ctx.fillStyle = COL.gold; ctx.fill(); ctx.strokeStyle = '#7a4a14'; ctx.lineWidth = 0.6; ctx.lineJoin = 'round'; ctx.stroke();
     }
 
     // draw the figure onto its own small canvas, then stamp a dark outline and the figure into the world
@@ -381,6 +409,7 @@
     if (gh) ctx.translate(Math.round(x), Math.round(y)); else ctx.translate(x, y);
     ctx.imageSmoothingEnabled = true;
     ctx.scale(gh ? f : (a.drawF || f), 1);
+    if (!gh) ctx.scale(1.1, 1.1);   // the protagonist is drawn a little larger than the world around her
     if (!gh && p.invuln > 0 && p.stun <= 0) ctx.globalAlpha = 0.5 + 0.4 * Math.abs(Math.sin(p.invuln * 0.3));   // safe after a hit: she shimmers, she does not vanish
     if (gh) { ctx.globalAlpha = 0.4 * gh.life / gh.max; ctx.drawImage(mask, -OX, -OY, 128, 116); }
     else {
