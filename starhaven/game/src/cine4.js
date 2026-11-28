@@ -294,4 +294,132 @@
       g.fillStyle = '#2f8f7a'; g.beginPath(); g.ellipse(3, -20, 2.8, 4.6, 0.1, 0, 6.3); g.fill(); g.fillStyle = '#e0703f'; g.beginPath(); g.arc(3, -26, 2.3, 0, 6.3); g.fill(); }   // Wren in front of him
     g.restore();
   };
+  // ---- painted pieces for the Dawn House: a white arch, a tree in blossom, a guard in the Dawn's livery
+  function arch(g, x, w, top, base, col, shade) {
+    g.fillStyle = col; g.fillRect(x, top, w, base - top);
+    g.fillStyle = shade; g.fillRect(x + w - 3, top, 3, base - top);
+    g.fillStyle = '#fff8e8'; g.fillRect(x, top, w, 1);
+  }
+  function bloomTree(g, x, base, h, seed, t, cols) {
+    g.strokeStyle = '#6a4a3a'; g.lineWidth = 2.4; g.lineCap = 'round'; g.beginPath(); g.moveTo(x, base); g.quadraticCurveTo(x - 4, base - h * 0.5, x + 2, base - h * 0.75); g.moveTo(x - 1, base - h * 0.45); g.lineTo(x - 12, base - h * 0.7); g.moveTo(x + 1, base - h * 0.55); g.lineTo(x + 12, base - h * 0.78); g.stroke();
+    for (let i = 0; i < 9; i++) { const a = rnd(seed + i) * 6.283, d = rnd(seed * 3 + i) * h * 0.32, bx = x + Math.cos(a) * d * 1.3, by = base - h * 0.8 + Math.sin(a) * d * 0.7 + Math.sin(t * 0.02 + i) * 0.6, r = h * (0.16 + rnd(seed + i * 5) * 0.1);
+      g.fillStyle = cols[0]; g.beginPath(); g.arc(bx, by, r, 0, 6.3); g.fill(); g.fillStyle = cols[1]; g.beginPath(); g.arc(bx - r * 0.25, by - r * 0.3, r * 0.7, 0, 6.3); g.fill(); }
+  }
+  function guard(g, x, base, s, facing) {   // a Dawn guard: tall, gold, a spear and a sunburst on the shield. Drawn small and far
+    g.save(); g.translate(x, base); g.scale(s * facing, s);
+    g.fillStyle = '#8a6a3a'; g.fillRect(-3, -22, 6, 14); g.fillStyle = '#d8b060'; g.fillRect(-3, -22, 2, 14);
+    g.fillStyle = '#5a4428'; g.fillRect(-2.5, -8, 2, 8); g.fillRect(0.5, -8, 2, 8);
+    g.fillStyle = '#e8c890'; g.beginPath(); g.arc(0, -25, 2.6, 0, 6.3); g.fill(); g.fillStyle = '#ffe9a8'; g.beginPath(); g.moveTo(-3, -26); g.lineTo(0, -31); g.lineTo(3, -26); g.fill();
+    g.strokeStyle = '#3a2a1a'; g.lineWidth = 0.8; g.beginPath(); g.moveTo(5, 0); g.lineTo(5, -38); g.stroke(); g.fillStyle = '#fff6d8'; g.beginPath(); g.moveTo(5, -42); g.lineTo(6.6, -37); g.lineTo(3.4, -37); g.fill();
+    g.fillStyle = '#ffd27a'; g.beginPath(); g.arc(-4, -16, 3.6, 0, 6.3); g.fill(); g.strokeStyle = '#a87a2a'; g.lineWidth = 0.5; for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283; g.beginPath(); g.moveTo(-4, -16); g.lineTo(-4 + Math.cos(a) * 3.2, -16 + Math.sin(a) * 3.2); g.stroke(); }
+    g.restore();
+  }
+
+  // ---------------------------------------------------------------- The Dawnhold, three months later: always early morning, guards at every door, and the pull east
+  C.spring = function (g, t) {
+    const c = cam(t);
+    sky(g, ['#e8a888', '#f4c8a0', '#fbe0b8', '#f0d4b0']);
+    layer(g, c, 0.05, () => { glow(g, 250, 52, 60, 'rgba(255,240,200,0.6)'); g.fillStyle = '#fff8e8'; g.beginPath(); g.arc(250, 52, 13, 0, 6.3); g.fill(); });   // a sun that never gets any higher
+    layer(g, c, 0.12, () => { for (let i = 0; i < 7; i++) cloud(g, ((i * 58 + t * 0.02) % (W + 80)) - 40, 86 + rnd(i) * 8, 54, 8, '#f0c8a8', '#fff6e8', i * 7);
+      for (const [x, y, s] of [[60, 60, 1], [300, 70, 0.7]]) { g.fillStyle = '#e8c898'; g.beginPath(); g.ellipse(x, y, 18 * s, 3 * s, 0, 0, 6.3); g.fill(); g.beginPath(); g.arc(x, y - 2 * s, 8 * s, Math.PI, 0); g.fill(); g.fillStyle = '#f8e0a8'; g.beginPath(); g.arc(x - 2 * s, y - 4 * s, 4 * s, Math.PI, 0); g.fill(); star4(g, x, y - 11 * s, 2 * s, '#fff6d8'); } });   // domes of the Dawnhold on their own islands
+    layer(g, c, 0.4, () => {   // the arcade: white columns, gold under the arches, a guard at each door
+      g.fillStyle = '#f4ead8'; g.fillRect(-30, 28, W + 60, 10); g.fillStyle = '#d8b060'; g.fillRect(-30, 37, W + 60, 1.5);
+      g.fillStyle = 'rgba(120,80,60,0.18)'; g.fillRect(-30, 38, W + 60, 6);   // the arcade's shadow under its roof
+      for (let i = -1; i < 7; i++) { const x = i * 56 + 14; arch(g, x, 12, 38, 120, '#f8f0e0', '#c8b49a'); g.fillStyle = 'rgba(120,80,60,0.25)'; g.fillRect(x + 12, 44, 5, 76); g.fillStyle = '#e8d8b8'; g.fillRect(x - 2, 116, 16, 4); g.fillRect(x - 2, 38, 16, 3);
+        g.strokeStyle = '#d8b060'; g.lineWidth = 1; g.beginPath(); g.arc(x + 40, 62, 28, Math.PI, 0); g.stroke(); }
+      guard(g, 98, 120, 1, 1); guard(g, 210, 120, 1, -1);
+    });
+    layer(g, c, 0.7, () => { bloomTree(g, 40, 128, 60, 3, t, ['#f8b8c0', '#ffe0e4']); bloomTree(g, 296, 128, 54, 9, t, ['#f8c8a0', '#fff0d8']);
+      g.fillStyle = '#e8d8c0'; g.beginPath(); g.ellipse(170, 124, 30, 6, 0, 0, 6.3); g.fill(); g.fillStyle = '#b8d0e0'; g.beginPath(); g.ellipse(170, 122.5, 26, 4, 0, 0, 6.3); g.fill();   // the fountain
+      g.fillStyle = '#f4ead8'; g.fillRect(167, 100, 6, 22); g.beginPath(); g.ellipse(170, 101, 12, 3, 0, 0, 6.3); g.fill();
+      for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI + 0.1, k = (t * 0.03 + i * 0.3) % 1; g.strokeStyle = 'rgba(220,240,255,0.7)'; g.lineWidth = 0.8; g.beginPath(); g.moveTo(170, 98); g.quadraticCurveTo(170 + Math.cos(a) * 14, 88, 170 + Math.cos(a) * 22, 122); g.stroke(); R(g, 170 + Math.cos(a) * 22 * k, 98 + k * 24 - Math.sin(k * Math.PI) * 10, 1, 1, '#ffffff'); }
+    });
+    layer(g, c, 1, () => {
+      const pg = g.createLinearGradient(0, 128, 0, 150); pg.addColorStop(0, '#f0dcc0'); pg.addColorStop(1, '#d8bc98'); g.fillStyle = pg; g.fillRect(-30, 128, W + 60, 30);
+      for (let i = -2; i < 16; i++) R(g, i * 24 + 6, 128, 0.6, 22, 'rgba(160,120,80,0.3)');
+      person(g, 'wren', 128, 138, 1, t);
+      C._names.glyphFlow(g, 140, 104, 230, 80, 340, 96, 8, 401, 'rgba(120,100,200,0.85)', 0.8, t, 0.002);   // the pull in her chest: his name, drifting east, toward the Dusk
+    });
+    for (let i = 0; i < 26; i++) { const x = ((rnd(i) * W + t * (0.2 + rnd(i * 2) * 0.2)) % (W + 20)) - 10, y = ((rnd(i * 3) * H + t * 0.15) % H); g.fillStyle = i % 2 ? '#f8b8c0' : '#fff0f0'; g.beginPath(); g.ellipse(x, y, 1.6, 0.9, t * 0.02 + i, 0, 6.3); g.fill(); }   // petals
+    C.post(g, t);
+  };
+
+  // ---------------------------------------------------------------- Midnight at the Dawnhold: he falls into her window like a star
+  C.window = function (g, t) {
+    const c = cam(t), arrive = ease((t - 60) / 70);
+    R(g, 0, 0, W, H, '#20121e');
+    layer(g, c, 0.25, () => {
+      g.save(); g.beginPath(); g.moveTo(122, 122); g.lineTo(122, 46); g.quadraticCurveTo(160, 4, 198, 46); g.lineTo(198, 122); g.closePath(); g.clip();
+      sky(g, ['#0a0a2a', '#1e1a4a', '#3a2a5a']); starfield(g, t, 50, 9, 100); moon(g, 178, 40, 9);
+      for (let i = 0; i < 4; i++) cloud(g, 110 + i * 30, 112 + rnd(i) * 4, 34, 6, '#3a2a5a', '#6a5a8a', i * 3);
+      if (arrive < 1) for (let q = 0; q < 12; q++) { const kk = q / 12, hx = 150 + (1 - arrive) * 60, hy = 116 - (1 - arrive) * 70; g.globalAlpha = (1 - kk) * 0.8 * (1 - arrive); g.fillStyle = q % 2 ? '#c8b8ff' : '#fff6d8'; g.beginPath(); g.ellipse(hx + kk * 26, hy - kk * 22, 4 * (1 - kk * 0.5), 2, -0.7, 0, 6.3); g.fill(); }
+      g.globalAlpha = 1; g.restore();
+      g.strokeStyle = '#c8a050'; g.lineWidth = 2; g.beginPath(); g.moveTo(122, 122); g.lineTo(122, 46); g.quadraticCurveTo(160, 4, 198, 46); g.lineTo(198, 122); g.stroke();
+      g.lineWidth = 1; g.beginPath(); g.moveTo(160, 18); g.lineTo(160, 122); g.moveTo(122, 76); g.lineTo(198, 76); g.stroke();
+      // the curtains: silk, stirring where the window stands open
+      for (const [x0, d] of [[112, -1], [208, 1]]) { const sw = Math.sin(t * 0.03 + x0) * 3 + arrive * 6 * d; cel(g, (ox, oy) => { g.moveTo(x0 + ox, 10 + oy); g.quadraticCurveTo(x0 + d * 6 + sw + ox, 70 + oy, x0 + d * 2 + sw * 1.6 + ox, 128 + oy); g.lineTo(x0 + d * 18 + sw + ox, 128 + oy); g.quadraticCurveTo(x0 + d * 16 + ox, 60 + oy, x0 + d * 14 + ox, 10 + oy); g.closePath(); }, '#8a3a5a', 10, { inkW: 0.6 }); }
+    });
+    layer(g, c, 0.6, () => {   // the room: the canopy bed, the silks he gave her, a guard's shadow under the door
+      g.fillStyle = 'rgba(190,200,255,0.10)'; g.beginPath(); g.moveTo(122, 122); g.lineTo(198, 122); g.lineTo(230, 150); g.lineTo(90, 150); g.fill();   // moonlight on the floor
+      R(g, 6, 70, 4, 60, '#6a4a2a'); R(g, 76, 70, 4, 60, '#6a4a2a'); R(g, 4, 66, 78, 5, '#8a6a3a');
+      cel(g, (ox, oy) => { g.moveTo(10 + ox, 71 + oy); g.quadraticCurveTo(20 + ox, 100 + oy, 14 + ox, 126 + oy); g.lineTo(24 + ox, 126 + oy); g.quadraticCurveTo(30 + ox, 96 + oy, 40 + ox, 71 + oy); g.closePath(); }, '#d8b8c8', 10, { inkW: 0.5 });
+      cel(g, (ox, oy) => { g.moveTo(8 + ox, 112 + oy); g.quadraticCurveTo(44 + ox, 104 + oy, 80 + ox, 110 + oy); g.lineTo(80 + ox, 128 + oy); g.lineTo(8 + ox, 128 + oy); g.closePath(); }, '#f0e4e8', 12, { inkW: 0.6 });
+      R(g, 250, 52, 40, 76, '#3a1c24'); R(g, 252, 54, 36, 72, '#4a2830'); R(g, 252, 124, 36, 2, '#ffd9a0');   // the door, and lamplight under it from the guard outside
+      R(g, 284, 88, 2, 3, '#c8a050');
+    });
+    layer(g, c, 1, () => {
+      R(g, -30, 128, W + 60, 26, '#2a1620'); for (let i = -2; i < 16; i++) R(g, i * 24, 128, 0.6, 26, 'rgba(0,0,0,0.25)');
+      person(g, 'wren', 98, 138, 1, t);
+      if (arrive > 0) { g.globalAlpha = arrive; person(g, 'caelum', 168, 136, -1, t, { scale: 1.35 }); g.globalAlpha = 1; }
+    });
+    C.post(g, t);
+  };
+
+  // ---------------------------------------------------------------- The Rooftop House: his roof, over his city, over the cloud sea
+  C.rooftop = function (g, t) {
+    const c = cam(t);
+    sky(g, ['#05061c', '#10123a', '#24245a', '#3a3270']);
+    layer(g, c, 0.05, () => { starfield(g, t, 120, 31, 90); shooting(g, t, 380); moon(g, 252, 26, 10); });
+    layer(g, c, 0.1, () => { const sg = g.createLinearGradient(0, 84, 0, 110); sg.addColorStop(0, '#5a5a9a'); sg.addColorStop(1, '#24245a'); g.fillStyle = sg; g.fillRect(-30, 88, W + 60, 30);
+      for (let i = 0; i < 8; i++) cloud(g, ((i * 50 + t * 0.02) % (W + 80)) - 40, 92 + rnd(i) * 5, 50, 6, '#3a3a78', '#a8b0e0', i * 5); });   // the cloud sea under the moon
+    layer(g, c, 0.3, () => { house(g, 56, 14, 66, 118, 77, t, { lit: '#4a4880', shade: '#34326a', roof: '#16143a' }); for (let i = -1; i < 16; i++) { const x = i * 22 + rnd(i) * 6; if (x > 120 && x < 220) continue; house(g, x, 14 + rnd(i * 2) * 6, 94 + rnd(i * 3) * 10, 118, 60 + i, t, { lit: '#45437a', shade: '#302e64', roof: '#16143a' }); } });   // Starhaven asleep below his roof, and the Library's tower   // Starhaven asleep, and the Library's tower
+    layer(g, c, 1, () => {   // his roof: moonstone tiles, a parapet with his House's name cut in it, a table for two
+      g.fillStyle = '#1a1a3e'; g.fillRect(-30, 124, W + 60, 30); for (let i = -2; i < 18; i++) { g.fillStyle = i % 2 ? '#22224a' : '#1e1e44'; g.beginPath(); g.arc(i * 20, 132, 10, Math.PI, 0); g.fill(); }
+      R(g, -30, 116, W + 60, 8, '#5a5690'); R(g, -30, 116, W + 60, 1, '#a8a4d8'); SH.nameMark(g, 20, 118, 33, 12, 'rgba(30,26,70,0.8)', 0.7); SH.nameMark(g, 200, 118, 34, 12, 'rgba(30,26,70,0.8)', 0.7);
+      R(g, 148, 112, 30, 3, '#3a2a40'); R(g, 150, 115, 2, 14, '#2a1e30'); R(g, 174, 115, 2, 14, '#2a1e30'); R(g, 154, 108, 4, 4, '#e8e4f8'); R(g, 166, 108, 4, 4, '#e8e4f8');   // two cups
+      for (const x of [16, 300]) { g.fillStyle = '#3a2a40'; g.fillRect(x - 5, 112, 10, 8); g.fillStyle = '#2a4a3a'; for (let i = 0; i < 5; i++) { g.beginPath(); g.ellipse(x - 4 + i * 2, 104 + Math.sin(t * 0.03 + i) * 0.5, 2, 7, (i - 2) * 0.3, 0, 6.3); g.fill(); } }   // night-blooms in pots
+      person(g, 'wren', 128, 136, 1, t); person(g, 'caelum', 200, 135, -1, t);
+      C._names.glyphFlow(g, 136, 102, 166, 88, 194, 98, 5, 401, 'rgba(255,210,122,0.75)', 0.6, t, 0.0025, 0.6 + 0.3 * Math.sin(t * 0.05));   // the name they share, going back and forth between them
+    });
+    drift(g, t, 10, ['#fff6d8', '#cfd6ff'], true, 9);
+    C.post(g, t);
+  };
+
+  // ---------------------------------------------------------------- The Dawnhold's garden: she paints, and is never allowed past the wall
+  C.garden = function (g, t) {
+    const c = cam(t);
+    sky(g, ['#f8d0a8', '#fde4c0', '#fff4dc']);
+    layer(g, c, 0.05, () => { glow(g, 270, 40, 70, 'rgba(255,240,200,0.8)'); g.fillStyle = '#fff8e8'; g.beginPath(); g.arc(270, 40, 11, 0, 6.3); g.fill(); });
+    layer(g, c, 0.2, () => { for (let i = 0; i < 6; i++) cloud(g, i * 64 + 10, 70 + rnd(i) * 10, 50, 7, '#f0c8a8', '#fff6e8', i * 4); });
+    layer(g, c, 0.4, () => {   // the garden wall: white, gold-capped, too high to see over. The gate is shut
+      R(g, -30, 82, W + 60, 44, '#f4ead8'); R(g, -30, 80, W + 60, 3, '#d8b060'); for (let i = 0; i < 26; i++) R(g, -30 + i * 16, 83, 0.6, 43, 'rgba(160,130,90,0.25)');
+      R(g, 236, 70, 40, 56, '#e8dcc4'); g.fillStyle = '#e8dcc4'; g.beginPath(); g.arc(256, 70, 20, Math.PI, 0); g.fill();
+      g.strokeStyle = '#a8803a'; g.lineWidth = 1.2; for (let i = 0; i < 7; i++) { g.beginPath(); g.moveTo(240 + i * 5.3, 126); g.lineTo(240 + i * 5.3, 74 - Math.sin(i / 6 * Math.PI) * 10); g.stroke(); }   // the gate, gold bars
+      guard(g, 226, 126, 1.1, 1); guard(g, 286, 126, 1.1, -1);
+    });
+    layer(g, c, 0.7, () => { bloomTree(g, 30, 132, 70, 5, t, ['#f8b8c0', '#ffe0e4']); bloomTree(g, 190, 130, 46, 11, t, ['#f8c8a0', '#fff0d8']);
+      for (let i = 0; i < 30; i++) { const x = rnd(i + 40) * W, y = 128 + rnd(i * 2) * 4; R(g, x, y - 4, 0.6, 4, '#5a8a3a'); g.fillStyle = ['#ffd27a', '#f8a8c0', '#fff0f0'][i % 3]; g.beginPath(); g.arc(x + 0.3, y - 4, 1.4, 0, 6.3); g.fill(); } });
+    layer(g, c, 1, () => {
+      const pg = g.createLinearGradient(0, 132, 0, 150); pg.addColorStop(0, '#8ab86a'); pg.addColorStop(1, '#5a8a4a'); g.fillStyle = pg; g.fillRect(-30, 132, W + 60, 30);
+      // the easel, and what she is painting: not the garden. The winter wood, and a cottage with one light
+      g.strokeStyle = '#6a4a2a'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(150, 140); g.lineTo(158, 92); g.lineTo(166, 140); g.moveTo(158, 92); g.lineTo(158, 140); g.stroke();
+      R(g, 140, 96, 36, 28, '#f8f4ec'); const pc = g.createLinearGradient(0, 98, 0, 122); pc.addColorStop(0, '#2a3a6a'); pc.addColorStop(1, '#c8d4ec'); g.fillStyle = pc; g.fillRect(142, 98, 32, 24);
+      g.fillStyle = '#1c2a3a'; for (let i = 0; i < 6; i++) { const x = 144 + i * 5.4, h = 8 + rnd(i + 3) * 6; g.beginPath(); g.moveTo(x, 118 - h); g.lineTo(x - 2.4, 118); g.lineTo(x + 2.4, 118); g.fill(); }
+      R(g, 142, 117, 32, 5, '#eef2fa'); R(g, 160, 113, 6, 5, '#3a2a22'); R(g, 162, 115, 2, 2, '#ffd27a');
+      R(g, 140, 124, 36, 2, '#6a4a2a');
+      person(g, 'wren', 130, 140, 1, t); person(g, 'rowan', 214, 139, -1, t);
+    });
+    for (let i = 0; i < 18; i++) { const x = ((rnd(i) * W + t * 0.25) % (W + 20)) - 10, y = (rnd(i * 3) * H + t * 0.2) % H; g.fillStyle = i % 2 ? '#f8b8c0' : '#fff0f0'; g.beginPath(); g.ellipse(x, y, 1.5, 0.9, t * 0.02 + i, 0, 6.3); g.fill(); }
+    C.post(g, t);
+  };
 })(window.SH = window.SH || {});

@@ -593,7 +593,7 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
 #d-name::after { content: ''; position: absolute; left: 8px; right: 8px; bottom: -6px; height: 5px; background: linear-gradient(90deg, #05040e 0 3px, transparent 3px calc(100% - 3px), #05040e calc(100% - 3px)); }   /* the two pins it hangs by */
 #dialog[data-house="dusk"] #d-name::before { background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2016%2016%27%3E%3Cpath%20d%3D%27M10.5%202.2a6%206%200%201%200%203.3%209.6A5%205%200%200%201%2010.5%202.2z%27%20fill%3D%27%230a0818%27/%3E%3Cpath%20d%3D%27M12.2%203.4l.5%201.3%201.3.5-1.3.5-.5%201.3-.5-1.3-1.3-.5%201.3-.5z%27%20fill%3D%27%230a0818%27/%3E%3C/svg%3E"); } #dialog[data-house="dawn"] #d-name::before { background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2016%2016%27%3E%3Cpath%20d%3D%27M2%2012a6%206%200%200%201%2012%200z%27%20fill%3D%27%230a0818%27/%3E%3Cpath%20d%3D%27M8%201.4v3M2.6%204.2l2%202M13.4%204.2l-2%202M1%2013.4h14%27%20stroke%3D%27%230a0818%27%20stroke-width%3D%271.3%27%20fill%3D%27none%27/%3E%3C/svg%3E"); }
 #dialog[data-house="eclipse"] #d-name::before { background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2016%2016%27%3E%3Ccircle%20cx%3D%278%27%20cy%3D%278%27%20r%3D%275.2%27%20fill%3D%27none%27%20stroke%3D%27%230a0818%27%20stroke-width%3D%271.6%27/%3E%3C/svg%3E"); } #dialog[data-house="below"] #d-name::before { background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2016%2016%27%3E%3Cpath%20d%3D%27M2%2012.5h12M5%2012.5V8.5l3-3%203%203v4%27%20fill%3D%27none%27%20stroke%3D%27%230a0818%27%20stroke-width%3D%271.4%27/%3E%3C/svg%3E"); }
-#dialog[data-house="wing"] #d-name::before { background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2016%2016%27%3E%3Cpath%20d%3D%27M1.5%204l3%208.5L8%206l3.5%206.5%203-8.5%27%20fill%3D%27none%27%20stroke%3D%27%230a0818%27%20stroke-width%3D%271.7%27%20stroke-linejoin%3D%27round%27%20stroke-linecap%3D%27round%27/%3E%3C/svg%3E"); }
+#dialog[data-house="wing"] #d-name::before { background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2018%2016%27%3E%3Cpath%20d%3D%27M1.5%2014.5C3.5%208%208%203.2%2016.5%201.5C14.6%204.6%2013%206%2010.6%207.2C12.6%207.2%2014%207.4%2015%208C12.8%2010.2%2010.4%2011%208%2011.2C9.2%2012%2010.3%2012.4%2011.4%2012.8C8%2014.6%204.6%2015.2%201.5%2014.5Z%27%20fill%3D%27%23ffd27a%27%20stroke%3D%27%2305040e%27%20stroke-width%3D%271.1%27%20stroke-linejoin%3D%27round%27/%3E%3C/svg%3E") !important; }
 #dialog[data-house="eclipse"] { background: #07060e !important; outline-color: rgba(200,184,255,.3); }   /* the Eclipse speaks from a slab with no gold on it */
 #dialog[data-house="eclipse"] #d-name { letter-spacing: .34em !important; }
 #d-face { border-radius: 0 !important; background: #05040e !important; padding: 2px !important; box-shadow: 0 0 0 1px var(--spk), 0 0 0 3px #05040e !important; border: 0 !important; }
@@ -612,6 +612,21 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
 #hearts .gem::before, #hearts .gem::after { display: none !important; }
 /* cards (chapter, help) are slabs too */
 .card { border-radius: 0 !important; }
+/* v0.16: health is a row of small inked wings (not letters); what a choice did is a slip torn from her journal:
+   paper, ink, her House's lettering, two at a time at most, gone in a few seconds */
+#hearts .gem { width: 19px !important; height: 17px !important; background: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2018%2016%27%3E%3Cpath%20d%3D%27M1.5%2014.5C3.5%208%208%203.2%2016.5%201.5C14.6%204.6%2013%206%2010.6%207.2C12.6%207.2%2014%207.4%2015%208C12.8%2010.2%2010.4%2011%208%2011.2C9.2%2012%2010.3%2012.4%2011.4%2012.8C8%2014.6%204.6%2015.2%201.5%2014.5Z%27%20fill%3D%27%23ffd27a%27%20stroke%3D%27%2305040e%27%20stroke-width%3D%271.1%27%20stroke-linejoin%3D%27round%27/%3E%3Cpath%20d%3D%27M3.5%2013C6.5%209.5%2010%206.5%2014.5%203%27%20fill%3D%27none%27%20stroke%3D%27%23fff6d8%27%20stroke-width%3D%270.9%27%20stroke-linecap%3D%27round%27/%3E%3C/svg%3E") center/contain no-repeat !important; filter: drop-shadow(0 0 3px rgba(255,210,122,.45)); }
+#hearts .gem.empty { background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2018%2016%27%3E%3Cpath%20d%3D%27M1.5%2014.5C3.5%208%208%203.2%2016.5%201.5C14.6%204.6%2013%206%2010.6%207.2C12.6%207.2%2014%207.4%2015%208C12.8%2010.2%2010.4%2011%208%2011.2C9.2%2012%2010.3%2012.4%2011.4%2012.8C8%2014.6%204.6%2015.2%201.5%2014.5Z%27%20fill%3D%27%231c1a36%27%20stroke%3D%27%234a4680%27%20stroke-width%3D%271%27%20stroke-linejoin%3D%27round%27%20stroke-dasharray%3D%272%201.6%27/%3E%3C/svg%3E") !important; filter: none; }
+#effects { width: min(250px, 34vw) !important; gap: 5px !important; }
+.fx-row { background: linear-gradient(176deg, #f2e8cf, #e2d3ae) !important; color: #3a2a1c; border: 0 !important; border-radius: 1px 3px 3px 1px !important; padding: 4px 9px 5px 5px !important; gap: 7px !important;
+  box-shadow: 0 0 0 1px #6a5232, 2px 3px 0 rgba(5,4,14,.55) !important; animation: fxin .3s ease-out both, fxout .5s ease-in 5s both !important; position: relative; }
+.fx-row::before { content: ''; position: absolute; left: -1px; top: 0; bottom: 0; width: 3px; background: #9a2a1c; }
+.fx-row.up::before { background: #4a7a3a; } .fx-row.mem::before { background: #b8862e; }
+.fx-row img { width: 26px !important; height: 26px !important; padding: 1px !important; background: #6a5232 !important; box-shadow: none !important; border-radius: 50% !important; image-rendering: auto !important; }
+.fx-row .ico { width: 26px !important; height: 26px !important; font-size: 17px !important; }
+.fx-row b { font: 700 11px/1.3 'Cinzel', Georgia, serif !important; letter-spacing: .05em; color: #3a2a1c; }
+.fx-row.up b i { color: #3f7a30 !important; } .fx-row.down b i { color: #9a2a1c !important; }
+.fx-row small { font: italic 12.5px/1.18 'IM Fell English', Georgia, serif !important; color: #5a4630 !important; display: -webkit-box !important; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.fx-row .hb { height: 2px !important; background: rgba(58,42,28,.18) !important; margin-top: 3px !important; } .fx-row .hb span { background: #9a2a1c !important; }
 </style>
 </head>
 <body>
@@ -671,7 +686,7 @@ body.upright #b-talk { right: calc(max(24px, env(safe-area-inset-right)) + 122px
   </div>
   <div id="f-help"><span>&#8597; choose</span><span>A / tap: select</span><span>B: back</span></div>
   <div id="wm" class="wm"></div>
-  <div id="f-ver">v0.15.0 &middot; Prologue to Chapter 4</div>
+  <div id="f-ver">v0.16.0 &middot; Prologue to Chapter 4</div>
 </div>
 <div id="saving">&#10022; Saved</div>
 

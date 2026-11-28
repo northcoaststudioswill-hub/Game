@@ -178,6 +178,13 @@ Will asked for characters that look three-dimensional in the 2D world, and anima
 - **People in scenes are portraits.** They are drawn 1.4x and at the scene's resolution (`n.scale`; the actor picks
   its detail from the transform, up to 3x).
 
+## 7f. Nothing in the old look (v0.16.0)
+
+- **No pixel marks left in the interface or the levels.** Health is a row of inked wings; stardust is a four-pointed
+  star; markers are stars. A plus sign or a square block is never a symbol.
+- **What a choice did is paper from her journal:** a slip in the world's lettering, two at most, a few seconds each.
+- **No lamps as decoration.** Where a street would hang lanterns, Starhaven hangs names on paper slips.
+
 ## 8. How it is organised in code
 
 - `src/actors.js`: the actor system. One definition per character: skeleton proportions, palette, costume layers,

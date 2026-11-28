@@ -31,11 +31,14 @@ link Will has. Hold your phone either way up.
 Between chapters there are **evenings**: choose who to spend the night with (Caelum, Garrick, Iris or Thane) for scenes,
 gifts and bond hearts.
 
-## Playtest build: v0.15.0 (Nov 28, 2026)
+## Playtest build: v0.16.0 (Nov 28, 2026)
 
-The newest build: [`releases/v0.15.0/`](releases/v0.15.0/RELEASE-NOTES.md), with `starhaven-v0.15.0-share.zip` to send.
-The places the story goes: every cutscene redrawn for the story of names, six new scenes (her palm, the Square of
-Names, the Ring, the Eclipse's court, the reading hall, the Cartographer), and the flight riders redrawn.
+The newest build: [`releases/v0.16.0/`](releases/v0.16.0/RELEASE-NOTES.md), with `starhaven-v0.16.0-share.zip` to send.
+Nothing left in the old look: four more scenes repainted, the Square of Names hub and the mural redrawn, wing health
+marks and journal-slip notes in the interface, and star-shaped stardust.
+
+Before it, v0.15.0 ([notes](releases/v0.15.0/RELEASE-NOTES.md)):
+The places the story goes: every cutscene redrawn for the story of names, six new scenes, and the flight riders.
 
 Before it, v0.14.0 ([notes](releases/v0.14.0/RELEASE-NOTES.md)):
 Close up: the camera comes in so everyone is about one and a half times larger.

@@ -739,8 +739,12 @@
     shroom(g, x, y, p, T, r) { for (let i = 0; i < 3; i++) { const sx = x + i * 7 - 7, h = 5 + ((r() * 6) | 0), col = i % 2 ? '#ffb8c8' : '#bff0d0'; const gl = g.createRadialGradient(sx, y - h, 1, sx, y - h, 14); gl.addColorStop(0, i % 2 ? 'rgba(255,184,200,0.35)' : 'rgba(190,240,208,0.35)'); gl.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gl; g.fillRect(sx - 14, y - h - 14, 28, 28); g.fillStyle = '#d8e8dc'; g.fillRect(sx, y - h, 1, h); g.fillStyle = col; g.fillRect(sx - 2, y - h - 2, 5, 3); } },
     chain(g, x, y, p) { const n = (p.len || 4) * 4; g.fillStyle = '#3a4640'; for (let i = 0; i < n; i++) g.fillRect(x + (i % 2), y + i * 6, 3, 5); g.fillStyle = '#566a60'; g.fillRect(x - 2, y + n * 6, 7, 5); },
     stal(g, x, y, p, T) { const h = (p.len || 2) * 12; g.fillStyle = T.ground; g.beginPath(); g.moveTo(x - 7, y); g.lineTo(x, y + h); g.lineTo(x + 7, y); g.fill(); g.fillStyle = T.side; g.fillRect(x - 6, y, 2, 4); },
-    banner(g, x, y, p) { g.fillStyle = '#16142c'; g.fillRect(x - 1, y - 70, 3, 70); g.fillRect(x - 1, y - 70, 18, 2); g.fillStyle = p.c || '#3a2a7a'; g.beginPath(); g.moveTo(x + 3, y - 68); g.lineTo(x + 17, y - 68); g.lineTo(x + 17, y - 38); g.lineTo(x + 10, y - 44); g.lineTo(x + 3, y - 38); g.fill();
-      g.fillStyle = '#ffd27a'; g.fillRect(x + 9, y - 60, 2, 8); g.fillRect(x + 6, y - 57, 8, 2); },
+    banner(g, x, y, p) { g.fillStyle = '#16142c'; g.fillRect(x - 1, y - 70, 3, 70); g.fillRect(x - 1, y - 70, 18, 2); g.fillStyle = p.c || '#23255e'; g.beginPath(); g.moveTo(x + 3, y - 68); g.lineTo(x + 17, y - 68); g.lineTo(x + 17, y - 38); g.lineTo(x + 10, y - 44); g.lineTo(x + 3, y - 38); g.fill();
+      g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(x + 13, y - 68, 4, 28); g.strokeStyle = p.c ? '#ffd27a' : '#cfd6ff'; g.lineWidth = 0.6; g.stroke();
+      // the Dusk House's crescent and star; on Starhaven's own red, the city's eight-pointed star
+      const st = (sx, sy, r, col) => { g.fillStyle = col; g.beginPath(); g.moveTo(sx, sy - r); g.quadraticCurveTo(sx, sy, sx + r, sy); g.quadraticCurveTo(sx, sy, sx, sy + r); g.quadraticCurveTo(sx, sy, sx - r, sy); g.quadraticCurveTo(sx, sy, sx, sy - r); g.fill(); };
+      if (p.c) { g.save(); g.translate(x + 10, y - 56); g.rotate(Math.PI / 4); st(0, 0, 4, '#c89a3a'); g.restore(); st(x + 10, y - 56, 5, '#ffd27a'); }
+      else { g.fillStyle = '#dfe6ff'; g.beginPath(); g.arc(x + 10, y - 56, 4.4, 0, 6.3); g.moveTo(x + 15.5, y - 58); g.arc(x + 12, y - 58, 3.6, 0, 6.3); g.fill('evenodd'); st(x + 12.6, y - 57.8, 2, '#fff6d8'); } },
     crate(g, x, y) { g.fillStyle = '#5a3e2a'; g.fillRect(x - 9, y - 18, 18, 18); g.fillStyle = '#7a5638'; g.fillRect(x - 9, y - 18, 18, 2); g.fillRect(x - 9, y - 10, 18, 2); g.fillStyle = '#3a2618'; g.fillRect(x - 9, y - 18, 2, 18); g.fillRect(x + 7, y - 18, 2, 18); },
     barrel(g, x, y) { g.fillStyle = '#4a3424'; g.fillRect(x - 7, y - 20, 14, 20); g.fillStyle = '#8a8a96'; g.fillRect(x - 7, y - 16, 14, 2); g.fillRect(x - 7, y - 6, 14, 2); g.fillStyle = '#6a4c34'; g.fillRect(x - 5, y - 20, 10, 2); },
     rack(g, x, y) { g.fillStyle = '#3a2a1e'; g.fillRect(x - 14, y - 26, 3, 26); g.fillRect(x + 11, y - 26, 3, 26); g.fillRect(x - 14, y - 22, 28, 3); g.fillStyle = '#c8d2e2'; for (let i = 0; i < 3; i++) { g.fillRect(x - 8 + i * 8, y - 44, 2, 40); g.fillRect(x - 9 + i * 8, y - 48, 4, 6); } },
@@ -806,9 +810,11 @@
     for (const m of w.motes || []) {
       if (m.got || m.x < cx - 20 || m.x > cx + vw + 20) continue;
       const my = m.y + Math.sin(t * 0.08 + m.x * 0.05) * 2, tw = 0.6 + 0.4 * Math.sin(t * 0.15 + m.x);
-      ctx.globalAlpha = 0.25 * tw; ctx.fillStyle = '#ffd27a'; ctx.fillRect(m.x - 5, my - 5, 10, 10);
-      ctx.globalAlpha = 1; ctx.fillStyle = '#ffd27a'; ctx.fillRect(m.x - 1, my - 4, 3, 9); ctx.fillRect(m.x - 4, my - 1, 9, 3);
-      ctx.fillStyle = '#fff6d8'; ctx.fillRect(m.x - 1, my - 1, 3, 3);
+      // stardust: a small four-pointed star, turning slowly in a soft halo (never a pixel cross)
+      ctx.globalAlpha = 0.22 * tw; ctx.fillStyle = '#ffd27a'; ctx.beginPath(); ctx.arc(m.x, my, 6.5, 0, 6.3); ctx.fill(); ctx.globalAlpha = 1;
+      ctx.save(); ctx.translate(m.x + 0.5, my); ctx.rotate(Math.sin(t * 0.03 + m.x) * 0.3);
+      for (const [r, col] of [[5.2 + tw, '#e8a840'], [3.8 + tw * 0.6, '#ffd27a'], [1.8, '#fffbe8']]) { ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(0, -r); ctx.quadraticCurveTo(0, 0, r, 0); ctx.quadraticCurveTo(0, 0, 0, r); ctx.quadraticCurveTo(0, 0, -r, 0); ctx.quadraticCurveTo(0, 0, 0, -r); ctx.fill(); }
+      ctx.restore();
     }
     for (const e of w.things) {
       if (!e.boss && (e.x < cx - 80 || e.x > cx + vw + 80)) continue;
@@ -1468,7 +1474,12 @@
     } else if (e.kind === 'target') {
       const wob = Math.round(Math.sin(e.wob * 0.9) * e.wob * 0.12);
       ctx.strokeStyle = '#5e3e28'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(e.x, e.y - 40); ctx.lineTo(e.x + wob, e.y - 12); ctx.stroke();
-      for (const [r, c] of [[12, '#0a0818'], [11, '#e8e0c8'], [8, '#c8452e'], [5, '#e8e0c8'], [2, '#c8452e']]) { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(e.x + wob, e.y, r, 0, 6.3); ctx.fill(); }
+      if (e.blade) {   // Garrick's rings: an iron hoop bound in cord, a paper slip with a name hung in the middle of it
+        const x = e.x + wob, y = e.y; ctx.strokeStyle = '#0a0818'; ctx.lineWidth = 4.4; ctx.beginPath(); ctx.arc(x, y, 11, 0, 6.3); ctx.stroke();
+        ctx.strokeStyle = '#8a8ea6'; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.arc(x, y, 11, 0, 6.3); ctx.stroke(); ctx.strokeStyle = '#d8dcf0'; ctx.lineWidth = 0.9; ctx.beginPath(); ctx.arc(x, y, 11.4, 3.5, 5.2); ctx.stroke();
+        ctx.strokeStyle = '#c89a5a'; ctx.lineWidth = 1.2; for (let k = 0; k < 10; k++) { const a = -1.2 + k * 0.09; ctx.beginPath(); ctx.moveTo(x + Math.cos(a) * 9.4, y + Math.sin(a) * 9.4); ctx.lineTo(x + Math.cos(a + 0.05) * 12.6, y + Math.sin(a + 0.05) * 12.6); ctx.stroke(); }   // the cord binding
+        if (!e.hit) { ctx.strokeStyle = '#5e3e28'; ctx.lineWidth = 0.6; ctx.beginPath(); ctx.moveTo(x, y - 11); ctx.lineTo(x, y - 5); ctx.stroke(); ctx.fillStyle = '#efe6d0'; ctx.fillRect(x - 3.5, y - 5, 7, 10); SH.glyph(ctx, x - 2, y - 3.5, Math.round(e.x), '#3a3270', 0.9); }
+      } else for (const [r, c] of [[12, '#0a0818'], [11, '#d8c08a'], [8, '#a8844a'], [5, '#d8c08a'], [2, '#6a4a2a']]) { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(e.x + wob, e.y, r, 0, 6.3); ctx.fill(); }   // a straw butt, Below: her father's way of teaching
       if (e.hit && e.blade) { ctx.strokeStyle = '#0a0818'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(e.x + wob - 10, e.y - 9); ctx.lineTo(e.x + wob + 10, e.y + 9); ctx.stroke(); ctx.strokeStyle = '#fffbe8'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(e.x + wob - 10, e.y - 9); ctx.lineTo(e.x + wob + 10, e.y + 9); ctx.stroke(); }   // a clean cut across it
       else if (e.hit) { R(wob - 12, -1, 12, 2, '#6a4a2a'); R(wob - 14, -2, 3, 4, '#e8e0c8'); }
     } else if (e.kind === 'wolf') {
