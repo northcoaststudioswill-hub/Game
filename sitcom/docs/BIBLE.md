@@ -88,6 +88,37 @@ The couch is The Watcher from GODMODE.EXE: the unseen intelligence everyone in t
 4. **Premises.** A plot is a shape with holes (`src/plots.js`): roles cast from the regulars each time, `{vars}` drawn from lists, two choices with three branches each. Seven premises today: the business idea, the cover-up, the Mayor's decree, going viral, the bet, the lost baby, the lake monster's date.
 5. **Memory.** Endings write a line to the season log ("previously on"), move relationship scores, and set town flags. Characters who have appeared less get cast more.
 
+## Character layers
+
+Each regular is now several codex characters folded into one, so they have more to draw on. `src/layers.js` holds the added lines.
+
+| Regular | Also carries |
+|---|---|
+| June | Isolde (the last orchard), Queen Eerin ("ruled since before you had a word for king"), Mara Venn (keeps a chalk list) |
+| Zeke | Tol (fixes everything except the one thing), Vilhelm ("I was not impressed then either"), the Hollow Keeper (alone too long) |
+| Brick | Marc of the Long Odds (runs a book on everything), Dorrin (lost his real name at dice), Don Alfa ("what do you bring to the table") |
+| Gary | Ranger (says little, strong opinions about one thing), Old Crake |
+| Lil Cache | The Algorithm (wants your watch time), Fable (polite assistant), Astra (makes things up) |
+| Mayor Glenn | Brad Headline (reads whatever the prompter says), The Commissioner ("I review them"), Captain Morrow |
+| Trish | Ma Yarrow (raised eleven, counts to three), Sergeant Carr (held the gate) |
+| Vern | Bobby Screwdriver's bit: he audits your spending from behind the register and tells you how screwed you are. Only the bit is used, none of the real person it parodied. Also The Commissioner and Pipwick |
+| Volt | Lord Grindset (sells the course), Triston (the aura number), Tik-Tak (insists everyone looks at him) |
+| Linda | Vexa (undefeated, bored), Countess Vespera (the arrangement), the Drowned King (forgot she could leave) |
+
+Every regular has three new pools: `take` (how they see any problem), `conf` (confessionals to camera) and `dark`.
+
+## Writing rules the engine follows
+
+Taken from how the non-AI shows in this format are written.
+
+- **Therefore / but** (South Park's rule): scenes have to cause each other. Each first choice carries a `why`, and act two opens on its consequence in those words.
+- **Game of the scene, heightened**: a fight started by the couch gets bigger each time (a drink, a chair, a brawl). Running gags go set-up, bigger, break.
+- **Rule of three and callbacks**: a running gag appears three times an episode and no more, and its count carries across the season.
+- **A skewed point of view per character**: the `take` pools.
+- **Dark jokes need distance**: the grim lines are delivered deadpan, to camera, or by the booth.
+- **Cutaways**: "this is worse than the time..." and a hard cut, then back.
+- **Warmth under the absurdity**: the heart branches end on a sincere beat that is immediately undercut.
+
 ## Adding to it
 
 - A new joke for someone: add a string to their pool in `src/cast.js` or `src/guests.js`.

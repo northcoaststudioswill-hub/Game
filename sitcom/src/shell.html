@@ -32,6 +32,9 @@ input[type=text]{font:inherit;color:var(--ink);background:var(--room);border:2px
 #cap{position:absolute;left:0;right:0;bottom:0;padding:10px 14px 12px;background:linear-gradient(transparent,rgba(10,6,18,.92) 35%);display:flex;flex-direction:column;gap:4px;align-items:flex-start}
 #capName{font-family:var(--disp);font-size:clamp(.65rem,1.5vw,.95rem);color:#1b1424;padding:.15em .6em;border-radius:4px}
 #capText{font-size:clamp(.95rem,2.4vw,1.55rem);font-weight:700;line-height:1.2;text-shadow:0 2px 0 #000}
+#capTag{font-size:clamp(.55rem,1.2vw,.75rem);letter-spacing:.08em;color:var(--gold)}#cap.conf{bottom:11.5%;background:none;border-left:5px solid var(--gold);margin-left:14px;padding-left:10px}#cap.conf #capText{font-weight:500}
+.card.news{background:#0d1a3a;align-items:flex-start;text-align:left;padding:6%}.card.news #cardTitle{color:#fff;text-shadow:none;background:#c8202c;padding:.1em .4em;font-size:clamp(1rem,3vw,1.8rem)}.card.news #cardSub{max-width:none;display:grid;gap:.5em;font-weight:700;font-size:clamp(.9rem,2.4vw,1.5rem)}.card.news #cardSub span{border-left:5px solid var(--gold);padding-left:.5em}
+#townStats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:0}#townStats div{border-top:2px solid var(--line);padding-top:6px}#townStats dt{font-size:.7rem;letter-spacing:.1em;color:var(--dim)}#townStats dd{margin:0;font-weight:700;font-size:1.3rem;font-variant-numeric:tabular-nums}#townBody{display:grid;gap:18px}#townBody ul,#townBody ol{margin:.4em 0 0;padding-left:1.2em;color:var(--ink)}#townBody b{color:var(--gold)}
 #cap.act #capText{font-style:italic;font-weight:500;color:var(--dim)}
 #booth{position:absolute;top:10px;left:10px;right:10px;background:rgba(20,14,30,.94);border:2px solid var(--gold);border-radius:8px;padding:8px 12px;display:grid;gap:2px;max-width:640px}
 #booth.rep{border-color:var(--teal)}#boothTag{font-family:var(--disp);font-size:.62rem;letter-spacing:.14em;color:var(--gold)}#booth.rep #boothTag{color:var(--teal)}
@@ -54,7 +57,7 @@ input[type=text]{font:inherit;color:var(--ink);background:var(--room);border:2px
 .ln.slug{font-weight:700;text-transform:uppercase;margin-top:1.2em}.ln.dl{padding-left:12%;padding-right:8%}.ln.dl b{display:block;padding-left:22%;filter:brightness(.55) saturate(1.4)}.ln.dl i{display:block;padding-left:14%}
 .ln.vo{font-style:italic;padding-left:4%}.ln.vo b{display:block;font-style:normal}.ln.note{font-weight:700;text-align:center;text-transform:uppercase;border-block:1px dashed var(--pageink);padding:.3em 0}
 /* credits */
-#credits,#castPage{max-width:860px;margin:0 auto;display:flex;flex-direction:column;gap:16px;padding-block:3vh}
+#credits,#castPage,#townPage{max-width:860px;margin:0 auto;display:flex;flex-direction:column;gap:16px;padding-block:3vh}
 #crTitle{font-family:var(--disp);font-size:clamp(1.4rem,5vw,2.6rem);color:var(--gold);line-height:1;text-wrap:balance}
 .share{display:flex;align-items:baseline;gap:12px}#crShare{font-family:var(--disp);font-size:clamp(3rem,14vw,6rem);color:var(--hot);line-height:.9;font-variant-numeric:tabular-nums}
 #crReview{font-style:italic;font-size:1.1rem;margin:0}
@@ -70,19 +73,21 @@ input[type=text]{font:inherit;color:var(--ink);background:var(--room);border:2px
  <div class="kicker">NORTH COAST STUDIOS PRESENTS</div>
  <h1>MISTAKE BAY</h1>
  <p class="lede">A sitcom nobody wrote. Every episode is generated live from the cast, the town's memory and whatever the couch decides.</p>
- <div class="row"><button class="big" id="btnNew">New season</button><button class="big alt" id="btnContinue" hidden>Continue</button><button class="big alt" id="btnCast">Meet the cast</button></div>
+ <div class="row"><button class="big" id="btnNew">New season</button><button class="big alt" id="btnContinue" hidden>Continue</button><button class="big alt" id="btnCast">Meet the cast</button><button class="big alt" id="btnTown" hidden>The town so far</button></div>
  <div class="set">
   <label for="players">Who's on the couch?<small>Names, separated by commas. Each choice goes to the next person. Leave blank to decide together.</small><input type="text" id="players" placeholder="Sam, Jo, Alex" autocomplete="off"></label>
   <label>Rating<div class="seg"><button data-rating="ma" id="rMa">TV-MA: uncut</button><button data-rating="14" id="r14">TV-14: bleeped</button></div></label>
   <label>Voices<div class="seg"><button data-voice="speech" id="vSpeech">Spoken</button><button data-voice="toon" id="vToon">Cartoon</button><button data-voice="off" id="vOff">Off</button><button id="btnTest">Test the sound</button></div><small id="voiceNote">Everyone has their own voice. Tap Test the sound to hear three of them. On a phone, turn the volume up.</small></label>
  </div>
+ <div class="set"><label>Studio audience<div class="seg"><button data-crowd="light" id="cLight">Big laughs only</button><button data-crowd="full" id="cFull">Full laugh track</button><button data-crowd="off" id="cOff">No audience</button></div></label>
+  <label>Music<div class="seg"><button data-music="on" id="mOn">On</button><button data-music="off" id="mOff">Off</button></div></label></div>
  <p class="how">During the show: tap the screen or press Space to move a line along. Hit Laugh or Boo any time (L and B on a keyboard). Boo, and whoever is talking answers you. Choices use 1, 2, 3, or 0 to let the algorithm write it. The teal buttons under the screen change the scene while it is happening: start a fight, make someone confess, send somebody in, or just keep it going.</p>
 </section>
 
 <section id="show" hidden>
  <div id="stageWrap">
   <canvas id="stage" aria-label="The stage"></canvas>
-  <div id="cap" hidden><span id="capName"></span><span id="capText"></span></div>
+  <div id="cap" hidden><span class="row"><span id="capName"></span><span id="capTag"></span></span><span id="capText"></span></div>
   <div id="booth" hidden><span id="boothTag">THE BOOTH</span><span id="boothName"></span><span id="boothText"></span></div>
   <div id="card" class="card" hidden><div id="cardTitle"></div><div id="cardSub"></div></div>
   <div id="choice" hidden><div class="row"><span id="chKind"></span><span id="chWho"></span></div><div id="chBar"><div id="chTime"></div></div><div id="chQ"></div><div id="chOpts"></div></div>
@@ -104,6 +109,11 @@ input[type=text]{font:inherit;color:var(--ink);background:var(--room);border:2px
  <textarea id="copyBox" hidden readonly></textarea>
 </section>
 
+<section id="townPage" hidden>
+ <div class="row"><button id="btnTownBack">Back</button><div class="kicker">MISTAKE BAY, SO FAR</div></div>
+ <div id="townBody"></div>
+</section>
+
 <section id="castPage" hidden>
  <div class="row"><button id="btnCastBack">Back</button><div class="kicker">THE CAST OF MISTAKE BAY</div></div>
  <p class="how" id="castSay">Tap anyone to hear their voice.</p>
@@ -113,7 +123,9 @@ input[type=text]{font:inherit;color:var(--ink);background:var(--room);border:2px
 <script>
 /*@include cast.js*/
 /*@include guests.js*/
+/*@include layers.js*/
 /*@include plots.js*/
+/*@include more.js*/
 /*@include engine.js*/
 /*@include stage.js*/
 /*@include audio.js*/

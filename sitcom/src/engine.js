@@ -22,9 +22,9 @@ LE.createSeason=function(seed){return{v:1,seed:seed>>>0,ep:0,rel:{},flags:{},log
 const relKey=(a,b)=>a<b?a+'|'+b:b+'|'+a;
 
 LE.startEpisode=function(S,opts){
- opts=opts||{};S.ep++;
+ opts=opts||{};S.ep++;S.gags=S.gags||{};for(const l of S.log)l.t=l.t.replace(/^log /,'');S.town=S.town||{approval:50,jar:0};
  const R=rng(hash(S.seed+':'+S.ep)),C=LE.CAST,REG=LE.CAST_IDS,TALK=LE.TALKERS;
- const E={n:S.ep,title:'',m:{chaos:0,heart:0,filth:0},lines:{},total:0,bro:0,swears:0,lies:0,laughs:0,boos:0,auto:0,script:[],roles:{},vars:{},stage:[],set:null,guest:null,heck:false,heckled:false,choices:[],q:[],couch:0,last:null};
+ const E={n:S.ep,title:'',m:{chaos:0,heart:0,filth:0},lines:{},total:0,bro:0,swears:0,lies:0,laughs:0,boos:0,auto:0,script:[],roles:{},vars:{},stage:[],set:null,guest:null,heck:false,heckled:false,choices:[],q:[],couch:0,last:null,fights:0};
  const name=id=>C[id]?C[id].name:id;
 
  /* a pool pick that does not repeat until the pool is used up (remembered across the season) */
@@ -63,7 +63,7 @@ LE.startEpisode=function(S,opts){
    if(c==='+'){const id=who(raw.slice(1));if(E.stage.indexOf(id)<0){E.stage.push(id);E.script.push({k:'action',text:name(id).toUpperCase()+' enters.'});yield{t:'enter',who:id,name:name(id)}}continue}
    if(c==='-'){const id=who(raw.slice(1)),i=E.stage.indexOf(id);if(i>=0){E.stage.splice(i,1);E.script.push({k:'action',text:name(id).toUpperCase()+' exits.'});yield{t:'exit',who:id,name:name(id)}}continue}
    if(c==='?'){const p=raw.slice(1).split(' ');if(p[0]==='pair')yield*pair(who(p[1]),who(p[2]));else{const id=who(p[1]);yield*say(id,pool(id,p[2],p[3]?who(p[3]):null)+(p[2]==='burn'||p[2]==='aside'||p[2]==='brag'?' ^':''))}continue}
-   if(c==='#'){const t=fill(raw.slice(1).trim());S.log.push({ep:S.ep,t});if(S.log.length>12)S.log.shift();continue}
+   if(c==='#'){const t=fill(raw.replace(/^#log\s*/,'').trim());S.log.push({ep:S.ep,t});if(S.log.length>12)S.log.shift();continue}
    if(c==='='){const p=raw.slice(1).split(' ');S.flags[p[0]]=+p[1];continue}
    if(c==='~'){const p=raw.slice(1).split(' '),k=relKey(who(p[0]),who(p[1]));S.rel[k]=Math.max(-5,Math.min(5,(S.rel[k]||0)+(+p[2])));continue}
    if(c==='%'){const p=raw.slice(1).split(' ');E.m[p[0]]+=+p[1];continue}
@@ -93,14 +93,27 @@ LE.startEpisode=function(S,opts){
    const o2=R.pick(E.stage.filter(x=>x!==id));if(o2)yield*pair(id,o2);else yield*say(id,pool(id,'hi'));if(k==='walkin'){E.m.chaos+=.5;return}}
   const sh=R.shuffle(E.stage),a=E.last&&E.stage.indexOf(E.last)>=0?E.last:sh[0],b=sh.find(x=>x!==a),c=sh.find(x=>x!==a&&x!==b);
   const N=(id,arr,t)=>say(id,fresh('act.'+k+arr.length,arr).replace(/\{T\}/g,name(t||b)),{voice:true});
-  if(k==='fight'){yield*say(a,pool(a,'burn',b));yield*say(b,pool(b,'burn',a)+' ^o');yield*N(a,X.up);yield*N(b,X.back,a);if(c)yield*N(c,X.ref);yield{t:'sfx',sfx:'biglaugh'};E.m.chaos+=1;const rk=relKey(a,b);S.rel[rk]=Math.max(-5,(S.rel[rk]||0)-1)}
+  if(k==='fight'){yield*say(a,pool(a,'burn',b));yield*say(b,pool(b,'burn',a)+' ^o');yield*N(a,X.up);yield*N(b,X.back,a);{const up=LE.FIGHT_UP[Math.min(E.fights++,2)];yield{t:'fx',fx:'shake'};for(const l of up)yield*action(l.replace(/\{A\}/g,name(a)).replace(/\{B\}/g,name(b)))}if(c)yield*N(c,X.ref);E.m.chaos+=1;const rk=relKey(a,b);S.rel[rk]=Math.max(-5,(S.rel[rk]||0)-1)}
   else if(k==='makeup'){yield*N(a,X.nice);yield*N(b,X.back,a);yield*action(fill(R.pick(X.act),{A:name(a),B:name(b)})+' ^a');E.m.heart+=1;const rk=relKey(a,b);S.rel[rk]=Math.min(5,(S.rel[rk]||0)+1)}
   else if(k==='weird'){yield*action(fresh('act.weird',X.act)+' ^');yield*say(a,pool(a,'aside'));yield*say(b,pool(b,'huh')+' ^');E.m.chaos+=.5}
   else if(k==='kick'){const t=b;yield*N(a,X.out,t);yield*say(t,pool(t,'exit')+' ^');E.stage.splice(E.stage.indexOf(t),1);E.script.push({k:'action',text:name(t).toUpperCase()+' exits.'});yield{t:'exit',who:t,name:name(t)};E.m.chaos+=.5}
   else if(k==='confess'){yield*N(a,X.say);yield*say(b,pool(b,'panic')+' ^^');if(c)yield*say(c,pool(c,'huh'));yield*N(a,X.after);E.m.filth+=.5;E.lies++}
   else if(k==='dirty'){yield*say(a,fresh(a+'.dirty',C[a].dirty||C[a].burn).replace(/\{T\}/g,name(b))+' ^^');yield*say(b,pool(b,R.chance(.5)?'huh':'panic'));if(c&&C[c].dirty&&R.chance(.6))yield*say(c,fresh(c+'.dirty',C[c].dirty)+' ^');E.m.filth+=1}
+  else if(k==='dark'){yield*say(a,pool(a,'dark')+' ^^');yield*say(b,pool(b,'huh'));if(c&&R.chance(.5))yield*say(c,pool(c,'dark')+' ^');E.m.filth+=.5;E.m.chaos+=.5}
+  else if(k==='conf'){yield*conf(a)}
+  else if(k==='cut'){yield*cutaway(a,{})}
   else if(k==='more'){yield*pair(a,b);yield*say(b,pool(b,'brag'));yield*say(a,pool(a,'burn',b)+' ^');if(c)yield*say(c,pool(c,'aside')+' ^')}
   else if(k==='booth'&&E.total>0&&E.roles.lead){const sb=sceneBooth();yield*booth(sb.ok,sb.ex)}}
+ /* a talking head: one character alone, straight to camera */
+ function*conf(id,poolName){const t=pool(id,poolName||'conf');E.lines[id]=(E.lines[id]||0)+1;E.total++;const sw=(t.match(LE.BLEEP)||[]).length;E.swears+=sw;
+  E.script.push({k:'line',who:name(id).toUpperCase(),paren:'to camera',text:t});yield{t:'conf',who:id,name:name(id),tag:C[id].tag,text:t,clean:t.replace(LE.BLEEP,'[BLEEP]'),col:C[id].col,swears:sw}}
+ /* "this is worse than the time..." and a hard cut away, then back to where we were */
+ function*cutaway(id,o){const cut=fresh('cut',LE.CUTS),set=E.set,stage=E.stage.slice(),keep=E.roles.lead;yield*say(id,cut.intro);E.roles.lead=id;
+  E.script.push({k:'note',text:'CUTAWAY'});yield{t:'cut',on:true};yield*scene({set:cut.set,on:['lead'],do:cut.do},o);yield{t:'cut',on:false};E.roles.lead=keep;
+  E.set=set;E.stage=stage;E.script.push({k:'slug',text:'BACK TO: '+LE.SETS[set]});yield{t:'slug',set,name:LE.SETS[set],on:stage.slice(),flags:Object.assign({},S.flags),back:true};
+  const other=stage.find(x=>x!==id);if(other)yield*say(other,fresh('cutback',LE.CUT_BACK)+' ^',{voice:true})}
+ /* the episode's running gag: beat 0 sets it up, 1 makes it bigger, 2 breaks it */
+ function*runner(i){const rn=E.runner;if(!rn||E.stage.length<2)return;const t=E.stage.filter(x=>!C[x].silent);E.roles.ra=t[0]||E.stage[0];E.roles.rb=t[1]||E.stage[1];if(i===0)S.gags[rn.id]=(S.gags[rn.id]||0)+1;yield*run(rn.b[i],{})}
  function sceneBooth(){const B=LE.BOOTH.scene,ok=[],ids=Object.keys(E.lines).sort((a,b)=>E.lines[b]-E.lines[a]);
   const A=[E.roles.lead,E.roles.foil,E.roles.mark];let best=null;for(const k in S.rel)if(S.rel[k]&&(!best||Math.abs(S.rel[k])>Math.abs(S.rel[best])))best=k;
   const ex={top:name(ids[0]),topn:E.lines[ids[0]]};const q=A.slice().sort((a,b)=>(E.lines[a]||0)-(E.lines[b]||0))[0];ex.quiet=name(q);ex.quietn=E.lines[q]||0;
@@ -118,6 +131,7 @@ LE.startEpisode=function(S,opts){
   E.roles.wild=R.chance(.7)?R.pick(gpool):R.pick(REG.filter(x=>taken.indexOf(x)<0));
   for(const k in prem.vars)E.vars[k]=R.pick(prem.vars[k]);
   E.title=fill(R.pick(prem.title));E.prem=prem.id;
+  E.runner=R.weighted(LE.RUNNERS,r=>1/(1+(S.gags[r.id]||0)));
   const acast=taken.slice();for(const id of acast)S.apps[id]=(S.apps[id]||0)+1;
   const o={fixed:prem.fixed||[]};
 
@@ -130,9 +144,11 @@ LE.startEpisode=function(S,opts){
   yield{t:'card',kind:'title',title:E.title,sub:'starring '+acast.map(name).join(', ')};
   /* ----- act one ----- */
   yield*scene(prem.s1,o);
+  yield*runner(0);
   const c1=prem.c1,r1=yield*choose('plot',fill(c1.q),c1.o.map(x=>Object.assign({},x,{t:fill(x.t)})),who(c1.who));
   yield*booth(r1.auto?LE.BOOTH.choice.auto:LE.BOOTH.choice[topOf(r1.o.m)]);
   yield*scene(prem.s2[r1.o.k],o);
+  if(R.chance(.55))yield*conf(E.roles.lead,r1.o.lie?'conf':'take');else
   {const T=LE.REPORTER,L=E.roles.lead,qa=R.pick(T.q).replace(/\{who\}/g,name(L)),ans=pool(L,r1.o.lie?'panic':'brag');
    E.script.push({k:'booth',text:'TESS (SIDELINE): '+qa});E.script.push({k:'booth',text:name(L).toUpperCase()+': '+ans});
    yield{t:'booth',kind:'reporter',lines:[{name:T.name,col:T.col,text:qa,v:T},{name:name(L),col:C[L].col,text:ans,v:C[L],id:L}]}}
@@ -147,7 +163,12 @@ LE.startEpisode=function(S,opts){
   {const sb=sceneBooth();yield*booth(sb.ok,sb.ex)}
   /* ----- act two ----- */
   yield{t:'card',kind:'act',title:'ACT TWO',sub:E.title};
-  yield*scene({set:R.pick(['living','kitchen','diner','gutter','laundry','basement','lantern'].filter(x=>x!==E.set)),on:['lead','foil'],do:["?pair foil lead","lead: Whatever happens next, I want you to know: this was partly your fault. ^"]},o);
+  {const br=fresh('bridge',LE.BRIDGE),why=fill(r1.o.why||'did that'),set=R.pick(['living','kitchen','diner','gutter','laundry','basement','lantern'].filter(x=>x!==E.set));
+   yield*scene({set,on:['lead','foil'],do:br.map(l=>l.replace('{why}',why)).concat(['?riff lead take'])},o);
+   if(R.chance(.7))yield*cutaway(E.roles.lead,o);
+   yield*runner(1);
+   if(R.chance(.6))yield*say(E.roles.foil,pool(E.roles.foil,'dark')+' ^');
+   if(R.chance(.5))yield*conf(E.roles.foil)}
   const c2=prem.c2,r2=yield*choose('plot',fill(c2.q),c2.o.map(x=>Object.assign({},x,{t:fill(x.t)})),who(c2.who));
   yield*booth(r2.auto?LE.BOOTH.choice.auto:LE.BOOTH.choice[topOf(r2.o.m)]);
   const tw=R.shuffle(LE.TWISTS).slice(0,3);
@@ -156,12 +177,17 @@ LE.startEpisode=function(S,opts){
   /* ----- act three: the ending, with the twist and the guest crashing in ----- */
   const s3=prem.s3[r2.o.k],body=s3.do.filter(l=>'#=~%'.indexOf(l[0])<0),fx=s3.do.filter(l=>'#=~%'.indexOf(l[0])>=0);
   const i1=Math.max(2,Math.floor(body.length*.4)),i2=Math.max(i1,Math.floor(body.length*.75));
-  const crash=['+g',G.crash].concat(G.silent?[]:['?riff lead huh']).concat(['?riff g exit','-g']);
+  const crash=['+g',G.crash].concat(G.silent?[]:['?riff lead '+(R.chance(.5)?'take':'huh')]).concat(['?riff g exit','-g']);
   const merged=body.slice(0,i1).concat(twist.do,body.slice(i1,i2),crash,body.slice(i2),fx);
   yield*scene({set:s3.set,on:s3.on,do:merged},{fixed:o.fixed,inVoice:['g']});
   /* ----- tag ----- */
   yield{t:'card',kind:'act',title:'LATER',sub:''};
-  {const tg=fresh('tag',LE.TAGS);yield*scene({set:tg.set,on:tg.do.some(l=>/^foil/.test(l))?['lead','foil']:['lead','mark'],do:tg.do},o)}
+  {const tg=fresh('tag',LE.TAGS);yield*scene({set:tg.set,on:tg.do.some(l=>/^foil/.test(l))?['lead','foil']:['lead','mark'],do:tg.do},o);yield*runner(2)}
+  {const T=S.town,sh0=share();T.jar+=E.swears*250;T.approval=Math.max(3,Math.min(97,Math.round(T.approval+E.m.heart*2-E.m.chaos*1.5+(R.next()*6-3))));
+   let best=null;for(const k in S.rel)if(S.rel[k]<0&&(!best||S.rel[k]<S.rel[best]))best=k;const st={dome:1461+S.ep*7,approval:T.approval,jar:T.jar.toLocaleString('en-US'),buy:R.pick(LE.JARBUYS),hum:9+S.ep*3,gag:E.runner.name.toUpperCase(),gagn:(S.gags[E.runner.id]||1)+(S.gags[E.runner.id]===1?' TIME':' TIMES')};
+   let pool2=LE.NEWS.slice(0,6);if(best){const pp=best.split('|');st.a=name(pp[0]).toUpperCase();st.b=name(pp[1]).toUpperCase();pool2.push(LE.NEWS[6])}if(!T.jar)pool2=pool2.filter(x=>x.indexOf('{jar}')<0);
+   const hl=R.shuffle(pool2).slice(0,2).map(x=>x.replace(/\{(\w+)\}/g,(m,k)=>st[k]));if(S.log.length&&S.log[S.log.length-1].ep===S.ep)hl.unshift(S.log[S.log.length-1].t.toUpperCase());
+   for(const h of hl)E.script.push({k:'note',text:'CHANNEL SIX: '+h});yield{t:'news',lines:hl}}
   yield*booth(LE.BOOTH.close);
   /* ----- credits ----- */
   const sh=share(),top=Object.keys(E.m).sort((a,b)=>E.m[b]-E.m[a])[0],kind=E.m[top]<2?'flat':top;

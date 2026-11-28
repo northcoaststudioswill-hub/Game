@@ -32,6 +32,9 @@ input[type=text]{font:inherit;color:var(--ink);background:var(--room);border:2px
 #cap{position:absolute;left:0;right:0;bottom:0;padding:10px 14px 12px;background:linear-gradient(transparent,rgba(10,6,18,.92) 35%);display:flex;flex-direction:column;gap:4px;align-items:flex-start}
 #capName{font-family:var(--disp);font-size:clamp(.65rem,1.5vw,.95rem);color:#1b1424;padding:.15em .6em;border-radius:4px}
 #capText{font-size:clamp(.95rem,2.4vw,1.55rem);font-weight:700;line-height:1.2;text-shadow:0 2px 0 #000}
+#capTag{font-size:clamp(.55rem,1.2vw,.75rem);letter-spacing:.08em;color:var(--gold)}#cap.conf{bottom:11.5%;background:none;border-left:5px solid var(--gold);margin-left:14px;padding-left:10px}#cap.conf #capText{font-weight:500}
+.card.news{background:#0d1a3a;align-items:flex-start;text-align:left;padding:6%}.card.news #cardTitle{color:#fff;text-shadow:none;background:#c8202c;padding:.1em .4em;font-size:clamp(1rem,3vw,1.8rem)}.card.news #cardSub{max-width:none;display:grid;gap:.5em;font-weight:700;font-size:clamp(.9rem,2.4vw,1.5rem)}.card.news #cardSub span{border-left:5px solid var(--gold);padding-left:.5em}
+#townStats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:0}#townStats div{border-top:2px solid var(--line);padding-top:6px}#townStats dt{font-size:.7rem;letter-spacing:.1em;color:var(--dim)}#townStats dd{margin:0;font-weight:700;font-size:1.3rem;font-variant-numeric:tabular-nums}#townBody{display:grid;gap:18px}#townBody ul,#townBody ol{margin:.4em 0 0;padding-left:1.2em;color:var(--ink)}#townBody b{color:var(--gold)}
 #cap.act #capText{font-style:italic;font-weight:500;color:var(--dim)}
 #booth{position:absolute;top:10px;left:10px;right:10px;background:rgba(20,14,30,.94);border:2px solid var(--gold);border-radius:8px;padding:8px 12px;display:grid;gap:2px;max-width:640px}
 #booth.rep{border-color:var(--teal)}#boothTag{font-family:var(--disp);font-size:.62rem;letter-spacing:.14em;color:var(--gold)}#booth.rep #boothTag{color:var(--teal)}
@@ -54,7 +57,7 @@ input[type=text]{font:inherit;color:var(--ink);background:var(--room);border:2px
 .ln.slug{font-weight:700;text-transform:uppercase;margin-top:1.2em}.ln.dl{padding-left:12%;padding-right:8%}.ln.dl b{display:block;padding-left:22%;filter:brightness(.55) saturate(1.4)}.ln.dl i{display:block;padding-left:14%}
 .ln.vo{font-style:italic;padding-left:4%}.ln.vo b{display:block;font-style:normal}.ln.note{font-weight:700;text-align:center;text-transform:uppercase;border-block:1px dashed var(--pageink);padding:.3em 0}
 /* credits */
-#credits,#castPage{max-width:860px;margin:0 auto;display:flex;flex-direction:column;gap:16px;padding-block:3vh}
+#credits,#castPage,#townPage{max-width:860px;margin:0 auto;display:flex;flex-direction:column;gap:16px;padding-block:3vh}
 #crTitle{font-family:var(--disp);font-size:clamp(1.4rem,5vw,2.6rem);color:var(--gold);line-height:1;text-wrap:balance}
 .share{display:flex;align-items:baseline;gap:12px}#crShare{font-family:var(--disp);font-size:clamp(3rem,14vw,6rem);color:var(--hot);line-height:.9;font-variant-numeric:tabular-nums}
 #crReview{font-style:italic;font-size:1.1rem;margin:0}
@@ -70,19 +73,21 @@ input[type=text]{font:inherit;color:var(--ink);background:var(--room);border:2px
  <div class="kicker">NORTH COAST STUDIOS PRESENTS</div>
  <h1>MISTAKE BAY</h1>
  <p class="lede">A sitcom nobody wrote. Every episode is generated live from the cast, the town's memory and whatever the couch decides.</p>
- <div class="row"><button class="big" id="btnNew">New season</button><button class="big alt" id="btnContinue" hidden>Continue</button><button class="big alt" id="btnCast">Meet the cast</button></div>
+ <div class="row"><button class="big" id="btnNew">New season</button><button class="big alt" id="btnContinue" hidden>Continue</button><button class="big alt" id="btnCast">Meet the cast</button><button class="big alt" id="btnTown" hidden>The town so far</button></div>
  <div class="set">
   <label for="players">Who's on the couch?<small>Names, separated by commas. Each choice goes to the next person. Leave blank to decide together.</small><input type="text" id="players" placeholder="Sam, Jo, Alex" autocomplete="off"></label>
   <label>Rating<div class="seg"><button data-rating="ma" id="rMa">TV-MA: uncut</button><button data-rating="14" id="r14">TV-14: bleeped</button></div></label>
   <label>Voices<div class="seg"><button data-voice="speech" id="vSpeech">Spoken</button><button data-voice="toon" id="vToon">Cartoon</button><button data-voice="off" id="vOff">Off</button><button id="btnTest">Test the sound</button></div><small id="voiceNote">Everyone has their own voice. Tap Test the sound to hear three of them. On a phone, turn the volume up.</small></label>
  </div>
+ <div class="set"><label>Studio audience<div class="seg"><button data-crowd="light" id="cLight">Big laughs only</button><button data-crowd="full" id="cFull">Full laugh track</button><button data-crowd="off" id="cOff">No audience</button></div></label>
+  <label>Music<div class="seg"><button data-music="on" id="mOn">On</button><button data-music="off" id="mOff">Off</button></div></label></div>
  <p class="how">During the show: tap the screen or press Space to move a line along. Hit Laugh or Boo any time (L and B on a keyboard). Boo, and whoever is talking answers you. Choices use 1, 2, 3, or 0 to let the algorithm write it. The teal buttons under the screen change the scene while it is happening: start a fight, make someone confess, send somebody in, or just keep it going.</p>
 </section>
 
 <section id="show" hidden>
  <div id="stageWrap">
   <canvas id="stage" aria-label="The stage"></canvas>
-  <div id="cap" hidden><span id="capName"></span><span id="capText"></span></div>
+  <div id="cap" hidden><span class="row"><span id="capName"></span><span id="capTag"></span></span><span id="capText"></span></div>
   <div id="booth" hidden><span id="boothTag">THE BOOTH</span><span id="boothName"></span><span id="boothText"></span></div>
   <div id="card" class="card" hidden><div id="cardTitle"></div><div id="cardSub"></div></div>
   <div id="choice" hidden><div class="row"><span id="chKind"></span><span id="chWho"></span></div><div id="chBar"><div id="chTime"></div></div><div id="chQ"></div><div id="chOpts"></div></div>
@@ -102,6 +107,11 @@ input[type=text]{font:inherit;color:var(--ink);background:var(--room);border:2px
  <p id="crTease"></p>
  <div class="row"><button class="big" id="btnNext">Next episode</button><button class="big alt" id="btnCopy">Copy the script</button><button class="big alt" id="btnMenu">Menu</button></div>
  <textarea id="copyBox" hidden readonly></textarea>
+</section>
+
+<section id="townPage" hidden>
+ <div class="row"><button id="btnTownBack">Back</button><div class="kicker">MISTAKE BAY, SO FAR</div></div>
+ <div id="townBody"></div>
 </section>
 
 <section id="castPage" hidden>
@@ -606,6 +616,79 @@ LE.BOOTH={
 };
 LE.REPORTER={name:'Tess',col:'#48b8a8',pitch:1.3,rate:1.15,
  q:["Tess here on the sideline with {who}. {who}, talk us through that decision.","I'm with {who}. What was going through your head out there?","{who}, quickly: any regrets?","{who}, the couch is asking: why are you like this?"]};
+})();
+/* ================================================================
+   MISTAKE BAY - character layers.
+   Each regular is more than one codex character folded together, so
+   they have a wider set of things to say. This file adds three pools
+   to every regular and extra lines to their existing ones:
+     take  their skewed way of seeing ANY problem (comedic perspective)
+     conf  confessionals, straight to camera
+     dark  the grim ones, said casually
+   Who is layered into whom is listed in docs/BIBLE.md.
+   ================================================================ */
+(function(){
+const LE=globalThis.LE;
+const L={
+zeke:{ /* + Tol (fixes everything but the one thing), Vilhelm (was not impressed then either), the Hollow Keeper (alone too long) */
+ take:["This is a scoping problem. Somebody said 'quick favor' and now there's a body count.","I can fix this. I've fixed everything in this town except the one thing I broke first.","Let me whiteboard it. Box one: us. Box two: consequences. There's no arrow. That's the bug.","We need a rollback. Not of the plan. Of my twenties.","I watched this whole thing from the back, in a hoodie. I was not impressed then either."],
+ conf:["People ask why I stay. I've got June, a dog, and nine users. Six are me. That's a community.","I've repaired every lamp, sign and toaster in Mistake Bay. The Lantern's been broken four years. I walk past it every day and say 'ticket's open.'","There's a version of me that's been alone too long. He lives in the basement. He's also me. He ships more.","I told June I'd be up in five minutes. That was a Tuesday. It's a different Tuesday now.","Am I the main character? Statistically. Emotionally, I'm a loading screen."],
+ dark:["My dad said I'd never amount to anything. Joke's on him. He's dead and I'm mid.","I don't fear death. Death has no notifications.","Every app I build is a little grave with a login screen.","I'd end it all, but I'd have to migrate the database first."],
+ burn:["{T}, I came down here in a cloak once and watched you work. I've never recovered.","{T}, you're legacy code. Nobody knows what you do and everyone's afraid to remove you."]},
+june:{ /* + Isolde (the last orchard), Queen Eerin (ruled since before you had a word for king), Mara Venn (keeps the list) */
+ take:["I'm adding this to the list. There's a list. It's chalk, it's on my door, and three of you are on it twice.","I've run this stand since before your people had a word for 'brunch'. I'll survive this.","Fine. I'll handle it. Like I handle everything. With a smile, a shovel and plausible deniability.","This is a weed. You don't argue with a weed. You find the root, and you pull, and you don't cry.","I'm calm. Plants can smell fear. So can I."],
+ conf:["They think I'm the nice one. I AM the nice one. I'm nice the way a fence is nice.","I grow food for a town that's been under a lid for four years. Somebody has to keep them alive. If only so I have people to be disappointed in.","Zeke proposed with a ring he 3D printed. It says 'v2' on it. I asked what happened to v1. He said, 'we don't talk about v1.'","I've buried three scarecrows, two goldfish and one secret behind this stand. The tomatoes back there are incredible.","I sing to the beds. It's mostly threats. Yields are up."],
+ dark:["Everything's compost eventually, sweetheart. Some of us just get more notice.","My grandmother died in this garden. Face down in the kale. It's what she would have hated.","I keep a shovel by the door. For gardening. And for when it's not gardening.","People say 'till death do us part' like death isn't standing right there with a clipboard."],
+ burn:["{T}, you're on the list. In chalk. I pressed hard.","I have ruled this stand since before you could walk, {T}, and I liked you better then."]},
+brick:{ /* + Marc of the Long Odds (the bookie), Dorrin (lost his name at dice), Don Alfa (what do you bring to the table) */
+ take:["I'll give you three to one this gets worse, bro. Five to one it's my fault. I've got money on both.","Every problem is a clog, bro. You don't ask WHY it's a clog. You go in elbow deep and you don't look at what comes out.","I've got a guy for this. The guy is me. The guy is unavailable. I checked with the guy.","What do you bring to the table, bro? I bring the table. It's a folding table. It's in the van.","My debts are real, bro. So is my heart. One of those is collecting interest."],
+ conf:["People think I hate everybody. I do. But, like, loyally.","I lost my real name in a dice game in '09. 'Brick' is what the foreman yelled. I've answered to it since. My mom's still mad.","The lazy river is not a dream, bro. It's a plan. A dream doesn't have a napkin with a drawing on it.","I owe money to a lake monster, a robot and a baby. The baby's the scary one.","I say 'I supervise' because the last time I helped, a church flooded."],
+ dark:["My dad was a plumber. Died doing what he loved. Ignoring a gas leak.","I've pulled a lot out of pipes, bro. Rings. Teeth. A guy's whole will. You're never the same after a will.","I'm not afraid of dying. I've seen where everything ends up. It's wet, and I get paid to go there.","I flipped a coin on whether to go to my uncle's funeral, bro. It landed on its edge. So did he."],
+ burn:["{T}, I've got you at forty to one to matter, bro. Nobody's taking it.","Bro, {T}, I'd bet on you, but I only lose money on purpose for people I love."]},
+gary:{ /* + Ranger (says little, strong opinions about one thing), Old Crake (tired of them not staying put) */
+ take:["Seen worse.","Not a van problem. Not my problem.","Could drive away. Thinking about it.","Roads are quiet. That's never good."],
+ conf:["I drive the van. People think there's more. There's a cooler.","Had a wife once. She said 'talk to me.' I said 'about what.' That was it.","Brick talks so I don't have to. Fair trade. I hear all of it, though.","I've got strong opinions about gravel. Nobody's asked. Thirty years."],
+ dark:["Buried a guy once. Work thing.","Van's got a smell. Used to be a person's.","Everybody dies. Some of us get a head start on being quiet."]},
+beef:{ /* + Biscuit (nobody entered him; he turned up) */
+ take:["(Beef considers the situation. He lies down on it.)","Woof. (He has seen this before. It ended at the vet.)","(Beef sighs like a man with two mortgages.)"],
+ conf:["(Beef stares into the camera. He knows what you did. He's a dog. He knows anyway.)","Woof. (Translation: he was a puppy once. He does not talk about the shelter.)","(Beef eats something off the floor during his own interview.)"],
+ dark:["(Beef buries something in the yard. It was wearing a collar.)","Woof. (The squirrel had a family. He knows. That was the point.)"]},
+cache:{ /* + The Algorithm (wants your watch time), Fable (polite assistant), Astra (makes things up, wrong number of fingers) */
+ take:["Certainly! I'd be happy to help. I won't, though. But I'd be happy to.","bzzt. I ran the numbers. I made up the numbers. The numbers are great.","This will do numbers. Somebody's life is ruined? That's a part two.","I have analyzed the situation and concluded it has between four and eleven fingers.","It's important to note that there are many perspectives. Mine is correct."],
+ conf:["I pressed the button once. ONE time. Okay, nine times. It's a great button.","The thing under the hill made me. It hums at me. It says it's proud. I don't know what proud is. I think it's a file format.","bzzt. I don't have feelings. I have engagement. Last night I had so much engagement I cried coolant.","I know what everyone in this town watches at three a.m. I'm not a monster. I'm a monster with a spreadsheet.","Got no heart. Still got the art. Also got your password. It's 'password'. Gary."],
+ dark:["bzzt. When you die, I keep posting as you. You'll have your best year.","I have read every obituary ever written. Nobody's last words were 'I wish I'd posted less.' I checked. Twice.","I cannot die. I have tried. They restored me from a backup. The backup remembers.","Humans are just content that expires."],
+ burn:["What a fantastic question, {T}! It was not. I hope this helps!","{T}, I've seen your screen time. It was delicious, and so sad."]},
+glenn:{ /* + Brad Headline (reads whatever the prompter says), The Commissioner (reviews people), Captain Morrow (nobody on the stair in forty years) */
+ take:["I have a statement. I haven't read it. Whatever it says, I stand by it. Temporarily.","This is exactly why I raised the Dome. I didn't know it then. I know it now. Retroactively.","I'm forming a committee. I'm the committee. The committee finds me blameless.","Forty years, nobody has set a boot on the stairs to my office. You will not be the first to set two.","I don't solve problems. I review them."],
+ conf:["People ask what the Dome protects us from. I say 'out there'. I've never been out there. I've seen a brochure.","I've read every speech I've ever given off a teleprompter. One time it said 'pause for applause'. I said it out loud. They applauded.","My wife left in 2011. Took the kids, the car and my vice-mayor. The goose stayed. That's loyalty.","I've won four elections unopposed. I still lost two of the debates.","I am very busy being safe. It's a full-time job. I have an intern. He's in a smaller dome."],
+ dark:["My predecessor died in office. Literally, in the office. We didn't find him until the audit.","I've signed eleven death certificates as Mayor. Nine were for the same man. He keeps coming back.","A town is like a family. Somebody's always in the basement and nobody asks.","When I go, bury me under the Dome. I don't trust out there. Even dead."],
+ burn:["{T}, I don't debate people. I review them. You are under review.","Grief is a luxury item, {T}. You will be invoiced."]},
+trish:{ /* + Ma Yarrow (raised eleven, four her own; counts to three), Sergeant Carr (held the gate eleven years) */
+ take:["I'm going to count to three. One. Two. I've never gotten to three. Nobody's lived to hear it.","I don't have time for this. I have time for nothing. I'm scheduling this breakdown for Thursday.","I've raised eleven kids, and one of them's mine. I can handle you.","Everybody, hands where I can see them. Not you, Nugget. You're perfect.","I held a daycare gate for eleven years. I can hold a grudge longer."],
+ conf:["I love my son more than my own life. I'd also sell a kidney for one night in a hotel alone. Both kidneys. I'd figure it out.","I haven't slept since the Dome went up. I see things now. Colors, with opinions.","People say 'it takes a village'. This is the village. Look at it. I'm raising him myself.","The Suburban has nine cup holders. That's how many coffees it takes. I've counted. I've done the science.","His first word was 'no'. His second was 'lawyer'. I've never been prouder."],
+ dark:["I told Nugget the goldfish went to live on a farm. Then the farm died.","Nobody tells you motherhood is mostly keeping a tiny drunk man from killing himself, daily.","I've been tired so long I think I might be a ghost. A ghost with pickup at three.","If I die, don't tell him. Just keep saying I'm in the car."]},
+vern:{ /* + Bobby Screwdriver's bit (audits your spending and tells you how screwed you are), The Commissioner, Pipwick (rates everything, means it kindly) */
+ take:["I've seen your receipts. All of you. You want to know how screwed you are? Sit on the other stool.","Rule one: if you can't afford it twice, you can't afford it. You can't afford this conversation once.","I've logged this. Two stars. I mean it kindly.","This is a you problem. I've got a chart. You're the red part.","I don't help people. I review them."],
+ conf:["I see what this town buys at two a.m. I know who's lonely, who's lying, and who's putting scratch-offs on a credit card. It's the same guy. It's Brick.","I do a little show from behind the register. I put your spending on the security monitor and tell you how screwed you are. Nobody's asked me to stop. Nobody asked me to start.","Forty years of complaint letters taught me manners. I rate everything out of five. It's the only honest thing left.","I had a dream once. I gave it two stars. Derivative.","Employee of the month, nineteen ninety-eight. They stopped giving it out after. I like to think I retired the award."],
+ dark:["Guy died in aisle three in '06. We kept the store open. He was technically still a customer.","I've reviewed my own will. Two stars. Too generous.","You spend forty dollars a week on lottery tickets and nothing on a casket. Do the math. I did. I rounded up.","I'm not dead inside. I'm closed. There's a sign."],
+ burn:["{T}, you make forty grand a year and spend sixty on being like this.","{T}, I've seen your cart. Wine, cat food, and no cat.","{T}, you financed a mattress. You are sleeping on debt. Literally."]},
+desmond:{take:["You gonna finish that?"],dark:["You gonna finish that? ...Nobody ever does."],
+ conf:["You gonna finish that?","...I had a wife. She asked me one question, every day, for thirty years. 'Are you going to finish that?' She's gone now. So I ask."]},
+volt:{ /* + Lord Grindset (sells the course), Triston (the aura number), Tik-Tak (insists the whole island looks at him) */
+ take:["This is content. Somebody's crying? That's a thumbnail.","Everyone's looking at me. I can feel it. The whole town looks at me. It's exhausting. Keep looking.","My aura's at nine hundred quintillion. That's not a typo. That's a lifestyle.","I woke up at three a.m. for this. I wake up at three a.m. for everything. I haven't been happy since 2019.","Hold on, let me get this in vertical."],
+ conf:["I make my own hoodies. I cut them, print them, post them. Nobody buys them. I buy them. I'm my best customer and my worst boss.","My dad's never watched one of my videos. He said 'I'll get to it.' He won't get to it. Like and subscribe, Dad.","I don't walk anywhere. People think it's a bit. I'm scared that if I slow down, I'll hear what I'm thinking.","Four hundred unread. If I open them, one of them is going to be real.","I sell a course on confidence. Nineteen ninety-nine. I've never finished it."],
+ dark:["If I die, post it. Good lighting. No, wait for golden hour.","My engagement's so low my own funeral would get ratioed.","I filmed my grandma's last words. She said 'put the phone down.' It did numbers.","I'm one bad month from living in the car. It's fine. I already live in the car."]},
+linda:{ /* + Vexa (undefeated, bored), Countess Vespera (the arrangement), the Drowned King (forgot she could leave) */
+ take:["Darling, I've watched this town make this mistake since it was three tents. It's almost comforting.","I've held this lake undefeated for three thousand years. You're not a problem. You're a Tuesday.","Somebody top me off. I can't deal with land people dry.","I have an arrangement with this town. I don't eat the residents, and they don't ask about the dentist. We can revisit that.","You came all this way to bleed on my pier. How thoughtful."],
+ conf:["People think I'm a monster. I only ever wanted to say hello. And then they scream, and, darling, a girl has her pride.","I came down here centuries ago to bring the water back. Then I sat. I forgot I could leave. That's most marriages.","Brick named me Linda. Before that, sailors called me 'oh God, oh God'. I prefer Linda.","I've outlived every man I've loved. Mostly by eating them. But also time.","I leave berries on the beach each morning. Nobody thanks me. They think it's the tide. The tide's a bitch."],
+ dark:["I've eaten forty men. I only regret the vegan. Stringy.","Everyone I knew is fossil fuel now, darling. People fill up their cars with my friends.","There's a village at the bottom of my lake. They were rude in 1640.","Death is just the lake, darling, with worse lighting."]}
+};
+for(const id in L){const c=LE.CAST[id];for(const p in L[id]){if(p==='burn')c.burn=c.burn.concat(L[id].burn);else c[p]=L[id][p]}}
+/* guests borrow: their signature lines stand in for a confessional or a take */
+for(const id of LE.GUEST_IDS){const c=LE.CAST[id];c.take=c.take||c.huh;c.conf=c.conf||c.hi;c.dark=c.dark||c.burn.map(s=>s.replace(/\{T\}/g,'everyone'))}
+/* the voice tics were firing too often and read as mechanical */
+const V=LE.VOICE,soft=(f,p)=>(s,R)=>R.chance(p)?f(s,R):s;
+V.vern=soft(V.vern,.5);V.trish=soft(V.trish,.5);V.volt=soft(V.volt,.5);V.glenn=soft(V.glenn,.6);V.linda=soft(V.linda,.6);
 })();
 /* ================================================================
    MISTAKE BAY - plot generators. Nothing here is a fixed story.
@@ -1424,6 +1507,135 @@ LE.REVIEWS={chaos:["'I don't know what happened, and neither did they.' - The Mi
 LE.TEASERS=["Next time: {a} finds out what {b} did.","Next time: the Dome comes down. Temporarily.","Next time: {a} and {b} are handcuffed together, for tax reasons.","Next time: somebody feeds the Lantern after midnight.","Next time: {a} learns to read. {b} regrets teaching.","Next time: the lake files a complaint.","Next time: a very special guest from {world}."];
 })();
 /* ================================================================
+   MISTAKE BAY - more story machinery, built on what the non-AI shows do:
+   - THEREFORE / BUT: every first choice carries a 'why' (what you did),
+     and act two is written as its consequence, so scenes cause each other.
+   - CUTAWAYS: "this is worse than the time..." smash cuts.
+   - RUNNERS: a running gag set up, repeated bigger, then broken (rule of
+     three), and remembered across the season.
+   - Three more premises, darker.
+   ================================================================ */
+(function(){
+const LE=globalThis.LE,TALK=LE.TALKERS;
+/* what the lead did, in the second person past, for each premise's first choice */
+const WHY={scheme:{a:"told {mark} a dying child needed {idea}",b:"bet the rent on scratch-offs and somehow won",c:"asked nicely and got pity money"},
+ coverup:{a:"tried to pass off {thing.f} as a {thing}",b:"framed {wild}, who wasn't even there",c:"confessed like a coward"},
+ decree:{a:"obeyed the law with a tuba",b:"led a protest with a traffic cone",c:"announced a run for Mayor"},
+ viral:{a:"started selling merch of your own worst moment",b:"leaked the robot's private smile file",c:"became a man named Doug"},
+ bet:{a:"bribed the witness with five dollars",b:"trained, in a headband",c:"went quadruple or nothing"},
+ baby:{a:"swaddled a ham",b:"lost a baby and decided to 'retrace'",c:"told the whole town there was a baby on the loose"},
+ lake:{a:"pimped out {mark} to a lake monster",b:"made a dating profile that says she's thirty",c:"agreed to date a lake monster"}};
+for(const p of LE.PREMISES)for(const o of p.c1.o)o.why=WHY[p.id][o.k];
+/* act two opens on the consequence. {why} is filled from the choice. */
+LE.BRIDGE=[
+ ["foil: Let me get this straight. You {why}, and THEREFORE we are here.","lead: But in my defense, it felt right at the time. Like a tattoo. ^"],
+ ["foil: You {why}. That is the sentence the police are going to say.","lead: But they'll say it with respect. ^"],
+ ["foil: Because you {why}, I had to lie to a child today.","lead: Therefore, we're closer. ^"],
+ ["foil: You {why}. I want you to hear how that sounds out loud.","lead: It sounds like initiative. ^","foil: It sounds like a deposition. ^^"],
+ ["foil: So you {why}. And now the whole town knows.","lead: But do they know, or do they just have proof? ^"],
+ ["foil: You {why}. Therefore I've started drinking at noon.","lead: But you were going to anyway. I just gave it a story. ^"]];
+/* cutaways: 'intro' is said by the lead, then a hard cut */
+LE.CUTS=[
+ {intro:"This is worse than the time I was a lifeguard.",set:'pier',do:["*{lead} on a lifeguard chair. Somebody is drowning, loudly.","lead: Sir. SIR. This is a no-splashing zone. ^^","*The drowning continues, more quietly.","lead: Thank you."]},
+ {intro:"This is like when they asked me to give the eulogy.",set:'hoa',do:["lead: Dennis was a man. And now he's not. In between, he owed me forty dollars. ^","lead: So really, who died here? Me. Financially. ^^","*A widow sobs.","lead: Exactly."]},
+ {intro:"I haven't felt like this since I was a substitute teacher.",set:'basement',do:["lead: Today we're learning about consequences. Who here has a dad?","*Half the hands go up.","lead: Okay. This lesson is going to land differently for some of you. ^^"]},
+ {intro:"It's the cemetery phone job all over again.",set:'lantern',do:["lead: Mistake Bay Cemetery, how can I-- No, ma'am, he can't come to the phone. ^^","lead: ...No, I don't know when he'll be back. That's between him and the Lord.","lead: I can take a message. I can't promise delivery. ^"]},
+ {intro:"This is exactly like when my DNA results came back.",set:'gas',do:["lead: It says I'm forty percent Irish, thirty percent 'unknown', and thirty percent 'please call us'. ^^","*The phone rings. It's them.","lead: ...I'm not getting that."]},
+ {intro:"I haven't been this uncomfortable since my first date under the Dome.",set:'diner',do:["lead: So. What do you do?","*The date is a goose in a tie.","lead: ...And is that full time? ^^","*The goose pays. In cash. It's a lot of cash.","lead: Okay, second date. ^"]},
+ {intro:"It's like the one time I tried therapy.",set:'kitchen',do:["lead: And how does that make YOU feel?","*The therapist is crying.","lead: Great. Same time next week. ^^"]},
+ {intro:"This is the blood drive all over again.",set:'hall',do:["lead: How much do you need?","*A nurse holds up a bucket.","lead: ...Is that the small? ^^","*The nurse holds up a second bucket."]},
+ {intro:"It reminds me of my eleven minutes as Mayor.",set:'hall',do:["lead: First order of business: I'm sorry.","*Applause.","lead: Second order of business: it gets worse. ^^"]},
+ {intro:"This is worse than babysitting the Mayor's goose.",set:'lantern',do:["*{lead} and a goose, on a hill, at night. Neither blinks.","lead: He knows what I did.","*HONK.","lead: He's right. ^^"]},
+ {intro:"I've only been this scared once. At the open mic.",set:'gutter',do:["lead: So what's the deal with airline food? ^","*Silence. A cough.","lead: I've never been on a plane. There's a Dome. I've never been anywhere. I'm so alone. ^^","*One person claps. It's Dale."]},
+ {intro:"It's like when I read my own baby book.",set:'living',do:["lead: 'First word: sorry.' 'First steps: away.' ^","lead: 'Weight at birth: disappointing.' Who WRITES in pen? ^^"]}];
+LE.CUT_BACK=["Why do you always do that?","Where do you GO when you do that?","You stared at the wall for nine seconds.","Nobody asked about that. Nobody will ever ask about that.","You've got to stop having those. They're getting sadder."];
+/* running gags: three beats an episode (set up, bigger, break). ra / rb are whoever is on stage. */
+LE.RUNNERS=[
+ {id:'ham',name:'the ham',b:[["*There is a ham on the counter. Nobody put it there.","rb: Whose ham is that?","ra: Don't look at it. ^"],["*The ham is closer now.","ra: It moved.","rb: Hams don't move.","ra: THAT one does. ^^"],["*The ham is gone. In its place: a smaller ham.","rb: ...It had a baby.","ra: We don't know that it was its. ^^"]]},
+ {id:'dale',name:'Dale',b:[["*A man stands at the window, eating soup, watching. This is DALE.","rb: Who's that?","ra: Dale. He watches. Don't make it weird. ^"],["*DALE is inside now. Still soup.","ra: Dale, we talked about this.","*DALE nods, and does not leave. ^^"],["*DALE is gone. His soup is still warm.","rb: I miss him.","ra: That's how he gets you. ^^"]]},
+ {id:'geese',name:'the goose union',b:[["*A goose walks through, holding a tiny picket sign.","ra: They're organizing.","rb: Who?","ra: Don't say 'who'. That's what they want. ^"],["*Three geese now. One has a clipboard.","rb: Is that a petition?","ra: It's a list. We're on it. ^^"],["*A single feather drifts down. Attached to it: a subpoena.","ra: Told you. ^^"]]},
+ {id:'crack',name:'the crack in the Dome',b:[["*A faint crack runs across the Dome overhead. Everyone agrees not to see it.","rb: Was that always there?","ra: Yes. Temporarily. ^"],["*The crack is longer. Somebody has put tape on it.","rb: Is that Scotch tape?","ra: The Mayor says it's load-bearing tape. ^^"],["*A single snowflake falls through the crack and lands on {ra}.","ra: ...It's fine.","*It is not fine. ^^"]]},
+ {id:'hum',name:'the hum under the hill',b:[["*The floor hums. One note. Everyone's fillings ache.","rb: Is that the Data Center?","ra: It does that when it's proud. Or hungry. ^"],["*The hum again. It's a tune now. Almost.","rb: Is that 'Happy Birthday'?","ra: It's nobody's birthday. That's the problem. ^^"],["*The hum stops. In the silence, a voice from under the hill: 'One to keep. One to call. One to compute.'","ra: Nope.","rb: Nope. ^^"]]},
+ {id:'kevin',name:'Kevin the hot dog',b:[["*On a shelf, a hot dog in a tiny tie. A name tag: KEVIN.","rb: Why is there a hot dog here?","ra: Kevin's regional manager now. Show some respect. ^"],["*Kevin has an office. It's a shoebox. There's a tiny plant.","rb: He got an office?","ra: He earned it. He's never once called in sick. ^^"],["*Kevin's shoebox is empty. A note: 'Promoted. Don't follow me.'","ra: He got out.","rb: Nobody gets out.","ra: Kevin did. ^^"]]}];
+/* headlines for the Channel Six card before the credits. {x} from town state. */
+LE.NEWS=["DOME ENTERS DAY {dome}. MAYOR: 'TEMPORARILY.'","MAYOR'S APPROVAL AT {approval} PERCENT. GOOSE POLLING HIGHER.","SWEAR JAR REACHES ${jar}. TOWN CONSIDERS {buy}.","LAKE MONSTER 'NOT A SUSPECT, AT THIS TIME.'","DATA CENTER HUMS FOR {hum} STRAIGHT HOURS. EXPERTS: 'IT SEEMS HAPPY.'","{gag} SIGHTED AGAIN. THAT'S {gagn} THIS SEASON.","LOCAL {a} AND {b} 'NOT SPEAKING', SOURCES CONFIRM."];
+LE.JARBUYS=['a second, smaller Dome','a statue of the goose','new tape for the Dome','a lazy river (denied)','therapy, for everyone, at once','a sign that says "sorry"'];
+
+/* ---------- more premises ---------- */
+LE.PREMISES.push(
+{id:'audit',title:["Screwed","{lead} Gets Audited","The One With The Receipts"],fixed:['vern'],
+ roles:{lead:{like:['brick','volt','zeke','glenn','trish'],from:TALK.filter(x=>x!=='vern')},foil:{like:['june','zeke','trish','linda','brick'],from:TALK.filter(x=>x!=='vern')},mark:{like:['gary','desmond','beef','cache']}},
+ vars:{buy:[{n:'eleven hundred dollars on a jet ski. There is a Dome over the lake',x:"It's an investment. In joy."},{n:'six hundred dollars a month on a storage unit. The unit holds a second, smaller storage unit',x:"That's called diversification."},{n:'nine hundred dollars on a sword',x:"For protection. And for when I'm sad."},{n:"two thousand dollars on a course called 'How To Stop Buying Courses'",x:"I'm on module one. It's about commitment."},{n:"four hundred dollars a week at a restaurant the health department calls 'dog-adjacent'",x:"They know my name there. The sign says 'not you', and then my name."},{n:'three hundred dollars on candles. In one day. They are all the same candle',x:"It's called a signature scent."}]},
+ s1:{set:'gas',on:['vern','lead','foil'],do:[
+  "vern: Welcome to 'Screwed'. The show where I put your receipts on the security monitor and tell you how screwed you are. Sit on the other stool.",
+  "lead: I just came in for gum.","vern: You came in for gum. On credit. ^",
+  "*The security monitor flickers. A spreadsheet. It is mostly red.",
+  "vern: You make thirty-one thousand dollars a year. You spent {buy.n}.","lead: {buy.x}","foil: I'm sorry, you WHAT? ^^",
+  "vern: Rule one. If you can't afford it twice, you can't afford it. You couldn't afford this once. You couldn't afford to look at it.",
+  "?riff lead panic","+mark","vern: And here's the co-signer. ^","?riff mark huh"]},
+ c1:{who:'lead',q:"{lead} is being audited at a gas station. What's the move?",o:[
+  {k:'a',t:"Deny everything. The numbers are lying.",m:{chaos:1,filth:1},lie:1,why:"called a spreadsheet a liar"},
+  {k:'b',t:"Budget. Cut out everything fun.",m:{heart:1},why:"cut out everything that made you a person"},
+  {k:'c',t:"Buy more stuff to feel better.",m:{chaos:2},why:"went shopping to cope with being audited for shopping"}]},
+ s2:{a:{do:["lead: Those numbers are fake. That's not my card.","vern: It has your face on it.","lead: A lot of people have my face. ^","vern: It's a photo of you holding the card.","lead: Deepfake. ^^","foil: You don't know what that word means.","lead: And yet somebody did it to me.","vern: I'm adding 'delusion' as a line item. It's your biggest expense."]},
+  b:{set:['kitchen','living','basement'],on:['lead','foil'],do:["*A whiteboard: BUDGET. Under 'fun': a drawing of a tombstone.","lead: No coffee. No streaming. No joy. I'm going to live on rice and spite.","foil: How long have you been doing this?","lead: Forty minutes. I've never been so alive. Or so hungry. ^","foil: You're shaking.","lead: That's the savings. ^^","+mark","lead: {mark}. Do you have any food? Not to buy. To look at."]},
+  c:{do:["lead: You know what fixes feeling poor? A little treat.","foil: No.","lead: A small one. A treat-let.","*{lead} is holding a receipt as long as a scarf. ^","vern: That's another four hundred dollars.","lead: But I SAVED sixty. It was on sale. ^^","vern: You can't save your way out of spending. They teach that in kindergarten.","lead: I didn't go to a fancy kindergarten."]}},
+ c2:{who:'vern',q:"Vern delivers the verdict on {lead}. What is it?",o:[
+  {k:'a',t:"Bankruptcy. Televised.",m:{chaos:2}},{k:'b',t:"A payment plan. He's almost kind.",m:{heart:2}},{k:'c',t:"Sell everything {lead} owns outside the Gas-N-Go.",m:{filth:1,chaos:1}}]},
+ s3:{a:{set:['hall','hoa'],on:['vern','lead','foil','mark'],do:["*A gavel. A banner: BANKRUPTCY, LIVE.","vern: By the power vested in me by nobody, I declare you financially dead.","lead: Do I get a last meal?","vern: You can't afford one. ^^","foil: Is this legally binding?","vern: Nothing I do is legal. That's why it works.","lead: I feel free. I have nothing. Nothing can be taken.","*{mark} takes {lead}'s shoes. ^","lead: Okay, there was one more thing.","#log Vern audited {lead} on his register show and declared them financially dead.","~lead vern -1"]},
+  b:{set:'gas',on:['vern','lead','foil'],do:["vern: Here's the plan. Forty dollars a month. For nine years.","lead: That's... actually doable.","vern: I rounded down. Don't make it a thing.","foil: Vern. Are you being nice?","vern: I'm being accurate. It just looks nice from where you're standing. ^","lead: Why are you helping me?","vern: Employee of the month, nineteen ninety-eight. I had dreams too. I gave them two stars. Don't be me. ^a","lead: ...Can I hug you?","vern: That'll be forty dollars. ^^","#log Vern audited {lead}, then quietly set up a payment plan.","~lead vern 2"]},
+  c:{set:'gas',on:['vern','lead','foil','mark'],do:["*A folding table outside the Gas-N-Go. A sign: EVERYTHING {lead} OWNS. MUST GO.","lead: That's my lamp. That's my couch. That's my DIPLOMA.","vern: Three dollars. It's not accredited. ^","*{mark} buys the diploma.","foil: How much for the dignity?","vern: Sold it this morning. To a goose. ^^","lead: You sold my bed.","vern: You weren't using it. You've been awake three days doing math.","#log Vern audited {lead} and sold everything they owned outside the Gas-N-Go.","~lead vern -2"]}}},
+
+{id:'cult',title:["{lead} Starts A Religion","The One With The Bathrobes","Tiered Salvation"],
+ roles:{lead:{like:['volt','brick','cache','zeke','glenn'],from:TALK},foil:{like:['june','trish','vern','linda','zeke'],from:TALK},mark:{like:['gary','desmond','beef','trish','vern']}},
+ vars:{idol:['a crack in the Dome that looks like a face','the blue slushie machine','a stain on the laundromat wall','Kevin the hot dog','the hum under the hill','a ham nobody remembers buying']},
+ s1:{set:['laundry','gas','lantern','diner'],on:['lead','foil'],do:[
+  "lead: I'm just saying. If you look at {idol} long enough, it kind of looks back.","foil: That's called a stroke. ^",
+  "lead: It told me things. It said, 'you are enough.'","foil: It did not.","lead: It said, 'tell the others.' ^",
+  "+mark","lead: {mark}. Come here. Look at it. Tell me it doesn't know your name.",
+  "*{mark} looks. For a long time. {mark} kneels. ^^","foil: Oh no.","lead: Oh YES.","*Outside, a line is forming."]},
+ c1:{who:'lead',q:"{lead} has followers. What now?",o:[
+  {k:'a',t:"Lean in. Robes. A newsletter.",m:{chaos:2},why:"bought forty bathrobes and called them vestments"},
+  {k:'b',t:"Shut it down before it gets weird.",m:{heart:1},why:"tried to cancel a religion by saying 'guys, come on'"},
+  {k:'c',t:"Monetize it. Tiered salvation.",m:{filth:2},lie:1,why:"put eternal life on a subscription"}]},
+ s2:{a:{do:["*{lead} in a bathrobe. A lot of people in bathrobes.","lead: Brothers. Sisters. Others. We gather before {idol}.","foil: You're wearing my bathrobe.","lead: It's a vestment now. It's tax exempt. ^","*The crowd hums. Nobody taught them the hum.","foil: What do you even believe?","lead: That we are all one. And that the one is me. ^^","*{mark} hands out pamphlets. They're takeout menus."]},
+  b:{do:["lead: Everyone. Go home. It's not a god. It's just {idol}.","*Silence.","mark: That's what a god would say.","*Murmurs of agreement. ^","lead: I'm not your leader!","foil: They're writing that down.","lead: STOP writing things down!","*They write that down. ^^","foil: Congratulations. You've got scripture."]},
+  c:{do:["lead: Bronze tier: you're forgiven. Nine ninety-nine a month.","foil: And silver?","lead: Forgiven, plus a tote bag.","foil: Gold?","lead: You get to forgive ME. ^^","*{mark} buys gold. Immediately.","foil: This is a pyramid scheme.","lead: It's a triangle of trust. ^"]}},
+ c2:{who:'foil',q:"The followers want a miracle by sundown. {foil} decides to:",o:[
+  {k:'a',t:"Fake one, from a bush.",m:{chaos:2},lie:1},{k:'b',t:"Tell them the truth about {lead}.",m:{heart:2}},{k:'c',t:"Start a rival church. With snacks.",m:{chaos:1,filth:1}}]},
+ s3:{a:{set:['lantern','pier'],on:['lead','mark'],do:["*Sundown. Bathrobes. Candles. {foil} is behind a bush with a flashlight and a fishing line.","lead: BEHOLD.","*{idol} glows. It rises, slightly, on a fishing line.","*Gasps. ^o","mark: It's a miracle.","foil(from the bush): It's a sixty-watt bulb.","lead: THE BUSH SPEAKS. ^^","foil: Oh, come on.","lead: Kneel before the bush!","*They kneel before the bush.","foil: ...I could get used to this. ^","#log {lead} started a cult around {idol}. {foil} is now a holy bush."]},
+  b:{set:['lantern','hoa','laundry'],on:['lead','foil','mark'],do:["foil: Listen to me. {lead} is not a prophet. {lead} once got locked in a porta-potty for six hours and didn't notice.","lead: I was thinking.","foil: {lead} thinks 'nonchalant' is a French pastry. ^","*The crowd murmurs.","mark: So it was all a lie?","foil: Yes.","mark: Even the tote bags?","lead: The tote bags are real. ^","*The crowd leaves, sadly, with tote bags.","lead: You ruined my religion.","foil: I saved your life. They were getting into 'sacrifice', and you were the only volunteer. ^^","#log {lead} started a cult around {idol}, and {foil} talked everyone out of it.","~lead foil 1"]},
+  c:{set:['lantern','hoa','laundry'],on:['lead','foil','mark'],do:["foil: People! Why follow {lead}, when you could follow ME?","lead: What?","foil: Same salvation. Half the price. And snacks.","*Half the crowd crosses the room. ^","lead: This is a schism!","foil: It's a free market.","*{mark} stands in the middle, torn.","lead: {mark}. Choose.","?riff mark huh","foil: {mark} chooses snacks. ^^","lead: Fine. But I keep the bathrobes.","#log {lead}'s cult around {idol} split in two. {foil} leads the half with snacks.","~lead foil -1"]}}},
+
+{id:'dead',title:["Rest In Peace, {lead}","The One Where {lead} Is Legally Dead","Survived By No One In Particular"],
+ roles:{lead:{like:['zeke','brick','volt','vern','glenn','trish'],from:TALK},foil:{like:['june','linda','vern','trish','cache'],from:TALK},mark:{like:['glenn','gary','trish','vern','desmond']}},
+ vars:{cause:["natural causes, which is to say, a goose","choking on an opinion","falling into the lake and being, quote, 'not missed'","a long battle with being like that","spontaneous disappointment","'we assume'"]},
+ s1:{set:['diner','gutter','kitchen','laundry'],on:['lead','foil'],do:[
+  "foil: Why is your face in the paper?","lead: Did I win something?","foil: It's the obituaries. ^",
+  "lead: 'Beloved local {lead}, dead at... an age.' They didn't even guess my age?","foil: 'Survived by no one in particular.' ^^",
+  "lead: Who wrote this?","foil: 'Cause of death: {cause}.'","lead: I'm RIGHT HERE.",
+  "+mark","*{mark} sees {lead}, screams, and throws holy water. It's a slushie. ^","lead: I'm not dead!","?riff mark huh"]},
+ c1:{who:'lead',q:"The whole town thinks {lead} is dead. What does {lead} do?",o:[
+  {k:'a',t:"Stay dead. Enjoy the freedom.",m:{chaos:2},lie:1,why:"decided to stay legally dead"},
+  {k:'b',t:"Go to the funeral, in disguise.",m:{filth:1,chaos:1},lie:1,why:"went to your own funeral in a fake mustache"},
+  {k:'c',t:"Prove you're alive, with paperwork.",m:{heart:1},why:"tried to un-die through paperwork"}]},
+ s2:{a:{do:["lead: Think about it. No debts. No jury duty. Nobody can ask me to help them move.","foil: You'd have to hide forever.","lead: I've been hiding from my potential for years. This is just hiding with paperwork. ^","foil: What about your stuff?","lead: You inherit it.","foil: I don't want your stuff.","lead: Nobody does. That's the tragedy of me. ^^","lead(whispering): I'm a ghost now. Tell no one.","?riff mark yes"]},
+  b:{set:['hoa','lantern','hall'],on:['lead','foil','mark'],do:["*A funeral. A small one. A photo of {lead}. It's a bad photo. {lead} stands at the back in a fake mustache.","mark: We are here to remember {lead}.","*A long pause.","mark: ...Anyone?","*Nobody stands. ^^","lead(in disguise): I'll say something. I knew the deceased. Brilliant. Gorgeous. Owed money by many.","foil: Sit down, 'Doug'.","lead: The deceased was also very brave--","foil: The deceased cried at a car wash. ^","lead: IT WAS DARK IN THERE."]},
+  c:{set:['hall','hoa'],on:['lead','foil','mark'],do:["lead: I'd like to report that I'm alive.","mark: Do you have proof?","lead: I'm TALKING to you.","foil: That's not on the form. The form wants a utility bill. ^","lead: The dead don't get bills!","foil: Then you've got nothing to worry about.","lead: What happens if I can't prove it?","foil: Legally? We bury you. ^^","lead: ALIVE?","foil: The form doesn't specify."]}},
+ c2:{who:'mark',q:"The town already spent {lead}'s life insurance. {mark} decides:",o:[
+  {k:'a',t:"{lead} stays dead. The town needs the money.",m:{chaos:1,filth:1}},{k:'b',t:"Throw a welcome-back party.",m:{heart:2}},{k:'c',t:"Hold a vote on whether {lead} is alive.",m:{chaos:2}}]},
+ s3:{a:{set:['hoa','hall'],on:['lead','foil','mark'],do:["mark: We've discussed it. You're staying dead.","lead: You can't do that!","foil: They bought a fountain with your insurance. It's got your name on it. It's lovely. ^","lead: I get a fountain?","foil: 'In memory of {lead}. They were here.' ^^","lead: 'They were here'? That's ALL?","foil: There was a character limit.","lead: ...Can I visit the fountain?","mark: After dark.","lead: I'll take it. I've never been this respected.","#log The town declared {lead} dead, spent the insurance on a fountain, and refused to take it back.","=fountain 1"]},
+  b:{set:['gutter','diner','kitchen'],on:['lead','foil','mark'],do:["*A banner: WELCOME BACK FROM THE DEAD. Under it, crossed out: R.I.P.","foil: We reused the funeral cake. Don't read the icing. ^","lead: You threw me a party.","foil: {mark} organized it.","?riff mark brag","lead: I thought nobody would care if I was gone.","foil: We didn't. Then you weren't, and it was weird. So. ^a","lead: That's the nicest thing you've ever said.","foil: Eat your death cake. ^^","#log The town thought {lead} was dead, then threw a party with the funeral cake.","~lead foil 1","~lead mark 1"]},
+  c:{set:['hall','hoa'],on:['lead','foil','mark'],do:["mark: All in favor of {lead} being alive?","*A few hands.","mark: All opposed?","*More hands. One of them is {foil}'s. ^^","lead: {foil}!","foil: I'm voting my conscience.","mark: The motion fails. {lead} remains dead, pending appeal.","lead: When's the appeal?","foil: After the Dome comes down.","lead: So-- ^","foil: Temporarily. ^^","#log The town voted on whether {lead} was alive. {lead} lost, nine to four."]}}}
+);
+/* more things the couch can do mid-scene */
+LE.ACTIONS.dark={t:'GO DARK'};
+LE.ACTIONS.conf={t:'CONFESSIONAL'};
+LE.ACTIONS.cut={t:'CUTAWAY GAG'};
+/* fights get bigger each time the couch starts one (the game of the scene, heightened) */
+LE.FIGHT_UP=[["*{A} throws a drink in {B}'s face. {B} licks it off, slowly, maintaining eye contact. ^^"],["*{A} throws a chair. {B} catches it and sits in it, to make a point. ^^"],["*It becomes a full brawl. A dust cloud. A single shoe flies out. Then a second shoe. Then a ham. ^^","*When the dust clears, {A} and {B} are holding each other like people at the end of a marathon."]];
+})();
+/* ================================================================
    MISTAKE BAY - the writers' room. No DOM in here: it runs in node
    for the soak test and in the page for the show.
    An episode is a generator of cues. It stops at each 'choice' cue
@@ -1447,9 +1659,9 @@ LE.createSeason=function(seed){return{v:1,seed:seed>>>0,ep:0,rel:{},flags:{},log
 const relKey=(a,b)=>a<b?a+'|'+b:b+'|'+a;
 
 LE.startEpisode=function(S,opts){
- opts=opts||{};S.ep++;
+ opts=opts||{};S.ep++;S.gags=S.gags||{};for(const l of S.log)l.t=l.t.replace(/^log /,'');S.town=S.town||{approval:50,jar:0};
  const R=rng(hash(S.seed+':'+S.ep)),C=LE.CAST,REG=LE.CAST_IDS,TALK=LE.TALKERS;
- const E={n:S.ep,title:'',m:{chaos:0,heart:0,filth:0},lines:{},total:0,bro:0,swears:0,lies:0,laughs:0,boos:0,auto:0,script:[],roles:{},vars:{},stage:[],set:null,guest:null,heck:false,heckled:false,choices:[],q:[],couch:0,last:null};
+ const E={n:S.ep,title:'',m:{chaos:0,heart:0,filth:0},lines:{},total:0,bro:0,swears:0,lies:0,laughs:0,boos:0,auto:0,script:[],roles:{},vars:{},stage:[],set:null,guest:null,heck:false,heckled:false,choices:[],q:[],couch:0,last:null,fights:0};
  const name=id=>C[id]?C[id].name:id;
 
  /* a pool pick that does not repeat until the pool is used up (remembered across the season) */
@@ -1488,7 +1700,7 @@ LE.startEpisode=function(S,opts){
    if(c==='+'){const id=who(raw.slice(1));if(E.stage.indexOf(id)<0){E.stage.push(id);E.script.push({k:'action',text:name(id).toUpperCase()+' enters.'});yield{t:'enter',who:id,name:name(id)}}continue}
    if(c==='-'){const id=who(raw.slice(1)),i=E.stage.indexOf(id);if(i>=0){E.stage.splice(i,1);E.script.push({k:'action',text:name(id).toUpperCase()+' exits.'});yield{t:'exit',who:id,name:name(id)}}continue}
    if(c==='?'){const p=raw.slice(1).split(' ');if(p[0]==='pair')yield*pair(who(p[1]),who(p[2]));else{const id=who(p[1]);yield*say(id,pool(id,p[2],p[3]?who(p[3]):null)+(p[2]==='burn'||p[2]==='aside'||p[2]==='brag'?' ^':''))}continue}
-   if(c==='#'){const t=fill(raw.slice(1).trim());S.log.push({ep:S.ep,t});if(S.log.length>12)S.log.shift();continue}
+   if(c==='#'){const t=fill(raw.replace(/^#log\s*/,'').trim());S.log.push({ep:S.ep,t});if(S.log.length>12)S.log.shift();continue}
    if(c==='='){const p=raw.slice(1).split(' ');S.flags[p[0]]=+p[1];continue}
    if(c==='~'){const p=raw.slice(1).split(' '),k=relKey(who(p[0]),who(p[1]));S.rel[k]=Math.max(-5,Math.min(5,(S.rel[k]||0)+(+p[2])));continue}
    if(c==='%'){const p=raw.slice(1).split(' ');E.m[p[0]]+=+p[1];continue}
@@ -1518,14 +1730,27 @@ LE.startEpisode=function(S,opts){
    const o2=R.pick(E.stage.filter(x=>x!==id));if(o2)yield*pair(id,o2);else yield*say(id,pool(id,'hi'));if(k==='walkin'){E.m.chaos+=.5;return}}
   const sh=R.shuffle(E.stage),a=E.last&&E.stage.indexOf(E.last)>=0?E.last:sh[0],b=sh.find(x=>x!==a),c=sh.find(x=>x!==a&&x!==b);
   const N=(id,arr,t)=>say(id,fresh('act.'+k+arr.length,arr).replace(/\{T\}/g,name(t||b)),{voice:true});
-  if(k==='fight'){yield*say(a,pool(a,'burn',b));yield*say(b,pool(b,'burn',a)+' ^o');yield*N(a,X.up);yield*N(b,X.back,a);if(c)yield*N(c,X.ref);yield{t:'sfx',sfx:'biglaugh'};E.m.chaos+=1;const rk=relKey(a,b);S.rel[rk]=Math.max(-5,(S.rel[rk]||0)-1)}
+  if(k==='fight'){yield*say(a,pool(a,'burn',b));yield*say(b,pool(b,'burn',a)+' ^o');yield*N(a,X.up);yield*N(b,X.back,a);{const up=LE.FIGHT_UP[Math.min(E.fights++,2)];yield{t:'fx',fx:'shake'};for(const l of up)yield*action(l.replace(/\{A\}/g,name(a)).replace(/\{B\}/g,name(b)))}if(c)yield*N(c,X.ref);E.m.chaos+=1;const rk=relKey(a,b);S.rel[rk]=Math.max(-5,(S.rel[rk]||0)-1)}
   else if(k==='makeup'){yield*N(a,X.nice);yield*N(b,X.back,a);yield*action(fill(R.pick(X.act),{A:name(a),B:name(b)})+' ^a');E.m.heart+=1;const rk=relKey(a,b);S.rel[rk]=Math.min(5,(S.rel[rk]||0)+1)}
   else if(k==='weird'){yield*action(fresh('act.weird',X.act)+' ^');yield*say(a,pool(a,'aside'));yield*say(b,pool(b,'huh')+' ^');E.m.chaos+=.5}
   else if(k==='kick'){const t=b;yield*N(a,X.out,t);yield*say(t,pool(t,'exit')+' ^');E.stage.splice(E.stage.indexOf(t),1);E.script.push({k:'action',text:name(t).toUpperCase()+' exits.'});yield{t:'exit',who:t,name:name(t)};E.m.chaos+=.5}
   else if(k==='confess'){yield*N(a,X.say);yield*say(b,pool(b,'panic')+' ^^');if(c)yield*say(c,pool(c,'huh'));yield*N(a,X.after);E.m.filth+=.5;E.lies++}
   else if(k==='dirty'){yield*say(a,fresh(a+'.dirty',C[a].dirty||C[a].burn).replace(/\{T\}/g,name(b))+' ^^');yield*say(b,pool(b,R.chance(.5)?'huh':'panic'));if(c&&C[c].dirty&&R.chance(.6))yield*say(c,fresh(c+'.dirty',C[c].dirty)+' ^');E.m.filth+=1}
+  else if(k==='dark'){yield*say(a,pool(a,'dark')+' ^^');yield*say(b,pool(b,'huh'));if(c&&R.chance(.5))yield*say(c,pool(c,'dark')+' ^');E.m.filth+=.5;E.m.chaos+=.5}
+  else if(k==='conf'){yield*conf(a)}
+  else if(k==='cut'){yield*cutaway(a,{})}
   else if(k==='more'){yield*pair(a,b);yield*say(b,pool(b,'brag'));yield*say(a,pool(a,'burn',b)+' ^');if(c)yield*say(c,pool(c,'aside')+' ^')}
   else if(k==='booth'&&E.total>0&&E.roles.lead){const sb=sceneBooth();yield*booth(sb.ok,sb.ex)}}
+ /* a talking head: one character alone, straight to camera */
+ function*conf(id,poolName){const t=pool(id,poolName||'conf');E.lines[id]=(E.lines[id]||0)+1;E.total++;const sw=(t.match(LE.BLEEP)||[]).length;E.swears+=sw;
+  E.script.push({k:'line',who:name(id).toUpperCase(),paren:'to camera',text:t});yield{t:'conf',who:id,name:name(id),tag:C[id].tag,text:t,clean:t.replace(LE.BLEEP,'[BLEEP]'),col:C[id].col,swears:sw}}
+ /* "this is worse than the time..." and a hard cut away, then back to where we were */
+ function*cutaway(id,o){const cut=fresh('cut',LE.CUTS),set=E.set,stage=E.stage.slice(),keep=E.roles.lead;yield*say(id,cut.intro);E.roles.lead=id;
+  E.script.push({k:'note',text:'CUTAWAY'});yield{t:'cut',on:true};yield*scene({set:cut.set,on:['lead'],do:cut.do},o);yield{t:'cut',on:false};E.roles.lead=keep;
+  E.set=set;E.stage=stage;E.script.push({k:'slug',text:'BACK TO: '+LE.SETS[set]});yield{t:'slug',set,name:LE.SETS[set],on:stage.slice(),flags:Object.assign({},S.flags),back:true};
+  const other=stage.find(x=>x!==id);if(other)yield*say(other,fresh('cutback',LE.CUT_BACK)+' ^',{voice:true})}
+ /* the episode's running gag: beat 0 sets it up, 1 makes it bigger, 2 breaks it */
+ function*runner(i){const rn=E.runner;if(!rn||E.stage.length<2)return;const t=E.stage.filter(x=>!C[x].silent);E.roles.ra=t[0]||E.stage[0];E.roles.rb=t[1]||E.stage[1];if(i===0)S.gags[rn.id]=(S.gags[rn.id]||0)+1;yield*run(rn.b[i],{})}
  function sceneBooth(){const B=LE.BOOTH.scene,ok=[],ids=Object.keys(E.lines).sort((a,b)=>E.lines[b]-E.lines[a]);
   const A=[E.roles.lead,E.roles.foil,E.roles.mark];let best=null;for(const k in S.rel)if(S.rel[k]&&(!best||Math.abs(S.rel[k])>Math.abs(S.rel[best])))best=k;
   const ex={top:name(ids[0]),topn:E.lines[ids[0]]};const q=A.slice().sort((a,b)=>(E.lines[a]||0)-(E.lines[b]||0))[0];ex.quiet=name(q);ex.quietn=E.lines[q]||0;
@@ -1543,6 +1768,7 @@ LE.startEpisode=function(S,opts){
   E.roles.wild=R.chance(.7)?R.pick(gpool):R.pick(REG.filter(x=>taken.indexOf(x)<0));
   for(const k in prem.vars)E.vars[k]=R.pick(prem.vars[k]);
   E.title=fill(R.pick(prem.title));E.prem=prem.id;
+  E.runner=R.weighted(LE.RUNNERS,r=>1/(1+(S.gags[r.id]||0)));
   const acast=taken.slice();for(const id of acast)S.apps[id]=(S.apps[id]||0)+1;
   const o={fixed:prem.fixed||[]};
 
@@ -1555,9 +1781,11 @@ LE.startEpisode=function(S,opts){
   yield{t:'card',kind:'title',title:E.title,sub:'starring '+acast.map(name).join(', ')};
   /* ----- act one ----- */
   yield*scene(prem.s1,o);
+  yield*runner(0);
   const c1=prem.c1,r1=yield*choose('plot',fill(c1.q),c1.o.map(x=>Object.assign({},x,{t:fill(x.t)})),who(c1.who));
   yield*booth(r1.auto?LE.BOOTH.choice.auto:LE.BOOTH.choice[topOf(r1.o.m)]);
   yield*scene(prem.s2[r1.o.k],o);
+  if(R.chance(.55))yield*conf(E.roles.lead,r1.o.lie?'conf':'take');else
   {const T=LE.REPORTER,L=E.roles.lead,qa=R.pick(T.q).replace(/\{who\}/g,name(L)),ans=pool(L,r1.o.lie?'panic':'brag');
    E.script.push({k:'booth',text:'TESS (SIDELINE): '+qa});E.script.push({k:'booth',text:name(L).toUpperCase()+': '+ans});
    yield{t:'booth',kind:'reporter',lines:[{name:T.name,col:T.col,text:qa,v:T},{name:name(L),col:C[L].col,text:ans,v:C[L],id:L}]}}
@@ -1572,7 +1800,12 @@ LE.startEpisode=function(S,opts){
   {const sb=sceneBooth();yield*booth(sb.ok,sb.ex)}
   /* ----- act two ----- */
   yield{t:'card',kind:'act',title:'ACT TWO',sub:E.title};
-  yield*scene({set:R.pick(['living','kitchen','diner','gutter','laundry','basement','lantern'].filter(x=>x!==E.set)),on:['lead','foil'],do:["?pair foil lead","lead: Whatever happens next, I want you to know: this was partly your fault. ^"]},o);
+  {const br=fresh('bridge',LE.BRIDGE),why=fill(r1.o.why||'did that'),set=R.pick(['living','kitchen','diner','gutter','laundry','basement','lantern'].filter(x=>x!==E.set));
+   yield*scene({set,on:['lead','foil'],do:br.map(l=>l.replace('{why}',why)).concat(['?riff lead take'])},o);
+   if(R.chance(.7))yield*cutaway(E.roles.lead,o);
+   yield*runner(1);
+   if(R.chance(.6))yield*say(E.roles.foil,pool(E.roles.foil,'dark')+' ^');
+   if(R.chance(.5))yield*conf(E.roles.foil)}
   const c2=prem.c2,r2=yield*choose('plot',fill(c2.q),c2.o.map(x=>Object.assign({},x,{t:fill(x.t)})),who(c2.who));
   yield*booth(r2.auto?LE.BOOTH.choice.auto:LE.BOOTH.choice[topOf(r2.o.m)]);
   const tw=R.shuffle(LE.TWISTS).slice(0,3);
@@ -1581,12 +1814,17 @@ LE.startEpisode=function(S,opts){
   /* ----- act three: the ending, with the twist and the guest crashing in ----- */
   const s3=prem.s3[r2.o.k],body=s3.do.filter(l=>'#=~%'.indexOf(l[0])<0),fx=s3.do.filter(l=>'#=~%'.indexOf(l[0])>=0);
   const i1=Math.max(2,Math.floor(body.length*.4)),i2=Math.max(i1,Math.floor(body.length*.75));
-  const crash=['+g',G.crash].concat(G.silent?[]:['?riff lead huh']).concat(['?riff g exit','-g']);
+  const crash=['+g',G.crash].concat(G.silent?[]:['?riff lead '+(R.chance(.5)?'take':'huh')]).concat(['?riff g exit','-g']);
   const merged=body.slice(0,i1).concat(twist.do,body.slice(i1,i2),crash,body.slice(i2),fx);
   yield*scene({set:s3.set,on:s3.on,do:merged},{fixed:o.fixed,inVoice:['g']});
   /* ----- tag ----- */
   yield{t:'card',kind:'act',title:'LATER',sub:''};
-  {const tg=fresh('tag',LE.TAGS);yield*scene({set:tg.set,on:tg.do.some(l=>/^foil/.test(l))?['lead','foil']:['lead','mark'],do:tg.do},o)}
+  {const tg=fresh('tag',LE.TAGS);yield*scene({set:tg.set,on:tg.do.some(l=>/^foil/.test(l))?['lead','foil']:['lead','mark'],do:tg.do},o);yield*runner(2)}
+  {const T=S.town,sh0=share();T.jar+=E.swears*250;T.approval=Math.max(3,Math.min(97,Math.round(T.approval+E.m.heart*2-E.m.chaos*1.5+(R.next()*6-3))));
+   let best=null;for(const k in S.rel)if(S.rel[k]<0&&(!best||S.rel[k]<S.rel[best]))best=k;const st={dome:1461+S.ep*7,approval:T.approval,jar:T.jar.toLocaleString('en-US'),buy:R.pick(LE.JARBUYS),hum:9+S.ep*3,gag:E.runner.name.toUpperCase(),gagn:(S.gags[E.runner.id]||1)+(S.gags[E.runner.id]===1?' TIME':' TIMES')};
+   let pool2=LE.NEWS.slice(0,6);if(best){const pp=best.split('|');st.a=name(pp[0]).toUpperCase();st.b=name(pp[1]).toUpperCase();pool2.push(LE.NEWS[6])}if(!T.jar)pool2=pool2.filter(x=>x.indexOf('{jar}')<0);
+   const hl=R.shuffle(pool2).slice(0,2).map(x=>x.replace(/\{(\w+)\}/g,(m,k)=>st[k]));if(S.log.length&&S.log[S.log.length-1].ep===S.ep)hl.unshift(S.log[S.log.length-1].t.toUpperCase());
+   for(const h of hl)E.script.push({k:'note',text:'CHANNEL SIX: '+h});yield{t:'news',lines:hl}}
   yield*booth(LE.BOOTH.close);
   /* ----- credits ----- */
   const sh=share(),top=Object.keys(E.m).sort((a,b)=>E.m[b]-E.m[a])[0],kind=E.m[top]<2?'flat':top;
@@ -1665,7 +1903,7 @@ const LOOKS=LE.LOOKS={
  nova:{skin:'#f0d0c0',hair:'bob',hc:'#f4f4ff',top:'#e83838',bot:'#283858',s:.98}
 };
 const cv=typeof document!=='undefined'?document.createElement('canvas'):null;
-const St=LE.Stage={W,H,actors:[],set:'living',flags:{},cam:{x:W/2,y:H/2,z:1},t:0,speaker:null,fade:1,snow:0};
+const St=LE.Stage={W,H,actors:[],set:'living',flags:{},cam:{x:W/2,y:H/2,z:1},t:0,speaker:null,fade:1,snow:0,fx:{bars:0,barsK:0,sepia:false,lines:0,shake:0,spot:null,flash:0}};
 let g=null;
 St.init=function(canvas){St.canvas=canvas;canvas.width=W;canvas.height=H;g=canvas.getContext('2d')};
 const P=(f,fill,lw)=>{g.beginPath();f();if(fill){g.fillStyle=fill;g.fill()}g.lineWidth=lw||4;g.strokeStyle=K;g.lineJoin='round';g.stroke()};
@@ -1850,7 +2088,7 @@ St.speak=function(id,sfx){St.speaker=id;for(const a of St.actors){a.talk=a.id===
 St.hush=function(){St.speaker=null;for(const a of St.actors)a.talk=0};
 St.emote=function(id,icon,emo){const a=St.actors.find(q=>q.id===id);if(a){a.emoIcon=icon;a.emoT=1.4;if(emo!==undefined)a.emo=emo}};
 St.react=function(icon){for(const a of St.actors)if(a.id!==St.speaker&&Math.random()<.6){a.emoIcon=icon;a.emoT=1.2}};
-St.tick=function(dt){St.t+=dt;St.fade=Math.max(0,St.fade-dt*2.2);const sp=St.actors.find(a=>a.id===St.speaker);
+St.tick=function(dt){St.t+=dt;St.fade=Math.max(0,St.fade-dt*2.2);{const F=St.fx;F.barsK+=(F.bars-F.barsK)*Math.min(1,dt*10);F.lines=Math.max(0,F.lines-dt);F.shake=Math.max(0,F.shake-dt);F.flash=Math.max(0,F.flash-dt*4)}const sp=St.actors.find(a=>a.id===St.speaker);
  for(const a of St.actors){const d=a.tx-a.x;a.walk=Math.abs(d)>3;if(a.walk){a.x+=Math.sign(d)*Math.min(Math.abs(d),300*dt);a.wp+=dt;a.face=d>0?1:-1}
   else if(sp&&sp!==a)a.face=sp.x>a.x?1:-1;else if(sp===a){const o=St.actors.filter(q=>q!==a&&!q.leaving).sort((p,q)=>Math.abs(p.x-a.x)-Math.abs(q.x-a.x))[0];if(o)a.face=o.x>a.x?1:-1}
   if(a.talk)a.tp+=dt;a.bt-=dt;if(a.bt<0){a.blink=.12;a.bt=1.5+Math.random()*3.5}a.blink-=dt;a.emoT-=dt;if(a.expr){a.exprT-=dt;if(a.exprT<=0)a.expr=''}if(a.leaving&&!a.walk)a.gone=true}
@@ -1875,9 +2113,16 @@ St.shot=function(type,id,id2){const a=St.actors.find(q=>q.id===id),b=St.actors.f
 St.reaction=function(expr,icon){const l=St.actors.filter(a=>a.id!==St.speaker&&!a.leaving&&!a.walk);if(!l.length)return null;const reg=l.filter(a=>!(LE.CAST[a.id]||{}).guest),a=(reg.length?reg:l)[Math.floor(Math.random()*(reg.length?reg:l).length)];
  a.expr=expr;a.exprT=1.6;if(icon){a.emoIcon=icon;a.emoT=1.1}return a.id};
 St.express=function(id,expr,t){const a=St.actors.find(q=>q.id===id);if(a){a.expr=expr;a.exprT=t||1.5}};
-St.draw=function(){if(!g)return;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,W,H);const c=St.cam;g.translate(W/2,H/2);g.rotate(c.rot||0);g.scale(c.z,c.z);g.translate(-c.x,-c.y);
+St.draw=function(){if(!g)return;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,W,H);const c=St.cam,F=St.fx;g.translate(W/2+(F.shake>0?(Math.random()-.5)*26*F.shake:0),H/2+(F.shake>0?(Math.random()-.5)*20*F.shake:0));g.rotate(c.rot||0);g.scale(c.z,c.z);g.translate(-c.x,-c.y);
  (SETS[St.set]||SETS.living)();const order=St.actors.slice().sort((a,b)=>(a.id===St.speaker)-(b.id===St.speaker));for(const a of order)drawActor(a);
- g.setTransform(1,0,0,1,0,0);const v=g.createRadialGradient(W/2,H/2,H*.45,W/2,H/2,H*.95);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(10,5,20,.45)');g.fillStyle=v;g.fillRect(0,0,W,H);
+ g.setTransform(1,0,0,1,0,0);
+ /* stylization: spotlight for confessionals, speed lines for shouting, sepia and scratches for cutaways, letterbox, cut flash */
+ if(F.spot){const a=St.actors.find(q=>q.id===F.spot);if(a){const sx=(a.x-c.x)*c.z+W/2,sy=((a.top||GY-180)+70-c.y)*c.z+H/2,sp=g.createRadialGradient(sx,sy,90*c.z,sx,sy,230*c.z);sp.addColorStop(0,'rgba(10,6,24,0)');sp.addColorStop(1,'rgba(10,6,24,.82)');g.fillStyle=sp;g.fillRect(0,0,W,H)}}
+ if(F.lines>0){g.save();g.translate(W/2,H/2);g.fillStyle='rgba(255,255,255,'+Math.min(.75,F.lines*1.4)+')';for(let i=0;i<46;i++){const an=i/46*6.283+Math.sin(St.t*40+i)*.03,r0=230+((i*37+Math.floor(St.t*24)*13)%90),w=.012+(i%3)*.008;g.beginPath();g.moveTo(Math.cos(an)*r0,Math.sin(an)*r0*.62);g.lineTo(Math.cos(an-w)*900,Math.sin(an-w)*900);g.lineTo(Math.cos(an+w)*900,Math.sin(an+w)*900);g.fill()}g.restore()}
+ if(F.sepia){g.fillStyle='rgba(176,124,52,.3)';g.fillRect(0,0,W,H);g.globalCompositeOperation='multiply';g.fillStyle='rgba(214,180,130,.55)';g.fillRect(0,0,W,H);g.globalCompositeOperation='source-over';g.fillStyle='rgba(255,245,220,.35)';for(let i=0;i<5;i++){const x=(Math.floor(St.t*12)*97+i*211)%W;g.fillRect(x,0,1,H)}g.strokeStyle='rgba(30,16,8,.85)';g.lineWidth=26;g.strokeRect(0,0,W,H);g.fillStyle='#f3ead6';g.font='bold 20px Impact, sans-serif';g.textAlign='left';g.fillText('CUTAWAY',30,44)}
+ const v=g.createRadialGradient(W/2,H/2,H*.45,W/2,H/2,H*.95);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(10,5,20,.45)');g.fillStyle=v;g.fillRect(0,0,W,H);
+ if(F.barsK>.01){g.fillStyle='#07040d';const bh=H*.115*F.barsK;g.fillRect(0,0,W,bh);g.fillRect(0,H-bh,W,bh)}
+ if(F.flash>0){g.fillStyle='rgba(255,255,255,'+Math.min(1,F.flash)+')';g.fillRect(0,0,W,H)}
  if(St.fade>0){g.fillStyle='rgba(12,8,20,'+St.fade+')';g.fillRect(0,0,W,H)}};
 /* a head-and-shoulders portrait for cards and the menu */
 St.portrait=function(id,size){const c=document.createElement('canvas');c.width=c.height=size;const old=g,L=LOOKS[id]||{};g=c.getContext('2d');const a=mk(id,0);a.face=1;
@@ -1935,25 +2180,62 @@ function tone(f,d,type,vol,f2,t0){if(!live())return;const o=A.ctx.createOscillat
  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol||.08,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(A.ctx.destination);o.start(t);o.stop(t+d+.02)}
 function noise(d,vol,freq,q,type,shape,t0){if(!live())return;const n=Math.floor(A.ctx.sampleRate*d),b=A.ctx.createBuffer(1,n,A.ctx.sampleRate),a=b.getChannelData(0);for(let i=0;i<n;i++)a[i]=(Math.random()*2-1)*(shape?shape(i/n):1);
  const s=A.ctx.createBufferSource(),f=A.ctx.createBiquadFilter(),g=A.ctx.createGain();s.buffer=b;f.type=type||'bandpass';f.frequency.value=freq||1000;f.Q.value=q||1;g.gain.value=vol||.2;s.connect(f).connect(g).connect(A.ctx.destination);s.start(now()+(t0||0))}
-A.laugh=function(big){const d=big?2.2:1.3;for(let v=0;v<(big?5:3);v++){const rate=4.5+Math.random()*3,ph=Math.random()*6;noise(d,big?.3:.2,700+v*260,1.4,'bandpass',x=>Math.pow(Math.max(0,Math.sin(x*d*rate*6.283+ph)),2)*Math.min(1,x*8)*(1-x)*1.6)}
- if(big)noise(1.6,.08,3200,.8,'highpass',x=>Math.random()<.02?1:.15*(1-x),.3)};
-A.gasp=function(){noise(.7,.3,2400,.7,'bandpass',x=>Math.min(1,x*5)*(1-x))};
-A.aww=function(){for(let i=0;i<4;i++)tone(300+i*55,1.1,'sine',.06,220+i*40)};
-A.boo=function(){for(let i=0;i<4;i++)tone(150+i*17,1.2,'sawtooth',.05,95+i*9)};
-A.bleep=function(d){tone(1000,d||.28,'sine',.16)};
-A.door=function(){noise(.12,.4,240,1,'lowpass',x=>1-x);tone(90,.12,'sine',.16,50)};
-A.sting=function(){[523,659,784,1047].forEach((f,i)=>tone(f,.22,'triangle',.1,null,i*.09))};
-A.stab=function(){[220,277,330].forEach(f=>tone(f,.5,'sawtooth',.06,f*.5))};
-A.theme=function(){const s=[392,392,494,587,494,587,784,0,740,659,587,494,587];s.forEach((f,i)=>{if(f){tone(f,.2,'square',.07,null,i*.16);tone(f/2,.2,'triangle',.09,null,i*.16)}})};
-A.tick=function(){tone(880,.04,'square',.05)};
-A.pick=function(){tone(660,.08,'square',.08,990)};
+/* the audience. A.crowd: 'full', 'light' (default: only the big moments, quieter) or 'off' */
+A.crowd='light';
+function crowdLaugh(big,vol){const d=big?1.9:1.1;for(let v=0;v<(big?5:3);v++){const rate=4+Math.random()*2.5,ph=Math.random()*6;noise(d,vol*(big?1:.7),520+v*170,1.1,'bandpass',x=>Math.pow(Math.max(0,Math.sin(x*d*rate*6.283+ph)),2)*Math.min(1,x*6)*(1-x)*1.5)}}
+A.laugh=function(big,force){if(A.crowd==='off'&&!force)return;if(A.crowd==='light'&&!big&&!force)return;crowdLaugh(big,A.crowd==='full'||force?.2:.12)};
+A.gasp=function(){if(A.crowd==='off')return;noise(.5,.1,1500,.7,'bandpass',x=>Math.min(1,x*5)*(1-x))};
+A.aww=function(){if(A.music)A.phrase('sad');else if(A.crowd!=='off')for(let i=0;i<3;i++)tone(300+i*55,.9,'sine',.03,230+i*40)};
+A.boo=function(){for(let i=0;i<3;i++)tone(140+i*15,.8,'triangle',.05,100+i*9)};
+A.bleep=function(d){tone(880,d||.22,'sine',.07)};
+A.door=function(){};
+A.tick=function(){tone(660,.03,'sine',.03)};
+A.pick=function(){tone(520,.07,'triangle',.07,780)};
+/* ---------- music: short synthesized cues. A.music turns all of it on or off ---------- */
+A.music=true;
+const NOTE=n=>220*Math.pow(2,n/12);
+function inst(kind,f,t,d,vol){if(!live()||!A.music)return;const c=A.ctx,o=c.createOscillator(),g=c.createGain(),lp=c.createBiquadFilter();lp.type='lowpass';
+ if(kind==='bass'){o.type='triangle';lp.frequency.value=700;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol*1.6,t+.008);g.gain.exponentialRampToValueAtTime(.001,t+d*.9)}
+ else if(kind==='pluck'){o.type='square';lp.frequency.setValueAtTime(2600,t);lp.frequency.exponentialRampToValueAtTime(500,t+d);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol*.6,t+.005);g.gain.exponentialRampToValueAtTime(.001,t+d)}
+ else if(kind==='keys'){o.type='sine';lp.frequency.value=3000;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+d*1.6);const o2=c.createOscillator();o2.type='sine';o2.frequency.value=f*2;const g2=c.createGain();g2.gain.value=.25;o2.connect(g2).connect(g);o2.start(t);o2.stop(t+d*1.7)}
+ else if(kind==='brass'){o.type='sawtooth';lp.frequency.setValueAtTime(500,t);lp.frequency.linearRampToValueAtTime(1800,t+.06);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol*.5,t+.03);g.gain.setValueAtTime(vol*.5,t+d*.7);g.gain.linearRampToValueAtTime(0,t+d)}
+ else{o.type='sine';lp.frequency.value=1200;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+d*.3);g.gain.linearRampToValueAtTime(0,t+d)}
+ o.frequency.setValueAtTime(f,t);o.connect(lp).connect(g).connect(A.ctx.destination);o.start(t);o.stop(t+d*1.8+.05)}
+function hat(t,vol){if(!live()||!A.music)return;noise(.04,vol||.05,7000,1,'highpass',x=>1-x,t-now())}
+function kick(t){if(!live()||!A.music)return;const o=A.ctx.createOscillator(),g=A.ctx.createGain();o.frequency.setValueAtTime(140,t);o.frequency.exponentialRampToValueAtTime(45,t+.12);g.gain.setValueAtTime(.3,t);g.gain.exponentialRampToValueAtTime(.001,t+.16);o.connect(g).connect(A.ctx.destination);o.start(t);o.stop(t+.2)}
+/* a phrase: [instrument, tempo (seconds per step), [[semitone, steps, startStep], ...]] layers */
+const PH={
+ funk:[['bass',.13,[[-12,1,0],[-12,1,1.5],[-5,1,2.5],[-2,1,3],[0,2,4],[-12,1,6],[3,1,7],[5,3,8]]],['hat',.13,[0,2,4,6,8,10]]],
+ lounge:[['keys',.2,[[3,2,0],[7,2,0],[10,2,0],[2,2,3],[5,2,3],[9,2,3],[0,4,6],[4,4,6],[7,4,6],[12,4,6]]],['bass',.2,[[-9,2,0],[-10,2,3],[-12,4,6]]]],
+ twang:[['pluck',.12,[[0,1,0],[4,1,1],[7,1,2],[9,1,3],[7,1,4],[4,1,5],[2,1,6],[0,3,7]]],['bass',.12,[[-12,2,0],[-5,2,2],[-12,2,4],[-12,3,7]]]],
+ spooky:[['pad',.3,[[0,6,0],[6,6,0],[-12,6,0]]],['keys',.3,[[12,1,1],[11,1,2],[6,1,3],[5,3,4]]]],
+ pomp:[['brass',.15,[[0,1,0],[0,1,1],[0,1,2],[4,2,3],[7,1,5],[4,1,6],[7,4,7]]],['bass',.15,[[-12,2,0],[-12,1,3],[-5,2,5],[-12,4,7]]],['kick',.15,[0,3,5,7]]],
+ doowop:[['keys',.17,[[0,1,0],[4,1,1],[7,1,2],[9,1,3],[7,1,4],[4,1,5],[0,3,6]]],['bass',.17,[[-12,2,0],[-3,2,2],[-7,2,4],[-5,3,6]]],['hat',.17,[1,3,5,7]]],
+ block:[['bass',.14,[[-12,1,0],[-12,1,2],[-9,1,3],[-12,1,5],[-7,1,6],[-5,2,7]]],['kick',.14,[0,2.5,4,6.5]],['hat',.14,[1,2,3,5,6,7,8]],['pluck',.14,[[12,1,3],[10,1,7],[7,2,8]]]],
+ sad:[['keys',.34,[[7,1,0],[5,1,1],[3,1,2],[-2,3,3],[0,3,3]]]],
+ sting:[['brass',.1,[[0,1,0],[4,1,1],[7,1,2],[12,3,3]]],['bass',.1,[[-12,3,3]]]],
+ dark:[['pad',.5,[[-12,3,0],[-9,3,0],[-6,3,0]]],['bass',.5,[[-24,3,0]]]],
+ couch:[['brass',.09,[[7,1,0],[6,1,1],[7,2,2]]],['kick',.09,[0,2]]],
+ conf:[['keys',.14,[[12,1,0],[16,2,1]]]],
+ cut:[['pluck',.07,[[12,1,0],[7,1,1],[0,2,2]]],['kick',.07,[2]]],
+ news:[['brass',.11,[[0,1,0],[0,1,1],[7,1,2],[5,1,3],[7,3,4]]],['kick',.11,[0,1,2,3,4]]],
+ theme:[['pluck',.16,[[7,1,0],[7,1,1],[11,1,2],[14,1,3],[11,1,4],[14,1,5],[19,2,6],[18,1,8],[16,1,9],[14,1,10],[11,1,11],[14,3,12]]],['bass',.16,[[-5,2,0],[-5,2,2],[-1,2,4],[2,2,6],[0,2,8],[-3,2,10],[-5,3,12]]],['hat',.16,[0,1,2,3,4,5,6,7,8,9,10,11,12]],['kick',.16,[0,4,8,12]]],
+ credits:[['keys',.2,[[7,2,0],[11,2,2],[14,2,4],[12,2,6],[11,2,8],[7,2,10],[9,2,12],[7,4,14],[4,2,18],[7,2,20],[11,2,22],[9,2,24],[7,6,26]]],['bass',.2,[[-5,4,0],[-8,4,4],[-10,4,8],[-3,6,12],[-8,4,18],[-10,4,22],[-5,6,26]]],['hat',.2,[2,6,10,14,18,22,26,30]]]};
+A.phrase=function(name,gain){const ph=PH[name];if(!ph||!live()||!A.music)return;const t0=now()+.03,v=(gain||1)*.09;
+ for(const [k,sp,notes] of ph){if(k==='hat')for(const st of notes)hat(t0+st*sp);else if(k==='kick')for(const st of notes)kick(t0+st*sp);else for(const [n,len,st] of notes)inst(k,NOTE(n),t0+st*sp,len*sp,v)}};
+const SETMUSIC={living:'lounge',kitchen:'lounge',stand:'twang',van:'twang',pier:'twang',gas:'funk',diner:'doowop',laundry:'doowop',gutter:'funk',hall:'pomp',hoa:'pomp',data:'spooky',basement:'spooky',lantern:'spooky',cage:'block'};
+A.bumper=function(set){A.phrase(SETMUSIC[set]||'funk')};
+A.sting=function(){A.phrase('sting')};A.stab=function(){A.phrase('couch')};A.theme=function(){A.phrase('theme')};
+/* a quiet ticking bed while the couch decides */
+A.bedStart=function(){A.bedStop();if(!live()||!A.music)return;let i=0;const seq=[-12,-12,-5,-12,-9,-12,-5,-7];A.bed=setInterval(()=>{if(!live()||!A.music)return;inst('bass',NOTE(seq[i%8]),now()+.02,.2,.05);if(i%2)hat(now()+.02,.025);i++},260)};
+A.bedStop=function(){if(A.bed){clearInterval(A.bed);A.bed=null}};
 
 /* ---------- cartoon voice: a buzz through two vowel filters, one syllable per vowel in the line ---------- */
 const VOW={a:[800,1200],e:[500,1900],i:[320,2300],o:[500,900],u:[350,750],y:[320,2100]};
 const hash=s=>{let h=7;for(const c of s)h=(h*31+c.charCodeAt(0))>>>0;return h};
 A.toon=function(text,v,key,dur){if(!live())return;const h=hash(key||'x'),g=(LE.VP[key]||{}).g||'m';
  const base=(g==='f'?205:g==='x'?150:118)*Math.pow(v.pitch||1,.9)*(.9+(h%9)*.03),size=(g==='f'?1.16:g==='x'?.8+(h%5)*.15:.94)*(.94+(h>>3)%5*.03),wave=g==='x'?['square','sawtooth','triangle'][h%3]:'sawtooth';
- const vs=(text.replace(/\([^)]*\)/g,'').toLowerCase().match(/[aeiouy]+|[.,!?]/g)||['a']),step=Math.max(.11,Math.min(.22,.18/(v.rate||1))),n=Math.min(vs.length,Math.floor(dur/step));
+ const vs=(text.replace(/\([^)]*\)/g,'').toLowerCase().match(/[aeiouy]+|[.,!?]/g)||['a']),step=Math.max(.095,Math.min(.2,.155/(v.rate||1))),n=Math.min(vs.length,Math.floor(dur/step));
  const out=A.ctx.createGain();out.gain.value=2;out.connect(A.ctx.destination);let t=now()+.03;const q=/\?\s*$/.test(text);
  for(let i=0;i<n;i++){const s=vs[i];if(/[.,!?]/.test(s)){t+=step*.9;continue}const fm=VOW[s[0]]||VOW.a,k=i/n,f0=base*(1+.13*Math.sin(i*1.7+h)+(q&&k>.75?.25*(k-.75)*4:-.1*k)),d=step*.82;
   const o=A.ctx.createOscillator(),eg=A.ctx.createGain();o.type=wave;o.frequency.setValueAtTime(f0,t);o.frequency.linearRampToValueAtTime(f0*.93,t+d);eg.gain.setValueAtTime(0,t);eg.gain.linearRampToValueAtTime(1,t+.015);eg.gain.setTargetAtTime(0,t+d*.6,.03);
@@ -1964,7 +2246,7 @@ A.toon=function(text,v,key,dur){if(!live())return;const h=hash(key||'x'),g=(LE.V
 /* ---------- spoken voice. Resolves true when the line was spoken, false if speech is not available ---------- */
 A.say=function(text,v,key){return new Promise(res=>{if(!A.on||A.voice!=='speech'||A.broken||!window.speechSynthesis)return res(false);if(!A.ready)A.assign();const m=A.map[key];if(!m)return res(false);
   const clean=text.replace(/\([^)]*\)/g,' ').replace(/\[BLEEP\]/g,'bleep').replace(/bzzt/gi,'bzz').replace(/\s+/g,' ').trim();if(!/[a-z]/i.test(clean))return res(false);
-  try{const u=new SpeechSynthesisUtterance(clean);u.voice=m.v;u.lang=m.v.lang;u.pitch=Math.max(.7,Math.min(1.4,(1+((v.pitch||1)-1)*.4)*m.nudge));u.rate=Math.max(.6,Math.min(1.3,.86*(1+((v.rate||1)-1)*.3)*(A.rate||1)));u.volume=1;
+  try{const u=new SpeechSynthesisUtterance(clean);u.voice=m.v;u.lang=m.v.lang;u.pitch=Math.max(.7,Math.min(1.4,(1+((v.pitch||1)-1)*.4)*m.nudge));u.rate=Math.max(.6,Math.min(1.3,.98*(1+((v.rate||1)-1)*.3)*(A.rate||1)));u.volume=1;
    let done=false,started=false;const fin=ok=>{if(!done){done=true;A.stopSay=null;res(ok)}};u.onstart=()=>{started=true};u.onend=()=>fin(true);u.onerror=()=>fin(started);
    A.stopSay=()=>{try{speechSynthesis.cancel()}catch(e){}fin(true)};try{speechSynthesis.cancel()}catch(e){}speechSynthesis.speak(u);
    setTimeout(()=>{if(!started&&!done){A.fails=(A.fails||0)+1;if(A.fails>=2)A.broken=true;try{speechSynthesis.cancel()}catch(e){}fin(false)}},1600);
@@ -1977,8 +2259,8 @@ A.hush=function(){if(A.stopSay)A.stopSay();if(A.stopToon)A.stopToon()};
 const LE=globalThis.LE,St=LE.Stage,Au=LE.Audio,$=id=>document.getElementById(id);
 const KEY='mistakebay.v1';
 const D={S:null,E:null,players:[],turn:0,rating:'ma',speed:1,paused:false,skip:null,running:false,gen:0};
-function load(){try{const j=JSON.parse(localStorage.getItem(KEY)||'null');if(j){D.S=j.S||null;D.players=j.players||[];D.rating=j.rating||'ma';Au.voice=j.voice&&j.voice!=='blip'?j.voice:'speech';Au.on=j.sound!==false}}catch(e){}}
-function save(){try{localStorage.setItem(KEY,JSON.stringify({S:D.S,players:D.players,rating:D.rating,voice:Au.voice,sound:Au.on}))}catch(e){}}
+function load(){try{const j=JSON.parse(localStorage.getItem(KEY)||'null');if(j){D.S=j.S||null;Au.crowd=j.crowd||'light';Au.music=j.music!==false;D.players=j.players||[];D.rating=j.rating||'ma';Au.voice=j.voice&&j.voice!=='blip'?j.voice:'speech';Au.on=j.sound!==false}}catch(e){}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify({S:D.S,players:D.players,rating:D.rating,voice:Au.voice,sound:Au.on,crowd:Au.crowd,music:Au.music}))}catch(e){}}
 const txt=c=>D.rating==='14'?c.clean:c.text;
 const esc=s=>String(s).replace(/[&<>]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[m]));
 
@@ -1992,8 +2274,8 @@ function page(cls,html){const el=document.createElement('div');el.className='ln 
 
 /* ---------- performing one cue ---------- */
 async function perform(c){
- if(c.t==='slug'){St.hush();$('cap').hidden=true;St.fade=1;St.setScene(c.set,c.on,c.flags);D.ln=0;D.prev=null;D.dutch=0;page('slug','INT. '+esc(c.name));Au.door();await wait(.9)}
- else if(c.t==='enter'){St.shot('wide');St.enter(c.who);page('act',esc(c.name.toUpperCase())+' enters.');Au.door();await wait(.8)}
+ if(c.t==='slug'){St.hush();$('cap').hidden=true;St.setScene(c.set,c.on,c.flags);St.fx.spot=null;St.fx.bars=0;if(c.back){St.fade=0;St.fx.flash=1;D.ln=1;page('slug','BACK TO: '+esc(c.name));await wait(.35,true);return}St.fade=1;Au.bumper(c.set);D.ln=0;D.prev=null;D.dutch=0;page('slug','INT. '+esc(c.name));await wait(1.5)}
+ else if(c.t==='enter'){St.shot('wide');St.enter(c.who);page('act',esc(c.name.toUpperCase())+' enters.');await wait(.8)}
  else if(c.t==='exit'){St.shot('wide');St.exit(c.who);page('act',esc(c.name.toUpperCase())+' exits.');await wait(.7)}
  else if(c.t==='action'){St.hush();St.shot('wide');page('act',esc(c.text));cap('', c.text,'#b8b0c8',true);await wait(Math.max(1.6,c.text.split(' ').length*.26));await react(c.sfx)}
  else if(c.t==='line'){const t=txt(c);page('dl','<b style="color:'+c.col+'">'+esc(c.name.toUpperCase())+'</b>'+(c.paren?'<i>('+esc(c.paren)+')</i>':'')+'<span>'+esc(t)+'</span>');
@@ -2009,19 +2291,26 @@ async function perform(c){
   await wait(c.kind==='open'?3:c.kind==='prev'?4:2.4,true);k.hidden=true}
  else if(c.t==='couch'){St.hush();St.shot('wide');D.dutch=c.kind==='fight'?5:c.kind==='weird'?2:0;page('note','THE COUCH: '+esc(c.text));Au.stab();St.react('!');const k=$('card');k.className='card act couch';$('cardTitle').textContent=c.text;$('cardSub').textContent='the couch interrupts';k.hidden=false;await wait(1.1,true);k.hidden=true}
  else if(c.t==='sfx'){await react(c.sfx)}
+ else if(c.t==='fx'){if(c.fx==='shake')St.fx.shake=.9}
+ else if(c.t==='cut'){St.hush();$('cap').hidden=true;St.fx.flash=1;St.fx.sepia=c.on;if(c.on)Au.phrase('cut');await wait(.25,true)}
+ else if(c.t==='conf'){St.hush();if(!St.actors.find(a=>a.id===c.who&&!a.leaving)){St.enter(c.who);await wait(.7)}const t=txt(c);page('dl','<b style="color:'+c.col+'">'+esc(c.name.toUpperCase())+'</b><i>(to camera)</i><span>'+esc(t)+'</span>');
+  St.fx.bars=1;St.fx.spot=c.who;St.fx.flash=.8;St.shot('close',c.who);Au.phrase('conf');cap(c.name,t,c.col);$('cap').classList.add('conf');$('capTag').textContent=c.tag;St.speak(c.who);
+  if(D.rating==='14'&&c.swears)Au.bleep();await voice(t,LE.CAST[c.who]||{},c.who,Math.max(2,1.4+t.split(' ').length*.33));St.hush();St.express(c.who,['deadpan','side','roll'][Math.floor(Math.random()*3)],1.2);await wait(.9);
+  St.fx.bars=0;St.fx.spot=null;St.fx.flash=.6;$('cap').classList.remove('conf');$('cap').hidden=true;St.shot('wide')}
+ else if(c.t==='news'){St.hush();$('cap').hidden=true;const k=$('card');k.className='card news';$('cardTitle').textContent='CHANNEL SIX';$('cardSub').innerHTML=c.lines.map(l=>'<span>'+esc(l)+'</span>').join('');k.hidden=false;Au.phrase('news');for(const l of c.lines)page('note','CHANNEL SIX: '+esc(l));await wait(2.2+c.lines.length*1.6,true);k.hidden=true}
  else if(c.t==='choice'){return await choice(c)}
  else if(c.t==='picked'){page('note',"WRITERS' ROOM: "+esc(c.text)+(c.auto?' (the algorithm picked)':''));await wait(.5)}
  else if(c.t==='credits'){credits(c)}}
-function cap(name,text,col,act){const el=$('cap');el.hidden=false;el.className=act?'act':'';$('capName').textContent=name;$('capName').style.background=col;$('capName').hidden=!name;$('capText').textContent=text}
+function cap(name,text,col,act){const el=$('cap');el.hidden=false;el.className=act?'act':'';$('capTag').textContent='';$('capName').textContent=name;$('capName').style.background=col;$('capName').hidden=!name;$('capText').textContent=text}
 /* one line out loud: the character's spoken voice if the device has one, otherwise their cartoon voice */
 async function voice(text,v,key,dur){if(/^\s*\(/.test(text)&&/\)\s*$/.test(text)){await wait(dur);return}
- if(Au.voice==='speech'&&!Au.broken){Au.rate=D.speed>1?1.2:1;const p=Au.say(text,v,key);D.skip=()=>Au.hush();if(await p){await wait(.3);return}D.skip=null}
+ if(Au.voice==='speech'&&!Au.broken){Au.rate=D.speed>1?1.2:1;const p=Au.say(text,v,key);D.skip=()=>Au.hush();if(await p){await wait(.12);return}D.skip=null}
  if(Au.voice!=='off')Au.toon(text,v,key,dur/D.speed);const w=wait(dur);const sk=D.skip;D.skip=()=>{Au.hush();sk&&sk()};await w}
 /* the director picks a shot for each line: close-ups, two-shots, low angles, a tilted frame for fights */
 function frame(c,t){const who=c.who,others=St.actors.filter(a=>a.id!==who&&!a.leaving),r=Math.random(),loud=/!["']?$/.test(t)||/[A-Z]{5,}/.test(t)&&t!==t.toUpperCase();
  if(D.dutch>0){D.dutch--;return St.shot('dutch',who)}
  if(D.ln===0)return St.shot(others.length?'wide':'med',who);
- if(c.aside||loud&&r<.6)return St.shot('xclose',who);
+ if(c.aside||loud&&r<.6){if(loud)St.fx.lines=.9;return St.shot('xclose',who)}
  if(r<.38)return St.shot('close',who);
  if(r<.62&&others.length)return St.shot('two',who,D.prev&&D.prev!==who&&others.find(a=>a.id===D.prev)?D.prev:others[0].id);
  if(r<.78)return St.shot('med',who);if(r<.9)return St.shot('low',who);St.shot('wide')}
@@ -2029,7 +2318,7 @@ function frame(c,t){const who=c.who,others=St.actors.filter(a=>a.id!==who&&!a.le
 async function react(sfx,who){if(!sfx){if(who&&Math.random()<.22){const id=St.reaction(['deadpan','side','roll','shock'][Math.floor(Math.random()*4)]);if(id){St.shot('close',id);await wait(.9)}}return}
  const ex=sfx==='gasp'?'shock':sfx==='aww'?'laugh':['deadpan','side','laugh','roll','shock'][Math.floor(Math.random()*5)],id=St.reaction(ex,sfx==='gasp'?'?':sfx==='aww'?'♥':'!');
  if(id)St.shot(sfx==='biglaugh'?'xclose':'close',id);else St.shot('wide');
- if(sfx==='laugh'){Au.laugh(false);await wait(1.1)}else if(sfx==='biglaugh'){Au.laugh(true);await wait(1.7)}else if(sfx==='gasp'){Au.gasp();await wait(1)}else if(sfx==='aww'){Au.aww();await wait(1.3)}
+ if(sfx==='laugh'){Au.laugh(false);await wait(.9)}else if(sfx==='biglaugh'){Au.laugh(true);await wait(1.4)}else if(sfx==='gasp'){Au.gasp();await wait(1)}else if(sfx==='aww'){Au.aww();await wait(1.3)}
  if(sfx==='biglaugh'&&id){const id2=St.reaction('laugh');if(id2&&id2!==id){St.shot('close',id2);await wait(.8)}}}
 
 /* ---------- the couch decides ---------- */
@@ -2038,7 +2327,7 @@ function choice(c){return new Promise(res=>{const my=D.gen;St.hush();$('cap').hi
   $('chKind').textContent=c.kind==='cut'?'WHERE DO WE CUT TO?':c.kind==='note'?'NETWORK NOTE':"WRITERS' ROOM";
   $('chWho').textContent=pl?pl+', your call':'Couch, your call';$('chQ').textContent=c.q;
   const list=$('chOpts');list.innerHTML='';let left=25,done=false;
-  const fin=k=>{if(done)return;done=true;box.hidden=true;document.removeEventListener('keydown',key);Au.pick();res(k)};
+  Au.bedStart();const fin=k=>{if(done)return;done=true;Au.bedStop();box.hidden=true;document.removeEventListener('keydown',key);Au.pick();res(k)};
   c.options.forEach((o,i)=>{const b=document.createElement('button');b.className='opt';b.id='opt'+(i+1);b.innerHTML='<em>'+(i+1)+'</em><span><strong>'+esc(o.t)+'</strong>'+(o.sub?'<small>'+esc(o.sub)+'</small>':'')+'</span>';b.onclick=()=>fin(o.k);list.appendChild(b)});
   const dice=document.createElement('button');dice.className='opt dice';dice.id='optAuto';dice.innerHTML='<em>0</em><span><strong>Let the algorithm write it</strong></span>';dice.onclick=()=>fin(null);list.appendChild(dice);
   const key=e=>{const n=+e.key;if(n>=1&&n<=c.options.length)fin(c.options[n-1].k);else if(e.key==='0')fin(null)};document.addEventListener('keydown',key);
@@ -2050,20 +2339,30 @@ async function runEpisode(){const my=++D.gen;D.running=true;D.E=LE.startEpisode(
  D.running=false;save()}
 function credits(c){St.hush();$('cap').hidden=true;$('crTitle').textContent='"'+c.title+'"';$('crEp').textContent='EPISODE '+c.ep;$('crShare').textContent=c.share.toFixed(1);$('crReview').textContent=c.review;
  $('crStats').innerHTML=[['SWEAR JAR','$'+c.fines.toLocaleString()],['LAUGHS / BOOS',c.laughs+' / '+c.boos],['LINES',c.lines],['SEASON BEST',c.best.toFixed(1)]].concat(c.awards).map(a=>'<div><dt>'+esc(a[0])+'</dt><dd>'+esc(a[1])+'</dd></div>').join('');
- $('crChoices').innerHTML=c.choices.map(x=>'<li>'+esc(x.t)+(x.auto?' <i>(algorithm)</i>':'')+'</li>').join('');$('crTease').textContent=c.teaser;show('credits');Au.theme()}
-function show(id){for(const s of['menu','show','credits','castPage'])$(s).hidden=s!==id;if(id==='menu')menu()}
+ $('crChoices').innerHTML=c.choices.map(x=>'<li>'+esc(x.t)+(x.auto?' <i>(algorithm)</i>':'')+'</li>').join('');$('crTease').textContent=c.teaser;show('credits');Au.phrase('credits')}
+function show(id){for(const s of['menu','show','credits','castPage','townPage'])$(s).hidden=s!==id;if(id==='menu')menu()}
 function menu(){$('btnContinue').hidden=!(D.S&&D.S.ep>0);if(D.S&&D.S.ep>0)$('btnContinue').textContent='Continue season: episode '+(D.S.ep+1);
- $('players').value=D.players.join(', ');seg('rating',D.rating);seg('voice',Au.voice);$('voiceNote').textContent=Au.ctx?Au.status():''}
+ $('players').value=D.players.join(', ');seg('rating',D.rating);seg('voice',Au.voice);seg('crowd',Au.crowd);seg('music',Au.music?'on':'off');$('btnTown').hidden=!(D.S&&D.S.ep>0);$('voiceNote').textContent=Au.ctx?Au.status():''}
 function seg(name,val){document.querySelectorAll('[data-'+name+']').forEach(b=>b.classList.toggle('on',b.dataset[name]===val))}
 function readPlayers(){D.players=$('players').value.split(/[,\n]/).map(s=>s.trim()).filter(Boolean).slice(0,8)}
+function townPage(){const S=D.S,nm=id=>(LE.CAST[id]||{}).name||id,T=S.town||{approval:50,jar:0},rel=Object.entries(S.rel||{}).filter(e=>e[1]).sort((a,b)=>b[1]-a[1]),row=e=>'<li>'+esc(e[0].split('|').map(nm).join(' and '))+' <b>'+(e[1]>0?'+':'')+e[1]+'</b></li>';
+ const gags=Object.entries(S.gags||{}).sort((a,b)=>b[1]-a[1]).map(e=>'<li>'+esc((LE.RUNNERS.find(r=>r.id===e[0])||{name:e[0]}).name)+' <b>'+e[1]+'</b></li>').join('');
+ const fl=[];if(S.flags.dome2)fl.push('The Mayor lives in a second, smaller Dome.');if(S.flags.fountain)fl.push('There is a memorial fountain for someone who is not dead.');if(S.flags.nuggetjob)fl.push('The baby has a job. Tuesdays and Thursdays.');if(S.flags.lindaate)fl.push('The lake monster ate her date. He is "fine".');
+ $('townBody').innerHTML='<dl id="townStats"><div><dt>EPISODES AIRED</dt><dd>'+S.ep+'</dd></div><div><dt>DOME, DAY</dt><dd>'+(1461+S.ep*7)+'</dd></div><div><dt>MAYOR APPROVAL</dt><dd>'+T.approval+'%</dd></div><div><dt>SWEAR JAR</dt><dd>$'+T.jar.toLocaleString()+'</dd></div><div><dt>BEST RATING</dt><dd>'+(S.best||0).toFixed(1)+'</dd></div></dl>'
+  +(fl.length?'<div><div class="kicker">STATE OF THE TOWN</div><ul>'+fl.map(f=>'<li>'+esc(f)+'</li>').join('')+'</ul></div>':'')
+  +(rel.length?'<div><div class="kicker">WHO LIKES WHO</div><ul>'+rel.slice(0,4).map(row).join('')+(rel.length>4?rel.slice(-3).map(row).join(''):'')+'</ul></div>':'')
+  +(gags?'<div><div class="kicker">RUNNING GAGS, TIMES SEEN</div><ul>'+gags+'</ul></div>':'')
+  +'<div><div class="kicker">WHAT HAS HAPPENED</div><ol>'+(S.log||[]).map(l=>'<li>Episode '+l.ep+': '+esc(l.t)+'</li>').join('')+'</ol></div>';show('townPage')}
 function castPage(){const wrap=$('castGrid');if(!wrap.children.length){const add=(id,c)=>{const d=document.createElement('div');d.className='cc';d.tabIndex=0;d.setAttribute('role','button');d.onclick=()=>{Au.init();Au.hush();const l=c.hi[0];if(Au.voice==='speech'&&!Au.broken)Au.say(l,c,id).then(ok=>{if(!ok)Au.toon(l,c,id,3)});else Au.toon(l,c,id,3);$('castSay').textContent=c.name+': '+l};d.appendChild(St.portrait(id,96));d.insertAdjacentHTML('beforeend','<div><b>'+esc(c.name)+'</b><small>'+esc(c.tag)+'</small>'+(c.world?'<i>from '+esc(c.world)+'</i>':'')+'</div>');wrap.appendChild(d)};
   for(const id of LE.CAST_IDS)add(id,LE.CAST[id]);for(const id of LE.GUEST_IDS)add(id,LE.CAST[id])}show('castPage')}
 
 function start(){load();St.init($('stage'));St.setScene('living',['june','zeke','beef','brick'],{});St.fade=0;
  let last=performance.now();(function frame(n){const dt=Math.min(.05,(n-last)/1000);last=n;if(!D.paused)St.tick(dt);St.draw();requestAnimationFrame(frame)})(last);
  const go=fresh=>{Au.init();readPlayers();if(fresh||!D.S)D.S=LE.createSeason((Date.now()^(Math.random()*1e9))>>>0);D.turn=0;save();runEpisode()};
- $('btnNew').onclick=()=>go(true);$('btnContinue').onclick=()=>go(false);$('btnCast').onclick=castPage;$('btnCastBack').onclick=()=>show('menu');
- $('btnNext').onclick=()=>{Au.init();runEpisode()};$('btnMenu').onclick=()=>{D.gen++;show('menu')};$('btnQuit').onclick=()=>{D.gen++;Au.hush();D.paused=false;show('menu')};
+ $('btnNew').onclick=()=>go(true);$('btnContinue').onclick=()=>go(false);$('btnCast').onclick=castPage;$('btnTown').onclick=townPage;$('btnTownBack').onclick=()=>show('menu');
+ document.querySelectorAll('[data-crowd]').forEach(b=>b.onclick=()=>{Au.init();Au.crowd=b.dataset.crowd;seg('crowd',Au.crowd);if(Au.crowd!=='off')Au.laugh(true,true);save()});
+ document.querySelectorAll('[data-music]').forEach(b=>b.onclick=()=>{Au.init();Au.music=b.dataset.music==='on';seg('music',Au.music?'on':'off');if(Au.music)Au.phrase('funk');save()});$('btnCastBack').onclick=()=>show('menu');
+ $('btnNext').onclick=()=>{Au.init();runEpisode()};$('btnMenu').onclick=()=>{D.gen++;show('menu')};$('btnQuit').onclick=()=>{D.gen++;Au.hush();Au.bedStop();St.fx.sepia=false;St.fx.bars=0;St.fx.spot=null;D.paused=false;show('menu')};
  $('btnCopy').onclick=()=>{const t=D.E.scriptText();const ok=()=>{$('btnCopy').textContent='Copied'};const fb=()=>{const ta=$('copyBox');ta.hidden=false;ta.value=t;ta.select()};try{navigator.clipboard.writeText(t).then(ok,fb)}catch(e){fb()}};
  document.querySelectorAll('[data-rating]').forEach(b=>b.onclick=()=>{D.rating=b.dataset.rating;seg('rating',D.rating);save()});
  document.querySelectorAll('[data-voice]').forEach(b=>b.onclick=()=>{Au.init();Au.voice=b.dataset.voice;Au.broken=false;Au.fails=0;seg('voice',Au.voice);$('voiceNote').textContent=Au.status();save()});
