@@ -279,6 +279,7 @@ function releaseShot(p) {
   const rating = kind === 'three' ? 'three' : kind === 'mid' ? 'mid' : 'close', n = nAtt(p, rating);
   let base = kind === 'three' ? 0.20 + n * 0.33 : kind === 'mid' ? 0.32 + n * 0.31 : 0.42 + n * 0.30;
   if (s.floater) base -= Math.max(0, d - (s.sky ? 3.6 : 2.2)) * 0.045;      /* the sky hook carries further */
+  if (s.sky) base += 0.04;      /* (0.42) and it is a better shot: straight up, released at full height */
   if (s.fade) base -= (s.fadeK === 'deep' ? 0.08 : s.fadeK === 'open' ? 0.06 : 0.05) * (1 - nAtt(p, 'mid') * 0.6);
   if (d > 7.6) base -= (d - 7.6) * 0.09 * (1 - 0.18 * bt(p, 'manifest'));
   if (c < 0.06) base += 0.03 + 0.025 * bt(p, 'opencarry');
@@ -301,7 +302,7 @@ function releaseShot(p) {
   // blocked?
   for (const o of MT.P) {
     if (o.team === p.team || o.st !== 'jump' || dist(o, p) > 1.45) continue;
-    const tm = blockTiming(o), pb = (1 + px(o, 'block')) * (0.06 + nAtt(o, 'block') * 0.28 + 0.04 * bt(o, 'nofly')) * (s.j.id === 'quick' ? 0.7 : 1) * (kind === 'three' ? 0.8 : 1) * (s.fade ? 0.55 : 1) * (0.45 + 0.9 * tm);      /* timing: at the top of your jump as the ball leaves his hand */
+    const tm = blockTiming(o), pb = (1 + px(o, 'block')) * (0.06 + nAtt(o, 'block') * 0.28 + 0.04 * bt(o, 'nofly')) * (s.j.id === 'quick' ? 0.7 : 1) * (kind === 'three' ? 0.8 : 1) * (s.fade ? 0.55 : 1) * (s.sky ? 0.35 : 1) * (0.45 + 0.9 * tm);      /* (0.42) a sky hook goes over the top of the block */      /* timing: at the top of your jump as the ball leaves his hand */
     if (Math.random() < pb) return blocked(p, o, tm);
     if (o.user) timingTxt(o, tm);
   }

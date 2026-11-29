@@ -262,7 +262,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 (function(){
 // GOT NEXT — data: everything a designer would want to edit lives here.
 'use strict';
-const VERSION = '0.41.0';
+const VERSION = '0.42.0';
 // The brand in one place. Rename the game here and the title, signs, codes and docs strings follow.
 const BRAND = {
   name: 'GOT NEXT', a: 'GOT', b: 'NEXT', code: 'GN',
@@ -3336,6 +3336,7 @@ function releaseShot(p) {
   const rating = kind === 'three' ? 'three' : kind === 'mid' ? 'mid' : 'close', n = nAtt(p, rating);
   let base = kind === 'three' ? 0.20 + n * 0.33 : kind === 'mid' ? 0.32 + n * 0.31 : 0.42 + n * 0.30;
   if (s.floater) base -= Math.max(0, d - (s.sky ? 3.6 : 2.2)) * 0.045;      /* the sky hook carries further */
+  if (s.sky) base += 0.04;      /* (0.42) and it is a better shot: straight up, released at full height */
   if (s.fade) base -= (s.fadeK === 'deep' ? 0.08 : s.fadeK === 'open' ? 0.06 : 0.05) * (1 - nAtt(p, 'mid') * 0.6);
   if (d > 7.6) base -= (d - 7.6) * 0.09 * (1 - 0.18 * bt(p, 'manifest'));
   if (c < 0.06) base += 0.03 + 0.025 * bt(p, 'opencarry');
@@ -3358,7 +3359,7 @@ function releaseShot(p) {
   // blocked?
   for (const o of MT.P) {
     if (o.team === p.team || o.st !== 'jump' || dist(o, p) > 1.45) continue;
-    const tm = blockTiming(o), pb = (1 + px(o, 'block')) * (0.06 + nAtt(o, 'block') * 0.28 + 0.04 * bt(o, 'nofly')) * (s.j.id === 'quick' ? 0.7 : 1) * (kind === 'three' ? 0.8 : 1) * (s.fade ? 0.55 : 1) * (0.45 + 0.9 * tm);      /* timing: at the top of your jump as the ball leaves his hand */
+    const tm = blockTiming(o), pb = (1 + px(o, 'block')) * (0.06 + nAtt(o, 'block') * 0.28 + 0.04 * bt(o, 'nofly')) * (s.j.id === 'quick' ? 0.7 : 1) * (kind === 'three' ? 0.8 : 1) * (s.fade ? 0.55 : 1) * (s.sky ? 0.35 : 1) * (0.45 + 0.9 * tm);      /* (0.42) a sky hook goes over the top of the block */      /* timing: at the top of your jump as the ball leaves his hand */
     if (Math.random() < pb) return blocked(p, o, tm);
     if (o.user) timingTxt(o, tm);
   }
@@ -9810,8 +9811,8 @@ const DRILL_NEW = [
   { id: 'blockparty', n: 'Block Party', cat: 'D', bots: 1, reps: 10, shots: 10, medals: [6, 11, 16], pay: [35, 6], unit: 'pts',
     d: 'A shooter goes up ten times. Block it: 2 points, 3 if it is REJECTED (right at the top of your jump). Jump early and he waits you out.',
     tip: 'Leave the floor as he lifts, be at the top as the ball leaves his hand. Jump button (Y / Space).' },
-  { id: 'lanes', n: 'Jump the Lane', cat: 'D', bots: 2, reps: 10, shots: 10, medals: [5, 10, 15], pay: [35, 6], unit: 'pts',
-    d: 'Two passers swing it wing to wing ten times. Jump the lane as the pass leaves his hands: a pick is 2, a PERFECT READ 3.',
+  { id: 'lanes', n: 'Jump the Lane', cat: 'D', bots: 2, reps: 10, shots: 10, medals: [7, 14, 21], pay: [35, 6], unit: 'pts',
+    d: 'Two passers swing it wing to wing ten times. Jump the lane as the pass leaves his hands: a pick is 2, a PERFECT READ 3. Gold takes seven reads.',
     tip: 'Steal (X / E) the moment he lets it go. Too late and you are reaching at air.' },
   { id: 'postwork', n: 'Post Work', cat: 'F', bots: 1, time: 45, medals: [6, 10, 14], pay: [30, 6], unit: 'pts',
     d: 'Start on the block with a man on your back. A bucket out of the post (back down, hook, drop step) is 2, any other bucket 1.',

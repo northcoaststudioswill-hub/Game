@@ -14,6 +14,12 @@ Design questions from the same reviews, settled in 0.21: a 7'3" slasher's Dunk c
 off); OVR is three quarters the best 12 ratings plus a quarter of all 19 (weighted), so twelve 90s and seven 40s reads 88, not 92;
 a brand-new player gets RUN ONE NOW next to HIT THE BLOCK, straight into a Street 2v2. (Game length is decided: lucky 7, win by 2.)
 
+## Added (0.42.0) — small tuning
+
+- **Sky hook:** it goes over the top of the block (block chance ×0.35) and is a slightly better shot (+4%). Over a hand from
+  4.6 m: hook about 53%, sky hook about 69% (it was 53% against 56%).
+- **Jump the Lane** medals 5 / 10 / 15 → 7 / 14 / 21 (a perfect bot scored 27; gold now takes about seven reads).
+
 ## Added (0.41.0) — before the playtest
 
 - **Frame cost** (tests/perf.mjs): the Block was 2,492 draw calls in 0.40 against 2,110 in 0.31, mostly 0.39's clothing detail
