@@ -751,6 +751,33 @@
     pl.stats.kills++; pl.gain(30); SC.emit('kill', this);
     W.dropScrip(this.pos.x, this.pos.y, this.pos.z, (SCRIP[this.kind] || 3) + 2);
   };
+  /* the place as a weapon: knocked hard into a railing with the river, the canal or a long drop behind it, over they go */
+  function overEdge(e) {
+    if (e.K.boss || e.K.runner || e.K.armor || e.boss) return null;
+    const sp = Math.hypot(e.vel.x, e.vel.z); if (sp < 4.2) return null;
+    const dx = e.vel.x / sp, dz = e.vel.z / sp;
+    if (W.ray(e.pos.x, e.pos.y + 1.75, e.pos.z, dx, 0, dz, 1.4, true) < 1.35) return null;   // a wall, not a rail: that is a splat
+    const bx = e.pos.x + dx * 1.3, bz = e.pos.z + dz * 1.3;
+    if (!W.dry(bx, bz, e.pos.y)) return 'water';
+    if (W.ground(bx, bz, e.pos.y) < e.pos.y - 2.5) return 'drop';
+    return null;
+  }
+  function goOver(e, kind) {
+    const sp = Math.hypot(e.vel.x, e.vel.z) || 1, dx = e.vel.x / sp, dz = e.vel.z / sp;
+    e.hp = 0; e.release(); e.die(dx, dz, {}); e.wasFinished = true; e.overboard = kind; e.vel.set(dx * 4.6, 0, dz * 4.6); e.vy = 4.2; e.overY = e.pos.y;
+    _a.copy(e.pos); _a.y += 2.0; FX.word(kind === 'drop' ? 'OVER THE EDGE!' : W.areaId === 'canal' ? SC.pick(['IN THE CUT!', 'OVERBOARD!']) : SC.pick(['OVERBOARD!', 'MAN OVERBOARD!']), _a, '#ffffff', 1.9);
+    SC.time.hitstop = Math.max(SC.time.hitstop, 0.1); SC.slowmo(0.45, 0.4); SC.cam.shake(0.45); SC.audio.sfx('whoosh', 1, e.pos); SC.audio.sfx('rail', 0, e.pos);
+    pl.stats.overboard = (pl.stats.overboard || 0) + 1; SC.emit('overboard', e, kind);
+  }
+  SC.overEdge = overEdge;
+  /* does this fight's ground have a railing with water or a drop behind it somewhere along its edge? */
+  SC.arenaEdge = function (enc) {
+    const A = enc && enc.arena; if (!A) return false; const y = enc.floor || 0;
+    const test = (x, z, ox, oz) => { const bx = x + ox * 1.3, bz = z + oz * 1.3; return !W.dry(bx, bz, y) || W.ground(bx, bz, y + 0.5) < y - 2.5; };
+    for (let x = A[0]; x <= A[2]; x += 1) if (test(x, A[1], 0, -1) || test(x, A[3], 0, 1)) return true;
+    for (let z = A[1]; z <= A[3]; z += 1) if (test(A[0], z, -1, 0) || test(A[2], z, 1, 0)) return true;
+    return false;
+  };
   Ep.remove = function () { this.gone = true; this.release(); G.scene.remove(this.model.group); const i = E.indexOf(this); if (i >= 0) E.splice(i, 1); if (SC.cam.lock === this) SC.cam.lock = null; };
 
   function steer(e, tx, tz, speed, dt) {
@@ -957,10 +984,17 @@
         break; }
     }
     const spd = Math.hypot(e.vel.x, e.vel.z), ex0 = e.pos.x + e.vel.x * dt, ez0 = e.pos.z + e.vel.z * dt;
-    if (e.state !== 'dead' || !e.wasFinished) physics(e, dt); else { e.vy -= T.gravity * 0.5 * dt; e.pos.y += e.vy * dt; }
+    if (e.state !== 'dead' || !e.wasFinished) physics(e, dt);
+    else if (e.overboard) { e.vy -= T.gravity * dt; e.pos.y += e.vy * dt; e.pos.x += e.vel.x * dt; e.pos.z += e.vel.z * dt; e.inked = true;
+      if (e.overboard === 'water' && !e.splashed && e.pos.y < e.overY - 0.9) { e.splashed = true; e.vel.multiplyScalar(0.2); e.vy = Math.max(e.vy, -2.5);
+        for (let i = 0; i < 7; i++) G.splashAt(e.pos.x + SC.rand(-0.7, 0.7), e.pos.y + 0.1, e.pos.z + SC.rand(-0.7, 0.7), SC.rand(0.6, 1.2), 0.6);
+        _a.copy(e.pos); FX.ring(_a, 0xe8eef6, 0.4, 2.6, 0.6); FX.puff(_a, 5, 1.2, 0xc8d2de); SC.audio.sfx('plunge', 1, e.pos); }
+      if (e.splashed) e.vy *= Math.exp(-6 * dt); }
+    else { e.vy -= T.gravity * 0.5 * dt; e.pos.y += e.vy * dt; }
     if (spd > 3.6 && (e.state === 'hurt' || e.state === 'down' || e.state === 'thrown') && e.st < 0.7 && !e.splatted && Math.hypot(e.pos.x - ex0, e.pos.z - ez0) > 0.03) {
+      const edge = overEdge(e); if (edge) { goOver(e, edge); return; }
       e.splatted = true; e.vel.multiplyScalar(-0.15); e.state = 'hurt'; e.st = -0.6; pl.stats.splats++;
-      _a.copy(e.pos); _a.y += 1.2; FX.burst(_a, 0xffffff, 1.6); FX.ink(_a, 3, 0.8); _a.y += 0.8; FX.word('SPLAT!', _a, '#ffffff', 1.5);
+      _a.copy(e.pos); _a.y += 1.2; FX.burst(_a, 0xffffff, 1.6); FX.ink(_a, 3, 0.8); _a.y += 0.8; FX.word(W.areaId === 'block' && e.pos.x > -25 && e.pos.x < -3.9 && e.pos.z > 19 && e.pos.z < 32 ? SC.pick(['LAST ORDERS!', 'ON THE HOUSE!', 'TIME, GENTLEMEN!']) : 'SPLAT!', _a, '#ffffff', 1.5);
       SC.cam.shake(0.35); SC.audio.sfx('splat'); e.hp -= 8; e.flash = 0.12;
       if (e.hp <= 0) { e.hp = 1; e.hit(1, 0, 0, { quiet: true }); }
     }

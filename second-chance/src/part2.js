@@ -374,7 +374,8 @@
   ENC.lethe = { late: true, arena: [-17.6, 19.3, -4.2, 29.2], floor: 0, waves: [[['grey', -6, 20.6], ['grey', -9, 21.2], ['grey', -12.4, 22.6]], [['grey', -6.2, 19.8], ['grey', -5, 23.4], ['grey', -15.4, 24], ['grey', -10, 27.4]]] };
   ENC.patrol = { late: true, arena: [27.4, -12, 37, 8], floor: 6.4, waves: [[['grey', 31.6, -2.4], ['grey', 34.2, 0.4], ['grey', 29.4, 1.2]], [['grey', 33.4, -6.2], ['grey', 30, -8.4], ['grey', 35.4, 5.4]]] };
   Object.keys(ENC).forEach(k => { ENC[k].id = k; });
-  function startEnc(id) { const e = ENC[id]; S.enc = e; e.wave = -1; e.wait = 0.2; objective(); }
+  function startEnc(id) { const e = ENC[id]; S.enc = e; e.wave = -1; e.wait = 0.2; objective();
+    if (!F.tip_rail && SC.arenaEdge(e)) after(id === 'grey1' ? 7 : 3.5, () => { if (S.enc && !F.tip_rail) { F.tip_rail = 1; U.toast(e.floor > 2 ? 'THE RAILING\'S LOW AND THE DROP IS LONG. *A HEAVY BLOW OR A THROW INTO IT, AND OVER THEY GO.*' : "THE RAILING\'S LOW AND THE WATER\'S DEEP. *A HEAVY BLOW OR A THROW INTO IT, AND OVER THEY GO.*", 4.6); } }); }
   function spawnWave(e) {
     e.wave++; const made = e.waves[e.wave].map(s => SC.spawnEnemy(s[0], s[1], e.floor, s[2], e));
     if (e.wave > 0) { U.toast(e.id === 'lock' ? 'MORE OF THEM, OUT OF THE MIST.' : 'MORE OF THEM, FROM THE BACK.', 1.8); SC.audio.sfx('alert'); }
@@ -1357,7 +1358,7 @@
     const st = pl.stats;
     U.openMenu('<div class="card"><div class="tag">MONDAY NIGHT</div><h2 style="margin-top:8px">END OF MONDAY</h2><p>Mrs. Holloway holds the pen. Your account is open. ' + (F.deal === 'took' ? 'You took the job.' : 'You refused the job; she wrote it down and gave you a name anyway.') + ' The first name in the book: Otis Greer.</p>' +
       stats('<tr><td>TIME</td><td>' + Math.floor(S.time / 60) + ' min ' + ('0' + Math.floor(S.time % 60)).slice(-2) + ' s</td></tr><tr><td>PATH</td><td>' + SC.PATHS[pl.path].name + '</td></tr>' +
-      '<tr><td>GREY MEN PUT DOWN</td><td>' + (st.greys || 0) + '</td></tr><tr><td>BLOWS THEY BLOCKED</td><td>' + (st.blocked || 0) + '</td></tr><tr><td>THE BOOK, ON SUNDAY</td><td>' + (F.burned ? 'Burned' : 'Given to Mr. Tally') + '</td></tr>' +
+      '<tr><td>GREY MEN PUT DOWN</td><td>' + (st.greys || 0) + '</td></tr>' + (st.overboard ? '<tr><td>OVER THE RAIL</td><td>' + st.overboard + '</td></tr>' : '') + '<tr><td>BLOWS THEY BLOCKED</td><td>' + (st.blocked || 0) + '</td></tr><tr><td>THE BOOK, ON SUNDAY</td><td>' + (F.burned ? 'Burned' : 'Given to Mr. Tally') + '</td></tr>' +
       '<tr><td>HER TERMS</td><td>' + (F.deal === 'took' ? 'Taken' : 'Refused') + '</td></tr><tr><td>WHAT THE STREET SAYS</td><td>' + (SC.rumoursKnown ? SC.rumoursKnown(F).length : 0) + ' of 7</td></tr><tr><td>CHALLENGE</td><td>' + SC.diff().name + '</td></tr>') +
       '<p class="sub">Next: Tuesday night, the Lethe.</p>' +
       '<div class="row"><div class="mbtn y" data-go="u">ON TO TUESDAY</div><div class="mbtn s" data-go="k">KEEP WALKING</div><div class="mbtn s" data-go="t">TITLE</div></div></div>',
@@ -1485,7 +1486,7 @@
     U.openMenu('<div class="card"><div class="tag">TUESDAY NIGHT</div><h2 style="margin-top:8px">END OF TUESDAY</h2><p>' + (F.otis === 'taken' ? 'Otis Greer went out into the rain with Mrs. Holloway\'s men. The Lethe\'s sign is off for the first time in thirty years.' : 'Otis Greer is still behind his bar. Thirty-one years of drinks on the house are on your account now.') + '</p>' +
       stats('<tr><td>TIME</td><td>' + Math.floor(S.time / 60) + ' min ' + ('0' + Math.floor(S.time % 60)).slice(-2) + ' s</td></tr><tr><td>PATH</td><td>' + SC.PATHS[pl.path].name + '</td></tr>' +
       '<tr><td>OTIS GREER</td><td>' + (F.otis === 'taken' ? 'Collected, her way' : 'Kept, your way') + '</td></tr><tr><td>HER TERMS</td><td>' + (F.deal === 'took' ? 'Taken' : 'Refused') + '</td></tr>' +
-      '<tr><td>GREY MEN PUT DOWN</td><td>' + (st.greys || 0) + '</td></tr><tr><td>CHALLENGE</td><td>' + SC.diff().name + '</td></tr>') +
+      '<tr><td>GREY MEN PUT DOWN</td><td>' + (st.greys || 0) + '</td></tr>' + (st.overboard ? '<tr><td>OVER THE RAIL</td><td>' + st.overboard + '</td></tr>' : '') + '<tr><td>CHALLENGE</td><td>' + SC.diff().name + '</td></tr>') +
       '<p class="sub">To be continued: the second name in the book.</p>' +
       '<div class="row"><div class="mbtn y" data-go="k">KEEP WALKING</div><div class="mbtn s" data-go="t">TITLE</div></div></div>',
       { k: () => { U.closeMenu(); pl.control = true; objective(); }, t: () => { U.closeMenu(); SC.toTitle(); } });
@@ -1496,7 +1497,7 @@
     const st = pl.stats;
     U.openMenu('<div class="card"><div class="tag">MONDAY NIGHT</div><h2 style="margin-top:8px">TO BE CONTINUED</h2><p>The house at the top of the Rise. Somebody up the stairs who holds the pen. Monday is not over.</p>' +
       stats('<tr><td>TIME</td><td>' + Math.floor(S.time / 60) + ' min ' + ('0' + Math.floor(S.time % 60)).slice(-2) + ' s</td></tr><tr><td>PATH</td><td>' + SC.PATHS[pl.path].name + '</td></tr>' +
-      '<tr><td>GREY MEN PUT DOWN</td><td>' + (st.greys || 0) + '</td></tr><tr><td>BLOWS THEY BLOCKED</td><td>' + (st.blocked || 0) + '</td></tr><tr><td>THE BOOK, ON SUNDAY</td><td>' + (F.burned ? 'Burned' : 'Given to Mr. Tally') + '</td></tr>' +
+      '<tr><td>GREY MEN PUT DOWN</td><td>' + (st.greys || 0) + '</td></tr>' + (st.overboard ? '<tr><td>OVER THE RAIL</td><td>' + st.overboard + '</td></tr>' : '') + '<tr><td>BLOWS THEY BLOCKED</td><td>' + (st.blocked || 0) + '</td></tr><tr><td>THE BOOK, ON SUNDAY</td><td>' + (F.burned ? 'Burned' : 'Given to Mr. Tally') + '</td></tr>' +
       '<tr><td>WHAT THE STREET SAYS</td><td>' + (SC.rumoursKnown ? SC.rumoursKnown(F).length : 0) + ' of 7</td></tr><tr><td>CHALLENGE</td><td>' + SC.diff().name + '</td></tr>') +
       '<p class="sub">The next part of Monday is still being written. You can keep walking the Rise and Canal Street.</p>' +
       '<div class="row"><div class="mbtn y" data-go="k">KEEP WALKING</div><div class="mbtn s" data-go="t">TITLE</div></div></div>',
@@ -1511,7 +1512,7 @@
       '<tr><td>THE SHEPHERD</td><td>' + (F.hask_done && F.pruitt_done ? 'Aground, and the bridge down' : F.hask_done ? 'Aground in the mud' : 'Kept in by the bridge') + '</td></tr>' +
       '<tr><td>THE ALMONER</td><td>' + (F.almoner_caught ? 'Caught' : 'Tripped by Josie') + '</td></tr><tr><td>THE BOOK</td><td>' + (F.burned ? 'Burned' : 'Given to Mr. Tally') + '</td></tr>' +
       '<tr><td>WHAT YOU KNOW</td><td>' + pl.echoes + ' of ' + CLUES.length + '</td></tr><tr><td>SATURDAY\'S PROMISES</td><td>' + side + ' of 2 kept</td></tr><tr><td>IOUS</td><td>' + ious + ' of ' + IOUS.length + '</td></tr>' +
-      '<tr><td>HOLLOWS PUT DOWN</td><td>' + st.kills + '</td></tr>' + '<tr><td>FINISHERS</td><td>' + st.finishers + '</td></tr><tr><td>LATE DODGES</td><td>' + st.perfect + ' (' + st.counters + ' countered)</td></tr><tr><td>DEDUCTIONS</td><td>' + S.dedCount() + ' of ' + DEDS.length + '</td></tr><tr><td>SECOND CHANCES USED</td><td>' + st.chances + '</td></tr>' +
+      '<tr><td>HOLLOWS PUT DOWN</td><td>' + st.kills + '</td></tr>' + (st.overboard ? '<tr><td>OVER THE RAIL</td><td>' + st.overboard + '</td></tr>' : '') + '<tr><td>FINISHERS</td><td>' + st.finishers + '</td></tr><tr><td>LATE DODGES</td><td>' + st.perfect + ' (' + st.counters + ' countered)</td></tr><tr><td>DEDUCTIONS</td><td>' + S.dedCount() + ' of ' + DEDS.length + '</td></tr><tr><td>SECOND CHANCES USED</td><td>' + st.chances + '</td></tr>' +
       '<tr><td>CHALLENGE</td><td>' + SC.diff().name + '</td></tr>') +
       '<p class="sub">Next: Monday, and whoever Mr. Tally works for.</p>' +
       '<div class="row"><div class="mbtn y" data-go="m">ON TO MONDAY</div><div class="mbtn s" data-go="k">KEEP WALKING</div><div class="mbtn s" data-go="t">TITLE</div></div></div>',
@@ -1529,7 +1530,7 @@
     { id: 4, night: () => F.monday && !F.tuesday && F.m_grey && W.areaId === 'canal', name: 'THE ADJUSTMENT', terms: 'Three of her adjusters, in fifty seconds. They do so hate to be hurried.', prize: 50, again: 15, waves: [['grey', 'grey', 'grey']], limit: 50 },
     { id: 5, night: () => F.tuesday && W.areaId === 'block', name: 'LAST ORDERS', terms: 'Five of them before last orders. They may lay a hand on you three times. Not four.', prize: 'favour', again: 25, waves: [['hollow', 'knifer', 'grey', 'hollow', 'bruiser']], hits: 3 }
   ];
-  const WARENA = { canal: [-20.5, 5.0, 2.5, 15.8], market: [-8, -74, 9.2, -59.8], block: [34.4, 7.7, 49.4, 16.5] };
+  const WARENA = { canal: [-20.5, 4.6, 2.5, 15.8], market: [-8, -74, 9.2, -59.8], block: [34.4, 7.7, 51.6, 16.5] };
   function openWagers(back) {
     const avail = WAGERS.filter(w => w.night ? w.night() : W.areaId !== 'block' && (w.id === 1 || F['wager_' + (w.id - 1)]));
     U.say([{ who: 'clerk', text: F.wager_seen ? 'Another wager, Mr. Calloway?' : 'I keep a small book on the side, Mr. Calloway. Wagers. I name the terms; if you meet them, I pay. If you do not, I simply write it down.', fn: () => { F.wager_seen = 1; },
@@ -1790,6 +1791,7 @@
     SC.on('secondchance', () => { after(1.0, () => bark('second')); after(1.4, () => U.toast('*SECOND CHANCE* SPENT. A MARK GIVES IT BACK.', 3.5)); });
     SC.on('finisherEnd', e => { if (!e.K.boss) bark('finish', 0.5); });
     SC.on('kill', e => { if (e.kind === 'grey') pl.stats.greys = (pl.stats.greys || 0) + 1; });
+    SC.on('overboard', () => { F.tip_rail = 1; });
     SC.on('kill', e => { if (e.K.usher && !e.wasFinished) after(0.4, () => bark('lantern', 0.6)); });
     // Sunday: the Almoner with the book, and Mother Mercy
     SC.on('caught', r => { if (r.kind === 'almoner' && S.chase === r) bookTaken(r, true); if (r.kind === 'pickpocket' && S.chase === r) pickCaught(r); });

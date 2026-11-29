@@ -238,6 +238,7 @@
   function startEnc(id) {
     const e = ENC[id]; if (id === 'pier') e.waves = F.clue_runner ? PIER_W.slice(0, 1) : PIER_W;   // nobody warned them, or somebody did
     S.enc = e; e.wave = -1; e.wait = 0.2; objective();
+    if (!F.tip_rail && SC.arenaEdge(e)) SC.after(3.5, () => { if (S.enc && !F.tip_rail) { F.tip_rail = 1; U.toast("THE RAILING\'S LOW AND THE WATER\'S DEEP. *A HEAVY BLOW OR A THROW INTO IT, AND OVER THEY GO.*", 4.6); } });
   }
   function spawnWave(e) {
     e.wave++; const made = e.waves[e.wave].map(s => SC.spawnEnemy(s[0], s[1], e.floor, s[2], e));
@@ -1022,6 +1023,7 @@
     SC.on('finisherEnd', e => { if (e.kind !== 'boss') S.bark('finish', 0.5); });
     SC.on('dead', () => SC.after(1.7, () => U.dead(S.load)));
     SC.on('kill', e => { if (e.kind === 'boss') S.bossDown = true; });
+    SC.on('overboard', () => { F.tip_rail = 1; });
     SC.on('finisherEnd', e => { if (e.kind === 'boss') ending(e); });
     const vossSays = (e, a, b) => { e.tipT = 1.4; U.barks([{ text: a, who: e, dur: 2.2 }, { text: b, dur: 2.2 }]); };
     SC.on('bossPhase', e => SC.after(1.6, () => vossSays(e, 'YOU\'RE NOT EVEN SUPPOSED TO BE UPRIGHT.', 'I GET THAT A LOT.')));

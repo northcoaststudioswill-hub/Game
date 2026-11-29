@@ -132,6 +132,9 @@
     boom: () => { noise(1.1, { f: 600, to: 50, type: 'lowpass', gain: 1 }); tone(55, 0.9, { type: 'sine', to: 25, gain: 0.9 }); noise(0.3, { f: 2500, to: 600, gain: 0.4 }); for (let i = 0; i < 5; i++) noise(0.06, { f: R(800, 2600), q: 4, gain: 0.1, at: now() + 0.3 + i * 0.07 }); },
     splat: () => { noise(0.18, { f: 900, to: 200, q: 2, gain: 0.6 }); tone(90, 0.2, { type: 'sine', to: 40, gain: 0.6 }); },
     splash: () => { noise(0.35, { f: 2600, to: 400, q: 1.2, gain: 0.4 }); tone(800, 0.08, { type: 'triangle', to: 1600, gain: 0.1 }); },
+    // an iron railing taking a man at the hip, and a man going into deep water
+    rail: () => { tone(196, 0.5, { type: 'triangle', to: 180, gain: 0.16, rev: 0.4 }); tone(587, 0.35, { type: 'sine', gain: 0.08, rev: 0.4 }); noise(0.07, { f: 3200, q: 2.5, gain: 0.3 }); },
+    plunge: () => { noise(0.9, { f: 1400, to: 160, type: 'lowpass', gain: 0.75, att: 0.01 }); tone(110, 0.5, { type: 'sine', to: 45, gain: 0.45 }); for (let i = 0; i < 5; i++) noise(0.12, { f: R(1800, 3600), q: 3, gain: 0.12, at: now() + 0.2 + i * 0.09 }); },
     coin: () => { tone(1320, 0.06, { type: 'square', gain: 0.07 }); tone(1760, 0.1, { type: 'square', gain: 0.07, at: now() + 0.05 }); },
     climb: () => { tone(R(520, 600), 0.07, { type: 'triangle', gain: 0.1, rev: 0.3 }); noise(0.03, { f: 2000, q: 2, gain: 0.24 }); },
     gunshot: () => { noise(0.3, { f: 3200, to: 300, gain: 1, rev: 0.6 }); tone(150, 0.22, { type: 'square', to: 45, gain: 0.5, lp: 1200 }); noise(0.03, { f: 6000, type: 'highpass', gain: 0.5 }); noise(0.8, { f: 500, to: 120, type: 'lowpass', gain: 0.3, att: 0.05, rev: 0.6 }); },

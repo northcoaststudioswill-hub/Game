@@ -514,7 +514,7 @@ body.dev-pad #menu .padhint,body.dev-keys #menu .padhint{display:block}
 <script>
 'use strict';
 /* SECOND CHANCE - core: namespace, maths, tunables. */
-const SC = window.SC = { V: '0.33.0' };
+const SC = window.SC = { V: '0.34.0' };
 
 SC.clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 SC.lerp = (a, b, t) => a + (b - a) * t;
@@ -3963,6 +3963,9 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     boom: () => { noise(1.1, { f: 600, to: 50, type: 'lowpass', gain: 1 }); tone(55, 0.9, { type: 'sine', to: 25, gain: 0.9 }); noise(0.3, { f: 2500, to: 600, gain: 0.4 }); for (let i = 0; i < 5; i++) noise(0.06, { f: R(800, 2600), q: 4, gain: 0.1, at: now() + 0.3 + i * 0.07 }); },
     splat: () => { noise(0.18, { f: 900, to: 200, q: 2, gain: 0.6 }); tone(90, 0.2, { type: 'sine', to: 40, gain: 0.6 }); },
     splash: () => { noise(0.35, { f: 2600, to: 400, q: 1.2, gain: 0.4 }); tone(800, 0.08, { type: 'triangle', to: 1600, gain: 0.1 }); },
+    // an iron railing taking a man at the hip, and a man going into deep water
+    rail: () => { tone(196, 0.5, { type: 'triangle', to: 180, gain: 0.16, rev: 0.4 }); tone(587, 0.35, { type: 'sine', gain: 0.08, rev: 0.4 }); noise(0.07, { f: 3200, q: 2.5, gain: 0.3 }); },
+    plunge: () => { noise(0.9, { f: 1400, to: 160, type: 'lowpass', gain: 0.75, att: 0.01 }); tone(110, 0.5, { type: 'sine', to: 45, gain: 0.45 }); for (let i = 0; i < 5; i++) noise(0.12, { f: R(1800, 3600), q: 3, gain: 0.12, at: now() + 0.2 + i * 0.09 }); },
     coin: () => { tone(1320, 0.06, { type: 'square', gain: 0.07 }); tone(1760, 0.1, { type: 'square', gain: 0.07, at: now() + 0.05 }); },
     climb: () => { tone(R(520, 600), 0.07, { type: 'triangle', gain: 0.1, rev: 0.3 }); noise(0.03, { f: 2000, q: 2, gain: 0.24 }); },
     gunshot: () => { noise(0.3, { f: 3200, to: 300, gain: 1, rev: 0.6 }); tone(150, 0.22, { type: 'square', to: 45, gain: 0.5, lp: 1200 }); noise(0.03, { f: 6000, type: 'highpass', gain: 0.5 }); noise(0.8, { f: 500, to: 120, type: 'lowpass', gain: 0.3, att: 0.05, rev: 0.6 }); },
@@ -5236,6 +5239,33 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     pl.stats.kills++; pl.gain(30); SC.emit('kill', this);
     W.dropScrip(this.pos.x, this.pos.y, this.pos.z, (SCRIP[this.kind] || 3) + 2);
   };
+  /* the place as a weapon: knocked hard into a railing with the river, the canal or a long drop behind it, over they go */
+  function overEdge(e) {
+    if (e.K.boss || e.K.runner || e.K.armor || e.boss) return null;
+    const sp = Math.hypot(e.vel.x, e.vel.z); if (sp < 4.2) return null;
+    const dx = e.vel.x / sp, dz = e.vel.z / sp;
+    if (W.ray(e.pos.x, e.pos.y + 1.75, e.pos.z, dx, 0, dz, 1.4, true) < 1.35) return null;   // a wall, not a rail: that is a splat
+    const bx = e.pos.x + dx * 1.3, bz = e.pos.z + dz * 1.3;
+    if (!W.dry(bx, bz, e.pos.y)) return 'water';
+    if (W.ground(bx, bz, e.pos.y) < e.pos.y - 2.5) return 'drop';
+    return null;
+  }
+  function goOver(e, kind) {
+    const sp = Math.hypot(e.vel.x, e.vel.z) || 1, dx = e.vel.x / sp, dz = e.vel.z / sp;
+    e.hp = 0; e.release(); e.die(dx, dz, {}); e.wasFinished = true; e.overboard = kind; e.vel.set(dx * 4.6, 0, dz * 4.6); e.vy = 4.2; e.overY = e.pos.y;
+    _a.copy(e.pos); _a.y += 2.0; FX.word(kind === 'drop' ? 'OVER THE EDGE!' : W.areaId === 'canal' ? SC.pick(['IN THE CUT!', 'OVERBOARD!']) : SC.pick(['OVERBOARD!', 'MAN OVERBOARD!']), _a, '#ffffff', 1.9);
+    SC.time.hitstop = Math.max(SC.time.hitstop, 0.1); SC.slowmo(0.45, 0.4); SC.cam.shake(0.45); SC.audio.sfx('whoosh', 1, e.pos); SC.audio.sfx('rail', 0, e.pos);
+    pl.stats.overboard = (pl.stats.overboard || 0) + 1; SC.emit('overboard', e, kind);
+  }
+  SC.overEdge = overEdge;
+  /* does this fight's ground have a railing with water or a drop behind it somewhere along its edge? */
+  SC.arenaEdge = function (enc) {
+    const A = enc && enc.arena; if (!A) return false; const y = enc.floor || 0;
+    const test = (x, z, ox, oz) => { const bx = x + ox * 1.3, bz = z + oz * 1.3; return !W.dry(bx, bz, y) || W.ground(bx, bz, y + 0.5) < y - 2.5; };
+    for (let x = A[0]; x <= A[2]; x += 1) if (test(x, A[1], 0, -1) || test(x, A[3], 0, 1)) return true;
+    for (let z = A[1]; z <= A[3]; z += 1) if (test(A[0], z, -1, 0) || test(A[2], z, 1, 0)) return true;
+    return false;
+  };
   Ep.remove = function () { this.gone = true; this.release(); G.scene.remove(this.model.group); const i = E.indexOf(this); if (i >= 0) E.splice(i, 1); if (SC.cam.lock === this) SC.cam.lock = null; };
 
   function steer(e, tx, tz, speed, dt) {
@@ -5442,10 +5472,17 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
         break; }
     }
     const spd = Math.hypot(e.vel.x, e.vel.z), ex0 = e.pos.x + e.vel.x * dt, ez0 = e.pos.z + e.vel.z * dt;
-    if (e.state !== 'dead' || !e.wasFinished) physics(e, dt); else { e.vy -= T.gravity * 0.5 * dt; e.pos.y += e.vy * dt; }
+    if (e.state !== 'dead' || !e.wasFinished) physics(e, dt);
+    else if (e.overboard) { e.vy -= T.gravity * dt; e.pos.y += e.vy * dt; e.pos.x += e.vel.x * dt; e.pos.z += e.vel.z * dt; e.inked = true;
+      if (e.overboard === 'water' && !e.splashed && e.pos.y < e.overY - 0.9) { e.splashed = true; e.vel.multiplyScalar(0.2); e.vy = Math.max(e.vy, -2.5);
+        for (let i = 0; i < 7; i++) G.splashAt(e.pos.x + SC.rand(-0.7, 0.7), e.pos.y + 0.1, e.pos.z + SC.rand(-0.7, 0.7), SC.rand(0.6, 1.2), 0.6);
+        _a.copy(e.pos); FX.ring(_a, 0xe8eef6, 0.4, 2.6, 0.6); FX.puff(_a, 5, 1.2, 0xc8d2de); SC.audio.sfx('plunge', 1, e.pos); }
+      if (e.splashed) e.vy *= Math.exp(-6 * dt); }
+    else { e.vy -= T.gravity * 0.5 * dt; e.pos.y += e.vy * dt; }
     if (spd > 3.6 && (e.state === 'hurt' || e.state === 'down' || e.state === 'thrown') && e.st < 0.7 && !e.splatted && Math.hypot(e.pos.x - ex0, e.pos.z - ez0) > 0.03) {
+      const edge = overEdge(e); if (edge) { goOver(e, edge); return; }
       e.splatted = true; e.vel.multiplyScalar(-0.15); e.state = 'hurt'; e.st = -0.6; pl.stats.splats++;
-      _a.copy(e.pos); _a.y += 1.2; FX.burst(_a, 0xffffff, 1.6); FX.ink(_a, 3, 0.8); _a.y += 0.8; FX.word('SPLAT!', _a, '#ffffff', 1.5);
+      _a.copy(e.pos); _a.y += 1.2; FX.burst(_a, 0xffffff, 1.6); FX.ink(_a, 3, 0.8); _a.y += 0.8; FX.word(W.areaId === 'block' && e.pos.x > -25 && e.pos.x < -3.9 && e.pos.z > 19 && e.pos.z < 32 ? SC.pick(['LAST ORDERS!', 'ON THE HOUSE!', 'TIME, GENTLEMEN!']) : 'SPLAT!', _a, '#ffffff', 1.5);
       SC.cam.shake(0.35); SC.audio.sfx('splat'); e.hp -= 8; e.flash = 0.12;
       if (e.hp <= 0) { e.hp = 1; e.hit(1, 0, 0, { quiet: true }); }
     }
@@ -6280,6 +6317,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
   function startEnc(id) {
     const e = ENC[id]; if (id === 'pier') e.waves = F.clue_runner ? PIER_W.slice(0, 1) : PIER_W;   // nobody warned them, or somebody did
     S.enc = e; e.wave = -1; e.wait = 0.2; objective();
+    if (!F.tip_rail && SC.arenaEdge(e)) SC.after(3.5, () => { if (S.enc && !F.tip_rail) { F.tip_rail = 1; U.toast("THE RAILING\'S LOW AND THE WATER\'S DEEP. *A HEAVY BLOW OR A THROW INTO IT, AND OVER THEY GO.*", 4.6); } });
   }
   function spawnWave(e) {
     e.wave++; const made = e.waves[e.wave].map(s => SC.spawnEnemy(s[0], s[1], e.floor, s[2], e));
@@ -7064,6 +7102,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     SC.on('finisherEnd', e => { if (e.kind !== 'boss') S.bark('finish', 0.5); });
     SC.on('dead', () => SC.after(1.7, () => U.dead(S.load)));
     SC.on('kill', e => { if (e.kind === 'boss') S.bossDown = true; });
+    SC.on('overboard', () => { F.tip_rail = 1; });
     SC.on('finisherEnd', e => { if (e.kind === 'boss') ending(e); });
     const vossSays = (e, a, b) => { e.tipT = 1.4; U.barks([{ text: a, who: e, dur: 2.2 }, { text: b, dur: 2.2 }]); };
     SC.on('bossPhase', e => SC.after(1.6, () => vossSays(e, 'YOU\'RE NOT EVEN SUPPOSED TO BE UPRIGHT.', 'I GET THAT A LOT.')));
@@ -7682,7 +7721,8 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
   ENC.lethe = { late: true, arena: [-17.6, 19.3, -4.2, 29.2], floor: 0, waves: [[['grey', -6, 20.6], ['grey', -9, 21.2], ['grey', -12.4, 22.6]], [['grey', -6.2, 19.8], ['grey', -5, 23.4], ['grey', -15.4, 24], ['grey', -10, 27.4]]] };
   ENC.patrol = { late: true, arena: [27.4, -12, 37, 8], floor: 6.4, waves: [[['grey', 31.6, -2.4], ['grey', 34.2, 0.4], ['grey', 29.4, 1.2]], [['grey', 33.4, -6.2], ['grey', 30, -8.4], ['grey', 35.4, 5.4]]] };
   Object.keys(ENC).forEach(k => { ENC[k].id = k; });
-  function startEnc(id) { const e = ENC[id]; S.enc = e; e.wave = -1; e.wait = 0.2; objective(); }
+  function startEnc(id) { const e = ENC[id]; S.enc = e; e.wave = -1; e.wait = 0.2; objective();
+    if (!F.tip_rail && SC.arenaEdge(e)) after(id === 'grey1' ? 7 : 3.5, () => { if (S.enc && !F.tip_rail) { F.tip_rail = 1; U.toast(e.floor > 2 ? 'THE RAILING\'S LOW AND THE DROP IS LONG. *A HEAVY BLOW OR A THROW INTO IT, AND OVER THEY GO.*' : "THE RAILING\'S LOW AND THE WATER\'S DEEP. *A HEAVY BLOW OR A THROW INTO IT, AND OVER THEY GO.*", 4.6); } }); }
   function spawnWave(e) {
     e.wave++; const made = e.waves[e.wave].map(s => SC.spawnEnemy(s[0], s[1], e.floor, s[2], e));
     if (e.wave > 0) { U.toast(e.id === 'lock' ? 'MORE OF THEM, OUT OF THE MIST.' : 'MORE OF THEM, FROM THE BACK.', 1.8); SC.audio.sfx('alert'); }
@@ -8665,7 +8705,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     const st = pl.stats;
     U.openMenu('<div class="card"><div class="tag">MONDAY NIGHT</div><h2 style="margin-top:8px">END OF MONDAY</h2><p>Mrs. Holloway holds the pen. Your account is open. ' + (F.deal === 'took' ? 'You took the job.' : 'You refused the job; she wrote it down and gave you a name anyway.') + ' The first name in the book: Otis Greer.</p>' +
       stats('<tr><td>TIME</td><td>' + Math.floor(S.time / 60) + ' min ' + ('0' + Math.floor(S.time % 60)).slice(-2) + ' s</td></tr><tr><td>PATH</td><td>' + SC.PATHS[pl.path].name + '</td></tr>' +
-      '<tr><td>GREY MEN PUT DOWN</td><td>' + (st.greys || 0) + '</td></tr><tr><td>BLOWS THEY BLOCKED</td><td>' + (st.blocked || 0) + '</td></tr><tr><td>THE BOOK, ON SUNDAY</td><td>' + (F.burned ? 'Burned' : 'Given to Mr. Tally') + '</td></tr>' +
+      '<tr><td>GREY MEN PUT DOWN</td><td>' + (st.greys || 0) + '</td></tr>' + (st.overboard ? '<tr><td>OVER THE RAIL</td><td>' + st.overboard + '</td></tr>' : '') + '<tr><td>BLOWS THEY BLOCKED</td><td>' + (st.blocked || 0) + '</td></tr><tr><td>THE BOOK, ON SUNDAY</td><td>' + (F.burned ? 'Burned' : 'Given to Mr. Tally') + '</td></tr>' +
       '<tr><td>HER TERMS</td><td>' + (F.deal === 'took' ? 'Taken' : 'Refused') + '</td></tr><tr><td>WHAT THE STREET SAYS</td><td>' + (SC.rumoursKnown ? SC.rumoursKnown(F).length : 0) + ' of 7</td></tr><tr><td>CHALLENGE</td><td>' + SC.diff().name + '</td></tr>') +
       '<p class="sub">Next: Tuesday night, the Lethe.</p>' +
       '<div class="row"><div class="mbtn y" data-go="u">ON TO TUESDAY</div><div class="mbtn s" data-go="k">KEEP WALKING</div><div class="mbtn s" data-go="t">TITLE</div></div></div>',
@@ -8793,7 +8833,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     U.openMenu('<div class="card"><div class="tag">TUESDAY NIGHT</div><h2 style="margin-top:8px">END OF TUESDAY</h2><p>' + (F.otis === 'taken' ? 'Otis Greer went out into the rain with Mrs. Holloway\'s men. The Lethe\'s sign is off for the first time in thirty years.' : 'Otis Greer is still behind his bar. Thirty-one years of drinks on the house are on your account now.') + '</p>' +
       stats('<tr><td>TIME</td><td>' + Math.floor(S.time / 60) + ' min ' + ('0' + Math.floor(S.time % 60)).slice(-2) + ' s</td></tr><tr><td>PATH</td><td>' + SC.PATHS[pl.path].name + '</td></tr>' +
       '<tr><td>OTIS GREER</td><td>' + (F.otis === 'taken' ? 'Collected, her way' : 'Kept, your way') + '</td></tr><tr><td>HER TERMS</td><td>' + (F.deal === 'took' ? 'Taken' : 'Refused') + '</td></tr>' +
-      '<tr><td>GREY MEN PUT DOWN</td><td>' + (st.greys || 0) + '</td></tr><tr><td>CHALLENGE</td><td>' + SC.diff().name + '</td></tr>') +
+      '<tr><td>GREY MEN PUT DOWN</td><td>' + (st.greys || 0) + '</td></tr>' + (st.overboard ? '<tr><td>OVER THE RAIL</td><td>' + st.overboard + '</td></tr>' : '') + '<tr><td>CHALLENGE</td><td>' + SC.diff().name + '</td></tr>') +
       '<p class="sub">To be continued: the second name in the book.</p>' +
       '<div class="row"><div class="mbtn y" data-go="k">KEEP WALKING</div><div class="mbtn s" data-go="t">TITLE</div></div></div>',
       { k: () => { U.closeMenu(); pl.control = true; objective(); }, t: () => { U.closeMenu(); SC.toTitle(); } });
@@ -8804,7 +8844,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     const st = pl.stats;
     U.openMenu('<div class="card"><div class="tag">MONDAY NIGHT</div><h2 style="margin-top:8px">TO BE CONTINUED</h2><p>The house at the top of the Rise. Somebody up the stairs who holds the pen. Monday is not over.</p>' +
       stats('<tr><td>TIME</td><td>' + Math.floor(S.time / 60) + ' min ' + ('0' + Math.floor(S.time % 60)).slice(-2) + ' s</td></tr><tr><td>PATH</td><td>' + SC.PATHS[pl.path].name + '</td></tr>' +
-      '<tr><td>GREY MEN PUT DOWN</td><td>' + (st.greys || 0) + '</td></tr><tr><td>BLOWS THEY BLOCKED</td><td>' + (st.blocked || 0) + '</td></tr><tr><td>THE BOOK, ON SUNDAY</td><td>' + (F.burned ? 'Burned' : 'Given to Mr. Tally') + '</td></tr>' +
+      '<tr><td>GREY MEN PUT DOWN</td><td>' + (st.greys || 0) + '</td></tr>' + (st.overboard ? '<tr><td>OVER THE RAIL</td><td>' + st.overboard + '</td></tr>' : '') + '<tr><td>BLOWS THEY BLOCKED</td><td>' + (st.blocked || 0) + '</td></tr><tr><td>THE BOOK, ON SUNDAY</td><td>' + (F.burned ? 'Burned' : 'Given to Mr. Tally') + '</td></tr>' +
       '<tr><td>WHAT THE STREET SAYS</td><td>' + (SC.rumoursKnown ? SC.rumoursKnown(F).length : 0) + ' of 7</td></tr><tr><td>CHALLENGE</td><td>' + SC.diff().name + '</td></tr>') +
       '<p class="sub">The next part of Monday is still being written. You can keep walking the Rise and Canal Street.</p>' +
       '<div class="row"><div class="mbtn y" data-go="k">KEEP WALKING</div><div class="mbtn s" data-go="t">TITLE</div></div></div>',
@@ -8819,7 +8859,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
       '<tr><td>THE SHEPHERD</td><td>' + (F.hask_done && F.pruitt_done ? 'Aground, and the bridge down' : F.hask_done ? 'Aground in the mud' : 'Kept in by the bridge') + '</td></tr>' +
       '<tr><td>THE ALMONER</td><td>' + (F.almoner_caught ? 'Caught' : 'Tripped by Josie') + '</td></tr><tr><td>THE BOOK</td><td>' + (F.burned ? 'Burned' : 'Given to Mr. Tally') + '</td></tr>' +
       '<tr><td>WHAT YOU KNOW</td><td>' + pl.echoes + ' of ' + CLUES.length + '</td></tr><tr><td>SATURDAY\'S PROMISES</td><td>' + side + ' of 2 kept</td></tr><tr><td>IOUS</td><td>' + ious + ' of ' + IOUS.length + '</td></tr>' +
-      '<tr><td>HOLLOWS PUT DOWN</td><td>' + st.kills + '</td></tr>' + '<tr><td>FINISHERS</td><td>' + st.finishers + '</td></tr><tr><td>LATE DODGES</td><td>' + st.perfect + ' (' + st.counters + ' countered)</td></tr><tr><td>DEDUCTIONS</td><td>' + S.dedCount() + ' of ' + DEDS.length + '</td></tr><tr><td>SECOND CHANCES USED</td><td>' + st.chances + '</td></tr>' +
+      '<tr><td>HOLLOWS PUT DOWN</td><td>' + st.kills + '</td></tr>' + (st.overboard ? '<tr><td>OVER THE RAIL</td><td>' + st.overboard + '</td></tr>' : '') + '<tr><td>FINISHERS</td><td>' + st.finishers + '</td></tr><tr><td>LATE DODGES</td><td>' + st.perfect + ' (' + st.counters + ' countered)</td></tr><tr><td>DEDUCTIONS</td><td>' + S.dedCount() + ' of ' + DEDS.length + '</td></tr><tr><td>SECOND CHANCES USED</td><td>' + st.chances + '</td></tr>' +
       '<tr><td>CHALLENGE</td><td>' + SC.diff().name + '</td></tr>') +
       '<p class="sub">Next: Monday, and whoever Mr. Tally works for.</p>' +
       '<div class="row"><div class="mbtn y" data-go="m">ON TO MONDAY</div><div class="mbtn s" data-go="k">KEEP WALKING</div><div class="mbtn s" data-go="t">TITLE</div></div></div>',
@@ -8837,7 +8877,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     { id: 4, night: () => F.monday && !F.tuesday && F.m_grey && W.areaId === 'canal', name: 'THE ADJUSTMENT', terms: 'Three of her adjusters, in fifty seconds. They do so hate to be hurried.', prize: 50, again: 15, waves: [['grey', 'grey', 'grey']], limit: 50 },
     { id: 5, night: () => F.tuesday && W.areaId === 'block', name: 'LAST ORDERS', terms: 'Five of them before last orders. They may lay a hand on you three times. Not four.', prize: 'favour', again: 25, waves: [['hollow', 'knifer', 'grey', 'hollow', 'bruiser']], hits: 3 }
   ];
-  const WARENA = { canal: [-20.5, 5.0, 2.5, 15.8], market: [-8, -74, 9.2, -59.8], block: [34.4, 7.7, 49.4, 16.5] };
+  const WARENA = { canal: [-20.5, 4.6, 2.5, 15.8], market: [-8, -74, 9.2, -59.8], block: [34.4, 7.7, 51.6, 16.5] };
   function openWagers(back) {
     const avail = WAGERS.filter(w => w.night ? w.night() : W.areaId !== 'block' && (w.id === 1 || F['wager_' + (w.id - 1)]));
     U.say([{ who: 'clerk', text: F.wager_seen ? 'Another wager, Mr. Calloway?' : 'I keep a small book on the side, Mr. Calloway. Wagers. I name the terms; if you meet them, I pay. If you do not, I simply write it down.', fn: () => { F.wager_seen = 1; },
@@ -9098,6 +9138,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     SC.on('secondchance', () => { after(1.0, () => bark('second')); after(1.4, () => U.toast('*SECOND CHANCE* SPENT. A MARK GIVES IT BACK.', 3.5)); });
     SC.on('finisherEnd', e => { if (!e.K.boss) bark('finish', 0.5); });
     SC.on('kill', e => { if (e.kind === 'grey') pl.stats.greys = (pl.stats.greys || 0) + 1; });
+    SC.on('overboard', () => { F.tip_rail = 1; });
     SC.on('kill', e => { if (e.K.usher && !e.wasFinished) after(0.4, () => bark('lantern', 0.6)); });
     // Sunday: the Almoner with the book, and Mother Mercy
     SC.on('caught', r => { if (r.kind === 'almoner' && S.chase === r) bookTaken(r, true); if (r.kind === 'pickpocket' && S.chase === r) pickCaught(r); });

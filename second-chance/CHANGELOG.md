@@ -1,5 +1,20 @@
 # Second Chance: changelog
 
+## v0.34.0 (Nov 29 2026): using the place
+
+- **Over the rail.** Knock a man hard into a low railing with water behind it, or throw him at one, and he goes over:
+  into the canal on Canal Street ("IN THE CUT!"), into the river off the ferry landing and the pier ("OVERBOARD!"),
+  or off the Rise's landings into the long drop ("OVER THE EDGE!"). A moment of slow motion, the clang of the iron
+  and the plunge. It counts as putting him down. Hollows, knifers, callers, ushers and the grey men can go over;
+  bruisers are too heavy, and nobody's boss goes that easily. A wall is still a wall: that is a splat.
+- **Slam them into the Lethe's bar** and it says so: LAST ORDERS! ON THE HOUSE! TIME, GENTLEMEN!
+- **The fights that have a railing at their edge** tell you once, the first time: the grey men at Nell's stall on
+  Monday, the patrol on the Rise, Friday's pier, and Tally's wagers on Canal Street and the ferry landing (whose
+  rings now reach the railings).
+- End cards count it: OVER THE RAIL.
+- New test: `tests/edges.js` knocks a man at the canal railing, a grey man, a thrown man, a man on the pier, one on
+  the Rise's second landing, one into the Lethe's bar (a splat, not overboard), and a bruiser (who stays put).
+
 ## v0.33.0 (Nov 29 2026): Monday and Tuesday, filled out
 
 - **Monday's street at dusk.** People are out on Canal Street until the grey men come: shutting up early because of
