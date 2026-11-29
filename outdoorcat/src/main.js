@@ -5,7 +5,7 @@
 let lastT=0;
 function frame(ts){const dt=Math.min(.05,Math.max(0,(ts-lastT)/1000)||0);lastT=ts;
  pollInput(dt);if(!window.__hold)gameUpdate(dt);
- if(RN.ok)drawScene(dt);drawHud();requestAnimationFrame(frame)}
+ if(RN.ok)drawScene(dt);drawHud();if(RN.ok&&RUN&&RUN.M&&!RUN.inside)mapPrefetch(RUN.M,4);requestAnimationFrame(frame)}
 function boot(){layout();svLoad();
  if(!RN.ok){document.getElementById('nogl').hidden=false;return}
  glInit();buildMeshes();touchInit();requestAnimationFrame(frame)}

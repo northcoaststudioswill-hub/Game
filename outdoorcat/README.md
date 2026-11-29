@@ -331,6 +331,7 @@ src/loot.js      new finds and places to look, yard sales, buried things, the fi
 src/weather.js   snow, fog, Halloween, the calendar, paw prints, the Crow's tip
 src/goodcat.js   mice and rats, reputation, lost pets
 src/neighbors.js the neighbors: who they are, their houses, days, talk, asks, friendship, looks
+src/south.js     down south: Points, Old Thornback, recess, the underpass, the river and gas station asks
 src/ui.js        HUD and menus
 src/main.js      boot, loop, test hooks (window.__oc under automation)
 ```
@@ -339,6 +340,13 @@ src/main.js      boot, loop, test hooks (window.__oc under automation)
 touch) and `anim.js` (the jointed rigs and springs) straight from `../rootdeep64/src/`. The only change is
 two asserted replacements of input.js's tap-to-advance state lists, made at build time; Rootdeep 64's
 files are untouched. If those files change upstream, rebuild and run the tests.
+
+**Speed.** The town is baked in 700-unit tiles, and a tile (its ground, the smoothed edges, its scenery) and each
+building are only built when first needed: the ones by the camera straight away, the rest a few milliseconds a
+frame in spare time, nearest first. The reach map is painted from the solids in one pass instead of testing every
+cell. Startup went from about 2.3 s to under 0.9 s (software rendering). Buildings are looked up by tile, so each
+split-screen view only checks the ones near it; with three or four players the picture is 300 lines tall (quarters
+150 tall) instead of 360; the HUD remembers text widths.
 
 Will, Erin, Marcus and Louie are the Rootdeep 64 figures (their four mesh definitions are repeated in
 `models.js`). Every four-legged animal — the cat, alley cats, raccoons, squirrels, the dog, the King —

@@ -365,7 +365,12 @@ function buildCity(){const D=MAPDATA,M=mkMap(D.w*MU,D.h*MU,GRASS),rnd=seeded(11)
 /* walk the whole map once from home: anything placed where the cat cannot get to (boxed in by cars,
    fences, buildings) moves to the nearest spot it can */
 function reachFix(M){const G=10,cw=Math.ceil(M.w/G),ch=Math.ceil(M.h/G),ok=new Uint8Array(cw*ch),q=[],s0=((M.home.y/G)|0)*cw+((M.home.x/G)|0);ok[s0]=1;q.push(s0);
- while(q.length){const i=q.pop(),cx=i%cw,cy=(i/cw)|0;for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const x=cx+dx,y=cy+dy;if(x<0||y<0||x>=cw||y>=ch)continue;const j=y*cw+x;if(ok[j])continue;if(mapBlocked(M,x*G+G/2,y*G+G/2,5))continue;ok[j]=1;q.push(j)}}
+ /* what is blocked, painted once from the solids (the same test as mapBlocked(x,y,5) at each cell's middle), then a flood fill */
+ const bl=new Uint8Array(cw*ch),h=G/2;for(const s of M.solids){const c0=Math.max(0,Math.floor((s.x-5-h)/G)+1),c1=Math.min(cw-1,Math.ceil((s.x+s.w+5-h)/G)-1),r0=Math.max(0,Math.floor((s.y-5-h)/G)+1),r1=Math.min(ch-1,Math.ceil((s.y+s.h+5-h)/G)-1);
+  for(let r=r0;r<=r1;r++){const o=r*cw;for(let c=c0;c<=c1;c++)bl[o+c]=1}}
+ for(let r=0;r<ch;r++)for(let c=0;c<cw;c++){const x=c*G+h,y=r*G+h;if(x<8||y<8||x>M.w-8||y>M.h-8)bl[r*cw+c]=1}
+ const go=j=>{if(!ok[j]&&!bl[j]){ok[j]=1;q.push(j)}};
+ while(q.length){const i=q.pop(),cx=i%cw,cy=(i/cw)|0;if(cx+1<cw)go(i+1);if(cx>0)go(i-1);if(cy+1<ch)go(i+cw);if(cy>0)go(i-cw)}
  const near=(x,y,r)=>{const c0=Math.max(0,((x-r)/G)|0),c1=Math.min(cw-1,((x+r)/G)|0),r0=Math.max(0,((y-r)/G)|0),r1=Math.min(ch-1,((y+r)/G)|0);for(let yy=r0;yy<=r1;yy++)for(let xx=c0;xx<=c1;xx++)if(ok[yy*cw+xx]&&Math.hypot(xx*G+G/2-x,yy*G+G/2-y)<=r)return true;return false};
  const move=o=>{for(let r=G;r<400;r+=G)for(let a=0;a<16;a++){const x=o.x+Math.cos(a/16*6.283)*r,y=o.y+Math.sin(a/16*6.283)*r,cx=(x/G)|0,cy=(y/G)|0;if(cx>=0&&cy>=0&&cx<cw&&cy<ch&&ok[cy*cw+cx]){o.x=cx*G+G/2;o.y=cy*G+G/2;return}}};
  let moved=0;for(const s of M.spawns)if(!near(s.x,s.y,10)){move(s);moved++}

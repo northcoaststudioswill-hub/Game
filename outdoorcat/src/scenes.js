@@ -99,15 +99,20 @@ function drawCont(c){if(c.kind==='dig'||c.kind==='tdig')return;const looted=RUN.
  else{const m=PROP[k]||PROP.crate;mPush();mT(c.x+sr,0,c.y);if(looted&&k!=='feeder'&&k!=='hoard'){mRZ(.5);mT(0,1,0)}draw(m,dim);mPop()}
  if(!looted){const tw=.5+.5*Math.sin(time*4+c.id);sprite(c.x,(k==='dump'?22:k==='feeder'?28:14)+tw*2,c.y,4+tw*2,[1,1,.75],.5+.4*tw,true)}}
 
-function drawMap(M){for(const t of M.tiles){if(!window.__cam&&!t.all&&(Math.abs(t.x-CAM.x)>830||t.y<CAM.z-920||t.y>CAM.z+670))continue;if(t.ground)draw(t.ground,{tex:TEXGROUND});if(t.mesh)draw(t.mesh)}}
+function drawMap(M){for(const t of M.tiles){if(!window.__cam&&!t.all&&(Math.abs(t.x-CAM.x)>830||t.y<CAM.z-920||t.y>CAM.z+670))continue;if(!t.built)tileBuild(M,t);if(t.ground)draw(t.ground,{tex:TEXGROUND});if(t.mesh)draw(t.mesh)}}
 /* buildings between the camera and the cat turn to glass */
-function drawBlds(M){for(const B of M.blds){if(!window.__cam&&B.x>CAM.x+340||B.x+B.w<CAM.x-340||B.y>CAM.z+180||B.y+B.h<CAM.z-430)continue;
-  const hide=C.x>B.x-16&&C.x<B.x+B.w+16&&C.y<B.y+B.h*.4&&C.y>B.y-B.ht*.75-8;if(hide)drawT(B.mesh,{a:.22});else draw(B.mesh)}}
+/* buildings by 700-unit tile, so a view only looks at the ones near it */
+function bldsNear(M,x0,x1,z0,z1){if(!M.bg){M.bg=new Map();for(const B of M.blds){const k=Math.floor((B.x+B.w/2)/MAPCH)+','+Math.floor((B.y+B.h/2)/MAPCH);let L=M.bg.get(k);if(!L)M.bg.set(k,L=[]);L.push(B)}
+  M.bgPad=M.blds.reduce((a,B)=>Math.max(a,B.w,B.h),0)/2}
+ const out=[],p=M.bgPad,a=Math.floor((x0-p)/MAPCH),b=Math.floor((x1+p)/MAPCH),c=Math.floor((z0-p)/MAPCH),d=Math.floor((z1+p)/MAPCH);
+ for(let ky=c;ky<=d;ky++)for(let kx=a;kx<=b;kx++){const L=M.bg.get(kx+','+ky);if(L)for(const B of L)out.push(B)}return out}
+function drawBlds(M){for(const B of window.__cam?M.blds:bldsNear(M,CAM.x-340,CAM.x+340,CAM.z-430,CAM.z+180)){if(!window.__cam&&B.x>CAM.x+340||B.x+B.w<CAM.x-340||B.y>CAM.z+180||B.y+B.h<CAM.z-430)continue;
+  const hide=C.x>B.x-16&&C.x<B.x+B.w+16&&C.y<B.y+B.h*.4&&C.y>B.y-B.ht*.75-8;if(hide)drawT(bldMesh(B),{a:.22});else draw(bldMesh(B))}}
 /* ---------- OUTSIDE ---------- */
 function sceneRaid(dt){const M=RUN.M,S=skyNow(),dk=darkness();setLight(S[0],S[1],S[2]);setFog(S[3],...wxFog());if(RUN.inside)indoorLight();
  camSet(C.x+C.ax*14,C.y+C.ay*10,dt,172,1.04);frameBegin();
  drawMap(M);drawBlds(M);
- if(dk>0){const warm=hex('#ffa040');for(const B of M.blds){if(!B.win||B.x>CAM.x+340||B.x+B.w<CAM.x-340||B.y>CAM.z+180||B.y+B.h<CAM.z-430)continue;if(((B.x*7+B.y*13)|0)%10>6)continue;for(const w of B.win){sprite(w[0],w[1],w[2],9,warm,.95*dk,true);sprite(w[0],w[1],w[2]+2,30,warm,.45*dk,true)}}}
+ if(dk>0){const warm=hex('#ffa040');for(const B of bldsNear(M,CAM.x-340,CAM.x+340,CAM.z-430,CAM.z+180)){if(!B.win||B.x>CAM.x+340||B.x+B.w<CAM.x-340||B.y>CAM.z+180||B.y+B.h<CAM.z-430)continue;if(((B.x*7+B.y*13)|0)%10>6)continue;for(const w of B.win){sprite(w[0],w[1],w[2],9,warm,.95*dk,true);sprite(w[0],w[1],w[2]+2,30,warm,.45*dk,true)}}}
  if(dk>0)for(const l of M.lamps){if(!seen(l.x,l.y))continue;sprite(l.x,39,l.y+6,26+2*Math.sin(time*3+l.x),hex('#ffe9a0'),.75*dk,true);discAt(l.x,l.y+8,38,'#ffe9a0',.16*dk,true)}
  for(const c of M.cont)if(seen(c.x,c.y)&&(!c.ev||c.ev===RUN.today))drawCont(c);
  for(const c of RUN.cont||[])if(seen(c.x,c.y))drawCont(c);

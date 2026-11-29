@@ -955,7 +955,12 @@ function buildCity(){const D=MAPDATA,M=mkMap(D.w*MU,D.h*MU,GRASS),rnd=seeded(11)
 /* walk the whole map once from home: anything placed where the cat cannot get to (boxed in by cars,
    fences, buildings) moves to the nearest spot it can */
 function reachFix(M){const G=10,cw=Math.ceil(M.w/G),ch=Math.ceil(M.h/G),ok=new Uint8Array(cw*ch),q=[],s0=((M.home.y/G)|0)*cw+((M.home.x/G)|0);ok[s0]=1;q.push(s0);
- while(q.length){const i=q.pop(),cx=i%cw,cy=(i/cw)|0;for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const x=cx+dx,y=cy+dy;if(x<0||y<0||x>=cw||y>=ch)continue;const j=y*cw+x;if(ok[j])continue;if(mapBlocked(M,x*G+G/2,y*G+G/2,5))continue;ok[j]=1;q.push(j)}}
+ /* what is blocked, painted once from the solids (the same test as mapBlocked(x,y,5) at each cell's middle), then a flood fill */
+ const bl=new Uint8Array(cw*ch),h=G/2;for(const s of M.solids){const c0=Math.max(0,Math.floor((s.x-5-h)/G)+1),c1=Math.min(cw-1,Math.ceil((s.x+s.w+5-h)/G)-1),r0=Math.max(0,Math.floor((s.y-5-h)/G)+1),r1=Math.min(ch-1,Math.ceil((s.y+s.h+5-h)/G)-1);
+  for(let r=r0;r<=r1;r++){const o=r*cw;for(let c=c0;c<=c1;c++)bl[o+c]=1}}
+ for(let r=0;r<ch;r++)for(let c=0;c<cw;c++){const x=c*G+h,y=r*G+h;if(x<8||y<8||x>M.w-8||y>M.h-8)bl[r*cw+c]=1}
+ const go=j=>{if(!ok[j]&&!bl[j]){ok[j]=1;q.push(j)}};
+ while(q.length){const i=q.pop(),cx=i%cw,cy=(i/cw)|0;if(cx+1<cw)go(i+1);if(cx>0)go(i-1);if(cy+1<ch)go(i+cw);if(cy>0)go(i-cw)}
  const near=(x,y,r)=>{const c0=Math.max(0,((x-r)/G)|0),c1=Math.min(cw-1,((x+r)/G)|0),r0=Math.max(0,((y-r)/G)|0),r1=Math.min(ch-1,((y+r)/G)|0);for(let yy=r0;yy<=r1;yy++)for(let xx=c0;xx<=c1;xx++)if(ok[yy*cw+xx]&&Math.hypot(xx*G+G/2-x,yy*G+G/2-y)<=r)return true;return false};
  const move=o=>{for(let r=G;r<400;r+=G)for(let a=0;a<16;a++){const x=o.x+Math.cos(a/16*6.283)*r,y=o.y+Math.sin(a/16*6.283)*r,cx=(x/G)|0,cy=(y/G)|0;if(cx>=0&&cy>=0&&cx<cw&&cy<ch&&ok[cy*cw+cx]){o.x=cx*G+G/2;o.y=cy*G+G/2;return}}};
  let moved=0;for(const s of M.spawns)if(!near(s.x,s.y,10)){move(s);moved++}
@@ -1682,32 +1687,45 @@ function groundRects(M){if(M.grects)return M.grects;const cols=M.cols,rows=M.row
   let h=1;outer:while(r+h<rows&&h<64){for(let k=0;k<w;k++){const j=(r+h)*cols+c+k;if(seen[j]||g[j]!==v)break outer}h++}
   for(let y=0;y<h;y++)seen.fill(1,(r+y)*cols+c,(r+y)*cols+c+w);out[GKIND[v]||'grass'].push(c,r,w,h)}
  return M.grects=out}
-function buildMap(M){const CH=700,T=new Map(),tile=(x,y,all)=>{const kx=Math.floor(x/CH),ky=Math.floor(y/CH),k=all||!M.gen?'all':kx+','+ky;let c=T.get(k);if(!c){c={g:new MB(),m:new MB(),x:(kx+.5)*CH,y:(ky+.5)*CH,all:k==='all'};T.set(k,c)}return c};
+/* the town is built in 700-unit tiles, and a tile is only built (its ground, its smoothing, its props) when it is first
+   needed: the ones by the camera at once, the rest a few at a time in spare frame time (mapPrefetch) */
+const MAPCH=700;
+function buildMap(M){const CH=MAPCH,T=new Map(),tile=(x,y,all)=>{const kx=Math.floor(x/CH),ky=Math.floor(y/CH),k=all||!M.gen?'all':kx+','+ky;let c=T.get(k);if(!c){c={g:new MB(),m:new MB(),x:(kx+.5)*CH,y:(ky+.5)*CH,kx,ky,all:k==='all',rects:[],ops:[]};T.set(k,c)}return c};
  const q=(b,x,z,X,Z,col,k)=>{const cc=shade(col,k);b.quad([x,0,Z],[X,0,Z],[X,0,z],[x,0,z],cc,cc,cc,cc,[x/40,Z/40,X/40,Z/40,X/40,z/40,x/40,z/40])};
  if(M.gen){const D=groundRects(M),S=MCELL;[['grass',GRASS],['road',ROAD],['walk',WALK],['park',PARK],['lot',LOT],['court','#4a8a7a'],['dirt','#8a6a4a'],['trail','#c4b494'],['water','#3a78a8'],['wood','#2f6e34']].forEach(([k,col])=>{const L=D[k];
-   for(let i=0;i<L.length;i+=4){const x=L[i]*S,z=L[i+1]*S,X=x+L[i+2]*S,Z=z+L[i+3]*S;q(tile((x+X)/2,(z+Z)/2).g,x,z,X,Z,col,1+(((i*7+L[i]*13)%7)-3)*.012)}});
+   for(let i=0;i<L.length;i+=4){const x=L[i]*S,z=L[i+1]*S,X=x+L[i+2]*S,Z=z+L[i+3]*S;tile((x+X)/2,(z+Z)/2).rects.push(x,z,X,Z,col,1+(((i*7+L[i]*13)%7)-3)*.012)}});
   /* smooth the steps the pixel trace leaves: wherever two sides of a cell (and the corner between them) are another kind
      of ground, that ground takes the triangle on that corner. Diagonal streets, lot and park edges run straight; corners
      where streets meet get a rounded curb */
-  {const cg=M.cg,cols=M.cols,rows=M.rows,COL=[GRASS,ROAD,WALK,PARK,LOT,'#4a8a7a','#8a6a4a','#c4b494','#3a78a8','#2f6e34'].map(c=>shade(c,1)),y=.03;
+  M.smoothTile=(t,b)=>{const cg=M.cg,cols=M.cols,rows=M.rows,COL=[GRASS,ROAD,WALK,PARK,LOT,'#4a8a7a','#8a6a4a','#c4b494','#3a78a8','#2f6e34'].map(c=>shade(c,1)),y=.03;
    const at=(c,r)=>c<0||r<0||c>=cols||r>=rows?-1:cg[r*cols+c];let n=0;
-   for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){const me=cg[r*cols+c];
+   const c0=Math.max(0,Math.floor(t.kx*CH/S)),c1=Math.min(cols,Math.floor((t.kx+1)*CH/S)),r0=Math.max(0,Math.floor(t.ky*CH/S)),r1=Math.min(rows,Math.floor((t.ky+1)*CH/S));
+   for(let r=r0;r<r1;r++)for(let c=c0;c<c1;c++){const me=cg[r*cols+c];
     for(let k=0;k<4;k++){const dx=k&1?1:-1,dy=k&2?1:-1,a=at(c+dx,r);if(a<0||a<=me||a!==at(c,r+dy)||a!==at(c+dx,r+dy))continue;
      /* how long the step is each way: run along the row while this ground has the other one beside it, same up the column */
      let nx=1,ny=1;while(nx<8&&at(c-dx*nx,r)===me&&at(c-dx*nx,r+dy)===a)nx++;while(ny<8&&at(c,r-dy*ny)===me&&at(c+dx,r-dy*ny)===a)ny++;
      const x0=c*S,x1=(c+1)*S,z0=r*S,z1=(r+1)*S,cx=dx<0?x0:x1,cz=dy<0?z0:z1,ox=dx<0?x1:x0,oz=dy<0?z1:z0;
      let p1,p2,p3;if(nx>=ny){p1=[cx,y,oz];p2=[cx,y,cz];p3=[cx-dx*nx*S,y,cz]}else{p1=[ox,y,cz];p2=[cx,y,cz];p3=[cx,y,cz-dy*ny*S]}
      if((p2[0]-p1[0])*(p3[2]-p1[2])-(p2[2]-p1[2])*(p3[0]-p1[0])>0){const t=p2;p2=p3;p3=t}
-     const col=COL[a]||COL[0];tile((p1[0]+p3[0])/2,(p1[2]+p3[2])/2).g.quad(p1,p2,p3,p3,col,col,col,col,[p1[0]/40,p1[2]/40,p2[0]/40,p2[2]/40,p3[0]/40,p3[2]/40,p3[0]/40,p3[2]/40]);n++}}
-   M.smoothN=n}
+     const col=COL[a]||COL[0];b.quad(p1,p2,p3,p3,col,col,col,col,[p1[0]/40,p1[2]/40,p2[0]/40,p2[2]/40,p3[0]/40,p3[2]/40,p3[0]/40,p3[2]/40]);n++}}
+   M.smoothN=(M.smoothN||0)+n}
   const b=tile(0,0,true).g,E=500;q(b,-E,-E,M.w+E,0,GRASS,.97);q(b,-E,M.h,M.w+E,M.h+E,GRASS,.97);q(b,-E,0,0,M.h,GRASS,.97);q(b,M.w,0,M.w+E,M.h,GRASS,.97)}
  else{const G=10,mg=300,cols=(M.w+mg*2)/G|0,rows=(M.h+mg*2)/G|0,grid=new Array(cols*rows).fill(M.base),b=tile(0,0).g;
   for(const p of M.paint){const c0=Math.max(0,Math.round((p.x+mg)/G)),c1=Math.min(cols,Math.round((p.x+p.w+mg)/G)),r0=Math.max(0,Math.round((p.y+mg)/G)),r1=Math.min(rows,Math.round((p.y+p.h+mg)/G));
    for(let r=r0;r<r1;r++)for(let c=c0;c<c1;c++)grid[r*cols+c]=p.c}
   for(let r=0;r<rows;r++){let c=0;while(c<cols){const col=grid[r*cols+c];let e=c+1;while(e<cols&&e-c<10&&grid[r*cols+e]===col)e++;q(b,c*G-mg,r*G-mg,e*G-mg,r*G-mg+G,col,1+(((r*7+c*13)%7)-3)*.014);c=e}}}
- for(const op of M.ops)op((op.at?tile(op.at[0],op.at[1]):tile(0,0,true)).m);
- M.tiles=[...T.values()].map(c=>({x:c.x,y:c.y,all:c.all,ground:c.g.v.length?c.g.done():null,mesh:c.m.v.length?c.m.done():null}));
- for(const B of M.blds){const b=new MB();B.fn(b);B.mesh=b.done()}}
+ for(const op of M.ops){const c=op.at?tile(op.at[0],op.at[1]):tile(0,0,true);if(c.all)op(c.m);else c.ops.push(op)}
+ M.q=q;M.tiles=[...T.values()].map(c=>({x:c.x,y:c.y,kx:c.kx,ky:c.ky,all:c.all,job:c,built:false}));for(const t of M.tiles)if(t.all||!M.gen)tileBuild(M,t);
+ for(const B of M.blds)B.mesh=null}
+function tileBuild(M,t){if(t.built)return;const c=t.job,R=c.rects;for(let i=0;i<R.length;i+=6)M.q(c.g,R[i],R[i+1],R[i+2],R[i+3],R[i+4],R[i+5]);
+ if(M.smoothTile&&!t.all)M.smoothTile(t,c.g);for(const op of c.ops)op(c.m);
+ t.ground=c.g.v.length?c.g.done():null;t.mesh=c.m.v.length?c.m.done():null;t.built=true;t.job=null}
+function bldMesh(B){if(!B.mesh){const b=new MB();B.fn(b);B.mesh=b.done()}return B.mesh}
+/* spare time: build what the camera will need next, nearest first, a few milliseconds a frame */
+function mapPrefetch(M,ms){if(!M||!M.tiles||!M.gen)return;const t0=performance.now(),cx=CAM.x,cz=CAM.z;let todo=M.pf;
+ if(!todo||M.pfAt===undefined||Math.hypot(cx-M.pfAt[0],cz-M.pfAt[1])>200){M.pfAt=[cx,cz];todo=M.pf=M.tiles.filter(t=>!t.built&&Math.abs(t.x-cx)<1900&&Math.abs(t.y-cz)<1900).sort((a,b)=>Math.hypot(a.x-cx,a.y-cz)-Math.hypot(b.x-cx,b.y-cz))}
+ while(todo.length&&performance.now()-t0<ms){const t=todo.shift();if(!t.built)tileBuild(M,t)}
+ for(const B of bldsNear(M,cx-900,cx+900,cz-900,cz+900)){if(performance.now()-t0>=ms)break;if(!B.mesh)bldMesh(B)}}
 /* =====================================================================
    ROOTDEEP 64 — character animation
    The models are deliberately simple; the motion is not. Every keeper
@@ -2024,15 +2042,20 @@ function drawCont(c){if(c.kind==='dig'||c.kind==='tdig')return;const looted=RUN.
  else{const m=PROP[k]||PROP.crate;mPush();mT(c.x+sr,0,c.y);if(looted&&k!=='feeder'&&k!=='hoard'){mRZ(.5);mT(0,1,0)}draw(m,dim);mPop()}
  if(!looted){const tw=.5+.5*Math.sin(time*4+c.id);sprite(c.x,(k==='dump'?22:k==='feeder'?28:14)+tw*2,c.y,4+tw*2,[1,1,.75],.5+.4*tw,true)}}
 
-function drawMap(M){for(const t of M.tiles){if(!window.__cam&&!t.all&&(Math.abs(t.x-CAM.x)>830||t.y<CAM.z-920||t.y>CAM.z+670))continue;if(t.ground)draw(t.ground,{tex:TEXGROUND});if(t.mesh)draw(t.mesh)}}
+function drawMap(M){for(const t of M.tiles){if(!window.__cam&&!t.all&&(Math.abs(t.x-CAM.x)>830||t.y<CAM.z-920||t.y>CAM.z+670))continue;if(!t.built)tileBuild(M,t);if(t.ground)draw(t.ground,{tex:TEXGROUND});if(t.mesh)draw(t.mesh)}}
 /* buildings between the camera and the cat turn to glass */
-function drawBlds(M){for(const B of M.blds){if(!window.__cam&&B.x>CAM.x+340||B.x+B.w<CAM.x-340||B.y>CAM.z+180||B.y+B.h<CAM.z-430)continue;
-  const hide=C.x>B.x-16&&C.x<B.x+B.w+16&&C.y<B.y+B.h*.4&&C.y>B.y-B.ht*.75-8;if(hide)drawT(B.mesh,{a:.22});else draw(B.mesh)}}
+/* buildings by 700-unit tile, so a view only looks at the ones near it */
+function bldsNear(M,x0,x1,z0,z1){if(!M.bg){M.bg=new Map();for(const B of M.blds){const k=Math.floor((B.x+B.w/2)/MAPCH)+','+Math.floor((B.y+B.h/2)/MAPCH);let L=M.bg.get(k);if(!L)M.bg.set(k,L=[]);L.push(B)}
+  M.bgPad=M.blds.reduce((a,B)=>Math.max(a,B.w,B.h),0)/2}
+ const out=[],p=M.bgPad,a=Math.floor((x0-p)/MAPCH),b=Math.floor((x1+p)/MAPCH),c=Math.floor((z0-p)/MAPCH),d=Math.floor((z1+p)/MAPCH);
+ for(let ky=c;ky<=d;ky++)for(let kx=a;kx<=b;kx++){const L=M.bg.get(kx+','+ky);if(L)for(const B of L)out.push(B)}return out}
+function drawBlds(M){for(const B of window.__cam?M.blds:bldsNear(M,CAM.x-340,CAM.x+340,CAM.z-430,CAM.z+180)){if(!window.__cam&&B.x>CAM.x+340||B.x+B.w<CAM.x-340||B.y>CAM.z+180||B.y+B.h<CAM.z-430)continue;
+  const hide=C.x>B.x-16&&C.x<B.x+B.w+16&&C.y<B.y+B.h*.4&&C.y>B.y-B.ht*.75-8;if(hide)drawT(bldMesh(B),{a:.22});else draw(bldMesh(B))}}
 /* ---------- OUTSIDE ---------- */
 function sceneRaid(dt){const M=RUN.M,S=skyNow(),dk=darkness();setLight(S[0],S[1],S[2]);setFog(S[3],...wxFog());if(RUN.inside)indoorLight();
  camSet(C.x+C.ax*14,C.y+C.ay*10,dt,172,1.04);frameBegin();
  drawMap(M);drawBlds(M);
- if(dk>0){const warm=hex('#ffa040');for(const B of M.blds){if(!B.win||B.x>CAM.x+340||B.x+B.w<CAM.x-340||B.y>CAM.z+180||B.y+B.h<CAM.z-430)continue;if(((B.x*7+B.y*13)|0)%10>6)continue;for(const w of B.win){sprite(w[0],w[1],w[2],9,warm,.95*dk,true);sprite(w[0],w[1],w[2]+2,30,warm,.45*dk,true)}}}
+ if(dk>0){const warm=hex('#ffa040');for(const B of bldsNear(M,CAM.x-340,CAM.x+340,CAM.z-430,CAM.z+180)){if(!B.win||B.x>CAM.x+340||B.x+B.w<CAM.x-340||B.y>CAM.z+180||B.y+B.h<CAM.z-430)continue;if(((B.x*7+B.y*13)|0)%10>6)continue;for(const w of B.win){sprite(w[0],w[1],w[2],9,warm,.95*dk,true);sprite(w[0],w[1],w[2]+2,30,warm,.45*dk,true)}}}
  if(dk>0)for(const l of M.lamps){if(!seen(l.x,l.y))continue;sprite(l.x,39,l.y+6,26+2*Math.sin(time*3+l.x),hex('#ffe9a0'),.75*dk,true);discAt(l.x,l.y+8,38,'#ffe9a0',.16*dk,true)}
  for(const c of M.cont)if(seen(c.x,c.y)&&(!c.ev||c.ev===RUN.today))drawCont(c);
  for(const c of RUN.cont||[])if(seen(c.x,c.y))drawCont(c);
@@ -3494,8 +3517,8 @@ function partyStart(seats){raidStart();RUN.party=true;PARTY=[];CUR=null;const M=
    s:{pack:i===0?RUN.pack:[],search:null,ext:null,extT:0,leftHome:false,trapN:i===0?RUN.trapN:0,nine:false,fullT:0,flow:null},cam:{x:d[0],z:d[1],init:false,punch:0},prompt:null,in:readDev(s.dev)};
   PARTY.push(p)});
  C=C0;CUR=null;useP(PARTY[0]);
- /* a sharper picture to cut up */
- cv.height=360;cv.width=Math.min(1100,Math.round(360*RN.asp));
+ /* a sharper picture to cut up (two cats: halves 180 tall; three or four: quarters 150 tall, still sharper than the N64's 120) */
+ {const hh=PARTY.length>2?300:360;cv.height=hh;cv.width=Math.min(1100,Math.round(hh*RN.asp))}
  teamStart();say(PARTY.length+' CATS OUT. HOME BY DARK, EVERYBODY.',3,'#ffffff')}
 function partyUpdate(dt){for(const p of PARTY)p.in=readDev(p.dev);
  let first=true;const firstIn={};
@@ -3846,7 +3869,9 @@ function sceneLobby(dt){sceneTitle(dt);const R0=lobbyRects(),W=cv.width,H=cv.hei
    ===================================================================== */
 const FSZ=[0,9,12,16,22,34];
 const FONT=s=>'900 '+s+'px "Arial Black","Avenir Next","Futura","Trebuchet MS","Helvetica Neue",Arial,sans-serif';
-function tw(s,sz){hx.font=FONT(FSZ[sz]);return hx.measureText(s).width}
+/* text widths are measured once per font (the HUD asks for the same words every frame) */
+const TWC=new Map();
+function tw(s,sz){const f=FONT(FSZ[sz]),k=f+'|'+s;let w=TWC.get(k);if(w===undefined){hx.font=f;w=hx.measureText(s).width;if(TWC.size>4000)TWC.clear();TWC.set(k,w)}return w}
 function text(s,x,y,sz,col,ol,al){hx.font=FONT(FSZ[sz]);hx.textBaseline='top';hx.textAlign=al||'left';
  if(ol!==null){hx.lineWidth=Math.max(2,FSZ[sz]*.3);hx.strokeStyle=ol||'#120a18';hx.lineJoin='round';hx.strokeText(s,x,y)}
  hx.fillStyle=col;hx.fillText(s,x,y)}
@@ -4057,7 +4082,7 @@ function drawHud(){HIT=[];padLabels();if(state!=='cat'&&NB&&NB.style.display==='
 let lastT=0;
 function frame(ts){const dt=Math.min(.05,Math.max(0,(ts-lastT)/1000)||0);lastT=ts;
  pollInput(dt);if(!window.__hold)gameUpdate(dt);
- if(RN.ok)drawScene(dt);drawHud();requestAnimationFrame(frame)}
+ if(RN.ok)drawScene(dt);drawHud();if(RN.ok&&RUN&&RUN.M&&!RUN.inside)mapPrefetch(RUN.M,4);requestAnimationFrame(frame)}
 function boot(){layout();svLoad();
  if(!RN.ok){document.getElementById('nogl').hidden=false;return}
  glInit();buildMeshes();touchInit();requestAnimationFrame(frame)}

@@ -5,7 +5,9 @@
 'use strict';
 const FSZ=[0,9,12,16,22,34];
 const FONT=s=>'900 '+s+'px "Arial Black","Avenir Next","Futura","Trebuchet MS","Helvetica Neue",Arial,sans-serif';
-function tw(s,sz){hx.font=FONT(FSZ[sz]);return hx.measureText(s).width}
+/* text widths are measured once per font (the HUD asks for the same words every frame) */
+const TWC=new Map();
+function tw(s,sz){const f=FONT(FSZ[sz]),k=f+'|'+s;let w=TWC.get(k);if(w===undefined){hx.font=f;w=hx.measureText(s).width;if(TWC.size>4000)TWC.clear();TWC.set(k,w)}return w}
 function text(s,x,y,sz,col,ol,al){hx.font=FONT(FSZ[sz]);hx.textBaseline='top';hx.textAlign=al||'left';
  if(ol!==null){hx.lineWidth=Math.max(2,FSZ[sz]*.3);hx.strokeStyle=ol||'#120a18';hx.lineJoin='round';hx.strokeText(s,x,y)}
  hx.fillStyle=col;hx.fillText(s,x,y)}

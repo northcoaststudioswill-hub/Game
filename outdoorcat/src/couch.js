@@ -57,8 +57,8 @@ function partyStart(seats){raidStart();RUN.party=true;PARTY=[];CUR=null;const M=
    s:{pack:i===0?RUN.pack:[],search:null,ext:null,extT:0,leftHome:false,trapN:i===0?RUN.trapN:0,nine:false,fullT:0,flow:null},cam:{x:d[0],z:d[1],init:false,punch:0},prompt:null,in:readDev(s.dev)};
   PARTY.push(p)});
  C=C0;CUR=null;useP(PARTY[0]);
- /* a sharper picture to cut up */
- cv.height=360;cv.width=Math.min(1100,Math.round(360*RN.asp));
+ /* a sharper picture to cut up (two cats: halves 180 tall; three or four: quarters 150 tall, still sharper than the N64's 120) */
+ {const hh=PARTY.length>2?300:360;cv.height=hh;cv.width=Math.min(1100,Math.round(hh*RN.asp))}
  teamStart();say(PARTY.length+' CATS OUT. HOME BY DARK, EVERYBODY.',3,'#ffffff')}
 function partyUpdate(dt){for(const p of PARTY)p.in=readDev(p.dev);
  let first=true;const firstIn={};
