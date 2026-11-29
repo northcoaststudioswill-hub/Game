@@ -24,6 +24,8 @@ const esc=s=>String(s).replace(/[&<>]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[
 /* a line too long for one caption is shown in two, split at the sentence break nearest the middle */
 function splitLong(t){if(t.length<=230)return[t];const mid=t.length/2;let best=-1;const re=/[.!?]["')]?\s+/g;let m;while((m=re.exec(t))){const at=m.index+m[0].length;if(at>40&&at<t.length-30&&(best<0||Math.abs(at-mid)<Math.abs(best-mid)))best=at}
  if(best<0){const sp=t.lastIndexOf(', ',Math.round(mid)+30);best=sp>40?sp+2:-1}return best<0?[t]:[t.slice(0,best).trim(),t.slice(best).trim()]}
+/* what people wear for the big events */
+const COSTUME={funeral:'funeral',wedding:'wedding',night3am:'pjs',lockdown:'pjs',heist:'heist',bootcamp:'gym',ridealong:'hazmat',fair:'party',reality:'party',roast:'party',potluck:'party',bday:'party'};
 /* waits that respect pause, speed and a tap to skip */
 function wait(sec,fixed){const my=D.gen;return new Promise(res=>{let left=sec/(fixed?1:D.speed),last=performance.now();
   const done=()=>{D.skip=null;res()};D.skip=fixed?null:done;
@@ -34,7 +36,9 @@ function page(cls,html){const el=document.createElement('div');el.className='ln 
 
 /* ---------- performing one cue ---------- */
 async function perform(c){
- if(c.t==='slug'){St.hush();$('cap').hidden=true;St.setScene(c.set==='ft'?'living':c.set,c.on,c.flags);St.fx.spot=null;St.fx.bars=0;St.fx.calm=0;St.fx.glitch=0;St.fx.ft=c.mode==='ft'?c.on.slice():null;if(c.mode!=='ft'&&c.mode!=='sesh')St.setHolds(c.set);St.fx.haze=c.mode==='sesh'?1:0;St.fx.reel=c.mode==='reel'?c.label:null;if(c.mode==='reel'){St.fade=0;St.trans=null;St.fx.flash=.7;Au.fxs('scratch');D.ln=0;D.prev=null;D.dutch=0;page('slug',esc(c.label));await wait(.55,true);return}if(c.mode==='sesh')for(const a of St.actors)a.emo='high';if(c.mode==='ft'){St.tod='day';Au.phrase('conf')}if(c.back){St.fade=0;St.trans=null;St.fx.flash=1;D.ln=1;page('slug','BACK TO: '+esc(c.name));await wait(.35,true);return}St.fade=1;Au.bumper(c.set);D.ln=0;D.prev=null;D.dutch=0;page('slug',esc(c.label||('INT. '+c.name)));await wait(1.5)}
+ if(c.t==='slug'){St.hush();$('cap').hidden=true;St.costume=COSTUME[c.seg]||null;
+  if(!c.back&&c.mode!=='reel'&&c.mode!=='ft'&&c.set!=='ft'&&D.ln>0&&Math.random()<.38&&c.name){St.estab(c.name);Au.bumper(c.set);await wait(1.3,true);St.estab(null);D.estab=1}
+  St.setScene(c.set==='ft'?'living':c.set,c.on,c.flags);St.fx.spot=null;St.fx.bars=0;St.fx.calm=0;St.fx.glitch=0;St.fx.ft=c.mode==='ft'?c.on.slice():null;if(c.mode!=='ft'&&c.mode!=='sesh')St.setHolds(c.set);St.fx.haze=c.mode==='sesh'?1:0;St.fx.reel=c.mode==='reel'?c.label:null;if(c.mode==='reel'){St.fade=0;St.trans=null;St.fx.flash=.7;Au.fxs('scratch');D.ln=0;D.prev=null;D.dutch=0;page('slug',esc(c.label));await wait(.55,true);return}if(c.mode==='sesh')for(const a of St.actors)a.emo='high';if(c.mode==='ft'){St.tod='day';Au.phrase('conf')}if(c.back){St.fade=0;St.trans=null;St.fx.flash=1;D.ln=1;page('slug','BACK TO: '+esc(c.name));await wait(.35,true);return}St.fade=1;if(!D.estab)Au.bumper(c.set);D.estab=0;D.ln=0;D.prev=null;D.dutch=0;page('slug',esc(c.label||('INT. '+c.name)));await wait(1.5)}
  else if(c.t==='enter'){St.shot('wide');const en=St.enter(c.who)||{};if(en.fx)Au.fxs(en.fx);page('act',esc(en.say?en.say.replace('{N}',c.name.toUpperCase()):c.name.toUpperCase()+' enters.'));if(en.appear){await wait(.35);St.shot('close',c.who)}await wait(en.wait||.8)}
  else if(c.t==='exit'){St.shot('wide');const ex=St.exit(c.who)||{};page('act',esc(ex.say?ex.say.replace('{N}',c.name.toUpperCase()):c.name.toUpperCase()+' exits.'));if(ex.fx&&!ex.late)Au.fxs(ex.fx);await wait(ex.late||.7);if(ex.fx&&ex.late)Au.fxs(ex.fx);if(ex.late)await wait(.3)}
  else if(c.t==='action'){St.hush();St.shot('wide');page('act',esc(c.text));cap('', c.text,'#b8b0c8',true);const w=c.text.split(' ').length,scr=/^[A-Z][A-Z' ]+:/.test(c.text);sound(c.text);
@@ -43,7 +47,7 @@ async function perform(c){
   else await wait(Math.max(1.6,w*.26));await react(c.sfx)}
  else if(c.t==='line'){const full=txt(c),parts=splitLong(full);page('dl','<b style="color:'+c.col+'">'+esc(c.name.toUpperCase())+'</b>'+(c.paren?'<i>('+esc(c.paren)+')</i>':'')+'<span>'+esc(full)+'</span>');
   for(let pi=0;pi<parts.length;pi++){const t=parts[pi],first=pi===0;
-  cap(c.name,t,c.col);St.speak(c.who,t,Math.max(1.8,Math.min(8,1.4+t.split(' ').length*.33))/D.speed);if(first){if(D.prev&&D.prev!==c.who&&Math.random()<.22)St.cross(c.who,D.prev);frame(c,t);if(Math.random()<.5)sound(t,1);if(D.rage){D.rage=0;Au.fxs('dundun');St.rage(c.who);St.fx.lines=2.2;St.fx.shake=1.2;St.shot('xclose',c.who)}else if(/!["']?$/.test(t)||/[A-Z]{5,}/.test(t))St.hop(c.who,260)}const words=t.split(' ').length,dur=Math.max(1.8,Math.min(8,1.4+words*.33));
+  cap(c.name,t,c.col);St.speak(c.who,t,Math.max(1.8,Math.min(8,1.4+t.split(' ').length*.33))/D.speed);if(first){if(Math.random()<(c.sfx==='biglaugh'?.45:.07))setTimeout(()=>St.sig(c.who),250);{const words=t.split(' ').length,lid=D.lid=(D.lid||0)+1;if(words>12&&St.actors.length>1&&Math.random()<.3)setTimeout(()=>{if(D.lid!==lid||D.paused)return;const id=St.reaction(['side','roll','deadpan','shock','cringe'][Math.floor(Math.random()*5)]);if(id){St.shot('close',id);setTimeout(()=>{if(D.lid===lid)St.shot('med',c.who)},850)}},Math.min(4,words*.33*.45)*1000/D.speed)}if(D.prev&&D.prev!==c.who&&Math.random()<.22)St.cross(c.who,D.prev);frame(c,t);if(Math.random()<.5)sound(t,1);if(D.rage){D.rage=0;Au.fxs('dundun');St.rage(c.who);St.fx.lines=2.2;St.fx.shake=1.2;St.shot('xclose',c.who)}else if(/!["']?$/.test(t)||/[A-Z]{5,}/.test(t))St.hop(c.who,260)}const words=t.split(' ').length,dur=Math.max(1.8,Math.min(8,1.4+words*.33));
   if(first&&D.rating==='14'&&c.swears)Au.bleep();await voice(t,LE.CAST[c.who]||{},c.who,dur)}
   St.hush();D.prev=c.who;D.ln++;await react(c.sfx,c.who)}
  else if(c.t==='booth'){St.hush();$('cap').hidden=true;const b=$('booth');b.hidden=false;b.className=c.kind==='reporter'?'rep':'';$('boothTag').textContent=c.kind==='reporter'?'SIDELINE':c.quick?'BOOTH CUT-IN':'THE BOOTH';if(c.quick)Au.phrase('conf');
@@ -103,15 +107,16 @@ async function voice(text,v,key,dur){if(/^\s*\(/.test(text)&&/\)\s*$/.test(text)
 function frame(c,t){const who=c.who,others=St.actors.filter(a=>a.id!==who&&!a.leaving),r=Math.random(),loud=/!["']?$/.test(t)||/[A-Z]{5,}/.test(t)&&t!==t.toUpperCase();
  if(D.dutch>0){D.dutch--;return St.shot('dutch',who)}
  if(D.ln===0)return St.shot(others.length?'wide':'med',who);
+ if(D.prev&&D.prev!==who&&others.length&&r<.22)return St.whip(who,r<.1?'close':'med');
  if(c.aside||loud&&r<.6){if(loud)St.fx.lines=.9;return St.shot('xclose',who)}
  if(r<.38)return St.shot('close',who);
  if(r<.62&&others.length)return St.shot('two',who,D.prev&&D.prev!==who&&others.find(a=>a.id===D.prev)?D.prev:others[0].id);
  if(r<.78)return St.shot('med',who);if(r<.9)return St.shot('low',who);St.shot('wide')}
 /* after a punchline the audience answers and the camera cuts to somebody's face */
 async function react(sfx,who){if(!sfx){if(who&&Math.random()<.22){const id=St.reaction(['deadpan','side','roll','shock'][Math.floor(Math.random()*4)]);if(id){St.shot('close',id);await wait(.9)}}return}
- const ex=sfx==='gasp'?'shock':sfx==='aww'?(Math.random()<.5?'love':'cry'):sfx==='boo'?'cringe':['deadpan','side','laugh','roll','shock','cringe'][Math.floor(Math.random()*6)],id=St.reaction(ex,sfx==='gasp'?'?':sfx==='aww'?'♥':'!');
+ const ex=sfx==='gasp'?'shock':sfx==='aww'?['love','cry','sparkle'][Math.floor(Math.random()*3)]:sfx==='boo'?'cringe':['deadpan','side','laugh','roll','shock','cringe'][Math.floor(Math.random()*6)],id=St.reaction(ex,sfx==='gasp'?'?':sfx==='aww'?'♥':'!');
  if(id)St.shot(sfx==='biglaugh'?'xclose':'close',id);else St.shot('wide');
- if(sfx==='laugh'){Au.laugh(false);St.bounce();await wait(.9)}else if(sfx==='biglaugh'){Au.laugh(true);if(Math.random()<.18)Au.fxs('rimshot');St.crackup();if(id&&Math.random()<.35)St.spit(id);await wait(1.4)}else if(sfx==='gasp'){Au.gasp();St.gasp();await wait(1)}else if(sfx==='aww'){Au.aww();await wait(1.3)}
+ if(sfx==='laugh'){Au.laugh(false);St.bounce();await wait(.9)}else if(sfx==='biglaugh'){if(who&&Math.random()<.35){St.dolly(who);await wait(.6)}Au.laugh(true);if(Math.random()<.18)Au.fxs('rimshot');St.crackup();if(id&&Math.random()<.35)St.spit(id);await wait(1.4)}else if(sfx==='gasp'){Au.gasp();St.gasp();await wait(1)}else if(sfx==='aww'){Au.aww();await wait(1.3)}
  if(sfx==='biglaugh'&&id){const id2=St.reaction('laugh');if(id2&&id2!==id){St.shot('close',id2);await wait(.8)}}}
 
 /* ---------- the couch decides ---------- */

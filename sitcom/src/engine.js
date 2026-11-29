@@ -158,7 +158,7 @@ LE.startEpisode=function(S,opts){
  function*scene(def,o){o=o||{};if(def.set&&!Array.isArray(def.set)&&LE.PLACES[def.set]&&!def.noPlace&&R.chance(.6))def=Object.assign({},def,{do:['*'+fresh('place.'+def.set,LE.PLACES[def.set].beat)].concat(def.do)});
   if(def.set){const set=Array.isArray(def.set)?R.pick(def.set):def.set;E.set=set;E.heckled=false;
    E.stage=[];for(const r of def.on||[]){const id=who(r);if(E.stage.indexOf(id)<0)E.stage.push(id)}
-   ev('scene',{set,on:E.stage.slice(),mode:def.mode||'',bro:E.bro});const lab=def.label?fill(def.label):'INT. '+LE.SETS[set];E.script.push({k:'slug',text:lab});yield{t:'slug',set,name:LE.SETS[set],label:lab,mode:def.mode||'',on:E.stage.slice(),flags:Object.assign({},S.flags)}}
+   ev('scene',{set,on:E.stage.slice(),mode:def.mode||'',bro:E.bro});const lab=def.label?fill(def.label):'INT. '+LE.SETS[set];E.script.push({k:'slug',text:lab});yield{t:'slug',set,name:LE.SETS[set],label:lab,mode:def.mode||'',seg:E.segScene||null,on:E.stage.slice(),flags:Object.assign({},S.flags)}}
   yield*run(def.do,o);while(E.q.length)yield*interrupt(E.q.shift())}
  function*choose(kind,q,options,whoId){const got=yield{t:'choice',kind,q,who:whoId||null,options:options.map(x=>({k:x.k,t:x.t,sub:x.sub||''}))};
   let o=options.find(x=>x.k===got),auto=false;if(!o){o=R.pick(options);auto=true;E.auto++}
@@ -247,7 +247,7 @@ LE.startEpisode=function(S,opts){
  /* the crew's recurring segments: sesh, facetime, campaign, job, feud */
  const CREW=['brick','zeke','june','gary','glenn','mort'],CO={fixed:CREW,noRiff:true};
  function*segment(k,card){E.seg=k;(E.segsThis=E.segsThis||[]).push(k);S.segs[k]=(S.segs[k]||0)+1;if(S.plan){const i=S.plan.q.indexOf(k);if(i>=0)S.plan.q.splice(i,1)}S.segLast=S.segLast||{};S.segLast[k]=S.ep;{const SL=LE.SEASON_LEN,season=Math.floor((S.ep-1)/SL)+1;if(!S.cover||S.cover.season!==season)S.cover={season,n:{}};for(const id of (LE.SEGOWN&&LE.SEGOWN[k])||[])S.cover.n[id]=(S.cover.n[id]||0)+1}E.vars.jm=fresh('jm',LE.JMEANS);ev('seg',{k});E.mode=k;
-  {const X=LE.SEGX&&LE.SEGX[k];if(X){LE.noJ=false;const b=X(ctx);if(card&&b.card)yield{t:'card',kind:'act',title:b.card[0],sub:b.card[1]};yield*scene(b.scene,{fixed:LE.CAST_IDS.concat(['sav']),noRiff:true});
+  {const X=LE.SEGX&&LE.SEGX[k];if(X){LE.noJ=false;const b=X(ctx);if(card&&b.card)yield{t:'card',kind:'act',title:b.card[0],sub:b.card[1]};E.segScene=k;yield*scene(b.scene,{fixed:LE.CAST_IDS.concat(['sav']),noRiff:true});E.segScene=null;
     if(b.ev)ev(b.ev[0],b.ev[1]);if(b.chain&&(E.pace>=.9||R.chance(E.pace*.55)))yield*run(LE.Improv.chain(ctx,b.chain.ids,x=>x,E.pace<.9?Object.assign({},b.chain.opt,{n:Math.min(b.chain.opt.n||3,2)}):b.chain.opt),{noRiff:true});LE.noJ=false;if(b.then){S.pass=b.pass||{};yield*segment(b.then,false)}return}}
   if(k==='feud'){yield*feudScene();const rk=relKey('glenn','mort');S.rel[rk]=Math.max(-5,(S.rel[rk]||0)-1);return}
   if(k==='sesh'){if(card)yield{t:'card',kind:'act',title:'MEANWHILE',sub:'somebody found the torch'};const set=R.pick(['van','living','basement','lantern','kitchen','dispensary','lot','van','dogpark']);

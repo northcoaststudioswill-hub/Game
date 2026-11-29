@@ -318,6 +318,39 @@ An audit of 400 simulated episodes (45,684 lines), with detectors for lines that
   - name cards moved to the lower right
 - The break and the ending are unchanged: Brick storms the stage, the glitch freak-out, the logo slam. The skip button, a tap or Space still skip it.
 
+## Pass 60 - show looks: bodies, gestures, signature moves, faces, costumes, camera, transitions, the town
+
+- **Bodies.**
+  - Walking adds a head-and-body bounce and arms swinging against the legs.
+  - Idle characters fidget every 6-14 s (scratch head, stretch, hands on hips, hand to chin, a look at the phone, arms crossed).
+- **Gesture library** (`gestAng`): 11 new arm gestures alongside shrug, wide, fist, point and palms: facepalm, finger-wag, flail, hips, chin, scratch, stretch, air-typing, flex, arms crossed, thumbs, big wave.
+  - `GEST` reads the line: rants in capitals flail; "ugh / why me / come on" facepalm; "absolutely not / don't you dare" wag; "hmm / I think / technically" go to the chin; "excuse me / the audacity" hands on hips.
+- **Signature moves** (`St.sig`): 45% on a big laugh, 7% on other lines.
+  - Brick flexes and hops.
+  - June: hands on hips or the wag.
+  - Zeke air-types.
+  - Trish wags and slaps.
+  - Lil Cache does a robot dance (arms pop on the beat, body bobs).
+  - Mort strokes his chin with a side-eye.
+  - The Mayor's big wave, Vern's thumbs-up, Gary's crossed arms.
+  - Volt takes a photo, Kyron wags, Beef hops, Kael stretches.
+- **Faces 2.0** (`faceFx`): a sweat drop sliding down (shock, cringe, yelling); a pulsing anger vein (mad, yelling); blush (love, laughing, high); a new `sparkle` expression with big glinting eyes, used on an aww.
+- **Costumes** (`St.costume`, set from the scene's event `seg`, which the slug now carries):
+  - black suits for the funeral and the heist
+  - tuxes and a white dress for June at the wedding
+  - striped pyjamas for 3 a.m. and lockdown
+  - hazmat on the ride-along
+  - gym gear for bootcamp
+  - party colours for the fair, the reality show, the roast, the potluck and the birthday
+- **Camera.**
+  - Whip-pans with motion blur between speakers (22% of speaker changes, `St.whip`).
+  - A slow dolly-in on the speaker after 35% of big laughs (`St.dolly`; the push rate and cap are now per shot).
+  - Wide shots drift gently.
+  - Reaction cutaways in the middle of 30% of long lines (over 12 words): a quick cut to a listener's face, then back.
+- **Transitions:** three new ones join iris, wipe and star: the spinning MB logo, venetian blinds, and a colour burst.
+- **Establishing shots** (`St.estab`): 38% of new scenes open on the town under the Dome for 1.3 s. The skyline is seeded per shot, with day, sunset or night, the destination building lit with a beacon, traffic, the glowing hill, a glint running along the Dome, and the place's name on a banner.
+- **Living backgrounds** (`bgLife`): people walk across the back of outdoor sets and the busier interiors, and birds fly over outdoor sets by day.
+
 ## Interface
 
 **Pass 50, chosen on decision cards: smarter buttons, refinement, more Brick and Zeke.**
