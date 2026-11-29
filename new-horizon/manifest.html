@@ -97,7 +97,7 @@ dl.facts dd { margin: 0; }
   <header>
     <div class="eyebrow">New Horizon · NH-2137 · Crossing to Lumen</div>
     <h1>Passenger Manifest</h1>
-    <p class="lede">Everyone aboard the night the ship went down: 60 people plus Ezra's family. Each has a reason they were chosen, a story, and a secret. Several secrets connect to why the ship sank, and pieced together on the island, they tell the truth about the crossing. Drafts, ready to edit.</p>
+    <p class="lede">Everyone aboard the night the ship went down: 60 people plus Ezra's family. Each has a reason they were chosen, a story, and a secret. Everyone aboard knows Ithari extremists bombed the ship. What they don't know is who helped them, who looked away, and who is hiding Ithari blood. Those stories come out on the island. Drafts, ready to edit.</p>
     <div class="tally" id="tally"></div>
   </header>
 
@@ -284,12 +284,12 @@ dl.facts dd { margin: 0; }
     { id: 'ivo', name: 'Ivo Petrak', age: 35, group: 'worker', role: 'Electrician', deck: 'D', room: 'Bunk hall 2', x: 14, z: 6, traits: ['calm'],
       look: { cloth: C.slate, skin: 3, hair: 0x5A3D22, bag: true }, bark: 'Power\'s out forward. That\'s the main bus. We\'re done.',
       chosenFor: 'Electrician.', story: 'Quiet, nervous hands, a fresh burn on his wrist.',
-      secret: 'He was paid to disconnect the sonar alarm during the night watch. He doesn\'t know who paid him.', islandRole: 'Light and power. And the key to who knew.',
+      secret: 'He was paid to disconnect the sonar alarm during the night watch. He doesn\'t know who paid him, or that it let the bombers\' craft get close.', islandRole: 'Light and power. And the key to who knew.',
       ifLost: 'The trail to whoever paid him goes cold.', ties: [['amara', 'treated his burn'], ['kit', 'his sonar']] },
     { id: 'talia', name: 'Talia Brennan', age: 32, group: 'worker', role: 'Architect', deck: 'D', room: 'Bunk hall 3', x: 20, z: 14, traits: ['calm'],
       look: { cloth: 0x4A5A6A, skin: 1, hair: 0x2A2020, hairStyle: 'bun' }, bark: 'That light... no. Not here. Not now.',
       chosenFor: 'Architect for the first town.', story: 'Reserved, brilliant, watches the sea at night.',
-      secret: 'She was born on Lumen\'s shore to an Ithari mother and has never told anyone. She recognized the light.', islandRole: 'Designs the camp. Later, the key to the Ithari.',
+      secret: 'She was born on Lumen\'s shore to an Ithari mother and has never told anyone. She recognized the light.', islandRole: 'Designs the camp. If her Ithari blood comes out, the camp may turn on her. Later, the key to the Ithari.',
       ifLost: 'The one person who could explain the light is gone.', ties: [['bao', 'recognizes her']] },
     { id: 'samir', name: 'Samir Aziz', age: 40, group: 'worker', role: 'Mechanic · strong', deck: 'D', room: 'Bunk hall 2', x: 26, z: 5, traits: ['strong'],
       look: { cloth: C.rust, skin: 1, hair: 0x111111 }, bark: 'Somebody help me with this hatch!',
@@ -360,7 +360,7 @@ dl.facts dd { margin: 0; }
     { id: 'bao', name: 'Bao Tran', age: 66, group: 'refugee', role: 'Old fisherman', deck: 'D', room: 'Fore bunk hall (men)', x: 80, z: 7, traits: ['elderly', 'swimmer'],
       look: { cloth: C.ref3, skin: 1, hair: 0xAAAAAA }, bark: 'The deep ones are awake. I told them. I told them.',
       chosenFor: 'A refugee place, by lottery.', story: 'Lost his boat to the floods. Talks to the sea.',
-      secret: 'As a young man he traded with the Ithari at sea. He knows what the light is.', islandRole: 'Teaches fishing and the currents. Knows the old signs.', ifLost: 'Only Talia is left who knows.', ties: [['talia', 'recognizes her'], ['nia', 'kindred spirit']] },
+      secret: 'As a young man he traded with the Ithari at sea. He knows the light was an Ithari craft, and that most Ithari would never do this.', islandRole: 'Teaches fishing and the currents. Knows the old signs.', ifLost: 'Only Talia is left who knows.', ties: [['talia', 'recognizes her'], ['nia', 'kindred spirit']] },
     { id: 'zuri', name: 'Zuri Achieng', age: 19, group: 'refugee', role: 'Traveling alone · panicking', deck: 'D', room: 'Fore bunk hall (women)', x: 76, z: 14, traits: ['panic'],
       look: { cloth: 0x8A4A3A, skin: 2, hair: 0x111111, hairStyle: 'long' }, bark: ['I can\'t, I can\'t, I can\'t!', 'Where are the stairs?'],
       chosenFor: 'Joining an aunt in Lumen, she said.', story: 'Quick, guarded, alone.',
@@ -414,7 +414,7 @@ dl.facts dd { margin: 0; }
     { id: 'neve', name: 'Neve Kaur', age: 23, group: 'crew', role: 'Stoker', deck: 'E', room: 'Boiler room 1', x: null, z: null, traits: ['swimmer'],
       look: { cloth: 0x3A3A3A, skin: 1, hair: 0x111111, hairStyle: 'bun' }, bark: 'Did you hear that? Through the hull?',
       chosenFor: 'Stoker.', story: 'Youngest crew member. Fearless.',
-      secret: 'She was the last person in the cargo hold before impact, and heard singing through the hull.', islandRole: 'Strong, fearless, and she heard the Ithari.', ifLost: 'No one believes the singing.', ties: [] }
+      secret: 'She was the last person in the cargo hold before the blast, and saw a crate that was not on any manifest.', islandRole: 'Strong, fearless, and she heard the Ithari.', ifLost: 'No one believes the singing.', ties: [] }
   ];
   var FAMILY = [
     { id: 'ezra', name: 'Ezra', age: 36, group: 'family', role: 'You', story: 'A man looking for the one place that will let his family live. Works his passage in the laundry.', secret: 'He doesn\'t believe Lumen will keep its promise. He came anyway.' },
