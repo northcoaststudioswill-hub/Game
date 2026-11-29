@@ -398,4 +398,4 @@ const DENAT={pantry:[-30,-6],nest:[0,22],bench:[30,-4],toys:[-24,18],shiny:[28,1
 solid(HOME,DENPT.x-17,DENPT.y-12,34,24);mapIndex(HOME);
 
 /* ---------------- put it all in the town ---------------- */
-wildBuild(CITY);yardBuild(CITY);
+wildBuild(CITY);yardBuild(CITY);reachFix(CITY);mapIndex(CITY);
