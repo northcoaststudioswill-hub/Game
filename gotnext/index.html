@@ -4136,7 +4136,7 @@ function aiThink(p, dt) {
     // THE BOOK: the good ones have heard which hand you go to, and sit on it
     if (onBall && m.vipSide && L > 0.35 && !MT.arcade) { const ml = Math.hypot(m.x, m.z) || 1, w = 0.38 * Math.min(1, (L - 0.35) * 2.5); tx += (m.z / ml) * m.vipSide * w; tz += (-m.x / ml) * m.vipSide * w; if (!m.vipTold && m.user && dist(p, m) < 2.2) { m.vipTold = true; floatTxt(p, m.vipSide > 0 ? 'SITTING ON YOUR RIGHT' : 'SITTING ON YOUR LEFT', '#ff8a1f'); } }
     // he is running at you: play where he is going, not where he was. Cut off the line to the rim, earlier the better you read it
-    if (onBall && m.sprinting && L > 0.4) { const w = clamp((L - 0.4) / 0.4, 0, 1), lead = 0.26 + L * 0.06, px0 = m.x + m.vx * lead, pz0 = m.z + m.vz * lead, pl = Math.hypot(px0, pz0) || 1; tx += (px0 - px0 / pl * Math.min(gap, pl * 0.5) - tx) * w; tz += (pz0 - pz0 / pl * Math.min(gap, pl * 0.5) - tz) * w; }
+    if (onBall && m.sprinting && L > 0.45) { const w = clamp((L - 0.45) / 0.6, 0, 0.8)      /* (0.42) it read a straight drive perfectly from MAIN COURT up (a drive got clean 3 in 30 there, 0 above): now it grows with the court */, lead = 0.26 + L * 0.06, px0 = m.x + m.vx * lead, pz0 = m.z + m.vz * lead, pl = Math.hypot(px0, pz0) || 1; tx += (px0 - px0 / pl * Math.min(gap, pl * 0.5) - tx) * w; tz += (pz0 - pz0 / pl * Math.min(gap, pl * 0.5) - tz) * w; }
     if (!onBall && h) { tx += (h.x - tx) * shade; tz += (h.z - tz) * shade; }
     // help at the rim
     if (h && h !== m && h.team !== p.team && dHoop(h) < 3.6 && dHoop(p) < 4.5 && L > 0.4) { tx = h.x * 0.5; tz = h.z * 0.5; a.helping = true; }

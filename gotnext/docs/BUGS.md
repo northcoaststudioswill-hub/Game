@@ -19,6 +19,17 @@ a brand-new player gets RUN ONE NOW next to HIT THE BLOCK, straight into a Stree
 - **Sky hook:** it goes over the top of the block (block chance ×0.35) and is a slightly better shot (+4%). Over a hand from
   4.6 m: hook about 53%, sky hook about 69% (it was 53% against 56%).
 - **Jump the Lane** medals 5 / 10 / 15 → 7 / 14 / 21 (a perfect bot scored 27; gold now takes about seven reads).
+- **Old saves** (tests/oldsave.mjs): a player made on 0.21 (a game, HC, Respect, drip worn, an attribute, a crib upgrade, a
+  street smart) loads on 0.42 with everything kept and plays forward through every newer system (MY PLAYER tabs, THE BOOK,
+  The Plug, Trey, Coach's FIRST WEEK, the crib, an errand, a game, a save). No errors.
+- **Phones:** bystanders on the Block use the light body (about half the parts; the cast you talk to stays full), ones more
+  than 24 m away are skipped, and the render scale is 1.5 (was 1.75: about a quarter fewer pixels a frame). Phone Block draw
+  calls 1,592 → 1,466.
+- **Drives** (tests/drives.mjs replaces blowby.mjs, which pressed keys that never reached the player: it reported 0 in 40
+  even with nobody guarding). A straight turbo drive with no move, 30 tries: SIDE COURT about half to four in five clean,
+  MAIN COURT about 1 in 10 before, a little better now, THE CAGE and KINGS COURT rarely. The defender's read of where a
+  sprinting driver is going now grows with the court (it was near perfect from MAIN COURT up). Noisy measurement: this needs
+  a person's hands to judge.
 
 ## Added (0.41.0) — before the playtest
 
