@@ -179,9 +179,14 @@
           if (w.wait > 0) { w.wait -= dt2; w.c.pose({ t, act: 'idle' }); return; }
           w.u += w.dir * w.sp * dt2 * 4; if (w.u > 1 || w.u < 0) { w.u = Math.max(0, Math.min(1, w.u)); w.dir *= -1; w.wait = 2 + Math.random() * 4; }
           const x = w.a[0] + (w.b[0] - w.a[0]) * w.u, z = w.a[1] + (w.b[1] - w.a[1]) * w.u;
-          if (G.scene === 'hub' && W.walker && W.walker.char && Math.hypot(x - W.walker.x, z - W.walker.z) < 1.05) { w.u -= w.dir * w.sp * dt2 * 4; w.c.root.rotation.y = Math.atan2(W.walker.x - w.c.root.position.x, W.walker.z - w.c.root.position.z); w.c.pose({ t, act: 'idle' }); return; }
-          w.c.root.position.set(x, 0, z);
-          w.c.root.rotation.y = Math.atan2((w.b[0] - w.a[0]) * w.dir, (w.b[1] - w.a[1]) * w.dir); w.c.pose({ t, act: 'idle', moving: true, walk: t * 7 + w.sp * 99 });
+          // someone in the way: step to the side and walk on past them, and only stop if there is truly no room
+          const L0 = Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]) || 1, px = -(w.b[1] - w.a[1]) / L0, pz = (w.b[0] - w.a[0]) / L0, pw = W.walker;
+          let want = 0; if (G.scene === 'hub' && pw && pw.char) { const rx = pw.x - x, rz = pw.z - z, ahead = (rx * (w.b[0] - w.a[0]) + rz * (w.b[1] - w.a[1])) / L0 * w.dir, side = rx * px + rz * pz; if (Math.hypot(rx, rz) < 2.2 && ahead > -0.6) want = side > 0 ? -0.95 : 0.95; const hb = W.get('hub'); if (want && hb.blocked(x + px * want, z + pz * want)) want = hb.blocked(x - px * want, z - pz * want) ? 0 : -want; }
+          w.so = (w.so || 0) + (want - (w.so || 0)) * Math.min(1, dt2 * 4); const sx = x + px * w.so, sz = z + pz * w.so;
+          if (G.scene === 'hub' && pw && pw.char && Math.hypot(sx - pw.x, sz - pw.z) < 0.75) { w.u -= w.dir * w.sp * dt2 * 4; w.c.root.rotation.y = Math.atan2(pw.x - w.c.root.position.x, pw.z - w.c.root.position.z); w.c.pose({ t, act: 'idle' }); return; }
+          w.c.root.position.set(sx, 0, sz);
+          { const ry = Math.atan2((w.b[0] - w.a[0]) * w.dir + px * (want - w.so) * 2, (w.b[1] - w.a[1]) * w.dir + pz * (want - w.so) * 2); let dd = ry - w.c.root.rotation.y; dd = Math.atan2(Math.sin(dd), Math.cos(dd)); w.c.root.rotation.y += dd * Math.min(1, dt2 * 8); }       // turning round at the end of the walk takes a moment, not a frame
+          { const spd = w.sp * 4 * L0, r = Math.min(14, Math.max(4, spd * Math.PI / 0.9)); w.wk = (w.wk || w.sp * 99) + r * dt2; w.c.pose({ t, act: 'idle', moving: true, walk: w.wk, stride: Math.max(0.7, Math.min(1.35, spd * Math.PI / (r * 0.9))) }); }
         });
         const quiet = G.scene === 'hub' && !G.ui.isOpen();
         chatT -= dt2; if (chatT <= 0 && quiet) { chatT = 6 + Math.random() * 6; const w = walkers[Math.floor(Math.random() * walkers.length)], p = w.c.root.position; gfx.floatText(p.x, 2.6, p.z, CHAT[Math.floor(Math.random() * CHAT.length)], '#d8ccb0'); }
@@ -448,26 +453,32 @@
     if (ix || iy) { const w = gfx.screenToWorld(ix, iy); mx = w.x; mz = w.z; walker.target = null; }
     else if (walker.target && !frozen) {
       const dx = walker.target.x - walker.x, dz = walker.target.z - walker.z, d = Math.hypot(dx, dz);
-      if (d < (walker.target.r || 0.3) * 0.7) { const tg = walker.target; walker.target = null; if (tg.go) tg.go(); }
+      if (d < (walker.target.r || 0.3) * 0.7) { const tg = walker.target; walker.target = null; walker.v = 0; walker.lmx = null; if (tg.go) tg.go(); }
       else { let wx = dx, wz = dz; const pth = walker.path; while (pth && pth.length && Math.hypot(pth[0].x - walker.x, pth[0].z - walker.z) < 0.3) pth.shift(); if (pth && pth.length > 1) { wx = pth[0].x - walker.x; wz = pth[0].z - walker.z; } const wd = Math.hypot(wx, wz) || 1; mx = wx / wd; mz = wz / wd; }
     }
-    const l = Math.hypot(mx, mz); walker.moving = l > 0.1;
+    let l = Math.hypot(mx, mz); walker.moving = l > 0.1;
+    // letting go eases to a stop over a few steps instead of halting dead: the last heading carries on while the speed falls away
+    if (!walker.moving && !frozen && (walker.v || 0) > 0.08 && walker.lmx != null && !walker.back) { mx = walker.lmx; mz = walker.lmz; l = 1; walker.moving = true; walker.coast = 1; } else walker.coast = 0;
     if (walker.moving) {
-      walker.v = (walker.v || 0) + (1 - (walker.v || 0)) * Math.min(1, dt * 6);
-      const sp = 4.9 * walker.v * Math.min(1, l) * dt, nx = walker.x + mx / l * sp, nz = walker.z + mz / l * sp, ox = walker.x, oz = walker.z;
+      if (walker.coast) walker.v *= Math.max(0, 1 - dt * 9); else walker.v = (walker.v || 0) + (1 - (walker.v || 0)) * Math.min(1, dt * 6);
+      { let dd = Math.atan2(mx, mz) - walker.char.root.rotation.y; dd = Math.atan2(Math.sin(dd), Math.cos(dd)); walker.turnK = 0.3 + 0.7 * Math.max(0, Math.cos(dd)); }       // a sharp turn is made mostly on the spot, not at a run
+      const near = walker.target && !walker.coast ? Math.max(0.35, Math.min(1, Math.hypot(walker.target.x - walker.x, walker.target.z - walker.z) / 0.9)) : 1;       // slowing into the last step at a stall
+      if (!walker.coast) { walker.lmx = mx / l; walker.lmz = mz / l; }
+      const spd = 4.9 * walker.v * Math.min(1, l) * walker.turnK * near, sp = spd * dt, nx = walker.x + mx / l * sp, nz = walker.z + mz / l * sp, ox = walker.x, oz = walker.z;
+      { const r = Math.min(14, Math.max(4, spd * Math.PI / 0.9)); walker.wrate = r; walker.stride = Math.max(0.7, Math.min(1.35, spd * Math.PI / (r * 0.9))); }       // feet that keep pace with the ground
       const inside = pl.blocked(walker.x, walker.z);       // if something ever leaves you standing in a wall, you can always walk out of it
       if (inside || !pl.blocked(nx, walker.z)) walker.x = nx;
       if (inside || !pl.blocked(walker.x, nz)) walker.z = nz;
       if (walker.target && Math.hypot(walker.x - ox, walker.z - oz) < sp * 0.2) { walker.stuckT = (walker.stuckT || 0) + dt; if (walker.stuckT > 0.35) { walker.stuckT = 0; if ((walker.retry = (walker.retry || 0) + 1) <= 2) { const np = W.findPath(pl, { x: walker.x + (walker.x % 1 > 0.5 ? 0.3 : -0.3), z: walker.z + (walker.z % 1 > 0.5 ? 0.3 : -0.3) }, walker.target); walker.path = np && np.length ? np : walker.path; } else { walker.target = null; walker.retry = 0; } } } else { walker.stuckT = 0; if (!walker.target) walker.retry = 0; }       // snagged on a corner: plan again from here twice before giving up
-      walker.face = Math.atan2(mx, mz); { const w0 = walker.walk; walker.walk += dt * (3 + 8 * walker.v); if (Math.floor(walker.walk / Math.PI) !== Math.floor(w0 / Math.PI) && !frozen) G.sfx('step'); }
+      if (!walker.coast) walker.face = Math.atan2(mx, mz); { const w0 = walker.walk; walker.walk += dt * (walker.wrate || (3 + 8 * walker.v)); if (Math.floor(walker.walk / Math.PI) !== Math.floor(w0 / Math.PI) && !frozen) G.sfx('step'); }
     }
-    if (walker.moving) { walker.emote = null; walker.lift = 0; } else walker.v = 0;
+    if (walker.moving) { walker.emote = null; walker.lift = 0; if (walker.coast && walker.v <= 0.08) { walker.v = 0; walker.moving = false; } } else { walker.v = 0; walker.lmx = null; }
     const c = walker.char; c.root.position.set(walker.x, walker.lift || 0, walker.z);
     let d = walker.face - c.root.rotation.y; while (d > Math.PI) d -= 6.283; while (d < -Math.PI) d += 6.283; c.root.rotation.y += d * Math.min(1, dt * 14);
     const em = walker.emote;
     let rf = 1; if (c.ring && pl.blocked) { walker.rfT = (walker.rfT || 0) - dt; if (walker.rfT <= 0) { walker.rfT = 0.12; let free = 1.25; for (let k = 0; k < 12 && free > 0.3; k++) { const an = k * 0.5236; for (let rr = 0.4; rr <= free; rr += 0.15) if (pl.blocked(walker.x + Math.cos(an) * rr, walker.z + Math.sin(an) * rr)) { free = rr - 0.1; break; } } walker.rf = free / 1.25; } rf = walker.rf == null ? 1 : walker.rf; }
     if (em === 'train') { const beat = Math.floor(t * 1.5), pr = (t * 1.5) % 1; c.pose({ t, act: 'swing', prog: pr, step: beat % 3 }); if (pr > 0.42 && walker.trainS !== beat && walker.trainAt) { walker.trainS = beat; gfx.burst(walker.trainAt.x, 1.2, walker.trainAt.z, 0xffe9a0, 4, 2.5, 2); G.sfx('hit'); } }
-    else c.pose({ t, act: em || 'idle', prog: 1, moving: walker.moving, walk: walker.walk, rf });
+    else c.pose({ t, act: em || 'idle', prog: 1, moving: walker.moving, walk: walker.walk, stride: walker.stride || 1, rf });
     const cam = gfx.cam, kk = Math.min(1, dt * 5);
     cam.x += (walker.x - cam.x) * kk; cam.z += (walker.z - cam.z) * kk; cam.fx = 0.5; cam.fy = gfx.portrait ? 0.45 : 0.5;
     cam.vh += ((gfx.portrait ? pl.zoom[1] : pl.zoom[0]) - cam.vh) * kk;
