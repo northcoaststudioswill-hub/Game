@@ -94,6 +94,13 @@ Fans now post about ice cream runs and June's crash-outs.
 
 ## Interface
 
+**Pass 49, chosen on decision cards: no forced couch choices, the whole town together, refine systems and interface.**
+
+- *Couch choices* is a new menu setting, **off by default**. Off, the show never stops to ask: the algorithm makes the plot calls, the cut-to and the second turn, and the script pane notes what it picked. The couch buttons still work any time. On brings back the prompts (and the "Who's on the couch?" names field, which is hidden while choices are off). The runtime estimate knows the difference, so episode length stays the same either way.
+- *The whole town together* (`src/town2.js`), ensemble events with four to six regulars: **Lockdown** (the Dome locks everyone in the Gutter overnight), **The Fair** (everybody has a booth; Gary wins Best Booth without one), **The Town Photo** (nine takes; they use the one where everybody is yelling), **The Flood** (the lake that isn't there comes back; Gary turns it off), **Mistake Bay: Unscripted** (Channel 9 makes a reality show about the town, and it's more popular than the town).
+- *Remote.* Tabs sit in one scrolling row with a close ✕, instead of wrapping onto two rows. Open predictions are listed shortest first: right now, Brick's book, this scene, tonight, combos, this season, long shots. Season-arc questions quote the arc's name.
+
+
 **Pass 48, chosen on decision cards: event scheduling, Mort and the Mayor, Trish and Saphhy.**
 
 - *The season plan.* With about 70 kinds of event and one or two per nine-minute episode, favourites were vanishing for 30 to 40 episodes. Now each season starts with a shuffled queue (`S.plan`): one event belonging to every regular (`LE.SEGOWN` says whose each event is), plus two extra Brick and Zeke nights and one extra household night. Each episode's first side segment comes from the queue, and the cold open often does too. Random selection fills the rest, through one shared weighting rule (`LE.segWeight`: base weight, network tone, repeats, a boost for events that have been away a long time, and a bigger one if a regular has had none of their own yet this season). The prediction simulator uses the same rule and knows about planned segments, so the "will X happen tonight" odds stay calibrated. Measured over 288 episodes: about 10 of 12 regulars get their own event each season (was about 6), Brick and Zeke turn up every 5 episodes on average (was 10), the household every 7 (was 16).

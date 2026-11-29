@@ -86,7 +86,7 @@ input[type=text]{font:inherit;color:var(--ink);background:var(--room);border:2px
 @media (prefers-reduced-motion:reduce){#chTime{transition:none}}
 /* the remote: optional systems, in a drawer beside the show */
 #remote{position:fixed;z-index:8;top:0;right:0;bottom:0;width:min(420px,100vw);background:var(--panel);border-left:3px solid var(--line);display:flex;flex-direction:column;box-shadow:-18px 0 40px rgba(0,0,0,.45);padding-bottom:env(safe-area-inset-bottom,0px)}
-#rmHead{display:flex;gap:8px;align-items:flex-start;padding:10px 12px;border-bottom:2px solid var(--line)}#rmTabs{flex:1}#rmTabs button{font-family:var(--disp);font-size:.68rem;letter-spacing:.04em;padding:.5em .7em}
+#rmHead{display:flex;gap:8px;align-items:flex-start;padding:10px 12px;border-bottom:2px solid var(--line)}#rmTabs{flex:1;display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:6px;min-width:0}#rmTabs::-webkit-scrollbar{display:none}#rmTabs button{flex:0 0 auto}#rmClose{flex:0 0 auto;font-size:1rem;padding:.3em .7em}.mkh{margin-top:4px}#rmTabs button{font-family:var(--disp);font-size:.68rem;letter-spacing:.04em;padding:.5em .7em}
 #rmBody{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:10px;font-size:.93rem}#rmBody p{margin:0}#rmBody .dimp,#crMeta .dimp{color:var(--dim);font-size:.85rem}
 @media (min-width:1280px){body.rm{padding-right:436px}}
 @media (max-width:899px),(max-aspect-ratio:5/4){#remote{top:auto;left:0;width:100%;height:62vh;border-left:0;border-top:3px solid var(--line);box-shadow:0 -18px 40px rgba(0,0,0,.5)}}
@@ -113,18 +113,19 @@ body.clean #script,body.clean #scriptTog,body.clean #chat,body.clean #prog,body.
  <p class="lede">A sitcom nobody wrote. Every episode is generated live from the cast, the town's memory and whatever the couch decides.</p>
  <div class="row"><button class="big" id="btnNew">New season</button><button class="big alt" id="btnContinue" hidden>Continue</button><button class="big alt" id="btnEndless">Endless channel</button><button class="big alt" id="btnCast">Meet the cast</button><button class="big alt" id="btnTown" hidden>The town so far</button></div>
  <div class="set">
-  <label for="players">Who's on the couch?<small>Names, separated by commas. Each choice goes to the next person. Leave blank to decide together.</small><input type="text" id="players" placeholder="Sam, Jo, Alex" autocomplete="off"></label>
+  <label for="players" id="playersRow">Who's on the couch?<small>Names, separated by commas. Each choice goes to the next person. Leave blank to decide together.</small><input type="text" id="players" placeholder="Sam, Jo, Alex" autocomplete="off"></label>
   <label>Rating<div class="seg"><button data-rating="ma" id="rMa">TV-MA: uncut</button><button data-rating="14" id="r14">TV-14: bleeped</button></div></label>
   <label>Voices<div class="seg"><button data-voice="speech" id="vSpeech">Spoken</button><button data-voice="toon" id="vToon">Cartoon</button><button data-voice="off" id="vOff">Off</button><button id="btnTest">Test the sound</button></div><small id="voiceNote">Everyone has their own voice. Tap Test the sound to hear three of them. On a phone, turn the volume up.</small></label>
  </div>
  <div class="set"><label>Studio audience<div class="seg"><button data-crowd="light" id="cLight">Big laughs only</button><button data-crowd="full" id="cFull">Full laugh track</button><button data-crowd="off" id="cOff">No audience</button></div></label>
   <label>Music<div class="seg"><button data-music="on" id="mOn">On</button><button data-music="off" id="mOff">Off</button></div></label>
   <label>Episode length<div class="seg"><button data-len="std" id="lStd">Standard (8 to 10 min)</button><button data-len="long" id="lLong">Long (about 12)</button></div></label>
+  <label>Couch choices<div class="seg"><button data-chs="off" id="chOff">Off: the show never stops</button><button data-chs="on" id="chOn">On: it asks the couch</button></div><small>Off, the algorithm makes the plot calls and the couch buttons still work any time.</small></label>
   <label>Narrator<div class="seg"><button data-narr="on" id="nOn">Reads the action</button><button data-narr="off" id="nOff">Text only</button></div></label></div>
  <div class="set"><label>Ways to play <small>All optional, and you can change them mid-season. With everything off it is simply the show.</small><span id="waysTog"></span></label>
   <div class="row"><button id="btnGuide" hidden>Episode guide</button><button id="btnNet" hidden>The network</button></div></div>
  <p class="how" id="sizeNote"></p>
- <p class="how">Endless channel has no plot and no credits: the town just keeps talking, scene after scene, and you poke it with the buttons. During the show: tap the screen or press Space to move a line along. Hit Laugh or Boo any time (L and B on a keyboard). Boo, and whoever is talking answers you. Choices use 1, 2, 3, or 0 to let the algorithm write it. The teal buttons under the screen change the scene while it is happening: start a fight, make someone confess, send somebody in, or just keep it going.</p>
+ <p class="how">Endless channel has no plot and no credits: the town just keeps talking, scene after scene, and you poke it with the buttons. During the show: tap the screen or press Space to move a line along. Hit Laugh or Boo any time (L and B on a keyboard). Boo, and whoever is talking answers you. With Couch choices on, choices use 1, 2, 3, or 0 to let the algorithm write it. The teal buttons under the screen change the scene while it is happening: start a fight, make someone confess, send somebody in, or just keep it going.</p>
 </section>
 
 <section id="show" hidden>
@@ -170,7 +171,7 @@ body.clean #script,body.clean #scriptTog,body.clean #chat,body.clean #prog,body.
  <div id="castGrid"></div>
 </section>
 
-<aside id="remote" hidden aria-label="The remote"><div id="rmHead"><div class="seg" id="rmTabs"></div><button id="rmClose">Close</button></div><div id="rmBody"></div></aside>
+<aside id="remote" hidden aria-label="The remote"><div id="rmHead"><div class="seg" id="rmTabs"></div><button id="rmClose" aria-label="Close the remote">✕</button></div><div id="rmBody"></div></aside>
 <script>
 /*@include cast.js*/
 /*@include guests.js*/
@@ -192,6 +193,7 @@ body.clean #script,body.clean #scriptTog,body.clean #chat,body.clean #prog,body.
 /*@include arcs.js*/
 /*@include lore.js*/
 /*@include mm.js*/
+/*@include town2.js*/
 /*@include meta.js*/
 /*@include engine.js*/
 /*@include stage.js*/
