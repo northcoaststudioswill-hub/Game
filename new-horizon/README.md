@@ -53,6 +53,16 @@ Each page is self-contained. Open it in a browser (it needs internet for fonts a
 - Movement: panicked people run in a stumbling sprint and glance back. Injured and elderly people limp, and helpers put an arm around them. People wading lift their knees and hold their arms out of the water.
 - Aftermath: people come up soaked and shivering, and cough after nearly drowning.
 
+### The look (`src/post.js`)
+The browser version is pushed toward a Belle Époque painted look. `NH_POST.render` replaces `renderer.render` on the opening, sinking and gallery pages:
+- **Light and shadow:** ambient occlusion computed from depth, bloom with a faint anamorphic streak, light shafts from the chandelier, porthole or nearest lamp, and film grain with a vignette.
+- **Oil paint:** a Kuwahara filter flattens surfaces into strokes while keeping edges sharp.
+- **Colour grade:** lift/gamma/gain with split toning. `NH_POST.look('gold' | 'sink' | 'storm')` sets it: warm gold in the ballroom, colder and darker below decks, storm grey on the boat deck. Cold and breathlessness drain the saturation.
+- **Reflections:** `NH_POST.envMap` bakes a lit room so brass and glass reflect something. `NH_POST.Mirror` gives the ballroom dance floor and the flood water planar reflections.
+- **Camera:** depth of field focuses on Ezra and tightens during conversations, close moments and cutscenes. A letterbox slides in for conversations and cutscenes.
+- **Performance:** if the frame rate drops, effects switch off in this order: oil paint, water mirror, depth of field, light shafts, occlusion, then the whole stack. Add `#hq` to a page's URL to keep everything on, for screenshots.
+- **Faces and clothes:** heads are sculpted at three times the old resolution, with a nose, nostril wings, lips, a philtrum, smile lines, temples and a squarer jaw on men. Skin has a fine pore texture. Wool has a twill weave, drape, stitched side seams and creases at the joints. Gowns have pleats and a lace hem.
+
 ### Animation layers (`src/anim.js`)
 Greybox stays the movement base. `NH_ANIM` adds on top of the pose `bend()` produces, so updating Greybox never breaks it:
 - **Locomotion:** leaning into turns, leaning with speed changes, a settling step when stopping short. Coats and hair flick with the motion. On a listing deck everyone stays upright and widens their stance. Swimmers keep their heads up and tread water when still.

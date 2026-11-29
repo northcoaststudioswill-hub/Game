@@ -32,7 +32,33 @@
     for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) { var dx = (H(x - 1, y) - H(x + 1, y)) * k, dy = (H(x, y - 1) - H(x, y + 1)) * k, l = Math.hypot(dx, dy, 1), i = (x + y * w) * 4; img.data[i] = (dx / l * 0.5 + 0.5) * 255; img.data[i + 1] = (dy / l * 0.5 + 0.5) * 255; img.data[i + 2] = (1 / l * 0.5 + 0.5) * 255; img.data[i + 3] = 255; }
     o2.putImageData(img, 0, 0); var t = new T.CanvasTexture(out); t.wrapS = t.wrapT = T.RepeatWrapping; return t;
   }
-  if (TEX.fabric) { TEX.fabricN = normalFrom(TEX.fabric, 3.5); TEX.hairN = normalFrom(TEX.hair, 2.5); }
+  if (typeof document !== 'undefined') {
+    // tailored wool: twill weave, a long drape, side seams with stitching, and creases bunched at both ends where joints bend
+    TEX.fabric = canvasTex(256, 256, function (x, w, h) {
+      var img = x.createImageData(w, h);
+      for (var j = 0; j < h; j++) for (var i = 0; i < w; i++) {
+        var u = i / w, v = j / h, weave = ((i + j) % 4 < 2 ? 5 : -5) + ((i - j + 256) % 6 < 3 ? 3 : -3);
+        var drape = Math.sin(u * Math.PI * 10 + Math.sin(v * 7 + u * 3) * 1.1) * 10 * (0.4 + 0.6 * v);
+        var ends = Math.max(0, 1 - v / 0.13) + Math.max(0, (v - 0.87) / 0.13), crease = Math.sin(v * 150 + Math.sin(u * 40) * 2.5) * 16 * ends;
+        var seam = 0, du = Math.min(Math.abs(u - 0.25), Math.abs(u - 0.75)); if (du < 0.006) seam = -40; else if (du < 0.013) seam = (j % 6 < 3 ? -16 : 6);
+        var val = Math.max(0, Math.min(255, 220 + weave + drape + crease + seam + (Math.random() - 0.5) * 10)), k = (i + j * w) * 4; img.data[k] = img.data[k + 1] = img.data[k + 2] = val; img.data[k + 3] = 255;
+      }
+      x.putImageData(img, 0, 0);
+    });
+    // silk gowns: soft pleats that fan out toward the hem, a band of lace at the hem and the waist
+    TEX.gown = canvasTex(256, 256, function (x, w, h) {
+      var img = x.createImageData(w, h);
+      for (var j = 0; j < h; j++) for (var i = 0; i < w; i++) {
+        var u = i / w, v = j / h, pleat = Math.sin(u * Math.PI * 28) * 14 + Math.sin(u * Math.PI * 9 + v * 2) * 8, val = 214 + pleat + (Math.random() - 0.5) * 6;
+        var band = Math.min(v, 1 - v); if (band < 0.09) { var lc = Math.sin(i * 0.8) * Math.sin(j * 0.8), ring = Math.abs(Math.sin(i * 0.25) + Math.sin(j * 0.5)); val = 228 + (lc > 0.45 ? 26 : -10) + (ring < 0.15 ? 20 : 0); if (band > 0.08) val = 170; }
+        var k = (i + j * w) * 4; img.data[k] = img.data[k + 1] = img.data[k + 2] = Math.max(0, Math.min(255, val)); img.data[k + 3] = 255;
+      }
+      x.putImageData(img, 0, 0);
+    });
+    // skin: fine pores and a little unevenness, only in the normals
+    TEX.skin = canvasTex(128, 128, function (x, w, h) { var img = x.createImageData(w, h); for (var i = 0; i < w * h; i++) { var v = 200 + (Math.random() - 0.5) * 60; img.data[i * 4] = img.data[i * 4 + 1] = img.data[i * 4 + 2] = v; img.data[i * 4 + 3] = 255; } x.putImageData(img, 0, 0); x.globalAlpha = 0.5; x.filter = 'blur(0.6px)'; x.drawImage(x.canvas, 0, 0); });
+  }
+  if (TEX.fabric) { TEX.fabricN = normalFrom(TEX.fabric, 3.5); TEX.hairN = normalFrom(TEX.hair, 2.5); TEX.gownN = normalFrom(TEX.gown, 3); TEX.skinN = normalFrom(TEX.skin, 1.2); if (TEX.skinN) TEX.skinN.repeat.set(4, 4); }
   var LASH = new T.BoxGeometry(0.03, 0.003, 0.006), LASHM = new T.MeshBasicMaterial({ color: 0x140C08 }), FLINE = new T.BoxGeometry(0.05, 0.0025, 0.003), TEAR = new T.CapsuleGeometry(0.0035, 0.01, 3, 6);
   function mat(c, o) { var k = c + JSON.stringify(o || {}); if (!cache[k]) cache[k] = new T.MeshLambertMaterial(Object.assign({ color: c }, o || {})); return cache[k]; }
   function interp(pts, k) { var out = []; for (var i = 0; i < pts.length - 1; i++) for (var j = 0; j < k; j++) { var u = j / k; out.push([pts[i][0] + (pts[i + 1][0] - pts[i][0]) * u, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * u]); } out.push(pts[pts.length - 1]); return out; }
@@ -93,7 +119,7 @@
   }
   function skinMat(c) {
     var k = 'skin' + c; if (cache[k]) return cache[k];
-    var mm = new T.MeshStandardMaterial({ color: c, roughness: 0.52, metalness: 0, emissive: shade(c, 0.17) });
+    var mm = new T.MeshStandardMaterial({ color: c, roughness: 0.52, metalness: 0, emissive: shade(c, 0.09), envMapIntensity: 0.35 }); if (TEX.skinN) { mm.normalMap = TEX.skinN; mm.normalScale = new T.Vector2(0.22, 0.22); }
     mm.onBeforeCompile = function (sh) {
       sh.fragmentShader = sh.fragmentShader.replace('#include <dithering_fragment>', '#include <dithering_fragment>\n  { vec3 nN = normalize(vNormal); float ndv = clamp(abs(dot(nN, normalize(vViewPosition))), 0.0, 1.0); float fr = pow(1.0 - ndv, 2.2); gl_FragColor.rgb += vec3(0.22, 0.07, 0.04) * fr * 0.55 + vec3(0.05, 0.015, 0.01) * (1.0 - ndv); gl_FragColor.rgb = mix(gl_FragColor.rgb, gl_FragColor.rgb * vec3(1.05, 0.97, 0.93), 0.5); }');
     };
@@ -115,7 +141,9 @@
   var HEADS = {};
   function headGeo(fem, child) {
     var key = (fem ? 'f' : 'm') + (child ? 'c' : ''); if (HEADS[key]) return HEADS[key];
-    var geo = G.head.clone(), p = geo.attributes.position;
+    // a finer head (3x the rings, 64 around) so the sculpt below has the vertices to show a nose, lips and a jaw
+    var prof = [[0.001, -0.12], [0.028, -0.117], [0.052, -0.106], [0.07, -0.086], [0.082, -0.058], [0.093, -0.026], [0.1, 0.004], [0.101, 0.035], [0.103, 0.062], [0.096, 0.094], [0.078, 0.122], [0.045, 0.139], [0.001, 0.144]];
+    var geo = lathe(interp(prof, 3), 64), p = geo.attributes.position, male = !fem && !child;
     function gs(x, y, cx, cy, r) { var dx = x - cx, dy = y - cy; return Math.exp(-(dx * dx + dy * dy) / (2 * r * r)); }
     for (var i = 0; i < p.count; i++) {
       var x = p.getX(i), y = p.getY(i), z = p.getZ(i), front = Math.max(0, Math.min(1, z / 0.06));
@@ -129,7 +157,18 @@
         z += 0.006 * front * gs(x, y, 0, -0.062, 0.022);                                                     // the mouth sits forward
         z += 0.008 * front * gs(x, y, 0, -0.108, 0.017); y -= 0.004 * front * gs(x, y, 0, -0.108, 0.017);    // chin
         var cb = (fem ? 0.007 : 0.005) * front; x += cb * (gs(x, y, 0.06, -0.008, 0.016) - gs(x, y, -0.06, -0.008, 0.016)); // cheekbones
+        // the nose: a ridge from the bridge to a rounded tip, wider toward the bottom, with the wings of the nostrils
+        if (y < 0.026 && y > -0.05) { var u = (0.026 - y) / 0.064, nh = (child ? 0.7 : 1) * (u < 0.78 ? 0.005 + 0.019 * Math.pow(u / 0.78, 1.3) : 0.024 * Math.max(0, 1 - (u - 0.78) / 0.22 * 1.15)), nw = 0.0065 + 0.0065 * u;
+          z += nh * front * Math.exp(-x * x / (2 * nw * nw)); }
+        z += 0.0055 * front * (gs(x, y, 0.0145, -0.031, 0.0062) + gs(x, y, -0.0145, -0.031, 0.0062));            // nostril wings
+        z -= 0.0016 * front * gs(x * 2.2, y, 0, -0.046, 0.0055); z += 0.0009 * front * (gs(x, y, 0.0055, -0.046, 0.003) + gs(x, y, -0.0055, -0.046, 0.003)); // philtrum
+        z += (fem ? 0.0048 : 0.0038) * front * gs(x * 0.42, y, 0, -0.0585, 0.0055); z += (fem ? 0.0055 : 0.0045) * front * gs(x * 0.45, y, 0, -0.0715, 0.0065); // lips
+        var nl = function (sd) { var ax = sd * 0.019, ay = -0.034, bx = sd * 0.033, by = -0.07, vx = bx - ax, vy = by - ay, t2 = Math.max(0, Math.min(1, ((x - ax) * vx + (y - ay) * vy) / (vx * vx + vy * vy))), dx = x - ax - vx * t2, dy = y - ay - vy * t2; return Math.exp(-(dx * dx + dy * dy) / (2 * 0.0035 * 0.0035)); };
+        z -= (child ? 0.0006 : 0.0022) * front * (nl(1) + nl(-1));                                         // smile lines
+        z -= 0.0018 * front * (gs(x, y, 0.034, -0.012, 0.008) + gs(x, y, -0.034, -0.012, 0.008));              // under the eyes
       }
+      if (male && y < -0.055 && y > -0.11 && Math.abs(x) > 0.035) x *= 1 + 0.07 * gs(0, y, 0, -0.085, 0.014);  // a squarer jaw
+      if (Math.abs(z) < 0.04 && y > 0.02 && y < 0.08) x *= 1 - 0.035 * gs(0, y, 0, 0.05, 0.016);               // temples
       p.setXYZ(i, x, y, z);
     }
     geo.computeVertexNormals(); HEADS[key] = geo; return geo;
@@ -198,10 +237,8 @@
     var hd = add(headGeo(fem, o.child), skin, 0, 0, 0, head); hd.scale.set(fem ? 0.94 : 0.98, 1, 0.96);
     add(G.ear, skin, -0.099, 0.005, -0.005, head).scale.set(0.55, 1, 0.8); add(G.ear, skin, 0.099, 0.005, -0.005, head).scale.set(0.55, 1, 0.8);
     var noseM = smat(o.skin, { roughness: 0.55, emissive: shade(o.skin, 0.12) });
-    var nb = add(G.nose, noseM, 0, -0.002, 0.098, head, false); nb.rotation.x = 0.35; nb.scale.set(0.85, 1, 0.9);
-    add(G.noseTip, noseM, 0, -0.022, 0.104, head, false).scale.set(1, 0.85, 0.9);
 
-    add(G.nostril, smat(shade(o.skin, 0.55)), -0.009, -0.031, 0.104, head, false); add(G.nostril, smat(shade(o.skin, 0.55)), 0.009, -0.031, 0.104, head, false);
+    add(G.nostril, smat(shade(o.skin, 0.5)), -0.0085, -0.0345, 0.1035, head, false).scale.set(1, 0.6, 1); add(G.nostril, smat(shade(o.skin, 0.5)), 0.0085, -0.0345, 0.1035, head, false).scale.set(1, 0.6, 1);
     var blush = new T.MeshBasicMaterial({ color: shade(o.skin, 0.9), transparent: true, opacity: 0.18, depthWrite: false });
     add(G.cheek, blush, -0.05, -0.022, 0.087, head, false).rotation.y = -0.5; add(G.cheek, blush, 0.05, -0.022, 0.087, head, false).rotation.y = 0.5;
     var IRISM = new T.MeshBasicMaterial({ map: irisTex(o.eye || (fem ? 0x5A3418 : 0x3A2414)) }), CREASEM = new T.MeshBasicMaterial({ color: shade(o.skin, 0.5), transparent: true, opacity: 0.72, depthWrite: false, side: T.DoubleSide }), irisM = null, lidM = smat(shade(o.skin, 0.93), { roughness: 0.62 });
@@ -246,7 +283,7 @@
     if (o.beard) add(G.beard, hairM, 0, -0.028, 0.018, head).scale.set(1.02, 1, 1.05);
     // clothing
     function hang(geo, m, y, scl, kind) { var pv = pivot(0, y, 0); var gg = geo.clone(); var mm = add(gg, m, 0, -y, 0, pv); if (scl) mm.scale.set(scl[0], scl[1], scl[2]); var pa = gg.attributes.position, bot = 9; for (var i = 0; i < pa.count; i++) bot = Math.min(bot, pa.getY(i)); cloths.push({ p: pv, kind: kind, vx: 0, vz: 0, x: 0, z: 0, geo: gg, base: Float32Array.from(pa.array), top: y, bot: bot, time: Math.random() * 10, fr: 0, hipX: hipX }); return mm; }
-    if (gown) { hang(G.gown, dbl(o.cloth), 0.8, null, 'skirt'); add(G.sash, smat(o.accentSash || 0xC79A3E, { roughness: 0.4, metalness: 0.3 }), 0, 0.8, 0).rotation.x = Math.PI / 2; }
+    if (gown) { hang(G.gown, smat(o.cloth, { side: T.DoubleSide }, 'gown'), 0.8, null, 'skirt'); add(G.sash, smat(o.accentSash || 0xC79A3E, { roughness: 0.4, metalness: 0.3 }), 0, 0.8, 0).rotation.x = Math.PI / 2; }
     else { add(G.belt, smat(0x2A1E14), 0, 0.765, 0).rotation.x = Math.PI / 2; add(G.buckle, smat(0xC79A3E, { metalness: 0.5, roughness: 0.4 }), 0, 0.765, 0.122, g, false); }
     if (o.style === 'coat' || o.style === 'suit') {
       hang(G.coatTail, dbl(o.cloth), 0.79, [1, 1, 0.8], 'tail');

@@ -112,8 +112,8 @@ dl.facts dd { margin: 0; }
   if (THREE.ColorManagement) THREE.ColorManagement.legacyMode = false;
   var canvas = $('view'), renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); renderer.outputEncoding = THREE.sRGBEncoding;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.1; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-  var scene = new THREE.Scene();
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.1; if (window.NH_POST) { NH_POST.look('gold', 0.6); NH_POST.paint = 0.35; NH_POST.dof.on = false; NH_POST.grain = 0.02; } renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  var scene = new THREE.Scene(); if (window.NH_POST) scene.environment = NH_POST.envMap(renderer);
   var bgC = document.createElement('canvas'); bgC.width = 4; bgC.height = 256; var bx = bgC.getContext('2d'), gr = bx.createLinearGradient(0, 0, 0, 256);
   gr.addColorStop(0, '#1C2436'); gr.addColorStop(0.6, '#2A2232'); gr.addColorStop(1, '#3A2A22'); bx.fillStyle = gr; bx.fillRect(0, 0, 4, 256);
   var bgT = new THREE.CanvasTexture(bgC); bgT.encoding = THREE.sRGBEncoding; scene.background = bgT;
@@ -178,7 +178,7 @@ dl.facts dd { margin: 0; }
     var single = state.mode === 'single', child = single && shown[0] && shown[0].p.child;
     var d = (single ? 3.4 : Math.max(4, fitD)) * zoom, fk = single ? Math.max(0, Math.min(1, (1 - zoom) / 0.7)) : 0, ty = single ? (child ? 0.55 + 0.2 * fk : 0.78 + 0.3 * fk) : 0.7;
     camera.position.set(0, ty + 0.25 * zoom, d); camera.lookAt(0, ty, 0);
-    renderer.render(scene, camera);
+    NH_POST.render(renderer, scene, camera);
     requestAnimationFrame(frame);
   }
 
