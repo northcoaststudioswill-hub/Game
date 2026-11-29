@@ -15,13 +15,15 @@ Press **H** (keyboard), **View** (Xbox) or the **Controls** button for the full 
 | High jump | Crouch, then jump | B, then A | CROUCH, then JUMP |
 | Kick | F, or Q standing still | RB standing still | ROLL standing still |
 | Go limp (ragdoll); jump to get up sooner | X | Click the left stick | Flop |
+| Transform into the next beast | N | Hold LB | Transform |
+| Back to human | U | Keep transforming | Keep transforming |
 | Crouch, or slide while sprinting | C | B | CROUCH |
 | Roll (front flip in the air) | Q | RB | ROLL |
 | Emotes | 1-9 | D-pad, right stick click for more | Emote |
 | Ride the ocelot / pet the dog / get off | E | X | RIDE / PET |
 | Throw the ball (again: back to your hand) | T | LT | Throw ball |
 | Pose mode | P | Hold View | Pose mode |
-| Call the ocelot | G | LB | Call ocelot |
+| Call the ocelot | G | Tap LB | Call ocelot |
 | Dog trick (next one each press) | V | Y | Dog trick |
 | Sound on / off | M | - | Sound |
 | Joint names | J | - | Joint names |
@@ -59,6 +61,29 @@ and the head turning toward where the camera looks.
 **Emotes:** 1 wave, 2 cheer, 3 sit cross-legged, 4 dance, 5 point, 6 bow, 7 lie down, 8 T-pose (every joint at zero,
 for checking the rig), 9 my pose (whatever you saved in pose mode). Moving ends one. Stand still for 8 seconds and the skeleton fidgets: stretches, looks at its
 hand or shrugs.
+
+## Shapeshifting
+
+The hero can turn into each of the beasts and back: **N** (hold **LB** on Xbox, **Transform** on touch) steps
+through Shiba, giant spider, rat, snake, eagle, giant flying ocelot and back to human; **U** goes straight back.
+
+| Form | Joints | Moves like | Q / RB / ROLL |
+| --- | --- | --- | --- |
+| Shiba | 72 | Trots and gallops, jumps, swims; sits when you stop | Bark |
+| Giant spider | 65 | Walks up any wall it meets | Rear up |
+| Rat | 81 | Small and quick, swims; sits when you stop | Squeak |
+| Snake | 34 | Slithers and swims | Strike (C coils up) |
+| Eagle | 76 | Hops, jump again to fly, hold jump to climb, C to dive | Screech |
+| Giant flying ocelot | 121 | Gallops, flies and swims, like the mount | Roar |
+
+**The change itself:** every joint of the old skeleton flies to a joint of the new one, with the bones drawn between
+them (the old ones fade out as the new ones fade in). Joints are matched by body part: heads to heads, arms to front
+legs or wings, legs to legs, spines and tails to spines and tails, left to left and right to right, then to the
+nearest joint in the same place on the body. Old joints with no match merge into the nearest; new ones split off the
+nearest old one. Each pair of forms has its own flight style (swirl, spiral, burst, implode, rain or wave) plus its own
+spin direction, timing and height, so turning from human into a dog looks different from human into a spider, or a
+spider into a rat. The form you change into keeps your speed and what you were doing: change into the eagle in mid-air
+and you are flying; change back to human high up and you fall.
 
 ## Things to push, kick and throw
 
@@ -198,6 +223,8 @@ Everything is in `greybox.js`, in labelled sections:
 - `buildLevel()` – the level, made of `box(x, y, z, w, h, d)`, `climbBox(...)` (green, climbable), `ramp(...)` and
   `pool(...)` calls; one grid tile is 1 m. `placeGoals()` holds the ring and flag positions
 - the `J(...)` list – the skeleton: joint name, parent, offset from the parent in metres
+- `SHAPESHIFTING` section – `FORMS` (each form's speeds and abilities), `regionOf()` and `bestMatch()` (how joints
+  are paired), `MORPH_STYLES` and `updateMorph()` (the flight paths); `quadPose()` animates the four-legged forms
 - `RAGDOLL` section – `RD_NODES`, `RD_BONES`, `RD_BRACES` (the particles and constraints) and `RD_AIM` (which bone
   follows which particle)
 - `TUNE` also holds `walk`, `sprintMax`, `bonk` and `knockdown` (the speeds that stagger you and knock you over)
@@ -217,4 +244,4 @@ Everything is in `greybox.js`, in labelled sections:
 ## Creature rig sheets
 
 `sheet.html` draws every skeleton in `creatures.js` with each joint named: the Shiba (72 joints), the giant flying
-ocelot (121), the giant spider (65), the eagle (76) and the snake (34). They all use the same `J(...)` joint format.
+ocelot (121), the giant spider (65), the eagle (76), the snake (34) and the rat (81). They all use the same `J(...)` joint format.

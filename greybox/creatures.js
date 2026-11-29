@@ -257,6 +257,58 @@
     E(H, 'tongueTip', 'tongue', 0, 0, 0.1);
   });
 
+
+  /* ------------------------------------------------------------ Rat: 81 joints, built at 2.5x life size (about 17 cm at the shoulder)
+     Same leg layout as the Shiba, plus a ten-joint tail and three whiskers a side. */
+  const RAT_TOE = [-0.009, -0.003, 0.003, 0.009];
+  const rat = make(2.5, (J, E) => {
+    const B = 'Back and pelvis', H = 'Head and whiskers', TL = 'Tail', F = 'Front leg', R = 'Hind leg';
+    J(B, 'pelvis', null, 0, 0.055, -0.07, 0.012);
+    J(B, 'spine1', 'pelvis', 0, 0.008, 0.04, 0.011);
+    J(B, 'spine2', 'spine1', 0, 0.006, 0.04, 0.011);
+    J(B, 'spine3', 'spine2', 0, 0.002, 0.04, 0.011);
+    J(B, 'spine4', 'spine3', 0, -0.004, 0.035, 0.011);
+    J(H, 'neck1', 'spine4', 0, 0.008, 0.025, 0.009);
+    J(H, 'neck2', 'neck1', 0, 0.008, 0.02, 0.009);
+    J(H, 'head', 'neck2', 0, 0.004, 0.015, 0.01);
+    E(H, 'nose', 'head', 0, -0.01, 0.045);
+    J(H, 'jaw', 'head', 0, -0.012, 0.008, 0.005);
+    E(H, 'chin', 'jaw', 0, -0.003, 0.03);
+    for (let i = 1; i <= 10; i++) J(TL, 'tail' + i, i === 1 ? 'pelvis' : 'tail' + (i - 1), 0, i === 1 ? -0.004 : -0.001, -0.022, 0.007 - i * 0.0005);
+    E(TL, 'tailTip', 'tail10', 0, 0, -0.022);
+    for (const [S, s] of SIDES) {
+      J(H, 'ear1' + S, 'head', s * 0.012, 0.012, -0.004, 0.004, s);
+      J(H, 'ear2' + S, 'ear1' + S, s * 0.004, 0.01, 0, 0.003, s);
+      E(H, 'earTip' + S, 'ear2' + S, s * 0.002, 0.008, 0, s);
+      [0.006, 0, -0.006].forEach((y, i) => {
+        J(H, 'whisker' + (i + 1) + S, 'head', s * 0.008, -0.006, 0.035, 0.002, s);
+        E(H, 'whiskerTip' + (i + 1) + S, 'whisker' + (i + 1) + S, s * 0.035, y, 0.004 - i * 0.004, s);
+      });
+      J(F, 'scapula' + S, 'spine4', s * 0.012, -0.004, 0, 0.006, s);
+      J(F, 'shoulder' + S, 'scapula' + S, s * 0.004, -0.018, 0.008, 0.006, s);
+      J(F, 'elbow' + S, 'shoulder' + S, 0, -0.016, -0.008, 0.005, s);
+      J(F, 'wrist' + S, 'elbow' + S, 0, -0.016, 0.004, 0.004, s);
+      J(F, 'frontPaw' + S, 'wrist' + S, 0, -0.006, 0.006, 0.004, s);
+      RAT_TOE.forEach((x, i) => {
+        const t = 'frontToe' + (i + 1);
+        J(F, t + 'a' + S, 'frontPaw' + S, s * x, -0.002, 0.006, 0.0025, s);
+        J(F, t + 'b' + S, t + 'a' + S, 0, -0.002, 0.005, 0.002, s);
+        E(F, t + 'Tip' + S, t + 'b' + S, 0, -0.001, 0.004, s);
+      });
+      J(R, 'pelvisSide' + S, 'pelvis', s * 0.012, -0.002, 0, 0.005, s);
+      J(R, 'hip' + S, 'pelvisSide' + S, s * 0.004, -0.008, 0, 0.007, s);
+      J(R, 'knee' + S, 'hip' + S, 0, -0.018, 0.014, 0.006, s);
+      J(R, 'hock' + S, 'knee' + S, 0, -0.016, -0.016, 0.005, s);
+      J(R, 'hindPaw' + S, 'hock' + S, 0, -0.01, 0.008, 0.004, s);
+      RAT_TOE.forEach((x, i) => {
+        const t = 'hindToe' + (i + 1);
+        J(R, t + 'a' + S, 'hindPaw' + S, s * x * 1.2, -0.002, 0.008, 0.0025, s);
+        J(R, t + 'b' + S, t + 'a' + S, 0, -0.002, 0.007, 0.002, s);
+        E(R, t + 'Tip' + S, t + 'b' + S, 0, -0.001, 0.005, s);
+      });
+    }
+  });
+
   // Blocks that make a skeleton read at a glance: a skull (and snout) on the head, plus any extra body blocks.
   window.addCreatureShapes = function (T, c, N, mat) {
     const k = c.scale || 1, out = [];
@@ -345,6 +397,21 @@
       notes: {
         'Head': 'Neck, head, a hinged jaw and a tongue that flicks.',
         'Body': 'Thirty joints. A sideways wave travelling down them is how it slithers and swims.'
+      }
+    },
+    {
+      id: 'rat', name: 'Rat', defs: rat,
+      blurb: 'A rat at 2.5 times life size: about 17 cm at the shoulder and 75 cm from nose to tail tip.',
+      ruler: 0.5, grid: 0.1, gridLabel: '10 cm', scale: 2.5,
+      skull: [0.025, 0.022, 0.03], snout: [0.016, 0.014, 0.028],
+      minor: '(Toe|whisker|ear2|tail([2-9]|10))',
+      groups: ['Head and whiskers', 'Back and pelvis', 'Tail', 'Front leg', 'Hind leg'],
+      notes: {
+        'Head and whiskers': 'Two neck joints, a head and jaw, two joints per ear and three whiskers a side.',
+        'Back and pelvis': 'Pelvis and four back joints, arched at rest.',
+        'Tail': 'Ten joints, almost as long as the body.',
+        'Front leg': 'Shoulder blade, shoulder, elbow, wrist, paw and four two-joint toes.',
+        'Hind leg': 'Pelvis side, hip, knee, hock, paw and four longer two-joint toes.'
       }
     }
   ];
