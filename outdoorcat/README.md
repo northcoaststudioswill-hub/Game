@@ -269,6 +269,12 @@ team score shows at the end of each trip and in the lobby. Animal control strike
   here first), THE BIRD TREE (a fallen nest) and THE ROCK PILE (geodes, fossils, an arrowhead). A grey ? on the town
   map until you walk in; then it is named, on the map and at the top of the screen, for good (+40 XP). All twelve: a
   badge.
+- **After dark.** When night falls on a trip, six of the wild places change, each with a night-only thing to search and
+  rarer finds: fireflies and moonflowers at the MEADOW (moonflower petals, a firefly jar), the RACCOON SWAP MEET at the
+  JUNK LOT round a dropped flashlight (watches, earrings, a compass), the owls home in the BIRD TREE (owl pellets: an owl
+  feather, a bird skull), the frogs singing at the MUDDY POND and the moon on the water (a moonstone), the campers back at
+  the CAMPSITE round a big fire (s'mores, marshmallows), and a rock glowing at the ROCK PILE (a meteorite). The first time
+  you see each: +30 XP and a line in the book; a moon on the town map; all six, the AFTER DARK badge.
 - **The back yards.** Behind a lot of the houses now: a grill, a clothesline, a veggie patch, a woodpile, a kiddie pool,
   a pile of toys, a trampoline (search under it) or a chicken coop (loud), every one searchable; and lawn chairs, flower
   beds, bird baths, gnomes, hammocks and little sheds just to look at.
@@ -489,6 +495,7 @@ src/uipolish.js  screen fades, menu hints, the gate screen's trip list
 src/market.js    the Crow's market (shinies, wanted items, goods) and the difficulty modes
 src/wilds.js     the wild places, the back yards, six kinds of find, the finds book and the Den
 src/craft.js     the Den's workshop: recipes, trip gear, things for good
+src/nightwild.js the wild places after dark
 src/intro.js     the intro film
 src/ui.js        HUD and menus
 src/main.js      boot, loop, test hooks (window.__oc under automation)
@@ -569,6 +576,7 @@ node test/market.js   the Crow's stall: selling, what he wants, clearing junk, c
 node test/wilds.js    the twelve wild places (open ground, found and named, the colony's rest, searching), the back
                       yards, six kinds of find, research and the collars, four stash pages, the Den's six rooms, the map
 node test/craft.js    the Den's workshop: making trip gear and things for good, each piece of gear working on a trip
+node test/nightwild.js the wild places after dark: six night-only spots, the book, a search, the badge, the map
 node test/intro.js    the intro film (every shot, skipping it, the menu item); houses on screen; no camera fly between scenes
 node test/loot.js     new spots, buried things (hidden, sniffed, dug), a treasure home and back if lost, a set reward,
                       a yard sale with sellers watching, the Crow pointing at a treasure
