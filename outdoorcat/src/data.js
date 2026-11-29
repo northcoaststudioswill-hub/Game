@@ -65,12 +65,21 @@ const FOES={
  /* BIG TOM runs Lantern Plaza: fast, leaps from a distance, and the alley cats come when he calls */
  tom:{n:'BIG TOM',hp:300,spd:92,r:12,dmg:16,see:150,reach:26,wind:.45,cd:1.1,lunge:72,leap:150,xp:110,sc:1.75,boss:1,adds:'alleycat',addsLine:'THE ALLEY CATS COME RUNNING',drop:[['tag',1],['ring',.5],['catnip',.6]]}
 };
+/* how each one behaves. Most animals want nothing to do with a cat: they keep their distance and only fight
+   back when they are hit or cornered. 'shy' keeps away. ['terr', warn radius, seconds]: warns you off its patch,
+   and fights if you stay that long. 'pred': the coyote, the one real hunter, after dark. Birds never come for you. */
+const TEMPER={squirrel:'shy',raccoon:'shy',crow:'bird',owl:'bird',hawk:'bird',deer:'deer',skunk:'skunk',coyote:'pred',
+ alleycat:['terr',58,3],goose:['terr',80,1.6],dog:['terr',55,2.6],king:['terr',90,2.2],tom:['terr',110,3]};
+const WARN={alleycat:'HSSSS',tom:'HSSSSSS',goose:'HONK!',dog:'WOOF WOOF',king:'GRRRR',raccoon:'CHRRR'};
 /* what the field notes say about each animal, once you have met it */
-const NOTES={squirrel:'Throws acorns. Loses its nerve after three.',alleycat:'Circles, then lunges. Climbs trees. The plaza is theirs.',
- raccoon:'Hits hard, climbs trees. Climbs out of dumpsters at night.',crow:'Dives from the air. Reaches you up a tree.',
- skunk:'Never chases. Never stand in front of the back end.',goose:'Owns the creek in Grove Park. Chases you off it, then goes back.',
- dog:'Fast and strong. Cannot climb a tree.',king:'Throws trash. Calls the family at half strength.',tom:'Leaps across the lot. Get out of the red line.',deer:'Harmless, until it panics. A bolting deer runs right over you.',
- coyote:'In the parks after dark. Fast, strong, cannot climb. Find a tree.',owl:'Silent. Only at night. Dives harder than a crow.',hawk:'Circles the parks by day. Watch for its shadow.'};
+const NOTES={squirrel:'Keeps a tree between you and it. Sneak close and pounce, or let it be.',
+ alleycat:'Hisses when you are on its patch. Stay, and it fights. Walk on, and it lets you.',
+ raccoon:'Keeps away by day. After dark it works the bins, and it will fight you for one.',crow:'Hops off when you come near. Sneak up, if you must.',
+ skunk:'Minds its business. Get close and it turns around. Do not be there.',goose:'Owns the creek. Honks a warning. Keep coming and it comes at you.',
+ dog:'Loose, not mean. Barks you off its patch. Do not corner it.',king:'Guards his hoard behind the drive-thru. Leave it, or fight him for it.',
+ tom:'Runs Lantern Plaza. Warns you. Leaps across the lot when he is done warning.',deer:'Grazes the parks and bolts at nothing. The danger is the car that hits one.',
+ coyote:'The one real hunter. Parks, after dark. Keeps away from people. Find a tree, or a person.',owl:'Sits still at night. Never comes for you. Sneak up and it is gone.',
+ hawk:'Circles by day, hunting squirrels, not cats. Lands now and then.'};
 /* ---------------- the cat ---------------- */
 const CATBASE={hp:60,spd:88,claw:9,finisher:16,range:21,pack:6,pounceCd:1.15,hissCd:9};
 const RAID={dusk:150,night:270,extractT:3.5,stink:22};
@@ -235,5 +244,6 @@ const DECOR=[
  {id:'bells',n:'TIN CAN BELLS',lock:'c2'},
  {id:'trophy',n:'RACCOON TROPHY',lock:'l3'},
  {id:'weather',n:'SPOON WEATHERVANE',lock:'c3'},
- {id:'throne',n:'CURB THRONE',lock:'m3'}
+ {id:'throne',n:'CURB THRONE',lock:'m3'},
+ {id:'stone',n:'THE STONE',lock:'gone'}
 ];

@@ -46,8 +46,8 @@ const {chromium}=require('playwright');const path=require('path');
  ok(kid.held&&kid.hp>40,'a kid ran up and picked the cat up to pet it (+'+(kid.hp-40)+' hp, held in place)');
  const dog=await ev(()=>{fresh();const C=__oc.C;const p=pedSpawnAt('dogwalker',C.x+50,C.y);p.dog.x=p.x;p.dog.y=p.y;p.free=true;only.add(p);run(60*4);return{hp:C.hp}});
  ok(dog.hp<60,'a dog on a leash lunged at the cat and bit ('+(60-dog.hp)+')');
- const gr=await ev(()=>{fresh();const C=__oc.C;const e=__oc.OCF.foe('alleycat',C.x+120,C.y);e.wt=99;e.rest=true;const p=pedSpawnAt('grump',C.x+30,C.y);p.cool=0;p.free=true;only.add(p);run(60);return{al:e.al}});
- ok(gr.al,'a grump yelled SHOO and woke the alley cat down the street');
+ const gr=await ev(()=>{fresh();const C=__oc.C;const e=__oc.OCF.foe('alleycat',C.x+120,C.y);e.wt=99;e.rest=true;const p=pedSpawnAt('grump',C.x+30,C.y);p.cool=0;p.free=true;only.add(p);const x0=e.x,y0=e.y,d0=Math.hypot(e.x-C.x,e.y-C.y);run(60);return{ran:Math.hypot(e.x-C.x,e.y-C.y)>d0+20}});
+ ok(gr.ran,'a grump yelled SHOO and the alley cat down the street ran off');
  const deer=await ev(()=>{fresh();const C=__oc.C;const e=__oc.OCF.foe('deer',C.x+50,C.y);__oc.step(1/60,10);return{bolt:e.bolt>0,al:e.al}});
  ok(deer.bolt&&!deer.al,'a deer bolted when the cat came close');
  const mail=await ev(()=>{fresh();const C=__oc.C;const n0=RUN.cont.length;const E=LS();const p=pedMk('mail',{e:E.i,s:100});const L=laneAt(p);p.x=L.x;p.y=L.y;p.dropT=.1;RUN.peds.push(p);only.add(p);C.x=p.x+300;C.y=p.y+300;run(60*12);return{n:RUN.cont.length-n0}});
@@ -68,9 +68,9 @@ const {chromium}=require('playwright');const path=require('path');
   RUN.foes=RUN.foes.filter(e=>e.kind==='coyote').slice(0,1);const e=RUN.foes[0],C=__oc.C,t=CITY.trees.find(t=>!mapBlocked(CITY,t.x+14,t.y,6)&&Math.hypot(t.x-CITY.home.x,t.y-CITY.home.y)>400);__oc.OCF.tp(t.x+14,t.y);climbUp(t);
   e.x=t.x+40;e.y=t.y;e.al=true;e.aw=1;C.hp=60;for(let f=0;f<60*5;f++)__oc.step(1/60,1);return{co,ow,hp:C.hp}});
  ok(nt.co>=2&&nt.ow>=1&&nt.hp===60,'after dark: '+nt.co+' coyotes in the parks, '+nt.ow+' owls; a coyote could not reach the cat up a tree');
- /* a hawk dives */
- const hk=await ev(()=>{fresh();const C=__oc.C;C.up=null;const e=__oc.OCF.foe('hawk',C.x+80,C.y,{al:true,aw:1});let f=0;for(;f<60*8&&C.hp>=60;f++)__oc.step(1/60,1);return{hp:C.hp,secs:+(f/60).toFixed(1)}});
- ok(hk.hp<60,'a hawk circled and dived on the cat ('+(60-hk.hp)+' damage after '+hk.secs+'s)');
+ /* a hawk circles, and never comes for a cat */
+ const hk=await ev(()=>{fresh();const C=__oc.C;C.up=null;const e=__oc.OCF.foe('hawk',C.x+80,C.y,{al:true,aw:1});let f=0;for(;f<60*8&&C.hp>=60;f++)__oc.step(1/60,1);return{hp:C.hp,secs:+(f/60).toFixed(1),flew:e.st==='fly'||e.z>5}});
+ ok(hk.hp===60,'a hawk over the cat for 8s: it never came for it');
  /* a whole trip with everything switched on, for errors */
  const soak=await ev(()=>{state='home';TODAY='trash';__oc.OCF.go();const C=__oc.C;let mx=0,acc=0;for(let f=0;f<60*120;f++){__oc.step(1/60,1);C.hp=60;C.down=false;if(state!=='raid'){state='raid';RUN.overT=0}mx=Math.max(mx,RUN.vehs.length+RUN.peds.length);acc+=RUN.accs.length?1:0}
   return{mx,trucks:RUN.vehs.filter(v=>v.kind==='garbage').length}});

@@ -117,8 +117,9 @@ Nothing lives on Select.
 - **More of real life.** Sneaking, the cat slips **under parked cars** (driveways, lots): nothing sees it there.
   The **ice cream truck** plays its tune, pulls over, kids run to it and drop cones: walk over one for +15 health.
   In the morning **sprinklers** tick round in front yards: get caught and you are WET (slower) for 12 seconds.
-  Wildlife: a **hawk** circles each park by day; after dark **coyotes** come into the parks (fast, strong, cannot
-  climb: find a tree) and **owls** dive from the trees. Erin's fourth mission is the hawk; OPIE's fourth is a coyote.
+  Wildlife: a **hawk** circles each park by day, hunting squirrels; after dark **coyotes** come into the parks (the
+  one real hunter: fast, strong, cannot climb, keeps away from people) and **owls** sit in the trees. Erin's fourth
+  mission is to chase the hawk off (sneak up on it when it lands); OPIE's fourth is a coyote.
 - **What kind of day it is** is rolled each time you come home and shown on the gate screen: an ordinary
   day, RAINY DAY (about a third fewer animals out, they see less far, and a dumpster lid does not wake the
   street), BIN DAY (cans and bins hold more), PICNIC IN THE PARK (extra baskets, extra crows), THE DOG GOT
@@ -132,20 +133,30 @@ Nothing lives on Select.
   for a few seconds after). Alley cats and raccoons climb up after you; crows still dive. POUNCE again to jump down.
 - **Finding the way.** Animals chasing you walk a distance map spread from the cat over the walkable ground,
   so they come around houses and fences instead of pushing into them.
-- **The animals.** Squirrels (throw acorns, then bolt), alley cats (circle and lunge; the plaza is theirs),
-  crows (dive-bomb), raccoons (hit hard; after dark they climb out of dumpsters and hunt you), skunks
-  (never chase: get close or hit one and it turns, stamps and sprays. The cloud stings and slows you, and
-  for 22 seconds you STINK: animals notice you from almost twice as far, and bushes stop hiding you),
-  geese (own the creek in Grove Park: they come at you hard, then waddle back to the water), the loose dog
-  (go around), the Dumpster King by the drive-thru (calls two raccoons at half health, throws trash), and BIG TOM, who holds
-  the middle of Lantern Plaza: fast, LEAPS at you from across the lot (a long red strip shows where), and calls
-  two alley cats at half health. A boss's health bar shows along the bottom.
+- **Living with the animals.** Like real animals, almost nothing out there wants a fight with a cat. They notice
+  you (a ? over them), and then: squirrels and raccoons keep their distance; deer graze and bolt away; birds
+  (crows, the hawk, owls) never come for you: walk up and they fly off, sneak up and you might get a swipe in,
+  which chases them off. Territorial ones warn you off their patch first: alley cats hiss, geese honk, the loose
+  dog barks, the Dumpster King growls over his hoard, BIG TOM hisses across Lantern Plaza. Walk on and they let
+  you; stay, and they fight (a ! over them). Skunks mind their business until you get close: then they turn,
+  stamp and spray (the cloud stings and slows you, and for 22 seconds you STINK: animals notice you from almost
+  twice as far, and bushes stop hiding you). Hit anything and it fights back for a while, then runs for it when
+  it is losing; its friends nearby may join in. Chasing one off still counts for the asks. After dark raccoons
+  come out for the bins: they empty them before you can, and fight you for the one they are at. The coyote is
+  the only thing that hunts you, after dark, in the open, away from people. The real dangers are cars, people
+  and animal control. BIG TOM still LEAPS across the lot once you have pushed him to it (a long red strip shows
+  where), and he and the King call for help at half health. A boss's health bar shows along the bottom.
+- **The record.** Be a bad cat and animal control remembers. Caught with 1 or 2 paws of heat: a warning, and Will
+  picks you up from the shelter. Caught with 3 or more: a STRIKE. Strike 2 is the final warning, and Will pays a
+  fine (half of everything in the stash). Strike 3: they keep the cat, for good. Will and Erin bring home a new
+  cat (back to the cat screen, level 1, empty stash and skills); the yard, its decorations, the neighbors and
+  their friendships stay, and the yard gets a stone for the cat that is gone. Three clean trips home in a row
+  (under 2 paws) take a strike off. The record shows on the gate screen and next to the paws.
 - **Field notes.** The stash has a second page: every animal you have met, how many you have beaten, and a
   line about each; plus everything you have brought home and your best haul.
 - **After dark** house windows light up along the streets.
 - **Knocked out** = everything you were carrying stays out there. XP from fights is kept.
-- **Day → dusk (2:30) → night (4:30).** After dark raccoons climb out of the bins and hunt you, more every
-  half minute. Coming home after dark is one of Louie's missions.
+- **Day → dusk (2:30) → night (4:30).** After dark raccoons come out to work the bins, more every minute. Coming home after dark is one of Louie's missions.
 - **Sneak** halves how far they notice you; in a bush while sneaking you are hidden. Clawing something
   that has not seen you is an AMBUSH (x2, x4 with the skill).
 - **Skill tree** (a point per level, some steps also cost something you bring home):
@@ -206,6 +217,8 @@ node test/reach.js    flood-fills both maps: every bin, mission item, exit and s
 node test/animals.js  skunk spray and stink, a goose chase, the near/far loot odds, climbing (dog can't,
                       raccoon can), an alley cat finding its way round a 280-wide building, BIG TOM, rain
 node test/neighbors.js houses, a whole day on the sidewalks, asks of each kind, friends not reporting, feeding, the old collar
+node test/realism.js  animals keep away unless provoked, territorial warnings, birds never attack, the coyote and people,
+                      raccoons at the bins, the three-strike record and a new cat
 node test/heat.js     run over at speed, slow bumps, nine lives, heat only when witnessed, brooms, vans to the last-seen spot, cooling off
 node test/traffic.js  the road network, cars on the street, a hit, a driver braking, a garbage truck emptying
                       bins, a crash and the police coming, animal control, a kid, a dog on a leash, a grump,
@@ -231,7 +244,6 @@ all mission and decoration names; the title "Outdoor Cat".
   Feel of the claw combo, pounce distance, camera height, touch button layout: all waiting on a verdict.
 - **Balance is bot-tuned.** The mediocre bot fills its mouth from the bins around home in about 40 s and
   walks back in; that is the floor. Deeper trips (park, alley, diner, lot) are what the missions push you to.
-  Squirrels were oppressive at first (the bot died to acorns every trip) and are now three throws, then they bolt.
 - Music is a small generated tune (day / dusk / night); it can be switched off in the pause menu.
 - Animals blocked by a wall now slide along it, but there is still no real pathfinding.
 - The map is traced, not surveyed. Streets hidden under labels are rebuilt by joining street ends that line

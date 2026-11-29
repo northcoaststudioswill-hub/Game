@@ -182,7 +182,7 @@ function pedUpdate(p,dt){p.t+=dt;if(p.cool>0)p.cool-=dt;if(p.talkT>0)p.talkT-=dt
  if(sees&&p.cool<=0){
   if(p.type==='kid'){p.state='chase';p.t3=0;pedSay(p,'KITTY!','#ffd94d');return}
   if(p.type==='grump'&&dc<65){p.cool=10;pedSay(p,'SHOO! GET OUT OF HERE!','#ff8a7a');noise(.2,.3,600);
-   const l=dc||1;C.kx=(C.x-p.x)/l*160;C.ky=(C.y-p.y)/l*160;let n=0;for(const e of RUN.foes){if(e.dead||FOES[e.kind].boss||e.kind==='deer')continue;if(Math.hypot(e.x-C.x,e.y-C.y)<170){e.al=true;e.aw=1;n++}}if(n)say('THE YELLING WOKE THE STREET',2,'#ff8a7a')}
+   const l=dc||1;C.kx=(C.x-p.x)/l*160;C.ky=(C.y-p.y)/l*160;let n=0;for(const e of RUN.foes){if(e.dead||FOES[e.kind].boss||e.kind==='deer')continue;if(Math.hypot(e.x-C.x,e.y-C.y)<170){e.flee=2.5;e.aw=1;n++}}if(n)say('THE YELLING SENT EVERYTHING RUNNING',2,'#ffb060')}
   else if(p.type==='walker'&&dc<55){p.cool=14;pedSay(p,Math.random()<.5?'AWW, LOOK AT YOU':'HI KITTY');if(Math.random()<.25){dropItem('wing',p.x,p.y,true);pedSay(p,'OOPS, MY LUNCH')}}}
  /* joggers do not stop for anyone */
  if(p.type==='jogger'&&dc<9&&!C.up&&C.inv<=0&&p.cool<=0){p.cool=3;const l=dc||1;C.kx=(C.x-p.x)/l*120;C.ky=(C.y-p.y)/l*120;C.daze=.35;pedSay(p,'SORRY!')}
@@ -202,8 +202,11 @@ function pedUpdate(p,dt){p.t+=dt;if(p.cool>0)p.cool-=dt;if(p.talkT>0)p.talkT-=dt
  if(p.free){p.yaw+=wrapA(Math.atan2(C.x-p.x,C.y-p.y)-p.yaw)*Math.min(1,dt*2);return}   /* put down off any street: stand about */
  const L=laneAt(p);if(walkTo(p,L.x,L.y,p.spd*1.4,dt)<5){p.s+=p.spd*dt;while(p.s>=NETW.edges[p.e].len){p.s-=NETW.edges[p.e].len;if(!arrive(p)){p.gone=true;return}}}
  p.tx=L.tx;p.ty=L.ty}
-function caught(){if(C.down)return;C.down=true;C.up=null;C.z=0;SV.stats.caught=(SV.stats.caught||0)+1;
- RUN.result={ok:false,caught:true,lost:RUN.pack.length,kept:[],xp:RUN.xp,kills:RUN.kills,t:RUN.t,lvl:SV.lvl-RUN.was.lvl};RUN.overT=1.6;svSave();snd(300,.4,150,'square',.05)}
+/* caught. With a little heat it is a trip to the shelter and Will picks you up. With real heat (3 paws or more) it goes on
+   your record: a strike. The second strike costs Will a fine (half of what is in the stash). The third: they keep you */
+function caught(){if(C.down)return;C.down=true;C.up=null;C.z=0;SV.stats.caught=(SV.stats.caught||0)+1;const lv=heatLv();let strike=0,fine=0,putdown=false;
+ if(lv>=3){SV.strikes=(SV.strikes||0)+1;strike=SV.strikes;SV.clean=0;if(strike===2)for(const k in SV.stash){const n=Math.floor(SV.stash[k]/2);fine+=n;SV.stash[k]-=n}if(strike>=3)putdown=true}
+ RUN.result={ok:false,caught:true,lv,strike,fine,putdown,lost:RUN.pack.length,kept:[],xp:RUN.xp,kills:RUN.kills,t:RUN.t,lvl:SV.lvl-RUN.was.lvl};RUN.overT=1.6;svSave();snd(300,.4,150,'square',.05)}
 
 /* ---------------- the cat, pushed about ---------------- */
 function catPushed(dt){let busy=false;

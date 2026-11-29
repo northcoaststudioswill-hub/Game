@@ -41,6 +41,8 @@ const meow=()=>{snd(720,.22,430,'triangle',.07);snd(1440,.18,900,'sine',.02)};
 
 /* ---------------- save ---------------- */
 const SAVEKEY='outdoorcat-v1';
+function newCat(){const old=SV,name=old.cat&&old.cat.name||'THE CAT',f=freshSave();f.deco=old.deco;f.nb=old.nb;f.stats.trips=old.stats.trips;f.lost=(old.lost||[]).concat([name]);
+ f.deco.owned.stone=1;SV=f;svSave();catOpen(true);say('WILL AND ERIN BROUGHT HOME A NEW CAT. THE YARD REMEMBERS '+name+'.',5,'#c8c8d0')}
 function freshSave(){const m={};for(const w in MISSIONS)m[w]={ix:0,given:false,prog:0};
  return{v:1,cat:null,xp:0,lvl:1,skills:{},stash:{},m,deco:{owned:{},placed:[]},stats:{trips:0,home:0,ko:0,kills:{},best:0}}}
 let SV=freshSave();
@@ -71,7 +73,7 @@ function misCount(kind,key){for(const who in MISSIONS){const m=mis(who),s=SV.m[w
 /* a one-line list of what is open, for the pause and head-out screens */
 function misList(){const out=[];for(const who in MISSIONS){const m=mis(who),s=SV.m[who];if(m&&s.given)out.push({who,n:m.n,p:misProg(who),ok:misReady(who),hint:misHint(m)})}return out.concat(nbMisList())}
 const plural=(s,n)=>n>1&&!/S$|CATNIP$/.test(s)?s+'S':s;
-function misHint(m){if(m.k==='bring')return'Bring home '+m.num+' '+plural(ITEMS[m.it].n,m.num);if(m.k==='find')return'Find '+ITEMS[m.it].n+' and bring it home';if(m.k==='kill')return'Beat '+(m.num>1?m.num+' '+plural(FOES[m.foe].n,m.num):FOES[m.foe].n);if(m.k==='night')return'Come home after dark';return'Go out and come home'}
+function misHint(m){if(m.k==='bring')return'Bring home '+m.num+' '+plural(ITEMS[m.it].n,m.num);if(m.k==='find')return'Find '+ITEMS[m.it].n+' and bring it home';if(m.k==='kill')return'Chase off '+(m.num>1?m.num+' '+plural(FOES[m.foe].n,m.num):FOES[m.foe].n);if(m.k==='night')return'Come home after dark';return'Go out and come home'}
 
 /* ---------------- the cat ---------------- */
 const C={x:160,y:70,ax:0,ay:1,hp:60,mv:false,sneak:false,swing:0,swingD:.26,combo:0,comboT:0,hitAt:-1,dashT:0,dashCd:0,charges:1,inv:0,hurt:0,hissCd:0,hissA:0,cheer:0,down:false};
@@ -170,15 +172,15 @@ function hurtFoe(e,n,src){if(e.dead)return;const F=FOES[e.kind];let crit=false;
  if(!e.al&&src==='claw'){n*=catStats().ambush;crit=true;ftxt(e.x,e.y-4,'AMBUSH!','#ffd94d')}
  if(e.snare>0)n*=has('trapper')?2:1.5;
  if(src==='claw'||src==='pounce')crime(.3,e.x,e.y,'fight',['LOOK AT THAT CAT GO!','WHOA, CAT FIGHT!','STOP THAT!'][(Math.random()*3)|0]);
- n=Math.round(n);e.hp-=n;e.flash=.14;e.al=true;e.aw=1;e.lost=0;ftxt(e.x+R(-4,4),e.y,String(n),crit?'#ffd94d':'#ffffff');
+ n=Math.round(n);e.hp-=n;if(!FLY[e.kind])e.mad=Math.max(e.mad||0,F.boss?14:7);e.flash=.14;e.al=true;e.aw=1;e.lost=0;ftxt(e.x+R(-4,4),e.y,String(n),crit?'#ffd94d':'#ffffff');
  HSTOP=Math.max(HSTOP,crit?.08:src==='claw'&&C.combo===2?.06:.035);if(crit)CAM.punch=.1;
  puff(e.x,e.y,'#ffffff',crit?8:4);noise(.04,.25,crit?900:1600);snd(crit?300:220,.06,110,'square',.05);RUN.shake=Math.max(RUN.shake,crit?5:2);
  /* friends nearby notice */
- for(const o of RUN.foes)if(o!==e&&!o.dead&&o.kind===e.kind&&Math.hypot(o.x-e.x,o.y-e.y)<90){o.al=true;o.aw=1}
- if(e.hp<=0)killFoe(e)}
+ for(const o of RUN.foes)if(o!==e&&!o.dead&&o.kind===e.kind&&Math.hypot(o.x-e.x,o.y-e.y)<90){o.al=true;o.aw=1;if(e.kind==='alleycat'||e.kind==='raccoon'||e.kind==='goose')o.mad=5}
+ if(e.hp<=0||FLY[e.kind])killFoe(e)}
 function killFoe(e){const F=FOES[e.kind];nbKill(e);crime(.4,e.x,e.y,'kill','THAT CAT IS VICIOUS!');HSTOP=Math.max(HSTOP,F.boss?.25:.09);e.dead=true;e.dyT=0;RUN.kills++;SV.stats.kills[e.kind]=(SV.stats.kills[e.kind]||0)+1;RUN.xp+=F.xp;const up=addXP(F.xp);if(up)say('LEVEL '+SV.lvl+'! A SKILL POINT IS WAITING AT HOME',3.5,'#ffd94d');
  misCount('kill',e.kind);for(const d of F.drop)if(Math.random()<d[1])dropItem(d[0],e.x,e.y,true);
- puff(e.x,e.y,'#ffe9a0',10);snd(180,.2,60,'sawtooth',.05);if(F.boss){RUN.shake=12;say('THE DUMPSTER KING IS DOWN',4,'#ffd94d');RUN.rings.push({x:e.x,y:e.y,r:70,t:.6,c:'#ffd94d'})}}
+ puff(e.x,e.y,'#ffe9a0',10);snd(180,.2,60,'sawtooth',.05);if(F.boss){RUN.shake=12;say(F.n+' RUNS FOR IT',4,'#ffd94d');RUN.rings.push({x:e.x,y:e.y,r:70,t:.6,c:'#ffd94d'})}}
 function hurtCat(n,e){const by=RUN.hitBy;RUN.hitBy=null;if(C.inv>0||C.down)return;C.hp-=n;C.hurt=.25;C.inv=.6;RUN.shake=Math.max(RUN.shake,6);RUN.search=null;RUN.extT=0;noise(.09,.4,500,'lowpass');snd(160,.14,70,'sawtooth',.06);ftxt(C.x,C.y,'-'+n,'#ff6a5a');
  if(C.hp<=0){if(has('nine')&&!RUN.nine){RUN.nine=true;C.hp=Math.round(catStats().hp*.3);C.inv=2;say('NINE LIVES',2.5,'#ffd94d');RUN.rings.push({x:C.x,y:C.y,r:50,t:.5,c:'#ffd94d'});for(const f of RUN.foes)if(Math.hypot(f.x-C.x,f.y-C.y)<60)f.stun=1.2}
   else knockedOut(by)}
@@ -186,7 +188,7 @@ function hurtCat(n,e){const by=RUN.hitBy;RUN.hitBy=null;if(C.inv>0||C.down)retur
 function knockedOut(by){C.down=true;C.up=null;C.z=0;C.hp=0;const keep=has('packrat')?RUN.pack.slice(0,2).filter(i=>!ITEMS[i].q):[];for(const it of keep)SV.stash[it]=(SV.stash[it]||0)+1;
  SV.stats.ko++;RUN.result={ok:false,cause:by||null,lost:RUN.pack.length-keep.length,kept:keep,xp:RUN.xp,kills:RUN.kills,t:RUN.t,lvl:SV.lvl-RUN.was.lvl};RUN.overT=1.4;svSave()}
 function extractNow(){const got={};let val=0;const FD=SV.stats.found||(SV.stats.found={});for(const it of RUN.pack){if(ITEMS[it].q){misCount('find',it);nbFound(it)}else{FD[it]=(FD[it]||0)+1;SV.stash[it]=(SV.stash[it]||0)+1;got[it]=(got[it]||0)+1}val+=ITEMS[it].v}
- misCount('extract');if(night()){misCount('night');if(!SV.opie){SV.opie=1;RUN.opieNew=1}}SV.stats.home++;SV.stats.best=Math.max(SV.stats.best,val);const hb=(RUN.heatPeak||0)*12+heatLv()*10;if(hb)SV.stats.wanted=(SV.stats.wanted||0)+1;const up=addXP(val+hb);if(RUN.trapN)SV.stash.rope=(SV.stash.rope||0)+RUN.trapN;
+ misCount('extract');if(night()){misCount('night');if(!SV.opie){SV.opie=1;RUN.opieNew=1}}SV.stats.home++;SV.stats.best=Math.max(SV.stats.best,val);if((RUN.heatPeak||0)<2){SV.clean=(SV.clean||0)+1;if(SV.strikes>0&&SV.clean>=3){SV.strikes--;SV.clean=0;RUN.cleared=1}}else SV.clean=0;const hb=(RUN.heatPeak||0)*12+heatLv()*10;if(hb)SV.stats.wanted=(SV.stats.wanted||0)+1;const up=addXP(val+hb);if(RUN.trapN)SV.stash.rope=(SV.stash.rope||0)+RUN.trapN;
  RUN.result={ok:true,got,val,hb,peak:RUN.heatPeak||0,xp:RUN.xp+val+hb,kills:RUN.kills,t:RUN.t,lvl:SV.lvl-RUN.was.lvl,n:RUN.pack.length,night:night()};C.cheer=1.1;state='win';svSave();
  snd(523,.1,0,'triangle');setTimeout(()=>snd(659,.1,0,'triangle'),100);setTimeout(()=>snd(784,.2,0,'triangle'),200)}
 
@@ -223,46 +225,67 @@ function foeMove(e,dx,dy,sp,dt){let l=Math.hypot(dx,dy);if(l<.01||e.root>0)retur
  if(e.z<12){mapCollide(RUN.M,e,e.r*.7);if(Math.hypot(e.x-ox,e.y-oy)<sp*dt*.4){e.stk=(e.stk||0)+dt;if(e.stk>.2&&!(e.slide>0)){e.stk=0;e.slide=.8;const a=mapBlocked(RUN.M,e.x-dy*16,e.y+dx*16,e.r*.7),b=mapBlocked(RUN.M,e.x+dy*16,e.y-dx*16,e.r*.7);e.sdir=a&&!b?-1:b&&!a?1:(e.sdir?-e.sdir:(Math.random()<.5?-1:1))}}else e.stk=0}}
 function foeWander(e,dt,rad,sp){e.wt-=dt;if(e.wt<=0){e.wt=R(1.5,4.5);const a=Math.random()*6.28,d=R(0,rad);e.wx=e.hx+Math.cos(a)*d;e.wy=e.hy+Math.sin(a)*d;e.rest=Math.random()<.4}
  const dx=e.wx-e.x,dy=e.wy-e.y;if(!e.rest&&Math.hypot(dx,dy)>4)foeMove(e,dx,dy,sp,dt)}
-const FLY={crow:1,owl:1,hawk:1};   /* things that circle and dive */
+const FLY={crow:1,owl:1,hawk:1};   /* things that fly: they sit, circle, and go when you come near */
+/* noticed you, not looking for a fight: shy ones keep their distance; territorial ones warn you off their patch */
+function wary(e,dt,d,dx,dy,noticed,T){const F=FOES[e.kind];
+ if(e.kind==='raccoon'&&night())return forage(e,dt,d,dx,dy,noticed);
+ if(T==='shy'){const fr=C.sneak?(has('soft')?22:30):e.kind==='squirrel'?70:85;
+  if(noticed&&d<fr&&!C.up){foeMove(e,-dx,-dy,F.spd*(e.kind==='raccoon'?.8:1),dt);if(e.kind==='squirrel'&&Math.random()<dt*.5)ftxt(e.x,e.y,'CHK CHK','#c8b090');return true}
+  if(Math.hypot(e.x-e.hx,e.y-e.hy)>140)foeMove(e,e.hx-e.x,e.hy-e.y,F.spd*.4,dt);else foeWander(e,dt,40,F.spd*.3);return true}
+ return warnOff(e,dt,d,dx,dy,noticed,T[1],T[2],Math.hypot(C.x-e.hx,C.y-e.hy)<T[1]*2.4)}
+function warnOff(e,dt,d,dx,dy,noticed,W,P,onPatch){const F=FOES[e.kind];
+ if(noticed&&d<W&&!C.up&&onPatch){e.prov=(e.prov||0)+dt*(C.sneak?.5:1);e.yaw=Math.atan2(dx,dy);e.wn=(e.wn||0)-dt;
+  if(e.wn<=0){e.wn=1.1;ftxt(e.x,e.y,WARN[e.kind]||'GRR','#ffb060');if(e.kind==='goose')honk();else snd(e.kind==='dog'?150:700,.12,e.kind==='dog'?110:500,'sawtooth',.025)}
+  if(e.prov>=P){e.prov=0;e.mad=F.boss?14:6;e.al=true;e.aw=1;return false}
+  if(d>W*.7)foeMove(e,dx,dy,F.spd*.2,dt);return true}
+ e.prov=Math.max(0,(e.prov||0)-dt*.6);
+ if(e.bin)return true;const far=Math.hypot(e.x-e.hx,e.y-e.hy);if(far>(e.kind==='dog'?150:50))foeMove(e,e.hx-e.x,e.hy-e.y,F.spd*.5,dt);else if(e.kind!=='king')foeWander(e,dt,e.kind==='dog'?110:36,F.spd*.3);return true}
+/* after dark the raccoons work the bins. They empty them before you can, and they will fight you for the one they are at */
+function forage(e,dt,d,dx,dy,noticed){const F=FOES[e.kind],M=RUN.M;
+ if(e.bin&&RUN.looted[e.bin.id]){e.bin=null;e.raid=0}
+ if(!e.bin){e.binT=(e.binT||0)-dt;if(e.binT<=0){e.binT=2;let b=null,bd=520;for(const c of M.cont){if(RUN.looted[c.id]||!(c.kind==='can'||c.kind==='bin'||c.kind==='dump'))continue;const dd=Math.hypot(c.x-e.x,c.y-e.y);if(dd<bd){bd=dd;b=c}}e.bin=b;e.raid=0}
+  if(!e.bin){foeWander(e,dt,60,F.spd*.3);return true}}
+ const c=e.bin,db=Math.hypot(c.x-e.x,c.y-e.y);
+ if(db>16)foeMove(e,c.x-e.x,c.y-e.y,F.spd*.6,dt);
+ else{e.raid+=dt;if(e.raid>4){RUN.looted[c.id]=1;if(RUN.search&&RUN.search.c===c)RUN.search=null;if(Math.hypot(c.x-C.x,c.y-C.y)<300)ftxt(c.x,c.y,'A RACCOON GOT IT','#c8c8d0');noise(.2,.25,500,'lowpass');e.bin=null}}
+ if(db<40)return warnOff(e,dt,d,dx,dy,noticed,46,1.6,true);return true}
 function foeUpdate(e,dt){const F=FOES[e.kind],M=RUN.M;e.mv=false;
- if(e.dead){e.dyT+=dt*2.4;return}
+ if(e.dead){e.dyT+=dt*.8;const ax=e.x-C.x,ay=e.y-C.y,al=Math.hypot(ax,ay)||1;e.x+=ax/al*F.spd*1.5*dt;e.y+=ay/al*F.spd*1.5*dt;e.yaw=Math.atan2(ax,ay);e.mv=true;if(FLY[e.kind])e.z=Math.min(60,(e.z||0)+50*dt);else mapCollide(M,e,e.r*.7);return}
  if(e.flash>0)e.flash-=dt;if(e.root>0)e.root-=dt;if(e.snare>0)e.snare-=dt;
  if(e.bleed>0){e.bleed-=dt;e.bt=(e.bt||0)+dt;if(e.bt>.5){e.bt=0;e.hp-=2;ftxt(e.x,e.y,'2','#ff6a5a');if(e.hp<=0){killFoe(e);return}}}
  if(e.kx||e.ky){e.x+=e.kx*dt;e.y+=e.ky*dt;e.kx*=.86;e.ky*=.86;if(Math.abs(e.kx)+Math.abs(e.ky)<4)e.kx=e.ky=0;mapCollide(M,e,e.r*.7)}
  if(e.stun>0){e.stun-=dt;return}
  const dx=C.x-e.x,dy=C.y-e.y,d=Math.hypot(dx,dy)||1;
  /* deer graze, and bolt when you get close or hit one: a third of the time the panic takes them straight over you */
- if(e.kind==='deer'){e.al=false;e.aw=0;if(e.bolt>0){e.bolt-=dt;foeMove(e,e.bx,e.by,F.spd*2.8,dt);if(!e.hitC&&d<e.r+7&&!C.up&&!C.down&&C.inv<=0){e.hitC=1;hurtCat(F.dmg,e);const l=d||1;C.kx=-dx/l*180;C.ky=-dy/l*180;C.daze=.5}return}
-  if(!C.down&&(d<(C.sneak?32:78)||e.flash>0)){e.bolt=R(1.8,2.6);e.hitC=0;const a=Math.random()<.3?Math.atan2(dy,dx):Math.atan2(-dy,-dx)+R(-.7,.7);e.bx=Math.cos(a);e.by=Math.sin(a);(SV.stats.met||(SV.stats.met={})).deer=1;snd(500,.08,800,'triangle',.02);return}
+ if(e.kind==='deer'){e.al=false;e.aw=0;if(e.bolt>0){e.bolt-=dt;foeMove(e,e.bx,e.by,F.spd*2.8,dt);return}
+  if(!C.down&&(d<(C.sneak?32:78)||e.flash>0)){e.bolt=R(1.8,2.6);e.hitC=0;const a=Math.atan2(-dy,-dx)+R(-.7,.7);e.bx=Math.cos(a);e.by=Math.sin(a);(SV.stats.met||(SV.stats.met={})).deer=1;snd(500,.08,800,'triangle',.02);return}
   foeWander(e,dt,60,F.spd*.25);return}
  /* noticing the cat */
  const hidden=C.sneak&&hideSpot(M,C.x,C.y)&&!(C.stink>0);let see=F.see*(C.sneak?(has('soft')?.32:.5):1)*(C.stink>0?1.8:1)*(RUN.today==='rain'?.78:1);if(night()){if(has('shadow'))see*=.45;if(e.kind==='raccoon'||e.kind==='king')see*=1.25}
  if(e.bored>0)e.bored-=dt;
  const can=!(e.bored>0)&&!C.down&&!hidden&&d<see*(C.up&&!e.al?.4:1)&&(d<26||mapLOS(M,e.x,e.y,C.x,C.y));
  if(e.hunt&&!C.down){e.al=true;e.aw=1}
- else if(can){e.aw=Math.min(1,e.aw+dt/(C.sneak?1.1:.45));e.lost=0;if(e.aw>=1&&!e.al){e.al=true;snd(880,.05,1100,'square',.025);(SV.stats.met||(SV.stats.met={}))[e.kind]=1;if(e.kind==='goose')honk()}}
+ else if(can){e.aw=Math.min(1,e.aw+dt/(C.sneak?1.1:.45));e.lost=0;if(e.aw>=1&&!e.al){e.al=true;if(!e.noted){e.noted=1;snd(880,.05,1100,'square',.025);(SV.stats.met||(SV.stats.met={}))[e.kind]=1}}}
  else{if(e.al){e.lost+=dt;if(e.lost>(hidden?1.2:4)||C.down){e.al=false;e.aw=0;e.st='idle'}}else e.aw=Math.max(0,e.aw-dt*.5)}
  if(e.flee>0){e.flee-=dt;foeMove(e,-dx,-dy,F.spd*1.15,dt);return}
  /* snares */
  if(e.z<4&&!(e.root>0))for(const t of RUN.traps){if(t.arm>0||t.used)continue;if(Math.hypot(e.x-t.x,e.y-t.y)<e.r+5){t.used=true;const big=F.boss||e.kind==='dog';e.root=big?1.8:(has('trapper')?6.5:4);e.snare=e.root;e.st='idle';ftxt(e.x,e.y,'SNARED','#ffd94d');snd(200,.12,400,'square',.05);noise(.08,.3,800,'lowpass');break}}
 
- if(e.kind==='squirrel'){
-  if(e.t>0)e.t-=dt;
-  if(e.al&&d<64)foeMove(e,-dx,-dy,F.spd,dt);
-  else if(e.al&&d<125){e.yaw=Math.atan2(dx,dy);if(e.t<=0&&mapLOS(M,e.x,e.y,C.x,C.y)){e.t=2.4;e.thr=.3;e.n++;RUN.projs.push({x:e.x,y:e.y,vx:dx/d*125,vy:dy/d*125,life:1.3,dmg:F.dmg,c:'#a86a30'});snd(900,.04,600,'square',.02);
-    /* three acorns and its nerve goes */
-    if(e.n>=3){e.n=0;e.t=8;e.flee=2.5;e.al=false;e.aw=0}}}
-  else foeWander(e,dt,46,F.spd*.5);
-  if(e.thr>0)e.thr-=dt;return}
+ /* most of them want nothing to do with you: they only fight when hit, cornered, or warned you off and you stayed */
+ const T=TEMPER[e.kind];if(e.mad>0){e.mad-=dt;if(d>Math.max(260,((T&&T[1])||80)*3))e.mad=0}
+ if(T==='pred'&&e.al&&!e.hunt){const ppl=(RUN.peds||[]).some(p=>!p.gone&&Math.hypot(p.x-e.x,p.y-e.y)<150)||(RUN.npcs||[]).some(n=>!n.hidden&&Math.hypot(n.x-e.x,n.y-e.y)<150);if(ppl){e.al=false;e.aw=0;e.flee=2.5;return}}
+ if(T!=='pred'&&T!=='skunk'&&T!=='bird'&&T!=='deer'&&!e.hunt){
+  if(e.mad>0&&!C.down){if(e.hp<e.max*.3&&!F.boss){e.mad=0;e.flee=3.5;ftxt(e.x,e.y,'RUNS FOR IT','#c8c8d0');return}e.al=true;e.aw=1}
+  else{const noticed=e.al;e.al=false;if(wary(e,dt,d,dx,dy,noticed,T))return}}
+ if(e.kind==='squirrel'){foeMove(e,-dx,-dy,F.spd,dt);return}
 
- if(FLY[e.kind]){
-  if(e.st==='idle'){e.z=Math.max(0,e.z-60*dt);if(e.al){e.st='up';e.t=.5}else foeWander(e,dt,30,24)}
-  else if(e.st==='up'){e.z=Math.min(26,e.z+60*dt);e.t-=dt;if(e.t<=0){e.st='circle';e.t=R(1.1,1.8);e.ang=Math.atan2(e.y-C.y,e.x-C.x)}}
-  else if(e.st==='circle'){e.z=26;e.ang+=dt*2.6;const tx=C.x+Math.cos(e.ang)*56,ty=C.y+Math.sin(e.ang)*56;foeMove(e,tx-e.x,ty-e.y,F.spd,dt);e.t-=dt;
-   if(!e.al){e.st='idle';return}if(e.t<=0){e.st='wind';e.t=.45;e.dx=dx/d;e.dy=dy/d;e.yaw=Math.atan2(dx,dy)}}
-  else if(e.st==='wind'){e.t-=dt;if(e.t>.15){e.dx=dx/d;e.dy=dy/d;e.yaw=Math.atan2(dx,dy)}if(e.t<=0){e.st='swoop';e.t=.6;e.hit=false;snd(1200,.2,500,'sawtooth',.03)}}
-  else if(e.st==='swoop'){e.t-=dt;e.z=6+20*Math.abs(e.t/.6*2-1);e.x+=e.dx*230*dt;e.y+=e.dy*230*dt;e.mv=true;if(!e.hit&&d<e.r+7&&(C.up?e.z>8:e.z<14)){e.hit=true;hurtCat(F.dmg,e)}if(e.t<=0){e.st='land';e.t=1.6}}
-  else if(e.st==='land'){e.z=Math.max(0,e.z-70*dt);e.t-=dt;if(e.t<=0)e.st=e.al?'up':'idle';if(e.st==='up')e.t=.5}
+ /* birds never come for you. They sit, they fly, they circle; walk up on one and it is gone. Sneak up and you might get a swipe in */
+ if(FLY[e.kind]){e.t=(e.t||0)-dt;const spook=!C.down&&d<(C.sneak?(has('soft')?15:21):(e.kind==='crow'?45:60))&&e.z<10;
+  if(e.st!=='fly'){e.z=Math.max(0,(e.z||0)-45*dt);if(e.z<1)foeWander(e,dt,14,9);
+   if(spook||e.t<=0){if(spook&&d<200){ftxt(e.x,e.y,'FLAP','#c8c8d0');noise(.15,.12,2400)}e.st='fly';e.t=R(7,14);e.ang=Math.atan2(e.y-e.hy,e.x-e.hx)}}
+  else{e.z=Math.min(e.kind==='crow'?24:38,(e.z||0)+50*dt);e.ang=(e.ang||0)+dt*.8;const r=e.kind==='hawk'?90:55,tx=e.hx+Math.cos(e.ang)*r,ty=e.hy+Math.sin(e.ang)*r;foeMove(e,tx-e.x,ty-e.y,F.spd*.45,dt);
+   /* the hawk is after squirrels: when it comes down near one, the squirrel runs */
+   if(e.t<=0&&d>110){e.st='perch';e.t=R(6,14);if(e.kind==='hawk')for(const o of RUN.foes)if(o.kind==='squirrel'&&!o.dead&&Math.hypot(o.x-e.x,o.y-e.y)<110)o.flee=3}}
   e.x=clamp(e.x,8,M.w-8);e.y=clamp(e.y,8,M.h-8);return}
 
  /* the skunk never chases. Get close, or hit it, and it turns its back, stamps, and sprays */
@@ -272,7 +295,7 @@ function foeUpdate(e,dt){const F=FOES[e.kind],M=RUN.M;e.mv=false;
   if(e.al&&d<70)foeMove(e,-dx,-dy,F.spd*.6,dt);else foeWander(e,dt,30,F.spd*.4);return}
  /* geese hold their field: they come at you hard, then go back to their spot */
  if(e.kind==='goose'){if(e.ret>0){e.ret-=dt;e.al=false;e.aw=0;foeMove(e,e.hx-e.x,e.hy-e.y,F.spd*.8,dt);return}
-  if(e.al&&Math.hypot(e.x-e.hx,e.y-e.hy)>F.leash&&e.st!=='wind'&&e.st!=='lunge'){e.al=false;e.aw=0;e.st='idle';e.lost=0;e.ret=3;snd(520,.12,380,'square',.03)}}
+  if(e.al&&Math.hypot(e.x-e.hx,e.y-e.hy)>F.leash&&e.st!=='wind'&&e.st!=='lunge'){e.al=false;e.aw=0;e.st='idle';e.lost=0;e.ret=3;e.mad=0;snd(520,.12,380,'square',.03)}}
  /* the cat is up a tree: the ones that cannot climb wait at the bottom, then lose interest; climbers go up after a moment */
  if(C.up&&e.al&&!CLIMBERS[e.kind]&&e.st!=='lunge'){e.st='idle';e.treeT=(e.treeT||0)+dt;if(d>e.r+14)foeMove(e,...chase(e,dx,dy,d),F.spd*.8,dt);else{e.yaw=Math.atan2(dx,dy);if(Math.random()<dt*.8)ftxt(e.x,e.y,e.kind==='dog'?'WOOF':'...','#c8c8d0')}
   if(e.treeT>6&&!e.hunt){e.al=false;e.aw=0;e.lost=0;e.treeT=0;e.bored=5;ftxt(e.x,e.y,'BORED','#c8c8d0')}return}
@@ -284,7 +307,7 @@ function foeUpdate(e,dt){const F=FOES[e.kind],M=RUN.M;e.mv=false;
  if(e.t>0)e.t-=dt;
  if(!e.al){if(e.st!=='idle')e.st='idle';const far=Math.hypot(e.x-e.hx,e.y-e.hy);
   if(far>(e.kind==='dog'?150:60))foeMove(e,e.hx-e.x,e.hy-e.y,F.spd*.6,dt);else if(e.kind!=='king')foeWander(e,dt,e.kind==='dog'?120:40,F.spd*(e.kind==='dog'?.45:.3));return}
- if(!e.hunt&&Math.hypot(e.x-e.hx,e.y-e.hy)>(F.leash||(F.boss?170:400))){e.al=false;e.aw=0;return}
+ if(!e.hunt&&Math.hypot(e.x-e.hx,e.y-e.hy)>(F.leash||(F.boss?170:400))){e.al=false;e.aw=0;e.mad=0;return}
  /* the King calls for help once, and throws what is lying around */
  if(F.boss){if(!e.added&&e.hp<e.max*.5){e.added=true;RUN.kingAdds=true;say(F.addsLine,2.5,'#ff8a7a');for(const s of[-1,1])RUN.foes.push(mkFoe(F.adds,e.x+s*24,e.y-10,{al:true,aw:1,hunt:true}))}
   /* BIG TOM leaps at you from across the lot: the red strip on the ground shows where */
@@ -360,12 +383,11 @@ function raidUpdate(dt){const M=RUN.M,s=catStats();RUN.t+=dt;if(RUN.shake>0)RUN.
  RUN.foes=RUN.foes.filter(e=>!(e.dead&&e.dyT>=1));
  /* cars, buses, trucks, bikes, people, accidents */
  trafficUpdate(dt);heatUpdate(dt);nbUpdate(dt);
- /* after dark, raccoons climb out of the bins and come looking */
  /* what comes out after dark: coyotes in the parks, owls in the trees */
  if(night()&&!RUN.nightOut){RUN.nightOut=1;for(const sp of[CITY.spots.parkE,CITY.spots.parkW])for(let k=0;k<(sp===CITY.spots.parkE?2:1);k++){const o={x:sp[0]+R(-60,60),y:sp[1]+R(-60,60)};mapCollide(M,o,8);RUN.foes.push(mkFoe('coyote',o.x,o.y))}
   const tr=M.trees.filter(t=>{const d=Math.hypot(t.x-C.x,t.y-C.y);return d>350&&d<1000});for(let k=0;k<3&&tr.length;k++){const t=tr[(Math.random()*tr.length)|0];RUN.foes.push(mkFoe('owl',t.x,t.y+10))}}
- if(night()){RUN.spawnT-=dt;const hunters=RUN.foes.filter(e=>e.hunt&&!e.dead).length,cap=Math.min(8,2+Math.floor((RUN.t-RAID.night)/35));
-  if(RUN.spawnT<=0&&hunters<cap){RUN.spawnT=12;const pts=M.night.filter(p=>Math.hypot(p[0]-C.x,p[1]-C.y)>200).sort((a,b)=>Math.hypot(a[0]-C.x,a[1]-C.y)-Math.hypot(b[0]-C.x,b[1]-C.y));const p=pts[0]||M.night[0];RUN.foes.push(mkFoe('raccoon',p[0],p[1],{hunt:true,al:true,aw:1}))}}
+ if(night()){RUN.spawnT-=dt;const hunters=RUN.foes.filter(e=>e.night&&!e.dead).length,cap=Math.min(5,2+Math.floor((RUN.t-RAID.night)/60));
+  if(RUN.spawnT<=0&&hunters<cap){RUN.spawnT=12;const pts=M.night.filter(p=>Math.hypot(p[0]-C.x,p[1]-C.y)>200).sort((a,b)=>Math.hypot(a[0]-C.x,a[1]-C.y)-Math.hypot(b[0]-C.x,b[1]-C.y));const p=pts[0]||M.night[0];RUN.foes.push(mkFoe('raccoon',p[0],p[1],{night:1}))}}
  /* thrown things */
  for(const p of RUN.projs){p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt;if(mapBlocked(M,p.x,p.y,1)&&!mapLOS(M,p.x-p.vx*.02,p.y-p.vy*.02,p.x,p.y))p.life=0;if(p.life>0&&Math.hypot(p.x-C.x,p.y-C.y)<(p.big?9:7)){p.life=0;RUN.hitBy=p.by||null;hurtCat(p.dmg)}}
  RUN.projs=RUN.projs.filter(p=>p.life>0);
@@ -411,7 +433,7 @@ function pauseUpdate(){const L=pauseItems(),n=L.length;uiSel=nav(uiSel,n);const 
   else if(id==='cat')catOpen(false);
   else if(pauseFrom==='home'){state='title'}
   else if(!pauseSure){pauseSure=true;snd(300,.08,200)}else{pauseSure=false;state='raid';C.hp=0;knockedOut();RUN.overT=.01}}}
-function endUpdate(dt){RUN.endT=(RUN.endT||0)+dt;if(C.cheer>0)C.cheer-=dt;if(RUN.endT>.6&&(pressed('a')||pressed('start'))){const r=RUN;homeEnter(true);if(r.opieNew){say('SOMETHING MOVED IN UNDER THE PORCH',4,'#d8c8d0');return}if(SV.lvl>1&&ptsLeft()>0)say('SKILL POINT WAITING AT THE SCRATCHING POST',4,'#ffd94d')}}
+function endUpdate(dt){RUN.endT=(RUN.endT||0)+dt;if(C.cheer>0)C.cheer-=dt;if(RUN.endT>.6&&(pressed('a')||pressed('start'))){const r=RUN;if(r.result&&r.result.putdown){newCat();return}homeEnter(true);if(r.opieNew){say('SOMETHING MOVED IN UNDER THE PORCH',4,'#d8c8d0');return}if(SV.lvl>1&&ptsLeft()>0)say('SKILL POINT WAITING AT THE SCRATCHING POST',4,'#ffd94d')}}
 
 function gameUpdate(dt){time+=dt;IN=readIn();if(banT>0)banT-=dt;
  if(state==='title'){if(pressed('a')||pressed('start')){audioWake();musStart();meow();if(SV.cat)homeEnter(false);else catOpen(true)}}

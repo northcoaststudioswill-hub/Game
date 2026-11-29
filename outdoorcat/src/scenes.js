@@ -42,7 +42,7 @@ function skyClear(){const t=RUN?RUN.t:0,D=[[.35,.85,.45],[.86,.82,.72],[.52,.54,
  if(t<RAID.dusk-30)return mixS(D,D,0);if(t<RAID.dusk)return mixS(D,K,(t-(RAID.dusk-30))/30);if(t<RAID.night-30)return mixS(K,K,0);if(t<RAID.night)return mixS(K,N,(t-(RAID.night-30))/30);return mixS(N,N,0)}
 const darkness=()=>RUN?clamp((RUN.t-(RAID.night-40))/40,0,1):0;
 
-function drawFoe(e){const F=FOES[e.kind];if(!seen(e.x,e.y))return;const dy=e.dead?e.dyT:0,sc=F.sc*(e.dead?Math.max(.05,1-dy*.8):1),fl=e.flash>0?.5:0;
+function drawFoe(e){const F=FOES[e.kind];if(!seen(e.x,e.y))return;const dy=e.dead?e.dyT:0,sc=F.sc*(e.dead?Math.max(.05,1-Math.max(0,dy-.7)*3):1),fl=e.flash>0?.5:0;
  const wind=e.st==='wind';let o={id:0,nosit:e.al||e.kind==='dog',scale:sc,add:fl+(wind?.1+.1*Math.sin(time*40):0),c:e.hunt?[1.05,.9,.9]:null,
   atk:e.st==='lunge'?1-e.t/.2:-1,charge:wind?1:-1,hurt:e.flash>0?1-e.flash/.14:-1,y:e.dead?Math.sin(dy*3.14159)*12:0,spin:e.dead?dy*5:0,frozen:e.stun>0&&!e.dead,happy:false};
  if(e.kind==='goose'){shadow(e.x,e.y,6,.3);const mv=e.mv?1:0,wb=Math.sin(time*(e.mv?14:3)+e.id*7),hiss=wind||e.st==='lunge',flap=hiss?Math.sin(time*30)*.9+.6:.05;
