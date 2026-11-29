@@ -3171,9 +3171,10 @@ let last = performance.now();
 function frame(now) {
   requestAnimationFrame(frame);
   let dt = Math.min(.05, (now - last) / 1000); last = now;
+  if (G.paused) { updateCamera(0); present(); return; } // a real pause: the game clock, timers and story beats all wait
   if (G.hitstop > 0) { G.hitstop -= dt; dt *= .08; }
   G.t += dt;
-  if (G.paused || G.panelOpen) { if (G.panelOpen) uiTick(0); updateCamera(dt); present(); return; }
+  if (G.panelOpen) { if (G.panelOpen) uiTick(0); updateCamera(dt); present(); return; }
   if (G.phase === 'play' || G.phase === 'end') {
     uiTick(dt);
     updatePlayer(dt);

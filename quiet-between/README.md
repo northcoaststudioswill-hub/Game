@@ -144,6 +144,28 @@ From Will's Greybox movement engine (`Game` branch `claude/character-skeleton-jo
   - Muzzle flashes, and bolts that spark where they land.
   - Acid splashes, a dust trail on skids, and footprints in Harbor's grit that the rain fills in.
 
+### Menus, onboarding and the UI suite
+- **Settings from the title screen**, the same sheet as the pause menu. The pause menu shows which chapter you're in and your current objective. It also has **Restore default settings**, **Replay tips** and **Reset saved progress** (which needs a second tap).
+- **The pause freezes the game clock**, so timers and story beats wait for you.
+- **First-time tips** appear once each, when they become useful, and the save remembers them. They cover:
+  - pausing
+  - counters (a red ring)
+  - takedowns
+  - heavy blows
+  - throws
+  - vaulting
+  - getting winded
+  - acid
+  - carry weight
+  - the carry limit
+  - the suit filter
+
+  You can turn them off with **Show tips**.
+- **The move list** is grouped into Fighting, Moving, On Harbor and Menus. The control hints on the title screen mention vaulting, rolling and pausing.
+- **The end screen has a Next button:** the next chapter after a story chapter, or back to the tug after a drop.
+- **Phones:** on short landscape screens the health, filter and haul panel goes compact, and the tug checklist narrows to stay clear of the buttons.
+- **`tests/ui-suite.js`** runs 130 checks with Playwright: the title, every setting (applied and persisted across a reload), pausing, tips, tug panels, choices, death and retry, the end screen, and layout checks for HUD overlaps on iPhone portrait and landscape and on Pixel.
+
 ### Combat
 - STRIKE chains jab, cross, knee. Hold STRIKE to charge a heavy blow, release to swing it.
 - SHOVE grabs and throws anyone who isn't heavy (heavies once they're staggered and hurt). Thrown bodies bowl others over and slam walls.

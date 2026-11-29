@@ -170,6 +170,11 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 @keyframes tipin{from{opacity:0;transform:translate(-50%,8px)}to{opacity:1;transform:translate(-50%,0)}}
 .coarse #tip{bottom:auto;top:calc(max(14px,env(safe-area-inset-top)) + 132px);font-size:12px;max-width:min(420px,calc(100vw - 2 * max(170px, 30vw)))}
 #movelist h5{margin:12px 0 2px;font-size:10px;letter-spacing:.18em;color:var(--amber);font-weight:700}
+@media (orientation:landscape) and (max-height:480px){
+  .coarse #hp{padding:5px 8px 6px}.coarse #hp .lbl{font-size:8px;line-height:1.1}.coarse #hp .bar{height:5px;margin-top:2px}
+  .coarse #fuel,.coarse #haul{margin-top:4px}
+  .coarse #tut{max-width:min(400px,42vw)}
+}
 </style>
 </head>
 <body>
