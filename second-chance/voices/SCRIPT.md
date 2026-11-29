@@ -37,6 +37,67 @@ if it happened to a friend. Lines marked "when" are only used in some playthroug
 | `fri.open.06` | DEZ (NARRATING) | In sixteen minutes, somebody is going to shoot me in that alley. |  |
 | `fri.open.07` | DEZ (NARRATING) | I'd like to tell you I saw it coming. I'd like to tell you a lot of things. |  |
 
+## Friday: 11:48, Mr. Tally (`fri.tally`)
+
+*Shot 1: 11:48 PM*
+
+| ID | Who | Line | When |
+|---|---|---|---|
+| `fri.tally.01` | DEZ (NARRATING) | The first thing I saw, dead, was a very good pair of shoes. |  |
+| `fri.tally.02` | DEZ (NARRATING) | They belonged to a little man in a bowler hat with a ledger under his arm, who looked down at me the way a bank looks at a rounding error. |  |
+
+*Shot 2*
+
+| ID | Who | Line | When |
+|---|---|---|---|
+| `fri.tally.03` | DEZ (NARRATING) | In my line of work you meet a lot of men like that. Mostly they want a signature. |  |
+| `fri.tally.04` | DEZ (NARRATING) | This one wanted something else. I could tell, because he was smiling, and men like that never smile at a signature. |  |
+
+## Friday: Deacon Voss (`fri.voss`)
+
+*Shot 1*
+
+| ID | Who | Line | When |
+|---|---|---|---|
+| `fri.voss.01` | DEZ (NARRATING) | Deacon Voss. White coat, clean hands, a voice like a collection plate. |  |
+| `fri.voss.02` | DEZ (NARRATING) | Everything I'd found tonight had pointed down through that glass at him. Up close, he looked like a man who slept fine. |  |
+
+*Shot 2*
+
+| ID | Who | Line | When |
+|---|---|---|---|
+| `fri.voss.03` | DEACON VOSS | Calloway. I put three in you myself. I counted. |  |
+| `fri.voss.04` | DEZ | Count again. |  |
+
+*Shot 3*
+
+| ID | Who | Line | When |
+|---|---|---|---|
+| `fri.voss.05` | DEACON VOSS | Mother Mercy pays me by the soul. For yours, I think she'll pay twice. |  |
+
+*Shot 4*
+
+| ID | Who | Line | When |
+|---|---|---|---|
+| `fri.voss.06` | DEZ | Then come and collect, Deacon. |  |
+| `fri.voss.07` | DEZ (NARRATING) | It was the best line I had. I'd been saving it since about eleven-forty-seven. |  |
+
+## Friday: the end of the night (`fri.end`)
+
+*Shot 1: 1:15 AM · GANTRY WHARF*
+
+| ID | Who | Line | When |
+|---|---|---|---|
+| `fri.end.01` | DEZ (NARRATING) | So that was Friday. I died, I got up, and I put the man who shot me through his own floor. |  |
+| `fri.end.02` | DEZ (NARRATING) | Somewhere a little man was writing all of it down. I had a feeling the interest was going to be murder. |  |
+
+*Shot 2*
+
+| ID | Who | Line | When |
+|---|---|---|---|
+| `fri.end.03` | DEZ (NARRATING) | Dawn was a long way off. I had a name, a debt, and nowhere to be. In this city, that's practically a vacation. |  |
+| `fri.end.04` | DEZ (NARRATING) | Somewhere out there, my sister was paying for a second chance of her own. | `F.tally_josie` |
+
 ## Saturday: the cold open (`sat.open`)
 
 *Shot 1: SATURDAY · 6:12 AM · THE MERIDIAN ROOF*
@@ -119,5 +180,270 @@ if it happened to a friend. Lines marked "when" are only used in some playthroug
 | `tue.open.03` | DEZ (NARRATING) | I had a name in my pocket, a job I never applied for, and a friend behind that bar. |  |
 | `tue.open.04` | DEZ (NARRATING) | Mrs. Holloway calls it collecting. I was trying very hard to think of it as Tuesday. |  |
 
+## Saturday: Nell at the coffee stall (`sat.nell`)
 
-26 lines in 5 scenes.
+*Shot 1: NELL'S STALL · UNDER THE EL*
+
+| ID | Who | Line | When |
+|---|---|---|---|
+| `sat.nell.01` | DEZ (NARRATING) | Nell Szabo has run the night desk at Kestrel for nine years and this coffee stall for longer. She has opinions about both. Mostly about me. |  |
+
+*Shot 2*
+
+| ID | Who | Line | When |
+|---|---|---|---|
+| `sat.nell.02` | NELL - DISPATCH | Dez. | `mood === 'angry'` |
+| `sat.nell.03` | DEZ | Nell. | `mood === 'angry'` |
+| `sat.nell.04` | NELL - DISPATCH | We were going to have a long talk. This isn't it. This is me handing you a parcel. | `mood === 'angry'` |
+| `sat.nell.05` | NELL - DISPATCH | You look like a man who slept on a roof. | `mood === 'kind'` |
+| `sat.nell.06` | DEZ | Sat on one. Sleeping's for the living. | `mood === 'kind'` |
+| `sat.nell.07` | NELL - DISPATCH | You look terrible. Which, given the circumstances, is an improvement. | `!mood \|\| (mood !== 'angry' && mood !== 'kind')` |
+| `sat.nell.08` | DEZ | I've been dead since Friday, Nell. Give me a minute. | `!mood \|\| (mood !== 'angry' && mood !== 'kind')` |
+| `sat.nell.09` | NELL - DISPATCH | Otis held it behind the bar all day. Wouldn't let me open it. Said it was addressed to the courier, not the dispatcher. |  |
+
+*Shot 3*
+
+| ID | Who | Line | When |
+|---|---|---|---|
+| `sat.nell.10` | DEZ (NARRATING) | A brown envelope, sealed, heavier than paper. In capitals: THE ALMONER, LONG NIGHT CHAPEL. BY HAND, AFTER THE HYMN. |  |
+
+*Shot 4*
+
+| ID | Who | Line | When |
+|---|---|---|---|
+| `sat.nell.11` | DEZ | I don't open them. That's the whole job. |  |
+
+*Shot 5*
+
+| ID | Who | Line | When |
+|---|---|---|---|
+| `sat.nell.12` | NELL - DISPATCH | Then do the job. I'll be right here. I've got coffee, a radio and a very bad feeling. |  |
+| `sat.nell.13` | NELL - DISPATCH | And take this. It's a dispatch book. Write things down, Dez. You never write anything down. |  |
+
+*Shot 6*
+
+| ID | Who | Line | When |
+|---|---|---|---|
+| `sat.nell.14` | DEZ | I write things down. |  |
+| `sat.nell.15` | NELL - DISPATCH | Your shoe size, on a napkin, once. It doesn't count. |  |
+
+## Sunday: Hask at the Owl Diner (`sun.hask`)
+
+*Shot 1: THE OWL DINER · COUNTER, THIRD STOOL*
+
+| ID | Who | Line | When |
+|---|---|---|---|
+| `sun.hask.01` | DEZ (NARRATING) | Walt Hask had been on the same stool since six, working on the same slice of pie with the patience of a man who'd outlived most of his options. |  |
+
+*Shot 2*
+
+| ID | Who | Line | When |
+|---|---|---|---|
+| `sun.hask.02` | WALT HASK | If Nell sent you, tell her I'm good for it. |  |
+
+*Shot 3*
+
+| ID | Who | Line | When |
+|---|---|---|---|
+| `sun.hask.03` | DEZ | She sent me about the lock. Lock 4 lets a barge called the Shepherd out at eleven tonight. |  |
+
+*Shot 4*
+
+| ID | Who | Line | When |
+|---|---|---|---|
+| `sun.hask.04` | WALT HASK | Lock 4 lets out whatever pays. That's what a lock's for. |  |
+
+*Shot 5*
+
+| ID | Who | Line | When |
+|---|---|---|---|
+| `sun.hask.05` | DEZ | Good pie? |  |
+
+*Shot 6*
+
+| ID | Who | Line | When |
+|---|---|---|---|
+| `sun.hask.06` | WALT HASK | Terrible. I'm making it last. |  |
+
+## Tuesday: Otis behind the bar (`tue.otis`)
+
+*Shot 1: THE LETHE · 11:40 PM*
+
+| ID | Who | Line | When |
+|---|---|---|---|
+| `tue.otis.01` | DEZ (NARRATING) | The Lethe on a Tuesday: rain on the windows, three regulars, a man at the end of the bar you could see the bottles through, and Otis. |  |
+
+*Shot 2*
+
+| ID | Who | Line | When |
+|---|---|---|---|
+| `tue.otis.02` | OTIS GREER | Dez. You came in the front this time. I appreciate that. |  |
+
+*Shot 3*
+
+| ID | Who | Line | When |
+|---|---|---|---|
+| `tue.otis.03` | DEZ | Otis. I'm not here for a drink. |  |
+
+*Shot 4*
+
+| ID | Who | Line | When |
+|---|---|---|---|
+| `tue.otis.04` | OTIS GREER | Nobody ever is. Then they have one. |  |
+
+*Shot 5*
+
+| ID | Who | Line | When |
+|---|---|---|---|
+| `tue.otis.05` | DEZ | Mrs. Holloway sent me. |  |
+
+*Shot 6*
+
+| ID | Who | Line | When |
+|---|---|---|---|
+| `tue.otis.06` | OTIS GREER | ...I know. I knew on Friday, when you came in out of my alley with a hole in you and no breath on the air. I thought: she'll send that one. She likes them stubborn. |  |
+
+*Shot 7*
+
+| ID | Who | Line | When |
+|---|---|---|---|
+| `tue.otis.07` | DEZ | What do you owe her, Otis? |  |
+
+*Shot 8*
+
+| ID | Who | Line | When |
+|---|---|---|---|
+| `tue.otis.08` | OTIS GREER | Ask around. It's a bar. Somebody always talks. |  |
+| `tue.otis.09` | DEZ (NARRATING) | Thirty years I'd known him. It was the first time he'd ever sent me somewhere else for an answer. |  |
+
+## Sunday: Mother Mercy (`sun.mercy`)
+
+*Shot 1*
+
+| ID | Who | Line | When |
+|---|---|---|---|
+| `sun.mercy.01` | DEZ (NARRATING) | The chapel door opened by itself. Mother Mercy came down the steps the way the mist did, without hurrying, as if the street had been laid for her to come down it. |  |
+| `sun.mercy.02` | DEZ (NARRATING) | I'd heard a lot about her in three days. None of it had prepared me for how kind she looked. That was the worst part. |  |
+
+*Shot 2*
+
+| ID | Who | Line | When |
+|---|---|---|---|
+| `sun.mercy.03` | MOTHER MERCY | Courier. You have something of mine. |  |
+
+*Shot 3*
+
+| ID | Who | Line | When |
+|---|---|---|---|
+| `sun.mercy.04` | DEZ | Your deacon said that. Right before he came apart. |  |
+
+*Shot 4*
+
+| ID | Who | Line | When |
+|---|---|---|---|
+| `sun.mercy.05` | MOTHER MERCY | Deacon Voss was a hook on a string. I am the hand that holds the string. |  |
+| `sun.mercy.06` | MOTHER MERCY | Every name in that book came to my door hungry and went away fed. They signed because they were tired of being afraid. I took the fear and kept it for them. That is what a shepherd does. |  |
+
+*Shot 5*
+
+| ID | Who | Line | When |
+|---|---|---|---|
+| `sun.mercy.07` | DEZ | Your shepherd's a barge. With crates in it. |  |
+
+*Shot 6*
+
+| ID | Who | Line | When |
+|---|---|---|---|
+| `sun.mercy.08` | MOTHER MERCY | A flock is an asset, child. Mr. Tally's employer knows it. So do the people who pay better. |  |
+
+*Shot 7*
+
+| ID | Who | Line | When |
+|---|---|---|---|
+| `sun.mercy.09` | DEZ | Then I'm foreclosing. |  |
+| `sun.mercy.10` | DEZ (NARRATING) | I'd never foreclosed on anybody in my life. I'd seen it done. You mostly have to sound sure. |  |
+
+## Saturday: the end of the night (`sat.end`)
+
+*Shot 1: SATURDAY · 2:40 AM*
+
+| ID | Who | Line | When |
+|---|---|---|---|
+| `sat.end.01` | DEZ (NARRATING) | Saturday ended the way they all do on Canal Street: Nell pouring coffee nobody asked for, and me pretending to drink it. |  |
+| `sat.end.02` | DEZ (NARRATING) | Sixty crates in a crypt. Sixty-one names on a list. The sixty-first was Josie's, written in by hand. |  |
+
+*Shot 2*
+
+| ID | Who | Line | When |
+|---|---|---|---|
+| `sat.end.03` | DEZ (NARRATING) | Mother Mercy was counting on Sunday. So was I. The difference was, she'd done this before. |  |
+
+## Sunday: the end of the night (`sun.end`)
+
+*Shot 1: SUNDAY · 11:58 PM · LOCK 4*
+
+| ID | Who | Line | When |
+|---|---|---|---|
+| `sun.end.01` | DEZ (NARRATING) | The book burned green, and sixty-one people belonged to nobody. Tally wrote me down as in arrears. | `F.burned` |
+| `sun.end.02` | DEZ (NARRATING) | I'd been in arrears before. It's a neighbourhood like any other. The rent's just higher. | `F.burned` |
+| `sun.end.03` | DEZ (NARRATING) | The book went under Tally's arm, and my account stayed in good standing. The sixty-one went home anyway, for now. | `!F.burned` |
+| `sun.end.04` | DEZ (NARRATING) | "For now" was doing a lot of work in that sentence. I tried not to think about how much. | `!F.burned` |
+
+*Shot 2*
+
+| ID | Who | Line | When |
+|---|---|---|---|
+| `sun.end.05` | DEZ (NARRATING) | Josie says Mr. Tally works for somebody who collects. Not just books. |  |
+| `sun.end.06` | DEZ (NARRATING) | I had a feeling Monday was going to introduce us. |  |
+
+## Monday: the end of the night (`mon.end`)
+
+*Shot 1: MONDAY · 1:30 AM · THE HOUSE ON THE RISE*
+
+| ID | Who | Line | When |
+|---|---|---|---|
+| `mon.end.01` | DEZ (NARRATING) | I took her terms. One name a night, collected. It's honest work, as long as you don't look at it too closely. | `F.deal === 'took'` |
+| `mon.end.02` | DEZ (NARRATING) | I told her no. I don't think the people who hold the pen hear that word much. She wrote it down anyway. | `F.deal !== 'took'` |
+
+*Shot 2*
+
+| ID | Who | Line | When |
+|---|---|---|---|
+| `mon.end.03` | DEZ (NARRATING) | The first name in her book was Otis Greer. I'd known him thirty years. |  |
+| `mon.end.04` | DEZ (NARRATING) | In thirty years he never once let me pay for a drink. I was starting to understand why. |  |
+
+## Tuesday: the end of the night (`tue.end`)
+
+*Shot 1: TUESDAY · CLOSING TIME*
+
+| ID | Who | Line | When |
+|---|---|---|---|
+| `tue.end.01` | DEZ (NARRATING) | Otis went out into the rain without his coat. The Lethe's sign was off for the first time in thirty years. | `F.otis === 'taken'` |
+| `tue.end.02` | DEZ (NARRATING) | I stood under it a long time. Nobody came in off the river. Nobody poured them one. | `F.otis === 'taken'` |
+| `tue.end.03` | DEZ (NARRATING) | Otis was still behind his bar. Thirty-one years of drinks on the house were on my account now. | `F.otis !== 'taken'` |
+| `tue.end.04` | DEZ (NARRATING) | Dead men drink free, he says. It turns out somebody always pays. This time it was me. | `F.otis !== 'taken'` |
+
+*Shot 2*
+
+| ID | Who | Line | When |
+|---|---|---|---|
+| `tue.end.05` | DEZ (NARRATING) | Mrs. Holloway would have another name for me tomorrow night. |  |
+| `tue.end.06` | DEZ (NARRATING) | I already didn't want to know whose. |  |
+
+## Monday: Mrs. Holloway (`mon.holloway`)
+
+*Shot 1*
+
+| ID | Who | Line | When |
+|---|---|---|---|
+| `mon.holloway.01` | DEZ (NARRATING) | At the top of the stairs: a study with walls made of ledgers, a window full of the city, and a desk the size of a small country. |  |
+
+*Shot 2*
+
+| ID | Who | Line | When |
+|---|---|---|---|
+| `mon.holloway.02` | DEZ (NARRATING) | She was older than the house, and the house was older than the hill. She had the kind of face you see on old money, if the money had been lent. |  |
+| `mon.holloway.03` | DEZ (NARRATING) | I've met men who frightened me. This was the first time I'd met a ledger that could look back. |  |
+
+
+103 lines in 17 scenes.

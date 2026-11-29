@@ -63,6 +63,141 @@
   "note": ""
  },
  {
+  "scene": "fri.tally",
+  "id": "fri.tally.01",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "The first thing I saw, dead, was a very good pair of shoes.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "fri.tally",
+  "id": "fri.tally.02",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "They belonged to a little man in a bowler hat with a ledger under his arm, who looked down at me the way a bank looks at a rounding error.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "fri.tally",
+  "id": "fri.tally.03",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "In my line of work you meet a lot of men like that. Mostly they want a signature.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "fri.tally",
+  "id": "fri.tally.04",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "This one wanted something else. I could tell, because he was smiling, and men like that never smile at a signature.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "fri.voss",
+  "id": "fri.voss.01",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "Deacon Voss. White coat, clean hands, a voice like a collection plate.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "fri.voss",
+  "id": "fri.voss.02",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "Everything I'd found tonight had pointed down through that glass at him. Up close, he looked like a man who slept fine.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "fri.voss",
+  "id": "fri.voss.03",
+  "who": "voss",
+  "name": "DEACON VOSS",
+  "text": "Calloway. I put three in you myself. I counted.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "fri.voss",
+  "id": "fri.voss.04",
+  "who": "hero",
+  "name": "DEZ",
+  "text": "Count again.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "fri.voss",
+  "id": "fri.voss.05",
+  "who": "voss",
+  "name": "DEACON VOSS",
+  "text": "Mother Mercy pays me by the soul. For yours, I think she'll pay twice.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "fri.voss",
+  "id": "fri.voss.06",
+  "who": "hero",
+  "name": "DEZ",
+  "text": "Then come and collect, Deacon.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "fri.voss",
+  "id": "fri.voss.07",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "It was the best line I had. I'd been saving it since about eleven-forty-seven.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "fri.end",
+  "id": "fri.end.01",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "So that was Friday. I died, I got up, and I put the man who shot me through his own floor.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "fri.end",
+  "id": "fri.end.02",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "Somewhere a little man was writing all of it down. I had a feeling the interest was going to be murder.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "fri.end",
+  "id": "fri.end.03",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "Dawn was a long way off. I had a name, a debt, and nowhere to be. In this city, that's practically a vacation.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "fri.end",
+  "id": "fri.end.04",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "Somewhere out there, my sister was paying for a second chance of her own.",
+  "when": "F.tally_josie",
+  "note": ""
+ },
+ {
   "scene": "sat.open",
   "id": "sat.open.01",
   "who": "vo",
@@ -230,6 +365,564 @@
   "who": "vo",
   "name": "DEZ (NARRATING)",
   "text": "Mrs. Holloway calls it collecting. I was trying very hard to think of it as Tuesday.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "sat.nell",
+  "id": "sat.nell.01",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "Nell Szabo has run the night desk at Kestrel for nine years and this coffee stall for longer. She has opinions about both. Mostly about me.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "sat.nell",
+  "id": "sat.nell.02",
+  "who": "nell",
+  "name": "NELL - DISPATCH",
+  "text": "Dez.",
+  "when": "mood === 'angry'",
+  "note": ""
+ },
+ {
+  "scene": "sat.nell",
+  "id": "sat.nell.03",
+  "who": "hero",
+  "name": "DEZ",
+  "text": "Nell.",
+  "when": "mood === 'angry'",
+  "note": ""
+ },
+ {
+  "scene": "sat.nell",
+  "id": "sat.nell.04",
+  "who": "nell",
+  "name": "NELL - DISPATCH",
+  "text": "We were going to have a long talk. This isn't it. This is me handing you a parcel.",
+  "when": "mood === 'angry'",
+  "note": ""
+ },
+ {
+  "scene": "sat.nell",
+  "id": "sat.nell.05",
+  "who": "nell",
+  "name": "NELL - DISPATCH",
+  "text": "You look like a man who slept on a roof.",
+  "when": "mood === 'kind'",
+  "note": ""
+ },
+ {
+  "scene": "sat.nell",
+  "id": "sat.nell.06",
+  "who": "hero",
+  "name": "DEZ",
+  "text": "Sat on one. Sleeping's for the living.",
+  "when": "mood === 'kind'",
+  "note": ""
+ },
+ {
+  "scene": "sat.nell",
+  "id": "sat.nell.07",
+  "who": "nell",
+  "name": "NELL - DISPATCH",
+  "text": "You look terrible. Which, given the circumstances, is an improvement.",
+  "when": "!mood || (mood !== 'angry' && mood !== 'kind')",
+  "note": ""
+ },
+ {
+  "scene": "sat.nell",
+  "id": "sat.nell.08",
+  "who": "hero",
+  "name": "DEZ",
+  "text": "I've been dead since Friday, Nell. Give me a minute.",
+  "when": "!mood || (mood !== 'angry' && mood !== 'kind')",
+  "note": ""
+ },
+ {
+  "scene": "sat.nell",
+  "id": "sat.nell.09",
+  "who": "nell",
+  "name": "NELL - DISPATCH",
+  "text": "Otis held it behind the bar all day. Wouldn't let me open it. Said it was addressed to the courier, not the dispatcher.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "sat.nell",
+  "id": "sat.nell.10",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "A brown envelope, sealed, heavier than paper. In capitals: THE ALMONER, LONG NIGHT CHAPEL. BY HAND, AFTER THE HYMN.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "sat.nell",
+  "id": "sat.nell.11",
+  "who": "hero",
+  "name": "DEZ",
+  "text": "I don't open them. That's the whole job.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "sat.nell",
+  "id": "sat.nell.12",
+  "who": "nell",
+  "name": "NELL - DISPATCH",
+  "text": "Then do the job. I'll be right here. I've got coffee, a radio and a very bad feeling.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "sat.nell",
+  "id": "sat.nell.13",
+  "who": "nell",
+  "name": "NELL - DISPATCH",
+  "text": "And take this. It's a dispatch book. Write things down, Dez. You never write anything down.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "sat.nell",
+  "id": "sat.nell.14",
+  "who": "hero",
+  "name": "DEZ",
+  "text": "I write things down.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "sat.nell",
+  "id": "sat.nell.15",
+  "who": "nell",
+  "name": "NELL - DISPATCH",
+  "text": "Your shoe size, on a napkin, once. It doesn't count.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "sun.hask",
+  "id": "sun.hask.01",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "Walt Hask had been on the same stool since six, working on the same slice of pie with the patience of a man who'd outlived most of his options.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "sun.hask",
+  "id": "sun.hask.02",
+  "who": "hask",
+  "name": "WALT HASK",
+  "text": "If Nell sent you, tell her I'm good for it.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "sun.hask",
+  "id": "sun.hask.03",
+  "who": "hero",
+  "name": "DEZ",
+  "text": "She sent me about the lock. Lock 4 lets a barge called the Shepherd out at eleven tonight.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "sun.hask",
+  "id": "sun.hask.04",
+  "who": "hask",
+  "name": "WALT HASK",
+  "text": "Lock 4 lets out whatever pays. That's what a lock's for.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "sun.hask",
+  "id": "sun.hask.05",
+  "who": "hero",
+  "name": "DEZ",
+  "text": "Good pie?",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "sun.hask",
+  "id": "sun.hask.06",
+  "who": "hask",
+  "name": "WALT HASK",
+  "text": "Terrible. I'm making it last.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "tue.otis",
+  "id": "tue.otis.01",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "The Lethe on a Tuesday: rain on the windows, three regulars, a man at the end of the bar you could see the bottles through, and Otis.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "tue.otis",
+  "id": "tue.otis.02",
+  "who": "otis",
+  "name": "OTIS GREER",
+  "text": "Dez. You came in the front this time. I appreciate that.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "tue.otis",
+  "id": "tue.otis.03",
+  "who": "hero",
+  "name": "DEZ",
+  "text": "Otis. I'm not here for a drink.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "tue.otis",
+  "id": "tue.otis.04",
+  "who": "otis",
+  "name": "OTIS GREER",
+  "text": "Nobody ever is. Then they have one.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "tue.otis",
+  "id": "tue.otis.05",
+  "who": "hero",
+  "name": "DEZ",
+  "text": "Mrs. Holloway sent me.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "tue.otis",
+  "id": "tue.otis.06",
+  "who": "otis",
+  "name": "OTIS GREER",
+  "text": "...I know. I knew on Friday, when you came in out of my alley with a hole in you and no breath on the air. I thought: she'll send that one. She likes them stubborn.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "tue.otis",
+  "id": "tue.otis.07",
+  "who": "hero",
+  "name": "DEZ",
+  "text": "What do you owe her, Otis?",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "tue.otis",
+  "id": "tue.otis.08",
+  "who": "otis",
+  "name": "OTIS GREER",
+  "text": "Ask around. It's a bar. Somebody always talks.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "tue.otis",
+  "id": "tue.otis.09",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "Thirty years I'd known him. It was the first time he'd ever sent me somewhere else for an answer.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "sun.mercy",
+  "id": "sun.mercy.01",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "The chapel door opened by itself. Mother Mercy came down the steps the way the mist did, without hurrying, as if the street had been laid for her to come down it.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "sun.mercy",
+  "id": "sun.mercy.02",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "I'd heard a lot about her in three days. None of it had prepared me for how kind she looked. That was the worst part.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "sun.mercy",
+  "id": "sun.mercy.03",
+  "who": "mercy",
+  "name": "MOTHER MERCY",
+  "text": "Courier. You have something of mine.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "sun.mercy",
+  "id": "sun.mercy.04",
+  "who": "hero",
+  "name": "DEZ",
+  "text": "Your deacon said that. Right before he came apart.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "sun.mercy",
+  "id": "sun.mercy.05",
+  "who": "mercy",
+  "name": "MOTHER MERCY",
+  "text": "Deacon Voss was a hook on a string. I am the hand that holds the string.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "sun.mercy",
+  "id": "sun.mercy.06",
+  "who": "mercy",
+  "name": "MOTHER MERCY",
+  "text": "Every name in that book came to my door hungry and went away fed. They signed because they were tired of being afraid. I took the fear and kept it for them. That is what a shepherd does.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "sun.mercy",
+  "id": "sun.mercy.07",
+  "who": "hero",
+  "name": "DEZ",
+  "text": "Your shepherd's a barge. With crates in it.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "sun.mercy",
+  "id": "sun.mercy.08",
+  "who": "mercy",
+  "name": "MOTHER MERCY",
+  "text": "A flock is an asset, child. Mr. Tally's employer knows it. So do the people who pay better.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "sun.mercy",
+  "id": "sun.mercy.09",
+  "who": "hero",
+  "name": "DEZ",
+  "text": "Then I'm foreclosing.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "sun.mercy",
+  "id": "sun.mercy.10",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "I'd never foreclosed on anybody in my life. I'd seen it done. You mostly have to sound sure.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "sat.end",
+  "id": "sat.end.01",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "Saturday ended the way they all do on Canal Street: Nell pouring coffee nobody asked for, and me pretending to drink it.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "sat.end",
+  "id": "sat.end.02",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "Sixty crates in a crypt. Sixty-one names on a list. The sixty-first was Josie's, written in by hand.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "sat.end",
+  "id": "sat.end.03",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "Mother Mercy was counting on Sunday. So was I. The difference was, she'd done this before.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "sun.end",
+  "id": "sun.end.01",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "The book burned green, and sixty-one people belonged to nobody. Tally wrote me down as in arrears.",
+  "when": "F.burned",
+  "note": ""
+ },
+ {
+  "scene": "sun.end",
+  "id": "sun.end.02",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "I'd been in arrears before. It's a neighbourhood like any other. The rent's just higher.",
+  "when": "F.burned",
+  "note": ""
+ },
+ {
+  "scene": "sun.end",
+  "id": "sun.end.03",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "The book went under Tally's arm, and my account stayed in good standing. The sixty-one went home anyway, for now.",
+  "when": "!F.burned",
+  "note": ""
+ },
+ {
+  "scene": "sun.end",
+  "id": "sun.end.04",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "\"For now\" was doing a lot of work in that sentence. I tried not to think about how much.",
+  "when": "!F.burned",
+  "note": ""
+ },
+ {
+  "scene": "sun.end",
+  "id": "sun.end.05",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "Josie says Mr. Tally works for somebody who collects. Not just books.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "sun.end",
+  "id": "sun.end.06",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "I had a feeling Monday was going to introduce us.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "mon.end",
+  "id": "mon.end.01",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "I took her terms. One name a night, collected. It's honest work, as long as you don't look at it too closely.",
+  "when": "F.deal === 'took'",
+  "note": ""
+ },
+ {
+  "scene": "mon.end",
+  "id": "mon.end.02",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "I told her no. I don't think the people who hold the pen hear that word much. She wrote it down anyway.",
+  "when": "F.deal !== 'took'",
+  "note": ""
+ },
+ {
+  "scene": "mon.end",
+  "id": "mon.end.03",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "The first name in her book was Otis Greer. I'd known him thirty years.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "mon.end",
+  "id": "mon.end.04",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "In thirty years he never once let me pay for a drink. I was starting to understand why.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "tue.end",
+  "id": "tue.end.01",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "Otis went out into the rain without his coat. The Lethe's sign was off for the first time in thirty years.",
+  "when": "F.otis === 'taken'",
+  "note": ""
+ },
+ {
+  "scene": "tue.end",
+  "id": "tue.end.02",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "I stood under it a long time. Nobody came in off the river. Nobody poured them one.",
+  "when": "F.otis === 'taken'",
+  "note": ""
+ },
+ {
+  "scene": "tue.end",
+  "id": "tue.end.03",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "Otis was still behind his bar. Thirty-one years of drinks on the house were on my account now.",
+  "when": "F.otis !== 'taken'",
+  "note": ""
+ },
+ {
+  "scene": "tue.end",
+  "id": "tue.end.04",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "Dead men drink free, he says. It turns out somebody always pays. This time it was me.",
+  "when": "F.otis !== 'taken'",
+  "note": ""
+ },
+ {
+  "scene": "tue.end",
+  "id": "tue.end.05",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "Mrs. Holloway would have another name for me tomorrow night.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "tue.end",
+  "id": "tue.end.06",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "I already didn't want to know whose.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "mon.holloway",
+  "id": "mon.holloway.01",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "At the top of the stairs: a study with walls made of ledgers, a window full of the city, and a desk the size of a small country.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "mon.holloway",
+  "id": "mon.holloway.02",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "She was older than the house, and the house was older than the hill. She had the kind of face you see on old money, if the money had been lent.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "mon.holloway",
+  "id": "mon.holloway.03",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "I've met men who frightened me. This was the first time I'd met a ledger that could look back.",
   "when": "",
   "note": ""
  }

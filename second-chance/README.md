@@ -134,7 +134,8 @@ a card for an address on a hill the city doesn't have; at midnight a stair goes 
 to the Rise, and at the top, in a house full of ledgers, Mrs. Holloway, who holds the pen, offers Dez terms: collect
 for her, one name a night. The first name is somebody he knows.
 
-**Cinematics (v0.36):** each night opens on a letterboxed scene, Dez narrating over the shots. Every line has an ID for
+**Cinematics (v0.36 to v0.39):** each night opens and closes on a letterboxed scene with Dez narrating over the shots;
+the big players get an entrance the first time Dez meets them; and Nell, Hask and Otis get proper two-handers. Every line has an ID for
 a recorded voice: see [voices/README.md](voices/README.md) and [voices/SCRIPT.md](voices/SCRIPT.md).
 
 **Tuesday (v0.29):** on the house. The first name is Otis Greer, and what he owes is thirty years of free drinks to
@@ -340,6 +341,16 @@ you can stand (`tests/sweep.js`) and no longer looks straight down on you with a
 | ![Friday](playtest/116-cold-open-friday.jpg) | ![Dez](playtest/117-cold-open-dez.jpg) |
 | **Saturday, on the Meridian roof** | **Tuesday: the Lethe's sign** |
 | ![Saturday](playtest/118-cold-open-saturday.jpg) | ![Tuesday](playtest/119-cold-open-tuesday.jpg) |
+| **Mr. Tally, at 11:48** | **Deacon Voss** |
+| ![Tally](playtest/120-meet-tally.jpg) | ![Voss](playtest/121-meet-voss.jpg) |
+| **Mother Mercy** | **Mrs. Holloway** |
+| ![Mercy](playtest/122-meet-mercy.jpg) | ![Holloway](playtest/123-meet-holloway.jpg) |
+| **The end of Tuesday, Otis gone** | **The end of Saturday** |
+| ![Tuesday](playtest/124-end-tuesday.jpg) | ![Saturday](playtest/125-end-saturday.jpg) |
+
+| Nell, at the coffee stall | Hask, at the Owl Diner | Otis, behind the bar |
+|---|---|---|
+| ![Nell](playtest/126-banter-nell.jpg) | ![Hask](playtest/127-banter-hask.jpg) | ![Otis](playtest/128-banter-otis.jpg) |
 
 ### A different night, a noir picture (v0.10)
 
@@ -564,7 +575,21 @@ Every pushed version also goes to the game's own Claude link and to the North Co
 [RELEASE.md](RELEASE.md); `tools/arcade.py` stages the arcade update from the arcade's own records, so only this
 game changes there.
 
-## What was and was not tested (Nov 29 2026, v0.36)
+## What was and was not tested (Nov 29 2026, v0.39)
+
+- `tests/cine.js`, seventeen scenes: the five openings, four first meetings, five night endings and three banter scenes,
+  each started where the game starts it. All shots and lines play, and each hands on to what comes next.
+- `FULL=1` (both ways through Friday's ending), `P2=1`, `SUN=1`, `MON=1` (and `REFUSE=1`), `TUE=1` (and `HISWAY=1`),
+  `tests/nights.js`: pass.
+- The voice script: 103 lines in 17 scenes, none recorded yet.
+
+## Earlier: what was tested for v0.37
+
+- `tests/cine.js`, nine scenes now (the five openings and the four first meetings): all shots and lines play, and
+  each hands on to what comes next (the fight, the conversation, or Dez in hand).
+- `FULL=1` and `MON=1` play through them.
+
+## Earlier: what was tested for v0.36
 
 - `tests/cine.js`: the five night openings, each started the way the game starts it, play every shot and every line and
   hand Dez back (Friday hands on to the opening pages). `tests/voice_line.js`: a 4 s recording for one line plays and

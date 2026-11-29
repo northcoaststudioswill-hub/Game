@@ -46,7 +46,7 @@
     opts = opts || {};
     const pl = SC.player, st = SC.story;
     C = { spec, done, opts, shot: -1, line: -1, lineT: 0, shotT: 0, shotDur: 0, scene0: st.scene, ctl: pl.control };
-    st.scene = true; pl.control = false; pl.vel.set(0, 0, 0); U.showHud(false); SC.emit('letterbox', true); U.cineOn = true;
+    st.scene = true; pl.control = false; pl.vel.set(0, 0, 0); U.showHud(false); SC.emit('letterbox', true); U.cineOn = true; document.body.classList.add('incine');
     A.cineMode = spec.music || 'street'; A.lift(1);
     VO.prime([].concat(...spec.shots.map(s => s.lines.map(l => l.id))));
     $('cine').classList.remove('hide'); $('cineCard').textContent = ''; $('cineSub').innerHTML = '';
@@ -70,6 +70,8 @@
     else cam.cine(P(s.at), P(s.look), fov);
     if (cam.shot) cam.shot.free = !!s.free;
     const card = $('cineCard'); card.textContent = s.card || ''; card.classList.toggle('on', !!s.card);
+    // a first meeting: the name, big, and what they are, small, the way a film introduces somebody
+    const nm = $('cineName'); nm.classList.remove('on'); if (s.name) { nm.innerHTML = '<span>' + s.name[0] + '</span><small>' + (s.name[1] || '') + '</small>'; void nm.offsetWidth; nm.classList.add('on'); }
     nextLine();
   }
   function nextLine() {
@@ -95,11 +97,11 @@
   SC.cine.tap = function () { const c = C; if (!c || c.shot < 0) return; if (c.line < c.lines.length) { c.lineT = 0; c.shotT = Math.max(c.shotT, c.shotDur - 0.4); } else c.shotT = c.shotDur; };
   SC.cine.skip = function () { if (!C) return; SC.audio.sfx('ui'); finish(); };
   function finish() {
-    const c = C; if (!c) return; C = null; U.cineOn = false; A.cineMode = null; A.voiceStop();
+    const c = C; if (!c) return; C = null; U.cineOn = false; A.cineMode = null; A.voiceStop(); document.body.classList.remove('incine');
     // every shot's stage is set, so the world is left the way the last one would have left it
     for (let i = c.shot + 1; i < c.spec.shots.length; i++) { const s = c.spec.shots[i]; if (s.setup && s.always) s.setup(); }
     if (c.spec.end) c.spec.end();
-    $('cine').classList.add('hide'); $('cineCard').classList.remove('on');
+    $('cine').classList.add('hide'); $('cineCard').classList.remove('on'); $('cineName').classList.remove('on');
     SC.story.scene = c.scene0;
     if (!c.opts.keep && SC.player.state === 'scripted') { SC.player.setState('idle'); SC.player.script = null; }
     if (!c.opts.keep) { SC.emit('letterbox', false); cam.endCine(c.opts.blend || 0.6); U.showHud(true); SC.player.control = c.opts.control === undefined ? true : c.opts.control; }

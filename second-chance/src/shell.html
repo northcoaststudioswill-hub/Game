@@ -467,6 +467,12 @@ body.dev-pad #menu .padhint,body.dev-keys #menu .padhint{display:block}
 #cineSub span b{display:inline;font:inherit;letter-spacing:0;opacity:1;margin:0;color:#fff;font-weight:700}
 #cineSkip{position:absolute;right:calc(18px + var(--sr));bottom:calc(3.4vh + var(--sb));font:600 clamp(8px,2vh,11px) var(--ui);letter-spacing:.34em;color:var(--paper);opacity:.55;padding:6px 8px}
 #cineSkip:hover{opacity:.9}
+body.incine #callout,body.incine #coach,body.incine #toast{visibility:hidden}
+#cineName{position:absolute;left:calc(7vw + var(--sl));top:50%;color:var(--paper);opacity:0;text-shadow:0 2px 22px #000,0 0 4px #000;pointer-events:none}
+#cineName span{display:block;font:400 clamp(26px,9vh,54px)/1 var(--sfx);letter-spacing:.06em}
+#cineName small{display:block;margin-top:10px;font:600 clamp(8px,2.2vh,12px) var(--ui);letter-spacing:.5em;opacity:.85}
+#cineName.on{animation:cineName 4.2s ease-out forwards}
+@keyframes cineName{0%{opacity:0;transform:translateX(-14px)}14%{opacity:1;transform:none}78%{opacity:1}100%{opacity:0}}
 @media (max-height:420px){#cineSub{width:min(86vw,760px)}#cineSub span{font-size:clamp(13px,4.6vh,19px)}}
 </style>
 </head>
@@ -478,7 +484,7 @@ body.dev-pad #menu .padhint,body.dev-keys #menu .padhint{display:block}
   <div id="flash"></div>
   <div id="fade"></div>
   <div id="bars"><i></i><i></i></div>
-  <div id="cine" class="hide"><div id="cineCard"></div><div id="cineSub"></div><div id="cineSkip">SKIP &#9656;&#9656;</div></div>
+  <div id="cine" class="hide"><div id="cineCard"></div><div id="cineName"></div><div id="cineSub"></div><div id="cineSkip">SKIP &#9656;&#9656;</div></div>
   <div id="hud" class="off">
     <div id="goal" class="hide"><i></i><b></b></div>
     <div id="who">

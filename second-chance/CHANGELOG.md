@@ -1,5 +1,37 @@
 # Second Chance: changelog
 
+## v0.39.0 (Nov 29 2026): the banter scenes
+
+- **Three old friends, cut between them properly.** The first time Dez talks to each, the conversation is a cinematic,
+  shot and reverse shot, with a line or two of Dez's narration and a little more back-and-forth than before:
+  - **Nell at the coffee stall** (Saturday): how she greets him still depends on how Friday ended between them, and she
+    has a view on whether he writes things down.
+  - **Walt Hask at the Owl Diner** (Sunday): the first exchange at the counter, and the pie. His questions carry on
+    as before after it.
+  - **Otis behind the bar** (Tuesday): "Ask around. It's a bar. Somebody always talks."
+- The voice script is 103 lines in 17 scenes.
+
+## v0.38.0 (Nov 29 2026): the end of each night
+
+- **Every night closes on a short cinematic before its end card:** what it cost, and a line toward tomorrow. Friday on
+  the cold store floor and the Meridian roof; Saturday at Nell's stall; Sunday at Lock 4 (what Dez says depends on
+  whether the book burned); Monday in Mrs. Holloway's study (and whether he took her terms); Tuesday outside the Lethe.
+- **If Otis went with them, the Lethe's sign is off** from then on, the one on Ferry Street and the one down the side,
+  and the light they threw on the street with them.
+
+## v0.37.0 (Nov 29 2026): meeting the big players
+
+- **Each of the big players gets a proper entrance:** a cinematic the first time Dez meets them, with their name up on
+  the screen the way a film introduces somebody, and Dez's take on them over it.
+  - **Mr. Tally, at 11:48** ("keeps the books"): seen from the wet stones, starting at his shoes.
+  - **Deacon Voss** ("the wharf, the cold store, and me"): the confrontation on the cold store floor, cut shot to shot,
+    before the fight. Coming back to it after a death skips straight to the short version.
+  - **Mother Mercy** ("the Long Night Chapel"): down the chapel steps, and the whole exchange with her cut between the
+    two of them, before the fight.
+  - **Mrs. Holloway** ("holds the pen"): the study at the top of the stairs, and her, before the conversation.
+- Coach tips and toasts stay out of the way while a cinematic is on.
+- The voice script now has 50 lines in 9 scenes (`voices/SCRIPT.md`).
+
 ## v0.36.0 (Nov 29 2026): cinematics, and every night opens on one
 
 - **Cinematics.** Letterboxed scenes that cut from shot to shot, with Dez talking over them: dry, first person, the

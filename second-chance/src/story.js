@@ -450,7 +450,7 @@
     run([1.2, n => U.say([
       { who: 'cap', text: 'Through the glass: the floor of the cold store, one lamp, and a man in a white coat counting envelopes into a book.' },
       { who: 'hero', face: 'angry', text: 'Voss.' },
-      { who: 'cap', text: 'The roof door was bolted on the inside. The glass over the office wasn\'t bolted at all.' }], n),
+      { who: 'cap', text: 'The roof door was bolted on the inside. The glass over the office wasn\'t bolted at all. I took that as an invitation.' }], n),
       n => { SC.emit('letterbox', false); cam.endCine(0.7); U.showHud(true); pl.control = true; n(); }]);
   }
   function dropIn() {
@@ -708,7 +708,15 @@
   }
   /* for anyone who has seen it: straight to 11:47 */
   S.skipOpening = function () { if (!S.pro || S.pro.step === 'dead') return; timers.length = 0; U.coach(null); co.step = null; SC.emit('letterbox', false); cam.endCine(0.01); deathPage(); };
-  function wake() {
+  SC.cineDef('fri.tally', () => ({ title: 'Friday: 11:48, Mr. Tally', music: 'still', shots: [
+    { card: '11:48 PM', name: ['MR. TALLY', 'KEEPS THE BOOKS'], at: [0.7, 0.32, 36.7], look: [1.0, 0.3, 35.2], to: [0.75, 0.42, 36.8], lookTo: [1.0, 1.55, 35.0], fov: 44, lines: [
+      ['vo', 'The first thing I saw, dead, was a very good pair of shoes.'],
+      ['vo', 'They belonged to a little man in a bowler hat with a ledger under his arm, who looked down at me the way a bank looks at a rounding error.']] },
+    { at: [0.1, 2.5, 39.6], look: [0.6, 0.6, 35.6], to: [0.2, 2.7, 39.9], fov: 40, lines: [
+      ['vo', 'In my line of work you meet a lot of men like that. Mostly they want a signature.'],
+      ['vo', 'This one wanted something else. I could tell, because he was smiling, and men like that never smile at a signature.']] }] }));
+  function wake() { SC.cine('fri.tally', wakeUp, { keep: true }); }
+  function wakeUp() {
     W.setVan(true); SC.emit('letterbox', true); pl.st = 0; pl.scriptRate = 7; pl.faceOverride = 'hurt';
     const up = [[0, P.down()], [0.9, P.sit()], [1.9, P.kneel()], [2.9, P.idle(0)]];
     pl.script = t => SC.clip(up, t);
@@ -729,6 +737,10 @@
     const again = F.bossIntro; F.bossIntro = 1; save(); pl.control = false; pl.setState('scripted'); pl.script = t => P.guard(t); pl.scriptRate = 6; U.showHud(false); SC.emit('letterbox', true); cam.lock = null;
     const e = spawnVoss(); e.state = 'wait'; e.model.group.scale.set(1, 1, 1); e.pos.set(-15.5, 0, -2); e.yaw = Math.atan2(pl.pos.x + 15.5, pl.pos.z + 2);
     pl.yaw = Math.atan2(-15.5 - pl.pos.x, -2 - pl.pos.z); pl.vel.set(0, 0, 0);
+    const fight = () => { SC.emit('letterbox', false); pl.setState('idle'); pl.control = true; cam.endCine(0.8); U.showHud(true); e.state = 'chase'; e.st = 0; e.cool = 1.2;
+      S.enc = ENC.boss; ENC.boss.wave = 0; ENC.boss.wait = 0; U.boss(e, 'DEACON VOSS'); objective(); S.duel = {};
+      SC.after(3, () => { if (S.enc && !e.gone) S.vossSays(e, 'COURIER. YOU HAVE SOMETHING OF MINE.', 'IT WAS MINE FIRST. SO WAS I.'); }); };
+    if (!again) { SC.cine('fri.voss', fight, { keep: true }); return; }
     cam.move(v3(-11.0, 1.5, 1.4), v3(-15.5, 1.9, -2), v3(-12.4, 1.2, -5.4), v3(-15.5, 1.75, -2), 4.5, 40);
     const lines = again ? [{ who: 'voss', text: 'Back again, Calloway? *Death* doesn\'t seem to stick to you.' }, { who: 'hero', face: 'angry', text: 'Neither do you. Let\'s fix one of those.' }] : [
       { who: 'voss', text: 'Calloway. I put *three* in you myself. I counted.' },
@@ -739,6 +751,26 @@
       S.enc = ENC.boss; ENC.boss.wave = 0; ENC.boss.wait = 0; U.boss(e, 'DEACON VOSS'); objective(); S.duel = {};
       SC.after(3, () => { if (S.enc && !e.gone) S.vossSays(e, 'COURIER. YOU HAVE SOMETHING OF MINE.', 'IT WAS MINE FIRST. SO WAS I.'); }); n(); }]);
   }
+  SC.cineDef('fri.voss', () => { const px = pl.pos.x, pz = pl.pos.z, dd = Math.hypot(px + 15.5, pz + 2) || 1, dx = (px + 15.5) / dd, dz = (pz + 2) / dd; return { title: 'Friday: Deacon Voss', music: 'boss', shots: [
+    { name: ['DEACON VOSS', 'THE WHARF, THE COLD STORE, AND ME'], at: [-13.4, 0.8, -0.4], look: [-15.5, 2.0, -2], to: [-13.8, 0.85, -0.9], fov: 36, lines: [
+      ['vo', 'Deacon Voss. White coat, clean hands, a voice like a collection plate.'],
+      ['vo', 'Everything I\'d found tonight had pointed down through that glass at him. Up close, he looked like a man who slept fine.']] },
+    { at: [-11.0, 1.5, 1.4], look: [-15.5, 1.9, -2], to: [-12.4, 1.2, -5.4], lookTo: [-15.5, 1.75, -2], fov: 40, lines: [
+      ['voss', 'Calloway. I put *three* in you myself. I counted.'], ['hero', 'Count again.']] },
+    { at: [-15.5 + (px + 15.5) * 0.35 + 0.9, 1.75, -2 + (pz + 2) * 0.35], look: [-15.5, 1.8, -2], fov: 34, lines: [
+      ['voss', 'Mother Mercy pays me by the soul. For yours, I think she\'ll pay *twice*.'] ] },
+    { at: [px - dx * 2.3 - dz * 0.8, 1.65, pz - dz * 2.3 + dx * 0.8], look: [px, 1.6, pz], fov: 36, lines: [
+      ['hero', 'Then come and collect, Deacon.'], ['vo', 'It was the best line I had. I\'d been saving it since about eleven-forty-seven.']] }] }; });
+  S.bossIntro = bossIntro;   // for the tests
+  /* the end of the night: what it cost, and what is coming */
+  SC.cineDef('fri.end', () => ({ title: 'Friday: the end of the night', music: 'still', shots: [
+    { card: '1:15 AM  \u00b7  GANTRY WHARF', at: [-7.6, 6.2, 5.2], look: [pl.pos.x, 0.9, pl.pos.z], to: [-8.4, 5.6, 4.0], fov: 46,
+      setup: () => { pl.setState('scripted'); pl.scriptRate = 5; pl.script = t => P.idle(t); }, lines: [
+      ['vo', 'So that was Friday. I died, I got up, and I put the man who shot me through his own floor.'],
+      ['vo', 'Somewhere a little man was writing all of it down. I had a feeling the interest was going to be murder.']] },
+    { at: [14.6, 12.7, -38.2], look: [-6, 6, 4], to: [15.4, 12.9, -37.2], fov: 50, lines: [
+      ['vo', 'Dawn was a long way off. I had a name, a debt, and nowhere to be. In this city, that\'s practically a vacation.'],
+      ['vo', 'Somewhere out there, my sister was paying for a second chance of her own.', () => F.tally_josie]] }] }));
   function ending(e) {
     S.enc = null; setFlag('boss'); U.boss(null); W.hallDark(false); pl.control = false; pl.setState('scripted'); pl.script = t => P.idle(t); pl.scriptRate = 5; U.showHud(false); SC.emit('letterbox', true); SC.clearEnemies();
     const f = v3(Math.sin(pl.yaw), 0, Math.cos(pl.yaw)), r = v3(-f.z, 0, f.x);
@@ -760,6 +792,7 @@
       ]), n),
       n => { hideClerk(); n(); }, 0.8,
       n => { if (F.clue_photo) cliffhanger(n); else n(); },
+      n => SC.cine('fri.end', n, { keep: true }),
       n => { S.done = true;
         U.end({ time: S.time, path: SC.PATHS[pl.path].name, kills: pl.stats.kills, finishers: pl.stats.finishers, perfect: pl.stats.perfect, counters: pl.stats.counters, chances: pl.stats.chances, clues: pl.echoes,
           ious: S.IOUS.filter((q, j) => F['iou_' + j]).length, iousTotal: S.IOUS.length, ruth: !!F.ruth_done, diff: SC.diff().name, deds: S.dedCount() }, () => { SC.emit('letterbox', false); cam.mode = 'follow'; S.newGame(); }); n(); }]);

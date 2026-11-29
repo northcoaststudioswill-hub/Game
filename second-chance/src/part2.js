@@ -585,23 +585,70 @@
 
   /* ---------- Nell, on the street at last ---------- */
   function meetNell() {
-    const mood = F.nell_mood;
-    const hello = mood === 'angry' ? [{ who: 'nell', face: 'hurt', text: 'Dez.' }, { who: 'hero', text: 'Nell.' }, { who: 'nell', text: 'We were going to have a long talk. This isn\'t it. This is me handing you a parcel.' }]
-      : mood === 'kind' ? [{ who: 'nell', face: 'smirk', text: 'You look like a man who slept on a roof.' }, { who: 'hero', face: 'smirk', text: 'Sat on one. Sleeping\'s for the living.' }]
-        : [{ who: 'nell', face: 'smirk', text: 'You look terrible. Which, given the circumstances, is an improvement.' }];
     pl.control = false; if (nell) { face(nell, pl.pos.x, pl.pos.z); nell.pose = t => P.talk(t); }
-    U.say(hello.concat([
-      { who: 'nell', text: 'Otis held it behind the bar all day. Wouldn\'t let me open it. Said it was addressed to the courier, not the dispatcher.' },
-      { who: 'cap', text: 'A brown envelope, sealed, heavier than paper. In capitals: THE ALMONER, LONG NIGHT CHAPEL. BY HAND, AFTER THE HYMN.' },
-      { who: 'hero', text: 'I don\'t open them. That\'s the whole job.' },
-      { who: 'nell', text: 'Then do the job. I\'ll be right here. I\'ve got coffee, a radio and a very bad feeling.' },
-      { who: 'nell', text: 'And take this. It\'s a dispatch book. Write things down, Dez. You never write anything down.' }]), () => {
+    SC.cine('sat.nell', () => {
       if (nell) nell.pose = t => P.idle(t);
       flag('met_nell'); F.notebook = 1; pl.model.setSatchel(true); know('parcel'); pl.control = true;
       U.toast('THE NOTEBOOK: YOUR *JOBS* AND WHAT YOU *KNOW*. ' + (SC.input.device === 'touch' ? 'TAP *NOTES*, TOP RIGHT.' : 'OPEN IT WITH *' + SC.input.name('board') + '*.'), 5);
       U.hints(); objective();
     });
   }
+  /* the banter scenes: two people who know each other, cut between them */
+  const standAt = (x, z, tx, tz) => { pl.place(x, 0, z, Math.atan2(tx - x, tz - z)); pl.setState('scripted'); pl.scriptRate = 6; pl.script = t => P.idle(t); };
+  SC.cineDef('sat.nell', () => { const mood = F.nell_mood; return { title: 'Saturday: Nell at the coffee stall', music: 'street', shots: [
+    { card: 'NELL\'S STALL  \u00b7  UNDER THE EL', at: [-11.4, 1.7, 5.0], look: [-14.4, 1.4, 8.4], to: [-11.8, 1.7, 5.4], fov: 40,
+      setup: () => { standAt(-13.5, 9.4, -15.4, 7.7); if (nell) { face(nell, -13.5, 9.4); nell.pose = t => P.talk(t); } }, lines: [
+      ['vo', 'Nell Szabo has run the night desk at Kestrel for nine years and this coffee stall for longer. She has opinions about both. Mostly about me.']] },
+    { at: [-12.9, 1.65, 7.8], look: [-15.4, 1.6, 7.7], fov: 34, lines: [
+      ['nell', 'Dez.', () => mood === 'angry'], ['hero', 'Nell.', () => mood === 'angry'],
+      ['nell', 'We were going to have a long talk. This isn\'t it. This is me handing you a parcel.', () => mood === 'angry'],
+      ['nell', 'You look like a man who slept on a roof.', () => mood === 'kind'], ['hero', 'Sat on one. Sleeping\'s for the living.', () => mood === 'kind'],
+      ['nell', 'You look terrible. Which, given the circumstances, is an improvement.', () => !mood || (mood !== 'angry' && mood !== 'kind')],
+      ['hero', 'I\'ve been dead since Friday, Nell. Give me a minute.', () => !mood || (mood !== 'angry' && mood !== 'kind')],
+      ['nell', 'Otis held it behind the bar all day. Wouldn\'t let me open it. Said it was addressed to the courier, not the dispatcher.']] },
+    { at: [-11.0, 1.5, 6.4], look: [-14.4, 1.3, 8.6], fov: 34, lines: [
+      ['vo', 'A brown envelope, sealed, heavier than paper. In capitals: THE ALMONER, LONG NIGHT CHAPEL. BY HAND, AFTER THE HYMN.']] },
+    { at: [-13.9, 1.65, 6.9], look: [-13.5, 1.6, 9.4], fov: 34, lines: [
+      ['hero', 'I don\'t open them. That\'s the whole job.']] },
+    { at: [-12.9, 1.65, 7.8], look: [-15.4, 1.6, 7.7], fov: 32, lines: [
+      ['nell', 'Then do the job. I\'ll be right here. I\'ve got coffee, a radio and a very bad feeling.'],
+      ['nell', 'And take this. It\'s a dispatch book. Write things down, Dez. You never write anything down.']] },
+    { at: [-11.6, 1.6, 6.8], look: [-14.4, 1.45, 8.6], fov: 38, lines: [
+      ['hero', 'I write things down.'], ['nell', 'Your shoe size, on a napkin, once. It doesn\'t count.']] }] }; });
+  SC.cineDef('sun.hask', () => ({ title: 'Sunday: Hask at the Owl Diner', music: 'bar', shots: [
+    { card: 'THE OWL DINER  \u00b7  COUNTER, THIRD STOOL', at: [5.2, 2.1, -3.4], look: [-3.6, 1.1, 0.6], to: [4.4, 2.0, -3.0], fov: 42,
+      setup: () => { standAt(-2.9, -0.4, -4.0, 0.35); if (haskP) haskP.look = true; }, lines: [
+      ['vo', 'Walt Hask had been on the same stool since six, working on the same slice of pie with the patience of a man who\'d outlived most of his options.']] },
+    { at: [-6.0, 1.5, 1.2], look: [-4.0, 1.2, 0.35], fov: 34, lines: [
+      ['hask', 'If Nell sent you, tell her I\'m good for it.']] },
+    { at: [-4.8, 1.6, 1.0], look: [-2.9, 1.5, -0.4], fov: 34, lines: [
+      ['hero', 'She sent me about the lock. Lock 4 lets a barge called the Shepherd out at eleven tonight.']] },
+    { at: [-6.0, 1.5, 1.2], look: [-4.0, 1.2, 0.35], fov: 32, lines: [
+      ['hask', 'Lock 4 lets out whatever pays. That\'s what a lock\'s for.']] },
+    { at: [-4.8, 1.6, 1.0], look: [-2.9, 1.5, -0.4], fov: 34, lines: [
+      ['hero', 'Good pie?']] },
+    { at: [-6.0, 1.5, 1.2], look: [-4.0, 1.2, 0.35], fov: 30, lines: [
+      ['hask', 'Terrible. I\'m making it last.']] }] }));
+  SC.cineDef('tue.otis', () => ({ title: 'Tuesday: Otis behind the bar', music: 'bar', shots: [
+    { card: 'THE LETHE  \u00b7  11:40 PM', at: [-6.2, 2.0, 25.2], look: [-11, 1.4, 30.0], to: [-6.8, 1.9, 25.8], fov: 42,
+      setup: () => { standAt(-11, 28.6, -11, 30.8); if (otisP) { otisP.pose = t => P.talk(t); } }, lines: [
+      ['vo', 'The Lethe on a Tuesday: rain on the windows, three regulars, a man at the end of the bar you could see the bottles through, and Otis.']] },
+    { at: [-10.3, 1.8, 27.7], look: [-11, 1.6, 30.8], fov: 34, lines: [
+      ['otis', 'Dez. You came in the front this time. I appreciate that.']] },
+    { at: [-13.4, 1.7, 27.4], look: [-11, 1.55, 28.6], fov: 36, lines: [
+      ['hero', 'Otis. I\'m not here for a drink.']] },
+    { at: [-10.3, 1.8, 27.7], look: [-11, 1.6, 30.8], fov: 32, lines: [
+      ['otis', 'Nobody ever is. Then they have one.']] },
+    { at: [-13.4, 1.7, 27.4], look: [-11, 1.55, 28.6], fov: 34, lines: [
+      ['hero', 'Mrs. Holloway sent me.']] },
+    { at: [-10.3, 1.8, 27.7], look: [-11, 1.6, 30.8], fov: 30, lines: [
+      ['otis', '...I know. I knew on Friday, when you came in out of my alley with a hole in you and no breath on the air. I thought: she\'ll send that one. She likes them stubborn.']] },
+    { at: [-13.4, 1.7, 27.4], look: [-11, 1.55, 28.6], fov: 34, lines: [
+      ['hero', 'What do you owe her, Otis?']] },
+    { at: [-8.4, 1.9, 26.6], look: [-11, 1.5, 29.8], fov: 38, lines: [
+      ['otis', 'Ask around. It\'s a bar. Somebody always talks.'],
+      ['vo', 'Thirty years I\'d known him. It was the first time he\'d ever sent me somewhere else for an answer.']] }] }));
+  S.cineNell = meetNell; S.cineOtis = () => otisFirst();   // for the tests
   function nellIdle() {
     if (F.debrief && !F.sunday) { U.say([{ who: 'nell', text: 'Ready for Sunday? Whatever you\'ve left undone tonight stays undone.', choices: [
       { label: '"Let\'s do Sunday."', fn: () => { S.toSunday = true; }, lines: [{ who: 'nell', text: 'Get some sleep, then. Or whatever it is you do now.' }] }, { label: '"Not yet."', lines: [{ who: 'nell', text: 'I\'ll be here. I\'m always here.' }] }] }], () => { if (S.toSunday) { S.toSunday = false; sunday(); } }); return; }
@@ -857,7 +904,7 @@
       { who: 'nell', text: 'The lock-keeper\'s a man called Hask. He owes me forty dollars and an apology. I\'ll find him.' },
       { who: 'cap', text: 'Somewhere over the city Mr. Tally\'s ledger lay open at my name, and the ink was drying on Sunday.' }], () => {
       if (nell) nell.pose = t => P.idle(t);
-      flag('debrief'); S.done = true; endCard();
+      flag('debrief'); S.done = true; SC.cine('sat.end', endCard);
     });
   }
   /* the numbers at the end of a day, two to a row so the card fits a phone held sideways */
@@ -1010,12 +1057,13 @@
       { label: '"Nell says you owe her forty dollars."', when: () => !S.hk.nell, fn: () => { S.hk.nell = 1; }, lines: () => [{ who: 'hask', face: 'smirk', text: 'And an apology. She can have the forty.' }, menu()] },
       { label: '"Who pays for the lock at eleven?"', when: () => !S.hk.who, fn: () => { S.hk.who = 1; }, lines: () => [{ who: 'hask', text: 'Long Night Holdings. Booked a month ago, cash. I don\'t ask what\'s in a barge. Barges don\'t answer.' }, menu()] },
       { label: '"Enjoy the pie."', lines: () => [] }] });
-    U.say((first ? [{ who: 'hask', text: 'If Nell sent you, tell her I\'m good for it.' }, { who: 'hero', text: 'She sent me about the lock. Lock 4 lets a barge called the Shepherd out at eleven tonight.' },
-      { who: 'hask', text: 'Lock 4 lets out whatever pays. That\'s what a lock\'s for.' }] : [{ who: 'hask', text: 'You again.' }]).concat([menu()]), () => {
+    const talk = then => U.say((first ? [] : [{ who: 'hask', text: 'You again.' }]).concat([menu()]), then);
+    (first ? (go => SC.cine('sun.hask', () => { pl.control = false; go(); }, { control: false })) : (go => go()))(() => talk(() => {
       pl.control = true;
       if (S.hk.ok) { S.hk.ok = false; flag('hask_ok'); know('davey'); U.toast('*THE PADDLE KEY*: BEHIND THE LOCKHOUSE DOOR.', 3.4); } else { save(); objective(); }
-    });
+    }));
   }
+  S.cineHask = () => talkHask();   // for the tests
   function takeKey() {
     U.say([{ who: 'cap', text: 'The door gave to a shoulder, the way Hask said it would. On a hook behind it, a key the size of a spanner, on a loop of wire.' }, { who: 'hero', text: 'Lock 4. Both paddles.' }],
       () => { flag('key'); SC.audio.sfx('clue'); U.toast('*THE PADDLE KEY.* THE GEAR AT LOCK 4.', 3); });
@@ -1144,12 +1192,65 @@
       { who: 'hero', face: 'angry', text: 'Your shepherd\'s a barge. With crates in it.' },
       { who: 'mercy', text: 'A flock is an asset, child. Mr. Tally\'s employer knows it. So do the people who pay better.' },
       { who: 'hero', face: 'angry', text: 'Then I\'m foreclosing.' }];
-    run([0.8, n => U.say(lines, n), n => {
+    const talk = (n => seen ? U.say(lines, n) : SC.cine('sun.mercy', n, { keep: true }));
+    run([0.8, n => talk(n), n => { cam.endCine(0.6);
       FX.ink(v3(m.x, m.y, m.z), 6, 1.2); m.on = false; scene(false); pl.setState('idle');
       const e = SC.spawnEnemy('mercy', 2.6, 0, -12.6, null); e.cool = 1.4;
       ENC.mercy = { id: 'mercy', boss: true, late: true, arena: [-1, -16, 40, -8.8], floor: 0, waves: [[]], wave: 0, wait: 0 }; e.enc = ENC.mercy; SC.lateUp(e); S.enc = ENC.mercy; S.mercyE = e; S.duel = {};
       U.boss(e, 'MOTHER MERCY'); objective(); chapter(5, 0.2); n(); }]);
   }
+  SC.cineDef('sun.mercy', () => ({ title: 'Sunday: Mother Mercy', music: 'boss', shots: [
+    { name: ['MOTHER MERCY', 'THE LONG NIGHT CHAPEL'], at: [5.6, 1.5, -8.2], look: [0.5, 2.1, -15.2], to: [6.2, 1.4, -9.0], lookTo: [0.5, 2.0, -15.4], fov: 34, lines: [
+      ['vo', 'The chapel door opened by itself. Mother Mercy came down the steps the way the mist did, without hurrying, as if the street had been laid for her to come down it.'],
+      ['vo', 'I\'d heard a lot about her in three days. None of it had prepared me for how kind she looked. That was the worst part.']] },
+    { at: [3.4, 2.0, -11.5], look: [0.5, 2.45, -15.4], to: [3.2, 2.0, -11.8], fov: 30, lines: [
+      ['mercy', 'Courier. You have something of mine.']] },
+    { at: [5.9, 1.7, -11.4], look: [8.6, 1.55, -9.6], fov: 36, lines: [
+      ['hero', 'Your deacon said that. Right before he came apart.']] },
+    { at: [3.4, 2.0, -11.5], look: [0.5, 2.45, -15.4], to: [3.6, 1.95, -11.3], fov: 28, lines: [
+      ['mercy', 'Deacon Voss was a hook on a string. I am the hand that holds the string.'],
+      ['mercy', 'Every name in that book came to my door hungry and went away fed. They signed because they were tired of being afraid. I took the fear and kept it for them. That is what a shepherd does.']] },
+    { at: [5.9, 1.7, -11.4], look: [8.6, 1.55, -9.6], fov: 34, lines: [
+      ['hero', 'Your shepherd\'s a barge. With crates in it.']] },
+    { at: [4.0, 1.8, -11.0], look: [0.5, 2.3, -15.4], fov: 36, lines: [
+      ['mercy', 'A flock is an asset, child. Mr. Tally\'s employer knows it. So do the people who pay better.']] },
+    { at: [10.8, 1.4, -7.6], look: [4.5, 1.6, -12.6], fov: 42, lines: [
+      ['hero', 'Then I\'m foreclosing.'], ['vo', 'I\'d never foreclosed on anybody in my life. I\'d seen it done. You mostly have to sound sure.']] }] }));
+  /* the end of each night: a few shots, what it cost, and a line toward tomorrow; then the card */
+  function closing(id, then) { fade(false); SC.cine(id, then); }
+  SC.cineDef('sat.end', () => ({ title: 'Saturday: the end of the night', music: 'street', shots: [
+    { card: 'SATURDAY  \u00b7  2:40 AM', at: [-10.8, 1.85, 13.8], look: [-15.2, 1.4, 7.9], to: [-11.6, 1.8, 13.0], fov: 38, lines: [
+      ['vo', 'Saturday ended the way they all do on Canal Street: Nell pouring coffee nobody asked for, and me pretending to drink it.'],
+      ['vo', 'Sixty crates in a crypt. Sixty-one names on a list. The sixty-first was Josie\'s, written in by hand.']] },
+    { at: [13.6, 2.4, 9.8], look: [26.5, 0.6, -1.5], to: [12.4, 2.6, 9.0], fov: 46, lines: [
+      ['vo', 'Mother Mercy was counting on Sunday. So was I. The difference was, she\'d done this before.']] }] }));
+  SC.cineDef('sun.end', () => ({ title: 'Sunday: the end of the night', music: 'still', shots: [
+    { card: 'SUNDAY  \u00b7  11:58 PM  \u00b7  LOCK 4', at: [13.2, 3.2, 6.8], look: [24, 0.8, 0], to: [14.4, 3.0, 6.0], fov: 44, lines: [
+      ['vo', 'The book burned green, and sixty-one people belonged to nobody. Tally wrote me down as in arrears.', () => F.burned],
+      ['vo', 'I\'d been in arrears before. It\'s a neighbourhood like any other. The rent\'s just higher.', () => F.burned],
+      ['vo', 'The book went under Tally\'s arm, and my account stayed in good standing. The sixty-one went home anyway, for now.', () => !F.burned],
+      ['vo', '"For now" was doing a lot of work in that sentence. I tried not to think about how much.', () => !F.burned]] },
+    { at: [20.2, 1.6, 3.6], look: [24.2, 1.45, 0], to: [20.8, 1.6, 3.0], fov: 38, lines: [
+      ['vo', 'Josie says Mr. Tally works for somebody who collects. Not just books.'],
+      ['vo', 'I had a feeling Monday was going to introduce us.']] }] }));
+  SC.cineDef('mon.end', () => ({ title: 'Monday: the end of the night', music: 'still', shots: [
+    { card: 'MONDAY  \u00b7  1:30 AM  \u00b7  THE HOUSE ON THE RISE', at: [-5.2, 6.6, -10.8], look: [0, 4.4, -17.4], to: [-4.6, 6.4, -11.4], fov: 40, lines: [
+      ['vo', 'I took her terms. One name a night, collected. It\'s honest work, as long as you don\'t look at it too closely.', () => F.deal === 'took'],
+      ['vo', 'I told her no. I don\'t think the people who hold the pen hear that word much. She wrote it down anyway.', () => F.deal !== 'took']] },
+    { at: [0, 2.4, 8.8], look: [0, 1.8, -2], fov: 46, lines: [
+      ['vo', 'The first name in her book was Otis Greer. I\'d known him thirty years.'],
+      ['vo', 'In thirty years he never once let me pay for a drink. I was starting to understand why.']] }] }));
+  SC.cineDef('tue.end', () => ({ title: 'Tuesday: the end of the night', music: 'still', shots: [
+    { card: 'TUESDAY  \u00b7  CLOSING TIME', at: [-6.2, 2.0, 11.4], look: [-9.2, 3.9, 17.9], to: [-6.8, 2.2, 12.2], fov: 38,
+      setup: () => { pl.place(-8.2, 0, 15.4, PI); pl.setState('scripted'); pl.scriptRate = 5; pl.script = t => P.idle(t); }, lines: [
+      ['vo', 'Otis went out into the rain without his coat. The Lethe\'s sign was off for the first time in thirty years.', () => F.otis === 'taken'],
+      ['vo', 'I stood under it a long time. Nobody came in off the river. Nobody poured them one.', () => F.otis === 'taken'],
+      ['vo', 'Otis was still behind his bar. Thirty-one years of drinks on the house were on my account now.', () => F.otis !== 'taken'],
+      ['vo', 'Dead men drink free, he says. It turns out somebody always pays. This time it was me.', () => F.otis !== 'taken']] },
+    { at: [9, 1.7, 9.2], look: [-9.2, 3.4, 17.9], to: [11, 2.2, 8.8], fov: 44, lines: [
+      ['vo', 'Mrs. Holloway would have another name for me tomorrow night.'],
+      ['vo', 'I already didn\'t want to know whose.']] }] }));
+  S.mercyCalls = mercyCalls; S.meetHolloway = () => meetHolloway();   // for the tests
   function mercyDown(e) {
     if (F.mercy) return;
     const at = e.pos.clone(); S.enc = null; U.boss(null); SC.clearEnemies(); flag('mercy');
@@ -1211,7 +1312,7 @@
         U.page({ cols: '1.3fr 1fr', rows: '1fr', panels: [
           { img: a, area: '1 / 1 / 2 / 2', cap: 'LATER. THE WALKWAY OVER THE LOCK GATE.', cap2: '"You\'re still dead, you know."  "I\'d noticed."' },
           { img: b, area: '1 / 2 / 2 / 3', cap: '"Tally works for somebody who collects, Dez. Not just books."', capCls: 'w', cap2: '"Then I\'d better find out who."', cap2Cls: 'w' }] }, n); },
-      n => { scene(false); flag('ending'); S.cp = { area: 'canal', at: 'cross' }; save(); endPartTwo(); n(); }]);
+      n => { scene(false); flag('ending'); S.cp = { area: 'canal', at: 'cross' }; save(); SC.cine('sun.end', endPartTwo); n(); }]);
   }
   /* ======================= MONDAY: the account comes due =======================
      Dusk at Nell's stall. Men in grey come out of the fog to collect; one of them drops a card with an address on a
@@ -1340,9 +1441,15 @@
     W.addInteract({ id: 'hollo2', x: 0, y: 3.6, z: -15.4, fx: 0, fz: -18.2, r: 2.2, label: 'TALK', when: () => F.m_met, act: () => U.say([{ who: 'holloway', text: SC.pick(['Tuesday night, Mr. Calloway. The Lethe. Mind the step.', 'You are still here. The fog does not wait, and neither, I find, do I.', 'Mr. Tally will be at the marks. Do try not to make him smile; it frightens the customers.']) }]) });
     if (!F.m_inside) flag('m_inside');
   }
+  SC.cineDef('mon.holloway', () => ({ title: 'Monday: Mrs. Holloway', music: 'still', shots: [
+    { at: [-5.2, 6.6, -10.8], look: [0, 4.4, -17.4], to: [-4.4, 6.2, -11.6], fov: 40, lines: [
+      ['vo', 'At the top of the stairs: a study with walls made of ledgers, a window full of the city, and a desk the size of a small country.']] },
+    { name: ['MRS. HOLLOWAY', 'HOLDS THE PEN'], at: [-1.0, 5.0, -15.4], look: [0, 5.05, -18.2], to: [-0.7, 5.0, -16.0], fov: 34, lines: [
+      ['vo', 'She was older than the house, and the house was older than the hill. She had the kind of face you see on old money, if the money had been lent.'],
+      ['vo', 'I\'ve met men who frightened me. This was the first time I\'d met a ledger that could look back.']] }] }));
   function meetHolloway() {
-    flag('m_met'); scene(true); if (hollo) { face(hollo, pl.pos.x, pl.pos.z); hollo.pose = t => P.talk(t * 0.6); } pl.yaw = Math.atan2(0 - pl.pos.x, -18.2 - pl.pos.z);
-    cam.orbit(v3(0, 4.9, -16.6), 4.4, 0.14, 0.6, PI + 0.75, 40);   // the two of them across the desk, her face in the lamp
+    flag('m_met'); scene(true); if (hollo) { face(hollo, pl.pos.x, pl.pos.z); hollo.pose = t => P.study(t); } pl.yaw = Math.atan2(0 - pl.pos.x, -18.2 - pl.pos.z);
+    SC.cine('mon.holloway', () => { if (hollo) hollo.pose = t => P.talk(t * 0.6); cam.orbit(v3(0, 4.9, -16.6), 4.4, 0.14, 0.6, PI + 0.75, 40); greet(); }, { keep: true });   // then the two of them across the desk, her face in the lamp
     const asked = {}, Q = [
       { k: 'what', label: '"What are you?"', lines: [{ who: 'holloway', text: 'A lender. That is all I have ever been. This city borrowed its first stones from me, and its river, and the hill it says it does not have. I keep the accounts.' },
         { who: 'hero', text: 'For who?' }, { who: 'holloway', text: 'For the city. Everyone in it is in my book, Mr. Calloway. Most of them pay without noticing. A few, like you, notice.' }] },
@@ -1362,7 +1469,7 @@
         const q = S.hq; if (!q) { terms(); return; } asked[q.k] = 1; U.say(typeof q.lines === 'function' ? q.lines() : q.lines, ask);
       });
     };
-    U.say([{ who: 'cap', text: 'She was writing when he came up the stairs, and she finished the line before she looked up. Old, the way a cathedral is old. Black silk, a white collar, hair the colour of ash. The pen was a plain black one. It did not look as if it had ever run dry.' },
+    const greet = () => U.say([{ who: 'cap', text: 'She was writing when he came up the stairs, and she finished the line before she looked up. Old, the way a cathedral is old. Black silk, a white collar, hair the colour of ash. The pen was a plain black one. It did not look as if it had ever run dry.' },
       { who: 'holloway', text: 'Mr. Calloway. Sit down. You have had a long weekend, and you were dead for most of it.', choices: [
         { label: 'Sit.', lines: [{ who: 'hero', text: 'Since you ask.' }] },
         { label: 'Stay standing.', lines: [{ who: 'hero', face: 'smirk', text: 'I\'ve been lying down since Friday. Underground, mostly.' }, { who: 'holloway', text: 'As you like. The chair will wait. Chairs here are very patient.' }] }] }], ask);
@@ -1380,7 +1487,7 @@
       { who: 'holloway', text: '"Dead men drink free." He said it to you on Friday. He has been saying it across that bar for thirty years, Mr. Calloway, and every one of those drinks went in my book.' },
       { who: 'holloway', text: 'Tuesday night. The Lethe. Mind the step.' }], () => {
       flag('m_deal'); know('first'); if (hollo) hollo.pose = t => P.study(t); scene(false);
-      after(1.2, () => { fade(true); after(1.4, endMonday); });
+      after(1.2, () => { fade(true); after(1.4, () => closing('mon.end', endMonday)); });
     });
   }
   function endMonday() {
@@ -1413,7 +1520,14 @@
     return ['TUESDAY, TO BE CONTINUED', null];
   }
   let otisP = null, ghostP = null, doorGrey = [];
+  /* the Lethe's sign, off: the one on Ferry Street and the one down the side, and the light they throw */
+  function letheDark() {
+    const near = (p, x, y, z) => Math.abs(p.x - x) < 0.3 && Math.abs(p.y - y) < 0.3 && Math.abs(p.z - z) < 0.3;
+    G.scene.traverse(o => { if (o.isMesh && o.material && o.material.map && (near(o.position, -9.2, 3.95, 17.9) || near(o.position, -3.38, 4.6, 23.5))) { o.material = o.material.clone(); o.material.color.setHex(0x16181e); } });
+    G.lamps.forEach(l => { if (near(l.p, -9.2, 3.6, 16.8) || near(l.p, -2.4, 4.4, 23.5)) l.on = false; });
+  }
   function popLethe() {
+    if (F.otis === 'taken') letheDark();
     otisP = person('otis', -11, 0, 30.8, PI, t => P.barkeep(t), { face: 'neutral' });
     if (F.otis !== 'taken') { } else otisP.on = false;
     mark('landing', 47.3, 0, 9.2);
@@ -1429,10 +1543,7 @@
   }
   function otisFirst() {
     flag('t_otis'); pl.control = false;
-    U.say([{ who: 'otis', face: 'smirk', text: 'Dez. You came in the front this time. I appreciate that.' }, { who: 'hero', text: 'Otis. I\'m not here for a drink.' },
-      { who: 'otis', text: 'Nobody ever is. Then they have one.' }, { who: 'hero', text: 'Mrs. Holloway sent me.' },
-      { who: 'otis', face: 'hurt', text: '...I know. I knew on Friday, when you came in out of my alley with a hole in you and no breath on the air. I thought: she\'ll send that one. She likes them stubborn.' },
-      { who: 'hero', text: 'What do you owe her, Otis?' }, { who: 'otis', face: 'smirk', text: 'Ask around. It\'s a bar. Somebody always talks.' }], () => { pl.control = true; objective(); });
+    SC.cine('tue.otis', () => { if (otisP) otisP.pose = t => P.barkeep(t); objective(); });
   }
   function talkGhost() {
     pl.control = false; know('ghost');
@@ -1492,8 +1603,8 @@
     U.say([{ who: 'otis', face: 'hurt', text: 'Fair enough. You were always one for doing the job.' },
       { who: 'cap', text: 'Otis took his apron off and folded it on the bar. He poured one drink, a short one, and drank it himself, and went out with them into the rain without his coat.' },
       { who: 'cap', text: F.t_ames ? 'Nobody poured a drink for anybody after that.' : 'The man at the end of the bar was gone. His glass was full.' }], () => {
-      if (otisP) otisP.on = false; if (ghostP) ghostP.on = false; doorGrey.forEach(p => { p.on = false; }); doorGrey = [];
-      flag('t_close'); scene(false); after(1.0, () => { fade(true); after(1.2, endTuesday); });
+      if (otisP) otisP.on = false; if (ghostP) ghostP.on = false; doorGrey.forEach(p => { p.on = false; }); doorGrey = []; letheDark();
+      flag('t_close'); scene(false); after(1.0, () => { fade(true); after(1.2, () => closing('tue.end', endTuesday)); });
     });
   }
   function hisWay() {
@@ -1507,7 +1618,7 @@
     pl.control = false; const tx = -9, tz = 29.4; showClerk(tx, 0, tz, Math.atan2(pl.pos.x - tx, pl.pos.z - tz));
     U.say([{ who: 'clerk', text: 'Thirty-one years of drinks on the house, Mr. Calloway. Mrs. Holloway has moved them to your account.' },
       { who: 'clerk', text: 'She asked me to say that she admires a man with a policy. She did not say she would honour it.' },
-      { who: 'otis', face: 'smirk', text: 'Dead men drink free, Dez. Even you. Especially you.' }], () => { hideClerk(); flag('t_close'); pl.control = true; after(1.4, () => { fade(true); after(1.2, endTuesday); }); });
+      { who: 'otis', face: 'smirk', text: 'Dead men drink free, Dez. Even you. Especially you.' }], () => { hideClerk(); flag('t_close'); pl.control = true; after(1.4, () => { fade(true); after(1.2, () => closing('tue.end', endTuesday)); }); });
   }
   function endTuesday() {
     fade(false); const st = pl.stats;
