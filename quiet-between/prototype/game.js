@@ -550,10 +550,113 @@ function poseFor(s) {
 
 // ---- procedural suited humanoid (hijackers, Cordon troopers, Derya)
 const capsule = (r, l, m) => new THREE.Mesh(new THREE.CapsuleGeometry(r, l, 4, 10), m);
+
+// ---- suit surfaces: one set of canvas maps per kind of suit, shared by everyone who wears it
+// cordon: clean plate with piping (Tender before the fall). convict: patched grey issue with a stencilled number.
+// work: hijacker and salvager rigs, scuffed and greasy. civ: Lowmarket cloth. Each kind has albedo detail,
+// a roughness map (worn edges shine) and a bump map (seams sink in). The base colour still comes from the material.
+const SUITTEX = {};
+function suitTex(kind, trim) {
+  const key = kind + (trim ? 'T' : ''); if (SUITTEX[key]) return SUITTEX[key];
+  const N = 256, seed = mulberry((kind.length * 7919 + (trim ? 31 : 0)) | 0), r = (a, b) => a + seed() * (b - a);
+  const mk = () => { const c = document.createElement('canvas'); c.width = c.height = N; return [c, c.getContext('2d')]; };
+  const [ca, a] = mk(), [cr, ro] = mk(), [cb, bu] = mk();
+  const base = kind === 'cordon' ? 236 : kind === 'civ' ? 222 : 214;
+  a.fillStyle = `rgb(${base},${base},${base})`; a.fillRect(0, 0, N, N);
+  const rgh = trim ? (kind === 'cordon' ? 120 : 150) : kind === 'civ' ? 225 : kind === 'cordon' ? 160 : 190;
+  ro.fillStyle = `rgb(${rgh},${rgh},${rgh})`; ro.fillRect(0, 0, N, N);
+  bu.fillStyle = '#808080'; bu.fillRect(0, 0, N, N);
+  // mottling, so no two hand-widths of suit catch the light the same way
+  for (let i = 0; i < 500; i++) { const v = r(-1, 1); a.fillStyle = v > 0 ? `rgba(255,255,255,${.04 * v})` : `rgba(0,0,0,${-.06 * v})`; a.beginPath(); a.arc(r(0, N), r(0, N), r(4, 22), 0, 7); a.fill(); }
+  if (kind === 'civ' && !trim) {
+    // cloth: a weave and a hem
+    for (let y = 0; y < N; y += 3) { a.fillStyle = 'rgba(0,0,0,.07)'; a.fillRect(0, y, N, 1); bu.fillStyle = 'rgba(0,0,0,.25)'; bu.fillRect(0, y, N, 1); }
+    for (let x = 0; x < N; x += 4) { a.fillStyle = 'rgba(255,255,255,.04)'; a.fillRect(x, 0, 1, N); }
+    a.fillStyle = 'rgba(0,0,0,.25)'; a.fillRect(0, N * .9, N, 5); bu.fillStyle = '#5a5a5a'; bu.fillRect(0, N * .9, N, 5);
+  } else {
+    // panel seams: a recessed line with a lit lip on one side
+    const rows = trim ? [0, N * .5] : [0, N * .3, N * .62], cols = trim ? [0, N * .25, N * .5, N * .75] : [0, N * .5];
+    for (const y of rows) { a.fillStyle = 'rgba(0,0,0,.42)'; a.fillRect(0, y, N, 3); a.fillStyle = 'rgba(255,255,255,.22)'; a.fillRect(0, y + 3, N, 1);
+      bu.fillStyle = '#202020'; bu.fillRect(0, y, N, 3); bu.fillStyle = '#b0b0b0'; bu.fillRect(0, y + 3, N, 2); }
+    for (const x of cols) { a.fillStyle = 'rgba(0,0,0,.38)'; a.fillRect(x, 0, 2, N); bu.fillStyle = '#202020'; bu.fillRect(x, 0, 2, N); }
+    // edge wear: bright, smooth nicks hugging every seam (paint gone, metal or weave showing)
+    for (const y of rows) for (let i = 0; i < (kind === 'cordon' ? 40 : 110); i++) {
+      const x = r(0, N), yy = y + r(-7, 9), w = r(2, 14), h = r(1, 3);
+      a.fillStyle = `rgba(255,250,240,${r(.15, .45)})`; a.fillRect(x, yy, w, h); ro.fillStyle = 'rgba(40,40,40,.6)'; ro.fillRect(x, yy, w, h);
+    }
+    // scuffs and scratches
+    const sc = kind === 'cordon' ? 25 : kind === 'work' ? 110 : 80;
+    for (let i = 0; i < sc; i++) { const x = r(0, N), y = r(0, N), L = r(5, 30), an = r(-.6, .6);
+      a.strokeStyle = seed() < .5 ? `rgba(255,255,255,${r(.08, .25)})` : `rgba(0,0,0,${r(.1, .3)})`; a.lineWidth = r(.6, 1.6);
+      a.beginPath(); a.moveTo(x, y); a.lineTo(x + Math.cos(an) * L, y + Math.sin(an) * L); a.stroke();
+      ro.strokeStyle = 'rgba(60,60,60,.5)'; ro.lineWidth = 1; ro.beginPath(); ro.moveTo(x, y); ro.lineTo(x + Math.cos(an) * L, y + Math.sin(an) * L); ro.stroke(); }
+    if (trim) { // fasteners along the plate seams
+      a.fillStyle = 'rgba(0,0,0,.5)'; bu.fillStyle = '#e0e0e0';
+      for (const y of rows) for (let x = 8; x < N; x += 32) { a.beginPath(); a.arc(x, y + 9, 2.4, 0, 7); a.fill(); bu.beginPath(); bu.arc(x, y + 9, 2.4, 0, 7); bu.fill(); }
+    }
+  }
+  if (kind === 'cordon' && !trim) { // service piping and a ring-badge
+    a.fillStyle = 'rgba(255,255,255,.35)'; a.fillRect(0, N * .3 + 12, N, 2); a.fillRect(0, N * .3 + 17, N, 1);
+    a.strokeStyle = 'rgba(255,255,255,.5)'; a.lineWidth = 2; a.beginPath(); a.arc(N * .78, N * .46, 9, 0, 7); a.stroke(); a.beginPath(); a.arc(N * .78, N * .46, 4, 0, 7); a.stroke();
+  }
+  if ((kind === 'convict' || kind === 'work') && !trim) {
+    // patches stitched over old tears, in whatever material the fab had that week
+    for (let i = 0; i < 4; i++) { const x = r(10, N - 60), y = r(10, N - 50), w = r(26, 52), h = r(20, 40), t = seed() < .5;
+      a.fillStyle = t ? 'rgba(0,0,0,.2)' : 'rgba(255,255,255,.12)'; a.fillRect(x, y, w, h); bu.fillStyle = '#9a9a9a'; bu.fillRect(x, y, w, h);
+      a.fillStyle = 'rgba(0,0,0,.55)'; for (let q = 0; q < w; q += 5) { a.fillRect(x + q, y - 1, 2, 2); a.fillRect(x + q, y + h - 1, 2, 2); } for (let q = 0; q < h; q += 5) { a.fillRect(x - 1, y + q, 2, 2); a.fillRect(x + w - 1, y + q, 2, 2); } }
+    // grime pooled low, where the suit meets everything
+    const g = a.createLinearGradient(0, N * .55, 0, N); g.addColorStop(0, 'rgba(40,30,15,0)'); g.addColorStop(1, 'rgba(40,30,15,.35)'); a.fillStyle = g; a.fillRect(0, 0, N, N);
+  }
+  if (kind === 'convict' && !trim) { // the number the Cordon gave you instead of your name
+    a.font = 'bold 22px monospace'; a.fillStyle = 'rgba(10,10,10,.6)'; a.textBaseline = 'middle';
+    a.fillText('C-' + (4000 + ((seed() * 5000) | 0)), N * .55, N * .46); a.fillText('C-' + (4000 + ((seed() * 5000) | 0)), N * .05, N * .8);
+  }
+  const t = (c, srgb) => { const x = new THREE.CanvasTexture(c); if (srgb) x.colorSpace = THREE.SRGBColorSpace; x.wrapS = x.wrapT = THREE.RepeatWrapping; x.anisotropy = 4; return x; };
+  return (SUITTEX[key] = { map: t(ca, true), rough: t(cr), bump: t(cb) });
+}
+
+// ---- reflections: a small cube of the room around Tender's head, rendered one face at a time over a few frames and
+// shared by every visor and hard plate in the scene, so a visor shows the strip lights and the fire you're standing near
+const ENV = { rt: new THREE.WebGLCubeRenderTarget(COARSE ? 48 : 64, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }), face: 0, tick: 0 };
+ENV.cam = new THREE.CubeCamera(.15, 60, ENV.rt);
+function envTick() {
+  if (SET.refl === false) return;
+  if (++ENV.tick % (COARSE ? 3 : 2)) return;
+  const c = ENV.cam; if (c.coordinateSystem !== renderer.coordinateSystem) { c.coordinateSystem = renderer.coordinateSystem; c.updateCoordinateSystem(); }
+  c.position.set(player.x, (player.y || 0) + 1.6, player.z); c.updateMatrixWorld();
+  const vis = player.root.visible; player.root.visible = false;
+  const prev = renderer.getRenderTarget(), f = ENV.face, mip = ENV.rt.texture.generateMipmaps;
+  ENV.rt.texture.generateMipmaps = f === 5 && mip;
+  renderer.setRenderTarget(ENV.rt, f); renderer.render(scene, c.children[f]);
+  ENV.rt.texture.generateMipmaps = mip;
+  renderer.setRenderTarget(prev); player.root.visible = vis;
+  if (f === 5) ENV.rt.texture.needsPMREMUpdate = true;
+  ENV.face = (f + 1) % 6;
+}
+
+// ---- weather on the suit: rain darkens cloth and turns plate glossy, Harbor grime builds up over a drop
+const HUMS = [];
+const WX = { wet: 0, grime: 0 };
+function suitWeather(dt) {
+  let wetT = 0;
+  if (HB && typeof HBS !== 'undefined' && HBS.rainMesh) wetT = HBS.rainMesh.visible ? (typeof EVS !== 'undefined' && EVS.stormT > 0 ? 1 : .8) : 0;
+  WX.wet += (wetT - WX.wet) * Math.min(1, dt * (wetT > WX.wet ? .45 : .09));
+  if (HB && G.phase === 'play' && !(HBS.rainMesh && !HBS.rainMesh.visible && HBS.insideZ !== undefined && player.z < HBS.insideZ)) WX.grime = Math.min(.55, WX.grime + dt / 300);
+  for (const h of HUMS) {
+    const w = WX.wet, gr = h.isPlayer ? WX.grime + (h.acid || 0) : HB ? .25 : 0;
+    if (h.acid) h.acid = Math.max(0, h.acid - dt * .01);
+    h.suitMat.color.copy(h.base.suit).lerp(_grimeCol, Math.min(.6, gr)).multiplyScalar(1 - .28 * w);
+    h.suitMat.roughness = h.base.sr * (1 - .62 * w); h.suitMat.envMapIntensity = h.base.se + .9 * w;
+    h.trimMat.roughness = h.base.tr * (1 - .55 * w); h.trimMat.envMapIntensity = h.base.te + .8 * w;
+  }
+}
+const _grimeCol = new THREE.Color(0x5c4a26);
 function humanoid(o) {
-  const suit = new THREE.MeshStandardMaterial({ color: o.suit, roughness: .7, metalness: .25 });
-  const trim = new THREE.MeshStandardMaterial({ color: o.trim, roughness: .5, metalness: .5 });
-  const visor = new THREE.MeshStandardMaterial({ color: 0x111111, emissive: o.visor, emissiveIntensity: .9, roughness: .2, metalness: .8 });
+  const kind = o.kind || (o.commander ? 'cordon' : 'work'), ST_ = suitTex(kind), TT = suitTex(kind, true), cloth = kind === 'civ';
+  const suit = new THREE.MeshStandardMaterial({ color: o.suit, map: ST_.map, roughnessMap: ST_.rough, bumpMap: ST_.bump, bumpScale: 1.2, roughness: cloth ? .95 : .85, metalness: cloth ? 0 : .2, envMap: ENV.rt.texture, envMapIntensity: kind === 'cordon' ? .5 : .3 });
+  const trim = new THREE.MeshStandardMaterial({ color: o.trim, map: TT.map, roughnessMap: TT.rough, bumpMap: TT.bump, bumpScale: 1.5, roughness: kind === 'cordon' ? .55 : .8, metalness: kind === 'cordon' ? .45 : .3, envMap: ENV.rt.texture, envMapIntensity: kind === 'cordon' ? 1 : .6 });
+  // the visor is a mirror with a light behind it: the room on its face, her lamp through it
+  const visor = new THREE.MeshStandardMaterial({ color: 0x8a94a0, emissive: o.visor, emissiveIntensity: .3, roughness: .05, metalness: 1, envMap: ENV.rt.texture, envMapIntensity: 1.5 });
   const root = new THREE.Group(), tilt = new THREE.Group(); root.add(tilt);
   const hips = new THREE.Group(); hips.position.y = .95; tilt.add(hips);
   const spine = new THREE.Group(); hips.add(spine);
@@ -562,7 +665,7 @@ function humanoid(o) {
   const belt = new THREE.Mesh(boxGeo(.44, .08, .3, 1), trim); belt.position.y = .04; spine.add(belt);
   const neck = new THREE.Group(); neck.position.y = .66; spine.add(neck);
   const helm = new THREE.Mesh(new THREE.SphereGeometry(.17, 16, 12), trim); helm.position.y = .12; neck.add(helm);
-  const vis = new THREE.Mesh(new THREE.SphereGeometry(.15, 16, 8, -1.1, 2.2, .9, 1), visor); vis.position.set(0, .12, .035); vis.rotation.y = 0; neck.add(vis);
+  const vis = new THREE.Mesh(new THREE.SphereGeometry(.155, 18, 8, -1.1, 2.2, .95, .95).rotateY(Math.PI / 2), visor); vis.position.set(0, .12, .035); vis.rotation.y = 0; neck.add(vis);
   const limb = (x, y, parent, r1, l1, r2, l2, m) => {
     const up = new THREE.Group(); up.position.set(x, y, 0); parent.add(up);
     const a = capsule(r1, l1, m); a.position.y = -l1 / 2 - r1 * .6; up.add(a);
@@ -574,6 +677,10 @@ function humanoid(o) {
   const [rArm, rFore] = limb(-.27, .55, spine, .075, .22, .065, .22, suit);
   const [lLeg, lKnee] = limb(.11, 0, hips, .095, .3, .08, .32, suit);
   const [rLeg, rKnee] = limb(-.11, 0, hips, .095, .3, .08, .32, suit);
+  const collar = new THREE.Mesh(new THREE.TorusGeometry(.13, .03, 6, 18), trim); collar.rotation.x = Math.PI / 2; collar.position.y = -.01; neck.add(collar);
+  const brow = new THREE.Mesh(new THREE.TorusGeometry(.16, .018, 5, 20, 2.2).rotateZ(Math.PI / 2 - 1.1), trim); brow.rotation.x = -Math.PI / 2 + .55; brow.position.set(0, .12, .0); neck.add(brow);
+  for (const k of [lKnee, rKnee]) { const kp = new THREE.Mesh(new THREE.SphereGeometry(.07, 8, 6), trim); kp.scale.set(1, 1.2, .7); kp.position.set(0, .02, .07); k.add(kp); }
+  for (const f of [lFore, rFore]) { const cuff = new THREE.Mesh(new THREE.CylinderGeometry(.075, .075, .07, 10), trim); cuff.position.y = -.27; f.add(cuff); }
   for (const k of [lKnee, rKnee]) { const boot = new THREE.Mesh(boxGeo(.15, .12, .26, 1), trim); boot.position.set(0, -.44, .04); k.add(boot); }
   for (const s of [-1, 1]) { const pad = new THREE.Mesh(new THREE.SphereGeometry(.11, 10, 8), trim); pad.position.set(s * .27, .58, 0); pad.scale.set(1.2, .7, 1.1); spine.add(pad); }
   const hand = new THREE.Group(); hand.position.y = -.33; rFore.add(hand);
@@ -597,7 +704,7 @@ function humanoid(o) {
     const bar = new THREE.Mesh(boxGeo(.05, .34, .03, 1), glow); bar.position.set(0, .4, -.29); spine.add(bar);
     for (const sx of [-1, 1]) { const band = new THREE.Mesh(new THREE.TorusGeometry(.08, .014, 6, 14), glow); band.rotation.x = Math.PI / 2; band.position.y = -.2; (sx > 0 ? lArm : rArm).add(band); }
     const vband = new THREE.Mesh(new THREE.TorusGeometry(.172, .012, 6, 24, Math.PI * 1.2), glow); vband.position.y = .12; vband.rotation.set(Math.PI / 2, 0, -Math.PI * .1 + Math.PI); neck.add(vband);
-    visor.emissiveIntensity = 1.8;
+    visor.emissiveIntensity = .4;
     const ring = new THREE.Mesh(new THREE.RingGeometry(.48, .54, 40), new THREE.MeshBasicMaterial({ color: 0xffc46a, transparent: true, opacity: .45, depthWrite: false }));
     ring.rotation.x = -Math.PI / 2; ring.position.y = .02; root.add(ring);
   }
@@ -608,10 +715,11 @@ function humanoid(o) {
   sh.rotation.x = -Math.PI / 2; sh.position.y = .015; root.add(sh);
   root.scale.setScalar(o.scale || 1);
   scene.add(root);
+  const reg = { suitMat: suit, trimMat: trim, isPlayer: !!o.player, base: { suit: suit.color.clone(), sr: suit.roughness, tr: trim.roughness, se: suit.envMapIntensity, te: trim.envMapIntensity } }; HUMS.push(reg);
   const parts = { lArm, rArm, lFore, rFore, lLeg, rLeg, lKnee, rKnee, spine, head: neck };
   const cur = ZERO();
   return {
-    root, tilt, hips, shadow: sh, visorMat: visor, weaponMat: wm, warn, cur, parts, hand, suitMat: suit, trimMat: trim, scale: o.scale || 1,
+    reg, root, tilt, hips, shadow: sh, visorMat: visor, weaponMat: wm, warn, cur, parts, hand, suitMat: suit, trimMat: trim, scale: o.scale || 1,
     pose(tgt, k, dt) { blendPose(cur, tgt, k, dt); for (const key in parts) parts[key].rotation.set(cur[key][0], cur[key][1], cur[key][2], 'XYZ'); hips.position.y = .95 - cur.crouch; },
   };
 }
@@ -638,7 +746,7 @@ function rdStart(h, vx, vy, vz, spin = 2) {
     const g = new THREE.Group(); g.segs = [];
     for (const [a, b, r] of RD_SEGS) { const L = R[a].p.distanceTo(R[b].p); const m = new THREE.Mesh(new THREE.CapsuleGeometry(r * h.scale, Math.max(.01, L - r * h.scale), 4, 8), h.suitMat); g.add(m); g.segs.push({ m, a, b }); }
     g.helm = new THREE.Mesh(new THREE.SphereGeometry(.17 * h.scale, 14, 10), h.trimMat); g.add(g.helm);
-    g.vis = new THREE.Mesh(new THREE.SphereGeometry(.15 * h.scale, 12, 8, -1.1, 2.2, .9, 1), h.visorMat); g.add(g.vis);
+    g.vis = new THREE.Mesh(new THREE.SphereGeometry(.155 * h.scale, 12, 8, -1.1, 2.2, .95, .95).rotateY(Math.PI / 2), h.visorMat); g.add(g.vis);
     scene.add(g); h.rdMesh = g;
   }
   h.rd = { R, list: Object.values(R), cons, t: 0, still: 0, on: true, sleep: false };
@@ -682,9 +790,9 @@ const player = {
   phase: 0, speed: 0, guardT: 0, inv: 0, ready: true,
 };
 // Tender as the bible has her in the field: Cordon boarding suit, helmet on (suits and helmets cut face work)
-player.h = humanoid(ST ? { suit: 0x6f7378, trim: 0x2e3034, visor: 0xffc27a, stripe: 0xb0b4b8, glow: true, scale: .97 } // sentenced: convict grey
-  : HB || TG ? { suit: 0x77704a, trim: 0x2e2c22, visor: 0xffc27a, stripe: 0xe07a2a, glow: true, scale: .97 } // convict salvage suit, rank stripped
-  : { suit: 0x3a5a86, trim: 0x1c2838, visor: 0xffc27a, stripe: 0xd9a441, commander: true, scale: .97 });
+player.h = humanoid(ST ? { suit: 0x6f7378, trim: 0x2e3034, visor: 0xffc27a, stripe: 0xb0b4b8, glow: true, scale: .97, kind: 'convict', player: true } // sentenced: convict grey
+  : HB || TG ? { suit: 0x77704a, trim: 0x2e2c22, visor: 0xffc27a, stripe: 0xe07a2a, glow: true, scale: .97, kind: 'convict', player: true } // convict salvage suit, rank stripped
+  : { suit: 0x3a5a86, trim: 0x1c2838, visor: 0xffc27a, stripe: 0xd9a441, commander: true, scale: .97, player: true });
 player.root = player.h.root; player.tilt = player.h.tilt;
 
 const enemies = [], allies = [], bolts = [], fx = [];
@@ -803,7 +911,7 @@ const ENEMY_TYPES = {
   heavy: { hp: 140, speed: 2.2, reach: 2.3, windup: .9, dmg: 22, poise: 1, suit: 0x5a3220, trim: 0x2a2420, visor: 0xff2a10, weapon: 'maul', scale: 1.28 },
 };
 function spawnEnemy(type, x, z, yaw = 0) {
-  const T = ENEMY_TYPES[type]; const h = humanoid({ suit: T.suit, trim: T.trim, visor: T.visor, weapon: T.weapon, scale: T.scale, stripe: type === 'heavy' || type === 'boss' ? 0xff6a00 : null });
+  const T = ENEMY_TYPES[type]; const h = humanoid({ suit: T.suit, trim: T.trim, visor: T.visor, weapon: T.weapon, scale: T.scale, kind: type === 'convict' || type === 'ruslan' ? 'convict' : 'work', stripe: type === 'heavy' || type === 'boss' ? 0xff6a00 : null });
   const e = { flank: T.ranged || T.poise ? 0 : rnd(-1.3, 1.3), type, T, h, x, z, y: 0, vx: 0, vy: 0, vz: 0, yaw, hp: T.hp, state: 'idle', st: 0, cd: rnd(.6, 1.6), phase: 0, speed: 0, spin: 0, alive: true, down: false, aimT: 0, wake: rnd(0, .6) };
   h.root.position.set(x, 0, z); enemies.push(e); return e;
 }
@@ -1133,7 +1241,7 @@ if (MW) {
   // the crowd in the square, each with a lantern
   const lampMat = new THREE.MeshBasicMaterial({ color: 0xffb060 });
   const civCols = [[0x6b4a32, 0x2a2018], [0x3a4a5a, 0x1a2026], [0x5a5a3a, 0x24241a], [0x6a3a3a, 0x2a1a1a], [0x4a4a4a, 0x202020], [0x3a5a4a, 0x1a261e]];
-  const civ = (x, z, o = {}) => { const cc = civCols[(Math.random() * civCols.length) | 0]; const h = humanoid({ suit: cc[0], trim: cc[1], visor: 0x2a1c10, scale: o.scale || rnd(.88, 1) });
+  const civ = (x, z, o = {}) => { const cc = civCols[(Math.random() * civCols.length) | 0]; const h = humanoid({ suit: cc[0], trim: cc[1], visor: 0x2a1c10, kind: 'civ', scale: o.scale || rnd(.88, 1) });
     h.root.position.set(x, 0, z); return { h, x, z, yaw: o.yaw || 0, state: o.state || 'crowd', phase: rnd(0, 6), speed: 0 }; };
   for (const [x, z] of [[-4, -4], [-2.4, -3.3], [3, -3.8], [4.4, -5.2], [-5.2, -8.5], [5.6, -9], [-3, -11.5], [3.4, -12]]) {
     const c = civ(x, z, { state: 'crowd' }); c.yaw = Math.atan2(0 - x, -7 - z); const lp = new THREE.Mesh(new THREE.SphereGeometry(.09, 8, 6), lampMat); lp.position.set(0, -.08, .12); c.h.hand.add(lp); MWS.civs.push(c);
@@ -1689,7 +1797,7 @@ if (TG) {
   }
   // the crew
   for (const [name, c] of Object.entries(CREW)) {
-    c.h = humanoid({ suit: c.suit, trim: c.trim, visor: c.visor, scale: c.scale }); c.x = c.at[0]; c.z = c.at[1]; c.yaw = 0; c.ph = rnd(0, 6); c.i = 0;
+    c.h = humanoid({ suit: c.suit, trim: c.trim, visor: c.visor, scale: c.scale, kind: 'convict' }); c.x = c.at[0]; c.z = c.at[1]; c.yaw = 0; c.ph = rnd(0, 6); c.i = 0;
     blockers.push({ x0: c.x - .35, x1: c.x + .35, z0: c.z - .35, z1: c.z + .35 });
     USES.push({ id: 'talk-' + name, x: c.x, z: c.z, r: 1.6, label: () => `${KEY.use}: talk to ${name[0] + name.slice(1).toLowerCase()}`, can: () => true,
       use: () => { const l = c.lines[c.i % c.lines.length]; c.i++; flushStale(0); queue.length = 0; say(L(l[0], l[1])); c.talking = G.t + 4; } });
@@ -2412,8 +2520,8 @@ function updatePlayer(dt) {
   if (G.atkHeld && G.input) G.atkHoldT = (G.atkHoldT || 0) + dt;
   if (G.atkHeld && G.atkHoldT > .35 && (p.state === 'idle' || p.state === 'run' || (p.state === 'jab' && p.st > p.dur * .6)) && G.input) {
     p.state = 'charging'; p.st = 0; p.buffer = false; if (!G.heavyHint) { G.heavyHint = true; hint('Charging · let go to swing', 2.5); } tone(220, .25, 'sawtooth', .03, 200); }
-  if (p.state === 'charging') { player.h.visorMat.emissiveIntensity = 1.8 + Math.min(1, p.st / .5) * 3;
-    if (!G.atkHeld) { player.h.visorMat.emissiveIntensity = 1.8; if (p.st >= .3) startAction('heavy'); else p.state = 'idle'; } }
+  if (p.state === 'charging') { player.h.visorMat.emissiveIntensity = .5 + Math.min(1, p.st / .5) * 3;
+    if (!G.atkHeld) { player.h.visorMat.emissiveIntensity = .5; if (p.st >= .3) startAction('heavy'); else p.state = 'idle'; } }
   if (!G.atkHeld) G.atkHoldT = 0;
   // actions
   if (G.input && G.phase === 'play' && p.state !== 'down') {
@@ -2501,7 +2609,7 @@ function updatePlayer(dt) {
   for (const c of crates) { const dx = p.x - c.x, dz = p.z - c.z, r = c.s / 2 + .38; if (Math.abs(dx) < r && Math.abs(dz) < r && c.y < .5) { if (r - Math.abs(dx) < r - Math.abs(dz)) moveCircle(p, Math.sign(dx) * (r - Math.abs(dx)), 0, .38); else moveCircle(p, 0, Math.sign(dz) * (r - Math.abs(dz)), .38); } }
   p.speed = Math.hypot(p.vx, p.vz);
   p.phase += dt * (4 + p.speed * 1.7);
-  if (POOLS.length && p.state !== 'dodge' && p.state !== 'down' && inPool(p.x, p.z)) { p.hp -= 9 * dt; p.lastHurt = G.t; if (p.hp <= 0) { p.hp = 0; playerDown(); }
+  if (POOLS.length && p.state !== 'dodge' && p.state !== 'down' && inPool(p.x, p.z)) { p.hp -= 9 * dt; player.h.reg.acid = Math.min(.35, (player.h.reg.acid || 0) + dt * .25); p.lastHurt = G.t; if (p.hp <= 0) { p.hp = 0; playerDown(); }
     if (!G.poolHint) { G.poolHint = true; hint('Acid · get out of it · knock them into it instead', 4); } }
   if (G.t - p.lastHurt > 5 && p.hp < 100 && p.state !== 'down') p.hp = Math.min(100, p.hp + (HB && (SAVE.tug || {}).medbay ? 12 : 7) * dt);
   // pose
@@ -2595,7 +2703,7 @@ function updateEnemy(e, dt) {
   const tele = e.alive && (e.state === 'windup' || e.state === 'aim') ? clamp(e.st / (e.state === 'aim' ? .8 : T.windup), 0, 1) : 0;
   if (e.alive) {
     e.h.visorMat.emissive.setHex(tele > 0 ? 0xff2a10 : T.visor);
-    e.h.visorMat.emissiveIntensity = .9 + tele * 3.5 + (tele > .7 ? Math.abs(Math.sin(G.t * 30)) * 2 : 0);
+    e.h.visorMat.emissiveIntensity = .3 + tele * 3.5 + (tele > .7 ? Math.abs(Math.sin(G.t * 30)) * 2 : 0);
     e.h.weaponMat.emissiveIntensity = tele * 3;
     if (tele > 0 && !e.warned) { e.warned = true; SFX.warn(T.poise); } else if (!tele) e.warned = false;
   } else e.h.weaponMat.emissiveIntensity = 0;
@@ -2723,6 +2831,7 @@ function updateCamera(dt) {
     const sk = HBS.skiff.position, tp = new THREE.Vector3(sk.x + 8, Math.max(3.5, sk.y * .5 + 3), sk.z - 9), lk = new THREE.Vector3(sk.x, sk.y + 1, sk.z);
     camPos.lerp(tp, 1 - Math.exp(-4 * dt)); camLook.lerp(lk, 1 - Math.exp(-6 * dt)); camera.position.copy(camPos); camera.lookAt(camLook); applyShake(dt); return;
   }
+  if (G.photo) { camera.position.set(...G.photo.p); camera.lookAt(...G.photo.l); return; } // a fixed camera for close-ups and tests
   if (G.cut && G.flyby) {
     // bridge: over Tender's shoulder, out the big window
     const tp = new THREE.Vector3(1.6, 2.2, -64.2), lk = new THREE.Vector3(-.4, 1.9, -78);
@@ -2796,14 +2905,14 @@ function frame(now) {
     // title: let her idle in the airlock
     updatePlayer(dt); for (const a of allies) updateAlly(a, dt);
   }
-  updateWorld(dt); updateCamera(dt); updateAudio(dt);
+  updateWorld(dt); updateCamera(dt); updateAudio(dt); suitWeather(dt); envTick();
   renderer.render(scene, camera);
 }
 requestAnimationFrame(frame);
 
 // ================================================================ UI and UX
 // Pause and settings, phone controls, tug panels, tutorial, objective marker, damage direction, warnings.
-const SET = { vol: .9, music: 1, sens: 1, cap: 'm', lefty: false, buzz: true };
+const SET = { vol: .9, music: 1, sens: 1, cap: 'm', lefty: false, buzz: true, refl: true };
 try { Object.assign(SET, JSON.parse(localStorage.getItem('qb-settings') || '{}')); } catch (e) { }
 function saveSet() { try { localStorage.setItem('qb-settings', JSON.stringify(SET)); } catch (e) { } applySet(); }
 function applySet() {
@@ -2820,7 +2929,7 @@ function setPaused(on) {
   if (on && !canPause()) return;
   G.paused = on; $('pause').hidden = !on;
   if (AC) { if (on) AC.suspend(); else AC.resume(); }
-  if (on) { $('setVol').value = SET.vol; $('setMus').value = SET.music; $('setSens').value = SET.sens; $('setCap').value = SET.cap; $('setLefty').checked = SET.lefty; $('setBuzz').checked = SET.buzz; $('pzReset').textContent = 'Reset saved progress'; $('pzReset').classList.remove('danger'); }
+  if (on) { $('setVol').value = SET.vol; $('setMus').value = SET.music; $('setSens').value = SET.sens; $('setCap').value = SET.cap; $('setLefty').checked = SET.lefty; $('setBuzz').checked = SET.buzz; $('setRefl').checked = SET.refl !== false; $('pzReset').textContent = 'Reset saved progress'; $('pzReset').classList.remove('danger'); }
 }
 $('pz').addEventListener('click', e => { e.stopPropagation(); setPaused(true); });
 addEventListener('keydown', e => { if ((e.code === 'Escape' || e.code === 'KeyP') && !e.repeat) { if (G.paused) setPaused(false); else if (!$('panel').hidden) closePanel(); else setPaused(true); } });
@@ -2831,6 +2940,7 @@ for (const [id, key, num] of [['setVol', 'vol', 1], ['setMus', 'music', 1], ['se
 $('setCap').addEventListener('change', e => { SET.cap = e.target.value; saveSet(); });
 $('setLefty').addEventListener('change', e => { SET.lefty = e.target.checked; saveSet(); });
 $('setBuzz').addEventListener('change', e => { SET.buzz = e.target.checked; saveSet(); buzz(30); });
+$('setRefl').addEventListener('change', e => { SET.refl = e.target.checked; saveSet(); });
 $('pzReset').onclick = () => { const b = $('pzReset');
   if (!b.classList.contains('danger')) { b.classList.add('danger'); b.textContent = 'Tap again to erase hours, gear, crew trust and records'; return; }
   try { localStorage.removeItem('qb-save'); } catch (e) { } location.hash = 'tug'; location.reload(); };

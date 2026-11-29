@@ -108,6 +108,16 @@ From Will's Greybox movement engine (`Game` branch `claude/character-skeleton-jo
 - First time on the tug: a checklist (move, sprint, strike, shove, dodge, use).
 - Readability: a bobbing marker over the next goal with an arrow at the screen edge when it's off-screen, a red bloom on the side a hit came from, a pulsing vignette at low health, and the filter bar blinks and beeps when it's low.
 
+### Suits and materials
+- Every suit is built from shared canvas maps for its kind: albedo detail, a roughness map and a bump map. Seams sink in, worn edges catch the light, and scuffs break up flat colour.
+  - **Cordon** (Tender before the fall): clean plate, service piping and a ring badge.
+  - **Convict** (Tender after Struck, the tug crew, the convict enemies): patched grey issue with a stencilled C-number instead of a name.
+  - **Work** (hijackers, rivals, poachers): scuffed, patched and greasy at the knees.
+  - **Civ** (Lowmarket): woven cloth with a hem.
+- Hard plate has fasteners along its seams. Every suit has a collar ring, a brow over the visor, knee plates and wrist cuffs.
+- Visors are mirrors with a light behind them. A small cube of the room around Tender's head is redrawn one face every couple of frames and shared by every visor and plate, so visors show the strip lights, the hazard paint and the Harbor horizon. You can turn this off with **Visor reflections** in the pause menu.
+- On Harbor, rain soaks the suits: cloth darkens and plate turns glossy, more so in a storm, and they dry out under a roof. Grime builds up on Tender over a drop, and wading through acid leaves a yellow stain.
+
 ### Combat
 - STRIKE chains jab, cross, knee. Hold STRIKE to charge a heavy blow, release to swing it.
 - SHOVE grabs and throws anyone who isn't heavy (heavies once they're staggered and hurt). Thrown bodies bowl others over and slam walls.
