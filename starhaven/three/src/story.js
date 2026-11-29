@@ -814,7 +814,7 @@
     S.star.giveBack(i, n); await wait(0.9);
     S.ui.NAMES[id] = nm; n.fig.anim.storyExpr = 'joy';
     await lines([[id, line, 'joy']]);
-    S.star.light(S.star.lamps[lampI]); S.star.thinAsh(); await wait(0.5);
+    S.star.light(S.star.lamps[lampI]); S.star.wake(lampI); S.star.thinAsh(); await wait(0.5);
     await lines([['narr', 'Up and down that stretch of the road, the lamp catches by itself, and the windows warm, one after another, like people waking.']]);
     S.ui.cine(false); S.cam.endCine(0.6);
     if (St.given < 4) S.ui.goal('Catch the names still glowing in the ash, and give them back (' + St.given + ' of 4)');

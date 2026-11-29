@@ -2603,7 +2603,7 @@ window.SH = window.SH || {};
     St.banners = [];
     for (const bm of St.bannerSpots || []) { const p = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 3.2), new THREE.MeshBasicMaterial({ map: bannerTex, side: THREE.DoubleSide, transparent: true, alphaTest: 0.5 }));
       const hold = new THREE.Group(); hold.applyMatrix4(bm); scene.add(hold); p.position.y = -1.6; hold.add(p);
-      const rod = M(new THREE.CylinderGeometry(0.03, 0.03, 1.3, 5), '#c8c4dc', { ink: false }); rod.rotation.z = Math.PI / 2; hold.add(rod); St.banners.push(hold); }
+      const rod = M(new THREE.CylinderGeometry(0.03, 0.03, 1.3, 5), '#c8c4dc', { ink: false }); rod.rotation.z = Math.PI / 2; hold.add(rod); St.banners.push(hold); hold.userData.lamp = nearestLamp(hold.position.z); }
     // pennants strung across the road, high up
     { const flags = []; for (const z of [-14, 8, 26]) { const y = H(SX, z) + 7.2, n = 14; const pts = [];
         for (let k = 0; k <= n; k++) { const u = k / n, x = SX - 5.6 + u * 11.2, yy = y - Math.sin(u * Math.PI) * 0.8; pts.push(V(x, yy, z)); if (k > 0 && k < n) flags.push({ x, y: yy - 0.45, z, sy: 1, c: k % 2 ? '#4a3a7a' : '#c8c4dc' }); }
@@ -2657,8 +2657,8 @@ window.SH = window.SH || {};
     { const cols = ['#e8e0d0', '#6a8ad8', '#c86a7a', '#d8c8a0', '#8aa8c8']; const cl = [];
       for (const z of [-24, -4.5, 18.5]) { const y = H(SX, z) + 5.6, pts = []; for (let k = 0; k <= 10; k++) { const u = k / 10; pts.push(V(SX - 5.3 + u * 10.6, y - Math.sin(u * Math.PI) * 0.6, z)); }
         scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: '#2a2838' })));
-        for (let k = 1; k < 10; k += 2) { const p = pts[k]; cl.push({ x: p.x, y: p.y - 0.35, z, sx: 1, sy: 1, c: cols[(k + Math.round(z)) % 5] }); } }
-      S.decor.inst(new THREE.BoxGeometry(0.6, 0.65, 0.04), '#ffffff', cl, { ink: false, cast: false }); }
+        for (let k = 1; k < 10; k += 2) { const p = pts[k]; cl.push({ x: p.x, y: p.y - 0.35, z, sx: 1, sy: 1, c: cols[(((k + Math.round(z)) % 5) + 5) % 5] }); } }
+      S.decor.inst(new THREE.BoxGeometry(0.6, 0.65, 0.04), '#ffffff', cl, { ink: false, cast: false, mat: new THREE.MeshLambertMaterial({ color: '#ffffff' }) }); }
     { const g = new THREE.Group(), x = SX + 5.4, z = 30; g.position.set(x, H(x, z), z); g.rotation.y = 0.4; scene.add(g);
       const bed = M(new THREE.BoxGeometry(1.4, 0.4, 2.2), '#5a4a5a'); bed.position.y = 0.6; g.add(bed);
       for (const sd of [-1, 1]) { const w = M(new THREE.TorusGeometry(0.4, 0.06, 6, 14), '#2a2838'); w.position.set(sd * 0.75, 0.4, 0.4); w.rotation.y = Math.PI / 2; g.add(w); }
@@ -2678,7 +2678,7 @@ window.SH = window.SH || {};
     // doorstep life: dead flower boxes under windows, crates, a barrel or two
     { const boxes = [], dead = [], crates = [];
       for (const h of St.houses) { const fx = h.sd > 0 ? -1 : 1, front = h.x + fx * 3.12;
-        if ((h.z * 7) % 3 < 1.2) { boxes.push({ x: front + fx * 0.15, y: h.y + 3.0, z: h.z - 1.8, sx: 1, sy: 1, sz: 1 }); for (let k = 0; k < 4; k++) dead.push({ x: front + fx * 0.15, y: h.y + 3.25, z: h.z - 2.1 + k * 0.2, rz: (k - 1.5) * 0.3, s: 1 }); }
+        if ((h.z * 7) % 3 < 1.2) { boxes.push({ x: front + fx * 0.15, y: h.y + 3.0, z: h.z - 1.8, sx: 1, sy: 1, sz: 1 }); (St.boxSpots = St.boxSpots || []).push({ x: front + fx * 0.15, y: h.y + 3.3, z: h.z - 1.8, lamp: nearestLamp(h.z) }); for (let k = 0; k < 4; k++) dead.push({ x: front + fx * 0.15, y: h.y + 3.25, z: h.z - 2.1 + k * 0.2, rz: (k - 1.5) * 0.3, s: 1 }); }
         if ((h.z * 13) % 4 < 1.1) crates.push({ x: front + fx * 0.9, y: h.y + 0.35, z: h.z + 1.9, ry: h.z }); }
       S.decor.inst(new THREE.BoxGeometry(0.3, 0.25, 0.9), '#4a3a3a', boxes);
       S.decor.inst(new THREE.CylinderGeometry(0.01, 0.02, 0.4, 3), '#6a5a5a', dead, { ink: false, cast: false });
@@ -2698,7 +2698,7 @@ window.SH = window.SH || {};
       for (const g of list) { pos.set(g.attributes.position.array, o * 3); nor.set(g.attributes.normal.array, o * 3); o += g.attributes.position.count; }
       const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); geo.computeBoundingSphere();
       const [kind, col, extra] = key.split('|');
-      if (kind === 'win') { const mesh = new THREE.Mesh(geo, S.gfx.mat('#232238', { flat: true })); scene.add(mesh); this.windows[+extra] = mesh; continue; }
+      if (kind === 'win') { const mesh = new THREE.Mesh(geo, S.gfx.mat('#4a4a7a', { flat: true })); scene.add(mesh); this.windows[+extra] = mesh; continue; }
       const mesh = new THREE.Mesh(geo, S.gfx.mat(col, kind === 'flat' ? { flat: true } : {})); mesh.castShadow = kind !== 'trim'; mesh.receiveShadow = true; if (kind !== 'trim') S.gfx.ink(mesh, 1.1); scene.add(mesh);
     }
   };
@@ -2792,6 +2792,16 @@ window.SH = window.SH || {};
   // the wall, painted: a cool glow on the square
   St.wallGlow = function () { const g = S.gfx.glowSprite('#a8b8ff', 16, 0.45); g.position.set(SX, St.height(SX, 50) + 3.2, St.WALL.z - 1.2); S.gfx.scene.add(g); };
   // a lamp coming alight: the glass warms to gold, light spills, and the nearest windows answer
+  // when a name comes home, its stretch of the street wakes: the window boxes bloom, the banners take back their colour,
+  // and people step out of their doors to see
+  St.wake = function (li) {
+    const fl = []; for (const b of St.boxSpots || []) if (b.lamp === li) for (let k = 0; k < 6; k++) fl.push({ x: b.x + (Math.random() - 0.5) * 0.15, y: b.y + Math.random() * 0.12, z: b.z - 0.35 + k * 0.14, s: 0.8 + Math.random() * 0.6, c: ['#ff7a9a', '#ffd27a', '#ffffff', '#c88aff', '#ff9a50'][(k + li) % 5] });
+    if (fl.length) S.decor.inst(new THREE.IcosahedronGeometry(0.09, 0), '#ffffff', fl, { ink: false, cast: false });
+    for (const b of St.banners || []) if (b.userData.lamp === li) { b.children[0].material.color.set('#ffffff'); b.children[0].material.color.multiplyScalar(1.25); }
+    const L = St.LAMPS[li], folk = [['folk1', { top: '#6a5a9a', apron: null, beard: null }], ['folk2', { top: '#8a6a9a', shawl: '#c8a8e8' }], ['folk4', { top: '#d8803a' }]];
+    for (let k = 0; k < 2; k++) { const [look, over] = folk[(li + k) % 3], sd = k ? 1 : -1, hz = L[1] + (k ? 4 : -3), door = SX + sd * 5.2;
+      const n = S.actors.addNpc('woke' + li + k, look, SX + sd * 5.2, hz, sd > 0 ? -Math.PI / 2 : Math.PI / 2, { over, talk: null }); n.walkTo = { x: SX + sd * (2.2 + k * 0.6), z: hz + 0.5 }; n.walkSpeed = 1.1; n.fig.anim.storyExpr = 'joy'; }
+  };
   St.light = function (lamp) {
     if (lamp.lit) return; lamp.lit = true; const wi = St.lamps.indexOf(lamp); if (St.windowMeshes && St.windowMeshes[wi]) St.windowMeshes[wi].material = S.gfx.glow('#ffcf8a');   // the houses near it wake lamp.glass.material = S.gfx.glow('#ffd890'); lamp.glow.material.opacity = 0.85; lamp.t = 0;
     S.fx.burst(V(lamp.x, lamp.g.position.y + 3.95, lamp.z), ['#ffd890', '#fff4dc', '#c8a8ff'], 18, 2.5, 0.25, { life: 0.8 }); S.audio.sfx('chime');
@@ -4846,7 +4856,7 @@ window.SH = window.SH || {};
     S.star.giveBack(i, n); await wait(0.9);
     S.ui.NAMES[id] = nm; n.fig.anim.storyExpr = 'joy';
     await lines([[id, line, 'joy']]);
-    S.star.light(S.star.lamps[lampI]); S.star.thinAsh(); await wait(0.5);
+    S.star.light(S.star.lamps[lampI]); S.star.wake(lampI); S.star.thinAsh(); await wait(0.5);
     await lines([['narr', 'Up and down that stretch of the road, the lamp catches by itself, and the windows warm, one after another, like people waking.']]);
     S.ui.cine(false); S.cam.endCine(0.6);
     if (St.given < 4) S.ui.goal('Catch the names still glowing in the ash, and give them back (' + St.given + ' of 4)');
