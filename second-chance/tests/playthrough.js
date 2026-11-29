@@ -10,7 +10,7 @@ const path = require('path');
   const errs = [];
   page.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
   page.on('pageerror', e => errs.push('PAGEERROR ' + e.message + ' ' + (e.stack || '').split('\n').slice(1, 3).join(' ')));
-  await page.goto('file://' + path.resolve(__dirname, '../index.html') + (process.env.P2 || process.env.SUN || process.env.EXTRAS || process.env.WANDER || process.env.MON || process.env.TUE ? '#part2' : ''));
+  await page.goto('file://' + path.resolve(__dirname, '../index.html') + (process.env.P2 || process.env.SUN || process.env.EXTRAS || process.env.WANDER || process.env.MON || process.env.TUE || process.env.MTX ? '#part2' : ''));
   await page.waitForTimeout(1200);
   await page.evaluate(([skill, diff, padMode]) => {
     localStorage.clear(); SC.manual = true; if (diff) SC.settings.diff = diff;
@@ -379,6 +379,47 @@ const path = require('path');
     await snap('tue-end');
     console.log(JSON.stringify(out, null, 1)); console.log(errs.length ? 'ERRORS:\n' + errs.slice(0, 10).join('\n') : 'no console errors');
     const R = out.r, pass = R.area === 'block' && R.clues && R.otis === (process.env.HISWAY ? 'saved' : 'taken') && R.fought === !!process.env.HISWAY && R.endCard && !errs.length && out.camWalls === 0 && !out.log.some(l => !l.startsWith('ok'));
+    console.log(pass ? 'PASS' : 'FAIL'); await browser.close(); process.exit(pass ? 0 : 1);
+  }
+  /* MTX=1: Monday's and Tuesday's side things, played by the bot: the street at dusk, the final notices on three
+     doors and Nell's coffee, Monday's wager; then Tuesday's wager at the ferry landing, and Walter Ames's name */
+  if (process.env.MTX) {
+    const out = await ev(a => { const id = a.id;
+      const fl = { arrived: 1, dawn_done: 1, notebook: 1, met_nell: 1, front: 1, knocked: 1, word: 1, inside: 1, opened: 1, counted: 1, order: 1, list: 1, e_crypt: 1, debrief: 1, sunday: 1, josie_note: 1, hask_ok: 1, key: 1, hask_done: 1, pruitt_done: 1, josie_done: 1, book: 1, e_lock: 1, mercy: 1, ending: 1, burned: 1, v_canal: 1, v_market: 1, v_chapel: 1, v_diner: 1, tip_usher: 1, cl_notes: 1, cl_obj: 1, cl_scrip: 1, cl_pause: 1, wager_seen: 1, wager_1: 1, wager_2: 1, wager_3: 1 };
+      localStorage.setItem('second-chance-p2-v1', JSON.stringify({ v: 1, cp: { area: 'canal', at: 'cross' }, flags: fl, path: id, rank: 2, echoes: 14, time: 5400, scrip: 150, up: { hp: 2, dmg: 1, well: 1 } }));
+      SC.ui.closeMenu(); SC.story.load(); BOT.step(10); BOT.taps(); const F = () => SC.flags, r = {}, pl = SC.player;
+      const wager = (n, at, pick) => { BOT.go(at[0], at[1], { tol: 0.5 }); SC.input.press('interact'); BOT.step(3); if (!SC.ui.menuOpen || !SC.ui.menuFns.w) return 'NO WAGER BUTTON';
+        SC.ui.menuFns.w(); BOT.step(2); BOT.choice = pick; let k = 0; while (k++ < 60 && SC.ui.blocking()) BOT.taps();
+        if (!(SC.story.enc && SC.story.enc.id === 'wager')) return 'DID NOT START'; BOT.fight(200); BOT.wait(3);
+        BOT.choice = 0; return F()['wager_' + n] ? 'won' : F().wager_lost ? 'lost' : 'NEITHER'; };
+      // Monday at dusk: two pairs on the way to Nell's
+      SC.story.startMonday(); BOT.wait(1); BOT.taps(); BOT.wait(2);
+      BOT.path([[-6.4, 12.6], [-2, 12.4], [-6.4, 12.4], [-9.4, 13.4]]); BOT.wait(8); r.dusk = Object.keys(F()).filter(k => /^heard_m/.test(k)).join(' ');
+      BOT.path([[-12, 9.6], [-14.2, 9.2]]); BOT.use('m_nell'); r.streetEmptied = SC.story.talkers ? SC.story.talkers.length : 'n/a'; BOT.fight(300); BOT.wait(2);
+      const c = SC.story.cardAt || [-14, 11.6]; BOT.go(c[0], c[1], { tol: 0.8 }); BOT.use('c_card'); let n = 0; while (n++ < 400 && !F().midnight) { if (SC.ui.blocking()) BOT.taps(); else BOT.step(2); } BOT.wait(2); BOT.taps();
+      // the notices: the Owl, the bridge cabin, over the lift bridge and along the north bank to the lockhouse
+      BOT.path([[-20, 11.4], [-30, 13.6]]); BOT.go(-32, 14.4, { tol: 0.5 }); BOT.use('mn_owl');
+      BOT.path([[-27, 9], [-22.5, 7.6]]); BOT.go(-21.6, 7.2, { tol: 0.5 }); BOT.use('mn_cab');
+      BOT.path([[-27, 7.2], [-27, 0], [-27, -6], [-17, -10], [0, -10], [17.5, -9.6], [30, -10], [34, -12.6]]); BOT.go(35, -13.8, { tol: 0.5 }); BOT.use('mn_lock');
+      r.notices = !!F().m_notices;
+      BOT.path([[30, -10], [24, -7], [24, 0], [24, 6], [10, 9], [-6, 10.6], [-13.6, 9.4]]); BOT.go(-14.8, 9.0, { tol: 0.5 }); BOT.use('m_notices_done'); r.nell = !!F().m_notices_done;
+      r.mWager = wager(4, [-9.2, 9.4], 3);
+      // Tuesday: the Lethe first, for the man at the end of the bar
+      F().m_patrol = F().m_door = F().m_met = F().m_deal = F().v_hill = 1; F().deal = 'took';
+      SC.story.startTuesday(); BOT.wait(1); BOT.taps(); BOT.wait(2);
+      BOT.path([[-6, 16.4], [-6, 20.5], [-8.6, 25.6], [-11, 27.9]]); BOT.go(-11, 28.6, { tol: 0.4 }); BOT.use('t_otis');
+      BOT.path([[-13.6, 27.4]]); BOT.go(-14.4, 27.8, { tol: 0.4 }); BOT.use('c_ghost');
+      BOT.path([[-9, 26], [-8.6, 25.6], [-6, 20.5], [-6, 16.4], [-6, 13], [6, 12], [20, 11.5], [32, 12.6], [44, 12]]);
+      r.tWager = wager(5, [47.3, 9.25], 0);
+      BOT.path([[47, 13.6], [51, 13.6], [52.6, 12], [56, 12], [61.5, 12]]); BOT.go(63.4, 12, { tol: 0.4 }); BOT.use('t_name');
+      BOT.path([[56, 12], [52.6, 12], [51, 13.6], [47, 13.6], [44, 12], [32, 12.6], [20, 11.5], [6, 12], [-6, 13], [-6, 16.4], [-6, 20.5], [-8.6, 25.6], [-13.6, 27.4]]); BOT.go(-14.4, 27.8, { tol: 0.4 });
+      const s0 = pl.scrip; BOT.use('t_ames'); r.ames = !!F().t_ames; r.silver = pl.scrip - s0;
+      SC.story.openBoard(); BOT.step(2); const nb = (document.querySelector('.nb') || {}).textContent || ''; r.board = ['FINAL NOTICES', 'THE MAN AT THE END OF THE BAR', 'Last Orders'].filter(t => nb.includes(t)).length; if (SC.ui.menuOpen) SC.ui.menuFns.x(); BOT.step(2);
+      return { r, log: BOT.log, hpLow: Math.round(BOT.hpLow), minD: +BOT.minD.toFixed(2), camWalls: BOT.cam.follow + BOT.cam.cine };
+    }, { id: pathId });
+    await snap('mtx-end');
+    console.log(JSON.stringify(out, null, 1)); console.log(errs.length ? 'ERRORS:\n' + errs.slice(0, 10).join('\n') : 'no console errors');
+    const R = out.r, pass = R.dusk.split(' ').filter(Boolean).length >= 1 && R.notices && R.nell && ['won', 'lost'].includes(R.mWager) && ['won', 'lost'].includes(R.tWager) && R.ames && R.silver === 25 && R.board === 3 && !errs.length && out.camWalls === 0 && !out.log.some(l => !l.startsWith('ok'));
     console.log(pass ? 'PASS' : 'FAIL'); await browser.close(); process.exit(pass ? 0 : 1);
   }
   /* MON=1: Monday's opening, from the end of Sunday: ON TO MONDAY, Nell's stall, the grey men, the card, midnight,

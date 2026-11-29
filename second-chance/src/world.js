@@ -620,6 +620,11 @@
     [[51, 8.7], [51, 15.3]].forEach(p => { D('wood', p[0], 0.45, p[1], 0.5, 0.08, 1.8, PLANK, { outline: 0.02 }); D('wood', p[0] - 0.22, 0.8, p[1], 0.08, 0.5, 1.8, PLANK, { outline: 0.02 });
       solid(p[0] - 0.3, p[1] - 0.9, p[0] + 0.3, p[1] + 0.9, 0, 0.5, { cam: false }); });
     lamp(46.6, 12.8, 1, 0); lamp(60.6, 16.6, -1, 0);
+    // the flood board on the last post of the landing: HIGH WATER, MARCH 1938, and the names under it
+    D('wood', 64.82, 1.25, 12, 0.08, 1.3, 1.0, 0x5d4a36, { outline: 0.02 });
+    sign('HIGH WATER \u00b7 1938', 64.76, 1.72, 12, -Math.PI / 2, 0.95, 0.24, '#e8e2d0', '#2c3440');
+    D('flat', 64.76, 1.32, 12, 0.012, 0.035, 0.9, 0x8a1f24, { outline: 0 });
+    for (let i = 0; i < 5; i++) D('flat', 64.76, 1.12 - i * 0.12, 12, 0.012, 0.03, 0.62 - (i % 2) * 0.14, 0xd8d0bc, { outline: 0 });
     // the strongbox on the end of the pier
     B('metal', 63.8, 7.6, 64.8, 8.4, 0, 0.7, 0x3c5078, { outline: 0.04 }); D('flat', 64.3, 0.72, 8.0, 1.04, 0.06, 0.84, 0xffb52e, { outline: 0 });
 

@@ -1,5 +1,22 @@
 # Second Chance: changelog
 
+## v0.33.0 (Nov 29 2026): Monday and Tuesday, filled out
+
+- **Monday's street at dusk.** People are out on Canal Street until the grey men come: shutting up early because of
+  the fog, a man in grey who stood two hours in the post office queue to count everybody, and the courier who "only
+  had till Monday". When the grey men come out of the fog, the street goes indoors.
+- **Final notices (Monday, on the side).** The grey men pinned a card to three doors on Canal Street: the Owl Diner,
+  Pruitt's bridge cabin, and Hask's lockhouse over the water. What each one says depends on what Dez did on Sunday.
+  Take all three down and bring them to Nell for her stove: a coffee on the house (healed, second chance back). Mrs.
+  Holloway has something to say about it, and so does Ferry Street on Tuesday.
+- **The man at the end of the bar (Tuesday, on the side).** The ghost in the Lethe can't remember his name. It's on
+  the flood board at the end of the ferry landing, under HIGH WATER, MARCH 1938. Tell him, and he drinks his drink and
+  goes, and leaves a silver dollar on the bar. Leave it too late and he goes out into the rain with everyone else.
+- **A wager each night.** Mr. Tally's THE ADJUSTMENT on Monday (three grey men in fifty seconds, at the mark on Canal
+  Street) and LAST ORDERS on Tuesday (five of them, and they may lay a hand on you three times; he counts out loud).
+- **Tally keeps a mark on the ferry landing on Tuesday,** so the night has a crossing again: upgrades, a save, a heal.
+- New test: `MTX=1 node tests/playthrough.js` plays all of it with the bot.
+
 ## v0.32.0 (Nov 29 2026): every night, coming back to it
 
 - **All five nights checked the way a player comes back to them:** a save at each of Friday's four crossings, on

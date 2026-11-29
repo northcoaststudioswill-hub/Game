@@ -82,9 +82,15 @@
       ['counted', 'The crypt: count them.'], ['list', 'Find out who the sixty are.'], ['e_crypt', 'Get out of the crypt.'], ['debrief', 'Tell Nell.']] },
     { id: 'hat', title: 'ABE\'S HAT', who: 'Rosa Feld, in the soup line', start: () => F.rosa_met && (!F.sunday || F.rosa_done), steps: [['hat', 'Find Abe\'s grey homburg inside the chapel.'], ['rosa_done', 'Bring it back to Rosa.']] },
     { id: 'tommy', title: 'THE ROURKE BOY', who: 'Mags\'s nephew, at the bakery', start: () => F.list && (!F.sunday || F.tommy_done), steps: [['tommy_done', 'Talk Tommy into going home. He\'ll want proof.']] },
-    { id: 'side', title: 'ON THE SIDE', who: 'If you want them', later: false, start: () => F.wager_seen || F.gang_seen || F.pick_seen, steps: [
+    { id: 'side', title: 'ON THE SIDE', who: 'If you want them', later: false, start: () => F.wager_seen || F.gang_seen || F.pick_seen, get steps() { return [
       ['wager_3', () => 'Mr. Tally\'s wagers, at the marks: ' + [1, 2, 3].filter(i => F['wager_' + i]).length + ' of 3 won.'],
-      ['gang_done', 'The gang holding Bell Lane.'], ['pick_done', () => F.pick_seen ? 'The kid who lifted my scrip in the market.' : 'Mind your pockets in the market.']] },
+      ['gang_done', 'The gang holding Bell Lane.'], ['pick_done', () => F.pick_seen ? 'The kid who lifted my scrip in the market.' : 'Mind your pockets in the market.']]
+      .concat(F.monday ? [['wager_4', 'Monday\'s wager: The Adjustment, at the mark on Canal Street.']] : []).concat(F.tuesday ? [['wager_5', 'Tuesday\'s wager: Last Orders, at the mark on the ferry landing.']] : []); } },
+    { id: 'notices', title: 'FINAL NOTICES', who: 'Grey cards on three doors on Canal Street', start: () => F.c_card, steps: [
+      ['m_notices', () => 'Take them down: the Owl Diner, the bridge cabin, the lockhouse. ' + NOTICES.filter(n => F['mn_' + n.id]).length + ' of 3.'], ['m_notices_done', 'Take them to Nell.']] },
+    { id: 'ames', title: 'THE MAN AT THE END OF THE BAR', who: 'He can\'t remember his name', start: () => F.c_ghost, steps: [
+      ['t_name', () => F.otis === 'taken' && !F.t_name ? 'He went out with the rain. Too late now.' : 'His name is on the flood board, at the end of the ferry landing.'],
+      ['t_ames', () => F.otis === 'taken' && !F.t_ames ? 'Too late now.' : 'Tell him.']] },
     { id: 'house', main: true, title: 'ON THE HOUSE', who: 'Tuesday', start: () => F.tuesday, steps: [['t_otis', 'The Lethe. Otis is behind the bar.'], ['c_ghost', 'The man at the end of the bar.'], ['c_tab', 'Whatever Otis keeps under the counter.'], ['t_confess', 'Put it to Otis.'], ['t_close', 'Closing time.']] },
     { id: 'account', main: true, title: 'THE ACCOUNT', who: 'Monday', start: () => F.monday, steps: [['m_nell', 'Nell\'s stall, at dusk.'], ['m_grey', 'The men in grey.'], ['c_card', 'The card one of them dropped.'], ['midnight', 'Wait for midnight.'],
       ['v_hill', 'The Rise: the west end of Canal Street, where there was only brick.'], ['m_patrol', 'The gate on the second landing.'], ['m_door', 'The house at the top.'], ['m_met', 'Up the stairs: whoever holds the pen.'], ['m_deal', 'Her terms.']] },
@@ -295,7 +301,7 @@
       path() { U.choosePath(pick => { pl.setPath(pick); save(); open(); }, pl.path, 'KEEP YOUR PATH OR CHANGE IT'); },
       leave() { hideClerk(); pl.control = true; U.toast('SAVED. HEALED. SECOND CHANCE RESTORED.', 2.6); objective(); },
       ask: F.dawn_done ? () => askTally(open) : null,
-      wager: F.dawn_done && F.met_nell && (W.areaId === 'canal' || W.areaId === 'market') ? () => openWagers(open) : null
+      wager: F.dawn_done && F.met_nell && (W.areaId === 'canal' || W.areaId === 'market' || W.areaId === 'block') ? () => openWagers(open) : null
     });
     open();
   }
@@ -476,7 +482,7 @@
       F['iou_' + j] = 1; pl.scrip += 15; const n = IOUS.filter((r, k) => F['iou_' + k]).length; if (n === IOUS.length) F.iou_all = 1; save();
       U.toast("TALLY'S IOU " + n + '/' + IOUS.length + '. *+15 SCRIP*', 3); } }); });
     if (id === 'canal') { if (F.monday) popCanalMonday(); else if (F.sunday) popCanalSunday(); else popCanal(); } else if (id === 'hill') popHill(); else if (id === 'house') popHouse(); else if (id === 'block' && F.tuesday) popLethe(); else if (id === 'market') popMarket(); else if (id === 'chapel') popChapel(); else if (id === 'diner') popDiner();
-    U.dropCivBarks(); if (F.arrived && !S.dawn && (!F.monday || (F.tuesday && id === 'block'))) popTalk(); else talkers = [];   // on Monday the street stays indoors; by Tuesday it is out again
+    U.dropCivBarks(); if (F.arrived && !S.dawn && (!F.monday || (F.tuesday && id === 'block') || (id === 'canal' && !F.tuesday && !F.m_nell))) popTalk(); else talkers = [];   // Monday: out at dusk, indoors once the grey men come; by Tuesday out again
     if (F.monday && id !== 'hill' && G.tod.id === 'monday') G.scene.fog.density = 0.024;
     // music through the walls: the Owl Diner's radio, and the hymn on Saturday before the crypt
     const sat = () => !F.sunday && !F.e_crypt;
@@ -1202,11 +1208,13 @@
     mark('cross', -9.2, 0, 9.4);
     nell = person('nell', -15.4, 0, 7.7, 0.63, t => P.idle(t), { face: 'hurt' });
     W.addInteract({ id: 'mnell', x: -15.1, y: 0, z: 8.4, r: 2.0, label: 'TALK', marker: 'clue', mh: 2.2, when: () => !F.m_nell, act: mondayNell });
-    W.addInteract({ id: 'mnell2', x: -15.1, y: 0, z: 8.4, r: 2.0, label: 'TALK', when: () => F.m_nell && !S.enc, act: () => U.say([{ who: 'nell', face: 'hurt', text: F.midnight ? 'I don\'t like that stair, Dez. Stairs should go somewhere you can see.' : F.c_card ? 'There\'s no Rise in this city. I\'ve lived here forty years.' : 'Still here. Somebody has to keep the coffee hot.' }]) });
+    W.addInteract({ id: 'mnell2', x: -15.1, y: 0, z: 8.4, r: 2.0, label: 'TALK', marker: F.m_notices && !F.m_notices_done ? 'clue' : null, mh: 2.2, when: () => F.m_nell && !S.enc, act: () => F.m_notices && !F.m_notices_done ? noticesToNell() : U.say([{ who: 'nell', face: 'hurt', text: F.c_card && !F.m_notices ? SC.pick(['Three doors, Dez. Hask\'s, Pruitt\'s, and the Owl\'s.', F.midnight ? 'I don\'t like that stair, Dez. Stairs should go somewhere you can see.' : 'There\'s no Rise in this city.']) : F.midnight ? 'I don\'t like that stair, Dez. Stairs should go somewhere you can see.' : F.c_card ? 'There\'s no Rise in this city. I\'ve lived here forty years.' : 'Still here. Somebody has to keep the coffee hot.' }]) });
     if (F.m_grey && !F.c_card) dropCard();
+    NOTICES.forEach(n => W.addInteract({ id: 'mn_' + n.id, x: n.at[0], y: 0, z: n.at[1], r: 1.7, label: 'LOOK', marker: 'clue', mh: 2.0, when: () => F.c_card && !F['mn_' + n.id], act: () => readNotice(n) }));
   }
   function mondayNell() {
-    flag('m_nell'); pl.control = false; if (nell) { face(nell, pl.pos.x, pl.pos.z); nell.pose = t => P.talk(t); }
+    flag('m_nell'); pl.control = false;
+    talkers.forEach(tk => tk.ps.forEach(p => { p.on = false; })); talkers = [];   // the street goes indoors when the grey men come if (nell) { face(nell, pl.pos.x, pl.pos.z); nell.pose = t => P.talk(t); }
     U.say([{ who: 'nell', face: 'smirk', text: 'You look worse on a Monday.' }, { who: 'hero', text: 'Everybody does.' },
       { who: 'nell', text: 'Josie?' }, { who: 'hero', face: 'smirk', text: 'Asleep in my chair with her shoes on. Eleven years and she still does that.' },
       { who: 'nell', face: 'hurt', text: F.burned ? 'There\'ve been men in grey up and down the street since noon. Polite. Hats on. Asking after a courier who burns other people\'s property.' : 'There\'ve been men in grey up and down the street since noon. Polite. Hats on. Asking after a courier who keeps his word, and whether he\'d care to keep it again.' },
@@ -1226,11 +1234,32 @@
     U.say([{ who: 'cap', text: 'A card, face down on the wet stones where the last of them went into the fog. Thick, cream, the corners sharp enough to cut.' },
       { who: 'cap', text: 'Engraved, not printed: *No. 1, The Rise. Midnight. Bring nothing.*' },
       { who: 'nell', face: 'hurt', text: 'There\'s no Rise in this city, Dez. It\'s flat from the river to the gasworks. I\'ve lived here forty years.' },
-      { who: 'hero', text: 'Then I\'ll wait and see if it turns up.' }], () => {
+      { who: 'hero', text: 'Then I\'ll wait and see if it turns up.' },
+      { who: 'nell', text: 'They left more than that. Grey cards on three doors down the street: Hask\'s, Pruitt\'s, and the Owl\'s. FINAL NOTICE, in that nice engraving.' },
+      { who: 'hero', face: 'angry', text: 'I\'ll see to them.' }], () => {
       run([0.3, n => { fade(true); n(); }, 1.0, n => U.say([{ who: 'cap', text: 'Nell shut the stall at eleven. Dez stayed. At midnight the fog thinned for a minute, the way it does, and at the west end of Canal Street, where there had only ever been a brick wall, there was a stair going up.' }], n),
         n => { F.midnight = 1; S.cp = { area: 'canal', at: 'start' }; enter('canal', 'start'); save(); fade(false); pl.control = true; n(); }, 0.8,
         n => { U.toast('MIDNIGHT. AT THE WEST END OF CANAL STREET, *A LIGHT WHERE THERE WAS BRICK.*', 4.5); objective(); n(); }]);
     });
+  }
+  /* on the side, Monday: the grey men pinned a card to three doors. Take them down before anybody reads them */
+  const NOTICES = [
+    { id: 'owl', at: [-32, 14.9], text: () => '*FINAL NOTICE. The Owl Diner: its stools, its coffee, and the hours of everybody who ever sat up all night in it.*' },
+    { id: 'cab', at: [-20.7, 6.9], text: () => F.pruitt_done ? '*FINAL NOTICE. L. Pruitt. One bridge, kept down on Sunday night against instructions. Eleven years of envelopes, received.*' : '*FINAL NOTICE. L. Pruitt. Eleven years of envelopes, received. Services, owed.*' },
+    { id: 'lock', at: [35, -14.6], text: () => F.hask_done ? '*FINAL NOTICE. W. Hask, lock-keeper. One pound of water, let go on Sunday night without leave.*' : '*FINAL NOTICE. W. Hask, lock-keeper. Forty years of keeping a lock. The keeping, owed.*' }];
+  function readNotice(n) {
+    pl.control = false; F['mn_' + n.id] = 1; const got = NOTICES.filter(q => F['mn_' + q.id]).length;
+    U.say([{ who: 'cap', text: 'A grey card, pinned at eye height where whoever opens up in the morning would see it first. ' + n.text() },
+      got === 1 ? { who: 'cap', text: 'Dez took it down and put it in his coat. The pin went in the canal.' } : got === 3 ? { who: 'hero', text: 'That\'s three. Nell can have them for her stove.' } : { who: 'cap', text: 'It went in his coat with the other.' }], () => {
+      pl.control = true; if (got === 3) flag('m_notices'); else save(); SC.audio.sfx('clue'); U.toast('FINAL NOTICES: *' + got + ' OF 3*', 2.4); objective(); });
+  }
+  function noticesToNell() {
+    pl.control = false; if (nell) { face(nell, pl.pos.x, pl.pos.z); nell.pose = t => P.talk(t); }
+    U.say([{ who: 'hero', text: 'Three notices. For your stove.' }, { who: 'nell', face: 'hurt', text: 'They\'ll still owe whatever it is, Dez.' },
+      { who: 'hero', text: 'I know.' }, { who: 'nell', face: 'smirk', text: 'But they\'ll open up in the morning without knowing. That\'s worth something. That\'s worth most things.' },
+      { who: 'cap', text: 'She fed the cards to the stove one at a time and poured him a coffee he didn\'t need, and wouldn\'t let him pay for it.' }], () => {
+      if (nell) nell.pose = t => P.idle(t); pl.control = true; pl.hp = pl.maxHp(); pl.chance = 1; flag('m_notices_done'); SC.audio.sfx('path');
+      U.toast('NELL\'S COFFEE: *HEALED*, AND YOUR *SECOND CHANCE* BACK.', 3.2); objective(); });
   }
   /* the Rise: a patrol on the second landing, a gate, and the house */
   let patrolP = [];
@@ -1293,6 +1322,8 @@
           : { who: 'holloway', text: 'You brought me the paper. Your sister is free of Mercy. She is not free of me; nobody is. But I am a patient lender, and she is a poor risk.' },
         { who: 'hero', face: 'angry', text: 'Leave her out of it.' }, { who: 'holloway', text: 'That is entirely up to you, Mr. Calloway. That is rather the point of this conversation.' }] },
       { k: 'grey', label: '"The men in grey."', lines: [{ who: 'holloway', text: 'Adjusters. When a sum is wrong, they come and make it right. They do not enjoy it, and they do not stop.' }, { who: 'hero', text: 'I stopped thirteen of them.' }, { who: 'holloway', text: 'You delayed thirteen of them. They are on their way back up the hill as we speak, and they will be very polite about it.' }] },
+      { k: 'notices', label: '"Your notices."', when: () => F.m_notices, lines: [{ who: 'holloway', text: 'Three of my notices came down off three doors tonight before anybody read them. The sums are still owed, Mr. Calloway. You have only made them a surprise.' },
+        { who: 'hero', text: 'Some people like surprises.' }, { who: 'holloway', text: 'Nobody in my book does. But it was kindly meant. I have written that down too.' }] },
       { k: 'tally', label: '"Tally."', when: () => F.tally_put, lines: [{ who: 'holloway', text: 'He told me you asked him who he works for, and that he gave you seven answers and an eighth for nothing.' }, { who: 'holloway', text: 'He has never given anybody anything for nothing in four hundred years. I believe he likes you. I should watch that, if I were you.' }] }];
     const ask = () => {
       const left = Q.filter(q => !asked[q.k] && (!q.when || q.when()));
@@ -1356,11 +1387,14 @@
   function popLethe() {
     otisP = person('otis', -11, 0, 30.8, PI, t => P.barkeep(t), { face: 'neutral' });
     if (F.otis !== 'taken') { } else otisP.on = false;
-    if (F.otis !== 'taken') { ghostP = person('civ2', -14.8, 0, 28.3, 0, t => P.idle(t * 0.5), { look: false, solid: false }); ghostP.m.setGhost(0x9fd7ff, 0.42); }
+    mark('landing', 47.3, 0, 9.2);
+    if (F.otis !== 'taken' && !F.t_ames) { ghostP = person('civ2', -14.8, 0, 28.3, 0, t => P.idle(t * 0.5), { look: false, solid: false }); ghostP.m.setGhost(0x9fd7ff, 0.42); }
     ['civ0', 'civ4', 'civ5'].forEach((k, i) => person(k, [-9.4, -12.1, -8.05][i], 0, 28.3, 0.1 * (i - 1), t => P.idle(t + i), { look: i === 1 }));
     W.addInteract({ id: 'otisT', x: -11, y: 0, z: 28.7, fx: -11, fz: 30.8, r: 1.9, label: 'TALK', marker: 'clue', mh: 2.3, when: () => !F.t_otis || (F.c_ghost && F.c_tab && !F.t_confess), act: () => F.t_otis ? otisConfess() : otisFirst() });
     W.addInteract({ id: 'otisIdle', x: -11, y: 0, z: 28.7, fx: -11, fz: 30.8, r: 1.9, label: 'TALK', when: () => F.t_otis && !(F.c_ghost && F.c_tab && !F.t_confess) && F.otis !== 'taken', act: () => U.say([{ who: 'otis', face: 'smirk', text: F.t_close ? 'Still open. Still on the house. You\'re paying, mind.' : SC.pick(['Look around, Dez. I\'m not going anywhere. Not till closing.', 'You want a drink? No. Nobody ever does.']) }]) });
     W.addInteract({ id: 'ghost', x: -14.6, y: 0, z: 27.9, fx: -14.8, fz: 28.3, r: 1.6, label: 'TALK', marker: 'clue', mh: 2.1, when: () => F.t_otis && !F.c_ghost && F.otis !== 'taken', act: talkGhost });
+    W.addInteract({ id: 'ghost2', x: -14.6, y: 0, z: 27.9, fx: -14.8, fz: 28.3, r: 1.6, label: 'TALK', marker: F.t_name ? 'clue' : null, mh: 2.1, when: () => F.c_ghost && !F.t_ames && F.otis !== 'taken' && !S.enc, act: () => F.t_name ? tellAmes() : U.say([{ who: 'cap', text: SC.pick(['"It\'s on the board at the end of the landing. With the rest of us. I\'d go and look myself, but I never seem to get past the door."', '"Forty-one of us on that board. You\'d think I\'d remember which one I am."']) }]) });
+    W.addInteract({ id: 'flood', x: 64.0, y: 0, z: 12.0, r: 1.7, label: 'LOOK', marker: 'clue', mh: 1.8, when: () => F.c_ghost && !F.t_name && F.otis !== 'taken', act: readFloodBoard });
     W.addInteract({ id: 'tab', x: -6.9, y: 0, z: 30.4, fx: -7.6, fz: 30.4, r: 1.6, label: 'LOOK', marker: 'clue', mh: 1.2, when: () => F.t_otis && !F.c_tab, act: readTab });
     SC.audio.emit = [{ x: -6, y: 0, z: 18.4, kind: 'bar', r: 15 }];
   }
@@ -1377,7 +1411,24 @@
       { who: 'cap', text: '"Evening. You\'re new. Well. Newish."' }, { who: 'hero', text: 'You\'re dead.' },
       { who: 'cap', text: '"Since the flood of thirty-eight. Otis pours me one every night I come in. On the house."' },
       { who: 'cap', text: '"I keep meaning to drink it and go. Everybody else does. You drink it and you go somewhere quieter, and nobody writes you down."' },
-      { who: 'cap', text: '"I just like the company."' }], () => { pl.control = true; objective(); });
+      { who: 'cap', text: '"I just like the company."' }, { who: 'hero', text: 'What\'s your name?' },
+      { who: 'cap', text: '"...Funny. I had it a minute ago. It\'s on the board at the end of the ferry landing, with the others. They painted us all up there after the water went down."' }], () => { pl.control = true; objective(); });
+  }
+  function readFloodBoard() {
+    pl.control = false; flag('t_name');
+    U.say([{ who: 'cap', text: 'A board on the last post of the landing, the paint gone soft: HIGH WATER, MARCH 1938, a line at the height of a man\'s chest, and under it forty-one names.' },
+      { who: 'cap', text: 'One of them has been touched so often the letters have worn pale. *WALTER AMES, FERRYMAN.*' },
+      { who: 'hero', text: 'The man who took the last ferry out.' }], () => { pl.control = true; U.toast('THE FLOOD BOARD: *WALTER AMES.* TELL HIM.', 3); objective(); });
+  }
+  function tellAmes() {
+    pl.control = false; if (ghostP) face(ghostP, pl.pos.x, pl.pos.z);
+    U.say([{ who: 'hero', text: 'Walter Ames. Ferryman.' }, { who: 'cap', text: '"Walter. Yes. Walt, to the passengers."' },
+      { who: 'cap', text: '"I took her out in the flood with forty-one aboard. Thought I could make the far bank. I didn\'t bring her back."' },
+      { who: 'cap', text: '"Thank you, son. I think I\'ll have that drink now."' },
+      { who: 'cap', text: 'He drank it. Then the glass was empty, and so was the stool. On the bar where his hand had been: a 1938 silver dollar, for the drink.' },
+      { who: 'otis', face: 'hurt', text: F.t_close ? 'All those years on that stool. Good night, Walt.' : 'All those years on that stool. That was my best customer, Dez. I hope you\'re pleased.' }], () => {
+      if (ghostP) { FX.puff(v3(ghostP.x, 1, ghostP.z), 4, 1.0, 0x9fd7ff); ghostP.on = false; } pl.control = true; flag('t_ames'); pl.scrip += 25; SC.audio.sfx('path');
+      U.toast('WALTER AMES WENT. *25 SCRIP*: IDA KRUPA PAYS WELL FOR OLD SILVER.', 3.4); objective(); });
   }
   function readTab() {
     pl.control = false; know('tab');
@@ -1411,7 +1462,7 @@
   function herWay() {
     U.say([{ who: 'otis', face: 'hurt', text: 'Fair enough. You were always one for doing the job.' },
       { who: 'cap', text: 'Otis took his apron off and folded it on the bar. He poured one drink, a short one, and drank it himself, and went out with them into the rain without his coat.' },
-      { who: 'cap', text: 'The man at the end of the bar was gone. His glass was full.' }], () => {
+      { who: 'cap', text: F.t_ames ? 'Nobody poured a drink for anybody after that.' : 'The man at the end of the bar was gone. His glass was full.' }], () => {
       if (otisP) otisP.on = false; if (ghostP) ghostP.on = false; doorGrey.forEach(p => { p.on = false; }); doorGrey = [];
       flag('t_close'); scene(false); after(1.0, () => { fade(true); after(1.2, endTuesday); });
     });
@@ -1473,11 +1524,14 @@
   const WAGERS = [
     { id: 1, name: 'A CLEAN SHEET', terms: 'Four of them. You are not to be touched. Not once.', prize: 40, again: 10, waves: [['hollow', 'hollow', 'knifer', 'hollow']], clean: true },
     { id: 2, name: 'AGAINST THE CLOCK', terms: 'Six of them, in fifty seconds by my watch.', prize: 60, again: 15, waves: [['hollow', 'knifer', 'usher', 'hollow', 'bruiser', 'hollow']], limit: 50 },
-    { id: 3, name: 'THE LONG ODDS', terms: 'Three waves in two minutes, and you keep your second chance in your pocket.', prize: 'favour', again: 25, waves: [['hollow', 'knifer', 'hollow', 'usher'], ['caller', 'usher', 'hollow', 'knifer'], ['bruiser', 'bruiser', 'usher']], limit: 120, keep: true }
+    { id: 3, name: 'THE LONG ODDS', terms: 'Three waves in two minutes, and you keep your second chance in your pocket.', prize: 'favour', again: 25, waves: [['hollow', 'knifer', 'hollow', 'usher'], ['caller', 'usher', 'hollow', 'knifer'], ['bruiser', 'bruiser', 'usher']], limit: 120, keep: true },
+    // Monday's and Tuesday's: one each, only on their own night
+    { id: 4, night: () => F.monday && !F.tuesday && F.m_grey && W.areaId === 'canal', name: 'THE ADJUSTMENT', terms: 'Three of her adjusters, in fifty seconds. They do so hate to be hurried.', prize: 50, again: 15, waves: [['grey', 'grey', 'grey']], limit: 50 },
+    { id: 5, night: () => F.tuesday && W.areaId === 'block', name: 'LAST ORDERS', terms: 'Five of them before last orders. They may lay a hand on you three times. Not four.', prize: 'favour', again: 25, waves: [['hollow', 'knifer', 'grey', 'hollow', 'bruiser']], hits: 3 }
   ];
-  const WARENA = { canal: [-20.5, 5.0, 2.5, 15.8], market: [-8, -74, 9.2, -59.8] };
+  const WARENA = { canal: [-20.5, 5.0, 2.5, 15.8], market: [-8, -74, 9.2, -59.8], block: [34.4, 7.7, 49.4, 16.5] };
   function openWagers(back) {
-    const avail = WAGERS.filter(w => w.id === 1 || F['wager_' + (w.id - 1)]);
+    const avail = WAGERS.filter(w => w.night ? w.night() : W.areaId !== 'block' && (w.id === 1 || F['wager_' + (w.id - 1)]));
     U.say([{ who: 'clerk', text: F.wager_seen ? 'Another wager, Mr. Calloway?' : 'I keep a small book on the side, Mr. Calloway. Wagers. I name the terms; if you meet them, I pay. If you do not, I simply write it down.', fn: () => { F.wager_seen = 1; },
       choices: avail.map(w => ({ label: (F['wager_' + w.id] ? '(Won) ' : '') + w.name + ': ' + w.terms, fn: () => { S.wagerPick = w; } })).concat([{ label: '"Not tonight."', fn: () => { S.wagerPick = null; } }]) }], () => {
       const w = S.wagerPick; S.wagerPick = null; if (!w) { back(); return; } startWager(w);
@@ -1492,12 +1546,14 @@
     const spots = n => { const out = []; for (let k = 0; out.length < n && k < 80; k++) { const a = Math.random() * PI * 2, r = 4.5 + Math.random() * 3.5, x = pl.pos.x + Math.sin(a) * r, z = pl.pos.z + Math.cos(a) * r;
       if (x < A[0] + 0.6 || x > A[2] - 0.6 || z < A[1] + 0.6 || z > A[3] - 0.6 || W.inSolid(x, 1, z, 0.5)) continue; out.push([x, z]); } return out; };
     const e = ENC.wager = { id: 'wager', arena: A, floor: pl.pos.y, waves: w.waves.map(list => { const p = spots(list.length); return list.map((k, i) => [k, (p[i] || p[0] || [pl.pos.x + 4, pl.pos.z])[0], (p[i] || p[0] || [pl.pos.x + 4, pl.pos.z])[1]]); }) };
-    S.wager = { w, t: 0, hp0: pl.hp, lost: false }; SC.audio.sfx('clue');
+    S.wager = { w, t: 0, hp0: pl.hp, hpL: pl.hp, hits: 0, lost: false }; SC.audio.sfx('clue');
     U.toast('*' + w.name + '.* ' + w.terms.toUpperCase(), 3.6); startEnc('wager');
   }
   function wagerTick(dt) {
     const g = S.wager; if (!g || !S.enc || S.enc.id !== 'wager') return; g.t += dt;
-    const w = g.w, why = w.clean && pl.hp < g.hp0 ? 'A blemish, Mr. Calloway. The wager was a clean sheet.' : w.limit && g.t > w.limit ? 'Time, Mr. Calloway. I make it ' + Math.floor(g.t) + ' seconds.' : w.keep && pl.chance < 1 ? 'You spent your second chance. The wager was that you would not.' : null;
+    if (g.w.hits && pl.hp < g.hpL - 0.5 && g.hits <= g.w.hits) { g.hits++; if (g.hits <= g.w.hits) U.barks([{ text: ['ONE.', 'TWO.', 'THREE. CAREFUL NOW.'][g.hits - 1], who: { pos: clerk.group.position, h: 1.9 }, dur: 1.4 }]); }
+    g.hpL = pl.hp;
+    const w = g.w, why = w.hits && g.hits > w.hits ? 'Four, Mr. Calloway. The house said three.' : w.clean && pl.hp < g.hp0 ? 'A blemish, Mr. Calloway. The wager was a clean sheet.' : w.limit && g.t > w.limit ? 'Time, Mr. Calloway. I make it ' + Math.floor(g.t) + ' seconds.' : w.keep && pl.chance < 1 ? 'You spent your second chance. The wager was that you would not.' : null;
     if (why) wagerOver(false, why);
   }
   function wagerOver(won, why) {
@@ -1582,9 +1638,10 @@
       { id: 'm2', at: [[-3.6, -38.4, 1.0], [-4.5, -37.5, -2.2]], kinds: ['civ3', 'civ2'] },
       { id: 'b1', at: [[-6.0, -62.2, 2.4], [-6.7, -63.3, -0.5]], kinds: ['civ5', 'civ4'] }]
   };
-  const sat = () => !F.sunday, sun = () => !!F.sunday;
+  const sat = () => !F.sunday, sun = () => !!F.sunday, mon = () => F.monday && !F.tuesday && !F.m_nell;
   const TALK = {
     tl: [
+      { id: 'tnotice', when: () => F.m_notices, lines: [[0, 'Len Pruitt says somebody took a card off his door Monday night, before he ever saw it.'], [1, 'What card?'], [0, 'That\'s what he said. "What card?" Then he went white.']] },
       { id: 'ttaken', when: () => F.otis === 'taken', lines: [[0, 'The Lethe\'s dark. Thirty years, and I never once saw that sign off.'], [1, 'Where\'s Otis?'], [0, 'Went out at midnight without his coat. In this.'], ['D', 'He had a policy.']] },
       { id: 'tsaved', when: () => F.otis === 'saved', lines: [[0, 'There was a fight in the Lethe at closing. Furniture everywhere, they say.'], [1, 'And Otis?'], [0, 'Behind the bar this morning, whistling. Said the damage was on the house.']] },
       { id: 'tgrey', when: () => !F.t_close, lines: [[0, 'Men in grey up on Canal Street last night. Hats on. Polite as undertakers.'], [1, 'They were in the Lethe at noon, asking what time Otis shuts.'], [0, 'Otis doesn\'t shut.']] }],
@@ -1596,18 +1653,21 @@
       { id: 'tcourier', when: () => true, lines: [[0, 'That\'s the courier. He\'s on his second week of being dead.'], [1, 'Doesn\'t look it.'], [0, 'Nobody ever does, at first.']] },
       { id: 'tholloway', when: () => true, lines: [[0, 'Ever hear the name Holloway? My grandfather paid rent to a Holloway forty years and never once saw her.'], [1, 'Who did he pay?'], [0, 'A little man with a ledger.']] }],
     c1: [
+      { id: 'mshut', when: mon, lines: [[0, 'Everybody\'s shutting early tonight.'], [1, 'It\'s the fog. My mother used to say fog on a Monday means somebody\'s being collected.'], [0, 'Your mother said a lot of things.'], [1, 'She was right about most of them.']] },
       { id: 'home', when: () => F.ending, lines: [[0, 'My brother came home. Off the barge. Didn\'t know where he\'d been.'], [1, 'Mine asked for his hat. First thing. His hat.']] },
       { id: 'lockdry', when: () => sun() && F.hask_done && !F.ending, lines: [[0, 'The lock\'s run dry. The Shepherd\'s sitting in the mud.'], [1, 'Hask\'ll catch it for that.'], [0, 'Hask did it, the way I heard.']] },
       { id: 'stopped', when: () => sat() && F.e_crypt, lines: [[0, 'The singing stopped early tonight. All at once, like somebody pulled the radio out of the wall.'], [1, 'Somebody was running down in the crypt. I heard it through the grating.']] },
       { id: 'ledger1', rum: ['bank', 'names'], when: () => true, lines: [[0, 'You ever see a little man in a bowler hat, writing in a book?'], [1, 'Every night this week. Writes down who goes in the chapel.'], [0, 'Who\'s he work for?'], [1, 'A bank, my brother says. The kind without a door.']] },
       { id: 'soup', when: sat, lines: [[0, 'Free soup at the chapel again.'], [1, 'Nothing\'s free. My cousin went in for soup and came out singing.']] }],
     c2: [
+      { id: 'mstamp', when: mon, lines: [[0, 'There was a man in grey in the post office at noon. Stood in line two hours to buy one stamp.'], [1, 'Who was he writing to?'], [0, 'He wasn\'t writing. He was counting us.']] },
       { id: 'greycar', when: () => F.ending, lines: [[0, 'Men in grey were at the lock after. Took the old woman away in a car with no lights.'], [1, 'Whose car?'], [0, 'Ask the little man with the ledger. He was writing it down.']] },
       { id: 'pruitt', when: () => sun() && F.pruitt_done && !F.ending, lines: [[0, 'Len Pruitt\'s sitting on his bridge like a hen on an egg.'], [1, 'Len never sat on anything in his life but a stool.']] },
       { id: 'early', when: () => sat() && F.e_crypt, lines: [[0, 'The almoner shut the chapel doors early tonight.'], [1, 'He never shuts them early.'], [0, 'First time I ever saw the man hurry.']] },
       { id: 'woman', rum: 'woman', when: sun, lines: [[0, 'Tally works for a woman. Old money. Lives up the hill and never gets any older.'], [1, 'There\'s no hill in this city.'], [0, 'Exactly.']] },
       { id: 'judge', rum: 'judge', when: () => true, lines: [[0, 'My landlady says the grey men work for a judge. One who hangs people in his sleep.'], [1, 'Your landlady says the moon\'s made of suet.']] }],
     c3: [
+      { id: 'mthree', when: mon, lines: [[0, 'That\'s the courier. Josie Calloway\'s brother.'], [1, 'I heard he only had till Monday.'], ['D', 'It\'s Monday.']] },
       { id: 'burned', when: () => F.ending && F.burned, lines: [[0, 'Somebody burned a book at the lock. Green fire. My aunt says that\'s a sin.'], [1, 'Your aunt says pinball\'s a sin.'], [0, 'She\'s not wrong about pinball.']] },
       { id: 'gave', when: () => F.ending && F.gave, lines: [[0, 'They say the courier gave the book to the little man in the hat.'], [1, 'Then God help whoever\'s written in it.']] },
       { id: 'mist', when: () => sun() && !F.ending, lines: [[0, 'Funny mist tonight. Smells like a church.'], [1, 'Everything smells like a church on this street.']] },

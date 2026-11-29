@@ -137,6 +137,10 @@ for her, one name a night. The first name is somebody he knows.
 **Tuesday (v0.29):** on the house. The first name is Otis Greer, and what he owes is thirty years of free drinks to
 the newly dead. At closing time, her men come to the Lethe's door: stand aside, or stand in it.
 
+On the side, Monday and Tuesday (v0.33): people on Canal Street at dusk until the grey men come; three final notices
+pinned to doors on Canal Street, to take down before anybody reads them; the man at the end of the Lethe's bar, who
+can't remember his name; and one of Mr. Tally's wagers each night, with a mark on the ferry landing on Tuesday.
+
 On the side (v0.16): Mr. Tally's wagers at the marks (fight on his terms, for scrip and a free upgrade), the Bell
 Lane gang and its boss Big Saul (clearing it opens a passage from Bell Lane to Canal Street), and a pickpocket in
 the market who knows who is watching Dez.
@@ -317,6 +321,12 @@ you can stand (`tests/sweep.js`) and no longer looks straight down on you with a
 | ![Hall](playtest/101-the-hall.jpg) | ![Holloway](playtest/102-mrs-holloway.jpg) | ![First](playtest/103-the-first-name.jpg) |
 | **Tuesday: the Lethe** | **Otis, and the man at the end of the bar** | **Closing time** |
 | ![Lethe](playtest/105-tuesday-the-lethe.jpg) | ![Otis](playtest/106-otis-and-the-dead-man.jpg) | ![Closing](playtest/107-closing-time.jpg) |
+
+| Monday at dusk, before the grey men | A final notice on Hask's door |
+|---|---|
+| ![Dusk](playtest/109-monday-dusk-talk.jpg) | ![Notice](playtest/110-final-notice.jpg) |
+| **The flood board on the landing** | **Walter Ames** |
+| ![Board](playtest/111-the-flood-board.jpg) | ![Ames](playtest/112-walter-ames.jpg) |
 
 ### A different night, a noir picture (v0.10)
 
@@ -507,6 +517,7 @@ From the `second-chance/` folder, after building (needs Node and Playwright):
 | `node tests/athletics.js [shotsDir]` | The moves without buttons and the new fight moves, with the real controls: a vault over the diner counter, onto a car roof, never over the canal railing, the sprint and slide into three Hollows, the stomp, the spin kick, a roll out of a fall |
 | `node tests/phone_ui.js [shotsDir]` | The crossing, the wagers, the conversation with all seven rumours, the notebook and a long note on two phone sizes held sideways; fails if anything runs off the screen or a card has to scroll |
 | `MON=1 node tests/playthrough.js ember` (`GAVE=1` for the other Sunday) | Monday from the end of Sunday: ON TO MONDAY, Nell, the grey men, the card, midnight, the stair, up the Rise, the patrol and the gate, the door, TO BE CONTINUED |
+| `MTX=1 node tests/playthrough.js ember` | Monday's and Tuesday's side things: the street at dusk, the final notices and Nell, THE ADJUSTMENT, LAST ORDERS at the ferry landing, and Walter Ames's name |
 | `TUE=1 node tests/playthrough.js ember` (`HISWAY=1` to stand in the door) | Tuesday from the end of Monday: the Lethe, Otis, the man at the end of the bar, the tab book, the confession, closing time, END OF TUESDAY |
 | `node tests/nights.js [shotsDir]` | Twelve checkpoints across all five nights (Friday's four crossings, Saturday, Sunday's diner, Monday's and Tuesday's): each comes back through CONTINUE on the title into the right place with an objective, and the pause menu, map, notebook and board open there |
 | `node tests/pathing.js` | Dez on one side of a parked car or a crate stack, a Hollow on the other: each must find a clear line to him within four seconds |
@@ -536,7 +547,16 @@ Every pushed version also goes to the game's own Claude link and to the North Co
 [RELEASE.md](RELEASE.md); `tools/arcade.py` stages the arcade update from the arcade's own records, so only this
 game changes there.
 
-## What was and was not tested (Nov 29 2026, v0.32)
+## What was and was not tested (Nov 29 2026, v0.33)
+
+- `MTX=1 node tests/playthrough.js ember`, Monday's and Tuesday's side things played by the bot: two conversations
+  overheard at dusk, all three notices and Nell, both new wagers (won), the flood board and Walter Ames: pass, no
+  console errors, no camera in a wall. The bot was never hit in LAST ORDERS, so losing it on the fourth hit was not
+  played through.
+- Still passing: `MON=1`, `TUE=1 HISWAY=1`, `tests/nights.js` (12 of 12), `tests/street.js`, `tests/phone_ui.js`.
+- Screenshots: `node tests/shots_mtx.js <dir>`.
+
+## Earlier: what was tested for v0.32
 
 - `tests/nights.js`, all twelve checkpoints across the five nights: pass, no console errors.
 - Load time on this machine (software rendering, so slow at drawing): the page is ready in 0.4 s; the title shows at
