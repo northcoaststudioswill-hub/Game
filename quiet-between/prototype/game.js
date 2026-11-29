@@ -71,13 +71,13 @@ function bus(v, to) { const g = AC.createGain(); g.gain.value = v; g.connect(to)
 function audioGraph() {
   const c = AC;
   const comp = c.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 4; comp.attack.value = .004; comp.release.value = .2; comp.connect(c.destination);
-  AU.master = bus(MUTED ? 0 : .9, comp);
+  AU.master = bus(MUTED ? 0 : (typeof SET !== 'undefined' ? SET.vol : .9), comp);
   AU.sfx = bus(1, AU.master); AU.amb = bus(0, AU.master); AU.music = bus(0, AU.master);
   AU.drive = c.createWaveShaper(); const cv = new Float32Array(256); for (let i = 0; i < 256; i++) { const x = i / 128 - 1; cv[i] = Math.tanh(x * 3); } AU.drive.curve = cv; AU.drive.connect(AU.sfx);
   NOISE = c.createBuffer(1, c.sampleRate * 2, c.sampleRate); const ch = NOISE.getChannelData(0); for (let i = 0; i < ch.length; i++) ch[i] = Math.random() * 2 - 1;
   ambientStart(); musicStart();
 }
-function setMuted(m) { MUTED = m; try { localStorage.setItem('qb-muted', m ? '1' : '0'); } catch (e) { } if (AU.master) AU.master.gain.setTargetAtTime(m ? 0 : .9, AC.currentTime, .05); const b = document.getElementById('snd'); if (b) b.textContent = m ? 'SOUND OFF' : 'SOUND ON'; }
+function setMuted(m) { MUTED = m; try { localStorage.setItem('qb-muted', m ? '1' : '0'); } catch (e) { } if (AU.master) AU.master.gain.setTargetAtTime(m ? 0 : (typeof SET !== 'undefined' ? SET.vol : .9), AC.currentTime, .05); const b = document.getElementById('snd'); if (b) b.textContent = m ? 'SOUND OFF' : 'SOUND ON'; }
 function tone(f, d, type = 'square', v = .08, slide = 0, dest) {
   if (!AC) return; const t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain();
   o.type = type; o.frequency.setValueAtTime(f, t); if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(20, f + slide), t + d);
@@ -191,7 +191,7 @@ function updateAudio(dt) {
   const target = m.mode === 'fight' ? 1 : 0;
   m.int = damp(m.int, target, m.mode === 'fight' ? 1.2 : .5, dt);
   AU.musLP.frequency.setTargetAtTime(G.zeroG ? 320 : m.mode === 'silent' ? 200 : 1400 + m.int * 1800, t, .25);
-  AU.music.gain.setTargetAtTime(m.mode === 'silent' ? 0 : m.on ? 1 : 0, t, m.mode === 'silent' ? .15 : 1.5);
+  AU.music.gain.setTargetAtTime(m.mode === 'silent' ? 0 : m.on ? SET.music : 0, t, m.mode === 'silent' ? .15 : 1.5);
   while (m.next < t + .3) { scheduleStep(m.step, m.next); m.next += BEAT / 2; m.step++; }
 }
 
@@ -773,7 +773,7 @@ for (const [id, act] of [['bA', 'atk'], ['bS', 'shove'], ['bD', 'dodge'], ['bU',
 canvas.addEventListener('pointerdown', e => { audio(); if (look.id === null) { look.id = e.pointerId; look.lx = e.clientX; look.ly = e.clientY; canvas.setPointerCapture(e.pointerId); } if (!COARSE && e.button === 0 && G.phase === 'play' && !G.cut) { } });
 canvas.addEventListener('pointermove', e => {
   if (e.pointerId !== look.id) return; const dx = e.clientX - look.lx, dy = e.clientY - look.ly; look.lx = e.clientX; look.ly = e.clientY;
-  camYaw -= dx * .006; camPitch = clamp(camPitch + dy * .004, .02, .9); if (Math.abs(dx) + Math.abs(dy) > 1) lastLook = G.t;
+  camYaw -= dx * .006 * SET.sens; camPitch = clamp(camPitch + dy * .004 * SET.sens, .02, .9); if (Math.abs(dx) + Math.abs(dy) > 1) lastLook = G.t;
 });
 const endLook = e => { if (e.pointerId === look.id) look.id = null; };
 canvas.addEventListener('pointerup', endLook); canvas.addEventListener('pointercancel', endLook);
@@ -828,7 +828,7 @@ tgtRing.rotation.x = -Math.PI / 2; tgtRing.visible = false; scene.add(tgtRing);
 function knockOut(e) {
   if (!e.alive) return; e.alive = false; e.down = true; e.state = 'down'; e.st = 0; e.hp = 0;
   e.h.visorMat.emissiveIntensity = .05; hitstop(.09); shake(.25); SFX.big();
-  G.count++; bigCount(G.count);
+  G.count++; bigCount(G.count); buzz(25);
   { const a = Math.atan2(e.x - player.x, e.z - player.z), sp = Math.hypot(e.vx, e.vz), push = sp < 2 ? 2.5 : 0;
     if (e.aimLine) e.aimLine.visible = false; e.h.warn.visible = false;
     rdStart(e.h, e.vx + Math.sin(a) * push, Math.max(1.2, e.vy + 1.2), e.vz + Math.cos(a) * push, 2.4); }
@@ -837,7 +837,7 @@ function hurtPlayer(dmg, fx_, fz) {
   if (player.inv > 0 || player.state === 'down' || G.cut) return false;
   if (player.state === 'dodge') return false;
   if (HB && SAVE.plate) dmg = Math.round(dmg * .75);
-  player.hp -= dmg; player.lastHurt = G.t; SFX.hurt(); shake(.3); hitstop(.05);
+  player.hp -= dmg; player.lastHurt = G.t; hitFrom(fx_ || 0, fz || 0); buzz(dmg > 15 ? 60 : 30); SFX.hurt(); shake(.3); hitstop(.05);
   $('flash').style.opacity = .28; setTimeout(() => $('flash').style.opacity = 0, 90);
   player.vx += fx_ * 4; player.vz += fz * 4; player.inv = .35;
   if (player.hp <= 0 && HB && (SAVE.tug || {}).medbay && !G.revived) { G.revived = true; player.hp = 40; say('The med-bay stim hits like a slammed door. I\'m up. I\'m not happy about it.'); hint('Med bay revive used', 3); }
@@ -2782,7 +2782,9 @@ function frame(now) {
   let dt = Math.min(.05, (now - last) / 1000); last = now;
   if (G.hitstop > 0) { G.hitstop -= dt; dt *= .08; }
   G.t += dt;
+  if (G.paused || G.panelOpen) { if (G.panelOpen) uiTick(0); updateCamera(dt); renderer.render(scene, camera); return; }
   if (G.phase === 'play' || G.phase === 'end') {
+    uiTick(dt);
     updatePlayer(dt);
     for (const e of enemies) updateEnemy(e, dt);
     for (const a of allies) updateAlly(a, dt);
@@ -2798,6 +2800,163 @@ function frame(now) {
   renderer.render(scene, camera);
 }
 requestAnimationFrame(frame);
+
+// ================================================================ UI and UX
+// Pause and settings, phone controls, tug panels, tutorial, objective marker, damage direction, warnings.
+const SET = { vol: .9, music: 1, sens: 1, cap: 'm', lefty: false, buzz: true };
+try { Object.assign(SET, JSON.parse(localStorage.getItem('qb-settings') || '{}')); } catch (e) { }
+function saveSet() { try { localStorage.setItem('qb-settings', JSON.stringify(SET)); } catch (e) { } applySet(); }
+function applySet() {
+  document.documentElement.classList.toggle('lefty', !!SET.lefty);
+  document.documentElement.classList.toggle('capS', SET.cap === 's'); document.documentElement.classList.toggle('capL', SET.cap === 'l');
+  if (AU.master) AU.master.gain.setTargetAtTime(MUTED ? 0 : SET.vol, AC.currentTime, .05);
+}
+const buzz = ms => { try { if (SET.buzz && navigator.vibrate) navigator.vibrate(ms); } catch (e) { } };
+applySet();
+
+// ---- pause
+function canPause() { return G.phase === 'play' && !G.choosing && $('panel').hidden && $('dead').hidden; }
+function setPaused(on) {
+  if (on && !canPause()) return;
+  G.paused = on; $('pause').hidden = !on;
+  if (AC) { if (on) AC.suspend(); else AC.resume(); }
+  if (on) { $('setVol').value = SET.vol; $('setMus').value = SET.music; $('setSens').value = SET.sens; $('setCap').value = SET.cap; $('setLefty').checked = SET.lefty; $('setBuzz').checked = SET.buzz; $('pzReset').textContent = 'Reset saved progress'; $('pzReset').classList.remove('danger'); }
+}
+$('pz').addEventListener('click', e => { e.stopPropagation(); setPaused(true); });
+addEventListener('keydown', e => { if ((e.code === 'Escape' || e.code === 'KeyP') && !e.repeat) { if (G.paused) setPaused(false); else if (!$('panel').hidden) closePanel(); else setPaused(true); } });
+addEventListener('visibilitychange', () => { if (document.hidden && G.phase === 'play' && !G.paused) setPaused(true); });
+$('pzResume').onclick = () => setPaused(false);
+$('pzRestart').onclick = () => { setPaused(false); if (!HB && !G.enc) { location.reload(); return; } restartEncounter(); };
+for (const [id, key, num] of [['setVol', 'vol', 1], ['setMus', 'music', 1], ['setSens', 'sens', 1]]) $(id).addEventListener('input', e => { SET[key] = parseFloat(e.target.value); saveSet(); });
+$('setCap').addEventListener('change', e => { SET.cap = e.target.value; saveSet(); });
+$('setLefty').addEventListener('change', e => { SET.lefty = e.target.checked; saveSet(); });
+$('setBuzz').addEventListener('change', e => { SET.buzz = e.target.checked; saveSet(); buzz(30); });
+$('pzReset').onclick = () => { const b = $('pzReset');
+  if (!b.classList.contains('danger')) { b.classList.add('danger'); b.textContent = 'Tap again to erase hours, gear, crew trust and records'; return; }
+  try { localStorage.removeItem('qb-save'); } catch (e) { } location.hash = 'tug'; location.reload(); };
+$('pzChapters').innerHTML = ['ox', 'berth', 'midwatch', 'struck', 'tug', 'harbor', 'terra', 'landing', 'run', 'daily'].map(k => `<a class="ch" href="#${k}">${MISSIONS[k].label.split(' · ').pop()}</a>`).join(' ');
+$('movelist').innerHTML = [
+  [KEY.atk, 'Jab, cross, knee. Hold to charge a heavy blow.'], [KEY.sh, 'Shove; grab and throw anyone who isn\'t heavy. With the grapple: pull at range.'],
+  [KEY.dg, 'Dodge; a roll when moving. Late in a windup (red ring): counter.'], [KEY.use, 'Use what\'s in reach. On Harbor with nothing near: drop salvage.'],
+  [COARSE ? 'SPRINT' : 'Shift', 'Sprint. Run at low cover to vault it. Reverse to skid.'], [KEY.atk + ' on a staggered, beaten enemy', 'Takedown.'],
+  ['Acid', 'Knock them in. Stay out.'], ['Esc / II', 'Pause.']].map(([k, v]) => `<div><b>${k}</b><span>${v}</span></div>`).join('');
+
+// ---- floating stick: wherever the left thumb lands
+const stickHome = () => { stickEl.style.left = ''; stickEl.style.top = ''; stickEl.style.bottom = ''; stickEl.style.right = ''; };
+canvas.addEventListener('pointerdown', e => {
+  if (!COARSE || stick.id !== null || G.paused) return;
+  const left = SET.lefty ? e.clientX > innerWidth * .55 : e.clientX < innerWidth * .45;
+  if (!left || e.clientY < innerHeight * .25) return;
+  e.stopImmediatePropagation(); audio();
+  stick.id = e.pointerId; stick.cx = e.clientX; stick.cy = e.clientY;
+  stickEl.style.left = (e.clientX - 66) + 'px'; stickEl.style.top = (e.clientY - 66) + 'px'; stickEl.style.bottom = 'auto'; stickEl.style.right = 'auto';
+  try { canvas.setPointerCapture(e.pointerId); } catch (err) { } moveStick(e);
+}, { capture: true });
+canvas.addEventListener('pointermove', e => { if (e.pointerId === stick.id) { moveStick(e); e.stopImmediatePropagation(); } }, { capture: true });
+const endFloat = e => { if (e.pointerId === stick.id) { stick.id = null; stick.x = stick.y = 0; knob.style.transform = ''; stickHome(); e.stopImmediatePropagation(); } };
+canvas.addEventListener('pointerup', endFloat, { capture: true }); canvas.addEventListener('pointercancel', endFloat, { capture: true });
+
+// ---- context label on USE, charge ring on STRIKE
+const VERB = id => !id ? 'USE' : /^talk|^b-(marg|tobias|gauge|idris)/.test(id) ? 'TALK' : /^gear/.test(id) ? 'GEAR' : id === 'ledger' ? 'LEDGER' : /^drop/.test(id) ? 'DROP' : /^lock/.test(id) ? 'CUT' : id === 'crate' ? 'OPEN'
+  : id === 'lantern' ? 'LIGHT' : id === 'seal' ? 'SEAL' : id === 'relay' ? 'POWER' : /logs|charter/.test(id) ? 'READ' : id === 'panel' ? 'DOOR' : id === 'console' ? 'BURN' : /^civ/.test(id) ? 'HELP' : 'TAKE';
+let uiT = 0;
+function uiTick(dt) {
+  uiT -= dt;
+  if (uiT <= 0) { uiT = .12; const ut = useTarget(); $('bUl').textContent = ut ? VERB(ut) : HB && HBS.carried && HBS.carried.length ? 'DROP' : 'USE'; $('bU').classList.toggle('live', !!ut || (HB && HBS.carried && HBS.carried.length > 0)); }
+  const ch = player.state === 'charging'; $('bA').classList.toggle('charging', ch); if (ch) $('bA').style.setProperty('--ch', Math.min(100, player.st / .3 * 100) + '%');
+  // low health vignette, low filter pulse
+  const hp = player.hp; $('vig').style.opacity = hp < 35 && G.phase === 'play' ? ((1 - hp / 35) * .55 * (.75 + .25 * Math.sin(G.t * 6))).toFixed(3) : 0;
+  if (HB) { const low = HBS.filter < .2 && G.phase === 'play'; $('fuel').classList.toggle('warn', low); if (low) { G.filterBeep = (G.filterBeep || 0) - dt; if (G.filterBeep <= 0) { G.filterBeep = 2; tone(1320, .08, 'square', .03); } } }
+  markerTick(dt); tutTick();
+}
+
+// ---- damage direction: a red bloom on the side the hit came from
+function hitFrom(fx, fz) {
+  const a = Math.atan2(-fx, -fz) - Math.atan2(-Math.sin(camYaw), -Math.cos(camYaw)); // angle of the attacker relative to where the camera looks
+  const sx = Math.sin(a), sy = -Math.cos(a), d = $('dmg');
+  d.style.setProperty('--dx', (50 - sx * 46) + '%'); d.style.setProperty('--dy', (50 + sy * 46) + '%');
+  d.style.transition = 'none'; d.style.opacity = 1; requestAnimationFrame(() => { d.style.transition = 'opacity .6s'; d.style.opacity = 0; });
+}
+
+// ---- objective marker: a bobbing chevron over the next goal, an arrow at the screen edge when it's off-screen
+const KEYS = ['lantern', 'seal', 'relay', 'charter', 'bell', 'b-marg', 'b-tobias', 'crate', 'core', 't-core', 'r-core', 'logs', 'ledger'];
+const chev = new THREE.Mesh(new THREE.ConeGeometry(.28, .55, 4), new THREE.MeshBasicMaterial({ color: 0xffb347, depthTest: false, fog: false, transparent: true, opacity: .9 }));
+chev.rotation.x = Math.PI; chev.renderOrder = 20; chev.visible = false; scene.add(chev);
+const _mv = new THREE.Vector3();
+function markerTarget() {
+  if (HB && HBS.extract && !HBS.done) return { x: 0, z: -1 };
+  if (MW && MWS.phase === 'festival' && !MWS.samiMet) return { x: MWS.samiS.x, z: MWS.samiS.z };
+  if (ST && STS.phase === 'vaults') return { x: STS.ruthS.x, z: STS.ruthS.z };
+  if (TG) return null;
+  let best = null;
+  for (const id of KEYS) { const u = USES.find(x => x.id === id); if (u && (!u.can || u.can())) { best = u; break; } }
+  return best ? { x: best.x, z: best.z } : null;
+}
+function markerTick(dt) {
+  const t = G.phase === 'play' && !G.cut ? markerTarget() : null, edge = $('edge');
+  if (!t || Math.hypot(t.x - player.x, t.z - player.z) < 2.2) { chev.visible = false; edge.hidden = true; return; }
+  chev.visible = true; chev.position.set(t.x, 2.6 + Math.sin(G.t * 3) * .15, t.z); chev.rotation.y += dt * 2;
+  _mv.set(t.x, 1.5, t.z).project(camera);
+  const on = _mv.z < 1 && Math.abs(_mv.x) < .92 && Math.abs(_mv.y) < .88;
+  edge.hidden = on; if (on) return;
+  let x = _mv.x, y = _mv.y; if (_mv.z > 1) { x = -x; y = -y; }
+  const a = Math.atan2(x, y), r = Math.min(.86 / Math.max(Math.abs(Math.sin(a)), 1e-3), .82 / Math.max(Math.abs(Math.cos(a)), 1e-3));
+  const sx = (Math.sin(a) * Math.min(r, 1) * .5 + .5) * innerWidth, sy = (-Math.cos(a) * Math.min(r, 1) * .5 + .5) * innerHeight;
+  edge.style.left = (sx - 11) + 'px'; edge.style.top = (sy - 11) + 'px'; edge.style.transform = `rotate(${a}rad)`;
+}
+
+// ---- first time on the tug: a short checklist
+const TUT = [['move', 'Move'], ['sprint', COARSE ? 'Sprint (SPRINT)' : 'Sprint (Shift)'], ['strike', `Strike (${KEY.atk})`], ['shove', `Shove (${KEY.sh})`], ['dodge', `Dodge (${KEY.dg})`], ['use', `Use something (${KEY.use})`]];
+const tut = { on: TG && !SAVE.tutDone, done: {}, sx: null };
+function tutTick() {
+  if (!tut.on || G.phase !== 'play') return;
+  const p = player; if (tut.sx === null) { tut.sx = p.x; tut.sz = p.z; }
+  if (Math.hypot(p.x - tut.sx, p.z - tut.sz) > 3) tut.done.move = 1;
+  if (p.sprinting) tut.done.sprint = 1; if (['jab', 'cross', 'knee', 'heavy', 'charging'].includes(p.state)) tut.done.strike = 1;
+  if (p.state === 'shove' || p.state === 'throw') tut.done.shove = 1; if (p.state === 'dodge') tut.done.dodge = 1; if (p.state === 'use' || G.choosing || !$('panel').hidden) tut.done.use = 1;
+  const el = $('tut'); el.hidden = false;
+  el.innerHTML = '<b>ON THE TUG</b>' + TUT.map(([k, l]) => `<div class="${tut.done[k] ? 'ok' : 'todo'}">${l}</div>`).join('');
+  if (TUT.every(([k]) => tut.done[k])) { tut.on = false; SAVE.tutDone = 1; saveGame(); after(() => { el.hidden = true; }, 1500);
+    say(L('SEALER', 'Captain Sealer has watched you punch the air of his mess. He is satisfied you can do it on a planet.')); }
+}
+
+// ---- tug panels: gear, ledger, contracts
+function openPanel(title, render) { G.panelOpen = true; G.input = false; $('ptitle').textContent = title; $('panel').hidden = false; G.panelRender = render; render($('pbody')); }
+function closePanel() { $('panel').hidden = true; G.panelOpen = false; G.input = true; }
+$('pclose').onclick = closePanel;
+$('panel').addEventListener('click', e => { if (e.target === $('panel')) closePanel(); });
+const wallet = () => `<div class="wallet">Your hours <b>${SAVE.hours} h</b></div>`;
+function buyCard(f, owned, onBuy) {
+  const d = document.createElement('div'); d.className = 'gc' + (owned ? ' owned' : '');
+  d.innerHTML = `<h4>${f.name}</h4><p>${f.desc[0].toUpperCase() + f.desc.slice(1)}.</p><div class="row"><span class="cost">${owned ? 'Fitted' : f.cost + ' h'}</span>${owned ? '' : `<button type="button"${SAVE.hours < f.cost ? ' disabled' : ''}>Buy</button>`}</div>`;
+  const b = d.querySelector('button'); if (b) b.onclick = () => { if (SAVE.hours < f.cost) return; SAVE.hours -= f.cost; onBuy(); saveGame(); $('cnt').textContent = SAVE.hours; tone(523, .12, 'sine', .06); tone(784, .2, 'sine', .05); G.panelRender($('pbody')); };
+  return d;
+}
+function gearPanel() { openPanel('Gear bench', body => { body.innerHTML = wallet() + '<div class="cards"></div>'; const c = body.querySelector('.cards'); for (const g of GEAR) c.appendChild(buyCard(g, !!SAVE[g.id], () => { SAVE[g.id] = 1; })); }); }
+function ledgerPanel() { openPanel('Sealer\'s ledger · refit the tug', body => { body.innerHTML = wallet() + '<div class="cards"></div>'; const c = body.querySelector('.cards'); for (const f of REFITS) c.appendChild(buyCard(f, !!SAVE.tug[f.id], () => { SAVE.tug[f.id] = 1; })); }); }
+function contractPanel(kind) {
+  let crew = SAVE.companion && COMPANIONS[SAVE.companion] && !(SAVE.companion === 'MIRIAM' && SAVE.landing) ? SAVE.companion : null;
+  openPanel(kind === 'daily' ? 'Daily contract' : 'Contract board', body => {
+    const c = kind === 'daily' ? makeDaily() : makeContract(SAVE.runs || 0), parts = c.name.split(' · '), d = kind === 'daily' ? (SAVE.daily || {})[c.daily] : null;
+    const pay = Math.round((1 + .25 * (c.tier - 1)) * (c.site === 'ruin' ? 1.3 : 1) * ((SAVE.tug || {}).workshop ? 1.15 : 1) * 100);
+    body.innerHTML = wallet() + `<div class="gc"><h4>${parts[0]}</h4><div class="stat"><span>Site</span>${parts[1]}<span>Opposition</span>${parts[2]}<span>Weather</span>${parts[3]}<span>Tier</span>${c.tier} of 5<span>Pay</span>${pay}% of base<span>Something else</span>always${d ? `<span>Today's best</span>${Math.floor(d.time / 60)}m ${d.time % 60}s · ${d.haul} h` : ''}</div></div>
+      <div class="psec">Who comes down</div><div class="cards" id="crewc"></div><div class="pfoot"><button class="pbtn" id="pdrop" type="button">Drop</button></div>`;
+    const cc = body.querySelector('#crewc'), opts = [[null, 'Alone', 'Nobody to slow you down. Nobody to help.'], ['NOOR', 'Noor', 'Marks salvage, swaps your filter once.'], ['RUSLAN', 'Ruslan', 'Fights beside you.']];
+    if (!SAVE.landing) opts.push(['MIRIAM', 'Miriam', 'Knows what\'s worth carrying: +20% salvage.']);
+    for (const [k, n, t] of opts) { const el = document.createElement('div'); el.className = 'gc' + (crew === k ? ' sel' : ''); const tr = k ? loyal(COMPANIONS[k].key) : 0;
+      el.innerHTML = `<h4>${n}</h4><p>${t}</p>${k ? `<div class="row"><span>Trust</span><span class="dots">${'●'.repeat(Math.max(0, tr))}${'○'.repeat(Math.max(0, 3 - tr))}</span></div>` : ''}`;
+      el.style.cursor = 'pointer'; el.onclick = () => { crew = k; G.panelRender(body); }; cc.appendChild(el); }
+    body.querySelector('#pdrop').onclick = () => { SAVE.companion = crew; saveGame(); closePanel(); G.input = false;
+      say(L('SEALER', kind === 'daily' ? 'Today\'s contract. Everyone on the concession gets the same one. Beat them.' : 'Contract work. Captain Sealer\'s favourite kind: other people\'s risk.')); SFX.rumble(1.5);
+      after(() => { location.hash = kind === 'daily' ? 'daily' : 'run'; }, 1800); };
+  });
+}
+if (TG) {
+  for (const g of GEAR) { const u = USES.find(x => x.id === 'gear-' + g.id); if (u) u.use = gearPanel; }
+  const lu = USES.find(x => x.id === 'ledger'); if (lu) lu.use = ledgerPanel;
+  const cu = USES.find(x => x.id === 'drop-contract'); if (cu) cu.use = () => contractPanel('run');
+  const du = USES.find(x => x.id === 'drop-daily'); if (du) du.use = () => contractPanel('daily');
+}
 
 // debug hooks for automated playtests
 window.QB = { EVS, pickCrew, spawnEnemy, ENEMY_TYPES, RNS, makeContract, POOLS, LDS, BHS, choose, TFS, SAVE, STS, MWS, HBS, USES, AU, AC: () => AC, knockOut, damageEnemy, useTarget, doUse, ENC, G, player, enemies, allies, crates, doors, enc, setDoor, begin, camera, camSet: (y, p) => { camYaw = y; camPitch = p; }, press: a => pressed.add(a), stick };

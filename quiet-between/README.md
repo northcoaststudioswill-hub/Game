@@ -101,6 +101,13 @@ From Will's Greybox movement engine (`Game` branch `claude/character-skeleton-jo
 - Dodging while moving is a forward roll. Her head turns toward the nearest threat; she leans into turns.
 - Left out: shapeshifting, creatures, the dog and ocelot, ziplines, emotes, jumping and climbing (no vertical levels here yet).
 
+### UI and UX
+- Pause: Esc, P, or the II button (also pauses when the tab is hidden). Resume, restart from checkpoint, chapter list, a move list, and settings saved on the device: volume, music, camera speed, caption size, left-handed controls, vibrate on hits. Reset saved progress asks twice.
+- Phones: the stick appears wherever the left thumb lands; icon buttons; STRIKE fills a ring while charging a heavy blow; USE names what it will do (TALK, TAKE, OPEN, CUT, BUY, DROP, READ...); vibration on hits where the phone allows it (not iPhone); left-handed layout mirrors stick and buttons.
+- Tug panels: the gear bench, Sealer's ledger and the contract terminals open card panels with costs, what's fitted, a contract preview (site, opposition, weather, tier, pay, today's best) and the crew pick with trust dots.
+- First time on the tug: a checklist (move, sprint, strike, shove, dodge, use).
+- Readability: a bobbing marker over the next goal with an arrow at the screen edge when it's off-screen, a red bloom on the side a hit came from, a pulsing vignette at low health, and the filter bar blinks and beeps when it's low.
+
 ### Combat
 - STRIKE chains jab, cross, knee. Hold STRIKE to charge a heavy blow, release to swing it.
 - SHOVE grabs and throws anyone who isn't heavy (heavies once they're staggered and hurt). Thrown bodies bowl others over and slam walls.
