@@ -35,6 +35,7 @@ function startMatch(cfg) {
   const style = cfg.court || (arcade ? 'arcade' : 'street');
   scene.background = new THREE.Color(arcade ? 0x120824 : cfg.roof ? 0x2c1f3c : style === 'street' ? 0x1a2238 : 0x27304a);      /* the roof: a dusk sky */
   scene.fog = new THREE.Fog(scene.background.getHex(), 40, 150);
+  if (!keepBlock) { if (arcade) { skyDome(scene, 0x0a0420, 0x2a0e46, 0x6a1e6a); setRim(0xff7af0, 0.3); } else if (cfg.roof) { skyDome(scene, 0x1a1236, 0x5a3a6a, 0xff9a6a); setRim(0xffb88a, 0.28); } else { skyDome(scene, 0x080a1c, 0x1e2244, 0x4a3050); setRim(0x8fa0ff, 0.3); } }      /* a sky and a rim light for the place (0.38) */
   baseLights(scene, arcade ? 0xc8a8ff : 0xdde8ff, arcade ? 0x301850 : 0x404858, arcade ? 0xffd0ff : 0xfff0d8, arcade ? 1.7 : 1.5);
   const g = M(new THREE.PlaneGeometry(300, 300), toon(arcade ? '#0c0618' : '#20242c'), 0, -0.02, 0, scene); g.rotation.x = -Math.PI / 2;
   MT.hoop = dressCourt(scene, cfg, style);      /* courts.js: tier-painted park courts, the RUCKUS arcade, power-ups */
@@ -1701,7 +1702,7 @@ function animPlayer(p, dt) {
   if (an !== R.anPrev) { const r = transRate(R.anPrev || an, an), rec = R.prof ? R.prof.recovery : 1; R.trRate = /^(shoot|jump|swat|stagger|dunk|layup|floater|hop)$/.test(R.anPrev || '') ? r * rec : r; R.trPair = !!TRANS[(R.anPrev || '') + '>' + an]; R.trT = 0; R.anPrev = an; }
   R.trT = (R.trT || 0) + dt; if (R.trT < 2.5 / R.trRate) P.rate = R.trPair ? lerp(R.trRate, P.rate || 16, R.trT * R.trRate / 2.5) : Math.max(P.rate || 16, R.trRate);
   applyPose(R, P, dt);
-  R.root.position.set(p.x, p.y, p.z); R.root.rotation.y = p.face + (R.extraYaw || 0);
+  R.root.position.set(p.x, p.y, p.z); R.root.rotation.y = p.face + (R.extraYaw || 0); shadowStep(R, p.y);
   if ((p.strideW || 0) > 0.3) gaitLock(R, p.psi, R.root.rotation.y, p.strideW, duty); else R.lock = null;
   const air = p.y > 0.01 || p.st === 'finish' || (p.st === 'hop' && p.t < (p.hop ? p.hop.dur : HOP_T) * 0.7) || (p.st === 'jump' && p.t > 0.04);
   gaitStep(R, { x: p.x, z: p.z, yaw: R.root.rotation.y, vx: p.avx, vz: p.avz, grounded: !air, quick: p.st === 'move' ? 1 : 0, wide: an === 'slide' ? 1 : p.protect ? 0.6 : an === 'idle' || an === 'catch' ? 0.25 : 0.05, want: (p.st === 'stagger' ? (p.stg && p.stg.fall ? 0 : 0.4) : 1) * (1 - (p.strideW || 0)), dt });

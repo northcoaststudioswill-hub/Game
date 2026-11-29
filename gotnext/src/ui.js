@@ -157,7 +157,7 @@ function keysHint(force) {
   else t = [g(P.menu, 'pause')].join('');
   el.innerHTML = t;
 }
-function vcLine() { return `<span class="chip" style="margin:0">HC <b>${S.vc.toLocaleString()}</b></span>`; }
+function vcLine() { return `<span class="chip" style="margin:0">${typeof ICON_HC !== 'undefined' ? ICON_HC : 'HC'} <b>${S.vc.toLocaleString()}</b></span>`; }
 
 // ---------- title ----------
 function uiTitle() {
@@ -231,7 +231,7 @@ function uiBuilder(opts) {
 function buffTotals() { const t = {}; for (const s in S.worn) { const d = DRIPS[S.worn[s]]; if (d && d.buff) for (const k in d.buff) t[k] = (t[k] || 0) + d.buff[k]; } return t; }
 function header() {
   const r = rankOf(S.rep), nx = RANKS[r + 1];
-  return `<div class="hdr"><div class="ovr">${ovrOf(S.attrs)}</div><div><div class="f" style="font-size:20px">${esc(S.name)}</div><div class="sub">${STYLE[S.build.style].n} · ${fmtH(S.build.body.h)} · <span class="cy">${RANKS[r].n}</span> · ${S.rep.toLocaleString()}${nx ? ' / ' + nx.rep.toLocaleString() : ''} respect · ${freshTag(S.worn)}</div></div><div style="flex:1"></div>${vcLine()}</div>`;
+  return `<div class="hdr"><div class="ovr">${ovrOf(S.attrs)}</div><div><div class="f" style="font-size:20px">${esc(S.name)}</div><div class="sub">${STYLE[S.build.style].n} · ${fmtH(S.build.body.h)} · <span class="cy">${RANKS[r].n}</span> · ${typeof ICON_REP !== 'undefined' ? ICON_REP : ''} ${S.rep.toLocaleString()}${nx ? ' / ' + nx.rep.toLocaleString() : ''} respect · ${freshTag(S.worn)}</div></div><div style="flex:1"></div>${vcLine()}</div>`;
 }
 const PL_NEW = { badges: 32, moves: 32, book: 33, pers: 35, spon: 28 };      /* the version (×100) a tab last got something new */
 function uiPlayer(tab) {
@@ -365,7 +365,7 @@ function uiShop(closet, tab, opt) {
       else if (d.src === 'bum') act = `<span class="tag" style="color:var(--heat)">A FIEND MIGHT HAVE ONE</span>`;
       else if (lockR) act = `<span class="tag or">RANK: ${RANKS[d.rank].n}</span>`;
       else act = (closet ? '' : Btn('TRY ON', () => { S.triedOn = 1; if (!(d.slot in st.orig)) st.orig[d.slot] = S.worn[d.slot]; S.worn[d.slot] = d.id; worldPlayerRig(); sfx('ui'); rerender(); }, 'sm alt') + ' ') + Btn('BUY · ' + price + ' HC', () => { S.vc -= price; S.owned.push(d.id); delete st.orig[d.slot]; S.worn[d.slot] = d.id; sfx('buy'); toast('NEW DRIP: ' + d.n, RAR[d.r][0] + (bf ? ' · ' + bf : '')); save(); worldPlayerRig(); checkAch(); rerender(); }, 'sm', S.vc < price);
-      h += `<div class="card ${eq ? 'sel' : ''} ${!own && lockR ? 'lock' : ''}" style="border-left:5px solid ${RAR[d.r][1]}"><div class="row"><span class="sw" style="background:${d.c};width:22px;height:22px;margin:0;border-width:2px"></span><h3 class="g">${d.n}</h3></div><span class="tag" style="color:${RAR[d.r][1]}">${RAR[d.r][0]}</span> <span class="tag mu">+${FRESH_W[d.r]} FRESH</span><p class="buff" style="margin-top:4px;font-weight:700">${bf || '<span class="mu">looks only</span>'}</p><div style="margin-top:6px">${act}</div></div>`;
+      h += `<div class="card ${eq ? 'sel' : ''} ${!own && lockR ? 'lock' : ''}" style="border-left:5px solid ${RAR[d.r][1]}"><div class="row" style="gap:10px">${dIconTag(d)}<h3 class="g">${d.n}</h3></div><span class="tag" style="color:${RAR[d.r][1]}">${RAR[d.r][0]}</span> <span class="tag mu">+${FRESH_W[d.r]} FRESH</span><p class="buff" style="margin-top:4px;font-weight:700">${bf || '<span class="mu">looks only</span>'}</p><div style="margin-top:6px">${act}</div></div>`;
     }
     if (!items.length) h += `<p class="mu">Nothing here yet.</p>`;
     return h + `</div></div>`;
@@ -388,7 +388,7 @@ function fitCards(closet, rerender) {
     else if (lockR > r) act = `<span class="tag or">RANK: ${RANKS[lockR].n}</span>`;
     else act = Btn('BUY FIT · ' + price + ' HC', () => { S.vc -= price; for (const d of miss) S.owned.push(d.id); wearAll(); sfx('buy'); toast('NEW FIT: ' + ft.n, ft.g + ' · ' + miss.length + ' new piece' + (miss.length > 1 ? 's' : '')); checkAch(); rerender(); }, 'sm', S.vc < price);
     h += `<div class="card ${wearing ? 'sel' : ''}" style="border-left:5px solid ${RAR[rar][1]}"><div class="row"><span class="g"><h3>${esc(ft.n)}</h3><span class="tag" style="color:${RAR[rar][1]}">${esc(ft.g)}</span></span></div>`
-      + `<div class="row" style="flex-wrap:wrap;gap:4px;margin:6px 0">${ps.map(d => `<span class="sw" title="${esc(d.n)}" style="background:${d.c};width:16px;height:16px;margin:0;border-width:2px;${S.owned.includes(d.id) ? '' : 'opacity:.45'}"></span>`).join('')}</div>`
+      + `<div class="row" style="flex-wrap:wrap;gap:4px;margin:6px 0">${ps.map(d => `<span title="${esc(d.n)}" style="${S.owned.includes(d.id) ? '' : 'opacity:.45'}">${dIconTag(d, 30)}</span>`).join('')}</div>`
       + `<p class="mu" style="font-size:11px">${ps.map(d => (S.owned.includes(d.id) ? '✓ ' : '') + esc(d.n)).join(' · ')}</p><div style="margin-top:6px">${act}</div></div>`;
   }
   if (!n) h += `<p class="mu">${closet ? 'No full fits yet. Buy every piece of one (or the whole fit at The Plug).' : 'Nothing here yet.'}</p>`;

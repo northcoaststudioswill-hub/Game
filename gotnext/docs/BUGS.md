@@ -14,6 +14,23 @@ Design questions from the same reviews, settled in 0.21: a 7'3" slasher's Dunk c
 off); OVR is three quarters the best 12 ratings plus a quarter of all 19 (weighted), so twelve 90s and seven 40s reads 88, not 92;
 a brand-new player gets RUN ONE NOW next to HIT THE BLOCK, straight into a Street 2v2. (Game length is decided: lucky 7, win by 2.)
 
+## Added (0.38.0) — the look: light, shading, the night, cards
+
+- **Shading.** Every cel-shaded material gets a rim light (a fresnel edge, one shared colour each place sets: blue-violet on the
+  Block and the courts, magenta in RUCKUS, warm on the roof, lilac at the crib), so players lift off the court and buildings
+  off the sky. The toon ramp has four bands instead of three (the shadow side steps down instead of falling off a cliff).
+- **Shadows.** The blob under every player is a soft gradient, stays on the floor when he jumps, and shrinks and fades the
+  higher he goes (it used to be a hard disc that rose with him).
+- **Skies.** A gradient dome everywhere instead of one flat colour: night up top, the city's glow at the horizon.
+- **The Block at night.** Purple haze (nearer fog), a darker sky light so the neon carries the scene, signs that flicker now
+  and then, and four street vents with steam rising off them.
+- **Cards and icons.** Every piece at The Plug and in the closet has a small drawing of itself in its own colours (shirt
+  shape by kind, shorts or pants, a sneaker or boot, cap, glasses, sleeve, socks, cape or chain, hair, ball) with a ring in
+  its rarity colour (a glow on GRAIL and 1 OF 1) instead of a colour square; fits show their pieces the same way. HC and
+  Respect have one icon each (coin, star) in the header chips.
+- **Tests:** tests/lookshots.mjs takes the same four shots (a game, a close-up, the Block, The Plug) for before/after.
+  smoke.mjs follows 0.37's grouped MY PLAYER (TROPHIES and RANK ROAD are under CAREER).
+
 ## Added (0.37.0) — UI / UX: the controller bot, onboarding, MY PLAYER, phones
 
 - **Controller bot** (tests/padbot.mjs): plays with nothing but a virtual Xbox pad. Title → builder → START → the Block,

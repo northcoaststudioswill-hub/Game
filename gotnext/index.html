@@ -157,6 +157,7 @@ body[data-state=world]:not(.busy):not(.building) #emobar{display:flex}
 .btn:disabled,.btn[disabled]{opacity:.3;cursor:default}.btn.focus{background:var(--heat);color:#fff}.btn:active:not(:disabled){transform:translateY(1px);background:var(--heat);color:#fff}
 body.touch .btn{min-height:42px}body.touch .btn.sm{min-height:38px;padding:10px 16px 10px 12px;font-size:10.5px}body.touch .ph .btn.sm{min-width:44px;min-height:40px}body.touch select{min-height:40px;font-size:16px}body.touch input[type=text],body.touch textarea{font-size:16px}body.touch input[type=range]{height:36px}
 body.touch .tabs{flex-wrap:wrap;overflow-x:visible}body.touch .tabs .btn{min-height:38px;padding:10px 12px}body.touch .card .btn.sm{margin:2px 0}
+.dicon{border-radius:8px;background:radial-gradient(circle at 50% 40%,#2a2b33,#141519);flex:none;image-rendering:auto}.ico{vertical-align:-2px;display:inline-block}
 .grps{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 6px}.grps .btn{letter-spacing:.08em}
 #panel table{display:block;overflow-x:auto;max-width:100%;-webkit-overflow-scrolling:touch}#panel table td{white-space:nowrap;padding:2px 6px}
 .tabs{display:flex;gap:2px;flex-wrap:wrap;flex:none;margin-bottom:12px;touch-action:pan-x;scrollbar-width:none;border-bottom:1px solid var(--line)}.tabs::-webkit-scrollbar{display:none}
@@ -257,7 +258,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 (function(){
 // GOT NEXT — data: everything a designer would want to edit lives here.
 'use strict';
-const VERSION = '0.37.0';
+const VERSION = '0.38.0';
 // The brand in one place. Rename the game here and the title, signs, codes and docs strings follow.
 const BRAND = {
   name: 'GOT NEXT', a: 'GOT', b: 'NEXT', code: 'GN',
@@ -1090,6 +1091,63 @@ function freshFx(k) { if (typeof S === 'undefined' || !S || !S.worn) return 0; c
 function freshTag(worn, big) { const f = freshOf(worn); return `<span class="tag" style="color:${f.T.col};border-color:${f.T.col}${big ? ';font-size:12px' : ''}">${f.T.n} · ${f.s}</span>` + (f.fit ? ` <span class="tag" style="color:var(--go);border-color:var(--go)">FULL FIT</span>` : ''); }
 function freshLine(worn) { const f = freshOf(worn); return `${freshTag(worn, true)} <span class="mu">${f.T.rep ? '+' + Math.round(f.T.rep * 100) + '% Respect' : 'no bonus yet'}${f.T.brav ? ' · start with ' + Math.round(f.T.brav * 100) + '% Bravado' : ''}${f.fit ? ' · +10% HC (full fit: ' + esc(f.fit.n) + ')' : ''}${f.next ? ` · ${f.next.at - f.s} to ${f.next.n}` : ''}</span>`; }
 const buffTxt = d => d && d.buff ? Object.keys(d.buff).map(k => `+${d.buff[k]} ${ATTR[k] ? ATTR[k].n : k}`).join(' · ') : '';
+
+// ---------- item icons (0.38): a small drawing of the piece in its own colours, instead of a colour square ----------
+const _dIcon = {};
+function dripIcon(d) {
+  if (!d) return ''; if (_dIcon[d.id]) return _dIcon[d.id];
+  const W_ = 96, cv = document.createElement('canvas'); cv.width = cv.height = W_; const x = cv.getContext('2d'), c = d.c || '#888', c2 = d.c2 || shade(c, -0.35), ink = '#0b0b12';
+  x.lineJoin = 'round'; x.lineCap = 'round'; x.lineWidth = 4; x.strokeStyle = ink;
+  const P = (pts, fill) => { x.beginPath(); pts.forEach(([a, b], i) => i ? x.lineTo(a, b) : x.moveTo(a, b)); x.closePath(); x.fillStyle = fill; x.fill(); x.stroke(); };
+  const R = (a, b, w, h, fill, r) => { x.beginPath(); x.roundRect ? x.roundRect(a, b, w, h, r || 6) : x.rect(a, b, w, h); x.fillStyle = fill; x.fill(); x.stroke(); };
+  const k = d.kind;
+  switch (d.slot) {
+    case 'top': {
+      const sl = k === 'tank' ? 0 : k === 'tee' || k === 'jersey' || k === 'pads' ? 14 : 26, wide = k === 'puffer' || k === 'armor' || k === 'pads' ? 6 : 0;
+      P([[30 - wide, 18], [40, 14], [48, 22], [56, 14], [66 + wide, 18], [66 + wide + sl, 30 + sl * 0.6], [66 + wide + sl - 10, 36 + sl * 0.7], [66 + wide, 32], [66 + wide, 84], [30 - wide, 84], [30 - wide, 32], [30 - wide - sl + 10, 36 + sl * 0.7], [30 - wide - sl, 30 + sl * 0.6]], c);
+      if (k === 'jersey' || k === 'tank') { x.fillStyle = c2; x.fillRect(32 - wide, 76, 32 + wide * 2, 6); x.fillRect(42, 16, 12, 4); }
+      if (k === 'hoodie' || k === 'puffer') { x.fillStyle = c2; x.beginPath(); x.ellipse(48, 20, 12, 7, 0, 0, Math.PI * 2); x.fill(); x.stroke(); if (k === 'puffer') for (const y of [40, 54, 68]) { x.beginPath(); x.moveTo(30, y); x.lineTo(66, y); x.stroke(); } }
+      if (k === 'suit') { P([[48, 22], [42, 40], [48, 60], [54, 40]], c2); }
+      if (d.print) { x.fillStyle = d.pc || c2; x.font = '900 13px sans-serif'; x.textAlign = 'center'; x.fillText(String(d.print).split('\n')[0].slice(0, 6), 48, 54); }
+      break; }
+    case 'bottom': { const long = k === 'pants'; P([[28, 20], [68, 20], [72, long ? 88 : 66], [52, long ? 88 : 66], [48, 40], [44, long ? 88 : 66], [24, long ? 88 : 66]], c); x.fillStyle = c2; x.fillRect(28, 20, 40, 7); x.strokeRect(28, 20, 40, 7); break; }
+    case 'shoes': { const hi = k === 'high' || k === 'boot'; P([[14, 66], [16, hi ? 30 : 44], [36, hi ? 28 : 42], [52, 50], [78, 56], [84, 66]], c); R(12, 64, 74, 12, k === 'boot' ? '#3a2a1c' : (d.c2 && d.c2 !== d.c ? c2 : '#f1eee6'), 5); x.strokeStyle = c2; x.lineWidth = 3; x.beginPath(); x.moveTo(30, 48); x.lineTo(56, 58); x.stroke(); break; }
+    case 'head': {
+      if (k === 'halo') { x.lineWidth = 7; x.strokeStyle = c; x.beginPath(); x.ellipse(48, 46, 30, 11, 0, 0, Math.PI * 2); x.stroke(); break; }
+      if (k === 'crown') { P([[22, 66], [22, 34], [36, 50], [48, 28], [60, 50], [74, 34], [74, 66]], c); break; }
+      if (k === 'band') { R(18, 40, 60, 16, c, 7); x.fillStyle = c2; x.fillRect(22, 46, 52, 4); break; }
+      x.fillStyle = c; x.beginPath(); x.arc(48, 56, 28, Math.PI, 0); x.closePath(); x.fill(); x.stroke();
+      if (k === 'cap' || k === 'captain' || k === 'lid') { P([[60, 56], [88, 58], [84, 64], [58, 62]], c2); }
+      if (k === 'beanie' || k === 'hood') { R(20, 52, 56, 10, c2, 4); }
+      if (k === 'antenna') { x.beginPath(); x.moveTo(52, 28); x.lineTo(58, 10); x.stroke(); x.fillStyle = c2; x.beginPath(); x.arc(58, 10, 5, 0, 7); x.fill(); }
+      break; }
+    case 'face': {
+      if (k === 'mask') { R(24, 38, 48, 26, c, 10); break; } if (k === 'eyeblack') { R(20, 44, 20, 8, '#111', 3); R(56, 44, 20, 8, '#111', 3); break; }
+      if (k === 'patch') { x.beginPath(); x.moveTo(14, 36); x.lineTo(82, 50); x.stroke(); x.fillStyle = c; x.beginPath(); x.ellipse(60, 52, 14, 11, 0, 0, 7); x.fill(); x.stroke(); break; }
+      const vis = k === 'visor' || k === 'goggles'; if (vis) { R(14, 36, 68, 24, c, 12); x.fillStyle = 'rgba(255,255,255,.35)'; x.fillRect(22, 40, 20, 5); }
+      else { x.fillStyle = c; for (const cx of [32, 64]) { x.beginPath(); x.ellipse(cx, 48, 15, 12, 0, 0, 7); x.fill(); x.stroke(); } x.beginPath(); x.moveTo(46, 46); x.lineTo(50, 46); x.stroke(); }
+      break; }
+    case 'arm': { if (k === 'wrist') { R(30, 40, 36, 18, c, 8); break; } R(34, 14, 28, 70, c, 12); x.fillStyle = c2; x.fillRect(34, 22, 28, 6); if (k === 'sleeves') { R(14, 26, 16, 56, c, 7); } break; }
+    case 'socks': { const hi = k === 'high'; P([[38, hi ? 10 : 36], [58, hi ? 10 : 36], [58, 66], [76, 70], [76, 84], [38, 84]], c); x.fillStyle = c2; x.fillRect(38, hi ? 16 : 40, 20, 5); break; }
+    case 'back': {
+      if (k === 'cape' || k === 'wings' || k === 'towel') { P([[30, 16], [66, 16], [80, 86], [16, 86]], c); x.fillStyle = c2; x.fillRect(30, 16, 36, 6); break; }
+      if (k === 'chain') { x.lineWidth = 5; x.strokeStyle = c; x.beginPath(); x.arc(48, 30, 26, 0.2, Math.PI - 0.2); x.stroke(); x.fillStyle = c2 || c; x.strokeStyle = ink; x.lineWidth = 3; x.beginPath(); x.arc(48, 62, 10, 0, 7); x.fill(); x.stroke(); break; }
+      if (k === 'sword') { R(44, 12, 8, 60, '#c8d0d8', 3); R(34, 66, 28, 8, c, 3); R(45, 72, 6, 14, c2, 2); break; }
+      if (k === 'shield') { P([[24, 18], [72, 18], [72, 50], [48, 84], [24, 50]], c); break; }
+      R(26, 20, 44, 62, c, 10); R(32, 50, 32, 22, c2, 6); break; }
+    case 'hair': { x.fillStyle = '#c8956b'; x.beginPath(); x.arc(48, 56, 24, 0, 7); x.fill(); x.stroke(); x.fillStyle = c; const big = /fro|puffs|curly|pineapple|dreads|mohawk|hightop/.test(k);
+      if (k === 'mohawk') R(42, 14, 12, 34, c, 4); else if (k === 'hightop' || k === 'flattop') R(26, 18, 44, 28, c, 4); else if (k !== 'bald') { x.beginPath(); x.arc(48, 52, big ? 34 : 26, Math.PI * 1.02, Math.PI * 1.98); x.closePath(); x.fill(); x.stroke(); }
+      if (k === 'dreads' || k === 'braids' || k === 'twists' || k === 'cornrows') for (let i = 0; i < 5; i++) R(24 + i * 11, 44, 6, 34, c, 3);
+      break; }
+    case 'ball': default: { x.fillStyle = c; x.beginPath(); x.arc(48, 48, 32, 0, 7); x.fill(); x.stroke(); x.strokeStyle = c2; x.lineWidth = 3; x.beginPath(); x.moveTo(16, 48); x.lineTo(80, 48); x.moveTo(48, 16); x.lineTo(48, 80); x.stroke(); x.beginPath(); x.ellipse(48, 48, 15, 32, 0, 0, 7); x.stroke(); }
+  }
+  return (_dIcon[d.id] = cv.toDataURL());
+}
+function shade(hex, k) { const c = new THREE.Color(hex); c.offsetHSL(0, 0, k); return '#' + c.getHexString(); }
+const dIconTag = (d, px) => `<img class="dicon" alt="" src="${dripIcon(d)}" style="width:${px || 46}px;height:${px || 46}px;box-shadow:0 0 0 2px ${RAR[d.r][1]}${d.r >= 3 ? ',0 0 12px ' + RAR[d.r][1] : ''}">`;
+// HC and Respect: one look everywhere
+const ICON_HC = `<svg class="ico" viewBox="0 0 20 20" width="14" height="14"><circle cx="10" cy="10" r="8" fill="#f2c14e" stroke="#0b0b12" stroke-width="2"/><text x="10" y="14" text-anchor="middle" font-size="10" font-weight="900" fill="#0b0b12">H</text></svg>`;
+const ICON_REP = `<svg class="ico" viewBox="0 0 20 20" width="14" height="14"><path d="M10 1.5l2.6 5.6 6 .7-4.5 4.1 1.2 6-5.3-3-5.3 3 1.2-6L1.4 7.8l6-.7z" fill="#7de3ff" stroke="#0b0b12" stroke-width="1.6"/></svg>`;
 // GOT NEXT — lil Bottie's archive: his photos (from the artist archive, shrunk to fit in the game), the album's
 // tracklist, and the choreography Will tapped in for The Algorithm (when each line starts, and the pose he holds).
 // Lines that name real people, companies or places are blanked here: he still does the move, the words stay out of this game.
@@ -1406,17 +1464,27 @@ function gfxResize() {
 let _ramp = null;
 function ramp() {
   if (_ramp) return _ramp;
-  const d = new Uint8Array([90, 90, 90, 255, 170, 170, 170, 255, 255, 255, 255, 255]);
-  _ramp = new THREE.DataTexture(d, 3, 1, THREE.RGBAFormat); _ramp.minFilter = _ramp.magFilter = THREE.NearestFilter; _ramp.needsUpdate = true; return _ramp;
+  const d = new Uint8Array([92, 92, 92, 255, 148, 148, 148, 255, 205, 205, 205, 255, 255, 255, 255, 255]);      /* four bands (0.38): the shadow side steps down instead of falling off a cliff */
+  _ramp = new THREE.DataTexture(d, 4, 1, THREE.RGBAFormat); _ramp.minFilter = _ramp.magFilter = THREE.NearestFilter; _ramp.needsUpdate = true; return _ramp;
 }
 const _mats = {};
+// rim light (0.38): a cool edge on everything cel-shaded, so players lift off the court and buildings off the sky. One shared
+// colour (RIM): each scene sets it (blue-violet at night, warmer on the roof).
+const RIM = { value: new THREE.Color(0x6f7dff).multiplyScalar(0.36) }, RIM_P = { value: 2.6 };
+function rimOn(m) { m.onBeforeCompile = sh => { sh.uniforms.uRim = RIM; sh.uniforms.uRimP = RIM_P; sh.fragmentShader = 'uniform vec3 uRim;\nuniform float uRimP;\n' + sh.fragmentShader.replace('#include <opaque_fragment>', '{ float fr = 1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0); outgoingLight += uRim * pow(fr, uRimP); }\n#include <opaque_fragment>'); }; m.customProgramCacheKey = () => 'rim'; return m; }
+function setRim(hex, k) { RIM.value.set(hex).multiplyScalar((k === undefined ? 0.32 : k) * 1.12); }
 function toon(c, emissive) {
   const k = c + '|' + (emissive || '');
-  if (!_mats[k]) { _mats[k] = new THREE.MeshToonMaterial({ color: c, gradientMap: ramp() }); if (emissive) { _mats[k].emissive = new THREE.Color(emissive); _mats[k].emissiveIntensity = 0.9; } }
+  if (!_mats[k]) { _mats[k] = rimOn(new THREE.MeshToonMaterial({ color: c, gradientMap: ramp() })); if (emissive) { _mats[k].emissive = new THREE.Color(emissive); _mats[k].emissiveIntensity = 0.9; } }
   return _mats[k];
 }
 function flat(c, opts) { const k = 'f' + c + JSON.stringify(opts || 0); if (!_mats[k]) _mats[k] = new THREE.MeshBasicMaterial(Object.assign({ color: c }, opts || {})); return _mats[k]; }
 const INK = new THREE.MeshBasicMaterial({ color: 0x0b0b12, side: THREE.BackSide });
+function blobTex() { return geoTex('blobTex', () => canvasTex(128, 128, (x, w, h) => { const g = x.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.45, 'rgba(255,255,255,.7)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, w, h); })); }
+// the shadow stays on the floor when the body leaves it, and shrinks and fades the higher he goes
+function shadowStep(R, y) { if (!R || !R.shadow) return; const s = R.shadow, k = clamp(1 - y * 0.55, 0.3, 1); s.position.y = 0.016 - y / (R.root.scale.y || 1); s.scale.setScalar(0.7 + 0.3 * k); s.material.opacity = 0.55 * k; }
+// a sky (0.38): a dome that goes from the night up top to a haze at the horizon, instead of one flat colour
+function skyDome(sc, top, mid, low) { const g = new THREE.SphereGeometry(190, 24, 14), cs = [], c0 = new THREE.Color(top), c1 = new THREE.Color(mid), c2 = new THREE.Color(low), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i) / 190, c = y > 0.18 ? c1.clone().lerp(c0, Math.min(1, (y - 0.18) / 0.6)) : c2.clone().lerp(c1, Math.max(0, (y + 0.05) / 0.23)); cs.push(c.r, c.g, c.b); } g.setAttribute('color', new THREE.Float32BufferAttribute(cs, 3)); const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false })); m.renderOrder = -10; sc.add(m); return m; }
 function ink(mesh, k) { const o = new THREE.Mesh(mesh.geometry, INK); o.scale.setScalar(k || 1.08); mesh.add(o); return mesh; }
 const _geo = {};
 function geo(k, f) { return _geo[k] || (_geo[k] = f()); }
@@ -1713,7 +1781,7 @@ function makeRig(spec, lowDetail) {
   for (const k in R.joints) R.cur[k] = [0, 0, 0];
   R.yOff = 0;
   // blob shadow
-  R.shadow = M(geo('blob', () => new THREE.CircleGeometry(0.34, 14)), flat(0x000000, { transparent: true, opacity: 0.32, depthWrite: false }), 0, 0.015, 0, root); R.shadow.rotation.x = -Math.PI / 2;
+  R.shadow = M(geo('blobSoft', () => new THREE.PlaneGeometry(0.95, 0.95)), new THREE.MeshBasicMaterial({ map: blobTex(), color: 0x000000, transparent: true, opacity: lowDetail ? 0.4 : 0.55, depthWrite: false }), 0, 0.016, 0, root); R.shadow.rotation.x = -Math.PI / 2; R.shadow.renderOrder = -1;      /* soft (0.38): a gradient, not a disc */
   if (spec.bot && typeof botLook === 'function') botLook(R, skin, hr);      /* Lil Bottie: chrome, dreads, puffer (vice.js) */
   return R;
 }
@@ -3008,6 +3076,7 @@ function startMatch(cfg) {
   const style = cfg.court || (arcade ? 'arcade' : 'street');
   scene.background = new THREE.Color(arcade ? 0x120824 : cfg.roof ? 0x2c1f3c : style === 'street' ? 0x1a2238 : 0x27304a);      /* the roof: a dusk sky */
   scene.fog = new THREE.Fog(scene.background.getHex(), 40, 150);
+  if (!keepBlock) { if (arcade) { skyDome(scene, 0x0a0420, 0x2a0e46, 0x6a1e6a); setRim(0xff7af0, 0.3); } else if (cfg.roof) { skyDome(scene, 0x1a1236, 0x5a3a6a, 0xff9a6a); setRim(0xffb88a, 0.28); } else { skyDome(scene, 0x080a1c, 0x1e2244, 0x4a3050); setRim(0x8fa0ff, 0.3); } }      /* a sky and a rim light for the place (0.38) */
   baseLights(scene, arcade ? 0xc8a8ff : 0xdde8ff, arcade ? 0x301850 : 0x404858, arcade ? 0xffd0ff : 0xfff0d8, arcade ? 1.7 : 1.5);
   const g = M(new THREE.PlaneGeometry(300, 300), toon(arcade ? '#0c0618' : '#20242c'), 0, -0.02, 0, scene); g.rotation.x = -Math.PI / 2;
   MT.hoop = dressCourt(scene, cfg, style);      /* courts.js: tier-painted park courts, the RUCKUS arcade, power-ups */
@@ -4674,7 +4743,7 @@ function animPlayer(p, dt) {
   if (an !== R.anPrev) { const r = transRate(R.anPrev || an, an), rec = R.prof ? R.prof.recovery : 1; R.trRate = /^(shoot|jump|swat|stagger|dunk|layup|floater|hop)$/.test(R.anPrev || '') ? r * rec : r; R.trPair = !!TRANS[(R.anPrev || '') + '>' + an]; R.trT = 0; R.anPrev = an; }
   R.trT = (R.trT || 0) + dt; if (R.trT < 2.5 / R.trRate) P.rate = R.trPair ? lerp(R.trRate, P.rate || 16, R.trT * R.trRate / 2.5) : Math.max(P.rate || 16, R.trRate);
   applyPose(R, P, dt);
-  R.root.position.set(p.x, p.y, p.z); R.root.rotation.y = p.face + (R.extraYaw || 0);
+  R.root.position.set(p.x, p.y, p.z); R.root.rotation.y = p.face + (R.extraYaw || 0); shadowStep(R, p.y);
   if ((p.strideW || 0) > 0.3) gaitLock(R, p.psi, R.root.rotation.y, p.strideW, duty); else R.lock = null;
   const air = p.y > 0.01 || p.st === 'finish' || (p.st === 'hop' && p.t < (p.hop ? p.hop.dur : HOP_T) * 0.7) || (p.st === 'jump' && p.t > 0.04);
   gaitStep(R, { x: p.x, z: p.z, yaw: R.root.rotation.y, vx: p.avx, vz: p.avz, grounded: !air, quick: p.st === 'move' ? 1 : 0, wide: an === 'slide' ? 1 : p.protect ? 0.6 : an === 'idle' || an === 'catch' ? 0.25 : 0.05, want: (p.st === 'stagger' ? (p.stg && p.stg.fall ? 0 : 0.4) : 1) * (1 - (p.strideW || 0)), dt });
@@ -5428,7 +5497,7 @@ function building(x, z, w, d, h, col, label, labelCol, face) {
   const ew = face === 'e' || face === 'w', sgn = face === 'e' || face === 's' ? 1 : -1;
   const fx = ew ? x + sgn * (w / 2 + 0.07) : x, fz = ew ? z : z + sgn * (d / 2 + 0.07), ry = { n: Math.PI, s: 0, e: Math.PI / 2, w: -Math.PI / 2 }[face];
   const s = sign(label, Math.min(ew ? d : w, 7) * 0.92, 1.7, labelCol, '#0a0a0e'); s.position.set(fx, Math.min(h - 1.4, 5.2), fz); s.rotation.y = ry; scene.add(s);
-  const lc = new THREE.Color(labelCol).getHex(), gl = glow(fx + (ew ? sgn * 0.5 : 0), Math.min(h - 1.4, 5.2), fz + (ew ? 0 : sgn * 0.5), lc, 1, null, 0.75); gl.scale.set(Math.min(ew ? d : w, 7) * 1.5, 4.2, 1);
+  const lc = new THREE.Color(labelCol).getHex(), gl = glow(fx + (ew ? sgn * 0.5 : 0), Math.min(h - 1.4, 5.2), fz + (ew ? 0 : sgn * 0.5), lc, 1, null, 0.75); gl.scale.set(Math.min(ew ? d : w, 7) * 1.5, 4.2, 1); neonAdd(gl);
   glow(fx + (ew ? sgn * 0.6 : 0), 1.6, fz + (ew ? 0 : sgn * 0.6), lc, 5, null, 0.45);
   pool(fx + (ew ? sgn * 2.4 : 0), fz + (ew ? 0 : sgn * 2.4), lc, ew ? 4.5 : 7, ew ? 7 : 4.5, 0.4);
   // roll-up door, lit from inside, and windows above
@@ -5541,8 +5610,10 @@ function enterWorld(kind, sx, sz, face, opts) {
 }
 
 function buildHub() {
-  scene.background = new THREE.Color(0x14151c); scene.fog = new THREE.Fog(0x14151c, 38, 150);
-  baseLights(scene, 0xffe2c8, 0x34343c, 0xffc890, 1.35);
+  scene.background = new THREE.Color(0x1d1626); scene.fog = new THREE.Fog(0x1d1626, 26, 140);      /* night (0.38): a purple haze, a sky with the city's glow at the bottom */
+  skyDome(scene, 0x07071a, 0x221a3c, 0x5a2c48); setRim(0x7d7cff, 0.3);
+  baseLights(scene, 0xffd8c8, 0x2e2a3c, 0xffc090, 1.22);
+  for (const [x, z] of [[-6.2, -8.6], [6.8, 8.4], [11.2, 1.6], [-9.6, 2.8]]) steamVent(x, z);
   for (const [x, z, c] of [[13, 5.6, 0xff2d78], [13, -5.5, 0xf2c14e], [-13, -5.5, 0x3dffa0], [0, -11, 0xfff2c8], [-11, 9.5, 0xff8a3c]]) { const l = new THREE.PointLight(c, 16, 15, 1.4); l.position.set(x, 3.4, z); scene.add(l); if (c === 0xff8a3c) W.fireLight = l; }
   // ---- ground: wet asphalt, court paint, the wordmark ----
   const gt = canvasTex(1024, 1024, (x, S_) => {
@@ -5843,7 +5914,7 @@ function goalStep(me) {
   g.firstElementChild.style.transform = here ? 'rotate(90deg)' : `rotate(${(-a * 180 / Math.PI - 90).toFixed(0)}deg)`;
 }
 function worldStep(dt) {
-  if (!W) return; W.t += dt; if (W.kind === 'hub') errTick(dt); const me = W.me, I = IN[0], building = !!W.build, busy = uiBusy() || building;
+  if (!W) return; W.t += dt; nightStep(dt); if (W.kind === 'hub') errTick(dt); const me = W.me, I = IN[0], building = !!W.build, busy = uiBusy() || building;
   if (W.cut) cutStep(dt);
   let mx = busy || W.fc || W.cut ? 0 : I.mx, my = busy || W.fc || W.cut ? 0 : I.my;
   if (I.pe && I.pe.sel && !busy && !building && !W.fc && !MT) { uiMap(); return; }      /* View / Select: the map */
@@ -5978,6 +6049,18 @@ function blockDress() {
     const m = M(geo('pudP', () => new THREE.PlaneGeometry(1, 1)), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.55 }), x, 0.018, z, scene); m.rotation.x = -Math.PI / 2; m.scale.set(w, d, 1); };
   pud(12.6, -5.2, 3.2, 2.0, 'rgba(242,193,78,.55)'); pud(12.4, 4.4, 2.8, 1.8, 'rgba(255,45,120,.55)'); pud(-12.6, 4.2, 2.8, 1.9, 'rgba(125,227,255,.5)'); pud(-12.4, -4.6, 3.0, 2.0, 'rgba(61,255,160,.45)');
   pud(-3.6, -9.6, 2.4, 1.4, 'rgba(236,233,226,.35)'); pud(4.4, 2.2, 2.2, 1.3, 'rgba(167,139,255,.35)'); pud(-6.2, 9.4, 2.0, 1.2, 'rgba(61,255,160,.4)');
+}
+
+// ---- the night (0.38): neon that flickers now and then, steam from the vents in the street ----
+function neonAdd(sp) { if (!W) return; (W.neon || (W.neon = [])).push({ s: sp, op: sp.material.opacity, t: 2 + Math.random() * 9, f: 0 }); if (!sp.material._own) { sp.material = sp.material.clone(); sp.material._own = true; } }
+function steamVent(x, z) {
+  if (!W) return; ink(M(box(1.0, 0.04, 0.6), toon('#2a2b31'), x, 0.02, z, scene), 1.02); for (let i = -2; i <= 2; i++) M(box(0.06, 0.05, 0.56), toon('#121317'), x + i * 0.18, 0.03, z, scene);
+  const V = { x, z, puffs: [] }; for (let i = 0; i < 7; i++) { const m = new THREE.SpriteMaterial({ map: glowTex(), color: 0xe4def0, transparent: true, opacity: 0, depthWrite: false }), sp = new THREE.Sprite(m); scene.add(sp); V.puffs.push({ sp, t: i / 7 * 3.2 }); }
+  (W.vents || (W.vents = [])).push(V);
+}
+function nightStep(dt) {
+  if (W.neon) for (const n of W.neon) { n.t -= dt; if (n.t <= 0 && n.f <= 0) { n.f = 0.25 + Math.random() * 0.5; n.t = 4 + Math.random() * 12; } if (n.f > 0) { n.f -= dt; n.s.material.opacity = n.op * (Math.random() < 0.5 ? 0.25 : 1); if (n.f <= 0) n.s.material.opacity = n.op; } }
+  if (W.vents) for (const V of W.vents) for (const P of V.puffs) { P.t = (P.t + dt) % 3.2; const u = P.t / 3.2; P.sp.position.set(V.x + Math.sin(u * 5 + V.x) * 0.25 * u, 0.15 + u * 2.6, V.z + Math.cos(u * 4 + V.z) * 0.2 * u); P.sp.scale.setScalar(0.8 + u * 2.6); P.sp.material.opacity = Math.sin(u * Math.PI) * 0.6; }
 }
 // GOT NEXT — THE AVENUE (0.25): a second street, off the back lot. A rooftop court (the same runs as The Cages, played up on a
 // roof with the city all round), a corner store with three deals a day, a barbershop (hair, and the mirror for your face) and the
@@ -7705,7 +7788,7 @@ function lotFence(style, owner, likes) {
 function buildCrib() {
   const V = W.visit, ct = id => V ? (V.crib[id] || 0) : cribTier(id), H = V ? V.home : home(), look = H.look, owner = V ? V.name : S.name; W.hd = H;
   const fl = ct('floor'), hp = ct('hoop');
-  scene.background = new THREE.Color(0x2c2840); scene.fog = new THREE.Fog(0x2c2840, 40, 140);
+  scene.background = new THREE.Color(0x2c2840); scene.fog = new THREE.Fog(0x2c2840, 40, 140); skyDome(scene, 0x0e0c24, 0x2c2840, 0x6a4058); setRim(0x9a8cff, 0.3);
   baseLights(scene, 0xffe0c8, 0x3a3050, 0xffd0a0, 1.45);
   for (const [x, z, c] of [[-16, 6, 0xffc880], [16, 11, 0xffc880], [0, 20, 0x7de3ff]]) { const l = new THREE.PointLight(c, 10, 16, 1.4); l.position.set(x, 3.6, z); scene.add(l); }
   const g2 = M(new THREE.PlaneGeometry(300, 300), toon('#26282e'), 0, -0.03, 0, scene); g2.rotation.x = -Math.PI / 2;
@@ -8197,7 +8280,7 @@ function keysHint(force) {
   else t = [g(P.menu, 'pause')].join('');
   el.innerHTML = t;
 }
-function vcLine() { return `<span class="chip" style="margin:0">HC <b>${S.vc.toLocaleString()}</b></span>`; }
+function vcLine() { return `<span class="chip" style="margin:0">${typeof ICON_HC !== 'undefined' ? ICON_HC : 'HC'} <b>${S.vc.toLocaleString()}</b></span>`; }
 
 // ---------- title ----------
 function uiTitle() {
@@ -8271,7 +8354,7 @@ function uiBuilder(opts) {
 function buffTotals() { const t = {}; for (const s in S.worn) { const d = DRIPS[S.worn[s]]; if (d && d.buff) for (const k in d.buff) t[k] = (t[k] || 0) + d.buff[k]; } return t; }
 function header() {
   const r = rankOf(S.rep), nx = RANKS[r + 1];
-  return `<div class="hdr"><div class="ovr">${ovrOf(S.attrs)}</div><div><div class="f" style="font-size:20px">${esc(S.name)}</div><div class="sub">${STYLE[S.build.style].n} · ${fmtH(S.build.body.h)} · <span class="cy">${RANKS[r].n}</span> · ${S.rep.toLocaleString()}${nx ? ' / ' + nx.rep.toLocaleString() : ''} respect · ${freshTag(S.worn)}</div></div><div style="flex:1"></div>${vcLine()}</div>`;
+  return `<div class="hdr"><div class="ovr">${ovrOf(S.attrs)}</div><div><div class="f" style="font-size:20px">${esc(S.name)}</div><div class="sub">${STYLE[S.build.style].n} · ${fmtH(S.build.body.h)} · <span class="cy">${RANKS[r].n}</span> · ${typeof ICON_REP !== 'undefined' ? ICON_REP : ''} ${S.rep.toLocaleString()}${nx ? ' / ' + nx.rep.toLocaleString() : ''} respect · ${freshTag(S.worn)}</div></div><div style="flex:1"></div>${vcLine()}</div>`;
 }
 const PL_NEW = { badges: 32, moves: 32, book: 33, pers: 35, spon: 28 };      /* the version (×100) a tab last got something new */
 function uiPlayer(tab) {
@@ -8405,7 +8488,7 @@ function uiShop(closet, tab, opt) {
       else if (d.src === 'bum') act = `<span class="tag" style="color:var(--heat)">A FIEND MIGHT HAVE ONE</span>`;
       else if (lockR) act = `<span class="tag or">RANK: ${RANKS[d.rank].n}</span>`;
       else act = (closet ? '' : Btn('TRY ON', () => { S.triedOn = 1; if (!(d.slot in st.orig)) st.orig[d.slot] = S.worn[d.slot]; S.worn[d.slot] = d.id; worldPlayerRig(); sfx('ui'); rerender(); }, 'sm alt') + ' ') + Btn('BUY · ' + price + ' HC', () => { S.vc -= price; S.owned.push(d.id); delete st.orig[d.slot]; S.worn[d.slot] = d.id; sfx('buy'); toast('NEW DRIP: ' + d.n, RAR[d.r][0] + (bf ? ' · ' + bf : '')); save(); worldPlayerRig(); checkAch(); rerender(); }, 'sm', S.vc < price);
-      h += `<div class="card ${eq ? 'sel' : ''} ${!own && lockR ? 'lock' : ''}" style="border-left:5px solid ${RAR[d.r][1]}"><div class="row"><span class="sw" style="background:${d.c};width:22px;height:22px;margin:0;border-width:2px"></span><h3 class="g">${d.n}</h3></div><span class="tag" style="color:${RAR[d.r][1]}">${RAR[d.r][0]}</span> <span class="tag mu">+${FRESH_W[d.r]} FRESH</span><p class="buff" style="margin-top:4px;font-weight:700">${bf || '<span class="mu">looks only</span>'}</p><div style="margin-top:6px">${act}</div></div>`;
+      h += `<div class="card ${eq ? 'sel' : ''} ${!own && lockR ? 'lock' : ''}" style="border-left:5px solid ${RAR[d.r][1]}"><div class="row" style="gap:10px">${dIconTag(d)}<h3 class="g">${d.n}</h3></div><span class="tag" style="color:${RAR[d.r][1]}">${RAR[d.r][0]}</span> <span class="tag mu">+${FRESH_W[d.r]} FRESH</span><p class="buff" style="margin-top:4px;font-weight:700">${bf || '<span class="mu">looks only</span>'}</p><div style="margin-top:6px">${act}</div></div>`;
     }
     if (!items.length) h += `<p class="mu">Nothing here yet.</p>`;
     return h + `</div></div>`;
@@ -8428,7 +8511,7 @@ function fitCards(closet, rerender) {
     else if (lockR > r) act = `<span class="tag or">RANK: ${RANKS[lockR].n}</span>`;
     else act = Btn('BUY FIT · ' + price + ' HC', () => { S.vc -= price; for (const d of miss) S.owned.push(d.id); wearAll(); sfx('buy'); toast('NEW FIT: ' + ft.n, ft.g + ' · ' + miss.length + ' new piece' + (miss.length > 1 ? 's' : '')); checkAch(); rerender(); }, 'sm', S.vc < price);
     h += `<div class="card ${wearing ? 'sel' : ''}" style="border-left:5px solid ${RAR[rar][1]}"><div class="row"><span class="g"><h3>${esc(ft.n)}</h3><span class="tag" style="color:${RAR[rar][1]}">${esc(ft.g)}</span></span></div>`
-      + `<div class="row" style="flex-wrap:wrap;gap:4px;margin:6px 0">${ps.map(d => `<span class="sw" title="${esc(d.n)}" style="background:${d.c};width:16px;height:16px;margin:0;border-width:2px;${S.owned.includes(d.id) ? '' : 'opacity:.45'}"></span>`).join('')}</div>`
+      + `<div class="row" style="flex-wrap:wrap;gap:4px;margin:6px 0">${ps.map(d => `<span title="${esc(d.n)}" style="${S.owned.includes(d.id) ? '' : 'opacity:.45'}">${dIconTag(d, 30)}</span>`).join('')}</div>`
       + `<p class="mu" style="font-size:11px">${ps.map(d => (S.owned.includes(d.id) ? '✓ ' : '') + esc(d.n)).join(' · ')}</p><div style="margin-top:6px">${act}</div></div>`;
   }
   if (!n) h += `<p class="mu">${closet ? 'No full fits yet. Buy every piece of one (or the whole fit at The Plug).' : 'Nothing here yet.'}</p>`;

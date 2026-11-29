@@ -294,7 +294,7 @@ function lotFence(style, owner, likes) {
 function buildCrib() {
   const V = W.visit, ct = id => V ? (V.crib[id] || 0) : cribTier(id), H = V ? V.home : home(), look = H.look, owner = V ? V.name : S.name; W.hd = H;
   const fl = ct('floor'), hp = ct('hoop');
-  scene.background = new THREE.Color(0x2c2840); scene.fog = new THREE.Fog(0x2c2840, 40, 140);
+  scene.background = new THREE.Color(0x2c2840); scene.fog = new THREE.Fog(0x2c2840, 40, 140); skyDome(scene, 0x0e0c24, 0x2c2840, 0x6a4058); setRim(0x9a8cff, 0.3);
   baseLights(scene, 0xffe0c8, 0x3a3050, 0xffd0a0, 1.45);
   for (const [x, z, c] of [[-16, 6, 0xffc880], [16, 11, 0xffc880], [0, 20, 0x7de3ff]]) { const l = new THREE.PointLight(c, 10, 16, 1.4); l.position.set(x, 3.6, z); scene.add(l); }
   const g2 = M(new THREE.PlaneGeometry(300, 300), toon('#26282e'), 0, -0.03, 0, scene); g2.rotation.x = -Math.PI / 2;

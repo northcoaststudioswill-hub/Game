@@ -65,7 +65,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 (function(){
 // GOT NEXT — data: everything a designer would want to edit lives here.
 'use strict';
-const VERSION = '0.37.0';
+const VERSION = '0.38.0';
 // The brand in one place. Rename the game here and the title, signs, codes and docs strings follow.
 const BRAND = {
   name: 'GOT NEXT', a: 'GOT', b: 'NEXT', code: 'GN',
@@ -1171,17 +1171,27 @@ function gfxResize() {
 let _ramp = null;
 function ramp() {
   if (_ramp) return _ramp;
-  const d = new Uint8Array([90, 90, 90, 255, 170, 170, 170, 255, 255, 255, 255, 255]);
-  _ramp = new THREE.DataTexture(d, 3, 1, THREE.RGBAFormat); _ramp.minFilter = _ramp.magFilter = THREE.NearestFilter; _ramp.needsUpdate = true; return _ramp;
+  const d = new Uint8Array([92, 92, 92, 255, 148, 148, 148, 255, 205, 205, 205, 255, 255, 255, 255, 255]);      /* four bands (0.38): the shadow side steps down instead of falling off a cliff */
+  _ramp = new THREE.DataTexture(d, 4, 1, THREE.RGBAFormat); _ramp.minFilter = _ramp.magFilter = THREE.NearestFilter; _ramp.needsUpdate = true; return _ramp;
 }
 const _mats = {};
+// rim light (0.38): a cool edge on everything cel-shaded, so players lift off the court and buildings off the sky. One shared
+// colour (RIM): each scene sets it (blue-violet at night, warmer on the roof).
+const RIM = { value: new THREE.Color(0x6f7dff).multiplyScalar(0.36) }, RIM_P = { value: 2.6 };
+function rimOn(m) { m.onBeforeCompile = sh => { sh.uniforms.uRim = RIM; sh.uniforms.uRimP = RIM_P; sh.fragmentShader = 'uniform vec3 uRim;\nuniform float uRimP;\n' + sh.fragmentShader.replace('#include <opaque_fragment>', '{ float fr = 1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0); outgoingLight += uRim * pow(fr, uRimP); }\n#include <opaque_fragment>'); }; m.customProgramCacheKey = () => 'rim'; return m; }
+function setRim(hex, k) { RIM.value.set(hex).multiplyScalar((k === undefined ? 0.32 : k) * 1.12); }
 function toon(c, emissive) {
   const k = c + '|' + (emissive || '');
-  if (!_mats[k]) { _mats[k] = new THREE.MeshToonMaterial({ color: c, gradientMap: ramp() }); if (emissive) { _mats[k].emissive = new THREE.Color(emissive); _mats[k].emissiveIntensity = 0.9; } }
+  if (!_mats[k]) { _mats[k] = rimOn(new THREE.MeshToonMaterial({ color: c, gradientMap: ramp() })); if (emissive) { _mats[k].emissive = new THREE.Color(emissive); _mats[k].emissiveIntensity = 0.9; } }
   return _mats[k];
 }
 function flat(c, opts) { const k = 'f' + c + JSON.stringify(opts || 0); if (!_mats[k]) _mats[k] = new THREE.MeshBasicMaterial(Object.assign({ color: c }, opts || {})); return _mats[k]; }
 const INK = new THREE.MeshBasicMaterial({ color: 0x0b0b12, side: THREE.BackSide });
+function blobTex() { return geoTex('blobTex', () => canvasTex(128, 128, (x, w, h) => { const g = x.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.45, 'rgba(255,255,255,.7)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, w, h); })); }
+// the shadow stays on the floor when the body leaves it, and shrinks and fades the higher he goes
+function shadowStep(R, y) { if (!R || !R.shadow) return; const s = R.shadow, k = clamp(1 - y * 0.55, 0.3, 1); s.position.y = 0.016 - y / (R.root.scale.y || 1); s.scale.setScalar(0.7 + 0.3 * k); s.material.opacity = 0.55 * k; }
+// a sky (0.38): a dome that goes from the night up top to a haze at the horizon, instead of one flat colour
+function skyDome(sc, top, mid, low) { const g = new THREE.SphereGeometry(190, 24, 14), cs = [], c0 = new THREE.Color(top), c1 = new THREE.Color(mid), c2 = new THREE.Color(low), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i) / 190, c = y > 0.18 ? c1.clone().lerp(c0, Math.min(1, (y - 0.18) / 0.6)) : c2.clone().lerp(c1, Math.max(0, (y + 0.05) / 0.23)); cs.push(c.r, c.g, c.b); } g.setAttribute('color', new THREE.Float32BufferAttribute(cs, 3)); const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false })); m.renderOrder = -10; sc.add(m); return m; }
 function ink(mesh, k) { const o = new THREE.Mesh(mesh.geometry, INK); o.scale.setScalar(k || 1.08); mesh.add(o); return mesh; }
 const _geo = {};
 function geo(k, f) { return _geo[k] || (_geo[k] = f()); }
@@ -1478,7 +1488,7 @@ function makeRig(spec, lowDetail) {
   for (const k in R.joints) R.cur[k] = [0, 0, 0];
   R.yOff = 0;
   // blob shadow
-  R.shadow = M(geo('blob', () => new THREE.CircleGeometry(0.34, 14)), flat(0x000000, { transparent: true, opacity: 0.32, depthWrite: false }), 0, 0.015, 0, root); R.shadow.rotation.x = -Math.PI / 2;
+  R.shadow = M(geo('blobSoft', () => new THREE.PlaneGeometry(0.95, 0.95)), new THREE.MeshBasicMaterial({ map: blobTex(), color: 0x000000, transparent: true, opacity: lowDetail ? 0.4 : 0.55, depthWrite: false }), 0, 0.016, 0, root); R.shadow.rotation.x = -Math.PI / 2; R.shadow.renderOrder = -1;      /* soft (0.38): a gradient, not a disc */
   if (spec.bot && typeof botLook === 'function') botLook(R, skin, hr);      /* Lil Bottie: chrome, dreads, puffer (vice.js) */
   return R;
 }

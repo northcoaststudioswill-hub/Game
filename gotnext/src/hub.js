@@ -43,7 +43,7 @@ function building(x, z, w, d, h, col, label, labelCol, face) {
   const ew = face === 'e' || face === 'w', sgn = face === 'e' || face === 's' ? 1 : -1;
   const fx = ew ? x + sgn * (w / 2 + 0.07) : x, fz = ew ? z : z + sgn * (d / 2 + 0.07), ry = { n: Math.PI, s: 0, e: Math.PI / 2, w: -Math.PI / 2 }[face];
   const s = sign(label, Math.min(ew ? d : w, 7) * 0.92, 1.7, labelCol, '#0a0a0e'); s.position.set(fx, Math.min(h - 1.4, 5.2), fz); s.rotation.y = ry; scene.add(s);
-  const lc = new THREE.Color(labelCol).getHex(), gl = glow(fx + (ew ? sgn * 0.5 : 0), Math.min(h - 1.4, 5.2), fz + (ew ? 0 : sgn * 0.5), lc, 1, null, 0.75); gl.scale.set(Math.min(ew ? d : w, 7) * 1.5, 4.2, 1);
+  const lc = new THREE.Color(labelCol).getHex(), gl = glow(fx + (ew ? sgn * 0.5 : 0), Math.min(h - 1.4, 5.2), fz + (ew ? 0 : sgn * 0.5), lc, 1, null, 0.75); gl.scale.set(Math.min(ew ? d : w, 7) * 1.5, 4.2, 1); neonAdd(gl);
   glow(fx + (ew ? sgn * 0.6 : 0), 1.6, fz + (ew ? 0 : sgn * 0.6), lc, 5, null, 0.45);
   pool(fx + (ew ? sgn * 2.4 : 0), fz + (ew ? 0 : sgn * 2.4), lc, ew ? 4.5 : 7, ew ? 7 : 4.5, 0.4);
   // roll-up door, lit from inside, and windows above
@@ -156,8 +156,10 @@ function enterWorld(kind, sx, sz, face, opts) {
 }
 
 function buildHub() {
-  scene.background = new THREE.Color(0x14151c); scene.fog = new THREE.Fog(0x14151c, 38, 150);
-  baseLights(scene, 0xffe2c8, 0x34343c, 0xffc890, 1.35);
+  scene.background = new THREE.Color(0x1d1626); scene.fog = new THREE.Fog(0x1d1626, 26, 140);      /* night (0.38): a purple haze, a sky with the city's glow at the bottom */
+  skyDome(scene, 0x07071a, 0x221a3c, 0x5a2c48); setRim(0x7d7cff, 0.3);
+  baseLights(scene, 0xffd8c8, 0x2e2a3c, 0xffc090, 1.22);
+  for (const [x, z] of [[-6.2, -8.6], [6.8, 8.4], [11.2, 1.6], [-9.6, 2.8]]) steamVent(x, z);
   for (const [x, z, c] of [[13, 5.6, 0xff2d78], [13, -5.5, 0xf2c14e], [-13, -5.5, 0x3dffa0], [0, -11, 0xfff2c8], [-11, 9.5, 0xff8a3c]]) { const l = new THREE.PointLight(c, 16, 15, 1.4); l.position.set(x, 3.4, z); scene.add(l); if (c === 0xff8a3c) W.fireLight = l; }
   // ---- ground: wet asphalt, court paint, the wordmark ----
   const gt = canvasTex(1024, 1024, (x, S_) => {
@@ -458,7 +460,7 @@ function goalStep(me) {
   g.firstElementChild.style.transform = here ? 'rotate(90deg)' : `rotate(${(-a * 180 / Math.PI - 90).toFixed(0)}deg)`;
 }
 function worldStep(dt) {
-  if (!W) return; W.t += dt; if (W.kind === 'hub') errTick(dt); const me = W.me, I = IN[0], building = !!W.build, busy = uiBusy() || building;
+  if (!W) return; W.t += dt; nightStep(dt); if (W.kind === 'hub') errTick(dt); const me = W.me, I = IN[0], building = !!W.build, busy = uiBusy() || building;
   if (W.cut) cutStep(dt);
   let mx = busy || W.fc || W.cut ? 0 : I.mx, my = busy || W.fc || W.cut ? 0 : I.my;
   if (I.pe && I.pe.sel && !busy && !building && !W.fc && !MT) { uiMap(); return; }      /* View / Select: the map */
@@ -593,4 +595,16 @@ function blockDress() {
     const m = M(geo('pudP', () => new THREE.PlaneGeometry(1, 1)), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.55 }), x, 0.018, z, scene); m.rotation.x = -Math.PI / 2; m.scale.set(w, d, 1); };
   pud(12.6, -5.2, 3.2, 2.0, 'rgba(242,193,78,.55)'); pud(12.4, 4.4, 2.8, 1.8, 'rgba(255,45,120,.55)'); pud(-12.6, 4.2, 2.8, 1.9, 'rgba(125,227,255,.5)'); pud(-12.4, -4.6, 3.0, 2.0, 'rgba(61,255,160,.45)');
   pud(-3.6, -9.6, 2.4, 1.4, 'rgba(236,233,226,.35)'); pud(4.4, 2.2, 2.2, 1.3, 'rgba(167,139,255,.35)'); pud(-6.2, 9.4, 2.0, 1.2, 'rgba(61,255,160,.4)');
+}
+
+// ---- the night (0.38): neon that flickers now and then, steam from the vents in the street ----
+function neonAdd(sp) { if (!W) return; (W.neon || (W.neon = [])).push({ s: sp, op: sp.material.opacity, t: 2 + Math.random() * 9, f: 0 }); if (!sp.material._own) { sp.material = sp.material.clone(); sp.material._own = true; } }
+function steamVent(x, z) {
+  if (!W) return; ink(M(box(1.0, 0.04, 0.6), toon('#2a2b31'), x, 0.02, z, scene), 1.02); for (let i = -2; i <= 2; i++) M(box(0.06, 0.05, 0.56), toon('#121317'), x + i * 0.18, 0.03, z, scene);
+  const V = { x, z, puffs: [] }; for (let i = 0; i < 7; i++) { const m = new THREE.SpriteMaterial({ map: glowTex(), color: 0xe4def0, transparent: true, opacity: 0, depthWrite: false }), sp = new THREE.Sprite(m); scene.add(sp); V.puffs.push({ sp, t: i / 7 * 3.2 }); }
+  (W.vents || (W.vents = [])).push(V);
+}
+function nightStep(dt) {
+  if (W.neon) for (const n of W.neon) { n.t -= dt; if (n.t <= 0 && n.f <= 0) { n.f = 0.25 + Math.random() * 0.5; n.t = 4 + Math.random() * 12; } if (n.f > 0) { n.f -= dt; n.s.material.opacity = n.op * (Math.random() < 0.5 ? 0.25 : 1); if (n.f <= 0) n.s.material.opacity = n.op; } }
+  if (W.vents) for (const V of W.vents) for (const P of V.puffs) { P.t = (P.t + dt) % 3.2; const u = P.t / 3.2; P.sp.position.set(V.x + Math.sin(u * 5 + V.x) * 0.25 * u, 0.15 + u * 2.6, V.z + Math.cos(u * 4 + V.z) * 0.2 * u); P.sp.scale.setScalar(0.8 + u * 2.6); P.sp.material.opacity = Math.sin(u * Math.PI) * 0.6; }
 }
