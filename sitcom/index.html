@@ -6224,80 +6224,93 @@ for(const k of['phrase','bumper','sting','stab','theme','bedStart'])if(A[k])A[k]
 })();
 /* ================================================================
    MISTAKE BAY - the theme song.
-   An original strummy folk sitcom theme: plucked acoustic guitar,
-   a walking bass, hand claps and a kazoo singing the tune.
+   An original rap / dance-pop theme: moody melodic rap verses over
+   808s, hi-hat rolls and a dark pad, then a big four-on-the-floor
+   diva hook with bright synth stabs and a sung lead.
    The lyrics show on the intro card, karaoke-style.
    A.themeSong(mode) plays it and returns {dur, lines:[{t,text}]}.
-   mode 'full' is the whole TV intro (about 17 s), 'short' is the tag.
+   'full' is the 35-second TV cut, 'short' is the hook tag.
    ================================================================ */
 (function(){
 const LE=globalThis.LE,A=LE.Audio;if(!A||!A._h)return;const H=A._h;
 
-/* the TV-cut lyrics. Each line is two bars. */
-/* the TV cut, about 35 seconds: verse, chorus, a stop-time break, the shout */
+/* the TV cut: one line per bar at 110 bpm, a bar of intro and a bar of ring-out: 35 seconds */
 LE.THEME_LYRICS=[
- "Way out past the county line, there's a lid where they hid the sky,",
- "Brick's hittin' dabs in a hazmat suit, and Zeke's game's a fuckin' lie,",
- "Trish'll run you down in the Yukon, June'll write you up 'til you die,",
- "Mort'll buy your soul for a coupon and the Mayor won't tell you why!",
- "Mistake Bay! (Mistake Bay!) Nobody learns a goddamn thing!",
- "Mistake Bay! (Bro!) Same old shit every spring!",
- "Crack a cold one, roll a fat one, watch the whole damn town swing,",
- "Mistake Bay! (Mistake Bay!) Nobody learns a goddamn thing!",
- "(Bro! It's TIME, bro!) (STOP FUCKING WITH THE GAME!)",
- "MIIIS-TAAAKE BAAAY!"];
-LE.THEME_SHORT=["Mistake Bay! (Mistake Bay!) Nobody learns a goddamn thing!"];
+ "Yeah. Under the Dome where the sky got a lid on it,",
+ "Brick hit the rig in the van, said 'bro', then he slid off it,",
+ "Zeke pushed a patch at 3 a.m., now the whole fuckin' game broke,",
+ "Mayor called him Zack on TV and he still thinks it's a joke,",
+ "June's sweet as pie 'til you cut that bitch in line,",
+ "Then she peel your fuckin' truck like an orange, every time,",
+ "Trish in the Yukon, parked on three spaces and a flower bed,",
+ "Mort slid a contract for your soul, you ain't read it, signed it instead.",
+ "Mistake Bay! Shake it, baby, nobody learns a thing,",
+ "Mistake Bay! Same old shit, it's always spring,",
+ "Dance on the bar at the Gutter, get your ass on the floor,",
+ "Mistake Bay! Fuck it up, then do it once more!",
+ "(Bro! It's TIME, bro! See one, send one!)",
+ "(STOP FUCKING WITH THE GAME!)"];
+LE.THEME_SHORT=["Mistake Bay! Shake it, baby, nobody learns a thing,","Mistake Bay! Same old shit, it's always spring!"];
 
-/* Karplus-Strong plucked strings, cached per pitch */
-const KS={};
-function string(f){const c=A.ctx,k=Math.round(f*4);if(KS[k])return KS[k];const sr=c.sampleRate,len=Math.floor(sr*1.4),b=c.createBuffer(1,len,sr),d=b.getChannelData(0),N=Math.max(2,Math.round(sr/f)),ring=new Float32Array(N);
- for(let i=0;i<N;i++)ring[i]=Math.random()*2-1;let p=0;for(let i=0;i<len;i++){const nx=(p+1)%N,v=ring[p];d[i]=v;ring[p]=(v+ring[nx])*.4985;p=nx}
- for(let i=0;i<200;i++)d[i]*=i/200;return KS[k]=b}
-function pluck(bus,f,t,vol,bright){const c=A.ctx,s=c.createBufferSource(),g=c.createGain(),lp=c.createBiquadFilter();s.buffer=string(f);lp.type='lowpass';lp.frequency.value=bright||3600;g.gain.value=vol;s.connect(lp).connect(g).connect(bus);s.start(t);s.stop(t+1.4)}
 const NOTE=H.NOTE;/* semitones from A3 (220 Hz) */
-const CH={G:[-14,-10,-7,-2,2,5],C:[-9,-5,-2,3,7],D:[-7,-2,2,5,9],Em:[-12,-5,-2,2,7],A:[-12,-5,0,4,7]};
-const ROOT={G:-14,C:-9,D:-19,Em:-17,A:-12};
-function strum(bus,ch,t,dir,vol){const ns=CH[ch].slice();if(dir<0)ns.reverse();ns.forEach((n,i)=>pluck(bus,NOTE(n),t+i*.011,vol*(i===0?1.1:.85),dir<0?2600:4200))}
-function clap(t,vol){H.noise(.09,vol,1400,.9,'bandpass',x=>Math.pow(1-x,6),t-H.now());H.noise(.05,vol*.6,2400,.9,'bandpass',x=>Math.pow(1-x,4),t-H.now()+.012)}
-/* a kazoo: sawtooth through a nasal formant, with a wobble */
-function kazoo(bus,f,t,d,vol){const c=A.ctx,o=c.createOscillator(),lfo=c.createOscillator(),lg=c.createGain(),bp=c.createBiquadFilter(),bp2=c.createBiquadFilter(),g=c.createGain();o.type='sawtooth';o.frequency.setValueAtTime(f*.97,t);o.frequency.linearRampToValueAtTime(f,t+.04);
- lfo.frequency.value=5.5;lg.gain.value=f*.012;lfo.connect(lg).connect(o.frequency);bp.type='bandpass';bp.frequency.value=1100;bp.Q.value=2.2;bp2.type='peaking';bp2.frequency.value=2600;bp2.gain.value=8;
- g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.03);g.gain.setValueAtTime(vol*.9,t+Math.max(.04,d-.05));g.gain.linearRampToValueAtTime(0,t+d);o.connect(bp).connect(bp2).connect(g).connect(bus);o.start(t);o.stop(t+d+.05);lfo.start(t);lfo.stop(t+d+.05)}
-
-/* the tune: [semitone from A3, beats] per line; a beat is one quarter note */
-const MEL=[
- [[-2,1],[-2,.5],[0,.5],[2,1],[2,1],[0,.5],[-2,.5],[-5,1],[-2,2]],
- [[-2,.5],[0,.5],[2,1],[2,.5],[3,.5],[5,1],[3,.5],[2,.5],[0,1],[-3,2]],
- [[-2,1],[-2,.5],[0,.5],[2,1],[2,1],[0,.5],[-2,.5],[-5,1],[-2,2]],
- [[5,.5],[5,.5],[3,1],[2,.5],[0,.5],[-2,1],[0,1],[-3,1],[-2,2]],
- [[7,1.5],[5,.5],[2,1],[null,1],[7,.5],[5,.5],[2,1],[0,1],[2,1]],
- [[7,1.5],[5,.5],[2,1],[null,1],[5,.5],[3,.5],[2,1],[0,1],[-2,2]]];
-const PROG=[['G','G','C','D'],['G','C','D','D'],['G','G','C','D'],['C','D','G','G'],['G','C','G','D'],['C','D','G','G'],['Em','C','D','D'],['G','G','G','G']];
-MEL.push([[null,1],[10,.5],[10,.5],[null,1],[7,1],[null,1],[5,.5],[5,.5],[3,1],[2,1]],[[14,1.5],[12,.5],[7,4],[null,2]]);
-/* [melody, chords, style] per line: 'n' normal, 'c' chorus with shouts, 's' stop-time, 'x' the big finish */
-const SEQ=[[0,0,'n'],[1,1,'n'],[2,2,'n'],[3,3,'n'],[4,4,'c'],[4,4,'c'],[3,3,'n'],[5,5,'c'],[6,6,'s'],[7,7,'x']],SEQ_SHORT=[[5,5,'c']];
-
 let live=null;
+/* ---------- the kit, all into the song's own bus so it can be faded out ---------- */
+let NZ=null;function nbuf(){if(NZ)return NZ;const c=A.ctx,n=c.sampleRate*1,b=c.createBuffer(1,n,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;return NZ=b}
+function nz(bus,t,d,vol,freq,type,q){const c=A.ctx,s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();s.buffer=nbuf();f.type=type||'bandpass';f.frequency.value=freq;f.Q.value=q||1;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0008,t+d);s.connect(f).connect(g).connect(bus);s.start(t,Math.random()*.5);s.stop(t+d+.02)}
+function hat(bus,t,open,vol){nz(bus,t,open?.18:.035,vol||(open?.09:.06),8000,'highpass',.7)}
+function clap(bus,t,vol){for(let i=0;i<3;i++)nz(bus,t+i*.011,.12,(vol||.22)*(i===2?1:.6),1500,'bandpass',1.1)}
+function tone(bus,type,f,t,d,vol,f2){const c=A.ctx,o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0008,t+d);o.connect(g).connect(bus);o.start(t);o.stop(t+d+.02)}
+/* an 808: a sine with a pitch drop and a long tail, a little drive on top */
+let CURVE=null;function curve(){if(CURVE)return CURVE;CURVE=new Float32Array(256);for(let i=0;i<256;i++)CURVE[i]=Math.tanh((i/128-1)*2.2);return CURVE}
+function k808(bus,f,t,d,vol){const c=A.ctx,o=c.createOscillator(),g=c.createGain(),ws=c.createWaveShaper();ws.curve=curve();
+ o.type='sine';o.frequency.setValueAtTime(f*2.6,t);o.frequency.exponentialRampToValueAtTime(f,t+.06);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.005);g.gain.setTargetAtTime(0,t+d*.55,d*.25);o.connect(ws).connect(g).connect(bus);o.start(t);o.stop(t+d+.3)}
+function kick(bus,t,vol){tone(bus,'sine',150,t,.22,vol||.35,42);nz(bus,t,.02,.08,3000,'highpass')}
+/* a dark pad: detuned saws through a low-pass */
+function pad(bus,notes,t,d,vol,cut){const c=A.ctx,lp=c.createBiquadFilter(),g=c.createGain();lp.type='lowpass';lp.frequency.setValueAtTime(cut||900,t);lp.Q.value=.7;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.08);g.gain.setValueAtTime(vol,t+d-.12);g.gain.linearRampToValueAtTime(0,t+d);lp.connect(g).connect(bus);
+ for(const n of notes)for(const det of[-8,7]){const o=c.createOscillator();o.type='sawtooth';o.frequency.value=NOTE(n);o.detune.value=det;o.connect(lp);o.start(t);o.stop(t+d+.05)}}
+/* a bright stab for the pop hook */
+function stab(bus,notes,t,vol){const c=A.ctx,lp=c.createBiquadFilter(),g=c.createGain();lp.type='lowpass';lp.frequency.setValueAtTime(5200,t);lp.frequency.exponentialRampToValueAtTime(900,t+.22);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+.28);lp.connect(g).connect(bus);
+ for(const n of notes){const o=c.createOscillator();o.type='square';o.frequency.value=NOTE(n);o.detune.value=(Math.random()-.5)*12;o.connect(lp);o.start(t);o.stop(t+.3)}}
+/* the sung lead: a breathy square with vibrato, standing in for the diva */
+function lead(bus,f,t,d,vol){const c=A.ctx,o=c.createOscillator(),o2=c.createOscillator(),lfo=c.createOscillator(),lg=c.createGain(),lp=c.createBiquadFilter(),g=c.createGain();o.type='square';o2.type='sawtooth';o.frequency.value=f;o2.frequency.value=f*1.003;
+ lfo.frequency.value=5.2;lg.gain.value=f*.01;lfo.connect(lg);lg.connect(o.frequency);lg.connect(o2.frequency);lp.type='lowpass';lp.frequency.value=2600;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.03);g.gain.setValueAtTime(vol*.85,t+Math.max(.04,d-.06));g.gain.linearRampToValueAtTime(0,t+d);
+ o.connect(lp);o2.connect(lp);lp.connect(g).connect(bus);for(const x of[o,o2,lfo]){x.start(t);x.stop(t+d+.05)}}
+/* a rap flow stand-in: muted, pitched syllable blips that follow the line's rhythm */
+function flow(bus,text,t,bar,vol){const syl=(text.toLowerCase().replace(/\([^)]*\)/g,'').match(/[aeiouy]+/g)||[]).length,n=Math.min(16,Math.max(6,syl)),step=bar/16,c=A.ctx;
+ for(let i=0;i<n;i++){const at=t+Math.round(i*16/n)*step,f=NOTE(-2+[0,3,0,5,3,0,-2,0][i%8]),o=c.createOscillator(),bp=c.createBiquadFilter(),g=c.createGain();o.type='sawtooth';o.frequency.setValueAtTime(f*1.05,at);o.frequency.exponentialRampToValueAtTime(f,at+.05);bp.type='bandpass';bp.frequency.value=900;bp.Q.value=3;g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(vol,at+.01);g.gain.exponentialRampToValueAtTime(.001,at+step*.9);o.connect(bp).connect(g).connect(bus);o.start(at);o.stop(at+step)}}
+
+/* chords: verse in C minor (Cm Ab Eb Bb), hook in Eb major (Eb Bb Cm Ab) */
+const CH={Cm:[3,6,10],Ab:[-1,3,6],Eb:[1,6,10],Bb:[1,5,8]},ROOT={Cm:-21,Ab:-25,Eb:-18,Bb:-23};
+const VERSE=['Cm','Ab','Eb','Bb'],HOOK=['Eb','Bb','Cm','Ab'];
+const HMEL=[[[13,.5],[15,.5],[18,1],[15,.5],[13,.5],[10,.5],[13,.5]],[[13,.5],[15,.5],[18,1],[17,.5],[15,.5],[13,1]],[[10,.5],[10,.5],[13,.5],[13,.5],[15,.5],[13,.5],[10,1]],[[13,.5],[15,.5],[18,1.5],[15,.5],[18,1]]];
+
 A.themeStop=function(){if(live){try{live.gain.setTargetAtTime(0,A.ctx.currentTime,.08)}catch(e){}live=null}};
-A.themeSong=function(mode){const lyr=mode==='short'?LE.THEME_SHORT:LE.THEME_LYRICS,bpm=152,q=60/bpm,bar=q*4,intro=bar,lines=lyr.map((t,i)=>({t:intro+i*bar*2,text:t})),dur=intro+lyr.length*bar*2+bar;
+A.themeSong=function(mode){const short=mode==='short',lyr=short?LE.THEME_SHORT:LE.THEME_LYRICS,bpm=110,q=60/bpm,bar=q*4,lines=lyr.map((t,i)=>({t:bar+i*bar,text:t})),dur=bar*(lyr.length+2);
  if(!H.live()||!A.music)return{dur,lines};A.themeStop();
- const c=A.ctx,bus=c.createGain();bus.gain.value=1;bus.connect(H.out('music'));live=bus;const t0=H.now()+.06;
- const seq=mode==='short'?SEQ_SHORT:SEQ;
- /* count-in: two big strums and a bass pickup */
- strum(bus,'G',t0,1,.22);strum(bus,'G',t0+q*1.5,-1,.16);strum(bus,'G',t0+q*2,1,.2);[[-19,0],[-17,.5],[-15,1],[-14,1.5]].forEach(([n,b])=>H.inst('bass',NOTE(n),t0+q*2+b*q,q*.45,.16));
- seq.forEach(([m,pi,sty],li)=>{const L0=t0+intro+li*bar*2,prog=PROG[pi];
-  /* boom-chicka strum: down on 1, up-down on the &s, claps on 2 and 4 */
-  for(let b=0;b<8;b++){const ch=prog[Math.floor(b/2)],tb=L0+b*q;if(sty==='s'){if(b%2===0){strum(bus,ch,tb,1,.24);H.inst('bass',NOTE(ROOT[ch]-(ROOT[ch]>-12?12:0)),tb,q*.4,.2);clap(tb,.2)}continue}if(sty==='x'&&b>=4){if(b===4){strum(bus,'G',tb,1,.28);H.inst('bass',NOTE(-26),tb,q*3,.22)}continue}H.inst('bass',NOTE(ROOT[ch]+(b%2?7:0)-(ROOT[ch]>-12?12:0)),tb,q*.6,.17);strum(bus,ch,tb+q*.02,1,.15);strum(bus,ch,tb+q*.5,-1,.1);if(b%2)clap(tb,.16)}
-  /* the singing line */
-  let tb=L0;for(const [n,bt] of MEL[m]){if(n!==null)kazoo(bus,NOTE(n+12),tb,bt*q*.92,.07);tb+=bt*q}
-  /* the shouts */
-  if(sty==='c'){const sh=L0+q*2.5;kazoo(bus,NOTE(14),sh,q*.4,.05);kazoo(bus,NOTE(10),sh+q*.5,q*.6,.05)}});
- /* the button: a final strum, a bass slide and one hit */
- const end=t0+intro+seq.length*bar*2;strum(bus,'G',end,1,.26);H.inst('bass',NOTE(-26),end,q*1.5,.22);clap(end,.25);H.noise(.5,.06,6000,1,'highpass',x=>Math.pow(1-x,3),end-H.now());
+ const c=A.ctx,bus=c.createGain();bus.gain.value=.9;bus.connect(H.out('music'));live=bus;const t0=H.now()+.06;
+ /* intro: the pad swells, a hi-hat riser, one 808 */
+ pad(bus,CH.Cm,t0,bar,.05,500);for(let i=0;i<8;i++)hat(bus,t0+bar*.5+i*q/4,false,.02+i*.006);k808(bus,NOTE(-21),t0+bar-q*.5,q*.5,.25);
+ lyr.forEach((text,i)=>{const L=t0+bar+i*bar,sec=short?'hook':i<8?'verse':i<12?'hook':'break',k=short?i:i-8;
+  if(sec==='verse'){const ch=VERSE[i%4];pad(bus,CH[ch],L,bar,.045,700+i*60);
+   /* trap: 808 on 1 and the & of 2, clap on 3, 8th hats with a roll on the last beat */
+   k808(bus,NOTE(ROOT[ch]),L,q*1.4,.3);k808(bus,NOTE(ROOT[ch]),L+q*1.5,q*.9,.24);if(i%2)k808(bus,NOTE(ROOT[ch]+12),L+q*3.5,q*.4,.18);clap(bus,L+q*2,.2);
+   for(let h=0;h<6;h++)hat(bus,L+h*q/2);const roll=i%4===3?8:4;for(let h=0;h<roll;h++)hat(bus,L+q*3+h*q/roll,false,.05);
+   flow(bus,text,L,bar,.045)}
+  else if(sec==='hook'){const ch=HOOK[k%4];
+   /* dance-pop: four on the floor, claps on 2 and 4, open hats on the offbeats, stabs, a pumping octave bass */
+   for(let b=0;b<4;b++){kick(bus,L+b*q,.36);hat(bus,L+b*q+q/2,true,.07);if(b%2)clap(bus,L+b*q,.2);stab(bus,CH[ch].map(n=>n+12),L+b*q+q/2,.05);tone(bus,'sawtooth',NOTE(ROOT[ch]+12),L+b*q+q/2,q*.4,.07);tone(bus,'sawtooth',NOTE(ROOT[ch]+24),L+b*q,q*.3,.04)}
+   pad(bus,CH[ch].map(n=>n+12),L,bar,.03,2400);
+   let tb=L;for(const [n,bt] of HMEL[k%4]){lead(bus,NOTE(n),tb,bt*q*.92,.06);tb+=bt*q}}
+  else{/* the break: stop-time hits and a record scratch, then everybody */
+   const ch=i===12?'Bb':'Cm';for(let b=0;b<4;b+=(i===12?2:1)){k808(bus,NOTE(ROOT[ch]),L+b*q,q*.8,.3);stab(bus,CH[ch].map(n=>n+12),L+b*q,.07);clap(bus,L+b*q,.22)}
+   if(i===12)tone(bus,'sawtooth',600,L+q*3,.45,.05,90);
+   if(i===13)[[18,0],[17,1],[15,2]].forEach(([n,b])=>lead(bus,NOTE(n),L+q*b,q*.9,.06))}});
+ /* the button: a big chord, a long 808 and a crash */
+ const end=t0+bar*(lyr.length+1);stab(bus,CH.Eb.map(n=>n+12),end,.09);pad(bus,CH.Eb,end,bar*.9,.05,1800);k808(bus,NOTE(-18),end,bar*.9,.32);nz(bus,end,1.2,.08,6000,'highpass',.5);
  return{dur,lines}};
 A.theme=function(){return A.themeSong('short')};
 /* TV-14: the swears get bleeped on the card */
-LE.themeClean=t=>t.replace(/\b(fuckin'|fucking|fuckin|fuck|goddamn|damn|shit|pissed|pissin'|piss)(?=[^\w']|$)/gi,'[BLEEP]');
+LE.themeClean=t=>t.replace(/\b(fuckin'|fucking|fuckin|fuck|goddamn|damn|shit|bitch|ass|pissed|pissin'|piss)(?=[^\w']|$)/gi,'[BLEEP]');
 })();
 /* ================================================================
    MISTAKE BAY - the remote. All the optional systems live in one

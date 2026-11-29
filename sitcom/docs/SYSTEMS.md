@@ -202,9 +202,8 @@ Fans now post about ice cream runs and June's crash-outs.
   - All of it
   - Added `LE.MetaUI.setOpts`; `U.menu` fills both ways-to-play rows.
 - **Pause menu** (Pause, P or Esc): resume, speed, ways to play, the sound mix, show or hide the script, and save and leave.
-- **Theme song** (`src/theme.js`, TV cut 35 seconds: verse, chorus, stop-time break, final shout): an original strummy folk sitcom theme. Plucked guitar strums (Karplus-Strong), a walking bass, claps and a kazoo on the tune, at 152 bpm.
-  - The full TV intro is about 17 seconds. The short version is the chorus tag.
-  - The lyrics play karaoke-style on the intro card (`#cardLyric`). Tap or press Space to skip, which fades the music out.
+- **Theme song** (`src/theme.js`): an original rap / dance-pop theme at 110 bpm. The TV cut is 35 seconds, one lyric line per bar: eight bars of melodic rap verse (808s, hi-hat rolls, a dark C-minor pad, syllable blips that follow each line's rhythm), four bars of a four-on-the-floor diva hook in E-flat (synth stabs, a pumping octave bass, a sung lead), then a two-bar stop-time break and a final hit. The short tag is the first two hook lines (about 9 seconds).
+  - The lyrics play karaoke-style on the intro card (`#cardLyric`), and TV-14 bleeps the swears (`LE.themeClean`). Tap or press Space to skip, which fades the music out.
   - Setting: full at premieres, finales and the first episode of a session, short otherwise; or always full, always short, or off.
   - The lyrics and a Suno style prompt are in `docs/THEME_SONG.md`.
 
