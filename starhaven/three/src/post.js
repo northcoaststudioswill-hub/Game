@@ -65,6 +65,20 @@
     u.bloom.value = P.bloom; u.dof.value = P.dof; u.focus.value = P.focus; u.near.value = G.camera.near; u.far.value = G.camera.far; u.t.value = (S.now || 0) % 100; u.aspect.value = w / h;
     pass(mats.out, null);
   };
+  // ---- a live portrait: a small render of someone's own head and shoulders, three-quarter on, read back into a 2D
+  // canvas (the dialogue's round frame), so it shows their face as it really is right now: expression, blink, mouth
+  let rtP = null, pCam = null, pBuf = null, pImg = null;
+  G.bust = function (fig, canvas) {   // (G.portrait already means 'held upright')
+    const R = G.renderer, N = canvas.width;
+    if (!rtP || rtP.width !== N) { if (rtP) rtP.dispose(); rtP = new THREE.WebGLRenderTarget(N, N, { samples: 4 }); rtP.texture.colorSpace = THREE.SRGBColorSpace; pBuf = new Uint8Array(N * N * 4); pImg = new ImageData(N, N); pCam = new THREE.PerspectiveCamera(24, 1, 0.05, 200); }
+    const J = fig.J, hr = J.headR || fig.H * 0.08, head = new THREE.Vector3(0, hr * 0.85, 0).applyMatrix4(J.head.matrixWorld), yaw = fig.group.rotation.y + 0.42;
+    pCam.position.set(head.x + Math.sin(yaw) * hr * 10, head.y - hr * 0.05, head.z + Math.cos(yaw) * hr * 10); pCam.lookAt(head.x, head.y - hr * 0.75, head.z);
+    const was = R.shadowMap.autoUpdate; R.shadowMap.autoUpdate = false; const fog = G.scene.fog, fn = fog.near, ff = fog.far; fog.near = 60; fog.far = 400;
+    R.setRenderTarget(rtP); R.render(G.scene, pCam); R.readRenderTargetPixels(rtP, 0, 0, N, N, pBuf); R.setRenderTarget(null);
+    R.shadowMap.autoUpdate = was; fog.near = fn; fog.far = ff;
+    for (let y = 0; y < N; y++) pImg.data.set(pBuf.subarray((N - 1 - y) * N * 4, (N - y) * N * 4), y * N * 4);   // the GPU's rows are upside down
+    canvas.getContext('2d').putImageData(pImg, 0, 0);
+  };
   // drawing: through the post pipeline when the picture setting can afford it, plainly otherwise
   const plain = G.render;
   G.render = function () {

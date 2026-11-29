@@ -76,7 +76,7 @@
   // soft chin. Pretty (the young men, Rowan): a narrower, longer lower face coming to a clean pointed chin. Elder
   // (Corvin, Tam, old Mara): rounder and shorter, soft jowls.
   const STY = {
-    cute:   { jaw: 0.42, fwd: 0.24, len: 0.22, cheek: 1.03, sx: 0.96, sz: 0.94 },
+    cute:   { jaw: 0.36, fwd: 0.22, len: 0.19, cheek: 1.06, sx: 0.97, sz: 0.94 },   // round soft cheeks, a gentle jaw, a small chin
     pretty: { jaw: 0.66, fwd: 0.2, len: 0.32, cheek: 0.99, sx: 0.9, sz: 0.95 },
     elder:  { jaw: 0.2, fwd: 0.14, len: 0.14, cheek: 1.07, sx: 0.99, sz: 0.95 },
   };
@@ -275,7 +275,7 @@
   // lashes; a nose that is only a soft shadow; a small soft mouth; blush hatched in fine lines. Plain (the men):
   // smaller eyes, heavier brows, a firmer mouth.
   // where the eyes sit, and how big, for each build of face (in head radii from the middle of the head)
-  const EYES = { cute: { ey: -0.2, ex: 0.37, ew: 0.19, eh: 0.21 }, pretty: { ey: -0.17, ex: 0.355, ew: 0.165, eh: 0.13 }, elder: { ey: -0.14, ex: 0.34, ew: 0.14, eh: 0.095 } };
+  const EYES = { cute: { ey: -0.19, ex: 0.375, ew: 0.215, eh: 0.25 }, pretty: { ey: -0.165, ex: 0.355, ew: 0.18, eh: 0.15 }, elder: { ey: -0.14, ex: 0.34, ew: 0.145, eh: 0.1 } };   // big, deep anime eyes
   // Expressions, the anime way: brows that lift at the middle when sad and drop when fierce, eyes that go round,
   // narrow, or close into happy arcs, a mouth that grins, gasps, frowns or grits; extra blush, tears, a sweat-drop.
   const EXPR = {
@@ -297,6 +297,9 @@
     const X = x => N / 2 + x * N / 2, Y = y => N / 2 - y * N / 2.2, U = d => d * N / 2;
     const cute = F.cute, sty = F.style, pretty = sty === 'pretty', elder = sty === 'elder', ink = '#2a1418', open = 1 - blink;
     const { ey, ex, ew, eh } = EYES[sty];
+    // face shading, the anime way: a soft shade falling from under the fringe, and a small clean shadow beside the nose
+    if (cute || pretty) { const fr = g.createLinearGradient(0, Y(0.62), 0, Y(0.22)); fr.addColorStop(0, 'rgba(150,90,120,0.32)'); fr.addColorStop(1, 'rgba(150,90,120,0)'); g.fillStyle = fr; g.fillRect(X(-0.75), Y(0.62), U(1.5), Y(0.22) - Y(0.62));
+      g.fillStyle = 'rgba(170,100,120,0.22)'; g.beginPath(); g.moveTo(X(0.03), Y(-0.3)); g.quadraticCurveTo(X(0.1), Y(-0.4), X(0.05), Y(-0.47)); g.lineTo(X(0.01), Y(-0.44)); g.fill(); }
     // blush, soft, with fine hatching
     for (const sd of [-1, 1]) {
       const cx = X(sd * 0.5), cy = Y(-0.46), gr = g.createRadialGradient(cx, cy, 2, cx, cy, U(0.17));
@@ -330,14 +333,18 @@
       g.bezierCurveTo(cx + w, bot, cx - w * 0.8, bot + h * 0.05, cx - w, cy + h * 0.1); g.closePath(); g.fillStyle = '#fdf8f2'; g.fill(); g.clip();
       // the iris, in layers
       const ix = cx + lx * w * 0.18, iy = cy + h * 0.1 + ly * h * 0.08, iw = w * (cute ? 0.68 : pretty ? 0.6 : 0.64), ih = h * (cute ? 0.92 : 0.98);
-      let gr = g.createLinearGradient(0, iy - ih, 0, iy + ih); gr.addColorStop(0, S.shade(L.eye, 0.35)); gr.addColorStop(0.45, L.eye); gr.addColorStop(0.85, S.shade(L.eye, 1.45)); gr.addColorStop(1, S.shade(L.eye, 1.7));
+      let gr = g.createLinearGradient(0, iy - ih, 0, iy + ih); gr.addColorStop(0, S.shade(L.eye, 0.25)); gr.addColorStop(0.4, S.shade(L.eye, 0.85)); gr.addColorStop(0.75, S.shade(L.eye, 1.4)); gr.addColorStop(1, S.shade(L.eye, 1.85));
       g.fillStyle = gr; g.beginPath(); g.ellipse(ix, iy, iw, ih, 0, 0, 6.3); g.fill();
-      g.strokeStyle = S.shade(L.eye, 0.4); g.lineWidth = 3; g.stroke();
-      g.fillStyle = 'rgba(255,255,255,0.22)'; g.beginPath(); g.ellipse(ix, iy + ih * 0.45, iw * 0.7, ih * 0.35, 0, 0, Math.PI); g.fill();   // the bright lower crescent
+      // depth: a darker ring at the rim, fine radial streaks of colour, a glowing inner band round the pupil
+      const rg = g.createRadialGradient(ix, iy, Math.min(iw, ih) * 0.4, ix, iy, Math.max(iw, ih)); rg.addColorStop(0, 'rgba(0,0,0,0)'); rg.addColorStop(0.75, 'rgba(0,0,0,0)'); rg.addColorStop(1, 'rgba(10,6,20,0.55)'); g.fillStyle = rg; g.beginPath(); g.ellipse(ix, iy, iw, ih, 0, 0, 6.3); g.fill();
+      g.strokeStyle = S.shade(L.eye, 1.6); g.globalAlpha = 0.35; g.lineWidth = 1.4; for (let k = 0; k < 14; k++) { const a = k / 14 * Math.PI * 2; g.beginPath(); g.moveTo(ix + Math.cos(a) * iw * 0.42, iy + Math.sin(a) * ih * 0.42); g.lineTo(ix + Math.cos(a) * iw * 0.85, iy + Math.sin(a) * ih * 0.85); g.stroke(); } g.globalAlpha = 1;
+      g.strokeStyle = S.shade(L.eye, 0.3); g.lineWidth = cute ? 3.5 : 3; g.beginPath(); g.ellipse(ix, iy, iw, ih, 0, 0, 6.3); g.stroke();
+      g.fillStyle = 'rgba(255,255,255,0.28)'; g.beginPath(); g.ellipse(ix, iy + ih * 0.45, iw * 0.72, ih * 0.36, 0, 0, Math.PI); g.fill();   // the bright lower crescent
+      const pg = g.createRadialGradient(ix, iy + ih * 0.05, 0, ix, iy + ih * 0.05, iw * 0.62); pg.addColorStop(0.5, 'rgba(0,0,0,0)'); pg.addColorStop(0.7, S.shade(L.eye, 1.9) + '66'); pg.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = pg; g.beginPath(); g.ellipse(ix, iy, iw, ih, 0, 0, 6.3); g.fill();
       g.fillStyle = '#120a14'; g.beginPath(); g.ellipse(ix, iy + ih * 0.05, iw * 0.38 * (E.pupil || 1), ih * 0.44 * (E.pupil || 1), 0, 0, 6.3); g.fill();
       g.fillStyle = 'rgba(20,10,30,0.35)'; g.fillRect(cx - w * 1.2, top - h * 0.2, w * 2.4, h * 0.42);                                  // the shadow the lid casts
       // catchlights: one large, two small sparkles
-      g.fillStyle = '#ffffff'; g.beginPath(); g.ellipse(ix - iw * 0.32, iy - ih * 0.32, iw * 0.3, ih * 0.26, -0.3, 0, 6.3); g.fill();
+      g.fillStyle = '#ffffff'; g.beginPath(); g.ellipse(ix - iw * (0.32 + lx * 0.08), iy - ih * 0.32, iw * 0.32, ih * 0.27, -0.3, 0, 6.3); g.fill();   // they slide a little as she glances
       g.beginPath(); g.arc(ix + iw * 0.38, iy + ih * 0.38, iw * 0.12, 0, 6.3); g.fill();
       if (cute) { g.beginPath(); g.arc(ix + iw * 0.1, iy + ih * 0.62, iw * 0.06, 0, 6.3); g.fill(); }
       g.restore();
@@ -348,8 +355,10 @@
       if (cute) g.lineTo(cx + sd * w * 1.38, cy - h * 0.42);                                                                   // the flick
       else if (pretty) g.lineTo(cx + sd * w * 1.3, cy + h * 0.02);                                                             // a long sharp outer corner
       g.lineTo(cx + sd * w * 1.05, cy + h * 0.02);
-      g.bezierCurveTo(cx + sd * w * 0.5, top - h * (cute ? 0.05 : 0.12), cx - sd * w * 0.8, top + h * 0.05, cx - sd * w * 1.0, cy + h * 0.12);
+      g.bezierCurveTo(cx + sd * w * 0.5, top - h * (cute ? -0.04 : 0.12), cx - sd * w * 0.8, top + h * (cute ? 0.12 : 0.05), cx - sd * w * 1.0, cy + h * 0.12);   // heavier on the cute faces
       g.fill();
+      if (cute) { g.strokeStyle = ink; g.lineWidth = 3; g.lineCap = 'round';   // lash spikes at the outer corner
+        for (const [u, len, ang] of [[0.55, 0.32, -0.9], [0.8, 0.38, -0.55], [1.0, 0.34, -0.25]]) { const bx = cx + sd * w * u, by = top - h * 0.08 + (u - 0.55) * h * 0.5; g.beginPath(); g.moveTo(bx, by); g.lineTo(bx + sd * Math.cos(ang) * w * len, by + Math.sin(ang) * h * len); g.stroke(); } }
       if (!elder) { g.strokeStyle = 'rgba(80,40,40,0.55)'; g.lineWidth = cute ? 2.4 : 2; g.beginPath(); g.moveTo(cx - sd * w * 0.6, top - h * 0.42); g.quadraticCurveTo(cx + sd * w * 0.3, top - h * 0.62, cx + sd * w * 1.0, top - h * 0.3); g.stroke(); }   // the crease of the lid
       g.strokeStyle = 'rgba(60,30,36,0.7)'; g.lineWidth = cute ? 2.6 : 2; g.beginPath(); g.moveTo(cx + sd * w * 0.15, bot - 1); g.quadraticCurveTo(cx + sd * w * 0.7, bot - h * 0.08, cx + sd * w * 0.95, cy + h * 0.45); g.stroke();   // lower lashes, the outer half
     }

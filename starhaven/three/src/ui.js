@@ -30,8 +30,14 @@
     return true;
   };
 
+  // the portrait is live when the speaker is here to be seen: a small render of their own face, refreshed while they talk
+  let liveFig = null;
+  setInterval(() => { if (!liveFig || !$('dialog').classList.contains('show') || !S.gfx.bust) return; try { S.gfx.bust(liveFig, $('d-face')); } catch (e) { liveFig = null; } }, 110);
   function portrait(who) {
-    const c = $('d-face'), g = c.getContext('2d'); g.clearRect(0, 0, 84, 84);
+    const c = $('d-face'); if (c.width !== 168) { c.width = c.height = 168; }
+    const sp = who === 'wren' ? S.actors.player : S.actors.npcs.find(n => n.id === who);
+    if (sp && sp.fig && !sp.hidden && sp.fig.group.visible !== false && S.gfx.post && S.gfx.post.on && S.gfx.q.shadows) { liveFig = sp.fig; try { S.gfx.bust(liveFig, c); return; } catch (e) { liveFig = null; } }
+    liveFig = null; const g = c.getContext('2d'); g.setTransform(2, 0, 0, 2, 0, 0); g.clearRect(0, 0, 84, 84);
     const id = FACE[who];
     const bg = (gg, N) => { const gr = gg.createRadialGradient(N * 0.5, N * 0.4, 2, N * 0.5, N * 0.5, N * 0.7); gr.addColorStop(0, who === 'rowan' ? '#5a4a2a' : '#2e2858'); gr.addColorStop(1, '#100c20'); gg.fillStyle = gr; gg.fillRect(0, 0, N, N); };
     if (who === 'vael') { g.fillStyle = '#06040e'; g.fillRect(0, 0, 84, 84); const gr = g.createRadialGradient(42, 42, 14, 42, 42, 34); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.45, 'rgba(240,232,255,1)'); gr.addColorStop(1, 'rgba(138,106,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 84, 84); g.fillStyle = '#000'; g.beginPath(); g.arc(42, 42, 19, 0, 6.3); g.fill(); return; }   // the Eclipse: a black disc ringed in white fire

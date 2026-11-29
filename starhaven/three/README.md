@@ -125,8 +125,14 @@ inside it) and works offline.
   soft depth of field in staged shots, an anime grade (violet in the shadows, warm highlights), a vignette and fine
   grain; Smooth turns it off. Shade on every surface goes cool and blue-violet instead of grey. Layers of distant
   mountains tinted by the hour ring the world Below and Starhaven, painted cumulus drift on the horizon, and an
-  aurora hangs over the wood at night and always over Starhaven. People without a drawn portrait get one painted
-  from their own figure and face.
+  aurora hangs over the wood at night and always over Starhaven.
+- **Faces and portraits:** bigger, deeper anime eyes (a layered iris with a dark rim, fine streaks of colour, a
+  glowing ring round the pupil, a bright lower crescent, catchlights that slide as they glance), heavier lashes with
+  spikes at the outer corner on the cute faces, softer rounder cheeks and a gentler jaw, and anime face shading (a
+  soft shade under the fringe, a small clean shadow by the nose). Dialogue portraits are live: a small render of the
+  speaker's own head and shoulders, three-quarter on, refreshed as they talk, so every expression, blink and mouth
+  movement shows there too (on Sharp and Auto; Smooth falls back to drawn portraits, and people without one get a
+  portrait painted from their figure).
 
 ## Saving and chapters
 
