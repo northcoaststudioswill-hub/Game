@@ -344,7 +344,7 @@
     var eb = o.elbow;
     // Greybox is the movement system: its pose() drives pelvis, spine, legs, feet, toes, arms and fingers.
     // Pages that posed the arms on purpose (o.armsPosed) keep those arms on top.
-    if (o.swim && m.N && root.NH_RIG && root.GB_MOVES && !o.noGB) { root.NH_RIG.gbAct(m, 'swim', null, o.dt || 1 / 60, (typeof performance !== 'undefined' ? performance.now() : Date.now()) / 1000, o.speed || 0, m.fig.rotation.y); return; }
+    if (o.swim && m.N && root.NH_RIG && root.GB_MOVES && !o.noGB) { var tnow = (typeof performance !== 'undefined' ? performance.now() : Date.now()) / 1000; if ((o.speed || 0) < 0.45 && root.NH_ANIM) root.NH_ANIM.tread(m, tnow + (m.breath || 0)); else { root.NH_RIG.gbAct(m, 'swim', null, o.dt || 1 / 60, tnow, o.speed || 0, m.fig.rotation.y); if (root.NH_ANIM) root.NH_ANIM.swimHead(m); } return; }
     var useGB = !!(m.N && root.NH_RIG && root.GB_MOVES && !o.sit && !o.swim && !o.noGB);
     if (useGB) {
       var keep = o.armsPosed ? ['armL', 'armR', 'elbowL', 'elbowR'].map(function (k) { return m[k].rotation.clone(); }) : null, hr = m.head.rotation.clone();
@@ -419,6 +419,7 @@
       root.NH_RIG.curl(NN, 'L', m.curlL != null ? m.curlL : fist); root.NH_RIG.curl(NN, 'R', m.curlR != null ? m.curlR : fist);
       root.NH_RIG.feet(NN, o.swim ? 1 : 0); root.NH_RIG.rhythm(NN);
     }
+    if (root.NH_ANIM && !o.sit && !o.swim && m.fig) root.NH_ANIM.loco(m, o.dt || 1 / 60, o.speed != null ? o.speed : walk * 2.2, m.fig.rotation.y);
     if (m.wristL) { m.wristL.rotation.x = -m.elbowL.rotation.x * 0.12 + 0.05; m.wristR.rotation.x = -m.elbowR.rotation.x * 0.12 + 0.05; m.wristL.rotation.z = 0.08; m.wristR.rotation.z = -0.08; }
   }
 
@@ -511,7 +512,7 @@
   function look(m, wx, wz, k) {
     if (!m.face || !m.face.pL) return; var fig = m.fig, rp = m.root.position, a = Math.atan2(wx - rp.x, wz - rp.z) - fig.rotation.y; a = Math.atan2(Math.sin(a), Math.cos(a));
     var head = Math.max(-0.7, Math.min(0.7, a)) * (k == null ? 1 : k), eyes = Math.max(-0.45, Math.min(0.45, a - head * 0.6));
-    m.head.rotation.y += (head * 0.6 - m.head.rotation.y) * 0.15; m.face.pL.rotation.y = m.face.pR.rotation.y = eyes;
+    m.head.rotation.y += (head * 0.6 - m.head.rotation.y) * 0.15; m.face.pL.rotation.y = m.face.pR.rotation.y = eyes; m._eyeY = eyes;
   }
   function cry(m, on, t, dt) {
     if (!m.face || !m.face.tL) return; var f = m.face; f.cryK = Math.max(0, Math.min(1, (f.cryK || 0) + (on ? dt : -dt * 0.3)));

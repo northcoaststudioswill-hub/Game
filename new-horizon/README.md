@@ -53,6 +53,15 @@ Each page is self-contained. Open it in a browser (it needs internet for fonts a
 - Movement: panicked people run in a stumbling sprint and glance back. Injured and elderly people limp, and helpers put an arm around them. People wading lift their knees and hold their arms out of the water.
 - Aftermath: people come up soaked and shivering, and cough after nearly drowning.
 
+### Animation layers (`src/anim.js`)
+Greybox stays the movement base. `NH_ANIM` adds on top of the pose `bend()` produces, so updating Greybox never breaks it:
+- **Locomotion:** leaning into turns, leaning with speed changes, a settling step when stopping short. Coats and hair flick with the motion. On a listing deck everyone stays upright and widens their stance. Swimmers keep their heads up and tread water when still.
+- **Body states:** crouch (**Z**), crawling under fallen beams, sidestepping through the gap left by toppled lockers, a planted foot on every stair tread with a hand on the rail, and carrying weight.
+- **Interaction:** hand-holding that goes taut as you drift apart, hand over hand on a watertight wheel, a shoulder into a jammed door, squatting to lift a beam, leaning back to pull someone out of the water, bending to pick things up, and the flashlight held out in the left hand.
+- **Crowd:** four kinds of panic. When the ship lurches or the hull breaks, people cover their heads, duck, grab the rail, point and shout, or flinch, each one differently.
+- **Faces:** mouths move in syllables with pauses while someone talks (any `say()` speaker), with nods and brow lifts. Eyes dart, and listeners in the opening watch whoever is speaking.
+- **Opening:** guests sip and laugh, two waiters weave between the tables with trays, the pianist's hands move along the keys, and the violinist bows.
+
 ### Skeleton (from Greybox)
 `src/rig.js` ports Will's Greybox joint rig (Game repo, `greybox/`, branch `claude/character-skeleton-joints-wxvufu`). It uses the same joint names and hierarchy and the same conventions:
 - **Joints:** pelvis, spine1 to spine4, neck and head. Each side has a collar bone, shoulder blade, shoulder, elbow, forearm twist, wrist, hand and three joints per finger, plus pelvis side, hip, knee, ankle, ball of the foot and heel.
