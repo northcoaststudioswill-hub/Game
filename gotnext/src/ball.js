@@ -1368,7 +1368,7 @@ function stepBall(dt) {
         if (o.team === B.from.team || B.tried[o.i] || (o.st !== 'free' && o.st !== 'steal') || Math.hypot(o.x - B.pos.x, o.z - B.pos.z) > (o.laneJump ? 1.15 : 0.8)) continue; B.tried[o.i] = 1;
         const read = o.laneJump && o.ljAt !== undefined && o.ljAt - (B.passAt || -9) >= -0.05 && o.ljAt - (B.passAt || -9) < 0.15;      /* jumped it as it left his hands: a read, not a guess */
         const ch = 0.08 + nAtt(o, 'steal') * 0.42 - nAtt(B.from, 'pass') * 0.36 + 0.03 * bt(o, 'repo') + (o.user ? 0.12 : 0) + (o.laneJump ? 0.22 : 0) + (read ? 0.2 : 0); o.readT = read ? MT.time : o.readT;
-        if (Math.random() < clamp(ch, 0.02, 0.6)) { o.stats.stl++; give(o); changePoss(o.team); call(read ? 'PERFECT READ' : pick(CALLS.steal), o.b.name + ' jumped the lane', '#33e0ff', 1); if (read) o.stats.read = (o.stats.read || 0) + 1; sfxM('steal'); addBrav(o, 0.15); break; }
+        if (Math.random() < clamp(ch, 0.02, read ? 0.8 : 0.6)) { o.stats.stl++; give(o); changePoss(o.team); call(read ? 'PERFECT READ' : pick(CALLS.steal), o.b.name + ' jumped the lane', '#33e0ff', 1); if (read) o.stats.read = (o.stats.read || 0) + 1; sfxM('steal'); addBrav(o, 0.15); break; }
       }
     }
   } else if (B.state === 'loose') {
