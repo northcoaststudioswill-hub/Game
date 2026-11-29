@@ -21,7 +21,8 @@ Press **H** (keyboard), **View** (Xbox) or the **Controls** button for the full 
 | Sound on / off | M | - | Sound |
 | Joint names | J | - | Joint names |
 | Controls | H | Tap View | Controls |
-| Reset | R | Menu | Reset |
+| Play as the next character | K | Tap Menu | Play as |
+| Reset | R | Hold Menu | Reset |
 
 **Moves:** roll, sprint-slide (fits under the crouch gate), wall jump off any wall you touch in the air,
 a front flip, a squash on hard landings that briefly slows you, arms out for balance on narrow beams and posts,
@@ -30,6 +31,39 @@ and the head turning toward where the camera looks.
 **Emotes:** 1 wave, 2 cheer, 3 sit cross-legged, 4 dance, 5 point, 6 bow, 7 lie down, 8 T-pose (every joint at zero,
 for checking the rig), 9 my pose (whatever you saved in pose mode). Moving ends one. Stand still for 8 seconds and the skeleton fidgets: stretches, looks at its
 hand or shrugs.
+
+## Things to push, kick and throw
+
+- **Crates:** walk into one to push it, jump to climb onto it. Crates stack, block each other, float, and shove the
+  next crate along. There is a pyramid north of the start and loose crates beside the spawn. The two big crates in the
+  south-west are five times heavier: hard to push on foot, easy for the ocelot.
+- **Carry:** press ride / pet (E / X / PICK UP) next to a small crate or a ball to pick it up; press it again to put it
+  down, or press throw (T / LT / Throw ball) to throw it.
+- **Beach balls:** run into one to kick it. They bounce and float.
+- **Bowling lane** (south-east, past the elevator): pick up the heavy ball and throw it down the lane. Pins knock each
+  other over; after a few seconds you get the count (or "Strike!") and the lane resets.
+- **Domino run** (south-west): knock the first one and the run follows its curve. It resets once it has all fallen.
+- **Trampoline** (north-west): anything that lands on it goes up about 5 m. The platform beside it has a flag.
+
+## Creatures
+
+| Creature | Joints | Where | What it does |
+| --- | --- | --- | --- |
+| Giant spider | 65 | South-west | Wanders, walks up any wall it meets, rears up and then runs if you get close |
+| Eagle | 76 | Overhead | Circles 26 m up, then lands on a tower, the sky ledge or the top of the giant steps, preens and screeches; flies off if you come near |
+| Snake | 34 | By the swim channel | Slithers, swims, coils up to rest; rears and hisses if you get close |
+
+**Play as** (K / tap Menu / Play as) steps through the skeleton, the Shiba, the spider, the eagle and the snake.
+The camera follows whoever you are, and any of them can collect rings and flags.
+
+| As a creature | Keyboard | Xbox controller | Touch |
+| --- | --- | --- | --- |
+| Move | WASD (Shift: faster) | Left stick (RT: faster) | Left thumb (SPRINT) |
+| Jump; the eagle jumps again to fly | Space | A | JUMP |
+| Eagle: climb / dive | Hold Space / hold C | Hold A / hold B | Hold JUMP / CROUCH |
+| Spider: climb a wall | Walk into it | Walk into it | Walk into it |
+| Snake: coil up | C | B | CROUCH |
+| Bark, rear up, screech, strike | Q | RB | ROLL |
 
 ## The Shiba
 
@@ -91,7 +125,7 @@ and **Copy JSON** (the rotations of every posed joint, in radians, keyed by join
 | Ziplines | elevator deck, green tower | jump up and grab the cable: one runs to the end of the gallop run, one drops you in the lake |
 | Raft | lake | drifts back and forth; climb on from the water |
 
-15 rings (10 in the sky, 5 in the water) and 10 flags on high tops count toward the tally in the top-left panel.
+15 rings (10 in the sky, 5 in the water) and 11 flags on high tops count toward the tally in the top-left panel.
 Either skeleton can collect them. What you collect is remembered in this browser; the controls panel has a
 button to clear it.
 
@@ -142,12 +176,13 @@ Everything is in `greybox.js`, in labelled sections:
 - `DG`, `updateDog()`, `poseDog()` – the Shiba's speeds, behaviour and animation; `updateBall()` – the ball
 - `PM`, `poseTick()` – pose mode
 - `mover(...)` and `zipline(...)` (just after `buildLevel()`) – moving platforms and ziplines; `sfx()` – the sounds
+- `PROP_KIND`, `addProp(...)`, `addToppler(...)` – props, pins and dominoes (placed at the end of the CREATURES section)
+- `makeCritter(...)` with `spiderAI`, `eagleAI`, `snakeAI` and `spiderPose`, `eaglePose`, `snakePose` – the creatures
 - `MT` – the mount's speeds, jump, flight and swim numbers; `updateMount()` its movement; `poseMount()` its animation
 
 `vendor/three.min.js` is three.js r160 (MIT).
 
 ## Creature rig sheets
 
-`sheet.html` draws the skeletons in `creatures.js` with every joint named: a Shiba Inu (72 joints, real size)
-and a giant flying ocelot (121 joints, a cat at 4.5x with bat-style wings). They use the same `J(...)` joint
-format as the humanoid, so they can be dropped into the level later.
+`sheet.html` draws every skeleton in `creatures.js` with each joint named: the Shiba (72 joints), the giant flying
+ocelot (121), the giant spider (65), the eagle (76) and the snake (34). They all use the same `J(...)` joint format.
