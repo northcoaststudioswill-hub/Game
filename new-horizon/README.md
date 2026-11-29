@@ -62,3 +62,16 @@ Each page is self-contained. Open it in a browser (it needs internet for fonts a
 - **Ragdoll:** 20 point masses held at bone length and braced across the chest and hips, then every bone aimed at its particle. It's used for crowd knockdowns, shoves, the hull-break lurch, drowned bodies and the opening blast.
 
 Every character is still built by `people.js` and then rebuilt onto this chain with no mesh moving, so all existing poses keep working. The family (and the single gallery view) get real jointed fingers. The crowd keeps a simple hand to save draw calls. The city, shapeshifting, powers, mount and tail stay in Greybox.
+
+### Greybox is the movement system
+To bring in changes from Greybox, run `git fetch origin claude/character-skeleton-joints-wxvufu`, then `python3 tools/sync_greybox.py`, then `python3 build.py`. The sync script copies the listed Greybox functions unchanged into `src/greybox-moves.js`: `pose()` (the gait), `airLegs` and `airArm`, `curlFingers`, `shoulderRhythm`, the knockdown and get-ups, the stagger, the dazed pose and the stumble. `src/rig.js` binds them to each figure. To use more of Greybox, add the function names to `FUNCS` in the script.
+
+### Water and world
+- **Ocean:** storm waves with foam on the crests around the hull.
+- **Splashes:** from footsteps, fast wading, bodies falling and doors bursting.
+- **Underwater:** caustics on the flooded floors, plus light shafts and floating particles when your head is under.
+- **Slosh:** a wave runs along the water on each lurch.
+- **Debris:** you push it aside as you wade.
+- **Materials:** brass shines, and damp tide marks climb the walls and stay.
+- **Camera:** soft focus on close moments, a slow lens breathing, and blur on lurches.
+- **Clutter:** spilled drinks, toys, coats, hats, books, shoes, umbrellas and papers left everywhere, with cabin doors left swung open.
