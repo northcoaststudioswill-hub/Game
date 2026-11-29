@@ -769,6 +769,8 @@ function poseOfRaw(anim, t, o) {
       legs(-0.42, 0.42, -0.42, 0.42, 0.12); p.y = -0.07; S_('hips', 0.5); S_('spine', 0.42 + br * 0.04); S_('chest', 0.16 + br * 0.03); S_('neck', -0.15 - 0.55 * up);
       S_('shR', -0.62, 0, 0.08); S_('elR', -0.12); S_('wrR', 0.5); S_('shL', -0.62, 0, -0.08); S_('elL', -0.12); S_('wrL', 0.5); p.rate = 10; break; }
     case 'sprint': runPose(p, o); break;
+    case 'clip': { const w = Math.sin(t * 18); S_('spine', 0.16); S_('chest', 0.06); S_('neck', 0.22, 0.25, 0);      /* the barber: clippers at the head in front of him, the other hand steadying it */
+      S_('shR', -1.15, 0.2, -0.15); S_('elR', -1.35); S_('wrR', 0.25 + w * 0.22); S_('shL', -0.95, -0.2, 0.25); S_('elL', -1.0); S_('wrL', -0.2); S_('hpR', -0.05, 0, -0.08); S_('hpL', 0.05, 0, 0.08); break; }
     case 'fitlean': { const b = Math.sin(t * 1.6) * 0.015; S_('hips', 0, 0.1, 0.09); S_('spine', 0.02, 0, -0.07); S_('chest', 0.04 + b, 0.06, -0.04); S_('neck', -0.04, 0.18, 0.1);
       S_('hpR', 0.02, 0, -0.14); S_('knR', 0.04); S_('anR', -0.04); S_('hpL', -0.22, 0, 0.02); S_('knL', 0.42); S_('anL', -0.12, 0, 0);
       S_('shR', 0.25, 0, -0.32); S_('elR', -0.85); S_('wrR', 0.2); S_('shL', 0.05, 0, 0.12); S_('elL', -0.2); S_('wrL', -0.1); break; }

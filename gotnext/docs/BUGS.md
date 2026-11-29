@@ -14,6 +14,14 @@ Design questions from the same reviews, settled in 0.21: a 7'3" slasher's Dunk c
 off); OVR is three quarters the best 12 ratings plus a quarter of all 19 (weighted), so twelve 90s and seven 40s reads 88, not 92;
 a brand-new player gets RUN ONE NOW next to HIT THE BLOCK, straight into a Street 2v2. (Game length is decided: lucky 7, win by 2.)
 
+## Added (0.26.0) — the barber's chair and a rooftop crowd
+
+- **The barber's chair** on the Avenue's east sidewalk (BARBER CHAIR), and the barbershop door: change your hair or face and
+  close, and you sit down for the cut. Cape on, Razor works the clippers behind you, the chair spins, and you come round with
+  the new look (the old one stays on until you are facing away). About 4 seconds, no HUD; menus wait until it is done.
+- **A rooftop crowd:** rooftop runs start with twelve people, shoulder to shoulder along the parapet on both baselines and
+  sidelines, and react to big plays like any crowd. `tests/ave.mjs` (screenshots ave-cut-*.png, ave-rooftop.png).
+
 ## Changed (0.25.1) — the Block on a phone
 
 - The emote bar took the whole right edge of a phone (nine buttons over the shop signs). On a phone the seven emotes now fold

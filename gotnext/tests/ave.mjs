@@ -25,7 +25,20 @@ await p.evaluate(() => __pit.uiClose());
 // barbershop
 await spotFn('BARBERSHOP'); const bs = await panel(); ok('the barbershop: hair and face', /BARBERSHOP/.test(bs) && /HAIR/i.test(bs) && /MIRROR/.test(bs) && !/THE PLUG/.test(bs), bs.replace(/\s+/g, ' ').slice(0, 120));
 await p.evaluate(() => [...document.querySelectorAll('#panel .btn')].find(x => x.textContent === 'MIRROR').click()); await p.evaluate(() => [...document.querySelectorAll('#panel .btn')].find(x => x.textContent === 'Goatee').click());
-ok('a new face at the barber', await p.evaluate(() => __pit.S.build.face.fh === 2)); await p.screenshot({ path: path.join(shots, 'ave-barber.png') }); await p.evaluate(() => __pit.uiClose());
+ok('a new face at the barber', await p.evaluate(() => __pit.S.build.face.fh === 2)); await p.screenshot({ path: path.join(shots, 'ave-barber.png') }); await p.evaluate(() => __pit.uiClose()); await p.waitForTimeout(30);
+ok('a change at the barber sits you down for the cut', await p.evaluate(() => !!__pit.W.cut)); await p.evaluate(() => window.__tick(240)); ok('…which finishes on its own', await p.evaluate(() => !__pit.W.cut));
+// the barber's chair: change the hair, close, and the cut plays: sit, cape, clippers, the spin, the new look
+ok('the barber\'s chair is on the sidewalk', await spotFn('BARBER CHAIR'));
+const before = await p.evaluate(() => __pit.S.worn.hair);
+await p.evaluate(() => { const b = [...document.querySelectorAll('#panel .btn')].find(x => /^(WEAR|BUY)/.test(x.textContent)); b.click(); __pit.uiClose(); window.__tick(3); });
+ok('closing the chair with a new look starts the cut', await p.evaluate(() => !!__pit.W.cut && document.body.classList.contains('fitcheck')));
+{ await p.evaluate(() => window.__tick(1)); const r = await p.evaluate(b => ({ spec: __pit.W.me.rig.spec.worn.hair, b, x: +__pit.W.me.x.toFixed(2), cx: __pit.ev('AVE_CHAIR')[0] }), before); ok('…in the old look, in the chair', r.spec === r.b && Math.abs(r.x - r.cx) < 0.05, JSON.stringify(r)); }
+await p.evaluate(() => window.__tick(60)); await p.screenshot({ path: path.join(shots, 'ave-cut-clippers.png') });
+await p.evaluate(() => window.__tick(110)); await p.screenshot({ path: path.join(shots, 'ave-cut-spin.png') });
+await p.evaluate(() => window.__tick(80));
+const cut = await p.evaluate(() => ({ done: !__pit.W.cut, hair: __pit.W.me.rig.spec.worn.hair, worn: __pit.S.worn.hair, hud: !document.body.classList.contains('fitcheck'), x: +__pit.W.me.x.toFixed(2) }));
+ok('…and you get up with the new look', cut.done && cut.hair === cut.worn && cut.worn !== before && cut.hud, JSON.stringify(cut));
+await p.screenshot({ path: path.join(shots, 'ave-cut-done.png') });
 // wall of fame
 await spotFn('WALL OF FAME'); const wf = await panel(); ok('the wall of fame: you and the ladder', /WALL OF FAME/.test(wf) && /YOU/.test(wf) && /LADDER/.test(wf), wf.replace(/\s+/g, ' ').slice(0, 200)); await p.evaluate(() => __pit.uiClose());
 // rooftop run
@@ -34,6 +47,8 @@ await p.evaluate(() => [...document.querySelectorAll('#panel .btn')].find(x => x
 ok('…CALL NEXT opens the run, marked ROOFTOP', /ROOFTOP · STREET 2v2/.test(await panel()));
 await p.evaluate(() => [...document.querySelectorAll('#panel .btn')].find(x => x.textContent === 'RUN IT').click()); await p.evaluate(() => window.__tick(150));
 ok('the game is on the roof', await p.evaluate(() => !!__pit.MT && __pit.MT.cfg.roof === true));
+const crowd = await p.evaluate(() => { const C = __pit.MT.crowd; return { n: C.used, spots: C.spots.slice(0, C.used).filter(s => Math.abs(s[0]) > 11 || s[1] < -5.5 || s[1] > 17).length }; });
+ok('a crowd of twelve on the roof, along the parapet', crowd.n >= 12 && crowd.spots >= 10, JSON.stringify(crowd));
 await p.screenshot({ path: path.join(shots, 'ave-rooftop.png') });
 await p.evaluate(() => { __pit.MT.cfg.onEnd({ quit: true }); window.__tick(10); });
 ok('after the run you are back on the Avenue by the stairs', await p.evaluate(() => __pit.W && __pit.W.kind === 'ave' && Math.hypot(__pit.W.me.x - 0, __pit.W.me.z + 8.6) < 2.5));

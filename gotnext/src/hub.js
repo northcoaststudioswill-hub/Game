@@ -374,7 +374,7 @@ function mapSvg(list) {
   return g + `</svg>`;
 }
 function uiMap() {
-  if (!W || W.fc || W.build) return; W.me.vx = W.me.vz = 0;
+  if (!W || W.fc || W.build || W.cut) return; W.me.vx = W.me.vz = 0;
   openPanel(() => {
     const list = mapPlaces(), here = PLACE_NAME[W.kind] || 'HERE';
     let h = `<div class="ph"><h2>MAP · ${esc(W.visit ? W.visit.name + "'S CRIB" : here)}</h2>${Btn('✕', uiClose, 'alt sm')}</div><div class="pb">` + mapSvg(list) + `<p class="mu" style="margin:6px 0">You are the red dot. GO walks you there with the arrow; ⚡ puts you there now.</p>`;
@@ -455,7 +455,8 @@ function goalStep(me) {
 }
 function worldStep(dt) {
   if (!W) return; W.t += dt; const me = W.me, I = IN[0], building = !!W.build, busy = uiBusy() || building;
-  let mx = busy || W.fc ? 0 : I.mx, my = busy || W.fc ? 0 : I.my;
+  if (W.cut) cutStep(dt);
+  let mx = busy || W.fc || W.cut ? 0 : I.mx, my = busy || W.fc || W.cut ? 0 : I.my;
   if (I.pe && I.pe.sel && !busy && !building && !W.fc && !MT) { uiMap(); return; }      /* View / Select: the map */
   if (W.auto && !busy && !building) {      // walking somewhere picked on the map: the stick is steered there until he arrives (or you push it)
     const A = W.auto, dx = A.x - me.x, dz = A.z - me.z, dd = Math.hypot(dx, dz);
@@ -485,7 +486,8 @@ function worldStep(dt) {
   const v = Math.hypot(me.vx, me.vz); if (v > 0.5) me.face = lerpAng(me.face, Math.atan2(me.vx, me.vz), 1 - Math.exp(-12 * dt));
   me.ph += dt * (4 + v * 1.6);
   const R = me.rig;
-  if (W.fc) { const fp = FIT_POSES[W.fc.i][0]; R.root.position.set(me.x, 0, me.z); R.root.rotation.y = me.face; applyPose(R, fp === 'celeb' ? emotePose(EMOTES.celeb, R, W.t, S.moves.celeb) : poseOf(fp, W.t, { leg: R.legLen, ph: 0 }), dt); R.gait = null; }
+  if (W.cut) { me.x = AVE_CHAIR[0]; me.z = AVE_CHAIR[1]; me.vx = me.vz = 0; R.root.position.set(AVE_CHAIR[0], 0.02, AVE_CHAIR[1]); R.root.rotation.y = me.face;      /* in the chair (its solid would push him out) */ applyPose(R, poseOf('sit', W.t, { leg: R.legLen }), dt); R.gait = null; }
+  else if (W.fc) { const fp = FIT_POSES[W.fc.i][0]; R.root.position.set(me.x, 0, me.z); R.root.rotation.y = me.face; applyPose(R, fp === 'celeb' ? emotePose(EMOTES.celeb, R, W.t, S.moves.celeb) : poseOf(fp, W.t, { leg: R.legLen, ph: 0 }), dt); R.gait = null; }
   else if (me.sit) { const st = me.sit; me.x = st.x; me.z = st.z; me.face = st.face; R.root.position.set(st.x, st.y, st.z); R.root.rotation.y = st.face; applyPose(R, poseOf('sit', W.t, { leg: R.legLen }), dt); R.gait = null; }
   else if (me.emote && v < 0.3) { const e = EMOTES[me.emote]; R.root.position.set(me.x, e.y || 0, me.z); R.root.rotation.y = me.face; applyPose(R, emotePose(e, R, W.t, S.moves.celeb), dt); R.gait = null; }
   else locoAnim(R, me.x, me.z, me.face, dt, me.vx, me.vz); R.capeSwing = v / 8;
@@ -535,6 +537,9 @@ function worldStep(dt) {
   { const b = W.camPull; cx = cm.x - fx * b; cz = cm.z - fz * b; lift = -Math.min(up - 2.0, (back - b) * 0.3); }      /* pushed in close it drops toward shoulder height, a third-person camera */
   if (W.kind === 'crib') { cx = clamp(cx, W.bounds[0] - 6, W.bounds[1] + 6); cz = clamp(cz, W.bounds[2] - 1, W.bounds[3] + 6); }
   if (W.camO) { camera.position.lerp(W.camO.p, 1 - Math.exp(-5 * dt)); camera.lookAt(W.camO.l); return; }      /* watching the bones */
+  if (W.cut) {    // the barber's chair: close, from the street side, a little above
+    const a = -Math.PI / 2 + 0.55; _v.set(AVE_CHAIR[0] + Math.sin(a) * 2.3, 1.55, AVE_CHAIR[1] + Math.cos(a) * 2.3); camera.position.lerp(_v, 1 - Math.exp(-4 * dt)); camera.lookAt(AVE_CHAIR[0], 1.05, AVE_CHAIR[1]); return;
+  }
   if (W.fc) {     // fit check: a slow swing round the front of him, at chest height, closer on a phone held upright
     W.fc.t += dt; const a = me.face + Math.sin(W.fc.t * 0.32) * 1.05, r = portrait ? 4.0 : 3.2, h = 1.25 + Math.sin(W.fc.t * 0.21) * 0.25;
     _v.set(me.x + Math.sin(a) * r, h, me.z + Math.cos(a) * r); camera.position.lerp(_v, 1 - Math.exp(-3 * dt)); camera.lookAt(me.x, portrait ? 0.95 : 1.05, me.z); return;

@@ -3,7 +3,8 @@
 // WALL OF FAME (you, your homies, your friends and the ladder, painted on the wall at the end of the street).
 'use strict';
 const AVE = { roof: [0, -10.2], store: [-6.4, -1.5], barber: [6.4, -1.5], fame: [2.6, 10.4], back: [-3.4, 10.8] };
-const AVE_GATE = [11.4, 17.4];      // on The Block: the alley out of the back lot
+const AVE_GATE = [11.4, 17.4];
+const AVE_CHAIR = [7.1, 2.0];      // the barber's chair on the east sidewalk, facing the street      // on The Block: the alley out of the back lot
 function buildAve() {
   if (typeof ROOMS !== 'undefined' && !ROOMS.ave) { ROOMS.ave = ROOMS.hub; ostRoom('ave'); }
   scene.background = new THREE.Color(0x17131e); scene.fog = new THREE.Fog(0x17131e, 30, 130);
@@ -35,10 +36,18 @@ function buildAve() {
   for (const [x, z, h, c] of [[-14.2, -10.5, 11, '#4a3c3a'], [-14.2, 8, 9, '#3c4450'], [14.2, -10.5, 10, '#504048'], [14.2, 8, 12, '#3a4038']]) { ink(M(box(12, h, 8), brickMat(c, 12, h), x, h / 2, z, scene), 1.015); solid(x - 6.4, x + 6.4, z - 4.4, z + 4.4); }
   for (const z of [-8, 0, 8]) { lamp(-5.4, z, 0xffe9a8); lamp(5.4, z, 0xffe9a8); }
   { const car = grp(scene, -3, 0, 4.5); ink(M(box(1.8, 0.7, 4.0), toon('#7a1f2a'), 0, 0.55, 0, car), 1.04); ink(M(box(1.6, 0.55, 2.0), toon('#2a1418'), 0, 1.15, -0.2, car), 1.04); for (const [wx, wz] of [[-0.9, 1.3], [0.9, 1.3], [-0.9, -1.3], [0.9, -1.3]]) M(cyl(0.33, 0.33, 0.25, 10), toon('#111'), wx, 0.33, wz, car).rotation.z = Math.PI / 2; solid(-4.1, -1.9, 2.3, 6.7); }
+  // the barber's chair, out on the sidewalk by the shop (it spins)
+  { const ch = grp(scene, AVE_CHAIR[0], 0, AVE_CHAIR[1]); ch.rotation.y = -Math.PI / 2; const chrome = toon('#c8cdd6'), red = toon('#8e1c28');
+    M(cyl(0.32, 0.38, 0.08, 14), chrome, 0, 0.04, 0, ch); M(cyl(0.07, 0.07, 0.42, 8), chrome, 0, 0.26, 0, ch);
+    const top = grp(ch, 0, 0, 0); ink(M(box(0.56, 0.12, 0.52), red, 0, 0.53, 0, top), 1.05); ink(M(box(0.56, 0.72, 0.1), red, 0, 0.95, -0.27, top), 1.05);
+    for (const sx of [-1, 1]) M(box(0.07, 0.05, 0.46), chrome, sx * 0.31, 0.72, 0, top); M(box(0.4, 0.04, 0.16), chrome, 0, 0.18, 0.38, top);
+    W.chair = top; solid(AVE_CHAIR[0] - 0.4, AVE_CHAIR[0] + 0.4, AVE_CHAIR[1] - 0.4, AVE_CHAIR[1] + 0.4); }
+  spot(AVE_CHAIR[0] - 1.1, AVE_CHAIR[1], 1.3, 'BARBER CHAIR (fresh cut)', () => uiBarber({ chair: true }));
   const razor = addNpc(blockBuild('RAZOR', 'general', { top: 't_tee', head: 'hd_none', hair: 'h_flat' }, 66), 7.3, -3.2, -Math.PI / 2, 'idle', { still: true });
   const dot = addNpc(blockBuild('DOT', 'sniper', { top: 't_hoodie', head: 'hd_cap' }, 60), -7.3, 0.6, Math.PI / 2, 'idle', { still: true });
+  W.razor = razor; if (razor) { razor.home = [razor.x, razor.z, razor.face]; }
   for (const [n, l] of [[razor, ['Sit down, I can fix that.', 'Fresh cut, fresh game.', 'Your hairline called. It wants a lawyer.']], [dot, ['Three deals a day. Tomorrow they change.', 'Everything is cheaper here than at The Plug. Do not tell them.', 'No, the gum is not for sale.']]]) if (n) n.lines = l;
-  W.bounds = [-4.9, 4.9, -12.6, 12.4]; W.camBox = [-7.8, 7.8, -13.2, 13.0];
+  W.bounds = [-7.5, 7.5, -12.6, 12.4]; W.camBox = [-8.0, 8.0, -13.2, 13.0];      /* the sidewalks too (the barber's chair is on one) */
 }
 // everyone worth a spot on the wall: you, your homies, friends (web build), and the ladder's kings; best first
 function fameList() {
@@ -77,7 +86,36 @@ function uiStore() {
     return h + `</div></div>`;
   }, 'side');
 }
-function uiBarber() { uiShop(false, 'hair', { title: 'BARBERSHOP', only: ['hair'], mirror: true }); }
+function uiBarber(o) {
+  if (W && W.cut) return;      /* mid-cut: one thing at a time */
+  const was = { hair: S.worn.hair, face: JSON.stringify(faceOf(S.build)) };
+  uiShop(false, 'hair', { title: o && o.chair ? 'THE CHAIR · RAZOR' : 'BARBERSHOP', only: ['hair'], mirror: true });
+  if (UI.cur) UI.cur.onClose = () => { if (S.worn.hair !== was.hair || JSON.stringify(faceOf(S.build)) !== was.face) setTimeout(() => barberCut(was), 0); };      /* something changed: sit down, he cuts */
+}
+// the cut: you sit, the cape goes on, Razor works the clippers behind you, the chair spins, and you come round with the new look
+function barberCut(was) {
+  if (W && W.cut) return;      /* already in the chair */
+  if (!W || W.kind !== 'ave' || !W.chair) { worldPlayerRig(); return; }
+  const me = W.me, old = Object.assign({}, myBuild(), { worn: Object.assign({}, S.worn, { hair: was.hair }), build: Object.assign({}, S.build, { face: JSON.parse(was.face) }) });
+  if (me.rig) scene.remove(me.rig.root); me.rig = makeRig(old); scene.add(me.rig.root);      /* the old look in the chair; the new one comes round */
+  const cape = new THREE.Mesh(new THREE.ConeGeometry(0.36, 0.78, 18, 1, true), new THREE.MeshToonMaterial({ color: 0xf4f1ea, side: THREE.DoubleSide, gradientMap: ramp() })); cape.position.set(AVE_CHAIR[0], 0.92, AVE_CHAIR[1]); scene.add(cape);
+  W.cut = { t: 0, cape, yaw0: -Math.PI / 2, swapped: false, tick: 0 }; me.emote = null; me.sit = null; me.vx = me.vz = 0; W.auto = null;
+  const R = W.razor; if (R) { R.x = AVE_CHAIR[0] + 0.62; R.z = AVE_CHAIR[1] + 0.12; R.face = -Math.PI / 2 - 0.4; R.anim = 'clip'; }
+  document.body.classList.add('fitcheck'); sfx('ui');      /* no HUD for the scene (the fit check's rule) */
+}
+function cutStep(dt) {
+  const C = W.cut; if (!C) return; C.t += dt; const me = W.me, t = C.t;
+  me.x = AVE_CHAIR[0]; me.z = AVE_CHAIR[1];
+  if (t < 2.2) { C.tick -= dt; if (C.tick <= 0) { C.tick = 0.22; sfx('ui'); } }      /* the clippers */
+  const sp = t < 2.2 ? 0 : Math.min(1, (t - 2.2) / 0.9), e = sp * sp * (3 - 2 * sp); C.yaw = C.yaw0 + e * Math.PI * 2; me.face = C.yaw; if (W.chair) W.chair.rotation.y = e * Math.PI * 2;
+  if (!C.swapped && t > 2.62) { C.swapped = true; worldPlayerRig(); }      /* facing away: the new look */
+  if (t > 3.7) {
+    scene.remove(C.cape); W.cut = null; document.body.classList.remove('fitcheck'); if (W.chair) W.chair.rotation.y = 0;
+    me.x = AVE_CHAIR[0] - 1.2; me.face = -Math.PI / 2; W.yaw = me.face; W.camInit = false;
+    const R = W.razor; if (R && R.home) { R.x = R.home[0]; R.z = R.home[1]; R.face = R.home[2]; R.anim = 'idle'; }
+    sfx('unlock'); toast('FRESH CUT', 'Razor approves. The Block will notice.', 'ach');
+  }
+}
 // the rooftop: the same runs as The Cages, on a roof
 function uiRoof() {
   openPanel(() => `<div class="ph"><h2>ROOFTOP COURT</h2>${Btn('✕', uiClose, 'alt sm')}</div><div class="pb"><p class="mu">The same runs as The Cages, five floors up. The city is watching.</p>`

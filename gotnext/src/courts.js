@@ -247,13 +247,18 @@ function roofDressing(sc) {
 function crowdInit() {
   // a handful to start with. The better the game gets (big plays, a tight score late), the more of the Block walks
   // over to watch: the people from the main area, by name, in the fits they wear there.
-  const M_ = MT, spots = []; for (let i = 0; i < 9; i++) spots.push([-8 + i * 2 + rnd(-0.35, 0.35), -3.3 - rnd(0, 0.5)]);
+  const M_ = MT, spots = [];
+  if (M_.cfg.roof) {      /* the rooftop: shoulder to shoulder along the parapet, both baselines and sidelines */
+    for (let i = 0; i < 12; i++) spots.push([-9.9 + i * 1.8 + rnd(-0.25, 0.25), -5.75 - rnd(0, 0.2)]);
+    for (const sd of [-1, 1]) for (let z = -1; z <= 16; z += 2.1) spots.push([sd * (11.5 + rnd(0, 0.2)), z + rnd(-0.4, 0.4)]);
+    for (let i = 0; i < 8; i++) spots.push([-7 + i * 2 + rnd(-0.3, 0.3), 17.6 + rnd(0, 0.3)]);
+  } else { for (let i = 0; i < 9; i++) spots.push([-8 + i * 2 + rnd(-0.35, 0.35), -3.3 - rnd(0, 0.5)]);
   for (const sd of [-1, 1]) for (const z of [1.2, 4.8, 8.6]) spots.push([sd * (9.9 + rnd(0, 0.5)), z + rnd(-0.6, 0.6)]);
-  for (let i = 0; i < 8; i++) spots.push([-7 + i * 2 + rnd(-0.3, 0.3), -4.7 - rnd(0, 0.5)]); for (const sd of [-1, 1]) for (const z of [3, 6.8, 10.4]) spots.push([sd * (11.1 + rnd(0, 0.4)), z]);
+  for (let i = 0; i < 8; i++) spots.push([-7 + i * 2 + rnd(-0.3, 0.3), -4.7 - rnd(0, 0.5)]); for (const sd of [-1, 1]) for (const z of [3, 6.8, 10.4]) spots.push([sd * (11.1 + rnd(0, 0.4)), z]); }
   const myT = Math.max(0, M_.cfg.teams.findIndex(t => t.some(x => x.mine === true)));
   M_.crowd = { spots, used: 0, heat: 0, myT, pool: [] };
   const playing = new Set(M_.cfg.teams.flat().map(x => x.b.name)); try { M_.crowd.pool = blockRoster().filter(b => !playing.has(b.name)).sort(() => Math.random() - 0.5); } catch (e) { M_.crowd.pool = []; }
-  for (let k = 0; k < 5; k++) crowdAdd(null, true);
+  for (let k = 0; k < (M_.cfg.roof ? 12 : 5); k++) crowdAdd(null, true);      /* the roof starts with a crowd: they came up for this */
 }
 function crowdAdd(build, instant) {
   const M_ = MT, K = M_.crowd; if (!K || K.used >= K.spots.length) return null; const order = instant ? [0, 2, 4, 6, 8, 9, 12][K.used] : null; let si = K.used; if (instant && order !== undefined) si = order;
