@@ -190,7 +190,7 @@
       // the coffee stall under the el, open all night
       B('wood', -18.7, 8.7, -15.3, 9.15, 0, 1.05, 0x3a2a1c); D('wood', -17, 1.09, 8.9, 3.6, 0.08, 0.7, 0x24180f, { outline: 0 });
       B('wood', -18.8, 8.7, -18.6, 10.9, 0, 2.6, 0x3a2a1c); B('wood', -15.4, 8.7, -15.2, 10.9, 0, 2.6, 0x3a2a1c); B('flat', -18.8, 10.8, -15.2, 11, 0, 2.6, 0x24180f, { outline: 0 });
-      D('roof', -17, 2.75, 9.8, 4.2, 0.12, 2.8, 0x5a2a24, { rx: -0.12 });
+      D('roof', -17, 2.75, 9.8, 4.2, 0.12, 2.8, 0x5a2a24, { rx: -0.12 }); solid(-19.1, 8.3, -14.9, 11.3, 2.55, 2.95);
       cyl('metal', -16.2, 1.45, 9.4, 0.2, 0.2, 0.7, 0x7c828c, { seg: 10 }); [-17.6, -17.2].forEach(x => cyl('flat', x, 1.2, 8.95, 0.06, 0.05, 0.13, 0xd8d2c0, { seg: 8, outline: 0 }));
       sign('COFFEE · ALL NIGHT', -17, 2.25, 8.66, PI, 2.4, 0.42, '#ffd59a', '#15100c'); G.addLamp(-17, 2.2, 9.6, 0xffd9a0, 1.3, 8);
       barrelFire(-35.5, 10.5); G.addLamp(-35.5, 1.2, 10.5, 0xff8a2a, 1.2, 7, 0.5);
@@ -205,6 +205,11 @@
       cyl('flat', -4.6, 0.45, -14.6, 0.18, 0.22, 0.9, 0x8a1f24, {}); solid(-4.85, -14.85, -4.35, -14.35, 0, 0.9, { cam: false });
       [[-40.8, -16.3, -4.6], [-40.8, 4.6, 16.3], [40.8, -16.3, -4.6], [40.8, 4.6, 16.3]].forEach(f => { B('wood', f[0] - 0.2, f[1], f[0] + 0.2, f[2], 0, 2.4, 0x3a2e22, { outline: 0 }); });
       sign('DETOUR', -40.55, 1.8, -10, PI / 2, 2, 0.5, '#15161a', '#d8c060'); sign('CANAL AUTHORITY · NO ENTRY', 40.55, 1.8, 10, -PI / 2, 4, 0.5, '#d8d2c0', '#15161a');
+      // a low mist on the water, drifting east; thicker on Sunday when the rain has stopped
+      const mist = []; for (let i = 0; i < 16; i++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: G.tex.puff || G.tex.glow, color: 0xb8c4d4, transparent: true, opacity: 0, depthWrite: false, fog: true }));
+        sp.position.set(-40 + i * 5.3, -0.6 + (i % 3) * 0.25, (i % 2 ? 1.6 : -1.6)); sp.scale.set(7, 2.2, 1); sp.renderOrder = 5; G.scene.add(sp); mist.push(sp); }
+      W.dyn.push(t => { const thick = G.tod.id === 'sunday' ? 0.2 : G.tod.id === 'night' ? 0.09 : 0.05;
+        mist.forEach((sp, i) => { sp.position.x = -42 + ((i * 5.3 + t * 0.35) % 84); sp.material.opacity = thick * (0.7 + 0.3 * Math.sin(t * 0.3 + i)) * Math.min(1, (42 - Math.abs(sp.position.x)) / 6); sp.material.rotation = Math.sin(t * 0.1 + i) * 0.2; }); });
       puddles([[-30, -9, 3.4, 2], [-12, -7.5, 2.6, 1.6], [6, -10.5, 3, 1.8], [19, -7.2, 2.4, 1.6], [-26, 9.6, 3, 2], [-4, 7.4, 2.6, 1.7], [16, 10.4, 3.2, 1.9], [33, 7.6, 2.2, 1.5]]);
     }
   };
@@ -231,11 +236,13 @@
       const vault = (z, d, col, t) => { const n = 8; for (let k = 0; k < n; k++) { const a0 = -PI / 2 + PI * k / n, a1 = -PI / 2 + PI * (k + 1) / n, p0 = [Math.sin(a0) * 7.2, 4.0 + Math.cos(a0) * 2.4], p1 = [Math.sin(a1) * 7.2, 4.0 + Math.cos(a1) * 2.4];
         D('brick', (p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2, z, Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) + 0.1, t, d, col, { rz: Math.atan2(p1[1] - p0[1], p1[0] - p0[0]), outline: 0 }); } };
       vault(-28.9, 59, 0x46322a, 0.3);
+      // the vault as the camera knows it: steps of solid following the curve, so the lens stays under the brick
+      [[5.0, 4.2], [3.2, 5.3], [1.4, 6.0], [0, 6.3]].forEach(v => { solid(v[0], -58.4, 8.2, 0.6, v[1], 7, {}); solid(-8.2, -58.4, -v[0], 0.6, v[1], 7, {}); });
       for (let z = -57; z < 0; z += 6) vault(z, 0.5, 0x3a2822, 0.5);
       [-12, -24, -36, -48].forEach(z => { B('metal', -0.28, z - 0.28, 0.28, z + 0.28, 0, 6.5, 0x23262c); D('metal', 0, 0.2, z, 0.7, 0.4, 0.7, 0x1b1e22, { outline: 0 }); });
       for (let z = -2; z > -57; z -= 2.2) D('glow', (z % 4.4 === 0 ? 0.6 : -0.6), 4.5 + Math.sin(z) * 0.1, z, 0.12, 0.14, 0.12, 0xffd08a, { outline: 0 });
       D('flat', 0, 4.65, -29, 0.02, 0.02, 56, 0x15151f, { outline: 0 });
-      [-6, -20, -34, -48].forEach(z => G.addLamp(0, 4.2, z, 0xffcf90, 0.55, 11));
+      [-6, -20, -34, -48].forEach(z => G.addLamp(0, 4.2, z, 0xffcf90, 0.85, 12.5));
 
       // a stall against a wall. side -1: west wall, the counter faces east. side 1: east wall, faces west.
       const stall = (side, z0, z1, name, col, light) => {
@@ -244,6 +251,7 @@
         D('wood', xf + side * 0.25, 1.04, zc, 0.7, 0.08, w + 0.1, 0x24180f, { outline: 0 });
         [z0, z1].forEach(z => D('wood', xf, 1.45, z, 0.1, 2.9, 0.1, 0x24180f, { outline: 0 }));
         for (let i = 0; i < Math.round(w / 0.8); i++) D('flat', cx, 2.95, z0 + 0.4 + i * 0.8, 3.2, 0.06, 0.8, i % 2 ? 0xcfc8b4 : col, { rz: side * 0.16, outline: 0 });
+        solid(Math.min(xw, xf) - 0.2, z0, Math.max(xw, xf) + 0.2, z1, 2.7, 3.3);   // the awning, to the camera
         sign(name, xf + side * 0.02, 2.35, zc, side < 0 ? PI / 2 : -PI / 2, Math.min(w - 0.2, 3.4), 0.42, '#ffd59a', '#15100c');
         G.addLamp(xf - side * 0.8, 2.3, zc, light || 0xffd08a, 0.9, 6);
         K.D('glow', xf + side * 0.4, 2.55, zc, 0.14, 0.16, 0.14, light || 0xffd08a, { outline: 0 });
@@ -263,7 +271,7 @@
       B('wood', 4.4, -36.4, 7.2, -36.2, 0, 2.8, 0x2a2018, { outline: 0 }); B('wood', 4.4, -30.2, 7.2, -30.0, 0, 2.8, 0x2a2018, { outline: 0 });
       B('wood', 4.3, -36.2, 4.5, -30.2, 0, 1.0, 0x2a2018, { outline: 0 }); B('wood', 4.3, -36.2, 4.5, -30.2, 2.2, 2.8, 0x2a2018, { outline: 0 });
       solid(4.3, -36.2, 4.5, -30.2, 1.0, 2.2, { cam: false }); for (let z = -36; z < -30.2; z += 0.22) D('metal', 4.4, 1.6, z, 0.04, 1.2, 0.04, 0x8a7a50, { outline: 0 });
-      D('roof', 5.8, 2.85, -33.2, 3, 0.12, 6.6, 0x24180f, {}); sign('IDA KRUPA · PAWN · LOANS', 4.25, 3.3, -33.2, -PI / 2, 4, 0.5, '#ffd59a', '#15100c');
+      D('roof', 5.8, 2.85, -33.2, 3, 0.12, 6.6, 0x24180f, {}); solid(4.2, -36.5, 7.3, -29.9, 2.8, 3.0); sign('IDA KRUPA · PAWN · LOANS', 4.25, 3.3, -33.2, -PI / 2, 4, 0.5, '#ffd59a', '#15100c');
       [-0.3, 0, 0.3].forEach((o, i) => { const g = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 8), G.toon({ color: 0xb8902a })); g.position.set(4.1, 3.9 - (i === 1 ? 0.25 : 0), -33.2 + o); G.scene.add(g); });
       G.addLamp(5.6, 2.2, -33.2, 0xffd08a, 1.0, 6);
       for (let i = 0; i < 8; i++) D('flat', 6.8, 0.6 + (i % 4) * 0.45, -35.6 + (i >> 2) * 4.8, 0.3, 0.3, 0.6, [0x8a7a50, 0x5a5a60, 0x6a3a24][i % 3], { outline: 0 });
@@ -376,7 +384,7 @@
       B('brick', -9.4, -5.4, -0.8, -5, 0, 1.0, WALL, { outline: 0 }); B('brick', 0.8, -5.4, 9.4, -5, 0, 1.0, WALL, { outline: 0 }); B('brick', -9.4, -5.4, 9.4, -5, 2.6, 3.9, WALL, { outline: 0 });
       B('brick', -9.4, -5.4, -8.2, -5, 1.0, 2.6, WALL, { outline: 0 }); B('brick', 8.2, -5.4, 9.4, -5, 1.0, 2.6, WALL, { outline: 0 });
       B('brick', -1.2, -5.4, -0.8, -5, 1.0, 2.6, WALL, { outline: 0 }); B('brick', 0.8, -5.4, 1.2, -5, 1.0, 2.6, WALL, { outline: 0 });
-      solid(-8.2, -5.4, -1.2, -5, 1.0, 2.6, { cam: false }); solid(1.2, -5.4, 8.2, -5, 1.0, 2.6, { cam: false });
+      solid(-8.2, -5.4, -1.2, -5, 1.0, 2.6); solid(1.2, -5.4, 8.2, -5, 1.0, 2.6);   // glass: the camera stays in the room
       B('brick', -9.4, 5, 9.4, 5.4, 0, 3.9, WALL, { outline: 0 }); B('brick', -9.4, -5, -9, 5, 0, 3.9, WALL, { outline: 0 }); B('brick', 9, -5, 9.4, 5, 0, 3.9, WALL, { outline: 0 });
       B('flat', -9.4, -5.4, 9.4, 5.4, 3.9, 4.1, 0x1e1c1a, { outline: 0 });
       [-4.9, 4.9].forEach(x => D('flat', x, 0.5, -4.98, 8.2, 1.0, 0.04, 0x3a2a24, { outline: 0 }));

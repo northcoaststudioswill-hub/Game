@@ -244,6 +244,19 @@ other end of the line, a case that turns out to be about his own family.
   climbing.
 - **The last page**: find Josie's photo and the issue ends on one more page, somewhere you have already been.
 
+### Running, new moves, wet streets (v0.14)
+
+In both parts. Run flat out and Dez sprints; run at anything low and he vaults it; keep pushing at anything up to
+head height with room on top and he climbs up. A long drop at a run is rolled out of. In a fight: dodge out of a
+sprint to slide in and sweep their legs, attack one that is down to stomp it, and when they crowd him the last kick
+of the string spins and hits all round. Lamps lie in long streaks on the wet street, everybody has a shadow under
+their feet, sparks go up off the fire drums and a mist sits on the canal. The camera was walked through every place
+you can stand (`tests/sweep.js`) and no longer looks straight down on you with a wall at your back.
+
+| The vault | The slide | The spin kick | Wet street, Canal Street |
+|---|---|---|---|
+| ![Vault](playtest/82-vault.jpg) | ![Slide](playtest/83-slide.jpg) | ![Spin](playtest/84-spin-kick.jpg) | ![Wet](playtest/85-wet-street.jpg) |
+
 ### A different night, a noir picture (v0.10)
 
 - **Why.** Sootborn's High Docks level was built on the first build of this slice and still shared its whole spine.
@@ -426,6 +439,8 @@ From the `second-chance/` folder, after building (needs Node and Playwright):
 | `node tests/shot.js <dir> 1280 640 tests/steps_pad.js` | What a controller player sees: cursor, button names, pause screen (`PADKIND=ps` or `nin`) |
 | `PIER=30 node tests/playthrough.js shade` | Repeats just the pier fight and reports any stall |
 | `P2=1 node tests/playthrough.js ember` (with `PAD=1`, `PAD=ps`, `DIFF=hard`, `SKILL=0`, `BURN=1`) | Part Two start to finish: Saturday (the dawn, Nell, the tail, the chapel, the crypt fight, both side jobs, the end card), then Sunday (the diner, Hask, Pruitt on Tommy's word, Josie, the key and the paddles, the loading, the Almoner, the bank, Mercy, Tally, the end of Part Two) |
+| `node tests/sweep.js [out.json]` (`SWEEP=part1,diner` for some) | Walks every place you can stand in every area of both parts, lets the camera settle from four sides, and counts views with the lens in a wall, too close, looking nearly straight down, or with Dez hidden by something solid or drawn; and anyone standing inside a wall |
+| `node tests/athletics.js [shotsDir]` | The moves without buttons and the new fight moves, with the real controls: a vault over the diner counter, onto a car roof, never over the canal railing, the sprint and slide into three Hollows, the stomp, the spin kick, a roll out of a fall |
 | `SUN=1 node tests/playthrough.js ember` | Sunday alone, from the end of a Saturday without Tommy, so Pruitt needs the envelopes from the bridge cabin |
 | `HASH=part2 node tests/shot.js <dir> 1280 640 <steps>` | Opens the page in Part Two for screenshot scripts |
 | `HALL=10 node tests/playthrough.js shade` | The fight with Voss on the cold store floor, ten times: does anybody get stuck among the racks |
@@ -446,7 +461,32 @@ Every pushed version also goes to the game's own Claude link and to the North Co
 [RELEASE.md](RELEASE.md); `tools/arcade.py` stages the arcade update from the arcade's own records, so only this
 game changes there.
 
-## What was and was not tested (Nov 28 2026, v0.13)
+## What was and was not tested (Nov 29 2026, v0.14)
+
+- **Both parts, start to finish, on the final build, five runs, all passing:** Part One with Ember, and with Tether
+  never dodging on a PlayStation controller; Part Two (Saturday and Sunday) with Ember, and with Shade on Hard on an
+  Xbox controller; Sunday alone with Tether never dodging on a PlayStation controller, burning the book. The bot
+  sprints, vaults (five or six times a run in Part One), throws spin kicks, and in one run dropped from above six
+  times. No console errors, the camera never in a wall, never nearer Dez than 1.41 m.
+- **The new moves, one by one with the real controls** (`tests/athletics.js`, every case passing several runs in a
+  row): the vault over the diner counter, up onto a car roof, never over the canal railing, the sprint and slide
+  into three Hollows, the stomp, the spin kick hitting all three, the drop from the car roof, and the roll.
+- **The camera sweep** over every area of both parts (6,000-odd views): no lens in a wall, none too close, none
+  looking nearly straight down (there were 376 before), nothing solid hiding Dez. 26 views in Part One and a few in
+  Part Two still have a thin post or pillar across the line to him; looked at, he is visible in them.
+- **Every pose on every character,** 33 kinds, 2,079 combinations, no bad numbers.
+- What testing turned up and is fixed: the camera looking straight down on Dez with a wall at his back; the diner's
+  windows letting the camera out; awnings, fire escapes and roofs hiding him from above; the forklift cab and the
+  gallery edge letting the camera through; the rain splashing on Sunday after it had stopped; and the bot climbing
+  a stack before Voss arrived, where neither could reach the other (now the drop attack, and no climbing with
+  enemies about).
+
+Not tested, and worth knowing:
+- **Nobody has run, vaulted or climbed with their own hands yet.** Whether the push before a climb feels right, and
+  whether people vault things they meant to walk round, are open questions.
+- **The wet-street streaks and the mist on a phone,** for speed and for look.
+
+## Earlier: what was tested for v0.13
 
 - **All of Part Two, played by the bot on the final build, four ways:** Saturday and Sunday on Normal (Ember) and
   on Hard on an Xbox controller (Shade); Sunday alone never dodging on a PlayStation controller, burning the book

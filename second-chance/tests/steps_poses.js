@@ -6,6 +6,7 @@ module.exports = async (page, shot) => {
     a: ['idle', 'guard', 'run@0.2', 'run@1.8', 'move:left', 'move:right', 'move:back', 'move:diag', 'attack0', 'attack1', 'attack2', 'hurtF', 'hurtB', 'hurtL', 'inspect', 'climb'],
     b: ['fidgetArm', 'fidgetCollar', 'fidgetRain', 'shrug', 'kneel', 'roll', 'leap', 'slamDown', 'castThrow', 'uppercut', 'lift', 'hurl', 'down', 'mantle', 'present', 'look'],
     d: ['attack0', 'attack1', 'hook', 'attack2', 'knee', 'riser', 'walk', 'talk', 'study', 'hurtGut', 'downFace', 'kip', 'menace0', 'menace1', 'menace2', 'chargeW'],
+    e: ['vault@0.15', 'vault@0.5', 'vault@0.8', 'climbUp@0.1', 'climbUp@0.5', 'climbUp@0.8', 'slide', 'sprint', 'attack7@0.12', 'attack7@0.26', 'run@0.5', 'roll', 'knee', 'riser', 'guard', 'idle'],
     c: ['lurk', 'shamble', 'shamble:left', 'swingW', 'swingS', 'lungeS', 'slamW', 'slamS', 'stunned', 'bound', 'hurtF', 'down', 'hatTip', 'aim', 'carried', 'guard']
   };
   const names = (process.env.POSES ? process.env.POSES.split(',') : SHEETS[sheet]);
@@ -13,6 +14,9 @@ module.exports = async (page, shot) => {
     const P = SC.pose, G = SC.gfx, r = G.renderer;
     const get = nm => {
       const m = nm.match(/^run@(.*)$/); if (m) return P.run(+m[1] * Math.PI, 1);
+      const a = nm.match(/^(vault|climbUp)@(.*)$/); if (a) return P[a[1]](+a[2]);
+      const k = nm.match(/^attack(\d)@(.*)$/); if (k) return P.attack(+k[1], +k[2]);
+      if (nm === 'slide') return P.slide(0); if (nm === 'sprint') return P.sprint(1.9, 1.3);
       switch (nm) {
         case 'move:left': return P.move(1.9, 1, 0, 1, 1); case 'move:right': return P.move(1.9, 1, 0, -1, 1); case 'move:back': return P.move(1.9, 1, -1, 0, 1); case 'move:diag': return P.move(1.9, 1, 0.7, 0.7, 0);
         case 'attack0': return P.attack(0, 0.16); case 'attack1': return P.attack(1, 0.18); case 'attack2': return P.attack(2, 0.28);

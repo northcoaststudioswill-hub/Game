@@ -482,7 +482,7 @@ body.dev-pad #menu .padhint,body.dev-keys #menu .padhint{display:block}
 <script>
 'use strict';
 /* SECOND CHANCE - core: namespace, maths, tunables. */
-const SC = window.SC = { V: '0.13.0' };
+const SC = window.SC = { V: '0.14.0' };
 
 SC.clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 SC.lerp = (a, b, t) => a + (b - a) * t;
@@ -610,7 +610,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     buildMaterials();
     buildSky();
     buildRain();
-    buildSplash();
+    buildSplash(); buildRefl();
     buildPost();
     G.resize();
   };
@@ -1105,7 +1105,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
   G.splashAt = function (x, y, z, size, life) { const s = splash, d = s.d[s.i]; s.i = (s.i + 1) % s.N; d.x = x; d.y = y + 0.04; d.z = z; d.t = 0; d.life = life || 0.38; d.s = size || 0.4; };
   function updateSplash(dt, focus) {
     const s = splash, W = SC.world;
-    if (W && dt > 0) { s.acc += dt * 34; let n = 0;
+    if (W && dt > 0 && rain && rain.m.visible && G.tod.id === 'night') { s.acc += dt * 34; let n = 0;
       while (s.acc >= 1 && n++ < 4) { s.acc -= 1; const x = focus.x + SC.rand(-13, 13), z = focus.z + SC.rand(-13, 13), y = W.ground(x, z, focus.y + 0.6);
         if (Math.abs(y - focus.y) < 3 && !W.underRoof(x, y + 0.5, z)) G.splashAt(x, y, z, SC.rand(0.22, 0.5)); } }
     for (let i = 0; i < s.N; i++) {
@@ -1114,6 +1114,43 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
       s.m.setMatrixAt(i, _sm.compose(_sv.set(d.x, d.y, d.z), _sq, _ss.set(sc, 1, sc))); s.m.setColorAt(i, _sc.setScalar((1 - k) * 0.55));
     }
     s.m.instanceMatrix.needsUpdate = true; s.m.instanceColor.needsUpdate = true;
+  }
+  /* ---------- wet streets: every lamp laid on the ground in a long broken streak toward the eye, the way a wet road
+     shows a street light. Only on wet ground in the open, never indoors, never over water. ---------- */
+  let refl;
+  const _rc = new THREE.Color(), _cand = [];
+  function buildRefl() {
+    const tex = canvasTex(64, 256, (g, w, h) => {
+      const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.5, 'rgba(255,255,255,0.3)'); gr.addColorStop(0.88, 'rgba(255,255,255,0.95)'); gr.addColorStop(1, 'rgba(255,255,255,0.35)');
+      g.fillStyle = gr; g.fillRect(0, 0, w, h);
+      const hg = g.createLinearGradient(0, 0, w, 0); hg.addColorStop(0, 'rgba(0,0,0,0)'); hg.addColorStop(0.5, 'rgba(0,0,0,1)'); hg.addColorStop(1, 'rgba(0,0,0,0)');
+      g.globalCompositeOperation = 'destination-in'; g.fillStyle = hg; g.fillRect(0, 0, w, h);
+      g.globalCompositeOperation = 'destination-out'; const rnd = SC.seeded(77); for (let i = 0; i < 30; i++) { g.fillStyle = 'rgba(0,0,0,' + (0.25 + rnd() * 0.55) + ')'; g.fillRect(0, rnd() * h * 0.92, w, 1 + rnd() * 3); }
+    });
+    const N = 22, geo = new THREE.PlaneGeometry(1, 1); geo.rotateX(-Math.PI / 2);
+    const m = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), N);
+    m.frustumCulled = false; m.renderOrder = 3; for (let i = 0; i < N; i++) { m.setMatrixAt(i, _sm.makeScale(0, 0, 0)); m.setColorAt(i, _rc.setScalar(0)); }
+    G.scene.add(m); refl = { m, N, t: 0 };
+  }
+  function updateRefl(rdt) {
+    if (!refl) return; const W = SC.world, cam = G.camera.position; refl.t += rdt;
+    const wet = G.tod.id === 'night' ? 1 : G.tod.id === 'sunday' ? 0.8 : 0.35;
+    _cand.length = 0;
+    if (W && W.ground && G.post.on) for (const l of G.lamps) { if (!l.on) continue; const dx = l.p.x - cam.x, dz = l.p.z - cam.z, d = Math.hypot(dx, dz); if (d > 34) continue; _cand.push([l, d]); }
+    _cand.sort((a, b) => b[0].k / (b[1] + 4) - a[0].k / (a[1] + 4));
+    let n = 0;
+    for (let i = 0; i < _cand.length && n < refl.N; i++) {
+      const l = _cand[i][0], dist = _cand[i][1], gy = W.ground(l.p.x, l.p.z, l.p.y - 0.25), h = l.p.y - gy;
+      if (h < 0.7 || h > 12 || !W.dry(l.p.x, l.p.z, gy) || W.surface(l.p.x, gy, l.p.z) !== 'wet' || W.underRoof(l.p.x, gy + 0.6, l.p.z)) continue;
+      let dx = cam.x - l.p.x, dz = cam.z - l.p.z; const dc = Math.hypot(dx, dz); if (dc < 1.6) continue; dx /= dc; dz /= dc;
+      const L = SC.clamp(1.4 + h * 1.7, 2.4, Math.min(15, dc * 0.85)), w = 0.45 + 0.3 * Math.min(2, l.k), k = G.lampScale * l.k * wet * 0.95 * SC.clamp((34 - dist) / 10, 0, 1) * (0.9 + 0.1 * Math.sin(refl.t * 3 + l.p.x));
+      _sq.setFromAxisAngle(_ss.set(0, 1, 0), Math.atan2(dx, dz));
+      refl.m.setMatrixAt(n, _sm.compose(_sv.set(l.p.x + dx * L * 0.5, gy + 0.035, l.p.z + dz * L * 0.5), _sq, _ss.set(w, 1, L)));
+      refl.m.setColorAt(n, _rc.copy(l.c).multiplyScalar(k)); n++;
+    }
+    _sq.identity();
+    for (let i = n; i < refl.N; i++) refl.m.setMatrixAt(i, _sm.makeScale(0, 0, 0));
+    refl.m.instanceMatrix.needsUpdate = true; refl.m.instanceColor.needsUpdate = true;
   }
   G.boltT = 0; G.boltNext = 30;
   /* the time of day. Night is the game; dawn is a grey morning after rain, with the city lights going out. */
@@ -1239,7 +1276,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
   const _sp = new THREE.Vector3();
   G.update = function (dt, rdt, focus) {
     FX.update(dt, rdt);
-    updateRain(rdt); updateSplash(dt, focus); updateBolt(rdt); updateSky(rdt);
+    updateRain(rdt); updateSplash(dt, focus); updateRefl(rdt); updateBolt(rdt); updateSky(rdt);
     if (G.flashT > 0) { G.flashT -= rdt; G.flash.intensity = Math.max(0, G.flashI * G.flashT / G.flashT0); } else G.flash.intensity = 0;
     // shadow box follows the action, snapped so the edges do not crawl
     const snap = 60 / 2048 * 4; _sp.set(Math.round(focus.x / snap) * snap, 0, Math.round(focus.z / snap) * snap);
@@ -1571,6 +1608,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
      One skeleton for everybody: 38 joints. Trunk in four (hips, spine, spine2, chest), collar bones, wrists with fingers and
      a thumb, feet with toes, coat tails and hair in two links. Limbs and trunk are single skins that bend at the joints. */
   const BLINKS = { hero: 1, nell: 1, josie: 1, mags: 1, otis: 1, ruth: 1 };
+  const BLOB = {};
   SC.makeHumanoid = function (kind, opts) {
     const sp = opts ? Object.assign({}, SPECS[kind], opts) : SPECS[kind], b = sp.b, pal = sp.pal;
     const defs = [
@@ -1858,6 +1896,12 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
       model.ghostInk = ink; model.ghost = true; model.tint = function () {};
     };
     model.fade = function (k) { model.mats.forEach(m => { m.opacity = k * 0.6; }); if (model.ghostInk) model.ghostInk.opacity = Math.min(1, k * 0.85); };
+    /* a soft dark patch under the feet: it puts a body on the ground where no lamp casts its shadow */
+    if (!BLOB.mat) { BLOB.geo = new THREE.PlaneGeometry(1, 1); BLOB.geo.rotateX(-Math.PI / 2);
+      BLOB.mat = new THREE.MeshBasicMaterial({ map: G.canvasTex(64, 64, (g) => { const r = g.createRadialGradient(32, 32, 2, 32, 32, 31); r.addColorStop(0, 'rgba(0,0,0,0.75)'); r.addColorStop(0.55, 'rgba(0,0,0,0.42)'); r.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); }),
+        transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }); }
+    const blob = new THREE.Mesh(BLOB.geo, BLOB.mat); blob.position.y = 0.03; blob.scale.set(1.05 * b, 1, 0.85 * b); blob.renderOrder = 2; blob.castShadow = false; blob.receiveShadow = false; group.add(blob); model.blob = blob;
+    const ghost0 = model.setGhost; model.setGhost = function (c, o) { blob.visible = false; ghost0(c, o); };
     model.anim = new Anim(model);
     if (sp.weapon && sp.weapon !== 'lantern') model.anim.gripMin[1] = 1;
     if (sp.weapon === 'lantern') model.anim.gripMin[0] = 1;
@@ -2030,7 +2074,10 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
   // the riser: up out of a roll with an elbow leading
   const A6w = { hips: [0, -0.6, 0], spine: [0.85, -0.2, 0], chest: [0.3, -0.3, 0], head: [-0.6, 0.6, 0], shL: [-0.5, 0, 0.4], elL: [-1.9, 0, 0], shR: [0.4, 0, -0.5], elR: [-2.2, 0, 0], thL: [-1.5, 0, 0.15], shnL: [1.9, 0, 0], thR: [-0.5, 0, -0.15], shnR: [1.6, 0, 0], ftR: [0.5, 0, 0], tailB: [1.2, 0, 0], sc1: [-0.3, 0, 0], y: -0.55 };
   const A6s = { hips: [0, 0.7, 0], spine: [-0.3, 0.25, 0], chest: [-0.22, 0.4, 0], head: [0.35, -0.9, 0], clR: [0, 0, -0.45], shR: [-2.75, 0.3, -0.35], elR: [-2.3, 0, 0], shL: [0.45, 0, 0.55], elL: [-1.3, 0, 0], thL: [-0.15, 0, 0.1], shnL: [0.12, 0, 0], ftL: [0.45, 0, 0], toL: [-0.6, 0, 0], thR: [-0.75, 0, -0.1], shnR: [1.2, 0, 0], tailB: [-0.3, 0, 0], sc1: [0.5, -0.4, 0], y: 0.14 };
-  [A4w, A4s, A5w, A5s, A6w, A6s].forEach(p => { p.gripL = 1; p.gripR = 1; });
+  // the stomp: on somebody already down, a knee up and a heel through
+  const A7w = { spine: [0.2, 0, 0], chest: [0.05, 0, 0], head: [0.45, 0, 0], shL: [-0.9, 0, 0.6], elL: [-1.2, 0, 0], shR: [0.4, 0, -0.6], elR: [-1.0, 0, 0], thL: [-0.1, 0, 0.1], shnL: [0.3, 0, 0], thR: [-1.75, 0, -0.1], shnR: [1.9, 0, 0], ftR: [0.4, 0, 0], tailB: [0.4, 0, 0], y: 0.04 };
+  const A7s = { spine: [0.55, 0, 0], chest: [0.2, 0, 0], head: [0.5, 0, 0], shL: [0.5, 0, 0.7], elL: [-0.9, 0, 0], shR: [0.6, 0, -0.7], elR: [-0.9, 0, 0], thL: [-0.55, 0, 0.1], shnL: [1.0, 0, 0], thR: [-0.55, 0, -0.1], shnR: [0.25, 0, 0], ftR: [0.7, 0, 0], tailB: [0.7, 0, 0], sc1: [-0.6, 0, 0], y: -0.3 };
+  [A4w, A4s, A5w, A5s, A6w, A6s, A7w, A7s].forEach(p => { p.gripL = 1; p.gripR = 1; });
   /* 0 jab, 1 cross, 2 the kick that ends the string, 3 the PAST DUE leap, 4 hook, 5 running knee, 6 riser out of a dodge */
   P.attack = (i, t) => {
     const g = P.guard(0);
@@ -2040,10 +2087,23 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     if (i === 4) return clip([[0, g], [0.07, A4w], [0.14, A4s], [0.26, A4s], [0.44, g]], t);
     if (i === 5) return clip([[0, A5w], [0.08, A5w], [0.15, A5s], [0.3, A5s], [0.5, g]], t);
     if (i === 6) return clip([[0, A6w], [0.07, A6w], [0.15, A6s], [0.34, A6s], [0.55, g]], t);
+    if (i === 7) return clip([[0, g], [0.1, A7w], [0.2, A7s], [0.32, A7s], [0.5, g]], t);
     return clip([[0, g], [0.16, P.leap], [0.3, P.slamDown], [0.52, P.slamDown], [0.8, g]], t);
   };
+  /* athletics: over a low wall, up onto a high one, feet-first along the ground */
+  const V0 = { spine: [0.65, 0, 0], chest: [0.2, 0, 0], head: [-0.55, 0, 0], shL: [-1.35, 0, 0.25], elL: [-0.25, 0, 0], shR: [0.7, 0, -0.35], elR: [-0.9, 0, 0], thL: [-1.25, 0, 0.1], shnL: [1.5, 0, 0], thR: [-0.4, 0, -0.1], shnR: [1.1, 0, 0], tailB: [0.9, 0, 0], sc1: [-0.6, 0, 0], y: -0.18 };
+  const V1 = { hips: [0, 1.0, 0.35], spine: [0.35, -0.3, 0], chest: [0.1, -0.3, 0], head: [-0.2, -0.6, 0], shL: [-0.35, 0, 0.15], elL: [-0.05, 0, 0], shR: [-0.4, 0, -1.25], elR: [-0.5, 0, 0], thL: [-1.6, 0, 0.35], shnL: [1.9, 0, 0], thR: [-1.45, 0, 0.1], shnR: [1.8, 0, 0], tailB: [0.6, 0, 0.6], tailL: [0.5, 0, 0.6], sc1: [-0.4, -0.5, 0], y: 0.05 };
+  const V2 = { spine: [0.5, 0, 0], chest: [0.15, 0, 0], head: [-0.45, 0, 0], shL: [-0.9, 0, 0.45], elL: [-0.6, 0, 0], shR: [-0.6, 0, -0.55], elR: [-0.7, 0, 0], thL: [-1.0, 0, 0.1], shnL: [1.4, 0, 0], thR: [0.35, 0, -0.1], shnR: [0.9, 0, 0], tailB: [0.8, 0, 0], sc1: [-0.5, 0, 0], y: -0.3 };
+  P.vault = k => clip([[0, V0], [0.3, V0], [0.42, V1], [0.68, V1], [0.86, V2], [1, V2]], k);
+  const C0 = { spine: [0.05, 0, 0], chest: [-0.05, 0, 0], head: [0.45, 0, 0], shL: [-3.0, 0, 0.2], elL: [-0.15, 0, 0], shR: [-3.0, 0, -0.2], elR: [-0.15, 0, 0], thL: [-0.5, 0, 0.1], shnL: [0.9, 0, 0], thR: [0.2, 0, -0.1], shnR: [0.4, 0, 0], tailB: [-0.1, 0, 0], y: 0.05 };
+  const C1 = { spine: [0.3, 0, 0], chest: [0.1, 0, 0], head: [0.15, 0, 0], shL: [-2.2, 0, 0.35], elL: [-1.5, 0, 0], shR: [-2.2, 0, -0.35], elR: [-1.5, 0, 0], thL: [-1.4, 0, 0.1], shnL: [1.8, 0, 0], thR: [-0.2, 0, -0.1], shnR: [0.9, 0, 0], tailB: [0.3, 0, 0], y: -0.1 };
+  const C2 = { spine: [0.75, 0, 0], chest: [0.3, 0, 0], head: [-0.5, 0, 0], shL: [-0.4, 0, 0.45], elL: [-0.9, 0, 0], shR: [-0.4, 0, -0.45], elR: [-0.9, 0, 0], thL: [-1.7, 0, 0.15], shnL: [2.1, 0, 0], thR: [-0.9, 0, -0.1], shnR: [1.9, 0, 0], tailB: [1.0, 0, 0], y: -0.5 };
+  P.climbUp = k => clip([[0, C0], [0.22, C0], [0.5, C1], [0.72, C2], [0.9, C2], [1, V2]], k);
+  P.slide = t => ({ hips: [-0.85, 0, 0.1], spine: [0.7, 0, 0], chest: [0.2, 0, 0], head: [0.15, Math.sin(t * 20) * 0.03, 0], shL: [0.4, 0, 0.9], elL: [-0.4, 0, 0], shR: [-1.4, 0, -0.3], elR: [-0.6, 0, 0],
+    thL: [-0.65, 0, 0.12], shnL: [0.15, 0, 0], ftL: [-0.3, 0, 0], thR: [0.15, 0, -0.15], shnR: [1.7, 0, 0], tailB: [-0.9, 0, 0], tailL: [-0.6, 0, 0.4], tailR: [-0.6, 0, -0.4], sc1: [0.8, 0.2, 0], y: -0.74 });
+  P.sprint = (ph, s) => { const o = P.run(ph, 1.15), lean = 0.18 * SC.clamp(s - 1, 0, 0.4) / 0.4; o.spine = [(o.spine ? o.spine[0] : 0) + lean, o.spine ? o.spine[1] : 0, o.spine ? o.spine[2] : 0]; o.head = [(o.head ? o.head[0] : 0) - lean * 0.8, o.head ? o.head[1] : 0, 0]; return o; };
   P.ATTACK = [{ dur: 0.4, hit: 0.12, chain: 0.2 }, { dur: 0.44, hit: 0.14, chain: 0.22 }, { dur: 0.62, hit: 0.2, chain: 0.42 }, { dur: 0.82, hit: 0.3, chain: 9 },
-    { dur: 0.42, hit: 0.13, chain: 0.21 }, { dur: 0.5, hit: 0.14, chain: 0.3 }, { dur: 0.55, hit: 0.14, chain: 0.32 }];
+    { dur: 0.42, hit: 0.13, chain: 0.21 }, { dur: 0.5, hit: 0.14, chain: 0.3 }, { dur: 0.55, hit: 0.14, chain: 0.32 }, { dur: 0.5, hit: 0.2, chain: 0.34 }];
   P.roll = k => { const tuck = { hips: [k * Math.PI * 2, 0, 0], spine: [0.95, 0, 0], chest: [0.5, 0, 0], head: [0.5, 0, 0], shL: [-1.1, 0, 0.2], elL: [-2.0, 0, 0], shR: [-1.1, 0, -0.2], elR: [-2.0, 0, 0], thL: [-2.0, 0, 0.1], shnL: [2.2, 0, 0], thR: [-1.9, 0, -0.1], shnR: [2.2, 0, 0], tailB: [1.3, 0, 0], tailL: [1, 0, 0.5], tailR: [1, 0, -0.5], sc1: [-0.2, 0, 0], y: -0.52 }; return tuck; };
   P.dash = () => ({ spine: [0.75, 0, 0], chest: [0.2, 0, 0], head: [-0.75, 0, 0], shL: [1.1, 0, 0.35], elL: [-0.3, 0, 0], shR: [1.1, 0, -0.35], elR: [-0.3, 0, 0], thL: [-1.15, 0, 0], shnL: [1.2, 0, 0], thR: [0.75, 0, 0], shnR: [0.5, 0, 0], tailB: [1.4, 0, 0], tailL: [1.2, 0, 0.4], tailR: [1.2, 0, -0.4], sc1: [0.1, 0, 0], y: -0.3 });
   P.hurt = s => ({ spine: [-0.4, 0.3 * s, 0], chest: [-0.2, 0.3 * s, 0], head: [-0.45, 0, 0.2 * s], shL: [-0.5, 0, 1.0], elL: [-0.8, 0, 0], shR: [-0.5, 0, -1.0], elR: [-0.8, 0, 0], thL: [-0.35, 0, 0.1], shnL: [0.7, 0, 0], thR: [0.1, 0, -0.1], shnR: [0.5, 0, 0], sc1: [-0.6, 0, 0], y: -0.14 });
@@ -2496,6 +2556,8 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     for (let f = 0; f < floors; f++) {
       const y = y0 + f * 3.3;
       D('metal', x + side * 0.7, y, (z0 + z1) / 2, 1.3, 0.1, z1 - z0, 0x23232e, { outline: 0.04 });
+      // the landings are solid to the camera (and to anyone who drops onto one): it goes over or under, never through
+      solid(Math.min(x, x + side * 1.36), z0, Math.max(x, x + side * 1.36), z1, y - 0.06, y + 0.62);
       D('flat', x + side * 1.32, y + 0.55, (z0 + z1) / 2, 0.06, 0.06, z1 - z0, 0x23232e, { outline: 0.025 });
       for (let z = z0; z <= z1 + 0.01; z += (z1 - z0) / 4) D('flat', x + side * 1.32, y + 0.3, z, 0.06, 0.55, 0.06, 0x23232e, { outline: 0.02 });
       if (f < floors - 1) D('flat', x + side * 0.7, y + 1.65, z0 + 0.6 + (f % 2) * (z1 - z0 - 1.2), 0.5, 3.4, 0.07, 0x23232e, { rx: 0.25 * (f % 2 ? -1 : 1), outline: 0.03 });
@@ -2506,7 +2568,12 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     cyl('metal', x, 0.5, z, 0.42, 0.38, 1, 0x7a4a3a, { seg: 9, outline: 0.05 });
     const fl = [];
     for (let i = 0; i < 3; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: G.tex.burst, color: i ? 0xff7a1f : 0xffe14a, transparent: true, depthWrite: false, fog: false })); s.position.set(x, 1.25 + i * 0.12, z); G.scene.add(s); fl.push(s); }
-    W.dyn.push(t => fl.forEach((s, i) => { const k = 0.8 + 0.25 * Math.sin(t * (9 + i * 3) + i); s.scale.set(k * (1 - i * 0.2), k * 1.25 * (1 - i * 0.2), 1); s.material.rotation = Math.sin(t * 7 + i) * 0.3; }));
+    let ember = 0;
+    W.dyn.push((t, dt) => { fl.forEach((s, i) => { const k = 0.8 + 0.25 * Math.sin(t * (9 + i * 3) + i); s.scale.set(k * (1 - i * 0.2), k * 1.25 * (1 - i * 0.2), 1); s.material.rotation = Math.sin(t * 7 + i) * 0.3; });
+      // sparks going up off the fire, only where somebody can see them
+      ember -= dt || 0; if (ember <= 0 && G.camera.position.distanceToSquared(fl[0].position) < 600) { ember = SC.rand(0.06, 0.16);
+        G.fx.spawn({ tex: G.tex.glow, pos: new THREE.Vector3(x + SC.rand(-0.25, 0.25), 1.35, z + SC.rand(-0.25, 0.25)), size: SC.rand(0.06, 0.12), grow: 0.02, life: SC.rand(0.9, 1.6), color: SC.pick([0xffb050, 0xff7a20, 0xffe08a]), add: true, hold: 0.5,
+          vel: new THREE.Vector3(SC.rand(-0.35, 0.35), SC.rand(1.1, 2.0), SC.rand(-0.35, 0.35)) }); } });
   }
 
   /* a ladder on a wall: (x, z) on the wall face, (nx, nz) the outward normal, climbing from y0 to top */
@@ -2562,7 +2629,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     cyl('flat', 5.6, 0.55, 16.7, 0.18, 0.22, 0.8, 0xc22a2a, { outline: 0.04 }); cyl('flat', 5.6, 1, 16.7, 0.24, 0.18, 0.14, 0xc22a2a, { outline: 0.03 });
     solid(5.35, 16.45, 5.85, 16.95, 0, 1, { cam: false });
     B('metal', -10.6, 16.3, -9.5, 17.5, 0.15, 2.6, 0x3c5078, { outline: 0.06 }); D('flat', -10.05, 1.6, 16.28, 0.8, 1.4, 0.04, 0x9fd7ff, { outline: 0 });
-    B('flat', -29, 6.3, -25, 6.5, 0.15, 2.6, 0x23232e, { outline: 0.05 }); D('flat', -27, 2.66, 7, 4.3, 0.12, 1.6, 0x23232e, { outline: 0.04 });
+    B('flat', -29, 6.3, -25, 6.5, 0.15, 2.6, 0x23232e, { outline: 0.05 }); D('flat', -27, 2.66, 7, 4.3, 0.12, 1.6, 0x23232e, { outline: 0.04 }); solid(-29.15, 6.2, -24.85, 7.8, 2.58, 2.76);
     D('wood', -27, 0.6, 6.9, 3, 0.1, 0.5, 0xb98a55, { outline: 0.03 });
     barrelFire(35.5, 9.2); barrelFire(-36, 15);
     crate(33.2, 16.6, 1, 0.15, 'hp'); crate(-37.5, 8.6, 1, 0.15); crate(-36.4, 8.4, 1, 0.15, 'meter');
@@ -2588,7 +2655,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     crateStatic(13, 3.6, 1.3); crateStatic(14.2, 3.9, 1); crateStatic(13.2, 3.7, 0.9, 1.3, 0xd9a05f);
     crate(23, 3.8, 1, 0, 'hp'); crate(30.6, -13, 1, 0, 'meter'); crate(14, -17.6, 1, 0, 'hp'); crate(15.1, -17.9, 1);
     // forklift
-    B('flat', 12.4, -1.2, 14.2, 0.2, 0.2, 1.3, 0xffb52e, { outline: 0.06 }); D('flat', 13.1, 1.75, -0.5, 1.2, 0.9, 1.2, 0x23232e, { outline: 0.04 });
+    B('flat', 12.4, -1.2, 14.2, 0.2, 0.2, 1.3, 0xffb52e, { outline: 0.06 }); D('flat', 13.1, 1.75, -0.5, 1.2, 0.9, 1.2, 0x23232e, { outline: 0.04 }); solid(12.5, -1.1, 13.7, 0.1, 1.3, 2.2);
     D('flat', 14.4, 1.2, -0.5, 0.12, 2.4, 1.1, 0x23232e, { outline: 0.03 }); D('flat', 14.95, 0.25, -0.5, 1, 0.07, 0.9, 0x8d94ac, { outline: 0.02 });
     lamp(8, -19.4, 1, 0); lamp(31.4, 3.6, -1, 0);
 
@@ -2619,7 +2686,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     // mezzanine office and stairs
     B('wood', -31.4, -19.4, -22, 5.4, 3.7, 4, 0x8a6a48, { outline: 0.05 });
     [[-22.3, -12], [-22.3, -3], [-22.3, 2]].forEach(p => B('flat', p[0] - 0.2, p[1] - 0.2, p[0] + 0.2, p[1] + 0.2, 0, 3.7, 0x23232e, { outline: 0.04 }));
-    B('flat', -22.12, -17, -22, 2.3, 4, 5, 0x23232e, { outline: 0.03, s: { cam: false } }); D('flat', -22.06, 5.05, -7.35, 0.16, 0.1, 19.4, RUST, { outline: 0.03 });
+    B('flat', -22.12, -17, -22, 2.3, 4, 5, 0x23232e, { outline: 0.03 }); D('flat', -22.06, 5.05, -7.35, 0.16, 0.1, 19.4, RUST, { outline: 0.03 });
     ramp('wood', -22, 2.4, -14, 5.0, 0, 4, 0, 'x', 0x8a6a48, { steps: true });
     ramp('wood', -22, -19.4, -12.5, -17, 3.6, 4, 8.4, 'x', 0x8a6a48, { steps: true });
     B('wood', -30.5, -9.6, -27.6, -7.9, 4, 4.85, 0x6e4a2c, { outline: 0.05 });                // desk
@@ -2778,7 +2845,8 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
       D('glow', cx, 1.6, 17.95, w - 0.6, 1.6, 0.04, glowCol, { outline: 0 });
       for (let x = x0 + 0.3; x <= x1 - 0.29; x += (w - 0.6) / 3) D('flat', x, 1.6, 17.92, 0.1, 1.6, 0.06, 0x15151f, { outline: 0 });
       D('flat', cx, 0.75, 17.9, w - 0.4, 0.14, 0.14, 0x15151f, { outline: 0.02 }); D('flat', cx, 2.45, 17.9, w - 0.4, 0.14, 0.14, 0x15151f, { outline: 0.02 });
-      if (awn) for (let i = 0; i < Math.round(w / 0.8); i++) D('flat', x0 + 0.4 + i * 0.8, 3.0, 17.35, 0.8, 0.08, 1.3, i % 2 ? 0xece6d6 : awn, { rx: -0.35, outline: 0.02 });
+      if (awn) { for (let i = 0; i < Math.round(w / 0.8); i++) D('flat', x0 + 0.4 + i * 0.8, 3.0, 17.35, 0.8, 0.08, 1.3, i % 2 ? 0xece6d6 : awn, { rx: -0.35, outline: 0.02 });
+        solid(x0, 16.7, x1, 18.0, 2.72, 3.25); }   // overhead: people walk under it, the camera does not look down through it
     };
     shop(8, 16, 0xffd76a, 0xc22a2a); shop(20, 30, 0xb9e0ff, 0x3f6b55); shop(34, 42, 0xd8ffd0, 0x2f6b8a);
     for (let x = 20.5; x < 29.6; x += 0.4) D('flat', x, 1.6, 17.86, 0.04, 1.6, 0.04, 0x23232e, { outline: 0 });
@@ -2786,12 +2854,12 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     // the Lethe's front door on Ferry Street
     D('flat', -6.75, 1.25, 17.92, 0.14, 2.5, 0.16, 0x15151f, { outline: 0.02 }); D('flat', -5.25, 1.25, 17.92, 0.14, 2.5, 0.16, 0x15151f, { outline: 0.02 }); D('flat', -6, 2.55, 17.92, 1.64, 0.14, 0.16, 0x15151f, { outline: 0.02 });
     D('wood', -6.62, 1.2, 18.5, 0.08, 2.4, 0.95, 0x3a2414, { ry: 0.25, outline: 0.03 });                                // the door, standing open
-    D('flat', -6, 2.95, 17.4, 2.2, 0.08, 1.1, 0x2a1a10, { rx: -0.3, outline: 0.03 });
+    D('flat', -6, 2.95, 17.4, 2.2, 0.08, 1.1, 0x2a1a10, { rx: -0.3, outline: 0.03 }); solid(-7.1, 16.85, -4.9, 17.95, 2.7, 3.2);
     sign('THE LETHE', -9.2, 3.95, 17.9, Math.PI, 3.6, 0.9, '#19d3c5', '#0b0d12');
     // Ruth's shop, boarded up
     D('flat', -30, 1.6, 17.95, 6, 1.6, 0.04, 0x1a2040, { outline: 0 });
     for (let i = 0; i < 5; i++) D('wood', -30 + (i - 2) * 1.15, 1.6 + (i % 2 ? 0.2 : -0.15), 17.88, 1.3, 0.22, 0.06, 0xb98a55, { rz: (i % 2 ? 0.5 : -0.45), outline: 0.02 });
-    D('flat', -30, 2.95, 17.35, 6.4, 0.08, 1.2, 0x6f8fb0, { rx: -0.35, outline: 0.03 });
+    D('flat', -30, 2.95, 17.35, 6.4, 0.08, 1.2, 0x6f8fb0, { rx: -0.35, outline: 0.03 }); solid(-33.2, 16.75, -26.8, 17.95, 2.7, 3.2);
 
     // ----- v0.6: Ferry Landing -----
     const PLANK = 0xa5734a, PILE = 0x4a3020;
@@ -3338,7 +3406,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
       // the coffee stall under the el, open all night
       B('wood', -18.7, 8.7, -15.3, 9.15, 0, 1.05, 0x3a2a1c); D('wood', -17, 1.09, 8.9, 3.6, 0.08, 0.7, 0x24180f, { outline: 0 });
       B('wood', -18.8, 8.7, -18.6, 10.9, 0, 2.6, 0x3a2a1c); B('wood', -15.4, 8.7, -15.2, 10.9, 0, 2.6, 0x3a2a1c); B('flat', -18.8, 10.8, -15.2, 11, 0, 2.6, 0x24180f, { outline: 0 });
-      D('roof', -17, 2.75, 9.8, 4.2, 0.12, 2.8, 0x5a2a24, { rx: -0.12 });
+      D('roof', -17, 2.75, 9.8, 4.2, 0.12, 2.8, 0x5a2a24, { rx: -0.12 }); solid(-19.1, 8.3, -14.9, 11.3, 2.55, 2.95);
       cyl('metal', -16.2, 1.45, 9.4, 0.2, 0.2, 0.7, 0x7c828c, { seg: 10 }); [-17.6, -17.2].forEach(x => cyl('flat', x, 1.2, 8.95, 0.06, 0.05, 0.13, 0xd8d2c0, { seg: 8, outline: 0 }));
       sign('COFFEE · ALL NIGHT', -17, 2.25, 8.66, PI, 2.4, 0.42, '#ffd59a', '#15100c'); G.addLamp(-17, 2.2, 9.6, 0xffd9a0, 1.3, 8);
       barrelFire(-35.5, 10.5); G.addLamp(-35.5, 1.2, 10.5, 0xff8a2a, 1.2, 7, 0.5);
@@ -3353,6 +3421,11 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
       cyl('flat', -4.6, 0.45, -14.6, 0.18, 0.22, 0.9, 0x8a1f24, {}); solid(-4.85, -14.85, -4.35, -14.35, 0, 0.9, { cam: false });
       [[-40.8, -16.3, -4.6], [-40.8, 4.6, 16.3], [40.8, -16.3, -4.6], [40.8, 4.6, 16.3]].forEach(f => { B('wood', f[0] - 0.2, f[1], f[0] + 0.2, f[2], 0, 2.4, 0x3a2e22, { outline: 0 }); });
       sign('DETOUR', -40.55, 1.8, -10, PI / 2, 2, 0.5, '#15161a', '#d8c060'); sign('CANAL AUTHORITY · NO ENTRY', 40.55, 1.8, 10, -PI / 2, 4, 0.5, '#d8d2c0', '#15161a');
+      // a low mist on the water, drifting east; thicker on Sunday when the rain has stopped
+      const mist = []; for (let i = 0; i < 16; i++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: G.tex.puff || G.tex.glow, color: 0xb8c4d4, transparent: true, opacity: 0, depthWrite: false, fog: true }));
+        sp.position.set(-40 + i * 5.3, -0.6 + (i % 3) * 0.25, (i % 2 ? 1.6 : -1.6)); sp.scale.set(7, 2.2, 1); sp.renderOrder = 5; G.scene.add(sp); mist.push(sp); }
+      W.dyn.push(t => { const thick = G.tod.id === 'sunday' ? 0.2 : G.tod.id === 'night' ? 0.09 : 0.05;
+        mist.forEach((sp, i) => { sp.position.x = -42 + ((i * 5.3 + t * 0.35) % 84); sp.material.opacity = thick * (0.7 + 0.3 * Math.sin(t * 0.3 + i)) * Math.min(1, (42 - Math.abs(sp.position.x)) / 6); sp.material.rotation = Math.sin(t * 0.1 + i) * 0.2; }); });
       puddles([[-30, -9, 3.4, 2], [-12, -7.5, 2.6, 1.6], [6, -10.5, 3, 1.8], [19, -7.2, 2.4, 1.6], [-26, 9.6, 3, 2], [-4, 7.4, 2.6, 1.7], [16, 10.4, 3.2, 1.9], [33, 7.6, 2.2, 1.5]]);
     }
   };
@@ -3379,11 +3452,13 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
       const vault = (z, d, col, t) => { const n = 8; for (let k = 0; k < n; k++) { const a0 = -PI / 2 + PI * k / n, a1 = -PI / 2 + PI * (k + 1) / n, p0 = [Math.sin(a0) * 7.2, 4.0 + Math.cos(a0) * 2.4], p1 = [Math.sin(a1) * 7.2, 4.0 + Math.cos(a1) * 2.4];
         D('brick', (p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2, z, Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) + 0.1, t, d, col, { rz: Math.atan2(p1[1] - p0[1], p1[0] - p0[0]), outline: 0 }); } };
       vault(-28.9, 59, 0x46322a, 0.3);
+      // the vault as the camera knows it: steps of solid following the curve, so the lens stays under the brick
+      [[5.0, 4.2], [3.2, 5.3], [1.4, 6.0], [0, 6.3]].forEach(v => { solid(v[0], -58.4, 8.2, 0.6, v[1], 7, {}); solid(-8.2, -58.4, -v[0], 0.6, v[1], 7, {}); });
       for (let z = -57; z < 0; z += 6) vault(z, 0.5, 0x3a2822, 0.5);
       [-12, -24, -36, -48].forEach(z => { B('metal', -0.28, z - 0.28, 0.28, z + 0.28, 0, 6.5, 0x23262c); D('metal', 0, 0.2, z, 0.7, 0.4, 0.7, 0x1b1e22, { outline: 0 }); });
       for (let z = -2; z > -57; z -= 2.2) D('glow', (z % 4.4 === 0 ? 0.6 : -0.6), 4.5 + Math.sin(z) * 0.1, z, 0.12, 0.14, 0.12, 0xffd08a, { outline: 0 });
       D('flat', 0, 4.65, -29, 0.02, 0.02, 56, 0x15151f, { outline: 0 });
-      [-6, -20, -34, -48].forEach(z => G.addLamp(0, 4.2, z, 0xffcf90, 0.55, 11));
+      [-6, -20, -34, -48].forEach(z => G.addLamp(0, 4.2, z, 0xffcf90, 0.85, 12.5));
 
       // a stall against a wall. side -1: west wall, the counter faces east. side 1: east wall, faces west.
       const stall = (side, z0, z1, name, col, light) => {
@@ -3392,6 +3467,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
         D('wood', xf + side * 0.25, 1.04, zc, 0.7, 0.08, w + 0.1, 0x24180f, { outline: 0 });
         [z0, z1].forEach(z => D('wood', xf, 1.45, z, 0.1, 2.9, 0.1, 0x24180f, { outline: 0 }));
         for (let i = 0; i < Math.round(w / 0.8); i++) D('flat', cx, 2.95, z0 + 0.4 + i * 0.8, 3.2, 0.06, 0.8, i % 2 ? 0xcfc8b4 : col, { rz: side * 0.16, outline: 0 });
+        solid(Math.min(xw, xf) - 0.2, z0, Math.max(xw, xf) + 0.2, z1, 2.7, 3.3);   // the awning, to the camera
         sign(name, xf + side * 0.02, 2.35, zc, side < 0 ? PI / 2 : -PI / 2, Math.min(w - 0.2, 3.4), 0.42, '#ffd59a', '#15100c');
         G.addLamp(xf - side * 0.8, 2.3, zc, light || 0xffd08a, 0.9, 6);
         K.D('glow', xf + side * 0.4, 2.55, zc, 0.14, 0.16, 0.14, light || 0xffd08a, { outline: 0 });
@@ -3411,7 +3487,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
       B('wood', 4.4, -36.4, 7.2, -36.2, 0, 2.8, 0x2a2018, { outline: 0 }); B('wood', 4.4, -30.2, 7.2, -30.0, 0, 2.8, 0x2a2018, { outline: 0 });
       B('wood', 4.3, -36.2, 4.5, -30.2, 0, 1.0, 0x2a2018, { outline: 0 }); B('wood', 4.3, -36.2, 4.5, -30.2, 2.2, 2.8, 0x2a2018, { outline: 0 });
       solid(4.3, -36.2, 4.5, -30.2, 1.0, 2.2, { cam: false }); for (let z = -36; z < -30.2; z += 0.22) D('metal', 4.4, 1.6, z, 0.04, 1.2, 0.04, 0x8a7a50, { outline: 0 });
-      D('roof', 5.8, 2.85, -33.2, 3, 0.12, 6.6, 0x24180f, {}); sign('IDA KRUPA · PAWN · LOANS', 4.25, 3.3, -33.2, -PI / 2, 4, 0.5, '#ffd59a', '#15100c');
+      D('roof', 5.8, 2.85, -33.2, 3, 0.12, 6.6, 0x24180f, {}); solid(4.2, -36.5, 7.3, -29.9, 2.8, 3.0); sign('IDA KRUPA · PAWN · LOANS', 4.25, 3.3, -33.2, -PI / 2, 4, 0.5, '#ffd59a', '#15100c');
       [-0.3, 0, 0.3].forEach((o, i) => { const g = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 8), G.toon({ color: 0xb8902a })); g.position.set(4.1, 3.9 - (i === 1 ? 0.25 : 0), -33.2 + o); G.scene.add(g); });
       G.addLamp(5.6, 2.2, -33.2, 0xffd08a, 1.0, 6);
       for (let i = 0; i < 8; i++) D('flat', 6.8, 0.6 + (i % 4) * 0.45, -35.6 + (i >> 2) * 4.8, 0.3, 0.3, 0.6, [0x8a7a50, 0x5a5a60, 0x6a3a24][i % 3], { outline: 0 });
@@ -3524,7 +3600,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
       B('brick', -9.4, -5.4, -0.8, -5, 0, 1.0, WALL, { outline: 0 }); B('brick', 0.8, -5.4, 9.4, -5, 0, 1.0, WALL, { outline: 0 }); B('brick', -9.4, -5.4, 9.4, -5, 2.6, 3.9, WALL, { outline: 0 });
       B('brick', -9.4, -5.4, -8.2, -5, 1.0, 2.6, WALL, { outline: 0 }); B('brick', 8.2, -5.4, 9.4, -5, 1.0, 2.6, WALL, { outline: 0 });
       B('brick', -1.2, -5.4, -0.8, -5, 1.0, 2.6, WALL, { outline: 0 }); B('brick', 0.8, -5.4, 1.2, -5, 1.0, 2.6, WALL, { outline: 0 });
-      solid(-8.2, -5.4, -1.2, -5, 1.0, 2.6, { cam: false }); solid(1.2, -5.4, 8.2, -5, 1.0, 2.6, { cam: false });
+      solid(-8.2, -5.4, -1.2, -5, 1.0, 2.6); solid(1.2, -5.4, 8.2, -5, 1.0, 2.6);   // glass: the camera stays in the room
       B('brick', -9.4, 5, 9.4, 5.4, 0, 3.9, WALL, { outline: 0 }); B('brick', -9.4, -5, -9, 5, 0, 3.9, WALL, { outline: 0 }); B('brick', 9, -5, 9.4, 5, 0, 3.9, WALL, { outline: 0 });
       B('flat', -9.4, -5.4, 9.4, 5.4, 3.9, 4.1, 0x1e1c1a, { outline: 0 });
       [-4.9, 4.9].forEach(x => D('flat', x, 0.5, -4.98, 8.2, 1.0, 0.04, 0x3a2a24, { outline: 0 }));
@@ -4070,7 +4146,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
       let want = SC.lerp(T.camDist, T.camDistCombat, cam.combatK) + Math.min(2.6, sep * 0.22);
       if (G.portrait) want *= 1.18;
       // --- walls: if there is no room behind, climb, do not crowd the character ---
-      const TOP = 1.5, STEP = 0.2, enough = Math.min(want, 3.2);
+      const TOP = 1.1, STEP = 0.15, enough = Math.min(want, 3.2);
       let lift = 0, best = -1;
       for (let i = 0; i < 8; i++) {
         const pt = Math.min(TOP, cam.pitch + i * STEP), cl = reach(pt, cam.yaw, want);
@@ -4224,7 +4300,9 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
   pl.hand = function (out) { return pl.model.bones.haL.getWorldPosition(out); };
   pl.place = function (x, y, z, yaw) { pl.pos.set(x, y, z); pl.dryX = undefined; pl.vel.set(0, 0, 0); pl.vy = 0; pl.onGround = true; pl.visY = y; if (yaw !== undefined) pl.yaw = yaw; pl.model.group.position.copy(pl.pos); pl.model.group.rotation.y = pl.yaw; };
   pl.setState = function (s) { pl.state = s; pl.st = 0; };
-  pl.landed = function (vy) { FX.puff(pl.pos, 3, 0.7); SC.audio.sfx('land'); SC.cam.shake(0.12); SC.input.rumble(0.35, 0.2, 90); pl.model.anim.land(Math.min(6.5, -(vy || -10) * 0.36)); };
+  pl.landed = function (vy) { FX.puff(pl.pos, 3, 0.7); SC.audio.sfx('land'); SC.cam.shake(0.12); SC.input.rumble(0.35, 0.2, 90); pl.model.anim.land(Math.min(6.5, -(vy || -10) * 0.36));
+    // a long drop taken at a run: roll out of it and keep going
+    if ((vy || 0) < -9.5 && pl.state !== 'drop' && (pl.state === 'run' || pl.state === 'idle') && Math.hypot(pl.vel.x, pl.vel.z) > 2.2 && pl.control) { pl.setState('landroll'); pl.rdx = Math.sin(pl.yaw); pl.rdz = Math.cos(pl.yaw); FX.puff(pl.pos, 5, 1); } };
   SC.on('bark', who => { if (!who && !combat.active && pl.state === 'idle' && pl.control && pl.onGround) pl.fid = { fn: (t, k) => P.shrug(k), dur: 1.5, k: 0 }; });
 
   function alive(e) { return e && !e.gone && e.state !== 'dead' && e.state !== 'spawn'; }
@@ -4247,12 +4325,35 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
      5 a flying knee off a run, 6 a rising elbow out of a dodge. NEXT is what an extra tap chains into. */
   const DMG = [8, 10, 19, 24, 12, 15, 14], NEXT = { 0: 1, 1: 4, 4: 2, 2: 3, 5: 1, 6: 4 }, SND = ['jab', 'cross', 'kick', 'slam', 'body', 'kick', 'cross'];
   const HEAVY = { 2: 1, 5: 1, 6: 1 };
+  /* standing above them (a crate, a car, a platform): attack drops him onto them from above, with the slam */
+  function dropTarget(dx, dz) {
+    let best = null, bs = 9;
+    for (const e of E) { if (!e.hittable()) continue; const dy = pl.pos.y - e.pos.y; if (dy < 0.9 || dy > 3.4) continue;
+      const ex = e.pos.x - pl.pos.x, ez = e.pos.z - pl.pos.z, d = Math.hypot(ex, ez); if (d > 4.8) continue; const dot = d > 0.01 ? (ex * dx + ez * dz) / d : 1; if (dot < -0.3 && d > 1.2) continue;
+      const sc = d - dot * 1.5; if (sc < bs) { bs = sc; best = e; } }
+    return best;
+  }
+  function startDrop(e) {
+    const dx = e.pos.x - pl.pos.x, dz = e.pos.z - pl.pos.z, d = Math.hypot(dx, dz) || 1, H = pl.pos.y - e.pos.y, vy0 = 3.4, g = T.gravity;
+    const tf = (vy0 + Math.sqrt(vy0 * vy0 + 2 * g * H)) / g, reach = Math.max(0, d - e.r - 0.7);
+    pl.setState('drop'); face(e.pos.x, e.pos.z); pl.onGround = false; pl.vy = vy0; pl.vel.set(dx / d * reach / tf, 0, dz / d * reach / tf); pl.inv = Math.max(pl.inv, 0.5);
+    SC.audio.sfx('leap'); SC.audio.sfx('effort', 1); pl.stats.drops = (pl.stats.drops || 0) + 1;
+  }
+  /* somebody on the ground in front and nobody standing closer: the stomp instead of a punch */
+  function downed(dx, dz) {
+    let best = null, bd = 2.1;
+    for (const e of E) { if (!e.hittable() || Math.abs(e.pos.y - pl.pos.y) > 1.2) continue; const ex = e.pos.x - pl.pos.x, ez = e.pos.z - pl.pos.z, d = Math.hypot(ex, ez);
+      if (e.state !== 'down') { if (d < 2.2) return null; continue; } if (e.st < 1.2 && d < bd) { bd = d; best = e; } }
+    return best;
+  }
   function startAttack(i, mx, mz, mag) {
+    pl.spin = i === 2 && E.filter(e => e.hittable() && SC.dist2(e.pos.x, e.pos.z, pl.pos.x, pl.pos.z) < 3.0 && Math.abs(e.pos.y - pl.pos.y) < 1.5).length >= 2;
     pl.setState('attack'); pl.combo = i; pl.hitDone = false; pl.queued = false; pl.sinceDodge = 9; pl.runT = 0;
     SC.audio.sfx('effort', HEAVY[i] || i === 3 ? 1 : 0);
     const dx = mag > 0.3 ? mx : Math.sin(pl.yaw), dz = mag > 0.3 ? mz : Math.cos(pl.yaw);
-    const t = pickTarget(4.4, 0.15, dx, dz);
-    const far = i === 3 ? 4 : i === 5 ? 5.2 : 3.2;
+    const t = i === 7 ? pl.stompE : pickTarget(4.4, 0.15, dx, dz);
+    if (i === 7 && t) t.st = Math.min(t.st, 0.8);   // pinned: he does not get up while the heel is coming down
+    const far = i === 3 ? 4 : i === 5 ? 5.2 : i === 7 ? 1.6 : 3.2;
     if (t) { face(t.pos.x, t.pos.z); const d = SC.dist2(pl.pos.x, pl.pos.z, t.pos.x, t.pos.z) - (t.r + (i === 3 ? 0.6 : 1.0)); pl.lunge = SC.clamp(d, 0, far) / P.ATTACK[i].hit; }
     else { if (mag > 0.3) pl.yaw = Math.atan2(mx, mz); pl.lunge = i === 5 ? 9 : far; }
     SC.audio.sfx('whoosh', i);
@@ -4268,9 +4369,19 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     for (const b of W.barrels) if (b.alive && SC.dist2(b.x, b.z, _b.x, _b.z) < R && Math.abs(b.y - pl.pos.y) < 1.5) W.lightBarrel(b);
     SC.time.hitstop = hits ? 0.12 : 0.04; SC.cam.shake(0.6); SC.audio.sfx('slam'); if (hits) pl.gain(10);
   }
+  function stomp() {
+    const f = fwd(pl.yaw, _a); _b.copy(pl.pos).addScaledVector(f, 0.85); let hits = 0;
+    for (const e of E) { if (!e.hittable() || e.state !== 'down' || Math.abs(e.pos.y - pl.pos.y) > 1.2) continue; if (SC.dist2(e.pos.x, e.pos.z, _b.x, _b.z) > 1.35 + e.r) continue;
+      e.hit(Math.round(17 * dmgMul()), 0, 0, { heavy: true, snd: 'slam' }); if (e.state === 'down') e.vy = 2.2; hits++; }
+    FX.ring(_b, 0xffffff, 0.3, 1.8, 0.3); FX.puff(_b, 4, 0.9);
+    if (hits) { _c.copy(_b); _c.y += 1.3; FX.word('STOMP!', _c, '#ffffff', 1.5); SC.time.hitstop = 0.1; SC.cam.shake(0.45); pl.gain(8); pl.stats.stomps = (pl.stats.stomps || 0) + 1; }
+    SC.audio.sfx(hits ? 'slam' : 'land');
+  }
   function attackHit(i) {
     if (i === 3) { pastDue(); return; }
-    const f = fwd(pl.yaw, _a), heavy = !!HEAVY[i], reach = i === 2 ? 2.5 : heavy ? 2.3 : 2.05, minDot = i === 2 ? -0.25 : i === 6 ? -0.4 : 0.15, path = pl.path ? SC.PATHS[pl.path] : null;
+    if (i === 7) { stomp(); return; }
+    const f = fwd(pl.yaw, _a), heavy = !!HEAVY[i], reach = i === 2 ? (pl.spin ? 2.75 : 2.5) : heavy ? 2.3 : 2.05, minDot = i === 2 ? (pl.spin ? -1.1 : -0.25) : i === 6 ? -0.4 : 0.15, path = pl.path ? SC.PATHS[pl.path] : null;
+    if (pl.spin) { FX.ring(pl.pos, path ? path.color : 0xffffff, 0.5, 3.0, 0.35); _c.copy(pl.pos); _c.y += 2.3; FX.word('SPIN KICK!', _c, path ? path.cssHot : '#ffffff', 1.5); pl.stats.spins = (pl.stats.spins || 0) + 1; }
     let hits = 0;
     _b.copy(pl.pos).addScaledVector(f, 1.15); _b.y += heavy ? 1.15 : 1.3;
     if (i === 4) _b.y -= 0.25;
@@ -4363,6 +4474,72 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
       if (k >= 1) { c.phase = 'down'; pl.st = 0; }
     }
     pl.visY = pl.pos.y;
+  }
+
+  /* ---------- athletics: running at things. Low ones he vaults; higher ones, if there is somewhere to stand on top, he climbs.
+     Nothing needs a button: keep running into it. The far side has to be floor, dry and inside the area. ---------- */
+  const clear = (x, y, z) => !W.inSolid(x, y + 0.35, z, 0.34) && !W.inSolid(x, y + 1.0, z, 0.34) && !W.inSolid(x, y + 1.65, z, 0.34);
+  const inside = (x, z) => { const L = W.limits || [-45.5, -45.6, 64.6, 49.5]; return x > L[0] + 0.5 && x < L[2] - 0.5 && z > L[1] + 0.5 && z < L[3] - 0.5; };
+  function obstacle(dx, dz) {
+    const feet = pl.pos.y, d0 = W.ray(pl.pos.x, feet + 0.42, pl.pos.z, dx, 0, dz, 1.1, true);
+    if (d0 > 0.95) return null;
+    const ex = pl.pos.x + dx * (d0 + 0.06), ez = pl.pos.z + dz * (d0 + 0.06), top = W.ground(ex, ez, feet + 2.35), h = top - feet;
+    if (h < 0.45 || h > 2.35) return null;
+    // how deep the top is, along the way he is going
+    let depth = 0; for (let t = 0.1; t <= 2.2; t += 0.1) { if (W.ground(ex + dx * t, ez + dz * t, top + 0.05) < top - 0.06) break; depth = t; }
+    if (h <= 1.3 && depth <= 1.5) {   // a vault: clear over the top, onto floor at about the same height
+      for (const far of [0.65, 0.95, 1.3]) { const lx = ex + dx * (depth + far), lz = ez + dz * (depth + far), g = W.ground(lx, lz, feet + 0.65);
+        if (Math.abs(g - feet) > 0.65 || !W.dry(lx, lz, g) || !inside(lx, lz) || !clear(lx, g, lz)) continue;
+        const mx = ex + dx * depth * 0.5, mz = ez + dz * depth * 0.5;
+        if (W.inSolid(mx, top + 0.45, mz, 0.25) || W.inSolid(mx, top + 1.1, mz, 0.25)) return null;
+        return { kind: 'vault', top, tx: lx, ty: g, tz: lz }; }
+      if (h > 0.95) return null;   // nothing to land on past a low wall: he stops, as he would at a parapet
+    }
+    if (depth >= 0.55 && h > 0.85) {   // climbing up: room to stand on the top
+      const lx = ex + dx * Math.min(0.6, depth - 0.15), lz = ez + dz * Math.min(0.6, depth - 0.15);
+      if (Math.abs(W.ground(lx, lz, top + 0.05) - top) < 0.08 && clear(lx, top, lz) && inside(lx, lz)) return { kind: 'climb', top, tx: lx, ty: top, tz: lz, ex, ez };
+    }
+    return null;
+  }
+  function startVault(o, dx, dz, fast) {
+    pl.setState(o.kind === 'vault' ? 'vault' : 'climbup'); pl.vt = Object.assign(o, { x0: pl.pos.x, y0: pl.pos.y, z0: pl.pos.z, dx, dz, dur: o.kind === 'vault' ? (fast ? 0.42 : 0.5) : 0.72, keep: Math.max(fast ? T.playerSpeed * 1.2 : T.playerSpeed * 0.8, pl.speed) });
+    pl.yaw = Math.atan2(dx, dz); pl.vel.set(0, 0, 0); pl.onGround = false; pl.pushT = 0; SC.audio.sfx(o.kind === 'vault' ? 'dodge' : 'climb'); FX.puff(pl.pos, 2, 0.6);
+    const F = SC.flags || {}; if (!F.tip_vault && SC.ui.toast) { F.tip_vault = 1; SC.ui.toast(o.kind === 'vault' ? '*VAULT.* RUN AT ANYTHING LOW. KEEP PUSHING AT ANYTHING HIGHER AND DEZ CLIMBS IT.' : '*UP.* KEEP PUSHING AT ANYTHING UP TO HEAD HEIGHT AND DEZ CLIMBS IT. ANYTHING LOW, HE VAULTS.', 4.2); }
+    pl.stats.vaults = (pl.stats.vaults || 0) + 1;
+  }
+  function updateVault(dt) {
+    const v = pl.vt, k = Math.min(1, pl.st / v.dur); pl.vel.set(0, 0, 0);
+    if (v.kind === 'vault') {
+      const e = SC.smooth(k), bump = Math.max(0.25, v.top + 0.3 - Math.max(v.y0, v.ty));
+      pl.pos.set(SC.lerp(v.x0, v.tx, e), SC.lerp(v.y0, v.ty, e) + bump * Math.sin(Math.PI * Math.min(1, k * 1.1)), SC.lerp(v.z0, v.tz, e));
+      pl.pose = P.vault(k); pl.poseRate = 26;
+    } else {
+      // reach, pull, knee up, stand: the first half on the face of the wall, the second half on the top
+      const hang = 0.42, ax = v.ex - v.dx * 0.32, az = v.ez - v.dz * 0.32;
+      if (k < hang) { const u = k / hang; pl.pos.set(SC.lerp(v.x0, ax, Math.min(1, u * 2)), SC.lerp(v.y0, v.top - 1.15, SC.smooth(u)), SC.lerp(v.z0, az, Math.min(1, u * 2))); }
+      else { const u = SC.smooth((k - hang) / (1 - hang)); pl.pos.set(SC.lerp(ax, v.tx, u), SC.lerp(v.top - 1.15, v.ty, Math.min(1, u * 1.6)), SC.lerp(az, v.tz, u)); }
+      pl.pose = P.climbUp(k); pl.poseRate = 20;
+    }
+    pl.visY = pl.pos.y;
+    if (k >= 1) { pl.pos.set(v.tx, v.ty, v.tz); pl.onGround = true; pl.vy = 0; pl.setState('run'); pl.vel.set(v.dx * v.keep * (v.kind === 'vault' ? 1 : 0.3), 0, v.dz * v.keep * (v.kind === 'vault' ? 1 : 0.3));
+      pl.model.anim.land(v.kind === 'vault' ? 2.5 : 1.5); SC.audio.sfx('land'); pl.runT = v.kind === 'vault' ? 1 : 0; pl.runHold = v.kind === 'vault' ? pl.runHold : 0;
+      // off the top of a vault into whoever is waiting: the flying knee
+      if (v.kind === 'vault' && SC.input.buffered('attack', 0.35)) { SC.input.clear('attack'); startAttack(5, v.dx, v.dz, 1); } }
+  }
+  /* the slide: from a sprint, feet first along the ground, taking legs out from under anybody in the way */
+  function startSlide(mx, mz, mag) {
+    pl.setState('slide'); pl.sl = { dx: mx / mag, dz: mz / mag, hit: new Set() }; pl.yaw = Math.atan2(mx, mz); pl.inv = Math.max(pl.inv, 0.32); pl.dodgeCd = 0.55;
+    FX.puff(pl.pos, 3, 0.8); SC.audio.sfx('dodge'); SC.emit('speedlines', 0.35);
+  }
+  function updateSlide(dt) {
+    const sl = pl.sl, k = pl.st / 0.56, sp = T.playerSpeed * (1.75 - 1.3 * k);
+    pl.vel.set(sl.dx * sp, 0, sl.dz * sp); pl.pose = P.slide(pl.st); pl.poseRate = 30;
+    if ((pl.st * 30 | 0) % 3 === 0) FX.puff(pl.pos, 1, 0.45);
+    for (const e of E) { if (sl.hit.has(e) || !e.hittable() || Math.abs(e.pos.y - pl.pos.y) > 1.2) continue;
+      const ex = e.pos.x - pl.pos.x, ez = e.pos.z - pl.pos.z, d = Math.hypot(ex, ez); if (d > 1.15 + e.r) continue;
+      sl.hit.add(e); e.hit(Math.round(9 * dmgMul()), sl.dx, sl.dz, { heavy: true, snd: 'kick' }); if (!e.K.armor && e.state === 'down') { e.vy = 5.5; e.st = -0.7; }   // swept: down longer than knocked down
+      _a.copy(e.pos); _a.y += 1.6; if (sl.hit.size === 1) { FX.word('SWEEP!', _a, '#ffffff', 1.4); const F = SC.flags || {}; if (!F.tip_stomp) { F.tip_stomp = 1; SC.after && SC.after(0.7, () => SC.ui.toast('DOWN. *' + SC.input.name('attack') + '* ON ONE THAT IS DOWN TO STOMP.', 3.4)); } } SC.time.hitstop = 0.06; SC.cam.shake(0.3); pl.gain(8); pl.stats.sweeps = (pl.stats.sweeps || 0) + 1; }
+    if (k >= 1) { pl.setState('idle'); pl.sinceDodge = 0; pl.model.anim.land(2); }
   }
 
   /* called by anything that tries to hurt the player; returns true if it landed */
@@ -4591,7 +4768,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     if (pl.counterT > 0 && wantAtk && (free || pl.state === 'dodge') && pl.onGround) { if (startCounter()) inp.clear('attack'); }
 
     if (free || (pl.state === 'attack' && pl.st > 0.1)) {
-      if (wantDodge && pl.dodgeCd <= 0 && pl.onGround) { inp.clear('dodge'); startDodge(mx, mz, mag); }
+      if (wantDodge && pl.dodgeCd <= 0 && pl.onGround) { inp.clear('dodge'); if (pl.sprinting && mag > 0.6 && free) startSlide(mx, mz, mag); else startDodge(mx, mz, mag); }
       else if (wantPow && pl.path && pl.onGround && free) { inp.clear('power'); if (pl.meter >= pl.cost()) usePower(mx, mz, mag); else { SC.emit('nometer'); SC.audio.sfx('deny'); } }
     }
     if (free) {
@@ -4601,18 +4778,31 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
         else if (gb) startGrab(gb);
         else if (!inCombat) { const it = W.nearestInteract(pl.pos); if (it) { pl.vel.set(0, 0, 0); face(it.fx === undefined ? it.x : it.fx, it.fz === undefined ? it.z : it.fz); pl.lookKind = it.label === 'TALK' ? 'talk' : (it.mh || 1.7) > 1.5 ? 'study' : 'inspect'; it.act(it); } }
       } else if (wantAtk && pl.onGround) { inp.clear('attack'); const e = finishable(); if (e && SC.dist2(pl.pos.x, pl.pos.z, e.pos.x, e.pos.z) < 2.2) startFinisher(e);
-        else startAttack(pl.sinceDodge < 0.3 ? 6 : pl.runT > 0.45 && mag > 0.8 && !pl.strafe ? 5 : 0, mx, mz, mag); }
+        else if (dropTarget(mag > 0.3 ? mx / mag : Math.sin(pl.yaw), mag > 0.3 ? mz / mag : Math.cos(pl.yaw))) startDrop(dropTarget(mag > 0.3 ? mx / mag : Math.sin(pl.yaw), mag > 0.3 ? mz / mag : Math.cos(pl.yaw)));
+        else { pl.stompE = downed(mag > 0.3 ? mx / mag : Math.sin(pl.yaw), mag > 0.3 ? mz / mag : Math.cos(pl.yaw));
+          startAttack(pl.stompE ? 7 : pl.sinceDodge < 0.3 ? 6 : pl.runT > 0.45 && mag > 0.8 && !pl.strafe ? 5 : 0, mx, mz, mag); } }
     }
 
     switch (pl.state) {
       case 'idle': case 'run': {
-        const sp = T.playerSpeed * mag, k = 1 - Math.exp(-T.playerAccel / T.playerSpeed * dt);
+        // a long run at full stick becomes a sprint; turning hard, slowing or squaring up ends it
+        pl.runHold = mag > 0.88 && !pl.strafe && pl.onGround && pl.speed > T.playerSpeed * 0.8 ? (pl.runHold || 0) + dt : 0;
+        if (pl.runHold > 1.0 && !pl.sprinting) { pl.sprinting = true; SC.emit('speedlines', 0.2);
+          const F = SC.flags || {}; if (inCombat && !F.tip_slide) { F.tip_slide = 1; SC.ui.toast('SPRINTING. *' + SC.input.name('dodge') + '* TO SLIDE IN AND TAKE THEIR LEGS.', 3.6); } }
+        else if (pl.runHold === 0) pl.sprinting = false;
+        const sp = T.playerSpeed * mag * (pl.sprinting ? 1.32 : 1), k = 1 - Math.exp(-T.playerAccel / T.playerSpeed * dt);
         pl.vel.x += (mx / (mag || 1) * sp - pl.vel.x) * k; pl.vel.z += (mz / (mag || 1) * sp - pl.vel.z) * k;
         // locked on: square up to the target and move around it; otherwise turn to where you are going
         const lk = SC.cam.lock; pl.strafe = alive(lk) && Math.abs(lk.pos.y - pl.pos.y) < 2.5 && SC.dist2(pl.pos.x, pl.pos.z, lk.pos.x, lk.pos.z) < 14;
         if (pl.strafe) pl.yaw = SC.dampAng(pl.yaw, Math.atan2(lk.pos.x - pl.pos.x, lk.pos.z - pl.pos.z), 12, dt);
         else if (mag > 0.08) pl.yaw = SC.dampAng(pl.yaw, Math.atan2(mx, mz), T.turnRate, dt);
         pl.state = mag > 0.08 ? 'run' : 'idle';
+        // running into something: vault it, or climb it, after a moment's push
+        if (mag > 0.6 && pl.onGround && can && !pl.strafe) {
+          const dx = mx / mag, dz = mz / mag, o = obstacle(dx, dz);
+          if (o && (o.kind === 'vault' || (!inCombat && !SC.story.enc && !E.some(e => alive(e) && SC.dist2(e.pos.x, e.pos.z, pl.pos.x, pl.pos.z) < 24)))) { pl.pushT = (pl.pushT || 0) + dt; if (pl.pushT > (o.kind === 'climb' ? 0.22 : pl.speed > 4 ? 0.02 : 0.14)) startVault(o, dx, dz, pl.sprinting); }
+          else pl.pushT = 0;
+        } else pl.pushT = 0;
         break; }
       case 'attack': {
         const A = P.ATTACK[pl.combo], f = fwd(pl.yaw, _a);
@@ -4641,6 +4831,11 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
       case 'counter': updateCounter(dt); break;
       case 'climb': updateClimb(dt); break;
       case 'grab': updateGrab(dt, mx, mz, mag, can && inp.buffered('attack', 0.22)); break;
+      case 'vault': case 'climbup': updateVault(dt); break;
+      case 'slide': updateSlide(dt); break;
+      case 'drop': pl.pose = pl.vy > 0 ? P.leap : P.slamDown; pl.poseRate = 24;
+        if (pl.onGround && pl.st > 0.08) { pastDue(); pl.model.anim.land(4); pl.vel.set(0, 0, 0); pl.setState('attack'); pl.combo = 3; pl.st = P.ATTACK[3].hit + 0.02; pl.hitDone = true; pl.queued = false; pl.lunge = 0; pl.spin = false; } break;
+      case 'landroll': { const k = pl.st / 0.42; pl.vel.set(pl.rdx * T.playerSpeed * (1 - 0.5 * k), 0, pl.rdz * T.playerSpeed * (1 - 0.5 * k)); pl.pose = P.roll(Math.min(1, k)); pl.poseRate = 60; if (k >= 1) { pl.setState('run'); pl.model.anim.cur.hips[0] = 0; } break; }
       case 'hurl': pl.vel.set(0, 0, 0); pl.pose = P.hurl; pl.poseRate = 30; if (pl.st > 0.32) pl.setState('idle'); break;
       case 'interact': pl.vel.set(0, 0, 0); pl.pose = pl.lookKind === 'talk' ? P.talk(pl.t) : pl.lookKind === 'study' ? P.study(pl.t) : P.inspect(pl.t); pl.poseRate = 10; break;
       case 'dead': pl.vel.multiplyScalar(Math.exp(-6 * dt)); pl.pose = P.down(); pl.poseRate = 12; break;
@@ -4660,13 +4855,13 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
         break; }
       case 'scripted': pl.vel.set(0, 0, 0); if (pl.script) pl.pose = pl.script(pl.st); pl.poseRate = pl.scriptRate || 8; break;
     }
-    if (pl.state !== 'climb') physics(pl, dt);
+    if (pl.state !== 'climb' && pl.state !== 'vault' && pl.state !== 'climbup') physics(pl, dt);
     pl.speed = Math.hypot(pl.vel.x, pl.vel.z);
     if (!pl.pose) {
       if (!pl.onGround) { pl.pose = SC.mixPose(P.leap, P.idle(pl.t), 0.45); pl.poseRate = 10; }
       else if (pl.state === 'run' || pl.speed > 0.6) { pl.runPh += pl.speed * dt * 1.72; pl.poseRate = 20; pl.fid = null; pl.idleT = 0;
         if (pl.strafe && pl.state !== 'scripted') { const rel = SC.angDiff(pl.yaw, Math.atan2(pl.vel.x, pl.vel.z)); pl.pose = P.move(pl.runPh, pl.speed / T.playerSpeed, Math.cos(rel), Math.sin(rel), 1); }
-        else pl.pose = P.move(pl.runPh, pl.speed / T.playerSpeed, 1, 0, inCombat ? 0.3 : 0);
+        else pl.pose = pl.sprinting && pl.speed > T.playerSpeed * 1.05 ? P.sprint(pl.runPh, pl.speed / T.playerSpeed) : P.move(pl.runPh, pl.speed / T.playerSpeed, 1, 0, inCombat ? 0.3 : 0);
         if (Math.sin(pl.runPh) * pl._ls < 0) { SC.audio.sfx('step', W.surface(pl.pos.x, pl.pos.y, pl.pos.z)); if (!W.underRoof(pl.pos.x, pl.pos.y + 0.5, pl.pos.z)) G.splashAt(pl.pos.x + Math.sin(pl.yaw) * 0.15, pl.pos.y, pl.pos.z + Math.cos(pl.yaw) * 0.15, 0.7, 0.3); }
         pl._ls = Math.sin(pl.runPh); }
       else {
@@ -4688,6 +4883,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     m.anim.apply(pl.pose, pl.poseRate, Math.max(dt, 0.0001));
     pl.visY = Math.abs(pl.visY - pl.pos.y) > 1.2 || !pl.onGround || pl.state === 'climb' ? pl.pos.y : SC.damp(pl.visY, pl.pos.y, 22, dt);
     m.group.position.set(pl.pos.x, pl.visY, pl.pos.z); m.group.rotation.y = pl.yaw; m.inner.position.y = pl.lift;
+    m.inner.rotation.y = pl.state === 'attack' && pl.combo === 2 && pl.spin ? -Math.PI * 2 * SC.smooth(SC.clamp(pl.st / (P.ATTACK[2].hit + 0.12), 0, 1)) : 0;
     m.face(pl.state === 'hurt' || pl.state === 'down' ? 'hurt' : pl.state === 'dead' || (pl.state === 'revive' && pl.st < 0.9) ? 'dead' : pl.state === 'attack' || pl.state === 'power' || pl.state === 'finish' || pl.state === 'revive' || pl.state === 'counter' ? 'angry'
       : pl.faceOverride || (inCombat ? 'angry' : 'neutral'));
     m.tint(pl.inv > 0 && pl.state !== 'power' && pl.state !== 'finish' && pl.state !== 'dodge' && (pl.t * 14 | 0) % 2 ? 0.35 : 0);
@@ -5313,8 +5509,9 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
     const pn = (title, keys, text) => '<div class="hp"><h4>' + title + '</h4><div class="keys">' + keys + '</div><p>' + text + '</p></div>';
     openMenu('<div class="card howto"><h2>HOW TO PLAY</h2><div class="grid">' +
       pn('MOVE AND LOOK', k('LEFT THUMB', 'W A S D', 'move') + k('DRAG RIGHT SIDE', 'MOUSE / ARROWS', 'look'), 'The camera follows from behind. Leave it alone and it swings back behind you.') +
-      pn('FIGHT', k('ATTACK', 'J / CLICK', 'attack') + (pad ? I.glyph('lock') : ''), 'Keep ' + (pad ? 'pressing' : 'tapping') + ': jab, cross, hook, kick. Attack out of a run for a flying knee, out of a dodge for a rising elbow. A Hollow on the ground can be grabbed and thrown.') +
-      pn('DODGE', k('DODGE', 'SPACE', 'dodge'), 'Roll out of the way. Dodge just as a blow lands and time slows: attack then to counter.') +
+      pn('FIGHT', k('ATTACK', 'J / CLICK', 'attack') + (pad ? I.glyph('lock') : ''), 'Keep ' + (pad ? 'pressing' : 'tapping') + ': jab, cross, hook, kick (a spin kick when they crowd you). Attack out of a run for a flying knee, out of a dodge for a rising elbow, on a Hollow that is down for a stomp. A Hollow on the ground can be grabbed and thrown.') +
+      pn('DODGE', k('DODGE', 'SPACE', 'dodge'), 'Roll out of the way. Dodge just as a blow lands and time slows: attack then to counter. Dodge in a sprint to slide in and take their legs.') +
+      pn('RUNNING', k('LEFT THUMB', 'W A S D', 'move'), 'Run flat out for a second and you sprint. Run at a low wall, a railing or a counter to vault it; keep pushing at anything up to head height and you climb on top. Up there with a Hollow below, attack to drop on it.') +
       pn('YOUR POWER', k('POWER', 'L / Q', 'power'), 'Ember, Shade or Tether. Uses a third of the bar under your health. Fighting fills it.') +
       pn('INTERACT', k('LOOK / TALK', 'E', 'interact'), 'Look at a <b>?</b>, talk, climb a ladder, open things. When a big one is staggered it says FINISH.') +
       pn('THE TOP OF THE PAGE', '<span class="mini red">HEALTH</span><span class="mini org">POWER</span><span class="mini yel">2ND CHANCE</span>', 'Go down once and you get back up. A glowing mark on the ground (a crossing) saves, heals and gives it back.') +
@@ -6643,7 +6840,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
 (function () {
   const G = SC.gfx, W = SC.world, U = SC.ui, P = SC.pose, pl = SC.player, cam = SC.cam, FX = G.fx, PI = Math.PI;
   const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
-  const S = SC.story2 = { goal: null, enc: null, time: 0, cp: { area: 'canal', at: 'cross' }, caseLabel: 'NOTES', boardName: 'NOTEBOOK', music: null };
+  const S = SC.story2 = { people: [], goal: null, enc: null, time: 0, cp: { area: 'canal', at: 'cross' }, caseLabel: 'NOTES', boardName: 'NOTEBOOK', music: null };
   const SAVE = 'second-chance-p2-v1', ONE = 'second-chance-save-v2', timers = [];
   let F = {}, clerk = null, tommy = null;
   const after = (t, fn) => timers.push({ t, fn });
@@ -6859,7 +7056,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
   /* ---------- people ---------- */
   function person(kind, x, y, z, yaw, pose, o) {
     o = o || {}; const m = SC.makeHumanoid(kind); G.scene.add(m.group);
-    const p = { m, kind, x, y, z, yaw, pose: pose || (t => P.idle(t)), look: o.look !== false, face: o.face || 'neutral', t: Math.random() * 10, on: true, blinkT: 1 + Math.random() * 4, rate: o.rate || 6 };
+    const p = S.people[S.people.length] = { m, kind, x, y, z, yaw, pose: pose || (t => P.idle(t)), look: o.look !== false, face: o.face || 'neutral', t: Math.random() * 10, on: true, blinkT: 1 + Math.random() * 4, rate: o.rate || 6 };
     m.group.position.set(x, y, z); m.group.rotation.y = yaw; m.anim.apply(p.pose(p.t), 999, 0.016); m.face(p.face);
     if (o.solid !== false) p.sol = W.solid(x - 0.3, z - 0.3, x + 0.3, z + 0.3, y, y + 1.8, { cam: false });
     W.dyn.push((t, dt) => {
@@ -6907,6 +7104,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
   const fadeEl = () => document.getElementById('fade');
   function fade(on) { const f = fadeEl(); if (f) f.classList.toggle('on', !!on); }
   function enter(area, at) {
+    S.people = [];
     W.loadArea(area, populate);
     const sp = W.area.spawns[at] || W.area.spawns.cross || Object.values(W.area.spawns)[0];
     pl.place(sp[0], sp[1], sp[2], sp[3]); pl.setState('idle'); pl.model.group.visible = true; cam.lock = null; cam.mode = 'follow'; cam.snapBehind(sp[3]);

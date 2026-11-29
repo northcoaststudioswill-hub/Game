@@ -1,5 +1,47 @@
 # Second Chance: changelog
 
+## v0.14.0 (Nov 29 2026): running, new moves, wet streets, and the camera checked everywhere
+
+Both parts.
+
+**Running and climbing** (no new buttons: it all happens by running at things)
+- Run flat out for a second and Dez sprints.
+- Run at anything low (a railing, a crate, a desk, the diner counter, a dumpster) and he vaults it, if there is
+  floor on the other side. Never over the canal railing or into the river.
+- Keep pushing at anything up to head height that has room on top (a crate stack, a car roof, a loading platform)
+  and he pulls himself up. Not during a fight, so nobody gets stranded below.
+- A long drop taken at a run is rolled out of.
+
+**Fighting**
+- **Slide:** dodge while sprinting and he slides in feet first, sweeping Hollows off their feet. Swept ones stay
+  down longer than ones knocked over. Attack straight out of it for the rising elbow.
+- **Stomp:** attack near a Hollow lying on the ground (with nobody standing closer) and he stomps; a Hollow being
+  stomped is pinned until the heel comes down.
+- **Spin kick:** with two or more close round him, the kick that ends the string becomes a spin kick that hits
+  all round.
+- **Vault kick:** attack while vaulting and he comes off the top into the flying knee.
+- **Drop attack:** up on a crate, a car or a platform with a Hollow below, attack and he drops onto it with a
+  ground slam. (The test bot found the need: it climbed a stack before Voss came, and neither could reach the other.)
+- No climbing with enemies about, in a fight or not.
+- A tip the first time each comes up; How to Play has them.
+
+**The picture**
+- Wet streets: every lamp is laid on the wet ground in a long broken streak toward the eye, as a wet road shows
+  a street light. Only out in the open, never indoors or over water; dimmer on Sunday after the rain, faint at dawn.
+- Everybody has a soft shadow under their feet, so they stand on the ground even where no lamp casts a shadow.
+- Sparks go up off every fire drum. A low mist drifts over the canal, thicker on Sunday.
+- The rain no longer splashes on the ground on Sunday, after it has stopped, or at dawn.
+- The market under the arches is lit a little better.
+
+**The camera, checked everywhere** (a new test, `tests/sweep.js`, walks every place you can stand in every area of
+both parts and looks from four sides). What it found, fixed:
+- The camera no longer climbs to look straight down on Dez when there is a wall behind him; it stops at a steep
+  angle and steps sideways instead. (376 views were nearly top-down; none now.)
+- The diner's front windows let the camera out of the room.
+- From above, awnings, fire escapes, the bus shelter, the coffee stall's roof and the market's vault could hide Dez
+  completely; the forklift's cab and the warehouse gallery's edge let the camera through. All now keep it out.
+- Nothing solid hides Dez anywhere, the lens is never inside anything and never nearer than arm's length.
+
 ## v0.13.0 (Nov 28 2026): Part Two brought up to Part One's finish
 
 Part Two had the story but not the finish Part One has. Now it does.

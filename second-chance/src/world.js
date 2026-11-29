@@ -265,6 +265,8 @@
     for (let f = 0; f < floors; f++) {
       const y = y0 + f * 3.3;
       D('metal', x + side * 0.7, y, (z0 + z1) / 2, 1.3, 0.1, z1 - z0, 0x23232e, { outline: 0.04 });
+      // the landings are solid to the camera (and to anyone who drops onto one): it goes over or under, never through
+      solid(Math.min(x, x + side * 1.36), z0, Math.max(x, x + side * 1.36), z1, y - 0.06, y + 0.62);
       D('flat', x + side * 1.32, y + 0.55, (z0 + z1) / 2, 0.06, 0.06, z1 - z0, 0x23232e, { outline: 0.025 });
       for (let z = z0; z <= z1 + 0.01; z += (z1 - z0) / 4) D('flat', x + side * 1.32, y + 0.3, z, 0.06, 0.55, 0.06, 0x23232e, { outline: 0.02 });
       if (f < floors - 1) D('flat', x + side * 0.7, y + 1.65, z0 + 0.6 + (f % 2) * (z1 - z0 - 1.2), 0.5, 3.4, 0.07, 0x23232e, { rx: 0.25 * (f % 2 ? -1 : 1), outline: 0.03 });
@@ -275,7 +277,12 @@
     cyl('metal', x, 0.5, z, 0.42, 0.38, 1, 0x7a4a3a, { seg: 9, outline: 0.05 });
     const fl = [];
     for (let i = 0; i < 3; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: G.tex.burst, color: i ? 0xff7a1f : 0xffe14a, transparent: true, depthWrite: false, fog: false })); s.position.set(x, 1.25 + i * 0.12, z); G.scene.add(s); fl.push(s); }
-    W.dyn.push(t => fl.forEach((s, i) => { const k = 0.8 + 0.25 * Math.sin(t * (9 + i * 3) + i); s.scale.set(k * (1 - i * 0.2), k * 1.25 * (1 - i * 0.2), 1); s.material.rotation = Math.sin(t * 7 + i) * 0.3; }));
+    let ember = 0;
+    W.dyn.push((t, dt) => { fl.forEach((s, i) => { const k = 0.8 + 0.25 * Math.sin(t * (9 + i * 3) + i); s.scale.set(k * (1 - i * 0.2), k * 1.25 * (1 - i * 0.2), 1); s.material.rotation = Math.sin(t * 7 + i) * 0.3; });
+      // sparks going up off the fire, only where somebody can see them
+      ember -= dt || 0; if (ember <= 0 && G.camera.position.distanceToSquared(fl[0].position) < 600) { ember = SC.rand(0.06, 0.16);
+        G.fx.spawn({ tex: G.tex.glow, pos: new THREE.Vector3(x + SC.rand(-0.25, 0.25), 1.35, z + SC.rand(-0.25, 0.25)), size: SC.rand(0.06, 0.12), grow: 0.02, life: SC.rand(0.9, 1.6), color: SC.pick([0xffb050, 0xff7a20, 0xffe08a]), add: true, hold: 0.5,
+          vel: new THREE.Vector3(SC.rand(-0.35, 0.35), SC.rand(1.1, 2.0), SC.rand(-0.35, 0.35)) }); } });
   }
 
   /* a ladder on a wall: (x, z) on the wall face, (nx, nz) the outward normal, climbing from y0 to top */
@@ -331,7 +338,7 @@
     cyl('flat', 5.6, 0.55, 16.7, 0.18, 0.22, 0.8, 0xc22a2a, { outline: 0.04 }); cyl('flat', 5.6, 1, 16.7, 0.24, 0.18, 0.14, 0xc22a2a, { outline: 0.03 });
     solid(5.35, 16.45, 5.85, 16.95, 0, 1, { cam: false });
     B('metal', -10.6, 16.3, -9.5, 17.5, 0.15, 2.6, 0x3c5078, { outline: 0.06 }); D('flat', -10.05, 1.6, 16.28, 0.8, 1.4, 0.04, 0x9fd7ff, { outline: 0 });
-    B('flat', -29, 6.3, -25, 6.5, 0.15, 2.6, 0x23232e, { outline: 0.05 }); D('flat', -27, 2.66, 7, 4.3, 0.12, 1.6, 0x23232e, { outline: 0.04 });
+    B('flat', -29, 6.3, -25, 6.5, 0.15, 2.6, 0x23232e, { outline: 0.05 }); D('flat', -27, 2.66, 7, 4.3, 0.12, 1.6, 0x23232e, { outline: 0.04 }); solid(-29.15, 6.2, -24.85, 7.8, 2.58, 2.76);
     D('wood', -27, 0.6, 6.9, 3, 0.1, 0.5, 0xb98a55, { outline: 0.03 });
     barrelFire(35.5, 9.2); barrelFire(-36, 15);
     crate(33.2, 16.6, 1, 0.15, 'hp'); crate(-37.5, 8.6, 1, 0.15); crate(-36.4, 8.4, 1, 0.15, 'meter');
@@ -357,7 +364,7 @@
     crateStatic(13, 3.6, 1.3); crateStatic(14.2, 3.9, 1); crateStatic(13.2, 3.7, 0.9, 1.3, 0xd9a05f);
     crate(23, 3.8, 1, 0, 'hp'); crate(30.6, -13, 1, 0, 'meter'); crate(14, -17.6, 1, 0, 'hp'); crate(15.1, -17.9, 1);
     // forklift
-    B('flat', 12.4, -1.2, 14.2, 0.2, 0.2, 1.3, 0xffb52e, { outline: 0.06 }); D('flat', 13.1, 1.75, -0.5, 1.2, 0.9, 1.2, 0x23232e, { outline: 0.04 });
+    B('flat', 12.4, -1.2, 14.2, 0.2, 0.2, 1.3, 0xffb52e, { outline: 0.06 }); D('flat', 13.1, 1.75, -0.5, 1.2, 0.9, 1.2, 0x23232e, { outline: 0.04 }); solid(12.5, -1.1, 13.7, 0.1, 1.3, 2.2);
     D('flat', 14.4, 1.2, -0.5, 0.12, 2.4, 1.1, 0x23232e, { outline: 0.03 }); D('flat', 14.95, 0.25, -0.5, 1, 0.07, 0.9, 0x8d94ac, { outline: 0.02 });
     lamp(8, -19.4, 1, 0); lamp(31.4, 3.6, -1, 0);
 
@@ -388,7 +395,7 @@
     // mezzanine office and stairs
     B('wood', -31.4, -19.4, -22, 5.4, 3.7, 4, 0x8a6a48, { outline: 0.05 });
     [[-22.3, -12], [-22.3, -3], [-22.3, 2]].forEach(p => B('flat', p[0] - 0.2, p[1] - 0.2, p[0] + 0.2, p[1] + 0.2, 0, 3.7, 0x23232e, { outline: 0.04 }));
-    B('flat', -22.12, -17, -22, 2.3, 4, 5, 0x23232e, { outline: 0.03, s: { cam: false } }); D('flat', -22.06, 5.05, -7.35, 0.16, 0.1, 19.4, RUST, { outline: 0.03 });
+    B('flat', -22.12, -17, -22, 2.3, 4, 5, 0x23232e, { outline: 0.03 }); D('flat', -22.06, 5.05, -7.35, 0.16, 0.1, 19.4, RUST, { outline: 0.03 });
     ramp('wood', -22, 2.4, -14, 5.0, 0, 4, 0, 'x', 0x8a6a48, { steps: true });
     ramp('wood', -22, -19.4, -12.5, -17, 3.6, 4, 8.4, 'x', 0x8a6a48, { steps: true });
     B('wood', -30.5, -9.6, -27.6, -7.9, 4, 4.85, 0x6e4a2c, { outline: 0.05 });                // desk
@@ -547,7 +554,8 @@
       D('glow', cx, 1.6, 17.95, w - 0.6, 1.6, 0.04, glowCol, { outline: 0 });
       for (let x = x0 + 0.3; x <= x1 - 0.29; x += (w - 0.6) / 3) D('flat', x, 1.6, 17.92, 0.1, 1.6, 0.06, 0x15151f, { outline: 0 });
       D('flat', cx, 0.75, 17.9, w - 0.4, 0.14, 0.14, 0x15151f, { outline: 0.02 }); D('flat', cx, 2.45, 17.9, w - 0.4, 0.14, 0.14, 0x15151f, { outline: 0.02 });
-      if (awn) for (let i = 0; i < Math.round(w / 0.8); i++) D('flat', x0 + 0.4 + i * 0.8, 3.0, 17.35, 0.8, 0.08, 1.3, i % 2 ? 0xece6d6 : awn, { rx: -0.35, outline: 0.02 });
+      if (awn) { for (let i = 0; i < Math.round(w / 0.8); i++) D('flat', x0 + 0.4 + i * 0.8, 3.0, 17.35, 0.8, 0.08, 1.3, i % 2 ? 0xece6d6 : awn, { rx: -0.35, outline: 0.02 });
+        solid(x0, 16.7, x1, 18.0, 2.72, 3.25); }   // overhead: people walk under it, the camera does not look down through it
     };
     shop(8, 16, 0xffd76a, 0xc22a2a); shop(20, 30, 0xb9e0ff, 0x3f6b55); shop(34, 42, 0xd8ffd0, 0x2f6b8a);
     for (let x = 20.5; x < 29.6; x += 0.4) D('flat', x, 1.6, 17.86, 0.04, 1.6, 0.04, 0x23232e, { outline: 0 });
@@ -555,12 +563,12 @@
     // the Lethe's front door on Ferry Street
     D('flat', -6.75, 1.25, 17.92, 0.14, 2.5, 0.16, 0x15151f, { outline: 0.02 }); D('flat', -5.25, 1.25, 17.92, 0.14, 2.5, 0.16, 0x15151f, { outline: 0.02 }); D('flat', -6, 2.55, 17.92, 1.64, 0.14, 0.16, 0x15151f, { outline: 0.02 });
     D('wood', -6.62, 1.2, 18.5, 0.08, 2.4, 0.95, 0x3a2414, { ry: 0.25, outline: 0.03 });                                // the door, standing open
-    D('flat', -6, 2.95, 17.4, 2.2, 0.08, 1.1, 0x2a1a10, { rx: -0.3, outline: 0.03 });
+    D('flat', -6, 2.95, 17.4, 2.2, 0.08, 1.1, 0x2a1a10, { rx: -0.3, outline: 0.03 }); solid(-7.1, 16.85, -4.9, 17.95, 2.7, 3.2);
     sign('THE LETHE', -9.2, 3.95, 17.9, Math.PI, 3.6, 0.9, '#19d3c5', '#0b0d12');
     // Ruth's shop, boarded up
     D('flat', -30, 1.6, 17.95, 6, 1.6, 0.04, 0x1a2040, { outline: 0 });
     for (let i = 0; i < 5; i++) D('wood', -30 + (i - 2) * 1.15, 1.6 + (i % 2 ? 0.2 : -0.15), 17.88, 1.3, 0.22, 0.06, 0xb98a55, { rz: (i % 2 ? 0.5 : -0.45), outline: 0.02 });
-    D('flat', -30, 2.95, 17.35, 6.4, 0.08, 1.2, 0x6f8fb0, { rx: -0.35, outline: 0.03 });
+    D('flat', -30, 2.95, 17.35, 6.4, 0.08, 1.2, 0x6f8fb0, { rx: -0.35, outline: 0.03 }); solid(-33.2, 16.75, -26.8, 17.95, 2.7, 3.2);
 
     // ----- v0.6: Ferry Landing -----
     const PLANK = 0xa5734a, PILE = 0x4a3020;

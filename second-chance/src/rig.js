@@ -252,6 +252,7 @@
      One skeleton for everybody: 38 joints. Trunk in four (hips, spine, spine2, chest), collar bones, wrists with fingers and
      a thumb, feet with toes, coat tails and hair in two links. Limbs and trunk are single skins that bend at the joints. */
   const BLINKS = { hero: 1, nell: 1, josie: 1, mags: 1, otis: 1, ruth: 1 };
+  const BLOB = {};
   SC.makeHumanoid = function (kind, opts) {
     const sp = opts ? Object.assign({}, SPECS[kind], opts) : SPECS[kind], b = sp.b, pal = sp.pal;
     const defs = [
@@ -539,6 +540,12 @@
       model.ghostInk = ink; model.ghost = true; model.tint = function () {};
     };
     model.fade = function (k) { model.mats.forEach(m => { m.opacity = k * 0.6; }); if (model.ghostInk) model.ghostInk.opacity = Math.min(1, k * 0.85); };
+    /* a soft dark patch under the feet: it puts a body on the ground where no lamp casts its shadow */
+    if (!BLOB.mat) { BLOB.geo = new THREE.PlaneGeometry(1, 1); BLOB.geo.rotateX(-Math.PI / 2);
+      BLOB.mat = new THREE.MeshBasicMaterial({ map: G.canvasTex(64, 64, (g) => { const r = g.createRadialGradient(32, 32, 2, 32, 32, 31); r.addColorStop(0, 'rgba(0,0,0,0.75)'); r.addColorStop(0.55, 'rgba(0,0,0,0.42)'); r.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); }),
+        transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }); }
+    const blob = new THREE.Mesh(BLOB.geo, BLOB.mat); blob.position.y = 0.03; blob.scale.set(1.05 * b, 1, 0.85 * b); blob.renderOrder = 2; blob.castShadow = false; blob.receiveShadow = false; group.add(blob); model.blob = blob;
+    const ghost0 = model.setGhost; model.setGhost = function (c, o) { blob.visible = false; ghost0(c, o); };
     model.anim = new Anim(model);
     if (sp.weapon && sp.weapon !== 'lantern') model.anim.gripMin[1] = 1;
     if (sp.weapon === 'lantern') model.anim.gripMin[0] = 1;
@@ -711,7 +718,10 @@
   // the riser: up out of a roll with an elbow leading
   const A6w = { hips: [0, -0.6, 0], spine: [0.85, -0.2, 0], chest: [0.3, -0.3, 0], head: [-0.6, 0.6, 0], shL: [-0.5, 0, 0.4], elL: [-1.9, 0, 0], shR: [0.4, 0, -0.5], elR: [-2.2, 0, 0], thL: [-1.5, 0, 0.15], shnL: [1.9, 0, 0], thR: [-0.5, 0, -0.15], shnR: [1.6, 0, 0], ftR: [0.5, 0, 0], tailB: [1.2, 0, 0], sc1: [-0.3, 0, 0], y: -0.55 };
   const A6s = { hips: [0, 0.7, 0], spine: [-0.3, 0.25, 0], chest: [-0.22, 0.4, 0], head: [0.35, -0.9, 0], clR: [0, 0, -0.45], shR: [-2.75, 0.3, -0.35], elR: [-2.3, 0, 0], shL: [0.45, 0, 0.55], elL: [-1.3, 0, 0], thL: [-0.15, 0, 0.1], shnL: [0.12, 0, 0], ftL: [0.45, 0, 0], toL: [-0.6, 0, 0], thR: [-0.75, 0, -0.1], shnR: [1.2, 0, 0], tailB: [-0.3, 0, 0], sc1: [0.5, -0.4, 0], y: 0.14 };
-  [A4w, A4s, A5w, A5s, A6w, A6s].forEach(p => { p.gripL = 1; p.gripR = 1; });
+  // the stomp: on somebody already down, a knee up and a heel through
+  const A7w = { spine: [0.2, 0, 0], chest: [0.05, 0, 0], head: [0.45, 0, 0], shL: [-0.9, 0, 0.6], elL: [-1.2, 0, 0], shR: [0.4, 0, -0.6], elR: [-1.0, 0, 0], thL: [-0.1, 0, 0.1], shnL: [0.3, 0, 0], thR: [-1.75, 0, -0.1], shnR: [1.9, 0, 0], ftR: [0.4, 0, 0], tailB: [0.4, 0, 0], y: 0.04 };
+  const A7s = { spine: [0.55, 0, 0], chest: [0.2, 0, 0], head: [0.5, 0, 0], shL: [0.5, 0, 0.7], elL: [-0.9, 0, 0], shR: [0.6, 0, -0.7], elR: [-0.9, 0, 0], thL: [-0.55, 0, 0.1], shnL: [1.0, 0, 0], thR: [-0.55, 0, -0.1], shnR: [0.25, 0, 0], ftR: [0.7, 0, 0], tailB: [0.7, 0, 0], sc1: [-0.6, 0, 0], y: -0.3 };
+  [A4w, A4s, A5w, A5s, A6w, A6s, A7w, A7s].forEach(p => { p.gripL = 1; p.gripR = 1; });
   /* 0 jab, 1 cross, 2 the kick that ends the string, 3 the PAST DUE leap, 4 hook, 5 running knee, 6 riser out of a dodge */
   P.attack = (i, t) => {
     const g = P.guard(0);
@@ -721,10 +731,23 @@
     if (i === 4) return clip([[0, g], [0.07, A4w], [0.14, A4s], [0.26, A4s], [0.44, g]], t);
     if (i === 5) return clip([[0, A5w], [0.08, A5w], [0.15, A5s], [0.3, A5s], [0.5, g]], t);
     if (i === 6) return clip([[0, A6w], [0.07, A6w], [0.15, A6s], [0.34, A6s], [0.55, g]], t);
+    if (i === 7) return clip([[0, g], [0.1, A7w], [0.2, A7s], [0.32, A7s], [0.5, g]], t);
     return clip([[0, g], [0.16, P.leap], [0.3, P.slamDown], [0.52, P.slamDown], [0.8, g]], t);
   };
+  /* athletics: over a low wall, up onto a high one, feet-first along the ground */
+  const V0 = { spine: [0.65, 0, 0], chest: [0.2, 0, 0], head: [-0.55, 0, 0], shL: [-1.35, 0, 0.25], elL: [-0.25, 0, 0], shR: [0.7, 0, -0.35], elR: [-0.9, 0, 0], thL: [-1.25, 0, 0.1], shnL: [1.5, 0, 0], thR: [-0.4, 0, -0.1], shnR: [1.1, 0, 0], tailB: [0.9, 0, 0], sc1: [-0.6, 0, 0], y: -0.18 };
+  const V1 = { hips: [0, 1.0, 0.35], spine: [0.35, -0.3, 0], chest: [0.1, -0.3, 0], head: [-0.2, -0.6, 0], shL: [-0.35, 0, 0.15], elL: [-0.05, 0, 0], shR: [-0.4, 0, -1.25], elR: [-0.5, 0, 0], thL: [-1.6, 0, 0.35], shnL: [1.9, 0, 0], thR: [-1.45, 0, 0.1], shnR: [1.8, 0, 0], tailB: [0.6, 0, 0.6], tailL: [0.5, 0, 0.6], sc1: [-0.4, -0.5, 0], y: 0.05 };
+  const V2 = { spine: [0.5, 0, 0], chest: [0.15, 0, 0], head: [-0.45, 0, 0], shL: [-0.9, 0, 0.45], elL: [-0.6, 0, 0], shR: [-0.6, 0, -0.55], elR: [-0.7, 0, 0], thL: [-1.0, 0, 0.1], shnL: [1.4, 0, 0], thR: [0.35, 0, -0.1], shnR: [0.9, 0, 0], tailB: [0.8, 0, 0], sc1: [-0.5, 0, 0], y: -0.3 };
+  P.vault = k => clip([[0, V0], [0.3, V0], [0.42, V1], [0.68, V1], [0.86, V2], [1, V2]], k);
+  const C0 = { spine: [0.05, 0, 0], chest: [-0.05, 0, 0], head: [0.45, 0, 0], shL: [-3.0, 0, 0.2], elL: [-0.15, 0, 0], shR: [-3.0, 0, -0.2], elR: [-0.15, 0, 0], thL: [-0.5, 0, 0.1], shnL: [0.9, 0, 0], thR: [0.2, 0, -0.1], shnR: [0.4, 0, 0], tailB: [-0.1, 0, 0], y: 0.05 };
+  const C1 = { spine: [0.3, 0, 0], chest: [0.1, 0, 0], head: [0.15, 0, 0], shL: [-2.2, 0, 0.35], elL: [-1.5, 0, 0], shR: [-2.2, 0, -0.35], elR: [-1.5, 0, 0], thL: [-1.4, 0, 0.1], shnL: [1.8, 0, 0], thR: [-0.2, 0, -0.1], shnR: [0.9, 0, 0], tailB: [0.3, 0, 0], y: -0.1 };
+  const C2 = { spine: [0.75, 0, 0], chest: [0.3, 0, 0], head: [-0.5, 0, 0], shL: [-0.4, 0, 0.45], elL: [-0.9, 0, 0], shR: [-0.4, 0, -0.45], elR: [-0.9, 0, 0], thL: [-1.7, 0, 0.15], shnL: [2.1, 0, 0], thR: [-0.9, 0, -0.1], shnR: [1.9, 0, 0], tailB: [1.0, 0, 0], y: -0.5 };
+  P.climbUp = k => clip([[0, C0], [0.22, C0], [0.5, C1], [0.72, C2], [0.9, C2], [1, V2]], k);
+  P.slide = t => ({ hips: [-0.85, 0, 0.1], spine: [0.7, 0, 0], chest: [0.2, 0, 0], head: [0.15, Math.sin(t * 20) * 0.03, 0], shL: [0.4, 0, 0.9], elL: [-0.4, 0, 0], shR: [-1.4, 0, -0.3], elR: [-0.6, 0, 0],
+    thL: [-0.65, 0, 0.12], shnL: [0.15, 0, 0], ftL: [-0.3, 0, 0], thR: [0.15, 0, -0.15], shnR: [1.7, 0, 0], tailB: [-0.9, 0, 0], tailL: [-0.6, 0, 0.4], tailR: [-0.6, 0, -0.4], sc1: [0.8, 0.2, 0], y: -0.74 });
+  P.sprint = (ph, s) => { const o = P.run(ph, 1.15), lean = 0.18 * SC.clamp(s - 1, 0, 0.4) / 0.4; o.spine = [(o.spine ? o.spine[0] : 0) + lean, o.spine ? o.spine[1] : 0, o.spine ? o.spine[2] : 0]; o.head = [(o.head ? o.head[0] : 0) - lean * 0.8, o.head ? o.head[1] : 0, 0]; return o; };
   P.ATTACK = [{ dur: 0.4, hit: 0.12, chain: 0.2 }, { dur: 0.44, hit: 0.14, chain: 0.22 }, { dur: 0.62, hit: 0.2, chain: 0.42 }, { dur: 0.82, hit: 0.3, chain: 9 },
-    { dur: 0.42, hit: 0.13, chain: 0.21 }, { dur: 0.5, hit: 0.14, chain: 0.3 }, { dur: 0.55, hit: 0.14, chain: 0.32 }];
+    { dur: 0.42, hit: 0.13, chain: 0.21 }, { dur: 0.5, hit: 0.14, chain: 0.3 }, { dur: 0.55, hit: 0.14, chain: 0.32 }, { dur: 0.5, hit: 0.2, chain: 0.34 }];
   P.roll = k => { const tuck = { hips: [k * Math.PI * 2, 0, 0], spine: [0.95, 0, 0], chest: [0.5, 0, 0], head: [0.5, 0, 0], shL: [-1.1, 0, 0.2], elL: [-2.0, 0, 0], shR: [-1.1, 0, -0.2], elR: [-2.0, 0, 0], thL: [-2.0, 0, 0.1], shnL: [2.2, 0, 0], thR: [-1.9, 0, -0.1], shnR: [2.2, 0, 0], tailB: [1.3, 0, 0], tailL: [1, 0, 0.5], tailR: [1, 0, -0.5], sc1: [-0.2, 0, 0], y: -0.52 }; return tuck; };
   P.dash = () => ({ spine: [0.75, 0, 0], chest: [0.2, 0, 0], head: [-0.75, 0, 0], shL: [1.1, 0, 0.35], elL: [-0.3, 0, 0], shR: [1.1, 0, -0.35], elR: [-0.3, 0, 0], thL: [-1.15, 0, 0], shnL: [1.2, 0, 0], thR: [0.75, 0, 0], shnR: [0.5, 0, 0], tailB: [1.4, 0, 0], tailL: [1.2, 0, 0.4], tailR: [1.2, 0, -0.4], sc1: [0.1, 0, 0], y: -0.3 });
   P.hurt = s => ({ spine: [-0.4, 0.3 * s, 0], chest: [-0.2, 0.3 * s, 0], head: [-0.45, 0, 0.2 * s], shL: [-0.5, 0, 1.0], elL: [-0.8, 0, 0], shR: [-0.5, 0, -1.0], elR: [-0.8, 0, 0], thL: [-0.35, 0, 0.1], shnL: [0.7, 0, 0], thR: [0.1, 0, -0.1], shnR: [0.5, 0, 0], sc1: [-0.6, 0, 0], y: -0.14 });

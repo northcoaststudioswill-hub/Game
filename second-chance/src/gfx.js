@@ -50,7 +50,7 @@
     buildMaterials();
     buildSky();
     buildRain();
-    buildSplash();
+    buildSplash(); buildRefl();
     buildPost();
     G.resize();
   };
@@ -545,7 +545,7 @@
   G.splashAt = function (x, y, z, size, life) { const s = splash, d = s.d[s.i]; s.i = (s.i + 1) % s.N; d.x = x; d.y = y + 0.04; d.z = z; d.t = 0; d.life = life || 0.38; d.s = size || 0.4; };
   function updateSplash(dt, focus) {
     const s = splash, W = SC.world;
-    if (W && dt > 0) { s.acc += dt * 34; let n = 0;
+    if (W && dt > 0 && rain && rain.m.visible && G.tod.id === 'night') { s.acc += dt * 34; let n = 0;
       while (s.acc >= 1 && n++ < 4) { s.acc -= 1; const x = focus.x + SC.rand(-13, 13), z = focus.z + SC.rand(-13, 13), y = W.ground(x, z, focus.y + 0.6);
         if (Math.abs(y - focus.y) < 3 && !W.underRoof(x, y + 0.5, z)) G.splashAt(x, y, z, SC.rand(0.22, 0.5)); } }
     for (let i = 0; i < s.N; i++) {
@@ -554,6 +554,43 @@
       s.m.setMatrixAt(i, _sm.compose(_sv.set(d.x, d.y, d.z), _sq, _ss.set(sc, 1, sc))); s.m.setColorAt(i, _sc.setScalar((1 - k) * 0.55));
     }
     s.m.instanceMatrix.needsUpdate = true; s.m.instanceColor.needsUpdate = true;
+  }
+  /* ---------- wet streets: every lamp laid on the ground in a long broken streak toward the eye, the way a wet road
+     shows a street light. Only on wet ground in the open, never indoors, never over water. ---------- */
+  let refl;
+  const _rc = new THREE.Color(), _cand = [];
+  function buildRefl() {
+    const tex = canvasTex(64, 256, (g, w, h) => {
+      const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.5, 'rgba(255,255,255,0.3)'); gr.addColorStop(0.88, 'rgba(255,255,255,0.95)'); gr.addColorStop(1, 'rgba(255,255,255,0.35)');
+      g.fillStyle = gr; g.fillRect(0, 0, w, h);
+      const hg = g.createLinearGradient(0, 0, w, 0); hg.addColorStop(0, 'rgba(0,0,0,0)'); hg.addColorStop(0.5, 'rgba(0,0,0,1)'); hg.addColorStop(1, 'rgba(0,0,0,0)');
+      g.globalCompositeOperation = 'destination-in'; g.fillStyle = hg; g.fillRect(0, 0, w, h);
+      g.globalCompositeOperation = 'destination-out'; const rnd = SC.seeded(77); for (let i = 0; i < 30; i++) { g.fillStyle = 'rgba(0,0,0,' + (0.25 + rnd() * 0.55) + ')'; g.fillRect(0, rnd() * h * 0.92, w, 1 + rnd() * 3); }
+    });
+    const N = 22, geo = new THREE.PlaneGeometry(1, 1); geo.rotateX(-Math.PI / 2);
+    const m = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), N);
+    m.frustumCulled = false; m.renderOrder = 3; for (let i = 0; i < N; i++) { m.setMatrixAt(i, _sm.makeScale(0, 0, 0)); m.setColorAt(i, _rc.setScalar(0)); }
+    G.scene.add(m); refl = { m, N, t: 0 };
+  }
+  function updateRefl(rdt) {
+    if (!refl) return; const W = SC.world, cam = G.camera.position; refl.t += rdt;
+    const wet = G.tod.id === 'night' ? 1 : G.tod.id === 'sunday' ? 0.8 : 0.35;
+    _cand.length = 0;
+    if (W && W.ground && G.post.on) for (const l of G.lamps) { if (!l.on) continue; const dx = l.p.x - cam.x, dz = l.p.z - cam.z, d = Math.hypot(dx, dz); if (d > 34) continue; _cand.push([l, d]); }
+    _cand.sort((a, b) => b[0].k / (b[1] + 4) - a[0].k / (a[1] + 4));
+    let n = 0;
+    for (let i = 0; i < _cand.length && n < refl.N; i++) {
+      const l = _cand[i][0], dist = _cand[i][1], gy = W.ground(l.p.x, l.p.z, l.p.y - 0.25), h = l.p.y - gy;
+      if (h < 0.7 || h > 12 || !W.dry(l.p.x, l.p.z, gy) || W.surface(l.p.x, gy, l.p.z) !== 'wet' || W.underRoof(l.p.x, gy + 0.6, l.p.z)) continue;
+      let dx = cam.x - l.p.x, dz = cam.z - l.p.z; const dc = Math.hypot(dx, dz); if (dc < 1.6) continue; dx /= dc; dz /= dc;
+      const L = SC.clamp(1.4 + h * 1.7, 2.4, Math.min(15, dc * 0.85)), w = 0.45 + 0.3 * Math.min(2, l.k), k = G.lampScale * l.k * wet * 0.95 * SC.clamp((34 - dist) / 10, 0, 1) * (0.9 + 0.1 * Math.sin(refl.t * 3 + l.p.x));
+      _sq.setFromAxisAngle(_ss.set(0, 1, 0), Math.atan2(dx, dz));
+      refl.m.setMatrixAt(n, _sm.compose(_sv.set(l.p.x + dx * L * 0.5, gy + 0.035, l.p.z + dz * L * 0.5), _sq, _ss.set(w, 1, L)));
+      refl.m.setColorAt(n, _rc.copy(l.c).multiplyScalar(k)); n++;
+    }
+    _sq.identity();
+    for (let i = n; i < refl.N; i++) refl.m.setMatrixAt(i, _sm.makeScale(0, 0, 0));
+    refl.m.instanceMatrix.needsUpdate = true; refl.m.instanceColor.needsUpdate = true;
   }
   G.boltT = 0; G.boltNext = 30;
   /* the time of day. Night is the game; dawn is a grey morning after rain, with the city lights going out. */
@@ -679,7 +716,7 @@
   const _sp = new THREE.Vector3();
   G.update = function (dt, rdt, focus) {
     FX.update(dt, rdt);
-    updateRain(rdt); updateSplash(dt, focus); updateBolt(rdt); updateSky(rdt);
+    updateRain(rdt); updateSplash(dt, focus); updateRefl(rdt); updateBolt(rdt); updateSky(rdt);
     if (G.flashT > 0) { G.flashT -= rdt; G.flash.intensity = Math.max(0, G.flashI * G.flashT / G.flashT0); } else G.flash.intensity = 0;
     // shadow box follows the action, snapped so the edges do not crawl
     const snap = 60 / 2048 * 4; _sp.set(Math.round(focus.x / snap) * snap, 0, Math.round(focus.z / snap) * snap);

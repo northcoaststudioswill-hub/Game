@@ -287,8 +287,9 @@
     const pn = (title, keys, text) => '<div class="hp"><h4>' + title + '</h4><div class="keys">' + keys + '</div><p>' + text + '</p></div>';
     openMenu('<div class="card howto"><h2>HOW TO PLAY</h2><div class="grid">' +
       pn('MOVE AND LOOK', k('LEFT THUMB', 'W A S D', 'move') + k('DRAG RIGHT SIDE', 'MOUSE / ARROWS', 'look'), 'The camera follows from behind. Leave it alone and it swings back behind you.') +
-      pn('FIGHT', k('ATTACK', 'J / CLICK', 'attack') + (pad ? I.glyph('lock') : ''), 'Keep ' + (pad ? 'pressing' : 'tapping') + ': jab, cross, hook, kick. Attack out of a run for a flying knee, out of a dodge for a rising elbow. A Hollow on the ground can be grabbed and thrown.') +
-      pn('DODGE', k('DODGE', 'SPACE', 'dodge'), 'Roll out of the way. Dodge just as a blow lands and time slows: attack then to counter.') +
+      pn('FIGHT', k('ATTACK', 'J / CLICK', 'attack') + (pad ? I.glyph('lock') : ''), 'Keep ' + (pad ? 'pressing' : 'tapping') + ': jab, cross, hook, kick (a spin kick when they crowd you). Attack out of a run for a flying knee, out of a dodge for a rising elbow, on a Hollow that is down for a stomp. A Hollow on the ground can be grabbed and thrown.') +
+      pn('DODGE', k('DODGE', 'SPACE', 'dodge'), 'Roll out of the way. Dodge just as a blow lands and time slows: attack then to counter. Dodge in a sprint to slide in and take their legs.') +
+      pn('RUNNING', k('LEFT THUMB', 'W A S D', 'move'), 'Run flat out for a second and you sprint. Run at a low wall, a railing or a counter to vault it; keep pushing at anything up to head height and you climb on top. Up there with a Hollow below, attack to drop on it.') +
       pn('YOUR POWER', k('POWER', 'L / Q', 'power'), 'Ember, Shade or Tether. Uses a third of the bar under your health. Fighting fills it.') +
       pn('INTERACT', k('LOOK / TALK', 'E', 'interact'), 'Look at a <b>?</b>, talk, climb a ladder, open things. When a big one is staggered it says FINISH.') +
       pn('THE TOP OF THE PAGE', '<span class="mini red">HEALTH</span><span class="mini org">POWER</span><span class="mini yel">2ND CHANCE</span>', 'Go down once and you get back up. A glowing mark on the ground (a crossing) saves, heals and gives it back.') +

@@ -10,7 +10,7 @@
 (function () {
   const G = SC.gfx, W = SC.world, U = SC.ui, P = SC.pose, pl = SC.player, cam = SC.cam, FX = G.fx, PI = Math.PI;
   const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
-  const S = SC.story2 = { goal: null, enc: null, time: 0, cp: { area: 'canal', at: 'cross' }, caseLabel: 'NOTES', boardName: 'NOTEBOOK', music: null };
+  const S = SC.story2 = { people: [], goal: null, enc: null, time: 0, cp: { area: 'canal', at: 'cross' }, caseLabel: 'NOTES', boardName: 'NOTEBOOK', music: null };
   const SAVE = 'second-chance-p2-v1', ONE = 'second-chance-save-v2', timers = [];
   let F = {}, clerk = null, tommy = null;
   const after = (t, fn) => timers.push({ t, fn });
@@ -226,7 +226,7 @@
   /* ---------- people ---------- */
   function person(kind, x, y, z, yaw, pose, o) {
     o = o || {}; const m = SC.makeHumanoid(kind); G.scene.add(m.group);
-    const p = { m, kind, x, y, z, yaw, pose: pose || (t => P.idle(t)), look: o.look !== false, face: o.face || 'neutral', t: Math.random() * 10, on: true, blinkT: 1 + Math.random() * 4, rate: o.rate || 6 };
+    const p = S.people[S.people.length] = { m, kind, x, y, z, yaw, pose: pose || (t => P.idle(t)), look: o.look !== false, face: o.face || 'neutral', t: Math.random() * 10, on: true, blinkT: 1 + Math.random() * 4, rate: o.rate || 6 };
     m.group.position.set(x, y, z); m.group.rotation.y = yaw; m.anim.apply(p.pose(p.t), 999, 0.016); m.face(p.face);
     if (o.solid !== false) p.sol = W.solid(x - 0.3, z - 0.3, x + 0.3, z + 0.3, y, y + 1.8, { cam: false });
     W.dyn.push((t, dt) => {
@@ -274,6 +274,7 @@
   const fadeEl = () => document.getElementById('fade');
   function fade(on) { const f = fadeEl(); if (f) f.classList.toggle('on', !!on); }
   function enter(area, at) {
+    S.people = [];
     W.loadArea(area, populate);
     const sp = W.area.spawns[at] || W.area.spawns.cross || Object.values(W.area.spawns)[0];
     pl.place(sp[0], sp[1], sp[2], sp[3]); pl.setState('idle'); pl.model.group.visible = true; cam.lock = null; cam.mode = 'follow'; cam.snapBehind(sp[3]);

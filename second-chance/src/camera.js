@@ -109,7 +109,7 @@
       let want = SC.lerp(T.camDist, T.camDistCombat, cam.combatK) + Math.min(2.6, sep * 0.22);
       if (G.portrait) want *= 1.18;
       // --- walls: if there is no room behind, climb, do not crowd the character ---
-      const TOP = 1.5, STEP = 0.2, enough = Math.min(want, 3.2);
+      const TOP = 1.1, STEP = 0.15, enough = Math.min(want, 3.2);
       let lift = 0, best = -1;
       for (let i = 0; i < 8; i++) {
         const pt = Math.min(TOP, cam.pitch + i * STEP), cl = reach(pt, cam.yaw, want);
