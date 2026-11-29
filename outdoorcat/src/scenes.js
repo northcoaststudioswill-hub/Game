@@ -134,7 +134,7 @@ function sceneRaid(dt){const M=RUN.M,S=skyNow(),dk=darkness();setLight(S[0],S[1]
   shadow(d.x,d.y,2.6);prop(PROP.loot,d.x,4+bob+hop,d.y,time*2.4+d.x,d.q?1.5:1,{c,add:.08});sprite(d.x,4+bob+hop,d.y,d.q?22:10+I.r*4,c,d.q?.5:.28+I.r*.1,true);
   if(d.q){const t=(time*.8)%1;sprite(d.x,5+t*24,d.y,2.6,c,1-t,true)}}
  for(const e of RUN.foes)drawFoe(e);
- drawTraffic();drawNeighbors();drawLost();drawWeather();drawLoot();drawDoors();drawTeam();drawSouth();drawStorm();drawHeist();drawWaterworks();drawSite();drawTut();drawLouieOut();drawMoving();drawBoard();drawVet();
+ drawTraffic();drawNeighbors();drawLost();drawWeather();drawLoot();drawDoors();drawTeam();drawSouth();drawStorm();drawHeist();drawWaterworks();drawSite();drawTut();drawLouieOut();drawMoving();drawBoard();drawVet();drawSmell();
  drawCats();
  for(const p of RUN.projs){shadow(p.x,p.y,2,.3);prop(MESH.sph,p.x,7,p.y,0,p.big?3.4:2.2,{c:hex(p.c)});sprite(p.x,7,p.y,p.big?12:8,hex('#ff6a5a'),.35,true)}
  for(const q of RUN.parts)sprite(q.x,Math.max(1,q.z),q.y,2.4,hex(q.c),clamp(q.life*3,0,1),true);

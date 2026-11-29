@@ -69,7 +69,7 @@ function recessUpdate(dt,P){if(!P.schoolR)return;const wi=RECESS.findIndex(w=>RU
  if(wi>=0&&!R0&&near&&!RUN.recessW[wi]){RUN.recessW[wi]=1;bell();R0=RUN.recess={kids:[],w:wi};const r=P.schoolR;
   for(let k=0;k<9;k++){const p=nbWalkable(RUN.M,lerp(r[0],r[2],R(.15,.85)),lerp(r[1],r[3],R(.15,.85)));const kid=pedSpawnAt('kid',p[0],p[1],{recess:R0,cool:R(0,3)});R0.kids.push(kid)}
   const c=nbWalkable(RUN.M,(r[0]+r[2])/2,(r[1]+r[3])/2);RUN.ball={x:c[0],y:c[1],vx:0,vy:0,z:0,vz:0};if(near&&Math.hypot(P.school[0]-C.x,P.school[1]-C.y)<1500)say('THE SCHOOL BELL: RECESS!',2.5,'#ffd94d')}
- if(R0&&(wi<0||R0.w!==wi)&&!R0.end){R0.end=true;bell();for(const k of R0.kids)k.leaveT=R(3,7)}
+ if(R0&&(wi<0||R0.w!==wi)&&!R0.end){R0.end=true;bell();for(const k of R0.kids){k.leaveT=R(3,7);k.state=null;k.cool=99}}
  if(R0&&R0.end&&R0.kids.every(k=>k.gone)){RUN.recess=null;RUN.ball=null}}
 /* a kid at recess: plays in the yard, chases the ball; the bell sends them in */
 function recessKid(p,dt){const R0=p.recess,P=nbPlaces(RUN.M),r=P.schoolR;if(!R0)return false;

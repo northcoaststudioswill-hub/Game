@@ -30,7 +30,7 @@ const {chromium}=require('playwright');const path=require('path'),fs=require('fs
  ok(m.ok&&m.boxes===6&&m.movers===2&&m.d<160,'MOVING DAY: a truck at the curb, six boxes on the lawn, two movers');
  const m2=await ev(()=>{const T=RUN.mov,C=__oc.C,c=T.boxes[0];RUN.heat=0;for(const p of T.movers){p.cool=99}put(c.x,c.y-8);RUN.search={c,t:0};for(let f=0;f<200&&RUN.search;f++){KB.KeyZ=true;for(const p of T.movers){p.x=C.x+14;p.y=C.y}__oc.step(1/60,1)}KB.KeyZ=false;
   return{looted:!!RUN.looted[c.id],heat:RUN.heat||0}});
- ok(m2.looted&&m2.heat>0,'raid a box with a mover watching: stealing (heat '+m2.heat.toFixed(1)+')');
+ ok(m2.looted&&m2.heat>0,'raid a box with a mover watching: stealing (heat '+m2.heat.toFixed(1)+(m2.looted?'':', not looted')+')');
  const m3=await ev(()=>{const T=RUN.mov,C=__oc.C,b=T.truck.back;put(b[0],b[1]);const x0=C.x,y0=C.y;RUN.t=RAID.dusk;__oc.step(1/60,2);return{moved:Math.round(Math.hypot(C.x-x0,C.y-y0)),ride:!!SV.stats.truckRide,curb:RUN.cont.some(c=>c.kind==='curb'),movers:T.movers.every(p=>p.gone)}});
  ok(m3.moved>1000&&m3.ride,'in the back of the truck at dusk: the door slams and you go for a ride ('+m3.moved+' units)');
  ok(m3.curb&&m3.movers,'the movers are gone; what they left is out on the curb');

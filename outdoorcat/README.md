@@ -253,6 +253,15 @@ team score shows at the end of each trip and in the lobby. Animal control strike
   cat alone) while two dogs across the waiting room bark (too close and one lunges), then sit still on the exam spot
   for a clean bill of health, full health and a treat (GOOD PATIENT). Or wander off and a tech carries you to the exam
   table anyway, or slip out the back before your turn (ESCAPE ARTIST). Out the back, the trip goes on from there.
+- **Smell vision.** Hold SNIFF (C, a pad's X, the SNIFF button on a phone; a quick tap is still a snare if you have
+  learned it) and the world goes dim and violet while scents glow: GREEN prey and the trails they just left, RED
+  danger (dogs, coyotes, the officer with the net, the van), GOLD something buried rising from the ground (sniff near
+  it and the mound comes up), PINK lost things, ORANGE Louie's whole trail when he is out. Half speed while you sniff.
+- **Cat's-eye dreams.** Nap in the sunny window at home and you dream, three dreams in turn: THE YARN CANYON (dodge
+  giant rolling yarn, it bounces you and never hurts, and gather fish crackers: carry one more thing next trip), THE
+  TUNA MOON (low gravity, POUNCE is a huge floaty leap, some stars only come down to a cat in the air: a little
+  faster next trip) and THE RED DOT (a living room the size of a park; catch the dot five times: one more pounce next
+  trip). Do well enough and you wake with the perk (SWEET DREAMS); either way you wake up in the window, warm.
 - **The collar cam and the scrapbook.** Lil Bottie lends you a collar cam the next time you talk to him. SELECT (Q,
   a pad's Back button, the CAM button on a phone) looks through it: the view swings out to where you are facing and
   the viewfinder names what is in the frame and whether it is NEW; A snaps (twelve shots a trip); B or SELECT puts it
@@ -421,6 +430,9 @@ src/settings.js  text size, colorblind markers, camera distance, remappable keys
 src/escape.js    Louie got out, and moving day
 src/lostfound.js the lost and found board on the plaza
 src/vetvisit.js  checkup day at the vet
+src/smell.js     smell vision
+src/dreams.js    cat's-eye dreams
+src/uipolish.js  screen fades, menu hints, the gate screen's trip list
 src/ui.js        HUD and menus
 src/main.js      boot, loop, test hooks (window.__oc under automation)
 ```
@@ -493,6 +505,8 @@ node test/settings.js text size, colorblind markers, camera distance, remapping 
 node test/escape.js   Louie loose (barks, prints, following, leading him home, squirrels, the van), moving day (the truck,
                       a watched raid, the ride, the curb), and the save backup out to a file and back in
 node test/board.js    the lost and found board (read, find, pin it back, all eight) and checkup day at the vet
+node test/dreams.js   smell vision (dim world, buried mounds, half speed, tap still a snare, trails), the three dreams
+                      from the window nap and their perks next trip, the pause layout and the screen fade
 node test/loot.js     new spots, buried things (hidden, sniffed, dug), a treasure home and back if lost, a set reward,
                       a yard sale with sellers watching, the Crow pointing at a treasure
 node test/weather.js  the calendar, snow (prints, slow yards, cars sliding), fog, Halloween, the Crow's tip, grooming
@@ -543,6 +557,9 @@ all mission and decoration names; the title "Outdoor Cat".
   (and how far along it is), Marcus Waterworks (and its stage), the school (pulsing while recess is on), the
   underpass, Thornback's riverbank, the gas station, the raccoon crew's job, things to find, animals after you,
   police and the van, the heat circle, and a star on every place with a badge still to earn there.
+- Screens fade into each other (a trip and its pause stay instant); menus have a hint line with your buttons; the
+  pause screen keeps its buttons in their own column beside the map, with what you carry and your heat; the gate
+  screen lists what this trip has going for it (a dream perk, fed and rested, badges, the scrapbook, the board).
 - The corner map is a window on the streets around the cat; the whole town is on the pause screen. Floating words do
   not pile up, neighbors' names show only close by, and ability chips wrap to a second row.
 - The map is traced, not surveyed. Streets hidden under labels are rebuilt by joining street ends that line

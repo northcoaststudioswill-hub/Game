@@ -29,7 +29,7 @@ const BNAME={a:['CLAW','A','Z'],b:['HISS','B','X'],sp:['TRAP','X','C'],sup:['SNE
 const PADEL={};let padKey='';
 function padLabels(){if(!touchSeen)return;const menu=state==='cat'||state==='tree'||state==='stash'||state==='decor'||state==='deploy'||state==='pause',raid=state==='raid';
  const L={a:state==='title'?'':state==='talk'?'NEXT':menu?'OK':state==='place'?'PLACE':raid?(RUN.search?'SEARCH':PROMPT&&!RUN.foes.some(e=>!e.dead&&e.al&&Math.hypot(e.x-C.x,e.y-C.y)<60)?(PROMPT.k==='bowl'?'EAT':'SEARCH'):'CLAW'):state==='home'?(PROMPT?(PROMPT.k==='npc'?'TALK':PROMPT.k==='gate'?'GO':'OPEN'):'MEOW'):'OK',
-  b:state==='cat'&&catFirst?'':state==='talk'||menu?'BACK':state==='place'?'CANCEL':raid?(has('hiss')?'HISS':'YOWL'):'',sp:raid&&has('trap')?'TRAP':'',sup:raid||state==='home'?'SNEAK':'',dash:raid?(C.up?'JUMP':treeNear(RUN.M,C.x,C.y,17)?'CLIMB':perchNear(RUN.M,C)?'JUMP UP':'POUNCE'):'',start:state==='title'||state==='over'||state==='win'?'':'START'};
+  b:state==='cat'&&catFirst?'':state==='talk'||menu?'BACK':state==='place'?'CANCEL':raid?(has('hiss')?'HISS':'YOWL'):'',sp:raid?(has('trap')?'TRAP/SNIFF':'SNIFF'):'',sup:raid||state==='home'?'SNEAK':'',dash:raid?(C.up?'JUMP':treeNear(RUN.M,C.x,C.y,17)?'CLIMB':perchNear(RUN.M,C)?'JUMP UP':'POUNCE'):'',start:state==='title'||state==='over'||state==='win'?'':'START'};
  const k=JSON.stringify(L);if(k===padKey)return;padKey=k;for(const b in L){const el=PADEL[b]||(PADEL[b]=document.querySelector('[data-b='+b+']'));if(!el)continue;el.textContent=L[b];el.style.visibility=L[b]?'visible':'hidden'}}
 const KB2N={a:',',b:'.',sp:'M',sup:'N',dash:'/',start:'BKSP'};let HUDDEV=null;
 function bn(b){if(HUDDEV){const d=HUDDEV;return d.id==='kb2'?KB2N[b]||BNAME[b][2]:d.id==='touch'?BNAME[b][0]:d.id==='kb1'?BNAME[b][2]:BNAME[b][1]}let pad=false;for(const id in DEV)if(id.startsWith('gp')&&DEV[id].live)pad=true;return BNAME[b][touchSeen?0:pad?1:2]}
@@ -162,10 +162,12 @@ function heatHud(){const lv=heatLv();if(!lv&&!(RUN.heat>.05))return;const s=10,x
 function hudPause(){shell('PAUSED',pauseFrom==='raid'?areaName(CITY,C.x,C.y)||'OUTSIDE':'HOME');
  if(pauseFrom==='raid'){if(!MINI)miniBuild();const k=178/CITY.h,mw=CITY.w*k;miniDraw(PX+10,36,k,true);
   let y=40;const x=PX+18+mw,w=300-28-mw;for(const m of misList()){wrapPx(m.n,w,1).slice(0,2).forEach(l=>{text(l,x,y,1,m.ok?'#a8f080':'#ffffff',null);y+=10});text(m.ok?'DONE':m.p,x,y,1,m.ok?'#a8f080':'#ffd94d',null);y+=15}
-  text('CARRYING '+RUN.pack.length+'/'+catStats().pack,x,196,1,'#c8d0e0',null)}
+  text('CARRYING '+RUN.pack.length+'/'+catStats().pack+(heatLv()?' · HEAT '+heatLv():''),x,VH-24-pauseItems().length*21,1,'#c8d0e0',null)}
  else misRows(PX+14,44,270);
  const LB={go:'KEEP GOING',map:'THE TOWN MAP',tut:'SKIP THE TIPS',mus:'MUSIC: '+(SV.mus===0?'OFF':'ON'),cat:'YOUR CAT',quit:pauseFrom==='home'?'QUIT TO TITLE':(pauseSure?'SURE? YOU LOSE WHAT YOU CARRY':'GIVE UP AND GO HOME')},ids=pauseItems(),it=ids.map(k=>LB[k]);
- it.forEach((s,i)=>{const yy=VH-12-ids.length*21+i*21,on=i===uiSel;hitbox(PX+50,yy-3,200,18,on,()=>{uiSel=i;pauseSure=false});r(on?'#ffd94d':'#0c0814',PX+49,yy-4,202,20);r(on?'#2a3242':'#1a2230',PX+50,yy-3,200,18);ctext(s,yy,1,ids[i]==='quit'?'#ff8a7a':'#ffffff',null)})}
+ /* out on a trip the buttons sit in the right-hand column, clear of the map */
+ const rc=pauseFrom==='raid',mw=CITY.w*178/CITY.h,bx=rc?PX+18+mw:PX+50,bw=rc?300-28-mw:200;
+ it.forEach((s,i)=>{const yy=VH-12-ids.length*21+i*21,on=i===uiSel;hitbox(bx,yy-3,bw,18,on,()=>{uiSel=i;pauseSure=false});r(on?'#ffd94d':'#0c0814',bx-1,yy-4,bw+2,20);r(on?'#2a3242':'#1a2230',bx,yy-3,bw,18);if(on)text('>',bx+5,yy,1,'#ffd94d',null);ctext(s.length>24&&bw<190?s.replace('SURE? YOU LOSE WHAT YOU CARRY','SURE? LOSE WHAT YOU CARRY'):s,yy,1,ids[i]==='quit'?'#ff8a7a':'#ffffff',null,bx+bw/2)})}
 function hudEnd(win){const R0=RUN.result||{};r(win?'rgba(14,26,14,.86)':'rgba(30,10,12,.86)',0,0,VW,VH);
  const rv=R0.cause&&VNAME[R0.cause]&&R0.cause!=='bike';ctext(win?'HOME':R0.putdown?'THREE STRIKES':R0.caught?(R0.strike?'STRIKE '+R0.strike:'CAUGHT'):rv?'RUN OVER':'KNOCKED OUT',22,5,win?'#a8f080':'#ff6a5a','#120a18');
  let y=82;const line=(a,b,c)=>{text(a,VW/2-110,y,2,'#c8d0e0','#120a18');rtext(b,VW/2+110,y,2,c||'#ffffff','#120a18');y+=18};

@@ -27,7 +27,7 @@ const cbc=c=>SV&&SV.cb&&typeof c==='string'?(CBMAP[c.toLowerCase()]||c):c;
 /* the camera's distance */
 (()=>{const cs=camSet;camSet=function(tx,tz,dt,D,pitch,snap){const k=CAMD[(SV&&SV.camd)||0];return cs(tx,tz,dt,D*(k?k[1]:1),pitch,snap)}})();
 /* ---------------- keys ---------------- */
-const KACT=[['a','CLAW / USE',['KeyZ','KeyJ','Space']],['b','HISS / YOWL',['KeyX','KeyK']],['sp','SNARE',['KeyC','KeyI']],['sup','SNEAK',['KeyV','KeyO']],['dash','POUNCE / JUMP UP',['ShiftLeft','KeyL']],['start','PAUSE',['Enter','KeyP']],['sel','CAM / SCRAPBOOK',['KeyQ','Escape']]];
+const KACT=[['a','CLAW / USE',['KeyZ','KeyJ','Space']],['b','HISS / YOWL',['KeyX','KeyK']],['sp','SNARE / SNIFF (HOLD)',['KeyC','KeyI']],['sup','SNEAK',['KeyV','KeyO']],['dash','POUNCE / JUMP UP',['ShiftLeft','KeyL']],['start','PAUSE',['Enter','KeyP']],['sel','CAM / SCRAPBOOK',['KeyQ','Escape']]];
 function kmapList(act){const K=(SV&&SV.kmap)||{},A=KACT.find(a=>a[0]===act),mine=K[act]?[K[act]]:[],taken=new Set(Object.entries(K).filter(([k])=>k!==act).map(([,v])=>v));
  return mine.concat(A[2].filter(c=>!taken.has(c)&&c!==K[act]&&!(K[act]&&c===A[2][0])))}
 /* keyboard 1, read through the map (the engine's input asks this) */

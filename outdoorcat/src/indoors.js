@@ -197,7 +197,7 @@ function houseUpdate(dt){moveCat(HOUSEM,dt,catStats().spd*(IN.sup?.5:1));C.sneak
   if(k==='under'){H.under=1;const it=['marble','coin','hairtie','toymouse','button','sock'][(Math.random()*6)|0];SV.stash[it]=(SV.stash[it]||0)+1;say('UNDER THE COUCH: A '+ITEMS[it].n+'. INTO THE STASH.',3,'#ffd94d')}
   if(k==='counter'){H.counter=1;noise(.3,.4,1800);snd(1200,.05,300,'square',.04);const it=['coin','button','hairtie','spoon','key'][(Math.random()*(Math.random()<.2?5:3))|0];SV.stash[it]=(SV.stash[it]||0)+1;say('CRASH. ERIN: NO! ...FINE. (A '+ITEMS[it].n+' FELL DOWN WITH IT. YOURS NOW.)',4,'#c0a8f0')}
   if(k==='bowl'){H.fed=1;SV.buff=Object.assign(SV.buff||{},{fed:1});say('CRUNCH. WELL FED: +15 HEALTH NEXT TRIP.',3,'#a8f080')}
-  if(k==='nap'){H.nap=1;C.stretch=1.5;SV.buff=Object.assign(SV.buff||{},{rested:1});say('A LONG NAP IN THE SUN. WELL RESTED: AN EXTRA POUNCE NEXT TRIP.',3.5,'#ffe9a0')}
+  if(k==='nap'){H.nap=1;C.stretch=1.5;setTimeout(()=>{if(state==='house')dreamStart()},1600);SV.buff=Object.assign(SV.buff||{},{rested:1});say('A LONG NAP IN THE SUN. WELL RESTED: AN EXTRA POUNCE NEXT TRIP.',3.5,'#ffe9a0')}
   svSave()}
  else if(IN.pa)meow();
  if(IN.pstart){uiSel=0;pauseFrom='house';state='pause'}}
