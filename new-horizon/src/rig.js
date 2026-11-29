@@ -64,11 +64,11 @@
     olds.forEach(function (o) { if (o.parent) o.parent.remove(o); });
     // fingers: three segments each for the people you see up close, one shaped piece per finger for the crowd
     if (!P.detail) {
-      var one = new T.CapsuleGeometry(0.0085, 1, 3, 6), up1 = v(0, 1, 0);
+      var one = new T.CapsuleGeometry(0.0108, 1, 3, 6), up1 = v(0, 1, 0);
       SIDES.forEach(function (sd) { var S = sd[0]; FINGERS.concat([['thumb']]).forEach(function (f) { var a = N[f[0] + '1' + S], d = N[f[0] + 'Tip' + S].getWorldPosition(new T.Vector3()).sub(a.getWorldPosition(new T.Vector3())), L = d.length(), m = new T.Mesh(one, P.skin); m.scale.set(1, Math.max(0.001, L - 0.008), 1); m.position.copy(d).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(up1, d.normalize()); m.castShadow = false; a.add(m); }); });
     }
     if (P.detail) {
-      var seg = new T.CapsuleGeometry(0.0072, 1, 3, 6), segT = new T.CapsuleGeometry(0.0082, 1, 3, 6), up = v(0, 1, 0);
+      var seg = new T.CapsuleGeometry(0.0088, 1, 3, 6), segT = new T.CapsuleGeometry(0.0098, 1, 3, 6), up = v(0, 1, 0);
       SIDES.forEach(function (sd) {
         var S = sd[0];
         FINGERS.concat([['thumb']]).forEach(function (f) {

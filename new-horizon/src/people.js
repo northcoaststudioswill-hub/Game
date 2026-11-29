@@ -37,6 +37,13 @@
   function mat(c, o) { var k = c + JSON.stringify(o || {}); if (!cache[k]) cache[k] = new T.MeshLambertMaterial(Object.assign({ color: c }, o || {})); return cache[k]; }
   function interp(pts, k) { var out = []; for (var i = 0; i < pts.length - 1; i++) for (var j = 0; j < k; j++) { var u = j / k; out.push([pts[i][0] + (pts[i + 1][0] - pts[i][0]) * u, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * u]); } out.push(pts[pts.length - 1]); return out; }
   function lathe(pts, seg) { return new T.LatheGeometry(pts.map(function (p) { return new T.Vector2(p[0], p[1]); }), seg || 14); }
+  function limb(pts, seg) { var a = [[0.0005, pts[0][1] + 0.02]].concat(pts.map(function (p) { return [p[0], p[1]]; })).concat([[0.0005, pts[pts.length - 1][1] - 0.02]]); return new T.LatheGeometry(a.reverse().map(function (p) { return new T.Vector2(p[0], p[1]); }), seg || 16); }
+  var LIMB = {
+    thigh: limb([[0.06, 0.03], [0.079, 0.0], [0.08, -0.06], [0.074, -0.15], [0.064, -0.24], [0.057, -0.3], [0.05, -0.33]]),
+    shin: limb([[0.05, 0.035], [0.057, 0.0], [0.063, -0.07], [0.061, -0.12], [0.05, -0.2], [0.039, -0.27], [0.035, -0.3]]),
+    upper: limb([[0.04, 0.045], [0.054, 0.015], [0.053, -0.05], [0.048, -0.15], [0.042, -0.23], [0.04, -0.27]]),
+    fore: limb([[0.036, 0.03], [0.041, 0.0], [0.044, -0.06], [0.04, -0.13], [0.032, -0.2], [0.029, -0.235]])
+  };
   var G = {
     thigh: new T.CapsuleGeometry(0.074, 0.21, 6, 14), shin: new T.CapsuleGeometry(0.058, 0.22, 6, 14), knee: new T.SphereGeometry(0.06, 12, 10), trap: new T.SphereGeometry(0.1, 16, 10), shoe: new T.CapsuleGeometry(0.042, 0.1, 4, 8),
     upper: new T.CapsuleGeometry(0.047, 0.185, 6, 14), fore: new T.CapsuleGeometry(0.038, 0.175, 6, 14), elbowJ: new T.SphereGeometry(0.046, 12, 10), cuff: new T.TorusGeometry(0.042, 0.009, 6, 14),
@@ -140,10 +147,9 @@
     var gown = o.style === 'gown', hipX = fem ? 0.078 : 0.072, shX = fem ? 0.163 : 0.185;
     function leg(side) {
       var hip = pivot(side * hipX, 0.66, 0);
-      var th = add(G.thigh, pants, 0, -0.155, 0, hip); th.scale.set(1, 1, 0.94); if (gown) th.visible = false;
+      var th = add(LIMB.thigh, pants, 0, 0, 0, hip); th.scale.set(1, 1, 0.92); if (gown) th.visible = false;
       var knee = pivot(0, -0.3, 0, hip);
-      add(G.knee, gown ? skin : pants, 0, 0, 0, knee).scale.set(1, 1.1, 1);
-      add(G.shin, gown ? skin : pants, 0, -0.148, 0, knee).scale.set(1, 1, 0.95);
+      add(LIMB.shin, gown ? skin : pants, 0, 0, 0, knee).scale.set(1, 1, 0.94);
       var sh = add(G.shoe, shoeM, 0, -0.305, 0.035, knee); sh.rotation.x = Math.PI / 2; sh.scale.set(1, 1, 0.7);
       var ank = pivot(0, -0.285, 0, knee); ank.attach(sh);
       return [hip, knee, ank];
@@ -153,13 +159,12 @@
     var torso = add(torsoGeo(fem), cloth, 0, 0, 0); torso.scale.set(1, 1, 0.72);
     var sleeve = gown ? skin : cloth, bare = o.style === 'work';
     function arm(side) {
-      add(G.joint, sleeve, side * (shX - 0.02), 1.035, 0).scale.set(1, 0.9, 0.9);
+      add(G.joint, sleeve, side * (shX - 0.025), 1.035, 0).scale.set(0.92, 0.82, 0.85);
       var sh = pivot(side * shX, 1.03, 0); sh.rotation.z = side * 0.12;
-      add(G.upper, sleeve, 0, -0.125, 0, sh);
+      add(LIMB.upper, sleeve, 0, 0, 0, sh).scale.set(1, 1, 0.94);
       var el = pivot(0, -0.255, 0, sh); el.rotation.x = -0.3;
-      add(G.elbowJ, sleeve, 0, 0, 0, el);
-      add(G.fore, bare ? skin : sleeve, 0, -0.118, 0, el);
-      if (!gown) add(G.cuff, bare ? sleeve : smat(shade(o.cloth, 0.75)), 0, bare ? -0.02 : -0.2, 0, el).rotation.x = Math.PI / 2;
+      add(LIMB.fore, bare ? skin : sleeve, 0, 0, 0, el).scale.set(1, 1, 0.92);
+      if (!gown) { var cf = add(G.cuff, bare ? sleeve : smat(shade(o.cloth, 0.75)), 0, bare ? -0.02 : -0.205, 0, el); cf.rotation.x = Math.PI / 2; cf.scale.set(0.82, 0.82, 0.7); }
       var palm = add(G.palm, skin, 0, -0.25, 0.004, el); palm.scale.set(0.72, 1.12, 0.52); palm.userData.hand = 'palm';
       var fg = add(G.fingers, skin, 0, -0.29, 0.01, el, false); fg.scale.set(1.25, 1, 0.62); fg.rotation.x = 0.35;
       var th = add(G.thumb, skin, side * -0.026, -0.235, 0.016, el); th.rotation.z = side * 0.6;

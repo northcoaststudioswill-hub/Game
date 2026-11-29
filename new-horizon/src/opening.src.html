@@ -16,7 +16,11 @@
 [hidden] { display: none !important; }
 html, body { height: 100%; }
 body { margin: 0; background: var(--night); color: var(--ink); font-family: var(--body); overflow: hidden; touch-action: none; -webkit-user-select: none; user-select: none; }
-#scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; filter: saturate(1.1) contrast(1.06); }
+#scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; filter: saturate(1.08) contrast(1.07) sepia(0.08); }
+.brush { position: fixed; inset: 0; pointer-events: none; z-index: 2; opacity: .11; mix-blend-mode: overlay; background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9 0.035' numOctaves='3' seed='7'/><feColorMatrix values='0 0 0 0 0.5  0 0 0 0 0.45  0 0 0 0 0.38  0 0 0 1.6 -0.4'/></filter><rect width='240' height='240' filter='url(%23n)'/></svg>"); }
+.sheet { position: relative; }
+.sheet::before, .sheet::after { content: ''; position: absolute; width: 10px; height: 10px; border: 1.5px solid var(--gold); pointer-events: none; }
+.sheet::before { top: -2px; left: -2px; border-right: 0; border-bottom: 0; } .sheet::after { bottom: -2px; right: -2px; border-left: 0; border-top: 0; }
 .vignette { position: fixed; inset: 0; pointer-events: none; z-index: 1; background: radial-gradient(ellipse at 50% 55%, rgba(0,0,0,0) 55%, rgba(8,4,0,.5) 100%); mix-blend-mode: multiply; }
 .hud { position: fixed; z-index: 3; pointer-events: none; }
 #objective { top: calc(env(safe-area-inset-top, 0px) + 14px); left: max(14px, env(safe-area-inset-left, 0px)); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 8px 12px; font-size: .88rem; max-width: min(420px, 70vw); }
@@ -66,6 +70,7 @@ body { margin: 0; background: var(--night); color: var(--ink); font-family: var(
 
 <canvas id="scene" aria-label="The Crystal Ballroom of the New Horizon at night"></canvas>
 <div class="vignette"></div>
+<div class="brush"></div>
 <div class="hud" id="objective" hidden></div>
 <div class="hud" id="prompt" hidden></div>
 <div class="hud" id="dance" hidden><div class="arrow" id="dArrow">↑</div><div class="ring"><i id="dRing"></i></div><div class="hint" id="dHint">Press the arrow on the beat</div></div>
@@ -157,7 +162,7 @@ body { margin: 0; background: var(--night); color: var(--ink); font-family: var(
   var floor = new THREE.Mesh(new THREE.CircleGeometry(R, 64), new THREE.MeshPhongMaterial({ color: 0x8E7A58, shininess: 70, specular: 0x5A4A2A })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; ball.add(floor);
   var dfloor = new THREE.Mesh(new THREE.CircleGeometry(3.6, 48), new THREE.MeshPhongMaterial({ color: 0x5A3A22, shininess: 90, specular: 0x8A6A3A })); dfloor.rotation.x = -Math.PI / 2; dfloor.position.y = 0.01; dfloor.receiveShadow = true; ball.add(dfloor);
   [[3.6, 3.75], [5.2, 5.3], [9.6, 9.8]].forEach(function (r) { var m = new THREE.Mesh(new THREE.RingGeometry(r[0], r[1], 64), mat(0xC79A3E)); m.rotation.x = -Math.PI / 2; m.position.y = 0.015; ball.add(m); });
-  var star4 = new THREE.Mesh(new THREE.CircleGeometry(2.2, 4), mat(0x8E6A2A)); star4.rotation.x = -Math.PI / 2; star4.position.y = 0.012; ball.add(star4);
+  var star4 = new THREE.Mesh(new THREE.RingGeometry(0.9, 1.15, 8, 1), new THREE.MeshPhongMaterial({ color: 0x8E6A2A, shininess: 90, specular: 0x6A5030 })); star4.rotation.x = -Math.PI / 2; star4.position.y = 0.012; ball.add(star4);
   // windows (walls of glass with gold mullions)
   var glass = new THREE.Mesh(new THREE.CylinderGeometry(R, R, 3.2, 48, 1, true), new THREE.MeshPhongMaterial({ color: 0x9FD0F0, transparent: true, opacity: 0.08, side: THREE.DoubleSide, depthWrite: false, shininess: 100 })); glass.position.y = 1.6; ball.add(glass);
   for (var a = 0; a < 32; a++) { var ang = a / 32 * Math.PI * 2; var mul = box(ball, Math.cos(ang) * R, 0, Math.sin(ang) * R, 0.12, 3.2, 0.12, 0xC79A3E); mul.rotation.y = -ang; }
@@ -185,6 +190,9 @@ body { margin: 0; background: var(--night); color: var(--ink); font-family: var(
     var cloth = new THREE.Mesh(new THREE.CylinderGeometry(0.76, 0.85, 0.7, 24, 1, true), mat(0xE8E0D0, { side: THREE.DoubleSide })); cloth.position.set(t[0], 0.36, t[1]); ball.add(cloth);
     var candle = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.18, 8), mat(0xFFF4E0)); candle.position.set(t[0], 0.84, t[1]); ball.add(candle);
     var flame = new THREE.Mesh(new THREE.SphereGeometry(0.035, 6, 4), new THREE.MeshBasicMaterial({ color: 0xFFC060 })); flame.position.set(t[0], 0.95, t[1]); ball.add(flame); flames.push(flame);
+    var vase = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, 0.16, 12), new THREE.MeshPhongMaterial({ color: 0xD8E8F0, transparent: true, opacity: 0.5, shininess: 120 })); vase.position.set(t[0] + 0.18, 0.83, t[1] + 0.1); ball.add(vase);
+    for (var fl = 0; fl < 7; fl++) { var bl = new THREE.Mesh(new THREE.SphereGeometry(0.038, 8, 6), mat([0xE8A0B0, 0xF4ECD8, 0xC83A4A, 0xF0D080][fl % 4])); bl.position.set(t[0] + 0.18 + Math.cos(fl) * 0.06, 0.95 + (fl % 3) * 0.03, t[1] + 0.1 + Math.sin(fl) * 0.06); ball.add(bl); }
+    for (var pl = 0; pl < 4; pl++) { var an = pl / 4 * Math.PI * 2 + 0.4, px = t[0] + Math.cos(an) * 0.5, pz = t[1] + Math.sin(an) * 0.5; var plate = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.09, 0.012, 16), mat(0xFFFFFF)); plate.position.set(px, 0.755, pz); ball.add(plate); var rim = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.006, 4, 18), mat(0xC79A3E)); rim.rotation.x = Math.PI / 2; rim.position.set(px, 0.762, pz); ball.add(rim); var cg = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.012, 0.1, 8), new THREE.MeshPhongMaterial({ color: 0xF0E0A0, transparent: true, opacity: 0.6, shininess: 120 })); cg.position.set(px + Math.cos(an + 0.6) * 0.16, 0.83, pz + Math.sin(an + 0.6) * 0.16); ball.add(cg); }
   });
   // restroom door (south, +z) and entrance
   box(ball, 0, 0, 9.55, 1.3, 2.3, 0.2, 0x5A3A22, true);
@@ -201,6 +209,12 @@ body { margin: 0; background: var(--night); color: var(--ink); font-family: var(
   var GLOWT = ctex(64, function (x, sz) { var g2 = x.createRadialGradient(32, 32, 0, 32, 32, 32); g2.addColorStop(0, 'rgba(255,225,170,1)'); g2.addColorStop(0.3, 'rgba(255,180,100,.4)'); g2.addColorStop(1, 'rgba(255,150,60,0)'); x.fillStyle = g2; x.fillRect(0, 0, 64, 64); }); GLOWT.encoding = THREE.LinearEncoding;
   function glowPts(parent, pts, size, color) { var g3 = new THREE.BufferGeometry(); g3.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)); var P3 = new THREE.Points(g3, new THREE.PointsMaterial({ map: GLOWT, size: size, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: color })); parent.add(P3); return P3; }
   glowPts(ball, [0, 5.9, 0], 7, 0xFFD9A0);
+  for (var rb = 0; rb < 16; rb++) { var rib = new THREE.Mesh(new THREE.TorusGeometry(R, 0.045, 6, 40, Math.PI / 2), mat(0xC79A3E)); rib.rotation.y = rb / 16 * Math.PI * 2; rib.rotation.x = 0; rib.position.y = 3.2; rib.scale.set(1, 0.6, 1); var rg = new THREE.Group(); rg.add(rib); rib.rotation.set(0, 0, 0); rg.rotation.y = rb / 16 * Math.PI * 2; ball.add(rg); }
+  var stain = ctex(256, function (x, sz) { var cols = ['#7A2335', '#2F5A6A', '#C9A24A', '#3A6A3A', '#5A3A7A', '#C9A24A']; for (var i = 0; i < 12; i++) { x.fillStyle = cols[i % cols.length]; x.fillRect(i * sz / 12, 0, sz / 12, sz); } x.strokeStyle = '#1A1206'; x.lineWidth = 4; for (var j = 0; j <= 12; j++) { x.beginPath(); x.moveTo(j * sz / 12, 0); x.lineTo(j * sz / 12, sz); x.stroke(); } x.beginPath(); x.moveTo(0, sz / 2); x.lineTo(sz, sz / 2); x.stroke(); for (var k = 0; k < 12; k++) { x.beginPath(); x.arc((k + 0.5) * sz / 12, sz / 2, sz / 30, 0, 6.3); x.stroke(); } });
+  stain.wrapS = THREE.RepeatWrapping; stain.repeat.set(6, 1);
+  var band = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.99, R * 0.99, 0.7, 64, 1, true), new THREE.MeshBasicMaterial({ map: stain, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false })); band.position.y = 3.6; ball.add(band);
+  var garland = []; for (var gi = 0; gi < 16; gi++) for (var gk = 1; gk < 8; gk++) { var ga = gi / 16 * Math.PI * 2, ge = gk / 8 * Math.PI / 2; garland.push(Math.cos(ga) * Math.cos(ge) * R * 0.98, 3.2 + Math.sin(ge) * R * 0.6 * 0.98, Math.sin(ga) * Math.cos(ge) * R * 0.98); } glowPts(ball, garland, 0.5, 0xFFE2A8);
+  [[-5.5, 0], [5.5, 0]].forEach(function (c) { var g2 = new THREE.Group(); g2.position.set(c[0], 4.8, c[1]); ball.add(g2); [0.55, 0.32].forEach(function (r, i) { var t2 = new THREE.Mesh(new THREE.TorusGeometry(r, 0.025, 6, 24), mat(0xC79A3E)); t2.rotation.x = Math.PI / 2; t2.position.y = -i * 0.18; g2.add(t2); for (var q = 0; q < 10 - i * 3; q++) { var a3 = q / (10 - i * 3) * 6.28, cr = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.14, 5), crystal); cr.position.set(Math.cos(a3) * r, -i * 0.18 - 0.1, Math.sin(a3) * r); cr.rotation.x = Math.PI; g2.add(cr); } }); glowPts(g2, [0, -0.1, 0], 3.4, 0xFFD9A0); });
   glowPts(ball, [].concat.apply([], TABLES.map(function (t) { return [t[0], 0.95, t[1]]; })), 0.9, 0xFFB060);
   var sconces = []; for (var sa = 0; sa < 16; sa++) { var an2 = (sa + 0.5) / 16 * Math.PI * 2; sconces.push(Math.cos(an2) * (R - 0.25), 2.2, Math.sin(an2) * (R - 0.25)); } glowPts(ball, sconces, 1.4, 0xFFC27A);
   TABLES.forEach(function (t) { for (var ci = 0; ci < 4; ci++) { var ca = ci / 4 * Math.PI * 2 + 0.4, cg = new THREE.Group(); cg.position.set(t[0] + Math.cos(ca) * 1.05, 0, t[1] + Math.sin(ca) * 1.05); cg.rotation.y = -ca - Math.PI / 2; ball.add(cg); box(cg, 0, 0.44, 0, 0.42, 0.05, 0.42, 0xC79A3E); box(cg, 0, 0.44, -0.19, 0.42, 0.5, 0.04, 0xC79A3E); [[-0.18, -0.18], [0.18, -0.18], [-0.18, 0.18], [0.18, 0.18]].forEach(function (l) { box(cg, l[0], 0, l[1], 0.035, 0.44, 0.035, 0x8E6A2A); }); } });
@@ -283,10 +297,16 @@ body { margin: 0; background: var(--night); color: var(--ink); font-family: var(
   function chairFor(p) { var pos = p.root.position, ch = new THREE.Group(); ch.position.set(pos.x, 0, pos.z); ch.rotation.y = p.root.rotation.y; box(ch, 0, 0, 0.05, 0.42, 0.42, 0.42, 0x5A3A22, true); box(ch, 0, 0.42, -0.17, 0.42, 0.5, 0.06, 0x5A3A22, true); ball.add(ch); }
   [merriam, liora, paolo, viktor, silas].concat(extras).forEach(chairFor);
   (function () { var ch = new THREE.Group(); ch.position.set(4.2, 0, 3.9); ch.rotation.y = Math.PI * 0.85; box(ch, 0, 0, 0.05, 0.42, 0.42, 0.42, 0x5A3A22, true); box(ch, 0, 0.42, -0.17, 0.42, 0.5, 0.06, 0x5A3A22, true); ball.add(ch); })();
+  [[-8.2, 1.2, 0x2A2A3A, 1, 1.2, 'coat'], [-7.6, -3.6, 0x6A3A5A, 0, 0.8, 'gown'], [8.0, 1.8, 0x3A4A3A, 2, -1.4, 'coat'], [7.2, -4.4, 0xB89A5A, 3, -0.6, 'gown'], [-2.6, -8.4, 0x1D2230, 4, 0.2, 'coat'], [2.8, -8.6, 0x5A2A2A, 1, -0.3, 'gown'], [-8.8, -0.8, 0x7A6A9A, 0, 1.6, 'gown'], [8.9, -1.2, 0x2F3A4A, 5, -1.5, 'coat']].forEach(function (g, i) {
+    var p = person({ cloth: g[2], skin: SKIN[g[3]], hair: [0x2A1C14, 0x8A6A3A, 0x111111, 0xCCCCCC, 0x5A3A1A][i % 5], style: g[5], hairStyle: g[5] === 'gown' ? ['bun', 'wavy', 'long'][i % 3] : ['short', 'crop'][i % 2], pearls: g[5] === 'gown' && i % 2 === 1, earrings: g[5] === 'gown' });
+    p.root.position.set(g[0], 0, g[1]); p.root.rotation.y = g[4]; p.pose = 'stand'; p.expr = i % 3 ? 'smile' : 'calm'; p.talk = i % 2 === 0;
+    var gl = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.012, 0.09, 8), new THREE.MeshPhongMaterial({ color: 0xF0E0A0, transparent: true, opacity: 0.75, shininess: 120 })); gl.position.set(0, -0.04, 0.02); (p.N ? p.N.handR : p.armR).add(gl);
+    extras.push(p);
+  });
   var couples = [];
-  for (var cpl = 0; cpl < 3; cpl++) {
-    var a1 = person({ cloth: [0x1D2230, 0x2A3A2A, 0x3A2A1A][cpl], skin: SKIN[cpl + 1], hair: 0x2A1C14, style: 'coat' }), a2 = person({ cloth: [0xC9A24A, 0x7A2335, 0x2F5A6A][cpl], skin: SKIN[cpl], hair: [0x8A6A3A, 0x111111, 0x5A3A1A][cpl], style: 'gown', hairStyle: 'bun' });
-    a1.pose = a2.pose = 'dance'; a1.expr = a2.expr = 'smile'; couples.push({ a: a1, b: a2, ang: cpl / 3 * Math.PI * 2, r: 2.2 });
+  for (var cpl = 0; cpl < 5; cpl++) {
+    var a1 = person({ cloth: [0x1D2230, 0x2A3A2A, 0x3A2A1A, 0x22222A, 0x3A2A3A][cpl], skin: SKIN[cpl + 1], hair: 0x2A1C14, style: 'coat' }), a2 = person({ cloth: [0xC9A24A, 0x7A2335, 0x2F5A6A, 0xE0D8C8, 0x5A3A7A][cpl], skin: SKIN[cpl], hair: [0x8A6A3A, 0x111111, 0x5A3A1A, 0x2A1C14, 0xCCB080][cpl], style: 'gown', hairStyle: 'bun' });
+    a1.pose = a2.pose = 'dance'; a1.expr = a2.expr = 'smile'; couples.push({ a: a1, b: a2, ang: cpl / 5 * Math.PI * 2, r: cpl < 3 ? 2.2 : 2.9 });
   }
   var rafael = person(fromRoster('rafael'), corr); rafael.pose = 'carry'; rafael.root.visible = false;
   crate = box(rafael.fig, 0, 0.75, 0.32, 0.5, 0.36, 0.36, 0x5A4430, true);

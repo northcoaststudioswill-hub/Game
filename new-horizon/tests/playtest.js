@@ -117,8 +117,9 @@ const CHECKS = [
   }],
   ['calls for help: lift the beam off a pinned person', async (b) => {
     const p = await page(b, 'flood-test.html'); await FLOOD.start(p);
-    await p.evaluate(() => { window.__G().pleaT = 0; }); await wait(p, 2500);
-    const pin = await p.evaluate(() => { const G = window.__G(), e = G.ents.find((x) => x.plea && x.plea.kind === 'pinned'); if (!e) return null; G.ezra.x = e.x + 0.8; G.ezra.z = e.z; return e.id; });
+    let pin = null;
+    for (let i = 0; i < 10 && !pin; i++) { await p.evaluate(() => { const G = window.__G(); G.ents.forEach((e) => { if (e.plea && e.plea.kind !== 'pinned') { e.plea = null; e.pleaded = false; } }); G.pleaT = 0; }); await wait(p, 1500); pin = await p.evaluate(() => { const e = window.__G().ents.find((x) => x.plea && x.plea.kind === 'pinned'); return e ? e.id : null; }); }
+    pin = await p.evaluate(() => { const G = window.__G(), e = G.ents.find((x) => x.plea && x.plea.kind === 'pinned'); if (!e) return null; G.ezra.x = e.x + 0.8; G.ezra.z = e.z; return e.id; });
     if (!pin) return 'no pinned plea spawned';
     await wait(p, 800); await p.keyboard.down('e'); await wait(p, 300); await p.evaluate(() => { window.__G().holdT = 0.98; }); await wait(p, 2000); await p.keyboard.up('e');
     const ok = await p.evaluate((id) => !!window.__G().lifted[id], pin);
