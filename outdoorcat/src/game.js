@@ -91,14 +91,14 @@ const LOU={x:180,y:176,tx:180,ty:176,t:0,yaw:0};
 function homeEnter(fromGate){state='home';RUN=null;banT=0;rollDay();catReset(fromGate?HOMEPT.gate.x:160,fromGate?HOMEPT.gate.y-18:56);if(fromGate)C.ay=-1;svSave()}
 function homeTargets(){const out=[];for(const k of['tree','stash','decor'])out.push({k,x:HOMEPT[k].x,y:HOMEPT[k].y,n:HOMEPT[k].n,r:22});
  for(const who in WHO){if(NBS[who]||!here(who))continue;const p=who==='LOUIE'?LOU:HOMEPT[who];out.push({k:'npc',who,x:p.x,y:p.y,n:WHO[who].n,r:who==='LOUIE'?20:26})}
- out.push({k:'gate',x:HOMEPT.gate.x,y:HOMEPT.gate.y,n:'HEAD OUT',r:16});return out}
+ out.push({k:'gate',x:HOMEPT.gate.x,y:HOMEPT.gate.y,n:'HEAD OUT',r:16});out.push({k:'house',x:160,y:50,n:'IN THROUGH THE CAT DOOR',r:12});return out}
 function homeUpdate(dt){moveCat(HOME,dt,catStats().spd*(IN.sup?.5:1));C.sneak=IN.sup;
  /* Louie follows you around the yard, at a polite distance, and loses interest, and comes back */
  LOU.t-=dt;if(LOU.t<=0){LOU.t=R(1.6,4);const near=Math.random()<.6;LOU.tx=clamp(near?C.x+R(-46,46):R(40,280),30,290);LOU.ty=clamp(near?C.y+R(-40,40):R(100,230),96,236)}
  {const dx=LOU.tx-LOU.x,dy=LOU.ty-LOU.y,d=Math.hypot(dx,dy);if(d>4&&Math.hypot(C.x-LOU.x,C.y-LOU.y)>15){LOU.x+=dx/d*58*dt;LOU.y+=dy/d*58*dt;LOU.yaw=Math.atan2(dx,dy)}}
  PROMPT=null;let bd=1e9;for(const t of homeTargets()){const d=Math.hypot(C.x-t.x,C.y-t.y);if(d<t.r&&d<bd){bd=d;PROMPT=t}}
  if(IN.pa&&PROMPT){snd(520,.05);
-  if(PROMPT.k==='npc')talkStart(PROMPT.who);else if(PROMPT.k==='gate'){uiSel=0;state='deploy'}else{uiSel=0;treeC=0;treeR=0;state=PROMPT.k}}
+  if(PROMPT.k==='npc')talkStart(PROMPT.who);else if(PROMPT.k==='house'){state='house';C.x=HPT.door.x;C.y=HPT.door.y-22;C.ay=-1;CAM.init=false}else if(PROMPT.k==='gate'){uiSel=0;state='deploy'}else{uiSel=0;treeC=0;treeR=0;state=PROMPT.k}}
  else if(IN.pa)meow();
  if(IN.pstart){uiSel=0;pauseFrom='home';state='pause'}}
 
@@ -158,7 +158,7 @@ function raidStart(){const M=CITY,s=catStats(),tr=trapsToBring();if(tr)SV.stash.
  if(TODAY==='rain')RUN.foes=RUN.foes.filter(e=>FOES[e.kind].boss||e.kind==='goose'||e.kind==='dog'||Math.random()<.62);
  if(TODAY==='picnic')for(const c of M.cont)if(c.ev==='picnic')RUN.foes.push(mkFoe('crow',c.x+20,c.y+14));
  if(TODAY==='dogout'){const d=RUN.foes.find(e=>e.kind==='dog');if(d){d.x=M.home.x+210;d.y=M.home.y-330;mapCollide(M,d,12);d.hx=d.wx=d.x;d.hy=d.wy=d.y}}
- catReset(M.home.x,M.home.y+2);C.ay=-1;state='raid';svSave();say(TODAY==='quiet'?'OUT THE GATE':DAYS[TODAY].n,2.6,'#ffffff');trafficStart();nbStart();goodStart();lootStart();wxStart();crowTipApply()}
+ catReset(M.home.x,M.home.y+2);C.ay=-1;state='raid';svSave();say(TODAY==='quiet'?'OUT THE GATE':DAYS[TODAY].n,2.6,'#ffffff');trafficStart();nbStart();goodStart();lootStart();wxStart();crowTipApply();houseBuffs()}
 const night=()=>RUN&&RUN.t>=RAID.night,dusk=()=>RUN&&RUN.t>=RAID.dusk;
 function ftxt(x,y,s,c){RUN.txt.push({x,y,z:16,s,c:c||'#ffffff',t:.8})}
 function puff(x,y,c,n){for(let i=0;i<(n||5);i++)RUN.parts.push({x,y,z:5,vx:R(-40,40),vy:R(-40,40),vz:R(10,50),life:R(.25,.5),c})}
@@ -334,7 +334,7 @@ function chase(e,dx,dy,d){if(d<40)return[dx,dy];e.lt=(e.lt||0)-1/60;if(e.lt<=0){
  for(let oy=-1;oy<=1;oy++)for(let ox=-1;ox<=1;ox++){if(!ox&&!oy)continue;const v=F.d[(cy+oy)*F.w+cx+ox];if(v>=0&&v<bv&&(!ox||!oy||(F.d[cy*F.w+cx+ox]>=0&&F.d[(cy+oy)*F.w+cx]>=0))){bv=v;bx=ox;by=oy}}
  if(!bx&&!by)return[dx,dy];return[(cx+bx+F.x0+.5)*G-e.x,(cy+by+F.y0+.5)*G-e.y]}
 /* ---- one step outside ---- */
-function nearThing(){const M=RUN.M;let b=null,bd=1e9;{const nb=nbNear();if(nb)return nb}
+function nearThing(){const M=RUN.M;let b=null,bd=1e9;{const dn=doorNear();if(dn)return dn}{const nb=nbNear();if(nb)return nb}
  for(const c of M.cont.concat(RUN.cont||[])){if(RUN.looted[c.id]||(c.ev&&c.ev!==RUN.today)||((c.kind==='dig'||c.kind==='tdig')&&!c.found))continue;const d=Math.hypot(C.x-c.x,C.y-c.y);if(d<(c.kind==='dump'||c.kind==='hoard'?27:19)&&d<bd){bd=d;b={k:'cont',c,n:c.kind==='dig'||c.kind==='tdig'?'DIG UP SOMETHING BURIED':'SEARCH '+CONT[c.kind].n}}}
  for(let i=0;i<M.bowls.length;i++){const w=M.bowls[i];if(RUN.bowls[i])continue;const d=Math.hypot(C.x-w.x,C.y-w.y);if(d<16&&d<bd&&C.hp<catStats().hp){bd=d;b={k:'bowl',i,n:'EAT'}}}
  return b}
@@ -369,11 +369,11 @@ function raidStep(dt,W){const M=RUN.M,s=catStats();if(W){RUN.t+=dt;if(RUN.shake>
    if(!IN.a||Math.hypot(C.x-c.x,C.y-c.y)>30)RUN.search=null;
    else{sc.t+=dt;if(((sc.t*6)|0)!==(((sc.t-dt)*6)|0)){noise(.04,K.loud?.3:.12,K.loud?500:1800,K.loud?'lowpass':'highpass')}
     if(K.loud&&RUN.today!=='rain')for(const e of RUN.foes)if(!e.dead&&!e.al&&Math.hypot(e.x-c.x,e.y-c.y)<130){e.aw=Math.min(1,e.aw+dt*.5);if(e.aw>=1)e.al=true}
-    if(sc.t>=K.t*s.search){RUN.looted[c.id]=1;RUN.search=null;const n=K.n0+((Math.random()*(K.n1-K.n0+1))|0)+(RUN.today==='trash'&&(c.kind==='can'||c.kind==='bin')?1:0);const fr=farness(c.x,c.y),n2=n+(fr>.6&&Math.random()<fr-.4?1:0);if(c.kind==='pkg')crime(1.1,c.x,c.y,'pkg','HEY! THAT\'S MY PACKAGE!');else if(c.kind==='sale')crime(.8,c.x,c.y,'sale','HEY! THOSE ARE FOR SALE!');else if(c.kind==='basket')crime(.6,c.x,c.y,'basket','THAT\'S OUR LUNCH!');else if(c.kind==='can'||c.kind==='bin'||c.kind==='dump')crime(.25,c.x,c.y,'trash','UGH, OUT OF THE TRASH!');
+    if(sc.t>=K.t*s.search){RUN.looted[c.id]=1;RUN.search=null;const n=K.n0+((Math.random()*(K.n1-K.n0+1))|0)+(RUN.today==='trash'&&(c.kind==='can'||c.kind==='bin')?1:0);const fr=farness(c.x,c.y),n2=n+(fr>.6&&Math.random()<fr-.4?1:0);if(c.kind==='pkg')crime(1.1,c.x,c.y,'pkg','HEY! THAT\'S MY PACKAGE!');else if(c.kind==='tshelf'||c.kind==='bargain'||c.kind==='donbox')crime(.6,c.x,c.y,'shoplift','HEY! PUT THAT DOWN!');else if(c.kind==='prep'||c.kind==='fridge')crime(.4,c.x,c.y,'kitchen','HEY! THAT IS AN ORDER!');else if(c.kind==='sale')crime(.8,c.x,c.y,'sale','HEY! THOSE ARE FOR SALE!');else if(c.kind==='basket')crime(.6,c.x,c.y,'basket','THAT\'S OUR LUNCH!');else if(c.kind==='can'||c.kind==='bin'||c.kind==='dump')crime(.25,c.x,c.y,'trash','UGH, OUT OF THE TRASH!');
     if(c.treasure){dropItem(c.treasure,c.x,c.y+6,true);say('A TREASURE: '+ITEMS[c.treasure].n+'. GET IT HOME.',3.5,'#ffd94d');RUN.shake=Math.max(RUN.shake,4)}
     for(let i=0;i<n2;i++)dropItem(rollTable(K.table,has('nose')||RUN.today==='early',fr),c.x,c.y+6,true);snd(660,.07,990,'triangle',.04)}}}
   else if(IN.pa){
-   if(PROMPT&&!threat){if(PROMPT.k==='cont'){RUN.search={c:PROMPT.c,t:0}}else if(PROMPT.k==='npc')nbTalk(PROMPT.nb);else{RUN.bowls[PROMPT.i]=1;C.hp=Math.min(s.hp,C.hp+35);ftxt(C.x,C.y,'+35','#a8f080');snd(440,.08,660,'triangle')}}
+   if(PROMPT&&!threat){if(PROMPT.k==='cont'){RUN.search={c:PROMPT.c,t:0}}else if(PROMPT.k==='npc')nbTalk(PROMPT.nb);else if(PROMPT.k==='door')doorUse(PROMPT);else{RUN.bowls[PROMPT.i]=1;C.hp=Math.min(s.hp,C.hp+35);ftxt(C.x,C.y,'+35','#a8f080');snd(440,.08,660,'triangle')}}
    else if(C.swing<=0)clawSwing()}
   if(C.swing>0){C.swing-=dt;if(C.hitAt>=0&&C.swing<=C.hitAt){C.hitAt=-1;clawHit()}}
   if(!RUN.search)moveCat(M,dt,s.spd*(C.sneak?(has('soft')?.75:.5):1)*(C.swing>0?.45:1)*(C.inCloud?.6:1)*(C.wet>0?.78:1)*(C.wading?.6:1)*(onSnow()?.82:1));else C.mv=false}C.inCloud=false}
@@ -385,11 +385,11 @@ function raidStep(dt,W){const M=RUN.M,s=catStats();if(W){RUN.t+=dt;if(RUN.shake>
  for(let i=0;i<act.length;i++)for(let j=i+1;j<act.length;j++){const a=act[i],b=act[j];if(a.dead||b.dead||a.z>12||b.z>12)continue;const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy),m=(a.r+b.r)*.8;if(d<m&&d>.01){const p=(m-d)/2;a.x-=dx/d*p;a.y-=dy/d*p;b.x+=dx/d*p;b.y+=dy/d*p}}
  RUN.foes=RUN.foes.filter(e=>!(e.dead&&e.dyT>=1))}
  /* cars, buses, trucks, bikes, people, accidents */
- if(W){trafficUpdate(dt);heatUpdate(dt);nbUpdate(dt);goodUpdate(dt);wxUpdate(dt);lootUpdate(dt)}
+ if(W){if(RUN.inside){for(const p of RUN.peds)pedUpdate(p,dt);heatUpdate(dt);insideUpdate(dt)}else{trafficUpdate(dt);heatUpdate(dt);nbUpdate(dt);goodUpdate(dt);wxUpdate(dt);lootUpdate(dt)}}
  /* what comes out after dark: coyotes in the parks, owls in the trees */
- if(W&&night()&&!RUN.nightOut){RUN.nightOut=1;for(const sp of[CITY.spots.parkE,CITY.spots.parkW])for(let k=0;k<(sp===CITY.spots.parkE?2:1);k++){const o={x:sp[0]+R(-60,60),y:sp[1]+R(-60,60)};mapCollide(M,o,8);RUN.foes.push(mkFoe('coyote',o.x,o.y))}
+ if(W&&!RUN.inside&&night()&&!RUN.nightOut){RUN.nightOut=1;for(const sp of[CITY.spots.parkE,CITY.spots.parkW])for(let k=0;k<(sp===CITY.spots.parkE?2:1);k++){const o={x:sp[0]+R(-60,60),y:sp[1]+R(-60,60)};mapCollide(M,o,8);RUN.foes.push(mkFoe('coyote',o.x,o.y))}
   const tr=M.trees.filter(t=>{const d=Math.hypot(t.x-C.x,t.y-C.y);return d>350&&d<1000});for(let k=0;k<3&&tr.length;k++){const t=tr[(Math.random()*tr.length)|0];RUN.foes.push(mkFoe('owl',t.x,t.y+10))}}
- if(W&&night()){RUN.spawnT-=dt;const hunters=RUN.foes.filter(e=>e.night&&!e.dead).length,cap=Math.min(5,2+Math.floor((RUN.t-RAID.night)/60));
+ if(W&&!RUN.inside&&night()){RUN.spawnT-=dt;const hunters=RUN.foes.filter(e=>e.night&&!e.dead).length,cap=Math.min(5,2+Math.floor((RUN.t-RAID.night)/60));
   if(RUN.spawnT<=0&&hunters<cap){RUN.spawnT=12;const pts=M.night.filter(p=>Math.hypot(p[0]-C.x,p[1]-C.y)>200).sort((a,b)=>Math.hypot(a[0]-C.x,a[1]-C.y)-Math.hypot(b[0]-C.x,b[1]-C.y));const p=pts[0]||M.night[0];RUN.foes.push(mkFoe('raccoon',p[0],p[1],{night:1}))}}
  /* thrown things */
  for(const p of RUN.projs){if(W){p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt;if(mapBlocked(M,p.x,p.y,1)&&!mapLOS(M,p.x-p.vx*.02,p.y-p.vy*.02,p.x,p.y))p.life=0}if(p.life>0&&Math.hypot(p.x-C.x,p.y-C.y)<(p.big?9:7)){p.life=0;RUN.hitBy=p.by||null;hurtCat(p.dmg)}}
@@ -398,7 +398,7 @@ function raidStep(dt,W){const M=RUN.M,s=catStats();if(W){RUN.t+=dt;if(RUN.shake>
  /* things on the ground: they hop out of the bin, then you walk over them */
  for(const d of RUN.drops){if(d.t<.35){if(W){d.t+=dt;const u=Math.min(1,d.t/.35);d.x=lerp(d.x,d.tx,u*.3);d.y=lerp(d.y,d.ty,u*.3)}continue}
   {const dd=Math.hypot(d.x-C.x,d.y-C.y);if(dd<34&&dd>1&&RUN.pack.length<s.pack&&!C.down){d.x+=(C.x-d.x)/dd*120*dt;d.y+=(C.y-d.y)/dd*120*dt}} /* close enough: it comes to you */
-  if(Math.hypot(d.x-C.x,d.y-C.y)<11&&!C.down){if(RUN.pack.length<s.pack){d.got=true;RUN.pack.push(d.it);ftxt(C.x,C.y-6,ITEMS[d.it].n,ITEMS[d.it].c);snd(880,.05,1320,'triangle',.035)}
+  if(Math.hypot(d.x-C.x,d.y-C.y)<11&&!C.down){if(RUN.pack.length<s.pack){d.got=true;RUN.pack.push(d.it);insideTook(d.it);ftxt(C.x,C.y-6,ITEMS[d.it].n,ITEMS[d.it].c);snd(880,.05,1320,'triangle',.035)}
    else{/* full: trade up. The cheapest thing you carry is spat out for anything worth more */
     let mi=-1;for(let i=0;i<RUN.pack.length;i++)if(!ITEMS[RUN.pack[i]].q&&(mi<0||ITEMS[RUN.pack[i]].v<ITEMS[RUN.pack[mi]].v))mi=i;
     if(mi>=0&&(d.q||ITEMS[d.it].v>ITEMS[RUN.pack[mi]].v)){const old=RUN.pack[mi];RUN.pack[mi]=d.it;d.got=true;ftxt(C.x,C.y-6,ITEMS[d.it].n,ITEMS[d.it].c);snd(880,.05,1320,'triangle',.035);RUN.drops.push({it:old,x:C.x-C.ax*14,y:C.y-C.ay*14,t:9})}
@@ -444,7 +444,7 @@ function gameUpdate(dt){time+=dt;IN=readIn();if(banT>0)banT-=dt;
  else if(state==='menu')menuUpdate();else if(state==='settings')settingsUpdate();else if(state==='keys'){if(pressed('a')||pressed('b')||pressed('start'))state='settings'}
  else if(state==='credits')creditsUpdate(dt);else if(state==='lobby')lobbyUpdate();else if(state==='pend')partyEndUpdate(dt);
  else if(state==='cat')catUpdate(dt);
- else if(state==='home')homeUpdate(dt);
+ else if(state==='home')homeUpdate(dt);else if(state==='house')houseUpdate(dt);
  else if(state==='talk')talkUpdate(dt);
  else if(state==='tree')treeUpdate();
  else if(state==='stash'){if(stashPage===2)treasureUpdate();if(pressed('left')||pressed('right')){stashPage=(stashPage+(pressed('left')?2:1))%3;snd(520,.04)}else if(pressed('a')||pressed('b')||pressed('start'))state='home'}

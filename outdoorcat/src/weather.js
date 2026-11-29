@@ -50,7 +50,7 @@ function snowBuild(M){if(M.snowT)return M.snowT;const CH=700,T=new Map(),D=groun
  for(const k of['grass','park','wood','dirt','trail']){const L=D[k];for(let i=0;i<L.length;i+=4){const x=L[i]*S,z=L[i+1]*S,X=x+L[i+2]*S,Z=z+L[i+3]*S,kx=Math.floor((x+X)/2/CH),ky=Math.floor((z+Z)/2/CH),key=kx+','+ky;
   let t=T.get(key);if(!t){t={b:new MB(),x:(kx+.5)*CH,y:(ky+.5)*CH};T.set(key,t)}t.b.quad([x,.18,Z],[X,.18,Z],[X,.18,z],[x,.18,z],'#f4f8ff','#f4f8ff','#f4f8ff','#f4f8ff')}}
  M.snowT=[...T.values()].map(t=>({x:t.x,y:t.y,m:t.b.done()}));return M.snowT}
-function drawWeather(){if(!RUN)return;const M=RUN.M;
+function drawWeather(){if(!RUN||RUN.inside)return;const M=RUN.M;
  if(snowDay()){for(const t of snowBuild(M)){if(Math.abs(t.x-CAM.x)>830||t.y<CAM.z-920||t.y>CAM.z+670)continue;mPush();mId();drawT(t.m,{a:.78,c:[1,1,1]});mPop()}
   for(const p of RUN.prints){if(!seen(p.x,p.y))continue;const a=Math.min(1,p.t/6)*.55,ox=Math.cos(p.yaw)*(p.s?1.6:-1.6),oz=-Math.sin(p.yaw)*(p.s?1.6:-1.6);mPush();mT(p.x+ox,.3,p.y+oz);mS(1.3,1,1.6);drawT(MESH.disc,{c:hex('#8a96a8'),a,unlit:true});mPop()}
   const sc=hex('#ffffff');for(let i=0;i<150;i++){const fx=((i*97.3)%560)-280+Math.sin(time*.8+i)*8,fz=((i*61.7)%520)-380,h=(70-((time*28+i*37)%80));sprite(CAM.x+fx,h,CAM.z+fz,1.6,sc,.85,true)}}

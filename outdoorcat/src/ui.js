@@ -135,19 +135,19 @@ function hudRaid(){const s=catStats(),M=RUN.M;
   if(C.stink>0)chip('STINKY',C.stink/RAID.stink,'#6a8a30');
   if(C.up)chip('UP A TREE',1,'#3a7a3a')}
  /* the map, the sky */
- if(!MINI)miniBuild();const mx=VW-MS*M.w-8,my=8,[mw,mh]=miniDraw(mx,my,MS,false);
+ let mx,my=8,mw,mh;if(RUN.inside){mw=110;mh=22;mx=VW-mw-8;panel(mx,my,mw,mh,'#16202c','#ffe9c8');ctext('INSIDE',my+7,1,'#ffe9c8',null,mx+mw/2)}else{if(!MINI)miniBuild();mx=VW-MS*M.w-8;[mw,mh]=miniDraw(mx,my,MS,false)}
  {const t=RUN.t,y=my+mh+5,ph=t<RAID.dusk?0:t<RAID.night?1:2;bar(mx,y,mw,5,t/RAID.night,['#ffd94d','#ff9a50','#6a7ae0'][ph],'#1a1e30');r('#ff9a50',mx+mw*RAID.dusk/RAID.night-1,y-1,2,7);
-  rtext(['DAY','DUSK','NIGHT'][ph],VW-8,y+8,1,['#ffe9a0','#ffb070','#9ab0ff'][ph],'#120a18');ctext(areaName(M,C.x,C.y),7,1,'#ffffff','#120a18')}
+  rtext(['DAY','DUSK','NIGHT'][ph],VW-8,y+8,1,['#ffe9a0','#ffb070','#9ab0ff'][ph],'#120a18');ctext(RUN.inside?RUN.inside.n:areaName(M,C.x,C.y),7,1,'#ffffff','#120a18')}
  heatHud();nbHud();
  /* which way is home */
- {let b=null,bd=1e9;for(const x of(C.exts||M.ext)){const d=Math.hypot(x.x-C.x,x.y-C.y);if(d<bd){bd=d;b=x}}const p=project(b.x,4,b.y);
+ {let b=null,bd=1e9;for(const x of(RUN.inside?RUN.inside.exitList:(C.exts||M.ext))){const d=Math.hypot(x.x-C.x,x.y-C.y);if(d<bd){bd=d;b=x}}const p=project(b.x,4,b.y);
   if(!p||p.x<20||p.x>VW-20||p.y<20||p.y>VH-20){const a=Math.atan2(b.y-C.y,b.x-C.x),rx=VW*.36,ry=VH*.34,ax=VW/2+Math.cos(a)*rx,ay=VH/2+Math.sin(a)*ry;
    hx.save();hx.translate(ax,ay);hx.rotate(a);hx.fillStyle='#a8f080';hx.strokeStyle='#120a18';hx.lineWidth=2;hx.beginPath();hx.moveTo(9,0);hx.lineTo(-5,-6);hx.lineTo(-5,6);hx.closePath();hx.stroke();hx.fill();hx.restore();
    ctext(b.n,ay+9,1,'#a8f080','#120a18',clamp(ax,40,VW-40))}}
  /* what the A button does here */
  if(RUN.search){const K=CONT[RUN.search.c.kind];bar(VW/2-50,VH-58,100,7,RUN.search.t/(K.t*s.search),'#ffd94d');ctext('SEARCHING '+K.n,VH-74,1,'#ffffff')}
  else if(RUN.ext&&RUN.leftHome&&!C.down){bar(VW/2-60,VH-58,120,8,RUN.extT/RAID.extractT,'#a8f080');ctext(RUN.extT>0?'GOING HOME...':'HOLD STILL TO GO HOME',VH-74,1,'#a8f080')}
- else if(PROMPT&&!C.down&&!RUN.nbTalk)banner(PROMPT.k==='npc'?(touchSeen?'TAP A - ':bn('a')+'  ')+PROMPT.n:touchSeen?PROMPT.n.replace('SEARCH ','')+' - HOLD '+(PROMPT.k==='bowl'?'EAT':'SEARCH'):(PROMPT.k==='bowl'?'':'HOLD ')+bn('a')+'  '+PROMPT.n,VH-64,PROMPT.k==='npc'?PROMPT.nb.B.c:'#ffffff');
+ else if(PROMPT&&!C.down&&!RUN.nbTalk)banner(PROMPT.k==='npc'||PROMPT.k==='door'?(touchSeen?'TAP A - ':bn('a')+'  ')+PROMPT.n:touchSeen?PROMPT.n.replace('SEARCH ','')+' - HOLD '+(PROMPT.k==='bowl'?'EAT':'SEARCH'):(PROMPT.k==='bowl'?'':'HOLD ')+bn('a')+'  '+PROMPT.n,VH-64,PROMPT.k==='npc'?PROMPT.nb.B.c:PROMPT.k==='door'?(PROMPT.shut?'#ff8a7a':'#ffe9c8'):'#ffffff');
  if(C.hp<s.hp*.3&&!C.down){hx.fillStyle='rgba(200,30,30,'+(.1+.06*Math.sin(time*6))+')';hx.fillRect(0,0,VW,VH)}}
 /* the heat: five paws, top middle. Solid while someone sees you, blinking while they search */
 function paw(x,y,s,c){hx.fillStyle=c;hx.beginPath();hx.ellipse(x,y+s*.25,s*.42,s*.34,0,0,6.283);hx.fill();for(const [a,b] of[[-.42,-.2],[-.15,-.42],[.15,-.42],[.42,-.2]]){hx.beginPath();hx.arc(x+a*s,y+b*s,s*.16,0,6.283);hx.fill()}}
@@ -200,7 +200,7 @@ function hudCat(){const tall=VH>VW*.9,W0=tall?VW-16:Math.min(250,VW*.62),x=tall?
 function drawHud(){HIT=[];padLabels();if(state!=='cat'&&NB&&NB.style.display==='block')nameBox(false);hx.setTransform(hudS,0,0,hudS,0,0);hx.clearRect(0,0,VW,VH);
  if(state==='splash')hudSplash();else if(state==='title')hudTitle();else if(state==='menu')hudMenu();else if(state==='settings')hudSettings();else if(state==='keys')hudKeys();else if(state==='credits')hudCredits();else if(state==='lobby')hudLobby();else if(state==='pend')hudPartyEnd();
  else if(state==='cat')hudCat();
- else if(state==='home'||state==='place')hudHome();
+ else if(state==='home'||state==='place')hudHome();else if(state==='house')hudHouse();
  else if(state==='talk'){hudLevel();hudTalk()}
  else if(state==='tree')hudTree();else if(state==='stash')hudStash();else if(state==='decor')hudDecor();else if(state==='deploy')hudDeploy();
  else if(state==='raid'){if(coop())partyHud();else hudRaid()}

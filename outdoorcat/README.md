@@ -159,6 +159,17 @@ it is one street. Animal control strikes and the third-strike ending are single 
   day, RAINY DAY (about a third fewer animals out, they see less far, and a dumpster lid does not wake the
   street), BIN DAY (cans and bins hold more), PICNIC IN THE PARK (extra baskets, extra crows), THE DOG GOT
   OUT (he is on Peppermint, Grove Park is unguarded), SHORT DAY (dark comes early, better loot).
+- **Indoors.** Places with a roof, drawn cut away like a dollhouse. THE THRIFT STORE on the plaza: the automatic
+  door opens when somebody goes in or out (slip in then; shut at night); aisles of shelves, bargain bins, a back room
+  of donation boxes, a clerk at the register, two shoppers browsing, and DUCHESS the old store cat, who does not
+  share. Taking things where someone can see is shoplifting: heat. THE KITCHEN behind the drive-thru: in through the
+  propped-open back door (shut after dark); cooks at the fryers (stand in front of them and you get spattered), prep
+  tables, a walk-in fridge full of wings and tuna, and kitchen mice the cooks are glad to see go. Staff who see you do
+  a double take, then come for you; if they get you they carry you out and keep the last thing you grabbed. Solo
+  only: in Play Together the doors stay shut. WILL AND ERIN'S HOUSE: from the yard, in through the cat door. Safe.
+  Sit with Will on the couch, visit Louie's bed, and once a day each: look under the couch and knock something off
+  the counter (both find something for the stash), eat (WELL FED: +15 health next trip), nap in the sunny window
+  (WELL RESTED: an extra pounce next trip).
 - **Weather and seasons.** Three more kinds of day, each with real trouble in it. SNOW DAY (winter months only,
   by the real calendar): the yards are white, the streets plowed; you are slower in the snow and leave paw prints,
   and anyone after you follows them (heat cools slower); braking on snow is about a quarter as good, so a
@@ -254,6 +265,7 @@ src/traffic.js   cars, buses, trucks, bikes, police, people, accidents on the tr
 src/heat.js      heat (wanted level), deadly traffic, people who fight back
 src/menu.js      the splash, title, main menu, settings, credits and the Play Together lobby
 src/couch.js     Play Together: players, split screen, per-cat state, revives, the party end screen
+src/indoors.js   the thrift store, the kitchen, their doors and staff; Will and Erin's house
 src/loot.js      new finds and places to look, yard sales, buried things, the fifteen treasures and their sets
 src/weather.js   snow, fog, Halloween, the calendar, paw prints, the Crow's tip
 src/goodcat.js   mice and rats, reputation, lost pets
@@ -296,6 +308,8 @@ node test/reach.js    flood-fills both maps: every bin, mission item, exit and s
 node test/animals.js  skunk spray and stink, a goose chase, the near/far loot odds, climbing (dog can't,
                       raccoon can), an alley cat finding its way round a 280-wide building, BIG TOM, rain
 node test/neighbors.js houses, a whole day on the sidewalks, asks of each kind, friends not reporting, feeding, the old collar
+node test/indoors.js  the thrift door, shoplifting and being carried out, the kitchen (fryers, mice, the fridge), back out,
+                      the house (once a day each), well fed and rested, doors shut in Play Together
 node test/loot.js     new spots, buried things (hidden, sniffed, dug), a treasure home and back if lost, a set reward,
                       a yard sale with sellers watching, the Crow pointing at a treasure
 node test/weather.js  the calendar, snow (prints, slow yards, cars sliding), fog, Halloween, the Crow's tip, grooming

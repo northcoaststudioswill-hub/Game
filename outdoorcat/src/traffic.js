@@ -163,7 +163,7 @@ function pedSpawnAt(type,x,y,o){const p=pedMk(type,Object.assign({e:0,s:0,free:t
 function pedSpawnNear(x,y,type,acc){const f=streetNear(60,150,null,x,y);if(!f)return;const p=pedMk('walker',{e:f.E.i,s:f.s,watch:acc});const L=laneAt(p);p.x=L.x;p.y=L.y;RUN.peds.push(p)}
 const pedSay=(p,s,c)=>{if(Math.hypot(p.x-C.x,p.y-C.y)<330)ftxt(p.x,p.y-4,s,c||'#ffffff');p.talkT=1.2};
 function walkTo(p,x,y,sp,dt){const dx=x-p.x,dy=y-p.y,d=Math.hypot(dx,dy);if(d<1)return d;const k=Math.min(d,sp*dt);p.x+=dx/d*k;p.y+=dy/d*k;p.yaw+=wrapA(Math.atan2(dx,dy)-p.yaw)*Math.min(1,dt*8);mapCollide(RUN.M,p,4);return d}
-function pedUpdate(p,dt){p.t+=dt;if(p.cool>0)p.cool-=dt;if(p.talkT>0)p.talkT-=dt;const dc=Math.hypot(C.x-p.x,C.y-p.y);
+function pedUpdate(p,dt){if(p.staff){staffUpdate(p,dt);if(p.talkT>0)p.talkT-=dt;return}p.t+=dt;if(p.cool>0)p.cool-=dt;if(p.talkT>0)p.talkT-=dt;const dc=Math.hypot(C.x-p.x,C.y-p.y);
  const hidden=C.sneak&&hideSpot(RUN.M,C.x,C.y),sees=dc<85&&!C.down&&!hidden&&!C.up;
  if(p.swing>0)p.swing-=dt;if(pedHostile(p,dt,dc,dc<130&&!C.down&&!hidden&&!C.up&&mapLOS(RUN.M,p.x,p.y,C.x,C.y)))return;
  /* the animal control officer: comes at you with the net */
