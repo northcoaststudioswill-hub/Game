@@ -687,6 +687,16 @@
     p.fig.group.visible = true; p.hidden = false;
     let cl = a.npcs.find(n => n.id === 'caelum'); cl.pos.set(X + 1.2, H(X + 1.2, -37), -37); cl.yaw = Math.PI + 0.4; cl.fixed = false; cl.hidden = false;
     let mi = a.npcs.find(n => n.id === 'mirelle'); if (!mi) mi = a.addNpc('mirelle', 'mirelle', X - 1.8, -21.5, 0.8, { talk: talkMirelle }); mi.hidden = false;
+    // the people of the road, who have forgotten what they are called
+    if (!a.npcs.find(n => n.id === 'dusk1')) {
+      const dusk = { top: '#4a4a78', topD: '#34345a', trim: '#c8c4dc' };
+      a.addNpc('dusk1', 'folk2', X - 4.6, S.star.chalkZ + 0.6, Math.PI / 2 - 0.3, { talk: talkChalk, over: Object.assign({}, dusk, { shawl: '#6a5a8a' }) });
+      a.addNpc('dusk2', 'folk1', X + 4.8, -12.5, -Math.PI / 2, { talk: talkOldMan, over: { top: '#3a4a6a', topD: '#2a3450', apron: null, beard: '#c8c4d8', hair: '#c8c4d8', hairL: '#e8e8f0', idle: 'clasp' } });
+      a.addNpc('dusk3', 'folk3', X - 4.8, 4.2, Math.PI / 2, { talk: talkBaker, over: { top: '#e8e0d0', topD: '#c8bca8', apron: '#f4f0e8', hood: null, idle: 'cross' } });
+      a.addNpc('dusk4', 'folk4', X + 3.2, 25.4, -2.4, { talk: talkChild, over: { top: '#6a5a9a', topD: '#4a3a7a', idle: 'bounce' } });
+      St.things.push(...S.star.cats.map((c, i) => ({ id: 'cat' + i, x: c.x, z: c.z, r: 1.6, label: 'PET the cat', fn: () => petCat(i) })));
+    }
+    for (const id of ['dusk1', 'dusk2', 'dusk3', 'dusk4']) a.npcs.find(n => n.id === id).hidden = false;
     S.cam.move(v3(X - 3, H(X, -38) + 2.2, -42), v3(X, H(X, -38) + 1.3, -37.5), v3(X - 2.4, H(X, -38) + 1.9, -41.2), v3(X, H(X, -38) + 1.4, -37.5), 5, 44);
     S.ui.area('STARHAVEN', 'The Dusk House\'s city, with its lights out'); await wait(2.4);
     await lines([['narr', 'Starhaven. Slate and blue, all the way up the hill. Not one window lit. Something grey is coming down instead of snow.'], ['wren', 'Is that ash?', 'ask'],
@@ -705,6 +715,13 @@
     if (Math.random() < 0.3) S.fx.mote(v3(cl.pos.x, cl.pos.y + 1.6 + Math.random(), cl.pos.z), '#c8a8ff', 0.18, 0.6);
     if (St.lead >= LEAD.length && !cl.walkTo && p.pos.z > 34 && !F.ch1Square) { F.ch1Square = 1; ch1Square(); }
   }
+  async function talkChalk() { await lines([['dusk1', 'Tessa. Thea. Tamsin. It began with a T, I\'m nearly sure. I write them on the door, and every morning none of them is right.', 'worry'], ['wren', 'I knew a woman who lost hers. She got it back.', 'smile'], ['dusk1', 'Did she? Then I\'ll keep writing.', 'shy']]); }
+  async function talkOldMan() { await lines([['dusk2', 'Sixty years I\'ve sat on this step. My wife called me something, every morning, with tea. I can hear the tea. I can\'t hear the word.', 'sad'], ['wren', 'I gave one away, in the dark. A voice. I know how it feels.', 'sad'], ['dusk2', '...Then sit a minute, if you like. Two of us missing something is almost company.', 'smile']]); }
+  async function talkBaker() { await lines([['dusk3', 'I\'m the baker. Probably. There\'s an oven, and flour on my arms, and I keep waking up at four. That\'s a baker, isn\'t it?', 'ask'], ['wren', 'It sounds like one.', 'smile'], ['dusk3', 'Good. Then I\'ll bake. Someone has to, names or not.', 'joy']]); }
+  async function talkChild() { await lines([['dusk4', 'Do you know my name? Everybody calls me "you" now. "You, come here." "You, stop that."', 'ask'], ['wren', 'Not yet. But I think the lamps might. Things that shine listen to each other.', 'smile'], ['dusk4', 'Then light them. Quick. I\'m tired of being "you".', 'fierce']]); }
+  async function petCat(i) { const c = S.star.cats[i]; S.audio.sfx('talk'); S.fx.burst(v3(c.x, c.g.position.y + 0.5, c.z), ['#ffd27a', '#ffffff'], 6, 0.8, 0.12, { up: 1, life: 0.6 });
+    const said = [['narr', 'The cat lets her. It looks at her as if it knows exactly what it is called, and has no intention of telling anyone.']], more = [['narr', 'Mrrp.']];
+    await lines(F['petted' + i] ? more : said); F['petted' + i] = 1; }
   async function talkMirelle() {
     if (F.metMirelle) { await lines([['mirelle', 'Four lamps. I used to light them every night. Now I just stand next to them, so they know I haven\'t given up.']]); return; }
     F.metMirelle = 1;

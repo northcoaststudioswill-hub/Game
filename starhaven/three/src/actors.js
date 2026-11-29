@@ -174,7 +174,7 @@
 
   // ---------------------------------------------------------------- the people of Hollowmere
   A.addNpc = function (id, look, x, z, yaw, o) {
-    const fig = S.rig.build(look); S.gfx.scene.add(fig.group);
+    const fig = S.rig.build(look, o && o.over); S.gfx.scene.add(fig.group);
     const n = Object.assign({ id, look, fig, pos: v3(x, S.world.height(x, z), z), yaw: yaw || 0, home: yaw || 0, talkR: 2.6, h: fig.H }, o || {});
     n.col = S.world.circle(x, z, 0.42, 2); n.col.noCam = true; A.npcs.push(n); return n;
   };

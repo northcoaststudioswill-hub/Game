@@ -2321,13 +2321,46 @@ window.SH = window.SH || {};
         else if (Math.abs(lx) < 3) { c.copy(cob).lerp(cobD, (Math.floor(x * 2.2) + Math.floor(z * 2.2)) % 2 ? 0.6 : 0); } else c.copy(slate);
         c.multiplyScalar(0.92 + S.noise2(x * 0.6, z * 0.6) * 0.16); col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; }
       geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.computeVertexNormals(); const g = new THREE.Mesh(geo, S.gfx.mat('#ffffff', { vc: true })); g.receiveShadow = true; scene.add(g); }
-    // houses up both sides of the road, gable-on, their windows dark
-    const pal = [['#5a5a7a', '#2a3a6a'], ['#6a6688', '#3a2a5a'], ['#4e5272', '#24365e'], ['#62607e', '#2e2a54']];
-    for (let i = 0; i < 12; i++) for (const sd of [-1, 1]) {
-      const z = -36 + i * 6.6, lx = sd * 8.2; if (z > 36) continue; const [wall, roof] = pal[(i + (sd > 0 ? 1 : 0)) % 4];
-      const h = put(S.props.cottage({ w: 5.2, d: 6, h: 3.4 + (i % 3) * 0.6, rh: 2.6, wall, roof, dark: true, smoke: false }), lx, z, sd > 0 ? -Math.PI / 2 : Math.PI / 2);
-      W.box(SX + lx, z, 3.3, 2.9, 0, 7);
+    // Dusk townhouses up both sides of the road: tall and narrow, slate, gable-on to the street, arched windows and
+    // doors, iron balconies, a silver star on every gable. All of them merged by material into a few meshes.
+    const batch = new Batch(), pal = [['#5c5a7e', '#2c3a72'], ['#6a6690', '#3c2c66'], ['#50547a', '#263a6a'], ['#666284', '#30305e']];
+    St.houses = [];
+    for (let i = 0; i < 11; i++) for (const sd of [-1, 1]) {
+      const z = -35 + i * 6.7, lx = sd * 8.4; if (z > 34) continue;
+      const [wall, roof] = pal[(i * 3 + (sd > 0 ? 1 : 0)) % 4], floors = 2 + ((i + (sd > 0 ? 1 : 0)) % 3 === 0 ? 1 : 0), y = H(SX + lx, z);
+      const m = new THREE.Matrix4().compose(V(SX + lx, y, z), new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), sd > 0 ? -Math.PI / 2 : Math.PI / 2), V(1, 1, 1));
+      townhouse(batch, m, { w: 5.9, d: 6, floors, wall, roof, lamp: nearestLamp(z), seed: i * 2 + (sd > 0 ? 1 : 0), banner: (i + (sd > 0 ? 1 : 0)) % 3 === 1 });
+      W.box(SX + lx, z, 3.2, 3.1, 0, 9); St.houses.push({ x: SX + lx, z, sd, y, floors });
     }
+    batch.flush(scene);
+    St.windowMeshes = batch.windows;
+    // the Dusk House's banners on the house fronts, violet and silver, their stars gone grey where the names were taken
+    const bannerTex = (() => { const c = document.createElement('canvas'); c.width = 64; c.height = 160; const g = c.getContext('2d');
+      const gr = g.createLinearGradient(0, 0, 0, 160); gr.addColorStop(0, '#7a62b8'); gr.addColorStop(1, '#4e3c88'); g.fillStyle = gr; g.fillRect(0, 0, 64, 160);
+      g.fillStyle = '#c8c4dc'; g.fillRect(0, 0, 64, 6); g.fillRect(4, 8, 2, 140); g.fillRect(58, 8, 2, 140);
+      g.fillStyle = '#9a96b0'; g.beginPath(); for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2 - Math.PI / 2, r = i % 2 ? 7 : 16; g.lineTo(32 + Math.cos(a) * r, 62 + Math.sin(a) * r); } g.fill();
+      g.fillStyle = 'rgba(160,156,180,0.35)'; for (let i = 0; i < 6; i++) g.fillRect(14 + i * 6, 96 + (i % 2) * 6, 3, 30);   // where the name was stitched, picked out
+      g.fillStyle = '#2e2452'; g.beginPath(); g.moveTo(0, 150); g.lineTo(32, 160); g.lineTo(64, 150); g.lineTo(64, 160); g.lineTo(0, 160); g.fill();
+      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+    St.banners = [];
+    for (const bm of St.bannerSpots || []) { const p = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 3.2), new THREE.MeshBasicMaterial({ map: bannerTex, side: THREE.DoubleSide, transparent: true, alphaTest: 0.5 }));
+      const hold = new THREE.Group(); hold.applyMatrix4(bm); scene.add(hold); p.position.y = -1.6; hold.add(p);
+      const rod = M(new THREE.CylinderGeometry(0.03, 0.03, 1.3, 5), '#c8c4dc', { ink: false }); rod.rotation.z = Math.PI / 2; hold.add(rod); St.banners.push(hold); }
+    // pennants strung across the road, high up
+    { const flags = []; for (const z of [-14, 8, 26]) { const y = H(SX, z) + 7.2, n = 14; const pts = [];
+        for (let k = 0; k <= n; k++) { const u = k / n, x = SX - 5.6 + u * 11.2, yy = y - Math.sin(u * Math.PI) * 0.8; pts.push(V(x, yy, z)); if (k > 0 && k < n) flags.push({ x, y: yy - 0.45, z, sy: 1, c: k % 2 ? '#4a3a7a' : '#c8c4dc' }); }
+        scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: '#22202e' }))); }
+      const fg = new THREE.BufferGeometry(); fg.setAttribute('position', new THREE.Float32BufferAttribute([-0.18, 0.45, 0, 0.18, 0.45, 0, 0, -0.5, 0], 3)); fg.computeVertexNormals();
+      S.decor.inst(fg, '#ffffff', flags, { ink: false, cast: false, mat: new THREE.MeshBasicMaterial({ color: '#ffffff', side: THREE.DoubleSide }) }); }
+    // chalk on a door: someone trying names, one after another
+    { const c = document.createElement('canvas'); c.width = 128; c.height = 128; const g = c.getContext('2d'); g.fillStyle = 'rgba(0,0,0,0)'; g.fillRect(0, 0, 128, 128);
+      g.fillStyle = '#e8e4f4'; g.font = 'bold 15px Georgia, serif'; ['TESSA?', 'THEA?', 'TAMSIN', 'T...?'].forEach((s, i) => g.fillText(s, 10 + (i % 2) * 14, 24 + i * 26)); g.strokeStyle = '#e8e4f4'; g.lineWidth = 2; g.beginPath(); g.moveTo(8, 48); g.lineTo(70, 40); g.stroke();
+      const t = new THREE.CanvasTexture(c); const p = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 1.0), new THREE.MeshBasicMaterial({ map: t, transparent: true })); const hz = -35 + 3 * 6.7;
+      p.position.set(SX - 8.4 + 3.06, H(SX - 8.4, hz) + 1.3, hz); p.rotation.y = Math.PI / 2; scene.add(p); St.chalkZ = hz; }
+    // cats, who still know their names (they never told anyone)
+    St.cats = [];
+    for (const [lx, z, y, r, col] of [[-5.2, -27.4, 0.2, 1.2, '#2a2a3a'], [5.3, -6.5, 0.2, -1.6, '#e8e0d0'], [-6.1, 42.6, 0.62, 0.4, '#d88a3a'], [5.4, 22.4, 0.2, -2.0, '#5a5a70'], [-11.8, 47, 5.05, 1.6, '#2a2a3a']]) {
+      const g = cat(col); g.position.set(SX + lx, H(SX + lx, z) + y, z); g.rotation.y = r; scene.add(g); St.cats.push({ g, x: SX + lx, z, ph: z, col }); }
     // the Lamp Square: the blank wall for the mural, two benches, and the steps up to the palace road
     { const g = new THREE.Group(); put(g, 0, St.WALL.z, 0);
       const w = M(new THREE.BoxGeometry(14, 6.5, 0.8), '#c8c0d8'); w.position.y = 3.25; g.add(w);
@@ -2366,13 +2399,76 @@ window.SH = window.SH || {};
     { const n = 500, g = new THREE.BufferGeometry(), p = new Float32Array(n * 3); for (let i = 0; i < n; i++) { p[i * 3] = SX + (Math.random() - 0.5) * 40; p[i * 3 + 1] = Math.random() * 18; p[i * 3 + 2] = (Math.random() - 0.5) * 60; }
       g.setAttribute('position', new THREE.BufferAttribute(p, 3)); St.ash = new THREE.Points(g, new THREE.PointsMaterial({ color: '#a8a4b8', size: 0.08, transparent: true, opacity: 0.8, depthWrite: false })); St.ash.frustumCulled = false; scene.add(St.ash); }
   };
+  // ---- merging: many small parts, one mesh per colour (windows kept per lamp, so they can wake one street at a time)
+  function Batch() { this.parts = {}; this.windows = []; }
+  Batch.prototype.add = function (geo, key, m) { let g = geo.index ? geo.toNonIndexed() : geo.clone(); g.applyMatrix4(m); (this.parts[key] = this.parts[key] || []).push(g); };
+  Batch.prototype.flush = function (scene) {
+    for (const key in this.parts) {
+      const list = this.parts[key]; let n = 0; for (const g of list) n += g.attributes.position.count;
+      const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3); let o = 0;
+      for (const g of list) { pos.set(g.attributes.position.array, o * 3); nor.set(g.attributes.normal.array, o * 3); o += g.attributes.position.count; }
+      const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); geo.computeBoundingSphere();
+      const [kind, col, extra] = key.split('|');
+      if (kind === 'win') { const mesh = new THREE.Mesh(geo, S.gfx.mat('#232238', { flat: true })); scene.add(mesh); this.windows[+extra] = mesh; continue; }
+      const mesh = new THREE.Mesh(geo, S.gfx.mat(col, kind === 'flat' ? { flat: true } : {})); mesh.castShadow = kind !== 'trim'; mesh.receiveShadow = true; if (kind !== 'trim') S.gfx.ink(mesh, 1.1); scene.add(mesh);
+    }
+  };
+  const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler();
+  const part = (b, geo, key, M0, x, y, z, rx, ry, rz) => { _e.set(rx || 0, ry || 0, rz || 0); _m.compose(V(x, y, z), _q.setFromEuler(_e), V(1, 1, 1)); b.add(geo, key, M0.clone().multiply(_m)); };
+  const G = { box: (w, h, d) => new THREE.BoxGeometry(w, h, d), cyl: (r0, r1, h, n, open, a0, al) => new THREE.CylinderGeometry(r0, r1, h, n || 10, 1, !!open, a0 || 0, al == null ? Math.PI * 2 : al) };
+  function nearestLamp(z) { let b = 0, bd = 1e9; St.LAMPS.forEach(([, lz], i) => { const d = Math.abs(lz - z); if (d < bd) { bd = d; b = i; } }); return b; }
+  function townhouse(b, M0, o) {
+    const w = o.w, d = o.d, fh = 2.7, hb = o.floors * fh + 0.6, rh = w * 0.85, trim = 'trim|#c8c4dc', wall = 'solid|' + o.wall, roof = 'solid|' + o.roof, win = 'win|x|' + o.lamp, door = 'solid|#3a2a4e', iron = 'trim|#22202e';
+    part(b, G.box(w + 0.3, 2.2, d + 0.3), 'solid|#3e3c56', M0, 0, -0.8, 0);                         // a plinth, deep enough for the slope
+    part(b, G.box(w, hb, d), wall, M0, 0, hb / 2, 0);
+    for (let f = 1; f <= o.floors; f++) part(b, G.box(w + 0.14, 0.14, d + 0.14), trim, M0, 0, 0.3 + f * fh, 0);   // string courses between floors
+    // the roof: a steep gable facing the street, slate-blue, with the wall's triangle under it and a silver star at the peak
+    const sh = new THREE.Shape(); sh.moveTo(-w / 2 - 0.35, 0); sh.lineTo(0, rh); sh.lineTo(w / 2 + 0.35, 0); sh.lineTo(-w / 2 - 0.35, 0);
+    const rg = new THREE.ExtrudeGeometry(sh, { depth: d + 0.5, bevelEnabled: false }); rg.translate(0, 0, -(d + 0.5) / 2); part(b, rg, roof, M0, 0, hb, 0);
+    const gs = new THREE.Shape(); gs.moveTo(-w / 2, 0); gs.lineTo(0, rh * 0.93); gs.lineTo(w / 2, 0); gs.lineTo(-w / 2, 0);
+    const gg = new THREE.ExtrudeGeometry(gs, { depth: 0.1, bevelEnabled: false }); part(b, gg, wall, M0, 0, hb, d / 2 + 0.2);
+    part(b, new THREE.OctahedronGeometry(0.22, 0), 'trim|#e8e8ff', M0, 0, hb + rh + 0.3, d / 2 + 0.25);
+    part(b, G.box(0.7, 1.6, 0.7), 'solid|#4a4660', M0, w * 0.28, hb + rh * 0.55, -d * 0.2);                 // chimney
+    // the front: an arched door with a step, two tall arched windows on every floor, a round window in the gable
+    const fz = d / 2 + 0.03;
+    part(b, G.box(1.1, 2.0, 0.12), door, M0, 0, 1.0, fz); part(b, G.cyl(0.55, 0.55, 0.12, 12, false, Math.PI / 2, Math.PI), door, M0, 0, 2.0, fz, Math.PI / 2);   // the arch: the top half of a disc
+    part(b, G.box(1.5, 0.18, 0.6), 'solid|#5a5878', M0, 0, 0.09, fz + 0.3);
+    for (let f = 0; f < o.floors; f++) for (const sx of [-1, 1]) {
+      if (f === 0 && Math.abs(sx) < 0.5) continue; const wx = sx * w * 0.3, wy = 0.6 + f * fh + 1.25;
+      part(b, G.box(0.72, 1.1, 0.06), win, M0, wx, wy, fz + 0.02); part(b, G.cyl(0.36, 0.36, 0.06, 10, false, Math.PI / 2, Math.PI), win, M0, wx, wy + 0.55, fz + 0.02, Math.PI / 2);
+      part(b, G.box(0.9, 0.1, 0.22), trim, M0, wx, wy - 0.6, fz + 0.08);                                        // a sill
+      if (f === 1 && (o.seed % 2 === 0)) {   // an iron balcony
+        part(b, G.box(1.3, 0.1, 0.7), iron, M0, wx, wy - 0.68, fz + 0.35);
+        for (let k = 0; k < 6; k++) part(b, G.box(0.04, 0.6, 0.04), iron, M0, wx - 0.6 + k * 0.24, wy - 0.35, fz + 0.68);
+        part(b, G.box(1.3, 0.05, 0.05), iron, M0, wx, wy - 0.05, fz + 0.68);
+      }
+    }
+    part(b, G.cyl(0.45, 0.45, 0.06, 14), win, M0, 0, hb + rh * 0.4, d / 2 + 0.31, Math.PI / 2);
+    part(b, new THREE.TorusGeometry(0.47, 0.06, 4, 14), trim, M0, 0, hb + rh * 0.4, d / 2 + 0.33);
+    if (o.banner) { const bm = M0.clone().multiply(new THREE.Matrix4().makeTranslation(0, hb - 0.3, d / 2 + 0.12)); St.bannerSpots = St.bannerSpots || []; St.bannerSpots.push(bm); }
+  }
+
   // a lamp coming alight: the glass warms to gold, light spills, and the nearest windows answer
   St.light = function (lamp) {
-    if (lamp.lit) return; lamp.lit = true; lamp.glass.material = S.gfx.glow('#ffd890'); lamp.glow.material.opacity = 0.85; lamp.t = 0;
+    if (lamp.lit) return; lamp.lit = true; const wi = St.lamps.indexOf(lamp); if (St.windowMeshes && St.windowMeshes[wi]) St.windowMeshes[wi].material = S.gfx.glow('#ffcf8a');   // the houses near it wake lamp.glass.material = S.gfx.glow('#ffd890'); lamp.glow.material.opacity = 0.85; lamp.t = 0;
     S.fx.burst(V(lamp.x, lamp.g.position.y + 3.95, lamp.z), ['#ffd890', '#fff4dc', '#c8a8ff'], 18, 2.5, 0.25, { life: 0.8 }); S.audio.sfx('chime');
   };
+  // a cat: a round body, a head with two ears, a tail that never stops
+  function cat(col) {
+    const g = new THREE.Group(), dark = S.shade(col, 0.7);
+    const body = M(new THREE.SphereGeometry(0.2, 12, 8), col, { inkW: 0.7 }); body.scale.set(0.9, 0.85, 1.35); body.position.set(0, 0.2, 0); g.add(body);
+    const head = new THREE.Group(); head.position.set(0, 0.38, 0.2); g.add(head);
+    head.add(M(new THREE.SphereGeometry(0.13, 12, 8), col, { inkW: 0.7 }));
+    for (const sd of [-1, 1]) { const e = M(new THREE.ConeGeometry(0.05, 0.11, 4), col, { ink: false }); e.position.set(sd * 0.075, 0.12, 0); e.rotation.z = -sd * 0.25; head.add(e);
+      const ey = new THREE.Mesh(new THREE.SphereGeometry(0.022, 6, 4), S.gfx.glow('#e8d060')); ey.position.set(sd * 0.05, 0.02, 0.11); head.add(ey); }
+    const tail = new THREE.Group(); tail.position.set(0, 0.18, -0.26); g.add(tail);
+    const tm = M(new THREE.CylinderGeometry(0.025, 0.035, 0.42, 5), dark, { ink: false }); tm.position.y = 0.2; tail.add(tm);
+    g.userData = { head, tail }; return g;
+  }
   St.tick = function (dt, t) {
     if (!St.built) return;
+    for (const c of St.cats || []) { const U = c.g.userData; U.tail.rotation.z = Math.sin(t * 2.2 + c.ph) * 0.5; U.tail.rotation.x = -0.4 + Math.sin(t * 1.3 + c.ph) * 0.15; U.head.rotation.y = Math.sin(t * 0.5 + c.ph) * 0.5; }
+    for (const b of St.banners || []) b.children[0].rotation.x = Math.sin(t * 0.9 + b.position.z) * 0.05;
     if (St.ash) { const a = St.ash.geometry.attributes.position.array, c = S.gfx.camera.position;
       for (let i = 0; i < a.length; i += 3) { a[i + 1] -= dt * (0.35 + (i % 5) * 0.05); a[i] += Math.sin(t * 0.5 + i) * dt * 0.2; if (a[i + 1] < c.y - 6) { a[i + 1] = c.y + 12; a[i] = c.x + (Math.random() - 0.5) * 40; a[i + 2] = c.z + (Math.random() - 0.5) * 50; } }
       St.ash.geometry.attributes.position.needsUpdate = true; }
@@ -2856,7 +2952,7 @@ window.SH = window.SH || {};
 
   // ---------------------------------------------------------------- the people of Hollowmere
   A.addNpc = function (id, look, x, z, yaw, o) {
-    const fig = S.rig.build(look); S.gfx.scene.add(fig.group);
+    const fig = S.rig.build(look, o && o.over); S.gfx.scene.add(fig.group);
     const n = Object.assign({ id, look, fig, pos: v3(x, S.world.height(x, z), z), yaw: yaw || 0, home: yaw || 0, talkR: 2.6, h: fig.H }, o || {});
     n.col = S.world.circle(x, z, 0.42, 2); n.col.noCam = true; A.npcs.push(n); return n;
   };
@@ -3197,7 +3293,7 @@ window.SH = window.SH || {};
 (function (S) {
   const U = S.ui = {};
   const $ = id => document.getElementById(id);
-  U.NAMES = { wren: 'Wren', nessa: 'Nessa', lissa: 'Lissa', corvin: 'Corvin', rowan: 'Lord Rowan', folk1: 'Tam the smith', folk2: 'Old Mara', folk3: 'Hob', folk4: 'Pip', caelum: 'Caelum', guard: 'Dawn guard', maid: 'Ilse', vael: 'The Eclipse', lady: 'Lady Sorrel', mirelle: 'Mirelle', lord: 'Lord Ashe of Dusk', harpist: 'The harpist' };
+  U.NAMES = { wren: 'Wren', nessa: 'Nessa', lissa: 'Lissa', corvin: 'Corvin', rowan: 'Lord Rowan', folk1: 'Tam the smith', folk2: 'Old Mara', folk3: 'Hob', folk4: 'Pip', caelum: 'Caelum', guard: 'Dawn guard', maid: 'Ilse', vael: 'The Eclipse', lady: 'Lady Sorrel', mirelle: 'Mirelle', dusk1: 'A woman with chalk', dusk2: 'An old man', dusk3: 'The baker, probably', dusk4: 'A child', lord: 'Lord Ashe of Dusk', harpist: 'The harpist' };
   const FACE = { wren: 'wren_m', nessa: 'nessa', lissa: 'lissa', corvin: 'corvin', rowan: 'rowan', caelum: 'caelum' };
   let pending = null, typing = null, choosing = null, pageDone = null;
 
@@ -4003,6 +4099,16 @@ window.SH = window.SH || {};
     p.fig.group.visible = true; p.hidden = false;
     let cl = a.npcs.find(n => n.id === 'caelum'); cl.pos.set(X + 1.2, H(X + 1.2, -37), -37); cl.yaw = Math.PI + 0.4; cl.fixed = false; cl.hidden = false;
     let mi = a.npcs.find(n => n.id === 'mirelle'); if (!mi) mi = a.addNpc('mirelle', 'mirelle', X - 1.8, -21.5, 0.8, { talk: talkMirelle }); mi.hidden = false;
+    // the people of the road, who have forgotten what they are called
+    if (!a.npcs.find(n => n.id === 'dusk1')) {
+      const dusk = { top: '#4a4a78', topD: '#34345a', trim: '#c8c4dc' };
+      a.addNpc('dusk1', 'folk2', X - 4.6, S.star.chalkZ + 0.6, Math.PI / 2 - 0.3, { talk: talkChalk, over: Object.assign({}, dusk, { shawl: '#6a5a8a' }) });
+      a.addNpc('dusk2', 'folk1', X + 4.8, -12.5, -Math.PI / 2, { talk: talkOldMan, over: { top: '#3a4a6a', topD: '#2a3450', apron: null, beard: '#c8c4d8', hair: '#c8c4d8', hairL: '#e8e8f0', idle: 'clasp' } });
+      a.addNpc('dusk3', 'folk3', X - 4.8, 4.2, Math.PI / 2, { talk: talkBaker, over: { top: '#e8e0d0', topD: '#c8bca8', apron: '#f4f0e8', hood: null, idle: 'cross' } });
+      a.addNpc('dusk4', 'folk4', X + 3.2, 25.4, -2.4, { talk: talkChild, over: { top: '#6a5a9a', topD: '#4a3a7a', idle: 'bounce' } });
+      St.things.push(...S.star.cats.map((c, i) => ({ id: 'cat' + i, x: c.x, z: c.z, r: 1.6, label: 'PET the cat', fn: () => petCat(i) })));
+    }
+    for (const id of ['dusk1', 'dusk2', 'dusk3', 'dusk4']) a.npcs.find(n => n.id === id).hidden = false;
     S.cam.move(v3(X - 3, H(X, -38) + 2.2, -42), v3(X, H(X, -38) + 1.3, -37.5), v3(X - 2.4, H(X, -38) + 1.9, -41.2), v3(X, H(X, -38) + 1.4, -37.5), 5, 44);
     S.ui.area('STARHAVEN', 'The Dusk House\'s city, with its lights out'); await wait(2.4);
     await lines([['narr', 'Starhaven. Slate and blue, all the way up the hill. Not one window lit. Something grey is coming down instead of snow.'], ['wren', 'Is that ash?', 'ask'],
@@ -4021,6 +4127,13 @@ window.SH = window.SH || {};
     if (Math.random() < 0.3) S.fx.mote(v3(cl.pos.x, cl.pos.y + 1.6 + Math.random(), cl.pos.z), '#c8a8ff', 0.18, 0.6);
     if (St.lead >= LEAD.length && !cl.walkTo && p.pos.z > 34 && !F.ch1Square) { F.ch1Square = 1; ch1Square(); }
   }
+  async function talkChalk() { await lines([['dusk1', 'Tessa. Thea. Tamsin. It began with a T, I\'m nearly sure. I write them on the door, and every morning none of them is right.', 'worry'], ['wren', 'I knew a woman who lost hers. She got it back.', 'smile'], ['dusk1', 'Did she? Then I\'ll keep writing.', 'shy']]); }
+  async function talkOldMan() { await lines([['dusk2', 'Sixty years I\'ve sat on this step. My wife called me something, every morning, with tea. I can hear the tea. I can\'t hear the word.', 'sad'], ['wren', 'I gave one away, in the dark. A voice. I know how it feels.', 'sad'], ['dusk2', '...Then sit a minute, if you like. Two of us missing something is almost company.', 'smile']]); }
+  async function talkBaker() { await lines([['dusk3', 'I\'m the baker. Probably. There\'s an oven, and flour on my arms, and I keep waking up at four. That\'s a baker, isn\'t it?', 'ask'], ['wren', 'It sounds like one.', 'smile'], ['dusk3', 'Good. Then I\'ll bake. Someone has to, names or not.', 'joy']]); }
+  async function talkChild() { await lines([['dusk4', 'Do you know my name? Everybody calls me "you" now. "You, come here." "You, stop that."', 'ask'], ['wren', 'Not yet. But I think the lamps might. Things that shine listen to each other.', 'smile'], ['dusk4', 'Then light them. Quick. I\'m tired of being "you".', 'fierce']]); }
+  async function petCat(i) { const c = S.star.cats[i]; S.audio.sfx('talk'); S.fx.burst(v3(c.x, c.g.position.y + 0.5, c.z), ['#ffd27a', '#ffffff'], 6, 0.8, 0.12, { up: 1, life: 0.6 });
+    const said = [['narr', 'The cat lets her. It looks at her as if it knows exactly what it is called, and has no intention of telling anyone.']], more = [['narr', 'Mrrp.']];
+    await lines(F['petted' + i] ? more : said); F['petted' + i] = 1; }
   async function talkMirelle() {
     if (F.metMirelle) { await lines([['mirelle', 'Four lamps. I used to light them every night. Now I just stand next to them, so they know I haven\'t given up.']]); return; }
     F.metMirelle = 1;

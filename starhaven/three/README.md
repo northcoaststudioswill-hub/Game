@@ -80,6 +80,12 @@ inside it) and works offline.
   instead of snow (what is left of the names). Mirelle the lamplighter, who scratched her name on her pole before she
   forgot it; four dead lamps; Caelum walking ahead up the road, waiting when you fall behind, to the Lamp Square and
   the blank wall that used to hold the whole sky. (The lamps, the mural and the roof come next.)
+  The street is built as a Dusk city: tall narrow townhouses of slate, gable-on to the road, arched doors and
+  windows, iron balconies, a silver star on every gable, merged into a few meshes so it stays cheap. Violet banners
+  of the Dusk House with their stitched names picked out; pennants across the road. The people have forgotten their
+  names: a woman chalking guesses on her door (Tessa? Thea?), an old man who can hear his wife's morning tea but not
+  the word, a baker (probably), a child tired of being called "you". Five cats, who know their names and aren't
+  telling; you can pet them. When a lamp is lit, the windows near it wake.
 
 ## Controls
 
@@ -149,6 +155,7 @@ node starhaven/three/tests/dawn.js OUT_DIR       # the Dawnhold, from the top of
 node starhaven/three/tests/umbra.js OUT_DIR      # the cell, Caelum's debt, the bridge, the Weighing
 node starhaven/three/tests/climb.js OUT_DIR      # a bot plays the Climb hop by hop: proves every gap, and that the dash gap needs the dash
 node starhaven/three/tests/ch1.js OUT_DIR        # Chapter 1 so far: the debt called in, the flight, Starhaven, Mirelle, the Lamp Road
+node starhaven/three/tests/starhaven.js OUT_DIR  # the Dusk city's street, its people and cats, and windows waking by a lit lamp
 node starhaven/three/tests/maps.js OUT_DIR       # every area, from where you would stand in it
 node starhaven/three/tests/fight.js OUT_DIR      # cut trails, the finisher, a wolf's warning, a perfect dodge, the bow view, the lost names
 ```
