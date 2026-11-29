@@ -254,7 +254,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 (function(){
 // GOT NEXT — data: everything a designer would want to edit lives here.
 'use strict';
-const VERSION = '0.34.0';
+const VERSION = '0.35.0';
 // The brand in one place. Rename the game here and the title, signs, codes and docs strings follow.
 const BRAND = {
   name: 'GOT NEXT', a: 'GOT', b: 'NEXT', code: 'GN',
@@ -4064,7 +4064,7 @@ function matchStep(dtReal) {
   if (M_.net === 'guest') return netGuestStep(dtReal);
   if (M_.cfg.lot && IN[0].aP && !M_.over && M_.me) { M_.cfg.lot.at = [M_.me.x, M_.me.z, M_.me.face]; M_.over = true; quitMatch(); return; }      /* the back lot: A puts the ball down, you are back on the Block where you stand */
   let dt = dtReal; if (M_.hitStop > 0) { M_.hitStop -= dtReal; dt *= 0.06; } else if (M_.slow > 0) { M_.slow -= dtReal; dt *= 0.35; }
-  M_.time += dt; const B = M_.B; if (M_.home) homeBoardTick(); if (IN[0].talkE) { IN[0].talkE = false; if (M_.me && !M_.reel) talkTry(M_.me); } hlStep(dtReal); bubStep(dtReal); if (M_.me && typeof vipTick === 'function') vipTick(M_.me); if (M_.block) blockBackdropStep(dt);
+  M_.time += dt; const B = M_.B; if (M_.home) homeBoardTick(); if (IN[0].talkE && !M_.drill) { IN[0].talkE = false; if (M_.me && !M_.reel) talkTry(M_.me); } hlStep(dtReal); bubStep(dtReal); if (M_.me && typeof vipTick === 'function') vipTick(M_.me); if (M_.block) blockBackdropStep(dt);
   // phases
   if (M_.phase === 'check') { M_.pt -= dt; if (M_.pt <= 0) { M_.phase = 'live'; sfxM('whistle'); } }
   if (!M_.introDone && M_.phase === 'check' && M_.pt < 1.5 && !M_.practice && !M_.drill) { M_.introDone = true; for (const q of M_.P) if (q.team !== M_.me.team) floatTxt(q, (q === M_.me.man ? 'YOUR MAN · ' : '') + 'OVR ' + ovrOf(q.A) + (q.pers && q.pers[0] ? ' · ' + q.pers[0].n : ''), q === M_.me.man ? '#f2c14e' : '#ece9e2'); }      /* who you are up against */
@@ -4084,7 +4084,7 @@ function matchStep(dtReal) {
   for (const p of M_.P) {
     p.in = p.in || { dx: 0, dz: 0, sprint: false }; if (p.jolt && (p.jolt.t += dt) > 0.5) p.jolt = null; if (p.scrR && (p.scrR.t -= dt) <= 0) p.scrR = null; if (p.diveT > 0) { p.diveT -= dt; if (p.st === 'free') { p.x = clamp(p.x + p.dvx * dt, -8.6, 8.6); p.z = clamp(p.z + p.dvz * dt, -2, 13.4); } } if (p.buf) p.buf.ttl -= dt; p.t += dt; p.swatT = (p.swatT || 0) - dt; p.cool -= dt; p.moveCool -= dt; p.slowT -= dt; p.callT -= dt; p.putT -= dt;
     talkStep(p, dt); if (p.bravT > 0) { p.bravT -= dt; p.brav = Math.max(0, p.bravT / 20); if (p.bravT <= 0) p.brav = 0; }
-    if (p.user && !(p.remote && p.afk)) humanThink(p, dt); else aiThink(p, dt);
+    if (p.script) p.script(p, dt); else if (p.user && !(p.remote && p.afk)) humanThink(p, dt); else aiThink(p, dt);      /* p.script: a drill's scripted player */
     stepPlayer(p, dt);
     if (p.y <= 0.001 && p.wasY > 0.25) puff(p.x, p.z, 4, 1);      /* came down from a jump */ p.wasY = p.y > 0.001 ? Math.max(p.wasY || 0, p.y) : 0;
     { const sp = Math.hypot(p.vx, p.vz), lx = p.lvx || 0, lz = p.lvz || 0, ls = Math.hypot(lx, lz); if (sp > 2.2 && ls > 2.2 && (p.vx * lx + p.vz * lz) / (sp * ls) < 0.55 && M_.time - (p.sqAt || -9) > 0.3 && M_.time - (M_.sqAt || -9) > 0.09 && p.y < 0.05) { p.sqAt = M_.sqAt = M_.time; sfx('squeak'); puff(p.x, p.z, 2, 0.8); } if (M_.time - (p.lvT || -9) > 0.12) { p.lvT = M_.time; p.lvx = p.vx; p.lvz = p.vz; }
@@ -4734,12 +4734,12 @@ function talkMark(p) { const M_ = MT, d = M_.P.find(o => o.team !== p.team && o.
 // how it goes: a loud play backs you up; trailing does not
 function talkOdds(p) {
   const M_ = MT, k = p.bigK, lead = M_.score[p.team] - M_.score[1 - p.team];
-  return clamp(0.58 + (k === 'dunk' || k === 'block' || k === 'ankles' ? 0.14 : 0) + 0.05 * Math.min(3, p.hot || 0) + (lead <= -3 ? -0.25 : lead >= 3 ? 0.06 : 0) + px(p, 'talk'), 0.22, 0.88);
+  return clamp(0.58 + (k === 'dunk' || k === 'block' || k === 'ankles' ? 0.14 : 0) + 0.05 * Math.min(3, p.hot || 0) + (lead <= -3 ? -0.25 : lead >= 3 ? 0.06 : 0) + px(p, 'talk') + (typeof persTalkBonus === 'function' ? persTalkBonus(p) : 0), 0.22, 0.9);
 }
 function talkTry(p) {
   const M_ = MT; if (!talkOpen(p)) { if (p.user && M_.time - (p.talkNo || -9) > 1.5) { p.talkNo = M_.time; floatTxt(p, 'MAKE A PLAY FIRST', '#8d8d99'); } return false; }
   p.talkAt = p.bigT; p.stats.talk = (p.stats.talk || 0) + 1; const k = p.bigK, d = talkMark(p);
-  persBub(p, pick(TALK_LINES[k] || TALK_LINES.make)); if (M_.net === 'host') netEv({ k: 'sb', i: p.i, t: '…' });
+  persBub(p, (typeof persTalkLine === 'function' && persTalkLine(p, k)) || pick(TALK_LINES[k] || TALK_LINES.make)); if (M_.net === 'host') netEv({ k: 'sb', i: p.i, t: '…' });
   if (M_.phase === 'live' && p.st === 'free' && !(M_.B.holder === p)) { p.st = 'celeb'; p.t = 0; p.celebT = 0.8; p.celebStyle = celebFor(p, k === 'block' || k === 'steal' || k === 'ankles' ? 'block' : k === 'dunk' ? 'dunk' : 'three') || 'wag'; p.celebAt = d || null; }      /* on a live ball it costs you a beat */
   else if (p.st === 'celeb') { const c = celebFor(p, k === 'dunk' ? 'dunk' : k === 'three' ? 'three' : 'block'); if (c) p.celebStyle = c; p.celebAt = d || null; }
   if (Math.random() < talkOdds(p)) {
@@ -7027,7 +7027,7 @@ const PER = {}; PERS.forEach(t => PER[t.id] = t);
 const PERS_BASE = PERS.filter(t => t.base);
 function persOwned(id) { return !!PER[id] && (PER[id].base || (S.persOwn || []).includes(id)); }
 function persEq() { const b = S.build; if (!Array.isArray(b.pers)) b.pers = ['quiet', '', '']; while (b.pers.length < 3) b.pers.push(''); b.pers = b.pers.slice(0, 3).map(id => persOwned(id) ? id : ''); return b.pers; }
-function persFx(key) { let v = 0; for (const id of persEq()) if (id && PER[id].fx[key]) v += PER[id].fx[key]; return v; }
+function persFx(key) { let v = 0; for (const id of persEq()) if (id && PER[id].fx[key]) v += PER[id].fx[key] * (typeof persMult === 'function' ? persMult(id) : 1); return v; }
 // who a player in a match is: yours are what you set; everybody else gets three that stay theirs (seeded by name)
 function persFor(b, mine) {
   if (mine) return persEq().filter(Boolean).map(id => PER[id]);
@@ -7035,7 +7035,7 @@ function persFor(b, mine) {
   let h = 7; for (const c of String(b.name || 'x')) h = (h * 31 + c.charCodeAt(0)) >>> 0; const out = [];
   for (let i = 0; i < 3; i++) { h = (h * 1664525 + 1013904223) >>> 0; const t = PERS[h % PERS.length]; if (!out.includes(t)) out.push(t); } return out;
 }
-function px(p, key) { if (!p.pers) return 0; let v = 0; for (const t of p.pers) if (t.fx[key]) v += t.fx[key]; return v; }
+function px(p, key) { if (!p.pers) return 0; let v = 0; for (const t of p.pers) if (t.fx[key]) v += t.fx[key] * (p.mine && typeof persMult === 'function' ? persMult(t.id) : 1); return v; }      /* yours grow with use (persLvl, 0.35) */
 // ---- talk
 function say(p, ev, force) {
   const M_ = MT; if (!M_ || !p || !p.pers || !p.pers.length || M_.practice || M_.drill || M_.net === 'guest' || (S.set && S.set.talk === 0)) return false;
@@ -7055,9 +7055,9 @@ function bubStep(dt) {
 }
 function bubClear() { const M_ = MT; if (M_ && M_.bubs) { for (const b of M_.bubs) b.el.remove(); M_.bubs = []; } }
 // ---- menus
-function persCard(t, extra) { return `<div class="card ${extra.cls || ''}"><div class="row"><h3>${esc(t.n)}</h3>${t.base ? '<span class="tag">BASE</span>' : ''}</div><p style="color:var(--go)">${esc(t.d)}</p><p class="mu">“${esc(t.t.w[0])}”</p><div style="margin-top:6px">${extra.btn || ''}</div></div>`; }
+function persCard(t, extra) { return `<div class="card ${extra.cls || ''}"><div class="row"><h3>${esc(t.n)}</h3>${t.base ? '<span class="tag">BASE</span>' : ''}</div><p style="color:var(--go)">${esc(t.d)}</p>${persOwned(t.id) && typeof persLvlTag === 'function' ? persLvlTag(t.id) : ''}<p class="mu">“${esc(t.t.w[0])}”</p><div style="margin-top:6px">${extra.btn || ''}</div></div>`; }
 function persTab() {
-  const eq = persEq(), r = rankOf(S.rep); let h = `<p class="mu">Wear three. They decide what you say on the court (small bubbles over your head; they never stop play) and each one gives a small edge. Seven come free; the rest are sold here at Tape Deck.</p>`;
+  const eq = persEq(), r = rankOf(S.rep); let h = `<p class="mu">Wear three. They level up as you wear them in games (LEVEL 2: edge ×1.5 and your TALK uses its lines; LEVEL 3: ×2). They decide what you say on the court (small bubbles over your head; they never stop play) and each one gives a small edge. Seven come free; the rest are sold here at Tape Deck.</p>`;
   h += `<div class="cat">YOUR THREE</div><div class="grid">` + eq.map((id, i) => { const t = PER[id]; return `<div class="card sel"><div class="row"><h3>${i + 1}. ${t ? esc(t.n) : 'EMPTY'}</h3></div><p style="color:var(--go)">${t ? esc(t.d) : 'Pick one below.'}</p>${t ? `<p class="mu">“${esc(t.t.s[0])}”</p>` + Btn('TAKE OFF', () => { eq[i] = ''; save(); sfx('ui'); rerender(); }, 'sm alt') : ''}</div>`; }).join('') + `</div>`;
   const row = (t) => { const own = persOwned(t.id), on_ = eq.includes(t.id), full = eq.every(Boolean);
     const btn = on_ ? `<span class="tag" style="border-color:var(--go);color:var(--go)">ON</span>` : own ? Btn(full ? 'SWAP INTO 3' : 'WEAR', () => { const k = eq.indexOf(''); eq[k < 0 ? 2 : k] = t.id; save(); sfx('unlock'); rerender(); }, 'sm')
@@ -9241,7 +9241,7 @@ function startDrill(id, back) {
   uiClose(); document.body.dataset.state = 'match';
   startMatch({ mode: { n: def.n.toUpperCase(), size: 1, arcade: false, to: 999 }, tier: TIERS_COURT[0], practice: 'drill', drill: id,
     court: home ? ['drive', 'black', 'show', 'wood'][fl] : 'street', hoopTier: home ? cribTier('hoop') : 2, ball: S.worn.ball,
-    teams: [[{ b: myBuild(), ctrl: 0, mine: true }], []], onEnd: res => id === 'horse' ? horseEnd(res) : drillEnd(res, back) });
+    teams: [[{ b: myBuild(), ctrl: 0, mine: true }], typeof drillBots === 'function' ? drillBots(def) : []], onEnd: res => id === 'horse' ? horseEnd(res) : drillEnd(res, back) });
   MT.drill = { def, id, score: 0, left: def.time || 0, rep: 0, shots: 0, makes: 0, waiting: false, begun: false, data: {}, marks: [] };
   call(def.n.toUpperCase(), def.tip, '#f2c14e', 2.2);
 }
@@ -9351,7 +9351,7 @@ function drillStep(dt) {
     D.data.resolved = false;
   }
   // a loose ball nobody resolved (dropped, walked off) comes back so the drill never stalls
-  if (!D.waiting && B.state === 'loose' && M_.looseT > 1.6 && D.id !== 'slides') { if (D.id === 'weave') dPlace(M_.me.x, M_.me.z, true); else R.rep(D); }
+  if (!D.waiting && !R.manual && B.state === 'loose' && M_.looseT > 1.6 && D.id !== 'slides') { if (D.id === 'weave') dPlace(M_.me.x, M_.me.z, true); else R.rep(D); }
   if (D.timeUp && !airborne && !D.waiting) return drillFinish();
   if (R.done && R.done(D) && !airborne && !D.waiting) return drillFinish();
 }
@@ -9505,6 +9505,82 @@ function uiContracts() {
     return h + `<p class="mu">Contracts count what you do from the moment the day starts: games, drills, the ladder, H-O-R-S-E, the fiends.</p></div>`;
   });
 }
+// GOT NEXT — 0.35: Coach Overtime's new drills, for the newer parts of the game. They bring people with them: a shooter to
+// block, two passers to read, a post defender to back down. Those players are scripted (p.script runs instead of the AI).
+'use strict';
+const DRILL_NEW = [
+  { id: 'blockparty', n: 'Block Party', cat: 'D', bots: 1, reps: 10, shots: 10, medals: [6, 11, 16], pay: [35, 6], unit: 'pts',
+    d: 'A shooter goes up ten times. Block it: 2 points, 3 if it is REJECTED (right at the top of your jump). Jump early and he waits you out.',
+    tip: 'Leave the floor as he lifts, be at the top as the ball leaves his hand. Jump button (Y / Space).' },
+  { id: 'lanes', n: 'Jump the Lane', cat: 'D', bots: 2, reps: 10, shots: 10, medals: [5, 10, 15], pay: [35, 6], unit: 'pts',
+    d: 'Two passers swing it wing to wing ten times. Jump the lane as the pass leaves his hands: a pick is 2, a PERFECT READ 3.',
+    tip: 'Steal (X / E) the moment he lets it go. Too late and you are reaching at air.' },
+  { id: 'postwork', n: 'Post Work', cat: 'F', bots: 1, time: 45, medals: [6, 10, 14], pay: [30, 6], unit: 'pts',
+    d: 'Start on the block with a man on your back. A bucket out of the post (back down, hook, drop step) is 2, any other bucket 1.',
+    tip: 'LT / Q to post up, back him down, then the skill stick: toward the rim hooks, to the side drop-steps.' },
+  { id: 'talkdrill', n: 'Score & Talk', cat: 'P', time: 45, medals: [7, 12, 18], pay: [25, 5], unit: 'pts',
+    d: 'Layup lines. A make is 1; say something (TALK) inside the window right after it for 2 more. Talking with nothing to say costs 1.',
+    tip: 'TALK is T, d-pad ↓, or the TALK button. Right after the ball drops, not before.' },
+];
+for (const d of DRILL_NEW) { DRILL_DEFS.push(d); DRILL[d.id] = d; }
+const dBot = (D, i) => MT.P.filter(q => q.team !== MT.me.team)[i];
+const dGo = (p, x, z, dt, sp) => { const dx = x - p.x, dz = z - p.z, d = Math.hypot(dx, dz); if (d < 0.05) { p.vx = p.vz = 0; return; } const v = Math.min(sp || 3, d / dt); p.vx = dx / d * v; p.vz = dz / d * v; };
+// a scripted shooter: holds, rises, lets go at his release point
+function dShoot(p) { if (p.st === 'shoot' && !p.shot.released && p.t >= (p.shot.aiRel || p.shot.rel)) releaseShot(p); }
+Object.assign(DRILL_RUN, {
+  blockparty: {
+    begin(D) { const s = dBot(D, 0); s.A.mid = 70; s.A.block = 40; s.script = (p, dt) => { p.vx = p.vz = 0; dShoot(p); }; D.data.blk0 = MT.me.stats.blk; },
+    rep(D) { const s = dBot(D, 0), sp = SPOTMID[[1, 3, 5, 2, 4][D.rep % 5]]; MT.off = s.team; MT.needClear = false; const me = MT.me, l = Math.hypot(sp[0], sp[1]); dPlace(sp[0] - sp[0] / l * 1.0, sp[1] - sp[1] / l * 1.0, false);
+      s.x = sp[0]; s.z = sp[1]; s.st = 'free'; s.y = 0; s.face = Math.atan2(-s.x, -s.z); MT.B.pos.set(s.x, 1, s.z); give(s); s.live = 'hold'; me.face = Math.atan2(s.x - me.x, s.z - me.z);
+      D.data.at = MT.time + 0.9 + Math.random() * 0.9; D.data.up = false; D.data.fakeSaid = false; D.data.res = null; D.data.resAt = 0; },
+    step(D) { const s = dBot(D, 0), me = MT.me, B = MT.B, d = D.data;
+      if (!d.up && MT.time >= d.at) { if (me.st === 'jump' && me.t > 0.25 && !d.fakeSaid) { d.fakeSaid = true; d.at = MT.time + 0.55; floatTxt(s, 'WAITED YOU OUT', '#ff8a3c'); } else { d.up = true; startShot(s, 'ai', false, { jumper: true }); } }
+      if (d.res === null && d.up) { if (me.stats.blk > d.blk0) { d.blk0 = me.stats.blk; const rej = /REJECTED|CHASE/.test(($('call') || {}).textContent || ''); const v = rej ? 3 : 2; D.score += v; floatTxt(me, '+' + v + (rej ? ' REJECTED' : ''), '#3dffa0'); d.res = 'blk'; d.resAt = MT.time; }
+        else if (B.state === 'shot' && B.t > 0.35) { d.res = 'up'; d.resAt = MT.time; floatTxt(me, 'GOT IT OFF', '#ff8a3c'); } }
+      if (d.res !== null && MT.time - d.resAt > 1.1) { D.shots++; D.rep++; if (D.shots >= D.def.reps) return drillFinish(); this.rep(D); } },
+    done(D) { return D.shots >= D.def.reps; }, manual: true,
+  },
+  lanes: {
+    begin(D) { for (let i = 0; i < 2; i++) { const b = dBot(D, i); b.A.pass = 62; b.script = (p) => { p.vx = p.vz = 0; }; } D.data.stl0 = MT.me.stats.stl; D.data.rd0 = MT.me.stats.read || 0; MT.off = dBot(D, 0).team; },
+    rep(D) { const a = dBot(D, D.rep % 2), b = dBot(D, 1 - D.rep % 2); MT.off = a.team; MT.needClear = false; a.x = -5.2 * (D.rep % 2 ? -1 : 1); a.z = 5.2; b.x = -a.x; b.z = 5.2; for (const q of [a, b]) { q.st = 'free'; q.y = 0; q.face = Math.atan2(-q.x, -q.z); }
+      if (D.rep === 0) dPlace(0, 6.7, false); MT.B.pos.set(a.x, 1.1, a.z); give(a); a.live = 'hold'; D.data.at = MT.time + 1.0 + Math.random() * 0.8; D.data.thrown = false; D.data.res = null; D.data.resAt = 0; D.data.a = a; D.data.b = b; },
+    step(D) { const me = MT.me, d = D.data, B = MT.B;
+      if (!d.thrown && MT.time >= d.at && B.holder === d.a) { d.thrown = true; doPass(d.a, d.b); }
+      if (d.res === null && d.thrown) { if (me.stats.stl > d.stl0) { d.stl0 = me.stats.stl; const rd = (me.stats.read || 0) > d.rd0; d.rd0 = me.stats.read || 0; const v = rd ? 3 : 2; D.score += v; floatTxt(me, '+' + v + (rd ? ' PERFECT READ' : ''), '#3dffa0'); d.res = 'stl'; d.resAt = MT.time; }
+        else if (B.holder === d.b) { d.res = 'caught'; d.resAt = MT.time; } }
+      if (d.res !== null && MT.time - d.resAt > 0.9) { D.shots++; D.rep++; if (D.shots >= D.def.reps) return drillFinish(); this.rep(D); } },
+    done(D) { return D.shots >= D.def.reps; }, manual: true,
+  },
+  postwork: {
+    begin(D) { const g = dBot(D, 0); g.A.str = 62; g.A.intd = 55; g.script = (p, dt) => { const me = MT.me, l = Math.hypot(me.x, me.z) || 1; if (p.st !== 'free') return; dGo(p, me.x - me.x / l * 0.85, me.z - me.z / l * 0.85, dt, 2.6); p.face = Math.atan2(me.x - p.x, me.z - p.z); p.bodyUp = dist(p, me) < 1.2; }; dRange(D); },
+    rep(D) { const s = D.rep % 2 ? 1 : -1, g = dBot(D, 0); MT.off = MT.me.team; MT.needClear = false; dPlace(2.4 * s, 2.0, true); g.x = 1.7 * s; g.z = 1.4; g.st = 'free'; g.y = 0; },
+    step(D) { dRangeStep(D); },
+    make(D, e) { const post = MT.time - (MT.me.postAt || -9) < 2.5 || MT.me.post; const v = post ? 2 : 1; D.score += v; D.makes++; return post ? '+2 POST' : '+1'; },
+  },
+  talkdrill: {
+    begin(D) { dCone(-4.2, 6.4); dCone(4.2, 6.4); dRange(D); D.data.win = -9; D.data.used = true; },
+    step(D) { dRangeStep(D); const I = IN[0]; if (I.talkE) { I.talkE = false; const d = D.data, me = MT.me; if (!d.used && MT.time - d.win < 3.2) { d.used = true; D.score += 2; floatTxt(me, '+2 ' + pick(TALK_LINES.make), '#ffc531'); persBub(me, pick(TALK_LINES.make)); sfx('ui'); } else { D.score = Math.max(0, D.score - 1); floatTxt(me, '-1 NOTHING TO SAY', '#ff8a3c'); } } },
+    rep(D) { const s = D.rep % 2 ? 1 : -1; dPlace(4.2 * s, 6.0, true); },
+    make(D) { D.score += 1; D.makes++; D.data.win = MT.time; D.data.used = false; return '+1 · TALK!'; },
+  },
+});
+// the drill's people: built here, scripted by the drill
+function drillBots(def) { const out = []; for (let i = 0; i < (def.bots || 0); i++) { const b = aiBuild(66); b.name = ['TUNA', 'BIG RON', 'CHIP'][i] || b.name; out.push({ b, ctrl: -1, ai: 0.5 }); } return out; }
+
+// ---------- 0.35: personality levels (Tape Deck) ----------
+// Wear one in games and it grows: 10 XP a game it is on, +4 for each trash talk that lands. Level 2 at 60, level 3 at 180.
+// Its edge goes ×1.5 at level 2 and ×2 at level 3; from level 2 your TALK uses its lines and lands a little more often.
+const PERS_LV = [0, 60, 180], PERS_MULT = [1, 1, 1.5, 2];
+function persLvl(id) { const x = ((S && S.persXP) || {})[id] || 0; return x >= PERS_LV[2] ? 3 : x >= PERS_LV[1] ? 2 : 1; }
+function persMult(id) { return PERS_MULT[persLvl(id)]; }
+function persGame(st) {
+  if (!S || !S.build) return []; S.persXP = S.persXP || {}; const ups = [], add = 10 + 4 * ((st && st.talkUp) | 0);
+  for (const id of persEq()) { if (!id) continue; const l0 = persLvl(id); S.persXP[id] = (S.persXP[id] || 0) + add; const l1 = persLvl(id); if (l1 > l0) ups.push(`${PER[id].n} → LEVEL ${l1}`); }
+  return ups;
+}
+function persTalkBonus(p) { if (!p || !p.mine || typeof persEq !== 'function') return 0; return persEq().reduce((t, id) => t + (id ? (persLvl(id) - 1) * 0.02 : 0), 0); }
+function persTalkLine(p, k) { if (!p || !p.mine) return null; const ids = persEq().filter(id => id && persLvl(id) >= 2); if (!ids.length) return null; const t = PER[pick(ids)], pool = (k === 'block' || k === 'steal' ? t.t.d : k === 'ankles' ? t.t.w : t.t.s) || t.t.s; return pool && pool.length ? pick(pool) : null; }
+function persLvlTag(id) { const l = persLvl(id), x = ((S && S.persXP) || {})[id] || 0, nx = PERS_LV[l]; return `<div class="row" style="margin-top:4px"><span class="tag" style="color:${['', '#8d8d99', '#5aa9ff', '#f2c14e'][l]}">LEVEL ${l}${l > 1 ? ' · ×' + PERS_MULT[l] : ''}</span><div class="ab" style="flex:1;max-width:120px;margin-left:6px"><i style="width:${l >= 3 ? 100 : Math.min(100, x / nx * 100)}%;background:var(--heat)"></i></div><span class="mu" style="font-size:11px;margin-left:6px">${l >= 3 ? 'MAX' : x + '/' + nx + ' XP'}</span></div>`; }
 // GOT NEXT — the Dev Room: a maxed-out player, any build, every move, and a reel that plays them all on a real court.
 // Open it from the title screen, or press F2 on The Block. Games played from here pay nothing.
 'use strict';
@@ -10034,6 +10110,7 @@ function finishGame(res, m, tier, st, cfg) {
   L.games = (L.games || 0) + 1; L.bestPts = Math.max(L.bestPts || 0, (res.stats && res.stats.pts) | 0); if (res.win) L.wins = (L.wins || 0) + 1; if (res.shutout && res.win) L.shutouts = (L.shutouts || 0) + 1;
   gainRep(rep); checkAch(); save();
   { const hi = bookGame(res, m, st); if (hi.length) notes.push(...hi); }      /* THE BOOK at THE LAB */
+  { const pu = persGame(s); if (pu.length) { notes.push(...pu.map(u => 'PERSONALITY ' + u)); setTimeout(() => toast('PERSONALITY LEVEL UP', pu.join(' · '), 'ach'), 3000); } }      /* Tape Deck levels */
   { const ups = bxGame(s); if (ups.length) { pts.push(...ups.map(u => 'EARNED: ' + u)); save(); } }      /* smarts you grew by doing the thing */
   if (pts.length) setTimeout(() => { toast('STREET SMARTS', pts.join(' · '), 'ach'); sfx('unlock'); }, 1600);
   uiResults(res, { vc, rep, bxp: bx, pts, notes }, st ? () => launchGame(m, tier, st) : null);

@@ -1094,7 +1094,7 @@ function matchStep(dtReal) {
   if (M_.net === 'guest') return netGuestStep(dtReal);
   if (M_.cfg.lot && IN[0].aP && !M_.over && M_.me) { M_.cfg.lot.at = [M_.me.x, M_.me.z, M_.me.face]; M_.over = true; quitMatch(); return; }      /* the back lot: A puts the ball down, you are back on the Block where you stand */
   let dt = dtReal; if (M_.hitStop > 0) { M_.hitStop -= dtReal; dt *= 0.06; } else if (M_.slow > 0) { M_.slow -= dtReal; dt *= 0.35; }
-  M_.time += dt; const B = M_.B; if (M_.home) homeBoardTick(); if (IN[0].talkE) { IN[0].talkE = false; if (M_.me && !M_.reel) talkTry(M_.me); } hlStep(dtReal); bubStep(dtReal); if (M_.me && typeof vipTick === 'function') vipTick(M_.me); if (M_.block) blockBackdropStep(dt);
+  M_.time += dt; const B = M_.B; if (M_.home) homeBoardTick(); if (IN[0].talkE && !M_.drill) { IN[0].talkE = false; if (M_.me && !M_.reel) talkTry(M_.me); } hlStep(dtReal); bubStep(dtReal); if (M_.me && typeof vipTick === 'function') vipTick(M_.me); if (M_.block) blockBackdropStep(dt);
   // phases
   if (M_.phase === 'check') { M_.pt -= dt; if (M_.pt <= 0) { M_.phase = 'live'; sfxM('whistle'); } }
   if (!M_.introDone && M_.phase === 'check' && M_.pt < 1.5 && !M_.practice && !M_.drill) { M_.introDone = true; for (const q of M_.P) if (q.team !== M_.me.team) floatTxt(q, (q === M_.me.man ? 'YOUR MAN · ' : '') + 'OVR ' + ovrOf(q.A) + (q.pers && q.pers[0] ? ' · ' + q.pers[0].n : ''), q === M_.me.man ? '#f2c14e' : '#ece9e2'); }      /* who you are up against */
@@ -1114,7 +1114,7 @@ function matchStep(dtReal) {
   for (const p of M_.P) {
     p.in = p.in || { dx: 0, dz: 0, sprint: false }; if (p.jolt && (p.jolt.t += dt) > 0.5) p.jolt = null; if (p.scrR && (p.scrR.t -= dt) <= 0) p.scrR = null; if (p.diveT > 0) { p.diveT -= dt; if (p.st === 'free') { p.x = clamp(p.x + p.dvx * dt, -8.6, 8.6); p.z = clamp(p.z + p.dvz * dt, -2, 13.4); } } if (p.buf) p.buf.ttl -= dt; p.t += dt; p.swatT = (p.swatT || 0) - dt; p.cool -= dt; p.moveCool -= dt; p.slowT -= dt; p.callT -= dt; p.putT -= dt;
     talkStep(p, dt); if (p.bravT > 0) { p.bravT -= dt; p.brav = Math.max(0, p.bravT / 20); if (p.bravT <= 0) p.brav = 0; }
-    if (p.user && !(p.remote && p.afk)) humanThink(p, dt); else aiThink(p, dt);
+    if (p.script) p.script(p, dt); else if (p.user && !(p.remote && p.afk)) humanThink(p, dt); else aiThink(p, dt);      /* p.script: a drill's scripted player */
     stepPlayer(p, dt);
     if (p.y <= 0.001 && p.wasY > 0.25) puff(p.x, p.z, 4, 1);      /* came down from a jump */ p.wasY = p.y > 0.001 ? Math.max(p.wasY || 0, p.y) : 0;
     { const sp = Math.hypot(p.vx, p.vz), lx = p.lvx || 0, lz = p.lvz || 0, ls = Math.hypot(lx, lz); if (sp > 2.2 && ls > 2.2 && (p.vx * lx + p.vz * lz) / (sp * ls) < 0.55 && M_.time - (p.sqAt || -9) > 0.3 && M_.time - (M_.sqAt || -9) > 0.09 && p.y < 0.05) { p.sqAt = M_.sqAt = M_.time; sfx('squeak'); puff(p.x, p.z, 2, 0.8); } if (M_.time - (p.lvT || -9) > 0.12) { p.lvT = M_.time; p.lvx = p.vx; p.lvz = p.vz; }

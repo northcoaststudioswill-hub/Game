@@ -49,7 +49,7 @@ const PER = {}; PERS.forEach(t => PER[t.id] = t);
 const PERS_BASE = PERS.filter(t => t.base);
 function persOwned(id) { return !!PER[id] && (PER[id].base || (S.persOwn || []).includes(id)); }
 function persEq() { const b = S.build; if (!Array.isArray(b.pers)) b.pers = ['quiet', '', '']; while (b.pers.length < 3) b.pers.push(''); b.pers = b.pers.slice(0, 3).map(id => persOwned(id) ? id : ''); return b.pers; }
-function persFx(key) { let v = 0; for (const id of persEq()) if (id && PER[id].fx[key]) v += PER[id].fx[key]; return v; }
+function persFx(key) { let v = 0; for (const id of persEq()) if (id && PER[id].fx[key]) v += PER[id].fx[key] * (typeof persMult === 'function' ? persMult(id) : 1); return v; }
 // who a player in a match is: yours are what you set; everybody else gets three that stay theirs (seeded by name)
 function persFor(b, mine) {
   if (mine) return persEq().filter(Boolean).map(id => PER[id]);
@@ -57,7 +57,7 @@ function persFor(b, mine) {
   let h = 7; for (const c of String(b.name || 'x')) h = (h * 31 + c.charCodeAt(0)) >>> 0; const out = [];
   for (let i = 0; i < 3; i++) { h = (h * 1664525 + 1013904223) >>> 0; const t = PERS[h % PERS.length]; if (!out.includes(t)) out.push(t); } return out;
 }
-function px(p, key) { if (!p.pers) return 0; let v = 0; for (const t of p.pers) if (t.fx[key]) v += t.fx[key]; return v; }
+function px(p, key) { if (!p.pers) return 0; let v = 0; for (const t of p.pers) if (t.fx[key]) v += t.fx[key] * (p.mine && typeof persMult === 'function' ? persMult(t.id) : 1); return v; }      /* yours grow with use (persLvl, 0.35) */
 // ---- talk
 function say(p, ev, force) {
   const M_ = MT; if (!M_ || !p || !p.pers || !p.pers.length || M_.practice || M_.drill || M_.net === 'guest' || (S.set && S.set.talk === 0)) return false;
@@ -77,9 +77,9 @@ function bubStep(dt) {
 }
 function bubClear() { const M_ = MT; if (M_ && M_.bubs) { for (const b of M_.bubs) b.el.remove(); M_.bubs = []; } }
 // ---- menus
-function persCard(t, extra) { return `<div class="card ${extra.cls || ''}"><div class="row"><h3>${esc(t.n)}</h3>${t.base ? '<span class="tag">BASE</span>' : ''}</div><p style="color:var(--go)">${esc(t.d)}</p><p class="mu">“${esc(t.t.w[0])}”</p><div style="margin-top:6px">${extra.btn || ''}</div></div>`; }
+function persCard(t, extra) { return `<div class="card ${extra.cls || ''}"><div class="row"><h3>${esc(t.n)}</h3>${t.base ? '<span class="tag">BASE</span>' : ''}</div><p style="color:var(--go)">${esc(t.d)}</p>${persOwned(t.id) && typeof persLvlTag === 'function' ? persLvlTag(t.id) : ''}<p class="mu">“${esc(t.t.w[0])}”</p><div style="margin-top:6px">${extra.btn || ''}</div></div>`; }
 function persTab() {
-  const eq = persEq(), r = rankOf(S.rep); let h = `<p class="mu">Wear three. They decide what you say on the court (small bubbles over your head; they never stop play) and each one gives a small edge. Seven come free; the rest are sold here at Tape Deck.</p>`;
+  const eq = persEq(), r = rankOf(S.rep); let h = `<p class="mu">Wear three. They level up as you wear them in games (LEVEL 2: edge ×1.5 and your TALK uses its lines; LEVEL 3: ×2). They decide what you say on the court (small bubbles over your head; they never stop play) and each one gives a small edge. Seven come free; the rest are sold here at Tape Deck.</p>`;
   h += `<div class="cat">YOUR THREE</div><div class="grid">` + eq.map((id, i) => { const t = PER[id]; return `<div class="card sel"><div class="row"><h3>${i + 1}. ${t ? esc(t.n) : 'EMPTY'}</h3></div><p style="color:var(--go)">${t ? esc(t.d) : 'Pick one below.'}</p>${t ? `<p class="mu">“${esc(t.t.s[0])}”</p>` + Btn('TAKE OFF', () => { eq[i] = ''; save(); sfx('ui'); rerender(); }, 'sm alt') : ''}</div>`; }).join('') + `</div>`;
   const row = (t) => { const own = persOwned(t.id), on_ = eq.includes(t.id), full = eq.every(Boolean);
     const btn = on_ ? `<span class="tag" style="border-color:var(--go);color:var(--go)">ON</span>` : own ? Btn(full ? 'SWAP INTO 3' : 'WEAR', () => { const k = eq.indexOf(''); eq[k < 0 ? 2 : k] = t.id; save(); sfx('unlock'); rerender(); }, 'sm')

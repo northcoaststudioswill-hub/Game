@@ -21,12 +21,12 @@ function talkMark(p) { const M_ = MT, d = M_.P.find(o => o.team !== p.team && o.
 // how it goes: a loud play backs you up; trailing does not
 function talkOdds(p) {
   const M_ = MT, k = p.bigK, lead = M_.score[p.team] - M_.score[1 - p.team];
-  return clamp(0.58 + (k === 'dunk' || k === 'block' || k === 'ankles' ? 0.14 : 0) + 0.05 * Math.min(3, p.hot || 0) + (lead <= -3 ? -0.25 : lead >= 3 ? 0.06 : 0) + px(p, 'talk'), 0.22, 0.88);
+  return clamp(0.58 + (k === 'dunk' || k === 'block' || k === 'ankles' ? 0.14 : 0) + 0.05 * Math.min(3, p.hot || 0) + (lead <= -3 ? -0.25 : lead >= 3 ? 0.06 : 0) + px(p, 'talk') + (typeof persTalkBonus === 'function' ? persTalkBonus(p) : 0), 0.22, 0.9);
 }
 function talkTry(p) {
   const M_ = MT; if (!talkOpen(p)) { if (p.user && M_.time - (p.talkNo || -9) > 1.5) { p.talkNo = M_.time; floatTxt(p, 'MAKE A PLAY FIRST', '#8d8d99'); } return false; }
   p.talkAt = p.bigT; p.stats.talk = (p.stats.talk || 0) + 1; const k = p.bigK, d = talkMark(p);
-  persBub(p, pick(TALK_LINES[k] || TALK_LINES.make)); if (M_.net === 'host') netEv({ k: 'sb', i: p.i, t: '…' });
+  persBub(p, (typeof persTalkLine === 'function' && persTalkLine(p, k)) || pick(TALK_LINES[k] || TALK_LINES.make)); if (M_.net === 'host') netEv({ k: 'sb', i: p.i, t: '…' });
   if (M_.phase === 'live' && p.st === 'free' && !(M_.B.holder === p)) { p.st = 'celeb'; p.t = 0; p.celebT = 0.8; p.celebStyle = celebFor(p, k === 'block' || k === 'steal' || k === 'ankles' ? 'block' : k === 'dunk' ? 'dunk' : 'three') || 'wag'; p.celebAt = d || null; }      /* on a live ball it costs you a beat */
   else if (p.st === 'celeb') { const c = celebFor(p, k === 'dunk' ? 'dunk' : k === 'three' ? 'three' : 'block'); if (c) p.celebStyle = c; p.celebAt = d || null; }
   if (Math.random() < talkOdds(p)) {

@@ -14,6 +14,18 @@ Design questions from the same reviews, settled in 0.21: a 7'3" slasher's Dunk c
 off); OVR is three quarters the best 12 ratings plus a quarter of all 19 (weighted), so twelve 90s and seven 40s reads 88, not 92;
 a brand-new player gets RUN ONE NOW next to HIT THE BLOCK, straight into a Street 2v2. (Game length is decided: lucky 7, win by 2.)
 
+## Added (0.35.0) — Coach's new drills, personality levels
+
+- **Four new drills on Coach Overtime's board** (and at home). They bring scripted players with them (`p.script` runs instead
+  of the AI): **Block Party** (D): a shooter goes up ten times; a block is 2, REJECTED 3; jump early and he waits you out.
+  **Jump the Lane** (D): two passers swing it ten times; a pick is 2, a PERFECT READ 3. **Post Work** (F): 45 s on the block with
+  a man on your back; a post bucket (within 2.5 s of backing him down) is 2, anything else 1. **Score & Talk** (P): layup lines;
+  TALK inside the window after a make is +2, talking with nothing to say −1. Medals, pay and smarts XP like the others.
+- **Personality levels (Tape Deck).** A personality you wear gets 10 XP a game, +4 per trash talk that lands. Level 2 at 60
+  (about six games), level 3 at 180. Its edge is ×1.5 at level 2 and ×2 at level 3; from level 2 your TALK uses its lines and
+  lands up to 6% more often (2% per level above 1, per personality worn). Level and XP show on each card.
+  Test: tests/coach35.mjs.
+
 ## Added (0.34.0) — drip worth buying, bet on yourself
 
 - **Fixed (0.33 bug):** THE BOOK saved into `S.book`, which is also Trey's ticket book. After a bet with Trey, the end of a game

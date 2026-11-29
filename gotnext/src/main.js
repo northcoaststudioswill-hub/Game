@@ -126,6 +126,7 @@ function finishGame(res, m, tier, st, cfg) {
   L.games = (L.games || 0) + 1; L.bestPts = Math.max(L.bestPts || 0, (res.stats && res.stats.pts) | 0); if (res.win) L.wins = (L.wins || 0) + 1; if (res.shutout && res.win) L.shutouts = (L.shutouts || 0) + 1;
   gainRep(rep); checkAch(); save();
   { const hi = bookGame(res, m, st); if (hi.length) notes.push(...hi); }      /* THE BOOK at THE LAB */
+  { const pu = persGame(s); if (pu.length) { notes.push(...pu.map(u => 'PERSONALITY ' + u)); setTimeout(() => toast('PERSONALITY LEVEL UP', pu.join(' · '), 'ach'), 3000); } }      /* Tape Deck levels */
   { const ups = bxGame(s); if (ups.length) { pts.push(...ups.map(u => 'EARNED: ' + u)); save(); } }      /* smarts you grew by doing the thing */
   if (pts.length) setTimeout(() => { toast('STREET SMARTS', pts.join(' · '), 'ach'); sfx('unlock'); }, 1600);
   uiResults(res, { vc, rep, bxp: bx, pts, notes }, st ? () => launchGame(m, tier, st) : null);

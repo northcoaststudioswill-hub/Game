@@ -75,7 +75,7 @@ function startDrill(id, back) {
   uiClose(); document.body.dataset.state = 'match';
   startMatch({ mode: { n: def.n.toUpperCase(), size: 1, arcade: false, to: 999 }, tier: TIERS_COURT[0], practice: 'drill', drill: id,
     court: home ? ['drive', 'black', 'show', 'wood'][fl] : 'street', hoopTier: home ? cribTier('hoop') : 2, ball: S.worn.ball,
-    teams: [[{ b: myBuild(), ctrl: 0, mine: true }], []], onEnd: res => id === 'horse' ? horseEnd(res) : drillEnd(res, back) });
+    teams: [[{ b: myBuild(), ctrl: 0, mine: true }], typeof drillBots === 'function' ? drillBots(def) : []], onEnd: res => id === 'horse' ? horseEnd(res) : drillEnd(res, back) });
   MT.drill = { def, id, score: 0, left: def.time || 0, rep: 0, shots: 0, makes: 0, waiting: false, begun: false, data: {}, marks: [] };
   call(def.n.toUpperCase(), def.tip, '#f2c14e', 2.2);
 }
@@ -185,7 +185,7 @@ function drillStep(dt) {
     D.data.resolved = false;
   }
   // a loose ball nobody resolved (dropped, walked off) comes back so the drill never stalls
-  if (!D.waiting && B.state === 'loose' && M_.looseT > 1.6 && D.id !== 'slides') { if (D.id === 'weave') dPlace(M_.me.x, M_.me.z, true); else R.rep(D); }
+  if (!D.waiting && !R.manual && B.state === 'loose' && M_.looseT > 1.6 && D.id !== 'slides') { if (D.id === 'weave') dPlace(M_.me.x, M_.me.z, true); else R.rep(D); }
   if (D.timeUp && !airborne && !D.waiting) return drillFinish();
   if (R.done && R.done(D) && !airborne && !D.waiting) return drillFinish();
 }
