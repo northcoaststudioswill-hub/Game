@@ -326,7 +326,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     });
     return out;
   }
-  var BARKS = { noor: 'Ezra! Ezra, we\'re here!', ila: 'Papa!' };
+  var BARKS = { noor: (window.NH_ROSTER.family[1].lore || {}).bark || 'Ezra! Ezra, we\'re here!', ila: 'Papa!' };
   window.NH_ROSTER.people.forEach(function (r) { BARKS[r.id] = r.bark; });
   function has(e, t) { return e.traits.indexOf(t) >= 0; }
   function speedF(e) { if (has(e, 'injured')) return 0.5; if (has(e, 'slow')) return 0.65; if (has(e, 'elderly')) return 0.55; if (has(e, 'child')) return 0.75; if (has(e, 'strong')) return 1.05; return 1; }

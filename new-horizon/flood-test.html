@@ -437,7 +437,34 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     { id: 'noor', name: 'Noor', age: 34, group: 'family', role: 'Your wife', story: 'Warm, stubborn, makes friends in every line she stands in. Friends with Farida Haddad.', secret: 'She has been having the same dream about light under water since the floods.' },
     { id: 'ila', name: 'Ila', age: 7, group: 'family', role: 'Your daughter', story: 'Draws constantly. Her "New Life" list has one box ticked: A Future.', secret: 'She hums a tune nobody taught her.' }
   ];
-  var api = { people: R, family: FAMILY, counts: R.reduce(function (a, p) { a[p.group] = (a[p.group] || 0) + 1; return a; }, {}) };
+  /*
+    LORE: who each character maps onto in Will's universe (Pocket Lantern / North Coast Knockout).
+    kind 'voice' = their lines and personality come from that character.
+    kind 'echo'  = a nod to the role, not the voice.
+    Canon names stay Will's. Characters not listed here are original to New Horizon.
+  */
+  var LORE = {
+    ezra: { who: 'Will', kind: 'voice', why: 'The developer. Ships under pressure, jokes when it is worst, keeps going.', lines: ['Okay. We ship it anyway.', 'That was a feature, not a bug.'] },
+    noor: { who: 'Erin', kind: 'voice', why: 'Keeper of the garden. Warm, steady, and not having it. Her dream of light under the water is Erin\'s "show them the light".', lines: ['Show them the light.', 'Noor is not having it.', 'A slow day is still a good day.'], bark: 'Ezra! Over here! Hold the light up so they can find us.' },
+    bram: { who: 'Marcus', kind: 'voice', why: 'The boss who supervises. Signed Pell\'s welds without checking: see one, send one. On the island he calls out anyone rewriting what happened as "J-lighting".', lines: ['I supervise, bro.', 'See one, send one.', 'You\'re J-lighting again, bro.'], bark: 'Bro. Forward\'s gone. Aft, bro. AFT!' },
+    rosa: { who: 'Mama', kind: 'voice', why: 'Runs on no sleep, one kid on her hip and a mom voice that cuts through a sinking ship.', lines: ['I have been up since four.', 'Use your inside voice. Now is not inside.'], bark: 'I have been up since four, Mateo. Shoes. Now.' },
+    viktor: { who: 'King Bibi', kind: 'voice', why: 'The scared king behind his dome. On the island he fences off the supplies "temporarily" and explains why it is good for everyone.', lines: ['It\'s temporary.', 'Let me explain why this is good for you.'], bark: 'Close the bar. Temporarily.' },
+    ivo: { who: 'Lil Bottie', kind: 'voice', why: 'The one who caused the glitch. Cut the sonar alarm for money, the way Bottie nuked the Data Center: oops in advance.', lines: ['Bzzt.', 'Oops in advance.'], bark: 'Bzzt... power\'s out forward. Oops. I said oops in advance.' },
+    halvard: { who: 'Gas Guy', kind: 'voice', why: 'Unimpressed since forever. Warned that the bulkheads were not finished and gave the ship two stars.', lines: ['Two stars.', 'Would not recommend.'], bark: 'Two stars. I told him the bulkheads wouldn\'t hold.' },
+    luca: { who: 'Corbin', kind: 'voice', why: 'Can I get a kiss man. Flirts first, runs second, has a 007 streak about whoever is chasing his debts.', lines: ['Can I get a kiss?', 'Sneaky.'], bark: 'Can I get a... no time! Out of the way!' },
+    kit: { who: 'Louie', kind: 'echo', why: 'The lookout who barks the warning first. Kit saw the shape on sonar for eleven minutes and no one listened.', lines: ['Short, sharp warnings.'] },
+    greta: { who: 'Sprouts', kind: 'echo', why: 'Her seed vault is this world\'s sprouts: the small living things that carry the light into new land.', lines: [] },
+    bao: { who: 'Elder (placeholder)', kind: 'echo', why: 'The old one who remembers the signs. Open to recasting.', lines: [] },
+    aleks: { who: 'Scout (placeholder)', kind: 'echo', why: 'Climbs and scouts. Open to recasting.', lines: [] },
+    oren: { who: 'Ranger (placeholder)', kind: 'echo', why: 'Hunter and trapper. Open to recasting.', lines: [] }
+  };
+  var LORE_WORLD = [
+    { who: 'Bessling', what: 'The Wending Lake monster. The glowing thing under the New Horizon is its echo: something huge that lives under the water.' },
+    { who: 'The Great Lantern', what: 'The light that went dark. Noor\'s dream and the light under the water both point back to it.' }
+  ];
+  R.forEach(function (p) { if (LORE[p.id]) { p.lore = LORE[p.id]; if (LORE[p.id].bark) p.bark = LORE[p.id].bark; } });
+  FAMILY.forEach(function (p) { if (LORE[p.id]) p.lore = LORE[p.id]; });
+  var api = { people: R, family: FAMILY, loreWorld: LORE_WORLD, counts: R.reduce(function (a, p) { a[p.group] = (a[p.group] || 0) + 1; return a; }, {}) };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.NH_ROSTER = api;
 })(typeof window !== 'undefined' ? window : this);
 
@@ -631,7 +658,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     });
     return out;
   }
-  var BARKS = { noor: 'Ezra! Ezra, we\'re here!', ila: 'Papa!' };
+  var BARKS = { noor: (window.NH_ROSTER.family[1].lore || {}).bark || 'Ezra! Ezra, we\'re here!', ila: 'Papa!' };
   window.NH_ROSTER.people.forEach(function (r) { BARKS[r.id] = r.bark; });
   function has(e, t) { return e.traits.indexOf(t) >= 0; }
   function speedF(e) { if (has(e, 'injured')) return 0.5; if (has(e, 'slow')) return 0.65; if (has(e, 'elderly')) return 0.55; if (has(e, 'child')) return 0.75; if (has(e, 'strong')) return 1.05; return 1; }
