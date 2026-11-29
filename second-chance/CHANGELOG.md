@@ -1,5 +1,28 @@
 # Second Chance: changelog
 
+## v0.43.0 (Nov 29 2026): the street going on around him
+
+- **Traffic.** Cars cross the street beyond the fence at the east end of Canal Street, headlights first, the light
+  sweeping the corner. From Ferry Street and the ferry landing, the far bank's road: only the headlights, at that
+  distance. From the top of the Rise, the city's traffic a long way down, crawling.
+- **A cat on a bin** in Halloran Alley, under the arches, and on the crates on Canal Street: it watches him come (its
+  eyes catch the light first) and leaves when he gets close, or when a fight starts.
+- **Pigeons** on the pavement by the ferry landing and on Canal Street, pecking, until he comes too close or a fight
+  starts, and then up all at once. They come back when he has gone.
+- **Rats** along the foot of the canal railings and down the alleys: a dash, a stop, another dash, and gone if he gets
+  near.
+- None of it is solid or in the way; it goes with each area.
+
+## v0.42.0 (Nov 29 2026): weight
+
+- **Dez moves with weight.** He leans into a start, banks into a bend, plants a foot and sits back to stop, and a hard
+  reversal at a run is a pivot on the planted foot rather than a snap. From standing, a big turn takes a step. Going
+  up stairs and ramps he leans in and lifts his knees; coming down he leans back.
+- **Heavier falls.** A heavy blow puts a man down for longer (longest after a launcher or a throw), and he lands with
+  a thud and some dust, then gets up in stages: down, to a knee, to his feet. Fights are a touch easier for it.
+- **Clear wind-ups.** When someone winds up, a ring closes on him across the ground and lands when the blow does:
+  grey for the grey men, amber for bruisers, pale for the rest.
+
 ## v0.41.0 (Nov 29 2026): the film look
 
 - **Each night graded like its own film stock**, the shadows leaning one way and the lights another, still close to

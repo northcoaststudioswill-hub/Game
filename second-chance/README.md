@@ -360,6 +360,10 @@ you can stand (`tests/sweep.js`) and no longer looks straight down on you with a
 |---|---|---|
 | ![Sunday](playtest/131-grade-sunday.jpg) | ![Monday](playtest/132-grade-monday.jpg) | ![Pause](playtest/133-pause-dark.jpg) |
 
+| A cat on the crates, Canal Street |
+|---|
+| ![Cat](playtest/134-the-cat.jpg) |
+
 ### A different night, a noir picture (v0.10)
 
 - **Why.** Sootborn's High Docks level was built on the first build of this slice and still shared its whole spine.
@@ -585,7 +589,14 @@ Every pushed version also goes to the game's own Claude link and to the North Co
 [RELEASE.md](RELEASE.md); `tools/arcade.py` stages the arcade update from the arcade's own records, so only this
 game changes there.
 
-## What was and was not tested (Nov 29 2026, v0.41)
+## What was and was not tested (Nov 29 2026, v0.43)
+
+- `FULL=1`, `MON=1`, `TUE=1`, `EXTRAS=1`, `tests/athletics.js`, `tests/edges.js`, `tests/nights.js`, `tests/street.js`:
+  pass with the heavier falls, the turning and the street life in.
+- The cat, the pigeons and the traffic were checked in close-up frames; the lean and pivot were not judged frame by
+  frame (they are small on purpose) and want a look in hand.
+
+## Earlier: what was tested for v0.41
 
 - `tests/shots_nights.js`: a frame from each of the five nights, checked by eye for the grade, the rim and the title
   card. `tests/phone_ui.js` passes with the dark menus at both phone sizes.

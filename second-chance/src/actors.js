@@ -36,6 +36,24 @@
     }
   }
   const fwd = (yaw, out) => out.set(Math.sin(yaw), 0, Math.cos(yaw));
+  /* weight on a moving body: lean into a start, bank into a bend, sit back to stop, pivot on a planted foot, and lean
+     into stairs going up and back coming down. Added on top of whatever pose he is in */
+  const add3 = (a, x, y, z) => [(a ? a[0] : 0) + x, (a ? a[1] : 0) + y, (a ? a[2] : 0) + z];
+  function weight(pose, dt) {
+    const pl = SC.player, o = Object.assign({}, pose), sp = pl.speed;
+    const yawV = SC.angDiff(pl.wYaw === undefined ? pl.yaw : pl.wYaw, pl.yaw) / Math.max(dt, 1e-3); pl.wYaw = pl.yaw;
+    const acc = (sp - (pl.wSp || 0)) / Math.max(dt, 1e-3); pl.wSp = sp;
+    const climb = (pl.pos.y - (pl.wY === undefined ? pl.pos.y : pl.wY)) / Math.max(dt, 1e-3); pl.wY = pl.pos.y;
+    pl.wLean = SC.damp(pl.wLean || 0, acc > 6 && sp < T.playerSpeed * 0.9 ? 0.2 : 0, 10, dt);
+    pl.wBank = SC.damp(pl.wBank || 0, SC.clamp(-yawV * 0.045, -0.24, 0.24) * Math.min(1, sp / 4), 9, dt);
+    pl.wStair = SC.damp(pl.wStair || 0, pl.onGround && sp > 1 ? SC.clamp(climb / Math.max(sp, 1) * 1.6, -0.6, 0.6) : 0, 8, dt);
+    let fx = pl.wLean + pl.wStair * 0.32, rz = pl.wBank, dy = 0;
+    if (pl.stopT > 0) { const k = pl.stopT / 0.3; fx -= 0.2 * k; dy -= 0.07 * k; o.thL = add3(o.thL, -0.35 * k, 0, 0); o.shnL = add3(o.shnL, 0.45 * k, 0, 0); o.thR = add3(o.thR, 0.25 * k, 0, 0); }
+    if (pl.pivotT) { const k = Math.min(1, pl.pivotT / 0.12); rz += pl.pivotDir * 0.22 * k; o.hips = add3(o.hips, 0, pl.pivotDir * 0.35 * k, 0); dy -= 0.05 * k; }
+    if (pl.wStair > 0.05) { o.thL = add3(o.thL, -0.3 * pl.wStair, 0, 0); o.thR = add3(o.thR, -0.3 * pl.wStair, 0, 0); }
+    o.spine = add3(o.spine, fx, 0, rz); if (dy) o.y = (o.y || 0) + dy;
+    return o;
+  }
 
   /* ====================== PLAYER ====================== */
   const pl = SC.player = {
@@ -556,12 +574,20 @@
         if (pl.runHold > 1.0 && !pl.sprinting) { pl.sprinting = true; SC.emit('speedlines', 0.2);
           const F = SC.flags || {}; if (inCombat && !F.tip_slide) { F.tip_slide = 1; SC.ui.toast('SPRINTING. *' + SC.input.name('dodge') + '* TO SLIDE IN AND TAKE THEIR LEGS.', 3.6); } }
         else if (pl.runHold === 0) pl.sprinting = false;
-        const sp = T.playerSpeed * mag * (pl.sprinting ? 1.32 : 1), k = 1 - Math.exp(-T.playerAccel / T.playerSpeed * dt);
+        const want = Math.atan2(mx, mz), turn = mag > 0.08 ? SC.angDiff(pl.yaw, want) : 0;
+        if (mag > 0.08 && !pl.strafe && pl.onGround) {
+          if (Math.abs(turn) > 1.9 && pl.speed > 3.6 && !pl.pivotT) { pl.pivotT = 0.24; pl.pivotDir = Math.sign(turn) || 1; pl.sprinting = false; pl.runHold = 0; }
+          else if (Math.abs(turn) > 1.4 && pl.speed < 1.6 && !pl.pivotT) { pl.pivotT = 0.16; pl.pivotDir = Math.sign(turn) || 1; }
+        }
+        if (pl.pivotT) { pl.pivotT = Math.max(0, pl.pivotT - dt); if (!pl.pivotT) pl.pivotDir = 0; }
+        const sp = T.playerSpeed * mag * (pl.sprinting ? 1.32 : 1) * (pl.pivotT ? 0.3 : 1), k = 1 - Math.exp(-T.playerAccel / T.playerSpeed * dt);
         pl.vel.x += (mx / (mag || 1) * sp - pl.vel.x) * k; pl.vel.z += (mz / (mag || 1) * sp - pl.vel.z) * k;
         // locked on: square up to the target and move around it; otherwise turn to where you are going
         const lk = SC.cam.lock; pl.strafe = alive(lk) && Math.abs(lk.pos.y - pl.pos.y) < 2.5 && SC.dist2(pl.pos.x, pl.pos.z, lk.pos.x, lk.pos.z) < 14;
         if (pl.strafe) pl.yaw = SC.dampAng(pl.yaw, Math.atan2(lk.pos.x - pl.pos.x, lk.pos.z - pl.pos.z), 12, dt);
-        else if (mag > 0.08) pl.yaw = SC.dampAng(pl.yaw, Math.atan2(mx, mz), T.turnRate, dt);
+        else if (mag > 0.08) pl.yaw = SC.dampAng(pl.yaw, want, pl.pivotT ? 10 : T.turnRate, dt);
+        // let go at a run: he plants a foot and stops, rather than coasting into a pose
+        if (mag <= 0.08 && pl.speed > 3.6 && pl.state === 'run') pl.stopT = 0.3;
         pl.state = mag > 0.08 ? 'run' : 'idle';
         // running into something: vault it, or climb it, after a moment's push
         if (mag > 0.6 && pl.onGround && can && !pl.strafe) {
@@ -628,6 +654,7 @@
       else if (pl.state === 'run' || pl.speed > 0.6) { pl.runPh += pl.speed * dt * 1.72; pl.poseRate = 20; pl.fid = null; pl.idleT = 0;
         if (pl.strafe && pl.state !== 'scripted') { const rel = SC.angDiff(pl.yaw, Math.atan2(pl.vel.x, pl.vel.z)); pl.pose = P.move(pl.runPh, pl.speed / T.playerSpeed, Math.cos(rel), Math.sin(rel), 1); }
         else pl.pose = pl.sprinting && pl.speed > T.playerSpeed * 1.05 ? P.sprint(pl.runPh, pl.speed / T.playerSpeed) : P.move(pl.runPh, pl.speed / T.playerSpeed, 1, 0, inCombat ? 0.3 : 0);
+        if (!pl.strafe) pl.pose = weight(pl.pose, dt);
         if (Math.sin(pl.runPh) * pl._ls < 0) { SC.audio.sfx('step', W.surface(pl.pos.x, pl.pos.y, pl.pos.z)); if (!W.underRoof(pl.pos.x, pl.pos.y + 0.5, pl.pos.z)) G.splashAt(pl.pos.x + Math.sin(pl.yaw) * 0.15, pl.pos.y, pl.pos.z + Math.cos(pl.yaw) * 0.15, 0.7, 0.3); }
         pl._ls = Math.sin(pl.runPh); }
       else {
@@ -635,7 +662,9 @@
         if (inCombat || !can || pl.state !== 'idle' || SC.ui.blocking()) { pl.idleT = 0; if (inCombat || pl.state !== 'idle') pl.fid = null; } else pl.idleT = (pl.idleT || 0) + dt;
         if (pl.fid) { pl.fid.k += dt / pl.fid.dur; if (pl.fid.k >= 1) pl.fid = null; }
         else if (pl.idleT > (pl.nextFid || 5)) { const f = P.FIDGETS[pl.fidN = ((pl.fidN === undefined ? -1 : pl.fidN) + 1) % P.FIDGETS.length]; pl.fid = { fn: P[f[0]], dur: f[1], k: 0 }; pl.idleT = 0; pl.nextFid = SC.rand(7, 12); }
-        pl.pose = pl.fid ? pl.fid.fn(pl.t, pl.fid.k) : inCombat ? P.guard(pl.t) : P.idle(pl.t); pl.poseRate = 10; }
+        pl.pose = pl.fid ? pl.fid.fn(pl.t, pl.fid.k) : inCombat ? P.guard(pl.t) : P.idle(pl.t); pl.poseRate = 10;
+        if (pl.stopT > 0 || pl.pivotT) { pl.pose = weight(pl.pose, dt); pl.poseRate = 16; } }
+    pl.stopT = Math.max(0, (pl.stopT || 0) - dt);
     }
     const m = pl.model;
     // eyes: whoever he is fighting, else whatever is worth a look, else straight ahead
@@ -737,7 +766,7 @@
     // a grey man already swinging does not flinch at a jab: only something heavy stops him
     if (this.K.guard && !o.heavy && !o.power && !o.thrown && (this.state === 'windup' || this.state === 'strike')) return;
     if (this.K.boss) { if ((o.heavy || o.power) && this.armorT <= 0 && this.state !== 'leap' && this.state !== 'blink') { this.release(); this.state = 'hurt'; this.st = 0; this.armorT = 2.6; } return; }
-    if (!this.K.armor || o.heavy || o.power) { this.release(); this.state = (o.heavy && !this.K.armor) ? 'down' : 'hurt'; this.st = 0; if (this.state === 'down') { this.vy = o.launch ? 7.5 : 4.5; this.onGround = false; if (o.launch) { this.vel.x *= 0.35; this.vel.z *= 0.35; } } }
+    if (!this.K.armor || o.heavy || o.power) { this.release(); this.state = (o.heavy && !this.K.armor) ? 'down' : 'hurt'; this.st = 0; if (this.state === 'down') { this.vy = o.launch ? 7.5 : 4.5; this.onGround = false; this.thud = false; this.downFor = o.launch || o.thrown ? 1.5 : dmg >= 18 ? 1.35 : 1.15; if (o.launch) { this.vel.x *= 0.35; this.vel.z *= 0.35; } } }
   };
   Ep.die = function (dx, dz, o) {
     this.state = 'dead'; this.st = 0; this.vel.set(dx * 7, 0, dz * 7); this.vy = 5.5; this.onGround = false; this.model.face('dead');
@@ -937,7 +966,8 @@
         const atk = e.atkNow || K.atk, wind = (atk === 'charge' ? 0.8 : K.wind) * (e.windMul || 1); e.gest = null;
         e.vel.multiplyScalar(Math.exp(-10 * dt)); if (e.st < wind * 0.75) e.yaw = SC.dampAng(e.yaw, toYaw, 9, dt);
         pose = P[atk](-(1 - e.st / wind)); rate = 26; if (e.windMul) e.flash = (e.st * 6 | 0) % 2 ? 0.05 : 0;
-        if (e.st >= wind) { e.windMul = 0; e.state = 'strike'; e.st = 0; e.struck = false; const f = fwd(e.yaw, _a);
+        if (!e.tell && !e.K.boss && e.st < 0.1) { e.tell = true; _a.copy(e.pos); _a.y += 0.06; FX.ring(_a, e.kind === 'grey' ? 0xc9cbd6 : e.kind === 'bruiser' ? 0xffb52e : 0xe8e2d0, 1.7, 0.35, wind); e.flash = Math.max(e.flash, 0.07); }
+        if (e.st >= wind) { e.windMul = 0; e.tell = false; e.state = 'strike'; e.st = 0; e.struck = false; const f = fwd(e.yaw, _a);
           if (atk === 'lunge') e.vel.set(f.x * 18, 0, f.z * 18); else if (atk === 'charge') e.vel.set(f.x * 12.5, 0, f.z * 12.5); else if (atk === 'swing') e.vel.set(f.x * 5, 0, f.z * 5); }
         break; }
       case 'strike': {
@@ -963,7 +993,10 @@
       case 'recover': e.vel.multiplyScalar(Math.exp(-10 * dt)); pose = SC.mixPose(P[K.atk](1), P.lurk(e.t), SC.smooth(SC.clamp(e.st / K.rec, 0, 1))); rate = 10; e.atkNow = null;
         if (e.st >= K.rec * (e.K.boss && e.phase > 1 ? 0.8 : 1)) { e.release(); e.state = 'chase'; e.st = 0; e.cool = SC.rand(K.cool[0], K.cool[1]); } break;
       case 'hurt': e.vel.multiplyScalar(Math.exp(-7 * dt)); pose = e.gut ? P.hurtGut(e.strafe) : P.hurtDir(e.hurtF || -1, e.hurtS || 0); rate = 30; if (e.st > (e.K.boss ? 0.5 : 0.4)) { e.state = 'chase'; e.st = 0; e.cool = Math.max(e.cool, 0.5); } break;
-      case 'down': e.vel.multiplyScalar(Math.exp(-3.5 * dt)); pose = e.st < 1.0 ? (e.hurtF > 0.3 ? P.downFace() : P.down()) : P.kneel(); rate = e.st < 1 ? 18 : 10; if (e.st > 1.45) { e.state = 'chase'; e.st = 0; e.cool = SC.rand(0.4, 1.2); } break;
+      case 'down': { e.vel.multiplyScalar(Math.exp(-3.5 * dt)); const lie = e.downFor || 1.0, up = lie + 0.75;
+        if (!e.thud && e.onGround && e.st > 0.08) { e.thud = true; _a.copy(e.pos); FX.puff(_a, 5, 1.0, 0x8a8f98); SC.audio.sfx('land', 0, e.pos); SC.cam.shake(0.18); }
+        pose = e.st < lie ? (e.hurtF > 0.3 ? P.downFace() : P.down()) : e.st < lie + 0.45 ? SC.mixPose(P.down(), P.kneel(), SC.smooth((e.st - lie) / 0.45)) : SC.mixPose(P.kneel(), P.lurk(e.t), SC.smooth((e.st - lie - 0.45) / 0.3));
+        rate = e.st < lie ? 18 : 9; if (e.st > up) { e.state = 'chase'; e.st = 0; e.cool = SC.rand(0.4, 1.2); e.thud = false; } break; }
       case 'bound': e.vel.set(0, 0, 0); e.bound -= dt; pose = P.bound(e.t); rate = 30;
         if ((e.t * 3 | 0) !== ((e.t - dt) * 3 | 0)) FX.ring(e.pos, SC.PATHS.tether.color, 0.9, 1.3, 0.34);
         if (e.bound <= 0) { e.bound = 0; e.state = 'chase'; e.st = 0; e.model.face('neutral'); e.cool = SC.rand(0.5, 1.2); } break;
@@ -983,6 +1016,7 @@
           if (k >= 1) { e.remove(); return; } }
         break; }
     }
+    if (e.state !== 'windup') e.tell = false;
     const spd = Math.hypot(e.vel.x, e.vel.z), ex0 = e.pos.x + e.vel.x * dt, ez0 = e.pos.z + e.vel.z * dt;
     if (e.state !== 'dead' || !e.wasFinished) physics(e, dt);
     else if (e.overboard) { e.vy -= T.gravity * dt; e.pos.y += e.vy * dt; e.pos.x += e.vel.x * dt; e.pos.z += e.vel.z * dt; e.inked = true;

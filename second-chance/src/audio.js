@@ -157,6 +157,8 @@
       for (let i = 0; i < 5; i++) tone(b * 1.4 * (1 - i * 0.05), 0.09, { type: 'sawtooth', gain: 0.015, lp: 900, q: 3, rev: 0.9, at: now() + 1.0 + i * 0.12, pan: p }); },
     gust: () => noise(3.4, { f: 280, to: 640, q: 0.6, gain: 0.14, att: 1.4, rev: 0.3, pan: R(-0.5, 0.5) }),
     creak: () => tone(R(150, 240), 0.7, { type: 'sawtooth', to: R(110, 190), gain: 0.022, lp: 650, q: 7, att: 0.08, rev: 0.5, pan: R(-0.6, 0.6) }),
+    cat: () => { tone(R(620, 760), 0.38, { type: 'sawtooth', to: R(420, 520), gain: 0.05, lp: 1600, q: 3, vib: 7, vibAmt: 0.02, att: 0.04, rev: 0.4, pan: pan }); },
+    flap: () => { for (let i = 0; i < 12; i++) noise(0.05, { f: R(900, 1700), q: 1.2, gain: 0.09 * (1 - i / 14), at: now() + i * 0.045 + R(0, 0.02), rev: 0.2, pan: pan }); },
     cups: () => { [0, 0.13].forEach(d => tone(R(2500, 3300), 0.18, { type: 'sine', gain: 0.04, at: now() + d, rev: 0.3, pan: R(-0.5, 0.5) })); }
   };
   /* what the city sounds like from here: chosen by the place, the night, and whether there is a roof overhead */
