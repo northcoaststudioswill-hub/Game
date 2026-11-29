@@ -258,7 +258,7 @@
 
   /* ---------- menus ---------- */
   const padHint = back => { const I = SC.input; return (I.device === 'pad' ? 'D-PAD OR STICK' : 'ARROWS') + ': MOVE &nbsp; ' + I.glyph('confirm') + ' CHOOSE' + (back ? ' &nbsp; ' + I.glyph('back') + ' BACK' : ''); };
-  function openMenu(html, fns, clear) { $('toast').classList.remove('on'); $('placeCap').classList.remove('on'); $('radio').classList.add('mute'); $('bark').classList.add('mute'); const m = $('menu'); m.innerHTML = html; m.classList.remove('hide'); m.classList.toggle('clear', !!clear); U.menuOpen = true; U.menuFns = fns;
+  function openMenu(html, fns, clear) { $('toast').classList.remove('on'); $('placeCap').classList.remove('on'); $('chapter').classList.remove('on'); $('radio').classList.add('mute'); $('bark').classList.add('mute'); const m = $('menu'); m.innerHTML = html; m.classList.remove('hide'); m.classList.toggle('clear', !!clear); U.menuOpen = true; U.menuFns = fns;
     const I = SC.input, hasBack = ['x', 'b', 'r'].some(q => fns && fns[q] && m.querySelector('[data-go="' + q + '"]'));
     m.insertAdjacentHTML('beforeend', '<div class="padhint"' + (hasBack ? ' data-back="1"' : '') + '>' + padHint(hasBack) + '</div>');
     if (I.device !== 'touch') refocus(); }

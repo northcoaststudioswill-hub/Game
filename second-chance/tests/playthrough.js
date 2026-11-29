@@ -83,11 +83,17 @@ const path = require('path');
       return ok;
     };
     B.use = function (flag) {
-      I.press('interact'); B.step(3); let n = 0;
-      while (n++ < 3000) { if (U.menuOpen) break; if (U.dlg && U.dlg.choosing) { U.pick(B.pick()); B.step(2); continue; } if (U.blocking()) { U.tap(); B.step(8); continue; } if (pl.control && !SC.echo.on && pl.state !== 'climb' && pl.state !== 'interact') break; B.step(1); }
+      const pre = { st: pl.state, ground: pl.onGround, fight: SC.combat.active, held: B.pad ? B.pad.buttons[0].pressed + ':' + (B.pad.hold[0] || 0) : '-', vel: +Math.hypot(pl.vel.x, pl.vel.z).toFixed(2), near: (SC.world.nearestInteract(pl.pos) || {}).id };
+      I.press('interact'); const afterPress = { st: pl.state }; B.step(1); afterPress.st1 = pl.state; afterPress.buf = I.buffered('interact', 9); afterPress.dlg = !!U.dlg; B.step(2);
+      // a press made in the air is kept until he lands: give it that long before deciding nothing happened
+      for (let w = 0; w < 20 && !U.blocking() && !U.menuOpen && pl.state !== 'interact' && pl.control && !SC.echo.on && pl.state !== 'climb'; w++) B.step(1);
+      let n = 0; const seen = { pre, afterPress, dlg: 0, choice: 0, menu: 0, texts: [], st0: pl.state + '/' + pl.control };
+      while (n++ < 3000) { if (U.dlg) { seen.dlg++; const tx = (document.getElementById('dlg') || {}).textContent || ''; if (seen.texts[seen.texts.length - 1] !== tx.slice(0, 40)) seen.texts.push(tx.slice(0, 40)); }
+        if (U.menuOpen) { seen.menu = (document.getElementById('menu') || {}).textContent.slice(0, 60); break; } if (U.dlg && U.dlg.choosing) { seen.choice++; U.pick(B.pick()); B.step(2); continue; } if (U.blocking()) { U.tap(); B.step(8); continue; } if (pl.control && !SC.echo.on && pl.state !== 'climb' && pl.state !== 'interact') break; B.step(1); }
+      B.lastUse = Object.assign(seen, { n, pad: B.pad ? JSON.stringify(B.pad.cant) : '' });
       B.step(3);
       if (flag && !SC.flags[flag]) { const near = SC.world.interacts.filter(q => (!q.when || q.when()) && Math.hypot(q.x - pl.pos.x, q.z - pl.pos.z) < (q.r || 1.5) + 0.5).map(q => q.id + '@' + Math.hypot(q.x - pl.pos.x, q.z - pl.pos.z).toFixed(2));
-        B.log.push('USE did not set ' + flag + ' at ' + pl.pos.x.toFixed(1) + ',' + pl.pos.y.toFixed(1) + ',' + pl.pos.z.toFixed(1) + ' [state ' + pl.state + ', control ' + pl.control + ', near ' + near.join(' ') + ', device ' + I.device + ']'); }
+        B.log.push('USE did not set ' + flag + ' at ' + pl.pos.x.toFixed(1) + ',' + pl.pos.y.toFixed(1) + ',' + pl.pos.z.toFixed(1) + ' [state ' + pl.state + ', control ' + pl.control + ', near ' + near.join(' ') + ', device ' + I.device + '] ' + JSON.stringify(B.lastUse)); }
     };
     B.climb = function (x, z, wantY) { B.go(x, z, { tol: 0.35 }); B.use(); if (Math.abs(pl.pos.y - wantY) > 0.3) B.log.push('CLIMB ended at y ' + pl.pos.y.toFixed(2) + ' not ' + wantY + ' near ' + x + ',' + z); };
     B.path = pts => pts.forEach(p => B.go(p[0], p[1]));

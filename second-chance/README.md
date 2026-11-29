@@ -505,7 +505,17 @@ Every pushed version also goes to the game's own Claude link and to the North Co
 [RELEASE.md](RELEASE.md); `tools/arcade.py` stages the arcade update from the arcade's own records, so only this
 game changes there.
 
-## What was and was not tested (Nov 29 2026, v0.20)
+## What was and was not tested (Nov 29 2026, v0.21)
+
+- Friday on an Xbox controller with Shade, the run that stopped at Otis about half the time: three in a row pass.
+  The cause was found by logging the moment of the press: Dez was in the air coming off a crate stack, and the press
+  was dropped before he landed.
+- The whole game in one sitting (Shade), Friday on a PlayStation controller (Tether), Sunday alone (Ember), Friday's
+  extras (Ember), `tests/rumours.js`, `tests/street.js` and `tests/athletics.js`: all pass.
+- The bot, on its direct route, still hears only two of the seven rumours: it passes each pair once, and a pair's
+  first conversation sets the scene. A player who walks by twice gets a rumour from it.
+
+## Earlier: what was tested for v0.20
 
 - **Measured, not listened to.** `tests/steps_audio.js` renders every sound offline through the game's mixer: the
   voices (peak 0.066, about as loud as a footstep), the bar, hymn and radio through a wall (each adding a little under

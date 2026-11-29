@@ -1,5 +1,16 @@
 # Second Chance: changelog
 
+## v0.21.0 (Nov 29 2026): fixes and polish
+
+- **LOOK / TALK pressed in mid-air now works.** A press made while hopping down off something (a crate, a kerb, a
+  car) used to be forgotten if Dez was in the air for more than a sixth of a second; it is now kept for a third of a
+  second, long enough to land and act on it. This was behind the controller test's occasional miss at Otis's door:
+  the bot pressed TALK as it ran off the crate stack beside him. Three runs in a row now pass where about half failed.
+- **Rumours sooner on Friday.** The pairs on Ferry Street get to the talk about Tally's employer on the second visit
+  instead of late in the night: names in the rain by the Lethe, the captain by the pier, the devil across the street.
+- **A chapter title no longer shows through the notebook** or any other menu opened while it is on screen.
+- The test bot now waits for a press to take effect before deciding it did nothing, and says what was in reach.
+
 ## v0.20.0 (Nov 29 2026): the sound of the street
 
 The streets were full of people talking and doors with music behind them, and you could only read it. Now you can hear it.

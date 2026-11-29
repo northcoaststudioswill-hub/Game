@@ -1075,25 +1075,25 @@
   const FTALK = {
     lethe: [
       { id: 'shots', when: () => true, lines: [[0, 'Three shots, out back of the Lethe. Then nothing.'], [1, 'Somebody said it was the courier. Calloway.'], [0, 'Dez Calloway? He owes me two dollars.'], ['D', 'One dollar fifty.']] },
+      { id: 'ledger', rum: 'names', when: () => true, lines: [[0, 'There\'s a little man in a bowler hat out in this rain, writing in a book.'], [1, 'Writing what?'], [0, 'Names, I think. I didn\'t ask whose.']] },
       { id: 'blood', when: () => true, lines: [[0, 'They found the blood in the alley. No body. Just the blood, in the shape of a man.'], [1, 'Then where\'s the man?'], [0, 'Walking around somewhere, the way my luck runs.']] },
       { id: 'bike', when: () => F.clue_bike, lines: [[0, 'Somebody gutted a bicycle in the middle of Ferry Street.'], [1, 'Calloway\'s. He loved that bike more than people.'], ['D', 'The bike never shot me.']] },
       { id: 'chase', when: () => F.e_street, lines: [[0, 'Did you see that fella go up the fire escape like his coat was on fire?'], [1, 'Which one?'], [0, 'The one doing the chasing. Pale as milk. Never even breathed hard.']] },
-      { id: 'ledger', rum: 'names', when: () => true, lines: [[0, 'There\'s a little man in a bowler hat out in this rain, writing in a book.'], [1, 'Writing what?'], [0, 'Names, I think. I didn\'t ask whose.']] },
       { id: 'cask', when: () => F.coll_done, lines: [[0, 'Brother Cask\'s lot got thrown off the west end of the street.'], [1, 'By who?'], [0, 'By the dead courier, if you believe Ida. Ida also believes in mermaids.']] }],
     pier: [
       { id: 'landing', when: () => !F.e_pier, lines: [[0, 'The ferry landing\'s all lit up.'], [1, 'No ferry\'s run in nine years.'], [0, 'Then who\'s waiting for one?']] },
       { id: 'splash', when: () => F.e_pier, lines: [[0, 'There was shouting down at the landing. Then a splash. Then nothing.'], [1, 'Funny night. Everything ends in nothing.']] },
+      { id: 'captain', rum: 'captain', when: () => F.e_pier, lines: [[0, 'The man with the ledger keeps the books for a ship\'s captain. A ship that never docks.'], [1, 'Ships dock. That\'s what they\'re for.'], [0, 'Not this one.']] },
       { id: 'funeral', when: () => true, lines: [[0, 'Somebody ought to pass the hat for Calloway\'s funeral.'], [1, 'Calloway\'d want it spent on drink.'], ['D', 'Calloway would.']] },
       { id: 'trucks', when: () => F.e_pier, lines: [[0, 'Deacon Voss\'s trucks have been in and out of Gantry Wharf all week. Refrigerated.'], [1, 'In November?'], [0, 'That\'s what I said. Then I stopped saying it.']] },
-      { id: 'red', when: () => F.seen_red, lines: [[0, 'There\'s a woman in a red coat up on the Meridian roof.'], [1, 'In this rain?'], [0, 'Every night this week. Watching the river. Or watching for somebody.']] },
-      { id: 'captain', rum: 'captain', when: () => F.e_pier, lines: [[0, 'The man with the ledger keeps the books for a ship\'s captain. A ship that never docks.'], [1, 'Ships dock. That\'s what they\'re for.'], [0, 'Not this one.']] }],
+      { id: 'red', when: () => F.seen_red, lines: [[0, 'There\'s a woman in a red coat up on the Meridian roof.'], [1, 'In this rain?'], [0, 'Every night this week. Watching the river. Or watching for somebody.']] }],
     south: [
       { id: 'sunday', when: () => true, lines: [[0, 'My grandmother says when you\'re shot on a Friday, you get till Sunday to settle up.'], [1, 'Settle up with who?'], [0, 'She never said. She just crossed herself and turned the radio up.']] },
+      { id: 'devil', rum: 'devil', when: () => F.e_pier, lines: [[0, 'Ida says the bowler hat man works for the devil.'], [1, 'Ida says that about the tram company.']] },
       { id: 'police', when: () => true, lines: [[0, 'Police won\'t come down Ferry Street after midnight.'], [1, 'Police won\'t come down Ferry Street at noon.']] },
       { id: 'masks', when: () => F.e_yard, lines: [[0, 'The dockers say the wharf\'s full of crates. White masks packed in straw, like eggs.'], [1, 'Who needs that many masks?'], [0, 'Somebody with a lot of faces to hide.']] },
       { id: 'ruth', when: () => F.ruth_done, lines: [[0, 'Old Ruth\'s light came on, up on the roof. First time since Ezra drowned.'], [1, 'Ruth\'s been dead three years.'], [0, '...I know.']] },
-      { id: 'timed', when: () => F.fw_1 || F.fw_2 || F.fw_3, lines: [[0, 'I saw the courier fight five of them by the landing while the bowler hat man held a stopwatch.'], [1, 'Who won?'], [0, 'The bowler hat man. They always do.']] },
-      { id: 'devil', rum: 'devil', when: () => F.e_pier, lines: [[0, 'Ida says the bowler hat man works for the devil.'], [1, 'Ida says that about the tram company.']] }],
+      { id: 'timed', when: () => F.fw_1 || F.fw_2 || F.fw_3, lines: [[0, 'I saw the courier fight five of them by the landing while the bowler hat man held a stopwatch.'], [1, 'Who won?'], [0, 'The bowler hat man. They always do.']] }],
     yard: [
       { id: 'shift', when: () => true, lines: [[0, 'Shift starts at two and the foreman\'s gone.'], [1, 'Foreman\'s always gone.'], [0, 'Not like this. His coat\'s still on the hook.']] },
       { id: 'cold', when: () => true, lines: [[0, 'Don\'t go near the cold store. You can hear them in there.'], [1, 'Hear who?'], [0, 'That\'s what I\'m asking you.']] },

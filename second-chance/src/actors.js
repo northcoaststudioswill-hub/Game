@@ -526,7 +526,7 @@
     }
     pl.pose = null; pl.poseRate = 16;
     const free = pl.state === 'idle' || pl.state === 'run';
-    const wantAtk = can && inp.buffered('attack', 0.22), wantDodge = can && inp.buffered('dodge', 0.18), wantPow = can && inp.buffered('power', 0.2), wantInt = can && inp.buffered('interact', 0.15);
+    const wantAtk = can && inp.buffered('attack', 0.22), wantDodge = can && inp.buffered('dodge', 0.18), wantPow = can && inp.buffered('power', 0.2), wantInt = can && inp.buffered('interact', 0.35);   // long enough to press LOOK while hopping down off a crate
     const inCombat = combat.active;
 
     if (can && inp.take('lock')) SC.cam.toggleLock();
