@@ -14,6 +14,18 @@ Design questions from the same reviews, settled in 0.21: a 7'3" slasher's Dunk c
 off); OVR is three quarters the best 12 ratings plus a quarter of all 19 (weighted), so twelve 90s and seven 40s reads 88, not 92;
 a brand-new player gets RUN ONE NOW next to HIT THE BLOCK, straight into a Street 2v2. (Game length is decided: lucky 7, win by 2.)
 
+## Added (0.23.0) — smarter teammates
+
+- **Play calls** (your team, on offense): **ISO** (d-pad ←, key 1) clears your teammates to the far side and deep, nobody comes
+  to screen, and an AI with the ball gets it to you; **PICK & ROLL** (d-pad ↑, key 2) brings the nearest teammate to set one (if
+  you do not have the ball, they get it to you first); **CUTTER** (d-pad →, key 3) sends your best finisher on the weak side
+  through the lane calling for it, and an AI with the ball hits him. On a phone: **PLAY** (top right) opens the three. A call
+  lasts the possession, until the shot, or 6–9 s. A tip explains it the first time you have the ball with AI teammates.
+- **Give and go.** An AI teammate who passes and has an open lane often goes straight to the rim for it back (GIVE & GO). When
+  you pass and cut, the man you gave it to reads it first: he holds it a beat and hits you once you have a lane and a step on
+  your man (6–8 of 12 in `tests/plays.mjs`; it was 0 of 12 before, he drove or shot before you got near the rim).
+- Online guests cannot call plays yet (the call is not sent to the host).
+
 ## Fixed (0.22.1) — the drive at full speed
 
 - **A dunker laid it up from 4 m.** Pushing the skill stick ↑ (attack the rim) started the finish wherever you were, up to

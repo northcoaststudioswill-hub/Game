@@ -114,7 +114,7 @@ function setCheck(team, first) {
   const oSpots = [[1.1, 9.2], [-5.4, 5.6], [5.4, 5.6]];      /* the check is a step off the middle: dead centre, the camera, you and your man were one line and he vanished behind you */
   offs.forEach((p, i) => { p.x = oSpots[i][0]; p.z = oSpots[i][1]; });
   { const taken = new Set(); defs.forEach(p => { let m = p.man && p.man.team === team && !taken.has(p.man) ? p.man : offs.find(o => !taken.has(o)) || offs[0]; taken.add(m); p.man = m; const d = Math.hypot(m.x, m.z) || 1; p.x = m.x - m.x / d * 1.5; p.z = m.z - m.z / d * 1.5; }); }      /* one man each: two defenders on the same man were dropped on the same spot, one inside the other */
-  for (const p of M_.P) { p.vx = p.vz = 0; p.y = 0; p.st = 'free'; p.t = 0; p.ai.mode = ''; p.ai.hold = 0; p.ai.spot = null; p.slowT = 0; p.callT = 0; p.ai.tx = p.x; p.ai.tz = p.z; }
+  M_.play = null; for (const p of M_.P) { p.vx = p.vz = 0; p.y = 0; p.st = 'free'; p.t = 0; p.ai.mode = ''; p.ai.hold = 0; p.ai.spot = null; p.slowT = 0; p.callT = 0; p.ai.gng = 0; p.ai.isoFor = null; p.ai.isoSpot = null; p.ai.tx = p.x; p.ai.tz = p.z; }
   give(offs[0]); M_.B.assist = null;
   if (!M_.practice) call(first ? 'CHECK UP' : 'CHECK', first ? `${M_.cfg.mode.n} · ${toLabel(M_.cfg.mode)}` : '', '#fff', 1.2);
 }
@@ -494,6 +494,7 @@ function doPass(p, to) {
   const oop = MT.phase === 'live' && !MT.needClear && to.st === 'free' && dHoop(to) < 3.7 && dHoop(to) > 0.9 && dist(p, to) > 3 && (MT.arcade || att(to, 'dunk') >= 62) && nearestOpp(to)[1] > 0.95 && (to.callT > 0 || to.vx * -to.x + to.vz * -to.z > 1.2);
   p.flashy = !oop && (p.b.build.style === 'showman' || bt(p, 'trickle') >= 2) && Math.random() < 0.45;
   p.st = 'pass'; p.t = 0; p.face = Math.atan2(to.x - p.x, to.z - p.z); to.cv = poolNext(to, 'cv', 3);
+  if (!p.user && p.ai && MT.off === p.team && MT.phase === 'live' && !MT.needClear && !(MT.play && MT.play.team === p.team && MT.play.k === 'iso') && dHoop(p) > 3.2 && dHoop(p) < 8.2 && laneOpen(p) && Math.random() < 0.22 + (p.aiLvl || 0.5) * 0.3) p.ai.gng = 1.5;      /* give and go: pass, then go to the rim for it back */
   B.state = 'pass'; B.holder = null; B.target = to; B.from = p; B.t = 0; B.tried = {}; B.lastTeam = p.team; B.bounced = false;
   if (B.pos.y < 0.7) B.pos.y = 0.7;     /* a pass leaves from the hands, wherever the dribble had the ball */ B.speed = (11 + nAtt(p, 'pass') * 7) * (1 + px(p, 'pass')); sfxM('whoosh');
   const dd = dist(p, to); B.pk = oop ? 'lob' : (!passLane(p, to) && dd < 7) ? 'bounce' : dd > 7.5 ? 'overhead' : Math.hypot(p.vx, p.vz) > 3.2 ? 'one' : 'chest'; p.pk = B.pk;
@@ -632,9 +633,27 @@ function canCancel(p) {
   }
   return false;
 }
+// ---------- play calls (your team): ISO clears the floor for you, PICK & ROLL brings a screen, CUTTER sends your best finisher through ----------
+const PLAYS = { iso: 'ISO', pnr: 'PICK & ROLL', cut: 'CUTTER' };
+function callPlay(p, k) {
+  const M_ = MT; if (!M_ || M_.phase !== 'live' || M_.off !== p.team || M_.reel || M_.drill || !PLAYS[k]) return false;
+  const mates = M_.P.filter(q => q.team === p.team && q !== p && !q.user);
+  if (!mates.length) { floatTxt(p, 'NOBODY TO RUN IT WITH', '#ff8a1f'); return false; }
+  const P_ = M_.play = { team: p.team, k, by: p, t: k === 'cut' ? 6 : 9, at: M_.time };
+  if (k === 'cut') { const bx = M_.B.holder ? M_.B.holder.x : M_.B.pos.x, sc = q => att(q, 'dunk') + att(q, 'layup') + (q.x * bx < 0 ? 25 : 0) - (q === M_.B.holder ? 99 : 0); P_.cutter = mates.slice().sort((m, n) => sc(n) - sc(m))[0]; P_.cutter.ai.playCut = 0.45; }
+  hudCall('PLAY', PLAYS[k], '#f2c14e', 1.1); sfx('ui'); if (S) S.life.plays = (S.life.plays || 0) + 1; return true;
+}
+// every frame for the man who called it: runs out, ends with the possession or the shot; a PICK & ROLL waits for him to have the ball
+function playTick(p, dt) {
+  const M_ = MT, P_ = M_.play; if (!P_ || P_.by !== p) return;
+  if (M_.off !== P_.team || M_.phase !== 'live' || M_.B.state === 'shot' || (P_.t -= dt) <= 0) { M_.play = null; return; }
+  if (P_.k === 'pnr' && !P_.scr && M_.B.holder === p && p.st === 'free') { P_.scr = true; if (!callScreen(p)) M_.play = null; }
+}
 function humanThink(p, dt) {
   if (MT.reel && p.ctrl === 0) { reelThink(p, dt); return; }
   let I = IN[p.ctrl];
+  if (I && I.playE && !p.remote) { callPlay(p, I.playE); I.playE = null; } playTick(p, dt);
+  if (MT.B.holder === p && !MT.reel && !MT.drill && !MT.practice && MT.P.some(q => q.team === p.team && q !== p && !q.user)) firstTip('plays', 'CALL A PLAY', IS_TOUCH ? 'PLAY (top right): ISO clears the floor, PICK & ROLL brings a screen, CUTTER sends a man to the rim.' : 'D-pad or keys: ← / 1 ISO · ↑ / 2 PICK & ROLL · → / 3 CUTTER.');
   const B = MT.B; p.in.dx = I.mx; p.in.dz = I.my; p.in.sprint = I.sprint; p.handsUp = false;
   if (MT.phase !== 'live') { p.post = p.bodyUp = p.box = false; return; }
   const hasBall = B.holder === p;
@@ -873,9 +892,16 @@ function aiThink(p, dt) {
         if (beyondArc(p.x, p.z)) { /* cleared next frame */ }
         else { const l = d || 1; aiGo(p, p.x / l * 8.0 + (p.x === 0 ? 0.1 : 0), Math.max(p.z / l * 8.0, 4.5), true); if (Math.random() < 0.35 && tryPass(q => beyondArc(q.x, q.z))) return; }
       } else {
+        // give and go: the man who just gave it to him is going to the rim. Hit him once he has a lane and a step on his man; until
+        // then hold it a beat (no shot, no drive), the way a teammate who saw the cut would
+        { const g = p.catchFrom; if (g && g.team === p.team && g !== p && g.st === 'free' && MT.time - (p.catchT || 0) < 1.7) { const dg = dHoop(g), vin = (g.vx * -g.x + g.vz * -g.z) / (dg || 1);
+          if (vin > 2.5 && dg < 6.8 && dg > 0.9) { if (passLane(p, g) && (nearestOpp(g)[1] > 0.8 || dg < 3)) { doPass(p, g); return; } a.tick = 0.05; aiGo(p, p.x, p.z, false); return; } } }
         // a man cutting to the rim with nobody on him: throw it up there (a lob if he can dunk it, a dump-off if not)
         const cutter = mates.find(q => dHoop(q) < 3.7 && dHoop(q) > 0.9 && dist(p, q) > 3 && nearestOpp(q)[1] > 1.05 && q.vx * -q.x + q.vz * -q.z > 1.2 && passLane(p, q));
-        if (cutter && Math.random() < 0.3 + L * 0.55) { doPass(p, cutter); return; }
+        if (cutter && Math.random() < (cutter === p.catchFrom ? 0.85 : 0.3 + L * 0.55)) { doPass(p, cutter); return; }      /* he gave it to you and went: give it back */
+        { const P_ = MT.play && MT.play.team === p.team ? MT.play : null;      /* a play was called: it is for him */
+          if (P_ && (P_.k === 'iso' || (P_.k === 'pnr' && !P_.scr)) && P_.by !== p && P_.by.st === 'free' && passLane(p, P_.by) && Math.random() < 0.85) { doPass(p, P_.by); return; }
+          if (P_ && P_.k === 'cut' && P_.cutter && P_.cutter !== p && P_.went && P_.cutter.st === 'free' && dHoop(P_.cutter) < 4.2 && nearestOpp(P_.cutter)[1] > 0.85 && passLane(p, P_.cutter) && Math.random() < 0.8) { doPass(p, P_.cutter); return; } }
         // drive and kick: the help came, somebody is open
         if (a.mode === 'drive' && !laneOpen(p) && d < 5.5 && Math.random() < 0.25 + L * 0.35 && tryPass(q => nearestOpp(q)[1] > 1.8)) { a.mode = ''; return; }
         { const ms = mates.find(q => q.ai.scr && q.ai.scr.h === p && q.ai.scr.ph === 1 && !q.ai.scr.used && dist(q, p) < 5);      /* the screen he called is set: brush past its far shoulder, then turn the corner */
@@ -919,7 +945,7 @@ function aiThink(p, dt) {
       }
     }
     if (a.mode === 'drive') { aiGo(p, 0, 0.6, true); if (dHoop(p) < 2.2) { a.mode = ''; startFinish(p); return; } }
-  } else if (MT.off === p.team && !a.scr && B.holder && B.holder.user && B.holder.team === p.team && !MT.needClear && !MT.arcade && (a.offerT = (a.offerT || 0) + dt) > 3.2 && dHoop(B.holder) > 4.5 && nearestOpp(B.holder)[1] < 2 && (a.offerT = 0, Math.random() < 0.25 + L * 0.4) && callScreen(B.holder)) {
+  } else if (MT.off === p.team && !a.scr && B.holder && B.holder.user && B.holder.team === p.team && !MT.needClear && !MT.arcade && !(MT.play && MT.play.team === p.team && MT.play.k === 'iso') && (a.offerT = (a.offerT || 0) + dt) > 3.2 && dHoop(B.holder) > 4.5 && nearestOpp(B.holder)[1] < 2 && (a.offerT = 0, Math.random() < 0.25 + L * 0.4) && callScreen(B.holder)) {
     /* your teammate saw you held up and came to set one without being asked */
   } else if (MT.off === p.team && a.scr && aiScreen(p, dt)) {
     /* setting a screen or rolling off it */
@@ -942,6 +968,15 @@ function aiThink(p, dt) {
             let od = 9; for (const q of MT.P) if (q.team !== p.team) od = Math.min(od, Math.hypot(q.x - s[0], q.z - s[1])); const sc = Math.min(od, 4) - ds * 0.25 + (passLane(h, { x: s[0], z: s[1] }) ? 1.2 : 0) - (Math.abs(s[0] - h.x) < 1.6 && s[1] < h.z ? 2 : 0); if (sc > bs) { bs = sc; best = s; } }
           if (best) { a.spot = best; a.spotT = 1.6; } }
       } else a.fillFor = null; }
+    { const P_ = MT.play && MT.play.team === p.team ? MT.play : null, h = B.holder;
+      if (a.gng > 0) { a.gng -= dt; if (!a.gngGo) { a.gngGo = true; floatTxt(p, 'GIVE & GO', '#fff'); } a.spot = [clamp(p.x * 0.2, -0.9, 0.9), 1.2]; a.spotT = 1; a.cut = true; if (dHoop(p) < 5) p.callT = Math.max(p.callT || 0, 0.5); } else a.gngGo = false;
+      if (P_ && P_.k === 'cut' && P_.cutter === p && !P_.went && (a.playCut = (a.playCut || 0) - dt) <= 0) { P_.went = true; floatTxt(p, 'CUTTING', '#fff'); }
+      if (P_ && P_.k === 'cut' && P_.cutter === p && P_.went) { a.spot = [clamp(-B.pos.x * 0.15, -0.8, 0.8), 1.1]; a.spotT = 1; a.cut = true; p.callT = Math.max(p.callT || 0, 0.6); }
+      if (P_ && P_.k === 'iso' && h === P_.by) {      /* clear out: the far side, deep, out of his way */
+        if (a.isoFor !== P_.at) { a.isoFor = P_.at; const side = h.x >= 0 ? -1 : 1, far = s => Math.hypot(s[0] - h.x, s[1] - h.z);
+          const opts = SPOTS.filter(s => (s[0] * side > 1.2 || far(s) > 5.5) && MT.P.every(q => q === p || q.team !== p.team || q.ai.isoSpot !== s));
+          a.isoSpot = opts.length ? opts.sort((m, n) => far(n) - far(m))[0] : null; }
+        if (a.isoSpot) { a.spot = a.isoSpot; a.spotT = 1; a.cut = false; p.callT = 0; } } }
     aiGo(p, a.spot[0], a.spot[1], a.cut || Math.hypot(a.spot[0] - p.x, a.spot[1] - p.z) > 3);
   } else {
     // defence
