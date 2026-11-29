@@ -42,6 +42,21 @@ Always there: the hero rig (530 joints) with all its movement, reactions, ragdol
 all three devices, sound, pose mode, the motion trail, the Tune panel and the controls panel. Buttons and hints for
 switched-off modules are hidden.
 
+### The hero (`hero` in `greybox.config.js`)
+
+| Setting | Values |
+| --- | --- |
+| `body` | `'woman'` (1.68 m, the default), `'man'` (1.80 m, broader shoulders, narrower pelvis, heavier joints), `'child'` (1.20 m, bigger head for the body, shorter arms, nimble), `'elder'` (1.65 m, a rounded upper back, slower) |
+| `height` | Any height in metres; reach, ledge grabs, step height, the zipline hang and the camera follow it |
+| `build` | 0 (slim) to 1 (heavy): joint and bone thickness, shoulder and hip width |
+| `movement` | `'nimble'`, `'normal'` or `'heavy'`: speeds and jump (each body has its own default) |
+| `colors` | `{ spine, left, right, bone, skull }` |
+| `abilities` | `{ shifts: [...], forms: [...], powers: [...] }`: what she starts with. Shifts: legs, wings, grip, tail. Forms: shiba, spider, rat, snake, eagle, ocelot. Powers: snare, vine, launch, wall, beast (the beast forms' Commands). Leave a list out to start with all of it |
+
+All four bodies share one leg chain, so every animation, emote, ragdoll and transformation works for each. From
+`game.js`, `kit.unlock('form', 'eagle')` and `kit.lock('power', 'vine')` change what she can do during play (the
+buttons follow), and `kit.abilities()` lists what she has.
+
 ### The kit API (`window.greybox.kit`, for a game's `game.js`)
 
 | Call | Does |
@@ -60,6 +75,7 @@ switched-off modules are hidden.
 | `spawnCritter(kind, x, y, z, opts)` | `'spider'` or `'snake'` wandering `opts.home: [x0, x1, z0, z1]`, or `'eagle'` circling `opts.circle: { x, z, r, y }` and landing on `opts.perches` |
 | `trigger({ x0, x1, z0, z1, y0, y1 }, onEnter, onLeave, show)` | Call code when the hero enters or leaves an area; `show` outlines it |
 | `onUpdate((dt, t) => ...)` | Run code every frame |
+| `unlock(kind, name)`, `lock(kind, name)`, `abilities()`, `hero` | Change what she can do (`'shift'`, `'form'`, `'power'`); the hero settings in use |
 | `heroPosition()`, `teleport(x, y, z)` | Where the hero is (in any form); move her |
 | `toast(text)`, `say(text)`, `sfx(name)` | A message, a speech bubble, a sound |
 | `THREE`, `scene`, `camera`, `player`, `tune`, `modules`, `config`, `solids`, `nodes` | Everything else |
@@ -72,7 +88,7 @@ closure, so files later in the order can use anything defined earlier, and funct
 
 | File | System |
 | --- | --- |
-| `01-tuning.js` | Kit config (`MOD`, `CFG`) and `TUNE` |
+| `01-tuning.js` | Kit config (`MOD`, `CFG`), the hero bodies (`BODIES`, `HERO`, abilities) and `TUNE` |
 | `03-level.js`, `05-level-collision.js` | Level building blocks, the yard, collision helpers |
 | `04-city.js` | The city builder and layout |
 | `06-skeleton.js` | The hero rig (`J(...)` joint list) |

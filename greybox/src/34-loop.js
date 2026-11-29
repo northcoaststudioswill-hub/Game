@@ -18,7 +18,11 @@
     if (input.playAs && !PM.on) switchChar();
     if (ctrl === 'human' && !PM.on && !MORPH.on && !riding) {   // shapeshifting
       if ((input.morph || (input.unmorph && P.form !== 'human')) && isJammed()) jammedNote();
-      else if (input.morph) { transformTo(FORM_ORDER[(FORM_ORDER.indexOf(P.form) + 1) % FORM_ORDER.length], now / 1000); powerUsed(); }
+      else if (input.morph) {   // the next form she has unlocked
+        const list = FORM_ORDER.filter((f) => f === 'human' || can('form', f));
+        if (list.length < 2) toast('No forms unlocked');
+        else { transformTo(list[(list.indexOf(P.form) + 1) % list.length], now / 1000); powerUsed(); }
+      }
       else if (input.unmorph && P.form !== 'human') { transformTo('human', now / 1000); powerUsed(); }
     } else if (ctrl === 'human' && riding && input.morph) toast('Get off the ocelot to transform');
     if (PM.on) poseTick(dt);   // everything holds still while you pose
@@ -152,8 +156,12 @@
   }
   spawn();
   // Hide the buttons for modules this game switched off, and use its title.
-  for (const [id, off] of [['bCall', !MOD.powers && !MOD.mount], ['bCmd', !MOD.powers && !MOD.mount], ['bTrick', !MOD.dog], ['bThrow', !MOD.dog && !MOD.shibaTail],
-                           ['bMorph', FORM_ORDER.length < 2], ['bShift', !MOD.shifts], ['bPlayAs', CHARS.length < 2]]) if (off && $(id)) $(id).style.display = 'none';
+  function refreshKitButtons() {
+    const forms = FORM_ORDER.some((f) => f !== 'human' && can('form', f)), shifts = MOD.shifts && SHIFTS.some((n) => can('shift', n));
+    for (const [id, off] of [['bCall', !MOD.powers && !MOD.mount], ['bCmd', !MOD.powers && !MOD.mount], ['bTrick', !MOD.dog], ['bThrow', !MOD.dog && !MOD.shibaTail],
+                             ['bMorph', !forms], ['bShift', !shifts], ['bPlayAs', CHARS.length < 2]]) if ($(id)) $(id).style.display = off ? 'none' : '';
+  }
+  refreshKitButtons();
   if (!MOD.goals) $('goals').hidden = true;
   if (!MOD.powers && !MOD.security) $('power').hidden = true;
   if (CFG.title) { document.title = CFG.title; document.querySelector('#info h1').textContent = CFG.title; }
@@ -166,6 +174,10 @@
     zipline: (a, b) => zipline(a, b), mover: (w, h, d, color, path) => mover(w, h, d, color || WARM, path),
     pedestrians: kitPedestrians, securityTech: kitSecurityTech, spawnCritter: kitSpawnCritter, trigger: kitTrigger, say: (text) => say(text, nodes.head), sfx,
     onUpdate: (f) => { HOOKS.push(f); return f; },
+    hero: HERO,
+    unlock: (kind, name) => { ABIL.add(kind + ':' + name); refreshKitButtons(); },   // kind: 'shift' | 'form' | 'power'
+    lock: (kind, name) => { ABIL.delete(kind + ':' + name); if (kind === 'shift') setShift(name, false); refreshKitButtons(); },
+    abilities: () => [...ABIL],
     heroPosition: () => (P.form !== 'human' && P.formCr ? P.formCr.pos : P.pos).clone(),
     teleport: (x, y, z) => { if (P.form !== 'human' && P.formCr) P.formCr.pos.set(x, y, z); P.pos.set(x, y, z); P.vel.set(0, 0, 0); P.visY = y; }
   };

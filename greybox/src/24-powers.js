@@ -44,20 +44,20 @@
     if (isJammed() && !riding && P.form === 'human') return jammedNote();
     if (riding || P.form !== 'human' || RD.on) return callMount();
     const gesture = () => { if (P.grounded && !P.carry && !P.swim && (!P.act || P.act.type === 'emote')) P.act = { type: 'emote', name: 'command', t: 0 }; };
-    if (!P.grounded && !P.swim && !P.climb && !P.zip && !P.tailHang && !P.mantle) {   // in the air: the vine
+    if (!P.grounded && !P.swim && !P.climb && !P.zip && !P.tailHang && !P.mantle && can('power', 'vine')) {   // in the air: the vine
       if (POWER.vineCD > 0 || VINE.state !== 'idle') { toast('Vine: ' + POWER.vineCD.toFixed(1) + ' s'); return; }
       return vineCast();
     }
-    if (input.sprint && P.grounded && !P.swim) {   // sprinting: a root wall across her path
+    if (input.sprint && P.grounded && !P.swim && can('power', 'wall')) {   // sprinting: a root wall across her path
       if (POWER.wallCD > 0) { toast('Root wall: ' + POWER.wallCD.toFixed(1) + ' s'); return; }
       gesture();
       return rootWall();
     }
-    if ((P.crouch || input.down) && P.grounded && !P.swim) {
+    if ((P.crouch || input.down) && P.grounded && !P.swim && can('power', 'launch')) {
       if (POWER.launchCD > 0) { toast('Root launch: ' + POWER.launchCD.toFixed(1) + ' s'); return; }
       return rootLaunch();
     }
-    const tgt = snareAim();
+    const tgt = can('power', 'snare') ? snareAim() : null;
     if (tgt) {
       if (POWER.snareCD > 0) { toast('Root snare: ' + POWER.snareCD.toFixed(1) + ' s'); return; }
       gesture();
@@ -355,6 +355,7 @@
   function formCommand(cr) {
     const id = cr.c.id;
     if (!MOD.powers && id !== 'shiba') return;
+    if (id !== 'shiba' && !can('power', 'beast')) { toast(FORM_CMD_NAME[id] + ': not unlocked'); return; }
     if (isJammed()) return jammedNote();
     powerUsed();
     if (id === 'shiba') { input.throwBall = true; return; }   // the tail

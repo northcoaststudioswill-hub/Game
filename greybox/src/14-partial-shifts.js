@@ -15,6 +15,7 @@
   const shiftK = (n) => SHIFT.k[n];
   function setShift(n, on) {
     if (SHIFT.on[n] === on) return;
+    if (on && !can('shift', n)) { toast(SHIFT_NAME[n] + ': not unlocked'); return; }
     SHIFT.on[n] = on;
     sfx('crack', on ? 1 : 0.6); cam.shake = Math.max(cam.shake, on ? 0.12 : 0.06);
     toast(SHIFT_NAME[n] + (on ? '' : ': back to normal'));
@@ -29,7 +30,7 @@
     if (input.shiftTail) setShift('tail', !SHIFT.on.tail);
     if (input.shiftCycle) {
       SHIFT.cycle = (SHIFT.cycle + 1) % SHIFT_CYCLE.length;
-      const want = SHIFT_CYCLE[SHIFT.cycle];
+      const want = SHIFT_CYCLE[SHIFT.cycle].filter((n) => can('shift', n));   // only what she has unlocked
       for (const n of SHIFTS) setShift(n, want.includes(n));
       if (!want.length) toast('No shift');
     }

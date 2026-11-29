@@ -8,5 +8,13 @@ window.GREYBOX_CONFIG = {
     shapeshift: false, shifts: false, powers: false, shibaTail: false
   },
   forms: [],
+  hero: {
+    body: 'woman',          // 'woman' (1.68 m) | 'man' (1.80 m) | 'child' (1.20 m) | 'elder' (1.65 m, a slight stoop)
+    // height: 1.68,       // metres, overrides the body's
+    // build: 0.45,        // 0 slim .. 1 heavy
+    // movement: 'normal', // 'nimble' | 'normal' | 'heavy'
+    // colors: { spine: 0xffb020, left: 0x3d95ff, right: 0xff5a52, bone: 0xf2f3f5, skull: 0xf2f3f5 },
+    // abilities: { shifts: ['legs'], forms: ['shiba'], powers: ['snare'] }   // what she starts with; kit.unlock() adds more
+  },
   tune: {}
 };

@@ -461,3 +461,4 @@
     el.hidden = v3.z > 1;
   }
 
+  if (!MOD.dog) { dogRoot.visible = false; DOG.pos.set(0, PARKED, 0); }   // switched off: hidden and out of the way

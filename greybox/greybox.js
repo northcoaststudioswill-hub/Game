@@ -31,6 +31,36 @@
   MOD.security = MOD.security && MOD.cityLife;       // the Techs walk the city's sidewalks
   const PARKED = -500;                               // where switched-off things wait, out of everyone's way
 
+  /* The hero (config `hero`): a body type, then optional overrides.
+       body:      'woman' (1.68 m) | 'man' (1.80 m) | 'child' (1.20 m) | 'elder' (1.65 m, a slight stoop)
+       height:    metres;  build: 0 slim .. 1 heavy (joint size and shoulder / hip width)
+       colors:    { spine, left, right, bone, skull } joint and bone colours
+       movement:  'nimble' | 'normal' | 'heavy' (speeds and jump; each body has its own default)
+       abilities: { shifts: [...], forms: [...], powers: [...] } what she starts with (default: everything the modules
+                  allow); a game unlocks more with kit.unlock('form', 'eagle'), kit.unlock('power', 'vine') ...
+     Every body keeps the same leg chain, so all the animation lines up; proportions come from the torso, head,
+     arms and widths, then the whole rig is scaled to the height. */
+  const BODIES = {
+    woman: { height: 1.68, build: 0.45, shoulder: 0.148, clavX: 0.033, pelvisSide: 0.072, hipX: 0.05, thighIn: 0.012, jointK: 1, headK: 1, spineK: 1, armK: 1, lumbar: 1, stoop: 0, movement: 'normal' },
+    man: { height: 1.8, build: 0.55, shoulder: 0.172, clavX: 0.036, pelvisSide: 0.058, hipX: 0.046, thighIn: 0.004, jointK: 1.12, headK: 1, spineK: 1.04, armK: 1.04, lumbar: 0.5, stoop: 0, movement: 'normal' },
+    child: { height: 1.2, build: 0.4, shoulder: 0.13, clavX: 0.03, pelvisSide: 0.062, hipX: 0.045, thighIn: 0.006, jointK: 0.95, headK: 1.38, spineK: 1.16, armK: 0.9, lumbar: 1.2, stoop: 0, movement: 'nimble' },
+    elder: { height: 1.65, build: 0.55, shoulder: 0.152, clavX: 0.034, pelvisSide: 0.066, hipX: 0.048, thighIn: 0.008, jointK: 1.05, headK: 1, spineK: 0.98, armK: 1, lumbar: 0.3, stoop: 1, movement: 'heavy' }
+  };
+  const HERO_CFG = CFG.hero || {};
+  const HERO = Object.assign({}, BODIES[HERO_CFG.body] || BODIES.woman, HERO_CFG, { body: BODIES[HERO_CFG.body] ? HERO_CFG.body : 'woman' });
+  HERO.colors = Object.assign({ spine: 0xffb020, left: 0x3d95ff, right: 0xff5a52, bone: 0xf2f3f5, skull: 0xf2f3f5 }, HERO_CFG.colors || {});
+  const HERO_K = HERO.height / 1.68;                 // size against the original hero (reach, the zipline hang ...)
+  const HERO_W = 0.92 + 0.16 * HERO.build;           // build: shoulder and hip width
+  const HERO_R = HERO.jointK * (0.9 + 0.2 * HERO.build);   // build: joint and bone thickness
+  // What she can do right now: 'shift:legs', 'form:eagle', 'power:vine' ... (see abilities above)
+  const ABIL = new Set();
+  (function () {
+    const a = HERO_CFG.abilities || {};
+    const all = { shift: ['legs', 'wings', 'grip', 'tail'], form: ['shiba', 'spider', 'rat', 'snake', 'eagle', 'ocelot'], power: ['snare', 'vine', 'launch', 'wall', 'beast'] };
+    for (const [kind, names] of Object.entries(all)) for (const n of (a[kind + 's'] || names)) ABIL.add(kind + ':' + n);
+  })();
+  const can = (kind, name) => ABIL.has(kind + ':' + name);
+
   /* ---------------------------------------------------------------- TUNING */
   const TUNE = {
     walk: 1.6, jog: 4.0, sprint: 6.5, sprintMax: 7.6, crouchSpeed: 1.6,   // m/s; a sprint builds to sprintMax
@@ -46,6 +76,15 @@
     catJump: 0.4, glideSink: 2.2, glideSpeed: 10, hangPump: 2.4, tripChance: 0.3, shoveSpeed: 0.8,
     reaction: 0.35, carSpeed: 8.5, cars: 10, peds: 20, pedKnock: 4.5
   };
+  // Size and movement style from the hero settings, then the game's own starting values.
+  {
+    const mv = { nimble: { speed: 1.1, jump: 1.08 }, normal: { speed: 1, jump: 1 }, heavy: { speed: 0.84, jump: 0.86 } }[HERO.movement] || { speed: 1, jump: 1 };
+    for (const k of ['walk', 'jog', 'sprint', 'sprintMax', 'crouchSpeed']) TUNE[k] *= mv.speed * (0.8 + 0.2 * HERO_K);
+    TUNE.jumpV *= mv.jump * Math.sqrt(HERO_K);
+    TUNE.standH = HERO.height; TUNE.crouchH = HERO.height * 0.715;
+    TUNE.radius = 0.3 * (0.75 + 0.25 * HERO_K) * HERO_W;
+    TUNE.reach *= HERO_K; TUNE.vault *= HERO_K; TUNE.step *= 0.7 + 0.3 * HERO_K; TUNE.camDist *= 0.8 + 0.2 * HERO_K;
+  }
   Object.assign(TUNE, CFG.tune || {});
 
   /* ---------------------------------------------------------------- RENDERER */
@@ -324,7 +363,7 @@
 
   // Ziplines: jump up and grab one, and it carries you down. Jump to let go early.
   const ZIPS = [];
-  const HANG = 1.96;   // from your feet to the cable when hanging
+  const HANG = 1.96 * HERO_K;   // from your feet to the cable when hanging
   function zipline(a, b) {
     const A = new T.Vector3(...a), B = new T.Vector3(...b);
     const dir = B.clone().sub(A), len = dir.length();
@@ -672,19 +711,21 @@
      Rest pose: standing, arms at the sides, facing +Z. +X is the character's left.
      J = a joint you can rotate; E = an end point (bone tip, no joint). Offsets are metres from the parent. */
   const defs = [];
-  const J = (name, parent, x, y, z, r, side) => defs.push({ name, parent, p: [x, y, z], r, side: side || 0, end: false });
+  const J = (name, parent, x, y, z, r, side) => defs.push({ name, parent, p: [x, y, z], r: r * HERO_R, side: side || 0, end: false });
   const E = (name, parent, x, y, z, side) => defs.push({ name, parent, p: [x, y, z], r: 0, side: side || 0, end: true });
 
-  // The hero: a young adult woman, about 1.68 m (the whole rig is drawn at RIG_SCALE; offsets below are before scaling).
-  // Compared with the old generic rig: narrower shoulders, a wider pelvis, slimmer joints and a curve in the lower back.
+  // The hero's body comes from the kit config (HERO: woman, man, child or elder). The numbers below are the woman's
+  // and are shaped by HERO: spine length, lumbar curve and stoop, head size, arm length and shoulder / hip width.
+  // The whole rig is drawn at RIG_SCALE, worked out from the height.
+  const sK = HERO.spineK, lum = HERO.lumbar, stoop = HERO.stoop, hK = HERO.headK, W = HERO_W, aK = HERO.armK;
   J('pelvis', null, 0, 0, 0, 0.055);
-  J('spine1', 'pelvis', 0, 0.09, 0.012, 0.042);      // four back joints, lumbar curve forward
-  J('spine2', 'spine1', 0, 0.11, 0.006, 0.04);
-  J('spine3', 'spine2', 0, 0.11, -0.01, 0.04);
-  J('spine4', 'spine3', 0, 0.11, -0.008, 0.04);
-  J('neck', 'spine4', 0, 0.13, 0.012, 0.03);
-  J('head', 'neck', 0, 0.09, 0.006, 0.036);
-  E('headTop', 'head', 0, 0.2, 0);
+  J('spine1', 'pelvis', 0, 0.09 * sK, 0.012 * lum, 0.042);      // four back joints, lumbar curve forward
+  J('spine2', 'spine1', 0, 0.11 * sK, 0.006 * lum, 0.04);
+  J('spine3', 'spine2', 0, 0.11 * sK, -0.01 * lum + 0.03 * stoop, 0.04);   // an elder's upper back rounds forward
+  J('spine4', 'spine3', 0, 0.11 * sK, -0.008 * lum + 0.045 * stoop, 0.04);
+  J('neck', 'spine4', 0, 0.13 * sK, 0.012 + 0.05 * stoop, 0.03);
+  J('head', 'neck', 0, 0.09, 0.006 + 0.02 * stoop, 0.036 * hK);
+  E('headTop', 'head', 0, 0.2 * hK, 0);
 
   const FINGERS = [['index', 0.032, 1], ['middle', 0.011, 1.08], ['ring', -0.011, 1], ['pinky', -0.032, 0.8]];
   const TOE_LEN = [1, 0.85, 0.8, 0.72, 0.62];
@@ -694,14 +735,14 @@
     // Shoulder girdle, as in a real skeleton: the collar bone hinges at the breastbone (sternoclavicular joint); its
     // outer end meets the shoulder blade (acromioclavicular joint), which glides over the ribs and carries the
     // shoulder socket. Two end points draw the blade itself so you can see it slide on her back.
-    J('clavicle' + S, 'spine4', s * 0.033, 0.075, 0.03, 0.027, s);
-    J('scapula' + S, 'clavicle' + S, s * 0.12, 0.012, -0.02, 0.022, s);
+    J('clavicle' + S, 'spine4', s * HERO.clavX * W, 0.075 * sK, 0.03, 0.027, s);
+    J('scapula' + S, 'clavicle' + S, s * HERO.shoulder * 0.81 * W, 0.012, -0.02, 0.022, s);
     E('bladeTop' + S, 'scapula' + S, -s * 0.075, -0.005, -0.055, s);    // the blade's upper inner corner
     E('bladeTip' + S, 'scapula' + S, -s * 0.055, -0.15, -0.06, s);      // its lower point
-    J('shoulder' + S, 'scapula' + S, s * 0.028, -0.012, -0.01, 0.04, s);
-    J('elbow' + S, 'shoulder' + S, 0, -0.29, 0, 0.033, s);
-    J('forearm' + S, 'elbow' + S, 0, -0.13, 0, 0.024, s);   // forearm twist: the radius rolling over the ulna turns the palm
-    J('wrist' + S, 'forearm' + S, 0, -0.13, 0, 0.026, s);
+    J('shoulder' + S, 'scapula' + S, s * HERO.shoulder * 0.19 * W, -0.012, -0.01, 0.04, s);
+    J('elbow' + S, 'shoulder' + S, 0, -0.29 * aK, 0, 0.033, s);
+    J('forearm' + S, 'elbow' + S, 0, -0.13 * aK, 0, 0.024, s);   // forearm twist: the radius rolling over the ulna turns the palm
+    J('wrist' + S, 'forearm' + S, 0, -0.13 * aK, 0, 0.026, s);
     J('hand' + S, 'wrist' + S, 0, -0.045, 0, 0.022, s);
     for (const [n, z, k] of FINGERS) {
       J(n + '1' + S, 'hand' + S, 0, -0.045, z, 0.012, s);
@@ -715,10 +756,10 @@
     E('thumbTip' + S, 'thumb3' + S, 0, -0.02, 0.008, s);
 
     // Pelvic girdle: pelvis side + hip socket each side (four hip joints in all).
-    J('pelvisSide' + S, 'pelvis', s * 0.072, -0.015, 0, 0.035, s);
-    J('hip' + S, 'pelvisSide' + S, s * 0.05, -0.065, 0, 0.046, s);
-    J('knee' + S, 'hip' + S, -s * 0.012, -0.43, 0, 0.04, s);   // thighs angle in a little toward the knees
-    J('ankle' + S, 'knee' + S, s * 0.004, -0.42, 0, 0.032, s);
+    J('pelvisSide' + S, 'pelvis', s * HERO.pelvisSide * W, -0.015, 0, 0.035, s);
+    J('hip' + S, 'pelvisSide' + S, s * HERO.hipX * W, -0.065, 0, 0.046, s);
+    J('knee' + S, 'hip' + S, -s * HERO.thighIn, -0.43, 0, 0.04, s);   // thighs angle in a little toward the knees (most in a woman)
+    J('ankle' + S, 'knee' + S, s * HERO.thighIn / 3, -0.42, 0, 0.032, s);
     E('heel' + S, 'ankle' + S, 0, -0.05, -0.055, s);
     J('foot' + S, 'ankle' + S, 0, -0.05, 0.13, 0.025, s);   // ball of the foot
     for (let i = 0; i < 5; i++) {                              // toe 1 = big toe
@@ -731,18 +772,19 @@
   const SOLE = 0.025;   // distance from heel / ball-of-foot points down to the ground
   const JOINT_COUNT = defs.filter((d) => !d.end).length;
 
-  const RIG_SCALE = 0.91;   // 1.85 m rest height -> about 1.68 m
+  // Rest height: the pelvis stands 1.0 up (the leg chain), plus the spine, neck, head and skull above it.
+  const RIG_SCALE = HERO.height / (1.0 + ['spine1', 'spine2', 'spine3', 'spine4', 'neck', 'head', 'headTop'].reduce((h, n) => h + defs.find((d) => d.name === n).p[1], 0));
   const rig = new T.Group();
   rig.scale.setScalar(RIG_SCALE);
   scene.add(rig);
   const nodes = {};
   const jointList = [];
   (function buildRig() {
-    const boneMat = new T.MeshStandardMaterial({ color: 0xf2f3f5, roughness: 0.55 });
+    const boneMat = new T.MeshStandardMaterial({ color: HERO.colors.bone, roughness: 0.55 });
     const jointMat = {
-      '0': new T.MeshStandardMaterial({ color: 0xffb020, roughness: 0.45 }),
-      '1': new T.MeshStandardMaterial({ color: 0x3d95ff, roughness: 0.45 }),
-      '-1': new T.MeshStandardMaterial({ color: 0xff5a52, roughness: 0.45 })
+      '0': new T.MeshStandardMaterial({ color: HERO.colors.spine, roughness: 0.45 }),
+      '1': new T.MeshStandardMaterial({ color: HERO.colors.left, roughness: 0.45 }),
+      '-1': new T.MeshStandardMaterial({ color: HERO.colors.right, roughness: 0.45 })
     };
     const ball = new T.SphereGeometry(1, 14, 10);
     const bone = new T.CylinderGeometry(0.55, 1, 1, 6);   // tapers toward the child joint
@@ -772,10 +814,10 @@
       }
     }
     // A block skull with a nose so facing direction reads at a glance.
-    const skull = new T.Mesh(new T.BoxGeometry(0.17, 0.21, 0.2), boneMat);
-    skull.position.set(0, 0.105, 0.012); skull.castShadow = true;
+    const skull = new T.Mesh(new T.BoxGeometry(0.17 * hK, 0.21 * hK, 0.2 * hK), new T.MeshStandardMaterial({ color: HERO.colors.skull, roughness: 0.55 }));
+    skull.position.set(0, 0.105 * hK, 0.012); skull.castShadow = true;
     const nose = new T.Mesh(new T.BoxGeometry(0.035, 0.035, 0.05), jointMat['0']);
-    nose.position.set(0, 0.075, 0.125);
+    nose.position.set(0, 0.075 * hK, 0.125 * hK);
     nodes.head.add(skull, nose);
   })();
   const solePoints = ['heelL', 'heelR', 'footL', 'footR', 'toe1TipL', 'toe1TipR'].map((n) => nodes[n]);
@@ -988,8 +1030,9 @@
     ['City', [['reaction', 'Driver reaction time', 0, 1.2, 0.05, ' s'], ['carSpeed', 'Car speed', 4, 16, 0.5, ' m/s'], ['cars', 'Cars', 0, 10, 1, ''],
       ['peds', 'Pedestrians', 0, 40, 1, ''], ['pedKnock', 'Knock people over above', 2, 9, 0.5, ' m/s']]]
   ];
+  const TUNE_KEY = 'greybox-tune:' + (CFG.title || 'greybox');   // each game keeps its own tuning
   const TUNE_DEFAULT = Object.fromEntries(TUNE_UI.flatMap(([, rows]) => rows.map(([k]) => [k, TUNE[k]])));
-  try { Object.assign(TUNE, JSON.parse(localStorage.getItem('greybox-tune') || '{}')); } catch (err) { /* storage blocked */ }
+  try { Object.assign(TUNE, JSON.parse(localStorage.getItem(TUNE_KEY) || '{}')); } catch (err) { /* storage blocked */ }
   (function buildTunePanel() {
     const panel = document.createElement('div');
     panel.id = 'tunePanel'; panel.hidden = true;
@@ -1008,7 +1051,7 @@
       r.value = TUNE[r.dataset.k];
       r.nextElementSibling.textContent = (+r.value).toFixed(r.step < 1 ? (r.step < 0.1 ? 2 : 1) : 0) + r.dataset.u;
     });
-    const save = () => { try { localStorage.setItem('greybox-tune', JSON.stringify(Object.fromEntries(Object.keys(TUNE_DEFAULT).map((k) => [k, TUNE[k]])))); } catch (err) { /* storage blocked */ } };
+    const save = () => { try { localStorage.setItem(TUNE_KEY, JSON.stringify(Object.fromEntries(Object.keys(TUNE_DEFAULT).map((k) => [k, TUNE[k]])))); } catch (err) { /* storage blocked */ } };
     panel.addEventListener('input', (e) => { const r = e.target; if (!r.dataset.k) return; TUNE[r.dataset.k] = +r.value; save(); sync(); });
     panel.addEventListener('keydown', (e) => e.stopPropagation());
     $('tReset').addEventListener('click', () => { Object.assign(TUNE, TUNE_DEFAULT); save(); sync(); toast('Tuning reset'); });
@@ -2996,6 +3039,7 @@
   const shiftK = (n) => SHIFT.k[n];
   function setShift(n, on) {
     if (SHIFT.on[n] === on) return;
+    if (on && !can('shift', n)) { toast(SHIFT_NAME[n] + ': not unlocked'); return; }
     SHIFT.on[n] = on;
     sfx('crack', on ? 1 : 0.6); cam.shake = Math.max(cam.shake, on ? 0.12 : 0.06);
     toast(SHIFT_NAME[n] + (on ? '' : ': back to normal'));
@@ -3010,7 +3054,7 @@
     if (input.shiftTail) setShift('tail', !SHIFT.on.tail);
     if (input.shiftCycle) {
       SHIFT.cycle = (SHIFT.cycle + 1) % SHIFT_CYCLE.length;
-      const want = SHIFT_CYCLE[SHIFT.cycle];
+      const want = SHIFT_CYCLE[SHIFT.cycle].filter((n) => can('shift', n));   // only what she has unlocked
       for (const n of SHIFTS) setShift(n, want.includes(n));
       if (!want.length) toast('No shift');
     }
@@ -4191,6 +4235,7 @@
     el.hidden = v3.z > 1;
   }
 
+  if (!MOD.dog) { dogRoot.visible = false; DOG.pos.set(0, PARKED, 0); }   // switched off: hidden and out of the way
   /* ---------------------------------------------------------------- PROPS
      Things to push, kick, stack, carry and throw. Crates are boxes everyone collides with and can stand on;
      balls roll and bounce. Small crates and balls can be picked up (ride / pet key) and thrown (throw key). */
@@ -6049,20 +6094,20 @@
     if (isJammed() && !riding && P.form === 'human') return jammedNote();
     if (riding || P.form !== 'human' || RD.on) return callMount();
     const gesture = () => { if (P.grounded && !P.carry && !P.swim && (!P.act || P.act.type === 'emote')) P.act = { type: 'emote', name: 'command', t: 0 }; };
-    if (!P.grounded && !P.swim && !P.climb && !P.zip && !P.tailHang && !P.mantle) {   // in the air: the vine
+    if (!P.grounded && !P.swim && !P.climb && !P.zip && !P.tailHang && !P.mantle && can('power', 'vine')) {   // in the air: the vine
       if (POWER.vineCD > 0 || VINE.state !== 'idle') { toast('Vine: ' + POWER.vineCD.toFixed(1) + ' s'); return; }
       return vineCast();
     }
-    if (input.sprint && P.grounded && !P.swim) {   // sprinting: a root wall across her path
+    if (input.sprint && P.grounded && !P.swim && can('power', 'wall')) {   // sprinting: a root wall across her path
       if (POWER.wallCD > 0) { toast('Root wall: ' + POWER.wallCD.toFixed(1) + ' s'); return; }
       gesture();
       return rootWall();
     }
-    if ((P.crouch || input.down) && P.grounded && !P.swim) {
+    if ((P.crouch || input.down) && P.grounded && !P.swim && can('power', 'launch')) {
       if (POWER.launchCD > 0) { toast('Root launch: ' + POWER.launchCD.toFixed(1) + ' s'); return; }
       return rootLaunch();
     }
-    const tgt = snareAim();
+    const tgt = can('power', 'snare') ? snareAim() : null;
     if (tgt) {
       if (POWER.snareCD > 0) { toast('Root snare: ' + POWER.snareCD.toFixed(1) + ' s'); return; }
       gesture();
@@ -6360,6 +6405,7 @@
   function formCommand(cr) {
     const id = cr.c.id;
     if (!MOD.powers && id !== 'shiba') return;
+    if (id !== 'shiba' && !can('power', 'beast')) { toast(FORM_CMD_NAME[id] + ': not unlocked'); return; }
     if (isJammed()) return jammedNote();
     powerUsed();
     if (id === 'shiba') { input.throwBall = true; return; }   // the tail
@@ -7552,7 +7598,11 @@
     if (input.playAs && !PM.on) switchChar();
     if (ctrl === 'human' && !PM.on && !MORPH.on && !riding) {   // shapeshifting
       if ((input.morph || (input.unmorph && P.form !== 'human')) && isJammed()) jammedNote();
-      else if (input.morph) { transformTo(FORM_ORDER[(FORM_ORDER.indexOf(P.form) + 1) % FORM_ORDER.length], now / 1000); powerUsed(); }
+      else if (input.morph) {   // the next form she has unlocked
+        const list = FORM_ORDER.filter((f) => f === 'human' || can('form', f));
+        if (list.length < 2) toast('No forms unlocked');
+        else { transformTo(list[(list.indexOf(P.form) + 1) % list.length], now / 1000); powerUsed(); }
+      }
       else if (input.unmorph && P.form !== 'human') { transformTo('human', now / 1000); powerUsed(); }
     } else if (ctrl === 'human' && riding && input.morph) toast('Get off the ocelot to transform');
     if (PM.on) poseTick(dt);   // everything holds still while you pose
@@ -7686,8 +7736,12 @@
   }
   spawn();
   // Hide the buttons for modules this game switched off, and use its title.
-  for (const [id, off] of [['bCall', !MOD.powers && !MOD.mount], ['bCmd', !MOD.powers && !MOD.mount], ['bTrick', !MOD.dog], ['bThrow', !MOD.dog && !MOD.shibaTail],
-                           ['bMorph', FORM_ORDER.length < 2], ['bShift', !MOD.shifts], ['bPlayAs', CHARS.length < 2]]) if (off && $(id)) $(id).style.display = 'none';
+  function refreshKitButtons() {
+    const forms = FORM_ORDER.some((f) => f !== 'human' && can('form', f)), shifts = MOD.shifts && SHIFTS.some((n) => can('shift', n));
+    for (const [id, off] of [['bCall', !MOD.powers && !MOD.mount], ['bCmd', !MOD.powers && !MOD.mount], ['bTrick', !MOD.dog], ['bThrow', !MOD.dog && !MOD.shibaTail],
+                             ['bMorph', !forms], ['bShift', !shifts], ['bPlayAs', CHARS.length < 2]]) if ($(id)) $(id).style.display = off ? 'none' : '';
+  }
+  refreshKitButtons();
   if (!MOD.goals) $('goals').hidden = true;
   if (!MOD.powers && !MOD.security) $('power').hidden = true;
   if (CFG.title) { document.title = CFG.title; document.querySelector('#info h1').textContent = CFG.title; }
@@ -7700,6 +7754,10 @@
     zipline: (a, b) => zipline(a, b), mover: (w, h, d, color, path) => mover(w, h, d, color || WARM, path),
     pedestrians: kitPedestrians, securityTech: kitSecurityTech, spawnCritter: kitSpawnCritter, trigger: kitTrigger, say: (text) => say(text, nodes.head), sfx,
     onUpdate: (f) => { HOOKS.push(f); return f; },
+    hero: HERO,
+    unlock: (kind, name) => { ABIL.add(kind + ':' + name); refreshKitButtons(); },   // kind: 'shift' | 'form' | 'power'
+    lock: (kind, name) => { ABIL.delete(kind + ':' + name); if (kind === 'shift') setShift(name, false); refreshKitButtons(); },
+    abilities: () => [...ABIL],
     heroPosition: () => (P.form !== 'human' && P.formCr ? P.formCr.pos : P.pos).clone(),
     teleport: (x, y, z) => { if (P.form !== 'human' && P.formCr) P.formCr.pos.set(x, y, z); P.pos.set(x, y, z); P.vel.set(0, 0, 0); P.visY = y; }
   };

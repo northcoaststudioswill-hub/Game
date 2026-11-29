@@ -244,7 +244,7 @@
 
   // Ziplines: jump up and grab one, and it carries you down. Jump to let go early.
   const ZIPS = [];
-  const HANG = 1.96;   // from your feet to the cable when hanging
+  const HANG = 1.96 * HERO_K;   // from your feet to the cable when hanging
   function zipline(a, b) {
     const A = new T.Vector3(...a), B = new T.Vector3(...b);
     const dir = B.clone().sub(A), len = dir.length();

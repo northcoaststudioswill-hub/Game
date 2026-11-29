@@ -206,8 +206,9 @@
     ['City', [['reaction', 'Driver reaction time', 0, 1.2, 0.05, ' s'], ['carSpeed', 'Car speed', 4, 16, 0.5, ' m/s'], ['cars', 'Cars', 0, 10, 1, ''],
       ['peds', 'Pedestrians', 0, 40, 1, ''], ['pedKnock', 'Knock people over above', 2, 9, 0.5, ' m/s']]]
   ];
+  const TUNE_KEY = 'greybox-tune:' + (CFG.title || 'greybox');   // each game keeps its own tuning
   const TUNE_DEFAULT = Object.fromEntries(TUNE_UI.flatMap(([, rows]) => rows.map(([k]) => [k, TUNE[k]])));
-  try { Object.assign(TUNE, JSON.parse(localStorage.getItem('greybox-tune') || '{}')); } catch (err) { /* storage blocked */ }
+  try { Object.assign(TUNE, JSON.parse(localStorage.getItem(TUNE_KEY) || '{}')); } catch (err) { /* storage blocked */ }
   (function buildTunePanel() {
     const panel = document.createElement('div');
     panel.id = 'tunePanel'; panel.hidden = true;
@@ -226,7 +227,7 @@
       r.value = TUNE[r.dataset.k];
       r.nextElementSibling.textContent = (+r.value).toFixed(r.step < 1 ? (r.step < 0.1 ? 2 : 1) : 0) + r.dataset.u;
     });
-    const save = () => { try { localStorage.setItem('greybox-tune', JSON.stringify(Object.fromEntries(Object.keys(TUNE_DEFAULT).map((k) => [k, TUNE[k]])))); } catch (err) { /* storage blocked */ } };
+    const save = () => { try { localStorage.setItem(TUNE_KEY, JSON.stringify(Object.fromEntries(Object.keys(TUNE_DEFAULT).map((k) => [k, TUNE[k]])))); } catch (err) { /* storage blocked */ } };
     panel.addEventListener('input', (e) => { const r = e.target; if (!r.dataset.k) return; TUNE[r.dataset.k] = +r.value; save(); sync(); });
     panel.addEventListener('keydown', (e) => e.stopPropagation());
     $('tReset').addEventListener('click', () => { Object.assign(TUNE, TUNE_DEFAULT); save(); sync(); toast('Tuning reset'); });
