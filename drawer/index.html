@@ -50,13 +50,13 @@ addEventListener('keyup', e => { KB[e.code] = false; });
 addEventListener('blur', () => { for (const k in KB) KB[k] = false; });
 const DEVICES = ['pad0', 'pad1', 'pad2', 'pad3', 'kb1', 'kb2'];
 const DEVNAME = { pad0: 'Controller 1', pad1: 'Controller 2', pad2: 'Controller 3', pad3: 'Controller 4', kb1: 'Keyboard (WASD)', kb2: 'Keyboard (arrows)' };
-function blankIn() { return { x: 0, y: 0, a: false, b: false, xb: false, start: false, ap: false, bp: false, xp: false, sp: false, l: false, r: false, u: false, dn: false, conn: false, _rep: 0, _dir: '' }; }
+function blankIn() { return { x: 0, y: 0, a: false, b: false, xb: false, yb: false, start: false, ap: false, bp: false, xp: false, yp: false, sp: false, l: false, r: false, u: false, dn: false, conn: false, _rep: 0, _dir: '' }; }
 const IN = {}; for (const d of DEVICES) IN[d] = blankIn();
 const NOIN = blankIn();
 function k(c) { return !!(KB[c] || KBTAP.has(c)); }
 function rawDev(d) {
-  if (d === 'kb1') return { conn: true, x: (k('KeyD') ? 1 : 0) - (k('KeyA') ? 1 : 0), y: (k('KeyS') ? 1 : 0) - (k('KeyW') ? 1 : 0), a: k('Space') || k('KeyF'), b: k('KeyG') || k('KeyQ'), xb: k('KeyE') || k('KeyR'), start: k('Enter') };
-  if (d === 'kb2') return { conn: true, x: (k('ArrowRight') ? 1 : 0) - (k('ArrowLeft') ? 1 : 0), y: (k('ArrowDown') ? 1 : 0) - (k('ArrowUp') ? 1 : 0), a: k('Period') || k('Numpad0') || k('ShiftRight'), b: k('Comma') || k('Slash'), xb: k('Quote') || k('KeyL'), start: k('Backspace') };
+  if (d === 'kb1') return { conn: true, x: (k('KeyD') ? 1 : 0) - (k('KeyA') ? 1 : 0), y: (k('KeyS') ? 1 : 0) - (k('KeyW') ? 1 : 0), a: k('Space'), b: k('KeyG') || k('KeyQ'), xb: k('KeyE') || k('KeyR'), yb: k('KeyF') || k('ShiftLeft'), start: k('Enter') };
+  if (d === 'kb2') return { conn: true, x: (k('ArrowRight') ? 1 : 0) - (k('ArrowLeft') ? 1 : 0), y: (k('ArrowDown') ? 1 : 0) - (k('ArrowUp') ? 1 : 0), a: k('Period') || k('Numpad0') || k('ShiftRight'), b: k('Comma') || k('Slash'), xb: k('Quote') || k('KeyL'), yb: k('Semicolon') || k('KeyK'), start: k('Backspace') };
   const pads = window.__pads || (navigator.getGamepads ? navigator.getGamepads() : []);
   const p = pads && pads[+d.slice(3)];
   if (!p || !p.connected) return { conn: false, x: 0, y: 0, a: false, b: false, start: false };
@@ -64,13 +64,13 @@ function rawDev(d) {
   let x = p.axes[0] || 0, y = p.axes[1] || 0;
   if (Math.hypot(x, y) < 0.28) { x = 0; y = 0; }
   if (bt(14)) x = -1; if (bt(15)) x = 1; if (bt(12)) y = -1; if (bt(13)) y = 1;
-  return { conn: true, x, y, a: bt(0), b: bt(1), xb: bt(2), start: bt(9) || bt(8) };
+  return { conn: true, x, y, a: bt(0), b: bt(1), xb: bt(2), yb: bt(3), start: bt(9) || bt(8) };
 }
 function pollInput(dt) {
   for (const d of DEVICES) {
     const r = rawDev(d), s = IN[d];
-    s.ap = r.a && !s.a; s.bp = r.b && !s.b; s.xp = r.xb && !s.xb; s.sp = r.start && !s.start;
-    s.a = r.a; s.b = r.b; s.xb = r.xb; s.start = r.start; s.x = r.x; s.y = r.y; s.conn = r.conn;
+    s.ap = r.a && !s.a; s.bp = r.b && !s.b; s.xp = r.xb && !s.xb; s.yp = r.yb && !s.yb; s.sp = r.start && !s.start;
+    s.a = r.a; s.b = r.b; s.xb = r.xb; s.yb = r.yb; s.start = r.start; s.x = r.x; s.y = r.y; s.conn = r.conn;
     const ax = Math.abs(r.x), ay = Math.abs(r.y);
     const dir = ax > 0.5 && ax >= ay ? (r.x > 0 ? 'r' : 'l') : ay > 0.5 ? (r.y > 0 ? 'dn' : 'u') : '';
     s.l = s.r = s.u = s.dn = false;
@@ -292,6 +292,8 @@ Object.assign(SFX, {
   win: () => { const t = AC.currentTime; [72, 76, 79, 84, 79, 84].forEach((m, i) => { INST.box(mtof(m), t + i * 0.13, 0.18, null, 0.8); if (i % 2 === 0) INST.bass(mtof(m - 24), t + i * 0.13, 0.2); }); INST.kick(t + 0.65, 0.4); },
   suck: () => INST.swoosh(AC.currentTime, 0.12, 0.6, 3000, 300),
   whoosh: () => INST.swoosh(AC.currentTime, 0.14, 0.32),
+  punch: () => { const t = AC.currentTime; INST.kick(t, 0.55); INST.shake(t, 0.22, null, 0.07, 1400); INST.wood(t, 0.06, null, 420); },
+  kick: () => { const t = AC.currentTime; INST.kick(t, 0.7); INST.kick(t + 0.05, 0.4); INST.shake(t, 0.3, null, 0.12, 900); },
   thud: () => { const t = AC.currentTime; INST.kick(t, 0.5); INST.wood(t, 0.08, null, 300); },
 });
 // ---- 3D: renderer, worlds, materials, shapes, particles, camera feel ----
@@ -653,7 +655,7 @@ const BUILD = {
 };
 
 // ---- making a toy ----
-function makeToy(id) {
+function makeToy(id, look) {
   const root = new THREE.Group(), wob = new THREE.Group(), body = new THREE.Group();
   root.add(wob); wob.add(body);
   const t = { id, root, wob, body, limbs: [], eyes: [], mouths: {}, mood: 'happy',
@@ -662,6 +664,7 @@ function makeToy(id) {
   t.limbCol = LIMBCOL[id];
   BUILD[id](t);
   root.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  if (look) applyLook(t, look);
   for (let i = 0; i < 40; i++) toyTick(t, 1 / 60, {});
   return t;
 }
@@ -775,25 +778,77 @@ function toyTick(t, dt, s = {}) {
   }
 }
 
+// ---- looks: colour variants, hats, victory dances ----
+const TINTS = [null, '#3fb3a6', '#ff7fae', '#9b7bff', '#f2c230', '#5fa8ff', '#6fd157'];
+const TINTNAME = ['Classic', 'Teal', 'Pink', 'Purple', 'Gold', 'Blue', 'Lime'];
+const MAINCOL = { battery: '1c1c22', charger: 'f4f3ee', remote: '353a44', earbud: 'fbfbf9', doodle: '2a55d0', crayon: 'f07a20', receipt: 'f4efe0', bug: '3aa64a', moth: 'c3bccf', seed: 'b07a42', coin: 'd98c43', clip: 'd3dae2' };
+const HATS = ['none', 'party', 'bow', 'crown', 'chef', 'tophat', 'beanie', 'flower', 'cap'];
+const HATNAME = { none: 'No hat', party: 'Party hat', bow: 'Bow', crown: 'Crown', chef: 'Chef hat', tophat: 'Top hat', beanie: 'Beanie', flower: 'Flower', cap: 'Cap' };
+const HEADTOP = { battery: 1.29, charger: 1.1, remote: 1.4, earbud: 1.38, doodle: 1.55, crayon: 1.34, receipt: 1.44, bug: 1.14, moth: 1.25, seed: 1.22, coin: 1.33, clip: 1.42 };
+const DANCE = { battery: 'hop', charger: 'wiggle', remote: 'spin', earbud: 'flip', doodle: 'twirl', crayon: 'hop', receipt: 'wiggle', bug: 'spin', moth: 'twirl', seed: 'flip', coin: 'spin', clip: 'wiggle' };
+function randomLook() { return { hat: Math.random() < 0.5 ? 'none' : pick(HATS.slice(1)), tint: Math.random() < 0.6 ? 0 : randi(1, TINTS.length - 1) }; }
+function applyLook(t, look) {
+  const tint = TINTS[look.tint || 0];
+  if (tint) {
+    const main = MAINCOL[t.id], limb = (LIMBCOL[t.id] || '').replace('#', '').toLowerCase();
+    const dark = new THREE.Color(tint).multiplyScalar(0.55);
+    t.root.traverse(o => {
+      if (!o.isMesh) return;
+      const mc = new THREE.Color('#' + main), lc = limb ? new THREE.Color('#' + limb) : null;
+      const near = (a, b) => b && Math.abs(a.r - b.r) + Math.abs(a.g - b.g) + Math.abs(a.b - b.b) < 0.02;
+      const swap = m => { if (!m.color) return m; if (near(m.color, mc)) { m = m.clone(); m.color.set(tint); } else if (near(m.color, lc)) { m = m.clone(); m.color.copy(dark); } return m; };
+      o.material = Array.isArray(o.material) ? o.material.map(swap) : swap(o.material);
+    });
+  }
+  if (look.hat && look.hat !== 'none') { const h = makeHat(look.hat); h.position.y = HEADTOP[t.id] || 1.3; if (t.id === 'seed') h.position.z = 0.12; t.body.add(h); h.traverse(o => { if (o.isMesh) o.castShadow = true; }); }
+}
+function makeHat(kind) {
+  const g = new THREE.Group();
+  if (kind === 'party') { const c = mk(new THREE.ConeGeometry(0.2, 0.46, 24), mat('#ff5d8f', { r: 0.4, cc: 0.8 }), 0, 0.23, 0, g); for (let k = 0; k < 3; k++) mk(new THREE.TorusGeometry(0.2 - k * 0.06 - 0.03, 0.02, 6, 20), mat('#ffd23f'), 0, 0.06 + k * 0.13, 0, g).rotation.x = Math.PI / 2; mk(GEO.sphere, mat('#5fd3e0', { sheen: 1 }), 0, 0.48, 0, g).scale.setScalar(0.07); g.rotation.z = 0.15; }
+  if (kind === 'bow') { for (const sx of [-1, 1]) { const l = mk(GEO.sphere, mat('#e8473f', { r: 0.3, cc: 0.8 }), sx * 0.13, 0.02, 0, g); l.scale.set(0.13, 0.09, 0.06); l.rotation.z = sx * 0.4; } mk(GEO.sphere, mat('#b8302a'), 0, 0.02, 0, g).scale.setScalar(0.05); g.position.x = 0.12; g.rotation.z = -0.3; }
+  if (kind === 'crown') { mk(new THREE.CylinderGeometry(0.2, 0.18, 0.14, 24, 1, true), mat('#f2c230', { m: 0.9, r: 0.25, double: true }), 0, 0.07, 0, g); for (let k = 0; k < 5; k++) { const a = k / 5 * Math.PI * 2; mk(new THREE.ConeGeometry(0.045, 0.12, 8), mat('#f2c230', { m: 0.9, r: 0.25 }), Math.cos(a) * 0.19, 0.19, Math.sin(a) * 0.19, g); mk(GEO.sphere, mat(['#e8473f', '#3d7be0', '#3fb35a', '#e8473f', '#3d7be0'][k], { cc: 1 }), Math.cos(a) * 0.2, 0.07, Math.sin(a) * 0.2, g).scale.setScalar(0.025); } }
+  if (kind === 'chef') { mk(new THREE.CylinderGeometry(0.17, 0.18, 0.22, 24), mat('#fbfbf6', { r: 0.7 }), 0, 0.11, 0, g); mk(GEO.sphere, mat('#fbfbf6', { r: 0.8, sheen: 0.6 }), 0, 0.3, 0, g).scale.set(0.24, 0.16, 0.24); }
+  if (kind === 'tophat') { mk(new THREE.CylinderGeometry(0.28, 0.28, 0.025, 28), mat('#1c1c22', { cc: 0.6 }), 0, 0.01, 0, g); mk(new THREE.CylinderGeometry(0.17, 0.17, 0.36, 24), mat('#1c1c22', { cc: 0.6 }), 0, 0.19, 0, g); mk(new THREE.CylinderGeometry(0.175, 0.175, 0.06, 24), mat('#e8473f'), 0, 0.06, 0, g); g.rotation.z = -0.12; }
+  if (kind === 'beanie') { const b = mk(GEO.sphere, mat('#3d7be0', { r: 0.9, sheen: 1 }), 0, 0, 0, g); b.scale.set(0.27, 0.2, 0.27); mk(new THREE.TorusGeometry(0.25, 0.05, 8, 24), mat('#f4f1e8', { r: 0.9, sheen: 1 }), 0, 0.01, 0, g).rotation.x = Math.PI / 2; mk(GEO.sphere, mat('#f4f1e8', { r: 0.9, sheen: 1 }), 0, 0.22, 0, g).scale.setScalar(0.08); }
+  if (kind === 'flower') { mk(GEO.sphere, mat('#ffd23f', { cc: 1 }), 0, 0.05, 0, g).scale.setScalar(0.06); for (let k = 0; k < 5; k++) { const a = k / 5 * Math.PI * 2, pt = mk(GEO.sphere, mat('#ff8fb3', { r: 0.4 }), Math.cos(a) * 0.09, 0.05, Math.sin(a) * 0.09, g); pt.scale.set(0.07, 0.03, 0.07); } g.position.x = 0.15; g.rotation.z = -0.4; }
+  if (kind === 'cap') { const c = mk(GEO.sphere, mat('#e8473f', { r: 0.5, cc: 0.4 }), 0, 0, 0, g); c.scale.set(0.24, 0.17, 0.24); mk(roundedBox(0.3, 0.03, 0.22, 0.01), mat('#e8473f', { r: 0.5 }), 0, 0.0, 0.25, g); }
+  return g;
+}
+// a little celebration; call after toyTick
+function danceTick(t, style) {
+  const ph = T * 4 + t.seed;
+  t.setDance = true;
+  if (style === 'spin') t.root.rotation.y += (T * 9) % (Math.PI * 2);
+  if (style === 'hop') { t.root.position.y += Math.abs(Math.sin(ph * 1.6)) * 0.5; }
+  if (style === 'wiggle') { t.wob.rotation.z = Math.sin(ph * 3) * 0.35; t.root.position.y += Math.abs(Math.sin(ph * 3)) * 0.1; }
+  if (style === 'flip') { const k = (ph * 0.5) % 2; if (k < 1) { t.root.position.y += Math.sin(k * Math.PI) * 0.9; t.wob.rotation.x = k * Math.PI * 2; } }
+  if (style === 'twirl') { t.root.rotation.y += (T * 6) % (Math.PI * 2); t.root.position.y += Math.abs(Math.sin(ph * 2)) * 0.3; }
+}
+
 // ---- portraits for the flat HUD: each toy rendered once to a small picture ----
 const PORTRAIT = {};
-function makePortraits() {
-  const pr = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
-  pr.setSize(160, 160); pr.toneMapping = THREE.ACESFilmicToneMapping; pr.toneMappingExposure = 0.95;
-  const sc = new THREE.Scene(); sc.environment = getEnv();
-  sc.add(new THREE.HemisphereLight('#fff1d8', '#6b4426', 0.9));
-  const sun = new THREE.DirectionalLight('#fff0d6', 2.0); sun.position.set(2, 4, 5); sc.add(sun);
-  const cam = new THREE.PerspectiveCamera(30, 1, 0.1, 50); cam.position.set(0, 1.0, 3.9); cam.lookAt(0, 0.78, 0);
-  for (const c of CAST) {
-    const t = makeToy(c.id); t.yaw = -0.35; sc.add(t.root);
-    for (let i = 0; i < 30; i++) toyTick(t, 1 / 60, {});
-    pr.render(sc, cam);
-    const cv2 = document.createElement('canvas'); cv2.width = cv2.height = 160; cv2.getContext('2d').drawImage(pr.domElement, 0, 0);
-    PORTRAIT[c.id] = cv2; sc.remove(t.root);
+let PR = null;
+function portraitFor(id, look) {
+  const key = id + '|' + (look ? (look.hat || 'none') + '|' + (look.tint || 0) : 'none|0');
+  if (PORTRAIT[key]) return PORTRAIT[key];
+  if (!PR) {
+    const pr = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+    pr.setSize(160, 160); pr.toneMapping = THREE.ACESFilmicToneMapping; pr.toneMappingExposure = 0.95;
+    const sc = new THREE.Scene(); sc.environment = getEnv();
+    sc.add(new THREE.HemisphereLight('#fff1d8', '#6b4426', 0.9));
+    const sun = new THREE.DirectionalLight('#fff0d6', 2.0); sun.position.set(2, 4, 5); sc.add(sun);
+    const cam = new THREE.PerspectiveCamera(32, 1, 0.1, 50); cam.position.set(0, 1.05, 4.2); cam.lookAt(0, 0.82, 0);
+    PR = { pr, sc, cam };
   }
-  pr.dispose();
+  const t = makeToy(id, look); t.yaw = -0.35; PR.sc.add(t.root);
+  for (let i = 0; i < 30; i++) toyTick(t, 1 / 60, {});
+  PR.pr.render(PR.sc, PR.cam);
+  const cv2 = document.createElement('canvas'); cv2.width = cv2.height = 160; cv2.getContext('2d').drawImage(PR.pr.domElement, 0, 0);
+  PR.sc.remove(t.root);
+  return (PORTRAIT[key] = cv2);
 }
-function drawPortrait(id, x, y, size) { const p = PORTRAIT[id]; if (p) ctx.drawImage(p, x - size / 2, y - size / 2, size, size); }
+function makePortraits() { for (const c of CAST) portraitFor(c.id); }
+function drawPortrait(id, x, y, size, look) { const p = portraitFor(id, look); if (p) ctx.drawImage(p, x - size / 2, y - size / 2, size, size); }
 // ---- minigames (3D) ----
 // Each minigame: { name, kind, how, controls, teams?, create(seats, teams) -> game }
 // game: world, update(dt), draw() (flat overlay), done, ranks {seat: place, 0 = best}, t, limit
@@ -807,7 +862,7 @@ function makeRunner(seat, x, y) {
 }
 function addToys(g, scale = 1.35) {
   for (const u of g.us) {
-    u.toy = makeToy(u.char); u.toy.root.scale.setScalar(scale);
+    u.toy = makeToy(u.char, SEATS[u.seat].look); u.toy.root.scale.setScalar(scale);
     u.ring = mk(new THREE.CylinderGeometry(0.4, 0.4, 0.03, 32), mat(COLORS[u.seat], { r: 0.5, op: 0.85 }), 0, 0.02, 0, u.toy.root, false);
     g.world.scene.add(u.toy.root);
   }
@@ -815,12 +870,13 @@ function addToys(g, scale = 1.35) {
 function runnerInput(u, dt, aiFn, o) {
   if (SEATS[u.seat].cpu) {
     u.ai.t -= dt;
-    if (u.ai.t <= 0) { aiFn(u); u.ai.t = rand(0.12, 0.24); }
-    const r = { x: u.ai.dx, y: u.ai.dy, dash: u.ai.dash, act: u.ai.act, grab: u.ai.grab, punch: false, hold: !!u.ai.hold, mash: u.heldBy && Math.random() < 0.12 };
-    u.ai.dash = u.ai.act = u.ai.grab = false; return r;
+    if (u.ai.t <= 0) { aiFn(u); u.ai.t = rand(0.2, 0.34); if (Math.random() < 0.4) u.ai.dash = false; if (Math.random() < 0.4) u.ai.grab = false; }
+    const r = { x: u.ai.dx, y: u.ai.dy, dash: u.ai.dash, act: u.ai.act, grab: u.ai.grab, punch: false, jump: u.ai.jump, hold: !!u.ai.hold, mash: (u.heldBy || u.hang > 0) && Math.random() < 0.13 };
+    u.ai.dash = u.ai.act = u.ai.grab = u.ai.jump = false; return r;
   }
   const i = sin(u.seat);
-  return { x: i.x, y: i.y, dash: o.dashBtn === 'b' ? i.bp : i.ap, act: o.dashBtn === 'b' ? i.ap : false, grab: o.grab ? i.bp : false, punch: i.xp, hold: i.a, mash: i.ap || i.bp || i.xp };
+  const brawl = o.grab && !o.noJump;
+  return { x: i.x, y: i.y, dash: brawl ? i.yp : o.dashBtn === 'b' ? i.bp : i.ap, jump: brawl ? i.ap : false, act: o.dashBtn === 'b' ? i.ap : false, grab: o.grab ? i.bp : false, punch: i.xp, hold: i.a, mash: i.ap || i.bp || i.xp || i.yp };
 }
 // steering velocity + knockback velocity; dashing into someone hits much harder
 function stepRunners(g, dt, aiFn, o = {}) {
@@ -829,6 +885,16 @@ function stepRunners(g, dt, aiFn, o = {}) {
     if (!u.alive || u.falling || u.out >= 0) continue;
     const c = runnerInput(u, dt, aiFn, o);
     u.dashCd -= dt; u.dashT -= dt; u.grabCd -= dt; u.stun = Math.max(0, u.stun - dt);
+    u.hist = u.hist || []; if (!(u.hang > 0) && !(u.z > 0) && !u.heldBy) { u.hist.push([u.x, u.y]); if (u.hist.length > 12) u.hist.shift(); }
+    u.hangCd = (u.hangCd || 0) - dt;
+    // hanging on the edge: mash to climb back up
+    if (u.hang > 0) {
+      u.hang -= dt; if (c.mash) u.climb++;
+      u.x = u.hangPos[0]; u.y = u.hangPos[1]; u.mvx = u.mvy = u.kx = u.ky = 0;
+      if (u.climb >= 6) { const b = u.hist[0] || u.hangPos; u.x = b[0]; u.y = b[1]; u.hang = 0; u.stun = 0.25; u.hangCd = 2.5; sfx('ok'); if (u.toy) toySquash(u.toy, -1); popText(g, u, 'CLIMB!', '#7dff8a'); window.__climbs = (window.__climbs || 0) + 1; }
+      else if (u.hang <= 0) { u.hang = 0; knockOut(g, u); sfx('fall'); slowmo(0.4); }
+      continue;
+    }
     // held: carried in front of the grabber; mash to break free
     if (u.heldBy) {
       const hb = u.heldBy; u.heldT += dt;
@@ -838,7 +904,28 @@ function stepRunners(g, dt, aiFn, o = {}) {
       continue;
     }
     let m = Math.hypot(c.x, c.y); if (m > 1) { c.x /= m; c.y /= m; m = 1; }
-    if (u.stun > 0 || u.z > 0) { c.x = c.y = 0; m = 0; c.dash = c.grab = false; }
+    if (u.stun > 0 || (u.z > 0 && !u.jumping)) { c.x = c.y = 0; m = 0; c.dash = c.grab = c.jump = false; }
+    else if (u.z > 0) { c.x *= 0.6; c.y *= 0.6; c.dash = c.grab = c.jump = false; }
+    // CPUs sometimes jump in and dropkick
+    if (o.grab && !o.noJump && SEATS[u.seat].cpu && !(u.z > 0) && u.stun <= 0 && !u.holding) {
+      for (const v of us) { if (v === u || v.out >= 0 || !v.alive || v.heldBy || v.hang > 0) continue; const dx = v.x - u.x, dy = v.y - u.y, d = Math.hypot(dx, dy); if (d > 70 && d < 170 && Math.random() < 0.004) { u.face = [dx / d, dy / d]; c.jump = true; u.ai.kickAt = v; break; } }
+    }
+    if (o.grab && !o.noJump && c.jump && !(u.z > 0) && u.stun <= 0 && !u.holding) { u.z = 2; u.vz = 540; u.jumping = true; u.kicked = false; sfx('hop'); if (u.toy) toySquash(u.toy, -0.9); }
+    if (u.jumping && u.z > 0 && SEATS[u.seat].cpu && !u.kicked && u.ai.kickAt && Math.hypot(u.ai.kickAt.x - u.x, u.ai.kickAt.y - u.y) < 110) c.punch = true;
+    if (u.jumping && u.z > 0 && c.punch && !u.kicked) { u.kicked = true; u.kickT = 0.45; u.kx += u.face[0] * 480; u.ky += u.face[1] * 480; u.vz = Math.max(u.vz, 160); sfx('whoosh'); c.punch = false; }
+    u.kickT = (u.kickT || 0) - dt;
+    if (u.kickT > 0) for (const v of us) {
+      if (v === u || v.out >= 0 || !v.alive || v.falling || v.heldBy) continue;
+      const dx = v.x - u.x, dy = v.y - u.y, d = Math.hypot(dx, dy) || 1;
+      if (d < u.r + v.r + 12) {
+        if (v.hang > 0) { v.hang = 0; knockOut(g, v); sfx('fall'); continue; }
+        v.kx += dx / d * 680; v.ky += dy / d * 680; v.z = Math.max(v.z, 2); v.vz = 320; v.stun = 1.1; v.knock = [dx / d, dy / d]; v.hit = [dx / d, dy / d, 2.2];
+        if (v.holding) releaseHeld(v, v.holding, 100);
+        window.__kicks = (window.__kicks || 0) + 1; u.kickT = 0; u.kx *= 0.3; u.ky *= 0.3; SHAKE = 18; slowmo(0.4); sfx('kick'); popText(g, v, 'KAPOW!', '#ffcf3a');
+        g.world.puffs.add(new THREE.Vector3((v.x - g.CX) * S3, 1.0, (v.y - g.CY) * S3), { n: 16, col: '#fff2b0', glow: '#ffb020', size: 0.12, spread: 4, up: 2.5 });
+        break;
+      }
+    }
     if (m > 0.15) u.face = [c.x / m, c.y / m];
     const k = Math.min(1, grip * dt), vmax = u.holding ? maxV * 0.5 : maxV;
     u.mvx += (c.x * vmax - u.mvx) * k; u.mvy += (c.y * vmax - u.mvy) * k;
@@ -848,7 +935,7 @@ function stepRunners(g, dt, aiFn, o = {}) {
     // punch: X. Three quick hits make someone dizzy.
     u.punchCd = (u.punchCd || 0) - dt; u.punchT = (u.punchT || 0) - dt;
     if (o.grab && !o.noPunch && SEATS[u.seat].cpu && !u.holding && u.punchCd <= 0) {
-      for (const v of us) { if (v === u || v.out >= 0 || v.heldBy || v.z > 0 || !v.alive) continue; const dx = v.x - u.x, dy = v.y - u.y, d = Math.hypot(dx, dy); if (d < 66 && Math.random() < 0.03) { u.face = [dx / d, dy / d]; c.punch = true; break; } }
+      for (const v of us) { if (v === u || v.out >= 0 || v.heldBy || v.z > 0 || !v.alive) continue; const dx = v.x - u.x, dy = v.y - u.y, d = Math.hypot(dx, dy); if (d < 66 && Math.random() < 0.018) { u.face = [dx / d, dy / d]; c.punch = true; break; } }
     }
     if (o.grab && !o.noPunch && c.punch && u.punchCd <= 0 && !u.holding && !(u.stun > 0) && !(u.z > 0)) {
       u.punchCd = 0.33; u.punchT = 0.16; const reach = (o.reach || 64) + (u.weapon ? u.weapon.reach : 0), pow = (o.punchPow || 210) + (u.weapon ? u.weapon.pow : 0);
@@ -857,17 +944,19 @@ function stepRunners(g, dt, aiFn, o = {}) {
         if (v === u || v.out >= 0 || v.heldBy || v.z > 30 || !v.alive || v.falling) continue;
         const dx = v.x - u.x, dy = v.y - u.y, d = Math.hypot(dx, dy) || 1;
         if (d < reach + v.r && (dx * u.face[0] + dy * u.face[1]) / d > (u.weapon && u.weapon.wide ? 0 : 0.45)) {
+          if (v.hang > 0) { v.hang = 0; knockOut(g, v); sfx('fall'); popText(g, v, 'BYE!', '#ff9a8a'); hitAny = true; continue; }
+          popText(g, v, pick(['POW!', 'BAM!', 'BOP!', 'WHAM!']), '#fff2b0'); slowmo(0.07);
           v.kx += dx / d * pow; v.ky += dy / d * pow; v.hit = [dx / d, dy / d, 1.1];
           if (T - (v.dazeT || -9) > 2.5) v.daze = 0;
           v.daze = (v.daze || 0) + (u.weapon ? u.weapon.daze : 1); v.dazeT = T;
-          if (v.daze >= 3) { v.daze = 0; v.stun = 1.7; v.dizzy = 1.7; v.knock = [dx / d, dy / d]; if (v.holding) releaseHeld(v, v.holding, 100); sfx('event'); }
+          if (v.daze >= 3) { v.daze = 0; v.stun = 1.7; v.dizzy = 1.7; v.knock = [dx / d, dy / d]; if (v.holding) releaseHeld(v, v.holding, 100); sfx('event'); slowmo(0.3); popText(g, v, 'DIZZY!', '#ffd23f'); }
           if (v.holding) releaseHeld(v, v.holding, 60);
           hitAny = true;
           g.world.puffs.add(new THREE.Vector3((v.x - g.CX) * S3, 1.0, (v.y - g.CY) * S3), { n: 6, col: '#fff2b0', glow: '#ffd04a', size: 0.08, spread: 2, up: 1.5 });
         }
       }
       if (u.weapon) { u.weapon.uses--; if (hitAny && o.onWeaponHit) o.onWeaponHit(u); }
-      sfx(hitAny ? 'bump' : 'dash'); if (hitAny) SHAKE = Math.max(SHAKE, 4);
+      sfx(hitAny ? 'punch' : 'dash'); if (hitAny) SHAKE = Math.max(SHAKE, 6);
     }
     if (u.dizzy) u.dizzy = Math.max(0, u.dizzy - dt);
     if (c.grab && o.grab && u.grabCd <= 0) {
@@ -875,7 +964,7 @@ function stepRunners(g, dt, aiFn, o = {}) {
       else {
         let best = null, bd = 80;
         for (const v of us) {
-          if (v === u || !v.alive || v.falling || v.out >= 0 || v.heldBy || v.holding || v.z > 0) continue;
+          if (v === u || !v.alive || v.falling || v.out >= 0 || v.heldBy || v.holding || v.z > 0 || v.hang > 0) continue;
           const dx = v.x - u.x, dy = v.y - u.y, d = Math.hypot(dx, dy);
           if (d < bd && (dx * u.face[0] + dy * u.face[1]) / (d || 1) > 0.2) { bd = d; best = v; }
         }
@@ -888,13 +977,13 @@ function stepRunners(g, dt, aiFn, o = {}) {
     u.x += (u.mvx + u.kx) * dt; u.y += (u.mvy + u.ky) * dt;
     if (u.z > 0 || u.vz > 0) {        // flying through the air after a throw
       u.vz -= 1700 * dt; u.z += u.vz * dt;
-      if (u.z <= 0) { u.z = 0; if (u.vz < -300) { u.stun = Math.max(u.stun, 0.6); SHAKE = Math.max(SHAKE, 5); g.world.puffs.add(new THREE.Vector3((u.x - g.CX) * S3, 0.2, (u.y - g.CY) * S3), { n: 10, col: '#f6ead2', size: 0.13, spread: 2, up: 1.5 }); sfx('bump'); } u.vz = 0; u.kx *= 0.4; u.ky *= 0.4; }
+      if (u.z <= 0) { u.z = 0; if (u.kicked) { u.stun = Math.max(u.stun, 0.6); u.knock = [-u.face[0], -u.face[1]]; } u.jumping = false; u.kicked = false; if (u.vz < -300 && !u.jumping) { u.stun = Math.max(u.stun, 0.6); SHAKE = Math.max(SHAKE, 5); g.world.puffs.add(new THREE.Vector3((u.x - g.CX) * S3, 0.2, (u.y - g.CY) * S3), { n: 10, col: '#f6ead2', size: 0.13, spread: 2, up: 1.5 }); sfx('bump'); } u.vz = 0; u.kx *= 0.4; u.ky *= 0.4; }
     }
   }
   if (o.noBump) return;
   for (let i = 0; i < us.length; i++) for (let j = i + 1; j < us.length; j++) {
     const a = us[i], b = us[j];
-    if (!a.alive || !b.alive || a.falling || b.falling || a.out >= 0 || b.out >= 0 || a.heldBy || b.heldBy || a.z > 20 || b.z > 20) continue;
+    if (!a.alive || !b.alive || a.falling || b.falling || a.out >= 0 || b.out >= 0 || a.heldBy || b.heldBy || a.z > 20 || b.z > 20 || a.hang > 0 || b.hang > 0) continue;
     if (a.holding === b || b.holding === a) continue;
     const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy), min = a.r + b.r;
     if (d >= min || d < 0.001) continue;
@@ -920,7 +1009,7 @@ function releaseHeld(holder, v, push = 0) {
 }
 function throwHeld(g, u) {
   const v = u.holding; if (!v) return;
-  releaseHeld(u, v, 0);
+  releaseHeld(u, v, 0); v.wasThrown = 1.2;
   v.kx = u.face[0] * 560; v.ky = u.face[1] * 560; v.z = 40; v.vz = 450; v.stun = 1.0; v.thrown = true;
   u.grabCd = 0.5; sfx('whoosh'); if (u.toy) toySquash(u.toy, -0.8); window.__throws = (window.__throws || 0) + 1;
   g.world.puffs.add(new THREE.Vector3((u.x - g.CX) * S3, 0.4, (u.y - g.CY) * S3), { n: 6, col: '#fff6e0', size: 0.1, spread: 1.5, up: 1 });
@@ -936,10 +1025,20 @@ function aiGrabLogic(g, u, dangerDir, nearEdge = () => true) {
   for (const v of g.us) {
     if (v === u || !v.alive || v.falling || v.out >= 0 || v.heldBy || v.z > 0) continue;
     const dx = v.x - u.x, dy = v.y - u.y, d = Math.hypot(dx, dy);
-    if (d < 72 && nearEdge(v) && Math.random() < 0.12) { u.face = [dx / d, dy / d]; u.ai.dx = dx / d; u.ai.dy = dy / d; u.ai.grab = true; return true; }
+    if (d < 72 && nearEdge(v) && !(v.hang > 0) && Math.random() < 0.07) { u.face = [dx / d, dy / d]; u.ai.dx = dx / d; u.ai.dy = dy / d; u.ai.grab = true; return true; }
   }
   return false;
 }
+// going over an edge: grab it and hang on (mash to climb back) unless you were thrown or stunned
+function ringOut(g, u, slow = 0.45) {
+  if (u.hang > 0) return;
+  if (g.hangOK && !u.heldBy && u.stun < 0.3 && !u.wasThrown && u.hangCd <= 0 && u.hist && u.hist.length) {
+    window.__hangs = (window.__hangs || 0) + 1; u.hang = 1.7; u.climb = 0; u.hangPos = [u.x, u.y]; u.mvx = u.mvy = u.kx = u.ky = 0; u.z = 0; sfx('no');
+    popText(g, u, SEATS[u.seat].cpu ? 'HANGING ON!' : 'MASH TO CLIMB!', '#ffffff'); return;
+  }
+  knockOut(g, u); sfx('fall'); slowmo(slow);
+}
+function popText(g, u, text, col) { g.pops = g.pops || []; const near = g.pops.filter(p => Math.hypot(p.x - u.x, p.y - u.y) < 120).length; g.pops.push({ x: u.x, y: u.y, text, col, t: 0, ofs: near * 34 }); }
 function knockOut(g, u) { if (u.out >= 0) return; u.out = g.t; u.falling = 0.001; }
 function placesFrom(us) {         // survivors share 1st; the rest by how long they lasted
   const ranks = {}, surv = us.filter(u => u.out < 0);
@@ -959,7 +1058,8 @@ function syncToy(g, u, dt, y = 0, o = {}) {
   const t = u.toy; if (!t) return;
   if (!u.alive) { t.root.visible = false; return; }
   t.root.visible = true;
-  const lift = u.heldBy ? 1.15 : (u.z || 0) * S3;
+  if (u.wasThrown) u.wasThrown = Math.max(0, u.wasThrown - dt);
+  const lift = u.heldBy ? 1.15 : u.hang > 0 ? -1.25 : (u.z || 0) * S3;
   t.root.position.set((u.x - g.CX) * S3, y + lift, (u.y - g.CY) * S3);
   if (u.hit) { toyHit(t, u.hit[0], u.hit[1], u.hit[2]); u.hit = null; }
   if (u.knock) { knockDown(t, u.knock[0], u.knock[1], u.stun); u.knock = null; }
@@ -967,10 +1067,15 @@ function syncToy(g, u, dt, y = 0, o = {}) {
   if (u.z > 0) t.spin += dt * 10; else if (!u.falling) t.spin *= 0.8;
   const mv = Math.hypot(u.mvx, u.mvy), limp = u.heldBy || u.stun > 0 ? 1 : 0;
   setMood(t, o.mood || (u.falling ? 'shock' : u.heldBy ? 'shock' : u.stun > 0 ? 'ko' : u.holding ? 'big' : u.dashT > 0 ? 'grit' : 'happy'));
-  toyTick(t, dt, { moving: mv > 30 && !u.falling && !limp, speed: clamp(mv / 270, 0, 1), face: u.heldBy ? Math.atan2(-u.heldBy.face[0], -u.heldBy.face[1]) : Math.atan2(u.face[0], u.face[1]), flail: !!u.falling || o.flail || (u.heldBy && Math.sin(T * 9) > 0), cheer: o.cheer, carry: !!u.holding || u.punchT > 0, limp });
+  toyTick(t, dt, { moving: mv > 30 && !u.falling && !limp, speed: clamp(mv / 270, 0, 1), face: u.heldBy ? Math.atan2(-u.heldBy.face[0], -u.heldBy.face[1]) : Math.atan2(u.face[0], u.face[1]), flail: !!u.falling || o.flail || (u.heldBy && Math.sin(T * 9) > 0), cheer: o.cheer || u.hang > 0, carry: !!u.holding || u.punchT > 0 || u.kickT > 0, limp });
+  if (u.hang > 0) setMood(t, 'shock');
+  if (g.done && g.ranks && g.ranks[u.seat] === 0 && u.out < 0) { setMood(t, 'big'); danceTick(t, DANCE[u.char]); }
   u.ring.visible = !u.falling && u.out < 0 && !u.heldBy && !(u.z > 0);
 }
 function drawLabels(g) {
+  g.pops = (g.pops || []).filter(p => (p.t += 1 / 60) < 0.7);
+  for (const p of g.pops) { const [sx, sy] = toScreen(new THREE.Vector3((p.x - g.CX) * S3, 2.6 + p.t * 2, (p.y - g.CY) * S3)); const sc = 1 + Math.max(0, 0.25 - p.t) * 2; txt(p.text, sx, sy - (p.ofs || 0), 26 * sc, p.col, 'center', 7); }
+  for (const u of g.us) if (u.hang > 0 && u.toy) { const q = u.toy.root.position, [sx, sy] = toScreen(new THREE.Vector3(q.x, q.y + 2.2, q.z)); rr(sx - 40, sy - 6, 80, 12, 6); ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fill(); rr(sx - 40, sy - 6, 80 * Math.min(1, u.climb / 6), 12, 6); ctx.fillStyle = '#7dff8a'; ctx.fill(); }
   for (const u of g.us) {
     if (!u.alive || u.falling || !u.toy || u.out >= 0) continue;
     const p = u.toy.root.position, [sx, sy] = toScreen(new THREE.Vector3(p.x, p.y + 2.4, p.z));
@@ -994,7 +1099,7 @@ const MINIS = {};
 MINIS.fidget = {
   name: 'Spinning Fidget', kind: 'RING-OUT',
   how: 'Stay on the fidget spinner. It spins faster and faster. Shove the others, or grab one and throw them off. Last one on wins.',
-  controls: [['stick', 'Move'], ['A', 'Dash / shove'], ['B', 'Grab, B again to throw']],
+  controls: [['stick', 'Move'], ['A', 'Jump'], ['B', 'Grab / throw'], ['Y', 'Dash']],
   create(seats) {
     const CX = 640, CY = 392, HUB = 140, L = 232, HW = 60, LOBE = 88;
     const world = makeWorld({ bg: '#1c120a', camPos: [0, 11.5, 9.2], look: [0, -0.4, 0.5], shadowBox: 9, fog: [16, 34], sunPos: [5, 14, 7] });
@@ -1096,7 +1201,7 @@ MINIS.fidget = {
 MINIS.vacuum = {
   name: 'Vacuum Cleaner', kind: 'SURVIVE',
   how: 'Someone is vacuuming the drawer! Stay out of the nozzle\'s path. It pulls you in when you get close. Dash to break free. Grab someone and throw them in. Last one left wins.',
-  controls: [['stick', 'Move'], ['A', 'Dash (break free)'], ['B', 'Grab, B again to throw'], ['X', 'Punch (3 in a row = dizzy)']],
+  controls: [['stick', 'Move'], ['A', 'Jump'], ['X', 'Punch (in air: dropkick)'], ['B', 'Grab / throw'], ['Y', 'Dash']],
   create(seats) {
     const FX = 110, FY = 120, FW = 1060, FH = 560, CX = 640, CY = 400;
     const world = makeWorld({ bg: '#2a1a0e', camPos: [0, 16.5, 12.5], look: [0, 0, 1.0], shadowBox: 15, sunPos: [6, 18, 8] });
@@ -1209,11 +1314,11 @@ MINIS.vacuum = {
 MINIS.soap = {
   name: 'Soap Bar Slide', kind: 'RING-OUT',
   how: 'Everyone is on a wet bar of soap in the sink. It is slippery, it tips toward the heavy side, and it dissolves as you play. Shove the others into the water.',
-  controls: [['stick', 'Slide'], ['A', 'Dash / shove'], ['B', 'Grab, B again to throw'], ['X', 'Punch (3 in a row = dizzy)']],
+  controls: [['stick', 'Slide'], ['A', 'Jump'], ['X', 'Punch (in air: dropkick)'], ['B', 'Grab / throw'], ['Y', 'Dash']],
   create(seats) {
     const CX = 640, CY = 400, HX0 = 330, HY0 = 150;
     const world = makeWorld({ bg: '#9fc4cf', sky: '#ffffff', ground: '#7aa3b0', camPos: [0, 11.5, 10], look: [0, 0, 0.4], shadowBox: 10, sunPos: [4, 16, 8] });
-    const g = { CX, CY, world, t: 0, limit: 45, done: false, ranks: null, us: [], hx: HX0, hy: HY0, tx: 0, ty: 0, banner: null };
+    const g = { hangOK: true, CX, CY, world, t: 0, limit: 45, done: false, ranks: null, us: [], hx: HX0, hy: HY0, tx: 0, ty: 0, banner: null };
     const n = seats.length;
     seats.forEach((s, i) => g.us.push(makeRunner(s, CX + (i - (n - 1) / 2) * 140, CY + (i % 2 ? 50 : -50))));
     g.us.forEach(u => u.dashCd = 2);
@@ -1261,8 +1366,7 @@ MINIS.soap = {
         if (!u.alive) continue;
         if (u.falling) { u.falling += dt; u.x += u.kx * dt * 0.4; u.y += u.ky * dt * 0.4; if (u.falling > 0.9) u.alive = false; continue; }
         if (margin(u.x, u.y) < -8 && !(u.z > 0) && !u.heldBy) {
-          knockOut(g, u); sfx('fall'); slowmo(0.45);
-          world.puffs.add(new THREE.Vector3((u.x - CX) * S3, -0.5, (u.y - CY) * S3), { n: 22, col: '#e8f8ff', size: 0.14, spread: 3, up: 5, grav: -12, life: 0.8 });
+          ringOut(g, u); if (u.out >= 0) world.puffs.add(new THREE.Vector3((u.x - CX) * S3, -0.5, (u.y - CY) * S3), { n: 22, col: '#e8f8ff', size: 0.14, spread: 3, up: 5, grav: -12, life: 0.8 });
         }
       }
       if (g.banner) { g.banner.t -= dt; if (g.banner.t <= 0) g.banner = null; }
@@ -1428,11 +1532,11 @@ MINIS.dodge = {
 MINIS.avalanche = {
   name: 'Junk Avalanche', kind: 'SURVIVE',
   how: 'The drawer is tipping! The floor slopes toward the open edge and junk comes tumbling down at you. Keep climbing, dodge the junk, and shove or throw the others over the edge.',
-  controls: [['stick', 'Move'], ['A', 'Dash / shove'], ['B', 'Grab, B again to throw'], ['X', 'Punch (3 in a row = dizzy)']],
+  controls: [['stick', 'Move'], ['A', 'Jump'], ['X', 'Punch (in air: dropkick)'], ['B', 'Grab / throw'], ['Y', 'Dash']],
   create(seats) {
     const FX = 190, FY = 140, FW = 900, FH = 500, CX = 640, CY = 390;
     const world = makeWorld({ bg: '#1d120a', camPos: [0, 14.5, 12.5], look: [0, 0, 0.6], shadowBox: 14, sunPos: [6, 18, 9] });
-    const g = { CX, CY, world, t: 0, limit: 45, done: false, ranks: null, us: [], junk: [], warn: [], next: 1.2, tilt: 0.25, banner: null };
+    const g = { hangOK: true, CX, CY, world, t: 0, limit: 45, done: false, ranks: null, us: [], junk: [], warn: [], next: 1.2, tilt: 0.25, banner: null };
     const n = seats.length;
     seats.forEach((s, i) => g.us.push(makeRunner(s, FX + FW * (i + 1) / (n + 1), FY + 160)));
     g.us.forEach(u => u.dashCd = 2);
@@ -1504,7 +1608,7 @@ MINIS.avalanche = {
         if (u.heldBy || u.z > 0) continue;
         if (u.x < FX + u.r) { u.x = FX + u.r; u.kx = Math.abs(u.kx) * 0.4; } if (u.x > FX + FW - u.r) { u.x = FX + FW - u.r; u.kx = -Math.abs(u.kx) * 0.4; }
         if (u.y < FY + u.r) { u.y = FY + u.r; u.ky = Math.abs(u.ky) * 0.3; }
-        if (u.y > FY + FH + 10) { knockOut(g, u); sfx('fall'); slowmo(0.45); }
+        if (u.y > FY + FH + 10) ringOut(g, u);
       }
       if (g.banner) { g.banner.t -= dt; if (g.banner.t <= 0) g.banner = null; }
       const standing = g.us.filter(u => u.out < 0).length, settling = g.us.some(u => u.alive && u.falling);
@@ -1543,11 +1647,11 @@ function linerTexA() {
 MINIS.stapler = {
   name: 'Stapler Sumo', kind: 'RING-OUT',
   how: 'Fight on top of a giant stapler. When it rattles, it is about to SNAP and launch everyone into the air. Land on the stapler or fall off. Shove and throw the others over the side.',
-  controls: [['stick', 'Move'], ['A', 'Dash / shove'], ['B', 'Grab, B again to throw'], ['X', 'Punch (3 in a row = dizzy)']],
+  controls: [['stick', 'Move'], ['A', 'Jump'], ['X', 'Punch (in air: dropkick)'], ['B', 'Grab / throw'], ['Y', 'Dash']],
   create(seats) {
     const CX = 640, CY = 400, HX = 330, HY = 125;
     const world = makeWorld({ bg: '#1c120a', camPos: [0, 10.5, 9.5], look: [0, 0.2, 0.3], shadowBox: 10, fog: [16, 36], sunPos: [5, 14, 8] });
-    const g = { CX, CY, world, t: 0, limit: 45, done: false, ranks: null, us: [], next: 6, warn: 0, snapT: 9, banner: null, snaps: 0 };
+    const g = { hangOK: true, CX, CY, world, t: 0, limit: 45, done: false, ranks: null, us: [], next: 6, warn: 0, snapT: 9, banner: null, snaps: 0 };
     const n = seats.length;
     seats.forEach((s, i) => g.us.push(makeRunner(s, CX + (i - (n - 1) / 2) * 140, CY + (i % 2 ? 30 : -30))));
     g.us.forEach(u => u.dashCd = 2);
@@ -1599,7 +1703,7 @@ MINIS.stapler = {
       for (const u of g.us) {
         if (!u.alive) continue;
         if (u.falling) { u.falling += dt; u.x += u.kx * dt * 0.5; u.y += u.ky * dt * 0.5; if (u.falling > 1.0) u.alive = false; continue; }
-        if (margin(u.x, u.y) < -6 && !(u.z > 0) && !u.heldBy) { knockOut(g, u); sfx('fall'); slowmo(0.5); }
+        if (margin(u.x, u.y) < -6 && !(u.z > 0) && !u.heldBy) ringOut(g, u, 0.5);
       }
       if (g.banner) { g.banner.t -= dt; if (g.banner.t <= 0) g.banner = null; }
       const standing = g.us.filter(u => u.out < 0).length, settling = g.us.some(u => u.alive && u.falling);
@@ -1749,11 +1853,11 @@ MINIS.sling = {
 MINIS.glue = {
   name: 'Glue Trap', kind: 'RING-OUT',
   how: 'Everyone is on a big book, and a glue bottle keeps dripping puddles that spread. Walk through glue and you slow down; stand in it too long and you get stuck. Mash to wriggle free. Shove, grab and throw the others off the book.',
-  controls: [['stick', 'Move'], ['A', 'Dash / shove (mash to get unstuck)'], ['B', 'Grab, B again to throw'], ['X', 'Punch (3 in a row = dizzy)']],
+  controls: [['stick', 'Move'], ['A', 'Jump'], ['X', 'Punch (in air: dropkick)'], ['B', 'Grab / throw'], ['Y', 'Dash']],
   create(seats) {
     const CX = 640, CY = 400, HX = 300, HY = 185;
     const world = makeWorld({ bg: '#1c120a', camPos: [0, 13, 10.5], look: [0, 0, 0.5], shadowBox: 12, fog: [18, 40], sunPos: [5, 15, 8] });
-    const g = { CX, CY, world, t: 0, limit: 45, done: false, ranks: null, us: [], pud: [], drips: [], next: 1.5, banner: null };
+    const g = { hangOK: true, CX, CY, world, t: 0, limit: 45, done: false, ranks: null, us: [], pud: [], drips: [], next: 1.5, banner: null };
     const n = seats.length;
     seats.forEach((s, i) => { const a = Math.PI / 4 + i * Math.PI / 2; g.us.push(makeRunner(s, CX + Math.cos(a) * 140, CY + Math.sin(a) * 90)); });
     g.us.forEach(u => u.dashCd = 2);
@@ -1831,7 +1935,7 @@ MINIS.glue = {
       for (const u of g.us) {
         if (!u.alive) continue;
         if (u.falling) { u.falling += dt; u.x += u.kx * dt * 0.5; u.y += u.ky * dt * 0.5; if (u.falling > 1.0) u.alive = false; continue; }
-        if (margin(u.x, u.y) < -6 && !(u.z > 0) && !u.heldBy) { knockOut(g, u); u.stuck = 0; sfx('fall'); slowmo(0.45); }
+        if (margin(u.x, u.y) < -6 && !(u.z > 0) && !u.heldBy) { u.stuck = 0; ringOut(g, u); }
       }
       if (g.banner) { g.banner.t -= dt; if (g.banner.t <= 0) g.banner = null; }
       const standing = g.us.filter(u => u.out < 0).length, settling = g.us.some(u => u.alive && u.falling);
@@ -1877,11 +1981,11 @@ function chaseNearest(g, u, extra = 0) {
 MINIS.brawl = {
   name: 'Drawer Brawl', kind: 'BRAWL',
   how: 'A free-for-all in an open drawer. Punch people dizzy, grab them and toss them out the open front. Pens, rulers and big erasers lie around: walk over one to pick it up and hit harder. Last one in the drawer wins.',
-  controls: [['stick', 'Move'], ['A', 'Dash'], ['B', 'Grab, B again to throw'], ['X', 'Punch / swing']],
+  controls: [['stick', 'Move'], ['A', 'Jump'], ['X', 'Punch / swing (in air: dropkick)'], ['B', 'Grab / throw'], ['Y', 'Dash']],
   create(seats) {
     const FX = 210, FY = 150, FW = 860, FH = 470, CX = 640, CY = 385;
     const world = makeWorld({ bg: '#1c120a', camPos: [0, 13.5, 12], look: [0, 0, 1.2], shadowBox: 14, sunPos: [5, 16, 9] });
-    const g = { CX, CY, world, t: 0, limit: 60, done: false, ranks: null, us: [], items: [], nextItem: 6, banner: null };
+    const g = { hangOK: true, CX, CY, world, t: 0, limit: 60, done: false, ranks: null, us: [], items: [], nextItem: 6, banner: null };
     const n = seats.length;
     seats.forEach((s, i) => g.us.push(makeRunner(s, FX + FW * (i + 1) / (n + 1), FY + 170 + (i % 2) * 60)));
     g.us.forEach(u => u.dashCd = 1.5);
@@ -1934,7 +2038,7 @@ MINIS.brawl = {
         }
         if (u.x < FX + u.r) { u.x = FX + u.r; u.kx = Math.abs(u.kx) * 0.4; } if (u.x > FX + FW - u.r) { u.x = FX + FW - u.r; u.kx = -Math.abs(u.kx) * 0.4; }
         if (u.y < FY + u.r) { u.y = FY + u.r; u.ky = Math.abs(u.ky) * 0.4; }
-        if (u.y > FY + FH + 8) { knockOut(g, u); if (u.weapon) { u.toy.root.remove(u.weapon.mesh); u.weapon = null; } sfx('fall'); slowmo(0.5); }
+        if (u.y > FY + FH + 8) { ringOut(g, u, 0.5); if (u.out >= 0 && u.weapon) { u.toy.root.remove(u.weapon.mesh); u.weapon = null; } }
       }
       const standing = g.us.filter(u => u.out < 0).length, settling = g.us.some(u => u.alive && u.falling);
       if ((standing <= 1 && !settling) || g.t >= g.limit) { g.done = true; g.ranks = placesFrom(g.us); }
@@ -1955,7 +2059,7 @@ MINIS.brawl = {
 MINIS.mug = {
   name: 'King of the Mug', kind: 'BRAWL',
   how: 'A coffee mug sits in the middle of a saucer floating in spilled coffee. Stand on top of the mug alone to score. Punch, grab and throw challengers into the coffee; you climb back out a moment later. Most points wins.',
-  controls: [['stick', 'Move'], ['A', 'Dash'], ['B', 'Grab, B again to throw'], ['X', 'Punch']],
+  controls: [['stick', 'Move'], ['A', 'Jump'], ['X', 'Punch (in air: dropkick)'], ['B', 'Grab / throw'], ['Y', 'Dash']],
   create(seats) {
     const CX = 640, CY = 400, R = 330, HILL = 95;
     const world = makeWorld({ bg: '#2a1a0e', camPos: [0, 13, 10.5], look: [0, 0, 0.4], shadowBox: 11, sunPos: [5, 15, 8] });
@@ -2093,6 +2197,139 @@ MINIS.joust = {
         if (u.ring) u.ring.visible = false;
       });
     };
+    g.draw = () => drawLabels(g);
+    return g;
+  },
+};
+
+// ---------- Desk Fan Gale (brawl in the wind) ----------
+MINIS.fan = {
+  name: 'Desk Fan Gale', kind: 'BRAWL',
+  how: 'A giant desk fan sweeps back and forth across the desk and blows everyone toward the edges, with big gusts now and then. Stay out of the wind, or use it: punch, grab and throw the others downwind. Last one on the desk wins.',
+  controls: [['stick', 'Move'], ['A', 'Jump'], ['X', 'Punch (in air: dropkick)'], ['B', 'Grab / throw'], ['Y', 'Dash']],
+  create(seats) {
+    const CX = 690, CY = 400, HX = 340, HY = 205, FANX = CX - HX - 150, FANY = CY;
+    const world = makeWorld({ bg: '#1c120a', camPos: [-1, 13, 10.5], look: [-1, 0, 0.4], shadowBox: 13, fog: [20, 44], sunPos: [5, 16, 8] });
+    const g = { hangOK: true, CX, CY, world, t: 0, limit: 45, done: false, ranks: null, us: [], gust: 0, nextGust: 6, ang: 0, banner: null };
+    const n = seats.length;
+    seats.forEach((s, i) => { const a = Math.PI / 4 + i * Math.PI / 2; g.us.push(makeRunner(s, CX + Math.cos(a) * 160, CY + Math.sin(a) * 100)); });
+    g.us.forEach(u => u.dashCd = 1.5);
+    world.scene.add(floorPlane(100, 100, woodTex('#5a3a22', 'rgba(30,15,5,0.45)', [10, 10]), -4));
+    mk(roundedBox(HX * 2 * S3, 0.5, HY * 2 * S3, 0.12), mat('#b5793f', { r: 0.45, cc: 0.5, map: woodTex('#b5793f', 'rgba(80,40,15,0.35)', [3, 2]) }), 0, -0.25, 0, world.scene);
+    const fan = new THREE.Group(); fan.position.set((FANX - CX) * S3, 0, 0); world.scene.add(fan);
+    mk(roundCyl(1.1, 0.3, 0.1, 40), mat('#3a3e47', { r: 0.4, cc: 0.8 }), 0, -0.1, 0, fan);
+    mk(new THREE.CylinderGeometry(0.12, 0.12, 2.2, 16), mat('#c9ccd1', { m: 0.9, r: 0.25 }), 0, 1.0, 0, fan);
+    const head = new THREE.Group(); head.position.y = 2.2; fan.add(head);
+    mk(GEO.sphere, mat('#3a3e47', { r: 0.4, cc: 0.8 }), -0.25, 0, 0, head).scale.set(0.45, 0.4, 0.4);
+    const blades = new THREE.Group(); blades.position.x = 0.35; head.add(blades);
+    for (let k = 0; k < 4; k++) { const b = mk(GEO.sphere, mat('#5fd3e0', { r: 0.3, cc: 1, op: 0.85 }), 0, 0, 0, blades); b.scale.set(0.05, 0.75, 0.28); b.position.y = 0; b.rotation.x = k * Math.PI / 2; b.translateY(0.55); }
+    for (let k = 0; k < 3; k++) mk(new THREE.TorusGeometry(0.4 + k * 0.4, 0.025, 6, 40), mat('#c9ccd1', { m: 0.9, r: 0.25 }), 0.5, 0, 0, head).rotation.y = Math.PI / 2;
+    addToys(g);
+    const streaks = [];
+    const margin = (x, y) => Math.min(HX - Math.abs(x - CX), HY - Math.abs(y - CY));
+    const windAt = (x, y) => {
+      const dx = x - FANX, dy = y - FANY, d = Math.hypot(dx, dy) || 1;
+      const dir = [Math.cos(g.ang), Math.sin(g.ang)], cosA = (dx * dir[0] + dy * dir[1]) / d;
+      if (cosA < 0.93) return [0, 0, 0];
+      const f = (g.gust > 0 ? 900 : 300) * (1 - Math.min(1, d / 1050)) * (cosA - 0.93) / 0.07;
+      return [dx / d * f, dy / d * f, f];
+    };
+    const ai = u => {
+      if (aiGrabLogic(g, u, (x, y) => { const w = windAt(x, y); if (w[2] > 50) { const m = Math.hypot(w[0], w[1]); return [w[0] / m, w[1] / m]; } return edgeDirRect(CX, CY, HX, HY)(x, y); }, v => margin(v.x, v.y) < 90 || v.dizzy > 0)) return;
+      let best = [0, 0], bs = -1e9;
+      for (let k = 0; k < 17; k++) {
+        const a = k * Math.PI / 8, dx = k === 16 ? 0 : Math.cos(a), dy = k === 16 ? 0 : Math.sin(a), nx = u.x + dx * 80, ny = u.y + dy * 80;
+        let sc = Math.min(margin(nx, ny), 90) * 2 - windAt(nx, ny)[2] * 0.4 + rand(0, 12) - Math.abs(nx - (CX - HX * 0.5)) * 0.05;
+        if (margin(nx, ny) < 15) sc -= 500;
+        if (sc > bs) { bs = sc; best = [dx, dy]; }
+      }
+      u.ai.dx = best[0]; u.ai.dy = best[1];
+    };
+    g.update = dt => {
+      if (g.done) return;
+      g.t += dt; g.nextGust -= dt; g.gust -= dt;
+      g.ang = Math.sin(g.t * 0.55) * 0.55;
+      if (g.nextGust <= 0) { g.gust = 1.6; g.nextGust = Math.max(3.5, 7 - g.t * 0.08); g.banner = { text: 'GUST!', t: 1.2 }; sfx('whoosh'); SHAKE = 8; }
+      for (const u of g.us) { if (!u.alive || u.falling || u.heldBy || u.out >= 0 || u.hang > 0) continue; const w = windAt(u.x, u.y); u.kx += w[0] * dt; u.ky += w[1] * dt; u.windy = w[2]; }
+      stepRunners(g, dt, ai, { grab: true });
+      for (const u of g.us) {
+        if (!u.alive) continue;
+        if (u.falling) { u.falling += dt; u.x += u.kx * dt * 0.5; u.y += u.ky * dt * 0.5; if (u.falling > 1.0) u.alive = false; continue; }
+        if (margin(u.x, u.y) < -6 && !(u.z > 0) && !u.heldBy) ringOut(g, u);
+      }
+      if (g.banner) { g.banner.t -= dt; if (g.banner.t <= 0) g.banner = null; }
+      const standing = g.us.filter(u => u.out < 0).length, settling = g.us.some(u => u.alive && u.falling);
+      if ((standing <= 1 && !settling) || g.t >= g.limit) { g.done = true; g.ranks = placesFrom(g.us); }
+    };
+    world.tick = dt => {
+      head.rotation.y = -g.ang; blades.rotation.x += dt * (g.gust > 0 ? 40 : 18);
+      if (Math.random() < dt * (g.gust > 0 ? 70 : 25)) {
+        const m = mk(GEO.sphereLo, new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.5 }), fan.position.x + 0.6, rand(0.4, 2.6), rand(-0.6, 0.6), world.scene, false);
+        const a = g.ang + rand(-0.18, 0.18); m.userData = { vx: Math.cos(a) * 12, vz: Math.sin(a) * 12, life: 1.3 }; m.scale.set(0.3, 0.03, 0.03); m.rotation.y = -a; streaks.push(m);
+      }
+      for (let i = streaks.length - 1; i >= 0; i--) { const m = streaks[i], d = m.userData; d.life -= dt; m.position.x += d.vx * dt; m.position.z += d.vz * dt; m.material.opacity = Math.max(0, d.life * 0.4); if (d.life <= 0) { world.scene.remove(m); streaks.splice(i, 1); } }
+      for (const u of g.us) syncToy(g, u, dt, u.falling ? -u.falling * u.falling * 10 : 0, { flail: u.windy > 150 });
+    };
+    g.draw = () => { drawLabels(g); if (g.banner) txt(g.banner.text, W / 2, 140, 64, '#bfefff', 'center', 10); };
+    return g;
+  },
+};
+
+// ---------- Shelf Climb (brawl on stepped shelves) ----------
+MINIS.shelf = {
+  name: 'Shelf Climb', kind: 'BRAWL',
+  how: 'Three shelves step up toward the back. Jump to climb onto a higher shelf, walk off to drop down. Fall all the way to the floor and you are out. Punch, grab, throw and dropkick everyone else off.',
+  controls: [['stick', 'Move'], ['A', 'Jump (climb up)'], ['X', 'Punch (in air: dropkick)'], ['B', 'Grab / throw'], ['Y', 'Dash']],
+  create(seats) {
+    const CX = 640, CY = 400;
+    const world = makeWorld({ bg: '#1c120a', camPos: [0, 12.5, 12.5], look: [0, 0.6, 0.4], shadowBox: 13, fog: [20, 46], sunPos: [5, 16, 10] });
+    const g = { hangOK: true, CX, CY, world, t: 0, limit: 50, done: false, ranks: null, us: [], banner: null };
+    const SH = [
+      { x0: 230, x1: 1050, y0: 425, y1: 650, h: 0, col: '#b5793f' },
+      { x0: 320, x1: 960, y0: 265, y1: 445, h: 62, col: '#a86c35' },
+      { x0: 470, x1: 810, y0: 140, y1: 285, h: 124, col: '#9a612f' },
+    ];
+    const shelfAt = (x, y) => { let best = null; for (const sh of SH) if (x >= sh.x0 && x <= sh.x1 && y >= sh.y0 && y <= sh.y1 && (!best || sh.h > best.h)) best = sh; return best; };
+    const n = seats.length;
+    seats.forEach((s, i) => { const u = makeRunner(s, 320 + i * 210, 540); u.gh = 0; g.us.push(u); });
+    g.us.forEach(u => u.dashCd = 1.5);
+    world.scene.add(floorPlane(100, 100, woodTex('#5a3a22', 'rgba(30,15,5,0.45)', [10, 10]), -3));
+    for (const sh of SH) {
+      const w = (sh.x1 - sh.x0) * S3, d = (sh.y1 - sh.y0) * S3, top = sh.h * S3, hgt = top + 3;
+      mk(roundedBox(w, hgt, d, 0.08), mat(sh.col, { r: 0.5, cc: 0.4, map: woodTex(sh.col, 'rgba(60,30,10,0.35)', [2, 1]) }), ((sh.x0 + sh.x1) / 2 - CX) * S3, top - hgt / 2, ((sh.y0 + sh.y1) / 2 - CY) * S3, world.scene);
+    }
+    const bookCols = ['#e8473f', '#3d7be0', '#3fb35a', '#f2c230', '#9b7bff', '#ff7fae'];
+    for (let k = 0; k < 14; k++) { const hgt = rand(1.2, 1.9); mk(roundedBox(rand(0.25, 0.45), hgt, 1.1, 0.04), mat(pick(bookCols), { r: 0.6, cc: 0.3 }), ((470 + 20) - CX) * S3 + k * 0.48, 124 * S3 + hgt / 2, (150 - CY) * S3 - 0.6, world.scene); }
+    addToys(g);
+    const ai = u => {
+      if (aiGrabLogic(g, u, (x, y) => { const sh = shelfAt(x, y); if (!sh) return [0, 1]; const ex = Math.min(x - sh.x0, sh.x1 - x), ey = sh.y1 - y; return ex < ey ? [x - sh.x0 < sh.x1 - x ? -1 : 1, 0] : [0, 1]; }, v => { const sh = shelfAt(v.x, v.y); return !sh || v.dizzy > 0 || Math.min(v.x - sh.x0, sh.x1 - v.x, sh.y1 - v.y) < 80; })) return;
+      const f = chaseNearest(g, u);
+      const here = shelfAt(u.x, u.y);
+      if (f && f.gh > u.gh && !(u.z > 0) && Math.hypot(f.x - u.x, f.y - u.y) < 260 && Math.random() < 0.25) u.ai.jump = true;
+      if (here && !f) { u.ai.dx = (CX - u.x) / 300; u.ai.dy = 0; }
+      if (here) { const nx = u.x + u.ai.dx * 60, ny = u.y + u.ai.dy * 60; if (!shelfAt(nx, ny)) { u.ai.dx = -u.ai.dx; u.ai.dy = -u.ai.dy; } }
+    };
+    g.update = dt => {
+      if (g.done) return;
+      g.t += dt;
+      const prev = g.us.map(u => [u.x, u.y]);
+      stepRunners(g, dt, ai, { grab: true });
+      g.us.forEach((u, i) => {
+        if (!u.alive) return;
+        if (u.falling) { u.falling += dt; if (u.falling > 1.0) u.alive = false; return; }
+        if (u.heldBy) { const hb = u.heldBy; u.gh = hb.gh; return; }
+        if (u.hang > 0) return;
+        const sh = shelfAt(u.x, u.y);
+        if (!sh) { if (!(u.z > 0)) { ringOut(g, u); u.gh = u.gh; } return; }
+        const alt = u.gh + (u.z || 0);
+        if (sh.h > alt + 4) { u.x = prev[i][0]; u.y = prev[i][1]; u.kx *= -0.3; u.ky *= -0.3; u.mvx = u.mvy = 0; u.blocked = true; return; }
+        u.blocked = false;
+        if (sh.h !== u.gh) { u.z = Math.max(0, alt - sh.h); u.gh = sh.h; if (u.z > 0 && !(u.vz > 0)) u.vz = 0; }
+      });
+      const standing = g.us.filter(u => u.out < 0).length, settling = g.us.some(u => u.alive && u.falling);
+      if ((standing <= 1 && !settling) || g.t >= g.limit) { g.done = true; g.ranks = placesFrom(g.us); }
+    };
+    world.tick = dt => { for (const u of g.us) syncToy(g, u, dt, u.falling ? (u.gh * S3) - u.falling * u.falling * 9 : u.gh * S3); };
     g.draw = () => drawLabels(g);
     return g;
   },
@@ -2659,7 +2896,7 @@ function buildBoardWorld() {
     m.position.copy(bw(e.x, e.y, 0.15)); e.mesh = m;
   });
   for (const p of G.players) {
-    p.toy = makeToy(p.char); p.toy.root.scale.setScalar(0.85); sc.add(p.toy.root);
+    p.toy = makeToy(p.char, SEATS[p.seat].look); p.toy.root.scale.setScalar(0.85); sc.add(p.toy.root);
     mk(new THREE.CylinderGeometry(0.5, 0.5, 0.04, 32), mat(COLORS[p.seat], { r: 0.4, op: 0.9 }), 0, 0.03, 0, p.toy.root, false);
     p.crewToys = [];
     const s = spacePos(p); p.toy.root.position.copy(bw(s.x, s.y, 0.34)); p.toy.yaw = 0;
@@ -2712,6 +2949,7 @@ function boardTick(dt) {
     p.cheerT = Math.max(0, (p.cheerT || 0) - dt);
     setMood(t, p === G.winner || p.wantExit || p.cheerT > 0 ? 'big' : 'happy');
     toyTick(t, dt, { moving, speed: 1, face: moving ? t.yaw : 0, cheer: p.wantExit || p === G.winner || p.cheerT > 0 });
+    if (p === G.winner) danceTick(t, DANCE[p.char]);
     // crew trails behind
     while (p.crewToys.length < p.crew.length) { const c = makeToy(p.crew[p.crewToys.length]); c.root.scale.setScalar(0.5); c.root.position.copy(t.root.position); BW.world.scene.add(c.root); p.crewToys.push(c); }
     p.crewToys.forEach((c, i) => {
@@ -2813,7 +3051,7 @@ function drawHUD() {
     const x = 8 + i * 318, y = 6, w = 308, h = 88, cur = G.current === p.seat;
     panel(x, y, w, h, cur ? '#fff8ea' : '#efe2c8', cur ? pcol(p) : INK, 12, cur ? 6 : 3);
     ctx.fillStyle = pcol(p); rr(x + 6, y + 6, 66, h - 12, 9); ctx.fill();
-    drawPortrait(p.char, x + 39, y + 46, 84);
+    drawPortrait(p.char, x + 39, y + 46, 84, SEATS[p.seat].look);
     if (p === l) crownIcon(x + 39, y + 10, 0.9);
     txt(pname(p), x + 82, y + 18, 17, INK, 'left');
     txt(SEATS[p.seat].cpu ? 'CPU' : 'P' + (p.seat + 1), x + w - 10, y + 18, 13, COLD[p.seat], 'right');
@@ -2895,7 +3133,7 @@ function getStage() {
     w.peds.forEach(p => p.visible = false);
     let pi = 0;
     for (const s of w.want) {
-      let t = w.toys[s.id]; if (!t) { t = makeToy(s.id); w.scene.add(t.root); w.toys[s.id] = t; t.yaw = 0; }
+      const key = s.id + JSON.stringify(s.look || {}); let t = w.toys[key]; if (!t) { t = makeToy(s.id, s.look); w.scene.add(t.root); w.toys[key] = t; t.yaw = 0; }
       t.root.visible = true;
       const h = s.ped || 0;
       const pos = s.p ? s.p : worldAt(s.sx, s.sy, h, w.camera);
@@ -2906,6 +3144,7 @@ function getStage() {
       }
       setMood(t, s.mood || 'happy');
       toyTick(t, dt, { moving: !!s.walk, speed: 0.8, face: s.yaw != null ? s.yaw : Math.sin(T * 0.7 + t.seed) * 0.35, cheer: s.cheer, flail: s.flail });
+      if (s.dance) danceTick(t, DANCE[s.id]);
     }
     w.rays.rotation.z += dt * 0.15;
   };
@@ -2932,7 +3171,7 @@ function runMinigame(id, seats, label) {
       update(dt) {
         t += dt;
         for (const s of seats) if (!SEATS[s].cpu && sin(s).ap && t > 0.4) { if (!ready[s]) sfx('ok'); ready[s] = true; }
-        useStage(order.map((s, i) => ({ id: SEATS[s].char, sx: slotX(i), sy: 630, scale: 0.78, cheer: ready[s], mood: ready[s] ? 'big' : 'happy', yaw: 0 })), { bg: '#2c1a0d' });
+        useStage(order.map((s, i) => ({ id: SEATS[s].char, look: SEATS[s].look, sx: slotX(i), sy: 630, scale: 0.78, cheer: ready[s], mood: ready[s] ? 'big' : 'happy', yaw: 0 })), { bg: '#2c1a0d' });
         if (seats.every(s => ready[s]) && t > (TEST ? 0.1 : 1.2)) start();
       },
       draw() {
@@ -2992,7 +3231,7 @@ function showResults(name, rows, tax) {
       update(dt) {
         t += dt;
         const cam = getStage().camera;
-        useStage(rows.map((r, i) => ({ id: r.p.char, p: worldAt(250, 215 + i * 122, 0, cam), scale: 0.95, cheer: r.place === 0, mood: r.place === 0 ? 'big' : r.place === rows.length - 1 ? 'sad' : 'happy', yaw: 0.3 })), { bg: '#2c1a0d' });
+        useStage(rows.map((r, i) => ({ id: r.p.char, look: SEATS[r.p.seat].look, dance: r.place === 0, p: worldAt(250, 215 + i * 122, 0, cam), scale: 0.95, cheer: r.place === 0, mood: r.place === 0 ? 'big' : r.place === rows.length - 1 ? 'sad' : 'happy', yaw: 0.3 })), { bg: '#2c1a0d' });
         if ((t > 1 && anyHumanPressed('ap')) || t > (TEST ? 0.3 : 6)) { scene = back; setWorld(backWorld); res(); }
       },
       draw() {
@@ -3022,8 +3261,8 @@ function winnerScreen(p) {
       update(dt) {
         t += dt;
         const cam = getStage().camera;
-        const want = [{ id: p.char, p: new THREE.Vector3(0, Math.abs(Math.sin(T * 3)) * 0.4, 0.5), scale: 2.1, cheer: true, mood: 'big', yaw: Math.sin(T) * 0.4 }];
-        standings.slice(1).forEach((q, i) => want.push({ id: q.char, p: worldAt(220 + (i + 1) * 280 - 60, 690, 0, cam), scale: 0.75, mood: 'sad', yaw: 0 }));
+        const want = [{ id: p.char, look: SEATS[p.seat].look, dance: true, p: new THREE.Vector3(0, 0, 0.5), scale: 2.1, cheer: true, mood: 'big', yaw: Math.sin(T) * 0.4 }];
+        standings.slice(1).forEach((q, i) => want.push({ id: q.char, look: SEATS[q.seat].look, p: worldAt(220 + (i + 1) * 280 - 60, 690, 0, cam), scale: 0.75, mood: 'sad', yaw: 0 }));
         useStage(want, { rays: true, bg: '#f2b05e' });
         if (t > 2 && (anyHumanPressed('ap') || anyHumanPressed('sp'))) res();
         if (TEST && t > 0.5) { window.__done = { winner: p.char, escaped: !G.finalPick, round: G.round, fans: G.players.map(q => q.fans) }; res(); }
@@ -3072,7 +3311,7 @@ function titleScreen() {
 }
 function joinScreen() {
   return new Promise(res => {
-    const slots = [0, 1, 2, 3].map(() => ({ dev: null, char: 0, ready: false }));
+    const slots = [0, 1, 2, 3].map(() => ({ dev: null, char: 0, ready: false, hat: 0, tint: 0 }));
     let turnsI = 1, t = 0;
     const takenBy = (ci, except) => slots.some(s => s !== except && s.dev && s.ready && s.char === ci);
     const sx = i => W / 2 + (i - 1.5) * 300;
@@ -3088,6 +3327,8 @@ function joinScreen() {
           if (!slot.ready) {
             const step = k => { do { slot.char = (slot.char + k + CAST.length) % CAST.length; } while (takenBy(slot.char, slot)); sfx('sel'); };
             if (i.l) step(-1); if (i.r) step(1);
+            if (i.u) { slot.hat = (slot.hat + HATS.length - 1) % HATS.length; sfx('sel'); } if (i.dn) { slot.hat = (slot.hat + 1) % HATS.length; sfx('sel'); }
+            if (i.yp || i.xp) { slot.tint = (slot.tint + 1) % TINTS.length; sfx('sel'); }
             if (i.ap && !takenBy(slot.char, slot)) { slot.ready = true; sfx('ok'); }
             if (i.bp) { slot.dev = null; sfx('no'); }
           } else {
@@ -3098,17 +3339,18 @@ function joinScreen() {
             if (i.sp && joined.every(s => s.ready)) finish();
           }
         }
-        useStage(slots.filter(s => s.dev).map(s => { const i = slots.indexOf(s); return { id: CAST[s.char].id, sx: sx(i), sy: 470, scale: 1.45, cheer: s.ready, mood: s.ready ? 'big' : 'happy', yaw: s.ready ? 0 : T * 1.2 }; }));
+        useStage(slots.filter(s => s.dev).map(s => { const i = slots.indexOf(s); return { id: CAST[s.char].id, look: { hat: HATS[s.hat], tint: s.tint }, dance: s.ready, sx: sx(i), sy: 470, scale: 1.45, cheer: s.ready, mood: s.ready ? 'big' : 'happy', yaw: s.ready ? 0 : T * 1.2 }; }));
       },
       draw() {
         txt('Who is playing?', W / 2, 70, 52, '#fff4e0', 'center', 8);
-        txt('Press A to join. Left / Right to pick, A to lock in. Empty seats become CPU players.', W / 2, 122, 20, '#fff4e0', 'center', 4);
+        txt('A to join. Left/Right: character, Up/Down: hat, Y: colour, A: lock in. Empty seats become CPU players.', W / 2, 122, 19, '#fff4e0', 'center', 4);
         slots.forEach((s, i) => {
           const x = sx(i), y = 380;
           glass(x - 135, y - 220, 270, 400, COLORS[i], s.dev ? 6 : 3);
           txt('P' + (i + 1), x, y - 192, 28, COLORS[i], 'center', 5);
           if (!s.dev) { txt('press A', x, y - 20, 26, '#fff', 'center', 5); txt('to join', x, y + 12, 18, '#fff', 'center', 4); txt('(CPU if empty)', x, y + 40, 16, '#e9dcc2', 'center', 4); return; }
           txt(CAST[s.char].name, x, y + 120, 24, '#fff', 'center', 5);
+          if (!s.ready) { txt(`▲▼ ${HATNAME[HATS[s.hat]]}`, x, y + 60, 15, '#ffe680', 'center', 4); txt(`Y/X colour: ${TINTNAME[s.tint]}`, x, y + 84, 15, '#ffe680', 'center', 4); }
           if (!s.ready) { txt('<', x - 112, y - 20, 44, '#fff', 'center', 6); txt('>', x + 112, y - 20, 44, '#fff', 'center', 6); txt('A to lock in', x, y + 150, 16, '#e9dcc2', 'center', 4); }
           else txt('READY!', x, y + 150, 24, '#7dff8a', 'center', 5);
           txt(DEVNAME[s.dev], x, y + 172, 13, '#e9dcc2', 'center', 3);
@@ -3123,7 +3365,7 @@ function joinScreen() {
       sfx('ok');
       const used = slots.filter(s => s.dev).map(s => s.char);
       const free = shuffle(CAST.map((c, i) => i).filter(i => !used.includes(i)));
-      SEATS = slots.map(s => s.dev ? { dev: s.dev, cpu: false, char: CAST[s.char].id } : { dev: null, cpu: true, char: CAST[free.shift()].id });
+      SEATS = slots.map(s => s.dev ? { dev: s.dev, cpu: false, char: CAST[s.char].id, look: { hat: HATS[s.hat], tint: s.tint } } : { dev: null, cpu: true, char: CAST[free.shift()].id, look: randomLook() });
       res(TURN_CHOICES[turnsI]);
     }
   });
@@ -3134,19 +3376,19 @@ async function main() {
   const practice = Q.get('mini');           // ?mini=fidget | vacuum | soap | dodge : play one minigame on repeat
   if (practice && MINIS[practice]) {
     const ids = shuffle(CAST.map(c => c.id));
-    SEATS = [0, 1, 2, 3].map(i => ({ dev: TEST ? null : ['kb1', 'pad0', 'pad1', 'pad2'][i], cpu: TEST || i > 0, char: ids[i] }));
+    SEATS = [0, 1, 2, 3].map(i => ({ dev: TEST ? null : ['kb1', 'pad0', 'pad1', 'pad2'][i], cpu: TEST || i > 0, char: ids[i], look: randomLook() }));
     scene = { draw() { } };
     while (true) await runMinigame(practice, [0, 1, 2, 3], 'Practice');
   }
   if (Q.has('toys')) {                      // ?toys : the whole cast on the stage, for checking the models
-    scene = { update() { useStage(CAST.map((c, i) => ({ id: c.id, sx: 140 + (i % 6) * 200, sy: i < 6 ? 380 : 660, scale: 1.1, yaw: Q.has('spin') ? T : 0, mood: ['happy', 'big', 'shock', 'sad'][i % 4] }))); }, draw() { CAST.forEach((c, i) => txt(c.name, 140 + (i % 6) * 200, i < 6 ? 400 : 690, 16, '#fff', 'center', 4)); } };
+    scene = { update() { useStage(CAST.map((c, i) => ({ id: c.id, look: Q.has('looks') ? { hat: HATS[1 + i % 8], tint: i % TINTS.length } : null, dance: Q.has('dance'), sx: 140 + (i % 6) * 200, sy: i < 6 ? 380 : 660, scale: 1.1, yaw: Q.has('spin') ? T : 0, mood: ['happy', 'big', 'shock', 'sad'][i % 4] }))); }, draw() { CAST.forEach((c, i) => txt(c.name, 140 + (i % 6) * 200, i < 6 ? 400 : 690, 16, '#fff', 'center', 4)); } };
     return;
   }
   while (true) {
     let turns;
     if (TEST) {
       const ids = shuffle(CAST.map(c => c.id));
-      SEATS = [0, 1, 2, 3].map(i => ({ dev: null, cpu: true, char: ids[i] }));
+      SEATS = [0, 1, 2, 3].map(i => ({ dev: null, cpu: true, char: ids[i], look: randomLook() }));
       turns = +(Q.get('turns') || 10);
     } else {
       await titleScreen();

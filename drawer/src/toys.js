@@ -192,7 +192,7 @@ const BUILD = {
 };
 
 // ---- making a toy ----
-function makeToy(id) {
+function makeToy(id, look) {
   const root = new THREE.Group(), wob = new THREE.Group(), body = new THREE.Group();
   root.add(wob); wob.add(body);
   const t = { id, root, wob, body, limbs: [], eyes: [], mouths: {}, mood: 'happy',
@@ -201,6 +201,7 @@ function makeToy(id) {
   t.limbCol = LIMBCOL[id];
   BUILD[id](t);
   root.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  if (look) applyLook(t, look);
   for (let i = 0; i < 40; i++) toyTick(t, 1 / 60, {});
   return t;
 }
@@ -314,22 +315,74 @@ function toyTick(t, dt, s = {}) {
   }
 }
 
+// ---- looks: colour variants, hats, victory dances ----
+const TINTS = [null, '#3fb3a6', '#ff7fae', '#9b7bff', '#f2c230', '#5fa8ff', '#6fd157'];
+const TINTNAME = ['Classic', 'Teal', 'Pink', 'Purple', 'Gold', 'Blue', 'Lime'];
+const MAINCOL = { battery: '1c1c22', charger: 'f4f3ee', remote: '353a44', earbud: 'fbfbf9', doodle: '2a55d0', crayon: 'f07a20', receipt: 'f4efe0', bug: '3aa64a', moth: 'c3bccf', seed: 'b07a42', coin: 'd98c43', clip: 'd3dae2' };
+const HATS = ['none', 'party', 'bow', 'crown', 'chef', 'tophat', 'beanie', 'flower', 'cap'];
+const HATNAME = { none: 'No hat', party: 'Party hat', bow: 'Bow', crown: 'Crown', chef: 'Chef hat', tophat: 'Top hat', beanie: 'Beanie', flower: 'Flower', cap: 'Cap' };
+const HEADTOP = { battery: 1.29, charger: 1.1, remote: 1.4, earbud: 1.38, doodle: 1.55, crayon: 1.34, receipt: 1.44, bug: 1.14, moth: 1.25, seed: 1.22, coin: 1.33, clip: 1.42 };
+const DANCE = { battery: 'hop', charger: 'wiggle', remote: 'spin', earbud: 'flip', doodle: 'twirl', crayon: 'hop', receipt: 'wiggle', bug: 'spin', moth: 'twirl', seed: 'flip', coin: 'spin', clip: 'wiggle' };
+function randomLook() { return { hat: Math.random() < 0.5 ? 'none' : pick(HATS.slice(1)), tint: Math.random() < 0.6 ? 0 : randi(1, TINTS.length - 1) }; }
+function applyLook(t, look) {
+  const tint = TINTS[look.tint || 0];
+  if (tint) {
+    const main = MAINCOL[t.id], limb = (LIMBCOL[t.id] || '').replace('#', '').toLowerCase();
+    const dark = new THREE.Color(tint).multiplyScalar(0.55);
+    t.root.traverse(o => {
+      if (!o.isMesh) return;
+      const mc = new THREE.Color('#' + main), lc = limb ? new THREE.Color('#' + limb) : null;
+      const near = (a, b) => b && Math.abs(a.r - b.r) + Math.abs(a.g - b.g) + Math.abs(a.b - b.b) < 0.02;
+      const swap = m => { if (!m.color) return m; if (near(m.color, mc)) { m = m.clone(); m.color.set(tint); } else if (near(m.color, lc)) { m = m.clone(); m.color.copy(dark); } return m; };
+      o.material = Array.isArray(o.material) ? o.material.map(swap) : swap(o.material);
+    });
+  }
+  if (look.hat && look.hat !== 'none') { const h = makeHat(look.hat); h.position.y = HEADTOP[t.id] || 1.3; if (t.id === 'seed') h.position.z = 0.12; t.body.add(h); h.traverse(o => { if (o.isMesh) o.castShadow = true; }); }
+}
+function makeHat(kind) {
+  const g = new THREE.Group();
+  if (kind === 'party') { const c = mk(new THREE.ConeGeometry(0.2, 0.46, 24), mat('#ff5d8f', { r: 0.4, cc: 0.8 }), 0, 0.23, 0, g); for (let k = 0; k < 3; k++) mk(new THREE.TorusGeometry(0.2 - k * 0.06 - 0.03, 0.02, 6, 20), mat('#ffd23f'), 0, 0.06 + k * 0.13, 0, g).rotation.x = Math.PI / 2; mk(GEO.sphere, mat('#5fd3e0', { sheen: 1 }), 0, 0.48, 0, g).scale.setScalar(0.07); g.rotation.z = 0.15; }
+  if (kind === 'bow') { for (const sx of [-1, 1]) { const l = mk(GEO.sphere, mat('#e8473f', { r: 0.3, cc: 0.8 }), sx * 0.13, 0.02, 0, g); l.scale.set(0.13, 0.09, 0.06); l.rotation.z = sx * 0.4; } mk(GEO.sphere, mat('#b8302a'), 0, 0.02, 0, g).scale.setScalar(0.05); g.position.x = 0.12; g.rotation.z = -0.3; }
+  if (kind === 'crown') { mk(new THREE.CylinderGeometry(0.2, 0.18, 0.14, 24, 1, true), mat('#f2c230', { m: 0.9, r: 0.25, double: true }), 0, 0.07, 0, g); for (let k = 0; k < 5; k++) { const a = k / 5 * Math.PI * 2; mk(new THREE.ConeGeometry(0.045, 0.12, 8), mat('#f2c230', { m: 0.9, r: 0.25 }), Math.cos(a) * 0.19, 0.19, Math.sin(a) * 0.19, g); mk(GEO.sphere, mat(['#e8473f', '#3d7be0', '#3fb35a', '#e8473f', '#3d7be0'][k], { cc: 1 }), Math.cos(a) * 0.2, 0.07, Math.sin(a) * 0.2, g).scale.setScalar(0.025); } }
+  if (kind === 'chef') { mk(new THREE.CylinderGeometry(0.17, 0.18, 0.22, 24), mat('#fbfbf6', { r: 0.7 }), 0, 0.11, 0, g); mk(GEO.sphere, mat('#fbfbf6', { r: 0.8, sheen: 0.6 }), 0, 0.3, 0, g).scale.set(0.24, 0.16, 0.24); }
+  if (kind === 'tophat') { mk(new THREE.CylinderGeometry(0.28, 0.28, 0.025, 28), mat('#1c1c22', { cc: 0.6 }), 0, 0.01, 0, g); mk(new THREE.CylinderGeometry(0.17, 0.17, 0.36, 24), mat('#1c1c22', { cc: 0.6 }), 0, 0.19, 0, g); mk(new THREE.CylinderGeometry(0.175, 0.175, 0.06, 24), mat('#e8473f'), 0, 0.06, 0, g); g.rotation.z = -0.12; }
+  if (kind === 'beanie') { const b = mk(GEO.sphere, mat('#3d7be0', { r: 0.9, sheen: 1 }), 0, 0, 0, g); b.scale.set(0.27, 0.2, 0.27); mk(new THREE.TorusGeometry(0.25, 0.05, 8, 24), mat('#f4f1e8', { r: 0.9, sheen: 1 }), 0, 0.01, 0, g).rotation.x = Math.PI / 2; mk(GEO.sphere, mat('#f4f1e8', { r: 0.9, sheen: 1 }), 0, 0.22, 0, g).scale.setScalar(0.08); }
+  if (kind === 'flower') { mk(GEO.sphere, mat('#ffd23f', { cc: 1 }), 0, 0.05, 0, g).scale.setScalar(0.06); for (let k = 0; k < 5; k++) { const a = k / 5 * Math.PI * 2, pt = mk(GEO.sphere, mat('#ff8fb3', { r: 0.4 }), Math.cos(a) * 0.09, 0.05, Math.sin(a) * 0.09, g); pt.scale.set(0.07, 0.03, 0.07); } g.position.x = 0.15; g.rotation.z = -0.4; }
+  if (kind === 'cap') { const c = mk(GEO.sphere, mat('#e8473f', { r: 0.5, cc: 0.4 }), 0, 0, 0, g); c.scale.set(0.24, 0.17, 0.24); mk(roundedBox(0.3, 0.03, 0.22, 0.01), mat('#e8473f', { r: 0.5 }), 0, 0.0, 0.25, g); }
+  return g;
+}
+// a little celebration; call after toyTick
+function danceTick(t, style) {
+  const ph = T * 4 + t.seed;
+  t.setDance = true;
+  if (style === 'spin') t.root.rotation.y += (T * 9) % (Math.PI * 2);
+  if (style === 'hop') { t.root.position.y += Math.abs(Math.sin(ph * 1.6)) * 0.5; }
+  if (style === 'wiggle') { t.wob.rotation.z = Math.sin(ph * 3) * 0.35; t.root.position.y += Math.abs(Math.sin(ph * 3)) * 0.1; }
+  if (style === 'flip') { const k = (ph * 0.5) % 2; if (k < 1) { t.root.position.y += Math.sin(k * Math.PI) * 0.9; t.wob.rotation.x = k * Math.PI * 2; } }
+  if (style === 'twirl') { t.root.rotation.y += (T * 6) % (Math.PI * 2); t.root.position.y += Math.abs(Math.sin(ph * 2)) * 0.3; }
+}
+
 // ---- portraits for the flat HUD: each toy rendered once to a small picture ----
 const PORTRAIT = {};
-function makePortraits() {
-  const pr = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
-  pr.setSize(160, 160); pr.toneMapping = THREE.ACESFilmicToneMapping; pr.toneMappingExposure = 0.95;
-  const sc = new THREE.Scene(); sc.environment = getEnv();
-  sc.add(new THREE.HemisphereLight('#fff1d8', '#6b4426', 0.9));
-  const sun = new THREE.DirectionalLight('#fff0d6', 2.0); sun.position.set(2, 4, 5); sc.add(sun);
-  const cam = new THREE.PerspectiveCamera(30, 1, 0.1, 50); cam.position.set(0, 1.0, 3.9); cam.lookAt(0, 0.78, 0);
-  for (const c of CAST) {
-    const t = makeToy(c.id); t.yaw = -0.35; sc.add(t.root);
-    for (let i = 0; i < 30; i++) toyTick(t, 1 / 60, {});
-    pr.render(sc, cam);
-    const cv2 = document.createElement('canvas'); cv2.width = cv2.height = 160; cv2.getContext('2d').drawImage(pr.domElement, 0, 0);
-    PORTRAIT[c.id] = cv2; sc.remove(t.root);
+let PR = null;
+function portraitFor(id, look) {
+  const key = id + '|' + (look ? (look.hat || 'none') + '|' + (look.tint || 0) : 'none|0');
+  if (PORTRAIT[key]) return PORTRAIT[key];
+  if (!PR) {
+    const pr = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+    pr.setSize(160, 160); pr.toneMapping = THREE.ACESFilmicToneMapping; pr.toneMappingExposure = 0.95;
+    const sc = new THREE.Scene(); sc.environment = getEnv();
+    sc.add(new THREE.HemisphereLight('#fff1d8', '#6b4426', 0.9));
+    const sun = new THREE.DirectionalLight('#fff0d6', 2.0); sun.position.set(2, 4, 5); sc.add(sun);
+    const cam = new THREE.PerspectiveCamera(32, 1, 0.1, 50); cam.position.set(0, 1.05, 4.2); cam.lookAt(0, 0.82, 0);
+    PR = { pr, sc, cam };
   }
-  pr.dispose();
+  const t = makeToy(id, look); t.yaw = -0.35; PR.sc.add(t.root);
+  for (let i = 0; i < 30; i++) toyTick(t, 1 / 60, {});
+  PR.pr.render(PR.sc, PR.cam);
+  const cv2 = document.createElement('canvas'); cv2.width = cv2.height = 160; cv2.getContext('2d').drawImage(PR.pr.domElement, 0, 0);
+  PR.sc.remove(t.root);
+  return (PORTRAIT[key] = cv2);
 }
-function drawPortrait(id, x, y, size) { const p = PORTRAIT[id]; if (p) ctx.drawImage(p, x - size / 2, y - size / 2, size, size); }
+function makePortraits() { for (const c of CAST) portraitFor(c.id); }
+function drawPortrait(id, x, y, size, look) { const p = portraitFor(id, look); if (p) ctx.drawImage(p, x - size / 2, y - size / 2, size, size); }

@@ -194,3 +194,18 @@ Will asked for more fight minigames like Party Animals' and picked three. On "ad
 - **Drawer Brawl:** a free-for-all in an open drawer; you get knocked out by being tossed out of the open front. Weapons lie around, and you pick one up by walking over it: a pen (more reach, dizzies faster), a ruler (wide swing) and a big eraser (huge knockback, 4 uses). Each breaks after its uses run out, and new ones spawn. With CPUs a round runs 5 to 21 seconds (about 14).
 - **King of the Mug:** a mug sits in the middle of a saucer floating in coffee. Stand on top of it alone to score (a crown appears) and pick up points every second. Falling into the coffee costs a point, and you climb back out 1.6 seconds later. 40 seconds; most points wins.
 - **Tape Roll Joust:** everyone rides a rolling tape roll on a round table, steering with momentum and boosting with A. In a crash the harder hitter stays on and the other is knocked off and out. Gentle bumps just bounce. With CPUs a round runs 7 to 23 seconds.
+
+## v0.9: fight moves, two more brawlers, hats and colours (Nov 29)
+
+Will's picks: more brawlers, better fight feel, characters. Moves: headbutt/dropkick, jump, climb back up. CPUs: easy. There are now 13 minigames.
+
+- **New fight controls** (every brawl game): **A jump, X punch, B grab and throw, Y dash.** Keyboard P1: Space jump, E/R punch, G/Q grab, F/Left Shift dash. Keyboard P2: . jump, ' or L punch, , or / grab, ; or K dash. Dodgeball, Slingshot and Joust keep their own buttons.
+- **Jump:** about one shelf high, with some air control. **Dropkick:** punch while in the air. You fly forward; whoever you hit is launched, stunned and knocked down ("KAPOW!"), but you land flat on your back.
+- **Climb back up** (Soap, Stapler, Glue, Brawl, Avalanche, Fan, Shelf): go over an edge and you grab it and hang on, with a climb bar. Mash any button to pull yourself back up (6 presses in 1.7 seconds). A punch or dropkick knocks a hanging player off ("BYE!"). You can't catch the edge if you were thrown, are stunned, or just climbed up.
+- **Fight feel:** a punch sound, POW / BAM / BOP / WHAM pops, a tiny freeze on each hit, slow motion on dizzy and dropkicks, DIZZY! pops.
+- **Easy CPUs:** they think less often, and dash, grab and punch less.
+- **Desk Fan Gale:** a desk fan sweeps across a desk and blows players toward the edge, with a GUST every few seconds; wind streaks show where it's blowing. CPUs throw people downwind. With CPUs a round runs 10 to 43 seconds.
+- **Shelf Climb:** three shelves step up toward the back (books on top). Jump to climb up, walk off to drop down, and if you fall to the floor you're out. With CPUs a round runs 13 to 50 seconds.
+- **Hats and colours:** on the join screen, Up/Down picks a hat (party hat, bow, crown, chef hat, top hat, beanie, flower, cap) and Y or X picks a colour (Classic, Teal, Pink, Purple, Gold, Blue, Lime). CPUs get random looks. Looks show everywhere: the board, minigames, the score bar portraits and the menus.
+- **Victory dances:** each toy has its own (hop, wiggle, spin, flip, twirl). It plays on the winner screen, after minigames for the winners, on the results screen and on the join screen once you lock in.
+- Practice links: `?mini=fan`, `?mini=shelf`. `?toys&looks` shows hats and colours, and `?toys&dance` shows the dances.

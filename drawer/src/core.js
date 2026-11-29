@@ -26,13 +26,13 @@ addEventListener('keyup', e => { KB[e.code] = false; });
 addEventListener('blur', () => { for (const k in KB) KB[k] = false; });
 const DEVICES = ['pad0', 'pad1', 'pad2', 'pad3', 'kb1', 'kb2'];
 const DEVNAME = { pad0: 'Controller 1', pad1: 'Controller 2', pad2: 'Controller 3', pad3: 'Controller 4', kb1: 'Keyboard (WASD)', kb2: 'Keyboard (arrows)' };
-function blankIn() { return { x: 0, y: 0, a: false, b: false, xb: false, start: false, ap: false, bp: false, xp: false, sp: false, l: false, r: false, u: false, dn: false, conn: false, _rep: 0, _dir: '' }; }
+function blankIn() { return { x: 0, y: 0, a: false, b: false, xb: false, yb: false, start: false, ap: false, bp: false, xp: false, yp: false, sp: false, l: false, r: false, u: false, dn: false, conn: false, _rep: 0, _dir: '' }; }
 const IN = {}; for (const d of DEVICES) IN[d] = blankIn();
 const NOIN = blankIn();
 function k(c) { return !!(KB[c] || KBTAP.has(c)); }
 function rawDev(d) {
-  if (d === 'kb1') return { conn: true, x: (k('KeyD') ? 1 : 0) - (k('KeyA') ? 1 : 0), y: (k('KeyS') ? 1 : 0) - (k('KeyW') ? 1 : 0), a: k('Space') || k('KeyF'), b: k('KeyG') || k('KeyQ'), xb: k('KeyE') || k('KeyR'), start: k('Enter') };
-  if (d === 'kb2') return { conn: true, x: (k('ArrowRight') ? 1 : 0) - (k('ArrowLeft') ? 1 : 0), y: (k('ArrowDown') ? 1 : 0) - (k('ArrowUp') ? 1 : 0), a: k('Period') || k('Numpad0') || k('ShiftRight'), b: k('Comma') || k('Slash'), xb: k('Quote') || k('KeyL'), start: k('Backspace') };
+  if (d === 'kb1') return { conn: true, x: (k('KeyD') ? 1 : 0) - (k('KeyA') ? 1 : 0), y: (k('KeyS') ? 1 : 0) - (k('KeyW') ? 1 : 0), a: k('Space'), b: k('KeyG') || k('KeyQ'), xb: k('KeyE') || k('KeyR'), yb: k('KeyF') || k('ShiftLeft'), start: k('Enter') };
+  if (d === 'kb2') return { conn: true, x: (k('ArrowRight') ? 1 : 0) - (k('ArrowLeft') ? 1 : 0), y: (k('ArrowDown') ? 1 : 0) - (k('ArrowUp') ? 1 : 0), a: k('Period') || k('Numpad0') || k('ShiftRight'), b: k('Comma') || k('Slash'), xb: k('Quote') || k('KeyL'), yb: k('Semicolon') || k('KeyK'), start: k('Backspace') };
   const pads = window.__pads || (navigator.getGamepads ? navigator.getGamepads() : []);
   const p = pads && pads[+d.slice(3)];
   if (!p || !p.connected) return { conn: false, x: 0, y: 0, a: false, b: false, start: false };
@@ -40,13 +40,13 @@ function rawDev(d) {
   let x = p.axes[0] || 0, y = p.axes[1] || 0;
   if (Math.hypot(x, y) < 0.28) { x = 0; y = 0; }
   if (bt(14)) x = -1; if (bt(15)) x = 1; if (bt(12)) y = -1; if (bt(13)) y = 1;
-  return { conn: true, x, y, a: bt(0), b: bt(1), xb: bt(2), start: bt(9) || bt(8) };
+  return { conn: true, x, y, a: bt(0), b: bt(1), xb: bt(2), yb: bt(3), start: bt(9) || bt(8) };
 }
 function pollInput(dt) {
   for (const d of DEVICES) {
     const r = rawDev(d), s = IN[d];
-    s.ap = r.a && !s.a; s.bp = r.b && !s.b; s.xp = r.xb && !s.xb; s.sp = r.start && !s.start;
-    s.a = r.a; s.b = r.b; s.xb = r.xb; s.start = r.start; s.x = r.x; s.y = r.y; s.conn = r.conn;
+    s.ap = r.a && !s.a; s.bp = r.b && !s.b; s.xp = r.xb && !s.xb; s.yp = r.yb && !s.yb; s.sp = r.start && !s.start;
+    s.a = r.a; s.b = r.b; s.xb = r.xb; s.yb = r.yb; s.start = r.start; s.x = r.x; s.y = r.y; s.conn = r.conn;
     const ax = Math.abs(r.x), ay = Math.abs(r.y);
     const dir = ax > 0.5 && ax >= ay ? (r.x > 0 ? 'r' : 'l') : ay > 0.5 ? (r.y > 0 ? 'dn' : 'u') : '';
     s.l = s.r = s.u = s.dn = false;

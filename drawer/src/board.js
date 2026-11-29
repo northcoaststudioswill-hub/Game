@@ -558,7 +558,7 @@ function buildBoardWorld() {
     m.position.copy(bw(e.x, e.y, 0.15)); e.mesh = m;
   });
   for (const p of G.players) {
-    p.toy = makeToy(p.char); p.toy.root.scale.setScalar(0.85); sc.add(p.toy.root);
+    p.toy = makeToy(p.char, SEATS[p.seat].look); p.toy.root.scale.setScalar(0.85); sc.add(p.toy.root);
     mk(new THREE.CylinderGeometry(0.5, 0.5, 0.04, 32), mat(COLORS[p.seat], { r: 0.4, op: 0.9 }), 0, 0.03, 0, p.toy.root, false);
     p.crewToys = [];
     const s = spacePos(p); p.toy.root.position.copy(bw(s.x, s.y, 0.34)); p.toy.yaw = 0;
@@ -611,6 +611,7 @@ function boardTick(dt) {
     p.cheerT = Math.max(0, (p.cheerT || 0) - dt);
     setMood(t, p === G.winner || p.wantExit || p.cheerT > 0 ? 'big' : 'happy');
     toyTick(t, dt, { moving, speed: 1, face: moving ? t.yaw : 0, cheer: p.wantExit || p === G.winner || p.cheerT > 0 });
+    if (p === G.winner) danceTick(t, DANCE[p.char]);
     // crew trails behind
     while (p.crewToys.length < p.crew.length) { const c = makeToy(p.crew[p.crewToys.length]); c.root.scale.setScalar(0.5); c.root.position.copy(t.root.position); BW.world.scene.add(c.root); p.crewToys.push(c); }
     p.crewToys.forEach((c, i) => {
@@ -712,7 +713,7 @@ function drawHUD() {
     const x = 8 + i * 318, y = 6, w = 308, h = 88, cur = G.current === p.seat;
     panel(x, y, w, h, cur ? '#fff8ea' : '#efe2c8', cur ? pcol(p) : INK, 12, cur ? 6 : 3);
     ctx.fillStyle = pcol(p); rr(x + 6, y + 6, 66, h - 12, 9); ctx.fill();
-    drawPortrait(p.char, x + 39, y + 46, 84);
+    drawPortrait(p.char, x + 39, y + 46, 84, SEATS[p.seat].look);
     if (p === l) crownIcon(x + 39, y + 10, 0.9);
     txt(pname(p), x + 82, y + 18, 17, INK, 'left');
     txt(SEATS[p.seat].cpu ? 'CPU' : 'P' + (p.seat + 1), x + w - 10, y + 18, 13, COLD[p.seat], 'right');

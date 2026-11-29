@@ -93,5 +93,7 @@ Object.assign(SFX, {
   win: () => { const t = AC.currentTime; [72, 76, 79, 84, 79, 84].forEach((m, i) => { INST.box(mtof(m), t + i * 0.13, 0.18, null, 0.8); if (i % 2 === 0) INST.bass(mtof(m - 24), t + i * 0.13, 0.2); }); INST.kick(t + 0.65, 0.4); },
   suck: () => INST.swoosh(AC.currentTime, 0.12, 0.6, 3000, 300),
   whoosh: () => INST.swoosh(AC.currentTime, 0.14, 0.32),
+  punch: () => { const t = AC.currentTime; INST.kick(t, 0.55); INST.shake(t, 0.22, null, 0.07, 1400); INST.wood(t, 0.06, null, 420); },
+  kick: () => { const t = AC.currentTime; INST.kick(t, 0.7); INST.kick(t + 0.05, 0.4); INST.shake(t, 0.3, null, 0.12, 900); },
   thud: () => { const t = AC.currentTime; INST.kick(t, 0.5); INST.wood(t, 0.08, null, 300); },
 });

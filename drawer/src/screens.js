@@ -15,7 +15,7 @@ function getStage() {
     w.peds.forEach(p => p.visible = false);
     let pi = 0;
     for (const s of w.want) {
-      let t = w.toys[s.id]; if (!t) { t = makeToy(s.id); w.scene.add(t.root); w.toys[s.id] = t; t.yaw = 0; }
+      const key = s.id + JSON.stringify(s.look || {}); let t = w.toys[key]; if (!t) { t = makeToy(s.id, s.look); w.scene.add(t.root); w.toys[key] = t; t.yaw = 0; }
       t.root.visible = true;
       const h = s.ped || 0;
       const pos = s.p ? s.p : worldAt(s.sx, s.sy, h, w.camera);
@@ -26,6 +26,7 @@ function getStage() {
       }
       setMood(t, s.mood || 'happy');
       toyTick(t, dt, { moving: !!s.walk, speed: 0.8, face: s.yaw != null ? s.yaw : Math.sin(T * 0.7 + t.seed) * 0.35, cheer: s.cheer, flail: s.flail });
+      if (s.dance) danceTick(t, DANCE[s.id]);
     }
     w.rays.rotation.z += dt * 0.15;
   };
@@ -52,7 +53,7 @@ function runMinigame(id, seats, label) {
       update(dt) {
         t += dt;
         for (const s of seats) if (!SEATS[s].cpu && sin(s).ap && t > 0.4) { if (!ready[s]) sfx('ok'); ready[s] = true; }
-        useStage(order.map((s, i) => ({ id: SEATS[s].char, sx: slotX(i), sy: 630, scale: 0.78, cheer: ready[s], mood: ready[s] ? 'big' : 'happy', yaw: 0 })), { bg: '#2c1a0d' });
+        useStage(order.map((s, i) => ({ id: SEATS[s].char, look: SEATS[s].look, sx: slotX(i), sy: 630, scale: 0.78, cheer: ready[s], mood: ready[s] ? 'big' : 'happy', yaw: 0 })), { bg: '#2c1a0d' });
         if (seats.every(s => ready[s]) && t > (TEST ? 0.1 : 1.2)) start();
       },
       draw() {
@@ -112,7 +113,7 @@ function showResults(name, rows, tax) {
       update(dt) {
         t += dt;
         const cam = getStage().camera;
-        useStage(rows.map((r, i) => ({ id: r.p.char, p: worldAt(250, 215 + i * 122, 0, cam), scale: 0.95, cheer: r.place === 0, mood: r.place === 0 ? 'big' : r.place === rows.length - 1 ? 'sad' : 'happy', yaw: 0.3 })), { bg: '#2c1a0d' });
+        useStage(rows.map((r, i) => ({ id: r.p.char, look: SEATS[r.p.seat].look, dance: r.place === 0, p: worldAt(250, 215 + i * 122, 0, cam), scale: 0.95, cheer: r.place === 0, mood: r.place === 0 ? 'big' : r.place === rows.length - 1 ? 'sad' : 'happy', yaw: 0.3 })), { bg: '#2c1a0d' });
         if ((t > 1 && anyHumanPressed('ap')) || t > (TEST ? 0.3 : 6)) { scene = back; setWorld(backWorld); res(); }
       },
       draw() {
@@ -142,8 +143,8 @@ function winnerScreen(p) {
       update(dt) {
         t += dt;
         const cam = getStage().camera;
-        const want = [{ id: p.char, p: new THREE.Vector3(0, Math.abs(Math.sin(T * 3)) * 0.4, 0.5), scale: 2.1, cheer: true, mood: 'big', yaw: Math.sin(T) * 0.4 }];
-        standings.slice(1).forEach((q, i) => want.push({ id: q.char, p: worldAt(220 + (i + 1) * 280 - 60, 690, 0, cam), scale: 0.75, mood: 'sad', yaw: 0 }));
+        const want = [{ id: p.char, look: SEATS[p.seat].look, dance: true, p: new THREE.Vector3(0, 0, 0.5), scale: 2.1, cheer: true, mood: 'big', yaw: Math.sin(T) * 0.4 }];
+        standings.slice(1).forEach((q, i) => want.push({ id: q.char, look: SEATS[q.seat].look, p: worldAt(220 + (i + 1) * 280 - 60, 690, 0, cam), scale: 0.75, mood: 'sad', yaw: 0 }));
         useStage(want, { rays: true, bg: '#f2b05e' });
         if (t > 2 && (anyHumanPressed('ap') || anyHumanPressed('sp'))) res();
         if (TEST && t > 0.5) { window.__done = { winner: p.char, escaped: !G.finalPick, round: G.round, fans: G.players.map(q => q.fans) }; res(); }
@@ -192,7 +193,7 @@ function titleScreen() {
 }
 function joinScreen() {
   return new Promise(res => {
-    const slots = [0, 1, 2, 3].map(() => ({ dev: null, char: 0, ready: false }));
+    const slots = [0, 1, 2, 3].map(() => ({ dev: null, char: 0, ready: false, hat: 0, tint: 0 }));
     let turnsI = 1, t = 0;
     const takenBy = (ci, except) => slots.some(s => s !== except && s.dev && s.ready && s.char === ci);
     const sx = i => W / 2 + (i - 1.5) * 300;
@@ -208,6 +209,8 @@ function joinScreen() {
           if (!slot.ready) {
             const step = k => { do { slot.char = (slot.char + k + CAST.length) % CAST.length; } while (takenBy(slot.char, slot)); sfx('sel'); };
             if (i.l) step(-1); if (i.r) step(1);
+            if (i.u) { slot.hat = (slot.hat + HATS.length - 1) % HATS.length; sfx('sel'); } if (i.dn) { slot.hat = (slot.hat + 1) % HATS.length; sfx('sel'); }
+            if (i.yp || i.xp) { slot.tint = (slot.tint + 1) % TINTS.length; sfx('sel'); }
             if (i.ap && !takenBy(slot.char, slot)) { slot.ready = true; sfx('ok'); }
             if (i.bp) { slot.dev = null; sfx('no'); }
           } else {
@@ -218,17 +221,18 @@ function joinScreen() {
             if (i.sp && joined.every(s => s.ready)) finish();
           }
         }
-        useStage(slots.filter(s => s.dev).map(s => { const i = slots.indexOf(s); return { id: CAST[s.char].id, sx: sx(i), sy: 470, scale: 1.45, cheer: s.ready, mood: s.ready ? 'big' : 'happy', yaw: s.ready ? 0 : T * 1.2 }; }));
+        useStage(slots.filter(s => s.dev).map(s => { const i = slots.indexOf(s); return { id: CAST[s.char].id, look: { hat: HATS[s.hat], tint: s.tint }, dance: s.ready, sx: sx(i), sy: 470, scale: 1.45, cheer: s.ready, mood: s.ready ? 'big' : 'happy', yaw: s.ready ? 0 : T * 1.2 }; }));
       },
       draw() {
         txt('Who is playing?', W / 2, 70, 52, '#fff4e0', 'center', 8);
-        txt('Press A to join. Left / Right to pick, A to lock in. Empty seats become CPU players.', W / 2, 122, 20, '#fff4e0', 'center', 4);
+        txt('A to join. Left/Right: character, Up/Down: hat, Y: colour, A: lock in. Empty seats become CPU players.', W / 2, 122, 19, '#fff4e0', 'center', 4);
         slots.forEach((s, i) => {
           const x = sx(i), y = 380;
           glass(x - 135, y - 220, 270, 400, COLORS[i], s.dev ? 6 : 3);
           txt('P' + (i + 1), x, y - 192, 28, COLORS[i], 'center', 5);
           if (!s.dev) { txt('press A', x, y - 20, 26, '#fff', 'center', 5); txt('to join', x, y + 12, 18, '#fff', 'center', 4); txt('(CPU if empty)', x, y + 40, 16, '#e9dcc2', 'center', 4); return; }
           txt(CAST[s.char].name, x, y + 120, 24, '#fff', 'center', 5);
+          if (!s.ready) { txt(`▲▼ ${HATNAME[HATS[s.hat]]}`, x, y + 60, 15, '#ffe680', 'center', 4); txt(`Y/X colour: ${TINTNAME[s.tint]}`, x, y + 84, 15, '#ffe680', 'center', 4); }
           if (!s.ready) { txt('<', x - 112, y - 20, 44, '#fff', 'center', 6); txt('>', x + 112, y - 20, 44, '#fff', 'center', 6); txt('A to lock in', x, y + 150, 16, '#e9dcc2', 'center', 4); }
           else txt('READY!', x, y + 150, 24, '#7dff8a', 'center', 5);
           txt(DEVNAME[s.dev], x, y + 172, 13, '#e9dcc2', 'center', 3);
@@ -243,7 +247,7 @@ function joinScreen() {
       sfx('ok');
       const used = slots.filter(s => s.dev).map(s => s.char);
       const free = shuffle(CAST.map((c, i) => i).filter(i => !used.includes(i)));
-      SEATS = slots.map(s => s.dev ? { dev: s.dev, cpu: false, char: CAST[s.char].id } : { dev: null, cpu: true, char: CAST[free.shift()].id });
+      SEATS = slots.map(s => s.dev ? { dev: s.dev, cpu: false, char: CAST[s.char].id, look: { hat: HATS[s.hat], tint: s.tint } } : { dev: null, cpu: true, char: CAST[free.shift()].id, look: randomLook() });
       res(TURN_CHOICES[turnsI]);
     }
   });
@@ -254,19 +258,19 @@ async function main() {
   const practice = Q.get('mini');           // ?mini=fidget | vacuum | soap | dodge : play one minigame on repeat
   if (practice && MINIS[practice]) {
     const ids = shuffle(CAST.map(c => c.id));
-    SEATS = [0, 1, 2, 3].map(i => ({ dev: TEST ? null : ['kb1', 'pad0', 'pad1', 'pad2'][i], cpu: TEST || i > 0, char: ids[i] }));
+    SEATS = [0, 1, 2, 3].map(i => ({ dev: TEST ? null : ['kb1', 'pad0', 'pad1', 'pad2'][i], cpu: TEST || i > 0, char: ids[i], look: randomLook() }));
     scene = { draw() { } };
     while (true) await runMinigame(practice, [0, 1, 2, 3], 'Practice');
   }
   if (Q.has('toys')) {                      // ?toys : the whole cast on the stage, for checking the models
-    scene = { update() { useStage(CAST.map((c, i) => ({ id: c.id, sx: 140 + (i % 6) * 200, sy: i < 6 ? 380 : 660, scale: 1.1, yaw: Q.has('spin') ? T : 0, mood: ['happy', 'big', 'shock', 'sad'][i % 4] }))); }, draw() { CAST.forEach((c, i) => txt(c.name, 140 + (i % 6) * 200, i < 6 ? 400 : 690, 16, '#fff', 'center', 4)); } };
+    scene = { update() { useStage(CAST.map((c, i) => ({ id: c.id, look: Q.has('looks') ? { hat: HATS[1 + i % 8], tint: i % TINTS.length } : null, dance: Q.has('dance'), sx: 140 + (i % 6) * 200, sy: i < 6 ? 380 : 660, scale: 1.1, yaw: Q.has('spin') ? T : 0, mood: ['happy', 'big', 'shock', 'sad'][i % 4] }))); }, draw() { CAST.forEach((c, i) => txt(c.name, 140 + (i % 6) * 200, i < 6 ? 400 : 690, 16, '#fff', 'center', 4)); } };
     return;
   }
   while (true) {
     let turns;
     if (TEST) {
       const ids = shuffle(CAST.map(c => c.id));
-      SEATS = [0, 1, 2, 3].map(i => ({ dev: null, cpu: true, char: ids[i] }));
+      SEATS = [0, 1, 2, 3].map(i => ({ dev: null, cpu: true, char: ids[i], look: randomLook() }));
       turns = +(Q.get('turns') || 10);
     } else {
       await titleScreen();
