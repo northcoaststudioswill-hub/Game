@@ -368,7 +368,7 @@ function denBuild(R){const L=denLv(R.id);if(L>=3)return'DONE';const c=DCOST[L];i
  (SV.den||(SV.den={}))[R.id]=L+1;svSave();return'OK'}
 let denSel=0,denMsg='',denMsgT=0;
 /* a BACK button for touch: back inside the den if that is where you came from */
-function denBack(){if(!touchSeen)return;const w=60,x=PX+300-w-10,y=VH-30;hitbox(x,y-3,w,16,false,()=>{const d=typeof denFrom!=='undefined'&&denFrom==='denin';state=d?'denin':'home';if(d)denFrom=null});r('#2a2434',x,y-3,w,16);ctext('BACK',y,1,'#c8c0d8',null,x+w/2)}
+function denBack(){const w=60,x=PX+300-w-10,y=VH-30;hitbox(x,y-3,w,16,false,()=>{const d=typeof denFrom!=='undefined'&&denFrom==='denin';state=d?'denin':'home';if(d)denFrom=null});r('#2a2434',x,y-3,w,16);ctext('BACK',y,1,'#c8c0d8',null,x+w/2)}
 function denUpdate(){denSel=nav(denSel,DROOMS.length);if(pressed('b')||pressed('start')){state='home';return}
  if(pressed('a')){const R=DROOMS[denSel],res=denBuild(R),L=denLv(R.id);if(res==='OK'){denMsg=R.n+' LEVEL '+L+': '+R.fx(L);denMsgT=3;snd(523,.1,0,'triangle');setTimeout(()=>snd(784,.16,0,'triangle'),110)}
   else{denMsg=res==='DONE'?R.n+' IS ALL BUILT.':'NOT ENOUGH '+FKINDS.find(f=>f[0]===R.k)[1]+' FINDS TO SPARE.';denMsgT=2.4;snd(200,.1,0,'square',.03)}}
@@ -379,7 +379,7 @@ function hudDen(){const tot=DROOMS.reduce((a,R)=>a+denLv(R.id),0);shell('THE DEN
   for(let p=0;p<3;p++)r(p<L?K[2]:'#3a4252',PX+100+p*10,y+4,8,7);
   text(L?R.fx(L):'NOT BUILT',PX+16,y+15,1,L?'#a8f080':'#6a7284',null);
   rtext(L>=3?'ALL BUILT':cost+' '+K[1]+' (SPARE '+have+')',PX+286,y+3,1,L>=3?'#a8f080':have>=cost?'#ffd94d':'#ff8a7a',null);if(L<3)rtext('NEXT: '+R.fx(L+1),PX+286,y+15,1,'#8d94a8',null)});
- if(denMsgT>0)ctext(denMsg,VH-44,1,'#a8f080',null);denBack();ctext(touchSeen?'TAP A ROOM, TAP AGAIN TO BUILD':(keyName('a')+': BUILD · '+keyName('b')+': BACK'),VH-30,1,'#8d94a8',null)}
+ if(denMsgT>0)ctext(denMsg,VH-44,1,'#a8f080',null);denBack();text(touchSeen?'TAP A ROOM, TAP AGAIN TO BUILD':(keyName('a')+': BUILD · LEFT/RIGHT: WORKSHOP'),PX+12,VH-30,1,'#8d94a8',null)}
 (()=>{const ht=homeTargets;homeTargets=function(){const L=ht();L.push({k:'den',x:DENPT.x,y:DENPT.y+22,n:'THE DEN',r:18});return L}})();
 (()=>{const gu=gameUpdate;gameUpdate=function(dt){if(state==='den'){time+=dt;IN=readIn();denUpdate();return}gu(dt)}})();
 (()=>{const ds=drawScene;drawScene=function(dt){if(state==='den'){ADT=0;const s=state;state='home';try{ds(0)}finally{state=s}return}return ds(dt)}})();

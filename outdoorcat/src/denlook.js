@@ -71,8 +71,8 @@ function hudDenDeco(){shell('THE DECOR CHEST','');const L=dLook(),D=ddDecor(),n=
   if(k===D.length){text('PUT EVERYTHING IN THE DEN AWAY',PX+14,y,1,'#ff8a7a',null);continue}const d=D[k],inD=(SV.denDeco||[]).some(p=>p.id===d.id),inY=SV.deco.placed.some(p=>p.id===d.id);
   text(d.n,PX+14,y,1,'#ffffff',null);rtext(inD?'IN THE DEN · MOVE':inY?'IN THE YARD · BRING IN':'PLACE',PX+286,y,1,inD?'#a8f080':'#ffd94d',null)}
  if(!D.length)text('NOTHING IN THE TOY BOX YET.',PX+14,108,1,'#5a6274',null);
- if(ddMsgT>0)ctext(ddMsg,VH-44,1,'#a8f080',null);denBack2();ctext(touchSeen?'TAP, TAP AGAIN TO CHOOSE':(keyName('a')+': CHOOSE · LEFT/RIGHT: LOOK · '+keyName('b')+': BACK'),VH-30,1,'#8d94a8',null)}
-function denBack2(){if(!touchSeen)return;const w=60,x=PX+300-w-10,y=VH-30;hitbox(x,y-3,w,16,false,()=>{dlPrev=null;state='denin'});r('#2a2434',x,y-3,w,16);ctext('BACK',y,1,'#c8c0d8',null,x+w/2)}
+ if(ddMsgT>0)ctext(ddMsg,VH-44,1,'#a8f080',null);denBack2();text(touchSeen?'TAP, TAP AGAIN TO CHOOSE':(keyName('a')+': CHOOSE · LEFT/RIGHT: LOOK'),PX+12,VH-30,1,'#8d94a8',null)}
+function denBack2(){const w=60,x=PX+300-w-10,y=VH-30;hitbox(x,y-3,w,16,false,()=>{dlPrev=null;state='denin'});r('#2a2434',x,y-3,w,16);ctext('BACK',y,1,'#c8c0d8',null,x+w/2)}
 /* setting something down in the den */
 function dPlaceOK(){const x=C.x+C.ax*12,y=C.y+C.ay*12;return x>14&&x<226&&y>14&&y<176&&!(Math.abs(x-120)<16&&y>160)&&!Object.values(DIN).some(p=>Math.hypot(p.x-x,p.y-y)<24)&&Math.hypot(DCHEST.x-x,DCHEST.y-y)>20}
 function dPlaceUpdate(dt){moveCat(DENM,dt,catStats().spd);

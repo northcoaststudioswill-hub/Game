@@ -47,7 +47,7 @@ function denTabs(){['ROOMS','WORKSHOP'].forEach((t,i)=>{const x=PX+150+i*72,on=i
   const lab=sh=>R.need.map(([it,n])=>n+' '+(sh?ITEMS[it].n.split(' ').pop():ITEMS[it].n)),full=lab(0),L=full.reduce((a,s)=>a+hudW(s)+14,0)>270?lab(1):full;
   let x=PX+15;R.need.forEach(([it,n],j)=>{const h=stashN(it),s=L[j];r(ITEMS[it].c,x,y+12,5,5);text(s,x+7,y+11,1,st?'#5a6274':h>=n?'#c8e8a0':'#ff8a7a',null);x+=hudW(s)+14})});
  const R=RECIPES[crSel];text(R.d,PX+12,VH-58,1,'#e8e0c8',null);if(denMsgT>0)ctext(denMsg,VH-44,1,'#a8f080',null);denBack();
- text(touchSeen?'TAP A RECIPE, TAP AGAIN TO MAKE IT':'',PX+12,VH-30,1,'#8d94a8',null);if(!touchSeen)ctext(keyName('a')+': MAKE · LEFT/RIGHT: ROOMS · '+keyName('b')+': BACK',VH-30,1,'#8d94a8',null)}})();
+ text(touchSeen?'TAP A RECIPE, TAP AGAIN TO MAKE IT':'',PX+12,VH-30,1,'#8d94a8',null);if(!touchSeen)text(keyName('a')+': MAKE · LEFT/RIGHT: ROOMS',PX+12,VH-30,1,'#8d94a8',null)}})();
 function hudW(s){hx.font=FONT(FSZ[1]);return hx.measureText(s).width}
 /* the gate: what is packed */
 (()=>{const hd=hudDeploy;hudDeploy=function(){hd();const P=RECIPES.filter(R=>R.trip&&crS().next[R.id]);if(P.length)text('PACKED: '+P.map(R=>R.n).join(', '),PX+14,VH-134,1,'#58c8f8',null)}})();

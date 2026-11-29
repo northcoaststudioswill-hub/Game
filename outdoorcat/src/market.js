@@ -55,13 +55,13 @@ function marketUpdate(){const L=mktCol?MKT:mktStash();if(pressed('left')||presse
 function hudMarket(){shell("THE CROW'S MARKET",mktS().shinies+' SHINIES');const W=mktWant(),cw=136;
  text('THE CROW WANTS: '+W.map(i=>ITEMS[i].n).join(', '),PX+14,40,1,'#ffd94d',null);
  for(let c=0;c<2;c++){const x=PX+12+c*(cw+12),on=mktCol===c;text(c?'HE HAS':'YOUR STASH',x,54,1,on?'#ffd94d':'#8d94a8',null);const L=c?MKT:mktStash(),top=clamp((on?mktSel:0)-6,0,Math.max(0,L.length-12));
-  L.slice(top,top+12).forEach((e,j)=>{const i=top+j,y=66+j*13,sel=on&&i===mktSel;if(sel)r('#2a3242',x-2,y-2,cw+4,12);
+  L.slice(top,top+12).forEach((e,j)=>{const i=top+j,y=66+j*13,sel=on&&i===mktSel;hitbox(x-2,y-2,cw+4,12,sel,()=>{mktCol=c;mktSel=i});if(sel)r('#2a3242',x-2,y-2,cw+4,12);
    if(!c){const I=ITEMS[e];text((SV.stash[e]>1?SV.stash[e]+'x ':'')+I.n,x,y,1,W.includes(e)?'#ffd94d':'#e8e4f5',null);rtext(String(mktValue(e)),x+cw,y,1,'#a8c8e8',null)}
    else{const own=mktOwned(e)&&e.id!=='seed',afford=mktS().shinies>=mktPrice(e);text(e.n,x,y,1,own?'#5a6070':afford?'#e8e4f5':'#8d94a8',null);rtext(own?'OWNED':String(mktPrice(e)),x+cw,y,1,own?'#5a6070':afford?'#a8f080':'#ff8a7a',null)}});
   if(!L.length)text(c?'':'NOTHING TO SELL',x,66,1,'#5a6070',null)}
  const cur=mktCol?MKT[mktSel]:null;if(cur)text(cur.d,PX+14,VH-58,1,'#c8c8d8',null);
  if(mktMsgT>0)ctext(mktMsg,VH-44,1,'#a8f080',null);
- ctext(touchSeen?'TAP TO CHOOSE':(keyName('a')+': '+(mktCol?'BUY':'SELL')+' · LEFT/RIGHT: SIDE'+(mktCol?'':' · '+keyName('sp')+': CLEAR JUNK')+' · '+keyName('b')+': BACK'),VH-30,1,'#8d94a8',null)}
+ text(touchSeen?'TAP, TAP AGAIN TO CHOOSE':(keyName('a')+': '+(mktCol?'BUY':'SELL')+' · LEFT/RIGHT: SIDE'+(mktCol?'':' · '+keyName('sp')+': CLEAR JUNK')),PX+12,VH-30,1,'#8d94a8',null);backRow(VH-28)}
 /* the stall in the yard */
 const MKTPT={x:96,y:252};
 (()=>{const ht=homeTargets;homeTargets=function(){const L=ht();L.push({k:'market',x:MKTPT.x,y:MKTPT.y,n:"THE CROW'S MARKET",r:16});return L}})();

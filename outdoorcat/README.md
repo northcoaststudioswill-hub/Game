@@ -314,6 +314,15 @@ team score shows at the end of each trip and in the lobby. Animal control strike
   instead, once) and a LUCKY KAZOO (kazoo, cork; heat cools twice as fast once nobody can see you). For good: a MOSS
   BED and a QUILT HAMMOCK for the yard, the LUCKY COMPASS (every wild place on your town map, found or not) and a
   SIDECAR SATCHEL (carry one more). The finds book says what each thing makes.
+- **Learning as you go.** Erin or the Crow says one line the first time something comes up, and never again: a
+  never-seen find in your mouth (the finds book), a full pack, your first wild place, the six kinds of find, having
+  enough to build a den room, having enough to make something at the workbench, your first time inside the den. Never
+  during the first-trip tips or Play Together. Nothing points you at places you have not found.
+- **A clearer screen.** Out on a trip, each thing you carry has a coloured line for its kind and a white dot if it is
+  new to you; searching with a full pack warns that what you find will land on the ground. In the yard, a small sign
+  over every station (SKILLS, STASH, TOY BOX, MARKET, DEN, GATE, HOUSE). Every menu has the same bottom row: what
+  the buttons do on the left, BACK on the right, and the same tap-to-pick, tap-again-to-choose (the Crow's market
+  too).
 - **Checkup day.** Now and then the trip starts at the vet: Will carried you there. Wait by him (the techs leave a calm
   cat alone) while two dogs across the waiting room bark (too close and one lunges), then sit still on the exam spot
   for a clean bill of health, full health and a treat (GOOD PATIENT). Or wander off and a tech carries you to the exam
@@ -511,6 +520,7 @@ src/craft.js     the Den's workshop: recipes, trip gear, things for good
 src/nightwild.js the wild places after dark
 src/homeup.js    inside the Den, the trophy shelf, souvenirs in the yard
 src/denlook.js   decorating the Den: wallpaper, rugs, decorations inside
+src/ux.js        just-in-time tips, the pack's kind and NEW marks, yard signs
 src/intro.js     the intro film
 src/ui.js        HUD and menus
 src/main.js      boot, loop, test hooks (window.__oc under automation)
@@ -594,6 +604,7 @@ node test/craft.js    the Den's workshop: making trip gear and things for good, 
 node test/nightwild.js the wild places after dark: six night-only spots, the book, a search, the badge, the map
 node test/homeup.js   inside the Den (each corner, the pantry snack, the nest nap, the workbench), the trophy shelf, souvenirs
 node test/denlook.js  the decor chest: previewing and buying wallpaper and rugs, bringing decorations into the Den
+node test/ux.js       just-in-time tips (once each, never during the first-trip tips), the full-pack warning, yard signs, the market's tap rows
 node test/intro.js    the intro film (every shot, skipping it, the menu item); houses on screen; no camera fly between scenes
 node test/loot.js     new spots, buried things (hidden, sniffed, dug), a treasure home and back if lost, a set reward,
                       a yard sale with sellers watching, the Crow pointing at a treasure
