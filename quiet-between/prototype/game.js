@@ -20,10 +20,11 @@ const QS = new URLSearchParams(location.search);
 const MISSIONS = {
   ox: { kicker: 'Waking Year 318 · Day 0', sub: 'Chapter One · A Loud Knock', blurb: 'A hijacked ore hauler is burning for Meridian. The Cordon\'s most famous Commander is going aboard.', go: 'Board the Ox', label: 'Chapter One · A Loud Knock' },
   midwatch: { kicker: 'Waking Year 318 · Day 41', sub: 'Chapter Three · Midwatch', blurb: 'One silent hour a year, for someone who will never know you kept it. The Council has sent her to light Lowmarket\'s first lantern.', go: 'Light the lantern', label: 'Chapter Three · Midwatch' },
+  struck: { kicker: 'Waking Year 318 · Day 50', sub: 'Chapter Four · Struck', blurb: 'The inquiry has its answer and the Roll has one name fewer. Then a four-minute lift ride to the Spine, in chains, with three men who lost people at Lowmarket.', go: 'Go down to the Vaults', label: 'Chapter Four · Struck' },
   harbor: { kicker: 'The Drop · Harbor', sub: 'Salvage · The Coast Lander', blurb: 'Life sentence, convict salvage crew. First job on the poisoned planet: a crashed lander on a dead coast, before the filters run out and before a rival crew gets there.', go: 'Drop', label: 'The Drop · First Salvage' },
 };
 const MISSION = MISSIONS[location.hash.slice(1)] ? location.hash.slice(1) : 'ox';
-const OX = MISSION === 'ox', MW = MISSION === 'midwatch', HB = MISSION === 'harbor', MD = MISSIONS[MISSION];
+const OX = MISSION === 'ox', MW = MISSION === 'midwatch', HB = MISSION === 'harbor', ST = MISSION === 'struck', MD = MISSIONS[MISSION];
 addEventListener('hashchange', () => location.reload());
 
 const canvas = $('c');
@@ -161,6 +162,7 @@ function updateAudio(dt) {
   if (G.trickUsed && room === 'engine') hum = .35;
   if (G.zeroG) hum = .01; if (G.burn) { hum = 1.7; pitch = 1.7; }
   if (HB) hum = room === 'hull' ? .14 : .02;
+  if (ST) hum = room === 'car' ? .7 : .12;
   if (MW) hum = G.sealed ? .2 : .3;
   if (G.phase === 'title') hum *= .5;
   AU.hum.gain.setTargetAtTime(hum, t, G.zeroG ? .06 : G.burn ? .05 : .8);
@@ -262,6 +264,10 @@ const ROOMS = OX ? {
   engine: { x0: -7.5, x1: 7.5, z0: -59, z1: -46, h: 8, strip: 'red', name: 'Engine hall', window: { side: 'x0', a0: -56, a1: -49, y0: 2, y1: 6 } },
   c4: { x0: -1.3, x1: 1.3, z0: -65, z1: -59, h: 2.8, corr: true },
   bridge: { x0: -5, x1: 5, z0: -73, z1: -65, h: 4.2, strip: 'cold', name: 'Bridge', window: { side: 'z0', a0: -4.2, a1: 4.2, y0: .9, y1: 3.7 } },
+} : ST ? {
+  // the Vaults under the forward cap (the Roll on the walls), and a spoke lift car, not connected: she is moved between them
+  vaults: { x0: -6, x1: 6, z0: -13, z1: 0, h: 5.5, strip: 'cold', name: 'The Vaults' },
+  car: { x0: -2.8, x1: 2.8, z0: -31, z1: -25, h: 3.4, strip: 'amber', name: 'Spoke lift car', window: { side: 'x1', a0: -30, a1: -26, y0: .9, y1: 2.8 } },
 } : MW ? {
   // Lowmarket on the Floor of Meridian: open sky (the drum overhead), storefront walls, Bulkhead Nine at z = -14
   square: { x0: -10, x1: 10, z0: -14, z1: 0, h: 40, open: true, floor: 'cobble', wallH: 4.5, holes: { z0: [{ a0: -3.5, a1: 3.5 }] } },
@@ -565,7 +571,7 @@ function humanoid(o) {
 
 // ---------------------------------------------------------------- game state
 const G = {
-  t: 0, timeScale: 1, hitstop: 0, shake: 0, gravity: HB ? 10.8 : MW ? 8.8 : 4.9, phase: 'title', count: 0, enc: null, checkpoint: { x: 0, z: -1.5 },
+  t: 0, timeScale: 1, hitstop: 0, shake: 0, gravity: HB ? 10.8 : MW || ST ? 8.8 : 4.9, phase: 'title', count: 0, enc: null, checkpoint: { x: 0, z: -1.5 },
   zeroG: false, burn: false, fuel: 1, quillDown: false, cut: false, input: true, started: 0,
 };
 const player = {
@@ -573,7 +579,8 @@ const player = {
   phase: 0, speed: 0, guardT: 0, inv: 0, ready: true,
 };
 // Tender as the bible has her in the field: Cordon boarding suit, helmet on (suits and helmets cut face work)
-player.h = humanoid(HB ? { suit: 0x77704a, trim: 0x2e2c22, visor: 0xffc27a, stripe: 0xe07a2a, glow: true, scale: .97 } // convict salvage suit, rank stripped
+player.h = humanoid(ST ? { suit: 0x6f7378, trim: 0x2e3034, visor: 0xffc27a, stripe: 0xb0b4b8, glow: true, scale: .97 } // sentenced: convict grey
+  : HB ? { suit: 0x77704a, trim: 0x2e2c22, visor: 0xffc27a, stripe: 0xe07a2a, glow: true, scale: .97 } // convict salvage suit, rank stripped
   : { suit: 0x3a5a86, trim: 0x1c2838, visor: 0xffc27a, stripe: 0xd9a441, commander: true, scale: .97 });
 player.root = player.h.root; player.tilt = player.h.tilt;
 
@@ -669,6 +676,8 @@ const ENEMY_TYPES = {
   gunner: { hp: 32, speed: 2.6, reach: 1.5, windup: .5, dmg: 8, poise: 0, suit: 0x6d5a2a, trim: 0x2f2b22, visor: 0xff5030, weapon: 'gun', scale: 1, ranged: true },
   rival: { hp: 44, speed: 3, reach: 1.7, windup: .55, dmg: 12, poise: 0, suit: 0x55604c, trim: 0x262b22, visor: 0x9cff6a, weapon: 'bar', scale: 1 },
   rivalGun: { hp: 34, speed: 2.5, reach: 1.5, windup: .5, dmg: 9, poise: 0, suit: 0x4c5744, trim: 0x23281f, visor: 0x9cff6a, weapon: 'gun', scale: 1, ranged: true },
+  convict: { hp: 38, speed: 3.2, reach: 1.6, windup: .5, dmg: 10, poise: 0, suit: 0x6d7075, trim: 0x34363a, visor: 0xffe8c0, scale: 1 },
+  ruslan: { hp: 95, speed: 3.4, reach: 1.8, windup: .6, dmg: 14, poise: 0, suit: 0x5d6066, trim: 0x2a2c30, visor: 0xff8a50, scale: 1.1 },
   boss: { hp: 190, speed: 2.4, reach: 2.4, windup: .85, dmg: 22, poise: 1, suit: 0x3c4636, trim: 0x1e231a, visor: 0xd8ff40, weapon: 'maul', scale: 1.3 },
   heavy: { hp: 140, speed: 2.2, reach: 2.3, windup: .9, dmg: 22, poise: 1, suit: 0x5a3220, trim: 0x2a2420, visor: 0xff2a10, weapon: 'maul', scale: 1.28 },
 };
@@ -1250,6 +1259,7 @@ if (HB) MH.intro = () => {
 };
 if (HB) MH.update = dt => {
   const p = player, S = HBS;
+  MH.boss && MH.boss(dt);
   // filters wear out; the lander's inside is sheltered from the rain
   const inside = p.z < -34;
   S.filter = Math.max(0, S.filter - dt / (inside ? 260 : 165)); $('fuelbar').style.width = (S.filter * 100).toFixed(1) + '%';
@@ -1295,6 +1305,132 @@ if (HB) MH.world = dt => {
   // Meridian through a gap in the cloud
   const a = G.t * .01; S.star.position.set(Math.cos(a) * 500, 260, -300 + Math.sin(a) * 200); S.star.material.opacity = clamp(Math.sin(G.t * .07) * 2 - 1, 0, 1);
   for (const it of S.items) if (!it.taken) { it.g.children.forEach(m => { if (m.material && m.material.emissive) m.material.emissiveIntensity = 1 + .5 * Math.sin(G.t * 3 + it.x); }); it.g.rotation.y += it.kind === 'core' ? dt : 0; }
+};
+
+// ================================================================ CHAPTER FOUR · STRUCK (about Day 50)
+// The inquiry in narration, Ruth Tender reading her daughter off the Roll, the harness bell. Then the spoke lift:
+// four minutes from the Floor to the Spine, gravity falling from 0.9 g to nothing, in chains, against Ruslan Ferrier's three.
+const STS = { phase: 'vaults', ride: 0, beats: {} };
+if (ST) {
+  scene.background.set(0x05070a); scene.fog.color.set(0x070a0e); scene.fog.near = 14; scene.fog.far = 60;
+  hemi.intensity = 1.5; player.x = 0; player.z = -1.5; player.yaw = Math.PI; G.checkpoint = { x: 0, z: -2 };
+  // the Roll: steel plates engraved with every Tender who stood a watch
+  const rollTex = canvasTex(512, 512, (g, w, h) => {
+    g.fillStyle = '#5d646b'; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(255,255,255,.05)'; for (let i = 0; i < 400; i++) g.fillRect(rnd(0, w), rnd(0, h), rnd(10, 80), 1);
+    g.fillStyle = '#2a2e33'; for (let y = 18; y < h - 10; y += 14) for (let x = 14; x < w - 60; x += 124) g.fillRect(x + rnd(0, 8), y, rnd(50, 100), 3);
+    g.strokeStyle = '#3a3f45'; g.lineWidth = 6; g.strokeRect(3, 3, w - 6, h - 6);
+  }, true);
+  const rollM = new THREE.MeshStandardMaterial({ map: rollTex, roughness: .45, metalness: .8 });
+  for (const sx of [-1, 1]) for (let z = -1.5; z > -12.5; z -= 2.2) { const pl = box(.06, 3, 2, rollM, sx * 5.75, 2.1, z, level, 2); pl.rotation.y = 0; }
+  for (let x = -4.4; x < 4.5; x += 2.2) box(2, 3, .06, rollM, x, 2.1, -12.75, level, 2);
+  // her line on the Roll, lit until it isn't
+  STS.lineMat = new THREE.MeshBasicMaterial({ color: 0xffd27a });
+  STS.line = box(1.2, .05, .02, STS.lineMat, 0, 2.6, -12.7, level);
+  // the old preservation halls: rows of empty pods
+  const podM = mat(null, 0x3a4047, .4, .8);
+  for (const sx of [-3.6, 3.6]) for (let z = -3; z > -11; z -= 2.6) { const pod = new THREE.Mesh(new THREE.CapsuleGeometry(.38, 1.5, 4, 10), podM); pod.rotation.z = Math.PI / 2; pod.position.set(sx, .55, z); level.add(pod); blockers.push({ x0: sx - 1.2, x1: sx + 1.2, z0: z - .45, z1: z + .45 }); }
+  // Ruth Tender, Keeper of the Roll
+  STS.ruth = humanoid({ suit: 0x2a4a4e, trim: 0x15262a, visor: 0xbfe6e0, stripe: 0xe8e4d8 }); STS.ruthS = { x: .9, z: -11.2, yaw: Math.PI, phase: 0 };
+  // the lift car: handholds, a port onto the spoke shaft sliding past as it climbs
+  for (const sx of [-2.55, 2.55]) box(.06, .06, 5, M.beam, sx, 1.6, -28, level);
+  const shaft = canvasTex(128, 512, (g, w, h) => { g.fillStyle = '#14171b'; g.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 64) { g.fillStyle = '#3a3f45'; g.fillRect(0, y, w, 10); g.fillStyle = '#d9a21b'; g.fillRect(10, y + 20, 30, 4); } }, true);
+  STS.shaft = shaft; shaft.repeat.set(1, 3);
+  const sh = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 5), new THREE.MeshBasicMaterial({ map: shaft })); sh.position.set(3.6, 1.8, -28); sh.rotation.y = -Math.PI / 2; level.add(sh);
+  USES.push({ id: 'bell', x: .9, z: -11.2, r: 2.2, can: () => STS.phase === 'bell', use: stBell });
+  E({ id: 'car', trigger: () => STS.phase === 'car', cp: { x: 0, z: -26.5 },
+    spawn() { STS.ruslan = spawnEnemy('ruslan', 0, -30); spawnEnemy('convict', -1.6, -29.6); spawnEnemy('convict', 1.7, -29.4); enemies.forEach(e => { e.wake = 2.5; e.yaw = 0; }); },
+    start() {
+      objective('The lift to the Spine');
+      say('Four minutes from the Floor to the Spine. Three men in the car with me, and one of them hasn\'t stopped looking at me since the doors closed.',
+        L('RUSLAN!', 'My sister lived in Lowmarket. Over the Nine.'), L('RUSLAN!', 'Sixty-one, they said. They said you counted them.'), L('RUSLAN!', 'Count us.'));
+      hint('Chained: no reach, so get close · gravity falls as the car climbs', 6);
+      after(() => hint('Near the Spine a hit sends them flying · use the walls', 5), 12000);
+      $('fuel').style.display = 'block'; $('fuel').querySelector('.lbl').textContent = 'CAR · FLOOR TO SPINE';
+    },
+    clear() {
+      say(countLine(this.c0, G.count), 'The car reaches the Spine. The doors open on zero g, and nobody else gets up.',
+        L('RUSLAN!', '...she counted us.'));
+      after(stDescent, 9000);
+    } });
+}
+function stStrike() {
+  STS.phase = 'struck'; G.input = false; objective('');
+  say('The inquiry takes four days.', 'Advocate-General Okafor holds up a piece of Listening dish and says they pulled it out of the breach. My knock on Day 0 broke Lowmarket.',
+    'Idris testifies that I sealed the Nine early. He doesn\'t look at me. He has every right.',
+    'Derya Karaca is asked to testify against me. She says no, which costs her, and I don\'t understand why.',
+    'Speaker Gauge calls for the Drop. Tobias Lindqvist says nothing at all. Sentence: the Drop, for life.',
+    'They let me watch them strike me from the Roll. That\'s a courtesy.',
+    L('RUTH', 'Tender. Commander, the Cordon. Stood her watch at the blockade and the bearing.'),
+    { fn: () => { STS.lineMat.color.set(0x2a2e33); SFX.clang(); shake(.2); } },
+    L('RUTH', 'Struck.'),
+    'Being struck from the Roll is nothing, legally. Socially, it is death. My mother is very good at her job.',
+    { fn: () => { stFade(() => { STS.phase = 'bell'; G.input = true; objective('The cell'); hint(`${KEY.use} · take what she brought`, 6);
+      say('That night she comes to my cell.', L('RUTH', 'They gave me your father\'s things after. I kept this back.')); }); } });
+}
+function stBell() {
+  STS.phase = 'given'; G.input = false; tone(1320, 1.4, 'sine', .08); tone(1980, 1, 'sine', .03);
+  const bellM = new THREE.Mesh(new THREE.CylinderGeometry(.03, .06, .09, 10), new THREE.MeshStandardMaterial({ color: 0xd9a441, roughness: .3, metalness: .9 })); bellM.position.set(-.17, .02, .14); player.h.parts.spine.add(bellM);
+  say('His harness bell. Riggers wear them so the crew can hear where they are on the hull.',
+    L('TENDER', 'You struck me.'), L('RUTH', 'I struck you so they\'d leave the rest of us alone. One day you\'ll understand it, and you\'ll hate that you do.'),
+    L('RUTH', 'Wear it where they\'re sending you. Let somebody hear where you are.'),
+    { fn: () => stFade(() => { STS.phase = 'car'; player.x = 0; player.z = -26; player.yaw = Math.PI; G.input = true; camYaw = 0; }) });
+}
+function stFade(fn) { const f = $('flash'); f.style.background = '#000'; f.style.transition = 'opacity .6s'; f.style.opacity = 1; after(() => { fn(); f.style.opacity = 0; after(() => { f.style.background = '#ff2a1a'; f.style.transition = ''; }, 700); }, 700); }
+function stDescent() {
+  stFade(() => { objective(''); });
+  say('They put us in a Lindqvist lander with the ore buckets. The news shows the launch. Somewhere a canteen goes back to lunch.',
+    'The lander drops through the cloud, and for the first time in my life the sky doesn\'t have another side.',
+    L('MIRIAM', 'Welcome to the promised land.'),
+    { fn: () => after(() => endMission('Welcome to the promised land.', `Struck from the Roll · Sentence: the Drop, for life · Counted in the lift: ${G.count} · Carried: one harness bell`), 1200) });
+}
+if (ST) MH.intro = () => {
+  objective('The Vaults');
+  say('Day fifty. The Vaults, under the forward cap: empty pods in rows, and the Roll on every wall.',
+    'My mother is the Keeper. She asked to do this herself.');
+  hint(COARSE ? 'Left stick moves · walk to your mother' : 'WASD moves · walk to your mother', 6);
+};
+if (ST) MH.update = dt => {
+  const p = player, r = STS.ruthS;
+  if (STS.phase === 'vaults' && Math.hypot(p.x - r.x, p.z - r.z) < 3.2) { flushStale(0); stStrike(); }
+  STS.ruth.root.position.set(r.x, 0, r.z); r.yaw += angDiff(r.yaw, STS.phase === 'struck' ? Math.PI * .9 : Math.atan2(p.x - r.x, p.z - r.z)) * dt * 3; STS.ruth.root.rotation.y = r.yaw;
+  r.phase += dt; STS.ruth.pose(poseFor({ state: STS.phase === 'struck' || STS.phase === 'bell' || STS.phase === 'given' ? 'talk' : 'idle', t: G.t, phase: r.phase, speed: 0 }), 6, dt);
+  if (STS.phase === 'car' && G.enc && G.enc.id === 'car' && !G.enc.done) {
+    STS.ride = Math.min(1, STS.ride + dt / 75); G.gravity = 8.8 * (1 - STS.ride) + .3; $('fuelbar').style.width = ((1 - STS.ride) * 100).toFixed(1) + '%';
+    G.slow = .8; // chains
+    if (STS.ride > .55 && !STS.beats.mid) { STS.beats.mid = 1; say('Halfway up the spoke my stomach stops believing in the floor.'); }
+  }
+};
+if (ST) MH.world = dt => { if (STS.phase === 'car') STS.shaft.offset.y -= dt * (1.2 + STS.ride * 2); };
+
+// ---------------------------------------------------------------- Hollin: the Gannet's boss fights like he means it
+if (HB) MH.boss = dt => {
+  const B = HBS.boss, p = player; if (!B) return;
+  if (!B.alive) { if (!HBS.bossLine) { HBS.bossLine = 1; say(L('HOLLIN!', 'Keep the coast, then. It\'ll kill you slower than I would.')); } if (HBS.chg) { scene.remove(HBS.chg.lane); HBS.chg = null; } return; }
+  if (!HBS.p2 && B.hp < B.T.hp * .5) {
+    HBS.p2 = true; B.T = { ...B.T, speed: 3.1, windup: .65 }; SFX.warn(true); shake(.3);
+    say(L('HOLLIN!', 'Gannet! Off the lander, all of you! She\'s one convict!'), 'He\'s right. I\'m one convict. I am also extremely annoyed.');
+    spawnEnemy('rival', 13.5, -12.5).wake = .3; spawnEnemy('rival', 12, -17.8).wake = .6;
+  }
+  // the charge: a lane lights up on the ground, then he comes down it
+  HBS.chT = (HBS.chT === undefined ? 5 : HBS.chT) - dt;
+  const d = Math.hypot(p.x - B.x, p.z - B.z);
+  if (!HBS.chg && HBS.chT <= 0 && d > 3.2 && d < 13 && B.state === 'idle' && B.y === 0) {
+    const a = Math.atan2(p.x - B.x, p.z - B.z), len = Math.min(d + 2, 14);
+    const lane = new THREE.Mesh(new THREE.BoxGeometry(1.1, .03, len), new THREE.MeshBasicMaterial({ color: 0xff3a14, transparent: true, opacity: .5, depthWrite: false }));
+    lane.position.set(B.x + Math.sin(a) * len / 2, .04, B.z + Math.cos(a) * len / 2); lane.rotation.y = a; scene.add(lane);
+    HBS.chg = { t: 0, a, lane, hit: false }; B.wake = 2; B.yaw = a; SFX.warn(true);
+    if (!HBS.beats.charge) { HBS.beats.charge = 1; hint(`Red lane: he's about to charge · ${KEY.dg} out of it`, 4); }
+  }
+  const c = HBS.chg;
+  if (c) {
+    c.t += dt; B.yaw = c.a; B.h.visorMat.emissiveIntensity = 4;
+    if (c.t < .85) c.lane.material.opacity = .35 + .4 * Math.abs(Math.sin(c.t * 14));
+    else if (c.t < 1.35) {
+      B.vx = Math.sin(c.a) * 13; B.vz = Math.cos(c.a) * 13; c.lane.material.opacity = .15;
+      if (!c.hit && Math.hypot(p.x - B.x, p.z - B.z) < 1.35) { c.hit = true; if (hurtPlayer(20, Math.sin(c.a) * 2, Math.cos(c.a) * 2)) { player.vx += Math.sin(c.a) * 9; player.vz += Math.cos(c.a) * 9; SFX.big(); } }
+    } else { scene.remove(c.lane); HBS.chg = null; B.wake = 0; HBS.chT = HBS.p2 ? rnd(3.5, 5) : rnd(5.5, 8);
+      if (!c.hit && !HBS.beats.missed) { HBS.beats.missed = 1; say('He hits the wreck behind me instead. It doesn\'t move. Neither, for a second, does he.'); B.state = 'stagger'; B.st = -.6; } }
+  }
 };
 
 // ---------------------------------------------------------------- flow
@@ -1672,6 +1808,6 @@ function frame(now) {
 requestAnimationFrame(frame);
 
 // debug hooks for automated playtests
-window.QB = { MWS, HBS, USES, AU, AC: () => AC, knockOut, damageEnemy, useTarget, doUse, ENC, G, player, enemies, allies, crates, doors, enc, setDoor, begin, camera, camSet: (y, p) => { camYaw = y; camPitch = p; }, press: a => pressed.add(a), stick };
+window.QB = { STS, MWS, HBS, USES, AU, AC: () => AC, knockOut, damageEnemy, useTarget, doUse, ENC, G, player, enemies, allies, crates, doors, enc, setDoor, begin, camera, camSet: (y, p) => { camYaw = y; camPitch = p; }, press: a => pressed.add(a), stick };
 $('snd').addEventListener('click', e => { e.stopPropagation(); audio(); setMuted(!MUTED); });
 setMuted(MUTED);

@@ -6,7 +6,7 @@ Third-person action RPG. Story canon: [`LORE-BIBLE.md`](LORE-BIBLE.md) (v2.1, co
 
 `prototype/` is a playable browser slice (Three.js, no build step). Open `prototype/index.html` through any static server, e.g. `python3 -m http.server` inside `prototype/`.
 
-Three missions, picked on the title screen (or by link: `#ox`, `#midwatch`, `#harbor`).
+Four missions, picked on the title screen (or by link: `#ox`, `#midwatch`, `#struck`, `#harbor`).
 
 ### Chapter One, "A Loud Knock" (`#ox`)
 - Tender, a Cordon Commander in a boarding suit, helmet on, with Sergeant Ledger and Trooper Quill.
@@ -25,11 +25,18 @@ Three missions, picked on the title screen (or by link: `#ox`, `#midwatch`, `#ha
 - The seal: hold USE at the panel. Sami is on the far side. Idris is on the channel.
 - The hook: the plates are bent outward. It wasn't hit. It broke.
 
+### Chapter Four, "Struck" (`#struck`)
+- The Vaults under the forward cap: empty pods in rows, the Roll on every wall. The inquiry is told in narration (Okafor's dish fragment, Idris's testimony, Derya's refusal, Gauge, Tobias's silence).
+- Ruth Tender reads her daughter off the Roll; her line goes dark. In the cell, Ruth gives her the father's harness bell (it stays on her belt).
+- The spoke lift car: four minutes from the Floor to the Spine, in chains (slower), against Ruslan Ferrier and two convicts. Gravity falls from 0.9 g to near zero as the car climbs, so hits late in the ride send people flying. The shaft slides past the port.
+- Ends on the descent to Harbor and Miriam's line.
+
 ### The Drop, first salvage (`#harbor`)
 - Harbor at 1.1 g (slower, heavier), yellow-grey sky, a storm wall on the sea, acid rain, lightning, Meridian a moving point of light.
 - Convict suit (rank stripped). Crew on the radio: Sealer, Noor, Miriam.
 - Salvage worth hours (alloy plates, cable, an empty preservation chamber, the lander's data core). SUIT FILTER drains; yellow canisters refill it; the lander's inside is sheltered.
 - Taking the core brings the Gannet's lander down: a rival convict crew and their boss, Hollin (placeholder name). Derya Karaca is their pilot.
+- Hollin charges down a lane that lights up red first (dodge out of it; if he misses he hits the wreck and staggers). At half health he calls two more crew off the lander and speeds up.
 - Back to the pad to lift: the payout splits the hours between the tug, the Lindqvist concession and Tender.
 
 Controls: phone has a left stick and STRIKE / SHOVE / DODGE / USE; drag the right side to look. Keyboard: WASD, drag mouse to look, J strike (tap again to chain jab, cross, knee), K shove, Space dodge, E use.
