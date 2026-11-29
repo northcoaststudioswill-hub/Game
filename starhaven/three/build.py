@@ -35,7 +35,25 @@ ORDER = [
 ]
 
 
+def lint():
+    """Catch the one mistake that has bitten more than once: a trailing // comment on a one-line block, which
+    silently swallows the code after it on that line. Warn when a // comment's text reads like code."""
+    import re
+    bad = []
+    for name in ORDER:
+        for n, line in enumerate((HERE / 'src' / name).read_text().splitlines(), 1):
+            i = line.find('//')
+            if i < 0 or line[:i].count("'") % 2 or line[:i].count('"') % 2 or line[:i].count('`') % 2 or 'http' in line[i - 6:i + 2]:
+                continue
+            com = line[i + 2:]
+            if re.search(r"\b(\w+\.(position|material|rotation|scale)\b.*=|S\.\w+\.\w+\(|\.add\(|const |let )", com) and re.search(r"[;)]\s*$", com):
+                bad.append(f"  src/{name}:{n}: {com.strip()[:110]}")
+    if bad:
+        raise SystemExit("build stopped: these // comments look like they swallow code:\n" + "\n".join(bad))
+
+
 def build():
+    lint()
     page = (HERE / 'index.src.html').read_text()
     three = (HERE / 'vendor' / 'three.min.js').read_text()
     src = '\n'.join(f'// ==== {name}\n' + (HERE / 'src' / name).read_text() for name in ORDER)
