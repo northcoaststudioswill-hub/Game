@@ -89,7 +89,7 @@
   }
   function syncEntity(e) {
     const v = e.vis, X = e.x / S, Z = e.y / S;
-    { const hz = e.z / S; v.hy = v.hy == null || hz >= v.hy ? hz : Math.max(hz, v.hy - 19 * (syncDt || 0)); v.g.position.set(X, v.hy, Z); }       // whatever is dropped falls fast, but it does fall
+    { const hz = e.z / S; v.hy = v.hy == null || hz >= v.hy ? hz : Math.max(hz, v.hy - 19 * (syncDt || 0)); v.g.position.set(X, v.hy, Z); if (e === P && phase === 'mortal' && M && M.gx) { v.g.position.x += M.gx; v.g.position.z += M.gy; } }       // whatever is dropped falls fast, but it does fall
     { const ry = Math.atan2(Math.cos(e.aim), Math.sin(e.aim)); if (v.ry == null) v.ry = ry; let d = ry - v.ry; d = Math.atan2(Math.sin(d), Math.cos(d)); const tdt = syncDt, cap = (e.state === 'dodge' ? 34 : 17) * tdt; let stp = d * (1 - Math.pow(0.7, tdt * 60)); if (stp > cap) stp = cap; else if (stp < -cap) stp = -cap; v.ry += stp; v.c.root.rotation.y = v.ry; }       // a body takes a moment to turn
     let act = 'idle', prog = 0, glow = null, stepOv = 0;
     if (e.state !== 'ko' && !(e.down > 0)) v.lie = 0;
@@ -405,6 +405,21 @@
     const po = e.poseOv && e.poseOv.act, low = po === 'kneel' || po === 'sit' || po === 'ko', min = po === 'ko' ? 0 : low ? 52 : 40;       // a kneeling or seated body pitches forward, towards the killer: it needs more room, not less if (!min) return;
     let dx = P.x - e.x, dy = P.y - e.y, d = Math.hypot(dx, dy); if (d >= min) return; if (d < 0.5) { dx = -Math.cos(m.a); dy = -Math.sin(m.a); d = 1; }
     P.x = e.x + dx / d * min; P.y = e.y + dy / d * min; }
+  // after the bodies are posed: a kneel, a lean or a lunge carries the torso and head well off the feet, so two people can meet
+  // inside each other even with their feet apart. If the killer's torso or head is inside the victim's, the killer eases back a little
+  // each frame (a visual offset kept in M.gx/gy and added to the killer's model in syncEntity, at most 0.9) until both are clear. Finishers that are about touching are left alone.
+  const gv = Array.from({ length: 10 }, () => new T.Vector3());
+  function bodyGap(m) { const e = m.e; if (!e || !P || CONTACT[m.k] || m.def.close || !P.vis || !e.vis) return; const pc = P.vis.c, ec = e.vis.c; if (!pc.root.parent || !ec.root.parent || !ec.root.visible || !pc.root.visible) return;
+    pc.root.updateMatrixWorld(true); ec.root.updateMatrixWorld(true);
+    const at = (o, v) => o && o.parent && !o.userData.gone ? o.getWorldPosition(v) : null;
+    const pts = (c, i, hips) => { const L = c.limbs, out = [], a = at(L.armL, gv[i]), b = at(L.armR, gv[i + 1]), h = at(L.head, gv[i + 2]);       // the chest is between the shoulders
+      if (a && b) out.push([a.add(b).multiplyScalar(0.5), 0]); else if (a || b) out.push([a || b, 0]); if (h) out.push([h, 1]);
+      if (hips) [L.legL, L.legR].forEach((o, j) => { const v = at(o, gv[i + 3 + j]); if (v) out.push([v, 2]); }); return out; };
+    const A = pts(pc, 0), B = pts(ec, 5, true), NEED = [[0.78, 0.6, 0.55], [0.6, 0.5, 0.5]]; let worst = 0, dx = 0, dz = 0;       // the killer's chest and head against the victim's chest, head and hips
+    A.forEach(([a, ja]) => B.forEach(([b, jb]) => { const d = a.distanceTo(b), need = NEED[ja][jb]; if (d < need && need - d > worst) { worst = need - d; dx = a.x - b.x; dz = a.z - b.z; } }));
+    if (!worst) return; let l = Math.hypot(dx, dz); if (l < 0.05) { dx = P.x - e.x; dz = P.y - e.y; l = Math.hypot(dx, dz) || 1; }
+    const step = Math.min(worst, 0.2); let gx = (m.gx || 0) + dx / l * step, gy = (m.gy || 0) + dz / l * step; const gl = Math.hypot(gx, gy); if (gl > 0.9) { gx *= 0.9 / gl; gy *= 0.9 / gl; }
+    P.vis.g.position.x += gx - (m.gx || 0); P.vis.g.position.z += gy - (m.gy || 0); m.gx = gx; m.gy = gy; }
   const pick3 = a => a[Math.floor(Math.random() * a.length)];
   function mortalStep(dt) {
     const m = M, e = m.e, cls = P.cls, def = m.def, k = m.k, IMP = def.imp || 1.2, cast = def.cast != null ? def.cast : (cls === 'sorcerer' || cls === 'cleric'); m.t += dt;
@@ -1411,7 +1426,7 @@
       }
     }
     if (phase === 'ko') { phaseT -= dt / 0.45; if (phaseT <= 0) { F.active = false; G.ui.banner(null); finish(); return; } }
-    sync(dt);
+    sync(dt); if (phase === 'mortal' && M) bodyGap(M);
     if (!F.ex) G.ui.updateHud(P, E, hype);
   };
 
