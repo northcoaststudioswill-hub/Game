@@ -129,6 +129,15 @@
       for (const sx of [-0.7, 0.7]) { const l = M(new THREE.BoxGeometry(0.1, 0.48, 0.4), '#6a4a30', { ink: false }); l.position.set(sx, 0.24, 0); g.add(l); }
       const sn = M(new THREE.BoxGeometry(1.7, 0.06, 0.4), '#f4f6ff', { ink: false }); sn.position.y = 0.56; g.add(sn); W.box(x, z, 0.9, 0.25, -r, 0.6); }
 
+    // snow drifted up against every cottage wall, and a warm glow at each lit doorway
+    { const drifts = [];
+      for (const h of W.homes) { const q = h.quaternion, w = h.userData.w, d = h.userData.d;
+        for (const [sx, sz, len, rot] of [[0, -1, w, 0], [-1, 0, d, Math.PI / 2], [1, 0, d, Math.PI / 2]]) for (let k = 0; k < 3; k++) {
+          const lp = new THREE.Vector3(sx * (w / 2 + 0.25), 0, sz * (d / 2 + 0.25)).add(new THREE.Vector3(sx ? 0 : (k - 1) * len * 0.3, 0, sx ? (k - 1) * len * 0.3 : 0)).applyQuaternion(q).add(h.position);
+          drifts.push({ x: lp.x, y: H(lp.x, lp.z) + 0.05, z: lp.z, s: 1, sx: len * 0.22, sy: 0.35 + rnd(k + lp.x) * 0.2, sz: 0.55, ry: h.rotation.y + rot }); }
+        if (h.userData.glow) { const f = new THREE.Vector3(0, 0, 1).applyQuaternion(q), r = new THREE.Vector3(1, 0, 0).applyQuaternion(q), dp = h.position.clone().addScaledVector(f, d / 2 + 0.2).addScaledVector(r, -w * 0.18);
+          const gl = S.gfx.glowSprite('#ffb860', 2.4, 0.45); gl.position.set(dp.x, H(dp.x, dp.z) + 1.4, dp.z); scene.add(gl); const pl = D.pool(2.2, '#ffb060', 0.45); pl.position.set(dp.x + f.x * 0.9, H(dp.x, dp.z) + 0.04, dp.z + f.z * 0.9); scene.add(pl); } }
+      inst(new THREE.SphereGeometry(1, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), '#f6f8ff', drifts, { ink: false }); }
     // by every lit door: a pot of winter heather, and at some, a sack of flour or a pair of boots left out
     { const pots = [], heather = [], sacks = [];
       for (const h of W.homes) { const f = new THREE.Vector3(0, 0, 1).applyQuaternion(h.quaternion), r = new THREE.Vector3(1, 0, 0).applyQuaternion(h.quaternion), d = h.userData.d, w = h.userData.w;

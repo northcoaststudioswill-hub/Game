@@ -410,7 +410,7 @@
     const m = new THREE.MeshToonMaterial({ color: col, map: strandTex, gradientMap: S.gfx.gmap }); S.gfx.rimify(m, 0.55); return (hairMats[col] = m);
   }
   function Lock(J, o) {
-    this.J = J; this.o = o; const n = this.n = o.n || 6, rad = o.radial || 6;
+    this.J = J; this.o = o; this.ph = Math.random() * 6; const n = this.n = o.n || 6, rad = o.radial || 6;
     this.rest = [];
     const bend = o.bend || V(0, -1, 0); let pt = o.at.clone(), d = o.dir.clone().normalize(); const seg = o.len / (n - 1); this.seg = seg;
     for (let i = 0; i < n; i++) { this.rest.push(pt.clone()); pt = pt.clone().addScaledVector(d, seg); d.lerp(bend, o.droop == null ? 0.25 : o.droop).normalize(); }
@@ -430,7 +430,7 @@
     this.p[0].copy(root); this.q[0].copy(root);
     for (let i = 1; i < n; i++) {
       const p = this.p[i], q = this.q[i]; _v.subVectors(p, q).multiplyScalar(damp); q.copy(p); p.add(_v); p.y += g;
-      if (o.wind) { p.x += Math.sin(S.now * 1.3 + i) * o.wind * dt * 0.02; p.z += Math.cos(S.now * 0.9 + i * 0.7) * o.wind * dt * 0.02; }
+      { const wd = (o.wind || 0) + 0.25 * (i / this.n); p.x += Math.sin(S.now * 1.3 + i + this.ph) * wd * dt * 0.02; p.z += Math.cos(S.now * 0.9 + i * 0.7 + this.ph) * wd * dt * 0.02; }   /* a light breeze, always, more toward the tips */
       const st = (o.stiff == null ? 0.35 : o.stiff) * Math.pow(1 - i / n, o.stiffFall || 1.2) + (o.hold || 0.02);   // keep the style, stiffer near the root
       _t.copy(this.rest[i]).applyMatrix4(M4); p.lerp(_t, Math.min(1, st));
     }
@@ -626,7 +626,8 @@
       set('hipR', -0.02, 0, -0.05 - (w - 0.5) * 0.06); set('hipL', 0.03, 0, 0.05 - (w - 0.5) * 0.06); set('kneeR', 0.05 + (1 - w) * 0.12); set('kneeL', 0.05 + w * 0.12);
       set('ankR', -0.03 - (1 - w) * 0.06); set('ankL', -0.03 - w * 0.06);
       set('shR', 0.04 + b * 0.015, 0, -0.1); set('shL', 0.03 - b * 0.015, 0, 0.1); set('elR', -0.18); set('elL', -0.15); set('wrR', 0, 0, -0.15); set('wrL', 0, 0, 0.15);
-      st.lookT -= dt; if (st.lookT < 0) { st.lookT = 1.6 + Math.random() * 3; st.look = [(Math.random() - 0.5) * 0.9 * (a.glance == null ? 1 : a.glance), (Math.random() - 0.5) * 0.25]; }
+      st.lookT -= dt; if (st.lookT < 0) { st.lookT = 1.6 + Math.random() * 3; st.look = [(Math.random() - 0.5) * 0.9 * (a.glance == null ? 1 : a.glance), (Math.random() - 0.5) * 0.25];
+        const pl = S.actors.player; if (!fig.isPlayer && pl && Math.random() < 0.35 && gp.distanceTo(pl.pos) < 9) { const d = S.angDiff(yaw, Math.atan2(pl.pos.x - gp.x, pl.pos.z - gp.z)); st.look = [S.clamp(d, -0.9, 0.9) * 1.1, 0.05]; st.lookT = 1.2 + Math.random(); } }   // now and then, a glance at her
       set('neck', st.look[1] * 0.5, st.look[0] * 0.5, 0); set('head', st.look[1] * 0.5, st.look[0] * 0.5, -st.look[0] * 0.08);
       bob = b * 0.003 * H;
       // each of them stands their own way

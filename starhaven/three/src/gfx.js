@@ -93,13 +93,17 @@
   };
 
   // a rim of light round the edge of anything rounded, in the colour of the sky: the anime glow on a cheek or a shoulder
+  G.time = { value: 0 };
+  const GOLDS = ['#e8c070', '#ffd27a', '#c8a050', '#e0b050', '#d8a840', '#d8b060', '#ffe09a', '#e8c070'];
   G.rimify = function (m, k) {
+    const gold = m.color && GOLDS.some(h => m.color.getHexString() === h.slice(1));   // gold catches a moving glint
     m.onBeforeCompile = sh => {
-      sh.uniforms.rimCol = G.rim;
-      sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'uniform vec3 rimCol;\nvoid main() {')
+      sh.uniforms.rimCol = G.rim; sh.uniforms.gT = G.time;
+      sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'uniform vec3 rimCol; uniform float gT;\nvoid main() {')
+        .replace('#include <opaque_fragment>', gold ? 'float gl = pow(max(0.0, sin(vViewPosition.x * 3.0 + vViewPosition.y * 2.0 - gT * 1.8)), 26.0);\noutgoingLight += vec3(1.0, 0.92, 0.7) * gl * 0.8 + vec3(0.06, 0.04, 0.0);\n#include <opaque_fragment>' : '#include <opaque_fragment>')
         .replace('#include <opaque_fragment>', 'float lr = dot(outgoingLight, vec3(0.333)) / max(dot(diffuseColor.rgb, vec3(0.333)), 0.001);\noutgoingLight *= mix(vec3(0.86, 0.88, 1.1), vec3(1.0), smoothstep(0.5, 0.8, lr));\nfloat rimF = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 3.0);\noutgoingLight += rimCol * smoothstep(0.25, 0.6, rimF) * ' + k.toFixed(2) + ';\n#include <opaque_fragment>');   // shade goes cool, as anime paints it
     };
-    m.customProgramCacheKey = () => 'rim' + k;
+    m.customProgramCacheKey = () => 'rim' + k + (gold ? 'g' : '');
   };
   // ---- ink: an inverted hull. The same shape drawn again from inside, pushed out along its normals by a width that
   // grows with distance, so the line stays the same thickness on screen. It fades into the fog like everything else.
@@ -219,5 +223,5 @@
     if (G.q.shadows !== sharp) { G.q.shadows = sharp; G.renderer.shadowMap.enabled = sharp; G.scene.traverse(o => { if (o.material) o.material.needsUpdate = true; }); }
     document.body.classList.toggle('lofi', !sharp);
   };
-  G.render = function () { G.renderer.render(G.scene, G.camera); };
+  G.render = function () { G.time.value = S.now || 0; G.renderer.render(G.scene, G.camera); };
 })(window.SH);

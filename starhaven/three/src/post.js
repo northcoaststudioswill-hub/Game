@@ -29,6 +29,10 @@
       'float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233)) + t) * 43758.5453); }',
       'void main(){',
       '  vec3 c = texture2D(tex, vUv).rgb;',
+      // a gentle sharpen, so detail and line read on a small screen
+      '  vec2 px = 1.0 / vec2(textureSize(tex, 0));',
+      '  vec3 nb = texture2D(tex, vUv + vec2(px.x, 0.0)).rgb + texture2D(tex, vUv - vec2(px.x, 0.0)).rgb + texture2D(tex, vUv + vec2(0.0, px.y)).rgb + texture2D(tex, vUv - vec2(0.0, px.y)).rgb;',
+      '  c = max(c + (c - nb * 0.25) * 0.35, 0.0);',
       '  if (dof > 0.001) { float z = lin(texture2D(depth, vUv).r); float coc = clamp(abs(z - focus) / (focus * 1.1) - 0.2, 0.0, 0.75) * dof; c = mix(c, texture2D(soft, vUv).rgb, coc); }',
       '  vec3 b = texture2D(bloomA, vUv).rgb * 0.6 + texture2D(bloomB, vUv).rgb * 0.9; c += b * bloom;',
       // the grade: saturation, shadows toward violet, highlights toward warm, a gentle shoulder on the brightest
