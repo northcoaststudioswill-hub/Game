@@ -10,7 +10,7 @@ const path = require('path');
   const errs = [];
   page.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
   page.on('pageerror', e => errs.push('PAGEERROR ' + e.message + ' ' + (e.stack || '').split('\n').slice(1, 3).join(' ')));
-  await page.goto('file://' + path.resolve(__dirname, '../index.html') + (process.env.P2 || process.env.SUN || process.env.EXTRAS ? '#part2' : ''));
+  await page.goto('file://' + path.resolve(__dirname, '../index.html') + (process.env.P2 || process.env.SUN || process.env.EXTRAS || process.env.WANDER ? '#part2' : ''));
   await page.waitForTimeout(1200);
   await page.evaluate(([skill, diff, padMode]) => {
     localStorage.clear(); SC.manual = true; if (diff) SC.settings.diff = diff;
@@ -355,6 +355,30 @@ const path = require('path');
     console.log(JSON.stringify(out, null, 1)); console.log(errs.length ? 'ERRORS:\n' + errs.slice(0, 10).join('\n') : 'no console errors');
     const R = out.r, pass = ['won', 'lost'].includes(R.wager1) && ['won', 'lost'].includes(R.wager2) && ['won', 'lost'].includes(R.wager3) && R.robbed > 0 && ['caught', 'got away'].includes(R.pickpocket) && R.gangStarted && R.gang === 'cleared'
       && !R.passageOut.startsWith('STILL') && R.passageBack === 'market' && R.side === 'listed' && !errs.length && out.camWalls === 0 && !out.log.some(l => !l.startsWith('ok'));
+    console.log(pass ? 'PASS' : 'FAIL'); await browser.close(); process.exit(pass ? 0 : 1);
+  }
+  /* WANDER=1: how much of the street's talk a person hears just by walking about. A Saturday, twice round: Canal
+     Street past its three pairs, under the arches to the market, past its two pairs and down into Bell Lane, and back */
+  if (process.env.WANDER) {
+    const out = await ev(id => {
+      const fl = { arrived: 1, dawn_done: 1, notebook: 1, met_nell: 1, v_canal: 1, v_market: 1, cl_notes: 1, cl_obj: 1, cl_scrip: 1, cl_pause: 1, rum_captain: 1, rum_devil: 1 };
+      localStorage.setItem('second-chance-p2-v1', JSON.stringify({ v: 1, cp: { area: 'canal', at: 'cross' }, flags: fl, path: id, rank: 1, echoes: 1, time: 600, scrip: 40, up: {} }));
+      SC.ui.closeMenu(); SC.story.load(); BOT.step(10); BOT.taps(); const F = () => SC.flags, r = { rounds: [] };
+      const count = () => ({ rumours: Object.keys(F()).filter(k => k.startsWith('rum_')).length, heard: Object.keys(F()).filter(k => k.startsWith('heard_')).length });
+      for (let round = 0; round < 2; round++) {
+        if (SC.world.areaId !== 'canal') { BOT.log.push('not on Canal Street at the start of round ' + round); break; }
+        BOT.path([[-9.2, 11.4], [-6, 11.2], [2, 11.2], [-6, 11.2], [-9.6, 12.6], [-20, 11.4], [-34, 11.6], [-38, 11.6], [-27, 9.5]]); BOT.wait(6);
+        BOT.path([[-27, 7.2], [-27, 0], [-27, -6], [-17, -12.4], [-17, -16]]); BOT.go(-17, -19, { until: () => SC.world.areaId === 'market' }); BOT.wait(1.2); BOT.taps();
+        BOT.path([[0, -10], [1.0, -20.5], [0.6, -24], [-1.2, -36.5], [-1.2, -40], [1.8, -50], [1.8, -56], [1.0, -60], [-3.2, -61.5]]); BOT.wait(9);
+        BOT.path([[1.0, -60], [1.8, -50], [1.8, -40], [0.6, -24], [0.6, -2]]); BOT.go(0, 2.2, { until: () => SC.world.areaId === 'canal' }); BOT.wait(1.2); BOT.taps();
+        BOT.path([[-17, -12.4], [-27, -6], [-27, 0], [-27, 7.2], [-27, 11.4], [-9.2, 11.4]]); BOT.wait(2);
+        r.rounds.push(count());
+      }
+      r.which = Object.keys(F()).filter(k => k.startsWith('rum_')).map(k => k.slice(4)).join(' ');
+      return { r, log: BOT.log };
+    }, pathId);
+    console.log(JSON.stringify(out, null, 1)); console.log(errs.length ? 'ERRORS:\n' + errs.slice(0, 10).join('\n') : 'no console errors');
+    const pass = out.r.rounds.length === 2 && !errs.length && !out.log.some(l => !l.startsWith('ok'));
     console.log(pass ? 'PASS' : 'FAIL'); await browser.close(); process.exit(pass ? 0 : 1);
   }
   /* FEXTRAS=1: Friday's optional extras, from a save at the ferry landing mark: Tally's three Friday wagers, the

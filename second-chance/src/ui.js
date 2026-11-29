@@ -32,11 +32,13 @@
     NAMES.forEach(n => { s = s.replace(n[0], n[1]); });
     return s.replace(/\bi\b/g, 'I').replace(/\bmr\./g, 'Mr.').replace(/\biou(s?)\b/g, 'IOU$1').replace(/\b(\d+) ?(pm|am)\b/g, (m, a, b) => a + ' ' + b.toUpperCase()).replace(/\bii\b/g, 'II');
   };
+  // a name in title case, for a line that is otherwise sentence case: THE LONG ODDS -> The Long Odds
+  U.titled = t => t.toLowerCase().replace(/\b([a-z])([a-z']*)/g, (m, a, b, i) => (i > 0 && /^(and|the|or|of|a|in)$/.test(a + b)) ? a + b : a.toUpperCase() + b);
   const fmt = t => voice(t).replace(/\*([^*]+)\*/g, '<b>$1</b>'), plain = t => voice(t).replace(/\*/g, '');
 
   U.init = function () {
     $('dlgCh').addEventListener('pointerdown', e => { const b = e.target.closest('.ch'); if (!b) return; e.stopPropagation(); SC.audio.unlock(); U.pick(+b.dataset.k); });
-    window.addEventListener('keydown', e => { const m = /^Digit([1-4])$/.exec(e.code); if (m && U.dlg && U.dlg.choosing) U.pick(+m[1] - 1); });
+    window.addEventListener('keydown', e => { const m = /^(?:Digit|Numpad)([1-9])$/.exec(e.code); if (m && U.dlg && U.dlg.choosing && document.querySelector('#dlgCh .ch[data-k="' + (+m[1] - 1) + '"]')) U.pick(+m[1] - 1); });
     $('caseBtn').addEventListener('pointerdown', e => { e.stopPropagation(); SC.audio.unlock(); if (!U.blocking() && SC.state === 'play') SC.story.openBoard(); });
     $('whoPic').src = U.pic('hero', 'neutral');
     $('pause').addEventListener('pointerdown', e => { e.stopPropagation(); SC.audio.unlock(); if (!U.blocking()) U.pause(); });

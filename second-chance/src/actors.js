@@ -737,6 +737,23 @@
 
   function steer(e, tx, tz, speed, dt) {
     let dx = tx - e.pos.x, dz = tz - e.pos.z; const d = Math.hypot(dx, dz) || 1; dx /= d; dz /= d;
+    // something solid in the way (a parked car, a crate stack): go round it, by whichever side is clearer, for a moment
+    if (e.detour && (e.detour.t -= dt) > 0) {
+      const y = e.pos.y + 0.6, D = e.detour;
+      // keep going round until the way to him is open; walk into something else, try the other side
+      if (D.t < 2.2 && W.ray(e.pos.x, y, e.pos.z, dx, 0, dz, 1.6, true) >= Math.min(1.5, d - 0.4)) e.detour = null;
+      else { if (W.ray(e.pos.x, y, e.pos.z, D.x, 0, D.z, 0.9, true) < 0.6) { D.x = -D.x; D.z = -D.z; }
+        dx = dx * 0.25 + D.x; dz = dz * 0.25 + D.z; const L = Math.hypot(dx, dz) || 1; dx /= L; dz /= L; }
+    }
+    if (e.detour) { /* going round */ }
+    else if (d > 1.4 && speed > 0) {
+      e.detour = null; const y = e.pos.y + 0.6, ahead = W.ray(e.pos.x, y, e.pos.z, dx, 0, dz, 1.6, true);
+      if (ahead < Math.min(1.5, d - 0.4)) {
+        const side = s => { const sx = -dz * s, sz = dx * s, a = W.ray(e.pos.x, y, e.pos.z, sx, 0, sz, 3, true), b = W.ray(e.pos.x, y, e.pos.z, (sx + dx) * 0.707, 0, (sz + dz) * 0.707, 3, true); return { x: sx, z: sz, room: a + b }; };
+        const l = side(1), r = side(-1), pick = l.room > r.room + 0.3 ? l : r.room > l.room + 0.3 ? r : ((e.id || 0) % 2 ? l : r);
+        e.detour = { x: pick.x, z: pick.z, t: 2.5 }; dx = pick.x; dz = pick.z;
+      }
+    }
     let vx = dx * speed * Math.min(1, d), vz = dz * speed * Math.min(1, d);
     for (const o of E) { if (o === e || o.gone || o.state === 'dead') continue; const ox = e.pos.x - o.pos.x, oz = e.pos.z - o.pos.z, od = Math.hypot(ox, oz); const min = e.r + o.r + 0.5; if (od < min && od > 0.001) { const k = (min - od) / min * 5; vx += ox / od * k; vz += oz / od * k; } }
     const k = 1 - Math.exp(-8 * dt); e.vel.x += (vx - e.vel.x) * k; e.vel.z += (vz - e.vel.z) * k;
@@ -856,7 +873,9 @@
         if (e.state === 'chase') {
           let tx = pl.pos.x, tz = pl.pos.z, sp = K.speed;
           const want = K.ranged ? K.ring : (e.cool <= 0.6 && combat.tokens < combat.maxTokens) ? K.range * 0.75 : K.ring + (e.K.boss ? 0 : 0.6);
-          if (d < want + 0.5) { const a = Math.atan2(-dx, -dz) + e.strafe * 0.5; tx = pl.pos.x + Math.sin(a) * want; tz = pl.pos.z + Math.cos(a) * want; sp *= 0.6; if (Math.random() < dt * 0.25) e.strafe *= -1; }
+          // close enough to circle him only if nothing solid stands between: a car between them is not 'close'
+          const reach = d > 7 || W.ray(e.pos.x, e.pos.y + 0.6, e.pos.z, dx / d, 0, dz / d, d, true) >= d - 0.7;
+          if (d < want + 0.5 && reach) { const a = Math.atan2(-dx, -dz) + e.strafe * 0.5; tx = pl.pos.x + Math.sin(a) * want; tz = pl.pos.z + Math.cos(a) * want; sp *= 0.6; if (Math.random() < dt * 0.25) e.strafe *= -1; }
           if (!playerOK && d < 3) sp = 0; if (e.gest) sp *= 0.25;
           steer(e, tx, tz, sp, dt);
           e.yaw = SC.dampAng(e.yaw, toYaw, 7, dt);

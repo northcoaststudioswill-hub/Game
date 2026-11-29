@@ -484,6 +484,8 @@ From the `second-chance/` folder, after building (needs Node and Playwright):
 | `node tests/sweep.js [out.json]` (`SWEEP=part1,diner` for some) | Walks every place you can stand in every area of both parts, lets the camera settle from four sides, and counts views with the lens in a wall, too close, looking nearly straight down, or with Dez hidden by something solid or drawn; and anyone standing inside a wall |
 | `node tests/athletics.js [shotsDir]` | The moves without buttons and the new fight moves, with the real controls: a vault over the diner counter, onto a car roof, never over the canal railing, the sprint and slide into three Hollows, the stomp, the spin kick, a roll out of a fall |
 | `node tests/phone_ui.js [shotsDir]` | The crossing, the wagers, the conversation with all seven rumours, the notebook and a long note on two phone sizes held sideways; fails if anything runs off the screen or a card has to scroll |
+| `node tests/pathing.js` | Dez on one side of a parked car or a crate stack, a Hollow on the other: each must find a clear line to him within four seconds |
+| `WANDER=1 node tests/playthrough.js ember` | A Saturday walked twice round Canal Street, the market and Bell Lane, past every pair of townsfolk; reports how many conversations and rumours it heard |
 | `node tests/rumours.js` | The rumours about Tally's employer: three heard on Friday, carried into Saturday, the notebook card, and the whole conversation with Tally on Sunday, all seven put to him |
 | `node tests/street.js` | Walks up to every pair of townsfolk on Saturday, after the crypt, on Sunday and after the end, and checks each pair has something new to say and nobody stands in a wall or in someone else |
 | `SUN=1 node tests/playthrough.js ember` | Sunday alone, from the end of a Saturday without Tommy, so Pruitt needs the envelopes from the bridge cabin |
@@ -506,7 +508,18 @@ Every pushed version also goes to the game's own Claude link and to the North Co
 [RELEASE.md](RELEASE.md); `tools/arcade.py` stages the arcade update from the arcade's own records, so only this
 game changes there.
 
-## What was and was not tested (Nov 29 2026, v0.22)
+## What was and was not tested (Nov 29 2026, v0.23)
+
+- `tests/pathing.js`: three enemies find a clear line to Dez in 0.2 to 2.2 s; on v0.22, two of the three never did.
+- The whole game in one sitting (Ember), the weekend on Hard on an Xbox controller (Shade), both nights' extras
+  (Shade on Friday, Tether at the weekend) and `tests/athletics.js`: all pass with the new enemy movement.
+- `WANDER=1`: one Saturday round past every pair hears all six first conversations and five rumours (two of them
+  carried from Friday); a second round adds two conversations and no new rumours, since most pairs have one thing to
+  say until the story moves on. Three, the number it takes to put them to Tally, comes easily.
+- Not tested: whether the fights feel harder now that enemies come round obstacles. The bot was never hurt in the
+  extras runs; it dodges better than people do.
+
+## Earlier: what was tested for v0.22
 
 - `tests/phone_ui.js` at 740×360 and 568×320: passes; it failed on v0.21 for the crossing at 568×320 and the
   notebook at both sizes. The screenshots were looked at.

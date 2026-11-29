@@ -504,7 +504,7 @@ body.dev-pad #menu .padhint,body.dev-keys #menu .padhint{display:block}
 <script>
 'use strict';
 /* SECOND CHANCE - core: namespace, maths, tunables. */
-const SC = window.SC = { V: '0.22.0' };
+const SC = window.SC = { V: '0.23.0' };
 
 SC.clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 SC.lerp = (a, b, t) => a + (b - a) * t;
@@ -5063,6 +5063,23 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
 
   function steer(e, tx, tz, speed, dt) {
     let dx = tx - e.pos.x, dz = tz - e.pos.z; const d = Math.hypot(dx, dz) || 1; dx /= d; dz /= d;
+    // something solid in the way (a parked car, a crate stack): go round it, by whichever side is clearer, for a moment
+    if (e.detour && (e.detour.t -= dt) > 0) {
+      const y = e.pos.y + 0.6, D = e.detour;
+      // keep going round until the way to him is open; walk into something else, try the other side
+      if (D.t < 2.2 && W.ray(e.pos.x, y, e.pos.z, dx, 0, dz, 1.6, true) >= Math.min(1.5, d - 0.4)) e.detour = null;
+      else { if (W.ray(e.pos.x, y, e.pos.z, D.x, 0, D.z, 0.9, true) < 0.6) { D.x = -D.x; D.z = -D.z; }
+        dx = dx * 0.25 + D.x; dz = dz * 0.25 + D.z; const L = Math.hypot(dx, dz) || 1; dx /= L; dz /= L; }
+    }
+    if (e.detour) { /* going round */ }
+    else if (d > 1.4 && speed > 0) {
+      e.detour = null; const y = e.pos.y + 0.6, ahead = W.ray(e.pos.x, y, e.pos.z, dx, 0, dz, 1.6, true);
+      if (ahead < Math.min(1.5, d - 0.4)) {
+        const side = s => { const sx = -dz * s, sz = dx * s, a = W.ray(e.pos.x, y, e.pos.z, sx, 0, sz, 3, true), b = W.ray(e.pos.x, y, e.pos.z, (sx + dx) * 0.707, 0, (sz + dz) * 0.707, 3, true); return { x: sx, z: sz, room: a + b }; };
+        const l = side(1), r = side(-1), pick = l.room > r.room + 0.3 ? l : r.room > l.room + 0.3 ? r : ((e.id || 0) % 2 ? l : r);
+        e.detour = { x: pick.x, z: pick.z, t: 2.5 }; dx = pick.x; dz = pick.z;
+      }
+    }
     let vx = dx * speed * Math.min(1, d), vz = dz * speed * Math.min(1, d);
     for (const o of E) { if (o === e || o.gone || o.state === 'dead') continue; const ox = e.pos.x - o.pos.x, oz = e.pos.z - o.pos.z, od = Math.hypot(ox, oz); const min = e.r + o.r + 0.5; if (od < min && od > 0.001) { const k = (min - od) / min * 5; vx += ox / od * k; vz += oz / od * k; } }
     const k = 1 - Math.exp(-8 * dt); e.vel.x += (vx - e.vel.x) * k; e.vel.z += (vz - e.vel.z) * k;
@@ -5182,7 +5199,9 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
         if (e.state === 'chase') {
           let tx = pl.pos.x, tz = pl.pos.z, sp = K.speed;
           const want = K.ranged ? K.ring : (e.cool <= 0.6 && combat.tokens < combat.maxTokens) ? K.range * 0.75 : K.ring + (e.K.boss ? 0 : 0.6);
-          if (d < want + 0.5) { const a = Math.atan2(-dx, -dz) + e.strafe * 0.5; tx = pl.pos.x + Math.sin(a) * want; tz = pl.pos.z + Math.cos(a) * want; sp *= 0.6; if (Math.random() < dt * 0.25) e.strafe *= -1; }
+          // close enough to circle him only if nothing solid stands between: a car between them is not 'close'
+          const reach = d > 7 || W.ray(e.pos.x, e.pos.y + 0.6, e.pos.z, dx / d, 0, dz / d, d, true) >= d - 0.7;
+          if (d < want + 0.5 && reach) { const a = Math.atan2(-dx, -dz) + e.strafe * 0.5; tx = pl.pos.x + Math.sin(a) * want; tz = pl.pos.z + Math.cos(a) * want; sp *= 0.6; if (Math.random() < dt * 0.25) e.strafe *= -1; }
           if (!playerOK && d < 3) sp = 0; if (e.gest) sp *= 0.25;
           steer(e, tx, tz, sp, dt);
           e.yaw = SC.dampAng(e.yaw, toYaw, 7, dt);
@@ -5346,11 +5365,13 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     NAMES.forEach(n => { s = s.replace(n[0], n[1]); });
     return s.replace(/\bi\b/g, 'I').replace(/\bmr\./g, 'Mr.').replace(/\biou(s?)\b/g, 'IOU$1').replace(/\b(\d+) ?(pm|am)\b/g, (m, a, b) => a + ' ' + b.toUpperCase()).replace(/\bii\b/g, 'II');
   };
+  // a name in title case, for a line that is otherwise sentence case: THE LONG ODDS -> The Long Odds
+  U.titled = t => t.toLowerCase().replace(/\b([a-z])([a-z']*)/g, (m, a, b, i) => (i > 0 && /^(and|the|or|of|a|in)$/.test(a + b)) ? a + b : a.toUpperCase() + b);
   const fmt = t => voice(t).replace(/\*([^*]+)\*/g, '<b>$1</b>'), plain = t => voice(t).replace(/\*/g, '');
 
   U.init = function () {
     $('dlgCh').addEventListener('pointerdown', e => { const b = e.target.closest('.ch'); if (!b) return; e.stopPropagation(); SC.audio.unlock(); U.pick(+b.dataset.k); });
-    window.addEventListener('keydown', e => { const m = /^Digit([1-4])$/.exec(e.code); if (m && U.dlg && U.dlg.choosing) U.pick(+m[1] - 1); });
+    window.addEventListener('keydown', e => { const m = /^(?:Digit|Numpad)([1-9])$/.exec(e.code); if (m && U.dlg && U.dlg.choosing && document.querySelector('#dlgCh .ch[data-k="' + (+m[1] - 1) + '"]')) U.pick(+m[1] - 1); });
     $('caseBtn').addEventListener('pointerdown', e => { e.stopPropagation(); SC.audio.unlock(); if (!U.blocking() && SC.state === 'play') SC.story.openBoard(); });
     $('whoPic').src = U.pic('hero', 'neutral');
     $('pause').addEventListener('pointerdown', e => { e.stopPropagation(); SC.audio.unlock(); if (!U.blocking()) U.pause(); });
@@ -6043,7 +6064,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
   function objective() {
     let t = '', g = null;
     if (S.pro) { t = S.pro.step === 'alley' ? 'RUN' : 'GET OFF THE STREET: INTO THE ALLEY'; g = S.pro.step === 'alley' ? { x: 0.3, y: 0, z: 36.5 } : { x: 0, y: 0, z: 20 }; }
-    else if (S.enc && S.enc.id === 'wager' && S.wager) { const w = S.wager.w; t = 'TALLY\'S WAGER: ' + w.name + (w.limit ? ' · ' + Math.max(0, Math.ceil(w.limit - S.wager.t)) + ' S' : '') + (w.nopow ? ' · NO POWER' : ''); }
+    else if (S.enc && S.enc.id === 'wager' && S.wager) { const w = S.wager.w; t = 'Tally\'s wager: ' + U.titled(w.name) + (w.limit ? ' · ' + Math.max(0, Math.ceil(w.limit - S.wager.t)) + ' s' : '') + (w.nopow ? ' · no power' : ''); }
     else if (S.enc && S.enc.id === 'coll') t = 'BROTHER CASK AND HIS COLLECTORS';
     else if (S.enc) t = S.enc.id === 'boss' ? 'DEACON VOSS. MAKE HIM PAY.' : S.enc.id === 'pier' ? 'TAKE THE LANDING' : 'PUT THE HOLLOWS DOWN';
     else if (!F.path) { t = F.clue_casings ? 'STEP INTO THE MARK' : 'LOOK AROUND, THEN STEP INTO THE MARK'; g = CROSS.alley; }
@@ -7311,7 +7332,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     let t = '', g = null; S.goalArea = null;
     if (S.scene) { U.objective(''); S.goal = null; return; }
     if (S.dawn) { t = 'DAWN. THE LEDGER WAS DUE.'; g = { x: 29.6, y: 11, z: -31 }; }
-    else if (S.enc && S.enc.id === 'wager' && S.wager) { const w = S.wager.w; t = 'TALLY\'S WAGER: ' + w.name + (w.limit ? ' · ' + Math.max(0, Math.ceil(w.limit - S.wager.t)) + ' S' : '') + (w.clean ? ' · DON\'T GET HIT' : ''); }
+    else if (S.enc && S.enc.id === 'wager' && S.wager) { const w = S.wager.w; t = 'Tally\'s wager: ' + U.titled(w.name) + (w.limit ? ' · ' + Math.max(0, Math.ceil(w.limit - S.wager.t)) + ' s' : '') + (w.clean ? ' · don\'t get hit' : ''); }
     else if (S.enc && S.enc.id === 'gang') t = 'THE BELL LANE GANG';
     else if (S.chase && S.chase.kind === 'pickpocket') { t = 'CATCH THE KID WITH YOUR SCRIP'; g = S.chase.gone ? null : { x: S.chase.pos.x, y: 0, z: S.chase.pos.z }; }
     else if (S.enc) t = S.enc.id === 'crypt' ? 'PUT THE LANTERN MEN DOWN FIRST' : S.enc.id === 'mercy' ? 'MOTHER MERCY' : S.enc.id === 'lock' ? 'HOLD THE BANK. THE LANTERN MEN FIRST.' : 'PUT THEM DOWN';

@@ -209,7 +209,7 @@
   function objective() {
     let t = '', g = null;
     if (S.pro) { t = S.pro.step === 'alley' ? 'RUN' : 'GET OFF THE STREET: INTO THE ALLEY'; g = S.pro.step === 'alley' ? { x: 0.3, y: 0, z: 36.5 } : { x: 0, y: 0, z: 20 }; }
-    else if (S.enc && S.enc.id === 'wager' && S.wager) { const w = S.wager.w; t = 'TALLY\'S WAGER: ' + w.name + (w.limit ? ' · ' + Math.max(0, Math.ceil(w.limit - S.wager.t)) + ' S' : '') + (w.nopow ? ' · NO POWER' : ''); }
+    else if (S.enc && S.enc.id === 'wager' && S.wager) { const w = S.wager.w; t = 'Tally\'s wager: ' + U.titled(w.name) + (w.limit ? ' · ' + Math.max(0, Math.ceil(w.limit - S.wager.t)) + ' s' : '') + (w.nopow ? ' · no power' : ''); }
     else if (S.enc && S.enc.id === 'coll') t = 'BROTHER CASK AND HIS COLLECTORS';
     else if (S.enc) t = S.enc.id === 'boss' ? 'DEACON VOSS. MAKE HIM PAY.' : S.enc.id === 'pier' ? 'TAKE THE LANDING' : 'PUT THE HOLLOWS DOWN';
     else if (!F.path) { t = F.clue_casings ? 'STEP INTO THE MARK' : 'LOOK AROUND, THEN STEP INTO THE MARK'; g = CROSS.alley; }

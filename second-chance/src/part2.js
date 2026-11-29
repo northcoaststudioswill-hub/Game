@@ -211,7 +211,7 @@
     let t = '', g = null; S.goalArea = null;
     if (S.scene) { U.objective(''); S.goal = null; return; }
     if (S.dawn) { t = 'DAWN. THE LEDGER WAS DUE.'; g = { x: 29.6, y: 11, z: -31 }; }
-    else if (S.enc && S.enc.id === 'wager' && S.wager) { const w = S.wager.w; t = 'TALLY\'S WAGER: ' + w.name + (w.limit ? ' · ' + Math.max(0, Math.ceil(w.limit - S.wager.t)) + ' S' : '') + (w.clean ? ' · DON\'T GET HIT' : ''); }
+    else if (S.enc && S.enc.id === 'wager' && S.wager) { const w = S.wager.w; t = 'Tally\'s wager: ' + U.titled(w.name) + (w.limit ? ' · ' + Math.max(0, Math.ceil(w.limit - S.wager.t)) + ' s' : '') + (w.clean ? ' · don\'t get hit' : ''); }
     else if (S.enc && S.enc.id === 'gang') t = 'THE BELL LANE GANG';
     else if (S.chase && S.chase.kind === 'pickpocket') { t = 'CATCH THE KID WITH YOUR SCRIP'; g = S.chase.gone ? null : { x: S.chase.pos.x, y: 0, z: S.chase.pos.z }; }
     else if (S.enc) t = S.enc.id === 'crypt' ? 'PUT THE LANTERN MEN DOWN FIRST' : S.enc.id === 'mercy' ? 'MOTHER MERCY' : S.enc.id === 'lock' ? 'HOLD THE BANK. THE LANTERN MEN FIRST.' : 'PUT THEM DOWN';

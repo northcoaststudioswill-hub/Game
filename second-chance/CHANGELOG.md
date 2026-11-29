@@ -1,5 +1,17 @@
 # Second Chance: changelog
 
+## v0.23.0 (Nov 29 2026): no more stand-offs over a car bonnet
+
+- **Enemies go round things.** A Hollow with a parked car (or a crate stack) between it and Dez used to stand at
+  its circling distance on the far side and wait, and the fight stalled unless you walked round to it. Now an enemy
+  only counts itself close when nothing solid is in the way; otherwise it heads for Dez and, finding something in
+  front of it, goes round by whichever side is clearer until the way is open. This is what stalled the Brother Cask
+  fight in one bot run, behind the white car at the west end of Ferry Street.
+- **Tally's wagers read properly in the objective line**: "Tally's wager: The Quick and the Dead · 41 s · no power".
+- **Number keys pick any reply**, 1 to 9 (they stopped at 4, and putting the rumours to Tally offers up to eight).
+- New tests: `tests/pathing.js` (enemies getting round a car and a crate stack), and `WANDER=1` for the playthrough,
+  which walks a Saturday twice round Canal Street and the market and counts what it overhears.
+
 ## v0.22.0 (Nov 29 2026): fits on a small phone
 
 - **The crossing fits on a small phone held sideways.** Since the WAGERS button came in, at 568×320 the buttons to
