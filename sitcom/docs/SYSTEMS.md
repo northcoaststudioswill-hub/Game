@@ -227,7 +227,12 @@ Fans now post about ice cream runs and June's crash-outs.
       - Brick's "It's TIME" close-up
       - the glitch freak-out
       - the logo slams back in
-      - Each featured character's mouth moves to the line. The lyric caption sits at the bottom, and a "Skip intro" button sits top right; tap or Space also skips, and the music fades.
+      - **Lil Cache performs it.**
+        - Performance shots (`perf`): he raps with a mic, under a spotlight with haze, on the Gutter stage or the pier, with the chorus dancers around him.
+        - Cutaways act out each line and keep him rapping in a "LIL CACHE · LIVE" inset in the top-left corner (`St.pipShow` / `St.pipTalk`, drawn by `pipDraw`).
+        - TV-style lower-third name cards introduce each character the first time they appear (`#introName`, in the character's colour, with their tagline).
+        - The cutaways: Zeke and June gawp at the edge of the Dome; Brick dabs and slides off; Zeke's patch glitches; the Mayor shouts "Zack!" and Zeke goes heart-eyed; Kyron cuts in front of June; June peels his truck in the lot; Trish's horn at the Yukon; Mort appears and Vern signs; Brick storms Cache's stage for "It's TIME"; the glitch freak-out.
+ The lyric caption sits at the bottom, and a "Skip intro" button sits top right; tap or Space also skips, and the music fades.
       - Settings → Opening titles: the whole song (default), just the chorus, or off. The per-cue watchdog gives the opening card 100 s.
     - Extras → The theme song → Fix the lyric timing: you tap along and the times are saved per browser (`mistakebay.lyrics`) and shown, so they can be baked in. Reset the timing goes back to the originals.
 

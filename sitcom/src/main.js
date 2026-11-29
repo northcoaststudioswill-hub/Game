@@ -174,38 +174,44 @@ function setupUI(){const m=D.meta[D.slot]||{name:SLOTNAMES[D.slot]},S=D.S,SL=LE.
  $('btnContinue').textContent=n?'Play season '+season+', episode '+next:'Play the first episode';$('btnTown').hidden=!n;presetsUI();if(LE.MetaUI)LE.MetaUI.menu()}
 /* ---------- the opening titles: the whole song, a shot per line, skippable ---------- */
 const ex=(id,e,t)=>{const a=St.actors.find(q=>q.id===id);if(a){a.expr=e;a.exprT=t||3}};
+/* the opening titles, shot by shot. perf: Lil Cache performing on stage. Otherwise a cutaway that acts out the line,
+   with Lil Cache rapping it live in the corner. name: a lower-third card the first time someone appears. */
+const GUT=['june','trish','brick','zeke','glenn','mort'],PIER=['vern','volt','gary','beef','kyron'];
 const INTRO=[
- {set:'lantern',on:['june','zeke','brick','beef'],shot:'wide'},
- {set:'roof',on:['zeke','june'],shot:'wide',go:()=>{ex('zeke','shock');ex('june','side')}},
- {set:'van',on:['brick','gary'],who:'brick',shot:'close',go:()=>{St.act('brick','dab');setTimeout(()=>ex('brick','laugh',2),1400)}},
- {set:'basement',on:['zeke'],who:'zeke',shot:'close',go:()=>{setTimeout(()=>{St.fx.glitch=1.4;St.fx.shake=.3;ex('zeke','shock',2)},1600)}},
- {set:'hall',on:['glenn','zeke'],who:'glenn',shot:'two',two:'zeke',go:()=>{ex('zeke','love',4);St.act('glenn','point','zeke')}},
- {set:'stand',on:['june'],who:'june',shot:'close',go:()=>{ex('june','love',3);St.act('june','wave')}},
- {set:'lot',on:['june','volt'],who:'june',shot:'dutch',go:()=>{St.rage('june');St.fx.shake=.5;setTimeout(()=>St.act('june','punch','volt'),900)}},
- {set:'yukon',on:['trish'],who:'trish',shot:'low',go:()=>{ex('trish','mad',3);Au.fxs('honk')}},
- {set:'cellar',on:['vern'],who:'mort',shot:'close',go:()=>{setTimeout(()=>{St.enter('mort');Au.fxs('pop');St.shot('close','mort')},500);setTimeout(()=>St.act('mort','sign'),1400)}},
- {set:'gutter',on:['brick','june','zeke','trish','glenn','mort'],shot:'wide',dance:1},
- {set:'gutter',on:['brick','june','zeke','trish','glenn','mort'],who:'trish',shot:'two',two:'june',dance:1},
- {set:'gutter',on:['brick','june','zeke','trish','glenn','mort'],who:'brick',shot:'close',dance:1,go:()=>St.act('brick','spin')},
- {set:'gutter',on:['brick','june','zeke','trish','glenn','mort'],shot:'wide',dance:1,go:()=>St.crackup()},
- {set:'pier',on:['vern','gary','cache','volt','beef'],shot:'wide',dance:1},
- {set:'pier',on:['vern','gary','cache','volt','beef'],who:'gary',shot:'close',dance:1,go:()=>ex('gary','laugh',3)},
- {set:'pier',on:['vern','gary','cache','volt','beef','zeke'],shot:'wide',dance:1,go:()=>St.crackup()},
- {set:'van',on:['brick','zeke'],who:'brick',shot:'xclose',go:()=>{ex('brick','mad',2);St.fx.shake=.4}},
- {set:'basement',on:['zeke','brick','june','trish'],shot:'wide',go:()=>{St.fx.glitch=1.6;St.gasp();St.fx.shake=.6}}];
+ {perf:1,set:'gutter',on:['cache'],shot:'med',spot:1,name:'cache'},
+ {set:'wall',on:['zeke','june','beef'],shot:'wide',go:()=>{ex('zeke','shock',4);ex('june','side',4);St.act('zeke','point')}},
+ {set:'van',on:['brick','gary'],who:'brick',shot:'close',name:'brick',go:()=>{St.act('brick','dab');setTimeout(()=>{const a=St.actors.find(q=>q.id==='brick');if(a){a.tx+=170;a.spd=2.4;ex('brick','laugh',2)}St.shot('wide')},2100)}},
+ {set:'basement',on:['zeke'],who:'zeke',shot:'close',name:'zeke',go:()=>{St.act('zeke','send');setTimeout(()=>{St.fx.glitch=1.4;St.fx.shake=.3;ex('zeke','shock',2)},1700)}},
+ {set:'hall',on:['glenn','zeke'],who:'glenn',shot:'two',two:'zeke',name:'glenn',go:()=>{St.speak('glenn','Zack!',1);St.act('glenn','point','zeke');setTimeout(()=>{St.hush();ex('zeke','love',3)},1300)}},
+ {set:'gas',on:['june','kyron','vern'],who:'june',shot:'two',two:'kyron',name:'june',go:()=>{ex('june','love',2);setTimeout(()=>{St.cross('kyron','vern');ex('june','shock',2)},1500)}},
+ {set:'lot',on:['june','kyron'],who:'june',shot:'dutch',go:()=>{St.rage('june');St.fx.shake=.5;St.speak('june','PICK UP THE CUP!',2);setTimeout(()=>{St.act('june','punch','kyron');ex('kyron','shock',2)},800)}},
+ {set:'yukon',on:['trish'],who:'trish',shot:'low',name:'trish',go:()=>{ex('trish','mad',3);Au.fxs('honk');St.fx.shake=.25}},
+ {set:'cellar',on:['vern'],who:'vern',shot:'wide',name:'mort',go:()=>{setTimeout(()=>{St.enter('mort');Au.fxs('pop');St.shot('two','mort','vern')},350);setTimeout(()=>St.act('vern','sign'),1500);setTimeout(()=>ex('mort','laugh',2),2600)}},
+ {perf:1,set:'gutter',on:['june','cache','trish'],shot:'wide',dance:1,flash:1},
+ {perf:1,set:'gutter',on:['june','cache','trish'],shot:'close',dance:1,flash:1},
+ {set:'gutter',on:GUT,shot:'wide',dance:1,flash:1,go:()=>St.act('brick','spin')},
+ {perf:1,set:'gutter',on:GUT.concat(['cache']),shot:'wide',dance:1,flash:1,go:()=>{St.crackup();St.act('trish','spin')}},
+ {perf:1,set:'pier',on:['vern','volt','cache','gary','beef'],shot:'wide',dance:1},
+ {set:'pier',on:PIER,who:'gary',shot:'close',dance:1,name:'gary',go:()=>ex('gary','laugh',3)},
+ {perf:1,set:'pier',on:PIER.concat(['cache','zeke']),shot:'wide',dance:1,go:()=>St.crackup()},
+ {perf:1,set:'gutter',on:['cache'],shot:'wide',spot:1,go:()=>{setTimeout(()=>{St.fx.spot=null;St.enter('brick');Au.fxs('slide');setTimeout(()=>{St.speak('brick',"Bro! It's TIME, bro! See one, send one!",1.6);ex('brick','mad',2);St.fx.shake=.4;St.shot('close','brick');ex('cache','shock',2)},500)},250)}},
+ {set:'basement',on:['zeke','brick','june','trish','cache'],shot:'wide',go:()=>{St.fx.glitch=1.6;St.gasp();St.fx.shake=.6;St.speak('june','STOP FUCKING WITH THE GAME!',1.5)}}];
+function nameCard(id){const el=$('introName'),c=LE.CAST[id];if(!el||!c)return;el.innerHTML='<b>'+esc(c.name)+'</b><small>'+esc(c.tag||'')+'</small>';el.style.setProperty('--nc',c.col||'#ffc83d');el.hidden=false;el.classList.remove('in');void el.offsetWidth;el.classList.add('in');clearTimeout(D.ncT);D.ncT=setTimeout(()=>{el.hidden=true},2800)}
 async function movieIntro(c,r){const my=D.gen,ly=$('introLyric'),sk=$('btnSkipIntro'),k=$('card'),lines=r.lines,beat=60/131;let skipped=false,i=-2,danceT=null,lastBeat=-1;const t0=performance.now();
  D.skip=()=>{skipped=true};sk.hidden=false;sk.onclick=e=>{e.stopPropagation();skipped=true};$('cap').hidden=true;
  /* cold open on the logo */
  k.className='card open theme';$('cardTitle').textContent=c.title;$('cardSub').textContent=c.sub||'';$('cardLyric').hidden=true;k.hidden=false;
- const cut=n=>{const s=INTRO[n];if(!s)return;k.hidden=true;St.setScene(s.set,s.on.filter(id=>LE.CAST[id]),{});St.fade=0;St.trans=null;St.fx.flash=.55;St.fx.reel=null;St.hush();
-  if(s.who&&s.shot!=='wide'){St.shot(s.shot,s.who,s.two);const tx=lines[n]&&lines[n].text;if(tx&&!/^\(/.test(tx))St.speak(s.who,tx,3.4)}else St.shot('wide');if(s.go)try{s.go()}catch(e){}};
- while(!skipped&&my===D.gen){const el=(performance.now()-t0)/1000;if(el>=r.dur)break;
+ const cut=n=>{const s=INTRO[n];if(!s)return;k.hidden=true;St.setScene(s.set,s.on.filter(id=>LE.CAST[id]),{});St.fade=0;St.trans=null;St.fx.flash=.55;St.fx.reel=null;St.fx.spot=null;St.fx.haze=s.perf?.5:0;St.hush();
+  const cache=St.actors.find(a=>a.id==='cache');if(cache)cache.mic=true;const tx=(lines[n]&&lines[n].text)||'',dur=Math.max(1.5,((lines[n+1]?lines[n+1].t:r.dur)-lines[n].t)-.3);
+  if(s.perf&&cache){if(s.spot)St.fx.spot='cache';St.shot(s.shot==='wide'?'wide':s.shot,'cache');St.speak('cache',tx,dur);St.pipShow(false)}
+  else{if(s.who&&s.shot!=='wide')St.shot(s.shot,s.who,s.two);else St.shot('wide');St.pipShow(true);St.pipTalk(true)}
+  if(s.name)setTimeout(()=>nameCard(s.name),s.name==='mort'?900:250);if(s.go)try{s.go()}catch(e){}}; while(!skipped&&my===D.gen){const el=(performance.now()-t0)/1000;if(el>=r.dur)break;
   let j=-1;for(let q=0;q<lines.length;q++)if(el>=lines[q].t-.05)j=q;
   if(j!==i){i=j;if(j>=0){cut(j);const raw=lines[j].text,tx=D.rating==='14'&&LE.themeClean?LE.themeClean(raw):raw;ly.textContent=tx;ly.hidden=false;ly.classList.remove('pop');void ly.offsetWidth;ly.classList.add('pop');if(tx!==raw&&Au.bleep)setTimeout(()=>Au.bleep(),900)}}
   /* the chorus: everybody dances on the beat */
-  const s=INTRO[i];if(s&&s.dance){const b=Math.floor(el/beat);if(b!==lastBeat){lastBeat=b;St.actors.forEach((a,n)=>{if((b+n)%2===0&&a.oy===0)a.vy=150+(n%3)*40;a.face=(b+n)%4<2?1:-1});if(b%4===0)St.fx.flash=.18}}
+  const s=INTRO[i];if(s&&s.dance){const b=Math.floor(el/beat);if(b!==lastBeat){lastBeat=b;St.actors.forEach((a,n)=>{if((b+n)%2===0&&a.oy===0)a.vy=150+(n%3)*40;a.face=(b+n)%4<2?1:-1});if(b%4===0)St.fx.flash=s.flash?.28:.15}}
   await new Promise(res=>setTimeout(res,40))}
- D.skip=null;sk.hidden=true;ly.hidden=true;St.hush();St.fx.glitch=0;if(skipped&&Au.themeStop)Au.themeStop();
+ D.skip=null;sk.hidden=true;ly.hidden=true;St.hush();St.fx.glitch=0;St.fx.spot=null;St.fx.haze=0;St.pipShow(false);St.pipTalk(false);{const n=$('introName');if(n)n.hidden=true}if(skipped&&Au.themeStop)Au.themeStop();
  /* the button: the logo slams back in */
  if(my===D.gen){k.className='card open theme';$('cardTitle').textContent=c.title;$('cardSub').textContent=c.sub||'';k.hidden=false;await wait(skipped?.8:1.6,true);k.hidden=true}}
 /* ---------- the theme song on the intro card ---------- */
