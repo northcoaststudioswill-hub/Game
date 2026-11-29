@@ -7,7 +7,7 @@
    home. Marcus lives next door. Louie is the family dog.
    The map is Will's real neighborhood, from his own screenshot.
    Placeholders (Claude's, rename freely): the cat has no name yet, THE
-   CROW, THE DUMPSTER KING, HOME STREET (the street home is on).
+   CROW, THE DUMPSTER KING, SUNBEAM AVE (the street home is on).
    ===================================================================== */
 'use strict';
 /* ---------------- loot ---------------- */
@@ -95,7 +95,7 @@ const MISSIONS={
    ask:['There he goes. Out the gate again.','Just come back in one piece, buddy. That is the whole job.'],
    done:['Hey! He came back!','Erin, he came back. I told you he comes back.','I got you a bed. It goes in the yard. Do not look at me like that.']},
   {id:'w2',n:'THE PHONE',k:'find',it:'q_phone',xp:60,deco:'lights',
-   ask:['Has anybody seen my phone?','I had it at the drive-thru on Lorain. I took one picture and then... no phone.','You would tell me if you saw it. You would not. You are a cat.'],
+   ask:['Has anybody seen my phone?','I had it at the drive-thru on Lantern Rd. I took one picture and then... no phone.','You would tell me if you saw it. You would not. You are a cat.'],
    done:['Is that... MY PHONE? Where did you... it smells like a dumpster.','Still works. Selfie with the cat. Hold still.','You have earned the string lights.']},
   {id:'w3',n:'DINNER',k:'bring',it:'tuna',num:3,xp:90,deco:'castle',
    ask:['We are out of tuna. I am not saying it is your fault.','I am saying the cans go missing and you are the only one who likes them.'],
@@ -105,14 +105,14 @@ const MISSIONS={
    ask:['Look at you, all ready for the big outside.','If you find any feathers out there, I am making something. No birds. Just the feathers.'],
    done:['Oh! Three of them. And no bird attached. Good boy.','These are perfect. I planted you something.']},
   {id:'e2',n:'THE GARDEN GLOVE',k:'find',it:'q_glove',xp:60,deco:'bath',
-   ask:['I left a garden glove at Bain Park. By the creek, I think.','It is purple. You cannot see purple. Never mind. Have a nice walk.'],
+   ask:['I left a garden glove at Grove Park. By the creek, I think.','It is purple. You cannot see purple. Never mind. Have a nice walk.'],
    done:['My glove! You went all the way to the creek?','You hate the creek.','That is the nicest thing anyone has done for me this week. Do not tell Will.']},
   {id:'e3',n:'CATNIP',k:'bring',it:'catnip',num:2,xp:90,deco:'herbs',
    ask:['I want to grow catnip. For you. Mostly for you.','I just need a little to start. People leave it in packages on porches, apparently.'],
    done:['You brought it home and did NOT eat it?','I am so proud. There is an herb pot with your name on it.']}],
  LOUIE:[
   {id:'l1',n:'THE BALL',k:'find',it:'q_ball',xp:45,deco:'bowl',
-   ask:['CAT. Cat. Cat. I lost it.','The ball. THE ball. At Morton Park. I looked away for ONE squirrel.','I cannot go out the gate. You can go out the gate.'],
+   ask:['CAT. Cat. Cat. I lost it.','The ball. THE ball. At Marigold Park. I looked away for ONE squirrel.','I cannot go out the gate. You can go out the gate.'],
    done:['THE BALL.','YOU FOUND THE BALL. You are my best friend. You are the best cat.','You can drink out of my bowl. One time.']},
   {id:'l2',n:'SQUIRRELS',k:'kill',foe:'squirrel',num:6,xp:60,deco:'post',
    ask:['They sit on the fence. The squirrels. They LOOK at me.','I cannot reach the fence. You can reach the fence.','Six of them. Just chase six.'],
@@ -128,26 +128,26 @@ const MISSIONS={
    ask:['Bro. I got an idea.','Bottle caps. Five. I am building something. Do not ask what.','Will asked what. I did not tell him either.'],
    done:['Five caps. Okay. Okay okay okay.','It is a wind chime. It is bad. I made you a gnome instead.','It looks like Will. That part is on purpose.']},
   {id:'m3',n:'THE KING',k:'kill',foe:'king',num:1,xp:200,deco:'throne',
-   ask:['Bro. I got an idea.','There is a raccoon behind the drive-thru on Lorain the size of a microwave. He has a hoard.','I am not saying fight him. I am saying somebody should, and it is not gonna be me.'],
+   ask:['Bro. I got an idea.','There is a raccoon behind the drive-thru on Lantern Rd the size of a microwave. He has a hoard.','I am not saying fight him. I am saying somebody should, and it is not gonna be me.'],
    done:['You beat the big one. The MICROWAVE one.','Nah. Nah, that is crazy. Will, your cat is crazy.','Take the throne. I found it by the curb. You earned a curb throne.']}],
  CROW:[
   {id:'c1',n:'SOMETHING SHINY',k:'bring',it:'key',num:1,xp:40,deco:'perch',
    ask:['You. Housecat with a gate.','I watch this street. I know every bin on it. I trade.','Bring me a key. Shiny. Porch packages have them. Then we talk.'],
-   done:['Mm. Good weight. Good shine.','Here is what I know: the alley cats run the alley, the raccoons run the night.','And the dog in Bain Park runs YOU. Go around him.']},
+   done:['Mm. Good weight. Good shine.','Here is what I know: the alley cats run the alley, the raccoons run the night.','And the dog in Grove Park runs YOU. Go around him.']},
   {id:'c2',n:'THE ALLEY',k:'kill',foe:'alleycat',num:5,xp:80,deco:'bells',
-   ask:['The alley behind Fairview Centre was mine. Best bins in town.','Then the cats moved in. Five of them. No offense.','Thin them out and I will show you where things fall off trucks.'],
+   ask:['The alley behind Lantern Plaza was mine. Best bins in town.','Then the cats moved in. Five of them. No offense.','Thin them out and I will show you where things fall off trucks.'],
    done:['Five. I counted from the wire.','You fight like something with a home to go back to.','That is not an insult. It is why you win.']},
   {id:'c3',n:'SILVER',k:'bring',it:'spoon',num:2,xp:140,deco:'weather',
    ask:['Last trade. Silver. Two spoons.','The drive-thru throws them out by accident. The King keeps the rest.'],
-   done:['Two. Real silver.','You are the best thief west of Bain Park and you sleep in a sunbeam.','Unbelievable.']}]
+   done:['Two. Real silver.','You are the best thief west of Grove Park and you sleep in a sunbeam.','Unbelievable.']}]
 };
 /* what they say when they have nothing to ask (one is picked) */
 const CHAT={
  WILL:['Who is a good cat. It is you. Probably.','I watched you stare at a wall for ten minutes today.','If Marcus offers you food, it is a trap. Or it is fine. I never know with him.','You have your whole own life out there, huh.'],
- ERIN:['Stay off the tomatoes and we are friends.','You have a leaf on you. There. Handsome.','Louie missed you. He sat by the gate the whole time.','Be careful up by Lorain. I mean it.'],
+ ERIN:['Stay off the tomatoes and we are friends.','You have a leaf on you. There. Handsome.','Louie missed you. He sat by the gate the whole time.','Be careful up by Lantern Rd. I mean it.'],
  LOUIE:['Did you see the squirrel. There was a squirrel.','You smell like OUTSIDE. Tell me everything.','I guarded the yard. Nothing happened. Because I guarded it.','Marcus threw me a chip over the fence. I love him.'],
  MARCUS:['Bro. I got an idea. Never mind. It was bad.','Your cat is looking at me, Will. With JUDGMENT.','I do not like cats. This is not about you. It is a little about you.','That dog of yours ate a chip off the ground. Zero standards. Legend.'],
- CROW:['The bins behind Fairview Centre fill up on Thursdays.','Bushes. Nothing looks in bushes.','Night comes faster than you think. Watch the sky, not your paws.','A full mouth is a slow cat. Know when to go home.']
+ CROW:['The bins behind Lantern Plaza fill up on Thursdays.','Bushes. Nothing looks in bushes.','Night comes faster than you think. Watch the sky, not your paws.','A full mouth is a slow cat. Know when to go home.']
 };
 /* ---------------- yard decorations ---------------- */
 /* the first five you make from what you bring home (cost). The rest are given to you for finishing a mission (lock = its id). */

@@ -84,14 +84,15 @@ function lot(M,x,y,w,h,face,rnd,o){o=o||{};const hw=w-44,hh=66,hx=x+22,hy=face==
    What is IN the houses' yards and the parks (bins, trees, animals) is scattered here from a fixed seed,
    so it is the same every time; only the handful of named places are put down by hand. */
 const MU=MAPDATA.unit,MCELL=MAPDATA.cell*MAPDATA.unit;
-/* street names, read off the screenshot, as lines in screenshot pixels. HOME STREET: the name was under the dot. */
-const STREETS=[['LORAIN RD',0,322,585,0],['HILLSDALE AVE',575,187,1320,210],['N PARK DR',570,368,1320,365],['PARKDALE AVE',568,600,885,605],['HOME STREET',568,720,1320,735],
- ['CROMWELL AVE',560,862,905,868],['SEABURY AVE',555,1003,1320,1018],['ROBINHOOD AVE',552,1133,1320,1145],['ELIZABETH AVE',550,1230,935,1240],['OVERLOOK DR',545,1355,920,1340],
- ['W 220TH ST',575,0,540,1400],['W 221ST ST',432,180,425,535],['W 223RD ST',300,180,297,935],['MORTON AVE',0,528,565,540],['W 224TH ST',187,540,183,1005],['W 225TH ST',85,540,78,1010],
- ['SPENCER LN',80,1008,360,1012],['SHARON LN',120,1125,385,1125],['MARLEEN DR',70,1225,385,1225],['SANDY LN',30,1330,540,1338],
- ['W PARK DR',930,380,885,600],['W PARK DR',885,600,875,740],['W PARK DR',875,740,910,860],['W PARK DR',910,860,940,1010],['W PARK DR',940,1010,945,1135],['W PARK DR',945,1135,915,1400],
- ['S PARK DR',1000,640,1250,570],['S PARK DR',1250,570,1320,530],['W 213TH ST',1250,570,1245,1010],['ELLEN DR',1010,1260,1320,1250],['W 214TH ST',1140,0,1140,200]];
-const PLACES=[['MORTON PARK',240,540,475,795,3],['BAIN PARK',880,380,1320,1010,3],['FAIRVIEW CENTRE',585,0,960,160,4],['THE THRIFT STORE',440,40,585,150,4],['THE DRIVE-THRU',0,275,110,350,0]];
+/* street names, as lines in screenshot pixels. The shapes are real; the NAMES ARE MADE UP, at Will's word
+   (cat and flower names; the plaza is named for the Lantern). Rename freely. */
+const STREETS=[['LANTERN RD',0,322,585,0],['HOLLYHOCK AVE',575,187,1320,210],['NORTH POND DR',570,368,1320,365],['PEPPERMINT AVE',568,600,885,605],['SUNBEAM AVE',568,720,1320,735],
+ ['CRICKET AVE',560,862,905,868],['SARDINE AVE',555,1003,1320,1018],['ROBIN AVE',552,1133,1320,1145],['ELDERBERRY AVE',550,1230,935,1240],['OWL DR',545,1355,920,1340],
+ ['WHISKER ST',575,0,540,1400],['TABBY ST',432,180,425,535],['CALICO ST',300,180,297,935],['MARIGOLD AVE',0,528,565,540],['MITTENS ST',187,540,183,1005],['TUXEDO ST',85,540,78,1010],
+ ['SPARROW LN',80,1008,360,1012],['SHADY LN',120,1125,385,1125],['MAPLE DR',70,1225,385,1225],['SANDBOX LN',30,1330,540,1338],
+ ['WEST GROVE DR',930,380,885,600],['WEST GROVE DR',885,600,875,740],['WEST GROVE DR',875,740,910,860],['WEST GROVE DR',910,860,940,1010],['WEST GROVE DR',940,1010,945,1135],['WEST GROVE DR',945,1135,915,1400],
+ ['SOUTH GROVE DR',1000,640,1250,570],['SOUTH GROVE DR',1250,570,1320,530],['SIAMESE ST',1250,570,1245,1010],['ELM DR',1010,1260,1320,1250],['PERSIAN ST',1140,0,1140,200]];
+const PLACES=[['MARIGOLD PARK',240,540,475,795,3],['GROVE PARK',880,380,1320,1010,3],['LANTERN PLAZA',585,0,960,160,4],['THE THRIFT STORE',440,40,585,150,4],['THE DRIVE-THRU',0,275,110,350,0]];
 function playground(M,x,y){paint(M,x,y,130,100,'#d8c090');solid(M,x+28,y+22,34,10,true);solid(M,x+101,y+30,8,44,true);
  opAt(M,x+60,y+50,b=>{b.box(x+65,.3,y+50,130,.6,100,'#c8b080','#d8c090');b.box(x+20,13,y+27,4,26,4,'#e84a5f');b.box(x+36,13,y+27,4,26,4,'#e84a5f');b.box(x+28,26,y+27,22,2,10,'#ffd94d');b.xf(x+52,13,y+27,0,0,-.75).box(0,0,0,36,1.6,9,'#58a8f8','#8ad0ff').rst();
   b.box(x+105,22,y+32,3,44,3,'#58a8f8');b.box(x+105,22,y+72,3,44,3,'#58a8f8');b.box(x+105,43,y+52,3,3,44,'#58a8f8');for(const z of[y+44,y+60]){b.box(x+105,26,z,.6,34,.6,'#c8c8d0');b.box(x+105,9,z,8,1.4,5,'#e84a5f')}})}
@@ -118,7 +119,7 @@ function buildCity(){const D=MAPDATA,M=mkMap(D.w*MU,D.h*MU,GRASS),rnd=seeded(11)
   block(M,b.x,b.y,b.w,b.h,['#b8a0c8','#c8a078','#a8b0b8','#d8c8a0','#b8a890'][(rnd()*5)|0],b.w*b.h>9000?40:28)}
  M.home={x:home.x+home.w/2,y:home.y+home.h+12};M.homeRect=home;M.marRect=mar;
  /* --- the named places, put down by hand (screenshot pixels) --- */
- /* THE DRIVE-THRU on Lorain. Its building is under the map pin in the screenshot, so it is rebuilt here; the King has the bins. */
+ /* THE DRIVE-THRU on Lantern Rd. Its building is under the map pin in the screenshot, so it is rebuilt here; the King has the bins. */
  {const[dx,dy]=spot(P(46),P(312),60,true);solid(M,dx-44,dy-30,88,60);bld(M,dx-44,dy-30,88,60,50,b=>{b.box(dx,15,dy,88,30,60,'#d8c8a8','#f4ecd8');b.box(dx,32,dy,94,4,66,'#c8281c');b.box(dx,37,dy,70,6,44,'#a81c14','#d83828');b.box(dx,26,dy+30.6,88,3,1,'#ffc820');
    b.box(dx,12,dy+30.5,60,12,1,'#2a3a4a','#8ac8e8');b.box(dx,46,dy,5,14,5,'#ffc820');b.box(dx,54,dy,18,7,3,'#ffc820','#ffe060')});
   const[kx,ky]=spot(dx+110,dy+70,74,true);fenceV(M,kx-46,ky-60,ky+60,[[ky+6,ky+40]],'#8a6a48',16);fenceH(M,kx-46,kx+46,ky+60,[],'#8a6a48',16);fenceV(M,kx+46,ky-60,ky+60,[],'#8a6a48',16);fenceH(M,kx-46,kx+46,ky-60,[],'#8a6a48',16);
@@ -127,21 +128,21 @@ function buildCity(){const D=MAPDATA,M=mkMap(D.w*MU,D.h*MU,GRASS),rnd=seeded(11)
   M.spots={king:[kx-70,ky+24]}}
  /* THE THRIFT STORE: donation bins out front */
  {const[tx,ty]=spot(P(505),P(134),20,true);for(let i=0;i<3;i++)put('donate',tx-18+i*18,ty);spawn(M,'alleycat',tx+40,ty+30);M.spots.thrift=[tx,ty+30]}
- /* FAIRVIEW CENTRE: dumpsters behind the big buildings, alley cats, a few crates, and a storm drain out the back */
+ /* LANTERN PLAZA: dumpsters behind the big buildings, alley cats, a few crates, and a storm drain out the back */
  {const big=BL.filter(b=>b.x>P(585)&&b.x<P(960)&&b.y<P(160)&&b.w*b.h>2500).sort((a,b)=>b.w*b.h-a.w*a.h).slice(0,6);
   for(const b of big){let x=b.x+b.w/2,y=b.y-16;if(!free(x,y,24)||y<30)y=b.y+b.h+16;if(free(x,y,24))dumpAt(x,y);const c=spot(b.x-12,b.y+b.h/2,8);put(rnd()<.5?'crate':'can',c[0],c[1])}
   for(let i=0;i<10;i++){const s=spot(P(600+rnd()*340),P(10+rnd()*140),10);if(cell(s[0],s[1])===4)spawn(M,'alleycat',s[0],s[1])}
   const e=spot(P(944),P(140),14);M.ext.push({x:e[0],y:e[1],n:'STORM DRAIN'});opAt(M,e[0],e[1],b=>{b.box(e[0],.5,e[1],16,1,14,'#2a2830');for(let i=0;i<4;i++)b.box(e[0]-6+i*4,1.1,e[1],1.4,.4,12,'#101014')});
   const f=spot(P(760),P(90),10);M.spots.fair=[f[0],f[1]]}
- /* the other shops along Lorain get a dumpster each */
+ /* the other shops along Lantern Rd get a dumpster each */
  for(const b of BL.filter(b=>b.y<P(330)&&b.x<P(585)&&b.w*b.h>3000).slice(0,5)){const x=b.x+b.w/2,y=b.y+b.h+16;if(free(x,y,24)&&ground(x,y)){dumpAt(x,y);spawn(M,'alleycat',x+30,y+20)}}
- /* MORTON PARK: the playground, Louie's ball, the path out the bottom */
+ /* MARIGOLD PARK: the playground, Louie's ball, the path out the bottom */
  {const[px,py]=spot(P(318),P(590),70,true);playground(M,px-65,py-50);const q=spot(px-14,py+4,6);M.quest.q_ball={x:q[0],y:q[1]};
-  const e=spot(P(300),P(726),14);M.ext.push({x:e[0],y:e[1],n:'MORTON PARK PATH'});M.spots.morton=[px,py+80]}
- /* BAIN PARK: Erin's glove by the cabin, the dog and a junk pile in the south end, the culvert at the bottom */
+  const e=spot(P(300),P(726),14);M.ext.push({x:e[0],y:e[1],n:'MARIGOLD PARK PATH'});M.spots.parkW=[px,py+80]}
+ /* GROVE PARK: Erin's glove by the cabin, the dog and a junk pile in the south end, the culvert at the bottom */
  {const g=spot(P(938),P(708),6);M.quest.q_glove={x:g[0],y:g[1]};const d=spot(P(945),P(895),16,true);spawn(M,'dog',d[0],d[1]);
   const j=spot(P(950),P(950),40,true);junk(M,j[0]-25,j[1]-20,50,40,rnd);for(const[ox,oy]of[[-44,0],[44,6],[0,40]]){const c=spot(j[0]+ox,j[1]+oy,8);put('crate',c[0],c[1])}
-  const e=spot(P(947),P(990),14);M.ext.push({x:e[0],y:e[1],n:'THE CULVERT'});opAt(M,e[0],e[1],b=>{b.cyl(e[0],0,e[1]+14,11,11,1,8,'#2a2830','#101014')});M.spots.bain=[g[0],g[1]+30]}
+  const e=spot(P(947),P(990),14);M.ext.push({x:e[0],y:e[1],n:'THE CULVERT'});opAt(M,e[0],e[1],b=>{b.cyl(e[0],0,e[1]+14,11,11,1,8,'#2a2830','#101014')});M.spots.parkE=[g[0],g[1]+30]}
 
  /* --- what is around each house --- */
  for(const h of H){const cx=h.x+h.w/2;if(h===home){M.bowls.push({x:h.x+8,y:h.y+h.h+8});continue}

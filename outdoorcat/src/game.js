@@ -130,7 +130,7 @@ function mkFoe(kind,x,y,o){const F=FOES[kind];return Object.assign({kind,x,y,hx:
 const DAYS={quiet:{n:'AN ORDINARY DAY',d:''},
  trash:{n:'BIN DAY',d:'Every trash can and recycling bin on the street is full to the top.'},
  picnic:{n:'PICNIC IN THE PARK',d:'Baskets on the grass. The crows have noticed too.'},
- dogout:{n:'THE DOG GOT OUT',d:'He is loose up by Parkdale. Nobody is guarding Bain Park.'},
+ dogout:{n:'THE DOG GOT OUT',d:'He is loose up by Peppermint. Nobody is guarding Grove Park.'},
  early:{n:'SHORT DAY',d:'Dark comes early. People leave better things out when they rush home.'}};
 let TODAY='quiet';
 function rollDay(){const k=['quiet','quiet','trash','picnic','dogout','early'];TODAY=SV.stats.trips<1?'quiet':k[(Math.random()*k.length)|0]}

@@ -12,7 +12,7 @@ from PIL import Image, ImageDraw
 from scipy import ndimage as ndi
 from scipy.signal import fftconvolve
 src = sys.argv[1]; dbg = sys.argv[2] if len(sys.argv) > 2 else None
-Y0, Y1 = 300, 1700                      # rows of the screenshot that become the game map (Lorain Rd .. Overlook Dr)
+Y0, Y1 = 300, 1700                      # rows of the screenshot that become the game map (Lantern Rd .. Owl Dr)
 UNIT = 3.5                              # game units per screenshot pixel
 CELL = 2                                # ground cells are 2 x 2 pixels
 a = np.array(Image.open(src).convert('RGB')).astype(int)[Y0:Y1]
@@ -44,8 +44,8 @@ for i, sl in enumerate(ndi.find_objects(blobs), 1):
     for p, q in zip(order[:-1], order[1:]):
         (ax_, ay_), (bx, by) = cen[p], cen[q]; mx, my = int((ax_ + bx) / 2), int((ay_ + by) / 2)
         if blob[my, mx] and np.hypot(bx - ax_, by - ay_) < 320: dr.line([ax_ + x0, ay_ + y0, bx + x0, by + y0], fill=255, width=6)
-# two things the colours cannot give: Lorain Rd is drawn as a main road (near white, so it reads as lettering),
-# and the heading cone of the blue dot hides the middle of Parkdale Ave. Both are straight; draw them.
+# two things the colours cannot give: Lantern Rd is drawn as a main road (near white, so it reads as lettering),
+# and the heading cone of the blue dot hides the middle of Peppermint Ave. Both are straight; draw them.
 for (x0, y0), (x1, y1), wd in (((-10, 328), (590, -1), 13), ((596, 600), (782, 605), 6)): dr.line([x0, y0, x1, y1], fill=255, width=wd)
 R = np.array(img) > 0
 # under the blue dot the gap is wider: carry home's street straight through it
