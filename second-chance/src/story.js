@@ -209,6 +209,8 @@
   function objective() {
     let t = '', g = null;
     if (S.pro) { t = S.pro.step === 'alley' ? 'RUN' : 'GET OFF THE STREET: INTO THE ALLEY'; g = S.pro.step === 'alley' ? { x: 0.3, y: 0, z: 36.5 } : { x: 0, y: 0, z: 20 }; }
+    else if (S.enc && S.enc.id === 'wager' && S.wager) { const w = S.wager.w; t = 'TALLY\'S WAGER: ' + w.name + (w.limit ? ' · ' + Math.max(0, Math.ceil(w.limit - S.wager.t)) + ' S' : '') + (w.nopow ? ' · NO POWER' : ''); }
+    else if (S.enc && S.enc.id === 'coll') t = 'BROTHER CASK AND HIS COLLECTORS';
     else if (S.enc) t = S.enc.id === 'boss' ? 'DEACON VOSS. MAKE HIM PAY.' : S.enc.id === 'pier' ? 'TAKE THE LANDING' : 'PUT THE HOLLOWS DOWN';
     else if (!F.path) { t = F.clue_casings ? 'STEP INTO THE MARK' : 'LOOK AROUND, THEN STEP INTO THE MARK'; g = CROSS.alley; }
     else if (!F.e_alley) t = 'PUT THE HOLLOWS DOWN';
@@ -238,7 +240,8 @@
     S.enc = e; e.wave = -1; e.wait = 0.2; objective();
   }
   function spawnWave(e) {
-    e.wave++; e.waves[e.wave].forEach(s => SC.spawnEnemy(s[0], s[1], e.floor, s[2], e));
+    e.wave++; const made = e.waves[e.wave].map(s => SC.spawnEnemy(s[0], s[1], e.floor, s[2], e));
+    if (e.id === 'coll' && e.wave === 1) { const b = made.find(m => m && m.kind === 'bruiser'); if (b) { b.hp = b.maxHp = Math.round(b.maxHp * 1.8); U.boss(b, 'BROTHER CASK'); SC.after(1.2, () => { if (!b.gone) U.barks([{ text: 'THE DEACON SENDS HIS REGARDS. AND ME.', who: b, dur: 2.6 }]); }); } }
     if (e.wave > 0) { U.toast('MORE OF THEM.', 1.6); SC.audio.sfx('alert'); }
   }
   function updateEnc(dt) {
@@ -249,6 +252,8 @@
     S.enc = null; if (e.id !== 'boss') { SC.slowmo(0.3, 0.5); encDone(e.id); }
   }
   function encDone(id) {
+    if (id === 'wager') { wagerOver(true); return; }
+    if (id === 'coll') { U.boss(null); pl.scrip += 50; setFlag('coll_done'); U.toast('BROTHER CASK, COLLECTED. *+50 SCRIP.* AND HIS MEN LEFT THE FIRE ESCAPE DOWN: *A WAY UP TO THE WEST ROOFS.*', 4.5); return; }
     setFlag('e_' + id);
     if (id === 'alley') U.toast('HOLLOWS. EMPTY SUITS WITH SOMEBODY ELSE INSIDE. *THEIR VAN HAS THE ALLEY SHUT.*', 4);
     if (id === 'yard') U.toast('NO HANDLE ON THAT SHUTTER, NO LOCK. IT OPENS FROM *INSIDE*.', 3.5);
@@ -533,7 +538,8 @@
         },
         path() { U.choosePath(pick => { const changed = pl.path !== pick; pl.setPath(pick); F.path = pick; save(); if (changed) { FX.ring(pl.pos, SC.PATHS[pick].color, 0.5, 3, 0.5); SC.audio.sfx('path'); } open(); }, pl.path, 'KEEP YOUR PATH OR CHANGE IT'); },
         leave() { hideClerk(); pl.control = true; U.toast('SAVED. HEALED. SECOND CHANCE RESTORED.', 2.6); objective(); },
-        ask: F.ledger || F.clue_photo ? () => S.askTally(open) : null
+        ask: F.ledger || F.clue_photo ? () => S.askTally(open) : null,
+        wager: wagersHere(id) ? () => openFWagers(open) : null
       });
       open();
     };
@@ -951,10 +957,11 @@
       { who: 'cap', text: 'The street gate of that wharf has been chained for years. The manifest says the freight goes in from the river side: *the quay, then Salt Lane.*' }], () => { pl.scrip += 40; U.toast('*+40 SCRIP*', 2); objective(); }) });
     // ladders
     Object.keys(W.ladders).forEach(id => {
-      const L = W.ladders[id], ok = id === 'loft' ? () => F.e_yard : () => F.intro;
+      const L = W.ladders[id], ok = id === 'loft' ? () => F.e_yard : id === 'streetW' ? () => F.coll_done : () => F.intro;
       W.addInteract({ id: 'lu_' + id, x: L.x, y: L.y0, z: L.z, r: 1.6, label: 'CLIMB', marker: 'climb', mh: 2.4, when: ok, act: () => { pl.startClimb(L, false); if (!F.tip_climb) SC.after(1.5, () => S.bark('climb')); S.tip('climb'); } });
       W.addInteract({ id: 'ld_' + id, x: L.ex, y: L.y1, z: L.ez, r: 1.5, label: 'CLIMB DOWN', when: ok, act: () => pl.startClimb(L, true) });
     });
+    buildStreet();
     // Tally's IOUs, left where the dead dropped them
     S.IOUS = [[-40, 11, 21.5], [40, 9, 47], [39.2, 0.15, 17.2], [29.2, 5.2, -1.6], [-30.6, 4, 3.4], [-3, 0, -44.8], [-31, 9, -45.1], [30.6, 11, -45], [-22.4, 0, 27.4], [64.2, 0, 16.2], [30.8, 7.6, -24]];
     S.IOUS.forEach((p, i) => W.addCollectible({ id: 'iou' + i, kind: 'iou', x: p[0], y: p[1], z: p[2], avail: () => !F['iou_' + i], take() {
@@ -1033,6 +1040,143 @@
   };
 
   /* ---------- flow ---------- */
+  /* ======================= FRIDAY'S STREET: night people, Mr. Tally's wagers, Brother Cask's collectors ======================= */
+  /* A few of the living are out in the rain. They heard the shots behind the Lethe, and they are talking about the
+     dead courier, who walks right past them. What they say follows the night; now and then Dez answers. */
+  const FSPOTS = [
+    { id: 'lethe', at: [[-12.0, 15.9], [-10.9, 16.4]], kinds: ['civ0', 'civ3'], when: () => F.e_alley },
+    { id: 'pier', at: [[31.4, 16.4], [32.5, 16.8]], kinds: ['civ4', 'civ1'], when: () => F.e_street },
+    { id: 'south', at: [[28.6, 7.9], [29.7, 8.4]], kinds: ['civ2', 'civ5'], when: () => F.e_street },
+    { id: 'yard', at: [[12.6, 2.6], [13.7, 3.2]], kinds: ['civ1', 'civ0'], when: () => F.e_yard }];
+  const FTALK = {
+    lethe: [
+      { id: 'shots', when: () => true, lines: [[0, 'Three shots, out back of the Lethe. Then nothing.'], [1, 'Somebody said it was the courier. Calloway.'], [0, 'Dez Calloway? He owes me two dollars.'], ['D', 'One dollar fifty.']] },
+      { id: 'blood', when: () => true, lines: [[0, 'They found the blood in the alley. No body. Just the blood, in the shape of a man.'], [1, 'Then where\'s the man?'], [0, 'Walking around somewhere, the way my luck runs.']] },
+      { id: 'bike', when: () => F.clue_bike, lines: [[0, 'Somebody gutted a bicycle in the middle of Ferry Street.'], [1, 'Calloway\'s. He loved that bike more than people.'], ['D', 'The bike never shot me.']] },
+      { id: 'chase', when: () => F.e_street, lines: [[0, 'Did you see that fella go up the fire escape like his coat was on fire?'], [1, 'Which one?'], [0, 'The one doing the chasing. Pale as milk. Never even breathed hard.']] },
+      { id: 'ledger', when: () => true, lines: [[0, 'There\'s a little man in a bowler hat out in this rain, writing in a book.'], [1, 'Writing what?'], [0, 'Names, I think. I didn\'t ask whose.']] },
+      { id: 'cask', when: () => F.coll_done, lines: [[0, 'Brother Cask\'s lot got thrown off the west end of the street.'], [1, 'By who?'], [0, 'By the dead courier, if you believe Ida. Ida also believes in mermaids.']] }],
+    pier: [
+      { id: 'landing', when: () => !F.e_pier, lines: [[0, 'The ferry landing\'s all lit up.'], [1, 'No ferry\'s run in nine years.'], [0, 'Then who\'s waiting for one?']] },
+      { id: 'splash', when: () => F.e_pier, lines: [[0, 'There was shouting down at the landing. Then a splash. Then nothing.'], [1, 'Funny night. Everything ends in nothing.']] },
+      { id: 'funeral', when: () => true, lines: [[0, 'Somebody ought to pass the hat for Calloway\'s funeral.'], [1, 'Calloway\'d want it spent on drink.'], ['D', 'Calloway would.']] },
+      { id: 'trucks', when: () => F.e_pier, lines: [[0, 'Deacon Voss\'s trucks have been in and out of Gantry Wharf all week. Refrigerated.'], [1, 'In November?'], [0, 'That\'s what I said. Then I stopped saying it.']] },
+      { id: 'red', when: () => F.seen_red, lines: [[0, 'There\'s a woman in a red coat up on the Meridian roof.'], [1, 'In this rain?'], [0, 'Every night this week. Watching the river. Or watching for somebody.']] },
+      { id: 'captain', when: () => F.e_pier, lines: [[0, 'The man with the ledger keeps the books for a ship\'s captain. A ship that never docks.'], [1, 'Ships dock. That\'s what they\'re for.'], [0, 'Not this one.']] }],
+    south: [
+      { id: 'sunday', when: () => true, lines: [[0, 'My grandmother says when you\'re shot on a Friday, you get till Sunday to settle up.'], [1, 'Settle up with who?'], [0, 'She never said. She just crossed herself and turned the radio up.']] },
+      { id: 'police', when: () => true, lines: [[0, 'Police won\'t come down Ferry Street after midnight.'], [1, 'Police won\'t come down Ferry Street at noon.']] },
+      { id: 'masks', when: () => F.e_yard, lines: [[0, 'The dockers say the wharf\'s full of crates. White masks packed in straw, like eggs.'], [1, 'Who needs that many masks?'], [0, 'Somebody with a lot of faces to hide.']] },
+      { id: 'ruth', when: () => F.ruth_done, lines: [[0, 'Old Ruth\'s light came on, up on the roof. First time since Ezra drowned.'], [1, 'Ruth\'s been dead three years.'], [0, '...I know.']] },
+      { id: 'timed', when: () => F.fw_1 || F.fw_2 || F.fw_3, lines: [[0, 'I saw the courier fight five of them by the landing while the bowler hat man held a stopwatch.'], [1, 'Who won?'], [0, 'The bowler hat man. They always do.']] },
+      { id: 'devil', when: () => F.e_pier, lines: [[0, 'Ida says the bowler hat man works for the devil.'], [1, 'Ida says that about the tram company.']] }],
+    yard: [
+      { id: 'shift', when: () => true, lines: [[0, 'Shift starts at two and the foreman\'s gone.'], [1, 'Foreman\'s always gone.'], [0, 'Not like this. His coat\'s still on the hook.']] },
+      { id: 'cold', when: () => true, lines: [[0, 'Don\'t go near the cold store. You can hear them in there.'], [1, 'Hear who?'], [0, 'That\'s what I\'m asking you.']] },
+      { id: 'overtime', when: () => true, lines: [[0, 'They say Calloway did all this.'], [1, 'Calloway\'s dead.'], [0, 'Then the dead are working a lot of overtime.'], ['D', 'Time and a half.']] }]
+  };
+  // somebody standing in the street: a pose, a box to bump into, and (if alive) breath in the cold
+  function figure(kind, x, z, yaw, pose, alive) {
+    const m = SC.makeHumanoid(kind); G.scene.add(m.group); m.group.position.set(x, 0, z); m.group.rotation.y = yaw; m.group.visible = false;
+    const p = { m, x, z, yaw, pose, t: Math.random() * 10, on: false, look: false, sol: W.solid(x - 0.3, z - 0.3, x + 0.3, z + 0.3, 0, 1.8, { cam: false }) }; p.sol.on = false;
+    W.dyn.push((t, dt) => {
+      if (SC.story !== S || W.areaId !== 'block') p.on = false;   // Friday's people stay on Friday's street
+      m.group.visible = p.on; p.sol.on = p.on; if (!p.on || G.camera.position.distanceToSquared(m.group.position) > 1700) return;
+      p.t += dt; const d = SC.dist2(pl.pos.x, pl.pos.z, x, z);
+      if (p.look && d < 7 && Math.abs(pl.pos.y) < 2.2) m.anim.lookAt(pl.pos.x, pl.pos.y + 1.6, pl.pos.z, 0.9);
+      m.anim.apply(p.pose(p.t), 6, Math.max(dt, 0.0001));
+      if (!alive) return;
+      p.br = (p.br || Math.random() * 3) - dt; if (p.br < 0 && d < 16) { p.br = 3 + Math.random(); const hp = m.bones.head.getWorldPosition(v3()); hp.x += Math.sin(yaw) * 0.22; hp.z += Math.cos(yaw) * 0.22; hp.y -= 0.02;
+        G.fx.spawn({ tex: G.tex.puff, pos: hp, size: 0.12, grow: 0.42, life: 1.3, color: 0xdfe8ff, alpha: 0.5, vel: v3(Math.sin(yaw) * 0.25, 0.22, Math.cos(yaw) * 0.25), hold: 0.2 }); }
+    });
+    return p;
+  }
+  const fpairs = S.fpairs = [];
+  function buildStreet() {
+    FSPOTS.forEach(sp => {
+      const [a, b] = sp.at, pr = { sp, ready: true, mx: (a[0] + b[0]) / 2, mz: (a[1] + b[1]) / 2, busy: false };
+      pr.ps = sp.at.map((q, i) => { const o = sp.at[1 - i]; return figure(sp.kinds[i], q[0], q[1], Math.atan2(o[0] - q[0], o[1] - q[1]), t => (pr.busy || pr.next) ? P.talk(t + i * 1.3) : P.idle(t + i), true); });
+      fpairs.push(pr);
+    });
+    COLL.forEach((c, i) => { collP.push(figure(c[2], c[0], c[1], Math.atan2(-36 - c[0], 15 - c[1]), t => P.lurk(t + i), false)); });
+  }
+  function nextTalk(pr) { return FTALK[pr.sp.id].find(c => c.when() && !F['fh_' + c.id]); }
+  function streetTick() {
+    const live = SC.state === 'play' && !S.pro && !F.boss;
+    for (const pr of fpairs) {
+      const on = live && !!pr.sp.when(); pr.ps.forEach(p => { p.on = on; }); if (!on) continue;
+      pr.next = nextTalk(pr); const d = SC.dist2(pl.pos.x, pl.pos.z, pr.mx, pr.mz);
+      if (d > 12) pr.ready = true;
+      if (!pr.ready || !pr.next || d > 5.5 || pl.pos.y > 2 || !pl.control || S.enc || S.runner || S.wager || U.blocking()) continue;
+      const c = pr.next; pr.ready = false; pr.busy = true; F['fh_' + c.id] = 1; save();
+      const list = c.lines.map(l => l[0] === 'D' ? { text: l[1], dur: 2.4 } : { text: l[1], dur: Math.min(4.2, 1.6 + l[1].length * 0.035), who: { pos: v3(pr.ps[l[0]].x, 0, pr.ps[l[0]].z), h: 1.75, civ: true } });
+      // when Dez answers, they turn and look at him, and do not much like what they see
+      if (c.lines.some(l => l[0] === 'D')) SC.after(list.slice(0, -1).reduce((s, b) => s + b.dur, 0), () => pr.ps.forEach(p => { p.look = true; }));
+      SC.after(list.reduce((s, b) => s + b.dur, 0) + 1.5, () => { pr.busy = false; pr.ps.forEach(p => { p.look = false; }); });
+      U.barks(list); return;
+    }
+    const cl = live && F.e_street && !F.coll_done && !S.enc; collP.forEach(p => { p.on = cl; });
+  }
+
+  /* Mr. Tally keeps a book of wagers at the marks: he names the terms, Dez fights, he pays if they are met. */
+  const FWAGERS = [
+    { id: 1, name: 'A STEADY HAND', terms: 'Five of them, and your power stays in your pocket.', prize: 30, again: 10, waves: [['hollow', 'hollow', 'knifer', 'hollow', 'hollow']], nopow: true },
+    { id: 2, name: 'THE QUICK AND THE DEAD', terms: 'Five of them, in forty-five seconds by my watch.', prize: 45, again: 15, waves: [['hollow', 'knifer', 'caller', 'hollow', 'bruiser']], limit: 45 },
+    { id: 3, name: 'DOUBLE OR NOTHING', terms: 'Two waves in ninety seconds, and your second chance stays in your pocket.', prize: 'favour', again: 25, waves: [['hollow', 'knifer', 'hollow', 'caller'], ['bruiser', 'knifer', 'hollow', 'knifer']], limit: 90, keep: true }];
+  const FWARENA = { landing: [34.4, 7.7, 49.4, 16.5], roof: [-30.4, -15.4, -8.4, 4.4] };
+  S.fwagers = FWAGERS;
+  function wagersHere(id) { return F.e_street && FWARENA[id] && (id !== 'roof' || !F.sky); }
+  function openFWagers(back) {
+    const avail = FWAGERS.filter(w => w.id === 1 || F['fw_' + (w.id - 1)]);
+    U.say([{ who: 'clerk', text: F.fw_seen ? 'Another wager, Mr. Calloway?' : 'I keep a small book on the side, Mr. Calloway. Wagers. I name the terms; if you meet them, I pay. If you do not, I simply write it down. Dead men are such reliable debtors.', fn: () => { F.fw_seen = 1; },
+      choices: avail.map(w => ({ label: (F['fw_' + w.id] ? '(Won) ' : '') + w.name + ': ' + w.terms, fn: () => { S.wagerPick = w; } })).concat([{ label: '"Not tonight."', fn: () => { S.wagerPick = null; } }]) }], () => {
+      const w = S.wagerPick; S.wagerPick = null; if (!w) { back(); return; } startWager(w);
+    });
+  }
+  function startWager(w) {
+    hideClerk(); pl.control = true; pl.hp = pl.maxHp(); pl.chance = 1;
+    const A = FWARENA[S.cp] || [pl.pos.x - 8, pl.pos.z - 6, pl.pos.x + 8, pl.pos.z + 6];
+    const tx = SC.clamp(pl.pos.x - 3.2, A[0] + 1, A[2] - 1), tz = SC.clamp(pl.pos.z + 2.4, A[1] + 1, A[3] - 1);
+    showClerk(tx, pl.pos.y, tz, Math.atan2(pl.pos.x - tx, pl.pos.z - tz));
+    const spots = n => { const out = []; for (let k = 0; out.length < n && k < 120; k++) { const a = Math.random() * Math.PI * 2, r = 4.5 + Math.random() * 3.5, x = pl.pos.x + Math.sin(a) * r, z = pl.pos.z + Math.cos(a) * r;
+      if (x < A[0] + 0.6 || x > A[2] - 0.6 || z < A[1] + 0.6 || z > A[3] - 0.6 || W.inSolid(x, pl.pos.y + 1, z, 0.5) || Math.abs(W.ground(x, z, pl.pos.y + 0.5) - pl.pos.y) > 0.3) continue; out.push([x, z]); } return out; };
+    ENC.wager = { id: 'wager', arena: A, floor: pl.pos.y, waves: w.waves.map(list => { const p = spots(list.length), f = p[0] || [pl.pos.x + 4, pl.pos.z]; return list.map((k, i) => [k, (p[i] || f)[0], (p[i] || f)[1]]); }) };
+    S.wager = { w, t: 0, hp0: pl.hp, pw0: pl.stats.powers || 0 }; SC.audio.sfx('clue');
+    U.toast('*' + w.name + '.* ' + w.terms.toUpperCase(), 3.6); startEnc('wager');
+  }
+  function wagerTick(dt) {
+    const g = S.wager; if (!g || !S.enc || S.enc.id !== 'wager') return; g.t += dt; const w = g.w;
+    if ((g.t % 0.5) < dt) objective();
+    const why = w.nopow && (pl.stats.powers || 0) > g.pw0 ? 'Your power, Mr. Calloway. The wager was a steady hand.' : w.limit && g.t > w.limit ? 'Time, Mr. Calloway. I make it ' + Math.floor(g.t) + ' seconds.' : w.keep && pl.chance < 1 ? 'You spent your second chance. The wager was that you would not.' : null;
+    if (why) wagerOver(false, why);
+  }
+  function wagerOver(won, why) {
+    const g = S.wager; if (!g) return; S.wager = null;
+    if (!won) { SC.enemies.slice().forEach(x => { if (x.enc === ENC.wager) { FX.ink(x.pos, 5, 1.1); x.remove(); } }); S.enc = null; SC.audio.sfx('deny'); U.barks([{ text: why.toUpperCase(), who: { pos: clerk.group.position, h: 1.9 }, dur: 3 }]); F.fw_lost = (F.fw_lost || 0) + 1; U.toast('*' + g.w.name + ': LOST.* NOTHING OWED. TRY AGAIN AT THE MARK.', 3.4); }
+    else {
+      const w = g.w, first = !F['fw_' + w.id]; F['fw_' + w.id] = 1; const pay = first ? w.prize : w.again; let what;
+      if (pay === 'favour') { const u = ['hp', 'dmg', 'well', 'word'].find(id => SC.up[id] < SC.UPGRADES.find(q => q.id === id).max); if (u) { SC.up[u]++; if (u === 'hp') pl.hp = pl.maxHp(); what = SC.UPGRADES.find(q => q.id === u).name + ', ON THE HOUSE'; } else { pl.scrip += 120; what = '120 SCRIP'; } }
+      else { pl.scrip += pay; what = pay + ' SCRIP'; }
+      SC.audio.sfx('path'); U.barks([{ text: SC.pick(['PAID IN FULL, MR. CALLOWAY.', 'I DO SO ENJOY BEING WRONG.', 'THE HOUSE PAYS. THIS ONCE.']), who: { pos: clerk.group.position, h: 1.9 }, dur: 2.6 }]);
+      U.toast('*' + w.name + ': WON.* ' + what + '.', 3.6);
+    }
+    SC.after(2.6, hideClerk); save(); objective();
+  }
+
+  /* Brother Cask, one of Voss's collectors, and his crew hold the west end of Ferry Street round the fire drum.
+     Walk up and it is a fight. They had the fire escape there pulled up; beaten, they leave it down: a way up to the
+     west roofs, and Ruth's. */
+  const COLL = [[-36.6, 12.6, 'bruiser'], [-34.2, 14.4, 'hollow'], [-37.9, 16.1, 'knifer'], [-33.6, 11.2, 'hollow'], [-38.2, 10.6, 'caller']];
+  const collP = [];
+  function collTick() {
+    if (!F.e_street || F.coll_done || S.enc || S.runner || S.wager || !pl.control || pl.pos.y > 1.5) return;
+    if (pl.pos.x > -27 || SC.dist2(pl.pos.x, pl.pos.z, -36, 13) > 9.5) return;
+    F.coll_seen = 1; U.barks([{ text: 'BROTHER CASK COLLECTS ON THIS STREET, COURIER.', who: { pos: v3(collP[0].x, 0, collP[0].z), h: 2.3 }, dur: 2.6 }, { text: 'I\'VE ALREADY BEEN COLLECTED.', dur: 2.2 }]);
+    collP.forEach(p => { FX.ink(v3(p.x, 0, p.z), 3, 0.9); p.on = false; });
+    ENC.coll = { id: 'coll', arena: [-39.6, 7.3, -20, 17.5], floor: 0, waves: [[['hollow', -34.2, 14.4], ['hollow', -33.6, 11.2], ['caller', -38.2, 10.6], ['knifer', -37.9, 16.1]], [['bruiser', -36.6, 12.6], ['knifer', -27, 9], ['hollow', -27, 16], ['hollow', -38.4, 8.6]]] };
+    startEnc('coll');
+  }
+
   S.title = function () {
     SC.state = 'title'; U.showHud(false); SC.clearEnemies(); clerk.group.visible = false; W.setVan(false);
     pl.control = false; pl.setState('scripted'); pl.script = t => P.idle(t); pl.scriptRate = 6; pl.place(0.6, 0, 12.5, -0.55);
@@ -1045,13 +1189,13 @@
   S.newGame = function () {
     S.wipe(); W.reset(); W.setVan(false); SC.clearEnemies(); SC.echo.stop(); S.runner = null; S.duel = null; coach(null); SC.combat.passive = false; timers.length = 0; Object.keys(SC.up).forEach(k => { SC.up[k] = 0; }); pl.scrip = 0; S.done = false; S.bossDown = false; U.boss(null); cam.lock = null;
     Object.keys(pl.stats).forEach(k => { pl.stats[k] = 0; });
-    F = SC.flags = {}; S.cp = 'alley'; S.time = 0; S.enc = null; pl.path = null; pl.rank = 1; pl.echoes = 0; pl.hp = pl.maxHp(); pl.meter = 0; pl.chance = 1;
+    S.wager = null; F = SC.flags = {}; S.cp = 'alley'; S.time = 0; S.enc = null; pl.path = null; pl.rank = 1; pl.echoes = 0; pl.hp = pl.maxHp(); pl.meter = 0; pl.chance = 1;
     pl.model.setGlow(0xf6f2e6, '#f6f2e6'); intro();
   };
   S.load = function () {
     const d = read(); if (!d || !d.flags || !d.flags.intro) { S.newGame(); return; }
     document.getElementById('toast').classList.remove('on');
-    SC.state = 'play'; F = SC.flags = d.flags || {}; S.cp = d.cp || 'alley'; S.time = d.time || 0; S.enc = null; timers.length = 0; SC.echo.stop(); pl.climbPh = 0;
+    SC.state = 'play'; F = SC.flags = d.flags || {}; S.cp = d.cp || 'alley'; S.time = d.time || 0; S.enc = null; S.wager = null; if (U.boss) U.boss(null); U.dropCivBarks(); timers.length = 0; SC.echo.stop(); pl.climbPh = 0;
     Object.keys(SC.up).forEach(k => { SC.up[k] = (d.up && d.up[k]) || 0; }); pl.scrip = d.scrip || 0; W.reset();
     SC.clearEnemies(); U.boss(null); cam.lock = null; S.bossDown = false; S.duel = null; coach(null); SC.combat.passive = false; SC.time.hitstop = 0; SC.time.slowT = 0;
     if (d.stats) Object.assign(pl.stats, d.stats);
@@ -1078,7 +1222,7 @@
       if (d && !F['v_' + d.id]) { F['v_' + d.id] = 1; if (S.time > 20 && pl.control) U.place(d.name);
         if (d.id === 'landing' && F.e_street) S.chapter(2, 0.8); if (d.id === 'hideout') S.chapter(3, 0.8); objective(); }
       if (F.clue_manifest && !F.e_yard && !S.enc) S.goal = quayGoal(); SC.audio.inside = W.inLethe(pl.pos.x, pl.pos.y, pl.pos.z); }
-    updateEnc(dt);
+    updateEnc(dt); wagerTick(rdt); S.stt = (S.stt || 0) + rdt; if (S.stt > 0.25) { S.stt = 0; streetTick(); } collTick();
     if (!pl.control || S.enc || pl.state === 'dead') return;
     const x = pl.pos.x, y = pl.pos.y, z = pl.pos.z;
     if (F.e_alley && !F.e_street && z < 17.7 && y < 1) startChase();

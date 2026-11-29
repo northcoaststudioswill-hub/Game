@@ -86,7 +86,8 @@ const path = require('path');
       I.press('interact'); B.step(3); let n = 0;
       while (n++ < 3000) { if (U.menuOpen) break; if (U.dlg && U.dlg.choosing) { U.pick(B.pick()); B.step(2); continue; } if (U.blocking()) { U.tap(); B.step(8); continue; } if (pl.control && !SC.echo.on && pl.state !== 'climb' && pl.state !== 'interact') break; B.step(1); }
       B.step(3);
-      if (flag && !SC.flags[flag]) B.log.push('USE did not set ' + flag + ' at ' + pl.pos.x.toFixed(1) + ',' + pl.pos.y.toFixed(1) + ',' + pl.pos.z.toFixed(1));
+      if (flag && !SC.flags[flag]) { const near = SC.world.interacts.filter(q => (!q.when || q.when()) && Math.hypot(q.x - pl.pos.x, q.z - pl.pos.z) < (q.r || 1.5) + 0.5).map(q => q.id + '@' + Math.hypot(q.x - pl.pos.x, q.z - pl.pos.z).toFixed(2));
+        B.log.push('USE did not set ' + flag + ' at ' + pl.pos.x.toFixed(1) + ',' + pl.pos.y.toFixed(1) + ',' + pl.pos.z.toFixed(1) + ' [state ' + pl.state + ', control ' + pl.control + ', near ' + near.join(' ') + ', device ' + I.device + ']'); }
     };
     B.climb = function (x, z, wantY) { B.go(x, z, { tol: 0.35 }); B.use(); if (Math.abs(pl.pos.y - wantY) > 0.3) B.log.push('CLIMB ended at y ' + pl.pos.y.toFixed(2) + ' not ' + wantY + ' near ' + x + ',' + z); };
     B.path = pts => pts.forEach(p => B.go(p[0], p[1]));
@@ -348,6 +349,36 @@ const path = require('path');
     console.log(JSON.stringify(out, null, 1)); console.log(errs.length ? 'ERRORS:\n' + errs.slice(0, 10).join('\n') : 'no console errors');
     const R = out.r, pass = ['won', 'lost'].includes(R.wager1) && ['won', 'lost'].includes(R.wager2) && ['won', 'lost'].includes(R.wager3) && R.robbed > 0 && ['caught', 'got away'].includes(R.pickpocket) && R.gangStarted && R.gang === 'cleared'
       && !R.passageOut.startsWith('STILL') && R.passageBack === 'market' && R.side === 'listed' && !errs.length && out.camWalls === 0 && !out.log.some(l => !l.startsWith('ok'));
+    console.log(pass ? 'PASS' : 'FAIL'); await browser.close(); process.exit(pass ? 0 : 1);
+  }
+  /* FEXTRAS=1: Friday's optional extras, from a save at the ferry landing mark: Tally's three Friday wagers, the
+     townsfolk talking along Ferry Street, Brother Cask's collectors at the west end, and the fire escape they leave down */
+  if (process.env.FEXTRAS) {
+    const out = await ev(id => {
+      const fl = { intro: 1, path: id, e_alley: 1, clue_casings: 1, clue_otis: 1, e_street: 1, clue_runner: 1, clue_bike: 1, v_landing: 1, ch_1: 1, ch_2: 1, co_intro: 1, co_fight: 1, tip_scrip: 1, tip_climb: 1, tip_board: 1 };
+      localStorage.setItem('second-chance-save-v2', JSON.stringify({ v: 1, cp: 'landing', flags: fl, path: id, rank: 1, echoes: 3, time: 900, scrip: 60, up: { hp: 1 } }));
+      SC.ui.closeMenu(); SC.story.load(); BOT.step(10); BOT.taps(); const F = () => SC.flags, r = {}, pl = SC.player;
+      const wager = n => { BOT.go(47.3, 9.25, { tol: 0.5 }); SC.input.press('interact'); BOT.step(3); if (!SC.ui.menuOpen || !SC.ui.menuFns.w) return 'NO WAGER BUTTON';
+        SC.ui.menuFns.w(); BOT.step(2); BOT.choice = n - 1; let k = 0; while (k++ < 60 && SC.ui.blocking()) BOT.taps(); BOT.choice = 0;
+        if (!(SC.story.enc && SC.story.enc.id === 'wager')) return 'DID NOT START'; BOT.fight(200); BOT.wait(3);
+        return F()['fw_' + n] ? 'won' : F().fw_lost ? 'lost' : 'NEITHER'; };
+      r.wager1 = wager(1); if (!F().fw_1) F().fw_1 = 1; r.scripAfter1 = pl.scrip;
+      r.wager2 = wager(2); if (!F().fw_2) F().fw_2 = 1; r.wager3 = wager(3); r.favour = Object.keys(SC.up).map(k => k + SC.up[k]).join(' ');
+      // along Ferry Street, past every pair, then back past them all again
+      const heard = () => Object.keys(F()).filter(k => k.startsWith('fh_'));
+      const walk = () => { BOT.path([[40, 12], [32, 12.6], [29, 11.6], [20, 11.5], [6, 12], [-6, 12.4], [-11.4, 12.2], [-20, 12.4]]); BOT.wait(9); BOT.path([[-6, 12.4], [6, 12], [20, 11.5], [29, 11.6], [32, 12.6], [45, 12]]); BOT.wait(9); };
+      walk(); r.heardFirst = heard().join(' '); walk(); r.heardAll = heard().join(' ');
+      // Brother Cask's collectors at the west end
+      const scrip0 = pl.scrip; BOT.path([[20, 11.5], [0, 12], [-20, 12.4]]); BOT.go(-29, 12.4, { until: () => !!SC.story.enc }); let n = 0; while (n++ < 200 && !SC.story.enc) BOT.step(2);
+      r.collStarted = !!F().coll_seen; r.caskNamed = false; n = 0; while (n++ < 300 && SC.story.enc && SC.story.enc.wave < 1) { BOT.fight(1); }
+      BOT.fight(300); BOT.wait(2); BOT.taps(); r.coll = F().coll_done ? 'cleared' : 'NOT CLEARED'; r.collPaid = pl.scrip - scrip0;
+      // and up the fire escape they left down
+      BOT.climb(-38, 17.6, 11); r.roofY = +pl.pos.y.toFixed(2);
+      return { r, log: BOT.log, hpLow: Math.round(BOT.hpLow), minD: +BOT.minD.toFixed(2), camWalls: BOT.cam.follow + BOT.cam.cine };
+    }, pathId);
+    console.log(JSON.stringify(out, null, 1)); console.log(errs.length ? 'ERRORS:\n' + errs.slice(0, 10).join('\n') : 'no console errors');
+    const R = out.r, pass = ['won', 'lost'].includes(R.wager1) && ['won', 'lost'].includes(R.wager2) && ['won', 'lost'].includes(R.wager3) && R.heardFirst.split(' ').length >= 3 && R.heardAll.split(' ').length > R.heardFirst.split(' ').length
+      && R.collStarted && R.coll === 'cleared' && R.collPaid >= 50 && R.roofY > 10.5 && !errs.length && out.camWalls === 0 && !out.log.some(l => !l.startsWith('ok') && !l.startsWith('CLIMB'));
     console.log(pass ? 'PASS' : 'FAIL'); await browser.close(); process.exit(pass ? 0 : 1);
   }
   await ev(() => { SC.ui.menuFns.n(); SC.ui.menuFns.g(); BOT.step(2); }); await snap('p01-opening-page');

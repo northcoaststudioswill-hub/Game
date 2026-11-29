@@ -41,6 +41,26 @@ const path = require('path');
       return out;
     }, [name, add]));
   }
+  // Friday: the four pairs on Ferry Street and in the wharf yard, at three points in the night
+  await page.goto('file://' + path.resolve(__dirname, '../index.html')); await page.waitForTimeout(1500);
+  for (const [name, add] of [['friday, out of the alley', { e_alley: 1, e_street: 1 }], ['after the landing', { clue_bike: 1, e_pier: 1, e_yard: 1 }], ['late', { seen_red: 1, ruth_done: 1, coll_done: 1 }]]) {
+    res.push(await page.evaluate(([name, add]) => {
+      SC.manual = true; const pl = SC.player, W = SC.world, S = SC.story, out = { stage: name, heard: [], miss: [], clash: [] };
+      localStorage.setItem('second-chance-save-v2', JSON.stringify({ v: 1, cp: 'landing', flags: Object.assign({ intro: 1, path: 'ember', co_intro: 1, co_fight: 1 }, (SC.flags && SC.flags.intro) ? SC.flags : {}, add), path: 'ember', rank: 1, echoes: 3, time: 900, scrip: 60, up: {} }));
+      SC.ui.closeMenu(); S.load(); for (let i = 0; i < 10; i++) SC.tick(1 / 30);
+      for (const pr of S.fpairs) {
+        if (!pr.sp.when()) continue; const before = Object.keys(SC.flags).filter(k => k.startsWith('fh_'));
+        let px = pr.mx, pz = pr.mz; for (const [dx, dz] of [[0, -3.2], [0, 3.2], [3.2, 0], [-3.2, 0]]) if (!W.inSolid(pr.mx + dx, 0.6, pr.mz + dz, 0.4)) { px = pr.mx + dx; pz = pr.mz + dz; break; }
+        pl.place(px, 0, pz, 0); pl.setState('idle'); for (let i = 0; i < 20; i++) SC.tick(1 / 30);
+        const now = Object.keys(SC.flags).filter(k => k.startsWith('fh_') && !before.includes(k));
+        if (now.length) out.heard.push(pr.sp.id + ':' + now.join(',')); else out.miss.push(pr.sp.id);
+        pl.place(px + (px > 0 ? -16 : 16), 0, 12, 0); for (let i = 0; i < 260; i++) SC.tick(1 / 30);
+        for (const g of pr.ps) for (const s of W.solids) { if (!s.on || s === g.sol || s.ramp) continue;
+          if (g.x > s.x0 + 0.12 && g.x < s.x1 - 0.12 && g.z > s.z0 + 0.12 && g.z < s.z1 - 0.12 && 0.9 < s.y1 && 1.2 > s.y0) { out.clash.push(pr.sp.id + ' ' + g.x.toFixed(1) + ',' + g.z.toFixed(1)); break; } }
+      }
+      return out;
+    }, [name, add]));
+  }
   res.forEach(r => console.log(JSON.stringify(r)));
   console.log(errs.length ? 'ERRORS ' + errs.join('\n') : 'no console errors');
   const pass = res.every(r => !r.miss.length && !r.clash.length) && !errs.length; console.log(pass ? 'PASS' : 'FAIL');

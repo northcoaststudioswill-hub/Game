@@ -1,5 +1,27 @@
 # Second Chance: changelog
 
+## v0.18.0 (Nov 29 2026): Friday's street
+
+Friday night gets the same life the weekend has.
+
+- **The dead courier, overheard.** Four pairs of night people stand out in the rain: by the Lethe's front door, two
+  along Ferry Street, and in the wharf yard once it is quiet. They heard the shots behind the Lethe, and they are
+  talking about Dez Calloway, who is dead, while he walks past them. 21 conversations; walk away and come back and a
+  pair has something new to say, following the night: the blood in the alley, his gutted bicycle, the lit ferry
+  landing, Voss's refrigerated trucks, the woman in red on the Meridian roof, Ruth's light coming on. Now and then Dez
+  answers, and they turn round. The living breathe out steam in the cold. Dez still does not.
+- **Mr. Tally's Friday book.** At the ferry landing mark (and on the cold store roof, before you go through the
+  skylight) the crossing has WAGERS: *A Steady Hand* (five Hollows, no power, 30 scrip), *The Quick and the Dead*
+  (five, in forty-five seconds, 45), and *Double or Nothing* (two waves in ninety seconds, keeping your second
+  chance: a level of an upgrade, free). Won wagers can be played again for less.
+- **Brother Cask's collectors.** Once Dez is out on Ferry Street, one of Deacon Voss's collectors and his crew hold
+  the dead end at the west of the street, round the fire drum. Walk up and it is a two-wave fight; Brother Cask
+  comes in the second. Beat them for 50 scrip, and the fire escape they kept pulled up comes down: a new ladder from
+  Ferry Street straight up to the west roofs, the quick way to Ruth's.
+- Names like Brother Cask, Big Saul and Bell Lane now keep their capitals in the objective line.
+- New test: `FEXTRAS=1 node tests/playthrough.js` plays Friday's wagers, walks the street twice, clears Cask's crew
+  and climbs the fire escape; `tests/street.js` also checks Friday's pairs.
+
 ## v0.17.0 (Nov 29 2026): the street talks
 
 The weekend's streets have people in them who talk to each other, and what they talk about follows what has happened.

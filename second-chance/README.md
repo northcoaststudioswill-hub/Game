@@ -136,6 +136,10 @@ the market who knows who is watching Dez.
 The street (v0.17): six pairs of townsfolk talk as Dez passes, and what they say changes with the nights and with what
 he has done. They all have a theory about who Mr. Tally works for. None of them agree.
 
+Friday's street (v0.18): the night people on Ferry Street gossip about the dead courier while he walks past them;
+Mr. Tally's Friday wagers at the ferry landing and on the cold store roof; and Brother Cask, one of Voss's collectors,
+whose crew holds the west end of Ferry Street and its fire escape up to the roofs.
+
 | Area | Where it joins |
 |---|---|
 | Canal Street | the arches (north bank, under the el) |
@@ -277,6 +281,10 @@ you can stand (`tests/sweep.js`) and no longer looks straight down on you with a
 | Overheard on Canal Street | Overheard in Bell Lane |
 |---|---|
 | ![Canal](playtest/86-overheard-canal.jpg) | ![Bell Lane](playtest/87-overheard-bell-lane.jpg) |
+
+| Friday: three shots behind the Lethe | Brother Cask | The fire escape, left down |
+|---|---|---|
+| ![Overheard](playtest/88-friday-overheard.jpg) | ![Cask](playtest/89-brother-cask.jpg) | ![Fire escape](playtest/90-fire-escape.jpg) |
 
 ### A different night, a noir picture (v0.10)
 
@@ -460,6 +468,7 @@ From the `second-chance/` folder, after building (needs Node and Playwright):
 | `node tests/shot.js <dir> 1280 640 tests/steps_pad.js` | What a controller player sees: cursor, button names, pause screen (`PADKIND=ps` or `nin`) |
 | `PIER=30 node tests/playthrough.js shade` | Repeats just the pier fight and reports any stall |
 | `FULL=1 node tests/playthrough.js ember` (with `PAD`, `SKILL`, `DIFF`, `BURN`) | **The whole game in one sitting:** Friday, ON TO SATURDAY with no reload, then Saturday and Sunday to the end |
+| `FEXTRAS=1 node tests/playthrough.js ember` | Friday's extras, from a save at the ferry landing: Tally's three Friday wagers, two walks along Ferry Street past the townsfolk, Brother Cask's collectors, and the climb up the fire escape they leave down |
 | `EXTRAS=1 node tests/playthrough.js ember` | The weekend's optional challenges: Tally's three wagers at the mark, the pickpocket chase, the Bell Lane gang, and the passage it opens, both ways |
 | `P2=1 node tests/playthrough.js ember` (with `PAD=1`, `PAD=ps`, `DIFF=hard`, `SKILL=0`, `BURN=1`) | Part Two start to finish: Saturday (the dawn, Nell, the tail, the chapel, the crypt fight, both side jobs, the end card), then Sunday (the diner, Hask, Pruitt on Tommy's word, Josie, the key and the paddles, the loading, the Almoner, the bank, Mercy, Tally, the end of Part Two) |
 | `node tests/sweep.js [out.json]` (`SWEEP=part1,diner` for some) | Walks every place you can stand in every area of both parts, lets the camera settle from four sides, and counts views with the lens in a wall, too close, looking nearly straight down, or with Dez hidden by something solid or drawn; and anyone standing inside a wall |
@@ -485,7 +494,25 @@ Every pushed version also goes to the game's own Claude link and to the North Co
 [RELEASE.md](RELEASE.md); `tools/arcade.py` stages the arcade update from the arcade's own records, so only this
 game changes there.
 
-## What was and was not tested (Nov 29 2026, v0.17)
+## What was and was not tested (Nov 29 2026, v0.18)
+
+- **Friday's extras, played by the bot** (`FEXTRAS=1`) with Ember and Tether: all three wagers played (the first lost
+  both times, because the bot uses its power, which that wager forbids; the other two won, one paying a free level of
+  HARD TO KILL), seven conversations heard over two walks down Ferry Street, Brother Cask's crew cleared, and the
+  fire escape climbed to the roof. No console errors, the camera never in a wall.
+- `tests/street.js`: all four Friday pairs have something new at three points in the night, and nobody stands in a
+  wall; the weekend's six pairs as before.
+- **The whole game in one sitting** (Ember), Friday never dodging (Tether), Friday on a PlayStation controller
+  (Ember) and the weekend's extras: all pass. Friday on an Xbox controller with Shade passed twice and twice stopped
+  at Otis (the bot pressed to talk and no conversation started; the night went on to the end). v0.17 does the same
+  on that run, so it is older than this version; it is not yet understood, and the bot now reports what was in
+  reach when a press does nothing. The camera sweep of Friday's block found nothing new: no lens in a
+  wall, none too close, none looking straight down; its 26 views with a prop in the way are all at old places (the
+  yard gate, the cold store wall, the landing).
+- Not tested: whether *A Steady Hand* is pitched right for a person. Five Hollows without the power is easy for
+  someone who dodges well and hard for someone who leans on it.
+
+## Earlier: what was tested for v0.17
 
 - **Every pair of townsfolk at four points in the weekend** (`tests/street.js`): each has a new conversation every
   time, 24 of the 29 heard, nobody inside a wall or another person, no console errors. The captions were looked at on
