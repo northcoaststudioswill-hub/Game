@@ -80,9 +80,18 @@ Variety in the minigames matters most. The board can stay simple.
 - **Fan goal to unlock the exit:** scales with the turn count chosen at the start.
 - **Someone always escapes:** the fan goal drops as the last turns run out, so the game can't end without a winner.
 
+## Spaces and first minigames (decided)
+
+- **Loop spaces:** Coin +/-, Junk Pile (draw a surprise: good, bad or weird), Duel (challenge anyone 1v1). Plus hangouts, the Fan Booth, the shop and payday from earlier. No Event spaces: The Hand, the Drawer Slams and New Junk Drops In happen on their own (timing still open).
+- **First minigames (4):**
+  - **Spinning Fidget** (ring-out): a fidget spinner spins faster and faster; shove each other off its arms.
+  - **Soap Bar Slide** (ring-out): everyone on a slippery wet bar of soap.
+  - **Vacuum Cleaner** (survive): a nozzle sweeps across and sucks up anyone too close.
+  - **Dust Bunny Dodgeball** (sport, 2v2): throw dust bunnies at each other.
+- **Passed on for now:** all mash and timing ideas (Will said no to the batch), Desk Edge, The Hand Comes, Battery Charge, Coin Flip Hoops, Tape Roll Race, Lint Storm, One Against Three, Rubber Band Slingshot, Stapler Sumo, Glue Spill, Sharpener Storm, Junk Avalanche, Marble Run, Eraser Hockey, Paper Plane Race.
+
 ## Still open
 
-- Board spaces.
 - Card decks beyond the move cards.
 - Title.
 
