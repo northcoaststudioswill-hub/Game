@@ -133,10 +133,10 @@ const { chromium } = require('playwright'); const path = require('path'); const 
     }
     await check('Four names given back; four streets wake', await ev(() => SH.story.given === 4 && SH.star.lamps.every(l => l.lit)));
     await ev(() => { const p = SH.actors.player; p.pos.set(500, 0, 47.5); SH.cam.snapBehind(); }); await page.waitForTimeout(300); await key('e');
-    await until(() => SH.actors.player.pose === 'cheer' || SH.flags.mural, 20000);
+    await advanceUntil(() => !!SH.story.muralDone && !document.getElementById('dialog').classList.contains('show'), 0, 60000); await page.waitForTimeout(600);
     for (let k = 0; k < 7; k++) { const pt = await ev((k) => { const X = SH.star.SX, H = SH.star.height(X, SH.star.WALL.z), C = [[0.18, 0.62], [0.3, 0.38], [0.44, 0.5], [0.52, 0.24], [0.64, 0.42], [0.78, 0.3], [0.86, 0.6]][k];
         const v = new THREE.Vector3(X + 6.5 - C[0] * 13, H + 3.2 + (0.5 - C[1]) * 5.6, SH.star.WALL.z - 0.46).project(SH.gfx.camera); return [(v.x * 0.5 + 0.5) * innerWidth, (-v.y * 0.5 + 0.5) * innerHeight]; }, k);
-      if (pt) await page.mouse.click(pt[0], pt[1]); await page.waitForTimeout(500); }
+      if (pt) await page.mouse.click(pt[0], pt[1]); await until(new Function('return SH.story.muralDone.length > ' + k), 4000); await page.waitForTimeout(150); }
     await until(() => SH.flags.mural, 30000); await check('Tapping the marks on the wall paints the constellation', await ev(() => !!SH.flags.mural));
     await advanceUntil(() => SH.flags.tether != null && document.querySelector('#page h3').textContent.indexOf('END OF CHAPTER') >= 0, 1, 400000);
     await check('The mural named; the roof; the Tether; the Dawn marching: Chapter 1 ends', await ev(() => SH.flags.tether != null && SH.flags.muralName === 'Wren'));

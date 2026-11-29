@@ -5187,7 +5187,7 @@ window.SH = window.SH || {};
       ladder.rotation.x = -0.18; ladder.position.set(X, base, fz - 0.9);
       const marks = pos.map(pp => { const s = S.gfx.glowSprite('#c8c4ff', 0.9, 0.5); s.position.copy(pp).add(v3(0, 0, -0.05)); scene.add(s); return s; });
       const line = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: '#fff0c8', transparent: true, opacity: 0.9 })); scene.add(line);
-      const done = [], starObjs = [];
+      const done = [], starObjs = []; St.muralDone = done;   // (tests read how many are painted)
       S.cam.cine(v3(X, base + 3.4, fz - 9.5), v3(X, base + 3.0, fz), 50);
       S.ui.toast(S.input.touch ? 'Touch the faint marks on the wall, one by one.' : 'Click the faint marks on the wall, one by one.');
       let busy = false;
