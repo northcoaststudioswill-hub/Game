@@ -461,6 +461,8 @@
   var FAMVOICES = { ezra: "Warm, wry, quick jokes when it's worst. (Will.)", noor: 'Warm, teasing, steady; firm when it counts. (Erin: not having it.)', ila: 'Seven, bright, curious, small.' };
   R.forEach(function (p) { p.look = Object.assign({}, p.look, { habit: HABITS[p.id] }); p.voice = VOICES[p.id]; });
   FAMILY.forEach(function (f) { f.voice = FAMVOICES[f.id]; });
+  // one person aboard knew Ezra and Noor before tonight
+  R.forEach(function (p) { if (p.id === 'amos') { p.oldFriend = 'Grew up three doors down from Ezra. Stood beside him at the wedding, cried louder than Noor\'s mother. Calls Ila "the little boss". Took the welding job so they could all go to Lumen together.'; p.ties = (p.ties || []).concat([['ezra', 'oldest friend']]); } });
   var api = { people: R, family: FAMILY, loreWorld: LORE_WORLD, counts: R.reduce(function (a, p) { a[p.group] = (a[p.group] || 0) + 1; return a; }, {}) };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.NH_ROSTER = api;
 })(typeof window !== 'undefined' ? window : this);

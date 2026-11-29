@@ -205,6 +205,7 @@ dl.facts dd { margin: 0; }
       (p.bark ? '<dt>Says</dt><dd style="color:var(--muted)">"' + esc(Array.isArray(p.bark) ? p.bark[0] : p.bark) + '"</dd>' : '') + '</dl>';
     if (p.secret) h += '<button type="button" class="secret' + (state.secret ? '' : ' hide') + '" id="sec"><span>' + esc(p.secret) + '</span></button>';
     if (p.voice) h += '<dl class="facts"><dt>Voice</dt><dd>' + esc(p.voice) + '</dd>' + (o.habit ? '<dt>Habit</dt><dd>' + esc({ pearls: 'touches her pearls', pocket: 'pats his coat pocket', headphones: 'adjusts his headphones', cap: 'fixes his cap', hair: 'tucks back her hair', glasses: 'pushes up the glasses', watch: 'checks the time', wring: 'wrings their hands', pray: 'folds hands to pray', look: 'looks around', cough: 'coughs', belly: 'rests hands on her belly', stretch: 'stretches a sore back', tools: 'checks the tool belt', satchel: 'checks the satchel', clutch: 'clutches the bag close', collar: 'touches the collar' }[o.habit] || o.habit) + '</dd>' : '') + '</dl>';
+    if (p.oldFriend) h += '<dl class="facts"><dt>Old friend</dt><dd>' + esc(p.oldFriend) + '</dd></dl>';
     if (p.lore) h += '<div class="lore">' + (p.lore.kind === 'voice' ? 'Voice of ' : 'Echo of ') + '<b>' + esc(p.lore.who) + '</b>. ' + esc(p.lore.why) + '</div>';
     $('file').innerHTML = h;
     if ($('sec')) $('sec').addEventListener('click', function () { state.secret = !state.secret; renderFile(); });
