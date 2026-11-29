@@ -10,6 +10,7 @@ This folder holds the first playable slice and the design data behind it.
 | --- | --- |
 | `deck-plans.html` | Deck-by-deck ship layout, flood timeline, lifeboats, start and family spots |
 | `manifest.html` | All 60 people aboard: story, secret, why they were chosen, island role, ties |
+| `opening.html` | The opening: a date in the Crystal Ballroom, then the blast below decks (5 to 8 minutes) |
 | `flood-test.html` | Playable slice: decks D, C and B flooding in third person |
 
 Each page is self-contained. Open it in a browser (it needs internet for fonts and three.js).
@@ -18,7 +19,7 @@ Each page is self-contained. Open it in a browser (it needs internet for fonts a
 
 - People live in `data/roster.js`. Edit there, then rebuild.
 - Page sources are in `src/*.src.html`. Images are in `src/assets/`.
-- Build: `python3 build.py`. This inlines the roster and images into the three pages.
+- Build: `python3 build.py`. This inlines the roster and images into the pages.
 
 ## Design decisions so far
 
@@ -29,4 +30,5 @@ Each page is self-contained. Open it in a browser (it needs internet for fonts a
 - Sinking: 8 minutes, fixed beats plus random events. Brutal difficulty.
 - Rescue: lead up to 3 plus family, point people the way, calm the panicking, push through crowds (remembered later).
 - Noor's behavior varies by run: waits, flees, or goes looking for Ezra.
+- The sinking is an Ithari extremist bombing. Everyone aboard knows it. Rafael the cook is Ithari, aboard on forged credentials; found out later.
 - Ezra never dies. He always reaches the island. In the slice you can respawn at the last stair.
