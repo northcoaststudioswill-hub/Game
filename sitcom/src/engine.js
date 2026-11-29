@@ -21,7 +21,7 @@ const hash=s=>{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h
 LE.createSeason=function(seed){return{v:1,seed:seed>>>0,ep:0,rel:{},flags:{},log:[],used:{},lastPrem:[],lastGuests:[],apps:{},best:0}};
 const relKey=(a,b)=>a<b?a+'|'+b:b+'|'+a;
 /* scenes where nobody wanders in or cuts across: somebody is telling a story */
-const QUIET={sav:1,exile:1,timeline:1,beefday:1,gary:1,haters:1,hasbara:1,redpill:1,crashout:1,blackout:1,brotalk:1,funeral:1,alphatest:1};
+const QUIET={sav:1,exile:1,timeline:1,beefday:1,gary:1,haters:1,hasbara:1,redpill:1,crashout:1,blackout:1,brotalk:1,funeral:1,alphatest:1,night3am:1};
 
 /* how long a cue plays, roughly, at normal speed: the same sums the player uses */
 LE.cueSecs=function(c){const w=s=>String(s||'').split(' ').length;switch(c.t){case'line':return Math.max(1.8,Math.min(8,1.4+w(c.text)*.33))+.5;case'conf':return 3+w(c.text)*.33;case'action':return Math.max(1.6,w(c.text)*.3)+.3;case'slug':return 1.5;case'card':return 2.6;case'booth':return(c.lines||[]).reduce((a,l)=>a+1+w(l.text)*.25,.3);case'choice':return 12;case'news':return 2.2+(c.lines||[]).length*1.6;case'do':return 1.2;case'enter':return .8;case'exit':return .7;case'couch':return 1.3;default:return .3}};
@@ -213,7 +213,7 @@ LE.startEpisode=function(S,opts){
    if(n%3===0&&(yield*trigger())){}
    else{const r=R.next();
     if(r<.46)yield*freeScene(pickCast(2+R.int(3)));
-    else if(r<.7)yield*segment(R.weighted(['feud','ft','camp','job','sesh','idea','game','pod','soul','trial','drive','wedding','spawns','dome','garden','jshow','press','wreck','lines','wheel','timeline','date','exile','meeting','beefday','live','clerk','gary','vern','biz','haters','hasbara','hanukkah','redpill','scoop','crashout','roast','groupchat','swap','potluck','blackout','brotrip','bzbet','alphatest','funeral','brotalk','sav'],x=>1/(1+(S.segs[x]||0))),true);
+    else if(r<.7)yield*segment(R.weighted(['feud','ft','camp','job','sesh','idea','game','pod','soul','trial','drive','wedding','spawns','dome','garden','jshow','press','wreck','lines','wheel','timeline','date','exile','meeting','beefday','live','clerk','gary','vern','biz','haters','hasbara','hanukkah','redpill','scoop','crashout','roast','groupchat','swap','potluck','blackout','brotrip','bzbet','alphatest','funeral','brotalk','vet','walk','bday','otherdog','night3am','sav'],x=>1/(1+(S.segs[x]||0))),true);
     else if(r<.8){const gid=R.pick(LE.GUEST_IDS),G=C[gid];E.roles.g=gid;E.roles.pal=R.pick(LE.TALKERS);yield{t:'card',kind:'guest',title:'SPECIAL GUEST STAR',sub:G.name+' · '+G.tag};yield*scene({set:G.bit.set,on:['pal','g'],do:G.bit.do},{inVoice:['g']})}
     else if(r<.88){const two=R.shuffle(LE.TALKERS).slice(0,2);E.roles.x=two[0];E.roles.y=two[1];const cd=fresh('cold',LE.COLD);yield*scene({set:cd.set,on:['x','y'],do:cd.do},{})}
     else{const hooks=[0,1,2].map(i=>{const ids=pickCast(2+(i%2)),tp=fresh('topic',Object.keys(LE.TOPICS)),set=R.pick(LE.Improv.sets);return{k:'abc'[i],ids,tp,set,t:ids.map(name).join(' and ')+', about '+LE.TOPICS[tp].n[0],sub:'at '+LE.SETS[set]}});
@@ -270,6 +270,7 @@ LE.startEpisode=function(S,opts){
   yield{t:'card',kind:'open',title:LE.TITLE,sub:'SEASON '+E.season+' · EPISODE '+E.epIn,ep:S.ep};
   yield*booth(DIR.boothOpen?[DIR.boothOpen]:LE.BOOTH.open);
   if(DIR.card)yield{t:'card',kind:'act',title:DIR.card[0],sub:DIR.card[1]};
+  if(DIR.sponsor){const sp=DIR.sponsor;yield*booth([["Tonight's episode is brought to you by "+sp[0]+'.',R.pick([sp[1].charAt(0).toUpperCase()+sp[1].slice(1)+'. They paid us to say that, Hal.','I was told to read the slogan, Hal. "'+sp[1]+'." Lovely. I hate it.','They sent samples, Hal. I\'m not allowed to say what happened to the samples.'])]])}
   if(S.log.length&&R.chance(.75)){const l=S.log[S.log.length-1];E.script.push({k:'note',text:'PREVIOUSLY: '+l.t});yield{t:'card',kind:'prev',title:'PREVIOUSLY ON '+LE.TITLE,sub:l.t}}
   /* ----- cold open ----- */
   if(DIR.opening&&LE.PLACES[DIR.opening]){const pl=LE.PLACES[DIR.opening];E.coldSeg=null;yield{t:'card',kind:'act',title:'NOW OPEN: '+LE.SETS[DIR.opening],sub:pl.sub};yield*scene({set:DIR.opening,on:['glenn','brick','vern'],noPlace:true,label:'EXT. '+LE.SETS[DIR.opening]+' - THE GRAND OPENING',do:pl.open},{fixed:['glenn','brick','vern','mort','june']})}else
@@ -301,7 +302,7 @@ LE.startEpisode=function(S,opts){
   yield{t:'card',kind:'guest',title:G.solo?'MEANWHILE, WITH '+G.name.toUpperCase():'SPECIAL GUEST STAR',sub:G.solo?G.bit.t:G.name+' · '+G.tag};
   yield*scene({set:G.bit.set,on:['pal','g'],do:G.bit.do},{inVoice:['g']});
   if(E.pace>=.9||R.chance(.4)){const sb=sceneBooth();yield*booth(sb.ok,sb.ex)}
-  {let ks=['feud','ft','camp','job','sesh','idea','game','pod','soul','trial','drive','wedding','spawns','dome','garden','jshow','press','wreck','lines','wheel','timeline','date','exile','meeting','beefday','live','clerk','gary','vern','biz','haters','hasbara','hanukkah','redpill','scoop','crashout','roast','groupchat','swap','potluck','blackout','brotrip','bzbet','alphatest','funeral','brotalk'].filter(k=>k!==E.coldSeg);for(let n=0;n<(DIR.segs||3);n++){if(n>=1&&late(.52))break;if(n===0&&(yield*trigger()))continue;const bz=S.town.biz,k=DIR.seg&&!E.didSeg&&ks.indexOf(DIR.seg)>=0?(E.didSeg=1,DIR.seg):n===1&&bz&&bz.stage>0&&bz.stage<=4&&ks.indexOf('biz')>=0&&R.chance(.7)?'biz':E.wantSesh&&ks.indexOf('sesh')>=0?(E.wantSesh=0,'sesh'):DIR.special==='holiday'&&!E.didHan&&ks.indexOf('hanukkah')>=0?(E.didHan=1,'hanukkah'):R.weighted(ks,x=>(x==='biz'?2.5:(LE.SEGW&&LE.SEGW[x])||1)*((DIR.tone||{})[x]||1)/(1+(S.segs[x]||0)));ks=ks.filter(x=>x!==k);yield*segment(k,true)}}
+  {let ks=['feud','ft','camp','job','sesh','idea','game','pod','soul','trial','drive','wedding','spawns','dome','garden','jshow','press','wreck','lines','wheel','timeline','date','exile','meeting','beefday','live','clerk','gary','vern','biz','haters','hasbara','hanukkah','redpill','scoop','crashout','roast','groupchat','swap','potluck','blackout','brotrip','bzbet','alphatest','funeral','brotalk','vet','walk','bday','otherdog','night3am'].filter(k=>k!==E.coldSeg);for(let n=0;n<(DIR.segs||3);n++){if(n>=1&&late(.52))break;if(n===0&&(yield*trigger()))continue;const bz=S.town.biz,k=DIR.seg&&!E.didSeg&&ks.indexOf(DIR.seg)>=0?(E.didSeg=1,DIR.seg):n===1&&bz&&bz.stage>0&&bz.stage<=4&&ks.indexOf('biz')>=0&&R.chance(.7)?'biz':E.wantSesh&&ks.indexOf('sesh')>=0?(E.wantSesh=0,'sesh'):DIR.special==='holiday'&&!E.didHan&&ks.indexOf('hanukkah')>=0?(E.didHan=1,'hanukkah'):R.weighted(ks,x=>(x==='biz'?2.5:(LE.SEGW&&LE.SEGW[x])||1)*((DIR.tone||{})[x]||1)/(1+(S.segs[x]||0)));ks=ks.filter(x=>x!==k);yield*segment(k,true)}}
   /* ----- act two ----- */
   if(!late(.62)&&(!S.segs.sav&&S.ep>=2||R.chance(.5)))yield*segment('sav',true);
   E.mode='';ev('act2',{});

@@ -146,7 +146,9 @@ function human(L,a){const s=(L.s||1)*(a.sz||1);g.scale(s,s);const bw=L.w||56,leg
  B(L.shoe||'#2a2230',-21+sw*.4,-10,21,10,5);B(L.shoe||'#2a2230',0-sw*.4,-10,21,10,5);R('#f4f0e4',-20+sw*.4,-3,19,3);R('#f4f0e4',1-sw*.4,-3,19,3);
  const ar=a.talk>0?Math.sin(a.tp*7)*.5*a.talk:0;
  const pose=armPose(a);
- for(const sd of[-1,1]){g.save();g.translate(sd*(bw/2-2),by+16);const on=pose&&sd===look,rot=on?-sd*pose.ang:sd*(.18+(sd===look?ar+.25*a.talk:0));g.rotate(rot);B(L.top,-7,0,14,44,7);O(L.skin,0,46,8);
+ const G=!pose&&a.gest&&a.gest.t>0?a.gest.k:null,gk=G?Math.min(1,(a.gest.d-a.gest.t)*6,a.gest.t*5):0;
+ for(const sd of[-1,1]){g.save();g.translate(sd*(bw/2-2),by+16);const on=pose&&sd===look;let rot=on?-sd*pose.ang:sd*(.18+(sd===look?ar+.25*a.talk:0));
+  if(G){const ang=G==='shrug'?1.25:G==='wide'?2.35:G==='fist'&&sd===look?2.95+Math.sin(St.t*18)*.12:G==='point'&&sd===look?1.62:G==='palms'?.85+Math.sin(St.t*6)*.15:null;if(ang!==null)rot=rot+(-sd*ang-rot)*gk}g.rotate(rot);B(L.top,-7,0,14,44,7);O(L.skin,0,46,8);
   if(on&&pose.prop){g.translate(0,48);g.rotate(-rot);PROPS[pose.prop]&&PROPS[pose.prop](sd,a)}g.restore()}
  B(L.skin,-9,by-10,18,18,5);
  B(L.top,-bw/2,by,bw,bh,14);if(!L.over&&!has('tie')&&!has('scarf')){const lt=shade(L.top,1.22);P(()=>{g.moveTo(-13,by);g.lineTo(0,by+15);g.lineTo(-2,by);g.closePath()},lt,2.4);P(()=>{g.moveTo(13,by);g.lineTo(0,by+15);g.lineTo(2,by);g.closePath()},lt,2.4)}
@@ -382,6 +384,7 @@ cage(){sky('#f08858','#f8d0a0');for(let i=0;i<8;i++)B(['#584868','#685878','#483
 /* ---------- direction ---------- */
 function layout(){const on=St.actors.filter(a=>!a.leaving),n=on.length;on.forEach((a,i)=>{const wide=(LOOKS[a.id]||{}).kind==='shell'?1:0;a.tx=n===1?W/2:190+i*(580/(n-1))+(wide&&i===0?40:0)})}
 function mk(id,x){return{id,x,tx:x,face:1,talk:0,tp:0,wp:0,walk:false,alpha:1,blink:0,bt:1+Math.random()*3,emo:'',emoIcon:'',emoT:0,top:0,expr:'',exprT:0,oy:0,vy:0,sx:0,shk:0,ph:Math.random()*6,act:null,hold:null}}
+const CROWD={diner:4,gutter:5,hall:6,mall:5,casino:6,lanes:5,church:5,laundry:3,gas:2,stand:3};
 const SPARK={garden:1,casino:1,wheel:1,mall:1,cellar:1};
 const EXT={stand:1,van:1,pier:1,cage:1,lantern:1,cemetery:1,lot:1,dogpark:1,wall:1,garden:1,yukon:1,roof:1,creek:1,yard:1};
 St.setScene=function(set,ids,flags){St.minis=[];St.set=set;St.flags=flags||{};{const r=Math.random();St.tod=(set==='lantern'||set==='cemetery'||set==='lot'||set==='garden'||set==='yukon')?'day':EXT[set]?(r<.5?'day':r<.78?'sunset':'night'):(r<.68?'day':'night');St.amb=SPARK[set]&&Math.random()<.7?'sparkle':EXT[set]?['blimp','snow','sprout','blimp','leaves','leaves','rain'][Math.floor(Math.random()*7)]:['sprout','dale','flicker','sprout','dust','dust','none'][Math.floor(Math.random()*7)];St.trans={k:['iris','wipe','star','iris','wipe'][Math.floor(Math.random()*5)],t:0}}St.actors=ids.map(id=>mk(id,0));layout();St.actors.forEach(a=>{a.x=a.tx});St.speaker=null;St.fade=1;St.cam={x:W/2,y:H/2,z:1,rot:0,t:null}};
@@ -392,7 +395,10 @@ St.beamUp=function(id){const a=St.actors.find(q=>q.id===id);if(a){a.up=1;a.talk=
 St.exit=function(id){const a=St.actors.find(q=>q.id===id);if(!a||a.up)return;a.leaving=true;a.tx=a.x<W/2?-160:W+160;layout()};
 /* mouth shapes from the actual words: [how open, rounded] per syllable, timed to the line */
 const VIS=t=>{const out=[],s=String(t||'').toLowerCase().replace(/\([^)]*\)/g,'');const re=/[aeiouy]+|[.,!?;:]+|\s+/g;let m;while((m=re.exec(s))){const v=m[0];if(/^\s/.test(v)){out.push([.12,0]);continue}if(/[.,!?;:]/.test(v)){out.push([0,0],[0,0]);continue}const c=v[0];out.push(c==='a'?[1,0]:c==='o'?[.85,1]:c==='u'?[.5,1]:c==='e'?[.65,0]:c==='i'||c==='y'?[.45,0]:[.5,0],[.18,0])}return out.length?out:[[.6,0]]};
-St.speak=function(id,text,dur){St.speaker=id;for(const a of St.actors){a.talk=a.id===id?1:0;if(a.id===id){a.tp=0;a.vis=text?VIS(text):null;a.vrate=a.vis?a.vis.length/Math.max(.8,(dur||a.vis.length/9)):0}}};
+const GEST=t=>{t=String(t||'');const caps=(t.match(/\b[A-Z]{3,}\b/g)||[]).length;if(/\?["']?\s*$/.test(t)||/i don'?t know|who knows|whatever/i.test(t))return'shrug';if(/\bbro\b/i.test(t)&&(caps||/!/.test(t)))return'wide';if(/!["']?\s*$/.test(t)||caps>=2)return'fist';if(/\byou\b|\byour\b|\byou're\b/i.test(t))return'point';return Math.random()<.35?'palms':null};
+/* props that turn up when somebody mentions them: [what the words say, what they hold] */
+const MENTION=[[/\bphone|text(ed|ing)?\b|calling|call me|group chat/i,'phone'],[/\bcoffee|\bdrink\b|\bcup\b|\btea\b|\bslushie/i,'cup'],[/\bbeer|\bshots?\b|\bwine\b|\bbooze/i,'beer'],[/\bplunger|\bclog|\btoilet|\bpipe/i,'plunger'],[/\bwrench|\bfix(ed|ing)?\b|\bvan\b/i,'wrench'],[/\bclipboard|\bform\b|\bfile\b|write(-| )?up|\bpaperwork/i,'clip'],[/\bmoney|\bcash|\bdollars?\b|\bpaid\b|\bbet\b|\$/i,'cash'],[/\bhot dog|\bsandwich|\bpizza|\bcake\b|\bham\b|\bsnack|\bchips\b/i,'food'],[/\bdab\b|\brig\b|\bsesh\b|\bhit\b/i,'rig']];
+St.speak=function(id,text,dur){St.speaker=id;for(const a of St.actors){a.talk=a.id===id?1:0;if(a.id===id&&text){const gk=GEST(text);a.gest=gk?{k:gk,t:Math.min(1.8,(dur||2)*.6),d:Math.min(1.8,(dur||2)*.6)}:null;if(!a.hold||a.tmpHold){const mm=MENTION.find(z=>z[0].test(text));if(mm&&Math.random()<.75){a.hold=mm[1];a.tmpHold=4}}}if(a.id===id){a.tp=0;a.vis=text?VIS(text):null;a.vrate=a.vis?a.vis.length/Math.max(.8,(dur||a.vis.length/9)):0}}};
 St.hush=function(){St.speaker=null;for(const a of St.actors)a.talk=0};
 St.emote=function(id,icon,emo){const a=St.actors.find(q=>q.id===id);if(a){a.emoIcon=icon;a.emoT=1.4;if(emo!==undefined)a.emo=emo}};
 St.react=function(icon){for(const a of St.actors)if(a.id!==St.speaker&&Math.random()<.6){a.emoIcon=icon;a.emoT=1.2}};
@@ -402,6 +408,7 @@ St.tick=function(dt){St.t+=dt;{const b=St.booth;b.k+=((b.on?1:0)-b.k)*Math.min(1
  for(const a of St.actors){const d=a.tx-a.x;a.walk=Math.abs(d)>3;if(a.walk){a.x+=Math.sign(d)*Math.min(Math.abs(d),300*dt);a.wp+=dt;a.face=d>0?1:-1}
   else if(sp&&sp!==a)a.face=sp.x>a.x?1:-1;else if(sp===a){const o=St.actors.filter(q=>q!==a&&!q.leaving).sort((p,q)=>Math.abs(p.x-a.x)-Math.abs(q.x-a.x))[0];if(o)a.face=o.x>a.x?1:-1}
   if(a.szT){a.sz=(a.sz||1)+(a.szT-(a.sz||1))*Math.min(1,dt*3)}if(a.up){a.vy=560+1500*dt;if(a.oy>640)a.gone=true}a.vy-=1500*dt;a.oy=Math.max(0,a.oy+a.vy*dt);if(a.oy===0)a.vy=0;a.sx+=((a.talk&&!a.walk?a.face*16:0)-a.sx)*Math.min(1,dt*6);a.shk=Math.max(0,a.shk-dt);
+  if(a.gest)a.gest.t-=dt;if(a.tmpHold){a.tmpHold-=dt;if(a.tmpHold<=0){a.tmpHold=0;a.hold=null}}
   if(sp&&sp!==a&&!a.walk){a.nt=(a.nt===undefined?1+Math.random()*3:a.nt)-dt;if(a.nt<0){a.nod=.45;a.nt=2.5+Math.random()*4.5}}a.nod=Math.max(0,(a.nod||0)-dt);a.nodK=a.nod>0?Math.sin((.45-a.nod)/.45*Math.PI*2):0;
   if(a.talk)a.tp+=dt;a.bt-=dt;if(a.bt<0){a.blink=.12;a.bt=1.5+Math.random()*3.5}a.blink-=dt;a.emoT-=dt;if(a.expr){a.exprT-=dt;if(a.exprT<=0)a.expr=''}if(a.leaving&&!a.walk)a.gone=true}
  St.actors=St.actors.filter(a=>!a.gone);
@@ -497,6 +504,9 @@ St.draw=function(){if(!g)return;if(St.fx.ft)return ftDraw();g.setTransform(1,0,0
   else if(am==='flicker'&&Math.sin(t*1.3)>.92&&Math.sin(t*40)>0){g.fillStyle='rgba(8,4,20,.35)';g.fillRect(0,0,W,GY)}}
  /* Cache's spawns: small, bad copies of him, hopping about for a few seconds */
  for(const m of St.minis){m.t+=1/60;m.x+=(m.tx-m.x)*.06;const al=Math.min(1,m.t*3,(m.life-m.t)*2);if(al<=0)continue;g.save();g.globalAlpha=Math.max(0,al);g.translate(m.x,GY+6-Math.abs(Math.sin(St.t*7+m.ph))*16);g.scale(.36,.36);try{SPECIAL.robot(LOOKS.cache,{face:m.tx>m.x?1:-1,talk:0,tp:0,blink:0,expr:'',emo:'',wp:0,walk:false,act:null,hold:null,ph:m.ph,oy:0,sx:0})}catch(e){}g.restore()}St.minis=St.minis.filter(m=>m.t<m.life);
+ /* extras: the town's anonymous public, in the back of public places */
+ if(CROWD[St.set]){const n=CROWD[St.set];for(let i=0;i<n;i++){const x=90+i*(W-180)/Math.max(1,n-1)+((i*53)%40)-20,sc=.42+((i*7)%3)*.04,by=GY-118-((i*11)%14),bob=Math.sin(St.t*1.6+i*1.9)*2,turn=Math.sin(St.t*.4+i*2.3)>.92?-1:1,col=['#4a4058','#5a4a40','#3a4a58','#584048','#40504a'][i%5];
+  g.save();g.translate(x,by+bob);g.scale(sc*turn,sc);g.globalAlpha=.75;B(col,-26,0,52,84,16);O(shade(col,1.25),0,-26,26,28);g.fillStyle='rgba(20,12,30,.6)';g.beginPath();g.arc(8,-28,3,0,7);g.fill();g.beginPath();g.arc(-6,-28,3,0,7);g.fill();g.restore()}}
  const order=St.actors.slice().sort((a,b)=>(a.id===St.speaker)-(b.id===St.speaker));for(const a of order)drawActor(a);
  for(const p of St.parts){g.fillStyle=p.c;g.globalAlpha=Math.min(p.a||1,p.life*2*(p.a||1));g.beginPath();g.arc(p.x,p.y,p.r||5,0,7);g.fill()}g.globalAlpha=1;
  for(const it of St.items){const k=Math.min(1,it.t/it.dur),x=it.x+(it.tx-it.x)*k,y=it.y+(it.ty-it.y)*k-Math.sin(k*Math.PI)*90;g.save();g.translate(x,y);g.rotate(k*(it.spin||0));PROPS[it.kind]&&PROPS[it.kind](1,{});g.restore()}
