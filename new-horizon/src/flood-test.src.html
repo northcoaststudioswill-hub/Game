@@ -115,10 +115,10 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
 
 <div class="overlay" id="intro">
   <div class="sheet">
-    <div class="eyebrow">New Horizon · Decks B, C, D · Flood test · 55 people aboard these decks</div>
+    <div class="eyebrow">New Horizon · Decks A to D · Flood test · 55 people aboard these decks</div>
     <h1>Three Minutes After</h1>
     <p class="lead">A glow under the bow, then an explosion in the cargo hold that everyone aboard felt. Everyone knows what it means: the Ithari extremists who swore no human ship would reach Lumen. The abandon-ship bell has been ringing for a minute. You are somewhere bad, and your family is somewhere else.</p>
-    <p>Find Noor and Ila. Help who you can. The boat deck is two stairs above the Atrium Deck: the aft stair and the forward crew stair. The grand staircase only goes as far as the atrium. This is hard on purpose. Every run starts somewhere different.</p>
+    <p>Find Noor and Ila. Help who you can. The lifeboats hang along the rails of the boat deck, Deck A, reached from the Atrium Deck by the aft stair or the forward crew stair. The grand staircase only goes as far as the atrium. Six boats, never enough seats, each lowering on its own clock. This is hard on purpose. Every run starts somewhere different.</p>
     <dl class="ctrl">
       <dt>WASD / arrows</dt><dd>Move. The camera follows where you walk.</dd>
       <dt>Mouse</dt><dd>Look. Click the scene to lock the mouse, Esc to free it. Wheel for distance.</dd>
@@ -170,8 +170,12 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
         ['B-ATR', 'Grand atrium', 38, 4, 20, 12, 0xC2B596], ['B-PLAN', 'Planning room', 58, 4, 8, 6, 0x4A3A2A], ['B-REG', 'Registration office', 58, 10, 8, 6, 0x4A4A52], ['B-GAL', 'Galley', 66, 4, 10, 8, 0x7B868A],
         ['B-COLD', 'Cold store', 66, 12, 6, 4, 0x8E9AA0], ['B-TOOL', 'Tool locker', 72, 12, 4, 4, 0x4A4236], ['B-QUIET', 'Quiet room', 76, 4, 10, 12, 0x3B3550]],
       cors: [[18, 1, 68, 3], [18, 16, 68, 3], [18, 1, 2, 18]], extra: [['B-ATR', 'B-DINE'], ['B-ATR', 'B-PLAN'], ['B-ATR', 'B-REG'], ['B-DINE', 'B-ARCH'], ['B-DINE', 'B-BAR'], ['B-GAL', 'B-COLD']] }
+    , A: { id: 'A', name: 'Deck A · Boat Deck', y: 7.2, H: 3.6, wallH: 1.9, open: true, start: 400, spread: 90, cap: 480, carpet: 0x5A4632,
+      rooms: [['A-GREEN', 'Seed greenhouse', 20, 4, 12, 12, 0x3A4A2E], ['A-DOME', 'Crystal ballroom', 40, 3, 18, 14, 0x8E7A58], ['A-OFFICE', 'Charter office', 65, 4, 8, 6, 0x4A3A2A],
+        ['A-RADAR', 'Sensor room', 65, 10, 8, 6, 0x3A4250], ['A-BRIDGE', 'Bridge', 75, 5, 9, 10, 0x2A3340]],
+      cors: [[4, 3, 14, 14], [18, 1, 70, 18]], solids: [[34, 7, 5, 6], [59, 7, 5, 6]], extra: [] }
   };
-  var ORDER = ['D', 'C', 'B'];
+  var ORDER = ['D', 'C', 'B', 'A'];
   function depthAt(dk, x, t) {
     var D = DECKS[dk], f = Math.min(D.start + (100 - x) / 100 * D.spread, D.cap);
     var d = Math.max(0, Math.min(1, (t - f + 25) / 65)) * 2.2;
@@ -190,6 +194,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       D.rooms.forEach(function (r, k) { if (inR(px, pz, [r[2], r[3], r[4], r[5]])) L = k + 1; });
       lab[i + j * GW] = L;
     }
+    (D.solids || []).forEach(function (sd) { for (var jj = 0; jj < GH; jj++) for (var ii = 0; ii < GW; ii++) if (inR((ii + 0.5) * CS, (jj + 0.5) * CS, sd)) lab[ii + jj * GW] = 0; });
     D.lab = lab;
     D.vW = new Uint8Array((GW - 1) * GH); D.hW = new Uint8Array(GW * (GH - 1));
     D.glassV = new Uint8Array((GW - 1) * GH); D.glassH = new Uint8Array(GW * (GH - 1));
@@ -232,7 +237,8 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
         }
         D.doorRuns.push({ r: r, open: openSet });
       }
-      var glass = D.id === 'B' && exterior && (r.a === -1 || r.b === -1);
+      var lineC = (r.line + 1) * CS, onHull = r.h ? (lineC <= 1.6 || lineC >= 18.4) : (lineC <= 4.6 || lineC >= 87.4);
+      var glass = (D.id === 'B' || D.id === 'A') && exterior && (r.a === -1 || r.b === -1) && (D.id === 'B' || onHull);
       for (var p = r.s; p <= r.e; p++) {
         if (openSet[p]) continue;
         if (r.h) { D.hW[p + r.line * GW] = 1; if (glass) D.glassH[p + r.line * GW] = 1; }
@@ -285,21 +291,21 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   var STAIRS, RUN = {};
   function makeStairs() {
     STAIRS = [
-      { id: 'S-A', name: 'Aft stair', at: { D: [7, 13], C: [7, 13], B: [7, 13] }, top: true },
+      { id: 'S-A', name: 'Aft stair', at: { D: [7, 13], C: [7, 13], B: [7, 13], A: [7, 13] }, top: true },
       { id: 'S-3', name: 'Service stair', at: { D: [30, 10], C: [30, 10], B: [31, 8] }, locked: RUN.serviceLocked },
       { id: 'S-G', name: 'Grand staircase', at: { D: [46, 15.2], C: [46, 15.2], B: [46, 14.4] } },
-      { id: 'S-F', name: 'Forward crew stair', at: { D: [71, 10], C: [71, 10], B: [71, 7] }, top: true }
+      { id: 'S-F', name: 'Forward crew stair', at: { D: [71, 10], C: [71, 10], B: [71, 7], A: [74, 10] }, top: true }
     ];
   }
   function upFrom(dk) { var i = ORDER.indexOf(dk); return ORDER[i + 1] || null; }
   function downFrom(dk) { var i = ORDER.indexOf(dk); return i > 0 ? ORDER[i - 1] : null; }
   function stairsOn(dk) { return STAIRS.filter(function (s) { return s.at[dk]; }); }
-  function stairGoesUp(s, dk) { return dk === 'B' ? !!s.top : !!s.at[upFrom(dk)]; }
+  function stairGoesUp(s, dk) { var u = upFrom(dk); return !!u && !!s.at[u]; }
 
   // ================= RANDOM RUN =================
   function rollRun() {
-    var fam = [['C18', 'C', [19.2, 14.6], 'Noor said she would put Ila to bed in the cabin, C18.', 40], ['C-SCHOOL', 'C', [38.5, 6.2], 'Ila was in the schoolroom on the cabin deck, drawing.', 20],
-      ['B-ATR', 'B', [44, 6], 'Noor wanted to show Ila the big map in the atrium.', 15], ['D-FAM', 'D', [56, 6], 'Noor was visiting the Amars in the family bunks below.', 15], ['B-PROM', 'B', [52, 2.4], 'They went to watch the sunset from the port promenade.', 10]];
+    var fam = [['C18', 'C', [19.2, 14.6], 'Noor said she would put Ila to bed in the cabin, C18.', 30], ['C-SCHOOL', 'C', [38.5, 6.2], 'Ila was in the schoolroom on the cabin deck, drawing.', 20],
+      ['B-ATR', 'B', [44, 6], 'Noor wanted to show Ila the big map in the atrium.', 15], ['D-FAM', 'D', [56, 6], 'Noor was visiting the Amars in the family bunks below.', 15], ['B-PROM', 'B', [52, 2.4], 'They went to watch the sunset from the port promenade.', 10], ['A-DOME', 'A', [46, 8], 'Noor was keeping your table in the ballroom, with Ila asleep on two chairs.', 10]];
     var r = Math.random() * 100, acc = 0; RUN.fam = fam[0];
     for (var i = 0; i < fam.length; i++) { acc += fam[i][4]; if (r < acc) { RUN.fam = fam[i]; break; } }
     var starts = [['C', 37, 14, 'the laundry, folding sheets with Ruth'], ['D', 67.5, 6, 'the washroom on the bunk deck'], ['B', 69, 14, 'the cold store, carrying crates for the galley']];
@@ -374,16 +380,23 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     var trim = new THREE.InstancedMesh(BOX, mat(0xC79A3E), D.walls.length);
     var m4 = new THREE.Matrix4(), q = new THREE.Quaternion();
     D.walls.forEach(function (b, i) {
-      m4.compose(new THREE.Vector3((b[0] + b[2]) / 2, D.H / 2, (b[1] + b[3]) / 2), q, new THREE.Vector3(b[2] - b[0], D.H, b[3] - b[1])); inst.setMatrixAt(i, m4);
+      var WH = D.wallH || D.H; m4.compose(new THREE.Vector3((b[0] + b[2]) / 2, WH / 2, (b[1] + b[3]) / 2), q, new THREE.Vector3(b[2] - b[0], WH, b[3] - b[1])); inst.setMatrixAt(i, m4);
       m4.compose(new THREE.Vector3((b[0] + b[2]) / 2, 0.06, (b[1] + b[3]) / 2), q, new THREE.Vector3(b[2] - b[0] + 0.02, 0.12, b[3] - b[1] + 0.02)); trim.setMatrixAt(i, m4);
     });
     inst.castShadow = true; inst.receiveShadow = true; g.add(inst); g.add(trim);
     D.glass.forEach(function (b) {
+      if (D.open) { box(g, b[0], b[1], b[2], b[3], 0, 0.1, 0xC79A3E, false); box(g, b[0], b[1], b[2], b[3], 0.95, 0.08, 0xE8E0CC, false); box(g, b[0] + 0.02, b[1] + 0.02, b[2] - 0.02, b[3] - 0.02, 0, 1.0, 0xC79A3E, false, { transparent: true, opacity: 0.25 }); return; }
       box(g, b[0], b[1], b[2], b[3], 0, 0.55, 0xC79A3E, false);
       box(g, b[0], b[1], b[2], b[3], 0.55, D.H - 0.55, 0x9FD0F0, false, { transparent: true, opacity: 0.12, depthWrite: false });
     });
+    if (D.open) {
+      (D.solids || []).forEach(function (sd) { box(g, sd[0], sd[1], sd[0] + sd[2], sd[1] + sd[3], 0, 7, 0x1E2632, true); box(g, sd[0] - 0.1, sd[1] - 0.1, sd[0] + sd[2] + 0.1, sd[1] + sd[3] + 0.1, 6.2, 0.9, 0xC79A3E, true); });
+      var sg = new THREE.BufferGeometry(), spp = []; for (var si = 0; si < 600; si++) { var th = Math.random() * Math.PI * 2, ph = Math.random() * 1.2; spp.push(46 + Math.cos(th) * Math.sin(ph) * 120, 30 + Math.cos(ph) * 60, 10 + Math.sin(th) * Math.sin(ph) * 120); }
+      sg.setAttribute('position', new THREE.Float32BufferAttribute(spp, 3)); g.add(new THREE.Points(sg, new THREE.PointsMaterial({ color: 0xFFFFFF, size: 0.6, fog: false })));
+    } else {
     var ceil = new THREE.Mesh(new THREE.PlaneGeometry(88, 19), mat(k === 'B' ? 0x3A2C1C : 0x2A2218)); ceil.rotation.x = Math.PI / 2; ceil.position.set(46, D.H + 0.01, 10); g.add(ceil);
     for (var bm = 6; bm < 89; bm += 3) box(g, bm, 1, bm + 0.18, 19, D.H - 0.12, 0.12, 0x3A2E1E);
+    }
     var wGeo = new THREE.PlaneGeometry(86, 18, 172, 4); wGeo.rotateX(-Math.PI / 2); wGeo.translate(46, 0, 10);
     var water = new THREE.Mesh(wGeo, new THREE.MeshPhongMaterial({ color: 0x1F6F9E, emissive: 0x06263A, specular: 0x9AD4FF, shininess: 90, transparent: true, opacity: 0.8, flatShading: true }));
     g.add(water); D.water = water;
@@ -423,6 +436,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   [14, 24, 34, 46, 56, 64, 72, 80].forEach(function (x) { addLamp(DECKS.D, x, 10, 0xFFB868, 0.95); }); addLamp(DECKS.D, 8, 10, 0xFFB868, 0.8); addLamp(DECKS.D, 60, 14, 0xFFB868, 0.8);
   [14, 22, 30, 38, 54, 62, 70, 77].forEach(function (x) { addLamp(DECKS.C, x, 10, 0xFFC27A, 1.1); }); addLamp(DECKS.C, 46, 7, 0xFFD69A, 1.6); addLamp(DECKS.C, 84, 10, 0xE8F0FF, 0.9);
   [24, 36, 56, 70, 82].forEach(function (x) { addLamp(DECKS.B, x, 2.5, 0xFFC27A, 1.0); }); [30, 62, 80].forEach(function (x) { addLamp(DECKS.B, x, 17.5, 0xFFC27A, 0.9); }); addLamp(DECKS.B, 48, 10, 0xFFE2A8, 2.2); addLamp(DECKS.B, 10, 10, 0xFFC27A, 0.9);
+  [22, 30, 44, 52, 66, 80].forEach(function (x) { addLamp(DECKS.A, x, 2, 0xFFD69A, 0.9); }); [36, 56, 70].forEach(function (x) { addLamp(DECKS.A, x, 18, 0xFFD69A, 0.9); }); addLamp(DECKS.A, 49, 10, 0xFFE2A8, 1.8);
   function killLamp(L) { L.dead = true; L.l.color.set(0xB0281E); L.l.intensity = 0.35; L.bulb.material = new THREE.MeshBasicMaterial({ color: 0x601010 }); }
 
   var stairMeshes = [];
@@ -513,7 +527,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   var G = null, flowT = 0;
   function attach(e) { DECKS[e.deck].group.add(e.m.root); }
   function newGame() {
-    rollRun(); makeStairs(); buildStairMarkers();
+    rollRun(); makeStairs(); buildStairMarkers(); makeBoats();
     if (G) { G.ents.concat([G.ezra]).forEach(function (e) { if (e.m.root.parent) e.m.root.parent.remove(e.m.root); }); if (G.jamMesh && G.jamMesh.parent) G.jamMesh.parent.remove(G.jamMesh); }
     clearBubbles();
     G = { t: T_START, running: false, over: false, speed: 1, ents: [], byId: {}, trail: [], breath: 1, shoved: {}, calmed: {}, freed: {}, beatsShown: {}, holdT: 0, calmT: 0, shake: 0, followers: [], seenFam: false, foundFamily: false, flows: {}, hint: '' };
@@ -548,6 +562,10 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   function recomputeFlows() {
     ORDER.forEach(function (dk) {
       var src = [];
+      if (dk === 'A') {
+        BOATS.forEach(function (b) { if (G.t < b.time - 4 && b.seats > 0) src.push(cellOf(b.x, b.z)); });
+        if (!src.length) for (var rx = 20; rx < 86; rx += 4) { src.push(cellOf(rx, 1.8)); src.push(cellOf(rx, 18.2)); }
+      }
       stairsOn(dk).forEach(function (s) { if (s.locked || !stairGoesUp(s, dk)) return; var p = s.at[dk]; if (depthAt(dk, p[0], G.t) > 1.1) return; src.push(cellOf(p[0], p[1])); });
       G.flows[dk] = src.length ? bfs(DECKS[dk], src) : null;
     });
@@ -629,9 +647,12 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   function tap(k) {
     if (!G || !G.running || G.over) return;
     var s = nearStair(G.ezra), p = focus;
+    var nb = nearBoat(G.ezra);
+    if (nb && k === 'e' && (!p || dist(p, G.ezra) > 1.0)) { boardBoat(nb); return; }
+    if (!nb && k === 'e' && nearRail(G.ezra) && !s && (!p || dist(p, G.ezra) > 1.0)) { jump(); return; }
     if (s && stairCloser(s) && (k === 'e' || k === 'q')) {
       if (s.locked) { say('Ezra', 'The service stair door is locked. Chained from the other side.'); return; }
-      if (k === 'e') { if (!stairGoesUp(s, G.ezra.deck)) { say('Ezra', 'The grand staircase ends at the atrium. Find the aft stair or the crew stair.'); return; } changeDeck(s, +1); }
+      if (k === 'e') { if (!stairGoesUp(s, G.ezra.deck)) { say('Ezra', G.ezra.deck === 'A' ? 'This is the top. The boats are along the rails.' : 'The grand staircase ends at the atrium. Find the aft stair or the crew stair.'); return; } changeDeck(s, +1); }
       else { if (!downFrom(G.ezra.deck)) { say('Ezra', 'Below is the engine deck. It\'s gone.'); return; } changeDeck(s, -1); }
       return;
     }
@@ -675,7 +696,6 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     var from = G.ezra.deck, to = dir > 0 ? upFrom(from) : downFrom(from);
     var group = G.followers.filter(function (f) { return dist(f, G.ezra) < 7; });
     G.ents.forEach(function (c) { if (c.state === 'tag' && group.indexOf(leaderOf(c)) >= 0 && dist(c, G.ezra) < 9) group.push(c); });
-    if (from === 'B' && dir > 0) { reachBoatDeck(s, group); return; }
     G.changing = true; $('fade').style.opacity = 1;
     setTimeout(function () {
       var p = s.at[to];
@@ -685,23 +705,43 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       });
       G.ezra.trail = G.trail;
       G.checkpoint = { deck: to, x: G.ezra.x, z: G.ezra.z, label: 'the ' + s.name.toLowerCase() + ' on the ' + DECKS[to].name.split(' · ')[1] };
-      showDeck(to); $('fade').style.opacity = 0; G.changing = false;
+      showDeck(to); setObjective(); $('fade').style.opacity = 0; G.changing = false;
       say(DECKS[to].name.split(' · ')[1], dir > 0 ? 'You come up the ' + s.name.toLowerCase() + '.' : 'You go back down. The water is louder here.');
     }, 260);
   }
 
   // ================= BOATS =================
-  var BOATS = [['Lifeboat 1', 210], ['Lifeboat 2', 240], ['Lifeboat 3', 285], ['Lifeboat 4', 315], ['Lifeboat 5', 345], ['Lifeboat 6', 375]];
-  function reachBoatDeck(s, group) {
+  var BOATS = [];
+  function makeBoats() {
+    BOATS.forEach(function (b) { if (b.mesh && b.mesh.parent) b.mesh.parent.remove(b.mesh); });
+    BOATS = [['Lifeboat 1', 210, 64, 'S'], ['Lifeboat 2', 240, 64, 'P'], ['Lifeboat 3', 285, 46, 'S'], ['Lifeboat 4', 315, 46, 'P'], ['Lifeboat 5', 345, 28, 'S'], ['Lifeboat 6', 375, 28, 'P']].map(function (b) {
+      var z = b[3] === 'P' ? 1.8 : 18.2, mz = b[3] === 'P' ? -0.4 : 20.4, g = new THREE.Group();
+      box(g, -1.9, -0.45, 1.9, 0.45, 0, 0.55, 0xF2EDE2, true); box(g, -1.7, -0.38, 1.7, 0.38, 0.5, 0.06, 0xD87A3A); box(g, -1.95, -0.47, 1.95, 0.47, 0.42, 0.06, 0xC79A3E);
+      box(g, -2.1, -0.05, -1.95, 0.05, 0.4, 2.2, 0x2A2A2A); box(g, 1.95, -0.05, 2.1, 0.05, 0.4, 2.2, 0x2A2A2A);
+      g.position.set(b[2], 0.7, mz); DECKS.A.group.add(g);
+      return { name: b[0], time: b[1], x: b[2], z: z, side: b[3], seats: 8 - (2 + Math.floor(Math.random() * 3)), mesh: g, baseY: 0.7 };
+    });
+  }
+  function boatLoading(b) { return G.t < b.time && b.seats > 0; }
+  function nearBoat(e) { var best = null; BOATS.forEach(function (b) { if (e.deck === 'A' && boatLoading(b) && Math.hypot(b.x - e.x, b.z - e.z) < 1.8) best = b; }); return best; }
+  function nearRail(e) { return e.deck === 'A' && (e.z < 2.4 || e.z > 17.6) && !BOATS.some(boatLoading); }
+  function boardBoat(b) {
     G.over = true; G.running = false;
-    var arrive = G.t + 12, boat = null;
-    for (var i = 0; i < BOATS.length; i++) if (BOATS[i][1] > arrive) { boat = BOATS[i]; break; }
-    var seats = boat ? Math.max(1, 8 - (2 + Math.floor(Math.random() * 4))) : 0;
-    var party = group.slice().sort(function (a, b) { return (b.family ? 2 : b.child ? 1 : 0) - (a.family ? 2 : a.child ? 1 : 0); });
+    var group = G.followers.filter(function (f) { return dist(f, G.ezra) < 7; });
+    G.ents.forEach(function (c) { if (c.state === 'tag' && group.indexOf(leaderOf(c)) >= 0 && dist(c, G.ezra) < 9) group.push(c); });
+    var party = group.slice().sort(function (a, c) { return (c.family ? 2 : c.child ? 1 : 0) - (a.family ? 2 : a.child ? 1 : 0); });
     var seated = [], left = [];
-    if (boat) party.forEach(function (e) { (seated.length < seats - 1 ? seated : left).push(e); });
-    group.forEach(function (e) { e.state = 'escaped'; e.how = 'with you'; });
-    showResult('boat', { stair: s, boat: boat, seats: seats, seated: seated, left: left });
+    party.forEach(function (e) { (seated.length < b.seats - 1 ? seated : left).push(e); });
+    seated.forEach(function (e) { e.state = 'escaped'; e.how = 'in ' + b.name + ' with you'; });
+    left.forEach(function (e) { e.state = 'escaped'; e.how = 'left on deck, no seat'; e.noSeat = true; });
+    showResult('boat', { stair: { name: b.name }, boat: [b.name, b.time], seats: b.seats, seated: seated, left: left });
+  }
+  function jump() {
+    G.over = true; G.running = false;
+    var group = G.followers.filter(function (f) { return dist(f, G.ezra) < 7; });
+    G.ents.forEach(function (c) { if (c.state === 'tag' && group.indexOf(leaderOf(c)) >= 0 && dist(c, G.ezra) < 9) group.push(c); });
+    group.forEach(function (e) { e.state = 'escaped'; e.how = 'jumped with you'; });
+    showResult('boat', { stair: { name: 'The rail' }, boat: null, seats: 0, seated: group, left: [] });
   }
 
   // ================= UPDATE =================
@@ -754,6 +794,10 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
         if (e.state === 'panic' && e.wander) tgt = flowTarget(D, F, e.x, e.z, 0.95);
         else tgt = flowTarget(D, F, e.x, e.z, e.state === 'panic' ? 0.35 : 0);
         if (tgt) moveToward(e, tgt[0], tgt[1], spdN * (e.state === 'panic' ? 1.15 : 1), dt); else { e.vx = e.vz = 0; }
+        if (e.deck === 'A' && alive(e)) {
+          BOATS.forEach(function (b) { if (alive(e) && boatLoading(b) && Math.hypot(b.x - e.x, b.z - e.z) < 1.0) { b.seats--; e.state = 'escaped'; e.how = e.pointed ? 'you pointed the way; ' + b.name : 'got a seat in ' + b.name; G.ents.forEach(function (c) { if (c.leader === e.id && c.state === 'tag' && dist(c, e) < 3 && b.seats > 0) { b.seats--; c.state = 'escaped'; c.how = 'in ' + b.name + ' with ' + e.name.split(' ')[0]; } }); } });
+          if (alive(e) && !BOATS.some(boatLoading) && (e.z < 2.0 || e.z > 18.0) && Math.random() < dt * 0.5) { e.state = 'escaped'; e.how = 'jumped from the rail'; }
+        }
         stairsOn(e.deck).forEach(function (s) {
           if (!alive(e) || s.locked || !stairGoesUp(s, e.deck)) return; var p = s.at[e.deck];
           if (Math.hypot(p[0] - e.x, p[1] - e.z) < 0.9 && (e.state === 'go' || Math.random() < dt * 0.8)) climbNpc(e, s);
@@ -828,13 +872,13 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     say('Ezra', 'You come to, coughing, at ' + cp.label + '.');
   }
   function climbNpc(e, s) {
-    var to = e.deck === 'B' ? null : upFrom(e.deck);
-    if (e.family && to) {
+    var to = upFrom(e.deck);
+    if (to && (e.family || to === 'A')) {
       var mates = [e].concat(G.ents.filter(function (c) { return c.leader === e.id && c.state === 'tag' && dist(c, e) < 4; }));
       mates.forEach(function (m) {
         if (m.m.root.parent) m.m.root.parent.remove(m.m.root); m.deck = to; DECKS[to].group.add(m.m.root);
         var p = s.at[to]; m.x = p[0] + (Math.random() - 0.5); m.z = p[1] + (Math.random() - 0.5); m.trail.length = 0;
-        m.state = m.leader ? 'tag' : (RUN.noorMode === 'wait' ? 'idle' : 'go');
+        m.state = m.leader ? 'tag' : (m.family && RUN.noorMode === 'wait' && to !== 'A' ? 'idle' : 'go');
       });
       return;
     }
@@ -872,6 +916,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     var D = DECKS[E.deck], wp = D.water.geometry.attributes.position;
     for (var i = 0; i < wp.count; i++) { var x = wp.getX(i), z = wp.getZ(i), dd = depthAt(E.deck, x, t); wp.setY(i, dd > 0.01 ? dd * VIS + Math.sin(x * 1.3 + t * 2.1 + z) * 0.03 * Math.min(1, dd) : -0.08); }
     wp.needsUpdate = true; D.water.geometry.computeVertexNormals();
+    BOATS.forEach(function (b) { if (t >= b.time) { var k = Math.min(1, (t - b.time) / 8); b.mesh.position.y = b.baseY - k * 9; b.mesh.visible = k < 1; } else { b.mesh.position.y = b.baseY; b.mesh.visible = true; } });
     pivot.rotation.x = THREE.MathUtils.degToRad(listDeg(t) * 0.3); pivot.rotation.z = -THREE.MathUtils.degToRad(trimDeg(t) * 0.25);
     var hy = E.m.root.position.y + 1.15, H = D.H, cp = Math.cos(CAM.pitch), sp2 = Math.sin(CAM.pitch), bx = -Math.sin(CAM.yaw) * cp, bz = -Math.cos(CAM.yaw) * cp;
     var ox = Math.cos(CAM.yaw) * 0.25, oz = -Math.sin(CAM.yaw) * 0.25, dd2 = 0.2;
@@ -896,7 +941,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   function setObjective() {
     var o = $('objective');
     if (!G.foundFamily) o.innerHTML = 'Find <b>Noor and Ila</b>. ' + (G.hint || '');
-    else o.innerHTML = 'Get your family to the <b>boat deck</b>: aft stair or forward crew stair, from the Atrium Deck.';
+    else o.innerHTML = G.ezra.deck === 'A' ? 'Get your family into a <b>lifeboat</b>. They load along both rails.' : 'Get your family to the <b>boat deck</b>: aft stair or forward crew stair, from the Atrium Deck.';
   }
   function updateParty() {
     var h = '<div class="h">With you · ' + followerCount() + '/3 led</div>';
@@ -914,6 +959,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     for (var x = 3; x < 89; x += 1) { var d = depthAt(dk, x, t); if (d > 0.05) { mctx.fillStyle = 'rgba(91,177,227,' + Math.min(0.85, 0.25 + d * 0.3) + ')'; mctx.fillRect(x * sx, 1 * sz, sx + 0.5, 18 * sz); } }
     stairsOn(dk).forEach(function (s) { var p = s.at[dk]; mctx.fillStyle = s.locked ? '#EE7A55' : (dk === 'B' && s.top ? '#F1EAD9' : (stairGoesUp(s, dk) ? '#74C79C' : '#3A6A50')); mctx.fillRect(p[0] * sx - 4, p[1] * sz - 4, 8, 8); });
     G.ents.forEach(function (e) { if (!alive(e) || e.deck !== dk) return; if (e.family && !G.seenFam) return; mctx.fillStyle = e.family ? '#D49BE8' : (e.state === 'follow' || e.state === 'tag') ? '#D8A64B' : e.state === 'panic' ? '#EE7A55' : '#9AA3B2'; mctx.beginPath(); mctx.arc(e.x * sx, e.z * sz, e.family ? 4 : 2.6, 0, 7); mctx.fill(); });
+    if (dk === 'A') BOATS.forEach(function (b) { if (t < b.time) { mctx.fillStyle = b.seats > 0 ? '#D8A64B' : '#6A5A3A'; mctx.fillRect(b.x * sx - 8, b.z * sz - 3, 16, 6); } });
     mctx.fillStyle = '#FFFFFF'; mctx.beginPath(); mctx.arc(G.ezra.x * sx, G.ezra.z * sz, 4.5, 0, 7); mctx.fill();
     mctx.fillStyle = '#D8A64B'; mctx.font = '20px monospace'; mctx.fillText(dk, 6, 22);
   }
@@ -924,7 +970,10 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     $('breathBox').style.borderColor = G.breath < 0.4 ? 'var(--danger)' : '';
     if (G.toastT > 0) { G.toastT -= dt; if (G.toastT <= 0) { G.toast = null; renderToast(); } }
     var s = nearStair(G.ezra), p = focus, who = '', ks = [], dk = G.ezra.deck;
-    if (s && stairCloser(s)) {
+    var nbh = nearBoat(G.ezra);
+    if (nbh && (!p || dist(p, G.ezra) > 1.0)) { who = nbh.name + '<span>Loading · ' + nbh.seats + ' seats left · lowers at ' + fmt(nbh.time) + '</span>'; ks.push('<span class="k"><b>E</b>Board' + (G.followers.length ? ' with your group' : '') + '</span>'); }
+    else if (nearRail(G.ezra) && !s && (!p || dist(p, G.ezra) > 1.0)) { who = 'The rail<span>Every boat is gone. The water is a long way down.</span>'; ks.push('<span class="k"><b>E</b>Jump' + (G.followers.length ? ' with your group' : '') + '</span>'); }
+    else if (s && stairCloser(s)) {
       who = s.name + '<span>' + (s.locked ? 'Locked' : (dk === 'B' && s.top ? 'Up to the boat deck' : (stairGoesUp(s, dk) ? 'Up to the ' + DECKS[upFrom(dk)].name.split(' · ')[1] : 'Ends here'))) + '</span>';
       if (!s.locked) { if (stairGoesUp(s, dk)) ks.push('<span class="k"><b>E</b>Go up' + (G.followers.length ? ' with your group' : '') + '</span>'); if (downFrom(dk)) ks.push('<span class="k"><b>Q</b>Go down</span>'); }
     } else if (p) {

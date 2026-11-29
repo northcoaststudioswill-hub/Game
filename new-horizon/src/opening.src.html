@@ -282,6 +282,7 @@ body { margin: 0; background: var(--night); color: var(--ink); font-family: var(
   var violin = person({ cloth: 0x15181F, skin: SKIN[3], hair: 0x5A3D22, hairStyle: 'bun' }); violin.root.position.set(1.8, 0.4, -7.5); violin.pose = 'violin';
   var merriam = person(fromRoster('merriam')); merriam.root.position.set(5.6, 0, 2.7); merriam.pose = 'sit';
   var liora = person(fromRoster('liora')); liora.root.position.set(5.6, 0, 4.5); liora.root.rotation.y = Math.PI; liora.pose = 'sit';
+  var renaud = person(fromRoster('renaud')); renaud.root.position.set(2.9, 0.4, -6.9); renaud.root.rotation.y = 0.2; renaud.expr = 'smile';
   var augustin = person(fromRoster('augustin')); augustin.root.position.set(0.5, 0, 8.4);
   var otto = person(fromRoster('otto')); otto.root.position.set(-1.6, 0, 8.6); otto.root.rotation.y = Math.PI * 0.8;
   var paolo = person(fromRoster('paolo')); paolo.root.position.set(-5.6, 0, 2.7); paolo.pose = 'sit';
@@ -385,11 +386,11 @@ body { margin: 0; background: var(--night); color: var(--ink); font-family: var(
   function say(nodes, done) { queue = nodes.slice(); G.after = done; nextNode(); }
   function nextNode() {
     var n = queue.shift();
-    if (!n) { G.dlg = null; $('dlg').hidden = true; [noor, isolde, merriam, liora, augustin, otto, rafael].forEach(function (p) { p.talk = false; }); var d = G.after; G.after = null; if (d) d(); return; }
+    if (!n) { G.dlg = null; $('dlg').hidden = true; [noor, isolde, merriam, liora, augustin, otto, rafael, renaud].forEach(function (p) { p.talk = false; }); var d = G.after; G.after = null; if (d) d(); return; }
     if (typeof n === 'function') { n(); nextNode(); return; }
     G.dlg = n;
-    var speaker = { Noor: noor, Isolde: isolde, 'Merriam Oake': merriam, 'Liora Vance': liora, 'Augustin Hale': augustin, 'Otto Lindqvist': otto, 'Rafael Duarte': rafael }[n.who];
-    [noor, isolde, merriam, liora, augustin, otto, rafael].forEach(function (p) { p.talk = p === speaker; });
+    var speaker = { 'Captain Renaud': renaud, Noor: noor, Isolde: isolde, 'Merriam Oake': merriam, 'Liora Vance': liora, 'Augustin Hale': augustin, 'Otto Lindqvist': otto, 'Rafael Duarte': rafael }[n.who];
+    [noor, isolde, merriam, liora, augustin, otto, rafael, renaud].forEach(function (p) { p.talk = p === speaker; });
     if (speaker && n.expr) speaker.expr = n.expr;
     var h = '<div class="who' + (n.who === 'Noor' ? ' noor' : '') + '">' + n.who + '</div><div class="txt">' + n.text + '</div>';
     if (n.choices) h += '<div class="choices">' + n.choices.map(function (c, i) { return '<button type="button" data-c="' + i + '"><b>' + (i + 1) + '</b>' + c[0] + '</button>'; }).join('') + '</div>';
@@ -468,6 +469,12 @@ body { margin: 0; background: var(--night); color: var(--ink); font-family: var(
         ['"Tomorrow there\'s land. A house. A garden. Ila\'s list."', [{ who: 'Noor', text: 'One box ticked already. "A Future." She ticked it herself.', expr: 'smile' }]],
         ['"Do you think they\'ll really let us stay?"', [{ who: 'Noor', text: 'They signed a charter. And if anyone tries anything, Noor is not having it.', expr: 'laugh' }]]
       ] },
+      function () { renaud.pose = 'toast'; music.style = 'off'; },
+      { who: 'Captain Renaud', text: 'Ladies and gentlemen, if I may. Tomorrow morning, Lumen.', expr: 'smile' },
+      { who: 'Captain Renaud', text: 'You may have noticed we changed course this afternoon. A temporary adjustment. Temporary! Let me explain why it is good for everyone: it is shorter.', expr: 'smile' },
+      { who: 'Captain Renaud', text: 'To Lumen. To the charter. To new horizons.', expr: 'smile' },
+      function () { renaud.pose = 'stand'; music.style = 'lounge'; music.step = 0; },
+      { who: 'Noor', text: '"Temporary." He says that like it means something.', expr: 'smile' },
       { who: 'Merriam Oake', text: 'You there. Champagne. No, not you. The one with the tray. Fine, you, then.', expr: 'calm' },
       { who: 'Liora Vance', text: 'Ignore her. She thinks the whole ship is staff. Congratulations, by the way. You two dance like you mean it.', expr: 'smile' },
       { who: EZ, text: '(Ezra could use the restroom.)' },
@@ -581,7 +588,7 @@ body { margin: 0; background: var(--night); color: var(--ink); font-family: var(
     if (G.step === 'porthole' && !G.dlg) prompt = 'Walk to the porthole';
     $('prompt').innerHTML = prompt ? (G.interact ? '<b>E</b>' : '') + prompt : ''; $('prompt').hidden = !prompt;
     // faces & animation
-    [ezra, noor, isolde, pianist, violin, merriam, liora, augustin, otto, paolo, viktor, silas, rafael].concat(extras).forEach(function (p) { animPerson(p, dt, G.t, p === ezra ? sp : (p === noor ? (NO.v || 0) : 0)); express(p, dt); });
+    [ezra, noor, isolde, pianist, violin, merriam, liora, augustin, otto, paolo, viktor, silas, rafael, renaud].concat(extras).forEach(function (p) { animPerson(p, dt, G.t, p === ezra ? sp : (p === noor ? (NO.v || 0) : 0)); express(p, dt); });
     couples.forEach(function (c) { animPerson(c.a, dt, G.t, 0); animPerson(c.b, dt, G.t, 0); express(c.a, dt); express(c.b, dt); });
     if (G.step !== 'blast') ezra.expr = G.here === 'corr' ? 'calm' : 'smile';
     [merriam, liora, paolo, viktor, silas].forEach(function (p) { if (!p.talk) p.expr = 'smile'; });
