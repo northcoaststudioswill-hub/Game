@@ -57,7 +57,9 @@ const FOES={
  skunk:{n:'SKUNK',hp:30,spd:52,r:6,dmg:0,see:90,xp:12,sc:.85,drop:[['band',.3],['catnip',.15]]},
  goose:{n:'GOOSE',hp:46,spd:74,r:7,dmg:8,see:110,reach:22,wind:.5,cd:1,lunge:58,xp:14,sc:1,leash:130,drop:[['feather',.9],['feather',.5],['scale',.08]]},
  dog:{n:'LOOSE DOG',hp:220,spd:104,r:11,dmg:24,see:170,reach:30,wind:.55,cd:1.3,lunge:80,xp:60,sc:1.7,drop:[['tag',1],['rope',.5]]},
- king:{n:'THE DUMPSTER KING',hp:260,spd:54,r:15,dmg:20,see:140,reach:32,wind:.7,cd:1.7,lunge:52,xp:90,sc:2.1,boss:1,drop:[['cap',1],['cap',1],['spoon',.5]]}
+ king:{n:'THE DUMPSTER KING',hp:260,spd:54,r:15,dmg:20,see:140,reach:32,wind:.7,cd:1.7,lunge:52,xp:90,sc:2.1,boss:1,adds:'raccoon',addsLine:'HE CALLS THE FAMILY',throws:1,drop:[['cap',1],['cap',1],['spoon',.5]]},
+ /* BIG TOM runs Lantern Plaza: fast, leaps from a distance, and the alley cats come when he calls */
+ tom:{n:'BIG TOM',hp:300,spd:92,r:12,dmg:16,see:150,reach:26,wind:.45,cd:1.1,lunge:72,leap:150,xp:110,sc:1.75,boss:1,adds:'alleycat',addsLine:'THE ALLEY CATS COME RUNNING',drop:[['tag',1],['ring',.5],['catnip',.6]]}
 };
 /* ---------------- the cat ---------------- */
 const CATBASE={hp:60,spd:88,claw:9,finisher:16,range:21,pack:6,pounceCd:1.15,hissCd:9};
@@ -154,7 +156,10 @@ const MISSIONS={
    done:['Five. I counted from the wire.','You fight like something with a home to go back to.','That is not an insult. It is why you win.']},
   {id:'c3',n:'SILVER',k:'bring',it:'spoon',num:2,xp:140,deco:'weather',
    ask:['Last trade. Silver. Two spoons.','The drive-thru throws them out by accident. The King keeps the rest.'],
-   done:['Two. Real silver.','You are the best thief west of Grove Park and you sleep in a sunbeam.','Unbelievable.']}]
+   done:['Two. Real silver.','You are the best thief west of Grove Park and you sleep in a sunbeam.','Unbelievable.']},
+  {id:'c4',n:'BIG TOM',k:'kill',foe:'tom',num:1,xp:220,deco:'tire',
+   ask:['One more thing. Not a trade. A favour, between thieves.','The plaza has a boss. BIG TOM. Ear like a torn bag, leaps like he has springs.','He took the alley from me. He will take your street next. Watch for the leap. Get out of the line.'],
+   done:['Big Tom. Down.','The alley cats are already saying your name.','He left something behind. A tire. He slept in it. It is yours now. Do not ask me to carry it.']}]
 };
 /* what they say when they have nothing to ask (one is picked) */
 /* OPIE (Claude's placeholder name) is an opossum who moves in under the porch the first night you make it
@@ -193,6 +198,7 @@ const DECOR=[
  {id:'porchlamp',n:'PORCH LAMP',lock:'o1'},
  {id:'stump',n:'HOLLOW STUMP',lock:'o2'},
  {id:'pond',n:'TINY POND',lock:'o3'},
+ {id:'tire',n:"BIG TOM'S TIRE",lock:'c4'},
  {id:'fishline',n:'FISH BONE GARLAND',cost:[['bones',6],['string',2]]},
  {id:'acorns',n:'ACORN PILE',cost:[['acorn',4]]},
  {id:'ftoy',n:'FEATHER TOY',cost:[['feather',2],['string',1]]},

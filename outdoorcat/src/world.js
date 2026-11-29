@@ -141,7 +141,9 @@ function buildCity(){const D=MAPDATA,M=mkMap(D.w*MU,D.h*MU,GRASS),rnd=seeded(11)
   for(const b of big){const s=around(b,16).find(p=>p[1]>30&&free(p[0],p[1],22)&&ground(p[0],p[1]));if(s)dumpAt(s[0],s[1]);const c=spot(b.x-12,b.y+b.h/2,8);put(rnd()<.5?'crate':'can',c[0],c[1])}
   for(let i=0;i<10;i++){const s=spot(P(600+rnd()*340),P(10+rnd()*140),10);if(cell(s[0],s[1])===4)spawn(M,'alleycat',s[0],s[1])}
   const e=spot(P(944),P(140),14);M.ext.push({x:e[0],y:e[1],n:'STORM DRAIN'});opAt(M,e[0],e[1],b=>{b.box(e[0],.5,e[1],16,1,14,'#2a2830');for(let i=0;i<4;i++)b.box(e[0]-6+i*4,1.1,e[1],1.4,.4,12,'#101014')});
-  const f=spot(P(760),P(90),10);M.spots.fair=[f[0],f[1]]}
+  const f=spot(P(760),P(90),10);M.spots.fair=[f[0],f[1]];
+  /* BIG TOM holds the middle of the lot, with what he has taken */
+  const tm=spot(P(800),P(118),22,true);spawn(M,'tom',tm[0],tm[1]);const th=spot(tm[0]+50,tm[1]+20,14);cont(M,'hoard',th[0],th[1]);M.spots.tom=[tm[0]-70,tm[1]+30]}
  /* the other shops along Lantern Rd get a dumpster each */
  for(const b of BG.filter(b=>b.y<P(330)&&b.x<P(585)&&b.x>P(120)&&b.w*b.h>1500).slice(0,5)){const s=around(b,16).find(p=>free(p[0],p[1],22)&&ground(p[0],p[1]));if(s){dumpAt(s[0],s[1]);spawn(M,'alleycat',s[0]+30,s[1]+20)}}
  /* every dumpster is somewhere a raccoon can climb out of after dark; add a few behind houses so the night comes from all sides */

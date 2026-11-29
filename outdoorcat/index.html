@@ -385,7 +385,9 @@ const FOES={
  skunk:{n:'SKUNK',hp:30,spd:52,r:6,dmg:0,see:90,xp:12,sc:.85,drop:[['band',.3],['catnip',.15]]},
  goose:{n:'GOOSE',hp:46,spd:74,r:7,dmg:8,see:110,reach:22,wind:.5,cd:1,lunge:58,xp:14,sc:1,leash:130,drop:[['feather',.9],['feather',.5],['scale',.08]]},
  dog:{n:'LOOSE DOG',hp:220,spd:104,r:11,dmg:24,see:170,reach:30,wind:.55,cd:1.3,lunge:80,xp:60,sc:1.7,drop:[['tag',1],['rope',.5]]},
- king:{n:'THE DUMPSTER KING',hp:260,spd:54,r:15,dmg:20,see:140,reach:32,wind:.7,cd:1.7,lunge:52,xp:90,sc:2.1,boss:1,drop:[['cap',1],['cap',1],['spoon',.5]]}
+ king:{n:'THE DUMPSTER KING',hp:260,spd:54,r:15,dmg:20,see:140,reach:32,wind:.7,cd:1.7,lunge:52,xp:90,sc:2.1,boss:1,adds:'raccoon',addsLine:'HE CALLS THE FAMILY',throws:1,drop:[['cap',1],['cap',1],['spoon',.5]]},
+ /* BIG TOM runs Lantern Plaza: fast, leaps from a distance, and the alley cats come when he calls */
+ tom:{n:'BIG TOM',hp:300,spd:92,r:12,dmg:16,see:150,reach:26,wind:.45,cd:1.1,lunge:72,leap:150,xp:110,sc:1.75,boss:1,adds:'alleycat',addsLine:'THE ALLEY CATS COME RUNNING',drop:[['tag',1],['ring',.5],['catnip',.6]]}
 };
 /* ---------------- the cat ---------------- */
 const CATBASE={hp:60,spd:88,claw:9,finisher:16,range:21,pack:6,pounceCd:1.15,hissCd:9};
@@ -482,7 +484,10 @@ const MISSIONS={
    done:['Five. I counted from the wire.','You fight like something with a home to go back to.','That is not an insult. It is why you win.']},
   {id:'c3',n:'SILVER',k:'bring',it:'spoon',num:2,xp:140,deco:'weather',
    ask:['Last trade. Silver. Two spoons.','The drive-thru throws them out by accident. The King keeps the rest.'],
-   done:['Two. Real silver.','You are the best thief west of Grove Park and you sleep in a sunbeam.','Unbelievable.']}]
+   done:['Two. Real silver.','You are the best thief west of Grove Park and you sleep in a sunbeam.','Unbelievable.']},
+  {id:'c4',n:'BIG TOM',k:'kill',foe:'tom',num:1,xp:220,deco:'tire',
+   ask:['One more thing. Not a trade. A favour, between thieves.','The plaza has a boss. BIG TOM. Ear like a torn bag, leaps like he has springs.','He took the alley from me. He will take your street next. Watch for the leap. Get out of the line.'],
+   done:['Big Tom. Down.','The alley cats are already saying your name.','He left something behind. A tire. He slept in it. It is yours now. Do not ask me to carry it.']}]
 };
 /* what they say when they have nothing to ask (one is picked) */
 /* OPIE (Claude's placeholder name) is an opossum who moves in under the porch the first night you make it
@@ -521,6 +526,7 @@ const DECOR=[
  {id:'porchlamp',n:'PORCH LAMP',lock:'o1'},
  {id:'stump',n:'HOLLOW STUMP',lock:'o2'},
  {id:'pond',n:'TINY POND',lock:'o3'},
+ {id:'tire',n:"BIG TOM'S TIRE",lock:'c4'},
  {id:'fishline',n:'FISH BONE GARLAND',cost:[['bones',6],['string',2]]},
  {id:'acorns',n:'ACORN PILE',cost:[['acorn',4]]},
  {id:'ftoy',n:'FEATHER TOY',cost:[['feather',2],['string',1]]},
@@ -686,7 +692,9 @@ function buildCity(){const D=MAPDATA,M=mkMap(D.w*MU,D.h*MU,GRASS),rnd=seeded(11)
   for(const b of big){const s=around(b,16).find(p=>p[1]>30&&free(p[0],p[1],22)&&ground(p[0],p[1]));if(s)dumpAt(s[0],s[1]);const c=spot(b.x-12,b.y+b.h/2,8);put(rnd()<.5?'crate':'can',c[0],c[1])}
   for(let i=0;i<10;i++){const s=spot(P(600+rnd()*340),P(10+rnd()*140),10);if(cell(s[0],s[1])===4)spawn(M,'alleycat',s[0],s[1])}
   const e=spot(P(944),P(140),14);M.ext.push({x:e[0],y:e[1],n:'STORM DRAIN'});opAt(M,e[0],e[1],b=>{b.box(e[0],.5,e[1],16,1,14,'#2a2830');for(let i=0;i<4;i++)b.box(e[0]-6+i*4,1.1,e[1],1.4,.4,12,'#101014')});
-  const f=spot(P(760),P(90),10);M.spots.fair=[f[0],f[1]]}
+  const f=spot(P(760),P(90),10);M.spots.fair=[f[0],f[1]];
+  /* BIG TOM holds the middle of the lot, with what he has taken */
+  const tm=spot(P(800),P(118),22,true);spawn(M,'tom',tm[0],tm[1]);const th=spot(tm[0]+50,tm[1]+20,14);cont(M,'hoard',th[0],th[1]);M.spots.tom=[tm[0]-70,tm[1]+30]}
  /* the other shops along Lantern Rd get a dumpster each */
  for(const b of BG.filter(b=>b.y<P(330)&&b.x<P(585)&&b.x>P(120)&&b.w*b.h>1500).slice(0,5)){const s=around(b,16).find(p=>free(p[0],p[1],22)&&ground(p[0],p[1]));if(s){dumpAt(s[0],s[1]);spawn(M,'alleycat',s[0]+30,s[1]+20)}}
  /* every dumpster is somewhere a raccoon can climb out of after dark; add a few behind houses so the night comes from all sides */
@@ -943,18 +951,20 @@ function deployUpdate(){if(pressed('a')){raidStart()}else if(pressed('b')||press
 function mkFoe(kind,x,y,o){const F=FOES[kind];return Object.assign({kind,x,y,hx:x,hy:y,hp:F.hp,max:F.hp,r:F.r,yaw:Math.random()*6,st:'idle',t:R(0,2),wt:0,wx:x,wy:y,aw:0,al:false,lost:0,flash:0,stun:0,root:0,flee:0,bleed:0,z:0,dx:0,dy:1,n:0,id:Math.random()},o||{})}
 /* what kind of day it is out there. Rolled each time you come home; the first trip is always an ordinary one. */
 const DAYS={quiet:{n:'AN ORDINARY DAY',d:''},
+ rain:{n:'RAINY DAY',d:'Fewer animals out, and the rain covers the noise of a dumpster lid.'},
  trash:{n:'BIN DAY',d:'Every trash can and recycling bin on the street is full to the top.'},
  picnic:{n:'PICNIC IN THE PARK',d:'Baskets on the grass. The crows have noticed too.'},
  dogout:{n:'THE DOG GOT OUT',d:'He is loose up by Peppermint. Nobody is guarding Grove Park.'},
  early:{n:'SHORT DAY',d:'Dark comes early. People leave better things out when they rush home.'}};
 let TODAY='quiet';
-function rollDay(){const k=['quiet','quiet','trash','picnic','dogout','early'];TODAY=SV.stats.trips<1?'quiet':k[(Math.random()*k.length)|0]}
+function rollDay(){const k=['quiet','quiet','trash','picnic','dogout','early','rain'];TODAY=SV.stats.trips<1?'quiet':k[(Math.random()*k.length)|0]}
 function raidStart(){const M=CITY,s=catStats(),tr=trapsToBring();if(tr)SV.stash.rope-=tr;SV.stats.trips++;
  RUN={M,t:0,phase:0,pack:[],foes:M.spawns.map(sp=>mkFoe(sp.kind,sp.x,sp.y)),looted:{},bowls:{},drops:[],projs:[],traps:[],parts:[],txt:[],rings:[],
   clouds:[],traps0:tr,trapN:tr,xp:0,kills:0,nine:false,extT:0,ext:null,search:null,shake:0,spawnT:8,fullT:0,was:{lvl:SV.lvl},leftHome:false,kingAdds:false};
  for(const who in MISSIONS){const m=mis(who);if(m&&SV.m[who].given&&m.k==='find'&&SV.m[who].prog<1&&M.quest[m.it])RUN.drops.push({it:m.it,x:M.quest[m.it].x,y:M.quest[m.it].y,t:9,q:1})}
  RUN.today=TODAY;
  if(TODAY==='early')RUN.t=75;
+ if(TODAY==='rain')RUN.foes=RUN.foes.filter(e=>FOES[e.kind].boss||e.kind==='goose'||e.kind==='dog'||Math.random()<.62);
  if(TODAY==='picnic')for(const c of M.cont)if(c.ev==='picnic')RUN.foes.push(mkFoe('crow',c.x+20,c.y+14));
  if(TODAY==='dogout'){const d=RUN.foes.find(e=>e.kind==='dog');if(d){d.x=M.home.x+210;d.y=M.home.y-330;mapCollide(M,d,12);d.hx=d.wx=d.x;d.hy=d.wy=d.y}}
  catReset(M.home.x,M.home.y+2);C.ay=-1;state='raid';svSave();say(TODAY==='quiet'?'OUT THE GATE':DAYS[TODAY].n,2.6,'#ffffff')}
@@ -1029,7 +1039,7 @@ function foeUpdate(e,dt){const F=FOES[e.kind],M=RUN.M;e.mv=false;
  if(e.stun>0){e.stun-=dt;return}
  const dx=C.x-e.x,dy=C.y-e.y,d=Math.hypot(dx,dy)||1;
  /* noticing the cat */
- const hidden=C.sneak&&inBush(M,C.x,C.y)&&!(C.stink>0);let see=F.see*(C.sneak?(has('soft')?.32:.5):1)*(C.stink>0?1.8:1);if(night()){if(has('shadow'))see*=.45;if(e.kind==='raccoon'||e.kind==='king')see*=1.25}
+ const hidden=C.sneak&&inBush(M,C.x,C.y)&&!(C.stink>0);let see=F.see*(C.sneak?(has('soft')?.32:.5):1)*(C.stink>0?1.8:1)*(RUN.today==='rain'?.78:1);if(night()){if(has('shadow'))see*=.45;if(e.kind==='raccoon'||e.kind==='king')see*=1.25}
  if(e.bored>0)e.bored-=dt;
  const can=!(e.bored>0)&&!C.down&&!hidden&&d<see*(C.up&&!e.al?.4:1)&&(d<26||mapLOS(M,e.x,e.y,C.x,C.y));
  if(e.hunt&&!C.down){e.al=true;e.aw=1}
@@ -1072,15 +1082,17 @@ function foeUpdate(e,dt){const F=FOES[e.kind],M=RUN.M;e.mv=false;
  if(!C.up)e.treeT=0;
  /* everything that walks up and hits you: alley cats, raccoons, the dog, the King, geese */
  if(e.st==='wind'){e.t-=dt;if(e.t>F.wind*.4){e.dx=dx/d;e.dy=dy/d;e.yaw=Math.atan2(dx,dy)}if(e.t<=0){e.st='lunge';e.t=.2;e.hit=false;noise(.05,.2,1400)}return}
- if(e.st==='lunge'){e.t-=dt;if(!(e.root>0)){e.x+=e.dx*F.lunge/.2*dt;e.y+=e.dy*F.lunge/.2*dt;mapCollide(M,e,e.r*.7)}e.mv=true;
+ if(e.st==='lunge'){e.t-=dt;const L=e.big?F.leap:F.lunge;if(!(e.root>0)){e.x+=e.dx*L/.2*dt;e.y+=e.dy*L/.2*dt;mapCollide(M,e,e.r*.7)}e.mv=true;if(e.t<=0)e.big=false;
   if(!e.hit&&(C.up?CLIMBERS[e.kind]&&d<e.r+20:d<e.r+8)){e.hit=true;hurtCat(Math.round(F.dmg*(e.hunt?1.15:1)),e)}if(e.t<=0){e.st='rec';e.t=F.cd*(F.boss&&e.hp<e.max*.5?.7:1);e.n++}return}
  if(e.t>0)e.t-=dt;
  if(!e.al){if(e.st!=='idle')e.st='idle';const far=Math.hypot(e.x-e.hx,e.y-e.hy);
   if(far>(e.kind==='dog'?150:60))foeMove(e,e.hx-e.x,e.hy-e.y,F.spd*.6,dt);else if(e.kind!=='king')foeWander(e,dt,e.kind==='dog'?120:40,F.spd*(e.kind==='dog'?.45:.3));return}
  if(!e.hunt&&Math.hypot(e.x-e.hx,e.y-e.hy)>(F.leash||(F.boss?170:400))){e.al=false;e.aw=0;return}
  /* the King calls for help once, and throws what is lying around */
- if(F.boss){if(!RUN.kingAdds&&e.hp<e.max*.5){RUN.kingAdds=true;say('HE CALLS THE FAMILY',2.5,'#ff8a7a');for(const s of[-1,1])RUN.foes.push(mkFoe('raccoon',e.x+s*24,e.y-10,{al:true,aw:1,hunt:true}))}
-  e.pt=(e.pt||2)-dt;if(e.pt<=0&&d>60){e.pt=2.4;for(const a of[-.25,0,.25]){const c=Math.cos(a),s=Math.sin(a);RUN.projs.push({x:e.x,y:e.y,vx:(dx/d*c-dy/d*s)*130,vy:(dx/d*s+dy/d*c)*130,life:1.6,dmg:10,c:'#c8c8d0',big:1})}snd(200,.1,120,'square',.04)}}
+ if(F.boss){if(!e.added&&e.hp<e.max*.5){e.added=true;RUN.kingAdds=true;say(F.addsLine,2.5,'#ff8a7a');for(const s of[-1,1])RUN.foes.push(mkFoe(F.adds,e.x+s*24,e.y-10,{al:true,aw:1,hunt:true}))}
+  /* BIG TOM leaps at you from across the lot: the red strip on the ground shows where */
+  if(F.leap){e.lc=(e.lc===undefined?.6:e.lc)-dt;if(d>55&&d<F.leap&&e.lc<=0&&!C.up&&Math.random()<dt*3){e.lc=3.2;e.st='wind';e.t=F.wind+.25;e.big=true;e.dx=dx/d;e.dy=dy/d;snd(300,.2,600,'sawtooth',.04);return}}
+  e.pt=(e.pt||2)-dt;if(F.throws&&e.pt<=0&&d>60){e.pt=2.4;for(const a of[-.25,0,.25]){const c=Math.cos(a),s=Math.sin(a);RUN.projs.push({x:e.x,y:e.y,vx:(dx/d*c-dy/d*s)*130,vy:(dx/d*s+dy/d*c)*130,life:1.6,dmg:10,c:'#c8c8d0',big:1})}snd(200,.1,120,'square',.04)}}
  const sp=F.spd*(e.hunt?1.2:1)*(night()&&e.kind==='raccoon'?1.15:1);
  if(C.up&&CLIMBERS[e.kind]&&d<F.reach+e.r){e.treeT=(e.treeT||0)+dt;if(e.treeT<2.2){e.yaw=Math.atan2(dx,dy);if(e.treeT<dt*1.5)ftxt(e.x,e.y,'CLIMBING','#ff8a7a');return}}
  if(d<F.reach+e.r&&e.t<=0){e.st='wind';e.t=F.wind;e.dx=dx/d;e.dy=dy/d;snd(e.kind==='dog'?120:500,.12,e.kind==='dog'?90:700,'sawtooth',.03);return}
@@ -1130,7 +1142,7 @@ function raidUpdate(dt){const M=RUN.M,s=catStats();RUN.t+=dt;if(RUN.shake>0)RUN.
   if(RUN.search){const sc=RUN.search,c=sc.c,K=CONT[c.kind];
    if(!IN.a||Math.hypot(C.x-c.x,C.y-c.y)>30)RUN.search=null;
    else{sc.t+=dt;if(((sc.t*6)|0)!==(((sc.t-dt)*6)|0)){noise(.04,K.loud?.3:.12,K.loud?500:1800,K.loud?'lowpass':'highpass')}
-    if(K.loud)for(const e of RUN.foes)if(!e.dead&&!e.al&&Math.hypot(e.x-c.x,e.y-c.y)<130){e.aw=Math.min(1,e.aw+dt*.5);if(e.aw>=1)e.al=true}
+    if(K.loud&&RUN.today!=='rain')for(const e of RUN.foes)if(!e.dead&&!e.al&&Math.hypot(e.x-c.x,e.y-c.y)<130){e.aw=Math.min(1,e.aw+dt*.5);if(e.aw>=1)e.al=true}
     if(sc.t>=K.t*s.search){RUN.looted[c.id]=1;RUN.search=null;const n=K.n0+((Math.random()*(K.n1-K.n0+1))|0)+(RUN.today==='trash'&&(c.kind==='can'||c.kind==='bin')?1:0);const fr=farness(c.x,c.y),n2=n+(fr>.6&&Math.random()<fr-.4?1:0);for(let i=0;i<n2;i++)dropItem(rollTable(K.table,has('nose')||RUN.today==='early',fr),c.x,c.y+6,true);snd(660,.07,990,'triangle',.04)}}}
   else if(IN.pa){
    if(PROMPT&&!threat){if(PROMPT.k==='cont'){RUN.search={c:PROMPT.c,t:0}}else{RUN.bowls[PROMPT.i]=1;C.hp=Math.min(s.hp,C.hp+35);ftxt(C.x,C.y,'+35','#a8f080');snd(440,.08,660,'triangle')}}
@@ -1289,6 +1301,9 @@ function buildAnimals(){let b,m;
  b.box(-1.4,.9,3.8,.9,.9,.4,'#101014');b.box(1.4,.9,3.8,.9,.9,.4,'#101014');b.sph(-2.1,2.4,.6,1.3,1.3,.6,5,3,'#2a2830');b.sph(2.1,2.4,.6,1.3,1.3,.6,5,3,'#2a2830');m.head=b.done();
  b=new MB();b.box(0,-2.3,0,1.6,4.6,1.6,'#2a2830');b.box(0,-4.2,.3,1.8,.8,2,'#f0c8c8');m.leg=b.done();
  b=new MB();for(let i=0;i<6;i++)b.sph(0,.6+i*.2,-1-i*1.7,1-i*.12,1-i*.12,1.2,5,3,'#e8b0b8','#f8d0d4');m.tail=b.done();ANI.opie=m;
+ /* BIG TOM: a huge brown tabby with a torn ear and a scar */
+ ANI.tom=mkCat({fur:'#6a4a34',fur2:'#8a6448',stripe:'#3a2818',belly:'#a08060',white:'#c8b8a0',eye:'#f8d030',torn:1,sock:'#3a2818',hpatch:[['#e8c8c0',1.6,1.6,4.2,.4,2.6,.4]]});
+ b=new MB();b.cyl(0,0,0,9,9,4,14,'#1c1a20','#3a3640');b.cyl(0,4,0,5.6,5.6,.3,12,'#2a2630');b.cyl(0,3,0,5.4,5.4,.8,12,'#c03a3a','#e05a5a');DM.tire=b.done();
  /* yard things the opossum hands over */
  b=new MB();b.box(0,1,0,8,2,8,'#3a3a40');b.cyl(0,2,0,1,.8,14,5,'#3a3a40','#5a5a62');b.box(0,17,0,5,6,5,'#ffe9a0','#fff8d0');b.cyl(0,20,0,4,0,3,4,'#2a2a30');DM.porchlamp=b.done();
  b=new MB();b.cyl(0,0,0,7,6,9,8,'#6a4a2a','#8a6238');b.cyl(0,9,0,5,5,.4,8,'#2a1a10');b.sph(4,10,2,1.6,1,1.6,5,3,'#c8a060','#e8c080');DM.stump=b.done();
@@ -1620,7 +1635,8 @@ function drawCat(run){const yaw=Math.atan2(C.ax,C.ay),o={nosit:run&&(C.sneak||C.
  if(C.dashT>0)sprite(C.x-C.ax*8,6,C.y-C.ay*8,16,[1,.9,.6],.4,true)}
 
 /* ---------- the sky: day, dusk, night ---------- */
-function skyNow(){const t=RUN?RUN.t:0,D=[[.35,.85,.45],[.86,.82,.72],[.52,.54,.58],'#9cc8ec'],K=[[.6,.5,.3],[.95,.56,.34],[.46,.38,.44],'#e09060'],N=[[.2,.8,.5],[.3,.36,.58],[.2,.24,.4],'#0e1228'];
+function skyNow(){const S=skyClear();if(!RUN||RUN.today!=='rain')return S;const g=[.55,.58,.62];return[S[0],[S[1][0]*.45,S[1][1]*.48,S[1][2]*.56],[S[2][0]*.78,S[2][1]*.8,S[2][2]*.9],mix3(S[3],'#4a5460',.7)]}
+function skyClear(){const t=RUN?RUN.t:0,D=[[.35,.85,.45],[.86,.82,.72],[.52,.54,.58],'#9cc8ec'],K=[[.6,.5,.3],[.95,.56,.34],[.46,.38,.44],'#e09060'],N=[[.2,.8,.5],[.3,.36,.58],[.2,.24,.4],'#0e1228'];
  const mixS=(a,b,u)=>[[lerp(a[0][0],b[0][0],u),lerp(a[0][1],b[0][1],u),lerp(a[0][2],b[0][2],u)],mix3(a[1],b[1],u),mix3(a[2],b[2],u),mix3(a[3],b[3],u)];
  if(t<RAID.dusk-30)return mixS(D,D,0);if(t<RAID.dusk)return mixS(D,K,(t-(RAID.dusk-30))/30);if(t<RAID.night-30)return mixS(K,K,0);if(t<RAID.night)return mixS(K,N,(t-(RAID.night-30))/30);return mixS(N,N,0)}
 const darkness=()=>RUN?clamp((RUN.t-(RAID.night-40))/40,0,1):0;
@@ -1642,7 +1658,7 @@ function drawFoe(e){const F=FOES[e.kind];if(!seen(e.x,e.y))return;const dy=e.dea
   return}
  shadow(e.x,e.y,e.r*1.1);
  if(e.kind==='skunk'&&e.st==='stamp'){o.charge=1;o.add=(o.add||0)+.15*Math.abs(Math.sin(time*20))}
- const m=e.kind==='dog'?CAST.LOUIE:e.kind==='king'?ANI.raccoon:e.kind==='alleycat'?(e.id>.5?ANI.alleycat:ANI.alleycat2):ANI[e.kind];
+ const m=e.kind==='dog'?CAST.LOUIE:e.kind==='tom'?ANI.tom:e.kind==='king'?ANI.raccoon:e.kind==='alleycat'?(e.id>.5?ANI.alleycat:ANI.alleycat2):ANI[e.kind];
  if(e.kind==='dog')o.c=wind?[.75,.45,.45]:[.5,.42,.4];
  const S=drawBeast(m,'f'+e.id,e.x,e.y,e.yaw,o);
  if(e.dead)return;
@@ -1650,7 +1666,7 @@ function drawFoe(e){const F=FOES[e.kind];if(!seen(e.x,e.y))return;const dy=e.dea
  if(e.root>0)ringAt(e.x,e.y,e.r+4,'#c8a060',.9);
  if(e.stun>0)for(let i=0;i<3;i++){const a=time*7+i*2.094;sprite(e.x+Math.cos(a)*(e.r+1),13*sc+Math.sin(time*9+i),e.y+Math.sin(a)*(e.r+1),3,hex('#ffd94d'),1,true)}
  if(e.bleed>0&&Math.random()<.3)sprite(e.x+R(-3,3),6,e.y+R(-3,3),3,hex('#ff5040'),.8,false);
- if(wind&&F.lunge){mPush();mT(e.x+e.dx*F.lunge*.5,.5,e.y+e.dy*F.lunge*.5);mRY(Math.atan2(e.dx,e.dy));mS(e.r*1.6,1,F.lunge);drawT(MESH.cube,{c:hex('#ff6a5a'),a:.28,unlit:true});mPop()}}
+ if(wind&&F.lunge){const L=e.big?F.leap:F.lunge;mPush();mT(e.x+e.dx*L*.5,.5,e.y+e.dy*L*.5);mRY(Math.atan2(e.dx,e.dy));mS(e.r*1.6,1,L);drawT(MESH.cube,{c:hex('#ff6a5a'),a:.28,unlit:true});mPop()}}
 
 function drawCont(c){const looted=RUN.looted[c.id],dim=looted?{c:[.62,.62,.66]}:null,k=c.kind,sr=RUN.search&&RUN.search.c===c?Math.sin(time*40)*.6:0;
  if(k==='can'){prop(PROP.can,c.x+sr,0,c.y,0,1,dim);if(looted){mPush();mT(c.x+8,.6,c.y+4);mRZ(.2);draw(PROP.canLid,dim);mPop()}else prop(PROP.canLid,c.x+sr,11,c.y)}
@@ -1683,6 +1699,7 @@ function sceneRaid(dt){const M=RUN.M,S=skyNow(),dk=darkness();setLight(S[0],S[1]
  drawCat(true);
  for(const p of RUN.projs){shadow(p.x,p.y,2,.3);prop(MESH.sph,p.x,7,p.y,0,p.big?3.4:2.2,{c:hex(p.c)});sprite(p.x,7,p.y,p.big?12:8,hex('#ff6a5a'),.35,true)}
  for(const q of RUN.parts)sprite(q.x,Math.max(1,q.z),q.y,2.4,hex(q.c),clamp(q.life*3,0,1),true);
+ if(RUN.today==='rain'){const rc=hex('#c8d8ff');for(let i=0;i<170;i++){const fx=((i*97.3)%560)-280,fz=((i*61.7)%520)-380,h=(70-((time*260+i*37)%80));sprite(CAM.x+fx,h,CAM.z+fz,1.2,rc,.55,true,9);if(h<6)ringAt(CAM.x+fx,CAM.z+fz,1.5+(6-h)*.6,'#c8d8ff',.35)}}
  for(const g of RUN.rings){const t=1-g.t/.5;ringAt(g.x,g.y,g.r*(.3+.7*clamp(t,0,1)),g.c,clamp(g.t*2.5,0,1),true)}
  if(RUN.search){const c=RUN.search.c;ringAt(c.x,c.y,13,'#ffd94d',.7,true)}
  frameEnd()}

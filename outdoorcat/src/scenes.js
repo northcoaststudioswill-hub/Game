@@ -36,7 +36,8 @@ function drawCat(run){const yaw=Math.atan2(C.ax,C.ay),o={nosit:run&&(C.sneak||C.
  if(C.dashT>0)sprite(C.x-C.ax*8,6,C.y-C.ay*8,16,[1,.9,.6],.4,true)}
 
 /* ---------- the sky: day, dusk, night ---------- */
-function skyNow(){const t=RUN?RUN.t:0,D=[[.35,.85,.45],[.86,.82,.72],[.52,.54,.58],'#9cc8ec'],K=[[.6,.5,.3],[.95,.56,.34],[.46,.38,.44],'#e09060'],N=[[.2,.8,.5],[.3,.36,.58],[.2,.24,.4],'#0e1228'];
+function skyNow(){const S=skyClear();if(!RUN||RUN.today!=='rain')return S;const g=[.55,.58,.62];return[S[0],[S[1][0]*.45,S[1][1]*.48,S[1][2]*.56],[S[2][0]*.78,S[2][1]*.8,S[2][2]*.9],mix3(S[3],'#4a5460',.7)]}
+function skyClear(){const t=RUN?RUN.t:0,D=[[.35,.85,.45],[.86,.82,.72],[.52,.54,.58],'#9cc8ec'],K=[[.6,.5,.3],[.95,.56,.34],[.46,.38,.44],'#e09060'],N=[[.2,.8,.5],[.3,.36,.58],[.2,.24,.4],'#0e1228'];
  const mixS=(a,b,u)=>[[lerp(a[0][0],b[0][0],u),lerp(a[0][1],b[0][1],u),lerp(a[0][2],b[0][2],u)],mix3(a[1],b[1],u),mix3(a[2],b[2],u),mix3(a[3],b[3],u)];
  if(t<RAID.dusk-30)return mixS(D,D,0);if(t<RAID.dusk)return mixS(D,K,(t-(RAID.dusk-30))/30);if(t<RAID.night-30)return mixS(K,K,0);if(t<RAID.night)return mixS(K,N,(t-(RAID.night-30))/30);return mixS(N,N,0)}
 const darkness=()=>RUN?clamp((RUN.t-(RAID.night-40))/40,0,1):0;
@@ -58,7 +59,7 @@ function drawFoe(e){const F=FOES[e.kind];if(!seen(e.x,e.y))return;const dy=e.dea
   return}
  shadow(e.x,e.y,e.r*1.1);
  if(e.kind==='skunk'&&e.st==='stamp'){o.charge=1;o.add=(o.add||0)+.15*Math.abs(Math.sin(time*20))}
- const m=e.kind==='dog'?CAST.LOUIE:e.kind==='king'?ANI.raccoon:e.kind==='alleycat'?(e.id>.5?ANI.alleycat:ANI.alleycat2):ANI[e.kind];
+ const m=e.kind==='dog'?CAST.LOUIE:e.kind==='tom'?ANI.tom:e.kind==='king'?ANI.raccoon:e.kind==='alleycat'?(e.id>.5?ANI.alleycat:ANI.alleycat2):ANI[e.kind];
  if(e.kind==='dog')o.c=wind?[.75,.45,.45]:[.5,.42,.4];
  const S=drawBeast(m,'f'+e.id,e.x,e.y,e.yaw,o);
  if(e.dead)return;
@@ -66,7 +67,7 @@ function drawFoe(e){const F=FOES[e.kind];if(!seen(e.x,e.y))return;const dy=e.dea
  if(e.root>0)ringAt(e.x,e.y,e.r+4,'#c8a060',.9);
  if(e.stun>0)for(let i=0;i<3;i++){const a=time*7+i*2.094;sprite(e.x+Math.cos(a)*(e.r+1),13*sc+Math.sin(time*9+i),e.y+Math.sin(a)*(e.r+1),3,hex('#ffd94d'),1,true)}
  if(e.bleed>0&&Math.random()<.3)sprite(e.x+R(-3,3),6,e.y+R(-3,3),3,hex('#ff5040'),.8,false);
- if(wind&&F.lunge){mPush();mT(e.x+e.dx*F.lunge*.5,.5,e.y+e.dy*F.lunge*.5);mRY(Math.atan2(e.dx,e.dy));mS(e.r*1.6,1,F.lunge);drawT(MESH.cube,{c:hex('#ff6a5a'),a:.28,unlit:true});mPop()}}
+ if(wind&&F.lunge){const L=e.big?F.leap:F.lunge;mPush();mT(e.x+e.dx*L*.5,.5,e.y+e.dy*L*.5);mRY(Math.atan2(e.dx,e.dy));mS(e.r*1.6,1,L);drawT(MESH.cube,{c:hex('#ff6a5a'),a:.28,unlit:true});mPop()}}
 
 function drawCont(c){const looted=RUN.looted[c.id],dim=looted?{c:[.62,.62,.66]}:null,k=c.kind,sr=RUN.search&&RUN.search.c===c?Math.sin(time*40)*.6:0;
  if(k==='can'){prop(PROP.can,c.x+sr,0,c.y,0,1,dim);if(looted){mPush();mT(c.x+8,.6,c.y+4);mRZ(.2);draw(PROP.canLid,dim);mPop()}else prop(PROP.canLid,c.x+sr,11,c.y)}
@@ -99,6 +100,7 @@ function sceneRaid(dt){const M=RUN.M,S=skyNow(),dk=darkness();setLight(S[0],S[1]
  drawCat(true);
  for(const p of RUN.projs){shadow(p.x,p.y,2,.3);prop(MESH.sph,p.x,7,p.y,0,p.big?3.4:2.2,{c:hex(p.c)});sprite(p.x,7,p.y,p.big?12:8,hex('#ff6a5a'),.35,true)}
  for(const q of RUN.parts)sprite(q.x,Math.max(1,q.z),q.y,2.4,hex(q.c),clamp(q.life*3,0,1),true);
+ if(RUN.today==='rain'){const rc=hex('#c8d8ff');for(let i=0;i<170;i++){const fx=((i*97.3)%560)-280,fz=((i*61.7)%520)-380,h=(70-((time*260+i*37)%80));sprite(CAM.x+fx,h,CAM.z+fz,1.2,rc,.55,true,9);if(h<6)ringAt(CAM.x+fx,CAM.z+fz,1.5+(6-h)*.6,'#c8d8ff',.35)}}
  for(const g of RUN.rings){const t=1-g.t/.5;ringAt(g.x,g.y,g.r*(.3+.7*clamp(t,0,1)),g.c,clamp(g.t*2.5,0,1),true)}
  if(RUN.search){const c=RUN.search.c;ringAt(c.x,c.y,13,'#ffd94d',.7,true)}
  frameEnd()}

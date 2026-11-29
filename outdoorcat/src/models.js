@@ -84,6 +84,9 @@ function buildAnimals(){let b,m;
  b.box(-1.4,.9,3.8,.9,.9,.4,'#101014');b.box(1.4,.9,3.8,.9,.9,.4,'#101014');b.sph(-2.1,2.4,.6,1.3,1.3,.6,5,3,'#2a2830');b.sph(2.1,2.4,.6,1.3,1.3,.6,5,3,'#2a2830');m.head=b.done();
  b=new MB();b.box(0,-2.3,0,1.6,4.6,1.6,'#2a2830');b.box(0,-4.2,.3,1.8,.8,2,'#f0c8c8');m.leg=b.done();
  b=new MB();for(let i=0;i<6;i++)b.sph(0,.6+i*.2,-1-i*1.7,1-i*.12,1-i*.12,1.2,5,3,'#e8b0b8','#f8d0d4');m.tail=b.done();ANI.opie=m;
+ /* BIG TOM: a huge brown tabby with a torn ear and a scar */
+ ANI.tom=mkCat({fur:'#6a4a34',fur2:'#8a6448',stripe:'#3a2818',belly:'#a08060',white:'#c8b8a0',eye:'#f8d030',torn:1,sock:'#3a2818',hpatch:[['#e8c8c0',1.6,1.6,4.2,.4,2.6,.4]]});
+ b=new MB();b.cyl(0,0,0,9,9,4,14,'#1c1a20','#3a3640');b.cyl(0,4,0,5.6,5.6,.3,12,'#2a2630');b.cyl(0,3,0,5.4,5.4,.8,12,'#c03a3a','#e05a5a');DM.tire=b.done();
  /* yard things the opossum hands over */
  b=new MB();b.box(0,1,0,8,2,8,'#3a3a40');b.cyl(0,2,0,1,.8,14,5,'#3a3a40','#5a5a62');b.box(0,17,0,5,6,5,'#ffe9a0','#fff8d0');b.cyl(0,20,0,4,0,3,4,'#2a2a30');DM.porchlamp=b.done();
  b=new MB();b.cyl(0,0,0,7,6,9,8,'#6a4a2a','#8a6238');b.cyl(0,9,0,5,5,.4,8,'#2a1a10');b.sph(4,10,2,1.6,1,1.6,5,3,'#c8a060','#e8c080');DM.stump=b.done();

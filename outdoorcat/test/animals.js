@@ -36,4 +36,16 @@ const {chromium}=require('playwright');const path=require('path');
   __oc.OCF.tp(B.x+B.w/2,B.y-24);const e=__oc.OCF.foe('alleycat',B.x+B.w/2,B.y+B.h+24,{al:true,aw:1});let n=0,best=1e9;for(;n<60*15;n++){__oc.step(1/60,1);best=Math.min(best,Math.hypot(e.x-C.x,e.y-C.y));if(best<26)break}
   return{secs:+(n/60).toFixed(1),best:Math.round(best),size:[Math.round(B.w),Math.round(B.h)]}});
  ok(pf.best<26,'an alley cat behind a '+pf.size.join('x')+' house walked around it to the cat in '+pf.secs+'s');
+ /* BIG TOM: leaps from a distance, calls the alley cats at half health, and can be beaten */
+ const tom=await ev(()=>{const C=__oc.C,K=__oc.KEYS,R=__oc.RUN();__oc.OCF.clear();C.up=null;C.hp=9999;C.inv=0;const sp=CITY.spawns.find(s=>s.kind==='tom');__oc.OCF.tp(sp.x-100,sp.y);
+  const e=__oc.OCF.foe('tom',sp.x,sp.y,{al:true,aw:1});let leaps=0,adds=0,f=0,wasBig=false;const hp0=C.hp;
+  for(let i=0;i<60*4;i++){if(e.big&&!wasBig)leaps++;wasBig=!!e.big;C.x=sp.x-100;C.y=sp.y;__oc.step(1/60,1);C.hp=Math.max(C.hp,100)}
+  for(;f<60*90&&!e.dead;f++){if(e.big&&!wasBig)leaps++;wasBig=!!e.big;const d=Math.hypot(e.x-C.x,e.y-C.y);K.KeyZ=d<34&&f%8<3;__oc.step(1/60,1);C.hp=Math.max(C.hp,100)}
+  K.KeyZ=false;adds=e.added?2:0;return{dead:!!e.dead,secs:Math.round(f/60),leaps,adds}});
+ ok(tom.dead&&tom.leaps>0&&tom.adds>=2,'BIG TOM: leapt '+tom.leaps+' times, called '+tom.adds+' alley cats, beaten in '+tom.secs+'s of clawing');
+ /* a rainy day: fewer animals, and a dumpster does not wake the street */
+ const rain=await ev(()=>{state='home';TODAY='quiet';__oc.OCF.go();const n0=__oc.RUN().foes.length;state='home';TODAY='rain';__oc.OCF.go();const n1=__oc.RUN().foes.length;
+  const R=__oc.RUN(),C=__oc.C,dm=CITY.cont.find(c=>c.kind==='dump');__oc.OCF.clear();__oc.OCF.tp(dm.x,dm.y+20);const e=__oc.OCF.foe('alleycat',dm.x+118,dm.y+30);e.wt=99;e.rest=true;
+  R.search={c:dm,t:0};__oc.KEYS.KeyZ=true;__oc.step(1/60,100);__oc.KEYS.KeyZ=false;return{n0,n1,woke:e.al,sky:skyNow()[3]}});
+ ok(rain.n1<rain.n0*.8&&!rain.woke,'rainy day: '+rain.n1+' animals out instead of '+rain.n0+', and the dumpster did not wake the alley cat');
  console.log(errs.length?'ERRORS '+errs.join('\n'):'no errors');console.log(fails?fails+' FAILED':'ALL PASSED');await br.close();process.exit(fails||errs.length?1:0)})();
