@@ -92,6 +92,15 @@ Ten places, picked on the title screen (or by link: `#ox`, `#berth`, `#midwatch`
 - USE with nothing in reach opens a drop menu; dropped salvage stays where she puts it.
 - Walking onto the skiff's pad (or the bunker pickup with the bigger skiff) banks what she's carrying, so a big site becomes trips. The HAUL bar shows the load.
 
+### Movement and ragdolls (ported from Greybox)
+From Will's Greybox movement engine (`Game` branch `claude/character-skeleton-joints-wxvufu`, `greybox/`), the parts that fit a close-quarters fighter on a heavy planet:
+- Gaits: jog by default; SPRINT (Shift, or the SPRINT toggle on phones) builds speed over two seconds and leans her in. Reverse at a sprint and she skids. Stop after a long sprint and she catches her breath, hands on knees (sooner on Harbor).
+- Vaulting: run at low, thin cover (0.35-1.35 m tall, up to 1.6 m deep) and she vaults it, hand on top, legs to the side: pods in the Vaults, market stalls, tables, low crates and contract cover.
+- Wall bonks: sprint into a wall and she staggers; at a full sprint she's knocked flat.
+- Ragdolls: Greybox's point-mass ragdoll (Verlet at 1/120 s, bone and brace constraints, floor friction). Every knockout is a tumbling body; bodies float in the engine trick's zero g and drift as the spoke lift climbs. Knocked flat by a charge or a wall, Tender goes limp, then gets up the way she landed.
+- Dodging while moving is a forward roll. Her head turns toward the nearest threat; she leans into turns.
+- Left out: shapeshifting, creatures, the dog and ocelot, ziplines, emotes, jumping and climbing (no vertical levels here yet).
+
 ### Combat
 - STRIKE chains jab, cross, knee. Hold STRIKE to charge a heavy blow, release to swing it.
 - SHOVE grabs and throws anyone who isn't heavy (heavies once they're staggered and hurt). Thrown bodies bowl others over and slam walls.
@@ -99,7 +108,7 @@ Ten places, picked on the title screen (or by link: `#ox`, `#berth`, `#midwatch`
 - Acid pools on Harbor burn anyone in them: knock enemies in, stay out yourself.
 - Enemies spread out to flank; gunners move to cover; crews call it out.
 
-Controls: phone has a left stick and STRIKE / SHOVE / DODGE / USE; drag the right side to look. Keyboard: WASD, drag mouse to look, J strike (tap again to chain jab, cross, knee), K shove, Space dodge, E use.
+Controls: phone has a left stick and STRIKE / SHOVE / DODGE / USE; drag the right side to look. Keyboard: WASD, Shift sprint, drag mouse to look, J strike (tap again to chain jab, cross, knee), K shove, Space dodge, E use.
 
 Debug: `?auto` skips the title. `window.QB` exposes state for scripted playtests.
 

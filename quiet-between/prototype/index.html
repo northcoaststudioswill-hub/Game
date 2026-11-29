@@ -59,6 +59,8 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 #bS{right:84px;bottom:0;width:64px;height:64px}
 #bD{right:88px;bottom:92px;width:56px;height:56px}
 #bU{right:14px;bottom:132px;width:56px;height:56px;opacity:.35}
+#bR{left:max(40px,env(safe-area-inset-left));bottom:calc(max(24px,env(safe-area-inset-bottom)) + 146px);width:96px;height:40px;border-radius:999px;font-size:11px}
+#bR.live{background:#7fb4ff44;border-color:#7fb4ff}
 #bU.live{opacity:1;background:#ffb34755;border-color:var(--amber)}
 /* overlays */
 .ov{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;background:radial-gradient(ellipse at center,#0b1118ee,#030405f5);z-index:10}
@@ -114,6 +116,7 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 <div id="flash"></div>
 <div id="touch">
   <div id="stick"><div id="knob"></div></div>
+  <div class="b" id="bR">SPRINT</div>
   <div id="btns">
     <div class="b" id="bU">USE</div>
     <div class="b" id="bD">DODGE</div>
@@ -129,7 +132,7 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
   <button class="go" id="start" disabled>Loading…</button>
   <div id="load"></div>
   <nav id="chapters" aria-label="Chapters"></nav>
-  <div class="small" id="ctl">Keys: WASD move · drag mouse to look · J strike · K shove · Space dodge · E use</div>
+  <div class="small" id="ctl">Keys: WASD move · Shift sprint · drag mouse to look · J strike (hold for heavy) · K shove · Space dodge · E use</div>
 </div>
 <div id="choice" hidden><p id="chq"></p><div id="chopts"></div></div>
 <div class="ov" id="dead" hidden>
