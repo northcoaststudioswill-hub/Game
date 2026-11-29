@@ -24,9 +24,13 @@ Nothing lives on Select.
 
 ## The loop
 
+- **Your cat.** The first start opens a cat screen: type a name, pick one of eight coats (orange tabby, black,
+  grey tabby, tuxedo, calico, white, siamese, brown tabby), one of seven collars, boy or girl. YOUR CAT in the
+  pause menu at home changes it. What people say uses the name and the right words ("There she goes").
+
 - **Home (the yard).** Will, Erin, Louie, Marcus (over the east fence) and the Crow each have a chain of
-  three missions. The first time you make it home after dark, OPIE the opossum moves in under the porch with
-  three of its own (18 total; it plays dead if you run at it). Once someone's own missions are done they keep
+  three missions (the Crow has four: the last is BIG TOM). The first time you make it home after dark, OPIE the opossum moves in under the porch with
+  three of its own (19 total; it plays dead if you run at it). Once someone's own missions are done they keep
   asking small favors (a few of something they like, paid in XP), so there is always a reason to go out:
   a yellow ! is a new mission, a green ! is one ready to hand in, a blue + is a favor. The **scratching post** is the skill tree, the **cardboard box** is the stash,
   the **toy box** is yard decorations, the **gate** goes out.
@@ -44,18 +48,26 @@ Nothing lives on Select.
   the cheapest. Four ways home: HOME, the STORM DRAIN behind Lantern Plaza, MARIGOLD PARK PATH, the
   CULVERT at the bottom of Grove Park — stand on one and hold still 3.5 s with nothing chasing you.
 - **What kind of day it is** is rolled each time you come home and shown on the gate screen: an ordinary
-  day, BIN DAY (cans and bins hold more), PICNIC IN THE PARK (extra baskets, extra crows), THE DOG GOT
+  day, RAINY DAY (about a third fewer animals out, they see less far, and a dumpster lid does not wake the
+  street), BIN DAY (cans and bins hold more), PICNIC IN THE PARK (extra baskets, extra crows), THE DOG GOT
   OUT (he is on Peppermint, Grove Park is unguarded), SHORT DAY (dark comes early, better loot).
 - **The farther from home, the better the loot.** Bins on your own street are picked over: mostly bottle
   caps and string. Out past about 500 units the chance of good things climbs, and at the far edges (the
   plaza, the drive-thru) a bin also gives an extra thing more often. Risk is the price: further means more
   animals between you and the way home.
+- **Trees.** POUNCE next to a tree climbs it (on touch the button says CLIMB); the cat sits on top of the
+  crown. Dogs, geese, skunks and the bosses wait at the bottom, then get bored and wander off (and ignore you
+  for a few seconds after). Alley cats and raccoons climb up after you; crows still dive. POUNCE again to jump down.
+- **Finding the way.** Animals chasing you walk a distance map spread from the cat over the walkable ground,
+  so they come around houses and fences instead of pushing into them.
 - **The animals.** Squirrels (throw acorns, then bolt), alley cats (circle and lunge; the plaza is theirs),
   crows (dive-bomb), raccoons (hit hard; after dark they climb out of dumpsters and hunt you), skunks
   (never chase: get close or hit one and it turns, stamps and sprays. The cloud stings and slows you, and
   for 22 seconds you STINK: animals notice you from almost twice as far, and bushes stop hiding you),
   geese (own the creek in Grove Park: they come at you hard, then waddle back to the water), the loose dog
-  (go around), and the Dumpster King by the drive-thru (his health bar shows along the bottom).
+  (go around), the Dumpster King by the drive-thru (calls two raccoons at half health, throws trash), and BIG TOM, who holds
+  the middle of Lantern Plaza: fast, LEAPS at you from across the lot (a long red strip shows where), and calls
+  two alley cats at half health. A boss's health bar shows along the bottom.
 - **Knocked out** = everything you were carrying stays out there. XP from fights is kept.
 - **Day → dusk (2:30) → night (4:30).** After dark raccoons climb out of the bins and hunt you, more every
   half minute. Coming home after dark is one of Louie's missions.
@@ -65,7 +77,7 @@ Nothing lives on Select.
   CLAW — Sharp Claws, Pounce Strike, Hiss, Razor Claws, Nine Lives ·
   PAW — Soft Paws, Ambush, Quick Feet, Double Pounce, Shadow ·
   WHISKER — Deep Pockets, Rope Trap, Keen Nose, Trapper, Pack Rat.
-- **Decorations.** Five are made from loot; fifteen are given for finishing missions. Each one out in the
+- **Decorations.** Five are made from loot; sixteen are given for finishing missions. Each one out in the
   yard is +2 health ("comfort"). Pick one in the toy box,
   walk to where it goes, press CLAW. One of each; placing again moves it.
 
@@ -108,8 +120,9 @@ node test/play.js     plays the loop with real key presses: missions, gate, sear
                       turn in, buy skills, place a decoration, knockout, night, 150 s of button mashing
 node test/trip.js 8   a mediocre player takes 8 trips; prints time, hits taken, haul - tune against it
 node test/reach.js    flood-fills both maps: every bin, mission item, exit and spawn can be walked to
-node test/animals.js  skunk spray and stink, a goose chase, and the near/far loot odds
-node test/shots.js    25 screenshots (look at them before claiming a visual fix)
+node test/animals.js  skunk spray and stink, a goose chase, the near/far loot odds, climbing (dog can't,
+                      raccoon can), an alley cat finding its way round a 280-wide building, BIG TOM, rain
+node test/shots.js    32 screenshots (look at them before claiming a visual fix)
 node test/phone.js    portrait and landscape phone-size screenshots with touch
 ```
 
@@ -119,8 +132,7 @@ From Will: it is Will and Erin's cat; Marcus lives next door. Kept from the othe
 with "Bro. I got an idea." and hates everything; the map is Will's real neighborhood from his screenshot; Louie is the dog; Will's phone (SELFIE FLASH) is the
 thing he loses at the diner.
 
-**Claude's placeholders — rename or cut freely:** OPIE the opossum; the cat has no name and is drawn as an orange tabby
-with a blue collar; THE CROW; THE DUMPSTER KING; every street and place name on the map (the shapes are real, the names are invented at Will's word); every line of dialogue and
+**Claude's placeholders — rename or cut freely:** OPIE the opossum; BIG TOM; THE CROW; THE DUMPSTER KING; every street and place name on the map (the shapes are real, the names are invented at Will's word); every line of dialogue and
 all mission and decoration names; the title "Outdoor Cat".
 
 ## Honest state (v0.1)
