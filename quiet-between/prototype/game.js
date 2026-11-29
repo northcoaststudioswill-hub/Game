@@ -597,7 +597,7 @@ const player = {
 };
 // Tender as the bible has her in the field: Cordon boarding suit, helmet on (suits and helmets cut face work)
 player.h = humanoid(ST ? { suit: 0x6f7378, trim: 0x2e3034, visor: 0xffc27a, stripe: 0xb0b4b8, glow: true, scale: .97 } // sentenced: convict grey
-  : HB ? { suit: 0x77704a, trim: 0x2e2c22, visor: 0xffc27a, stripe: 0xe07a2a, glow: true, scale: .97 } // convict salvage suit, rank stripped
+  : HB || TG ? { suit: 0x77704a, trim: 0x2e2c22, visor: 0xffc27a, stripe: 0xe07a2a, glow: true, scale: .97 } // convict salvage suit, rank stripped
   : { suit: 0x3a5a86, trim: 0x1c2838, visor: 0xffc27a, stripe: 0xd9a441, commander: true, scale: .97 });
 player.root = player.h.root; player.tilt = player.h.tilt;
 
@@ -1515,7 +1515,7 @@ if (TG) {
   box(3.2, 1.4, 4.4, mat(null, 0x6a6650, .7, .5), 0, 1.2, 0, skiff); box(2.6, .3, 3.6, M.hazard, 0, 2.05, 0, skiff, .6);
   blockers.push({ x0: -1.7, x1: 1.7, z0: -18.8, z1: -14.2 });
   const board = canvasTex(512, 256, (g, w, h) => { g.fillStyle = '#10161a'; g.fillRect(0, 0, w, h); g.fillStyle = '#3fd28a'; g.font = 'bold 28px monospace'; g.fillText('CONCESSION SITES', 24, 44);
-    g.font = '22px monospace'; g.fillText('A  COAST LANDER ....... worked', 24, 104); g.fillText('B  TERRA STATION SIX .. open', 24, 144); g.fillStyle = '#ff6a4a'; g.fillText('X  THE LANDING ........ FORBIDDEN', 24, 204); }, false);
+    g.font = '20px monospace'; g.fillText('A  COAST LANDER .... WORKED', 24, 104); g.fillText('B  STATION SIX ..... OPEN', 24, 144); g.fillStyle = '#ff6a4a'; g.fillText('X  THE LANDING ..... FORBIDDEN', 24, 204); }, false);
   const bm = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 1.6), new THREE.MeshBasicMaterial({ map: board })); bm.position.set(5.2, 2.2, -13); bm.rotation.y = -Math.PI / 2; level.add(bm);
   for (const [id, z, hash, name] of [['drop-lander', -12.2, 'harbor', 'the coast lander'], ['drop-terra', -14, 'terra', 'Terraforming Station Six']]) {
     box(.5, 1, .6, M.dark, 5, .5, z, level); blockers.push({ x0: 4.7, x1: 5.5, z0: z - .3, z1: z + .3 });
