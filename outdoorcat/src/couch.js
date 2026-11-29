@@ -26,16 +26,17 @@ function saveP(p){for(const k of PSWAP)p.s[k]=RUN[k];p.cam.x=CAM.x;p.cam.z=CAM.z
 function loadP(p){C=p.c;for(const k of PSWAP)RUN[k]=p.s[k];CAM.x=p.cam.x;CAM.z=p.cam.z;CAM.init=p.cam.init;CAM.punch=p.cam.punch;PROMPT=p.prompt}
 function useP(p){if(!p||CUR===p||!RUN)return;if(CUR)saveP(CUR);loadP(p);CUR=p}
 const liveP=()=>PARTY.filter(p=>!p.out);
-function nearestP(x,y){let b=null,bd=1e9;for(const p of PARTY){if(p.out)continue;const d=Math.hypot(p.c.x-x,p.c.y-y)+(p.c.down?300:0);if(d<bd){bd=d;b=p}}return b||CUR}
+const spOf=p=>p.c.space||'city';
+function nearestP(x,y){let b=null,bd=1e9;for(const p of PARTY){if(p.out||spOf(p)!==SPC)continue;const d=Math.hypot(p.c.x-x,p.c.y-y)+(p.c.down?300:0);if(d<bd){bd=d;b=p}}return b||CUR}
 function withNearest(x,y,fn){if(!coop())return fn();const was=CUR,n=nearestP(x,y);if(n!==was)useP(n);const r=fn();if(CUR!==was)useP(was);return r}
 /* run fn as each cat in turn (true from any of them counts) */
-function anyP(fn){if(!coop())return fn();const was=CUR;let r=false;for(const p of PARTY){if(p.out)continue;useP(p);if(fn())r=true}useP(was);return r}
-const nearAnyP=(x,y,d)=>coop()?PARTY.some(p=>!p.out&&Math.abs(p.c.x-x)<d&&Math.abs(p.c.y-y)<d):Math.abs(x-C.x)<d&&Math.abs(y-C.y)<d;
-const farAll=(x,y,d)=>coop()?PARTY.every(p=>p.out||Math.hypot(p.c.x-x,p.c.y-y)>d):Math.hypot(x-C.x,y-C.y)>d;
+function anyP(fn){if(!coop())return fn();const was=CUR;let r=false;for(const p of PARTY){if(p.out||spOf(p)!==SPC)continue;useP(p);if(fn())r=true}useP(was);return r}
+const nearAnyP=(x,y,d)=>coop()?PARTY.some(p=>!p.out&&spOf(p)===SPC&&Math.abs(p.c.x-x)<d&&Math.abs(p.c.y-y)<d):Math.abs(x-C.x)<d&&Math.abs(y-C.y)<d;
+const farAll=(x,y,d)=>coop()?PARTY.every(p=>p.out||spOf(p)!==SPC||Math.hypot(p.c.x-x,p.c.y-y)>d):Math.hypot(x-C.x,y-C.y)>d;
 /* new traffic and people turn up around each cat in turn */
-let spawnRR=0;function spawnCenter(){if(!coop())return C;const L=liveP();if(!L.length)return C;spawnRR=(spawnRR+1)%L.length;return L[spawnRR].c}
+let spawnRR=0;function spawnCenter(){if(!coop())return C;const L=liveP().filter(p=>spOf(p)==='city');if(!L.length)return C;spawnRR=(spawnRR+1)%L.length;return L[spawnRR].c}
 /* the ways home on the map: the yard's, plus every party cat's own porch */
-function extAll(){const M=RUN.M;if(!coop())return M.ext;const out=M.ext.slice();for(const p of PARTY)if(p.house!=='HOME')out.push(p.c.exts[0]);return out}
+function extAll(){const M=RUN.M;if(!coop()||RUN.inside)return M.ext;const out=M.ext.slice();for(const p of PARTY)if(p.house!=='HOME')out.push(p.c.exts[0]);return out}
 
 /* ---------------- the houses you can live at ---------------- */
 function houseList(){const H=nbHomes(CITY),L=[{id:'HOME',n:"WILL & ERIN'S",who:'WILL AND ERIN',c:'#30a898'},{id:'MARCUS',n:"MARCUS'S",who:'MARCUS',c:'#e88020'}];
@@ -50,7 +51,7 @@ function readDev(d){const o={mx:d.mx,my:d.my};const l=Math.hypot(o.mx,o.my);if(l
 const SEATC=['#ffd94d','#58c8f8','#f878a8','#8ae060'];
 function partyStart(seats){raidStart();RUN.party=true;PARTY=[];CUR=null;const M=RUN.M;
  seats.forEach((s,i)=>{const c=i===0?C0:Object.assign({},C0);C=c;const d=houseDoor(s.house);catReset(d[0],d[1]+(s.house==='HOME'?2:0));
-  c.seat=i;c.col=SEATC[s.seat];c.look=s.look;c.house=s.house;c.homeX=d[0];c.homeY=d[1];
+  c.seat=i;c.col=SEATC[s.seat];c.look=s.look;c.house=s.house;c.space='city';c.taken=[];c.eject=null;c.homeX=d[0];c.homeY=d[1];
   c.exts=s.house==='HOME'?M.ext:[{x:d[0],y:d[1],n:(houseList().find(h=>h.id===s.house)||{n:'HOME'}).n+' PORCH'}];
   const p={seat:s.seat,dev:s.dev,look:s.look,house:s.house,c,out:null,downT:0,rev:0,val:0,n:0,
    s:{pack:i===0?RUN.pack:[],search:null,ext:null,extT:0,leftHome:false,trapN:i===0?RUN.trapN:0,nine:false,fullT:0,flow:null},cam:{x:d[0],z:d[1],init:false,punch:0},prompt:null,in:readDev(s.dev)};
@@ -60,12 +61,13 @@ function partyStart(seats){raidStart();RUN.party=true;PARTY=[];CUR=null;const M=
  cv.height=360;cv.width=Math.min(1100,Math.round(360*RN.asp));
  teamStart();say(PARTY.length+' CATS OUT. HOME BY DARK, EVERYBODY.',3,'#ffffff')}
 function partyUpdate(dt){for(const p of PARTY)p.in=readDev(p.dev);
- let first=true;
- for(const p of PARTY){if(p.out||p.c.down)continue;useP(p);IN=p.in;raidStep(dt,first);first=false;if(state!=='raid')return}
+ let first=true;const firstIn={};
+ for(const p of PARTY){if(p.out||p.c.down)continue;useP(p);spaceUse(spOf(p));IN=p.in;const sp=spOf(p);raidStep(dt,!firstIn[sp]);firstIn[sp]=1;first=false;if(state!=='raid')return}
+ spaceUse('city');
  if(first){/* nobody standing: the street keeps going, the downed are out */for(const p of PARTY)if(!p.out){p.out='ko';p.lost=p.s.pack.length}}
  teamUpdate(dt);
  /* helping each other up */
- for(const p of PARTY){if(p.out||!p.c.down)continue;p.downT+=dt;const help=PARTY.some(q=>q!==p&&!q.out&&!q.c.down&&Math.hypot(q.c.x-p.c.x,q.c.y-p.c.y)<22);
+ for(const p of PARTY){if(p.out||!p.c.down)continue;p.downT+=dt;const help=PARTY.some(q=>q!==p&&!q.out&&!q.c.down&&spOf(q)===spOf(p)&&Math.hypot(q.c.x-p.c.x,q.c.y-p.c.y)<22);
   if(help){p.rev+=dt;if(p.rev>=2.2){const was=CUR;useP(p);C.down=false;C.hp=Math.round(catStats().hp*.35);C.inv=2;RUN.rings.push({x:C.x,y:C.y,r:30,t:.5,c:p.c.col});useP(was);p.rev=0;p.downT=0;say(p.look.name+' IS BACK UP',2,p.c.col);snd(660,.1,990,'triangle',.04)}}
   else p.rev=Math.max(0,p.rev-dt*.5);
   if(p.downT>45){p.out='ko';p.lost=p.s.pack.length;if(CUR===p)RUN.pack=[];p.s.pack=[];say(p.look.name+' WOKE UP IN THEIR OWN YARD. THE LOOT IS GONE.',3,'#ff8a7a')}}
@@ -82,7 +84,7 @@ function partyHome(){const p=CUR;let val=0;const FD=SV.stats.found||(SV.stats.fo
  const trL=[];for(const it of RUN.pack){if(ITEMS[it].q){misCount('find',it);nbFound(it)}else if(ITEMS[it].tr)trL.push(it);else{FD[it]=(FD[it]||0)+1;SV.stash[it]=(SV.stash[it]||0)+1}val+=ITEMS[it].v}trBank(trL);
  p.val=val;p.n=RUN.pack.length;RUN.pack=[];p.out='home';C.cheer=1.1;addXP(val);misCount('extract');SV.stats.home++;svSave();
  say(p.look.name+' MADE IT HOME'+(p.n?' WITH '+p.n+' THING'+(p.n>1?'S':''):''),3,p.c.col);snd(523,.1,0,'triangle');setTimeout(()=>snd(784,.16,0,'triangle'),110)}
-function partyEnd(){if(state==='pend')return;RUN.pres=PARTY.map(p=>({name:p.look.name,col:p.c.col,out:p.out,by:p.by,val:p.val,n:p.n,lost:p.lost||0}));RUN.xpParty=RUN.xp;RUN.teamScore=teamEnd();svSave();state='pend';RUN.endT=0;snd(392,.2,0,'triangle',.05)}
+function partyEnd(){if(state==='pend')return;spaceUse('city');RUN.pres=PARTY.map(p=>({name:p.look.name,col:p.c.col,out:p.out,by:p.by,val:p.val,n:p.n,lost:p.lost||0}));RUN.xpParty=RUN.xp;RUN.teamScore=teamEnd();svSave();state='pend';RUN.endT=0;snd(392,.2,0,'triangle',.05)}
 function partyQuit(){const was=CUR;for(const p of PARTY)if(!p.out){p.out='quit';p.lost=(p===CUR?RUN.pack:p.s.pack).length}partyEnd()}
 function partyLeave(){C=C0;for(const k of['look','exts','homeX','homeY','house','seat','col'])delete C0[k];CUR=null;PARTY=[];layout();for(const s of LOBBY)s.ready=false;state='lobby';holdRepeat()}
 
@@ -91,14 +93,14 @@ function partyLeave(){C=C0;for(const k of['look','exts','homeX','homeY','house',
 function views(n){const wide=cv.width>=cv.height*1.15;if(n===2)return wide?[[0,0,.5,1],[.5,0,.5,1]]:[[0,0,1,.5],[0,.5,1,.5]];return[[0,0,.5,.5],[.5,0,.5,.5],[0,.5,.5,.5],[.5,.5,.5,.5]]}
 function partyScene(dt){const V=views(PARTY.length),W=cv.width,H=cv.height,keep=CUR,ad=ADT,fa=RN.asp;
  PARTY.forEach((p,i)=>{const v=V[i];useP(p);RN.view=[Math.round(v[0]*W),Math.round((1-v[1]-v[3])*H),Math.round(v[2]*W),Math.round(v[3]*H)];RN.asp=RN.view[2]/RN.view[3];
-  if(i>0)ADT=0;sceneRaid(dt);ADT=ad;p.vp=new Float32Array(RN.vp)});
+  spaceUse(spOf(p));if(i>0)ADT=0;sceneRaid(dt);ADT=ad;p.vp=new Float32Array(RN.vp)});
  /* three players: the fourth square is the whole street */
  if(PARTY.length===3){RN.view=[Math.round(.5*W),0,Math.round(.5*W),Math.round(.5*H)];RN.asp=RN.view[2]/RN.view[3];frameBegin();frameEnd()}
- RN.view=null;RN.asp=fa;useP(keep)}
-function drawCats(){if(!coop())return drawCat(true);const keep=C;for(const p of PARTY){if(p.out&&p.out!=='ko'&&p.out!=='quit')continue;if(p.out)continue;C=p.c;drawCat(true)}C=keep}
+ RN.view=null;RN.asp=fa;useP(keep);if(keep)spaceUse(spOf(keep))}
+function drawCats(){if(!coop())return drawCat(true);const keep=C;for(const p of PARTY){if(p.out||spOf(p)!==SPC)continue;C=p.c;drawCat(true)}C=keep}
 /* the HUD, one per view, scaled to fit */
 function partyHud(){const V=views(PARTY.length),FW=VW,FH=VH,keep=CUR,vp=RN.vp;
- PARTY.forEach((p,i)=>{const v=V[i],px=v[0]*FW,py=v[1]*FH,pw=v[2]*FW,ph=v[3]*FH,k=Math.min(1,ph/250,pw/330);useP(p);if(p.vp)RN.vp=p.vp;
+ PARTY.forEach((p,i)=>{const v=V[i],px=v[0]*FW,py=v[1]*FH,pw=v[2]*FW,ph=v[3]*FH,k=Math.min(1,ph/250,pw/330);useP(p);spaceUse(spOf(p));if(p.vp)RN.vp=p.vp;
   hx.save();hx.setTransform(hudS*k,0,0,hudS*k,px*hudS,py*hudS);VW=pw/k;VH=ph/k;hx.beginPath();hx.rect(0,0,VW,VH);hx.clip();
   HUDDEV=p.dev;if(!p.out){hudRaid();teamHud()}HUDDEV=null;partyTags(p);
   /* who this is */
@@ -107,13 +109,13 @@ function partyHud(){const V=views(PARTY.length),FW=VW,FH=VH,keep=CUR,vp=RN.vp;
    ctext(T[0],VH/2-20,3,T[1],'#120a18');ctext(p.out==='home'?(p.n?p.n+' THINGS BANKED':'CAME HOME EMPTY'):'WAITING FOR THE OTHERS',VH/2+6,1,'#e0e0e8','#120a18')}
   else if(p.c.down){r('rgba(40,8,8,.45)',0,0,VW,VH);ctext('DOWN!',VH/2-24,3,'#ff6a5a','#120a18');ctext('A FRIEND CAN HELP YOU UP',VH/2+2,1,'#ffffff','#120a18');bar(VW/2-60,VH/2+16,120,7,p.rev/2.2,p.c.col);bar(VW/2-60,VH/2+28,120,4,1-p.downT/45,'#ff8a7a')}
   hx.restore()});
- VW=FW;VH=FH;RN.vp=vp;useP(keep);
+ VW=FW;VH=FH;RN.vp=vp;useP(keep);if(keep)spaceUse(spOf(keep));
  /* the lines between */
  hx.fillStyle='#0c0814';if(PARTY.length===2){if(V[1][0]>0)hx.fillRect(VW/2-1.5,0,3,VH);else hx.fillRect(0,VH/2-1.5,VW,3)}else{hx.fillRect(VW/2-1.5,0,3,VH);hx.fillRect(0,VH/2-1.5,VW,3)}
  if(PARTY.length===3){if(!MINI)miniBuild();const k=Math.min((VW/2-20)/CITY.w,(VH/2-30)/CITY.h),mw=CITY.w*k,mx=VW*.75-mw/2,my=VH*.75-CITY.h*k/2+6;miniDraw(mx,my,k,true);
   for(const p of PARTY){if(p.out)continue;r('#120a18',mx+p.c.x*k-3,my+p.c.y*k-3,6,6);r(p.c.col,mx+p.c.x*k-2,my+p.c.y*k-2,4,4)}ctext('THE STREET',VH*.75-CITY.h*k/2-8,1,'#ffffff','#120a18',VW*.75)}}
 /* the others, as seen from your view: a name over each, and a pointer when they are off screen */
-function partyTags(me){for(const p of PARTY){if(p===me||p.out)continue;const c=p.c,q=project(c.x,22,c.y);if(q&&q.x>10&&q.x<VW-10&&q.y>10&&q.y<VH-10){ctext(p.look.name+(c.down?' - HELP!':''),q.y-6,1,c.col,'#120a18',q.x)}
+function partyTags(me){let ty=VH-30;for(const p of PARTY){if(p===me||p.out)continue;if(spOf(p)!==spOf(me)){const n=spOf(p)==='city'?'OUTSIDE':(ROOMS[spOf(p)]||{}).n||'INSIDE';rtext(p.look.name+': '+n,VW-6,ty,1,p.c.col,'#120a18');ty-=10;continue}const c=p.c,q=project(c.x,22,c.y);if(q&&q.x>10&&q.x<VW-10&&q.y>10&&q.y<VH-10){ctext(p.look.name+(c.down?' - HELP!':''),q.y-6,1,c.col,'#120a18',q.x)}
   else{const a=Math.atan2(c.y-me.c.y,c.x-me.c.x),ax=VW/2+Math.cos(a)*VW*.4,ay=VH/2+Math.sin(a)*VH*.36;hx.save();hx.translate(ax,ay);hx.rotate(a);hx.fillStyle=c.col;hx.strokeStyle='#120a18';hx.lineWidth=2;hx.beginPath();hx.moveTo(8,0);hx.lineTo(-5,-5);hx.lineTo(-5,5);hx.closePath();hx.stroke();hx.fill();hx.restore();
    ctext(p.look.name,ay+8,1,c.col,'#120a18',clamp(ax,30,VW-30))}}}
 /* the end of a party trip */

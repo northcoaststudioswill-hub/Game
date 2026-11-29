@@ -28,7 +28,7 @@ function teamStart(){if(!coop())return;SV.team=SV.team||{score:0,jobs:0,n:0};con
  if(J.id==='rat'){const p=nbWalkable(CITY,P.drive[0]+30,P.drive[1]-20);const e=mkFoe('bigrat',p[0],p[1]);e.team=1;RUN.foes.push(e);T.rat=e;T.at=p}
  setTimeout(()=>{if(RUN&&RUN.team===T&&state==='raid')say(J.ask,6,(NBS[J.who]||{}).c||'#ffd94d')},3200)}
 /* two cats close to something */
-function catsNear(x,y,r){return PARTY.filter(p=>!p.out&&!p.c.down&&Math.hypot(p.c.x-x,p.c.y-y)<r)}
+function catsNear(x,y,r){return PARTY.filter(p=>!p.out&&!p.c.down&&(p.c.space||'city')==='city'&&Math.hypot(p.c.x-x,p.c.y-y)<r)}
 function teamUpdate(dt){const T=RUN.team;if(!T||T.done||!coop())return;const J=T.J;
  if(J.id==='grab'){/* the bunny goes to Mama's porch in somebody's mouth */const who=PARTY.find(p=>!p.out&&(p===CUR?RUN.pack:p.s.pack).includes('q_bunny'));if(who&&Math.hypot(who.c.x-T.to[0],who.c.y-T.to[1])<34){const pk=who===CUR?RUN.pack:who.s.pack;pk.splice(pk.indexOf('q_bunny'),1);teamDone()}}
  if(J.id==='haul'){const S=T.sack,L=catsNear(S.x,S.y,22);T.pushers=L.length;
@@ -51,6 +51,6 @@ function drawTeam(){const T=RUN&&RUN.team;if(!T||RUN.inside)return;if(T.sack&&!T
  if(T.dog&&!T.done&&guarded(RUN.drops.find(d=>d.it==='q_bunny')||{}))sprite(T.dog.x,20,T.dog.y,5,hex('#ff8a7a'),.8,true)}
 function teamMini(mx,my,k){const T=RUN&&RUN.team;if(!T||T.done||!coop())return;const at=T.sack?[T.sack.x,T.sack.y]:T.rat?[T.rat.x,T.rat.y]:T.at;if(at){r('#120a18',mx+at[0]*k-3,my+at[1]*k-3,6,6);r('#ffd94d',mx+at[0]*k-2,my+at[1]*k-2,4,4)}
  r('#120a18',mx+T.to[0]*k-3,my+T.to[1]*k-3,6,6);r('#a8f080',mx+T.to[0]*k-2,my+T.to[1]*k-2,4,4)}
-function teamHud(){const T=RUN.team;if(!T||!coop())return;const st=T.done?'DONE! +100':T.J.id==='haul'?(T.pushers>=2?'PUSHING':'NEEDS 2 CATS ON THE SACK'):T.J.id==='rat'?'TWO CATS, CLOSE IN':guarded(RUN.drops.find(d=>d.it==='q_bunny')||{})?'THE DOG IS LYING ON IT':'GRAB IT, TAKE IT TO MAMA';
+function teamHud(){const T=RUN.team;if(!T||!coop())return;const st=T.done?'DONE! +100':T.J.id==='haul'?(T.pushers>=2?'PUSHING':'NEEDS 2 CATS ON THE SACK'):T.J.id==='rat'?'TWO CATS, CLOSE IN':guarded(((SP.city&&SP.city.drops)||RUN.drops).find(d=>d.it==='q_bunny')||{})?'THE DOG IS LYING ON IT':'GRAB IT, TAKE IT TO MAMA';
  const s='TEAM JOB: '+T.J.n+' · '+st,w=tw(s,1)+12;r('rgba(10,14,22,.78)',6,68,w,13);text(s,12,70,1,T.done?'#a8f080':'#ffd94d',null)}
 function buildTeam(){ANI.bigrat=ANI.rat;const b=new MB();b.sph(0,6,0,9,7,7,8,5,'#b8986a','#d8b888');b.box(0,13,0,4,3,4,'#a8885a');b.box(0,9,6.8,8,4,.5,'#3a8a4a');MESH.sack=b.done()}

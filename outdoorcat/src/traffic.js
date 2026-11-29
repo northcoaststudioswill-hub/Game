@@ -204,7 +204,7 @@ function pedUpdate(p,dt){if(p.staff){staffUpdate(p,dt);if(p.talkT>0)p.talkT-=dt;
  p.tx=L.tx;p.ty=L.ty}
 /* caught. With a little heat it is a trip to the shelter and Will picks you up. With real heat (3 paws or more) it goes on
    your record: a strike. The second strike costs Will a fine (half of what is in the stash). The third: they keep you */
-function caught(){if(C.down)return;if(coop())return partyCaught();C.down=true;C.up=null;C.z=0;SV.stats.caught=(SV.stats.caught||0)+1;const lv=heatLv();let strike=0,fine=0,putdown=false;
+function caught(){if(C.down)return;if(coop())return partyCaught();if(heatLv()<3&&vetCatch())return;C.down=true;C.up=null;C.z=0;SV.stats.caught=(SV.stats.caught||0)+1;const lv=heatLv();let strike=0,fine=0,putdown=false;
  let standing=false;if(lv>=3&&(SV.rep||0)>=70){standing=true;SV.rep-=40}
  else if(lv>=3){SV.strikes=(SV.strikes||0)+1;strike=SV.strikes;SV.clean=0;if(strike===2)for(const k in SV.stash){const n=Math.floor(SV.stash[k]/2);fine+=n;SV.stash[k]-=n}if(strike>=3)putdown=true}
  RUN.result={ok:false,caught:true,lv,strike,fine,putdown,standing,lost:RUN.pack.length,kept:[],xp:RUN.xp,kills:RUN.kills,t:RUN.t,lvl:SV.lvl-RUN.was.lvl};RUN.overT=1.6;svSave();snd(300,.4,150,'square',.05)}

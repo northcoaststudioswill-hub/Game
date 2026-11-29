@@ -10,7 +10,7 @@ const {chromium}=require('playwright');const path=require('path');
   window.search=c=>{const C=__oc.C;C.x=c.x;C.y=c.y+10;RUN.search={c,t:0};__oc.KEYS.KeyZ=true;for(let i=0;i<220&&RUN.search;i++)__oc.step(1/60,1);__oc.KEYS.KeyZ=false;__oc.step(1/60,40)}});
  /* the thrift store door: open only when someone goes through, shut at night */
  const dr=await ev(()=>{go();const d=CITY.doors.find(d=>d.id==='thrift');const C=__oc.C;C.x=d.x;C.y=d.y;RUN.t=5;const shut=nearThing();RUN.t=15;const open=nearThing();RUN.t=RAID.night+1;const nt=nearThing();RUN.t=15;return{shut:shut&&shut.n,open:open&&open.n,nt:nt&&nt.n}});
- ok(/WAIT/.test(dr.shut)&&/SLIP IN/.test(dr.open)&&/CLOSED/.test(dr.nt),'the thrift store door: "'+dr.shut+'", then "'+dr.open+'", and at night "'+dr.nt+'"');
+ ok(/WAIT/.test(dr.shut)&&/SLIP IN/.test(dr.open)&&/SHUT/.test(dr.nt),'the thrift store door: "'+dr.shut+'", then "'+dr.open+'", and at night "'+dr.nt+'"');
  const inn=await ev(()=>{const cityFoes=RUN.foes.length,cityCont=RUN.cont.length;press('KeyZ');return{inside:RUN.inside&&RUN.inside.id,room:RUN.M.n,staff:RUN.peds.filter(p=>p.staff).length,duchess:RUN.foes.some(e=>e.name==='DUCHESS'),cityCont}});
  ok(inn.inside==='thrift'&&inn.staff===3&&inn.duchess,'slipped in: '+inn.room+', a clerk and two shoppers, and Duchess the store cat');
  await ev(()=>{CAM.init=false;__oc.step(1/60,20)});await pg.waitForTimeout(300);await S('in-thrift');
@@ -38,9 +38,33 @@ const {chromium}=require('playwright');const path=require('path');
  await ev(()=>{state='house';const C=__oc.C;C.x=150;C.y=150;CAM.init=false;__oc.step(1/60,20);state='house'});await pg.waitForTimeout(300);await S('in-house');
  const bf=await ev(()=>{state='home';__oc.OCF.home();SV.buff={fed:1,rested:1};const s=catStats();__oc.OCF.go();return{hp:__oc.C.hp,max:s.hp,ch:__oc.C.charges,base:s.charges,left:SV.buff}});
  ok(bf.hp===bf.max+15&&bf.ch===bf.base+1&&!bf.left,'out the gate well fed and well rested: '+bf.hp+' health, '+bf.ch+' pounces');
- /* Play Together: one cat at a time */
- const pt=await ev(()=>{state='home';const d1=mkDev('tq1','A'),d2=mkDev('tq2','B');partyStart([{seat:0,dev:d1,look:{name:'A',coat:0,collar:0},house:'HOME'},{seat:1,dev:d2,look:{name:'B',coat:2,collar:1},house:'HOME'}]);
-  const d=CITY.doors[0];C.x=d.x;C.y=d.y;RUN.t=15;const n=nearThing();const r={n:n&&n.n};partyQuit();partyLeave();return r});
- ok(/SOLO ONLY/.test(pt.n||''),'Play Together: the doors stay shut ("'+pt.n+'")');
+ /* the new rooms */
+ const into=async id=>ev(id=>{go();const d=CITY.doors.find(d=>d.id===id);const C=__oc.C;C.x=d.x;C.y=d.y;RUN.t=15;const n=nearThing();press('KeyZ');return{n:n&&n.n,inside:RUN.inside&&RUN.inside.id}},id);
+ const ga=await into('garage');ok(ga.inside==='garage','"'+ga.n+'": in Marcus\'s garage');
+ const gm=await ev(()=>{const m=RUN.peds.find(p=>p.staff==='marcus');const j=RUN.M.cont.find(c=>c.kind==='betjar');m.x=j.x+30;m.y=j.y+20;RUN.pack=[];search(j);let f=0;for(;f<60*4&&RUN.inside;f++)__oc.step(1/60,1);return{got:RUN.pack.slice(),still:!!RUN.inside}});
+ ok(gm.got.includes('coin')&&gm.still,'his betting jar: '+gm.got.join(', ')+'; Marcus complains but never throws you out');
+ await ev(()=>{CAM.init=false;__oc.step(1/60,20)});await pg.waitForTimeout(300);await S('in-garage');
+ const el=await into('elder');const ep=await ev(()=>{const M=RUN.M,C=__oc.C;const sp=k=>M.specials.find(s=>s.k===k);const ph=sp('photos');C.x=ph.x;C.y=ph.y+8;__oc.step(1/60,2);const n=nearThing();press('KeyZ');const msg=banMsg;
+  C.hp=10;const bk=sp('basket');C.x=bk.x;C.y=bk.y+8;__oc.step(1/60,2);press('KeyZ');return{n:n&&n.n,msg,hp:C.hp}});
+ ok(el.inside==='elder'&&/LANTERN/.test(ep.msg)&&ep.hp===60,"the Elder's sitting room: the photos (\""+ep.msg.slice(0,60)+'..."), and a nap in Lantern\'s basket: full health');
+ await ev(()=>{CAM.init=false;__oc.step(1/60,20)});await pg.waitForTimeout(300);await S('in-elder');
+ const tr=await into('tree');const tb=await ev(()=>{const M=RUN.M,C=__oc.C;const b=M.specials.find(s=>s.k==='binoc');C.x=b.x;C.y=b.y+8;__oc.step(1/60,2);press('KeyZ');return{msg:banMsg,tip:(SP.city.tip||[]).some(c=>c.kind==='tdig')}});
+ ok(tr.inside==='tree'&&tb.tip,"up Pip's treehouse: through the binoculars, a treasure marked on the map");
+ await ev(()=>{CAM.init=false;__oc.step(1/60,20)});await pg.waitForTimeout(300);await S('in-tree');
+ /* the vet: caught with little heat */
+ const vt=await ev(()=>{go();RUN.pack=['tuna','cap','marble'];heatStart();RUN.heat=1.2;caught();const at=RUN.inside&&RUN.inside.id,st=state,pack=RUN.pack.length;
+  for(const p of RUN.peds)p.see=0;const bag=RUN.cont.find(c=>c.kind==='mybag');search(bag);const back=RUN.pack.length;const M=RUN.M,C=__oc.C;C.x=14;C.y=M.exit.y;__oc.step(1/60,2);press('KeyZ');return{at,st,pack,back,out:RUN.M===CITY,state}});
+ ok(vt.at==='vet'&&vt.st==='raid'&&vt.pack===0,'caught by animal control with a paw of heat: dropped at the vet, not the end (your things at the desk)');
+ ok(vt.back===3&&vt.out&&vt.state==='raid','got your things back from the desk and slipped out the back door: still on the trip');
+ const vt2=await ev(()=>{go();heatStart();RUN.heat=1.2;caught();const tech=RUN.peds.find(p=>p.staff==='tech');const C=__oc.C;tech.x=C.x+30;tech.y=C.y;tech.st='idle';let f=0;for(;f<60*6&&state==='raid'&&!RUN.result;f++){__oc.step(1/60,1);C.inv=0}return{res:RUN.result&&RUN.result.caught}});
+ ok(vt2.res,'caught again by a vet tech: Will has to come and get you');
+ /* Play Together: each cat goes in on its own */
+ const pt=await ev(()=>{state='home';const d1=mkDev('tq1','A'),d2=mkDev('tq2','B');partyStart([{seat:0,dev:d1,look:{name:'A',coat:0,collar:0},house:'HOME'},{seat:1,dev:d2,look:{name:'B',coat:2,collar:1},house:'HOME'}]);RUN.vehs=[];
+  const[a,b]=PARTY,th=CITY.doors.find(d=>d.id==='thrift'),kt=CITY.doors.find(d=>d.id==='kitchen');RUN.t=15;useP(a);C.x=th.x;C.y=th.y;goInside(th);useP(b);spaceUse('city');C.x=kt.x;C.y=kt.y;goInside(kt);
+  const sp=[a.c.space,b.c.space];__oc.step(1/60,30);const peds={a:SP.thrift.peds.length,b:SP.kitchen.peds.length};useP(a);spaceUse('thrift');goOutside();__oc.step(1/60,30);const sp2=[a.c.space,b.c.space];
+  for(const p of PARTY)p.cam.init=false;__oc.step(1/60,5);const r={sp,sp2,peds,city:SP.city.cont.length>0};return r});
+ ok(pt.sp.join()==='thrift,kitchen'&&pt.peds.a===3&&pt.peds.b===2,'Play Together: cat 1 in the thrift store and cat 2 in the kitchen at the same time, each place running');
+ ok(pt.sp2.join()==='city,kitchen'&&pt.city,'cat 1 comes back out to the street while cat 2 is still in the kitchen');
+ await pg.waitForTimeout(300);await S('in-party');await ev(()=>{partyQuit();partyLeave()});
  console.log(errs.length?'  ERRORS: '+errs.join(' | '):'  no page errors');if(errs.length)fails++;
  console.log(fails?fails+' FAILED':'ALL PASSED');await br.close();process.exit(fails?1:0)})();

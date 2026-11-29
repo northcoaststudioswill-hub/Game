@@ -38,9 +38,9 @@ const {chromium}=require('playwright');const path=require('path');
  ok(acc.wreck&&acc.police,'a crash: a wreck, '+acc.drops+' groceries spilled, the police arrived in '+acc.secs+'s'+(acc.cop?' and an officer got out':''));
  /* animal control */
  const ac=await ev(()=>{fresh();const E=LS(),c=lane(E,260);const v=vSpawn('van',{min:0,max:1e9});v.e=E.i;v.dir=1;v.s=150;place(v,true);const q=lane(E,262);__oc.C.x=q.x-q.ty*30;__oc.C.y=q.y+q.tx*30;
-  let f=0;for(;f<60*20&&state==='raid';f++){__oc.step(1/60,1);RUN.noTraffic=false;RUN.spawnTT=99;RUN.vehs=RUN.vehs.filter(w=>w===v);RUN.peds=RUN.peds.filter(p=>p.type==='catcher')}
-  return{state,caught:!!(RUN.result&&RUN.result.caught),out:v.out,secs:Math.round(f/60)}});
- ok(ac.caught,'animal control: the van stopped, the officer got out and caught a cat that stood still ('+ac.secs+'s)');
+  let f=0;for(;f<60*20&&state==='raid'&&!RUN.inside;f++){__oc.step(1/60,1);RUN.noTraffic=false;RUN.spawnTT=99;RUN.vehs=RUN.vehs.filter(w=>w===v);RUN.peds=RUN.peds.filter(p=>p.type==='catcher')}
+  return{state,caught:!!(RUN.result&&RUN.result.caught)||!!(RUN.inside&&RUN.inside.id==='vet'),out:v.out,secs:Math.round(f/60)}});
+ ok(ac.caught,'animal control: the van stopped, the officer got out and caught a cat that stood still ('+ac.secs+'s; off to the vet)');
  /* people */
  const kid=await ev(()=>{fresh();state='raid';RUN.overT=0;const C=__oc.C;C.hp=40;const p=pedSpawnAt('kid',C.x+40,C.y);only.add(p);let held=false;run(60*6,()=>{if(C.held>0)held=true});return{held,hp:C.hp}});
  ok(kid.held&&kid.hp>40,'a kid ran up and picked the cat up to pet it (+'+(kid.hp-40)+' hp, held in place)');

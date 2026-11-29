@@ -176,11 +176,20 @@ team score shows at the end of each trip and in the lobby. Animal control strike
   share. Taking things where someone can see is shoplifting: heat. THE KITCHEN behind the drive-thru: in through the
   propped-open back door (shut after dark); cooks at the fryers (stand in front of them and you get spattered), prep
   tables, a walk-in fridge full of wings and tuna, and kitchen mice the cooks are glad to see go. Staff who see you do
-  a double take, then come for you; if they get you they carry you out and keep the last thing you grabbed. Solo
-  only: in Play Together the doors stay shut. WILL AND ERIN'S HOUSE: from the yard, in through the cat door. Safe.
+  a double take, then come for you; if they get you they carry you out and keep the last thing you grabbed. Every
+  cat can go in on its own in Play Together: each place keeps running while somebody is in it, and each view says where
+  the others are. WILL AND ERIN'S HOUSE: from the yard, in through the cat door. Safe.
   Sit with Will on the couch, visit Louie's bed, and once a day each: look under the couch and knock something off
   the counter (both find something for the stash), eat (WELL FED: +15 health next trip), nap in the sunny window
   (WELL RESTED: an extra pounce next trip).
+- **More places inside.** MARCUS'S GARAGE (door up all day: his car, workbench, paint shelf, a mini fridge and his
+  betting jar of loose change; Marcus complains, he never throws you out). THE ELDER'S SITTING ROOM (open while she is
+  on the porch: photos of Lantern to look at, a sewing basket, a candy dish, and Lantern's old basket: a nap, full
+  health, once a trip). PIP'S TREEHOUSE (up the ladder in his back yard: the club box, a pile of comics, and his
+  binoculars, which mark the nearest buried treasure and any lost pet on your map). THE VET CLINIC: you never go in
+  on purpose. Caught by animal control with only a paw or two of heat, they drop you here instead of ending the trip;
+  your things are in a bag at the front desk, the back door is the way out. Caught again by a vet tech and Will has
+  to come and get you.
 - **Weather and seasons.** Three more kinds of day, each with real trouble in it. SNOW DAY (winter months only,
   by the real calendar): the yards are white, the streets plowed; you are slower in the snow and leave paw prints,
   and anyone after you follows them (heat cools slower); braking on snow is about a quarter as good, so a
