@@ -187,7 +187,7 @@ function nbPath(x0,y0,x1,y1){const a=nbEdgeNear(x0,y0),b=nbEdgeNear(x1,y1),pts=[
 /* ---------------- the day ---------------- */
 function nbStart(){const M=RUN.M;RUN.npcs=[];RUN.nbTalk=null;RUN.nbChat=0;RUN.nbMk=[];if(!M.gen||!NETW.edges.length)return;nbUnlocks();
  const P=nbPlaces(M),Hs=nbHomes(M),day=(SV.stats.trips||0)%2;
- for(const id in NBS){const B=NBS[id],h=Hs[id];if(!h)continue;const n={id,B,h,x:h.door[0],y:h.door[1],yaw:0,path:null,pi:0,plan:B.days[day],step:-1,act:'porch',at:h.door,t:0,talkT:0,say:0,tripHi:false,fed:false,stuck:0,quiet:0,cool:R(3,9),seed:Math.random()};
+ for(const id in NBS){const B=NBS[id],h=Hs[id];if(!h)continue;const n={id,B,h,x:h.door[0],y:h.door[1],yaw:0,path:null,pi:0,plan:RUN.today==='storm'?[[0,'home','porch']]:B.days[day],step:-1,act:'porch',at:h.door,t:0,talkT:0,say:0,tripHi:false,fed:false,stuck:0,quiet:0,cool:R(3,9),seed:Math.random()};
   RUN.npcs.push(n);nbPlan(n,true)}
  /* quest things waiting out there */
  for(const id in NBS){const q=nbQ(id),s=nbS(id);if(q&&s.given&&q.k==='find'&&!s.has)nbDropQ(q)}
@@ -227,7 +227,7 @@ function nbUpdate(dt){if(!RUN.npcs)return;const lv=heatLv();
  RUN.nbChat-=dt;if(RUN.nbChat<=0){RUN.nbChat=4;for(const[a,b,la,lb]of NBPAIRS){const A=RUN.npcs.find(n=>n.id===a),Bn=RUN.npcs.find(n=>n.id===b);if(!A||!Bn||A.hidden||Bn.hidden)continue;
    if(Math.hypot(A.x-Bn.x,A.y-Bn.y)<70&&Math.hypot(A.x-C.x,A.y-C.y)<330&&!(A.pair>RUN.t)){A.pair=Bn.pair=RUN.t+40;nbSay(A,la);setTimeout(()=>{if(RUN&&RUN.npcs)nbSay(Bn,lb)},1600);break}}}
  /* the talk box ticks over by itself, or with A */
- const T=RUN.nbTalk;if(T){T.t+=dt;if(T.t>3.2){T.t=0;T.ix++}if(T.ix>=T.lines.length||Math.hypot(C.x-T.n.x,C.y-T.n.y)>70||C.down){if(T.after)T.after();RUN.nbTalk=null}}}
+ const T=RUN.nbTalk;if(T){T.t+=dt;if(T.t>3.2){T.t=0;T.ix++;if(T.ix<T.lines.length)nbVoice(T.n,T.lines[T.ix])}if(T.ix>=T.lines.length||Math.hypot(C.x-T.n.x,C.y-T.n.y)>70||C.down){if(T.after)T.after();RUN.nbTalk=null}}}
 function nbSay(n,s){n.talkT=1.6;if(Math.hypot(n.x-C.x,n.y-C.y)<340)ftxt(n.x,n.y-6,s,n.B.c)}
 /* what they do once they are there */
 function nbAct(n,dt,dc){const a=n.act,B=n.B;n.wT=(n.wT||0)-dt;
@@ -285,7 +285,7 @@ function nbProg(id){const q=nbQ(id),s=nbS(id);if(q.k==='give'){const n=RUN&&RUN.
 function nbHint(q){const P=NBS;switch(q.k){case'give':return'Bring '+q.num+' '+plural(ITEMS[q.it].n,q.num)+' out to them';case'find':return'Find '+ITEMS[q.it].n;case'kill':return'Chase off '+(q.num>1?q.num+' '+plural(FOES[q.foe].n,q.num):FOES[q.foe].n)+(q.near==='gas'?' at the gas station':q.near==='river'?' on the riverbank':'');
  case'quiet':return'Walk by the stroller, quietly';case'study':return'Chase off '+q.num+' animals where Scout can see';case'film':return'Chase off '+q.num+' animals near Bottie';case'heat':return'Get to '+q.num+' paws, then find Bottie';case'visit':return'Touch the 3 orange trail markers';case'tag':return'Let Pip catch you';case'recess':return'Let '+q.num+' kids pet you at the school, at recess';case'litter':return'Push the '+q.num+' bits of litter out of the river';default:return''}}
 /* talking: A near one of them */
-function nbTalk(n){const T=RUN.nbTalk;if(T&&T.n===n){T.ix++;T.t=0;if(T.ix>=T.lines.length){RUN.nbTalk=null;if(T.after)T.after()}return}const id=n.id,B=n.B,s=nbS(id),q=nbQ(id);let lines,after=null;
+function nbTalk(n){const T=RUN.nbTalk;if(T&&T.n===n){T.ix++;T.t=0;if(T.ix>=T.lines.length){RUN.nbTalk=null;if(T.after)T.after()}else nbVoice(n,T.lines[T.ix]);return}const id=n.id,B=n.B,s=nbS(id),q=nbQ(id);let lines,after=null;
  const own=C.house===id,K=n.act==='chore'?CHORES[id]:null;
  if(!s.met){s.met=true;lines=B.intro.slice();nbRel(id,.4,true);n.tripHi=true;if(id==='CORBIN'){C.hp=Math.min(catStats().hp,C.hp+8)}}
  else if(q&&!s.given){lines=q.ask.slice();after=()=>{s.given=true;s.prog=0;if(q.k==='find')nbDropQ(q);if(q.k==='visit'||q.k==='litter'){s.mk=0;nbMarkers()}say(B.n+' ASKS: '+q.n,3,B.c)}}
@@ -300,7 +300,8 @@ function nbTalk(n){const T=RUN.nbTalk;if(T&&T.n===n){T.ix++;T.t=0;if(T.ix>=T.lin
  /* once a trip: saying hi counts, and good friends feed you */
  if(!n.tripHi){n.tripHi=true;nbRel(id,.15)}
  if(nbLv(id)>=3&&!n.fed&&C.hp<catStats().hp){n.fed=true;lines.push(B.feed);const was=after;after=()=>{if(was)was();C.hp=Math.min(catStats().hp,C.hp+25);ftxt(C.x,C.y,'+25','#a8f080')}}
- RUN.nbTalk={n,lines,ix:0,t:0,after};snd(560,.05,700,'triangle',.03)}
+ after=stormShelter(n,lines,after);
+ RUN.nbTalk={n,lines,ix:0,t:0,after};nbVoice(n,lines[0])}
 function nbComplete(id){const s=nbS(id),q=nbQ(id),B=NBS[id];if(!q)return;
  if(q.k==='give')for(let k=0;k<q.num;k++){const i=RUN.pack.indexOf(q.it);if(i>=0)RUN.pack.splice(i,1)}
  if(q.k==='find'){const i=RUN.pack.indexOf(q.it);if(i>=0)RUN.pack.splice(i,1)}

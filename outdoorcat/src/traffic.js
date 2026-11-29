@@ -161,9 +161,9 @@ function pedSpawn(type){const f=streetNear(330,900);if(!f)return null;const p=pe
  if(mapBlocked(RUN.M,L.x,L.y,5))return null;p.x=L.x;p.y=L.y;p.yaw=Math.atan2(L.tx,L.ty);if(p.dog){p.dog.x=p.x;p.dog.y=p.y}RUN.peds.push(p);return p}
 function pedSpawnAt(type,x,y,o){const p=pedMk(type,Object.assign({e:0,s:0,free:true},o||{}));p.x=x;p.y=y;mapCollide(RUN.M,p,4);RUN.peds.push(p);return p}
 function pedSpawnNear(x,y,type,acc){const f=streetNear(60,150,null,x,y);if(!f)return;const p=pedMk('walker',{e:f.E.i,s:f.s,watch:acc});const L=laneAt(p);p.x=L.x;p.y=L.y;RUN.peds.push(p)}
-const pedSay=(p,s,c)=>{if(Math.hypot(p.x-C.x,p.y-C.y)<330)ftxt(p.x,p.y-4,s,c||'#ffffff');p.talkT=1.2};
+const pedSay=(p,s,c)=>{if(Math.hypot(p.x-C.x,p.y-C.y)<330){ftxt(p.x,p.y-4,s,c||'#ffffff');pedVoice(p,s)}p.talkT=1.2};
 function walkTo(p,x,y,sp,dt){const dx=x-p.x,dy=y-p.y,d=Math.hypot(dx,dy);if(d<1)return d;const k=Math.min(d,sp*dt);p.x+=dx/d*k;p.y+=dy/d*k;p.yaw+=wrapA(Math.atan2(dx,dy)-p.yaw)*Math.min(1,dt*8);mapCollide(RUN.M,p,4);return d}
-function pedUpdate(p,dt){if(p.staff){staffUpdate(p,dt);if(p.talkT>0)p.talkT-=dt;return}p.t+=dt;if(p.cool>0)p.cool-=dt;if(p.talkT>0)p.talkT-=dt;const dc=Math.hypot(C.x-p.x,C.y-p.y);
+function pedUpdate(p,dt){if(p.staff){staffUpdate(p,dt);if(p.talkT>0)p.talkT-=dt;return}if(p.hguard){if(p.talkT>0)p.talkT-=dt;return}p.t+=dt;if(p.cool>0)p.cool-=dt;if(p.talkT>0)p.talkT-=dt;const dc=Math.hypot(C.x-p.x,C.y-p.y);
  const hidden=C.sneak&&hideSpot(RUN.M,C.x,C.y),sees=dc<85&&!C.down&&!hidden&&!C.up;
  if(p.swing>0)p.swing-=dt;if(pedHostile(p,dt,dc,dc<130&&!C.down&&!hidden&&!C.up&&mapLOS(RUN.M,p.x,p.y,C.x,C.y)))return;
  /* the animal control officer: comes at you with the net */
@@ -221,14 +221,14 @@ function catPushed(dt){let busy=false;
 
 /* ---------------- running it ---------------- */
 function trafficStart(){RUN.vehs=[];RUN.peds=[];RUN.accs=[];RUN.cont=[];RUN.accT=R(45,80);RUN.spawnTT=0;
- RUN.garbageN=RUN.today==='trash'?2:Math.random()<.3?1:0;RUN.policeN=Math.random()<.6?1:0;RUN.vanN=SV.stats.trips>2&&Math.random()<.35?1:0;RUN.iceN=RUN.today!=='rain'&&Math.random()<.5?1:0;RUN.treats=[];
+ RUN.garbageN=RUN.today==='trash'?2:Math.random()<.3?1:0;RUN.policeN=Math.random()<.6?1:0;RUN.vanN=SV.stats.trips>2&&Math.random()<.35?1:0;RUN.iceN=!RAINY[RUN.today]&&Math.random()<.5?1:0;RUN.treats=[];
  if(RUN.today==='trash')say('BIN DAY. THE GARBAGE TRUCKS ARE OUT. GET TO THE BINS FIRST.',4,'#ffd94d');
  heatStart();for(let k=0;k<6;k++)vSpawn('car',{min:200,max:900});for(let k=0;k<5;k++)pedSpawn(['walker','dogwalker','jogger','kid','grump'][k])}
-function trafficUpdate(dt){ADTsim=dt;if(RUN.noTraffic){accUpdate(0);return}engineSounds(dt);const dk=night(),ds=dusk(),rain=RUN.today==='rain';
+function trafficUpdate(dt){ADTsim=dt;if(RUN.noTraffic){accUpdate(0);return}engineSounds(dt);const dk=night(),ds=dusk(),rain=RAINY[RUN.today];
  RUN.spawnTT-=dt;if(RUN.spawnTT<=0){RUN.spawnTT=.5;const n=k=>RUN.vehs.filter(v=>v.kind===k&&!v.gone).length,np=k=>RUN.peds.filter(p=>p.type===k&&!p.gone).length;
-  const want={icecream:RUN.iceN&&!dk&&!ds?1:0,car:dk?4:rain?6:8,bike:dk||rain?0:2,bus:dk?0:1,garbage:RUN.garbageN,police:RUN.policeN,van:RUN.vanN&&!dk?1:0};
+  const want={icecream:RUN.iceN&&!dk&&!ds?1:0,car:dk?(RUN.today==='storm'?3:4):rain?6:8,bike:dk||rain?0:2,bus:dk?0:1,garbage:RUN.garbageN,police:RUN.policeN,van:RUN.vanN&&!dk?1:0};
   heatSpawn();for(const k in want)if(n(k)<want[k]){const v=vSpawn(k);if(v&&k==='van'&&!RUN.vanSeen){RUN.vanSeen=1}if(v&&k==='garbage')v.hw2=NETW.edges[v.e].hw+170}
-  const pw=Math.round((dk?2:ds?6:9)*(rain?.5:RUN.today==='snow'?.6:RUN.today==='halloween'?1.6:1));if(RUN.peds.filter(p=>!p.free&&!p.watch).length<pw){const T=['walker','walker','dogwalker','dogwalker','jogger','kid','grump'];if(RUN.today==='halloween')T.push('kid','kid','kid','kid','kid');if(!dk&&!ds&&!np('mail'))T.push('mail','mail');if(ds)T.push('jogger','jogger');pedSpawn(T[(Math.random()*T.length)|0])}}
+  const pw=Math.round((dk?2:ds?6:9)*(rain?(RUN.today==='storm'?.2:.5):RUN.today==='snow'?.6:RUN.today==='halloween'?1.6:1));if(RUN.peds.filter(p=>!p.free&&!p.watch).length<pw){const T=['walker','walker','dogwalker','dogwalker','jogger','kid','grump'];if(RUN.today==='halloween')T.push('kid','kid','kid','kid','kid');if(!dk&&!ds&&!np('mail'))T.push('mail','mail');if(ds)T.push('jogger','jogger');pedSpawn(T[(Math.random()*T.length)|0])}}
  for(const v of RUN.vehs){if(v.kind==='garbage'&&!v.hw2)v.hw2=NETW.edges[v.e].hw+170;withNearest(v.x,v.y,()=>vUpdate(v,dt));if(!v.resp&&!v.parked&&!v.wreck&&!v.out&&!v.hunt&&farAll(v.x,v.y,1400))v.gone=true;if(v.parked&&v.parked.done){v.parked=null;v.stopT=0;v.resp=null;delete v.goal}}
  RUN.vehs=RUN.vehs.filter(v=>!v.gone);
  for(const p of RUN.peds){withNearest(p.x,p.y,()=>pedUpdate(p,dt));if(!p.free&&farAll(p.x,p.y,1200))p.gone=true}

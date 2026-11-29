@@ -220,6 +220,22 @@ team score shows at the end of each trip and in the lobby. Animal control strike
   last week of October): you go out at dusk; trick-or-treaters in sheets, witch hats and pumpkin heads on every
   sidewalk, jack-o'-lanterns on the porches and bowls of cat treats beside some of them (free to take), and a
   black cat gets noticed.
+- **Storm night.** Some rainy days are a storm (more often from spring to autumn): you go out late and it gets
+  worse. Everything a rainy day does, plus lightning (the sky goes white, the thunder comes after; close thunder
+  sends every animal near you running); a bang from the transformer and THE POWER GOES OUT (street lamps and
+  windows dark, candles in a few windows); puddles that grow along the curbs (wet paws, and a car through one
+  throws a wave over you); the storm drain roars and pulls a cat toward it, and too close it hurts; and the wind
+  brings branches down on parked cars (a creak and a shadow first, then the crash and the car alarm: do not be
+  under it). The animals hole up on porches and under cars, people stay in, and every neighbor stays home: any
+  of them who likes you (or the one you live with) takes you in, with a towel, a full meal, dry fur and nobody
+  looking for you.
+- **Night heists.** After dark a raccoon crew (BANDIT, MASK and LITTLE MASK) plans a job near you: the
+  drive-thru dumpster, the thrift store's back door or the gas station's back room. They wait round the corner
+  (on the map). Walk up and they go in. Pick your part: stand on the LOOKOUT mark and when the night clerk comes
+  out with his flashlight, HISS (or yowl) and the crew freezes (frozen raccoons in the dark are just trash bags);
+  or go IN with them and the lid comes open more than twice as fast, but when their lookout says PSST it is you
+  who has to sneak or hide. Seen: BUSTED, the crew scatters, and a cat in the light gets the blame. Done: the
+  crew splits the take at your feet. In Play Together it is a two-cat job.
 - **The Crow's tip.** Once the Crow trusts you (his first ask done), the gate screen offers his tip for one shiny
   thing from the stash (a key, spoon, tag or ring; C / X / the TIP button). Out there he marks the four richest
   untouched spots far out of town in gold on the map, and points out a lost cat.
@@ -259,6 +275,11 @@ team score shows at the end of each trip and in the lobby. Animal control strike
   drop it. Get it home for big value. Sounds: footsteps that know grass, road, snow, water and floors; engines that
   rise as a car comes near; a purr when somebody holds you, when two cats groom, in Lantern's basket; a chime on the
   thrift store door.
+- **Voices and barks.** Everybody who talks has a little chiptune voice, a blip per syllable pitched from the
+  letters, so the same line always sounds the same: Gas Guy low and flat, Pip high, Bottie a square-wave robot,
+  the Elder soft, Old Thornback very, very low; people on the street by type (kids high, the grump low). Animals
+  sound off when they notice you and now and then on their own: geese honk, crows caw, dogs bark, owls hoot,
+  raccoons chitter, squirrels chatter, the coyote howls, the hawk screams, all quieter the farther away.
 - **How the cat moves.** The tail flicks now and then (fast twitches when you are sneaking up on something); left alone
   the cat sits, then settles into a loaf with its tail wrapped round, and after a long loaf gets up for a big
   stretch, front end down and back end up, and settles again. A nap in the sunny window or Lantern's basket ends in a
@@ -332,6 +353,9 @@ src/weather.js   snow, fog, Halloween, the calendar, paw prints, the Crow's tip
 src/goodcat.js   mice and rats, reputation, lost pets
 src/neighbors.js the neighbors: who they are, their houses, days, talk, asks, friendship, looks
 src/south.js     down south: Points, Old Thornback, recess, the underpass, the river and gas station asks
+src/storm.js     storm night: lightning, the power cut, flooding, falling branches, shelter
+src/heists.js    the raccoon crew's night jobs: lookout or lead, the night clerk
+src/voices.js    chiptune voices for everyone who talks, and the animals' calls
 src/ui.js        HUD and menus
 src/main.js      boot, loop, test hooks (window.__oc under automation)
 ```
