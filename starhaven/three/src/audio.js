@@ -56,6 +56,8 @@
       case 'growl': tone(90, 0.5, 'sawtooth', 0.05, -30); hiss(0.4, 0.03, 300); break;
       case 'yelp': tone(700, 0.18, 'square', 0.05, 400); break;
       case 'snare': tone(420, 0.1, 'triangle', 0.05, 200); break;
+      case 'caw': tone(520, 0.18, 'sawtooth', 0.02, -260); tone(480, 0.16, 'sawtooth', 0.018, -240, 0.22); break;   // a crow, far off
+      case 'chirp': tone(2600, 0.06, 'sine', 0.018, 600); tone(3000, 0.05, 'sine', 0.015, 400, 0.09); break;
       case 'crack': tone(1400, 0.06, 'square', 0.04, -900); hiss(0.18, 0.07, 4200, 1500); tone(900, 0.05, 'square', 0.03, -600, 0.09); break;   // ice giving
       case 'thud': tone(70, 0.6, 'sine', 0.12, -40); hiss(0.5, 0.09, 400, 120); break;
       case 'howl': tone(300, 1.6, 'sawtooth', 0.04, 260); tone(302, 1.6, 'sine', 0.05, 250, 0.05); break;

@@ -105,6 +105,14 @@ inside it) and works offline.
   crystals grow from the islands' edges; the Eclipse herself is glimpsed over the Weighing's pool when she speaks.
   In the Dawnhold, shafts of morning light slant in over the east wall and butterflies wander the lawns.
 
+- **Polish, round three:** staged cutscene cameras can no longer sit inside a wall, a building or the ground.
+  Wren leaves footprints in the snow Below that fade after a while; crows wheel and caw over the Winter Wood, birds
+  chirp at its edge, and the first time she reaches it a fox bolts across the road. In the Climb one shard shivers
+  under her and falls a second after she lands (the dark puts it back later); the cells have a tally of days
+  scratched into a slab of glass; the Swallowing Dark growls more often the closer it gets, and its eyes go red when
+  it's nearly on her. In Starhaven a tune comes back to the street a phrase at a time, one more with every lamp
+  lit, and when the mural is finished the townsfolk come up to the square to see it.
+
 ## Saving and chapters
 
 The game remembers, in this browser, every part you have reached and the furthest one. The title screen has

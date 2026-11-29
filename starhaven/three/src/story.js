@@ -814,6 +814,8 @@
     g.save(); g.shadowColor = '#ffe8a0'; g.shadowBlur = 18; g.fillStyle = '#fff8d8'; CONST.forEach(([x, y]) => { g.beginPath(); g.arc(x * Wd, y * Ht, 6, 0, 6.3); g.fill(); }); g.restore();
     m.tex.needsUpdate = true; S.star.wallGlow();
     if (S.star.ash) S.star.ash.visible = false; S.audio.sfx('stair');
+    // the people of the road come up to the square to see it
+    [['dusk1', -3.2, 41.5], ['dusk2', -1.2, 40.6], ['dusk3', 1.4, 40.8], ['dusk4', 3.0, 42.2], ['mirelle', 4.4, 43.6]].forEach(([id, dx, z]) => { const n = A().npcs.find(q => q.id === id); if (n) { n.pos.set(X + dx, 0, z); n.yaw = 0; n.fixed = true; n.fig.anim.storyExpr = 'joy'; } });
     await lines([['narr', 'When the last star goes on, the ash stops falling. Not slowly. All at once, as if someone had remembered to close a door.'],
       ['mirelle', 'What do we call it? It needs a name. Everything up here needs a name; we found that out the hard way.', 'ask']]);
     const c = await S.ui.choose(['"The Lantern."', '"The Wren."', '"Mirelle\'s Lamps."']); F.muralName = ['Lantern', 'Wren', 'Lamps'][c];

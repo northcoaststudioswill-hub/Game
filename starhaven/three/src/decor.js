@@ -203,7 +203,47 @@
     pts.geometry.attributes.position.needsUpdate = true;
   }
   let gT = 0;
+  // footprints she leaves in the snow, fading after a while
+  const prints = []; let lastPrint = null, printSide = 1, printMat = null;
+  function footprint(p) {
+    if (!printMat) printMat = new THREE.MeshBasicMaterial({ color: '#b8b4dc', transparent: true, opacity: 0.55, depthWrite: false });
+    const m = prints.length >= 70 ? prints.shift().m : new THREE.Mesh(new THREE.CircleGeometry(0.09, 8), printMat.clone());
+    const sx = Math.cos(p.yaw) * 0.12 * printSide; printSide *= -1;
+    m.position.set(p.pos.x + sx, S.world.height(p.pos.x, p.pos.z) + 0.03, p.pos.z - Math.sin(p.yaw) * 0.12 * -printSide); m.rotation.set(-Math.PI / 2, 0, -p.yaw); m.scale.set(1, 1.6, 1); m.material.opacity = 0.55;
+    if (!m.parent) S.gfx.scene.add(m); prints.push({ m, age: 0 });
+  }
+  // crows over the wood, and a fox that bolts across the road the first time she comes near
+  let crows = null, fox = null;
+  function makeCrows() {
+    crows = []; for (let i = 0; i < 9; i++) { const g = new THREE.Group(), body = S.gfx.mesh(new THREE.SphereGeometry(0.16, 8, 6), '#1e1a2a', { inkW: 0.5 }); body.scale.set(0.8, 0.7, 1.5); g.add(body);
+      const ws = []; for (const sd of [-1, 1]) { const w = new THREE.Group(); w.position.x = sd * 0.08; g.add(w); const pl = S.gfx.mesh(new THREE.PlaneGeometry(0.5, 0.2), '#1e1a2a', { side: THREE.DoubleSide, ink: false }); pl.rotation.x = -Math.PI / 2; pl.position.x = sd * 0.25; w.add(pl); ws.push(w); }
+      S.gfx.scene.add(g); crows.push({ g, ws, a: i * 0.7, r: 10 + (i % 3) * 4, h: 16 + (i % 4) * 2, sp: 0.16 + (i % 3) * 0.04, cx: 85 + (i % 2) * 15, cz: (i % 3 - 1) * 12 }); }
+  }
+  function makeFox() {
+    const g = new THREE.Group(), fur = '#e0743a', M = (geo, c, o) => S.gfx.mesh(geo, c, o);
+    const body = M(new THREE.CapsuleGeometry(0.15, 0.45, 4, 8), fur); body.rotation.x = Math.PI / 2; body.position.y = 0.36; g.add(body);
+    const head = M(new THREE.ConeGeometry(0.15, 0.36, 7), fur); head.rotation.x = Math.PI / 2; head.position.set(0, 0.46, 0.42); g.add(head);
+    for (const sd of [-1, 1]) { const e = M(new THREE.ConeGeometry(0.05, 0.14, 4), '#3a2a20', { ink: false }); e.position.set(sd * 0.07, 0.6, 0.32); g.add(e); }
+    const tail = M(new THREE.ConeGeometry(0.11, 0.5, 7), fur); tail.rotation.x = -Math.PI / 2 - 0.4; tail.position.set(0, 0.42, -0.5); g.add(tail);
+    const tip = M(new THREE.SphereGeometry(0.07, 6, 5), '#ffffff', { ink: false }); tip.position.set(0, 0.6, -0.74); g.add(tip);
+    const legs = []; for (const [x, z] of [[-0.08, 0.2], [0.08, 0.2], [-0.08, -0.2], [0.08, -0.2]]) { const l = M(new THREE.CylinderGeometry(0.03, 0.025, 0.3, 5), '#3a2a20', { ink: false }); l.position.set(x, 0.15, z); g.add(l); legs.push(l); }
+    g.visible = false; S.gfx.scene.add(g); fox = { g, legs, run: false, t: 0 };
+  }
   D.tick = function (dt, t) {
+    const pl = S.actors.player;
+    // footprints, in the snow Below only
+    if (pl && !S.world.inDawn(pl.pos.z) && !S.world.inUmbra(pl.pos.z) && !S.world.inStar(pl.pos.x) && !pl.air) {
+      if (!lastPrint) lastPrint = pl.pos.clone(); if (pl.pos.distanceTo(lastPrint) > 0.55) { footprint(pl); lastPrint.copy(pl.pos); } }
+    for (const f of prints) { f.age += dt; if (f.age > 16) f.m.material.opacity = Math.max(0, 0.55 - (f.age - 16) * 0.1); }
+    if (!crows) { makeCrows(); makeFox(); }
+    const below = pl && pl.pos.x > 30 && pl.pos.x < 160 && Math.abs(pl.pos.z) < 80;
+    for (const c of crows) { c.g.visible = below; if (!below) continue; c.a += dt * c.sp; c.g.position.set(c.cx + Math.cos(c.a) * c.r, c.h + Math.sin(t * 0.7 + c.a) * 0.6, c.cz + Math.sin(c.a) * c.r); c.g.rotation.y = -c.a; c.g.rotation.z = -0.3; const w = Math.sin(t * 9 + c.a * 5) * 0.7; c.ws[0].rotation.z = w; c.ws[1].rotation.z = -w; }
+    if (below && Math.random() < dt * 0.25) S.audio.sfx('caw');
+    if (pl && pl.pos.x > 38 && pl.pos.x < 60 && Math.random() < dt * 0.3) S.audio.sfx('chirp');
+    // the fox: once, as she first reaches the edge of the wood
+    if (fox && !fox.done && pl && pl.pos.x > 43 && pl.pos.x < 60 && Math.abs(pl.pos.z) < 30) { fox.done = true; fox.run = true; fox.t = 0; fox.g.visible = true; fox.x0 = pl.pos.x + 7; S.audio.sfx('yelp'); }
+    if (fox && fox.run) { fox.t += dt; const z = S.world.roadZ(fox.x0) - 9 + fox.t * 7, x = fox.x0 + Math.sin(fox.t * 2) * 0.6; fox.g.position.set(x, S.world.height(x, z), z); fox.g.rotation.y = 0.1;
+      fox.legs.forEach((l, i) => l.rotation.x = Math.sin(t * 22 + (i % 2) * Math.PI) * 0.7); fox.g.children[0].position.y = 0.36 + Math.abs(Math.sin(t * 22)) * 0.04; if (fox.t > 3) { fox.run = false; fox.g.visible = false; } }
     if (!motes) return; const c = S.gfx.camera.position, p = S.actors.player;
     motes.material.uniforms.t.value = t; glitter.material.uniforms.t.value = t;
     const woodK = p ? S.clamp((p.pos.x - 40) / 10, 0, 1) : 0; motes.material.uniforms.k.value = woodK; motes.visible = woodK > 0.01;

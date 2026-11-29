@@ -21,6 +21,7 @@
   // middle of it, the cells
   U.PLATS = [[0, 53.3, 1.6, 0.9], [2.6, 57.2, 1.4, 1.9], [0, 61.2, 1.6, 3.3], [-3, 64.6, 1.4, 3.7], [-3, 74.1, 1.7, 3.7], [0.6, 78.2, 1.4, 4.9], [4.2, 81.6, 1.4, 6.0], [2, 87.4, 3.5, 7.0], [-3, 69.2, 5.6, -9]]
     .map(([x, lz, r, top]) => ({ x, z: UZ + lz, lz, r, top }));
+  U.PLATS[5].crumble = true;   // this one won't hold her for long
   U.CELLS = U.PLATS[8]; U.SUMMIT = U.PLATS[7];
   // the Swallowing Dark's road: straight slabs north from the summit, with gaps to jump, to double jump and to dash,
   // to an island where a door of light stands. Boxes in local z; all at the summit's height
@@ -29,17 +30,17 @@
   U.road = false;
   const onBox = (b, x, z) => x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1;
   const baseH = (x, z) => U.walkable(x, z - UZ) || Math.hypot(x, z - UZ) < 6 || Math.hypot(x + 8.2, z - UZ - 3.2) < 2.4 ? 0 : -40;   // Caelum's shard is ground, but not hers to reach
-  U.height = function (x, z) { let h = baseH(x, z); if (U.open.north) for (const p of U.PLATS) if (Math.hypot(x - p.x, z - p.z) < p.r && p.top > h) h = p.top;
+  U.height = function (x, z) { let h = baseH(x, z); if (U.open.north) for (const p of U.PLATS) if (!p.gone && Math.hypot(x - p.x, z - p.z) < p.r && p.top > h) h = p.top;
     if (U.road) { for (const b of U.ROAD) if (!b.gone && onBox(b, x, z)) h = Math.max(h, b.top); if (Math.hypot(x - U.DOOR.x, z - U.DOOR.z) < U.DOOR.r) h = Math.max(h, U.DOOR.top); } return h; };
   // the ground under her feet in the Climb: the highest surface at (x, z) that is not above her (with a little step)
   U.groundAt = function (x, z, y) {
     let g = -Infinity; if (baseH(x, z) === 0 && y > -0.6) g = 0;
-    for (const p of U.PLATS) if (Math.hypot(x - p.x, z - p.z) < p.r && p.top <= y + 0.45 && p.top > g) g = p.top;
+    for (const p of U.PLATS) if (!p.gone && Math.hypot(x - p.x, z - p.z) < p.r && p.top <= y + 0.45 && p.top > g) g = p.top;
     if (U.road) { for (const b of U.ROAD) if (!b.gone && onBox(b, x, z) && b.top <= y + 0.45 && b.top > g) g = b.top; if (Math.hypot(x - U.DOOR.x, z - U.DOOR.z) < U.DOOR.r && U.DOOR.top <= y + 0.45) g = Math.max(g, U.DOOR.top); }
     return g;
   };
   U.pushOut = function (pos) {   // the sides of a shard are walls when she is below its top
-    for (const p of U.PLATS) { if (pos.y > p.top - 0.3 || pos.y < p.top - 2.4) continue; const dx = pos.x - p.x, dz = pos.z - p.z, d = Math.hypot(dx, dz), m = p.r + 0.3; if (d < m && d > 1e-4) { pos.x = p.x + dx / d * m; pos.z = p.z + dz / d * m; } }
+    for (const p of U.PLATS) { if (p.gone || pos.y > p.top - 0.3 || pos.y < p.top - 2.4) continue; const dx = pos.x - p.x, dz = pos.z - p.z, d = Math.hypot(dx, dz), m = p.r + 0.3; if (d < m && d > 1e-4) { pos.x = p.x + dx / d * m; pos.z = p.z + dz / d * m; } }
   };
 
   const glass = o => S.gfx.mat('#140c24', Object.assign({ emissive: '#1e1038', ei: 0.7 }, o || {}));
@@ -90,7 +91,13 @@
     { const c = U.CELLS, cx = c.x - 2.6, cz = c.z + 2.0; U.rowanCage = { x: cx, z: cz };
       for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2, b = M(new THREE.CylinderGeometry(0.05, 0.06, 2.8, 5), '#140c24', { mat: glass({ flat: true }), inkCol: '#8a6aff', inkW: 0.8 }); b.position.set(cx + Math.cos(a) * 1.3, c.top + 1.4, cz + Math.sin(a) * 1.3); scene.add(b); U.climbParts.push(b); b.visible = false; }
       const lift = S.gfx.glowSprite('#c8b8ff', 3, 0.55); lift.scale.set(2.2, 16, 1); lift.position.set(c.x + 2.4, c.top + 7, c.z - 3.2); scene.add(lift); lift.visible = false; U.climbParts.push(lift); U.lift = { x: c.x + 2.4, z: c.z - 3.2, s: lift };
-      S.world.circle(cx, cz, 1.4, 3).h = 3; }
+      S.world.circle(cx, cz, 1.4, 3).h = 3;
+      // the tally: days scratched into a slab of glass, more than anyone could count
+      const tc = document.createElement('canvas'); tc.width = 256; tc.height = 128; const tg = tc.getContext('2d'); tg.strokeStyle = 'rgba(200,180,255,0.75)'; tg.lineWidth = 2;
+      for (let i = 0; i < 120; i++) { const gx = 8 + (i % 24) * 10, gy = 10 + Math.floor(i / 24) * 22; if (i % 5 === 4) { tg.beginPath(); tg.moveTo(gx - 40, gy + 14); tg.lineTo(gx + 2, gy + 2); tg.stroke(); } else { tg.beginPath(); tg.moveTo(gx, gy); tg.lineTo(gx + 1, gy + 16); tg.stroke(); } }
+      const slab = M(new THREE.BoxGeometry(4, 2.4, 0.3), '#140c24', { mat: glass({ flat: true }), inkCol: '#8a6aff' }); slab.position.set(c.x - 1.2, c.top + 1.2, c.z + 4.6); scene.add(slab); U.climbParts.push(slab); slab.visible = false;
+      const tally = new THREE.Mesh(new THREE.PlaneGeometry(3.8, 1.9), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(tc), transparent: true })); tally.position.set(c.x - 1.2, c.top + 1.2, c.z + 4.44); tally.rotation.y = Math.PI; scene.add(tally); U.climbParts.push(tally); tally.visible = false;
+      }   // (no collider: it would reach up through the stair above)
     // the void: shards drifting, stars far below and far above, a violet haze
     { const list = []; for (let i = 0; i < 140; i++) { const a = S.rnd(i * 3.3) * Math.PI * 2, r = 14 + S.rnd(i * 5.1) * 60; list.push({ x: Math.cos(a) * r, y: -30 + S.rnd(i * 2.2) * 50, z: UZ + 20 + Math.sin(a) * r, s: 0.4 + S.rnd(i * 7.7) * 2.2, sy: 1.5 + S.rnd(i) * 2, rx: S.rnd(i * 4) * 3, rz: S.rnd(i * 9) * 3 }); }
       U.shards = S.decor.inst(new THREE.OctahedronGeometry(1, 0), '#140c24', list, { mat: glass({ flat: true }), inkCol: '#6a4ad8', cast: false }); }
@@ -156,7 +163,9 @@
     for (const e of D.eyes) { const bl = Math.sin(t * 1.3 + e.ph) > 0.93; e.e.scale.set(1, bl ? 0.1 : 1, 1); }
     for (const b of U.ROAD) for (const s of b.g.children) if (s.userData.drop != null && s.position.z < D.z - 1) { s.userData.drop += dt; s.position.y -= s.userData.drop * 9 * dt; s.rotation.x += dt * 0.6; }   // the road falls away behind
     for (const b of U.ROAD) if (b.z1 < D.z - 1) b.gone = true;
-    return player.pos.z - D.z;   // how far ahead of it she is
+    const lead = player.pos.z - D.z; D.growlT = (D.growlT || 0) - dt; if (lead < 7 && D.growlT <= 0) { D.growlT = 0.6 + lead * 0.25; S.audio.sfx('growl'); if (lead < 3) S.cam.shake(0.25); }   // the nearer it is, the more often you hear it
+    for (const e of D.eyes) e.e.children.forEach(s => s.material.color.set(lead < 3 ? '#ff4a7a' : '#e8e0ff'));
+    return lead;   // how far ahead of it she is
   };
   // glasslings: little crawlers of black glass on the cells' floor, circling, sharp to touch
   U.glasslings = [];
@@ -179,6 +188,12 @@
     const pl = S.actors.player;
     for (const gl of U.glasslings) { gl.a += dt * gl.sp; const c = U.CELLS; gl.pos.set(c.x + Math.cos(gl.a) * gl.r, c.top + Math.abs(Math.sin(t * 9 + gl.a)) * 0.05, c.z + Math.sin(gl.a) * gl.r); gl.g.rotation.y = -gl.a + (gl.sp > 0 ? 0 : Math.PI);
       if (pl && Math.hypot(pl.pos.x - gl.pos.x, pl.pos.z - gl.pos.z) < 0.8 && Math.abs(pl.pos.y - gl.pos.y) < 1) { const dx = pl.pos.x - gl.pos.x, dz = pl.pos.z - gl.pos.z, d = Math.hypot(dx, dz) || 1; S.actors.hurtPlayer(dx / d, dz / d); } }
+    // the crumbling shard: it shivers when she lands on it, then falls; a while later the dark puts it back
+    for (const p of U.PLATS) if (p.crumble && U.climbParts) { const g = U.climbParts[U.PLATS.indexOf(p)];
+      const on = pl && pl.climb && !pl.air && !p.gone && Math.hypot(pl.pos.x - p.x, pl.pos.z - p.z) < p.r && Math.abs(pl.pos.y - p.top) < 0.1;
+      if (on) { p.shake = (p.shake || 0) + dt; if (p.shake < dt * 1.5) S.audio.sfx('crack'); }
+      if (p.shake > 0 && !p.gone) { g.position.x = p.x + Math.sin(t * 60) * 0.05 * Math.min(1, p.shake); if (!on) p.shake = Math.max(0, p.shake - dt * 0.3); if (p.shake > 0.9) { p.gone = true; p.fallT = 0; S.audio.sfx('crack'); S.fx.burst(V(p.x, p.top, p.z), ['#8a6aff', '#140c24'], 12, 2, 0.2, { life: 0.6, grav: 6 }); } }
+      if (p.gone) { p.fallT += dt; g.position.y = p.top - p.fallT * p.fallT * 6; g.rotation.z = p.fallT * 0.6; if (p.fallT > 3.2) { p.gone = false; p.shake = 0; g.position.set(p.x, p.top, p.z); g.rotation.z = 0; } } }
     if (U.lift && U.lift.s.visible) U.lift.s.material.opacity = 0.4 + Math.sin(t * 3) * 0.15;
     if (U.shards) U.shards.rotation.y += dt * 0.004;
     for (const a of U.altars) {

@@ -221,6 +221,8 @@
     if (!St.built) return;
     for (const c of St.cats || []) { const U = c.g.userData; U.tail.rotation.z = Math.sin(t * 2.2 + c.ph) * 0.5; U.tail.rotation.x = -0.4 + Math.sin(t * 1.3 + c.ph) * 0.15; U.head.rotation.y = Math.sin(t * 0.5 + c.ph) * 0.5; }
     for (const sm of St.smokes || []) S.props.tickSmoke(sm, dt, t);
+    { const lit = St.lamps.filter(l => l.lit).length, pl = S.actors.player; St.musT = (St.musT || 0) - dt;   // the street remembers a tune, one lamp at a time
+      if (lit && pl && pl.pos.x > 300 && St.musT <= 0) { const seq = [0, 2, 4, 2, 5, 4, 2, 0, 3, 2, 1, 0]; St.musI = (St.musI || 0) + 1; St.musT = 0.55; if (St.musI % 12 < lit * 3) S.audio.harp(seq[St.musI % 12] + (St.musI % 24 < 12 ? 0 : 1), 0.35 + lit * 0.12); } }
     if (St.tetherLine && St.tetherLine.visible) { const a = St.tetherA.pos, b = St.tetherB.pos, p = St.tetherLine.geometry.attributes.position, h = 1.25;
       p.setXYZ(0, a.x, a.y + h, a.z); p.setXYZ(1, (a.x + b.x) / 2, (a.y + b.y) / 2 + h + 0.15 + Math.sin(t * 3) * 0.05, (a.z + b.z) / 2); p.setXYZ(2, b.x, b.y + h + 0.1, b.z); p.needsUpdate = true; St.tetherLine.material.opacity = 0.6 + Math.sin(t * 4) * 0.3; }
     for (const b of St.banners || []) b.children[0].rotation.x = Math.sin(t * 0.9 + b.position.z) * 0.05;

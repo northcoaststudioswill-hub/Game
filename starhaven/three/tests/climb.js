@@ -33,7 +33,7 @@ const { chromium } = require('playwright'); const path = require('path'); const 
       if (p.pos.y < -20) break;
     }
     S.input.script = { x: 0, y: 0 }; for (let k = 0; k < 20; k++) S.test.step(1); S.input.script = null;
-    const onIt = Math.hypot(P.x - p.pos.x, P.z - p.pos.z) < P.r && Math.abs(p.pos.y - P.top) < 0.15; S.test.frozen = false; S.test.render();
+    const onIt = Math.hypot(P.x - p.pos.x, P.z - p.pos.z) < P.r && Math.abs(p.pos.y - P.top) < 0.15; S.test.render();   // stays frozen: no real time passes between hops
     return { i, onIt, y: +p.pos.y.toFixed(2), used };
   }, [i, moves]);
   const res = [];
@@ -43,7 +43,7 @@ const { chromium } = require('playwright'); const path = require('path'); const 
   res.push(await hop(3, { jumpAt: 1.4, double: true }));
   // the dash gap: first without the dash (she should fall into the cells), then with it
   const noDash = await hop(4, { jumpAt: 0.3, double: true, doubleVy: 0.2 }); res.push({ noDash });
-  await until(() => SH.flags.sawCells && !SH.story.busy, 30000); await page.waitForTimeout(400); await shot('03-cells');
+  await ev(() => { SH.test.frozen = false; }); await until(() => SH.flags.sawCells && !SH.story.busy, 30000); await page.waitForTimeout(400); await shot('03-cells');
   await ev(() => { const p = SH.actors.player, c = SH.umbra.CELLS, cg = SH.umbra.rowanCage; p.pos.set(cg.x + 2.2, c.top, cg.z - 0.6); p.yaw = Math.atan2(cg.x - p.pos.x, cg.z - p.pos.z); SH.cam.snapBehind(); SH.cam.yaw = p.yaw - 0.4; SH.flags.invulnerable = 1; }); await page.waitForTimeout(800); await shot('04-rowan-cage');
   await ev(() => { SH.test.hold = 30; SH.story.interact(); }); await until(() => !SH.story.busy, 30000);
   await ev(() => { const p = SH.actors.player, L = SH.umbra.lift; p.pos.set(L.x, SH.umbra.CELLS.top, L.z); }); await page.waitForTimeout(500); await until(() => !SH.story.busy && SH.actors.player.pos.y > 3, 20000); res.push({ lifted: await ev(() => +SH.actors.player.pos.y.toFixed(2)) });
@@ -51,7 +51,7 @@ const { chromium } = require('playwright'); const path = require('path'); const 
   res.push(await hop(5, { jumpAt: 1.2 }));
   res.push(await hop(6, { jumpAt: 1.2 }));
   res.push(await hop(7, { jumpAt: 1.0 }));
-  await until(() => SH.flags.climbed, 10000); await ev(() => { SH.test.hold = 700; }); await page.waitForTimeout(1500); await shot('06-summit');
+  await ev(() => { SH.test.frozen = false; }); await until(() => SH.flags.climbed, 10000); await ev(() => { SH.test.hold = 700; }); await page.waitForTimeout(1500); await shot('06-summit');
   // the Swallowing Dark: run north, jump each gap with what it needs, and stay ahead of it
   await until(() => SH.umbra.dark && SH.umbra.dark.on && !SH.story.busy, 40000); await ev(() => { SH.test.hold = 30; });
   const chase = await ev(() => {

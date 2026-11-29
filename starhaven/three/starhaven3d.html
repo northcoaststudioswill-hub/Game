@@ -756,6 +756,8 @@ window.SH = window.SH || {};
       case 'growl': tone(90, 0.5, 'sawtooth', 0.05, -30); hiss(0.4, 0.03, 300); break;
       case 'yelp': tone(700, 0.18, 'square', 0.05, 400); break;
       case 'snare': tone(420, 0.1, 'triangle', 0.05, 200); break;
+      case 'caw': tone(520, 0.18, 'sawtooth', 0.02, -260); tone(480, 0.16, 'sawtooth', 0.018, -240, 0.22); break;   // a crow, far off
+      case 'chirp': tone(2600, 0.06, 'sine', 0.018, 600); tone(3000, 0.05, 'sine', 0.015, 400, 0.09); break;
       case 'crack': tone(1400, 0.06, 'square', 0.04, -900); hiss(0.18, 0.07, 4200, 1500); tone(900, 0.05, 'square', 0.03, -600, 0.09); break;   // ice giving
       case 'thud': tone(70, 0.6, 'sine', 0.12, -40); hiss(0.5, 0.09, 400, 120); break;
       case 'howl': tone(300, 1.6, 'sawtooth', 0.04, 260); tone(302, 1.6, 'sine', 0.05, 250, 0.05); break;
@@ -2287,7 +2289,47 @@ window.SH = window.SH || {};
     pts.geometry.attributes.position.needsUpdate = true;
   }
   let gT = 0;
+  // footprints she leaves in the snow, fading after a while
+  const prints = []; let lastPrint = null, printSide = 1, printMat = null;
+  function footprint(p) {
+    if (!printMat) printMat = new THREE.MeshBasicMaterial({ color: '#b8b4dc', transparent: true, opacity: 0.55, depthWrite: false });
+    const m = prints.length >= 70 ? prints.shift().m : new THREE.Mesh(new THREE.CircleGeometry(0.09, 8), printMat.clone());
+    const sx = Math.cos(p.yaw) * 0.12 * printSide; printSide *= -1;
+    m.position.set(p.pos.x + sx, S.world.height(p.pos.x, p.pos.z) + 0.03, p.pos.z - Math.sin(p.yaw) * 0.12 * -printSide); m.rotation.set(-Math.PI / 2, 0, -p.yaw); m.scale.set(1, 1.6, 1); m.material.opacity = 0.55;
+    if (!m.parent) S.gfx.scene.add(m); prints.push({ m, age: 0 });
+  }
+  // crows over the wood, and a fox that bolts across the road the first time she comes near
+  let crows = null, fox = null;
+  function makeCrows() {
+    crows = []; for (let i = 0; i < 9; i++) { const g = new THREE.Group(), body = S.gfx.mesh(new THREE.SphereGeometry(0.16, 8, 6), '#1e1a2a', { inkW: 0.5 }); body.scale.set(0.8, 0.7, 1.5); g.add(body);
+      const ws = []; for (const sd of [-1, 1]) { const w = new THREE.Group(); w.position.x = sd * 0.08; g.add(w); const pl = S.gfx.mesh(new THREE.PlaneGeometry(0.5, 0.2), '#1e1a2a', { side: THREE.DoubleSide, ink: false }); pl.rotation.x = -Math.PI / 2; pl.position.x = sd * 0.25; w.add(pl); ws.push(w); }
+      S.gfx.scene.add(g); crows.push({ g, ws, a: i * 0.7, r: 10 + (i % 3) * 4, h: 16 + (i % 4) * 2, sp: 0.16 + (i % 3) * 0.04, cx: 85 + (i % 2) * 15, cz: (i % 3 - 1) * 12 }); }
+  }
+  function makeFox() {
+    const g = new THREE.Group(), fur = '#e0743a', M = (geo, c, o) => S.gfx.mesh(geo, c, o);
+    const body = M(new THREE.CapsuleGeometry(0.15, 0.45, 4, 8), fur); body.rotation.x = Math.PI / 2; body.position.y = 0.36; g.add(body);
+    const head = M(new THREE.ConeGeometry(0.15, 0.36, 7), fur); head.rotation.x = Math.PI / 2; head.position.set(0, 0.46, 0.42); g.add(head);
+    for (const sd of [-1, 1]) { const e = M(new THREE.ConeGeometry(0.05, 0.14, 4), '#3a2a20', { ink: false }); e.position.set(sd * 0.07, 0.6, 0.32); g.add(e); }
+    const tail = M(new THREE.ConeGeometry(0.11, 0.5, 7), fur); tail.rotation.x = -Math.PI / 2 - 0.4; tail.position.set(0, 0.42, -0.5); g.add(tail);
+    const tip = M(new THREE.SphereGeometry(0.07, 6, 5), '#ffffff', { ink: false }); tip.position.set(0, 0.6, -0.74); g.add(tip);
+    const legs = []; for (const [x, z] of [[-0.08, 0.2], [0.08, 0.2], [-0.08, -0.2], [0.08, -0.2]]) { const l = M(new THREE.CylinderGeometry(0.03, 0.025, 0.3, 5), '#3a2a20', { ink: false }); l.position.set(x, 0.15, z); g.add(l); legs.push(l); }
+    g.visible = false; S.gfx.scene.add(g); fox = { g, legs, run: false, t: 0 };
+  }
   D.tick = function (dt, t) {
+    const pl = S.actors.player;
+    // footprints, in the snow Below only
+    if (pl && !S.world.inDawn(pl.pos.z) && !S.world.inUmbra(pl.pos.z) && !S.world.inStar(pl.pos.x) && !pl.air) {
+      if (!lastPrint) lastPrint = pl.pos.clone(); if (pl.pos.distanceTo(lastPrint) > 0.55) { footprint(pl); lastPrint.copy(pl.pos); } }
+    for (const f of prints) { f.age += dt; if (f.age > 16) f.m.material.opacity = Math.max(0, 0.55 - (f.age - 16) * 0.1); }
+    if (!crows) { makeCrows(); makeFox(); }
+    const below = pl && pl.pos.x > 30 && pl.pos.x < 160 && Math.abs(pl.pos.z) < 80;
+    for (const c of crows) { c.g.visible = below; if (!below) continue; c.a += dt * c.sp; c.g.position.set(c.cx + Math.cos(c.a) * c.r, c.h + Math.sin(t * 0.7 + c.a) * 0.6, c.cz + Math.sin(c.a) * c.r); c.g.rotation.y = -c.a; c.g.rotation.z = -0.3; const w = Math.sin(t * 9 + c.a * 5) * 0.7; c.ws[0].rotation.z = w; c.ws[1].rotation.z = -w; }
+    if (below && Math.random() < dt * 0.25) S.audio.sfx('caw');
+    if (pl && pl.pos.x > 38 && pl.pos.x < 60 && Math.random() < dt * 0.3) S.audio.sfx('chirp');
+    // the fox: once, as she first reaches the edge of the wood
+    if (fox && !fox.done && pl && pl.pos.x > 43 && pl.pos.x < 60 && Math.abs(pl.pos.z) < 30) { fox.done = true; fox.run = true; fox.t = 0; fox.g.visible = true; fox.x0 = pl.pos.x + 7; S.audio.sfx('yelp'); }
+    if (fox && fox.run) { fox.t += dt; const z = S.world.roadZ(fox.x0) - 9 + fox.t * 7, x = fox.x0 + Math.sin(fox.t * 2) * 0.6; fox.g.position.set(x, S.world.height(x, z), z); fox.g.rotation.y = 0.1;
+      fox.legs.forEach((l, i) => l.rotation.x = Math.sin(t * 22 + (i % 2) * Math.PI) * 0.7); fox.g.children[0].position.y = 0.36 + Math.abs(Math.sin(t * 22)) * 0.04; if (fox.t > 3) { fox.run = false; fox.g.visible = false; } }
     if (!motes) return; const c = S.gfx.camera.position, p = S.actors.player;
     motes.material.uniforms.t.value = t; glitter.material.uniforms.t.value = t;
     const woodK = p ? S.clamp((p.pos.x - 40) / 10, 0, 1) : 0; motes.material.uniforms.k.value = woodK; motes.visible = woodK > 0.01;
@@ -2522,6 +2564,8 @@ window.SH = window.SH || {};
     if (!St.built) return;
     for (const c of St.cats || []) { const U = c.g.userData; U.tail.rotation.z = Math.sin(t * 2.2 + c.ph) * 0.5; U.tail.rotation.x = -0.4 + Math.sin(t * 1.3 + c.ph) * 0.15; U.head.rotation.y = Math.sin(t * 0.5 + c.ph) * 0.5; }
     for (const sm of St.smokes || []) S.props.tickSmoke(sm, dt, t);
+    { const lit = St.lamps.filter(l => l.lit).length, pl = S.actors.player; St.musT = (St.musT || 0) - dt;   // the street remembers a tune, one lamp at a time
+      if (lit && pl && pl.pos.x > 300 && St.musT <= 0) { const seq = [0, 2, 4, 2, 5, 4, 2, 0, 3, 2, 1, 0]; St.musI = (St.musI || 0) + 1; St.musT = 0.55; if (St.musI % 12 < lit * 3) S.audio.harp(seq[St.musI % 12] + (St.musI % 24 < 12 ? 0 : 1), 0.35 + lit * 0.12); } }
     if (St.tetherLine && St.tetherLine.visible) { const a = St.tetherA.pos, b = St.tetherB.pos, p = St.tetherLine.geometry.attributes.position, h = 1.25;
       p.setXYZ(0, a.x, a.y + h, a.z); p.setXYZ(1, (a.x + b.x) / 2, (a.y + b.y) / 2 + h + 0.15 + Math.sin(t * 3) * 0.05, (a.z + b.z) / 2); p.setXYZ(2, b.x, b.y + h + 0.1, b.z); p.needsUpdate = true; St.tetherLine.material.opacity = 0.6 + Math.sin(t * 4) * 0.3; }
     for (const b of St.banners || []) b.children[0].rotation.x = Math.sin(t * 0.9 + b.position.z) * 0.05;
@@ -2556,6 +2600,7 @@ window.SH = window.SH || {};
   // middle of it, the cells
   U.PLATS = [[0, 53.3, 1.6, 0.9], [2.6, 57.2, 1.4, 1.9], [0, 61.2, 1.6, 3.3], [-3, 64.6, 1.4, 3.7], [-3, 74.1, 1.7, 3.7], [0.6, 78.2, 1.4, 4.9], [4.2, 81.6, 1.4, 6.0], [2, 87.4, 3.5, 7.0], [-3, 69.2, 5.6, -9]]
     .map(([x, lz, r, top]) => ({ x, z: UZ + lz, lz, r, top }));
+  U.PLATS[5].crumble = true;   // this one won't hold her for long
   U.CELLS = U.PLATS[8]; U.SUMMIT = U.PLATS[7];
   // the Swallowing Dark's road: straight slabs north from the summit, with gaps to jump, to double jump and to dash,
   // to an island where a door of light stands. Boxes in local z; all at the summit's height
@@ -2564,17 +2609,17 @@ window.SH = window.SH || {};
   U.road = false;
   const onBox = (b, x, z) => x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1;
   const baseH = (x, z) => U.walkable(x, z - UZ) || Math.hypot(x, z - UZ) < 6 || Math.hypot(x + 8.2, z - UZ - 3.2) < 2.4 ? 0 : -40;   // Caelum's shard is ground, but not hers to reach
-  U.height = function (x, z) { let h = baseH(x, z); if (U.open.north) for (const p of U.PLATS) if (Math.hypot(x - p.x, z - p.z) < p.r && p.top > h) h = p.top;
+  U.height = function (x, z) { let h = baseH(x, z); if (U.open.north) for (const p of U.PLATS) if (!p.gone && Math.hypot(x - p.x, z - p.z) < p.r && p.top > h) h = p.top;
     if (U.road) { for (const b of U.ROAD) if (!b.gone && onBox(b, x, z)) h = Math.max(h, b.top); if (Math.hypot(x - U.DOOR.x, z - U.DOOR.z) < U.DOOR.r) h = Math.max(h, U.DOOR.top); } return h; };
   // the ground under her feet in the Climb: the highest surface at (x, z) that is not above her (with a little step)
   U.groundAt = function (x, z, y) {
     let g = -Infinity; if (baseH(x, z) === 0 && y > -0.6) g = 0;
-    for (const p of U.PLATS) if (Math.hypot(x - p.x, z - p.z) < p.r && p.top <= y + 0.45 && p.top > g) g = p.top;
+    for (const p of U.PLATS) if (!p.gone && Math.hypot(x - p.x, z - p.z) < p.r && p.top <= y + 0.45 && p.top > g) g = p.top;
     if (U.road) { for (const b of U.ROAD) if (!b.gone && onBox(b, x, z) && b.top <= y + 0.45 && b.top > g) g = b.top; if (Math.hypot(x - U.DOOR.x, z - U.DOOR.z) < U.DOOR.r && U.DOOR.top <= y + 0.45) g = Math.max(g, U.DOOR.top); }
     return g;
   };
   U.pushOut = function (pos) {   // the sides of a shard are walls when she is below its top
-    for (const p of U.PLATS) { if (pos.y > p.top - 0.3 || pos.y < p.top - 2.4) continue; const dx = pos.x - p.x, dz = pos.z - p.z, d = Math.hypot(dx, dz), m = p.r + 0.3; if (d < m && d > 1e-4) { pos.x = p.x + dx / d * m; pos.z = p.z + dz / d * m; } }
+    for (const p of U.PLATS) { if (p.gone || pos.y > p.top - 0.3 || pos.y < p.top - 2.4) continue; const dx = pos.x - p.x, dz = pos.z - p.z, d = Math.hypot(dx, dz), m = p.r + 0.3; if (d < m && d > 1e-4) { pos.x = p.x + dx / d * m; pos.z = p.z + dz / d * m; } }
   };
 
   const glass = o => S.gfx.mat('#140c24', Object.assign({ emissive: '#1e1038', ei: 0.7 }, o || {}));
@@ -2625,7 +2670,13 @@ window.SH = window.SH || {};
     { const c = U.CELLS, cx = c.x - 2.6, cz = c.z + 2.0; U.rowanCage = { x: cx, z: cz };
       for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2, b = M(new THREE.CylinderGeometry(0.05, 0.06, 2.8, 5), '#140c24', { mat: glass({ flat: true }), inkCol: '#8a6aff', inkW: 0.8 }); b.position.set(cx + Math.cos(a) * 1.3, c.top + 1.4, cz + Math.sin(a) * 1.3); scene.add(b); U.climbParts.push(b); b.visible = false; }
       const lift = S.gfx.glowSprite('#c8b8ff', 3, 0.55); lift.scale.set(2.2, 16, 1); lift.position.set(c.x + 2.4, c.top + 7, c.z - 3.2); scene.add(lift); lift.visible = false; U.climbParts.push(lift); U.lift = { x: c.x + 2.4, z: c.z - 3.2, s: lift };
-      S.world.circle(cx, cz, 1.4, 3).h = 3; }
+      S.world.circle(cx, cz, 1.4, 3).h = 3;
+      // the tally: days scratched into a slab of glass, more than anyone could count
+      const tc = document.createElement('canvas'); tc.width = 256; tc.height = 128; const tg = tc.getContext('2d'); tg.strokeStyle = 'rgba(200,180,255,0.75)'; tg.lineWidth = 2;
+      for (let i = 0; i < 120; i++) { const gx = 8 + (i % 24) * 10, gy = 10 + Math.floor(i / 24) * 22; if (i % 5 === 4) { tg.beginPath(); tg.moveTo(gx - 40, gy + 14); tg.lineTo(gx + 2, gy + 2); tg.stroke(); } else { tg.beginPath(); tg.moveTo(gx, gy); tg.lineTo(gx + 1, gy + 16); tg.stroke(); } }
+      const slab = M(new THREE.BoxGeometry(4, 2.4, 0.3), '#140c24', { mat: glass({ flat: true }), inkCol: '#8a6aff' }); slab.position.set(c.x - 1.2, c.top + 1.2, c.z + 4.6); scene.add(slab); U.climbParts.push(slab); slab.visible = false;
+      const tally = new THREE.Mesh(new THREE.PlaneGeometry(3.8, 1.9), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(tc), transparent: true })); tally.position.set(c.x - 1.2, c.top + 1.2, c.z + 4.44); tally.rotation.y = Math.PI; scene.add(tally); U.climbParts.push(tally); tally.visible = false;
+      }   // (no collider: it would reach up through the stair above)
     // the void: shards drifting, stars far below and far above, a violet haze
     { const list = []; for (let i = 0; i < 140; i++) { const a = S.rnd(i * 3.3) * Math.PI * 2, r = 14 + S.rnd(i * 5.1) * 60; list.push({ x: Math.cos(a) * r, y: -30 + S.rnd(i * 2.2) * 50, z: UZ + 20 + Math.sin(a) * r, s: 0.4 + S.rnd(i * 7.7) * 2.2, sy: 1.5 + S.rnd(i) * 2, rx: S.rnd(i * 4) * 3, rz: S.rnd(i * 9) * 3 }); }
       U.shards = S.decor.inst(new THREE.OctahedronGeometry(1, 0), '#140c24', list, { mat: glass({ flat: true }), inkCol: '#6a4ad8', cast: false }); }
@@ -2691,7 +2742,9 @@ window.SH = window.SH || {};
     for (const e of D.eyes) { const bl = Math.sin(t * 1.3 + e.ph) > 0.93; e.e.scale.set(1, bl ? 0.1 : 1, 1); }
     for (const b of U.ROAD) for (const s of b.g.children) if (s.userData.drop != null && s.position.z < D.z - 1) { s.userData.drop += dt; s.position.y -= s.userData.drop * 9 * dt; s.rotation.x += dt * 0.6; }   // the road falls away behind
     for (const b of U.ROAD) if (b.z1 < D.z - 1) b.gone = true;
-    return player.pos.z - D.z;   // how far ahead of it she is
+    const lead = player.pos.z - D.z; D.growlT = (D.growlT || 0) - dt; if (lead < 7 && D.growlT <= 0) { D.growlT = 0.6 + lead * 0.25; S.audio.sfx('growl'); if (lead < 3) S.cam.shake(0.25); }   // the nearer it is, the more often you hear it
+    for (const e of D.eyes) e.e.children.forEach(s => s.material.color.set(lead < 3 ? '#ff4a7a' : '#e8e0ff'));
+    return lead;   // how far ahead of it she is
   };
   // glasslings: little crawlers of black glass on the cells' floor, circling, sharp to touch
   U.glasslings = [];
@@ -2714,6 +2767,12 @@ window.SH = window.SH || {};
     const pl = S.actors.player;
     for (const gl of U.glasslings) { gl.a += dt * gl.sp; const c = U.CELLS; gl.pos.set(c.x + Math.cos(gl.a) * gl.r, c.top + Math.abs(Math.sin(t * 9 + gl.a)) * 0.05, c.z + Math.sin(gl.a) * gl.r); gl.g.rotation.y = -gl.a + (gl.sp > 0 ? 0 : Math.PI);
       if (pl && Math.hypot(pl.pos.x - gl.pos.x, pl.pos.z - gl.pos.z) < 0.8 && Math.abs(pl.pos.y - gl.pos.y) < 1) { const dx = pl.pos.x - gl.pos.x, dz = pl.pos.z - gl.pos.z, d = Math.hypot(dx, dz) || 1; S.actors.hurtPlayer(dx / d, dz / d); } }
+    // the crumbling shard: it shivers when she lands on it, then falls; a while later the dark puts it back
+    for (const p of U.PLATS) if (p.crumble && U.climbParts) { const g = U.climbParts[U.PLATS.indexOf(p)];
+      const on = pl && pl.climb && !pl.air && !p.gone && Math.hypot(pl.pos.x - p.x, pl.pos.z - p.z) < p.r && Math.abs(pl.pos.y - p.top) < 0.1;
+      if (on) { p.shake = (p.shake || 0) + dt; if (p.shake < dt * 1.5) S.audio.sfx('crack'); }
+      if (p.shake > 0 && !p.gone) { g.position.x = p.x + Math.sin(t * 60) * 0.05 * Math.min(1, p.shake); if (!on) p.shake = Math.max(0, p.shake - dt * 0.3); if (p.shake > 0.9) { p.gone = true; p.fallT = 0; S.audio.sfx('crack'); S.fx.burst(V(p.x, p.top, p.z), ['#8a6aff', '#140c24'], 12, 2, 0.2, { life: 0.6, grav: 6 }); } }
+      if (p.gone) { p.fallT += dt; g.position.y = p.top - p.fallT * p.fallT * 6; g.rotation.z = p.fallT * 0.6; if (p.fallT > 3.2) { p.gone = false; p.shake = 0; g.position.set(p.x, p.top, p.z); g.rotation.z = 0; } } }
     if (U.lift && U.lift.s.visible) U.lift.s.material.opacity = 0.4 + Math.sin(t * 3) * 0.15;
     if (U.shards) U.shards.rotation.y += dt * 0.004;
     for (const a of U.altars) {
@@ -3330,7 +3389,9 @@ window.SH = window.SH || {};
     if (S.input.take('lock')) cam.toggleLock();
     if (cam.shakeAmt > 0.001) cam.shakeAmt *= Math.exp(-7 * dt); else cam.shakeAmt = 0;
     { const nl = []; for (const q of S.world.colliders) if (Math.abs(q.x - p.pos.x) < 16 && Math.abs(q.z - p.pos.z) < 16) nl.push(q); S.world.nearList = nl; }   // the camera only asks about what is near
-    if (cam.mode === 'cine') { const s = cam.shot; s.t += dt; if (s.fn) s.fn(s.t, s); c.position.copy(s.pos); c.lookAt(s.look); setFov(s.fov || 42); }
+    if (cam.mode === 'cine') { const s = cam.shot; s.t += dt; if (s.fn) s.fn(s.t, s); c.position.copy(s.pos);
+      { const r = S.world.resolve(c.position.x, c.position.z, 0.35); c.position.x = r[0]; c.position.z = r[1]; const gy = S.world.height(c.position.x, c.position.z) + 0.35; if (c.position.y < gy) c.position.y = gy; }   // a staged shot never sits inside anything
+      c.lookAt(s.look); setFov(s.fov || 42); }
     else {
       const lx = inp.look.x, ly = inp.look.y;
       if (p.control && (lx || ly)) { cam.sinceLook = 0; cam.qx += lx; cam.qy += ly; } else cam.sinceLook += dt;
@@ -4324,6 +4385,8 @@ window.SH = window.SH || {};
     g.save(); g.shadowColor = '#ffe8a0'; g.shadowBlur = 18; g.fillStyle = '#fff8d8'; CONST.forEach(([x, y]) => { g.beginPath(); g.arc(x * Wd, y * Ht, 6, 0, 6.3); g.fill(); }); g.restore();
     m.tex.needsUpdate = true; S.star.wallGlow();
     if (S.star.ash) S.star.ash.visible = false; S.audio.sfx('stair');
+    // the people of the road come up to the square to see it
+    [['dusk1', -3.2, 41.5], ['dusk2', -1.2, 40.6], ['dusk3', 1.4, 40.8], ['dusk4', 3.0, 42.2], ['mirelle', 4.4, 43.6]].forEach(([id, dx, z]) => { const n = A().npcs.find(q => q.id === id); if (n) { n.pos.set(X + dx, 0, z); n.yaw = 0; n.fixed = true; n.fig.anim.storyExpr = 'joy'; } });
     await lines([['narr', 'When the last star goes on, the ash stops falling. Not slowly. All at once, as if someone had remembered to close a door.'],
       ['mirelle', 'What do we call it? It needs a name. Everything up here needs a name; we found that out the hard way.', 'ask']]);
     const c = await S.ui.choose(['"The Lantern."', '"The Wren."', '"Mirelle\'s Lamps."']); F.muralName = ['Lantern', 'Wren', 'Lamps'][c];

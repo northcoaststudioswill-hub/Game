@@ -29,7 +29,9 @@
     if (S.input.take('lock')) cam.toggleLock();
     if (cam.shakeAmt > 0.001) cam.shakeAmt *= Math.exp(-7 * dt); else cam.shakeAmt = 0;
     { const nl = []; for (const q of S.world.colliders) if (Math.abs(q.x - p.pos.x) < 16 && Math.abs(q.z - p.pos.z) < 16) nl.push(q); S.world.nearList = nl; }   // the camera only asks about what is near
-    if (cam.mode === 'cine') { const s = cam.shot; s.t += dt; if (s.fn) s.fn(s.t, s); c.position.copy(s.pos); c.lookAt(s.look); setFov(s.fov || 42); }
+    if (cam.mode === 'cine') { const s = cam.shot; s.t += dt; if (s.fn) s.fn(s.t, s); c.position.copy(s.pos);
+      { const r = S.world.resolve(c.position.x, c.position.z, 0.35); c.position.x = r[0]; c.position.z = r[1]; const gy = S.world.height(c.position.x, c.position.z) + 0.35; if (c.position.y < gy) c.position.y = gy; }   // a staged shot never sits inside anything
+      c.lookAt(s.look); setFov(s.fov || 42); }
     else {
       const lx = inp.look.x, ly = inp.look.y;
       if (p.control && (lx || ly)) { cam.sinceLook = 0; cam.qx += lx; cam.qy += ly; } else cam.sinceLook += dt;
