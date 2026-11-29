@@ -1,5 +1,23 @@
 # Second Chance: changelog
 
+## v0.15.0 (Nov 29 2026): one game
+
+Second Chance is one game, told in nights, and plays as one.
+
+- **One title screen:** SECOND CHANCE, with Start (or Continue and New Game) and How to Play. No more Part One and
+  Part Two buttons.
+- **No break between nights:** the end of Friday says END OF FRIDAY and ON TO SATURDAY, and Saturday's dawn on the
+  Meridian roof follows on the same page, with no reload and no menu, Dez carrying his path, Tally's upgrades, his
+  scrip and how things stand with Nell. Saturday's end goes on to Sunday as before; Sunday's end says END OF SUNDAY,
+  to be continued.
+- **One save, as far as you can tell:** Continue goes back to whichever night you were in; New Game starts Friday and
+  clears the weekend. Saves from before this version carry on where they were.
+- **Chapters numbered straight through,** with the day over each: Friday 1 to 4, Saturday 5 and 6, Sunday 7 to 9.
+- **Built to grow:** the nights are a list (`SC.ACTS` in `main.js`), each night a story script with its own people
+  and save, handing over to the next in place. Each night's script only hears its own events, so Friday's Voss code
+  cannot answer Sunday's Mother Mercy. A new night is one more script and one more entry.
+- The test bot can play the whole game in one sitting (`FULL=1`).
+
 ## v0.14.0 (Nov 29 2026): running, new moves, wet streets, and the camera checked everywhere
 
 Both parts.

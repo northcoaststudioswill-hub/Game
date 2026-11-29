@@ -207,7 +207,9 @@ const path = require('path');
   }
   const snap = async n => { if (shots) { await page.evaluate(() => { SC.gfx.render(); }); await page.waitForTimeout(250); await page.screenshot({ path: path.join(shots, n + '.png') }); } };
 
-  if (process.env.P2 || process.env.SUN) {   // Part Two, played by the bot: Saturday then Sunday (SUN=1: Sunday alone, from the end of a Saturday without Tommy)
+  /* the weekend, played by the bot: Saturday then Sunday (SUN=1: Sunday alone, from the end of a Saturday without Tommy).
+     fromFriday: the bot has just played Friday and pressed ON TO SATURDAY, so there is no title to go through. */
+  const weekend = async (fromFriday, friday) => {
     const turnPage = async () => { for (let i = 0; i < 14; i++) { const open = await page.evaluate(() => { if (SC.ui.pg) { SC.ui.tap(); BOT.step(4); } return !!SC.ui.pg; }); if (!open) break; await page.waitForTimeout(270); } };
     if (process.env.SUN) {
       await ev(id => { const fl = { arrived: 1, dawn_done: 1, notebook: 1, met_nell: 1, front: 1, knocked: 1, word: 1, paid: 1, inside: 1, opened: 1, counted: 1, order: 1, list: 1, e_crypt: 1, debrief: 1, rosa_met: 1, hat: 1, rosa_done: 1, v_canal: 1, v_market: 1, v_chapel: 1, tip_usher: 1, call_arrive: 1, call_inside: 1 };
@@ -215,7 +217,7 @@ const path = require('path');
         localStorage.setItem('second-chance-p2-v1', JSON.stringify({ v: 1, cp: { area: 'canal', at: 'cross' }, flags: fl, path: id, rank: 2, echoes: 9, time: 1500, scrip: 120, up: { hp: 1 } }));
         SC.ui.closeMenu(); SC.story.load(); BOT.step(10); BOT.taps(); BOT.mark('saturday save'); SC.story.sunday(); BOT.step(45); }, pathId);
     } else {
-    await ev(id => { localStorage.removeItem('second-chance-save-v2'); SC.ui.menuFns.n(); SC.ui.menuFns.g(); BOT.step(3); if (SC.ui.menuFns && SC.ui.menuFns[id]) SC.ui.menuFns[id](); BOT.step(6); if (SC.world.areaId !== 'block') BOT.log.push('DAWN did not load'); }, pathId); await snap('q01-dawn-page');
+    if (!fromFriday) await ev(id => { localStorage.removeItem('second-chance-save-v2'); SC.ui.menuFns.n(); SC.ui.menuFns.g(); BOT.step(3); if (SC.ui.menuFns && SC.ui.menuFns[id]) SC.ui.menuFns[id](); BOT.step(6); if (SC.world.areaId !== 'block') BOT.log.push('DAWN did not load'); }, pathId); await snap('q01-dawn-page');
     await turnPage();
     await ev(() => { BOT.wait(1); BOT.go(28.4, -31.1); SC.input.press('interact'); BOT.step(4); let n = 0; BOT.choice = 2; while (n++ < 900 && !SC.ui.pg) { if (SC.ui.blocking()) BOT.taps(); else BOT.step(3); } if (!SC.flags.dawn_done) BOT.log.push('TALLY did not finish'); BOT.mark('dawn'); }); await snap('q02-canal-page');
     await turnPage();
@@ -297,15 +299,17 @@ const path = require('path');
     await turnPage(); await ev(() => { let n = 0; while (n++ < 400 && !SC.ui.pg && !SC.ui.menuOpen) BOT.step(2); }); await snap('s07-walkway'); await turnPage();
     await ev(() => { let n = 0; while (n++ < 400 && !SC.ui.menuOpen) { if (SC.ui.blocking()) BOT.taps(); else BOT.step(2); } }); await snap('s08-end');
     const res = await ev(() => {
-      const end = !!SC.ui.menuOpen && /END OF PART TWO/.test(document.getElementById('menu').textContent); if (SC.ui.menuFns && SC.ui.menuFns.k) { SC.ui.menuFns.k(); BOT.step(30); }
+      const end = !!SC.ui.menuOpen && /END OF SUNDAY/.test(document.getElementById('menu').textContent); if (SC.ui.menuFns && SC.ui.menuFns.k) { SC.ui.menuFns.k(); BOT.step(30); }
       return { pad: BOT.pad ? { device: SC.input.device, cant: BOT.pad.cant } : null, endCard: end, flags: Object.keys(SC.flags).join(' '), clues: SC.player.echoes, scrip: SC.player.scrip, log: BOT.log, camWalls: BOT.cam, minD: +BOT.minD.toFixed(2), minAt: BOT.minAt, offscreenFrames: BOT.off, offAt: BOT.offAt, followFrames: BOT.total, hpLow: Math.round(BOT.hpLow), clock: Math.round(BOT.frames / 30), stats: SC.player.stats };
     });
     console.log(JSON.stringify(res, null, 1)); console.log(errs.length ? 'ERRORS:\n' + errs.slice(0, 10).join('\n') : 'no console errors');
     const F = res.flags.split(' '), need = (process.env.SUN ? [] : ['dawn_done', 'met_nell', 'word', 'inside', 'opened', 'counted', 'order', 'list', 'e_crypt', 'debrief', 'rosa_done', 'tommy_done'])
       .concat(['sunday', 'hask_ok', 'key', 'hask_done', 'pruitt_done', 'josie_done', 'book', 'e_lock', 'mercy', 'ending']);
     const pass = res.endCard && need.every(k => F.includes(k)) && !errs.length && res.minD >= 1.2 && res.offscreenFrames / Math.max(1, res.followFrames) < 0.01 && !res.log.some(l => !l.startsWith('ok')) && res.camWalls.follow + res.camWalls.cine === 0 && (!res.pad || !res.pad.cant.length);
-    console.log(pass ? 'PASS' : 'FAIL'); await browser.close(); process.exit(pass ? 0 : 1);
-  }
+    if (friday) console.log('FRIDAY ' + (friday.pass ? 'PASS' : 'FAIL') + ', THE WEEKEND ' + (pass ? 'PASS' : 'FAIL'));
+    const all = pass && (!friday || friday.pass); console.log(all ? 'PASS' : 'FAIL'); await browser.close(); process.exit(all ? 0 : 1);
+  };
+  if (process.env.P2 || process.env.SUN) await weekend(false);
   await ev(() => { SC.ui.menuFns.n(); SC.ui.menuFns.g(); BOT.step(2); }); await snap('p01-opening-page');
   // the opening: the set-up page, up off the street, into the alley, the three shots, the death page, Mr. Tally
   // (a comic page turns on the wall clock, a quarter of a second a panel, so those taps wait in real time)
@@ -375,14 +379,15 @@ const path = require('path');
     return { pad: BOT.pad ? { device: SC.input.device, kind: SC.input.padKind, rumbles: BOT.pad.rumbles, cant: BOT.pad.cant } : null, route: BOT.route, camWalls: BOT.cam, board: BOT.boardRes, deds: Object.keys(SC.flags).filter(k => k.startsWith('ded_')).length, pages: BOT.pages, calls: Object.keys(SC.flags).filter(k => k.startsWith('call_')).join(' '), iou: BOT.iou(), scrip: SC.player.scrip, up: SC.up, ruth: !!SC.flags.ruth_done, log: BOT.log, minD: +BOT.minD.toFixed(2), minAt: BOT.minAt, offscreenFrames: BOT.off, offAt: BOT.offAt, followFrames: BOT.total, hpLow: Math.round(BOT.hpLow), flags: Object.keys(SC.flags).join(' '), ended: !!SC.story.done, menu: SC.ui.menuOpen, clock: Math.round(BOT.frames / 30), stats: SC.player.stats, rank: SC.player.rank };
   });
   await snap('p26-end');
-  // PLAY AGAIN must put the level back without reloading the page
-  res.again = await ev(() => { if (!SC.ui.menuFns || !SC.ui.menuFns.a) return { page: false, note: 'no end menu' }; SC.ui.menuFns.a(); BOT.step(5); const W = SC.world;
-    return { page: !!SC.ui.pg, flags: Object.keys(SC.flags).length, doorsShut: Object.keys(W.doors).every(k => W.doors[k].sol.on), cratesWhole: W.crates.every(c => c.alive), enemies: SC.enemies.length, path: SC.player.path }; });
+  // ON TO SATURDAY: the same page goes on into the weekend, Dez and all, with no reload
+  res.onward = await ev(() => { if (!SC.ui.menuFns || !SC.ui.menuFns.p) return { weekend: false, note: 'no end menu' }; const path = SC.player.path, scrip = SC.player.scrip; window.__still = 1; SC.ui.menuFns.p(); BOT.step(45);
+    return { weekend: SC.story === SC.story2 && SC.world.areaId === 'block' && !!SC.ui.pg, samePage: window.__still === 1, path: SC.player.path === path ? path : 'CHANGED', scripKept: SC.player.scrip >= Math.min(40, scrip), act: localStorage.getItem('second-chance-act') }; });
   if (process.env.ROUTE) require('fs').writeFileSync(path.join(__dirname, 'route.json'), JSON.stringify(res.route));
   res.routePoints = res.route.length; delete res.route;
   console.log(JSON.stringify(res, null, 1));
   console.log(errs.length ? 'ERRORS:\n' + errs.slice(0, 10).join('\n') : 'no console errors');
-  const pass = res.ended && res.deds >= 12 && res.pages >= 2 && res.again.page && res.again.doorsShut && res.again.cratesWhole && !res.again.path && !errs.length && res.minD >= 1.2 && res.offscreenFrames / Math.max(1, res.followFrames) < 0.01 && !res.log.some(l => !l.startsWith('ok')) && (!res.pad || (res.pad.device === 'pad' && !res.pad.cant.length)) && res.camWalls.follow + res.camWalls.cine === 0;
+  const pass = res.ended && res.deds >= 12 && res.pages >= 2 && res.onward.weekend && res.onward.samePage && res.onward.path !== 'CHANGED' && res.onward.scripKept && !errs.length && res.minD >= 1.2 && res.offscreenFrames / Math.max(1, res.followFrames) < 0.01 && !res.log.some(l => !l.startsWith('ok')) && (!res.pad || (res.pad.device === 'pad' && !res.pad.cant.length)) && res.camWalls.follow + res.camWalls.cine === 0;
+  if (process.env.FULL) { console.log('FRIDAY ' + (pass ? 'PASS' : 'FAIL') + ', on into the weekend'); await weekend(true, { pass }); }
   console.log(pass ? 'PASS' : 'FAIL');
   await browser.close(); process.exit(pass ? 0 : 1);
 })();

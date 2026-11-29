@@ -1,11 +1,14 @@
 # SECOND CHANCE
 
-**Part One: Dead on Arrival.** A third-person supernatural action-adventure in one HTML file, built phone-first
+**One game, told in nights.** A third-person supernatural action-adventure in one HTML file, built phone-first
 (landscape), and shot like a film noir: a wet city close to black and white, lamp pools, hard shadow, and a few
 colours kept (a scarf, a red coat, a neon sign).
 
 You are Dez Calloway, a courier shot dead in Halloran Alley at 11:47 PM. At 11:48 a man with a ledger offers you
-your life back until dawn, on terms: find out who is stealing souls in this city.
+your life back until dawn, on terms: find out who is stealing souls in this city. Friday night is the block around
+the Lethe and the wharf; Saturday and Sunday are Canal Street. The nights run straight on from one to the next, one
+save, Dez carrying everything he has learned and bought. More nights are planned: the game is meant to grow to seven
+hours or more.
 
 **Play:** open [`index.html`](index.html) in a browser, on a phone or a desktop. It is self-contained (Three.js r160
 is inlined), downloads nothing, and works offline. Progress saves to the browser on that device.
@@ -106,10 +109,10 @@ New in v0.8, a new skeleton for the whole cast (the pictures above were taken be
 |---|---|---|
 | ![Strafe](playtest/49-strafe-on-lock.jpg) | ![Wet](playtest/50-wet-alley.jpg) | ![Lightning](playtest/51-lightning.jpg) |
 
-## Part Two: The Long Night (from v0.11)
+## Saturday and Sunday (from v0.11)
 
-Saturday and Sunday on Canal Street, the two days after Part One. Choose it from the title screen, or go straight
-on from the end of Part One. Part Two is played in **areas**: Canal Street, the market Under the Arches with Bell
+Saturday and Sunday on Canal Street, the two nights after Friday, straight on from the end of Friday with no break.
+The weekend is played in **areas**: Canal Street, the market Under the Arches with Bell
 Lane behind it, the Long Night Chapel with its vestry and crypt, and (on Sunday) the Owl Diner. Walk through a
 doorway and the next area is built and the last taken away.
 
@@ -146,9 +149,16 @@ What you did on Saturday (Tommy, Rosa's hat) and in Part One (Nell) changes what
 |---|---|---|---|
 | ![Diner](playtest/78-owl-diner.jpg) | ![Loading](playtest/79-the-loading.jpg) | ![Gate](playtest/80-lock-gate.jpg) | ![End](playtest/81-end-of-part-two.jpg) |
 
-How it is built: `src/areas.js` builds the areas with the same kit Part One's block uses (`W.kit`), and
-`W.loadArea(id)` swaps them (`src/world.js`). `src/part2.js` is the story, the people and the jobs; it stands in
-for `story.js` when the game boots into Part Two (`main.js`, `SC.switchPart`).
+How it is built: `src/areas.js` builds the areas with the same kit Friday's block uses (`W.kit`), and
+`W.loadArea(id)` swaps them (`src/world.js`). `src/part2.js` is the weekend's story, people and jobs.
+
+**One game, nights in a list** (`src/main.js`). Each night is a story module with its own script and save:
+Friday is `story.js`, the weekend is `part2.js`. `SC.ACTS` lists them; `SC.toAct(id, 'new' | 'load')` hands over to
+the next one in place, without a reload, carrying Dez. Event handlers a night registers while it sets up belong to
+that night (`SC.on` remembers `SC.owner`), so a night's script only answers its own events. The title is Friday's
+(New Game clears every night; Continue goes to the night you are in, kept in `second-chance-act`). `#weekend` on the
+address opens straight onto the weekend's script, for tests and for working on it. A new night is one more script,
+one more entry in `SC.ACTS`, and a handover from the end of the night before.
 
 ## The camera rule
 
@@ -438,6 +448,7 @@ From the `second-chance/` folder, after building (needs Node and Playwright):
 | `node tests/shot.js <dir> 1280 640 tests/steps_open.js` | Plays and photographs the opening, beat by beat |
 | `node tests/shot.js <dir> 1280 640 tests/steps_pad.js` | What a controller player sees: cursor, button names, pause screen (`PADKIND=ps` or `nin`) |
 | `PIER=30 node tests/playthrough.js shade` | Repeats just the pier fight and reports any stall |
+| `FULL=1 node tests/playthrough.js ember` (with `PAD`, `SKILL`, `DIFF`, `BURN`) | **The whole game in one sitting:** Friday, ON TO SATURDAY with no reload, then Saturday and Sunday to the end |
 | `P2=1 node tests/playthrough.js ember` (with `PAD=1`, `PAD=ps`, `DIFF=hard`, `SKILL=0`, `BURN=1`) | Part Two start to finish: Saturday (the dawn, Nell, the tail, the chapel, the crypt fight, both side jobs, the end card), then Sunday (the diner, Hask, Pruitt on Tommy's word, Josie, the key and the paddles, the loading, the Almoner, the bank, Mercy, Tally, the end of Part Two) |
 | `node tests/sweep.js [out.json]` (`SWEEP=part1,diner` for some) | Walks every place you can stand in every area of both parts, lets the camera settle from four sides, and counts views with the lens in a wall, too close, looking nearly straight down, or with Dez hidden by something solid or drawn; and anyone standing inside a wall |
 | `node tests/athletics.js [shotsDir]` | The moves without buttons and the new fight moves, with the real controls: a vault over the diner counter, onto a car roof, never over the canal railing, the sprint and slide into three Hollows, the stomp, the spin kick, a roll out of a fall |
@@ -461,7 +472,19 @@ Every pushed version also goes to the game's own Claude link and to the North Co
 [RELEASE.md](RELEASE.md); `tools/arcade.py` stages the arcade update from the arcade's own records, so only this
 game changes there.
 
-## What was and was not tested (Nov 29 2026, v0.14)
+## What was and was not tested (Nov 29 2026, v0.15)
+
+- **The whole game in one sitting, twice, on the final build:** Friday with Ember, ON TO SATURDAY on the same page,
+  then Saturday and Sunday to the end; and the same with Tether never dodging on a PlayStation controller, burning
+  the book. Both pass both halves. The weekend alone also passes on Hard on an Xbox controller, and Sunday alone.
+- Checked by script: a first visit shows SECOND CHANCE with Start; with a weekend save, Continue goes straight back
+  to it in place (the market, the scrip, the path); New Game starts Friday and clears the weekend; the end of Friday
+  hands over to Saturday's dawn without a reload, carrying the path, the scrip and Nell's mood. No console errors.
+- The athletics test and the camera sweep were run again on the joined game: unchanged.
+
+Not tested: a save made by an older version being continued by a person (the code path is the one the script used).
+
+## Earlier: what was tested for v0.14
 
 - **Both parts, start to finish, on the final build, five runs, all passing:** Part One with Ember, and with Tether
   never dodging on a PlayStation controller; Part Two (Saturday and Sunday) with Ember, and with Shade on Hard on an

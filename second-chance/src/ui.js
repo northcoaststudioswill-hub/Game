@@ -164,8 +164,8 @@
   U.bark = function (text, dur, who) { const el = $('bark'); el.innerHTML = fmt(text); el.classList.add('on'); el.classList.toggle('foe', !!who); U.barkT = dur || 2.4; U.barkWho = who || null; SC.emit('bark', who || null); };
   U.barks = function (list) { list.forEach(b => barkQ.push(b)); if (!(U.barkT > 0)) { const b = barkQ.shift(); U.bark(b.text, b.dur, b.who); } };
   /* a chapter title, across the middle of the page for a moment */
-  U.chapter = function (n, title) {
-    const el = $('chapter'); el.innerHTML = '<small>' + (n ? 'CHAPTER ' + n : 'BEFORE') + '</small>' + title; el.classList.remove('on'); void el.offsetWidth; el.classList.add('on'); SC.audio.sfx('page'); SC.audio.sting('chapter');
+  U.chapter = function (n, title, day) {
+    const el = $('chapter'); el.innerHTML = '<small>' + (day ? day + ' &middot; ' : '') + (n ? 'CHAPTER ' + n : 'BEFORE') + '</small>' + title; el.classList.remove('on'); void el.offsetWidth; el.classList.add('on'); SC.audio.sfx('page'); SC.audio.sting('chapter');
   };
 
   U.place = function (name) { const el = $('placeCap'); el.textContent = name; el.classList.remove('on'); void el.offsetWidth; el.classList.add('on'); };
@@ -263,8 +263,8 @@
   function closeMenu() { $('menu').classList.add('hide'); U.menuOpen = false; U.menuFns = null; U.freeze = false; U.focEl = null; U.focKey = null; SC.input.reset(); }
   U.closeMenu = closeMenu; U.openMenu = openMenu; U.SPEAK = SPEAK; U.fmt = fmt;
   U.title = function (hasSave, onNew, onCont, o) {
-    o = o || { tag: 'PART ONE &middot; DEAD ON ARRIVAL', other: { label: 'PART TWO: THE LONG NIGHT', go: () => SC.switchPart(2) } };
-    const draw = () => openMenu('<div style="text-align:center"><div class="tag">' + o.tag + '</div><div class="logo"><span>SECOND</span>CHANCE</div>' +
+    o = o || {};
+    const draw = () => openMenu('<div style="text-align:center"><div class="tag">' + (o.tag || '') + '</div><div class="logo"><span>SECOND</span>CHANCE</div>' +
       '<div style="margin-top:3vh">' + (hasSave ? '<div class="mbtn y" data-go="c">CONTINUE</div><div class="mbtn s" data-go="n">NEW GAME</div>' : '<div class="mbtn y" data-go="n">START</div>') +
       '<div class="mbtn s" data-go="h">HOW TO PLAY</div>' + (o.other ? '<div class="mbtn s" data-go="o">' + o.other.label + '</div>' : '') + '</div></div>',
       { n: () => { closeMenu(); U.newRun(onNew, draw); }, c: () => { closeMenu(); onCont(); }, h: () => U.howto(draw), o: () => { closeMenu(); o.other.go(); } }, true);
@@ -377,11 +377,11 @@
     U.freeze = true;
   };
   U.end = function (st, onAgain) {
-    openMenu('<div class="card"><div class="tag">END OF PART ONE</div><h2 style="margin-top:8px">TO BE CONTINUED</h2><p>Deacon Voss paid in full. Mother Mercy still owes.</p>' +
+    openMenu('<div class="card"><div class="tag">FRIDAY NIGHT</div><h2 style="margin-top:8px">END OF FRIDAY</h2><p>Deacon Voss paid in full. Mother Mercy still owes. Dawn is coming up over the Meridian.</p>' +
       '<table><tr><td>TIME</td><td>' + Math.floor(st.time / 60) + ' min ' + ('0' + Math.floor(st.time % 60)).slice(-2) + ' s</td></tr><tr><td>PATH</td><td>' + st.path + '</td></tr><tr><td>HOLLOWS PUT DOWN</td><td>' + st.kills + '</td></tr>' +
       '<tr><td>FINISHERS</td><td>' + st.finishers + '</td></tr><tr><td>LATE DODGES</td><td>' + st.perfect + ' (' + st.counters + ' countered)</td></tr><tr><td>CLUES</td><td>' + st.clues + ' of ' + SC.story.CLUES + ' &middot; ' + st.deds + ' deductions</td></tr>' +
       '<tr><td>IOUS</td><td>' + st.ious + ' of ' + st.iousTotal + '</td></tr><tr><td>RUTH</td><td>' + (st.ruth ? 'At rest' : 'Still hanging the washing') + '</td></tr><tr><td>CHALLENGE</td><td>' + st.diff + '</td></tr><tr><td>SECOND CHANCES USED</td><td>' + st.chances + '</td></tr></table>' +
-      '<div class="row"><div class="mbtn s" data-go="a">PLAY AGAIN</div><div class="mbtn y" data-go="p">ON TO PART TWO</div></div></div>', { a: () => { closeMenu(); onAgain(); }, p: () => { closeMenu(); try { localStorage.setItem('second-chance-go', '2'); } catch (e) { /* no storage: the title will do */ } SC.switchPart(2); } });
+      '<div class="row"><div class="mbtn y" data-go="p">ON TO SATURDAY</div></div></div>', { p: () => { closeMenu(); SC.toAct('weekend', 'new'); } });
     U.freeze = true;
   };
 

@@ -1,6 +1,6 @@
 'use strict';
 /* SECOND CHANCE - core: namespace, maths, tunables. */
-const SC = window.SC = { V: '0.14.0' };
+const SC = window.SC = { V: '0.15.0' };
 
 SC.clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 SC.lerp = (a, b, t) => a + (b - a) * t;
@@ -74,5 +74,7 @@ SC.diff = () => SC.DIFF[SC.settings.diff] || SC.DIFF.normal;
 
 SC.flags = {};                 // story flags, saved
 SC.events = {};
-SC.on = (name, fn) => { (SC.events[name] = SC.events[name] || []).push(fn); };
-SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(fn => fn(a, b)); };
+/* A handler registered while a night's story is setting up belongs to that night, and only hears events while that
+   night is the one being played: Friday's script never answers Sunday's boss, and so on. Everything else hears all. */
+SC.on = (name, fn) => { (SC.events[name] = SC.events[name] || []).push({ fn, owner: SC.owner || null }); };
+SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner || h.owner === SC.story) h.fn(a, b); }); };

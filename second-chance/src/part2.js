@@ -1,5 +1,5 @@
 'use strict';
-/* SECOND CHANCE - Part Two: The Long Night. Saturday on Canal Street.
+/* SECOND CHANCE - the weekend: Saturday and Sunday on Canal Street, the nights after Friday (story.js). Chapters 5 to 9.
    Played in areas, one at a time: a dawn on the Meridian roof, Canal Street, the market under the arches with Bell Lane
    behind it, and the Long Night Chapel with its crypt. Fewer fights than Part One and more of the city: a delivery, a
    door that wants a word, a boy to follow without being seen, people with something to ask, and one fight at the end.
@@ -379,7 +379,9 @@
 
   /* ---------- chapters, each once ---------- */
   const CHAPTERS = { 1: 'BY HAND', 2: 'THE HYMN', 3: 'THE LOCK', 4: 'THE LOADING', 5: 'FORECLOSURE' };
-  function chapter(n, delay) { if (F['ch_' + n]) return; F['ch_' + n] = 1; save(); after(delay || 0, () => U.chapter(n, CHAPTERS[n])); }
+  // numbered on from Friday's four, with the day over each
+  const chapterCard = n => U.chapter(n + 4, CHAPTERS[n], n <= 2 ? 'SATURDAY' : 'SUNDAY');
+  function chapter(n, delay) { if (F['ch_' + n]) return; F['ch_' + n] = 1; save(); after(delay || 0, () => chapterCard(n)); }
 
   /* ---------- Nell on the radio ---------- */
   const CALLS = {
@@ -740,14 +742,14 @@
   }
   function endCard() {
     const st = pl.stats, side = [F.rosa_done, F.tommy_done].filter(Boolean).length, ious = IOUS.filter((q, j) => F['iou_' + j]).length;
-    U.openMenu('<div class="card"><div class="tag">PART TWO &middot; THE LONG NIGHT</div><h2 style="margin-top:8px">END OF SATURDAY</h2><p>Sixty crates in a crypt. Sixty-one names on a list. Sunday is next.</p>' +
+    U.openMenu('<div class="card"><div class="tag">SATURDAY NIGHT</div><h2 style="margin-top:8px">END OF SATURDAY</h2><p>Sixty crates in a crypt. Sixty-one names on a list. Sunday is next.</p>' +
       stats('<tr><td>TIME</td><td>' + Math.floor(S.time / 60) + ' min ' + ('0' + Math.floor(S.time % 60)).slice(-2) + ' s</td></tr><tr><td>PATH</td><td>' + SC.PATHS[pl.path].name + '</td></tr>' +
       '<tr><td>THE WORD</td><td>' + (F.paid ? 'Bought from Ida' : 'Overheard from Tommy') + '</td></tr><tr><td>WHAT YOU KNOW</td><td>' + pl.echoes + ' of ' + SAT_CLUES + '</td></tr>' +
       '<tr><td>SIDE JOBS</td><td>' + side + ' of 2</td></tr><tr><td>IOUS</td><td>' + ious + ' of ' + IOUS.length + '</td></tr><tr><td>HOLLOWS PUT DOWN</td><td>' + st.kills + '</td></tr>' + '<tr><td>FINISHERS</td><td>' + st.finishers + '</td></tr><tr><td>LATE DODGES</td><td>' + st.perfect + ' (' + st.counters + ' countered)</td></tr><tr><td>DEDUCTIONS</td><td>' + S.dedCount() + ' of ' + DEDS.length + '</td></tr><tr><td>SECOND CHANCES USED</td><td>' + st.chances + '</td></tr>' +
       '<tr><td>CHALLENGE</td><td>' + SC.diff().name + '</td></tr>') +
       '<p class="sub">Sunday: the lock, the bridge, and Mercy\'s book. Or keep walking Canal Street tonight and finish what\'s left; Nell will start Sunday when you\'re ready.</p>' +
       '<div class="row"><div class="mbtn y" data-go="n">ON TO SUNDAY</div><div class="mbtn s" data-go="k">KEEP WALKING</div><div class="mbtn s" data-go="t">TITLE</div></div></div>',
-      { n: () => { U.closeMenu(); sunday(); }, k: () => { U.closeMenu(); pl.control = true; objective(); }, t: () => { U.closeMenu(); S.title(); } });
+      { n: () => { U.closeMenu(); sunday(); }, k: () => { U.closeMenu(); pl.control = true; objective(); }, t: () => { U.closeMenu(); SC.toTitle(); } });
     U.freeze = true;
   }
 
@@ -1089,7 +1091,7 @@
   }
   function endPartTwo() {
     const st = pl.stats, side = [F.rosa_done, F.tommy_done].filter(Boolean).length, ious = IOUS.filter((q, j) => F['iou_' + j]).length;
-    U.openMenu('<div class="card"><div class="tag">PART TWO &middot; THE LONG NIGHT</div><h2 style="margin-top:8px">END OF PART TWO</h2><p>' +
+    U.openMenu('<div class="card"><div class="tag">SUNDAY NIGHT</div><h2 style="margin-top:8px">END OF SUNDAY</h2><p>' +
       (F.burned ? 'Mother Mercy\'s book burned green. Sixty-one people belong to nobody. Mr. Tally\'s account: in arrears.' : 'Mother Mercy\'s book went under Mr. Tally\'s arm. Your account stays open, in good standing. The sixty-one went home anyway, for now.') + '</p>' +
       stats('<tr><td>TIME</td><td>' + Math.floor(S.time / 60) + ' min ' + ('0' + Math.floor(S.time % 60)).slice(-2) + ' s</td></tr><tr><td>PATH</td><td>' + SC.PATHS[pl.path].name + '</td></tr>' +
       '<tr><td>THE SHEPHERD</td><td>' + (F.hask_done && F.pruitt_done ? 'Aground, and the bridge down' : F.hask_done ? 'Aground in the mud' : 'Kept in by the bridge') + '</td></tr>' +
@@ -1097,9 +1099,9 @@
       '<tr><td>WHAT YOU KNOW</td><td>' + pl.echoes + ' of ' + CLUES.length + '</td></tr><tr><td>SATURDAY\'S PROMISES</td><td>' + side + ' of 2 kept</td></tr><tr><td>IOUS</td><td>' + ious + ' of ' + IOUS.length + '</td></tr>' +
       '<tr><td>HOLLOWS PUT DOWN</td><td>' + st.kills + '</td></tr>' + '<tr><td>FINISHERS</td><td>' + st.finishers + '</td></tr><tr><td>LATE DODGES</td><td>' + st.perfect + ' (' + st.counters + ' countered)</td></tr><tr><td>DEDUCTIONS</td><td>' + S.dedCount() + ' of ' + DEDS.length + '</td></tr><tr><td>SECOND CHANCES USED</td><td>' + st.chances + '</td></tr>' +
       '<tr><td>CHALLENGE</td><td>' + SC.diff().name + '</td></tr>') +
-      '<p class="sub">Part Three: whoever Mr. Tally works for. You can keep walking Canal Street.</p>' +
+      '<p class="sub">To be continued: whoever Mr. Tally works for. You can keep walking Canal Street.</p>' +
       '<div class="row"><div class="mbtn y" data-go="k">KEEP WALKING</div><div class="mbtn s" data-go="t">TITLE</div></div></div>',
-      { k: () => { U.closeMenu(); pl.control = true; S.go('canal', 'cross'); }, t: () => { U.closeMenu(); S.title(); } });
+      { k: () => { U.closeMenu(); pl.control = true; S.go('canal', 'cross'); }, t: () => { U.closeMenu(); SC.toTitle(); } });
     U.freeze = true;
   }
 
@@ -1196,10 +1198,8 @@
     SC.state = 'title'; U.showHud(false); SC.clearEnemies(); clerk.group.visible = false; S.scene = false; S.dawn = false; fade(false);
     G.setTime('night'); enter('canal', 'start'); pl.control = false; pl.setState('scripted'); pl.script = t => P.idle(t); pl.scriptRate = 6; pl.place(-12.2, 0, 11.2, PI); pl.model.group.visible = false;
     cam.move(v3(-7.6, 1.8, 13.6), v3(0.5, 7.2, -16), v3(-5.6, 2.2, 12.4), v3(0.5, 7.8, -16), 40, 46);
-    U.title(S.hasSave(), S.newGame, S.load, { tag: 'PART TWO &middot; THE LONG NIGHT', other: { label: 'PART ONE: DEAD ON ARRIVAL', go: () => SC.switchPart(1) } });
-    // straight on from the end of Part One: no title, unless there is a Part Two game to go back to
-    let go = null; try { go = localStorage.getItem('second-chance-go'); localStorage.removeItem('second-chance-go'); } catch (e) { /* no storage */ }
-    if (go === '2' && !S.hasSave()) { U.closeMenu(); U.newRun(S.newGame, () => S.title()); }
+    // only seen when the page is opened straight onto the weekend (#weekend); the game's own title is Friday's
+    U.title(S.hasSave(), S.newGame, S.load, { tag: 'SATURDAY AND SUNDAY' });
   };
   function reset() {
     timers.length = 0; SC.clearEnemies(); S.enc = null; S.scene = false; S.dawn = false; S.done = false; S.tail = null; S.tp = null; S.music = null; S.moving = false; S.fin = null; S.chase = null; S.hk = null;
@@ -1213,7 +1213,7 @@
     if (done) { pl.setPath(one.path || 'ember'); Object.keys(SC.up).forEach(k => { SC.up[k] = (one.up && one.up[k]) || 0; }); pl.scrip = Math.max(40, one.scrip || 0); pl.rank = one.rank || 1;
       ['nell_mood', 'clue_runner', 'ruth_done', 'tommy_aunt'].forEach(k => { if (one.flags[k]) F[k] = one.flags[k]; }); F.carried = 1; }
     pl.hp = pl.maxHp(); pl.meter = 34; SC.state = 'play';
-    const go = () => { pl.control = false; U.showHud(false); dawn(); if (done) after(1.2, () => U.toast('CARRIED OVER FROM PART ONE: YOUR PATH, TALLY\'S UPGRADES, YOUR SCRIP.', 4)); };
+    const go = () => { pl.control = false; U.showHud(false); SC.setAct && SC.setAct('weekend'); dawn(); };
     if (pl.path) go(); else { pl.path = null; U.choosePath(pick => { pl.setPath(pick); go(); }, null, 'HOW WILL YOU COLLECT?'); }
   };
   S.load = function () {
@@ -1224,7 +1224,7 @@
     G.setTime(F.sunday ? 'sunday' : 'night'); enter(S.cp.area, S.cp.at); pl.control = true; U.showHud(true); SC.emit('letterbox', false);
     pl.model.setSatchel(!!F.met_nell && !F.opened);
     if (F.sunday && (F.hask_done || F.pruitt_done)) F.josie_note = 1;
-    if (F.sunday && !F.ending) after(0.8, () => U.chapter(F.josie_done ? 4 : 3, CHAPTERS[F.josie_done ? 4 : 3])); document.getElementById('toast').classList.remove('on');
+    if (!F.ending) after(0.8, () => chapterCard(!F.sunday ? (F.inside ? 2 : 1) : F.josie_done ? 4 : 3)); document.getElementById('toast').classList.remove('on');
     if (W.areaId === 'chapel' && !F.e_crypt) S.music = F.list ? null : 'hymn';
     objective();
   };

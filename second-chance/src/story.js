@@ -83,7 +83,7 @@
   };
   S.bark = function (id, chance) { if (chance !== undefined && Math.random() > chance) return; const l = BARKS[id]; U.bark(l[(Math.random() * l.length) | 0]); };
   const CHAPTERS = { 1: 'ELEVEN FORTY-SEVEN', 2: 'NO SERVICE', 3: 'THE WINDOW', 4: 'EVERYBODY PAYS' };
-  S.chapter = function (n, delay) { if (F['ch_' + n]) return; F['ch_' + n] = 1; save(); SC.after(delay || 0, () => U.chapter(n, CHAPTERS[n])); };
+  S.chapter = function (n, delay) { if (F['ch_' + n]) return; F['ch_' + n] = 1; save(); SC.after(delay || 0, () => U.chapter(n, CHAPTERS[n], 'FRIDAY')); };
 
   /* ---------- the case board ---------- */
   const shots = {};
@@ -1037,7 +1037,10 @@
     SC.state = 'title'; U.showHud(false); SC.clearEnemies(); clerk.group.visible = false; W.setVan(false);
     pl.control = false; pl.setState('scripted'); pl.script = t => P.idle(t); pl.scriptRate = 6; pl.place(0.6, 0, 12.5, -0.55);
     cam.move(v3(-3.4, 0.7, 17), v3(-1.9, 1.45, 12.5), v3(-2.2, 1.0, 17.6), v3(-1.7, 1.5, 12.5), 40, 46);
-    U.title(S.hasSave(), S.newGame, S.load);
+    // one game: New Game starts Friday and clears the weekend; Continue goes to whichever night you were in
+    const weekend = SC.savedAct() === 'weekend';
+    U.title(S.hasSave() || weekend, () => { try { localStorage.removeItem('second-chance-p2-v1'); } catch (e) { /* no storage */ } SC.setAct('friday'); S.newGame(); },
+      () => { if (weekend) SC.toAct('weekend', 'load'); else S.load(); });
   };
   S.newGame = function () {
     S.wipe(); W.reset(); W.setVan(false); SC.clearEnemies(); SC.echo.stop(); S.runner = null; S.duel = null; coach(null); SC.combat.passive = false; timers.length = 0; Object.keys(SC.up).forEach(k => { SC.up[k] = 0; }); pl.scrip = 0; S.done = false; S.bossDown = false; U.boss(null); cam.lock = null;

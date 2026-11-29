@@ -3,19 +3,45 @@
 (function () {
   const G = SC.gfx, pl = SC.player;
   let last = 0, t = 0, slowAcc = 0, slowN = 0, hsPrev = 0;
-  /* which part to run: the last one chosen on this device, or #part1 / #part2 on the address */
-  SC.switchPart = function (n) {
-    try { localStorage.setItem('second-chance-part', String(n)); } catch (e) { /* no storage: the address carries it */ }
-    try { if (location.hash || n === 2) location.hash = 'part' + n; } catch (e) { /* a frame that will not take a hash */ }
+  /* ONE GAME, TOLD IN NIGHTS. Each night is a story module (its script, its people, its save); the game plays one at a
+     time and hands over to the next in place, without a reload, carrying Dez with it: his path, what Tally sold him,
+     his scrip, what he knows. Friday is story.js on the Ferry Street block; Saturday and Sunday are part2.js, played in
+     areas. A later night is one more entry here and one more script. The title shows one game: New Game starts on
+     Friday, Continue goes back to whichever night you are in. */
+  const ACT = 'second-chance-act';
+  SC.ACTS = [{ id: 'friday', name: 'FRIDAY' }, { id: 'weekend', name: 'SATURDAY AND SUNDAY' }];
+  SC.act = 'friday';
+  const own = (S, fn) => { SC.owner = S; try { fn(); } finally { SC.owner = null; } };
+  /* the night you were last playing, from this device's saves (older saves from before the nights were joined count too) */
+  SC.savedAct = function () {
+    let a = null; try { a = localStorage.getItem(ACT); if (!a && localStorage.getItem('second-chance-part') === '2') a = 'weekend'; } catch (e) { /* private mode */ }
+    return a === 'weekend' && SC.story2 && SC.story2.hasSave() ? 'weekend' : 'friday';
+  };
+  SC.setAct = function (a) { SC.act = a; try { localStorage.setItem(ACT, a); localStorage.removeItem('second-chance-part'); } catch (e) { /* private mode */ } };
+  /* on to the weekend: 'new' straight on from the end of Friday, 'load' back to a weekend save */
+  SC.toAct = function (id, mode) {
+    if (id !== 'weekend' || !SC.story2) return;
+    const S2 = SC.story2, U = SC.ui;
+    U.closeMenu(); U.boss(null); SC.clearEnemies(); SC.echo.stop(); SC.emit('letterbox', false); if (U.coach) U.coach(null); SC.cam.lock = null;
+    SC.story = S2; SC.setAct('weekend');
+    if (!S2.inited) { own(S2, () => S2.init()); S2.inited = true; }
+    if (mode === 'load') S2.load(); else S2.newGame();
+  };
+  /* back to the title: the cleanest way to put every night back as it was is to start the page again */
+  SC.toTitle = function () {
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* a frame that will not take it */ }
     location.reload();
   };
+  SC.switchPart = n => SC.toTitle();   // older buttons
   function boot() {
-    let part = 1; try { part = +localStorage.getItem('second-chance-part') || 1; } catch (e) { /* private mode */ }
-    if (/part2/i.test(location.hash)) part = 2; else if (/part1/i.test(location.hash)) part = 1;
-    SC.part = part === 2 && SC.story2 ? 2 : 1; SC.storyOne = SC.story; if (SC.part === 2) SC.story = SC.story2;
+    // #weekend (or the older #part2) starts on Saturday's script directly: a way in for tests and for working on it
+    const dev = /part2|weekend/i.test(location.hash);
+    SC.storyOne = SC.story; SC.part = dev ? 2 : 1;
     G.init(document.getElementById('gl'));
-    if (SC.part === 1) SC.world.build();
-    pl.init(); SC.cam.init(); SC.input.init(); SC.ui.init(); SC.story.init();
+    if (!dev) SC.world.loadArea('block', null);
+    pl.init(); SC.cam.init(); SC.input.init(); SC.ui.init();
+    if (dev) { SC.story = SC.story2; SC.act = 'weekend'; own(SC.story2, () => SC.story2.init()); SC.story2.inited = true; }
+    else SC.world.capture(() => own(SC.storyOne, () => SC.storyOne.init()));
     window.addEventListener('resize', () => { G.resize(); SC.ui.resize(); });
     document.addEventListener('visibilitychange', () => { if (document.hidden && SC.state === 'play' && !SC.ui.blocking()) SC.ui.pause(); });
     const st = SC.settings; SC.input.sens = st.sens || 1; if (!st.sound) SC.audio.toggle(); if (st.quality) { G.setQuality(st.quality); SC.ui.userQuality = true; }
