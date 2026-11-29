@@ -17,7 +17,9 @@ Press **H** (keyboard), **View** (Xbox) or the **Controls** button for the full 
 | Throw the ball (again: back to your hand) | T | LT | Throw ball |
 | Pose mode | P | Hold View | Pose mode |
 | Call the ocelot | G | LB | Call ocelot |
-| Joint names | J | Y | Joint names |
+| Dog trick (next one each press) | V | Y | Dog trick |
+| Sound on / off | M | - | Sound |
+| Joint names | J | - | Joint names |
 | Controls | H | Tap View | Controls |
 | Reset | R | Menu | Reset |
 
@@ -38,6 +40,18 @@ dance or cheer, and shakes off after a swim. Stand next to it and press ride (E 
 
 **Fetch:** throw the ball (T / LT / Throw ball) and the dog runs for it and brings it back. The ball bounces off walls,
 rolls and floats. Walk over it to pick it up, or press throw again to bring it straight back to your hand.
+
+**Tricks on command** (V / Y / Dog trick, the next one each press): sit, down, paw, beg, roll over, play dead
+and spin. If the dog is a few metres away it comes to you first. Sit and down hold until you walk away.
+**Riding along:** get on the ocelot with the Shiba nearby and it hops on and sits behind you, ears back in flight.
+It hops off when you do, or when you throw the ball.
+
+## Sound
+
+Footsteps (yours, the ocelot's heavy ones, the dog's light ones), jumps, landings, splashes, barks, the roar,
+wingbeats, ring and flag chimes, throws, bounces, the call whistle and the zipline. Everything is synthesised with
+Web Audio, so there are no sound files. It starts after your first key, click or tap; M or the Sound button mutes it,
+and the choice is remembered.
 
 ## Pose mode
 
@@ -73,9 +87,13 @@ and **Copy JSON** (the rotations of every posed joint, in radians, keyed by join
 | Lake | north-east | beach ramp, an arch to dive under, a green diving tower with a board |
 | Swim channel | north-west | 4 m deep, with a wall across it you have to dive under |
 | Sky | everywhere | 10 rings in a loop, two towers (the shorter one is green) and a ledge 22 m up |
+| Elevator | south-east of the gate | a 3 m platform that rides 8 m up to a deck, waits 2 s, and comes back down |
+| Ziplines | elevator deck, green tower | jump up and grab the cable: one runs to the end of the gallop run, one drops you in the lake |
+| Raft | lake | drifts back and forth; climb on from the water |
 
 15 rings (10 in the sky, 5 in the water) and 10 flags on high tops count toward the tally in the top-left panel.
-Either skeleton can collect them.
+Either skeleton can collect them. What you collect is remembered in this browser; the controls panel has a
+button to clear it.
 
 ## The mount
 
@@ -123,6 +141,7 @@ Everything is in `greybox.js`, in labelled sections:
 - `mountEmotePose()` – the ocelot's emotes and idle behaviours; `CONTROLS` – the in-game controls panel
 - `DG`, `updateDog()`, `poseDog()` – the Shiba's speeds, behaviour and animation; `updateBall()` – the ball
 - `PM`, `poseTick()` – pose mode
+- `mover(...)` and `zipline(...)` (just after `buildLevel()`) – moving platforms and ziplines; `sfx()` – the sounds
 - `MT` – the mount's speeds, jump, flight and swim numbers; `updateMount()` its movement; `poseMount()` its animation
 
 `vendor/three.min.js` is three.js r160 (MIT).
