@@ -89,7 +89,7 @@
   }
   function syncEntity(e) {
     const v = e.vis, X = e.x / S, Z = e.y / S;
-    { const hz = e.z / S; v.hy = v.hy == null || hz >= v.hy ? hz : Math.max(hz, v.hy - 19 * (syncDt || 0)); v.g.position.set(X, v.hy, Z); if (e === P && phase === 'mortal' && M && M.gx) { v.g.position.x += M.gx; v.g.position.z += M.gy; } }       // whatever is dropped falls fast, but it does fall
+    { const hz = e.z / S; v.hy = v.hy == null || hz >= v.hy ? hz : Math.max(hz, v.hy - 19 * (syncDt || 0)); v.g.position.set(X, v.hy, Z); if (e === P && phase === 'mortal' && M && M.gx) { v.g.position.x += M.gx; v.g.position.z += M.gy; } if (e.vgo && phase === 'fight') { v.g.position.x += e.vgo.x; v.g.position.z += e.vgo.z; } }       // whatever is dropped falls fast, but it does fall
     { const ry = Math.atan2(Math.cos(e.aim), Math.sin(e.aim)); if (v.ry == null) v.ry = ry; let d = ry - v.ry; d = Math.atan2(Math.sin(d), Math.cos(d)); const tdt = syncDt, cap = (e.state === 'dodge' ? 34 : 17) * tdt; let stp = d * (1 - Math.pow(0.7, tdt * 60)); if (stp > cap) stp = cap; else if (stp < -cap) stp = -cap; v.ry += stp; v.c.root.rotation.y = v.ry; }       // a body takes a moment to turn
     let act = 'idle', prog = 0, glow = null, stepOv = 0;
     if (e.state !== 'ko' && !(e.down > 0)) v.lie = 0;
@@ -422,6 +422,21 @@
     if (!worst) return; let l = Math.hypot(dx, dz); if (l < 0.05) { dx = P.x - e.x; dz = P.y - e.y; l = Math.hypot(dx, dz) || 1; }
     const step = Math.min(worst, 0.2); let gx = (m.gx || 0) + dx / l * step, gy = (m.gy || 0) + dz / l * step; const gl = Math.hypot(gx, gy); if (gl > 0.9) { gx *= 0.9 / gl; gy *= 0.9 / gl; }
     P.vis.g.position.x += gx - (m.gx || 0); P.vis.g.position.z += gy - (m.gy || 0); m.gx = gx; m.gy = gy; }
+  // in an ordinary exchange a swing or a lunge leans the chest well past the feet, faster than the feet can be pushed apart: when the
+  // posed chests or heads meet, both figures ease a little apart (a visual offset, at most 0.6 each, in e.vgo) and drift back once clear
+  function fightGap(dt) { if (!P || !E || !P.vis || !E.vis || P.state === 'ko' || E.state === 'ko') { [P, E].forEach(e => { if (e && e.vgo) e.vgo = null; }); return; }
+    const pc = P.vis.c, ec = E.vis.c; if (!pc.root.parent || !ec.root.parent || !pc.limbs || !ec.limbs) return;
+    pc.root.updateMatrixWorld(true); ec.root.updateMatrixWorld(true);
+    const at = (o, v) => o && o.parent && !o.userData.gone ? o.getWorldPosition(v) : null;
+    const pts = (c, i) => { const L = c.limbs, out = [], a = at(L.armL, gv[i]), b = at(L.armR, gv[i + 1]), h = at(L.head, gv[i + 2]); if (a && b) out.push([a.add(b).multiplyScalar(0.5), 0]); if (h) out.push([h, 1]); return out; };
+    const A = pts(pc, 0), B = pts(ec, 5), NEED = [[0.78, 0.6], [0.6, 0.5]]; let worst = 0, dx = 0, dz = 0;
+    A.forEach(([a, ja]) => B.forEach(([b, jb]) => { const d = a.distanceTo(b), need = NEED[ja][jb]; if (d < need && need - d > worst) { worst = need - d; dx = a.x - b.x; dz = a.z - b.z; } }));
+    const pv = P.vgo = P.vgo || { x: 0, z: 0 }, ev = E.vgo = E.vgo || { x: 0, z: 0 };
+    if (!worst) { const k = Math.max(0, 1 - dt * 3); pv.x *= k; pv.z *= k; ev.x *= k; ev.z *= k; return; }
+    let l = Math.hypot(dx, dz); if (l < 0.05) { dx = P.x - E.x; dz = P.y - E.y; l = Math.hypot(dx, dz) || 1; } const st = Math.min(worst, 0.15) / 2, ux = dx / l * st, uz = dz / l * st;
+    const cap = o => { const m = Math.hypot(o.x, o.z); if (m > 0.6) { o.x *= 0.6 / m; o.z *= 0.6 / m; } };
+    pv.x += ux; pv.z += uz; ev.x -= ux; ev.z -= uz; cap(pv); cap(ev);
+    P.vis.g.position.x += ux; P.vis.g.position.z += uz; E.vis.g.position.x -= ux; E.vis.g.position.z -= uz; }
   const pick3 = a => a[Math.floor(Math.random() * a.length)];
   function mortalStep(dt) {
     const m = M, e = m.e, cls = P.cls, def = m.def, k = m.k, IMP = def.imp || 1.2, cast = def.cast != null ? def.cast : (cls === 'sorcerer' || cls === 'cleric'); m.t += dt;
@@ -1225,9 +1240,13 @@
     if (f.state !== 'ko' && e.state !== 'dodge' && e.z < 10) {
       const dx = e.x - f.x, dy = e.y - f.y, d = Math.hypot(dx, dy);
       const MIN = ER * 2.8;       // room for two shields and two sword arms (this push was commented out by mistake on 19 Nov, so bodies walked through each other)
-      if (d < MIN && d > 0.01) { const want = (MIN - d) / 2, push = d < ER * 1.2 ? want : Math.min(want, 300 * dt); e.x += dx / d * push; e.y += dy / d * push; }
+      if (d < MIN) { let ux = dx / d, uy = dy / d; if (!(d > 0.01)) { ux = -Math.cos(e.aim); uy = -Math.sin(e.aim); }       // two bodies on the very same spot still part: back along the way this one faces
+        const want = (MIN - d) / 2, push = d < ER * 1.2 ? want : Math.min(want, 300 * dt); e.x += ux * push; e.y += uy * push; }
     }
     clampArena(e);
+    // pinned against the wall, this one cannot give way: the other one does, so two people never end up standing in one place at the edge
+    if (phase === 'fight' && f.state !== 'ko' && e.state !== 'dodge' && f.state !== 'dodge' && e.z < 10 && (f.z || 0) < 10) { const dx = f.x - e.x, dy = f.y - e.y, d = Math.hypot(dx, dy), MIN2 = ER * 2.2;
+      if (d < MIN2) { const ux = d > 0.01 ? dx / d : Math.cos(e.aim), uy = d > 0.01 ? dy / d : Math.sin(e.aim); f.x = e.x + ux * MIN2; f.y = e.y + uy * MIN2; clampArena(f); } }
   }
 
   // ------------------------------------------------------------------ AI
@@ -1428,7 +1447,7 @@
       }
     }
     if (phase === 'ko') { phaseT -= dt / 0.45; if (phaseT <= 0) { F.active = false; G.ui.banner(null); finish(); return; } }
-    sync(dt); if (phase === 'mortal' && M) bodyGap(M);
+    sync(dt); if (phase === 'mortal' && M) bodyGap(M); else if (phase === 'fight') fightGap(dt);
     if (!F.ex) G.ui.updateHud(P, E, hype);
   };
 
