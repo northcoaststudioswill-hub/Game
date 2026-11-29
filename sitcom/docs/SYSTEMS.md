@@ -236,6 +236,44 @@ Fans now post about ice cream runs and June's crash-outs.
       - Settings → Opening titles: the whole song (default), just the chorus, or off. The per-cue watchdog gives the opening card 100 s.
     - Extras → The theme song → Fix the lyric timing: you tap along and the times are saved per browser (`mistakebay.lyrics`) and shown, so they can be baked in. Reset the timing goes back to the originals.
 
+## Pass 57 - the anchors, deeper (`src/anchors.js`)
+
+- Hal and Nigel now comment on what is actually happening. `LE.Anchors.riff(ctx)` scores candidate topics by relevance:
+  - the line just said (bro, the Dome, the Mayor, Diane, the game, contracts, swearing, apologies)
+  - the event running (`E.seg`, about 30 events)
+  - who is on stage (17 characters, many lines reading live state: Brick's business and bro count, June's crash-outs, Trish's Diane count, the Mayor's approval, Gary's sentences, Kyron's names)
+  - the set (11 places)
+  - the town and the season: swear jar, flooded houses, the season arc, an old memory from `S.mem`, the strongest relationship between two people on stage, the rating, the finale next week
+- **Dialogue trees.** Hal opens; Nigel's answer, and a follow-up when there is one, depend on the mood of the episode (hyped, soft, sore or flat, from chaos, heart, laughs and boos). Sometimes Hal adds a sign-off. Exchanges run 2-4 lines.
+- **Less repeating.**
+  - Topics rest 6 episodes after use (on-air calls 12), and single lines (moods, tags, replies) rest 8. Nothing repeats within an episode. The rotation lives in `S.booth.used`, capped at about 200 keys.
+  - Openings and closings are assembled from three parts: a fact about the night (15 openers and 15 closers that read state: last week's title or quote, Dome day, approval, the jar, Brick's business, Diane, the rating, tonight's line leader, bros, lies, couch buttons, booth calls), a reply from Nigel (12 and 13), and an optional sign-off (7).
+  - Plot-choice reactions (`A.choice`) grew from 7 fixed pairs to 25, rotating by type: chaos, heart, filth, algorithm.
+  - Over 36 episodes, repeated booth lines fell from 49% to 32% and distinct lines nearly doubled (220 to about 400).
+- **Their own stories** move forward one step each time they come up (`S.booth.bits`):
+  - Nigel's late nan: the will, the urn, the fan letter from Mort.
+  - The sandwich feud: labels, a lock from Vern, mustard on Hal's tie, a contract.
+  - Hal's ex-wife Barbara, now dating Chad Lakeview's teeth.
+  - Nigel learning what a sitcom is.
+  - Channel 9: the phone book, the lemon fruit basket, Chad at the Gas-N-Go.
+- **The booth changes the scene.** Up to once an episode an exchange ends with an on-air call that actually happens, queued as `booth:<action>`; the script credits THE BOOTH and the couch counter isn't touched. The calls:
+  - Nigel bets a sandwich Trish turns up (the Yukon pulls up)
+  - calls in a fight
+  - rings the Mayor (the podium)
+  - the Kevin cam
+  - makes Gary talk
+  - Zeke's hotfix
+  - Dale's knock
+  - Saphhy's rage mode
+  - Trish texting Diane
+  - Brick's wife calling
+  - letting Beef in
+  - Mort's timeline
+  - "make it weird"
+  - sending somebody in
+  - Each is offered only when its move is valid for the people on stage.
+- The old pools remain as a fallback: about 12% of riffs and 15% of stats remarks.
+
 ## Interface
 
 **Pass 50, chosen on decision cards: smarter buttons, refinement, more Brick and Zeke.**
