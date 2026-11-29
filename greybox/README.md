@@ -103,6 +103,24 @@ Marey's chronophotographs of a jump, and two druid illustrations.
   **Command** (one arm thrust out, palm open, fingers clawed and spread, the body twisting into it). Calling the
   ocelot plays the Command gesture.
 
+## Reactions and hits
+
+- **Flinch:** when something is about to hit her, she throws her forearms up in front of her face, turns her head and
+  shoulders away and dips. That covers a car in her lane, the wrecking ball, a thrown crate or ball, the galloping
+  ocelot and the spider at a run. It layers over whatever she is doing, so it never stops her.
+- **Stumbles:**
+  - **Shoves:** someone walking into her (harder if they are running from a beast) or the dog barging past.
+  - **Trips:** about one time in three when she sprints down steps.
+  - **Edges:** landing right on the lip of a drop, she windmills her arms. The balance tail stops this.
+- **Wall catch:** when a hit would throw her into a wall within about 1.5 m, she gets her hands up and braces on it,
+  elbows giving, face turned aside, then pushes off, instead of going limp. Cars, the wrecking ball and heavy knocks
+  all use it.
+- **Get-ups** vary with how she landed and how hard:
+  - the push-up from her front and the sit-up from her back, as before
+  - rolling up to her knees and stepping up
+  - a kip-up off her back after a fast fall
+  - after a big hit, a dazed moment with a hand to her head before she can move
+
 ## Partial shifts
 
 Part of her changes without a full transformation. It is meant to look physical, for a modern setting: bones
@@ -359,6 +377,8 @@ Everything is in `greybox.js`, in labelled sections:
 - `makeCritter(...)` with `spiderAI`, `eagleAI`, `snakeAI` and `spiderPose`, `eaglePose`, `snakePose` – the creatures
 - `MOTION TRAIL` section – `TRAIL`, `trailSubject()` (who is drawn), `updateTrail()`; `gallopFlex()` (spine in the
   gallop); `airArm()` / `airLegs()` (jump shapes); emote poses are in `poseEmote()`
+- `REACTIONS` section – `incomingThreat()` (what makes her flinch), `poseFlinch()`, `stumble()`, `tryWallCatch()` /
+  `hitRagdoll()` (hits that can be caught on a wall), and the get-ups `poseGetupKneel()`, `poseKipup()`, `poseDazed()`
 - `PARTIAL SHIFTS` section – `SHIFT` (what is on), `WING_RAYS` (the wing bones), `updateShift()` (bone growth),
   `shiftGlide()` and `poseShift()`; jumps, sprint, landings and `tryGrab()` read `shiftK()` / `gripOn()`
 - `CITY LIFE` section – `LIGHTS` (the cycle), `LANES` and `updateTraffic()` (cars, braking, hits), `PEDS`,
