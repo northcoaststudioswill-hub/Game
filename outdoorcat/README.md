@@ -293,6 +293,14 @@ team score shows at the end of each trip and in the lobby. Animal control strike
   the TOY CHEST (toys: search 10% faster a level), the SHINY SHELF (shiny: the Crow pays 10% more a level) and the
   CURIO CABINET (curios: two buried things a level marked when you head out, and a treasure at the top level). It
   spends your cheapest finds first and never what a skill or an open mission still needs.
+- **Inside the Den.** Walk in through the cardboard door: six corners, one for each room, each empty until you build
+  it and filling up as you do (cans on the pantry shelf, a big soft nest, a workbench, a toy chest, a shiny shelf, a
+  glass curio cabinet; a gold sparkle when a room is all built). Walk up to a corner to build it; the workbench opens
+  the WORKSHOP. Built, the PANTRY gives you a snack (well fed next trip) and the NEST a nap (well rested), once a day.
+- **The trophy shelf.** In the house, on the open floor by the kitchen: every rare find you have brought home turns
+  slowly on it. Look at it for the count and the best one.
+- **Souvenirs.** Every wild place you find leaves something by the yard fence: a shelter box, an apple crate, a
+  watering can, a tire, a hubcap, a big acorn, a cattail pot, a camp chair, a flower pot, an old sign, a nest, a geode.
 - **The workshop.** The Den's second tab (left/right): make things from the exact finds you bring home. For the next
   trip (packed at the gate, used up on the way, one of each at a time): a SNACK PACK (hot dog, cheese rind, two apples;
   eaten on its own when your health runs low, +30), a TARP CAPE (tarp, string; rain, puddles, sprinklers and the creek
@@ -496,6 +504,7 @@ src/market.js    the Crow's market (shinies, wanted items, goods) and the diffic
 src/wilds.js     the wild places, the back yards, six kinds of find, the finds book and the Den
 src/craft.js     the Den's workshop: recipes, trip gear, things for good
 src/nightwild.js the wild places after dark
+src/homeup.js    inside the Den, the trophy shelf, souvenirs in the yard
 src/intro.js     the intro film
 src/ui.js        HUD and menus
 src/main.js      boot, loop, test hooks (window.__oc under automation)
@@ -577,6 +586,7 @@ node test/wilds.js    the twelve wild places (open ground, found and named, the 
                       yards, six kinds of find, research and the collars, four stash pages, the Den's six rooms, the map
 node test/craft.js    the Den's workshop: making trip gear and things for good, each piece of gear working on a trip
 node test/nightwild.js the wild places after dark: six night-only spots, the book, a search, the badge, the map
+node test/homeup.js   inside the Den (each corner, the pantry snack, the nest nap, the workbench), the trophy shelf, souvenirs
 node test/intro.js    the intro film (every shot, skipping it, the menu item); houses on screen; no camera fly between scenes
 node test/loot.js     new spots, buried things (hidden, sniffed, dug), a treasure home and back if lost, a set reward,
                       a yard sale with sellers watching, the Crow pointing at a treasure

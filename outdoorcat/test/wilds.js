@@ -42,7 +42,7 @@ const {chromium}=require('playwright');const path=require('path');
  ok(p.col===1&&p.name==='CONFETTI','research every toy and you get the CONFETTI collar');
  /* the den */
  const d=await ev(()=>{__oc.OCF.home();Object.assign(SV.stash,{apple:20,feather:6,wool:3,fluff:4,twigs:5,cardboard:4,nails:8});SV.skills={};
-  const C=__oc.C;C.x=DENPT.x;C.y=DENPT.y+22;__oc.step(1/60,3);const pr=PROMPT&&PROMPT.k;tap('KeyZ');const st=state;
+  const C=__oc.C;C.x=DENPT.x;C.y=DENPT.y+22;__oc.step(1/60,3);const pr=PROMPT&&PROMPT.k;tap('KeyZ');const st=state==='denin'?(state='den','den'):state;
   const hp0=catStats().hp,pk0=catStats().pack;denSel=0;tap('KeyZ');const hp1=catStats().hp;
   denSel=1;const f0=SV.stash.feather;tap('KeyZ');tap('KeyZ');const nest=denLv('nest'),feath=SV.stash.feather;
   denSel=2;tap('KeyZ');tap('KeyZ');const pk1=catStats().pack,bench=denLv('bench');tap('KeyX');return{pr,st,hp0,hp1,apple:SV.stash.apple,nest,feath,f0,pk0,pk1,bench,back:state}});

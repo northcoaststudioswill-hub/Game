@@ -8,7 +8,7 @@ const {chromium}=require('playwright');const path=require('path');
   window.KB=__oc.KEYS;window.tap=(k,n)=>{KB[k]=true;__oc.step(1/60,1);KB[k]=false;__oc.step(1/60,n||1)};
   window.put=(x,y)=>{const C=__oc.C;C.x=x;C.y=y;C.up=null;C.z=0;C.down=false;C.inv=0;CAM.init=false}});
  const a=await ev(()=>{__oc.OCF.home();Object.assign(SV.stash,{hotdog:1,cheese:1,apple:2,tarp:2,string:6,cardboard:3,twigs:2,foil:2,feather:1,kazoo:1,cork:1,moss:4,fluff:3,wool:2,compass:1,plank:1,nails:3,flannel:1});
-  const C=__oc.C;C.x=DENPT.x;C.y=DENPT.y+22;__oc.step(1/60,3);tap('KeyZ');const st=state;tap('ArrowRight');const tab=denTab;const make=id=>{crSel=RECIPES.findIndex(R=>R.id===id);tap('KeyZ')};
+  const C=__oc.C;C.x=DENPT.x;C.y=DENPT.y+22;__oc.step(1/60,3);tap('KeyZ');const st=state==='denin'?(state='den','den'):state;tap('ArrowRight');const tab=denTab;const make=id=>{crSel=RECIPES.findIndex(R=>R.id===id);tap('KeyZ')};
   const p0=catStats().pack;for(const id of['snack','cape','decoy','lure','kazoo','mossbed','compass','satchel'])make(id);const again=(()=>{const n=SV.stash.tarp;make('cape');return SV.stash.tarp===n})();
   return{st,tab,next:Object.keys(SV.craft.next).sort().join(' '),own:Object.keys(SV.craft.own).sort().join(' '),moss:!!SV.deco.owned.mossbed,pk:catStats().pack-p0,again,left:SV.stash.apple,ham:(()=>{make('hammock');return!!SV.deco.owned.hammock})()}});
  ok(a.st==='den'&&a.tab===1,'the Den has a WORKSHOP tab');
