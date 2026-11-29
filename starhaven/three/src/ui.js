@@ -87,7 +87,7 @@
   U.goal = function (text) { const g = $('goal'); g.innerHTML = text ? '<b>&#10022;</b>' + text : ''; g.style.opacity = text ? 1 : 0; };
   U.prompt = function (text) { const p = $('prompt'); if (text) { p.textContent = text; p.classList.add('show'); } else p.classList.remove('show'); document.querySelector('.btn[data-act="interact"]').classList.toggle('hot', !!text); };
   let toastT = 0; U.toast = function (text) { const t = $('toast'); t.textContent = text; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 3200); };
-  let areaT = 0; U.area = function (name, sub) { const a = $('area'); a.querySelector('h2').textContent = name; a.querySelector('p').textContent = sub || ''; a.classList.add('show'); clearTimeout(areaT); areaT = setTimeout(() => a.classList.remove('show'), 3200); };
+  let areaT = 0; U.area = function (name, sub) { $('toast').classList.remove('show');   /* a new place clears any old hint */ const a = $('area'); a.querySelector('h2').textContent = name; a.querySelector('p').textContent = sub || ''; a.classList.add('show'); clearTimeout(areaT); areaT = setTimeout(() => a.classList.remove('show'), 3200); };
   U.fade = function (on) { $('fade').classList.toggle('on', on); return new Promise(r => setTimeout(r, 650)); };
   U.cine = function (on) { document.body.classList.toggle('cine', on); };
   U.wings = function () {

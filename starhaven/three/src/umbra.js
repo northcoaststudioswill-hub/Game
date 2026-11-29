@@ -98,6 +98,32 @@
       g.setAttribute('position', new THREE.BufferAttribute(p, 3)); const st = new THREE.Points(g, new THREE.PointsMaterial({ color: '#e8e0ff', size: 0.9, sizeAttenuation: true, fog: false, transparent: true, opacity: 0.9 })); st.frustumCulled = false; scene.add(st); }
     for (let i = 0; i < 12; i++) { const h = S.gfx.glowSprite(i % 2 ? '#5a2a9a' : '#2a3a8a', 60 + S.rnd(i) * 50, 0.22); h.position.set((S.rnd(i * 3) - 0.5) * 200, -40 + S.rnd(i * 5) * 30, UZ + 20 + (S.rnd(i * 7) - 0.5) * 200); scene.add(h); }
   };
+  // names, drifting in the void like whispers: everything the Eclipse has swallowed, slowly coming apart
+  U.addWhispers = function () {
+    const NAMES = ['TOVE', 'HALDEN', 'ILKA', 'OSKAR', 'MAREN', 'SORREL', 'ASHE', 'BRIAR', 'ELOWEN', 'CASS', 'DAWN', 'NELL', 'THEA', 'ROOK', 'MIRA', 'IVO'];
+    U.whispers = NAMES.map((nm, i) => {
+      const c = document.createElement('canvas'); c.width = 256; c.height = 64; const g = c.getContext('2d'); g.font = 'italic 34px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.shadowColor = '#a080ff'; g.shadowBlur = 12; g.fillStyle = '#e8e0ff'; g.fillText(nm.split('').join(' '), 128, 32);
+      const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, opacity: 0, depthWrite: false, fog: false })); s.scale.set(4, 1, 1); S.gfx.scene.add(s);
+      return { s, a: i / NAMES.length * Math.PI * 2, r: 12 + (i % 4) * 5, y: -2 + (i % 5) * 2.2, ph: i * 1.7, sp: 0.02 + (i % 3) * 0.01 }; });
+  };
+  // crystals of violet light growing out of the islands' edges
+  U.addCrystals = function () {
+    const list = []; const ring = (cx, lz, r, n, seed) => { for (let i = 0; i < n; i++) { const a = S.rnd(seed + i) * Math.PI * 2, rr = r * (0.82 + S.rnd(seed * 3 + i) * 0.14); list.push({ x: cx + Math.cos(a) * rr, y: 0.15, z: UZ + lz + Math.sin(a) * rr, s: 0.6 + S.rnd(seed + i * 7) * 0.7, sy: 1.6 + S.rnd(i + seed) * 1.6, rx: (S.rnd(i * 5) - 0.5) * 0.7, rz: (S.rnd(i * 9) - 0.5) * 0.7 }); } };
+    ring(0, 24, 8.3, 14, 40); ring(-8.2, 3.2, 2.3, 5, 70);
+    S.decor.inst(new THREE.OctahedronGeometry(0.18, 0), '#c8b0ff', list, { emissive: '#7a5ae8', ei: 0.9, flat: true, inkW: 0.6, cast: false });
+    list.filter((c, i) => i % 3 === 0).forEach(c => { const g = S.gfx.glowSprite('#a888ff', 1.6, 0.4); g.position.set(c.x, c.y + 0.3, c.z); S.gfx.scene.add(g); });
+  };
+  // the Eclipse, glimpsed: a tall dark shape over the pool, a black sun ringed with fire behind her head
+  U.showVael = function (on) {
+    if (!U.vaelShape) { const g = new THREE.Group(); g.position.set(0, 0, UZ + 24); S.gfx.scene.add(g);
+      const robe = new THREE.Mesh(new THREE.ConeGeometry(1.4, 6, 14, 1, true), new THREE.MeshBasicMaterial({ color: '#05030a', transparent: true, opacity: 0.85, side: THREE.DoubleSide })); robe.position.y = 5; g.add(robe);
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.5, 12, 10), new THREE.MeshBasicMaterial({ color: '#05030a', transparent: true, opacity: 0.9 })); head.position.y = 8.3; g.add(head);
+      const halo = S.gfx.glowSprite('#f0e8ff', 5, 0.9); halo.position.set(0, 8.4, -0.3); g.add(halo); const disc = new THREE.Mesh(new THREE.CircleGeometry(1.0, 24), new THREE.MeshBasicMaterial({ color: '#000000' })); disc.position.set(0, 8.4, -0.25); g.add(disc);
+      for (const sd of [-1, 1]) { const e = S.gfx.glowSprite('#ffffff', 0.35, 1); e.position.set(sd * 0.17, 8.35, 0.45); g.add(e); }
+      U.vaelShape = g; g.userData.k = 0; }
+    U.vaelShape.userData.on = on;
+  };
   U.openDoor = function () {
     U.open.door = true; U.barCol.off = true; U.bridge1.visible = true;
     for (const b of U.bars.children) S.fx.burst(new THREE.Vector3(b.position.x, 1.5, b.position.z), ['#a080ff', '#ffffff', '#ffd27a'], 6, 4, 0.2, { life: 0.6, grav: 5 });
@@ -145,6 +171,11 @@
   U.give = function (id) { const a = U.altars.find(q => q.id === id); if (a) { a.going = 0; } };
   U.tick = function (dt, t) {
     if (!U.built) return;
+    if (!U.whispers) { U.addWhispers(); U.addCrystals(); }
+    const cam = S.gfx.camera.position;
+    for (const w of U.whispers) { w.a += dt * w.sp; const op = Math.max(0, Math.sin(t * 0.25 + w.ph)) * 0.55; w.s.material.opacity = cam.z < -150 ? op : 0;
+      w.s.position.set(Math.cos(w.a) * w.r, w.y + Math.sin(t * 0.3 + w.ph) * 0.8, UZ + 20 + Math.sin(w.a) * w.r * 1.6); }
+    if (U.vaelShape) { const v = U.vaelShape, k = v.userData.k = S.clamp(v.userData.k + (v.userData.on ? dt : -dt) * 0.8, 0, 1); v.visible = k > 0.01; v.scale.setScalar(0.6 + k * 0.4); v.position.y = -3 + k * 3; v.children.forEach(c => { if (c.material) c.material.opacity = (c.material.userData.op0 = c.material.userData.op0 || c.material.opacity) * k; }); v.lookAt(cam.x, v.position.y, cam.z); }
     const pl = S.actors.player;
     for (const gl of U.glasslings) { gl.a += dt * gl.sp; const c = U.CELLS; gl.pos.set(c.x + Math.cos(gl.a) * gl.r, c.top + Math.abs(Math.sin(t * 9 + gl.a)) * 0.05, c.z + Math.sin(gl.a) * gl.r); gl.g.rotation.y = -gl.a + (gl.sp > 0 ? 0 : Math.PI);
       if (pl && Math.hypot(pl.pos.x - gl.pos.x, pl.pos.z - gl.pos.z) < 0.8 && Math.abs(pl.pos.y - gl.pos.y) < 1) { const dx = pl.pos.x - gl.pos.x, dz = pl.pos.z - gl.pos.z, d = Math.hypot(dx, dz) || 1; S.actors.hurtPlayer(dx / d, dz / d); } }

@@ -102,6 +102,25 @@
       for (const [dx, h, r] of [[0, 26, 3], [-6, 18, 2], [6, 20, 2.2], [-2, 34, 1.6]]) { const t = M(new THREE.CylinderGeometry(r, r * 1.15, h, 9), '#24244a', { ink: false }); t.position.set(SX + 4 + dx, 14 + h / 2, 108); scene.add(t);
         const rf = M(new THREE.ConeGeometry(r * 1.4, r * 3, 9), '#3a3a8a', { ink: false }); rf.position.set(SX + 4 + dx, 14 + h + r * 1.5, 108); scene.add(rf); }
       const star = S.gfx.glowSprite('#c8b8ff', 10, 0.5); star.position.set(SX + 2, 52, 108); scene.add(star); St.palaceStar = star; }
+    // the moon: huge and pale over the palace, with a ring of cold light
+    { const m = new THREE.Mesh(new THREE.CircleGeometry(9, 40), new THREE.MeshBasicMaterial({ color: '#e8e8ff', fog: false })); m.position.set(SX - 30, 70, 160); m.lookAt(SX, 10, 0); scene.add(m);
+      const mh = S.gfx.glowSprite('#b8c0ff', 60, 0.5); mh.position.copy(m.position); scene.add(mh);
+      for (let i = 0; i < 5; i++) { const cr = new THREE.Mesh(new THREE.CircleGeometry(0.8 + i * 0.5, 16), new THREE.MeshBasicMaterial({ color: '#c8c8e8', fog: false })); cr.position.copy(m.position).add(V(-3 + i * 1.7, 2 - (i % 3) * 2.2, 0.1)); cr.lookAt(SX, 10, 0); scene.add(cr); } }
+    // chimney smoke from a few houses (someone is keeping warm, names or not), and the baker's door spilling warm light
+    St.smokes = [];
+    for (const h of St.houses.filter((q, i) => i % 5 === 2)) { const sm = S.props.smoke(); sm.position.set(h.x + h.sd * -0.2, h.y + h.floors * 2.7 + 0.6 + 4.2, h.z + 1.2); scene.add(sm); St.smokes.push(sm); }
+    { const bx = SX - 4.8, bz = 4.2; const g = S.gfx.glowSprite('#ffb860', 4, 0.6); g.position.set(bx - 0.4, H(bx, bz) + 1.1, bz); scene.add(g);
+      const door = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 1.9), S.gfx.glow('#ffcf8a')); door.position.set(SX - 8.4 + 3.06, H(SX - 8.4, bz) + 0.95, bz); door.rotation.y = Math.PI / 2; scene.add(door);
+      for (let i = 0; i < 3; i++) { const lf = M(new THREE.CapsuleGeometry(0.11, 0.22, 3, 8), '#c88a4a', { inkW: 0.5 }); lf.rotation.z = Math.PI / 2; lf.position.set(SX - 5.3, H(SX - 5.3, bz) + 0.92, bz - 0.9 + i * 0.3); scene.add(lf); }
+      const tb = M(new THREE.BoxGeometry(0.7, 0.08, 1.2), '#7a5a3a'); tb.position.set(SX - 5.3, H(SX - 5.3, bz) + 0.8, bz - 0.6); scene.add(tb); }
+    // doorstep life: dead flower boxes under windows, crates, a barrel or two
+    { const boxes = [], dead = [], crates = [];
+      for (const h of St.houses) { const fx = h.sd > 0 ? -1 : 1, front = h.x + fx * 3.12;
+        if ((h.z * 7) % 3 < 1.2) { boxes.push({ x: front + fx * 0.15, y: h.y + 3.0, z: h.z - 1.8, sx: 1, sy: 1, sz: 1 }); for (let k = 0; k < 4; k++) dead.push({ x: front + fx * 0.15, y: h.y + 3.25, z: h.z - 2.1 + k * 0.2, rz: (k - 1.5) * 0.3, s: 1 }); }
+        if ((h.z * 13) % 4 < 1.1) crates.push({ x: front + fx * 0.9, y: h.y + 0.35, z: h.z + 1.9, ry: h.z }); }
+      S.decor.inst(new THREE.BoxGeometry(0.3, 0.25, 0.9), '#4a3a3a', boxes);
+      S.decor.inst(new THREE.CylinderGeometry(0.01, 0.02, 0.4, 3), '#6a5a5a', dead, { ink: false, cast: false });
+      S.decor.inst(new THREE.BoxGeometry(0.7, 0.7, 0.7), '#5a4a5a', crates); }
     // ash, falling
     { const n = 500, g = new THREE.BufferGeometry(), p = new Float32Array(n * 3); for (let i = 0; i < n; i++) { p[i * 3] = SX + (Math.random() - 0.5) * 40; p[i * 3 + 1] = Math.random() * 18; p[i * 3 + 2] = (Math.random() - 0.5) * 60; }
       g.setAttribute('position', new THREE.BufferAttribute(p, 3)); St.ash = new THREE.Points(g, new THREE.PointsMaterial({ color: '#a8a4b8', size: 0.08, transparent: true, opacity: 0.8, depthWrite: false })); St.ash.frustumCulled = false; scene.add(St.ash); }
@@ -175,6 +194,7 @@
   St.tick = function (dt, t) {
     if (!St.built) return;
     for (const c of St.cats || []) { const U = c.g.userData; U.tail.rotation.z = Math.sin(t * 2.2 + c.ph) * 0.5; U.tail.rotation.x = -0.4 + Math.sin(t * 1.3 + c.ph) * 0.15; U.head.rotation.y = Math.sin(t * 0.5 + c.ph) * 0.5; }
+    for (const sm of St.smokes || []) S.props.tickSmoke(sm, dt, t);
     for (const b of St.banners || []) b.children[0].rotation.x = Math.sin(t * 0.9 + b.position.z) * 0.05;
     if (St.ash) { const a = St.ash.geometry.attributes.position.array, c = S.gfx.camera.position;
       for (let i = 0; i < a.length; i += 3) { a[i + 1] -= dt * (0.35 + (i % 5) * 0.05); a[i] += Math.sin(t * 0.5 + i) * dt * 0.2; if (a[i + 1] < c.y - 6) { a[i + 1] = c.y + 12; a[i] = c.x + (Math.random() - 0.5) * 40; a[i + 2] = c.z + (Math.random() - 0.5) * 50; } }

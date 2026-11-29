@@ -77,6 +77,15 @@
     // the sun on the rim of the world, never clearing it; and the sea of cloud all round
     { const sun = S.gfx.glowSprite('#fff0c0', 70, 0.9); sun.position.set(140, -4, DZ - 10); scene.add(sun); const sun2 = S.gfx.glowSprite('#ffb890', 160, 0.45); sun2.position.copy(sun.position); scene.add(sun2); Dn.sun = [sun, sun2]; }
     for (let i = 0; i < 70; i++) { const a = S.rnd(i * 3.1) * Math.PI * 2, r = 36 + S.rnd(i * 7.7) * 90, c = S.gfx.glowSprite(i % 3 ? '#ffffff' : '#ffe8f0', 22 + S.rnd(i) * 30, 0.75); c.material.blending = THREE.NormalBlending; c.position.set(Math.cos(a) * r, -9 - S.rnd(i * 2) * 6, DZ + Math.sin(a) * r); c.scale.y *= 0.45; scene.add(c); }
+    // shafts of morning light, slanting in from the low sun over the east wall
+    Dn.rays = [];
+    for (let i = 0; i < 7; i++) { const c = document.createElement('canvas'); c.width = 16; c.height = 128; const g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 128); gr.addColorStop(0, 'rgba(255,240,200,0)'); gr.addColorStop(0.3, 'rgba(255,240,200,0.55)'); gr.addColorStop(1, 'rgba(255,240,200,0)'); g.fillStyle = gr; g.fillRect(0, 0, 16, 128);
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(2.4 + (i % 3), 40), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false }));
+      m.position.set(8 + i * 2.4, 8, DZ - 22 + i * 7.5); m.rotation.set(0, Math.PI / 2 - 0.25, -1.15); scene.add(m); Dn.rays.push(m); }
+    // butterflies, pale gold and rose, wandering the lawns
+    Dn.flies = [];
+    for (let i = 0; i < 12; i++) { const g = new THREE.Group(), col = i % 3 ? '#ffe8a8' : '#ffb8d0'; for (const sd of [-1, 1]) { const w = new THREE.Mesh(new THREE.CircleGeometry(0.09, 8), new THREE.MeshBasicMaterial({ color: col, side: THREE.DoubleSide })); w.position.x = sd * 0.08; g.add(w); }
+      scene.add(g); Dn.flies.push({ g, c: V(S.lerp(B.x0 + 4, B.x1 - 4, S.rnd(i * 3.1)), 0, DZ + S.lerp(B.z0 + 6, B.z1 - 4, S.rnd(i * 5.3))), ph: i * 1.3 }); }
     // petals, always falling
     { const n = 260, g = new THREE.BufferGeometry(), p = new Float32Array(n * 3); for (let i = 0; i < n; i++) { p[i * 3] = (Math.random() - 0.5) * 50; p[i * 3 + 1] = Math.random() * 12; p[i * 3 + 2] = DZ + (Math.random() - 0.5) * 60; }
       g.setAttribute('position', new THREE.BufferAttribute(p, 3)); Dn.petals = new THREE.Points(g, new THREE.PointsMaterial({ color: '#ffc8d8', size: 0.13, transparent: true, opacity: 0.9, depthWrite: false })); Dn.petals.frustumCulled = false; scene.add(Dn.petals); }
@@ -116,6 +125,8 @@
   Dn.tick = function (dt, t) {
     if (!Dn.built) return;
     if (Dn.fountain) S.props.tickFountain(Dn.fountain, t);
+    for (const r of Dn.rays || []) { r.material.opacity = (Dn.darken ? 0 : 0.5) + Math.sin(t * 0.4 + r.position.z) * (Dn.darken ? 0 : 0.2); }
+    for (const f of Dn.flies || []) { const a = t * 0.6 + f.ph; f.g.position.set(f.c.x + Math.sin(a) * 2.2 + Math.sin(a * 2.3) * 0.6, 0.9 + Math.sin(a * 1.7) * 0.5, f.c.z + Math.cos(a * 0.8) * 2.2); f.g.rotation.y = a; const fl = Math.sin(t * 18 + f.ph) * 1.1; f.g.children[0].rotation.y = fl; f.g.children[1].rotation.y = -fl; f.g.visible = !Dn.darken; }
     if (!Dn.doves) Dn.addDoves();
     for (const d of Dn.doves) {   // wheel, flap, perch, flee
       const g = d.g; let flap = 1;

@@ -211,7 +211,9 @@
     if (St.step === 'umbra' && S.umbra.built) {   // the altars and the pool wake once she reaches the Weighing; the Climb ends the slice
       const lz = p.pos.z - UZ();
       if (!F.vaelSpoke && !St.busy && lz > 16) { F.vaelSpoke = 1; for (const t of St.things) if (t.id === 'pool' || (t.id && t.id.indexOf('alt-') === 0)) t.hidden = false;
-        run(async () => { await lines([['vael', 'Ah. Rowan\'s little star-thief, with Dusk\'s light in her. Three trials, Aurelle, and I give you back your lord. This is the first.'], ['vael', 'Touch the lights, if you like. Then lay one of them down.']]); S.ui.goal('The Weighing: lay one memory down in the dark'); }); }
+        run(async () => { S.umbra.showVael(true); S.ui.cine(true); const Z = UZ(); S.cam.move(v3(3, 1.6, Z + 15), v3(0, 6.5, Z + 24), v3(2, 1.4, Z + 16.5), v3(0, 7.5, Z + 24), 6, 46);
+          await lines([['vael', 'Ah. Rowan\'s little star-thief, with Dusk\'s light in her. Three trials, Aurelle, and I give you back your lord. This is the first.'], ['vael', 'Touch the lights, if you like. Then lay one of them down.']]);
+          S.umbra.showVael(false); S.ui.cine(false); S.cam.endCine(0.8); S.ui.goal('The Weighing: lay one memory down in the dark'); }); }
       if (!St.busy && S.umbra.open.north && lz > 45 && !F.climbStarted && !p.climb) { F.climbStarted = 1; climbStart(); }
       if (p.climb && S.umbra.dark && S.umbra.dark.on) darkTick(p, dt);
       else if (p.climb) climbTick(p);

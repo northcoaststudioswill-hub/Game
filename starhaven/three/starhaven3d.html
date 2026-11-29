@@ -2395,6 +2395,25 @@ window.SH = window.SH || {};
       for (const [dx, h, r] of [[0, 26, 3], [-6, 18, 2], [6, 20, 2.2], [-2, 34, 1.6]]) { const t = M(new THREE.CylinderGeometry(r, r * 1.15, h, 9), '#24244a', { ink: false }); t.position.set(SX + 4 + dx, 14 + h / 2, 108); scene.add(t);
         const rf = M(new THREE.ConeGeometry(r * 1.4, r * 3, 9), '#3a3a8a', { ink: false }); rf.position.set(SX + 4 + dx, 14 + h + r * 1.5, 108); scene.add(rf); }
       const star = S.gfx.glowSprite('#c8b8ff', 10, 0.5); star.position.set(SX + 2, 52, 108); scene.add(star); St.palaceStar = star; }
+    // the moon: huge and pale over the palace, with a ring of cold light
+    { const m = new THREE.Mesh(new THREE.CircleGeometry(9, 40), new THREE.MeshBasicMaterial({ color: '#e8e8ff', fog: false })); m.position.set(SX - 30, 70, 160); m.lookAt(SX, 10, 0); scene.add(m);
+      const mh = S.gfx.glowSprite('#b8c0ff', 60, 0.5); mh.position.copy(m.position); scene.add(mh);
+      for (let i = 0; i < 5; i++) { const cr = new THREE.Mesh(new THREE.CircleGeometry(0.8 + i * 0.5, 16), new THREE.MeshBasicMaterial({ color: '#c8c8e8', fog: false })); cr.position.copy(m.position).add(V(-3 + i * 1.7, 2 - (i % 3) * 2.2, 0.1)); cr.lookAt(SX, 10, 0); scene.add(cr); } }
+    // chimney smoke from a few houses (someone is keeping warm, names or not), and the baker's door spilling warm light
+    St.smokes = [];
+    for (const h of St.houses.filter((q, i) => i % 5 === 2)) { const sm = S.props.smoke(); sm.position.set(h.x + h.sd * -0.2, h.y + h.floors * 2.7 + 0.6 + 4.2, h.z + 1.2); scene.add(sm); St.smokes.push(sm); }
+    { const bx = SX - 4.8, bz = 4.2; const g = S.gfx.glowSprite('#ffb860', 4, 0.6); g.position.set(bx - 0.4, H(bx, bz) + 1.1, bz); scene.add(g);
+      const door = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 1.9), S.gfx.glow('#ffcf8a')); door.position.set(SX - 8.4 + 3.06, H(SX - 8.4, bz) + 0.95, bz); door.rotation.y = Math.PI / 2; scene.add(door);
+      for (let i = 0; i < 3; i++) { const lf = M(new THREE.CapsuleGeometry(0.11, 0.22, 3, 8), '#c88a4a', { inkW: 0.5 }); lf.rotation.z = Math.PI / 2; lf.position.set(SX - 5.3, H(SX - 5.3, bz) + 0.92, bz - 0.9 + i * 0.3); scene.add(lf); }
+      const tb = M(new THREE.BoxGeometry(0.7, 0.08, 1.2), '#7a5a3a'); tb.position.set(SX - 5.3, H(SX - 5.3, bz) + 0.8, bz - 0.6); scene.add(tb); }
+    // doorstep life: dead flower boxes under windows, crates, a barrel or two
+    { const boxes = [], dead = [], crates = [];
+      for (const h of St.houses) { const fx = h.sd > 0 ? -1 : 1, front = h.x + fx * 3.12;
+        if ((h.z * 7) % 3 < 1.2) { boxes.push({ x: front + fx * 0.15, y: h.y + 3.0, z: h.z - 1.8, sx: 1, sy: 1, sz: 1 }); for (let k = 0; k < 4; k++) dead.push({ x: front + fx * 0.15, y: h.y + 3.25, z: h.z - 2.1 + k * 0.2, rz: (k - 1.5) * 0.3, s: 1 }); }
+        if ((h.z * 13) % 4 < 1.1) crates.push({ x: front + fx * 0.9, y: h.y + 0.35, z: h.z + 1.9, ry: h.z }); }
+      S.decor.inst(new THREE.BoxGeometry(0.3, 0.25, 0.9), '#4a3a3a', boxes);
+      S.decor.inst(new THREE.CylinderGeometry(0.01, 0.02, 0.4, 3), '#6a5a5a', dead, { ink: false, cast: false });
+      S.decor.inst(new THREE.BoxGeometry(0.7, 0.7, 0.7), '#5a4a5a', crates); }
     // ash, falling
     { const n = 500, g = new THREE.BufferGeometry(), p = new Float32Array(n * 3); for (let i = 0; i < n; i++) { p[i * 3] = SX + (Math.random() - 0.5) * 40; p[i * 3 + 1] = Math.random() * 18; p[i * 3 + 2] = (Math.random() - 0.5) * 60; }
       g.setAttribute('position', new THREE.BufferAttribute(p, 3)); St.ash = new THREE.Points(g, new THREE.PointsMaterial({ color: '#a8a4b8', size: 0.08, transparent: true, opacity: 0.8, depthWrite: false })); St.ash.frustumCulled = false; scene.add(St.ash); }
@@ -2468,6 +2487,7 @@ window.SH = window.SH || {};
   St.tick = function (dt, t) {
     if (!St.built) return;
     for (const c of St.cats || []) { const U = c.g.userData; U.tail.rotation.z = Math.sin(t * 2.2 + c.ph) * 0.5; U.tail.rotation.x = -0.4 + Math.sin(t * 1.3 + c.ph) * 0.15; U.head.rotation.y = Math.sin(t * 0.5 + c.ph) * 0.5; }
+    for (const sm of St.smokes || []) S.props.tickSmoke(sm, dt, t);
     for (const b of St.banners || []) b.children[0].rotation.x = Math.sin(t * 0.9 + b.position.z) * 0.05;
     if (St.ash) { const a = St.ash.geometry.attributes.position.array, c = S.gfx.camera.position;
       for (let i = 0; i < a.length; i += 3) { a[i + 1] -= dt * (0.35 + (i % 5) * 0.05); a[i] += Math.sin(t * 0.5 + i) * dt * 0.2; if (a[i + 1] < c.y - 6) { a[i + 1] = c.y + 12; a[i] = c.x + (Math.random() - 0.5) * 40; a[i + 2] = c.z + (Math.random() - 0.5) * 50; } }
@@ -2577,6 +2597,32 @@ window.SH = window.SH || {};
       g.setAttribute('position', new THREE.BufferAttribute(p, 3)); const st = new THREE.Points(g, new THREE.PointsMaterial({ color: '#e8e0ff', size: 0.9, sizeAttenuation: true, fog: false, transparent: true, opacity: 0.9 })); st.frustumCulled = false; scene.add(st); }
     for (let i = 0; i < 12; i++) { const h = S.gfx.glowSprite(i % 2 ? '#5a2a9a' : '#2a3a8a', 60 + S.rnd(i) * 50, 0.22); h.position.set((S.rnd(i * 3) - 0.5) * 200, -40 + S.rnd(i * 5) * 30, UZ + 20 + (S.rnd(i * 7) - 0.5) * 200); scene.add(h); }
   };
+  // names, drifting in the void like whispers: everything the Eclipse has swallowed, slowly coming apart
+  U.addWhispers = function () {
+    const NAMES = ['TOVE', 'HALDEN', 'ILKA', 'OSKAR', 'MAREN', 'SORREL', 'ASHE', 'BRIAR', 'ELOWEN', 'CASS', 'DAWN', 'NELL', 'THEA', 'ROOK', 'MIRA', 'IVO'];
+    U.whispers = NAMES.map((nm, i) => {
+      const c = document.createElement('canvas'); c.width = 256; c.height = 64; const g = c.getContext('2d'); g.font = 'italic 34px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.shadowColor = '#a080ff'; g.shadowBlur = 12; g.fillStyle = '#e8e0ff'; g.fillText(nm.split('').join(' '), 128, 32);
+      const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, opacity: 0, depthWrite: false, fog: false })); s.scale.set(4, 1, 1); S.gfx.scene.add(s);
+      return { s, a: i / NAMES.length * Math.PI * 2, r: 12 + (i % 4) * 5, y: -2 + (i % 5) * 2.2, ph: i * 1.7, sp: 0.02 + (i % 3) * 0.01 }; });
+  };
+  // crystals of violet light growing out of the islands' edges
+  U.addCrystals = function () {
+    const list = []; const ring = (cx, lz, r, n, seed) => { for (let i = 0; i < n; i++) { const a = S.rnd(seed + i) * Math.PI * 2, rr = r * (0.82 + S.rnd(seed * 3 + i) * 0.14); list.push({ x: cx + Math.cos(a) * rr, y: 0.15, z: UZ + lz + Math.sin(a) * rr, s: 0.6 + S.rnd(seed + i * 7) * 0.7, sy: 1.6 + S.rnd(i + seed) * 1.6, rx: (S.rnd(i * 5) - 0.5) * 0.7, rz: (S.rnd(i * 9) - 0.5) * 0.7 }); } };
+    ring(0, 24, 8.3, 14, 40); ring(-8.2, 3.2, 2.3, 5, 70);
+    S.decor.inst(new THREE.OctahedronGeometry(0.18, 0), '#c8b0ff', list, { emissive: '#7a5ae8', ei: 0.9, flat: true, inkW: 0.6, cast: false });
+    list.filter((c, i) => i % 3 === 0).forEach(c => { const g = S.gfx.glowSprite('#a888ff', 1.6, 0.4); g.position.set(c.x, c.y + 0.3, c.z); S.gfx.scene.add(g); });
+  };
+  // the Eclipse, glimpsed: a tall dark shape over the pool, a black sun ringed with fire behind her head
+  U.showVael = function (on) {
+    if (!U.vaelShape) { const g = new THREE.Group(); g.position.set(0, 0, UZ + 24); S.gfx.scene.add(g);
+      const robe = new THREE.Mesh(new THREE.ConeGeometry(1.4, 6, 14, 1, true), new THREE.MeshBasicMaterial({ color: '#05030a', transparent: true, opacity: 0.85, side: THREE.DoubleSide })); robe.position.y = 5; g.add(robe);
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.5, 12, 10), new THREE.MeshBasicMaterial({ color: '#05030a', transparent: true, opacity: 0.9 })); head.position.y = 8.3; g.add(head);
+      const halo = S.gfx.glowSprite('#f0e8ff', 5, 0.9); halo.position.set(0, 8.4, -0.3); g.add(halo); const disc = new THREE.Mesh(new THREE.CircleGeometry(1.0, 24), new THREE.MeshBasicMaterial({ color: '#000000' })); disc.position.set(0, 8.4, -0.25); g.add(disc);
+      for (const sd of [-1, 1]) { const e = S.gfx.glowSprite('#ffffff', 0.35, 1); e.position.set(sd * 0.17, 8.35, 0.45); g.add(e); }
+      U.vaelShape = g; g.userData.k = 0; }
+    U.vaelShape.userData.on = on;
+  };
   U.openDoor = function () {
     U.open.door = true; U.barCol.off = true; U.bridge1.visible = true;
     for (const b of U.bars.children) S.fx.burst(new THREE.Vector3(b.position.x, 1.5, b.position.z), ['#a080ff', '#ffffff', '#ffd27a'], 6, 4, 0.2, { life: 0.6, grav: 5 });
@@ -2624,6 +2670,11 @@ window.SH = window.SH || {};
   U.give = function (id) { const a = U.altars.find(q => q.id === id); if (a) { a.going = 0; } };
   U.tick = function (dt, t) {
     if (!U.built) return;
+    if (!U.whispers) { U.addWhispers(); U.addCrystals(); }
+    const cam = S.gfx.camera.position;
+    for (const w of U.whispers) { w.a += dt * w.sp; const op = Math.max(0, Math.sin(t * 0.25 + w.ph)) * 0.55; w.s.material.opacity = cam.z < -150 ? op : 0;
+      w.s.position.set(Math.cos(w.a) * w.r, w.y + Math.sin(t * 0.3 + w.ph) * 0.8, UZ + 20 + Math.sin(w.a) * w.r * 1.6); }
+    if (U.vaelShape) { const v = U.vaelShape, k = v.userData.k = S.clamp(v.userData.k + (v.userData.on ? dt : -dt) * 0.8, 0, 1); v.visible = k > 0.01; v.scale.setScalar(0.6 + k * 0.4); v.position.y = -3 + k * 3; v.children.forEach(c => { if (c.material) c.material.opacity = (c.material.userData.op0 = c.material.userData.op0 || c.material.opacity) * k; }); v.lookAt(cam.x, v.position.y, cam.z); }
     const pl = S.actors.player;
     for (const gl of U.glasslings) { gl.a += dt * gl.sp; const c = U.CELLS; gl.pos.set(c.x + Math.cos(gl.a) * gl.r, c.top + Math.abs(Math.sin(t * 9 + gl.a)) * 0.05, c.z + Math.sin(gl.a) * gl.r); gl.g.rotation.y = -gl.a + (gl.sp > 0 ? 0 : Math.PI);
       if (pl && Math.hypot(pl.pos.x - gl.pos.x, pl.pos.z - gl.pos.z) < 0.8 && Math.abs(pl.pos.y - gl.pos.y) < 1) { const dx = pl.pos.x - gl.pos.x, dz = pl.pos.z - gl.pos.z, d = Math.hypot(dx, dz) || 1; S.actors.hurtPlayer(dx / d, dz / d); } }
@@ -2717,6 +2768,15 @@ window.SH = window.SH || {};
     // the sun on the rim of the world, never clearing it; and the sea of cloud all round
     { const sun = S.gfx.glowSprite('#fff0c0', 70, 0.9); sun.position.set(140, -4, DZ - 10); scene.add(sun); const sun2 = S.gfx.glowSprite('#ffb890', 160, 0.45); sun2.position.copy(sun.position); scene.add(sun2); Dn.sun = [sun, sun2]; }
     for (let i = 0; i < 70; i++) { const a = S.rnd(i * 3.1) * Math.PI * 2, r = 36 + S.rnd(i * 7.7) * 90, c = S.gfx.glowSprite(i % 3 ? '#ffffff' : '#ffe8f0', 22 + S.rnd(i) * 30, 0.75); c.material.blending = THREE.NormalBlending; c.position.set(Math.cos(a) * r, -9 - S.rnd(i * 2) * 6, DZ + Math.sin(a) * r); c.scale.y *= 0.45; scene.add(c); }
+    // shafts of morning light, slanting in from the low sun over the east wall
+    Dn.rays = [];
+    for (let i = 0; i < 7; i++) { const c = document.createElement('canvas'); c.width = 16; c.height = 128; const g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 128); gr.addColorStop(0, 'rgba(255,240,200,0)'); gr.addColorStop(0.3, 'rgba(255,240,200,0.55)'); gr.addColorStop(1, 'rgba(255,240,200,0)'); g.fillStyle = gr; g.fillRect(0, 0, 16, 128);
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(2.4 + (i % 3), 40), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false }));
+      m.position.set(8 + i * 2.4, 8, DZ - 22 + i * 7.5); m.rotation.set(0, Math.PI / 2 - 0.25, -1.15); scene.add(m); Dn.rays.push(m); }
+    // butterflies, pale gold and rose, wandering the lawns
+    Dn.flies = [];
+    for (let i = 0; i < 12; i++) { const g = new THREE.Group(), col = i % 3 ? '#ffe8a8' : '#ffb8d0'; for (const sd of [-1, 1]) { const w = new THREE.Mesh(new THREE.CircleGeometry(0.09, 8), new THREE.MeshBasicMaterial({ color: col, side: THREE.DoubleSide })); w.position.x = sd * 0.08; g.add(w); }
+      scene.add(g); Dn.flies.push({ g, c: V(S.lerp(B.x0 + 4, B.x1 - 4, S.rnd(i * 3.1)), 0, DZ + S.lerp(B.z0 + 6, B.z1 - 4, S.rnd(i * 5.3))), ph: i * 1.3 }); }
     // petals, always falling
     { const n = 260, g = new THREE.BufferGeometry(), p = new Float32Array(n * 3); for (let i = 0; i < n; i++) { p[i * 3] = (Math.random() - 0.5) * 50; p[i * 3 + 1] = Math.random() * 12; p[i * 3 + 2] = DZ + (Math.random() - 0.5) * 60; }
       g.setAttribute('position', new THREE.BufferAttribute(p, 3)); Dn.petals = new THREE.Points(g, new THREE.PointsMaterial({ color: '#ffc8d8', size: 0.13, transparent: true, opacity: 0.9, depthWrite: false })); Dn.petals.frustumCulled = false; scene.add(Dn.petals); }
@@ -2756,6 +2816,8 @@ window.SH = window.SH || {};
   Dn.tick = function (dt, t) {
     if (!Dn.built) return;
     if (Dn.fountain) S.props.tickFountain(Dn.fountain, t);
+    for (const r of Dn.rays || []) { r.material.opacity = (Dn.darken ? 0 : 0.5) + Math.sin(t * 0.4 + r.position.z) * (Dn.darken ? 0 : 0.2); }
+    for (const f of Dn.flies || []) { const a = t * 0.6 + f.ph; f.g.position.set(f.c.x + Math.sin(a) * 2.2 + Math.sin(a * 2.3) * 0.6, 0.9 + Math.sin(a * 1.7) * 0.5, f.c.z + Math.cos(a * 0.8) * 2.2); f.g.rotation.y = a; const fl = Math.sin(t * 18 + f.ph) * 1.1; f.g.children[0].rotation.y = fl; f.g.children[1].rotation.y = -fl; f.g.visible = !Dn.darken; }
     if (!Dn.doves) Dn.addDoves();
     for (const d of Dn.doves) {   // wheel, flap, perch, flee
       const g = d.g; let flap = 1;
@@ -3374,7 +3436,7 @@ window.SH = window.SH || {};
   U.goal = function (text) { const g = $('goal'); g.innerHTML = text ? '<b>&#10022;</b>' + text : ''; g.style.opacity = text ? 1 : 0; };
   U.prompt = function (text) { const p = $('prompt'); if (text) { p.textContent = text; p.classList.add('show'); } else p.classList.remove('show'); document.querySelector('.btn[data-act="interact"]').classList.toggle('hot', !!text); };
   let toastT = 0; U.toast = function (text) { const t = $('toast'); t.textContent = text; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 3200); };
-  let areaT = 0; U.area = function (name, sub) { const a = $('area'); a.querySelector('h2').textContent = name; a.querySelector('p').textContent = sub || ''; a.classList.add('show'); clearTimeout(areaT); areaT = setTimeout(() => a.classList.remove('show'), 3200); };
+  let areaT = 0; U.area = function (name, sub) { $('toast').classList.remove('show');   /* a new place clears any old hint */ const a = $('area'); a.querySelector('h2').textContent = name; a.querySelector('p').textContent = sub || ''; a.classList.add('show'); clearTimeout(areaT); areaT = setTimeout(() => a.classList.remove('show'), 3200); };
   U.fade = function (on) { $('fade').classList.toggle('on', on); return new Promise(r => setTimeout(r, 650)); };
   U.cine = function (on) { document.body.classList.toggle('cine', on); };
   U.wings = function () {
@@ -3623,7 +3685,9 @@ window.SH = window.SH || {};
     if (St.step === 'umbra' && S.umbra.built) {   // the altars and the pool wake once she reaches the Weighing; the Climb ends the slice
       const lz = p.pos.z - UZ();
       if (!F.vaelSpoke && !St.busy && lz > 16) { F.vaelSpoke = 1; for (const t of St.things) if (t.id === 'pool' || (t.id && t.id.indexOf('alt-') === 0)) t.hidden = false;
-        run(async () => { await lines([['vael', 'Ah. Rowan\'s little star-thief, with Dusk\'s light in her. Three trials, Aurelle, and I give you back your lord. This is the first.'], ['vael', 'Touch the lights, if you like. Then lay one of them down.']]); S.ui.goal('The Weighing: lay one memory down in the dark'); }); }
+        run(async () => { S.umbra.showVael(true); S.ui.cine(true); const Z = UZ(); S.cam.move(v3(3, 1.6, Z + 15), v3(0, 6.5, Z + 24), v3(2, 1.4, Z + 16.5), v3(0, 7.5, Z + 24), 6, 46);
+          await lines([['vael', 'Ah. Rowan\'s little star-thief, with Dusk\'s light in her. Three trials, Aurelle, and I give you back your lord. This is the first.'], ['vael', 'Touch the lights, if you like. Then lay one of them down.']]);
+          S.umbra.showVael(false); S.ui.cine(false); S.cam.endCine(0.8); S.ui.goal('The Weighing: lay one memory down in the dark'); }); }
       if (!St.busy && S.umbra.open.north && lz > 45 && !F.climbStarted && !p.climb) { F.climbStarted = 1; climbStart(); }
       if (p.climb && S.umbra.dark && S.umbra.dark.on) darkTick(p, dt);
       else if (p.climb) climbTick(p);

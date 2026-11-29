@@ -85,7 +85,12 @@ inside it) and works offline.
   of the Dusk House with their stitched names picked out; pennants across the road. The people have forgotten their
   names: a woman chalking guesses on her door (Tessa? Thea?), an old man who can hear his wife's morning tea but not
   the word, a baker (probably), a child tired of being called "you". Five cats, who know their names and aren't
-  telling; you can pet them. When a lamp is lit, the windows near it wake.
+  telling; you can pet them. When a lamp is lit, the windows near it wake. A great pale moon over the palace,
+  smoke from a few chimneys, the baker's door spilling warm light over a table of loaves, dead flower boxes and
+  crates on the doorsteps.
+- **Polish in the new places:** in the Umbra, swallowed names drift through the void like whispers and violet
+  crystals grow from the islands' edges; the Eclipse herself is glimpsed over the Weighing's pool when she speaks.
+  In the Dawnhold, shafts of morning light slant in over the east wall and butterflies wander the lawns.
 
 ## Controls
 

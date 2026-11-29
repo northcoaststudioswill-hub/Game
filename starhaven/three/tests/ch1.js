@@ -8,8 +8,9 @@ const { chromium } = require('playwright'); const path = require('path'); const 
   const page = await b.newPage({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 1 });
   const errs = []; page.on('pageerror', e => errs.push(String(e))); await page.route(/fonts\./, r => r.abort());
   await page.goto('file://' + path.resolve(__dirname, '..', 'starhaven3d.html')); await page.waitForTimeout(2000);
-  const ev = (f, a) => page.evaluate(f, a); const shot = n => page.screenshot({ path: `${out}/${n}.png` });
-  const until = async (f, ms) => { const t0 = Date.now(); while (Date.now() - t0 < (ms || 20000)) { if (await page.evaluate(f)) return true; await page.waitForTimeout(150); } return false; };
+  const ev = (f, a) => page.evaluate(f, a).catch(() => null);   // the slice ends by reloading the page; that's expected
+  const shot = n => page.screenshot({ path: `${out}/${n}.png` });
+  const until = async (f, ms) => { const t0 = Date.now(); while (Date.now() - t0 < (ms || 20000)) { if (await page.evaluate(f).catch(() => false)) return true; await page.waitForTimeout(150); } return false; };
   const log = {};
   await ev(() => { SH.test.auto = true; SH.test.hold = 30; SH.start(); }); await until(() => SH.story.ready, 60000); await until(() => !SH.story.busy, 20000);
   await ev(() => { SH.test.pageHold = 1400; SH.test.hold = 600; SH.story.jumpCh1(); });
@@ -27,7 +28,7 @@ const { chromium } = require('playwright'); const path = require('path'); const 
   // follow Caelum up the road: keep stepping in behind him
   for (let i = 0; i < 150; i++) {
     const done = await ev(() => { const p = SH.actors.player, c = SH.actors.npcs.find(n => n.id === 'caelum'); if (SH.flags.ch1Square) return true; if (!c.walkTo) { p.pos.set(c.pos.x - 0.6, 0, c.pos.z - 3.5); p.yaw = 0; SH.cam.snapBehind(); SH.cam.yaw = 0; } return false; });
-    if (done) break; if (i === 6) await shot('08-following'); await page.waitForTimeout(1000);
+    if (done) { await ev(() => { SH.test.hold = 2500; }); break; } if (i === 6) await shot('08-following'); await page.waitForTimeout(1000);
   }
   log.square = await until(() => SH.flags.ch1Square, 20000);
   await until(() => document.getElementById('d-text').textContent.indexOf('Lamp Square') >= 0, 20000); await page.waitForTimeout(400); await shot('09-square');
