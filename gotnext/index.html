@@ -3588,9 +3588,14 @@ function humanThink(p, dt) {
         if (d < 3.8 && side) { dropStep(p, side); return; }
         floatTxt(p, 'FACE UP', '#f2c14e'); p.vx += side * 2.4; p.vz += 0; return; }
     }
+    if (p.gatherQ) { const q = p.gatherQ; q.t -= dt; if (p.st !== 'free' || MT.B.holder !== p) p.gatherQ = null; else if (dHoop(p) <= finishRange(p) || q.t <= 0) { p.gatherQ = null; const g = gest(p); startFinish(p, g.mag < 0.25 ? 0 : euroOf(p) || q.euro); return; } }
     if (I.bP) { startShot(p, 'btn'); return; }
     if (I.flick === 'D') { startShot(p, 'stick'); return; }
-    if (I.flick === 'U') { const d = dHoop(p); if (d <= finishRange(p) + 0.6) startFinish(p, euroOf(p)); else if (d <= 5.4) startShot(p, 'stick', true); else if (d <= 7.6) startHop(p, 'shot', 'stick'); else startMove(p, 'diag', 0, -1); return; }
+    if (I.flick === 'U') { const d = dHoop(p), fr = finishRange(p), sp = Math.hypot(p.vx, p.vz), at = sp > 0.1 && d > 0.1 ? (p.vx * -p.x + p.vz * -p.z) / (sp * d) : 0;
+      // a step or two out, flying at the rim: gather and keep going, and go up the moment it is in reach (a dunker gets his dunk, not a
+      // layup from 4 m; letting go of the stick still hops). Up to ~0.45 s; if it never gets in reach, the finish starts anyway.
+      if (d > fr && d <= fr + 2.2 && sp > 3.2 && at > 0.6) { if (gest(p).mag < 0.25) { startHop(p, 'finish'); return; } p.gatherQ = { t: 0.45, euro: euroOf(p) }; floatTxt(p, 'GATHER', '#f2c14e'); return; }      /* stick let go: the hop step, right now */
+      if (d <= fr + 0.6) startFinish(p, euroOf(p)); else if (d <= 5.4) startShot(p, 'stick', true); else if (d <= 7.6) startHop(p, 'shot', 'stick'); else startMove(p, 'diag', 0, -1); return; }
     if (I.flick === 'L' || I.flick === 'R') { startMove(p, 'side', I.flick === 'L' ? -1 : 1, -0.15); return; }
     if (I.flick === 'DL' || I.flick === 'DR') { startMove(p, 'back', I.flick === 'DL' ? -0.55 : 0.55, 1); return; }
     if (I.flick === 'UL' || I.flick === 'UR') { startMove(p, 'diag', I.flick === 'UL' ? -0.8 : 0.8, -0.8); return; }

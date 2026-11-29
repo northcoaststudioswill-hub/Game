@@ -19,7 +19,8 @@ await touch('touchStart', [[700, 250]]); await touch('touchMove', [[700, 320]]);
 const s1 = await page.evaluate(() => __pit.MT.me.st); await page.screenshot({ path: path.join(dir, 'shots', 'touch-shot.png') }); await page.waitForTimeout(250); await touch('touchEnd', []); await page.waitForTimeout(300);
 const s2 = await page.evaluate(() => __pit.MT.B.state); console.log('stick shot:', s1, '→ ball', s2, s1 === 'shoot' && s2 !== 'held' ? 'OK' : 'FAIL');
 await page.waitForTimeout(2500);
-// flick left = side move
+// flick left = side move (with the ball back in his hands: after the shot above it is still bouncing around the practice court)
+await page.evaluate(() => { const M = __pit.MT, me = M.me; M.B.state = 'held'; M.B.holder = me; me.live = 'drib'; me.st = 'free'; });
 await touch('touchStart', [[700, 250]]); await touch('touchMove', [[630, 250]]); await page.waitForTimeout(120);
 const s3 = await page.evaluate(() => __pit.MT.me.st); await touch('touchEnd', []); console.log('stick flick left:', s3, s3 === 'move' ? 'OK' : 'FAIL');
 await page.waitForTimeout(600);

@@ -14,6 +14,17 @@ Design questions from the same reviews, settled in 0.21: a 7'3" slasher's Dunk c
 off); OVR is three quarters the best 12 ratings plus a quarter of all 19 (weighted), so twelve 90s and seven 40s reads 88, not 92;
 a brand-new player gets RUN ONE NOW next to HIT THE BLOCK, straight into a Street 2v2. (Game length is decided: lucky 7, win by 2.)
 
+## Fixed (0.22.1) — the drive at full speed
+
+- **A dunker laid it up from 4 m.** Pushing the skill stick ↑ (attack the rim) started the finish wherever you were, up to
+  0.6 m past dunk range, so a sprinting slasher pressing it a step early went up for a long layup. Now, a step or two out and
+  flying at the rim, he **gathers** (GATHER) and goes up the moment it is in reach: the dunk, the euro or the reverse you asked
+  for. If it never gets in reach (about half a second), the finish starts anyway.
+- **Let go at speed gave a pull-up, not a hop step.** Just past finish range the drive used to turn into a pull-up jumper; with the
+  move stick let go it is the hop step now, as the controls say.
+- Found by `tests/gestures.mjs` (dunk toward the rim, hop step), which had been failing since the run got faster. The third
+  failure (`tests/input.mjs`, stick flick left) was the test: the ball was still bouncing loose from its previous shot.
+
 ## Added (0.22.0) — faces and the fit check
 
 - **Faces.** Every player used to have the same face: two dark eyes and two brows. Now a face has a shape (round, long, square),
