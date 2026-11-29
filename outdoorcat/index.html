@@ -693,7 +693,7 @@ function houseD(M,x,y,w,h,face,rnd,kind,pal){const cx=x+w/2,cz=y+h/2,ry=[0,Math.
  if(garage){const L2=reach(gx);if(L2>6){rect(gx-10,F2,gx+10,F2+L2,CONC,.3);
    if(L2>58&&rnd()<.4){const a=wp(gx,F2+8+23),cw=face<2?22:46,ch=face<2?46:22,X=a[0]-cw/2,Y=a[1]-ch/2;if(!mapBlocked(M,a[0],a[1],12))car(M,X,Y,['#c03a3a','#3a6ac0','#e8e0d0','#3a8a5a','#e8b030','#888a90','#2a2a30'][(rnd()*7)|0],face>=2)}}}
  if(kind==='house'){const L3=reach(dx);if(L3>6){rect(dx-2.6,F2+5,dx+2.6,F2+L3,PATHC,.28);
-   if(L3>24&&hh(x,y,15)<.7)for(let lz=F2+8;lz<F2+L3-6;lz+=12){const q1=wp(-W2+1,lz+3),q2=wp(W2-1,lz+3),q3=wp(0,lz+3);if(M.cell(q1[0],q1[1])!==0||M.cell(q2[0],q2[1])!==0||M.cell(q3[0],q3[1])!==0)break;rect(-W2+1,lz,W2-1,lz+6,'#5f9d41',.06)}
+   if(L3>24&&hh(x,y,15)<.7)for(let lz=F2+8;lz<F2+L3-6;lz+=12){const q1=wp(-W2+1,lz+3),q2=wp(W2-1,lz+3),q3=wp(0,lz+3);if(M.cell(q1[0],q1[1])!==0||M.cell(q2[0],q2[1])!==0||M.cell(q3[0],q3[1])!==0)break;rect(-W2+1,lz,W2-1,lz+6,'#589339',.06)}
    /* a mailbox where the walk meets the street */
    const m=wp(dx+6,F2+L3-6);opAt(M,m[0],m[1],b=>{b.box(m[0],4,m[1],1,8,1,'#5a4a3a');b.box(m[0],8.6,m[1],3,2.6,4.4,'#3a3a40','#5a5a62');b.box(m[0]+1.7,9.4,m[1],.3,2.6,.8,'#e84a4a')})}}}
 function shop(M,x,y,w,h,wall,awn,ht){ht=ht||42;solid(M,x,y,w,h);
@@ -725,7 +725,7 @@ function tree(M,x,y,s,pine){s=s||1;solid(M,x-4,y-4,8,8);M.trees.push({x,y,s,pine
 function bush(M,x,y,r){r=r||12;M.bushes.push({x,y,r});const g=.86+hh(x,y,5)*.26,fl=hh(y,x,6);opAt(M,x,y,b=>{b.sph(x,r*.5,y,r,r*.72,r*.9,7,5,tint('#1c5a24',g),tint('#4ca83c',g));b.sph(x+r*.6,r*.4,y+r*.3,r*.6,r*.5,r*.6,6,4,tint('#226a2c',g),tint('#58b848',g));b.sph(x-r*.55,r*.42,y-r*.2,r*.62,r*.5,r*.6,6,4,tint('#1c5a24',g),tint('#44a038',g));
   if(fl<.3){const fc=['#f070a8','#f8e070','#ffffff','#e84a4a','#b090f0'][(fl*16|0)%5];for(let i=0;i<7;i++){const a=i*2.3;b.box(x+Math.cos(a)*r*.7,r*(.7+(i%2)*.2),y+Math.sin(a)*r*.6,2,2,2,fc)}}})}
 function car(M,x,y,col,horiz){const w=horiz?46:22,h=horiz?22:46;solid(M,x,y,w,h);M.solids[M.solids.length-1].car=1;M.cars.push({x,y,w,h});
- opAt(M,x,y,b=>{const cx=x+w/2,cz=y+h/2;b.box(cx,6,cz,w,8,h,shade(col,.7),col);b.box(cx,13,cz,horiz?w*.56:w*.86,7,horiz?h*.86:h*.56,'#28303c','#8ab0c8');b.box(cx,17,cz,horiz?w*.5:w*.8,1.4,horiz?h*.8:h*.5,shade(col,.9),col);
+ opAt(M,x,y,b=>{const cx=x+w/2,cz=y+h/2;if(typeof carGeo==='function'){carGeo(b,col,(hh(x,y,21)*4)|0,1,1,{x:cx,z:cz,ry:horiz?1.5708:0});return}b.box(cx,6,cz,w,8,h,shade(col,.7),col);b.box(cx,13,cz,horiz?w*.56:w*.86,7,horiz?h*.86:h*.56,'#28303c','#8ab0c8');b.box(cx,17,cz,horiz?w*.5:w*.8,1.4,horiz?h*.8:h*.5,shade(col,.9),col);
   for(const[sx,sz]of[[-1,-1],[1,-1],[-1,1],[1,1]])b.box(cx+sx*(w/2-(horiz?8:0)),3,cz+sz*(h/2-(horiz?0:8)),horiz?8:3,6,horiz?3:8,'#18141c')})}
 function lamp(M,x,y){M.lamps.push({x,y});opAt(M,x,y,b=>{b.cyl(x,0,y,1.6,1.1,40,5,'#2c3038','#50586a');b.box(x,41,y+3,3,2,9,'#2c3038');b.box(x,39.6,y+6,3.4,1.4,4,'#fff3b0')})}
 function junk(M,x,y,w,h,rnd){solid(M,x,y,w,h);opAt(M,x,y,b=>{for(let i=0;i<5;i++){const s=8+rnd()*10;b.xf(x+rnd()*w,s*.4,y+rnd()*h,0,rnd()*3,rnd()*.4-.2).box(0,0,0,s*1.4,s*.8,s,['#6a5a48','#585a66','#7a4a3a','#4a5a4a'][i%4]).rst()}
@@ -1603,9 +1603,9 @@ human=function(o){const m={},sk=o.skin||SKIN,sl=o.sleeve||o.top,sl2=o.sleeve2||o
  b=new MB();b.cyl(0,-2.6,0,1.2,1.05,2.7,7,sl,sl2);b.sph(0,-2.9,0,1.6,1.6,1.6,6,4,sk);m.farm=b.done();
  b=new MB();b.cyl(0,-3.3,0,1.6,1.45,3.3,7,o.pant2||o.pant,o.pant);m.thigh=b.done();
  b=new MB();b.cyl(0,-2.6,0,1.45,1.35,2.7,7,o.pant,o.pant);b.sph(0,-2.6,.55,1.7,.95,2.2,7,4,o.boot||BOOT,o.boot||BOOT);m.shin=b.done();
- b=new MB();b.sph(0,4.6,0,5,4.8,4.8,8,6,shade(sk,.86),sk);
- if(!o.noeyes){b.box(-1.9,4.5,4.5,1.2,1.8,.7,K);b.box(1.9,4.5,4.5,1.2,1.8,.7,K);b.box(-1.7,5.1,4.85,.4,.4,.2,'#ffffff');b.box(2.1,5.1,4.85,.4,.4,.2,'#ffffff')}
- o.head(b);m.head=b.done();return m};
+ for(const eyes of['o','k','h']){b=new MB();b.sph(0,4.6,0,5,4.8,4.8,8,6,shade(sk,.86),sk);
+  if(!o.noeyes)for(const sx of[-1,1]){if(eyes==='k')b.box(sx*1.9,4.3,4.6,1.4,.35,.5,K);else if(eyes==='h'){b.xf(sx*1.9-.35,4.6,4.6,0,0,.7).box(0,0,0,.9,.32,.4,K).rst();b.xf(sx*1.9+.35,4.6,4.6,0,0,-.7).box(0,0,0,.9,.32,.4,K).rst()}else{b.box(sx*1.9,4.5,4.5,1.2,1.8,.7,K);b.box(sx*1.9+.2,5.1,4.85,.4,.4,.2,'#ffffff')}}
+  o.head(b);const hm=b.done();if(eyes==='k')m.headK=hm;else if(eyes==='h')m.headH=hm;else m.head=hm}return m};
 /* ---------- the people, and Louie (as in Rootdeep 64's models.js) ---------- */
 function buildCast(){let b;
  CAST.WILL=human({top:'#30a898',top2:'#78e0c8',pant:'#2a8a7c',belt:'#583828',head:b=>{b.sph(0,6.4,-.2,5.5,3.9,5.4,8,5,'#9a5a2c','#c88848');b.box(0,5.5,4.7,7.2,1,3.2,'#9a5a2c','#c88848');b.sph(0,10,0,.9,.9,.9,5,3,'#c88848')}});
@@ -1623,7 +1623,7 @@ function buildCast(){let b;
 function mkCat(o){const m={},f=o.fur,f2=o.fur2||f,w=o.white||'#fff8ec',bl=o.belly||w,st=o.stripe;let b;
  /* rounder than it was, still low-poly: an oval body with a chest and hips, a round head with cheeks and a muzzle */
  const ytop=z=>2.55*Math.sqrt(Math.max(0,1-(z/6)*(z/6)));
- for(const back of[0,1]){
+ for(const[back,eyes]of[[0,'o'],[1,'o'],[0,'k'],[0,'h']]){
  b=new MB();b.sph(0,0,0,2.9,2.6,6,8,6,f,f2);b.sph(0,-.2,3.4,2.75,2.5,2.7,7,5,f,f2);b.sph(0,.25,-3.6,2.85,2.55,2.6,7,5,f,f2);
  b.sph(0,-1.45,.4,2.2,1.2,4.6,7,4,bl,bl);b.sph(0,-.5,4.9,2.1,1.9,1.3,6,4,bl,bl);
  if(o.patch)for(const p of o.patch)b.sph(p[1],p[2]*.9,p[3],p[4]*.55,Math.max(.6,p[5]*.5),p[6]*.55,6,4,p[0],p[0]);
@@ -1631,11 +1631,11 @@ function mkCat(o){const m={},f=o.fur,f2=o.fur2||f,w=o.white||'#fff8ec',bl=o.bell
  if(o.collar){b.xf(0,.5,5.3,1.5708,0,0);b.cyl(0,-.65,0,2.75,2.75,1.3,10,o.collar,o.collar);b.rst();b.sph(0,-2.2,6.1,.75,.75,.45,6,4,'#ffd94d','#fff3b0')}m.body=b.done();
  b=new MB();b.sph(0,.35,1.6,3.25,2.85,2.75,8,6,f,f2);b.sph(-1.45,-.6,3.1,1.25,1,1.05,6,4,f2,f2);b.sph(1.45,-.6,3.1,1.25,1,1.05,6,4,f2,f2);b.sph(0,-1.05,3.65,1.05,.8,.95,6,4,w,w);
  b.box(0,-.35,4.4,.95,.7,.45,'#f08aa0');
- const E=o.eye||'#68d050';for(const sx of[-1,1]){b.box(sx*1.45,.95,4.05,1.35,1.65,.5,E);b.box(sx*1.45,.95,4.3,.5,1.4,.3,K);b.box(sx*1.25,1.45,4.42,.35,.35,.2,'#ffffff');b.box(sx*2.35,-.85,3.75,1.5,.08,.08,'#e8e4dc');b.box(sx*2.3,-.5,3.75,1.4,.08,.08,'#e8e4dc')}
+ const E=o.eye||'#68d050';for(const sx of[-1,1]){if(eyes==='k')b.box(sx*1.45,.8,4.1,1.4,.3,.5,K);else if(eyes==='h'){b.xf(sx*1.45-.35,1,4.15,0,0,.7).box(0,0,0,.9,.28,.4,K).rst();b.xf(sx*1.45+.35,1,4.15,0,0,-.7).box(0,0,0,.9,.28,.4,K).rst()}else{b.box(sx*1.45,.95,4.05,1.35,1.65,.5,E);b.box(sx*1.45,.95,4.3,.5,1.4,.3,K);b.box(sx*1.25,1.45,4.42,.35,.35,.2,'#ffffff')}b.box(sx*2.35,-.85,3.75,1.5,.08,.08,'#e8e4dc');b.box(sx*2.3,-.5,3.75,1.4,.08,.08,'#e8e4dc')}
  if(back){b.cyl(-2.6,2.2,.4,1.7,0,o.torn?1:1.6,4,o.ear||f,'#f0a0b0');b.cyl(2.6,2.2,.4,1.7,0,1.6,4,o.ear||f,'#f0a0b0')}else{b.cyl(-2.05,2.45,1.4,1.45,0,o.torn?1.4:2.7,4,o.ear||f,'#f0a0b0');b.cyl(2.05,2.45,1.4,1.45,0,2.7,4,o.ear||f,'#f0a0b0')}
  if(o.hpatch)for(const p of o.hpatch)b.sph(p[1],p[2]*.95,p[3]+.3,p[4]*.6,Math.max(.6,p[5]*.6),p[6]*.6,6,4,p[0],p[0]);
  if(st){b.box(0,3,1.6,.7,.22,2.2,st,st);b.box(-1.1,2.85,2.1,.5,.22,1.4,st,st);b.box(1.1,2.85,2.1,.5,.22,1.4,st,st)}
- if(back)m.headB=b.done();else m.head=b.done()}
+ const hm=b.done();if(eyes==='k')m.headK=hm;else if(eyes==='h')m.headH=hm;else if(back)m.headB=hm;else m.head=hm}
  b=new MB();b.cyl(0,-4.4,0,.95,.85,4.4,6,f,f2);b.sph(0,-4.2,.35,1.05,.72,1.25,6,4,o.sock||f2,o.sock||f2);m.leg=b.done();
  b=new MB();b.xf(0,0,-1,-.18,0,0);b.cyl(0,0,0,.85,.72,4.8,7,f,f2);if(st)for(const y of[1.4,3.2])b.cyl(0,y,0,.92,.88,.8,7,st,st);b.rst();b.xf(0,4.7,-1.85,-.55,0,0);b.cyl(0,0,0,.72,.5,3,7,f2,f2);b.sph(0,3,0,.55,.7,.55,6,4,o.tip||f2,o.tip||f2);b.rst();m.tail=b.done();return m}
 /* you: the coat and collar picked on the cat screen; built the first time each pair is needed */
@@ -2486,7 +2486,7 @@ function buildTraffic(){let b;
 function drawTraffic(){const dk=Math.max(darkness(),RUN.today==='fog'?.7:0);
  for(const v of RUN.vehs){if(!seen(v.rx,v.ry))continue;const K=VK[v.kind];shadow(v.rx,v.ry,Math.max(K.len,K.wid)*.45,.3);
   const vz=deckZ(v);mPush();mT(v.rx,vz,v.ry);mRY(v.yaw+(v.wreck?v.spin:0));
-  if(v.kind==='car'){draw(MESH.carB,{c:v.col});draw(MESH.carD)}
+  if(v.kind==='car'){const si=v.st===undefined?(v.st=(Math.random()*4)|0):v.st;draw(MESH['carB'+si]||MESH.carB,{c:v.col});draw(MESH['carD'+si]||MESH.carD)}
   else if(v.kind==='police'){draw(MESH.police);draw(MESH.carD)}
   else if(v.kind==='bike'){draw(MESH.bike)}
   else if(v.kind==='icecream'){draw(MESH.icecream)}
@@ -5944,6 +5944,62 @@ const WICON={colony:'🐈',orchard:'🍎',garden:'🥕',fort:'🛖',junk:'🚗',
 function wildIcon(id,x,y,s){hx.save();hx.font=Math.round(s)+'px sans-serif';hx.textAlign='center';hx.textBaseline='middle';hx.fillStyle='rgba(250,240,210,.9)';hx.beginPath();hx.arc(x,y,s*.62,0,6.283);hx.fill();hx.strokeStyle='#5a4028';hx.lineWidth=1;hx.stroke();hx.fillStyle='#000';hx.fillText(WICON[id]||'?',x,y+1);hx.restore()}
 /* a new or loaded save starts its own exploring */
 (()=>{const sl=svLoad;svLoad=function(){FOG=null;FOGDIRTY=true;return sl.apply(this,arguments)}})();
+/* =====================================================================
+   OUTDOOR CAT — LOOKS, ROUND TWO
+   CARS     four shapes (sedan, hatchback, pickup, SUV) with a sloped
+            windshield and back window, round wheels with hubcaps, a
+            grille, bumpers and mirrors; parked and moving alike. After
+            dark, headlights and tail lights glow.
+   FACES    the cat and everyone in town blink now and then; happy eyes
+            when they are happy; eyes shut for a nap.
+   TITLE    golden light over the yard, dust in the air, a sun glow, the
+            logo with cat ears on its O, and a softly pulsing start line.
+   ===================================================================== */
+/* ---------------- cars ---------------- */
+const CARSTY=[{n:'sedan',zb:[-12,9],zt:[-7,4],yt:14.2},{n:'hatch',zb:[-16,8],zt:[-14,3],yt:14.4},{n:'pickup',zb:[0,11],zt:[2,8],yt:14.6},{n:'suv',zb:[-17,10],zt:[-16,5],yt:16.2}];
+function face(b,P,col,c0){const a=P[0],u=[P[1][0]-a[0],P[1][1]-a[1],P[1][2]-a[2]],v=[P[2][0]-a[0],P[2][1]-a[1],P[2][2]-a[2]],n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];
+ const fc=P.reduce((s,p)=>[s[0]+p[0]/4,s[1]+p[1]/4,s[2]+p[2]/4],[0,0,0]),d=(fc[0]-c0[0])*n[0]+(fc[1]-c0[1])*n[1]+(fc[2]-c0[2])*n[2];const Q=d<0?[P[0],P[3],P[2],P[1]]:P;b.quad(Q[0],Q[1],Q[2],Q[3],col,col,col,col)}
+/* builds at the origin, facing +z, 18 wide and 40 long; body: paint, detail: glass, wheels, lights */
+function carGeo(b,paint,si,body,detail,T){const base=()=>T?b.xf(T.x,0,T.z,0,T.ry,0):b.rst();base();const S=CARSTY[si%CARSTY.length],W=18,L=40,hw0=W/2-1.2,hw1=W/2-2.6,yb=8.4,c0=[0,(yb+S.yt)/2,(S.zb[0]+S.zb[1])/2];
+ const v=(sx,y,z,top)=>[sx*(top?hw1:hw0),y,z],B0=[v(-1,yb,S.zb[0]),v(1,yb,S.zb[0]),v(1,yb,S.zb[1]),v(-1,yb,S.zb[1])],T0=[v(-1,S.yt,S.zt[0],1),v(1,S.yt,S.zt[0],1),v(1,S.yt,S.zt[1],1),v(-1,S.yt,S.zt[1],1)];
+ if(body){const p2=shade(paint,1.12);b.box(0,5.4,0,W,6,L,shade(paint,.78),paint);b.box(0,8.2,0,W-.6,.6,L-1,p2,p2);
+  face(b,T0,p2,c0);for(const sx of[-1,1])b.box(sx*(W/2+.7),10,S.zb[1]-2.5,1.4,1.2,.9,paint,p2);
+  if(S.n==='pickup'){for(const sx of[-1,1])b.box(sx*(W/2-.6),9.9,-9.5,1.2,3,19,paint,p2);b.box(0,9.9,-19.4,W,3,1.2,paint,p2)}
+  if(S.n==='suv'){for(const sx of[-1,1])b.box(sx*(hw1-1),S.yt+.6,(S.zt[0]+S.zt[1])/2,.8,.8,S.zt[1]-S.zt[0]-2,'#3a3a40')}}
+ if(detail){const gl='#2a3442',gl2='#8ab4cc';face(b,[B0[2],B0[3],T0[3],T0[2]],gl2,c0);face(b,[B0[0],B0[1],T0[1],T0[0]],gl,c0);face(b,[B0[0],B0[3],T0[3],T0[0]],gl,c0);face(b,[B0[1],B0[2],T0[2],T0[1]],gl,c0);
+  if(S.n==='pickup')b.box(0,8.8,-9.5,W-2.4,.4,18,'#3a3a40');
+  b.box(0,3.6,L/2+.5,W-1,2.2,1.2,'#6a6e74','#9aa0a6');b.box(0,3.6,-L/2-.5,W-1,2.2,1.2,'#6a6e74','#9aa0a6');b.box(0,6.4,L/2+.15,8,2.6,.5,'#2a2a30');
+  for(const sx of[-1,1]){b.box(sx*6.2,6.6,L/2+.2,3.6,2,.6,'#fff8d0','#ffffff');b.box(sx*6.6,6.6,-L/2-.2,3,2,.6,'#d02020','#ff5050');b.box(sx*(W/2+.06),5.6,-1,.12,5,.3,'#5a5a60')}
+  for(const z of[12,-12])for(const sx of[-1,1]){const lx=sx*(W/2-1),ry=T?T.ry:0,cs=Math.cos(ry),sn=Math.sin(ry);b.xf((T?T.x:0)+lx*cs+z*sn,3.2,(T?T.z:0)-lx*sn+z*cs,0,ry,sx*-1.5708);b.cyl(0,-1.3,0,3.2,3.2,2.6,10,'#18141c','#2a2a30');b.cyl(0,1.3,0,1.7,1.7,.2,8,'#c8ccd4','#e8ecf0');base()}}b.rst()}
+(()=>{const bt=buildTraffic;buildTraffic=function(){bt.apply(this,arguments);for(let i=0;i<4;i++){let b=new MB();carGeo(b,'#e8e8e8',i,1,0);MESH['carB'+i]=b.done();b=new MB();carGeo(b,'#ffffff',i,0,1);MESH['carD'+i]=b.done()}
+ MESH.carB=MESH.carB0;MESH.carD=MESH.carD0;let b=new MB();carGeo(b,'#18181c',0,1,0);b.box(0,6,0,18.3,4.4,14,'#f0f0f0');b.box(0,14.9,-2,12,1.4,3,'#303030');b.box(-3.6,15.8,-2,4,1,2.4,'#e02020');b.box(3.6,15.8,-2,4,1,2.4,'#2050e0');MESH.police=b.done()}})();
+/* after dark: the lights */
+(()=>{const dt=drawTraffic;drawTraffic=function(){dt.apply(this,arguments);
+ if(darkness()>.25&&!RUN.inside)for(const v of RUN.vehs){if(!seen(v.rx,v.ry)||v.wreck||v.kind==='bike')continue;const K=VK[v.kind],hl=(K.len||40)/2+1,cs=Math.cos(v.yaw),sn=Math.sin(v.yaw),P=(lx,lz)=>[v.rx+lx*cs+lz*sn,v.ry-lx*sn+lz*cs];
+  for(const sx of[-1,1]){const f=P(sx*6,hl),t=P(sx*6,-hl);sprite(f[0],6.6,f[1],7,hex('#fff4c0'),.85,true);sprite(t[0],6.6,t[1],3.6,hex('#ff3020'),.8,true)}
+  const g=P(0,hl+22);sprite(g[0],1,g[1],22,hex('#fff4c0'),.12,true)}}})();
+/* ---------------- faces: blinks and moods ---------------- */
+const fhash=s=>{let h=0;for(const ch of String(s))h=(h*31+ch.charCodeAt(0))|0;return((h>>>0)%1000)/1000};
+(()=>{const db=drawBeast;drawBeast=function(M,id,x,z,yaw,o){if(M&&M.headK){const k=fhash(id),blink=((time+k*11)%3.9)<.13,sleep=id==='cat'&&RUN&&RUN.napping,happy=o&&o.happy&&Math.sin(time*.7+k*9)>-.2;
+  const h=sleep||blink?M.headK:happy&&M.headH?M.headH:null;if(h)M=Object.assign({},M,{head:h})}return db.call(this,M,id,x,z,yaw,o)}})();
+(()=>{const dc=drawCast;drawCast=function(kind,x,z,yaw,o){const m=CAST[kind];if(m&&m.headK){const id=(o&&o.id)||kind,k=fhash(id),blink=((time+k*13)%4.3)<.13,happy=o&&(o.happy||o.talk)&&Math.sin(time*.6+k*7)>.2;
+  const h=blink?m.headK:happy?m.headH:null;if(h){const h0=m.head;m.head=h;try{return dc.apply(this,arguments)}finally{m.head=h0}}}return dc.apply(this,arguments)}})();
+/* ---------------- the title ---------------- */
+(()=>{const st=sceneTitle;sceneTitle=function(dt){setLight([.6,.42,.3],[1,.66,.42],[.5,.4,.46]);setFog('#f0a070',300,820);const a=time*.07;
+ CAM.init=false;setCam([160+Math.sin(a)*80,46+Math.sin(a*.7)*6,206+Math.cos(a)*36],[160,12,122],.72);frameBegin();drawYard();if(typeof drawFolks==='function'&&typeof LOU!=='undefined'){const lx=LOU.x,ly=LOU.y;LOU.x=-9999;LOU.y=-9999;try{drawFolks()}finally{LOU.x=lx;LOU.y=ly}}
+ shadow(160,150,5.4);drawBeast(myCat(),'title',160,150,Math.sin(a)*.9+.2,{happy:true});shadow(205,140,7);drawCast('LOUIE',205,140,-1,{id:'tL',happy:true});
+ sprite(250,70,-40,90,hex('#ffd090'),.35,true);sprite(250,70,-40,34,hex('#fff0c0'),.5,true);
+ for(let i=0;i<26;i++){const px=60+((i*53.7+time*4)%220),pz=60+((i*31.3)%150),py=8+((i*17.1+time*3)%40);sprite(px,py,pz,.9+(i%3)*.3,hex('#fff0c8'),.35+.25*Math.sin(time*2+i),true)}frameEnd()}})();
+hudTitle=function(){const g=hx.createLinearGradient(0,0,0,VH);g.addColorStop(0,'rgba(30,14,8,.55)');g.addColorStop(.45,'rgba(30,14,8,0)');g.addColorStop(1,'rgba(20,10,8,.72)');hx.fillStyle=g;hx.fillRect(0,0,VW,VH);
+ const lk=Math.min(1,VW/400),px=44*lk,y=VH*.1+Math.sin(time*1.4)*1.5;hx.font=FONT(px);const w=hx.measureText('OUTDOOR CAT').width,ow=hx.measureText('O').width,x0=VW/2-w/2;
+ /* cat ears on the O */for(const[ex,dir]of[[x0+ow*.18,-1],[x0+ow*.82,1]]){const ey=y+px*.1;hx.fillStyle='#3a1c0c';hx.beginPath();hx.moveTo(ex-px*.17,ey+2);hx.lineTo(ex+dir*px*.05,ey-px*.34);hx.lineTo(ex+px*.17,ey+2);hx.closePath();hx.fill();
+  hx.fillStyle='#ffc050';hx.beginPath();hx.moveTo(ex-px*.12,ey);hx.lineTo(ex+dir*px*.05,ey-px*.27);hx.lineTo(ex+px*.12,ey);hx.closePath();hx.fill();hx.fillStyle='#f08aa0';hx.beginPath();hx.moveTo(ex-px*.05,ey-1);hx.lineTo(ex+dir*px*.04,ey-px*.17);hx.lineTo(ex+px*.06,ey-1);hx.closePath();hx.fill()}
+ logoText('OUTDOOR CAT',VW/2,y,px);
+ /* a paw print after the T */{const pxp=x0+w+px*.28,pyp=y+px*.55,s=px*.11;hx.fillStyle='#ffc050';hx.strokeStyle='#3a1c0c';hx.lineWidth=2;for(const[dx,dy,r]of[[0,0,s*1.25],[-s*1.4,-s*1.3,s*.55],[-s*.5,-s*2,s*.55],[s*.5,-s*2,s*.55],[s*1.4,-s*1.3,s*.55]]){hx.beginPath();hx.arc(pxp+dx,pyp+dy,r,0,6.283);hx.fill();hx.stroke()}}
+ ctext("WILL  AND  ERIN'S  CAT  ·  OUT  THE  GATE,  HOME  BY  DARK",VH*.1+56*lk,1,'#ffe9c8','#120a18');
+ if(SV.cat)ctext(SV.cat.name,VH*.1+70*lk,3,'#ffffff','#120a18');
+ if(SV.stats.trips)ctext('LEVEL '+SV.lvl+'  ·  TRIPS '+SV.stats.trips+'  ·  MADE IT HOME '+SV.stats.home,VH-62,1,'#e8d8c0','#120a18');
+ hx.globalAlpha=.55+.45*Math.sin(time*3.2);ctext(touchSeen?'TAP  TO  START':'PRESS  '+bn('a'),VH-46,3,'#ffffff');hx.globalAlpha=1};
 /* =====================================================================
    OUTDOOR CAT — THE INTRO
    A short film made in the engine, in the real town of Fairlook Grove,

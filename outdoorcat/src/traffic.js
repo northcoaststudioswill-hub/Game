@@ -272,7 +272,7 @@ function buildTraffic(){let b;
 function drawTraffic(){const dk=Math.max(darkness(),RUN.today==='fog'?.7:0);
  for(const v of RUN.vehs){if(!seen(v.rx,v.ry))continue;const K=VK[v.kind];shadow(v.rx,v.ry,Math.max(K.len,K.wid)*.45,.3);
   const vz=deckZ(v);mPush();mT(v.rx,vz,v.ry);mRY(v.yaw+(v.wreck?v.spin:0));
-  if(v.kind==='car'){draw(MESH.carB,{c:v.col});draw(MESH.carD)}
+  if(v.kind==='car'){const si=v.st===undefined?(v.st=(Math.random()*4)|0):v.st;draw(MESH['carB'+si]||MESH.carB,{c:v.col});draw(MESH['carD'+si]||MESH.carD)}
   else if(v.kind==='police'){draw(MESH.police);draw(MESH.carD)}
   else if(v.kind==='bike'){draw(MESH.bike)}
   else if(v.kind==='icecream'){draw(MESH.icecream)}

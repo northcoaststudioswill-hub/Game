@@ -31,9 +31,9 @@ human=function(o){const m={},sk=o.skin||SKIN,sl=o.sleeve||o.top,sl2=o.sleeve2||o
  b=new MB();b.cyl(0,-2.6,0,1.2,1.05,2.7,7,sl,sl2);b.sph(0,-2.9,0,1.6,1.6,1.6,6,4,sk);m.farm=b.done();
  b=new MB();b.cyl(0,-3.3,0,1.6,1.45,3.3,7,o.pant2||o.pant,o.pant);m.thigh=b.done();
  b=new MB();b.cyl(0,-2.6,0,1.45,1.35,2.7,7,o.pant,o.pant);b.sph(0,-2.6,.55,1.7,.95,2.2,7,4,o.boot||BOOT,o.boot||BOOT);m.shin=b.done();
- b=new MB();b.sph(0,4.6,0,5,4.8,4.8,8,6,shade(sk,.86),sk);
- if(!o.noeyes){b.box(-1.9,4.5,4.5,1.2,1.8,.7,K);b.box(1.9,4.5,4.5,1.2,1.8,.7,K);b.box(-1.7,5.1,4.85,.4,.4,.2,'#ffffff');b.box(2.1,5.1,4.85,.4,.4,.2,'#ffffff')}
- o.head(b);m.head=b.done();return m};
+ for(const eyes of['o','k','h']){b=new MB();b.sph(0,4.6,0,5,4.8,4.8,8,6,shade(sk,.86),sk);
+  if(!o.noeyes)for(const sx of[-1,1]){if(eyes==='k')b.box(sx*1.9,4.3,4.6,1.4,.35,.5,K);else if(eyes==='h'){b.xf(sx*1.9-.35,4.6,4.6,0,0,.7).box(0,0,0,.9,.32,.4,K).rst();b.xf(sx*1.9+.35,4.6,4.6,0,0,-.7).box(0,0,0,.9,.32,.4,K).rst()}else{b.box(sx*1.9,4.5,4.5,1.2,1.8,.7,K);b.box(sx*1.9+.2,5.1,4.85,.4,.4,.2,'#ffffff')}}
+  o.head(b);const hm=b.done();if(eyes==='k')m.headK=hm;else if(eyes==='h')m.headH=hm;else m.head=hm}return m};
 /* ---------- the people, and Louie (as in Rootdeep 64's models.js) ---------- */
 function buildCast(){let b;
  CAST.WILL=human({top:'#30a898',top2:'#78e0c8',pant:'#2a8a7c',belt:'#583828',head:b=>{b.sph(0,6.4,-.2,5.5,3.9,5.4,8,5,'#9a5a2c','#c88848');b.box(0,5.5,4.7,7.2,1,3.2,'#9a5a2c','#c88848');b.sph(0,10,0,.9,.9,.9,5,3,'#c88848')}});
@@ -51,7 +51,7 @@ function buildCast(){let b;
 function mkCat(o){const m={},f=o.fur,f2=o.fur2||f,w=o.white||'#fff8ec',bl=o.belly||w,st=o.stripe;let b;
  /* rounder than it was, still low-poly: an oval body with a chest and hips, a round head with cheeks and a muzzle */
  const ytop=z=>2.55*Math.sqrt(Math.max(0,1-(z/6)*(z/6)));
- for(const back of[0,1]){
+ for(const[back,eyes]of[[0,'o'],[1,'o'],[0,'k'],[0,'h']]){
  b=new MB();b.sph(0,0,0,2.9,2.6,6,8,6,f,f2);b.sph(0,-.2,3.4,2.75,2.5,2.7,7,5,f,f2);b.sph(0,.25,-3.6,2.85,2.55,2.6,7,5,f,f2);
  b.sph(0,-1.45,.4,2.2,1.2,4.6,7,4,bl,bl);b.sph(0,-.5,4.9,2.1,1.9,1.3,6,4,bl,bl);
  if(o.patch)for(const p of o.patch)b.sph(p[1],p[2]*.9,p[3],p[4]*.55,Math.max(.6,p[5]*.5),p[6]*.55,6,4,p[0],p[0]);
@@ -59,11 +59,11 @@ function mkCat(o){const m={},f=o.fur,f2=o.fur2||f,w=o.white||'#fff8ec',bl=o.bell
  if(o.collar){b.xf(0,.5,5.3,1.5708,0,0);b.cyl(0,-.65,0,2.75,2.75,1.3,10,o.collar,o.collar);b.rst();b.sph(0,-2.2,6.1,.75,.75,.45,6,4,'#ffd94d','#fff3b0')}m.body=b.done();
  b=new MB();b.sph(0,.35,1.6,3.25,2.85,2.75,8,6,f,f2);b.sph(-1.45,-.6,3.1,1.25,1,1.05,6,4,f2,f2);b.sph(1.45,-.6,3.1,1.25,1,1.05,6,4,f2,f2);b.sph(0,-1.05,3.65,1.05,.8,.95,6,4,w,w);
  b.box(0,-.35,4.4,.95,.7,.45,'#f08aa0');
- const E=o.eye||'#68d050';for(const sx of[-1,1]){b.box(sx*1.45,.95,4.05,1.35,1.65,.5,E);b.box(sx*1.45,.95,4.3,.5,1.4,.3,K);b.box(sx*1.25,1.45,4.42,.35,.35,.2,'#ffffff');b.box(sx*2.35,-.85,3.75,1.5,.08,.08,'#e8e4dc');b.box(sx*2.3,-.5,3.75,1.4,.08,.08,'#e8e4dc')}
+ const E=o.eye||'#68d050';for(const sx of[-1,1]){if(eyes==='k')b.box(sx*1.45,.8,4.1,1.4,.3,.5,K);else if(eyes==='h'){b.xf(sx*1.45-.35,1,4.15,0,0,.7).box(0,0,0,.9,.28,.4,K).rst();b.xf(sx*1.45+.35,1,4.15,0,0,-.7).box(0,0,0,.9,.28,.4,K).rst()}else{b.box(sx*1.45,.95,4.05,1.35,1.65,.5,E);b.box(sx*1.45,.95,4.3,.5,1.4,.3,K);b.box(sx*1.25,1.45,4.42,.35,.35,.2,'#ffffff')}b.box(sx*2.35,-.85,3.75,1.5,.08,.08,'#e8e4dc');b.box(sx*2.3,-.5,3.75,1.4,.08,.08,'#e8e4dc')}
  if(back){b.cyl(-2.6,2.2,.4,1.7,0,o.torn?1:1.6,4,o.ear||f,'#f0a0b0');b.cyl(2.6,2.2,.4,1.7,0,1.6,4,o.ear||f,'#f0a0b0')}else{b.cyl(-2.05,2.45,1.4,1.45,0,o.torn?1.4:2.7,4,o.ear||f,'#f0a0b0');b.cyl(2.05,2.45,1.4,1.45,0,2.7,4,o.ear||f,'#f0a0b0')}
  if(o.hpatch)for(const p of o.hpatch)b.sph(p[1],p[2]*.95,p[3]+.3,p[4]*.6,Math.max(.6,p[5]*.6),p[6]*.6,6,4,p[0],p[0]);
  if(st){b.box(0,3,1.6,.7,.22,2.2,st,st);b.box(-1.1,2.85,2.1,.5,.22,1.4,st,st);b.box(1.1,2.85,2.1,.5,.22,1.4,st,st)}
- if(back)m.headB=b.done();else m.head=b.done()}
+ const hm=b.done();if(eyes==='k')m.headK=hm;else if(eyes==='h')m.headH=hm;else if(back)m.headB=hm;else m.head=hm}
  b=new MB();b.cyl(0,-4.4,0,.95,.85,4.4,6,f,f2);b.sph(0,-4.2,.35,1.05,.72,1.25,6,4,o.sock||f2,o.sock||f2);m.leg=b.done();
  b=new MB();b.xf(0,0,-1,-.18,0,0);b.cyl(0,0,0,.85,.72,4.8,7,f,f2);if(st)for(const y of[1.4,3.2])b.cyl(0,y,0,.92,.88,.8,7,st,st);b.rst();b.xf(0,4.7,-1.85,-.55,0,0);b.cyl(0,0,0,.72,.5,3,7,f2,f2);b.sph(0,3,0,.55,.7,.55,6,4,o.tip||f2,o.tip||f2);b.rst();m.tail=b.done();return m}
 /* you: the coat and collar picked on the cat screen; built the first time each pair is needed */

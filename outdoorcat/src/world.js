@@ -96,7 +96,7 @@ function houseD(M,x,y,w,h,face,rnd,kind,pal){const cx=x+w/2,cz=y+h/2,ry=[0,Math.
  if(garage){const L2=reach(gx);if(L2>6){rect(gx-10,F2,gx+10,F2+L2,CONC,.3);
    if(L2>58&&rnd()<.4){const a=wp(gx,F2+8+23),cw=face<2?22:46,ch=face<2?46:22,X=a[0]-cw/2,Y=a[1]-ch/2;if(!mapBlocked(M,a[0],a[1],12))car(M,X,Y,['#c03a3a','#3a6ac0','#e8e0d0','#3a8a5a','#e8b030','#888a90','#2a2a30'][(rnd()*7)|0],face>=2)}}}
  if(kind==='house'){const L3=reach(dx);if(L3>6){rect(dx-2.6,F2+5,dx+2.6,F2+L3,PATHC,.28);
-   if(L3>24&&hh(x,y,15)<.7)for(let lz=F2+8;lz<F2+L3-6;lz+=12){const q1=wp(-W2+1,lz+3),q2=wp(W2-1,lz+3),q3=wp(0,lz+3);if(M.cell(q1[0],q1[1])!==0||M.cell(q2[0],q2[1])!==0||M.cell(q3[0],q3[1])!==0)break;rect(-W2+1,lz,W2-1,lz+6,'#5f9d41',.06)}
+   if(L3>24&&hh(x,y,15)<.7)for(let lz=F2+8;lz<F2+L3-6;lz+=12){const q1=wp(-W2+1,lz+3),q2=wp(W2-1,lz+3),q3=wp(0,lz+3);if(M.cell(q1[0],q1[1])!==0||M.cell(q2[0],q2[1])!==0||M.cell(q3[0],q3[1])!==0)break;rect(-W2+1,lz,W2-1,lz+6,'#589339',.06)}
    /* a mailbox where the walk meets the street */
    const m=wp(dx+6,F2+L3-6);opAt(M,m[0],m[1],b=>{b.box(m[0],4,m[1],1,8,1,'#5a4a3a');b.box(m[0],8.6,m[1],3,2.6,4.4,'#3a3a40','#5a5a62');b.box(m[0]+1.7,9.4,m[1],.3,2.6,.8,'#e84a4a')})}}}
 function shop(M,x,y,w,h,wall,awn,ht){ht=ht||42;solid(M,x,y,w,h);
@@ -128,7 +128,7 @@ function tree(M,x,y,s,pine){s=s||1;solid(M,x-4,y-4,8,8);M.trees.push({x,y,s,pine
 function bush(M,x,y,r){r=r||12;M.bushes.push({x,y,r});const g=.86+hh(x,y,5)*.26,fl=hh(y,x,6);opAt(M,x,y,b=>{b.sph(x,r*.5,y,r,r*.72,r*.9,7,5,tint('#1c5a24',g),tint('#4ca83c',g));b.sph(x+r*.6,r*.4,y+r*.3,r*.6,r*.5,r*.6,6,4,tint('#226a2c',g),tint('#58b848',g));b.sph(x-r*.55,r*.42,y-r*.2,r*.62,r*.5,r*.6,6,4,tint('#1c5a24',g),tint('#44a038',g));
   if(fl<.3){const fc=['#f070a8','#f8e070','#ffffff','#e84a4a','#b090f0'][(fl*16|0)%5];for(let i=0;i<7;i++){const a=i*2.3;b.box(x+Math.cos(a)*r*.7,r*(.7+(i%2)*.2),y+Math.sin(a)*r*.6,2,2,2,fc)}}})}
 function car(M,x,y,col,horiz){const w=horiz?46:22,h=horiz?22:46;solid(M,x,y,w,h);M.solids[M.solids.length-1].car=1;M.cars.push({x,y,w,h});
- opAt(M,x,y,b=>{const cx=x+w/2,cz=y+h/2;b.box(cx,6,cz,w,8,h,shade(col,.7),col);b.box(cx,13,cz,horiz?w*.56:w*.86,7,horiz?h*.86:h*.56,'#28303c','#8ab0c8');b.box(cx,17,cz,horiz?w*.5:w*.8,1.4,horiz?h*.8:h*.5,shade(col,.9),col);
+ opAt(M,x,y,b=>{const cx=x+w/2,cz=y+h/2;if(typeof carGeo==='function'){carGeo(b,col,(hh(x,y,21)*4)|0,1,1,{x:cx,z:cz,ry:horiz?1.5708:0});return}b.box(cx,6,cz,w,8,h,shade(col,.7),col);b.box(cx,13,cz,horiz?w*.56:w*.86,7,horiz?h*.86:h*.56,'#28303c','#8ab0c8');b.box(cx,17,cz,horiz?w*.5:w*.8,1.4,horiz?h*.8:h*.5,shade(col,.9),col);
   for(const[sx,sz]of[[-1,-1],[1,-1],[-1,1],[1,1]])b.box(cx+sx*(w/2-(horiz?8:0)),3,cz+sz*(h/2-(horiz?0:8)),horiz?8:3,6,horiz?3:8,'#18141c')})}
 function lamp(M,x,y){M.lamps.push({x,y});opAt(M,x,y,b=>{b.cyl(x,0,y,1.6,1.1,40,5,'#2c3038','#50586a');b.box(x,41,y+3,3,2,9,'#2c3038');b.box(x,39.6,y+6,3.4,1.4,4,'#fff3b0')})}
 function junk(M,x,y,w,h,rnd){solid(M,x,y,w,h);opAt(M,x,y,b=>{for(let i=0;i<5;i++){const s=8+rnd()*10;b.xf(x+rnd()*w,s*.4,y+rnd()*h,0,rnd()*3,rnd()*.4-.2).box(0,0,0,s*1.4,s*.8,s,['#6a5a48','#585a66','#7a4a3a','#4a5a4a'][i%4]).rst()}
