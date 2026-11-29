@@ -2,7 +2,10 @@
    A grey box test level and a many-jointed skeleton you can run around in it.
    Input: keyboard + mouse, Xbox-style gamepad, touch. Needs vendor/three.min.js (global THREE).
 
-   Sections: TUNING, LEVEL, SKELETON, INPUT, PLAYER (movement + collision), POSE (animation), CAMERA, LOOP */
+   Needs creatures.js first for the mount (the giant flying ocelot).
+
+   Sections: TUNING, LEVEL, SKELETON, INPUT, PLAYER (movement + collision + swimming), POSE (animation),
+   MOUNT (ride, fly, swim), CAMERA, LOOP */
 (function () {
   'use strict';
   const T = THREE;
@@ -56,6 +59,9 @@
      Each piece also registers a collider in `solids`. */
   const solids = [];
   const levelMeshes = [];
+  const LAKE = { x0: 22, x1: 38, z0: 14, z1: 38, bed: -7 };   // a 16 x 24 m lake, 7 m deep
+  const WATER_Y = -0.35;                                       // water surface height
+  const inLake = (x, z) => x > LAKE.x0 && x < LAKE.x1 && z > LAKE.z0 && z < LAKE.z1;
 
   const gridTex = (function () {
     const c = document.createElement('canvas'); c.width = c.height = 128;
@@ -81,6 +87,16 @@
     m.castShadow = true; m.receiveShadow = true;
     scene.add(m); levelMeshes.push(m);
     return m;
+  }
+
+  // A piece of floor at height 0; its grid lines up with every other piece.
+  function floorRect(x0, x1, z0, z1) {
+    const geo = new T.PlaneGeometry(x1 - x0, z1 - z0);
+    const pos = geo.attributes.position, uv = geo.attributes.uv;
+    for (let i = 0; i < pos.count; i++) uv.setXY(i, pos.getX(i) + (x0 + x1) / 2, pos.getY(i) - (z0 + z1) / 2);
+    const m = new T.Mesh(geo, mat(0x8c9299));
+    m.rotation.x = -Math.PI / 2; m.position.set((x0 + x1) / 2, 0, (z0 + z1) / 2); m.receiveShadow = true;
+    scene.add(m); levelMeshes.push(m);
   }
 
   // x, z = centre of the footprint; y = height of the underside.
@@ -122,11 +138,11 @@
   }
 
   function buildLevel() {
-    // Floor: 80 m square, walled in.
-    const floor = new T.Mesh(new T.PlaneGeometry(80, 80), mat(0x8c9299));
-    floor.geometry.attributes.uv.array.forEach((v, i, a) => { a[i] = v * 80; });
-    floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true;
-    scene.add(floor); levelMeshes.push(floor);
+    // Floor: 80 m square, walled in, with a hole in one corner for the lake and its 1 m rim.
+    floorRect(-40, 40, -40, LAKE.z0 - 1);
+    floorRect(-40, LAKE.x0 - 1, LAKE.z0 - 1, 40);
+    floorRect(LAKE.x1 + 1, 40, LAKE.z0 - 1, 40);
+    floorRect(LAKE.x0 - 1, LAKE.x1 + 1, LAKE.z1 + 1, 40);
     box(0, 0, 40.5, 82, 3, 1, DARK); box(0, 0, -40.5, 82, 3, 1, DARK);
     box(40.5, 0, 0, 1, 3, 80, DARK); box(-40.5, 0, 0, 1, 3, 80, DARK);
 
@@ -169,6 +185,25 @@
     ramp(-17, 0, -2, 5, 1.5, 7, '-x', LIGHT);
     box(-22.5, 0, -2, 4, 1.5, 5, GREY);
     ramp(-28, 0, -2, 5, 1.5, 7, '+x', LIGHT);
+
+    // The lake: steep sides, a beach ramp at the near end, and a rock to swim round.
+    const cx = (LAKE.x0 + LAKE.x1) / 2, cz = (LAKE.z0 + LAKE.z1) / 2, lw = LAKE.x1 - LAKE.x0, ld = LAKE.z1 - LAKE.z0, depth = -LAKE.bed;
+    box(LAKE.x0 - 0.5, LAKE.bed, cz, 1, depth, ld + 2, DARK);
+    box(LAKE.x1 + 0.5, LAKE.bed, cz, 1, depth, ld + 2, DARK);
+    box(cx, LAKE.bed, LAKE.z0 - 0.5, lw, depth, 1, DARK);
+    box(cx, LAKE.bed, LAKE.z1 + 0.5, lw, depth, 1, DARK);
+    box(cx, LAKE.bed - 0.5, cz, lw, 0.5, ld, COOL);
+    ramp(LAKE.x0 + 4, LAKE.bed, LAKE.z0 + 7, 6, depth, 14, '-z', WARM);
+    box(cx + 3, LAKE.bed, cz + 6, 3, 4.5, 3, DARK);
+    const water = new T.Mesh(new T.PlaneGeometry(lw, ld), new T.MeshStandardMaterial({
+      color: 0x3f8fb5, roughness: 0.15, transparent: true, opacity: 0.55, side: T.DoubleSide, depthWrite: false }));
+    water.rotation.x = -Math.PI / 2; water.position.set(cx, WATER_Y, cz);
+    scene.add(water);
+
+    // Somewhere to fly to: two towers and a ledge in the sky.
+    box(12, 0, 33, 4, 10, 4, GREY);
+    box(-20, 0, 28, 5, 16, 5, GREY);
+    box(-4, 22, 22, 8, 1, 4, LIGHT);
   }
   buildLevel();
 
@@ -282,11 +317,13 @@
 
   /* ---------------------------------------------------------------- INPUT
      Three sources feed one state: keyboard + mouse, gamepad, touch. */
-  const input = { mx: 0, my: 0, lookX: 0, lookY: 0, dYaw: 0, dPitch: 0, sprint: false,
-                  jump: false, crouch: false, joints: false, reset: false, zoom: 0 };
+  const input = { mx: 0, my: 0, lookX: 0, lookY: 0, dYaw: 0, dPitch: 0, sprint: false, up: false, down: false,
+                  jump: false, crouch: false, joints: false, reset: false, ride: false, zoom: 0 };
   let device = '';
+  let riding = false;   // on the mount
   const keys = new Set();
-  const pressed = { jump: false, crouch: false, joints: false, reset: false };
+  const pressed = { jump: false, crouch: false, joints: false, reset: false, ride: false };
+  const touchHeld = { jump: false, crouch: false };
   let touchSprint = false;
 
   window.addEventListener('keydown', (e) => {
@@ -299,6 +336,7 @@
     if (e.code === 'KeyC' || e.code === 'ControlLeft') pressed.crouch = true;
     if (e.code === 'KeyJ') pressed.joints = true;
     if (e.code === 'KeyR') pressed.reset = true;
+    if (e.code === 'KeyE' || e.code === 'KeyF') pressed.ride = true;
   });
   window.addEventListener('keyup', (e) => keys.delete(e.code));
   window.addEventListener('blur', () => keys.clear());
@@ -370,16 +408,28 @@
   tap('bSprint', () => { touchSprint = !touchSprint; $('bSprint').classList.toggle('on', touchSprint); });
   tap('bJoints', () => { pressed.joints = true; });
   tap('bReset', () => { pressed.reset = true; });
+  tap('bRide', () => { pressed.ride = true; });
+  // Jump and crouch also count while held: on the mount they climb and dive.
+  for (const [id, k] of [['bJump', 'jump'], ['bCrouch', 'crouch']]) {
+    $(id).addEventListener('pointerdown', () => { touchHeld[k] = true; });
+    for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) $(id).addEventListener(ev, () => { touchHeld[k] = false; });
+  }
 
   const HINTS = {
-    kbm: [['WASD', 'move'], ['Drag', 'look'], ['Space', 'jump'], ['Shift', 'sprint'], ['C', 'crouch'], ['J', 'joint names'], ['R', 'reset']],
-    pad: [['L stick', 'move'], ['R stick', 'look'], ['A', 'jump'], ['RT', 'sprint'], ['B', 'crouch'], ['Y', 'joint names'], ['Menu', 'reset']],
-    touch: [['Left thumb', 'move'], ['Right thumb', 'look'], ['Buttons', 'jump, sprint, crouch']]
+    kbm: [['WASD', 'move'], ['Drag', 'look'], ['Space', 'jump'], ['Shift', 'sprint'], ['C', 'crouch'], ['E', 'ride'], ['J', 'joint names'], ['R', 'reset']],
+    pad: [['L stick', 'move'], ['R stick', 'look'], ['A', 'jump'], ['RT', 'sprint'], ['B', 'crouch'], ['X', 'ride'], ['Y', 'joint names'], ['Menu', 'reset']],
+    touch: [['Left thumb', 'move'], ['Right thumb', 'look'], ['Buttons', 'jump, sprint, crouch, ride']],
+    kbmRide: [['WASD', 'steer'], ['Space', 'jump, again to fly, hold to climb'], ['C', 'hold to dive'], ['Shift', 'gallop / boost'], ['E', 'get off']],
+    padRide: [['L stick', 'steer'], ['A', 'jump, again to fly, hold to climb'], ['B', 'hold to dive'], ['RT', 'gallop / boost'], ['X', 'get off']],
+    touchRide: [['Left thumb', 'steer'], ['UP', 'jump, again to fly, hold to climb'], ['DOWN', 'hold to dive'], ['SPRINT', 'boost']]
   };
+  function renderHints() {
+    $('hints').innerHTML = HINTS[device + (riding ? 'Ride' : '')].map((h) => '<span class="key">' + h[0] + '</span> ' + h[1]).join(' · ');
+  }
   function setDevice(d) {
     if (d === device) return;
     device = d;
-    $('hints').innerHTML = HINTS[d].map((h) => '<span class="key">' + h[0] + '</span> ' + h[1]).join(' · ');
+    renderHints();
     $('touch').hidden = d !== 'touch';
   }
   setDevice(window.matchMedia && window.matchMedia('(pointer: coarse)').matches ? 'touch' : 'kbm');
@@ -388,7 +438,7 @@
   const padPrev = [];
   const dz = (v) => { const a = Math.abs(v); return a < TUNE.deadzone ? 0 : Math.sign(v) * (a - TUNE.deadzone) / (1 - TUNE.deadzone); };
   function readPad() {
-    const out = { mx: 0, my: 0, lx: 0, ly: 0, sprint: false };
+    const out = { mx: 0, my: 0, lx: 0, ly: 0, sprint: false, up: false, down: false };
     const list = navigator.getGamepads ? navigator.getGamepads() : [];
     let gp = null;
     for (const g of list) if (g && g.connected) { gp = g; if (g.mapping === 'standard') break; }
@@ -401,6 +451,8 @@
     out.sprint = b(7) || b(6) || b(10);                 // RT, LT or click the left stick
     if (edge(0)) pressed.jump = true;                    // A
     if (edge(1)) pressed.crouch = true;                  // B
+    if (edge(2)) pressed.ride = true;                    // X
+    out.up = b(0); out.down = b(1);                      // held A / B: climb and dive on the mount
     if (edge(3)) pressed.joints = true;                  // Y
     if (edge(9)) pressed.reset = true;                   // Menu
     if (out.mx || out.my || out.lx || out.ly || gp.buttons.some((x) => x.pressed)) setDevice('pad');
@@ -418,16 +470,19 @@
     input.mx = mx; input.my = my;
     input.lookX = pad.lx; input.lookY = pad.ly;
     input.sprint = keys.has('ShiftLeft') || keys.has('ShiftRight') || pad.sprint || touchSprint;
+    input.up = keys.has('Space') || pad.up || touchHeld.jump;
+    input.down = keys.has('KeyC') || keys.has('ControlLeft') || pad.down || touchHeld.crouch;
     for (const n in pressed) { input[n] = pressed[n]; pressed[n] = false; }
   }
 
   /* ---------------------------------------------------------------- PLAYER */
   const P = { pos: new T.Vector3(), vel: new T.Vector3(), yaw: 0, grounded: true, crouch: false, wantCrouch: false,
-              visY: 0, coyote: 0, jumpBuffer: 0 };
-  const cam = { yaw: Math.PI, pitch: 0.32, dist: TUNE.camDist, target: new T.Vector3(0, 1.2, 0) };
+              swim: false, visY: 0, coyote: 0, jumpBuffer: 0 };
+  const SWIM_FLOAT = 1.35;   // a swimmer's feet sit this far below the surface; head and shoulders stay out
+  const cam = { yaw: Math.PI, pitch: 0.32, dist: TUNE.camDist, target: new T.Vector3(0, 1.2, 0), idle: 0 };
 
   function spawn() {
-    P.pos.set(0, 0, 0); P.vel.set(0, 0, 0); P.yaw = 0; P.visY = 0; P.crouch = P.wantCrouch = false; P.grounded = true;
+    P.pos.set(0, 0, 0); P.vel.set(0, 0, 0); P.yaw = 0; P.visY = 0; P.crouch = P.wantCrouch = P.swim = false; P.grounded = true;
     cam.yaw = Math.PI; cam.pitch = 0.32;
   }
 
@@ -442,53 +497,62 @@
     return true;
   }
 
+  // Collision helpers. A body is anything with pos and vel; R = radius, h = height, step = tallest ledge it walks up.
   // Push the body circle out of anything too tall to step onto.
-  function collideWalls() {
-    const R = TUNE.radius, h = bodyH();
+  function collideWalls(b, R, h, step) {
     for (let pass = 0; pass < 2; pass++) {
       for (const s of solids) {
-        const nx = clamp(P.pos.x, s.x0, s.x1), nz = clamp(P.pos.z, s.z0, s.z1);
-        const dx = P.pos.x - nx, dz2 = P.pos.z - nz, d2 = dx * dx + dz2 * dz2;
+        const nx = clamp(b.pos.x, s.x0, s.x1), nz = clamp(b.pos.z, s.z0, s.z1);
+        const dx = b.pos.x - nx, dz2 = b.pos.z - nz, d2 = dx * dx + dz2 * dz2;
         if (d2 >= R * R) continue;
-        if (topAt(s, nx, nz) <= P.pos.y + TUNE.step || s.y0 >= P.pos.y + h - 0.05) continue;
+        if (topAt(s, nx, nz) <= b.pos.y + step || s.y0 >= b.pos.y + h - 0.05) continue;
         if (d2 > 1e-8) {
           const d = Math.sqrt(d2), push = (R - d) / d;
-          P.pos.x += dx * push; P.pos.z += dz2 * push;
+          b.pos.x += dx * push; b.pos.z += dz2 * push;
         } else {
           // Centre is inside the footprint: leave by the nearest side.
-          const l = P.pos.x - s.x0, r = s.x1 - P.pos.x, b = P.pos.z - s.z0, f = s.z1 - P.pos.z;
-          const m = Math.min(l, r, b, f);
-          if (m === l) P.pos.x = s.x0 - R; else if (m === r) P.pos.x = s.x1 + R;
-          else if (m === b) P.pos.z = s.z0 - R; else P.pos.z = s.z1 + R;
+          const l = b.pos.x - s.x0, r = s.x1 - b.pos.x, bk = b.pos.z - s.z0, f = s.z1 - b.pos.z;
+          const m = Math.min(l, r, bk, f);
+          if (m === l) b.pos.x = s.x0 - R; else if (m === r) b.pos.x = s.x1 + R;
+          else if (m === bk) b.pos.z = s.z0 - R; else b.pos.z = s.z1 + R;
         }
       }
     }
   }
 
-  function groundBelow() {
-    let g = 0;
-    const e = TUNE.radius * 0.5;   // lets the body overhang a ledge a little before falling
+  function groundBelow(b, R, step) {
+    let g = inLake(b.pos.x, b.pos.z) ? -100 : 0;   // the lake bed is a solid, so the open floor stops at its rim
+    const e = R * 0.5;   // lets the body overhang a ledge a little before falling
     for (const s of solids) {
-      if (P.pos.x < s.x0 - e || P.pos.x > s.x1 + e || P.pos.z < s.z0 - e || P.pos.z > s.z1 + e) continue;
-      const top = topAt(s, P.pos.x, P.pos.z);
-      if (top <= P.pos.y + TUNE.step + 1e-3 && top > g) g = top;
+      if (b.pos.x < s.x0 - e || b.pos.x > s.x1 + e || b.pos.z < s.z0 - e || b.pos.z > s.z1 + e) continue;
+      const top = topAt(s, b.pos.x, b.pos.z);
+      if (top <= b.pos.y + step + 1e-3 && top > g) g = top;
     }
     return g;
+  }
+
+  function hitCeiling(b, R, h) {
+    if (b.vel.y <= 0) return;
+    for (const s of solids) {
+      const nx = clamp(b.pos.x, s.x0, s.x1), nz = clamp(b.pos.z, s.z0, s.z1);
+      if (Math.hypot(b.pos.x - nx, b.pos.z - nz) >= R * 0.9) continue;
+      if (s.y0 > b.pos.y + 0.5 && s.y0 < b.pos.y + h) { b.pos.y = s.y0 - h; b.vel.y = 0; }
+    }
   }
 
   function updatePlayer(dt) {
     if (input.reset || P.pos.y < -20) spawn();
 
     // Crouch toggles; you stay down while something is overhead.
-    if (input.crouch) P.wantCrouch = !P.wantCrouch;
-    P.crouch = P.wantCrouch || !canStand();
+    if (input.crouch && !P.swim) P.wantCrouch = !P.wantCrouch;
+    P.crouch = !P.swim && (P.wantCrouch || !canStand());
 
     // Move relative to the camera.
     const fx = -Math.sin(cam.yaw), fz = -Math.cos(cam.yaw), rx = Math.cos(cam.yaw), rz = -Math.sin(cam.yaw);
     const wx = fx * input.my + rx * input.mx, wz = fz * input.my + rz * input.mx;
     const mag = Math.min(1, Math.hypot(wx, wz));
-    const top = P.crouch ? TUNE.crouchSpeed : (input.sprint ? TUNE.sprint : TUNE.jog);
-    const rate = P.grounded ? 12 : 3;
+    const top = P.swim ? (input.sprint ? 3.2 : 2.2) : P.crouch ? TUNE.crouchSpeed : (input.sprint ? TUNE.sprint : TUNE.jog);
+    const rate = P.grounded ? 12 : P.swim ? 4 : 3;
     P.vel.x = damp(P.vel.x, wx * top, rate, dt);
     P.vel.z = damp(P.vel.z, wz * top, rate, dt);
     if (mag > 0.05) {
@@ -501,7 +565,7 @@
     // Jump, with a little buffering and coyote time so it feels fair on a pad.
     P.jumpBuffer = input.jump ? 0.12 : Math.max(0, P.jumpBuffer - dt);
     P.coyote = P.grounded ? 0.1 : Math.max(0, P.coyote - dt);
-    if (P.jumpBuffer > 0 && P.coyote > 0) {
+    if (!P.swim && P.jumpBuffer > 0 && P.coyote > 0) {
       if (canStand()) P.crouch = P.wantCrouch = false;
       if (!P.crouch) { P.vel.y = TUNE.jumpV; P.grounded = false; P.coyote = 0; P.jumpBuffer = 0; }
     }
@@ -510,25 +574,31 @@
     const steps = Math.max(1, Math.ceil(Math.hypot(P.vel.x, P.vel.z) * dt / (TUNE.radius * 0.5)));
     for (let i = 0; i < steps; i++) {
       P.pos.x += P.vel.x * dt / steps; P.pos.z += P.vel.z * dt / steps;
-      collideWalls();
+      collideWalls(P, TUNE.radius, bodyH(), TUNE.step);
     }
 
-    // Vertical move: gravity, ceilings, then the ground.
+    // Vertical move: gravity (or floating), ceilings, then the ground.
     const wasGrounded = P.grounded;
-    P.vel.y -= TUNE.gravity * dt;
+    const floatY = WATER_Y - SWIM_FLOAT;
+    if (P.swim) {
+      if (input.jump) { P.vel.y = 7.5; P.swim = false; }   // kick up hard enough to climb over the lake rim
+      else P.vel.y = damp(P.vel.y, clamp((floatY - P.pos.y) * 3, -2, 2), 5, dt);
+    } else P.vel.y -= TUNE.gravity * dt;
     P.pos.y += P.vel.y * dt;
-    if (P.vel.y > 0) {
-      const h = bodyH();
-      for (const s of solids) {
-        const nx = clamp(P.pos.x, s.x0, s.x1), nz = clamp(P.pos.z, s.z0, s.z1);
-        if (Math.hypot(P.pos.x - nx, P.pos.z - nz) >= TUNE.radius * 0.9) continue;
-        if (s.y0 > P.pos.y + 0.5 && s.y0 < P.pos.y + h) { P.pos.y = s.y0 - h; P.vel.y = 0; }
-      }
+    hitCeiling(P, TUNE.radius, bodyH());
+    const g = groundBelow(P, TUNE.radius, TUNE.step);
+    if (!P.swim && inLake(P.pos.x, P.pos.z) && P.pos.y < floatY - 0.1 && P.vel.y <= 0 && g < floatY - 0.1) {
+      P.swim = true; P.vel.y *= 0.3; P.wantCrouch = P.crouch = false;
     }
-    const g = groundBelow();
-    const snap = wasGrounded && P.vel.y <= 0 && P.pos.y - g <= TUNE.step + 0.05;   // stick to stairs and ramps going down
-    if (P.vel.y <= 0 && (P.pos.y <= g || snap)) { P.pos.y = g; P.vel.y = 0; P.grounded = true; }
-    else P.grounded = false;
+    if (P.swim && (g > floatY + 0.05 || !inLake(P.pos.x, P.pos.z))) P.swim = false;   // waded out up the beach
+    if (P.swim) {
+      if (P.pos.y < g) P.pos.y = g;
+      P.grounded = false;
+    } else {
+      const snap = wasGrounded && P.vel.y <= 0 && P.pos.y - g <= TUNE.step + 0.05;   // stick to stairs and ramps going down
+      if (P.vel.y <= 0 && (P.pos.y <= g || snap)) { P.pos.y = g; P.vel.y = 0; P.grounded = true; }
+      else P.grounded = false;
+    }
 
     // Stairs change height in jumps; the visible body eases between them.
     P.visY = P.grounded ? damp(P.visY, P.pos.y, 18, dt) : P.pos.y;
@@ -541,6 +611,8 @@
   const anim = { phase: 0, gait: 0, run: 0, air: 0, crouch: 0, pelvisH: 1.005 };
 
   function pose(dt, t) {
+    if (riding) return poseRider(dt, t);
+    if (P.swim) return poseSwim(dt, t);
     const sp = Math.hypot(P.vel.x, P.vel.z);
     anim.gait = damp(anim.gait, P.grounded ? clamp(sp / 1.2, 0, 1) : 0, 10, dt);
     anim.run = damp(anim.run, clamp((sp - 3) / 3.5, 0, 1), 6, dt);
@@ -627,6 +699,78 @@
     rig.position.y = P.visY;
   }
 
+  function curlFingers(S, s, curl) {
+    const N = nodes;
+    FINGERS.forEach(([n], i) => {
+      const c = curl * (1 + i * 0.1);
+      N[n + '1' + S].rotation.set(0, 0, -s * c * 0.9);
+      N[n + '2' + S].rotation.z = -s * c * 1.1;
+      N[n + '3' + S].rotation.z = -s * c * 0.7;
+    });
+    N['thumb1' + S].rotation.set(-0.15, 0, -s * (0.2 + curl * 0.35));
+    N['thumb2' + S].rotation.x = curl * 0.45;
+    N['thumb3' + S].rotation.x = curl * 0.45;
+  }
+
+  // Treading water when still; front crawl when moving.
+  function poseSwim(dt, t) {
+    const N = nodes, sp = Math.hypot(P.vel.x, P.vel.z);
+    anim.swimMove = damp(anim.swimMove || 0, clamp(sp / 1.4, 0, 1), 4, dt);
+    anim.phase += dt * Math.PI * 2 * 0.55;
+    const m = anim.swimMove, crawl = m > 0.5, ph = anim.phase, tr = t * 2.4;
+    for (const j of jointList) j.rotation.set(0, 0, 0);
+    N.pelvis.rotation.set(lerp(0.15, 1.35, m), 0.12 * Math.sin(ph) * m, 0);
+    for (let i = 1; i <= 4; i++) N['spine' + i].rotation.set(lerp(0.02, -0.06, m), 0.05 * Math.sin(ph) * m, 0);
+    N.neck.rotation.x = lerp(-0.12, -0.75, m);
+    N.head.rotation.x = lerp(-0.1, -0.35, m);
+    for (const [S, s] of SIDES) {
+      const a = ph + (s > 0 ? 0 : Math.PI);
+      if (crawl) {   // each arm turns a full circle, half a turn behind the other
+        N['shoulder' + S].rotation.set(-a, 0, s * 0.15);
+        N['elbow' + S].rotation.x = -0.3 - 0.6 * Math.max(0, Math.sin(a));
+        N['hip' + S].rotation.x = 0.3 * Math.sin(ph * 3 + s * 1.5);
+        N['knee' + S].rotation.x = 0.2 + 0.25 * Math.max(0, Math.sin(ph * 3 + s * 1.5));
+        N['ankle' + S].rotation.x = 0.7;
+      } else {       // sculling hands, slow cycling legs
+        N['shoulder' + S].rotation.set(-0.35 + 0.15 * Math.sin(tr), 0.35 * s * Math.sin(tr), s * 0.85);
+        N['elbow' + S].rotation.x = -0.9;
+        N['wrist' + S].rotation.set(0, 0, -s * 0.3 * Math.sin(tr));
+        N['hip' + S].rotation.x = -0.45 + 0.35 * Math.sin(tr * 0.6 + s * 1.6);
+        N['knee' + S].rotation.x = 0.9 + 0.4 * Math.cos(tr * 0.6 + s * 1.6);
+        N['ankle' + S].rotation.x = 0.3;
+      }
+      curlFingers(S, s, 0.15);
+    }
+    rig.position.set(P.pos.x, P.visY, P.pos.z);
+    rig.rotation.y = P.yaw;
+    N.pelvis.position.y = lerp(1.0, 1.2, m);
+  }
+
+  // Sitting astride the mount's back, leaning in with speed and in flight.
+  function poseRider(dt, t) {
+    const N = nodes;
+    for (const j of jointList) j.rotation.set(0, 0, 0);
+    const run = MA.run * MA.gait, bounce = Math.sin(MA.phase * 2);
+    const lean = 0.12 + 0.3 * run + 0.35 * MA.fly + 0.15 * MA.swim;
+    N.pelvis.rotation.set(lean, 0, -M.roll * 0.3);
+    for (let i = 1; i <= 4; i++) N['spine' + i].rotation.x = 0.03 + 0.03 * bounce * run;
+    N.neck.rotation.x = -lean * 0.6;
+    N.head.rotation.x = -lean * 0.5 - 0.1 + M.pitch * 0.3;
+    for (const [S, s] of SIDES) {
+      N['hip' + S].rotation.set(-1.25, 0, s * 0.55);
+      N['knee' + S].rotation.x = 1.5 + 0.12 * bounce * run;
+      N['ankle' + S].rotation.x = -0.35;
+      N['clavicle' + S].rotation.z = s * 0.05;
+      N['shoulder' + S].rotation.set(-0.85 - 0.25 * MA.fly, 0, s * 0.3);
+      N['elbow' + S].rotation.x = -1.0;
+      N['wrist' + S].rotation.set(0.2, 0, -s * 0.2);
+      curlFingers(S, s, 1.1);   // holding on
+    }
+    rig.position.set(0, 0.12 + 0.04 * bounce * run, 0);
+    rig.rotation.set(0, 0, 0);
+    N.pelvis.position.y = 0;
+  }
+
   /* ---------------------------------------------------------------- JOINT NAME LABELS */
   const labelBox = $('labels');
   const labelled = jointList.filter((j) => !/^(index|middle|ring|pinky|thumb|toe)/.test(j.name));
@@ -647,17 +791,346 @@
     }
   }
 
+  /* ---------------------------------------------------------------- MOUNT
+     The giant flying ocelot from creatures.js. Walk up to it and press ride.
+     On land: walk, gallop, jump. Jump again in the air to take off.
+     In the air: steer, hold jump to climb, hold crouch to dive, land by touching down.
+     In the lake: it swims at the surface; hold crouch to dive under, jump at the surface to leap out. */
+  const OC = window.CREATURES.find((c) => c.id === 'ocelot');
+  const MT = { walk: 6, gallop: 14, jumpV: 10, leapV: 11, gravity: 22, radius: 1.1, height: 2.6, step: 0.6,
+               fly: 13, flyBoost: 24, climb: 8, dive: 12, swim: 5, swimFast: 8.5, floatDepth: 1.75,
+               ceiling: 45, rideDist: 3.2 };
+  const MOUNT_SPAWN = { x: 8, z: 22, yaw: -2.4 };
+  const M = { pos: new T.Vector3(), vel: new T.Vector3(), yaw: 0, state: 'land', grounded: true,
+              pitch: 0, roll: 0, turn: 0, visY: 0 };
+  const PIVOT = 1.9;   // height of the point the body pitches and rolls around
+  const mountRoot = new T.Group();
+  mountRoot.rotation.order = 'YXZ';
+  const mountBody = new T.Group();
+  mountRoot.add(mountBody);
+  scene.add(mountRoot);
+  const MN = {};
+  const mountJoints = [];
+  const MOUNT_JOINTS = OC.defs.filter((d) => !d.end).length;
+  let saddle, membrane;
+  const membraneTris = [];
+  (function buildMount() {
+    const boneMat = new T.MeshStandardMaterial({ color: 0xe9dcc0, roughness: 0.6 });
+    const jm = {
+      '0': new T.MeshStandardMaterial({ color: 0xffb020, roughness: 0.45 }),
+      '1': new T.MeshStandardMaterial({ color: 0x3d95ff, roughness: 0.45 }),
+      '-1': new T.MeshStandardMaterial({ color: 0xff5a52, roughness: 0.45 })
+    };
+    const ball = new T.SphereGeometry(1, 12, 8), bone = new T.CylinderGeometry(0.55, 1, 1, 6), up = new T.Vector3(0, 1, 0);
+    const byName = {};
+    for (const d of OC.defs) {
+      byName[d.name] = d;
+      const g = new T.Group();
+      g.name = d.name;
+      g.position.fromArray(d.p);
+      (d.parent ? MN[d.parent] : mountBody).add(g);
+      MN[d.name] = g;
+      if (!d.end) {
+        const m = new T.Mesh(ball, jm[d.side]);
+        m.scale.setScalar(d.r); m.castShadow = true;
+        g.add(m); mountJoints.push(g);
+      }
+      if (d.parent) {
+        const v = new T.Vector3().fromArray(d.p), len = v.length(), pr = byName[d.parent].r * 0.72;
+        const b = new T.Mesh(bone, boneMat);
+        b.scale.set(pr, len, pr);
+        b.position.copy(v).multiplyScalar(0.5);
+        b.quaternion.setFromUnitVectors(up, v.normalize());
+        b.castShadow = true;
+        MN[d.parent].add(b);
+      }
+    }
+    const k = OC.scale;
+    const skull = new T.Mesh(new T.BoxGeometry(OC.skull[0] * k, OC.skull[1] * k, OC.skull[2] * k), boneMat);
+    skull.position.set(0, 0.012 * k, 0.005 * k); skull.castShadow = true;
+    const snout = new T.Mesh(new T.BoxGeometry(OC.snout[0] * k, OC.snout[1] * k, OC.snout[2] * k), boneMat);
+    snout.position.set(0, -0.012 * k, (OC.skull[2] / 2 + OC.snout[2] / 2) * k);
+    MN.head.add(skull, snout);
+
+    saddle = new T.Group();
+    saddle.position.set(0, 0.12, 0);
+    MN.spine2.add(saddle);
+
+    // Wing membrane: triangles between the wing bones, rebuilt from the joints every frame.
+    for (const S of ['L', 'R']) {
+      const fan = ['wingF1Tip', 'wingF1c', 'wingF2Tip', 'wingF2c', 'wingF3Tip', 'wingF3c'].map((n) => n + S);
+      const W = 'wingWrist' + S, E = 'wingElbow' + S, SH = 'wingShoulder' + S, BK = 'spine1';
+      for (let i = 0; i < fan.length - 1; i++) membraneTris.push([W, fan[i], fan[i + 1]]);
+      membraneTris.push([W, fan[fan.length - 2], E], [E, fan[fan.length - 2], BK], [SH, E, BK]);
+    }
+    const geo = new T.BufferGeometry();
+    geo.setAttribute('position', new T.Float32BufferAttribute(new Float32Array(membraneTris.length * 9), 3));
+    membrane = new T.Mesh(geo, new T.MeshStandardMaterial({
+      color: 0xd9c9a8, transparent: true, opacity: 0.5, side: T.DoubleSide, depthWrite: false, roughness: 0.8 }));
+    membrane.frustumCulled = false;
+    scene.add(membrane);
+  })();
+
+  function resetMount() {
+    M.pos.set(MOUNT_SPAWN.x, 0, MOUNT_SPAWN.z); M.vel.set(0, 0, 0); M.yaw = MOUNT_SPAWN.yaw;
+    M.state = 'land'; M.grounded = true; M.pitch = M.roll = M.turn = 0; M.visY = 0;
+  }
+  resetMount();
+
+  function nearMount() {
+    const cx = M.pos.x - Math.sin(M.yaw) * 0.6, cz = M.pos.z - Math.cos(M.yaw) * 0.6;   // middle of the body
+    return Math.hypot(P.pos.x - cx, P.pos.z - cz) < MT.rideDist && Math.abs(P.pos.y - M.pos.y) < 3;
+  }
+  function mountUp() {
+    riding = true;
+    P.swim = P.crouch = P.wantCrouch = false;
+    saddle.add(rig);
+    cam.dist = Math.max(cam.dist, 10);
+  }
+  function getOff() {
+    riding = false;
+    scene.add(rig);
+    const lx = Math.cos(M.yaw), lz = -Math.sin(M.yaw);   // the mount's left side
+    P.pos.set(M.pos.x + lx * 2, M.pos.y + (M.state === 'swim' ? 0.4 : 0), M.pos.z + lz * 2);
+    P.vel.copy(M.vel).multiplyScalar(0.5);
+    P.yaw = M.yaw; P.grounded = false; P.visY = P.pos.y;
+    collideWalls(P, TUNE.radius, TUNE.standH, TUNE.step);
+    cam.dist = TUNE.camDist;
+  }
+
+  function updateMount(dt) {
+    // Only the rider's input steers it. Left alone in the air it glides down and lands; in the water it floats.
+    let wx = 0, wz = 0, mag = 0;
+    if (riding) {
+      const fx = -Math.sin(cam.yaw), fz = -Math.cos(cam.yaw), rx = Math.cos(cam.yaw), rz = -Math.sin(cam.yaw);
+      wx = fx * input.my + rx * input.mx; wz = fz * input.my + rz * input.mx;
+      mag = Math.min(1, Math.hypot(wx, wz));
+    }
+    const up = riding && input.up, down = riding && input.down, boost = riding && input.sprint, jump = riding && input.jump;
+    const floatY = WATER_Y - MT.floatDepth;
+    const wet0 = inLake(M.pos.x, M.pos.z);
+
+    const prevYaw = M.yaw;
+    if (mag > 0.05) {
+      let d = Math.atan2(wx, wz) - M.yaw;
+      d = Math.atan2(Math.sin(d), Math.cos(d));
+      M.yaw += d * (1 - Math.exp(-(M.state === 'fly' ? 2.2 : 5) * dt));
+    }
+    M.turn = damp(M.turn, Math.atan2(Math.sin(M.yaw - prevYaw), Math.cos(M.yaw - prevYaw)) / Math.max(dt, 1e-4), 6, dt);
+    const hx = Math.sin(M.yaw), hz = Math.cos(M.yaw);
+
+    if (M.state === 'land') {
+      const sp = boost ? MT.gallop : MT.walk, rate = M.grounded ? 5 : 1;
+      M.vel.x = damp(M.vel.x, wx * sp, rate, dt);
+      M.vel.z = damp(M.vel.z, wz * sp, rate, dt);
+      if (jump) {
+        if (M.grounded) { M.vel.y = MT.jumpV; M.grounded = false; }
+        else { M.state = 'fly'; M.vel.y = Math.max(M.vel.y, 4); }   // second press in the air: take off
+      }
+      if (M.state === 'land') M.vel.y -= MT.gravity * dt;
+    } else if (M.state === 'fly') {
+      const sp = mag * (boost ? MT.flyBoost : MT.fly);   // flies where it faces, so turns are banked arcs
+      M.vel.x = damp(M.vel.x, hx * sp, 1.8, dt);
+      M.vel.z = damp(M.vel.z, hz * sp, 1.8, dt);
+      // Near the ground with no climb held, it settles down to land on its own.
+      const low = M.pos.y - groundBelow(M, MT.radius, 50) < 1.5 && !(wet0 && M.pos.y < WATER_Y + 1.5);
+      const vy = !riding ? -4 : up ? MT.climb : down ? -MT.dive : low ? -3 : (mag > 0.1 ? -0.8 : 0);
+      M.vel.y = damp(M.vel.y, vy, 2.5, dt);
+    } else {
+      const sp = boost ? MT.swimFast : MT.swim;
+      M.vel.x = damp(M.vel.x, wx * sp, 2.5, dt);
+      M.vel.z = damp(M.vel.z, wz * sp, 2.5, dt);
+      const atTop = M.pos.y > floatY - 0.35;
+      if (jump && atTop) { M.state = 'land'; M.grounded = false; M.vel.y = MT.leapV; }   // leap out
+      else M.vel.y = damp(M.vel.y, down ? -4 : (up && !atTop) ? 4 : clamp((floatY - M.pos.y) * 1.5, -2, 2.5), 3, dt);
+    }
+
+    // Horizontal move in small steps, kept inside the arena.
+    const lim = 40 - MT.radius;
+    const steps = Math.max(1, Math.ceil(Math.hypot(M.vel.x, M.vel.z) * dt / (MT.radius * 0.5)));
+    for (let i = 0; i < steps; i++) {
+      M.pos.x += M.vel.x * dt / steps; M.pos.z += M.vel.z * dt / steps;
+      collideWalls(M, MT.radius, MT.height, MT.step);
+      M.pos.x = clamp(M.pos.x, -lim, lim); M.pos.z = clamp(M.pos.z, -lim, lim);
+    }
+
+    // Vertical move, then work out which state it ends up in.
+    const wasGrounded = M.grounded;
+    M.pos.y += M.vel.y * dt;
+    hitCeiling(M, MT.radius, MT.height);
+    if (M.pos.y > MT.ceiling) { M.pos.y = MT.ceiling; M.vel.y = Math.min(M.vel.y, 0); }
+    const g = groundBelow(M, MT.radius, MT.step);
+    const wet = inLake(M.pos.x, M.pos.z);
+    if (M.state !== 'swim' && wet && M.pos.y < floatY - 0.1 && M.vel.y <= 0 && g < floatY - 0.1) {
+      M.state = 'swim'; M.vel.y *= 0.4; M.grounded = false;
+    }
+    if (M.state === 'swim') {
+      if (!wet || g > floatY + 0.1) M.state = 'land';   // walked out up the beach
+      else {
+        if (M.pos.y < g) { M.pos.y = g; M.vel.y = Math.max(0, M.vel.y); }
+        if (M.pos.y > floatY) { M.pos.y = floatY; M.vel.y = Math.min(0, M.vel.y); }
+        M.grounded = false;
+      }
+    }
+    if (M.state === 'fly') {
+      if (M.pos.y <= g && M.vel.y <= 0) { M.state = 'land'; M.pos.y = g; M.vel.y = 0; M.grounded = true; }
+      else M.grounded = false;
+    } else if (M.state === 'land') {
+      const snap = wasGrounded && M.vel.y <= 0 && M.pos.y - g <= MT.step + 0.05;
+      if (M.vel.y <= 0 && (M.pos.y <= g || snap)) { M.pos.y = g; M.vel.y = 0; M.grounded = true; }
+      else M.grounded = false;
+    }
+    M.visY = M.grounded ? damp(M.visY, M.pos.y, 12, dt) : M.pos.y;
+
+    // Nose follows the climb or dive; it banks into turns in the air.
+    const hs = Math.hypot(M.vel.x, M.vel.z);
+    const tp = M.state === 'fly' ? -Math.atan2(M.vel.y, hs + 4) * 0.8 : M.state === 'swim' ? -Math.atan2(M.vel.y, hs + 3) * 0.6 : 0;
+    M.pitch = damp(M.pitch, tp, 5, dt);
+    M.roll = damp(M.roll, M.state === 'fly' ? clamp(-M.turn * 0.35, -0.7, 0.7) : 0, 4, dt);
+  }
+
+  /* Mount animation: walk (lateral sequence) blending into a rotary gallop, a jump pose,
+     wingbeats in flight, and a paddle in the water. Wings fold onto the back whenever it is not flying. */
+  const MA = { gait: 0, run: 0, fly: 0, swim: 0, air: 0, paddle: 0, phase: 0, flap: 0, flapAmp: 0, lowH: 0 };
+  const WALK_OFF = { hindL: 0, frontL: 0.25, hindR: 0.5, frontR: 0.75 };
+  const GALLOP_OFF = { hindL: 0, hindR: 0.1, frontL: 0.45, frontR: 0.55 };
+  const PAWS = ['frontToe2TipL', 'frontToe2TipR', 'hindToe2TipL', 'hindToe2TipR'].map((n) => MN[n]);
+
+  function poseMount(dt, t) {
+    const hs = Math.hypot(M.vel.x, M.vel.z);
+    const flying = M.state === 'fly', swimming = M.state === 'swim', onLand = M.state === 'land';
+    MA.fly = damp(MA.fly, flying ? 1 : 0, 5, dt);
+    MA.swim = damp(MA.swim, swimming ? 1 : 0, 5, dt);
+    MA.air = damp(MA.air, onLand && !M.grounded ? 1 : 0, 8, dt);
+    MA.gait = damp(MA.gait, onLand && M.grounded ? clamp(hs / 1.5, 0, 1) : 0, 8, dt);
+    MA.run = damp(MA.run, clamp((hs - 6) / 5, 0, 1), 5, dt);
+    MA.paddle = damp(MA.paddle, swimming ? 0.35 + 0.65 * clamp(hs / 4, 0, 1) : 0, 4, dt);
+    MA.phase += dt * Math.PI * 2 * (swimming ? 0.9 : 0.6 + 0.12 * hs);
+    const climbing = flying && (M.vel.y > 1 || hs < 5), gliding = flying && M.vel.y < -3;
+    MA.flapAmp = damp(MA.flapAmp, flying ? (gliding ? 0.12 : climbing ? 0.95 : 0.6) : 0, 4, dt);
+    MA.flap += dt * Math.PI * 2 * (climbing ? 2.4 : 1.7);
+    const N = MN, ph = MA.phase, wLand = clamp(1 - MA.fly - MA.swim - MA.air, 0, 1);
+    const breath = Math.sin(t * 1.3);
+    for (const j of mountJoints) j.rotation.set(0, 0, 0);
+
+    // Back: flexes with the gallop, sways at a walk and in the water, ripples with the wingbeat.
+    for (let i = 1; i <= 5; i++) {
+      N['spine' + i].rotation.set(
+        0.07 * Math.sin(ph + i * 0.35) * MA.run * MA.gait + 0.03 * Math.sin(MA.flap - i * 0.4) * MA.flapAmp + 0.01 * breath,
+        0.05 * Math.sin(ph) * MA.gait * (1 - MA.run) + 0.05 * Math.sin(ph - i * 0.5) * MA.swim,
+        0);
+    }
+    const look = 0.35 * Math.sin(t * 0.37) * wLand * (1 - MA.gait);
+    N.neck1.rotation.x = -0.35 * MA.swim + 0.25 * MA.fly - 0.1 * MA.run * MA.gait;
+    N.neck2.rotation.y = look * 0.5;
+    N.neck3.rotation.y = look * 0.5;
+    N.head.rotation.x = 0.3 * MA.swim - 0.25 * MA.fly - M.pitch * 0.6;   // eyes stay on the horizon
+    N.jaw.rotation.x = 0.12 * MA.run * MA.gait;
+    for (let i = 1; i <= 8; i++) {
+      N['tail' + i].rotation.set(
+        lerp(0, i <= 4 ? -0.1 : 0.12, MA.fly) + 0.06 * Math.sin(t * 1.1 - i * 0.5) * wLand - (i < 3 ? 0.08 * MA.run * MA.gait : 0),
+        0.12 * Math.sin(t * 1.4 - i * 0.6) * wLand + 0.25 * Math.sin(t * 3.2 - i * 0.8) * MA.swim * MA.paddle + 0.15 * M.roll * MA.fly,
+        0);
+    }
+
+    for (const [S, s] of SIDES) {
+      N['ear1' + S].rotation.set(-0.5 * MA.fly, 0, s * 0.15 * Math.pow(Math.max(0, Math.sin(t * 0.8 + s * 2)), 8));
+
+      for (const end of ['front', 'hind']) {
+        const key = end + S;
+        const q = ph + Math.PI * 2 * lerp(WALK_OFF[key], GALLOP_OFF[key], MA.run);
+        const A = (0.32 + 0.3 * MA.run) * MA.gait, sq = Math.sin(q);
+        const lift = Math.max(0, Math.cos(q)) * MA.gait * (0.7 + 0.5 * MA.run);
+        const pq = ph + (s > 0 ? 0 : Math.PI) + (end === 'hind' ? Math.PI : 0), pd = MA.paddle;
+        if (end === 'front') {
+          N['shoulder' + S].rotation.x = -A * sq - 0.6 * MA.air + 1.0 * MA.fly + (-0.5 - 0.6 * Math.sin(pq)) * pd;
+          N['elbow' + S].rotation.x = -0.15 * lift + 0.2 * MA.air - 0.9 * MA.fly;
+          N['wrist' + S].rotation.x = 1.2 * lift + 0.4 * MA.air + 0.8 * MA.fly + 0.8 * Math.max(0, Math.cos(pq)) * pd;
+          N['frontPaw' + S].rotation.x = -0.3 * lift + 0.3 * MA.fly;
+        } else {
+          N['hip' + S].rotation.x = -A * sq - 0.2 * lift + 0.5 * MA.air + 1.0 * MA.fly + (0.3 - 0.5 * Math.sin(pq)) * pd;
+          N['knee' + S].rotation.x = 0.6 * lift + 0.6 * MA.air - 0.3 * MA.fly + 0.4 * Math.max(0, Math.cos(pq)) * pd;
+          N['hock' + S].rotation.x = -0.9 * lift - 0.6 * MA.air + 0.4 * MA.fly;
+          N['hindPaw' + S].rotation.x = 0.4 * lift + 0.5 * MA.fly;
+        }
+        for (let i = 1; i <= 4; i++) {
+          N[end + 'Toe' + i + 'a' + S].rotation.x = 0.4 * lift + 0.5 * (MA.fly + MA.swim);
+          N[end + 'Toe' + i + 'b' + S].rotation.x = 0.3 * lift + 0.4 * MA.fly;
+        }
+      }
+
+      // Wings: spread and beating in flight, half open in a jump, folded along the back otherwise.
+      const fold = 1 - clamp(MA.fly + 0.6 * MA.air, 0, 1);
+      const amp = MA.flapAmp, beat = Math.sin(MA.flap), bend = 0.5 + 0.5 * Math.cos(MA.flap);
+      N['wingBase' + S].rotation.z = s * lerp(0, -0.35, fold);
+      N['wingShoulder' + S].rotation.set(0, s * lerp(amp * 0.15 * Math.cos(MA.flap), 1.3, fold), s * lerp(0.1 + amp * beat, -0.25, fold));
+      N['wingElbow' + S].rotation.y = -s * lerp(0.35 * amp * bend, 2.6, fold);
+      N['wingWrist' + S].rotation.y = s * lerp(0.4 * amp * bend, 2.5, fold);
+      for (let i = 1; i <= 3; i++) N['wingF' + i + 'b' + S].rotation.y = s * lerp(0.1 * amp * bend, 0.3, fold);
+    }
+
+    // Place the body. Standing, the lowest paw is planted; flying, the body bobs against the wingbeat.
+    mountRoot.position.set(M.pos.x, M.visY + PIVOT, M.pos.z);
+    mountRoot.rotation.set(M.pitch, M.yaw, M.roll);
+    mountBody.position.y = -PIVOT;
+    if (onLand && M.grounded) {
+      mountRoot.updateMatrixWorld(true);
+      let low = Infinity;
+      for (const p of PAWS) low = Math.min(low, p.matrixWorld.elements[13]);
+      MA.lowH = damp(MA.lowH, M.visY + 0.04 - low, 25, dt);
+    } else {
+      MA.lowH = damp(MA.lowH, flying ? -0.15 * Math.sin(MA.flap) * MA.flapAmp : 0, 10, dt);
+    }
+    mountBody.position.y = -PIVOT + MA.lowH;
+
+    mountRoot.updateMatrixWorld(true);
+    const arr = membrane.geometry.attributes.position.array;
+    let k = 0;
+    for (const tri of membraneTris) for (const n of tri) {
+      const e = MN[n].matrixWorld.elements;
+      arr[k++] = e[12]; arr[k++] = e[13]; arr[k++] = e[14];
+    }
+    membrane.geometry.attributes.position.needsUpdate = true;
+    membrane.geometry.computeVertexNormals();
+  }
+
+  // Ride prompt, touch buttons and hints follow whether you are near the mount or on it.
+  let rideUI = '';
+  function updateRideUI() {
+    const st = riding ? 'riding' : nearMount() ? 'near' : '';
+    if (st + device === rideUI) return;
+    rideUI = st + device;
+    renderHints();
+    const prompt = $('prompt');
+    prompt.hidden = st !== 'near' || device === 'touch';
+    prompt.innerHTML = '<span class="key">' + (device === 'pad' ? 'X' : 'E') + '</span> Ride the ocelot';
+    $('bRide').hidden = !st;
+    $('bRide').textContent = riding ? 'GET OFF' : 'RIDE';
+    $('bJump').textContent = riding ? 'UP' : 'JUMP';
+    $('bCrouch').textContent = riding ? 'DOWN' : 'CROUCH';
+  }
+
   /* ---------------------------------------------------------------- CAMERA */
   const ray = new T.Raycaster();
   const camDir = new T.Vector3();
+  const fogAir = scene.fog, fogWater = new T.Fog(0x235f78, 0.5, 22);
+  const skyColor = scene.background.clone(), waterColor = new T.Color(0x235f78);
   function updateCamera(dt) {
+    cam.idle = (input.dYaw || input.dPitch || input.lookX || input.lookY) ? 0 : cam.idle + dt;
+    // In flight or swimming, swing round behind the mount when you are not steering the camera yourself.
+    if (riding && M.state !== 'land' && Math.hypot(M.vel.x, M.vel.z) > 4 && cam.idle > 0.8) {
+      const d = Math.atan2(Math.sin(M.yaw + Math.PI - cam.yaw), Math.cos(M.yaw + Math.PI - cam.yaw));
+      cam.yaw += d * (1 - Math.exp(-1.6 * dt));
+      cam.pitch = damp(cam.pitch, 0.22 - M.pitch * 0.5, 1, dt);
+    }
     cam.yaw += input.dYaw - input.lookX * TUNE.padLook * dt;
     cam.pitch = clamp(cam.pitch + input.dPitch + input.lookY * TUNE.padLook * 0.7 * dt, -0.45, 1.4);
     input.dYaw = input.dPitch = 0;
-    cam.dist = clamp(cam.dist + input.zoom * 0.6, 2, 12); input.zoom = 0;
+    cam.dist = clamp(cam.dist + input.zoom * 0.6, 2, 20); input.zoom = 0;
 
-    const ty = P.visY + lerp(1.3, 0.95, anim.crouch);
-    cam.target.set(damp(cam.target.x, P.pos.x, 14, dt), damp(cam.target.y, ty, 10, dt), damp(cam.target.z, P.pos.z, 14, dt));
+    const ty = riding ? M.visY + 3.0 : P.visY + lerp(1.3, 0.95, anim.crouch);
+    const follow = riding ? 20 : 14;
+    cam.target.set(damp(cam.target.x, P.pos.x, follow, dt), damp(cam.target.y, ty, 10, dt), damp(cam.target.z, P.pos.z, follow, dt));
     const cp = Math.cos(cam.pitch);
     camDir.set(Math.sin(cam.yaw) * cp, Math.sin(cam.pitch), Math.cos(cam.yaw) * cp);
 
@@ -671,6 +1144,10 @@
 
     sun.position.set(P.pos.x + 9, P.visY + 16, P.pos.z - 7);
     sun.target.position.set(P.pos.x, P.visY, P.pos.z);
+
+    const under = camera.position.y < WATER_Y && inLake(camera.position.x, camera.position.z);
+    scene.fog = under ? fogWater : fogAir;
+    scene.background = under ? waterColor : skyColor;
   }
 
   /* ---------------------------------------------------------------- LOOP */
@@ -685,8 +1162,14 @@
       labelBox.hidden = !showLabels;
       $('bJoints').classList.toggle('on', showLabels);
     }
-    updatePlayer(dt);
+    if (input.reset) { if (riding) getOff(); resetMount(); }
+    if (input.ride) { if (riding) getOff(); else if (nearMount()) mountUp(); }
+    if (!riding) updatePlayer(dt);
+    updateMount(dt);
+    if (riding) { P.pos.copy(M.pos); P.vel.copy(M.vel); P.visY = M.visY; P.yaw = M.yaw; }
     pose(dt, now / 1000);
+    poseMount(dt, now / 1000);
+    updateRideUI();
     updateCamera(dt);
     renderer.render(scene, camera);
     if (showLabels) updateLabels();
@@ -694,12 +1177,20 @@
     if (statTimer <= 0) {
       statTimer = 0.15;
       const sp = Math.hypot(P.vel.x, P.vel.z);
-      const state = !P.grounded ? 'air' : P.crouch ? 'crouch' : sp > 5 ? 'sprint' : sp > 0.3 ? 'jog' : 'idle';
-      statsEl.textContent = JOINT_COUNT + ' joints · ' + state + ' · ' + sp.toFixed(1) + ' m/s';
+      let state;
+      if (riding) {
+        state = 'riding · ' + (M.state === 'fly' ? 'flying · ' + Math.max(0, M.pos.y - groundBelow(M, 0.1, 0.1)).toFixed(0) + ' m up'
+          : M.state === 'swim' ? (M.pos.y < WATER_Y - MT.floatDepth - 0.5 ? 'diving' : 'swimming')
+          : !M.grounded ? 'leaping' : sp > 8 ? 'gallop' : sp > 0.5 ? 'walk' : 'standing');
+      } else {
+        state = P.swim ? 'swimming' : !P.grounded ? 'air' : P.crouch ? 'crouch' : sp > 5 ? 'sprint' : sp > 0.3 ? 'jog' : 'idle';
+      }
+      statsEl.textContent = JOINT_COUNT + ' + ' + MOUNT_JOINTS + ' joints · ' + state + ' · ' + sp.toFixed(1) + ' m/s';
     }
     requestAnimationFrame(frame);
   }
   spawn();
-  window.greybox = { player: P, camera: cam, nodes, tune: TUNE, solids };   // for poking at from the console
+  window.greybox = { player: P, mount: M, mountAnim: MA, camera: cam, nodes, mountNodes: MN, tune: TUNE, solids, lake: LAKE,
+                     get riding() { return riding; } };   // for poking at from the console
   requestAnimationFrame(frame);
 })();
