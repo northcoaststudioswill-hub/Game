@@ -1418,17 +1418,18 @@ if (HB) MH.boss = dt => {
     const a = Math.atan2(p.x - B.x, p.z - B.z), len = Math.min(d + 2, 14);
     const lane = new THREE.Mesh(new THREE.BoxGeometry(1.1, .03, len), new THREE.MeshBasicMaterial({ color: 0xff3a14, transparent: true, opacity: .5, depthWrite: false }));
     lane.position.set(B.x + Math.sin(a) * len / 2, .04, B.z + Math.cos(a) * len / 2); lane.rotation.y = a; scene.add(lane);
-    HBS.chg = { t: 0, a, lane, hit: false }; B.wake = 2; B.yaw = a; SFX.warn(true);
+    HBS.chg = { t: 0, a, lane, hit: false }; B.wake = 2; B.yaw = a; B.charging = false; B.chargeWall = false; SFX.warn(true);
     if (!HBS.beats.charge) { HBS.beats.charge = 1; hint(`Red lane: he's about to charge · ${KEY.dg} out of it`, 4); }
   }
   const c = HBS.chg;
   if (c) {
     c.t += dt; B.yaw = c.a; B.h.visorMat.emissiveIntensity = 4;
     if (c.t < .85) c.lane.material.opacity = .35 + .4 * Math.abs(Math.sin(c.t * 14));
-    else if (c.t < 1.35) {
-      B.vx = Math.sin(c.a) * 13; B.vz = Math.cos(c.a) * 13; c.lane.material.opacity = .15;
+    else if (c.t < 1.35 && !B.chargeWall) {
+      B.charging = true; B.vx = Math.sin(c.a) * 13; B.vz = Math.cos(c.a) * 13; c.lane.material.opacity = .15;
       if (!c.hit && Math.hypot(p.x - B.x, p.z - B.z) < 1.35) { c.hit = true; if (hurtPlayer(20, Math.sin(c.a) * 2, Math.cos(c.a) * 2)) { player.vx += Math.sin(c.a) * 9; player.vz += Math.cos(c.a) * 9; SFX.big(); } }
-    } else { scene.remove(c.lane); HBS.chg = null; B.wake = 0; HBS.chT = HBS.p2 ? rnd(3.5, 5) : rnd(5.5, 8);
+    } else { scene.remove(c.lane); HBS.chg = null; B.wake = 0; B.charging = false; B.vx *= .2; B.vz *= .2;
+      if (B.chargeWall) { B.chargeWall = false; B.state = 'stagger'; B.st = -.9; SFX.clang(); shake(.4); spark(B.x, 1.2, B.z, 0xffffff, 12, 4); } HBS.chT = HBS.p2 ? rnd(3.5, 5) : rnd(5.5, 8);
       if (!c.hit && !HBS.beats.missed) { HBS.beats.missed = 1; say('He hits the wreck behind me instead. It doesn\'t move. Neither, for a second, does he.'); B.state = 'stagger'; B.st = -.6; } }
   }
 };
@@ -1581,7 +1582,8 @@ function updateEnemy(e, dt) {
   const spd = Math.hypot(e.vx, e.vz);
   if (spd > .01) {
     const wall = moveCircle(e, e.vx * dt, e.vz * dt, .36 * (T.scale || 1));
-    if (wall && spd > 6) { damageEnemy(e, Math.round(spd * 2.2), -e.vx * .3, -e.vz * .3, 0, 'wall'); spark(e.x, 1 + e.y, e.z, 0xffffff, 10, 4); shake(.15); if (!G.wallQuip) { G.wallQuip = true; say('The wall does most of the work. I just introduce them.'); } e.vx *= -.2; e.vz *= -.2; }
+    if (wall && spd > 6 && e.charging) { e.chargeWall = true; }
+    else if (wall && spd > 6) { damageEnemy(e, Math.round(spd * 2.2), -e.vx * .3, -e.vz * .3, 0, 'wall'); spark(e.x, 1 + e.y, e.z, 0xffffff, 10, 4); shake(.15); if (!G.wallQuip) { G.wallQuip = true; say('The wall does most of the work. I just introduce them.'); } e.vx *= -.2; e.vz *= -.2; }
     const fr = e.y > 0 || G.zeroG ? .5 : 9; e.vx = damp(e.vx, 0, fr, dt); e.vz = damp(e.vz, 0, fr, dt);
   }
   // burn while standing: crushed flat
