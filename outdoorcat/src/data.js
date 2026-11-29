@@ -81,10 +81,10 @@ const NOTES={squirrel:'Keeps a tree between you and it. Sneak close and pounce, 
  coyote:'The one real hunter. Parks, after dark. Keeps away from people. Find a tree, or a person.',owl:'Sits still at night. Never comes for you. Sneak up and it is gone.',
  hawk:'Circles by day, hunting squirrels, not cats. Lands now and then.'};
 /* ---------------- the cat ---------------- */
-const CATBASE={hp:60,spd:88,claw:9,finisher:16,range:21,pack:6,pounceCd:1.15,hissCd:9};
+const CATBASE={hp:60,spd:100,claw:9,finisher:16,range:21,pack:6,pounceCd:1.15,hissCd:9};
 const RAID={dusk:150,night:270,extractT:3.5,stink:22};
 /* how far from home the good stuff starts, and where it is best (map units). Near home is picked over. */
-const FAR={near:500,far:2600}; /* seconds outside: day, then dusk, then night (raccoons) */
+const FAR={near:850,far:4400}; /* seconds outside: day, then dusk, then night (raccoons) */
 /* ---------------- what the cat looks like (picked on the first start, changed from the pause menu at home) ---------------- */
 const COATS=[
  {n:'ORANGE TABBY',fur:'#e08a30',fur2:'#f8b050',stripe:'#b05c18',sock:'#fff8ec',tip:'#fff8ec',eye:'#8ae060'},

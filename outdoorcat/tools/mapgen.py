@@ -13,8 +13,8 @@ from scipy import ndimage as ndi
 from scipy.signal import fftconvolve
 src = sys.argv[1]; dbg = sys.argv[2] if len(sys.argv) > 2 else None
 Y0, Y1 = 300, 1700                      # rows of the screenshot that become the game map (Lantern Rd .. Owl Dr)
-UNIT = 3.5                              # game units per screenshot pixel
-CELL = 1                                # ground cells are 1 screenshot pixel (3.5 units): diagonal streets step finely
+UNIT = 6                                # game units per screenshot pixel (3.5 at first: the street was half size next to the cars)
+CELL = 1                                # ground cells are 1 screenshot pixel (6 units): diagonal streets step finely
 a = np.array(Image.open(src).convert('RGB')).astype(int)[Y0:Y1]
 H, W = a.shape[:2]
 BG, PARK, BLD, ROAD, COMM, UNK, COURT, DIRT = 0, 1, 2, 3, 4, 5, 6, 7

@@ -44,13 +44,13 @@ function netBuild(){const D=MAPDATA,U=D.unit;
  for(const n of NETW.nodes)n.out=n.x<20||n.y<20||n.x>CITY.w-20||n.y>CITY.h-20;
  const hw=NETW.edges.map(E=>E.hw).sort((a,b)=>a-b);NETW.wide=hw[Math.floor(hw.length*.7)]||20;
  /* the bins a garbage truck can reach from each street */
- for(const c of CITY.cont){if(c.kind!=='can'&&c.kind!=='bin')continue;for(const E of NETW.edges){for(let k=1;k<E.p.length;k++){if(segDist(c.x,c.y,E.p[k-1],E.p[k])<E.hw+105){E.bins.push(c);break}}}}}
+ for(const c of CITY.cont){if(c.kind!=='can'&&c.kind!=='bin')continue;for(const E of NETW.edges){for(let k=1;k<E.p.length;k++){if(segDist(c.x,c.y,E.p[k-1],E.p[k])<E.hw+170){E.bins.push(c);break}}}}}
 function segDist(x,y,a,b){const vx=b[0]-a[0],vy=b[1]-a[1],L=vx*vx+vy*vy||1,t=clamp(((x-a[0])*vx+(y-a[1])*vy)/L,0,1);return Math.hypot(x-a[0]-vx*t,y-a[1]-vy*t)}
 /* a point on a street, d from its first end, with the direction it runs */
 function edgeAt(E,d){let k=1;while(k<E.p.length-1&&E.cum[k]<d)k++;const p0=E.p[k-1],p1=E.p[k],L=(E.cum[k]-E.cum[k-1])||1,t=clamp((d-E.cum[k-1])/L,0,1);
  return[p0[0]+(p1[0]-p0[0])*t,p0[1]+(p1[1]-p0[1])*t,(p1[0]-p0[0])/L,(p1[1]-p0[1])/L]}
 /* where something on the street is: s along its way, kept to the right by off */
-function laneAt(v){const E=NETW.edges[v.e],q=edgeAt(E,v.dir>0?v.s:E.len-v.s),tx=q[2]*v.dir,ty=q[3]*v.dir,off=v.ped?v.side*(E.hw+8):v.kind==='bike'?E.hw*.78:Math.min(E.hw*.5,11)-(v.pass>0?Math.min(E.hw*.5,11)*2:0);
+function laneAt(v){const E=NETW.edges[v.e],q=edgeAt(E,v.dir>0?v.s:E.len-v.s),tx=q[2]*v.dir,ty=q[3]*v.dir,off=v.ped?v.side*(E.hw+8):v.kind==='bike'?E.hw*.78:Math.min(E.hw*.5,17)-(v.pass>0?Math.min(E.hw*.5,17)*2:0);
  return{x:q[0]-ty*off,y:q[1]+tx*off,tx,ty}}
 const otherEnd=(E,n)=>E.a===n?E.b:E.a;
 /* how far every crossing is from one of them, for anything heading somewhere (police) */
@@ -226,9 +226,9 @@ function trafficStart(){RUN.vehs=[];RUN.peds=[];RUN.accs=[];RUN.cont=[];RUN.accT
 function trafficUpdate(dt){ADTsim=dt;if(RUN.noTraffic){accUpdate(0);return}const dk=night(),ds=dusk(),rain=RUN.today==='rain';
  RUN.spawnTT-=dt;if(RUN.spawnTT<=0){RUN.spawnTT=.5;const n=k=>RUN.vehs.filter(v=>v.kind===k&&!v.gone).length,np=k=>RUN.peds.filter(p=>p.type===k&&!p.gone).length;
   const want={icecream:RUN.iceN&&!dk&&!ds?1:0,car:dk?4:rain?6:8,bike:dk||rain?0:2,bus:dk?0:1,garbage:RUN.garbageN,police:RUN.policeN,van:RUN.vanN&&!dk?1:0};
-  heatSpawn();for(const k in want)if(n(k)<want[k]){const v=vSpawn(k);if(v&&k==='van'&&!RUN.vanSeen){RUN.vanSeen=1}if(v&&k==='garbage')v.hw2=NETW.edges[v.e].hw+100}
+  heatSpawn();for(const k in want)if(n(k)<want[k]){const v=vSpawn(k);if(v&&k==='van'&&!RUN.vanSeen){RUN.vanSeen=1}if(v&&k==='garbage')v.hw2=NETW.edges[v.e].hw+170}
   const pw=Math.round((dk?2:ds?6:9)*(rain?.5:RUN.today==='snow'?.6:RUN.today==='halloween'?1.6:1));if(RUN.peds.filter(p=>!p.free&&!p.watch).length<pw){const T=['walker','walker','dogwalker','dogwalker','jogger','kid','grump'];if(RUN.today==='halloween')T.push('kid','kid','kid','kid','kid');if(!dk&&!ds&&!np('mail'))T.push('mail','mail');if(ds)T.push('jogger','jogger');pedSpawn(T[(Math.random()*T.length)|0])}}
- for(const v of RUN.vehs){if(v.kind==='garbage'&&!v.hw2)v.hw2=NETW.edges[v.e].hw+100;withNearest(v.x,v.y,()=>vUpdate(v,dt));if(!v.resp&&!v.parked&&!v.wreck&&!v.out&&!v.hunt&&farAll(v.x,v.y,1400))v.gone=true;if(v.parked&&v.parked.done){v.parked=null;v.stopT=0;v.resp=null;delete v.goal}}
+ for(const v of RUN.vehs){if(v.kind==='garbage'&&!v.hw2)v.hw2=NETW.edges[v.e].hw+170;withNearest(v.x,v.y,()=>vUpdate(v,dt));if(!v.resp&&!v.parked&&!v.wreck&&!v.out&&!v.hunt&&farAll(v.x,v.y,1400))v.gone=true;if(v.parked&&v.parked.done){v.parked=null;v.stopT=0;v.resp=null;delete v.goal}}
  RUN.vehs=RUN.vehs.filter(v=>!v.gone);
  for(const p of RUN.peds){withNearest(p.x,p.y,()=>pedUpdate(p,dt));if(!p.free&&farAll(p.x,p.y,1200))p.gone=true}
  RUN.peds=RUN.peds.filter(p=>!p.gone);accUpdate(dt);

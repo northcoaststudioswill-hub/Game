@@ -42,7 +42,7 @@ const {chromium}=require('playwright');const path=require('path');
  await ev(()=>{state='home';TODAY='rain';__oc.OCF.go();__oc.OCF.tp(CITY.home.x-120,CITY.home.y+50)});await pg.waitForTimeout(800);await shot('32-rain');
  await ev(()=>{const S=__oc.SV();S.stats.met={squirrel:1,alleycat:1,raccoon:1,crow:1,goose:1,dog:1};S.stats.kills={squirrel:9,alleycat:4,raccoon:2,crow:3};S.stats.found={cap:12,tuna:3};state='home';stashPage=1;__oc.OCF.open('stash')});await shot('33-field-notes');
  await ev(()=>{stashPage=0;__oc.OCF.home();TODAY='quiet';__oc.OCF.go();__oc.OCF.clear();__oc.OCF.time(320);__oc.OCF.tp(CITY.home.x+60,CITY.home.y+40)});await pg.waitForTimeout(700);await shot('34-night-windows');
- for(const[n,x,y]of[['35-courts',350,640],['36-shelter',975,935],['37-playground',283,612],['38-houses',620,700]])await pg.evaluate(([n,x,y])=>{state='raid';__oc.OCF.clear();let X=x*3.5,Y=y*3.5;for(let k=0;k<40&&mapBlocked(CITY,X,Y,6);k++)Y+=6;__oc.OCF.tp(X,Y)},[n,x,y]).then(()=>shot(n));
+ for(const[n,x,y]of[['35-courts',350,640],['36-shelter',975,935],['37-playground',283,612],['38-houses',620,700]])await pg.evaluate(([n,x,y])=>{state='raid';__oc.OCF.clear();let X=x*MAPDATA.unit,Y=y*MAPDATA.unit;for(let k=0;k<40&&mapBlocked(CITY,X,Y,6);k++)Y+=6;__oc.OCF.tp(X,Y)},[n,x,y]).then(()=>shot(n));
  await pg.evaluate(()=>{state='home';__oc.OCF.go();__oc.OCF.clear();RUN.noTraffic=false;RUN.spawnTT=99;
   window.put=(kind,E,s,dir)=>{const v=vSpawn(kind,{min:0,max:1e9});v.e=E.i;v.dir=dir||1;v.s=s;place(v,true);return v};
   window.E1=NETW.edges.filter(E=>E.len>500&&E.hw>=NETW.wide&&Math.hypot(E.p[0][0]-CITY.home.x,E.p[0][1]-CITY.home.y)>400).sort((a,b)=>b.len-a.len)[0];

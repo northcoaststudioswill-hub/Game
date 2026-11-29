@@ -45,10 +45,10 @@ function goodSpawn(){const M=RUN.M,spots=[];
 const LOSTN=['PEPPER','BISCUIT','MOCHA','NOODLE','PICKLES','GIZMO','LUNA','TATER','MISO','BEANS','SOCKS','WAFFLES'];
 function lostStart(){RUN.lost=null;const M=RUN.M;if((SV.stats.trips||0)<2||Math.random()>.45)return;
  const taken=new Set(Object.values(nbHomes(M)).map(o=>o.h).concat([M.homeH,M.marH]));
- const H=(M.H||[]).filter(h=>h.kind==='house'&&!taken.has(h)&&Math.hypot(h.x-M.home.x,h.y-M.home.y)>350&&Math.hypot(h.x-M.home.x,h.y-M.home.y)<1600);if(!H.length)return;
+ const H=(M.H||[]).filter(h=>h.kind==='house'&&!taken.has(h)&&Math.hypot(h.x-M.home.x,h.y-M.home.y)>600&&Math.hypot(h.x-M.home.x,h.y-M.home.y)<2700);if(!H.length)return;
  const h=H[(Math.random()*H.length)|0],d=[[0,1],[0,-1],[1,0],[-1,0]][h.face||0],fd=(h.face||0)<2?h.h:h.w,door=nbWalkable(M,h.x+h.w/2+d[0]*(fd/2+10),h.y+h.h/2+d[1]*(fd/2+10));
  /* it went somewhere quiet: a bush or under a car, a few blocks away */
- let spot=null;for(let k=0;k<200&&!spot;k++){const a=Math.random()*6.28,r=R(260,700),x=door[0]+Math.cos(a)*r,y=door[1]+Math.sin(a)*r;if(x<20||y<20||x>M.w-20||y>M.h-20)continue;if(hideSpot(M,x,y)&&!mapBlocked(M,x,y,4))spot=[x,y]}
+ let spot=null;for(let k=0;k<200&&!spot;k++){const a=Math.random()*6.28,r=R(420,1100),x=door[0]+Math.cos(a)*r,y=door[1]+Math.sin(a)*r;if(x<20||y<20||x>M.w-20||y>M.h-20)continue;if(hideSpot(M,x,y)&&!mapBlocked(M,x,y,4))spot=[x,y]}
  if(!spot)spot=nbWalkable(M,door[0]+300,door[1]);
  const coat=(Math.random()*COATS.length)|0,name=LOSTN[(Math.random()*LOSTN.length)|0];
  RUN.lost={name,coat,collar:(Math.random()*6)|0,h,door,x:spot[0],y:spot[1],yaw:0,st:'lost',seen:{x:spot[0]+R(-90,90),y:spot[1]+R(-90,90)},meowT:0,girl:Math.random()<.5}}

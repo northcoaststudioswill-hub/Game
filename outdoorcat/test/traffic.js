@@ -28,7 +28,7 @@ const {chromium}=require('playwright');const path=require('path');
  ok(brake.hp===60&&brake.spd<5,'a driver who sees the cat stops '+brake.gap+' away and honks');
  /* the garbage truck empties the bins it passes */
  const gt=await ev(()=>{fresh();const E=NETW.edges.filter(E=>E.bins.length>=2).sort((a,b)=>b.bins.length-a.bins.length)[0];const st=E.bins.map(c=>!!RUN.looted[c.id]);
-  const v=vSpawn('garbage',{min:0,max:1e9});v.e=E.i;v.dir=1;v.s=0;v.hw2=E.hw+40;place(v,true);const p=E.p[0];__oc.C.x=p[0]+200;__oc.C.y=p[1]+200;
+  const v=vSpawn('garbage',{min:0,max:1e9});v.e=E.i;v.dir=1;v.s=0;v.hw2=E.hw+170;place(v,true);const p=E.p[0];__oc.C.x=p[0]+200;__oc.C.y=p[1]+200;
   for(let f=0;f<60*40&&v.s<E.len-5&&v.e===E.i;f++){__oc.step(1/60,1);RUN.noTraffic=false;RUN.vehs=[v];RUN.peds=[];RUN.spawnTT=99}return{bins:E.bins.length,emptied:E.bins.filter(c=>RUN.looted[c.id]).length,was:st.filter(x=>x).length}});
  ok(gt.emptied>gt.was,'the garbage truck emptied '+(gt.emptied-gt.was)+' of '+gt.bins+' bins along its street');
  /* an accident: a wreck, groceries, the police come */

@@ -70,6 +70,14 @@ it is one street. Animal control strikes and the third-strike ending are single 
   Search things by holding CLAW. You carry 6 things; when full, picking up something worth more spits out
   the cheapest. Four ways home: HOME, the STORM DRAIN behind Lantern Plaza, MARIGOLD PARK PATH, the
   CULVERT at the bottom of Grove Park — stand on one and hold still 3.5 s with nothing chasing you.
+- **Scale.** One screenshot pixel is 6 game units (it was 3.5, which made every street half as wide as two cars
+  and every house barely longer than one). Streets now take two lanes of traffic with room between, houses are
+  about two and a half car-lengths, and the cat is a little quicker to make up for the bigger street. Sidewalks
+  are trimmed to two steps wide from the curb (the trace drew them as thick as its anti-aliasing).
+- **Painted streets and real parking lots.** Every street wide enough for two lanes has a dashed yellow centre
+  line (cars keep to their side of it); streets meeting at a crossing get zebra crossings. Shop lots are laid
+  out in rows of painted stalls on one grid across town, two facing rows then a driving aisle, with cars nosed
+  into some of them (they are solid: hide behind and under them).
 - **What the map shows, built out.** Every house, detached garage and shed stands on its own footprint from the
   map and faces the street it is on: door, porch on some, windows front, sides and back, a gable or hip roof, a
   chimney on some, a garage door on about half with a driveway (and sometimes a car) out to the street, a front

@@ -134,7 +134,7 @@ function lot(M,x,y,w,h,face,rnd,o){o=o||{};const hw=w-44,hh=66,hx=x+22,hy=face==
 /* ---------------- THE NEIGHBORHOOD ---------------- */
 /* Traced from Will's own map screenshot by tools/mapgen.py into MAPDATA: every street, sidewalk, park and
    shop lot as ground rectangles, and every building footprint where it really stands (about 1,200 of
-   them). 1 screenshot pixel = 3.5 units. Home is the house under the blue dot.
+   them). 1 screenshot pixel = 6 units (a car is about 3 screenshot pixels wide, so a street fits two). Home is the house under the blue dot.
    What is IN the houses' yards and the parks (bins, trees, animals) is scattered here from a fixed seed,
    so it is the same every time; only the handful of named places are put down by hand. */
 const MU=MAPDATA.unit,MCELL=MAPDATA.cell*MAPDATA.unit;
@@ -197,6 +197,11 @@ function buildCity(){const D=MAPDATA,M=mkMap(D.w*MU,D.h*MU,GRASS),rnd=seeded(11)
  [['road',1],['walk',2],['park',3],['lot',4],['court',5],['dirt',6],['trail',7]].forEach(([k,v])=>{const L=D[k];for(let i=0;i<L.length;i+=4)for(let r=L[i+1];r<L[i+1]+L[i+3];r++)cg.fill(v,r*cols+L[i],r*cols+L[i]+L[i+2])});
  /* public OpenStreetMap detail on top (src/osmdata.js): woods, parking lots, the creek, park paths (paths cross the
     creek on footbridges). It never covers a street or sidewalk. 8 water, 9 woods. */
+ /* sidewalks: the trace drew them as wide as its anti-aliasing; a real one is a couple of steps wide. Keep the two
+    cells nearest the street, grass beyond */
+ {const near=new Uint8Array(cols*rows);let q=[];for(let i=0;i<cols*rows;i++)if(cg[i]===1){near[i]=1;q.push(i)}
+  for(let d=2;d<=3;d++){const nq=[];for(const i of q){const c=i%cols;for(const j of[i-1,i+1,i-cols,i+cols]){if(j<0||j>=cols*rows||near[j]||(j===i-1&&c===0)||(j===i+1&&c===cols-1))continue;if(cg[j]===2){near[j]=d;nq.push(j)}}}q=nq}
+  for(let i=0;i<cols*rows;i++)if(cg[i]===2&&!near[i])cg[i]=0}
  if(typeof OSMDATA!=='undefined'){const O=OSMDATA,lay=(L,v,ok)=>{for(let i=0;i<L.length;i+=4)for(let r=L[i+1];r<L[i+1]+L[i+3];r++){if(r<0||r>=rows)continue;for(let c=Math.max(0,L[i]);c<Math.min(cols,L[i]+L[i+2]);c++){const k=r*cols+c;if(ok(cg[k]))cg[k]=v}}};
   lay(O.wood,9,g=>g===0||g===3);lay(O.lot,4,g=>g===0);lay(O.water,8,g=>g===0||g===3||g===9||g===6);lay(O.trail,7,g=>g===0||g===3||g===9||g===8)}
  const cell=M.cell=(x,y)=>x<0||y<0||x>=M.w||y>=M.h?1:cg[(y/MCELL|0)*cols+(x/MCELL|0)];
@@ -290,7 +295,23 @@ function buildCity(){const D=MAPDATA,M=mkMap(D.w*MU,D.h*MU,GRASS),rnd=seeded(11)
  for(let i=0,n=0;i<900&&n<170;i++){const[x,y]=inPark();if(cell(x,y)!==3||!free(x,y,16)||kept(x,y,8))continue;tree(M,x,y,.9+rnd()*.5,rnd()<.35);n++}
  for(let i=0,n=0;i<2000&&n<260;i++){const[x,y]=i%4?rp():inPark();const c=cell(x,y);if((c!==0&&c!==3)||!free(x,y,12)||kept(x,y,10))continue;bush(M,x,y,10+rnd()*5);n++}
  {const L=D.walk,got=[];for(let i=0,n=0;i<3000&&n<170;i++){const k=((rnd()*L.length/4)|0)*4,x=(L[k]+rnd()*L[k+2])*MCELL,y=(L[k+1]+rnd()*L[k+3])*MCELL;if(!free(x,y,6)||got.some(g=>Math.hypot(g[0]-x,g[1]-y)<210))continue;got.push([x,y]);lamp(M,x,y);n++}}
- for(let i=0,n=0;i<400&&n<22;i++){const[x,y]=inLot();if(cell(x,y)!==4||!free(x+11,y+23,34)||kept(x+11,y+23,30))continue;car(M,x,y,['#c03a3a','#3a6ac0','#e8e0d0','#3a8a5a','#e8b030','#888a90'][n%6],rnd()<.5);n++}
+ /* --- painted streets: a dashed yellow line down the middle of every street wide enough for two lanes, and a
+    zebra crossing where streets meet --- */
+ {const U=MU,deg={};for(const e of D.edges){deg[e[0]]=(deg[e[0]]||0)+1;deg[e[1]]=(deg[e[1]]||0)+1}
+  for(const e of D.edges){const hw=e[2]*U;const p=[];for(let k=0;k<e[3].length;k+=2)p.push([e[3][k]*U,e[3][k+1]*U]);if(p.length<2)continue;
+   const cum=[0];for(let k=1;k<p.length;k++)cum.push(cum[k-1]+Math.hypot(p[k][0]-p[k-1][0],p[k][1]-p[k-1][1]));const L=cum[cum.length-1];
+   const at=s=>{let k=1;while(k<p.length-1&&cum[k]<s)k++;const a=p[k-1],b=p[k],l=(cum[k]-cum[k-1])||1,u=clamp((s-cum[k-1])/l,0,1);return[a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u,Math.atan2(b[0]-a[0],b[1]-a[1])]};
+   if(hw>=17)for(let s=26;s<L-26;s+=30){const q=at(s);if(cell(q[0],q[1])!==1)continue;opAt(M,q[0],q[1],b=>{b.xf(q[0],0,q[1],0,q[2],0).box(0,.14,0,1.4,.2,13,'#e8c040').rst()})}
+   for(const[end,s0]of[[e[0],Math.min(L/2,hw+10)],[e[1],Math.max(L/2,L-hw-10)]]){if((deg[end]||0)<3||L<hw*4)continue;const q=at(s0);if(cell(q[0],q[1])!==1)continue;
+    opAt(M,q[0],q[1],b=>{b.xf(q[0],0,q[1],0,q[2],0);for(let x=-hw+4;x<=hw-4;x+=7)b.box(x,.15,0,3.4,.2,11,'#e8e8e0');b.rst()})}}}
+ /* --- parking lots: rows of painted stalls on one grid across town (two facing rows, then a driving aisle),
+    wherever the whole stall is lot; cars nosed into some of them --- */
+ {const cols6=['#c03a3a','#3a6ac0','#e8e0d0','#3a8a5a','#e8b030','#888a90','#2a2a30','#6a3a8a'];let parked=0,stalls=0;const lotAt=(x,y)=>cell(x,y)===4;
+  for(let y0=0;y0<M.h-50;y0+=150)for(const y of[y0+6,y0+56])for(let x=6;x<M.w-30;x+=27){
+   if(!lotAt(x,y)||!lotAt(x+26,y)||!lotAt(x,y+46)||!lotAt(x+26,y+46)||!lotAt(x+13,y+23)||mapBlocked(M,x+13,y+23,14))continue;stalls++;
+   opAt(M,x,y,b=>{b.box(x,.14,y+23,1.2,.2,44,'#e8e8e0');b.box(x+27,.14,y+23,1.2,.2,44,'#e8e8e0')});
+   if(parked<140&&rnd()<.42&&free(x+13,y+23,24)&&!kept(x+13,y+23,30)){car(M,x+3,y+1,cols6[parked%8],false);parked++}}
+  M.lotDbg={stalls,parked}}
  /* --- the parks: tables, baskets, feeders, and who lives there --- */
  for(let i=0,n=0;i<300&&n<10;i++){const[x,y]=inPark();if(cell(x,y)!==3||!free(x,y,26)||kept(x,y,14))continue;table(M,x,y);if(n%3!==2)cont(M,'basket',x,y-12);else{const c=cont(M,'basket',x+20,y+14);c.ev='picnic'}n++}
  for(let i=0,n=0;i<300&&n<6;i++){const[x,y]=inPark();if(cell(x,y)!==3||!free(x,y,10))continue;if(n<3)cont(M,'feeder',x,y);else if(n<5)cont(M,'can',x,y);else cont(M,'basket',x,y).ev='picnic';n++}

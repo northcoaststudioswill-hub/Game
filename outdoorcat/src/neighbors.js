@@ -184,7 +184,7 @@ function nbUpdate(dt){if(!RUN.npcs)return;const lv=heatLv();
  for(const n of RUN.npcs)withNearest(n.x,n.y,()=>{nbPlan(n);n.t+=dt;if(n.talkT>0)n.talkT-=dt;if(n.cool>0)n.cool-=dt;const dc=Math.hypot(C.x-n.x,C.y-n.y),B=n.B,talking=RUN.nbTalk&&RUN.nbTalk.n===n;
   if(n.act==='inside'&&!n.path){n.hidden=true;return}n.hidden=false;
   /* walking somewhere: follow the sidewalk points */
-  if(n.path&&!talking){const p=n.path[n.pi],far=dc>900,sp=B.spd*(n.act==='deliver'?1:1)*(lv>=4&&!far?1.1:1);
+  if(n.path&&!talking){const p=n.path[n.pi],far=dc>900,sp=B.spd*1.6*(n.act==='deliver'?1:1)*(lv>=4&&!far?1.1:1);
    if(far){const dx=p[0]-n.x,dy=p[1]-n.y,d=Math.hypot(dx,dy),k=Math.min(d,sp*dt);if(d>.01){n.x+=dx/d*k;n.y+=dy/d*k;n.yaw=Math.atan2(dx,dy)}if(d<6)n.pi++}
    else{const ox=n.x,oy=n.y,d=walkTo(n,p[0],p[1],sp,dt);if(d<7)n.pi++;n.stuck=Math.hypot(n.x-ox,n.y-oy)<sp*dt*.2?n.stuck+dt:0;if(n.stuck>2.5){n.pi++;n.stuck=0;if(n.pi<n.path.length&&dc>260){n.x=n.path[n.pi][0];n.y=n.path[n.pi][1]}}}
    if(n.pi>=n.path.length){n.path=null;if(n.act==='inside')n.hidden=true;if(n.drop){n.drop=false;nbDeliver(n)}}}
