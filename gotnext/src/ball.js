@@ -377,7 +377,7 @@ function blocked(p, o, tm) {
   tm = tm === undefined ? blockTiming(o) : tm;
   const B = MT.B, fin = p.st === 'finish', l = dHoop(p) || 1, behind = fin && ((o.x - p.x) * -p.x + (o.z - p.z) * -p.z) / l < -0.1 && Math.hypot(o.vx || 0, o.vz || 0) > 1.6;      /* he came from behind the finisher */
   p.stats.fga++; o.stats.blk++; o.swatT = 0.45; MT.hoopT = 0.2; B.holder = null; B.shooter = null; B.lastTeam = o.team; B.t = 0; MT.looseT = 0;
-  handPos(p.rig, 'R', B.pos);
+  handPos(p.rig, 'R', B.pos); fxBlock(B.pos.x, B.pos.y, B.pos.z);
   // what the block does with the ball: pinned on the glass (he keeps it), tipped to a teammate, or sent away
   const mate = MT.P.filter(q => q.team === o.team && q !== o && q.st !== 'stagger').sort((a, b) => dist(a, o) - dist(b, o))[0];
   let how = 'swat';
@@ -502,7 +502,7 @@ function resolveFinish(p) {
     const dk = Math.random() < prob; if (typeof vipFin === 'function') vipFin(p, 'dunk', dk, c);
     if (dk) {
       B.state = 'through'; B.holder = null; B.pos.set(0, HOOP_Y - 0.05, 0); B.vel.set(0, -5, 0); B.t = 0; B.scored = true;
-      p.stats.dunks++; sfxM('dunk'); MT.shake = f.logo ? 0.7 : 0.45; MT.slow = f.logo ? 0.5 : 0.35; burst(0, 3, 0, 0xffc531, f.logo ? 30 : 14); if (f.logo) { highlight('dunk', p); rkAdd(p.team, 10); }
+      p.stats.dunks++; sfxM('dunk'); fxDunk(p, !!f.logo || !!f.oop); MT.shake = f.logo ? 0.7 : 0.45; MT.slow = f.logo ? 0.5 : 0.35; burst(0, 3, 0, 0xffc531, f.logo ? 30 : 14); if (f.logo) { highlight('dunk', p); rkAdd(p.team, 10); }
       let vic = f.hit && f.hit.st !== 'stagger' && dist(f.hit, p) < 1.6 ? f.hit : null; if (!vic) for (const o of MT.P) if (o.team !== p.team && o.st !== 'stagger' && dist(o, p) < 1.25) vic = o;
       if (vic) { const dd = dist(vic, p) || 1; vic.st = 'stagger'; vic.t = 0; vic.stg = { dur: 1.5, fall: true, side: 0, dir: [(vic.x - p.x) / dd, (vic.z - p.z) / dd], push: 2.2, kind: pick(['sit', 'flat', 'flat']) }; addBrav(p, 0.1); if (p.mine) MT.bonusRep = (MT.bonusRep || 0) + 3; }
       f.hangT = (MT.arcade ? 0.34 : 0.22) + (f.style === 'squat' ? 0.3 : f.style === 'hangtwo' ? 0.2 : 0); MT.hoopT = 0.6;
@@ -546,7 +546,7 @@ function startMove(p, slot, dx, dz) {
     // he bit on the fake: his weight goes the opposite way to where the ball handler really went
     const ox = Math.cos(o.face), oz = -Math.sin(o.face), lat = -(dx * ox + dz * oz);
     o.stg = { dur: fall ? rnd(1.4, 1.8) : rnd(0.75, 0.95), fall, side: lat >= 0 ? 1 : -1, dir: [-dx, -dz], push: fall ? 2.0 : 1.5, kind: pick(['sit', 'sit', 'spin', 'knee']) };
-    p.stats.ankles++; bigPlay(p, 'ankles'); say(p, 's'); if (fall) highlight('ankles', p, o);      /* only the ones that put him on the floor make the reel */ call(pick(CALLS.ankle), `${p.b.name} put ${o.b.name} on skates`, '#ffc531', 1.3); sfxM('ankle'); addBrav(p, 0.2); MT.slow = 0.3; crowdReact('ankles', p.team);
+    p.stats.ankles++; bigPlay(p, 'ankles'); fxAnkles(o); say(p, 's'); if (fall) highlight('ankles', p, o);      /* only the ones that put him on the floor make the reel */ call(pick(CALLS.ankle), `${p.b.name} put ${o.b.name} on skates`, '#ffc531', 1.3); sfxM('ankle'); addBrav(p, 0.2); MT.slow = 0.3; crowdReact('ankles', p.team);
   } else if (readIt) { floatTxt(o, 'READ IT', '#7de3ff'); p.slowT = Math.max(p.slowT || 0, 0.18); }      /* he has seen that one: no step gained, and you lose a beat */
   else o.slowT = 0.22 + mv.ank;
 }
@@ -662,7 +662,7 @@ function resolveSteal(p) {
   const sc = stealChance(p, h), ch = sc.ch;
   if (p.user && sc.reach > 0.9) floatTxt(p, 'REACHED', '#8d8d99');
   if (Math.random() < ch) {
-    p.stats.stl++; rkAdd(p.team, 8); bigPlay(p, 'steal'); bookSteal(p, true); if (h.st === 'shoot' || h.st === 'finish' || h.st === 'hop') { h.st = 'free'; h.y = 0; h.rig.extraYaw = 0; } give(p); changePoss(p.team); crowdReact('steal', p.team); call(sc.tag === 'poke' ? 'POKED FROM BEHIND' : sc.tag === 'rip' ? 'RIPPED AT THE GATHER' : pick(CALLS.steal), p.b.name, '#33e0ff', 1); p.stats[sc.tag || 'reach'] = (p.stats[sc.tag || 'reach'] || 0) + 1; sfxM('steal'); addBrav(p, 0.15); say(p, 'd');
+    p.stats.stl++; rkAdd(p.team, 8); bigPlay(p, 'steal'); bookSteal(p, true); fxSteal(B.pos.x, B.pos.y, B.pos.z); if (h.st === 'shoot' || h.st === 'finish' || h.st === 'hop') { h.st = 'free'; h.y = 0; h.rig.extraYaw = 0; } give(p); changePoss(p.team); crowdReact('steal', p.team); call(sc.tag === 'poke' ? 'POKED FROM BEHIND' : sc.tag === 'rip' ? 'RIPPED AT THE GATHER' : pick(CALLS.steal), p.b.name, '#33e0ff', 1); p.stats[sc.tag || 'reach'] = (p.stats[sc.tag || 'reach'] || 0) + 1; sfxM('steal'); addBrav(p, 0.15); say(p, 'd');
   } else {
     stx(h, 'keep'); bookSteal(p, false); p.slowT = 0.4 - 0.05 * bt(p, 'repo'); p.cool = 1.3; p.bumpT = 0.3; p.bumpX = 0.3; p.bumpZ = 0;
     if (h.reachSaw && h.reachBy === p) { p.slowT += 0.18; if (h.user) floatTxt(h, 'PROTECTED', '#7de3ff'); addBrav(h, 0.02); }      /* reached at air: he is off balance and the lane is there */
@@ -1109,7 +1109,7 @@ function matchStep(dtReal) {
   if (M_.net === 'guest') return netGuestStep(dtReal);
   if (M_.cfg.lot && IN[0].aP && !M_.over && M_.me) { M_.cfg.lot.at = [M_.me.x, M_.me.z, M_.me.face]; M_.over = true; quitMatch(); return; }      /* the back lot: A puts the ball down, you are back on the Block where you stand */
   let dt = dtReal; if (M_.hitStop > 0) { M_.hitStop -= dtReal; dt *= 0.06; } else if (M_.slow > 0) { M_.slow -= dtReal; dt *= 0.35; }
-  M_.time += dt; const B = M_.B; if (M_.home) homeBoardTick(); if (M_.foulMk) foulMarkStep(dt); if (IN[0].talkE && !M_.drill) { IN[0].talkE = false; if (M_.me && !M_.reel) talkTry(M_.me); } hlStep(dtReal); bubStep(dtReal); if (M_.me && typeof vipTick === 'function') vipTick(M_.me); if (M_.block) blockBackdropStep(dt);
+  M_.time += dt; const B = M_.B; fxStep(dtReal || dt); if (M_.home) homeBoardTick(); if (M_.foulMk) foulMarkStep(dt); if (IN[0].talkE && !M_.drill) { IN[0].talkE = false; if (M_.me && !M_.reel) talkTry(M_.me); } hlStep(dtReal); bubStep(dtReal); if (M_.me && typeof vipTick === 'function') vipTick(M_.me); if (M_.block) blockBackdropStep(dt);
   // phases
   if (M_.phase === 'check') { M_.pt -= dt; if (M_.pt <= 0) { M_.phase = 'live'; sfxM('whistle'); } }
   if (!M_.introDone && M_.phase === 'check' && M_.pt < 1.5 && !M_.practice && !M_.drill) { M_.introDone = true; for (const q of M_.P) if (q.team !== M_.me.team) floatTxt(q, (q === M_.me.man ? 'YOUR MAN · ' : '') + 'OVR ' + ovrOf(q.A) + (q.pers && q.pers[0] ? ' · ' + q.pers[0].n : ''), q === M_.me.man ? '#f2c14e' : '#ece9e2'); }      /* who you are up against */
@@ -1358,7 +1358,8 @@ function stepBall(dt) {
       if (B.make) {
         B.state = 'through'; B.t = 0; B.vel.set(B.vel.x * 0.22, Math.min(-3.0, B.vel.y * 0.55), B.vel.z * 0.22); M_.netT = 0.75; M_.netBall = true;      /* it keeps a little of its arc and the net takes it */
         if (!B.green && B.kind !== 'close' && Math.random() < 0.3) { const sl = Math.hypot(B.sx || 0, B.sz || 1) || 1; B.pos.set(-(B.sx || 0) / sl * 0.16, HOOP_Y + 0.1, -(B.sz || 1) / sl * 0.16); B.vel.set((B.sx || 0) / sl * 0.5 + rnd(-0.2, 0.2), rnd(1.4, 2.1), (B.sz || 1) / sl * 0.5); sfxM('rattle'); M_.hoopT = 0.25; M_.netT = 0; B.rattle = true; }      /* off the back iron, up, and down in */
-        else sfxM(B.green ? 'green' : Math.random() < 0.4 ? 'net2' : 'swish');      /* not every make is a swish: this one rattles round and drops */
+        else sfxM(B.green ? 'green' : Math.random() < 0.4 ? 'net2' : 'swish');
+        if (B.green) fxGreen();      /* fx.js */      /* not every make is a swish: this one rattles round and drops */
         if (B.kind === 'three') p.stats.threes++;
         if (M_.practice === 'rack') { if (B.kind === 'three') { const v = B.green ? 3 : 2; M_.rackScore += v; floatTxt(p, '+' + v, B.green ? '#33ff88' : '#ffc531'); } else floatTxt(p, 'Deep balls only!', '#ff8a1f'); }
         else if (!M_.practice) call(B.green ? pick(CALLS.green) : B.kind === 'three' ? pick(CALLS.three) : pick(CALLS.make), p.b.name + ` +${B.pts}`, B.green ? '#33ff88' : '#fff', 1.1);

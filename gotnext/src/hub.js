@@ -149,7 +149,7 @@ function enterWorld(kind, sx, sz, face, opts) {
   W = { kind, me: { x: sx || 0, z: sz || 0, face: face === undefined ? Math.PI : face, vx: 0, vz: 0, rig: null, ph: 0 }, yaw: face === undefined ? Math.PI : face, npcs: [], spots: [], solids: [], cars: [], near: null, t: 0, bounds: [-30, 30, -30, 30] }; if (opts) Object.assign(W, opts);
   musicMode = 'hub'; ostRoom(kind); $('prompt').style.display = 'none'; ambInit();
   if (kind === 'hub') buildHub(); else if (kind === 'pit') buildPit(); else if (kind === 'room') buildRoom(); else if (kind === 'ave') buildAve(); else buildCrib();
-  worldPlayerRig(); W.camInit = false; $('wtag').textContent = (kind === 'hub' ? 'THE BLOCK · USA 2145' : kind === 'pit' ? 'THE CAGES' : kind === 'ave' ? 'THE AVENUE' : kind === 'room' ? (W.visit ? W.visit.name + "'S ROOM" : 'MY ROOM') : W.visit ? W.visit.name + "'S CRIB" : 'MY CRIB') + ' · TODAY: ' + todayEvent().n;
+  worldPlayerRig(); W.camInit = false; namePlates(); $('wtag').textContent = (kind === 'hub' ? 'THE BLOCK · USA 2145' : kind === 'pit' ? 'THE CAGES' : kind === 'ave' ? 'THE AVENUE' : kind === 'room' ? (W.visit ? W.visit.name + "'S ROOM" : 'MY ROOM') : W.visit ? W.visit.name + "'S CRIB" : 'MY CRIB') + ' · TODAY: ' + todayEvent().n;
   if (S.created && S.seenEventDay !== dayKey()) { S.seenEventDay = dayKey(); daily(); setTimeout(() => toast('TODAY · ' + todayEvent().n, todayEvent().d + ' The old head has new contracts.', 'rank'), 800); }
   document.body.dataset.state = 'world'; uiHud();
   if (kind === 'hub' && S.created) setTimeout(() => { try { sponTick(); } catch (e) { } }, 1600);      /* a brand you just earned sends someone */
@@ -605,6 +605,19 @@ function steamVent(x, z) {
   (W.vents || (W.vents = [])).push(V);
 }
 function nightStep(dt) {
+  platesStep();
   if (W.neon) for (const n of W.neon) { n.t -= dt; if (n.t <= 0 && n.f <= 0) { n.f = 0.25 + Math.random() * 0.5; n.t = 4 + Math.random() * 12; } if (n.f > 0) { n.f -= dt; n.s.material.opacity = n.op * (Math.random() < 0.5 ? 0.25 : 1); if (n.f <= 0) n.s.material.opacity = n.op; } }
   if (W.vents) for (const V of W.vents) for (const P of V.puffs) { P.t = (P.t + dt) % 3.2; const u = P.t / 3.2; P.sp.position.set(V.x + Math.sin(u * 5 + V.x) * 0.25 * u, 0.15 + u * 2.6, V.z + Math.cos(u * 4 + V.z) * 0.2 * u); P.sp.scale.setScalar(0.8 + u * 2.6); P.sp.material.opacity = Math.sin(u * Math.PI) * 0.6; }
 }
+// ---- name plates (0.39): the people and stands on the Block get the same floating plate (name and what they are for). The
+// buildings with big signs over their doors do not need one. They fade in as you come near and brighten when you can use them.
+const PLATE_SKIP = /^(THE PLUG|TAPE DECK|THE LAB \(|GO HOME|ENTER THE CAGES|UPTOWN LINE|THE AVENUE|LOUIE|TALK|CHALLENGE|♥)/;
+const PLATE_COL = { 'COACH': '#3dffa0', 'THE BOOK': '#7de3ff', 'TREY': '#ff2d78', 'SOY DOG': '#f2c14e', "AARON'S": '#f2c14e', 'SHARPIE': '#33e0ff', 'NEXX': '#a78bff', 'BOTTIE': '#c8d0d8', 'OLD HEAD': '#ff8a3c', 'BRENNICK': '#ff6a5a', 'WALK-ON': '#ece9e2', 'THE BACK LOT': '#ffc531' };
+function plateTex(name, sub, col) { return canvasTex(512, 128, (x, w, h) => { x.fillStyle = 'rgba(10,10,14,.88)'; x.beginPath(); x.roundRect ? x.roundRect(4, 4, w - 8, h - 8, 18) : x.rect(4, 4, w - 8, h - 8); x.fill(); x.fillStyle = col; x.fillRect(4, 4, 12, h - 8); x.textAlign = 'center'; x.fillStyle = '#f4f1ea'; x.font = '900 46px Archivo, "Arial Black", sans-serif'; x.fillText(name, w / 2 + 6, sub ? 62 : 80, w - 50); if (sub) { x.fillStyle = col; x.font = '700 28px "JetBrains Mono", monospace'; x.fillText(sub.toUpperCase(), w / 2 + 6, 104, w - 50); } }); }
+function namePlates() {
+  if (!W || W.kind !== 'hub') return; W.plates = [];
+  for (const s of W.spots) { const L = String(s.label || ''); if (PLATE_SKIP.test(L)) continue; const m = L.match(/^([^(]+?)\s*(?:\(([^)]*)\))?$/); if (!m) continue; const name = m[1].trim().toUpperCase(), sub = (m[2] || '').replace(/\d+ HC/, '').trim();
+    const key = Object.keys(PLATE_COL).find(k => name.startsWith(k)); if (!key || W.plates.some(q => q.key === key)) continue; const mat = new THREE.SpriteMaterial({ map: plateTex(name, sub, PLATE_COL[key]), transparent: true, opacity: 0, depthWrite: false, fog: false }), sp = new THREE.Sprite(mat);
+    sp.scale.set(1.6, 0.4, 1); sp.position.set(s.x, 3.25, s.z); sp.renderOrder = 5; scene.add(sp); W.plates.push({ sp, s, key }); }
+}
+function platesStep() { if (!W.plates) return; const me = W.me; for (const P of W.plates) { const d = Math.hypot(me.x - P.s.x, me.z - P.s.z), o = d < 3.2 ? clamp((d - 2.2) / 1, 0, 1) * 0.9 : clamp((16 - d) / 6, 0, 0.9); P.sp.material.opacity += (o - P.sp.material.opacity) * 0.15; } }      /* readable from across the street, gone once you are close enough to use it (the prompt takes over) */

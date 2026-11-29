@@ -35,6 +35,8 @@ function toon(c, emissive) {
 }
 function flat(c, opts) { const k = 'f' + c + JSON.stringify(opts || 0); if (!_mats[k]) _mats[k] = new THREE.MeshBasicMaterial(Object.assign({ color: c }, opts || {})); return _mats[k]; }
 const INK = new THREE.MeshBasicMaterial({ color: 0x0b0b12, side: THREE.BackSide });
+// a trim colour that reads against the base: lighter on dark cloth, darker on light cloth
+function trimOf(c, k) { const col = new THREE.Color(c), l = col.r * 0.3 + col.g * 0.59 + col.b * 0.11; col.offsetHSL(0, 0, k !== undefined ? (l > 0.5 ? -Math.abs(k) : Math.abs(k)) : (l > 0.5 ? -0.28 : 0.3)); return '#' + col.getHexString(); }
 function blobTex() { return geoTex('blobTex', () => canvasTex(128, 128, (x, w, h) => { const g = x.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.45, 'rgba(255,255,255,.7)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, w, h); })); }
 // the shadow stays on the floor when the body leaves it, and shrinks and fades the higher he goes
 function shadowStep(R, y) { if (!R || !R.shadow) return; const s = R.shadow, k = clamp(1 - y * 0.55, 0.3, 1); s.position.y = 0.016 - y / (R.root.scale.y || 1); s.scale.setScalar(0.7 + 0.3 * k); s.material.opacity = 0.55 * k; }
@@ -113,6 +115,8 @@ function makeRig(spec, lowDetail) {
   out(M(tgLo, toon(top.c), 0, loH / 2, 0, spine), 1.06);
   const chestJ = grp(spine, 0, loH, 0); out(M(tgUp, toon(top.c), 0, upH / 2, 0, chestJ), 1.06);
   M(cyl(0.118 * wS, 0.118 * wS, 0.03, 10), toon(top.c2 || top.c), 0, 0.03, 0, spine).scale.z = 0.62;       // hem
+  if (!lowDetail && top.kind !== 'suit' && top.kind !== 'armor') { const ct = toon(top.c2 && top.c2 !== top.c ? top.c2 : trimOf(top.c)); M(cyl(shW * 0.36, shW * 0.4, 0.024, 12), ct, 0, upH + 0.004, 0.006, chestJ).scale.z = 0.72;      /* collar trim (0.39) */
+    if (top.kind === 'hoodie') { M(box(shW * 0.95, upH * 0.22, 0.02), toon(trimOf(top.c, -0.08)), 0, -loH * 0.25, 0.116 * wS * 0.62 + 0.012, chestJ); for (const s3 of [-1, 1]) M(box(0.008, upH * 0.3, 0.008), toon('#f1eee6'), s3 * 0.035, upH * 0.78, 0.11 * wS * 0.6 + 0.02, chestJ); } }
   if (top.kind === 'jersey') { const st = M(geo('jstripe' + shW.toFixed(3) + midR.toFixed(3), () => { const r = lerp(midR, shW * 0.98, 0.3) + 0.004, g = new THREE.CylinderGeometry(r, r, 0.05, 14, 1, true, -1.0, 2.0); g.scale(1, 1, 0.585); return g; }), toon(top.c2), 0, upH * 0.3, 0, chestJ); st.material.side = THREE.DoubleSide; }      /* the stripe wraps the chest instead of a flat bar floating off it */
   // a number on the back (and a small one on the chest) of jerseys, tees and tanks: the same number every time for the same name
   if (!lowDetail && (top.kind === 'jersey' || top.kind === 'tee' || top.kind === 'tank' || top.kind === 'pads') && spec.name) {
@@ -303,6 +307,7 @@ function makeRig(spec, lowDetail) {
     out(M(capsule(0.062 * lW, thigh), skin, 0, -thigh / 2 + 0.03, 0, hp), 1.1);
     const pants = bot.kind === 'pants', sl = thigh * (baggy || pants ? 0.98 : 0.62);
     out(M(geo('short' + wS.toFixed(2) + sl.toFixed(3), () => new THREE.CylinderGeometry(0.074 * lW, 0.086 * lW, sl, 8)), sc, 0, -sl / 2 + 0.03, 0, hp), 1.07);
+    if (!lowDetail) { const tc = toon(bot.c2 && bot.c2 !== bot.c ? bot.c2 : trimOf(bot.c)); M(box(0.014, sl * 0.94, 0.03), tc, sx * 0.081 * lW, -sl / 2 + 0.03, 0, hp); if (!pants) M(cyl(0.0875 * lW, 0.0875 * lW, 0.018, 8), tc, 0, -sl + 0.04, 0, hp); }      /* side stripe and hem (0.39) */
     const kn = grp(hp, 0, -thigh + 0.03, 0);
     out(M(capsule(0.045 * lW, shin), skin, 0, -shin / 2 + 0.02, 0, kn), 1.12);
     if (pants) { out(M(cyl(0.064 * lW, 0.055 * lW, shin * 0.84, 8), sc, 0, -shin * 0.42 + 0.03, 0, kn), 1.06); if (bot.c2) M(cyl(0.057 * lW, 0.057 * lW, 0.02, 8), toon(bot.c2), 0, -shin * 0.84 + 0.035, 0, kn); }
@@ -312,6 +317,7 @@ function makeRig(spec, lowDetail) {
     const foot = grp(kn, 0, -shin + 0.05, 0); R.joints['an' + side] = foot; foot.scale.setScalar(P.foot);
     out(M(box(0.095, 0.075, 0.25), toon(shoes.c), 0, -0.01, 0.055, foot), 1.1);
     M(box(0.1, 0.022, 0.26), toon(shoes.c2 || '#fff'), 0, -0.045, 0.055, foot);
+    if (!lowDetail) { const t2 = toon(shoes.c2 && shoes.c2 !== shoes.c ? shoes.c2 : trimOf(shoes.c)); M(box(0.1, 0.05, 0.06), toon(trimOf(shoes.c, 0.12)), 0, -0.018, 0.16, foot); for (const s2 of [-1, 1]) M(box(0.006, 0.026, 0.13), t2, s2 * 0.049, -0.008, 0.07, foot).rotation.x = -0.22; for (let i = 0; i < 3; i++) M(box(0.05, 0.006, 0.012), toon('#f1eee6'), 0, 0.028 - i * 0.004, 0.11 - i * 0.03, foot); if (shoes.kind !== 'boot') M(box(0.098, 0.016, 0.07), t2, 0, 0.03, -0.045, foot); }      /* toe cap, swoosh stripes, laces, collar (0.39) */
     if (shoes.kind === 'high') M(cyl(0.052, 0.05, 0.08, 8), toon(shoes.c), 0, 0.045, 0, foot);
     if (shoes.kind === 'boot') { out(M(cyl(0.056, 0.054, 0.17, 8), toon(shoes.c), 0, 0.09, 0, foot), 1.06); M(cyl(0.058, 0.058, 0.02, 8), toon(shoes.c2 || shoes.c), 0, 0.17, 0, foot); }
     R.joints['hp' + side] = hp; R.joints['kn' + side] = kn; R.thigh = thigh; R.shin = shin; R.hipW = hipW;

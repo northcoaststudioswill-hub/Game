@@ -14,6 +14,21 @@ Design questions from the same reviews, settled in 0.21: a 7'3" slasher's Dunk c
 off); OVR is three quarters the best 12 ratings plus a quarter of all 19 (weighted), so twelve 90s and seven 40s reads 88, not 92;
 a brand-new player gets RUN ONE NOW next to HIT THE BLOCK, straight into a Street 2v2. (Game length is decided: lucky 7, win by 2.)
 
+## Added (0.39.0) — the look, part two: effects, clothes, plates, motion
+
+- **Big plays look big** (fx.js: rings, flashes and sparks, stepped with the game). A green lights the rim (green ring, flash,
+  sparks). A dunk sends a gold shockwave across the floor from the dunker, flashes the rim and throws sparks (bigger on a logo
+  dunk or an alley-oop). A block pops a cyan flash and ring where the ball was. A steal flashes at the ball. Ankles ring the
+  floor under the man who fell.
+- **Clothes detail.** Shorts have a side stripe and a hem band; kicks have a toe cap, stripes down both sides, laces and a
+  collar; tops have a collar trim; hoodies a front pocket and drawstrings. Trim colour is the piece's accent, or a lighter /
+  darker shade of it that reads against the cloth. Not on low-detail people (the crowd).
+- **Name plates on the Block.** The people and stands (Coach, THE BOOK, Trey, Sal, Aaron, Sharpie, Nexx, Bottie, Old Head,
+  Brennick, Walk-On, the back lot) get the same floating plate: name, what it is for, a colour bar. Readable from across the
+  street, gone once you are close enough to use it (the prompt takes over). Buildings with signs over their doors need none.
+- **Menu motion.** Panels rise in (header, tabs, then the page), a tab change fades the page in, buttons press down, cards
+  lift a pixel under the mouse. Off for anyone with reduced motion set.
+
 ## Added (0.38.0) — the look: light, shading, the night, cards
 
 - **Shading.** Every cel-shaded material gets a rim light (a fresnel edge, one shared colour each place sets: blue-violet on the

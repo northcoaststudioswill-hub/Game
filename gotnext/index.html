@@ -158,6 +158,10 @@ body[data-state=world]:not(.busy):not(.building) #emobar{display:flex}
 body.touch .btn{min-height:42px}body.touch .btn.sm{min-height:38px;padding:10px 16px 10px 12px;font-size:10.5px}body.touch .ph .btn.sm{min-width:44px;min-height:40px}body.touch select{min-height:40px;font-size:16px}body.touch input[type=text],body.touch textarea{font-size:16px}body.touch input[type=range]{height:36px}
 body.touch .tabs{flex-wrap:wrap;overflow-x:visible}body.touch .tabs .btn{min-height:38px;padding:10px 12px}body.touch .card .btn.sm{margin:2px 0}
 .dicon{border-radius:8px;background:radial-gradient(circle at 50% 40%,#2a2b33,#141519);flex:none;image-rendering:auto}.ico{vertical-align:-2px;display:inline-block}
+@keyframes popin{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}@keyframes tchg{from{opacity:.35}to{opacity:1}}
+#panel.popin .ph,#panel.popin .hdr,#panel.popin .tabs,#panel.popin .grps{animation:popin .2s ease-out both}#panel.popin .pb{animation:popin .26s .04s ease-out both}#panel .pb.tchg{animation:tchg .16s ease-out}
+.btn:active:not([disabled]){transform:translateY(1px) scale(.97)}.card{transition:border-color .14s,transform .14s,box-shadow .14s}@media (hover:hover){#panel .card:hover{transform:translateY(-1px);box-shadow:0 4px 14px rgba(0,0,0,.35)}}
+@media (prefers-reduced-motion:reduce){#panel.popin *,#panel .pb.tchg{animation:none!important}.card{transition:none}}
 .grps{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 6px}.grps .btn{letter-spacing:.08em}
 #panel table{display:block;overflow-x:auto;max-width:100%;-webkit-overflow-scrolling:touch}#panel table td{white-space:nowrap;padding:2px 6px}
 .tabs{display:flex;gap:2px;flex-wrap:wrap;flex:none;margin-bottom:12px;touch-action:pan-x;scrollbar-width:none;border-bottom:1px solid var(--line)}.tabs::-webkit-scrollbar{display:none}
@@ -258,7 +262,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 (function(){
 // GOT NEXT — data: everything a designer would want to edit lives here.
 'use strict';
-const VERSION = '0.38.0';
+const VERSION = '0.39.0';
 // The brand in one place. Rename the game here and the title, signs, codes and docs strings follow.
 const BRAND = {
   name: 'GOT NEXT', a: 'GOT', b: 'NEXT', code: 'GN',
@@ -1480,6 +1484,8 @@ function toon(c, emissive) {
 }
 function flat(c, opts) { const k = 'f' + c + JSON.stringify(opts || 0); if (!_mats[k]) _mats[k] = new THREE.MeshBasicMaterial(Object.assign({ color: c }, opts || {})); return _mats[k]; }
 const INK = new THREE.MeshBasicMaterial({ color: 0x0b0b12, side: THREE.BackSide });
+// a trim colour that reads against the base: lighter on dark cloth, darker on light cloth
+function trimOf(c, k) { const col = new THREE.Color(c), l = col.r * 0.3 + col.g * 0.59 + col.b * 0.11; col.offsetHSL(0, 0, k !== undefined ? (l > 0.5 ? -Math.abs(k) : Math.abs(k)) : (l > 0.5 ? -0.28 : 0.3)); return '#' + col.getHexString(); }
 function blobTex() { return geoTex('blobTex', () => canvasTex(128, 128, (x, w, h) => { const g = x.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.45, 'rgba(255,255,255,.7)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, w, h); })); }
 // the shadow stays on the floor when the body leaves it, and shrinks and fades the higher he goes
 function shadowStep(R, y) { if (!R || !R.shadow) return; const s = R.shadow, k = clamp(1 - y * 0.55, 0.3, 1); s.position.y = 0.016 - y / (R.root.scale.y || 1); s.scale.setScalar(0.7 + 0.3 * k); s.material.opacity = 0.55 * k; }
@@ -1558,6 +1564,8 @@ function makeRig(spec, lowDetail) {
   out(M(tgLo, toon(top.c), 0, loH / 2, 0, spine), 1.06);
   const chestJ = grp(spine, 0, loH, 0); out(M(tgUp, toon(top.c), 0, upH / 2, 0, chestJ), 1.06);
   M(cyl(0.118 * wS, 0.118 * wS, 0.03, 10), toon(top.c2 || top.c), 0, 0.03, 0, spine).scale.z = 0.62;       // hem
+  if (!lowDetail && top.kind !== 'suit' && top.kind !== 'armor') { const ct = toon(top.c2 && top.c2 !== top.c ? top.c2 : trimOf(top.c)); M(cyl(shW * 0.36, shW * 0.4, 0.024, 12), ct, 0, upH + 0.004, 0.006, chestJ).scale.z = 0.72;      /* collar trim (0.39) */
+    if (top.kind === 'hoodie') { M(box(shW * 0.95, upH * 0.22, 0.02), toon(trimOf(top.c, -0.08)), 0, -loH * 0.25, 0.116 * wS * 0.62 + 0.012, chestJ); for (const s3 of [-1, 1]) M(box(0.008, upH * 0.3, 0.008), toon('#f1eee6'), s3 * 0.035, upH * 0.78, 0.11 * wS * 0.6 + 0.02, chestJ); } }
   if (top.kind === 'jersey') { const st = M(geo('jstripe' + shW.toFixed(3) + midR.toFixed(3), () => { const r = lerp(midR, shW * 0.98, 0.3) + 0.004, g = new THREE.CylinderGeometry(r, r, 0.05, 14, 1, true, -1.0, 2.0); g.scale(1, 1, 0.585); return g; }), toon(top.c2), 0, upH * 0.3, 0, chestJ); st.material.side = THREE.DoubleSide; }      /* the stripe wraps the chest instead of a flat bar floating off it */
   // a number on the back (and a small one on the chest) of jerseys, tees and tanks: the same number every time for the same name
   if (!lowDetail && (top.kind === 'jersey' || top.kind === 'tee' || top.kind === 'tank' || top.kind === 'pads') && spec.name) {
@@ -1748,6 +1756,7 @@ function makeRig(spec, lowDetail) {
     out(M(capsule(0.062 * lW, thigh), skin, 0, -thigh / 2 + 0.03, 0, hp), 1.1);
     const pants = bot.kind === 'pants', sl = thigh * (baggy || pants ? 0.98 : 0.62);
     out(M(geo('short' + wS.toFixed(2) + sl.toFixed(3), () => new THREE.CylinderGeometry(0.074 * lW, 0.086 * lW, sl, 8)), sc, 0, -sl / 2 + 0.03, 0, hp), 1.07);
+    if (!lowDetail) { const tc = toon(bot.c2 && bot.c2 !== bot.c ? bot.c2 : trimOf(bot.c)); M(box(0.014, sl * 0.94, 0.03), tc, sx * 0.081 * lW, -sl / 2 + 0.03, 0, hp); if (!pants) M(cyl(0.0875 * lW, 0.0875 * lW, 0.018, 8), tc, 0, -sl + 0.04, 0, hp); }      /* side stripe and hem (0.39) */
     const kn = grp(hp, 0, -thigh + 0.03, 0);
     out(M(capsule(0.045 * lW, shin), skin, 0, -shin / 2 + 0.02, 0, kn), 1.12);
     if (pants) { out(M(cyl(0.064 * lW, 0.055 * lW, shin * 0.84, 8), sc, 0, -shin * 0.42 + 0.03, 0, kn), 1.06); if (bot.c2) M(cyl(0.057 * lW, 0.057 * lW, 0.02, 8), toon(bot.c2), 0, -shin * 0.84 + 0.035, 0, kn); }
@@ -1757,6 +1766,7 @@ function makeRig(spec, lowDetail) {
     const foot = grp(kn, 0, -shin + 0.05, 0); R.joints['an' + side] = foot; foot.scale.setScalar(P.foot);
     out(M(box(0.095, 0.075, 0.25), toon(shoes.c), 0, -0.01, 0.055, foot), 1.1);
     M(box(0.1, 0.022, 0.26), toon(shoes.c2 || '#fff'), 0, -0.045, 0.055, foot);
+    if (!lowDetail) { const t2 = toon(shoes.c2 && shoes.c2 !== shoes.c ? shoes.c2 : trimOf(shoes.c)); M(box(0.1, 0.05, 0.06), toon(trimOf(shoes.c, 0.12)), 0, -0.018, 0.16, foot); for (const s2 of [-1, 1]) M(box(0.006, 0.026, 0.13), t2, s2 * 0.049, -0.008, 0.07, foot).rotation.x = -0.22; for (let i = 0; i < 3; i++) M(box(0.05, 0.006, 0.012), toon('#f1eee6'), 0, 0.028 - i * 0.004, 0.11 - i * 0.03, foot); if (shoes.kind !== 'boot') M(box(0.098, 0.016, 0.07), t2, 0, 0.03, -0.045, foot); }      /* toe cap, swoosh stripes, laces, collar (0.39) */
     if (shoes.kind === 'high') M(cyl(0.052, 0.05, 0.08, 8), toon(shoes.c), 0, 0.045, 0, foot);
     if (shoes.kind === 'boot') { out(M(cyl(0.056, 0.054, 0.17, 8), toon(shoes.c), 0, 0.09, 0, foot), 1.06); M(cyl(0.058, 0.058, 0.02, 8), toon(shoes.c2 || shoes.c), 0, 0.17, 0, foot); }
     R.joints['hp' + side] = hp; R.joints['kn' + side] = kn; R.thigh = thigh; R.shin = shin; R.hipW = hipW;
@@ -3418,7 +3428,7 @@ function blocked(p, o, tm) {
   tm = tm === undefined ? blockTiming(o) : tm;
   const B = MT.B, fin = p.st === 'finish', l = dHoop(p) || 1, behind = fin && ((o.x - p.x) * -p.x + (o.z - p.z) * -p.z) / l < -0.1 && Math.hypot(o.vx || 0, o.vz || 0) > 1.6;      /* he came from behind the finisher */
   p.stats.fga++; o.stats.blk++; o.swatT = 0.45; MT.hoopT = 0.2; B.holder = null; B.shooter = null; B.lastTeam = o.team; B.t = 0; MT.looseT = 0;
-  handPos(p.rig, 'R', B.pos);
+  handPos(p.rig, 'R', B.pos); fxBlock(B.pos.x, B.pos.y, B.pos.z);
   // what the block does with the ball: pinned on the glass (he keeps it), tipped to a teammate, or sent away
   const mate = MT.P.filter(q => q.team === o.team && q !== o && q.st !== 'stagger').sort((a, b) => dist(a, o) - dist(b, o))[0];
   let how = 'swat';
@@ -3543,7 +3553,7 @@ function resolveFinish(p) {
     const dk = Math.random() < prob; if (typeof vipFin === 'function') vipFin(p, 'dunk', dk, c);
     if (dk) {
       B.state = 'through'; B.holder = null; B.pos.set(0, HOOP_Y - 0.05, 0); B.vel.set(0, -5, 0); B.t = 0; B.scored = true;
-      p.stats.dunks++; sfxM('dunk'); MT.shake = f.logo ? 0.7 : 0.45; MT.slow = f.logo ? 0.5 : 0.35; burst(0, 3, 0, 0xffc531, f.logo ? 30 : 14); if (f.logo) { highlight('dunk', p); rkAdd(p.team, 10); }
+      p.stats.dunks++; sfxM('dunk'); fxDunk(p, !!f.logo || !!f.oop); MT.shake = f.logo ? 0.7 : 0.45; MT.slow = f.logo ? 0.5 : 0.35; burst(0, 3, 0, 0xffc531, f.logo ? 30 : 14); if (f.logo) { highlight('dunk', p); rkAdd(p.team, 10); }
       let vic = f.hit && f.hit.st !== 'stagger' && dist(f.hit, p) < 1.6 ? f.hit : null; if (!vic) for (const o of MT.P) if (o.team !== p.team && o.st !== 'stagger' && dist(o, p) < 1.25) vic = o;
       if (vic) { const dd = dist(vic, p) || 1; vic.st = 'stagger'; vic.t = 0; vic.stg = { dur: 1.5, fall: true, side: 0, dir: [(vic.x - p.x) / dd, (vic.z - p.z) / dd], push: 2.2, kind: pick(['sit', 'flat', 'flat']) }; addBrav(p, 0.1); if (p.mine) MT.bonusRep = (MT.bonusRep || 0) + 3; }
       f.hangT = (MT.arcade ? 0.34 : 0.22) + (f.style === 'squat' ? 0.3 : f.style === 'hangtwo' ? 0.2 : 0); MT.hoopT = 0.6;
@@ -3587,7 +3597,7 @@ function startMove(p, slot, dx, dz) {
     // he bit on the fake: his weight goes the opposite way to where the ball handler really went
     const ox = Math.cos(o.face), oz = -Math.sin(o.face), lat = -(dx * ox + dz * oz);
     o.stg = { dur: fall ? rnd(1.4, 1.8) : rnd(0.75, 0.95), fall, side: lat >= 0 ? 1 : -1, dir: [-dx, -dz], push: fall ? 2.0 : 1.5, kind: pick(['sit', 'sit', 'spin', 'knee']) };
-    p.stats.ankles++; bigPlay(p, 'ankles'); say(p, 's'); if (fall) highlight('ankles', p, o);      /* only the ones that put him on the floor make the reel */ call(pick(CALLS.ankle), `${p.b.name} put ${o.b.name} on skates`, '#ffc531', 1.3); sfxM('ankle'); addBrav(p, 0.2); MT.slow = 0.3; crowdReact('ankles', p.team);
+    p.stats.ankles++; bigPlay(p, 'ankles'); fxAnkles(o); say(p, 's'); if (fall) highlight('ankles', p, o);      /* only the ones that put him on the floor make the reel */ call(pick(CALLS.ankle), `${p.b.name} put ${o.b.name} on skates`, '#ffc531', 1.3); sfxM('ankle'); addBrav(p, 0.2); MT.slow = 0.3; crowdReact('ankles', p.team);
   } else if (readIt) { floatTxt(o, 'READ IT', '#7de3ff'); p.slowT = Math.max(p.slowT || 0, 0.18); }      /* he has seen that one: no step gained, and you lose a beat */
   else o.slowT = 0.22 + mv.ank;
 }
@@ -3703,7 +3713,7 @@ function resolveSteal(p) {
   const sc = stealChance(p, h), ch = sc.ch;
   if (p.user && sc.reach > 0.9) floatTxt(p, 'REACHED', '#8d8d99');
   if (Math.random() < ch) {
-    p.stats.stl++; rkAdd(p.team, 8); bigPlay(p, 'steal'); bookSteal(p, true); if (h.st === 'shoot' || h.st === 'finish' || h.st === 'hop') { h.st = 'free'; h.y = 0; h.rig.extraYaw = 0; } give(p); changePoss(p.team); crowdReact('steal', p.team); call(sc.tag === 'poke' ? 'POKED FROM BEHIND' : sc.tag === 'rip' ? 'RIPPED AT THE GATHER' : pick(CALLS.steal), p.b.name, '#33e0ff', 1); p.stats[sc.tag || 'reach'] = (p.stats[sc.tag || 'reach'] || 0) + 1; sfxM('steal'); addBrav(p, 0.15); say(p, 'd');
+    p.stats.stl++; rkAdd(p.team, 8); bigPlay(p, 'steal'); bookSteal(p, true); fxSteal(B.pos.x, B.pos.y, B.pos.z); if (h.st === 'shoot' || h.st === 'finish' || h.st === 'hop') { h.st = 'free'; h.y = 0; h.rig.extraYaw = 0; } give(p); changePoss(p.team); crowdReact('steal', p.team); call(sc.tag === 'poke' ? 'POKED FROM BEHIND' : sc.tag === 'rip' ? 'RIPPED AT THE GATHER' : pick(CALLS.steal), p.b.name, '#33e0ff', 1); p.stats[sc.tag || 'reach'] = (p.stats[sc.tag || 'reach'] || 0) + 1; sfxM('steal'); addBrav(p, 0.15); say(p, 'd');
   } else {
     stx(h, 'keep'); bookSteal(p, false); p.slowT = 0.4 - 0.05 * bt(p, 'repo'); p.cool = 1.3; p.bumpT = 0.3; p.bumpX = 0.3; p.bumpZ = 0;
     if (h.reachSaw && h.reachBy === p) { p.slowT += 0.18; if (h.user) floatTxt(h, 'PROTECTED', '#7de3ff'); addBrav(h, 0.02); }      /* reached at air: he is off balance and the lane is there */
@@ -4150,7 +4160,7 @@ function matchStep(dtReal) {
   if (M_.net === 'guest') return netGuestStep(dtReal);
   if (M_.cfg.lot && IN[0].aP && !M_.over && M_.me) { M_.cfg.lot.at = [M_.me.x, M_.me.z, M_.me.face]; M_.over = true; quitMatch(); return; }      /* the back lot: A puts the ball down, you are back on the Block where you stand */
   let dt = dtReal; if (M_.hitStop > 0) { M_.hitStop -= dtReal; dt *= 0.06; } else if (M_.slow > 0) { M_.slow -= dtReal; dt *= 0.35; }
-  M_.time += dt; const B = M_.B; if (M_.home) homeBoardTick(); if (M_.foulMk) foulMarkStep(dt); if (IN[0].talkE && !M_.drill) { IN[0].talkE = false; if (M_.me && !M_.reel) talkTry(M_.me); } hlStep(dtReal); bubStep(dtReal); if (M_.me && typeof vipTick === 'function') vipTick(M_.me); if (M_.block) blockBackdropStep(dt);
+  M_.time += dt; const B = M_.B; fxStep(dtReal || dt); if (M_.home) homeBoardTick(); if (M_.foulMk) foulMarkStep(dt); if (IN[0].talkE && !M_.drill) { IN[0].talkE = false; if (M_.me && !M_.reel) talkTry(M_.me); } hlStep(dtReal); bubStep(dtReal); if (M_.me && typeof vipTick === 'function') vipTick(M_.me); if (M_.block) blockBackdropStep(dt);
   // phases
   if (M_.phase === 'check') { M_.pt -= dt; if (M_.pt <= 0) { M_.phase = 'live'; sfxM('whistle'); } }
   if (!M_.introDone && M_.phase === 'check' && M_.pt < 1.5 && !M_.practice && !M_.drill) { M_.introDone = true; for (const q of M_.P) if (q.team !== M_.me.team) floatTxt(q, (q === M_.me.man ? 'YOUR MAN · ' : '') + 'OVR ' + ovrOf(q.A) + (q.pers && q.pers[0] ? ' · ' + q.pers[0].n : ''), q === M_.me.man ? '#f2c14e' : '#ece9e2'); }      /* who you are up against */
@@ -4399,7 +4409,8 @@ function stepBall(dt) {
       if (B.make) {
         B.state = 'through'; B.t = 0; B.vel.set(B.vel.x * 0.22, Math.min(-3.0, B.vel.y * 0.55), B.vel.z * 0.22); M_.netT = 0.75; M_.netBall = true;      /* it keeps a little of its arc and the net takes it */
         if (!B.green && B.kind !== 'close' && Math.random() < 0.3) { const sl = Math.hypot(B.sx || 0, B.sz || 1) || 1; B.pos.set(-(B.sx || 0) / sl * 0.16, HOOP_Y + 0.1, -(B.sz || 1) / sl * 0.16); B.vel.set((B.sx || 0) / sl * 0.5 + rnd(-0.2, 0.2), rnd(1.4, 2.1), (B.sz || 1) / sl * 0.5); sfxM('rattle'); M_.hoopT = 0.25; M_.netT = 0; B.rattle = true; }      /* off the back iron, up, and down in */
-        else sfxM(B.green ? 'green' : Math.random() < 0.4 ? 'net2' : 'swish');      /* not every make is a swish: this one rattles round and drops */
+        else sfxM(B.green ? 'green' : Math.random() < 0.4 ? 'net2' : 'swish');
+        if (B.green) fxGreen();      /* fx.js */      /* not every make is a swish: this one rattles round and drops */
         if (B.kind === 'three') p.stats.threes++;
         if (M_.practice === 'rack') { if (B.kind === 'three') { const v = B.green ? 3 : 2; M_.rackScore += v; floatTxt(p, '+' + v, B.green ? '#33ff88' : '#ffc531'); } else floatTxt(p, 'Deep balls only!', '#ff8a1f'); }
         else if (!M_.practice) call(B.green ? pick(CALLS.green) : B.kind === 'three' ? pick(CALLS.three) : pick(CALLS.make), p.b.name + ` +${B.pts}`, B.green ? '#33ff88' : '#fff', 1.1);
@@ -4912,6 +4923,34 @@ function bxRow(b) {
   const t = S.badges[b.id] || 0; if (t >= 4) return ''; const k = BX_KEY[b.id], have = (S.bprog || {})[b.id] || 0, need = bxNeed(b, t + 1), ok = (S.attrs[b.req[0]] || 0) >= b.req[t + 1];
   return `<div class="row" style="margin-top:4px"><div class="g mu" style="font-size:11px">EARN IT: ${BX_WHAT[k]}</div><div class="ab" style="flex:1;max-width:110px"><i style="width:${Math.min(100, have / need * 100)}%;background:${have >= need ? (ok ? 'var(--go)' : 'var(--warn)') : TIER_COL[t + 1]}"></i></div><div class="av" style="width:auto;font-size:11px">${Math.min(have, need)}/${need}</div></div>` + (have >= need && !ok ? `<p class="mu" style="font-size:11px">Earned · waiting on ${ATTR[b.req[0]].n} ${b.req[t + 1]}</p>` : '');
 }
+// GOT NEXT — 0.39: big plays look big. Rings, flashes and sparks on top of the old ball-coloured bursts: a green lights the rim
+// and throws sparks, a dunk sends a shockwave across the floor, a block pops a flash where the ball was, a steal flashes at
+// the ball, ankles ring the floor under the man who fell. All pooled per game (MT.fx), stepped with the game.
+'use strict';
+function fxList() { return MT ? (MT.fx || (MT.fx = [])) : null; }
+function fxRing(x, y, z, col, o) {
+  const L = fxList(); if (!L) return; o = o || {}; const m = new THREE.Mesh(geo('fxRing', () => new THREE.RingGeometry(0.86, 1, 40)), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: o.op || 0.9, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
+  m.position.set(x, y, z); if (!o.up) m.rotation.x = -Math.PI / 2; else if (o.face !== undefined) m.rotation.y = o.face; scene.add(m); L.push({ m, t: 0, dur: o.dur || 0.5, r0: o.r0 || 0.2, r1: o.r1 || 1.6, op: o.op || 0.9 });
+}
+function fxFlash(x, y, z, col, size, dur) { const L = fxList(); if (!L || typeof glow !== 'function') return; const s = glow(x, y, z, col, size || 1.4, scene, 0.95); s.material = s.material.clone(); L.push({ s, t: 0, dur: dur || 0.28, sz: size || 1.4 }); }
+function fxSpark(x, y, z, col, n, sp) {
+  const L = fxList(); if (!L || typeof glow !== 'function') return;
+  for (let i = 0; i < (n || 10); i++) { const s = glow(x, y, z, Math.random() < 0.3 ? 0xffffff : col, 0.16, scene, 1); s.material = s.material.clone(); const a = Math.random() * 6.283, e = Math.random() * 1.2 + 0.2, v = (sp || 3) * (0.5 + Math.random() * 0.7); L.push({ s, t: 0, dur: 0.45 + Math.random() * 0.4, v: [Math.cos(a) * Math.cos(e) * v, Math.sin(e) * v + 1, Math.sin(a) * Math.cos(e) * v], spark: true }); }
+}
+function fxStep(dt) {
+  const L = MT && MT.fx; if (!L || !L.length) return;
+  for (let i = L.length - 1; i >= 0; i--) { const f = L[i]; f.t += dt; const u = Math.min(1, f.t / f.dur);
+    if (f.m) { const r = f.r0 + (f.r1 - f.r0) * (1 - Math.pow(1 - u, 2.2)); f.m.scale.setScalar(r); f.m.material.opacity = f.op * (1 - u); }
+    else if (f.spark) { f.v[1] -= 7 * dt; f.s.position.x += f.v[0] * dt; f.s.position.y += f.v[1] * dt; f.s.position.z += f.v[2] * dt; f.s.material.opacity = (1 - u) * (0.6 + 0.4 * Math.sin(f.t * 40)); }
+    else if (f.s) { f.s.scale.setScalar(f.sz * (1 + u * 0.8)); f.s.material.opacity = 0.95 * (1 - u); }
+    if (u >= 1) { const o = f.m || f.s; scene.remove(o); if (o.material) o.material.dispose(); L.splice(i, 1); } }
+}
+// the moments
+function fxGreen() { fxRing(0, HOOP_Y + 0.02, 0, 0x33ff88, { r0: 0.25, r1: 1.3, dur: 0.55 }); fxFlash(0, HOOP_Y, 0, 0x33ff88, 1.6, 0.35); fxSpark(0, HOOP_Y, 0, 0x33ff88, 14, 2.6); }
+function fxDunk(p, big) { fxRing(p.x, 0.03, p.z, 0xffc531, { r0: 0.3, r1: big ? 4.2 : 2.8, dur: big ? 0.8 : 0.6 }); fxFlash(0, HOOP_Y, 0, 0xffd27a, big ? 2.6 : 1.8, 0.3); fxSpark(0, HOOP_Y, 0, 0xffc531, big ? 22 : 12, big ? 4 : 3); if (typeof puff === 'function') puff(p.x, p.z, 8, 1.6); }
+function fxBlock(x, y, z) { fxFlash(x, y, z, 0x7de3ff, 1.6, 0.25); fxRing(x, y, z, 0x33e0ff, { up: true, face: Math.atan2(-x, -z), r0: 0.15, r1: 1.1, dur: 0.4 }); fxSpark(x, y, z, 0x7de3ff, 10, 3.2); }
+function fxSteal(x, y, z) { fxFlash(x, y, z, 0xffffff, 1.1, 0.2); fxRing(x, 0.03, z, 0x7de3ff, { r0: 0.15, r1: 1.2, dur: 0.4 }); }
+function fxAnkles(o) { fxRing(o.x, 0.03, o.z, 0xffc531, { r0: 0.2, r1: 1.8, dur: 0.6 }); fxSpark(o.x, 0.4, o.z, 0xffc531, 8, 2); }
 // GOT NEXT — the courts, dressed. Park courts get real asphalt (grit, resurfacing patches, worn paint, rubber scuffs,
 // lane hashes, a centre logo) painted in their tier's colours, plus courtside life and a flip scoreboard on the fence.
 // RUCKUS courts become an arcade: a neon floor, LED strips that chase and flash on scores, a jumbotron, and power-ups.
@@ -5603,7 +5642,7 @@ function enterWorld(kind, sx, sz, face, opts) {
   W = { kind, me: { x: sx || 0, z: sz || 0, face: face === undefined ? Math.PI : face, vx: 0, vz: 0, rig: null, ph: 0 }, yaw: face === undefined ? Math.PI : face, npcs: [], spots: [], solids: [], cars: [], near: null, t: 0, bounds: [-30, 30, -30, 30] }; if (opts) Object.assign(W, opts);
   musicMode = 'hub'; ostRoom(kind); $('prompt').style.display = 'none'; ambInit();
   if (kind === 'hub') buildHub(); else if (kind === 'pit') buildPit(); else if (kind === 'room') buildRoom(); else if (kind === 'ave') buildAve(); else buildCrib();
-  worldPlayerRig(); W.camInit = false; $('wtag').textContent = (kind === 'hub' ? 'THE BLOCK · USA 2145' : kind === 'pit' ? 'THE CAGES' : kind === 'ave' ? 'THE AVENUE' : kind === 'room' ? (W.visit ? W.visit.name + "'S ROOM" : 'MY ROOM') : W.visit ? W.visit.name + "'S CRIB" : 'MY CRIB') + ' · TODAY: ' + todayEvent().n;
+  worldPlayerRig(); W.camInit = false; namePlates(); $('wtag').textContent = (kind === 'hub' ? 'THE BLOCK · USA 2145' : kind === 'pit' ? 'THE CAGES' : kind === 'ave' ? 'THE AVENUE' : kind === 'room' ? (W.visit ? W.visit.name + "'S ROOM" : 'MY ROOM') : W.visit ? W.visit.name + "'S CRIB" : 'MY CRIB') + ' · TODAY: ' + todayEvent().n;
   if (S.created && S.seenEventDay !== dayKey()) { S.seenEventDay = dayKey(); daily(); setTimeout(() => toast('TODAY · ' + todayEvent().n, todayEvent().d + ' The old head has new contracts.', 'rank'), 800); }
   document.body.dataset.state = 'world'; uiHud();
   if (kind === 'hub' && S.created) setTimeout(() => { try { sponTick(); } catch (e) { } }, 1600);      /* a brand you just earned sends someone */
@@ -6059,9 +6098,22 @@ function steamVent(x, z) {
   (W.vents || (W.vents = [])).push(V);
 }
 function nightStep(dt) {
+  platesStep();
   if (W.neon) for (const n of W.neon) { n.t -= dt; if (n.t <= 0 && n.f <= 0) { n.f = 0.25 + Math.random() * 0.5; n.t = 4 + Math.random() * 12; } if (n.f > 0) { n.f -= dt; n.s.material.opacity = n.op * (Math.random() < 0.5 ? 0.25 : 1); if (n.f <= 0) n.s.material.opacity = n.op; } }
   if (W.vents) for (const V of W.vents) for (const P of V.puffs) { P.t = (P.t + dt) % 3.2; const u = P.t / 3.2; P.sp.position.set(V.x + Math.sin(u * 5 + V.x) * 0.25 * u, 0.15 + u * 2.6, V.z + Math.cos(u * 4 + V.z) * 0.2 * u); P.sp.scale.setScalar(0.8 + u * 2.6); P.sp.material.opacity = Math.sin(u * Math.PI) * 0.6; }
 }
+// ---- name plates (0.39): the people and stands on the Block get the same floating plate (name and what they are for). The
+// buildings with big signs over their doors do not need one. They fade in as you come near and brighten when you can use them.
+const PLATE_SKIP = /^(THE PLUG|TAPE DECK|THE LAB \(|GO HOME|ENTER THE CAGES|UPTOWN LINE|THE AVENUE|LOUIE|TALK|CHALLENGE|♥)/;
+const PLATE_COL = { 'COACH': '#3dffa0', 'THE BOOK': '#7de3ff', 'TREY': '#ff2d78', 'SOY DOG': '#f2c14e', "AARON'S": '#f2c14e', 'SHARPIE': '#33e0ff', 'NEXX': '#a78bff', 'BOTTIE': '#c8d0d8', 'OLD HEAD': '#ff8a3c', 'BRENNICK': '#ff6a5a', 'WALK-ON': '#ece9e2', 'THE BACK LOT': '#ffc531' };
+function plateTex(name, sub, col) { return canvasTex(512, 128, (x, w, h) => { x.fillStyle = 'rgba(10,10,14,.88)'; x.beginPath(); x.roundRect ? x.roundRect(4, 4, w - 8, h - 8, 18) : x.rect(4, 4, w - 8, h - 8); x.fill(); x.fillStyle = col; x.fillRect(4, 4, 12, h - 8); x.textAlign = 'center'; x.fillStyle = '#f4f1ea'; x.font = '900 46px Archivo, "Arial Black", sans-serif'; x.fillText(name, w / 2 + 6, sub ? 62 : 80, w - 50); if (sub) { x.fillStyle = col; x.font = '700 28px "JetBrains Mono", monospace'; x.fillText(sub.toUpperCase(), w / 2 + 6, 104, w - 50); } }); }
+function namePlates() {
+  if (!W || W.kind !== 'hub') return; W.plates = [];
+  for (const s of W.spots) { const L = String(s.label || ''); if (PLATE_SKIP.test(L)) continue; const m = L.match(/^([^(]+?)\s*(?:\(([^)]*)\))?$/); if (!m) continue; const name = m[1].trim().toUpperCase(), sub = (m[2] || '').replace(/\d+ HC/, '').trim();
+    const key = Object.keys(PLATE_COL).find(k => name.startsWith(k)); if (!key || W.plates.some(q => q.key === key)) continue; const mat = new THREE.SpriteMaterial({ map: plateTex(name, sub, PLATE_COL[key]), transparent: true, opacity: 0, depthWrite: false, fog: false }), sp = new THREE.Sprite(mat);
+    sp.scale.set(1.6, 0.4, 1); sp.position.set(s.x, 3.25, s.z); sp.renderOrder = 5; scene.add(sp); W.plates.push({ sp, s, key }); }
+}
+function platesStep() { if (!W.plates) return; const me = W.me; for (const P of W.plates) { const d = Math.hypot(me.x - P.s.x, me.z - P.s.z), o = d < 3.2 ? clamp((d - 2.2) / 1, 0, 1) * 0.9 : clamp((16 - d) / 6, 0, 0.9); P.sp.material.opacity += (o - P.sp.material.opacity) * 0.15; } }      /* readable from across the street, gone once you are close enough to use it (the prompt takes over) */
 // GOT NEXT — THE AVENUE (0.25): a second street, off the back lot. A rooftop court (the same runs as The Cages, played up on a
 // roof with the city all round), a corner store with three deals a day, a barbershop (hair, and the mirror for your face) and the
 // WALL OF FAME (you, your homies, your friends and the ladder, painted on the wall at the end of the street).
@@ -8128,13 +8180,13 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 function on(fn) { UI.handlers.push(fn); return UI.handlers.length - 1; }
 function Btn(label, fn, cls, dis) { return `<button class="btn ${cls || ''}" data-k="${on(fn)}" ${dis ? 'disabled' : ''}>${label}</button>`; }
 function uiBusy() { return !!UI.cur || $('title').style.display === 'flex'; }
-function openPanel(render, cls, onBack) { UI.openN = UI.stepN || 0; UI.openT = performance.now(); UI.lockMs = 200; UI.cur = { render, cls: cls || '', onBack }; UI.focus = 0; rerender(true); document.body.classList.add('busy');
+function openPanel(render, cls, onBack) { UI.openN = UI.stepN || 0; UI.openT = performance.now(); UI.lockMs = 200; UI.cur = { render, cls: cls || '', onBack }; UI.focus = 0; const pn = $('panel'), cur = UI.cur; cur.anim = true; clearTimeout(UI.pinT); UI.pinT = setTimeout(() => { cur.anim = false; pn.classList.remove('popin'); }, 320); rerender(true);      /* (0.39) the panel rises in */ document.body.classList.add('busy');
   // a controller starts on the panel's main action (RESUME, PLAY…), else on the first thing that is not a tab or the close button
   const f = focusables(); let i = f.findIndex(e => e.closest('.pf') && !e.classList.contains('alt')); if (i < 0) i = f.findIndex(e => e.closest('.pf')); if (i < 0) i = f.findIndex(e => !e.closest('.tabs') && !e.closest('.ph')); UI.focus = Math.max(0, i); paintFocus(); }
 function rerender(reset) {
   if (!UI.cur) return; const el = $('panel'), pb = el.querySelector('.pb'), sc = pb && !reset ? pb.scrollTop : 0, tb = el.querySelector('.tabs'), ts = tb && !reset ? tb.scrollLeft : 0;
-  UI.handlers = []; el.className = UI.cur.cls; el.innerHTML = `<div class="pin">${UI.cur.render()}</div>`; el.style.display = 'block';
-  const pb2 = el.querySelector('.pb'); if (pb2) pb2.scrollTop = sc; const tb2 = el.querySelector('.tabs'); if (tb2) tb2.scrollLeft = ts; paintFocus();
+  UI.handlers = []; el.className = UI.cur.cls + (UI.cur.anim ? ' popin' : ''); el.innerHTML = `<div class="pin">${UI.cur.render()}</div>`; el.style.display = 'block';
+  const pb2 = el.querySelector('.pb'); if (pb2 && reset && !UI.cur.anim) pb2.classList.add('tchg');      /* a tab change fades the page in (0.39) */ if (pb2) pb2.scrollTop = sc; const tb2 = el.querySelector('.tabs'); if (tb2) tb2.scrollLeft = ts; paintFocus();
 }
 function uiClose() { if (UI.cur && UI.cur.onClose) { const f = UI.cur.onClose; UI.cur.onClose = null; f(); } UI.cur = null; $('panel').style.display = 'none'; $('panel').innerHTML = ''; document.body.classList.remove('busy'); if (W) { W.look = false; W.talk = null; } if (MT) MT.paused = false; uiHud(); }
 function uiBack() { if (!UI.cur) return; sfx('ui'); if (UI.cur.onBack) UI.cur.onBack(); else uiClose(); }
