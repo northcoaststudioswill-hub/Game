@@ -100,10 +100,10 @@ function vUpdate(v,dt){const E=NETW.edges[v.e];if(v.honkT>0)v.honkT-=dt;
   if(Math.abs(lat)<(v.wid+w.wid)*.42&&(w.wreck||w.stopT>0||w.tx*v.tx+w.ty*v.ty>.3)){const gap=ah-(v.len/2+w.len/2)-6;tgt=Math.min(tgt,Math.max(0,gap*2.2));if(w.wreck||w.stopT>2)blocked=true}}
  /* the cat in the road: most drivers brake and honk, some do not see it */
  if(!C.up&&!C.down){const rx=C.x-v.x,ry=C.y-v.y,ah=rx*v.tx+ry*v.ty,lat=-rx*v.ty+ry*v.tx;
-  if(ah>0&&ah<95&&Math.abs(lat)<v.wid/2+12){if(v.att||v.kind==='bike'){tgt=Math.min(tgt,Math.max(0,(ah-v.len/2-14)*1.8));if(ah<80)vhonk(v);if(v.kind!=='bike'&&v.spd>55&&ah<v.len/2+45)slamBrakes(v)}else if(ah<45)vhonk(v)}}
+  if(ah>0&&ah<(RUN.today==='fog'?55:95)&&Math.abs(lat)<v.wid/2+12){if(v.att||v.kind==='bike'){tgt=Math.min(tgt,Math.max(0,(ah-v.len/2-14)*1.8));if(ah<80)vhonk(v);if(v.kind!=='bike'&&v.spd>55&&ah<v.len/2+45)slamBrakes(v)}else if(ah<45)vhonk(v)}}
  /* stuck behind a wreck: after a while, go round it */
  if(blocked&&v.spd<6){v.wait+=dt;if(v.wait>4){v.pass=2.6;v.wait=0}}else v.wait=0;if(v.pass>0)v.pass-=dt;
- v.spd+=clamp(tgt-v.spd,-280*dt,85*dt);v.s+=v.spd*dt;
+ v.spd+=clamp(tgt-v.spd,-(RUN.today==='snow'?65:280)*dt,85*dt);v.s+=v.spd*dt;
  while(v.s>=NETW.edges[v.e].len){v.s-=NETW.edges[v.e].len;if(!arrive(v)){v.gone=true;return}}
  place(v);v.rx=lerp(v.rx,v.x,Math.min(1,dt*9));v.ry=lerp(v.ry,v.y,Math.min(1,dt*9));
  /* garbage trucks empty every can and bin they pass. Get there first */
@@ -149,7 +149,7 @@ function dispatch(a){
 function accUpdate(dt){for(const a of RUN.accs){a.t+=dt;if(!a.sent&&(a.callT-=dt)<=0)dispatch(a);if(a.t>75&&Math.hypot(a.x-C.x,a.y-C.y)>320){a.done=true;a.v.gone=true;if(a.cop)a.cop.gone=true}}
  RUN.accs=RUN.accs.filter(a=>!a.done);
  /* now and then, somebody is not paying attention */
- RUN.accT-=dt;if(RUN.accT<=0){RUN.accT=R(55,100);if(!RUN.accs.length&&Math.random()<.55){const c=RUN.vehs.filter(v=>v.kind==='car'&&!v.wreck&&v.spd>40&&Math.hypot(v.x-C.x,v.y-C.y)>220&&Math.hypot(v.x-C.x,v.y-C.y)<750);if(c.length)crash(c[(Math.random()*c.length)|0],'skid')}}}
+ RUN.accT-=dt;if(RUN.accT<=0){RUN.accT=RUN.today==='snow'?R(28,55):R(55,100);if(!RUN.accs.length&&Math.random()<.55){const c=RUN.vehs.filter(v=>v.kind==='car'&&!v.wreck&&v.spd>40&&Math.hypot(v.x-C.x,v.y-C.y)>220&&Math.hypot(v.x-C.x,v.y-C.y)<750);if(c.length)crash(c[(Math.random()*c.length)|0],'skid')}}}
 
 /* ---------------- people ---------------- */
 const PSPD={walker:[30,38],dogwalker:[27,33],jogger:[72,84],kid:[34,40],grump:[28,33],mail:[34,38],look:[30,36],catcher:[70,76],cop:[40,44]};
@@ -227,7 +227,7 @@ function trafficUpdate(dt){ADTsim=dt;if(RUN.noTraffic){accUpdate(0);return}const
  RUN.spawnTT-=dt;if(RUN.spawnTT<=0){RUN.spawnTT=.5;const n=k=>RUN.vehs.filter(v=>v.kind===k&&!v.gone).length,np=k=>RUN.peds.filter(p=>p.type===k&&!p.gone).length;
   const want={icecream:RUN.iceN&&!dk&&!ds?1:0,car:dk?4:rain?6:8,bike:dk||rain?0:2,bus:dk?0:1,garbage:RUN.garbageN,police:RUN.policeN,van:RUN.vanN&&!dk?1:0};
   heatSpawn();for(const k in want)if(n(k)<want[k]){const v=vSpawn(k);if(v&&k==='van'&&!RUN.vanSeen){RUN.vanSeen=1}if(v&&k==='garbage')v.hw2=NETW.edges[v.e].hw+100}
-  const pw=Math.round((dk?2:ds?6:9)*(rain?.5:1));if(RUN.peds.filter(p=>!p.free&&!p.watch).length<pw){const T=['walker','walker','dogwalker','dogwalker','jogger','kid','grump'];if(!dk&&!ds&&!np('mail'))T.push('mail','mail');if(ds)T.push('jogger','jogger');pedSpawn(T[(Math.random()*T.length)|0])}}
+  const pw=Math.round((dk?2:ds?6:9)*(rain?.5:RUN.today==='snow'?.6:RUN.today==='halloween'?1.6:1));if(RUN.peds.filter(p=>!p.free&&!p.watch).length<pw){const T=['walker','walker','dogwalker','dogwalker','jogger','kid','grump'];if(RUN.today==='halloween')T.push('kid','kid','kid','kid','kid');if(!dk&&!ds&&!np('mail'))T.push('mail','mail');if(ds)T.push('jogger','jogger');pedSpawn(T[(Math.random()*T.length)|0])}}
  for(const v of RUN.vehs){if(v.kind==='garbage'&&!v.hw2)v.hw2=NETW.edges[v.e].hw+100;withNearest(v.x,v.y,()=>vUpdate(v,dt));if(!v.resp&&!v.parked&&!v.wreck&&!v.out&&!v.hunt&&farAll(v.x,v.y,1400))v.gone=true;if(v.parked&&v.parked.done){v.parked=null;v.stopT=0;v.resp=null;delete v.goal}}
  RUN.vehs=RUN.vehs.filter(v=>!v.gone);
  for(const p of RUN.peds){withNearest(p.x,p.y,()=>pedUpdate(p,dt));if(!p.free&&farAll(p.x,p.y,1200))p.gone=true}
@@ -266,7 +266,7 @@ function buildTraffic(){let b;
  CAST.COP=human({top:'#1c2a4a',top2:'#2a3a6a',pant:'#1c2a4a',belt:'#18141c',head:b=>{b.cyl(0,6.6,0,5.2,5.4,3,8,'#1c2a4a','#2a3a6a');b.box(0,6.6,4.6,7,1,3,'#18141c');b.box(0,8,5.2,1.6,1.4,.4,'#ffd94d')}});
  CAST.ACO=human({top:'#a89060',top2:'#c8b080',pant:'#5a4a30',belt:'#3a2a1a',head:b=>{b.sph(0,6.4,-.2,5.5,3.9,5.4,8,5,'#5a4a30','#7a6a48');b.box(0,5.5,4.7,7.2,1,3.2,'#5a4a30')}});
  CAST.MAIL=human({top:'#4a6a9a',top2:'#7a9aca',pant:'#3a4a6a',head:b=>{b.cyl(0,6.6,0,5.6,5.6,2.4,8,'#e8e0c8','#f8f0d8');b.cyl(0,6.6,0,7.4,7.4,.5,10,'#e8e0c8')}})}
-function drawTraffic(){const dk=darkness();
+function drawTraffic(){const dk=Math.max(darkness(),RUN.today==='fog'?.7:0);
  for(const v of RUN.vehs){if(!seen(v.rx,v.ry))continue;const K=VK[v.kind];shadow(v.rx,v.ry,Math.max(K.len,K.wid)*.45,.3);
   mPush();mT(v.rx,0,v.ry);mRY(v.yaw+(v.wreck?v.spin:0));
   if(v.kind==='car'){draw(MESH.carB,{c:v.col});draw(MESH.carD)}
@@ -284,7 +284,7 @@ function drawTraffic(){const dk=darkness();
   if((v.kind==='garbage'||v.kind==='van')&&((time*3)|0)%2)sprite(v.rx+v.tx*(v.kind==='van'?6:25),v.kind==='van'?20:19,v.ry+v.ty*(v.kind==='van'?6:25),6,hex('#ffa020'),.9,true);
   if(v.wreck){const t=(time*.7)%1;for(let k=0;k<3;k++){const u=(t+k/3)%1;sprite(fx+R(-2,2),10+u*40,fz,8+u*14,[.5,.5,.52],.45*(1-u),false)}if(((time*2)|0)%2)for(const s of[-1,1])sprite(bx-v.ty*s*7,6,bz+v.tx*s*7,5,hex('#ffb020'),.9,true)}}
  for(const t of RUN.treats||[]){if(!seen(t.x,t.y))continue;shadow(t.x,t.y,2.5);prop(MESH.icone,t.x,4+Math.sin(time*4+t.x)*.6,t.y,time*2);sprite(t.x,6,t.y,10,hex('#f8b8d0'),.35,true)}
- for(const p of RUN.peds){if(!seen(p.x,p.y))continue;shadow(p.x,p.y,5);drawCast(p.mesh,p.x,p.y,p.yaw,{id:'pd'+p.id,scale:p.type==='kid'?.72:1,talk:p.talkT>0,npc:p.type==='grump'&&p.talkT>0?'MARCUS':null});
+ for(const p of RUN.peds){if(!seen(p.x,p.y))continue;shadow(p.x,p.y,5);drawCast(p.mesh,p.x,p.y,p.yaw,{id:'pd'+p.id,scale:p.type==='kid'?.72:1,talk:p.talkT>0,npc:p.type==='grump'&&p.talkT>0?'MARCUS':null});costume(p);
   if(p.type==='catcher'){mPush();mT(p.x,10,p.y);mRY(p.yaw);mT(3,0,2);mRX(p.home?.6:-.25);draw(MESH.net);mPop()}
   if(p.broom&&p.state==='angry'){mPush();mT(p.x,11,p.y);mRY(p.yaw);mT(-3,0,2);mRX(p.swing>0?.9-p.swing*5:-.5);draw(MESH.broom);mPop()}
   const g=p.dog;if(g){shadow(g.x,g.y,5);drawCast('LOUIE',g.x,g.y,g.yaw,{id:'dg'+p.id,c:g.col,nosit:true,happy:true});

@@ -68,6 +68,9 @@ function partyUpdate(dt){for(const p of PARTY)p.in=readDev(p.dev);
   if(help){p.rev+=dt;if(p.rev>=2.2){const was=CUR;useP(p);C.down=false;C.hp=Math.round(catStats().hp*.35);C.inv=2;RUN.rings.push({x:C.x,y:C.y,r:30,t:.5,c:p.c.col});useP(was);p.rev=0;p.downT=0;say(p.look.name+' IS BACK UP',2,p.c.col);snd(660,.1,990,'triangle',.04)}}
   else p.rev=Math.max(0,p.rev-dt*.5);
   if(p.downT>45){p.out='ko';p.lost=p.s.pack.length;if(CUR===p)RUN.pack=[];p.s.pack=[];say(p.look.name+' WOKE UP IN THEIR OWN YARD. THE LOOT IS GONE.',3,'#ff8a7a')}}
+ /* two cats sitting still together groom each other */
+ for(let i=0;i<PARTY.length;i++)for(let j=i+1;j<PARTY.length;j++){const a=PARTY[i],b=PARTY[j];if(a.out||b.out||a.c.down||b.c.down)continue;const near=Math.hypot(a.c.x-b.c.x,a.c.y-b.c.y)<16&&!a.c.mv&&!b.c.mv&&!(a.c.hurt>0)&&!(b.c.hurt>0);
+  const k=a.seat+'-'+b.seat,G=RUN.groom||(RUN.groom={});G[k]=near?(G[k]||0)+dt:0;if(G[k]>1.5){const mx=catStats().hp;for(const q of[a,b]){q.c.hp=Math.min(mx,q.c.hp+4*dt)}if(((G[k]*2)|0)!==(((G[k]-dt)*2)|0)){ftxt((a.c.x+b.c.x)/2,(a.c.y+b.c.y)/2,'GROOMING','#f8b8d0');RUN.parts.push({x:(a.c.x+b.c.x)/2,y:(a.c.y+b.c.y)/2,z:12,vx:0,vy:0,vz:20,life:.8,c:'#f878a8'})}}}
  if(PARTY.every(p=>p.out))partyEnd()}
 /* a party cat went down: the street does not end for everyone */
 function partyDown(by){const p=CUR;C.up=null;C.z=0;C.hp=0;

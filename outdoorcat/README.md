@@ -41,7 +41,8 @@ porch (hold still there); its owner knows it by name and feeds it. Other cats sh
 with an arrow when they are off screen. A cat that is knocked out can be helped up by another standing next
 to it (2 seconds); left 45 seconds, it wakes up at home and its loot is gone. Run over (the vet), caught (the
 shelter) or home: that cat is done for the trip, and its view says so. When everybody is done the trip ends,
-with a line for each cat, and A goes again with the same players. Loot and XP go to the one household stash:
+with a line for each cat, and A goes again with the same players. Two cats sitting still side by side groom
+each other back to health. Loot and XP go to the one household stash:
 it is one street. Animal control strikes and the third-strike ending are single player only.
 
 ## The loop
@@ -150,6 +151,17 @@ it is one street. Animal control strikes and the third-strike ending are single 
   day, RAINY DAY (about a third fewer animals out, they see less far, and a dumpster lid does not wake the
   street), BIN DAY (cans and bins hold more), PICNIC IN THE PARK (extra baskets, extra crows), THE DOG GOT
   OUT (he is on Peppermint, Grove Park is unguarded), SHORT DAY (dark comes early, better loot).
+- **Weather and seasons.** Three more kinds of day, each with real trouble in it. SNOW DAY (winter months only,
+  by the real calendar): the yards are white, the streets plowed; you are slower in the snow and leave paw prints,
+  and anyone after you follows them (heat cools slower); braking on snow is about a quarter as good, so a
+  driver who sees you can still slide into you, and there are more wrecks. FOGGY MORNING: you see half a block,
+  headlights on, drivers spot a cat in the road much later, animals notice you later. HALLOWEEN NIGHT (mostly the
+  last week of October): you go out at dusk; trick-or-treaters in sheets, witch hats and pumpkin heads on every
+  sidewalk, jack-o'-lanterns on the porches and bowls of cat treats beside some of them (free to take), and a
+  black cat gets noticed.
+- **The Crow's tip.** Once the Crow trusts you (his first ask done), the gate screen offers his tip for one shiny
+  thing from the stash (a key, spoon, tag or ring; C / X / the TIP button). Out there he marks the four richest
+  untouched spots far out of town in gold on the map, and points out a lost cat.
 - **The farther from home, the better the loot.** Bins on your own street are picked over: mostly bottle
   caps and string. Out past about 500 units the chance of good things climbs, and at the far edges (the
   plaza, the drive-thru) a bin also gives an extra thing more often. Risk is the price: further means more
@@ -217,6 +229,7 @@ src/traffic.js   cars, buses, trucks, bikes, police, people, accidents on the tr
 src/heat.js      heat (wanted level), deadly traffic, people who fight back
 src/menu.js      the splash, title, main menu, settings, credits and the Play Together lobby
 src/couch.js     Play Together: players, split screen, per-cat state, revives, the party end screen
+src/weather.js   snow, fog, Halloween, the calendar, paw prints, the Crow's tip
 src/goodcat.js   mice and rats, reputation, lost pets
 src/neighbors.js the neighbors: who they are, their houses, days, talk, asks, friendship, looks
 src/ui.js        HUD and menus
@@ -257,6 +270,7 @@ node test/reach.js    flood-fills both maps: every bin, mission item, exit and s
 node test/animals.js  skunk spray and stink, a goose chase, the near/far loot odds, climbing (dog can't,
                       raccoon can), an alley cat finding its way round a 280-wide building, BIG TOM, rain
 node test/neighbors.js houses, a whole day on the sidewalks, asks of each kind, friends not reporting, feeding, the old collar
+node test/weather.js  the calendar, snow (prints, slow yards, cars sliding), fog, Halloween, the Crow's tip, grooming
 node test/party.js    splash, menu, settings, credits, lobby (two keyboards join, pick houses), each keyboard moves
                       its own cat, revive, home on your own porch, the trip ending, back to the lobby, 3 and 4 players
 node test/goodcat.js  mice bolt, stalking catches one, rats cheered, reputation vs heat, shoes, the street vouching, a lost cat home

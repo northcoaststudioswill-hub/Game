@@ -39,7 +39,7 @@ function heatUpdate(dt){if(!RUN||RUN.heat===undefined)heatStart();const lv=heatL
  let w=null,wx=C.x,wy=C.y,wup=C.up;anyP(()=>{if(!w&&!C.down){w=witness(C.x,C.y,lv>=3?190:150);if(w){wx=C.x;wy=C.y;wup=C.up}}return false});
  if(w&&!(wup&&!w.ped)){RUN.heatSeen={x:wx,y:wy};RUN.heatUnseen=0;
   if(w.ped&&(RUN.yellT-=dt)<=0&&w.type!=='catcher'&&w.type!=='cop'){RUN.yellT=R(3,6);pedSay(w,['THERE! THAT CAT!','IT WENT THAT WAY!','SOMEBODY CALL IT IN!','THAT\'S THE ONE!'][(Math.random()*4)|0],'#ff8a7a')}}
- else{RUN.heatUnseen+=dt*(C.sneak&&hideSpot(RUN.M,C.x,C.y)?2.2:1)*(C.up?1.6:1)*(RUN.heatSeen&&Math.hypot(C.x-RUN.heatSeen.x,C.y-RUN.heatSeen.y)>240+lv*60?1.8:1);
+ else{RUN.heatUnseen+=dt*(snowDay()&&(RUN.prints||[]).length?.6:1)*(C.sneak&&hideSpot(RUN.M,C.x,C.y)?2.2:1)*(C.up?1.6:1)*(RUN.heatSeen&&Math.hypot(C.x-RUN.heatSeen.x,C.y-RUN.heatSeen.y)>240+lv*60?1.8:1);
   if(RUN.heatUnseen>4){const lv0=lv;RUN.heat=Math.max(0,RUN.heat-dt/(5+lv*1.5));
    if(heatLv()<lv0){if(heatLv()===0){RUN.heat=0;say('THEY LOST YOU. HEAT IS OFF.',2.5,'#a8f080');snd(660,.1,880,'triangle',.04);for(const v of RUN.vehs)if(v.hunt){v.hunt=false;delete v.goal}}else say(HEATN[heatLv()],1.6,'#ffb060')}}}
  /* the hunt: every few seconds the vans and police head for where you were last seen */
