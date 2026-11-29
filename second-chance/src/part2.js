@@ -349,7 +349,7 @@
   }
   S.go = function (area, at, then) {
     if (S.moving) return; S.moving = true; const had = pl.control; pl.control = false; pl.vel.set(0, 0, 0); fade(true); SC.audio.sfx('door');
-    after(0.38, () => { enter(area, at); fade(false); after(0.32, () => { S.moving = false; if (!S.scene) pl.control = had || true; if (then) then(); }); });
+    after(0.38, () => { enter(area, at); after(0.14, () => fade(false)); after(0.46, () => { S.moving = false; if (!S.scene) pl.control = had || true; if (then) then(); }); });   // a beat in the dark while the camera settles
   };
   function exits() {
     if (S.moving || S.scene || !pl.control || S.enc || SC.combat.active || U.blocking()) return;

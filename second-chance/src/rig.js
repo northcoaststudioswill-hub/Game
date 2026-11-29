@@ -72,12 +72,13 @@
   const hex = c => '#' + ('000000' + c.toString(16)).slice(-6);
   function drawFace(g, kind, expr, glow, blink) {
     const S = 128, ink = '#07070d';
-    g.setTransform(1, 0, 0, 1, 0, 0); g.lineCap = 'round'; g.lineJoin = 'round';
+    const sc = g.canvas.width / S; g.setTransform(sc, 0, 0, sc, 0, 0); g.lineCap = 'round'; g.lineJoin = 'round';   // drawn on a 128 grid, at whatever size the canvas is
     const eye = (x, y, w, h, iris, lid) => {
       g.fillStyle = ink; g.beginPath(); g.ellipse(x, y, w + 3, h + 3, 0, 0, 7); g.fill();
       g.fillStyle = '#fff'; g.beginPath(); g.ellipse(x, y + 1, w, h, 0, 0, 7); g.fill();
       g.fillStyle = iris; g.beginPath(); g.arc(x, y + 1, Math.min(h + 1, 6), 0, 7); g.fill();
       g.fillStyle = ink; g.beginPath(); g.arc(x, y + 1, 2.4, 0, 7); g.fill();
+      if (h > 2) { g.fillStyle = 'rgba(255,255,255,0.92)'; g.beginPath(); g.arc(x - 2.4, y - 1, 1.7, 0, 7); g.fill(); }   // a catchlight: the eye is wet, and alive
       g.fillStyle = ink; g.fillRect(x - w - 4, y - h - 4, (w + 4) * 2, h * lid + 3);
     };
     const stroke = (pts, w, col) => { g.strokeStyle = col || ink; g.lineWidth = w; g.beginPath(); g.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) g.lineTo(pts[i], pts[i + 1]); g.stroke(); };
@@ -89,12 +90,18 @@
       if (woman) { g.fillStyle = hair; g.beginPath(); g.moveTo(0, 0); g.lineTo(S, 0); g.lineTo(S, 36); g.quadraticCurveTo(92, 30, 60, 40); g.lineTo(0, 46); g.fill(); }
       else if (st !== 'old' && st !== 'stern') { g.fillStyle = hair; g.fillRect(0, 0, S, st === 'young' ? 26 : 18); }
       if (st === 'stern' || st === 'old') { g.fillStyle = 'rgba(30,15,10,0.22)'; [42, 86].forEach(x => { g.beginPath(); g.ellipse(x, 62, 17, 11, 0, 0, 7); g.fill(); }); g.fillRect(18, 74, 8, 30); g.fillRect(102, 74, 8, 30); }
-      const ew = st === 'young' || woman ? 10 : st === 'stern' ? 8 : 9, eh = st === 'young' || woman ? 6 : st === 'stern' ? 3.2 : 4.6, iris = st === 'stern' ? '#2a2420' : '#3b2a20';
+      const ew = st === 'young' || woman ? 10 : st === 'stern' ? 8 : 9, eh0 = st === 'young' || woman ? 6 : st === 'stern' ? 3.6 : 4.8, iris = st === 'stern' ? '#2a2420' : '#3b2a20';
+      // the eyes follow the line: wide with shock, hooded with anger, heavy with hurt, one narrowed for a smirk
+      const eh = eh0 * (expr === 'shock' ? 1.45 : expr === 'angry' ? 0.95 : 1), lidOf = side => expr === 'angry' ? 0.45 : expr === 'hurt' ? 0.55 : expr === 'smirk' && side > 0 ? 0.4 : st === 'old' ? 0.3 : 0.12;
+      g.fillStyle = 'rgba(40,20,15,0.16)'; [42, 86].forEach(x => { g.beginPath(); g.ellipse(x, 69, ew + 2, 3.5, 0, 0, 7); g.fill(); });   // the shadow under each eye
       [[42, -1], [86, 1]].forEach(a => {
         if (shut) { stroke([a[0] - 10, 62, a[0] + 10, 62], 3); return; }
         g.fillStyle = ink; g.beginPath(); g.ellipse(a[0], 61, ew + 2.5, eh + 2.5, 0, 0, 7); g.fill();
         g.fillStyle = '#fff'; g.beginPath(); g.ellipse(a[0], 62, ew, eh, 0, 0, 7); g.fill();
-        g.fillStyle = iris; g.beginPath(); g.arc(a[0], 62, Math.min(eh + 0.5, 4.5), 0, 7); g.fill();
+        g.fillStyle = iris; g.beginPath(); g.arc(a[0], 62, Math.min(eh + 0.8, 5), 0, 7); g.fill();
+        g.fillStyle = ink; g.beginPath(); g.arc(a[0], 62, Math.min(eh * 0.45, 2.2), 0, 7); g.fill();
+        if (eh > 2.5) { g.fillStyle = 'rgba(255,255,255,0.92)'; g.beginPath(); g.arc(a[0] - 1.8, 60.6, 1.4, 0, 7); g.fill(); }
+        const lid = lidOf(a[1]); if (lid > 0) { const top = 62 - eh - 3, h = (eh * 2 + 3) * lid; g.fillStyle = skin; g.fillRect(a[0] - ew - 4, top - 1, (ew + 4) * 2, h + 1); stroke([a[0] - ew - 1, top + h, a[0] + ew + 1, top + h], 2.6); }
         if (woman) stroke([a[0] + 10 * a[1], 56, a[0] + 15 * a[1], 52], 2.2);
       });
       const bc = st === 'old' ? '#d8d4ca' : st === 'woman' ? hair : ink, bw = st === 'stern' ? 7 : st === 'old' ? 4 : woman ? 3 : 5.5, ang = expr === 'angry' ? 6 : expr === 'hurt' ? -5 : st === 'stern' ? 3 : 0, lift = expr === 'shock' ? -5 : 0;
@@ -104,6 +111,7 @@
       if (st === 'mous') { g.fillStyle = hair; g.beginPath(); g.moveTo(42, 96); g.quadraticCurveTo(64, 86, 86, 96); g.quadraticCurveTo(88, 102, 78, 100); g.quadraticCurveTo(64, 94, 50, 100); g.quadraticCurveTo(40, 102, 42, 96); g.fill(); }
       if (st === 'beard') { g.fillStyle = hair; g.globalAlpha = 0.85; g.beginPath(); g.moveTo(22, 80); g.quadraticCurveTo(30, 128, 64, 128); g.quadraticCurveTo(98, 128, 106, 80); g.lineTo(96, 84); g.quadraticCurveTo(64, 96, 32, 84); g.fill(); g.globalAlpha = 1; }
       if (st === 'glass') { g.strokeStyle = ink; g.lineWidth = 3; [42, 86].forEach(x => { g.beginPath(); g.ellipse(x, 62, 15, 11, 0, 0, 7); g.stroke(); }); stroke([57, 60, 71, 60], 3); }
+      g.fillStyle = 'rgba(60,25,18,0.22)'; g.beginPath(); g.ellipse(64, 112, 11, 3.2, 0, 0, 7); g.fill();   // under the lower lip
       g.fillStyle = ink;
       if (expr === 'smirk') stroke([50, 104, 64, 108, 80, 100], 3.6, woman ? '#8a3a3a' : ink);
       else if (expr === 'shock') { g.beginPath(); g.ellipse(64, 106, 6, 8, 0, 0, 7); g.fill(); }
@@ -473,9 +481,9 @@
       const key = model.expr + (model.blink ? '~' : '');
       let t = faces[key];
       if (!t) {
-        const c = faceCv[key] = document.createElement('canvas'); c.width = c.height = 128;
+        const c = faceCv[key] = document.createElement('canvas'); c.width = c.height = 256;   // twice the old size: faces hold up in a close-up
         drawFace(c.getContext('2d'), sp.face, model.expr, model.glow, model.blink);
-        t = faces[key] = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+        t = faces[key] = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
       }
       if (faceMat.map !== t) { const first = !faceMat.map; faceMat.map = t; if (first) faceMat.needsUpdate = true; }
     };

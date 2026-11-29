@@ -1,5 +1,23 @@
 # Second Chance: changelog
 
+## v0.45.0 (Nov 29 2026): ready to be looked at
+
+Before the playtest, polish only, no new features:
+
+- **Faces read better.** Every face is drawn at twice the size it was, so it holds up in a close-up. Eyes have a
+  catchlight. The townsfolk's eyes now follow the line the way Dez's always did: wide with shock, hooded with anger,
+  heavy when hurt, one narrowed for a smirk. A shadow under the eyes and under the lower lip, for a little depth.
+- **Nothing printed over anything else.** The middle of the screen takes turns: a chapter title first, then the name
+  of the place, then whatever else is said there. Tips step out of the way while a chapter title is up.
+- **Quieter touch controls.** Dim at rest, up when pressed, when the power is ready, when there is something to use,
+  or in a fight. On a keyboard or a controller there is no stick on screen, and the buttons are a faint legend.
+- **Readable on a small phone.** Nothing under 11px; the objective, toasts, dialogue, the notebook and the captions a
+  size up at landscape phone heights. The pause menu keeps to its buttons there (the controls are in How to Play),
+  in three columns, so it fits without scrolling; the map always shows its BACK button.
+- **Transitions.** A cinematic cuts in and out through a moment of black, so the camera never visibly swings back to
+  the street. Changing area holds black a beat while the camera settles. Menus and the dialogue box ease in when they
+  open; subtitles fade up.
+
 ## v0.44.0 (Nov 29 2026): CHAPTERS, for playtesting
 
 - **CHAPTERS on the title screen:** every chapter of all five nights, open, each starting from a ready save with the

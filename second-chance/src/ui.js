@@ -172,11 +172,16 @@
   U.dropCivBarks = function () { for (let i = barkQ.length - 1; i >= 0; i--) if (barkQ[i].who && barkQ[i].who.civ) barkQ.splice(i, 1); if (U.barkT > 0 && U.barkWho && U.barkWho.civ) U.barkT = 0.01; };
   U.barks = function (list) { list.forEach(b => barkQ.push(b)); if (!(U.barkT > 0)) { const b = barkQ.shift(); U.bark(b.text, b.dur, b.who, b.voice); } };
   /* a chapter title, across the middle of the page for a moment */
+  /* the middle of the screen takes turns: a chapter title first, then the name of the place, then anything else said
+     there. Each waits for the one before to go, so nothing is ever printed over anything else */
+  const stage = { chap: 0, place: 0 }, now = () => performance.now();
   U.chapter = function (n, title, day) {
+    stage.chap = now() + 3400; $('placeCap').classList.remove('on'); document.body.classList.add('chap'); clearTimeout(U._ct); U._ct = setTimeout(() => document.body.classList.remove('chap'), 3400);
+    if ($('toast').classList.contains('on') && U._lastToast) { const t = U._lastToast; $('toast').classList.remove('on'); setTimeout(() => U.toast(t[0], t[1]), 3500); }
     const el = $('chapter'); el.innerHTML = '<small>' + (day ? day + ' &middot; ' : '') + (n ? 'CHAPTER ' + n : 'BEFORE') + '</small>' + title; el.classList.remove('on'); void el.offsetWidth; el.classList.add('on'); SC.audio.sfx('page'); SC.audio.sting('chapter');
   };
 
-  U.place = function (name) { const el = $('placeCap'); el.textContent = name; el.classList.remove('on'); void el.offsetWidth; el.classList.add('on'); };
+  U.place = function (name) { const wait = stage.chap - now(); if (wait > 0) { clearTimeout(U._pt); U._pt = setTimeout(() => U.place(name), wait + 150); return; } stage.place = now() + 2600; const el = $('placeCap'); el.textContent = name; el.classList.remove('on'); void el.offsetWidth; el.classList.add('on'); };
 
   /* ---------- the map: the block in ink, places named once you have been there ---------- */
   U.map = function (d, back) {
@@ -264,7 +269,7 @@
 
   /* ---------- menus ---------- */
   const padHint = back => { const I = SC.input; return (I.device === 'pad' ? 'D-PAD OR STICK' : 'ARROWS') + ': MOVE &nbsp; ' + I.glyph('confirm') + ' CHOOSE' + (back ? ' &nbsp; ' + I.glyph('back') + ' BACK' : ''); };
-  function openMenu(html, fns, clear) { $('toast').classList.remove('on'); $('placeCap').classList.remove('on'); $('chapter').classList.remove('on'); $('radio').classList.add('mute'); $('bark').classList.add('mute'); const m = $('menu'); m.innerHTML = html; m.classList.remove('hide'); m.classList.toggle('clear', !!clear); U.menuOpen = true; U.menuFns = fns;
+  function openMenu(html, fns, clear) { $('toast').classList.remove('on'); $('placeCap').classList.remove('on'); $('chapter').classList.remove('on'); $('radio').classList.add('mute'); $('bark').classList.add('mute'); const m = $('menu'), was = m.classList.contains('hide'); m.innerHTML = html; m.classList.remove('hide'); if (was) { m.classList.add('fresh'); clearTimeout(U._mf); U._mf = setTimeout(() => m.classList.remove('fresh'), 320); } m.classList.toggle('clear', !!clear); U.menuOpen = true; U.menuFns = fns;
     const I = SC.input, hasBack = ['x', 'b', 'r'].some(q => fns && fns[q] && m.querySelector('[data-go="' + q + '"]'));
     m.insertAdjacentHTML('beforeend', '<div class="padhint"' + (hasBack ? ' data-back="1"' : '') + '>' + padHint(hasBack) + '</div>');
     if (I.device !== 'touch') refocus(); }
@@ -397,10 +402,11 @@
   /* ---------- HUD ---------- */
   U.showHud = on => $('hud').classList.toggle('off', !on);
   U.objective = function (t) { const o = $('obj'); if (o.dataset.t === t) return; o.dataset.t = t; o.textContent = voice(t); o.classList.remove('pop'); void o.offsetWidth; o.classList.add('pop'); };
-  U.toast = function (t, dur) { const el = $('toast'); el.innerHTML = fmt(t); el.classList.add('on'); clearTimeout(U._tt); U._tt = setTimeout(() => el.classList.remove('on'), (dur || 3.2) * 1000); };
+  U.toast = function (t, dur) { const wait = Math.max(stage.chap, stage.place) - now(); if (wait > 0) { clearTimeout(U._qt); U._qt = setTimeout(() => U.toast(t, dur), wait + 120); return; } U._lastToast = [t, dur]; const el = $('toast'); el.innerHTML = fmt(t); el.classList.add('on'); clearTimeout(U._tt); U._tt = setTimeout(() => el.classList.remove('on'), (dur || 3.2) * 1000); };
   U.boss = function (e, name) { U.bossE = e; $('boss').classList.toggle('hide', !e); if (e) $('bossNm').textContent = name; };
   const _v = new THREE.Vector3(); let lastPrompt = '';
   U.hud = function (rdt) {
+    const fight = !!(SC.combat && SC.combat.active); if (fight !== U._fight) { U._fight = fight; document.body.classList.toggle('infight', fight); }
     if (U.callT > 0 && !U.freeze) { U.callT -= rdt; if (U.callT <= 0) nextCallout(); }
     if (U.rad && !U.freeze) { U.rad.t -= rdt; if (U.rad.t <= 0) radioNext(); }
     if (U.barkT > 0) {

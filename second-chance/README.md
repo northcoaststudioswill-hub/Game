@@ -364,6 +364,8 @@ you can stand (`tests/sweep.js`) and no longer looks straight down on you with a
 | A cat on the crates, Canal Street | CHAPTERS, on the title |
 |---|---|
 | ![Cat](playtest/134-the-cat.jpg) | ![Chapters](playtest/135-chapters.jpg) |
+| **Faces, at twice the size** | **The pause menu on a small phone** |
+| ![Faces](playtest/137-faces.jpg) | ![Pause](playtest/136-pause-phone.jpg) |
 
 ### A different night, a noir picture (v0.10)
 
@@ -591,7 +593,13 @@ Every pushed version also goes to the game's own Claude link and to the North Co
 [RELEASE.md](RELEASE.md); `tools/arcade.py` stages the arcade update from the arcade's own records, so only this
 game changes there.
 
-## What was and was not tested (Nov 29 2026, v0.44)
+## What was and was not tested (Nov 29 2026, v0.45)
+
+- `tests/cine.js` (all seventeen), `FULL=1`, `P2=1`, `tests/nights.js`, `tests/phone_ui.js`: pass. The pause menu and
+  the map were checked by eye at 568 x 320.
+- Not checked on a real phone: the button opacity in sunlight, and the black blink into cinematics at 60 frames.
+
+## Earlier: what was tested for v0.44
 
 - `tests/chapters.js`: all twelve chapters open from the title and are playable there; BACK TO MY OWN GAME restores
   the player's save exactly.

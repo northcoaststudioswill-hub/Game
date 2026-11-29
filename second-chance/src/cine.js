@@ -39,6 +39,8 @@
   function lineSecs(l) { const b = VO.ready(l.id); return b ? b.duration + 0.35 : readSecs(l); }
   const live = l => !l.when || l.when();
 
+  /* a cut through black, so the camera never visibly jumps between the scene and the street */
+  function blink() { const f = $('fade'); if (!f) return; f.classList.remove('blink'); void f.offsetWidth; f.classList.add('blink'); }
   /* ---------- playing one ---------- */
   let C = null;
   SC.cine = function (id, done, opts) {
@@ -49,7 +51,7 @@
     st.scene = true; pl.control = false; pl.vel.set(0, 0, 0); U.showHud(false); SC.emit('letterbox', true); U.cineOn = true; document.body.classList.add('incine');
     A.cineMode = spec.music || 'street'; A.lift(1);
     VO.prime([].concat(...spec.shots.map(s => s.lines.map(l => l.id))));
-    $('cine').classList.remove('hide'); $('cineCard').textContent = ''; $('cineSub').innerHTML = '';
+    $('cine').classList.remove('hide'); $('cineCard').textContent = ''; $('cineSub').innerHTML = ''; blink();
     // a recording for the first line still being read: hold the black for a moment rather than start without it
     const first = (spec.shots[0].lines.filter(live)[0] || {}).id;
     C.wait = first && VO.has(first) && !VO.ready(first) ? 1.6 : 0; C.first = first;
@@ -104,7 +106,7 @@
     $('cine').classList.add('hide'); $('cineCard').classList.remove('on'); $('cineName').classList.remove('on');
     SC.story.scene = c.scene0;
     if (!c.opts.keep && SC.player.state === 'scripted') { SC.player.setState('idle'); SC.player.script = null; }
-    if (!c.opts.keep) { SC.emit('letterbox', false); cam.endCine(c.opts.blend || 0.6); U.showHud(true); SC.player.control = c.opts.control === undefined ? true : c.opts.control; }
+    if (!c.opts.keep) { blink(); SC.emit('letterbox', false); cam.endCine(0.01); U.showHud(true); SC.player.control = c.opts.control === undefined ? true : c.opts.control; }
     if (c.done) c.done();
   }
   /* the voice script: every line of every scene, for whoever records them (tools/voices.js writes it out) */
