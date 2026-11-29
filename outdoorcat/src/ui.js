@@ -152,7 +152,7 @@ function hudRaid(){const s=catStats(),M=RUN.M;
  /* what the A button does here */
  if(RUN.search){const K=CONT[RUN.search.c.kind];bar(VW/2-50,VH-58,100,7,RUN.search.t/(K.t*s.search),'#ffd94d');ctext('SEARCHING '+K.n,VH-74,1,'#ffffff')}
  else if(RUN.ext&&RUN.leftHome&&!C.down){bar(VW/2-60,VH-58,120,8,RUN.extT/RAID.extractT,'#a8f080');ctext(RUN.extT>0?'GOING HOME...':'HOLD STILL TO GO HOME',VH-74,1,'#a8f080')}
- else if(PROMPT&&!C.down&&!RUN.nbTalk)banner(PROMPT.k==='npc'||PROMPT.k==='door'?(touchSeen?'TAP A - ':bn('a')+'  ')+PROMPT.n:touchSeen?PROMPT.n.replace('SEARCH ','')+' - HOLD '+(PROMPT.k==='bowl'?'EAT':'SEARCH'):(PROMPT.k==='bowl'?'':'HOLD ')+bn('a')+'  '+PROMPT.n,VH-64,PROMPT.k==='npc'?PROMPT.nb.B.c:PROMPT.k==='door'?(PROMPT.shut?'#ff8a7a':'#ffe9c8'):'#ffffff');
+ else if(PROMPT&&!C.down&&!RUN.nbTalk)banner(PROMPT.k==='npc'||PROMPT.k==='door'||PROMPT.k==='board'||PROMPT.k==='valve'?(touchSeen?'TAP A - ':bn('a')+'  ')+PROMPT.n:touchSeen?PROMPT.n.replace('SEARCH ','')+' - HOLD '+(PROMPT.k==='bowl'?'EAT':'SEARCH'):(PROMPT.k==='bowl'?'':'HOLD ')+bn('a')+'  '+PROMPT.n,VH-64,PROMPT.k==='npc'?PROMPT.nb.B.c:PROMPT.k==='door'?(PROMPT.shut?'#ff8a7a':'#ffe9c8'):'#ffffff');
  if(C.hp<s.hp*.3&&!C.down){hx.fillStyle='rgba(200,30,30,'+(.1+.06*Math.sin(time*6))+')';hx.fillRect(0,0,VW,VH)}}
 /* the heat: five paws, top middle. Solid while someone sees you, blinking while they search */
 function paw(x,y,s,c){hx.fillStyle=c;hx.beginPath();hx.ellipse(x,y+s*.25,s*.42,s*.34,0,0,6.283);hx.fill();for(const [a,b] of[[-.42,-.2],[-.15,-.42],[.15,-.42],[.42,-.2]]){hx.beginPath();hx.arc(x+a*s,y+b*s,s*.16,0,6.283);hx.fill()}}

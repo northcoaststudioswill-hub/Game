@@ -245,6 +245,14 @@ team score shows at the end of each trip and in the lobby. Animal control strike
   boxes all over the lawn, two movers going back and forth, and things falling out of what they carry (a snow globe,
   a mixtape...). Take from a box or the truck with a mover watching and it is stealing. Be in the back of the truck
   when they slam it shut at dusk and you go for a ride across town. After they leave, what they left is on the curb.
+- **The lost and found board.** A corkboard on Lantern Plaza covered in notes from strangers: car keys, Nugget the
+  hamster, a dragon kite, a retainer, Grandma's TV remote, a signed baseball, a wedding ring down the storm drain, Rex
+  the toy dinosaur. Read it and three notes go up for the trip; what they lost is out there (pink on the map). Carry it
+  back and pin it on the board: a thank-you note, a couple of coins, a good word around town. All eight: LOST AND FOUND.
+- **Checkup day.** Now and then the trip starts at the vet: Will carried you there. Wait by him (the techs leave a calm
+  cat alone) while two dogs across the waiting room bark (too close and one lunges), then sit still on the exam spot
+  for a clean bill of health, full health and a treat (GOOD PATIENT). Or wander off and a tech carries you to the exam
+  table anyway, or slip out the back before your turn (ESCAPE ARTIST). Out the back, the trip goes on from there.
 - **The collar cam and the scrapbook.** Lil Bottie lends you a collar cam the next time you talk to him. SELECT (Q,
   a pad's Back button, the CAM button on a phone) looks through it: the view swings out to where you are facing and
   the viewfinder names what is in the frame and whether it is NEW; A snaps (twelve shots a trip); B or SELECT puts it
@@ -411,6 +419,8 @@ src/townmap.js   THE TOWN MAP on the pause screen
 src/tutorial.js  the first trip, with Erin's tips
 src/settings.js  text size, colorblind markers, camera distance, remappable keys, the save backup
 src/escape.js    Louie got out, and moving day
+src/lostfound.js the lost and found board on the plaza
+src/vetvisit.js  checkup day at the vet
 src/ui.js        HUD and menus
 src/main.js      boot, loop, test hooks (window.__oc under automation)
 ```
@@ -482,6 +492,7 @@ node test/tutorial.js the first trip's tips step by step, button names by device
 node test/settings.js text size, colorblind markers, camera distance, remapping a key (and the tips naming it), reset
 node test/escape.js   Louie loose (barks, prints, following, leading him home, squirrels, the van), moving day (the truck,
                       a watched raid, the ride, the curb), and the save backup out to a file and back in
+node test/board.js    the lost and found board (read, find, pin it back, all eight) and checkup day at the vet
 node test/loot.js     new spots, buried things (hidden, sniffed, dug), a treasure home and back if lost, a set reward,
                       a yard sale with sellers watching, the Crow pointing at a treasure
 node test/weather.js  the calendar, snow (prints, slow yards, cars sliding), fog, Halloween, the Crow's tip, grooming
