@@ -65,7 +65,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 (function(){
 // GOT NEXT — data: everything a designer would want to edit lives here.
 'use strict';
-const VERSION = '0.31.0';
+const VERSION = '0.32.0';
 // The brand in one place. Rename the game here and the title, signs, codes and docs strings follow.
 const BRAND = {
   name: 'GOT NEXT', a: 'GOT', b: 'NEXT', code: 'GN',
@@ -246,6 +246,7 @@ const FINISHES = [
 ];
 const CELEBS = [
   { id: 'flex', n: 'The Flex', cost: 0, rank: 0 },
+  { id: 'shimmy', n: 'The Shimmy', cost: 600, rank: 1 }, { id: 'wag', n: 'Finger Wag', cost: 800, rank: 1 }, { id: 'stare', n: 'Stare Down', cost: 1600, rank: 2 },
   { id: 'goggles', n: 'Three Goggles', cost: 0, rank: 0 }, { id: 'bow', n: 'Take A Bow', cost: 0, rank: 0 }, { id: 'callme', n: 'Call Me', cost: 0, rank: 0 },
   { id: 'salute', n: 'Salute The Flag', cost: 500, rank: 1 },
   { id: 'count', n: 'Count The HC', cost: 1500, rank: 2 },
@@ -967,7 +968,7 @@ function dead(v) { return Math.abs(v) < 0.16 ? 0 : v; }
 function stick(x, y, dz) { const m = Math.hypot(x, y); if (m < dz) return [0, 0]; const s = Math.min(1, (m - dz) / (1 - dz)) / m; return [x * s, y * s]; }
 // button presses and stick flicks are latched until a simulation step has used them, so a tap is never lost
 // between steps (at 120 FPS some frames run no step; at 30 FPS some run two)
-function clearEdges() { for (const I of IN) { I.playE = null; I.oopE = false; I.aP = I.bP = I.bR = I.rRel = I.relEdge = I.lbP = I.rbP = I.pkP = false; I.flick = null; I.spinP = 0; I.pe = {}; } }
+function clearEdges() { for (const I of IN) { I.playE = null; I.oopE = false; I.talkE = false; I.aP = I.bP = I.bR = I.rRel = I.relEdge = I.lbP = I.rbP = I.pkP = false; I.flick = null; I.spinP = 0; I.pe = {}; } }
 function pollInput() {
   const pads = (navigator.getGamepads ? Array.from(navigator.getGamepads()) : []).filter(p => p && p.connected);
   for (let i = 0; i < 2; i++) {
@@ -985,7 +986,8 @@ function pollInput() {
       sprint = !!(keys.ShiftLeft || (!split && keys.ShiftRight)); a = !!(keys.KeyE || (!split && keys.Enter)); b = !!keys.Space; st = !!keys.KeyP; bk = !!keys.Escape; lt = !!keys.KeyQ; pk = !!keys.KeyR || !!touch.pk || !!touch.pkTap; touch.pkTap = false;
       if (touch.L) { mx += touch.L.x; my += touch.L.y; const tm = Math.hypot(touch.L.x, touch.L.y); I._ts = tm > 0.93 || (I._ts && tm > 0.85); if (I._ts) tsp = true; analog = true; }   /* sprint on at 93%, off below 85%: a thumb at full push must not flicker it */
       if (touch.R) { rx += touch.R.x; ry += touch.R.y; }
-      { const ko = !!keys.KeyF; if (ko && !I._ko) I.oopE = true; I._ko = ko; if (touch.oopTap) { I.oopE = true; touch.oopTap = false; } }      /* off the glass to yourself: F (or GLASS on a phone) */
+      { const ko = !!keys.KeyF; if (ko && !I._ko) I.oopE = true; I._ko = ko; if (touch.oopTap) { I.oopE = true; touch.oopTap = false; } }
+      { const tk = !!keys.KeyT; if (tk && !I._tk) I.talkE = true; I._tk = tk; if (touch.talkTap) { I.talkE = true; touch.talkTap = false; } }      /* trash talk: T (or TALK on a phone) */      /* off the glass to yourself: F (or GLASS on a phone) */
       { const kp = keys.Digit1 ? 'iso' : keys.Digit2 ? 'pnr' : keys.Digit3 ? 'cut' : null; if (kp && kp !== I._kp) I.playE = kp; I._kp = kp; if (touch.play) { I.playE = touch.play; touch.play = null; } }      /* play calls: 1 ISO, 2 PICK & ROLL, 3 CUTTER (or the PLAY button on a phone) */
       lt = lt || !!touch.lt; a = a || touch.a || touch.aTap; b = b || touch.b || touch.bTap; st = st || touch.start || touch.startTap; touch.aTap = touch.bTap = touch.startTap = false;
     }
@@ -998,7 +1000,7 @@ function pollInput() {
       if (p.buttons.some(x => x && x.pressed) || p.axes.some(v => Math.abs(v) > 0.4)) I.padAt = performance.now();      /* the controls strip shows whichever you touched last */
       const bld = typeof BLD !== 'undefined' && BLD.on && !(typeof UI !== 'undefined' && UI.cur);      /* in the home builder the d-pad browses the catalog; the stick moves the cursor */
       if (!bld) { if (B(14)) mx -= 1; if (B(15)) mx += 1; if (B(12)) my -= 1; if (B(13)) my += 1; }
-      { const now = { y: B(3), x: B(2), lt: B(6) || (p.buttons[6] && p.buttons[6].value > 0.35), rt: B(7), sel: B(8) || B(11) || B(10), dl: B(14), dr: B(15), du: B(12), dd: B(13) }, pv = I._pe || {}, pe = I.pe || (I.pe = {}); for (const k in now) if (now[k] && !pv[k]) pe[k] = true; I._pe = now; I.hasPad = true; if (!bld && (pe.dl || pe.du || pe.dr)) I.playE = pe.dl ? 'iso' : pe.du ? 'pnr' : 'cut'; if (pe.sel && typeof MT !== 'undefined' && MT) I.oopE = true; }      /* View in a game: off the glass to yourself */      /* d-pad ← ISO, ↑ PICK & ROLL, → CUTTER */
+      { const now = { y: B(3), x: B(2), lt: B(6) || (p.buttons[6] && p.buttons[6].value > 0.35), rt: B(7), sel: B(8) || B(11) || B(10), dl: B(14), dr: B(15), du: B(12), dd: B(13) }, pv = I._pe || {}, pe = I.pe || (I.pe = {}); for (const k in now) if (now[k] && !pv[k]) pe[k] = true; I._pe = now; I.hasPad = true; if (!bld && (pe.dl || pe.du || pe.dr)) I.playE = pe.dl ? 'iso' : pe.du ? 'pnr' : 'cut'; if (pe.sel && typeof MT !== 'undefined' && MT) I.oopE = true; if (pe.dd && !bld && typeof MT !== 'undefined' && MT) I.talkE = true; }      /* View in a game: off the glass to yourself */      /* d-pad ← ISO, ↑ PICK & ROLL, → CUTTER */
       // on defense (2K layout): X steals, Y jumps to block; A still steals. With the ball and off it: X or Y shoots / jumps
       const def = typeof padDefense === 'function' && padDefense(i);
       sprint = sprint || B(7) || B(5); a = a || B(0) || (def && B(2)); b = b || (def ? B(3) : B(2) || B(3)); st = st || B(9); bk = bk || B(1);
@@ -1050,7 +1052,7 @@ function setupTouch() {
   { const pl = $('tPL'), ch = $('playChips');      /* PLAY: tap for the three calls, tap one */
     if (pl && ch) { pl.addEventListener('touchstart', e => { e.preventDefault(); e.stopPropagation(); audioInit(); ch.classList.toggle('on'); }, { passive: false });
       ch.querySelectorAll('[data-play]').forEach(b => b.addEventListener('touchstart', e => { e.preventDefault(); e.stopPropagation(); touch.play = b.dataset.play; ch.classList.remove('on'); }, { passive: false })); } }
-  for (const [id, k] of [['tA', 'a'], ['tB', 'b'], ['tLT', 'lt'], ['tPK', 'pk'], ['tMenu', 'start'], ['tOOP', 'oop']]) {
+  for (const [id, k] of [['tA', 'a'], ['tB', 'b'], ['tLT', 'lt'], ['tPK', 'pk'], ['tMenu', 'start'], ['tOOP', 'oop'], ['tTALK', 'talk']]) {
     const el = $(id);
     el.addEventListener('touchstart', e => { if (k === 'lt') { touch.lt = !touch.lt; el.classList.toggle('on', touch.lt); e.preventDefault(); e.stopPropagation(); audioInit(); return; }      /* the gold button is a switch on a phone: tap on, tap off (you need that thumb for the sticks) */
       touch[k] = true; touch[k + 'Tap'] = true; el.classList.add('on');      /* latched: a tap shorter than a frame still counts */ e.preventDefault(); e.stopPropagation(); audioInit(); }, { passive: false });
@@ -1859,6 +1861,7 @@ function poseOfRaw(anim, t, o) {
         case 'pound': { const b2 = Math.max(0, Math.sin(t * 12)); S_('shR', -0.9, 0, 0.5 - b2 * 0.2); S_('elR', -2.0 - b2 * 0.3); S_('shL', -0.2, 0, 1.2); S_('elL', -0.4); S_('chest', -0.2); S_('neck', -0.4); legs(-0.2, 0.3, -0.2, 0.3, 0.15); break; }      /* chest pound, head back */
         case 'shrug': S_('shR', -0.5, 0, -0.9); S_('elR', -1.6); S_('wrR', -1.0); S_('shL', -0.5, 0, 0.9); S_('elL', -1.6); S_('wrL', -1.0); S_('neck', 0, 0, s * 0.1); S_('chest', -0.05); break;
         case 'floor': { const b2 = Math.max(0, Math.sin(t * 10)); legs(-0.9, 1.2, -0.9, 1.2, 0.2); p.y = -0.3; S_('spine', 0.6); S_('neck', -0.5); S_('shR', -0.9 - b2 * 0.2, 0, -0.2); S_('shL', -0.9 - b2 * 0.2, 0, 0.2); S_('elR', -0.3); S_('elL', -0.3); S_('wrR', 0.8); S_('wrL', 0.8); break; }      /* slaps the floor */
+        case 'shimmy': { const w2 = Math.sin(t * 15); armsDown(); S_('shR', -0.45, 0, -0.45); S_('elR', -1.5); S_('shL', -0.45, 0, 0.45); S_('elL', -1.5); S_('chest', 0.05, w2 * 0.38, 0); S_('spine', 0.12, -w2 * 0.1, 0); S_('neck', -0.1, -w2 * 0.22, 0); legs(-0.25, 0.4, -0.25, 0.4, 0.16); p.y = -0.06; break; }      /* shoulders shake */
         case 'wag': armsDown(); S_('shR', -1.9, 0, -0.1); S_('elR', -1.2); S_('wrR', 0, 0, s * 0.7); S_('neck', 0, s * 0.2, 0); S_('chest', -0.06); break;      /* finger wag: not in here */
         case 'airflex': S_('shR', -0.2, 0, -1.55); S_('elR', -2.3); S_('shL', -0.2, 0, 1.55); S_('elL', -2.3); S_('wrR', -0.6); S_('wrL', -0.6); S_('chest', -0.25); S_('neck', -0.35); S_('hpR', -0.9, 0, -0.15); S_('knR', 1.5); S_('hpL', -0.5, 0, 0.15); S_('knL', 1.2); break;      /* double bicep in the air, knees tucked */
         case 'greenbean': { const w2 = Math.sin(t * 6); S_('shR', -3.0, 0, 0.18); S_('shL', -3.0, 0, -0.18); S_('elR', -0.15); S_('elL', -0.15); S_('hips', 0, 0, w2 * 0.2); S_('spine', 0, 0, -w2 * 0.28); S_('chest', 0, 0, w2 * 0.2); S_('neck', 0, 0, -w2 * 0.15); S_('hpR', 0, 0, -0.02); S_('hpL', 0, 0, 0.02); p.y = 0.02 * Math.abs(w2); break; }      /* long and thin, hands together overhead, swaying like a stalk */

@@ -58,7 +58,7 @@ function checkAch() {
 function gainRep(v) {
   S.rep += Math.round(v); const r = rankOf(S.rep);
   if (r > S.seenRank) {
-    S.seenRank = r; const n = DRIP.filter(d => d.rank === r && d.src === 'shop').length + MOVES.concat(JUMPERS, DUNKS, CELEBS).filter(m => m.rank === r).length;
+    S.seenRank = r; setTimeout(() => celebUnlock(), 2600); const n = DRIP.filter(d => d.rank === r && d.src === 'shop').length + MOVES.concat(JUMPERS, DUNKS, CELEBS).filter(m => m.rank === r).length;
     const ct = TIERS_COURT.find(t => t.rank === r);
     setTimeout(() => { toast('RANK UP: ' + RANKS[r].n, (ct ? 'New court: ' + ct.n + ' · ' : '') + n + ' new things in the shops', 'rank'); sfx('rank'); }, 900);
   }
@@ -120,6 +120,7 @@ function finishGame(res, m, tier, st, cfg) {
   for (const k of ['pts', 'ast', 'reb', 'stl', 'blk', 'ankles', 'greens', 'dunks', 'threes', 'bravs', 'fires']) L[k] = (L[k] || 0) + s[k];
   L.games = (L.games || 0) + 1; L.bestPts = Math.max(L.bestPts || 0, (res.stats && res.stats.pts) | 0); if (res.win) L.wins = (L.wins || 0) + 1; if (res.shutout && res.win) L.shutouts = (L.shutouts || 0) + 1;
   gainRep(rep); checkAch(); save();
+  { const ups = bxGame(s); if (ups.length) { pts.push(...ups.map(u => 'EARNED: ' + u)); save(); } }      /* smarts you grew by doing the thing */
   if (pts.length) setTimeout(() => { toast('STREET SMARTS', pts.join(' · '), 'ach'); sfx('unlock'); }, 1600);
   uiResults(res, { vc, rep, bxp: bx, pts, notes }, st ? () => launchGame(m, tier, st) : null);
 }

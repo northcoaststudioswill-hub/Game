@@ -125,7 +125,8 @@ function hudMatch() {
     if (touch.lt) { const sk = (has ? 'b' : offb ? 'o' : 'd') + (M_.B.state === 'shot' || M_.B.state === 'loose' ? 's' : ''); if (touch.ltK === undefined) touch.ltK = sk; if (sk !== touch.ltK || M_.phase !== 'live' || me.st === 'shoot' || me.st === 'finish') { touch.lt = false; touch.ltK = undefined; $('tLT').classList.remove('on'); } } else touch.ltK = undefined;
     const a = has ? 'PASS' : offb ? 'CALL' : M_.arcade ? 'SHOVE' : 'STEAL', b = has ? 'SHOOT' : 'JUMP', h = has ? (me.live === 'dead' ? 'DRIBBLE USED · PASS · SHOOT · FAKE · STICK PIVOTS' : '↓ HOLD SHOOT · ↑ DRIVE · ←→ MOVES') : offb ? 'SKILL STICK' : '↑ HANDS UP · ↓ ' + (M_.arcade ? 'SHOVE' : 'STEAL') + ' · JUMP AT THE RELEASE TO CONTEST';
     { const up = !has && (M_.B.state === 'shot' || (M_.B.state === 'loose' && M_.B.rebound)), l = up && !M_.arcade ? 'BOX OUT' : has ? 'POST' : offb ? (M_.arcade ? 'SWING' : 'SCREEN') : M_.arcade ? 'SWING' : 'BODY UP', e = $('tLT'); if (e && e.textContent !== l) e.textContent = l; }
-    { const e = $('tOOP'); if (e) { const on = canSelfOop(me); if (e.classList.contains('off') === on) e.classList.toggle('off', !on); } }      /* GLASS: only when a self-oop is on */
+    { const e = $('tOOP'); if (e) { const on = canSelfOop(me); if (e.classList.contains('off') === on) e.classList.toggle('off', !on); } }
+    { const e = $('tTALK'); if (e) { const on = talkOpen(me); if (e.classList.contains('off') === on) e.classList.toggle('off', !on); } }      /* TALK: only right after your big play */      /* GLASS: only when a self-oop is on */
     { const mates = M_.P.some(q => q.team === me.team && q !== me), canPick = has && M_.P.some(q => q.team === me.team && q !== me && !q.user), canSw = !has && !offb && mates, e = $('tPK'); e.classList.toggle('off', !(M_.phase === 'live' && (canPick || canSw))); const l = canSw ? 'SWITCH' : 'PICK'; if (e.textContent !== l) e.textContent = l; }
     if ($('tA').textContent !== a) $('tA').textContent = a; if ($('tB').textContent !== b) $('tB').textContent = b; if ($('hintR').textContent !== h) $('hintR').textContent = h;
   }
@@ -257,13 +258,13 @@ function uiPlayer(tab) {
         }
       }
     } else if (st.tab === 'badges') {
-      h += `<p class="mu">Earn smarts XP by doing the thing in real games. 100 XP = 1 point in that category. Higher tiers need the attribute to back it up.</p>`;
+      bxCheck(); h += `<p class="mu">Every smart grows by <b>doing its thing</b> in real games (the bar under each one): fill it and the next tier is yours, as long as the attribute backs it up. Smarts points (100 XP in a category) still buy a tier straight away.</p>`;
       for (const c of ['F', 'S', 'P', 'D']) {
         h += `<div class="cat" style="color:${CATS[c][1]}">${CATS[c][0]} · <span class="ye">${S.bp[c]} PTS</span> <span class="mu">· ${Math.floor(S.bxp[c])}/100 XP</span></div><div class="grid">`;
         for (const b of BADGES) if (b.cat === c) {
           const t = S.badges[b.id] || 0, nxt = t + 1, need = nxt <= 4 ? b.req[nxt] : 0, ok = nxt <= 4 && S.attrs[b.req[0]] >= need && S.bp[c] >= TIER_COST[nxt];
           h += `<div class="card"><h3 style="color:${TIER_COL[t] === '#555' ? 'var(--bone)' : TIER_COL[t]}">${b.n}</h3><div class="pips">${[1, 2, 3, 4].map(i => `<i style="background:${i <= t ? TIER_COL[i] : 'var(--line)'}"></i>`).join('')}<span class="tag mu">${TIERS[t]}</span></div><p>${b.d}</p>`;
-          h += nxt > 4 ? `<p class="cy">Iced out. Nothing left to prove.</p>` : `<div class="row" style="margin-top:5px"><p class="g" style="color:${S.attrs[b.req[0]] >= need ? 'var(--go)' : 'var(--warn)'}">${TIERS[nxt]}: needs ${ATTR[b.req[0]].n} ${need}</p>${Btn(TIER_COST[nxt] + ' PT', () => { S.bp[c] -= TIER_COST[nxt]; S.badges[b.id] = nxt; sfx('unlock'); toast(b.n + ' → ' + TIERS[nxt], b.d, 'ach'); save(); rerender(); }, 'sm', !ok)}</div>`;
+          h += bxRow(b); h += nxt > 4 ? `<p class="cy">Iced out. Nothing left to prove.</p>` : `<div class="row" style="margin-top:5px"><p class="g" style="color:${S.attrs[b.req[0]] >= need ? 'var(--go)' : 'var(--warn)'}">${TIERS[nxt]}: needs ${ATTR[b.req[0]].n} ${need}</p>${Btn(TIER_COST[nxt] + ' PT', () => { S.bp[c] -= TIER_COST[nxt]; S.badges[b.id] = nxt; sfx('unlock'); toast(b.n + ' → ' + TIERS[nxt], b.d, 'ach'); save(); rerender(); }, 'sm', !ok)}</div>`;
           h += `</div>`;
         }
         h += `</div>`;
@@ -288,7 +289,7 @@ function uiPlayer(tab) {
       h += `<p class="mu">The right stick is your skill stick. With the ball: flick ← → for your side move, ↙ ↘ for your stepback, ↖ ↗ for your spin, pull ↓ and hold to shoot, push ↑ to attack the rim.</p>`;
       h += `<p class="mu">Single moves: these three are what the <b>Your Picks</b> dribble package uses.</p>`; sec('SIDE MOVE  ← →', MOVES.filter(m => m.slot === 'side'), 'side', 'handle'); sec('STEPBACK  ↙ ↘', MOVES.filter(m => m.slot === 'back'), 'back', 'handle'); sec('SPIN  ↖ ↗', MOVES.filter(m => m.slot === 'diag'), 'diag', 'handle');
       h += `<div class="cat">FINISHES AND JUMPER VARIATIONS</div><div class="card"><p>Everyone has these. The move stick picks one as you go up.</p>` + FINISHES.map(f => `<p><b>${f.n}</b> · ${f.d}</p>`).join('') + `</div>`;
-      sec('JUMPSHOT', JUMPERS, 'jumper'); sec('SIGNATURE DUNK <span class="mu" style="text-transform:none;letter-spacing:.02em">— one show-stopper that joins your dunk package</span>', DUNKS.filter(m => m.sig || m.id === 'twohand' || S.moves.owned.includes(m.id)).map(m => m.id === 'twohand' ? Object.assign({}, m, { n: 'None', d: 'Just the package.' }) : m), 'dunk', 'dunk'); sec('CELEBRATION', CELEBS, 'celeb');
+      sec('JUMPSHOT', JUMPERS, 'jumper'); sec('SIGNATURE DUNK <span class="mu" style="text-transform:none;letter-spacing:.02em">— one show-stopper that joins your dunk package</span>', DUNKS.filter(m => m.sig || m.id === 'twohand' || S.moves.owned.includes(m.id)).map(m => m.id === 'twohand' ? Object.assign({}, m, { n: 'None', d: 'Just the package.' }) : m), 'dunk', 'dunk'); celebUnlock(true); h += celebUI(r);
     } else if (st.tab === 'crew') {
       h += NET.room && NET.connected ? onlineBlock(null, null) : offlineCard();
       h += `<div class="cat">HOMIES · ${S.homies.length}</div>` + (S.homies.length ? S.homies.map(b => `<div class="card"><h3>${esc(b.name)} <span class="mu">${ovrOf(b.attrs)} OVR</span></h3><p>${STYLE[b.build.style].n} · ${fmtH(b.build.body.h)}${b.net ? ' · met online' : ''}</p></div>`).join('') : `<p class="mu">Nobody yet.</p>`);

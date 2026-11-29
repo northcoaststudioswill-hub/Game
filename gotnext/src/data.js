@@ -1,6 +1,6 @@
 // GOT NEXT — data: everything a designer would want to edit lives here.
 'use strict';
-const VERSION = '0.31.0';
+const VERSION = '0.32.0';
 // The brand in one place. Rename the game here and the title, signs, codes and docs strings follow.
 const BRAND = {
   name: 'GOT NEXT', a: 'GOT', b: 'NEXT', code: 'GN',
@@ -181,6 +181,7 @@ const FINISHES = [
 ];
 const CELEBS = [
   { id: 'flex', n: 'The Flex', cost: 0, rank: 0 },
+  { id: 'shimmy', n: 'The Shimmy', cost: 600, rank: 1 }, { id: 'wag', n: 'Finger Wag', cost: 800, rank: 1 }, { id: 'stare', n: 'Stare Down', cost: 1600, rank: 2 },
   { id: 'goggles', n: 'Three Goggles', cost: 0, rank: 0 }, { id: 'bow', n: 'Take A Bow', cost: 0, rank: 0 }, { id: 'callme', n: 'Call Me', cost: 0, rank: 0 },
   { id: 'salute', n: 'Salute The Flag', cost: 500, rank: 1 },
   { id: 'count', n: 'Count The HC', cost: 1500, rank: 2 },

@@ -5,7 +5,7 @@ const ARC = 6.75, GRAV = 9.8, HOOP_Y = 3.05;
 const SPOTS = [[-6.9, 0.7], [6.9, 0.7], [-5.6, 5.3], [5.6, 5.3], [0, 7.7], [-2.7, 1.3], [2.7, 1.3], [0, 4.8]];
 // a rating as 0..1, curved: the low end is worse than a straight line (a 55 plays like a 55, not like most of a 99), the top is the same 1
 const nAtt = (p, id) => Math.pow(clamp((att(p, id) - 25) / 74, 0, 1.08), 1.25);
-function att(p, id) { const v = p.A && p.A[id]; return (typeof v === 'number' && v === v ? v : 60) + (p.bravT > 0 ? 8 : 0) + (p.puA ? (p.puA[id] || 0) : 0); }
+function att(p, id) { const v = p.A && p.A[id]; return (typeof v === 'number' && v === v ? v : 60) + (p.bravT > 0 ? 8 : 0) + (p.puA ? (p.puA[id] || 0) : 0) + (p.talkT > 0 || p.wokeT > 0 ? talkAtt(p, id) : 0); }
 const bt = (p, id) => p.b.badges[id] || 0;
 const dHoop = p => Math.hypot(p.x, p.z);
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -141,11 +141,12 @@ function foul(d, o, kind, keep) {
 const COURT = { x0: -8, x1: 8, z0: -1.6, z1: 13 };      /* the painted lines */
 function andOne(p, d) {
   const M_ = MT; if (M_.phase === 'over') return; M_.score[p.team] += 1; p.stats.pts += 1; call('AND ONE', p.b.name + ' +1 · ' + d.b.name + ' fouled', '#ffc531', 1.4);
-  if (gameWon(M_, p.team)) { crowdReact('win', p.team); highlight('winner', p); say(p, 'end', 1); M_.phase = 'over'; M_.pt = 2.6; sfxM('buzz'); call(p.team === 0 ? 'BALL GAME!' : 'GAME OVER', `${M_.score[0]} — ${M_.score[1]}`, p.team === 0 ? '#33ff88' : '#ff4040', 2.5); }  gamePoint(p);
+  if (gameWon(M_, p.team)) { { const cw = celebFor(p, 'win'); if (cw) p.celebStyle = cw; } crowdReact('win', p.team); highlight('winner', p); say(p, 'end', 1); M_.phase = 'over'; M_.pt = 2.6; sfxM('buzz'); call(p.team === 0 ? 'BALL GAME!' : 'GAME OVER', `${M_.score[0]} — ${M_.score[1]}`, p.team === 0 ? '#33ff88' : '#ff4040', 2.5); }  gamePoint(p);
 }
 function scorePts(p, pts, how) {
   rkAdd(p.team, how === 'dunk' ? 12 : 8);      /* RUCKUS TIME fills */
   const M_ = MT; if (p.pu && p.pu.id === 'double' && !M_.practice) { pts *= 2; p.pu = null; p.puA = null; if (M_.net === 'host') netEv({ k: 'pu', a: 'x', i: p.i }); call('DOUBLE UP', p.b.name + ' · that one counts ' + pts, '#ff4fd8', 1.2); }
+  bxScore(p, how); bigPlay(p, how === 'dunk' ? 'dunk' : M_.B.kind === 'three' ? 'three' : 'make');
   M_.score[p.team] += pts; p.stats.pts += pts; p.stats.fgm++; p.hot++; p.cold = 0; faceExpr(p.rig, 'grin', 2.4); M_.lastScorer = p; if (M_.stops) M_.stops[1 - p.team] = 0;
   if (!M_.arcade && p.hot === 3) floatTxt(p, 'HEATING UP', '#ff8a1f');
   if (how === 'dunk' || pts >= 2 || (M_.runS && M_.runS.n >= 2)) sfx('crowdup');
@@ -167,8 +168,9 @@ function scorePts(p, pts, how) {
   M_.phase = 'scored'; M_.pt = how === 'dunk' ? 2.1 : 1.45; p.st = 'celeb'; p.t = 0;
   { const eq = p.b.moves.celeb, vic = how === 'dunk' && p.finish ? p.finish.hit : null;      // what he does about it: his own celebration, or one that fits the play
     p.celebStyle = how === 'dunk' ? (vic ? pick(['stare', 'toosmall', 'flexdown', 'flexdown', 'rock']) : pick([eq, 'flexdown', 'pound', 'floor', 'nightnight', 'pout', 'greengiant', 'pour40', 'fentlean'])) : pts >= 2 ? pick([eq, eq, 'goggles', 'goggles', 'shh', 'shrug', 'nightnight', 'pout', 'iceveins', 'greenbean', 'callme']) : pick([eq, eq, eq, 'shrug', 'pound', 'bow', 'callme']);
+    { const cs = celebFor(p, how === 'dunk' ? 'dunk' : M_.B.kind === 'three' ? 'three' : ''); if (cs) p.celebStyle = cs; }      /* the one he set for this moment (MY PLAYER → MOVES) */
     p.celebAt = vic || null; if (M_.net === 'host') netEv({ k: 'cs', i: p.i, s: p.celebStyle }); }
-  if (gameWon(M_, p.team)) { crowdReact('win', p.team); highlight('winner', p); say(p, 'end', 1); M_.phase = 'over'; M_.pt = 2.6; sfxM('buzz'); call(p.team === 0 ? 'BALL GAME!' : 'GAME OVER', `${M_.score[0]} — ${M_.score[1]}`, p.team === 0 ? '#33ff88' : '#ff4040', 2.5); }  gamePoint(p);
+  if (gameWon(M_, p.team)) { { const cw = celebFor(p, 'win'); if (cw) p.celebStyle = cw; } crowdReact('win', p.team); highlight('winner', p); say(p, 'end', 1); M_.phase = 'over'; M_.pt = 2.6; sfxM('buzz'); call(p.team === 0 ? 'BALL GAME!' : 'GAME OVER', `${M_.score[0]} — ${M_.score[1]}`, p.team === 0 ? '#33ff88' : '#ff4040', 2.5); }  gamePoint(p);
 }
 function floatTxt(p, txt, col) { hudFloat(p, txt, col); if (MT && MT.net === 'host') netEv({ k: 'f', i: p.i, t: txt, c: col || '#fff' }); }
 // a little dust off the court: landings, hard cuts, bodies hitting the floor
@@ -284,8 +286,9 @@ function releaseShot(p) {
   // blocked?
   for (const o of MT.P) {
     if (o.team === p.team || o.st !== 'jump' || dist(o, p) > 1.45) continue;
-    const pb = (1 + px(o, 'block')) * (0.06 + nAtt(o, 'block') * 0.28 + 0.04 * bt(o, 'nofly')) * (s.j.id === 'quick' ? 0.7 : 1) * (kind === 'three' ? 0.8 : 1) * (s.fade ? 0.55 : 1);
-    if (Math.random() < pb) return blocked(p, o);
+    const tm = blockTiming(o), pb = (1 + px(o, 'block')) * (0.06 + nAtt(o, 'block') * 0.28 + 0.04 * bt(o, 'nofly')) * (s.j.id === 'quick' ? 0.7 : 1) * (kind === 'three' ? 0.8 : 1) * (s.fade ? 0.55 : 1) * (0.45 + 0.9 * tm);      /* timing: at the top of your jump as the ball leaves his hand */
+    if (Math.random() < pb) return blocked(p, o, tm);
+    if (o.user) timingTxt(o, tm);
   }
   B.foulBy = null;
   if (!MT.arcade && !MT.practice) for (const o of MT.P) {
@@ -294,14 +297,14 @@ function releaseShot(p) {
     const fch = clamp(0.06 + fly + (o.lunge ? 0.2 : 0) + (0.62 - dd) * 0.5 - nAtt(o, 'perd') * 0.25 - 0.05 * bt(o, 'ground') - 0.07 * bt(o, 'hardhat'), 0.02, 0.45);
     if (Math.random() < fch) { B.foulBy = o; break; }
   }
-  { const u = MT.me; if (u && u.team !== p.team && !p.user && c >= 0.4 && dist(u, p) < 2.2 && (u.st === 'jump' || u.handsUp)) floatTxt(u, c >= 0.6 ? 'SMOTHERED' : 'GOOD CONTEST', c >= 0.6 ? '#33e0ff' : '#9fe6ff'); }      /* your defense, said out loud */
+  { const u = MT.me; if (u && u.team !== p.team && !p.user && c >= 0.4 && dist(u, p) < 2.2 && (u.st === 'jump' || u.handsUp)) { stx(u, 'cont'); if (B.foulBy !== u) stx(u, 'clean'); } if (u && u.team !== p.team && !p.user && c >= 0.4 && dist(u, p) < 2.2 && (u.st === 'jump' || u.handsUp)) floatTxt(u, c >= 0.6 ? 'SMOTHERED' : 'GOOD CONTEST', c >= 0.6 ? '#33e0ff' : '#9fe6ff'); }      /* your defense, said out loud */
   if (autoT && !green) prob = Math.min(prob, base);
   if (heave) { prob = Math.min(prob, 0.03 + nAtt(p, 'three') * 0.06 + (green ? 0.06 : 0)); floatTxt(p, 'HEAVE', '#ffc531'); }
   const make = Math.random() < prob; p.stats.fga++;
   if (typeof vipShot === 'function') vipShot(p, { kind, c, make, green, step: !!p.stepJ, fade: !!s.fade, flo: !!s.floater, cs: p.catchT !== undefined && MT.time - p.catchT < 1.2 });      /* Sharpie's book (vip.js) */
   const pts = MT.arcade ? (kind === 'three' ? 3 : 2) : (kind === 'three' ? 2 : 1);
   handPos(p.rig, 'R', B.pos); B.pos.y += 0.12;
-  launch(p, make, pts, green && make && c < 0.4, heave ? 1.35 : s.floater ? 1.5 : s.j.arc, kind); if (heave) MT.B.heave = true; if (s.bank && !heave) bankPath();
+  launch(p, make, pts, green && make && c < 0.4, heave ? 1.35 : s.floater ? 1.5 : s.j.arc, kind); if (heave) MT.B.heave = true; if (s.bank && !heave) bankPath(); MT.B.cx = c; MT.B.auto = !!autoT;
   if (p.user && !s.auto) {
     const lbl = green && make ? (c < 0.4 ? 'GREEN' : 'GREEN · THROUGH A HAND') : green ? 'Perfect release · too much hand' : e < w * 2.2 ? (err < 0 ? 'Slightly early' : 'Slightly late') : err < 0 ? (e > 0.45 ? 'Very early' : 'Early') : (e > 0.45 ? 'Very late' : 'Late');
     fb(p, lbl + (c > 0.06 ? ` · ${Math.round(c * 100)}% contested` : ' · wide open'), green && make ? '#33ff88' : '#fff');
@@ -330,7 +333,7 @@ function launch(p, make, pts, green, arc, kind) {
   const B = MT.B; B.state = 'shot'; B.holder = null; B.shooter = p; B.lastTeam = p.team; B.make = make; B.pts = pts; B.green = green; B.kind = kind; B.t = 0; B.shotId = (B.shotId || 0) + 1; B.tipped = false; B.clockAt = MT.clock; B.err = p.st === 'shoot' && p.shot && isFinite(p.shot.err) ? p.shot.err : 0; B.sx = p.x; B.sz = p.z;
   const d = Math.hypot(B.pos.x, B.pos.z);
   let ex = 0, ez = 0; if (!make) { const a = rnd(0, 6.283), r = rnd(0.32, 0.384); ex = Math.cos(a) * r; ez = Math.sin(a) * r * 0.8 + 0.05; }
-  B.tx = ex; B.tz = ez; B.bank = null; B.tip = false; B.heave = false;
+  B.tx = ex; B.tz = ez; B.bank = null; B.tip = false; B.heave = false; B.cx = 0; B.auto = false;
   B.T = clamp(0.48 + d * 0.085, 0.42, 1.5) * (0.9 + 0.1 * (arc || 1)) * (arc > 1.3 ? 1.15 : 1);
   if (d > 3 && (kind === 'three' || kind === 'mid')) { const dy = HOOP_Y + 0.06 - B.pos.y, ang = (47 + ((arc || 1) - 1) * 10) * Math.PI / 180; B.T = clamp(Math.sqrt(Math.max(0.05, 2 * (Math.tan(ang) * d - dy) / GRAV)), 0.6, 1.7); }      /* a shooter's arc, about 47 degrees (a moonball higher, a line drive lower): a high arc makes the rim bigger */
   B.vel.set((ex - B.pos.x) / B.T, (HOOP_Y + 0.06 - B.pos.y + 0.5 * GRAV * B.T * B.T) / B.T, (ez - B.pos.z) / B.T);
@@ -350,13 +353,29 @@ function selfOop(p) {
   const T1 = 0.4, bp = V3(clamp(p.x * 0.12, -0.35, 0.35), HOOP_Y + 0.78, -0.34); B.glass = { T1, bp }; B.vel.set((bp.x - B.pos.x) / T1, (bp.y - B.pos.y + 0.5 * GRAV * T1 * T1) / T1, (bp.z - B.pos.z) / T1);
   floatTxt(p, 'OFF THE GLASS', '#7de3ff'); sfx('ui'); return true;
 }
-function blocked(p, o) {
+// how well a jump was timed for a block: 1 at the top of the jump (0.31 s up), 0 a quarter second either side
+function blockTiming(o) { return o.st === 'jump' ? clamp(1 - Math.abs(o.t - 0.31) / 0.26, 0, 1) : 0; }
+function timingTxt(o, tm) { if (MT.time - (o.tmTxt || -9) < 1) return; o.tmTxt = MT.time; if (tm < 0.45) floatTxt(o, o.t < 0.31 ? 'JUMPED EARLY' : 'JUMPED LATE', '#8d8d99'); }
+function blocked(p, o, tm) {
   if (typeof vipBlocked === 'function') vipBlocked(p);
-  const B = MT.B; p.stats.fga++; o.stats.blk++; o.swatT = 0.45; MT.hoopT = 0.2; B.state = 'loose'; B.holder = null; B.shooter = null; B.lastTeam = o.team; B.t = 0; MT.looseT = 0;
-  handPos(p.rig, 'R', B.pos); const a = Math.atan2(p.x - o.x, p.z - o.z) + rnd(-0.8, 0.8); B.vel.set(Math.sin(a) * rnd(3, 6), rnd(1, 3), Math.cos(a) * rnd(3, 6));
-  if (p.st === 'finish') highlight('swat', o, p); say(o, 'd');
-  call(pick(CALLS.block), o.b.name, '#33e0ff', 1.1); sfxM('block'); addBrav(o, 0.15); MT.slow = 0.25; if (p.st === 'finish') { p.finish.done = true; p.finish.blocked = true; p.bumpT = 0.3; p.bumpX = -0.3; p.bumpZ = rnd(-0.15, 0.15); }
-  crowdReact('block', o.team); B.rebound = false; o.tauntT = 1.3; floatTxt(o, pick(['GET THAT OUT', 'PACKED', 'NOT IN HERE', 'SEND IT BACK']), '#33e0ff'); if (MT.net === 'host') netEv({ k: 'ta', i: o.i });
+  tm = tm === undefined ? blockTiming(o) : tm;
+  const B = MT.B, fin = p.st === 'finish', l = dHoop(p) || 1, behind = fin && ((o.x - p.x) * -p.x + (o.z - p.z) * -p.z) / l < -0.1 && Math.hypot(o.vx || 0, o.vz || 0) > 1.6;      /* he came from behind the finisher */
+  p.stats.fga++; o.stats.blk++; o.swatT = 0.45; MT.hoopT = 0.2; B.holder = null; B.shooter = null; B.lastTeam = o.team; B.t = 0; MT.looseT = 0;
+  handPos(p.rig, 'R', B.pos);
+  // what the block does with the ball: pinned on the glass (he keeps it), tipped to a teammate, or sent away
+  const mate = MT.P.filter(q => q.team === o.team && q !== o && q.st !== 'stagger').sort((a, b) => dist(a, o) - dist(b, o))[0];
+  let how = 'swat';
+  if (fin && l < 2.4 && tm > 0.6 && !MT.arcade && Math.random() < 0.12 + 0.22 * nAtt(o, 'block')) how = 'pin';
+  else if (mate && dist(mate, o) < 7 && tm > 0.4 && Math.random() < 0.3 + 0.25 * nAtt(o, 'iq')) how = 'tip';
+  if (how === 'pin') { give(o); changePoss(o.team); }
+  else if (how === 'tip') { B.state = 'loose'; const dx = mate.x - B.pos.x, dz = mate.z - B.pos.z, dd = Math.hypot(dx, dz) || 1, T = clamp(dd / 7, 0.35, 0.9); B.vel.set(dx / T, (1.1 - B.pos.y + 0.5 * GRAV * T * T) / T, dz / T); }
+  else { B.state = 'loose'; const a = Math.atan2(p.x - o.x, p.z - o.z) + rnd(-0.8, 0.8); B.vel.set(Math.sin(a) * rnd(3, 6), rnd(1, 3), Math.cos(a) * rnd(3, 6)); }
+  if (fin) highlight('swat', o, p); say(o, 'd');
+  const nm = behind ? 'CHASE-DOWN!' : how === 'pin' ? 'PINNED TO THE GLASS' : tm > 0.85 ? 'REJECTED!' : pick(CALLS.block);
+  call(nm, o.b.name + (how === 'tip' ? ' · tipped to ' + mate.b.name : ''), '#33e0ff', 1.1); sfxM('block'); addBrav(o, behind || how === 'pin' ? 0.22 : 0.15); MT.slow = behind || how === 'pin' ? 0.4 : 0.25; if (fin) { p.finish.done = true; p.finish.blocked = true; p.bumpT = 0.3; p.bumpX = -0.3; p.bumpZ = rnd(-0.15, 0.15); }
+  if (behind && o.mine) MT.bonusRep = (MT.bonusRep || 0) + 4;
+  crowdReact('block', o.team); B.rebound = false; o.tauntT = 1.3; floatTxt(o, how === 'pin' ? 'MINE' : pick(['GET THAT OUT', 'PACKED', 'NOT IN HERE', 'SEND IT BACK']), '#33e0ff'); if (MT.net === 'host') netEv({ k: 'ta', i: o.i });
+  bigPlay(o, 'block');
 }
 function finishRange(p) { return MT.arcade ? 5.6 : 2.5 + nAtt(p, 'vert') * 0.6 + 0.25 * bt(p, 'gravity'); }
 // who is in the way of this finish: the opponent most in the lane between you and the rim (or waiting under it).
@@ -454,9 +473,10 @@ function resolveFinish(p) {
   c *= (1 - 0.13 * bt(p, 'lobby')) * soft * (1 - 0.3 * fs);
   for (const o of MT.P) {
     if (o.team === p.team || o.st === 'stagger' || dist(o, p) > 1.7) continue;
-    let pb = (0.10 + nAtt(o, 'block') * 0.38 + 0.05 * bt(o, 'nofly')) * (f.type === 'dunk' ? 0.6 : 1) * (1 - nAtt(p, 'str') * 0.25); if (o.st !== 'jump') pb *= 0.1; pb *= soft;
+    const tm = blockTiming(o); let pb = (0.10 + nAtt(o, 'block') * 0.38 + 0.05 * bt(o, 'nofly')) * (f.type === 'dunk' ? 0.6 : 1) * (1 - nAtt(p, 'str') * 0.25); if (o.st !== 'jump') pb *= 0.1; else pb *= 0.45 + 0.9 * tm; pb *= soft;
     if (MT.arcade) pb *= 0.6; pb *= 1 - 0.35 * fs;
-    if (Math.random() < pb) return blocked(p, o);
+    if (Math.random() < pb) return blocked(p, o, tm);
+    if (o.user && o.st === 'jump') timingTxt(o, tm);
   }
   const put = p.putT > 0 ? 0.05 * bt(p, 'putback') : 0; p.stats.fga++;
   const pts = MT.arcade ? 2 : 1;
@@ -472,21 +492,21 @@ function resolveFinish(p) {
       f.hangT = (MT.arcade ? 0.34 : 0.22) + (f.style === 'squat' ? 0.3 : f.style === 'hangtwo' ? 0.2 : 0); MT.hoopT = 0.6;
       highlight(vic ? 'poster' : f.oop ? 'oop' : f.put ? 'putback' : (f.spin || ds.rep >= 6) ? 'dunk' : null, p, vic);
       call(f.oop ? 'ALLEY-OOP!' : f.logo ? 'FROM THE LOGO!' : f.put ? 'PUTBACK!' : vic ? 'POSTER!' : pick(CALLS.dunk), p.b.name + (vic ? ' on ' + vic.b.name : ds.rep ? ` · ${ds.n}` : ''), '#ff5a3c', 1.3); if (p.mine) MT.bonusRep = (MT.bonusRep || 0) + ds.rep;
-      scorePts(p, pts, 'dunk'); if (f.foulBy) { foul(f.foulBy, p, 'blocking', false); andOne(p, f.foulBy); } return;
+      B.cx = c; scorePts(p, pts, 'dunk'); if (f.foulBy) { foul(f.foulBy, p, 'blocking', false); andOne(p, f.foulBy); } return;
     }
     missed(p); B.state = 'loose'; B.holder = null; B.pos.set(0, HOOP_Y + 0.2, 0.2); B.vel.set(rnd(-2, 2), rnd(3, 5), rnd(1, 4)); B.rebound = true; B.shooter = p; B.t = 0; MT.hoopT = 0.4; sfxM('rim'); if (MT.drill) drillEvent('miss', p, { kind: 'dunk' }); fb(p, 'Rim check failed', '#ff8a1f'); p.hot = 0; p.fire = false; return;
   }
   const kAdj = { under: -0.04, over: -0.03, quick: -0.03, spin: -0.05, finger: -0.03, scoop: -0.03, reverse: -0.02, power: -0.04 + nAtt(p, 'str') * 0.1, euro: 0, lay: 0.02, hang: -0.02, switch: -0.01 }[f.kind] || 0;
   const prob = 0.46 + nAtt(p, 'layup') * 0.44 + 0.03 * bt(p, 'softmoney') + put + kAdj + px(p, 'fin') + px(p, 'close') + (f.postFin || 0) - c * (f.kind === 'power' ? 0.45 : 0.6) + (p.fire ? 0.3 : 0);
   const lk = Math.random() < prob; if (typeof vipFin === 'function') vipFin(p, f.kind || 'lay', lk, c);
-  handPos(p.rig, f.bh || 'R', B.pos); launch(p, lk, pts, false, 1, 'close'); if (f.foulBy) B.foulBy = f.foulBy; B.T = 0.32; B.vel.set(-B.pos.x / B.T, (HOOP_Y + 0.06 - B.pos.y + 0.5 * GRAV * B.T * B.T) / B.T, -B.pos.z / B.T);
+  handPos(p.rig, f.bh || 'R', B.pos); launch(p, lk, pts, false, 1, 'close'); B.cx = c; if (f.foulBy) B.foulBy = f.foulBy; B.T = 0.32; B.vel.set(-B.pos.x / B.T, (HOOP_Y + 0.06 - B.pos.y + 0.5 * GRAV * B.T * B.T) / B.T, -B.pos.z / B.T);
   if (!B.make) { B.vel.x += rnd(-0.6, 0.6); B.vel.z += rnd(0.2, 0.8); }
 }
 function startMove(p, slot, dx, dz) {
   if (p.moveCool > 0 || p.stam < 6) return;
   const mv = packMove(p, slot) || MOVE[p.b.moves[slot]] || MOVES.find(m => m.slot === slot);
   if (mv.keep) { dx *= 0.45; dz = -0.9; }            /* in-and-out: the fake goes sideways, the burst goes forward */ const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
-  const burstV = mv.burst * (1 + 0.06 * bt(p, 'getaway')) * (0.85 + nAtt(p, 'accel') * 0.22);
+  p.mvAt = MT.time; const burstV = mv.burst * (1 + 0.06 * bt(p, 'getaway')) * (0.85 + nAtt(p, 'accel') * 0.22);
   if (typeof vipMove === 'function') vipMove(p, mv.id);
   p.dblX = null;
   p.moveN = (p.moveN || 0) + 1; p.st = 'move'; p.t = 0; p.mv = { mv, dx, dz, v: burstV, slot, h0: p.hand }; p.moveCool = mv.dur * 0.48; p.stam -= mv.st; p.handSwT = MT.time + 0.8;      /* a hand you chose with a move stays chosen a while */ if (mv.slot === 'side' && !mv.keep) {      // a crossover: the ball goes to the hand on the side you go, as seen looking at the rim (it had them backwards:
@@ -510,7 +530,7 @@ function startMove(p, slot, dx, dz) {
     // he bit on the fake: his weight goes the opposite way to where the ball handler really went
     const ox = Math.cos(o.face), oz = -Math.sin(o.face), lat = -(dx * ox + dz * oz);
     o.stg = { dur: fall ? rnd(1.4, 1.8) : rnd(0.75, 0.95), fall, side: lat >= 0 ? 1 : -1, dir: [-dx, -dz], push: fall ? 2.0 : 1.5, kind: pick(['sit', 'sit', 'spin', 'knee']) };
-    p.stats.ankles++; say(p, 's'); if (fall) highlight('ankles', p, o);      /* only the ones that put him on the floor make the reel */ call(pick(CALLS.ankle), `${p.b.name} put ${o.b.name} on skates`, '#ffc531', 1.3); sfxM('ankle'); addBrav(p, 0.2); MT.slow = 0.3; crowdReact('ankles', p.team);
+    p.stats.ankles++; bigPlay(p, 'ankles'); say(p, 's'); if (fall) highlight('ankles', p, o);      /* only the ones that put him on the floor make the reel */ call(pick(CALLS.ankle), `${p.b.name} put ${o.b.name} on skates`, '#ffc531', 1.3); sfxM('ankle'); addBrav(p, 0.2); MT.slow = 0.3; crowdReact('ankles', p.team);
   } else if (readIt) { floatTxt(o, 'READ IT', '#7de3ff'); p.slowT = Math.max(p.slowT || 0, 0.18); }      /* he has seen that one: no step gained, and you lose a beat */
   else o.slowT = 0.22 + mv.ank;
 }
@@ -556,10 +576,10 @@ function applyHit(p, o, kind) {
   if (o.pu && o.pu.id === 'ghost') { floatTxt(o, 'PHASED', '#c8b8ff'); return; }      /* GHOST: it goes straight through him */
   { const fx = Math.sin(o.face), fz = Math.cos(o.face), facing = ((p.x - o.x) * fx + (p.z - o.z) * fz) / dd > 0.3, guard = o.user ? !!(IN[o.ctrl] && IN[o.ctrl].lt) : (o.st === 'free' && Math.random() > 1 - (0.15 + nAtt(o, 'perd') * 0.2));      /* the AI gets a hand up 15-35% of the time */
     if (guard && facing && o.st !== 'stagger' && o.st !== 'finish') {      /* hands up, facing it: BLOCKED, and the swinger is off balance */
-      floatTxt(o, 'BLOCKED', '#7de3ff'); sfxM('bump'); M_.hitStop = 0.06; addBrav(o, 0.06); rkAdd(o.team, 4);
+      floatTxt(o, 'BLOCKED', '#7de3ff'); stx(o, 'chin'); sfxM('bump'); M_.hitStop = 0.06; addBrav(o, 0.06); rkAdd(o.team, 4);
       p.st = 'stagger'; p.t = 0; p.stg = { dur: 0.7, fall: false, side: 0, dir: [-dir[0], -dir[1]], push: 1.4, kind: 'sit' }; return; } }
   if (p.gassed && Math.random() < 0.6) { floatTxt(o, 'PILLOW PUNCH', '#8d8d99'); sfxM('bump'); return; }
-  if (kind === 'punch' && Math.random() > 0.72 + (nAtt(p, 'str') - nAtt(o, 'str')) * 0.35 - 0.08 * bt(o, 'ironchin')) { floatTxt(o, 'SHRUGGED IT OFF', '#8d8d99'); sfxM('bump'); return; }
+  if (kind === 'punch' && Math.random() > 0.72 + (nAtt(p, 'str') - nAtt(o, 'str')) * 0.35 - 0.08 * bt(o, 'ironchin')) { floatTxt(o, 'SHRUGGED IT OFF', '#8d8d99'); stx(o, 'chin'); sfxM('bump'); return; }
   const ko = !p.gassed && Math.random() < ((kind === 'clothes' ? 0.36 : 0.18) + Math.min(0.3, (M_.brawlHeat || 0) * 0.08)) * (1 - 0.18 * bt(o, 'ironchin'));
   o.st = 'stagger'; o.t = 0; o.stg = { dur: ko ? 4.2 : kind === 'clothes' ? 2.0 : 1.5, fall: true, side: 0, dir, push: kind === 'clothes' ? 3.4 : 2.2, kind: ko ? pick(['flat', 'face']) : kind === 'clothes' ? 'flat' : pick(['sit', 'spin', 'flat']) };
   if (ko) { o.ko = 4.2; if (M_.net === 'host') netEv({ k: 'ko', i: o.i, d: 4.2 }); }
@@ -626,9 +646,9 @@ function resolveSteal(p) {
   const sc = stealChance(p, h), ch = sc.ch;
   if (p.user && sc.reach > 0.9) floatTxt(p, 'REACHED', '#8d8d99');
   if (Math.random() < ch) {
-    p.stats.stl++; rkAdd(p.team, 8); if (h.st === 'shoot' || h.st === 'finish' || h.st === 'hop') { h.st = 'free'; h.y = 0; h.rig.extraYaw = 0; } give(p); changePoss(p.team); crowdReact('steal', p.team); call(sc.tag === 'poke' ? 'POKED FROM BEHIND' : sc.tag === 'rip' ? 'RIPPED AT THE GATHER' : pick(CALLS.steal), p.b.name, '#33e0ff', 1); p.stats[sc.tag || 'reach'] = (p.stats[sc.tag || 'reach'] || 0) + 1; sfxM('steal'); addBrav(p, 0.15); say(p, 'd');
+    p.stats.stl++; rkAdd(p.team, 8); bigPlay(p, 'steal'); if (h.st === 'shoot' || h.st === 'finish' || h.st === 'hop') { h.st = 'free'; h.y = 0; h.rig.extraYaw = 0; } give(p); changePoss(p.team); crowdReact('steal', p.team); call(sc.tag === 'poke' ? 'POKED FROM BEHIND' : sc.tag === 'rip' ? 'RIPPED AT THE GATHER' : pick(CALLS.steal), p.b.name, '#33e0ff', 1); p.stats[sc.tag || 'reach'] = (p.stats[sc.tag || 'reach'] || 0) + 1; sfxM('steal'); addBrav(p, 0.15); say(p, 'd');
   } else {
-    p.slowT = 0.4 - 0.05 * bt(p, 'repo'); p.cool = 1.3; p.bumpT = 0.3; p.bumpX = 0.3; p.bumpZ = 0;
+    stx(h, 'keep'); p.slowT = 0.4 - 0.05 * bt(p, 'repo'); p.cool = 1.3; p.bumpT = 0.3; p.bumpX = 0.3; p.bumpZ = 0;
     if (h.reachSaw && h.reachBy === p) { p.slowT += 0.18; if (h.user) floatTxt(h, 'PROTECTED', '#7de3ff'); addBrav(h, 0.02); }      /* reached at air: he is off balance and the lane is there */
     const hf = [Math.sin(h.face), Math.cos(h.face)], dh = dist(h, p) || 1, behind = ((p.x - h.x) * hf[0] + (p.z - h.z) * hf[1]) / dh < -0.3, spam = Math.max(0, (p.reach || []).length - 1);
     const fch = (0.035 + 0.08 * spam + (sc.reach > 0.9 ? 0.12 : 0) + (behind ? 0.15 : 0)) * (1 - nAtt(p, 'steal') * 0.4) * (1 - 0.15 * bt(p, 'repo')) * (1 - 0.15 * bt(p, 'hardhat')) * (1 - px(p, 'whistle'));
@@ -1071,7 +1091,7 @@ function matchStep(dtReal) {
   if (M_.net === 'guest') return netGuestStep(dtReal);
   if (M_.cfg.lot && IN[0].aP && !M_.over && M_.me) { M_.cfg.lot.at = [M_.me.x, M_.me.z, M_.me.face]; M_.over = true; quitMatch(); return; }      /* the back lot: A puts the ball down, you are back on the Block where you stand */
   let dt = dtReal; if (M_.hitStop > 0) { M_.hitStop -= dtReal; dt *= 0.06; } else if (M_.slow > 0) { M_.slow -= dtReal; dt *= 0.35; }
-  M_.time += dt; const B = M_.B; hlStep(dtReal); bubStep(dtReal); if (M_.me && typeof vipTick === 'function') vipTick(M_.me); if (M_.block) blockBackdropStep(dt);
+  M_.time += dt; const B = M_.B; if (IN[0].talkE) { IN[0].talkE = false; if (M_.me && !M_.reel) talkTry(M_.me); } hlStep(dtReal); bubStep(dtReal); if (M_.me && typeof vipTick === 'function') vipTick(M_.me); if (M_.block) blockBackdropStep(dt);
   // phases
   if (M_.phase === 'check') { M_.pt -= dt; if (M_.pt <= 0) { M_.phase = 'live'; sfxM('whistle'); } }
   if (!M_.introDone && M_.phase === 'check' && M_.pt < 1.5 && !M_.practice && !M_.drill) { M_.introDone = true; for (const q of M_.P) if (q.team !== M_.me.team) floatTxt(q, (q === M_.me.man ? 'YOUR MAN · ' : '') + 'OVR ' + ovrOf(q.A) + (q.pers && q.pers[0] ? ' · ' + q.pers[0].n : ''), q === M_.me.man ? '#f2c14e' : '#ece9e2'); }      /* who you are up against */
@@ -1090,7 +1110,7 @@ function matchStep(dtReal) {
 
   for (const p of M_.P) {
     p.in = p.in || { dx: 0, dz: 0, sprint: false }; if (p.jolt && (p.jolt.t += dt) > 0.5) p.jolt = null; if (p.scrR && (p.scrR.t -= dt) <= 0) p.scrR = null; if (p.diveT > 0) { p.diveT -= dt; if (p.st === 'free') { p.x = clamp(p.x + p.dvx * dt, -8.6, 8.6); p.z = clamp(p.z + p.dvz * dt, -2, 13.4); } } if (p.buf) p.buf.ttl -= dt; p.t += dt; p.swatT = (p.swatT || 0) - dt; p.cool -= dt; p.moveCool -= dt; p.slowT -= dt; p.callT -= dt; p.putT -= dt;
-    if (p.bravT > 0) { p.bravT -= dt; p.brav = Math.max(0, p.bravT / 20); if (p.bravT <= 0) p.brav = 0; }
+    talkStep(p, dt); if (p.bravT > 0) { p.bravT -= dt; p.brav = Math.max(0, p.bravT / 20); if (p.bravT <= 0) p.brav = 0; }
     if (p.user && !(p.remote && p.afk)) humanThink(p, dt); else aiThink(p, dt);
     stepPlayer(p, dt);
     if (p.y <= 0.001 && p.wasY > 0.25) puff(p.x, p.z, 4, 1);      /* came down from a jump */ p.wasY = p.y > 0.001 ? Math.max(p.wasY || 0, p.y) : 0;
@@ -1187,7 +1207,7 @@ function stepPlayer(p, dt) {
     case 'punch': lock = 0.25; if (p.t > 0.13 && p.t < 0.3) hitScan(p, 'punch', 1.2, 0.3); if (p.t > 0.45) p.st = 'free'; break;
     case 'clothes': lock = 1; if (p.t > 0.05 && p.t < 0.42) hitScan(p, 'clothes', 1.05, -0.35); if (p.t > 0.5) p.st = 'free'; break;
     case 'pass': lock = 0.8; if (p.t > 0.22) p.st = 'free'; break;
-    case 'celeb': lock = 0; p.vx *= 0.85; p.vz *= 0.85; if (M_.phase === 'live') p.st = 'free'; break;
+    case 'celeb': lock = 0; p.vx *= 0.85; p.vz *= 0.85; p.celebT = (p.celebT || 0) - dt; if (M_.phase === 'live' && p.celebT <= 0) p.st = 'free'; break;
   }
   // no double dribble: you can stop and keep dribbling, but a pump fake after dribbling picks the ball up for good
   if (hasBall && dribRules(p)) { const push = Math.hypot(p.in.dx, p.in.dz); if (p.live === 'hold' && (push > 0.25 || p.st === 'move')) p.live = 'drib'; }
@@ -1205,7 +1225,7 @@ function stepPlayer(p, dt) {
   if (hasBall && p.post && p.st === 'free' && M_.phase === 'live') {
     const dh = dHoop(p) || 1, hx = -p.x / dh, hz = -p.z / dh, va = p.vx * hx + p.vz * hz;
     for (const o of M_.P) { if (o.team === p.team || o.st === 'jump') continue; const rx = o.x - p.x, rz = o.z - p.z, rl = Math.hypot(rx, rz); if (rl > 1.05 || (rx * hx + rz * hz) < rl * 0.4) continue;
-      if (va > 0.2) { const push = clamp(0.3 + (nAtt(p, 'str') - nAtt(o, 'str')) * 0.6 - (o.bodyUp ? 0.2 : 0) + 0.06 * bt(p, 'postman') + px(p, 'post') + (pk(p, 'postpk').push || 0), 0.05, 0.9); o.x += hx * va * push * dt; o.z += hz * va * push * dt; p.stam = Math.max(0, p.stam - dt * 2.5); o.stam = Math.max(0, o.stam - dt * 2);
+      if (va > 0.2) { p.postAt = M_.time; const push = clamp(0.3 + (nAtt(p, 'str') - nAtt(o, 'str')) * 0.6 - (o.bodyUp ? 0.2 : 0) + 0.06 * bt(p, 'postman') + px(p, 'post') + (pk(p, 'postpk').push || 0), 0.05, 0.9); o.x += hx * va * push * dt; o.z += hz * va * push * dt; p.stam = Math.max(0, p.stam - dt * 2.5); o.stam = Math.max(0, o.stam - dt * 2);
         p.bumpTk = (p.bumpTk || 0) - dt; if (p.bumpTk <= 0) { p.bumpTk = 0.45; sfxM('bump'); } } }
   }
   // leaning on the ball handler all day gets called eventually (a hand check)
@@ -1234,7 +1254,7 @@ function stepPlayer(p, dt) {
   if (hasBall) top *= 0.80 + 0.17 * nAtt(p, 'swb');
   if (p.post) top = Math.min(top, 1.2 + 0.45 * nAtt(p, 'str'));
   top *= 1 + px(p, 'speed'); if (p.screen && p.user) top *= 0.2; if (p.bodyUp) { const h = B.holder; top *= h && h.team !== p.team && dist(h, p) < 1.3 ? 1 : 0.86; }      /* bodied up on him, your feet keep up with his; only away from him is the stance slower */ if (p.box) top *= 0.62;
-  if (hasBall && !p.post) { const [o, od] = nearestOpp(p); if (o && o.bodyUp && od < 1.0 && ((o.x - p.x) * Math.sin(p.face) + (o.z - p.z) * Math.cos(p.face)) > 0) top *= clamp((od < 0.75 ? 0.3 : 0.62) + 0.22 * (nAtt(p, 'str') - nAtt(o, 'str') + 0.5) - 0.03 * bt(o, 'clamps'), 0.15, 0.9); }      /* a man bodied up on you: you do not walk through him. In his chest you go at a third of the pace (Strength against Strength decides how much) */
+  if (hasBall && !p.post) { const [o, od] = nearestOpp(p); if (o && o.bodyUp && od < 1.0 && ((o.x - p.x) * Math.sin(p.face) + (o.z - p.z) * Math.cos(p.face)) > 0) { top *= clamp((od < 0.75 ? 0.3 : 0.62) + 0.22 * (nAtt(p, 'str') - nAtt(o, 'str') + 0.5) - 0.03 * bt(o, 'clamps'), 0.15, 0.9); if (o.mine && Math.hypot(p.vx, p.vz) > 0.5) stx(o, 'clamp', dt / 2); } }      /* a man bodied up on you: you do not walk through him. In his chest you go at a third of the pace (Strength against Strength decides how much) */
   const want = Math.hypot(p.in.dx, p.in.dz), canSprint = p.in.sprint && (p.stam > 4 || p.fire) && want > 0.5 && !p.post && !p.bodyUp;
   p.sprinting = canSprint && lock > 0.9;
   // TURBO: the moment you squeeze sprint with the ball, a burst. It costs a chunk of stamina and can beat your man off the first step

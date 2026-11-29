@@ -14,6 +14,24 @@ Design questions from the same reviews, settled in 0.21: a 7'3" slasher's Dunk c
 off); OVR is three quarters the best 12 ratings plus a quarter of all 19 (weighted), so twelve 90s and seven 40s reads 88, not 92;
 a brand-new player gets RUN ONE NOW next to HIT THE BLOCK, straight into a Street 2v2. (Game length is decided: lucky 7, win by 2.)
 
+## Added (0.32.0) — block timing, smarts you earn, trash talk, celebrations
+
+- **Block timing.** A block counts when you are at the top of your jump (0.31 s up) as the ball leaves his hand: perfect timing
+  is about three times the odds of jumping early. On your own misses you see JUMPED EARLY / JUMPED LATE. What the block does:
+  **pinned to the glass** at the rim (you keep it, their trip is over), **tipped to a teammate**, or swatted away as before. From
+  behind the finisher it is a **CHASE-DOWN!** (+4 Respect); a perfectly timed one is **REJECTED!**
+- **Street smarts you earn by doing.** Every smart has its thing (Ankle Breaker: ankles broken; No Fly Zone: blocks; Leave Him
+  Open: open threes made; Clamps: body-up stops; Hard Hat: clean contests; and so on). Fill its bar in real games and the tier
+  comes to you, as long as the attribute backs it up (then it comes the moment it does). Bars under each smart in MY PLAYER →
+  STREET SMARTS. Smarts points still buy a tier straight away.
+- **Trash talk.** A big play (make, dunk, block, steal, ankles) opens a 3 s window: TALK (T · d-pad ↓ · TALK on a phone). It
+  either FIRES YOU UP (+5 to everything for 16 s) or WAKES UP the man guarding you (+7 to his defense for 22 s). Dunks, blocks
+  and ankles back it up (72%); a plain make 58%; trailing by 3+ is a gamble (about 33%). On a live ball it costs you a beat (a
+  0.8 s celebration). The other team talks too, now and then.
+- **Celebrations.** Respect unlocks them now (reach the rank, it is yours). Set one for each moment in MY PLAYER → MOVES: after
+  a dunk, after a three, after a stop (on TALK), the game-winner; or MIX IT UP. Three new ones: The Shimmy, Finger Wag, Stare
+  Down. Test: tests/talk32.mjs.
+
 ## Added (0.31.0) — RUCKUS, refined
 
 - **Logo dunks.** In RUCKUS a dunk from beyond 4.2 m is a logo dunk: real hang time (up to 1.6 s), way up, a show style (360,
