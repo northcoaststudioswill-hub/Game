@@ -763,7 +763,7 @@
                   jump: false, crouch: false, joints: false, reset: false, ride: false, roll: false, call: false,
                   emote: false, emoteNext: false, help: false, throwBall: false, pose: false,
                   prevJoint: false, nextJoint: false, poseTarget: false, poseReset: false, lb: false, rb: false,
-                  dogTrick: false, mute: false, playAs: false, kick: false, walk: false, flop: false, morph: false, unmorph: false, shiftLegs: false, shiftWings: false, shiftGrip: false, shiftCycle: false, zoom: 0 };
+                  dogTrick: false, mute: false, playAs: false, kick: false, walk: false, flop: false, morph: false, unmorph: false, trail: false, shiftLegs: false, shiftWings: false, shiftGrip: false, shiftCycle: false, zoom: 0 };
   let device = '';
   let riding = false;   // on the mount
   let ctrl = 'human';   // who you are playing as: human, dog, spider, eagle, snake
@@ -771,7 +771,7 @@
   const keys = new Set();
   const pressed = { jump: false, crouch: false, joints: false, reset: false, ride: false, roll: false, call: false,
                     emote: false, emoteNext: false, help: false, throwBall: false, pose: false,
-                    prevJoint: false, nextJoint: false, poseTarget: false, poseReset: false, dogTrick: false, mute: false, playAs: false, kick: false, walk: false, flop: false, morph: false, unmorph: false, shiftLegs: false, shiftWings: false, shiftGrip: false, shiftCycle: false };
+                    prevJoint: false, nextJoint: false, poseTarget: false, poseReset: false, dogTrick: false, mute: false, playAs: false, kick: false, walk: false, flop: false, morph: false, unmorph: false, trail: false, shiftLegs: false, shiftWings: false, shiftGrip: false, shiftCycle: false };
   const touchHeld = { jump: false, crouch: false };
   let touchSprint = false;
 
@@ -801,6 +801,7 @@
     if (e.code === 'KeyM') pressed.mute = true;
     if (e.code === 'KeyK') pressed.playAs = true;
     if (e.code === 'KeyL') pressed.shiftLegs = true;
+    if (e.code === 'KeyB') pressed.trail = true;
     if (e.code === 'KeyO') pressed.shiftWings = true;
     if (e.code === 'KeyI') pressed.shiftGrip = true;
     if (e.code === 'BracketLeft') pressed.prevJoint = true;
@@ -898,6 +899,7 @@
   tap('bFlop', () => { pressed.flop = true; });
   tap('bMorph', () => { pressed.morph = true; });
   tap('bShift', () => { pressed.shiftCycle = true; });
+  tap('bTrail', () => { pressed.trail = true; });
   // Jump and crouch also count while held: on the mount they climb and dive.
   for (const [id, k] of [['bJump', 'jump'], ['bCrouch', 'crouch']]) {
     $(id).addEventListener('pointerdown', () => { touchHeld[k] = true; });
@@ -905,7 +907,7 @@
   }
 
   const HINTS = {
-    kbm: [['WASD', 'move'], ['Z', 'walk'], ['Space', 'jump, again in the air'], ['Shift', 'sprint'], ['C', 'crouch / slide'], ['Q', 'roll'], ['F', 'kick'], ['X', 'flop'], ['N', 'transform'], ['L O I', 'cat legs / wings / grip'], ['E', 'ride / pet'], ['T', 'throw ball'], ['V', 'dog trick'], ['1-9', 'emotes'], ['P', 'pose mode'], ['H', 'all controls']],
+    kbm: [['WASD', 'move'], ['Z', 'walk'], ['Space', 'jump, again in the air'], ['Shift', 'sprint'], ['C', 'crouch / slide'], ['Q', 'roll'], ['F', 'kick'], ['X', 'flop'], ['N', 'transform'], ['L O I', 'cat legs / wings / grip'], ['B', 'motion trail'], ['E', 'ride / pet'], ['T', 'throw ball'], ['V', 'dog trick'], ['1-9', 'emotes'], ['P', 'pose mode'], ['H', 'all controls']],
     pad: [['Hold LB', 'transform'], ['L stick', 'move (tilt a little to walk; click to flop)'], ['A', 'jump, again in the air'], ['RT', 'sprint'], ['B', 'crouch / slide'], ['RB', 'roll (standing: kick)'], ['X', 'ride / pet'], ['LT', 'throw ball'], ['Y', 'dog trick (hold: partial shift)'], ['D-pad', 'emotes'], ['View', 'controls (hold: pose mode)']],
     touch: [['Thumbs', 'move and look'], ['Buttons', 'jump, sprint, crouch, roll'], ['Transform', 'become a beast'], ['Shift', 'cat legs, wings, grip'], ['Controls', 'everything else']],
     kbmRide: [['WASD', 'steer'], ['Space', 'jump, again to fly, hold to climb'], ['C', 'hold to dive'], ['Shift', 'boost'], ['Q', 'dash'], ['1-6', 'emotes'], ['E', 'get off']],
@@ -1123,10 +1125,10 @@
     return { wx, wz, mag: Math.min(1, Math.hypot(wx, wz)), run: input.sprint, jump: input.jump, up: input.up, down: input.down };
   }
   // act: what the body is busy with. { type: 'roll' | 'flip' | 'slide' | 'walljump' | 'emote', t, dur, name }
-  const EMOTES = ['wave', 'cheer', 'sit', 'dance', 'point', 'bow', 'lie', 'tpose', 'mine', 'shoulders'];   // 1-9; the last is in the Emote cycle only
+  const EMOTES = ['wave', 'cheer', 'sit', 'dance', 'point', 'bow', 'lie', 'tpose', 'mine', 'shoulders', 'fan', 'lounge', 'command'];   // 1-9; the last is in the Emote cycle only
   const EMOTE_LABEL = { wave: 'Wave', cheer: 'Cheer', sit: 'Sit', dance: 'Dance', point: 'Point', bow: 'Bow', lie: 'Lie down', tpose: 'T-pose',
-                        mine: 'My pose', shoulders: 'Shoulder roll', pet: 'Pet', throw: 'Throw', pant: 'Catching breath' };
-  const EMOTE_DUR = { pant: 2.4, wave: 2.6, cheer: 2.2, point: 2.6, bow: 2.2, stretch: 3, lookHand: 2.6, shrug: 1.8, shoulders: 2.8, pet: 2.6, throw: 0.55 };   // others hold until you move
+                        mine: 'My pose', shoulders: 'Shoulder roll', fan: 'Fan dance', lounge: 'Lounge', command: 'Command', pet: 'Pet', throw: 'Throw', pant: 'Catching breath' };
+  const EMOTE_DUR = { pant: 2.4, wave: 2.6, cheer: 2.2, point: 2.6, bow: 2.2, stretch: 3, lookHand: 2.6, shrug: 1.8, shoulders: 2.8, fan: 5.4, command: 1.8, pet: 2.6, throw: 0.55 };   // others hold until you move
   // Poses saved in pose mode, by character. The skeleton's plays as emote 9, the ocelot's as its emote 7.
   const SAVED = { human: null, ocelot: null, shiba: null };
   for (const k of Object.keys(SAVED)) { try { SAVED[k] = JSON.parse(localStorage.getItem('greybox-pose-' + k) || 'null'); } catch (err) { /* storage blocked */ } }
@@ -1746,12 +1748,12 @@
       N['clavicle' + S].rotation.set(0, swing * 0.18, s * (0.03 * breath + 0.25 * air));
       N['scapula' + S].rotation.set(0, swing * 0.15, s * 0.02 * breath);   // the blade glides round the ribs with the swing
       N['shoulder' + S].rotation.set(
-        lerp(swing - 0.08 * run * gait - 0.25 * cr, airArm(s, rising, t), air),
+        lerp(swing - 0.08 * run * gait - 0.25 * cr + 0.95 * anim.crouch * (1 - gait) - 0.55 * (anim.land || 0), airArm(s, rising, t), air),   // crouched still: arms swing back, loaded to jump
         0,
         s * (0.09 + 0.05 * run * gait + 0.12 * cr + 0.75 * air + anim.balance * (1.25 + 0.12 * Math.sin(t * 2.3 + s))));
       N['elbow' + S].rotation.x = -(0.18 + (0.25 + 0.95 * run + 0.3 * sprint) * gait * (1 - 0.6 * walk) + 0.3 * gait * Math.max(0, -s * sw) + 0.55 * cr + 0.5 * air);
       N['wrist' + S].rotation.set(-0.08, 0, -s * 0.1);
-      const curl = 0.22 + 0.95 * run * gait + 0.25 * cr + 0.07 * Math.sin(t * 1.3 + s * 2);
+      const curl = 0.22 + 0.95 * run * gait + 0.25 * cr + 0.07 * Math.sin(t * 1.3 + s * 2) + (P.jumpKind === 'high' || P.jumpKind === 'stand' ? 0.8 * air : 0);   // fists in the air
       FINGERS.forEach(([n], i) => {
         const c = curl * (1 + i * 0.1);
         N[n + '1' + S].rotation.set(0, 0, -s * c * 0.9);
@@ -1969,7 +1971,10 @@
         const q = t * 9 + (s > 0 ? 0 : Math.PI);
         return [-0.5 - 0.6 * Math.sin(q), 0.9 + 0.6 * Math.max(0, Math.cos(q))];
       }
-      case 'high': return [-1.3 * (1 - Math.max(0, rising)), 0.2 + 1.8 * (1 - Math.max(0, rising))];
+      case 'high': {   // pushed out straight at take-off, tucked tight at the top, feet reaching forward to land
+        const tk = clamp(1 - Math.abs(rising) * 1.2, 0, 1), reach = clamp(-rising * 1.6 - 0.3, 0, 1);
+        return [lerp(-1.3 * tk - 0.2, -1.25, reach), lerp(0.2 + 1.9 * tk, 0.7, reach)];
+      }
       default: return [(s > 0 ? -0.8 : -0.2) + 0.25 * rising, s > 0 ? 1.25 : 0.6];
     }
   }
@@ -1980,8 +1985,10 @@
     switch (P.jumpKind) {
       case 'run': return lead ? 0.6 : -0.9;
       case 'long': return rising < -0.4 ? -1.2 : -1.3 + 1.2 * Math.sin(t * 9 + (s > 0 ? Math.PI : 0));
-      case 'high': return rising > 0 ? -2.9 : -0.8;
-      default: return -0.45 - 0.5 * rising;
+      // The arm-swing jump (after Marey's photographs): arms drive up through take-off, overhead at the top,
+      // then swing forward to meet the landing.
+      case 'high': return rising > 0 ? lerp(-2.9, -2.4, rising) : lerp(-2.9, -1.2, clamp(-rising * 1.5, 0, 1));
+      default: return rising > 0 ? -0.6 - 1.3 * rising : lerp(-1.4, -1.0, clamp(-rising, 0, 1));
     }
   }
 
@@ -2157,6 +2164,76 @@
       const fa = N['forearm' + S], wr = N['wrist' + S];
       fa.rotation.y += wr.rotation.y * 0.7; wr.rotation.y *= 0.3;
     }
+  }
+
+  /* ---------------------------------------------------------------- MOTION TRAIL
+     A multiple exposure, like Marey's chronophotographs: B (or the Trail button) leaves fading copies of whoever you
+     are playing every 0.09 s, so you can read a jump, a run cycle or a dance as one picture. Skeleton only. */
+  const TRAIL = { on: false, key: '', slots: [], t: 0, n: 8, every: 0.09, head: 0 };
+  const trailBall = new T.SphereGeometry(1, 8, 6);
+  function trailSubject() {
+    if (riding) return { key: 'mount', N: MN, defs: OC.defs };
+    if (ctrl === 'human') {
+      if (P.form !== 'human' && P.formCr && !MORPH.on) return { key: 'form:' + P.form, N: P.formCr.N, defs: P.formCr.c.defs };
+      return { key: 'human', N: nodes, defs };
+    }
+    if (ctrl === 'dog') return { key: 'dog', N: DN, defs: SHIBA.defs };
+    const cr = CRITTERS.find((q) => q.id === ctrl);
+    return cr ? { key: 'critter:' + cr.id, N: cr.N, defs: cr.c.defs } : null;
+  }
+  function trailClear() {
+    for (const sl of TRAIL.slots) { scene.remove(sl.balls, sl.lines); sl.balls.dispose(); sl.lines.geometry.dispose(); }
+    TRAIL.slots = []; TRAIL.key = '';
+  }
+  function trailBuild(sub) {
+    trailClear();
+    const objs = sub.defs.map((d) => sub.N[d.name]), idx = {};
+    sub.defs.forEach((d, i) => { idx[d.name] = i; });
+    const balls = [], pairs = [];
+    sub.defs.forEach((d, i) => { if (!d.end) balls.push([i, d.r]); if (d.parent) pairs.push([i, idx[d.parent]]); });
+    for (let k = 0; k < TRAIL.n; k++) {
+      const bm = new T.InstancedMesh(trailBall, new T.MeshBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0, depthWrite: false }), balls.length);
+      const geo = new T.BufferGeometry();
+      geo.setAttribute('position', new T.Float32BufferAttribute(new Float32Array(pairs.length * 6), 3));
+      const lines = new T.LineSegments(geo, new T.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false }));
+      bm.frustumCulled = lines.frustumCulled = false; bm.visible = lines.visible = false;
+      scene.add(bm, lines);
+      TRAIL.slots.push({ balls: bm, lines, age: 99 });
+    }
+    Object.assign(TRAIL, { key: sub.key, objs, balls, pairs, t: 0, head: 0 });
+  }
+  const trailV = new T.Vector3(), trailM = new T.Matrix4(), trailQ = new T.Quaternion(), trailS = new T.Vector3();
+  function updateTrail(dt) {
+    if (!TRAIL.on) { if (TRAIL.slots.length) trailClear(); return; }
+    const sub = trailSubject();
+    if (!sub) return;
+    if (sub.key !== TRAIL.key) trailBuild(sub);
+    for (const sl of TRAIL.slots) sl.age += dt;
+    if ((TRAIL.t -= dt) <= 0) {   // take an exposure into the oldest slot
+      TRAIL.t = TRAIL.every;
+      const sl = TRAIL.slots[TRAIL.head];
+      TRAIL.head = (TRAIL.head + 1) % TRAIL.slots.length;
+      TRAIL.objs[0].parent.updateMatrixWorld(true);
+      const pos = TRAIL.objs.map((o) => new T.Vector3().setFromMatrixPosition(o.matrixWorld));
+      const scale = new T.Vector3().setFromMatrixScale(TRAIL.objs[0].matrixWorld).x;
+      TRAIL.balls.forEach(([i, r], k) => sl.balls.setMatrixAt(k, trailM.compose(pos[i], trailQ, trailS.setScalar(r * scale))));
+      sl.balls.instanceMatrix.needsUpdate = true;
+      const arr = sl.lines.geometry.attributes.position.array;
+      TRAIL.pairs.forEach(([a, b], k) => { arr.set([pos[a].x, pos[a].y, pos[a].z, pos[b].x, pos[b].y, pos[b].z], k * 6); });
+      sl.lines.geometry.attributes.position.needsUpdate = true;
+      sl.age = 0;
+    }
+    const life = TRAIL.every * TRAIL.slots.length;
+    for (const sl of TRAIL.slots) {
+      const o = Math.max(0, 1 - sl.age / life);
+      sl.balls.material.opacity = 0.4 * o; sl.lines.material.opacity = 0.45 * o;
+      sl.balls.visible = sl.lines.visible = o > 0.01;
+    }
+  }
+  function toggleTrail() {
+    TRAIL.on = !TRAIL.on;
+    $('bTrail').classList.toggle('on', TRAIL.on);
+    toast(TRAIL.on ? 'Motion trail on' : 'Motion trail off');
   }
 
   /* ---------------------------------------------------------------- PARTIAL SHIFTS
@@ -2488,6 +2565,50 @@
           N['hip' + S].rotation.x = -0.5; N['knee' + S].rotation.x = 0.45; N['ankle' + S].rotation.x = -0.1;
           N['shoulder' + S].rotation.set(-0.95, 0, s * 0.2); N['elbow' + S].rotation.x = -0.2; curlFingers(S, s, 0.5);
         }
+        break;
+      }
+      case 'fan': {   // after a long-exposure photo of a fan dancer: wide open, one arm overhead, a hand behind the head, turning
+        const KEYS = [
+          { pelvis: [0, 0.5, 0], spine3: [-0.08, 0.15, 0], neck: [0.1, 0.2, 0.1], shoulderL: [0.15, 0, 1.55], shoulderR: [0.15, 0, -1.4], elbowL: [-0.1, 0, 0], elbowR: [-0.2, 0, 0],
+            wristL: [0, 0, 0.4], wristR: [0, 0, -0.5], hipL: [0.35, 0, 0.1], kneeL: [0.4, 0, 0], ankleL: [0.5, 0, 0], hipR: [-0.1, 0, -0.05], kneeR: [0.15, 0, 0] },
+          { pelvis: [0, -0.15, 0], spine3: [-0.2, -0.1, 0], neck: [-0.45, 0, 0], shoulderR: [-0.2, 0, -2.95], elbowR: [-0.05, 0, 0], wristR: [0.3, 0, 0],
+            shoulderL: [0.5, 0, 0.7], elbowL: [-0.3, 0, 0], wristL: [0, 0, 0.6], hipL: [-0.2, 0, 0], kneeL: [0.6, 0, 0], ankleL: [0.7, 0, 0], ankleR: [0.6, 0, 0] },
+          { pelvis: [0, -0.55, 0], spine3: [0.06, -0.2, 0.08], neck: [0.2, -0.3, -0.15], shoulderL: [-0.6, 0, 2.5], elbowL: [-2.3, 0, 0], wristL: [0.3, 0, 0],
+            shoulderR: [-0.1, 0.2, -1.35], elbowR: [-0.25, 0, 0], wristR: [0, 0, -0.7], hipR: [0.3, 0, -0.1], kneeR: [0.35, 0, 0], ankleR: [0.4, 0, 0], kneeL: [0.2, 0, 0] }];
+        const u = tt / 1.8, i0 = Math.floor(u) % 3, i1 = (i0 + 1) % 3, f = smooth(u - Math.floor(u));
+        const names = new Set(Object.keys(KEYS[0]).concat(Object.keys(KEYS[1]), Object.keys(KEYS[2])));
+        for (const n of names) {
+          const a = KEYS[i0][n] || [0, 0, 0], b = KEYS[i1][n] || [0, 0, 0];
+          N[n].rotation.set(lerp(a[0], b[0], f), lerp(a[1], b[1], f), lerp(a[2], b[2], f));
+        }
+        for (const [S, s] of SIDES) { curlFingers(S, s, 0.15); FINGERS.forEach(([n], k) => { N[n + '1' + S].rotation.z = s * (k - 1.5) * 0.12; }); }   // fingers fanned
+        break;
+      }
+      case 'lounge':   // after a druid lounging in a tree: leaning back on one elbow, a hand behind the head, one knee up
+        seated = 0.2;
+        N.pelvis.rotation.x = -0.6;
+        N.spine2.rotation.x = 0.05 + 0.015 * breath; N.spine4.rotation.x = 0.1;
+        N.neck.rotation.set(0.4, 0.25, 0.12);
+        N.shoulderR.rotation.set(-0.3, 0, -2.6); N.elbowR.rotation.x = -2.3; curlFingers('R', -1, 0.3);   // hand behind the head
+        N.shoulderL.rotation.set(0.75, 0, 0.35); N.elbowL.rotation.x = -0.9; N.wristL.rotation.x = -0.9; curlFingers('L', 1, 0.1);   // propped on the elbow
+        N.hipL.rotation.set(-1.75, 0, 0.15); N.kneeL.rotation.x = 2.0; N.ankleL.rotation.x = -0.2;   // knee up
+        N.hipR.rotation.set(-1.0, 0.1, -0.05); N.kneeR.rotation.x = 0.25 + 0.06 * Math.sin(t * 0.8); N.ankleR.rotation.x = 0.35;   // the other leg out, idly moving
+        break;
+      case 'command': {   // after a druid calling on nature: one arm thrust out, palm open, fingers clawed and spread, body twisting into it
+        const k = smooth(clamp(tt / 0.3, 0, 1)), shake = 0.03 * Math.sin(tt * 47) * k;
+        N.pelvis.rotation.y = -0.25 * k;
+        for (let i = 1; i <= 4; i++) N['spine' + i].rotation.y = -0.1 * k;
+        N.neck.rotation.y = -0.15 * k; N.head.rotation.x = -0.1 * k;
+        N.clavicleR.rotation.y = 0.2 * k;
+        N.shoulderR.rotation.set(-1.45 * k, 0, -0.35 * k); N.elbowR.rotation.x = -0.12 * k; N.wristR.rotation.set(-0.9 * k + shake, 0, 0);
+        N.forearmR.rotation.y = 0.9 * k;   // palm turned out
+        N.shoulderL.rotation.set(0.6 * k, 0, 0.55 * k); N.elbowL.rotation.x = -0.9 * k; N.wristL.rotation.x = -0.6 * k;
+        for (const [S, s] of SIDES) {
+          curlFingers(S, s, S === 'R' ? 0.7 * k : 0.5 * k);
+          FINGERS.forEach(([n], j) => { N[n + '1' + S].rotation.z = s * (j - 1.5) * 0.25 * k; N[n + '1' + S].rotation.x = -0.35 * k; });
+          N['hip' + S].rotation.set(-0.15 * k, 0, s * 0.18 * k); N['knee' + S].rotation.x = 0.3 * k;
+        }
+        lift = -0.04 * k;
         break;
       }
       case 'shoulders': {   // a slow shoulder roll: up, back, down, forward, twice
@@ -2955,6 +3076,7 @@
   function callMount() {
     if (riding) return;
     M.follow = true; M.act = null; M.idleT = 0; M.stuckT = 0;
+    if (P.form === 'human' && P.grounded && !P.act && !P.carry && !P.swim) P.act = { type: 'emote', name: 'command', t: 0 };   // the calling gesture
     toast('Calling the ocelot');
     sfx('whistle');
   }
@@ -3462,7 +3584,7 @@
       for (const end of ['front', 'hind']) {
         const key = end + S;
         const q = ph + Math.PI * 2 * lerp(TROT_OFF[key], DGALLOP_OFF[key], DA.run);
-        const A = (0.45 + 0.25 * DA.run) * DA.gait, sq = Math.sin(q);
+        const A = (0.45 + 0.42 * DA.run) * DA.gait, sq = Math.sin(q);
         const lift = Math.max(0, Math.cos(q)) * DA.gait * (0.8 + 0.4 * DA.run);
         const pq = ph + (s > 0 ? 0 : Math.PI) + (end === 'hind' ? Math.PI : 0), pd = DA.swim;
         if (end === 'front') {
@@ -3478,6 +3600,7 @@
       }
     }
 
+    gallopFlex(N, ph, DA.run, DA.gait);
     // Emotes, blended over the pose above.
     if (w > 0.01) {
       const name = ea ? ea.name : DA.lastE, tt = ea ? ea.t : 99;
@@ -4321,6 +4444,17 @@
   // a swimming paddle, a jump pose, wings that fold or beat (ocelot), a wagging tail, twitching whiskers (rat).
   const QUAD_TROT = { hindL: 0, frontR: 0, hindR: 0.5, frontL: 0.5 };
   const QUAD_GALLOP = { hindL: 0, hindR: 0.1, frontL: 0.45, frontR: 0.55 };
+  // The gallop is driven by the spine (after a puppy run cycle): bunched up with all four feet under the body, then
+  // fully stretched out in the reach. Neck counters, the tail and ears lag behind.
+  function gallopFlex(N, ph, run, gait) {
+    const k = run * gait;
+    if (k < 0.01) return;
+    const g = Math.sin(ph);   // +1 gathered, -1 stretched
+    for (let i = 1; N['spine' + i]; i++) N['spine' + i].rotation.x += 0.1 * g * k;
+    if (N.neck1) N.neck1.rotation.x -= 0.16 * g * k;
+    for (let i = 1; N['tail' + i]; i++) N['tail' + i].rotation.x += 0.22 * Math.sin(ph - 0.8 - i * 0.3) * k;
+    for (const S of ['L', 'R']) if (N['ear1' + S]) N['ear1' + S].rotation.x += 0.35 * Math.sin(ph - 1.3) * k;
+  }
   function quadPose(cr, dt, t) {
     const N = cr.N, A = cr.A, c = cr.cfg, hs = Math.hypot(cr.vel.x, cr.vel.z);
     const flying = cr.state === 'fly', swimming = cr.state === 'swim', onLand = cr.state === 'land';
@@ -4355,7 +4489,7 @@
       for (let i = 1; N['whisker' + i + S]; i++) N['whisker' + i + S].rotation.y = s * 0.15 * Math.sin(t * 14 + i * 1.7);
       for (const end of ['front', 'hind']) {
         const key = end + S, q = ph + Math.PI * 2 * lerp(QUAD_TROT[key], QUAD_GALLOP[key], A.run);
-        const amp = (0.45 + 0.25 * A.run) * A.gait, sq = Math.sin(q), lift = Math.max(0, Math.cos(q)) * A.gait * (0.8 + 0.4 * A.run);
+        const amp = (0.45 + 0.42 * A.run) * A.gait, sq = Math.sin(q), lift = Math.max(0, Math.cos(q)) * A.gait * (0.8 + 0.4 * A.run);
         const pq = ph + (s > 0 ? 0 : Math.PI) + (end === 'hind' ? Math.PI : 0), pd = A.swim;
         if (end === 'front') {
           N['shoulder' + S].rotation.x = -amp * sq - 0.6 * A.air + 1.0 * A.fly + (-0.5 - 0.6 * Math.sin(pq)) * pd;
@@ -4399,6 +4533,7 @@
         L2(N.neck1, -0.4 * o, 0, 0); L2(N.head, -0.2 * o, 0, 0); L2(N.jaw, 0.7 * o, 0, 0);
       }
     }
+    gallopFlex(N, A.phase, A.run, A.gait);
     plantCritter(cr, dt, A.ePitch);
     if (cr.membrane) updateFormMembrane(cr);
   }
@@ -5672,6 +5807,7 @@
       ['Orbit and zoom', 'Drag, mouse wheel', 'Right stick', 'Drag']
     ],
     'Anywhere': [
+      ['Motion trail (multiple exposure)', 'B', '-', 'Trail'],
       ['Joint names', 'J', '-', 'Joint names'],
       ['Sound on / off', 'M', '-', 'Sound'],
       ['This panel', 'H', 'View', 'Controls'],
@@ -5749,6 +5885,7 @@
     if (input.help) { $('help').hidden = !$('help').hidden; $('bHelp').classList.toggle('on', !$('help').hidden); }
     if (input.pose) togglePose();
     if (input.mute) toggleSound();
+    if (input.trail) toggleTrail();
     if (input.playAs && !PM.on) switchChar();
     if (ctrl === 'human' && !PM.on && !MORPH.on && !riding) {   // shapeshifting
       if (input.morph) transformTo(FORM_ORDER[(FORM_ORDER.indexOf(P.form) + 1) % FORM_ORDER.length], now / 1000);
@@ -5825,6 +5962,7 @@
       poseDog(dt, now / 1000);
       poseCritters(dt, now / 1000);
       renderTail(dt);
+      updateTrail(dt);
       placeBall();
       ballMesh.visible = !(ball.state === 'hand' && (P.form !== 'human' || MORPH.on));
       placeCarried();
@@ -5873,7 +6011,7 @@
   }
   spawn();
   $('bSound').textContent = SFX.on ? 'Sound: on' : 'Sound: off';
-  window.greybox = { get morph() { return MORPH; }, forms: FORMS, shift: SHIFT, city: CITY, tail: TAIL, seesaw: SEESAW, wreck: WRECK, props: PROPS, topple: TOPPLE, critters: CRITTERS, get ctrl() { return ctrl; }, player: P, mount: M, mountAnim: MA, dog: DOG, movers: MOVERS, zips: ZIPS, sfx: SFX, ball, poseMode: PM, dogNodes: DN, camera: cam, nodes, mountNodes: MN, tune: TUNE, solids, lake: LAKE, rings: RINGS, flags: FLAGS,
+  window.greybox = { get morph() { return MORPH; }, forms: FORMS, trail: TRAIL, shift: SHIFT, city: CITY, tail: TAIL, seesaw: SEESAW, wreck: WRECK, props: PROPS, topple: TOPPLE, critters: CRITTERS, get ctrl() { return ctrl; }, player: P, mount: M, mountAnim: MA, dog: DOG, movers: MOVERS, zips: ZIPS, sfx: SFX, ball, poseMode: PM, dogNodes: DN, camera: cam, nodes, mountNodes: MN, tune: TUNE, solids, lake: LAKE, rings: RINGS, flags: FLAGS,
                      get riding() { return riding; } };   // for poking at from the console
   requestAnimationFrame(frame);
 })();

@@ -85,6 +85,24 @@ spin direction, timing and height, so turning from human into a dog looks differ
 spider into a rat. The form you change into keeps your speed and what you were doing: change into the eagle in mid-air
 and you are flying; change back to human high up and you fall.
 
+## Movement studies
+
+Moves taken from reference: a cartoon walk-and-jump sheet, a puppy run cycle, a long-exposure photo of a fan dancer,
+Marey's chronophotographs of a jump, and two druid illustrations.
+
+- **Motion trail** (B, or the Trail button): a multiple exposure like Marey's photographs. Fading copies of whoever you
+  are playing (her, a beast form, the Shiba, a creature, the ocelot) every 0.09 s, so a jump, a gallop or a dance reads
+  as one picture. Good for checking animation.
+- **Arm-swing jump:** crouch and stand still and her arms swing back, loaded. A crouch jump drives the arms up through
+  take-off, holds them overhead at the top with the legs tucked, then swings them forward and reaches the feet out
+  to land. Standing jumps swing the arms up too, and she makes fists in the air.
+- **Spine-driven gallop:** the Shiba, the rat and the ocelot forms bunch up with all four feet under them, then stretch
+  fully out, with the neck countering and the tail and ears lagging behind. Legs reach further at a gallop.
+- **New emotes** (Emote button / right stick click cycles through them): **Fan dance** (wide open, one arm overhead,
+  a hand behind the head, turning), **Lounge** (leaning back on one elbow, a hand behind the head, one knee up),
+  **Command** (one arm thrust out, palm open, fingers clawed and spread, the body twisting into it). Calling the
+  ocelot plays the Command gesture.
+
 ## Partial shifts
 
 Part of her changes without a full transformation. It is meant to look physical, for a modern setting: bones
@@ -322,6 +340,8 @@ Everything is in `greybox.js`, in labelled sections:
 - `mover(...)` and `zipline(...)` (just after `buildLevel()`) – moving platforms and ziplines; `sfx()` – the sounds
 - `PROP_KIND`, `addProp(...)`, `addToppler(...)` – props, pins and dominoes (placed at the end of the CREATURES section)
 - `makeCritter(...)` with `spiderAI`, `eagleAI`, `snakeAI` and `spiderPose`, `eaglePose`, `snakePose` – the creatures
+- `MOTION TRAIL` section – `TRAIL`, `trailSubject()` (who is drawn), `updateTrail()`; `gallopFlex()` (spine in the
+  gallop); `airArm()` / `airLegs()` (jump shapes); emote poses are in `poseEmote()`
 - `PARTIAL SHIFTS` section – `SHIFT` (what is on), `WING_RAYS` (the wing bones), `updateShift()` (bone growth),
   `shiftGlide()` and `poseShift()`; jumps, sprint, landings and `tryGrab()` read `shiftK()` / `gripOn()`
 - `CITY` section – `piece()`, `building()`, `fireEscape()`, `car()`, `bus()`, `lamp()`, `tree()` and `buildCity()` (the
