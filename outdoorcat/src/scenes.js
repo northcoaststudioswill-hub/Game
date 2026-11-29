@@ -25,7 +25,7 @@ function drawBeast(M,id,x,z,yaw,o){o=o||{};const dt=o.frozen?0:ADT,fast=o.atk>=0
 function drawCat(run){const yaw=Math.atan2(C.ax,C.ay),o={nosit:run&&(C.sneak||C.swing>0),crouch:C.sneak&&!C.dashT,
   atk:C.swing>0?1-C.swing/C.swingD:-1,dash:C.dashT>0,hurt:C.hurt>0?1-C.hurt/.25:-1,down:C.down,cast:C.hissA>0?1-C.hissA/.5:-1,cheer:C.cheer>0?1-C.cheer/1.1:-1,happy:!run,
   add:C.hurt>0?.6:(C.inv>0&&C.dashT<=0&&!C.down?.12+.1*Math.sin(time*26):0)};
- const hid=run&&C.sneak&&inBush(RUN.M,C.x,C.y);if(C.up){o.nosit=false;o.y=C.z}
+ const hid=run&&C.sneak&&hideSpot(RUN.M,C.x,C.y);if(C.up){o.nosit=false;o.y=C.z}
  shadow(C.x,C.y,5.4);if(hid)o.c=[.6,.8,.6];
  drawBeast(myCat(),'cat',C.x,C.y,yaw,o);
  /* seen through walls and trees: a soft silhouette, only where something stands in front */
@@ -52,15 +52,16 @@ function drawFoe(e){const F=FOES[e.kind];if(!seen(e.x,e.y))return;const dy=e.dea
   for(const sd of[-1,1]){mPush();if(sd<0){mS(-1,1,1);gl.frontFace(gl.CW)}mT(3.4,7.6,-.4);mRZ(flap);draw(MESH.gooseW,od);if(sd<0)gl.frontFace(gl.CCW);mPop()}mPop();
   if(e.dead)return;if(e.hp<e.max&&e.flash>0)ringAt(e.x,e.y,e.r+3,'#ffffff',.3);
   if(wind){mPush();mT(e.x+e.dx*29,.5,e.y+e.dy*29);mRY(Math.atan2(e.dx,e.dy));mS(e.r*1.6,1,58);drawT(MESH.cube,{c:hex('#ff6a5a'),a:.28,unlit:true});mPop()}return}
- if(e.kind==='crow'){const z=e.z||0;shadow(e.x,e.y,5*(1-z/60),.3);const fp=z>2?Math.sin(time*18+e.id*9)*.8:.15;
+ if(e.kind==='crow'||e.kind==='owl'||e.kind==='hawk'){const MB_=MESH[e.kind],MW=MESH[e.kind+'W'],z=e.z||0;shadow(e.x,e.y,5*(1-z/60),.3);const fp=z>2?Math.sin(time*18+e.id*9)*.8:.15;
   mPush();mT(e.x,5+z+(e.dead?Math.sin(dy*3.14159)*10:0),e.y);mRY(e.yaw);if(e.st==='swoop')mRX(.5);if(e.dead){mRZ(dy*6);mS(Math.max(.05,1-dy*.8))}
-  const od={add:fl+(wind?.3:0),c:wind?[1.6,.7,.7]:null};draw(MESH.crow,od);mPush();mT(1.6,1,-.5);mRZ(fp);draw(MESH.crowW,od);mPop();mPush();mS(-1,1,1);gl.frontFace(gl.CW);mT(1.6,1,-.5);mRZ(fp);draw(MESH.crowW,od);gl.frontFace(gl.CCW);mPop();mPop();
+  if(e.kind!=='crow')mS(F.sc/1.0*.8);const od={add:fl+(wind?.3:0),c:wind?[1.6,.7,.7]:null};draw(MB_,od);mPush();mT(1.6,1,-.5);mRZ(fp);draw(MW,od);mPop();mPush();mS(-1,1,1);gl.frontFace(gl.CW);mT(1.6,1,-.5);mRZ(fp);draw(MW,od);gl.frontFace(gl.CCW);mPop();mPop();
   if(wind){mPush();mT(e.x+e.dx*60,.5,e.y+e.dy*60);mRY(Math.atan2(e.dx,e.dy));mS(5,1,120);drawT(MESH.cube,{c:hex('#ff6a5a'),a:.3,unlit:true});mPop()}
   return}
  shadow(e.x,e.y,e.r*1.1);
  if(e.kind==='skunk'&&e.st==='stamp'){o.charge=1;o.add=(o.add||0)+.15*Math.abs(Math.sin(time*20))}
  if(e.kind==='deer')o.y=(o.y||0)+3*sc/1.7;
- const m=e.kind==='deer'?(e.id>.7?ANI.buck:ANI.deer):e.kind==='dog'?CAST.LOUIE:e.kind==='tom'?ANI.tom:e.kind==='king'?ANI.raccoon:e.kind==='alleycat'?(e.id>.5?ANI.alleycat:ANI.alleycat2):ANI[e.kind];
+ if(e.kind==='coyote')o.c=wind?[1,.6,.55]:[.78,.7,.6];
+ const m=e.kind==='deer'?(e.id>.7?ANI.buck:ANI.deer):e.kind==='dog'||e.kind==='coyote'?CAST.LOUIE:e.kind==='tom'?ANI.tom:e.kind==='king'?ANI.raccoon:e.kind==='alleycat'?(e.id>.5?ANI.alleycat:ANI.alleycat2):ANI[e.kind];
  if(e.kind==='dog')o.c=wind?[.75,.45,.45]:[.5,.42,.4];
  const S=drawBeast(m,'f'+e.id,e.x,e.y,e.yaw,o);
  if(e.dead)return;
@@ -95,6 +96,10 @@ function sceneRaid(dt){const M=RUN.M,S=skyNow(),dk=darkness();setLight(S[0],S[1]
   for(let i=0;i<3;i++){const t=(time*.5+i/3)%1;sprite(x.x+Math.sin(i*2.1+time)*10,t*34,x.y+Math.cos(i*2.1)*8,3,hex('#a8f080'),1-t,true)}}
  for(const c of RUN.clouds){const a=clamp(c.t/1.2,0,1)*(c.t>4.6?(5-c.t)/.4:1);for(let i=0;i<7;i++){const an=i*.9+time*.5,rr=i?c.r*.55:0;mPush();mT(c.x+Math.cos(an)*rr,5+Math.sin(time*1.7+i)*2+(i%2)*3,c.y+Math.sin(an)*rr*.8);mS(c.r*.42+(i%3)*2);drawT(MESH.sph,{c:hex(i%2?'#b8d070':'#d8e8a0'),a:.28*a,unlit:true});mPop()}discAt(c.x,c.y,c.r,'#a8c860',.16*a)}
  if(C.stink>0&&!C.down&&Math.random()<.35){const t=(time*1.3)%1;sprite(C.x+R(-5,5),6+t*14,C.y+R(-4,4),2.4,hex('#b8d070'),.7,true)}
+ /* sprinklers, ticking round in the morning */
+ if(RUN.spr&&RUN.t<85)for(const s of RUN.spr){if(!seen(s.x,s.y))continue;prop(MESH.sprinkler,s.x,0,s.y,time*s.sp+s.ph);const a=time*s.sp+s.ph,ca=Math.cos(a),sa=Math.sin(a);
+  for(let k=1;k<=10;k++){const u=k/10,h=Math.sin(u*3.14159)*14+2;for(const o of[-.18,0,.18]){const c2=Math.cos(a+o),s2=Math.sin(a+o);sprite(s.x+c2*u*38,h,s.y+s2*u*38,3.4,hex('#cfefff'),.85,true)}}discAt(s.x+ca*30,s.y+sa*30,9,'#7fc8f0',.25)}
+ if(C.wet>0&&Math.random()<.3)RUN.parts.push({x:C.x,y:C.y,z:6,vx:R(-10,10),vy:R(-10,10),vz:0,life:.4,c:'#9ad8ff'});
  for(const t of RUN.traps)prop(PROP.trap,t.x,0,t.y,0,t.arm>0?.6:1,t.arm>0?{c:[.6,.6,.6]}:null);
  for(const d of RUN.drops){if(!seen(d.x,d.y))continue;const I=ITEMS[d.it],bob=Math.sin(time*5+d.x)*1.2,hop=d.t<.35?Math.sin(d.t/.35*3.14159)*10:0,c=hex(I.c);
   shadow(d.x,d.y,2.6);prop(PROP.loot,d.x,4+bob+hop,d.y,time*2.4+d.x,d.q?1.5:1,{c,add:.08});sprite(d.x,4+bob+hop,d.y,d.q?22:10+I.r*4,c,d.q?.5:.28+I.r*.1,true);

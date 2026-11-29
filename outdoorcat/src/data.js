@@ -56,6 +56,9 @@ const FOES={
  crow:{n:'CROW',hp:16,spd:150,r:6,dmg:7,see:170,xp:7,sc:1,drop:[['feather',.9],['key',.1]]},
  skunk:{n:'SKUNK',hp:30,spd:52,r:6,dmg:0,see:90,xp:12,sc:.85,drop:[['band',.3],['catnip',.15]]},
  goose:{n:'GOOSE',hp:46,spd:74,r:7,dmg:8,see:110,reach:22,wind:.5,cd:1,lunge:58,xp:14,sc:1,leash:130,drop:[['feather',.9],['feather',.5],['scale',.22]]},
+ coyote:{n:'COYOTE',hp:70,spd:112,r:8,dmg:16,see:150,reach:24,wind:.4,cd:1.1,lunge:60,xp:22,sc:1.15,drop:[['bones',.6],['tag',.12]]},
+ owl:{n:'OWL',hp:20,spd:140,r:7,dmg:12,see:210,xp:12,sc:1.3,drop:[['feather',1],['feather',.6]]},
+ hawk:{n:'HAWK',hp:24,spd:165,r:7,dmg:14,see:230,xp:14,sc:1.4,drop:[['feather',1],['feather',.8]]},
  deer:{n:'DEER',hp:60,spd:55,r:9,dmg:12,see:0,xp:6,sc:1.7,drop:[]},
  dog:{n:'LOOSE DOG',hp:220,spd:104,r:11,dmg:24,see:170,reach:30,wind:.55,cd:1.3,lunge:80,xp:60,sc:1.7,drop:[['tag',1],['rope',.5]]},
  king:{n:'THE DUMPSTER KING',hp:260,spd:54,r:15,dmg:20,see:140,reach:32,wind:.7,cd:1.7,lunge:52,xp:90,sc:2.1,boss:1,adds:'raccoon',addsLine:'HE CALLS THE FAMILY',throws:1,drop:[['cap',1],['cap',1],['spoon',.5]]},
@@ -66,7 +69,8 @@ const FOES={
 const NOTES={squirrel:'Throws acorns. Loses its nerve after three.',alleycat:'Circles, then lunges. Climbs trees. The plaza is theirs.',
  raccoon:'Hits hard, climbs trees. Climbs out of dumpsters at night.',crow:'Dives from the air. Reaches you up a tree.',
  skunk:'Never chases. Never stand in front of the back end.',goose:'Owns the big field in Grove Park. Chases you off it, then goes back.',
- dog:'Fast and strong. Cannot climb a tree.',king:'Throws trash. Calls the family at half strength.',tom:'Leaps across the lot. Get out of the red line.',deer:'Harmless, until it panics. A bolting deer runs right over you.'};
+ dog:'Fast and strong. Cannot climb a tree.',king:'Throws trash. Calls the family at half strength.',tom:'Leaps across the lot. Get out of the red line.',deer:'Harmless, until it panics. A bolting deer runs right over you.',
+ coyote:'In the parks after dark. Fast, strong, cannot climb. Find a tree.',owl:'Silent. Only at night. Dives harder than a crow.',hawk:'Circles the parks by day. Watch for its shadow.'};
 /* ---------------- the cat ---------------- */
 const CATBASE={hp:60,spd:88,claw:9,finisher:16,range:21,pack:6,pounceCd:1.15,hissCd:9};
 const RAID={dusk:150,night:270,extractT:3.5,stink:22};
@@ -170,6 +174,9 @@ const MISSIONS={
 /* what they say when they have nothing to ask (one is picked) */
 /* OPIE (Claude's placeholder name) is an opossum who moves in under the porch the first night you make it
    home after dark. Talks slowly, plays dead when startled, has seen everything. */
+MISSIONS.ERIN.push({id:'e4',n:'THE HAWK',k:'kill',foe:'hawk',num:1,xp:120,deco:'birdhouse',
+  ask:['There is a hawk over the parks. It took one of the little birds from my feeder.','I know. I know it is nature. I still do not like it.','Chase it off. Far off.'],
+  done:['The hawk is gone? You chased off a HAWK?','I built the birds a house. I built you one too. It is the same house. Share.']});
 MISSIONS.OPIE=[
  {id:'o1',n:'HUNGRY',k:'bring',it:'wing',num:2,xp:60,deco:'porchlamp',
   ask:['...Oh. You can see me. I was being dead.','I live here now. Under the porch. Nobody uses it.','I am very hungry. Chicken wings. Two. The bins behind the drive-thru have them.'],
@@ -179,7 +186,10 @@ MISSIONS.OPIE=[
   done:['Three skunks.','You smell terrible.','You smell like a hero. A terrible hero.']},
  {id:'o3',n:'THE SHINE',k:'bring',it:'scale',num:1,xp:150,deco:'pond',
   ask:['When I was young I lived under the shelter in Grove Park.','There was a scale there that shone like a coin. A koi scale. The geese took it, I think.','Bring me one of the scales. I want to remember.'],
-  done:['...','That is it. That is the shine.','Thank you. I am going to lie here and be dead for a while. The good kind.']}];
+  done:['...','That is it. That is the shine.','Thank you. I am going to lie here and be dead for a while. The good kind.']},
+ {id:'o4',n:'THE HOWLING',k:'kill',foe:'coyote',num:1,xp:200,deco:'moonlamp',
+  ask:['At night, in the parks, something howls.','A coyote. Playing dead does not work on a coyote. I have checked.','You climb. I do not. Please.'],
+  done:['...It is quiet.','You went into the park in the dark and came back. That is not normal.','Here. A lamp shaped like the moon. So you can see them coming.']}];
 /* once someone's own missions are done, they keep asking small favours: [item, how many] they might want */
 const FAVORS={WILL:[['tuna',2],['cap',5],['key',1],['wing',2]],ERIN:[['feather',4],['acorn',4],['catnip',1],['yarn',1]],LOUIE:[['bones',3],['wing',2],['string',3]],
  MARCUS:[['cap',6],['band',4],['rope',2],['spoon',1]],CROW:[['key',2],['spoon',1],['tag',1],['ring',1]],OPIE:[['wing',2],['bones',3],['scale',1]]};
@@ -191,11 +201,11 @@ const FAVORTALK={WILL:[['Hey buddy. If you happen to see any {i}, we could use {
  OPIE:[['...Are you going out?','If you see {n} {i}... I would not say no.'],['...','Thank you. I will be dead now. Resting. Dead-resting.']]};
 const CHAT={
  WILL:['Stay off the road. I mean it. The bus does not stop for cats.','If you see a white van with an orange stripe, you come home. That is animal control.','Who is a good cat. {name} is. Probably.','I watched you stare at a wall for ten minutes today.','If Marcus offers you food, it is a trap. Or it is fine. I never know with him.','You have your whole own life out there, huh.'],
- ERIN:['Bin day is Thursday. The trucks get the good stuff if you are slow.','The kids down the street will not stop picking you up. Just let them. It is nice.','Stay off the tomatoes and we are friends.','You have a leaf on you, {name}. There. {Handsome}.','Louie missed you. He sat by the gate the whole time.','Be careful up by Lantern Rd. I mean it.','You smell like a skunk. You are not coming in. Okay, you are coming in.'],
+ ERIN:['The sprinklers come on first thing. Wet cat, slow cat. Go out later or go round.','Ice cream truck! Do not chase it. Okay, follow it a LITTLE.','Bin day is Thursday. The trucks get the good stuff if you are slow.','The kids down the street will not stop picking you up. Just let them. It is nice.','Stay off the tomatoes and we are friends.','You have a leaf on you, {name}. There. {Handsome}.','Louie missed you. He sat by the gate the whole time.','Be careful up by Lantern Rd. I mean it.','You smell like a skunk. You are not coming in. Okay, you are coming in.'],
  OPIE:['...I am not here.','The night is quieter than you think, if you are dead.','The raccoons used to be my friends. Then the King happened.','I like your human. The tall one. He leaves the porch light off.'],
  LOUIE:['There is a deer in the park as big as a CAR. I barked. It did not care.','The dogs on leashes are not free like me. Well. Like me in the yard.','Did you see the squirrel. There was a squirrel.','You smell like OUTSIDE. Tell me everything.','I guarded the yard. Nothing happened. Because I guarded it.','Marcus threw me a chip over the fence. I love him.','A goose looked at me once. Through the fence. I still think about it.'],
  MARCUS:['Bro. I got an idea. Cars are faster than you. That is the whole idea.','The guy on the corner yells at everything. He yelled at my car. My car did nothing.','Bro. I got an idea. Never mind. It was bad.','{name} is looking at me, Will. With JUDGMENT.','I do not like cats. This is not about you. It is a little about you.','That dog of yours ate a chip off the ground. Zero standards. Legend.'],
- CROW:['A wreck spills groceries. Sirens mean dinner, if you are quick.','The mail carrier leaves boxes on porches. Nobody guards a box.','The bins behind Lantern Plaza fill up on Thursdays.','Bushes. Nothing looks in bushes.','Night comes faster than you think. Watch the sky, not your paws.','A full mouth is a slow cat. Know when to go home.','Nothing good is left in the bins on your own street. Go further.','A skunk does not chase. It does not need to. Go around.','The geese own the big field in Grove Park. Ask them.']
+ CROW:['Under a parked car, nothing sees you. Not even me, and I see everything.','At night the owls take over the sky. I go to bed.','A wreck spills groceries. Sirens mean dinner, if you are quick.','The mail carrier leaves boxes on porches. Nobody guards a box.','The bins behind Lantern Plaza fill up on Thursdays.','Bushes. Nothing looks in bushes.','Night comes faster than you think. Watch the sky, not your paws.','A full mouth is a slow cat. Know when to go home.','Nothing good is left in the bins on your own street. Go further.','A skunk does not chase. It does not need to. Go around.','The geese own the big field in Grove Park. Ask them.']
 };
 /* ---------------- yard decorations ---------------- */
 /* the first five you make from what you bring home (cost). The rest are given to you for finishing a mission (lock = its id). */
@@ -205,6 +215,8 @@ const DECOR=[
  {id:'stump',n:'HOLLOW STUMP',lock:'o2'},
  {id:'pond',n:'TINY POND',lock:'o3'},
  {id:'tire',n:"BIG TOM'S TIRE",lock:'c4'},
+ {id:'birdhouse',n:'BIRDHOUSE',lock:'e4'},
+ {id:'moonlamp',n:'MOON LAMP',lock:'o4'},
  {id:'fishline',n:'FISH BONE GARLAND',cost:[['bones',6],['string',2]]},
  {id:'acorns',n:'ACORN PILE',cost:[['acorn',4]]},
  {id:'ftoy',n:'FEATHER TOY',cost:[['feather',2],['string',1]]},

@@ -123,7 +123,8 @@ function hudRaid(){const s=catStats(),M=RUN.M;
   chip('POUNCE'+(s.charges>1?' x'+C.charges:''),C.charges>0?1:1-C.dashCd/s.pounceCd,C.charges>0?'#3a6ac0':'#2a3a5a');
   if(has('hiss'))chip('HISS',1-C.hissCd/CATBASE.hissCd,C.hissCd>0?'#2a5a3a':'#3a9a50');
   if(has('trap'))chip('SNARES '+(RUN.trapN+RUN.pack.filter(i=>i==='rope').length),1,'#8a6a30');
-  if(C.sneak)chip(inBush(M,C.x,C.y)&&!(C.stink>0)?'HIDDEN':'SNEAKING',1,'#5a4a8a');
+  if(C.sneak)chip(hideSpot(M,C.x,C.y)&&!(C.stink>0)?(underCar(M,C.x,C.y)?'UNDER A CAR':'HIDDEN'):'SNEAKING',1,'#5a4a8a');
+  if(C.wet>0)chip('WET',C.wet/12,'#3a7aa8');
   if(C.stink>0)chip('STINKY',C.stink/RAID.stink,'#6a8a30');
   if(C.up)chip('UP A TREE',1,'#3a7a3a')}
  /* the map, the sky */

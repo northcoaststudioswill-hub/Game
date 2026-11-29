@@ -52,6 +52,25 @@ const {chromium}=require('playwright');const path=require('path');
  ok(deer.bolt&&!deer.al,'a deer bolted when the cat came close');
  const mail=await ev(()=>{fresh();const C=__oc.C;const n0=RUN.cont.length;const E=LS();const p=pedMk('mail',{e:E.i,s:100});const L=laneAt(p);p.x=L.x;p.y=L.y;p.dropT=.1;RUN.peds.push(p);only.add(p);C.x=p.x+300;C.y=p.y+300;run(60*12);return{n:RUN.cont.length-n0}});
  ok(mail.n>0,'the mail carrier left '+mail.n+' package(s) on porches to search');
+ /* hiding under a parked car */
+ const uc=await ev(()=>{fresh();const C=__oc.C,K=__oc.KEYS;const c=CITY.cars.find(c=>Math.hypot(c.x-CITY.home.x,c.y-CITY.home.y)>300&&!mapBlocked(CITY,c.x+c.w/2,c.y+c.h+14,6));__oc.OCF.tp(c.x+c.w/2,c.y+c.h+12);
+  K.KeyV=true;K.KeyW=true;for(let f=0;f<40;f++)__oc.step(1/60,1);K.KeyW=false;const under=underCar(CITY,C.x,C.y);const e=__oc.OCF.foe('alleycat',C.x+60,C.y);e.wt=99;e.rest=true;for(let f=0;f<120;f++)__oc.step(1/60,1);K.KeyV=false;return{under,seen:e.al}});
+ ok(uc.under&&!uc.seen,'sneaking, the cat slid under a parked car, and an alley cat 60 away did not see it');
+ /* a sprinkler */
+ const wet=await ev(()=>{fresh();RUN.t=10;const s=RUN.spr[0];__oc.OCF.tp(s.x+20,s.y);let f=0;for(;f<60*6&&!(__oc.C.wet>0);f++){__oc.step(1/60,1);__oc.C.x=s.x+20;__oc.C.y=s.y}return{wet:__oc.C.wet>0,n:RUN.spr.length,secs:+(f/60).toFixed(1)}});
+ ok(wet.wet,'a morning sprinkler soaked the cat ('+wet.n+' sprinklers on this morning; wet in '+wet.secs+'s)');
+ /* the ice cream truck */
+ const ice=await ev(()=>{fresh();const C=__oc.C;C.hp=30;const E=LS(),q=lane(E,200);__oc.OCF.tp(q.x-q.ty*30,q.y+q.tx*30);const v=vSpawn('icecream',{min:0,max:1e9});v.e=E.i;v.dir=1;v.s=200;place(v,true);v.stopT=6;v.selling=6;only.add(v);
+  run(60*6);const n=RUN.treats.length;const t=RUN.treats[0];if(t){C.x=t.x;C.y=t.y}run(10);return{n,hp:C.hp}});
+ ok(ice.n>0&&ice.hp>30,'the ice cream truck pulled over, cones got dropped ('+ice.n+'), and one healed the cat to '+ice.hp);
+ /* night: coyotes in the parks, owls in the trees; a coyote cannot reach a cat up a tree */
+ const nt=await ev(()=>{fresh();RUN.t=RAID.night+1;RUN.nightOut=0;__oc.step(1/60,2);const co=RUN.foes.filter(e=>e.kind==='coyote').length,ow=RUN.foes.filter(e=>e.kind==='owl').length;
+  RUN.foes=RUN.foes.filter(e=>e.kind==='coyote').slice(0,1);const e=RUN.foes[0],C=__oc.C,t=CITY.trees.find(t=>!mapBlocked(CITY,t.x+14,t.y,6)&&Math.hypot(t.x-CITY.home.x,t.y-CITY.home.y)>400);__oc.OCF.tp(t.x+14,t.y);climbUp(t);
+  e.x=t.x+40;e.y=t.y;e.al=true;e.aw=1;C.hp=60;for(let f=0;f<60*5;f++)__oc.step(1/60,1);return{co,ow,hp:C.hp}});
+ ok(nt.co>=2&&nt.ow>=1&&nt.hp===60,'after dark: '+nt.co+' coyotes in the parks, '+nt.ow+' owls; a coyote could not reach the cat up a tree');
+ /* a hawk dives */
+ const hk=await ev(()=>{fresh();const C=__oc.C;C.up=null;const e=__oc.OCF.foe('hawk',C.x+80,C.y,{al:true,aw:1});let f=0;for(;f<60*8&&C.hp>=60;f++)__oc.step(1/60,1);return{hp:C.hp,secs:+(f/60).toFixed(1)}});
+ ok(hk.hp<60,'a hawk circled and dived on the cat ('+(60-hk.hp)+' damage after '+hk.secs+'s)');
  /* a whole trip with everything switched on, for errors */
  const soak=await ev(()=>{state='home';TODAY='trash';__oc.OCF.go();const C=__oc.C;let mx=0,acc=0;for(let f=0;f<60*120;f++){__oc.step(1/60,1);C.hp=60;C.down=false;if(state!=='raid'){state='raid';RUN.overT=0}mx=Math.max(mx,RUN.vehs.length+RUN.peds.length);acc+=RUN.accs.length?1:0}
   return{mx,trucks:RUN.vehs.filter(v=>v.kind==='garbage').length}});

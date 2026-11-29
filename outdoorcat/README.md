@@ -30,7 +30,7 @@ Nothing lives on Select.
 
 - **Home (the yard).** Will, Erin, Louie, Marcus (over the east fence) and the Crow each have a chain of
   three missions (the Crow has four: the last is BIG TOM). The first time you make it home after dark, OPIE the opossum moves in under the porch with
-  three of its own (19 total; it plays dead if you run at it). Once someone's own missions are done they keep
+  three of its own (21 total; it plays dead if you run at it). Once someone's own missions are done they keep
   asking small favors (a few of something they like, paid in XP), so there is always a reason to go out:
   a yellow ! is a new mission, a green ! is one ready to hand in, a blue + is a favor. The **scratching post** is the skill tree, the **cardboard box** is the stash,
   the **toy box** is yard decorations, the **gate** goes out.
@@ -75,6 +75,11 @@ Nothing lives on Select.
     the **mail carrier** (leaves packages on porches you can search). Fewer people at dusk, almost none at night.
   - **Deer** graze in both parks and bolt when you get close; a third of the time the panic takes them straight
     over you. Headlights and tail lights at night; the minimap shows police, the van, trucks and the bus.
+- **More of real life.** Sneaking, the cat slips **under parked cars** (driveways, lots): nothing sees it there.
+  The **ice cream truck** plays its tune, pulls over, kids run to it and drop cones: walk over one for +15 health.
+  In the morning **sprinklers** tick round in front yards: get caught and you are WET (slower) for 12 seconds.
+  Wildlife: a **hawk** circles each park by day; after dark **coyotes** come into the parks (fast, strong, cannot
+  climb: find a tree) and **owls** dive from the trees. Erin's fourth mission is the hawk; OPIE's fourth is a coyote.
 - **What kind of day it is** is rolled each time you come home and shown on the gate screen: an ordinary
   day, RAINY DAY (about a third fewer animals out, they see less far, and a dumpster lid does not wake the
   street), BIN DAY (cans and bins hold more), PICNIC IN THE PARK (extra baskets, extra crows), THE DOG GOT
@@ -108,7 +113,7 @@ Nothing lives on Select.
   CLAW — Sharp Claws, Pounce Strike, Hiss, Razor Claws, Nine Lives ·
   PAW — Soft Paws, Ambush, Quick Feet, Double Pounce, Shadow ·
   WHISKER — Deep Pockets, Rope Trap, Keen Nose, Trapper, Pack Rat.
-- **Decorations.** Five are made from loot; sixteen are given for finishing missions. Each one out in the
+- **Decorations.** Five are made from loot; eighteen are given for finishing missions. Each one out in the
   yard is +2 health ("comfort"). Pick one in the toy box,
   walk to where it goes, press CLAW. One of each; placing again moves it.
 
@@ -155,9 +160,10 @@ node test/animals.js  skunk spray and stink, a goose chase, the near/far loot od
                       raccoon can), an alley cat finding its way round a 280-wide building, BIG TOM, rain
 node test/traffic.js  the road network, cars on the street, a hit, a driver braking, a garbage truck emptying
                       bins, a crash and the police coming, animal control, a kid, a dog on a leash, a grump,
-                      a deer, the mail carrier, and two minutes of bin day with everything on
+                      a deer, the mail carrier, hiding under a car, a sprinkler, the ice cream truck, the night
+                      animals, a hawk, and two minutes of bin day with everything on
 node test/overhead.js renders the neighborhood from straight above, to lay beside the map screenshot
-node test/shots.js    44 screenshots (look at them before claiming a visual fix)
+node test/shots.js    49 screenshots (look at them before claiming a visual fix)
 node test/phone.js    portrait and landscape phone-size screenshots with touch
 ```
 

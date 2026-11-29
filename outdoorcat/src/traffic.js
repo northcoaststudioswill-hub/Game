@@ -75,7 +75,7 @@ function streetNear(minD,maxD,filter,cx,cy){cx=cx===undefined?C.x:cx;cy=cy===und
 
 /* ---------------- vehicles ---------------- */
 const VK={car:{len:42,wid:19,v:[80,115],dmg:22},bus:{len:92,wid:24,v:[60,70],dmg:34},garbage:{len:68,wid:24,v:[40,48],dmg:30},
- police:{len:44,wid:20,v:[95,120],dmg:26},van:{len:50,wid:21,v:[48,58],dmg:22},bike:{len:16,wid:6,v:[55,72],dmg:8}};
+ police:{len:44,wid:20,v:[95,120],dmg:26},icecream:{len:46,wid:21,v:[28,36],dmg:16},van:{len:50,wid:21,v:[48,58],dmg:22},bike:{len:16,wid:6,v:[55,72],dmg:8}};
 const CARCOL=['#c03a3a','#3a6ac0','#e8e0d0','#3a8a5a','#e8b030','#888a90','#2a2a30','#6a3a8a','#c8c8d0','#4a3a2a','#a82838','#1c3a6a'];
 function vSpawn(kind,o){o=o||{};const K=VK[kind],f=streetNear(o.min||480,o.max||1000,kind==='bus'?E=>E.hw>=NETW.wide:null);if(!f)return null;const dir=Math.random()<.5?1:-1;
  const v=Object.assign({kind,e:f.E.i,dir,s:f.s,spd:0,vmax:R(K.v[0],K.v[1]),len:K.len,wid:K.wid,col:hex(CARCOL[(Math.random()*CARCOL.length)|0]),att:Math.random()<.72,honkT:0,stopT:0,wait:0,pass:0,
@@ -88,7 +88,11 @@ const vhonk=v=>{if(v.honkT>0)return;v.honkT=3;if(v.kind==='bike'){snd(1800,.08,0
  snd(400,.22,390,'square',.035);setTimeout(()=>snd(380,.3,370,'square',.035),160);ftxt(v.x,v.y,v.kind==='bus'?'HOOONK':'HONK','#ffd94d')};
 function vUpdate(v,dt){const E=NETW.edges[v.e];if(v.honkT>0)v.honkT-=dt;
  if(v.wreck){v.spd=0;return}
+ if(v.selling>0){v.selling-=dt;if(Math.random()<dt*.5){const x=v.x-v.ty*18+R(-8,8),y=v.y+v.tx*18+R(-8,8);if(!mapBlocked(RUN.M,x,y,3))RUN.treats.push({x,y,t:30})}}
  if(v.stopT>0){v.stopT-=dt;v.spd=Math.max(0,v.spd-320*dt);v.rx=lerp(v.rx,v.x,Math.min(1,dt*8));v.ry=lerp(v.ry,v.y,Math.min(1,dt*8));return}
+ /* the ice cream truck plays its tune, pulls over now and then, and the kids come running */
+ if(v.kind==='icecream'){v.tune=(v.tune||0)-ADTsim;if(v.tune<=0&&Math.hypot(v.x-C.x,v.y-C.y)<650){const N=[784,659,784,880,784,659,587,659];v.ni=((v.ni||0)+1)%N.length;v.tune=.26;snd(N[v.ni],.22,0,'triangle',.022)}
+  v.drive=(v.drive===undefined?R(8,14):v.drive)-ADTsim;if(v.drive<=0){v.drive=R(12,18);v.stopT=8;v.selling=8;if(Math.hypot(v.x-C.x,v.y-C.y)<700)for(let k=0;k<2;k++){const p=pedSpawnAt('kid',v.x+R(-70,70),v.y+R(-70,70),{free:true,truck:v});p.cool=99}}}
  let tgt=v.vmax*(v.resp?1.35:1),blocked=false;
  /* what is in my lane ahead */
  for(const w of RUN.vehs){if(w===v||w.gone)continue;const rx=w.x-v.x,ry=w.y-v.y,ah=rx*v.tx+ry*v.ty;if(ah<=0||ah>v.len/2+w.len/2+60)continue;const lat=-rx*v.ty+ry*v.tx;
@@ -106,7 +110,7 @@ function vUpdate(v,dt){const E=NETW.edges[v.e];if(v.honkT>0)v.honkT-=dt;
    noise(.35,.35,350,'lowpass');snd(140,.3,90,'sawtooth',.04);if(Math.hypot(c.x-C.x,c.y-C.y)<260)ftxt(c.x,c.y,'EMPTIED','#c8c8c8');
    if(RUN.search&&RUN.search.c===c){RUN.search=null;say('THE TRUCK GOT IT FIRST',2,'#ff8a7a')}break}}
  /* animal control: the van stops when it sees you, and an officer gets out */
- if(v.kind==='van'&&!v.out&&!C.down&&!C.up){const d=Math.hypot(C.x-v.x,C.y-v.y);if(d<125&&!(C.sneak&&inBush(RUN.M,C.x,C.y))&&mapLOS(RUN.M,v.x,v.y,C.x,C.y)){v.out=true;v.stopT=999;
+ if(v.kind==='van'&&!v.out&&!C.down&&!C.up){const d=Math.hypot(C.x-v.x,C.y-v.y);if(d<125&&!(C.sneak&&hideSpot(RUN.M,C.x,C.y))&&mapLOS(RUN.M,v.x,v.y,C.x,C.y)){v.out=true;v.stopT=999;
    pedSpawnAt('catcher',v.x-v.ty*16,v.y+v.tx*16,{van:v});say('ANIMAL CONTROL! RUN!',3,'#ff8a7a');snd(900,.15,700,'square',.04)}}
  /* police on their way somewhere: when they get there, they stop */
  /* responding: if the other way along this street is shorter, turn round right here */
@@ -161,13 +165,15 @@ function pedSpawnNear(x,y,type,acc){const f=streetNear(60,150,null,x,y);if(!f)re
 const pedSay=(p,s,c)=>{if(Math.hypot(p.x-C.x,p.y-C.y)<330)ftxt(p.x,p.y-4,s,c||'#ffffff');p.talkT=1.2};
 function walkTo(p,x,y,sp,dt){const dx=x-p.x,dy=y-p.y,d=Math.hypot(dx,dy);if(d<1)return d;const k=Math.min(d,sp*dt);p.x+=dx/d*k;p.y+=dy/d*k;p.yaw+=wrapA(Math.atan2(dx,dy)-p.yaw)*Math.min(1,dt*8);mapCollide(RUN.M,p,4);return d}
 function pedUpdate(p,dt){p.t+=dt;if(p.cool>0)p.cool-=dt;if(p.talkT>0)p.talkT-=dt;const dc=Math.hypot(C.x-p.x,C.y-p.y);
- const hidden=C.sneak&&inBush(RUN.M,C.x,C.y),sees=dc<85&&!C.down&&!hidden&&!C.up;
+ const hidden=C.sneak&&hideSpot(RUN.M,C.x,C.y),sees=dc<85&&!C.down&&!hidden&&!C.up;
  /* the animal control officer: comes at you with the net */
  if(p.type==='catcher'){p.t2=(p.t2||0)+dt;if(p.home){if(walkTo(p,p.van.x,p.van.y,60,dt)<10){p.gone=true;p.van.stopT=0;p.van.out=false;p.van.done=true}return}
   if(C.up||C.down||dc>280||p.t2>15){if(C.up&&p.t2<15){walkTo(p,C.x,C.y+14,40,dt);return}p.home=true;pedSay(p,'NEXT TIME, CAT');return}
   walkTo(p,C.x,C.y,p.spd,dt);if(dc<12&&C.inv<=0)caught();return}
  if(p.type==='cop'){if(p.acc&&!p.acc.done)walkTo(p,p.acc.x+14,p.acc.y+14,30,dt);if(Math.random()<dt*.15&&dc<200)pedSay(p,'MOVE ALONG');return}
  /* someone come to see the wreck */
+ /* kids at the ice cream truck */
+ if(p.truck){if(p.truck.gone||!(p.truck.selling>0)){p.gone=Math.hypot(p.x-C.x,p.y-C.y)>250;p.truck=p.gone?p.truck:null;if(!p.gone){p.free=true}return}walkTo(p,p.truck.x-p.truck.ty*16+(p.id-.5)*14,p.truck.y+p.truck.tx*16,46,dt);return}
  if(p.watch&&!p.watch.done){const w=p.watch;if(walkTo(p,w.x+(p.id-.5)*60,w.y+(p.id>.5?30:-30),p.spd,dt)<4)p.yaw+=wrapA(Math.atan2(w.x-p.x,w.y-p.y)-p.yaw)*Math.min(1,dt*4);if(Math.random()<dt*.1)pedSay(p,p.id>.5?'OH NO':'IS EVERYONE OKAY?');return}
  /* reactions */
  if(p.state==='chase'){p.t3=(p.t3||0)+dt;if(dc>150||p.t3>6||C.down){p.state=null;p.cool=15;pedSay(p,'AWW, KITTY...')}else{walkTo(p,C.x,C.y,56,dt);
@@ -209,18 +215,21 @@ function catPushed(dt){let busy=false;
 
 /* ---------------- running it ---------------- */
 function trafficStart(){RUN.vehs=[];RUN.peds=[];RUN.accs=[];RUN.cont=[];RUN.accT=R(45,80);RUN.spawnTT=0;
- RUN.garbageN=RUN.today==='trash'?2:Math.random()<.3?1:0;RUN.policeN=Math.random()<.6?1:0;RUN.vanN=SV.stats.trips>2&&Math.random()<.35?1:0;
+ RUN.garbageN=RUN.today==='trash'?2:Math.random()<.3?1:0;RUN.policeN=Math.random()<.6?1:0;RUN.vanN=SV.stats.trips>2&&Math.random()<.35?1:0;RUN.iceN=RUN.today!=='rain'&&Math.random()<.5?1:0;RUN.treats=[];
  if(RUN.today==='trash')say('BIN DAY. THE GARBAGE TRUCKS ARE OUT. GET TO THE BINS FIRST.',4,'#ffd94d');
  for(let k=0;k<6;k++)vSpawn('car',{min:200,max:900});for(let k=0;k<5;k++)pedSpawn(['walker','dogwalker','jogger','kid','grump'][k])}
 function trafficUpdate(dt){ADTsim=dt;if(RUN.noTraffic){accUpdate(0);return}const dk=night(),ds=dusk(),rain=RUN.today==='rain';
  RUN.spawnTT-=dt;if(RUN.spawnTT<=0){RUN.spawnTT=.5;const n=k=>RUN.vehs.filter(v=>v.kind===k&&!v.gone).length,np=k=>RUN.peds.filter(p=>p.type===k&&!p.gone).length;
-  const want={car:dk?4:rain?6:8,bike:dk||rain?0:2,bus:dk?0:1,garbage:RUN.garbageN,police:RUN.policeN,van:RUN.vanN&&!dk?1:0};
+  const want={icecream:RUN.iceN&&!dk&&!ds?1:0,car:dk?4:rain?6:8,bike:dk||rain?0:2,bus:dk?0:1,garbage:RUN.garbageN,police:RUN.policeN,van:RUN.vanN&&!dk?1:0};
   for(const k in want)if(n(k)<want[k]){const v=vSpawn(k);if(v&&k==='van'&&!RUN.vanSeen){RUN.vanSeen=1}if(v&&k==='garbage')v.hw2=NETW.edges[v.e].hw+100}
   const pw=Math.round((dk?2:ds?6:9)*(rain?.5:1));if(RUN.peds.filter(p=>!p.free&&!p.watch).length<pw){const T=['walker','walker','dogwalker','dogwalker','jogger','kid','grump'];if(!dk&&!ds&&!np('mail'))T.push('mail','mail');if(ds)T.push('jogger','jogger');pedSpawn(T[(Math.random()*T.length)|0])}}
  for(const v of RUN.vehs){if(v.kind==='garbage'&&!v.hw2)v.hw2=NETW.edges[v.e].hw+100;vUpdate(v,dt);if(!v.resp&&!v.parked&&!v.wreck&&!v.out&&Math.hypot(v.x-C.x,v.y-C.y)>1400)v.gone=true;if(v.parked&&v.parked.done){v.parked=null;v.stopT=0;v.resp=null;delete v.goal}}
  RUN.vehs=RUN.vehs.filter(v=>!v.gone);
  for(const p of RUN.peds){pedUpdate(p,dt);if(!p.free&&Math.hypot(p.x-C.x,p.y-C.y)>1200)p.gone=true}
  RUN.peds=RUN.peds.filter(p=>!p.gone);accUpdate(dt);
+ /* dropped ice cream: walk over it */
+ for(const t of RUN.treats){t.t-=dt;if(!C.down&&!C.up&&Math.hypot(C.x-t.x,C.y-t.y)<10){t.t=0;C.hp=Math.min(catStats().hp,C.hp+15);ftxt(C.x,C.y,'+15 ICE CREAM','#f8b8d0');snd(880,.08,1320,'triangle',.04)}}
+ RUN.treats=RUN.treats.filter(t=>t.t>0);
  /* police siren while racing */
  if(RUN.vehs.some(v=>v.resp&&!v.stopT&&Math.hypot(v.x-C.x,v.y-C.y)<700)){RUN.sirT=(RUN.sirT||0)-dt;if(RUN.sirT<=0){RUN.sirT=.9;snd(720,.4,980,'square',.018);setTimeout(()=>snd(980,.4,720,'square',.018),450)}}}
 const catcherNear=()=>RUN.peds&&RUN.peds.some(p=>p.type==='catcher'&&!p.home&&Math.hypot(p.x-C.x,p.y-C.y)<110);
@@ -257,6 +266,7 @@ function drawTraffic(){const dk=darkness();
   if(v.kind==='car'){draw(MESH.carB,{c:v.col});draw(MESH.carD)}
   else if(v.kind==='police'){draw(MESH.police);draw(MESH.carD)}
   else if(v.kind==='bike'){draw(MESH.bike)}
+  else if(v.kind==='icecream'){draw(MESH.icecream)}
   else draw(MESH[v.kind]);
   mPop();
   if(v.kind==='bike'){drawCast(v.rider,v.rx,v.ry,v.yaw,{id:'rd'+v.id,y:4,nosit:true,scale:.95});continue}
@@ -265,6 +275,7 @@ function drawTraffic(){const dk=darkness();
   if(v.kind==='police'&&(v.resp||v.parked)){const on=((time*8)|0)%2;sprite(v.rx-v.ty*4,17,v.ry+v.tx*4,on?14:7,hex('#ff2020'),.95,true);sprite(v.rx+v.ty*4,17,v.ry-v.tx*4,on?7:14,hex('#2060ff'),.95,true)}
   if((v.kind==='garbage'||v.kind==='van')&&((time*3)|0)%2)sprite(v.rx+v.tx*(v.kind==='van'?6:25),v.kind==='van'?20:19,v.ry+v.ty*(v.kind==='van'?6:25),6,hex('#ffa020'),.9,true);
   if(v.wreck){const t=(time*.7)%1;for(let k=0;k<3;k++){const u=(t+k/3)%1;sprite(fx+R(-2,2),10+u*40,fz,8+u*14,[.5,.5,.52],.45*(1-u),false)}if(((time*2)|0)%2)for(const s of[-1,1])sprite(bx-v.ty*s*7,6,bz+v.tx*s*7,5,hex('#ffb020'),.9,true)}}
+ for(const t of RUN.treats||[]){if(!seen(t.x,t.y))continue;shadow(t.x,t.y,2.5);prop(MESH.icone,t.x,4+Math.sin(time*4+t.x)*.6,t.y,time*2);sprite(t.x,6,t.y,10,hex('#f8b8d0'),.35,true)}
  for(const p of RUN.peds){if(!seen(p.x,p.y))continue;shadow(p.x,p.y,5);drawCast(p.mesh,p.x,p.y,p.yaw,{id:'pd'+p.id,scale:p.type==='kid'?.72:1,talk:p.talkT>0,npc:p.type==='grump'&&p.talkT>0?'MARCUS':null});
   if(p.type==='catcher'){mPush();mT(p.x,10,p.y);mRY(p.yaw);mT(3,0,2);mRX(p.home?.6:-.25);draw(MESH.net);mPop()}
   const g=p.dog;if(g){shadow(g.x,g.y,5);drawCast('LOUIE',g.x,g.y,g.yaw,{id:'dg'+p.id,c:g.col,nosit:true,happy:true});

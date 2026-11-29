@@ -79,8 +79,8 @@ let IN={mx:0,my:0};
 function readIn(){let mx=0,my=0;const o={};for(const b of BTN){o[b]=false;o['p'+b]=false}
  for(const id in DEV){const d=DEV[id];if(Math.hypot(d.mx,d.my)>Math.hypot(mx,my)){mx=d.mx;my=d.my}for(const b of BTN){if(d.cur[b])o[b]=true;if(d.pr[b])o['p'+b]=true}}
  const l=Math.hypot(mx,my);if(l>1){mx/=l;my/=l}o.mx=mx;o.my=my;return o}
-function moveCat(M,dt,spd){const l=Math.hypot(IN.mx,IN.my);C.mv=l>.12;if(C.mv){C.ax=IN.mx/l;C.ay=IN.my/l;C.x+=IN.mx*spd*dt;C.y+=IN.my*spd*dt}mapCollide(M,C,5)}
-function catReset(x,y){Object.assign(C,{x,y,kx:0,ky:0,daze:0,held:0,up:null,z:0,upT:0,stink:0,ax:0,ay:1,swing:0,combo:0,comboT:0,hitAt:-1,dashT:0,dashCd:0,inv:0,hurt:0,hissCd:0,hissA:0,cheer:0,down:false,sneak:false});const s=catStats();C.hp=s.hp;C.charges=s.charges}
+function moveCat(M,dt,spd){const l=Math.hypot(IN.mx,IN.my);C.mv=l>.12;if(C.mv){C.ax=IN.mx/l;C.ay=IN.my/l;C.x+=IN.mx*spd*dt;C.y+=IN.my*spd*dt}mapCollide(M,C,5,state==='raid'&&C.sneak)}   /* sneaking, a cat fits under a parked car */
+function catReset(x,y){Object.assign(C,{x,y,wet:0,kx:0,ky:0,daze:0,held:0,up:null,z:0,upT:0,stink:0,ax:0,ay:1,swing:0,combo:0,comboT:0,hitAt:-1,dashT:0,dashCd:0,inv:0,hurt:0,hissCd:0,hissA:0,cheer:0,down:false,sneak:false});const s=catStats();C.hp=s.hp;C.charges=s.charges}
 
 /* ---------------- title / home ---------------- */
 let PROMPT=null,banT=0,banMsg='',banCol='#a8f080';
@@ -149,6 +149,9 @@ function raidStart(){const M=CITY,s=catStats(),tr=trapsToBring();if(tr)SV.stash.
   clouds:[],traps0:tr,trapN:tr,xp:0,kills:0,nine:false,extT:0,ext:null,search:null,shake:0,spawnT:8,fullT:0,was:{lvl:SV.lvl},leftHome:false,kingAdds:false};
  for(const who in MISSIONS){const m=mis(who);if(m&&SV.m[who].given&&m.k==='find'&&SV.m[who].prog<1&&M.quest[m.it])RUN.drops.push({it:m.it,x:M.quest[m.it].x,y:M.quest[m.it].y,t:9,q:1})}
  RUN.today=TODAY;
+ /* a hawk over each park by day; sprinklers in the front yards in the morning */
+ if(TODAY!=='rain')for(const sp of[CITY.spots.parkE,CITY.spots.parkW])RUN.foes.push(mkFoe('hawk',sp[0]+R(-80,80),sp[1]+R(-80,80)));
+ RUN.spr=[];if(TODAY!=='rain'&&TODAY!=='early'){const H=M.blds.filter(B=>B.win&&B.win.length);for(let k=0;k<70;k++){const B=H[(Math.random()*H.length)|0],w=B.win[0],cx=B.x+B.w/2,cz=B.y+B.h/2,dx=w[0]-cx,dz=w[2]-cz,l=Math.hypot(dx,dz)||1,x=w[0]+dx/l*20,y=w[2]+dz/l*20;if(!mapBlocked(M,x,y,3)&&M.cell(x,y)===0)RUN.spr.push({x,y,ph:Math.random()*6.28,sp:R(1.2,2)})}}
  if(TODAY==='early')RUN.t=75;
  if(TODAY==='rain')RUN.foes=RUN.foes.filter(e=>FOES[e.kind].boss||e.kind==='goose'||e.kind==='dog'||Math.random()<.62);
  if(TODAY==='picnic')for(const c of M.cont)if(c.ev==='picnic')RUN.foes.push(mkFoe('crow',c.x+20,c.y+14));
@@ -217,6 +220,7 @@ function foeMove(e,dx,dy,sp,dt){let l=Math.hypot(dx,dy);if(l<.01||e.root>0)retur
  if(e.z<12){mapCollide(RUN.M,e,e.r*.7);if(Math.hypot(e.x-ox,e.y-oy)<sp*dt*.4){e.stk=(e.stk||0)+dt;if(e.stk>.2&&!(e.slide>0)){e.stk=0;e.slide=.8;const a=mapBlocked(RUN.M,e.x-dy*16,e.y+dx*16,e.r*.7),b=mapBlocked(RUN.M,e.x+dy*16,e.y-dx*16,e.r*.7);e.sdir=a&&!b?-1:b&&!a?1:(e.sdir?-e.sdir:(Math.random()<.5?-1:1))}}else e.stk=0}}
 function foeWander(e,dt,rad,sp){e.wt-=dt;if(e.wt<=0){e.wt=R(1.5,4.5);const a=Math.random()*6.28,d=R(0,rad);e.wx=e.hx+Math.cos(a)*d;e.wy=e.hy+Math.sin(a)*d;e.rest=Math.random()<.4}
  const dx=e.wx-e.x,dy=e.wy-e.y;if(!e.rest&&Math.hypot(dx,dy)>4)foeMove(e,dx,dy,sp,dt)}
+const FLY={crow:1,owl:1,hawk:1};   /* things that circle and dive */
 function foeUpdate(e,dt){const F=FOES[e.kind],M=RUN.M;e.mv=false;
  if(e.dead){e.dyT+=dt*2.4;return}
  if(e.flash>0)e.flash-=dt;if(e.root>0)e.root-=dt;if(e.snare>0)e.snare-=dt;
@@ -229,7 +233,7 @@ function foeUpdate(e,dt){const F=FOES[e.kind],M=RUN.M;e.mv=false;
   if(!C.down&&(d<(C.sneak?32:78)||e.flash>0)){e.bolt=R(1.8,2.6);e.hitC=0;const a=Math.random()<.3?Math.atan2(dy,dx):Math.atan2(-dy,-dx)+R(-.7,.7);e.bx=Math.cos(a);e.by=Math.sin(a);(SV.stats.met||(SV.stats.met={})).deer=1;snd(500,.08,800,'triangle',.02);return}
   foeWander(e,dt,60,F.spd*.25);return}
  /* noticing the cat */
- const hidden=C.sneak&&inBush(M,C.x,C.y)&&!(C.stink>0);let see=F.see*(C.sneak?(has('soft')?.32:.5):1)*(C.stink>0?1.8:1)*(RUN.today==='rain'?.78:1);if(night()){if(has('shadow'))see*=.45;if(e.kind==='raccoon'||e.kind==='king')see*=1.25}
+ const hidden=C.sneak&&hideSpot(M,C.x,C.y)&&!(C.stink>0);let see=F.see*(C.sneak?(has('soft')?.32:.5):1)*(C.stink>0?1.8:1)*(RUN.today==='rain'?.78:1);if(night()){if(has('shadow'))see*=.45;if(e.kind==='raccoon'||e.kind==='king')see*=1.25}
  if(e.bored>0)e.bored-=dt;
  const can=!(e.bored>0)&&!C.down&&!hidden&&d<see*(C.up&&!e.al?.4:1)&&(d<26||mapLOS(M,e.x,e.y,C.x,C.y));
  if(e.hunt&&!C.down){e.al=true;e.aw=1}
@@ -248,7 +252,7 @@ function foeUpdate(e,dt){const F=FOES[e.kind],M=RUN.M;e.mv=false;
   else foeWander(e,dt,46,F.spd*.5);
   if(e.thr>0)e.thr-=dt;return}
 
- if(e.kind==='crow'){
+ if(FLY[e.kind]){
   if(e.st==='idle'){e.z=Math.max(0,e.z-60*dt);if(e.al){e.st='up';e.t=.5}else foeWander(e,dt,30,24)}
   else if(e.st==='up'){e.z=Math.min(26,e.z+60*dt);e.t-=dt;if(e.t<=0){e.st='circle';e.t=R(1.1,1.8);e.ang=Math.atan2(e.y-C.y,e.x-C.x)}}
   else if(e.st==='circle'){e.z=26;e.ang+=dt*2.6;const tx=C.x+Math.cos(e.ang)*56,ty=C.y+Math.sin(e.ang)*56;foeMove(e,tx-e.x,ty-e.y,F.spd,dt);e.t-=dt;
@@ -313,7 +317,8 @@ function raidUpdate(dt){const M=RUN.M,s=catStats();RUN.t+=dt;if(RUN.shake>0)RUN.
  if(RUN.phase===0&&dusk()){RUN.phase=1;say('THE SUN IS GOING DOWN',3,'#ffb060')}
  if(RUN.phase===1&&night()){RUN.phase=2;say('NIGHT. THE RACCOONS ARE UP.',3.5,'#9ab0ff');snd(110,.6,70,'triangle',.06)}
  /* timers */
- for(const k of['inv','hurt','hissCd','hissA','comboT','cheer','stink'])if(C[k]>0)C[k]-=dt;
+ for(const k of['inv','hurt','hissCd','hissA','comboT','cheer','stink','wet'])if(C[k]>0)C[k]-=dt;
+ sprinklers(dt);
  /* skunk spray: it stings, it slows you, and you will smell of it for a while */
  for(const c of RUN.clouds){c.t-=dt;if(!C.down&&Math.hypot(C.x-c.x,C.y-c.y)<c.r){if(!(C.stink>RAID.stink-1)){C.stink=RAID.stink;say('YOU STINK. EVERYTHING CAN SMELL YOU.',2.5,'#c8e070')}C.hp-=3*dt;C.inCloud=true;if(C.hp<=0){C.hp=0;knockedOut()}}}
  RUN.clouds=RUN.clouds.filter(c=>c.t>0);
@@ -339,7 +344,7 @@ function raidUpdate(dt){const M=RUN.M,s=catStats();RUN.t+=dt;if(RUN.shake>0)RUN.
    if(PROMPT&&!threat){if(PROMPT.k==='cont'){RUN.search={c:PROMPT.c,t:0}}else{RUN.bowls[PROMPT.i]=1;C.hp=Math.min(s.hp,C.hp+35);ftxt(C.x,C.y,'+35','#a8f080');snd(440,.08,660,'triangle')}}
    else if(C.swing<=0)clawSwing()}
   if(C.swing>0){C.swing-=dt;if(C.hitAt>=0&&C.swing<=C.hitAt){C.hitAt=-1;clawHit()}}
-  if(!RUN.search)moveCat(M,dt,s.spd*(C.sneak?(has('soft')?.75:.5):1)*(C.swing>0?.45:1)*(C.inCloud?.6:1));else C.mv=false}C.inCloud=false}
+  if(!RUN.search)moveCat(M,dt,s.spd*(C.sneak?(has('soft')?.75:.5):1)*(C.swing>0?.45:1)*(C.inCloud?.6:1)*(C.wet>0?.78:1));else C.mv=false}C.inCloud=false}
  if(Math.hypot(C.x-M.home.x,C.y-M.home.y)>70)RUN.leftHome=true;
  /* the animals */
  if(!RUN.flow||(RUN.flow.t-=dt)<=0)flowBuild();
@@ -350,6 +355,9 @@ function raidUpdate(dt){const M=RUN.M,s=catStats();RUN.t+=dt;if(RUN.shake>0)RUN.
  /* cars, buses, trucks, bikes, people, accidents */
  trafficUpdate(dt);
  /* after dark, raccoons climb out of the bins and come looking */
+ /* what comes out after dark: coyotes in the parks, owls in the trees */
+ if(night()&&!RUN.nightOut){RUN.nightOut=1;for(const sp of[CITY.spots.parkE,CITY.spots.parkW])for(let k=0;k<(sp===CITY.spots.parkE?2:1);k++){const o={x:sp[0]+R(-60,60),y:sp[1]+R(-60,60)};mapCollide(M,o,8);RUN.foes.push(mkFoe('coyote',o.x,o.y))}
+  const tr=M.trees.filter(t=>{const d=Math.hypot(t.x-C.x,t.y-C.y);return d>350&&d<1000});for(let k=0;k<3&&tr.length;k++){const t=tr[(Math.random()*tr.length)|0];RUN.foes.push(mkFoe('owl',t.x,t.y+10))}}
  if(night()){RUN.spawnT-=dt;const hunters=RUN.foes.filter(e=>e.hunt&&!e.dead).length,cap=Math.min(8,2+Math.floor((RUN.t-RAID.night)/35));
   if(RUN.spawnT<=0&&hunters<cap){RUN.spawnT=12;const pts=M.night.filter(p=>Math.hypot(p[0]-C.x,p[1]-C.y)>200).sort((a,b)=>Math.hypot(a[0]-C.x,a[1]-C.y)-Math.hypot(b[0]-C.x,b[1]-C.y));const p=pts[0]||M.night[0];RUN.foes.push(mkFoe('raccoon',p[0],p[1],{hunt:true,al:true,aw:1}))}}
  /* thrown things */
@@ -384,6 +392,9 @@ function catUpdate(dt){uiSel=nav(uiSel,5);const lr=(pressed('right')?1:0)-(press
  if(lr){if(uiSel===1)CT.coat=(CT.coat+lr+COATS.length)%COATS.length;else if(uiSel===2)CT.collar=(CT.collar+lr+COLLARS.length)%COLLARS.length;else if(uiSel===3)CT.girl=!CT.girl;snd(520,.04)}
  if(pressed('a')){if(uiSel===0)nameBox(true,true);else if(uiSel===4)catDone();else if(uiSel===3){CT.girl=!CT.girl;snd(520,.04)}else{if(uiSel===1)CT.coat=(CT.coat+1)%COATS.length;else CT.collar=(CT.collar+1)%COLLARS.length;snd(520,.04)}}
  if(pressed('b')&&!catFirst){CT=null;nameBox(false);state='home'}}
+/* ---------------- sprinklers: on in the morning, a wet cat is a slow cat ---------------- */
+function sprinklers(dt){if(!RUN.spr||RUN.t>85)return;for(const s of RUN.spr){if(Math.abs(s.x-C.x)>60||Math.abs(s.y-C.y)>60)continue;const a=time*s.sp+s.ph,dx=C.x-s.x,dy=C.y-s.y,d=Math.hypot(dx,dy);
+ if(d<40&&d>3&&!C.up&&Math.abs(wrapA(Math.atan2(dy,dx)-a))<.5){if(!(C.wet>0))snd(1200,.1,600,'sine',.03);if(!SV.stats.wet){SV.stats.wet=1;say('SPLASH. A WET CAT IS A SLOW CAT.',2.6,'#9ad8ff')}C.wet=12}}}
 let pauseSure=false;
 /* the pause menu's rows, by what they do */
 function pauseItems(){return pauseFrom==='home'?['go','mus','cat','quit']:['go','mus','quit']}

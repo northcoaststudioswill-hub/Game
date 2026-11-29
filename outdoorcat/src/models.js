@@ -84,6 +84,20 @@ function buildAnimals(){let b,m;
  b.box(-1.4,.9,3.8,.9,.9,.4,'#101014');b.box(1.4,.9,3.8,.9,.9,.4,'#101014');b.sph(-2.1,2.4,.6,1.3,1.3,.6,5,3,'#2a2830');b.sph(2.1,2.4,.6,1.3,1.3,.6,5,3,'#2a2830');m.head=b.done();
  b=new MB();b.box(0,-2.3,0,1.6,4.6,1.6,'#2a2830');b.box(0,-4.2,.3,1.8,.8,2,'#f0c8c8');m.leg=b.done();
  b=new MB();for(let i=0;i<6;i++)b.sph(0,.6+i*.2,-1-i*1.7,1-i*.12,1-i*.12,1.2,5,3,'#e8b0b8','#f8d0d4');m.tail=b.done();ANI.opie=m;
+ /* owl and hawk: the crow's shape, their own colours */
+ for(const[k,c1,c2,face,beak]of[['owl','#6a5034','#a08058','#e8d8b0','#c89020'],['hawk','#7a4a28','#b07848','#f0e8d8','#e8c040']]){
+  b=new MB();b.sph(0,0,0,3.2,3.2,5,7,5,c1,c2);b.sph(0,2.6,4,2.6,2.6,2.6,6,5,c1,c2);b.box(0,2.6,6.2,3.4,2.6,.6,face);b.xf(0,2,6.8,1.5708,0,0).cyl(0,0,0,.8,0,2.4,4,beak).rst();
+  b.box(-1.1,3,6.6,1,1,.4,k==='owl'?'#f8d030':'#18141c');b.box(1.1,3,6.6,1,1,.4,k==='owl'?'#f8d030':'#18141c');if(k==='owl'){b.cyl(-1.6,4.6,4,.8,0,1.8,4,c1);b.cyl(1.6,4.6,4,.8,0,1.8,4,c1)}
+  b.box(0,.2,-5.8,3.4,.8,4,c1);b.box(-1,-3.6,0,.6,2.6,.6,beak);b.box(1,-3.6,0,.6,2.6,.6,beak);MESH[k]=b.done();
+  b=new MB();b.quad([0,0,-3],[11,0,-3.8],[12,0,2],[0,0,3],c1,c2,c2,c1);b.quad([0,0,-3],[0,0,3],[12,0,2],[11,0,-3.8],c1,c1,c2,c2);MESH[k+'W']=b.done()}
+ b=new MB();b.box(0,1,0,6,2,6,'#6a4a2a');b.box(0,8,0,1.2,14,1.2,'#6a4a2a');b.box(0,17,0,9,8,8,'#c86a3a','#e88a50');b.xf(0,22.5,0,0,0,0).cyl(0,0,0,7.4,0,4,4,'#7a3a2a','#a04a3a').rst();b.box(0,17,4.1,2.6,2.6,.4,'#18141c');DM.birdhouse=b.done();
+ b=new MB();b.box(0,1,0,6,2,6,'#3a3a40');b.cyl(0,2,0,1,.8,14,5,'#3a3a40','#5a5a62');b.sph(0,19,0,4.6,4.6,4.6,8,6,'#e8e4c8','#fffbe0');DM.moonlamp=b.done();
+ /* the ice cream truck and a dropped cone */
+ b=new MB();b.box(0,11,-4,21,17,40,'#f0ecf4','#ffffff');b.box(0,6.6,19,20,8,8,'#f0ecf4','#ffffff');b.box(0,9,-4,21.4,2.6,40.4,'#f070a8');b.box(0,14,-4,21.4,1.6,40.4,'#58c8f8');
+  b.box(10.8,13,-6,.4,7,16,'#28303c','#5a7a9a');b.box(0,13.8,16.2,17,5,.6,'#28303c','#8ab0c8');for(const[x,z]of[[-9.2,14],[9.2,14],[-9.2,-16],[9.2,-16]])b.box(x,3,z,2.6,6,7,'#18141c');
+  b.cyl(0,19.6,-6,3,0,9,6,'#d8a050','#f0c070');b.sph(0,23,-6,4,3.6,4,7,5,'#f8b8d0','#ffe0f0');b.sph(0,26,-6,2.6,2.4,2.6,6,4,'#8a5a3a','#a87050');MESH.icecream=b.done();
+ b=new MB();b.xf(0,0,0,3.14159,0,0).cyl(0,-4,0,2,0,4,6,'#d8a050','#f0c070').rst();b.sph(0,4.6,0,2.4,2.2,2.4,6,4,'#f8b8d0','#ffe0f0');MESH.icone=b.done();
+ b=new MB();b.cyl(0,0,0,1.2,1,1.6,6,'#3a3a40','#6a6a72');b.box(0,1.8,0,4,.6,.6,'#5a5a62');MESH.sprinkler=b.done();
  /* deer: tall, tan, a white tail; the bucks carry antlers */
  for(const buck of[0,1]){m={};const dt='#8a5a30',dt2='#b07840';
   b=new MB();b.box(0,0,0,6.4,6,13,dt,dt2);b.box(0,-2.6,.4,5,1,10,'#e8dcc8');m.body=b.done();
