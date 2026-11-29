@@ -2,16 +2,30 @@
 
 A grey box test level with a 77-joint skeleton you can run around in. Open `index.html` in a browser; no build step.
 
-| | Keyboard + mouse | Xbox controller | Touch |
+Press **H** (keyboard), **View** (Xbox) or the **Controls** button for the full list in the game.
+
+| On foot | Keyboard + mouse | Xbox controller | Touch |
 | --- | --- | --- | --- |
-| Move | WASD / arrows | Left stick / d-pad | Left thumb (stick appears where you touch) |
+| Move | WASD / arrows | Left stick | Left thumb (stick appears where you touch) |
 | Look | Drag, wheel to zoom | Right stick | Right thumb drag |
-| Jump | Space | A | JUMP |
+| Jump / wall jump | Space | A | JUMP |
 | Sprint | Shift | RT, LT or click left stick | SPRINT (toggle) |
-| Crouch | C | B | CROUCH |
-| Ride / get off | E | X | RIDE (shows when you are next to the mount) |
-| Joint names | J | Y | Joint names button |
-| Reset | R | Menu | Reset button |
+| Crouch, or slide while sprinting | C | B | CROUCH |
+| Roll (front flip in the air) | Q | RB | ROLL |
+| Emotes | 1-8 | D-pad, right stick click for more | Emote |
+| Ride / get off | E | X | RIDE |
+| Call the ocelot | G | LB | Call ocelot |
+| Joint names | J | Y | Joint names |
+| Controls | H | View | Controls |
+| Reset | R | Menu | Reset |
+
+**Moves:** roll, sprint-slide (fits under the crouch gate), wall jump off any wall you touch in the air,
+a front flip, a squash on hard landings that briefly slows you, arms out for balance on narrow beams and posts,
+and the head turning toward where the camera looks.
+
+**Emotes:** 1 wave, 2 cheer, 3 sit cross-legged, 4 dance, 5 point, 6 bow, 7 lie down, 8 T-pose (every joint at zero,
+for checking the rig). Moving ends one. Stand still for 8 seconds and the skeleton fidgets: stretches, looks at its
+hand or shrugs.
 
 ## Climbing, swimming and diving on foot
 
@@ -47,6 +61,12 @@ The giant flying ocelot from the rig sheets waits near the lake. Walk up to it a
 | Climb (flying) or swim up (underwater) | Hold Space | Hold A | Hold UP |
 | Dive (flying or swimming) | Hold C | Hold B | Hold DOWN |
 | Leap out of the water | Space at the surface | A | UP |
+| Dash: pounce on land, barrel roll in the air, burst in water | Q | RB | ROLL |
+| Ocelot emotes | 1-6 | D-pad, right stick click for more | Emote |
+
+**Ocelot emotes:** 1 roar (the rider punches the air), 2 rear up, 3 sit, 4 lie down (sphinx), 5 play-bow stretch with a
+yawn, 6 wet-dog shake. It shakes by itself after a swim. Left alone it sits after 5 seconds, grooms a paw, then lies
+down. **Call** it and it walks, gallops or flies to you, across water too, and lands beside you.
 
 It lands by itself when you fly low without climbing. In the lake it swims at the surface and dives on command,
 and a jump at the surface launches it out (press jump again to fly off). The camera swings behind it in the air and
@@ -71,7 +91,8 @@ Everything is in `greybox.js`, in labelled sections:
   `pool(...)` calls; one grid tile is 1 m. `placeGoals()` holds the ring and flag positions
 - the `J(...)` list – the skeleton: joint name, parent, offset from the parent in metres
 - `pose()` – the procedural idle / walk / sprint / crouch / jump animation, one rotation per joint;
-  `poseSwim()` and `poseRider()` for swimming and riding
+  `poseSwim()`, `poseRider()`, `poseClimb()`, `poseRoll()`, `poseSlide()` and `poseEmote()` (every emote and fidget)
+- `mountEmotePose()` – the ocelot's emotes and idle behaviours; `CONTROLS` – the in-game controls panel
 - `MT` – the mount's speeds, jump, flight and swim numbers; `updateMount()` its movement; `poseMount()` its animation
 
 `vendor/three.min.js` is three.js r160 (MIT).
