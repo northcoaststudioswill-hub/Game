@@ -115,6 +115,27 @@ Marey's chronophotographs of a jump, and two druid illustrations.
   **Command** (one arm thrust out, palm open, fingers clawed and spread, the body twisting into it). Calling the
   ocelot plays the Command gesture.
 
+## Security (the first threat)
+
+The world is modern, with roles inspired by tabletop RPG classes. A private security firm quietly hunts
+shapeshifters, and its first crew role is the **Tech** (the "wizard"). Two of them patrol Downtown and the park, in
+teal with a tablet.
+
+- **Spotting her:** within about 28 m and in clear view, a Tech notices anything a person shouldn't be able to do:
+  a beast form, a transformation, a partial shift, a glide or tail hang, or a power. They then work from 11-19 m away,
+  keeping her in sight, and the info panel shows *Security: on you*.
+- **Drone:** a small four-rotor frame that hovers over her as a second pair of eyes. If it tracks her for 4 s while
+  she is on the ground in human form with nobody else close, it drops a **capture net**. Mash jump, roll, kick or
+  crouch to rip free, or use Command to tear it with roots (unless jammed).
+- **Jammer:** a puck thrown at her that blocks powers, partial shifts and transformations inside a 6 m ring for 5 s.
+  They never jam or net with three or more bystanders nearby.
+- **Losing them:** stay out of sight of the Tech and the drone for 6 s and they go and search where she was last seen,
+  then give up. Change form while unseen and they don't recognise her until she does something strange again. The
+  park trees, buildings and root walls all block sight.
+- **Fighting back:** every hold and knock works on a Tech, and her kick (F) knocks people down. The drone breaks if
+  it is snared, vine-yanked, webbed, grabbed by the eagle and dropped, kicked when low, or hit by a thrown crate or
+  ball or the wrecking ball. A new one launches 12 s later.
+
 ## Druid powers
 
 **Command** (G, tap LB, or the Command button) is context-sensitive, and she makes her calling gesture each time. Roots
@@ -415,6 +436,8 @@ Everything is in `greybox.js`, in labelled sections:
 - `makeCritter(...)` with `spiderAI`, `eagleAI`, `snakeAI` and `spiderPose`, `eaglePose`, `snakePose` – the creatures
 - `MOTION TRAIL` section – `TRAIL`, `trailSubject()` (who is drawn), `updateTrail()`; `gallopFlex()` (spine in the
   gallop); `airArm()` / `airLegs()` (jump shapes); emote poses are in `poseEmote()`
+- `SECURITY` section – `techSense()` (sight and recognition), `updateTech()` (working distance, drone, jammer),
+  `updateDrones()`, `throwJammer()` / `isJammed()`, `dropNet()` / `netStruggle()`, `suspicious()` (what gives her away)
 - `DRUID POWERS` section – `druidCommand()` (what Command does), `snareAim()`, `rootSnare()`, `rootLaunch()`,
   `vineCast()` / `updateVine()` / `vineHookPoint()`, `rootWall()` / `wallChains()`, `formCommand()` / `formCmdBefore()` /
   `formCmdAfter()` (beast-form Commands), `holdFor()` (what any hold does),

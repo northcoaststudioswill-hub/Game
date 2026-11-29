@@ -1449,6 +1449,8 @@
     }
     for (const tp of TOPPLE) if (tp.state === 'up' && Math.hypot(tp.base.x - cx, tp.base.z - cz) < 0.7) { toppleStart(tp, fx, fz, 4); hit = true; }
     if (!DOG.aboard && Math.hypot(DOG.pos.x - cx, DOG.pos.z - cz) < 1 && DOG.grounded) { DOG.vel.y = 4.5; bark(); }   // it hops out of the way
+    for (const p of PEDS) if (!p.off && p.state !== 'down' && Math.hypot(p.pos.x - cx, p.pos.z - cz) < 0.75 && Math.abs(p.pos.y - P.pos.y) < 1) { knockPed(p, fx * 5, 3, fz * 5); hit = true; }
+    for (const d of DRONES) if (d.alive && Math.hypot(d.pos.x - cx, d.pos.z - cz) < 0.9 && d.pos.y - P.pos.y < 2) { droneBreak(d); hit = true; }
     sfx(hit ? 'kick' : 'whoosh', 0.8);
   }
 
@@ -1541,7 +1543,8 @@
       const cancel = P.act.type === 'emote' && (mag > 0.3 || input.jump || input.crouch || !P.grounded || P.swim);
       if (P.act.type === 'kick' && !P.act.hit && P.act.t > 0.17) { P.act.hit = true; doKick(); }
       if (P.act.type === 'wallcatch') updateWallCatch(dt);
-      if (P.act.t >= d || cancel) {
+      if (P.act.type === 'netted') netStruggle(dt);
+      if (P.act && (P.act.t >= d || cancel)) {
         if (P.act.type === 'skid') P.yaw = Math.atan2(P.act.wx, P.act.wz);
         const dazed = P.act.type === 'bonk' && P.act.dazed;
         P.act = dazed ? { type: 'dazed', t: 0, dur: 1.5 } : null;   // a big hit: a moment to shake it off
@@ -1550,9 +1553,9 @@
     }
     // Rolls, slides, skids and knockbacks carry their own speed; a wall jump briefly ignores steering.
     const T0 = P.act && P.act.type;
-    const locked = T0 === 'roll' || T0 === 'slide' || T0 === 'walljump' || T0 === 'skid' || T0 === 'bonk' || T0 === 'kick' || T0 === 'stumble' || T0 === 'wallcatch' || T0 === 'dazed';
+    const locked = T0 === 'roll' || T0 === 'slide' || T0 === 'walljump' || T0 === 'skid' || T0 === 'bonk' || T0 === 'kick' || T0 === 'stumble' || T0 === 'wallcatch' || T0 === 'dazed' || T0 === 'netted';
     if (locked) {
-      const k = Math.exp(-({ slide: 1.6, roll: 1.0, walljump: 0, skid: 7, bonk: P.grounded ? 5 : 0, kick: 10, stumble: 3, wallcatch: 0, dazed: 8 }[T0]) * dt);
+      const k = Math.exp(-({ slide: 1.6, roll: 1.0, walljump: 0, skid: 7, bonk: P.grounded ? 5 : 0, kick: 10, stumble: 3, wallcatch: 0, dazed: 8, netted: 20 }[T0]) * dt);
       P.vel.x *= k; P.vel.z *= k;
     } else {
       P.vel.x = damp(P.vel.x, wx * top, rate, dt);
@@ -1577,7 +1580,7 @@
     // Jumps: standing, running, a sprinting long jump, a higher jump from a crouch, a wall jump, and one more in the air.
     P.jumpBuffer = input.jump ? 0.12 : Math.max(0, P.jumpBuffer - dt);
     P.coyote = P.grounded ? 0.1 : Math.max(0, P.coyote - dt);
-    const noJump = P.swim || (P.act && (P.act.type === 'roll' || P.act.type === 'bonk' || P.act.type === 'skid' || P.act.type === 'wallcatch' || P.act.type === 'dazed'));
+    const noJump = P.swim || (P.act && (P.act.type === 'roll' || P.act.type === 'bonk' || P.act.type === 'skid' || P.act.type === 'wallcatch' || P.act.type === 'dazed' || P.act.type === 'netted'));
     if (!noJump && P.jumpBuffer > 0 && P.coyote > 0) {
       const crouchJump = P.wantCrouch;
       if (canStand()) P.crouch = P.wantCrouch = false;
@@ -1932,6 +1935,7 @@
     if (P.act && P.act.type === 'stumble') return poseStumble(dt, t);
     if (P.act && P.act.type === 'wallcatch') return poseWallCatch(dt, t);
     if (P.act && P.act.type === 'dazed') return poseDazed(dt, t);
+    if (P.act && P.act.type === 'netted') return poseNetted(dt, t);
     if (P.vault) return poseVault(dt, t);
     if (P.act && P.act.type === 'kick') return poseKick(dt, t);
     if (P.act && P.act.type === 'skid') return poseSkid(dt, t);
@@ -2548,6 +2552,7 @@
     uiKey = '';
   }
   function shiftInput() {
+    if ((input.shiftLegs || input.shiftWings || input.shiftGrip || input.shiftTail || input.shiftCycle) && isJammed()) return jammedNote();
     if (input.shiftLegs) setShift('legs', !SHIFT.on.legs);
     if (input.shiftWings) setShift('wings', !SHIFT.on.wings);
     if (input.shiftGrip) setShift('grip', !SHIFT.on.grip);
@@ -5744,8 +5749,8 @@
   const PED_COL = PED_J.map((n) => new T.Color(/L$/.test(n) ? 0x3d95ff : /R$/.test(n) ? 0xff5a52 : 0xffb020));
   PED_COL[PJ.head] = new T.Color(0xf2f3f5);
   const PED_N = 40;   // room for the Tune panel's maximum; TUNE.peds are out walking
-  const pedJoints = new T.InstancedMesh(new T.SphereGeometry(1, 10, 7), new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.45 }), PED_N * PED_J.length);
-  const pedBones = new T.InstancedMesh(new T.CylinderGeometry(1, 1, 1, 6), new T.MeshStandardMaterial({ color: 0xf2f3f5, roughness: 0.55 }), PED_N * PED_BONES.length);
+  const pedJoints = new T.InstancedMesh(new T.SphereGeometry(1, 10, 7), new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.45 }), (PED_N + 2) * PED_J.length);   // + 2 security Techs
+  const pedBones = new T.InstancedMesh(new T.CylinderGeometry(1, 1, 1, 6), new T.MeshStandardMaterial({ color: 0xf2f3f5, roughness: 0.55 }), (PED_N + 2) * PED_BONES.length);
   for (const m of [pedJoints, pedBones]) { m.castShadow = true; m.frustumCulled = false; scene.add(m); }
   for (let i = 0; i < PED_N; i++) PED_J.forEach((n, j) => pedJoints.setColorAt(i * PED_J.length + j, PED_COL[j]));
   // Sidewalk loops round three blocks (corners), and the crosswalks that join them.
@@ -5790,8 +5795,9 @@
   function updatePeds(dt) {
     const showOff = heroSpectacle(), hero = P.form !== 'human' && P.formCr ? P.formCr : P;
     for (const p of PEDS) {
-      p.off = PEDS.indexOf(p) >= TUNE.peds;
+      p.off = !p.role && PEDS.indexOf(p) >= TUNE.peds;
       if (p.off) continue;
+      if (p.role === 'tech' && !['down', 'up', 'snared', 'carried'].includes(p.state)) techSense(p, dt);
       p.t += dt; p.watchCool -= dt;
       let mvx = 0, mvz = 0, sp = 0;
       if (p.state === 'down') {   // on the ground; slide to a stop, then get back up
@@ -5805,18 +5811,20 @@
       } else if (p.state === 'carried') {   // in the eagle's talons: it moves them
       } else if (p.state === 'snared') {   // held by roots; when they let go, run
         p.snare -= dt; p.vel.x *= 0.5; p.vel.z *= 0.5;
-        if (p.snare <= 0) { p.state = 'flee'; p.t = 0; p.fleeFrom = P.pos.clone(); }
+        if (p.snare <= 0) { p.state = p.role ? 'walk' : 'flee'; p.t = 0; p.fleeFrom = P.pos.clone(); }
       } else if (p.state === 'up') {
         p.tilt = damp(p.tilt, 0, 5, dt);
         if (p.t > 1) { p.tilt = 0; p.state = 'walk'; p.wp = nearestCorner(p); }
+      } else if (p.role === 'tech' && techActive(p)) {
+        [mvx, mvz, sp] = updateTech(p, dt);
       } else {
-        const threat = pedThreat(p);
+        const threat = p.role ? null : pedThreat(p);
         if (threat) { p.state = 'flee'; p.t = 0; p.cross = null; p.fleeFrom = threat; }
         if (p.state === 'flee') {
           const dx = p.pos.x - p.fleeFrom.x, dz = p.pos.z - p.fleeFrom.z, d = Math.hypot(dx, dz) || 1;
           mvx = dx / d; mvz = dz / d; sp = 4.3;
           if (!threat && p.t > 2.5) { p.state = 'walk'; p.wp = nearestCorner(p); }
-        } else if (showOff && p.watchCool <= 0 && p.state !== 'watch' && hero.pos.distanceTo(p.pos) < 20) {
+        } else if (!p.role && showOff && p.watchCool <= 0 && p.state !== 'watch' && hero.pos.distanceTo(p.pos) < 20) {
           p.state = 'watch'; p.t = 0; p.watchCool = 7;
         }
         if (p.state === 'watch') {
@@ -5906,6 +5914,7 @@
       P_[PJ['toe' + S]].copy(P_[PJ['ankle' + S]]).add(pv.set(0, -0.04 * H, 0.15 * H));
       set('shoulder' + S, s * 0.17 * H, chest.y + 0.04 * H, chest.z);
       let sw = -0.7 * A * Math.sin(lp), elb = 0.25 + 1.1 * run;
+      if (p.role && techActive(p) && p.state !== 'snared' && p.state !== 'carried') { sw = 0.95; elb = 1.0; }   // tablet up
       if (p.state === 'snared' || p.state === 'carried') { sw = -2.5 + 0.45 * Math.sin(performance.now() / 70 + s * 2); elb = 0.4; }   // struggling, arms up
       if (S === 'R' && p.point > 0.01) { sw = lerp(sw, 1.45, p.point); elb = lerp(elb, 0.05, p.point); }   // pointing at her
       dirTo(P_[PJ['shoulder' + S]], sw, 0.28 * H, P_[PJ['elbow' + S]]);
@@ -5925,12 +5934,14 @@
   function drawPeds() {
     const nj = PED_J.length, nb = PED_BONES.length;
     PEDS.forEach((p, i) => {
+      if (p.tablet) placeTablet(p);
       if (p.off) {   // not out walking: draw nothing
         for (let j = 0; j < nj; j++) pedJoints.setMatrixAt(i * nj + j, pM.makeScale(0, 0, 0));
         for (let k = 0; k < nb; k++) pedBones.setMatrixAt(i * nb + k, pM.makeScale(0, 0, 0));
         return;
       }
       posePed(p);
+      if (p.tablet) placeTablet(p);
       p.pts.forEach((q, j) => pedJoints.setMatrixAt(i * nj + j, pM.compose(q, pIdQ, pS.setScalar(PED_R[j] * p.scale))));
       PED_BONES.forEach(([c, par], k) => {
         const a = p.pts[PJ[c]], b = p.pts[PJ[par]];
@@ -5968,6 +5979,7 @@
     for (const p of PEDS) if (!p.off && p.state !== 'down' && p.state !== 'snared' && p.state !== 'carried') L.push({ kind: 'ped', o: p, pos: p.pos, r: 0.25, h: 1.7 * p.scale });
     for (const c of CARS) if (c.grow >= 1 && !c.off) L.push({ kind: 'car', o: c, pos: c.g.position, r: c.kind === 'bus' ? 1.6 : 1.2, h: c.H });
     for (const p of PROPS) if (!p.carried && !p.popped) L.push({ kind: 'prop', o: p, pos: p.pos, r: p.r || Math.max(p.hx, p.hz), h: (p.hy || p.r) * 2 });
+    for (const d of DRONES) if (d.alive && !d.held) L.push({ kind: 'drone', o: d, pos: d.pos, r: 0.35, h: 0.2 });
     return L;
   }
   function snareAim() {
@@ -5984,6 +5996,13 @@
     return best;
   }
   function druidCommand() {
+    if (P.act && P.act.type === 'netted') {   // a power tears the net, unless jammed
+      if (isJammed()) return jammedNote();
+      P.act = null; powerUsed(); sfx('crack', 1); sfx('snap', 1); toast('Roots tear the net!');
+      POWER.roots.push({ type: 'column', t: 0, life: 0.8, base: P.pos.clone(), seg: 6 });
+      return;
+    }
+    if (isJammed() && !riding && P.form === 'human') return jammedNote();
     if (riding || P.form !== 'human' || RD.on) return callMount();
     const gesture = () => { if (P.grounded && !P.carry && !P.swim && (!P.act || P.act.type === 'emote')) P.act = { type: 'emote', name: 'command', t: 0 }; };
     if (!P.grounded && !P.swim && !P.climb && !P.zip && !P.tailHang && !P.mantle) {   // in the air: the vine
@@ -6008,6 +6027,8 @@
     callMount();
   }
   function rootSnare(t) {
+    powerUsed();
+    if (t.kind === 'drone') droneBreak(t.o);
     POWER.snareCD = SNARE_CD;
     t.o.snare = SNARE_TIME;
     if (t.kind === 'ped') { t.o.state = 'snared'; t.o.t = 0; t.o.cross = null; t.o.vel.set(0, 0, 0); }
@@ -6020,6 +6041,7 @@
     sfx('crack', 1); sfx('creak', 1); sfx('thunk', 0.6); cam.shake = Math.max(cam.shake, 0.1);
   }
   function rootLaunch() {
+    powerUsed();
     POWER.launchCD = LAUNCH_CD;
     const base = new T.Vector3(P.pos.x, P.pos.y, P.pos.z);
     POWER.roots.push({ type: 'column', t: 0, life: 1.6, base, seg: 6 });
@@ -6069,6 +6091,7 @@
     }
     for (const pts of updateWallsAndVine(dt)) chains.push({ pts, silk: false });
     for (const pts of formCmdChains()) chains.push({ pts, silk: true });
+    for (const pts of netChains()) chains.push({ pts, silk: true });
     let sj = 0, sb = 0;
     for (const { pts, silk } of chains) {   // roots in wood and bone, silk in white
       const JM = silk ? silkJoints : rootJoints, BM = silk ? silkBones : rootBones, max = silk ? 240 : ROOT_MAX;
@@ -6116,6 +6139,7 @@
     return best;
   }
   function vineCast() {
+    powerUsed();
     POWER.vineCD = VINE_CD;
     handPos(VINE.tip); VINE.t = 0;
     VINE.target = snareAim();
@@ -6142,7 +6166,8 @@
         const o = t.o, dx = P.pos.x - t.pos.x, dz = P.pos.z - t.pos.z, d = Math.hypot(dx, dz) || 1;
         const m = t.kind === 'prop' ? o.k.mass : t.kind === 'critter' ? o.cfg.mass : 1, k = Math.min(1.4, 2.2 / Math.sqrt(m));
         const vx = dx / d * 11 * k, vz = dz / d * 11 * k, vy = 4.5 * k;
-        if (t.kind === 'ped') knockPed(o, vx, vy, vz);
+        if (t.kind === 'drone') { droneBreak(o); o.vel.set(vx * 0.6, 2, vz * 0.6); }
+        else if (t.kind === 'ped') knockPed(o, vx, vy, vz);
         else { o.vel.set(vx, vy, vz); if ('grounded' in o) o.grounded = false; if (o.snare) o.snare = 0; if (o.state === 'wall' || o.state === 'fly') { o.state = 'land'; o.wall = null; } }
         sfx('snap', 1); sfx('grab');
         VINE.state = 'back';
@@ -6171,6 +6196,7 @@
   }
   // Root wall: across her path, about 3 m ahead. Its collider is a box lined up with the nearest axis.
   function rootWall() {
+    powerUsed();
     POWER.wallCD = WALL_CD;
     const fx = Math.sin(P.yaw), fz = Math.cos(P.yaw), alongX = Math.abs(fz) >= Math.abs(fx);   // facing mostly along z: the wall runs along x
     const cx = P.pos.x + fx * 3, cz = P.pos.z + fz * 3, y = groundBelow({ pos: new T.Vector3(cx, P.pos.y + 1, cz) }, 0.3, 1.5);
@@ -6243,6 +6269,7 @@
   for (const m of [silkJoints, silkBones]) { m.castShadow = true; m.frustumCulled = false; m.count = 0; scene.add(m); }
   // What every hold does to its target, whether roots, silk or coils.
   function holdFor(t, secs) {
+    if (t.kind === 'drone') { droneBreak(t.o); return; }
     t.o.snare = secs;
     if (t.kind === 'ped') { t.o.state = 'snared'; t.o.t = 0; t.o.cross = null; t.o.vel.set(0, 0, 0); }
     if (t.kind === 'critter') { t.o.vel.set(0, 0, 0); t.o.act = null; if (t.o.state === 'wall' || t.o.state === 'fly') { t.o.state = 'land'; t.o.wall = null; } }
@@ -6288,6 +6315,8 @@
   }
   function formCommand(cr) {
     const id = cr.c.id;
+    if (isJammed()) return jammedNote();
+    powerUsed();
     if (id === 'shiba') { input.throwBall = true; return; }   // the tail
     if (id === 'eagle' && FORMCMD.carry) { dropCarry(cr.vel); FORMCMD.cd = 0.8; sfx('screech'); return; }
     if (FORMCMD.cd > 0 || FORMCMD.zip || FORMCMD.dive || FORMCMD.pounce || FORMCMD.coil) { toast(FORM_CMD_NAME[id] + ': ' + FORMCMD.cd.toFixed(1) + ' s'); return; }
@@ -6309,7 +6338,7 @@
       return;
     }
     if (id === 'eagle') {
-      const t = formAim(cr, 22, (q) => q.kind === 'ped' || (q.kind === 'prop' && q.o.k.mass <= 3) || (q.kind === 'critter' && q.o.cfg.mass <= 1.5));
+      const t = formAim(cr, 22, (q) => q.kind === 'ped' || q.kind === 'drone' || (q.kind === 'prop' && q.o.k.mass <= 3) || (q.kind === 'critter' && q.o.cfg.mass <= 1.5));
       if (!t) { toast('Nothing to grab'); return; }
       if (cr.state !== 'fly') { cr.state = 'fly'; cr.vel.y = 4; cr.grounded = false; }
       FORMCMD.dive = { t, time: 0 }; FORMCMD.cd = 1;
@@ -6406,6 +6435,7 @@
     const o = c.o;
     if (c.kind === 'prop') { o.carried = false; o.vel.copy(vel); syncProp(o); }
     else if (c.kind === 'ped') { if (o.state === 'carried') knockPed(o, vel.x * 0.5, 0, vel.z * 0.5); }
+    else if (c.kind === 'drone') { o.held = false; droneBreak(o); o.vel.copy(vel); }
     else { o.held = false; o.vel.copy(vel); o.state = 'land'; o.grounded = false; }
   }
   function formCmdChains() {   // silk lines drawn this frame
@@ -6416,6 +6446,244 @@
       out.push(ch);
     }
     return out;
+  }
+
+  /* ---------------------------------------------------------------- SECURITY
+     A private security firm is quietly hunting shapeshifters. Its crew has D&D-style roles with modern kit; the first
+     is the Tech (the "wizard"): two of them patrol the blocks with tablets.
+       Spotting her: a Tech who sees something no person should do (a beast form, a transformation, a partial shift,
+       a glide, a tail hang, a power being used) within about 28 m with a clear line of sight sends out a camera drone
+       and works from a distance (11-19 m), keeping her in view.
+       Drone: hovers over her and is a second pair of eyes. If it tracks her for 4 s while she stands on the ground in
+       human form, away from bystanders, it drops a capture net: mash jump, roll, kick or Command to rip free, or use a
+       power (unless jammed) to tear it with roots.
+       Jammer: a puck thrown at her that blocks powers, partial shifts and transformations within 6 m for 5 s.
+       As a careful private firm they never jam or net with three or more bystanders close by.
+       Losing them: break their line of sight (and the drone's) for 6 s and they start searching where she was last
+       seen; change form while unseen and they will not recognise her until she does something strange again.
+       Fighting back: every hold and knock works on a Tech (they are pedestrians underneath), her kick knocks people
+       down, and the drone breaks if it is snared, vine-yanked, webbed, grabbed by the eagle (then dropped), hit by a
+       thrown crate or ball or by the wrecking ball. A broken drone is replaced after 12 s. */
+  let lastPowerT = -99;
+  const powerUsed = () => { lastPowerT = performance.now() / 1000; };
+  const heroBody = () => riding ? M : P.form !== 'human' && P.formCr ? P.formCr : P;
+  function lineClear(a, b) {
+    const d = a.distanceTo(b), n = Math.ceil(d / 0.5);
+    for (let i = 1; i < n; i++) { const f = i / n; if (insideSolid(lerp(a.x, b.x, f), lerp(a.y, b.y, f), lerp(a.z, b.z, f))) return false; }
+    return true;
+  }
+  function suspicious() {
+    const sk = SHIFT.k;
+    return P.form !== 'human' || MORPH.on || heroSpectacle() || performance.now() / 1000 - lastPowerT < 2 || sk.wings > 0.5 || sk.tail > 0.5 || sk.legs > 0.5 || sk.grip > 0.5;
+  }
+  const bystandersNear = (pos, r) => PEDS.filter((p) => !p.off && !p.role && p.state !== 'down' && Math.hypot(p.pos.x - pos.x, p.pos.z - pos.z) < r).length;
+  // The jammer and its field.
+  const JAM = { on: false, pos: new T.Vector3(), from: new T.Vector3(), t: 0, life: 5, r: 6 };
+  JAM.puck = new T.Mesh(new T.BoxGeometry(0.22, 0.08, 0.22), new T.MeshStandardMaterial({ color: 0x3a4048, roughness: 0.4 }));
+  JAM.ring = new T.Mesh(new T.RingGeometry(5.85, 6, 64), new T.MeshBasicMaterial({ color: 0x2a8f86, transparent: true, opacity: 0.6, side: T.DoubleSide, depthWrite: false }));
+  JAM.ring.rotation.x = -Math.PI / 2;
+  JAM.puck.visible = JAM.ring.visible = false; JAM.puck.castShadow = true;
+  scene.add(JAM.puck, JAM.ring);
+  function isJammed() {
+    if (!JAM.on || JAM.t < 0.6) return false;
+    const h = heroBody();
+    return Math.hypot(h.pos.x - JAM.pos.x, h.pos.z - JAM.pos.z) < JAM.r;
+  }
+  function jammedNote() { toast('Jammed! Get out of the ring'); sfx('click'); }
+  function throwJammer(p, at) {
+    p.tech.jamCD = 15;
+    Object.assign(JAM, { on: true, t: 0 }); JAM.pos.copy(at); JAM.from.set(p.pos.x, p.pos.y + 1.4, p.pos.z);
+    JAM.pos.y = groundBelow({ pos: new T.Vector3(at.x, at.y + 1, at.z) }, 0.2, 1.5);
+    sfx('throw'); toast('Security: jammer thrown');
+  }
+  function updateJam(dt) {
+    if (!JAM.on) { JAM.puck.visible = JAM.ring.visible = false; return; }
+    JAM.t += dt;
+    const f = Math.min(1, JAM.t / 0.6);
+    JAM.puck.visible = true;
+    JAM.puck.position.set(lerp(JAM.from.x, JAM.pos.x, f), lerp(JAM.from.y, JAM.pos.y + 0.04, f) + Math.sin(f * Math.PI) * 1.5, lerp(JAM.from.z, JAM.pos.z, f));
+    JAM.ring.visible = f >= 1;
+    JAM.ring.position.set(JAM.pos.x, JAM.pos.y + 0.03, JAM.pos.z);
+    if (f >= 1 && !JAM.landed) { JAM.landed = true; sfx('clack', 1); }
+    if (JAM.t > 0.6 + JAM.life) { JAM.on = false; JAM.landed = false; }
+  }
+  // Drones: a small skeleton frame, four arms with rotor joints.
+  const DRONES = [];
+  function makeDrone(owner) {
+    const g = new T.Group(), jm = new T.MeshStandardMaterial({ color: 0x3a4048, roughness: 0.4 }), bm = new T.MeshStandardMaterial({ color: 0xf2f3f5, roughness: 0.55 });
+    const ball = new T.SphereGeometry(1, 10, 7), bone = new T.CylinderGeometry(1, 1, 1, 6);
+    const body = new T.Mesh(ball, jm); body.scale.set(0.13, 0.07, 0.13); g.add(body);
+    const cam = new T.Mesh(ball, new T.MeshStandardMaterial({ color: 0x2a8f86, roughness: 0.3 })); cam.scale.setScalar(0.045); cam.position.set(0, -0.06, 0.09); g.add(cam);
+    const rotors = [];
+    for (const [x, z] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+      const arm = new T.Mesh(bone, bm); arm.scale.set(0.012, 0.34, 0.012); arm.position.set(x * 0.12, 0, z * 0.12);
+      arm.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), new T.Vector3(x, 0, z).normalize()); g.add(arm);
+      const r = new T.Mesh(ball, jm); r.scale.set(0.05, 0.02, 0.05); r.position.set(x * 0.24, 0.03, z * 0.24); g.add(r); rotors.push(r);
+    }
+    g.traverse((m) => { if (m.isMesh) m.castShadow = true; });
+    g.visible = false; scene.add(g);
+    const dr = { g, rotors, owner, pos: new T.Vector3(), vel: new T.Vector3(), alive: false, held: false, state: 'docked', downT: 0, trackT: 0, grounded: false };
+    DRONES.push(dr);
+    return dr;
+  }
+  function launchDrone(p) {
+    const T_ = p.tech;
+    if (!T_.drone) T_.drone = makeDrone(p);
+    const dr = T_.drone;
+    Object.assign(dr, { alive: true, held: false, state: 'fly', downT: 0, trackT: 0 });
+    dr.pos.set(p.pos.x, p.pos.y + 1.8, p.pos.z); dr.vel.set(0, 3, 0); dr.g.visible = true;
+    sfx('zip'); toast('Security: drone up');
+  }
+  function droneBreak(dr) {
+    if (!dr.alive) return;
+    dr.alive = false; dr.state = 'down'; dr.held = false; dr.downT = 0;
+    dr.vel.set((Math.random() - 0.5) * 3, 2, (Math.random() - 0.5) * 3);
+    dr.owner.tech.droneCD = 12;
+    sfx('clang', 0.8); sfx('snap'); toast('Drone down');
+  }
+  function updateDrones(dt) {
+    const h = heroBody();
+    for (const dr of DRONES) {
+      const T_ = dr.owner.tech;
+      dr.rotors.forEach((r, i) => { r.rotation.y += dt * (dr.alive ? 40 : 0) * (i % 2 ? 1 : -1); });
+      if (dr.held) { dr.g.position.copy(dr.pos); continue; }
+      if (!dr.alive) {   // falling, then lying in pieces until it is cleared away
+        if (!dr.g.visible) continue;
+        dr.vel.y -= 18 * dt; dr.pos.addScaledVector(dr.vel, dt);
+        const g = groundBelow({ pos: dr.pos }, 0.2, 0.6);
+        if (dr.pos.y < g + 0.08) { dr.pos.y = g + 0.08; dr.vel.set(0, 0, 0); dr.g.rotation.z = 0.5; dr.downT += dt; if (dr.downT > 8) dr.g.visible = false; }
+        dr.g.position.copy(dr.pos);
+        continue;
+      }
+      // Fly: over her while the Tech is after her, back to the Tech otherwise.
+      const chasing = T_.state === 'operate' || T_.state === 'search';
+      const tgt = chasing ? new T.Vector3(T_.lastSeen.x, T_.lastSeen.y + 3.2, T_.lastSeen.z) : new T.Vector3(dr.owner.pos.x, dr.owner.pos.y + 1.6, dr.owner.pos.z);
+      if (chasing) { const ox = dr.owner.pos.x - tgt.x, oz = dr.owner.pos.z - tgt.z, ol = Math.hypot(ox, oz) || 1; tgt.x += ox / ol * 2.2; tgt.z += oz / ol * 2.2; }
+      const to = tgt.sub(dr.pos), d = to.length(), want = to.multiplyScalar(Math.min(9, d * 2) / (d || 1));
+      dr.vel.lerp(want, 1 - Math.exp(-3 * dt));
+      dr.pos.addScaledVector(dr.vel, dt);
+      if (insideSolid(dr.pos.x, dr.pos.y, dr.pos.z)) dr.pos.y += 0.6;   // climb over whatever it flew into
+      dr.g.position.copy(dr.pos);
+      dr.g.rotation.set(dr.vel.z * 0.05, Math.atan2(h.pos.x - dr.pos.x, h.pos.z - dr.pos.z), -dr.vel.x * 0.05);
+      if (!chasing && d < 0.6) { dr.alive = false; dr.state = 'docked'; dr.g.visible = false; continue; }   // landed back with its Tech
+      // Hazards.
+      for (const pr of PROPS) if (!pr.carried && pr.vel.length() > 5 && pr.pos.distanceTo(dr.pos) < (pr.r || pr.hx || 0.5) + 0.5) droneBreak(dr);
+      if (WRECK.pos.distanceTo(dr.pos) < WRECK.r + 0.4) droneBreak(dr);
+      if (!dr.alive) continue;
+      // The net: tracking her a while, in human form, on the ground, with nobody else close.
+      const near = Math.hypot(P.pos.x - dr.pos.x, P.pos.z - dr.pos.z) < 3.5;
+      const can = chasing && T_.sees && P.form === 'human' && !riding && P.grounded && !RD.on && !P.swim && !P.climb && (!P.act || P.act.type === 'emote') && near && bystandersNear(P.pos, 4) < 2;
+      dr.trackT = can ? dr.trackT + dt : Math.max(0, dr.trackT - dt);
+      if (dr.trackT > 4 && T_.netCD <= 0) { T_.netCD = 12; dr.trackT = 0; dropNet(); }
+    }
+  }
+  // The capture net.
+  function dropNet() {
+    if (P.carry) dropProp(false);
+    P.act = { type: 'netted', t: 0, breaks: 0 };
+    P.vel.set(0, 0, 0);
+    sfx('snap', 1); sfx('whoosh'); say('Hey!', nodes.head); cam.shake = 0.2;
+    toast('Netted! Mash jump to rip free');
+  }
+  function netStruggle(dt) {   // from the act block while she is netted
+    const a = P.act;
+    if (input.jump || input.roll || input.kick || input.crouch) { a.breaks++; sfx('snap', 0.4); cam.shake = Math.max(cam.shake, 0.05); }
+    if (a.breaks >= 7 || a.t > 9) { P.act = null; toast('Ripped free!'); sfx('snap', 1); }
+  }
+  function poseNetted(dt, t) {
+    const N = nodes, s2 = Math.sin(t * 18) * 0.15;
+    for (const j of jointList) j.rotation.set(0, 0, 0);
+    N.pelvis.rotation.x = 0.35;
+    for (let i = 2; i <= 4; i++) N['spine' + i].rotation.x = 0.15;
+    N.neck.rotation.x = 0.5;
+    for (const [S, s] of SIDES) {
+      N['shoulder' + S].rotation.set(-2.2 + s2 * s, 0, s * 0.5);   // arms up against the net
+      N['elbow' + S].rotation.x = -1.7; curlFingers(S, s, 0.9);
+      N['hip' + S].rotation.set(-1.3, 0, s * 0.2); N['knee' + S].rotation.x = 2.0; N['ankle' + S].rotation.x = -0.4;
+    }
+    plantFeet(dt);
+  }
+  function netChains() {   // the net drawn over her as silk-coloured strands
+    if (!P.act || P.act.type !== 'netted') return [];
+    const out = [], n = 8, top = new T.Vector3(P.pos.x, P.visY + 1.25, P.pos.z);
+    for (let i = 0; i < n; i++) {
+      const a = i / n * Math.PI * 2 + Math.sin(performance.now() / 120 + i) * 0.04, ch = [];
+      for (let k = 0; k <= 5; k++) {
+        const f = k / 5, r = 0.75 * Math.sin(f * Math.PI / 2) * (1 + 0.05 * Math.sin(i + k));
+        ch.push([new T.Vector3(P.pos.x + Math.cos(a) * r, top.y - (top.y - P.visY - 0.02) * f, P.pos.z + Math.sin(a) * r), 0.012]);
+      }
+      out.push(ch);
+    }
+    return out;
+  }
+  // The Techs themselves: pedestrians with a role, a tablet and a drone.
+  const TECH_COL = { pelvis: 0x2a8f86, spine: 0x2a8f86, chest: 0x2a8f86, neck: 0x2a8f86, head: 0x3a4048 };
+  (function spawnTechs() {
+    for (const [loop, k] of [[0, 2], [2, 1]]) {
+      const c = LOOPS[loop][k];
+      const p = { pos: new T.Vector3(c[0], 0.15, c[1]), vel: new T.Vector3(), yaw: 0, loop, wp: (k + 1) % 4, dir: 1, speed: 1.2, scale: 1, phase: 0, state: 'walk', t: 0,
+        run: 0, point: 0, tilt: 0, tiltAxis: new T.Vector3(1, 0, 0), cross: null, watchCool: 0, stuckT: 0, grounded: true, pts: PED_J.map(() => new T.Vector3()), role: 'tech',
+        tech: { state: 'patrol', t: 0, sees: false, losT: 0, unseenT: 0, lastSeen: new T.Vector3(), knownForm: 'human', drone: null, droneCD: 0, jamCD: 0, netCD: 0 } };
+      const idx = PEDS.length;
+      PEDS.push(p);
+      PED_J.forEach((n, j) => pedJoints.setColorAt(idx * PED_J.length + j, new T.Color(TECH_COL[n] || PED_COL[j].getHex())));
+      p.tablet = new T.Mesh(new T.BoxGeometry(0.24, 0.17, 0.02), new T.MeshStandardMaterial({ color: 0x3a4048, roughness: 0.35 }));
+      p.tablet.castShadow = true; scene.add(p.tablet);
+    }
+  })();
+  const techActive = (p) => p.tech.state !== 'patrol';
+  function techSense(p, dt) {
+    const T_ = p.tech, h = heroBody();
+    T_.droneCD -= dt; T_.jamCD -= dt; T_.netCD -= dt; T_.losT -= dt;
+    const hp = new T.Vector3(h.pos.x, h.pos.y + 1, h.pos.z), eye = new T.Vector3(p.pos.x, p.pos.y + 1.6, p.pos.z);
+    if (T_.losT <= 0) {
+      T_.losT = 0.2;
+      let see = false;
+      const d = eye.distanceTo(hp);
+      if (d < 28) {
+        const ang = Math.atan2(hp.x - p.pos.x, hp.z - p.pos.z) - p.yaw;
+        see = (T_.state !== 'patrol' || d < 7 || Math.cos(ang) > 0.4) && lineClear(eye, hp);
+      }
+      const dr = T_.drone;
+      if (!see && dr && dr.alive && !dr.held && dr.pos.distanceTo(hp) < 22 && lineClear(dr.pos, hp)) see = true;
+      T_.sees = see;
+    }
+    const recognised = suspicious() || T_.state === 'operate' || (T_.state === 'search' && P.form === T_.knownForm);
+    if (T_.sees && recognised) {
+      if (!techActive(p) || T_.state === 'search') { T_.state = 'operate'; T_.t = 0; toast('Security: shapeshifter spotted'); sfx('whistle'); }
+      T_.lastSeen.copy(h.pos); T_.unseenT = 0; T_.knownForm = P.form;
+    } else if (T_.state === 'operate') {
+      T_.unseenT += dt;
+      if (T_.unseenT > 6) { T_.state = 'search'; T_.t = 0; toast('Security: lost sight of her'); }
+    }
+  }
+  function updateTech(p, dt) {
+    const T_ = p.tech;
+    T_.t += dt;
+    const dx = T_.lastSeen.x - p.pos.x, dz = T_.lastSeen.z - p.pos.z, d = Math.hypot(dx, dz) || 1;
+    if (T_.state === 'operate') {
+      p.yaw = Math.atan2(dx, dz);
+      if ((!T_.drone || (!T_.drone.alive && !T_.drone.held)) && T_.droneCD <= 0) launchDrone(p);
+      if (T_.sees && T_.jamCD <= 0 && d < 22 && bystandersNear(T_.lastSeen, 6) < 3) throwJammer(p, T_.lastSeen);
+      if (d < 11) return [-dx / d, -dz / d, 1.6];   // keep a working distance
+      if (d > 19 || !T_.sees) return [dx / d, dz / d, 2.6];
+      return [0, 0, 0];
+    }
+    // search: go to where she was last seen and look round
+    if (d > 1.2 && T_.t < 12) return [dx / d, dz / d, 1.9];
+    p.yaw += dt * 1.3;
+    if (T_.t > 15) { T_.state = 'patrol'; p.wp = nearestCorner(p); toast('Security gave up the search'); }
+    return [0, 0, 0];
+  }
+  function placeTablet(p) {   // the tablet between the hands
+    const a = p.pts[PJ.handL], b = p.pts[PJ.handR];
+    p.tablet.position.set((a.x + b.x) / 2, (a.y + b.y) / 2 + 0.05, (a.z + b.z) / 2);
+    p.tablet.rotation.set(-0.6, p.yaw, 0);
+    p.tablet.visible = p.state !== 'down';
+  }
+  function securityStatus() {
+    const st = PEDS.filter((p) => p.role === 'tech').map((p) => p.tech.state);
+    return st.includes('operate') ? 'Security: on you' : st.includes('search') ? 'Security: searching' : '';
   }
 
   // The transformation: the skeleton reshapes in place. Every joint of the old skeleton slides to a matching joint of
@@ -7171,8 +7439,9 @@
     if (input.trail) toggleTrail();
     if (input.playAs && !PM.on) switchChar();
     if (ctrl === 'human' && !PM.on && !MORPH.on && !riding) {   // shapeshifting
-      if (input.morph) transformTo(FORM_ORDER[(FORM_ORDER.indexOf(P.form) + 1) % FORM_ORDER.length], now / 1000);
-      else if (input.unmorph && P.form !== 'human') transformTo('human', now / 1000);
+      if ((input.morph || (input.unmorph && P.form !== 'human')) && isJammed()) jammedNote();
+      else if (input.morph) { transformTo(FORM_ORDER[(FORM_ORDER.indexOf(P.form) + 1) % FORM_ORDER.length], now / 1000); powerUsed(); }
+      else if (input.unmorph && P.form !== 'human') { transformTo('human', now / 1000); powerUsed(); }
     } else if (ctrl === 'human' && riding && input.morph) toast('Get off the ocelot to transform');
     if (PM.on) poseTick(dt);   // everything holds still while you pose
     else {
@@ -7232,6 +7501,8 @@
       updateWreck(dt);
       updateCityLife(dt);
       updatePowers(dt);
+      updateDrones(dt);
+      updateJam(dt);
       updateDebris(dt);
       updateBall(dt);
       // Trampolines.
@@ -7263,8 +7534,9 @@
     statTimer -= dt;
     if (statTimer <= 0) {
       statTimer = 0.15;
-      $('power').textContent = P.form !== 'human' && ctrl === 'human' ? FORM_CMD_NAME[P.form] + ' (G) ' + (FORMCMD.cd > 0 ? FORMCMD.cd.toFixed(1) + 's' : 'ready') + (FORMCMD.carry ? ' · carrying' : '')
-        : P.form === 'human' && ctrl === 'human' ? ['snare', 'launch', 'vine', 'wall'].map((n) => { const c = POWER[n + 'CD']; return n + ' ' + (c > 0 ? c.toFixed(1) + 's' : 'ready'); }).join(' · ') : '';
+      const sec = securityStatus();
+      $('power').textContent = (sec ? sec + ' · ' : '') + (P.form !== 'human' && ctrl === 'human' ? FORM_CMD_NAME[P.form] + ' (G) ' + (FORMCMD.cd > 0 ? FORMCMD.cd.toFixed(1) + 's' : 'ready') + (FORMCMD.carry ? ' · carrying' : '')
+        : P.form === 'human' && ctrl === 'human' ? ['snare', 'launch', 'vine', 'wall'].map((n) => { const c = POWER[n + 'CD']; return n + ' ' + (c > 0 ? c.toFixed(1) + 's' : 'ready'); }).join(' · ') : '') + (isJammed() ? ' · JAMMED' : '');
       const sp = Math.hypot(P.vel.x, P.vel.z);
       let state;
       if (ctrl !== 'human') {
@@ -7284,7 +7556,7 @@
           : !M.grounded ? 'leaping' : M.act ? MLABEL[M.act.name].toLowerCase() : sp > 8 ? 'gallop' : sp > 0.5 ? 'walk' : 'standing');
       } else {
         const ACT = { ragdoll: 'tumbling', roll: 'rolling', flip: 'flip', slide: 'sliding', walljump: 'wall jump', djump: 'double jump', skid: 'skidding',
-                      vault: 'vaulting', kick: 'kicking', bonk: P.act && P.act.heavy ? 'getting up' : 'staggering', stumble: 'stumbling', wallcatch: 'caught on a wall', dazed: 'dazed' };
+                      vault: 'vaulting', kick: 'kicking', bonk: P.act && P.act.heavy ? 'getting up' : 'staggering', stumble: 'stumbling', wallcatch: 'caught on a wall', dazed: 'dazed', netted: 'netted' };
         state = P.tailHang ? 'hanging by the tail' : P.zip ? 'zipline' : P.act ? (P.act.type === 'emote' ? (EMOTE_LABEL[P.act.name] || 'fidget').toLowerCase() : ACT[P.act.type])
           : P.climb ? 'climbing' : P.mantle ? 'pulling up' : P.swim ? (P.pos.y < WATER_Y - SWIM_FLOAT - 0.4 ? 'diving' : 'swimming') : !P.grounded ? (P.jumpKind === 'long' ? 'long jump' : P.jumpKind === 'high' ? 'high jump' : 'air') : P.crouch ? 'crouch'
           : P.teeter ? 'teetering' : sp > 6.8 ? 'full sprint' : sp > 5 ? 'sprint' : sp > 2.2 ? 'jog' : sp > 0.3 ? 'walk' : 'idle';
@@ -7299,7 +7571,7 @@
   }
   spawn();
   $('bSound').textContent = SFX.on ? 'Sound: on' : 'Sound: off';
-  window.greybox = { get morph() { return MORPH; }, forms: FORMS, formCmd: FORMCMD, power: POWER, react: REACT, knock: (dx, dz, heavy) => knock(dx, dz, heavy), stumble: (k, dx, dz, p) => stumble(k, dx, dz, p), ragdoll: (vx, vy, vz) => startRagdoll(vx, vy, vz, 2), cars: CARS, peds: PEDS, lights: LIGHTS, trail: TRAIL, shift: SHIFT, city: CITY, tail: TAIL, seesaw: SEESAW, wreck: WRECK, props: PROPS, topple: TOPPLE, critters: CRITTERS, get ctrl() { return ctrl; }, player: P, mount: M, mountAnim: MA, dog: DOG, movers: MOVERS, zips: ZIPS, sfx: SFX, ball, poseMode: PM, dogNodes: DN, camera: cam, nodes, mountNodes: MN, tune: TUNE, solids, lake: LAKE, rings: RINGS, flags: FLAGS,
+  window.greybox = { get morph() { return MORPH; }, forms: FORMS, drones: DRONES, jam: JAM, formCmd: FORMCMD, power: POWER, react: REACT, knock: (dx, dz, heavy) => knock(dx, dz, heavy), stumble: (k, dx, dz, p) => stumble(k, dx, dz, p), ragdoll: (vx, vy, vz) => startRagdoll(vx, vy, vz, 2), cars: CARS, peds: PEDS, lights: LIGHTS, trail: TRAIL, shift: SHIFT, city: CITY, tail: TAIL, seesaw: SEESAW, wreck: WRECK, props: PROPS, topple: TOPPLE, critters: CRITTERS, get ctrl() { return ctrl; }, player: P, mount: M, mountAnim: MA, dog: DOG, movers: MOVERS, zips: ZIPS, sfx: SFX, ball, poseMode: PM, dogNodes: DN, camera: cam, nodes, mountNodes: MN, tune: TUNE, solids, lake: LAKE, rings: RINGS, flags: FLAGS,
                      get riding() { return riding; } };   // for poking at from the console
   requestAnimationFrame(frame);
 })();
