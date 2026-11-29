@@ -59,7 +59,7 @@
   window.addEventListener('keyup', e => { In.keys[e.code] = false; });
   window.addEventListener('blur', () => { In.keys = {}; In.mouse.down = false; });
   function setTouch() { if (!In.touch) { In.touch = true; if (G.scene === 'fight') $('hud').classList.add('touch'); } }
-  function tapWorld(cx, cy) {
+  function tapWorld(cx, cy) { if (performance.now() - (G.talkEndAt || 0) < 300) return;       // the tap that closed a conversation does not also walk the fighter off
     if (G.ui.isOpen()) return;
     const g = gfx.groundAt(cx, cy);
     if (G.scene === 'hideout') {
@@ -227,16 +227,17 @@
   let errN = 0;
   function frame(now) { try { frame1(now); } catch (e) { if (errN++ < 20) console.error(e); } requestAnimationFrame(frame); }
   function frame1(now) {
-    const dt = Math.min(0.033, (now - last) / 1000); last = now; T += dt;
+    const raw = Math.max(0, (now - last) / 1000), simDt = Math.min(0.1, raw), dt = Math.min(0.05, raw); last = now; T += simDt;       // a slow device keeps real time: the fight and walking run in small steps to catch up, instead of the whole game sliding into slow motion
+    const steps = Math.max(1, Math.ceil(simDt / 0.034)), sub = simDt / steps;
     gfx.pace(now);
     const sc = G.scene, cam = gfx.cam, port = gfx.portrait;
     if (sc !== lastScene) { leaveSpecial(); lastScene = sc; G.music({ title: 'title', create: 'title', hub: 'hub', hideout: 'home', fight: G.fightTrack || 'fight', cine: 'boss' }[sc]); }
     pollPad(dt);
     let near = null;
-    if (sc === 'fight') { if (G.talk) G.talkApi.update(dt, T); else G.fight.update(dt); }      // a scene in the pit (the Oracle fetching you back) runs in place of the bout
+    if (sc === 'fight') { if (G.talk) G.talkApi.update(dt, T); else for (let k = 0; k < steps; k++) G.fight.update(sub); }      // a scene in the pit (the Oracle fetching you back) runs in place of the bout
     else if (sc === 'cine') { G.cine.update(dt, T); }
     else if (sc === 'hub' || sc === 'hideout') {
-      near = W.updateWalk(dt, T, G.ui.isOpen() || !!G.placing || !!G.talk || !!G.dicing);
+      { const busy = G.ui.isOpen() || !!G.placing || !!G.talk || !!G.dicing; for (let k = 0; k < steps; k++) near = W.updateWalk(sub, T, busy); }
       if (G.talk) G.talkApi.update(dt, T);
       if (G.placing) { const k = Math.min(1, dt * 6); cam.x += (G.placing.x - cam.x) * k; cam.z += (G.placing.z - cam.z) * k; }
     } else if (sc === 'title') {

@@ -1,0 +1,39 @@
+# Blind review round, 28 Nov 2026
+
+Four blind reviewers played for about an hour each: a newcomer on a phone (68%), a veteran on mouse and keyboard (77%), an RPG fan (79%) and a couch player on a controller (84%). Full reviews: https://claude.ai/artifact/D3yPPQhK2CnZa7Myyt44zz
+
+Fixed four at a time, top of the list first.
+
+## High
+- [x] 1. Yes/no choices answered by accident on touch: choices take no input for 0.45 s and say "Choose:" (`meet.js`)
+- [x] 2. A won fight paid nothing if the page closed during the victory: the purse is written down at the killing blow and paid on the next load (`fight.js` ko, walkedOut)
+
+## Medium
+- [x] 3. Slow motion whenever the frame rate drops: the fight and walking run in steps up to 0.1 s per frame (`main.js` frame1)
+- [x] 4. No skip for the finisher and victory: any fresh press after the killing blow (or anytime for a finisher already seen) goes to the results (`fight.js` skipEnd)
+- [ ] 5. Floating combat text piles up into mush (`gfx.js:249`)
+- [ ] 6. Fights spill past the drawn sand edge into the pillar corners (`fight.js:10-15`, `world.js:72`)
+- [ ] 7. Market action button appears and disappears while walking (`main.js:253`)
+- [ ] 8. Place names pile up at the screen edge and under the top bar (`main.js:214`)
+- [ ] 9. A potion pressed while stunned is silently thrown away (`fight.js:1144`)
+- [ ] 10. Places button can't be used with a controller (`main.js:198`)
+- [ ] 11. First-fight tip tells pad players to click and press Shift (`arms.js:68`)
+- [ ] 12. Too much jargon up front (How to Play, dice notation, lone "· Stamina", nine Guildmaster buttons)
+- [ ] 13. Almost the whole market locked before the first win (design call)
+
+## Low
+- [ ] 14. E at the pit gate talks to Pip (`places.js:475`)
+- [ ] 15. Controller cursor lands on ✕, Performance mode jumps to the top (`main.js:130`, `perf.js:20`)
+- [ ] 16. Mashing A skips character creation; nothing says LB/RB switch tabs
+- [ ] 17. Quick taps on Attack missed on a slow phone (`main.js:103`)
+- [ ] 18. "Momentum ready" never explained
+- [ ] 19. "Not prepared: Song, Rested" has no hint (`builder.js:73`)
+- [ ] 20. Gore on by default, switch buried in Settings
+- [ ] 21. "5 limbs taken" from one opponent (`fight.js:292`)
+- [x] 22. The tap that ends a conversation also walked the fighter away: world taps ignored for 0.3 s (`meet.js`, `main.js` tapWorld)
+- [ ] 23. Pip says "Still alive, then" before you've fought (`guide.js:153`)
+- [ ] 24. Taunting a stunned foe is very tight
+- [ ] 25. One street dice roll can swing 30 coin (`crew.js:192`)
+- [ ] 26. Text that assumes touch or mouse ("Tap to skip", "Tap the Comfort sign", no pad glyphs on Places/Menu)
+- [ ] 27. Guest mode shows "Level 3 Underboss" (`saves.js:43`)
+- [ ] 28. Small layout issues (dice-result ✕, Armoury footer, goblins in front of the Guildmaster)

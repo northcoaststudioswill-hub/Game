@@ -963,7 +963,8 @@
       const f = e.foe, a = Math.atan2(f.y - e.y, f.x - e.x); f.kx = Math.cos(a) * 300; f.ky = Math.sin(a) * 300; f.st.stun = { t: 0.8 }; interrupt(f);
       G.state.soulDebt = (G.state.soulDebt || 0) + 1; G.save(); return;
     }
-    e.hp = 0; if (!e.isPlayer && G.state && G.state.boutOpen) { G.state.boutOpen.won = 1; G.save(); }
+    e.hp = 0; if (!e.isPlayer && G.state && G.state.boutOpen) { const st0 = G.state, f0 = !st0.wins[opp.id], hy0 = Math.round(hype);       // the win is written down with its purse, so closing the page during the victory cannot lose the pay
+      st0.boutOpen.won = 1; st0.boutOpen.pay = { xp: Math.round(opp.xp * (f0 ? 1 : 0.6) * P.d.xpMul), coin: Math.round(opp.coin * (f0 ? 1 : 0.6) * P.d.coinMul * (hy0 >= 80 ? 1.2 : 1)) + stolen + tossed, respect: Math.round(opp.respect * (f0 ? 1 : 0.3) * P.d.respectMul * (1 + hy0 / 200)) }; G.save(); }
     if (!e.isPlayer && !F.ex && !opp.spar && phase === 'fight') return startMortal(e);
     e.state = 'ko'; e.koT = 0; e.st = {}; e.buffs = {}; e.act = null; e.z = 0;
     phase = 'ko'; phaseT = 2.4; shake = 16; hitstop = 0.18;
@@ -1350,6 +1351,7 @@
     if (hitstop > 0) { hitstop -= dt; dt *= 0.05; }
     else if (slowT > 0) { slowT -= rdt; dt *= 0.3; }                       // the half-second after something terrible
     if (phase === 'ko') dt *= 0.45;
+    if (skipEnd(rdt)) return;
     if (phase === 'mortal') dt *= 0.8;
     time += dt; shake = Math.max(0, shake - dt * 40);
     if (phase === 'intro') { phaseT -= dt; G.input.pressed.length = 0; if (phaseT <= 0.6 && !F.said) { F.said = 1; G.ui.banner('FIGHT!', '', 'win'); } if (phaseT <= 0) { phase = 'fight'; G.ui.banner(null); } }
@@ -1505,12 +1507,31 @@
   F.edgeApi = { text, heal, setBuff: (e, k, t, a) => setBuff(e, k, t, a), knockdown: (e, t) => knockdown(e, t), spark, S, fx: o => fx.push(o) };
   F.koEntity = e => ko(e); F.inFight = () => phase === 'fight';
   // a save that comes back with a bout still open means the fighter walked out of the pit mid-fight: the same as Forfeit
-  function walkedOut(st) { const b = st.boutOpen; delete st.boutOpen; if (!b || !st.hero) return; if (b.won || b.first) { G.save(); return; }       // a bout already won, or the first fight (a lesson), costs nothing
+  function walkedOut(st) { const b = st.boutOpen; delete st.boutOpen; if (!b || !st.hero) return; if (b.won && b.pay && b.id) {       // a bout won before the page closed is paid as it would have been on the results card
+      const q = b.pay, rank0 = G.rankOf(st.respect); st.wins = st.wins || {}; st.wins[b.id] = (st.wins[b.id] || 0) + 1; st.coin = (st.coin || 0) + (q.coin || 0); st.respect = (st.respect || 0) + (q.respect || 0); st.hero.xp = (st.hero.xp || 0) + (q.xp || 0);
+      if (G.deeds) { G.deeds.bump('win'); G.deeds.bump('mortal'); } G.save();
+      G.walkedOutMsg = 'Your win over ' + (b.name || 'your opponent') + ' was counted while you were away: +' + (q.coin || 0) + ' coin, +' + (q.respect || 0) + ' respect' + (G.rankOf(st.respect) > rank0 ? ', and a new rank.' : '.');
+      setTimeout(() => { if (G.walkedOutMsg && G.ui && G.ui.toast) { G.ui.toast(G.walkedOutMsg); G.walkedOutMsg = null; } }, 1500); return; }
+    if (b.won || b.first) { G.save(); return; }       // a bout already won, or the first fight (a lesson), costs nothing
     const lost = Math.round((st.coin || 0) * (G.owned && G.owned(st).strongbox ? 0.15 : 0.5)); st.coin -= lost; st.deaths = (st.deaths || 0) + 1; st.soulDebt = (st.soulDebt || 0) + 1; st.losses = (st.losses || 0) + 1;
     const floor = G.RANKS[G.rankOf(st.respect)].at; st.respect = Math.max(floor, st.respect - Math.max(3, Math.round((st.respect - floor) * 0.12)));
     G.save(); G.walkedOutMsg = 'You left the pit against ' + (b.name || 'your opponent') + ' before it was settled. The Ledger counts it as a death' + (lost ? ', and the Guild took ' + lost + ' coin.' : '.');
     setTimeout(() => { if (G.walkedOutMsg && G.ui && G.ui.toast) { G.ui.toast(G.walkedOutMsg); G.walkedOutMsg = null; } }, 1500); }
   { const ld = G.load; G.load = function () { const ok = ld.apply(this, arguments); if (ok && G.state && G.state.boutOpen && !F.active) walkedOut(G.state); return ok; }; }
+  // the finish and the knockout can be cut short with any fresh press: always once the killing blow has landed, and from the start for a finisher already seen
+  let skipT = 0, skipHeld = false;
+  function skipEnd(rdt) {
+    if (phase !== 'mortal' && phase !== 'ko') { skipT = 0; return false; }
+    const In = G.input, held = !!(In.mouse.down || In.touchAtk);
+    if (skipT === 0) skipHeld = held;
+    skipT += rdt; const fresh = In.pressed.length > 0 || (held && !skipHeld); if (!held) skipHeld = false;
+    if (skipT < 0.5) { In.pressed.length = 0; return false; }
+    if (!fresh) return false; In.pressed.length = 0;
+    const st = G.state, seen = st && st.mortalSeen && M && st.mortalSeen[M.name];
+    if (phase === 'mortal' && !(M && (seen || M.t > (M.def.imp || 1.2) + 0.25))) return false;
+    if (phase === 'mortal' && M) { P.poseOv = null; P.moving = false; if (M.f.pHead && M.f.pHead.parent) M.f.pHead.parent.remove(M.f.pHead); (M.f.dogs || []).forEach(b => sc.remove(b.root)); }
+    skipT = 0; F.active = false; G.ui.banner(null); finish(); return true;
+  }
   F.forfeit = function () { if (!F.active) return; result = { win: false, forfeit: true }; F.active = false; F.paused = false; G.ui.banner(null); finish(); };
 
   function practice(st) {
@@ -1553,6 +1574,7 @@
       const floor = G.RANKS[G.rankOf(st.respect)].at; st.respect = Math.max(floor, st.respect - Math.max(3, Math.round((st.respect - floor) * 0.12)));
     }
     r.mortal = win ? (M ? M.name : G.MORTAL[P.cls].name) : null;
+    if (r.mortal) { st.mortalSeen = st.mortalSeen || {}; st.mortalSeen[r.mortal] = 1; }
     if (win && G.deeds) { G.deeds.bump('win'); G.deeds.bump('mortal'); if (P.hp >= P.maxHp) G.deeds.bump('flawless'); if (hy >= 100) G.deeds.bump('hype100'); } gfx.cine = null; G.afterFight = true;
     if (G.crew) r.crew = G.crew.tick();
     if (G.mark) G.mark.resolve(win);

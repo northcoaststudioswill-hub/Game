@@ -42,14 +42,14 @@
     el.querySelector('.tk-hint').textContent = D.shown >= ln.text.length ? (G.input.usingPad ? '(A) continue' : G.input.touch ? 'Tap to continue' : 'Click or Space to continue') : '';
   }
   function choose() {
-    D.choosing = true; const box = D.el.querySelector('.tk-choices'); D.el.querySelector('.tk-hint').textContent = '';
+    D.choosing = true; D.chooseAt = performance.now(); const box = D.el.querySelector('.tk-choices'); D.el.querySelector('.tk-hint').textContent = 'Choose:';       // a tap that was meant to finish the line must not pick an answer: choices take no input for a moment
     box.innerHTML = D.o.choices.map((c, i) => '<button class="' + (i === 0 ? 'big' : '') + '" data-i="' + i + '">' + c.label + '</button>').join('');
-    box.querySelectorAll('button').forEach(b => b.onclick = () => { G.sfx('ui'); const c = D.o.choices[+b.dataset.i]; finish(false, c.go); });
+    box.querySelectorAll('button').forEach(b => b.onclick = () => { if (performance.now() - (D.chooseAt || 0) < 450) return; G.sfx('ui'); const c = D.o.choices[+b.dataset.i]; finish(false, c.go); });
     D.pick = 0; mark();
   }
   function finish(skipped, then) {
     if (!D) return; const o = D.o;
-    D.actors.forEach(a => a[1].remove(a[0].root)); if (D.wall) D.wall.cineWall(false); if (gfx.veil) gfx.veil(0.3); D.el.remove(); $('ui').classList.remove('talking'); D = G.talk = null; gfx.cine = null;
+    D.actors.forEach(a => a[1].remove(a[0].root)); if (D.wall) D.wall.cineWall(false); if (gfx.veil) gfx.veil(0.3); D.el.remove(); $('ui').classList.remove('talking'); D = G.talk = null; G.talkEndAt = performance.now(); gfx.cine = null;
     if (o.place === 'arena' && !then && G.scene === 'hub') gfx.setScene(W.get('hub').scene);
     if (then) then(); else if (o.done) o.done(skipped);
   }
