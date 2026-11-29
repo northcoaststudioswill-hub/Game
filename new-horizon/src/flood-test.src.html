@@ -83,6 +83,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
 <div id="bubbles"></div>
 <div id="under"></div>
 <div id="fade"></div>
+<div id="flash" style="position:fixed;inset:0;z-index:6;pointer-events:none;background:#fff;opacity:0"></div>
 
 <div class="hud tl">
   <div class="clock" id="clock">3:00<small>after impact</small></div>
@@ -310,7 +311,8 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   function upFrom(dk) { var i = ORDER.indexOf(dk); return ORDER[i + 1] || null; }
   function downFrom(dk) { var i = ORDER.indexOf(dk); return i > 0 ? ORDER[i - 1] : null; }
   function stairsOn(dk) { return STAIRS.filter(function (s) { return s.at[dk]; }); }
-  function stairGoesUp(s, dk) { var u = upFrom(dk); return !!u && !!s.at[u]; }
+  function stairGoesUp(s, dk) { var u = upFrom(dk); if (s.cutUp === dk || (s.blockedOn && s.blockedOn[dk])) return false; return !!u && !!s.at[u]; }
+  function stairGoesDown(s, dk) { var d = downFrom(dk); if (s.cutDown === dk || (s.blockedOn && s.blockedOn[dk])) return false; return !!d && !!s.at[d]; }
 
   // ================= RANDOM RUN =================
   function rollRun() {
@@ -322,6 +324,12 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     RUN.start = starts[Math.floor(Math.random() * starts.length)];
     RUN.serviceLocked = Math.random() < 0.5;
     RUN.noorMode = ['wait', 'flee', 'search'][Math.floor(Math.random() * 3)];
+    RUN.ev = {
+      fire: Math.random() < 0.5 ? 150 + Math.random() * 90 : null,
+      collapse: Math.random() < 0.4 ? 240 + Math.random() * 90 : null,
+      chandelier: Math.random() < 0.5 ? 300 + Math.random() * 85 : null,
+      davit: Math.random() < 0.5
+    };
   }
 
   // ================= PEOPLE (drafts) =================
@@ -400,7 +408,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       box(g, b[0], b[1], b[2], b[3], 0.55, D.H - 0.55, 0x9FD0F0, false, { transparent: true, opacity: 0.12, depthWrite: false });
     });
     if (D.open) {
-      (D.solids || []).forEach(function (sd) { box(g, sd[0], sd[1], sd[0] + sd[2], sd[1] + sd[3], 0, 7, 0x1E2632, true); box(g, sd[0] - 0.1, sd[1] - 0.1, sd[0] + sd[2] + 0.1, sd[1] + sd[3] + 0.1, 6.2, 0.9, 0xC79A3E, true); });
+      (D.solids || []).forEach(function (sd, fi) { var f1 = box(g, sd[0], sd[1], sd[0] + sd[2], sd[1] + sd[3], 0, 7, 0x1E2632, true), f2 = box(g, sd[0] - 0.1, sd[1] - 0.1, sd[0] + sd[2] + 0.1, sd[1] + sd[3] + 0.1, 6.2, 0.9, 0xC79A3E, true); f1.userData.funnel = f2.userData.funnel = fi + 1; });
       var sg = new THREE.BufferGeometry(), spp = []; for (var si = 0; si < 600; si++) { var th = Math.random() * Math.PI * 2, ph = Math.random() * 1.2; spp.push(46 + Math.cos(th) * Math.sin(ph) * 120, 30 + Math.cos(ph) * 60, 10 + Math.sin(th) * Math.sin(ph) * 120); }
       sg.setAttribute('position', new THREE.Float32BufferAttribute(spp, 3)); g.add(new THREE.Points(sg, new THREE.PointsMaterial({ color: 0xFFFFFF, size: 0.6, fog: false })));
     } else {
@@ -471,6 +479,32 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       });
     });
   }
+
+  // ================= DEBRIS & EVENT PROPS =================
+  var DEBRIS = [];
+  ORDER.forEach(function (dk) {
+    var g = DECKS[dk].group;
+    for (var i = 0; i < 18; i++) {
+      var kind = i % 3, m;
+      if (kind === 0) m = box(g, -0.3, -0.18, 0.3, 0.18, 0, 0.14, [0x6A4A2C, 0x3A4A5A, 0x7A2A2A][i % 3], true);
+      else if (kind === 1) { m = new THREE.Group(); box(m, -0.22, -0.22, 0.22, 0.22, 0, 0.06, 0x5A3A22); box(m, -0.22, 0.16, 0.22, 0.22, 0, 0.4, 0x5A3A22); g.add(m); }
+      else m = box(g, -0.4, -0.4, 0.4, 0.4, 0, 0.35, 0x8A7A5A, true);
+      DEBRIS.push({ dk: dk, m: m, x: 6 + Math.random() * 80, z: 3 + Math.random() * 14, ph: Math.random() * 6, rot: Math.random() * 6 });
+    }
+  });
+  var FIRE = { group: new THREE.Group(), flames: [] };
+  for (var fi = 0; fi < 9; fi++) { var fl = new THREE.Mesh(new THREE.ConeGeometry(0.25 + Math.random() * 0.2, 0.9 + Math.random() * 0.6, 6), new THREE.MeshBasicMaterial({ color: fi % 2 ? 0xFF8A2A : 0xFFC04A, transparent: true, opacity: 0.85 })); fl.position.set(68 + (fi % 3) * 1.6, 0.5, 5.6 + Math.floor(fi / 3) * 1.2); FIRE.group.add(fl); FIRE.flames.push(fl); }
+  FIRE.group.visible = false; DECKS.B.group.add(FIRE.group);
+  var RUBBLE = new THREE.Group(); for (var rb = 0; rb < 7; rb++) box(RUBBLE, 5.5 + Math.random() * 2.5, 11.8 + Math.random() * 2.4, 6.2 + Math.random() * 2.5, 12.4 + Math.random() * 2.4, 0, 0.3 + Math.random() * 0.6, 0x5A5550, true); RUBBLE.visible = false; DECKS.D.group.add(RUBBLE);
+  var RUBBLE_C = RUBBLE.clone(); DECKS.C.group.add(RUBBLE_C);
+  var CHAND = new THREE.Group(); for (var ch = 0; ch < 26; ch++) { var cm = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.25, 5), new THREE.MeshBasicMaterial({ color: 0xFFE7B0 })); cm.position.set(48 + (Math.random() - 0.5) * 3, 0.1, 10 + (Math.random() - 0.5) * 3); cm.rotation.set(Math.random() * 3, 0, Math.random() * 3); CHAND.add(cm); }
+  var ring2 = new THREE.Mesh(new THREE.TorusGeometry(1.1, 0.08, 6, 24), mat(0xC79A3E)); ring2.rotation.x = Math.PI / 2 + 0.3; ring2.position.set(48, 0.2, 10); CHAND.add(ring2); CHAND.visible = false; DECKS.B.group.add(CHAND);
+  var FALLEN = new THREE.Group(); box(FALLEN, 58.6, 1.2, 64.4, 7.2, 0, 2.6, 0x1E2632, true); box(FALLEN, 58.5, 0.9, 64.5, 1.8, 0, 2.7, 0xC79A3E, true); FALLEN.visible = false; DECKS.A.group.add(FALLEN);
+  var ITEMS = [
+    { id: 'seeds', name: 'Greta\'s seed case', owner: 'greta', deck: 'E', x: 67, z: 14.5, color: 0x3A6A3A, thanks: 'My seeds! You went DOWN there for them? Three extinct strains, Ezra. Three.' },
+    { id: 'hives', name: 'Hadley\'s hive frames', owner: 'hadley', deck: 'E', x: 66, z: 5, color: 0xD8A640, thanks: 'My girls! You brought my girls! Oh, you beautiful fool.' }
+  ];
+  ITEMS.forEach(function (it) { var g = new THREE.Group(); box(g, -0.35, -0.25, 0.35, 0.25, 0, 0.45, it.color, true); box(g, -0.36, -0.05, 0.36, 0.05, 0.45, 0.06, 0xC79A3E); g.position.set(it.x, 0, it.z); DECKS[it.deck].group.add(g); it.mesh = g; var glowL = new THREE.Mesh(new THREE.RingGeometry(0.5, 0.62, 24), new THREE.MeshBasicMaterial({ color: 0xD8A64B, transparent: true, opacity: 0.8 })); glowL.rotation.x = -Math.PI / 2; glowL.position.y = 0.03; g.add(glowL); });
 
   // ================= CHARACTERS =================
   var GEO = {
@@ -564,7 +598,8 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     });
     if (RUN.noorMode === 'search') { G.byId.noor.state = 'search'; G.byId.ila.state = 'tag'; }
     var D = DECKS.C, k16 = D.rooms.findIndex(function (r) { return r[0] === 'C16'; }) + 1;
-    D.blocked = new Uint8Array(GW * GH); G.jam = null; G.jamMesh = null;
+    ORDER.forEach(function (dk) { DECKS[dk].blocked = new Uint8Array(GW * GH); }); G.extra = { E: [], D: [], C: [], B: [], A: [] }; G.carry = []; G.itemsSaved = {};
+    G.jam = null; G.jamMesh = null;
     D.doorRuns.forEach(function (dr) { var r = dr.r; if (G.jam || !r.h || !((r.a === k16 && r.b === -1) || (r.b === k16 && r.a === -1))) return;
       var cells = Object.keys(dr.open).map(Number); var x0 = Math.min.apply(null, cells) * CS, x1 = (Math.max.apply(null, cells) + 1) * CS, z = (r.line + 1) * CS;
       G.jam = { coll: { x0: x0, z0: z - 0.1, x1: x1, z1: z + 0.1 }, x: (x0 + x1) / 2, z: z, open: false };
@@ -573,6 +608,9 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     });
     ORDER.forEach(function (dk) { DECKS[dk].lamps.forEach(function (L) { L.dead = false; L.l.color.set(L.color); L.l.intensity = L.base; L.bulb.material = L.bulbMat; }); });
     CAM.yaw = st[0] === 'C' ? Math.PI : (st[0] === 'E' ? -Math.PI / 2 : 0); G.ezra.m.fig.rotation.y = CAM.yaw;
+    DECKS.A.group.children.forEach(function (c) { if (c.userData && c.userData.funnel) c.visible = true; });
+    FIRE.group.visible = false; RUBBLE.visible = false; RUBBLE_C.visible = false; CHAND.visible = false; FALLEN.visible = false; G.evDone = {};
+    ITEMS.forEach(function (it) { it.taken = false; if (it.mesh.parent) it.mesh.parent.remove(it.mesh); DECKS[it.deck].group.add(it.mesh); it.mesh.position.set(it.x, 0, it.z); it.mesh.scale.setScalar(1); });
     recomputeFlows(); showDeck(G.ezra.deck);
     $('result').hidden = true; updateParty(); setObjective();
   }
@@ -595,6 +633,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   function collide(e) {
     var list = DECKS[e.deck].coll;
     if (e.deck === 'C' && G.jam && !G.jam.open) list = list.concat([G.jam.coll]);
+    if (G.extra && G.extra[e.deck].length) list = list.concat(G.extra[e.deck]);
     for (var i = 0; i < list.length; i++) {
       var b = list[i];
       if (e.x < b.x0 - 1 || e.x > b.x1 + 1 || e.z < b.z0 - 1 || e.z > b.z1 + 1) continue;
@@ -660,18 +699,21 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   // ================= INTERACTION =================
   var focus = null;
   function nearestPerson() { var best = null, bd = 1.6; G.ents.forEach(function (e) { if (!alive(e)) return; var d = dist(e, G.ezra); if (d < bd) { bd = d; best = e; } }); return best; }
+  function nearItem() { var r = null; ITEMS.forEach(function (it) { if (!it.taken && G.ezra.deck === it.deck && Math.hypot(it.x - G.ezra.x, it.z - G.ezra.z) < 1.3) r = it; }); return r; }
   function nearJam() { return G.ezra.deck === 'C' && G.jam && !G.jam.open && Math.abs(G.ezra.x - G.jam.x) < 1.3 && Math.abs(G.ezra.z - G.jam.z) < 1.2; }
   function stairCloser(s) { var p = s.at[G.ezra.deck]; return !focus || Math.hypot(p[0] - G.ezra.x, p[1] - G.ezra.z) < dist(focus, G.ezra); }
   function tap(k) {
     if (!G || !G.running || G.over) return;
     var s = nearStair(G.ezra), p = focus;
+    var it = nearItem();
+    if (it && k === 'e' && (!p || dist(p, G.ezra) > 0.9)) { it.taken = true; G.carry.push(it); if (it.mesh.parent) it.mesh.parent.remove(it.mesh); G.ezra.m.fig.add(it.mesh); it.mesh.position.set(0, 0.55 + G.carry.length * 0.22, -0.32); it.mesh.scale.setScalar(0.55); say('Ezra', 'You grab ' + it.name + '. It\'s heavy.'); return; }
     var nb = nearBoat(G.ezra);
     if (nb && k === 'e' && (!p || dist(p, G.ezra) > 1.0)) { boardBoat(nb); return; }
     if (!nb && k === 'e' && nearRail(G.ezra) && !s && (!p || dist(p, G.ezra) > 1.0)) { jump(); return; }
     if (s && stairCloser(s) && (k === 'e' || k === 'q')) {
       if (s.locked) { say('Ezra', 'The service stair door is locked. Chained from the other side.'); return; }
-      if (k === 'e') { if (!stairGoesUp(s, G.ezra.deck)) { say('Ezra', G.ezra.deck === 'A' ? 'This is the top. The boats are along the rails.' : 'The grand staircase ends at the atrium. Find the aft stair or the crew stair.'); return; } changeDeck(s, +1); }
-      else { if (!downFrom(G.ezra.deck) || !s.at[downFrom(G.ezra.deck)]) { say('Ezra', G.ezra.deck === 'E' ? 'Below this is only the keel.' : 'This stair doesn\'t go any lower.'); return; } changeDeck(s, -1); }
+      if (k === 'e') { if (s.cutUp === G.ezra.deck) { say('Ezra', 'The aft stair has collapsed above you. Find another way up.'); return; } if (s.blockedOn && s.blockedOn[G.ezra.deck]) { say('Ezra', 'Fire. You can\'t get through the galley.'); return; } if (!stairGoesUp(s, G.ezra.deck)) { say('Ezra', G.ezra.deck === 'A' ? 'This is the top. The boats are along the rails.' : 'The grand staircase ends at the atrium. Find the aft stair or the crew stair.'); return; } changeDeck(s, +1); }
+      else { if (s.cutDown === G.ezra.deck) { say('Ezra', 'The stair below has collapsed. Rubble and water.'); return; } if (s.blockedOn && s.blockedOn[G.ezra.deck]) { say('Ezra', 'Fire. You can\'t get through the galley.'); return; } if (!downFrom(G.ezra.deck) || !s.at[downFrom(G.ezra.deck)]) { say('Ezra', G.ezra.deck === 'E' ? 'Below this is only the keel.' : 'This stair doesn\'t go any lower.'); return; } changeDeck(s, -1); }
       return;
     }
     if (k === 'e') {
@@ -750,6 +792,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     var party = group.slice().sort(function (a, c) { return (c.family ? 2 : c.child ? 1 : 0) - (a.family ? 2 : a.child ? 1 : 0); });
     var seated = [], left = [];
     party.forEach(function (e) { (seated.length < b.seats - 1 ? seated : left).push(e); });
+    if (b.name === 'Lifeboat 6' && RUN.ev.davit) { seated.concat(left).forEach(function (e) { e.state = 'escaped'; e.how = 'thrown into the sea with you when Lifeboat 6 fell'; }); showResult('ashore', { fell: true }); return; }
     seated.forEach(function (e) { e.state = 'escaped'; e.how = 'in ' + b.name + ' with you'; });
     left.forEach(function (e) { e.state = 'escaped'; e.how = 'left on deck, no seat'; e.noSeat = true; });
     showResult('boat', { stair: { name: b.name }, boat: [b.name, b.time], seats: b.seats, seated: seated, left: left });
@@ -769,6 +812,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
      [330, 'The ship lurches', 'The list passes 15°. Everything slides to starboard.'], [375, 'Somewhere above', 'The last lifeboat is lowering.'], [BREAK, 'A roar', 'The hull is breaking. The water surges.']].forEach(function (b) {
       if (t >= b[0] && !G.beatsShown[b[0]]) { G.beatsShown[b[0]] = 1; say(b[1], b[2]); G.shake = b[0] === BREAK ? 1.4 : 0.5; }
     });
+    runEvents(t, dt);
     flowT -= dt; if (flowT <= 0) { flowT = 1.5; recomputeFlows(); }
     var up = (keys.w ? 1 : 0) - (keys.s ? 1 : 0) - stick.y, right = (keys.d ? 1 : 0) - (keys.a ? 1 : 0) + stick.x;
     if (G.changing) { up = 0; right = 0; }
@@ -777,7 +821,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     if (il > 0.2 && up > -0.3 && performance.now() / 1000 - lastLook > 0.9) { var dy2 = Math.atan2(ix, iz) - CAM.yaw; dy2 = Math.atan2(Math.sin(dy2), Math.cos(dy2)); CAM.yaw += dy2 * Math.min(1, dt * 1.6); }
     var dE = depthAt(E.deck, E.x, t), swim = dE > 1.5, slow = 1;
     G.followers.forEach(function (f) { slow = Math.min(slow, speedF(f) + 0.2); });
-    var spd = 3.3 * Math.min(1, slow) * (1 - 0.045 * G.followers.length) * (1 - DIFF.wadeSlow * Math.min(dE, 1.4) / 1.4);
+    var spd = 3.3 * (1 - 0.1 * G.carry.length) * Math.min(1, slow) * (1 - 0.045 * G.followers.length) * (1 - DIFF.wadeSlow * Math.min(dE, 1.4) / 1.4);
     if (swim) spd = 1.5;
     var drift = listDeg(t) / 18 * 0.25;
     E.x += ix * spd * dt; E.z += iz * spd * dt + drift * dt * (il > 0 ? 0.3 : 0.12); E.vx = ix * spd; E.vz = iz * spd;
@@ -851,7 +895,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       var strong = G.followers.some(function (f) { return has(f, 'strong') && dist(f, E) < 3; });
       G.holdT += dt / (strong ? 0.9 : 2.8); holding = true; $('holdLabel').textContent = strong ? 'Forcing the door together' : 'Forcing the door';
       if (G.holdT >= 1) {
-        G.jam.open = true; if (G.jamMesh && G.jamMesh.parent) G.jamMesh.parent.remove(G.jamMesh); DECKS.C.blocked.fill(0); G.holdT = 0;
+        G.jam.open = true; if (G.jamMesh && G.jamMesh.parent) G.jamMesh.parent.remove(G.jamMesh); DECKS.C.blocked.fill(0); G.extra.C = G.extra.C.filter(function (b) { return !b.jam; }); G.holdT = 0;
         var aya = G.byId.aya; if (aya.state === 'trapped') { aya.state = 'idle'; G.freed.aya = 1; say('Aya Morrow', 'You came back for me? Don\'t leave me.'); }
       }
     } else if (keys.f && focus && focus.state === 'panic') {
@@ -865,6 +909,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       var d = depthAt(dk, L.x, t); if (d > 1.0) killLamp(L); else if (d > 0.15) L.l.intensity = L.base * (Math.random() < 0.12 ? 0.15 : 1);
     }); });
     if (!G.seenFam && dist(G.byId.noor, E) < 9) G.seenFam = true;
+    G.carry.forEach(function (it) { var o = G.byId[it.owner]; if (o && alive(o) && dist(o, E) < 2.2 && !G.itemsSaved[it.id + 'seen']) { G.itemsSaved[it.id + 'seen'] = 1; say(o.name, it.thanks); } });
   }
   function blackout() {
     G.running = false; G.blackouts = (G.blackouts || 0) + 1;
@@ -888,6 +933,50 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     E.trail = G.trail; G.breath = 1; G.t += 10; showDeck(cp.deck);
     $('result').hidden = true; G.running = true;
     say('Ezra', 'You come to, coughing, at ' + cp.label + '.');
+  }
+  function blockRect(dk, x0, z0, x1, z1, tag) {
+    var D = DECKS[dk]; for (var j = Math.floor(z0 / CS); j <= Math.floor(z1 / CS); j++) for (var i = Math.floor(x0 / CS); i <= Math.floor(x1 / CS); i++) if (i >= 0 && j >= 0 && i < GW && j < GH) D.blocked[i + j * GW] = tag || 1;
+    var c = { x0: x0, z0: z0, x1: x1, z1: z1, tag: tag }; G.extra[dk].push(c); return c;
+  }
+  function unblock(dk, tag) { var D = DECKS[dk]; for (var i = 0; i < D.blocked.length; i++) if (D.blocked[i] === tag) D.blocked[i] = 0; G.extra[dk] = G.extra[dk].filter(function (c) { return c.tag !== tag; }); }
+  function flash(o) { var f = $('flash'); f.style.transition = 'none'; f.style.opacity = o; setTimeout(function () { f.style.transition = 'opacity 1.4s'; f.style.opacity = 0; }, 50); }
+  function runEvents(t, dt) {
+    var ev = RUN.ev, sF = STAIRS.find(function (x) { return x.id === 'S-F'; }), sA = STAIRS.find(function (x) { return x.id === 'S-A'; });
+    // galley fire on B, until the water reaches it
+    if (ev.fire != null && t >= ev.fire && !G.evDone.fire) {
+      G.evDone.fire = 1; FIRE.group.visible = true; sF.blockedOn = { B: true }; blockRect('B', 66.5, 4.5, 75.5, 9.5, 7);
+      if (G.ezra.deck === 'B') { say('Galley', 'A gas line catches. The galley is on fire. The forward crew stair is behind it.'); G.shake = 0.6; }
+    }
+    if (G.evDone.fire === 1) {
+      FIRE.flames.forEach(function (f, i) { f.scale.y = 0.8 + Math.sin(t * 13 + i * 2) * 0.3; f.position.y = 0.45 + Math.sin(t * 9 + i) * 0.05; });
+      var lampB = DECKS.B.lamps[3]; if (!lampB.dead) { lampB.l.color.set(0xFF7A2A); lampB.l.intensity = 1.6 + Math.random() * 0.8; }
+      if (depthAt('B', 70, t) > 0.5) { G.evDone.fire = 2; FIRE.group.visible = false; sF.blockedOn = null; unblock('B', 7); if (G.ezra.deck === 'B') say('Galley', 'The sea pours into the galley and the fire goes out in a roar of steam.'); }
+    }
+    // aft stair collapses between C and D
+    if (ev.collapse != null && t >= ev.collapse && !G.evDone.collapse) {
+      G.evDone.collapse = 1; sA.cutUp = 'D'; sA.cutDown = 'C'; RUBBLE.visible = true; RUBBLE_C.visible = true; G.shake = 0.8;
+      if (G.ezra.deck === 'D' || G.ezra.deck === 'C') say('Aft stair', 'A shriek of metal. The aft stair between C and D folds and drops.');
+    }
+    // atrium chandelier falls on B
+    if (ev.chandelier != null && t >= ev.chandelier && !G.evDone.chand) {
+      G.evDone.chand = 1; CHAND.visible = true; var L = DECKS.B.lamps[8]; if (L && !L.dead) killLamp(L);
+      G.ents.forEach(function (e) { if (alive(e) && e.deck === 'B' && Math.hypot(e.x - 48, e.z - 10) < 1.4) { e.state = 'lost'; e.how = 'under the chandelier'; } });
+      blockRect('B', 46.6, 8.6, 49.4, 11.4, 8);
+      if (G.ezra.deck === 'B') { G.shake = 1.0; say('Atrium', 'The chandelier tears loose and explodes across the compass floor.'); if (Math.hypot(G.ezra.x - 48, G.ezra.z - 10) < 2) G.breath = Math.max(0.1, G.breath - 0.5); }
+    }
+    // lifeboat 6 davit fails as it lowers
+    if (ev.davit && t >= 375 && !G.evDone.davit) {
+      G.evDone.davit = 1; var b6 = BOATS.find(function (b) { return b.name === 'Lifeboat 6'; }); if (b6) { b6.failed = true; }
+      G.ents.forEach(function (e) { if (e.state === 'escaped' && e.how && e.how.indexOf('Lifeboat 6') >= 0) { e.state = 'lost'; e.how = 'Lifeboat 6 fell'; } });
+      if (G.ezra.deck === 'A') { G.shake = 0.8; say('Port side', 'A davit snaps. Lifeboat 6 drops stern-first into the sea, and the screaming stops.'); }
+    }
+    // the hull breaks
+    if (t >= BREAK && !G.evDone.brk) {
+      G.evDone.brk = 1; flash(0.85); G.shake = 2.2; boom();
+      ORDER.forEach(function (dk) { DECKS[dk].lamps.forEach(function (Lp) { if (!Lp.dead) killLamp(Lp); }); });
+      FALLEN.visible = true; blockRect('A', 58.6, 1.2, 64.4, 7.2, 9);
+      DECKS.A.group.children.forEach(function (c) { if (c.userData && c.userData.funnel === 2) c.visible = false; });
+    }
   }
   function climbNpc(e, s) {
     var to = upFrom(e.deck);
@@ -934,7 +1023,9 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     var D = DECKS[E.deck], wp = D.water.geometry.attributes.position;
     for (var i = 0; i < wp.count; i++) { var x = wp.getX(i), z = wp.getZ(i), dd = depthAt(E.deck, x, t); wp.setY(i, dd > 0.01 ? dd * VIS + Math.sin(x * 1.3 + t * 2.1 + z) * 0.03 * Math.min(1, dd) : -0.08); }
     wp.needsUpdate = true; D.water.geometry.computeVertexNormals();
-    BOATS.forEach(function (b) { if (t >= b.time) { var k = Math.min(1, (t - b.time) / 8); b.mesh.position.y = b.baseY - k * 9; b.mesh.visible = k < 1; } else { b.mesh.position.y = b.baseY; b.mesh.visible = true; } });
+    DEBRIS.forEach(function (db) { if (db.dk !== E.deck) return; var dd = depthAt(db.dk, db.x, t); db.m.visible = dd > 0.25; if (!db.m.visible) return; db.z = Math.min(17, db.z + dt * listDeg(t) / 18 * 0.08); db.m.position.set(db.x, dd * VIS - 0.08 + Math.sin(t * 1.7 + db.ph) * 0.04, db.z); db.m.rotation.set(Math.sin(t + db.ph) * 0.12, db.rot + t * 0.05, Math.cos(t * 1.3 + db.ph) * 0.1); });
+    ITEMS.forEach(function (it) { if (!it.taken) it.mesh.children[it.mesh.children.length - 1].material.opacity = 0.5 + Math.sin(t * 4) * 0.3; });
+    BOATS.forEach(function (b) { if (t >= b.time) { var k = Math.min(1, (t - b.time) / (b.failed ? 1.5 : 8)); b.mesh.position.y = b.baseY - k * 9; b.mesh.rotation.z = b.failed ? k * 1.2 : 0; b.mesh.visible = k < 1; } else { b.mesh.position.y = b.baseY; b.mesh.visible = true; } });
     pivot.rotation.x = THREE.MathUtils.degToRad(listDeg(t) * 0.3); pivot.rotation.z = -THREE.MathUtils.degToRad(trimDeg(t) * 0.25);
     var hy = E.m.root.position.y + 1.15, H = D.H, cp = Math.cos(CAM.pitch), sp2 = Math.sin(CAM.pitch), bx = -Math.sin(CAM.yaw) * cp, bz = -Math.cos(CAM.yaw) * cp;
     var ox = Math.cos(CAM.yaw) * 0.25, oz = -Math.sin(CAM.yaw) * 0.25, dd2 = 0.2;
@@ -988,12 +1079,14 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     $('breathBox').style.borderColor = G.breath < 0.4 ? 'var(--danger)' : '';
     if (G.toastT > 0) { G.toastT -= dt; if (G.toastT <= 0) { G.toast = null; renderToast(); } }
     var s = nearStair(G.ezra), p = focus, who = '', ks = [], dk = G.ezra.deck;
-    var nbh = nearBoat(G.ezra);
-    if (nbh && (!p || dist(p, G.ezra) > 1.0)) { who = nbh.name + '<span>Loading · ' + nbh.seats + ' seats left · lowers at ' + fmt(nbh.time) + '</span>'; ks.push('<span class="k"><b>E</b>Board' + (G.followers.length ? ' with your group' : '') + '</span>'); }
+    var nih = nearItem();
+    if (nih && (!p || dist(p, G.ezra) > 0.9)) { who = nih.name + '<span>Under the water. Worth going back up for?</span>'; ks.push('<span class="k"><b>E</b>Take it</span>'); }
+    var nbh = nih ? null : nearBoat(G.ezra);
+    if (nih) {} else if (nbh && (!p || dist(p, G.ezra) > 1.0)) { who = nbh.name + '<span>Loading · ' + nbh.seats + ' seats left · lowers at ' + fmt(nbh.time) + '</span>'; ks.push('<span class="k"><b>E</b>Board' + (G.followers.length ? ' with your group' : '') + '</span>'); }
     else if (nearRail(G.ezra) && !s && (!p || dist(p, G.ezra) > 1.0)) { who = 'The rail<span>Every boat is gone. The water is a long way down.</span>'; ks.push('<span class="k"><b>E</b>Jump' + (G.followers.length ? ' with your group' : '') + '</span>'); }
     else if (s && stairCloser(s)) {
       who = s.name + '<span>' + (s.locked ? 'Locked' : (dk === 'B' && s.top ? 'Up to the boat deck' : (stairGoesUp(s, dk) ? 'Up to the ' + DECKS[upFrom(dk)].name.split(' · ')[1] : 'Ends here'))) + '</span>';
-      if (!s.locked) { if (stairGoesUp(s, dk)) ks.push('<span class="k"><b>E</b>Go up' + (G.followers.length ? ' with your group' : '') + '</span>'); if (downFrom(dk) && s.at[downFrom(dk)]) ks.push('<span class="k"><b>Q</b>Go down</span>'); }
+      if (!s.locked) { if (stairGoesUp(s, dk)) ks.push('<span class="k"><b>E</b>Go up' + (G.followers.length ? ' with your group' : '') + '</span>'); if (stairGoesDown(s, dk)) ks.push('<span class="k"><b>Q</b>Go down</span>'); }
     } else if (p) {
       who = p.name + '<span>' + p.role + (p.story ? ' · ' + p.story.split('. ')[0] + '.' : '') + '</span>';
       if (p.state === 'trapped') ks.push('<span class="k">Behind a jammed door</span>');
@@ -1069,6 +1162,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       } else h += '<h1>Every boat is gone</h1><p class="lead">The davits hang empty. The deck tilts under you. You take a breath and jump, and pull your people with you.</p>';
     } else {
       h += '<div class="eyebrow">' + fmt(G.t) + ' after impact · ' + DECKS[G.ezra.deck].name + '</div><h1>Wet sand</h1>';
+      if (info && info.fell) h += '<p class="lead">The davit snaps. Lifeboat 6 drops stern-first and throws everyone into the black water.</p>';
       h += '<p class="lead">The sea takes the New Horizon and gives Ezra back. He wakes to gulls and surf, with wreckage on the beach and voices further along the shore. Who is on that beach depends on this run.</p>';
     }
     var esc = G.ents.filter(function (e) { return e.state === 'escaped' && !e.family; }), lost = G.ents.filter(function (e) { return e.state === 'lost'; });
@@ -1082,8 +1176,9 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     Object.keys(G.shoved).forEach(function (id) { mem.push('<li><span class="bad">' + nameOf(id) + '</span> remembers you shoving them.</li>'); });
     Object.keys(G.calmed).forEach(function (id) { mem.push('<li><span class="ok">' + nameOf(id) + '</span> remembers you calming them down.</li>'); });
     if (G.freed.aya) mem.push('<li><span class="ok">Aya Morrow</span> remembers you forcing her door.</li>');
+    G.carry.forEach(function (it) { var o = G.byId[it.owner]; mem.push('<li><span class="ok">' + (o ? o.name : it.owner) + '</span> will hear you saved ' + it.name.replace(/^[^ ]+ /, 'the ') + '.</li>'); });
     if (mem.length) h += '<h3>They will remember (on the island)</h3><ul>' + mem.join('') + '</ul>';
-    h += '<h3>This run</h3><ul><li>You started in ' + RUN.start[3] + '</li><li>Family: ' + RUN.fam[3] + '</li><li>Service stair ' + (RUN.serviceLocked ? 'locked' : 'open') + '</li></ul></div>';
+    h += '<h3>This run</h3><ul><li>You started in ' + RUN.start[3] + '</li><li>Family: ' + RUN.fam[3] + '</li><li>Service stair ' + (RUN.serviceLocked ? 'locked' : 'open') + '</li>' + (RUN.ev.fire != null ? '<li>Galley fire at ' + fmt(RUN.ev.fire) + '</li>' : '') + (RUN.ev.collapse != null ? '<li>Aft stair collapsed at ' + fmt(RUN.ev.collapse) + '</li>' : '') + (RUN.ev.chandelier != null ? '<li>Atrium chandelier fell at ' + fmt(RUN.ev.chandelier) + '</li>' : '') + (RUN.ev.davit ? '<li>Lifeboat 6 fell from its davit</li>' : '') + '</ul></div>' + (G.carry.length ? '<h3 style="margin-top:8px">Carried out</h3><ul>' + G.carry.map(function (it) { return '<li>' + it.name + '</li>'; }).join('') + '</ul>' : '');
     if (G.blackouts) h += '<p class="note" style="color:var(--muted)">Blackouts this run: ' + G.blackouts + '</p>';
     h += '<div class="row"><button class="btn" type="button" id="again">New run</button></div>';
     $('resultSheet').innerHTML = h; $('result').hidden = false;
@@ -1115,6 +1210,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   function stopAudio() { if (AC && AC.state === 'running') AC.suspend(); }
   function beep(f, dur, vol) { if (!AC || muted) return; var o = AC.createOscillator(), g = AC.createGain(); o.type = 'square'; o.frequency.value = f; g.gain.value = vol; g.gain.exponentialRampToValueAtTime(0.0001, AC.currentTime + dur); o.connect(g); g.connect(master); o.start(); o.stop(AC.currentTime + dur); }
   function creak() { if (!AC || muted) return; var o = AC.createOscillator(), f = AC.createBiquadFilter(), g = AC.createGain(), now = AC.currentTime; o.type = 'sawtooth'; o.frequency.setValueAtTime(70 + Math.random() * 40, now); o.frequency.linearRampToValueAtTime(40 + Math.random() * 30, now + 1.6); f.type = 'lowpass'; f.frequency.value = 380; f.Q.value = 8; g.gain.setValueAtTime(0.0001, now); g.gain.linearRampToValueAtTime(0.22, now + 0.4); g.gain.exponentialRampToValueAtTime(0.0001, now + 1.8); o.connect(f); f.connect(g); g.connect(master); o.start(now); o.stop(now + 1.9); }
+  function boom() { if (!AC || muted) return; var len = AC.sampleRate * 3, buf = AC.createBuffer(1, len, AC.sampleRate), d = buf.getChannelData(0); for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.5); var s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain(); s.buffer = buf; f.type = 'lowpass'; f.frequency.value = 380; g.gain.value = 1.3; s.connect(f); f.connect(g); g.connect(master); s.start(); }
   function thump() { if (!AC || muted) return; var o = AC.createOscillator(), g = AC.createGain(), now = AC.currentTime; o.type = 'sine'; o.frequency.setValueAtTime(70, now); o.frequency.exponentialRampToValueAtTime(40, now + 0.15); g.gain.setValueAtTime(0.5, now); g.gain.exponentialRampToValueAtTime(0.0001, now + 0.2); o.connect(g); g.connect(master); o.start(now); o.stop(now + 0.22); }
   function audioTick(dt) {
     if (!AC) return;
