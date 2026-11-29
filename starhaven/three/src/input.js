@@ -63,7 +63,7 @@
   I.frame = function (rdt) {
     let mx = stick.x, my = stick.y;
     if (keys.KeyA) mx -= 1; if (keys.KeyD) mx += 1; if (keys.KeyW) my += 1; if (keys.KeyS) my -= 1;
-    let lx = lookX, ly = lookY; lookX = lookY = 0;
+    let lx = lookX * S.settings.sens, ly = lookY * S.settings.sens * (S.settings.invert ? -1 : 1); lookX = lookY = 0;   // camera sensitivity, and invert look
     if (keys.ArrowLeft) lx -= 2.4 * rdt; if (keys.ArrowRight) lx += 2.4 * rdt; if (keys.ArrowUp) ly -= 1.4 * rdt; if (keys.ArrowDown) ly += 1.4 * rdt;
     const pads = navigator.getGamepads ? navigator.getGamepads() : [];
     for (const gp of pads) {

@@ -144,6 +144,22 @@ inside it) and works offline.
   back in the air, the Swallowing Dark reaches with tendrils, and the door of light floods the screen. In Starhaven,
   each name given back wakes its street: window boxes bloom, banners take their colour back, neighbours step out.
 
+## The interface
+
+- **Learning the controls:** the first time each move matters, a small card shows it for your device (walk, look,
+  talk, strike, roll, the bow, lock-on, jump, dash) and goes away when you do it. Control hints can be turned off.
+- **Buttons that know:** each touch button has an icon and a label that change with what Wren can do now: the talk
+  button reads TALK, LOOK, READ, GIVE...; in the Climb ROLL is JUMP and BOW is DASH; buttons step back when they
+  can't be used (as Aurelle she carries no weapons; LOCK only shows when there's something to lock onto).
+- **The goal** rests (fades) while you explore and comes back whenever it changes. A small gold marker points the
+  way to it, on screen or at the edge, with the distance.
+- **Dialogue:** a tap finishes the typing, the next goes on; hold to skip; auto-advance and text speed in Settings.
+- **The pause menu** (MENU or Esc), in tabs: GAME (where you are: chapter, place, goal; Resume, Restart this chapter,
+  Chapters, Start over), JOURNAL (lost names found, names given back, things she carries, what she chose), LOG (the
+  last lines spoken), SETTINGS (picture, bloom, soft focus, text speed, auto-advance, music and effects volume,
+  camera sensitivity, invert look, control hints, frame rate), ACCESS (larger text, high-contrast dialogue, calmer
+  effects, hold to skip). Everything is kept in this browser.
+
 ## Saving and chapters
 
 The game remembers, in this browser, every part you have reached and the furthest one. The title screen has
@@ -222,6 +238,7 @@ node starhaven/three/tests/starhaven.js OUT_DIR  # the Dusk city's street, its p
 node starhaven/three/tests/names.js OUT_DIR      # catching the glowing names, giving each back, the street waking, the mural
 node starhaven/three/tests/roof.js OUT_DIR [0|1|2]  # Caelum's roof and the Tether, with your answer
 node starhaven/three/tests/chapters.js OUT_DIR   # the title's chapter list, starting at the Umbra, CONTINUE after a reload
+node starhaven/three/tests/playthrough.js OUT_DIR  # the whole game through the real interface; writes report.html
 node starhaven/three/tests/maps.js OUT_DIR       # every area, from where you would stand in it
 node starhaven/three/tests/fight.js OUT_DIR      # cut trails, the finisher, a wolf's warning, a perfect dodge, the bow view, the lost names
 ```

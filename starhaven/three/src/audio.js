@@ -3,21 +3,23 @@
 // one held note, louder the nearer she is.
 (function (S) {
   const A = S.audio = { on: true };
-  let ac = null, master = null, wind = null, hum = null;
+  let ac = null, master = null, wind = null, hum = null, sfxBus = null;
+  A.setVolumes = function () { if (!ac) return; if (sfxBus) sfxBus.gain.value = S.settings.sfx; if (musGain) musGain.gain.setTargetAtTime(S.settings.music, ac.currentTime, 0.2); };
   A.setOn = function (on) { A.on = on; if (master) master.gain.value = on ? 0.7 : 0; };
   A.unlock = function () {
     if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
     try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
     master = ac.createGain(); master.gain.value = 0.7; master.connect(ac.destination);
+    sfxBus = ac.createGain(); sfxBus.gain.value = S.settings.sfx; sfxBus.connect(master);   // effects and the wind go through here; the music through its own
     // the wind: brown noise through a slowly wandering band-pass
     const len = ac.sampleRate * 2, buf = ac.createBuffer(1, len, ac.sampleRate), d = buf.getChannelData(0); let last = 0;
     for (let i = 0; i < len; i++) { last = (last + 0.02 * (Math.random() * 2 - 1)) / 1.02; d[i] = last * 3.5; }
     const src = ac.createBufferSource(); src.buffer = buf; src.loop = true;
     const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 420; bp.Q.value = 0.6;
-    wind = ac.createGain(); wind.gain.value = 0.0; src.connect(bp); bp.connect(wind); wind.connect(master); src.start(); A.windF = bp.frequency;
+    wind = ac.createGain(); wind.gain.value = 0.0; src.connect(bp); bp.connect(wind); wind.connect(sfxBus); src.start(); A.windF = bp.frequency;
     // the low star's note
     const o = ac.createOscillator(), o2 = ac.createOscillator(); o.type = 'sine'; o2.type = 'sine'; o.frequency.value = 392; o2.frequency.value = 588.5;
-    hum = ac.createGain(); hum.gain.value = 0; o.connect(hum); o2.connect(hum); hum.connect(master); o.start(); o2.start();
+    hum = ac.createGain(); hum.gain.value = 0; o.connect(hum); o2.connect(hum); hum.connect(sfxBus); o.start(); o2.start();
   };
   A.ambience = function (windAmt, humAmt, t) {
     if (!ac) return; const now = ac.currentTime;
@@ -32,13 +34,13 @@
     if (!ac || !A.on) return; const t = ac.currentTime + (delay || 0), o = ac.createOscillator(), g = ac.createGain();
     o.type = type || 'triangle'; o.frequency.setValueAtTime(f, t); if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, f + slide), t + dur);
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol || 0.08, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.05);
+    o.connect(g); g.connect(sfxBus); o.start(t); o.stop(t + dur + 0.05);
   }
   function hiss(dur, vol, f0, f1, delay) {
     if (!ac || !A.on) return; const t = ac.currentTime + (delay || 0), n = ac.sampleRate * dur, b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0);
     for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
     const s = ac.createBufferSource(); s.buffer = b; const f = ac.createBiquadFilter(); f.type = 'bandpass'; f.frequency.setValueAtTime(f0, t); if (f1) f.frequency.exponentialRampToValueAtTime(f1, t + dur); f.Q.value = 1.2;
-    const g = ac.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); s.connect(f); f.connect(g); g.connect(master); s.start(t);
+    const g = ac.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); s.connect(f); f.connect(g); g.connect(sfxBus); s.start(t);
   }
   A.sfx = function (n) {
     switch (n) {
@@ -84,7 +86,7 @@
   A.setMusic = function (name) {
     if (!ac || name === cur) return; cur = name; step = 0; nextT = ac.currentTime + 0.4;
     if (!musGain) { musGain = ac.createGain(); musGain.connect(master); }
-    musGain.gain.cancelScheduledValues(ac.currentTime); musGain.gain.setTargetAtTime(0, ac.currentTime, 0.3); musGain.gain.setTargetAtTime(1, ac.currentTime + 0.9, 0.8);
+    musGain.gain.cancelScheduledValues(ac.currentTime); musGain.gain.setTargetAtTime(0, ac.currentTime, 0.3); musGain.gain.setTargetAtTime(S.settings.music, ac.currentTime + 0.9, 0.8);
   };
   function note(f, dur, type, vol, t) {   // a note into the music bus, with a soft attack and a long tail
     const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = f;

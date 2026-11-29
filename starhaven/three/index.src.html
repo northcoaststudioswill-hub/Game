@@ -199,6 +199,40 @@ body.talking #touch { display: none !important; }
 #boss span { border-radius: 999px; overflow: hidden; } #boss b { border-radius: 999px; }
 /* the colour grade: a touch more saturation and a soft vignette, only when the picture setting can afford it */
 /* (the colour grade and vignette are now drawn in the picture itself: see src/post.js) */
+/* ---- the tabbed pause menu, and the accessibility modes */
+#menu .card { width: min(560px, 94vw); max-height: 88vh; overflow-y: auto; text-align: left; }
+.m-tabs { display: flex; gap: 4px; flex-wrap: wrap; margin: 0 0 12px; }
+.m-tabs button { flex: 1; margin: 0 !important; padding: 7px 4px !important; font: 800 11px var(--display) !important; letter-spacing: .12em; }
+.m-tabs button.on { color: var(--ink) !important; background: var(--gold) !important; }
+.m-where { padding: 10px 12px; margin-bottom: 6px; border-radius: 12px; background: rgba(0,0,0,.25); box-shadow: inset 0 0 0 1px rgba(232,192,112,.4); }
+.m-where b { display: block; font: 800 14px var(--display); letter-spacing: .14em; color: var(--gold); } .m-where span { font: 700 11px var(--display); letter-spacing: .2em; color: var(--cream); opacity: .75; }
+.m-where p { margin: 6px 0 0; font: italic 15px var(--body); color: var(--cream); }
+.m-big.ghost { background: transparent !important; color: #e8dcc0 !important; }
+.m-row { display: flex !important; justify-content: space-between; align-items: center; gap: 10px; text-align: left; }
+.m-row small { display: block; font: italic 12px var(--body); letter-spacing: 0; opacity: .7; margin-top: 2px; text-transform: none; }
+.m-row b { white-space: nowrap; }
+.m-body h4 { margin: 12px 0 4px; font: 800 11px var(--display); letter-spacing: .18em; color: var(--gold); }
+.m-body ul { margin: 0; padding-left: 18px; } .m-body li { font: 15px/1.4 var(--body); color: var(--cream); margin: 3px 0; }
+.m-none { font: italic 14px var(--body); color: #b8b0d0; margin: 4px 0; }
+.m-log p { margin: 6px 0; font: 15px/1.4 var(--body); color: var(--cream); } .m-log b { color: var(--gold); font: 800 11px var(--display); letter-spacing: .1em; margin-right: 6px; }
+body.large-text #d-text { font-size: 21px; } body.large-text .choice { font-size: 18px; } body.large-text #goal { font-size: 14px; } body.large-text #page p { font-size: 20px; } body.large-text .m-body li, body.large-text .m-log p { font-size: 18px; }
+body.hi-contrast #dialog { background: #000 !important; box-shadow: inset 0 0 0 3px #fff, 0 0 0 3px #000 !important; } body.hi-contrast #d-text { color: #fff; text-shadow: none; }
+body.hi-contrast #dialog.narr { background: #fff8e8 !important; } body.hi-contrast #dialog.narr #d-text { color: #000; }
+/* ---- the thinking HUD: icon buttons, a goal that rests, the way-marker, first-time hints */
+.btn { flex-direction: column; gap: 1px; transition: opacity .25s, scale .1s; } .btn .bi { display: block; line-height: 0; } .btn .bi svg { width: 22px; height: 22px; }
+.btn .bl { display: block; font-size: 8.5px; letter-spacing: .08em; } .btn[data-act="attack"] .bi svg { width: 28px; height: 28px; }
+.btn.off { opacity: .32; } .btn[data-act="lock"].off { opacity: 0; pointer-events: none; }
+#goal { transition: opacity .6s, transform .4s; } #goal.quiet { opacity: .28 !important; } #goal.new { transform: translateX(-50%) scale(1.06) !important; translate: none; }
+#marker { position: absolute; left: 0; top: 0; width: 28px; height: 28px; opacity: 0; transition: opacity .3s; pointer-events: none; }
+#marker.on { opacity: .9; } #marker i { position: absolute; inset: 4px; background: var(--gold); clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); filter: drop-shadow(0 0 4px rgba(255,210,122,.9)); animation: mk 1.6s ease-in-out infinite; }
+#marker.edge i { clip-path: polygon(100% 50%, 20% 0, 40% 50%, 20% 100%); }
+#marker b { position: absolute; top: 28px; left: 50%; translate: -50% 0; font: 800 9px var(--display); color: var(--cream); text-shadow: 0 1px 2px #000; white-space: nowrap; }
+@keyframes mk { 50% { transform: scale(.75); } }
+#hint { position: absolute; left: 50%; bottom: calc(max(14px, env(safe-area-inset-bottom)) + 130px); translate: -50% 0; display: flex; gap: 10px; align-items: center; padding: 8px 16px 8px 10px; border-radius: 999px;
+  background: linear-gradient(180deg, rgba(40,32,84,.95), rgba(18,14,42,.95)); box-shadow: inset 0 0 0 1.5px rgba(232,192,112,.8), 0 6px 20px rgba(0,0,0,.4); color: var(--cream); opacity: 0; transition: opacity .35s, translate .35s; translate: -50% 10px; pointer-events: none; max-width: 92vw; }
+#hint.on { opacity: 1; translate: -50% 0; } #hint .hi { color: var(--gold); line-height: 0; } #hint b { display: block; font: 800 12px var(--display); letter-spacing: .1em; } #hint small { display: block; font: italic 13px var(--body); opacity: .85; }
+@media (orientation: portrait) { #hint { bottom: calc(max(16px, env(safe-area-inset-bottom)) + 210px); } }
+body.talking #marker, body.talking #hint, body.titling #marker, body.titling #hint { opacity: 0 !important; }
 </style>
 </head>
 <body class="titling">
@@ -214,6 +248,8 @@ body.talking #touch { display: none !important; }
   <div id="aim"><i></i><i></i><i></i><i></i><b></b></div>
   <div id="names"></div>
   <div id="boss"><b></b><span><i></i></span></div>
+  <div id="marker"><i></i><b></b></div>
+  <div id="hint"></div>
   <div id="fps" hidden></div>
 </div>
 <div id="touch">
@@ -225,13 +261,7 @@ body.talking #touch { display: none !important; }
   <div class="btn" data-act="lock">LOCK</div>
 </div>
 <div class="btn" data-act="pause" id="menu-btn" style="position:fixed;z-index:4">MENU</div>
-<div id="menu"><div class="card"><h3>PAUSED</h3>
-  <button data-m="resume">Resume</button>
-  <button data-m="quality">Picture: <b>Auto</b></button>
-  <button data-m="sound">Sound: <b>On</b></button>
-  <button data-m="fps">Show frame rate: <b>Off</b></button>
-  <button data-m="restart">Start the prologue again</button>
-  <small>Smooth draws fewer pixels and no shadows, for an older phone.</small></div></div>
+<div id="menu"><div class="card"></div></div>
 <div id="dialog"><canvas id="d-face" width="84" height="84"></canvas><div id="d-body"><div id="d-name"></div><div id="d-text"></div><div id="choices"></div></div><div id="d-next">TAP &#9656;</div></div>
 <div id="page"><div class="sheet"><h3></h3><canvas width="480" height="220"></canvas><p></p><small>TAP TO TURN THE PAGE</small></div></div>
 <div id="title"><div><h1>STARHAVEN</h1><p>Below the Horizon, a star's heart sells for a season of bread.</p><div id="title-btns"><button class="big" id="continue" hidden>CONTINUE</button><button class="big" id="start">BEGIN</button><button class="big ghost" id="chapters-btn">CHAPTERS</button></div>

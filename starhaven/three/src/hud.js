@@ -1,0 +1,100 @@
+'use strict';
+// Starhaven (3D): the HUD that thinks. Each touch button carries an icon and a label that change with what she can do
+// now (TALK, LOOK, READ, GIVE...; ROLL or JUMP; BOW or DASH), and steps back when it can't be used. The goal line
+// fades while she explores and comes back whenever it changes. A small marker points the way to the goal. And the
+// first time each move matters, a hint card shows the button for this device, and goes when she does it.
+(function (S) {
+  const H = S.hud = {};
+  const $ = id => document.getElementById(id);
+  // ---- icons, drawn as small inline SVGs
+  const P = (d, extra) => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}${extra || ''}</svg>`;
+  const ICON = {
+    attack: P('<path d="M5 19L17 7M14 4l6 0 0 6M4 15l5 5"/>'),
+    dodge: P('<path d="M4 16a8 8 0 1 1 14-5"/><path d="M18 6v5h-5"/>'),
+    jump: P('<path d="M12 20V6M6 11l6-6 6 6"/>'),
+    bow: P('<path d="M6 3c8 3 8 15 0 18"/><path d="M6 3v18M6 12h14M17 9l3 3-3 3"/>'),
+    dash: P('<path d="M3 12h13M12 7l5 5-5 5M3 7h5M3 17h5"/>'),
+    talk: P('<path d="M4 5h16v10H9l-5 4z"/>'),
+    look: P('<circle cx="12" cy="12" r="3"/><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/>'),
+    give: P('<path d="M4 12h12M12 7l5 5-5 5"/><circle cx="20" cy="12" r="1.5" fill="currentColor"/>'),
+    lock: P('<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>'),
+  };
+  function setBtn(act, icon, label, off) {
+    const b = document.querySelector(`#touch .btn[data-act="${act}"]`); if (!b) return;
+    const key = icon + '|' + label + '|' + (off ? 1 : 0); if (b.dataset.k === key) return; b.dataset.k = key;
+    b.innerHTML = `<span class="bi">${ICON[icon] || ''}</span><span class="bl">${label}</span>`; b.classList.toggle('off', !!off);
+  }
+  H.tick = function () {
+    const p = S.actors.player; if (!p) return;
+    const busy = S.story.busy, n = S.story.nearest ? S.story.nearest() : null, climb = !!p.climb;
+    const verb = n ? n.label.split(' ')[0] : 'TALK', vIcon = { TALK: 'talk', GIVE: 'give', READ: 'look', LOOK: 'look', CHECK: 'look', OPEN: 'look', TOUCH: 'look', TRY: 'look', LAY: 'give', PAINT: 'look', PET: 'talk' }[verb] || 'talk';
+    const fight = S.actors.wolves.some(w => w.aggro && !w.dead && !w.gone) || (S.actors.targets && S.actors.targets().length && S.flags.armed);
+    const armed = !(p.over && p.over.bow === false);
+    setBtn('attack', 'attack', 'STRIKE', climb || !(p.over ? p.over.daggers !== false : true));
+    setBtn('dodge', climb ? 'jump' : 'dodge', climb ? 'JUMP' : 'ROLL', false);
+    setBtn('bow', climb ? 'dash' : 'bow', climb ? 'DASH' : 'BOW', !climb && !armed);
+    setBtn('interact', vIcon, n ? verb : 'TALK', !n);
+    setBtn('lock', 'lock', 'LOCK', climb || !(S.actors.targets && S.actors.targets().length));
+    // the goal: fades after a while of exploring, back when it changes (or the menu is open)
+    const g = $('goal'), txt = g.textContent; if (txt !== H.lastGoal) { H.lastGoal = txt; H.goalT = performance.now(); g.classList.remove('quiet'); g.classList.add('new'); setTimeout(() => g.classList.remove('new'), 900); }
+    if (performance.now() - (H.goalT || 0) > 9000 && !busy) g.classList.add('quiet');
+    marker(p, busy); hints(p, n, climb, fight, busy);
+  };
+  // ---- the way to the goal: a small diamond on screen over where to go next, or at the screen's edge pointing to it
+  H.target = function () {
+    const St = S.story, F = S.flags, p = S.actors.player, things = St.things || [];
+    const near = (list) => { let b = null, bd = 1e9; for (const q of list) { const d = Math.hypot(q.x - p.pos.x, q.z - p.pos.z); if (d < bd) { bd = d; b = q; } } return b; };
+    if (St.step === 'ch1' && St.carry && St.carry.size) { const i = [...St.carry][0], id = ['dusk1', 'dusk2', 'dusk3', 'dusk4'][i], n = S.actors.npcs.find(q => q.id === id); return n && { x: n.pos.x, z: n.pos.z, y: n.pos.y + 2.2 }; }
+    if (St.step === 'ch1' && S.star.names && S.star.names.some(q => q.state === 'drift')) { const q = near(S.star.names.filter(q => q.state === 'drift').map(q => ({ x: q.g.position.x, z: q.g.position.z, y: q.g.position.y }))); return q; }
+    const open = things.filter(t => !t.done && !t.hidden && !/^n\d|^cat|^alt-/.test(t.id));
+    if (St.step === 'home' || St.step == null) { const sn = open.filter(t => /^s\d/.test(t.id)); if (sn.length) return near(sn); }
+    if (St.step === 'hum') return { x: 114, z: 0, y: 3 };
+    if (St.step === 'stair') return { x: 2.5, z: 0, y: 2 };
+    if (St.step === 'dawnhold') { if (!F.dressed) return { x: -16, z: S.dawn.DZ + 4, y: 2 }; return { x: 16.3, z: S.dawn.DZ + 4.2, y: 2.5 }; }
+    if (St.step === 'umbra' && !p.climb) { if (!F.debt) return { x: -8.2, z: S.umbra.UZ + 3.2, y: 2.5 }; if (!S.umbra.open.north) return { x: 0, z: S.umbra.UZ + 24, y: 2 }; return { x: 0, z: S.umbra.UZ + 46, y: 1.5 }; }
+    if (St.step === 'ch1' && St.lead != null) { const c = S.actors.npcs.find(q => q.id === 'caelum'); return c && { x: c.pos.x, z: c.pos.z, y: c.pos.y + 2.4 }; }
+    const w = open.find(t => t.id === 'wall'); if (w) return { x: w.x, z: w.z, y: S.world.height(w.x, w.z) + 3 };
+    return null;
+  };
+  const v = new THREE.Vector3();
+  function marker(p, busy) {
+    const m = $('marker'), t = !busy && S.cam.mode === 'follow' && H.target();
+    if (!t || !S.settings.hints) { m.classList.remove('on'); return; }
+    const d = Math.hypot(t.x - p.pos.x, t.z - p.pos.z); if (d < 3.5) { m.classList.remove('on'); return; }
+    v.set(t.x, t.y != null ? t.y : S.world.height(t.x, t.z) + 2, t.z).project(S.gfx.camera);
+    const behind = v.z > 1, W = innerWidth, Hh = innerHeight; let x = (v.x * 0.5 + 0.5) * W, y = (-v.y * 0.5 + 0.5) * Hh;
+    if (behind) { x = W - x; y = Hh - y; }
+    const pad = 46, on = !behind && x > pad && x < W - pad && y > pad + 40 && y < Hh - pad;
+    if (!on) { const cx = W / 2, cy = Hh / 2, dx = x - cx, dy = y - cy, k = Math.min((W / 2 - pad) / Math.abs(dx || 1e-3), (Hh / 2 - pad - 20) / Math.abs(dy || 1e-3)); x = cx + dx * k; y = cy + dy * k; }
+    m.style.transform = `translate(${x - 14}px, ${y - 14}px)`; m.classList.add('on'); m.classList.toggle('edge', !on);
+    m.querySelector('i').style.transform = on ? '' : `rotate(${Math.atan2(y - Hh / 2, x - W / 2)}rad)`;
+    m.querySelector('b').textContent = Math.round(d) + 'm';
+  }
+  // ---- onboarding: the first time a move matters, a card with the button; it goes when she does it
+  const done = (() => { try { return JSON.parse(localStorage.getItem('starhaven3d.hints') || '{}'); } catch (e) { return {}; } })();
+  const save = () => { try { localStorage.setItem('starhaven3d.hints', JSON.stringify(done)); } catch (e) {} };
+  const KEYS = { move: 'W A S D', look: 'drag the mouse', interact: 'E', attack: 'J', dodge: 'K / Space', bow: 'hold B', lock: 'Tab', jump: 'K / Space, twice', dash: 'B' };
+  const TOUCH = { move: 'Left thumb, anywhere on the left', look: 'Drag on the right', interact: 'the TALK button', attack: 'STRIKE', dodge: 'ROLL', bow: 'hold BOW, release to loose', lock: 'LOCK', jump: 'JUMP, then JUMP again in the air', dash: 'DASH' };
+  const TEXT = { move: 'Walk', look: 'Look around', interact: 'Talk, look, give', attack: 'Strike', dodge: 'Roll out of the way', bow: 'Draw the bow', lock: 'Lock on', jump: 'Jump (and jump again, off nothing)', dash: 'Dash across a gap' };
+  let cur = null, shownAt = 0;
+  function show(k) { if (cur === k || done[k] || !S.settings.hints) return; cur = k; shownAt = performance.now(); const el = $('hint'), t = S.input.touch;
+    el.innerHTML = `<span class="hi">${ICON[{ move: 'dash', look: 'look', interact: 'talk' }[k] || k] || ''}</span><span><b>${TEXT[k]}</b><small>${t ? TOUCH[k] : KEYS[k]}</small></span>`; el.classList.add('on'); }
+  function clear(k) { if (!done[k]) { done[k] = 1; save(); } if (cur === k) { cur = null; $('hint').classList.remove('on'); } }
+  H.did = k => clear(k);
+  function hints(p, n, climb, fight, busy) {
+    if (busy || document.body.classList.contains('titling') || document.body.classList.contains('talking')) { if (cur) $('hint').classList.remove('on'); return; }
+    if (cur && !$('hint').classList.contains('on')) $('hint').classList.add('on');
+    const I = S.input;
+    if (Math.hypot(I.move.x, I.move.y) > 0.3) clear('move'); if (Math.abs(I.look.x) + Math.abs(I.look.y) > 0.01) clear('look');
+    if (p.state === 'attack') clear('attack'); if (p.state === 'roll') clear('dodge'); if (p.state === 'bow') clear('bow'); if (S.cam.lock) clear('lock');
+    if (climb && p.jumps >= 2) clear('jump'); if (p.dashT > 0) clear('dash');
+    if (cur && performance.now() - shownAt > 14000) { cur = null; $('hint').classList.remove('on'); }   // never nags for long
+    if (cur) return;
+    if (!done.move) return show('move');
+    if (!done.look && performance.now() - (H.started || (H.started = performance.now())) > 6000) return show('look');
+    if (n && !done.interact) return show('interact');
+    if (climb) { if (!done.jump) return show('jump'); if (!done.dash && S.story.check && S.umbra.PLATS && p.pos.z > S.umbra.PLATS[3].z) return show('dash'); return; }
+    if (fight) { if (!done.attack) return show('attack'); if (!done.dodge && S.actors.wolves.some(w => w.state === 'crouch')) return show('dodge'); if (!done.lock) return show('lock'); }
+    if (!done.bow && (S.story.step === 'star' || (S.world.fallTree && S.flags.sawIce && !S.flags.bridge))) return show('bow');
+  }
+})(window.SH);

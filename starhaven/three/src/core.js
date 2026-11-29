@@ -19,6 +19,10 @@ window.SH = window.SH || {};
     return S.lerp(S.lerp(h(xi, yi), h(xi + 1, yi), u), S.lerp(h(xi, yi + 1), h(xi + 1, yi + 1), u), v);
   };
   // the colour helper the portraits use
+  // ---- settings, kept in this browser: picture, effects, text, sound, camera, accessibility
+  S.settings = Object.assign({ quality: 'auto', bloom: true, dof: true, textSpeed: 'normal', autoAdvance: false, music: 0.7, sfx: 0.85, sens: 1, invert: false, fps: false,
+    largeText: false, contrast: false, calm: false, holdSkip: true, hints: true }, (() => { try { return JSON.parse(localStorage.getItem('starhaven3d.settings') || '{}'); } catch (e) { return {}; } })());
+  S.saveSettings = () => { try { localStorage.setItem('starhaven3d.settings', JSON.stringify(S.settings)); } catch (e) {} };
   S.shade = function (hex, f) {
     const n = parseInt(hex.slice(1), 16); let r = n >> 16, g = n >> 8 & 255, b = n & 255;
     r *= f; g *= f; b *= f;

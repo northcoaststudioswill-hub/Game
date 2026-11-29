@@ -1,0 +1,91 @@
+'use strict';
+// Starhaven (3D): the pause menu, in tabs. GAME: where you are (chapter, place, what to do now), and the ways out
+// (resume, restart this chapter, the chapter list, start over). JOURNAL: what you have found and what you chose.
+// LOG: the last things anyone said. SETTINGS: picture and effects, text, sound, camera. ACCESS: larger text, high
+// contrast, calmer effects, hold to skip. Every setting is kept in this browser and applies at once.
+(function (S) {
+  const M = S.menu = { tab: 'game' };
+  const $ = id => document.getElementById(id);
+  const CH = { begin: 'Prologue · Hollowmere', jumpDawn: 'Prologue · The Dawnhold', jumpUmbra: 'Prologue · The Umbra', jumpClimb: 'Prologue · The Climb', jumpCh1: 'Chapter 1 · Ashes' };
+  M.chapter = function () {   // which chapter the story is in now
+    const st = S.story.step, p = S.actors.player;
+    if (st === 'ch1') return 'jumpCh1'; if (st === 'umbra') return p && p.climb ? 'jumpClimb' : 'jumpUmbra';
+    if (st === 'dawnhold' || st === 'eclipse') return 'jumpDawn'; return 'begin';
+  };
+  const esc = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
+  function tabs() { return '<div class="m-tabs">' + [['game', 'GAME'], ['journal', 'JOURNAL'], ['log', 'LOG'], ['settings', 'SETTINGS'], ['access', 'ACCESS']].map(([k, n]) => `<button data-tab="${k}" class="${M.tab === k ? 'on' : ''}">${n}</button>`).join('') + '</div>'; }
+  const row = (key, label, val, hint) => `<button class="m-row" data-set="${key}"><span>${label}${hint ? `<small>${hint}</small>` : ''}</span><b>${val}</b></button>`;
+  const onoff = v => v ? 'On' : 'Off';
+  function body() {
+    const s = S.settings, F = S.flags, St = S.story, p = S.actors.player;
+    if (M.tab === 'game') {
+      const ar = p ? S.world.areaAt(p.pos.x, p.pos.z) : null, goal = ($('goal').textContent || '').replace(/^✦/, '') || '—';
+      return `<div class="m-where"><b>${esc(CH[M.chapter()])}</b><span>${esc(ar ? ar.name : '')}</span><p>${esc(goal)}</p></div>
+        <button class="m-big" data-act="resume">Resume</button><button class="m-big" data-act="restart">Restart this chapter</button>
+        <button class="m-big" data-act="chapters">Chapters</button><button class="m-big ghost" data-act="over">Start over from the beginning</button>`;
+    }
+    if (M.tab === 'journal') {
+      const sec = (t, items) => `<h4>${t}</h4>` + (items.length ? '<ul>' + items.map(i => `<li>${i}</li>`).join('') + '</ul>' : '<p class="m-none">Nothing yet.</p>');
+      const found = St.foundNames || [], given = St.given || 0, gave = { father: 'Father\'s voice', paint: 'The fox on the wall', nessa: 'Nessa laughing' }[F.gave];
+      const things = [];
+      if (F.readStone) things.push('<b>The Accord stone:</b> what is struck from the sky is paid for with a name.');
+      if (F.shot) things.push('<b>The low star</b>, shot down in the glade. It was the Dawn House\'s heir.');
+      if (St.step && ['night', 'dawn', 'stair', 'end', 'dawnhold', 'eclipse', 'umbra', 'ch1'].includes(St.step)) things.push('<b>The word on her palm</b>, in letters that are not letters.');
+      if (F.silver) things.push('<b>Father\'s satchel:</b> his snare tally, a page in his hand, four silver arrowheads.');
+      if (F.debt) things.push('<b>The debt:</b> a ring of tiny stars round her left wrist. Caelum\'s name.');
+      if (F.ranDark) things.push('<b>Half of a star:</b> Caelum\'s, given in the dark. She is Lit.');
+      const choices = [];
+      if (F.painted) choices.push('She painted ' + ({ wood: 'the winter wood', sisters: 'Nessa and Lissa', dawn: 'the Dawnhold, empty' })[F.painted] + ' for Rowan.');
+      if (gave) choices.push('In the Weighing she gave the dark: <b>' + gave + '</b>. She does not remember it.');
+      if (F.muralName) choices.push('She named the constellation <b>' + ({ Lantern: 'the Lantern', Wren: 'the Wren', Lamps: 'Mirelle\'s Lamps' })[F.muralName] + '</b>.');
+      if (F.tether) choices.push('On the roof, told of the Tether, she ' + ({ angry: 'was angry, and he let her be', undo: 'asked if it could be undone', hand: 'took his hand' })[F.tether] + '.');
+      return sec('LOST NAMES IN THE WOOD (' + found.length + ' of 5)', found.map(esc)) + sec('NAMES GIVEN BACK IN STARHAVEN (' + given + ' of 4)', (St.givenNames || []).map(esc)) + sec('THINGS SHE CARRIES', things) + sec('WHAT SHE CHOSE', choices);
+    }
+    if (M.tab === 'log') { const L = S.ui.log || []; return L.length ? '<div class="m-log">' + L.slice(-30).map(l => `<p><b>${esc(l.who)}</b> ${esc(l.text)}</p>`).join('') + '</div>' : '<p class="m-none">Nobody has said anything yet.</p>'; }
+    if (M.tab === 'settings') {
+      return row('quality', 'Picture', { auto: 'Auto', sharp: 'Sharp', smooth: 'Smooth' }[s.quality], 'Smooth draws fewer pixels, no shadows or effects') + row('bloom', 'Bloom (glow on bright things)', onoff(s.bloom)) + row('dof', 'Soft focus in scenes', onoff(s.dof))
+        + row('textSpeed', 'Text speed', { slow: 'Slow', normal: 'Normal', fast: 'Fast', instant: 'Instant' }[s.textSpeed]) + row('autoAdvance', 'Auto-advance dialogue', onoff(s.autoAdvance))
+        + row('music', 'Music volume', Math.round(s.music * 100) + '%') + row('sfx', 'Sound effects volume', Math.round(s.sfx * 100) + '%')
+        + row('sens', 'Camera sensitivity', Math.round(s.sens * 100) + '%') + row('invert', 'Invert look up/down', onoff(s.invert)) + row('hints', 'Control hints', onoff(s.hints)) + row('fps', 'Show frame rate', onoff(s.fps));
+    }
+    return row('largeText', 'Larger text', onoff(s.largeText)) + row('contrast', 'High-contrast dialogue', onoff(s.contrast)) + row('calm', 'Calmer effects', onoff(s.calm), 'Much less screen shake, flashing and glow')
+      + row('holdSkip', 'Hold to skip dialogue', onoff(s.holdSkip), 'Keep a finger (or the key) down to run through lines');
+  }
+  M.render = function () { $('menu').querySelector('.card').innerHTML = '<h3>PAUSED</h3>' + tabs() + '<div class="m-body">' + body() + '</div>'; };
+  const cyc = (v, list) => list[(list.indexOf(v) + 1) % list.length];
+  M.apply = function () {   // make every setting true now
+    const s = S.settings, b = document.body.classList;
+    if (S.gfx.renderer) S.gfx.setQuality(s.quality); if (S.gfx.post) S.gfx.post.on = s.quality !== 'smooth';
+    S.audio.setVolumes && S.audio.setVolumes();
+    b.toggle('large-text', s.largeText); b.toggle('hi-contrast', s.contrast); b.toggle('calm', s.calm);
+    $('fps').hidden = !s.fps;
+  };
+  function set(key) {
+    const s = S.settings;
+    if (key === 'quality') s.quality = cyc(s.quality, ['auto', 'sharp', 'smooth']);
+    else if (key === 'textSpeed') s.textSpeed = cyc(s.textSpeed, ['slow', 'normal', 'fast', 'instant']);
+    else if (key === 'music' || key === 'sfx') s[key] = s[key] >= 0.99 ? 0 : Math.min(1, Math.round((s[key] + 0.2) * 10) / 10);   // 0, 20%, 40% ... 100%, then round again
+    else if (key === 'sens') s.sens = s.sens >= 1.6 ? 0.4 : Math.round((s.sens + 0.2) * 10) / 10;
+    else s[key] = !s[key];
+    S.saveSettings(); M.apply(); S.audio.sfx('ui'); M.render();
+  }
+  function act(a) {
+    const go = (k, v) => { try { sessionStorage.setItem(k, v); } catch (e) {} location.reload(); };
+    if (a === 'resume') S.ui.menu(false);
+    else if (a === 'restart') go('starhaven3d.autostart', M.chapter());
+    else if (a === 'chapters') go('starhaven3d.openChapters', '1');
+    else if (a === 'over') go('starhaven3d.autostart', 'begin');
+  }
+  function wire() {
+    const card = $('menu').querySelector('.card');
+    $('menu').addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) { if (e.target.id === 'menu') S.ui.menu(false); return; }
+      e.stopPropagation();
+      if (b.dataset.tab) { M.tab = b.dataset.tab; S.audio.sfx('ui'); M.render(); }
+      else if (b.dataset.set) set(b.dataset.set);
+      else if (b.dataset.act) act(b.dataset.act);
+    }, true);
+    M.apply(); const wait = setInterval(() => { if (S.gfx.renderer) { clearInterval(wait); M.apply(); } }, 100);   // again, once the renderer exists
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wire); else wire();
+})(window.SH);

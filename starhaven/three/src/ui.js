@@ -70,15 +70,18 @@
     if (!narr) { portrait(who); $('d-name').textContent = (U.NAMES[who] || who).toUpperCase(); }
     const el = $('d-text'); el.textContent = '';
     const speaker = S.actors.npcs.find(n => n.id === who) || (who === 'wren' ? S.actors.player : null);
+    (U.log = U.log || []).push({ who: narr ? '' : (U.NAMES[who] || who), text }); if (U.log.length > 60) U.log.shift();   // the dialogue log, for the menu
     if (speaker) { if (speaker === S.actors.player) speaker.speaking = true; else speaker.talking = true; speaker.fig.anim.storyExpr = expr || U.guessExpr(text);
       // everyone near turns to the speaker; the speaker looks at Wren (or, if it's Wren, at whoever spoke last)
       const all = [S.actors.player, ...S.actors.npcs.filter(n => !n.hidden)];
       for (const q of all) if (q !== speaker && q.pos.distanceTo(speaker.pos) < 9) q.fig.anim.lookAt = speaker.pos;
       speaker.fig.anim.lookAt = speaker === S.actors.player ? (U.lastSpeaker && U.lastSpeaker !== speaker && !U.lastSpeaker.hidden ? U.lastSpeaker.pos : null) : S.actors.player.pos; U.lastSpeaker = speaker; }
     return new Promise(res => {
-      let i = 0; const step = () => { if (!typing) return; i += 2; el.textContent = text.slice(0, i); if (i % 6 === 0) S.audio.sfx('talk'); if (i >= text.length) typing.done(); };
+      const per = { slow: 1, normal: 2, fast: 5, instant: 9999 }[S.settings.textSpeed] || 2;   // text speed
+      let i = 0; const step = () => { if (!typing) return; i += per; el.textContent = text.slice(0, i); if (i % 6 === 0) S.audio.sfx('talk'); if (i >= text.length) typing.done(); };
       const iv = setInterval(step, 22);
-      typing = { done: () => { clearInterval(iv); el.textContent = text; typing = null; if (speaker) { if (speaker === S.actors.player) speaker.speaking = false; else speaker.talking = false; } pending = res; if (S.test && S.test.auto) setTimeout(U.tap, S.test.hold || 30); } };
+      typing = { done: () => { clearInterval(iv); el.textContent = text; typing = null; if (speaker) { if (speaker === S.actors.player) speaker.speaking = false; else speaker.talking = false; } pending = res; if (S.test && S.test.auto) setTimeout(U.tap, S.test.hold || 30);
+        else if (S.settings.autoAdvance) { const mine = res; setTimeout(() => { if (pending === mine) U.tap(); }, 1400 + text.length * 38); } } };   // auto-advance, if chosen
       if (S.test && S.test.auto) setTimeout(() => typing && typing.done(), 40);
     });
   };
@@ -121,20 +124,15 @@
   // ---- the menu: pause, how the picture is drawn, sound, the frame rate, start again
   const QN = { auto: 'Auto', sharp: 'Sharp', smooth: 'Smooth' }; let qi = 'auto';
   U.menu = function (open) {
+    if (open && S.menu) S.menu.render();
     $('menu').classList.toggle('show', open); S.paused = open; S.audio.sfx('ui');
     if (open) setTimeout(() => $('menu').querySelector('button').focus(), 0);
   };
   function wire() {
-    const lab = (m, v) => { $('menu').querySelector('[data-m="' + m + '"] b').textContent = v; };
-    $('menu').addEventListener('click', e => {
-      const b = e.target.closest('button'); if (!b) { if (e.target.id === 'menu') U.menu(false); return; }
-      const m = b.dataset.m;
-      if (m === 'resume') U.menu(false);
-      else if (m === 'quality') { qi = qi === 'auto' ? 'sharp' : qi === 'sharp' ? 'smooth' : 'auto'; S.gfx.setQuality(qi); lab('quality', QN[qi]); }
-      else if (m === 'sound') { S.audio.setOn(!S.audio.on); lab('sound', S.audio.on ? 'On' : 'Off'); }
-      else if (m === 'fps') { const f = $('fps'); f.hidden = !f.hidden; lab('fps', f.hidden ? 'Off' : 'On'); }
-      else if (m === 'restart') location.reload();
-    });
+    // (the pause menu's buttons are handled in src/menu.js)
+    // hold to skip: keep a finger on the words (or the talk key down) and the lines run past
+    let holdT = 0; $('dialog').addEventListener('pointerdown', () => { U.holding = true; holdT = performance.now(); }); window.addEventListener('pointerup', () => { U.holding = false; });
+    setInterval(() => { if (!S.settings.holdSkip || !$('dialog').classList.contains('show') || choosing) return; const held = (U.holding && performance.now() - holdT > 450) || (S.input.held && S.input.held.interact); if (held) U.tap(); }, 140);
     // tapping the words themselves goes on, as well as tapping the picture
     $('dialog').addEventListener('pointerdown', e => { if (choosing || e.target.closest('.choice')) return; e.preventDefault(); U.tap(); });
     $('page').addEventListener('pointerdown', e => { e.preventDefault(); U.tap(); });

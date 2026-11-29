@@ -53,7 +53,7 @@
     if (!quad) setup(); sizes();
     // where to focus: in a staged shot, on what the shot looks at; otherwise no depth of field at all
     const cam = S.cam, cine = cam && cam.mode === 'cine' && cam.shot;
-    P.dof = S.damp(P.dof, cine ? 1 : 0, 4, 1 / 60); if (cine) P.focus = S.damp(P.focus, Math.max(1.5, G.camera.position.distanceTo(cam.shot.look)), 6, 1 / 60);
+    P.dof = S.damp(P.dof, cine && S.settings.dof ? 1 : 0, 4, 1 / 60); P.bloom = S.settings.bloom ? 0.42 : 0; if (S.settings.calm) P.bloom *= 0.6; if (cine) P.focus = S.damp(P.focus, Math.max(1.5, G.camera.position.distanceTo(cam.shot.look)), 6, 1 / 60);
     R.setRenderTarget(rtScene); R.render(G.scene, G.camera);
     const w = rtScene.width, h = rtScene.height;
     mats.down.uniforms.tex.value = rtScene.texture; mats.down.uniforms.px.value.set(1 / w, 1 / h); pass(mats.down, rtHalfA);   // half size

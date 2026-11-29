@@ -13,7 +13,7 @@
     for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 4; g.beginPath(); g.moveTo(32 + Math.cos(a) * 14, 32 + Math.sin(a) * 14); g.lineTo(32 + Math.cos(a) * 28, 32 + Math.sin(a) * 28); g.stroke(); }
     reticle = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthTest: false, fog: false })); reticle.renderOrder = 40; reticle.visible = false; S.gfx.scene.add(reticle);
   };
-  cam.shake = a => { cam.shakeAmt = Math.min(1.2, Math.max(cam.shakeAmt, a)); };
+  cam.shake = a => { a *= S.settings.calm ? 0.25 : 1; cam.shakeAmt = Math.min(1.2, Math.max(cam.shakeAmt, a)); };   // calmer: much less shake
   cam.snapBehind = function () { const p = S.actors.player; cam.yaw = p.yaw; cam.pitch = S.T.camPitch; cam.lift = 0; cam.pivot.set(p.pos.x, p.pos.y + 1.2, p.pos.z); cam.dist = S.T.camDist; cam.blend = 0; };
   const ok = e => e && !e.dead && !e.gone && !e.fallen;
   cam.toggleLock = function () {

@@ -136,7 +136,7 @@
     for (let i = 0; i < LOST.length; i++) { const s = document.createElement('s'); if (i < St.names) s.className = 'got'; el.appendChild(s); }
   }
   async function readName(t, n, i) {
-    t.done = true; const k = St.names; St.names++; namesHud(); S.audio.sfx('word');
+    t.done = true; const k = St.names; St.names++; namesHud(); S.audio.sfx('word'); (St.foundNames = St.foundNames || []).push(LOST[k][0].split(',')[0]);
     const U2 = n.g.userData; U2.mat.color.set('#ffd27a'); U2.glow.material.color.set('#ffd890');
     S.fx.burst(new THREE.Vector3(n.x, S.world.height(n.x, n.z) + 0.9, n.z), ['#ffd27a', '#fff4c0', '#b8a8ff'], 16, 2, 0.28, { up: 1.2, life: 0.8, drag: 2 });
     const [name, said, ex] = LOST[k];
@@ -806,7 +806,7 @@
       S.ui.toast('You carry a name: ' + nm.toUpperCase() + '. Find who lost it.'); });
   };
   async function giveName(i) {
-    const [id, nm, line, lampI] = RENAME[i], n = A().npcs.find(q => q.id === id), p = A().player; St.carry.delete(i); St.given++;
+    const [id, nm, line, lampI] = RENAME[i], n = A().npcs.find(q => q.id === id), p = A().player; St.carry.delete(i); St.given++; (St.givenNames = St.givenNames || []).push(nm);
     p.yaw = Math.atan2(n.pos.x - p.pos.x, n.pos.z - p.pos.z);
     { const dx = n.pos.x - p.pos.x, dz = n.pos.z - p.pos.z, d = Math.hypot(dx, dz) || 1, px = -dz / d, pz = dx / d, mx = (n.pos.x + p.pos.x) / 2, mz = (n.pos.z + p.pos.z) / 2, sd = (S.star.SX - mx) * px + (0 - 0) * pz > 0 ? 1 : -1;   // from the side, the road side, so both faces show
       S.ui.cine(true); S.cam.move(v3(mx + px * 3.0 * sd, n.pos.y + 1.65, mz + pz * 3.0 * sd), v3(mx, n.pos.y + 1.4, mz), v3(mx + px * 2.5 * sd, n.pos.y + 1.6, mz + pz * 2.5 * sd), v3(mx, n.pos.y + 1.4, mz), 3, 40); }

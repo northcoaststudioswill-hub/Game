@@ -11,6 +11,10 @@
     S.gfx.setHour('dusk'); S.ui.wings(); S.ui.goal('');
     S.cam.orbit(new THREE.Vector3(-4, 2, 4), 26, 11, 0.06, 2.2, 44);   // the title sits over the village, turning slowly
     document.getElementById('start').onclick = start; titleMenu();
+    // the menu's Restart this chapter / Chapters / Start over come back through a reload
+    let auto = null, openCh = null; try { auto = sessionStorage.getItem('starhaven3d.autostart'); openCh = sessionStorage.getItem('starhaven3d.openChapters'); sessionStorage.removeItem('starhaven3d.autostart'); sessionStorage.removeItem('starhaven3d.openChapters'); } catch (e) {}
+    if (openCh) document.getElementById('chapters').hidden = false;
+    if (auto) setTimeout(() => auto === 'begin' ? start() : startAt(auto), 300);
     if (new URLSearchParams(location.search).has('fps')) document.getElementById('fps').hidden = false;
     requestAnimationFrame(loop);
   }
@@ -57,7 +61,7 @@
       S.story.tick(dt);
     } else { S.actors.updateNpcs(dt); S.actors.updatePlayer(0.0001); }
     S.world.tick(dt, t);
-    S.cam.update(dt);
+    S.cam.update(dt); if (started && S.hud) S.hud.tick();
     S.gfx.skyMat.uniforms.t.value = t;
   }
   S.test.step = (n, d) => { for (let i = 0; i < (n || 1); i++) step(d || 1 / 60); };

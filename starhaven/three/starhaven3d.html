@@ -199,6 +199,40 @@ body.talking #touch { display: none !important; }
 #boss span { border-radius: 999px; overflow: hidden; } #boss b { border-radius: 999px; }
 /* the colour grade: a touch more saturation and a soft vignette, only when the picture setting can afford it */
 /* (the colour grade and vignette are now drawn in the picture itself: see src/post.js) */
+/* ---- the tabbed pause menu, and the accessibility modes */
+#menu .card { width: min(560px, 94vw); max-height: 88vh; overflow-y: auto; text-align: left; }
+.m-tabs { display: flex; gap: 4px; flex-wrap: wrap; margin: 0 0 12px; }
+.m-tabs button { flex: 1; margin: 0 !important; padding: 7px 4px !important; font: 800 11px var(--display) !important; letter-spacing: .12em; }
+.m-tabs button.on { color: var(--ink) !important; background: var(--gold) !important; }
+.m-where { padding: 10px 12px; margin-bottom: 6px; border-radius: 12px; background: rgba(0,0,0,.25); box-shadow: inset 0 0 0 1px rgba(232,192,112,.4); }
+.m-where b { display: block; font: 800 14px var(--display); letter-spacing: .14em; color: var(--gold); } .m-where span { font: 700 11px var(--display); letter-spacing: .2em; color: var(--cream); opacity: .75; }
+.m-where p { margin: 6px 0 0; font: italic 15px var(--body); color: var(--cream); }
+.m-big.ghost { background: transparent !important; color: #e8dcc0 !important; }
+.m-row { display: flex !important; justify-content: space-between; align-items: center; gap: 10px; text-align: left; }
+.m-row small { display: block; font: italic 12px var(--body); letter-spacing: 0; opacity: .7; margin-top: 2px; text-transform: none; }
+.m-row b { white-space: nowrap; }
+.m-body h4 { margin: 12px 0 4px; font: 800 11px var(--display); letter-spacing: .18em; color: var(--gold); }
+.m-body ul { margin: 0; padding-left: 18px; } .m-body li { font: 15px/1.4 var(--body); color: var(--cream); margin: 3px 0; }
+.m-none { font: italic 14px var(--body); color: #b8b0d0; margin: 4px 0; }
+.m-log p { margin: 6px 0; font: 15px/1.4 var(--body); color: var(--cream); } .m-log b { color: var(--gold); font: 800 11px var(--display); letter-spacing: .1em; margin-right: 6px; }
+body.large-text #d-text { font-size: 21px; } body.large-text .choice { font-size: 18px; } body.large-text #goal { font-size: 14px; } body.large-text #page p { font-size: 20px; } body.large-text .m-body li, body.large-text .m-log p { font-size: 18px; }
+body.hi-contrast #dialog { background: #000 !important; box-shadow: inset 0 0 0 3px #fff, 0 0 0 3px #000 !important; } body.hi-contrast #d-text { color: #fff; text-shadow: none; }
+body.hi-contrast #dialog.narr { background: #fff8e8 !important; } body.hi-contrast #dialog.narr #d-text { color: #000; }
+/* ---- the thinking HUD: icon buttons, a goal that rests, the way-marker, first-time hints */
+.btn { flex-direction: column; gap: 1px; transition: opacity .25s, scale .1s; } .btn .bi { display: block; line-height: 0; } .btn .bi svg { width: 22px; height: 22px; }
+.btn .bl { display: block; font-size: 8.5px; letter-spacing: .08em; } .btn[data-act="attack"] .bi svg { width: 28px; height: 28px; }
+.btn.off { opacity: .32; } .btn[data-act="lock"].off { opacity: 0; pointer-events: none; }
+#goal { transition: opacity .6s, transform .4s; } #goal.quiet { opacity: .28 !important; } #goal.new { transform: translateX(-50%) scale(1.06) !important; translate: none; }
+#marker { position: absolute; left: 0; top: 0; width: 28px; height: 28px; opacity: 0; transition: opacity .3s; pointer-events: none; }
+#marker.on { opacity: .9; } #marker i { position: absolute; inset: 4px; background: var(--gold); clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); filter: drop-shadow(0 0 4px rgba(255,210,122,.9)); animation: mk 1.6s ease-in-out infinite; }
+#marker.edge i { clip-path: polygon(100% 50%, 20% 0, 40% 50%, 20% 100%); }
+#marker b { position: absolute; top: 28px; left: 50%; translate: -50% 0; font: 800 9px var(--display); color: var(--cream); text-shadow: 0 1px 2px #000; white-space: nowrap; }
+@keyframes mk { 50% { transform: scale(.75); } }
+#hint { position: absolute; left: 50%; bottom: calc(max(14px, env(safe-area-inset-bottom)) + 130px); translate: -50% 0; display: flex; gap: 10px; align-items: center; padding: 8px 16px 8px 10px; border-radius: 999px;
+  background: linear-gradient(180deg, rgba(40,32,84,.95), rgba(18,14,42,.95)); box-shadow: inset 0 0 0 1.5px rgba(232,192,112,.8), 0 6px 20px rgba(0,0,0,.4); color: var(--cream); opacity: 0; transition: opacity .35s, translate .35s; translate: -50% 10px; pointer-events: none; max-width: 92vw; }
+#hint.on { opacity: 1; translate: -50% 0; } #hint .hi { color: var(--gold); line-height: 0; } #hint b { display: block; font: 800 12px var(--display); letter-spacing: .1em; } #hint small { display: block; font: italic 13px var(--body); opacity: .85; }
+@media (orientation: portrait) { #hint { bottom: calc(max(16px, env(safe-area-inset-bottom)) + 210px); } }
+body.talking #marker, body.talking #hint, body.titling #marker, body.titling #hint { opacity: 0 !important; }
 </style>
 </head>
 <body class="titling">
@@ -214,6 +248,8 @@ body.talking #touch { display: none !important; }
   <div id="aim"><i></i><i></i><i></i><i></i><b></b></div>
   <div id="names"></div>
   <div id="boss"><b></b><span><i></i></span></div>
+  <div id="marker"><i></i><b></b></div>
+  <div id="hint"></div>
   <div id="fps" hidden></div>
 </div>
 <div id="touch">
@@ -225,13 +261,7 @@ body.talking #touch { display: none !important; }
   <div class="btn" data-act="lock">LOCK</div>
 </div>
 <div class="btn" data-act="pause" id="menu-btn" style="position:fixed;z-index:4">MENU</div>
-<div id="menu"><div class="card"><h3>PAUSED</h3>
-  <button data-m="resume">Resume</button>
-  <button data-m="quality">Picture: <b>Auto</b></button>
-  <button data-m="sound">Sound: <b>On</b></button>
-  <button data-m="fps">Show frame rate: <b>Off</b></button>
-  <button data-m="restart">Start the prologue again</button>
-  <small>Smooth draws fewer pixels and no shadows, for an older phone.</small></div></div>
+<div id="menu"><div class="card"></div></div>
 <div id="dialog"><canvas id="d-face" width="84" height="84"></canvas><div id="d-body"><div id="d-name"></div><div id="d-text"></div><div id="choices"></div></div><div id="d-next">TAP &#9656;</div></div>
 <div id="page"><div class="sheet"><h3></h3><canvas width="480" height="220"></canvas><p></p><small>TAP TO TURN THE PAGE</small></div></div>
 <div id="title"><div><h1>STARHAVEN</h1><p>Below the Horizon, a star's heart sells for a season of bread.</p><div id="title-btns"><button class="big" id="continue" hidden>CONTINUE</button><button class="big" id="start">BEGIN</button><button class="big ghost" id="chapters-btn">CHAPTERS</button></div>
@@ -268,6 +298,10 @@ window.SH = window.SH || {};
     return S.lerp(S.lerp(h(xi, yi), h(xi + 1, yi), u), S.lerp(h(xi, yi + 1), h(xi + 1, yi + 1), u), v);
   };
   // the colour helper the portraits use
+  // ---- settings, kept in this browser: picture, effects, text, sound, camera, accessibility
+  S.settings = Object.assign({ quality: 'auto', bloom: true, dof: true, textSpeed: 'normal', autoAdvance: false, music: 0.7, sfx: 0.85, sens: 1, invert: false, fps: false,
+    largeText: false, contrast: false, calm: false, holdSkip: true, hints: true }, (() => { try { return JSON.parse(localStorage.getItem('starhaven3d.settings') || '{}'); } catch (e) { return {}; } })());
+  S.saveSettings = () => { try { localStorage.setItem('starhaven3d.settings', JSON.stringify(S.settings)); } catch (e) {} };
   S.shade = function (hex, f) {
     const n = parseInt(hex.slice(1), 16); let r = n >> 16, g = n >> 8 & 255, b = n & 255;
     r *= f; g *= f; b *= f;
@@ -775,7 +809,7 @@ window.SH = window.SH || {};
     if (!quad) setup(); sizes();
     // where to focus: in a staged shot, on what the shot looks at; otherwise no depth of field at all
     const cam = S.cam, cine = cam && cam.mode === 'cine' && cam.shot;
-    P.dof = S.damp(P.dof, cine ? 1 : 0, 4, 1 / 60); if (cine) P.focus = S.damp(P.focus, Math.max(1.5, G.camera.position.distanceTo(cam.shot.look)), 6, 1 / 60);
+    P.dof = S.damp(P.dof, cine && S.settings.dof ? 1 : 0, 4, 1 / 60); P.bloom = S.settings.bloom ? 0.42 : 0; if (S.settings.calm) P.bloom *= 0.6; if (cine) P.focus = S.damp(P.focus, Math.max(1.5, G.camera.position.distanceTo(cam.shot.look)), 6, 1 / 60);
     R.setRenderTarget(rtScene); R.render(G.scene, G.camera);
     const w = rtScene.width, h = rtScene.height;
     mats.down.uniforms.tex.value = rtScene.texture; mats.down.uniforms.px.value.set(1 / w, 1 / h); pass(mats.down, rtHalfA);   // half size
@@ -815,21 +849,23 @@ window.SH = window.SH || {};
 // one held note, louder the nearer she is.
 (function (S) {
   const A = S.audio = { on: true };
-  let ac = null, master = null, wind = null, hum = null;
+  let ac = null, master = null, wind = null, hum = null, sfxBus = null;
+  A.setVolumes = function () { if (!ac) return; if (sfxBus) sfxBus.gain.value = S.settings.sfx; if (musGain) musGain.gain.setTargetAtTime(S.settings.music, ac.currentTime, 0.2); };
   A.setOn = function (on) { A.on = on; if (master) master.gain.value = on ? 0.7 : 0; };
   A.unlock = function () {
     if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
     try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
     master = ac.createGain(); master.gain.value = 0.7; master.connect(ac.destination);
+    sfxBus = ac.createGain(); sfxBus.gain.value = S.settings.sfx; sfxBus.connect(master);   // effects and the wind go through here; the music through its own
     // the wind: brown noise through a slowly wandering band-pass
     const len = ac.sampleRate * 2, buf = ac.createBuffer(1, len, ac.sampleRate), d = buf.getChannelData(0); let last = 0;
     for (let i = 0; i < len; i++) { last = (last + 0.02 * (Math.random() * 2 - 1)) / 1.02; d[i] = last * 3.5; }
     const src = ac.createBufferSource(); src.buffer = buf; src.loop = true;
     const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 420; bp.Q.value = 0.6;
-    wind = ac.createGain(); wind.gain.value = 0.0; src.connect(bp); bp.connect(wind); wind.connect(master); src.start(); A.windF = bp.frequency;
+    wind = ac.createGain(); wind.gain.value = 0.0; src.connect(bp); bp.connect(wind); wind.connect(sfxBus); src.start(); A.windF = bp.frequency;
     // the low star's note
     const o = ac.createOscillator(), o2 = ac.createOscillator(); o.type = 'sine'; o2.type = 'sine'; o.frequency.value = 392; o2.frequency.value = 588.5;
-    hum = ac.createGain(); hum.gain.value = 0; o.connect(hum); o2.connect(hum); hum.connect(master); o.start(); o2.start();
+    hum = ac.createGain(); hum.gain.value = 0; o.connect(hum); o2.connect(hum); hum.connect(sfxBus); o.start(); o2.start();
   };
   A.ambience = function (windAmt, humAmt, t) {
     if (!ac) return; const now = ac.currentTime;
@@ -844,13 +880,13 @@ window.SH = window.SH || {};
     if (!ac || !A.on) return; const t = ac.currentTime + (delay || 0), o = ac.createOscillator(), g = ac.createGain();
     o.type = type || 'triangle'; o.frequency.setValueAtTime(f, t); if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, f + slide), t + dur);
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol || 0.08, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.05);
+    o.connect(g); g.connect(sfxBus); o.start(t); o.stop(t + dur + 0.05);
   }
   function hiss(dur, vol, f0, f1, delay) {
     if (!ac || !A.on) return; const t = ac.currentTime + (delay || 0), n = ac.sampleRate * dur, b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0);
     for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
     const s = ac.createBufferSource(); s.buffer = b; const f = ac.createBiquadFilter(); f.type = 'bandpass'; f.frequency.setValueAtTime(f0, t); if (f1) f.frequency.exponentialRampToValueAtTime(f1, t + dur); f.Q.value = 1.2;
-    const g = ac.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); s.connect(f); f.connect(g); g.connect(master); s.start(t);
+    const g = ac.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); s.connect(f); f.connect(g); g.connect(sfxBus); s.start(t);
   }
   A.sfx = function (n) {
     switch (n) {
@@ -896,7 +932,7 @@ window.SH = window.SH || {};
   A.setMusic = function (name) {
     if (!ac || name === cur) return; cur = name; step = 0; nextT = ac.currentTime + 0.4;
     if (!musGain) { musGain = ac.createGain(); musGain.connect(master); }
-    musGain.gain.cancelScheduledValues(ac.currentTime); musGain.gain.setTargetAtTime(0, ac.currentTime, 0.3); musGain.gain.setTargetAtTime(1, ac.currentTime + 0.9, 0.8);
+    musGain.gain.cancelScheduledValues(ac.currentTime); musGain.gain.setTargetAtTime(0, ac.currentTime, 0.3); musGain.gain.setTargetAtTime(S.settings.music, ac.currentTime + 0.9, 0.8);
   };
   function note(f, dur, type, vol, t) {   // a note into the music bus, with a soft attack and a long tail
     const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = f;
@@ -980,7 +1016,7 @@ window.SH = window.SH || {};
   I.frame = function (rdt) {
     let mx = stick.x, my = stick.y;
     if (keys.KeyA) mx -= 1; if (keys.KeyD) mx += 1; if (keys.KeyW) my += 1; if (keys.KeyS) my -= 1;
-    let lx = lookX, ly = lookY; lookX = lookY = 0;
+    let lx = lookX * S.settings.sens, ly = lookY * S.settings.sens * (S.settings.invert ? -1 : 1); lookX = lookY = 0;   // camera sensitivity, and invert look
     if (keys.ArrowLeft) lx -= 2.4 * rdt; if (keys.ArrowRight) lx += 2.4 * rdt; if (keys.ArrowUp) ly -= 1.4 * rdt; if (keys.ArrowDown) ly += 1.4 * rdt;
     const pads = navigator.getGamepads ? navigator.getGamepads() : [];
     for (const gp of pads) {
@@ -3822,7 +3858,7 @@ window.SH = window.SH || {};
     for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 4; g.beginPath(); g.moveTo(32 + Math.cos(a) * 14, 32 + Math.sin(a) * 14); g.lineTo(32 + Math.cos(a) * 28, 32 + Math.sin(a) * 28); g.stroke(); }
     reticle = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthTest: false, fog: false })); reticle.renderOrder = 40; reticle.visible = false; S.gfx.scene.add(reticle);
   };
-  cam.shake = a => { cam.shakeAmt = Math.min(1.2, Math.max(cam.shakeAmt, a)); };
+  cam.shake = a => { a *= S.settings.calm ? 0.25 : 1; cam.shakeAmt = Math.min(1.2, Math.max(cam.shakeAmt, a)); };   // calmer: much less shake
   cam.snapBehind = function () { const p = S.actors.player; cam.yaw = p.yaw; cam.pitch = S.T.camPitch; cam.lift = 0; cam.pivot.set(p.pos.x, p.pos.y + 1.2, p.pos.z); cam.dist = S.T.camDist; cam.blend = 0; };
   const ok = e => e && !e.dead && !e.gone && !e.fallen;
   cam.toggleLock = function () {
@@ -3967,15 +4003,18 @@ window.SH = window.SH || {};
     if (!narr) { portrait(who); $('d-name').textContent = (U.NAMES[who] || who).toUpperCase(); }
     const el = $('d-text'); el.textContent = '';
     const speaker = S.actors.npcs.find(n => n.id === who) || (who === 'wren' ? S.actors.player : null);
+    (U.log = U.log || []).push({ who: narr ? '' : (U.NAMES[who] || who), text }); if (U.log.length > 60) U.log.shift();   // the dialogue log, for the menu
     if (speaker) { if (speaker === S.actors.player) speaker.speaking = true; else speaker.talking = true; speaker.fig.anim.storyExpr = expr || U.guessExpr(text);
       // everyone near turns to the speaker; the speaker looks at Wren (or, if it's Wren, at whoever spoke last)
       const all = [S.actors.player, ...S.actors.npcs.filter(n => !n.hidden)];
       for (const q of all) if (q !== speaker && q.pos.distanceTo(speaker.pos) < 9) q.fig.anim.lookAt = speaker.pos;
       speaker.fig.anim.lookAt = speaker === S.actors.player ? (U.lastSpeaker && U.lastSpeaker !== speaker && !U.lastSpeaker.hidden ? U.lastSpeaker.pos : null) : S.actors.player.pos; U.lastSpeaker = speaker; }
     return new Promise(res => {
-      let i = 0; const step = () => { if (!typing) return; i += 2; el.textContent = text.slice(0, i); if (i % 6 === 0) S.audio.sfx('talk'); if (i >= text.length) typing.done(); };
+      const per = { slow: 1, normal: 2, fast: 5, instant: 9999 }[S.settings.textSpeed] || 2;   // text speed
+      let i = 0; const step = () => { if (!typing) return; i += per; el.textContent = text.slice(0, i); if (i % 6 === 0) S.audio.sfx('talk'); if (i >= text.length) typing.done(); };
       const iv = setInterval(step, 22);
-      typing = { done: () => { clearInterval(iv); el.textContent = text; typing = null; if (speaker) { if (speaker === S.actors.player) speaker.speaking = false; else speaker.talking = false; } pending = res; if (S.test && S.test.auto) setTimeout(U.tap, S.test.hold || 30); } };
+      typing = { done: () => { clearInterval(iv); el.textContent = text; typing = null; if (speaker) { if (speaker === S.actors.player) speaker.speaking = false; else speaker.talking = false; } pending = res; if (S.test && S.test.auto) setTimeout(U.tap, S.test.hold || 30);
+        else if (S.settings.autoAdvance) { const mine = res; setTimeout(() => { if (pending === mine) U.tap(); }, 1400 + text.length * 38); } } };   // auto-advance, if chosen
       if (S.test && S.test.auto) setTimeout(() => typing && typing.done(), 40);
     });
   };
@@ -4018,25 +4057,215 @@ window.SH = window.SH || {};
   // ---- the menu: pause, how the picture is drawn, sound, the frame rate, start again
   const QN = { auto: 'Auto', sharp: 'Sharp', smooth: 'Smooth' }; let qi = 'auto';
   U.menu = function (open) {
+    if (open && S.menu) S.menu.render();
     $('menu').classList.toggle('show', open); S.paused = open; S.audio.sfx('ui');
     if (open) setTimeout(() => $('menu').querySelector('button').focus(), 0);
   };
   function wire() {
-    const lab = (m, v) => { $('menu').querySelector('[data-m="' + m + '"] b').textContent = v; };
-    $('menu').addEventListener('click', e => {
-      const b = e.target.closest('button'); if (!b) { if (e.target.id === 'menu') U.menu(false); return; }
-      const m = b.dataset.m;
-      if (m === 'resume') U.menu(false);
-      else if (m === 'quality') { qi = qi === 'auto' ? 'sharp' : qi === 'sharp' ? 'smooth' : 'auto'; S.gfx.setQuality(qi); lab('quality', QN[qi]); }
-      else if (m === 'sound') { S.audio.setOn(!S.audio.on); lab('sound', S.audio.on ? 'On' : 'Off'); }
-      else if (m === 'fps') { const f = $('fps'); f.hidden = !f.hidden; lab('fps', f.hidden ? 'Off' : 'On'); }
-      else if (m === 'restart') location.reload();
-    });
+    // (the pause menu's buttons are handled in src/menu.js)
+    // hold to skip: keep a finger on the words (or the talk key down) and the lines run past
+    let holdT = 0; $('dialog').addEventListener('pointerdown', () => { U.holding = true; holdT = performance.now(); }); window.addEventListener('pointerup', () => { U.holding = false; });
+    setInterval(() => { if (!S.settings.holdSkip || !$('dialog').classList.contains('show') || choosing) return; const held = (U.holding && performance.now() - holdT > 450) || (S.input.held && S.input.held.interact); if (held) U.tap(); }, 140);
     // tapping the words themselves goes on, as well as tapping the picture
     $('dialog').addEventListener('pointerdown', e => { if (choosing || e.target.closest('.choice')) return; e.preventDefault(); U.tap(); });
     $('page').addEventListener('pointerdown', e => { e.preventDefault(); U.tap(); });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wire); else wire();
+})(window.SH);
+
+// ==== menu.js
+'use strict';
+// Starhaven (3D): the pause menu, in tabs. GAME: where you are (chapter, place, what to do now), and the ways out
+// (resume, restart this chapter, the chapter list, start over). JOURNAL: what you have found and what you chose.
+// LOG: the last things anyone said. SETTINGS: picture and effects, text, sound, camera. ACCESS: larger text, high
+// contrast, calmer effects, hold to skip. Every setting is kept in this browser and applies at once.
+(function (S) {
+  const M = S.menu = { tab: 'game' };
+  const $ = id => document.getElementById(id);
+  const CH = { begin: 'Prologue · Hollowmere', jumpDawn: 'Prologue · The Dawnhold', jumpUmbra: 'Prologue · The Umbra', jumpClimb: 'Prologue · The Climb', jumpCh1: 'Chapter 1 · Ashes' };
+  M.chapter = function () {   // which chapter the story is in now
+    const st = S.story.step, p = S.actors.player;
+    if (st === 'ch1') return 'jumpCh1'; if (st === 'umbra') return p && p.climb ? 'jumpClimb' : 'jumpUmbra';
+    if (st === 'dawnhold' || st === 'eclipse') return 'jumpDawn'; return 'begin';
+  };
+  const esc = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
+  function tabs() { return '<div class="m-tabs">' + [['game', 'GAME'], ['journal', 'JOURNAL'], ['log', 'LOG'], ['settings', 'SETTINGS'], ['access', 'ACCESS']].map(([k, n]) => `<button data-tab="${k}" class="${M.tab === k ? 'on' : ''}">${n}</button>`).join('') + '</div>'; }
+  const row = (key, label, val, hint) => `<button class="m-row" data-set="${key}"><span>${label}${hint ? `<small>${hint}</small>` : ''}</span><b>${val}</b></button>`;
+  const onoff = v => v ? 'On' : 'Off';
+  function body() {
+    const s = S.settings, F = S.flags, St = S.story, p = S.actors.player;
+    if (M.tab === 'game') {
+      const ar = p ? S.world.areaAt(p.pos.x, p.pos.z) : null, goal = ($('goal').textContent || '').replace(/^✦/, '') || '—';
+      return `<div class="m-where"><b>${esc(CH[M.chapter()])}</b><span>${esc(ar ? ar.name : '')}</span><p>${esc(goal)}</p></div>
+        <button class="m-big" data-act="resume">Resume</button><button class="m-big" data-act="restart">Restart this chapter</button>
+        <button class="m-big" data-act="chapters">Chapters</button><button class="m-big ghost" data-act="over">Start over from the beginning</button>`;
+    }
+    if (M.tab === 'journal') {
+      const sec = (t, items) => `<h4>${t}</h4>` + (items.length ? '<ul>' + items.map(i => `<li>${i}</li>`).join('') + '</ul>' : '<p class="m-none">Nothing yet.</p>');
+      const found = St.foundNames || [], given = St.given || 0, gave = { father: 'Father\'s voice', paint: 'The fox on the wall', nessa: 'Nessa laughing' }[F.gave];
+      const things = [];
+      if (F.readStone) things.push('<b>The Accord stone:</b> what is struck from the sky is paid for with a name.');
+      if (F.shot) things.push('<b>The low star</b>, shot down in the glade. It was the Dawn House\'s heir.');
+      if (St.step && ['night', 'dawn', 'stair', 'end', 'dawnhold', 'eclipse', 'umbra', 'ch1'].includes(St.step)) things.push('<b>The word on her palm</b>, in letters that are not letters.');
+      if (F.silver) things.push('<b>Father\'s satchel:</b> his snare tally, a page in his hand, four silver arrowheads.');
+      if (F.debt) things.push('<b>The debt:</b> a ring of tiny stars round her left wrist. Caelum\'s name.');
+      if (F.ranDark) things.push('<b>Half of a star:</b> Caelum\'s, given in the dark. She is Lit.');
+      const choices = [];
+      if (F.painted) choices.push('She painted ' + ({ wood: 'the winter wood', sisters: 'Nessa and Lissa', dawn: 'the Dawnhold, empty' })[F.painted] + ' for Rowan.');
+      if (gave) choices.push('In the Weighing she gave the dark: <b>' + gave + '</b>. She does not remember it.');
+      if (F.muralName) choices.push('She named the constellation <b>' + ({ Lantern: 'the Lantern', Wren: 'the Wren', Lamps: 'Mirelle\'s Lamps' })[F.muralName] + '</b>.');
+      if (F.tether) choices.push('On the roof, told of the Tether, she ' + ({ angry: 'was angry, and he let her be', undo: 'asked if it could be undone', hand: 'took his hand' })[F.tether] + '.');
+      return sec('LOST NAMES IN THE WOOD (' + found.length + ' of 5)', found.map(esc)) + sec('NAMES GIVEN BACK IN STARHAVEN (' + given + ' of 4)', (St.givenNames || []).map(esc)) + sec('THINGS SHE CARRIES', things) + sec('WHAT SHE CHOSE', choices);
+    }
+    if (M.tab === 'log') { const L = S.ui.log || []; return L.length ? '<div class="m-log">' + L.slice(-30).map(l => `<p><b>${esc(l.who)}</b> ${esc(l.text)}</p>`).join('') + '</div>' : '<p class="m-none">Nobody has said anything yet.</p>'; }
+    if (M.tab === 'settings') {
+      return row('quality', 'Picture', { auto: 'Auto', sharp: 'Sharp', smooth: 'Smooth' }[s.quality], 'Smooth draws fewer pixels, no shadows or effects') + row('bloom', 'Bloom (glow on bright things)', onoff(s.bloom)) + row('dof', 'Soft focus in scenes', onoff(s.dof))
+        + row('textSpeed', 'Text speed', { slow: 'Slow', normal: 'Normal', fast: 'Fast', instant: 'Instant' }[s.textSpeed]) + row('autoAdvance', 'Auto-advance dialogue', onoff(s.autoAdvance))
+        + row('music', 'Music volume', Math.round(s.music * 100) + '%') + row('sfx', 'Sound effects volume', Math.round(s.sfx * 100) + '%')
+        + row('sens', 'Camera sensitivity', Math.round(s.sens * 100) + '%') + row('invert', 'Invert look up/down', onoff(s.invert)) + row('hints', 'Control hints', onoff(s.hints)) + row('fps', 'Show frame rate', onoff(s.fps));
+    }
+    return row('largeText', 'Larger text', onoff(s.largeText)) + row('contrast', 'High-contrast dialogue', onoff(s.contrast)) + row('calm', 'Calmer effects', onoff(s.calm), 'Much less screen shake, flashing and glow')
+      + row('holdSkip', 'Hold to skip dialogue', onoff(s.holdSkip), 'Keep a finger (or the key) down to run through lines');
+  }
+  M.render = function () { $('menu').querySelector('.card').innerHTML = '<h3>PAUSED</h3>' + tabs() + '<div class="m-body">' + body() + '</div>'; };
+  const cyc = (v, list) => list[(list.indexOf(v) + 1) % list.length];
+  M.apply = function () {   // make every setting true now
+    const s = S.settings, b = document.body.classList;
+    if (S.gfx.renderer) S.gfx.setQuality(s.quality); if (S.gfx.post) S.gfx.post.on = s.quality !== 'smooth';
+    S.audio.setVolumes && S.audio.setVolumes();
+    b.toggle('large-text', s.largeText); b.toggle('hi-contrast', s.contrast); b.toggle('calm', s.calm);
+    $('fps').hidden = !s.fps;
+  };
+  function set(key) {
+    const s = S.settings;
+    if (key === 'quality') s.quality = cyc(s.quality, ['auto', 'sharp', 'smooth']);
+    else if (key === 'textSpeed') s.textSpeed = cyc(s.textSpeed, ['slow', 'normal', 'fast', 'instant']);
+    else if (key === 'music' || key === 'sfx') s[key] = s[key] >= 0.99 ? 0 : Math.min(1, Math.round((s[key] + 0.2) * 10) / 10);   // 0, 20%, 40% ... 100%, then round again
+    else if (key === 'sens') s.sens = s.sens >= 1.6 ? 0.4 : Math.round((s.sens + 0.2) * 10) / 10;
+    else s[key] = !s[key];
+    S.saveSettings(); M.apply(); S.audio.sfx('ui'); M.render();
+  }
+  function act(a) {
+    const go = (k, v) => { try { sessionStorage.setItem(k, v); } catch (e) {} location.reload(); };
+    if (a === 'resume') S.ui.menu(false);
+    else if (a === 'restart') go('starhaven3d.autostart', M.chapter());
+    else if (a === 'chapters') go('starhaven3d.openChapters', '1');
+    else if (a === 'over') go('starhaven3d.autostart', 'begin');
+  }
+  function wire() {
+    const card = $('menu').querySelector('.card');
+    $('menu').addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) { if (e.target.id === 'menu') S.ui.menu(false); return; }
+      e.stopPropagation();
+      if (b.dataset.tab) { M.tab = b.dataset.tab; S.audio.sfx('ui'); M.render(); }
+      else if (b.dataset.set) set(b.dataset.set);
+      else if (b.dataset.act) act(b.dataset.act);
+    }, true);
+    M.apply(); const wait = setInterval(() => { if (S.gfx.renderer) { clearInterval(wait); M.apply(); } }, 100);   // again, once the renderer exists
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wire); else wire();
+})(window.SH);
+
+// ==== hud.js
+'use strict';
+// Starhaven (3D): the HUD that thinks. Each touch button carries an icon and a label that change with what she can do
+// now (TALK, LOOK, READ, GIVE...; ROLL or JUMP; BOW or DASH), and steps back when it can't be used. The goal line
+// fades while she explores and comes back whenever it changes. A small marker points the way to the goal. And the
+// first time each move matters, a hint card shows the button for this device, and goes when she does it.
+(function (S) {
+  const H = S.hud = {};
+  const $ = id => document.getElementById(id);
+  // ---- icons, drawn as small inline SVGs
+  const P = (d, extra) => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}${extra || ''}</svg>`;
+  const ICON = {
+    attack: P('<path d="M5 19L17 7M14 4l6 0 0 6M4 15l5 5"/>'),
+    dodge: P('<path d="M4 16a8 8 0 1 1 14-5"/><path d="M18 6v5h-5"/>'),
+    jump: P('<path d="M12 20V6M6 11l6-6 6 6"/>'),
+    bow: P('<path d="M6 3c8 3 8 15 0 18"/><path d="M6 3v18M6 12h14M17 9l3 3-3 3"/>'),
+    dash: P('<path d="M3 12h13M12 7l5 5-5 5M3 7h5M3 17h5"/>'),
+    talk: P('<path d="M4 5h16v10H9l-5 4z"/>'),
+    look: P('<circle cx="12" cy="12" r="3"/><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/>'),
+    give: P('<path d="M4 12h12M12 7l5 5-5 5"/><circle cx="20" cy="12" r="1.5" fill="currentColor"/>'),
+    lock: P('<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>'),
+  };
+  function setBtn(act, icon, label, off) {
+    const b = document.querySelector(`#touch .btn[data-act="${act}"]`); if (!b) return;
+    const key = icon + '|' + label + '|' + (off ? 1 : 0); if (b.dataset.k === key) return; b.dataset.k = key;
+    b.innerHTML = `<span class="bi">${ICON[icon] || ''}</span><span class="bl">${label}</span>`; b.classList.toggle('off', !!off);
+  }
+  H.tick = function () {
+    const p = S.actors.player; if (!p) return;
+    const busy = S.story.busy, n = S.story.nearest ? S.story.nearest() : null, climb = !!p.climb;
+    const verb = n ? n.label.split(' ')[0] : 'TALK', vIcon = { TALK: 'talk', GIVE: 'give', READ: 'look', LOOK: 'look', CHECK: 'look', OPEN: 'look', TOUCH: 'look', TRY: 'look', LAY: 'give', PAINT: 'look', PET: 'talk' }[verb] || 'talk';
+    const fight = S.actors.wolves.some(w => w.aggro && !w.dead && !w.gone) || (S.actors.targets && S.actors.targets().length && S.flags.armed);
+    const armed = !(p.over && p.over.bow === false);
+    setBtn('attack', 'attack', 'STRIKE', climb || !(p.over ? p.over.daggers !== false : true));
+    setBtn('dodge', climb ? 'jump' : 'dodge', climb ? 'JUMP' : 'ROLL', false);
+    setBtn('bow', climb ? 'dash' : 'bow', climb ? 'DASH' : 'BOW', !climb && !armed);
+    setBtn('interact', vIcon, n ? verb : 'TALK', !n);
+    setBtn('lock', 'lock', 'LOCK', climb || !(S.actors.targets && S.actors.targets().length));
+    // the goal: fades after a while of exploring, back when it changes (or the menu is open)
+    const g = $('goal'), txt = g.textContent; if (txt !== H.lastGoal) { H.lastGoal = txt; H.goalT = performance.now(); g.classList.remove('quiet'); g.classList.add('new'); setTimeout(() => g.classList.remove('new'), 900); }
+    if (performance.now() - (H.goalT || 0) > 9000 && !busy) g.classList.add('quiet');
+    marker(p, busy); hints(p, n, climb, fight, busy);
+  };
+  // ---- the way to the goal: a small diamond on screen over where to go next, or at the screen's edge pointing to it
+  H.target = function () {
+    const St = S.story, F = S.flags, p = S.actors.player, things = St.things || [];
+    const near = (list) => { let b = null, bd = 1e9; for (const q of list) { const d = Math.hypot(q.x - p.pos.x, q.z - p.pos.z); if (d < bd) { bd = d; b = q; } } return b; };
+    if (St.step === 'ch1' && St.carry && St.carry.size) { const i = [...St.carry][0], id = ['dusk1', 'dusk2', 'dusk3', 'dusk4'][i], n = S.actors.npcs.find(q => q.id === id); return n && { x: n.pos.x, z: n.pos.z, y: n.pos.y + 2.2 }; }
+    if (St.step === 'ch1' && S.star.names && S.star.names.some(q => q.state === 'drift')) { const q = near(S.star.names.filter(q => q.state === 'drift').map(q => ({ x: q.g.position.x, z: q.g.position.z, y: q.g.position.y }))); return q; }
+    const open = things.filter(t => !t.done && !t.hidden && !/^n\d|^cat|^alt-/.test(t.id));
+    if (St.step === 'home' || St.step == null) { const sn = open.filter(t => /^s\d/.test(t.id)); if (sn.length) return near(sn); }
+    if (St.step === 'hum') return { x: 114, z: 0, y: 3 };
+    if (St.step === 'stair') return { x: 2.5, z: 0, y: 2 };
+    if (St.step === 'dawnhold') { if (!F.dressed) return { x: -16, z: S.dawn.DZ + 4, y: 2 }; return { x: 16.3, z: S.dawn.DZ + 4.2, y: 2.5 }; }
+    if (St.step === 'umbra' && !p.climb) { if (!F.debt) return { x: -8.2, z: S.umbra.UZ + 3.2, y: 2.5 }; if (!S.umbra.open.north) return { x: 0, z: S.umbra.UZ + 24, y: 2 }; return { x: 0, z: S.umbra.UZ + 46, y: 1.5 }; }
+    if (St.step === 'ch1' && St.lead != null) { const c = S.actors.npcs.find(q => q.id === 'caelum'); return c && { x: c.pos.x, z: c.pos.z, y: c.pos.y + 2.4 }; }
+    const w = open.find(t => t.id === 'wall'); if (w) return { x: w.x, z: w.z, y: S.world.height(w.x, w.z) + 3 };
+    return null;
+  };
+  const v = new THREE.Vector3();
+  function marker(p, busy) {
+    const m = $('marker'), t = !busy && S.cam.mode === 'follow' && H.target();
+    if (!t || !S.settings.hints) { m.classList.remove('on'); return; }
+    const d = Math.hypot(t.x - p.pos.x, t.z - p.pos.z); if (d < 3.5) { m.classList.remove('on'); return; }
+    v.set(t.x, t.y != null ? t.y : S.world.height(t.x, t.z) + 2, t.z).project(S.gfx.camera);
+    const behind = v.z > 1, W = innerWidth, Hh = innerHeight; let x = (v.x * 0.5 + 0.5) * W, y = (-v.y * 0.5 + 0.5) * Hh;
+    if (behind) { x = W - x; y = Hh - y; }
+    const pad = 46, on = !behind && x > pad && x < W - pad && y > pad + 40 && y < Hh - pad;
+    if (!on) { const cx = W / 2, cy = Hh / 2, dx = x - cx, dy = y - cy, k = Math.min((W / 2 - pad) / Math.abs(dx || 1e-3), (Hh / 2 - pad - 20) / Math.abs(dy || 1e-3)); x = cx + dx * k; y = cy + dy * k; }
+    m.style.transform = `translate(${x - 14}px, ${y - 14}px)`; m.classList.add('on'); m.classList.toggle('edge', !on);
+    m.querySelector('i').style.transform = on ? '' : `rotate(${Math.atan2(y - Hh / 2, x - W / 2)}rad)`;
+    m.querySelector('b').textContent = Math.round(d) + 'm';
+  }
+  // ---- onboarding: the first time a move matters, a card with the button; it goes when she does it
+  const done = (() => { try { return JSON.parse(localStorage.getItem('starhaven3d.hints') || '{}'); } catch (e) { return {}; } })();
+  const save = () => { try { localStorage.setItem('starhaven3d.hints', JSON.stringify(done)); } catch (e) {} };
+  const KEYS = { move: 'W A S D', look: 'drag the mouse', interact: 'E', attack: 'J', dodge: 'K / Space', bow: 'hold B', lock: 'Tab', jump: 'K / Space, twice', dash: 'B' };
+  const TOUCH = { move: 'Left thumb, anywhere on the left', look: 'Drag on the right', interact: 'the TALK button', attack: 'STRIKE', dodge: 'ROLL', bow: 'hold BOW, release to loose', lock: 'LOCK', jump: 'JUMP, then JUMP again in the air', dash: 'DASH' };
+  const TEXT = { move: 'Walk', look: 'Look around', interact: 'Talk, look, give', attack: 'Strike', dodge: 'Roll out of the way', bow: 'Draw the bow', lock: 'Lock on', jump: 'Jump (and jump again, off nothing)', dash: 'Dash across a gap' };
+  let cur = null, shownAt = 0;
+  function show(k) { if (cur === k || done[k] || !S.settings.hints) return; cur = k; shownAt = performance.now(); const el = $('hint'), t = S.input.touch;
+    el.innerHTML = `<span class="hi">${ICON[{ move: 'dash', look: 'look', interact: 'talk' }[k] || k] || ''}</span><span><b>${TEXT[k]}</b><small>${t ? TOUCH[k] : KEYS[k]}</small></span>`; el.classList.add('on'); }
+  function clear(k) { if (!done[k]) { done[k] = 1; save(); } if (cur === k) { cur = null; $('hint').classList.remove('on'); } }
+  H.did = k => clear(k);
+  function hints(p, n, climb, fight, busy) {
+    if (busy || document.body.classList.contains('titling') || document.body.classList.contains('talking')) { if (cur) $('hint').classList.remove('on'); return; }
+    if (cur && !$('hint').classList.contains('on')) $('hint').classList.add('on');
+    const I = S.input;
+    if (Math.hypot(I.move.x, I.move.y) > 0.3) clear('move'); if (Math.abs(I.look.x) + Math.abs(I.look.y) > 0.01) clear('look');
+    if (p.state === 'attack') clear('attack'); if (p.state === 'roll') clear('dodge'); if (p.state === 'bow') clear('bow'); if (S.cam.lock) clear('lock');
+    if (climb && p.jumps >= 2) clear('jump'); if (p.dashT > 0) clear('dash');
+    if (cur && performance.now() - shownAt > 14000) { cur = null; $('hint').classList.remove('on'); }   // never nags for long
+    if (cur) return;
+    if (!done.move) return show('move');
+    if (!done.look && performance.now() - (H.started || (H.started = performance.now())) > 6000) return show('look');
+    if (n && !done.interact) return show('interact');
+    if (climb) { if (!done.jump) return show('jump'); if (!done.dash && S.story.check && S.umbra.PLATS && p.pos.z > S.umbra.PLATS[3].z) return show('dash'); return; }
+    if (fight) { if (!done.attack) return show('attack'); if (!done.dodge && S.actors.wolves.some(w => w.state === 'crouch')) return show('dodge'); if (!done.lock) return show('lock'); }
+    if (!done.bow && (S.story.step === 'star' || (S.world.fallTree && S.flags.sawIce && !S.flags.bridge))) return show('bow');
+  }
 })(window.SH);
 
 // ==== story.js
@@ -4178,7 +4407,7 @@ window.SH = window.SH || {};
     for (let i = 0; i < LOST.length; i++) { const s = document.createElement('s'); if (i < St.names) s.className = 'got'; el.appendChild(s); }
   }
   async function readName(t, n, i) {
-    t.done = true; const k = St.names; St.names++; namesHud(); S.audio.sfx('word');
+    t.done = true; const k = St.names; St.names++; namesHud(); S.audio.sfx('word'); (St.foundNames = St.foundNames || []).push(LOST[k][0].split(',')[0]);
     const U2 = n.g.userData; U2.mat.color.set('#ffd27a'); U2.glow.material.color.set('#ffd890');
     S.fx.burst(new THREE.Vector3(n.x, S.world.height(n.x, n.z) + 0.9, n.z), ['#ffd27a', '#fff4c0', '#b8a8ff'], 16, 2, 0.28, { up: 1.2, life: 0.8, drag: 2 });
     const [name, said, ex] = LOST[k];
@@ -4848,7 +5077,7 @@ window.SH = window.SH || {};
       S.ui.toast('You carry a name: ' + nm.toUpperCase() + '. Find who lost it.'); });
   };
   async function giveName(i) {
-    const [id, nm, line, lampI] = RENAME[i], n = A().npcs.find(q => q.id === id), p = A().player; St.carry.delete(i); St.given++;
+    const [id, nm, line, lampI] = RENAME[i], n = A().npcs.find(q => q.id === id), p = A().player; St.carry.delete(i); St.given++; (St.givenNames = St.givenNames || []).push(nm);
     p.yaw = Math.atan2(n.pos.x - p.pos.x, n.pos.z - p.pos.z);
     { const dx = n.pos.x - p.pos.x, dz = n.pos.z - p.pos.z, d = Math.hypot(dx, dz) || 1, px = -dz / d, pz = dx / d, mx = (n.pos.x + p.pos.x) / 2, mz = (n.pos.z + p.pos.z) / 2, sd = (S.star.SX - mx) * px + (0 - 0) * pz > 0 ? 1 : -1;   // from the side, the road side, so both faces show
       S.ui.cine(true); S.cam.move(v3(mx + px * 3.0 * sd, n.pos.y + 1.65, mz + pz * 3.0 * sd), v3(mx, n.pos.y + 1.4, mz), v3(mx + px * 2.5 * sd, n.pos.y + 1.6, mz + pz * 2.5 * sd), v3(mx, n.pos.y + 1.4, mz), 3, 40); }
@@ -5011,6 +5240,10 @@ window.SH = window.SH || {};
     S.gfx.setHour('dusk'); S.ui.wings(); S.ui.goal('');
     S.cam.orbit(new THREE.Vector3(-4, 2, 4), 26, 11, 0.06, 2.2, 44);   // the title sits over the village, turning slowly
     document.getElementById('start').onclick = start; titleMenu();
+    // the menu's Restart this chapter / Chapters / Start over come back through a reload
+    let auto = null, openCh = null; try { auto = sessionStorage.getItem('starhaven3d.autostart'); openCh = sessionStorage.getItem('starhaven3d.openChapters'); sessionStorage.removeItem('starhaven3d.autostart'); sessionStorage.removeItem('starhaven3d.openChapters'); } catch (e) {}
+    if (openCh) document.getElementById('chapters').hidden = false;
+    if (auto) setTimeout(() => auto === 'begin' ? start() : startAt(auto), 300);
     if (new URLSearchParams(location.search).has('fps')) document.getElementById('fps').hidden = false;
     requestAnimationFrame(loop);
   }
@@ -5057,7 +5290,7 @@ window.SH = window.SH || {};
       S.story.tick(dt);
     } else { S.actors.updateNpcs(dt); S.actors.updatePlayer(0.0001); }
     S.world.tick(dt, t);
-    S.cam.update(dt);
+    S.cam.update(dt); if (started && S.hud) S.hud.tick();
     S.gfx.skyMat.uniforms.t.value = t;
   }
   S.test.step = (n, d) => { for (let i = 0; i < (n || 1); i++) step(d || 1 / 60); };

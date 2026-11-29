@@ -28,6 +28,8 @@ ORDER = [
     'fx.js',         # slash trails, sparks, hit flashes, slow motion, the wolves' warning ring
     'camera.js',     # third person, always: behind her, eased, climbs instead of crowding, lock-on
     'ui.js',         # dialogue with portraits, choices, goals, prompts, title, the page between scenes
+    'menu.js',       # the tabbed pause menu: where you are, journal, log, settings, accessibility
+    'hud.js',        # context buttons with icons, the resting goal, the way-marker, first-time hints
     'story.js',      # the prologue: what happens, in order, and what sets it off
     'main.js',       # the loop
 ]
