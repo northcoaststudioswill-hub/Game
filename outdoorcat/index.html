@@ -5265,7 +5265,7 @@ function wildAt(x,y){for(const P of CITY.wilds||[])if(Math.hypot(x-P.x,y-P.y)<P.
 const wildHave=id=>!!(SV.wild&&SV.wild[id]);
 BADGES.push(['wilds','THE WILD PLACES','Find all twelve wild places.',()=>WILDS.every(W=>wildHave(W.id)),'#c8a0ff']);
 (()=>{const an=areaName;areaName=function(M,x,y){if(M===CITY&&M.wilds){const P=wildAt(x,y);if(P)return WILDS.find(W=>W.id===P.id).n}return an.apply(this,arguments)}})();
-function wildUpdate(dt){if(!RUN||RUN.inside||RUN.M!==CITY)return;const P=anyPlayerWild();if(P){const W=WILDS.find(w=>w.id===P.id),S=SV.wild||(SV.wild={});
+function wildUpdate(dt){if(RUN&&RUN.curioTodo)curioMark();if(!RUN||RUN.inside||RUN.M!==CITY)return;const P=anyPlayerWild();if(P){const W=WILDS.find(w=>w.id===P.id),S=SV.wild||(SV.wild={});
   if(!S[P.id]){S[P.id]=1;const up=addXP(40);say('FOUND A WILD PLACE: '+W.n+'. '+W.d.split('.')[0].toUpperCase()+'.'+(up?' · LEVEL '+SV.lvl+'!':''),4.5,W.c);snd(523,.1,0,'triangle');setTimeout(()=>snd(659,.1,0,'triangle'),110);setTimeout(()=>snd(880,.18,0,'triangle'),220);svSave()}
   if(P.id==='colony'&&!RUN.colonyRest&&!coop()&&Math.hypot(C.x-P.x,C.y-P.y)<60){RUN.colonyRest=1;C.hp=Math.max(C.hp,catStats().hp);say('THE COLONY CATS MAKE ROOM. YOU REST A WHILE. FULL HEALTH.',3.5,'#f0a860');snd(180,.4,0,'sine',.05)}
   if(P.water&&!coop()&&Math.hypot(C.x-P.water.x,C.y-P.water.y)<P.water.r)C.wet=Math.max(C.wet||0,1.5)}
@@ -5282,7 +5282,8 @@ function anyPlayerWild(){if(!coop())return wildAt(C.x,C.y);for(const p of PARTY)
  if(RUN.napping){const t=(time*.7)%1;sprite(C.x+4+t*6,12+t*14,C.y,3+t*2,hex('#c8d8ff'),1-t,true)}}})();
 /* a trip starts: the colony is open again, and the curio cabinet marks what is buried */
 (()=>{const rs=raidStart;raidStart=function(){const r0=rs.apply(this,arguments);if(RUN){RUN.colonyRest=0;RUN.napT=0;const L=denLv('curio');
-  if(L&&RUN.digs){const D=RUN.digs.filter(d=>!d.found&&!d.treasure).slice(0,L*2);if(L>=3){const T=RUN.digs.find(d=>!d.found&&d.treasure);if(T)D.push(T)}for(const d of D)d.found=true;if(D.length)setTimeout(()=>say('THE CURIO CABINET: '+D.length+' BURIED THINGS MARKED. SNEAK NEAR TO SEE THEM.',3,'#b090f0'),2600)}}return r0}})();
+  RUN.curioTodo=L;curioMark()}return r0}})();
+function curioMark(){const L=RUN&&RUN.curioTodo;if(!L||!RUN.digs||!RUN.digs.some(d=>!d.treasure))return;RUN.curioTodo=0;const D=RUN.digs.filter(d=>!d.found&&!d.treasure).slice(0,L*2);if(L>=3){const T=RUN.digs.find(d=>!d.found&&d.treasure);if(T)D.push(T)}for(const d of D)d.found=true;if(D.length)setTimeout(()=>say('THE CURIO CABINET: '+D.length+' BURIED THINGS MARKED. SNEAK NEAR TO SEE THEM.',3,'#b090f0'),2600)}
 
 /* ---------------- the town map: wild places ---------------- */
 (()=>{const hm=hudMap;hudMap=function(){hm();const M=CITY;if(!M.wilds)return;const top=22,AH=VH-top-20,LW=Math.min(190,VW*.36),AW=VW-LW-28,k0=Math.min(AH/M.h,AW/M.w),k=mapZ?k0*4:k0;
