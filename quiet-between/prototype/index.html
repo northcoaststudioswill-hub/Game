@@ -163,6 +163,13 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 #tut{font-size:11px;gap:2px 8px;padding:4px 10px;max-width:min(460px,50vw);opacity:.92}
 #tut b{font-size:9px}
 .pfoot{position:sticky;bottom:-18px;background:linear-gradient(transparent,#0d1117 35%);padding:16px 0 4px;margin-bottom:-4px}
+.pzwhere{margin:-6px 0 12px;font-size:13px;color:var(--dim);max-width:520px;text-align:center}
+.ov .go.ghost{background:none;border-color:#ffffff40}
+#tip{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(max(14px,env(safe-area-inset-bottom)) + 120px);max-width:min(520px,calc(100vw - 32px));background:#0b0d11e0;border:1px solid #ffb34766;border-left:3px solid var(--amber);border-radius:10px;padding:8px 14px;font-size:13px;line-height:1.45;color:var(--ink);display:flex;gap:10px;align-items:baseline;animation:tipin .35s ease-out}
+#tip[hidden]{display:none}#tip b{font-size:10px;letter-spacing:.18em;color:var(--amber)}
+@keyframes tipin{from{opacity:0;transform:translate(-50%,8px)}to{opacity:1;transform:translate(-50%,0)}}
+.coarse #tip{bottom:auto;top:calc(max(14px,env(safe-area-inset-top)) + 132px);font-size:12px;max-width:min(420px,calc(100vw - 2 * max(170px, 30vw)))}
+#movelist h5{margin:12px 0 2px;font-size:10px;letter-spacing:.18em;color:var(--amber);font-weight:700}
 </style>
 </head>
 <body>
@@ -175,6 +182,7 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
   <div id="hint"></div>
   <div id="count"><span class="lbl">COUNT</span><b id="cnt">0</b><button id="snd" type="button">SOUND ON</button><button id="pz" type="button" aria-label="Pause">II</button></div>
   <div id="tut" hidden></div>
+  <div id="tip" hidden><b>TIP</b><span id="tiptxt"></span></div>
   <div id="edge" hidden></div>
   <div id="dmg"></div>
   <div id="vig"></div>
@@ -197,14 +205,15 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
   <h1>The Quiet Between</h1>
   <h2 id="tsub">Chapter One · A Loud Knock</h2>
   <p id="tblurb">A hijacked ore hauler is burning for Meridian. The Cordon's most famous Commander is going aboard.</p>
-  <button class="go" id="start" disabled>Loading…</button>
+  <div class="pzrow"><button class="go" id="start" disabled>Loading…</button><button class="go ghost" id="tset" type="button">Settings</button></div>
   <div id="load"></div>
   <nav id="chapters" aria-label="Chapters"></nav>
-  <div class="small" id="ctl">Keys: WASD move · Shift sprint · drag mouse to look · J strike (hold for heavy) · K shove · Space dodge · E use</div>
+  <div class="small" id="ctl">Keys: WASD move · Shift sprint (run at low cover to vault) · drag mouse to look · J strike, hold for heavy · K shove and grab · Space dodge, roll while moving · E use · Esc pause</div>
 </div>
 <div id="choice" hidden><p id="chq"></p><div id="chopts"></div></div>
 <div class="ov" id="pause" hidden>
-  <h2>Paused</h2>
+  <h2 id="pzh">Paused</h2>
+  <p class="pzwhere" id="pzWhere"></p>
   <div class="pzrow"><button class="go" id="pzResume">Resume</button><button class="go ghost" id="pzRestart">Restart from checkpoint</button></div>
   <div class="pzgrid">
     <label>Volume<input type="range" id="setVol" min="0" max="1" step="0.05"></label>
@@ -215,10 +224,11 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
     <label class="chk"><input type="checkbox" id="setLefty"> Left-handed controls</label>
     <label class="chk"><input type="checkbox" id="setBuzz"> Vibrate on hits</label>
     <label class="chk"><input type="checkbox" id="setRefl"> Visor reflections</label>
+    <label class="chk"><input type="checkbox" id="setTips"> Show tips</label>
   </div>
   <details class="moves"><summary>Moves</summary><div id="movelist"></div></details>
   <nav class="chapters-end" id="pzChapters"></nav>
-  <button class="link" id="pzReset">Reset saved progress</button>
+  <div class="pzrow"><button class="link" id="pzDefaults">Restore default settings</button><button class="link" id="pzTips">Replay tips</button><button class="link" id="pzReset">Reset saved progress</button></div>
 </div>
 <div class="ov panelov" id="panel" hidden><div class="pcard"><div class="phead"><h3 id="ptitle"></h3><button id="pclose" type="button" aria-label="Close">×</button></div><div id="pbody"></div></div></div>
 <div class="ov" id="dead" hidden>
@@ -230,7 +240,7 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
   <h2>Chapter One · A Loud Knock</h2>
   <p class="endq" id="endq"></p>
   <p id="endstats"></p>
-  <button class="go" id="again">Play again</button>
+  <div class="pzrow"><button class="go" id="next" hidden>Next</button><button class="go ghost" id="again">Play again</button></div>
   <nav class="chapters-end"><a class="ch" href="#ox">Chapter One</a> <a class="ch" href="#berth">Chapter Two</a> <a class="ch" href="#midwatch">Chapter Three</a> <a class="ch" href="#struck">Chapter Four</a> <a class="ch" href="#tug">The Second Opinion</a></nav>
   <div class="small">Prototype · The Quiet Between · North Coast Studios</div>
 </div>

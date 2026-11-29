@@ -13,7 +13,7 @@ const rnd = (a, b) => a + Math.random() * (b - a);
 const angDiff = (a, b) => { let d = b - a; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return d; };
 const COARSE = matchMedia('(pointer: coarse)').matches;
 if (COARSE) document.documentElement.classList.add('coarse');
-if (COARSE) $('ctl').textContent = 'Left stick moves · SPRINT toggles · drag right side to look · STRIKE, SHOVE, DODGE, USE';
+if (COARSE) $('ctl').textContent = 'Left thumb moves · SPRINT toggles (run at low cover to vault) · drag right side to look · hold STRIKE for heavy · DODGE while moving rolls · II pauses';
 const QS = new URLSearchParams(location.search);
 
 // ---------------------------------------------------------------- missions (chosen by #hash: #ox, #midwatch, #harbor)
@@ -2721,6 +2721,8 @@ function begin() {
 $('start').onclick = begin;
 $('retry').onclick = () => { if (G.reloadOnRetry) { location.reload(); return; } $('dead').hidden = true; restartEncounter(); };
 $('again').onclick = () => location.reload();
+{ const NEXT = { ox: ['berth', 'Chapter Two'], berth: ['midwatch', 'Chapter Three'], midwatch: ['struck', 'Chapter Four'], struck: ['tug', 'To the Second Opinion'], harbor: ['tug', 'Back to the tug'], terra: ['tug', 'Back to the tug'], landing: ['tug', 'Back to the tug'], run: ['tug', 'Back to the tug'], daily: ['tug', 'Back to the tug'] }[MISSION];
+  if (NEXT) { $('next').hidden = false; $('next').textContent = NEXT[1]; $('next').onclick = () => { location.hash = NEXT[0]; }; } }
 if (QS.has('auto')) setTimeout(function w() { if (player.ready) begin(); else setTimeout(w, 200); }, 100);
 
 function restartEncounter() {
@@ -3192,7 +3194,8 @@ requestAnimationFrame(frame);
 
 // ================================================================ UI and UX
 // Pause and settings, phone controls, tug panels, tutorial, objective marker, damage direction, warnings.
-const SET = { vol: .9, music: 1, sens: 1, cap: 'm', lefty: false, buzz: true, refl: true };
+const SET_DEF = { vol: .9, music: 1, sens: 1, cap: 'm', lefty: false, buzz: true, refl: true, tips: true };
+const SET = { ...SET_DEF };
 try { Object.assign(SET, JSON.parse(localStorage.getItem('qb-settings') || '{}')); } catch (e) { }
 function saveSet() { try { localStorage.setItem('qb-settings', JSON.stringify(SET)); } catch (e) { } applySet(); }
 function applySet() {
@@ -3204,12 +3207,14 @@ const buzz = ms => { try { if (SET.buzz && navigator.vibrate) navigator.vibrate(
 applySet();
 
 // ---- pause
-function canPause() { return G.phase === 'play' && !G.choosing && $('panel').hidden && $('dead').hidden; }
+function canPause() { return (G.phase === 'play' || G.phase === 'title') && !G.choosing && $('panel').hidden && $('dead').hidden; }
 function setPaused(on) {
   if (on && !canPause()) return;
-  G.paused = on; $('pause').hidden = !on;
+  G.paused = on; $('pause').hidden = !on; const fromTitle = G.phase === 'title';
+  if (on) { $('pzh').textContent = fromTitle ? 'Settings' : 'Paused'; $('pzResume').textContent = fromTitle ? 'Back' : 'Resume'; $('pzRestart').hidden = fromTitle;
+    $('pzWhere').textContent = fromTitle ? MD.label : `${MD.sub}${$('obj').textContent ? ' · ' + $('obj').textContent : ''}`; $('title').style.visibility = 'hidden'; } else $('title').style.visibility = '';
   if (AC) { if (on) AC.suspend(); else AC.resume(); }
-  if (on) { $('setVol').value = SET.vol; $('setMus').value = SET.music; $('setSens').value = SET.sens; $('setCap').value = SET.cap; $('setLefty').checked = SET.lefty; $('setBuzz').checked = SET.buzz; $('setRefl').checked = SET.refl !== false; $('setGfx').value = GFXQ; $('pzReset').textContent = 'Reset saved progress'; $('pzReset').classList.remove('danger'); }
+  if (on) { $('setVol').value = SET.vol; $('setMus').value = SET.music; $('setSens').value = SET.sens; $('setCap').value = SET.cap; $('setLefty').checked = SET.lefty; $('setBuzz').checked = SET.buzz; $('setRefl').checked = SET.refl !== false; $('setTips').checked = SET.tips !== false; $('setGfx').value = GFXQ; $('pzReset').textContent = 'Reset saved progress'; $('pzReset').classList.remove('danger'); }
 }
 $('pz').addEventListener('click', e => { e.stopPropagation(); setPaused(true); });
 addEventListener('keydown', e => { if ((e.code === 'Escape' || e.code === 'KeyP') && !e.repeat) { if (G.paused) setPaused(false); else if (!$('panel').hidden) closePanel(); else setPaused(true); } });
@@ -3221,6 +3226,10 @@ $('setCap').addEventListener('change', e => { SET.cap = e.target.value; saveSet(
 $('setLefty').addEventListener('change', e => { SET.lefty = e.target.checked; saveSet(); });
 $('setBuzz').addEventListener('change', e => { SET.buzz = e.target.checked; saveSet(); buzz(30); });
 $('setRefl').addEventListener('change', e => { SET.refl = e.target.checked; saveSet(); });
+$('setTips').addEventListener('change', e => { SET.tips = e.target.checked; saveSet(); if (!SET.tips) $('tip').hidden = true; });
+$('tset').addEventListener('click', e => { e.stopPropagation(); setPaused(true); });
+$('pzDefaults').onclick = () => { const g = COARSE ? 'med' : 'high'; Object.assign(SET, SET_DEF); delete SET.gfx; saveSet(); if (GFXQ !== g) { $('setGfx').value = g; $('setGfx').dispatchEvent(new Event('change')); delete SET.gfx; saveSet(); } setPaused(false); setPaused(true); hint('Settings restored', 2); };
+$('pzTips').onclick = () => { SAVE.tips = {}; saveGame(); SET.tips = true; saveSet(); $('setTips').checked = true; hint('Tips will show again', 2); };
 $('setGfx').addEventListener('change', e => { // live: post chain on or off, shadows on high, fixture lights by tier
   const v = e.target.value; SET.gfx = GFXQ = v; saveSet(); POST.on = v !== 'low';
   if (POST.rt) { POST.rt.dispose(); POST.rt = null; } setShadows(v === 'high');
@@ -3231,11 +3240,15 @@ $('pzReset').onclick = () => { const b = $('pzReset');
   if (!b.classList.contains('danger')) { b.classList.add('danger'); b.textContent = 'Tap again to erase hours, gear, crew trust and records'; return; }
   try { localStorage.removeItem('qb-save'); } catch (e) { } location.hash = 'tug'; location.reload(); };
 $('pzChapters').innerHTML = ['ox', 'berth', 'midwatch', 'struck', 'tug', 'harbor', 'terra', 'landing', 'run', 'daily'].map(k => `<a class="ch" href="#${k}">${MISSIONS[k].label.split(' · ').pop()}</a>`).join(' ');
-$('movelist').innerHTML = [
-  [KEY.atk, 'Jab, cross, knee. Hold to charge a heavy blow.'], [KEY.sh, 'Shove; grab and throw anyone who isn\'t heavy. With the grapple: pull at range.'],
-  [KEY.dg, 'Dodge; a roll when moving. Late in a windup (red ring): counter.'], [KEY.use, 'Use what\'s in reach. On Harbor with nothing near: drop salvage.'],
-  [COARSE ? 'SPRINT' : 'Shift', 'Sprint. Run at low cover to vault it. Reverse to skid.'], [KEY.atk + ' on a staggered, beaten enemy', 'Takedown.'],
-  ['Acid', 'Knock them in. Stay out.'], ['Esc / II', 'Pause.']].map(([k, v]) => `<div><b>${k}</b><span>${v}</span></div>`).join('');
+const MOVES = [
+  ['Fighting', [[KEY.atk, 'Jab, cross, knee. Hold to charge a heavy blow.'], [KEY.sh, 'Shove; grab and throw anyone who isn\'t heavy. With the grapple: pull at range.'],
+    [KEY.dg, 'Dodge. Late in a windup (red ring): counter.'], [KEY.atk + ' on a beaten enemy', 'Takedown, when they\'re staggered and low.'], ['Walls, acid, crates', 'Throw them into it. The room does the work.']]],
+  ['Moving', [[COARSE ? 'SPRINT' : 'Shift', 'Sprint. Too long and she has to stop for breath.'], [COARSE ? 'SPRINT at cover' : 'Sprint at cover', 'Vault anything waist high.'],
+    ['Reverse at speed', 'Skid. Too fast into a wall and she goes down.'], [KEY.dg + ' while moving', 'Roll.'], [KEY.use, 'Use, talk, take whatever\'s in reach.']]],
+  ['On Harbor', [['Suit filter', 'Drains outside, faster in storms. Shelter indoors; carry spares.'], ['Haul', 'Salvage has weight. Heavy hauls slow you. Bank it at the skiff.'],
+    [KEY.use + ' with nothing near', 'Drop the last thing you picked up.'], ['Acid', 'Stay out of it. Knock them in.']]],
+  ['Menus', [['Esc / P / II', 'Pause: settings, moves, chapters.'], ['1–4', 'Pick an answer when someone asks.'], ['M', 'Mute.']]]];
+$('movelist').innerHTML = MOVES.map(([h, rows]) => `<h5>${h}</h5>` + rows.map(([k, v]) => `<div><b>${k}</b><span>${v}</span></div>`).join('')).join('');
 
 // ---- floating stick: wherever the left thumb lands
 const stickHome = () => { stickEl.style.left = ''; stickEl.style.top = ''; stickEl.style.bottom = ''; stickEl.style.right = ''; };
@@ -3263,7 +3276,7 @@ function uiTick(dt) {
   // low health vignette, low filter pulse
   const hp = player.hp; $('vig').style.opacity = hp < 35 && G.phase === 'play' ? ((1 - hp / 35) * .55 * (.75 + .25 * Math.sin(G.t * 6))).toFixed(3) : 0;
   if (HB) { const low = HBS.filter < .2 && G.phase === 'play'; $('fuel').classList.toggle('warn', low); if (low) { G.filterBeep = (G.filterBeep || 0) - dt; if (G.filterBeep <= 0) { G.filterBeep = 2; tone(1320, .08, 'square', .03); } } }
-  markerTick(dt); tutTick();
+  markerTick(dt); tutTick(); tipTick(dt);
 }
 
 // ---- damage direction: a red bloom on the side the hit came from
@@ -3316,6 +3329,38 @@ function tutTick() {
     say(L('SEALER', 'Captain Sealer has watched you punch the air of his mess. He is satisfied you can do it on a planet.')); }
 }
 
+// ---- first-time tips: each shows once, at the moment it becomes useful, and the save remembers it
+SAVE.tips = SAVE.tips || {};
+const nearE = (r, f) => enemies.some(e => e.alive && Math.hypot(e.x - player.x, e.z - player.z) < r && f(e));
+const TIPS = [
+  ['pause', () => G.playT > 8 && !tut.on && !TG, () => `${COARSE ? 'II' : 'Esc'} pauses: settings, graphics, the move list and every chapter.`],
+  ['counter', () => nearE(3.4, e => e.state === 'windup' && e.st / e.T.windup > .35), () => `A red ring means a blow is coming. ${KEY.dg} late in the windup to counter.`],
+  ['takedown', () => nearE(2.8, e => e.state === 'stagger' && e.hp < e.T.hp * .45), () => `Staggered and beaten: ${KEY.atk} now for a takedown.`],
+  ['heavy', () => G.strikes >= 6, () => `Hold ${KEY.atk} to charge a heavy blow. It knocks the big ones back.`],
+  ['throw', () => G.count >= 2 && !G.shoved, () => `${KEY.sh} grabs and throws. Walls, acid and crates do the rest.`],
+  ['vault', () => player.sprinting && blockers.some(b => b.y1 >= .35 && b.y1 <= 1.35 && b.on !== false && Math.hypot(clamp(player.x, b.x0, b.x1) - player.x, clamp(player.z, b.z0, b.z1) - player.z) < 2.6), () => 'Keep sprinting at waist-high cover to vault straight over it.'],
+  ['pant', () => player.state === 'pant', () => HB ? 'Winded. One point one g tires her fast: sprint in bursts.' : 'Winded. Sprint in bursts and she won\'t have to stop.'],
+  ['acid', () => POOLS.length > 0 && POOLS.some(q => Math.hypot(q.x - player.x, q.z - player.z) < q.r + 3), () => 'Acid. Stay out of it, and knock them into it.'],
+  ['haul', () => HB && HBS.carried && HBS.carried.length > 0, () => 'Salvage has weight. The heavier the haul, the slower she is. Bank it at the skiff\'s pad ring.'],
+  ['haulfull', () => HB && HBS.load / haulCap() > .8, () => `Nearly at your carry limit. Bank it at the skiff, or ${KEY.use} with nothing in reach drops the last thing you took.`],
+  ['filter', () => HB && HBS.filter < .55, () => 'Your suit filter drains outside, faster in storms. Indoors it barely moves. Spares top it up.'],
+];
+const tip = { t: 0, gap: 0 };
+function tipTick(dt) {
+  if (G.phase === 'play' && !G.paused) G.playT = (G.playT || 0) + dt;
+  const st = player.state; if (st !== tip.last) { if (['jab', 'cross', 'knee'].includes(st)) G.strikes = (G.strikes || 0) + 1; if (st === 'charging' || st === 'heavy') G.strikes = -99; if (st === 'shove' || st === 'throw' || st === 'grapple') G.shoved = true; tip.last = st; }
+  const el = $('tip');
+  if (tip.t > 0) { tip.t -= dt; if (tip.t <= 0) el.hidden = true; return; }
+  tip.gap -= dt;
+  if (SET.tips === false || tip.gap > 0 || G.phase !== 'play' || G.cut || G.choosing || G.panelOpen || tut.on || (HB && HBS.dropT !== undefined && !HBS.landed)) return;
+  for (const [id, cond, text] of TIPS) {
+    if (SAVE.tips[id]) continue; let ok = false; try { ok = cond(); } catch (e) { }
+    if (!ok) continue;
+    SAVE.tips[id] = 1; saveGame(); $('tiptxt').textContent = text(); el.hidden = false; tip.t = 7; tip.gap = 5; tone(880, .06, 'sine', .03); break;
+  }
+}
+window.QB_TIPS = TIPS;
+
 // ---- tug panels: gear, ledger, contracts
 function openPanel(title, render) { G.panelOpen = true; G.input = false; $('ptitle').textContent = title; $('panel').hidden = false; G.panelRender = render; render($('pbody')); }
 function closePanel() { $('panel').hidden = true; G.panelOpen = false; G.input = true; }
@@ -3355,6 +3400,6 @@ if (TG) {
 }
 
 // debug hooks for automated playtests
-window.QB = { renderer, PRINTS, PUFFS, FIX, ATMO, EVS, pickCrew, spawnEnemy, ENEMY_TYPES, RNS, makeContract, POOLS, LDS, BHS, choose, TFS, SAVE, STS, MWS, HBS, USES, AU, AC: () => AC, knockOut, damageEnemy, useTarget, doUse, ENC, G, player, enemies, allies, crates, doors, enc, setDoor, begin, camera, camSet: (y, p) => { camYaw = y; camPitch = p; }, press: a => pressed.add(a), stick };
+window.QB = { renderer, playerDown, endMission, PRINTS, PUFFS, FIX, ATMO, EVS, pickCrew, spawnEnemy, ENEMY_TYPES, RNS, makeContract, POOLS, LDS, BHS, choose, TFS, SAVE, STS, MWS, HBS, USES, AU, AC: () => AC, knockOut, damageEnemy, useTarget, doUse, ENC, G, player, enemies, allies, crates, doors, enc, setDoor, begin, camera, camSet: (y, p) => { camYaw = y; camPitch = p; }, press: a => pressed.add(a), stick };
 $('snd').addEventListener('click', e => { e.stopPropagation(); audio(); setMuted(!MUTED); });
 setMuted(MUTED);
