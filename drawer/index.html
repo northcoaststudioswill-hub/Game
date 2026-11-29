@@ -816,11 +816,11 @@ function runnerInput(u, dt, aiFn, o) {
   if (SEATS[u.seat].cpu) {
     u.ai.t -= dt;
     if (u.ai.t <= 0) { aiFn(u); u.ai.t = rand(0.12, 0.24); }
-    const r = { x: u.ai.dx, y: u.ai.dy, dash: u.ai.dash, act: u.ai.act, grab: u.ai.grab, mash: u.heldBy && Math.random() < 0.12 };
+    const r = { x: u.ai.dx, y: u.ai.dy, dash: u.ai.dash, act: u.ai.act, grab: u.ai.grab, hold: !!u.ai.hold, mash: u.heldBy && Math.random() < 0.12 };
     u.ai.dash = u.ai.act = u.ai.grab = false; return r;
   }
   const i = sin(u.seat);
-  return { x: i.x, y: i.y, dash: o.dashBtn === 'b' ? i.bp : i.ap, act: o.dashBtn === 'b' ? i.ap : false, grab: o.grab ? i.bp : false, mash: i.ap || i.bp };
+  return { x: i.x, y: i.y, dash: o.dashBtn === 'b' ? i.bp : i.ap, act: o.dashBtn === 'b' ? i.ap : false, grab: o.grab ? i.bp : false, hold: i.a, mash: i.ap || i.bp };
 }
 // steering velocity + knockback velocity; dashing into someone hits much harder
 function stepRunners(g, dt, aiFn, o = {}) {
@@ -842,7 +842,8 @@ function stepRunners(g, dt, aiFn, o = {}) {
     if (m > 0.15) u.face = [c.x / m, c.y / m];
     const k = Math.min(1, grip * dt), vmax = u.holding ? maxV * 0.5 : maxV;
     u.mvx += (c.x * vmax - u.mvx) * k; u.mvy += (c.y * vmax - u.mvy) * k;
-    if (c.dash && u.dashCd <= 0 && !u.holding) { u.kx += u.face[0] * dashP; u.ky += u.face[1] * dashP; u.dashCd = 0.95; u.dashT = 0.28; sfx('dash'); if (u.toy) toySquash(u.toy, -0.7); }
+    if (o.onInput && o.onInput(u, c, dt)) { c.x = c.y = 0; m = 0; }
+    if (!o.noDash && c.dash && u.dashCd <= 0 && !u.holding) { u.kx += u.face[0] * dashP; u.ky += u.face[1] * dashP; u.dashCd = 0.95; u.dashT = 0.28; sfx('dash'); if (u.toy) toySquash(u.toy, -0.7); }
     if (c.act && o.onAct) o.onAct(u);
     if (c.grab && o.grab && u.grabCd <= 0) {
       if (u.holding) throwHeld(g, u);
@@ -1510,6 +1511,212 @@ function linerTexA() {
     const g = x.createLinearGradient(0, h - 40, 0, h); g.addColorStop(0, 'rgba(255,190,60,0)'); g.addColorStop(1, 'rgba(255,190,60,0.5)'); x.fillStyle = g; x.fillRect(0, h - 40, w, 40);
   }, [2, 1]);
 }
+
+// ---------- Stapler Sumo (ring-out on a stapler that snaps) ----------
+MINIS.stapler = {
+  name: 'Stapler Sumo', kind: 'RING-OUT',
+  how: 'Fight on top of a giant stapler. When it rattles, it is about to SNAP and launch everyone into the air. Land on the stapler or fall off. Shove and throw the others over the side.',
+  controls: [['stick', 'Move'], ['A', 'Dash / shove'], ['B', 'Grab, B again to throw']],
+  create(seats) {
+    const CX = 640, CY = 400, HX = 330, HY = 125;
+    const world = makeWorld({ bg: '#1c120a', camPos: [0, 10.5, 9.5], look: [0, 0.2, 0.3], shadowBox: 10, fog: [16, 36], sunPos: [5, 14, 8] });
+    const g = { CX, CY, world, t: 0, limit: 45, done: false, ranks: null, us: [], next: 6, warn: 0, snapT: 9, banner: null, snaps: 0 };
+    const n = seats.length;
+    seats.forEach((s, i) => g.us.push(makeRunner(s, CX + (i - (n - 1) / 2) * 140, CY + (i % 2 ? 30 : -30))));
+    g.us.forEach(u => u.dashCd = 2);
+    world.scene.add(floorPlane(80, 80, woodTex('#8a5a32', 'rgba(50,25,10,0.4)', [6, 6]), -4.2));
+    const L = HX * 2 * S3, Wd = HY * 2 * S3, hinge = -L / 2;
+    const base = new THREE.Group(); world.scene.add(base);
+    mk(roundedBox(L + 0.6, 0.5, Wd + 0.3, 0.2), mat('#2b2e35', { r: 0.4, cc: 0.8 }), 0, -1.6, 0, base);
+    mk(roundedBox(1.2, 1.4, Wd * 0.7, 0.2), mat('#2b2e35', { r: 0.4, cc: 0.8 }), hinge + 0.3, -0.9, 0, base);
+    mk(roundedBox(2.2, 0.2, Wd * 0.9, 0.08), mat('#c9ccd1', { m: 0.9, r: 0.25 }), L / 2 - 1.2, -1.28, 0, base);
+    const arm = new THREE.Group(); arm.position.set(hinge, 0, 0); world.scene.add(arm);
+    const red = mat('#d8413a', { r: 0.25, cc: 1 });
+    mk(roundedBox(L, 0.5, Wd, 0.22, 4), red, L / 2, -0.25, 0, arm);
+    mk(roundedBox(L * 0.25, 0.08, Wd * 0.7, 0.04), mat('#1d1d20', { r: 0.5 }), L * 0.12, 0.01, 0, arm);
+    mk(new THREE.CylinderGeometry(0.28, 0.28, Wd + 0.2, 24), mat('#c9ccd1', { m: 1, r: 0.2 }), 0, -0.35, 0, arm).rotation.x = Math.PI / 2;
+    addToys(g);
+    const margin = (x, y) => Math.min(HX - Math.abs(x - CX), HY - Math.abs(y - CY));
+    const ai = u => {
+      if (g.t > 4 && aiGrabLogic(g, u, (x, y) => { const ex = HX - Math.abs(x - CX), ey = HY - Math.abs(y - CY); return ex < ey ? [Math.sign(x - CX) || 1, 0] : [0, Math.sign(y - CY) || 1]; }, v => margin(v.x, v.y) < 55)) return;
+      let best = [0, 0], bs = -1e9; const here = margin(u.x, u.y);
+      for (let k = 0; k < 17; k++) {
+        const a = k * Math.PI / 8, dx = k === 16 ? 0 : Math.cos(a), dy = k === 16 ? 0 : Math.sin(a);
+        const nx = u.x + dx * 70, ny = u.y + dy * 70;
+        let sc = Math.min(margin(nx, ny), 70) * 2 - Math.abs(nx - CX) * 0.08 + rand(0, 10);
+        if (margin(nx, ny) < 12) sc -= 400;
+        if (g.warn > 0) sc -= Math.abs(ny - CY) * 1.5 + Math.abs(nx - CX) * 0.3;   // brace near the middle before a snap
+        if (sc > bs) { bs = sc; best = [dx, dy]; }
+      }
+      u.ai.dx = best[0]; u.ai.dy = best[1];
+      for (const f of g.us) { if (f === u || f.out >= 0 || f.heldBy || f.z > 0) continue; const dx = f.x - u.x, dy = f.y - u.y, d = Math.hypot(dx, dy); if (g.t > 2.5 && d < 90 && here > 35 && margin(f.x, f.y) < 60 && Math.random() < 0.25) { u.face = [dx / d, dy / d]; u.ai.dash = true; break; } }
+    };
+    let ang = 0;
+    g.update = dt => {
+      if (g.done) return;
+      g.t += dt; g.next -= dt;
+      if (g.warn > 0) {
+        g.warn -= dt;
+        if (g.warn <= 0) {   // SNAP
+          g.snaps++; g.snapT = 0; SHAKE = 22; sfx('bump'); sfx('event');
+          for (const u of g.us) {
+            if (!u.alive || u.falling || u.out >= 0 || u.heldBy || u.z > 0) continue;
+            const a = rand(0, Math.PI * 2), p = rand(30, 90) + g.snaps * 18;
+            u.z = 2; u.vz = 560 + g.snaps * 15; u.kx += Math.cos(a) * p; u.ky += Math.sin(a) * p * 0.5; u.stun = 0.2; u.hit = [Math.cos(a), Math.sin(a), 1.2];
+          }
+          world.puffs.add(new THREE.Vector3(L / 2 - 0.6, -1, 0), { n: 12, col: '#d0d4da', glow: '#808080', size: 0.08, spread: 4, up: 4, grav: -10 });
+          if (g.snaps === 1) g.banner = { text: 'SNAP!', t: 1 };
+        }
+      } else if (g.next <= 0) { g.warn = 0.9; g.next = Math.max(2.6, 5.5 - g.t * 0.07); g.banner = { text: 'IT\'S GONNA SNAP!', t: 0.9 }; sfx('tick'); }
+      stepRunners(g, dt, ai, { grab: true });
+      for (const u of g.us) {
+        if (!u.alive) continue;
+        if (u.falling) { u.falling += dt; u.x += u.kx * dt * 0.5; u.y += u.ky * dt * 0.5; if (u.falling > 1.0) u.alive = false; continue; }
+        if (margin(u.x, u.y) < -6 && !(u.z > 0) && !u.heldBy) { knockOut(g, u); sfx('fall'); slowmo(0.5); }
+      }
+      if (g.banner) { g.banner.t -= dt; if (g.banner.t <= 0) g.banner = null; }
+      const standing = g.us.filter(u => u.out < 0).length, settling = g.us.some(u => u.alive && u.falling);
+      if ((standing <= 1 && !settling) || g.t >= g.limit) { g.done = true; g.ranks = placesFrom(g.us); }
+    };
+    world.tick = dt => {
+      g.snapT += dt;
+      const target = g.warn > 0 ? 0.09 + Math.sin(T * 40) * 0.025 : 0;
+      ang = g.snapT < 0.12 ? lerp(ang, -0.05, 0.6) : lerp(ang, target, Math.min(1, dt * 12));
+      arm.rotation.z = ang;
+      for (const u of g.us) {
+        const wx = (u.x - CX) * S3;
+        syncToy(g, u, dt, u.falling ? -u.falling * u.falling * 10 : (wx - hinge) * Math.tan(ang), { flail: u.z > 0 || g.warn > 0 });
+      }
+    };
+    g.draw = () => { drawLabels(g); if (g.banner) txt(g.banner.text, W / 2, 140, 60, '#ff6a55', 'center', 10); };
+    return g;
+  },
+};
+
+// ---------- Rubber Band Slingshot (launch yourself across gaps) ----------
+MINIS.sling = {
+  name: 'Rubber Band Slingshot', kind: 'RING-OUT',
+  how: 'Everyone stands on floating erasers. Hold A to pull back the rubber band, aim with the stick, and let go to fling yourself. Smash into others in mid-air to knock them off. Miss your landing and you fall. The erasers crumble one by one.',
+  controls: [['stick', 'Move / aim'], ['A', 'Hold to pull back, let go to fling']],
+  create(seats) {
+    const CX = 640, CY = 400;
+    const world = makeWorld({ bg: '#1c120a', camPos: [0, 15, 11], look: [0, 0, 0.6], shadowBox: 13, fog: [20, 44], sunPos: [6, 16, 8] });
+    const g = { CX, CY, world, t: 0, limit: 50, done: false, ranks: null, us: [], banner: null, nextSink: 14 };
+    const spots = [[400, 260], [880, 260], [400, 560], [880, 560], [640, 410]];
+    const cols = ['#f29bb5', '#8fd3f4', '#c2e59c', '#ffd27f', '#d7b8f3'];
+    g.isl = spots.map(([x, y], i) => ({ x, y, r: i === 4 ? 85 : 120, alive: true, sink: 0, mesh: null, col: cols[i] }));
+    seats.forEach((s, i) => { const is = g.isl[i % 4]; const u = makeRunner(s, is.x, is.y); u.charge = 0; u.face = [CX - is.x, CY - is.y].map(v => v / Math.hypot(CX - is.x, CY - is.y)); g.us.push(u); });
+    world.scene.add(floorPlane(90, 90, woodTex('#8a5a32', 'rgba(50,25,10,0.4)', [7, 7]), -5));
+    for (const is of g.isl) {
+      const grp = new THREE.Group(); world.scene.add(grp); grp.position.set((is.x - CX) * S3, 0, (is.y - CY) * S3);
+      mk(roundCyl(is.r * S3, 0.7, 0.2, 48), mat(is.col, { r: 0.75, cc: 0.1 }), 0, -0.35, 0, grp);
+      is.mesh = grp;
+    }
+    addToys(g);
+    const onIsland = (x, y) => g.isl.some(is => is.alive && Math.hypot(x - is.x, y - is.y) < is.r + 4);
+    const islandOf = (x, y) => g.isl.find(is => is.alive && Math.hypot(x - is.x, y - is.y) < is.r + 4);
+    const reach = c => { const v = 420 + 720 * c, t = (2 * (320 + 380 * c) + 2) / 1700; return v * t * (1 - 0.15 * t); };
+    const launch = u => {
+      const c = u.charge; u.charge = 0;
+      const d = u.aim || u.face;
+      u.kx = d[0] * (420 + 720 * c); u.ky = d[1] * (420 + 720 * c); u.z = 2; u.vz = 320 + 380 * c; u.flying = true;
+      sfx('whoosh'); if (u.toy) toySquash(u.toy, -1.2);
+      world.puffs.add(new THREE.Vector3((u.x - CX) * S3, 0.3, (u.y - CY) * S3), { n: 8, col: '#fff6e0', size: 0.1, spread: 2, up: 1 });
+    };
+    const onInput = (u, c, dt) => {
+      if (u.z > 0 || u.stun > 0) { u.charge = 0; return false; }
+      if (c.hold) {
+        u.charge = Math.min(1, u.charge + dt / 0.9);
+        const m = Math.hypot(c.x, c.y); if (m > 0.3) u.aim = [c.x / m, c.y / m];
+        if (!u.aim) u.aim = u.face; u.face = u.aim;
+        u.mvx = u.mvy = 0; return true;
+      }
+      if (u.charge > 0.05) launch(u); else u.charge = 0;
+      return false;
+    };
+    const ai = u => {
+      if (u.ai.plan && u.charge < u.ai.plan.c) { u.ai.hold = true; u.ai.dx = u.ai.plan.d[0]; u.ai.dy = u.ai.plan.d[1]; return; }
+      if (u.ai.plan) { u.ai.hold = false; u.ai.plan = null; return; }
+      u.ai.hold = false;
+      const mine = islandOf(u.x, u.y);
+      // pick a target: someone to smash, or a safer island if mine is sinking
+      let tgt = null;
+      if (mine && mine.sink > 0) { const o = g.isl.filter(is => is.alive && is !== mine && is.sink === 0); if (o.length) tgt = pick(o); }
+      if (!tgt && g.t > 1.5 && Math.random() < 0.15) { const foes = g.us.filter(f => f !== u && f.out < 0 && !(f.z > 0)); if (foes.length) tgt = pick(foes); }
+      if (tgt) {
+        const home = tgt.r ? tgt : (islandOf(tgt.x, tgt.y) || tgt), tx = lerp(tgt.x, home.x, 0.45), ty = lerp(tgt.y, home.y, 0.45);
+        const dx = tx - u.x, dy = ty - u.y, D = Math.hypot(dx, dy);
+        let lo = 0, hi = 1; for (let k = 0; k < 12; k++) { const mid = (lo + hi) / 2; if (reach(mid) < D) lo = mid; else hi = mid; }
+        const c = clamp((lo + hi) / 2 + rand(-0.025, 0.025), 0.05, 1), d = [dx / (D || 1), dy / (D || 1)];
+        if (onIsland(u.x + d[0] * reach(c), u.y + d[1] * reach(c)) || tgt.r) { u.ai.plan = { c, d }; u.aim = d; u.ai.hold = true; return; }
+      }
+      if (mine) { const dx = mine.x - u.x, dy = mine.y - u.y, d = Math.hypot(dx, dy); u.ai.dx = d > 30 ? dx / d : 0; u.ai.dy = d > 30 ? dy / d : 0; }
+    };
+    g.update = dt => {
+      if (g.done) return;
+      g.t += dt; g.nextSink -= dt;
+      if (g.nextSink <= 0) {
+        const live = g.isl.filter(is => is.alive && is.sink === 0);
+        if (live.length > 1) { const is = pick(live.filter(x => x.r > 100).length ? live.filter(x => x.r > 100) : live); is.sink = 0.001; g.banner = { text: 'AN ERASER IS CRUMBLING!', t: 1.3 }; sfx('event'); }
+        g.nextSink = 9;
+      }
+      for (const is of g.isl) if (is.sink > 0) { is.sink += dt; if (is.sink > 2.5) is.alive = false; }
+      const flyingBefore = g.us.map(u => u.z > 0);
+      const pre = g.us.map(u => [u.x, u.y, u.z, u.vz]);
+      stepRunners(g, dt, ai, { maxV: 170, noDash: true, onInput });
+      g.us.forEach((u, i) => { u.landAt = null; if (pre[i][2] > 0 && !(u.z > 0)) { const f = pre[i][2] / Math.max(1, pre[i][2] - u.z); u.landAt = [lerp(pre[i][0], u.x, clamp(f, 0, 1)), lerp(pre[i][1], u.y, clamp(f, 0, 1))]; } });
+      // mid-air smashes
+      for (const a of g.us) {
+        if (!(a.z > 0) || !a.alive || a.out >= 0) continue;
+        for (const b of g.us) {
+          if (b === a || !b.alive || b.out >= 0 || b.falling) continue;
+          const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy);
+          if (d < a.r + b.r + 6 && !(a.lastSmash === b && T - a.lastSmashT < 0.4)) {
+            const sp = Math.hypot(a.kx, a.ky) || 1, nx = dx / (d || 1), ny = dy / (d || 1);
+            b.kx += nx * sp * 0.42; b.ky += ny * sp * 0.42; b.stun = 0.7; b.knock = [nx, ny]; b.hit = [nx, ny, 2];
+            a.kx *= 0.35; a.ky *= 0.35; a.lastSmash = b; a.lastSmashT = T;
+            SHAKE = 14; slowmo(0.35); sfx('bump');
+            world.puffs.add(new THREE.Vector3((a.x + b.x) / 2 - CX, 0, 0).multiplyScalar(S3).setY(0.8).setZ(((a.y + b.y) / 2 - CY) * S3), { n: 14, col: '#ffe9b0', glow: '#ffcc55', size: 0.12, spread: 3.5, up: 2 });
+          }
+        }
+      }
+      for (const u of g.us) {
+        if (!u.alive) continue;
+        if (u.falling) { u.falling += dt; if (u.falling > 1.1) u.alive = false; continue; }
+        if (u.heldBy || u.z > 0) continue;
+        if (flyingBefore[g.us.indexOf(u)] && u.landAt) { u.x = u.landAt[0]; u.y = u.landAt[1]; }
+        if (!onIsland(u.x, u.y)) { knockOut(g, u); sfx('fall'); slowmo(0.4); continue; }
+        const is = islandOf(u.x, u.y); if (is && Math.hypot(u.x - is.x, u.y - is.y) > is.r - 8) { const d = Math.hypot(u.x - is.x, u.y - is.y); u.x = is.x + (u.x - is.x) / d * (is.r - 8); u.y = is.y + (u.y - is.y) / d * (is.r - 8); }
+        if (flyingBefore[g.us.indexOf(u)]) { u.kx = 0; u.ky = 0; }
+      }
+      if (g.banner) { g.banner.t -= dt; if (g.banner.t <= 0) g.banner = null; }
+      const standing = g.us.filter(u => u.out < 0).length, settling = g.us.some(u => u.alive && u.falling);
+      if ((standing <= 1 && !settling) || g.t >= g.limit) { g.done = true; g.ranks = placesFrom(g.us); }
+    };
+    const bands = [];
+    world.tick = dt => {
+      for (const is of g.isl) {
+        if (!is.alive) { is.mesh.position.y -= dt * 6; is.mesh.visible = is.mesh.position.y > -5; continue; }
+        is.mesh.position.y = Math.sin(T * 1.3 + is.x) * 0.06 - (is.sink > 0 ? is.sink * 0.15 : 0);
+        is.mesh.rotation.z = is.sink > 0 ? Math.sin(T * 30) * 0.03 : 0;
+      }
+      g.us.forEach((u, i) => {
+        const is = islandOf(u.x, u.y), ground = is ? is.mesh.position.y : 0;
+        syncToy(g, u, dt, u.falling ? -u.falling * u.falling * 9 : ground + (u.z || 0) * S3 * 0 , { flail: u.z > 0, mood: u.charge > 0 ? 'grit' : null });
+        if (u.toy && u.charge > 0) { u.toy.wob.scale.y *= 1 - u.charge * 0.25; }
+        let b = bands[i]; if (!b) { b = new THREE.Group(); const ring = mk(new THREE.TorusGeometry(0.55, 0.05, 8, 32), mat('#d6524a', { r: 0.5 }), 0, 0, 0, b, false); ring.rotation.x = Math.PI / 2; for (let k = 0; k < 6; k++) mk(GEO.sphere, mat(COLORS[u.seat], { em: COLORS[u.seat], ei: 0.6 }), 0, 0, 0, b, false).scale.setScalar(0.08); world.scene.add(b); bands[i] = b; }
+        b.visible = u.charge > 0 && u.alive && u.out < 0;
+        if (b.visible) {
+          const p = u.toy.root.position, d = u.aim || u.face, c = u.charge, R = reach(c) * S3;
+          b.children[0].position.set(p.x - d[0] * (0.4 + c * 0.6), p.y + 0.4, p.z - d[1] * (0.4 + c * 0.6)); b.children[0].scale.set(1, 1 + c, 1);
+          for (let k = 1; k <= 6; k++) { const f = k / 6, hh = Math.sin(f * Math.PI) * (0.5 + c * 2.5); b.children[k].position.set(p.x + d[0] * R * f, p.y + 0.3 + hh, p.z + d[1] * R * f); }
+        }
+      });
+    };
+    g.draw = () => { drawLabels(g); if (g.banner) txt(g.banner.text, W / 2, 140, 46, '#ff9a8a', 'center', 10); };
+    return g;
+  },
+};
 
 const MINI_IDS = Object.keys(MINIS);
 // ---- the board: the drawer loop, the exit, and every rule ----

@@ -171,3 +171,10 @@ Will's call: three.js in one file, characters built in code, all four Party Anim
   - **Junk Avalanche** (new minigame, Will's pick): the drawer tips more and more toward an open edge. Batteries, erasers, dice, spools and tape rolls tumble down (a red marker shows where each will land) and knock you down the slope. Grab and throw work here too.
   - **Event scenes:** The Hand swoops in, lifts a toy, carries it across the drawer and drops it, with the camera following. The Drawer Slam shakes hard, dust bursts along the walls, and everyone falls over. New Junk falls in from above and bounces into place.
 - **Private link:** publishing failed because the account hit its daily limit of 200 publishes (it resets at midnight UTC). Until then, play by downloading `drawer/index.html`.
+
+## v0.6: two more minigames (Nov 29)
+
+Will's picks: Stapler Sumo and Rubber Band Slingshot. There are now 7 minigames.
+
+- **Stapler Sumo** (ring-out): fight on the red top of a giant stapler. It rattles ("IT'S GONNA SNAP!") and then snaps, launching everyone into the air with a small random sideways push. Land on the stapler or fall off. Snaps come faster and harder over time. Shove, grab and throw work too. With CPUs a round runs 19 to 35 seconds.
+- **Rubber Band Slingshot** (ring-out): everyone starts on a floating eraser. Hold A to pull back the rubber band, aim with the stick (dots show exactly where you'll land), and let go to fling yourself. Hit someone in mid-air and you knock them flat and slide them. Landings stick, and missing an eraser means you fall. From 14 seconds on, an eraser crumbles every 9 seconds. With CPUs a round runs 6 to 35 seconds (about 10 on average). People will last longer, since CPUs launch a lot.
