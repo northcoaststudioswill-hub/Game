@@ -25,11 +25,11 @@ function drawBeast(M,id,x,z,yaw,o){o=o||{};const dt=o.frozen?0:ADT,fast=o.atk>=0
 function drawCat(run){const yaw=Math.atan2(C.ax,C.ay),o={nosit:run&&(C.sneak||C.swing>0),crouch:C.sneak&&!C.dashT,
   atk:C.swing>0?1-C.swing/C.swingD:-1,dash:C.dashT>0,hurt:C.hurt>0?1-C.hurt/.25:-1,down:C.down,cast:C.hissA>0?1-C.hissA/.5:-1,cheer:C.cheer>0?1-C.cheer/1.1:-1,happy:!run,
   add:C.hurt>0?.6:(C.inv>0&&C.dashT<=0&&!C.down?.12+.1*Math.sin(time*26):0)};
- const hid=run&&C.sneak&&inBush(RUN.M,C.x,C.y);
+ const hid=run&&C.sneak&&inBush(RUN.M,C.x,C.y);if(C.up){o.nosit=false;o.y=C.z}
  shadow(C.x,C.y,5.4);if(hid)o.c=[.6,.8,.6];
  drawBeast(myCat(),'cat',C.x,C.y,yaw,o);
  /* seen through walls and trees: a soft silhouette, only where something stands in front */
- mPush();mT(C.x,0,C.y);mS(7.5,12,7.5);drawT(MESH.cyl,{c:hex('#ffd94d'),a:.42,unlit:true,behind:true});mPop();
+ mPush();mT(C.x,C.up?C.z:0,C.y);mS(7.5,12,7.5);drawT(MESH.cyl,{c:hex('#ffd94d'),a:.42,unlit:true,behind:true});mPop();
  if(C.swing>0&&C.swing>C.swingD-.14){const sa=clamp((C.swing-(C.swingD-.14))/.14,0,1),rg=CATBASE.range+(C.combo===2?5:0);
   mPush();mT(C.x,6,C.y);mRY(yaw+(1-sa)*(C.combo===1?-1:1));mS(rg,1,rg);drawT(MESH.arc,{c:[1,1,.9],a:.85*sa,unlit:true,glow:true,nocull:true});mPop();
   if(C.combo===2)ringAt(C.x,C.y,rg*(1.5-sa*.7),'#ffd94d',.4*sa,true)}

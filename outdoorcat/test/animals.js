@@ -21,4 +21,19 @@ const {chromium}=require('playwright');const path=require('path');
  ok(L[0]<L[1]&&L[1]<L[2],'dumpster: good stuff '+L[0]+'% at home, '+L[1]+'% halfway, '+L[2]+'% at the far edge');
  const fr=await ev(()=>{const f=(x,y)=>+farness(x,y).toFixed(2);const H=CITY.home;return{home:f(H.x,H.y),plaza:f(...CITY.spots.fair),king:f(...CITY.spots.king),grove:f(...CITY.spots.parkE),marigold:f(...CITY.spots.parkW)}});
  ok(fr.home===0&&fr.king>.5,'how far each place counts as: '+JSON.stringify(fr));
+ /* trees: up you go; the dog waits, gives up; a raccoon follows you up */
+ const tr=await ev(()=>{const R=__oc.RUN(),C=__oc.C,K=__oc.KEYS;R.clouds=[];C.stink=0;C.hp=60;C.inv=0;__oc.OCF.clear();
+  const t=CITY.trees.find(t=>Math.hypot(t.x-CITY.home.x,t.y-CITY.home.y)>300&&!mapBlocked(CITY,t.x+12,t.y,6)&&!mapBlocked(CITY,t.x+40,t.y,12));__oc.OCF.tp(t.x+12,t.y);
+  K.ShiftLeft=true;__oc.step(1/60,2);K.ShiftLeft=false;__oc.step(1/60,20);const up=!!C.up;
+  const dog=__oc.OCF.foe('dog',t.x+40,t.y,{al:true,aw:1});const hp=C.hp;__oc.step(1/60,60*9);const dogHit=hp-C.hp,dogGone=!dog.al;
+  __oc.OCF.clear();C.hp=60;C.inv=0;const rc=__oc.OCF.foe('raccoon',t.x+30,t.y,{al:true,aw:1});__oc.step(1/60,60*6);const rcHit=60-C.hp;
+  K.ShiftLeft=true;__oc.step(1/60,2);K.ShiftLeft=false;__oc.step(1/60,20);return{up,dogHit,dogGone,rcHit,down:!C.up}});
+ ok(tr.up&&tr.dogHit===0&&tr.dogGone,'climbed a tree: the dog could not reach (lost '+tr.dogHit+' hp) and gave up');
+ ok(tr.rcHit>0&&tr.down,'a raccoon climbed up after the cat ('+tr.rcHit+' hp), and POUNCE jumps down');
+ /* finding the way: an alley cat on the far side of a house comes around it */
+ const pf=await ev(()=>{const C=__oc.C;C.up=null;C.z=0;C.hp=999;__oc.OCF.clear();
+  const B=CITY.blds.filter(b=>b.w>130&&b.h>30&&b.h<120&&Math.hypot(b.x-CITY.home.x,b.y-CITY.home.y)>400&&!mapBlocked(CITY,b.x+b.w/2,b.y-24,8)&&!mapBlocked(CITY,b.x+b.w/2,b.y+b.h+24,8)).sort((a,b)=>b.w-a.w)[0];
+  __oc.OCF.tp(B.x+B.w/2,B.y-24);const e=__oc.OCF.foe('alleycat',B.x+B.w/2,B.y+B.h+24,{al:true,aw:1});let n=0,best=1e9;for(;n<60*15;n++){__oc.step(1/60,1);best=Math.min(best,Math.hypot(e.x-C.x,e.y-C.y));if(best<26)break}
+  return{secs:+(n/60).toFixed(1),best:Math.round(best),size:[Math.round(B.w),Math.round(B.h)]}});
+ ok(pf.best<26,'an alley cat behind a '+pf.size.join('x')+' house walked around it to the cat in '+pf.secs+'s');
  console.log(errs.length?'ERRORS '+errs.join('\n'):'no errors');console.log(fails?fails+' FAILED':'ALL PASSED');await br.close();process.exit(fails||errs.length?1:0)})();

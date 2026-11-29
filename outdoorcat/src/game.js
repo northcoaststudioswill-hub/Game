@@ -79,7 +79,7 @@ function readIn(){let mx=0,my=0;const o={};for(const b of BTN){o[b]=false;o['p'+
  for(const id in DEV){const d=DEV[id];if(Math.hypot(d.mx,d.my)>Math.hypot(mx,my)){mx=d.mx;my=d.my}for(const b of BTN){if(d.cur[b])o[b]=true;if(d.pr[b])o['p'+b]=true}}
  const l=Math.hypot(mx,my);if(l>1){mx/=l;my/=l}o.mx=mx;o.my=my;return o}
 function moveCat(M,dt,spd){const l=Math.hypot(IN.mx,IN.my);C.mv=l>.12;if(C.mv){C.ax=IN.mx/l;C.ay=IN.my/l;C.x+=IN.mx*spd*dt;C.y+=IN.my*spd*dt}mapCollide(M,C,5)}
-function catReset(x,y){Object.assign(C,{x,y,stink:0,ax:0,ay:1,swing:0,combo:0,comboT:0,hitAt:-1,dashT:0,dashCd:0,inv:0,hurt:0,hissCd:0,hissA:0,cheer:0,down:false,sneak:false});const s=catStats();C.hp=s.hp;C.charges=s.charges}
+function catReset(x,y){Object.assign(C,{x,y,up:null,z:0,upT:0,stink:0,ax:0,ay:1,swing:0,combo:0,comboT:0,hitAt:-1,dashT:0,dashCd:0,inv:0,hurt:0,hissCd:0,hissA:0,cheer:0,down:false,sneak:false});const s=catStats();C.hp=s.hp;C.charges=s.charges}
 
 /* ---------------- title / home ---------------- */
 let PROMPT=null,banT=0,banMsg='',banCol='#a8f080';
@@ -175,7 +175,7 @@ function killFoe(e){const F=FOES[e.kind];HSTOP=Math.max(HSTOP,F.boss?.25:.09);e.
 function hurtCat(n,e){if(C.inv>0||C.down)return;C.hp-=n;C.hurt=.25;C.inv=.6;RUN.shake=Math.max(RUN.shake,6);RUN.search=null;RUN.extT=0;noise(.09,.4,500,'lowpass');snd(160,.14,70,'sawtooth',.06);ftxt(C.x,C.y,'-'+n,'#ff6a5a');
  if(C.hp<=0){if(has('nine')&&!RUN.nine){RUN.nine=true;C.hp=Math.round(catStats().hp*.3);C.inv=2;say('NINE LIVES',2.5,'#ffd94d');RUN.rings.push({x:C.x,y:C.y,r:50,t:.5,c:'#ffd94d'});for(const f of RUN.foes)if(Math.hypot(f.x-C.x,f.y-C.y)<60)f.stun=1.2}
   else knockedOut()}}
-function knockedOut(){C.down=true;C.hp=0;const keep=has('packrat')?RUN.pack.slice(0,2).filter(i=>!ITEMS[i].q):[];for(const it of keep)SV.stash[it]=(SV.stash[it]||0)+1;
+function knockedOut(){C.down=true;C.up=null;C.z=0;C.hp=0;const keep=has('packrat')?RUN.pack.slice(0,2).filter(i=>!ITEMS[i].q):[];for(const it of keep)SV.stash[it]=(SV.stash[it]||0)+1;
  SV.stats.ko++;RUN.result={ok:false,lost:RUN.pack.length-keep.length,kept:keep,xp:RUN.xp,kills:RUN.kills,t:RUN.t,lvl:SV.lvl-RUN.was.lvl};RUN.overT=1.4;svSave()}
 function extractNow(){const got={};let val=0;for(const it of RUN.pack){if(ITEMS[it].q)misCount('find',it);else{SV.stash[it]=(SV.stash[it]||0)+1;got[it]=(got[it]||0)+1}val+=ITEMS[it].v}
  misCount('extract');if(night()){misCount('night');if(!SV.opie){SV.opie=1;RUN.opieNew=1}}SV.stats.home++;SV.stats.best=Math.max(SV.stats.best,val);const up=addXP(val);if(RUN.trapN)SV.stash.rope=(SV.stash.rope||0)+RUN.trapN;
@@ -191,6 +191,11 @@ function clawHit(){const s=catStats(),fin=C.combo===2,dmg=fin?s.claw*CATBASE.fin
  for(const e of RUN.foes){if(e.dead||e.z>12)continue;const dx=e.x-C.x,dy=e.y-C.y,d=Math.hypot(dx,dy);if(d>rg+e.r)continue;if(d>6&&(dx*C.ax+dy*C.ay)/d<.2)continue;
   hurtFoe(e,dmg,'claw');any=true;if(fin&&!e.dead){if(has('razor'))e.bleed=3;if(!FOES[e.kind].boss&&e.kind!=='dog'){e.kx=dx/(d||1)*90;e.ky=dy/(d||1)*90;e.stun=Math.max(e.stun,.3)}}}
  if(any){C.inv=Math.max(C.inv,.08)}}
+/* ---- trees: a cat goes up. Dogs, geese, skunks and the bosses cannot follow; alley cats and raccoons can, given a moment ---- */
+const CLIMBERS={alleycat:1,raccoon:1};
+function climbUp(t){C.up=t;C.upT=0;C.x=t.x;C.y=t.y;C.swing=0;C.hitAt=-1;RUN.search=null;snd(500,.1,900,'triangle',.04);noise(.12,.15,2200);
+ if(!SV.climbed){SV.climbed=1;say('UP A TREE. DOGS CANNOT CLIMB. RACCOONS CAN.',3.5,'#a8f080')}}
+function climbDown(){const t=C.up;C.up=null;C.z=0;if(Math.hypot(IN.mx,IN.my)>.2){const l=Math.hypot(IN.mx,IN.my);C.ax=IN.mx/l;C.ay=IN.my/l}C.x=t.x+C.ax*10;C.y=t.y+C.ay*10;C.dashT=.16;C.inv=Math.max(C.inv,.3);snd(360,.12,200,'triangle',.04)}
 function pounce(){const s=catStats();if(C.charges<=0||C.dashT>0)return;C.charges--;if(C.dashCd<=0)C.dashCd=s.pounceCd;C.dashT=.2;C.inv=Math.max(C.inv,.3);C.swing=0;C.hitAt=-1;RUN.search=null;
  if(Math.hypot(IN.mx,IN.my)>.2){const l=Math.hypot(IN.mx,IN.my);C.ax=IN.mx/l;C.ay=IN.my/l}snd(300,.14,700,'triangle',.04);noise(.06,.12,1200)}
 function pounceLand(){if(!has('pstrike'))return;let any=false;for(const e of RUN.foes){if(e.dead||e.z>12)continue;const dx=e.x-C.x,dy=e.y-C.y,d=Math.hypot(dx,dy);if(d>20+e.r)continue;hurtFoe(e,14,'pounce');any=true;
@@ -218,7 +223,8 @@ function foeUpdate(e,dt){const F=FOES[e.kind],M=RUN.M;e.mv=false;
  const dx=C.x-e.x,dy=C.y-e.y,d=Math.hypot(dx,dy)||1;
  /* noticing the cat */
  const hidden=C.sneak&&inBush(M,C.x,C.y)&&!(C.stink>0);let see=F.see*(C.sneak?(has('soft')?.32:.5):1)*(C.stink>0?1.8:1);if(night()){if(has('shadow'))see*=.45;if(e.kind==='raccoon'||e.kind==='king')see*=1.25}
- const can=!C.down&&!hidden&&d<see&&(d<26||mapLOS(M,e.x,e.y,C.x,C.y));
+ if(e.bored>0)e.bored-=dt;
+ const can=!(e.bored>0)&&!C.down&&!hidden&&d<see*(C.up&&!e.al?.4:1)&&(d<26||mapLOS(M,e.x,e.y,C.x,C.y));
  if(e.hunt&&!C.down){e.al=true;e.aw=1}
  else if(can){e.aw=Math.min(1,e.aw+dt/(C.sneak?1.1:.45));e.lost=0;if(e.aw>=1&&!e.al){e.al=true;snd(880,.05,1100,'square',.025)}}
  else{if(e.al){e.lost+=dt;if(e.lost>(hidden?1.2:4)||C.down){e.al=false;e.aw=0;e.st='idle'}}else e.aw=Math.max(0,e.aw-dt*.5)}
@@ -241,7 +247,7 @@ function foeUpdate(e,dt){const F=FOES[e.kind],M=RUN.M;e.mv=false;
   else if(e.st==='circle'){e.z=26;e.ang+=dt*2.6;const tx=C.x+Math.cos(e.ang)*56,ty=C.y+Math.sin(e.ang)*56;foeMove(e,tx-e.x,ty-e.y,F.spd,dt);e.t-=dt;
    if(!e.al){e.st='idle';return}if(e.t<=0){e.st='wind';e.t=.45;e.dx=dx/d;e.dy=dy/d;e.yaw=Math.atan2(dx,dy)}}
   else if(e.st==='wind'){e.t-=dt;if(e.t>.15){e.dx=dx/d;e.dy=dy/d;e.yaw=Math.atan2(dx,dy)}if(e.t<=0){e.st='swoop';e.t=.6;e.hit=false;snd(1200,.2,500,'sawtooth',.03)}}
-  else if(e.st==='swoop'){e.t-=dt;e.z=6+20*Math.abs(e.t/.6*2-1);e.x+=e.dx*230*dt;e.y+=e.dy*230*dt;e.mv=true;if(!e.hit&&d<e.r+7&&e.z<14){e.hit=true;hurtCat(F.dmg,e)}if(e.t<=0){e.st='land';e.t=1.6}}
+  else if(e.st==='swoop'){e.t-=dt;e.z=6+20*Math.abs(e.t/.6*2-1);e.x+=e.dx*230*dt;e.y+=e.dy*230*dt;e.mv=true;if(!e.hit&&d<e.r+7&&(C.up?e.z>8:e.z<14)){e.hit=true;hurtCat(F.dmg,e)}if(e.t<=0){e.st='land';e.t=1.6}}
   else if(e.st==='land'){e.z=Math.max(0,e.z-70*dt);e.t-=dt;if(e.t<=0)e.st=e.al?'up':'idle';if(e.st==='up')e.t=.5}
   e.x=clamp(e.x,8,M.w-8);e.y=clamp(e.y,8,M.h-8);return}
 
@@ -253,10 +259,14 @@ function foeUpdate(e,dt){const F=FOES[e.kind],M=RUN.M;e.mv=false;
  /* geese hold the creek: they come at you hard, then go back to the water */
  if(e.kind==='goose'){if(e.ret>0){e.ret-=dt;e.al=false;e.aw=0;foeMove(e,e.hx-e.x,e.hy-e.y,F.spd*.8,dt);return}
   if(e.al&&Math.hypot(e.x-e.hx,e.y-e.hy)>F.leash&&e.st!=='wind'&&e.st!=='lunge'){e.al=false;e.aw=0;e.st='idle';e.lost=0;e.ret=3;snd(520,.12,380,'square',.03)}}
+ /* the cat is up a tree: the ones that cannot climb wait at the bottom, then lose interest; climbers go up after a moment */
+ if(C.up&&e.al&&!CLIMBERS[e.kind]&&e.st!=='lunge'){e.st='idle';e.treeT=(e.treeT||0)+dt;if(d>e.r+14)foeMove(e,...chase(e,dx,dy,d),F.spd*.8,dt);else{e.yaw=Math.atan2(dx,dy);if(Math.random()<dt*.8)ftxt(e.x,e.y,e.kind==='dog'?'WOOF':'...','#c8c8d0')}
+  if(e.treeT>6&&!e.hunt){e.al=false;e.aw=0;e.lost=0;e.treeT=0;e.bored=5;ftxt(e.x,e.y,'BORED','#c8c8d0')}return}
+ if(!C.up)e.treeT=0;
  /* everything that walks up and hits you: alley cats, raccoons, the dog, the King, geese */
  if(e.st==='wind'){e.t-=dt;if(e.t>F.wind*.4){e.dx=dx/d;e.dy=dy/d;e.yaw=Math.atan2(dx,dy)}if(e.t<=0){e.st='lunge';e.t=.2;e.hit=false;noise(.05,.2,1400)}return}
  if(e.st==='lunge'){e.t-=dt;if(!(e.root>0)){e.x+=e.dx*F.lunge/.2*dt;e.y+=e.dy*F.lunge/.2*dt;mapCollide(M,e,e.r*.7)}e.mv=true;
-  if(!e.hit&&d<e.r+8){e.hit=true;hurtCat(Math.round(F.dmg*(e.hunt?1.15:1)),e)}if(e.t<=0){e.st='rec';e.t=F.cd*(F.boss&&e.hp<e.max*.5?.7:1);e.n++}return}
+  if(!e.hit&&(C.up?CLIMBERS[e.kind]&&d<e.r+20:d<e.r+8)){e.hit=true;hurtCat(Math.round(F.dmg*(e.hunt?1.15:1)),e)}if(e.t<=0){e.st='rec';e.t=F.cd*(F.boss&&e.hp<e.max*.5?.7:1);e.n++}return}
  if(e.t>0)e.t-=dt;
  if(!e.al){if(e.st!=='idle')e.st='idle';const far=Math.hypot(e.x-e.hx,e.y-e.hy);
   if(far>(e.kind==='dog'?150:60))foeMove(e,e.hx-e.x,e.hy-e.y,F.spd*.6,dt);else if(e.kind!=='king')foeWander(e,dt,e.kind==='dog'?120:40,F.spd*(e.kind==='dog'?.45:.3));return}
@@ -265,10 +275,25 @@ function foeUpdate(e,dt){const F=FOES[e.kind],M=RUN.M;e.mv=false;
  if(F.boss){if(!RUN.kingAdds&&e.hp<e.max*.5){RUN.kingAdds=true;say('HE CALLS THE FAMILY',2.5,'#ff8a7a');for(const s of[-1,1])RUN.foes.push(mkFoe('raccoon',e.x+s*24,e.y-10,{al:true,aw:1,hunt:true}))}
   e.pt=(e.pt||2)-dt;if(e.pt<=0&&d>60){e.pt=2.4;for(const a of[-.25,0,.25]){const c=Math.cos(a),s=Math.sin(a);RUN.projs.push({x:e.x,y:e.y,vx:(dx/d*c-dy/d*s)*130,vy:(dx/d*s+dy/d*c)*130,life:1.6,dmg:10,c:'#c8c8d0',big:1})}snd(200,.1,120,'square',.04)}}
  const sp=F.spd*(e.hunt?1.2:1)*(night()&&e.kind==='raccoon'?1.15:1);
+ if(C.up&&CLIMBERS[e.kind]&&d<F.reach+e.r){e.treeT=(e.treeT||0)+dt;if(e.treeT<2.2){e.yaw=Math.atan2(dx,dy);if(e.treeT<dt*1.5)ftxt(e.x,e.y,'CLIMBING','#ff8a7a');return}}
  if(d<F.reach+e.r&&e.t<=0){e.st='wind';e.t=F.wind;e.dx=dx/d;e.dy=dy/d;snd(e.kind==='dog'?120:500,.12,e.kind==='dog'?90:700,'sawtooth',.03);return}
  if(e.kind==='alleycat'&&e.t>0&&d<52){e.sd=e.sd||(Math.random()<.5?-1:1);foeMove(e,-dy*e.sd+(d<34?-dx:dx*.3),dx*e.sd+(d<34?-dy:dy*.3),sp*.75,dt);e.yaw=Math.atan2(dx,dy)}
- else if(d>F.reach+e.r-4)foeMove(e,dx,dy,sp,dt);else e.yaw=Math.atan2(dx,dy)}
+ else if(d>F.reach+e.r-4)foeMove(e,...chase(e,dx,dy,d),sp,dt);else e.yaw=Math.atan2(dx,dy)}
 
+/* ---- finding the way: a distance map spreads out from the cat over the walkable grid a few times a second;
+   anything chasing that cannot see a straight way to the cat walks downhill on it, around houses and fences ---- */
+const FLOWR=70;
+function flowBuild(){const M=RUN.M;if(!M.walk)return;const G=M.wG,cw=M.wcw,ch=M.wch,cx=(C.x/G)|0,cy=(C.y/G)|0,x0=Math.max(0,cx-FLOWR),y0=Math.max(0,cy-FLOWR),w=Math.min(cw,cx+FLOWR+1)-x0,h=Math.min(ch,cy+FLOWR+1)-y0;
+ let F=RUN.flow;if(!F||F.d.length<w*h)F=RUN.flow={d:new Int16Array((FLOWR*2+1)*(FLOWR*2+1)),q:new Int32Array((FLOWR*2+1)*(FLOWR*2+1))};F.x0=x0;F.y0=y0;F.w=w;F.h=h;F.t=.3;
+ const d=F.d,q=F.q;d.fill(-1);let qh=0,qt=0;const s=(cy-y0)*w+(cx-x0);d[s]=0;q[qt++]=s;
+ while(qh<qt){const i=q[qh++],x=i%w,y=(i/w)|0,v=d[i]+1;
+  if(x>0){const j=i-1;if(d[j]<0&&M.walk[(y+y0)*cw+x+x0-1]){d[j]=v;q[qt++]=j}}if(x<w-1){const j=i+1;if(d[j]<0&&M.walk[(y+y0)*cw+x+x0+1]){d[j]=v;q[qt++]=j}}
+  if(y>0){const j=i-w;if(d[j]<0&&M.walk[(y+y0-1)*cw+x+x0]){d[j]=v;q[qt++]=j}}if(y<h-1){const j=i+w;if(d[j]<0&&M.walk[(y+y0+1)*cw+x+x0]){d[j]=v;q[qt++]=j}}}}
+function chase(e,dx,dy,d){if(d<40)return[dx,dy];e.lt=(e.lt||0)-1/60;if(e.lt<=0){e.lt=.3;e.los=mapLOS(RUN.M,e.x,e.y,C.x,C.y)}if(e.los)return[dx,dy];
+ const F=RUN.flow,M=RUN.M;if(!F)return[dx,dy];const G=M.wG,cx=((e.x/G)|0)-F.x0,cy=((e.y/G)|0)-F.y0;if(cx<1||cy<1||cx>=F.w-1||cy>=F.h-1)return[dx,dy];
+ let bv=F.d[cy*F.w+cx],bx=0,by=0;if(bv<0)bv=1e4;
+ for(let oy=-1;oy<=1;oy++)for(let ox=-1;ox<=1;ox++){if(!ox&&!oy)continue;const v=F.d[(cy+oy)*F.w+cx+ox];if(v>=0&&v<bv&&(!ox||!oy||(F.d[cy*F.w+cx+ox]>=0&&F.d[(cy+oy)*F.w+cx]>=0))){bv=v;bx=ox;by=oy}}
+ if(!bx&&!by)return[dx,dy];return[(cx+bx+F.x0+.5)*G-e.x,(cy+by+F.y0+.5)*G-e.y]}
 /* ---- one step outside ---- */
 function nearThing(){const M=RUN.M;let b=null,bd=1e9;
  for(const c of M.cont){if(RUN.looted[c.id]||(c.ev&&c.ev!==RUN.today))continue;const d=Math.hypot(C.x-c.x,C.y-c.y);if(d<(c.kind==='dump'||c.kind==='hoard'?27:19)&&d<bd){bd=d;b={k:'cont',c,n:'SEARCH '+CONT[c.kind].n}}}
@@ -286,11 +311,13 @@ function raidUpdate(dt){const M=RUN.M,s=catStats();RUN.t+=dt;if(RUN.shake>0)RUN.
  if(C.charges<s.charges){C.dashCd-=dt;if(C.dashCd<=0){C.charges++;C.dashCd=s.pounceCd}}
  C.sneak=IN.sup&&C.dashT<=0;
  /* what is in reach */
- PROMPT=nearThing();const threat=RUN.foes.some(e=>!e.dead&&e.al&&Math.hypot(e.x-C.x,e.y-C.y)<60);
+ PROMPT=C.up?null:nearThing();const threat=RUN.foes.some(e=>!e.dead&&e.al&&Math.hypot(e.x-C.x,e.y-C.y)<60);
  /* actions */
  if(C.dashT>0){C.dashT-=dt;C.x+=C.ax*300*dt;C.y+=C.ay*300*dt;mapCollide(M,C,5);C.mv=true;if(C.dashT<=0)pounceLand()}
  else{
-  if(IN.pdash)pounce();
+  if(C.up){C.upT+=dt;C.z=Math.min(C.up.s*(C.up.pine?40:44),C.upT*110);C.mv=false;if(Math.hypot(IN.mx,IN.my)>.2){const l=Math.hypot(IN.mx,IN.my);C.ax=IN.mx/l;C.ay=IN.my/l}if(IN.pdash&&C.upT>.25)climbDown();else if(IN.pb)hiss()}
+  else{
+  if(IN.pdash){const t=treeNear(M,C.x,C.y,17);if(t&&!RUN.search)climbUp(t);else pounce()}
   if(IN.pb)hiss();
   if(IN.psp)layTrap();
   if(RUN.search){const sc=RUN.search,c=sc.c,K=CONT[c.kind];
@@ -302,9 +329,10 @@ function raidUpdate(dt){const M=RUN.M,s=catStats();RUN.t+=dt;if(RUN.shake>0)RUN.
    if(PROMPT&&!threat){if(PROMPT.k==='cont'){RUN.search={c:PROMPT.c,t:0}}else{RUN.bowls[PROMPT.i]=1;C.hp=Math.min(s.hp,C.hp+35);ftxt(C.x,C.y,'+35','#a8f080');snd(440,.08,660,'triangle')}}
    else if(C.swing<=0)clawSwing()}
   if(C.swing>0){C.swing-=dt;if(C.hitAt>=0&&C.swing<=C.hitAt){C.hitAt=-1;clawHit()}}
-  if(!RUN.search)moveCat(M,dt,s.spd*(C.sneak?(has('soft')?.75:.5):1)*(C.swing>0?.45:1)*(C.inCloud?.6:1));else C.mv=false;C.inCloud=false}
+  if(!RUN.search)moveCat(M,dt,s.spd*(C.sneak?(has('soft')?.75:.5):1)*(C.swing>0?.45:1)*(C.inCloud?.6:1));else C.mv=false}C.inCloud=false}
  if(Math.hypot(C.x-M.home.x,C.y-M.home.y)>70)RUN.leftHome=true;
  /* the animals */
+ if(!RUN.flow||(RUN.flow.t-=dt)<=0)flowBuild();
  /* the map is big: only what is within a few blocks of the cat (or hunting it) is awake */
  const act=RUN.foes.filter(e=>e.hunt||e.dead||(Math.abs(e.x-C.x)<800&&Math.abs(e.y-C.y)<800));for(const e of act)foeUpdate(e,dt);
  for(let i=0;i<act.length;i++)for(let j=i+1;j<act.length;j++){const a=act[i],b=act[j];if(a.dead||b.dead||a.z>12||b.z>12)continue;const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy),m=(a.r+b.r)*.8;if(d<m&&d>.01){const p=(m-d)/2;a.x-=dx/d*p;a.y-=dy/d*p;b.x+=dx/d*p;b.y+=dy/d*p}}
@@ -327,7 +355,7 @@ function raidUpdate(dt){const M=RUN.M,s=catStats();RUN.t+=dt;if(RUN.shake>0)RUN.
  RUN.drops=RUN.drops.filter(d=>!d.got);
  /* the way home: stand on it and hold still */
  RUN.ext=null;for(const x of M.ext)if(Math.hypot(C.x-x.x,C.y-x.y)<22)RUN.ext=x;
- if(RUN.ext&&RUN.leftHome&&!threat&&C.dashT<=0){RUN.extT+=dt;if(((RUN.extT*4)|0)!==(((RUN.extT-dt)*4)|0))snd(440+RUN.extT*120,.04,0,'triangle',.03);if(RUN.extT>=RAID.extractT)extractNow()}else RUN.extT=Math.max(0,RUN.extT-dt*2);
+ if(RUN.ext&&RUN.leftHome&&!threat&&C.dashT<=0&&!C.up){RUN.extT+=dt;if(((RUN.extT*4)|0)!==(((RUN.extT-dt)*4)|0))snd(440+RUN.extT*120,.04,0,'triangle',.03);if(RUN.extT>=RAID.extractT)extractNow()}else RUN.extT=Math.max(0,RUN.extT-dt*2);
  /* bits */
  for(const q of RUN.parts){q.x+=q.vx*dt;q.y+=q.vy*dt;q.z+=q.vz*dt;q.vz-=160*dt;q.life-=dt}RUN.parts=RUN.parts.filter(q=>q.life>0);
  for(const q of RUN.txt){q.t-=dt;q.z+=22*dt}RUN.txt=RUN.txt.filter(q=>q.t>0);

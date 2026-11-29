@@ -13,7 +13,7 @@
 'use strict';
 const W=320,H=260; /* the yard; also what the shared input layer calls the play area */
 function seeded(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
-function mkMap(w,h,base){return{w,h,base,blds:[],solids:[],bushes:[],cont:[],spawns:[],ext:[],lamps:[],bowls:[],paint:[],ops:[],quest:{},names:[]}}
+function mkMap(w,h,base){return{w,h,base,trees:[],blds:[],solids:[],bushes:[],cont:[],spawns:[],ext:[],lamps:[],bowls:[],paint:[],ops:[],quest:{},names:[]}}
 const GRASS='#4f9440',WALK='#a8a498',ROAD='#484850',LOT='#5a5a62',ALLEY='#3e3c44',DIRT='#8a7450',PARK='#5aa648',PATH='#c8b080',WATER='#3a88c8',STONE='#b0a8a0',SOIL='#5a3c24';
 function paint(M,x,y,w,h,c){M.paint.push({x,y,w,h,c})}
 /* a drawing step that knows where it is, so the map can be baked in tiles and only nearby tiles drawn */
@@ -45,7 +45,7 @@ function fenceV(M,x,y0,y1,gaps,col,ht){gaps=(gaps||[]).slice().sort((a,b)=>a[0]-
  for(const g of gaps){if(g[0]>y)seg.push([y,g[0]]);y=g[1]}if(y<y1)seg.push([y,y1]);
  for(const s of seg){solid(M,x-1.5,s[0],3,s[1]-s[0]);M.ops.push(b=>{const c=col||'#e8e0d0',h2=ht||12;b.box(x,h2*.55,(s[0]+s[1])/2,1.2,h2*.7,s[1]-s[0],shade(c,.8),c);
    for(let pz=s[0];pz<=s[1]+.1;pz+=Math.max(10,(s[1]-s[0])/Math.max(1,Math.round((s[1]-s[0])/22))))b.box(x,h2/2,pz,2,h2,2,shade(c,.7),c)})}}
-function tree(M,x,y,s,pine){s=s||1;solid(M,x-4,y-4,8,8);opAt(M,x,y,b=>{b.cyl(x,0,y,3.2*s,2.2*s,22*s,6,'#5a3a20','#7a5230');
+function tree(M,x,y,s,pine){s=s||1;solid(M,x-4,y-4,8,8);M.trees.push({x,y,s,pine:!!pine});opAt(M,x,y,b=>{b.cyl(x,0,y,3.2*s,2.2*s,22*s,6,'#5a3a20','#7a5230');
   if(pine){b.cyl(x,14*s,y,15*s,0,26*s,7,'#1c5a30','#3c8a48');b.cyl(x,28*s,y,10*s,0,22*s,7,'#226a38','#4ca058')}
   else{b.sph(x,32*s,y,17*s,14*s,16*s,8,6,'#2c7028','#68c850');b.sph(x+8*s,41*s,y-3*s,10*s,9*s,10*s,7,5,'#3c8840','#80e060');b.sph(x-9*s,38*s,y+4*s,9*s,8*s,9*s,7,5,'#2c7028','#60c048')}})}
 function bush(M,x,y,r){r=r||12;M.bushes.push({x,y,r});opAt(M,x,y,b=>{b.sph(x,r*.5,y,r,r*.72,r*.9,7,5,'#1c5a24','#4ca83c');b.sph(x+r*.6,r*.4,y+r*.3,r*.6,r*.5,r*.6,6,4,'#226a2c','#58b848');b.sph(x-r*.55,r*.42,y-r*.2,r*.62,r*.5,r*.6,6,4,'#1c5a24','#44a038')})}
@@ -199,6 +199,7 @@ function reachFix(M){const G=10,cw=Math.ceil(M.w/G),ch=Math.ceil(M.h/G),ok=new U
  for(const k in M.quest)if(!near(M.quest[k].x,M.quest[k].y,8)){move(M.quest[k]);moved++}
  for(const e of M.ext)if(!near(e.x,e.y,12)){move(e);moved++}
  M.night=M.night.map(p=>{const o={x:p[0],y:p[1]};if(!near(o.x,o.y,10))move(o);return[o.x,o.y]});
+ M.walk=ok;M.wcw=cw;M.wch=ch;M.wG=G;
  M.cont=M.cont.filter(c=>near(c.x,c.y,(c.kind==='dump'||c.kind==='hoard'?27:19)-3));M.cont.forEach((c,i)=>c.id=i);M.reachMoved=moved}
 /* what to call where you are standing: a named place if you are in one, else the street you are on or beside */
 function areaName(M,x,y){if(!M.gen)return'';const px=x/MU,py=y/MU,c=M.cell(x,y),R=M.homeRect,Q=M.marRect;
@@ -238,6 +239,7 @@ function buildHome(){const M=mkMap(W,H,GRASS);
 const SG=140;
 function mapIndex(M){const gw=M.sgw=Math.ceil(M.w/SG)+2,gh=Math.ceil(M.h/SG)+2,g=M.sg=[];for(let i=0;i<gw*gh;i++)g.push([]);
  for(const s of M.solids){const c0=Math.max(0,(s.x/SG|0)+1),c1=Math.min(gw-1,((s.x+s.w)/SG|0)+1),r0=Math.max(0,(s.y/SG|0)+1),r1=Math.min(gh-1,((s.y+s.h)/SG|0)+1);for(let r=r0;r<=r1;r++)for(let c=c0;c<=c1;c++)g[r*gw+c].push(s)}
+ const tg=M.tg=[];for(let i=0;i<gw*gh;i++)tg.push([]);for(const t of M.trees){const c=clamp((t.x/SG|0)+1,0,gw-1),r=clamp((t.y/SG|0)+1,0,gh-1);tg[r*gw+c].push(t)}
  const bg=M.bg=[];for(let i=0;i<gw*gh;i++)bg.push([]);for(const b of M.bushes){const c=clamp((b.x/SG|0)+1,0,gw-1),r=clamp((b.y/SG|0)+1,0,gh-1);bg[r*gw+c].push(b)}}
 const _near=[];
 function solidsNear(M,x0,y0,x1,y1){if(!M.sg)return M.solids;_near.length=0;const gw=M.sgw,gh=M.sg.length/gw,c0=clamp((Math.min(x0,x1)/SG|0)+1,0,gw-1),c1=clamp((Math.max(x0,x1)/SG|0)+1,0,gw-1),r0=clamp((Math.min(y0,y1)/SG|0)+1,0,gh-1),r1=clamp((Math.max(y0,y1)/SG|0)+1,0,gh-1);
@@ -253,6 +255,9 @@ function mapLOS(M,ax,ay,bx,by){const dx=bx-ax,dy=by-ay,L=solidsNear(M,ax,ay,bx,b
   let t0=0,t1=1,hit=true;const e=[[-dx,ax-s.x],[dx,s.x+s.w-ax],[-dy,ay-s.y],[dy,s.y+s.h-ay]];
   for(const[p,q]of e){if(p===0){if(q<0){hit=false;break}}else{const t=q/p;if(p<0){if(t>t1){hit=false;break}if(t>t0)t0=t}else{if(t<t0){hit=false;break}if(t<t1)t1=t}}}
   if(hit)return false}return true}
+/* the nearest tree trunk within r, if any */
+function treeNear(M,x,y,r){if(!M.tg)return null;const gw=M.sgw,gh=M.tg.length/gw,c=clamp((x/SG|0)+1,1,gw-2),rr=clamp((y/SG|0)+1,1,gh-2);let b=null,bd=r;
+ for(let j=rr-1;j<=rr+1;j++)for(let i=c-1;i<=c+1;i++)for(const t of M.tg[j*gw+i]){const d=Math.hypot(x-t.x,y-t.y);if(d<bd){bd=d;b=t}}return b}
 function inBush(M,x,y){if(M.bg){const gw=M.sgw,gh=M.bg.length/gw,c=clamp((x/SG|0)+1,1,gw-2),r=clamp((y/SG|0)+1,1,gh-2);for(let j=r-1;j<=r+1;j++)for(let i=c-1;i<=c+1;i++)for(const b of M.bg[j*gw+i])if(Math.hypot(x-b.x,y-b.y)<b.r*.85)return true;return false}
  for(const b of M.bushes)if(Math.hypot(x-b.x,y-b.y)<b.r*.85)return true;return false}
 const HOME=buildHome(),CITY=buildCity();

@@ -37,6 +37,7 @@ const {chromium}=require('playwright');const path=require('path');
  await ev(()=>{__oc.RUN().clouds=[];__oc.C.stink=0;__oc.OCF.clear();const s=CITY.spawns.find(s=>s.kind==='goose');__oc.OCF.tp(s.x+44,s.y+10);for(const d of[[0,0],[16,-14]])__oc.OCF.foe('goose',s.x+d[0],s.y+d[1],{al:true,aw:1})});await pg.waitForTimeout(700);await shot('25-goose');
  await ev(()=>{const S=__oc.SV();S.opie=1;for(const id of['porchlamp','stump','pond'])S.deco.owned[id]=1;S.deco.placed=[{id:'porchlamp',x:216,y:100,r:0},{id:'stump',x:110,y:120,r:0},{id:'pond',x:250,y:170,r:0}];__oc.OCF.home();__oc.OCF.tp(196,96)});await shot('26-opie');
  await ev(()=>{__oc.OCF.talk('OPIE')});await shot('27-opie-talk');
+ await ev(()=>{__oc.OCF.home();__oc.OCF.go();__oc.OCF.clear();const t=CITY.trees.find(t=>Math.hypot(t.x-CITY.home.x,t.y-CITY.home.y)>300&&!mapBlocked(CITY,t.x+12,t.y,6)&&!mapBlocked(CITY,t.x+40,t.y,12));__oc.OCF.tp(t.x+12,t.y);climbUp(t);__oc.OCF.foe('dog',t.x+34,t.y+14,{al:true,aw:1})});await pg.waitForTimeout(1400);await shot('30-up-a-tree');
  await ev(()=>{__oc.SV().cat=null;catOpen(true);CT.coat=4;CT.collar=3;CT.name='MOCHI'});await shot('28-cat-screen');
  await ev(()=>{CT.coat=6;CT.collar=0;uiSel=2});await shot('29-cat-siamese');
  console.log(errs.length?'ERRORS:\n'+[...new Set(errs)].slice(0,12).join('\n'):'no console errors');await br.close()})();
