@@ -150,6 +150,133 @@
     }
   });
 
+
+  /* ------------------------------------------------------------ Giant spider: 65 joints, about 1 m at the body, 4 m across the legs
+     Eight legs of six joints each (coxa, femur, patella, tibia, metatarsus, tarsus), two fangs, two four-joint palps. */
+  const SPIDER_ANG = [55, 22, -18, -50];   // leg 1 points forward and out, leg 4 back and out (degrees from the side)
+  const SPIDER_K = [1.15, 1.0, 1.0, 1.15];  // front and back legs are longer
+  const spider = make(1, (J, E) => {
+    const B = 'Body', F = 'Fangs and palps', G = 'Legs';
+    J(B, 'cephalothorax', null, 0, 0.9, 0.1, 0.13);
+    J(B, 'pedicel', 'cephalothorax', 0, 0, -0.3, 0.06);
+    J(B, 'abdomen1', 'pedicel', 0, 0.06, -0.22, 0.11);
+    J(B, 'abdomen2', 'abdomen1', 0, 0.04, -0.38, 0.13);
+    J(B, 'spinnerets', 'abdomen2', 0, -0.06, -0.34, 0.05);
+    E(B, 'abdomenTip', 'spinnerets', 0, -0.03, -0.08);
+    for (const [S, s] of SIDES) {
+      J(F, 'chelicera' + S, 'cephalothorax', s * 0.06, -0.05, 0.26, 0.045, s);
+      J(F, 'fang' + S, 'chelicera' + S, 0, -0.12, 0.05, 0.03, s);
+      E(F, 'fangTip' + S, 'fang' + S, -s * 0.01, -0.07, -0.03, s);
+      J(F, 'palp1' + S, 'cephalothorax', s * 0.11, -0.04, 0.22, 0.035, s);
+      J(F, 'palp2' + S, 'palp1' + S, s * 0.1, 0.08, 0.12, 0.03, s);
+      J(F, 'palp3' + S, 'palp2' + S, s * 0.04, -0.06, 0.12, 0.028, s);
+      J(F, 'palp4' + S, 'palp3' + S, 0, -0.12, 0.06, 0.025, s);
+      E(F, 'palpTip' + S, 'palp4' + S, 0, -0.08, 0.03, s);
+      for (let i = 1; i <= 4; i++) {
+        const a = SPIDER_ANG[i - 1] * Math.PI / 180, dx = s * Math.cos(a), dz = Math.sin(a), k = SPIDER_K[i - 1];
+        const L = (n) => 'leg' + i + n + S;
+        J(G, L('Coxa'), 'cephalothorax', s * 0.11, -0.03, 0.14 - (i - 1) * 0.1, 0.05, s);
+        J(G, L('Femur'), L('Coxa'), dx * 0.12, -0.02, dz * 0.12, 0.045, s);
+        J(G, L('Patella'), L('Femur'), dx * 0.55 * k, 0.45, dz * 0.55 * k, 0.04, s);
+        J(G, L('Tibia'), L('Patella'), dx * 0.18 * k, 0.02, dz * 0.18 * k, 0.035, s);
+        J(G, L('Metatarsus'), L('Tibia'), dx * 0.42 * k, -0.6, dz * 0.42 * k, 0.03, s);
+        J(G, L('Tarsus'), L('Metatarsus'), dx * 0.22 * k, -0.55, dz * 0.22 * k, 0.025, s);
+        E(G, L('Tip'), L('Tarsus'), dx * 0.14 * k, -0.2, dz * 0.14 * k, s);
+      }
+    }
+  });
+
+  /* ------------------------------------------------------------ Eagle: 76 joints, built at 1.6x a golden eagle (about 3 m wingspan)
+     Five neck joints, a fanned tail, wings with an alula, five primary and four secondary feathers, and taloned feet. */
+  const eagle = make(1.6, (J, E) => {
+    const B = 'Body and tail', H = 'Neck and head', W = 'Wing', L = 'Leg and talons';
+    J(B, 'pelvis', null, 0, 0.42, -0.05, 0.03);
+    J(B, 'spine1', 'pelvis', 0, 0.03, 0.08, 0.028);
+    J(B, 'spine2', 'spine1', 0, 0.04, 0.08, 0.028);
+    J(B, 'spine3', 'spine2', 0, 0.05, 0.06, 0.03);
+    const neck = [[0.05, 0.03], [0.05, 0.02], [0.05, 0.01], [0.04, 0.02], [0.03, 0.03]];
+    neck.forEach((o, i) => J(H, 'neck' + (i + 1), i ? 'neck' + i : 'spine3', 0, o[0], o[1], 0.022 - i * 0.001));
+    J(H, 'head', 'neck5', 0, 0.02, 0.03, 0.026);
+    E(H, 'beakTip', 'head', 0, -0.03, 0.1);
+    J(H, 'beakLower', 'head', 0, -0.03, 0.03, 0.012);
+    E(H, 'beakLowerTip', 'beakLower', 0, -0.005, 0.06);
+    J(B, 'tail1', 'pelvis', 0, 0.01, -0.08, 0.022);
+    J(B, 'tail2', 'tail1', 0, -0.01, -0.06, 0.02);
+    for (let i = 1; i <= 5; i++) {
+      const x = (i - 3) * 0.035, sd = Math.sign(x);
+      J(B, 'tailFeather' + i, 'tail2', x * 0.4, 0, -0.02, 0.01, sd);
+      E(B, 'tailFeatherTip' + i, 'tailFeather' + i, x * 1.6, -0.01, -0.22, sd);
+    }
+    for (const [S, s] of SIDES) {
+      J(W, 'wingShoulder' + S, 'spine3', s * 0.07, 0.03, 0, 0.026, s);
+      J(W, 'wingElbow' + S, 'wingShoulder' + S, s * 0.26, 0, -0.04, 0.022, s);
+      J(W, 'wingWrist' + S, 'wingElbow' + S, s * 0.27, 0, 0.03, 0.018, s);
+      J(W, 'wingHand' + S, 'wingWrist' + S, s * 0.12, 0, 0, 0.015, s);
+      E(W, 'wingTip' + S, 'wingHand' + S, s * 0.14, 0, -0.02, s);
+      J(W, 'alula' + S, 'wingWrist' + S, s * 0.02, 0.01, 0.02, 0.008, s);
+      E(W, 'alulaTip' + S, 'alula' + S, s * 0.06, 0, 0.03, s);
+      for (let i = 1; i <= 5; i++) {
+        J(W, 'primary' + i + S, 'wingHand' + S, s * 0.02 * i, 0, -0.01, 0.009, s);
+        E(W, 'primaryTip' + i + S, 'primary' + i + S, s * (0.3 - i * 0.035), 0, -0.06 - i * 0.055, s);
+      }
+      for (let i = 1; i <= 4; i++) {
+        J(W, 'secondary' + i + S, 'wingElbow' + S, s * (0.05 + i * 0.05), 0, -0.01, 0.009, s);
+        E(W, 'secondaryTip' + i + S, 'secondary' + i + S, s * 0.01, 0, -0.24, s);
+      }
+      J(L, 'hip' + S, 'pelvis', s * 0.06, -0.02, 0.02, 0.025, s);
+      J(L, 'knee' + S, 'hip' + S, 0, -0.1, 0.06, 0.022, s);
+      J(L, 'ankle' + S, 'knee' + S, 0, -0.13, -0.05, 0.018, s);
+      J(L, 'foot' + S, 'ankle' + S, 0, -0.13, 0.03, 0.016, s);
+      [-0.45, 0, 0.45].forEach((a, i) => {
+        const dx = s * Math.sin(a), dz = Math.cos(a), n = 'toe' + (i + 1);
+        J(L, n + 'a' + S, 'foot' + S, dx * 0.02, -0.01, dz * 0.02, 0.01, s);
+        J(L, n + 'b' + S, n + 'a' + S, dx * 0.04, -0.005, dz * 0.04, 0.009, s);
+        J(L, n + 'c' + S, n + 'b' + S, dx * 0.03, -0.005, dz * 0.03, 0.008, s);
+        E(L, n + 'Talon' + S, n + 'c' + S, dx * 0.02, -0.02, dz * 0.02, s);
+      });
+      J(L, 'halluxA' + S, 'foot' + S, 0, -0.01, -0.02, 0.01, s);
+      J(L, 'halluxB' + S, 'halluxA' + S, 0, -0.005, -0.035, 0.009, s);
+      E(L, 'halluxTalon' + S, 'halluxB' + S, 0, -0.02, -0.02, s);
+    }
+  });
+
+  /* ------------------------------------------------------------ Snake: 34 joints, about 5.7 m long
+     Thirty body joints running back from the neck, plus neck, head, jaw and a forked tongue. */
+  const SNAKE_N = 30;
+  const snake = make(1, (J, E) => {
+    const B = 'Body', H = 'Head';
+    J(B, 'spine1', null, 0, 0.09, 0, 0.075);
+    for (let i = 2; i <= SNAKE_N; i++) J(B, 'spine' + i, 'spine' + (i - 1), 0, 0, -0.19, 0.075 * (1 - (i - 1) / SNAKE_N * 0.75));
+    E(B, 'tailTip', 'spine' + SNAKE_N, 0, 0, -0.16);
+    J(H, 'neck', 'spine1', 0, 0.005, 0.16, 0.065);
+    J(H, 'head', 'neck', 0, 0.01, 0.12, 0.06);
+    E(H, 'snout', 'head', 0, -0.01, 0.15);
+    J(H, 'jaw', 'head', 0, -0.035, 0.02, 0.025);
+    E(H, 'jawTip', 'jaw', 0, 0, 0.13);
+    J(H, 'tongue', 'head', 0, -0.025, 0.12, 0.01);
+    E(H, 'tongueTip', 'tongue', 0, 0, 0.1);
+  });
+
+  // Blocks that make a skeleton read at a glance: a skull (and snout) on the head, plus any extra body blocks.
+  window.addCreatureShapes = function (T, c, N, mat) {
+    const k = c.scale || 1, out = [];
+    const head = N[c.headNode || 'head'], at = c.skullAt || [0, 0.012, 0.005];
+    const skull = new T.Mesh(new T.BoxGeometry(c.skull[0] * k, c.skull[1] * k, c.skull[2] * k), mat);
+    skull.position.set(at[0] * k, at[1] * k, at[2] * k);
+    head.add(skull); out.push(skull);
+    if (c.snout) {
+      const snout = new T.Mesh(new T.BoxGeometry(c.snout[0] * k, c.snout[1] * k, c.snout[2] * k), mat);
+      snout.position.set(0, -0.012 * k, (at[2] + c.skull[2] / 2 + c.snout[2] / 2) * k);
+      head.add(snout); out.push(snout);
+    }
+    for (const b of c.blobs || []) {
+      const m = new T.Mesh(new T.BoxGeometry(b.size[0] * k, b.size[1] * k, b.size[2] * k), mat);
+      m.position.set(b.at[0] * k, b.at[1] * k, b.at[2] * k);
+      N[b.node].add(m); out.push(m);
+    }
+    return out;
+  };
+
   window.CREATURES = [
     {
       id: 'shiba', name: 'Shiba Inu', defs: shiba,
@@ -178,6 +305,46 @@
         'Front leg': 'As the Shiba, plus a third joint on every toe for the retractable claw.',
         'Hind leg': 'Pelvis side, hip, knee, hock, paw and four three-joint toes.',
         'Wing': 'A second arm: base, shoulder, elbow, wrist, a thumb claw and three three-joint fingers that spread the membrane.'
+      }
+    },
+    {
+      id: 'spider', name: 'Giant spider', defs: spider,
+      blurb: 'Eight six-jointed legs spanning about 4 m, with the body a metre off the ground. It can walk up walls.',
+      ruler: 1.8, grid: 1, gridLabel: '1 m',
+      headNode: 'cephalothorax', skull: [0.3, 0.16, 0.42], skullAt: [0, 0.02, 0.02],
+      blobs: [{ node: 'abdomen2', size: [0.5, 0.42, 0.62], at: [0, 0.03, -0.08] }],
+      minor: '(Femur|Tibia|Metatarsus|Tarsus|palp[2-4]|fang|chelicera)',
+      groups: ['Body', 'Fangs and palps', 'Legs'],
+      notes: {
+        'Body': 'Cephalothorax (head and chest in one), the narrow pedicel waist, a two-joint abdomen and the spinnerets.',
+        'Fangs and palps': 'Two chelicerae with fangs, and two four-joint pedipalps it feels around with.',
+        'Legs': 'Four legs a side: coxa, femur, patella (the knee, the highest point), tibia, metatarsus and tarsus.'
+      }
+    },
+    {
+      id: 'eagle', name: 'Eagle', defs: eagle,
+      blurb: 'A golden eagle at 1.6 times life size: about 1.3 m tall and 3 m across the wings.',
+      ruler: 1.8, grid: 0.5, gridLabel: '50 cm', scale: 1.6,
+      skull: [0.05, 0.05, 0.07], snout: [0.025, 0.03, 0.05],
+      minor: '(toe|hallux|primary[2-4]|secondary[2-3]|alula|tailFeather[2-4]|neck[2-4])',
+      groups: ['Neck and head', 'Body and tail', 'Wing', 'Leg and talons'],
+      notes: {
+        'Neck and head': 'Five neck joints so the head can stay level while the body tilts, a head and a lower beak.',
+        'Body and tail': 'Pelvis and three back joints, two tail joints and five tail feathers that fan out to steer.',
+        'Wing': 'Shoulder, elbow, wrist and hand, the alula (a thumb), five primary and four secondary feathers.',
+        'Leg and talons': 'Hip, knee, ankle and foot, three forward toes of three joints and a two-joint back toe, each with a talon.'
+      }
+    },
+    {
+      id: 'snake', name: 'Snake', defs: snake,
+      blurb: 'A 5.7 m snake: thirty body joints from the neck to the tip of the tail.',
+      ruler: 1.8, grid: 1, gridLabel: '1 m',
+      skull: [0.11, 0.07, 0.13], snout: [0.08, 0.05, 0.07],
+      minor: '(spine([2-9]|1[0-9]|2[0-9]|30)$|tongue)',
+      groups: ['Head', 'Body'],
+      notes: {
+        'Head': 'Neck, head, a hinged jaw and a tongue that flicks.',
+        'Body': 'Thirty joints. A sideways wave travelling down them is how it slithers and swims.'
       }
     }
   ];

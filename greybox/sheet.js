@@ -33,13 +33,8 @@
         parent.add(b);
       }
     }
-    // Block skull and snout so the facing direction reads.
-    const k = c.scale || 1;
-    const skull = new T.Mesh(new T.BoxGeometry(c.skull[0] * k, c.skull[1] * k, c.skull[2] * k), boneMat);
-    skull.position.set(0, 0.012 * k, 0.005 * k);
-    const snout = new T.Mesh(new T.BoxGeometry(c.snout[0] * k, c.snout[1] * k, c.snout[2] * k), boneMat);
-    snout.position.set(0, -0.012 * k, (c.skull[2] / 2 + c.snout[2] / 2) * k);
-    nodes.head.add(skull, snout);
+    // Block skull and snout (and any body blocks) so the facing direction reads.
+    window.addCreatureShapes(T, c, nodes, boneMat);
     root.updateMatrixWorld(true);
 
     if (c.membrane) {
@@ -105,7 +100,7 @@
     const chips = joints.map((d) => {
       const chip = el('span', null, d.side ? base(d.name) : d.name);
       labels.appendChild(chip);
-      return { d, chip, main: !MINOR.test(d.name) && d.side <= 0 };
+      return { d, chip, main: !(c.minor ? new RegExp(c.minor) : MINOR).test(d.name) && d.side <= 0 };
     });
     const postChip = el('span', 'ruler', c.ruler + ' m'); labels.appendChild(postChip);
     const v = new T.Vector3();

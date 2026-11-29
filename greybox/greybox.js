@@ -61,6 +61,7 @@
      Each piece also registers a collider in `solids`. */
   const solids = [];
   const levelMeshes = [];
+  const BOUNCERS = [];   // trampolines: land on one and it throws you up
   const LAKE = { x0: 22, x1: 38, z0: 14, z1: 38, bed: -7 };   // a 16 x 24 m lake, 7 m deep
   const WATER_Y = -0.35;                                       // water surface height
   const CHANNEL = { x0: -38, x1: -32, z0: 6, z1: 38, bed: -4 };   // a 6 m wide swim channel with a tunnel
@@ -256,6 +257,17 @@
     box(26, 0, -19, 6, 3, 4, GREY);
     box(26, 0, -7, 6, 3, 4, GREY);
     box(26, 0, 8, 6, 3, 4, GREY);
+
+    // Trampoline, and a 6 m platform you can only get onto from it.
+    const tramp = box(-25, 0, 6, 3, 0.4, 3, COOL).solid;
+    tramp.bounce = 13;
+    BOUNCERS.push(tramp);
+    box(-20, 0, 6, 3, 6, 3, LIGHT);
+
+    // Bowling lane (the pins and ball are props, added later): two gutters and a backstop.
+    box(15.75, 0, -19.5, 10.5, 0.3, 0.3, DARK);
+    box(15.75, 0, -16.5, 10.5, 0.3, 0.3, DARK);
+    box(21.25, 0, -18, 0.5, 1.2, 3.3, DARK);
   }
   buildLevel();
 
@@ -413,13 +425,14 @@
                   jump: false, crouch: false, joints: false, reset: false, ride: false, roll: false, call: false,
                   emote: false, emoteNext: false, help: false, throwBall: false, pose: false,
                   prevJoint: false, nextJoint: false, poseTarget: false, poseReset: false, lb: false, rb: false,
-                  dogTrick: false, mute: false, zoom: 0 };
+                  dogTrick: false, mute: false, playAs: false, zoom: 0 };
   let device = '';
   let riding = false;   // on the mount
+  let ctrl = 'human';   // who you are playing as: human, dog, spider, eagle, snake
   const keys = new Set();
   const pressed = { jump: false, crouch: false, joints: false, reset: false, ride: false, roll: false, call: false,
                     emote: false, emoteNext: false, help: false, throwBall: false, pose: false,
-                    prevJoint: false, nextJoint: false, poseTarget: false, poseReset: false, dogTrick: false, mute: false };
+                    prevJoint: false, nextJoint: false, poseTarget: false, poseReset: false, dogTrick: false, mute: false, playAs: false };
   const touchHeld = { jump: false, crouch: false };
   let touchSprint = false;
 
@@ -442,6 +455,7 @@
     if (e.code === 'KeyP') pressed.pose = true;
     if (e.code === 'KeyV') pressed.dogTrick = true;
     if (e.code === 'KeyM') pressed.mute = true;
+    if (e.code === 'KeyK') pressed.playAs = true;
     if (e.code === 'BracketLeft') pressed.prevJoint = true;
     if (e.code === 'BracketRight') pressed.nextJoint = true;
     if (e.code === 'Tab') pressed.poseTarget = true;
@@ -533,6 +547,7 @@
   tap('bPose', () => { pressed.pose = true; });
   tap('bTrick', () => { pressed.dogTrick = true; });
   tap('bSound', () => { pressed.mute = true; });
+  tap('bPlayAs', () => { pressed.playAs = true; });
   // Jump and crouch also count while held: on the mount they climb and dive.
   for (const [id, k] of [['bJump', 'jump'], ['bCrouch', 'crouch']]) {
     $(id).addEventListener('pointerdown', () => { touchHeld[k] = true; });
@@ -547,8 +562,21 @@
     padRide: [['L stick', 'steer'], ['A', 'jump, again to fly, hold to climb'], ['B', 'hold to dive'], ['RT', 'boost'], ['RB', 'dash'], ['D-pad', 'emotes'], ['X', 'get off']],
     touchRide: [['UP', 'jump, again to fly, hold to climb'], ['DOWN', 'hold to dive'], ['ROLL', 'dash'], ['Emote', 'ocelot emotes']]
   };
+  // Hints for the creatures you can play as, written for the keyboard and translated for the other devices.
+  const CHAR_HINTS = {
+    dog: [['WASD', 'move'], ['Shift', 'run'], ['Space', 'jump'], ['Q', 'bark'], ['K', 'next character']],
+    spider: [['WASD', 'move'], ['Shift', 'run'], ['Space', 'jump'], ['Walls', 'walk into one to climb it'], ['Q', 'rear up'], ['K', 'next character']],
+    eagle: [['WASD', 'steer'], ['Space', 'hop, again to fly, hold to climb'], ['C', 'hold to dive'], ['Shift', 'boost'], ['Q', 'screech'], ['K', 'next character']],
+    snake: [['WASD', 'slither'], ['Shift', 'faster'], ['Q', 'strike'], ['C', 'coil up'], ['K', 'next character']]
+  };
+  const KEY_ON = {
+    pad: { WASD: 'L stick', Space: 'A', Shift: 'RT', C: 'B', Q: 'RB', K: 'Menu' },
+    touch: { WASD: 'Left thumb', Space: 'JUMP', Shift: 'SPRINT', C: 'CROUCH', Q: 'ROLL', K: 'Play as' }
+  };
   function renderHints() {
-    $('hints').innerHTML = HINTS[device + (riding ? 'Ride' : '')].map((h) => '<span class="key">' + h[0] + '</span> ' + h[1]).join(' · ');
+    let list = HINTS[device + (riding ? 'Ride' : '')];
+    if (ctrl !== 'human') list = CHAR_HINTS[ctrl].map(([k, v]) => [(KEY_ON[device] && KEY_ON[device][k]) || k, v]);
+    $('hints').innerHTML = list.map((h) => '<span class="key">' + h[0] + '</span> ' + h[1]).join(' · ');
   }
   function setDevice(d) {
     if (d === device) return;
@@ -562,9 +590,11 @@
   // Gamepad (standard / Xbox layout), polled once a frame.
   const padPrev = [];
   const padView = { down: false, start: 0, fired: false };
+  const padMenu = { down: false, start: 0, fired: false };
   const dz = (v) => { const a = Math.abs(v); return a < TUNE.deadzone ? 0 : Math.sign(v) * (a - TUNE.deadzone) / (1 - TUNE.deadzone); };
   function readPad() {
     const out = { mx: 0, my: 0, lx: 0, ly: 0, sprint: false, up: false, down: false, lb: false, rb: false };
+    const nowMs = performance.now();
     const list = navigator.getGamepads ? navigator.getGamepads() : [];
     let gp = null;
     for (const g of list) if (g && g.connected) { gp = g; if (g.mapping === 'standard') break; }
@@ -577,7 +607,7 @@
     if (edge(6)) pressed.throwBall = true;               // LT: throw the ball
     out.lb = b(4); out.rb = b(5);                        // held: Z rotation in pose mode
     // View: tap for the controls panel, hold for pose mode.
-    const view = b(8), nowMs = performance.now();
+    const view = b(8);
     if (view && !padView.down) { padView.down = true; padView.start = nowMs; padView.fired = false; }
     if (view && !padView.fired && nowMs - padView.start > 600) { pressed.pose = true; padView.fired = true; }
     if (!view && padView.down) { padView.down = false; if (!padView.fired) pressed.help = true; }
@@ -586,7 +616,11 @@
     if (edge(2)) pressed.ride = true;                    // X
     out.up = b(0); out.down = b(1);                      // held A / B: climb and dive on the mount
     if (edge(3)) pressed.dogTrick = true;                // Y: dog trick
-    if (edge(9)) pressed.reset = true;                   // Menu
+    // Menu: tap to change character, hold to reset.
+    const menu = b(9);
+    if (menu && !padMenu.down) { padMenu.down = true; padMenu.start = nowMs; padMenu.fired = false; }
+    if (menu && !padMenu.fired && nowMs - padMenu.start > 600) { pressed.reset = true; padMenu.fired = true; }
+    if (!menu && padMenu.down) { padMenu.down = false; if (!padMenu.fired) pressed.playAs = true; }
     if (edge(5)) pressed.roll = true;                    // RB: roll, or the mount's dash
     if (edge(4)) pressed.call = true;                    // LB: call the mount
     if (edge(12)) pressed.emote = 0;                     // d-pad: the first four emotes
@@ -677,6 +711,12 @@
       case 'zip': hiss(0.7, 0.05, 'bandpass', 900, 2400); tone(300, 620, 0.7, 'sawtooth', 0.012); break;
       case 'grab': tone(220, 170, 0.06, 'square', 0.025); break;
       case 'click': tone(1200, 1200, 0.03, 'square', 0.02); break;
+      case 'boing': tone(180, 520, 0.3, 'sine', 0.08); tone(90, 260, 0.3, 'triangle', 0.04); break;
+      case 'clack': tone(1600, 1100, 0.04, 'square', 0.03 * k); hiss(0.05, 0.04 * k, 'highpass', 2500, 1500); break;
+      case 'thunk': hiss(0.12, 0.09 * k, 'lowpass', 380, 140); tone(140, 90, 0.1, 'sine', 0.06 * k); break;
+      case 'kick': hiss(0.06, 0.07 * k, 'lowpass', 900, 300); tone(320, 180, 0.06, 'sine', 0.05 * k); break;
+      case 'hiss': hiss(0.7, 0.07, 'highpass', 3000, 5000); break;
+      case 'screech': tone(1900, 1300, 0.5, 'sawtooth', 0.04); tone(2400, 1600, 0.45, 'square', 0.015, 0.05); break;
     }
   }
   function toggleSound() {
@@ -689,7 +729,13 @@
   /* ---------------------------------------------------------------- PLAYER */
   const P = { pos: new T.Vector3(), vel: new T.Vector3(), yaw: 0, grounded: true, crouch: false, wantCrouch: false,
               swim: false, climb: null, mantle: null, climbCool: 0, visY: 0, coyote: 0, jumpBuffer: 0,
-              act: null, idleT: 0, narrow: false, zip: null, zipCool: 0 };
+              act: null, idleT: 0, narrow: false, zip: null, zipCool: 0, carry: null };
+  // Camera-relative stick direction, shared by everyone you can control.
+  function camIntent() {
+    const fx = -Math.sin(cam.yaw), fz = -Math.cos(cam.yaw), rx = Math.cos(cam.yaw), rz = -Math.sin(cam.yaw);
+    const wx = fx * input.my + rx * input.mx, wz = fz * input.my + rz * input.mx;
+    return { wx, wz, mag: Math.min(1, Math.hypot(wx, wz)), run: input.sprint, jump: input.jump, up: input.up, down: input.down };
+  }
   // act: what the body is busy with. { type: 'roll' | 'flip' | 'slide' | 'walljump' | 'emote', t, dur, name }
   const EMOTES = ['wave', 'cheer', 'sit', 'dance', 'point', 'bow', 'lie', 'tpose', 'mine'];
   const EMOTE_LABEL = { wave: 'Wave', cheer: 'Cheer', sit: 'Sit', dance: 'Dance', point: 'Point', bow: 'Bow', lie: 'Lie down', tpose: 'T-pose',
@@ -772,6 +818,7 @@
       const nx0 = clamp(P.pos.x, s.x0, s.x1), nz0 = clamp(P.pos.z, s.z0, s.z1);
       const ox = P.pos.x - nx0, oz = P.pos.z - nz0, d = Math.hypot(ox, oz);
       if (d > TUNE.radius + 0.08 || d < 1e-4) continue;
+      if (s.prop && P.grounded) continue;   // walking into a crate pushes it; jump to climb onto it
       const nx = Math.abs(ox) >= Math.abs(oz) ? Math.sign(ox) : 0, nz = nx ? 0 : Math.sign(oz);   // face normal
       if (dx * nx + dz * nz > -0.5) continue;                                                     // must push into it
       const rise = s.y1 - P.pos.y;
@@ -891,6 +938,7 @@
 
   function updatePlayer(dt) {
     if (input.reset || P.pos.y < -20) spawn();
+    if (P.carry && (P.swim || P.climb || P.zip || P.mantle)) dropProp(false);   // you need your hands
     if (P.zip) return updateZip(dt);
     P.zipCool = Math.max(0, P.zipCool - dt);
     if (!P.grounded && !P.swim && P.zipCool === 0 && tryZip()) return;
@@ -1134,6 +1182,14 @@
       N['thumb1' + S].rotation.set(-0.15, 0, -s * (0.2 + curl * 0.35));
       N['thumb2' + S].rotation.x = curl * 0.45;
       N['thumb3' + S].rotation.x = curl * 0.45;
+    }
+    if (P.carry) {   // arms out front, holding it
+      for (const [S, s] of SIDES) {
+        N['shoulder' + S].rotation.set(-1.15, 0, s * 0.35);
+        N['elbow' + S].rotation.x = -0.55;
+        N['wrist' + S].rotation.set(0, 0, 0);
+        curlFingers(S, s, 0.4);
+      }
     }
 
     plantFeet(dt);
@@ -2053,12 +2109,7 @@
         N[d.parent].add(b);
       }
     }
-    const k = c.scale || 1;
-    const skull = new T.Mesh(new T.BoxGeometry(c.skull[0] * k, c.skull[1] * k, c.skull[2] * k), boneMat);
-    skull.position.set(0, 0.012 * k, 0.005 * k); skull.castShadow = true;
-    const snout = new T.Mesh(new T.BoxGeometry(c.snout[0] * k, c.snout[1] * k, c.snout[2] * k), boneMat);
-    snout.position.set(0, -0.012 * k, (c.skull[2] / 2 + c.snout[2] / 2) * k);
-    N.head.add(skull, snout);
+    for (const m of window.addCreatureShapes(T, c, N, boneMat)) m.castShadow = true;
   }
   buildCreature(SHIBA, dogBody, DN, dogJoints, 0xe7b47c);
 
@@ -2142,21 +2193,31 @@
       tx = L.x + Math.cos(L.yaw) * ox + fx * oz; tz = L.z - Math.sin(L.yaw) * ox + fz * oz;
     }
     const dx = tx - DOG.pos.x, dz = tz - DOG.pos.z, dist = Math.hypot(dx, dz);
+    const played = ctrl === 'dog', pin = played ? camIntent() : null;   // you are the dog
+    if (played) {
+      DOG.mode = 'follow';
+      if (input.roll) bark();
+      if (DOG.act && DOG.act.cmd) DOG.act = null;
+    }
     const cmd = DOG.act && DOG.act.cmd;
     if (cmd && DOG.act.pending && dist < 1.2) { DOG.act.pending = false; DOG.act.t = 0; DOG.vel.set(0, DOG.vel.y, 0); }
     const busy = DOG.act && (DOG.act.name === 'pet' || DOG.act.name === 'bark' || DOG.act.name === 'shake' || (cmd && !DOG.act.pending));
-    let sp = DOG.mode === 'follow' ? (dist < 0.5 ? 0 : dist < 2.5 ? DG.walk : dist < 7 ? DG.trot : DG.run)
-                                   : (dist < 0.3 ? 0 : dist < 2 ? DG.trot : DG.run);
-    if (busy) sp = 0;
+    let sp = played ? pin.mag * (pin.run ? DG.run : DG.trot)
+      : DOG.mode === 'follow' ? (dist < 0.5 ? 0 : dist < 2.5 ? DG.walk : dist < 7 ? DG.trot : DG.run)
+      : (dist < 0.3 ? 0 : dist < 2 ? DG.trot : DG.run);
+    if (busy && !(played && pin.mag > 0.3)) sp = 0;
     const swim = DOG.state === 'swim';
     if (swim) sp = Math.min(sp, 2.4);
-    const wx = dist > 1e-3 ? dx / dist : 0, wz = dist > 1e-3 ? dz / dist : 0;
+    const wx = played ? (pin.mag > 1e-3 ? pin.wx / pin.mag : 0) : dist > 1e-3 ? dx / dist : 0;
+    const wz = played ? (pin.mag > 1e-3 ? pin.wz / pin.mag : 0) : dist > 1e-3 ? dz / dist : 0;
+    if (played && input.jump && DOG.grounded && DOG.state === 'land') { DOG.vel.y = DG.jumpV; DOG.grounded = false; sfx('jump', 0.5); }
+    if (played && input.jump && swim && DOG.pos.y > WATER_Y - DG.floatDepth - 0.3) { DOG.vel.y = 6.5; DOG.state = 'land'; }
     const rate = DOG.grounded ? 8 : swim ? 3 : 1;
     DOG.vel.x = damp(DOG.vel.x, wx * sp, rate, dt);
     DOG.vel.z = damp(DOG.vel.z, wz * sp, rate, dt);
     let want = null;
     if (sp > 0.1) want = Math.atan2(wx, wz);
-    else if (!busy && Math.hypot(L.x - DOG.pos.x, L.z - DOG.pos.z) > 0.3) want = Math.atan2(L.x - DOG.pos.x, L.z - DOG.pos.z);   // watch you
+    else if (!played && !busy && Math.hypot(L.x - DOG.pos.x, L.z - DOG.pos.z) > 0.3) want = Math.atan2(L.x - DOG.pos.x, L.z - DOG.pos.z);   // watch you
     if (want !== null) {
       const d = Math.atan2(Math.sin(want - DOG.yaw), Math.cos(want - DOG.yaw));
       DOG.yaw += d * (1 - Math.exp(-(sp > 0.1 ? 8 : 3) * dt));
@@ -2166,6 +2227,7 @@
     const hs = Math.hypot(DOG.vel.x, DOG.vel.z);
     const moved = DOG.lastMoved === undefined ? sp : DOG.lastMoved;   // how fast it really went last frame
     DOG.stuckT = sp > 1 && moved < sp * 0.3 ? DOG.stuckT + dt : 0;
+    if (played) DOG.stuckT = 0;
     if (DOG.stuckT > 0.25 && DOG.grounded && !swim) {   // hop up, carrying on forward
       DOG.vel.set(wx * Math.max(sp, 3), DG.jumpV, wz * Math.max(sp, 3)); DOG.grounded = false;
     }
@@ -2230,9 +2292,9 @@
       DOG.act.t += dt;
       if (DOG.act.t >= DOG.act.dur || (!busy && sp > 0.1) || !grounded) DOG.act = null;
     }
-    const near = DOG.mode === 'follow' && dist < 1.2 && !L.moving && grounded;
+    const near = played ? sp < 0.05 && grounded : DOG.mode === 'follow' && dist < 1.2 && !L.moving && grounded;
     DOG.idleT = near ? DOG.idleT + dt : 0;
-    const playing = !riding && P.act && P.act.type === 'emote' && (P.act.name === 'dance' || P.act.name === 'cheer') && dist < 4;
+    const playing = !played && !riding && P.act && P.act.type === 'emote' && (P.act.name === 'dance' || P.act.name === 'cheer') && dist < 4;
     if (!DOG.act || DOG.act.auto) {
       const it = DOG.idleT, want2 = playing && grounded ? 'bow' : it > 10 ? 'lie' : it > 1.5 ? 'sit' : null;
       if (!want2) { if (DOG.act) DOG.act = null; }
@@ -2378,6 +2440,7 @@
   }
 
   function throwBall() {
+    if (P.carry) { dropProp(true); return; }
     if (ball.state !== 'hand') {   // the ball is somewhere else: bring it back to your hand
       ball.state = 'hand';
       if (DOG.mode !== 'follow') DOG.mode = 'follow';
@@ -2450,6 +2513,700 @@
     el.hidden = v3.z > 1;
   }
 
+  /* ---------------------------------------------------------------- PROPS
+     Things to push, kick, stack, carry and throw. Crates are boxes everyone collides with and can stand on;
+     balls roll and bounce. Small crates and balls can be picked up (ride / pet key) and thrown (throw key). */
+  const PROPS = [];
+  const stripes = (function () {   // beach ball texture
+    const c = document.createElement('canvas'); c.width = 256; c.height = 16;
+    const g = c.getContext('2d'), cols = ['#e8553f', '#f4f1ea', '#3d95ff', '#f4f1ea', '#ffb020', '#f4f1ea'];
+    cols.forEach((col, i) => { g.fillStyle = col; g.fillRect(i * 256 / cols.length, 0, 256 / cols.length + 1, 16); });
+    const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t;
+  })();
+  const PROP_KIND = {
+    crate: { shape: 'box', size: [0.9, 0.9, 0.9], mass: 1, carry: true, color: 0xc7ab8a },
+    bigcrate: { shape: 'box', size: [1.6, 1.6, 1.6], mass: 5, carry: false, color: 0xa88f70 },
+    beachball: { shape: 'ball', r: 0.45, mass: 0.25, carry: true, bounce: 0.75, kick: 1.7, lift: 0.35, roll: 0.8 },
+    bowlingball: { shape: 'ball', r: 0.2, mass: 3, carry: true, bounce: 0.15, kick: 1.2, lift: 0.02, roll: 0.2 }
+  };
+  function addProp(kind, x, y, z) {
+    const k = PROP_KIND[kind];
+    const p = { kind, k, pos: new T.Vector3(x, y, z), vel: new T.Vector3(), home: [x, y, z], grounded: false, carried: false, solid: null };
+    if (k.shape === 'box') {
+      p.hx = k.size[0] / 2; p.hy = k.size[1] / 2; p.hz = k.size[2] / 2;
+      p.mesh = new T.Mesh(new T.BoxGeometry(...k.size), mat(k.color));
+      p.solid = { x0: 0, x1: 0, z0: 0, z1: 0, y0: 0, y1: 0, ramp: null, climb: false, prop: p };
+      solids.push(p.solid);
+    } else {
+      p.r = k.r;
+      p.mesh = new T.Mesh(new T.SphereGeometry(k.r, 24, 16), kind === 'beachball'
+        ? new T.MeshStandardMaterial({ map: stripes, roughness: 0.5 })
+        : new T.MeshStandardMaterial({ color: 0x2b3138, roughness: 0.25, metalness: 0.1 }));
+    }
+    p.mesh.castShadow = true; p.mesh.receiveShadow = true;
+    scene.add(p.mesh);
+    PROPS.push(p);
+    syncProp(p);
+    return p;
+  }
+  function syncProp(p) {
+    if (p.solid) {
+      const s = p.solid;
+      s.x0 = p.pos.x - p.hx; s.x1 = p.pos.x + p.hx; s.z0 = p.pos.z - p.hz; s.z1 = p.pos.z + p.hz; s.y0 = p.pos.y; s.y1 = p.pos.y + p.hy * 2;
+    }
+    p.mesh.position.set(p.pos.x, p.pos.y + (p.hy || p.r), p.pos.z);
+  }
+  function resetProp(p) { p.pos.set(...p.home); p.vel.set(0, 0, 0); syncProp(p); }
+
+  // Everyone who can push props, with their size and how heavy they are.
+  function pushers() {
+    const list = [];
+    if (!riding && !P.zip && !P.climb) list.push({ b: P, R: TUNE.radius, h: bodyH(), mass: 1 });
+    list.push({ b: M, R: MT.radius, h: MT.height, mass: 8 });
+    if (!DOG.aboard) list.push({ b: DOG, R: DG.radius, h: DG.height, mass: 0.4 });
+    for (const cr of CRITTERS) if (cr.state !== 'wall') list.push({ b: cr, R: cr.cfg.radius, h: cr.cfg.height, mass: cr.cfg.mass });
+    return list;
+  }
+  function pushProps() {
+    const list = pushers();
+    for (const p of PROPS) {
+      if (p.carried) continue;
+      for (const q of list) {
+        const b = q.b, bv = b.vel, speed = Math.hypot(bv.x, bv.z);
+        if (speed < 0.2) continue;
+        if (p.solid) {   // crate: slides along the push, slower the heavier it is
+          const s = p.solid, nx0 = clamp(b.pos.x, s.x0, s.x1), nz0 = clamp(b.pos.z, s.z0, s.z1);
+          const ox = b.pos.x - nx0, oz = b.pos.z - nz0, d = Math.hypot(ox, oz);
+          if (d > q.R + 0.08 || b.pos.y + 0.1 > s.y1 || b.pos.y + q.h < s.y0) continue;   // standing on it doesn't push it
+          let nx = d > 1e-4 ? -ox / d : bv.x / speed, nz = d > 1e-4 ? -oz / d : bv.z / speed;
+          if (Math.abs(nx) > Math.abs(nz)) { nx = Math.sign(nx); nz = 0; } else { nz = Math.sign(nz); nx = 0; }
+          const into = bv.x * nx + bv.z * nz;
+          if (into <= 0) continue;
+          const want = into * Math.min(1, q.mass / p.k.mass) * 0.95, cur = p.vel.x * nx + p.vel.z * nz;
+          if (cur < want) { p.vel.x += nx * (want - cur); p.vel.z += nz * (want - cur); }
+        } else {   // ball: a kick, bigger for heavier kickers and lighter balls
+          const cy = p.pos.y + p.r, dx = p.pos.x - b.pos.x, dz = p.pos.z - b.pos.z, d = Math.hypot(dx, dz);
+          if (d > q.R + p.r || cy - p.r > b.pos.y + q.h || cy + p.r < b.pos.y) continue;
+          const nx = d > 1e-4 ? dx / d : bv.x / speed, nz = d > 1e-4 ? dz / d : bv.z / speed;
+          const rel = (bv.x - p.vel.x) * nx + (bv.z - p.vel.z) * nz;
+          if (rel <= 0) continue;
+          const f = rel * p.k.kick * Math.min(1.5, q.mass / p.k.mass);
+          p.vel.x += nx * f; p.vel.z += nz * f; p.vel.y += rel * p.k.lift * 3;
+          const sp2 = Math.hypot(p.vel.x, p.vel.z);
+          if (sp2 > 22) { p.vel.x *= 22 / sp2; p.vel.z *= 22 / sp2; }
+          p.pos.x = b.pos.x + nx * (q.R + p.r + 0.01); p.pos.z = b.pos.z + nz * (q.R + p.r + 0.01);
+          sfx('kick', clamp(rel / 6, 0.2, 1));
+        }
+      }
+    }
+  }
+  const overlapsBox = (p, o, topSlack) => p.pos.x - p.hx < o.x1 && p.pos.x + p.hx > o.x0 && p.pos.z - p.hz < o.z1 && p.pos.z + p.hz > o.z0 &&
+    p.pos.y + p.hy * 2 > o.y0 + 0.02 && p.pos.y < o.y1 - topSlack;
+  function stepCrate(p, dt) {
+    const s = p.solid;
+    const wet = inLake(p.pos.x, p.pos.z) && p.pos.y < WATER_Y - p.hy * 0.9;
+    if (wet) {   // crates float
+      p.vel.y = damp(p.vel.y, (WATER_Y - p.hy * 1.1 - p.pos.y) * 3, 3, dt);
+      p.vel.x *= Math.exp(-1.5 * dt); p.vel.z *= Math.exp(-1.5 * dt);
+    } else p.vel.y -= 18 * dt;
+    for (const ax of ['x', 'z']) {   // slide one axis at a time and stop at whatever is in the way
+      const v = p.vel[ax];
+      if (Math.abs(v) < 1e-4) continue;
+      p.pos[ax] += v * dt;
+      for (const o of solids) {
+        if (o === s || o.ramp || !overlapsBox(p, o, 0.12)) continue;
+        if (ax === 'x') p.pos.x = v > 0 ? o.x0 - p.hx - 1e-3 : o.x1 + p.hx + 1e-3;
+        else p.pos.z = v > 0 ? o.z0 - p.hz - 1e-3 : o.z1 + p.hz + 1e-3;
+        if (o.prop) o.prop.vel[ax] += v * 0.7 * Math.min(1, p.k.mass / o.prop.k.mass);   // shove the next crate along
+        if (Math.abs(v) > 3) sfx('thunk', clamp(Math.abs(v) / 8, 0.2, 1));
+        p.vel[ax] *= -0.1;
+        break;
+      }
+    }
+    const lim = 40 - Math.max(p.hx, p.hz);
+    p.pos.x = clamp(p.pos.x, -lim, lim); p.pos.z = clamp(p.pos.z, -lim, lim);
+    p.pos.y += p.vel.y * dt;
+    let g = inLake(p.pos.x, p.pos.z) ? -100 : 0;
+    const reach = Math.max(0.15, -p.vel.y * dt + 0.05);
+    for (const o of solids) {
+      if (o === s || p.pos.x - p.hx >= o.x1 || p.pos.x + p.hx <= o.x0 || p.pos.z - p.hz >= o.z1 || p.pos.z + p.hz <= o.z0) continue;
+      const top = o.ramp ? topAt(o, clamp(p.pos.x, o.x0, o.x1), clamp(p.pos.z, o.z0, o.z1)) : o.y1;
+      if (top <= p.pos.y + reach && top > g) g = top;
+      if (p.vel.y > 0 && o.y0 >= p.pos.y + p.hy * 2 - 0.1 && o.y0 < p.pos.y + p.hy * 2 + 0.05) { p.vel.y = 0; p.pos.y = o.y0 - p.hy * 2; }
+    }
+    if (p.pos.y <= g) {
+      if (p.vel.y < -4) sfx('thunk', clamp(-p.vel.y / 12, 0.2, 1));
+      p.pos.y = g; p.vel.y = 0; p.grounded = true;
+    } else p.grounded = false;
+    if (p.grounded) { p.vel.x *= Math.exp(-6 * dt); p.vel.z *= Math.exp(-6 * dt); }
+  }
+  const rollAxis = new T.Vector3();
+  function stepBall(p, dt) {
+    const wet = inLake(p.pos.x, p.pos.z) && p.pos.y < WATER_Y - p.r;
+    if (wet) {
+      p.vel.y = damp(p.vel.y, (WATER_Y - p.r * 1.2 - p.pos.y) * 4, 4, dt);
+      p.vel.x *= Math.exp(-1.2 * dt); p.vel.z *= Math.exp(-1.2 * dt);
+    } else p.vel.y -= 18 * dt;
+    const px = p.pos.x, pz = p.pos.z;
+    p.pos.addScaledVector(p.vel, dt);
+    const bx = p.pos.x, bz = p.pos.z;
+    collideWalls(p, p.r, p.r * 2, 0.05);
+    if (p.pos.x !== bx) { p.vel.x *= -p.k.bounce; sfx('bounce', 0.3); }
+    if (p.pos.z !== bz) { p.vel.z *= -p.k.bounce; sfx('bounce', 0.3); }
+    const lim = 40 - p.r;
+    if (Math.abs(p.pos.x) > lim) { p.pos.x = clamp(p.pos.x, -lim, lim); p.vel.x *= -p.k.bounce; }
+    if (Math.abs(p.pos.z) > lim) { p.pos.z = clamp(p.pos.z, -lim, lim); p.vel.z *= -p.k.bounce; }
+    hitCeiling(p, p.r, p.r * 2);
+    const g = groundBelow(p, p.r * 0.5, Math.max(0.05, -p.vel.y * dt + 0.05));
+    if (p.pos.y < g) {
+      p.pos.y = g;
+      if (p.vel.y < -1.5) { sfx(p.kind === 'bowlingball' ? 'thunk' : 'bounce', clamp(-p.vel.y / 10, 0.2, 1)); p.vel.y *= -p.k.bounce; }
+      else p.vel.y = 0;
+    }
+    p.grounded = p.pos.y - g < 0.03;
+    if (p.grounded) { p.vel.x *= Math.exp(-p.k.roll * dt); p.vel.z *= Math.exp(-p.k.roll * dt); }
+    const moved = Math.hypot(p.pos.x - px, p.pos.z - pz);   // roll the mesh to match
+    if (moved > 1e-5) { rollAxis.set(p.pos.z - pz, 0, -(p.pos.x - px)).normalize(); p.mesh.rotateOnWorldAxis(rollAxis, moved / p.r); }
+  }
+  function updateProps(dt) {
+    pushProps();
+    for (const p of PROPS) {
+      if (p.carried) continue;
+      if (p.solid) stepCrate(p, dt); else stepBall(p, dt);
+      if (p.pos.y < -20) resetProp(p);
+      syncProp(p);
+    }
+  }
+
+  // Carrying: one thing at a time, held out in front.
+  function nearestProp(maxD) {
+    let best = null, bd = maxD;
+    for (const p of PROPS) {
+      if (!p.k.carry || p.carried) continue;
+      const d = Math.hypot(p.pos.x - P.pos.x, p.pos.z - P.pos.z) - (p.r || p.hx);
+      if (d < bd && Math.abs(p.pos.y - P.pos.y) < 1.4) { bd = d; best = p; }
+    }
+    return best ? { p: best, d: bd } : null;
+  }
+  function holdPos(p) {
+    const fx = Math.sin(P.yaw), fz = Math.cos(P.yaw), reach = TUNE.radius + 0.12 + (p.hz || p.r);
+    p.pos.set(P.pos.x + fx * reach, P.visY + 1.05 - (p.hy || p.r), P.pos.z + fz * reach);
+  }
+  function pickUp(p) {
+    P.carry = p; p.carried = true; p.vel.set(0, 0, 0);
+    if (p.solid) solids.splice(solids.indexOf(p.solid), 1);
+    sfx('grab');
+  }
+  function dropProp(throwIt) {
+    const p = P.carry;
+    if (!p) return;
+    P.carry = null; p.carried = false;
+    holdPos(p);
+    const fx = Math.sin(P.yaw), fz = Math.cos(P.yaw);
+    if (throwIt) {
+      if (p.kind === 'bowlingball') { p.pos.y = P.pos.y + 0.05; p.vel.set(fx * 9, 0, fz * 9); }   // bowl it along the ground
+      else p.vel.set(fx * 8 + P.vel.x * 0.5, 4.5, fz * 8 + P.vel.z * 0.5);
+      sfx('throw');
+      if (P.grounded && !P.swim) P.act = { type: 'emote', name: 'throw', t: 0 };
+    } else p.vel.set(P.vel.x, 0, P.vel.z);
+    if (p.solid) solids.push(p.solid);
+    syncProp(p);
+  }
+  function placeCarried() { if (P.carry) { holdPos(P.carry); syncProp(P.carry); } }
+
+  // Pins and dominoes: they stand until something moving hits them, then tip over and can knock the next one.
+  const TOPPLE = [];
+  function addToppler(set, x, z, h, w, d, yaw, color) {
+    const pivot = new T.Group();
+    pivot.position.set(x, 0, z);
+    const geo = set === 'pins' ? new T.CylinderGeometry(w * 0.3, w * 0.5, h, 12) : new T.BoxGeometry(d, h, w);
+    const m = new T.Mesh(geo, new T.MeshStandardMaterial({ color, roughness: 0.5 }));
+    m.position.y = h / 2; m.rotation.y = yaw; m.castShadow = true;
+    pivot.add(m); scene.add(pivot);
+    TOPPLE.push({ set, pivot, base: new T.Vector3(x, 0, z), h, w, state: 'up', ang: 0, angV: 0, dx: 0, dz: 0 });
+  }
+  let clackT = 0;
+  function toppleStart(tp, dx, dz, speed) {
+    if (tp.state !== 'up') return;
+    const l = Math.hypot(dx, dz) || 1;
+    tp.dx = dx / l; tp.dz = dz / l; tp.state = 'falling'; tp.angV = clamp(speed * 0.8, 1, 6);
+    if (clackT <= 0) { sfx('clack', clamp(speed / 5, 0.3, 1)); clackT = 0.05; }
+  }
+  const tAxis = new T.Vector3();
+  const TSET = { pins: { t: 0, said: false }, dominoes: { t: 0, said: false } };
+  function hitters() {
+    const H = [];
+    const add = (pos, vel, r, h) => H.push({ pos, vel, r, h });
+    if (!riding) add(P.pos, P.vel, TUNE.radius, 1.6);
+    add(M.pos, M.vel, MT.radius, 2.5);
+    if (!DOG.aboard) add(DOG.pos, DOG.vel, DG.radius, 0.5);
+    for (const cr of CRITTERS) add(cr.pos, cr.vel, cr.cfg.radius, cr.cfg.height);
+    for (const p of PROPS) if (!p.carried) add(p.pos, p.vel, p.r || Math.max(p.hx, p.hz), (p.hy || p.r) * 2);
+    if (ball.state === 'thrown' || ball.state === 'rest') add(ball.pos, ball.vel, BALL_R, BALL_R * 2);
+    return H;
+  }
+  function updateTopplers(dt) {
+    clackT -= dt;
+    const H = hitters();
+    for (const tp of TOPPLE) {
+      if (tp.state === 'up') {
+        for (const h of H) {
+          const sp = Math.hypot(h.vel.x, h.vel.z);
+          if (sp < 0.7 || h.pos.y > tp.h || h.pos.y + h.h < 0) continue;
+          if (Math.hypot(tp.base.x - h.pos.x, tp.base.z - h.pos.z) > h.r + tp.w * 0.5 + 0.05) continue;
+          let dx = h.vel.x, dz = h.vel.z;
+          if (tp.nb) {   // a domino falls toward whichever neighbour the hit points at, so the run follows its curve
+            let best = 0.3;
+            for (const o of tp.nb) {
+              const vx = o.base.x - tp.base.x, vz = o.base.z - tp.base.z, l = Math.hypot(vx, vz), dot = (vx * h.vel.x + vz * h.vel.z) / (l * sp);
+              if (dot > best) { best = dot; dx = vx; dz = vz; }
+            }
+          }
+          toppleStart(tp, dx, dz, sp);
+          break;
+        }
+      } else if (tp.state === 'falling') {
+        tp.angV += 1.5 * 18 / tp.h * Math.sin(tp.ang + 0.05) * dt;   // a falling rod speeds up as it tips
+        tp.ang = Math.min(Math.PI / 2, tp.ang + tp.angV * dt);
+        tAxis.set(tp.dz, 0, -tp.dx);
+        tp.pivot.quaternion.setFromAxisAngle(tAxis, tp.ang);
+        // Anything standing inside the arc its top has swept through gets knocked on.
+        const reach = tp.h * Math.sin(tp.ang);
+        for (const o of TOPPLE) {
+          if (o === tp || o.state !== 'up') continue;
+          const vx = o.base.x - tp.base.x, vz = o.base.z - tp.base.z;
+          const along = vx * tp.dx + vz * tp.dz, lateral = Math.abs(vx * tp.dz - vz * tp.dx);
+          if (along <= 0 || along > reach || tp.h * Math.cos(Math.asin(clamp(along / tp.h, 0, 1))) > o.h) continue;
+          if (lateral > (o.set === 'dominoes' ? 0.3 : 0.16)) continue;
+          if (o.set === 'dominoes') toppleStart(o, o.base.x - tp.base.x, o.base.z - tp.base.z, tp.angV * 0.7 + 1);
+          else toppleStart(o, tp.dx + (Math.random() - 0.5) * 0.6, tp.dz + (Math.random() - 0.5) * 0.6, tp.angV * 0.6 + 1);
+        }
+        if (tp.ang >= Math.PI / 2) tp.state = 'down';
+      }
+    }
+    // Count the pins after a bowl, then set everything back up.
+    for (const set of ['pins', 'dominoes']) {
+      const group = TOPPLE.filter((q) => q.set === set), st = TSET[set];
+      const down = group.filter((q) => q.state !== 'up').length;
+      if (!down) { st.t = 0; st.said = false; continue; }
+      st.t += dt;
+      if (set === 'pins' && st.t > 5 && !st.said) { st.said = true; toast(down === group.length ? 'Strike!' : down + (down === 1 ? ' pin' : ' pins')); if (down === group.length) sfx('all'); }
+      const allDown = down === group.length && group.every((q) => q.state === 'down');
+      if ((set === 'pins' && st.t > 8) || (set === 'dominoes' && ((allDown && st.t > 4) || st.t > 30))) {
+        for (const q of group) { q.state = 'up'; q.ang = q.angV = 0; q.pivot.quaternion.identity(); }
+        if (set === 'pins' && bowlingBall && !bowlingBall.carried) resetProp(bowlingBall);
+        st.t = 0; st.said = false;
+      }
+    }
+  }
+
+  // Trampolines: anyone or anything that lands on one goes back up.
+  function bounceOn(b) {
+    for (const s of BOUNCERS) {
+      if (b.pos.x > s.x0 && b.pos.x < s.x1 && b.pos.z > s.z0 && b.pos.z < s.z1 && Math.abs(b.pos.y - s.y1) < 0.08 && b.vel.y <= 0.01) {
+        b.vel.y = s.bounce; b.grounded = false; b.pos.y = s.y1 + 0.01;
+        sfx('boing');
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /* ---------------------------------------------------------------- CREATURES
+     The giant spider, the eagle and the snake from creatures.js live in the level, each with its own behaviour.
+     Any of them (and the Shiba) can be played: K / tap Menu / Play as. */
+  const CRITTERS = [];
+  function makeCritter(id, cfg) {
+    const c = window.CREATURES.find((q) => q.id === id);
+    const root = new T.Group();
+    root.rotation.order = 'YXZ';
+    const body = new T.Group();
+    root.add(body); scene.add(root);
+    const N = {}, joints = [];
+    buildCreature(c, body, N, joints, cfg.bone);
+    const cr = { id, c, cfg, N, joints, root, body, label: c.name, pos: new T.Vector3(...cfg.spawn), vel: new T.Vector3(), yaw: cfg.yaw || 0,
+      state: 'land', grounded: true, visY: cfg.spawn[1], pitch: 0, roll: 0, turn: 0, wall: null, act: null, lastMoved: 0, stuckT: 0, climbSpeed: 0,
+      ai: { mode: 'start', t: 0, dur: 0, target: null, perch: 0 },
+      A: { gait: 0, air: 0, phase: 0, lowH: 0, w: 0, fly: 0, flap: 0, flapAmp: 0, move: 0, coil: 0, raise: 0, beat: 0 } };
+    cr.plant = (cfg.plant || []).map((n) => [N[n], cfg.plantMargin || 0.02]);
+    CRITTERS.push(cr);
+    return cr;
+  }
+  const blankIntent = () => ({ wx: 0, wz: 0, mag: 0, run: false, jump: false, up: false, down: false });
+
+  // One controller for all three: walking, swimming, flying (eagle) and walking up walls (spider).
+  function wallTouch(cr, R, dx, dz) {
+    for (const s of solids) {
+      if (s.ramp || s.edge) continue;
+      const nx0 = clamp(cr.pos.x, s.x0, s.x1), nz0 = clamp(cr.pos.z, s.z0, s.z1);
+      const ox = cr.pos.x - nx0, oz = cr.pos.z - nz0, d = Math.hypot(ox, oz);
+      if (d > R + 0.1 || d < 1e-4) continue;
+      const nx = Math.abs(ox) >= Math.abs(oz) ? Math.sign(ox) : 0, nz = nx ? 0 : Math.sign(oz);
+      if (dx * nx + dz * nz > -0.5) continue;
+      if (s.y1 - cr.pos.y < cr.cfg.step + 0.3 || s.y0 > cr.pos.y + 0.3) continue;
+      return { s, nx, nz };
+    }
+    return null;
+  }
+  function stepWall(cr, it, dt) {
+    const w = cr.wall, s = w.s, R = cr.cfg.radius;
+    const fx = -w.nx, fz = -w.nz, rx = w.nz, rz = -w.nx;   // facing the wall; rx, rz = to the right along it
+    const up = it.wx * fx + it.wz * fz, side = it.wx * rx + it.wz * rz, sp = cr.cfg.wallSpeed * (it.run ? 1.6 : 1);
+    cr.pos.y += up * sp * dt;
+    cr.pos.x += rx * side * sp * dt; cr.pos.z += rz * side * sp * dt;
+    if (w.nx) { cr.pos.z = clamp(cr.pos.z, s.z0 + 0.1, s.z1 - 0.1); cr.pos.x = (w.nx > 0 ? s.x1 : s.x0) + w.nx * R; }
+    else { cr.pos.x = clamp(cr.pos.x, s.x0 + 0.1, s.x1 - 0.1); cr.pos.z = (w.nz > 0 ? s.z1 : s.z0) + w.nz * R; }
+    cr.vel.set(rx * side * sp, up * sp, rz * side * sp);
+    cr.climbSpeed = Math.hypot(up, side) * sp;
+    cr.yaw = Math.atan2(fx, fz); cr.grounded = true; cr.visY = cr.pos.y;
+    if (cr.pos.y >= s.y1 - 0.15) {   // over the top
+      cr.pos.set(cr.pos.x + fx * (R + 0.35), s.y1, cr.pos.z + fz * (R + 0.35));
+      cr.state = 'land'; cr.wall = null; cr.visY = cr.pos.y; cr.vel.set(0, 0, 0);
+      return;
+    }
+    const g = groundBelow(cr, R, cr.cfg.step);
+    if (cr.pos.y <= g) { cr.pos.y = g; if (up < -0.3) { cr.state = 'land'; cr.wall = null; } }
+    if (it.jump) { cr.state = 'land'; cr.wall = null; cr.vel.set(w.nx * 4, 5, w.nz * 4); cr.grounded = false; }
+  }
+  function stepCritter(cr, it, dt) {
+    const c = cr.cfg, floatY = WATER_Y - c.floatDepth;
+    if (cr.state === 'wall') return stepWall(cr, it, dt);
+    const prevYaw = cr.yaw;
+    if (it.mag > 0.05) {
+      const d = Math.atan2(Math.sin(Math.atan2(it.wx, it.wz) - cr.yaw), Math.cos(Math.atan2(it.wx, it.wz) - cr.yaw));
+      cr.yaw += d * (1 - Math.exp(-(cr.state === 'fly' ? 2.5 : c.turn) * dt));
+    }
+    cr.turn = damp(cr.turn, Math.atan2(Math.sin(cr.yaw - prevYaw), Math.cos(cr.yaw - prevYaw)) / Math.max(dt, 1e-4), 6, dt);
+    const hx = Math.sin(cr.yaw), hz = Math.cos(cr.yaw);
+    const ux = it.mag > 1e-3 ? it.wx / it.mag : 0, uz = it.mag > 1e-3 ? it.wz / it.mag : 0;
+    if (cr.state === 'land') {
+      const sp = (it.run ? c.run : c.walk) * it.mag, rate = cr.grounded ? 8 : 1.5;
+      cr.vel.x = damp(cr.vel.x, ux * sp, rate, dt); cr.vel.z = damp(cr.vel.z, uz * sp, rate, dt);
+      if (it.jump) {
+        if (cr.grounded && c.jumpV) { cr.vel.y = c.jumpV; cr.grounded = false; sfx('jump', 0.5); }
+        else if (!cr.grounded && c.flier) { cr.state = 'fly'; cr.vel.y = Math.max(cr.vel.y, 3); }
+      }
+      if (cr.state === 'land') cr.vel.y -= 18 * dt;
+    } else if (cr.state === 'fly') {
+      const sp = it.mag * (it.run ? c.flyFast : c.flySpeed);
+      cr.vel.x = damp(cr.vel.x, hx * sp, 1.8, dt); cr.vel.z = damp(cr.vel.z, hz * sp, 1.8, dt);
+      const vy = it.up ? c.lift : it.down ? -c.dive : it.vy !== undefined ? it.vy : it.mag > 0.1 ? -0.6 : 0;
+      cr.vel.y = damp(cr.vel.y, vy, 2.5, dt);
+    } else {   // swimming
+      const sp = c.swim * it.mag;
+      cr.vel.x = damp(cr.vel.x, ux * sp, 3, dt); cr.vel.z = damp(cr.vel.z, uz * sp, 3, dt);
+      const atTop = cr.pos.y > floatY - 0.3;
+      if (it.jump && atTop) {
+        if (c.flier) { cr.state = 'fly'; cr.vel.y = 6; } else { cr.state = 'land'; cr.vel.y = c.jumpV || 5; }
+        cr.grounded = false;
+      } else cr.vel.y = damp(cr.vel.y, clamp((floatY - cr.pos.y) * 3, -2, 2), 5, dt);
+      if (cr.stuckT > 0.4) { cr.vel.y = 6.5; cr.state = 'land'; cr.stuckT = 0; }   // scramble out at the edge
+    }
+    const R = c.radius, ox = cr.pos.x, oz = cr.pos.z;
+    const hs = Math.hypot(cr.vel.x, cr.vel.z), steps = Math.max(1, Math.ceil(hs * dt / (R * 0.5)));
+    for (let i = 0; i < steps; i++) {
+      cr.pos.x += cr.vel.x * dt / steps; cr.pos.z += cr.vel.z * dt / steps;
+      collideWalls(cr, R, c.height, c.step);
+    }
+    const lim = 40 - R;
+    cr.pos.x = clamp(cr.pos.x, -lim, lim); cr.pos.z = clamp(cr.pos.z, -lim, lim);
+    cr.lastMoved = dt > 0 ? Math.hypot(cr.pos.x - ox, cr.pos.z - oz) / dt : 0;
+    cr.stuckT = it.mag > 0.3 && cr.lastMoved < 0.3 ? cr.stuckT + dt : 0;
+    if (c.climbAny && cr.state === 'land' && it.mag > 0.3) {
+      const w = wallTouch(cr, R, ux, uz);
+      if (w) { cr.state = 'wall'; cr.wall = w; cr.vel.set(0, 0, 0); return; }
+    }
+    const wasGrounded = cr.grounded;
+    cr.pos.y += cr.vel.y * dt;
+    if (cr.pos.y > 45) { cr.pos.y = 45; cr.vel.y = Math.min(cr.vel.y, 0); }
+    hitCeiling(cr, R, c.height);
+    const g = groundBelow(cr, R, c.step);
+    const wet = inLake(cr.pos.x, cr.pos.z);
+    if (cr.state !== 'swim' && wet && cr.pos.y < floatY - 0.1 && cr.vel.y <= 0 && g < floatY - 0.1) {
+      cr.state = 'swim'; cr.vel.y *= 0.3; cr.grounded = false; sfx('splash', 0.5);
+    }
+    if (cr.state === 'swim') {
+      if (!wet || g > floatY + 0.05) cr.state = 'land';
+      else { if (cr.pos.y < g) cr.pos.y = g; cr.grounded = false; }
+    }
+    if (cr.state === 'fly') {
+      if (cr.pos.y <= g && cr.vel.y <= 0) { cr.state = 'land'; cr.pos.y = g; cr.vel.y = 0; cr.grounded = true; }
+      else cr.grounded = false;
+    } else if (cr.state === 'land') {
+      const snap = wasGrounded && cr.vel.y <= 0 && cr.pos.y - g <= c.step + 0.05;
+      if (cr.vel.y <= 0 && (cr.pos.y <= g || snap)) { cr.pos.y = g; cr.vel.y = 0; cr.grounded = true; }
+      else cr.grounded = false;
+    }
+    if (cr.pos.y < -20) { cr.pos.set(...c.spawn); cr.vel.set(0, 0, 0); cr.state = 'land'; }
+    cr.visY = cr.grounded ? damp(cr.visY, cr.pos.y, 14, dt) : cr.pos.y;
+    cr.pitch = damp(cr.pitch, cr.state === 'fly' ? -Math.atan2(cr.vel.y, hs + 4) * 0.8 : 0, 5, dt);
+    cr.roll = damp(cr.roll, cr.state === 'fly' ? clamp(-cr.turn * 0.35, -0.7, 0.7) : 0, 4, dt);
+  }
+
+  // Behaviour when you are not playing them.
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  function toward(it, cr, x, z, mag) {
+    const dx = x - cr.pos.x, dz = z - cr.pos.z, d = Math.hypot(dx, dz) || 1;
+    it.wx = dx / d * mag; it.wz = dz / d * mag; it.mag = mag;
+    return d;
+  }
+  const humanNear = (cr, r) => !riding && ctrl !== cr.id && Math.hypot(P.pos.x - cr.pos.x, P.pos.z - cr.pos.z) < r && Math.abs(P.pos.y - cr.pos.y) < 2.5;
+  function spiderAI(cr, dt) {
+    const ai = cr.ai, it = blankIntent(), c = cr.cfg;
+    ai.t += dt;
+    if (ai.mode === 'start') { ai.mode = 'wander'; ai.target = null; }
+    if ((ai.mode === 'wander' || ai.mode === 'rest') && cr.state === 'land' && humanNear(cr, 4.5)) {
+      ai.mode = 'threat'; ai.t = 0; cr.act = { name: 'rear', t: 0, dur: 1.3, lock: true }; sfx('hiss');
+    }
+    if (ai.mode === 'wander') {
+      if (!ai.target || ai.t > 9 || cr.stuckT > 2) { ai.target = [rnd(c.home[0], c.home[1]), rnd(c.home[2], c.home[3])]; ai.t = 0; }
+      if (toward(it, cr, ai.target[0], ai.target[1], 0.55) < 1) { ai.mode = 'rest'; ai.t = 0; ai.dur = rnd(2, 4); }
+    } else if (ai.mode === 'rest') {
+      if (ai.t > ai.dur) { ai.mode = 'wander'; ai.target = null; }
+    } else if (ai.mode === 'threat') {
+      toward(it, cr, P.pos.x, P.pos.z, 0.06);
+      if (ai.t > 1.3) { ai.mode = 'flee'; ai.t = 0; }
+    } else if (ai.mode === 'flee') {
+      toward(it, cr, cr.pos.x * 2 - P.pos.x, cr.pos.z * 2 - P.pos.z, 1); it.run = true;
+      if (ai.t > 3) { ai.mode = 'wander'; ai.target = null; }
+    }
+    return it;
+  }
+  const PERCHES = [[-20, 16, 28], [-4, 23, 22], [12, 10, 33], [35.5, 10, -12]];
+  function eagleAI(cr, dt) {
+    const ai = cr.ai, it = blankIntent();
+    ai.t += dt;
+    if (ai.mode === 'start') { ai.mode = 'perched'; ai.dur = rnd(8, 14); }
+    if (ai.mode === 'soar') {   // circle the map 26 m up, gliding with the odd wingbeat
+      if (cr.state !== 'fly') it.jump = true;
+      const a = Math.atan2(cr.pos.z, cr.pos.x) + 0.55;
+      toward(it, cr, Math.cos(a) * 24, Math.sin(a) * 24, 0.8);
+      it.vy = clamp((26 - cr.pos.y) * 0.6, -4, 5);
+      if (ai.t > ai.dur) { ai.mode = 'approach'; ai.perch = (ai.perch + 1) % PERCHES.length; ai.t = 0; }
+    } else if (ai.mode === 'approach') {   // fly over a perch, then drop onto it
+      const p = PERCHES[ai.perch];
+      if (cr.state !== 'fly') { ai.mode = 'perched'; ai.t = 0; ai.dur = rnd(12, 22); }
+      else {
+        const d = toward(it, cr, p[0], p[2], 1);
+        if (d > 3) { it.mag = clamp(d / 15, 0.25, 1); it.wx *= it.mag; it.wz *= it.mag; it.vy = clamp((p[1] + 5 - cr.pos.y) * 0.8, -6, 6); }
+        else { it.mag = 0.15; it.vy = -3.5; }
+        if (ai.t > 40) { ai.mode = 'soar'; ai.t = 0; ai.dur = rnd(20, 35); }
+      }
+    } else if (ai.mode === 'perched') {
+      if (cr.state === 'land' && ai.t > 3 && !cr.act && Math.random() < dt * 0.15) cr.act = { name: Math.random() < 0.5 ? 'preen' : 'screech', t: 0, dur: Math.random() < 0.5 ? 2.5 : 0.8 };
+      if (cr.act && cr.act.name === 'screech' && cr.act.t === 0) sfx('screech');
+      if (ai.t > ai.dur || humanNear(cr, 5)) { ai.mode = 'takeoff'; ai.t = 0; cr.act = null; }
+    } else if (ai.mode === 'takeoff') {
+      it.jump = true;
+      if (cr.state === 'fly') { ai.mode = 'soar'; ai.t = 0; ai.dur = rnd(20, 35); }
+    }
+    return it;
+  }
+  function snakeAI(cr, dt) {
+    const ai = cr.ai, it = blankIntent(), c = cr.cfg;
+    ai.t += dt;
+    if (ai.mode === 'start') { ai.mode = 'coil'; ai.t = 0; ai.dur = rnd(4, 8); cr.act = { name: 'coil', t: 0, dur: Infinity, lock: true }; }
+    if (ai.mode !== 'threat' && ai.mode !== 'flee' && humanNear(cr, 3.5)) {
+      ai.mode = 'threat'; ai.t = 0; cr.act = { name: 'threat', t: 0, dur: 1.6, lock: true }; sfx('hiss');
+    }
+    if (ai.mode === 'wander') {
+      if (!ai.target) ai.target = Math.random() < 0.35 ? [rnd(-37, -33), rnd(8, 36)] : [rnd(c.home[0], c.home[1]), rnd(c.home[2], c.home[3])];   // sometimes a swim
+      if (toward(it, cr, ai.target[0], ai.target[1], 0.6) < 1.2 || ai.t > 25 || cr.stuckT > 3) {
+        ai.mode = 'coil'; ai.t = 0; ai.dur = rnd(6, 10); ai.target = null;
+        if (cr.state === 'land') cr.act = { name: 'coil', t: 0, dur: Infinity, lock: true };
+      }
+    } else if (ai.mode === 'coil') {
+      if (ai.t > ai.dur) { ai.mode = 'wander'; ai.t = 0; cr.act = null; }
+    } else if (ai.mode === 'threat') {
+      if (ai.t > 1.6) { ai.mode = 'flee'; ai.t = 0; }
+    } else if (ai.mode === 'flee') {
+      toward(it, cr, cr.pos.x * 2 - P.pos.x, cr.pos.z * 2 - P.pos.z, 1); it.run = true;
+      if (ai.t > 2.5) { ai.mode = 'wander'; ai.t = 0; ai.target = null; }
+    }
+    return it;
+  }
+
+  const spider = makeCritter('spider', {
+    bone: 0x6b5a4c, spawn: [-24, 0, -12], walk: 2.2, run: 5.5, jumpV: 7.5, radius: 0.6, height: 1.1, step: 0.45, pivot: 0.9,
+    climbAny: true, wallSpeed: 2.0, swim: 1.5, floatDepth: 0.6, mass: 3, turn: 7, camH: 1.0, camDist: 6,
+    home: [-32, -18, -18, -6], ai: spiderAI,
+    plant: [1, 2, 3, 4].flatMap((i) => ['leg' + i + 'TipL', 'leg' + i + 'TipR'])
+  });
+  // Each spider leg lifts about its own horizontal axis, square to the direction the leg points.
+  spider.legAxis = {};
+  for (const [S] of SIDES) for (let i = 1; i <= 4; i++) {
+    const d = spider.c.defs.find((q) => q.name === 'leg' + i + 'Patella' + S).p;
+    spider.legAxis['leg' + i + S] = new T.Vector3(-d[2], 0, d[0]).normalize();
+  }
+  const eagle = makeCritter('eagle', {
+    bone: 0xd9c7a3, spawn: [-20, 16, 28], walk: 1.0, run: 2.2, jumpV: 5, radius: 0.35, height: 1.3, step: 0.3, pivot: 0.672,
+    flier: true, flySpeed: 11, flyFast: 20, lift: 6, dive: 10, swim: 1.2, floatDepth: 0.25, mass: 1, turn: 6, camH: 1.0, camDist: 6.5,
+    ai: eagleAI, plant: ['toe2TalonL', 'toe2TalonR', 'halluxTalonL', 'halluxTalonR'], plantMargin: 0.01
+  });
+  const snake = makeCritter('snake', {
+    bone: 0x8a9a5b, spawn: [-27, 0, 20], yaw: Math.PI, walk: 1.8, run: 4.0, jumpV: 0, radius: 0.3, height: 0.35, step: 0.22, pivot: 0.09,
+    swim: 2.2, floatDepth: 0.05, mass: 1, turn: 3, camH: 0.5, camDist: 5,
+    home: [-30, -24, 9, 36], ai: snakeAI
+  });
+
+  // A press of the special key (Q / RB / ROLL) while playing one of them.
+  function critterSpecial(cr) {
+    if (cr.id === 'spider' && cr.state === 'land') { cr.act = { name: 'rear', t: 0, dur: 1.3, lock: true }; sfx('hiss'); }
+    if (cr.id === 'eagle') { cr.act = { name: 'screech', t: 0, dur: 0.8 }; sfx('screech'); }
+    if (cr.id === 'snake') {
+      cr.act = { name: 'strike', t: 0, dur: 0.5 };
+      cr.vel.x += Math.sin(cr.yaw) * 5; cr.vel.z += Math.cos(cr.yaw) * 5; sfx('hiss');
+    }
+  }
+  function updateCritters(dt) {
+    for (const cr of CRITTERS) {
+      let it;
+      if (ctrl === cr.id) {
+        it = camIntent();
+        if (input.roll) critterSpecial(cr);
+        if (cr.id === 'snake' && input.crouch) cr.act = cr.act && cr.act.name === 'coil' ? null : { name: 'coil', t: 0, dur: Infinity, lock: true };
+      } else it = cr.cfg.ai(cr, dt);
+      if (cr.act) {
+        cr.act.t += dt;
+        if (cr.act.t >= cr.act.dur || (cr.act.dur === Infinity && it.mag > 0.3 && ctrl === cr.id)) cr.act = null;
+        else if (cr.act.lock) { it.mag = 0; it.wx = it.wz = 0; it.jump = false; }
+      }
+      stepCritter(cr, it, dt);
+    }
+  }
+
+  // Spider: alternating tetrapod gait (legs 1 and 3 on one side move with 2 and 4 on the other).
+  function spiderPose(cr, dt, t) {
+    const N = cr.N, A = cr.A, wall = cr.state === 'wall', R = cr.cfg.radius;
+    const hs = wall ? cr.climbSpeed : Math.hypot(cr.vel.x, cr.vel.z);
+    const onSomething = wall || cr.grounded || cr.state === 'swim';
+    A.gait = damp(A.gait, onSomething ? clamp(hs / 0.6, 0, 1) : 0, 8, dt);
+    A.air = damp(A.air, onSomething ? 0 : 1, 8, dt);
+    A.phase += dt * Math.PI * 2 * (1.3 + 0.55 * hs);
+    A.w = damp(A.w, cr.act && cr.act.name === 'rear' ? 1 : 0, 6, dt);
+    for (const j of cr.joints) j.rotation.set(0, 0, 0);
+    for (const [S, s] of SIDES) {
+      for (let i = 1; i <= 4; i++) {
+        const L = (n) => N['leg' + i + n + S], ax = cr.legAxis['leg' + i + S];
+        const q = A.phase + ((i + (s > 0 ? 0 : 1)) % 2) * Math.PI;
+        const swing = Math.sin(q) * 0.38 * A.gait, lift = Math.max(0, Math.cos(q)) * 0.55 * A.gait;
+        const twitch = 0.04 * Math.sin(t * 1.7 + i * 2 + s) * (1 - A.gait);
+        L('Coxa').rotation.y = -s * (swing + twitch);
+        L('Femur').quaternion.setFromAxisAngle(ax, lift + 0.35 * A.air + (i === 1 ? 1.1 : i === 2 ? 0.45 : 0) * A.w);
+        L('Tibia').quaternion.setFromAxisAngle(ax, -0.5 * lift - (i <= 2 ? 0.4 : 0) * A.w);
+        L('Metatarsus').quaternion.setFromAxisAngle(ax, -0.2 * lift);
+      }
+      N['palp1' + S].rotation.y = 0.25 * Math.sin(A.phase + s) * (0.4 + A.gait);
+      N['palp2' + S].rotation.x = -0.7 * A.w;
+      N['fang' + S].rotation.set(-0.6 * A.w, 0, s * 0.3 * A.w);
+    }
+    N.abdomen1.rotation.x = 0.05 * Math.sin(A.phase * 2) * A.gait - 0.35 * A.w;
+    if (wall) {   // belly to the wall, head up
+      const w = cr.wall;
+      cr.root.position.set(cr.pos.x + w.nx * (0.85 - R), cr.pos.y + 0.6, cr.pos.z + w.nz * (0.85 - R));
+      cr.root.rotation.set(-Math.PI / 2, cr.yaw, 0);
+      cr.body.position.y = -cr.cfg.pivot;
+      A.lowH = 0;
+      return;
+    }
+    plantCritter(cr, dt, -0.35 * A.w);
+  }
+  function plantCritter(cr, dt, extraPitch) {
+    const A = cr.A, c = cr.cfg;
+    cr.root.position.set(cr.pos.x, cr.visY + c.pivot, cr.pos.z);
+    cr.root.rotation.set(cr.pitch + extraPitch, cr.yaw, cr.roll);
+    cr.body.position.y = -c.pivot;
+    if (cr.grounded && cr.plant.length) {
+      cr.root.updateMatrixWorld(true);
+      let low = Infinity;
+      for (const [p, m] of cr.plant) low = Math.min(low, p.matrixWorld.elements[13] - m);
+      A.lowH = damp(A.lowH, cr.visY - low, 20, dt);
+    } else A.lowH = damp(A.lowH, 0, 10, dt);
+    cr.body.position.y = -c.pivot + A.lowH;
+  }
+  // Eagle: flaps to climb, glides to cruise, folds its wings on the ground, tail fans in flight.
+  function eaglePose(cr, dt, t) {
+    const N = cr.N, A = cr.A, flying = cr.state === 'fly', hs = Math.hypot(cr.vel.x, cr.vel.z);
+    A.fly = damp(A.fly, flying ? 1 : 0, 5, dt);
+    A.gait = damp(A.gait, cr.state === 'land' && cr.grounded ? clamp(hs / 0.5, 0, 1) : 0, 8, dt);
+    A.air = damp(A.air, cr.state === 'land' && !cr.grounded ? 1 : 0, 8, dt);
+    const climbing = flying && (cr.vel.y > 1 || hs < 4);
+    A.flapAmp = damp(A.flapAmp, flying ? (climbing ? 0.9 : cr.vel.y < -3 ? 0.05 : 0.22) : A.air * 0.6, 3, dt);
+    A.flap += dt * Math.PI * 2 * (climbing ? 2.6 : 1.6);
+    const beat = Math.floor(A.flap / (Math.PI * 2));
+    if (beat !== A.beat && A.flapAmp > 0.4) sfx('flap', 0.5);
+    A.beat = beat;
+    A.phase += dt * Math.PI * 2 * (1.6 + 1.2 * hs);
+    const act = cr.act ? cr.act.name : '';
+    for (const j of cr.joints) j.rotation.set(0, 0, 0);
+    const open = clamp(A.fly + A.air * 0.7 + (act === 'screech' ? 0.5 : 0), 0, 1), fold = 1 - open;
+    const amp = A.flapAmp, wb = Math.sin(A.flap), bend = 0.5 + 0.5 * Math.cos(A.flap);
+    for (const [S, s] of SIDES) {
+      N['wingShoulder' + S].rotation.set(0, s * lerp(0.12 * amp * Math.cos(A.flap), 1.25, fold), s * lerp(0.12 + amp * wb, -0.2, fold));
+      N['wingElbow' + S].rotation.y = -s * lerp(0.4 * amp * bend, 2.5, fold);
+      N['wingWrist' + S].rotation.y = s * lerp(0.45 * amp * bend, 2.6, fold);
+      for (let i = 1; i <= 5; i++) N['primary' + i + S].rotation.y = s * lerp((i - 3) * 0.06 * (1 - bend * amp), 0.15, fold);
+      const q = A.phase + (s > 0 ? 0 : Math.PI), lift = Math.max(0, Math.cos(q)) * A.gait;
+      N['hip' + S].rotation.x = -0.35 * Math.sin(q) * A.gait - 0.2 * lift + A.fly * 1.3;
+      N['knee' + S].rotation.x = 0.4 * lift - A.fly * 0.3;
+      N['ankle' + S].rotation.x = -0.5 * lift + A.fly * 1.1;
+      for (let i = 1; i <= 3; i++) { N['toe' + i + 'a' + S].rotation.x = A.fly * 0.8; N['toe' + i + 'b' + S].rotation.x = A.fly * 0.6; }
+    }
+    for (let i = 1; i <= 5; i++) N['tailFeather' + i].rotation.y = (i - 3) * 0.2 * A.fly;
+    N.tail1.rotation.x = 0.3 * cr.pitch;
+    const look = cr.state === 'land' ? 0.6 * Math.sin(t * 0.5) * (1 - A.gait) : 0;
+    const bodyPitch = cr.pitch + 0.55 * A.fly;
+    N.neck1.rotation.x = 0.35 * A.fly; N.neck2.rotation.x = -0.15;
+    N.neck4.rotation.y = look * 0.5;
+    N.head.rotation.set(-bodyPitch * 0.8 - 0.1, look * 0.5, 0);
+    if (act === 'screech') { N.beakLower.rotation.x = 0.6; N.neck1.rotation.x -= 0.3; N.head.rotation.x -= 0.3; }
+    if (act === 'preen') {   // beak into the wing feathers
+      const k = Math.sin(Math.min(1, cr.act.t / cr.act.dur) * Math.PI);
+      N.neck1.rotation.x += 0.6 * k; N.neck2.rotation.y = 0.9 * k; N.neck3.rotation.y = 0.6 * k; N.head.rotation.x += 0.5 * k + 0.1 * Math.sin(t * 9) * k;
+    }
+    plantCritter(cr, dt, 0.55 * A.fly);
+  }
+  // Snake: a sideways wave runs down the body; coils up when resting; rears and opens its jaw when threatened.
+  function snakePose(cr, dt, t) {
+    const N = cr.N, A = cr.A, hs = Math.hypot(cr.vel.x, cr.vel.z), act = cr.act ? cr.act.name : '';
+    A.move = damp(A.move, clamp(hs / 0.8, 0, 1), 4, dt);
+    A.phase += dt * (hs * 3.3 + 0.6);
+    A.coil = damp(A.coil, act === 'coil' ? 1 : 0, 2.5, dt);
+    A.raise = damp(A.raise, act === 'threat' ? 1 : act === 'coil' ? 0.45 : act === 'strike' ? 0.8 : 0, 6, dt);
+    for (const j of cr.joints) j.rotation.set(0, 0, 0);
+    for (let i = 2; i <= 30; i++) {
+      const wave = Math.sin(A.phase - i * 0.55) * (0.26 * A.move + 0.04);
+      N['spine' + i].rotation.y = lerp(wave, 0.42 - i * 0.006, A.coil);
+    }
+    for (let i = 2; i <= 5; i++) N['spine' + i].rotation.x = -0.22 * A.raise;   // the raised front curves back down to the ground
+    N.neck.rotation.set(0.2 * A.raise, -0.15 * Math.sin(A.phase) * A.move, 0);
+    N.head.rotation.x = 0.1 * A.raise;
+    N.jaw.rotation.x = act === 'threat' ? 0.5 + 0.2 * Math.sin(t * 12) : act === 'strike' ? 0.9 : 0;
+    N.tongue.rotation.x = (t % 2.2) < 0.35 ? 0.15 * Math.sin(t * 40) : 0;
+    cr.root.position.set(cr.pos.x, cr.visY + cr.cfg.pivot + 0.55 * A.raise, cr.pos.z);
+    cr.root.rotation.set(0, cr.yaw, 0);
+    cr.body.position.y = -cr.cfg.pivot;
+  }
+  function poseCritters(dt, t) {
+    spiderPose(spider, dt, t);
+    eaglePose(eagle, dt, t);
+    snakePose(snake, dt, t);
+  }
+
+  // Props in the level.
+  [[-1, 0], [0, 0], [1, 0], [-0.5, 0.9], [0.5, 0.9], [0, 1.8]].forEach(([x, y]) => addProp('crate', x, y, 17));   // a pyramid to knock down
+  addProp('crate', -2.5, 0, -1); addProp('crate', -2.5, 0, 0.5); addProp('crate', -3.8, 0, 0.5);
+  addProp('bigcrate', -27, 0, -15); addProp('bigcrate', -23, 0, -15);
+  addProp('beachball', 1.5, 0, 3.5); addProp('beachball', 25, 0, 11.6);
+  const bowlingBall = addProp('bowlingball', 11.2, 0, -18);
+  for (let row = 0; row < 4; row++) for (let k = 0; k <= row; k++) addToppler('pins', 18.8 + row * 0.3, -18 + (k - row / 2) * 0.3, 0.45, 0.12, 0, 0, 0xf4f1ea);
+  for (let i = 0; i < 24; i++) {   // a curving domino run
+    const x = -30 + i * 0.55, z = -9 + 1.2 * Math.sin(i * 0.35), tz = 1.2 * 0.35 * Math.cos(i * 0.35);
+    addToppler('dominoes', x, z, 1.0, 0.12, 0.5, Math.atan2(0.55, tz * 0.55), i % 2 ? 0x2b3138 : 0xf4f1ea);
+  }
+  const dominoes = TOPPLE.filter((q) => q.set === 'dominoes');
+  dominoes.forEach((q, i) => { q.nb = [dominoes[i - 1], dominoes[i + 1]].filter(Boolean); });
+
   /* ---------------------------------------------------------------- POSE MODE
      Freezes the scene. Pick any joint on any of the three skeletons and rotate it on X, Y and Z.
      Save keeps the pose (the skeleton's plays as emote 9, the ocelot's as its emote 7); Copy gives you the JSON. */
@@ -2457,7 +3214,8 @@
   const PTARGETS = [
     { name: 'Skeleton', key: 'human', joints: jointList, dist: 3.2 },
     { name: 'Ocelot', key: 'ocelot', joints: mountJoints, dist: 8 },
-    { name: 'Shiba', key: 'shiba', joints: dogJoints, dist: 1.8 }
+    { name: 'Shiba', key: 'shiba', joints: dogJoints, dist: 1.8 },
+    ...CRITTERS.map((cr) => ({ name: cr.label, key: cr.id, joints: cr.joints, dist: cr.id === 'spider' ? 4 : 3 }))
   ];
   const selMat = new T.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 0.55 });
   let selBall = null;
@@ -2617,6 +3375,7 @@
     addFlag(-2.5, 5.8, -35); addFlag(19.5, 5, 25.4);                          // jump course tower, diving tower
     addFlag(35.5, 10, -10); addFlag(26, 3, 9);                                // mount steps, end of the gallop run
     addFlag(12, 10, 33); addFlag(-20, 16, 28); addFlag(-4, 23, 22);           // the two towers, the sky ledge
+    addFlag(-20, 6, 6);                                                       // the trampoline platform
   })();
 
   // Collected rings and flags are remembered in this browser.
@@ -2655,7 +3414,8 @@
     el.textContent = text; el.hidden = false; toastTimer = 1.8;
   }
   function updateGoals(dt, t) {
-    if (riding) centre.copy(mountRoot.position); else centre.set(P.pos.x, P.visY + 1.0, P.pos.z);
+    if (ctrl !== 'human') { const f = ctrlFocus(); centre.set(f.x, f.y, f.z); }
+    else if (riding) centre.copy(mountRoot.position); else centre.set(P.pos.x, P.visY + 1.0, P.pos.z);
     const slack = riding ? 1.4 : 0.5;
     for (const r of RINGS) {
       if (r.got) continue;
@@ -2683,23 +3443,26 @@
   let uiKey = '';
   function updateRideUI() {
     if (PM.on) return;
-    const st = riding ? 'riding' : nearDog() ? 'dog' : nearMount() ? 'near' : '';
-    const ctx = riding ? '' : P.climb ? 'climb' : P.swim ? 'swim' : st;
-    if (st + ctx + device === uiKey) return;
-    uiKey = st + ctx + device;
+    const pick = !riding && !P.carry && nearestProp(1.4);
+    const st = ctrl !== 'human' ? '' : riding ? 'riding' : P.carry ? 'carry' : nearDog() ? 'dog' : nearMount() ? 'near' : pick ? 'prop' : '';
+    const ctx = ctrl !== 'human' || riding ? '' : P.climb ? 'climb' : P.swim ? 'swim' : st;
+    if (st + ctx + device + ctrl === uiKey) return;
+    uiKey = st + ctx + device + ctrl;
     renderHints();
     const k = KEYS[device], key = (x) => '<span class="key">' + x + '</span>';
     const prompt = $('prompt');
     const text = {
       near: device === 'touch' ? '' : key(k.ride) + ' Ride the ocelot',
       dog: device === 'touch' ? '' : key(k.ride) + ' Pet the dog',
+      prop: device === 'touch' ? '' : key(k.ride) + ' Pick up',
+      carry: device === 'touch' ? '' : key(k.ride) + ' Put down · ' + key(device === 'pad' ? 'LT' : device === 'kbm' ? 'T' : 'Throw') + ' Throw',
       climb: 'Move to climb · ' + key(k.jump) + ' jump off · ' + key(k.down) + ' let go',
       swim: 'Hold ' + key(k.down) + ' to dive · ' + key(k.jump) + ' swim up or jump out · swim into the edge to climb out'
     }[ctx] || '';
     prompt.hidden = !text;
     prompt.innerHTML = text;
     $('bRide').hidden = !st;
-    $('bRide').textContent = riding ? 'GET OFF' : st === 'dog' ? 'PET' : 'RIDE';
+    $('bRide').textContent = riding ? 'GET OFF' : st === 'dog' ? 'PET' : st === 'prop' ? 'PICK UP' : st === 'carry' ? 'DROP' : 'RIDE';
     $('bJump').textContent = riding ? 'UP' : 'JUMP';
     $('bCrouch').textContent = riding ? 'DOWN' : 'CROUCH';
   }
@@ -2712,8 +3475,9 @@
   function updateCamera(dt) {
     cam.idle = (input.dYaw || input.dPitch || input.lookX || input.lookY) ? 0 : cam.idle + dt;
     // In flight or swimming, swing round behind the mount when you are not steering the camera yourself.
-    if (riding && !PM.on && M.state !== 'land' && Math.hypot(M.vel.x, M.vel.z) > 4 && cam.idle > 0.8) {
-      const d = Math.atan2(Math.sin(M.yaw + Math.PI - cam.yaw), Math.cos(M.yaw + Math.PI - cam.yaw));
+    const flyer = ctrl === 'eagle' ? eagle : riding ? M : null;   // swing behind whatever you are flying or swimming as
+    if (flyer && !PM.on && flyer.state !== 'land' && Math.hypot(flyer.vel.x, flyer.vel.z) > 4 && cam.idle > 0.8) {
+      const d = Math.atan2(Math.sin(flyer.yaw + Math.PI - cam.yaw), Math.cos(flyer.yaw + Math.PI - cam.yaw));
       cam.yaw += d * (1 - Math.exp(-1.6 * dt));
       cam.pitch = damp(cam.pitch, 0.22 - M.pitch * 0.5, 1, dt);
     }
@@ -2723,6 +3487,7 @@
     cam.dist = clamp(cam.dist + input.zoom * (PM.on ? 0.25 : 0.6), PM.on ? 0.8 : 2, 20); input.zoom = 0;
 
     let tx = P.pos.x, tz = P.pos.z, ty = riding ? M.visY + 3.0 : P.visY + lerp(1.3, 0.95, anim.crouch);
+    if (ctrl !== 'human') { const f = ctrlFocus(); tx = f.x; ty = f.y; tz = f.z; }
     if (PM.on) { const f = poseFocus(); tx = f.x; ty = f.y; tz = f.z; }   // orbit the selected joint
     const follow = riding || PM.on ? 20 : 14;
     cam.target.set(damp(cam.target.x, tx, follow, dt), damp(cam.target.y, ty, PM.on ? 20 : 10, dt), damp(cam.target.z, tz, follow, dt));
@@ -2737,12 +3502,35 @@
     camera.position.copy(cam.target).addScaledVector(camDir, d);
     camera.lookAt(cam.target);
 
-    sun.position.set(P.pos.x + 9, P.visY + 16, P.pos.z - 7);
-    sun.target.position.set(P.pos.x, P.visY, P.pos.z);
+    sun.position.set(tx + 9, ty + 15, tz - 7);
+    sun.target.position.set(tx, ty - 1, tz);
 
     const under = camera.position.y < WATER_Y && inLake(camera.position.x, camera.position.z);
     scene.fog = under ? fogWater : fogAir;
     scene.background = under ? waterColor : skyColor;
+  }
+
+  /* ---------------------------------------------------------------- PLAY AS */
+  const CHARS = ['human', 'dog', 'spider', 'eagle', 'snake'];
+  const CHAR_NAME = { human: 'the skeleton', dog: 'the Shiba', spider: 'the spider', eagle: 'the eagle', snake: 'the snake' };
+  function switchChar() {
+    if (riding) getOff();
+    if (P.carry) dropProp(false);
+    ctrl = CHARS[(CHARS.indexOf(ctrl) + 1) % CHARS.length];
+    if (ctrl === 'dog' && DOG.aboard) dogDisembark();
+    DOG.act = null; DOG.mode = 'follow';
+    for (const cr of CRITTERS) if (cr.id === ctrl) { cr.act = null; cr.ai.mode = 'start'; }
+    const cr = CRITTERS.find((q) => q.id === ctrl);
+    cam.dist = ctrl === 'human' ? TUNE.camDist : ctrl === 'dog' ? 3 : cr.cfg.camDist;
+    toast('Playing as ' + CHAR_NAME[ctrl]);
+    sfx('click');
+    uiKey = '';
+    renderHints();
+  }
+  function ctrlFocus() {
+    if (ctrl === 'dog') return { x: DOG.pos.x, y: DOG.visY + 0.6, z: DOG.pos.z };
+    const cr = CRITTERS.find((q) => q.id === ctrl);
+    return { x: cr.pos.x, y: (cr.state === 'wall' ? cr.pos.y + 0.6 : cr.visY) + cr.cfg.camH, z: cr.pos.z };
   }
 
   /* ---------------------------------------------------------------- MOVING PLATFORMS */
@@ -2761,6 +3549,8 @@
       if (M.state === 'land' && M.grounded && onTop(M, s, top)) riders.push(M);
       if (!DOG.aboard && DOG.grounded && onTop(DOG, s, top)) riders.push(DOG);
       if (ball.state === 'rest' && onTop(ball, s, top)) riders.push(ball);
+      for (const cr of CRITTERS) if (cr.state === 'land' && cr.grounded && onTop(cr, s, top)) riders.push(cr);
+      for (const pr of PROPS) if (!pr.carried && pr.grounded && onTop(pr, s, top)) riders.push(pr);
       s.x0 += dx; s.x1 += dx; s.y0 += dy; s.y1 += dy; s.z0 += dz; s.z1 += dz;
       mv.mesh.position.set(x, y + mv.h / 2, z);
       mv.at = [x, y, z];
@@ -2786,6 +3576,9 @@
       ['Ride the ocelot / pet the dog', 'E (next to them)', 'X', 'RIDE / PET'],
       ['Call the ocelot', 'G', 'LB', 'Call ocelot'],
       ['Throw the ball (again: back to hand)', 'T', 'LT', 'Throw ball'],
+      ['Pick up / put down a crate or ball', 'E next to it', 'X', 'PICK UP / DROP'],
+      ['Throw what you are carrying', 'T', 'LT', 'Throw ball'],
+      ['Push crates, kick balls', 'Walk into them', 'Walk into them', 'Walk into them'],
       ['Dog trick (next one each press)', 'V', 'Y', 'Dog trick'],
       ['Zipline', 'Jump up and grab the cable; jump to let go', 'A', 'JUMP']
     ],
@@ -2811,7 +3604,16 @@
       ['Joint names', 'J', '-', 'Joint names'],
       ['Sound on / off', 'M', '-', 'Sound'],
       ['This panel', 'H', 'View', 'Controls'],
-      ['Reset', 'R', 'Menu', 'Reset']
+      ['Play as the next character', 'K', 'Tap Menu', 'Play as'],
+      ['Reset', 'R', 'Hold Menu', 'Reset']
+    ],
+    'Playing as a creature': [
+      ['Move', 'WASD (Shift: faster)', 'Left stick (RT: faster)', 'Left thumb (SPRINT)'],
+      ['Jump; eagle: again to fly', 'Space', 'A', 'JUMP'],
+      ['Eagle: climb / dive', 'Hold Space / hold C', 'Hold A / hold B', 'Hold JUMP / CROUCH'],
+      ['Spider: climb a wall', 'Walk into it', 'Walk into it', 'Walk into it'],
+      ['Snake: coil up', 'C', 'B', 'CROUCH'],
+      ['Bark, rear up, screech, strike', 'Q', 'RB', 'ROLL']
     ]
   };
   (function buildHelp() {
@@ -2829,6 +3631,10 @@
       '<p><b>Dog tricks:</b> ' + TRICKS.map((n) => TRICK_LABEL[n]).join(' · ') + '. Sit and Down hold until you walk away. ' +
       'Get on the ocelot with the Shiba nearby and it rides along behind you.</p>' +
       '<p><b>My pose</b> is whatever you last saved in pose mode for that character.</p>' +
+      '<p><b>Creatures:</b> the giant spider wanders the south-west, climbs any wall and rears up if you get close. ' +
+      'The eagle circles high above and lands on the towers. The snake lives by the swim channel, coils up, swims, and hisses if you get close.</p>' +
+      '<p><b>Things to play with:</b> a crate pyramid north of the start, loose crates beside it, two heavy crates in the south-west, ' +
+      'beach balls, a bowling lane in the south-east (pick up the ball and throw it), a domino run, and a trampoline in the north-west.</p>' +
       '<p><button id="bClearGoals" type="button">Clear rings and flags</button></p>';
     $('helpBody').innerHTML = html;
     $('bClearGoals').addEventListener('click', clearGoals);
@@ -2849,27 +3655,67 @@
     if (input.help) { $('help').hidden = !$('help').hidden; $('bHelp').classList.toggle('on', !$('help').hidden); }
     if (input.pose) togglePose();
     if (input.mute) toggleSound();
+    if (input.playAs && !PM.on) switchChar();
     if (PM.on) poseTick(dt);   // everything holds still while you pose
     else {
-      if (input.reset) { if (riding) getOff(); resetMount(); dogTeleport({ x: 0, z: 0, y: 0, yaw: 0 }); ball.state = 'hand'; DOG.act = null; DOG.mode = 'follow'; }
-      if (input.call) callMount();
-      if (input.throwBall) throwBall();
-      if (input.dogTrick) dogTrick();
-      if (input.ride) {
+      if (input.reset) {
         if (riding) getOff();
-        else if (nearDog() && (!nearMount() || Math.hypot(P.pos.x - DOG.pos.x, P.pos.z - DOG.pos.z) < Math.hypot(P.pos.x - M.pos.x, P.pos.z - M.pos.z))) petDog();
-        else if (nearMount()) mountUp();
+        if (P.carry) dropProp(false);
+        resetMount(); dogTeleport({ x: 0, z: 0, y: 0, yaw: 0 }); ball.state = 'hand'; DOG.act = null; DOG.mode = 'follow';
+        for (const p of PROPS) resetProp(p);
+        if (ctrl !== 'human') { ctrl = 'dog'; switchChar(); }   // back to the skeleton
+      }
+      if (ctrl === 'human') {
+        if (input.call) callMount();
+        if (input.throwBall) throwBall();
+        if (input.dogTrick) dogTrick();
+        if (input.ride) {
+          if (riding) getOff();
+          else if (P.carry) dropProp(false);
+          else {   // whichever is closest: the dog, the ocelot, or something to pick up
+            const opts = [];
+            if (nearDog()) opts.push([Math.hypot(P.pos.x - DOG.pos.x, P.pos.z - DOG.pos.z), petDog]);
+            if (nearMount()) opts.push([Math.hypot(P.pos.x - M.pos.x, P.pos.z - M.pos.z) - 1.5, () => { if (P.carry) dropProp(false); mountUp(); }]);
+            const pr = nearestProp(1.4);
+            if (pr) opts.push([pr.d, () => pickUp(pr.p)]);
+            opts.sort((a, b) => a[0] - b[0]);
+            if (opts.length) opts[0][1]();
+          }
+        }
       }
       updateMovers(dt);
-      if (!riding) updatePlayer(dt);
+      updateProps(dt);
+      if (!riding) {
+        if (ctrl === 'human') updatePlayer(dt);
+        else {   // you are someone else: the skeleton stands where you left it
+          const saved = Object.assign({}, input);
+          for (const k of Object.keys(input)) {
+            if (typeof input[k] === 'boolean') input[k] = false;
+            else if (typeof input[k] === 'number' && k !== 'dYaw' && k !== 'dPitch' && k !== 'zoom') input[k] = 0;
+          }
+          input.emote = false;
+          updatePlayer(dt);
+          Object.assign(input, saved);
+        }
+      }
       updateMount(dt);
       if (riding) { P.pos.copy(M.pos); P.vel.copy(M.vel); P.visY = M.visY; P.yaw = M.yaw; }
       updateDog(dt);
+      updateCritters(dt);
       updateBall(dt);
+      // Trampolines.
+      if (!riding && P.grounded && bounceOn(P)) P.coyote = 0;
+      if (M.state === 'land' && M.grounded) bounceOn(M);
+      if (!DOG.aboard && DOG.grounded) bounceOn(DOG);
+      for (const cr of CRITTERS) if (cr.state === 'land' && cr.grounded) bounceOn(cr);
+      for (const p of PROPS) if (!p.carried && p.grounded) bounceOn(p);
+      updateTopplers(dt);
       pose(dt, now / 1000);
       poseMount(dt, now / 1000);
       poseDog(dt, now / 1000);
+      poseCritters(dt, now / 1000);
       placeBall();
+      placeCarried();
       updateRideUI();
       updateGoals(dt, now / 1000);
     }
@@ -2882,7 +3728,12 @@
       statTimer = 0.15;
       const sp = Math.hypot(P.vel.x, P.vel.z);
       let state;
-      if (riding) {
+      if (ctrl !== 'human') {
+        const cr = CRITTERS.find((q) => q.id === ctrl), who = ctrl === 'dog' ? DOG : cr;
+        const what = cr && cr.act ? cr.act.name : who.state === 'wall' ? 'climbing' : who.state === 'fly' ? 'flying' : who.state === 'swim' ? 'swimming'
+          : !who.grounded ? 'air' : Math.hypot(who.vel.x, who.vel.z) > 0.3 ? 'moving' : 'still';
+        state = 'playing as the ' + (ctrl === 'dog' ? 'Shiba' : cr.label.toLowerCase()) + ' · ' + what;
+      } else if (riding) {
         state = 'riding · ' + (M.state === 'fly' ? 'flying · ' + Math.max(0, M.pos.y - groundBelow(M, 0.1, 0.1)).toFixed(0) + ' m up'
           : M.state === 'swim' ? (M.pos.y < WATER_Y - MT.floatDepth - 0.5 ? 'diving' : 'swimming')
           : !M.grounded ? 'leaping' : M.act ? MLABEL[M.act.name].toLowerCase() : sp > 8 ? 'gallop' : sp > 0.5 ? 'walk' : 'standing');
@@ -2891,7 +3742,9 @@
         state = P.zip ? 'zipline' : P.act ? (P.act.type === 'emote' ? (EMOTE_LABEL[P.act.name] || 'fidget').toLowerCase() : ACT[P.act.type])
           : P.climb ? 'climbing' : P.mantle ? 'pulling up' : P.swim ? (P.pos.y < WATER_Y - SWIM_FLOAT - 0.4 ? 'diving' : 'swimming') : !P.grounded ? 'air' : P.crouch ? 'crouch' : sp > 5 ? 'sprint' : sp > 0.3 ? 'jog' : 'idle';
       }
-      statsEl.textContent = (JOINT_COUNT + MOUNT_JOINTS + DOG_JOINTS) + ' joints · ' + state + ' · ' + sp.toFixed(1) + ' m/s';
+      const who = ctrl === 'dog' ? DOG : CRITTERS.find((q) => q.id === ctrl);
+      const speed = who ? Math.hypot(who.vel.x, who.vel.z) : sp;
+      statsEl.textContent = (JOINT_COUNT + MOUNT_JOINTS + DOG_JOINTS + CRITTERS.reduce((n, c) => n + c.joints.length, 0)) + ' joints · ' + state + ' · ' + speed.toFixed(1) + ' m/s';
       $('goals').textContent = 'Rings ' + RINGS.filter((q) => q.got).length + ' / ' + RINGS.length +
         ' · Flags ' + FLAGS.filter((q) => q.got).length + ' / ' + FLAGS.length;
     }
@@ -2899,7 +3752,7 @@
   }
   spawn();
   $('bSound').textContent = SFX.on ? 'Sound: on' : 'Sound: off';
-  window.greybox = { player: P, mount: M, mountAnim: MA, dog: DOG, movers: MOVERS, zips: ZIPS, sfx: SFX, ball, poseMode: PM, dogNodes: DN, camera: cam, nodes, mountNodes: MN, tune: TUNE, solids, lake: LAKE, rings: RINGS, flags: FLAGS,
+  window.greybox = { props: PROPS, topple: TOPPLE, critters: CRITTERS, get ctrl() { return ctrl; }, player: P, mount: M, mountAnim: MA, dog: DOG, movers: MOVERS, zips: ZIPS, sfx: SFX, ball, poseMode: PM, dogNodes: DN, camera: cam, nodes, mountNodes: MN, tune: TUNE, solids, lake: LAKE, rings: RINGS, flags: FLAGS,
                      get riding() { return riding; } };   // for poking at from the console
   requestAnimationFrame(frame);
 })();
