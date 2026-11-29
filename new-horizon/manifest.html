@@ -1,0 +1,488 @@
+<title>New Horizon Manifest</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a purser's manifest. Header with group tally bar, sticky filter strip, then a card per person in a responsive grid. Dark-first, deco gold accents. */
+:root {
+  --bg: #0B111C; --surface: #121B2B; --raised: #172236; --ink: #EDE6D6; --muted: #9AA3B2; --line: #263349; --gold: #D8A64B;
+  --g-sponsor: #D8A64B; --g-settler: #6E9BD6; --g-worker: #6FC39A; --g-refugee: #D48A5E; --g-crew: #B79BE0; --g-family: #E29BC8;
+  --display: "Cinzel", "Trajan Pro", Georgia, serif;
+  --body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --bg: #ECEEF0; --surface: #F8F9FA; --raised: #FFFFFF; --ink: #141B28; --muted: #5A6474; --line: #CDD3DB; --gold: #94671C;
+    --g-sponsor: #94671C; --g-settler: #2F5E9E; --g-worker: #2E7D55; --g-refugee: #A3532A; --g-crew: #6B4FA0; --g-family: #A3407A;
+    color-scheme: light;
+  }
+}
+:root[data-theme="light"] {
+  --bg: #ECEEF0; --surface: #F8F9FA; --raised: #FFFFFF; --ink: #141B28; --muted: #5A6474; --line: #CDD3DB; --gold: #94671C;
+  --g-sponsor: #94671C; --g-settler: #2F5E9E; --g-worker: #2E7D55; --g-refugee: #A3532A; --g-crew: #6B4FA0; --g-family: #A3407A;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 15px; line-height: 1.5;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 24px 48px; }
+.wrap { max-width: 1240px; margin: 0 auto; display: grid; gap: 20px; }
+h1, h2, h3 { font-family: var(--display); margin: 0; text-wrap: balance; }
+h1 { font-size: clamp(2rem, 6vw, 3.2rem); font-weight: 600; letter-spacing: .12em; line-height: 1.05; }
+h2 { font-size: .9rem; letter-spacing: .18em; text-transform: uppercase; font-weight: 700; }
+.eyebrow { font-family: var(--mono); font-size: .74rem; letter-spacing: .14em; text-transform: uppercase; color: var(--gold); }
+.muted { color: var(--muted); }
+header { display: grid; gap: 10px; border-bottom: 1px solid var(--gold); padding-bottom: 18px; }
+.lede { margin: 0; max-width: 72ch; color: var(--muted); }
+.tally { display: grid; gap: 8px; }
+.tbar { display: flex; height: 10px; border-radius: 2px; overflow: hidden; }
+.tbar i { display: block; height: 100%; }
+.tkey { display: flex; flex-wrap: wrap; gap: 6px 18px; font-family: var(--mono); font-size: .8rem; color: var(--muted); }
+.tkey b { color: var(--ink); font-weight: 500; margin-right: 4px; }
+.tkey i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 6px; }
+
+.filters { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg); padding-block: 10px; display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; border-bottom: 1px solid var(--line); }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+#q { font: inherit; font-size: .9rem; background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 4px; padding: 7px 10px; min-width: 0; width: 220px; max-width: 100%; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { font-family: var(--mono); font-size: .74rem; border: 1px solid var(--line); background: transparent; color: var(--muted); padding: 5px 10px; border-radius: 999px; cursor: pointer; }
+.chip[aria-pressed="true"] { color: var(--ink); border-color: var(--ink); }
+.chip i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; }
+.toggle { font-family: var(--mono); font-size: .76rem; border: 1px solid var(--gold); background: transparent; color: var(--gold); padding: 6px 12px; border-radius: 4px; cursor: pointer; margin-left: auto; }
+.toggle[aria-pressed="true"] { background: var(--gold); color: var(--bg); }
+.count { font-family: var(--mono); font-size: .78rem; color: var(--muted); }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 14px; }
+@media (max-width: 420px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 14px 16px; display: grid; gap: 8px; align-content: start; min-width: 0; scroll-margin-top: 90px; transition: box-shadow .3s; }
+.card.flash { box-shadow: 0 0 0 2px var(--gold); }
+.card.off { opacity: .78; }
+.top { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+.name { font-family: var(--display); font-size: 1.08rem; font-weight: 600; letter-spacing: .03em; }
+.age { font-family: var(--mono); font-size: .8rem; color: var(--muted); white-space: nowrap; }
+.meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.pill { font-family: var(--mono); font-size: .68rem; letter-spacing: .06em; text-transform: uppercase; padding: 2px 7px; border-radius: 3px; border: 1px solid currentColor; }
+.trait { font-family: var(--mono); font-size: .68rem; padding: 2px 6px; border-radius: 3px; background: var(--raised); color: var(--muted); border: 1px solid var(--line); }
+.role { font-size: .86rem; color: var(--muted); }
+.loc { font-family: var(--mono); font-size: .74rem; color: var(--muted); }
+.story { margin: 0; font-size: .9rem; }
+dl.facts { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; font-size: .84rem; }
+dl.facts dt { font-family: var(--mono); font-size: .68rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); padding-top: 2px; }
+dl.facts dd { margin: 0; }
+.secret { position: relative; font-size: .86rem; border-left: 2px solid var(--gold); padding: 4px 0 4px 10px; cursor: pointer; background: none; border-top: 0; border-right: 0; border-bottom: 0; color: inherit; font-family: inherit; text-align: left; width: 100%; }
+.secret span { transition: filter .2s; }
+.secret.hide span { filter: blur(5px); user-select: none; }
+.secret.hide::after { content: "Secret · tap to reveal"; position: absolute; left: 12px; top: 50%; transform: translateY(-50%); font-family: var(--mono); font-size: .72rem; color: var(--gold); letter-spacing: .06em; text-transform: uppercase; }
+.ties { display: flex; flex-wrap: wrap; gap: 6px; }
+.tie { font-size: .76rem; background: var(--raised); border: 1px solid var(--line); color: var(--ink); border-radius: 3px; padding: 2px 7px; cursor: pointer; font-family: inherit; }
+.tie em { font-style: normal; color: var(--muted); }
+.fam { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+.empty { color: var(--muted); padding: 30px 0; text-align: center; }
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="eyebrow">New Horizon · NH-2137 · Crossing to Lumen</div>
+    <h1>Passenger Manifest</h1>
+    <p class="lede">Everyone aboard the night the ship went down: 60 people plus Ezra's family. Each has a reason they were chosen, a story, and a secret. Several secrets connect to why the ship sank, and pieced together on the island, they tell the truth about the crossing. Drafts, ready to edit.</p>
+    <div class="tally" id="tally"></div>
+  </header>
+
+  <section class="fam" id="family" aria-label="Ezra's family"></section>
+
+  <div class="filters" role="search">
+    <input id="q" type="search" placeholder="Search names, skills, secrets" aria-label="Search the manifest">
+    <div class="chips" id="groups"></div>
+    <div class="chips" id="decks"></div>
+    <span class="count" id="count"></span>
+    <button class="toggle" id="secrets" type="button" aria-pressed="false">Show all secrets</button>
+  </div>
+
+  <section class="grid" id="grid" aria-live="polite"></section>
+</div>
+
+<script>
+/*
+  New Horizon passenger roster: the 60 people aboard, plus Ezra's family.
+  Single source of truth for the manifest page and the flood test.
+
+  Fields
+    id, name, age, group      sponsor | settler | worker | refugee | crew
+    role                      one line, shown in game
+    deck, room                where they are at impact (A and E are outside the flood test)
+    x, z                      position on the deck grid (stern 0 -> bow 100, port 0 -> starboard 20), null if off-slice
+    traits                    gameplay: calm, panic, strong, swimmer, elderly, child, injured, slow, proud, stays
+    leader                    id of the person they won't leave without
+    start                     optional: trapped | go
+    panicChance               optional: chance per run that they start panicking
+    look                      cloth, skin (0-5), hair, style (coat|gown), hairStyle (bun|long), accent, pants, bag
+    bark                      what they say when Ezra passes (string, or list for repeat lines)
+    chosenFor                 why the charter put them on this ship
+    story, secret             who they are, and what they hide
+    islandRole                what they bring to the island
+    ifLost                    what their death changes
+    ties                      [id, relationship]
+*/
+(function (root) {
+  var C = { gold: 0xC9A24A, wine: 0x7A2335, tux: 0x1D2230, teal: 0x2F5A6A, canvas: 0xA08A64, work: 0x4B6584, olive: 0x6B6B3F, crew: 0xD8D6CF, doc: 0xE8E4DA, ref1: 0x6E5A48, ref2: 0x5A4E44, ref3: 0x6A5E50, rust: 0x8A4A32, slate: 0x55606E };
+  var R = [
+    // ---------------- SPONSORS (8) ----------------
+    { id: 'merriam', name: 'Merriam Oake', age: 71, group: 'sponsor', role: 'Sponsor · packing her jewelry', deck: 'C', room: 'Suite C7', x: 52.5, z: 14, traits: ['calm'],
+      look: { cloth: C.gold, skin: 0, hair: 0xB8A27A, style: 'gown', hairStyle: 'bun' }, bark: 'I am not leaving my mother\'s pearls.',
+      chosenFor: 'Her money built the seed greenhouse.', story: 'Widow of a shipping magnate. Gracious, exacting, and used to rooms going quiet when she speaks.',
+      secret: 'The pearls are paste. She sold the real ones years ago to cover her son\'s debts and has pretended ever since.',
+      islandRole: 'Organizer. She can make a frightened group agree on a plan.', ifLost: 'Celestine loses the one person who believed in her.', ties: [['celestine', 'protégée']] },
+    { id: 'celestine', name: 'Celestine Vauclair', age: 29, group: 'sponsor', role: 'Sponsor', deck: 'C', room: 'Suite C2', x: 57.5, z: 5.5, traits: ['calm'], panicChance: 0.5,
+      look: { cloth: C.wine, skin: 3, hair: 0x3A2414, style: 'gown', hairStyle: 'long' }, bark: ['This is not happening.', 'Where is the captain?'],
+      chosenFor: 'Daughter of a charter board member.', story: 'Socialite on her first trip without staff. Everyone assumes she is useless, including her.',
+      secret: 'She quietly paid passage for two refugee families, the Haddads among them, under a sponsor\'s name that isn\'t hers.',
+      islandRole: 'Becomes a fierce provider once the shock wears off.', ifLost: 'Farida Haddad never learns who saved her family.', ties: [['merriam', 'mentor'], ['farida', 'secretly sponsored']] },
+    { id: 'augustin', name: 'Augustin Hale', age: 78, group: 'sponsor', role: 'Sponsor · elderly', deck: 'C', room: 'Suite C4', x: 67.5, z: 5.5, traits: ['elderly'],
+      look: { cloth: C.tux, skin: 0, hair: 0xDDDDDD, style: 'coat', pants: 0x15181F }, bark: 'Have you seen my granddaughter? Juniper? She was upstairs.',
+      chosenFor: 'Retired judge who helped draft the charter with Lumen.', story: 'Courteous, slow on his feet, sharp as ever. He brought Juniper to show her the new world.',
+      secret: 'He knows a clause in the charter lets the Ithari refuse any ship that "disturbs the deep water". The route crossed it anyway.',
+      islandRole: 'Explains the charter and what the Ithari agreed to. The lore keeper.', ifLost: 'Juniper is alone, and the charter\'s fine print goes with him.', ties: [['juniper', 'granddaughter']] },
+    { id: 'juniper', name: 'Juniper Hale', age: 8, group: 'sponsor', role: 'Child, 8 · Augustin\'s granddaughter', deck: 'B', room: 'Grand atrium', x: 42, z: 12, traits: ['child'],
+      look: { cloth: 0xE0C8D0, skin: 0, hair: 0xB89060, hairStyle: 'long', child: true }, bark: 'I can\'t find Grandpa.',
+      chosenFor: 'Traveling with her grandfather.', story: 'Slipped upstairs to look at the glowing map. Draws everything she sees.',
+      secret: 'She saw the light in the water from the atrium window first, and told no one because she thought she\'d be in trouble.',
+      islandRole: 'Her drawings become the camp\'s first map of the island.', ifLost: 'Augustin stops eating.', ties: [['augustin', 'grandfather'], ['ila', 'friend']] },
+    { id: 'dorian', name: 'Dorian Kest', age: 24, group: 'sponsor', role: 'Sponsor\'s son · proud swimmer', deck: 'C', room: 'Suite C10', x: 67.5, z: 14, traits: ['proud', 'swimmer'],
+      look: { cloth: C.tux, skin: 1, hair: 0x111111, pants: 0x15181F }, bark: ['Out of my way. I can swim.', 'Move!'],
+      chosenFor: 'Heir to the company that built the New Horizon.', story: 'Rowing champion, used to winning. He has never been told no.',
+      secret: 'He knows the hull was certified early to make the charter deadline. He signed the letter.',
+      islandRole: 'Strongest swimmer. Salvages wreckage. Resented, then needed.', ifLost: 'The proof that the hull was rushed sinks with him.', ties: [['pell', 'welded his hull'], ['wen', 'ignored her report']] },
+    { id: 'isolde', name: 'Isolde Marchetti', age: 46, group: 'sponsor', role: 'Sponsor · panicking', deck: 'B', room: 'Grand atrium', x: 50, z: 8, traits: ['panic'],
+      look: { cloth: C.teal, skin: 0, hair: 0x5A3A1A, style: 'gown', hairStyle: 'bun' }, bark: ['My husband! Has anyone seen Paolo?', 'Somebody help me!'],
+      chosenFor: 'Opera singer, invited to open Lumen\'s first concert hall.', story: 'Famous voice, brittle nerves. Paolo went to the archive and didn\'t come back.',
+      secret: 'She was planning to leave Paolo once they reached Lumen.', islandRole: 'Her singing holds the camp together on the worst nights.',
+      ifLost: 'Paolo never hears what she meant to tell him.', ties: [['paolo', 'husband']] },
+    { id: 'paolo', name: 'Paolo Marchetti', age: 52, group: 'sponsor', role: 'Charter lawyer · in the archive', deck: 'B', room: 'Charter archive', x: 24, z: 7, traits: ['calm'],
+      look: { cloth: C.tux, skin: 3, hair: 0x6A6A6A, style: 'coat', pants: 0x15181F }, bark: 'These papers matter more than you know. Help me carry them.',
+      chosenFor: 'Lawyer for the charter company.', story: 'Went to the archive to save his documents. Methodical even now.',
+      secret: 'His papers include the original seabed survey of the route. It shows something enormous moving under it.',
+      islandRole: 'Negotiates with whoever comes to rescue them.', ifLost: 'Isolde, and the survey, are lost to the camp.', ties: [['isolde', 'wife'], ['priya', 'edited her survey']] },
+    { id: 'viktor', name: 'Viktor Sandell', age: 60, group: 'sponsor', role: 'Financier · won\'t be told what to do', deck: 'B', room: 'Lounge bar', x: 24, z: 13, traits: ['proud'],
+      look: { cloth: C.tux, skin: 3, hair: 0x9A9A9A, style: 'coat', pants: 0x15181F }, bark: 'Pour me another. The crew will sort this out.',
+      chosenFor: 'Holds a stake in Lumen land rights.', story: 'Charming, cold, still at the bar with a drink when the bell rings.',
+      secret: 'He bought refugees\' citizenship slots and resold them to sponsors. Several of the empty berths are his doing.',
+      islandRole: 'Hoards supplies. A source of conflict the camp must deal with.', ifLost: 'Few mourn him. Otto\'s second manifest becomes the only proof.', ties: [['otto', 'paid him']] },
+
+    // ---------------- SETTLERS (14) ----------------
+    { id: 'tomas', name: 'Tomas Veil', age: 38, group: 'settler', role: 'Settler carpenter · strong', deck: 'C', room: 'Cabin C13', x: 14, z: 6, traits: ['strong'],
+      look: { cloth: C.canvas, skin: 3, hair: 0x5A3D22, bag: true }, bark: 'Ines, leave the tools. Leave them!',
+      chosenFor: 'Carpenter.', story: 'Big hands, quiet voice. Packed his tools before his clothes.',
+      secret: 'His carpentry license is forged. He knows the trade but never finished certification.', islandRole: 'Builds the first shelters.',
+      ifLost: 'Ines is alone with a secret of her own.', ties: [['ines', 'wife']] },
+    { id: 'ines', name: 'Ines Veil', age: 36, group: 'settler', role: 'Settler · won\'t leave Tomas', deck: 'C', room: 'Cabin C13', x: 15.6, z: 5, traits: ['calm'], leader: 'tomas',
+      look: { cloth: C.olive, skin: 3, hair: 0x8A6A3A, hairStyle: 'long', accent: 0x8A7A52 }, bark: 'Our papers, Tomas! The citizenship papers!',
+      chosenFor: 'Bookkeeper.', story: 'Carries the family\'s citizenship papers in an oilskin pouch.',
+      secret: 'She is pregnant and hasn\'t told Tomas yet.', islandRole: 'Keeps the stores and the count.', ifLost: 'Tomas never knew.', ties: [['tomas', 'husband']] },
+    { id: 'hadley', name: 'Hadley Rook', age: 74, group: 'settler', role: 'Beekeeper · elderly', deck: 'C', room: 'Cabin C14', x: 19.5, z: 5.5, traits: ['elderly'],
+      look: { cloth: C.canvas, skin: 0, hair: 0xCCCCCC, style: 'coat' }, bark: 'My bees are in the hold. Three years of work...',
+      chosenFor: 'Beekeeper for the colony orchards.', story: 'Gentle, deaf in one ear, talks to his bees.',
+      secret: 'He smuggled a live queen bee aboard in a tin in his coat pocket.', islandRole: 'If he lives, and the queen with him, the camp gets honey and pollination by week three.',
+      ifLost: 'The queen is lost with him.', ties: [] },
+    { id: 'benedikt', name: 'Benedikt Saar', age: 49, group: 'settler', role: 'Surveyor', deck: 'C', room: 'Cabin C15', x: 23.5, z: 5, traits: ['calm'],
+      look: { cloth: C.slate, skin: 0, hair: 0x8A6A3A, style: 'coat' }, bark: 'Edda, the map case. Just the map case.',
+      chosenFor: 'Hired to map the settlement land.', story: 'Widower, meticulous, raising a daughter who outswims him.',
+      secret: 'He has seen classified survey photos of Ithari ruins on the coast the charter calls "empty land".', islandRole: 'Maps the island and finds fresh water.',
+      ifLost: 'Edda is alone. The ruins stay a rumor.', ties: [['edda', 'daughter']] },
+    { id: 'edda', name: 'Edda Saar', age: 15, group: 'settler', role: 'Surveyor\'s daughter · swimmer', deck: 'C', room: 'Cabin C15', x: 24.8, z: 6.5, traits: ['swimmer'], leader: 'benedikt',
+      look: { cloth: 0x6A7A8A, skin: 0, hair: 0xC8A060, hairStyle: 'long' }, bark: 'Dad, come on. Come ON.',
+      chosenFor: 'Traveling with her father.', story: 'Competitive swimmer, impatient, braver than she lets on.',
+      secret: 'She writes letters to a boy who stayed behind and never sends them.', islandRole: 'Swims out to the wreck for supplies.',
+      ifLost: 'Benedikt never recovers.', ties: [['benedikt', 'father']] },
+    { id: 'aya', name: 'Aya Morrow', age: 9, group: 'settler', role: 'Child, 9 · trapped', deck: 'C', room: 'Cabin C16', x: 29.5, z: 5.5, traits: ['child'], start: 'trapped',
+      look: { cloth: 0xC8A640, skin: 4, hair: 0x241810, hairStyle: 'long', child: true }, bark: ['Help! Somebody! The door\'s stuck!', 'Is anyone there?'],
+      chosenFor: 'Traveling with her mother.', story: 'Bad cough, good memory. Her mother went below for medicine.',
+      secret: 'She locked the door herself when the ship shook, and the lock jammed.', islandRole: 'Attaches to whoever saved her.',
+      ifLost: 'Delia searches the beach for days.', ties: [['delia', 'mother']] },
+    { id: 'delia', name: 'Delia Morrow', age: 33, group: 'settler', role: 'Seamstress · looking for medicine', deck: 'D', room: 'Grand staircase foot', x: 44, z: 6, traits: ['calm'],
+      look: { cloth: 0x7A6A8A, skin: 4, hair: 0x241810, hairStyle: 'bun', accent: 0x9A8A6A }, bark: 'My daughter is up in C16. Is the stair open?',
+      chosenFor: 'Seamstress and sailmaker.', story: 'Went below to trade for cough medicine when the ship hit. Two decks from Aya.',
+      secret: 'Aya is her sister\'s child, taken in after the floods. Aya doesn\'t know.', islandRole: 'Mends clothes, sails and nets.',
+      ifLost: 'Aya learns the truth from someone else.', ties: [['aya', 'daughter']] },
+    { id: 'oren', name: 'Oren Lund', age: 27, group: 'settler', role: 'Farmer · strong', deck: 'C', room: 'Cabin C17', x: 13.5, z: 13.5, traits: ['strong'],
+      look: { cloth: C.olive, skin: 3, hair: 0xD9B26A, bag: true }, bark: 'Pia, lean on me. Slow. Slow.',
+      chosenFor: 'Farmer.', story: 'Newlywed, cheerful, carries Pia\'s bag and his own.',
+      secret: 'He was a smuggler on the flood coast before he was a farmer.', islandRole: 'Hunter and trapper.', ifLost: 'Pia raises their child alone.', ties: [['pia', 'wife']] },
+    { id: 'pia', name: 'Pia Lund', age: 26, group: 'settler', role: 'Seven months pregnant · won\'t leave Oren', deck: 'C', room: 'Cabin C17', x: 15, z: 14.5, traits: ['slow'], leader: 'oren',
+      look: { cloth: 0xB8A080, skin: 3, hair: 0x5A3D22, hairStyle: 'long', style: 'coat' }, bark: 'The baby\'s kicking. I think it knows.',
+      chosenFor: 'Teacher, with Oren.', story: 'Seven months pregnant. Steady when others aren\'t.',
+      secret: 'She knows about Oren\'s smuggling and married him anyway.', islandRole: 'Her baby is born on the island. The camp\'s future.',
+      ifLost: 'Two lives, not one.', ties: [['oren', 'husband'], ['esi', 'midwife']] },
+    { id: 'rosa', name: 'Rosa Quill', age: 34, group: 'settler', role: 'Settler mother', deck: 'C', room: 'Cabin C19', x: 24, z: 14, traits: ['calm'],
+      look: { cloth: C.work, skin: 4, hair: 0x1E1410, hairStyle: 'bun', accent: 0x8A6A4A }, bark: 'Mateo, shoes on. Now, baby.',
+      chosenFor: 'Records clerk.', story: 'Sharp, tired, waiting for Ansel to come back from below.',
+      secret: 'She was a nurse and lost her license after a mistake that cost a life.', islandRole: 'Reluctant medic if Dr. Osei is gone.',
+      ifLost: 'Mateo and Ansel are on their own.', ties: [['mateo', 'son'], ['ansel', 'husband']] },
+    { id: 'mateo', name: 'Mateo Quill', age: 6, group: 'settler', role: 'Child, 6', deck: 'C', room: 'Cabin C19', x: 25, z: 15, traits: ['child'], leader: 'rosa',
+      look: { cloth: 0x5A7AA8, skin: 4, hair: 0x1E1410, child: true }, bark: 'Mama, the floor is wet.',
+      chosenFor: 'With his parents.', story: 'Loves boats. Has asked the captain four times if he can steer.',
+      secret: 'He has his father\'s pocket watch, which Ansel thinks he lost.', islandRole: 'Keeps the camp laughing.', ifLost: 'The Quills break.', ties: [['rosa', 'mother'], ['ansel', 'father']] },
+    { id: 'ansel', name: 'Ansel Quill', age: 37, group: 'settler', role: 'Electrician · separated from his family', deck: 'D', room: 'Ration hall', x: 55, z: 15, traits: ['calm'],
+      look: { cloth: C.work, skin: 4, hair: 0x1E1410, bag: true }, bark: 'Rosa and Mateo are up on C. I have to get up there.',
+      chosenFor: 'Electrician.', story: 'Went below to trade cigarettes for medicine. Now the stair is jammed with people.',
+      secret: 'He gambled away their savings the week before boarding.', islandRole: 'Can rig the radio if Hugo is gone.',
+      ifLost: 'Rosa never finds out where the money went.', ties: [['rosa', 'wife'], ['mateo', 'son']] },
+    { id: 'sela', name: 'Sela Brandt', age: 41, group: 'settler', role: 'Teacher', deck: 'C', room: 'Schoolroom', x: 35.5, z: 5, traits: ['calm'],
+      look: { cloth: 0x6D5A7A, skin: 5, hair: 0x1A120C, style: 'coat', hairStyle: 'long' }, bark: 'Has anyone seen the Morrow girl? Aya?',
+      chosenFor: 'The colony\'s first teacher.', story: 'Counts heads out of habit. Knows every child aboard by name.',
+      secret: 'An hour before impact, the purser told her to keep the children calm "whatever happens".', islandRole: 'Runs the children. Teaches.',
+      ifLost: 'The children scatter.', ties: [['otto', 'warned her']] },
+    { id: 'joss', name: 'Joss Feld', age: 30, group: 'settler', role: 'Injured · needs help', deck: 'C', room: 'Infirmary', x: 84.5, z: 8, traits: ['injured'],
+      look: { cloth: 0xB9C4C9, skin: 3, hair: 0x6A4A2A, pants: 0x8F9AA0 }, bark: 'Doc, just go. Leave me.',
+      chosenFor: 'Plumber.', story: 'Broke his leg in the cargo hold the day before. Charming, apologetic.',
+      secret: 'He was in the hold because he was stealing from the colony cargo.', islandRole: 'Recovering. Owes everyone, and knows it.',
+      ifLost: 'Dr. Osei blames herself.', ties: [['amara', 'his doctor']] },
+
+    // ---------------- SKILLED WORKERS (18) ----------------
+    { id: 'wen', name: 'Wen Liao', age: 33, group: 'worker', role: 'Engineer · strong swimmer', deck: 'C', room: 'Cabin C20', x: 29.5, z: 14, traits: ['swimmer'], start: 'go',
+      look: { cloth: C.olive, skin: 0, hair: 0x111111, hairStyle: 'bun', bag: true }, bark: 'Forward stair\'s fastest. Don\'t wait around.',
+      chosenFor: 'Marine engineer for the colony water plant.', story: 'Blunt, fast, already moving.',
+      secret: 'She filed a report about the hull welds. Nobody read it.', islandRole: 'Builds the still for drinking water.', ifLost: 'Her report survives only in Dorian\'s memory.', ties: [['amani', 'rival'], ['dorian', 'ignored her']] },
+    { id: 'pell', name: 'Pell Sorensen', age: 22, group: 'worker', role: 'Welder · panicking', deck: 'C', room: 'Main corridor', x: 24, z: 10, traits: ['panic'],
+      look: { cloth: C.work, skin: 3, hair: 0xD9B26A, bag: true }, bark: ['It\'s coming up the corridor!', 'Which way? WHICH WAY?', 'We\'re going to drown in here!'],
+      chosenFor: 'Welder.', story: 'Youngest on Bram\'s crew. Proud of his first big job.',
+      secret: 'He welded the hull seam that failed, and he knows it was rushed.', islandRole: 'Guilt-ridden. Redemption or collapse.', ifLost: 'Bram carries it alone.', ties: [['bram', 'foreman']] },
+    { id: 'bram', name: 'Bram Oyelaran', age: 45, group: 'worker', role: 'Welding foreman · strong', deck: 'D', room: 'Bunk hall 2', x: 22, z: 5, traits: ['strong'],
+      look: { cloth: C.work, skin: 5, hair: 0x111111, bag: true }, bark: 'Forward\'s gone. Go aft, aft!',
+      chosenFor: 'Foreman, metalworks.', story: 'Loud, decent, everybody\'s older brother.',
+      secret: 'He signed off Pell\'s welds without checking them.', islandRole: 'Heavy labor and leadership.', ifLost: 'The workers lose their voice.', ties: [['pell', 'apprentice']] },
+    { id: 'marisol', name: 'Marisol Ventura', age: 39, group: 'worker', role: 'Nurse · calm', deck: 'D', room: 'Bunk hall 3', x: 30, z: 14, traits: ['calm'],
+      look: { cloth: 0x8AA0A8, skin: 1, hair: 0x2A1C14, hairStyle: 'bun' }, bark: 'Anyone hurt? Let me see.',
+      chosenFor: 'Nurse.', story: 'Unflappable. Has already counted the bunks twice.',
+      secret: 'She is carrying morphine she shouldn\'t have.', islandRole: 'Medic.', ifLost: 'The camp has no pain relief.', ties: [] },
+    { id: 'kofi', name: 'Kofi Mensah', age: 31, group: 'worker', role: 'Farmer · panicking', deck: 'D', room: 'Lower corridor', x: 60, z: 10, traits: ['panic'],
+      look: { cloth: C.olive, skin: 2, hair: 0x111111 }, bark: ['The water is in the bunks!', 'We\'re trapped down here!'],
+      chosenFor: 'Farmer, grains.', story: 'Gentle giant who grew up a day from the sea and never saw it.',
+      secret: 'He can\'t swim and is terrified of water. He told no one when he signed on.', islandRole: 'Grows the first garden.', ifLost: 'Greta loses her best hands.', ties: [['greta', 'works for']] },
+    { id: 'nia', name: 'Nia Brooks', age: 44, group: 'worker', role: 'Fisher · swimmer', deck: 'D', room: 'Ration hall', x: 58, z: 14, traits: ['swimmer'],
+      look: { cloth: C.canvas, skin: 5, hair: 0x1A120C, hairStyle: 'long' }, bark: 'Water\'s rising a hand a minute. I\'ve seen this before.',
+      chosenFor: 'Fisher.', story: 'Weathered, dry humor, reads the sea like a book.',
+      secret: 'She saw the same glowing water once before, years ago, off the flooded coast. Her brother\'s boat never came back.', islandRole: 'Fishing and weather.', ifLost: 'The camp goes hungry the first week.', ties: [['bao', 'kindred spirit']] },
+    { id: 'ivo', name: 'Ivo Petrak', age: 35, group: 'worker', role: 'Electrician', deck: 'D', room: 'Bunk hall 2', x: 14, z: 6, traits: ['calm'],
+      look: { cloth: C.slate, skin: 3, hair: 0x5A3D22, bag: true }, bark: 'Power\'s out forward. That\'s the main bus. We\'re done.',
+      chosenFor: 'Electrician.', story: 'Quiet, nervous hands, a fresh burn on his wrist.',
+      secret: 'He was paid to disconnect the sonar alarm during the night watch. He doesn\'t know who paid him.', islandRole: 'Light and power. And the key to who knew.',
+      ifLost: 'The trail to whoever paid him goes cold.', ties: [['amara', 'treated his burn'], ['kit', 'his sonar']] },
+    { id: 'talia', name: 'Talia Brennan', age: 32, group: 'worker', role: 'Architect', deck: 'D', room: 'Bunk hall 3', x: 20, z: 14, traits: ['calm'],
+      look: { cloth: 0x4A5A6A, skin: 1, hair: 0x2A2020, hairStyle: 'bun' }, bark: 'That light... no. Not here. Not now.',
+      chosenFor: 'Architect for the first town.', story: 'Reserved, brilliant, watches the sea at night.',
+      secret: 'She was born on Lumen\'s shore to an Ithari mother and has never told anyone. She recognized the light.', islandRole: 'Designs the camp. Later, the key to the Ithari.',
+      ifLost: 'The one person who could explain the light is gone.', ties: [['bao', 'recognizes her']] },
+    { id: 'samir', name: 'Samir Aziz', age: 40, group: 'worker', role: 'Mechanic · strong', deck: 'D', room: 'Bunk hall 2', x: 26, z: 5, traits: ['strong'],
+      look: { cloth: C.rust, skin: 1, hair: 0x111111 }, bark: 'Somebody help me with this hatch!',
+      chosenFor: 'Mechanic.', story: 'Fixes everything, shows everyone photos of his son.',
+      secret: 'His wife and son are booked on the next sailing. He doesn\'t know if there will be one now.', islandRole: 'Fixes anything salvaged.', ifLost: 'His family arrives in Lumen to no one.', ties: [] },
+    { id: 'greta', name: 'Greta Holm', age: 52, group: 'worker', role: 'Agronomist', deck: 'D', room: 'Bunk hall 3', x: 34, z: 14, traits: ['calm'],
+      look: { cloth: C.olive, skin: 0, hair: 0xB8A27A, hairStyle: 'bun', style: 'coat' }, bark: 'The seed vault is in the hold. Someone has to tell the captain.',
+      chosenFor: 'Agronomist.', story: 'Brisk, practical, thinks in seasons.',
+      secret: 'Her seed stock is the only remaining copy of three extinct crop strains.', islandRole: 'Food planning. Knows what can be grown.', ifLost: 'The camp eats only what it can catch.', ties: [['kofi', 'her farmer']] },
+    { id: 'luca', name: 'Luca Ferro', age: 29, group: 'worker', role: 'Stonemason · strong', deck: 'D', room: 'Bunk hall 2', x: 38, z: 5, traits: ['strong'],
+      look: { cloth: C.canvas, skin: 3, hair: 0x2A1C14 }, bark: 'Out of the way, I\'ve got the old man!',
+      chosenFor: 'Stonemason.', story: 'Laughs too loud, works too hard.',
+      secret: 'He\'s running from a debt collector, and thinks one of the crew was hired to find him.', islandRole: 'Builds the fire pit and the first walls.', ifLost: 'Nobody knows what he was running from.', ties: [] },
+    { id: 'amani', name: 'Amani Wanjiru', age: 36, group: 'worker', role: 'Water engineer · swimmer', deck: 'D', room: 'Bunk hall 3', x: 16, z: 14, traits: ['swimmer'],
+      look: { cloth: C.work, skin: 2, hair: 0x111111, hairStyle: 'bun' }, bark: 'Keep your head up and breathe slow!',
+      chosenFor: 'Water engineer.', story: 'Competitive, generous once she trusts you.',
+      secret: 'She once sabotaged Wen\'s job application. They both got the job anyway.', islandRole: 'Water, with or without Wen.', ifLost: 'Wen carries a guilt she doesn\'t understand.', ties: [['wen', 'rival']] },
+    { id: 'hugo', name: 'Hugo Lacroix', age: 27, group: 'worker', role: 'Radio technician · panicking', deck: 'D', room: 'Bunk hall 2', x: 30, z: 5, traits: ['panic'],
+      look: { cloth: C.slate, skin: 0, hair: 0x6A4A2A, bag: true }, bark: ['I heard it! On the set! It answered!', 'Don\'t touch me!'],
+      chosenFor: 'Radio technician.', story: 'Night owl, always has headphones on.',
+      secret: 'He heard a reply to the distress call. Not from Lumen. It wasn\'t words.', islandRole: 'The radio. Rescue depends on him.', ifLost: 'The camp waits longer to be found.', ties: [['kit', 'friend']] },
+    { id: 'priya', name: 'Priya Raman', age: 43, group: 'worker', role: 'Geologist', deck: 'D', room: 'Ration hall', x: 54, z: 14, traits: ['calm'],
+      look: { cloth: 0x7A5A3A, skin: 2, hair: 0x111111, hairStyle: 'long' }, bark: 'The floor\'s tilting forward. Bow first. Go aft.',
+      chosenFor: 'Geologist.', story: 'Curious about everything, even now.',
+      secret: 'Her seabed survey of the route was edited before the charter approved it.', islandRole: 'Finds clay, flint and caves.', ifLost: 'Paolo\'s papers are the only record.', ties: [['paolo', 'has her survey']] },
+    { id: 'jonah', name: 'Jonah Pike', age: 25, group: 'worker', role: 'Deckhand-builder · strong swimmer', deck: 'D', room: 'Ration hall', x: 64, z: 14, traits: ['strong', 'swimmer'],
+      look: { cloth: C.canvas, skin: 4, hair: 0x2A1C14 }, bark: 'I should\'ve been at the bow. I should\'ve seen it.',
+      chosenFor: 'Boatbuilder.', story: 'Worked passage as a deckhand. Easygoing until tonight.',
+      secret: 'He was supposed to be on bow watch and fell asleep.', islandRole: 'Builds boats and rafts.', ifLost: 'No one can build a boat off the island.', ties: [] },
+    { id: 'esi', name: 'Esi Boateng', age: 47, group: 'worker', role: 'Midwife', deck: 'D', room: 'Bunk hall 3', x: 36, z: 14, traits: ['calm'],
+      look: { cloth: 0x8A5A6A, skin: 2, hair: 0x111111, hairStyle: 'bun', accent: 0xC8A060 }, bark: 'Where\'s the pregnant girl from C17? Has anyone seen her?',
+      chosenFor: 'Midwife.', story: 'Warm, bossy, delivered half a refugee camp.',
+      secret: 'She delivered Leila Haddad in a camp eleven years ago and recognized Farida on the first day aboard.', islandRole: 'Delivers Pia\'s baby.', ifLost: 'Pia\'s birth becomes a terror.', ties: [['pia', 'patient'], ['farida', 'old friend']] },
+    { id: 'tomasz', name: 'Tomasz Wilk', age: 50, group: 'worker', role: 'Blacksmith · strong', deck: 'D', room: 'Bunk hall 2', x: 40, z: 5, traits: ['strong'],
+      look: { cloth: 0x4A3A2A, skin: 3, hair: 0x7A7A7A }, bark: 'Hold on to something!',
+      chosenFor: 'Blacksmith.', story: 'Barrel-chested, few words.',
+      secret: 'He keeps a list of everyone his town lost in the floods and reads it every night.', islandRole: 'Tools and blades.', ifLost: 'His list ends with him.', ties: [] },
+    { id: 'rhea', name: 'Rhea Calloway', age: 31, group: 'worker', role: 'Botanist · panicking', deck: 'D', room: 'Bunk hall 3', x: 24, z: 14, traits: ['panic'],
+      look: { cloth: 0x5A7A5A, skin: 0, hair: 0xA05A2A, hairStyle: 'long' }, bark: ['My cuttings! The greenhouse!', 'Let me through!'],
+      chosenFor: 'Botanist.', story: 'Brilliant, high-strung, always smells of soil.',
+      secret: 'She stole cuttings from the sponsors\' greenhouse to sell in Lumen.', islandRole: 'Knows which plants are safe.', ifLost: 'The camp learns which berries are poison the hard way.', ties: [['merriam', 'stole from']] },
+
+    // ---------------- REFUGEES (10) ----------------
+    { id: 'yusuf', name: 'Yusuf Haddad', age: 42, group: 'refugee', role: 'Refugee father', deck: 'D', room: 'Family bunks', x: 53, z: 5, traits: ['calm'],
+      look: { cloth: C.ref1, skin: 4, hair: 0x1A120C, bag: true }, bark: 'Leila, hold the bag. Only the bag.',
+      chosenFor: 'A sponsored place.', story: 'Former teacher from the flooded south. Steady, careful with words.',
+      secret: 'He was a soldier once, on the wrong side of a war he never talks about.', islandRole: 'Calm in a crisis. People trust him.', ifLost: 'Farida and Leila are on their own.', ties: [['farida', 'wife'], ['leila', 'daughter']] },
+    { id: 'farida', name: 'Farida Haddad', age: 39, group: 'refugee', role: 'Refugee mother · Noor\'s friend', deck: 'D', room: 'Family bunks', x: 51.5, z: 6.5, traits: ['calm'], leader: 'yusuf',
+      look: { cloth: C.ref3, skin: 4, hair: 0x1A120C, hairStyle: 'bun', accent: 0x6A4A5A }, bark: 'Noor was just here! She went to find you!',
+      chosenFor: 'A sponsored place.', story: 'Noor\'s friend from the ration lines. Laughs easily, even here.',
+      secret: 'A sponsor paid for their places and asked her never to say who. It was Celestine.', islandRole: 'Cooks. Holds people together.', ifLost: 'Noor loses her only friend aboard.', ties: [['yusuf', 'husband'], ['noor', 'friend'], ['celestine', 'secret sponsor']] },
+    { id: 'leila', name: 'Leila Haddad', age: 11, group: 'refugee', role: 'Child, 11', deck: 'D', room: 'Family bunks', x: 54.2, z: 6, traits: ['child'], leader: 'yusuf',
+      look: { cloth: 0x7A4A6A, skin: 4, hair: 0x1A120C, hairStyle: 'long', child: true }, bark: 'Baba, it\'s cold.',
+      chosenFor: 'With her parents.', story: 'Bossy, protective of younger kids, Ila\'s favorite person.',
+      secret: 'She keeps a stone from their old house in her shoe.', islandRole: 'Ila\'s best friend.', ifLost: 'Ila stops talking for a week.', ties: [['ila', 'best friend']] },
+    { id: 'hana', name: 'Hana Sato', age: 35, group: 'refugee', role: 'Refugee mother', deck: 'D', room: 'Family bunks', x: 60, z: 5.5, traits: ['calm'],
+      look: { cloth: C.ref2, skin: 0, hair: 0x111111, hairStyle: 'bun', accent: 0x6A5A4A }, bark: 'They told us to wait below. Why did they tell us to wait?',
+      chosenFor: 'Weaver, on a labor visa.', story: 'Her husband drowned in the floods. She does not waste words.',
+      secret: 'She was offered a place only if she left Kenji with relatives. She smuggled him aboard.', islandRole: 'Weaves nets, mats, baskets.', ifLost: 'Kenji has no one, and no papers.', ties: [['kenji', 'son']] },
+    { id: 'kenji', name: 'Kenji Sato', age: 5, group: 'refugee', role: 'Child, 5', deck: 'D', room: 'Family bunks', x: 61, z: 6.5, traits: ['child'], leader: 'hana',
+      look: { cloth: 0x4A6A5A, skin: 0, hair: 0x111111, child: true }, bark: 'Mama, are we there yet?',
+      chosenFor: 'He wasn\'t.', story: 'Small for his age. Has never been allowed to be loud.',
+      secret: 'He is not on the manifest.', islandRole: 'The first child born free of hiding.', ifLost: 'No record he ever existed.', ties: [['hana', 'mother']] },
+    { id: 'teodor', name: 'Teodor Vasko', age: 81, group: 'refugee', role: 'Elderly · asleep forward', deck: 'D', room: 'Fore bunk hall (men)', x: 76, z: 5, traits: ['elderly'],
+      look: { cloth: C.ref1, skin: 3, hair: 0xBBBBBB, style: 'coat' }, bark: 'Eh? What is all the noise?',
+      chosenFor: 'A charity place for the elderly.', story: 'Oldest passenger. Sleeps through everything.',
+      secret: 'He was a ship\'s engineer fifty years ago and could have told them the bulkheads were wrong.', islandRole: 'Stories and old knowledge. May not survive the first week.', ifLost: 'The first grave on the island, or the first on the sea floor.', ties: [] },
+    { id: 'bao', name: 'Bao Tran', age: 66, group: 'refugee', role: 'Old fisherman', deck: 'D', room: 'Fore bunk hall (men)', x: 80, z: 7, traits: ['elderly', 'swimmer'],
+      look: { cloth: C.ref3, skin: 1, hair: 0xAAAAAA }, bark: 'The deep ones are awake. I told them. I told them.',
+      chosenFor: 'A refugee place, by lottery.', story: 'Lost his boat to the floods. Talks to the sea.',
+      secret: 'As a young man he traded with the Ithari at sea. He knows what the light is.', islandRole: 'Teaches fishing and the currents. Knows the old signs.', ifLost: 'Only Talia is left who knows.', ties: [['talia', 'recognizes her'], ['nia', 'kindred spirit']] },
+    { id: 'zuri', name: 'Zuri Achieng', age: 19, group: 'refugee', role: 'Traveling alone · panicking', deck: 'D', room: 'Fore bunk hall (women)', x: 76, z: 14, traits: ['panic'],
+      look: { cloth: 0x8A4A3A, skin: 2, hair: 0x111111, hairStyle: 'long' }, bark: ['I can\'t, I can\'t, I can\'t!', 'Where are the stairs?'],
+      chosenFor: 'Joining an aunt in Lumen, she said.', story: 'Quick, guarded, alone.',
+      secret: 'There is no aunt. She invented her to get the place.', islandRole: 'Resourceful. Finds things no one else can.', ifLost: 'No one comes looking.', ties: [] },
+    { id: 'aleks', name: 'Aleksander Mroz', age: 14, group: 'refugee', role: 'Boy traveling alone', deck: 'B', room: 'Port promenade', x: 60, z: 2.4, traits: ['calm'],
+      look: { cloth: 0x5A5A4A, skin: 3, hair: 0xC8A060, bag: true }, bark: 'Mira said to wait here. Have you seen Mira?',
+      chosenFor: 'He wasn\'t. He stowed away.', story: 'Thin, polite, sleeps in the deck camp.',
+      secret: 'He stowed away. Mira has been hiding him and sharing her food.', islandRole: 'Climbs and scouts.', ifLost: 'Mira never forgives herself.', ties: [['mira', 'hid him']] },
+    { id: 'mira', name: 'Mira Adeyemi', age: 17, group: 'refugee', role: 'Refugee teen · swimmer', deck: 'B', room: 'Port promenade', x: 36, z: 2.4, traits: ['swimmer'],
+      look: { cloth: C.ref2, skin: 2, hair: 0x111111, hairStyle: 'long', bag: true }, bark: 'I can swim to the boats if I have to.',
+      chosenFor: 'A refugee place, by lottery.', story: 'Fierce, funny, older than her years.',
+      secret: 'She has been hiding Aleks and stealing food for him.', islandRole: 'Swimmer and scout.', ifLost: 'Aleks is alone again.', ties: [['aleks', 'protects']] },
+
+    // ---------------- CREW (10) ----------------
+    { id: 'ruth', name: 'Ruth Okafor', age: 48, group: 'crew', role: 'Laundry crew · strong', deck: 'C', room: 'Laundry', x: 34.5, z: 15.2, traits: ['strong'],
+      look: { cloth: C.crew, skin: 2, hair: 0x111111, hairStyle: 'bun', pants: 0x3D4552 }, bark: 'I\'ll be fine. Go!',
+      chosenFor: 'Twenty years at sea.', story: 'Ezra\'s friend from the laundry. Knows every corridor.',
+      secret: 'She knows who has been sneaking where on this ship, including who visited the sonar room last night.', islandRole: 'Practical leader. Nobody argues with Ruth.', ifLost: 'The camp loses its backbone.', ties: [['ezra', 'friend'], ['ivo', 'saw him']] },
+    { id: 'amara', name: 'Dr. Amara Osei', age: 50, group: 'crew', role: 'Ship\'s doctor · won\'t leave Joss', deck: 'C', room: 'Infirmary', x: 83, z: 6, traits: ['calm'], leader: 'joss',
+      look: { cloth: C.doc, skin: 2, hair: 0x111111, style: 'coat', hairStyle: 'bun' }, bark: 'I\'m not leaving a patient. Help me move him.',
+      chosenFor: 'Ship\'s doctor.', story: 'Precise, kind, exhausted.',
+      secret: 'She treated Ivo for a burn last night. It came from the sonar room wiring.', islandRole: 'Camp doctor.', ifLost: 'Rosa or Marisol must step up.', ties: [['joss', 'patient'], ['ivo', 'treated']] },
+    { id: 'otto', name: 'Otto Lindqvist', age: 58, group: 'crew', role: 'Purser · has the tool key', deck: 'B', room: 'Registration office', x: 61, z: 13, traits: ['calm'],
+      look: { cloth: C.crew, skin: 3, hair: 0x8A8A8A, style: 'coat', pants: 0x1D2230 }, bark: 'The tool locker key? It\'s on my belt. You need it?',
+      chosenFor: 'Purser.', story: 'Neat, nervous, knows every name aboard.',
+      secret: 'He keeps two manifests: the official one, and the real one.', islandRole: 'The list of who was aboard. Who is missing.', ifLost: 'Nobody knows for sure who was on the ship.', ties: [['viktor', 'took his money'], ['sela', 'warned her']] },
+    { id: 'rafael', name: 'Rafael Duarte', age: 44, group: 'crew', role: 'Cook · strong', deck: 'B', room: 'Galley', x: 70, z: 6, traits: ['strong'],
+      look: { cloth: C.crew, skin: 4, hair: 0x111111 }, bark: 'Galley\'s clear. Gas is off.',
+      chosenFor: 'Head cook.', story: 'Sings while he works. Not tonight.',
+      secret: 'He was told to serve the sponsors\' dinner late, so the decks would be clear at the hour of the crossing.', islandRole: 'Cook.', ifLost: 'Meals become survival, not comfort.', ties: [] },
+    { id: 'abel', name: 'Father Abel Quint', age: 67, group: 'crew', role: 'Chaplain · stays to the last', deck: 'B', room: 'Quiet room', x: 81, z: 10, traits: ['calm', 'stays'],
+      look: { cloth: 0x15181F, skin: 1, hair: 0xCCCCCC, style: 'coat' }, bark: 'I\'ll go when the last of them is up. Go on, son.',
+      chosenFor: 'Ship\'s chaplain.', story: 'Gentle humor. Holds every hand offered.',
+      secret: 'He lost his faith in the floods and has been pretending for three years.', islandRole: 'Holds the funerals. Listens.', ifLost: 'There is no one to bury the dead properly.', ties: [] },
+    { id: 'renaud', name: 'Captain Mathis Renaud', age: 61, group: 'crew', role: 'Captain', deck: 'A', room: 'Bridge', x: null, z: null, traits: ['calm'],
+      look: { cloth: 0x1D2230, skin: 0, hair: 0xDDDDDD, style: 'coat' }, bark: 'All hands to the boats.',
+      chosenFor: 'Thirty years in command.', story: 'Respected, tired, loyal to the company.',
+      secret: 'He changed course an hour before impact on orders from the charter office.', islandRole: 'If he lives, everyone wants answers from him.', ifLost: 'Sunniva\'s copy of the log is all that\'s left.', ties: [['sunniva', 'first officer']] },
+    { id: 'sunniva', name: 'Sunniva Dahl', age: 39, group: 'crew', role: 'First officer', deck: 'A', room: 'Bridge', x: null, z: null, traits: ['calm'],
+      look: { cloth: 0x1D2230, skin: 0, hair: 0xD8B880, style: 'coat', hairStyle: 'bun' }, bark: 'Women and children to boat two!',
+      chosenFor: 'Navigator.', story: 'By the book, until tonight.',
+      secret: 'She logged the course change and kept a copy.', islandRole: 'Navigation and signal fires.', ifLost: 'The course change is deniable.', ties: [['renaud', 'captain']] },
+    { id: 'kit', name: 'Kit Arden', age: 26, group: 'crew', role: 'Sonar operator', deck: 'A', room: 'Sensor domes', x: null, z: null, traits: ['calm'],
+      look: { cloth: 0x2A3A4A, skin: 3, hair: 0x5A3D22 }, bark: 'It was on the screen for eleven minutes.',
+      chosenFor: 'Sonar operator.', story: 'Quiet, precise, plays chess with Hugo.',
+      secret: 'He watched the shape on sonar for eleven minutes before impact. The alarm never sounded.', islandRole: 'Haunted. Central to the mystery.', ifLost: 'Ivo\'s secret has no witness.', ties: [['hugo', 'friend'], ['ivo', 'cut his alarm']] },
+    { id: 'halvard', name: 'Halvard Strand', age: 55, group: 'crew', role: 'Chief engineer', deck: 'E', room: 'Engine room', x: null, z: null, traits: ['strong'],
+      look: { cloth: 0x3A3A3A, skin: 0, hair: 0xAAAAAA }, bark: 'The bulkheads won\'t hold. I told him.',
+      chosenFor: 'Chief engineer.', story: 'Grim, honest, oil to the elbows.',
+      secret: 'He told the captain the bulkheads weren\'t finished. He was overruled.', islandRole: 'Engineering.', ifLost: 'His warning dies with him.', ties: [['teodor', 'would have agreed']] },
+    { id: 'neve', name: 'Neve Kaur', age: 23, group: 'crew', role: 'Stoker', deck: 'E', room: 'Boiler room 1', x: null, z: null, traits: ['swimmer'],
+      look: { cloth: 0x3A3A3A, skin: 1, hair: 0x111111, hairStyle: 'bun' }, bark: 'Did you hear that? Through the hull?',
+      chosenFor: 'Stoker.', story: 'Youngest crew member. Fearless.',
+      secret: 'She was the last person in the cargo hold before impact, and heard singing through the hull.', islandRole: 'Strong, fearless, and she heard the Ithari.', ifLost: 'No one believes the singing.', ties: [] }
+  ];
+  var FAMILY = [
+    { id: 'ezra', name: 'Ezra', age: 36, group: 'family', role: 'You', story: 'A man looking for the one place that will let his family live. Works his passage in the laundry.', secret: 'He doesn\'t believe Lumen will keep its promise. He came anyway.' },
+    { id: 'noor', name: 'Noor', age: 34, group: 'family', role: 'Your wife', story: 'Warm, stubborn, makes friends in every line she stands in. Friends with Farida Haddad.', secret: 'She has been having the same dream about light under water since the floods.' },
+    { id: 'ila', name: 'Ila', age: 7, group: 'family', role: 'Your daughter', story: 'Draws constantly. Her "New Life" list has one box ticked: A Future.', secret: 'She hums a tune nobody taught her.' }
+  ];
+  var api = { people: R, family: FAMILY, counts: R.reduce(function (a, p) { a[p.group] = (a[p.group] || 0) + 1; return a; }, {}) };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.NH_ROSTER = api;
+})(typeof window !== 'undefined' ? window : this);
+
+</script>
+<script>
+(function () {
+  var R = window.NH_ROSTER, P = R.people;
+  var GROUPS = [['sponsor', 'Sponsors'], ['settler', 'Settlers'], ['worker', 'Skilled workers'], ['refugee', 'Refugees'], ['crew', 'Crew']];
+  var DECKN = { A: 'Deck A · Dome', B: 'Deck B · Atrium', C: 'Deck C · Cabins', D: 'Deck D · Bunks', E: 'Deck E · Engines' };
+  var TRAIT = { calm: 'calm', panic: 'panics', strong: 'strong', swimmer: 'swimmer', elderly: 'elderly', child: 'child', injured: 'injured', slow: 'slow', proud: 'proud', stays: 'stays behind' };
+  var byId = {}; P.forEach(function (p) { byId[p.id] = p; }); R.family.forEach(function (f) { byId[f.id] = f; });
+  var state = { q: '', groups: {}, decks: {}, all: false, shown: {} };
+  try { var s = JSON.parse(localStorage.getItem('nh-manifest') || 'null'); if (s) { state.all = !!s.all; } } catch (e) {}
+  function esc(t) { return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  function gcol(g) { return 'var(--g-' + g + ')'; }
+
+  // tally
+  var total = P.length;
+  document.getElementById('tally').innerHTML = '<div class="tbar">' + GROUPS.map(function (g) { return '<i style="width:' + (R.counts[g[0]] / total * 100) + '%;background:' + gcol(g[0]) + '"></i>'; }).join('') + '</div>' +
+    '<div class="tkey">' + GROUPS.map(function (g) { return '<span><i style="background:' + gcol(g[0]) + '"></i><b>' + R.counts[g[0]] + '</b>' + g[1] + '</span>'; }).join('') + '<span><b>' + total + '</b>aboard</span></div>';
+
+  // family
+  document.getElementById('family').innerHTML = R.family.map(function (f) {
+    return '<article class="card" id="p-' + f.id + '"><div class="top"><span class="name">' + esc(f.name) + '</span><span class="age">' + f.age + '</span></div>' +
+      '<div class="meta"><span class="pill" style="color:' + gcol('family') + '">' + esc(f.role) + '</span></div><p class="story">' + esc(f.story) + '</p>' +
+      '<button type="button" class="secret" data-id="' + f.id + '"><span>' + esc(f.secret) + '</span></button></article>';
+  }).join('');
+
+  // filters
+  document.getElementById('groups').innerHTML = GROUPS.map(function (g) { return '<button type="button" class="chip" data-g="' + g[0] + '" aria-pressed="false"><i style="background:' + gcol(g[0]) + '"></i>' + g[1] + '</button>'; }).join('');
+  document.getElementById('decks').innerHTML = ['A', 'B', 'C', 'D', 'E'].map(function (d) { return '<button type="button" class="chip" data-d="' + d + '" aria-pressed="false">Deck ' + d + '</button>'; }).join('');
+
+  function match(p) {
+    var gs = Object.keys(state.groups).filter(function (k) { return state.groups[k]; }), ds = Object.keys(state.decks).filter(function (k) { return state.decks[k]; });
+    if (gs.length && gs.indexOf(p.group) < 0) return false;
+    if (ds.length && ds.indexOf(p.deck) < 0) return false;
+    if (state.q) { var hay = [p.name, p.role, p.room, p.story, p.chosenFor, p.islandRole, p.ifLost, state.all ? p.secret : ''].join(' ').toLowerCase(); if (hay.indexOf(state.q) < 0) return false; }
+    return true;
+  }
+  function card(p) {
+    var hide = !(state.all || state.shown[p.id]);
+    var ties = (p.ties || []).map(function (t) { var o = byId[t[0]]; return o ? '<button type="button" class="tie" data-go="' + o.id + '">' + esc(o.name) + ' <em>' + esc(t[1]) + '</em></button>' : ''; }).join('');
+    if (p.leader && byId[p.leader]) ties = '<button type="button" class="tie" data-go="' + p.leader + '">' + esc(byId[p.leader].name) + ' <em>won\'t leave without</em></button>' + ties;
+    return '<article class="card' + (p.x == null ? ' off' : '') + '" id="p-' + p.id + '">' +
+      '<div class="top"><span class="name">' + esc(p.name) + '</span><span class="age">' + p.age + '</span></div>' +
+      '<div class="meta"><span class="pill" style="color:' + gcol(p.group) + '">' + esc(GROUPS.filter(function (g) { return g[0] === p.group; })[0][1].replace(/s$/, '')) + '</span>' +
+      p.traits.map(function (t) { return '<span class="trait">' + (TRAIT[t] || t) + '</span>'; }).join('') + (p.panicChance ? '<span class="trait">may panic</span>' : '') + (p.start === 'trapped' ? '<span class="trait">trapped</span>' : '') + '</div>' +
+      '<div class="role">' + esc(p.role) + '</div>' +
+      '<div class="loc">' + DECKN[p.deck] + ' · ' + esc(p.room) + (p.x == null ? ' · not in the flood test yet' : '') + '</div>' +
+      '<p class="story">' + esc(p.story) + '</p>' +
+      '<dl class="facts"><dt>Chosen for</dt><dd>' + esc(p.chosenFor) + '</dd><dt>On the island</dt><dd>' + esc(p.islandRole) + '</dd><dt>If lost</dt><dd>' + esc(p.ifLost) + '</dd>' +
+      (p.bark ? '<dt>Says</dt><dd class="muted">"' + esc(Array.isArray(p.bark) ? p.bark[0] : p.bark) + '"</dd>' : '') + '</dl>' +
+      '<button type="button" class="secret' + (hide ? ' hide' : '') + '" data-id="' + p.id + '" aria-label="' + (hide ? 'Reveal secret of ' + esc(p.name) : 'Secret of ' + esc(p.name)) + '"><span>' + esc(p.secret) + '</span></button>' +
+      (ties ? '<div class="ties">' + ties + '</div>' : '') + '</article>';
+  }
+  function render() {
+    var list = P.filter(match);
+    document.getElementById('grid').innerHTML = list.length ? list.map(card).join('') : '<div class="empty">No one matches. Clear a filter.</div>';
+    document.getElementById('count').textContent = list.length + ' of ' + P.length;
+    Array.prototype.forEach.call(document.querySelectorAll('#family .secret'), function (b) { b.classList.toggle('hide', !(state.all || state.shown[b.getAttribute('data-id')])); });
+    document.getElementById('secrets').setAttribute('aria-pressed', String(state.all));
+    document.getElementById('secrets').textContent = state.all ? 'Hide secrets' : 'Show all secrets';
+  }
+  document.getElementById('q').addEventListener('input', function () { state.q = this.value.trim().toLowerCase(); render(); });
+  document.addEventListener('click', function (e) {
+    var c = e.target.closest('.chip');
+    if (c) { var g = c.getAttribute('data-g'), d = c.getAttribute('data-d'); if (g) state.groups[g] = !state.groups[g]; if (d) state.decks[d] = !state.decks[d]; c.setAttribute('aria-pressed', String(!!(g ? state.groups[g] : state.decks[d]))); render(); return; }
+    var s = e.target.closest('.secret');
+    if (s) { var id = s.getAttribute('data-id'); state.shown[id] = !state.shown[id]; s.classList.toggle('hide', !(state.all || state.shown[id])); return; }
+    var t = e.target.closest('.tie');
+    if (t) {
+      var go = t.getAttribute('data-go'), el = document.getElementById('p-' + go);
+      if (!el) { state.q = ''; state.groups = {}; state.decks = {}; document.getElementById('q').value = ''; Array.prototype.forEach.call(document.querySelectorAll('.chip'), function (x) { x.setAttribute('aria-pressed', 'false'); }); render(); el = document.getElementById('p-' + go); }
+      if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.classList.add('flash'); setTimeout(function () { el.classList.remove('flash'); }, 1400); }
+    }
+  });
+  document.getElementById('secrets').addEventListener('click', function () { state.all = !state.all; try { localStorage.setItem('nh-manifest', JSON.stringify({ all: state.all })); } catch (e) {} render(); });
+  render();
+})();
+</script>

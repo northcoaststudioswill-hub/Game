@@ -1,0 +1,762 @@
+<title>New Horizon Deck Plans</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: deco ship's-plan sheet. Photo banner, sticky clock, side elevation + deck plan, detail rail, reference tables. Dark-first like the reference art. */
+:root {
+  --bg: #0B111C; --surface: #121B2B; --ink: #EDE6D6; --muted: #9AA3B2; --line: #263349;
+  --gold: #D8A64B; --water: #4FA6D8; --sea: #1C4A6B; --danger: #EE7A55; --safe: #6FC39A; --family: #D49BE8; --hull: #0F1826;
+  --r-elite: #4B3A1A; --r-settler: #24395A; --r-refugee: #3D3127; --r-public: #2C3947; --r-crew: #33294A; --r-security: #4A2429;
+  --r-service: #26403A; --r-machinery: #2A2F37; --r-cargo: #3A3A28; --r-deck: #172231; --r-corridor: #141D2A;
+  --display: "Cinzel", "Trajan Pro", Georgia, serif;
+  --body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --bg: #ECEEF0; --surface: #F8F9FA; --ink: #141B28; --muted: #5A6474; --line: #C9CFD7;
+    --gold: #94671C; --water: #2A7AB0; --sea: #7FAFD0; --danger: #B9472B; --safe: #2E7D55; --family: #8A4FA8; --hull: #FFFFFF;
+    --r-elite: #ECDAAE; --r-settler: #D0DCEC; --r-refugee: #DCCDBA; --r-public: #D8DEE5; --r-crew: #DED2E8; --r-security: #EDCFCF;
+    --r-service: #CFE2DB; --r-machinery: #C8CDD4; --r-cargo: #DEDBC2; --r-deck: #E5EAEE; --r-corridor: #F3F5F7;
+    color-scheme: light;
+  }
+}
+:root[data-theme="light"] {
+  --bg: #ECEEF0; --surface: #F8F9FA; --ink: #141B28; --muted: #5A6474; --line: #C9CFD7;
+  --gold: #94671C; --water: #2A7AB0; --sea: #7FAFD0; --danger: #B9472B; --safe: #2E7D55; --family: #8A4FA8; --hull: #FFFFFF;
+  --r-elite: #ECDAAE; --r-settler: #D0DCEC; --r-refugee: #DCCDBA; --r-public: #D8DEE5; --r-crew: #DED2E8; --r-security: #EDCFCF;
+  --r-service: #CFE2DB; --r-machinery: #C8CDD4; --r-cargo: #DEDBC2; --r-deck: #E5EAEE; --r-corridor: #F3F5F7;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 15px; line-height: 1.5;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 20px 48px;
+}
+.wrap { max-width: 1240px; margin: 0 auto; display: grid; gap: 20px; }
+h1, h2, h3 { font-family: var(--display); text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(2.2rem, 6vw, 3.6rem); font-weight: 600; letter-spacing: .12em; line-height: 1; }
+h2 { font-size: .9rem; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; }
+h3 { font-size: 1.2rem; font-weight: 600; letter-spacing: .04em; }
+.eyebrow { font-family: var(--mono); font-size: .74rem; letter-spacing: .14em; text-transform: uppercase; color: var(--gold); }
+.muted { color: var(--muted); }
+
+/* Hero */
+.hero { position: relative; border-radius: 6px; overflow: hidden; border: 1px solid var(--line); background: #0B111C; }
+.hero img { display: block; width: 100%; max-width: 100%; aspect-ratio: 1400 / 503; object-fit: cover; }
+.hero-text { position: absolute; inset: auto 0 0 0; padding: 22px 22px 18px; background: linear-gradient(to top, rgba(8,12,20,.92), rgba(8,12,20,.55) 60%, rgba(8,12,20,0)); color: #F1EAD9; display: grid; gap: 6px; }
+.hero-text .eyebrow { color: #E2B562; }
+.hero-text h1 { color: #F6EEDC; }
+.deco { height: 1px; background: linear-gradient(90deg, transparent, #E2B562, transparent); margin: 2px 0; }
+@media (max-width: 640px) { .hero img { aspect-ratio: 4 / 3; } .hero-text { padding: 16px; } }
+.intro { display: grid; gap: 10px; }
+.lede { max-width: 70ch; margin: 0; color: var(--muted); }
+.stats { display: flex; flex-wrap: wrap; gap: 8px 28px; font-family: var(--mono); font-size: .82rem; color: var(--muted); }
+.stats b { font-weight: 500; color: var(--gold); font-size: 1.05rem; margin-right: 6px; }
+
+/* Timeline */
+.timeline { background: var(--surface); border: 1px solid var(--line); border-top: 2px solid var(--gold); border-radius: 6px; padding: 14px 16px; display: grid; gap: 10px; position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+.tl-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+.clock { font-family: var(--mono); font-size: 1.9rem; font-weight: 500; font-variant-numeric: tabular-nums; min-width: 4.2ch; line-height: 1; color: var(--gold); }
+.beat-now { flex: 1 1 220px; min-width: 0; }
+.beat-now strong { font-family: var(--display); font-size: 1rem; letter-spacing: .06em; display: block; }
+.beat-now span { color: var(--muted); font-size: .88rem; }
+.gauges { display: flex; gap: 16px; font-family: var(--mono); font-size: .74rem; color: var(--muted); }
+.gauges b { color: var(--ink); font-weight: 500; font-size: .95rem; display: block; font-variant-numeric: tabular-nums; }
+button, select { font: inherit; }
+.btn { font-family: var(--mono); font-size: .82rem; border: 1px solid var(--gold); background: var(--gold); color: var(--bg); padding: 7px 14px; border-radius: 4px; cursor: pointer; }
+.btn.ghost { background: transparent; color: var(--ink); border-color: var(--line); }
+.btn:focus-visible, .chip:focus-visible, .tab:focus-visible, input:focus-visible, select:focus-visible, .beat:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+select { font-family: var(--mono); font-size: .82rem; background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 4px; padding: 6px 8px; }
+.scrub input { width: 100%; accent-color: var(--gold); margin: 0; }
+.ticks { position: relative; height: 14px; font-family: var(--mono); font-size: .68rem; color: var(--muted); }
+.ticks span { position: absolute; transform: translateX(-50%); }
+.ticks span:first-child { transform: none; }
+.ticks span:last-child { transform: translateX(-100%); }
+
+/* Panels */
+.grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; align-items: start; }
+@media (max-width: 960px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 16px; display: grid; gap: 12px; min-width: 0; }
+.panel-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px; }
+.scroll-x { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+svg text { font-family: var(--body); }
+#elev { width: 100%; min-width: 560px; height: auto; display: block; }
+#plan { width: 100%; min-width: 820px; height: auto; display: block; }
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+.tab { font-family: var(--display); font-weight: 600; letter-spacing: .06em; font-size: .82rem; border: 1px solid var(--line); background: transparent; color: var(--ink); padding: 7px 12px; border-radius: 4px; cursor: pointer; }
+.tab[aria-pressed="true"] { background: var(--gold); color: var(--bg); border-color: var(--gold); }
+.tab small { font-family: var(--mono); font-weight: 400; letter-spacing: 0; opacity: .8; margin-left: 4px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { font-family: var(--mono); font-size: .74rem; border: 1px solid var(--line); background: transparent; color: var(--muted); padding: 4px 10px; border-radius: 999px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+.chip[aria-pressed="true"] { color: var(--ink); border-color: var(--ink); }
+.chip i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: .78rem; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend i { width: 14px; height: 10px; border: 1px solid var(--line); display: inline-block; }
+
+.room { stroke: var(--ink); stroke-opacity: .28; stroke-width: 1; cursor: pointer; }
+.room:hover { stroke-opacity: 1; stroke-width: 2; }
+.room.sel { stroke: var(--gold); stroke-opacity: 1; stroke-width: 3; }
+.wat { fill: var(--water); pointer-events: none; transition: opacity .35s; }
+.soon { fill: none; stroke: var(--danger); stroke-width: 2.5; stroke-dasharray: 6 4; pointer-events: none; }
+.rlabel { font-size: 10px; fill: var(--ink); pointer-events: none; text-anchor: middle; dominant-baseline: middle; }
+.rlabel.big { font-size: 12px; font-weight: 600; }
+
+.kv { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; font-size: .88rem; margin: 0; }
+.kv dt { font-family: var(--mono); font-size: .72rem; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; padding-top: 2px; }
+.kv dd { margin: 0; }
+.status { display: inline-block; font-family: var(--mono); font-size: .75rem; padding: 2px 8px; border-radius: 3px; border: 1px solid currentColor; }
+.status.dry { color: var(--safe); } .status.soon { color: var(--danger); } .status.wet { color: var(--water); }
+.tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.tag { font-family: var(--mono); font-size: .72rem; padding: 2px 8px; border-radius: 3px; background: var(--bg); border: 1px solid var(--line); }
+.tag.start { border-color: var(--danger); color: var(--danger); }
+.tag.fam { border-color: var(--family); color: var(--family); }
+.tag.gate { border-color: var(--gold); color: var(--gold); }
+.note { margin: 0; font-size: .9rem; }
+.beats { list-style: none; margin: 0; padding: 0; display: grid; }
+.beat { display: grid; grid-template-columns: 3.4rem minmax(0, 1fr); gap: 10px; padding: 8px 6px; border: 0; border-top: 1px solid var(--line); cursor: pointer; background: transparent; text-align: left; color: inherit; font: inherit; width: 100%; }
+.beat time { font-family: var(--mono); font-size: .8rem; color: var(--muted); font-variant-numeric: tabular-nums; padding-top: 1px; }
+.beat strong { font-size: .9rem; font-weight: 600; display: block; }
+.beat span { font-size: .82rem; color: var(--muted); }
+.beat.past time { color: var(--water); }
+.beat.now { background: var(--bg); }
+.beat.now time { color: var(--gold); font-weight: 500; }
+
+.lore { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; }
+.looks { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; }
+.looks figure { margin: 0; display: grid; gap: 8px; align-content: start; min-width: 0; }
+.looks img { width: 100%; max-width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 4px; border: 1px solid var(--line); display: block; }
+.looks figcaption { font-size: .84rem; color: var(--muted); }
+.looks figcaption strong { display: block; font-family: var(--display); color: var(--gold); font-size: .9rem; letter-spacing: .05em; }
+.lower { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; }
+table { border-collapse: collapse; width: 100%; font-size: .85rem; }
+th, td { text-align: left; padding: 6px 8px; border-top: 1px solid var(--line); vertical-align: top; }
+th { font-family: var(--mono); font-size: .7rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 500; }
+td.num { font-family: var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+ul.plain { margin: 0; padding-left: 18px; font-size: .88rem; display: grid; gap: 6px; }
+.copyrow { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+#copyMsg { font-family: var(--mono); font-size: .78rem; color: var(--safe); }
+textarea#dump { width: 100%; height: 120px; font-family: var(--mono); font-size: .72rem; background: var(--bg); color: var(--ink); border: 1px solid var(--line); border-radius: 4px; }
+@media (prefers-reduced-motion: reduce) { .wat { transition: none; } }
+</style>
+
+<div class="wrap">
+  <section class="hero" aria-label="The New Horizon at sea">
+    <img src="data:image/jpeg;base64,HERO_B64" alt="The New Horizon at dusk: glass domes, funnels, and refugees camped along the rail under tarps.">
+    <div class="hero-text">
+      <div class="eyebrow">Colonial settlement vessel · NH-2137 · Crossing to Lumen</div>
+      <h1>New Horizon</h1>
+      <div class="deco" aria-hidden="true"></div>
+    </div>
+  </section>
+
+  <div class="intro">
+    <p class="lede">Deck plans and flood timeline for the sinking. Charter passengers dance under the glass dome. Settlers like Ezra, Noor and Ila have cabins in the middle. Skilled workers sleep in bunk halls below. A few refugees camp under tarps on deck. Everyone aboard is a civilian preparing for a new life, and every story is different. Drag the clock to watch the water spread. Tap any room, stair or boat for details.</p>
+    <div class="stats">
+      <span><b>5</b>decks</span>
+      <span><b>66</b>berths</span>
+      <span><b>60</b>aboard + Ezra, Noor &amp; Ila</span>
+      <span><b>60</b>seats in boats &amp; rafts</span>
+      <span><b>8:00</b>to sink</span>
+    </div>
+  </div>
+
+  <div class="lore">
+    <section class="panel">
+      <h2>Who was chosen</h2>
+      <p class="note">The charter picked its first colonists for what they could build in Lumen: doctors, engineers, farmers, teachers, builders. The New Horizon was sized for exactly that first wave, 66 berths.</p>
+      <p class="note">Refugees were not a priority. The few aboard got a place through a sponsor, a rare skill or plain luck. People feel for them, but they are a quiet minority on the ship.</p>
+      <p class="note muted">Nobody aboard is a soldier or a guard. The divide between people is money, skills and paperwork, not weapons.</p>
+    </section>
+    <section class="panel">
+      <h2>Who's aboard</h2>
+      <div class="scroll-x"><table>
+        <thead><tr><th>Group</th><th>Count</th><th>Where they live</th></tr></thead>
+        <tbody>
+          <tr><td>Charter sponsors</td><td class="num">8</td><td>Suites C1–C12, the dome, the lounge bar</td></tr>
+          <tr><td>Settler families</td><td class="num">14</td><td>Cabins C13–C20 (Ezra's family in C18)</td></tr>
+          <tr><td>Skilled workers</td><td class="num">18</td><td>Bunk halls 2 and 3 on the bunk deck</td></tr>
+          <tr><td>Refugees</td><td class="num">10</td><td>Family bunks, the deck camp</td></tr>
+          <tr><td>Crew</td><td class="num">10</td><td>Bridge, engines, galley, infirmary</td></tr>
+          <tr><td><strong>Total</strong></td><td class="num"><strong>60</strong></td><td class="muted">+ Ezra, Noor &amp; Ila</td></tr>
+        </tbody>
+      </table></div>
+      <p class="note muted" style="font-size:.84rem">A first split for the roster. Easy to change.</p>
+    </section>
+  </div>
+
+  <section class="panel">
+    <div class="panel-head"><h2>How people look</h2><span class="muted" style="font-size:.82rem">From your reference art</span></div>
+    <div class="looks">
+      <figure><img src="data:image/jpeg;base64,TH_family" alt="A tired father holding his sleeping daughter, his wife beside them"><figcaption><strong>Ezra, Noor &amp; Ila</strong>Worn, layered travel clothes. Tired, close, protective.</figcaption></figure>
+      <figure><img src="data:image/jpeg;base64,TH_charter" alt="Charter passengers in gowns and tuxedos under a chandelier"><figcaption><strong>Sponsors</strong>Gowns, tuxedos, gold jewelry. Warm chandelier light.</figcaption></figure>
+      <figure><img src="data:image/jpeg;base64,TH_settler" alt="Settlers planning around a glowing map table"><figcaption><strong>Settlers</strong>Practical work clothes, canvas and leather. Plans and tools.</figcaption></figure>
+      <figure><img src="data:image/jpeg;base64,TH_refugee" alt="Refugees resting on crowded steel bunks"><figcaption><strong>Refugees</strong>Earth tones, blankets, patched coats. Bunks and bundles.</figcaption></figure>
+      <figure><img src="data:image/jpeg;base64,TH_grower" alt="Young settlers tending tomato plants in a glass greenhouse"><figcaption><strong>Workers</strong>Aprons, rolled sleeves, dirt on their hands. Getting ready to build.</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="timeline" aria-label="Sinking timeline">
+    <div class="tl-row">
+      <div class="clock" id="clock">0:00</div>
+      <div class="beat-now" id="beatNow"></div>
+      <div class="gauges">
+        <div>List<b id="gList">0°</b></div>
+        <div>Trim<b id="gTrim">0°</b></div>
+        <div>Flooded<b id="gRooms">0</b></div>
+      </div>
+      <div class="tl-row" style="gap:8px">
+        <button class="btn" id="play" type="button">Play</button>
+        <select id="speed" aria-label="Playback speed">
+          <option value="1">1× real time</option>
+          <option value="10">10×</option>
+          <option value="30" selected>30×</option>
+        </select>
+        <button class="btn ghost" id="reset" type="button">Reset</button>
+      </div>
+    </div>
+    <div class="scrub">
+      <input type="range" id="t" min="0" max="480" step="1" value="0" aria-label="Time since impact in seconds">
+      <div class="ticks" id="ticks"></div>
+    </div>
+  </section>
+
+  <div class="grid">
+    <div style="display:grid;gap:20px;min-width:0">
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Side elevation</h2>
+          <span class="muted" style="font-size:.82rem">Tap a deck to open its plan</span>
+        </div>
+        <div class="scroll-x"><svg id="elev" viewBox="0 0 1000 330" role="img" aria-label="Side view of the ship showing water inside each deck"></svg></div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2 id="planTitle">Deck plan</h2>
+          <span class="muted" style="font-size:.82rem">Stern ← → Bow · Port at top</span>
+        </div>
+        <div class="tabs" id="tabs"></div>
+        <div class="chips" id="layers"></div>
+        <div class="scroll-x"><svg id="plan" viewBox="-30 -40 1060 290" role="img" aria-label="Deck plan"></svg></div>
+        <div class="legend" id="legend"></div>
+      </section>
+    </div>
+
+    <aside style="display:grid;gap:20px;min-width:0">
+      <section class="panel" id="detail" aria-live="polite"></section>
+      <section class="panel">
+        <h2>Fixed beats</h2>
+        <p class="note muted" style="font-size:.82rem">These happen every run. Tap one to jump there.</p>
+        <ul class="beats" id="beats"></ul>
+      </section>
+    </aside>
+  </div>
+
+  <div class="lower">
+    <section class="panel">
+      <h2>Lifeboats &amp; rafts</h2>
+      <p class="note muted" style="font-size:.84rem">60 seats for 63 people. The first boats go to whoever reaches the boat deck first, and that is usually the sponsors in the dome.</p>
+      <div class="scroll-x"><table id="boats"></table></div>
+    </section>
+    <section class="panel">
+      <h2 style="margin-top:6px">Random event pool</h2>
+      <p class="note muted" style="font-size:.84rem">Each run draws 2–4 of these.</p>
+      <ul class="plain" id="randoms"></ul>
+    </section>
+    <section class="panel">
+      <h2>Where you start</h2>
+      <p class="note muted" style="font-size:.84rem">One worst-case spot, picked at random each run.</p>
+      <ul class="plain" id="starts"></ul>
+      <h2 style="margin-top:6px">Where the family is</h2>
+      <p class="note muted" style="font-size:.84rem">Noor and Ila are usually together. Sometimes they are with another family.</p>
+      <ul class="plain" id="fams"></ul>
+    </section>
+  </div>
+
+  <section class="panel">
+    <h2>Map data for the game</h2>
+    <p class="note muted" style="font-size:.86rem">Everything on this page as one JSON object: rooms, flood times, stairs, boats and beats. The game code can load it directly.</p>
+    <div class="copyrow">
+      <button class="btn" id="copy" type="button">Copy map JSON</button>
+      <span id="copyMsg"></span>
+    </div>
+    <textarea id="dump" readonly hidden aria-label="Map JSON"></textarea>
+  </section>
+</div>
+
+<script>
+(function () {
+  // ---------- DATA (grid: x 0..100 stern→bow, y 0..20 port→starboard) ----------
+  var DECKS = [
+    { id: 'A', name: 'Dome Deck', role: 'Crystal ballroom, greenhouse, bridge, lifeboats', start: 400, spread: 90, cap: 480 },
+    { id: 'B', name: 'Atrium Deck', role: 'Grand atrium, registration, dining, deck camp, rafts', start: 300, spread: 180, cap: 455 },
+    { id: 'C', name: 'Cabin Deck', role: 'Charter suites forward, settler cabins aft, schoolroom, infirmary', start: 200, spread: 260, cap: 420 },
+    { id: 'D', name: 'Bunk Deck', role: 'Refugee bunk halls, ration hall, luggage hold', start: 90, spread: 330, cap: 420 },
+    { id: 'E', name: 'Engine & Cargo', role: 'Boilers, engines, colony cargo, crew', start: 15, spread: 300, cap: 420 }
+  ];
+  function R(id, deck, name, type, x, y, w, h, note, label, ly) { return { id: id, deck: deck, name: name, type: type, x: x, y: y, w: w, h: h, note: note || '', label: label || '', ly: ly }; }
+  var ROOMS = [
+    // A
+    R('A-BOAT','A','Boat deck','deck',18,1,68,18,'Open deck along both rails. All six lifeboats hang here.','Boat deck',2.5),
+    R('A-OBS','A','Aft observation deck','deck',4,3,14,14,'Open deck at the stern. The last dry ground on the ship.','Observation',7),
+    R('A-GREEN','A','Seed greenhouse','public',20,4,12,12,'Glass-roofed. Settlers grow seedlings for Lumen here. The colony\'s first crops.','Greenhouse'),
+    R('A-FUN2','A','Aft funnel','machinery',34,7,5,6,'','Funnel'),
+    R('A-DOME','A','Crystal ballroom','elite',40,3,18,14,'The charter gala under the glass dome. Chandeliers, a band, champagne. Only charter passes get in. The glass shatters when the hull breaks.','Crystal ballroom'),
+    R('A-FUN1','A','Forward funnel','machinery',59,7,5,6,'Falls across the boat deck when the hull breaks at 6:30.','Funnel'),
+    R('A-OFFICE','A','Charter office','crew',65,4,8,6,'The charter representatives work here. They hold every passenger\'s papers for Lumen.','Charter office'),
+    R('A-RADAR','A','Sensor domes','crew',65,10,8,6,'Radar and sonar. The sonar operator saw something huge just before impact.','Sensors'),
+    R('A-BRIDGE','A','Bridge','crew',75,5,9,10,'Captain and officers. The abandon-ship order comes from here at 2:00. Distress call at 1:10.','Bridge'),
+    // B
+    R('B-CAMP','B','Deck camp (port rail)','refugee',18,1,68,3,'Refugees without bunks sleep here under tarps, among crates. Closest to the boats.','Deck camp'),
+    R('B-PROM-S','B','Starboard promenade','deck',18,16,68,3,'Glass-walled walkway. It floods early on the starboard list.','Starboard promenade'),
+    R('B-WELL','B','Aft well deck','deck',4,4,14,12,'Two collapsible rafts are lashed here. They float free at 7:15.','Well deck',10),
+    R('B-ARCH','B','Charter archive','public',20,4,8,6,'Records of the charter with Lumen. Lore documents.','Archive'),
+    R('B-BAR','B','Lounge bar','elite',20,10,8,6,'Charter passengers only.','Bar'),
+    R('B-DINE','B','Dining hall','public',28,4,10,12,'Settlers and crew eat here. The service stair comes up at the back.','Dining'),
+    R('B-ATR','B','Grand atrium','public',38,4,20,12,'Compass-rose floor, chandelier, a mezzanine and a glowing map of the settlement territory. Refugees wait here with their luggage while the rich look down from the balcony.','Grand atrium',7),
+    R('B-PLAN','B','Planning room','public',58,4,8,6,'Surveyors and settlers plan the colony around a light table.','Planning'),
+    R('B-REG','B','Registration office','public',58,10,8,6,'Settlement, labor, housing, citizenship. Every passenger is processed here. Holds the manifest.','Registration'),
+    R('B-GAL','B','Galley','service',66,4,10,8,'The forward crew stair runs up through here. Random fire risk.','Galley'),
+    R('B-COLD','B','Cold store','service',66,12,6,4,'Insulated door. Hard to hear the alarm from inside.','Cold'),
+    R('B-TOOL','B','Tool locker','service',72,12,4,4,'Axes, crowbars and flare guns. Locked, and the purser has the key.','Tools'),
+    R('B-QUIET','B','Quiet room','public',77,5,7,10,'A small multi-faith room. People come here to pray once it starts.','Quiet room'),
+    // C
+    R('C-COR','C','Main corridor','corridor',10,9,76,2,'Lights short out at random. Fills fast once the bow drops.'),
+    R('C-AFTL','C','Aft landing','public',4,4,6,12,'Landing for the aft stair.','Aft',7),
+    R('C13','C','Settler cabin C13','settler',12,3,5,6),R('C14','C','Settler cabin C14','settler',17,3,5,6),R('C15','C','Settler cabin C15','settler',22,3,5,6),R('C16','C','Settler cabin C16','settler',27,3,5,6),
+    R('C17','C','Settler cabin C17','settler',12,11,5,6),R('C18','C','Cabin C18 (Ezra, Noor & Ila)','settler',17,11,5,6,'The family cabin. Middle tier: not rich, not desperate. Two bunks and a cot. Ila\'s drawings are taped to the wall.'),R('C19','C','Settler cabin C19','settler',22,11,5,6),R('C20','C','Settler cabin C20','settler',27,11,5,6),
+    R('C-SCHOOL','C','Schoolroom','public',32,3,10,6,'Children learn about Lumen here. Ila draws her "New Life" list.','School'),
+    R('C-LAUN','C','Laundry','service',32,11,10,6,'Steam presses and one narrow door.','Laundry'),
+    R('C-LAND','C','Grand staircase landing','public',42,3,8,14,'The middle landing. Everyone from below passes through here on the way up.','Landing',8.5),
+    R('C1','C','Charter suite C1','elite',50,3,5,6),R('C2','C','Charter suite C2','elite',55,3,5,6),R('C3','C','Charter suite C3','elite',60,3,5,6),R('C4','C','Charter suite C4','elite',65,3,5,6),R('C5','C','Charter suite C5','elite',70,3,5,6),R('C6','C','Charter suite C6','elite',75,3,5,6),
+    R('C7','C','Charter suite C7','elite',50,11,5,6),R('C8','C','Charter suite C8','elite',55,11,5,6),R('C9','C','Charter suite C9','elite',60,11,5,6),R('C10','C','Charter suite C10','elite',65,11,5,6),R('C11','C','Charter suite C11','elite',70,11,5,6),R('C12','C','Charter suite C12','elite',75,11,5,6),
+    R('C-INF','C','Infirmary','service',80,3,8,14,'Ship doctor, two beds, medicine locker. Injured people gather here.','Infirmary'),
+    // D
+    R('D-COR','D','Lower corridor','corridor',12,9,58,2,'Long and narrow. Jams once the alarm sounds.'),
+    R('D-BAG','D','Luggage hold','cargo',4,4,8,12,'Trunks and cases. Landing for the aft stair.','Luggage',6.5),
+    R('D-BUNK-P','D','Bunk hall 2 (port)','settler',12,3,30,6,'Skilled workers chosen for the colony. Children\'s drawings hang from the rails.','Bunk hall 2'),
+    R('D-BUNK-S','D','Bunk hall 3 (starboard)','settler',12,11,30,6,'Skilled workers and their families.','Bunk hall 3'),
+    R('D-LAND','D','Grand staircase foot','public',42,3,8,14,'The bottom of the grand staircase. The fastest way up, and the most crowded from 4:30.','Stair foot',8.5),
+    R('D-FAM','D','Family bunks','refugee',50,3,15,6,'Curtained bunks where the few refugee families sleep.','Family bunks'),
+    R('D-WASH','D','Washroom','service',65,3,5,6,'Shared washroom. Tiled floor, one door.','Wash'),
+    R('D-MESS','D','Ration hall','public',50,11,20,6,'Long tables. Ration queues at meal times.','Ration hall'),
+    R('D-DORM-M','D','Fore bunk hall (men)','refugee',70,3,16,7,'Mostly empty: the berths nobody was chosen for. The first space to take water.','Fore bunks'),
+    R('D-DORM-W','D','Fore bunk hall (women & children)','refugee',70,10,16,7,'The first passenger space to take water.','Fore bunks'),
+    // E
+    R('E-BUNK-P','E','Port fuel bunker','machinery',6,3,18,5,'','Port bunker'),
+    R('E-SHAFT','E','Shaft tunnel','machinery',4,8,20,4,'Long, low tunnel along the propeller shaft. One ladder out at the stern.','Shaft tunnel'),
+    R('E-BUNK-S','E','Starboard fuel bunker','machinery',6,12,18,5,'','Stbd bunker'),
+    R('E-ENG','E','Engine room','machinery',24,3,16,14,'The engine ladder goes up to the bunk deck.','Engine room'),
+    R('E-BOIL2','E','Boiler room 2','machinery',40,3,10,14,'Trapped between two watertight doors once they close at 0:45.','Boiler 2'),
+    R('E-BOIL1','E','Boiler room 1','machinery',50,3,12,14,'Random steam leak. Escape ladder up to the bunk deck.','Boiler 1'),
+    R('E-CREW','E','Crew quarters','crew',62,3,10,6,'','Crew'),
+    R('E-COR','E','Crew passage','corridor',62,9,10,2,'Joins the crew quarters and stores to the forward crew stair.'),
+    R('E-STORE','E',"Ship's stores",'cargo',62,11,10,6,'Rope, lamps, tools. A crowbar here opens jammed doors.','Stores'),
+    R('E-CARGO','E','Colony cargo hold','cargo',72,3,18,14,'Seed stock, tools and prefab shelters for the settlement. The hull opens here at 0:00. The cargo hatch ladder goes up.','Cargo hold')
+  ];
+  var OVERRIDE = { 'E-CARGO': 12, 'A-BOAT': 455, 'B-PROM-S': 360, 'B-CAMP': 410 };
+
+  var FEATURES = [
+    { id: 'S-F', kind: 'stair', name: 'Forward crew stair', decks: ['A','B','C','D','E'], x: 71, y: 10, note: 'The only stair that reaches every deck. Crew only. It runs through the galley and security command.' },
+    { id: 'S-G', kind: 'stair', name: 'Grand staircase', decks: ['B','C','D'], x: 46, y: 14.5, note: 'Wide, gold-railed. A crowd surge from 4:30.' },
+    { id: 'S-A', kind: 'stair', name: 'Aft stair', decks: ['A','B','C','D'], x: 8, y: 14, note: 'Quiet and far from everything. Random event: collapses between C and D.' },
+    { id: 'S-3', kind: 'stair', name: 'Service stair', decks: ['B','C','D'], x: 30, y: 10, note: 'Narrow. Staff use it. Its door is locked at random.' },
+    { id: 'L-1', kind: 'lift', name: 'Glass lift', decks: ['A','B','C'], x: 48.5, y: 12, time: 150, note: 'Rises through the atrium to the dome. Stops when the power fails at 2:30. Anyone inside is trapped.' },
+    { id: 'LAD-ENG', kind: 'ladder', name: 'Engine ladder', decks: ['D','E'], x: 36, y: 10, note: 'Engine room to the lower corridor.' },
+    { id: 'LAD-BOIL', kind: 'ladder', name: 'Boiler escape ladder', decks: ['D','E'], x: 56, y: 10, note: 'Boiler room 1 to the lower corridor.' },
+    { id: 'LAD-CARGO', kind: 'ladder', name: 'Cargo hatch ladder', decks: ['D','E'], x: 78, y: 10, note: 'Random event: a crate shifts and blocks it.' },
+    { id: 'LAD-SHAFT', kind: 'ladder', name: 'Shaft escape ladder', decks: ['D','E'], x: 6, y: 9.5, note: 'The only way out of the shaft tunnel.' },
+    { id: 'WT-1', kind: 'door', name: 'Watertight door 1', decks: ['E'], x: 72, y: 10, time: 45, note: 'Closes at 0:45.' },
+    { id: 'WT-2', kind: 'door', name: 'Watertight door 2', decks: ['E'], x: 62, y: 10, time: 45, note: 'Closes at 0:45.' },
+    { id: 'WT-3', kind: 'door', name: 'Watertight door 3', decks: ['E'], x: 50, y: 10, time: 45, note: 'Closes at 0:45.' },
+    { id: 'WT-4', kind: 'door', name: 'Watertight door 4', decks: ['E'], x: 40, y: 10, time: 45, note: 'Closes at 0:45.' },
+    { id: 'WT-5', kind: 'door', name: 'Watertight door 5', decks: ['E'], x: 24, y: 10, time: 45, note: 'Closes at 0:45.' },
+    { id: 'H-FIRE', kind: 'hazard', name: 'Galley fire (random)', decks: ['B'], x: 69, y: 7, note: 'In 1 of 3 runs, between 2:00 and 4:00. Blocks the forward crew stair on deck B.' },
+    { id: 'H-CHAND', kind: 'hazard', name: 'Atrium chandelier (random)', decks: ['B'], x: 50, y: 10, note: 'Can fall between 5:00 and 6:30.' },
+    { id: 'H-FUNNEL', kind: 'hazard', name: 'Funnel falls', decks: ['A'], x: 61.5, y: 4, time: 390, note: 'Falls across the boat deck at 6:30.' },
+    { id: 'LB1', kind: 'boat', name: 'Lifeboat 1', side: 'Starboard', decks: ['A'], x: 64, y: 18, cap: 8, time: 210, note: 'First away. Sponsors from the dome. Leaves with 4 aboard.' },
+    { id: 'LB2', kind: 'boat', name: 'Lifeboat 2', side: 'Port', decks: ['A'], x: 64, y: 2, cap: 8, time: 240, note: 'Crew hold it for families with children.' },
+    { id: 'LB3', kind: 'boat', name: 'Lifeboat 3', side: 'Starboard', decks: ['A'], x: 46, y: 18, cap: 8, time: 285, note: '' },
+    { id: 'LB4', kind: 'boat', name: 'Lifeboat 4', side: 'Port', decks: ['A'], x: 46, y: 2, cap: 8, time: 315, note: 'The list swings it into the hull. Needs a strong follower or crew to push off.' },
+    { id: 'LB5', kind: 'boat', name: 'Lifeboat 5', side: 'Starboard', decks: ['A'], x: 28, y: 18, cap: 8, time: 345, note: 'Lowered almost level with the water.' },
+    { id: 'LB6', kind: 'boat', name: 'Lifeboat 6', side: 'Port', decks: ['A'], x: 28, y: 2, cap: 8, time: 375, note: 'Right above the deck camp. Random event: the davit fails at the hull break.' },
+    { id: 'R1', kind: 'raft', name: 'Raft 1', side: 'Port', decks: ['B'], x: 11, y: 6.5, cap: 6, time: 435, note: 'Collapsible. Floats free when the stern goes under.' },
+    { id: 'R2', kind: 'raft', name: 'Raft 2', side: 'Starboard', decks: ['B'], x: 11, y: 13.5, cap: 6, time: 435, note: 'Collapsible. Often floats free upside down.' }
+  ];
+
+  var BEATS = [
+    { t: 0, title: 'The light under the water', text: 'Something vast and glowing passes beneath the bow. The colony cargo hold splits open.' },
+    { t: 20, title: 'Water in the hold', text: 'The engines stop. In the dome, the band falters and keeps playing.' },
+    { t: 45, title: 'Watertight doors close', text: 'Doors on deck E seal. Anyone on the wrong side has to find a ladder.' },
+    { t: 70, title: 'Distress call', text: 'The bridge starts calling. Lumen does not answer.' },
+    { t: 120, title: 'Abandon ship', text: 'Alarms. The gala stops. Stewards wake the charter suites first.' },
+    { t: 150, title: 'Power fails below', text: 'Bunk deck and engine deck drop to emergency lamps. The glass lift stops.' },
+    { t: 210, title: 'Lifeboat 1 away', text: 'Sponsors from the dome, half empty. Most people are still below.' },
+    { t: 270, title: 'Rush at the grand staircase', text: 'The bunk deck floods forward. Everyone heads for the same stair.' },
+    { t: 330, title: 'List passes 15°', text: 'The ship leans to starboard. Port boats swing against the hull.' },
+    { t: 390, title: 'The hull breaks', text: 'The ship splits under the dome. The forward funnel falls and the glass shatters.' },
+    { t: 435, title: 'Rafts float free', text: 'The stern lifts. The last rafts come off the well deck.' },
+    { t: 480, title: 'The New Horizon is gone', text: 'Debris, boats and swimmers. You wash up on the island.' }
+  ];
+
+  var RANDOMS = [
+    'Galley fire on deck B blocks the forward crew stair.',
+    'The aft stair collapses between decks C and D.',
+    'The glass lift stops between decks with two passengers inside.',
+    'A cabin door jams. It needs a strong follower or the crowbar from the stores.',
+    'Steam leak in boiler room 1.',
+    'A crate shifts and blocks the cargo hatch ladder.',
+    'Lifeboat 6\'s davit fails at the hull break.',
+    'The atrium chandelier falls between 5:00 and 6:30.',
+    'The purser drops the tool locker key somewhere on deck B.',
+    'A second glow is seen in the water from the promenade. Lore only.'
+  ];
+
+  var STARTS = [
+    { room: 'E-CARGO', why: 'At the breach. Water from second one. Climb the cargo hatch ladder.' },
+    { room: 'E-SHAFT', why: 'The far end of a dead-end tunnel. A long crawl to one ladder.' },
+    { room: 'E-BOIL2', why: 'Sealed between watertight doors at 0:45. Only route: through boiler room 1 to its ladder.' },
+    { room: 'D-WASH', why: 'Next to the fore bunk halls, which flood first.' },
+    { room: 'C-LAUN', why: 'Steam, noise, one narrow door. You hear the alarm late.' },
+    { room: 'B-COLD', why: 'Insulated room. The ship is already listing when you get out.' }
+  ];
+  var FAMS = [
+    { room: 'C18', weight: 40, why: 'Their cabin. Ila asleep, Noor packing.' },
+    { room: 'C-SCHOOL', weight: 20, why: 'Ila drawing with other children. Noor helping the teacher.' },
+    { room: 'B-ATR', weight: 15, why: 'Looking at the settlement map, picking out where they will live.' },
+    { room: 'D-FAM', weight: 15, why: 'Visiting a refugee family Noor befriended, down on the bunk deck.' },
+    { room: 'B-CAMP', weight: 10, why: 'Watching the sunset at the rail with people from the deck camp.' }
+  ];
+
+  var TYPES = [
+    ['elite', 'Sponsor (rich)'], ['settler', 'Settler (middle)'], ['refugee', 'Refugee'], ['public', 'Shared space'],
+    ['crew', 'Crew'], ['service', 'Service'], ['machinery', 'Machinery'], ['cargo', 'Cargo'], ['deck', 'Open deck'], ['corridor', 'Corridor']
+  ];
+
+  // ---------- Derived ----------
+  var deckById = {}; DECKS.forEach(function (d) { deckById[d.id] = d; });
+  var roomById = {};
+  ROOMS.forEach(function (r) {
+    var d = deckById[r.deck];
+    var t = Math.min(d.start + (100 - (r.x + r.w / 2)) / 100 * d.spread, d.cap);
+    if (OVERRIDE[r.id] != null) t = OVERRIDE[r.id];
+    r.floodAt = Math.round(t);
+    roomById[r.id] = r;
+  });
+  var featById = {}; FEATURES.forEach(function (f) { featById[f.id] = f; });
+  var startSet = {}; STARTS.forEach(function (s) { startSet[s.room] = s; });
+  var famSet = {}; FAMS.forEach(function (f) { famSet[f.room] = f; });
+
+  function fmt(s) { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
+  function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  function listAt(t) { return t < 390 ? 18 * Math.pow(t / 390, 1.3) : 18 + (t - 390) / 90 * 10; }
+  function trimAt(t) { return t < 390 ? 6 * (t / 390) : 6 + (t - 390) / 90 * 34; }
+  function beatAt(t) { var b = BEATS[0]; BEATS.forEach(function (x) { if (t >= x.t) b = x; }); return b; }
+  function gateState(g, t) { if (t >= g.open) return 'Open (abandoned)'; if (t >= g.time) return 'Locked, guarded'; return 'Open, checking passes'; }
+
+  var state = { t: 0, deck: 'C', sel: 'C18', layers: { water: true, nav: true, boats: true, starts: true, fam: true, hazards: true }, playing: false, speed: 30 };
+  try { var saved = JSON.parse(localStorage.getItem('newhorizon-map') || 'null'); if (saved && deckById[saved.deck]) { state.deck = saved.deck; if (saved.layers) for (var k in state.layers) if (k in saved.layers) state.layers[k] = saved.layers[k]; if (roomById[state.sel].deck !== state.deck) state.sel = null; } } catch (e) {}
+  function persist() { try { localStorage.setItem('newhorizon-map', JSON.stringify({ deck: state.deck, layers: state.layers })); } catch (e) {} }
+  var $ = function (id) { return document.getElementById(id); };
+
+  $('ticks').innerHTML = [0, 60, 120, 180, 240, 300, 360, 420, 480].map(function (s) { return '<span style="left:' + (s / 480 * 100) + '%">' + fmt(s) + '</span>'; }).join('');
+
+  // ---------- Elevation ----------
+  var EX = function (x) { return 20 + x * 9.6; };
+  var BAND = { A: [100, 130], B: [130, 160], C: [160, 190], D: [190, 220], E: [220, 250] };
+  var WL = 214;
+  var HULL = 'M20,130 L940,130 L988,116 L958,262 L70,262 Q30,262 20,226 Z';
+  function shipBody(t, uid) {
+    var h = '';
+    h += '<clipPath id="hc' + uid + '"><path d="' + HULL + '"/><rect x="' + EX(6) + '" y="100" width="' + (EX(86) - EX(6)) + '" height="30"/></clipPath>';
+    // glass dome + greenhouse roof
+    if (t < 390) h += '<path d="M' + EX(40) + ',100 C' + EX(41) + ',52 ' + EX(57) + ',52 ' + EX(58) + ',100 Z" fill="var(--gold)" fill-opacity=".22" stroke="var(--gold)" stroke-width="1.5"/>' +
+      '<path d="M' + EX(44) + ',100 C' + EX(45) + ',66 ' + EX(53) + ',66 ' + EX(54) + ',100" fill="none" stroke="var(--gold)" stroke-opacity=".5"/><line x1="' + EX(49) + '" x2="' + EX(49) + '" y1="64" y2="100" stroke="var(--gold)" stroke-opacity=".5"/>';
+    h += '<path d="M' + EX(20) + ',100 L' + EX(22) + ',86 L' + EX(30) + ',86 L' + EX(32) + ',100 Z" fill="var(--safe)" fill-opacity=".2" stroke="var(--safe)" stroke-opacity=".8"/>';
+    // funnels
+    [[34, 39], [59, 64]].forEach(function (f, i) {
+      if (i === 1 && t >= 390) return;
+      h += '<rect x="' + EX(f[0]) + '" y="44" width="' + (EX(f[1]) - EX(f[0])) + '" height="56" fill="var(--hull)" stroke="var(--ink)" stroke-width="1.5"/>';
+      h += '<rect x="' + EX(f[0]) + '" y="44" width="' + (EX(f[1]) - EX(f[0])) + '" height="10" fill="var(--gold)"/>';
+    });
+    // sensor domes + mast
+    h += '<circle cx="' + EX(67) + '" cy="90" r="9" fill="var(--hull)" stroke="var(--ink)" stroke-width="1.5"/><circle cx="' + EX(71) + '" cy="92" r="7" fill="var(--hull)" stroke="var(--ink)" stroke-width="1.5"/>';
+    h += '<line x1="' + EX(79) + '" x2="' + EX(79) + '" y1="56" y2="100" stroke="var(--ink)" stroke-width="2"/><line x1="' + (EX(79) - 14) + '" x2="' + (EX(79) + 14) + '" y1="66" y2="66" stroke="var(--ink)" stroke-width="1.5"/>';
+    h += '<g clip-path="url(#hc' + uid + ')">';
+    DECKS.forEach(function (d) {
+      var b = BAND[d.id], x0 = d.id === 'A' ? EX(6) : 20, x1 = d.id === 'A' ? EX(86) : 990;
+      var sel = d.id === state.deck;
+      h += '<rect data-deck="' + d.id + '" x="' + x0 + '" y="' + b[0] + '" width="' + (x1 - x0) + '" height="' + (b[1] - b[0]) + '" fill="' + (sel ? 'var(--r-elite)' : 'var(--hull)') + '" stroke="var(--ink)" stroke-opacity=".4" style="cursor:pointer"/>';
+      if (state.layers.water && t >= d.start) {
+        var cx = t >= d.cap ? 0 : Math.max(0, 100 - (t - d.start) / d.spread * 100);
+        h += '<rect x="' + EX(cx) + '" y="' + b[0] + '" width="' + (1000 - EX(cx)) + '" height="' + (b[1] - b[0]) + '" fill="var(--water)" opacity=".8" pointer-events="none"/>';
+      }
+      var lx = d.id === 'A' ? EX(7) : 34;
+      h += '<text x="' + lx + '" y="' + (b[0] + 20) + '" font-size="15" font-weight="700" fill="var(--gold)" pointer-events="none" style="font-family:var(--display)">' + d.id + '</text>';
+      h += '<text x="' + (lx + 20) + '" y="' + (b[0] + 20) + '" font-size="11" fill="var(--muted)" pointer-events="none">' + esc(d.name) + '</text>';
+    });
+    // portholes row on hull
+    for (var px = 120; px < 920; px += 26) h += '<circle cx="' + px + '" cy="176" r="2" fill="var(--gold)" opacity=".55" pointer-events="none"/>';
+    h += '</g>';
+    h += '<path d="' + HULL + '" fill="none" stroke="var(--ink)" stroke-width="2"/>';
+    h += '<rect x="' + EX(6) + '" y="100" width="' + (EX(86) - EX(6)) + '" height="30" fill="none" stroke="var(--ink)" stroke-width="2"/>';
+    [28, 46, 64].forEach(function (x) { h += '<rect x="' + (EX(x) - 22) + '" y="122" width="44" height="7" rx="3.5" fill="var(--gold)" opacity=".9" pointer-events="none"/>'; });
+    return h;
+  }
+  function renderElev() {
+    var t = state.t, h = '';
+    h += '<rect x="0" y="0" width="1000" height="330" fill="var(--surface)"/>';
+    h += '<text x="20" y="22" font-size="11" fill="var(--muted)" style="font-family:var(--mono)">STERN</text>';
+    h += '<text x="980" y="22" font-size="11" fill="var(--muted)" text-anchor="end" style="font-family:var(--mono)">BOW</text>';
+    if (t < 390) {
+      h += '<g transform="translate(0,' + (t / 390 * 34).toFixed(1) + ') rotate(' + trimAt(t).toFixed(2) + ',500,' + WL + ')">' + shipBody(t, 'a') + '</g>';
+    } else {
+      var k = (t - 390) / 90, bx = EX(49);
+      h += '<clipPath id="cAft"><rect x="-200" y="-200" width="' + (bx + 200) + '" height="700"/></clipPath>';
+      h += '<clipPath id="cFore"><rect x="' + bx + '" y="-200" width="800" height="700"/></clipPath>';
+      h += '<g transform="translate(0,' + (34 + k * 150).toFixed(1) + ') rotate(' + (6 + k * 16).toFixed(2) + ',' + bx + ',' + WL + ')"><g clip-path="url(#cAft)">' + shipBody(t, 'b') + '</g></g>';
+      h += '<g transform="translate(0,' + (34 + k * 190).toFixed(1) + ') rotate(' + (6 + k * 38).toFixed(2) + ',' + bx + ',' + WL + ')"><g clip-path="url(#cFore)">' + shipBody(t, 'c') + '</g></g>';
+    }
+    h += '<rect x="0" y="' + WL + '" width="1000" height="' + (330 - WL) + '" fill="var(--sea)" opacity=".6" pointer-events="none"/>';
+    h += '<line x1="0" x2="1000" y1="' + WL + '" y2="' + WL + '" stroke="var(--water)" stroke-width="2" pointer-events="none"/>';
+    h += '<text x="992" y="' + (WL - 6) + '" font-size="10" text-anchor="end" fill="var(--water)" pointer-events="none" style="font-family:var(--mono)">WATERLINE</text>';
+    $('elev').innerHTML = h;
+  }
+  $('elev').addEventListener('click', function (e) { var d = e.target.getAttribute && e.target.getAttribute('data-deck'); if (d) setDeck(d); });
+
+  // ---------- Plan ----------
+  var S = 10;
+  var PHULL = 'M60,10 L800,4 C930,24 990,80 1004,100 C990,120 930,176 800,196 L60,190 C14,186 0,150 0,100 C0,50 14,14 60,10 Z';
+  var planEls = {};
+  function iconFor(f) {
+    var x = f.x * S, y = f.y * S, g = '';
+    if (f.kind === 'stair') {
+      g += '<rect x="' + (x - 12) + '" y="' + (y - 12) + '" width="24" height="24" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>';
+      for (var i = 0; i < 4; i++) g += '<line x1="' + (x - 9 + i * 6) + '" x2="' + (x - 9 + i * 6) + '" y1="' + (y - 9) + '" y2="' + (y + 9) + '" stroke="var(--ink)"/>';
+    } else if (f.kind === 'ladder') {
+      g += '<rect x="' + (x - 6) + '" y="' + (y - 11) + '" width="12" height="22" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>';
+      for (var j = 0; j < 4; j++) g += '<line x1="' + (x - 6) + '" x2="' + (x + 6) + '" y1="' + (y - 7 + j * 5) + '" y2="' + (y - 7 + j * 5) + '" stroke="var(--ink)"/>';
+    } else if (f.kind === 'lift') {
+      g += '<rect x="' + (x - 10) + '" y="' + (y - 10) + '" width="20" height="20" fill="var(--surface)" stroke="var(--gold)" stroke-width="1.5"/><path d="M' + (x - 5) + ',' + (y - 2) + ' L' + x + ',' + (y - 7) + ' L' + (x + 5) + ',' + (y - 2) + ' M' + (x - 5) + ',' + (y + 2) + ' L' + x + ',' + (y + 7) + ' L' + (x + 5) + ',' + (y + 2) + '" fill="none" stroke="var(--gold)" stroke-width="1.5"/>';
+    } else if (f.kind === 'gate') {
+      g += '<g class="gate" data-g="' + f.id + '"><rect x="' + (x - 16) + '" y="' + (y - 11) + '" width="32" height="22" rx="2" fill="var(--surface)" stroke="var(--gold)" stroke-width="2"/>';
+      for (var q = 0; q < 5; q++) g += '<line class="bar" x1="' + (x - 11 + q * 5.5) + '" x2="' + (x - 11 + q * 5.5) + '" y1="' + (y - 8) + '" y2="' + (y + 8) + '" stroke="var(--gold)" stroke-width="2"/>';
+      g += '</g>';
+    } else if (f.kind === 'door') {
+      g += '<rect class="wtdoor" x="' + (x - 3) + '" y="' + (y - 14) + '" width="6" height="28" fill="var(--danger)"/>';
+    } else if (f.kind === 'hazard') {
+      g += '<path d="M' + x + ',' + (y - 12) + ' L' + (x + 12) + ',' + (y + 9) + ' L' + (x - 12) + ',' + (y + 9) + ' Z" fill="var(--danger)" stroke="var(--surface)" stroke-width="1.5"/><text x="' + x + '" y="' + (y + 6) + '" font-size="12" font-weight="700" text-anchor="middle" fill="var(--surface)">!</text>';
+    } else if (f.kind === 'boat' || f.kind === 'raft') {
+      var w = f.kind === 'boat' ? 70 : 40, hh = f.kind === 'boat' ? 16 : 18;
+      var by = f.kind === 'boat' ? (f.side === 'Port' ? -26 : 226) : y;
+      g += '<g class="boat" data-b="' + f.id + '"><rect x="' + (x - w / 2) + '" y="' + (by - hh / 2) + '" width="' + w + '" height="' + hh + '" rx="' + (hh / 2) + '" fill="var(--gold)" stroke="var(--ink)" stroke-width="1"/>' +
+        '<text x="' + x + '" y="' + (by + 1) + '" font-size="9" text-anchor="middle" dominant-baseline="middle" fill="var(--bg)" style="font-family:var(--mono)">' + f.id + '</text></g>';
+      if (f.kind === 'boat') g += '<line x1="' + x + '" x2="' + x + '" y1="' + (f.side === 'Port' ? -18 : 218) + '" y2="' + (f.side === 'Port' ? 12 : 188) + '" stroke="var(--gold)" stroke-dasharray="3 3"/>';
+    }
+    return g;
+  }
+  function layerOf(f) {
+    if (f.kind === 'stair' || f.kind === 'ladder' || f.kind === 'lift') return 'nav';
+    if (f.kind === 'boat' || f.kind === 'raft') return 'boats';
+    if (f.kind === 'gate') return 'gates';
+    return 'hazards';
+  }
+  function renderPlan() {
+    var d = deckById[state.deck];
+    $('planTitle').textContent = 'Deck ' + d.id + ' · ' + d.name;
+    var rooms = ROOMS.filter(function (r) { return r.deck === d.id; });
+    var h = '<defs><clipPath id="phc"><path d="' + PHULL + '"/></clipPath></defs>';
+    h += '<path d="' + PHULL + '" fill="var(--hull)" stroke="var(--gold)" stroke-width="2.5"/>';
+    h += '<text x="-24" y="104" font-size="11" fill="var(--muted)" style="font-family:var(--mono)" transform="rotate(-90,-14,100)">STERN</text>';
+    h += '<text x="1030" y="104" font-size="11" fill="var(--muted)" style="font-family:var(--mono)" text-anchor="middle" transform="rotate(90,1022,100)">BOW</text>';
+    h += '<text x="500" y="-30" font-size="10" fill="var(--muted)" text-anchor="middle" style="font-family:var(--mono)">PORT</text>';
+    h += '<text x="500" y="245" font-size="10" fill="var(--muted)" text-anchor="middle" style="font-family:var(--mono)">STARBOARD</text>';
+    h += '<g clip-path="url(#phc)">';
+    rooms.forEach(function (r) { h += '<rect class="room' + (state.sel === r.id ? ' sel' : '') + '" data-r="' + r.id + '" x="' + r.x * S + '" y="' + r.y * S + '" width="' + r.w * S + '" height="' + r.h * S + '" fill="var(--r-' + r.type + ')"/>'; });
+    rooms.forEach(function (r) {
+      h += '<rect class="wat" data-w="' + r.id + '" x="' + r.x * S + '" y="' + r.y * S + '" width="' + r.w * S + '" height="' + r.h * S + '" opacity="0"/>';
+      h += '<rect class="soon" data-s="' + r.id + '" x="' + (r.x * S + 2) + '" y="' + (r.y * S + 2) + '" width="' + (r.w * S - 4) + '" height="' + (r.h * S - 4) + '" opacity="0"/>';
+    });
+    h += '</g>';
+    rooms.forEach(function (r) {
+      if (r.type === 'corridor') return;
+      var big = r.w * r.h >= 80, ly = (r.ly != null ? r.ly : r.y + r.h / 2) * S;
+      h += '<text class="rlabel' + (big ? ' big' : '') + '" x="' + (r.x + r.w / 2) * S + '" y="' + ly + '">' + esc(r.label || r.id) + '</text>';
+      if (big) h += '<text class="rlabel" x="' + (r.x + r.w / 2) * S + '" y="' + (ly + 15) + '" style="font-family:var(--mono);font-size:9px;fill:var(--muted)">floods ' + fmt(r.floodAt) + '</text>';
+    });
+    h += '<line x1="490" x2="490" y1="0" y2="200" stroke="var(--danger)" stroke-width="1.5" stroke-dasharray="8 6" pointer-events="none"/>';
+    h += '<text x="496" y="-6" font-size="9" fill="var(--danger)" style="font-family:var(--mono)">HULL BREAKS 6:30</text>';
+    rooms.forEach(function (r) {
+      var cy = r.y * S + 10;
+      if (state.layers.starts && startSet[r.id]) h += '<g pointer-events="none"><circle cx="' + (r.x * S + 11) + '" cy="' + cy + '" r="8" fill="var(--danger)"/><text x="' + (r.x * S + 11) + '" y="' + (cy + 1) + '" font-size="9" font-weight="700" text-anchor="middle" dominant-baseline="middle" fill="var(--bg)">S</text></g>';
+      if (state.layers.fam && famSet[r.id]) h += '<g pointer-events="none"><circle cx="' + ((r.x + r.w) * S - 11) + '" cy="' + cy + '" r="8" fill="var(--family)"/><text x="' + ((r.x + r.w) * S - 11) + '" y="' + (cy + 1) + '" font-size="9" font-weight="700" text-anchor="middle" dominant-baseline="middle" fill="var(--bg)">F</text></g>';
+    });
+    FEATURES.forEach(function (f) {
+      if (f.decks.indexOf(d.id) < 0 || !state.layers[layerOf(f)]) return;
+      h += '<g data-feat="' + f.id + '" style="cursor:pointer">' + iconFor(f) + '</g>';
+    });
+    $('plan').innerHTML = h;
+    planEls = {};
+    rooms.forEach(function (r) { planEls[r.id] = { w: $('plan').querySelector('[data-w="' + r.id + '"]'), s: $('plan').querySelector('[data-s="' + r.id + '"]') }; });
+    updatePlan();
+  }
+  function updatePlan() {
+    var t = state.t;
+    Object.keys(planEls).forEach(function (id) {
+      var r = roomById[id], el = planEls[id];
+      var wet = t >= r.floodAt, soon = !wet && r.floodAt - t <= 30;
+      el.w.setAttribute('opacity', state.layers.water && wet ? '.62' : '0');
+      el.s.setAttribute('opacity', state.layers.water && soon ? '1' : '0');
+    });
+    var doors = $('plan').querySelectorAll('.wtdoor');
+    for (var i = 0; i < doors.length; i++) doors[i].setAttribute('opacity', t >= 45 ? '1' : '.3');
+    var boats = $('plan').querySelectorAll('.boat');
+    for (var j = 0; j < boats.length; j++) boats[j].setAttribute('opacity', t >= featById[boats[j].getAttribute('data-b')].time ? '.3' : '1');
+    var gates = $('plan').querySelectorAll('.gate');
+    for (var k = 0; k < gates.length; k++) {
+      var g = featById[gates[k].getAttribute('data-g')], locked = t >= g.time && t < g.open;
+      var bars = gates[k].querySelectorAll('.bar');
+      for (var b = 0; b < bars.length; b++) bars[b].setAttribute('stroke', locked ? 'var(--danger)' : 'var(--gold)');
+      gates[k].setAttribute('opacity', t >= g.open ? '.4' : '1');
+    }
+  }
+  $('plan').addEventListener('click', function (e) {
+    var n = e.target;
+    while (n && n !== this) {
+      if (n.getAttribute && n.getAttribute('data-feat')) { state.sel = 'f:' + n.getAttribute('data-feat'); renderPlan(); renderDetail(); return; }
+      if (n.getAttribute && n.getAttribute('data-r')) { state.sel = n.getAttribute('data-r'); renderPlan(); renderDetail(); return; }
+      n = n.parentNode;
+    }
+  });
+
+  function renderTabs() {
+    $('tabs').innerHTML = DECKS.map(function (d) {
+      var rooms = ROOMS.filter(function (r) { return r.deck === d.id; });
+      var wet = rooms.filter(function (r) { return state.t >= r.floodAt; }).length;
+      return '<button type="button" class="tab" data-d="' + d.id + '" aria-pressed="' + (d.id === state.deck) + '">' + d.id + ' · ' + esc(d.name) + '<small>' + wet + '/' + rooms.length + '</small></button>';
+    }).join('');
+  }
+  $('tabs').addEventListener('click', function (e) { var b = e.target.closest('[data-d]'); if (b) setDeck(b.getAttribute('data-d')); });
+  function setDeck(id) {
+    state.deck = id;
+    if (state.sel && state.sel.indexOf('f:') === 0) { if (featById[state.sel.slice(2)].decks.indexOf(id) < 0) state.sel = null; }
+    else if (state.sel && roomById[state.sel].deck !== id) state.sel = null;
+    persist(); renderPlan(); renderElev(); renderTabs(); renderDetail();
+  }
+
+  var LAYERS = [['water', 'Water', 'var(--water)'], ['nav', 'Stairs & ladders', 'var(--ink)'], ['boats', 'Boats & rafts', 'var(--gold)'], ['starts', 'Start spots', 'var(--danger)'], ['fam', 'Family spots', 'var(--family)'], ['hazards', 'Hazards & doors', 'var(--danger)']];
+  function renderLayers() { $('layers').innerHTML = LAYERS.map(function (l) { return '<button type="button" class="chip" data-l="' + l[0] + '" aria-pressed="' + !!state.layers[l[0]] + '"><i style="background:' + l[2] + '"></i>' + l[1] + '</button>'; }).join(''); }
+  $('layers').addEventListener('click', function (e) { var b = e.target.closest('[data-l]'); if (!b) return; var k = b.getAttribute('data-l'); state.layers[k] = !state.layers[k]; persist(); renderLayers(); renderPlan(); renderElev(); });
+  $('legend').innerHTML = TYPES.map(function (t) { return '<span><i style="background:var(--r-' + t[0] + ')"></i>' + t[1] + '</span>'; }).join('') +
+    '<span><i style="background:var(--water);opacity:.7"></i>Flooded</span><span><i style="border:2px dashed var(--danger)"></i>Floods within 30 s</span>';
+
+  // ---------- Detail ----------
+  function statusHtml(at) {
+    var t = state.t;
+    if (t >= at) return '<span class="status wet">Flooded</span>';
+    if (at - t <= 30) return '<span class="status soon">Floods in ' + fmt(at - t) + '</span>';
+    return '<span class="status dry">Dry · ' + fmt(at - t) + ' left</span>';
+  }
+  var KIND = { stair: 'Stair', ladder: 'Ladder', lift: 'Lift', gate: 'Security gate', door: 'Watertight door', hazard: 'Hazard', boat: 'Lifeboat', raft: 'Raft' };
+  function renderDetail() {
+    var h = '', t = state.t, d = deckById[state.deck];
+    if (state.sel && state.sel.indexOf('f:') === 0) {
+      var f = featById[state.sel.slice(2)];
+      h += '<div class="eyebrow">' + KIND[f.kind] + ' · ' + f.id + '</div><h3>' + esc(f.name) + '</h3><dl class="kv"><dt>Decks</dt><dd>' + f.decks.join(', ') + '</dd>';
+      if (f.side) h += '<dt>Side</dt><dd>' + f.side + '</dd>';
+      if (f.cap) h += '<dt>Seats</dt><dd>' + f.cap + '</dd>';
+      if (f.kind === 'gate') h += '<dt>Locks</dt><dd>' + fmt(f.time) + '</dd><dt>Opens</dt><dd>' + fmt(f.open) + '</dd><dt>Now</dt><dd>' + gateState(f, t) + '</dd>';
+      else if (f.time != null) h += '<dt>' + (f.kind === 'boat' || f.kind === 'raft' ? 'Leaves' : 'At') + '</dt><dd>' + fmt(f.time) + (t >= f.time ? ' <span class="status wet">Done</span>' : ' <span class="status dry">in ' + fmt(f.time - t) + '</span>') + '</dd>';
+      h += '</dl>';
+      if (f.note) h += '<p class="note">' + esc(f.note) + '</p>';
+    } else if (state.sel && roomById[state.sel]) {
+      var r = roomById[state.sel];
+      h += '<div class="eyebrow">Deck ' + r.deck + ' · ' + r.id + '</div><h3>' + esc(r.name) + '</h3><div>' + statusHtml(r.floodAt) + '</div>';
+      h += '<dl class="kv"><dt>Tier</dt><dd>' + TYPES.filter(function (x) { return x[0] === r.type; })[0][1] + '</dd><dt>Floods</dt><dd>' + fmt(r.floodAt) + '</dd>';
+      var near = FEATURES.filter(function (f) { return f.decks.indexOf(r.deck) >= 0 && f.x >= r.x - 0.5 && f.x <= r.x + r.w + 0.5 && f.y >= r.y - 0.5 && f.y <= r.y + r.h + 0.5 && (f.kind === 'stair' || f.kind === 'ladder' || f.kind === 'lift' || f.kind === 'gate'); });
+      if (near.length) h += '<dt>Here</dt><dd>' + near.map(function (f) { return esc(f.name); }).join(', ') + '</dd>';
+      h += '<dt>People</dt><dd class="muted">Placed once the roster is written</dd></dl>';
+      var tags = '';
+      if (startSet[r.id]) tags += '<span class="tag start">Start spot</span>';
+      if (famSet[r.id]) tags += '<span class="tag fam">Family spot · ' + famSet[r.id].weight + '%</span>';
+      if (tags) h += '<div class="tags">' + tags + '</div>';
+      if (r.note) h += '<p class="note">' + esc(r.note) + '</p>';
+      if (startSet[r.id]) h += '<p class="note muted">' + esc(startSet[r.id].why) + '</p>';
+      if (famSet[r.id]) h += '<p class="note muted">' + esc(famSet[r.id].why) + '</p>';
+    } else {
+      var rooms = ROOMS.filter(function (r) { return r.deck === d.id; });
+      var first = rooms.reduce(function (a, b) { return a.floodAt < b.floodAt ? a : b; });
+      var last = rooms.reduce(function (a, b) { return a.floodAt > b.floodAt ? a : b; });
+      h += '<div class="eyebrow">Deck ' + d.id + '</div><h3>' + esc(d.name) + '</h3><p class="note">' + esc(d.role) + '.</p>';
+      h += '<dl class="kv"><dt>Rooms</dt><dd>' + rooms.length + '</dd><dt>First wet</dt><dd>' + esc(first.name) + ' at ' + fmt(first.floodAt) + '</dd><dt>Last dry</dt><dd>' + esc(last.name) + ' until ' + fmt(last.floodAt) + '</dd></dl>';
+      h += '<p class="note muted">Tap a room, stair or boat on the plan.</p>';
+    }
+    $('detail').innerHTML = h;
+  }
+
+  $('beats').innerHTML = BEATS.map(function (b, i) { return '<li><button type="button" class="beat" data-i="' + i + '"><time>' + fmt(b.t) + '</time><div><strong>' + esc(b.title) + '</strong><span>' + esc(b.text) + '</span></div></button></li>'; }).join('');
+  $('beats').addEventListener('click', function (e) { var b = e.target.closest('[data-i]'); if (b) setTime(BEATS[+b.getAttribute('data-i')].t); });
+
+  var boats = FEATURES.filter(function (f) { return f.kind === 'boat' || f.kind === 'raft'; });
+  $('boats').innerHTML = '<thead><tr><th>Boat</th><th>Side</th><th>Seats</th><th>Leaves</th><th>Note</th></tr></thead><tbody>' +
+    boats.map(function (b) { return '<tr><td>' + esc(b.name) + '</td><td>' + b.side + '</td><td class="num">' + b.cap + '</td><td class="num">' + fmt(b.time) + '</td><td>' + esc(b.note) + '</td></tr>'; }).join('') + '</tbody>';
+  if ($('gates')) $('gates').innerHTML = FEATURES.filter(function (f) { return f.kind === 'gate'; }).map(function (g) { return '<li><strong>' + esc(g.name) + '</strong> (deck ' + g.decks[0] + ', locked ' + fmt(g.time) + '–' + fmt(g.open) + '). ' + esc(g.note) + '</li>'; }).join('');
+  $('randoms').innerHTML = RANDOMS.map(function (r) { return '<li>' + esc(r) + '</li>'; }).join('');
+  $('starts').innerHTML = STARTS.map(function (s) { var r = roomById[s.room]; return '<li><strong>' + esc(r.name) + '</strong> (deck ' + r.deck + ', floods ' + fmt(r.floodAt) + '). ' + esc(s.why) + '</li>'; }).join('');
+  $('fams').innerHTML = FAMS.map(function (s) { var r = roomById[s.room]; return '<li><strong>' + esc(r.name) + '</strong> · ' + s.weight + '%. ' + esc(s.why) + '</li>'; }).join('');
+
+  function setTime(t) { state.t = Math.max(0, Math.min(480, t)); $('t').value = Math.round(state.t); renderTime(); }
+  function renderTime() {
+    var t = state.t, b = beatAt(t);
+    $('clock').textContent = fmt(t);
+    $('beatNow').innerHTML = '<strong>' + esc(b.title) + '</strong><span>' + esc(b.text) + '</span>';
+    $('gList').textContent = listAt(t).toFixed(0) + '° stbd';
+    $('gTrim').textContent = trimAt(t).toFixed(0) + '° bow';
+    $('gRooms').textContent = ROOMS.filter(function (r) { return t >= r.floodAt; }).length + '/' + ROOMS.length;
+    var btns = $('beats').querySelectorAll('.beat');
+    for (var i = 0; i < btns.length; i++) { btns[i].classList.toggle('past', t > BEATS[i].t && BEATS[i] !== b); btns[i].classList.toggle('now', BEATS[i] === b); }
+    renderElev(); updatePlan(); renderTabs(); renderDetail();
+  }
+  $('t').addEventListener('input', function () { state.t = +this.value; renderTime(); });
+  $('speed').addEventListener('change', function () { state.speed = +this.value; });
+  var last = 0;
+  function loop(ts) {
+    if (!state.playing) return;
+    if (last) state.t += (ts - last) / 1000 * state.speed;
+    last = ts;
+    if (state.t >= 480) { state.t = 480; state.playing = false; $('play').textContent = 'Play'; }
+    $('t').value = Math.round(state.t);
+    renderTime();
+    if (state.playing) requestAnimationFrame(loop);
+  }
+  $('play').addEventListener('click', function () {
+    state.playing = !state.playing;
+    this.textContent = state.playing ? 'Pause' : 'Play';
+    if (state.playing) { if (state.t >= 480) state.t = 0; last = 0; requestAnimationFrame(loop); }
+  });
+  $('reset').addEventListener('click', function () { state.playing = false; $('play').textContent = 'Play'; setTime(0); });
+
+  function dataJSON() {
+    return JSON.stringify({
+      ship: 'New Horizon', hullCode: 'NH-2137', destination: 'Lumen', berths: 66, aboard: { sponsors: 8, settlerFamilies: 14, skilledWorkers: 18, refugees: 10, crew: 10, ezraFamily: 3 }, note: 'All civilians. Colonists chosen for skills; refugees were not prioritized.', gridUnits: { x: 'stern 0 → bow 100', y: 'port 0 → starboard 20' }, sinkSeconds: 480, hullBreak: { t: 390, x: 49 },
+      decks: DECKS, rooms: ROOMS.map(function (r) { return { id: r.id, deck: r.deck, name: r.name, tier: r.type, x: r.x, y: r.y, w: r.w, h: r.h, floodAt: r.floodAt, note: r.note }; }),
+      features: FEATURES, beats: BEATS, randomEvents: RANDOMS, startSpots: STARTS, familySpots: FAMS
+    }, null, 2);
+  }
+  $('copy').addEventListener('click', function () {
+    var txt = dataJSON();
+    var fallback = function () { var ta = $('dump'); ta.hidden = false; ta.value = txt; ta.focus(); ta.select(); $('copyMsg').textContent = 'Select all and copy from the box'; };
+    try { navigator.clipboard.writeText(txt).then(function () { $('copyMsg').textContent = 'Copied ' + Math.round(txt.length / 1024) + ' KB'; }, fallback); } catch (e) { fallback(); }
+  });
+
+  renderLayers(); renderPlan(); renderTime();
+})();
+</script>

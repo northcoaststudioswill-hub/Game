@@ -1,0 +1,1086 @@
+<title>New Horizon Flood Test</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: full-screen third-person scene, HUD pinned to corners, briefing and result cards centered. Single dark look, like the reference art. */
+:root {
+  --night: #070D18; --panel: rgba(12, 19, 32, .86); --ink: #F1EAD9; --muted: #A5AEBC; --line: rgba(216, 166, 75, .35);
+  --gold: #D8A64B; --water: #5BB1E3; --danger: #EE7A55; --safe: #74C79C; --family: #D49BE8;
+  --display: "Cinzel", "Trajan Pro", Georgia, serif;
+  --body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  color-scheme: dark;
+}
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body { margin: 0; background: var(--night); color: var(--ink); font-family: var(--body); overflow: hidden; touch-action: none; -webkit-user-select: none; user-select: none; }
+#scene { position: fixed; inset: 0; display: block; width: 100%; height: 100%; }
+.hud { position: fixed; pointer-events: none; z-index: 3; }
+.tl { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 8px 12px; top: calc(env(safe-area-inset-top, 0px) + 12px); left: max(12px, env(safe-area-inset-left, 0px)); display: grid; gap: 4px; max-width: min(440px, 62vw); }
+.clock { font-family: var(--mono); font-size: 1.6rem; color: var(--gold); line-height: 1; font-variant-numeric: tabular-nums; }
+.clock small { font-size: .68rem; color: var(--muted); margin-left: 6px; letter-spacing: .08em; text-transform: uppercase; }
+#deckName { font-family: var(--display); font-size: .82rem; letter-spacing: .08em; color: var(--ink); }
+.objective { font-size: .84rem; color: var(--muted); }
+.objective b { color: var(--family); font-weight: 600; }
+.tr { top: calc(env(safe-area-inset-top, 0px) + 12px); right: max(12px, env(safe-area-inset-right, 0px)); display: grid; gap: 8px; justify-items: end; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; }
+#mini { display: block; width: 260px; height: 64px; max-width: 40vw; }
+.meter { display: grid; gap: 3px; width: 160px; font-family: var(--mono); font-size: .7rem; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+.bar { height: 6px; border-radius: 3px; background: rgba(255,255,255,.12); overflow: hidden; }
+.bar i { display: block; height: 100%; width: 100%; background: var(--water); }
+#party { font-size: .8rem; display: grid; gap: 2px; min-width: 160px; }
+#party .h { font-family: var(--mono); font-size: .68rem; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+#party .f { color: var(--family); } #party .g { color: var(--gold); }
+.prompt { left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom, 0px) + 24px); text-align: center; display: grid; gap: 6px; justify-items: center; max-width: 92vw; }
+#who { font-family: var(--display); font-size: 1rem; letter-spacing: .05em; text-shadow: 0 2px 8px rgba(0,0,0,.9); }
+#who span { display: block; font-family: var(--body); font-size: .78rem; color: var(--muted); letter-spacing: 0; }
+#keys { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.k { font-family: var(--mono); font-size: .78rem; background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 4px 8px; }
+.k b { color: var(--gold); margin-right: 5px; }
+#hold { width: 180px; } #hold .bar i { background: var(--gold); }
+#toast { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 10px 16px; top: 20%; left: 50%; transform: translateX(-50%); text-align: center; font-size: .95rem; max-width: min(560px, 88vw); transition: opacity .4s; }
+#toast em { color: var(--gold); font-style: normal; display: block; font-family: var(--display); font-size: .8rem; letter-spacing: .1em; margin-bottom: 4px; }
+.tools { bottom: calc(env(safe-area-inset-bottom, 0px) + 12px); right: max(12px, env(safe-area-inset-right, 0px)); pointer-events: auto; display: flex; gap: 6px; }
+.tools button { font-family: var(--mono); font-size: .72rem; background: var(--panel); color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 5px 8px; cursor: pointer; }
+.tools button[aria-pressed="true"] { color: var(--gold); border-color: var(--gold); }
+#nameTag { position: fixed; z-index: 2; pointer-events: none; transform: translate(-50%, -100%); font-size: .74rem; font-family: var(--mono); color: var(--ink); background: rgba(7,13,24,.7); border: 1px solid var(--line); padding: 2px 6px; border-radius: 3px; white-space: nowrap; }
+.bubble { position: fixed; z-index: 2; pointer-events: none; transform: translate(-50%, -100%); max-width: 220px; font-size: .8rem; line-height: 1.35; color: #14110C; background: rgba(241,234,217,.94); padding: 5px 9px; border-radius: 10px; text-align: center; }
+.bubble.panic { background: rgba(238,122,85,.95); color: #1A0A05; }
+#under { position: fixed; inset: 0; z-index: 1; pointer-events: none; opacity: 0; transition: opacity .25s; background: radial-gradient(ellipse at center, rgba(40,120,170,.25), rgba(4,30,52,.88)); }
+#fade { position: fixed; inset: 0; z-index: 6; pointer-events: none; background: #000; opacity: 0; transition: opacity .25s; }
+
+.touch { position: fixed; z-index: 4; bottom: calc(env(safe-area-inset-bottom, 0px) + 70px); }
+#stick { left: max(18px, env(safe-area-inset-left, 0px)); width: 130px; height: 130px; border-radius: 50%; border: 1px solid var(--line); background: rgba(12,19,32,.45); touch-action: none; }
+#nub { position: absolute; left: 50%; top: 50%; width: 52px; height: 52px; margin: -26px 0 0 -26px; border-radius: 50%; background: rgba(216,166,75,.55); }
+#pads { right: max(18px, env(safe-area-inset-right, 0px)); display: grid; grid-template-columns: repeat(2, 64px); gap: 8px; }
+#pads button { height: 52px; border-radius: 10px; border: 1px solid var(--line); background: rgba(12,19,32,.7); color: var(--ink); font-family: var(--mono); font-size: .7rem; touch-action: none; }
+#pads button b { display: block; color: var(--gold); font-size: .95rem; }
+
+.overlay { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; background: radial-gradient(ellipse at center, rgba(7,13,24,.72), rgba(7,13,24,.96)); overflow-y: auto; padding-block: calc(env(safe-area-inset-top, 0px) + 20px) calc(env(safe-area-inset-bottom, 0px) + 20px); padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.sheet { width: min(660px, 100%); display: grid; gap: 14px; background: rgba(12,19,32,.92); border: 1px solid var(--line); border-top: 2px solid var(--gold); border-radius: 6px; padding: 24px; }
+.eyebrow { font-family: var(--mono); font-size: .72rem; letter-spacing: .14em; text-transform: uppercase; color: var(--gold); }
+h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 600; font-size: clamp(1.8rem, 6vw, 2.6rem); letter-spacing: .1em; }
+.sheet p { margin: 0; line-height: 1.55; color: var(--muted); }
+.sheet p.lead { color: var(--ink); }
+.ctrl { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; font-size: .88rem; margin: 0; }
+.ctrl dt { font-family: var(--mono); color: var(--gold); }
+.ctrl dd { margin: 0; color: var(--muted); }
+.row { display: flex; flex-wrap: wrap; gap: 10px; }
+.btn { font-family: var(--mono); font-size: .9rem; border: 1px solid var(--gold); background: var(--gold); color: var(--night); padding: 10px 18px; border-radius: 4px; cursor: pointer; }
+.btn.ghost { background: transparent; color: var(--ink); border-color: var(--line); }
+.btn:focus-visible, .tools button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.res { display: grid; gap: 4px; font-size: .9rem; }
+.res h3 { margin: 6px 0 2px; font-family: var(--mono); font-size: .72rem; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); font-weight: 500; }
+.res ul { margin: 0; padding-left: 18px; display: grid; gap: 3px; }
+.ok { color: var(--safe); } .bad { color: var(--danger); } .fam { color: var(--family); }
+.note { font-size: .78rem !important; }
+</style>
+
+<canvas id="scene" aria-label="Third-person view of Ezra aboard the flooding New Horizon"></canvas>
+<div id="nameTag" hidden></div>
+<div id="bubbles"></div>
+<div id="under"></div>
+<div id="fade"></div>
+
+<div class="hud tl">
+  <div class="clock" id="clock">3:00<small>after impact</small></div>
+  <div id="deckName"></div>
+  <div class="objective" id="objective"></div>
+</div>
+<div class="hud tr">
+  <div class="card"><canvas id="mini" width="520" height="128" aria-label="Deck map"></canvas></div>
+  <div class="card meter" id="breathBox"><span>Breath</span><div class="bar"><i id="breath"></i></div></div>
+  <div class="card" id="party"></div>
+</div>
+<div class="hud" id="toast" style="opacity:0"></div>
+<div class="hud prompt">
+  <div id="who"></div>
+  <div class="card meter" id="hold" hidden><span id="holdLabel">Forcing the door</span><div class="bar"><i id="holdBar" style="width:0"></i></div></div>
+  <div id="keys"></div>
+</div>
+<div class="hud tools">
+  <button type="button" id="fast" aria-pressed="false">2× time</button>
+  <button type="button" id="mute" aria-pressed="false">Sound on</button>
+</div>
+
+<div class="touch" id="stick" hidden><div id="nub"></div></div>
+<div class="touch" id="pads" hidden>
+  <button type="button" data-k="e"><b>E</b>Lead / Up</button>
+  <button type="button" data-k="q"><b>Q</b>Point / Down</button>
+  <button type="button" data-k="f"><b>F</b>Calm</button>
+  <button type="button" data-k="shift"><b>⇧</b>Push</button>
+</div>
+
+<div class="overlay" id="intro">
+  <div class="sheet">
+    <div class="eyebrow">New Horizon · Decks B, C, D · Flood test · 55 people aboard these decks</div>
+    <h1>Three Minutes After</h1>
+    <p class="lead">Something passed under the bow and the hull split. The abandon-ship bell has been ringing for a minute. You are somewhere bad, and your family is somewhere else.</p>
+    <p>Find Noor and Ila. Help who you can. The boat deck is two stairs above the Atrium Deck: the aft stair and the forward crew stair. The grand staircase only goes as far as the atrium. This is hard on purpose. Every run starts somewhere different.</p>
+    <dl class="ctrl">
+      <dt>WASD / arrows</dt><dd>Move. The camera follows where you walk.</dd>
+      <dt>Mouse</dt><dd>Look. Click the scene to lock the mouse, Esc to free it. Wheel for distance.</dd>
+      <dt>E</dt><dd>Lead someone (up to 3, plus family). At a stair: go up. Hold at a jammed door to force it.</dd>
+      <dt>Q</dt><dd>Point someone the way out. At a stair: go down.</dd>
+      <dt>F (hold)</dt><dd>Calm a panicking person</dd>
+      <dt>Shift (hold)</dt><dd>Push through people. They remember.</dd>
+      <dt>If you black out</dt><dd>Ezra never dies. Respawn at the last stair you used, or wash ashore.</dd>
+      <dt>Phone</dt><dd>Left stick to move, drag the screen to look</dd>
+    </dl>
+    <p class="note">Prototype: simple shapes, real layout and timing from the deck plans. Names and stories are drafts.</p>
+    <div class="row"><button class="btn" id="startBtn" type="button">Start</button></div>
+  </div>
+</div>
+<div class="overlay" id="result" hidden><div class="sheet" id="resultSheet"></div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
+<!--ROSTER-->
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+
+  // ================= TIMELINE (same numbers as the deck plans) =================
+  var T_START = 180, BREAK = 390, VIS = 0.5;
+  var DIFF = { breathSecs: 10, drownSecs: 3, wadeSlow: 0.5 };
+  function fmt(s) { s = Math.max(0, Math.floor(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
+  function listDeg(t) { return t < BREAK ? 18 * Math.pow(t / BREAK, 1.3) : 18 + (t - BREAK) / 90 * 10; }
+  function trimDeg(t) { return t < BREAK ? 6 * (t / BREAK) : 6 + (t - BREAK) / 90 * 30; }
+
+  // ================= DECKS =================
+  // rooms: [id, name, x, z, w, d, floorColor]; corridors: [x, z, w, d]
+  var DECKS = {
+    D: { id: 'D', name: 'Deck D · Bunk Deck', y: 0, H: 1.75, start: 90, spread: 330, cap: 420, carpet: 0x3A3F47,
+      rooms: [['D-BAG', 'Luggage hold', 4, 4, 8, 12, 0x4A4236], ['D-BUNK-P', 'Bunk hall 2', 12, 3, 30, 6, 0x50483C], ['D-BUNK-S', 'Bunk hall 3', 12, 11, 30, 6, 0x50483C],
+        ['D-LAND', 'Grand staircase foot', 42, 3, 8, 14, 0x9C9282], ['D-FAM', 'Family bunks', 50, 3, 15, 6, 0x5A4A3A], ['D-WASH', 'Washroom', 65, 3, 5, 6, 0x7B868A],
+        ['D-MESS', 'Ration hall', 50, 11, 20, 6, 0x5E5040], ['D-FORE-M', 'Fore bunk hall (men)', 70, 3, 16, 6, 0x4A4236], ['D-FORE-W', 'Fore bunk hall (women)', 70, 11, 16, 6, 0x4A4236]],
+      cors: [[12, 9, 30, 2], [50, 9, 36, 2]], extra: [['D-FAM', 'D-LAND'], ['D-MESS', 'D-LAND']] },
+    C: { id: 'C', name: 'Deck C · Cabin Deck', y: 2.2, H: 1.75, start: 200, spread: 260, cap: 420, carpet: 0x5A1F24,
+      rooms: [['C-AFTL', 'Aft landing', 4, 4, 6, 12, 0x4C5563], ['C13', 'Cabin C13', 12, 3, 5, 6, 0x3A4A64], ['C14', 'Cabin C14', 17, 3, 5, 6, 0x3A4A64], ['C15', 'Cabin C15', 22, 3, 5, 6, 0x3A4A64], ['C16', 'Cabin C16', 27, 3, 5, 6, 0x3A4A64],
+        ['C17', 'Cabin C17', 12, 11, 5, 6, 0x3A4A64], ['C18', 'Cabin C18 (yours)', 17, 11, 5, 6, 0x45506A], ['C19', 'Cabin C19', 22, 11, 5, 6, 0x3A4A64], ['C20', 'Cabin C20', 27, 11, 5, 6, 0x3A4A64],
+        ['C-SCHOOL', 'Schoolroom', 32, 3, 10, 6, 0x6B5032], ['C-LAUN', 'Laundry', 32, 11, 10, 6, 0x7B868A], ['C-LAND', 'Grand staircase landing', 42, 3, 8, 14, 0xB9AD94],
+        ['C1', 'Suite C1', 50, 3, 5, 6, 0x5E2F27], ['C2', 'Suite C2', 55, 3, 5, 6, 0x5E2F27], ['C3', 'Suite C3', 60, 3, 5, 6, 0x5E2F27], ['C4', 'Suite C4', 65, 3, 5, 6, 0x5E2F27], ['C5', 'Suite C5', 70, 3, 5, 6, 0x5E2F27], ['C6', 'Suite C6', 75, 3, 5, 6, 0x5E2F27],
+        ['C7', 'Suite C7', 50, 11, 5, 6, 0x5E2F27], ['C8', 'Suite C8', 55, 11, 5, 6, 0x5E2F27], ['C9', 'Suite C9', 60, 11, 5, 6, 0x5E2F27], ['C10', 'Suite C10', 65, 11, 5, 6, 0x5E2F27], ['C11', 'Suite C11', 70, 11, 5, 6, 0x5E2F27], ['C12', 'Suite C12', 75, 11, 5, 6, 0x5E2F27],
+        ['C-INF', 'Infirmary', 80, 3, 8, 14, 0x8FA9A0]],
+      cors: [[10, 9, 32, 2], [50, 9, 30, 2]], extra: [] },
+    B: { id: 'B', name: 'Deck B · Atrium Deck', y: 4.4, H: 2.3, start: 300, spread: 180, cap: 455, carpet: 0x6B4A2E,
+      rooms: [['B-WELL', 'Aft well deck', 4, 4, 14, 12, 0x3E3326], ['B-ARCH', 'Charter archive', 20, 4, 8, 6, 0x4A3A2A], ['B-BAR', 'Lounge bar', 20, 10, 8, 6, 0x4B2A22], ['B-DINE', 'Dining hall', 28, 4, 10, 12, 0x5A4632],
+        ['B-ATR', 'Grand atrium', 38, 4, 20, 12, 0xC2B596], ['B-PLAN', 'Planning room', 58, 4, 8, 6, 0x4A3A2A], ['B-REG', 'Registration office', 58, 10, 8, 6, 0x4A4A52], ['B-GAL', 'Galley', 66, 4, 10, 8, 0x7B868A],
+        ['B-COLD', 'Cold store', 66, 12, 6, 4, 0x8E9AA0], ['B-TOOL', 'Tool locker', 72, 12, 4, 4, 0x4A4236], ['B-QUIET', 'Quiet room', 76, 4, 10, 12, 0x3B3550]],
+      cors: [[18, 1, 68, 3], [18, 16, 68, 3], [18, 1, 2, 18]], extra: [['B-ATR', 'B-DINE'], ['B-ATR', 'B-PLAN'], ['B-ATR', 'B-REG'], ['B-DINE', 'B-ARCH'], ['B-DINE', 'B-BAR'], ['B-GAL', 'B-COLD']] }
+  };
+  var ORDER = ['D', 'C', 'B'];
+  function depthAt(dk, x, t) {
+    var D = DECKS[dk], f = Math.min(D.start + (100 - x) / 100 * D.spread, D.cap);
+    var d = Math.max(0, Math.min(1, (t - f + 25) / 65)) * 2.2;
+    if (t > BREAK) d += Math.min(1.6, (t - BREAK) / 30 * 1.2);
+    return d;
+  }
+
+  // ================= GRID, WALLS, DOORS =================
+  var CS = 0.5, GW = 184, GH = 40, TH = 0.16;
+  function inR(px, pz, r) { return px >= r[0] && px < r[0] + r[2] && pz >= r[1] && pz < r[1] + r[3]; }
+  function buildGrid(D) {
+    var lab = new Int16Array(GW * GH), i, j;
+    for (j = 0; j < GH; j++) for (i = 0; i < GW; i++) {
+      var px = (i + 0.5) * CS, pz = (j + 0.5) * CS, L = 0;
+      D.cors.forEach(function (c) { if (inR(px, pz, c)) L = -1; });
+      D.rooms.forEach(function (r, k) { if (inR(px, pz, [r[2], r[3], r[4], r[5]])) L = k + 1; });
+      lab[i + j * GW] = L;
+    }
+    D.lab = lab;
+    D.vW = new Uint8Array((GW - 1) * GH); D.hW = new Uint8Array(GW * (GH - 1));
+    D.glassV = new Uint8Array((GW - 1) * GH); D.glassH = new Uint8Array(GW * (GH - 1));
+    var runs = [];
+    function pairKey(a, b) { return a < b ? a + ':' + b : b + ':' + a; }
+    for (j = 0; j < GH - 1; j++) { var cur = null; for (i = 0; i <= GW; i++) {
+      var a = i < GW ? lab[i + j * GW] : 0, b = i < GW ? lab[i + (j + 1) * GW] : 0;
+      var wall = i < GW && a !== b && !(a === -1 && b === -1);
+      var key = wall ? pairKey(a, b) : null;
+      if (cur && cur.key !== key) { runs.push(cur); cur = null; }
+      if (wall) { if (!cur) cur = { key: key, a: a, b: b, h: true, line: j, s: i, e: i }; else cur.e = i; }
+    } }
+    for (i = 0; i < GW - 1; i++) { var cv = null; for (j = 0; j <= GH; j++) {
+      var a2 = j < GH ? lab[i + j * GW] : 0, b2 = j < GH ? lab[i + 1 + j * GW] : 0;
+      var wall2 = j < GH && a2 !== b2 && !(a2 === -1 && b2 === -1);
+      var key2 = wall2 ? pairKey(a2, b2) : null;
+      if (cv && cv.key !== key2) { runs.push(cv); cv = null; }
+      if (wall2) { if (!cv) cv = { key: key2, a: a2, b: b2, h: false, line: i, s: j, e: j }; else cv.e = j; }
+    } }
+    var touches = {};
+    runs.forEach(function (r) { if (r.a === -1 && r.b > 0) touches[r.b] = 1; if (r.b === -1 && r.a > 0) touches[r.a] = 1; });
+    var idx = {}; D.rooms.forEach(function (r, k) { idx[r[0]] = k + 1; });
+    var extra = {}; D.extra.forEach(function (p) { extra[pairKey(idx[p[0]], idx[p[1]])] = 1; });
+    D.rooms.forEach(function (r, k) {
+      if (touches[k + 1]) return;
+      var best = null; runs.forEach(function (q) { if ((q.a === k + 1 && q.b > 0) || (q.b === k + 1 && q.a > 0)) { if (!best || q.e - q.s > best.e - best.s) best = q; } });
+      if (best) extra[best.key] = 1;
+    });
+    D.doorRuns = [];
+    runs.forEach(function (r) {
+      var open = (r.a === -1 && r.b > 0) || (r.b === -1 && r.a > 0) || extra[r.key];
+      var exterior = r.a === 0 || r.b === 0;
+      var n = r.e - r.s + 1, openSet = {};
+      if (open && !exterior) {
+        if (n * CS <= 2.6) for (var q = r.s; q <= r.e; q++) openSet[q] = 1;
+        else {
+          var centers = [Math.round((r.s + r.e) / 2)];
+          if (n * CS > 14) centers = [Math.round(r.s + n * 0.25), Math.round((r.s + r.e) / 2), Math.round(r.s + n * 0.75)];
+          centers.forEach(function (c) { for (var q2 = c - 1; q2 <= c + 1; q2++) openSet[q2] = 1; });
+        }
+        D.doorRuns.push({ r: r, open: openSet });
+      }
+      var glass = D.id === 'B' && exterior && (r.a === -1 || r.b === -1);
+      for (var p = r.s; p <= r.e; p++) {
+        if (openSet[p]) continue;
+        if (r.h) { D.hW[p + r.line * GW] = 1; if (glass) D.glassH[p + r.line * GW] = 1; }
+        else { D.vW[r.line + p * (GW - 1)] = 1; if (glass) D.glassV[r.line + p * (GW - 1)] = 1; }
+      }
+    });
+    D.walls = []; D.glass = [];
+    for (j = 0; j < GH - 1; j++) { var st = -1, gl = 0; for (i = 0; i <= GW; i++) {
+      var w = i < GW ? D.hW[i + j * GW] : 0, g = i < GW ? D.glassH[i + j * GW] : 0;
+      if (st >= 0 && (!w || g !== gl)) { var zz = (j + 1) * CS; (gl ? D.glass : D.walls).push([st * CS - TH / 2, zz - TH / 2, i * CS + TH / 2, zz + TH / 2]); st = -1; }
+      if (w && st < 0) { st = i; gl = g; }
+    } }
+    for (i = 0; i < GW - 1; i++) { var s2 = -1, g2 = 0; for (j = 0; j <= GH; j++) {
+      var w2 = j < GH ? D.vW[i + j * (GW - 1)] : 0, gg = j < GH ? D.glassV[i + j * (GW - 1)] : 0;
+      if (s2 >= 0 && (!w2 || gg !== g2)) { var xx = (i + 1) * CS; (g2 ? D.glass : D.walls).push([xx - TH / 2, s2 * CS - TH / 2, xx + TH / 2, j * CS + TH / 2]); s2 = -1; }
+      if (w2 && s2 < 0) { s2 = j; g2 = gg; }
+    } }
+    D.coll = D.walls.concat(D.glass).map(function (b) { return { x0: b[0], z0: b[1], x1: b[2], z1: b[3] }; });
+  }
+  ORDER.forEach(function (k) { buildGrid(DECKS[k]); });
+  function cellOf(x, z) { return Math.max(0, Math.min(GW - 1, Math.floor(x / CS))) + Math.max(0, Math.min(GH - 1, Math.floor(z / CS))) * GW; }
+  function canStep(D, c, n) {
+    if (n < 0 || n >= GW * GH || D.lab[n] === 0 || (D.blocked && D.blocked[n])) return false;
+    var i = c % GW, j = (c / GW) | 0;
+    if (n === c + 1) return i < GW - 1 && !D.vW[i + j * (GW - 1)];
+    if (n === c - 1) return i > 0 && !D.vW[i - 1 + j * (GW - 1)];
+    if (n === c + GW) return !D.hW[i + j * GW];
+    if (n === c - GW) return !D.hW[i + (j - 1) * GW];
+    return false;
+  }
+  function bfs(D, sources) {
+    var dist = new Int32Array(GW * GH).fill(-1), q = new Int32Array(GW * GH), h = 0, t = 0;
+    sources.forEach(function (c) { if (D.lab[c] !== 0) { dist[c] = 0; q[t++] = c; } });
+    while (h < t) { var c = q[h++], ns = [c + 1, c - 1, c + GW, c - GW]; for (var k = 0; k < 4; k++) { var n = ns[k]; if (n >= 0 && n < GW * GH && dist[n] === -1 && canStep(D, c, n)) { dist[n] = dist[c] + 1; q[t++] = n; } } }
+    return dist;
+  }
+  function flowTarget(D, F, x, z, jitter) {
+    var c = cellOf(x, z);
+    if (!F || F[c] < 0) return null;
+    for (var s = 0; s < 3; s++) {
+      var best = c, bd = F[c], ns = [c + 1, c - 1, c + GW, c - GW];
+      if (jitter) ns.sort(function () { return Math.random() - 0.5; });
+      for (var k = 0; k < 4; k++) { var n = ns[k]; if (n >= 0 && n < GW * GH && canStep(D, c, n) && F[n] >= 0 && (F[n] < bd || (jitter && Math.random() < jitter * 0.3))) { bd = F[n]; best = n; } }
+      if (best === c) break; c = best;
+    }
+    return [(c % GW + 0.5) * CS, (((c / GW) | 0) + 0.5) * CS];
+  }
+
+  // ================= STAIRS =================
+  var STAIRS, RUN = {};
+  function makeStairs() {
+    STAIRS = [
+      { id: 'S-A', name: 'Aft stair', at: { D: [7, 13], C: [7, 13], B: [7, 13] }, top: true },
+      { id: 'S-3', name: 'Service stair', at: { D: [30, 10], C: [30, 10], B: [31, 8] }, locked: RUN.serviceLocked },
+      { id: 'S-G', name: 'Grand staircase', at: { D: [46, 15.2], C: [46, 15.2], B: [46, 14.4] } },
+      { id: 'S-F', name: 'Forward crew stair', at: { D: [71, 10], C: [71, 10], B: [71, 7] }, top: true }
+    ];
+  }
+  function upFrom(dk) { var i = ORDER.indexOf(dk); return ORDER[i + 1] || null; }
+  function downFrom(dk) { var i = ORDER.indexOf(dk); return i > 0 ? ORDER[i - 1] : null; }
+  function stairsOn(dk) { return STAIRS.filter(function (s) { return s.at[dk]; }); }
+  function stairGoesUp(s, dk) { return dk === 'B' ? !!s.top : !!s.at[upFrom(dk)]; }
+
+  // ================= RANDOM RUN =================
+  function rollRun() {
+    var fam = [['C18', 'C', [19.2, 14.6], 'Noor said she would put Ila to bed in the cabin, C18.', 40], ['C-SCHOOL', 'C', [38.5, 6.2], 'Ila was in the schoolroom on the cabin deck, drawing.', 20],
+      ['B-ATR', 'B', [44, 6], 'Noor wanted to show Ila the big map in the atrium.', 15], ['D-FAM', 'D', [56, 6], 'Noor was visiting the Haddads in the family bunks below.', 15], ['B-PROM', 'B', [52, 2.4], 'They went to watch the sunset from the port promenade.', 10]];
+    var r = Math.random() * 100, acc = 0; RUN.fam = fam[0];
+    for (var i = 0; i < fam.length; i++) { acc += fam[i][4]; if (r < acc) { RUN.fam = fam[i]; break; } }
+    var starts = [['C', 37, 14, 'the laundry, folding sheets with Ruth'], ['D', 67.5, 6, 'the washroom on the bunk deck'], ['B', 69, 14, 'the cold store, carrying crates for the galley']];
+    RUN.start = starts[Math.floor(Math.random() * starts.length)];
+    RUN.serviceLocked = Math.random() < 0.5;
+    RUN.noorMode = ['wait', 'flee', 'search'][Math.floor(Math.random() * 3)];
+  }
+
+  // ================= PEOPLE (drafts) =================
+  var SKIN = [0xE0B896, 0xC68E64, 0x8D5A3B, 0xF0CFAE, 0xA8714C, 0x6E4630];
+  var CL = { sponsor1: 0xC9A24A, sponsor2: 0x7A2335, tux: 0x1D2230, canvas: 0xA08A64, work: 0x4B6584, olive: 0x6B6B3F, crew: 0xD8D6CF, doc: 0xE8E4DA, ref1: 0x6E5A48, ref2: 0x5A4E44 };
+  function people() {
+    var fx = RUN.fam[2], out = [
+      { id: 'noor', name: 'Noor', role: 'Your wife', deck: RUN.fam[1], x: fx[0], z: fx[1], traits: ['calm'], cloth: 0xD9C7A3, skin: SKIN[1], hair: 0x2A1C14, style: 'coat', hairStyle: 'bun', accent: 0xE6D8B8, pants: 0x4A3C30, family: true },
+      { id: 'ila', name: 'Ila', role: 'Your daughter, 7', deck: RUN.fam[1], x: fx[0] + 1.1, z: fx[1] + 0.6, traits: ['child'], cloth: 0xA3524A, skin: SKIN[1], hair: 0x2A1C14, hairStyle: 'long', child: true, family: true, leader: 'noor' }
+    ];
+    window.NH_ROSTER.people.forEach(function (r) {
+      if (r.x == null || !DECKS[r.deck]) return;
+      var traits = r.traits.slice();
+      if (r.panicChance && Math.random() < r.panicChance) traits = traits.filter(function (t) { return t !== 'calm'; }).concat(['panic']);
+      var L = r.look;
+      out.push({ id: r.id, name: r.name, role: r.role, deck: r.deck, x: r.x, z: r.z, traits: traits, leader: r.leader, trapped: r.start === 'trapped', startGo: r.start === 'go',
+        cloth: L.cloth, skin: SKIN[L.skin || 0], hair: L.hair, style: L.style, hairStyle: L.hairStyle, accent: L.accent, pants: L.pants, bag: L.bag, child: !!L.child, story: r.story, secret: r.secret });
+    });
+    return out;
+  }
+  var BARKS = { noor: 'Ezra! Ezra, we\'re here!', ila: 'Papa!' };
+  window.NH_ROSTER.people.forEach(function (r) { BARKS[r.id] = r.bark; });
+  function has(e, t) { return e.traits.indexOf(t) >= 0; }
+  function speedF(e) { if (has(e, 'injured')) return 0.5; if (has(e, 'slow')) return 0.65; if (has(e, 'elderly')) return 0.55; if (has(e, 'child')) return 0.75; if (has(e, 'strong')) return 1.05; return 1; }
+  function limitOf(e) {
+    var carried = (e.state === 'follow' || e.state === 'tag');
+    if (has(e, 'swimmer')) return 2.4; if (has(e, 'child')) return carried ? 1.5 : 0.9;
+    if (has(e, 'elderly')) return 1.2; if (has(e, 'slow')) return 1.3; if (has(e, 'injured')) return carried ? 1.4 : 1.1; if (has(e, 'strong')) return 1.7; return 1.5;
+  }
+
+  // ================= THREE SETUP =================
+  if (THREE.ColorManagement) THREE.ColorManagement.legacyMode = false;
+  var canvas = $('scene');
+  var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  var scene = new THREE.Scene(); scene.background = new THREE.Color(0x070D18); scene.fog = new THREE.Fog(0x070D18, 9, 42);
+  var camera = new THREE.PerspectiveCamera(62, 1, 0.05, 200);
+  var CAM = { yaw: Math.PI, pitch: 0.3, dist: 3.2 };
+  var pivot = new THREE.Group(); pivot.position.set(46, 0, 10); scene.add(pivot);
+  var ship = new THREE.Group(); ship.position.set(-46, 0, -10); pivot.add(ship);
+  scene.add(new THREE.HemisphereLight(0xFFD9A0, 0x0B1A2E, 0.45));
+  var sun = new THREE.DirectionalLight(0xFFB870, 0.7); sun.position.set(30, 40, 30); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+  var sc = sun.shadow.camera; sc.left = -50; sc.right = 50; sc.top = 30; sc.bottom = -30; sc.near = 1; sc.far = 120;
+  sun.target.position.set(46, 0, 10); scene.add(sun); scene.add(sun.target);
+  var sea = new THREE.Mesh(new THREE.PlaneGeometry(400, 200), new THREE.MeshPhongMaterial({ color: 0x0B2438, shininess: 60, specular: 0x335577 }));
+  sea.rotation.x = -Math.PI / 2; sea.position.set(46, -1.5, 10); scene.add(sea);
+
+  var matCache = {};
+  function mat(c, opts) { var k = c + JSON.stringify(opts || {}); if (!matCache[k]) matCache[k] = new THREE.MeshLambertMaterial(Object.assign({ color: c }, opts || {})); return matCache[k]; }
+  var BOX = new THREE.BoxGeometry(1, 1, 1);
+  function box(parent, x0, z0, x1, z1, y0, h, color, shadow, opts) {
+    var m = new THREE.Mesh(BOX, opts ? new THREE.MeshLambertMaterial(Object.assign({ color: color }, opts)) : mat(color));
+    m.scale.set(x1 - x0, h, z1 - z0); m.position.set((x0 + x1) / 2, y0 + h / 2, (z0 + z1) / 2);
+    m.castShadow = !!shadow; m.receiveShadow = true; parent.add(m); return m;
+  }
+
+  ORDER.forEach(function (k) {
+    var D = DECKS[k], g = new THREE.Group(); g.position.y = D.y; ship.add(g); D.group = g;
+    box(g, 2, 0.6, 90, 19.4, -0.35, 0.35, 0x1A2333);
+    D.rooms.forEach(function (r) { box(g, r[2], r[3], r[2] + r[4], r[3] + r[5], 0, 0.02, r[6]); });
+    D.cors.forEach(function (c) { box(g, c[0], c[1], c[0] + c[2], c[1] + c[3], 0, 0.022, D.carpet); });
+    var inst = new THREE.InstancedMesh(BOX, mat(k === 'D' ? 0xB8AE98 : 0xD9CCB0), D.walls.length);
+    var trim = new THREE.InstancedMesh(BOX, mat(0xC79A3E), D.walls.length);
+    var m4 = new THREE.Matrix4(), q = new THREE.Quaternion();
+    D.walls.forEach(function (b, i) {
+      m4.compose(new THREE.Vector3((b[0] + b[2]) / 2, D.H / 2, (b[1] + b[3]) / 2), q, new THREE.Vector3(b[2] - b[0], D.H, b[3] - b[1])); inst.setMatrixAt(i, m4);
+      m4.compose(new THREE.Vector3((b[0] + b[2]) / 2, 0.06, (b[1] + b[3]) / 2), q, new THREE.Vector3(b[2] - b[0] + 0.02, 0.12, b[3] - b[1] + 0.02)); trim.setMatrixAt(i, m4);
+    });
+    inst.castShadow = true; inst.receiveShadow = true; g.add(inst); g.add(trim);
+    D.glass.forEach(function (b) {
+      box(g, b[0], b[1], b[2], b[3], 0, 0.55, 0xC79A3E, false);
+      box(g, b[0], b[1], b[2], b[3], 0.55, D.H - 0.55, 0x9FD0F0, false, { transparent: true, opacity: 0.12, depthWrite: false });
+    });
+    var ceil = new THREE.Mesh(new THREE.PlaneGeometry(88, 19), mat(k === 'B' ? 0x3A2C1C : 0x2A2218)); ceil.rotation.x = Math.PI / 2; ceil.position.set(46, D.H + 0.01, 10); g.add(ceil);
+    for (var bm = 6; bm < 89; bm += 3) box(g, bm, 1, bm + 0.18, 19, D.H - 0.12, 0.12, 0x3A2E1E);
+    var wGeo = new THREE.PlaneGeometry(86, 18, 172, 4); wGeo.rotateX(-Math.PI / 2); wGeo.translate(46, 0, 10);
+    var water = new THREE.Mesh(wGeo, new THREE.MeshPhongMaterial({ color: 0x1F6F9E, emissive: 0x06263A, specular: 0x9AD4FF, shininess: 90, transparent: true, opacity: 0.8, flatShading: true }));
+    g.add(water); D.water = water;
+    D.lamps = [];
+  });
+  (function () {
+    var C = DECKS.C.group, Dg = DECKS.D.group, B = DECKS.B.group;
+    DECKS.C.rooms.forEach(function (r) {
+      if (!/^C\d/.test(r[0])) return; var top = r[3] === 3, x = r[2], z = r[3], w = r[4], d = r[5], suite = +r[0].slice(1) <= 12;
+      box(C, x + 0.3, top ? z + 0.3 : z + d - 2.3, x + 1.3, top ? z + 2.3 : z + d - 0.3, 0, 0.42, suite ? 0xE9DFC8 : 0xB8AE98, true);
+      box(C, x + w - 1.2, top ? z + 0.3 : z + d - 0.9, x + w - 0.4, top ? z + 0.9 : z + d - 0.3, 0, 0.35, 0x5A4030, true);
+    });
+    for (var dx = 0; dx < 3; dx++) for (var dz = 0; dz < 2; dz++) box(C, 33.5 + dx * 2.6, 4 + dz * 2, 34.6 + dx * 2.6, 4.7 + dz * 2, 0, 0.38, 0x8B6A42, true);
+    for (var lm = 0; lm < 4; lm++) box(C, 32.6 + lm * 2.2, 16.0, 34.0 + lm * 2.2, 16.8, 0, 0.6, 0xAFB8BC, true);
+    box(C, 85.5, 4, 87.6, 5, 0, 0.45, 0xE6ECEA, true); box(C, 85.5, 6.2, 87.6, 7.2, 0, 0.45, 0xE6ECEA, true);
+    [[12, 3, 30], [12, 11, 30], [70, 3, 16], [70, 11, 16]].forEach(function (h) {
+      for (var bx = h[0] + 0.6; bx < h[0] + h[2] - 1.2; bx += 2.2) { var top = h[1] === 3, z0 = top ? h[1] + 0.3 : h[1] + 4.0, z1 = top ? h[1] + 2.2 : h[1] + 5.7; box(Dg, bx, z0, bx + 0.9, z1, 0, 1.1, 0x6A6A70, true); box(Dg, bx, z0, bx + 0.9, z1, 0.4, 0.06, 0x8A7A62); }
+    });
+    for (var t = 0; t < 3; t++) box(Dg, 52 + t * 6, 13.3, 56 + t * 6, 14.2, 0, 0.45, 0x6A5232, true);
+    for (var fb = 0; fb < 3; fb++) box(Dg, 51 + fb * 4.5, 3.4, 53.5 + fb * 4.5, 4.6, 0, 0.5, 0x8A6A52, true);
+    var ring = new THREE.Mesh(new THREE.RingGeometry(2.6, 2.85, 48), mat(0xC79A3E)); ring.rotation.x = -Math.PI / 2; ring.position.set(50, 0.03, 10); B.add(ring);
+    var star = new THREE.Mesh(new THREE.CircleGeometry(1.8, 4), mat(0x8E6A2A)); star.rotation.x = -Math.PI / 2; star.position.set(50, 0.028, 10); B.add(star);
+    var mapW = new THREE.Mesh(new THREE.PlaneGeometry(6, 1.2), new THREE.MeshBasicMaterial({ color: 0x3E8FB8 })); mapW.position.set(48, 1.3, 4.12); B.add(mapW);
+    var mapL = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 0.7), new THREE.MeshBasicMaterial({ color: 0xD8C890 })); mapL.position.set(49, 1.25, 4.14); B.add(mapL);
+    for (var dt2 = 0; dt2 < 2; dt2++) for (var dt3 = 0; dt3 < 3; dt3++) box(B, 29.5 + dt2 * 4, 5.5 + dt3 * 3.5, 31.5 + dt2 * 4, 6.7 + dt3 * 3.5, 0, 0.5, 0xE8E0CC, true);
+    box(B, 66.4, 4.4, 75.6, 5.2, 0, 0.6, 0xAFB8BC, true);
+    for (var pw = 0; pw < 3; pw++) box(B, 78 + pw * 2.6, 6, 79.6 + pw * 2.6, 14, 0, 0.35, 0x5A4030, true);
+    box(B, 8.5, 5.8, 11.5, 7.2, 0, 0.35, 0xD87A3A, true); box(B, 8.5, 12.8, 11.5, 14.2, 0, 0.35, 0xD87A3A, true);
+    [Dg, C].forEach(function (g) { for (var s = 0; s < 5; s++) box(g, 44.4, 12.3 + s * 0.7, 47.6, 13.0 + s * 0.7, 0, 0.12 + s * 0.12, 0xD2C4A4, true); box(g, 44.2, 12.3, 44.35, 16.0, 0, 0.9, 0xC79A3E); box(g, 47.65, 12.3, 47.8, 16.0, 0, 0.9, 0xC79A3E); });
+    box(B, 44.2, 13.2, 47.8, 15.6, 0, 0.05, 0xD2C4A4); box(B, 44.2, 13.2, 44.35, 15.6, 0, 1.0, 0xC79A3E); box(B, 47.65, 13.2, 47.8, 15.6, 0, 1.0, 0xC79A3E);
+  })();
+  function addLamp(D, x, z, color, intensity) {
+    var l = new THREE.PointLight(color, intensity, 9, 1.6); l.position.set(x, D.H - 0.15, z); D.group.add(l);
+    var bulb = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6), new THREE.MeshBasicMaterial({ color: color })); bulb.position.set(x, D.H - 0.08, z); D.group.add(bulb);
+    D.lamps.push({ l: l, bulb: bulb, x: x, base: intensity, color: color, bulbMat: bulb.material, dead: false });
+  }
+  [14, 24, 34, 46, 56, 64, 72, 80].forEach(function (x) { addLamp(DECKS.D, x, 10, 0xFFB868, 0.95); }); addLamp(DECKS.D, 8, 10, 0xFFB868, 0.8); addLamp(DECKS.D, 60, 14, 0xFFB868, 0.8);
+  [14, 22, 30, 38, 54, 62, 70, 77].forEach(function (x) { addLamp(DECKS.C, x, 10, 0xFFC27A, 1.1); }); addLamp(DECKS.C, 46, 7, 0xFFD69A, 1.6); addLamp(DECKS.C, 84, 10, 0xE8F0FF, 0.9);
+  [24, 36, 56, 70, 82].forEach(function (x) { addLamp(DECKS.B, x, 2.5, 0xFFC27A, 1.0); }); [30, 62, 80].forEach(function (x) { addLamp(DECKS.B, x, 17.5, 0xFFC27A, 0.9); }); addLamp(DECKS.B, 48, 10, 0xFFE2A8, 2.2); addLamp(DECKS.B, 10, 10, 0xFFC27A, 0.9);
+  function killLamp(L) { L.dead = true; L.l.color.set(0xB0281E); L.l.intensity = 0.35; L.bulb.material = new THREE.MeshBasicMaterial({ color: 0x601010 }); }
+
+  var stairMeshes = [];
+  function buildStairMarkers() {
+    stairMeshes.forEach(function (m) { m.parent.remove(m); }); stairMeshes = [];
+    STAIRS.forEach(function (s) {
+      ORDER.forEach(function (dk) {
+        if (!s.at[dk]) return;
+        var up = stairGoesUp(s, dk), col = s.locked ? 0xEE7A55 : (dk === 'B' && s.top ? 0xF1EAD9 : 0x74C79C);
+        var g = new THREE.Group();
+        var pad = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.7, 32), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.85 })); pad.rotation.x = -Math.PI / 2; pad.position.y = 0.05; g.add(pad);
+        var beam = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, DECKS[dk].H, 20, 1, true), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: up ? 0.09 : 0.04, side: THREE.DoubleSide, depthWrite: false })); beam.position.y = DECKS[dk].H / 2; g.add(beam);
+        g.position.set(s.at[dk][0], 0, s.at[dk][1]); DECKS[dk].group.add(g); stairMeshes.push(g);
+      });
+    });
+  }
+
+  // ================= CHARACTERS =================
+  var GEO = {
+    leg: new THREE.CapsuleGeometry(0.065, 0.36, 3, 8), arm: new THREE.CapsuleGeometry(0.048, 0.3, 3, 8),
+    torso: new THREE.CylinderGeometry(0.15, 0.12, 0.44, 12), hips: new THREE.CylinderGeometry(0.12, 0.13, 0.14, 12),
+    neck: new THREE.CylinderGeometry(0.045, 0.05, 0.08, 8), head: new THREE.SphereGeometry(0.115, 16, 12),
+    hairCap: new THREE.SphereGeometry(0.124, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.55), bun: new THREE.SphereGeometry(0.058, 10, 8),
+    longHair: new THREE.CylinderGeometry(0.095, 0.12, 0.3, 10, 1, true), gown: new THREE.ConeGeometry(0.3, 0.64, 18, 1, true),
+    coat: new THREE.CylinderGeometry(0.15, 0.21, 0.4, 14, 1, true), shawl: new THREE.ConeGeometry(0.235, 0.2, 14, 1, true),
+    nose: new THREE.BoxGeometry(0.03, 0.04, 0.05), bag: new THREE.BoxGeometry(0.2, 0.24, 0.1),
+    eye: new THREE.SphereGeometry(0.018, 8, 6), white: new THREE.SphereGeometry(0.027, 8, 6), brow: new THREE.BoxGeometry(0.05, 0.012, 0.012), mouth: new THREE.BoxGeometry(0.05, 0.014, 0.01)
+  };
+  var RINGG = new THREE.RingGeometry(0.3, 0.38, 28);
+  var EYE = new THREE.MeshBasicMaterial({ color: 0x120C08 }), WHITE = new THREE.MeshBasicMaterial({ color: 0xEDE6DA }), MOUTH = new THREE.MeshBasicMaterial({ color: 0x3A1410 });
+  function personMesh(o, scale) {
+    var g = new THREE.Group(), cloth = mat(o.cloth), skin = mat(o.skin), hairM = mat(o.hair), pants = mat(o.pants || 0x2B2620);
+    var dbl = function (c) { return mat(c, { side: THREE.DoubleSide }); };
+    function part(geo, m, x, y, z, parent) { var mm = new THREE.Mesh(geo, m); mm.position.set(x, y, z || 0); mm.castShadow = true; (parent || g).add(mm); return mm; }
+    function limb(geo, m, x, y, len) { var pv = new THREE.Group(); pv.position.set(x, y, 0); var mm = new THREE.Mesh(geo, m); mm.position.y = -len / 2; mm.castShadow = true; pv.add(mm); g.add(pv); return pv; }
+    var legL = limb(GEO.leg, pants, -0.07, 0.5, 0.49), legR = limb(GEO.leg, pants, 0.07, 0.5, 0.49);
+    part(GEO.hips, pants, 0, 0.53);
+    part(GEO.torso, cloth, 0, 0.8);
+    var sleeve = o.style === 'gown' ? skin : cloth;
+    var armL = limb(GEO.arm, sleeve, -0.19, 0.99, 0.4), armR = limb(GEO.arm, sleeve, 0.19, 0.99, 0.4);
+    part(GEO.neck, skin, 0, 1.05);
+    var headG = new THREE.Group(); headG.position.y = 1.15; g.add(headG);
+    part(GEO.head, skin, 0, 0, 0, headG);
+    var hair = part(GEO.hairCap, hairM, 0, 0.015, -0.01, headG); hair.rotation.x = -0.3;
+    part(GEO.nose, skin, 0, -0.01, 0.112, headG);
+    var face = {};
+    face.wL = part(GEO.white, WHITE, -0.042, 0.018, 0.094, headG); face.wR = part(GEO.white, WHITE, 0.042, 0.018, 0.094, headG);
+    face.eL = part(GEO.eye, EYE, -0.042, 0.018, 0.112, headG); face.eR = part(GEO.eye, EYE, 0.042, 0.018, 0.112, headG);
+    face.bL = part(GEO.brow, hairM, -0.042, 0.052, 0.104, headG); face.bR = part(GEO.brow, hairM, 0.042, 0.052, 0.104, headG);
+    face.m = part(GEO.mouth, MOUTH, 0, -0.05, 0.103, headG);
+    [face.wL, face.wR, face.eL, face.eR, face.bL, face.bR, face.m].forEach(function (p) { p.castShadow = false; });
+    if (o.hairStyle === 'bun') part(GEO.bun, hairM, 0, 0.06, -0.11, headG);
+    if (o.hairStyle === 'long') part(GEO.longHair, hairM, 0, -0.1, -0.05, headG);
+    if (o.style === 'gown') part(GEO.gown, dbl(o.cloth), 0, 0.32);
+    if (o.style === 'coat') part(GEO.coat, dbl(o.cloth), 0, 0.5);
+    if (o.accent) part(GEO.shawl, dbl(o.accent), 0, 0.97);
+    if (o.bag) part(GEO.bag, mat(0x5A4430), 0, 0.82, -0.17);
+    if (o.child) headG.scale.setScalar(1.18);
+    g.scale.setScalar(scale);
+    var ringM = new THREE.Mesh(RINGG, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0 }));
+    ringM.rotation.x = -Math.PI / 2; ringM.position.y = 0.04;
+    var root = new THREE.Group(); root.add(g); root.add(ringM);
+    return { root: root, fig: g, ring: ringM, legL: legL, legR: legR, armL: armL, armR: armR, head: headG, face: face, blink: Math.random() * 4 };
+  }
+  function express(m, kind, dt) {
+    var f = m.face, bl = 0.04, br = -0.04, my = 1, mx = 1, ey = 1;
+    if (kind === 'fear') { bl = 0.35; br = -0.35; my = 4.5; mx = 0.7; ey = 1.35; }
+    else if (kind === 'worried') { bl = 0.22; br = -0.22; my = 1.6; mx = 0.8; }
+    else if (kind === 'relief') { bl = -0.05; br = 0.05; my = 1; mx = 1.4; }
+    f.bL.rotation.z = bl; f.bR.rotation.z = br; f.bL.position.y = f.bR.position.y = kind === 'fear' ? 0.064 : 0.052;
+    f.m.scale.set(mx, my, 1); f.m.position.y = kind === 'relief' ? -0.046 : -0.05;
+    m.blink -= dt; var b = m.blink < 0.12 ? 0.1 : ey; if (m.blink < 0) m.blink = 2.5 + Math.random() * 3;
+    f.eL.scale.y = f.eR.scale.y = f.wL.scale.y = f.wR.scale.y = b; f.wL.scale.x = f.wR.scale.x = ey;
+  }
+  function animate(m, e, sp, swimming, t) {
+    var sw = Math.min(1, sp / 2.2), a = Math.sin(e.phase) * 0.75 * sw;
+    m.legL.rotation.x = a; m.legR.rotation.x = -a; m.armL.rotation.z = 0; m.armR.rotation.z = 0;
+    if (swimming) { m.armL.rotation.x = -2.7 + Math.sin(t * 6) * 0.6; m.armR.rotation.x = -2.7 - Math.sin(t * 6) * 0.6; m.legL.rotation.x = 0.4 + Math.sin(t * 8) * 0.3; m.legR.rotation.x = 0.4 - Math.sin(t * 8) * 0.3; }
+    else if (e.state === 'panic') { m.armL.rotation.x = -2.3 + Math.sin(t * 11 + e.phase) * 0.5; m.armR.rotation.x = -2.0 + Math.cos(t * 9 + e.phase) * 0.5; }
+    else if (e.state === 'trapped') { m.armR.rotation.x = -1.5 - Math.abs(Math.sin(t * 7)) * 0.7; m.armL.rotation.x = -0.3; }
+    else if ((e.state === 'follow' || e.state === 'tag') && e.child) { m.armR.rotation.x = -1.0; m.armL.rotation.x = -a * 0.8; }
+    else { m.armL.rotation.x = -a * 0.8; m.armR.rotation.x = a * 0.8; m.armL.rotation.z = -0.08; m.armR.rotation.z = 0.08; }
+    m.fig.position.y = sp > 0.1 && !swimming ? Math.abs(Math.cos(e.phase)) * 0.03 : 0;
+    m.head.rotation.x = swimming ? -0.5 : 0;
+  }
+
+  // ================= GAME STATE =================
+  var G = null, flowT = 0;
+  function attach(e) { DECKS[e.deck].group.add(e.m.root); }
+  function newGame() {
+    rollRun(); makeStairs(); buildStairMarkers();
+    if (G) { G.ents.concat([G.ezra]).forEach(function (e) { if (e.m.root.parent) e.m.root.parent.remove(e.m.root); }); if (G.jamMesh && G.jamMesh.parent) G.jamMesh.parent.remove(G.jamMesh); }
+    clearBubbles();
+    G = { t: T_START, running: false, over: false, speed: 1, ents: [], byId: {}, trail: [], breath: 1, shoved: {}, calmed: {}, freed: {}, beatsShown: {}, holdT: 0, calmT: 0, shake: 0, followers: [], seenFam: false, foundFamily: false, flows: {}, hint: '' };
+    var st = RUN.start;
+    G.ezra = { id: 'ezra', name: 'Ezra', deck: st[0], x: st[1], z: st[2], vx: 0, vz: 0, r: 0.3, phase: 0, traits: [], m: personMesh({ cloth: 0x6A4A33, skin: SKIN[1], hair: 0x2A1C14, style: 'coat', pants: 0x2E2A26, bag: true }, 1.04) };
+    G.ezra.trail = G.trail; attach(G.ezra);
+    G.checkpoint = { deck: st[0], x: st[1], z: st[2], label: 'where you started' };
+    G.ezra.m.ring.material.color.set(0xF1EAD9); G.ezra.m.ring.material.opacity = 0.9;
+    people().forEach(function (p) {
+      var e = Object.assign({}, p, { vx: 0, vz: 0, r: p.child ? 0.22 : 0.28, state: 'idle', deepT: 0, phase: Math.random() * 6, trail: [], wp: null });
+      e.m = personMesh(p, p.child ? 0.68 : 1);
+      if (has(e, 'panic')) e.state = 'panic';
+      if (p.trapped) e.state = 'trapped';
+      if (p.startGo) e.state = 'go';
+      G.ents.push(e); G.byId[e.id] = e; attach(e);
+    });
+    if (RUN.noorMode === 'search') { G.byId.noor.state = 'search'; G.byId.ila.state = 'tag'; }
+    var D = DECKS.C, k16 = D.rooms.findIndex(function (r) { return r[0] === 'C16'; }) + 1;
+    D.blocked = new Uint8Array(GW * GH); G.jam = null; G.jamMesh = null;
+    D.doorRuns.forEach(function (dr) { var r = dr.r; if (G.jam || !r.h || !((r.a === k16 && r.b === -1) || (r.b === k16 && r.a === -1))) return;
+      var cells = Object.keys(dr.open).map(Number); var x0 = Math.min.apply(null, cells) * CS, x1 = (Math.max.apply(null, cells) + 1) * CS, z = (r.line + 1) * CS;
+      G.jam = { coll: { x0: x0, z0: z - 0.1, x1: x1, z1: z + 0.1 }, x: (x0 + x1) / 2, z: z, open: false };
+      cells.forEach(function (c) { D.blocked[c + (r.line + 1) * GW] = 1; });
+      G.jamMesh = box(D.group, x0, z - 0.1, x1, z + 0.1, 0, 1.7, 0x6E4A2C, true);
+    });
+    ORDER.forEach(function (dk) { DECKS[dk].lamps.forEach(function (L) { L.dead = false; L.l.color.set(L.color); L.l.intensity = L.base; L.bulb.material = L.bulbMat; }); });
+    CAM.yaw = st[0] === 'C' ? Math.PI : 0; G.ezra.m.fig.rotation.y = CAM.yaw;
+    recomputeFlows(); showDeck(G.ezra.deck);
+    $('result').hidden = true; updateParty(); setObjective();
+  }
+  function showDeck(dk) { ORDER.forEach(function (k) { DECKS[k].group.visible = k === dk; }); $('deckName').textContent = DECKS[dk].name; }
+  function recomputeFlows() {
+    ORDER.forEach(function (dk) {
+      var src = [];
+      stairsOn(dk).forEach(function (s) { if (s.locked || !stairGoesUp(s, dk)) return; var p = s.at[dk]; if (depthAt(dk, p[0], G.t) > 1.1) return; src.push(cellOf(p[0], p[1])); });
+      G.flows[dk] = src.length ? bfs(DECKS[dk], src) : null;
+    });
+    var n = G.byId.noor;
+    if (n.state === 'search') { var gs = STAIRS[2].at[n.deck]; G.flows.search = bfs(DECKS[n.deck], [cellOf(gs[0], gs[1] - 2.5)]); }
+  }
+
+  // ================= HELPERS =================
+  function collide(e) {
+    var list = DECKS[e.deck].coll;
+    if (e.deck === 'C' && G.jam && !G.jam.open) list = list.concat([G.jam.coll]);
+    for (var i = 0; i < list.length; i++) {
+      var b = list[i];
+      if (e.x < b.x0 - 1 || e.x > b.x1 + 1 || e.z < b.z0 - 1 || e.z > b.z1 + 1) continue;
+      var cx = Math.max(b.x0, Math.min(e.x, b.x1)), cz = Math.max(b.z0, Math.min(e.z, b.z1));
+      var dx = e.x - cx, dz = e.z - cz, d2 = dx * dx + dz * dz;
+      if (d2 < e.r * e.r) { if (d2 > 1e-6) { var d = Math.sqrt(d2), p = (e.r - d) / d; e.x += dx * p; e.z += dz * p; } else e.x += 0.02; }
+    }
+    e.x = Math.max(0.6, Math.min(91, e.x)); e.z = Math.max(0.6, Math.min(19.4, e.z));
+  }
+  function moveToward(e, tx, tz, spd, dt) {
+    var dx = tx - e.x, dz = tz - e.z, d = Math.hypot(dx, dz);
+    if (d < 0.05) { e.vx = e.vz = 0; return d; }
+    var s = Math.min(spd * dt, d); e.vx = dx / d * spd; e.vz = dz / d * spd; e.x += dx / d * s; e.z += dz / d * s; return d;
+  }
+  function pushTrail(e) { var tr = e.trail, last = tr[tr.length - 1]; if (!last || Math.hypot(e.x - last[0], e.z - last[1]) > 0.3) { tr.push([e.x, e.z]); if (tr.length > 240) tr.shift(); } }
+  function dist(a, b) { return a.deck === b.deck ? Math.hypot(a.x - b.x, a.z - b.z) : 999; }
+  function followerCount() { return G.followers.filter(function (e) { return !e.family; }).length; }
+  function alive(e) { return e.state !== 'escaped' && e.state !== 'lost'; }
+  function leaderOf(e) { return e.leader ? G.byId[e.leader] : null; }
+  function nearStair(e) { var best = null, bd = 1.3; stairsOn(e.deck).forEach(function (s) { var p = s.at[e.deck], d = Math.hypot(p[0] - e.x, p[1] - e.z); if (d < bd) { bd = d; best = s; } }); return best; }
+  function say(name, text) { G.toast = { name: name, text: text }; G.toastT = 3.8; renderToast(); }
+
+  // ================= INPUT =================
+  var keys = {}, stick = { x: 0, y: 0 }, lastLook = -10;
+  var KEYMAP = { arrowup: 'w', arrowdown: 's', arrowleft: 'a', arrowright: 'd' };
+  window.addEventListener('keydown', function (ev) {
+    var k = ev.key.toLowerCase(); k = KEYMAP[k] || k;
+    if (['w', 'a', 's', 'd', 'e', 'q', 'f', 'shift', ' '].indexOf(k) >= 0) ev.preventDefault();
+    if (!keys[k] && !ev.repeat) tap(k);
+    keys[k] = true;
+  });
+  window.addEventListener('keyup', function (ev) { var k = ev.key.toLowerCase(); k = KEYMAP[k] || k; keys[k] = false; });
+  window.addEventListener('blur', function () { keys = {}; });
+  canvas.addEventListener('wheel', function (ev) { ev.preventDefault(); CAM.dist = Math.max(1.6, Math.min(6, CAM.dist + Math.sign(ev.deltaY) * 0.3)); }, { passive: false });
+  var dragging = null;
+  function look(dx, dy) { lastLook = performance.now() / 1000; CAM.yaw -= dx * 0.005; CAM.pitch = Math.max(-0.2, Math.min(0.6, CAM.pitch + dy * 0.004)); }
+  canvas.addEventListener('pointerdown', function (ev) {
+    if (ev.pointerType === 'mouse' && G && G.running && document.pointerLockElement !== canvas) { try { var pr = canvas.requestPointerLock(); if (pr && pr.catch) pr.catch(function () {}); } catch (e) {} }
+    dragging = { id: ev.pointerId, x: ev.clientX, y: ev.clientY };
+  });
+  window.addEventListener('pointermove', function (ev) {
+    if (document.pointerLockElement === canvas) { look(ev.movementX, ev.movementY); return; }
+    if (dragging && ev.pointerId === dragging.id) { look(ev.clientX - dragging.x, ev.clientY - dragging.y); dragging.x = ev.clientX; dragging.y = ev.clientY; }
+  });
+  window.addEventListener('pointerup', function (ev) { if (dragging && ev.pointerId === dragging.id) dragging = null; });
+  window.addEventListener('pointercancel', function () { dragging = null; });
+  var coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+  if (coarse) { $('stick').hidden = false; $('pads').hidden = false; }
+  (function () {
+    var el = $('stick'), nub = $('nub'), id = null;
+    function upd(ev) { var r = el.getBoundingClientRect(); var x = (ev.clientX - r.left - r.width / 2) / (r.width / 2), y = (ev.clientY - r.top - r.height / 2) / (r.height / 2); var l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } stick.x = x; stick.y = y; nub.style.transform = 'translate(' + x * 40 + 'px,' + y * 40 + 'px)'; }
+    el.addEventListener('pointerdown', function (ev) { ev.stopPropagation(); id = ev.pointerId; el.setPointerCapture(id); upd(ev); });
+    el.addEventListener('pointermove', function (ev) { if (ev.pointerId === id) upd(ev); });
+    function end() { id = null; stick.x = stick.y = 0; nub.style.transform = ''; }
+    el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+    Array.prototype.forEach.call(document.querySelectorAll('#pads button'), function (b) {
+      var k = b.getAttribute('data-k');
+      b.addEventListener('pointerdown', function (ev) { ev.preventDefault(); ev.stopPropagation(); b.setPointerCapture(ev.pointerId); tap(k); keys[k] = true; });
+      var up = function () { keys[k] = false; }; b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up);
+    });
+  })();
+
+  // ================= INTERACTION =================
+  var focus = null;
+  function nearestPerson() { var best = null, bd = 1.6; G.ents.forEach(function (e) { if (!alive(e)) return; var d = dist(e, G.ezra); if (d < bd) { bd = d; best = e; } }); return best; }
+  function nearJam() { return G.ezra.deck === 'C' && G.jam && !G.jam.open && Math.abs(G.ezra.x - G.jam.x) < 1.3 && Math.abs(G.ezra.z - G.jam.z) < 1.2; }
+  function stairCloser(s) { var p = s.at[G.ezra.deck]; return !focus || Math.hypot(p[0] - G.ezra.x, p[1] - G.ezra.z) < dist(focus, G.ezra); }
+  function tap(k) {
+    if (!G || !G.running || G.over) return;
+    var s = nearStair(G.ezra), p = focus;
+    if (s && stairCloser(s) && (k === 'e' || k === 'q')) {
+      if (s.locked) { say('Ezra', 'The service stair door is locked. Chained from the other side.'); return; }
+      if (k === 'e') { if (!stairGoesUp(s, G.ezra.deck)) { say('Ezra', 'The grand staircase ends at the atrium. Find the aft stair or the crew stair.'); return; } changeDeck(s, +1); }
+      else { if (!downFrom(G.ezra.deck)) { say('Ezra', 'Below is the engine deck. It\'s gone.'); return; } changeDeck(s, -1); }
+      return;
+    }
+    if (k === 'e') {
+      if (!p) return;
+      if (p.state === 'trapped') { say(p.name, 'The door won\'t open! Please!'); return; }
+      if (p.state === 'panic') { say(p.name, 'Get off me! We\'re all going to drown!'); return; }
+      if (p.family) { joinFamily(); return; }
+      var L = leaderOf(p);
+      if (L && L.state !== 'follow') { say(p.name, 'I\'m not going without ' + L.name.split(' ')[0] + '.'); return; }
+      if (p.state === 'follow') { p.state = 'go'; G.followers.splice(G.followers.indexOf(p), 1); say(p.name, 'Okay. I\'ll go ahead.'); updateParty(); return; }
+      if (has(p, 'proud')) { say(p.name, 'I don\'t need a settler to walk me out.'); return; }
+      if (has(p, 'stays') && depthAt(p.deck, p.x, G.t) < 0.5) { say(p.name, 'Not while others are still below. Take the frightened ones.'); return; }
+      if (followerCount() >= 3) { say('Ezra', 'I can\'t lead more than three. Point them the way (Q).'); return; }
+      p.state = 'follow'; G.followers.push(p);
+      say(p.name, p.child ? 'Takes your hand without a word.' : 'Right behind you.');
+      G.ents.forEach(function (c) { if (c.leader === p.id && alive(c)) c.state = 'tag'; });
+      updateParty();
+    }
+    if (k === 'q' && p) {
+      if (p.state === 'panic' || p.state === 'trapped' || p.family) return;
+      var L2 = leaderOf(p);
+      if (L2) { say(p.name, 'I\'m staying with ' + L2.name.split(' ')[0] + '.'); return; }
+      if (p.child) { say(p.name, 'Shakes her head. Too scared to go alone.'); return; }
+      if (has(p, 'stays') && depthAt(p.deck, p.x, G.t) < 0.5) { say(p.name, 'I\'ll go when they\'re all up.'); return; }
+      if (p.state === 'follow') G.followers.splice(G.followers.indexOf(p), 1);
+      p.state = 'go'; p.pointed = true;
+      G.ents.forEach(function (c) { if (c.leader === p.id && alive(c)) c.state = 'tag'; });
+      say('Ezra', 'Go up. Aft stair or the crew stair. Now.');
+      updateParty();
+    }
+  }
+  function joinFamily() {
+    var noor = G.byId.noor, ila = G.byId.ila;
+    if (noor.state === 'follow') return;
+    noor.state = 'follow'; if (G.followers.indexOf(noor) < 0) G.followers.unshift(noor); if (alive(ila)) ila.state = 'tag'; G.foundFamily = true;
+    say('Noor', RUN.noorMode === 'search' ? 'I went looking for you! Ila, hold my hand. Don\'t let go.' : 'Ezra! Thank God. Ila, hold my hand. Don\'t let go.');
+    updateParty(); setObjective();
+  }
+  function changeDeck(s, dir) {
+    var from = G.ezra.deck, to = dir > 0 ? upFrom(from) : downFrom(from);
+    var group = G.followers.filter(function (f) { return dist(f, G.ezra) < 7; });
+    G.ents.forEach(function (c) { if (c.state === 'tag' && group.indexOf(leaderOf(c)) >= 0 && dist(c, G.ezra) < 9) group.push(c); });
+    if (from === 'B' && dir > 0) { reachBoatDeck(s, group); return; }
+    G.changing = true; $('fade').style.opacity = 1;
+    setTimeout(function () {
+      var p = s.at[to];
+      [G.ezra].concat(group).forEach(function (e, i) {
+        if (e.m.root.parent) e.m.root.parent.remove(e.m.root); e.deck = to; DECKS[to].group.add(e.m.root);
+        var ang = CAM.yaw + Math.PI, off = i ? 1.4 + Math.random() * 0.6 : 1.0; e.x = p[0] + Math.sin(ang) * off + (i ? (Math.random() - 0.5) : 0); e.z = p[1] + Math.cos(ang) * off + (i ? (Math.random() - 0.5) : 0); e.trail.length = 0; collide(e);
+      });
+      G.ezra.trail = G.trail;
+      G.checkpoint = { deck: to, x: G.ezra.x, z: G.ezra.z, label: 'the ' + s.name.toLowerCase() + ' on the ' + DECKS[to].name.split(' · ')[1] };
+      showDeck(to); $('fade').style.opacity = 0; G.changing = false;
+      say(DECKS[to].name.split(' · ')[1], dir > 0 ? 'You come up the ' + s.name.toLowerCase() + '.' : 'You go back down. The water is louder here.');
+    }, 260);
+  }
+
+  // ================= BOATS =================
+  var BOATS = [['Lifeboat 1', 210], ['Lifeboat 2', 240], ['Lifeboat 3', 285], ['Lifeboat 4', 315], ['Lifeboat 5', 345], ['Lifeboat 6', 375]];
+  function reachBoatDeck(s, group) {
+    G.over = true; G.running = false;
+    var arrive = G.t + 12, boat = null;
+    for (var i = 0; i < BOATS.length; i++) if (BOATS[i][1] > arrive) { boat = BOATS[i]; break; }
+    var seats = boat ? Math.max(1, 8 - (2 + Math.floor(Math.random() * 4))) : 0;
+    var party = group.slice().sort(function (a, b) { return (b.family ? 2 : b.child ? 1 : 0) - (a.family ? 2 : a.child ? 1 : 0); });
+    var seated = [], left = [];
+    if (boat) party.forEach(function (e) { (seated.length < seats - 1 ? seated : left).push(e); });
+    group.forEach(function (e) { e.state = 'escaped'; e.how = 'with you'; });
+    showResult('boat', { stair: s, boat: boat, seats: seats, seated: seated, left: left });
+  }
+
+  // ================= UPDATE =================
+  function update(dt) {
+    var t = G.t, E = G.ezra;
+    [[210, 'Somewhere above', 'Lifeboat 1 is away. You hear the winches through the hull.'], [240, 'Somewhere above', 'Lifeboat 2 is away.'], [270, 'Below', 'Shouting from the stairwells. Everyone is rushing the grand staircase.'],
+     [330, 'The ship lurches', 'The list passes 15°. Everything slides to starboard.'], [375, 'Somewhere above', 'The last lifeboat is lowering.'], [BREAK, 'A roar', 'The hull is breaking. The water surges.']].forEach(function (b) {
+      if (t >= b[0] && !G.beatsShown[b[0]]) { G.beatsShown[b[0]] = 1; say(b[1], b[2]); G.shake = b[0] === BREAK ? 1.4 : 0.5; }
+    });
+    flowT -= dt; if (flowT <= 0) { flowT = 1.5; recomputeFlows(); }
+    var up = (keys.w ? 1 : 0) - (keys.s ? 1 : 0) - stick.y, right = (keys.d ? 1 : 0) - (keys.a ? 1 : 0) + stick.x;
+    if (G.changing) { up = 0; right = 0; }
+    var fx = Math.sin(CAM.yaw), fz = Math.cos(CAM.yaw), ix = up * fx + right * -fz, iz = up * fz + right * fx;
+    var il = Math.hypot(ix, iz); if (il > 1) { ix /= il; iz /= il; }
+    if (il > 0.2 && up > -0.3 && performance.now() / 1000 - lastLook > 0.9) { var dy2 = Math.atan2(ix, iz) - CAM.yaw; dy2 = Math.atan2(Math.sin(dy2), Math.cos(dy2)); CAM.yaw += dy2 * Math.min(1, dt * 1.6); }
+    var dE = depthAt(E.deck, E.x, t), swim = dE > 1.5, slow = 1;
+    G.followers.forEach(function (f) { slow = Math.min(slow, speedF(f) + 0.2); });
+    var spd = 3.3 * Math.min(1, slow) * (1 - 0.045 * G.followers.length) * (1 - DIFF.wadeSlow * Math.min(dE, 1.4) / 1.4);
+    if (swim) spd = 1.5;
+    var drift = listDeg(t) / 18 * 0.25;
+    E.x += ix * spd * dt; E.z += iz * spd * dt + drift * dt * (il > 0 ? 0.3 : 0.12); E.vx = ix * spd; E.vz = iz * spd;
+    collide(E); pushTrail(E);
+    if (swim) G.breath -= dt / DIFF.breathSecs; else G.breath = Math.min(1, G.breath + dt * 0.3);
+    if (t >= 470) { G.over = true; G.running = false; showResult('ashore'); return; }
+    if (G.breath <= 0) { blackout(); return; }
+
+    G.ents.forEach(function (e) {
+      if (!alive(e)) return;
+      var D = DECKS[e.deck], d = depthAt(e.deck, e.x, t), spdN = 3.0 * speedF(e) * (1 - DIFF.wadeSlow * Math.min(d, 1.4) / 1.4);
+      if (d > limitOf(e)) { e.deepT += dt; if (e.deepT > DIFF.drownSecs) { e.state = 'lost'; if (G.followers.indexOf(e) >= 0) G.followers.splice(G.followers.indexOf(e), 1); if (dist(e, E) < 15 || e.family) say(e.name, e.family ? 'is gone under the water.' : 'slips under the water.'); updateParty(); return; } }
+      else e.deepT = Math.max(0, e.deepT - dt);
+      if (e.state === 'idle') {
+        var th = (e.id === 'noor' && RUN.noorMode === 'wait') ? 0.9 : (has(e, 'stays') ? 0.6 : 0.3);
+        if (d > th) { if (e.leader) e.state = 'tag'; else e.state = (has(e, 'calm') || e.family) ? 'go' : 'panic'; }
+      }
+      if (e.state === 'follow') {
+        var idx = G.followers.filter(function (f) { return !f.leader; }).indexOf(e);
+        var tr = G.trail, ti = Math.max(0, tr.length - 1 - (idx + 1) * 3), target = tr[ti] || [E.x, E.z];
+        var dd = Math.hypot(target[0] - e.x, target[1] - e.z);
+        moveToward(e, target[0], target[1], Math.max(spdN, spd * 1.25) * (dd > 2.5 ? 1.4 : 1), dt);
+      } else if (e.state === 'tag') {
+        var L = leaderOf(e);
+        if (!L || L.state === 'lost') { e.state = 'panic'; }
+        else if (L.state === 'escaped' || L.deck !== e.deck) { e.state = 'go'; }
+        else if (L.state === 'idle' || L.state === 'trapped' || L.state === 'search') { if (Math.hypot(L.x - e.x, L.z - e.z) > 1.0) { var lt0 = L.trail, tp0 = lt0[Math.max(0, lt0.length - 3)] || [L.x, L.z]; moveToward(e, tp0[0], tp0[1], 2.4, dt); } }
+        else { var lt = L.trail, tp = lt[Math.max(0, lt.length - 3)] || [L.x, L.z]; if (Math.hypot(L.x - e.x, L.z - e.z) > 0.7) moveToward(e, tp[0], tp[1], Math.max(spdN, 3.2), dt); }
+      } else if (e.state === 'go' || e.state === 'panic') {
+        if (e.state === 'panic' && Math.random() < dt * 0.3) e.wander = Math.random() < 0.35;
+        var F = G.flows[e.deck], tgt;
+        if (e.state === 'panic' && e.wander) tgt = flowTarget(D, F, e.x, e.z, 0.95);
+        else tgt = flowTarget(D, F, e.x, e.z, e.state === 'panic' ? 0.35 : 0);
+        if (tgt) moveToward(e, tgt[0], tgt[1], spdN * (e.state === 'panic' ? 1.15 : 1), dt); else { e.vx = e.vz = 0; }
+        stairsOn(e.deck).forEach(function (s) {
+          if (!alive(e) || s.locked || !stairGoesUp(s, e.deck)) return; var p = s.at[e.deck];
+          if (Math.hypot(p[0] - e.x, p[1] - e.z) < 0.9 && (e.state === 'go' || Math.random() < dt * 0.8)) climbNpc(e, s);
+        });
+      } else if (e.state === 'search') {
+        var tg = flowTarget(D, G.flows.search, e.x, e.z, 0);
+        if (tg && Math.hypot(tg[0] - e.x, tg[1] - e.z) > 0.3) moveToward(e, tg[0], tg[1], spdN * 0.8, dt); else { e.vx = e.vz = 0; e.state = 'idle'; }
+      } else { e.vx = e.vz = 0; }
+      collide(e); pushTrail(e);
+    });
+
+    var all = [E].concat(G.ents.filter(alive));
+    for (var i = 0; i < all.length; i++) for (var j = i + 1; j < all.length; j++) {
+      var a = all[i], b = all[j];
+      if (a.deck !== b.deck) continue;
+      if ((a === E && (b.state === 'follow' || b.state === 'tag')) || (b === E && (a.state === 'follow' || a.state === 'tag'))) continue;
+      var dx = b.x - a.x, dz = b.z - a.z, dd2 = dx * dx + dz * dz, rr = a.r + b.r;
+      if (dd2 < rr * rr && dd2 > 1e-6) {
+        var dd3 = Math.sqrt(dd2), ov = rr - dd3, nx = dx / dd3, nz = dz / dd3, wa = 0.5, wb = 0.5;
+        if (a === E || b === E) {
+          var other = a === E ? b : a;
+          if (keys.shift) { if (a === E) { wa = 0.1; wb = 0.9; } else { wa = 0.9; wb = 0.1; } if (!G.shoved[other.id] && il > 0) { G.shoved[other.id] = 1; say(other.name, other.family ? 'Ezra?!' : 'Hey! Watch it!'); } }
+          else if (a === E) { wa = 0.7; wb = 0.3; } else { wa = 0.3; wb = 0.7; }
+        }
+        a.x -= nx * ov * wa; a.z -= nz * ov * wa; b.x += nx * ov * wb; b.z += nz * ov * wb;
+      }
+    }
+    all.forEach(collide);
+
+    focus = nearestPerson();
+    var holding = false;
+    if (keys.e && nearJam()) {
+      var strong = G.followers.some(function (f) { return has(f, 'strong') && dist(f, E) < 3; });
+      G.holdT += dt / (strong ? 0.9 : 2.8); holding = true; $('holdLabel').textContent = strong ? 'Forcing the door together' : 'Forcing the door';
+      if (G.holdT >= 1) {
+        G.jam.open = true; if (G.jamMesh && G.jamMesh.parent) G.jamMesh.parent.remove(G.jamMesh); DECKS.C.blocked.fill(0); G.holdT = 0;
+        var aya = G.byId.aya; if (aya.state === 'trapped') { aya.state = 'idle'; G.freed.aya = 1; say('Aya Morrow', 'You came back for me? Don\'t leave me.'); }
+      }
+    } else if (keys.f && focus && focus.state === 'panic') {
+      G.calmT += dt / 1.3; holding = true; $('holdLabel').textContent = 'Calming ' + focus.name.split(' ')[0];
+      if (G.calmT >= 1) { focus.state = 'idle'; focus.traits = focus.traits.filter(function (x) { return x !== 'panic'; }).concat(['calm']); G.calmed[focus.id] = 1; G.calmT = 0; say(focus.name, 'Okay. Okay. Tell me where to go.'); }
+    } else { G.holdT = Math.max(0, G.holdT - dt); G.calmT = 0; }
+    $('hold').hidden = !holding; $('holdBar').style.width = (Math.max(G.holdT, G.calmT) * 100).toFixed(0) + '%';
+
+    ORDER.forEach(function (dk) { DECKS[dk].lamps.forEach(function (L) {
+      if (L.dead) { L.l.intensity = 0.25 + 0.3 * Math.max(0, Math.sin(t * 3 + L.x)); return; }
+      var d = depthAt(dk, L.x, t); if (d > 1.0) killLamp(L); else if (d > 0.15) L.l.intensity = L.base * (Math.random() < 0.12 ? 0.15 : 1);
+    }); });
+    if (!G.seenFam && dist(G.byId.noor, E) < 9) G.seenFam = true;
+  }
+  function blackout() {
+    G.running = false; G.blackouts = (G.blackouts || 0) + 1;
+    if (document.pointerLockElement) try { document.exitPointerLock(); } catch (e) {}
+    var cp = G.checkpoint;
+    $('resultSheet').innerHTML = '<div class="eyebrow">' + fmt(G.t) + ' after impact · ' + DECKS[G.ezra.deck].name + '</div><h1>You black out</h1>' +
+      '<p class="lead">Cold, then dark. Ezra never dies in this story: whatever happens, he wakes on the island. In this test you can respawn and keep trying.</p>' +
+      '<p>Respawning puts you back at ' + cp.label + ' with ten seconds lost. Anyone following you stays with you.</p>' +
+      '<div class="row"><button class="btn" type="button" id="respawn">Respawn at ' + cp.label + '</button><button class="btn ghost" type="button" id="ashoreNow">Wash ashore</button></div>';
+    $('result').hidden = false;
+    $('respawn').addEventListener('click', respawn);
+    $('ashoreNow').addEventListener('click', function () { G.over = true; showResult('ashore'); });
+  }
+  function respawn() {
+    var cp = G.checkpoint, E = G.ezra, group = G.followers.slice();
+    G.ents.forEach(function (c) { if (c.state === 'tag' && group.indexOf(leaderOf(c)) >= 0) group.push(c); });
+    [E].concat(group).forEach(function (e, i) {
+      if (e.m.root.parent) e.m.root.parent.remove(e.m.root); e.deck = cp.deck; DECKS[cp.deck].group.add(e.m.root);
+      e.x = cp.x + (i ? (Math.random() - 0.5) * 1.5 : 0); e.z = cp.z + (i ? (Math.random() - 0.5) * 1.5 : 0); e.trail.length = 0; e.deepT = 0; collide(e);
+    });
+    E.trail = G.trail; G.breath = 1; G.t += 10; showDeck(cp.deck);
+    $('result').hidden = true; G.running = true;
+    say('Ezra', 'You come to, coughing, at ' + cp.label + '.');
+  }
+  function climbNpc(e, s) {
+    var to = e.deck === 'B' ? null : upFrom(e.deck);
+    if (e.family && to) {
+      var mates = [e].concat(G.ents.filter(function (c) { return c.leader === e.id && c.state === 'tag' && dist(c, e) < 4; }));
+      mates.forEach(function (m) {
+        if (m.m.root.parent) m.m.root.parent.remove(m.m.root); m.deck = to; DECKS[to].group.add(m.m.root);
+        var p = s.at[to]; m.x = p[0] + (Math.random() - 0.5); m.z = p[1] + (Math.random() - 0.5); m.trail.length = 0;
+        m.state = m.leader ? 'tag' : (RUN.noorMode === 'wait' ? 'idle' : 'go');
+      });
+      return;
+    }
+    e.state = 'escaped'; e.how = e.pointed ? 'you pointed the way' : 'on their own'; e.exitName = s.name;
+    G.ents.forEach(function (c) { if (c.leader === e.id && c.state === 'tag' && dist(c, e) < 3) { c.state = 'escaped'; c.how = 'with ' + e.name.split(' ')[0]; } });
+  }
+
+  // ================= RENDER =================
+  var tmp = new THREE.Vector3(), camLocal = new THREE.Vector3(), lookV = new THREE.Vector3();
+  function syncMeshes(dt) {
+    var t = G.t, E = G.ezra;
+    function sync(e, isE) {
+      var m = e.m;
+      if (e.state === 'escaped') { m.root.visible = false; return; }
+      if (e.state === 'lost') { m.root.position.y -= dt * 0.4; m.root.visible = m.root.position.y > -1.2; return; }
+      m.root.visible = true;
+      var d = depthAt(e.deck, e.x, t), swimming = (isE && d > 1.5) || (!isE && d > limitOf(e) * 0.95);
+      m.root.position.set(e.x, swimming ? d * VIS - 0.8 : 0, e.z);
+      var sp = Math.hypot(e.vx, e.vz);
+      if (sp > 0.1) { m.fig.rotation.y = Math.atan2(e.vx, e.vz); e.phase += dt * sp * 3.4; }
+      animate(m, e, sp, swimming, t);
+      var ex = 'worried';
+      if (e.state === 'panic' || e.state === 'trapped' || swimming || d > 0.6) ex = 'fear';
+      else if (e.state === 'follow' || e.state === 'tag') ex = d < 0.2 ? 'relief' : 'worried';
+      else if (e.state === 'idle' && d < 0.05 && !e.family) ex = 'calm';
+      if (isE) ex = swimming || G.breath < 0.6 ? 'fear' : 'worried';
+      if (dist(e, E) < 10) express(m, ex, dt);
+      if (!isE) {
+        var col = { follow: 0xD8A64B, tag: 0xD8A64B, go: 0x74C79C, panic: 0xEE7A55, trapped: 0xEE7A55, idle: 0x9AA3B2, search: 0xD49BE8 }[e.state] || 0xffffff;
+        if (e.family) col = e.state === 'follow' || e.state === 'tag' ? 0xD8A64B : 0xD49BE8;
+        m.ring.material.color.set(col); m.ring.material.opacity = e === focus ? 1 : (e.state === 'idle' && !e.family ? 0.25 : 0.7);
+      }
+    }
+    sync(E, true); G.ents.forEach(function (e) { if (e.deck === E.deck || e.state === 'lost') sync(e, false); });
+    var D = DECKS[E.deck], wp = D.water.geometry.attributes.position;
+    for (var i = 0; i < wp.count; i++) { var x = wp.getX(i), z = wp.getZ(i), dd = depthAt(E.deck, x, t); wp.setY(i, dd > 0.01 ? dd * VIS + Math.sin(x * 1.3 + t * 2.1 + z) * 0.03 * Math.min(1, dd) : -0.08); }
+    wp.needsUpdate = true; D.water.geometry.computeVertexNormals();
+    pivot.rotation.x = THREE.MathUtils.degToRad(listDeg(t) * 0.3); pivot.rotation.z = -THREE.MathUtils.degToRad(trimDeg(t) * 0.25);
+    var hy = E.m.root.position.y + 1.15, H = D.H, cp = Math.cos(CAM.pitch), sp2 = Math.sin(CAM.pitch), bx = -Math.sin(CAM.yaw) * cp, bz = -Math.cos(CAM.yaw) * cp;
+    var ox = Math.cos(CAM.yaw) * 0.25, oz = -Math.sin(CAM.yaw) * 0.25, dd2 = 0.2;
+    for (; dd2 < CAM.dist; dd2 += 0.08) {
+      var px = E.x + bx * dd2 + ox, pz = E.z + bz * dd2 + oz, py = hy + sp2 * dd2, hit = false;
+      if (py > H - 0.18) { dd2 -= 0.08; break; }
+      for (var c = 0; c < D.coll.length; c++) { var b = D.coll[c]; if (px > b.x0 - 0.12 && px < b.x1 + 0.12 && pz > b.z0 - 0.12 && pz < b.z1 + 0.12) { hit = true; break; } }
+      if (hit) { dd2 -= 0.08; break; }
+    }
+    dd2 = Math.max(0.25, dd2);
+    var lift = Math.max(0, 1.4 - dd2) * 0.35, sh = G.shake > 0 ? G.shake * 0.08 : 0; G.shake = Math.max(0, G.shake - dt);
+    camLocal.set(E.x + bx * dd2 + ox + (Math.random() - 0.5) * sh, D.y + Math.min(H - 0.15, hy + sp2 * dd2 + lift) + (Math.random() - 0.5) * sh, E.z + bz * dd2 + oz);
+    ship.localToWorld(camLocal); camera.position.copy(camLocal);
+    lookV.set(E.x + Math.sin(CAM.yaw) * 0.8 + ox, D.y + hy - 0.1 - lift * 0.8, E.z + Math.cos(CAM.yaw) * 0.8 + oz);
+    ship.localToWorld(lookV); camera.lookAt(lookV);
+    E.m.root.visible = dd2 > 0.5;
+  }
+  function resize() { var w = window.innerWidth, h = window.innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = w / h < 0.8 ? 75 : 62; camera.updateProjectionMatrix(); }
+  window.addEventListener('resize', resize);
+
+  // ================= HUD =================
+  function setObjective() {
+    var o = $('objective');
+    if (!G.foundFamily) o.innerHTML = 'Find <b>Noor and Ila</b>. ' + (G.hint || '');
+    else o.innerHTML = 'Get your family to the <b>boat deck</b>: aft stair or forward crew stair, from the Atrium Deck.';
+  }
+  function updateParty() {
+    var h = '<div class="h">With you · ' + followerCount() + '/3 led</div>';
+    if (!G.followers.length) h += '<div style="color:var(--muted)">No one yet</div>';
+    G.followers.forEach(function (f) { h += '<div class="' + (f.family ? 'f' : 'g') + '">' + f.name + '</div>'; G.ents.forEach(function (c) { if (c.leader === f.id && c.state === 'tag') h += '<div class="' + (c.family ? 'f' : 'g') + '">&nbsp;&nbsp;+ ' + c.name + '</div>'; }); });
+    $('party').innerHTML = h;
+  }
+  function renderToast() { var el = $('toast'); if (!G.toast) { el.style.opacity = 0; return; } el.innerHTML = '<em>' + G.toast.name + '</em>' + G.toast.text; el.style.opacity = 1; }
+  var mini = $('mini'), mctx = mini.getContext('2d');
+  function drawMini() {
+    var W = mini.width, Hh = mini.height, sx = W / 92, sz = Hh / 20, t = G.t, dk = G.ezra.deck, D = DECKS[dk];
+    mctx.clearRect(0, 0, W, Hh); mctx.fillStyle = '#0C1320'; mctx.fillRect(0, 0, W, Hh);
+    D.cors.forEach(function (c) { mctx.fillStyle = '#4A2A2A'; mctx.fillRect(c[0] * sx, c[1] * sz, c[2] * sx, c[3] * sz); });
+    D.rooms.forEach(function (r) { mctx.fillStyle = r[0] === 'C18' ? '#4A4366' : '#22314A'; mctx.fillRect(r[2] * sx + 1, r[3] * sz + 1, r[4] * sx - 2, r[5] * sz - 2); });
+    for (var x = 3; x < 89; x += 1) { var d = depthAt(dk, x, t); if (d > 0.05) { mctx.fillStyle = 'rgba(91,177,227,' + Math.min(0.85, 0.25 + d * 0.3) + ')'; mctx.fillRect(x * sx, 1 * sz, sx + 0.5, 18 * sz); } }
+    stairsOn(dk).forEach(function (s) { var p = s.at[dk]; mctx.fillStyle = s.locked ? '#EE7A55' : (dk === 'B' && s.top ? '#F1EAD9' : (stairGoesUp(s, dk) ? '#74C79C' : '#3A6A50')); mctx.fillRect(p[0] * sx - 4, p[1] * sz - 4, 8, 8); });
+    G.ents.forEach(function (e) { if (!alive(e) || e.deck !== dk) return; if (e.family && !G.seenFam) return; mctx.fillStyle = e.family ? '#D49BE8' : (e.state === 'follow' || e.state === 'tag') ? '#D8A64B' : e.state === 'panic' ? '#EE7A55' : '#9AA3B2'; mctx.beginPath(); mctx.arc(e.x * sx, e.z * sz, e.family ? 4 : 2.6, 0, 7); mctx.fill(); });
+    mctx.fillStyle = '#FFFFFF'; mctx.beginPath(); mctx.arc(G.ezra.x * sx, G.ezra.z * sz, 4.5, 0, 7); mctx.fill();
+    mctx.fillStyle = '#D8A64B'; mctx.font = '20px monospace'; mctx.fillText(dk, 6, 22);
+  }
+  var lastHud = 0;
+  function hud(dt) {
+    $('clock').innerHTML = fmt(G.t) + '<small>after impact</small>';
+    $('breath').style.width = (G.breath * 100).toFixed(0) + '%';
+    $('breathBox').style.borderColor = G.breath < 0.4 ? 'var(--danger)' : '';
+    if (G.toastT > 0) { G.toastT -= dt; if (G.toastT <= 0) { G.toast = null; renderToast(); } }
+    var s = nearStair(G.ezra), p = focus, who = '', ks = [], dk = G.ezra.deck;
+    if (s && stairCloser(s)) {
+      who = s.name + '<span>' + (s.locked ? 'Locked' : (dk === 'B' && s.top ? 'Up to the boat deck' : (stairGoesUp(s, dk) ? 'Up to the ' + DECKS[upFrom(dk)].name.split(' · ')[1] : 'Ends here'))) + '</span>';
+      if (!s.locked) { if (stairGoesUp(s, dk)) ks.push('<span class="k"><b>E</b>Go up' + (G.followers.length ? ' with your group' : '') + '</span>'); if (downFrom(dk)) ks.push('<span class="k"><b>Q</b>Go down</span>'); }
+    } else if (p) {
+      who = p.name + '<span>' + p.role + (p.story ? ' · ' + p.story.split('. ')[0] + '.' : '') + '</span>';
+      if (p.state === 'trapped') ks.push('<span class="k">Behind a jammed door</span>');
+      else if (p.state === 'panic') ks.push('<span class="k"><b>F</b>Hold to calm</span>');
+      else if (p.family) { if (p.state !== 'follow' && p.state !== 'tag') ks.push('<span class="k"><b>E</b>Bring them</span>'); }
+      else if (p.state === 'follow') ks.push('<span class="k"><b>E</b>Send ahead</span>');
+      else if (p.state !== 'tag') { ks.push('<span class="k"><b>E</b>Lead</span>'); ks.push('<span class="k"><b>Q</b>Point the way</span>'); }
+      if (!p.family && p.state !== 'trapped') ks.push('<span class="k"><b>⇧</b>Push</span>');
+    } else if (nearJam()) { who = 'Cabin C16<span>The door is jammed. Someone is banging inside.</span>'; ks.push('<span class="k"><b>E</b>Hold to force</span>'); }
+    $('who').innerHTML = who; $('keys').innerHTML = ks.join('');
+    var tag = $('nameTag');
+    if (p && !(s && stairCloser(s))) { p.m.root.getWorldPosition(tmp); tmp.y += 1.5; tmp.project(camera); tag.hidden = false; tag.textContent = p.name; tag.style.left = ((tmp.x + 1) / 2 * window.innerWidth) + 'px'; tag.style.top = ((1 - tmp.y) / 2 * window.innerHeight) + 'px'; }
+    else tag.hidden = true;
+    lastHud += dt; if (lastHud > 0.1) { lastHud = 0; drawMini(); updateParty(); }
+  }
+
+  // ================= BARKS & RIPPLES =================
+  var bubbles = [];
+  function bark(e, text, panic) { var el = document.createElement('div'); el.className = 'bubble' + (panic ? ' panic' : ''); el.textContent = text; $('bubbles').appendChild(el); bubbles.push({ e: e, el: el, life: 3.6 }); }
+  function barkTick(dt) {
+    G.ents.forEach(function (e) {
+      if (!alive(e) || !BARKS[e.id] || e.deck !== G.ezra.deck) return;
+      var d = dist(e, G.ezra); e.barkCd = (e.barkCd || 0) - dt;
+      if (d > 5.5 || e.barkCd > 0 || bubbles.some(function (b) { return b.e === e; })) return;
+      var lines = BARKS[e.id], multi = Array.isArray(lines);
+      if (!multi && e.barked) return;
+      if (e.family && (e.state === 'follow' || e.state === 'tag')) return;
+      bark(e, multi ? lines[Math.floor(Math.random() * lines.length)] : lines, e.state === 'panic' || e.state === 'trapped');
+      e.barked = true; e.barkCd = multi ? 7 + Math.random() * 4 : 999;
+    });
+    bubbles = bubbles.filter(function (b) {
+      b.life -= dt;
+      if (b.life <= 0 || !alive(b.e) || b.e.deck !== G.ezra.deck) { b.el.remove(); return false; }
+      b.e.m.root.getWorldPosition(tmp); tmp.y += 1.75; tmp.project(camera);
+      var vis = tmp.z < 1 && Math.abs(tmp.x) < 1.1 && Math.abs(tmp.y) < 1.1;
+      b.el.style.opacity = vis ? (b.life < 0.4 ? b.life / 0.4 : 1) : 0;
+      b.el.style.left = ((tmp.x + 1) / 2 * window.innerWidth) + 'px'; b.el.style.top = ((1 - tmp.y) / 2 * window.innerHeight) + 'px';
+      return true;
+    });
+  }
+  function clearBubbles() { bubbles.forEach(function (b) { b.el.remove(); }); bubbles = []; }
+  var RIPG = new THREE.RingGeometry(0.18, 0.24, 24), ripples = [], ripT = 0;
+  for (var ri = 0; ri < 24; ri++) { var rm = new THREE.Mesh(RIPG, new THREE.MeshBasicMaterial({ color: 0xCFEFFF, transparent: true, opacity: 0, depthWrite: false })); rm.rotation.x = -Math.PI / 2; rm.visible = false; ship.add(rm); ripples.push({ m: rm, life: 0 }); }
+  function rippleTick(dt) {
+    ripT -= dt;
+    if (ripT <= 0) {
+      ripT = 0.14;
+      [G.ezra].concat(G.ents).forEach(function (e) {
+        if (!alive(e) || e.deck !== G.ezra.deck) return;
+        var d = depthAt(e.deck, e.x, G.t);
+        if (d > 0.08 && d < 1.9 && Math.hypot(e.vx, e.vz) > 0.3 && dist(e, G.ezra) < 12) { var r = ripples.find(function (q) { return q.life <= 0; }); if (r) { r.life = 0.9; r.m.position.set(e.x, DECKS[e.deck].y + d * VIS + 0.02, e.z); r.m.visible = true; } }
+      });
+    }
+    ripples.forEach(function (r) { if (r.life <= 0) return; r.life -= dt; var k = 1 - r.life / 0.9; r.m.scale.setScalar(1 + k * 4); r.m.material.opacity = 0.55 * (1 - k); if (r.life <= 0) r.m.visible = false; });
+  }
+
+  // ================= RESULTS =================
+  function nameOf(id) { return G.byId[id] ? G.byId[id].name : id; }
+  function deckShort(dk) { return DECKS[dk].name.split(' · ')[1]; }
+  function showResult(kind, info) {
+    clearBubbles();
+    var noor = G.byId.noor, ila = G.byId.ila, h = '';
+    function famLine(e) {
+      if (e.state === 'escaped') { var seat = info && info.left && info.left.indexOf(e) >= 0; return seat ? '<span class="bad">' + e.name + ' reached the boat deck with you but there was no seat.</span>' : '<span class="ok">' + e.name + ' is with you.</span>'; }
+      if (e.state === 'lost') return '<span class="bad">' + e.name + ' drowned.</span>';
+      return '<span class="bad">' + e.name + ' is still below, on the ' + deckShort(e.deck) + '.</span>';
+    }
+    if (kind === 'boat') {
+      h += '<div class="eyebrow">' + fmt(G.t) + ' after impact · ' + info.stair.name + ' · Boat deck</div>';
+      if (info.boat) {
+        h += '<h1>' + info.boat[0] + '</h1><p class="lead">You come out onto the boat deck as ' + info.boat[0] + ' is loading. The crew has room for ' + info.seats + ' more.</p>';
+        if (info.left.length) h += '<p>Not everyone fits. ' + info.left.map(function (e) { return e.name; }).join(', ') + (info.left.length > 1 ? ' wait' : ' waits') + ' for the next boat, or the water.</p>';
+      } else h += '<h1>Every boat is gone</h1><p class="lead">The davits hang empty. The deck tilts under you. You take a breath and jump, and pull your people with you.</p>';
+    } else {
+      h += '<div class="eyebrow">' + fmt(G.t) + ' after impact · ' + DECKS[G.ezra.deck].name + '</div><h1>Wet sand</h1>';
+      h += '<p class="lead">The sea takes the New Horizon and gives Ezra back. He wakes to gulls and surf, with wreckage on the beach and voices further along the shore. Who is on that beach depends on this run.</p>';
+    }
+    var esc = G.ents.filter(function (e) { return e.state === 'escaped' && !e.family; }), lost = G.ents.filter(function (e) { return e.state === 'lost'; });
+    var left = G.ents.filter(function (e) { return alive(e) && !e.family; });
+    h += '<div class="res"><h3>Family</h3><div class="fam">' + famLine(noor) + '<br>' + famLine(ila) + '</div>';
+    h += '<div class="note" style="color:var(--muted)">Noor this run: ' + { wait: 'waited for you where she was', flee: 'ran for a stair when the water came', search: 'went looking for you at the grand staircase' }[RUN.noorMode] + '.</div>';
+    h += '<h3>Made it up (' + esc.length + ')</h3><ul>' + (esc.map(function (e) { return '<li><span class="ok">' + e.name + '</span>: ' + (e.how || 'escaped') + '</li>'; }).join('') || '<li>No one</li>') + '</ul>';
+    if (lost.length) h += '<h3>Lost (' + lost.length + ')</h3><ul>' + lost.map(function (e) { return '<li><span class="bad">' + e.name + '</span></li>'; }).join('') + '</ul>';
+    if (left.length) h += '<h3>Still below (' + left.length + ')</h3><ul>' + left.map(function (e) { return '<li>' + e.name + ' · ' + deckShort(e.deck) + '</li>'; }).join('') + '</ul>';
+    var mem = [];
+    Object.keys(G.shoved).forEach(function (id) { mem.push('<li><span class="bad">' + nameOf(id) + '</span> remembers you shoving them.</li>'); });
+    Object.keys(G.calmed).forEach(function (id) { mem.push('<li><span class="ok">' + nameOf(id) + '</span> remembers you calming them down.</li>'); });
+    if (G.freed.aya) mem.push('<li><span class="ok">Aya Morrow</span> remembers you forcing her door.</li>');
+    if (mem.length) h += '<h3>They will remember (on the island)</h3><ul>' + mem.join('') + '</ul>';
+    h += '<h3>This run</h3><ul><li>You started in ' + RUN.start[3] + '</li><li>Family: ' + RUN.fam[3] + '</li><li>Service stair ' + (RUN.serviceLocked ? 'locked' : 'open') + '</li></ul></div>';
+    if (G.blackouts) h += '<p class="note" style="color:var(--muted)">Blackouts this run: ' + G.blackouts + '</p>';
+    h += '<div class="row"><button class="btn" type="button" id="again">New run</button></div>';
+    $('resultSheet').innerHTML = h; $('result').hidden = false;
+    $('again').addEventListener('click', function () { newGame(); start(); });
+    if (document.pointerLockElement) try { document.exitPointerLock(); } catch (e) {}
+    stopAudio();
+  }
+
+  // ================= AUDIO =================
+  var AC = null, master = null, rumble = null, slosh = null, muted = false, alarmT = 0, creakT = 6, heartT = 0;
+  function startAudio() {
+    try {
+      if (!AC) {
+        AC = new (window.AudioContext || window.webkitAudioContext)();
+        master = AC.createGain(); master.gain.value = muted ? 0 : 0.5; master.connect(AC.destination);
+        var len = AC.sampleRate * 2, buf = AC.createBuffer(1, len, AC.sampleRate), d = buf.getChannelData(0), last = 0;
+        for (var i = 0; i < len; i++) { var w = Math.random() * 2 - 1; last = (last + 0.02 * w) / 1.02; d[i] = last * 3.5; }
+        var src = AC.createBufferSource(); src.buffer = buf; src.loop = true;
+        var lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 220;
+        rumble = AC.createGain(); rumble.gain.value = 0.2; src.connect(lp); lp.connect(rumble); rumble.connect(master); src.start();
+        var wbuf = AC.createBuffer(1, len, AC.sampleRate), wd = wbuf.getChannelData(0); for (var j = 0; j < len; j++) wd[j] = Math.random() * 2 - 1;
+        var ws = AC.createBufferSource(); ws.buffer = wbuf; ws.loop = true;
+        var bp = AC.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 700; bp.Q.value = 0.7;
+        slosh = AC.createGain(); slosh.gain.value = 0; ws.connect(bp); bp.connect(slosh); slosh.connect(master); ws.start();
+      }
+      if (AC.state === 'suspended') AC.resume();
+    } catch (e) { AC = null; }
+  }
+  function stopAudio() { if (AC && AC.state === 'running') AC.suspend(); }
+  function beep(f, dur, vol) { if (!AC || muted) return; var o = AC.createOscillator(), g = AC.createGain(); o.type = 'square'; o.frequency.value = f; g.gain.value = vol; g.gain.exponentialRampToValueAtTime(0.0001, AC.currentTime + dur); o.connect(g); g.connect(master); o.start(); o.stop(AC.currentTime + dur); }
+  function creak() { if (!AC || muted) return; var o = AC.createOscillator(), f = AC.createBiquadFilter(), g = AC.createGain(), now = AC.currentTime; o.type = 'sawtooth'; o.frequency.setValueAtTime(70 + Math.random() * 40, now); o.frequency.linearRampToValueAtTime(40 + Math.random() * 30, now + 1.6); f.type = 'lowpass'; f.frequency.value = 380; f.Q.value = 8; g.gain.setValueAtTime(0.0001, now); g.gain.linearRampToValueAtTime(0.22, now + 0.4); g.gain.exponentialRampToValueAtTime(0.0001, now + 1.8); o.connect(f); f.connect(g); g.connect(master); o.start(now); o.stop(now + 1.9); }
+  function thump() { if (!AC || muted) return; var o = AC.createOscillator(), g = AC.createGain(), now = AC.currentTime; o.type = 'sine'; o.frequency.setValueAtTime(70, now); o.frequency.exponentialRampToValueAtTime(40, now + 0.15); g.gain.setValueAtTime(0.5, now); g.gain.exponentialRampToValueAtTime(0.0001, now + 0.2); o.connect(g); g.connect(master); o.start(now); o.stop(now + 0.22); }
+  function audioTick(dt) {
+    if (!AC) return;
+    rumble.gain.value = 0.15 + Math.min(0.5, (G.t - T_START) / 300 * 0.4) + G.shake * 0.4;
+    alarmT -= dt; if (alarmT <= 0) { alarmT = 2.2; beep(740, 0.35, 0.05); setTimeout(function () { beep(587, 0.35, 0.05); }, 380); }
+    var dE = depthAt(G.ezra.deck, G.ezra.x, G.t), mv = Math.hypot(G.ezra.vx, G.ezra.vz);
+    slosh.gain.value = Math.min(0.4, dE * 0.12 + (dE > 0.05 ? mv * 0.05 : 0)) * (0.7 + 0.3 * Math.sin(G.t * 2.3));
+    creakT -= dt; if (creakT <= 0) { creakT = 5 + Math.random() * 7; creak(); }
+    if (G.breath < 0.55) { heartT -= dt; if (heartT <= 0) { heartT = 0.45 + G.breath; thump(); setTimeout(thump, 160); } }
+  }
+  $('mute').addEventListener('click', function () { muted = !muted; this.setAttribute('aria-pressed', String(muted)); this.textContent = muted ? 'Sound off' : 'Sound on'; if (master) master.gain.value = muted ? 0 : 0.5; });
+  $('fast').addEventListener('click', function () { G.speed = G.speed === 1 ? 2 : 1; this.setAttribute('aria-pressed', String(G.speed === 2)); });
+
+  // ================= LOOP =================
+  function start() {
+    $('intro').hidden = true; $('result').hidden = true; G.running = true; G.over = false; startAudio();
+    G.hint = Math.random() < 0.75 ? RUN.fam[3] : 'Noor said something about the atrium. Or was it the cabin?';
+    setObjective();
+    say('Ezra', 'You were in ' + RUN.start[3] + ' when the bell started.');
+  }
+  $('startBtn').addEventListener('click', start);
+  var prev = performance.now();
+  function frame(now) {
+    var dt = Math.min(0.05, (now - prev) / 1000); prev = now;
+    if (G.running) { var steps = G.speed === 2 ? 2 : 1; for (var s = 0; s < steps && G.running; s++) { G.t += dt; update(dt); } audioTick(dt); }
+    syncMeshes(dt);
+    if (G.running || !G.over) hud(dt);
+    if (G.running) { barkTick(dt); rippleTick(dt); }
+    $('under').style.opacity = G.running && depthAt(G.ezra.deck, G.ezra.x, G.t) > 1.5 ? (0.7 + (1 - G.breath) * 0.3) : 0;
+    renderer.render(scene, camera);
+    requestAnimationFrame(frame);
+  }
+  newGame(); resize(); requestAnimationFrame(frame);
+  window.__G = function () { return G; }; window.__DECKS = DECKS; window.__api = { changeDeck: changeDeck, STAIRS: function () { return STAIRS; }, newGame: newGame, start: start };
+})();
+</script>

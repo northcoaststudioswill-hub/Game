@@ -1,0 +1,32 @@
+# New Horizon
+
+A third-person survival game. Ezra, his wife Noor and their daughter Ila are crossing to Lumen on the colonial ship New Horizon when something glowing passes under the bow and the hull splits. The ship takes 8 minutes to sink. Afterwards, whoever survived washes up on an island to wait for rescue. Who is on that beach depends on who you saved.
+
+This folder holds the first playable slice and the design data behind it.
+
+## Pages
+
+| File | What it is |
+| --- | --- |
+| `deck-plans.html` | Deck-by-deck ship layout, flood timeline, lifeboats, start and family spots |
+| `manifest.html` | All 60 people aboard: story, secret, why they were chosen, island role, ties |
+| `flood-test.html` | Playable slice: decks D, C and B flooding in third person |
+
+Each page is self-contained. Open it in a browser (it needs internet for fonts and three.js).
+
+## Editing
+
+- People live in `data/roster.js`. Edit there, then rebuild.
+- Page sources are in `src/*.src.html`. Images are in `src/assets/`.
+- Build: `python3 build.py`. This inlines the roster and images into the three pages.
+
+## Design decisions so far
+
+- Web 3D (three.js), third person, stylized look from the reference art: deco gold, steel, sunset.
+- Earth-like world, never named. The Ithari are reluctant hosts. The sinking is linked to them.
+- Everyone aboard is a civilian. The divide is money, skills and papers.
+- 60 people: 8 sponsors, 14 settlers, 18 skilled workers, 10 refugees, 10 crew. Refugees were not prioritized.
+- Sinking: 8 minutes, fixed beats plus random events. Brutal difficulty.
+- Rescue: lead up to 3 plus family, point people the way, calm the panicking, push through crowds (remembered later).
+- Noor's behavior varies by run: waits, flees, or goes looking for Ezra.
+- Ezra never dies. He always reaches the island. In the slice you can respawn at the last stair.
