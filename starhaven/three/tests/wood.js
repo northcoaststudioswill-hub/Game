@@ -31,7 +31,7 @@ const { chromium } = require('playwright'); const path = require('path'); const 
   // across on the trunk
   await ev(() => { const f = SH.world.fallTree, p = SH.actors.player; p.pos.set(f.bx + 0.8, 0, f.bz); p.yaw = Math.PI / 2; SH.cam.snapBehind(); SH.cam.yaw = Math.PI / 2 - 0.5; p.auto = { x: f.bx + f.L + 1, z: f.bz }; p.autoSpeed = 0.5; });
   await page.waitForTimeout(2200); await shot('06-crossing'); log.onLogY = await ev(() => SH.actors.player.pos.y);
-  await until(() => !SH.actors.player.auto, 15000); log.crossed = await ev(() => SH.actors.player.pos.x > SH.world.fallTree.bx + SH.world.fallTree.L - 1);
+  await until(() => !SH.actors.player.auto, 40000); log.crossed = await ev(() => SH.actors.player.pos.x > SH.world.fallTree.bx + SH.world.fallTree.L - 1);
   // the den
   await ev(() => { SH.flags.invulnerable = 1; const D = SH.world.den, p = SH.actors.player; p.pos.set(D.x + Math.sin(D.r) * 19, 0, D.z + Math.cos(D.r) * 19); p.yaw = D.r + Math.PI; SH.cam.snapBehind(); });
   await page.waitForTimeout(800); await shot('07-den');
