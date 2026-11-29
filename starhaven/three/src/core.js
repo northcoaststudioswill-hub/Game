@@ -1,0 +1,42 @@
+'use strict';
+// Starhaven (3D): the namespace, small maths helpers and every feel number in one place.
+// Units are metres; +Y is up. Hollowmere's square is at the origin; the Winter Wood lies east (+X); the Horizon,
+// where the sky comes down to the ground, stands beyond the wood.
+window.SH = window.SH || {};
+(function (S) {
+  S.clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+  S.lerp = (a, b, k) => a + (b - a) * k;
+  S.damp = (a, b, rate, dt) => a + (b - a) * (1 - Math.exp(-rate * dt));
+  S.angDiff = (a, b) => { let d = (b - a) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return d; };
+  S.dampAng = (a, b, rate, dt) => a + S.angDiff(a, b) * (1 - Math.exp(-rate * dt));
+  S.smooth = k => k * k * (3 - 2 * k);
+  S.hyp = Math.hypot;
+  S.rnd = i => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+  // seeded value noise for the ground (same idea as the kit's noise.js)
+  S.noise2 = (x, y) => {
+    const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi, h = (a, b) => S.rnd(a * 57 + b * 131);
+    const u = S.smooth(xf), v = S.smooth(yf);
+    return S.lerp(S.lerp(h(xi, yi), h(xi + 1, yi), u), S.lerp(h(xi, yi + 1), h(xi + 1, yi + 1), u), v);
+  };
+  // the colour helper the portraits use
+  S.shade = function (hex, f) {
+    const n = parseInt(hex.slice(1), 16); let r = n >> 16, g = n >> 8 & 255, b = n & 255;
+    r *= f; g *= f; b *= f;
+    if (f < 1) { const k = Math.min(0.5, (1 - f) * 0.55); r += (38 - r) * k; g += (30 - g) * k; b += (96 - b) * k; }
+    else if (f > 1) { const k = Math.min(0.45, (f - 1) * 0.5); r += (255 - r) * k; g += (238 - g) * k; b += (196 - b) * k; }
+    const c = v => Math.max(0, Math.min(255, Math.round(v)));
+    return '#' + ((1 << 24) | (c(r) << 16) | (c(g) << 8) | c(b)).toString(16).slice(1);
+  };
+
+  // every feel number
+  S.T = {
+    walk: 2.2, run: 5.2, accel: 14, turn: 12,          // metres a second; how fast she reaches speed and turns to face it
+    rollSpeed: 8.5, rollTime: 0.42, rollCool: 0.18,     // the dodge roll
+    gravity: 22, stepUp: 0.55,                          // she walks up anything shorter than a step and slides off steeper
+    hearts: 5,
+    camDist: 5.4, camDistCombat: 6.6, camPitch: 0.32, camFov: 56,
+    attackReach: 1.7, attackArc: 1.35,                  // a dagger cut: how far, how wide (radians)
+    arrowSpeed: 34, bowDraw: 0.45,                      // seconds to a full draw
+  };
+  S.flags = {};   // the story's memory: what has happened
+})(window.SH);

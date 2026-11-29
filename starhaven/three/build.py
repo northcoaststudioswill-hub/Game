@@ -1,0 +1,40 @@
+#!/usr/bin/env python3
+"""Builds Starhaven (3D) into one HTML file: starhaven/three/starhaven3d.html
+
+The 3D adventure: Wren's story told through places, Ocarina-style areas instead of a side-scroller. The source is
+small files with one job each (src/*.js), inlined in ORDER with three.js (vendor/three.min.js, r160, from the
+North Coast Kit) into index.src.html, so the game is one file to open on a phone or share as a link.
+Run from anywhere:  python3 starhaven/three/build.py
+"""
+import pathlib
+
+HERE = pathlib.Path(__file__).resolve().parent
+ORDER = [
+    'core.js',       # namespace, maths helpers, tuning numbers
+    'faces.js',      # the hand-drawn portraits, shared with the 2D game
+    'gfx.js',        # renderer, sky, fog, toon materials and ink outlines, quality
+    'audio.js',      # synthesized sound and the wind
+    'input.js',      # left thumb moves, right thumb looks, buttons act; keyboard and gamepad
+    'rig.js',        # the cast: one walking figure, built and dressed per person, animated in code
+    'props.js',      # cottages, pines, the well, the Accord stone, snares, the Stair
+    'world.js',      # the ground: Hollowmere and the Winter Wood, collision, rays
+    'actors.js',     # Wren, the people of Hollowmere, wolves, the low star
+    'camera.js',     # third person, always: behind her, eased, climbs instead of crowding, lock-on
+    'ui.js',         # dialogue with portraits, choices, goals, prompts, title, the page between scenes
+    'story.js',      # the prologue: what happens, in order, and what sets it off
+    'main.js',       # the loop
+]
+
+
+def build():
+    page = (HERE / 'index.src.html').read_text()
+    three = (HERE / 'vendor' / 'three.min.js').read_text()
+    src = '\n'.join(f'// ==== {name}\n' + (HERE / 'src' / name).read_text() for name in ORDER)
+    out = page.replace('/*THREE*/', three).replace('/*GAME*/', src)
+    dest = HERE / 'starhaven3d.html'
+    dest.write_text(out)
+    print(f'wrote {dest} ({len(out) // 1024} KB)')
+
+
+if __name__ == '__main__':
+    build()

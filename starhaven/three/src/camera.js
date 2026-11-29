@@ -1,0 +1,76 @@
+'use strict';
+// Starhaven (3D): the camera. Third person, always, adapted from Second Chance (North Coast Kit): it rides behind
+// and a little above Wren, a thumb-drag turns it (eased, so it never jerks), it drifts back behind her when she
+// runs, it climbs instead of closing in when something is behind it, it pulls back in a fight, and it holds a
+// locked target in frame. It leaves her back only for the story's staged shots.
+(function (S) {
+  const v3 = (x, y, z) => new THREE.Vector3(x || 0, y || 0, z || 0);
+  const cam = S.cam = { yaw: 0, pitch: 0.32, dist: 5.4, lift: 0, pivot: v3(), lock: null, mode: 'follow', shakeAmt: 0, qx: 0, qy: 0, sinceLook: 9, combatK: 0, blend: 0, blendT: 0, fromPos: v3(), fromQ: new THREE.Quaternion() };
+  const _d = v3(), _p = v3(), _l = v3(), _r = v3(), _q = new THREE.Quaternion();
+  let reticle;
+  cam.init = function () {
+    const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); g.strokeStyle = '#ffd27a'; g.lineWidth = 4;
+    for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 4; g.beginPath(); g.moveTo(32 + Math.cos(a) * 14, 32 + Math.sin(a) * 14); g.lineTo(32 + Math.cos(a) * 28, 32 + Math.sin(a) * 28); g.stroke(); }
+    reticle = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthTest: false, fog: false })); reticle.renderOrder = 40; reticle.visible = false; S.gfx.scene.add(reticle);
+  };
+  cam.shake = a => { cam.shakeAmt = Math.min(1.2, Math.max(cam.shakeAmt, a)); };
+  cam.snapBehind = function () { const p = S.actors.player; cam.yaw = p.yaw; cam.pitch = S.T.camPitch; cam.lift = 0; cam.pivot.set(p.pos.x, p.pos.y + 1.2, p.pos.z); cam.dist = S.T.camDist; cam.blend = 0; };
+  const ok = e => e && !e.dead && !e.gone && !e.fallen;
+  cam.toggleLock = function () {
+    if (cam.lock) { cam.lock = null; S.audio.sfx('ui'); return; }
+    const p = S.actors.player; let best = null, bs = 1e9; const fx = Math.sin(cam.yaw), fz = Math.cos(cam.yaw);
+    for (const e of S.actors.targets()) { const dx = e.pos.x - p.pos.x, dz = e.pos.z - p.pos.z, d = Math.hypot(dx, dz); if (d > 30) continue; const s = d - (dx * fx + dz * fz) / (d || 1) * 6; if (s < bs) { bs = s; best = e; } }
+    cam.lock = best; S.audio.sfx(best ? 'ui' : 'talk');
+  };
+  function clearance(pitch, yaw, want) { const cp = Math.cos(pitch); _d.set(-Math.sin(yaw) * cp, Math.sin(pitch), -Math.cos(yaw) * cp); return S.world.ray(cam.pivot.x, cam.pivot.y, cam.pivot.z, _d.x, _d.y, _d.z, want + 0.4) - 0.4; }
+
+  cam.update = function (dt) {
+    const c = S.gfx.camera, p = S.actors.player, inp = S.input, T = S.T;
+    if (S.input.take('lock')) cam.toggleLock();
+    if (cam.shakeAmt > 0.001) cam.shakeAmt *= Math.exp(-7 * dt); else cam.shakeAmt = 0;
+    { const nl = []; for (const q of S.world.colliders) if (Math.abs(q.x - p.pos.x) < 16 && Math.abs(q.z - p.pos.z) < 16) nl.push(q); S.world.nearList = nl; }   // the camera only asks about what is near
+    if (cam.mode === 'cine') { const s = cam.shot; s.t += dt; if (s.fn) s.fn(s.t, s); c.position.copy(s.pos); c.lookAt(s.look); setFov(s.fov || 42); }
+    else {
+      const lx = inp.look.x, ly = inp.look.y;
+      if (p.control && (lx || ly)) { cam.sinceLook = 0; cam.qx += lx; cam.qy += ly; } else cam.sinceLook += dt;
+      const ek = 1 - Math.exp(-26 * dt), ax = cam.qx * ek, ay = cam.qy * ek; cam.qx -= ax; cam.qy -= ay;
+      if (!cam.lock) cam.yaw -= ax; cam.pitch = S.clamp(cam.pitch + ay, -0.1, 1.05);
+      const fight = S.actors.wolves.some(w => w.aggro && !w.dead);
+      cam.combatK = S.damp(cam.combatK, fight ? 1 : 0, 3, dt);
+      if (cam.lock && !ok(cam.lock)) cam.lock = null;
+      let sep = 0;
+      if (cam.lock) { const e = cam.lock, dx = e.pos.x - p.pos.x, dz = e.pos.z - p.pos.z; sep = Math.hypot(dx, dz); if (sep > 34) cam.lock = null; else if (sep > 0.6) cam.yaw = S.dampAng(cam.yaw, Math.atan2(dx, dz), 5.5, dt); }
+      else if (p.control && cam.sinceLook > 1.0 && p.speed > 1.5) { const diff = S.angDiff(cam.yaw, p.yaw); if (Math.abs(diff) < 2.5) cam.yaw += diff * (1 - Math.exp(-1.1 * (p.speed / T.run) * dt)); cam.pitch = S.damp(cam.pitch, T.camPitch, 0.8, dt); }
+      const ty = p.pos.y + 1.2;
+      cam.pivot.x = S.damp(cam.pivot.x, p.pos.x, 16, dt); cam.pivot.z = S.damp(cam.pivot.z, p.pos.z, 16, dt); cam.pivot.y = Math.abs(cam.pivot.y - ty) > 6 ? ty : S.damp(cam.pivot.y, ty, 7, dt);
+      let want = S.lerp(T.camDist, T.camDistCombat, cam.combatK) + Math.min(2.6, sep * 0.18); if (S.gfx.portrait) want *= 1.2;
+      let lift = 0, best = -1;
+      for (let i = 0; i < 5; i++) { const cl = clearance(Math.min(1.25, cam.pitch + i * 0.24), cam.yaw, want); if (cl >= Math.min(want, 3.3)) { lift = i * 0.24; best = cl; break; } if (cl > best + 0.25) { best = cl; lift = i * 0.24; } }
+      cam.lift = S.damp(cam.lift, lift, lift > cam.lift ? 9 : 2.2, dt);
+      const pitch = Math.min(1.3, cam.pitch + cam.lift), cp = Math.cos(pitch);
+      _d.set(-Math.sin(cam.yaw) * cp, Math.sin(pitch), -Math.cos(cam.yaw) * cp);
+      let d = S.world.ray(cam.pivot.x, cam.pivot.y, cam.pivot.z, _d.x, _d.y, _d.z, want + 0.4) - 0.4;
+      d = S.clamp(d, 1.3, want); cam.dist = d < cam.dist ? d : S.damp(cam.dist, d, 3.5, dt);
+      _p.copy(cam.pivot).addScaledVector(_d, cam.dist);
+      const gy = S.world.height(_p.x, _p.z) + 0.5; if (_p.y < gy) _p.y = gy;
+      _l.copy(cam.pivot); _l.y += 0.35 - Math.max(0, 3 - cam.dist) * 0.2;
+      if (cam.lock) { const e = cam.lock, k = Math.min(0.32, 3 / (sep || 1)); _l.x += (e.pos.x - p.pos.x) * k; _l.z += (e.pos.z - p.pos.z) * k; _l.y += (e.pos.y - p.pos.y) * k * 0.5; }
+      if (cam.blend > 0) { cam.blend -= dt; const k = S.smooth(S.clamp(1 - cam.blend / cam.blendT, 0, 1)); c.position.copy(_p); c.lookAt(_l); _q.copy(c.quaternion); c.position.lerpVectors(cam.fromPos, _p, k); c.quaternion.slerpQuaternions(cam.fromQ, _q, k); }
+      else { c.position.copy(_p); c.lookAt(_l); }
+      setFov((S.gfx.portrait ? 72 : T.camFov) + cam.combatK * 3 + Math.max(0, 3.2 - cam.dist) * 8);
+    }
+    if (cam.shakeAmt) { c.position.x += (Math.random() - 0.5) * cam.shakeAmt * 0.4; c.position.y += (Math.random() - 0.5) * cam.shakeAmt * 0.4; }
+    if (cam.lock && cam.mode === 'follow') { const e = cam.lock; reticle.visible = true; reticle.position.set(e.pos.x, e.pos.y + (e.isStar ? 0 : 1.1), e.pos.z); const s = 0.8 + Math.sin(performance.now() * 0.008) * 0.06; reticle.scale.set(s, s, 1); reticle.material.rotation += dt * 1.2; }
+    else reticle.visible = false;
+    // the key light and its shadows follow her round the world
+    const G = S.gfx, ko = G.keyOff || [-30, 40, 20]; G.key.position.set(p.pos.x + ko[0], p.pos.y + ko[1], p.pos.z + ko[2]); G.key.target.position.copy(p.pos);
+    G.sky.position.copy(c.position);
+  };
+  function setFov(f) { const c = S.gfx.camera; if (Math.abs(c.fov - f) > 0.05) { c.fov = S.lerp(c.fov, f, 0.25); c.updateProjectionMatrix(); } }
+
+  // ---- staged shots, for the story's big moments only
+  cam.cine = function (pos, look, fov, fn) { cam.mode = 'cine'; cam.shot = { pos: pos.clone(), look: look.clone(), fov: fov || 42, t: 0, fn: fn || null }; S.gfx.camera.fov = cam.shot.fov; S.gfx.camera.updateProjectionMatrix(); };
+  cam.move = function (p0, l0, p1, l1, dur, fov) { cam.cine(p0, l0, fov, (t, s) => { const k = S.smooth(S.clamp(t / dur, 0, 1)); s.pos.lerpVectors(p0, p1, k); s.look.lerpVectors(l0, l1, k); }); };
+  cam.orbit = function (center, radius, height, speed, a0, fov) { cam.cine(center, center, fov || 40, (t, s) => { const a = a0 + t * speed; s.pos.set(center.x + Math.sin(a) * radius, center.y + height, center.z + Math.cos(a) * radius); s.look.copy(center); }); cam.shot.fn(0, cam.shot); };
+  cam.endCine = function (blend) { if (cam.mode !== 'cine') return; cam.mode = 'follow'; cam.fromPos.copy(S.gfx.camera.position); cam.fromQ.copy(S.gfx.camera.quaternion); cam.blend = cam.blendT = blend || 0.6; cam.sinceLook = 0; };
+})(window.SH);

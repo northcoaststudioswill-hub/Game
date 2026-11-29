@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Starhaven</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=IM+Fell+English:ital@0;1&display=swap" rel="stylesheet">
+<style>
+/* Layout: one full-bleed 3D canvas; the interface is engraved plaques and paper laid over it. Touch: left thumb
+   anywhere on the left moves, a drag on the right turns the camera, action buttons sit bottom-right. */
+:root {
+  color-scheme: dark;
+  --plate: #14122a; --plate-2: #1e1a3c; --edge: #6a5a9a; --gold: #ffd27a; --gold-d: #b8862e; --cream: #fff6d8; --ink: #0a0818;
+  --paper: #efe4c8; --paper-ink: #3a2a1c;
+  --display: 'Cinzel', Georgia, serif; --body: 'IM Fell English', Georgia, serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: #05040c; color: var(--cream); overflow: hidden; touch-action: none;
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; font-family: var(--body); }
+[hidden] { display: none !important; }
+#stage { position: fixed; inset: 0; }
+#gl { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+/* paper: the faint tooth of a page over everything, laid on by the browser */
+#stage::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: var(--paper-tex, none) repeat; background-size: 128px; mix-blend-mode: multiply; opacity: .4; }
+body.lofi #stage::after { display: none; }
+
+/* ---- HUD */
+#hud { position: fixed; inset: 0; pointer-events: none; }
+#wings { position: absolute; top: max(12px, env(safe-area-inset-top)); left: max(14px, env(safe-area-inset-left)); display: flex; gap: 3px; padding: 5px 8px; background: var(--plate);
+  box-shadow: 0 0 0 1px var(--ink), 0 0 0 2px #2a2650, 0 0 0 3px var(--ink); }
+.wing { width: 20px; height: 18px; background: center/contain no-repeat; }
+#goal { position: absolute; top: max(12px, env(safe-area-inset-top)); left: 50%; translate: -50% 0; max-width: min(520px, 60vw); padding: 5px 14px 6px; background: var(--plate);
+  box-shadow: 0 0 0 1px var(--ink), 0 0 0 2px var(--edge), 0 0 0 3px var(--ink); font: 600 12px/1.35 var(--display); letter-spacing: .06em; color: var(--cream); text-align: center; transition: opacity .4s; }
+#goal b { color: var(--gold); font-weight: 800; margin-right: 6px; }
+#area { position: absolute; top: 34%; left: 50%; translate: -50% 0; text-align: center; opacity: 0; transition: opacity 1s; }
+#area.show { opacity: 1; }
+#area h2 { margin: 0; font: 800 clamp(22px, 4.5vw, 40px)/1.1 var(--display); letter-spacing: .22em; color: var(--cream); text-shadow: 0 2px 0 var(--ink), 0 0 18px rgba(0,0,0,.6); }
+#area p { margin: 6px 0 0; font: italic 16px var(--body); color: #e8dcc0; text-shadow: 0 1px 0 var(--ink); }
+#prompt { position: absolute; left: 50%; bottom: 26%; translate: -50% 0; padding: 4px 14px; background: var(--plate); box-shadow: 0 0 0 1px var(--ink), 0 0 0 2px var(--gold-d);
+  font: 700 13px var(--display); letter-spacing: .1em; color: var(--gold); opacity: 0; transition: opacity .2s; }
+#prompt.show { opacity: 1; }
+#toast { position: absolute; top: 64px; left: 50%; translate: -50% 0; padding: 5px 14px; max-width: 70vw; background: linear-gradient(176deg, #f2e8cf, #e2d3ae); color: var(--paper-ink);
+  font: italic 14px var(--body); box-shadow: 0 0 0 1px #6a5232, 2px 3px 0 rgba(5,4,14,.55); opacity: 0; transition: opacity .3s; }
+#toast.show { opacity: 1; }
+#fps { position: absolute; right: 10px; bottom: 6px; font: 700 11px var(--display); color: var(--cream); background: rgba(10,8,24,.7); padding: 1px 6px; }
+
+/* ---- touch controls */
+#touch { position: fixed; inset: 0; pointer-events: none; display: none; }
+body.touch #touch { display: block; }
+#stick { position: absolute; left: 16%; bottom: 22%; width: 112px; height: 112px; translate: -50% 50%; border-radius: 50%; border: 2px solid rgba(255,246,216,.25); background: rgba(10,8,24,.18); opacity: .5; }
+#stick.on { opacity: 1; }
+#stick i { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px; border-radius: 50%; background: rgba(255,246,216,.3); box-shadow: 0 0 0 2px rgba(10,8,24,.5); }
+.btn { position: absolute; pointer-events: auto; width: 66px; height: 66px; border-radius: 50%; display: grid; place-items: center; text-align: center;
+  font: 800 10.5px/1.1 var(--display); letter-spacing: .06em; color: var(--cream); background: radial-gradient(circle at 40% 35%, #2e2858, var(--plate));
+  box-shadow: 0 0 0 1px var(--ink), 0 0 0 2.5px var(--edge), 0 3px 0 3px rgba(5,4,14,.6); }
+.btn.dn { scale: .92; background: radial-gradient(circle at 40% 35%, #4a4290, var(--plate-2)); }
+.btn[data-act="attack"] { right: max(24px, env(safe-area-inset-right)); bottom: 24px; width: 82px; height: 82px; font-size: 12px; }
+.btn[data-act="dodge"] { right: calc(max(24px, env(safe-area-inset-right)) + 92px); bottom: 14px; }
+.btn[data-act="bow"] { right: calc(max(24px, env(safe-area-inset-right)) + 6px); bottom: 118px; }
+.btn[data-act="interact"] { right: calc(max(24px, env(safe-area-inset-right)) + 92px); bottom: 92px; width: 58px; height: 58px; }
+.btn[data-act="lock"] { right: calc(max(24px, env(safe-area-inset-right)) + 170px); bottom: 20px; width: 50px; height: 50px; font-size: 9px; }
+.btn[data-act="pause"] { top: max(12px, env(safe-area-inset-top)); right: max(14px, env(safe-area-inset-right)); bottom: auto; width: 44px; height: 44px; font-size: 9px; border-radius: 4px; }
+.btn.hot { box-shadow: 0 0 0 1px var(--ink), 0 0 0 2.5px var(--gold), 0 0 14px rgba(255,210,122,.6), 0 3px 0 3px rgba(5,4,14,.6); color: var(--gold); }
+
+/* ---- dialogue: an engraved slab, the speaker's portrait, their House's plaque */
+#dialog { position: fixed; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); translate: -50% 0; width: min(760px, 94vw); display: none; gap: 12px; align-items: flex-start;
+  padding: 12px 16px 14px 12px; background: var(--plate); box-shadow: 0 0 0 1px var(--ink), 0 0 0 2px var(--edge), 0 0 0 3px var(--ink), 0 10px 30px rgba(0,0,0,.5); pointer-events: auto; }
+#dialog.show { display: flex; }
+#dialog.narr { background: linear-gradient(176deg, #f2e8cf, #e2d3ae); box-shadow: 0 0 0 1px #6a5232, 3px 4px 0 rgba(5,4,14,.55); }
+#dialog.narr #d-face, #dialog.narr #d-name { display: none; }
+#dialog.narr #d-text { color: var(--paper-ink); font-style: italic; text-align: center; }
+#d-face { width: 84px; height: 84px; flex: none; border-radius: 2px; box-shadow: 0 0 0 1px var(--ink), 0 0 0 2px var(--gold-d); background: #1a1530; }
+#d-body { flex: 1; min-width: 0; }
+#d-name { display: inline-block; margin: 0 0 5px; padding: 2px 10px; background: var(--gold); color: var(--ink); font: 800 11px var(--display); letter-spacing: .14em; box-shadow: 0 0 0 1px var(--ink); }
+#d-text { font: 17px/1.38 var(--body); color: var(--cream); min-height: 2.6em; }
+#d-next { position: absolute; right: 12px; bottom: 6px; font: 700 10px var(--display); color: var(--gold); opacity: .7; letter-spacing: .1em; }
+#choices { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+.choice { pointer-events: auto; text-align: left; padding: 7px 12px; background: var(--plate-2); color: var(--cream); border: 0; font: 15px var(--body);
+  box-shadow: 0 0 0 1px var(--ink), 0 0 0 2px #3a3470; cursor: pointer; }
+.choice:hover, .choice.sel { box-shadow: 0 0 0 1px var(--ink), 0 0 0 2px var(--gold); color: var(--gold); }
+
+/* ---- a page: the story's still moments, laid over the world like a page of her journal */
+#page { position: fixed; inset: 0; display: none; place-items: center; background: rgba(5,4,12,.55); pointer-events: auto; }
+#page.show { display: grid; }
+#page .sheet { width: min(620px, 90vw); padding: 26px 30px 22px; background: linear-gradient(176deg, #f4ead2, #e0d0aa); color: var(--paper-ink); text-align: center;
+  box-shadow: 0 0 0 1px #6a5232, 4px 6px 0 rgba(5,4,14,.6); }
+#page h3 { margin: 0 0 4px; font: 800 18px var(--display); letter-spacing: .2em; }
+#page canvas { display: block; margin: 8px auto; max-width: 100%; }
+#page p { margin: 8px 0 0; font: italic 17px/1.45 var(--body); }
+#page small { display: block; margin-top: 12px; font: 700 10px var(--display); letter-spacing: .14em; opacity: .6; }
+
+/* ---- title and the end of the slice */
+#title { position: fixed; inset: 0; display: grid; place-items: center; text-align: center; background: radial-gradient(ellipse at 50% 30%, rgba(30,26,70,.35), rgba(5,4,12,.85)); pointer-events: auto; }
+#title h1 { margin: 0; font: 800 clamp(40px, 9vw, 86px)/1 var(--display); letter-spacing: .16em; color: var(--cream); text-shadow: 0 3px 0 var(--ink), 0 0 30px rgba(255,210,122,.35); }
+#title p { margin: 10px 0 22px; font: italic 18px var(--body); color: #e8dcc0; }
+.big { pointer-events: auto; padding: 12px 30px; border: 0; background: linear-gradient(#ffe09a, var(--gold-d)); color: var(--ink); font: 800 15px var(--display); letter-spacing: .18em;
+  box-shadow: 0 0 0 1px var(--ink), 0 4px 0 #7a5418; cursor: pointer; }
+#title small { display: block; margin-top: 18px; font: 600 11px var(--display); letter-spacing: .12em; opacity: .7; }
+#fade { position: fixed; inset: 0; background: #05040c; opacity: 0; pointer-events: none; transition: opacity .6s; }
+#fade.on { opacity: 1; }
+#bars::before, #bars::after { content: ''; position: fixed; left: 0; right: 0; height: 0; background: #05040c; transition: height .5s; z-index: 1; }
+#bars::before { top: 0; } #bars::after { bottom: 0; }
+body.cine #bars::before, body.cine #bars::after { height: 9vh; }
+body.cine #touch, body.cine #goal, body.cine #wings { visibility: hidden; }
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="gl"></canvas></div>
+<div id="bars"></div>
+<div id="hud">
+  <div id="wings"></div>
+  <div id="goal"></div>
+  <div id="area"><h2></h2><p></p></div>
+  <div id="prompt"></div>
+  <div id="toast"></div>
+  <div id="fps" hidden></div>
+</div>
+<div id="touch">
+  <div id="stick"><i></i></div>
+  <div class="btn" data-act="attack">STRIKE</div>
+  <div class="btn" data-act="dodge">ROLL</div>
+  <div class="btn" data-act="bow">BOW</div>
+  <div class="btn" data-act="interact">TALK</div>
+  <div class="btn" data-act="lock">LOCK</div>
+</div>
+<div id="dialog"><canvas id="d-face" width="84" height="84"></canvas><div id="d-body"><div id="d-name"></div><div id="d-text"></div><div id="choices"></div></div><div id="d-next">TAP &#9656;</div></div>
+<div id="page"><div class="sheet"><h3></h3><canvas width="480" height="220"></canvas><p></p><small>TAP TO TURN THE PAGE</small></div></div>
+<div id="title"><div><h1>STARHAVEN</h1><p>Below the Horizon, a star's heart sells for a season of bread.</p><button class="big" id="start">BEGIN</button>
+  <small>Prologue &middot; a new journey, in three dimensions &middot; North Coast Studios with E Concepts</small></div></div>
+<div id="fade"></div>
+<script>/*THREE*/</script>
+<script>
+/*GAME*/
+</script>
+</body>
+</html>

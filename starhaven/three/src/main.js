@@ -1,0 +1,47 @@
+'use strict';
+// Starhaven (3D): the loop. Build the world, put Wren at her door at dusk, wait for BEGIN, then every frame:
+// read input, move everyone, let the story look round, move the camera, draw.
+(function (S) {
+  let last = 0, t = 0, started = false;
+  S.test = S.test || {};
+  function boot() {
+    S.gfx.init(); S.input.init(); S.world.build(); S.cam.init();
+    S.story.setup();
+    const p = S.actors.makePlayer(-8.3, 9.3, -Math.PI / 2); S.cam.snapBehind(); S.cam.yaw = 1.57;
+    S.gfx.setHour('dusk'); S.ui.wings(); S.ui.goal('');
+    S.cam.orbit(new THREE.Vector3(-4, 2, 4), 26, 11, 0.06, 2.2, 44);   // the title sits over the village, turning slowly
+    document.getElementById('start').onclick = start;
+    if (new URLSearchParams(location.search).has('fps')) document.getElementById('fps').hidden = false;
+    requestAnimationFrame(loop);
+  }
+  async function start() {
+    if (started) return; started = true; S.audio.unlock(); S.ui.title(false);
+    document.getElementById('fade').classList.add('on'); await new Promise(r => setTimeout(r, 300));
+    S.story.begin();
+  }
+  S.start = start;
+  let fpsN = 0, fpsT = 0;
+  function loop(now) {
+    requestAnimationFrame(loop);
+    let dt = last ? Math.min(0.05, (now - last) / 1000) : 1 / 60; last = now;
+    step(dt);
+    S.gfx.render(); S.gfx.watch(dt);
+    fpsN++; fpsT += dt; if (fpsT > 0.5) { const el = document.getElementById('fps'); if (!el.hidden) el.textContent = Math.round(fpsN / fpsT) + ' fps'; fpsN = 0; fpsT = 0; }
+  }
+  function step(dt) {
+    t += dt;
+    S.input.frame(dt);
+    let gdt = dt; if (S.actors.hitstop > 0) { S.actors.hitstop -= dt; gdt = dt * 0.15; }
+    if (started) {
+      S.actors.updatePlayer(gdt); S.actors.updateNpcs(gdt); S.actors.updateWolves(gdt); S.actors.updateArrows(gdt); S.actors.updateStar(gdt);
+      S.story.tick(dt);
+    } else { S.actors.updateNpcs(dt); S.actors.updatePlayer(0.0001); }
+    S.world.tick(dt, t);
+    S.cam.update(dt);
+    S.gfx.skyMat.uniforms.t.value = t;
+  }
+  S.test.step = (n, d) => { for (let i = 0; i < (n || 1); i++) step(d || 1 / 60); };
+  S.test.render = () => S.gfx.render();
+  S.test.state = () => { const p = S.actors.player; return { x: p.pos.x, z: p.pos.z, hp: p.hp, step: S.story.step, busy: S.story.busy, state: p.state, wolves: S.actors.wolves.map(w => w.state), star: S.actors.star && S.actors.star.fallen }; };
+  window.addEventListener('load', boot);
+})(window.SH);

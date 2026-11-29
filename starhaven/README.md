@@ -31,6 +31,14 @@ link Will has. Hold your phone either way up.
 Between chapters there are **evenings**: choose who to spend the night with (Caelum, Garrick, Iris or Thane) for scenes,
 gifts and bond hearts.
 
+## New: Starhaven in 3D (the prologue)
+
+A fresh start in [`three/`](three/README.md): the same story told through places you walk around in 3D, with a
+third-person camera, instead of a side-scroller. The first slice is the whole prologue: Hollowmere at dusk, the
+Winter Wood and the low star, the word on her palm, and the white Stair coming down to the Square of Names. Built
+from the North Coast Kit (Second Chance's camera and input, the island game's toon world, SOOTBORN's ink outlines).
+Play `three/starhaven3d.html`. The 2D game below stays playable while the 3D one grows.
+
 ## Playtest build: v0.18.0 (Nov 29, 2026)
 
 The newest build: [`releases/v0.18.0/`](releases/v0.18.0/RELEASE-NOTES.md), with `starhaven-v0.18.0-share.zip` to send.

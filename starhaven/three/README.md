@@ -1,0 +1,60 @@
+# Starhaven in 3D: the prologue
+
+A fresh start for Starhaven: the same story of names, told through places you walk around, in the spirit of the
+great 3D adventures (an overworld of areas, a village to talk your way round, a wood to hunt in, the story happening
+where you stand) instead of a side-scroller. The 2D game in `starhaven/game/` stays playable while this one grows.
+
+**Play:** open `starhaven3d.html` in a browser, on a phone held sideways or a computer. It is one file (three.js is
+inside it) and works offline.
+
+## What is in this first slice
+
+- **Hollowmere at dusk:** Wren's sisters at their door, Corvin the pawnbroker, the well, the Accord stone and four
+  villagers to talk to. Choices with Nessa and Lissa are remembered.
+- **The Winter Wood:** the east road, three snares to check, a frozen creek, the prospectors' old dig, two wolves
+  (they circle, crouch and lunge; one hurt badly enough runs), and the glade where the low star waits, humming.
+- **The hunt:** Wren's father's bow, drawn to her cheek, shot at the low star. It falls.
+- **That night:** the word on her palm, as a page of her journal.
+- **Before dawn:** the Square of Names. Nobody can say anybody's name but hers. The white Stair comes down out of the
+  sky to the well, Lord Rowan comes down it, and Wren chooses how to answer him, then walks to the foot of the Stair
+  herself.
+
+## Controls
+
+| | Phone | Keyboard and mouse | Gamepad |
+|---|---|---|---|
+| Walk / run | Left thumb, anywhere on the left side | `W A S D` | Left stick |
+| Look round | Drag on the right side | Drag the mouse, or the arrow keys | Right stick |
+| Strike (three-cut combo) | STRIKE | `J` or click | X |
+| Roll | ROLL | `K` or Space | B |
+| Bow (hold to draw, release to loose) | BOW | hold `B` | Y or LT |
+| Talk / look | TALK | `E` | A |
+| Lock on | LOCK | `Tab` | LB / RB |
+
+## Where it came from (the North Coast Kit)
+
+- **three.js r160**, as bundled by Second Chance and Erin and the Hidden Kingdom.
+- **The camera** (`src/camera.js`) is Second Chance's third-person rule set: behind and above, eased drag, drifts
+  back behind a runner, climbs instead of crowding, pulls back in a fight, lock-on, staged shots.
+- **Input** (`src/input.js`) is Second Chance's: left thumb moves, right thumb looks, buttons act.
+- **Ink outlines** are an inverted hull, as SOOTBORN's `g3.js` draws them; toon shading in three flat tones, as
+  Erin's islands use.
+- **The cast rig** (`src/rig.js`) follows Erin's character asset (a joint tree you pose, a procedural layer on top),
+  rebuilt for people who walk.
+- **The portraits** (`src/faces.js`) are the 2D game's hand-drawn faces, unchanged.
+- **The story lines** are the 2D game's wherever the moment is the same.
+
+## Building and testing
+
+```
+python3 starhaven/three/build.py                 # src/*.js + three.js -> starhaven3d.html
+node starhaven/three/tests/smoke.js OUT_DIR      # boots, starts, screenshots, reports errors
+node starhaven/three/tests/tour.js OUT_DIR       # plays the whole prologue with shortcuts, a screenshot per beat
+node starhaven/three/tests/cast.js OUT_DIR       # the cast and a wolf in a line, and close-ups
+```
+
+## Not yet checked
+
+Tested by these headless scripts only (software WebGL). Not yet played by hand or on a real phone, so the frame rate
+on a phone is unknown; the game lowers its resolution, then turns off shadows, by itself if frames come late.
+Add `?fps` to the address to show the frame rate.
