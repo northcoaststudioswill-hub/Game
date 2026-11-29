@@ -142,6 +142,36 @@ Fans now post about ice cream runs and June's crash-outs.
   - June: a wave and a hop.
 - **Fix:** episode titles no longer capitalise after apostrophes ("Zeke's", not "Zeke'S").
 
+## Pass 54 - signature exits and living sets
+
+- **Signature exits** (`EXITS` in `stage.js`, mirroring `ENTR`; `St.exit` returns the style and main.js plays the sound and prints the line):
+  - Mort: vanishes in purple smoke.
+  - Cache: flickers out.
+  - Trish: storms off fast; a door slams when she's gone, the picture shakes and everybody flinches.
+  - Brick: peels out with a skid.
+  - The Mayor: waves at a crowd that isn't there.
+  - Zeke: leaves still typing.
+  - Beef: waddles off with something.
+  - Kael: exits slowly into the wind.
+  - Vern: a register sound.
+  - Kyron: leaves still questioning things.
+  - Gary: so slowly nobody notices.
+  - June: waves at everybody.
+- **Set life** (`LIFE` in `stage.js`), drawn right after each set and before the people:
+  - living room: a ticking clock, clouds and a bird in the window, a swaying plant
+  - farm stand: drifting clouds, bees, a butterfly
+  - van: clouds, ripples, two ducks on the pond, a bird
+  - Gas-N-Go: a flickering strip light, the slushie swirling, a fly
+  - City Hall: light beams with dust
+  - pier: gulls, glinting water, a sailboat
+  - Gutter: a ceiling fan, smoke
+  - kitchen: steam from the pot, a cloud in the window, a clock
+  - diner: cars passing the window, ceiling fans, steam
+  - laundromat: soap bubbles
+  - basement: code scrolling on all three monitors, a blinking light
+  - Lantern Hill: twinkling stars, fireflies
+  - data center: blinking server lights
+
 ## Interface
 
 **Pass 50, chosen on decision cards: smarter buttons, refinement, more Brick and Zeke.**
