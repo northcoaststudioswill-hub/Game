@@ -172,6 +172,39 @@ From Will's Greybox movement engine (`Game` branch `claude/character-skeleton-jo
   - Rocks and ore are smooth weathered lumps.
   - The bloom pass discards invalid pixels, so a single bad one can't spread into black blocks.
 
+### Look polish for the playtest
+- **Characters:**
+  - Gloved hands, soft elbows and knees, and smoother limbs.
+  - Each faction has its own visor: the Cordon's wide plate, the convict issue's slit, a work rig's squared port and a civilian's small round faceplate.
+  - Each faction has its own silhouette: a crossed chest harness on convicts, a heavy shoulder and belt pouches on work rigs, and coats with no pack on civilians.
+  - The idle pose breathes and slowly shifts its weight.
+- **Animation:**
+  - The walk cycle advances by distance covered at the stride the legs actually make, so feet stop sliding.
+  - Every blow has a small wind-back, a fast snap to contact, a beat held there, then an unhurried recovery, with the body dipping into it.
+  - Being hit snaps the head and torso back.
+- **Materials:**
+  - Bulkheads are 4 m panels with bevelled edges, a rail with an old safety stripe and drip stains.
+  - Ceilings are ribbed with a grating run. Lowmarket's paving is rounded setts in mortar, and the shopfronts have rolled shutters, painted fascias and old bills pasted up.
+  - Floors and ceilings get soft contact shading where they meet the walls.
+  - The skiff, the wrecks and contract cover are riveted hull plate.
+- **Camera:**
+  - Tender sits just left of centre, over her shoulder. The camera sits further out in the open and closer in a hold or corridor.
+  - It pulls in fast when a wall gets in the way and eases back out slowly.
+  - In story moments it comes round to a low three-quarter angle on her, then settles back behind.
+  - Depth of field softens the far background, more so in story moments. Stars through the glass stay sharp.
+- **Effects:**
+  - Rain streaks fade along their length, splash where they land, and gather and run on the visor in the rain.
+  - Flames flicker with a hot root and engine glow.
+  - Harbor's wreckage still burns in places, with smoke drifting downwind.
+  - The Ox's engine hall and Station Six's processor hall breathe smoke.
+  - Sparks leave an afterglow and cool as they fall.
+  - Smoke lingers after wall slams, Hollin's charge and gunfire.
+- **HUD and menus:**
+  - Worn-instrument panels with a lit top edge and amber corner brackets.
+  - Ticked gauges with icons for health, the suit filter and haul, and monospaced readouts.
+  - The title is set in serif capitals with a ruled kicker.
+  - Overlays fade up through scanlines and grain, and buttons glow when hovered.
+
 ### Menus, onboarding and the UI suite
 - **Settings from the title screen**, the same sheet as the pause menu. The pause menu shows which chapter you're in and your current objective. It also has **Restore default settings**, **Replay tips** and **Reset saved progress** (which needs a second tap).
 - **The pause freezes the game clock**, so timers and story beats wait for you.

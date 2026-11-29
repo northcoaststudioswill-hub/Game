@@ -103,11 +103,13 @@ function postInit() {
       gl_FragColor = vec4(c, 1.); }`, { t: { value: null }, d: { value: new THREE.Vector2() } });
   // composite: bloom, location grade, hurt warp and fringing, acid at the edges, low-health drain, vignette, grain
   POST.comp = postMat(`#include <packing>
-    uniform sampler2D t, bl, sc, dep; uniform float focus, dof, near, far, skyKeep; uniform float time, str, hurt, acid, low, sat, vig, grain, bloomOn; uniform vec3 grade; varying vec2 vUv;
+    uniform sampler2D t, bl, sc, dep, drops; uniform float rain, aspect; uniform float focus, dof, near, far, skyKeep; uniform float time, str, hurt, acid, low, sat, vig, grain, bloomOn; uniform vec3 grade; varying vec2 vUv;
     float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
     void main(){
       vec2 uv = vUv, cc = uv - .5; float r2 = dot(cc, cc);
       uv += vec2(sin(uv.y * 23. + time * 9.), cos(uv.x * 19. + time * 7.)) * (.0035 * hurt + .002 * acid) * smoothstep(.02, .3, r2);
+      if (rain > .01) { vec2 du = vec2(uv.x * aspect, uv.y) * 1.6 + vec2(0., time * .012); vec4 dr = texture2D(drops, du), dr2 = texture2D(drops, du * .7 + vec2(.37, time * .02));
+        vec2 off = (dr.rg - .5) * dr.a + (dr2.rg - .5) * dr2.a * .8; uv += off * .03 * rain; }
       float ab = .0007 + hurt * .01 + acid * .004;
       vec3 col = vec3(texture2D(t, uv + cc * ab).r, texture2D(t, uv).g, texture2D(t, uv - cc * ab).b);
       if (any(isnan(col)) || any(isinf(col))) col = vec3(0.);
@@ -126,7 +128,7 @@ function postInit() {
       gl_FragColor = vec4(max(col, 0.), 1.);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
-    }`, { t: { value: null }, bl: { value: null }, time: { value: 0 }, str: { value: .75 }, hurt: { value: 0 }, acid: { value: 0 }, low: { value: 0 }, sat: { value: 1 }, vig: { value: .45 }, grain: { value: .045 }, bloomOn: { value: 1 }, grade: { value: POST.grade }, sc: { value: null }, dep: { value: null }, focus: { value: 4 }, dof: { value: 0 }, near: { value: .08 }, far: { value: 4000 }, skyKeep: { value: 0 } });
+    }`, { t: { value: null }, bl: { value: null }, time: { value: 0 }, str: { value: .75 }, hurt: { value: 0 }, acid: { value: 0 }, low: { value: 0 }, sat: { value: 1 }, vig: { value: .45 }, grain: { value: .045 }, bloomOn: { value: 1 }, grade: { value: POST.grade }, sc: { value: null }, dep: { value: null }, drops: { value: null }, rain: { value: 0 }, aspect: { value: 1 }, focus: { value: 4 }, dof: { value: 0 }, near: { value: .08 }, far: { value: 4000 }, skyKeep: { value: 0 } });
   POST.comp.toneMapped = true;
   postResize();
 }
@@ -158,6 +160,7 @@ function present() {
   U.t.value = POST.rt.texture; U.bl.value = POST.a.texture; U.time.value = G.t; U.hurt.value = Math.min(1, POST.hurt);
   U.acid.value = Math.min(1, ((player.h.reg && player.h.reg.acid) || 0) * 2.2 + (G.inAcid ? .5 : 0)); U.low.value = G.phase === 'play' ? clamp((38 - player.hp) / 38, 0, 1) : 0;
   U.sat.value = POST.sat; U.vig.value = POST.vig; U.grain.value = POST.grain; U.str.value = POST.str;
+  U.drops.value = typeof DROPS !== 'undefined' ? DROPS : null; U.rain.value = POST.rain || 0; U.aspect.value = POST.w / POST.h;
   U.sc.value = POST.c.texture; U.dep.value = POST.rt.depthTexture; U.near.value = camera.near; U.far.value = camera.far; U.skyKeep.value = typeof SPACE !== 'undefined' && SPACE.on ? 1 : 0;
   U.focus.value = camera.position.distanceTo(_pf.set(player.x, 1.2, player.z)); U.dof.value = G.phase === 'title' ? .5 : .45 + .5 * (typeof CAMF !== 'undefined' ? CAMF.cut : 0);
   q.material = POST.comp; renderer.setRenderTarget(null); renderer.render(POST.scene, POST.cam);
@@ -701,14 +704,20 @@ if (TG) { harbor.position.set(260, -520, -620); }
 const ZERO = () => ({ lArm: [0, 0, 0], rArm: [0, 0, 0], lFore: [0, 0, 0], rFore: [0, 0, 0], lLeg: [0, 0, 0], rLeg: [0, 0, 0], lKnee: [0, 0, 0], rKnee: [0, 0, 0], spine: [0, 0, 0], head: [0, 0, 0], crouch: 0 });
 function blendPose(cur, tgt, k, dt) { const t = 1 - Math.exp(-k * dt); for (const key in tgt) { if (key === 'crouch') cur.crouch = lerp(cur.crouch, tgt.crouch, t); else for (let i = 0; i < 3; i++) cur[key][i] = lerp(cur[key][i], tgt[key][i], t); } }
 
+// feet that stay planted: the walk cycle advances by distance covered, at the stride the leg swing produces
+const LEG = .88; // hip to foot, metres
+function strideRate(speed) { if (speed < .04) return 0; const amp = .75 * Math.sqrt(Math.min(speed / 5, 1.4)); return Math.PI * speed / Math.max(.3, 2 * LEG * Math.sin(amp)); }
+// a blow with weight: a small wind-back, a fast snap to contact, a beat held there, then an unhurried recovery
+function blow(k, contact = .35) { if (k < .12) return -.22 * Math.sin(k / .12 * Math.PI * .5); if (k < contact) { const t = (k - .12) / (contact - .12); return -.22 + 1.22 * (1 - Math.pow(1 - t, 3)); }
+  if (k < contact + .1) return 1; const t = (k - contact - .1) / (1 - contact - .1); return 1 - t * t * (3 - 2 * t); }
 function poseFor(s) {
   // s: {state, t, phase, speed, combo, guard}
   const p = ZERO(), ph = s.phase || 0, sp = clamp(s.speed / 5, 0, 1);
   const guard = s.guard ? 1 : 0;
   // base: idle / run / guard
   if (sp > .05) {
-    const a = Math.sin(ph), b = Math.sin(ph + Math.PI);
-    p.lLeg[0] = -a * .75 * sp; p.rLeg[0] = -b * .75 * sp;
+    const a = Math.sin(ph), b = Math.sin(ph + Math.PI), la = .75 * Math.sqrt(Math.min(s.speed / 5, 1.4));
+    p.lLeg[0] = -a * la; p.rLeg[0] = -b * la;
     p.lKnee[0] = Math.max(0, Math.sin(ph - 1.4)) * 1.2 * sp + .1; p.rKnee[0] = Math.max(0, Math.sin(ph + Math.PI - 1.4)) * 1.2 * sp + .1;
     p.lArm[0] = a * .55 * sp * (1 - guard * .6) - guard * .4; p.rArm[0] = b * .55 * sp * (1 - guard * .6) - guard * .4;
     p.lFore[0] = -.5 - sp * .5 - guard * 1.1; p.rFore[0] = -.5 - sp * .5 - guard * 1.1;
@@ -725,25 +734,25 @@ function poseFor(s) {
   }
   const k = s.k || 0; // 0..1 progress through an action
   switch (s.state) {
-    case 'jab': { const e = k < .35 ? k / .35 : 1 - (k - .35) / .65;
+    case 'jab': { const e = blow(k, .35); p.crouch = (p.crouch || 0) + Math.max(0, e) * .05;
       p.lArm = [-.4 - e * 1.15, 0, .15 - e * .05]; p.lFore[0] = -1.7 + e * 1.6; p.spine[1] = .25 - e * .55; p.spine[0] = .1 + e * .1; p.rArm = [-.6, 0, -.2]; p.rFore[0] = -1.9; p.lLeg[0] = -.3; p.rLeg[0] = .25; p.lKnee[0] = .3; p.rKnee[0] = .2; p.crouch = .1; break; }
-    case 'cross': { const e = k < .35 ? k / .35 : 1 - (k - .35) / .65;
+    case 'cross': { const e = blow(k, .35); p.crouch = (p.crouch || 0) + Math.max(0, e) * .05;
       p.rArm = [-.4 - e * 1.2, 0, -.15 + e * .05]; p.rFore[0] = -1.8 + e * 1.7; p.spine[1] = -.2 + e * .85; p.spine[0] = .12 + e * .12; p.lArm = [-.6, 0, .2]; p.lFore[0] = -1.9; p.lLeg[0] = -.35; p.rLeg[0] = .3; p.lKnee[0] = .35; p.rKnee[0] = .25; p.crouch = .12; break; }
-    case 'knee': { const e = k < .4 ? k / .4 : 1 - (k - .4) / .6;
+    case 'knee': { const e = blow(k, .4); p.crouch = (p.crouch || 0) + Math.max(0, e) * .05;
       p.rLeg[0] = -1.5 * e; p.rKnee[0] = .3 + 1.6 * e; p.lArm = [-1.2 * e - .3, 0, .3]; p.rArm = [-1.2 * e - .3, 0, -.3]; p.lFore[0] = -1.2; p.rFore[0] = -1.2; p.spine[0] = .35 * e; p.head[0] = .2 * e; p.lKnee[0] = .2; break; }
     case 'grapple':
-    case 'shove': { const e = k < .3 ? k / .3 : 1 - (k - .3) / .7;
+    case 'shove': { const e = blow(k, .3); p.crouch = (p.crouch || 0) + Math.max(0, e) * .05;
       p.lArm = [-.6 - e * 1., 0, .1]; p.rArm = [-.6 - e * 1., 0, -.1]; p.lFore[0] = -1.4 + e * 1.3; p.rFore[0] = -1.4 + e * 1.3; p.spine[0] = .1 + e * .35; p.lLeg[0] = -.5 * e; p.rLeg[0] = .5 * e; p.lKnee[0] = .4; p.rKnee[0] = .1; p.crouch = .12 * e; break; }
-    case 'throw': { const e = k < .4 ? k / .4 : 1 - (k - .4) / .6;
+    case 'throw': { const e = blow(k, .4); p.crouch = (p.crouch || 0) + Math.max(0, e) * .05;
       p.lArm = [-1.3 + e * .3, 0, .2]; p.rArm = [-1.3 - e * .4, 0, -.2]; p.lFore[0] = -.6; p.rFore[0] = -.3; p.spine = [.15 + e * .25, -.6 + e * 1.4, 0]; p.lLeg[0] = -.4; p.rLeg[0] = .45; p.lKnee[0] = .45; p.rKnee[0] = .2; p.crouch = .14; break; }
-    case 'counter': { const e = k < .3 ? k / .3 : 1 - (k - .3) / .7;
+    case 'counter': { const e = blow(k, .3); p.crouch = (p.crouch || 0) + Math.max(0, e) * .05;
       p.lArm = [-.9, 0, .6]; p.lFore[0] = -1.6; p.rArm = [-.5 - e * 1.1, 0, -.1]; p.rFore[0] = -1.2 + e * 1.1; p.spine = [.2, -.5 + e * .9, 0]; p.lLeg[0] = .3; p.rLeg[0] = -.4; p.lKnee[0] = .5; p.rKnee[0] = .4; p.crouch = .2; break; }
     case 'charging': { const w = Math.sin(s.t * 30) * .03; p.rArm = [-2.6 + w, 0, -.1]; p.lArm = [-2.5 - w, 0, .1]; p.rFore[0] = -.5; p.lFore[0] = -.5; p.spine = [-.2, .1, 0]; p.lLeg[0] = -.4; p.rLeg[0] = .4; p.lKnee[0] = .5; p.rKnee[0] = .3; p.crouch = .16; break; }
-    case 'heavy': { const e = k < .35 ? k / .35 : 1 - (k - .35) / .65; p.rArm = [-2.6 + e * 1.9, 0, -.1]; p.lArm = [-2.5 + e * 1.8, 0, .1]; p.rFore[0] = -.4 + e * .3; p.lFore[0] = -.4 + e * .3; p.spine = [-.2 + e * .7, 0, 0]; p.lLeg[0] = -.6; p.rLeg[0] = .5; p.lKnee[0] = .6; p.crouch = .1 + .2 * e; break; }
-    case 'takedown': { const e = k < .45 ? k / .45 : 1 - (k - .45) / .55;
+    case 'heavy': { const e = blow(k, .35); p.crouch = (p.crouch || 0) + Math.max(0, e) * .05; p.rArm = [-2.6 + e * 1.9, 0, -.1]; p.lArm = [-2.5 + e * 1.8, 0, .1]; p.rFore[0] = -.4 + e * .3; p.lFore[0] = -.4 + e * .3; p.spine = [-.2 + e * .7, 0, 0]; p.lLeg[0] = -.6; p.rLeg[0] = .5; p.lKnee[0] = .6; p.crouch = .1 + .2 * e; break; }
+    case 'takedown': { const e = blow(k, .45); p.crouch = (p.crouch || 0) + Math.max(0, e) * .05;
       p.lArm = [-2.4 * e - .3, 0, .2]; p.rArm = [-2.4 * e - .3, 0, -.2]; p.lFore[0] = -.4; p.rFore[0] = -.4; p.spine[0] = -.2 + e * .8; p.head[0] = .3 * e; p.lLeg[0] = -.6 * e; p.lKnee[0] = .3 + .9 * e; p.rKnee[0] = .5; p.crouch = .1 + .25 * e; break; }
     case 'dodge': p.spine[0] = .5; p.lLeg[0] = -.8; p.rLeg[0] = .4; p.lKnee[0] = 1.2; p.rKnee[0] = .9; p.lArm = [-.8, 0, .4]; p.rArm = [-.8, 0, -.4]; p.lFore[0] = -1.4; p.rFore[0] = -1.4; p.crouch = .35; break;
-    case 'hit': p.spine[0] = -.35; p.head[0] = -.4; p.lArm = [.3, 0, .5]; p.rArm = [.3, 0, -.5]; p.lFore[0] = -.6; p.rFore[0] = -.6; p.crouch = .1; break;
+    case 'hit': { const e = k < .15 ? k / .15 : 1 - (k - .15) / .85 * .8; p.spine[0] = -.5 * e; p.spine[1] = .25 * e; p.head[0] = -.55 * e; p.head[2] = .2 * e; p.lArm = [.3 * e, 0, .5 * e + .1]; p.rArm = [.3 * e, 0, -.5 * e - .1]; p.lFore[0] = -.6; p.rFore[0] = -.6; p.crouch = .1 + .06 * e; p.lKnee[0] = .2 + .2 * e; break; }
     case 'brace': p.lLeg = [0, 0, .25]; p.rLeg = [0, 0, -.25]; p.lKnee[0] = .45; p.rKnee[0] = .45; p.crouch = .22; p.lArm = [-.3, 0, .9]; p.rArm = [-.3, 0, -.9]; p.lFore[0] = -.4; p.rFore[0] = -.4; p.spine[0] = .2; break;
     case 'use': p.rArm = [-1.1, 0, -.1]; p.rFore[0] = -.6; p.spine[0] = .15; break;
     case 'windup': p.rArm = [-2.7, 0, -.2]; p.rFore[0] = -.6; p.spine = [-.15, -.35, 0]; p.lArm = [-.6, 0, .3]; p.lFore[0] = -1.2; p.crouch = .08; break;
@@ -1133,6 +1142,7 @@ function facingVec(yaw) { return [Math.sin(yaw), Math.cos(yaw)]; }
 const SPARK_GEO = new THREE.BoxGeometry(.03, .03, .16), SPARK_MAT = {};
 function spark(x, y, z, color = 0xffc070, n = 10, sp = 5) {
   if (fx.length > 160) n = Math.min(n, 3);
+  if (n >= 4) puff(x, y, z, color, 1, .35 + n * .02, .35, 0, true); // the flash hangs a moment after the sparks go
   const mtl = SPARK_MAT[color] || (SPARK_MAT[color] = new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(2.2) }));
   for (let i = 0; i < n; i++) {
     const m = new THREE.Mesh(SPARK_GEO, mtl);
@@ -1143,7 +1153,7 @@ function spark(x, y, z, color = 0xffc070, n = 10, sp = 5) {
 const PUFF_TEX = canvasTex(64, 64, (g) => { const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,.9)'); gr.addColorStop(.45, 'rgba(255,255,255,.4)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); }, false);
 const PUFFS = [], DUST = HB ? 0xbcae80 : MW ? 0x8c8272 : 0x9ca2a8;
 function puff(x, y, z, color = DUST, n = 5, size = .7, life = .9, up = .8, glow = false) {
-  for (let i = 0; i < n && PUFFS.length < 110; i++) {
+  for (let i = 0; i < n && PUFFS.length < 160; i++) {
     const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: PUFF_TEX, color, transparent: true, opacity: 0, depthWrite: false, blending: glow ? THREE.AdditiveBlending : THREE.NormalBlending, fog: !glow }));
     m.position.set(x + rnd(-.25, .25), y + rnd(0, .15), z + rnd(-.25, .25)); const s = size * rnd(.6, 1.1); m.scale.setScalar(s); m.material.rotation = rnd(0, 6); scene.add(m);
     const a = rnd(0, 6.28), sp = rnd(.4, 1.4) * (glow ? .2 : 1); PUFFS.push({ m, vx: Math.cos(a) * sp, vy: rnd(.2, 1) * up, vz: Math.sin(a) * sp, life: life * rnd(.75, 1.2), t: 0, s0: s, o0: glow ? 1 : .5, glow });
@@ -1155,7 +1165,7 @@ function debris(x, y, z, n = 6, color = 0x55595e, sp = 3.5) {
   for (let i = 0; i < n && fx.length < 200; i++) { const m = new THREE.Mesh(DEB_GEO, mtl); m.position.set(x, y, z); m.scale.setScalar(rnd(.6, 2)); m.rotation.set(rnd(0, 6), rnd(0, 6), 0); scene.add(m);
     fx.push({ m, vx: rnd(-sp, sp), vy: rnd(.5, 1) * sp, vz: rnd(-sp, sp), life: rnd(1.6, 2.6), bounce: true, spin: rnd(-12, 12) }); }
 }
-const muzzle = (x, y, z) => { puff(x, y, z, 0xffb070, 1, .55, .1, 0, true); puff(x, y, z, 0x8a8a8a, 2, .35, .5, .5); };
+const muzzle = (x, y, z) => { puff(x, y, z, 0xffb070, 1, .55, .1, 0, true); smoke(x, y, z, 2, .3, .45, 1.6); };
 // footprints in Harbor's grit: the player's, and anybody walking with her, fading as the rain fills them
 const PRINTS = [], PRINT_GEO = new THREE.PlaneGeometry(.17, .34).rotateX(-Math.PI / 2), PRINT_MAT = new THREE.MeshBasicMaterial({ color: 0x241e12, transparent: true, opacity: .6, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
 function footprint(o, side) {
@@ -1669,7 +1679,7 @@ if (MW) MH.update = dt => {
   // the crowd and the saved stand and watch; the saved walk into the square
   for (const c of S.civs) {
     if (c.state === 'safe' && c.goal) { const d = Math.hypot(c.goal.x - c.x, c.goal.z - c.z); if (d > .3) { const a = Math.atan2(c.goal.x - c.x, c.goal.z - c.z); c.speed = 2.4; c.yaw += angDiff(c.yaw, a) * Math.min(1, dt * 6); moveCircle(c, Math.sin(a) * 2.4 * dt, Math.cos(a) * 2.4 * dt, .3); } else { c.speed = 0; c.yaw += angDiff(c.yaw, Math.atan2(-c.x, -14 - c.z)) * dt * 2; } }
-    c.phase += dt * (4 + (c.speed || 0) * 2);
+    c.phase += dt * strideRate(c.speed || 0);
     const st = c.state === 'wait' ? 'cower' : c.state === 'crowd' ? 'lantern' : c.state === 'follow' && !c.speed ? 'idle' : 'idle';
     c.h.root.position.set(c.x, 0, c.z); c.h.root.rotation.y = c.yaw;
     c.h.pose(poseFor({ state: st, t: G.t + c.x, phase: c.phase, speed: c.speed || 0 }), 8, dt);
@@ -1746,7 +1756,8 @@ if (HB) {
   const N = 700, rp = new Float32Array(N * 6); HBS.rain = { N, rp };
   for (let i = 0; i < N; i++) { const x = rnd(-30, 30), y = rnd(0, 22), z = rnd(-40, 10); rp.set([x, y, z, x - .25, y - .9, z], i * 6); }
   const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.BufferAttribute(rp, 3));
-  HBS.rainMesh = new THREE.LineSegments(rg, new THREE.LineBasicMaterial({ color: 0xd8cf9a, transparent: true, opacity: .35 })); HBS.rainMesh.frustumCulled = false; scene.add(HBS.rainMesh);
+  { const rc = new Float32Array(N * 8); for (let i = 0; i < N; i++) { const a = rnd(.25, .6); rc.set([.85, .82, .64, 0, 1, .97, .8, a], i * 8); } rg.setAttribute('color', new THREE.BufferAttribute(rc, 4)); }
+  HBS.rainMesh = new THREE.LineSegments(rg, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: .8, depthWrite: false })); HBS.rainMesh.frustumCulled = false; scene.add(HBS.rainMesh);
   // the Second Opinion's drop skiff on the pad
   const skiff = new THREE.Group(); skiff.position.set(-8.5, 30, 3); scene.add(skiff); HBS.skiff = skiff; player.h.root.visible = false;
   HBS.skFlame = new THREE.Mesh(new THREE.ConeGeometry(1, 3.2, 10), new THREE.MeshBasicMaterial({ color: 0xffa040, transparent: true, opacity: .8 })); HBS.skFlame.rotation.x = Math.PI; HBS.skFlame.position.y = -1.2; skiff.add(HBS.skFlame);
@@ -2095,7 +2106,7 @@ if (HL) MH.boss = dt => {
       B.charging = true; B.vx = Math.sin(c.a) * 13; B.vz = Math.cos(c.a) * 13; c.lane.material.opacity = .15;
       if (!c.hit && Math.hypot(p.x - B.x, p.z - B.z) < 1.35) { c.hit = true; if (hurtPlayer(20, Math.sin(c.a) * 2, Math.cos(c.a) * 2)) { if (!SAVE.boots) playerKnockdown(Math.sin(c.a) * 7, Math.cos(c.a) * 7); else SFX.big(); } }
     } else { scene.remove(c.lane); HBS.chg = null; B.wake = 0; B.charging = false; B.vx *= .2; B.vz *= .2;
-      if (B.chargeWall) { B.chargeWall = false; B.state = 'stagger'; B.st = -.9; SFX.clang(); shake(.4); spark(B.x, 1.2, B.z, 0xffffff, 12, 4); debris(B.x, 1.3, B.z, 14, 0x55595e, 5); puff(B.x, 1, B.z, DUST, 8, 1.2, 1.3, .5); } HBS.chT = HBS.p2 ? rnd(3.5, 5) : rnd(5.5, 8);
+      if (B.chargeWall) { B.chargeWall = false; B.state = 'stagger'; B.st = -.9; SFX.clang(); shake(.4); spark(B.x, 1.2, B.z, 0xffffff, 12, 4); debris(B.x, 1.3, B.z, 14, 0x55595e, 5); puff(B.x, 1, B.z, DUST, 8, 1.2, 1.3, .5); smoke(B.x, 1.4, B.z, 4, .5, 1.4, 4); } HBS.chT = HBS.p2 ? rnd(3.5, 5) : rnd(5.5, 8);
       if (!c.hit && !HBS.beats.missed) { HBS.beats.missed = 1; say('He hits the wreck behind me instead. It doesn\'t move. Neither, for a second, does he.'); B.state = 'stagger'; B.st = -.6; } }
   }
 };
@@ -2654,7 +2665,7 @@ function chargeAI(B, dt) {
   else if (c.t < W + .5 && !B.chargeWall) { B.charging = true; B.vx = Math.sin(c.a) * 13; B.vz = Math.cos(c.a) * 13; c.lane.material.opacity = .15;
     if (!c.hit && d < 1.35) { c.hit = true; if (hurtPlayer(B.T.dmg, Math.sin(c.a) * 2, Math.cos(c.a) * 2) && !SAVE.boots) { playerKnockdown(Math.sin(c.a) * 7, Math.cos(c.a) * 7); } } }
   else { scene.remove(c.lane); B.chg = null; B.wake = 0; B.charging = false; B.vx *= .2; B.vz *= .2; B.chT = rnd(3.5, 6);
-    if (B.chargeWall) { B.chargeWall = false; B.state = 'stagger'; B.st = -.9; SFX.clang(); shake(.4); spark(B.x, 1.2, B.z, 0xffffff, 12, 4); debris(B.x, 1.3, B.z, 14, 0x55595e, 5); puff(B.x, 1, B.z, DUST, 8, 1.2, 1.3, .5); } }
+    if (B.chargeWall) { B.chargeWall = false; B.state = 'stagger'; B.st = -.9; SFX.clang(); shake(.4); spark(B.x, 1.2, B.z, 0xffffff, 12, 4); debris(B.x, 1.3, B.z, 14, 0x55595e, 5); puff(B.x, 1, B.z, DUST, 8, 1.2, 1.3, .5); smoke(B.x, 1.4, B.z, 4, .5, 1.4, 4); } }
 }
 if (RN) MH.intro = () => {
   const C = RNS.c;
@@ -2975,7 +2986,7 @@ function updatePlayer(dt) {
   for (const e of enemies) { if (e.down || e.y > .6) continue; const dx = p.x - e.x, dz = p.z - e.z, d = Math.hypot(dx, dz), r = .7 * (e.T.scale || 1); if (d < r && d > .001) moveCircle(p, dx / d * (r - d) * .5, dz / d * (r - d) * .5, .38); }
   for (const c of crates) { const dx = p.x - c.x, dz = p.z - c.z, r = c.s / 2 + .38; if (Math.abs(dx) < r && Math.abs(dz) < r && c.y < .5) { if (r - Math.abs(dx) < r - Math.abs(dz)) moveCircle(p, Math.sign(dx) * (r - Math.abs(dx)), 0, .38); else moveCircle(p, 0, Math.sign(dz) * (r - Math.abs(dz)), .38); } }
   p.speed = Math.hypot(p.vx, p.vz);
-  p.phase += dt * (4 + p.speed * 1.7);
+  p.phase += dt * strideRate(p.speed);
   G.inAcid = POOLS.length && inPool(p.x, p.z);
   if (POOLS.length && p.state !== 'dodge' && p.state !== 'down' && inPool(p.x, p.z)) { p.hp -= 9 * dt; player.h.reg.acid = Math.min(.35, (player.h.reg.acid || 0) + dt * .25); p.lastHurt = G.t; if (p.hp <= 0) { p.hp = 0; playerDown(); }
     if (!G.poolHint) { G.poolHint = true; hint('Acid · get out of it · knock them into it instead', 4); } }
@@ -3018,7 +3029,7 @@ function updateEnemy(e, dt) {
   if (spd > .01) {
     const wall = moveCircle(e, e.vx * dt, e.vz * dt, .36 * (T.scale || 1));
     if (wall && spd > 6 && e.charging) { e.chargeWall = true; }
-    else if (wall && spd > 6) { damageEnemy(e, Math.round(spd * 2.2), -e.vx * .3, -e.vz * .3, 0, 'wall'); spark(e.x, 1 + e.y, e.z, 0xffffff, 10, 4); shake(.15); debris(e.x, 1 + e.y, e.z, 7); puff(e.x, 1 + e.y, e.z, DUST, 5, .8, 1, .3); if (!G.wallQuip) { G.wallQuip = true; say('The wall does most of the work. I just introduce them.'); } e.vx *= -.2; e.vz *= -.2; }
+    else if (wall && spd > 6) { damageEnemy(e, Math.round(spd * 2.2), -e.vx * .3, -e.vz * .3, 0, 'wall'); spark(e.x, 1 + e.y, e.z, 0xffffff, 10, 4); shake(.15); debris(e.x, 1 + e.y, e.z, 7); puff(e.x, 1 + e.y, e.z, DUST, 5, .8, 1, .3); smoke(e.x, 1.2, e.z, 2, .4, 1, 3); if (!G.wallQuip) { G.wallQuip = true; say('The wall does most of the work. I just introduce them.'); } e.vx *= -.2; e.vz *= -.2; }
     const fr = e.y > 0 || G.zeroG ? .5 : 9; e.vx = damp(e.vx, 0, fr, dt); e.vz = damp(e.vz, 0, fr, dt);
   }
   // burn while standing: crushed flat
@@ -3087,7 +3098,7 @@ function updateEnemy(e, dt) {
     G.callout = G.enc; const who = e.type.startsWith('warden') ? 'WARDEN!' : e.type.startsWith('poacher') ? 'POACHER!' : 'CREW!';
     say(L(who, ['Spread out! Flank her!', 'Two on the left, two on the right. She can\'t watch both.', 'Get behind something, she throws people.'][(Math.random() * 3) | 0]));
   }
-  e.speed = damp(e.speed || 0, Math.abs(sp), 8, dt); e.phase += dt * (4 + e.speed * 2);
+  e.speed = damp(e.speed || 0, Math.abs(sp), 8, dt); e.phase += dt * strideRate(e.speed);
   // thrown bodies bowl into other people
   if (e.thrown) {
     if (spd < 2.5) e.thrown = false;
@@ -3131,7 +3142,7 @@ function updateAlly(a, dt) {
     a.swing = Math.max(0, (a.swing || 0) - dt); if (a.swing > 0) state = 'strike';
   }
   // keep allies from passing closed doors: simple — they use inWalk too
-  a.speed = damp(a.speed, sp, 8, dt); a.phase += dt * (4 + a.speed * 2);
+  a.speed = damp(a.speed, sp, 8, dt); a.phase += dt * strideRate(a.speed);
   a.h.root.position.set(a.x, 0, a.z); a.h.root.rotation.y = a.yaw;
   a.h.pose(poseFor({ state, t: G.t + a.x, phase: a.phase, speed: a.speed, guard: enemies.some(e => e.alive && Math.hypot(e.x - a.x, e.z - a.z) < 5), k: 0 }), 12, dt);
 }
@@ -3170,6 +3181,7 @@ function updateBolts(dt) {
   }
   for (let i = fx.length - 1; i >= 0; i--) { const f = fx[i]; f.life -= dt; f.vy -= (f.bounce ? G.gravity * 1.4 : 9) * dt; f.m.position.x += f.vx * dt; f.m.position.y += f.vy * dt; f.m.position.z += f.vz * dt;
     if (f.bounce) { if (f.m.position.y < .02) { f.m.position.y = .02; f.vy = Math.abs(f.vy) * .3; f.vx *= .55; f.vz *= .55; f.spin *= .5; } f.m.rotation.x += f.spin * dt; f.m.rotation.z += f.spin * .7 * dt; if (f.life < .4) f.m.scale.multiplyScalar(.9); }
+    else if (f.life < .25) f.m.scale.setScalar(Math.max(.2, f.life * 4));
     if (f.life <= 0) { scene.remove(f.m); fx.splice(i, 1); } }
 }
 
@@ -3307,7 +3319,7 @@ function walkersTick(dt) {
     if (player.sprinting && pd < 2.6 && w.flinch <= 0 && !fleeing) w.flinch = .55;
     w.speed = damp(w.speed, Math.hypot(vx, vz), 6, dt); w.x += vx * dt; w.z += vz * dt;
     if (Math.hypot(vx, vz) > .2) w.yaw = w.yaw + angDiff(w.yaw, Math.atan2(vx, vz)) * Math.min(1, dt * 6);
-    w.ph += dt * w.speed * 2.6; w.h.root.position.set(w.x, 0, w.z); w.h.root.rotation.y = w.yaw;
+    w.ph += dt * strideRate(w.speed * 1.3); w.h.root.position.set(w.x, 0, w.z); w.h.root.rotation.y = w.yaw;
     w.h.pose(poseFor({ state: 'idle', t: G.t + w.x, phase: w.ph, speed: w.speed * 1.3 }), 8, dt);
     if (w.flinch > 0) { w.flinch -= dt; w.h.tilt.rotation.x = -Math.sin(Math.min(1, w.flinch / .55) * Math.PI) * .25; } else w.h.tilt.rotation.x = 0;
     if (pd < 5 && !fleeing) _hl(w.h, w.x, w.z, w.yaw, pd < 2.5 ? 1 : .6);
@@ -3659,8 +3671,61 @@ function spaceTick(dt) {
   for (const f of SPACE.flare) { f.m.visible = SPACE.vis > .01; if (!f.m.visible) continue; const x = lerp(_sv.x, -_sv.x * .6, f.t), y = lerp(_sv.y, -_sv.y * .6, f.t);
     _sv2.set(x, y, .5).unproject(camera).sub(cam).normalize().add(cam); f.m.position.copy(_sv2); f.m.material.opacity = SPACE.vis * (f.t === 0 ? .35 : .22) * (1 - Math.hypot(_sv.x, _sv.y) * .35); }
 }
+// ---- effects polish: smoke that lingers, fires on the wreckage, flames that flicker, rain that splashes and runs on the visor
+function smoke(x, y, z, n = 3, dark = .5, size = 1.1, life = 3.5) { const c = new THREE.Color().setScalar(.35 + (1 - dark) * .4);
+  for (let i = 0; i < n; i++) { puff(x, y, z, c.getHex(), 1, size, life, .35); const p = PUFFS[PUFFS.length - 1]; if (p && !p.glow) { p.o0 = .22 + dark * .12; p.vx += WIND.x * .6; p.vz += WIND.z * .6; p.smoke = true; } } }
+const WIND = { x: HB ? .9 : .05, z: HB ? .25 : .02 };
+// flame shader: a cone that's white at the root, orange, then gone, licking with noise
+const FLAME_VS = 'varying vec2 vUv; varying float vY; uniform float t; void main(){ vUv = uv; vec3 p = position; float k = uv.y; p.x += sin(t * 13. + p.y * 6.) * .06 * k; p.z += cos(t * 11. + p.y * 5.) * .06 * k; vY = uv.y; gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.); }';
+const FLAME_FS = `uniform float t, inten; uniform vec3 hot, cool; varying vec2 vUv; varying float vY;
+  void main(){ float n = sin(vUv.x * 40. + t * 17.) * .5 + .5; float a = 1. - smoothstep(.3, 1., vY + n * .14); vec3 c = mix(hot, cool, smoothstep(0., .7, vY)) * inten;
+    gl_FragColor = vec4(c * a, a);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+  }`;
+const FLAMES = [];
+function flameMat(hot = 0xfff0c0, cool = 0xff6a10, inten = 3) { const m = new THREE.ShaderMaterial({ uniforms: { t: { value: 0 }, inten: { value: inten }, hot: { value: new THREE.Color(hot) }, cool: { value: new THREE.Color(cool) } }, vertexShader: FLAME_VS, fragmentShader: FLAME_FS, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }); FLAMES.push(m); return m; }
+if (HB) {
+  for (const f of [HBS.skFlame, HBS.flame]) if (f) { f.material = flameMat(0xfff4d0, 0xff7a20, 3.2); }
+  // wreckage still burning: a few fires that never quite go out, each with its smoke
+  TERRA.fires = [];
+  const spots = HL ? [[-7.4, -12.6], [5.4, -26.4], [-4.2, -38], [3.6, -37.6]] : RN ? Object.values(ROOMS).filter(r => r.open && !r.link).flatMap(r => [[r.x0 + 3, r.z0 + 4], [r.x1 - 3, r.z0 + 8]]) : [];
+  for (const [x, z] of spots) { const g = new THREE.Group(); g.position.set(x, 0, z); scene.add(g);
+    for (let i = 0; i < 3; i++) { const c = new THREE.Mesh(new THREE.ConeGeometry(.22 + i * .05, .9 - i * .15, 10, 1, true), flameMat(0xfff0c0, 0xff5a10, 2.6)); c.geometry.translate(0, .45 - i * .07, 0); c.position.set(Math.cos(i * 2.1) * .2, .02, Math.sin(i * 2.1) * .2); c.rotation.y = i; g.add(c); }
+    const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: PUFF_TEX, color: new THREE.Color(3, 1.4, .5), depthWrite: false, blending: THREE.AdditiveBlending, transparent: true, opacity: .5 })); glow.scale.setScalar(2.4); glow.position.y = .5; g.add(glow);
+    for (let i = 0; i < 5; i++) debris(x + rnd(-.4, .4), .05, z + rnd(-.4, .4), 1, 0x222222, .2);
+    TERRA.fires.push({ g, glow, x, z, t: rnd(0, 1) }); }
+  // splashes: tiny rings where the rain lands on open ground near her
+  TERRA.spl = []; const sg = new THREE.RingGeometry(.6, 1, 12).rotateX(-Math.PI / 2);
+  for (let i = 0; i < 46; i++) { const m = new THREE.Mesh(sg, new THREE.MeshBasicMaterial({ color: 0xe8e0c0, transparent: true, opacity: 0, depthWrite: false })); m.visible = false; scene.add(m); TERRA.spl.push({ m, t: 1 }); }
+}
+// the Ox's engine hall breathes heat and smoke when the burn is on; the Processor hall too
+const SMOKERS = [];
+if (OX && ROOMS.engine) for (const x of [-5.5, 5.5]) SMOKERS.push({ x, y: 1.2, z: -57.5, rate: () => G.burn ? .12 : enc && enc.engine && enc.engine.started ? .5 : 2.5, t: 0, dark: .7 });
+if (TF && ROOMS.hall) SMOKERS.push({ x: 0, y: 3, z: -44, rate: () => TFS.powered ? .5 : 3, t: 0, dark: .3 });
+function effectsTick(dt) {
+  for (const m of FLAMES) m.uniforms.t.value = G.t;
+  if (TERRA.fires) for (const f of TERRA.fires) { const fl = .8 + .2 * Math.sin(G.t * 23 + f.x) * Math.sin(G.t * 9 + f.z); f.glow.material.opacity = .45 * fl; f.glow.scale.setScalar(2.2 + fl * .5);
+    if ((f.t -= dt) <= 0 && Math.hypot(f.x - player.x, f.z - player.z) < 40) { f.t = rnd(.25, .5); smoke(f.x + rnd(-.2, .2), .9, f.z + rnd(-.2, .2), 1, .85, 1, 5); } }
+  for (const sm of SMOKERS) if ((sm.t -= dt) <= 0 && Math.abs(sm.z - player.z) < 25) { sm.t = sm.rate(); smoke(sm.x, sm.y, sm.z, 1, sm.dark, 1.4, 4.5); }
+  if (HB && TERRA.spl) { const raining = HBS.rainMesh && HBS.rainMesh.visible;
+    if (raining) { TERRA.splAcc = (TERRA.splAcc || 0) + dt * (EVS && EVS.stormT > 0 ? 70 : 40);
+      while (TERRA.splAcc > 1) { TERRA.splAcc--; const r = TERRA.spl.find(o => o.t >= 1); if (!r) break; const a = Math.random() * 6.28, d = 1 + Math.sqrt(Math.random()) * 9;
+        r.t = 0; r.m.position.set(player.x + Math.cos(a) * d, .015, player.z + Math.sin(a) * d); r.m.visible = true; } }
+    for (const r of TERRA.spl) { if (r.t >= 1) continue; r.t += dt * 4; r.m.scale.setScalar(.02 + r.t * .07); r.m.material.opacity = .45 * (1 - r.t); if (r.t >= 1) r.m.visible = false; } }
+  // drops on the visor: they gather in the rain, run, and clear indoors
+  const wetView = HB && HBS.rainMesh && HBS.rainMesh.visible && G.phase === 'play' ? (EVS && EVS.stormT > 0 ? 1 : .65) : 0;
+  POST.rain = damp(POST.rain || 0, wetView, wetView > (POST.rain || 0) ? .4 : .25, dt);
+}
+// a sheet of drops for the visor: offset vectors in RG, coverage in A, so the composite can bend the view through them
+const DROPS = (() => { const N = 256, d = new Uint8Array(N * N * 4); for (let i = 0; i < d.length; i += 4) { d[i] = d[i + 1] = 128; d[i + 2] = 0; d[i + 3] = 0; }
+  const drop = (cx, cy, r, sy = 1) => { for (let y = -r * sy | 0; y <= r * sy; y++) for (let x = -r | 0; x <= r; x++) { const nx = x / r, ny = y / (r * sy), q = nx * nx + ny * ny; if (q > 1) continue;
+    const px = ((cx + x) % N + N) % N, py = ((cy + y) % N + N) % N, o = (py * N + px) * 4, h = Math.sqrt(1 - q); d[o] = 128 + nx * 110 * (1 - h * .3) | 0; d[o + 1] = 128 + ny * 110 * (1 - h * .3) | 0; d[o + 2] = 255 * h | 0; d[o + 3] = 255; } };
+  for (let i = 0; i < 70; i++) drop(Math.random() * N | 0, Math.random() * N | 0, 2 + Math.random() * 5);
+  for (let i = 0; i < 9; i++) { const x = Math.random() * N | 0, y = Math.random() * N | 0, r = 2 + Math.random() * 2; for (let k = 0; k < 8; k++) drop(x, y + k * r * 1.6, r * (1 - k * .06), 1.3); } // runs
+  const t = new THREE.DataTexture(d, N, N); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t; })();
 // ---- the world tick
-function worldTick(dt) { walkersTick(dt); interiorTick(dt); terrainTick(dt); spaceTick(dt); }
+function worldTick(dt) { walkersTick(dt); interiorTick(dt); terrainTick(dt); spaceTick(dt); effectsTick(dt); }
 
 // ---------------------------------------------------------------- graphics tick: fixtures, room light, Harbor air, impacts
 let shadowSweep = 0;
