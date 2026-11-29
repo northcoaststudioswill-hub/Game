@@ -427,10 +427,10 @@ function boxGeo(w, h, d, tile = 2, rad) {
   }
   // UVs in world metres so textures tile evenly; face order px nx py ny pz nz
   const dims = [[d, h], [d, h], [w, d], [w, d], [w, h], [w, h]], per = uv.count / 6;
-  for (let f = 0; f < 6; f++) for (let i = 0; i < per; i++) { const k = f * per + i; uv.setXY(k, uv.getX(k) * dims[f][0] / tile, uv.getY(k) * dims[f][1] / tile); }
+  if (tile !== 'fit') for (let f = 0; f < 6; f++) for (let i = 0; i < per; i++) { const k = f * per + i; uv.setXY(k, uv.getX(k) * dims[f][0] / tile, uv.getY(k) * dims[f][1] / tile); }
   return g;
 }
-function box(w, h, d, m, x, y, z, parent = scene, tile = 2) { const mesh = new THREE.Mesh(boxGeo(w, h, d, tile), m); mesh.position.set(x, y, z); parent.add(mesh); return mesh; }
+function box(w, h, d, m, x, y, z, parent = scene, tile = 2) { const mesh = new THREE.Mesh(boxGeo(w, h, d, m === M.crate ? 'fit' : tile), m); // a crate shows its whole face once mesh.position.set(x, y, z); parent.add(mesh); return mesh; }
 
 // ---------------------------------------------------------------- level: the Patient Ox
 // Rooms run toward -Z. Corridors overlap rooms by 1 m in the walk test so junctions are seamless.
@@ -3691,8 +3691,8 @@ if (HB) {
   TERRA.fires = [];
   const spots = HL ? [[-7.4, -12.6], [5.4, -26.4], [-4.2, -38], [3.6, -37.6]] : RN ? Object.values(ROOMS).filter(r => r.open && !r.link).flatMap(r => [[r.x0 + 3, r.z0 + 4], [r.x1 - 3, r.z0 + 8]]) : [];
   for (const [x, z] of spots) { const g = new THREE.Group(); g.position.set(x, 0, z); scene.add(g);
-    for (let i = 0; i < 3; i++) { const c = new THREE.Mesh(new THREE.ConeGeometry(.22 + i * .05, .9 - i * .15, 10, 1, true), flameMat(0xfff0c0, 0xff5a10, 2.6)); c.geometry.translate(0, .45 - i * .07, 0); c.position.set(Math.cos(i * 2.1) * .2, .02, Math.sin(i * 2.1) * .2); c.rotation.y = i; g.add(c); }
-    const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: PUFF_TEX, color: new THREE.Color(3, 1.4, .5), depthWrite: false, blending: THREE.AdditiveBlending, transparent: true, opacity: .5 })); glow.scale.setScalar(2.4); glow.position.y = .5; g.add(glow);
+    for (let i = 0; i < 3; i++) { const c = new THREE.Mesh(new THREE.ConeGeometry(.22 + i * .05, .9 - i * .15, 10, 1, true), flameMat(0xffc070, 0xff4a08, 1.35)); c.geometry.translate(0, .45 - i * .07, 0); c.position.set(Math.cos(i * 2.1) * .2, .02, Math.sin(i * 2.1) * .2); c.rotation.y = i; g.add(c); }
+    const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: PUFF_TEX, color: new THREE.Color(1.6, .6, .15), depthWrite: false, blending: THREE.AdditiveBlending, transparent: true, opacity: .4 })); glow.scale.setScalar(2.2); glow.position.y = .5; g.add(glow);
     for (let i = 0; i < 5; i++) debris(x + rnd(-.4, .4), .05, z + rnd(-.4, .4), 1, 0x222222, .2);
     TERRA.fires.push({ g, glow, x, z, t: rnd(0, 1) }); }
   // splashes: tiny rings where the rain lands on open ground near her
@@ -3705,7 +3705,7 @@ if (OX && ROOMS.engine) for (const x of [-5.5, 5.5]) SMOKERS.push({ x, y: 1.2, z
 if (TF && ROOMS.hall) SMOKERS.push({ x: 0, y: 3, z: -44, rate: () => TFS.powered ? .5 : 3, t: 0, dark: .3 });
 function effectsTick(dt) {
   for (const m of FLAMES) m.uniforms.t.value = G.t;
-  if (TERRA.fires) for (const f of TERRA.fires) { const fl = .8 + .2 * Math.sin(G.t * 23 + f.x) * Math.sin(G.t * 9 + f.z); f.glow.material.opacity = .45 * fl; f.glow.scale.setScalar(2.2 + fl * .5);
+  if (TERRA.fires) for (const f of TERRA.fires) { const fl = .8 + .2 * Math.sin(G.t * 23 + f.x) * Math.sin(G.t * 9 + f.z); f.glow.material.opacity = .32 * fl; f.glow.scale.setScalar(2.2 + fl * .5);
     if ((f.t -= dt) <= 0 && Math.hypot(f.x - player.x, f.z - player.z) < 40) { f.t = rnd(.25, .5); smoke(f.x + rnd(-.2, .2), .9, f.z + rnd(-.2, .2), 1, .85, 1, 5); } }
   for (const sm of SMOKERS) if ((sm.t -= dt) <= 0 && Math.abs(sm.z - player.z) < 25) { sm.t = sm.rate(); smoke(sm.x, sm.y, sm.z, 1, sm.dark, 1.4, 4.5); }
   if (HB && TERRA.spl) { const raining = HBS.rainMesh && HBS.rainMesh.visible;
