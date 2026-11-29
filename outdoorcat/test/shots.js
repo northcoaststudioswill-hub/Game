@@ -1,0 +1,36 @@
+/* Screenshot rig: drives the real build in headless Chromium and saves frames.
+   usage: node test/shots.js [outdir]   (look at the frames before claiming a visual fix) */
+const {chromium}=require('playwright');const path=require('path');
+(async()=>{const out=process.argv[2]||path.join(__dirname,'shots');require('fs').mkdirSync(out,{recursive:true});
+ const br=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
+ const pg=await br.newPage({viewport:{width:960,height:540},deviceScaleFactor:1});const errs=[];
+ pg.on('console',m=>{if(m.type()==='error')errs.push(m.text())});pg.on('pageerror',e=>errs.push('PAGEERROR '+e.message));
+ await pg.goto('file://'+path.join(__dirname,'..','index.html'));await pg.waitForTimeout(700);
+ const shot=async n=>{await pg.waitForTimeout(450);await pg.screenshot({path:path.join(out,n+'.png')})};
+ const ev=f=>pg.evaluate(f);
+ await shot('01-title');
+ await ev(()=>{__oc.OCF.reset();__oc.OCF.home()});await shot('02-home');
+ await ev(()=>{__oc.OCF.tp(120,90)});await shot('03-home-will');
+ await ev(()=>{__oc.OCF.talk('MARCUS')});await shot('04-talk-marcus');
+ await ev(()=>{__oc.OCF.lvl(4);__oc.OCF.open('tree')});await shot('05-tree');
+ await ev(()=>{__oc.OCF.give('feather',3);__oc.OCF.give('yarn',3);__oc.OCF.give('tuna',1);__oc.OCF.open('stash')});await shot('06-stash');
+ await ev(()=>{__oc.OCF.open('decor')});await shot('07-decor');
+ await ev(()=>{const S=__oc.SV();for(const d of DECOR)S.deco.owned[d.id]=1;S.deco.placed=DECOR.map((d,i)=>({id:d.id,x:40+(i%6)*46,y:110+((i/6)|0)*44,r:0}));__oc.OCF.home();__oc.OCF.tp(160,200)});await shot('08-decor-all');
+ await ev(()=>{__oc.SV().deco.placed=[];__oc.OCF.open('deploy')});await shot('09-deploy');
+ await ev(()=>{__oc.OCF.go()});await pg.waitForTimeout(600);await shot('10-street');
+ await ev(()=>{__oc.OCF.tp(700,600)});await shot('11-park');
+ await ev(()=>{__oc.OCF.tp(230,112)});await pg.waitForTimeout(700);await shot('12-alley');
+ await ev(()=>{__oc.OCF.tp(830,110)});await pg.waitForTimeout(700);await shot('13-king');
+ await ev(()=>{__oc.OCF.tp(1250,180)});await pg.waitForTimeout(500);await shot('14-lot');
+ await ev(()=>{__oc.OCF.tp(250,700)});await shot('15-yards');
+ await ev(()=>{__oc.OCF.tp(770,800);__oc.OCF.time(140)});await shot('16-dusk');
+ await ev(()=>{__oc.OCF.time(280)});await shot('17-night');
+ await ev(()=>{__oc.OCF.pack('tuna');__oc.OCF.pack('feather');__oc.OCF.tp(1000,790)});await pg.waitForTimeout(300);
+ await ev(()=>{__oc.RUN().leftHome=true;__oc.OCF.tp(770,838);__oc.OCF.clear()});await pg.waitForTimeout(4200);await shot('18-home-win');
+ await ev(()=>{__oc.OCF.tp(160,120);0});await pg.keyboard.press('KeyZ');await shot('19-home-again');
+ await ev(()=>{for(const w of['WILL','ERIN','LOUIE','MARCUS','CROW']){const m=__oc.SV().m[w];m.given=true}__oc.OCF.learn('hiss');__oc.OCF.learn('trap');__oc.OCF.learn('pstrike');__oc.OCF.give('rope',2);__oc.OCF.open('deploy')});await shot('20-deploy-missions');
+ await ev(()=>{__oc.OCF.go();__oc.OCF.clear();__oc.OCF.tp(700,790);for(const k of['alleycat','raccoon','squirrel'])__oc.OCF.foe(k,700+Math.random()*60-30,750,{al:true,aw:1});dropItem('tuna',690,800);dropItem('ring',712,802)});
+ await pg.keyboard.down('KeyW');await pg.waitForTimeout(250);await pg.keyboard.up('KeyW');await pg.keyboard.press('KeyC');await pg.keyboard.press('KeyX');await pg.waitForTimeout(120);await pg.keyboard.press('KeyZ');await pg.waitForTimeout(90);await pg.screenshot({path:path.join(out,'21-fight.png')});
+ await pg.keyboard.press('Enter');await shot('22-pause');
+ await ev(()=>{state='raid';__oc.OCF.pack('spoon');__oc.OCF.foe('dog',__oc.C.x+20,__oc.C.y,{al:true,aw:1});__oc.C.hp=5});await pg.waitForTimeout(3500);await shot('23-knocked-out');
+ console.log(errs.length?'ERRORS:\n'+[...new Set(errs)].slice(0,12).join('\n'):'no console errors');await br.close()})();

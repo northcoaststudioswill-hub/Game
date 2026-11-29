@@ -1,0 +1,123 @@
+/* =====================================================================
+   OUTDOOR CAT — drawing the 3D picture
+   The camera sits behind and above the cat and never turns, so "up" on
+   the stick is always "away from you" - the same deal as Rootdeep 64.
+   ===================================================================== */
+'use strict';
+const CAM={x:160,z:120,init:false};
+function shadow(x,z,r,a){mPush();mT(x,.35,z);mS(r,1,r*.92);drawT(MESH.disc,{c:BLACK,a:a||.34,unlit:true});mPop()}
+function prop(m,x,y,z,ry,s,o){mPush();mT(x,y,z);if(ry)mRY(ry);if(s)mS(s);draw(m,o);mPop()}
+function ringAt(x,z,r,c,a,glow){mPush();mT(x,.5,z);mS(r);drawT(MESH.ring,{c:hex(c),a,unlit:true,glow:!!glow});mPop()}
+function discAt(x,z,r,c,a,glow){mPush();mT(x,.45,z);mS(r);drawT(MESH.disc,{c:hex(c),a,unlit:true,glow:!!glow});mPop()}
+function camSet(tx,tz,dt,D,pitch,snap){const k=CAM.init&&!snap?clamp(dt*5,0,1):1;CAM.x=lerp(CAM.x,tx,k);CAM.z=lerp(CAM.z,tz,k);CAM.init=true;
+ /* a tall phone sees a narrow slice, so pull back to keep the same width in view */
+ D*=Math.pow(Math.max(1,1.5/RN.asp),.85);
+ let sx=0,sy=0;if(RUN&&RUN.shake>.05){sx=R(-RUN.shake,RUN.shake)*.4;sy=R(-RUN.shake,RUN.shake)*.4}
+ if(window.__cam){setCam(window.__cam[0],window.__cam[1],.6);return}
+ setCam([CAM.x+sx,Math.sin(pitch)*D+sy,CAM.z+Math.cos(pitch)*D],[CAM.x+sx,5+sy,CAM.z-8],.72)}
+const seen=(x,z)=>Math.abs(x-CAM.x)<330&&z>CAM.z-420&&z<CAM.z+170;
+
+/* any four-legged animal: Louie's pose and springs, somebody else's meshes */
+function drawBeast(M,id,x,z,yaw,o){o=o||{};const dt=o.frozen?0:ADT,fast=o.atk>=0||o.hurt>=0||o.cast>=0||!!o.dash||o.charge>=0,S=aState(id,x,z,yaw);
+ aStep(S,x,z,yaw,dt,fast);const P=louiePose(S,o);aSpring(S,P,dt,fast?1100:260,fast?44:21);
+ const dr=(o.c||o.add)?{c:o.c,add:o.add}:null;mPush();mT(x,o.y||0,z);mRY(S.yaw);if(o.scale)mS(o.scale);if(o.crouch)mS(1.04,.74,1.06);if(o.spin){mRZ(o.spin);mRX(o.spin*.6)}
+ drawLouie(M,S,o,dr);mPop();return S}
+function drawCat(run){const yaw=Math.atan2(C.ax,C.ay),o={nosit:run&&(C.sneak||C.swing>0),crouch:C.sneak&&!C.dashT,
+  atk:C.swing>0?1-C.swing/C.swingD:-1,dash:C.dashT>0,hurt:C.hurt>0?1-C.hurt/.25:-1,down:C.down,cast:C.hissA>0?1-C.hissA/.5:-1,cheer:C.cheer>0?1-C.cheer/1.1:-1,happy:!run,
+  add:C.hurt>0?.6:(C.inv>0&&C.dashT<=0&&!C.down?.12+.1*Math.sin(time*26):0)};
+ const hid=run&&C.sneak&&inBush(RUN.M,C.x,C.y);
+ shadow(C.x,C.y,5.4);if(hid)o.c=[.6,.8,.6];
+ drawBeast(ANI.cat,'cat',C.x,C.y,yaw,o);
+ /* seen through walls and trees: a soft silhouette, only where something stands in front */
+ mPush();mT(C.x,0,C.y);mS(7.5,12,7.5);drawT(MESH.cyl,{c:hex('#ffd94d'),a:.42,unlit:true,behind:true});mPop();
+ if(C.swing>0&&C.swing>C.swingD-.14){const sa=clamp((C.swing-(C.swingD-.14))/.14,0,1),rg=CATBASE.range+(C.combo===2?5:0);
+  mPush();mT(C.x,6,C.y);mRY(yaw+(1-sa)*(C.combo===1?-1:1));mS(rg,1,rg);drawT(MESH.arc,{c:[1,1,.9],a:.85*sa,unlit:true,glow:true,nocull:true});mPop();
+  if(C.combo===2)ringAt(C.x,C.y,rg*(1.5-sa*.7),'#ffd94d',.4*sa,true)}
+ if(C.dashT>0)sprite(C.x-C.ax*8,6,C.y-C.ay*8,16,[1,.9,.6],.4,true)}
+
+/* ---------- the sky: day, dusk, night ---------- */
+function skyNow(){const t=RUN?RUN.t:0,D=[[.35,.85,.45],[.86,.82,.72],[.52,.54,.58],'#9cc8ec'],K=[[.6,.5,.3],[.95,.56,.34],[.46,.38,.44],'#e09060'],N=[[.2,.8,.5],[.3,.36,.58],[.2,.24,.4],'#0e1228'];
+ const mixS=(a,b,u)=>[[lerp(a[0][0],b[0][0],u),lerp(a[0][1],b[0][1],u),lerp(a[0][2],b[0][2],u)],mix3(a[1],b[1],u),mix3(a[2],b[2],u),mix3(a[3],b[3],u)];
+ if(t<RAID.dusk-30)return mixS(D,D,0);if(t<RAID.dusk)return mixS(D,K,(t-(RAID.dusk-30))/30);if(t<RAID.night-30)return mixS(K,K,0);if(t<RAID.night)return mixS(K,N,(t-(RAID.night-30))/30);return mixS(N,N,0)}
+const darkness=()=>RUN?clamp((RUN.t-(RAID.night-40))/40,0,1):0;
+
+function drawFoe(e){const F=FOES[e.kind];if(!seen(e.x,e.y))return;const dy=e.dead?e.dyT:0,sc=F.sc*(e.dead?Math.max(.05,1-dy*.8):1),fl=e.flash>0?.5:0;
+ const wind=e.st==='wind';let o={id:0,nosit:e.al||e.kind==='dog',scale:sc,add:fl+(wind?.1+.1*Math.sin(time*40):0),c:e.hunt?[1.05,.9,.9]:null,
+  atk:e.st==='lunge'?1-e.t/.2:-1,charge:wind?1:-1,hurt:e.flash>0?1-e.flash/.14:-1,y:e.dead?Math.sin(dy*3.14159)*12:0,spin:e.dead?dy*5:0,frozen:e.stun>0&&!e.dead,happy:false};
+ if(e.kind==='crow'){const z=e.z||0;shadow(e.x,e.y,5*(1-z/60),.3);const fp=z>2?Math.sin(time*18+e.id*9)*.8:.15;
+  mPush();mT(e.x,5+z+(e.dead?Math.sin(dy*3.14159)*10:0),e.y);mRY(e.yaw);if(e.st==='swoop')mRX(.5);if(e.dead){mRZ(dy*6);mS(Math.max(.05,1-dy*.8))}
+  const od={add:fl+(wind?.3:0),c:wind?[1.6,.7,.7]:null};draw(MESH.crow,od);mPush();mT(1.6,1,-.5);mRZ(fp);draw(MESH.crowW,od);mPop();mPush();mS(-1,1,1);gl.frontFace(gl.CW);mT(1.6,1,-.5);mRZ(fp);draw(MESH.crowW,od);gl.frontFace(gl.CCW);mPop();mPop();
+  if(wind){mPush();mT(e.x+e.dx*60,.5,e.y+e.dy*60);mRY(Math.atan2(e.dx,e.dy));mS(5,1,120);drawT(MESH.cube,{c:hex('#ff6a5a'),a:.3,unlit:true});mPop()}
+  return}
+ shadow(e.x,e.y,e.r*1.1);
+ const m=e.kind==='dog'?CAST.LOUIE:e.kind==='king'?ANI.raccoon:e.kind==='alleycat'?(e.id>.5?ANI.alleycat:ANI.alleycat2):ANI[e.kind];
+ if(e.kind==='dog')o.c=wind?[.75,.45,.45]:[.5,.42,.4];
+ const S=drawBeast(m,'f'+e.id,e.x,e.y,e.yaw,o);
+ if(e.dead)return;
+ if(e.kind==='king'){mPush();mT(e.x,0,e.y);mRY(S.yaw);mS(sc);mT(0,13.4+S.cur.ry,7);draw(MESH.crown,{unlit:true,add:.1});mPop()}
+ if(e.root>0)ringAt(e.x,e.y,e.r+4,'#c8a060',.9);
+ if(e.stun>0)for(let i=0;i<3;i++){const a=time*7+i*2.094;sprite(e.x+Math.cos(a)*(e.r+1),13*sc+Math.sin(time*9+i),e.y+Math.sin(a)*(e.r+1),3,hex('#ffd94d'),1,true)}
+ if(e.bleed>0&&Math.random()<.3)sprite(e.x+R(-3,3),6,e.y+R(-3,3),3,hex('#ff5040'),.8,false);
+ if(wind&&F.lunge){mPush();mT(e.x+e.dx*F.lunge*.5,.5,e.y+e.dy*F.lunge*.5);mRY(Math.atan2(e.dx,e.dy));mS(e.r*1.6,1,F.lunge);drawT(MESH.cube,{c:hex('#ff6a5a'),a:.28,unlit:true});mPop()}}
+
+function drawCont(c){const looted=RUN.looted[c.id],dim=looted?{c:[.62,.62,.66]}:null,k=c.kind,sr=RUN.search&&RUN.search.c===c?Math.sin(time*40)*.6:0;
+ if(k==='can'){prop(PROP.can,c.x+sr,0,c.y,0,1,dim);if(looted){mPush();mT(c.x+8,.6,c.y+4);mRZ(.2);draw(PROP.canLid,dim);mPop()}else prop(PROP.canLid,c.x+sr,11,c.y)}
+ else if(k==='dump'){prop(PROP.dump,c.x+sr,0,c.y,0,1,dim);mPush();mT(c.x,18.6,c.y-(looted?10:0));if(looted)mRX(-1.1);mT(0,looted?0:0,looted?10:0);draw(PROP.dumpLid,dim);mPop()}
+ else if(k==='pond'){if(!looted)sprite(c.x+Math.sin(time*2)*6,2,c.y-14,7,hex('#ff8a50'),.6+.3*Math.sin(time*5),true);return}
+ else{const m=PROP[k]||PROP.crate;mPush();mT(c.x+sr,0,c.y);if(looted&&k!=='feeder'&&k!=='hoard'){mRZ(.5);mT(0,1,0)}draw(m,dim);mPop()}
+ if(!looted){const tw=.5+.5*Math.sin(time*4+c.id);sprite(c.x,(k==='dump'?22:k==='feeder'?28:14)+tw*2,c.y,4+tw*2,[1,1,.75],.5+.4*tw,true)}}
+
+/* buildings between the camera and the cat turn to glass */
+function drawBlds(M){for(const B of M.blds){if(!seen(B.x+B.w/2,B.y+B.h/2)&&!seen(B.x,B.y)&&!seen(B.x+B.w,B.y+B.h))continue;
+  const hide=C.x>B.x-16&&C.x<B.x+B.w+16&&C.y<B.y+B.h*.4&&C.y>B.y-B.ht*.75-8;if(hide)drawT(B.mesh,{a:.22});else draw(B.mesh)}}
+/* ---------- OUTSIDE ---------- */
+function sceneRaid(dt){const M=RUN.M,S=skyNow(),dk=darkness();setLight(S[0],S[1],S[2]);setFog(S[3],330,900);
+ camSet(C.x+C.ax*14,C.y+C.ay*10,dt,172,1.04);frameBegin();
+ draw(M.ground,{tex:TEXGROUND});draw(M.mesh);drawBlds(M);
+ if(dk>0)for(const l of M.lamps){if(!seen(l.x,l.y))continue;sprite(l.x,39,l.y+6,26+2*Math.sin(time*3+l.x),hex('#ffe9a0'),.75*dk,true);discAt(l.x,l.y+8,38,'#ffe9a0',.16*dk,true)}
+ for(const c of M.cont)if(seen(c.x,c.y))drawCont(c);
+ for(let i=0;i<M.bowls.length;i++){const w=M.bowls[i];if(seen(w.x,w.y))prop(RUN.bowls[i]?PROP.bowlEmpty:PROP.bowl,w.x,0,w.y)}
+ /* the ways home */
+ for(const x of M.ext){if(!seen(x.x,x.y))continue;const on=RUN.ext===x,pr=on?clamp(RUN.extT/RAID.extractT,0,1):0;ringAt(x.x,x.y,22,'#a8f080',.55+.25*Math.sin(time*4),true);if(pr>0)discAt(x.x,x.y,22*pr,'#a8f080',.4,true);
+  for(let i=0;i<3;i++){const t=(time*.5+i/3)%1;sprite(x.x+Math.sin(i*2.1+time)*10,t*34,x.y+Math.cos(i*2.1)*8,3,hex('#a8f080'),1-t,true)}}
+ for(const t of RUN.traps)prop(PROP.trap,t.x,0,t.y,0,t.arm>0?.6:1,t.arm>0?{c:[.6,.6,.6]}:null);
+ for(const d of RUN.drops){if(!seen(d.x,d.y))continue;const I=ITEMS[d.it],bob=Math.sin(time*5+d.x)*1.2,hop=d.t<.35?Math.sin(d.t/.35*3.14159)*10:0,c=hex(I.c);
+  shadow(d.x,d.y,2.6);prop(PROP.loot,d.x,4+bob+hop,d.y,time*2.4+d.x,d.q?1.5:1,{c,add:.08});sprite(d.x,4+bob+hop,d.y,d.q?22:10+I.r*4,c,d.q?.5:.28+I.r*.1,true);
+  if(d.q){const t=(time*.8)%1;sprite(d.x,5+t*24,d.y,2.6,c,1-t,true)}}
+ for(const e of RUN.foes)drawFoe(e);
+ drawCat(true);
+ for(const p of RUN.projs){shadow(p.x,p.y,2,.3);prop(MESH.sph,p.x,7,p.y,0,p.big?3.4:2.2,{c:hex(p.c)});sprite(p.x,7,p.y,p.big?12:8,hex('#ff6a5a'),.35,true)}
+ for(const q of RUN.parts)sprite(q.x,Math.max(1,q.z),q.y,2.4,hex(q.c),clamp(q.life*3,0,1),true);
+ for(const g of RUN.rings){const t=1-g.t/.5;ringAt(g.x,g.y,g.r*(.3+.7*clamp(t,0,1)),g.c,clamp(g.t*2.5,0,1),true)}
+ if(RUN.search){const c=RUN.search.c;ringAt(c.x,c.y,13,'#ffd94d',.7,true)}
+ frameEnd()}
+
+/* ---------- HOME ---------- */
+function drawYard(){const M=HOME;draw(M.ground,{tex:TEXGROUND});draw(M.mesh);
+ prop(PROP.scratch,HOMEPT.tree.x,0,HOMEPT.tree.y-12);shadow(HOMEPT.tree.x,HOMEPT.tree.y-12,9);
+ prop(PROP.stash,HOMEPT.stash.x,0,HOMEPT.stash.y-10);prop(PROP.toybox,HOMEPT.decor.x,0,HOMEPT.decor.y-10,-.5);shadow(HOMEPT.decor.x,HOMEPT.decor.y-10,10);
+ if(ptsLeft()>0)sprite(HOMEPT.tree.x,32+Math.sin(time*4)*1.5,HOMEPT.tree.y-12,7,hex('#ffd94d'),.9,true);
+ for(const p of SV.deco.placed){const m=DM[p.id];if(!m)continue;shadow(p.x,p.y,8,.25);prop(m,p.x,0,p.y,p.r||0);if(p.id==='lights')sprite(p.x,24,p.y,40,hex('#ffe9a0'),.14+.04*Math.sin(time*3),true)}
+ ringAt(HOMEPT.gate.x,HOMEPT.gate.y,13,'#a8f080',.5+.25*Math.sin(time*3),true)}
+function drawFolks(){const lookAt=(x,y)=>Math.atan2(C.x-x,C.y-y),near=(x,y)=>Math.hypot(C.x-x,C.y-y);
+ for(const who of['WILL','ERIN','MARCUS']){const p=HOMEPT[who],x=p.sx||p.x,y=p.sy||p.y,d=near(p.x,p.y),tk=state==='talk'&&talkWho===who;
+  const base=who==='MARCUS'?-1.5708:who==='ERIN'?1.2:0;shadow(x,y,6);
+  drawCast(who,x,y,d<70||tk?lerp(base,lookAt(x,y),who==='MARCUS'?.7:.9):base,{id:'n'+who,npc:who==='WILL'?null:who,talk:tk,look:d<90?lookAt(x,y):null,act:who==='ERIN'&&d>60&&Math.sin(time*.3)>0})}
+ {const d=near(LOU.x,LOU.y);shadow(LOU.x,LOU.y,7);drawCast('LOUIE',LOU.x,LOU.y,d<24?lookAt(LOU.x,LOU.y):LOU.yaw,{id:'nLOUIE',happy:d<50,talk:state==='talk'&&talkWho==='LOUIE',look:lookAt(LOU.x,LOU.y)})}
+ {const p=HOMEPT.CROW,tk=state==='talk'&&talkWho==='CROW';mPush();mT(p.sx,19+(tk?Math.abs(Math.sin(time*8))*1.2:0),p.sy+2);mRY(lookAt(p.sx,p.sy)+Math.sin(time*.7)*.3);draw(MESH.crow);
+  for(const s of[-1,1]){mPush();if(s<0){mS(-1,1,1);gl.frontFace(gl.CW)}mT(1.6,1,-.5);mRZ(-1.25+(tk?Math.sin(time*14)*.3:0));draw(MESH.crowW);if(s<0)gl.frontFace(gl.CCW);mPop()}mPop()}}
+function sceneHome(dt){setLight([.35,.85,.45],[.86,.82,.72],[.52,.54,.58]);setFog('#9cc8ec',380,900);
+ const tk=state==='talk'?HOMEPT[talkWho==='LOUIE'?'x':talkWho]||LOU:null;
+ if(tk)camSet(lerp(C.x,tk.sx||tk.x,.5),lerp(C.y,tk.sy||tk.y,.5)+6,dt,96,.8);else camSet(lerp(160,C.x,.55),lerp(150,C.y,.6),dt,state==='place'?170:215,1);
+ frameBegin();drawYard();drawFolks();drawCat(false);
+ if(state==='place'){const m=DM[placing],ok=placeOK(),x=C.x+C.ax*12,y=C.y+C.ay*12;if(m){mPush();mT(x,0,y);mRY(Math.atan2(-C.ax,-C.ay));drawT(m,{c:ok?[.7,1.2,.7]:[1.3,.5,.5],a:.7})
+   ;mPop()}ringAt(x,y,10,ok?'#a8f080':'#ff6a5a',.8,true)}
+ frameEnd()}
+function sceneTitle(dt){setLight([.6,.5,.3],[.95,.6,.4],[.46,.4,.46]);setFog('#e09868',300,800);const a=time*.1;
+ CAM.init=false;setCam([160+Math.sin(a)*90,54,210+Math.cos(a)*40],[160,12,120],.72);frameBegin();drawYard();
+ shadow(160,150,5.4);drawBeast(ANI.cat,'title',160,150,Math.sin(a)*.9+.2,{happy:true});
+ shadow(205,140,7);drawCast('LOUIE',205,140,-1,{id:'tL',happy:true});frameEnd()}
+function drawScene(dt){ADT=(state==='pause'||state==='tree'||state==='stash'||state==='decor'||state==='deploy')?0:dt;
+ if(state==='title')return sceneTitle(dt);
+ if(RUN&&(state==='raid'||state==='pause'||state==='over'||state==='win'))return sceneRaid(state==='raid'?dt:0);
+ return sceneHome(dt)}

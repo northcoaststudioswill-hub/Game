@@ -1,0 +1,12 @@
+/* The same build on a phone-sized touch screen, portrait and landscape. usage: node test/phone.js [outdir] */
+const {chromium,devices}=require('playwright');const path=require('path');
+(async()=>{const out=process.argv[2]||path.join(__dirname,'shots');require('fs').mkdirSync(out,{recursive:true});
+ const br=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
+ for(const[name,vp]of[['portrait',{width:430,height:932}],['landscape',{width:932,height:430}]]){
+  const cx=await br.newContext({viewport:vp,hasTouch:true,isMobile:true,deviceScaleFactor:1});const pg=await cx.newPage();const errs=[];pg.on('pageerror',e=>errs.push(e.message));
+  await pg.goto('file://'+path.join(__dirname,'..','index.html'));await pg.waitForTimeout(600);
+  await pg.touchscreen.tap(vp.width/2,vp.height*.3);await pg.waitForTimeout(700);await pg.screenshot({path:path.join(out,'p-'+name+'-home.png')});
+  await pg.evaluate(()=>{__oc.OCF.lvl(4);__oc.OCF.open('tree')});await pg.waitForTimeout(300);await pg.screenshot({path:path.join(out,'p-'+name+'-tree.png')});
+  await pg.evaluate(()=>{state='home';__oc.OCF.learn('hiss');__oc.OCF.learn('trap');__oc.OCF.go();__oc.OCF.tp(700,600)});await pg.waitForTimeout(900);await pg.screenshot({path:path.join(out,'p-'+name+'-park.png')});
+  console.log(name,errs.length?errs.join('\n'):'no errors');await cx.close()}
+ await br.close()})();

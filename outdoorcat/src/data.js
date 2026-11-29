@@ -1,0 +1,173 @@
+/* =====================================================================
+   OUTDOOR CAT — data
+   Everything you tune lives here: loot, containers, the animals, the
+   skill tree, missions and what everyone says, yard decorations.
+
+   Canon from Will: you are Will and Erin's cat. Their house and yard are
+   home. Marcus lives next door. Louie is the family dog.
+   Placeholders (Claude's, rename freely): the cat has no name yet, THE
+   CROW, THE DUMPSTER KING, the street names.
+   ===================================================================== */
+'use strict';
+/* ---------------- loot ---------------- */
+/* v = worth (XP when you get it home). r = rarity tier 0 common, 1 uncommon, 2 rare. */
+const ITEMS={
+ cap:{n:'BOTTLE CAP',v:5,r:0,c:'#c8c8d0'},
+ string:{n:'STRING',v:5,r:0,c:'#f0e8d0'},
+ feather:{n:'FEATHER',v:8,r:0,c:'#8ac8f0'},
+ bones:{n:'FISH BONES',v:8,r:0,c:'#e8e0d0'},
+ acorn:{n:'ACORN',v:6,r:0,c:'#a86a30'},
+ band:{n:'RUBBER BAND',v:6,r:0,c:'#e86a5a'},
+ rope:{n:'ROPE',v:15,r:1,c:'#c8a060'},
+ yarn:{n:'YARN BALL',v:18,r:1,c:'#f070a8'},
+ tuna:{n:'TUNA CAN',v:25,r:1,c:'#58a8f8'},
+ catnip:{n:'CATNIP',v:20,r:1,c:'#68d050'},
+ key:{n:'SHINY KEY',v:22,r:1,c:'#ffd94d'},
+ wing:{n:'CHICKEN WING',v:20,r:1,c:'#e89040'},
+ spoon:{n:'SILVER SPOON',v:45,r:2,c:'#e8f0ff'},
+ tag:{n:'LOST COLLAR TAG',v:50,r:2,c:'#f8c040'},
+ scale:{n:'KOI SCALE',v:55,r:2,c:'#ff8a50'},
+ ring:{n:'GOLD RING',v:80,r:2,c:'#fff3b0'},
+ /* things somebody at home asked for: they only exist while that mission is open */
+ q_ball:{n:"LOUIE'S BALL",v:30,r:2,c:'#e84a5f',q:1},
+ q_glove:{n:"ERIN'S GARDEN GLOVE",v:30,r:2,c:'#9070d0',q:1},
+ q_phone:{n:"WILL'S PHONE",v:30,r:2,c:'#30a898',q:1}
+};
+/* what you search. t = seconds of rummaging, loud = wakes the neighbours, n = how many things, table = [item, weight] */
+const CONT={
+ can:{n:'TRASH CAN',t:1.5,n0:1,n1:1,table:[['cap',5],['bones',5],['band',4],['string',3],['wing',2],['tuna',1]]},
+ bin:{n:'RECYCLING BIN',t:1.4,n0:1,n1:1,table:[['cap',7],['band',3],['string',3],['tuna',2],['key',1]]},
+ dump:{n:'DUMPSTER',t:2.8,loud:1,n0:2,n1:3,table:[['bones',5],['wing',4],['tuna',3],['cap',3],['rope',3],['spoon',1],['tag',1]]},
+ feeder:{n:'BIRD FEEDER',t:1.6,n0:1,n1:2,table:[['feather',8],['acorn',3],['string',1]]},
+ pkg:{n:'PORCH PACKAGE',t:2,n0:1,n1:1,table:[['yarn',4],['rope',4],['catnip',3],['key',2],['string',3],['spoon',1]]},
+ basket:{n:'PICNIC BASKET',t:1.8,n0:1,n1:2,table:[['wing',5],['tuna',3],['bones',3],['spoon',2],['band',2]]},
+ crate:{n:'JUNK CRATE',t:2.2,n0:1,n1:2,table:[['rope',5],['key',3],['tag',2],['spoon',2],['yarn',2],['cap',3]]},
+ pond:{n:'THE POND',t:2.6,n0:1,n1:1,table:[['scale',2],['bones',5]]},
+ hoard:{n:"THE KING'S HOARD",t:3,loud:1,n0:4,n1:5,table:[['ring',3],['spoon',4],['tag',4],['tuna',3],['key',3]]}
+};
+/* ---------------- the animals out there ---------------- */
+/* see = how far they notice you, reach = how close they need to be, wind = the tell before the hit */
+const FOES={
+ squirrel:{n:'SQUIRREL',hp:14,spd:96,r:5,dmg:4,see:105,xp:4,sc:.62,drop:[['acorn',.7],['string',.15]]},
+ alleycat:{n:'ALLEY CAT',hp:38,spd:82,r:6,dmg:9,see:120,reach:20,wind:.42,cd:1.1,lunge:46,xp:9,sc:.9,drop:[['bones',.4],['band',.25],['tag',.06]]},
+ raccoon:{n:'RACCOON',hp:68,spd:60,r:8,dmg:15,see:110,reach:22,wind:.6,cd:1.5,lunge:34,xp:15,sc:1.1,drop:[['wing',.35],['cap',.4],['key',.15],['spoon',.06]]},
+ crow:{n:'CROW',hp:16,spd:150,r:6,dmg:7,see:170,xp:7,sc:1,drop:[['feather',.9],['key',.1]]},
+ dog:{n:'LOOSE DOG',hp:220,spd:104,r:11,dmg:24,see:170,reach:30,wind:.55,cd:1.3,lunge:80,xp:60,sc:1.7,drop:[['tag',1],['rope',.5]]},
+ king:{n:'THE DUMPSTER KING',hp:260,spd:54,r:15,dmg:20,see:140,reach:32,wind:.7,cd:1.7,lunge:52,xp:90,sc:2.1,boss:1,drop:[['cap',1],['cap',1],['spoon',.5]]}
+};
+/* ---------------- the cat ---------------- */
+const CATBASE={hp:60,spd:88,claw:9,finisher:16,range:21,pack:6,pounceCd:1.15,hissCd:9};
+const RAID={dusk:150,night:270,extractT:3.5}; /* seconds outside: day, then dusk, then night (raccoons) */
+/* ---------------- skill tree ---------------- */
+/* three branches, five steps each, top to bottom. cost = skill points; need = something you bring home */
+const TREE=[
+ {id:'CLAW',c:'#f85858',nodes:[
+  {id:'sharp',n:'SHARP CLAWS',cost:1,d:'Claw damage +30%.'},
+  {id:'pstrike',n:'POUNCE STRIKE',cost:1,d:'Landing a pounce hurts and bowls them over.'},
+  {id:'hiss',n:'HISS',cost:1,d:'HISS: everything near you backs off. Big ones just flinch.'},
+  {id:'razor',n:'RAZOR CLAWS',cost:2,need:['spoon',1],d:'Another +30%, and every third swipe leaves them bleeding.'},
+  {id:'nine',n:'NINE LIVES',cost:2,need:['tag',1],d:'Once per trip, get back up instead of going down.'}]},
+ {id:'PAW',c:'#58c8f8',nodes:[
+  {id:'soft',n:'SOFT PAWS',cost:1,d:'Sneak faster. They notice you later.'},
+  {id:'ambush',n:'AMBUSH',cost:1,d:'Clawing something that has not seen you: x4 instead of x2.'},
+  {id:'quick',n:'QUICK FEET',cost:1,d:'Run 12% faster. Pounce comes back sooner.'},
+  {id:'double',n:'DOUBLE POUNCE',cost:2,need:['feather',5],d:'Two pounces before you need a breath.'},
+  {id:'shadow',n:'SHADOW',cost:2,need:['yarn',2],d:'After dark, nothing sees you until you are close.'}]},
+ {id:'WHISKER',c:'#a8f080',nodes:[
+  {id:'pockets',n:'DEEP POCKETS',cost:1,d:'Carry 2 more things.'},
+  {id:'trap',n:'ROPE TRAP',cost:1,d:'TRAP: lay a rope snare. Costs 1 ROPE each. You carry up to 2.'},
+  {id:'nose',n:'KEEN NOSE',cost:1,d:'Rummage 35% faster, and find the good stuff more often.'},
+  {id:'trapper',n:'TRAPPER',cost:2,need:['rope',4],d:'Carry 4 snares. Snared animals stay stuck longer and take double.'},
+  {id:'packrat',n:'PACK RAT',cost:2,need:['key',2],d:'Carry 3 more, and the first 2 things you grab survive a knockout.'}]}
+];
+const xpFor=l=>60+l*40; /* XP to go from level l to l+1 */
+/* ---------------- who is at home ---------------- */
+/* People talk AT the cat, the way people do. Louie and the Crow talk TO the cat. */
+const WHO={
+ ERIN:{n:'ERIN',c:'#c0a8f0'},WILL:{n:'WILL',c:'#78e0c8'},LOUIE:{n:'LOUIE',c:'#f0a050'},MARCUS:{n:'MARCUS',c:'#f8c060'},CROW:{n:'THE CROW',c:'#b8b8d0'}
+};
+/* mission kinds: bring (hand over from the stash), kill (count), find (a q_ item brought home), extract (come home n times), night (come home after dark) */
+const MISSIONS={
+ WILL:[
+  {id:'w1',n:'COME HOME',k:'extract',num:1,xp:30,deco:'bed',
+   ask:['There he goes. Out the gate again.','Just come back in one piece, buddy. That is the whole job.'],
+   done:['Hey! He came back!','Erin, he came back. I told you he comes back.','I got you a bed. It goes in the yard. Do not look at me like that.']},
+  {id:'w2',n:'THE PHONE',k:'find',it:'q_phone',xp:60,deco:'lights',
+   ask:['Has anybody seen my phone?','I had it at the diner. I took one picture and then... no phone.','You would tell me if you saw it. You would not. You are a cat.'],
+   done:['Is that... MY PHONE? Where did you... it smells like a dumpster.','Still works. Selfie with the cat. Hold still.','You have earned the string lights.']},
+  {id:'w3',n:'DINNER',k:'bring',it:'tuna',num:3,xp:90,deco:'castle',
+   ask:['We are out of tuna. I am not saying it is your fault.','I am saying the cans go missing and you are the only one who likes them.'],
+   done:['Three cans. Unopened. On the porch.','...Are you paying RENT?','Fine. You get the big box the fridge came in. It is a castle now.']}],
+ ERIN:[
+  {id:'e1',n:'FEATHERS',k:'bring',it:'feather',num:3,xp:35,deco:'flowers',
+   ask:['Look at you, all ready for the big outside.','If you find any feathers out there, I am making something. No birds. Just the feathers.'],
+   done:['Oh! Three of them. And no bird attached. Good boy.','These are perfect. I planted you something.']},
+  {id:'e2',n:'THE GARDEN GLOVE',k:'find',it:'q_glove',xp:60,deco:'bath',
+   ask:['I left a garden glove at the park. By the pond, I think.','It is purple. You cannot see purple. Never mind. Have a nice walk.'],
+   done:['My glove! You went all the way to the pond?','You hate the pond.','That is the nicest thing anyone has done for me this week. Do not tell Will.']},
+  {id:'e3',n:'CATNIP',k:'bring',it:'catnip',num:2,xp:90,deco:'herbs',
+   ask:['I want to grow catnip. For you. Mostly for you.','I just need a little to start. People leave it in packages on porches, apparently.'],
+   done:['You brought it home and did NOT eat it?','I am so proud. There is an herb pot with your name on it.']}],
+ LOUIE:[
+  {id:'l1',n:'THE BALL',k:'find',it:'q_ball',xp:45,deco:'bowl',
+   ask:['CAT. Cat. Cat. I lost it.','The ball. THE ball. At the park. I looked away for ONE squirrel.','I cannot go out the gate. You can go out the gate.'],
+   done:['THE BALL.','YOU FOUND THE BALL. You are my best friend. You are the best cat.','You can drink out of my bowl. One time.']},
+  {id:'l2',n:'SQUIRRELS',k:'kill',foe:'squirrel',num:6,xp:60,deco:'post',
+   ask:['They sit on the fence. The squirrels. They LOOK at me.','I cannot reach the fence. You can reach the fence.','Six of them. Just chase six.'],
+   done:['Six? SIX? I felt it. I felt every one.','The fence is quiet. I can nap. Thank you. THANK you.']},
+  {id:'l3',n:'AFTER DARK',k:'night',num:1,xp:120,deco:'trophy',
+   ask:['I hear them at night. By the bins. Little hands.','Nobody believes me. Go out. Stay out till dark. Come back and tell me they are real.'],
+   done:['You stayed out. In the dark. With the hands.','They ARE real. I KNEW it. I am a good boy and I was RIGHT.']}],
+ MARCUS:[
+  {id:'m1',n:'THE BINS',k:'kill',foe:'raccoon',num:4,xp:60,deco:'chime',
+   ask:['Bro. I got an idea.','Raccoons knocked my bins over again. Third time. I am not picking that up.','You are a cat. Cats fight raccoons. That is nature. Four of them. Go.'],
+   done:['Four? You fought four raccoons?','I was kidding. I did not think you would do it. That is insane.','Respect. Do not make it weird.']},
+  {id:'m2',n:'THE PROJECT',k:'bring',it:'cap',num:5,xp:60,deco:'gnome',
+   ask:['Bro. I got an idea.','Bottle caps. Five. I am building something. Do not ask what.','Will asked what. I did not tell him either.'],
+   done:['Five caps. Okay. Okay okay okay.','It is a wind chime. It is bad. I made you a gnome instead.','It looks like Will. That part is on purpose.']},
+  {id:'m3',n:'THE KING',k:'kill',foe:'king',num:1,xp:200,deco:'throne',
+   ask:['Bro. I got an idea.','There is a raccoon behind the diner the size of a microwave. He has a hoard.','I am not saying fight him. I am saying somebody should, and it is not gonna be me.'],
+   done:['You beat the big one. The MICROWAVE one.','Nah. Nah, that is crazy. Will, your cat is crazy.','Take the throne. I found it by the curb. You earned a curb throne.']}],
+ CROW:[
+  {id:'c1',n:'SOMETHING SHINY',k:'bring',it:'key',num:1,xp:40,deco:'perch',
+   ask:['You. Housecat with a gate.','I watch this street. I know every bin on it. I trade.','Bring me a key. Shiny. Porch packages have them. Then we talk.'],
+   done:['Mm. Good weight. Good shine.','Here is what I know: the alley cats run the alley, the raccoons run the night.','And the dog in the lot runs YOU. Go around him.']},
+  {id:'c2',n:'THE ALLEY',k:'kill',foe:'alleycat',num:5,xp:80,deco:'bells',
+   ask:['The alley behind the shops was mine. Best bins in town.','Then the cats moved in. Five of them. No offense.','Thin them out and I will show you where things fall off trucks.'],
+   done:['Five. I counted from the wire.','You fight like something with a home to go back to.','That is not an insult. It is why you win.']},
+  {id:'c3',n:'SILVER',k:'bring',it:'spoon',num:2,xp:140,deco:'weather',
+   ask:['Last trade. Silver. Two spoons.','The diner throws them out by accident. The King keeps the rest.'],
+   done:['Two. Real silver.','You are the best thief on Maple Street and you sleep in a sunbeam.','Unbelievable.']}]
+};
+/* what they say when they have nothing to ask (one is picked) */
+const CHAT={
+ WILL:['Who is a good cat. It is you. Probably.','I watched you stare at a wall for ten minutes today.','If Marcus offers you food, it is a trap. Or it is fine. I never know with him.','You have your whole own life out there, huh.'],
+ ERIN:['Stay off the tomatoes and we are friends.','You have a leaf on you. There. Handsome.','Louie missed you. He sat by the gate the whole time.','Be careful by the diner. I mean it.'],
+ LOUIE:['Did you see the squirrel. There was a squirrel.','You smell like OUTSIDE. Tell me everything.','I guarded the yard. Nothing happened. Because I guarded it.','Marcus threw me a chip over the fence. I love him.'],
+ MARCUS:['Bro. I got an idea. Never mind. It was bad.','Your cat is looking at me, Will. With JUDGMENT.','I do not like cats. This is not about you. It is a little about you.','That dog of yours ate a chip off the ground. Zero standards. Legend.'],
+ CROW:['The bins on Main fill up on Thursdays.','Bushes. Nothing looks in bushes.','Night comes faster than you think. Watch the sky, not your paws.','A full mouth is a slow cat. Know when to go home.']
+};
+/* ---------------- yard decorations ---------------- */
+/* the first five you make from what you bring home (cost). The rest are given to you for finishing a mission (lock = its id). */
+const DECOR=[
+ {id:'yarnb',n:'YARN BASKET',cost:[['yarn',3]]},
+ {id:'fishline',n:'FISH BONE GARLAND',cost:[['bones',6],['string',2]]},
+ {id:'acorns',n:'ACORN PILE',cost:[['acorn',4]]},
+ {id:'ftoy',n:'FEATHER TOY',cost:[['feather',2],['string',1]]},
+ {id:'capline',n:'BOTTLE CAP ROW',cost:[['cap',6]]},
+ {id:'bed',n:'CAT BED',lock:'w1'},
+ {id:'flowers',n:'FLOWER BED',lock:'e1'},
+ {id:'bowl',n:"LOUIE'S SPARE BOWL",lock:'l1'},
+ {id:'post',n:'LOOKOUT POST',lock:'l2'},
+ {id:'lights',n:'STRING LIGHTS',lock:'w2'},
+ {id:'bath',n:'BIRD BATH',lock:'e2'},
+ {id:'chime',n:'BOTTLE CAP CHIME',lock:'m1'},
+ {id:'gnome',n:'THE GNOME',lock:'m2'},
+ {id:'perch',n:'CROW PERCH',lock:'c1'},
+ {id:'herbs',n:'HERB POT',lock:'e3'},
+ {id:'castle',n:'CARDBOARD CASTLE',lock:'w3'},
+ {id:'bells',n:'TIN CAN BELLS',lock:'c2'},
+ {id:'trophy',n:'RACCOON TROPHY',lock:'l3'},
+ {id:'weather',n:'SPOON WEATHERVANE',lock:'c3'},
+ {id:'throne',n:'CURB THRONE',lock:'m3'}
+];
