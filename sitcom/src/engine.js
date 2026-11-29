@@ -64,7 +64,7 @@ LE.startEpisode=function(S,opts){
  /* the season plan: one event for every regular, plus extra Brick and Zeke and household nights, in a shuffled queue */
  if(!opts.endless&&LE.SEGOWN&&(!S.plan||S.plan.season!==E.season)){const R1=rng(hash(S.seed+':plan:'+E.season)),q=[],owned=id=>Object.keys(LE.SEGOWN).filter(k=>LE.SEGX[k]&&LE.SEGOWN[k].indexOf(id)>=0);
   for(const id of R1.shuffle(LE.CAST_IDS)){const ks=owned(id).filter(k=>q.indexOf(k)<0);if(ks.length)q.push(R1.pick(ks))}
-  for(const g of [['brotrip','bzbet','alphatest','funeral','brotalk'],['brotrip','bzbet','alphatest','funeral','brotalk'],['vet','walk','bday','otherdog','night3am']]){const ks=g.filter(k=>LE.SEGX[k]&&q.indexOf(k)<0);if(ks.length)q.push(R1.pick(ks))}
+  for(const g of [['brotrip','bzbet','alphatest','funeral','brotalk','bropod','heist','bootcamp','bzsit','ridealong'],['brotrip','bzbet','alphatest','funeral','brotalk','bropod','heist','bootcamp','bzsit','ridealong'],['vet','walk','bday','otherdog','night3am']]){const ks=g.filter(k=>LE.SEGX[k]&&q.indexOf(k)<0);if(ks.length)q.push(R1.pick(ks))}
   S.plan={season:E.season,q:R1.shuffle(q)}}
  if(!opts.endless&&!DIR.seg&&S.plan&&S.plan.q.length)DIR.seg=S.plan.q[0];
  if(!opts.endless&&S.plan&&!DIR.opening){const pq=S.plan.q.filter(k=>k!==DIR.seg);if(pq.length&&rng(hash(S.seed+':cold:'+S.ep)).chance(.6))DIR.cold=pq[0]}
@@ -168,7 +168,8 @@ LE.startEpisode=function(S,opts){
   E.script.push({k:'booth',text:'HAL (V.O.): '+f(p[0])});E.script.push({k:'booth',text:'NIGEL (V.O.): '+f(p[1])});
   yield{t:'booth',lines:[{name:B.a.name,col:B.a.col,text:f(p[0]),v:B.a},{name:B.b.name,col:B.b.col,text:f(p[1]),v:B.b}]}}
  /* ----- the couch interrupts: an action fired mid-scene writes new beats for whoever is on stage ----- */
- function*interrupt(k){const X=LE.ACTIONS[k];if(!X)return;E.couch++;const tc=fresh('int.'+k,(LE.INTER&&(LE.INTER[k]||LE.INTER.more))||[X.t]);E.script.push({k:'note',text:tc});ev('couch',{kind:k,mode:E.mode||''});yield{t:'couch',kind:k,text:tc};
+ function*interrupt(k){if(/^ctx:/.test(k)){const mv=LE.MOVES[k.slice(4)];if(!mv||E.set==='ft')return;E.couch++;ev('couch',{kind:'ctx',move:k.slice(4),mode:E.mode||''});E.script.push({k:'note',text:'THE COUCH: '+mv.t});yield{t:'couch',kind:'ctx',text:mv.t};yield*run(mv.do(E.stage.slice(),S),{noRiff:true,noK:true});return}
+  const X=LE.ACTIONS[k];if(!X)return;E.couch++;const tc=fresh('int.'+k,(LE.INTER&&(LE.INTER[k]||LE.INTER.more))||[X.t]);E.script.push({k:'note',text:tc});ev('couch',{kind:k,mode:E.mode||''});yield{t:'couch',kind:k,text:tc};
   const off=()=>LE.CAST_IDS.concat(LE.GUEST_IDS).filter(x=>E.stage.indexOf(x)<0);
   if(k==='patch'){const P=fresh('patch',LE.PATCHES),T=S.town;T.patch=(T.patch||0)+1;if(E.stage.indexOf('zeke')<0){E.stage.push('zeke');E.script.push({k:'action',text:'ZEKE enters, with the laptop.'});yield{t:'enter',who:'zeke',name:name('zeke')}}
    yield*say('zeke',"Patch notes, version 0."+T.patch+": '"+P[0]+"'.");ev('patch',{couch:1,n:T.patch,note:P[0]});yield{t:'fx',fx:'glitch'};yield*action(P[1].slice(1)+' ^^');const o=R.pick(E.stage.filter(x=>x!=='zeke'&&!C[x].silent));
@@ -227,7 +228,7 @@ LE.startEpisode=function(S,opts){
    if(n%3===0&&(yield*trigger())){}
    else{const r=R.next();
     if(r<.46)yield*freeScene(pickCast(2+R.int(3)));
-    else if(r<.7)yield*segment(R.weighted(['feud','ft','camp','job','sesh','idea','game','pod','soul','trial','drive','wedding','spawns','dome','garden','jshow','press','wreck','lines','wheel','timeline','date','exile','meeting','beefday','live','clerk','gary','vern','biz','haters','hasbara','hanukkah','redpill','scoop','crashout','roast','groupchat','swap','potluck','blackout','brotrip','bzbet','alphatest','funeral','brotalk','vet','walk','bday','otherdog','night3am','diane','brickwife','saphparents','channel9','savtape','debate','mortmayor','soulaudit','saphday','firstword','playdate','lockdown','fair','townphoto','flood','reality','sav'],x=>1/(1+(S.segs[x]||0))),true);
+    else if(r<.7)yield*segment(R.weighted(['feud','ft','camp','job','sesh','idea','game','pod','soul','trial','drive','wedding','spawns','dome','garden','jshow','press','wreck','lines','wheel','timeline','date','exile','meeting','beefday','live','clerk','gary','vern','biz','haters','hasbara','hanukkah','redpill','scoop','crashout','roast','groupchat','swap','potluck','blackout','brotrip','bzbet','alphatest','funeral','brotalk','vet','walk','bday','otherdog','night3am','diane','brickwife','saphparents','channel9','savtape','debate','mortmayor','soulaudit','saphday','firstword','playdate','lockdown','fair','townphoto','flood','reality','bropod','heist','bootcamp','bzsit','ridealong','sav'],x=>1/(1+(S.segs[x]||0))),true);
     else if(r<.8){const gid=R.pick(LE.GUEST_IDS),G=C[gid];E.roles.g=gid;E.roles.pal=R.pick(LE.TALKERS);yield{t:'card',kind:'guest',title:'SPECIAL GUEST STAR',sub:G.name+' · '+G.tag};yield*scene({set:G.bit.set,on:['pal','g'],do:G.bit.do},{inVoice:['g']})}
     else if(r<.88){const two=R.shuffle(LE.TALKERS).slice(0,2);E.roles.x=two[0];E.roles.y=two[1];const cd=fresh('cold',LE.COLD);yield*scene({set:cd.set,on:['x','y'],do:cd.do},{})}
     else{const hooks=[0,1,2].map(i=>{const ids=pickCast(2+(i%2)),tp=fresh('topic',Object.keys(LE.TOPICS)),set=R.pick(LE.Improv.sets);return{k:'abc'[i],ids,tp,set,t:ids.map(name).join(' and ')+', about '+LE.TOPICS[tp].n[0],sub:'at '+LE.SETS[set]}});
@@ -319,7 +320,7 @@ LE.startEpisode=function(S,opts){
   /* a beat of one of this season's character arcs */
   if(S.arcs&&!opts.endless&&!late(.62)&&!(E.epIn===SL)&&R.chance(.8)){const open=S.arcs.list.filter(a=>a.stage<3);if(open.length){const mn=Math.min(...open.map(a=>a.stage)),ar=R.pick(open.filter(a=>a.stage===mn)),A=LE.ARCS[ar.id],beat=A.beats[ar.stage],on=arcOn(A,beat);
     yield{t:'card',kind:'act',title:A.name.toUpperCase(),sub:'part '+(ar.stage+1)+' of 3'};ev('arcbeat',{id:ar.id,stage:ar.stage});yield*scene({set:A.set,on,noPlace:true,do:beat},{fixed:on});ar.stage++}}
-  {let ks=['feud','ft','camp','job','sesh','idea','game','pod','soul','trial','drive','wedding','spawns','dome','garden','jshow','press','wreck','lines','wheel','timeline','date','exile','meeting','beefday','live','clerk','gary','vern','biz','haters','hasbara','hanukkah','redpill','scoop','crashout','roast','groupchat','swap','potluck','blackout','brotrip','bzbet','alphatest','funeral','brotalk','vet','walk','bday','otherdog','night3am','diane','brickwife','saphparents','channel9','savtape','debate','mortmayor','soulaudit','saphday','firstword','playdate','lockdown','fair','townphoto','flood','reality'].filter(k=>k!==E.coldSeg);for(let n=0;n<(DIR.segs||3);n++){if(n>=1&&late(.52))break;if(n===0&&(yield*trigger()))continue;const bz=S.town.biz,k=DIR.seg&&!E.didSeg&&ks.indexOf(DIR.seg)>=0?(E.didSeg=1,DIR.seg):n===1&&bz&&bz.stage>0&&bz.stage<=4&&ks.indexOf('biz')>=0&&R.chance(.7)?'biz':E.wantSesh&&ks.indexOf('sesh')>=0?(E.wantSesh=0,'sesh'):DIR.special==='holiday'&&!E.didHan&&ks.indexOf('hanukkah')>=0?(E.didHan=1,'hanukkah'):R.weighted(ks,x=>LE.segWeight(S,x,DIR));ks=ks.filter(x=>x!==k);yield*segment(k,true)}}
+  {let ks=['feud','ft','camp','job','sesh','idea','game','pod','soul','trial','drive','wedding','spawns','dome','garden','jshow','press','wreck','lines','wheel','timeline','date','exile','meeting','beefday','live','clerk','gary','vern','biz','haters','hasbara','hanukkah','redpill','scoop','crashout','roast','groupchat','swap','potluck','blackout','brotrip','bzbet','alphatest','funeral','brotalk','vet','walk','bday','otherdog','night3am','diane','brickwife','saphparents','channel9','savtape','debate','mortmayor','soulaudit','saphday','firstword','playdate','lockdown','fair','townphoto','flood','reality','bropod','heist','bootcamp','bzsit','ridealong'].filter(k=>k!==E.coldSeg);for(let n=0;n<(DIR.segs||3);n++){if(n>=1&&late(.52))break;if(n===0&&(yield*trigger()))continue;const bz=S.town.biz,k=DIR.seg&&!E.didSeg&&ks.indexOf(DIR.seg)>=0?(E.didSeg=1,DIR.seg):n===1&&bz&&bz.stage>0&&bz.stage<=4&&ks.indexOf('biz')>=0&&R.chance(.7)?'biz':E.wantSesh&&ks.indexOf('sesh')>=0?(E.wantSesh=0,'sesh'):DIR.special==='holiday'&&!E.didHan&&ks.indexOf('hanukkah')>=0?(E.didHan=1,'hanukkah'):R.weighted(ks,x=>LE.segWeight(S,x,DIR));ks=ks.filter(x=>x!==k);yield*segment(k,true)}}
   /* ----- act two ----- */
   if(!late(.8)&&(!S.segs.sav&&S.ep>=2||R.chance(.5)))yield*segment('sav',true);
   E.mode='';ev('act2',{});
@@ -375,7 +376,7 @@ LE.startEpisode=function(S,opts){
   E.script.push({k:'note',text:'END OF EPISODE '+S.ep});
   ev('end',{share:sh,appr0:E.appr0,appr1:S.town.approval,top:ids[0],title:E.title,prem:E.prem,guest:E.guest});
   yield{t:'credits',ep:S.ep,season:E.season,epIn:E.epIn,finale:E.finale,seasonEnd:E.epIn===SL,mins:Math.round(E.secs/60),title:E.title,share:sh,best:S.best,fines:E.swears*250,swears:E.swears,laughs:E.laughs,boos:E.boos,lines:E.total,review:R.pick(LE.REVIEWS[kind]),
-   awards:[['MOST LINES',name(ids[0])+' ('+E.lines[ids[0]]+')'],['SPECIAL GUEST',G.name+', from '+G.world],['LIES TOLD',String(E.lies)],['COUCH INTERRUPTIONS',String(E.couch)],['WRITTEN BY',E.auto?'the couch, with '+E.auto+' from the algorithm':'the couch']],
+   awards:[['MOST LINES',name(ids[0])+' ('+E.lines[ids[0]]+')'],['SPECIAL GUEST',G.name+', from '+G.world],['LIES TOLD',String(E.lies)],['COUCH INTERRUPTIONS',String(E.couch)],['WRITTEN BY',!LE.CHOICES_ON?'the algorithm':E.auto?'the couch, with '+E.auto+' from the algorithm':'the couch']],
    meta:LE.Meta?LE.Meta.report(S):null,choices:E.choices.slice(),teaser,log:S.log.length?S.log[S.log.length-1].t:''};
  }
  const topOf=m=>{let b='chaos',v=-1;for(const k in m||{})if(m[k]>v){v=m[k];b=k}return b};
@@ -383,7 +384,7 @@ LE.startEpisode=function(S,opts){
  E.next=ans=>{const r=it.next(ans);if(r.done)return null;E.secs+=LE.cueSecs(r.value);if(!E.wrap&&late(.8))E.wrap=1;return r.value};
  E.hurry=()=>{E.forceWrap=1;E.wrap=1};
  E.heckle=()=>{E.heck=true};
- E.act=k=>{if(E.q.length<3&&LE.ACTIONS[k]){E.q.push(k);return true}return false};
+ E.act=k=>{if(E.q.length<3&&(LE.ACTIONS[k]||/^ctx:/.test(k)&&LE.MOVES&&LE.MOVES[k.slice(4)])){E.q.push(k);return true}return false};
  E.audience=k=>{if(k==='laugh')E.laughs++;else{E.boos++;E.heck=true}};
  E.scriptText=()=>[LE.TITLE+' - EPISODE '+S.ep,''].concat(E.script.map(s=>s.k==='slug'?'\n'+s.text+'\n':s.k==='line'?'        '+s.who+(s.paren?' ('+s.paren+')':'')+'\n    '+s.text+'\n':s.k==='action'?s.text+'\n':s.k==='title'?'\n        '+s.text+'\n':'['+s.text+']\n')).join('\n');
  return E};

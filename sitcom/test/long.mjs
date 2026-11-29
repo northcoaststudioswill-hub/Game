@@ -3,7 +3,7 @@
 // seasons roll over, and nothing prints undefined or NaN.
 import fs from 'node:fs';import vm from 'node:vm';import path from 'node:path';import {fileURLToPath} from 'node:url';
 const dir=path.dirname(fileURLToPath(import.meta.url));
-for(const f of['cast.js','guests.js','layers.js','plots.js','more.js','wild.js','crew.js','edge.js','improv.js','acts.js','deep.js','feed.js','town.js','extra.js','cast2.js','bz.js','zjb.js','arcs.js','lore.js','mm.js','town2.js','meta.js','engine.js'])vm.runInThisContext(fs.readFileSync(path.join(dir,'../src',f),'utf8'),{filename:f});
+for(const f of['cast.js','guests.js','layers.js','plots.js','more.js','wild.js','crew.js','edge.js','improv.js','acts.js','deep.js','feed.js','town.js','extra.js','cast2.js','bz.js','zjb.js','arcs.js','lore.js','mm.js','town2.js','bz2.js','moves.js','meta.js','engine.js'])vm.runInThisContext(fs.readFileSync(path.join(dir,'../src',f),'utf8'),{filename:f});
 const LE=globalThis.LE,M=LE.Meta,EPS=+process.argv[2]||150,errs=[];let parl=0,parlDone=0;
 for(const [label,couch] of [['passive',0],['interactive',.04],['wild',.12]]){M.live=null;Object.assign(M.opt,{bets:true,net:true,chat:true});const S=M.need(LE.createSeason(label.length*7919));const r=LE.rng(label.length);const sizes=[];
  try{for(let e=0;e<EPS;e++){
@@ -11,6 +11,7 @@ for(const [label,couch] of [['passive',0],['interactive',.04],['wild',.12]]){M.l
   const E=LE.startEpisode(S,{len:e%5?'std':'long'});let a,c,n=0;
   while((c=E.next(a))){a=undefined;if(++n>3000)throw new Error('runaway');if(c.t==='choice')a=r.chance(.2)?null:r.pick(c.options).k;
    if(c.t==='line'&&couch&&r.chance(couch))E.act(r.pick(Object.keys(LE.ACTIONS)));
+   if(c.t==='line'&&couch&&r.chance(couch)){const ks=LE.ctxMoves(E.stage,S,n);if(ks.length)E.act('ctx:'+r.pick(ks))}
    if(c.t==='slug'){const open=M.markets(S).filter(m=>m.st==='open'&&!m.bet);for(const m of open)if(r.chance(.3))M.bet(S,m.id,r.pick(m.opts).k,25);
     if(open.length>=2&&r.chance(.3)){const legs=r.shuffle(open).slice(0,2+r.int(Math.min(3,open.length-1))).map(m=>({m:m.id,k:r.pick(m.opts).k}));if(M.parlay(S,legs,20)==='ok')parl++}}
    if(c.t==='line'&&/undefined|NaN|\[object/.test(c.text))throw new Error('bad line '+c.text)}

@@ -94,6 +94,13 @@ Fans now post about ice cream runs and June's crash-outs.
 
 ## Interface
 
+**Pass 50, chosen on decision cards: smarter buttons, refinement, more Brick and Zeke.**
+
+- *Moves for this scene* (`src/moves.js`). A row of three gold buttons above the usual couch moves, rebuilt whenever the cast on stage changes: Let Beef in, Brick's wife calls, Brick texts Zeke "it's time", June writes somebody up, the Yukon pulls up, Mort offers a contract, cut to Diane, Cache spawns a copy, make Gary talk, the Mayor arrives with a podium, Vern checks on Kevin, Brick says "bro" one more time, Zeke defends the Mayor, Kael narrates. Each only appears when it makes sense (Brick's wife only if Brick is there, the Yukon only if Trish isn't). They run as couch interruptions (`E.act('ctx:<move>')`) and void the same scene markets other couch moves do. Exercised in the long-run test.
+- *Five more Brick and Zeke events* (`src/bz2.js`): **Bro and J** (their podcast; three listeners, one is his mom), **The Heist** (2 a.m., the Mayor's tall podium, which has a mini-fridge in it), **Bro Bootcamp** (6 a.m., one whistle, zero shirts), **Babysitting** (Saphhy, two hours, Brick's visor, Brick doesn't move for two hours), **Ride-Along** (Zeke fixes a pipe first try; Gary says "huh"). They join the season plan's Brick and Zeke nights.
+- *Refinement.* The menu's settings are regrouped into THE SHOW (rating, length, couch choices, names when choices are on) and SOUND (voices, audience, music, narrator). The Network tab keeps the summary, ratings war, offers and notes up top and folds Orders, Who is watching, Most popular, Past notes and Milestones into sections you can open. With couch choices off the credits say WRITTEN BY the algorithm and WHAT THE ALGORITHM WROTE, without a tag on every line. On a phone the couch buttons are smaller so more of the stage stays in view.
+
+
 **Pass 49, chosen on decision cards: no forced couch choices, the whole town together, refine systems and interface.**
 
 - *Couch choices* is a new menu setting, **off by default**. Off, the show never stops to ask: the algorithm makes the plot calls, the cut-to and the second turn, and the script pane notes what it picked. The couch buttons still work any time. On brings back the prompts (and the "Who's on the couch?" names field, which is hidden while choices are off). The runtime estimate knows the difference, so episode length stays the same either way.

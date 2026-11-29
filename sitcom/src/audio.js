@@ -110,7 +110,8 @@ const P2=n=>Math.pow(2,n/12),FX2={
  rec(){tone(1000,.12,'sine',.05);tone(1000,.12,'sine',.05,0,.2)},
  waah(){for(let i=0;i<3;i++)tone(520,.35,'sawtooth',.04,700,i*.45)},
  alarm(){for(let i=0;i<6;i++)tone(i%2?880:660,.14,'square',.05,0,i*.15)},
- zap(){tone(1800,.25,'sawtooth',.05,120)}};
+ zap(){tone(1800,.25,'sawtooth',.05,120)},
+ whistle(){tone(2300,.16,'sine',.07,2700);tone(2300,.4,'sine',.07,2100,.22)}};
 {const fx0=A.fxs;A.fxs=function(k){if(!live())return;if(FX2[k])return FX2[k]();fx0(k)};A.FXK=Object.keys(FX2)}
 /* ---------- music: short synthesized cues. A.music turns all of it on or off ---------- */
 A.music=true;
