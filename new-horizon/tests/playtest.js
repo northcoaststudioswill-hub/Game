@@ -121,6 +121,8 @@ const CHECKS = [
   ['calls for help: lift the beam off a pinned person', async (b) => {
     const p = await page(b, 'flood-test.html'); await FLOOD.start(p);
     let pin = null;
+    // stand 6 m from an idle adult so someone is in range to call for help, whatever the run's start position
+    await p.evaluate(() => { const G = window.__G(), D = window.__DECKS, E = G.ezra; const t = G.ents.find((e) => !e.family && !e.child && e.state === 'idle' && e.id !== 'rafael' && !e.leader && window.__api.depth(e.deck, e.x, G.t) < 0.3); if (!t) return; if (E.deck !== t.deck) { E.m.root.parent.remove(E.m.root); E.deck = t.deck; D[t.deck].group.add(E.m.root); window.__api.showDeck(t.deck); } E.x = t.x + (t.x > 46 ? -6 : 6); E.z = t.z; G.trail.length = 0; });
     for (let i = 0; i < 10 && !pin; i++) { await p.evaluate(() => { const G = window.__G(); G.ents.forEach((e) => { if (e.plea && e.plea.kind !== 'pinned') { e.plea = null; e.pleaded = false; } }); G.pleaT = 0; }); await wait(p, 1500); pin = await p.evaluate(() => { const e = window.__G().ents.find((x) => x.plea && x.plea.kind === 'pinned'); return e ? e.id : null; }); }
     pin = await p.evaluate(() => { const G = window.__G(), e = G.ents.find((x) => x.plea && x.plea.kind === 'pinned'); if (!e) return null; G.ezra.x = e.x + 0.8; G.ezra.z = e.z; return e.id; });
     if (!pin) return 'no pinned plea spawned';
