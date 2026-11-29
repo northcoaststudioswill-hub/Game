@@ -71,7 +71,7 @@ function readIn(){let mx=0,my=0;const o={};for(const b of BTN){o[b]=false;o['p'+
  for(const id in DEV){const d=DEV[id];if(Math.hypot(d.mx,d.my)>Math.hypot(mx,my)){mx=d.mx;my=d.my}for(const b of BTN){if(d.cur[b])o[b]=true;if(d.pr[b])o['p'+b]=true}}
  const l=Math.hypot(mx,my);if(l>1){mx/=l;my/=l}o.mx=mx;o.my=my;return o}
 function moveCat(M,dt,spd){const l=Math.hypot(IN.mx,IN.my);C.mv=l>.12;if(C.mv){C.ax=IN.mx/l;C.ay=IN.my/l;C.x+=IN.mx*spd*dt;C.y+=IN.my*spd*dt}mapCollide(M,C,5)}
-function catReset(x,y){Object.assign(C,{x,y,ax:0,ay:1,swing:0,combo:0,comboT:0,hitAt:-1,dashT:0,dashCd:0,inv:0,hurt:0,hissCd:0,hissA:0,cheer:0,down:false,sneak:false});const s=catStats();C.hp=s.hp;C.charges=s.charges}
+function catReset(x,y){Object.assign(C,{x,y,stink:0,ax:0,ay:1,swing:0,combo:0,comboT:0,hitAt:-1,dashT:0,dashCd:0,inv:0,hurt:0,hissCd:0,hissA:0,cheer:0,down:false,sneak:false});const s=catStats();C.hp=s.hp;C.charges=s.charges}
 
 /* ---------------- title / home ---------------- */
 let PROMPT=null,banT=0,banMsg='',banCol='#a8f080';
@@ -136,7 +136,7 @@ let TODAY='quiet';
 function rollDay(){const k=['quiet','quiet','trash','picnic','dogout','early'];TODAY=SV.stats.trips<1?'quiet':k[(Math.random()*k.length)|0]}
 function raidStart(){const M=CITY,s=catStats(),tr=trapsToBring();if(tr)SV.stash.rope-=tr;SV.stats.trips++;
  RUN={M,t:0,phase:0,pack:[],foes:M.spawns.map(sp=>mkFoe(sp.kind,sp.x,sp.y)),looted:{},bowls:{},drops:[],projs:[],traps:[],parts:[],txt:[],rings:[],
-  traps0:tr,trapN:tr,xp:0,kills:0,nine:false,extT:0,ext:null,search:null,shake:0,spawnT:8,fullT:0,was:{lvl:SV.lvl},leftHome:false,kingAdds:false};
+  clouds:[],traps0:tr,trapN:tr,xp:0,kills:0,nine:false,extT:0,ext:null,search:null,shake:0,spawnT:8,fullT:0,was:{lvl:SV.lvl},leftHome:false,kingAdds:false};
  for(const who in MISSIONS){const m=mis(who);if(m&&SV.m[who].given&&m.k==='find'&&SV.m[who].prog<1&&M.quest[m.it])RUN.drops.push({it:m.it,x:M.quest[m.it].x,y:M.quest[m.it].y,t:9,q:1})}
  RUN.today=TODAY;
  if(TODAY==='early')RUN.t=75;
@@ -147,7 +147,9 @@ const night=()=>RUN&&RUN.t>=RAID.night,dusk=()=>RUN&&RUN.t>=RAID.dusk;
 function ftxt(x,y,s,c){RUN.txt.push({x,y,z:16,s,c:c||'#ffffff',t:.8})}
 function puff(x,y,c,n){for(let i=0;i<(n||5);i++)RUN.parts.push({x,y,z:5,vx:R(-40,40),vy:R(-40,40),vz:R(10,50),life:R(.25,.5),c})}
 function dropItem(it,x,y,pop){const a=Math.random()*6.28,d=pop?R(8,18):0;RUN.drops.push({it,x,y,tx:x+Math.cos(a)*d,ty:y+Math.sin(a)*d,t:pop?0:9,q:ITEMS[it].q})}
-function rollTable(tb,lucky){let tot=0;const w=tb.map(e=>{const k=e[1]*(lucky&&ITEMS[e[0]].r>0?1.6:1);tot+=k;return k});let r=Math.random()*tot;for(let i=0;i<tb.length;i++){r-=w[i];if(r<=0)return tb[i][0]}return tb[0][0]}
+/* far = 0 on your own street, 1 out past the edges of the neighborhood: good things get likelier, junk rarer */
+const farness=(x,y)=>RUN&&RUN.M.home?clamp((Math.hypot(x-RUN.M.home.x,y-RUN.M.home.y)-FAR.near)/(FAR.far-FAR.near),0,1):0;
+function rollTable(tb,lucky,far){far=far||0;let tot=0;const w=tb.map(e=>{const r=ITEMS[e[0]].r;let k=e[1]*(lucky&&r>0?1.6:1)*(r===0?1-far*.55:1+far*(r===2?3:1.4));tot+=k;return k});let r=Math.random()*tot;for(let i=0;i<tb.length;i++){r-=w[i];if(r<=0)return tb[i][0]}return tb[0][0]}
 
 /* ---- fighting ---- */
 function hurtFoe(e,n,src){if(e.dead)return;const F=FOES[e.kind];let crit=false;
@@ -207,7 +209,7 @@ function foeUpdate(e,dt){const F=FOES[e.kind],M=RUN.M;e.mv=false;
  if(e.stun>0){e.stun-=dt;return}
  const dx=C.x-e.x,dy=C.y-e.y,d=Math.hypot(dx,dy)||1;
  /* noticing the cat */
- const hidden=C.sneak&&inBush(M,C.x,C.y);let see=F.see*(C.sneak?(has('soft')?.32:.5):1);if(night()){if(has('shadow'))see*=.45;if(e.kind==='raccoon'||e.kind==='king')see*=1.25}
+ const hidden=C.sneak&&inBush(M,C.x,C.y)&&!(C.stink>0);let see=F.see*(C.sneak?(has('soft')?.32:.5):1)*(C.stink>0?1.8:1);if(night()){if(has('shadow'))see*=.45;if(e.kind==='raccoon'||e.kind==='king')see*=1.25}
  const can=!C.down&&!hidden&&d<see&&(d<26||mapLOS(M,e.x,e.y,C.x,C.y));
  if(e.hunt&&!C.down){e.al=true;e.aw=1}
  else if(can){e.aw=Math.min(1,e.aw+dt/(C.sneak?1.1:.45));e.lost=0;if(e.aw>=1&&!e.al){e.al=true;snd(880,.05,1100,'square',.025)}}
@@ -235,14 +237,22 @@ function foeUpdate(e,dt){const F=FOES[e.kind],M=RUN.M;e.mv=false;
   else if(e.st==='land'){e.z=Math.max(0,e.z-70*dt);e.t-=dt;if(e.t<=0)e.st=e.al?'up':'idle';if(e.st==='up')e.t=.5}
   e.x=clamp(e.x,8,M.w-8);e.y=clamp(e.y,8,M.h-8);return}
 
- /* everything that walks up and hits you: alley cats, raccoons, the dog, the King */
+ /* the skunk never chases. Get close, or hit it, and it turns its back, stamps, and sprays */
+ if(e.kind==='skunk'){if(e.t>0)e.t-=dt;
+  if(e.st==='stamp'){e.t2-=dt;e.yaw=Math.atan2(-dx,-dy);if(e.t2<=0){e.st='idle';e.t=4;const r=38;RUN.clouds.push({x:e.x-Math.sin(e.yaw)*16,y:e.y-Math.cos(e.yaw)*16,r,t:5}) /* out of its back end, toward you */;noise(.5,.3,600,'lowpass');snd(90,.4,60,'sawtooth',.04)}return}
+  if((d<46||e.flash>0)&&e.t<=0&&!C.down){e.st='stamp';e.t2=.7;snd(200,.06,180,'square',.03);return}
+  if(e.al&&d<70)foeMove(e,-dx,-dy,F.spd*.6,dt);else foeWander(e,dt,30,F.spd*.4);return}
+ /* geese hold the creek: they come at you hard, then go back to the water */
+ if(e.kind==='goose'){if(e.ret>0){e.ret-=dt;e.al=false;e.aw=0;foeMove(e,e.hx-e.x,e.hy-e.y,F.spd*.8,dt);return}
+  if(e.al&&Math.hypot(e.x-e.hx,e.y-e.hy)>F.leash&&e.st!=='wind'&&e.st!=='lunge'){e.al=false;e.aw=0;e.st='idle';e.lost=0;e.ret=3;snd(520,.12,380,'square',.03)}}
+ /* everything that walks up and hits you: alley cats, raccoons, the dog, the King, geese */
  if(e.st==='wind'){e.t-=dt;if(e.t>F.wind*.4){e.dx=dx/d;e.dy=dy/d;e.yaw=Math.atan2(dx,dy)}if(e.t<=0){e.st='lunge';e.t=.2;e.hit=false;noise(.05,.2,1400)}return}
  if(e.st==='lunge'){e.t-=dt;if(!(e.root>0)){e.x+=e.dx*F.lunge/.2*dt;e.y+=e.dy*F.lunge/.2*dt;mapCollide(M,e,e.r*.7)}e.mv=true;
   if(!e.hit&&d<e.r+8){e.hit=true;hurtCat(Math.round(F.dmg*(e.hunt?1.15:1)),e)}if(e.t<=0){e.st='rec';e.t=F.cd*(F.boss&&e.hp<e.max*.5?.7:1);e.n++}return}
  if(e.t>0)e.t-=dt;
  if(!e.al){if(e.st!=='idle')e.st='idle';const far=Math.hypot(e.x-e.hx,e.y-e.hy);
   if(far>(e.kind==='dog'?150:60))foeMove(e,e.hx-e.x,e.hy-e.y,F.spd*.6,dt);else if(e.kind!=='king')foeWander(e,dt,e.kind==='dog'?120:40,F.spd*(e.kind==='dog'?.45:.3));return}
- if(!e.hunt&&Math.hypot(e.x-e.hx,e.y-e.hy)>(F.boss?170:400)){e.al=false;e.aw=0;return}
+ if(!e.hunt&&Math.hypot(e.x-e.hx,e.y-e.hy)>(F.leash||(F.boss?170:400))){e.al=false;e.aw=0;return}
  /* the King calls for help once, and throws what is lying around */
  if(F.boss){if(!RUN.kingAdds&&e.hp<e.max*.5){RUN.kingAdds=true;say('HE CALLS THE FAMILY',2.5,'#ff8a7a');for(const s of[-1,1])RUN.foes.push(mkFoe('raccoon',e.x+s*24,e.y-10,{al:true,aw:1,hunt:true}))}
   e.pt=(e.pt||2)-dt;if(e.pt<=0&&d>60){e.pt=2.4;for(const a of[-.25,0,.25]){const c=Math.cos(a),s=Math.sin(a);RUN.projs.push({x:e.x,y:e.y,vx:(dx/d*c-dy/d*s)*130,vy:(dx/d*s+dy/d*c)*130,life:1.6,dmg:10,c:'#c8c8d0',big:1})}snd(200,.1,120,'square',.04)}}
@@ -261,7 +271,10 @@ function raidUpdate(dt){const M=RUN.M,s=catStats();RUN.t+=dt;if(RUN.shake>0)RUN.
  if(RUN.phase===0&&dusk()){RUN.phase=1;say('THE SUN IS GOING DOWN',3,'#ffb060')}
  if(RUN.phase===1&&night()){RUN.phase=2;say('NIGHT. THE RACCOONS ARE UP.',3.5,'#9ab0ff');snd(110,.6,70,'triangle',.06)}
  /* timers */
- for(const k of['inv','hurt','hissCd','hissA','comboT','cheer'])if(C[k]>0)C[k]-=dt;
+ for(const k of['inv','hurt','hissCd','hissA','comboT','cheer','stink'])if(C[k]>0)C[k]-=dt;
+ /* skunk spray: it stings, it slows you, and you will smell of it for a while */
+ for(const c of RUN.clouds){c.t-=dt;if(!C.down&&Math.hypot(C.x-c.x,C.y-c.y)<c.r){if(!(C.stink>RAID.stink-1)){C.stink=RAID.stink;say('YOU STINK. EVERYTHING CAN SMELL YOU.',2.5,'#c8e070')}C.hp-=3*dt;C.inCloud=true;if(C.hp<=0){C.hp=0;knockedOut()}}}
+ RUN.clouds=RUN.clouds.filter(c=>c.t>0);
  if(C.charges<s.charges){C.dashCd-=dt;if(C.dashCd<=0){C.charges++;C.dashCd=s.pounceCd}}
  C.sneak=IN.sup&&C.dashT<=0;
  /* what is in reach */
@@ -276,12 +289,12 @@ function raidUpdate(dt){const M=RUN.M,s=catStats();RUN.t+=dt;if(RUN.shake>0)RUN.
    if(!IN.a||Math.hypot(C.x-c.x,C.y-c.y)>30)RUN.search=null;
    else{sc.t+=dt;if(((sc.t*6)|0)!==(((sc.t-dt)*6)|0)){noise(.04,K.loud?.3:.12,K.loud?500:1800,K.loud?'lowpass':'highpass')}
     if(K.loud)for(const e of RUN.foes)if(!e.dead&&!e.al&&Math.hypot(e.x-c.x,e.y-c.y)<130){e.aw=Math.min(1,e.aw+dt*.5);if(e.aw>=1)e.al=true}
-    if(sc.t>=K.t*s.search){RUN.looted[c.id]=1;RUN.search=null;const n=K.n0+((Math.random()*(K.n1-K.n0+1))|0)+(RUN.today==='trash'&&(c.kind==='can'||c.kind==='bin')?1:0);for(let i=0;i<n;i++)dropItem(rollTable(K.table,has('nose')||RUN.today==='early'),c.x,c.y+6,true);snd(660,.07,990,'triangle',.04)}}}
+    if(sc.t>=K.t*s.search){RUN.looted[c.id]=1;RUN.search=null;const n=K.n0+((Math.random()*(K.n1-K.n0+1))|0)+(RUN.today==='trash'&&(c.kind==='can'||c.kind==='bin')?1:0);const fr=farness(c.x,c.y),n2=n+(fr>.6&&Math.random()<fr-.4?1:0);for(let i=0;i<n2;i++)dropItem(rollTable(K.table,has('nose')||RUN.today==='early',fr),c.x,c.y+6,true);snd(660,.07,990,'triangle',.04)}}}
   else if(IN.pa){
    if(PROMPT&&!threat){if(PROMPT.k==='cont'){RUN.search={c:PROMPT.c,t:0}}else{RUN.bowls[PROMPT.i]=1;C.hp=Math.min(s.hp,C.hp+35);ftxt(C.x,C.y,'+35','#a8f080');snd(440,.08,660,'triangle')}}
    else if(C.swing<=0)clawSwing()}
   if(C.swing>0){C.swing-=dt;if(C.hitAt>=0&&C.swing<=C.hitAt){C.hitAt=-1;clawHit()}}
-  if(!RUN.search)moveCat(M,dt,s.spd*(C.sneak?(has('soft')?.75:.5):1)*(C.swing>0?.45:1));else C.mv=false}
+  if(!RUN.search)moveCat(M,dt,s.spd*(C.sneak?(has('soft')?.75:.5):1)*(C.swing>0?.45:1)*(C.inCloud?.6:1));else C.mv=false;C.inCloud=false}
  if(Math.hypot(C.x-M.home.x,C.y-M.home.y)>70)RUN.leftHome=true;
  /* the animals */
  /* the map is big: only what is within a few blocks of the cat (or hunting it) is awake */

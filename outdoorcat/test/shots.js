@@ -33,4 +33,6 @@ const {chromium}=require('playwright');const path=require('path');
  await pg.keyboard.down('KeyW');await pg.waitForTimeout(250);await pg.keyboard.up('KeyW');await pg.keyboard.press('KeyC');await pg.keyboard.press('KeyX');await pg.waitForTimeout(120);await pg.keyboard.press('KeyZ');await pg.waitForTimeout(90);await pg.screenshot({path:path.join(out,'21-fight.png')});
  await pg.keyboard.press('Enter');await shot('22-pause');
  await ev(()=>{state='raid';__oc.OCF.pack('spoon');__oc.OCF.foe('dog',__oc.C.x+20,__oc.C.y,{al:true,aw:1});__oc.C.hp=5});await pg.waitForTimeout(3500);await shot('23-knocked-out');
+ await ev(()=>{state='raid';const C=__oc.C;C.down=false;C.hp=60;__oc.RUN().overT=0;__oc.OCF.clear();let x=CITY.home.x,y=CITY.home.y+40;for(let k=0;k<60&&mapBlocked(CITY,x,y,8);k++)y+=4;__oc.OCF.tp(x,y);const e=__oc.OCF.foe('skunk',x+26,y-10);e.t=0});await pg.waitForTimeout(1500);await shot('24-skunk');
+ await ev(()=>{__oc.RUN().clouds=[];__oc.C.stink=0;__oc.OCF.clear();const s=CITY.spawns.find(s=>s.kind==='goose');__oc.OCF.tp(s.x+44,s.y+10);for(const d of[[0,0],[16,-14]])__oc.OCF.foe('goose',s.x+d[0],s.y+d[1],{al:true,aw:1})});await pg.waitForTimeout(700);await shot('25-goose');
  console.log(errs.length?'ERRORS:\n'+[...new Set(errs)].slice(0,12).join('\n'):'no console errors');await br.close()})();

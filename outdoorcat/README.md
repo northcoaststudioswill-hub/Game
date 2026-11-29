@@ -43,6 +43,16 @@ Nothing lives on Select.
 - **What kind of day it is** is rolled each time you come home and shown on the gate screen: an ordinary
   day, BIN DAY (cans and bins hold more), PICNIC IN THE PARK (extra baskets, extra crows), THE DOG GOT
   OUT (he is on Peppermint, Grove Park is unguarded), SHORT DAY (dark comes early, better loot).
+- **The farther from home, the better the loot.** Bins on your own street are picked over: mostly bottle
+  caps and string. Out past about 500 units the chance of good things climbs, and at the far edges (the
+  plaza, the drive-thru) a bin also gives an extra thing more often. Risk is the price: further means more
+  animals between you and the way home.
+- **The animals.** Squirrels (throw acorns, then bolt), alley cats (circle and lunge; the plaza is theirs),
+  crows (dive-bomb), raccoons (hit hard; after dark they climb out of dumpsters and hunt you), skunks
+  (never chase: get close or hit one and it turns, stamps and sprays. The cloud stings and slows you, and
+  for 22 seconds you STINK: animals notice you from almost twice as far, and bushes stop hiding you),
+  geese (own the creek in Grove Park: they come at you hard, then waddle back to the water), the loose dog
+  (go around), and the Dumpster King by the drive-thru (his health bar shows along the bottom).
 - **Knocked out** = everything you were carrying stays out there. XP from fights is kept.
 - **Day → dusk (2:30) → night (4:30).** After dark raccoons climb out of the bins and hunt you, more every
   half minute. Coming home after dark is one of Louie's missions.
@@ -95,7 +105,8 @@ node test/play.js     plays the loop with real key presses: missions, gate, sear
                       turn in, buy skills, place a decoration, knockout, night, 150 s of button mashing
 node test/trip.js 8   a mediocre player takes 8 trips; prints time, hits taken, haul - tune against it
 node test/reach.js    flood-fills both maps: every bin, mission item, exit and spawn can be walked to
-node test/shots.js    23 screenshots (look at them before claiming a visual fix)
+node test/animals.js  skunk spray and stink, a goose chase, and the near/far loot odds
+node test/shots.js    25 screenshots (look at them before claiming a visual fix)
 node test/phone.js    portrait and landscape phone-size screenshots with touch
 ```
 

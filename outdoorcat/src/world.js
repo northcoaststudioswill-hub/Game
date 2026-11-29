@@ -150,6 +150,8 @@ function buildCity(){const D=MAPDATA,M=mkMap(D.w*MU,D.h*MU,GRASS),rnd=seeded(11)
  {const[px,py]=spot(P(318),P(590),70,true);playground(M,px-65,py-50);const q=spot(px-14,py+4,6);M.quest.q_ball={x:q[0],y:q[1]};
   const e=spot(P(300),P(726),14);M.ext.push({x:e[0],y:e[1],n:'MARIGOLD PARK PATH'});M.spots.parkW=[px,py+80]}
  /* GROVE PARK: Erin's glove by the cabin, the dog and a junk pile in the south end, the culvert at the bottom */
+ /* the geese live along the creek through Grove Park (it runs roughly from here to here, in screenshot pixels) */
+ for(const[gx,gy]of[[1150,470],[1100,500],[1050,560],[1000,620],[960,690],[1220,450]]){const g=spot(P(gx),P(gy),8);spawn(M,'goose',g[0],g[1])}
  {const g=spot(P(938),P(708),6);M.quest.q_glove={x:g[0],y:g[1]};const d=spot(P(945),P(895),16,true);spawn(M,'dog',d[0],d[1]);
   const j=spot(P(950),P(950),40,true);junk(M,j[0]-25,j[1]-20,50,40,rnd);for(const[ox,oy]of[[-44,0],[44,6],[0,40]]){const c=spot(j[0]+ox,j[1]+oy,8);put('crate',c[0],c[1])}
   const e=spot(P(947),P(990),14);M.ext.push({x:e[0],y:e[1],n:'THE CULVERT'});opAt(M,e[0],e[1],b=>{b.cyl(e[0],0,e[1]+14,11,11,1,8,'#2a2830','#101014')});M.spots.parkE=[g[0],g[1]+30]}
@@ -163,7 +165,8 @@ function buildCity(){const D=MAPDATA,M=mkMap(D.w*MU,D.h*MU,GRASS),rnd=seeded(11)
   if(rnd()<.09)put('bin',rnd()<.5?h.x-8:h.x+h.w+8,h.y+h.h*.3);
   if(rnd()<.08){const x=cx+rnd()*30-15,y=h.y-22;if(cell(x,y)===0)put('feeder',x,y)}
   if(rnd()<.06&&free(h.x+8,h.y+h.h+8,5))M.bowls.push({x:h.x+8,y:h.y+h.h+8});
-  if(rnd()<.1){const x=cx,y=h.y-26;if(cell(x,y)===0&&free(x,y,6))spawn(M,'squirrel',x,y)}}
+  if(rnd()<.1){const x=cx,y=h.y-26;if(cell(x,y)===0&&free(x,y,6))spawn(M,'squirrel',x,y)}
+  else if(rnd()<.035){const x=cx+12,y=h.y-24;if(cell(x,y)===0&&free(x,y,6)&&Math.hypot(x-M.home.x,y-M.home.y)>420)spawn(M,'skunk',x,y)}}
  /* --- trees, bushes, lamps --- */
  for(const c of M.cont)KEEP.push([c.x,c.y,c.kind==='dump'||c.kind==='hoard'?24:14]);KEEP.push([M.home.x,M.home.y,40]);
  const far=(x,y,d)=>Math.hypot(x-M.home.x,y-M.home.y)>d,rp=()=>[rnd()*M.w,rnd()*M.h];

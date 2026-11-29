@@ -44,12 +44,20 @@ const darkness=()=>RUN?clamp((RUN.t-(RAID.night-40))/40,0,1):0;
 function drawFoe(e){const F=FOES[e.kind];if(!seen(e.x,e.y))return;const dy=e.dead?e.dyT:0,sc=F.sc*(e.dead?Math.max(.05,1-dy*.8):1),fl=e.flash>0?.5:0;
  const wind=e.st==='wind';let o={id:0,nosit:e.al||e.kind==='dog',scale:sc,add:fl+(wind?.1+.1*Math.sin(time*40):0),c:e.hunt?[1.05,.9,.9]:null,
   atk:e.st==='lunge'?1-e.t/.2:-1,charge:wind?1:-1,hurt:e.flash>0?1-e.flash/.14:-1,y:e.dead?Math.sin(dy*3.14159)*12:0,spin:e.dead?dy*5:0,frozen:e.stun>0&&!e.dead,happy:false};
+ if(e.kind==='goose'){shadow(e.x,e.y,6,.3);const mv=e.mv?1:0,wb=Math.sin(time*(e.mv?14:3)+e.id*7),hiss=wind||e.st==='lunge',flap=hiss?Math.sin(time*30)*.9+.6:.05;
+  mPush();mT(e.x,(e.dead?Math.sin(dy*3.14159)*10:0),e.y);mRY(e.yaw);if(e.dead){mRZ(dy*6);mS(Math.max(.05,1-dy*.8))}mRZ(wb*.12*mv);if(e.flash>0)mRX(-.3);
+  const od={add:fl+(wind?.25:0),c:wind?[1.4,.8,.8]:null};draw(MESH.goose,od);
+  mPush();mT(0,8.6,3.4);mRX(hiss?.95:.12+.08*Math.sin(time*2+e.id));draw(MESH.gooseNeck,od);mPop();
+  for(const sd of[-1,1]){mPush();if(sd<0){mS(-1,1,1);gl.frontFace(gl.CW)}mT(3.4,7.6,-.4);mRZ(flap);draw(MESH.gooseW,od);if(sd<0)gl.frontFace(gl.CCW);mPop()}mPop();
+  if(e.dead)return;if(e.hp<e.max&&e.flash>0)ringAt(e.x,e.y,e.r+3,'#ffffff',.3);
+  if(wind){mPush();mT(e.x+e.dx*29,.5,e.y+e.dy*29);mRY(Math.atan2(e.dx,e.dy));mS(e.r*1.6,1,58);drawT(MESH.cube,{c:hex('#ff6a5a'),a:.28,unlit:true});mPop()}return}
  if(e.kind==='crow'){const z=e.z||0;shadow(e.x,e.y,5*(1-z/60),.3);const fp=z>2?Math.sin(time*18+e.id*9)*.8:.15;
   mPush();mT(e.x,5+z+(e.dead?Math.sin(dy*3.14159)*10:0),e.y);mRY(e.yaw);if(e.st==='swoop')mRX(.5);if(e.dead){mRZ(dy*6);mS(Math.max(.05,1-dy*.8))}
   const od={add:fl+(wind?.3:0),c:wind?[1.6,.7,.7]:null};draw(MESH.crow,od);mPush();mT(1.6,1,-.5);mRZ(fp);draw(MESH.crowW,od);mPop();mPush();mS(-1,1,1);gl.frontFace(gl.CW);mT(1.6,1,-.5);mRZ(fp);draw(MESH.crowW,od);gl.frontFace(gl.CCW);mPop();mPop();
   if(wind){mPush();mT(e.x+e.dx*60,.5,e.y+e.dy*60);mRY(Math.atan2(e.dx,e.dy));mS(5,1,120);drawT(MESH.cube,{c:hex('#ff6a5a'),a:.3,unlit:true});mPop()}
   return}
  shadow(e.x,e.y,e.r*1.1);
+ if(e.kind==='skunk'&&e.st==='stamp'){o.charge=1;o.add=(o.add||0)+.15*Math.abs(Math.sin(time*20))}
  const m=e.kind==='dog'?CAST.LOUIE:e.kind==='king'?ANI.raccoon:e.kind==='alleycat'?(e.id>.5?ANI.alleycat:ANI.alleycat2):ANI[e.kind];
  if(e.kind==='dog')o.c=wind?[.75,.45,.45]:[.5,.42,.4];
  const S=drawBeast(m,'f'+e.id,e.x,e.y,e.yaw,o);
@@ -81,6 +89,8 @@ function sceneRaid(dt){const M=RUN.M,S=skyNow(),dk=darkness();setLight(S[0],S[1]
  /* the ways home */
  for(const x of M.ext){if(!seen(x.x,x.y))continue;const on=RUN.ext===x,pr=on?clamp(RUN.extT/RAID.extractT,0,1):0;ringAt(x.x,x.y,22,'#a8f080',.55+.25*Math.sin(time*4),true);if(pr>0)discAt(x.x,x.y,22*pr,'#a8f080',.4,true);
   for(let i=0;i<3;i++){const t=(time*.5+i/3)%1;sprite(x.x+Math.sin(i*2.1+time)*10,t*34,x.y+Math.cos(i*2.1)*8,3,hex('#a8f080'),1-t,true)}}
+ for(const c of RUN.clouds){const a=clamp(c.t/1.2,0,1)*(c.t>4.6?(5-c.t)/.4:1);for(let i=0;i<7;i++){const an=i*.9+time*.5,rr=i?c.r*.55:0;mPush();mT(c.x+Math.cos(an)*rr,5+Math.sin(time*1.7+i)*2+(i%2)*3,c.y+Math.sin(an)*rr*.8);mS(c.r*.42+(i%3)*2);drawT(MESH.sph,{c:hex(i%2?'#b8d070':'#d8e8a0'),a:.28*a,unlit:true});mPop()}discAt(c.x,c.y,c.r,'#a8c860',.16*a)}
+ if(C.stink>0&&!C.down&&Math.random()<.35){const t=(time*1.3)%1;sprite(C.x+R(-5,5),6+t*14,C.y+R(-4,4),2.4,hex('#b8d070'),.7,true)}
  for(const t of RUN.traps)prop(PROP.trap,t.x,0,t.y,0,t.arm>0?.6:1,t.arm>0?{c:[.6,.6,.6]}:null);
  for(const d of RUN.drops){if(!seen(d.x,d.y))continue;const I=ITEMS[d.it],bob=Math.sin(time*5+d.x)*1.2,hop=d.t<.35?Math.sin(d.t/.35*3.14159)*10:0,c=hex(I.c);
   shadow(d.x,d.y,2.6);prop(PROP.loot,d.x,4+bob+hop,d.y,time*2.4+d.x,d.q?1.5:1,{c,add:.08});sprite(d.x,4+bob+hop,d.y,d.q?22:10+I.r*4,c,d.q?.5:.28+I.r*.1,true);

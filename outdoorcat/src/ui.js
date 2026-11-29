@@ -101,7 +101,8 @@ function miniDraw(mx,my,k,big){const M=CITY,mw=M.w*k,mh=M.h*k,d=big?3:2;r('#0c08
 function hudRaid(){const s=catStats(),M=RUN.M;
  /* floating numbers and marks, pinned to the world */
  for(const e of RUN.foes){if(e.dead||!seen(e.x,e.y))continue;const F=FOES[e.kind],p=project(e.x,(e.z||0)+13*F.sc+6,e.y);if(!p)continue;
-  if(e.hp<e.max||F.boss){const w=F.boss?70:26;bar(p.x-w/2,p.y,w,3,e.hp/e.max,'#f85858');if(F.boss)ctext(F.n,p.y-12,1,'#ffd94d','#120a18',p.x)}
+  if(e.hp<e.max&&!F.boss){bar(p.x-13,p.y,26,3,e.hp/e.max,'#f85858')}
+  if(F.boss&&e.al){bar(VW/2-80,VH-24,160,6,e.hp/e.max,'#f85858');ctext(F.n,VH-38,1,'#ffd94d','#120a18')}
   if(e.al&&!(e.hp<e.max))ctext('!',p.y-14,3,'#ff6a5a','#120a18',p.x);else if(!e.al&&e.aw>.15)ctext('?',p.y-14,3,'#ffd94d','#120a18',p.x)}
  for(const q of RUN.txt){const p=project(q.x,q.z,q.y);if(p)ctext(q.s,p.y,isNaN(+q.s)&&q.s[0]!=='-'&&q.s[0]!=='+'?1:2,q.c,'#120a18',p.x)}
  for(const x of M.ext){const p=project(x.x,30,x.y);if(p&&p.x>0&&p.x<VW&&p.y>0&&p.y<VH)ctext(x.n,p.y,1,'#a8f080','#120a18',p.x)}
@@ -114,7 +115,8 @@ function hudRaid(){const s=catStats(),M=RUN.M;
   chip('POUNCE'+(s.charges>1?' x'+C.charges:''),C.charges>0?1:1-C.dashCd/s.pounceCd,C.charges>0?'#3a6ac0':'#2a3a5a');
   if(has('hiss'))chip('HISS',1-C.hissCd/CATBASE.hissCd,C.hissCd>0?'#2a5a3a':'#3a9a50');
   if(has('trap'))chip('SNARES '+(RUN.trapN+RUN.pack.filter(i=>i==='rope').length),1,'#8a6a30');
-  if(C.sneak)chip(inBush(M,C.x,C.y)?'HIDDEN':'SNEAKING',1,'#5a4a8a')}
+  if(C.sneak)chip(inBush(M,C.x,C.y)&&!(C.stink>0)?'HIDDEN':'SNEAKING',1,'#5a4a8a');
+  if(C.stink>0)chip('STINKY',C.stink/RAID.stink,'#6a8a30')}
  /* the map, the sky */
  if(!MINI)miniBuild();const mx=VW-MS*M.w-8,my=8,[mw,mh]=miniDraw(mx,my,MS,false);
  {const t=RUN.t,y=my+mh+5,ph=t<RAID.dusk?0:t<RAID.night?1:2;bar(mx,y,mw,5,t/RAID.night,['#ffd94d','#ff9a50','#6a7ae0'][ph],'#1a1e30');r('#ff9a50',mx+mw*RAID.dusk/RAID.night-1,y-1,2,7);
