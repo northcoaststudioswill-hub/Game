@@ -251,3 +251,13 @@ Will's picks: rim light and shine, fix stretched wood, room backdrops, a title s
 - **Room backdrops:** every minigame sits inside a softly blurred room (a window glow, a lamp, shelves of clutter) instead of an empty void, with a mood per game: warm, cool (Vacuum, Glue, Fan), sink blue (Soap), sunset (Mug, Joust, Slingshot).
 - **Title screen:** a big wooden 3D sign with the DRAWERBOUND logo hangs over a lit two-tier shelf with all 12 toys. They glance around and take turns doing their victory dances, under a spotlight with the room glowing behind.
 - **Dust that settles:** dust from landings, slams and hits drifts out, slows, sinks, flattens on the ground and fades, instead of popping and vanishing. Glowing sparks and coins still burst as before.
+
+## v1.3: must-fixes before the playtest (Nov 29)
+
+Will's picks from the "absolutely needs tackling" cards: sound with only controllers, pause and quit, the turns setting bug, merging to main, and a private link.
+
+- **Sound splash:** browsers only allow sound after a click or a key press, and a gamepad button doesn't count, so with only controllers the game would be silent. The game now opens on a "Click anywhere or press any key to start" screen. Pressing A there also continues, but without sound. If sound is still off, the title screen says "No sound? Click the screen once."
+- **Pause:** START on any joined controller, or Esc, pauses during a game or practice minigame. The menu has Resume, How to play (a one-page rules card) and Quit to title (reloads the page). B or START resumes.
+- **Turns setting:** the setting wrapped around (Down from 10 jumped to 25), which explains the earlier "picked 10, got 15" result. It now stops at 10 and 25. A test that holds Down for 6 seconds lands on 10.
+- **Tests:** `tests/pause.js` covers the splash, the turns setting, pause, help and resume. `playthrough.js` and `pad.js` were updated for the splash screen.
+- The play sheet was updated with the click-to-start step and the START pause button.

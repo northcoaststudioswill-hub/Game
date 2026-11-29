@@ -159,6 +159,45 @@ const BTN = { A: '#45a845', B: '#d9443b', X: '#3a78d6', Y: '#e0b228' };
 
 // ---- main loop: 3D world first, then the flat overlay (HUD, menus, text) on top ----
 let scene = null, last = performance.now(), T = 0, SHAKE = 0;
+// pause: Start (or Esc) during a game. PAUSE_OK is switched on while a game or minigame is running.
+let PAUSE = null, PAUSE_OK = false, ESC = false;
+addEventListener('keydown', e => { if (e.code === 'Escape') ESC = true; });
+const PAUSE_ITEMS = ['Resume', 'How to play', 'Quit to title'];
+function pauseInput() {
+  const startDev = DEVICES.find(d => IN[d].sp && SEATS.some(s => s && s.dev === d));
+  if (!PAUSE) { if (PAUSE_OK && (startDev || ESC)) { PAUSE = { sel: 0, help: false }; sfx('ok'); } ESC = false; return; }
+  for (const d of DEVICES) {
+    const i = IN[d];
+    if (PAUSE.help) { if (i.ap || i.bp || i.sp) { PAUSE.help = false; sfx('no'); } continue; }
+    if (i.u) { PAUSE.sel = (PAUSE.sel + PAUSE_ITEMS.length - 1) % PAUSE_ITEMS.length; sfx('sel'); }
+    if (i.dn) { PAUSE.sel = (PAUSE.sel + 1) % PAUSE_ITEMS.length; sfx('sel'); }
+    if (i.bp || i.sp) { PAUSE = null; sfx('no'); break; }
+    if (i.ap) { const it = PAUSE_ITEMS[PAUSE.sel]; sfx('ok'); if (it === 'Resume') { PAUSE = null; break; } if (it === 'How to play') PAUSE.help = true; if (it === 'Quit to title') location.reload(); }
+  }
+  if (ESC && PAUSE) { PAUSE = PAUSE.help ? Object.assign(PAUSE, { help: false }) : null; }
+  ESC = false;
+}
+function drawPause() {
+  ctx.fillStyle = 'rgba(20,12,6,0.72)'; ctx.fillRect(0, 0, W, H);
+  if (PAUSE.help) {
+    panel(W / 2 - 420, 90, 840, 540, '#fff4e0', INK, 18, 4);
+    txt('How to play', W / 2, 140, 40, INK);
+    const lines = [
+      ['Board', 'Stick picks a move card (1 to 6, each once). A confirms. Land on spaces to earn coins, buy hangouts and fans.'],
+      ['Winning', 'Get enough fans and the Gate (right) or the Crack (left) opens the way out. Reach WAY OUT to win.'],
+      ['Fights', 'A jump · X punch (in the air: dropkick) · B grab, B again to throw · Y dash.'],
+      ['Edges', 'Fall off and you hang on: mash any button to climb back up.'],
+      ['Held?', 'Mash any button to wriggle free. Three punches make someone dizzy.'],
+    ];
+    lines.forEach(([a, b], k) => { txt(a, W / 2 - 380, 210 + k * 76, 22, '#b03a5b', 'left'); wrapText(b, 600, 18).forEach((l, j) => txt(l, W / 2 - 230, 210 + k * 76 + j * 22, 18, INK, 'left')); });
+    txt('Press A or B to go back', W / 2, 600, 18, '#6b5a48');
+    return;
+  }
+  panel(W / 2 - 220, 170, 440, 370, '#fff4e0', INK, 18, 4);
+  txt('Paused', W / 2, 225, 48, INK);
+  PAUSE_ITEMS.forEach((it, k) => { const y = 300 + k * 74, sel = k === PAUSE.sel; panel(W / 2 - 160, y - 28, 320, 56, sel ? '#ffe680' : '#efe2c8', sel ? '#e8473f' : INK, 12, sel ? 5 : 3); txt(it, W / 2, y, 24, INK); });
+  txt('A choose · B or START resume', W / 2, 590, 17, '#fff4e0', 'center', 4);
+}
 function frame(now) {
   const rdt = Math.min(0.05, (now - last) / 1000); last = now;
   let dt3 = 0;
@@ -166,7 +205,9 @@ function frame(now) {
     SLOWMO = Math.max(0, SLOWMO - rdt);
     TIMESCALE = lerp(TIMESCALE, SLOWMO > 0 ? 0.3 : 1, 0.25);
     const dt = rdt * TIMESCALE;
-    pollInput(rdt); T += dt; tickFlow(rdt);
+    pollInput(rdt); pauseInput();
+    if (PAUSE) continue;
+    T += dt; tickFlow(rdt);
     if (scene && scene.update) scene.update(dt, rdt);
     SHAKE = Math.max(0, SHAKE - rdt * 30);
     dt3 += dt;
@@ -178,6 +219,7 @@ function frame(now) {
   ctx.setTransform(SC, 0, 0, SC, OX + sx * SC, OY + sy * SC);
   ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip();
   try { if (scene && scene.draw) scene.draw(); } catch (e) { console.error(e); window.__err = String(e && e.stack || e); }
+  if (PAUSE) drawPause();
   ctx.restore();
   requestAnimationFrame(frame);
 }

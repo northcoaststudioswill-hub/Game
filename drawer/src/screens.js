@@ -220,7 +220,7 @@ function titleScreen() {
       draw() {
         txt('A party board game for up to 4. The most-loved thing gets out of the drawer.', W / 2, 628, 22, '#fff4e0', 'center', 5);
         if ((T * 2) % 2 < 1.4) txt('Press A on a controller (or Space / Enter) to start', W / 2, 668, 26, '#ffe680', 'center', 6);
-        txt('M mutes the music', W / 2, 702, 15, '#e9dcc2', 'center', 3);
+        txt(AC && AC.state === 'running' ? 'M mutes the music · START pauses during a game' : 'No sound? Click the screen once.', W / 2, 702, 15, '#e9dcc2', 'center', 3);
       },
     };
   });
@@ -249,8 +249,8 @@ function joinScreen() {
             if (i.bp) { slot.dev = null; sfx('no'); }
           } else {
             if (i.bp) { slot.ready = false; sfx('no'); }
-            if (i.u) { turnsI = (turnsI + 1) % TURN_CHOICES.length; sfx('sel'); }
-            if (i.dn) { turnsI = (turnsI + TURN_CHOICES.length - 1) % TURN_CHOICES.length; sfx('sel'); }
+            if (i.u && turnsI < TURN_CHOICES.length - 1) { turnsI++; sfx('sel'); }
+            if (i.dn && turnsI > 0) { turnsI--; sfx('sel'); }
             const joined = slots.filter(s => s.dev);
             if (i.sp && joined.every(s => s.ready)) finish();
           }
@@ -287,13 +287,36 @@ function joinScreen() {
   });
 }
 
+function soundSplash() {
+  return new Promise(res => {
+    let t = 0;
+    setWorld(null);
+    scene = {
+      update(dt) {
+        t += dt;
+        const on = AC && AC.state === 'running';
+        if (on && t > 0.2) { sfx('ok'); res(); }
+        else if (t > 0.4 && anyDevPressed('ap')) { unlockAudio(); res(); }
+      },
+      draw() {
+        ctx.fillStyle = '#1a0f08'; ctx.fillRect(0, 0, W, H);
+        txt('DRAWERBOUND', W / 2, 260, 96, '#ffd24a', 'center', 14);
+        panel(W / 2 - 380, 360, 760, 150, '#fff4e0', INK, 18, 4);
+        txt('Click anywhere or press any key to start', W / 2, 410, 30, INK);
+        txt('Your browser only turns on sound after a click or a key press.', W / 2, 452, 18, '#6b5a48');
+        txt('(Pressing A on a controller also starts, but without sound.)', W / 2, 482, 16, '#6b5a48');
+      },
+    };
+  });
+}
 async function main() {
   makePortraits();
+  if (!TEST && !Q.get('mini') && !Q.has('toys')) await soundSplash();
   const practice = Q.get('mini');           // ?mini=fidget | vacuum | soap | dodge : play one minigame on repeat
   if (practice && MINIS[practice]) {
     const ids = shuffle(CAST.map(c => c.id));
     SEATS = [0, 1, 2, 3].map(i => ({ dev: TEST ? null : ['kb1', 'pad0', 'pad1', 'pad2'][i], cpu: TEST || i > 0, char: ids[i], look: randomLook() }));
-    scene = { draw() { } };
+    scene = { draw() { } }; PAUSE_OK = true;
     while (true) await runMinigame(practice, [0, 1, 2, 3], 'Practice');
   }
   if (Q.has('toys')) {                      // ?toys : the whole cast on the stage, for checking the models

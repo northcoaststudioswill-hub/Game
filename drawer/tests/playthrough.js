@@ -7,10 +7,12 @@ const { chromium } = require('playwright'); const path = require('path');
   const errs = []; pg.on('pageerror', e => errs.push(e.message)); pg.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
   await pg.addInitScript(() => { const btn = () => ({ pressed: false, value: 0 }); window.__pad = { connected: true, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, btn) }; window.__pads = [window.__pad, null, null, null]; });
   await pg.goto('file://' + path.resolve(__dirname, '../index.html') + '?speed=8');
-  const screen = () => pg.evaluate(() => { const sc = DRAWER.scene; if (!sc) return 'none'; const d = String(sc.draw); return d.includes('DRAWERBOUND') ? 'title' : d.includes('Who is playing') ? 'join' : d.includes('escaped the drawer') ? 'winner' : d.includes('results') ? 'results' : sc === BOARD ? 'board' : d.includes('READY') ? 'intro' : 'minigame'; });
+  const screen = () => pg.evaluate(() => { const sc = DRAWER.scene; if (!sc) return 'none'; const d = String(sc.draw); return d.includes('party board game') ? 'title' : d.includes('Who is playing') ? 'join' : d.includes('escaped the drawer') ? 'winner' : d.includes('results') ? 'results' : sc === BOARD ? 'board' : d.includes('READY') ? 'intro' : 'minigame'; });
   const key = async (k, ms = 700) => { await pg.keyboard.down(k); await pg.waitForTimeout(ms); await pg.keyboard.up(k); await pg.waitForTimeout(ms); };
   const pad = async (i, ms = 700) => { await pg.evaluate(i => __pad.buttons[i].pressed = true, i); await pg.waitForTimeout(ms); await pg.evaluate(i => __pad.buttons[i].pressed = false, i); await pg.waitForTimeout(ms); };
-  await pg.waitForFunction(() => window.DRAWER && DRAWER.scene && String(DRAWER.scene.draw).includes('DRAWERBOUND'), null, { timeout: 180000 });
+  await pg.waitForFunction(() => window.DRAWER && DRAWER.scene && String(DRAWER.scene.draw).includes('Click anywhere'), null, { timeout: 180000 });
+  await key('Space');
+  await pg.waitForFunction(() => String(DRAWER.scene.draw).includes('party board game'), null, { timeout: 60000 });
   await pg.waitForTimeout(1500);
   await key('Space');                                   // title
   await key('Space'); await key('KeyS'); await key('KeyF'); await key('Space');   // P1 joins, hat, colour, ready

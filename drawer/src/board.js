@@ -412,7 +412,7 @@ async function roundMinigame() {
 
 // ---- the whole game ----
 async function playGame(turns) {
-  newGame(turns);
+  newGame(turns); PAUSE_OK = true;
   setWorld(buildBoardWorld());
   scene = BOARD; playMusic('board');
   await say(`Get the most fans and escape the drawer! The way out opens at ${goal()} fans.`, 2.4, '#ffe680');
@@ -435,7 +435,7 @@ async function playGame(turns) {
     }
     G.round++;
   }
-  sfx('win'); playMusic(null);
+  sfx('win'); playMusic(null); PAUSE_OK = false;
   await winnerScreen(G.winner);
 }
 
