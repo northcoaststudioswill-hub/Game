@@ -47,6 +47,15 @@ Nothing lives on Select.
   Search things by holding CLAW. You carry 6 things; when full, picking up something worth more spits out
   the cheapest. Four ways home: HOME, the STORM DRAIN behind Lantern Plaza, MARIGOLD PARK PATH, the
   CULVERT at the bottom of Grove Park — stand on one and hold still 3.5 s with nothing chasing you.
+- **What the map shows, built out.** Every house, detached garage and shed stands on its own footprint from the
+  map and faces the street it is on: door, porch on some, windows front, sides and back, a gable or hip roof, a
+  chimney on some, a garage door on about half with a driveway (and sometimes a car) out to the street, a front
+  walk and a mailbox. Shop buildings are whole buildings in one colour with grey roofs and roof units. In
+  Marigold Park the courts on the map are fenced tennis courts with lines and nets, the brown patches are
+  playgrounds (swings, slide, climber), and the thin path with its fork is a gravel path. In Grove Park the
+  winding trail is traced, the brown patches are playgrounds, and the small building is an open shelter with
+  picnic tables (the cat walks under its roof). There is no water on the map, so there is none in the game:
+  the geese keep to Grove Park's big field, and Erin's glove is by the shelter.
 - **What kind of day it is** is rolled each time you come home and shown on the gate screen: an ordinary
   day, RAINY DAY (about a third fewer animals out, they see less far, and a dumpster lid does not wake the
   street), BIN DAY (cans and bins hold more), PICNIC IN THE PARK (extra baskets, extra crows), THE DOG GOT
@@ -121,11 +130,12 @@ Save key: `outdoorcat-v1` (localStorage).
 ```
 node test/play.js     plays the loop with real key presses: missions, gate, search, fight, get home,
                       turn in, buy skills, place a decoration, knockout, night, 150 s of button mashing
-node test/trip.js 8   a mediocre player takes 8 trips; prints time, hits taken, haul - tune against it
+node test/trip.js 8   a mediocre player (with real pathfinding) takes 8 trips; prints time, hits taken, haul - tune against it
 node test/reach.js    flood-fills both maps: every bin, mission item, exit and spawn can be walked to
 node test/animals.js  skunk spray and stink, a goose chase, the near/far loot odds, climbing (dog can't,
                       raccoon can), an alley cat finding its way round a 280-wide building, BIG TOM, rain
-node test/shots.js    34 screenshots (look at them before claiming a visual fix)
+node test/overhead.js renders the neighborhood from straight above, to lay beside the map screenshot
+node test/shots.js    38 screenshots (look at them before claiming a visual fix)
 node test/phone.js    portrait and landscape phone-size screenshots with touch
 ```
 

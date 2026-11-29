@@ -9,7 +9,7 @@ const {chromium}=require('playwright');const path=require('path');
  const sk=await ev(()=>{const C=__oc.C;let x=CITY.home.x,y=CITY.home.y+40;for(let k=0;k<60&&(mapBlocked(CITY,x,y,8)||mapBlocked(CITY,x+30,y,8));k++)y+=4;__oc.OCF.tp(x,y);const e=__oc.OCF.foe('skunk',x+30,y);e.t=0;const hp=C.hp;__oc.step(1/60,120);
   const got=__oc.RUN().clouds.length>0||C.stink>0;__oc.step(1/60,120);return{cloud:got,stink:+C.stink.toFixed(1),lost:Math.round(hp-C.hp)}});
  ok(sk.cloud&&sk.stink>0&&sk.lost>0,'skunk sprays when you get close: stink '+sk.stink+'s, lost '+sk.lost+' hp');
- const see=await ev(()=>{const C=__oc.C;__oc.RUN().clouds=[];__oc.OCF.clear();const e=__oc.OCF.foe('alleycat',C.x+150,C.y);C.stink=10;__oc.step(1/60,60);const a=e.al;__oc.OCF.clear();const f=__oc.OCF.foe('alleycat',C.x+150,C.y);C.stink=0;__oc.step(1/60,60);return[a,f.al]});
+ const see=await ev(()=>{const C=__oc.C;__oc.RUN().clouds=[];__oc.OCF.clear();{let y=CITY.home.y+30;for(let x=CITY.home.x;x<CITY.home.x+900;x+=10)if(!mapBlocked(CITY,x,y,8)&&!mapBlocked(CITY,x+150,y,8)&&mapLOS(CITY,x,y,x+150,y)){__oc.OCF.tp(x,y);break}}const e=__oc.OCF.foe('alleycat',C.x+150,C.y);C.stink=10;__oc.step(1/60,60);const a=e.al;__oc.OCF.clear();const f=__oc.OCF.foe('alleycat',C.x+150,C.y);C.stink=0;__oc.step(1/60,60);return[a,f.al]});
  ok(see[0]&&!see[1],'an alley cat 150 away smells a stinky cat ('+see[0]+') but not a clean one ('+see[1]+')');
  /* goose: comes at you near its creek, gives up once you leave its patch */
  const g=await ev(()=>{const R=__oc.RUN(),C=__oc.C;R.clouds=[];C.stink=0;C.hp=60;const s=CITY.spawns.find(s=>s.kind==='goose');__oc.OCF.clear();__oc.OCF.tp(s.x+40,s.y);const e=__oc.OCF.foe('goose',s.x,s.y);const hp=C.hp;__oc.step(1/60,180);const hit=hp-C.hp;

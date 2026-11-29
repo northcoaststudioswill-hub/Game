@@ -42,6 +42,7 @@ const {chromium}=require('playwright');const path=require('path');
  await ev(()=>{state='home';TODAY='rain';__oc.OCF.go();__oc.OCF.tp(CITY.home.x-120,CITY.home.y+50)});await pg.waitForTimeout(800);await shot('32-rain');
  await ev(()=>{const S=__oc.SV();S.stats.met={squirrel:1,alleycat:1,raccoon:1,crow:1,goose:1,dog:1};S.stats.kills={squirrel:9,alleycat:4,raccoon:2,crow:3};S.stats.found={cap:12,tuna:3};state='home';stashPage=1;__oc.OCF.open('stash')});await shot('33-field-notes');
  await ev(()=>{stashPage=0;__oc.OCF.home();TODAY='quiet';__oc.OCF.go();__oc.OCF.clear();__oc.OCF.time(320);__oc.OCF.tp(CITY.home.x+60,CITY.home.y+40)});await pg.waitForTimeout(700);await shot('34-night-windows');
+ for(const[n,x,y]of[['35-courts',350,640],['36-shelter',975,935],['37-playground',283,612],['38-houses',620,700]])await ev(([n,x,y])=>{state='raid';__oc.OCF.clear();let X=x*3.5,Y=y*3.5;for(let k=0;k<40&&mapBlocked(CITY,X,Y,6);k++)Y+=6;__oc.OCF.tp(X,Y)},[n,x,y]).then(()=>shot(n));
  await ev(()=>{__oc.SV().cat=null;catOpen(true);CT.coat=4;CT.collar=3;CT.name='MOCHI'});await shot('28-cat-screen');
  await ev(()=>{CT.coat=6;CT.collar=0;uiSel=2});await shot('29-cat-siamese');
  console.log(errs.length?'ERRORS:\n'+[...new Set(errs)].slice(0,12).join('\n'):'no console errors');await br.close()})();

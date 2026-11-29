@@ -259,7 +259,7 @@ function foeUpdate(e,dt){const F=FOES[e.kind],M=RUN.M;e.mv=false;
   if(e.st==='stamp'){e.t2-=dt;e.yaw=Math.atan2(-dx,-dy);if(e.t2<=0){e.st='idle';e.t=4;const r=38;RUN.clouds.push({x:e.x-Math.sin(e.yaw)*16,y:e.y-Math.cos(e.yaw)*16,r,t:5}) /* out of its back end, toward you */;noise(.5,.3,600,'lowpass');snd(90,.4,60,'sawtooth',.04)}return}
   if((d<46||e.flash>0)&&e.t<=0&&!C.down){e.st='stamp';e.t2=.7;snd(200,.06,180,'square',.03);return}
   if(e.al&&d<70)foeMove(e,-dx,-dy,F.spd*.6,dt);else foeWander(e,dt,30,F.spd*.4);return}
- /* geese hold the creek: they come at you hard, then go back to the water */
+ /* geese hold their field: they come at you hard, then go back to their spot */
  if(e.kind==='goose'){if(e.ret>0){e.ret-=dt;e.al=false;e.aw=0;foeMove(e,e.hx-e.x,e.hy-e.y,F.spd*.8,dt);return}
   if(e.al&&Math.hypot(e.x-e.hx,e.y-e.hy)>F.leash&&e.st!=='wind'&&e.st!=='lunge'){e.al=false;e.aw=0;e.st='idle';e.lost=0;e.ret=3;snd(520,.12,380,'square',.03)}}
  /* the cat is up a tree: the ones that cannot climb wait at the bottom, then lose interest; climbers go up after a moment */

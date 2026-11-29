@@ -44,7 +44,7 @@ const CONT={
  basket:{n:'PICNIC BASKET',t:1.8,n0:1,n1:2,table:[['wing',5],['tuna',3],['bones',3],['spoon',2],['band',2]]},
  crate:{n:'JUNK CRATE',t:2.2,n0:1,n1:2,table:[['rope',5],['key',3],['tag',2],['spoon',2],['yarn',2],['cap',3]]},
  donate:{n:'DONATION BIN',t:1.8,n0:1,n1:2,table:[['yarn',5],['string',5],['rope',4],['band',3],['key',2],['tag',1]]},
- pond:{n:'THE CREEK',t:2.6,n0:1,n1:1,table:[['scale',2],['bones',5]]},
+ pond:{n:'THE POND',t:2.6,n0:1,n1:1,table:[['scale',2],['bones',5]]},
  hoard:{n:"THE KING'S HOARD",t:3,loud:1,n0:4,n1:5,table:[['ring',3],['spoon',4],['tag',4],['tuna',3],['key',3]]}
 };
 /* ---------------- the animals out there ---------------- */
@@ -55,7 +55,7 @@ const FOES={
  raccoon:{n:'RACCOON',hp:68,spd:60,r:8,dmg:15,see:110,reach:22,wind:.6,cd:1.5,lunge:34,xp:15,sc:1.1,drop:[['wing',.35],['cap',.4],['key',.15],['spoon',.06]]},
  crow:{n:'CROW',hp:16,spd:150,r:6,dmg:7,see:170,xp:7,sc:1,drop:[['feather',.9],['key',.1]]},
  skunk:{n:'SKUNK',hp:30,spd:52,r:6,dmg:0,see:90,xp:12,sc:.85,drop:[['band',.3],['catnip',.15]]},
- goose:{n:'GOOSE',hp:46,spd:74,r:7,dmg:8,see:110,reach:22,wind:.5,cd:1,lunge:58,xp:14,sc:1,leash:130,drop:[['feather',.9],['feather',.5],['scale',.08]]},
+ goose:{n:'GOOSE',hp:46,spd:74,r:7,dmg:8,see:110,reach:22,wind:.5,cd:1,lunge:58,xp:14,sc:1,leash:130,drop:[['feather',.9],['feather',.5],['scale',.22]]},
  dog:{n:'LOOSE DOG',hp:220,spd:104,r:11,dmg:24,see:170,reach:30,wind:.55,cd:1.3,lunge:80,xp:60,sc:1.7,drop:[['tag',1],['rope',.5]]},
  king:{n:'THE DUMPSTER KING',hp:260,spd:54,r:15,dmg:20,see:140,reach:32,wind:.7,cd:1.7,lunge:52,xp:90,sc:2.1,boss:1,adds:'raccoon',addsLine:'HE CALLS THE FAMILY',throws:1,drop:[['cap',1],['cap',1],['spoon',.5]]},
  /* BIG TOM runs Lantern Plaza: fast, leaps from a distance, and the alley cats come when he calls */
@@ -64,7 +64,7 @@ const FOES={
 /* what the field notes say about each animal, once you have met it */
 const NOTES={squirrel:'Throws acorns. Loses its nerve after three.',alleycat:'Circles, then lunges. Climbs trees. The plaza is theirs.',
  raccoon:'Hits hard, climbs trees. Climbs out of dumpsters at night.',crow:'Dives from the air. Reaches you up a tree.',
- skunk:'Never chases. Never stand in front of the back end.',goose:'Owns the creek. Chases you off it, then goes back.',
+ skunk:'Never chases. Never stand in front of the back end.',goose:'Owns the big field in Grove Park. Chases you off it, then goes back.',
  dog:'Fast and strong. Cannot climb a tree.',king:'Throws trash. Calls the family at half strength.',tom:'Leaps across the lot. Get out of the red line.'};
 /* ---------------- the cat ---------------- */
 const CATBASE={hp:60,spd:88,claw:9,finisher:16,range:21,pack:6,pounceCd:1.15,hissCd:9};
@@ -127,8 +127,8 @@ const MISSIONS={
    ask:['Look at you, all ready for the big outside.','If you find any feathers out there, I am making something. No birds. Just the feathers.'],
    done:['Oh! Three of them. And no bird attached. Good {boy}.','These are perfect. I planted you something.']},
   {id:'e2',n:'THE GARDEN GLOVE',k:'find',it:'q_glove',xp:60,deco:'bath',
-   ask:['I left a garden glove at Grove Park. By the creek, I think.','It is purple. You cannot see purple. Never mind. Have a nice walk.'],
-   done:['My glove! You went all the way to the creek?','You hate the creek.','That is the nicest thing anyone has done for me this week. Do not tell Will.']},
+   ask:['I left a garden glove at Grove Park. By the shelter, I think.','It is purple. You cannot see purple. Never mind. Have a nice walk.'],
+   done:['My glove! You went all the way to the shelter?','You hate the geese.','That is the nicest thing anyone has done for me this week. Do not tell Will.']},
   {id:'e3',n:'CATNIP',k:'bring',it:'catnip',num:2,xp:90,deco:'herbs',
    ask:['I want to grow catnip. For you. Mostly for you.','I just need a little to start. People leave it in packages on porches, apparently.'],
    done:['You brought it home and did NOT eat it?','I am so proud. There is an herb pot with your name on it.']}],
@@ -176,8 +176,8 @@ MISSIONS.OPIE=[
  {id:'o2',n:'THE SPRAYERS',k:'kill',foe:'skunk',num:3,xp:90,deco:'stump',
   ask:['The skunks think the back yards are theirs.','They spray my cousins. My cousins play dead. It does not help with skunks.','Chase off three of them. Stay behind them. Never in front.'],
   done:['Three skunks.','You smell terrible.','You smell like a hero. A terrible hero.']},
- {id:'o3',n:'THE CREEK',k:'bring',it:'scale',num:1,xp:150,deco:'pond',
-  ask:['When I was young I lived by the creek in Grove Park.','There is a fish there that shines like a coin. The geese guard it.','Bring me one of its scales. I want to remember.'],
+ {id:'o3',n:'THE SHINE',k:'bring',it:'scale',num:1,xp:150,deco:'pond',
+  ask:['When I was young I lived under the shelter in Grove Park.','There was a scale there that shone like a coin. A koi scale. The geese took it, I think.','Bring me one of the scales. I want to remember.'],
   done:['...','That is it. That is the shine.','Thank you. I am going to lie here and be dead for a while. The good kind.']}];
 /* once someone's own missions are done, they keep asking small favours: [item, how many] they might want */
 const FAVORS={WILL:[['tuna',2],['cap',5],['key',1],['wing',2]],ERIN:[['feather',4],['acorn',4],['catnip',1],['yarn',1]],LOUIE:[['bones',3],['wing',2],['string',3]],
@@ -194,7 +194,7 @@ const CHAT={
  OPIE:['...I am not here.','The night is quieter than you think, if you are dead.','The raccoons used to be my friends. Then the King happened.','I like your human. The tall one. He leaves the porch light off.'],
  LOUIE:['Did you see the squirrel. There was a squirrel.','You smell like OUTSIDE. Tell me everything.','I guarded the yard. Nothing happened. Because I guarded it.','Marcus threw me a chip over the fence. I love him.','A goose looked at me once. Through the fence. I still think about it.'],
  MARCUS:['Bro. I got an idea. Never mind. It was bad.','{name} is looking at me, Will. With JUDGMENT.','I do not like cats. This is not about you. It is a little about you.','That dog of yours ate a chip off the ground. Zero standards. Legend.'],
- CROW:['The bins behind Lantern Plaza fill up on Thursdays.','Bushes. Nothing looks in bushes.','Night comes faster than you think. Watch the sky, not your paws.','A full mouth is a slow cat. Know when to go home.','Nothing good is left in the bins on your own street. Go further.','A skunk does not chase. It does not need to. Go around.','The geese at the creek in Grove Park own that creek. Ask them.']
+ CROW:['The bins behind Lantern Plaza fill up on Thursdays.','Bushes. Nothing looks in bushes.','Night comes faster than you think. Watch the sky, not your paws.','A full mouth is a slow cat. Know when to go home.','Nothing good is left in the bins on your own street. Go further.','A skunk does not chase. It does not need to. Go around.','The geese own the big field in Grove Park. Ask them.']
 };
 /* ---------------- yard decorations ---------------- */
 /* the first five you make from what you bring home (cost). The rest are given to you for finishing a mission (lock = its id). */

@@ -14,7 +14,7 @@
 const W=320,H=260; /* the yard; also what the shared input layer calls the play area */
 function seeded(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function mkMap(w,h,base){return{w,h,base,trees:[],blds:[],solids:[],bushes:[],cont:[],spawns:[],ext:[],lamps:[],bowls:[],paint:[],ops:[],quest:{},names:[]}}
-const GRASS='#4f9440',WALK='#a8a498',ROAD='#484850',LOT='#5a5a62',ALLEY='#3e3c44',DIRT='#8a7450',PARK='#5aa648',PATH='#c8b080',WATER='#3a88c8',STONE='#b0a8a0',SOIL='#5a3c24';
+const GRASS='#5c9a3e',WALK='#a8a498',ROAD='#484850',LOT='#5a5a62',ALLEY='#3e3c44',DIRT='#8a7450',PARK='#3aa05a',PATH='#c8b080',WATER='#3a88c8',STONE='#b0a8a0',SOIL='#5a3c24';
 function paint(M,x,y,w,h,c){M.paint.push({x,y,w,h,c})}
 /* a drawing step that knows where it is, so the map can be baked in tiles and only nearby tiles drawn */
 function opAt(M,x,y,fn){fn.at=[x,y];M.ops.push(fn)}
@@ -34,6 +34,58 @@ function house(M,x,y,w,h,wall,roof,trim,ht){ht=ht||34;solid(M,x,y,w,h);
   const z=y+h+.5;b.box(cx,8,z,8,16,1.2,shade(trim,.7),trim);b.box(cx+2.4,8,z+.7,1,1,.6,'#ffd94d');b.box(cx,1,z+3,12,2,6,STONE);
   if(w>=44)for(const wx of[x+w*.2,x+w*.8]){b.box(wx,ht*.56,z,12,10,1,'#fff8e0');b.box(wx,ht*.56,z+.4,9.6,7.6,.6,'#8ac8e8','#d8f0ff');b.box(wx,ht*.56,z+.8,.8,7.6,.4,'#fff8e0')}
   b.box(x+w*.75,ht+17,cz-h*.1,6,12,6,'#8a4a3a','#a86050')});M.blds[M.blds.length-1].win=win}
+/* ---------- a house as the map has it: its real footprint, turned to face the street it is on ----------
+   face: 0 south, 1 north, 2 east, 3 west (which way the front door looks, on the map). kind: house, garage, shed.
+   Front walk, driveway and mailbox run from the front to the street. */
+const WALLS=['#ece6da','#d8cdb8','#c8ccd0','#e8dcb0','#b8c8d8','#c0c8b0','#d8c0b0','#f4f0e8','#a8b8c0','#c07a62','#d0c0a0','#b0a898'];
+const ROOFS=['#4a4a50','#5a4a40','#3a3a40','#6a5a50','#4a5060','#5a6058','#7a3a30','#5a5248'];
+const DOORS=['#2a4a6a','#7a2a2a','#2a5a3a','#3a3a3a','#8a6a3a','#f0f0f0','#c84a3a','#3a3a6a'];
+const CONC='#c8c4bc',PATHC='#b8b0a4';
+function houseD(M,x,y,w,h,face,rnd,kind,pal){const cx=x+w/2,cz=y+h/2,ry=[0,Math.PI,Math.PI/2,-Math.PI/2][face],sy=Math.sin(ry),cy=Math.cos(ry);
+ const FW=face<2?w:h,FD=face<2?h:w,F2=FD/2,W2=FW/2,wp=(lx,lz)=>[cx+cy*lx+sy*lz,cz-sy*lx+cy*lz],dir=[[0,1],[0,-1],[1,0],[-1,0]][face];
+ const wall=pal?pal[0]:WALLS[(rnd()*WALLS.length)|0],roof=pal?pal[1]:ROOFS[(rnd()*ROOFS.length)|0],trim=pal?pal[2]:DOORS[(rnd()*DOORS.length)|0];
+ const ht=kind==='shed'?12:kind==='garage'?15:(FW>62||FD>62)&&rnd()<.35?34:24,rh=Math.min(FW,FD)*(kind==='house'?.3:.24)+3,o=kind==='house'?3:1.5,hip=kind==='house'&&rnd()<.35;
+ const garage=kind==='garage'||(kind==='house'&&FW>=44&&rnd()<.55),gx=garage?(kind==='garage'?0:(rnd()<.5?-1:1)*(W2-11)):0,dx=kind==='house'?(garage?-Math.sign(gx)*Math.min(W2*.35,W2-10):(rnd()-.5)*W2*.6):0;
+ solid(M,x,y,w,h);
+ bld(M,x,y,w,h,ht+rh+4,b=>{b.xf(cx,0,cz,0,ry,0);
+  b.box(0,ht/2,0,FW,ht,FD,shade(wall,.82),wall);b.box(0,1.1,0,FW+.6,2.2,FD+.6,'#8a8680');
+  /* roof: a gable or a hip, ridge along the longer side */
+  const along=FW>=FD*.8,L=(along?FW:FD)/2,Fh=(along?FD:FW)/2,R=(u,v,w2)=>along?[u,v,w2]:[w2,v,-u],rc=shade(roof,.8),rc2=roof;
+  const Lr=hip?Math.max(1,L-Fh*.9):L+o;
+  b.quad(R(-L-o,ht,Fh+o),R(L+o,ht,Fh+o),R(Lr,ht+rh,0),R(-Lr,ht+rh,0),rc,rc,rc2,rc2);
+  b.quad(R(L+o,ht,-Fh-o),R(-L-o,ht,-Fh-o),R(-Lr,ht+rh,0),R(Lr,ht+rh,0),rc,rc,rc2,rc2);
+  if(hip){b.quad(R(L+o,ht,Fh+o),R(L+o,ht,-Fh-o),R(Lr,ht+rh,0),R(Lr,ht+rh,0),rc,rc,rc2,rc2);b.quad(R(-L-o,ht,-Fh-o),R(-L-o,ht,Fh+o),R(-Lr,ht+rh,0),R(-Lr,ht+rh,0),rc,rc,rc2,rc2)}
+  else{const wc=shade(wall,.9);b.quad(R(L,ht,Fh),R(L,ht,-Fh),R(L,ht+rh,0),R(L,ht+rh,0),wc,wc,wall,wall);b.quad(R(-L,ht,-Fh),R(-L,ht,Fh),R(-L,ht+rh,0),R(-L,ht+rh,0),wc,wc,wall,wall)}
+  /* the underside of the eaves, so the roof does not look like paper from low down */
+  b.quad(R(-L-o,ht-.01,-Fh-o),R(L+o,ht-.01,-Fh-o),R(L+o,ht-.01,Fh+o),R(-L-o,ht-.01,Fh+o),shade(roof,.5));
+  if(kind==='house'&&rnd()<.45)b.box(W2*(rnd()<.5?-.3:.3),ht+rh*.55,-F2*.2,3.6,rh+5,3.6,'#7a4a3a','#9a6050');
+  const z=F2+.45;
+  if(kind==='shed'){b.box(0,6,z,6,11,.6,shade(wall,.6),shade(wall,.7));return}
+  /* garage door with its panel lines */
+  if(garage){b.box(gx,7,z,18,13,.6,'#c8c8c0','#e8e8e0');for(let k=1;k<4;k++)b.box(gx,k*3.4,z+.35,17.6,.4,.3,'#a8a8a0')}
+  if(kind==='garage')return;
+  /* front door, step, porch */
+  b.box(dx,8,z,7,15,.8,shade(trim,.75),trim);b.box(dx+2.2,8,z+.6,.9,.9,.5,'#ffd94d');b.box(dx,.8,z+2.6,11,1.6,5,'#b8b4ac');
+  if(rnd()<.4){b.box(dx,1.2,z+4.5,18,2.4,9,'#a8a49c');for(const s2 of[-1,1])b.box(dx+s2*8,8,z+8,1.4,14,1.4,'#f0ece4');b.box(dx,15.5,z+4.6,20,1.4,10.4,shade(roof,.85),roof)}
+  /* windows: front (not over the door or garage), sides, back */
+  const wy=ht>28?ht*.36:ht*.56,fwin=[];for(const u of[-.38,0,.38]){const wx=u*FW;if(Math.abs(wx-dx)<11||(garage&&Math.abs(wx-gx)<15)||Math.abs(wx)>W2-6)continue;fwin.push(wx)}
+  const W=(px,pz,ax)=>{const s3=ax?[.8,9,11]:[11,9,.8],g3=ax?[.5,7,9]:[9,7,.5];b.box(px,wy,pz,...s3,'#f8f4ec');b.box(px+(ax?Math.sign(px)*.35:0),wy,pz+(ax?0:Math.sign(pz)*.35),...g3,'#7aa8c8','#c8e4f4')};
+  for(const wx of fwin)W(wx,z,false);
+  if(ht>28)for(const wx of fwin){const b2=b;b2.box(wx,ht*.72,z,11,9,.8,'#f8f4ec');b2.box(wx,ht*.72,z+.35,9,7,.5,'#7aa8c8','#c8e4f4')}
+  for(const s2 of[-1,1])W(s2*(W2+.45),0,true);for(const u of[-.25,.25])W(u*FW,-F2-.45,false)});
+ const B=M.blds[M.blds.length-1];B.win=[];
+ if(kind==='house'){const wy=ht>28?ht*.36:ht*.56;for(const u of[-.38,0,.38]){const wx=u*FW;if(Math.abs(wx-dx)<11||(garage&&Math.abs(wx-gx)<15)||Math.abs(wx)>W2-6)continue;const q=wp(wx,F2+1.4);B.win.push([q[0],wy,q[1]])}
+  if(!B.win.length){const q=wp(dx,F2+1.4);B.win.push([q[0],9,q[1]])}}
+ if(kind==='shed')return;
+ /* out to the street: how far is it straight out the front? */
+ const reach=(lx)=>{const s0=wp(lx,F2);for(let t=2;t<170;t+=3){const c=M.cell(s0[0]+dir[0]*t,s0[1]+dir[1]*t);if(c===1)return t;if(c===3||c===4||c===5)return 0}return 0};
+ const rect=(lx0,lz0,lx1,lz1,col,y)=>{const a=wp(lx0,lz0),c=wp(lx1,lz1),X0=Math.min(a[0],c[0]),X1=Math.max(a[0],c[0]),Z0=Math.min(a[1],c[1]),Z1=Math.max(a[1],c[1]);
+  opAt(M,(X0+X1)/2,(Z0+Z1)/2,b=>b.quad([X0,y,Z1],[X1,y,Z1],[X1,y,Z0],[X0,y,Z0],col))};
+ if(garage){const L2=reach(gx);if(L2>6){rect(gx-10,F2,gx+10,F2+L2,CONC,.3);
+   if(L2>58&&rnd()<.4){const a=wp(gx,F2+8+23),cw=face<2?22:46,ch=face<2?46:22,X=a[0]-cw/2,Y=a[1]-ch/2;if(!mapBlocked(M,a[0],a[1],12))car(M,X,Y,['#c03a3a','#3a6ac0','#e8e0d0','#3a8a5a','#e8b030','#888a90','#2a2a30'][(rnd()*7)|0],face>=2)}}}
+ if(kind==='house'){const L3=reach(dx);if(L3>6){rect(dx-2.6,F2+5,dx+2.6,F2+L3,PATHC,.28);
+   /* a mailbox where the walk meets the street */
+   const m=wp(dx+6,F2+L3-6);opAt(M,m[0],m[1],b=>{b.box(m[0],4,m[1],1,8,1,'#5a4a3a');b.box(m[0],8.6,m[1],3,2.6,4.4,'#3a3a40','#5a5a62');b.box(m[0]+1.7,9.4,m[1],.3,2.6,.8,'#e84a4a')})}}}
 function shop(M,x,y,w,h,wall,awn,ht){ht=ht||42;solid(M,x,y,w,h);
  bld(M,x,y,w,h,ht+4,b=>{const cx=x+w/2,cz=y+h/2,z=y+h+.5;b.box(cx,ht/2,cz,w,ht,h,shade(wall,.75),wall);b.box(cx,ht+1.5,cz,w+3,3,h+3,shade(wall,.55));
   b.box(cx,13,z,w*.74,18,1,'#2a3a4a','#8ac8e8');b.box(cx-w*.3,10,z+.3,8,20,1,shade(awn,.6));
@@ -95,15 +147,43 @@ const STREETS=[['LANTERN RD',0,322,585,0],['HOLLYHOCK AVE',575,187,1320,210],['N
  ['WEST GROVE DR',930,380,885,600],['WEST GROVE DR',885,600,875,740],['WEST GROVE DR',875,740,910,860],['WEST GROVE DR',910,860,940,1010],['WEST GROVE DR',940,1010,945,1135],['WEST GROVE DR',945,1135,915,1400],
  ['SOUTH GROVE DR',1000,640,1250,570],['SOUTH GROVE DR',1250,570,1320,530],['SIAMESE ST',1250,570,1245,1010],['ELM DR',1010,1260,1320,1250],['PERSIAN ST',1140,0,1140,200]];
 const PLACES=[['MARIGOLD PARK',240,540,475,795,3],['GROVE PARK',880,380,1320,1010,3],['LANTERN PLAZA',585,0,960,160,4],['THE THRIFT STORE',440,40,585,150,4],['THE DRIVE-THRU',0,275,110,350,0]];
+/* tennis courts: one fenced block on the map holds two or three courts side by side */
+function courts(M,x,y,w,h){const longZ=h>=w*.75,n=Math.max(1,Math.round((longZ?w:h)/68)),S='#3a7088',S2='#4a8a7a',L='#f0f0ec';
+ opAt(M,x+w/2,y+h/2,b=>{b.quad([x,.25,y+h],[x+w,.25,y+h],[x+w,.25,y],[x,.25,y],S2);
+  for(let k=0;k<n;k++){const a0=(longZ?x:y)+k*((longZ?w:h)/n)+5,a1=a0+(longZ?w:h)/n-10,b0=(longZ?y:x)+6,b1=(longZ?y+h:x+w)-6,Q=(p0,p1,q0,q1,c,yy)=>longZ?b.quad([p0,yy,q1],[p1,yy,q1],[p1,yy,q0],[p0,yy,q0],c):b.quad([q0,yy,p1],[q1,yy,p1],[q1,yy,p0],[q0,yy,p0],c);
+   Q(a0,a1,b0,b1,S,.3);const ln=(p0,p1,q0,q1)=>Q(p0,p1,q0,q1,L,.34);ln(a0,a1,b0,b0+.8);ln(a0,a1,b1-.8,b1);ln(a0,a0+.8,b0,b1);ln(a1-.8,a1,b0,b1);
+   const m=(b0+b1)/2;ln(a0+4,a1-4,m-12-.4,m-12+.4);ln(a0+4,a1-4,m+12-.4,m+12+.4);ln((a0+a1)/2-.4,(a0+a1)/2+.4,m-12,m+12);
+   /* the net, across the middle */
+   if(longZ){b.box((a0+a1)/2,2.2,m,a1-a0+2,3.4,.4,'#e8e8e8','#202020');for(const s of[a0-1,a1+1])b.box(s,2.6,m,.8,5.2,.8,'#3a3a3a')}
+   else{b.box(m,2.2,(a0+a1)/2,.4,3.4,a1-a0+2,'#e8e8e8','#202020');for(const s of[a0-1,a1+1])b.box(m,2.6,s,.8,5.2,.8,'#3a3a3a')}}});
+ /* chain-link all round, a gate in the side facing the path */
+ const g=(x+w/2);fenceH(M,x,x+w,y,[],'#5a6a60',18);fenceH(M,x,x+w,y+h,[[g-10,g+10]],'#5a6a60',18);fenceV(M,x,y,y+h,[[y+h/2-10,y+h/2+10]],'#5a6a60',18);fenceV(M,x+w,y,y+h,[],'#5a6a60',18)}
+/* the park shelter: a roof on posts, picnic tables under it. The cat walks right through */
+function pavilion(M,x,y,w,h,rnd){const cx=x+w/2,cz=y+h/2,ht=22,R='#6a4a3a';
+ for(const[px,pz]of[[x+4,y+4],[x+w-4,y+4],[x+4,y+h-4],[x+w-4,y+h-4]])solid(M,px-1.5,pz-1.5,3,3);
+ opAt(M,cx,cz,b=>{b.quad([x,.26,y+h],[x+w,.26,y+h],[x+w,.26,y],[x,.26,y],'#a8a49c');for(const[px,pz]of[[x+4,y+4],[x+w-4,y+4],[x+4,y+h-4],[x+w-4,y+h-4]])b.box(px,ht/2,pz,2.6,ht,2.6,'#5a3a24','#7a5230')});
+ bld(M,x,y,w,h,ht+16,b=>{const o=5,X0=x-o,X1=x+w+o,Z0=y-o,Z1=y+h+o,top=ht+14,r1=shade(R,.8);
+  b.quad([X0,ht,Z1],[X1,ht,Z1],[cx+w*.15,top,cz],[cx-w*.15,top,cz],r1,r1,R,R);b.quad([X1,ht,Z0],[X0,ht,Z0],[cx-w*.15,top,cz],[cx+w*.15,top,cz],r1,r1,R,R);
+  b.quad([X1,ht,Z1],[X1,ht,Z0],[cx+w*.15,top,cz],[cx+w*.15,top,cz],r1,r1,R,R);b.quad([X0,ht,Z0],[X0,ht,Z1],[cx-w*.15,top,cz],[cx-w*.15,top,cz],r1,r1,R,R);
+  b.quad([X0,ht-.02,Z0],[X1,ht-.02,Z0],[X1,ht-.02,Z1],[X0,ht-.02,Z1],'#3a2a20')});M.blds[M.blds.length-1].roofOnly=1;
+ for(let i=0;i<2;i++)table(M,cx,y+h*(.32+i*.36))}
+/* playground gear on a patch of mulch, as much as fits */
+function playset(M,x,y,w,h,rnd){const cx=x+w/2,cz=y+h/2,big=w*h>4500;
+ opAt(M,cx,cz,b=>{if(big||w>50){/* swings */const sx=x+w*.3,sz=y+h*.3;b.box(sx-12,13,sz,2,26,2,'#e84a5f');b.box(sx+12,13,sz,2,26,2,'#e84a5f');b.box(sx,26,sz,26,2,2,'#e84a5f');
+   for(const o of[-6,6]){b.box(sx+o,17,sz,.5,18,.5,'#c8c8d0');b.box(sx+o,7.4,sz,5,1.2,3,'#303038')}}
+  /* slide and its ladder */const lx=x+w*(big?.68:.5),lz=y+h*(big?.62:.5);b.box(lx,8,lz-6,8,1,8,'#ffd94d');for(const s of[-3.4,3.4])for(const t of[-3.4,3.4])b.box(lx+s,4,lz-6+t,1.2,8,1.2,'#58a8f8');
+  b.xf(lx,4.6,lz+4,-.6,0,0).box(0,0,0,6,1,15,'#58a8f8','#8ad0ff').rst();for(let k=0;k<4;k++)b.box(lx,1+k*2,lz-11,6,.6,.8,'#58a8f8');
+  if(big){const kx=x+w*.25,kz=y+h*.75;for(let k=0;k<3;k++)b.box(kx+k*6-6,5,kz,1,10,1,'#3aa858');b.box(kx,10,kz,14,1,1,'#3aa858');b.box(kx,5,kz,14,1,1,'#3aa858')}});
+ solid(M,x+w*(big?.68:.5)-5,y+h*(big?.62:.5)-11,10,10,true)}
 function playground(M,x,y){paint(M,x,y,130,100,'#d8c090');solid(M,x+28,y+22,34,10,true);solid(M,x+101,y+30,8,44,true);
  opAt(M,x+60,y+50,b=>{b.box(x+65,.3,y+50,130,.6,100,'#c8b080','#d8c090');b.box(x+20,13,y+27,4,26,4,'#e84a5f');b.box(x+36,13,y+27,4,26,4,'#e84a5f');b.box(x+28,26,y+27,22,2,10,'#ffd94d');b.xf(x+52,13,y+27,0,0,-.75).box(0,0,0,36,1.6,9,'#58a8f8','#8ad0ff').rst();
   b.box(x+105,22,y+32,3,44,3,'#58a8f8');b.box(x+105,22,y+72,3,44,3,'#58a8f8');b.box(x+105,43,y+52,3,3,44,'#58a8f8');for(const z of[y+44,y+60]){b.box(x+105,26,z,.6,34,.6,'#c8c8d0');b.box(x+105,9,z,8,1.4,5,'#e84a5f')}})}
-function block(M,x,y,w,h,wall,ht){solid(M,x,y,w,h);bld(M,x,y,w,h,ht+4,b=>{const cx=x+w/2,cz=y+h/2,z=y+h+.4;b.box(cx,ht/2,cz,w,ht,h,shade(wall,.72),wall);b.box(cx,ht+1.2,cz,w+2,2.4,h+2,shade(wall,.5));
+function block(M,x,y,w,h,wall,ht){solid(M,x,y,w,h);bld(M,x,y,w,h,ht+4,b=>{const cx=x+w/2,cz=y+h/2,z=y+h+.4;b.box(cx,ht/2,cz,w,ht,h,shade(wall,.72),wall);b.box(cx,ht+2.5,cz,w-1.6,.3,h-1.6,'#707276','#8c8e92');b.box(cx,ht+1.2,cz,w+2,2.4,h+2,shade(wall,.5));
   if(w>36){b.box(cx,9,z,Math.min(w*.7,90),12,.8,'#2a3a4a','#8ac8e8');b.box(cx,19,z,Math.min(w*.8,110),3,1,shade(wall,.5))}})}
 function buildCity(){const D=MAPDATA,M=mkMap(D.w*MU,D.h*MU,GRASS),rnd=seeded(11),P=v=>v*MU;M.gen=true;
  /* what the ground is, cell by cell: 0 grass 1 street 2 sidewalk 3 park 4 shop lot */
  const cols=M.cols=D.w/D.cell|0,rows=M.rows=D.h/D.cell|0,cg=M.cg=new Uint8Array(cols*rows);
- [['road',1],['walk',2],['park',3],['lot',4]].forEach(([k,v])=>{const L=D[k];for(let i=0;i<L.length;i+=4)for(let r=L[i+1];r<L[i+1]+L[i+3];r++)cg.fill(v,r*cols+L[i],r*cols+L[i]+L[i+2])});
+ [['road',1],['walk',2],['park',3],['lot',4],['court',5],['dirt',6],['trail',7]].forEach(([k,v])=>{const L=D[k];for(let i=0;i<L.length;i+=4)for(let r=L[i+1];r<L[i+1]+L[i+3];r++)cg.fill(v,r*cols+L[i],r*cols+L[i]+L[i+2])});
  const cell=M.cell=(x,y)=>x<0||y<0||x>=M.w||y>=M.h?1:cg[(y/MCELL|0)*cols+(x/MCELL|0)];
  const free=(x,y,r)=>!mapBlocked(M,x,y,r),ground=(x,y)=>{const c=cell(x,y);return c!==1};
  /* nearest open ground to where something is meant to go */
@@ -116,9 +196,14 @@ function buildCity(){const D=MAPDATA,M=mkMap(D.w*MU,D.h*MU,GRASS),rnd=seeded(11)
  const H=[];for(let i=0;i<D.houses.length;i+=4)H.push({x:P(D.houses[i])+1,y:P(D.houses[i+1])+1,w:P(D.houses[i+2])-2,h:P(D.houses[i+3])-2});
  const hpx=P(D.home[0]),hpy=P(D.home[1]);let home=H[0],bd=1e9;for(const h of H){const d=Math.hypot(h.x+h.w/2-hpx,h.y+h.h/2-hpy);if(d<bd){bd=d;home=h}}
  let mar=null;bd=1e9;for(const h of H){const dx=h.x-home.x,dy=Math.abs(h.y+h.h/2-home.y-home.h/2);if(dx>20&&dx<P(42)&&dy<P(10)&&dx<bd){bd=dx;mar=h}}
- for(const h of H){const pal=h===home?['#f0e0a8','#30786c','#30a898']:h===mar?['#e8c8a0','#284878','#e88020']:PAL[(rnd()*PAL.length)|0];house(M,h.x,h.y,h.w,h.h,pal[0],pal[1],pal[2],h.w>70||h.h>70?30:24)}
- const BL=[];for(let i=0;i<D.blocks.length;i+=4){const b={x:P(D.blocks[i]),y:P(D.blocks[i+1]),w:P(D.blocks[i+2]),h:P(D.blocks[i+3])};BL.push(b);
-  block(M,b.x,b.y,b.w,b.h,['#b8a0c8','#c8a078','#a8b0b8','#d8c8a0','#b8a890'][(rnd()*5)|0],b.w*b.h>9000?40:28)}
+ /* every house, garage and shed on the map, facing its street */
+ H.forEach((h,i)=>{const a=D.houses[i*4+2]*D.houses[i*4+3],kind=h===home||h===mar?'house':a<70?'shed':a<130?'garage':'house';
+  const pal=h===home?['#f0e0a8','#30786c','#30a898']:h===mar?['#e8c8a0','#284878','#e88020']:null;houseD(M,h.x,h.y,h.w,h.h,h===home||h===mar?0:D.faces[i]||0,rnd,kind,pal)});
+ /* shops and big buildings: the strips of one building share one colour and one height, with roof units on top */
+ const BL=[],SC=['#c8b8a8','#b8b0c0','#d0c4a8','#a8b0b8','#c8b090','#b8a8a0','#d8d0c0'];let bcol=SC[0],bht=30,bi=0;
+ for(let i=0;i<D.blocks.length;i+=4){const k=i/4;if(k===D.bstart[bi]){bi++;bcol=SC[(rnd()*SC.length)|0];bht=28+((rnd()*3)|0)*6}
+  const b={x:P(D.blocks[i]),y:P(D.blocks[i+1]),w:P(D.blocks[i+2]),h:P(D.blocks[i+3])};BL.push(b);block(M,b.x,b.y,b.w,b.h,bcol,bht);
+  if(b.w*b.h>3000)opAt(M,b.x+b.w/2,b.y+b.h/2,q=>{for(let j=0;j<2;j++){const ux=b.x+b.w*(.3+j*.4),uz=b.y+b.h*.5;q.box(ux,bht+4+3,uz,9,6,7,'#a8acb0','#c8ccd0');q.box(ux,bht+4+6.2,uz,6,.6,4,'#606468')}})}
  /* the big buildings arrive as strips; group touching strips back into whole buildings (their outline boxes) */
  const BG=[];{const par=BL.map((_,i)=>i),f=i=>par[i]===i?i:(par[i]=f(par[i]));
   for(let i=0;i<BL.length;i++)for(let j=i+1;j<BL.length;j++){const a=BL[i],b=BL[j];if(a.x<=b.x+b.w+3&&b.x<=a.x+a.w+3&&a.y<=b.y+b.h+3&&b.y<=a.y+a.h+3)par[f(i)]=f(j)}
@@ -151,12 +236,15 @@ function buildCity(){const D=MAPDATA,M=mkMap(D.w*MU,D.h*MU,GRASS),rnd=seeded(11)
  /* every dumpster is somewhere a raccoon can climb out of after dark; add a few behind houses so the night comes from all sides */
  for(let i=0,n=0;i<400&&n<6;i++){const h=H[(rnd()*H.length)|0],x=h.x+h.w/2,y=h.y-20;if(Math.hypot(x-M.home.x,y-M.home.y)>500&&free(x,y,22)&&cell(x,y)===0){dumpAt(x,y);n++}}
  /* MARIGOLD PARK: the playground, Louie's ball, the path out the bottom */
- {const[px,py]=spot(P(318),P(590),70,true);playground(M,px-65,py-50);const q=spot(px-14,py+4,6);M.quest.q_ball={x:q[0],y:q[1]};
+ /* the parks' own features, from the map: courts (fenced), the Grove Park shelter, a playground on each dirt patch */
+ for(let i=0;i<D.courts.length;i+=4){const x=P(D.courts[i]),y=P(D.courts[i+1]),w=P(D.courts[i+2]),h=P(D.courts[i+3]);if(D.courts[i]>880)pavilion(M,x,y,w,h,rnd);else courts(M,x,y,w,h)}
+ const PG=[];for(let i=0;i<D.dirts.length;i+=4){const x=P(D.dirts[i]),y=P(D.dirts[i+1]),w=P(D.dirts[i+2]),h=P(D.dirts[i+3]);PG.push([x+w/2,y+h/2]);playset(M,x,y,w,h,rnd)}
+ {const pg=PG[0],px=pg[0],py=pg[1];const q=spot(px+4,py+30,6);M.quest.q_ball={x:q[0],y:q[1]};
   const e=spot(P(300),P(726),14);M.ext.push({x:e[0],y:e[1],n:'MARIGOLD PARK PATH'});M.spots.parkW=[px,py+80]}
  /* GROVE PARK: Erin's glove by the cabin, the dog and a junk pile in the south end, the culvert at the bottom */
- /* the geese live along the creek through Grove Park (it runs roughly from here to here, in screenshot pixels) */
+ /* the geese keep to the open grass along the trail in Grove Park (screenshot pixels) */
  for(const[gx,gy]of[[1150,470],[1100,500],[1050,560],[1000,620],[960,690],[1220,450]]){const g=spot(P(gx),P(gy),8);spawn(M,'goose',g[0],g[1])}
- {const g=spot(P(938),P(708),6);M.quest.q_glove={x:g[0],y:g[1]};const d=spot(P(945),P(895),16,true);spawn(M,'dog',d[0],d[1]);
+ {const sh=D.courts.length>=20?[P(D.courts[16]+D.courts[18]/2),P(D.courts[17]+D.courts[19])+14]:[P(938),P(708)],g=spot(sh[0],sh[1],6);M.quest.q_glove={x:g[0],y:g[1]};const d=spot(P(945),P(895),16,true);spawn(M,'dog',d[0],d[1]);
   const j=spot(P(950),P(950),40,true);junk(M,j[0]-25,j[1]-20,50,40,rnd);for(const[ox,oy]of[[-44,0],[44,6],[0,40]]){const c=spot(j[0]+ox,j[1]+oy,8);put('crate',c[0],c[1])}
   const e=spot(P(947),P(990),14);M.ext.push({x:e[0],y:e[1],n:'THE CULVERT'});opAt(M,e[0],e[1],b=>{b.cyl(e[0],0,e[1]+14,11,11,1,8,'#2a2830','#101014')});M.spots.parkE=[g[0],g[1]+30]}
 
@@ -208,7 +296,7 @@ function reachFix(M){const G=10,cw=Math.ceil(M.w/G),ch=Math.ceil(M.h/G),ok=new U
 /* what to call where you are standing: a named place if you are in one, else the street you are on or beside */
 function areaName(M,x,y){if(!M.gen)return'';const px=x/MU,py=y/MU,c=M.cell(x,y),R=M.homeRect,Q=M.marRect;
  if(x>R.x-14&&x<R.x+R.w+14&&y>R.y-40&&y<R.y+R.h+24)return'HOME';if(Q&&x>Q.x-6&&x<Q.x+Q.w+14&&y>Q.y-40&&y<Q.y+Q.h+24)return"MARCUS'S";
- for(const p of PLACES)if(px>=p[1]&&py>=p[2]&&px<p[3]&&py<p[4]&&(!p[5]||c===p[5]||(p[5]===4&&c!==1)))return p[0];
+ for(const p of PLACES)if(px>=p[1]&&py>=p[2]&&px<p[3]&&py<p[4]&&(!p[5]||c===p[5]||(p[5]===4&&c!==1)||(p[5]===3&&c>=5)))return p[0];
  let b='',bd=c===1||c===2?16:9;for(const s of STREETS){const vx=s[3]-s[1],vy=s[4]-s[2],t=clamp(((px-s[1])*vx+(py-s[2])*vy)/(vx*vx+vy*vy),0,1),d=Math.hypot(px-s[1]-vx*t,py-s[2]-vy*t);if(d<bd){bd=d;b=s[0]}}return b}
 
 /* ---------------- HOME: the back yard ---------------- */
