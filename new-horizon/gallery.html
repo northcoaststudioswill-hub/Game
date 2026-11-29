@@ -587,6 +587,7 @@ dl.facts dd { margin: 0; }
       for (var i = 0; i < 90; i++) { var xx = Math.random() * w, l = 30 + Math.random() * 90; x.strokeStyle = 'rgba(' + (Math.random() < 0.5 ? '255,255,255' : '40,40,40') + ',' + (0.15 + Math.random() * 0.25) + ')'; x.lineWidth = 1 + Math.random(); x.beginPath(); x.moveTo(xx, Math.random() * h); x.bezierCurveTo(xx + 4, 40, xx - 4, 80, xx + (Math.random() - 0.5) * 8, Math.random() * h + l); x.stroke(); }
     })
   };
+  var LASH = new T.BoxGeometry(0.03, 0.003, 0.006), LASHM = new T.MeshBasicMaterial({ color: 0x140C08 }), FLINE = new T.BoxGeometry(0.05, 0.0025, 0.003), TEAR = new T.CapsuleGeometry(0.0035, 0.01, 3, 6);
   function mat(c, o) { var k = c + JSON.stringify(o || {}); if (!cache[k]) cache[k] = new T.MeshLambertMaterial(Object.assign({ color: c }, o || {})); return cache[k]; }
   function lathe(pts, seg) { return new T.LatheGeometry(pts.map(function (p) { return new T.Vector2(p[0], p[1]); }), seg || 14); }
   var G = {
@@ -682,6 +683,7 @@ dl.facts dd { margin: 0; }
     var AL = arm(-1), AR = arm(1);
     var tr = add(G.trap, cloth, 0, 1.055, -0.01); tr.scale.set(fem ? 1.45 : 1.7, 0.42, 0.8);
     add(G.neck, skin, 0, 1.12, 0);
+    var cloths = [];
     // head and face
     var head = pivot(0, 1.205, 0);
     var hd = add(G.head, skin, 0, 0, 0, head); hd.scale.set(fem ? 0.94 : 0.98, 1, 0.96);
@@ -701,9 +703,15 @@ dl.facts dd { margin: 0; }
       add(G.pupil, PUP, 0, 0, 0.0145, ey, false).scale.set(1, 1, 0.5); add(G.glint, GLINT, 0.004, 0.004, 0.0165, ey, false);
       var lid = add(G.lid, lidM, 0, 0, 0, ey, false); lid.scale.set(1.12, 1.0, 0.7); lid.rotation.x = -1.0;
       var low = add(G.lowerLid, lidM, 0, 0.001, 0, ey, false); low.scale.set(1.1, 1, 0.68);
-      return { e: ey, w: w, i: ir, lid: lid };
+      var lash = add(LASH, LASHM, 0, 0.012, 0.012, ey, false); lash.scale.set(1, fem || o.child ? 1.5 : 1, 1); lash.rotation.x = -0.5;
+      return { e: ey, w: w, i: ir, lid: lid, lash: lash };
     }
     var EL = eye(-1), ER = eye(1);
+    // age lines, stubble, tears
+    var elder = o.elder || (o.age || 0) >= 60;
+    if (elder) { var lineM = smat(shade(o.skin, 0.72)); for (var fl = 0; fl < 2; fl++) { var ln = add(FLINE, lineM, 0, 0.07 + fl * 0.016, 0.094 - fl * 0.004, head, false); ln.rotation.x = -0.35; } add(FLINE, lineM, -0.038, -0.045, 0.085, head, false).rotation.set(0, -0.6, 1.1); add(FLINE, lineM, 0.038, -0.045, 0.085, head, false).rotation.set(0, 0.6, -1.1); }
+    var tearM = new T.MeshPhongMaterial({ color: 0xBFE4F4, transparent: true, opacity: 0.0, shininess: 120, specular: 0xFFFFFF, depthWrite: false });
+    var tL = add(TEAR, tearM, -0.036, -0.004, 0.096, head, false), tR = add(TEAR, tearM, 0.036, -0.004, 0.096, head, false);
     var browM = smat(shade(o.hair, 1.0), { roughness: 0.8 });
     var bL = add(G.brow, browM, -0.034, 0.044, 0.097, head, false), bR = add(G.brow, browM, 0.034, 0.044, 0.097, head, false);
     bL.rotation.z = Math.PI * 0.125; bR.rotation.z = Math.PI * 0.125; bL.scale.set(1, fem ? 0.42 : 0.55, 1); bR.scale.set(1, fem ? 0.42 : 0.55, 1);
@@ -711,20 +719,22 @@ dl.facts dd { margin: 0; }
     var mIn = add(G.mouthIn, MOUTH, 0, -0.066, 0.089, head, false); mIn.scale.set(1, 0.12, 1);
     var lipU = add(G.lipU, lipM, 0, -0.06, 0.091, head, false); lipU.rotation.z = Math.PI / 2;
     var lipL = add(G.lipArc, lipM, 0, -0.064, 0.09, head, false); lipL.rotation.z = Math.PI; lipL.scale.set(1, 0.35, 0.6);
-    var face = { wL: EL.w, wR: ER.w, eL: EL.i, eR: ER.i, lidL: EL.lid, lidR: ER.lid, bL: bL, bR: bR, m: mIn, lo: lipL, up: lipU };
+    var face = { wL: EL.w, wR: ER.w, eL: EL.i, eR: ER.i, pL: EL.e, pR: ER.e, lidL: EL.lid, lidR: ER.lid, bL: bL, bR: bR, m: mIn, lo: lipL, up: lipU, tL: tL, tR: tR, tearM: tearM };
     // hair
     var hs = o.hairStyle || 'short';
     if (o.hat === 'scarf') hs = 'none'; else if (o.hat === 'beanie' && (hs === 'curly' || hs === 'wavy')) hs = 'crop';
     if (hs === 'none') {} else if (hs !== 'bald') { var cap = add(hs === 'crop' || hs === 'short' ? G.capShort : G.cap, hairM, 0, 0.024, 0.004, head); cap.rotation.x = -0.28; cap.scale.set(fem ? 0.99 : 1.02, 1.14, 1.12); }
     else { var sides = add(G.capShort, hairM, 0, -0.01, -0.03, head); sides.rotation.x = -1.4; sides.scale.set(1.04, 0.6, 1.02); }
     if (hs === 'bun') add(G.bun, hairM, 0, 0.07, -0.098, head);
-    if (hs === 'long' || hs === 'wavy') { add(G.longBack, hairM, 0, -0.02, -0.03, head).scale.set(1.02, 1, 0.92); add(G.strand, hairM, -0.092, -0.09, 0.03, head); add(G.strand, hairM, 0.092, -0.09, 0.03, head); }
-    if (hs === 'long' || hs === 'wavy') for (var st = 0; st < 5; st++) { var sa = -0.9 + st * 0.45, sm = add(G.strand, hairM, Math.sin(sa) * 0.09, -0.15, -Math.cos(sa) * 0.075, head); sm.rotation.z = Math.sin(sa) * 0.15; sm.scale.set(0.8, 1.1, 0.8); }
-    if (hs === 'wavy') for (var w = 0; w < 8; w++) add(G.curl, hairM, (w % 4 - 1.5) * 0.055, -0.19 - Math.floor(w / 4) * 0.045, -0.07, head);
-    if (hs === 'curly') for (var c = 0; c < 18; c++) { var an = c / 18 * Math.PI * 2; add(G.curl, hairM, Math.cos(an) * 0.092, 0.06 + Math.sin(c * 1.7) * 0.03 - (Math.sin(an) > 0.6 ? 0.03 : 0), Math.sin(an) * 0.09 - 0.015, head); }
+    var hairHi = smat(shade(o.hair || 0x2A1C14, 1.35), { roughness: 0.9 }, 'hair');
+    var hairPiv = null;
+    if (hs === 'long' || hs === 'wavy') { hairPiv = pivot(0, 0.06, -0.04, head); cloths.push({ p: hairPiv, kind: 'hair', vx: 0, vz: 0, x: 0, z: 0 }); }
+    if (hs === 'long' || hs === 'wavy') { add(G.longBack, hairM, 0, -0.08, 0.01, hairPiv).scale.set(1.02, 1, 0.92); add(G.strand, hairM, -0.092, -0.09, 0.03, head); add(G.strand, hairM, 0.092, -0.09, 0.03, head); }
+    if (hs === 'long' || hs === 'wavy') for (var st = 0; st < 7; st++) { var sa = -1.2 + st * 0.4, sm = add(G.strand, st % 2 ? hairHi : hairM, Math.sin(sa) * 0.09, -0.21, -Math.cos(sa) * 0.075 + 0.04, hairPiv); sm.rotation.z = Math.sin(sa) * 0.15; sm.scale.set(0.8, 1.1, 0.8); }
+    if (hs === 'wavy') for (var w = 0; w < 8; w++) add(G.curl, w % 3 ? hairM : hairHi, (w % 4 - 1.5) * 0.055, -0.25 - Math.floor(w / 4) * 0.045, -0.03, hairPiv);
+    if (hs === 'curly') for (var c = 0; c < 18; c++) { var an = c / 18 * Math.PI * 2; var front = Math.sin(an) > 0.45; add(G.curl, c % 4 ? hairM : hairHi, Math.cos(an) * 0.092, front ? 0.1 : 0.06 + Math.sin(c * 1.7) * 0.03, Math.sin(an) * (front ? 0.07 : 0.09) - 0.015, head); }
     if (o.beard) add(G.beard, hairM, 0, -0.028, 0.018, head).scale.set(1.02, 1, 1.05);
     // clothing
-    var cloths = [];
     function hang(geo, m, y, scl, kind) { var pv = pivot(0, y, 0); var mm = add(geo, m, 0, -y, 0, pv); if (scl) mm.scale.set(scl[0], scl[1], scl[2]); cloths.push({ p: pv, kind: kind, vx: 0, vz: 0, x: 0, z: 0 }); return mm; }
     if (gown) { hang(G.gown, dbl(o.cloth), 0.8, null, 'skirt'); add(G.sash, smat(o.accentSash || 0xC79A3E, { roughness: 0.4, metalness: 0.3 }), 0, 0.8, 0).rotation.x = Math.PI / 2; }
     else { add(G.belt, smat(0x2A1E14), 0, 0.765, 0).rotation.x = Math.PI / 2; add(G.buckle, smat(0xC79A3E, { metalness: 0.5, roughness: 0.4 }), 0, 0.765, 0.122, g, false); }
@@ -810,7 +820,7 @@ dl.facts dd { margin: 0; }
   var SKIN = [0xE0B896, 0xC68E64, 0x8D5A3B, 0xF0CFAE, 0xA8714C, 0x6E4630];
   // roster entry -> builder look, with defaults by group so the whole ship dresses consistently
   function fromRoster(r) {
-    var L = r.look || {}, o = Object.assign({}, L, { skin: SKIN[L.skin || 0], child: !!L.child });
+    var L = r.look || {}, o = Object.assign({}, L, { skin: SKIN[L.skin || 0], child: !!L.child, age: r.age, elder: (r.traits || []).indexOf('elderly') >= 0 });
     if (!o.hairStyle) { var h = 0; for (var i = 0; i < r.id.length; i++) h = (h * 31 + r.id.charCodeAt(i)) % 997; o.hairStyle = ['short', 'crop', 'short', 'curly'][h % 4]; }
     if (r.group === 'sponsor' && o.style !== 'gown' && !o.child) o.style = 'suit';
     if (r.group === 'worker' && !o.style) o.style = 'work';
@@ -835,9 +845,10 @@ dl.facts dd { margin: 0; }
     if (!m.cloths || !m.cloths.length) return;
     dt = Math.min(0.05, dt || 0.016);
     m.cloths.forEach(function (c) {
-      var heavy = c.kind === 'blanket' ? 0.6 : (c.kind === 'skirt' ? 1 : 0.8);
+      var heavy = c.kind === 'blanket' ? 0.6 : (c.kind === 'skirt' ? 1 : (c.kind === 'hair' ? 1.3 : 0.8));
       var tx = Math.min(0.32, speed * 0.09) * heavy + (wade > 0.2 ? 0.1 : 0), tz = Math.sin(phase) * 0.06 * Math.min(1, speed / 2) * heavy;
       if (wade > 0.3 && c.kind === 'skirt') { tx += Math.sin(phase * 0.5 + 1) * 0.05; }
+      if (c.kind === 'hair') { tx = Math.min(0.5, speed * 0.12) - (wade > 1.3 ? 0.9 : 0); tz = Math.sin(phase * 0.5) * 0.08 * Math.min(1, speed / 2); if (m.wetK > 0.5 && wade < 1.3) { tx *= 0.3; tz *= 0.3; } }
       c.vx += (tx - c.x) * 40 * dt; c.vz += (tz - c.z) * 40 * dt; c.vx *= 0.86; c.vz *= 0.86; c.x += c.vx * dt * 8; c.z += c.vz * dt * 8;
       c.p.rotation.x = c.x; c.p.rotation.z = c.z;
       var fl = wade > 0.35 && c.kind === 'skirt' ? 1 + Math.min(0.35, (wade - 0.35) * 0.4) : 1; c.p.scale.set(fl, 1, fl);
@@ -867,6 +878,15 @@ dl.facts dd { margin: 0; }
   }
   // ---- polish: smoothed joints, wet clothes and hair, shivering
   var JOINTS = ['legL', 'kneeL', 'legR', 'kneeR', 'armL', 'elbowL', 'armR', 'elbowR', 'torso', 'head'];
+  function look(m, wx, wz, k) {
+    if (!m.face || !m.face.pL) return; var fig = m.fig, rp = m.root.position, a = Math.atan2(wx - rp.x, wz - rp.z) - fig.rotation.y; a = Math.atan2(Math.sin(a), Math.cos(a));
+    var head = Math.max(-0.7, Math.min(0.7, a)) * (k == null ? 1 : k), eyes = Math.max(-0.45, Math.min(0.45, a - head * 0.6));
+    m.head.rotation.y += (head * 0.6 - m.head.rotation.y) * 0.15; m.face.pL.rotation.y = m.face.pR.rotation.y = eyes;
+  }
+  function cry(m, on, t, dt) {
+    if (!m.face || !m.face.tL) return; var f = m.face; f.cryK = Math.max(0, Math.min(1, (f.cryK || 0) + (on ? dt : -dt * 0.3)));
+    f.tearM.opacity = f.cryK * 0.75; var y = -0.004 - ((t * 0.04) % 0.05); f.tL.position.y = y; f.tR.position.y = -0.004 - ((t * 0.04 + 0.025) % 0.05);
+  }
   function snap(m) { var s = m._snap || (m._snap = {}); JOINTS.forEach(function (j) { var o = m[j]; if (!o) return; var r = s[j] || (s[j] = [0, 0, 0, false]); r[0] = o.rotation.x; r[1] = o.rotation.y; r[2] = o.rotation.z; }); }
   function smooth(m, dt, rate) {
     var s = m._snap; if (!s) return; var k = Math.min(1, dt * (rate || 14));
@@ -881,7 +901,7 @@ dl.facts dd { margin: 0; }
     m.cloths && m.cloths.forEach(function (c) { if (c.p && c.p.rotation) c.p.rotation.x *= 1 - 0.5 * k; });
   }
   function shiver(m, k, t) { if (k < 0.3) return; m.fig.rotation.z += Math.sin(t * 38 + m.breath) * 0.012 * k; m.torso.rotation.x += Math.sin(t * 31) * 0.01 * k; if (m.armL) { m.armL.rotation.z -= 0.15 * k; m.armR.rotation.z += 0.15 * k; m.elbowL.rotation.x = Math.min(m.elbowL.rotation.x, -1.3 * k); m.elbowR.rotation.x = Math.min(m.elbowR.rotation.x, -1.3 * k); } }
-  root.NH_PEOPLE = { snap: snap, smooth: smooth, turn: turn, wet: wet, shiver: shiver, clothTick: clothTick, habit: habit, emote: emote, reach: reach, hug: hug, gesture: gesture, GAITS: GAITS, make: make, express: express, bend: bend, fromRoster: fromRoster, SKIN: SKIN };
+  root.NH_PEOPLE = { look: look, cry: cry, snap: snap, smooth: smooth, turn: turn, wet: wet, shiver: shiver, clothTick: clothTick, habit: habit, emote: emote, reach: reach, hug: hug, gesture: gesture, GAITS: GAITS, make: make, express: express, bend: bend, fromRoster: fromRoster, SKIN: SKIN };
 })(typeof window !== 'undefined' ? window : this);
 
 </script>
@@ -943,7 +963,7 @@ dl.facts dd { margin: 0; }
   canvas.addEventListener('pointerdown', function (e) { drag = { x: e.clientX }; autoSpin = false; canvas.setPointerCapture(e.pointerId); });
   canvas.addEventListener('pointermove', function (e) { if (drag) { yaw += (e.clientX - drag.x) * 0.01; drag.x = e.clientX; } });
   canvas.addEventListener('pointerup', function () { drag = null; });
-  canvas.addEventListener('wheel', function (e) { e.preventDefault(); zoom = Math.max(0.45, Math.min(1.8, zoom + Math.sign(e.deltaY) * 0.08)); }, { passive: false });
+  canvas.addEventListener('wheel', function (e) { e.preventDefault(); zoom = Math.max(0.2, Math.min(1.8, zoom + Math.sign(e.deltaY) * 0.08)); }, { passive: false });
 
   function animate(s, t, dt) {
     var m = s.m, act = state.act, walk = act === 'walk' ? 1 : 0;
@@ -969,7 +989,7 @@ dl.facts dd { margin: 0; }
     shown.forEach(function (s) { animate(s, t, dt); if (state.mode !== 'single') s.m.fig.rotation.y = yaw - 0.35; });
     var n = shown.length, fitD = (n * 0.62 + 0.6) / (2 * Math.tan(camera.fov * Math.PI / 360) * camera.aspect);
     var single = state.mode === 'single', child = single && shown[0] && shown[0].p.child;
-    var d = (single ? 3.4 : Math.max(4, fitD)) * zoom, ty = single ? (child ? 0.55 : 0.78) : 0.7;
+    var d = (single ? 3.4 : Math.max(4, fitD)) * zoom, fk = single ? Math.max(0, Math.min(1, (1 - zoom) / 0.7)) : 0, ty = single ? (child ? 0.55 + 0.2 * fk : 0.78 + 0.3 * fk) : 0.7;
     camera.position.set(0, ty + 0.25 * zoom, d); camera.lookAt(0, ty, 0);
     renderer.render(scene, camera);
     requestAnimationFrame(frame);
@@ -1040,6 +1060,6 @@ dl.facts dd { margin: 0; }
     select(list[(i + (e.key === 'ArrowRight' ? 1 : list.length - 1)) % list.length].id);
   });
   renderChips(); renderFile(); renderList(); build(); requestAnimationFrame(frame);
-  window.__gal = { state: state, select: select, build: build };
+  window.__gal = { state: state, select: select, build: build, view: function (y, z) { yaw = y; zoom = z; autoSpin = false; } };
 })();
 </script>

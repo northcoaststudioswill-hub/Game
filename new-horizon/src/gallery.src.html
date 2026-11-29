@@ -149,7 +149,7 @@ dl.facts dd { margin: 0; }
   canvas.addEventListener('pointerdown', function (e) { drag = { x: e.clientX }; autoSpin = false; canvas.setPointerCapture(e.pointerId); });
   canvas.addEventListener('pointermove', function (e) { if (drag) { yaw += (e.clientX - drag.x) * 0.01; drag.x = e.clientX; } });
   canvas.addEventListener('pointerup', function () { drag = null; });
-  canvas.addEventListener('wheel', function (e) { e.preventDefault(); zoom = Math.max(0.45, Math.min(1.8, zoom + Math.sign(e.deltaY) * 0.08)); }, { passive: false });
+  canvas.addEventListener('wheel', function (e) { e.preventDefault(); zoom = Math.max(0.2, Math.min(1.8, zoom + Math.sign(e.deltaY) * 0.08)); }, { passive: false });
 
   function animate(s, t, dt) {
     var m = s.m, act = state.act, walk = act === 'walk' ? 1 : 0;
@@ -175,7 +175,7 @@ dl.facts dd { margin: 0; }
     shown.forEach(function (s) { animate(s, t, dt); if (state.mode !== 'single') s.m.fig.rotation.y = yaw - 0.35; });
     var n = shown.length, fitD = (n * 0.62 + 0.6) / (2 * Math.tan(camera.fov * Math.PI / 360) * camera.aspect);
     var single = state.mode === 'single', child = single && shown[0] && shown[0].p.child;
-    var d = (single ? 3.4 : Math.max(4, fitD)) * zoom, ty = single ? (child ? 0.55 : 0.78) : 0.7;
+    var d = (single ? 3.4 : Math.max(4, fitD)) * zoom, fk = single ? Math.max(0, Math.min(1, (1 - zoom) / 0.7)) : 0, ty = single ? (child ? 0.55 + 0.2 * fk : 0.78 + 0.3 * fk) : 0.7;
     camera.position.set(0, ty + 0.25 * zoom, d); camera.lookAt(0, ty, 0);
     renderer.render(scene, camera);
     requestAnimationFrame(frame);
@@ -246,6 +246,6 @@ dl.facts dd { margin: 0; }
     select(list[(i + (e.key === 'ArrowRight' ? 1 : list.length - 1)) % list.length].id);
   });
   renderChips(); renderFile(); renderList(); build(); requestAnimationFrame(frame);
-  window.__gal = { state: state, select: select, build: build };
+  window.__gal = { state: state, select: select, build: build, view: function (y, z) { yaw = y; zoom = z; autoSpin = false; } };
 })();
 </script>
