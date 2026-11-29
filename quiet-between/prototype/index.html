@@ -20,6 +20,7 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 #fuel .bar i{background:linear-gradient(90deg,#4aa3ff,#9fe0ff)}
 #count{position:absolute;right:max(16px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));text-align:right}
 #count .lbl{font-size:11px;letter-spacing:.18em;color:var(--dim)}
+#snd{pointer-events:auto;margin-top:8px;font:inherit;font-size:10px;letter-spacing:.14em;color:var(--dim);background:#0006;border:1px solid #ffffff30;border-radius:999px;padding:5px 9px;cursor:pointer}
 #count b{display:block;font-size:30px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
 #obj{position:absolute;left:50%;transform:translateX(-50%);top:max(14px,env(safe-area-inset-top));font-size:13px;color:var(--amber);letter-spacing:.06em;text-align:center;max-width:52vw;text-shadow:0 1px 3px #000}
 #hint{position:absolute;left:50%;transform:translateX(-50%);top:calc(max(14px,env(safe-area-inset-top)) + 24px);font-size:13px;color:var(--ink);background:#0009;padding:5px 12px;border-radius:999px;opacity:0;transition:opacity .3s;white-space:nowrap}
@@ -76,7 +77,7 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
     <div id="fuel"><span class="lbl">PATIENT OX · STOPPING FUEL</span><div class="bar"><i id="fuelbar"></i></div></div></div>
   <div id="obj"></div>
   <div id="hint"></div>
-  <div id="count"><span class="lbl">COUNT</span><b id="cnt">0</b></div>
+  <div id="count"><span class="lbl">COUNT</span><b id="cnt">0</b><button id="snd" type="button">SOUND ON</button></div>
   <div id="bigcount"></div>
   <div id="cap"></div>
 </div>
