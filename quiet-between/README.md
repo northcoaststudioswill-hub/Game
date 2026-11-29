@@ -2,11 +2,13 @@
 
 Third-person action RPG. Story canon: [`LORE-BIBLE.md`](LORE-BIBLE.md) (v2.1, copied from Will's claude.ai doc; the doc is the master).
 
-## Prototype: Chapter One, "A Loud Knock"
+## Prototype
 
 `prototype/` is a playable browser slice (Three.js, no build step). Open `prototype/index.html` through any static server, e.g. `python3 -m http.server` inside `prototype/`.
 
-What it covers, all from Chapter 1 of the bible:
+Three missions, picked on the title screen (or by link: `#ox`, `#midwatch`, `#harbor`).
+
+### Chapter One, "A Loud Knock" (`#ox`)
 - Tender, a Cordon Commander in a boarding suit, helmet on, with Sergeant Ledger and Trooper Quill.
 - Ore hold one: first fight; crates are loose mass you can kick into people.
 - The manual pressure door: slam it on a hijacker.
@@ -15,8 +17,29 @@ What it covers, all from Chapter 1 of the bible:
 - The bridge: Derya Karaca, the flyby past Meridian, a Listening dish destroyed, "what's happening under Lowmarket?", and the hook.
 - She counts after every fight (the COUNT in the corner).
 
+### Chapter Three, "Midwatch" (`#midwatch`)
+- Lowmarket on the Floor of Meridian, Day 41: the drum overhead lit by lanterns, the lightline dark.
+- Sami Coldwright's joke on the hour; Tender lights the first lantern; the bell; the silent hour.
+- The Section Nine keel fails: the yard floor tears open to space (water shielding, then stars). Decompression pulls everything toward the tear; falling beams are marked by red rings.
+- Rescue: USE on a person and they hold on (three at a time); SHOVE the crate off the one who's pinned. COUNT is the people brought through Bulkhead Nine. The LOWMARKET AIR bar runs down.
+- The seal: hold USE at the panel. Sami is on the far side. Idris is on the channel.
+- The hook: the plates are bent outward. It wasn't hit. It broke.
+
+### The Drop, first salvage (`#harbor`)
+- Harbor at 1.1 g (slower, heavier), yellow-grey sky, a storm wall on the sea, acid rain, lightning, Meridian a moving point of light.
+- Convict suit (rank stripped). Crew on the radio: Sealer, Noor, Miriam.
+- Salvage worth hours (alloy plates, cable, an empty preservation chamber, the lander's data core). SUIT FILTER drains; yellow canisters refill it; the lander's inside is sheltered.
+- Taking the core brings the Gannet's lander down: a rival convict crew and their boss, Hollin (placeholder name). Derya Karaca is their pilot.
+- Back to the pad to lift: the payout splits the hours between the tug, the Lindqvist concession and Tender.
+
 Controls: phone has a left stick and STRIKE / SHOVE / DODGE / USE; drag the right side to look. Keyboard: WASD, drag mouse to look, J strike (tap again to chain jab, cross, knee), K shove, Space dodge, E use.
 
 Debug: `?auto` skips the title. `window.QB` exposes state for scripted playtests.
 
-Draft dialogue is in `game.js` (search `say(`); every line is a placeholder for Will to rewrite.
+Moves: STRIKE chains jab, cross, knee. SHOVE a staggered enemy to throw them; DODGE late in an enemy's windup (red ring) to counter; STRIKE a staggered, nearly beaten enemy for a takedown.
+
+Sound and music are synthesized in the browser (no audio files). SOUND button or M toggles it.
+
+`play-single-file.html` is the same game in one file that opens without a server.
+
+Draft dialogue is in `game.js` (search `say(`); every line is a placeholder for Will to rewrite. Invented names to check: Hollin and the tug Gannet (checked against the Sootborn branch: no clash).

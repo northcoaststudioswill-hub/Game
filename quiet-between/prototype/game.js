@@ -16,6 +16,16 @@ if (COARSE) document.documentElement.classList.add('coarse');
 if (COARSE) $('ctl').textContent = 'Left stick moves · drag right side to look · STRIKE, SHOVE, DODGE, USE';
 const QS = new URLSearchParams(location.search);
 
+// ---------------------------------------------------------------- missions (chosen by #hash: #ox, #midwatch, #harbor)
+const MISSIONS = {
+  ox: { kicker: 'Waking Year 318 · Day 0', sub: 'Chapter One · A Loud Knock', blurb: 'A hijacked ore hauler is burning for Meridian. The Cordon\'s most famous Commander is going aboard.', go: 'Board the Ox', label: 'Chapter One · A Loud Knock' },
+  midwatch: { kicker: 'Waking Year 318 · Day 41', sub: 'Chapter Three · Midwatch', blurb: 'One silent hour a year, for someone who will never know you kept it. The Council has sent her to light Lowmarket\'s first lantern.', go: 'Light the lantern', label: 'Chapter Three · Midwatch' },
+  harbor: { kicker: 'The Drop · Harbor', sub: 'Salvage · The Coast Lander', blurb: 'Life sentence, convict salvage crew. First job on the poisoned planet: a crashed lander on a dead coast, before the filters run out and before a rival crew gets there.', go: 'Drop', label: 'The Drop · First Salvage' },
+};
+const MISSION = MISSIONS[location.hash.slice(1)] ? location.hash.slice(1) : 'ox';
+const OX = MISSION === 'ox', MW = MISSION === 'midwatch', HB = MISSION === 'harbor', MD = MISSIONS[MISSION];
+addEventListener('hashchange', () => location.reload());
+
 const canvas = $('c');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: !COARSE, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(devicePixelRatio, COARSE ? 1.6 : 2));
@@ -29,7 +39,7 @@ const camera = new THREE.PerspectiveCamera(62, 1, 0.08, 4000);
 function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = w < h ? 74 : 62; camera.updateProjectionMatrix(); }
 addEventListener('resize', resize); resize();
 
-scene.add(new THREE.HemisphereLight(0xb8c6da, 0x3a2c20, 1.9));
+const hemi = new THREE.HemisphereLight(0xb8c6da, 0x3a2c20, 1.9); scene.add(hemi);
 const keyLight = new THREE.DirectionalLight(0xffe2c0, 1.1); keyLight.position.set(4, 9, 3); scene.add(keyLight);
 const playerLight = new THREE.PointLight(0xffd3a0, 6, 8, 1.6); scene.add(playerLight);
 const alarmLight = new THREE.PointLight(0xff3020, 0, 16, 1.4); scene.add(alarmLight);
@@ -80,6 +90,8 @@ const SFX = {
   count() { tone(660, .09, 'sine', .07); tone(990, .2, 'sine', .025); },
   rumble(d = 1.5) { noise(d, .5, 160); tone(42, d, 'sawtooth', .14, -10, AU.drive); },
   ui() { tone(880, .06, 'sine', .06); },
+  bell() { for (const [r, v] of [[1, .14], [2, .08], [2.4, .07], [3, .05], [4.2, .035], [5.4, .02]]) tone(110 * r, 7, 'sine', v); },
+  thunder() { noise(3.5, .5, 120); noise(1.2, .3, 500); tone(38, 3, 'sawtooth', .1, -8, AU.drive); },
   loss() { tone(73.4, 5, 'sine', .16); tone(110, 4, 'sine', .05); },
   door() { SFX.clang(); tone(60, .4, 'sine', .3, -20); noise(.3, .25, 400); },
 };
@@ -148,16 +160,18 @@ function updateAudio(dt) {
   let hum = room === 'engine' ? .9 : room === 'bridge' ? .22 : room.startsWith('c') ? .5 : .42, pitch = 1;
   if (G.trickUsed && room === 'engine') hum = .35;
   if (G.zeroG) hum = .01; if (G.burn) { hum = 1.7; pitch = 1.7; }
+  if (HB) hum = room === 'hull' ? .14 : .02;
+  if (MW) hum = G.sealed ? .2 : .3;
   if (G.phase === 'title') hum *= .5;
   AU.hum.gain.setTargetAtTime(hum, t, G.zeroG ? .06 : G.burn ? .05 : .8);
   AU.humOsc.forEach((o, i) => o.frequency.setTargetAtTime(AU.humBase[i] * pitch, t, G.burn ? .15 : .6));
-  AU.hiss.gain.setTargetAtTime(G.zeroG ? .045 : .02, t, .3);
+  AU.hiss.gain.setTargetAtTime(G.zeroG ? .045 : HB ? (room === 'hull' ? .03 : .1) : MW && G.windOn ? .2 : .02, t, .3);
   if (t > AU.nextGroan && !G.zeroG) { groan(); AU.nextGroan = t + rnd(8, 18); }
   // music: mode and intensity
   const m = AU.mus; if (!m) return;
   if (G.phase === 'play' && AU.music.gain.value < .5 && !m.on) { m.on = true; AU.music.gain.setTargetAtTime(1, t, 2); }
   const fight = enemies.some(e => e.alive && Math.hypot(e.x - player.x, e.z - player.z) < 14);
-  m.mode = G.musicSilentUntil > G.t ? 'silent' : G.cut || G.phase === 'end' ? 'bridge' : fight ? 'fight' : 'explore';
+  m.mode = G.musicSilentUntil > G.t ? 'silent' : G.musicForce ? G.musicForce : G.cut || G.phase === 'end' ? 'bridge' : fight ? 'fight' : 'explore';
   const target = m.mode === 'fight' ? 1 : 0;
   m.int = damp(m.int, target, m.mode === 'fight' ? 1.2 : .5, dt);
   AU.musLP.frequency.setTargetAtTime(G.zeroG ? 320 : m.mode === 'silent' ? 200 : 1400 + m.int * 1800, t, .25);
@@ -191,6 +205,23 @@ const TEX = {
     g.fillStyle = '#b5561c'; g.fillRect(0, 0, w, h); g.fillStyle = '#8d4012'; for (let i = 0; i < 8; i++) g.fillRect(0, i * 16 + 6, w, 4);
     g.strokeStyle = '#3a1b08'; g.lineWidth = 6; g.strokeRect(3, 3, w - 6, h - 6); g.fillStyle = '#efe6d0'; g.font = 'bold 18px monospace'; g.fillText('PX-ORE', 22, 70);
   }, false),
+  cobble: canvasTex(256, 256, (g, w, h) => { // Lowmarket paving laid over deck plate, three generations of repairs
+    g.fillStyle = '#3b3732'; g.fillRect(0, 0, w, h);
+    for (let y = 0; y < h; y += 32) for (let x = (y / 32) % 2 * 24; x < w; x += 48) { g.fillStyle = `rgb(${70 + rnd(-12, 12) | 0},${64 + rnd(-10, 10) | 0},${56 + rnd(-10, 10) | 0})`; g.fillRect(x + 2, y + 2, 44, 28); }
+    g.fillStyle = 'rgba(30,26,22,.5)'; for (let i = 0; i < 60; i++) g.fillRect(rnd(0, w), rnd(0, h), rnd(4, 18), 2);
+    g.fillStyle = 'rgba(160,120,60,.12)'; g.fillRect(rnd(0, 150), rnd(0, 150), 90, 60);
+  }),
+  ground: canvasTex(256, 256, (g, w, h) => { // Harbor: dark grit, salt crust, sulphur stains
+    g.fillStyle = '#4a463c'; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 2200; i++) { const v = rnd(40, 95) | 0; g.fillStyle = `rgba(${v},${v - 4},${v - 14},.5)`; g.fillRect(rnd(0, w), rnd(0, h), rnd(1, 4), rnd(1, 4)); }
+    for (let i = 0; i < 14; i++) { g.fillStyle = `rgba(${200 + rnd(0, 40) | 0},${180 + rnd(0, 30) | 0},${70 + rnd(0, 30) | 0},.12)`; g.beginPath(); g.ellipse(rnd(0, w), rnd(0, h), rnd(10, 40), rnd(6, 20), rnd(0, 3), 0, 7); g.fill(); }
+  }),
+  shop: canvasTex(256, 256, (g, w, h) => { // shopfronts: painted shutters, signs, laundry lines are elsewhere
+    g.fillStyle = '#3f3a36'; g.fillRect(0, 0, w, h);
+    const cols = ['#6b3b2a', '#2f4b5a', '#5a5a2f', '#4a2f4a', '#2f5a45'];
+    for (let i = 0; i < 2; i++) { const x = i * 128; g.fillStyle = cols[(Math.random() * cols.length) | 0]; g.fillRect(x + 8, 70, 112, 120); g.fillStyle = 'rgba(0,0,0,.3)'; for (let k = 0; k < 12; k++) g.fillRect(x + 8, 74 + k * 10, 112, 3); g.fillStyle = '#d9c9a0'; g.fillRect(x + 20, 36, 88, 22); g.fillStyle = '#3a2a1a'; g.fillRect(x + 28, 44, 60, 6); }
+    g.fillStyle = '#2a2622'; g.fillRect(0, 200, w, 56);
+  }),
   stars: canvasTex(2048, 1024, (g, w, h) => {
     g.fillStyle = '#010205'; g.fillRect(0, 0, w, h);
     for (let i = 0; i < 2600; i++) { const b = Math.random() ** 3; g.fillStyle = `rgba(${200 + rnd(0, 55) | 0},${200 + rnd(0, 55) | 0},255,${.25 + b * .75})`; const s = b > .85 ? 2 : 1; g.fillRect(rnd(0, w), rnd(0, h), s, s); }
@@ -209,6 +240,7 @@ const M = {
   stripAmber: new THREE.MeshBasicMaterial({ color: 0xffa640 }), stripCold: new THREE.MeshBasicMaterial({ color: 0x9fd2ff }),
   stripRed: new THREE.MeshBasicMaterial({ color: 0xff3a2a }), glass: new THREE.MeshBasicMaterial({ color: 0x6fa8ff, transparent: true, opacity: .07, depthWrite: false }),
   screen: new THREE.MeshBasicMaterial({ color: 0x3fd28a }), dark: mat(null, 0x15181b, .5, .6),
+  cobble: mat(TEX.cobble, 0xffffff, .95, .05), ground: mat(TEX.ground, 0xffffff, 1, 0), shop: mat(TEX.shop, 0xffffff, .9, .1),
 };
 // scale box UVs to world metres so textures tile evenly
 function boxGeo(w, h, d, tile = 2) {
@@ -220,7 +252,7 @@ function box(w, h, d, m, x, y, z, parent = scene, tile = 2) { const mesh = new T
 
 // ---------------------------------------------------------------- level: the Patient Ox
 // Rooms run toward -Z. Corridors overlap rooms by 1 m in the walk test so junctions are seamless.
-const ROOMS = {
+const ROOMS = OX ? {
   airlock: { x0: -2.2, x1: 2.2, z0: -4, z1: 0, h: 3.0, strip: 'cold', name: 'Dorsal airlock' },
   c1: { x0: -1.3, x1: 1.3, z0: -12, z1: -4, h: 2.8, corr: true },
   hold1: { x0: -7, x1: 7, z0: -24, z1: -12, h: 6.5, strip: 'amber', name: 'Ore hold one', window: { side: 'x1', a0: -21.5, a1: -14.5, y0: 1.4, y1: 5 } },
@@ -230,8 +262,18 @@ const ROOMS = {
   engine: { x0: -7.5, x1: 7.5, z0: -59, z1: -46, h: 8, strip: 'red', name: 'Engine hall', window: { side: 'x0', a0: -56, a1: -49, y0: 2, y1: 6 } },
   c4: { x0: -1.3, x1: 1.3, z0: -65, z1: -59, h: 2.8, corr: true },
   bridge: { x0: -5, x1: 5, z0: -73, z1: -65, h: 4.2, strip: 'cold', name: 'Bridge', window: { side: 'z0', a0: -4.2, a1: 4.2, y0: .9, y1: 3.7 } },
+} : MW ? {
+  // Lowmarket on the Floor of Meridian: open sky (the drum overhead), storefront walls, Bulkhead Nine at z = -14
+  square: { x0: -10, x1: 10, z0: -14, z1: 0, h: 40, open: true, floor: 'cobble', wallH: 4.5, holes: { z0: [{ a0: -3.5, a1: 3.5 }] } },
+  lane: { x0: -3.5, x1: 3.5, z0: -30, z1: -14, h: 40, open: true, link: true, floor: 'cobble', wallH: 4.5, sides: true },
+  yard: { x0: -9, x1: 9, z0: -46, z1: -30, h: 40, open: true, floor: 'cobble', noFloor: true, wallH: 9, holes: { z1: [{ a0: -3.5, a1: 3.5 }] } },
+} : {
+  // Harbor: a landing pad, a dead shore of wreckage, and the inside of the crashed lander
+  pad: { x0: -6, x1: 6, z0: -8, z1: 4, h: 40, open: true, link: true, floor: 'ground' },
+  shore: { x0: -15, x1: 15, z0: -34, z1: -8, h: 40, open: true, floor: 'ground' },
+  hull: { x0: -3.2, x1: 3.2, z0: -50, z1: -34, h: 3.2, link: true, strip: 'cold', name: 'Lander', holes: { z1: [{ a0: -1.3, a1: 1.3, y1: 2.8 }] } },
 };
-const WALK = Object.values(ROOMS).map(r => r.corr ? { x0: r.x0, x1: r.x1, z0: r.z0 - 1, z1: r.z1 + 1, h: r.h } : r);
+const WALK = Object.values(ROOMS).map(r => r.corr || r.link ? { x0: r.x0, x1: r.x1, z0: r.z0 - 1, z1: r.z1 + 1, h: r.h } : r);
 const blockers = []; // static AABBs {x0,x1,z0,z1,on}
 function inWalk(x, z, r) {
   let ok = false;
@@ -243,7 +285,7 @@ function inWalk(x, z, r) {
 function ceilingAt(x, z) { let h = 2.6; for (const a of WALK) if (x > a.x0 && x < a.x1 && z > a.z0 && z < a.z1) h = Math.max(h, a.h); return h; }
 
 const level = new THREE.Group(); scene.add(level);
-function wallRun(axis, fixed, from, to, h, holes, outward) {
+function wallRun(axis, fixed, from, to, h, holes, outward, mtl = M.wall) {
   // axis 'x': wall runs along X at z=fixed; 'z': runs along Z at x=fixed. holes: [{a0,a1,y0,y1}]
   const T = .3, cuts = [from, to];
   holes.forEach(o => cuts.push(o.a0, o.a1)); cuts.sort((a, b) => a - b);
@@ -253,8 +295,8 @@ function wallRun(axis, fixed, from, to, h, holes, outward) {
     const segs = hole ? [[0, hole.y0], [hole.y1, h]] : [[0, h]];
     for (const [y0, y1] of segs) {
       if (y1 - y0 < .01) continue;
-      if (axis === 'x') box(len, y1 - y0, T, M.wall, mid, (y0 + y1) / 2, fixed + outward * T / 2, level);
-      else box(T, y1 - y0, len, M.wall, fixed + outward * T / 2, (y0 + y1) / 2, mid, level);
+      if (axis === 'x') box(len, y1 - y0, T, mtl, mid, (y0 + y1) / 2, fixed + outward * T / 2, level);
+      else box(T, y1 - y0, len, mtl, fixed + outward * T / 2, (y0 + y1) / 2, mid, level);
     }
     if (hole && hole.glass) {
       const gl = new THREE.Mesh(new THREE.PlaneGeometry(len, hole.y1 - hole.y0), M.glass);
@@ -269,7 +311,13 @@ function wallRun(axis, fixed, from, to, h, holes, outward) {
 const DOOR_W = 2.6, DOOR_H = 2.8;
 function buildRoom(key) {
   const r = ROOMS[key], w = r.x1 - r.x0, d = r.z1 - r.z0, cx = (r.x0 + r.x1) / 2, cz = (r.z0 + r.z1) / 2;
-  box(w, .2, d, M.floor, cx, -.1, cz, level, 2);
+  if (!r.noFloor) box(w, .2, d, M[r.floor || 'floor'], cx, -.1, cz, level, r.floor ? 3 : 2);
+  if (r.open) { // open-air rooms: optional storefront walls, no ceiling
+    if (!r.wallH) return; const ex = sd => (r.holes && r.holes[sd] || []).map(o => ({ a0: o.a0, a1: o.a1, y0: 0, y1: o.y1 || r.wallH + 1 }));
+    if (!r.sides) { wallRun('x', r.z1, r.x0, r.x1, r.wallH, ex('z1'), 1, M.shop); wallRun('x', r.z0, r.x0, r.x1, r.wallH, ex('z0'), -1, M.shop); }
+    wallRun('z', r.x0, r.z0, r.z1, r.wallH, [], -1, M.shop); wallRun('z', r.x1, r.z0, r.z1, r.wallH, [], 1, M.shop);
+    return;
+  }
   box(w, .2, d, M.ceil, cx, r.h + .1, cz, level, 3);
   if (r.corr) {
     wallRun('z', r.x0, r.z0, r.z1, r.h, [], -1); wallRun('z', r.x1, r.z0, r.z1, r.h, [], 1);
@@ -279,7 +327,8 @@ function buildRoom(key) {
   const win = r.window, doorHole = { a0: -DOOR_W / 2, a1: DOOR_W / 2, y0: 0, y1: DOOR_H };
   const zHoles = side => { const hs = []; const z = side === 'z1' ? r.z1 : r.z0;
     for (const o of Object.values(ROOMS)) if (o.corr && (Math.abs(o.z0 - z) < .01 || Math.abs(o.z1 - z) < .01)) hs.push(doorHole);
-    if (win && win.side === side) hs.push({ ...win, glass: true }); return hs; };
+    if (win && win.side === side) hs.push({ ...win, glass: true });
+    for (const o of (r.holes && r.holes[side]) || []) hs.push({ a0: o.a0, a1: o.a1, y0: 0, y1: o.y1 || DOOR_H }); return hs; };
   wallRun('x', r.z1, r.x0, r.x1, r.h, zHoles('z1'), 1);
   wallRun('x', r.z0, r.x0, r.x1, r.h, zHoles('z0'), -1);
   wallRun('z', r.x0, r.z0, r.z1, r.h, win && win.side === 'x0' ? [{ ...win, glass: true }] : [], -1);
@@ -295,7 +344,7 @@ function buildRoom(key) {
 }
 Object.keys(ROOMS).forEach(buildRoom);
 // airlock outer door (the cutter is docked on the other side)
-box(4.4, 3, .3, M.dark, 0, 1.5, .15, level); box(2.2, 2.4, .1, M.hazard, 0, 1.2, -.02, level, .6);
+if (OX) box(4.4, 3, .3, M.dark, 0, 1.5, .15, level); if (OX) box(2.2, 2.4, .1, M.hazard, 0, 1.2, -.02, level, .6);
 
 // doors: hatches the hijackers welded, cut open when a room is clear; plus the manual pressure door in c2
 const doors = {};
@@ -307,10 +356,10 @@ function makeDoor(id, z, open = false, mesh = M.dark) {
   const d = { id, z, g, slab, glow, b, open, y: open ? DOOR_H - .1 : 0, t: open ? DOOR_H - .1 : 0 };
   slab.position.y = DOOR_H / 2 + d.y; doors[id] = d; return d;
 }
-makeDoor('hatch1', -24.2); makeDoor('press', -27, true, mat(null, 0x4b545c, .5, .7)); makeDoor('hatch2', -42.2); makeDoor('hatch3', -59.2);
+if (OX) { makeDoor('hatch1', -24.2); makeDoor('press', -27, true, mat(null, 0x4b545c, .5, .7)); makeDoor('hatch2', -42.2); makeDoor('hatch3', -59.2); }
 function setDoor(id, open) { const d = doors[id]; if (d.open === open) return; d.open = open; d.t = open ? DOOR_H - .1 : 0; d.b.on = !open; d.glow.material = open ? M.screen : M.stripRed; SFX.door(); }
 // pressure-door panel
-const panel = box(.25, .5, .35, M.dark, 1.15, 1.3, -25.6, level); box(.05, .3, .22, M.screen, 1.02, 1.32, -25.6, level);
+if (OX) { box(.25, .5, .35, M.dark, 1.15, 1.3, -25.6, level); box(.05, .3, .22, M.screen, 1.02, 1.32, -25.6, level); }
 
 // props: crates (loose mass) and static cover
 const crates = [];
@@ -319,28 +368,32 @@ function crate(x, z, s = 1, stat = false) {
   if (stat) { blockers.push({ x0: x - s / 2, x1: x + s / 2, z0: z - s / 2, z1: z + s / 2 }); return m; }
   const c = { m, s, x, z, y: 0, vx: 0, vy: 0, vz: 0, rot: 0 }; crates.push(c); return c;
 }
+if (OX) {
 [[-4.5, -15], [-3.4, -15.2], [4.8, -20.5], [3.2, -17.5], [-5.5, -21.5]].forEach(([x, z]) => crate(x, z));
 crate(-6, -13.2, 1.4, true); crate(6, -23, 1.4, true); crate(6.1, -21.6, 1.4, true);
 [[-3, -33], [3.5, -35], [-4.5, -39.5]].forEach(([x, z]) => crate(x, z));
 crate(-1.5, -37, 1.3, true); crate(2.2, -38.6, 1.3, true); crate(0, -40.6, 1.6, true);
 [[-5, -48.5], [5.5, -56.5], [-5.8, -57]].forEach(([x, z]) => crate(x, z, .9));
 
+}
 // engine core: an obstacle and a set piece
-const engine = new THREE.Group(); engine.position.set(0, 0, -53); level.add(engine);
-const core = new THREE.Mesh(new THREE.CylinderGeometry(2, 2.3, 8, 24, 1, true), mat(null, 0x3b4148, .4, .8)); core.position.y = 4; engine.add(core);
-const rings = [];
+var engine, core, rings = [], consoleM, consoleScr, helm;
+if (OX) {
+engine = new THREE.Group(); engine.position.set(0, 0, -53); level.add(engine);
+core = new THREE.Mesh(new THREE.CylinderGeometry(2, 2.3, 8, 24, 1, true), mat(null, 0x3b4148, .4, .8)); core.position.y = 4; engine.add(core);
 for (let i = 0; i < 4; i++) { const r = new THREE.Mesh(new THREE.TorusGeometry(2.35, .09, 8, 40), new THREE.MeshBasicMaterial({ color: 0xff6a2a })); r.rotation.x = Math.PI / 2; r.position.y = 1.2 + i * 1.8; engine.add(r); rings.push(r); }
 blockers.push({ x0: -2.4, x1: 2.4, z0: -55.4, z1: -50.6 });
-const consoleM = new THREE.Group(); consoleM.position.set(6.2, 0, -50.5); level.add(consoleM);
-box(.9, 1.1, 1.6, M.dark, 0, .55, 0, consoleM); const consoleScr = box(.05, .55, 1.3, M.stripRed, -.47, 1.05, 0, consoleM);
+consoleM = new THREE.Group(); consoleM.position.set(6.2, 0, -50.5); level.add(consoleM);
+box(.9, 1.1, 1.6, M.dark, 0, .55, 0, consoleM); consoleScr = box(.05, .55, 1.3, M.stripRed, -.47, 1.05, 0, consoleM);
 blockers.push({ x0: 5.75, x1: 6.65, z0: -51.3, z1: -49.7 });
 // bridge: helm and consoles
-const helm = new THREE.Group(); helm.position.set(0, 0, -70.4); level.add(helm);
+helm = new THREE.Group(); helm.position.set(0, 0, -70.4); level.add(helm);
 box(3.4, .9, .8, M.dark, 0, .45, -.9, helm); box(3.2, .05, .5, M.screen, 0, .93, -.9, helm);
 box(.7, .5, .7, M.beam, 0, .25, .3, helm); box(.7, .9, .15, M.beam, 0, .8, .62, helm);
 blockers.push({ x0: -1.7, x1: 1.7, z0: -71.7, z1: -70.9 });
 for (const sx of [-4.2, 4.2]) { box(.8, 1, 3, M.dark, sx, .5, -68.5, level); box(.05, .4, 2.4, M.screen, sx * .87, 1, -68.5, level); blockers.push({ x0: sx - .4, x1: sx + .4, z0: -70, z1: -67 }); }
 
+}
 // ---------------------------------------------------------------- backdrop: space, Harbor, Meridian
 const sky = new THREE.Mesh(new THREE.SphereGeometry(1800, 32, 16), new THREE.MeshBasicMaterial({ map: TEX.stars, side: THREE.BackSide, fog: false, depthWrite: false }));
 scene.add(sky);
@@ -379,6 +432,8 @@ for (let i = 0; i < 8; i++) {
   g.position.set(-50, Math.cos(a) * 18, Math.sin(a) * 18); meridian.add(g); dishes.push(g);
 }
 meridian.position.set(-220, 40, -700); meridian.rotation.y = .35;
+
+sky.visible = harbor.visible = meridian.visible = OX;
 
 // ---------------------------------------------------------------- characters
 // Shared pose language (model space; characters face +Z, their left is +X):
@@ -432,6 +487,8 @@ function poseFor(s) {
     case 'strike': p.rArm = [-.7, 0, -.1]; p.rFore[0] = -.1; p.spine = [.4, .4, 0]; p.lArm = [.2, 0, .3]; p.lLeg[0] = -.5; p.lKnee[0] = .5; p.crouch = .15; break;
     case 'aim': p.rArm = [-1.5, 0, 0]; p.rFore[0] = -.05; p.lArm = [-1.3, 0, -.35]; p.lFore[0] = -.5; p.spine[1] = .15; break;
     case 'float': { const w = Math.sin(s.t * 2.3); p.lArm = [w * .6 - .6, 0, 1.1]; p.rArm = [-w * .6 - .6, 0, -1.1]; p.lLeg[0] = w * .5; p.rLeg[0] = -w * .5; p.lKnee[0] = .8; p.rKnee[0] = .6; p.lFore[0] = -.5; p.rFore[0] = -.5; break; }
+    case 'cower': p.crouch = .42; p.spine[0] = .55; p.head[0] = .3; p.lArm = [-2.5, 0, .5]; p.rArm = [-2.5, 0, -.5]; p.lFore[0] = -1.6; p.rFore[0] = -1.6; p.lLeg[0] = -.9; p.rLeg[0] = -.7; p.lKnee[0] = 1.6; p.rKnee[0] = 1.5; break;
+    case 'lantern': p.rArm = [-.6, 0, -.15]; p.rFore[0] = -1.1; p.lArm = [-.1, 0, .06]; p.lFore[0] = -.3; break;
     case 'down': p.lArm = [0, 0, .5]; p.rArm = [-.4, 0, -.7]; p.lKnee[0] = .4; break;
     case 'talk': p.lArm = [-.3, 0, .1]; p.lFore[0] = -1.1 + Math.sin(s.t * 3) * .2; p.rArm = [-.1, 0, -.05]; p.rFore[0] = -.3; break;
   }
@@ -480,6 +537,8 @@ function humanoid(o) {
     const crest = new THREE.Mesh(boxGeo(.03, .05, .3, 1), gold); crest.position.set(0, .29, -.01); neck.add(crest);
     const bell = new THREE.Mesh(boxGeo(.05, .07, .05, 1), gold); bell.position.set(-.16, .02, .12); spine.add(bell); // a tag at the belt
     chest.scale.set(1, 1, .78);
+  }
+  if (o.commander || o.glow) {
     // light she carries, so she reads in a dark hold at phone size: a lit spine bar, arm bands, a ground ring
     const glow = new THREE.MeshBasicMaterial({ color: 0xffc46a });
     const bar = new THREE.Mesh(boxGeo(.05, .34, .03, 1), glow); bar.position.set(0, .4, -.29); spine.add(bar);
@@ -499,14 +558,14 @@ function humanoid(o) {
   const parts = { lArm, rArm, lFore, rFore, lLeg, rLeg, lKnee, rKnee, spine, head: neck };
   const cur = ZERO();
   return {
-    root, tilt, hips, shadow: sh, visorMat: visor, weaponMat: wm, warn, cur, parts,
+    root, tilt, hips, shadow: sh, visorMat: visor, weaponMat: wm, warn, cur, parts, hand,
     pose(tgt, k, dt) { blendPose(cur, tgt, k, dt); for (const key in parts) parts[key].rotation.set(cur[key][0], cur[key][1], cur[key][2], 'XYZ'); hips.position.y = .95 - cur.crouch; },
   };
 }
 
 // ---------------------------------------------------------------- game state
 const G = {
-  t: 0, timeScale: 1, hitstop: 0, shake: 0, gravity: 4.9, phase: 'title', count: 0, enc: null, checkpoint: { x: 0, z: -1.5 },
+  t: 0, timeScale: 1, hitstop: 0, shake: 0, gravity: HB ? 10.8 : MW ? 8.8 : 4.9, phase: 'title', count: 0, enc: null, checkpoint: { x: 0, z: -1.5 },
   zeroG: false, burn: false, fuel: 1, quillDown: false, cut: false, input: true, started: 0,
 };
 const player = {
@@ -514,10 +573,13 @@ const player = {
   phase: 0, speed: 0, guardT: 0, inv: 0, ready: true,
 };
 // Tender as the bible has her in the field: Cordon boarding suit, helmet on (suits and helmets cut face work)
-player.h = humanoid({ suit: 0x3a5a86, trim: 0x1c2838, visor: 0xffc27a, stripe: 0xd9a441, commander: true, scale: .97 });
+player.h = humanoid(HB ? { suit: 0x77704a, trim: 0x2e2c22, visor: 0xffc27a, stripe: 0xe07a2a, glow: true, scale: .97 } // convict salvage suit, rank stripped
+  : { suit: 0x3a5a86, trim: 0x1c2838, visor: 0xffc27a, stripe: 0xd9a441, commander: true, scale: .97 });
 player.root = player.h.root; player.tilt = player.h.tilt;
 
 const enemies = [], allies = [], bolts = [], fx = [];
+const MH = {}; // mission hooks: intro(), update(dt), world(dt)
+const USES = []; // interactables {id, x, z, r, label, can(), use()}
 // story timers run on game time, so slow phones and hitstop never put beats out of order
 const timers = [];
 function after(fn, ms) { timers.push({ at: G.t + ms / 1000, fn }); }
@@ -560,11 +622,12 @@ const KEY = COARSE ? { atk: 'STRIKE', sh: 'SHOVE', dg: 'DODGE', use: 'USE' } : {
 const keys = {}; const pressed = new Set();
 addEventListener('keydown', e => {
   if (e.repeat) return; keys[e.code] = true;
+  if (e.code === 'KeyE') G.useHeld = true;
   if (e.code === 'KeyM') setMuted(!MUTED);
   const map = { KeyJ: 'atk', KeyF: 'atk', KeyK: 'shove', KeyQ: 'shove', Space: 'dodge', ShiftLeft: 'dodge', KeyE: 'use', Enter: 'skip' };
   if (map[e.code]) { pressed.add(map[e.code]); e.preventDefault(); }
 });
-addEventListener('keyup', e => { keys[e.code] = false; });
+addEventListener('keyup', e => { keys[e.code] = false; if (e.code === 'KeyE') G.useHeld = false; });
 canvas.addEventListener('mousedown', e => { if (e.button === 0 && !COARSE && document.pointerLockElement !== canvas) { } });
 const stick = { id: null, x: 0, y: 0, cx: 0, cy: 0 }; const look = { id: null, lx: 0, ly: 0 };
 let camYaw = 0, camPitch = .28, lastLook = -99;
@@ -576,8 +639,8 @@ const endStick = e => { if (e.pointerId === stick.id) { stick.id = null; stick.x
 stickEl.addEventListener('pointerup', endStick); stickEl.addEventListener('pointercancel', endStick);
 for (const [id, act] of [['bA', 'atk'], ['bS', 'shove'], ['bD', 'dodge'], ['bU', 'use']]) {
   const el = $(id);
-  el.addEventListener('pointerdown', e => { audio(); pressed.add(act); el.classList.add('down'); e.preventDefault(); });
-  const up = () => el.classList.remove('down'); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('pointerleave', up);
+  el.addEventListener('pointerdown', e => { audio(); pressed.add(act); if (act === 'use') G.useHeld = true; el.classList.add('down'); e.preventDefault(); });
+  const up = () => { el.classList.remove('down'); if (act === 'use') G.useHeld = false; }; el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('pointerleave', up);
 }
 canvas.addEventListener('pointerdown', e => { audio(); if (look.id === null) { look.id = e.pointerId; look.lx = e.clientX; look.ly = e.clientY; canvas.setPointerCapture(e.pointerId); } if (!COARSE && e.button === 0 && G.phase === 'play' && !G.cut) { } });
 canvas.addEventListener('pointermove', e => {
@@ -604,10 +667,13 @@ function hitstop(t) { G.hitstop = Math.max(G.hitstop, t); }
 const ENEMY_TYPES = {
   bruiser: { hp: 40, speed: 3.1, reach: 1.7, windup: .55, dmg: 11, poise: 0, suit: 0x8a4a22, trim: 0x3b3027, visor: 0xffa030, weapon: 'bar', scale: 1 },
   gunner: { hp: 32, speed: 2.6, reach: 1.5, windup: .5, dmg: 8, poise: 0, suit: 0x6d5a2a, trim: 0x2f2b22, visor: 0xff5030, weapon: 'gun', scale: 1, ranged: true },
+  rival: { hp: 44, speed: 3, reach: 1.7, windup: .55, dmg: 12, poise: 0, suit: 0x55604c, trim: 0x262b22, visor: 0x9cff6a, weapon: 'bar', scale: 1 },
+  rivalGun: { hp: 34, speed: 2.5, reach: 1.5, windup: .5, dmg: 9, poise: 0, suit: 0x4c5744, trim: 0x23281f, visor: 0x9cff6a, weapon: 'gun', scale: 1, ranged: true },
+  boss: { hp: 190, speed: 2.4, reach: 2.4, windup: .85, dmg: 22, poise: 1, suit: 0x3c4636, trim: 0x1e231a, visor: 0xd8ff40, weapon: 'maul', scale: 1.3 },
   heavy: { hp: 140, speed: 2.2, reach: 2.3, windup: .9, dmg: 22, poise: 1, suit: 0x5a3220, trim: 0x2a2420, visor: 0xff2a10, weapon: 'maul', scale: 1.28 },
 };
 function spawnEnemy(type, x, z, yaw = 0) {
-  const T = ENEMY_TYPES[type]; const h = humanoid({ suit: T.suit, trim: T.trim, visor: T.visor, weapon: T.weapon, scale: T.scale, stripe: type === 'heavy' ? 0xff6a00 : null });
+  const T = ENEMY_TYPES[type]; const h = humanoid({ suit: T.suit, trim: T.trim, visor: T.visor, weapon: T.weapon, scale: T.scale, stripe: type === 'heavy' || type === 'boss' ? 0xff6a00 : null });
   const e = { type, T, h, x, z, y: 0, vx: 0, vy: 0, vz: 0, yaw, hp: T.hp, state: 'idle', st: 0, cd: rnd(.6, 1.6), phase: 0, speed: 0, spin: 0, alive: true, down: false, aimT: 0, wake: rnd(0, .6) };
   h.root.position.set(x, 0, z); enemies.push(e); return e;
 }
@@ -691,6 +757,7 @@ function playerDown() { player.state = 'down'; player.st = 0; G.input = false; s
 const ENC = [];
 function E(def) { ENC.push(def); return def; }
 const enc = {};
+if (OX) {
 enc.hold1 = E({ id: 'hold1', trigger: () => player.z < -13.2, cp: { x: 0, z: -10 },
   spawn() { spawnEnemy('bruiser', -2.5, -21.5); spawnEnemy('bruiser', 2.5, -22); spawnEnemy('bruiser', 0, -20); },
   start() { objective('Clear ore hold one');
@@ -731,6 +798,7 @@ enc.engine = E({ id: 'engine', trigger: () => player.z < -47, cp: { x: 0, z: -44
   clear() { say(countLine(this.c0, G.count), L('IDRIS~', 'Bridge is forward. She\'s alone up there.'));
     after(() => { setDoor('hatch3', true); objective('The bridge'); }, 2000); } });
 enc.bridge = E({ id: 'bridge', trigger: () => player.z < -66, cp: { x: 0, z: -63 }, spawn() { }, start() { bridgeScene(); }, clear() { } });
+}
 
 function quillScene() {
   G.quillDown = true; const q = allies.find(a => a.name === 'QUILL'); if (!q) return;
@@ -803,6 +871,11 @@ function bridgeScene() {
       { fn: () => after(endChapter, 1200) });
   });
 }
+function endMission(quote, stats) {
+  G.phase = 'end'; $('end').hidden = false; document.querySelector('#end h2').textContent = MD.sub;
+  $('endq').textContent = quote; $('endstats').textContent = stats;
+  if (AC) { const t = AC.currentTime; for (const n of [38, 50, 57, 62, 65]) mNote(t + .1, mtof(n), 7, 'sine', .05, AU.musLP, 1.5); }
+}
 function endChapter() {
   G.phase = 'end'; $('end').hidden = false;
   $('endq').textContent = 'In forty-one days Lowmarket will fall. And they\'ll put my name on it.';
@@ -816,15 +889,417 @@ function spawnAlly(name, o, x, z) {
   const h = humanoid(o); const a = { name, h, x, z, y: 0, yaw: Math.PI, state: 'idle', phase: 0, speed: 0, cd: rnd(0, 1), down: false, script: false, follow: o.follow };
   h.root.position.set(x, 0, z); allies.push(a); return a;
 }
+var deryaA;
+if (OX) {
 spawnAlly('LEDGER', { suit: 0x39485a, trim: 0x1f2630, visor: 0x7fb4ff, stripe: 0xd8e4f0, weapon: 'gun', follow: [1.1, 1.6] }, 1, .8 - 1.5);
 spawnAlly('QUILL', { suit: 0x3f5064, trim: 0x232b36, visor: 0x7fb4ff, stripe: 0xd8e4f0, weapon: 'bar', follow: [-1.1, 1.5] }, -1, .8 - 1.5);
-const deryaA = spawnAlly('DERYA', { suit: 0x1e6a6a, trim: 0x203034, visor: 0x40fff0, stripe: 0xff6a3a }, 0, -69.5); deryaA.yaw = 0; deryaA.static = true;
+deryaA = spawnAlly('DERYA', { suit: 0x1e6a6a, trim: 0x203034, visor: 0x40fff0, stripe: 0xff6a3a }, 0, -69.5); deryaA.yaw = 0; deryaA.static = true;
 
-$('start').disabled = false; $('start').textContent = 'Board the Ox';
+}
+$('start').disabled = false; $('start').textContent = MD.go;
+// title: this mission's card, plus the chapter select
+$('tkick').textContent = MD.kicker; $('tsub').textContent = MD.sub; $('tblurb').textContent = MD.blurb;
+$('chapters').innerHTML = Object.entries(MISSIONS).map(([k, m]) => `<a href="#${k}" class="ch${k === MISSION ? ' on' : ''}">${m.label}</a>`).join('');
+
+// ================================================================ CHAPTER THREE · MIDWATCH (Day 41, Lowmarket)
+// The silent hour. The Section Nine keel fails, the yard floor tears open to space, Tender gets who she can
+// behind Bulkhead Nine, and then she has to seal it with sixty-one people on the other side, Sami among them.
+const MWS = { phase: 'festival', air: 1, sealP: 0, rescued: 0, beats: {}, lanterns: [], civs: [], hazards: [], ice: 0 };
+if (MW) {
+  scene.background.set(0x05070c); scene.fog.color.set(0x080b12); scene.fog.near = 26; scene.fog.far = 240;
+  hemi.color.set(0x8090bd); hemi.groundColor.set(0x3a2a1a); hemi.intensity = 1.35; keyLight.color.set(0xa8b6e0); keyLight.intensity = .4;
+  player.x = 0; player.z = -2.6; player.yaw = Math.PI; G.checkpoint = { x: 0, z: -9 };
+  // the drum overhead: the far side of Meridian, every district lit by hand-held lanterns, lightline dark
+  const far = canvasTex(2048, 1024, (g, w, h) => {
+    g.fillStyle = '#070910'; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 700; i++) { g.fillStyle = `rgba(${26 + rnd(0, 18) | 0},${30 + rnd(0, 18) | 0},${40 + rnd(0, 22) | 0},.95)`; g.fillRect(rnd(0, w), rnd(0, h), rnd(12, 70), rnd(8, 40)); }
+    g.fillStyle = 'rgba(10,16,28,1)'; for (let i = 0; i < 8; i++) { g.beginPath(); g.ellipse(rnd(0, w), rnd(0, h), rnd(40, 120), rnd(20, 60), 0, 0, 7); g.fill(); } // reservoirs
+    for (let i = 0; i < 6500; i++) { const b = Math.random(); g.fillStyle = `rgba(255,${160 + rnd(0, 70) | 0},${70 + rnd(0, 50) | 0},${.25 + b * .75})`; const s = b > .93 ? 3 : 2; g.fillRect(rnd(0, w), rnd(0, h), s, s); }
+    g.strokeStyle = 'rgba(255,190,120,.10)'; g.lineWidth = 2; for (let i = 0; i < 50; i++) { g.beginPath(); g.moveTo(0, rnd(0, h)); g.lineTo(w, rnd(0, h)); g.stroke(); }
+  }, true);
+  far.repeat.set(4, 2);
+  const R = 300, drumIn = new THREE.Mesh(new THREE.CylinderGeometry(R, R, 3000, 72, 1, true), new THREE.MeshBasicMaterial({ map: far, side: THREE.BackSide, fog: false }));
+  drumIn.rotation.x = Math.PI / 2; drumIn.position.set(0, R - 3, -600); scene.add(drumIn);
+  const lightline = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.2, 3000, 8), new THREE.MeshBasicMaterial({ color: 0x4a3216, fog: false }));
+  lightline.rotation.x = Math.PI / 2; lightline.position.set(0, R - 3, -600); scene.add(lightline);
+  // Bulkhead Nine: a district door, open for three hundred years
+  const plate = mat(null, 0x4c535b, .5, .8);
+  box(.9, 8, 1, M.beam, -4, 4, -14, level); box(.9, 8, 1, M.beam, 4, 4, -14, level); box(9, 1.3, 1, M.beam, 0, 8, -14, level);
+  box(8.9, .25, 1.02, M.hazard, 0, 7.3, -14, level, .5);
+  const nine = canvasTex(128, 128, (g, w, h) => { g.fillStyle = '#d9a21b'; g.fillRect(0, 0, w, h); g.fillStyle = '#16140f'; g.font = 'bold 100px monospace'; g.fillText('9', 34, 100); }, false);
+  const nineM = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 1.1), new THREE.MeshBasicMaterial({ map: nine })); nineM.position.set(0, 8, -13.48); level.add(nineM);
+  MWS.slab = box(7.2, 6.4, .45, plate, 0, 3.2 + 6.6, -14, level); MWS.slabY = 6.6; MWS.slabT = 6.6;
+  MWS.bk = { x0: -3.6, x1: 3.6, z0: -14.3, z1: -13.7, on: false }; blockers.push(MWS.bk);
+  blockers.push({ x0: -4.45, x1: -3.55, z0: -14.5, z1: -13.5 }, { x0: 3.55, x1: 4.45, z0: -14.5, z1: -13.5 });
+  box(.4, .9, .5, M.dark, 4.9, 1.25, -12.9, level); MWS.panelScr = box(.05, .5, .38, M.stripRed, 4.68, 1.3, -12.9, level);
+  blockers.push({ x0: 4.6, x1: 5.2, z0: -13.2, z1: -12.6 });
+  // the yard floor, laid over Section Nine: water shielding two metres down, then nothing
+  box(18, .2, 6, M.cobble, 0, -.1, -43, level, 3); box(18, .2, 7, M.cobble, 0, -.1, -33.5, level, 3);
+  MWS.cover = box(18, .2, 3, M.cobble, 0, -.1, -38.5, level, 3);
+  const hole = new THREE.Group(); level.add(hole); hole.visible = false; MWS.hole = hole;
+  const space = new THREE.Mesh(new THREE.PlaneGeometry(18, 3), new THREE.MeshBasicMaterial({ map: TEX.stars, fog: false })); space.rotation.x = -Math.PI / 2; space.position.set(0, -3.2, -38.5); hole.add(space);
+  const water = new THREE.MeshBasicMaterial({ color: 0x2a5a78, transparent: true, opacity: .8 });
+  for (const z of [-40, -37]) { box(18, 3, .15, M.dark, 0, -1.7, z, hole); box(18, 1.8, .16, water, 0, -1.2, z + (z < -38 ? .02 : -.02), hole); }
+  for (let i = 0; i < 14; i++) for (const z of [-40, -37]) { // torn edges: bent down, outward, toward space
+    const pl = box(rnd(.8, 1.6), .08, rnd(.5, 1), M.cobble, -8.5 + i * 1.25, -.3, z + (z < -38 ? .35 : -.35), hole, 1); pl.rotation.x = (z < -38 ? -1 : 1) * rnd(.5, 1.1); pl.rotation.z = rnd(-.2, .2);
+  }
+  MWS.breach = { x0: -9, x1: 9, z0: -40.1, z1: -36.9, on: false }; blockers.push(MWS.breach);
+  // Number Four air plant: the yard's back wall, three big fans behind grilles
+  MWS.fans = [];
+  for (const fx_ of [-5.5, 0, 5.5]) {
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(1.9, .22, 8, 32), M.beam); ring.position.set(fx_, 4.6, -45.6); level.add(ring);
+    const fan = new THREE.Group(); fan.position.set(fx_, 4.6, -45.7); level.add(fan); MWS.fans.push(fan);
+    for (let b = 0; b < 5; b++) { const bl = box(.35, 1.7, .05, M.dark, 0, .85, 0, fan); bl.parent.remove(bl); const pv = new THREE.Group(); pv.rotation.z = b / 5 * Math.PI * 2; pv.add(bl); fan.add(pv); }
+  }
+  const sign4 = canvasTex(512, 96, (g, w, h) => { g.fillStyle = '#20262c'; g.fillRect(0, 0, w, h); g.fillStyle = '#e7d9b0'; g.font = 'bold 44px monospace'; g.fillText('AIR PLANT No.4', 40, 64); }, false);
+  const sg = new THREE.Mesh(new THREE.PlaneGeometry(5, .95), new THREE.MeshBasicMaterial({ map: sign4 })); sg.position.set(0, 7.6, -45.65); level.add(sg);
+  // stalls and awnings along the lane and the square; laundry across the street
+  const cloth = [0x9a3b2a, 0x2f6a7a, 0xb08a2a, 0x5a3a6a, 0x3a7a4a].map(c => new THREE.MeshStandardMaterial({ color: c, roughness: .9, side: THREE.DoubleSide }));
+  const stall = (x, z, rot = 0) => { const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = rot; level.add(g);
+    box(1.8, .9, .8, M.crate, 0, .45, 0, g, 1); const aw = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 1.2), cloth[(Math.random() * cloth.length) | 0]); aw.position.set(0, 2.2, .1); aw.rotation.x = -1.1; g.add(aw);
+    box(.06, 2.2, .06, M.beam, -1, 1.1, -.35, g); box(.06, 2.2, .06, M.beam, 1, 1.1, -.35, g);
+    const c = Math.cos(rot), sn = Math.sin(rot); blockers.push({ x0: x - (Math.abs(c) * .9 + Math.abs(sn) * .4), x1: x + (Math.abs(c) * .9 + Math.abs(sn) * .4), z0: z - (Math.abs(sn) * .9 + Math.abs(c) * .4), z1: z + (Math.abs(sn) * .9 + Math.abs(c) * .4) }); };
+  stall(-8, -3, Math.PI / 2); stall(-8, -10, Math.PI / 2); stall(8, -4, -Math.PI / 2); stall(8, -11, -Math.PI / 2); stall(-4.5, -1.2); stall(4.5, -1.2);
+  for (let z = -16; z > -30; z -= 3.5) { const ln = new THREE.Mesh(new THREE.PlaneGeometry(7, .5), cloth[(Math.abs(z) | 0) % 5]); ln.position.set(0, 4.2, z); ln.rotation.x = .2; level.add(ln); }
+  // the first lantern: a post in the square, dark until she lights it
+  box(.16, 3.6, .16, M.beam, 0, 1.8, -7, level); box(.9, .08, .08, M.beam, .4, 3.55, -7, level);
+  MWS.lanternMat = new THREE.MeshStandardMaterial({ color: 0x3a2a18, emissive: 0xffa040, emissiveIntensity: 0 });
+  MWS.lantern = new THREE.Mesh(new THREE.SphereGeometry(.32, 16, 12), MWS.lanternMat); MWS.lantern.position.set(.8, 3.2, -7); level.add(MWS.lantern);
+  blockers.push({ x0: -.25, x1: .25, z0: -7.25, z1: -6.75 });
+  MWS.lanternLight = new THREE.PointLight(0xffa850, 0, 22, 1.3); MWS.lanternLight.position.set(.8, 3, -7); scene.add(MWS.lanternLight);
+  MWS.alarm = new THREE.PointLight(0xff3020, 0, 26, 1.2); MWS.alarm.position.set(0, 6, -30); scene.add(MWS.alarm);
+  // the crowd in the square, each with a lantern
+  const lampMat = new THREE.MeshBasicMaterial({ color: 0xffb060 });
+  const civCols = [[0x6b4a32, 0x2a2018], [0x3a4a5a, 0x1a2026], [0x5a5a3a, 0x24241a], [0x6a3a3a, 0x2a1a1a], [0x4a4a4a, 0x202020], [0x3a5a4a, 0x1a261e]];
+  const civ = (x, z, o = {}) => { const cc = civCols[(Math.random() * civCols.length) | 0]; const h = humanoid({ suit: cc[0], trim: cc[1], visor: 0x2a1c10, scale: o.scale || rnd(.88, 1) });
+    h.root.position.set(x, 0, z); return { h, x, z, yaw: o.yaw || 0, state: o.state || 'crowd', phase: rnd(0, 6), speed: 0 }; };
+  for (const [x, z] of [[-4, -4], [-2.4, -3.3], [3, -3.8], [4.4, -5.2], [-5.2, -8.5], [5.6, -9], [-3, -11.5], [3.4, -12]]) {
+    const c = civ(x, z, { state: 'crowd' }); c.yaw = Math.atan2(0 - x, -7 - z); const lp = new THREE.Mesh(new THREE.SphereGeometry(.09, 8, 6), lampMat); lp.position.set(0, -.08, .12); c.h.hand.add(lp); MWS.civs.push(c);
+  }
+  // the people who will need her: in the lane and the near yard; one pinned under fallen stock
+  const spots = [[-2.4, -17], [2.6, -19.5], [-2.2, -23.5], [1.9, -27.5], [-6.2, -32], [5.6, -31.6], [-3.2, -35.3], [3.4, -35.6], [7.2, -33.8], [.3, -21.5]];
+  spots.forEach(([x, z], i) => { const c = civ(x, z, { state: 'wait', scale: i === 3 ? .72 : undefined }); c.yaw = rnd(-1, 1); c.rescue = true; MWS.civs.push(c); c.h.root.visible = false; });
+  MWS.pinned = MWS.civs[MWS.civs.length - 1]; MWS.pinCrate = null;
+  // Sami Coldwright: nights at the Number Four air plant, a terrible joke on the hour
+  MWS.sami = humanoid({ suit: 0xd07a2a, trim: 0x3a2412, visor: 0x9fd2ff, stripe: 0xe8e0c8 }); MWS.sami.root.position.set(2, 0, -6.2);
+  MWS.samiS = { x: 2, z: -6.2, yaw: Math.PI * .8, state: 'idle', phase: 0, speed: 0, goal: null };
+  // floating lanterns released when she lights the first one
+  const flMat = new THREE.MeshBasicMaterial({ color: 0xffb468, fog: false });
+  for (let i = 0; i < 46; i++) { const m = new THREE.Mesh(new THREE.SphereGeometry(rnd(.07, .13), 6, 5), flMat); m.position.set(rnd(-9, 9), rnd(.8, 2.5), rnd(-13, -1)); m.visible = false; level.add(m); MWS.lanterns.push({ m, vy: rnd(.25, .6), ph: rnd(0, 6) }); }
+  const warnGeo = new THREE.RingGeometry(.85, 1.15, 32);
+  MWS.dropHazard = (x, z) => {
+    const ring = new THREE.Mesh(warnGeo, new THREE.MeshBasicMaterial({ color: 0xff3a14, transparent: true, opacity: .7, depthWrite: false })); ring.rotation.x = -Math.PI / 2; ring.position.set(x, .04, z); scene.add(ring);
+    const beam = box(.35, .35, 2.4, M.beam, x, 12, z, scene); beam.rotation.y = rnd(0, 3);
+    MWS.hazards.push({ x, z, t: 0, ring, beam, hit: false });
+  };
+  USES.push({ id: 'lantern', x: 0, z: -7, r: 2.2, can: () => MWS.phase === 'festival' && MWS.samiDone, use: mwLightLantern });
+  USES.push({ id: 'seal', x: 4.6, z: -12.6, r: 2.1, can: () => MWS.phase === 'seal', use: () => { } });
+  MWS.civs.filter(c => c.rescue).forEach((c, i) => USES.push({ id: 'civ' + i, get x() { return c.x; }, get z() { return c.z; }, r: 1.8,
+    can: () => MWS.phase === 'rescue' || MWS.phase === 'seal' ? c.state === 'wait' && !mwPinned(c) && MWS.civs.filter(o => o.state === 'follow').length < 3 : false,
+    use: () => { c.state = 'follow'; SFX.ui(); if (!MWS.beats.firstGrab) { MWS.beats.firstGrab = 1; say(L('TENDER', 'Hold my belt. Don\'t let go. Don\'t look at the hole.')); } } }));
+  $('start').textContent = MD.go;
+}
+function mwPinned(c) { return c === MWS.pinned && MWS.pinCrate && Math.hypot(MWS.pinCrate.x - c.x, MWS.pinCrate.z - c.z) < 1.1; }
+function mwLightLantern() {
+  MWS.phase = 'silent'; MWS.lanternMat.emissiveIntensity = 2.4; MWS.lanternLight.intensity = 26; SFX.bell(); objective('Midwatch');
+  MWS.lanterns.forEach(l => l.m.visible = true);
+  G.musicSilentUntil = G.t + 9999;
+  say('The lantern takes. Then forty thousand more, all down the district, hand to hand.',
+    'The bell.', 'And then nothing. Forty thousand people in Lowmarket, six hundred thousand in Meridian, all keeping one hour for somebody who will never know they kept it.',
+    'Eight generations of Tenders kept that hour on the voyage. I always thought it was the best thing we ever did.');
+  hint('The silent hour. Walk, or keep it.', 6);
+  MWS.samiS.goal = { x: 3, z: -44 }; // back to his fans
+  after(mwBreach, 19000);
+}
+function mwBreach() {
+  MWS.phase = 'rescue'; G.windOn = true; G.musicSilentUntil = 0; G.musicForce = 'fight'; G.checkpoint = { x: 0, z: -10 };
+  SFX.rumble(3); SFX.thunder(); shake(1.4); groan();
+  MWS.cover.visible = false; MWS.hole.visible = true; MWS.breach.on = true; MWS.alarm.intensity = 40;
+  for (let i = 0; i < 40; i++) spark(rnd(-8, 8), .2, -38.5, 0xd8e8ff, 1, 6);
+  MWS.civs.filter(c => c.rescue).forEach(c => { c.h.root.visible = true; });
+  // fallen stock pins one of them
+  MWS.pinCrate = crate(MWS.pinned.x + .1, MWS.pinned.z - .2, 1.1);
+  $('fuel').style.display = 'block'; $('fuel').querySelector('.lbl').textContent = 'LOWMARKET AIR';
+  objective('Get them behind Bulkhead Nine');
+  say('The floor of the yard opens like a mouth.',
+    L('IDRIS~', 'Tender! Section Nine\'s gone, the whole yard\'s open to space—'),
+    L('TENDER', 'I can see it. Everyone toward me. Behind the Nine!'),
+    'The air goes past me toward the stars like it has somewhere better to be.');
+  hint(`${KEY.use} on a person: they hold on and follow · three at a time`, 7);
+  after(() => hint('Red ring: something is falling there. Move.', 5), 9000);
+}
+function mwSealDone() {
+  MWS.phase = 'sealed'; G.sealed = true; G.windOn = false; G.musicForce = null; G.musicSilentUntil = G.t + 9999; MWS.bk.on = true; MWS.alarm.intensity = 0;
+  MWS.panelScr.material = M.screen; SFX.door(); SFX.big(); shake(.8);
+  let lost = 0; for (const c of MWS.civs) if (c.rescue && c.state !== 'safe') { lost++; c.state = 'lost'; c.h.root.visible = false; }
+  objective('');
+  say({ who: '', text: '', dur: 2.5 },
+    'Bulkhead Nine comes down on its own weight, the way it was built to, three hundred years ago, by people who knew this day would come.',
+    'Sixty-one on the far side. I count them. I make myself count every one.',
+    L('IDRIS~', '...'),
+    'Idris doesn\'t say anything. He doesn\'t say anything for a long time.',
+    'Three hundred and forty, by morning.',
+    'Through the port in the bulkhead I can see the edge of the hole. The plates are bent down. Out. Toward space.',
+    'Nothing hit it. It broke.',
+    { fn: () => after(() => endMission('It wasn\'t hit. It broke.', `Brought through Bulkhead Nine: ${MWS.rescued}${lost ? ` · Left in the lane: ${lost}` : ''} · Behind it: 61, Sami Coldwright among them · By morning: 340 · Day 41, Midwatch`), 1500) });
+}
+if (MW) MH.intro = () => {
+  objective('Find Sami at the lantern');
+  say('Day forty-one. Midwatch.', 'Forty days of medals since the Patient Ox. The Council likes me on a stage. Tonight the stage is a lamp post.',
+    L('IDRIS~', 'You\'re on in five. Sami says he\'s got a joke for you. I apologise in advance.'),
+    L('TENDER', 'You always apologise in advance.'), L('IDRIS~', 'Saves time.'));
+  hint(COARSE ? 'Left stick moves · drag to look' : 'WASD moves · drag to look', 6);
+};
+if (MW) MH.update = dt => {
+  const p = player, S = MWS;
+  // Sami at the lantern
+  if (S.phase === 'festival' && !S.samiMet && Math.hypot(p.x - S.samiS.x, p.z - S.samiS.z) < 3.4) {
+    S.samiMet = true; flushStale(0);
+    say(L('SAMI', 'Commander. It\'s eleven fifty-nine, which means it\'s nearly the hour, which means—'),
+      L('TENDER', 'Sami.'), L('SAMI', 'Why did the air plant break up with the reservoir?'), L('TENDER', 'Don\'t.'),
+      L('SAMI', 'It needed space.'), 'It is the worst joke I have ever heard. I will think about it every day for the rest of my life.',
+      L('SAMI', 'Light it before the bell, or they\'ll say we did it wrong. Then I\'m back to the fans. If the air stops, it\'s my fault. If it doesn\'t, nobody notices.'),
+      { fn: () => { S.samiDone = true; objective('Light Lowmarket\'s first lantern'); hint(`${KEY.use} at the lantern post`, 6); } });
+  }
+  if (S.phase === 'rescue' || S.phase === 'seal') {
+    S.air = Math.max(0, S.air - dt / 120); $('fuelbar').style.width = (S.air * 100).toFixed(1) + '%';
+    // decompression: everything on this side of the Nine is pulled toward the tear
+    if (G.windOn) {
+      const pull = z => z < -14 && z > -36.9 ? 6.2 / (1 + Math.abs(z + 38.5) * .22) : 0;
+      const wp = pull(p.z); if (wp && p.state !== 'dodge') moveCircle(p, -p.x * .05 * dt, -wp * dt * .62, .38);
+      for (const c of crates) { const w = pull(c.z); if (w) c.vz -= w * dt * 1.6; if (c.z < -36.3 && !c.gone) { c.gone = true; c.m.visible = false; c.x = 99; c.z = 99; spark(c.m.position.x, 0, -38.5, 0xd8e8ff, 5, 4); } }
+      if (Math.random() < dt * 30) spark(rnd(-8, 8), -.2, -38.5 + rnd(-1.2, 1.2), 0xd8e8ff, 1, 3);
+      S.hzT = (S.hzT || 2) - dt;
+      if (S.hzT <= 0 && p.z < -14.5) { S.hzT = rnd(2.2, 3.6); MWS.dropHazard(clamp(p.x + rnd(-1.6, 1.6), -3, 3) * (p.z < -30 ? 2.5 : 1), clamp(p.z + rnd(-2.5, .5), -36, -15)); }
+    }
+    for (let i = S.hazards.length - 1; i >= 0; i--) {
+      const h = S.hazards[i]; h.t += dt;
+      if (h.t < 1.1) { h.ring.material.opacity = .4 + .5 * Math.abs(Math.sin(h.t * 12)); h.ring.scale.setScalar(.6 + h.t * .4); }
+      else if (h.t < 1.35) { h.beam.position.y = lerp(12, .25, (h.t - 1.1) / .25); }
+      else if (!h.hit) { h.hit = true; scene.remove(h.ring); SFX.clang(); shake(.3); spark(h.x, .2, h.z, 0xffd090, 8, 4);
+        if (Math.hypot(p.x - h.x, p.z - h.z) < 1.25) hurtPlayer(18, (p.x - h.x) || .1, (p.z - h.z) || .1); }
+      else if (h.t > 4) { scene.remove(h.beam); S.hazards.splice(i, 1); }
+    }
+    // people: cling, follow, cross the line
+    const fol = S.civs.filter(c => c.state === 'follow');
+    fol.forEach((c, i) => {
+      const f = facingVec(p.yaw), tx = p.x - f[0] * (1 + i * .85), tz = p.z - f[1] * (1 + i * .85), d = Math.hypot(tx - c.x, tz - c.z);
+      if (d > .2) { const a = Math.atan2(tx - c.x, tz - c.z); c.speed = Math.min(5.4, d * 3.2); c.yaw += angDiff(c.yaw, a) * Math.min(1, dt * 8); moveCircle(c, Math.sin(a) * c.speed * dt, Math.cos(a) * c.speed * dt, .3); } else c.speed = 0;
+      if (c.z > -13.2) { c.state = 'safe'; c.goal = { x: rnd(-7, 7), z: rnd(-9, -3) }; S.rescued++; G.count = S.rescued; bigCount(S.rescued);
+        if (S.rescued === 1) say('One.'); }
+    });
+    if (S.pinCrate && !S.beats.pinHint && Math.hypot(p.x - S.pinned.x, p.z - S.pinned.z) < 2.5 && mwPinned(S.pinned)) { S.beats.pinHint = 1; hint(`She's pinned · ${KEY.sh} the crate off her`, 5); }
+    if (S.phase === 'rescue' && (S.air < .22 || S.civs.every(c => !c.rescue || c.state === 'safe'))) {
+      S.phase = 'seal'; G.musicForce = 'fight'; objective('Seal Bulkhead Nine'); hint(`Hold ${KEY.use} at the panel beside the Nine`, 8); flushStale(0);
+      say(L('IDRIS~', 'Plant crew\'s on the far side of the tear. Sixty of them. Sami\'s with them.'),
+        L('IDRIS~', 'Tender, the air plant can\'t hold the whole district. If the Nine stays open, Lowmarket goes.'),
+        'Forty thousand on this side. Sixty-one on that one. I\'m very good at arithmetic. I have always hated that about myself.');
+    }
+    if (S.phase === 'seal') {
+      const near = Math.hypot(p.x - 4.6, p.z + 12.6) < 2.1 && p.z > -13.6;
+      if (near && G.useHeld && G.input) {
+        S.sealP = Math.min(1, S.sealP + dt / 5); p.state = 'use'; p.st = 0; p.dur = .3; hint(`Sealing Bulkhead Nine… ${Math.round(S.sealP * 100)}%`, .4);
+        if (S.sealP > .05 && !S.beats.s1) { S.beats.s1 = 1; flushStale(0); say(L('SAMI~', 'Tender? We\'re at the plant door. There\'s a lot of us. The floor\'s gone between—')); }
+        if (S.sealP > .4 && !S.beats.s2) { S.beats.s2 = 1; say(L('IDRIS~', 'Sami.'), L('SAMI~', 'I know. I know. It\'s okay.')); }
+        if (S.sealP > .75 && !S.beats.s3) { S.beats.s3 = 1; say(L('SAMI~', 'It\'s on the hour, you know. I had one ready. It was a good one.')); }
+        if (S.sealP >= 1) mwSealDone();
+      }
+      S.slabT = 6.6 * (1 - S.sealP);
+    }
+    if (S.air <= 0 && S.phase !== 'sealed' && !G.failed) {
+      G.failed = true; G.input = false; G.reloadOnRetry = true; $('deadline').textContent = 'The air plant can\'t hold. Lowmarket goes, all forty thousand of it. The Nine has to come down.'; $('dead').hidden = false;
+    }
+  }
+  // the crowd and the saved stand and watch; the saved walk into the square
+  for (const c of S.civs) {
+    if (c.state === 'safe' && c.goal) { const d = Math.hypot(c.goal.x - c.x, c.goal.z - c.z); if (d > .3) { const a = Math.atan2(c.goal.x - c.x, c.goal.z - c.z); c.speed = 2.4; c.yaw += angDiff(c.yaw, a) * Math.min(1, dt * 6); moveCircle(c, Math.sin(a) * 2.4 * dt, Math.cos(a) * 2.4 * dt, .3); } else { c.speed = 0; c.yaw += angDiff(c.yaw, Math.atan2(-c.x, -14 - c.z)) * dt * 2; } }
+    c.phase += dt * (4 + (c.speed || 0) * 2);
+    const st = c.state === 'wait' ? 'cower' : c.state === 'crowd' ? 'lantern' : c.state === 'follow' && !c.speed ? 'idle' : 'idle';
+    c.h.root.position.set(c.x, 0, c.z); c.h.root.rotation.y = c.yaw;
+    c.h.pose(poseFor({ state: st, t: G.t + c.x, phase: c.phase, speed: c.speed || 0 }), 8, dt);
+  }
+  // Sami walks back to his fans
+  const sm = S.samiS;
+  if (sm.goal) { const d = Math.hypot(sm.goal.x - sm.x, sm.goal.z - sm.z); if (d > .3) { const a = Math.atan2(sm.goal.x - sm.x, sm.goal.z - sm.z); sm.speed = 2.2; sm.yaw += angDiff(sm.yaw, a) * Math.min(1, dt * 5); sm.x += Math.sin(a) * 2.2 * dt; sm.z += Math.cos(a) * 2.2 * dt; } else { sm.speed = 0; sm.yaw = 0; } }
+  else sm.yaw += angDiff(sm.yaw, Math.atan2(p.x - sm.x, p.z - sm.z)) * dt * 4;
+  sm.phase += dt * (4 + sm.speed * 2);
+  S.sami.root.position.set(sm.x, 0, sm.z); S.sami.root.rotation.y = sm.yaw;
+  S.sami.pose(poseFor({ state: S.samiMet && !S.samiDone ? 'talk' : 'idle', t: G.t, phase: sm.phase, speed: sm.speed }), 8, dt);
+};
+if (MW) MH.world = dt => {
+  const S = MWS;
+  S.fans.forEach((f, i) => f.rotation.z += dt * (G.windOn ? 9 : 3) * (i % 2 ? 1 : -1));
+  S.slabY = damp(S.slabY, S.slabT, 6, dt); S.slab.position.y = 3.2 + S.slabY;
+  if (S.lanternMat.emissiveIntensity > 0) { S.lanternLight.intensity = 24 + Math.sin(G.t * 9) * 2; }
+  for (const l of S.lanterns) if (l.m.visible) { l.m.position.y += l.vy * dt; l.m.position.x += Math.sin(G.t * .5 + l.ph) * dt * .2 + (G.windOn ? 0 : 0); if (l.m.position.y > 60) l.m.position.y = 1; }
+  if (S.alarm.intensity > 0) S.alarm.intensity = 40 * (.55 + .45 * Math.sin(G.t * 5));
+};
+
+// ================================================================ THE DROP · FIRST SALVAGE (Harbor)
+// Convict salvage under the Lindqvist concession. 1.1 g, corrosive air, filters that wear out, a storm wall on
+// the sea, and a rival crew from the tug Gannet who think this coast is theirs. Pay is in hours.
+const HBS = { hours: 0, filter: 1, items: [], got: [], drops: [], beats: {}, extract: false };
+if (HB) {
+  scene.background.set(0xb3a676); scene.fog.color.set(0xab9f72); scene.fog.near = 20; scene.fog.far = 135;
+  hemi.color.set(0xeadba6); hemi.groundColor.set(0x4a4434); hemi.intensity = 1.55; keyLight.color.set(0xfff0c0); keyLight.intensity = .7; playerLight.intensity = 3;
+  player.x = 0; player.z = .5; player.yaw = Math.PI; G.checkpoint = { x: 0, z: -2 };
+  // the dead coast: grit to the horizon on one side, a sterile sea on the other
+  box(500, .2, 500, M.ground, -230, -.14, -60, scene, 4);
+  const sea = new THREE.Mesh(new THREE.PlaneGeometry(1400, 1400), new THREE.MeshStandardMaterial({ color: 0x3e4b45, roughness: .22, metalness: .55 }));
+  sea.rotation.x = -Math.PI / 2; sea.position.set(720, -.7, -60); scene.add(sea); HBS.sea = sea;
+  box(3, .5, 500, mat(null, 0xcfc49a, 1, 0), 21.5, -.35, -60, scene); // salt rime at the waterline
+  // the storm wall: weather that crosses an ocean for days
+  const wallTex = canvasTex(512, 512, (g, w, h) => {
+    const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(150,140,110,0)'); gr.addColorStop(.25, 'rgba(90,86,74,.85)'); gr.addColorStop(1, 'rgba(36,36,34,1)'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 260; i++) { g.fillStyle = `rgba(20,20,18,${rnd(.05, .2)})`; g.fillRect(rnd(0, w), rnd(h * .2, h), rnd(1, 4), rnd(40, 200)); }
+    for (let i = 0; i < 60; i++) { g.fillStyle = `rgba(180,170,140,${rnd(.04, .12)})`; g.beginPath(); g.ellipse(rnd(0, w), rnd(h * .1, h * .45), rnd(30, 90), rnd(10, 30), 0, 0, 7); g.fill(); }
+  }, true);
+  wallTex.repeat.set(3, 1);
+  HBS.stormMat = new THREE.MeshBasicMaterial({ map: wallTex, transparent: true, side: THREE.BackSide, fog: false, depthWrite: false });
+  const storm = new THREE.Mesh(new THREE.CylinderGeometry(640, 640, 420, 48, 1, true, -.4, 2.6), HBS.stormMat); storm.position.set(0, 150, -40); scene.add(storm);
+  for (const [x, z, s] of [[-140, -90, 60], [-110, -200, 90], [-180, 10, 70], [-90, -320, 120]]) { const c = new THREE.Mesh(new THREE.ConeGeometry(s, s * 1.3, 7), mat(null, 0x4a463a, 1, 0)); c.position.set(x, s * .5, z); scene.add(c); }
+  // Meridian, a moving point of light when the cloud breaks
+  HBS.star = new THREE.Mesh(new THREE.SphereGeometry(2.2, 8, 6), new THREE.MeshBasicMaterial({ color: 0xfff6e0, fog: false, transparent: true, opacity: 0 })); scene.add(HBS.star);
+  // acid rain
+  const N = 700, rp = new Float32Array(N * 6); HBS.rain = { N, rp };
+  for (let i = 0; i < N; i++) { const x = rnd(-30, 30), y = rnd(0, 22), z = rnd(-40, 10); rp.set([x, y, z, x - .25, y - .9, z], i * 6); }
+  const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.BufferAttribute(rp, 3));
+  HBS.rainMesh = new THREE.LineSegments(rg, new THREE.LineBasicMaterial({ color: 0xd8cf9a, transparent: true, opacity: .35 })); HBS.rainMesh.frustumCulled = false; scene.add(HBS.rainMesh);
+  // the Second Opinion's drop skiff on the pad
+  const skiff = new THREE.Group(); skiff.position.set(-3.6, 0, 2.2); scene.add(skiff);
+  box(3.2, 1.4, 4.4, mat(null, 0x6a6650, .7, .5), 0, 1.2, 0, skiff); box(2.6, .3, 3.6, M.hazard, 0, 2.05, 0, skiff, .6);
+  for (const [x, z] of [[-1.3, -1.8], [1.3, -1.8], [-1.3, 1.8], [1.3, 1.8]]) box(.2, .7, .2, M.beam, x, .35, z, skiff);
+  blockers.push({ x0: -5.3, x1: -1.9, z0: -.1, z1: 4.5 });
+  const padRing = new THREE.Mesh(new THREE.RingGeometry(3.3, 3.6, 40), new THREE.MeshBasicMaterial({ color: 0xffb347, transparent: true, opacity: .55 })); padRing.rotation.x = -Math.PI / 2; padRing.position.set(0, .03, -1); scene.add(padRing); HBS.padRing = padRing;
+  // the crashed lander: half buried, open at the nose, its inside is the 'hull' room
+  const scorch = mat(null, 0x4b4a45, .75, .55);
+  const lander = new THREE.Mesh(new THREE.CylinderGeometry(4.3, 4.3, 17, 28, 1, true), scorch); lander.rotation.x = Math.PI / 2; lander.position.set(0, 2.3, -42.5); scene.add(lander);
+  const lip = new THREE.Mesh(new THREE.TorusGeometry(4.3, .28, 6, 28), M.beam); lip.position.set(0, 2.3, -34); scene.add(lip);
+  const bell = new THREE.Mesh(new THREE.ConeGeometry(3.4, 4, 20, 1, true), mat(null, 0x2e2c2a, .6, .7)); bell.rotation.x = -Math.PI / 2; bell.position.set(0, 2.3, -53); scene.add(bell);
+  for (const a of [.4, 2.3, 4.1]) { const fin = box(.2, 5, 3, scorch, Math.cos(a) * 5.6, 2.3 + Math.sin(a) * 5.6, -48, scene); fin.rotation.z = a - Math.PI / 2; }
+  // wreck field: torn hull plates, some to hide behind
+  for (const [x, z, w, d, r] of [[-7, -13, 3, .4, .5], [8.5, -19, 2.6, .4, -.7], [-10, -22, 2.2, .5, 1.1], [5, -26, 3.4, .5, .2], [-4, -28.5, 2.5, .4, -.4], [11, -28, 2, .4, .9]]) {
+    const pl = box(w, 1.6, d, scorch, x, .7, z, scene); pl.rotation.y = r; pl.rotation.z = rnd(-.25, .25);
+    const c = Math.abs(Math.cos(r)), sn = Math.abs(Math.sin(r)); blockers.push({ x0: x - (c * w + sn * d) / 2, x1: x + (c * w + sn * d) / 2, z0: z - (sn * w + c * d) / 2, z1: z + (sn * w + c * d) / 2 });
+  }
+  for (let i = 0; i < 40; i++) { const sp = box(rnd(.2, .9), rnd(.05, .3), rnd(.2, .9), scorch, rnd(-14, 14), .05, rnd(-33, -9), scene); sp.rotation.set(rnd(-.3, .3), rnd(0, 3), rnd(-.3, .3)); }
+  // salvage: voyage-era, worth hours
+  const glow = new THREE.MeshStandardMaterial({ color: 0x1a3a40, emissive: 0x5fe8ff, emissiveIntensity: 1.2, roughness: .4, metalness: .6 });
+  const item = (id, name, hours, x, z, kind) => {
+    const g = new THREE.Group(); g.position.set(x, 0, z); scene.add(g);
+    if (kind === 'plate') { const m = box(1.4, .08, .9, glow, 0, .3, 0, g); m.rotation.z = .3; }
+    if (kind === 'cable') { const m = new THREE.Mesh(new THREE.TorusGeometry(.4, .14, 8, 20), glow); m.position.y = .4; m.rotation.x = 1.2; g.add(m); }
+    if (kind === 'pod') { const m = new THREE.Mesh(new THREE.CapsuleGeometry(.45, 1.6, 4, 12), glow); m.rotation.z = Math.PI / 2; m.position.y = .5; g.add(m); box(2.2, .2, 1, M.dark, 0, .1, 0, g); }
+    if (kind === 'core') { const m = box(.6, .8, .6, glow, 0, .9, 0, g); box(.9, .5, .9, M.dark, 0, .25, 0, g); m.userData.spin = 1; }
+    if (kind === 'filter') { const m = new THREE.Mesh(new THREE.CylinderGeometry(.16, .16, .5, 12), new THREE.MeshBasicMaterial({ color: 0xffd23a })); m.position.y = .35; g.add(m); }
+    const it = { id, name, hours, x, z, kind, g, taken: false }; HBS.items.push(it);
+    USES.push({ id, x, z, r: kind === 'pod' ? 2 : 1.6, can: () => !it.taken && G.input, use: () => hbTake(it) });
+    return it;
+  };
+  item('plate1', 'Voyage alloy plate', 35, -9.5, -15, 'plate'); item('plate2', 'Voyage alloy plate', 35, 10.5, -14, 'plate'); item('plate3', 'Voyage alloy plate', 35, -12, -29, 'plate');
+  item('cable', 'Spool of voyage cable', 55, 7.5, -30.5, 'cable'); item('pod', 'Preservation chamber, empty', 140, -7, -31.8, 'pod');
+  item('core', 'Lander data core', 220, 0, -48.4, 'core');
+  item('filt1', 'Spare filter', 0, 12.6, -9.5, 'filter'); item('filt2', 'Spare filter', 0, -2.2, -44, 'filter');
+  // the Gannet's lander, coming in later
+  HBS.gannetShip = new THREE.Group(); HBS.gannetShip.visible = false; scene.add(HBS.gannetShip);
+  box(4, 1.8, 5.5, mat(null, 0x55604c, .7, .5), 0, 1.4, 0, HBS.gannetShip); box(3.4, .3, 4.6, M.stripRed, 0, 2.4, 0, HBS.gannetShip);
+  HBS.flame = new THREE.Mesh(new THREE.ConeGeometry(.8, 3, 10), new THREE.MeshBasicMaterial({ color: 0xffa040, transparent: true, opacity: .8 })); HBS.flame.rotation.x = Math.PI; HBS.flame.position.y = -.9; HBS.gannetShip.add(HBS.flame);
+  $('fuel').style.display = 'block'; $('fuel').querySelector('.lbl').textContent = 'SUIT FILTER';
+  E({ id: 'gannet', trigger: () => HBS.gannetLanded, cp: { x: 0, z: -24 },
+    spawn() { spawnEnemy('rival', 10, -13); spawnEnemy('rival', 12.5, -16); spawnEnemy('rivalGun', 13, -11); spawnEnemy('rival', 8, -20.5); HBS.boss = spawnEnemy('boss', 11, -18.5); },
+    start() {
+      objective('The Gannet\'s crew wants your haul');
+      say(L('HOLLIN!', 'That\'s Gannet salvage, Cordon. Put it down and walk back to your skiff.'),
+        L('TENDER', 'I\'m not Cordon any more.'), L('HOLLIN!', 'Then nobody\'s coming for you, are they.'),
+        'He\'s right. That\'s the first thing anyone down here has said to me that I can\'t argue with.');
+      G.musicForce = null;
+    },
+    clear() { say(countLine(this.c0, G.count), L('DERYA~', 'Well. Hollin\'s going to be in a mood.'), L('NOOR~', 'Skiff\'s warm. Get back to the pad before your filter quits.'));
+      objective('Back to the pad'); HBS.extract = true; } });
+}
+function hbTake(it) {
+  it.taken = true; it.g.visible = false; SFX.ui();
+  if (it.kind === 'filter') { HBS.filter = Math.min(1, HBS.filter + .45); hint('Fresh filter · +45%', 3); if (!HBS.beats.filt) { HBS.beats.filt = 1; say('A clean filter. The air in my mouth stops tasting like a battery.'); } return; }
+  HBS.hours += it.hours; HBS.got.push(it); tone(523, .12, 'sine', .06); tone(784, .2, 'sine', .05);
+  hint(`+${it.hours} h · ${it.name}`, 3.5); objective(HBS.extract ? 'Back to the pad' : `Haul: ${HBS.hours} h · find the lander's data core`);
+  if (it.kind === 'pod' && !HBS.beats.pod) { HBS.beats.pod = 1; say('A preservation chamber. Empty. Somebody\'s great-great-grandmother slept in this for two hundred years, and I\'m going to sell it by the kilo.', L('MIRIAM~', 'Gently with that one. They used to sing to them.')); }
+  if (it.kind === 'core') {
+    say(L('MIRIAM~', 'That\'s the one. Lander cores keep their logs. Somebody thought this lander was worth forgetting.'),
+      L('SEALER~', 'Captain Sealer would like it noted that he has a bad feeling, and that he is usually right, and that nobody ever notes it.'));
+    after(hbGannet, 4500);
+  }
+}
+function hbGannet() {
+  if (HBS.gannetCalled) return; HBS.gannetCalled = true; G.musicForce = 'fight';
+  say(L('NOOR~', 'Contact. Lander inbound from the north. That\'s the Gannet.'), L('SEALER~', 'They work this coast. They don\'t share it. They have never once shared anything.'),
+    L('DERYA~', 'Morning, Commander. Mind if we take the good half?'), L('TENDER', 'Karaca. They gave you a tug.'),
+    L('DERYA~', 'They gave me a seat. I\'m only the pilot. Hollin\'s the one you want to worry about.'));
+  objective('Lander inbound'); const s = HBS.gannetShip; s.visible = true; s.position.set(13, 40, -15); HBS.gannetT = 0; SFX.rumble(4);
+}
+if (HB) MH.intro = () => {
+  objective('Salvage the lander · find its data core');
+  say('Harbor. From orbit it\'s blue and white. From here it\'s yellow, and it wants to eat my suit.',
+    'One point one g. Everything I own weighs more down here, including my opinions.',
+    L('SEALER~', 'Captain Desmond Sealer of the Second Opinion, reminding his newest convict that filters cost hours, and hours cost Captain Sealer.'),
+    L('NOOR~', 'Filters are on your hip. Spares are yellow. Don\'t make me come down there to change one. I won\'t.'),
+    'Noor Lampkeeper is nineteen. Her cousin lived in Lowmarket. She hasn\'t looked at me once.',
+    L('MIRIAM~', 'Welcome to the promised land, Commander. Mind the air. It\'s been waiting three hundred years for someone to bite.'));
+  hint(`Glowing wreckage is salvage · ${KEY.use} to take it`, 7);
+  after(() => hint('Watch the SUIT FILTER bar · yellow canisters refill it', 6), 9000);
+};
+if (HB) MH.update = dt => {
+  const p = player, S = HBS;
+  // filters wear out; the lander's inside is sheltered from the rain
+  const inside = p.z < -34;
+  S.filter = Math.max(0, S.filter - dt / (inside ? 260 : 165)); $('fuelbar').style.width = (S.filter * 100).toFixed(1) + '%';
+  if (S.filter <= 0 && p.state !== 'down') {
+    p.hp -= dt * 6; p.lastHurt = G.t; if (p.hp <= 0) { p.hp = 0; playerDown(); }
+    if (!S.beats.choke) { S.beats.choke = 1; say('The filter\'s gone. The air tastes like a battery and burns like an argument.'); hint('Filter empty · find a yellow canister or get to the pad', 5); }
+  }
+  if (S.filter < .25 && !S.beats.low) { S.beats.low = 1; say(L('NOOR~', 'Your filter\'s under a quarter. That\'s not a suggestion.')); }
+  // the Gannet comes down
+  if (S.gannetCalled && !S.gannetLanded) {
+    S.gannetT += dt; const s = S.gannetShip, k = clamp(S.gannetT / 5, 0, 1);
+    s.position.y = lerp(40, .2, 1 - (1 - k) * (1 - k)); S.flame.scale.setScalar(1 + Math.sin(G.t * 40) * .2); shake(.05);
+    if (k >= 1) { S.gannetLanded = true; S.flame.visible = false; SFX.clang(); shake(.5); blockers.push({ x0: 11, x1: 15, z0: -17.8, z1: -12.2 }); }
+  }
+  // extraction
+  if (S.extract && !S.done && p.z > -6 && Math.hypot(p.x, p.z + 1) < 3.6) {
+    S.done = true; G.input = false; SFX.rumble(2.5);
+    const tug = Math.round(S.hours * .4), con = Math.round(S.hours * .35), mine = S.hours - tug - con;
+    say(L('SEALER~', 'Captain Sealer welcomes his convict home, alive, which is cheaper.'),
+      'The skiff lifts. Below me the coast goes back to being nobody\'s.',
+      `${S.hours} hours of salvage. The tug takes forty percent. The Lindqvist concession takes thirty-five. I keep ${mine}.`,
+      'Tobias Lindqvist earns money every time I bleed. I think about that a lot, down here.',
+      { fn: () => after(() => endMission('Tobias Lindqvist earns money every time I bleed.', `Hauled: ${S.hours} h · Second Opinion's cut: ${tug} h · Lindqvist concession: ${con} h · Yours: ${mine} h · Items: ${S.got.map(i => i.name).join(', ') || 'none'}`), 800) });
+  }
+  if (S.extract) S.padRing.material.opacity = .45 + .4 * Math.sin(G.t * 4);
+};
+if (HB) MH.world = dt => {
+  const S = HBS;
+  // rain follows the camera, slanted by the wind
+  const rp = S.rain.rp, cx = camera.position.x, cz = camera.position.z;
+  for (let i = 0; i < S.rain.N; i++) {
+    const o = i * 6; let y = rp[o + 1] - dt * 18, x = rp[o] - dt * 4;
+    if (y < 0) { y = rnd(14, 22); x = cx + rnd(-26, 26); rp[o + 2] = rp[o + 5] = cz + rnd(-26, 18); }
+    rp[o] = x; rp[o + 1] = y; rp[o + 3] = x - .25; rp[o + 4] = y - .9;
+  }
+  S.rainMesh.geometry.attributes.position.needsUpdate = true;
+  S.rainMesh.visible = player.z > -34;
+  S.sea.position.y = -.7 + Math.sin(G.t * .4) * .05;
+  // lightning in the storm wall
+  S.lt = (S.lt || 6) - dt;
+  if (S.lt <= 0) { S.lt = rnd(7, 15); S.flash = .35; after(() => SFX.thunder(), rnd(900, 2400)); }
+  if (S.flash > 0) { S.flash -= dt; hemi.intensity = 1.55 + S.flash * 5; S.stormMat.color.setScalar(1 + S.flash * 3); } else { hemi.intensity = 1.55; S.stormMat.color.setScalar(1); }
+  // Meridian through a gap in the cloud
+  const a = G.t * .01; S.star.position.set(Math.cos(a) * 500, 260, -300 + Math.sin(a) * 200); S.star.material.opacity = clamp(Math.sin(G.t * .07) * 2 - 1, 0, 1);
+  for (const it of S.items) if (!it.taken) { it.g.children.forEach(m => { if (m.material && m.material.emissive) m.material.emissiveIntensity = 1 + .5 * Math.sin(G.t * 3 + it.x); }); it.g.rotation.y += it.kind === 'core' ? dt : 0; }
+};
 
 // ---------------------------------------------------------------- flow
 function begin() {
   audio(); $('title').hidden = true; G.phase = 'play'; G.started = performance.now(); SFX.ui();
+  if (!OX) { MH.intro && MH.intro(); return; }
   objective('Board the Patient Ox');
   say(L('IDRIS~', 'Cutter\'s holding against your hull. Santos says she can keep us here nine minutes.'),
     L('SANTOS~', 'Eight and a half. I was being nice.'),
@@ -835,12 +1310,13 @@ function begin() {
   hint(COARSE ? 'Left stick moves · drag to look' : 'WASD moves · drag to look', 6);
 }
 $('start').onclick = begin;
-$('retry').onclick = () => { $('dead').hidden = true; restartEncounter(); };
+$('retry').onclick = () => { if (G.reloadOnRetry) { location.reload(); return; } $('dead').hidden = true; restartEncounter(); };
 $('again').onclick = () => location.reload();
 if (QS.has('auto')) setTimeout(function w() { if (player.ready) begin(); else setTimeout(w, 200); }, 100);
 
 function restartEncounter() {
   const e = G.enc; player.hp = 100; player.state = 'idle'; G.input = true; player.vx = player.vz = 0;
+  if (HB) HBS.filter = Math.max(HBS.filter, .5);
   for (const en of enemies.splice(0)) { scene.remove(en.h.root); if (en.aimLine) scene.remove(en.aimLine); }
   for (const b of bolts.splice(0)) scene.remove(b.m);
   queue.length = 0;
@@ -859,12 +1335,14 @@ function moveCircle(o, dx, dz, r) {
   return hitWall;
 }
 function useTarget() {
-  if (G.enc && G.enc.id === 'door' && !G.enc.done) { if (Math.hypot(player.x - 1.15, player.z + 25.6) < 1.6) return 'panel'; }
-  if (G.enc && G.enc.id === 'engine' && !G.trickUsed) { if (Math.hypot(player.x - 6.2, player.z + 50.5) < 2) return 'console'; }
+  for (const u of USES) if ((!u.can || u.can()) && Math.hypot(player.x - u.x, player.z - u.z) < u.r) return u.id;
   return null;
 }
+if (OX) USES.push({ id: 'panel', x: 1.15, z: -25.6, r: 1.6, can: () => G.enc && G.enc.id === 'door' && !G.enc.done },
+  { id: 'console', x: 6.2, z: -50.5, r: 2, can: () => G.enc && G.enc.id === 'engine' && !G.trickUsed });
 function doUse(t) {
   player.state = 'use'; player.st = 0; player.dur = .35; SFX.ui();
+  const u = USES.find(x => x.id === t); if (u && u.use) { u.use(); return; }
   if (t === 'panel') {
     const d = doors.press; const closing = d.open; setDoor('press', !d.open);
     if (closing) {
@@ -923,7 +1401,7 @@ function updatePlayer(dt) {
   // locomotion
   const free = !['jab', 'cross', 'knee', 'shove', 'throw', 'counter', 'takedown', 'dodge', 'hit', 'use', 'down'].includes(p.state);
   const brace = G.zeroG || G.burn;
-  const maxSp = brace ? 2.2 : 5.2;
+  const maxSp = brace ? 2.2 : (HB ? 4.4 : 5.2) * (G.slow || 1);
   if (free && m > .08) {
     p.vx = damp(p.vx, mx * maxSp * m, 14, dt); p.vz = damp(p.vz, mz * maxSp * m, 14, dt);
     p.yaw += angDiff(p.yaw, Math.atan2(mx, mz)) * (1 - Math.exp(-14 * dt));
@@ -1140,6 +1618,7 @@ function applyShake(dt) { if (G.shake > 0) { camera.position.x += rnd(-1, 1) * G
 // ---------------------------------------------------------------- world animation
 function updateWorld(dt) {
   for (const k in doors) { const d = doors[k]; d.y = damp(d.y, d.t, 14, dt); d.slab.position.y = DOOR_H / 2 + d.y; }
+  if (!OX) { MH.world && MH.world(dt); return; }
   drum.rotation.y += dt * (Math.PI * 2 / 116); // once every 116 seconds
   harborBall.rotation.y += dt * .002;
   const spin = G.burn ? 6 : G.trickUsed ? .3 : enc.engine.started ? 2 : .5;
@@ -1179,7 +1658,7 @@ function frame(now) {
     updatePlayer(dt);
     for (const e of enemies) updateEnemy(e, dt);
     for (const a of allies) updateAlly(a, dt);
-    updateCrates(dt); updateBolts(dt); runTimers(); updateEncounters(); updateCaptions(dt);
+    updateCrates(dt); updateBolts(dt); runTimers(); updateEncounters(); MH.update && MH.update(dt); updateCaptions(dt);
     if (hintTimer > 0) { hintTimer -= dt; if (hintTimer <= 0) hintEl.classList.remove('on'); }
     const hpw = Math.round(player.hp); if (hpw !== G.hpShown) { G.hpShown = hpw; $('hpbar').style.width = hpw + '%'; }
   } else if (player.ready) {
@@ -1192,6 +1671,6 @@ function frame(now) {
 requestAnimationFrame(frame);
 
 // debug hooks for automated playtests
-window.QB = { AU, AC: () => AC, knockOut, damageEnemy, useTarget, doUse, ENC, G, player, enemies, allies, crates, doors, enc, setDoor, begin, camera, camSet: (y, p) => { camYaw = y; camPitch = p; }, press: a => pressed.add(a), stick };
+window.QB = { MWS, HBS, USES, AU, AC: () => AC, knockOut, damageEnemy, useTarget, doUse, ENC, G, player, enemies, allies, crates, doors, enc, setDoor, begin, camera, camSet: (y, p) => { camYaw = y; camPitch = p; }, press: a => pressed.add(a), stick };
 $('snd').addEventListener('click', e => { e.stopPropagation(); audio(); setMuted(!MUTED); });
 setMuted(MUTED);

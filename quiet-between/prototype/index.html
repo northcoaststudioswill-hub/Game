@@ -67,6 +67,10 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 .ov .go{margin-top:22px;font:inherit;font-size:15px;letter-spacing:.2em;font-weight:700;padding:14px 28px;border-radius:999px;border:1.5px solid var(--amber);background:#ffb34722;color:#fff;cursor:pointer;text-transform:uppercase}
 .ov .small{font-size:12px;color:var(--dim);margin-top:18px;max-width:560px}
 #load{font-size:12px;color:var(--dim);margin-top:14px;letter-spacing:.1em}
+#chapters{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:18px;max-width:640px}
+#chapters .ch{font-size:12px;letter-spacing:.08em;color:var(--dim);text-decoration:none;border:1px solid #ffffff2a;border-radius:999px;padding:7px 12px}
+#chapters .ch.on{color:#fff;border-color:var(--amber)}
+.chapters-end{display:flex;gap:8px;margin-top:14px}.chapters-end .ch{font-size:12px;color:var(--dim);text-decoration:none;border:1px solid #ffffff2a;border-radius:999px;padding:7px 12px}
 .endq{font-family:Georgia,serif;font-size:clamp(20px,4.6vw,30px);font-style:italic;max-width:640px;line-height:1.35;color:#f4efe6}
 </style>
 </head>
@@ -92,12 +96,13 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
   </div>
 </div>
 <div class="ov" id="title">
-  <h2>Waking Year 318 · Day 0</h2>
+  <h2 id="tkick">Waking Year 318 · Day 0</h2>
   <h1>The Quiet Between</h1>
-  <h2>Chapter One · A Loud Knock</h2>
-  <p>A hijacked ore hauler is burning for Meridian. The Cordon's most famous Commander is going aboard.</p>
+  <h2 id="tsub">Chapter One · A Loud Knock</h2>
+  <p id="tblurb">A hijacked ore hauler is burning for Meridian. The Cordon's most famous Commander is going aboard.</p>
   <button class="go" id="start" disabled>Loading…</button>
   <div id="load"></div>
+  <nav id="chapters" aria-label="Chapters"></nav>
   <div class="small" id="ctl">Keys: WASD move · drag mouse to look · J strike · K shove · Space dodge · E use</div>
 </div>
 <div class="ov" id="dead" hidden>
@@ -109,7 +114,8 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
   <h2>Chapter One · A Loud Knock</h2>
   <p class="endq" id="endq"></p>
   <p id="endstats"></p>
-  <button class="go" id="again">Board again</button>
+  <button class="go" id="again">Play again</button>
+  <nav class="chapters-end"><a class="ch" href="#ox">Chapter One</a> <a class="ch" href="#midwatch">Chapter Three</a> <a class="ch" href="#harbor">The Drop</a></nav>
   <div class="small">Prototype · The Quiet Between · North Coast Studios</div>
 </div>
 <script type="module" src="game.js"></script>
