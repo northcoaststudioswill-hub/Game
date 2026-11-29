@@ -756,7 +756,7 @@
                   jump: false, crouch: false, joints: false, reset: false, ride: false, roll: false, call: false,
                   emote: false, emoteNext: false, help: false, throwBall: false, pose: false,
                   prevJoint: false, nextJoint: false, poseTarget: false, poseReset: false, lb: false, rb: false,
-                  dogTrick: false, mute: false, playAs: false, kick: false, walk: false, flop: false, morph: false, unmorph: false, zoom: 0 };
+                  dogTrick: false, mute: false, playAs: false, kick: false, walk: false, flop: false, morph: false, unmorph: false, shiftLegs: false, shiftWings: false, shiftGrip: false, shiftCycle: false, zoom: 0 };
   let device = '';
   let riding = false;   // on the mount
   let ctrl = 'human';   // who you are playing as: human, dog, spider, eagle, snake
@@ -764,7 +764,7 @@
   const keys = new Set();
   const pressed = { jump: false, crouch: false, joints: false, reset: false, ride: false, roll: false, call: false,
                     emote: false, emoteNext: false, help: false, throwBall: false, pose: false,
-                    prevJoint: false, nextJoint: false, poseTarget: false, poseReset: false, dogTrick: false, mute: false, playAs: false, kick: false, walk: false, flop: false, morph: false, unmorph: false };
+                    prevJoint: false, nextJoint: false, poseTarget: false, poseReset: false, dogTrick: false, mute: false, playAs: false, kick: false, walk: false, flop: false, morph: false, unmorph: false, shiftLegs: false, shiftWings: false, shiftGrip: false, shiftCycle: false };
   const touchHeld = { jump: false, crouch: false };
   let touchSprint = false;
 
@@ -793,6 +793,9 @@
     if (e.code === 'KeyV') pressed.dogTrick = true;
     if (e.code === 'KeyM') pressed.mute = true;
     if (e.code === 'KeyK') pressed.playAs = true;
+    if (e.code === 'KeyL') pressed.shiftLegs = true;
+    if (e.code === 'KeyO') pressed.shiftWings = true;
+    if (e.code === 'KeyI') pressed.shiftGrip = true;
     if (e.code === 'BracketLeft') pressed.prevJoint = true;
     if (e.code === 'BracketRight') pressed.nextJoint = true;
     if (e.code === 'Tab') pressed.poseTarget = true;
@@ -887,6 +890,7 @@
   tap('bPlayAs', () => { pressed.playAs = true; });
   tap('bFlop', () => { pressed.flop = true; });
   tap('bMorph', () => { pressed.morph = true; });
+  tap('bShift', () => { pressed.shiftCycle = true; });
   // Jump and crouch also count while held: on the mount they climb and dive.
   for (const [id, k] of [['bJump', 'jump'], ['bCrouch', 'crouch']]) {
     $(id).addEventListener('pointerdown', () => { touchHeld[k] = true; });
@@ -894,9 +898,9 @@
   }
 
   const HINTS = {
-    kbm: [['WASD', 'move'], ['Z', 'walk'], ['Space', 'jump, again in the air'], ['Shift', 'sprint'], ['C', 'crouch / slide'], ['Q', 'roll'], ['F', 'kick'], ['X', 'flop'], ['N', 'transform'], ['E', 'ride / pet'], ['T', 'throw ball'], ['V', 'dog trick'], ['1-9', 'emotes'], ['P', 'pose mode'], ['H', 'all controls']],
-    pad: [['Hold LB', 'transform'], ['L stick', 'move (tilt a little to walk; click to flop)'], ['A', 'jump, again in the air'], ['RT', 'sprint'], ['B', 'crouch / slide'], ['RB', 'roll (standing: kick)'], ['X', 'ride / pet'], ['LT', 'throw ball'], ['Y', 'dog trick'], ['D-pad', 'emotes'], ['View', 'controls (hold: pose mode)']],
-    touch: [['Thumbs', 'move and look'], ['Buttons', 'jump, sprint, crouch, roll'], ['Transform', 'become a beast'], ['Controls', 'everything else']],
+    kbm: [['WASD', 'move'], ['Z', 'walk'], ['Space', 'jump, again in the air'], ['Shift', 'sprint'], ['C', 'crouch / slide'], ['Q', 'roll'], ['F', 'kick'], ['X', 'flop'], ['N', 'transform'], ['L O I', 'cat legs / wings / grip'], ['E', 'ride / pet'], ['T', 'throw ball'], ['V', 'dog trick'], ['1-9', 'emotes'], ['P', 'pose mode'], ['H', 'all controls']],
+    pad: [['Hold LB', 'transform'], ['L stick', 'move (tilt a little to walk; click to flop)'], ['A', 'jump, again in the air'], ['RT', 'sprint'], ['B', 'crouch / slide'], ['RB', 'roll (standing: kick)'], ['X', 'ride / pet'], ['LT', 'throw ball'], ['Y', 'dog trick (hold: partial shift)'], ['D-pad', 'emotes'], ['View', 'controls (hold: pose mode)']],
+    touch: [['Thumbs', 'move and look'], ['Buttons', 'jump, sprint, crouch, roll'], ['Transform', 'become a beast'], ['Shift', 'cat legs, wings, grip'], ['Controls', 'everything else']],
     kbmRide: [['WASD', 'steer'], ['Space', 'jump, again to fly, hold to climb'], ['C', 'hold to dive'], ['Shift', 'boost'], ['Q', 'dash'], ['1-6', 'emotes'], ['E', 'get off']],
     padRide: [['L stick', 'steer'], ['A', 'jump, again to fly, hold to climb'], ['B', 'hold to dive'], ['RT', 'boost'], ['RB', 'dash'], ['D-pad', 'emotes'], ['X', 'get off']],
     touchRide: [['UP', 'jump, again to fly, hold to climb'], ['DOWN', 'hold to dive'], ['ROLL', 'dash'], ['Emote', 'ocelot emotes']]
@@ -943,6 +947,7 @@
   const padView = { down: false, start: 0, fired: false };
   const padMenu = { down: false, start: 0, fired: false };
   const padLB = { down: false, start: 0, fired: false };
+  const padY = { down: false, start: 0, fired: false };
   const dz = (v) => { const a = Math.abs(v); return a < TUNE.deadzone ? 0 : Math.sign(v) * (a - TUNE.deadzone) / (1 - TUNE.deadzone); };
   function readPad() {
     const out = { mx: 0, my: 0, lx: 0, ly: 0, sprint: false, up: false, down: false, lb: false, rb: false };
@@ -968,7 +973,11 @@
     if (edge(1)) pressed.crouch = true;                  // B
     if (edge(2)) pressed.ride = true;                    // X
     out.up = b(0); out.down = b(1);                      // held A / B: climb and dive on the mount
-    if (edge(3)) pressed.dogTrick = true;                // Y: dog trick
+    // Y: tap for a dog trick, hold for the next partial shift.
+    const yb = b(3);
+    if (yb && !padY.down) { padY.down = true; padY.start = nowMs; padY.fired = false; }
+    if (yb && !padY.fired && nowMs - padY.start > 500) { pressed.shiftCycle = true; padY.fired = true; }
+    if (!yb && padY.down) { padY.down = false; if (!padY.fired) pressed.dogTrick = true; }
     // Menu: tap to change character, hold to reset.
     const menu = b(9);
     if (menu && !padMenu.down) { padMenu.down = true; padMenu.start = nowMs; padMenu.fired = false; }
@@ -1075,6 +1084,7 @@
       case 'pop': hiss(0.09, 0.14 * k, 'bandpass', 1800, 600); tone(500, 120, 0.08, 'sine', 0.07 * k); break;
       case 'creak': tone(140, 190, 0.32, 'sawtooth', 0.02 * k); tone(150, 120, 0.28, 'square', 0.008 * k, 0.05); break;
       case 'clang': tone(420, 400, 0.6, 'triangle', 0.07 * k); tone(1130, 1100, 0.45, 'sine', 0.035 * k); hiss(0.08, 0.08 * k, 'highpass', 3000, 1200); break;
+      case 'crack': for (let i = 0; i < 4; i++) hiss(0.035, 0.09 * k, 'highpass', 2600, 1100, i * 0.07 + Math.random() * 0.03); tone(190, 80, 0.12, 'square', 0.025 * k, 0.05); break;
       case 'squeak': tone(2600, 3400, 0.07, 'sine', 0.05); tone(2900, 3600, 0.06, 'sine', 0.04, 0.1); break;
       case 'bonk': tone(240, 90, 0.2, 'sine', 0.12 * k); hiss(0.15, 0.1 * k, 'lowpass', 600, 150); break;
       case 'skid': hiss(0.38, 0.06, 'bandpass', 2600, 700); break;
@@ -1192,7 +1202,7 @@
       const nx = Math.abs(ox) >= Math.abs(oz) ? Math.sign(ox) : 0, nz = nx ? 0 : Math.sign(oz);   // face normal
       if (dx * nx + dz * nz > -0.5) continue;                                                     // must push into it
       const rise = s.y1 - P.pos.y;
-      if (s.climb && !P.swim && rise > 1.0 && s.y0 <= P.pos.y + 0.5) {
+      if ((s.climb || (gripOn() && !s.prop)) && !P.swim && rise > 1.0 && s.y0 <= P.pos.y + 0.5) {   // gecko grip: any wall
         P.climb = { s, nx, nz, phase: 0 };
         sfx('grab');
         P.vel.set(0, 0, 0); P.crouch = P.wantCrouch = false;
@@ -1433,6 +1443,8 @@
       : input.sprint ? lerp(TUNE.sprint, TUNE.sprintMax, clamp((P.sprintT - 1) / 1.5, 0, 1))
       : P.walkMode ? TUNE.walk : TUNE.jog;
     top *= 1 - 0.6 * (anim.land || 0);   // a hard landing slows you for a moment
+    if (!P.swim && !P.crouch) top *= 1 + 0.22 * shiftK('legs');   // cat legs run faster
+    if (P.glide) top = 9;
     const rate = P.grounded ? 12 : P.swim ? 4 : 3;
 
     // Q / RB / ROLL: roll on the ground (in the move direction), flip in the air, kick when standing still.
@@ -1498,7 +1510,7 @@
       if (!P.crouch) {
         const sp = Math.hypot(P.vel.x, P.vel.z);
         P.jumpKind = crouchJump ? 'high' : sp > 5.8 ? 'long' : sp > 2.5 ? 'run' : 'stand';
-        P.vel.y = TUNE.jumpV * (crouchJump ? 1.3 : sp > 5.8 ? 1.03 : 1);
+        P.vel.y = TUNE.jumpV * (crouchJump ? 1.3 : sp > 5.8 ? 1.03 : 1) * (1 + 0.4 * shiftK('legs'));   // cat legs spring higher
         if (P.jumpKind === 'long') { P.vel.x *= 1.08; P.vel.z *= 1.08; }
         P.lead = Math.sin(anim.phase) > 0 ? 1 : -1;
         P.grounded = false; P.coyote = 0; P.jumpBuffer = 0; P.airJumps = 1; P.airT = 0;
@@ -1513,7 +1525,7 @@
         P.yaw = Math.atan2(n[0], n[1]); P.jumpBuffer = 0; P.climbCool = 0.3;
         P.act = { type: 'walljump', t: 0, dur: 0.25 };
       } else if (P.airJumps > 0 && !P.act) {   // double jump
-        P.vel.y = TUNE.jumpV * 0.95; P.airJumps = 0; P.jumpBuffer = 0;
+        P.vel.y = TUNE.jumpV * 0.95 * (1 + 0.3 * shiftK('legs')); P.airJumps = 0; P.jumpBuffer = 0;
         if (mag > 0.2) { P.vel.x = wx * Math.max(top, 3); P.vel.z = wz * Math.max(top, 3); P.yaw = Math.atan2(wx, wz); }
         P.act = { type: 'djump', t: 0, dur: 0.5 };
         sfx('jump', 1.3);
@@ -1563,6 +1575,7 @@
       if (input.jump && surf) { P.vel.y = 7.5; P.swim = false; }
       else P.vel.y = damp(P.vel.y, input.down ? -2.5 : (input.up && !surf) ? 2.5 : clamp((floatY - P.pos.y) * 3, -2, 2), 5, dt);
     } else P.vel.y -= TUNE.gravity * dt;
+    if (!P.swim) shiftGlide(wx, wz, mag, dt);
     P.pos.y += P.vel.y * dt;
     hitCeiling(P, TUNE.radius, bodyH());
     const g = groundBelow(P, TUNE.radius, TUNE.step);
@@ -1579,7 +1592,8 @@
       const snap = wasGrounded && P.vel.y <= 0 && P.pos.y - g <= TUNE.step + 0.05;   // stick to stairs and ramps going down
       if (P.vel.y <= 0 && (P.pos.y <= g || snap)) {
         if (!wasGrounded) {   // landing: the harder the fall, the deeper the squash
-          const impact = -P.vel.y, sp = Math.hypot(P.vel.x, P.vel.z);
+          const soft = 1 + 0.8 * shiftK('legs');   // cat legs soak up big drops
+          const impact = -P.vel.y / soft, sp = Math.hypot(P.vel.x, P.vel.z);
           if (P.act && (P.act.type === 'flip' || P.act.type === 'walljump' || P.act.type === 'djump')) P.act = null;
           if (impact > 11 && sp > 2 && !P.act) {   // moving: break the fall with a roll
             P.act = { type: 'roll', t: 0, dur: 0.6 };
@@ -2113,6 +2127,128 @@
   }
 
   // Plant whichever foot is lowest on the ground. This is what makes the hips bob and the crouch sink.
+  /* ---------------------------------------------------------------- PARTIAL SHIFTS
+     Part of her changes without a full transformation, and it looks physical: bones lengthen and grow out, joints
+     crack into place. No glow. They combine.
+       Cat legs (L):    her feet lengthen and she runs on her toes. Higher jumps, faster sprint, soft landings.
+       Glide wings (O): long finger bones grow from her hands, bat-style. Hold jump while falling to glide.
+       Gecko grip (I):  her fingertips and toes swell into grip pads. Any wall can be climbed, not just green ones.
+     Xbox: hold Y to step through them (tap Y is still the dog trick). Touch: the Shift button. */
+  const SHIFTS = ['legs', 'wings', 'grip'];
+  const SHIFT_NAME = { legs: 'Cat legs', wings: 'Glide wings', grip: 'Gecko grip' };
+  const SHIFT_CYCLE = [[], ['legs'], ['wings'], ['grip'], ['legs', 'wings', 'grip']];
+  const SHIFT = { on: { legs: false, wings: false, grip: false }, k: { legs: 0, wings: 0, grip: 0 }, cycle: 0, glideK: 0, wing: [] };
+  const shiftK = (n) => SHIFT.k[n];
+  function setShift(n, on) {
+    if (SHIFT.on[n] === on) return;
+    SHIFT.on[n] = on;
+    sfx('crack', on ? 1 : 0.6); cam.shake = Math.max(cam.shake, on ? 0.12 : 0.06);
+    toast(SHIFT_NAME[n] + (on ? '' : ': back to normal'));
+    uiKey = '';
+  }
+  function shiftInput() {
+    if (input.shiftLegs) setShift('legs', !SHIFT.on.legs);
+    if (input.shiftWings) setShift('wings', !SHIFT.on.wings);
+    if (input.shiftGrip) setShift('grip', !SHIFT.on.grip);
+    if (input.shiftCycle) {
+      SHIFT.cycle = (SHIFT.cycle + 1) % SHIFT_CYCLE.length;
+      const want = SHIFT_CYCLE[SHIFT.cycle];
+      for (const n of SHIFTS) setShift(n, want.includes(n));
+      if (!want.length) toast('No shift');
+    }
+  }
+  function shiftReset() {
+    for (const n of SHIFTS) { SHIFT.on[n] = false; SHIFT.k[n] = 0; }
+    SHIFT.cycle = 0; SHIFT.glideK = 0; P.glide = false;
+  }
+  const gripOn = () => SHIFT.k.grip > 0.6;
+
+  // The wing bones: four long rays from each hand, each two bones long, folding down along the arm when not gliding.
+  const WING_RAYS = [[[0, -1, -0.05], 1.05], [[0, -0.8, -0.6], 0.98], [[0, -0.35, -0.94], 0.88], [[0, 0.15, -1], 0.7]];
+  (function buildWings() {
+    const boneMat = new T.MeshStandardMaterial({ color: 0xf2f3f5, roughness: 0.55 });
+    const ball = new T.SphereGeometry(1, 12, 8), boneGeo = new T.CylinderGeometry(0.55, 1, 1, 6), down = new T.Vector3(0, -1, 0);
+    for (const [S, s] of SIDES) {
+      const jm = new T.MeshStandardMaterial({ color: s > 0 ? 0x3d95ff : 0xff5a52, roughness: 0.45 });
+      const root = new T.Group();
+      root.position.set(0, -0.03, 0);
+      nodes['hand' + S].add(root);
+      const rays = [];
+      for (const [dir, len] of WING_RAYS) {
+        const g = new T.Group();
+        const spread = new T.Quaternion().setFromUnitVectors(down, new T.Vector3(...dir).normalize());
+        const fold = new T.Quaternion().setFromUnitVectors(down, new T.Vector3(0, -1, -0.12).normalize());
+        let parent = g;
+        for (let i = 0; i < 2; i++) {   // two bones per ray, a joint at each knuckle
+          const seg = len * (i ? 0.45 : 0.55);
+          const j = new T.Mesh(ball, jm); j.scale.setScalar(0.018 - i * 0.004); j.castShadow = true; parent.add(j);
+          const b = new T.Mesh(boneGeo, boneMat); b.scale.set(0.012, seg, 0.012); b.position.y = -seg / 2; b.castShadow = true; parent.add(b);
+          const next = new T.Group(); next.position.y = -seg; parent.add(next); parent = next;
+        }
+        root.add(g);
+        rays.push({ g, spread, fold });
+      }
+      root.visible = false;
+      SHIFT.wing.push({ root, rays });
+    }
+  })();
+  const FINGER_PADS = [];
+  for (const [S] of SIDES) {
+    for (const f of ['index', 'middle', 'ring', 'pinky', 'thumb']) FINGER_PADS.push(nodes[f + '3' + S].children[0]);
+    for (let i = 1; i <= 5; i++) FINGER_PADS.push(nodes['toe' + i + 'b' + S].children[0]);
+  }
+  const PAD_BASE = FINGER_PADS.map((m) => m.scale.x);
+  const FOOT_Z = nodes.footL.position.z;
+
+  function updateShift(dt) {
+    for (const n of SHIFTS) SHIFT.k[n] = damp(SHIFT.k[n], SHIFT.on[n] ? 1 : 0, 4, dt);
+    // Bone growth: longer feet, bigger finger and toe pads, wings out of the hands.
+    for (const [S] of SIDES) nodes['foot' + S].position.z = lerp(FOOT_Z, FOOT_Z * 2, SHIFT.k.legs);
+    FINGER_PADS.forEach((m, i) => m.scale.setScalar(PAD_BASE[i] * (1 + 1.3 * SHIFT.k.grip)));
+    SHIFT.glideK = damp(SHIFT.glideK, P.glide ? 1 : 0, 6, dt);
+    for (const w of SHIFT.wing) {
+      const k = SHIFT.k.wings;
+      w.root.visible = k > 0.01 && P.form === 'human';
+      w.root.scale.setScalar(Math.max(0.001, k));
+      for (const r of w.rays) r.g.quaternion.slerpQuaternions(r.fold, r.spread, SHIFT.glideK);
+    }
+  }
+  // Glide: hold jump while falling, with the wings out. A slow, steerable fall that carries you a long way.
+  function shiftGlide(wx, wz, mag, dt) {
+    P.glide = SHIFT.k.wings > 0.8 && !P.grounded && !P.swim && !P.climb && !P.zip && !P.mantle && input.up && P.vel.y < 0.5 && !RD.on;
+    if (!P.glide) return false;
+    P.vel.y = Math.max(P.vel.y, -2.2);
+    const fx = mag > 0.2 ? wx / mag : Math.sin(P.yaw), fz = mag > 0.2 ? wz / mag : Math.cos(P.yaw);
+    const sp = Math.max(7, Math.hypot(P.vel.x, P.vel.z));
+    P.vel.x = damp(P.vel.x, fx * Math.min(10, sp), 1.6, dt); P.vel.z = damp(P.vel.z, fz * Math.min(10, sp), 1.6, dt);
+    P.yaw = Math.atan2(P.vel.x, P.vel.z);
+    return true;
+  }
+  // Pose changes on top of the normal animation: toe-walking cat legs, arms spread for a glide, then the feet re-planted.
+  function poseShift(dt) {
+    if (RD.on || P.form !== 'human') return;
+    const N = nodes, kl = SHIFT.k.legs, kg = SHIFT.glideK;
+    const L = (node, x, y, z, w) => { node.rotation.x = lerp(node.rotation.x, x, w); node.rotation.y = lerp(node.rotation.y, y, w); node.rotation.z = lerp(node.rotation.z, z, w); };
+    const replant = kl > 0.01 && P.grounded && !P.climb && !P.zip && !P.swim && !P.mantle;
+    const lowest = () => { rig.updateMatrixWorld(true); let low = Infinity; for (const p of solePoints) low = Math.min(low, p.matrixWorld.elements[13]); return low; };
+    const before = replant ? lowest() : 0;
+    if (kl > 0.01 && !P.climb && !P.zip) for (const [S] of SIDES) {
+      N['hip' + S].rotation.x -= 0.18 * kl;
+      N['knee' + S].rotation.x += 0.35 * kl;
+      N['ankle' + S].rotation.x += 0.75 * kl;   // heel up: she stands on the balls of her feet
+      for (let i = 1; i <= 5; i++) N['toe' + i + 'a' + S].rotation.x -= 0.65 * kl;   // toes flat on the ground
+    }
+    if (kg > 0.01) {
+      for (const [S, s] of SIDES) {
+        L(N['clavicle' + S], 0, 0, s * 0.2, kg); L(N['shoulder' + S], -0.15, 0, s * 1.45, kg);
+        L(N['elbow' + S], 0, 0, 0, kg); L(N['wrist' + S], 0, 0, 0, kg);
+        L(N['hip' + S], 0.25, 0, s * 0.06, kg); L(N['knee' + S], 0.35, 0, 0, kg); L(N['ankle' + S], 0.5, 0, 0, kg);
+      }
+      L(N.spine2, -0.12, 0, 0, kg); L(N.neck, 0.25, 0, 0, kg);
+    }
+    if (replant) N.pelvis.position.y += (before - lowest()) / RIG_SCALE;   // keep her feet on the ground on tiptoe
+  }
+
   function plantFeet(dt, lift) {
     const N = nodes;
     rig.position.set(P.pos.x, 0, P.pos.z);
@@ -5504,6 +5640,12 @@
       ['Snake: coil up', 'C', 'B', 'CROUCH'],
       ['Bark, rear up, screech, strike', 'Q', 'RB', 'ROLL']
     ],
+    'Partial shifts (combine them)': [
+      ['Cat legs: higher jumps, faster sprint, soft landings', 'L', 'Hold Y to step through', 'Shift'],
+      ['Glide wings: hold jump while falling to glide', 'O, then hold Space', 'Hold Y, then hold A', 'Shift, then hold JUMP'],
+      ['Gecko grip: climb any wall, not just green ones', 'I', 'Hold Y', 'Shift'],
+      ['Order when stepping through', '-', 'Legs, wings, grip, all three, none', 'Legs, wings, grip, all three, none']
+    ],
     'Shiba form: the stretchy tail': [
       ['Shoot the tail: grab what you face (jump first to hook a wall or beam instead)', 'T', 'LT', 'Tail'],
       ['Throw what you hold / let go of the hook', 'T again', 'LT again', 'Tail again'],
@@ -5574,13 +5716,14 @@
         if (P.form !== 'human') { hideForm(P.form); FORMS[P.form].off = true; P.form = heroForm = 'human'; P.formCr = null; uiKey = ''; renderHints(); }
         rig.visible = true;
         if (P.carry) dropProp(false);
-        tailReset();
+        tailReset(); shiftReset();
         resetMount(); dogTeleport({ x: 0, z: 0, y: 0, yaw: 0 }); ball.state = 'hand'; DOG.act = null; DOG.mode = 'follow';
         for (const p of PROPS) resetProp(p);
         if (ctrl !== 'human') { ctrl = 'dog'; switchChar(); }   // back to the skeleton
       }
       if (ctrl === 'human' && P.form === 'human' && !MORPH.on) {
         if (input.call) callMount();
+        if (!riding) shiftInput();
         if (input.throwBall) throwBall();
         if (input.dogTrick) dogTrick();
         if (input.ride) {
@@ -5630,7 +5773,8 @@
       for (const cr of CRITTERS) if (!cr.off && cr.state === 'land' && cr.grounded) bounceOn(cr);
       for (const p of PROPS) if (!p.carried && p.grounded) bounceOn(p);
       updateTopplers(dt);
-      if (P.form === 'human' && !MORPH.on) pose(dt, now / 1000);
+      updateShift(dt);
+      if (P.form === 'human' && !MORPH.on) { pose(dt, now / 1000); poseShift(dt); }
       poseMount(dt, now / 1000);
       poseDog(dt, now / 1000);
       poseCritters(dt, now / 1000);
@@ -5683,7 +5827,7 @@
   }
   spawn();
   $('bSound').textContent = SFX.on ? 'Sound: on' : 'Sound: off';
-  window.greybox = { get morph() { return MORPH; }, forms: FORMS, city: CITY, tail: TAIL, seesaw: SEESAW, wreck: WRECK, props: PROPS, topple: TOPPLE, critters: CRITTERS, get ctrl() { return ctrl; }, player: P, mount: M, mountAnim: MA, dog: DOG, movers: MOVERS, zips: ZIPS, sfx: SFX, ball, poseMode: PM, dogNodes: DN, camera: cam, nodes, mountNodes: MN, tune: TUNE, solids, lake: LAKE, rings: RINGS, flags: FLAGS,
+  window.greybox = { get morph() { return MORPH; }, forms: FORMS, shift: SHIFT, city: CITY, tail: TAIL, seesaw: SEESAW, wreck: WRECK, props: PROPS, topple: TOPPLE, critters: CRITTERS, get ctrl() { return ctrl; }, player: P, mount: M, mountAnim: MA, dog: DOG, movers: MOVERS, zips: ZIPS, sfx: SFX, ball, poseMode: PM, dogNodes: DN, camera: cam, nodes, mountNodes: MN, tune: TUNE, solids, lake: LAKE, rings: RINGS, flags: FLAGS,
                      get riding() { return riding; } };   // for poking at from the console
   requestAnimationFrame(frame);
 })();

@@ -85,6 +85,21 @@ spin direction, timing and height, so turning from human into a dog looks differ
 spider into a rat. The form you change into keeps your speed and what you were doing: change into the eagle in mid-air
 and you are flying; change back to human high up and you fall.
 
+## Partial shifts
+
+Part of her changes without a full transformation. It is meant to look physical, for a modern setting: bones
+lengthen and grow out and joints crack into place, with no glow. Shifts combine, and they stay on until you switch
+them off (R resets them).
+
+| Shift | Keyboard | Xbox | Touch | What it does |
+| --- | --- | --- | --- | --- |
+| Cat legs | L | Hold Y to step through | Shift | Longer feet, standing on her toes: jumps about twice as high, sprints 22% faster, lands big drops softly |
+| Glide wings | O | Hold Y | Shift | Four long finger bones grow from each hand. Hold jump while falling to glide: about 1 m down for every 4 m forward, steer with the stick |
+| Gecko grip | I | Hold Y | Shift | Fingertips and toes swell into pads: walk into any wall (not only green ones) to climb it |
+
+Holding Y on a controller, or tapping Shift on touch, steps through: cat legs, wings, grip, all three, none.
+Tapping Y is still the dog trick. Try gliding from the office tower roof across Middle Street into the park.
+
 ## The Shiba's stretchy tail
 
 In Shiba form the hero's tail stretches like rubber, out to about 11 m (16 m when big).
@@ -300,6 +315,8 @@ Everything is in `greybox.js`, in labelled sections:
 - `mover(...)` and `zipline(...)` (just after `buildLevel()`) – moving platforms and ziplines; `sfx()` – the sounds
 - `PROP_KIND`, `addProp(...)`, `addToppler(...)` – props, pins and dominoes (placed at the end of the CREATURES section)
 - `makeCritter(...)` with `spiderAI`, `eagleAI`, `snakeAI` and `spiderPose`, `eaglePose`, `snakePose` – the creatures
+- `PARTIAL SHIFTS` section – `SHIFT` (what is on), `WING_RAYS` (the wing bones), `updateShift()` (bone growth),
+  `shiftGlide()` and `poseShift()`; jumps, sprint, landings and `tryGrab()` read `shiftK()` / `gripOn()`
 - `CITY` section – `piece()`, `building()`, `fireEscape()`, `car()`, `bus()`, `lamp()`, `tree()` and `buildCity()` (the
   city layout); `WORLD` is the playable area
 - `MT` – the mount's speeds, jump, flight and swim numbers; `updateMount()` its movement; `poseMount()` its animation
