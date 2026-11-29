@@ -146,6 +146,17 @@ Nothing lives on Select.
   the only thing that hunts you, after dark, in the open, away from people. The real dangers are cars, people
   and animal control. BIG TOM still LEAPS across the lot once you have pushed him to it (a long red strip shows
   where), and he and the King call for help at half health. A boss's health bar shows along the bottom.
+- **Being a good cat.** The other side of heat. Mice live by the garages, sheds and bins, rats behind the
+  dumpsters: they bolt when you walk at them, so stalk (sneak) and pounce. A catch goes in your mouth (MOUSE, RAT:
+  worth something, and Louie, OPIE, Scout and Ranger take them as favours) and people are glad of it: catch one
+  where someone can see and the street cheers. Lost pets go missing (some trips, from the third on): a name, and a
+  dotted circle on the minimap where it was last seen. It hides in a bush or under a car and mews when you are
+  near; find it and it follows you; walk it to its house (marked once it is with you) for a reward on the porch.
+  A fight, a hit or 2 paws of heat and it panics and hides again. All of this is your REPUTATION (0-100, on the
+  gate screen and the end screen): kids picking you up, catches, lost pets home. Scenes cost it. 20 THE
+  NEIGHBORHOOD CAT; 40 A GOOD CAT: grumps stop throwing shoes, walkers hand you food; 70 EVERYBODY'S CAT: once,
+  caught with 3+ paws, the whole street vouches for you and there is no strike (costs 40). Heat builds slower on a
+  cat people like (up to half as fast).
 - **The record.** Be a bad cat and animal control remembers. Caught with 1 or 2 paws of heat: a warning, and Will
   picks you up from the shelter. Caught with 3 or more: a STRIKE. Strike 2 is the final warning, and Will pays a
   fine (half of everything in the stash). Strike 3: they keep the cat, for good. Will and Erin bring home a new
@@ -178,6 +189,7 @@ src/models.js    meshes: cast, animals, props, decorations; bakes each map into 
 src/scenes.js    camera and 3D drawing
 src/traffic.js   cars, buses, trucks, bikes, police, people, accidents on the traced road network
 src/heat.js      heat (wanted level), deadly traffic, people who fight back
+src/goodcat.js   mice and rats, reputation, lost pets
 src/neighbors.js the neighbors: who they are, their houses, days, talk, asks, friendship, looks
 src/ui.js        HUD and menus
 src/main.js      boot, loop, test hooks (window.__oc under automation)
@@ -217,6 +229,7 @@ node test/reach.js    flood-fills both maps: every bin, mission item, exit and s
 node test/animals.js  skunk spray and stink, a goose chase, the near/far loot odds, climbing (dog can't,
                       raccoon can), an alley cat finding its way round a 280-wide building, BIG TOM, rain
 node test/neighbors.js houses, a whole day on the sidewalks, asks of each kind, friends not reporting, feeding, the old collar
+node test/goodcat.js  mice bolt, stalking catches one, rats cheered, reputation vs heat, shoes, the street vouching, a lost cat home
 node test/realism.js  animals keep away unless provoked, territorial warnings, birds never attack, the coyote and people,
                       raccoons at the bins, the three-strike record and a new cat
 node test/heat.js     run over at speed, slow bumps, nine lives, heat only when witnessed, brooms, vans to the last-seen spot, cooling off

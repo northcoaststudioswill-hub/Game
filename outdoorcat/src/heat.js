@@ -24,7 +24,7 @@ function witness(x,y,r){r=r||150;if(Math.hypot(x-C.x,y-C.y)<20&&C.sneak&&hideSpo
  if(!b)for(const n of RUN.npcs||[]){if(n.hidden||nbLv(n.id)>=2)continue;const d=Math.hypot(n.x-x,n.y-y);if(d<r&&d<bd&&mapLOS(RUN.M,n.x,n.y,x,y)){b=n;bd=d}}
  if(!b)for(const v of RUN.vehs||[]){if(v.gone||v.kind==='bike'||v.wreck)continue;const d=Math.hypot(v.x-x,v.y-y);if(d<r*(v.kind==='van'||v.kind==='police'?1.2:.7)&&d<bd&&mapLOS(RUN.M,v.x,v.y,x,y)){b=v;bd=d}}
  return b}
-function heatAdd(n,why){const lv0=heatLv();RUN.heat=Math.min(5.99,(RUN.heat||0)+n);RUN.heatSeen={x:C.x,y:C.y};RUN.heatUnseen=0;const lv=heatLv();
+function heatAdd(n,why){n*=1-(SV.rep||0)/200;if(typeof repAdd==='function')repAdd(-n*10);const lv0=heatLv();RUN.heat=Math.min(5.99,(RUN.heat||0)+n);RUN.heatSeen={x:C.x,y:C.y};RUN.heatUnseen=0;const lv=heatLv();
  RUN.heatPeak=Math.max(RUN.heatPeak||0,lv);SV.stats.heat=Math.max(SV.stats.heat||0,lv);
  if(lv>lv0){say(lv===1&&!SV.stats.heatTold?'PEOPLE SAW THAT. GET OUT OF SIGHT TO COOL OFF.':HEATN[lv]+(why?' - '+why:''),3,lv>=3?'#ff5a4a':'#ff8a7a');SV.stats.heatTold=1;
   snd(520+lv*90,.12,300,'square',.04);setTimeout(()=>snd(520+lv*90,.12,300,'square',.04),160)}}
@@ -100,7 +100,7 @@ function pedHostile(p,dt,dc,sees){const lv=heatLv();
   return true}
  /* starting trouble: who decides they have had enough */
  if(!sees||C.down||p.type==='catcher'||p.type==='cop'||p.type==='kid'||p.type==='mail'||p.watch||p.truck)return false;
- if(p.type==='grump'&&lv>=1&&(p.shoeT=(p.shoeT||0)-dt)<=0&&dc>24&&dc<120){p.shoeT=R(2.4,3.6);const dx=C.x-p.x,dy=C.y-p.y;
+ if(p.type==='grump'&&lv>=1&&(SV.rep||0)<40&&(p.shoeT=(p.shoeT||0)-dt)<=0&&dc>24&&dc<120){p.shoeT=R(2.4,3.6);const dx=C.x-p.x,dy=C.y-p.y;
   RUN.projs.push({x:p.x,y:p.y,vx:dx/dc*170,vy:dy/dc*170,life:1,dmg:lv>=3?14:10,c:'#5a3a2a',big:1,by:'shoe'});pedSay(p,lv>=3?'TAKE THAT!':'GO ON, GIT!','#ff8a7a');snd(400,.06,200,'square',.03)}
  if(lv>=(p.type==='grump'?2:4)&&p.cool<=0&&dc<110&&Math.random()<dt*(lv>=5?2:.8)){p.state='angry';p.t3=0;pedSay(p,'I\'VE GOT IT!','#ff8a7a');return true}
  return false}

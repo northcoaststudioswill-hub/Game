@@ -89,7 +89,7 @@ const vhonk=v=>{if(v.honkT>0)return;v.honkT=3;if(v.kind==='bike'){snd(1800,.08,0
  snd(400,.22,390,'square',.035);setTimeout(()=>snd(380,.3,370,'square',.035),160);ftxt(v.x,v.y,v.kind==='bus'?'HOOONK':'HONK','#ffd94d')};
 function vUpdate(v,dt){const E=NETW.edges[v.e];if(v.honkT>0)v.honkT-=dt;
  if(v.wreck){v.spd=0;return}
- if(v.selling>0){v.selling-=dt;if(Math.random()<dt*.5){const x=v.x-v.ty*18+R(-8,8),y=v.y+v.tx*18+R(-8,8);if(!mapBlocked(RUN.M,x,y,3))RUN.treats.push({x,y,t:30})}}
+ if(v.selling>0){v.selling-=dt;if(Math.random()<dt*.8){const x=v.x-v.ty*18+R(-8,8),y=v.y+v.tx*18+R(-8,8);if(!mapBlocked(RUN.M,x,y,3))RUN.treats.push({x,y,t:30})}}
  if(v.stopT>0){v.stopT-=dt;v.spd=Math.max(0,v.spd-320*dt);v.rx=lerp(v.rx,v.x,Math.min(1,dt*8));v.ry=lerp(v.ry,v.y,Math.min(1,dt*8));return}
  /* the ice cream truck plays its tune, pulls over now and then, and the kids come running */
  if(v.kind==='icecream'){v.tune=(v.tune||0)-ADTsim;if(v.tune<=0&&Math.hypot(v.x-C.x,v.y-C.y)<650){const N=[784,659,784,880,784,659,587,659];v.ni=((v.ni||0)+1)%N.length;v.tune=.26;snd(N[v.ni],.22,0,'triangle',.022)}
@@ -178,12 +178,12 @@ function pedUpdate(p,dt){p.t+=dt;if(p.cool>0)p.cool-=dt;if(p.talkT>0)p.talkT-=dt
  if(p.watch&&!p.watch.done){const w=p.watch;if(walkTo(p,w.x+(p.id-.5)*60,w.y+(p.id>.5?30:-30),p.spd,dt)<4)p.yaw+=wrapA(Math.atan2(w.x-p.x,w.y-p.y)-p.yaw)*Math.min(1,dt*4);if(Math.random()<dt*.1)pedSay(p,p.id>.5?'OH NO':'IS EVERYONE OKAY?');return}
  /* reactions */
  if(p.state==='chase'){p.t3=(p.t3||0)+dt;if(dc>150||p.t3>6||C.down){p.state=null;p.cool=15;pedSay(p,'AWW, KITTY...')}else{walkTo(p,C.x,C.y,56,dt);
-   if(dc<10&&!C.up&&C.inv<=0){C.held=1.8;C.hp=Math.min(catStats().hp,C.hp+8);ftxt(C.x,C.y,'+8 PURR','#a8f080');pedSay(p,'SO SOFT!');p.state=null;p.cool=25}}return}
+   if(dc<10&&!C.up&&C.inv<=0){C.held=1.8;C.hp=Math.min(catStats().hp,C.hp+8);ftxt(C.x,C.y,'+8 PURR','#a8f080');pedSay(p,'SO SOFT!');p.state=null;p.cool=25;repAdd(1)}}return}
  if(sees&&p.cool<=0){
   if(p.type==='kid'){p.state='chase';p.t3=0;pedSay(p,'KITTY!','#ffd94d');return}
   if(p.type==='grump'&&dc<65){p.cool=10;pedSay(p,'SHOO! GET OUT OF HERE!','#ff8a7a');noise(.2,.3,600);
    const l=dc||1;C.kx=(C.x-p.x)/l*160;C.ky=(C.y-p.y)/l*160;let n=0;for(const e of RUN.foes){if(e.dead||FOES[e.kind].boss||e.kind==='deer')continue;if(Math.hypot(e.x-C.x,e.y-C.y)<170){e.flee=2.5;e.aw=1;n++}}if(n)say('THE YELLING SENT EVERYTHING RUNNING',2,'#ffb060')}
-  else if(p.type==='walker'&&dc<55){p.cool=14;pedSay(p,Math.random()<.5?'AWW, LOOK AT YOU':'HI KITTY');if(Math.random()<.25){dropItem('wing',p.x,p.y,true);pedSay(p,'OOPS, MY LUNCH')}}}
+  else if(p.type==='walker'&&dc<55){p.cool=14;pedSay(p,Math.random()<.5?'AWW, LOOK AT YOU':'HI KITTY');if((SV.rep||0)>=40&&Math.random()<.5){dropItem(Math.random()<.5?'tuna':'wing',p.x,p.y,true);pedSay(p,'THERE IS THAT GOOD KITTY. HERE.','#a8f080')}else if(Math.random()<.25){dropItem('wing',p.x,p.y,true);pedSay(p,'OOPS, MY LUNCH')}}}
  /* joggers do not stop for anyone */
  if(p.type==='jogger'&&dc<9&&!C.up&&C.inv<=0&&p.cool<=0){p.cool=3;const l=dc||1;C.kx=(C.x-p.x)/l*120;C.ky=(C.y-p.y)/l*120;C.daze=.35;pedSay(p,'SORRY!')}
  /* the dog on the leash */
@@ -205,8 +205,9 @@ function pedUpdate(p,dt){p.t+=dt;if(p.cool>0)p.cool-=dt;if(p.talkT>0)p.talkT-=dt
 /* caught. With a little heat it is a trip to the shelter and Will picks you up. With real heat (3 paws or more) it goes on
    your record: a strike. The second strike costs Will a fine (half of what is in the stash). The third: they keep you */
 function caught(){if(C.down)return;C.down=true;C.up=null;C.z=0;SV.stats.caught=(SV.stats.caught||0)+1;const lv=heatLv();let strike=0,fine=0,putdown=false;
- if(lv>=3){SV.strikes=(SV.strikes||0)+1;strike=SV.strikes;SV.clean=0;if(strike===2)for(const k in SV.stash){const n=Math.floor(SV.stash[k]/2);fine+=n;SV.stash[k]-=n}if(strike>=3)putdown=true}
- RUN.result={ok:false,caught:true,lv,strike,fine,putdown,lost:RUN.pack.length,kept:[],xp:RUN.xp,kills:RUN.kills,t:RUN.t,lvl:SV.lvl-RUN.was.lvl};RUN.overT=1.6;svSave();snd(300,.4,150,'square',.05)}
+ let standing=false;if(lv>=3&&(SV.rep||0)>=70){standing=true;SV.rep-=40}
+ else if(lv>=3){SV.strikes=(SV.strikes||0)+1;strike=SV.strikes;SV.clean=0;if(strike===2)for(const k in SV.stash){const n=Math.floor(SV.stash[k]/2);fine+=n;SV.stash[k]-=n}if(strike>=3)putdown=true}
+ RUN.result={ok:false,caught:true,lv,strike,fine,putdown,standing,lost:RUN.pack.length,kept:[],xp:RUN.xp,kills:RUN.kills,t:RUN.t,lvl:SV.lvl-RUN.was.lvl};RUN.overT=1.6;svSave();snd(300,.4,150,'square',.05)}
 
 /* ---------------- the cat, pushed about ---------------- */
 function catPushed(dt){let busy=false;
