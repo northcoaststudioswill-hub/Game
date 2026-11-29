@@ -21,11 +21,17 @@ const MISSIONS = {
   ox: { kicker: 'Waking Year 318 · Day 0', sub: 'Chapter One · A Loud Knock', blurb: 'A hijacked ore hauler is burning for Meridian. The Cordon\'s most famous Commander is going aboard.', go: 'Board the Ox', label: 'Chapter One · A Loud Knock' },
   midwatch: { kicker: 'Waking Year 318 · Day 41', sub: 'Chapter Three · Midwatch', blurb: 'One silent hour a year, for someone who will never know you kept it. The Council has sent her to light Lowmarket\'s first lantern.', go: 'Light the lantern', label: 'Chapter Three · Midwatch' },
   struck: { kicker: 'Waking Year 318 · Day 50', sub: 'Chapter Four · Struck', blurb: 'The inquiry has its answer and the Roll has one name fewer. Then a four-minute lift ride to the Spine, in chains, with three men who lost people at Lowmarket.', go: 'Go down to the Vaults', label: 'Chapter Four · Struck' },
+  tug: { kicker: 'The Drop · In orbit', sub: 'The Second Opinion', blurb: 'A convict salvage tug over the poisoned planet. Talk to the crew, spend your hours on gear, and pick the next drop.', go: 'Come aboard', label: 'The Second Opinion · Home' },
+  terra: { kicker: 'The Drop · Harbor', sub: 'Salvage · Terraforming Station Six', blurb: 'Abandoned two hundred years ago, still standing, still guarded by its own machines. Derya Karaca\'s crew is dropping on it too.', go: 'Drop', label: 'The Drop · Terraforming Station' },
   harbor: { kicker: 'The Drop · Harbor', sub: 'Salvage · The Coast Lander', blurb: 'Life sentence, convict salvage crew. First job on the poisoned planet: a crashed lander on a dead coast, before the filters run out and before a rival crew gets there.', go: 'Drop', label: 'The Drop · First Salvage' },
 };
 const MISSION = MISSIONS[location.hash.slice(1)] ? location.hash.slice(1) : 'ox';
-const OX = MISSION === 'ox', MW = MISSION === 'midwatch', HB = MISSION === 'harbor', ST = MISSION === 'struck', MD = MISSIONS[MISSION];
+const HL = MISSION === 'harbor', TF = MISSION === 'terra', TG = MISSION === 'tug';
+const OX = MISSION === 'ox', MW = MISSION === 'midwatch', HB = HL || TF, ST = MISSION === 'struck', MD = MISSIONS[MISSION];
 addEventListener('hashchange', () => location.reload());
+const SAVE = { hours: 0, filters: 0, plate: 0, spare: 0, drops: {} };
+try { Object.assign(SAVE, JSON.parse(localStorage.getItem('qb-save') || '{}')); } catch (e) { }
+function saveGame() { try { localStorage.setItem('qb-save', JSON.stringify(SAVE)); } catch (e) { } }
 
 const canvas = $('c');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: !COARSE, powerPreference: 'high-performance' });
@@ -268,6 +274,16 @@ const ROOMS = OX ? {
   // the Vaults under the forward cap (the Roll on the walls), and a spoke lift car, not connected: she is moved between them
   vaults: { x0: -6, x1: 6, z0: -13, z1: 0, h: 5.5, strip: 'cold', name: 'The Vaults' },
   car: { x0: -4, x1: 4, z0: -34, z1: -23, h: 4.2, strip: 'amber', name: 'Spoke lift car', window: { side: 'x1', a0: -32.5, a1: -24.5, y0: .9, y1: 3.2 } },
+} : TG ? {
+  // the Second Opinion: a mess with the crew and a gear bench, a short passage, the drop bay
+  mess: { x0: -4.5, x1: 4.5, z0: -8, z1: 0, h: 3.2, strip: 'amber', name: 'Mess', window: { side: 'x1', a0: -6.5, a1: -1.5, y0: 1, y1: 2.6 } },
+  pass: { x0: -1.3, x1: 1.3, z0: -10, z1: -8, h: 2.8, corr: true },
+  bay: { x0: -5.5, x1: 5.5, z0: -21, z1: -10, h: 5, strip: 'cold', name: 'Drop bay', window: { side: 'z0', a0: -4.5, a1: 4.5, y0: 1, y1: 4.2 } },
+} : TF ? {
+  // Terraforming Station Six: landing pad, machine yard, and the processor hall
+  pad: { x0: -6, x1: 6, z0: -8, z1: 4, h: 40, open: true, link: true, floor: 'ground' },
+  yard: { x0: -14, x1: 14, z0: -28, z1: -8, h: 40, open: true, floor: 'ground' },
+  hall: { x0: -8, x1: 8, z0: -48, z1: -28, h: 10, link: true, strip: 'red', name: 'Processor hall', holes: { z1: [{ a0: -1.6, a1: 1.6, y1: 3.4 }] } },
 } : MW ? {
   // Lowmarket on the Floor of Meridian: open sky (the drum overhead), storefront walls, Bulkhead Nine at z = -14
   square: { x0: -10, x1: 10, z0: -14, z1: 0, h: 40, open: true, floor: 'cobble', wallH: 4.5, holes: { z0: [{ a0: -3.5, a1: 3.5 }] } },
@@ -439,7 +455,8 @@ for (let i = 0; i < 8; i++) {
 }
 meridian.position.set(-220, 40, -700); meridian.rotation.y = .35;
 
-sky.visible = harbor.visible = meridian.visible = OX;
+sky.visible = harbor.visible = OX || TG; meridian.visible = OX;
+if (TG) { harbor.position.set(260, -520, -620); }
 
 // ---------------------------------------------------------------- characters
 // Shared pose language (model space; characters face +Z, their left is +X):
@@ -701,6 +718,7 @@ function knockOut(e) {
 function hurtPlayer(dmg, fx_, fz) {
   if (player.inv > 0 || player.state === 'down' || G.cut) return false;
   if (player.state === 'dodge') return false;
+  if (HB && SAVE.plate) dmg = Math.round(dmg * .75);
   player.hp -= dmg; player.lastHurt = G.t; SFX.hurt(); shake(.3); hitstop(.05);
   $('flash').style.opacity = .28; setTimeout(() => $('flash').style.opacity = 0, 90);
   player.vx += fx_ * 4; player.vz += fz * 4; player.inv = .35;
@@ -907,7 +925,8 @@ deryaA = spawnAlly('DERYA', { suit: 0x1e6a6a, trim: 0x203034, visor: 0x40fff0, s
 }
 $('start').disabled = false; $('start').textContent = MD.go;
 // title: this mission's card, plus the chapter select
-document.querySelector('#count .lbl').textContent = MW ? 'BROUGHT OUT' : 'COUNT';
+document.querySelector('#count .lbl').textContent = MW ? 'BROUGHT OUT' : TG ? 'YOUR HOURS' : 'COUNT';
+if (TG) $('cnt').textContent = SAVE.hours;
 $('tkick').textContent = MD.kicker; $('tsub').textContent = MD.sub; $('tblurb').textContent = MD.blurb;
 $('chapters').innerHTML = Object.entries(MISSIONS).map(([k, m]) => `<a href="#${k}" class="ch${k === MISSION ? ' on' : ''}">${m.label}</a>`).join('');
 
@@ -1149,15 +1168,30 @@ if (MW) MH.world = dt => {
 // Convict salvage under the Lindqvist concession. 1.1 g, corrosive air, filters that wear out, a storm wall on
 // the sea, and a rival crew from the tug Gannet who think this coast is theirs. Pay is in hours.
 const HBS = { hours: 0, filter: 1, items: [], got: [], drops: [], beats: {}, extract: false };
+// salvage: voyage-era, worth hours (both Harbor sites)
+const glow = new THREE.MeshStandardMaterial({ color: 0x1a3a40, emissive: 0x5fe8ff, emissiveIntensity: 1.2, roughness: .4, metalness: .6 });
+function item(id, name, hours, x, z, kind) {
+    const g = new THREE.Group(); g.position.set(x, 0, z); scene.add(g);
+    if (kind === 'plate') { const m = box(1.4, .08, .9, glow, 0, .3, 0, g); m.rotation.z = .3; }
+    if (kind === 'cable') { const m = new THREE.Mesh(new THREE.TorusGeometry(.4, .14, 8, 20), glow); m.position.y = .4; m.rotation.x = 1.2; g.add(m); }
+    if (kind === 'pod') { const m = new THREE.Mesh(new THREE.CapsuleGeometry(.45, 1.6, 4, 12), glow); m.rotation.z = Math.PI / 2; m.position.y = .5; g.add(m); box(2.2, .2, 1, M.dark, 0, .1, 0, g); }
+    if (kind === 'core') { const m = box(.6, .8, .6, glow, 0, .9, 0, g); box(.9, .5, .9, M.dark, 0, .25, 0, g); m.userData.spin = 1; }
+    if (kind === 'filter') { const m = new THREE.Mesh(new THREE.CylinderGeometry(.16, .16, .5, 12), new THREE.MeshBasicMaterial({ color: 0xffd23a })); m.position.y = .35; g.add(m); }
+    const it = { id, name, hours, x, z, kind, g, taken: false }; HBS.items.push(it);
+    USES.push({ id, x, z, r: kind === 'pod' || kind === 'core' ? 2.3 : 1.7, can: () => !it.taken && G.input, use: () => hbTake(it) });
+    return it;
+}
+
 if (HB) {
   scene.background.set(0xb3a676); scene.fog.color.set(0xab9f72); scene.fog.near = 20; scene.fog.far = 135;
   hemi.color.set(0xeadba6); hemi.groundColor.set(0x4a4434); hemi.intensity = 1.55; keyLight.color.set(0xfff0c0); keyLight.intensity = .7; playerLight.intensity = 3;
   player.x = 0; player.z = .5; player.yaw = Math.PI; G.checkpoint = { x: 0, z: -2 };
   // the dead coast: grit to the horizon on one side, a sterile sea on the other
   box(500, .2, 500, M.ground, -230, -.14, -60, scene, 4);
+  if (TF) box(500, .2, 500, M.ground, 270, -.14, -60, scene, 4); // inland: no sea
   const sea = new THREE.Mesh(new THREE.PlaneGeometry(1400, 1400), new THREE.MeshStandardMaterial({ color: 0x3e4b45, roughness: .22, metalness: .55 }));
-  sea.rotation.x = -Math.PI / 2; sea.position.set(720, -.7, -60); scene.add(sea); HBS.sea = sea;
-  box(3, .5, 500, mat(null, 0xcfc49a, 1, 0), 21.5, -.35, -60, scene); // salt rime at the waterline
+  sea.rotation.x = -Math.PI / 2; sea.position.set(720, -.7, -60); scene.add(sea); HBS.sea = sea; sea.visible = HL;
+  if (HL) box(3, .5, 500, mat(null, 0xcfc49a, 1, 0), 21.5, -.35, -60, scene); // salt rime at the waterline
   // the storm wall: weather that crosses an ocean for days
   const wallTex = canvasTex(512, 512, (g, w, h) => {
     const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(150,140,110,0)'); gr.addColorStop(.25, 'rgba(90,86,74,.85)'); gr.addColorStop(1, 'rgba(36,36,34,1)'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
@@ -1181,6 +1215,11 @@ if (HB) {
   for (const [x, z] of [[-1.3, -1.8], [1.3, -1.8], [-1.3, 1.8], [1.3, 1.8]]) box(.2, .7, .2, M.beam, x, .35, z, skiff);
   blockers.push({ x0: -10.2, x1: -6.8, z0: .7, z1: 5.3 });
   const padRing = new THREE.Mesh(new THREE.RingGeometry(3.3, 3.6, 40), new THREE.MeshBasicMaterial({ color: 0xffb347, transparent: true, opacity: .55 })); padRing.rotation.x = -Math.PI / 2; padRing.position.set(0, .03, -1); scene.add(padRing); HBS.padRing = padRing;
+  $('fuel').style.display = 'block'; $('fuel').querySelector('.lbl').textContent = 'SUIT FILTER';
+  HBS.insideZ = TF ? -28 : -34;
+  if (SAVE.spare) item('spare', 'Spare filter', 0, 2.5, -4, 'filter');
+}
+if (HL) {
   // the crashed lander: half buried, open at the nose, its inside is the 'hull' room
   const scorch = mat(null, 0x4b4a45, .75, .55);
   const lander = new THREE.Mesh(new THREE.CylinderGeometry(4.3, 4.3, 17, 28, 1, true), scorch); lander.rotation.x = Math.PI / 2; lander.position.set(0, 2.3, -42.5); scene.add(lander);
@@ -1193,19 +1232,6 @@ if (HB) {
     const c = Math.abs(Math.cos(r)), sn = Math.abs(Math.sin(r)); blockers.push({ x0: x - (c * w + sn * d) / 2, x1: x + (c * w + sn * d) / 2, z0: z - (sn * w + c * d) / 2, z1: z + (sn * w + c * d) / 2 });
   }
   for (let i = 0; i < 40; i++) { const sp = box(rnd(.2, .9), rnd(.05, .3), rnd(.2, .9), scorch, rnd(-14, 14), .05, rnd(-33, -9), scene); sp.rotation.set(rnd(-.3, .3), rnd(0, 3), rnd(-.3, .3)); }
-  // salvage: voyage-era, worth hours
-  const glow = new THREE.MeshStandardMaterial({ color: 0x1a3a40, emissive: 0x5fe8ff, emissiveIntensity: 1.2, roughness: .4, metalness: .6 });
-  const item = (id, name, hours, x, z, kind) => {
-    const g = new THREE.Group(); g.position.set(x, 0, z); scene.add(g);
-    if (kind === 'plate') { const m = box(1.4, .08, .9, glow, 0, .3, 0, g); m.rotation.z = .3; }
-    if (kind === 'cable') { const m = new THREE.Mesh(new THREE.TorusGeometry(.4, .14, 8, 20), glow); m.position.y = .4; m.rotation.x = 1.2; g.add(m); }
-    if (kind === 'pod') { const m = new THREE.Mesh(new THREE.CapsuleGeometry(.45, 1.6, 4, 12), glow); m.rotation.z = Math.PI / 2; m.position.y = .5; g.add(m); box(2.2, .2, 1, M.dark, 0, .1, 0, g); }
-    if (kind === 'core') { const m = box(.6, .8, .6, glow, 0, .9, 0, g); box(.9, .5, .9, M.dark, 0, .25, 0, g); m.userData.spin = 1; }
-    if (kind === 'filter') { const m = new THREE.Mesh(new THREE.CylinderGeometry(.16, .16, .5, 12), new THREE.MeshBasicMaterial({ color: 0xffd23a })); m.position.y = .35; g.add(m); }
-    const it = { id, name, hours, x, z, kind, g, taken: false }; HBS.items.push(it);
-    USES.push({ id, x, z, r: kind === 'pod' || kind === 'core' ? 2.3 : 1.7, can: () => !it.taken && G.input, use: () => hbTake(it) });
-    return it;
-  };
   item('plate1', 'Voyage alloy plate', 35, -9.5, -15, 'plate'); item('plate2', 'Voyage alloy plate', 35, 10.5, -14, 'plate'); item('plate3', 'Voyage alloy plate', 35, -12, -29, 'plate');
   item('cable', 'Spool of voyage cable', 55, 7.5, -30.5, 'cable'); item('pod', 'Preservation chamber, empty', 140, -7, -31.8, 'pod');
   item('core', 'Lander data core', 220, 0, -48.4, 'core');
@@ -1233,7 +1259,7 @@ function hbTake(it) {
   HBS.hours += it.hours; HBS.got.push(it); tone(523, .12, 'sine', .06); tone(784, .2, 'sine', .05);
   hint(`+${it.hours} h · ${it.name}`, 3.5); objective(HBS.extract ? 'Back to the pad' : `Haul: ${HBS.hours} h · find the lander's data core`);
   if (it.kind === 'pod' && !HBS.beats.pod) { HBS.beats.pod = 1; say('A preservation chamber. Empty. Somebody\'s great-great-grandmother slept in this for two hundred years, and I\'m going to sell it by the kilo.', L('MIRIAM~', 'Gently with that one. They used to sing to them.')); }
-  if (it.kind === 'core') {
+  if (it.kind === 'core' && HL) {
     say(L('MIRIAM~', 'That\'s the one. Lander cores keep their logs. Somebody thought this lander was worth forgetting.'),
       L('SEALER~', 'Captain Sealer would like it noted that he has a bad feeling, and that he is usually right, and that nobody ever notes it.'));
     after(hbGannet, 4500);
@@ -1246,7 +1272,7 @@ function hbGannet() {
     L('DERYA~', 'They gave me a seat. I\'m only the pilot. Hollin\'s the one you want to worry about.'));
   objective('Lander inbound'); const s = HBS.gannetShip; s.visible = true; s.position.set(13, 40, -15); HBS.gannetT = 0; SFX.rumble(4);
 }
-if (HB) MH.intro = () => {
+if (HL) MH.intro = () => {
   objective('Salvage the lander · find its data core');
   say('Harbor. From orbit it\'s blue and white. From here it\'s yellow, and it wants to eat my suit.',
     'One point one g. Everything I own weighs more down here, including my opinions.',
@@ -1257,17 +1283,24 @@ if (HB) MH.intro = () => {
   hint(`Glowing wreckage is salvage · ${KEY.use} to take it`, 7);
   after(() => hint('Watch the SUIT FILTER bar · yellow canisters refill it', 6), 9000);
 };
-if (HB) MH.update = dt => {
-  const p = player, S = HBS;
-  MH.boss && MH.boss(dt);
-  // filters wear out; the lander's inside is sheltered from the rain
-  const inside = p.z < -34;
-  S.filter = Math.max(0, S.filter - dt / (inside ? 260 : 165)); $('fuelbar').style.width = (S.filter * 100).toFixed(1) + '%';
+function hbFilter(dt) {
+  const p = player, S = HBS, inside = p.z < S.insideZ;
+  S.filter = Math.max(0, S.filter - dt / ((inside ? 260 : 165) * (SAVE.filters ? 1.4 : 1))); $('fuelbar').style.width = (S.filter * 100).toFixed(1) + '%';
   if (S.filter <= 0 && p.state !== 'down') {
     p.hp -= dt * 6; p.lastHurt = G.t; if (p.hp <= 0) { p.hp = 0; playerDown(); }
     if (!S.beats.choke) { S.beats.choke = 1; say('The filter\'s gone. The air tastes like a battery and burns like an argument.'); hint('Filter empty · find a yellow canister or get to the pad', 5); }
   }
   if (S.filter < .25 && !S.beats.low) { S.beats.low = 1; say(L('NOOR~', 'Your filter\'s under a quarter. That\'s not a suggestion.')); }
+}
+function hbPayout(site) {
+  const S = HBS, tug = Math.round(S.hours * .4), con = Math.round(S.hours * .35), mine = S.hours - tug - con;
+  SAVE.hours += mine; SAVE.drops[site] = (SAVE.drops[site] || 0) + 1; saveGame();
+  return { tug, con, mine };
+}
+if (HL) MH.update = dt => {
+  const p = player, S = HBS;
+  MH.boss && MH.boss(dt);
+  hbFilter(dt);
   // the Gannet comes down
   if (S.gannetCalled && !S.gannetLanded) {
     S.gannetT += dt; const s = S.gannetShip, k = clamp(S.gannetT / 5, 0, 1);
@@ -1277,12 +1310,12 @@ if (HB) MH.update = dt => {
   // extraction
   if (S.extract && !S.done && p.z > -6 && Math.hypot(p.x, p.z + 1) < 3.6) {
     S.done = true; G.input = false; SFX.rumble(2.5);
-    const tug = Math.round(S.hours * .4), con = Math.round(S.hours * .35), mine = S.hours - tug - con;
+    const { tug, con, mine } = hbPayout('harbor');
     say(L('SEALER~', 'Captain Sealer welcomes his convict home, alive, which is cheaper.'),
       'The skiff lifts. Below me the coast goes back to being nobody\'s.',
       `${S.hours} hours of salvage. The tug takes forty percent. The Lindqvist concession takes thirty-five. I keep ${mine}.`,
       'Tobias Lindqvist earns money every time I bleed. I think about that a lot, down here.',
-      { fn: () => after(() => endMission('Tobias Lindqvist earns money every time I bleed.', `Hauled: ${S.hours} h · Second Opinion's cut: ${tug} h · Lindqvist concession: ${con} h · Yours: ${mine} h · Items: ${S.got.map(i => i.name).join(', ') || 'none'}`), 800) });
+      { fn: () => after(() => endMission('Tobias Lindqvist earns money every time I bleed.', `Hauled: ${S.hours} h · Second Opinion's cut: ${tug} h · Lindqvist concession: ${con} h · Yours: ${mine} h · Items: ${S.got.map(i => i.name).join(', ') || 'none'} · Your hours on the tug: ${SAVE.hours} h`), 800) });
   }
   if (S.extract) S.padRing.material.opacity = .45 + .4 * Math.sin(G.t * 4);
 };
@@ -1296,7 +1329,7 @@ if (HB) MH.world = dt => {
     rp[o] = x; rp[o + 1] = y; rp[o + 3] = x - .25; rp[o + 4] = y - .9;
   }
   S.rainMesh.geometry.attributes.position.needsUpdate = true;
-  S.rainMesh.visible = player.z > -34;
+  S.rainMesh.visible = player.z > S.insideZ;
   S.sea.position.y = -.7 + Math.sin(G.t * .4) * .05;
   // lightning in the storm wall
   S.lt = (S.lt || 6) - dt;
@@ -1403,7 +1436,7 @@ if (ST) MH.update = dt => {
 if (ST) MH.world = dt => { if (STS.phase === 'car') STS.shaft.offset.y -= dt * (1.2 + STS.ride * 2); };
 
 // ---------------------------------------------------------------- Hollin: the Gannet's boss fights like he means it
-if (HB) MH.boss = dt => {
+if (HL) MH.boss = dt => {
   const B = HBS.boss, p = player; if (!B) return;
   if (!B.alive) { if (!HBS.bossLine) { HBS.bossLine = 1; say(L('HOLLIN!', 'Keep the coast, then. It\'ll kill you slower than I would.')); } if (HBS.chg) { scene.remove(HBS.chg.lane); HBS.chg = null; } return; }
   if (!HBS.p2 && B.hp < B.T.hp * .5) {
@@ -1432,6 +1465,184 @@ if (HB) MH.boss = dt => {
       if (B.chargeWall) { B.chargeWall = false; B.state = 'stagger'; B.st = -.9; SFX.clang(); shake(.4); spark(B.x, 1.2, B.z, 0xffffff, 12, 4); } HBS.chT = HBS.p2 ? rnd(3.5, 5) : rnd(5.5, 8);
       if (!c.hit && !HBS.beats.missed) { HBS.beats.missed = 1; say('He hits the wreck behind me instead. It doesn\'t move. Neither, for a second, does he.'); B.state = 'stagger'; B.st = -.6; } }
   }
+};
+
+// ================================================================ THE SECOND OPINION (hub, in orbit over Harbor)
+// Talk to the crew, spend your hours on gear (saved on this device), pick the next drop.
+const TGS = { near: null, talk: {} };
+const GEAR = [
+  { id: 'filters', name: 'Better filters', desc: 'filters last 40% longer', cost: 60 },
+  { id: 'plate', name: 'Plated suit', desc: 'take 25% less damage on Harbor', cost: 90 },
+  { id: 'spare', name: 'Spare filter on every drop', desc: 'a yellow canister waits at the pad', cost: 40 },
+];
+const CREW = {
+  SEALER: { suit: 0x6a5838, trim: 0x2a2218, visor: 0xffd38a, scale: 1.08, at: [-2.6, -2.2], lines: [
+    ['SEALER', 'Captain Desmond Sealer, of the Second Opinion. Named for the second opinion of the doctor who told me I\'d die in debt. He was also right.'],
+    ['SEALER', 'Forty percent for the tug, thirty-five for the concession. I don\'t make the rules. I just make sure they\'re followed by other people.'],
+    ['SEALER', 'Captain Sealer would like it noted that he is a coward with excellent instincts. They\'re the same thing, mostly.'] ] },
+  NOOR: { suit: 0x2f6a6a, trim: 0x163232, visor: 0x9ff0e0, scale: .9, at: [2.8, -2.4], lines: [
+    ['NOOR', 'Don\'t.'],
+    ['NOOR', 'My cousin sold lamp oil in Lowmarket. On the far side of the Nine. You never knew her name. You only knew the number.'],
+    ['NOOR', 'I check your filters because a dead convict is paperwork. Don\'t mistake it for anything.'] ] },
+  MIRIAM: { suit: 0x5a4a6a, trim: 0x2a2232, visor: 0xe0d0ff, scale: .92, at: [-2.6, -6.2], lines: [
+    ['MIRIAM', 'Miriam Achterberg. I kept the Structure archive for thirty years, until I went looking in the parts of it nobody was supposed to read.'],
+    ['MIRIAM', 'Every site down there is a page somebody tore out of the record. We sell the pages by the kilo. I try to read them first.'],
+    ['MIRIAM', 'They call the first colony a failure. Ask yourself who decided that, and how quickly.'] ] },
+  RUSLAN: { suit: 0x5d6066, trim: 0x2a2c30, visor: 0xff8a50, scale: 1.1, at: [3, -6.6], lines: [
+    ['RUSLAN', 'Sealer put me on your crew. I asked for any other one.'],
+    ['RUSLAN', 'You counted us. In the lift. I heard you.'],
+    ['RUSLAN', 'If you go down there and don\'t come back, I\'m not carrying you. ...I\'ll think about it.'] ] },
+};
+if (TG) {
+  scene.background.set(0x020306); scene.fog.color.set(0x05070a); scene.fog.near = 20; scene.fog.far = 200;
+  hemi.intensity = 1.7; player.x = 0; player.z = -3.5; player.yaw = Math.PI; G.checkpoint = { x: 0, z: -3 }; G.gravity = 8.8;
+  // the mess: a table, bunks folded against the wall, everything patched
+  box(3, .8, 1.2, M.crate, 0, .4, -4.6, level, 1); blockers.push({ x0: -1.5, x1: 1.5, z0: -5.2, z1: -4 });
+  for (const sx of [-4.2, 4.2]) box(.4, 2.4, 3, M.dark, sx, 1.2, -2, level);
+  blockers.push({ x0: -4.5, x1: -4, z0: -3.5, z1: -.5 }, { x0: 4, x1: 4.5, z0: -3.5, z1: -.5 });
+  // the gear bench, three terminals
+  box(.7, 1, 4.4, M.dark, -4.1, .5, -6.2, level);
+  GEAR.forEach((g, i) => {
+    const z = -4.6 - i * 1.4, scr = box(.05, .45, .9, M.screen, -3.73, 1.25, z, level);
+    USES.push({ id: 'gear-' + g.id, x: -3.2, z, r: 1.1, label: () => SAVE[g.id] ? `${g.name} · owned` : `${KEY.use}: ${g.name} (${g.desc}) · ${g.cost} h`,
+      can: () => true, use: () => { if (SAVE[g.id]) { hint(`${g.name} · already fitted`, 3); return; }
+        if (SAVE.hours < g.cost) { hint(`${g.name} costs ${g.cost} h · you have ${SAVE.hours} h`, 3); say(L('SEALER', 'Captain Sealer runs a tug, not a charity. Come back richer.')); return; }
+        SAVE.hours -= g.cost; SAVE[g.id] = 1; saveGame(); $('cnt').textContent = SAVE.hours; scr.material = M.stripAmber; tone(523, .12, 'sine', .06); tone(784, .2, 'sine', .05); hint(`${g.name} fitted · ${SAVE.hours} h left`, 3); } });
+  });
+  blockers.push({ x0: -4.5, x1: -3.75, z0: -8.4, z1: -4 });
+  // the drop bay: the skiff, and the board where she picks the next site
+  const skiff = new THREE.Group(); skiff.position.set(0, 0, -16.5); level.add(skiff);
+  box(3.2, 1.4, 4.4, mat(null, 0x6a6650, .7, .5), 0, 1.2, 0, skiff); box(2.6, .3, 3.6, M.hazard, 0, 2.05, 0, skiff, .6);
+  blockers.push({ x0: -1.7, x1: 1.7, z0: -18.8, z1: -14.2 });
+  const board = canvasTex(512, 256, (g, w, h) => { g.fillStyle = '#10161a'; g.fillRect(0, 0, w, h); g.fillStyle = '#3fd28a'; g.font = 'bold 28px monospace'; g.fillText('CONCESSION SITES', 24, 44);
+    g.font = '22px monospace'; g.fillText('A  COAST LANDER ....... worked', 24, 104); g.fillText('B  TERRA STATION SIX .. open', 24, 144); g.fillStyle = '#ff6a4a'; g.fillText('X  THE LANDING ........ FORBIDDEN', 24, 204); }, false);
+  const bm = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 1.6), new THREE.MeshBasicMaterial({ map: board })); bm.position.set(5.2, 2.2, -13); bm.rotation.y = -Math.PI / 2; level.add(bm);
+  for (const [id, z, hash, name] of [['drop-lander', -12.2, 'harbor', 'the coast lander'], ['drop-terra', -14, 'terra', 'Terraforming Station Six']]) {
+    box(.5, 1, .6, M.dark, 5, .5, z, level); blockers.push({ x0: 4.7, x1: 5.5, z0: z - .3, z1: z + .3 });
+    USES.push({ id, x: 4.3, z, r: 1, label: () => `${KEY.use}: drop on ${name}`, can: () => true, use: () => { G.input = false; say(L('SEALER', 'Skiff\'s warm. Captain Sealer will be right here, at a safe distance.')); SFX.rumble(1.5); after(() => { location.hash = hash; }, 1800); } });
+  }
+  // the crew
+  for (const [name, c] of Object.entries(CREW)) {
+    c.h = humanoid({ suit: c.suit, trim: c.trim, visor: c.visor, scale: c.scale }); c.x = c.at[0]; c.z = c.at[1]; c.yaw = 0; c.ph = rnd(0, 6); c.i = 0;
+    blockers.push({ x0: c.x - .35, x1: c.x + .35, z0: c.z - .35, z1: c.z + .35 });
+    USES.push({ id: 'talk-' + name, x: c.x, z: c.z, r: 1.6, label: () => `${KEY.use}: talk to ${name[0] + name.slice(1).toLowerCase()}`, can: () => true,
+      use: () => { const l = c.lines[c.i % c.lines.length]; c.i++; flushStale(0); queue.length = 0; say(L(l[0], l[1])); c.talking = G.t + 4; } });
+  }
+}
+if (TG) MH.intro = () => {
+  objective('The Second Opinion · in orbit over Harbor');
+  const dropsDone = Object.keys(SAVE.drops).length;
+  say(dropsDone ? 'Back aboard. The tug smells like old filters and older arguments.' : 'The Second Opinion: a salvage tug held together by debt and tape. Home, now.',
+    `I have ${SAVE.hours} hours to my name. On Meridian that\'s a month\'s room. Down here it\'s a better filter, if Sealer\'s feeling generous.`);
+  hint('Walk up to the crew, the gear bench (left) or the drop board (in the bay)', 7);
+};
+if (TG) MH.update = dt => {
+  const t = useTarget(), u = t && USES.find(x => x.id === t);
+  if (t !== TGS.near) { TGS.near = t; if (u && u.label) hint(u.label(), 4); }
+  for (const [name, c] of Object.entries(CREW)) {
+    c.ph += dt; c.yaw += angDiff(c.yaw, Math.atan2(player.x - c.x, player.z - c.z)) * dt * 3;
+    c.h.root.position.set(c.x, 0, c.z); c.h.root.rotation.y = c.yaw;
+    c.h.pose(poseFor({ state: c.talking > G.t ? 'talk' : 'idle', t: G.t + c.x, phase: c.ph, speed: 0 }), 6, dt);
+  }
+};
+
+// ================================================================ TERRAFORMING STATION SIX (Harbor)
+// Huge machines, small interiors. Restore the relay, get through the hall's old automation to the processor core
+// before Derya's crew does, read the logs for Miriam, and get back to the pad.
+const TFS = { powered: false, race: 230, beats: {}, coreLost: false };
+if (TF) {
+  // the station: processor towers on the horizon, the size of districts
+  const towerM = mat(null, 0x3d3b35, .8, .5), ventM = new THREE.MeshBasicMaterial({ color: 0x2a2620, fog: false });
+  for (const [x, z, r, h] of [[0, -95, 22, 140], [-80, -160, 16, 110], [90, -190, 18, 120], [-140, -60, 10, 70]]) {
+    const t = new THREE.Mesh(new THREE.CylinderGeometry(r * .8, r, h, 28), towerM); t.position.set(x, h / 2 - 2, z); scene.add(t);
+    for (let k = 1; k < 5; k++) { const ring = new THREE.Mesh(new THREE.TorusGeometry(r * (1 - k * .04) + .6, 1.2, 6, 28), ventM); ring.rotation.x = Math.PI / 2; ring.position.set(x, k * h / 5, z); scene.add(ring); }
+  }
+  // the yard: condenser blocks, fan housings, a relay pylon
+  const condM = mat(null, 0x55524a, .7, .6);
+  for (const [x, z, w, d, h] of [[-9, -12, 3, 2.2, 2.6], [9.5, -11, 2.4, 3, 3], [-10, -22, 2.6, 2.6, 3.4], [-4.5, -19, 1.6, 1.6, 1.8], [6, -24, 3.2, 1.8, 2.2]]) {
+    box(w, h, d, condM, x, h / 2, z, scene); blockers.push({ x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2 });
+    box(w * .8, .1, d * .8, M.hazard, x, h + .05, z, scene, .6);
+  }
+  TFS.fans = [];
+  for (const [x, z] of [[-9, -12], [9.5, -11]]) { const f = new THREE.Group(); f.position.set(x, 3.2, z); scene.add(f); for (let b = 0; b < 4; b++) { const pv = new THREE.Group(); pv.rotation.y = b * Math.PI / 2; box(.25, .05, 1.1, M.dark, 0, 0, .55, pv); f.add(pv); } TFS.fans.push(f); }
+  // the relay
+  box(.8, 3.2, .8, M.beam, 11, 1.6, -18, scene); TFS.relayScr = box(.05, .6, .5, M.stripRed, 10.58, 1.4, -18, scene); blockers.push({ x0: 10.6, x1: 11.4, z0: -18.4, z1: -17.6 });
+  TFS.relayLight = new THREE.PointLight(0xff3020, 6, 8, 1.4); TFS.relayLight.position.set(10, 2.6, -18); scene.add(TFS.relayLight);
+  USES.push({ id: 'relay', x: 10.2, z: -18, r: 1.8, can: () => !TFS.powered, use: tfPower });
+  // the hall's door, dead until the relay is back
+  TFS.door = box(3.2, 3.4, .3, mat(null, 0x4c535b, .5, .8), 0, 1.7, -28.1, level); TFS.doorB = { x0: -1.6, x1: 1.6, z0: -28.3, z1: -27.9, on: true }; blockers.push(TFS.doorB);
+  // the hall: dead processors, a floor fan the size of a house, the logs, the core
+  for (const [x, z] of [[-5.5, -32], [5.5, -32], [-5.5, -40], [5.5, -40]]) { box(2.4, 4.5, 3, condM, x, 2.25, z, level); blockers.push({ x0: x - 1.2, x1: x + 1.2, z0: z - 1.5, z1: z + 1.5 }); box(.05, .8, 2, M.stripRed, x + (x < 0 ? 1.23 : -1.23), 2.4, z, level); }
+  const grate = new THREE.Mesh(new THREE.RingGeometry(1.2, 3, 32), new THREE.MeshStandardMaterial({ color: 0x1a1c1e, roughness: .6, metalness: .7, side: THREE.DoubleSide })); grate.rotation.x = -Math.PI / 2; grate.position.set(0, .02, -36); level.add(grate);
+  TFS.floorFan = new THREE.Group(); TFS.floorFan.position.set(0, -.3, -36); level.add(TFS.floorFan);
+  for (let b = 0; b < 6; b++) { const pv = new THREE.Group(); pv.rotation.y = b / 6 * Math.PI * 2; box(.5, .05, 2.6, M.beam, 0, 0, 1.4, pv); TFS.floorFan.add(pv); }
+  box(.6, 1.2, 1, M.dark, -7.4, .6, -44, level); TFS.logScr = box(.05, .6, .8, M.screen, -7.08, 1.2, -44, level); blockers.push({ x0: -7.8, x1: -7.1, z0: -44.5, z1: -43.5 });
+  USES.push({ id: 'logs', x: -6.6, z: -44, r: 1.8, can: () => TFS.powered && !TFS.logsRead, use: tfLogs });
+  // salvage
+  item('t-plate1', 'Voyage alloy plate', 35, -12, -16, 'plate'); item('t-plate2', 'Voyage alloy plate', 35, 12.5, -25.5, 'plate');
+  item('t-cable', 'Spool of voyage cable', 55, -2, -25, 'cable'); item('t-coil', 'Condenser coil', 70, 6.5, -46, 'cable');
+  TFS.core = item('t-core', 'Atmospheric processor core', 260, 0, -46.5, 'core');
+  item('t-filt', 'Spare filter', 0, -12.5, -26, 'filter');
+  E({ id: 'machines', trigger: () => TFS.powered && player.z < -29.6, cp: { x: 0, z: -26 },
+    spawn() { spawnEnemy('loader', -2.5, -42); spawnEnemy('loader', 3, -43.5); spawnEnemy('sentry', -6, -47); spawnEnemy('sentry', 6.5, -36); },
+    start() { G.musicForce = 'fight'; objective('The station\'s machines are awake');
+      say('Two hundred years alone and the station still has opinions about visitors.', L('MIRIAM~', 'Loaders and sentries. They were built to keep weather out. They\'ve decided you\'re weather.')); },
+    clear() { G.musicForce = null; say(countLine(this.c0, G.count), 'Machines don\'t count as people. I count them anyway. It keeps the arithmetic honest.'); objective(TFS.core.taken ? 'Back to the pad' : 'Take the processor core'); } });
+}
+function tfPower() {
+  TFS.powered = true; TFS.relayScr.material = M.screen; TFS.relayLight.color.set(0x3fd28a); SFX.door(); SFX.rumble(2); shake(.3);
+  TFS.doorB.on = false; TFS.doorOpen = true;
+  say('The relay takes. Somewhere under my feet, something very large remembers what it was for.', L('NOOR~', 'Power on the hall. Which means power on whatever\'s inside the hall.'));
+  objective('Into the processor hall');
+}
+function tfLogs() {
+  TFS.logsRead = true; HBS.hours += 60; HBS.got.push({ name: 'Station logs' }); TFS.logScr.material = M.stripAmber; hint('+60 h · Station logs', 3);
+  say(L('MIRIAM~', 'Read them to me. Slowly.'),
+    'Station Six ran for forty-one years. Every quarter the same line: air chemistry improving. Then, in the last log, a single order.',
+    '"Cease operation. By vote of the Berth Council."',
+    L('MIRIAM~', 'There it is. It didn\'t fail. Somebody turned it off.'),
+    L('TENDER', 'Why would the Council stop the one thing that could make Harbor live?'),
+    L('MIRIAM~', 'Now you\'re asking the right question. Ask it quietly.'));
+}
+if (TF) {
+  ENEMY_TYPES.loader = { hp: 110, speed: 2.1, reach: 2.2, windup: .8, dmg: 18, poise: 1, suit: 0xc9a227, trim: 0x1c1a14, visor: 0xff2a10, weapon: 'maul', scale: 1.35 };
+  ENEMY_TYPES.sentry = { hp: 40, speed: 2.2, reach: 1.5, windup: .5, dmg: 8, poise: 0, suit: 0x8a8f94, trim: 0x2a2c2e, visor: 0xff2a10, weapon: 'gun', scale: 1.05, ranged: true };
+}
+if (TF) MH.intro = () => {
+  objective(`Restore the relay · Derya reaches the core in ${Math.ceil(TFS.race / 60)} min`);
+  say('Terraforming Station Six. From orbit it looked small. From here the towers go up into the cloud and don\'t come back.',
+    L('DERYA~', 'Morning, Commander. We\'re down on the north side. Race you to the core?'),
+    L('TENDER', 'It\'s not a race.'), L('DERYA~', 'Then you won\'t mind losing it.'),
+    L('NOOR~', 'Hall\'s dead. There\'s a relay on the east side of the yard. Filters, Tender.'));
+  hint(`The relay is on the right side of the yard · ${KEY.use} to restore it`, 7);
+};
+if (TF) MH.update = dt => {
+  const p = player, S = HBS;
+  hbFilter(dt);
+  // Derya's crew, working in from the north
+  if (!TFS.core.taken && !TFS.coreLost) {
+    TFS.race -= dt; const m = Math.max(0, Math.ceil(TFS.race));
+    if (!G.enc || G.enc.done || G.enc.id !== 'machines') objective(`${TFS.powered ? 'Take the processor core' : 'Restore the relay'} · Derya: ${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`);
+    if (TFS.race < 60 && !TFS.beats.minute) { TFS.beats.minute = 1; say(L('DERYA~', 'I can see your core from here, Commander. One minute.')); }
+    if (TFS.race <= 0) {
+      TFS.coreLost = true; TFS.core.taken = true; TFS.core.g.visible = false; S.extract = true; SFX.warn(true);
+      say(L('DERYA~', 'Thanks for waking the hall up. Made the core much easier to find.'), 'She\'s faster than me. I hate it. I respect it. Mostly I hate it.');
+      objective('Back to the pad');
+    }
+  }
+  if (TFS.core.taken && !TFS.coreLost && !TFS.beats.core) { TFS.beats.core = 1; S.extract = true; say(L('DERYA~', 'Fine. Fine. Next one\'s mine.')); if (!G.enc || G.enc.done) objective('Back to the pad'); }
+  if (TFS.doorOpen) TFS.door.position.y = damp(TFS.door.position.y, 5.2, 3, dt);
+  if (S.extract && !S.done && p.z > -6 && Math.hypot(p.x, p.z + 1) < 3.6 && (!G.enc || G.enc.done || G.enc.id !== 'machines')) {
+    S.done = true; G.input = false; SFX.rumble(2.5);
+    const { tug, con, mine } = hbPayout('terra');
+    say('The skiff lifts. Behind me the towers go back to waiting.',
+      `${S.hours} hours. Forty percent to the tug. Thirty-five to the concession. ${mine} for me.`,
+      TFS.logsRead ? 'And one sentence I can\'t sell: by vote of the Berth Council.' : 'I didn\'t read the logs. Miriam will be disappointed in me. She\'ll be right.',
+      { fn: () => after(() => endMission(TFS.logsRead ? 'It didn\'t fail. Somebody turned it off.' : 'Some pages you sell. Some you should read first.', `Hauled: ${S.hours} h · Second Opinion's cut: ${tug} h · Lindqvist concession: ${con} h · Yours: ${mine} h · ${TFS.coreLost ? 'Derya took the core' : 'You beat Derya to the core'} · Your hours on the tug: ${SAVE.hours} h`), 800) });
+  }
+  if (S.extract) S.padRing.material.opacity = .45 + .4 * Math.sin(G.t * 4);
+  for (const f of TFS.fans) f.rotation.y += dt * (TFS.powered ? 3 : .2);
+  TFS.floorFan.rotation.y += dt * (TFS.powered ? 4 : 0);
 };
 
 // ---------------------------------------------------------------- flow
@@ -1810,6 +2021,6 @@ function frame(now) {
 requestAnimationFrame(frame);
 
 // debug hooks for automated playtests
-window.QB = { STS, MWS, HBS, USES, AU, AC: () => AC, knockOut, damageEnemy, useTarget, doUse, ENC, G, player, enemies, allies, crates, doors, enc, setDoor, begin, camera, camSet: (y, p) => { camYaw = y; camPitch = p; }, press: a => pressed.add(a), stick };
+window.QB = { TFS, SAVE, STS, MWS, HBS, USES, AU, AC: () => AC, knockOut, damageEnemy, useTarget, doUse, ENC, G, player, enemies, allies, crates, doors, enc, setDoor, begin, camera, camSet: (y, p) => { camYaw = y; camPitch = p; }, press: a => pressed.add(a), stick };
 $('snd').addEventListener('click', e => { e.stopPropagation(); audio(); setMuted(!MUTED); });
 setMuted(MUTED);

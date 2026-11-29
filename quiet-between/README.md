@@ -6,7 +6,7 @@ Third-person action RPG. Story canon: [`LORE-BIBLE.md`](LORE-BIBLE.md) (v2.1, co
 
 `prototype/` is a playable browser slice (Three.js, no build step). Open `prototype/index.html` through any static server, e.g. `python3 -m http.server` inside `prototype/`.
 
-Four missions, picked on the title screen (or by link: `#ox`, `#midwatch`, `#struck`, `#harbor`).
+Six places, picked on the title screen (or by link: `#ox`, `#midwatch`, `#struck`, `#tug`, `#harbor`, `#terra`).
 
 ### Chapter One, "A Loud Knock" (`#ox`)
 - Tender, a Cordon Commander in a boarding suit, helmet on, with Sergeant Ledger and Trooper Quill.
@@ -38,6 +38,17 @@ Four missions, picked on the title screen (or by link: `#ox`, `#midwatch`, `#str
 - Taking the core brings the Gannet's lander down: a rival convict crew and their boss, Hollin (placeholder name). Derya Karaca is their pilot.
 - Hollin charges down a lane that lights up red first (dodge out of it; if he misses he hits the wreck and staggers). At half health he calls two more crew off the lander and speeds up.
 - Back to the pad to lift: the payout splits the hours between the tug, the Lindqvist concession and Tender.
+
+### The Second Opinion (`#tug`), the hub
+- The convict tug in orbit, Harbor below the windows. Crew to talk to: Sealer, Noor, Miriam, Ruslan (each has a few lines that rotate).
+- Gear bench, paid in your hours: better filters (+40% life), plated suit (25% less damage on Harbor), a spare filter at the pad on every drop.
+- Drop board: the coast lander or Terraforming Station Six. The Landing is on the board, marked FORBIDDEN.
+- Hours and gear are saved on the device (browser storage). Each drop pays Tender's share into it.
+
+### Terraforming Station Six (`#terra`)
+- Inland Harbor: processor towers into the cloud, a machine yard, a dead relay. Restore it and the processor hall opens, and its old automation wakes: loaders (heavy) and sentries (ranged).
+- The station logs end with a Berth Council vote to cease operation; Miriam: it didn't fail, somebody turned it off.
+- Derya's crew is racing you to the processor core on a timer; if she gets there first, she takes it.
 
 Controls: phone has a left stick and STRIKE / SHOVE / DODGE / USE; drag the right side to look. Keyboard: WASD, drag mouse to look, J strike (tap again to chain jab, cross, knee), K shove, Space dodge, E use.
 
