@@ -85,6 +85,23 @@ button.on { background: var(--accent); color: var(--ink); border-color: var(--ac
 #bJump { right: 0; bottom: 0; width: 84px; height: 84px; font-size: 13px; }
 #bSprint { right: 96px; bottom: 6px; width: 62px; height: 62px; }
 #bCrouch { right: 62px; bottom: 82px; width: 62px; height: 62px; }
+#bubble { position: fixed; left: 0; top: 0; pointer-events: none; background: #fff; color: var(--ink);
+  font-weight: 700; font-size: 12px; padding: 3px 7px; border-radius: 10px; }
+#posePanel { position: fixed; left: max(12px, env(safe-area-inset-left, 0px)); bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  width: min(330px, calc(100% - 24px)); display: grid; gap: 6px; background: var(--panel); border: 1px solid var(--panel-line);
+  border-radius: 8px; padding: 10px; font-size: 12px; max-height: calc(100% - 24px); overflow: auto; }
+#posePanel[hidden] { display: none; }
+#posePanel .prow { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+#posePanel .grow { flex: 1; }
+#posePanel button { padding: 7px 9px; font-size: 11.5px; }
+#posePanel #pJoint { flex: 1; text-align: center; font-family: var(--mono); color: var(--accent); }
+#posePanel .axis { display: grid; grid-template-columns: 16px 44px 1fr 44px; gap: 6px; align-items: center; }
+#posePanel output { text-align: center; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+#posePanel textarea { width: 100%; box-sizing: border-box; height: 64px; font: 10px/1.3 var(--mono); background: #11151a; color: var(--text);
+  border: 1px solid var(--panel-line); border-radius: 6px; -webkit-user-select: text; user-select: text; }
+#posePanel .tip { margin: 0; color: var(--text-dim); font-size: 11px; }
+body.touch #tools { display: grid; grid-template-columns: repeat(2, auto); }
+body.touch #info { max-width: min(360px, calc(100% - 250px)); }
 #bRoll { right: 166px; bottom: 72px; width: 56px; height: 56px; }
 body.touch #tools button { padding: 8px 10px; font-size: 11px; }
 #help { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 20;
@@ -136,11 +153,25 @@ body.touch #prompt { bottom: calc(190px + env(safe-area-inset-bottom, 0px)); fon
   <button id="bHelp" type="button">Controls</button>
   <button id="bEmote" type="button">Emote</button>
   <button id="bCall" type="button">Call ocelot</button>
+  <button id="bThrow" type="button">Throw ball</button>
+  <button id="bPose" type="button">Pose mode</button>
   <button id="bJoints" type="button">Joint names</button>
   <button id="bReset" type="button">Reset</button>
 </div>
 
 <div id="prompt" hidden></div>
+<div id="bubble" hidden>Woof!</div>
+<div id="posePanel" hidden>
+  <div class="prow"><b>Pose mode</b><button id="pChar" type="button">Skeleton</button><span class="grow"></span><button id="pExit" type="button">Done</button></div>
+  <div class="prow"><button id="pPrev" type="button" aria-label="Previous joint">‹</button><span id="pJoint">pelvis</span><button id="pNext" type="button" aria-label="Next joint">›</button></div>
+  <div class="axis"><span>X</span><button type="button" data-axis="x" data-dir="-1">−</button><output id="pX">0°</output><button type="button" data-axis="x" data-dir="1">+</button></div>
+  <div class="axis"><span>Y</span><button type="button" data-axis="y" data-dir="-1">−</button><output id="pY">0°</output><button type="button" data-axis="y" data-dir="1">+</button></div>
+  <div class="axis"><span>Z</span><button type="button" data-axis="z" data-dir="-1">−</button><output id="pZ">0°</output><button type="button" data-axis="z" data-dir="1">+</button></div>
+  <div class="prow"><button id="pResetJ" type="button">Reset joint</button><button id="pResetAll" type="button">Reset all</button><button id="pMirror" type="button">Mirror L→R</button></div>
+  <div class="prow"><button id="pSave" type="button">Save as my pose</button><button id="pCopy" type="button">Copy JSON</button></div>
+  <textarea id="pJson" readonly hidden aria-label="Pose JSON"></textarea>
+  <p class="tip">Click or tap a joint to pick it. Drag to orbit.</p>
+</div>
 <div id="help" hidden>
   <div class="help-card" role="dialog" aria-label="Controls">
     <header><h1>Controls</h1><button id="bHelpClose" type="button">Close</button></header>

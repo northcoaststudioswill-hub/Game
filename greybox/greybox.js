@@ -368,18 +368,20 @@
      Three sources feed one state: keyboard + mouse, gamepad, touch. */
   const input = { mx: 0, my: 0, lookX: 0, lookY: 0, dYaw: 0, dPitch: 0, sprint: false, up: false, down: false,
                   jump: false, crouch: false, joints: false, reset: false, ride: false, roll: false, call: false,
-                  emote: false, emoteNext: false, help: false, zoom: 0 };
+                  emote: false, emoteNext: false, help: false, throwBall: false, pose: false,
+                  prevJoint: false, nextJoint: false, poseTarget: false, poseReset: false, lb: false, rb: false, zoom: 0 };
   let device = '';
   let riding = false;   // on the mount
   const keys = new Set();
   const pressed = { jump: false, crouch: false, joints: false, reset: false, ride: false, roll: false, call: false,
-                    emote: false, emoteNext: false, help: false };
+                    emote: false, emoteNext: false, help: false, throwBall: false, pose: false,
+                    prevJoint: false, nextJoint: false, poseTarget: false, poseReset: false };
   const touchHeld = { jump: false, crouch: false };
   let touchSprint = false;
 
   window.addEventListener('keydown', (e) => {
     if (e.metaKey || e.altKey) return;
-    if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
+    if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab', 'Backspace'].includes(e.code)) e.preventDefault();
     if (e.repeat) return;
     keys.add(e.code);
     setDevice('kbm');
@@ -391,7 +393,14 @@
     if (e.code === 'KeyQ') pressed.roll = true;
     if (e.code === 'KeyG') pressed.call = true;
     if (e.code === 'KeyH' || (e.code === 'Escape' && !$('help').hidden)) pressed.help = true;
-    const digit = /^Digit([1-8])$/.exec(e.code);
+    else if (e.code === 'Escape' && PM.on) pressed.pose = true;
+    if (e.code === 'KeyT') pressed.throwBall = true;
+    if (e.code === 'KeyP') pressed.pose = true;
+    if (e.code === 'BracketLeft') pressed.prevJoint = true;
+    if (e.code === 'BracketRight') pressed.nextJoint = true;
+    if (e.code === 'Tab') pressed.poseTarget = true;
+    if (e.code === 'Backspace') pressed.poseReset = true;
+    const digit = /^Digit([1-9])$/.exec(e.code);
     if (digit) pressed.emote = Number(digit[1]) - 1;
   });
   window.addEventListener('keyup', (e) => keys.delete(e.code));
@@ -408,7 +417,7 @@
     if (e.pointerType === 'mouse') {
       setDevice('kbm');
       dragging = true; lastX = e.clientX; lastY = e.clientY;
-      if (canvas.requestPointerLock && !document.pointerLockElement) {
+      if (canvas.requestPointerLock && !document.pointerLockElement && !PM.on) {
         try { const p = canvas.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (err) { /* optional */ }
       }
     } else {
@@ -421,6 +430,7 @@
       }
     }
     try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* optional */ }
+    clickStart = { x: e.clientX, y: e.clientY, id: e.pointerId };
     e.preventDefault();
   });
   canvas.addEventListener('pointermove', (e) => {
@@ -442,7 +452,10 @@
       touch.lx = e.clientX; touch.ly = e.clientY;
     }
   });
+  let clickStart = null;
   function pointerEnd(e) {
+    if (PM.on && clickStart && clickStart.id === e.pointerId && Math.hypot(e.clientX - clickStart.x, e.clientY - clickStart.y) < 6) pickJoint(e.clientX, e.clientY);
+    clickStart = null;
     if (e.pointerType === 'mouse') dragging = false;
     if (e.pointerId === touch.stickId) {
       touch.stickId = null; touch.x = touch.y = 0;
@@ -470,6 +483,8 @@
   tap('bCall', () => { pressed.call = true; });
   tap('bHelp', () => { pressed.help = true; });
   tap('bHelpClose', () => { pressed.help = true; });
+  tap('bThrow', () => { pressed.throwBall = true; });
+  tap('bPose', () => { pressed.pose = true; });
   // Jump and crouch also count while held: on the mount they climb and dive.
   for (const [id, k] of [['bJump', 'jump'], ['bCrouch', 'crouch']]) {
     $(id).addEventListener('pointerdown', () => { touchHeld[k] = true; });
@@ -477,8 +492,8 @@
   }
 
   const HINTS = {
-    kbm: [['WASD', 'move'], ['Space', 'jump'], ['Shift', 'sprint'], ['C', 'crouch / slide'], ['Q', 'roll'], ['E', 'ride'], ['G', 'call ocelot'], ['1-8', 'emotes'], ['H', 'all controls']],
-    pad: [['L stick', 'move'], ['A', 'jump'], ['RT', 'sprint'], ['B', 'crouch / slide'], ['RB', 'roll'], ['X', 'ride'], ['LB', 'call ocelot'], ['D-pad', 'emotes'], ['View', 'all controls']],
+    kbm: [['WASD', 'move'], ['Space', 'jump'], ['Shift', 'sprint'], ['C', 'crouch / slide'], ['Q', 'roll'], ['E', 'ride / pet'], ['T', 'throw ball'], ['1-9', 'emotes'], ['P', 'pose mode'], ['H', 'all controls']],
+    pad: [['L stick', 'move'], ['A', 'jump'], ['RT', 'sprint'], ['B', 'crouch / slide'], ['RB', 'roll'], ['X', 'ride / pet'], ['LT', 'throw ball'], ['D-pad', 'emotes'], ['View', 'controls (hold: pose mode)']],
     touch: [['Thumbs', 'move and look'], ['Buttons', 'jump, sprint, crouch, roll'], ['Controls', 'everything else']],
     kbmRide: [['WASD', 'steer'], ['Space', 'jump, again to fly, hold to climb'], ['C', 'hold to dive'], ['Shift', 'boost'], ['Q', 'dash'], ['1-6', 'emotes'], ['E', 'get off']],
     padRide: [['L stick', 'steer'], ['A', 'jump, again to fly, hold to climb'], ['B', 'hold to dive'], ['RT', 'boost'], ['RB', 'dash'], ['D-pad', 'emotes'], ['X', 'get off']],
@@ -498,9 +513,10 @@
 
   // Gamepad (standard / Xbox layout), polled once a frame.
   const padPrev = [];
+  const padView = { down: false, start: 0, fired: false };
   const dz = (v) => { const a = Math.abs(v); return a < TUNE.deadzone ? 0 : Math.sign(v) * (a - TUNE.deadzone) / (1 - TUNE.deadzone); };
   function readPad() {
-    const out = { mx: 0, my: 0, lx: 0, ly: 0, sprint: false, up: false, down: false };
+    const out = { mx: 0, my: 0, lx: 0, ly: 0, sprint: false, up: false, down: false, lb: false, rb: false };
     const list = navigator.getGamepads ? navigator.getGamepads() : [];
     let gp = null;
     for (const g of list) if (g && g.connected) { gp = g; if (g.mapping === 'standard') break; }
@@ -509,7 +525,14 @@
     const edge = (i) => { const now = b(i), was = padPrev[i]; padPrev[i] = now; return now && !was; };
     out.mx = dz(gp.axes[0] || 0); out.my = -dz(gp.axes[1] || 0);
     out.lx = dz(gp.axes[2] || 0); out.ly = dz(gp.axes[3] || 0);
-    out.sprint = b(7) || b(6) || b(10);                 // RT, LT or click the left stick
+    out.sprint = b(7) || b(10);                         // RT or click the left stick
+    if (edge(6)) pressed.throwBall = true;               // LT: throw the ball
+    out.lb = b(4); out.rb = b(5);                        // held: Z rotation in pose mode
+    // View: tap for the controls panel, hold for pose mode.
+    const view = b(8), nowMs = performance.now();
+    if (view && !padView.down) { padView.down = true; padView.start = nowMs; padView.fired = false; }
+    if (view && !padView.fired && nowMs - padView.start > 600) { pressed.pose = true; padView.fired = true; }
+    if (!view && padView.down) { padView.down = false; if (!padView.fired) pressed.help = true; }
     if (edge(0)) pressed.jump = true;                    // A
     if (edge(1)) pressed.crouch = true;                  // B
     if (edge(2)) pressed.ride = true;                    // X
@@ -518,7 +541,6 @@
     if (edge(9)) pressed.reset = true;                   // Menu
     if (edge(5)) pressed.roll = true;                    // RB: roll, or the mount's dash
     if (edge(4)) pressed.call = true;                    // LB: call the mount
-    if (edge(8)) pressed.help = true;                    // View: controls
     if (edge(12)) pressed.emote = 0;                     // d-pad: the first four emotes
     if (edge(15)) pressed.emote = 1;
     if (edge(13)) pressed.emote = 2;
@@ -541,6 +563,7 @@
     input.sprint = keys.has('ShiftLeft') || keys.has('ShiftRight') || pad.sprint || touchSprint;
     input.up = keys.has('Space') || pad.up || touchHeld.jump;
     input.down = keys.has('KeyC') || keys.has('ControlLeft') || pad.down || touchHeld.crouch;
+    input.lb = pad.lb; input.rb = pad.rb;
     for (const n in pressed) { input[n] = pressed[n]; pressed[n] = false; }
   }
 
@@ -549,9 +572,13 @@
               swim: false, climb: null, mantle: null, climbCool: 0, visY: 0, coyote: 0, jumpBuffer: 0,
               act: null, idleT: 0, narrow: false };
   // act: what the body is busy with. { type: 'roll' | 'flip' | 'slide' | 'walljump' | 'emote', t, dur, name }
-  const EMOTES = ['wave', 'cheer', 'sit', 'dance', 'point', 'bow', 'lie', 'tpose'];
-  const EMOTE_LABEL = { wave: 'Wave', cheer: 'Cheer', sit: 'Sit', dance: 'Dance', point: 'Point', bow: 'Bow', lie: 'Lie down', tpose: 'T-pose' };
-  const EMOTE_DUR = { wave: 2.6, cheer: 2.2, point: 2.6, bow: 2.2, stretch: 3, lookHand: 2.6, shrug: 1.8 };   // others hold until you move
+  const EMOTES = ['wave', 'cheer', 'sit', 'dance', 'point', 'bow', 'lie', 'tpose', 'mine'];
+  const EMOTE_LABEL = { wave: 'Wave', cheer: 'Cheer', sit: 'Sit', dance: 'Dance', point: 'Point', bow: 'Bow', lie: 'Lie down', tpose: 'T-pose',
+                        mine: 'My pose', pet: 'Pet', throw: 'Throw' };
+  const EMOTE_DUR = { wave: 2.6, cheer: 2.2, point: 2.6, bow: 2.2, stretch: 3, lookHand: 2.6, shrug: 1.8, pet: 2.6, throw: 0.55 };   // others hold until you move
+  // Poses saved in pose mode, by character. The skeleton's plays as emote 9, the ocelot's as its emote 7.
+  const SAVED = { human: null, ocelot: null, shiba: null };
+  for (const k of Object.keys(SAVED)) { try { SAVED[k] = JSON.parse(localStorage.getItem('greybox-pose-' + k) || 'null'); } catch (err) { /* storage blocked */ } }
   const FIDGETS = ['stretch', 'lookHand', 'shrug'];
   const SWIM_FLOAT = 1.35;   // a swimmer's feet sit this far below the surface; head and shoulders stay out
   const cam = { yaw: Math.PI, pitch: 0.32, dist: TUNE.camDist, target: new T.Vector3(0, 1.2, 0), idle: 0 };
@@ -720,6 +747,7 @@
     // Emotes: a number key / d-pad picks one, the emote button steps through them.
     let ei = typeof input.emote === 'number' ? input.emote : -1;
     if (input.emoteNext) ei = (EMOTES.indexOf(P.act && P.act.name) + 1) % EMOTES.length;
+    if (EMOTES[ei] === 'mine' && !SAVED.human) { toast('Save a pose in pose mode first (P)'); ei = -1; }
     if (ei >= 0 && ei < EMOTES.length && P.grounded && !P.swim && !lowAct()) {
       P.act = { type: 'emote', name: EMOTES[ei], t: 0 };
       toast(EMOTE_LABEL[EMOTES[ei]]);
@@ -1121,6 +1149,32 @@
         curlFingers('R', -1, 0.2 + 0.6 * (0.5 + 0.5 * Math.sin(tt * 3)));
         N.neck.rotation.set(0.2, -0.25, 0); N.head.rotation.x = 0.45;
         break;
+      case 'mine':
+        for (const [n, r] of Object.entries(SAVED.human || {})) if (N[n]) N[n].rotation.set(r[0], r[1], r[2]);
+        break;
+      case 'pet': {   // squat down and stroke the dog's head
+        const stroke = Math.sin(tt * 6);
+        N.pelvis.rotation.x = 0.25;
+        for (let i = 1; i <= 4; i++) N['spine' + i].rotation.x = 0.1;
+        N.neck.rotation.x = 0.3;
+        for (const [S, s] of SIDES) {
+          N['hip' + S].rotation.set(-1.75, 0, s * 0.25); N['knee' + S].rotation.x = 2.35; N['ankle' + S].rotation.x = -0.75;
+        }
+        N.shoulderR.rotation.set(-1.05 + 0.12 * stroke, 0, -0.15); N.elbowR.rotation.x = -0.35; N.wristR.rotation.x = 0.4;
+        curlFingers('R', -1, 0.15);
+        N.shoulderL.rotation.set(-0.5, 0, 0.3); N.elbowL.rotation.x = -1.2;   // forearm resting on the knee
+        break;
+      }
+      case 'throw': {   // overarm throw: arm back, then whip forward
+        const k = clamp(tt / d, 0, 1), a = k < 0.35 ? k / 0.35 : 1 - (k - 0.35) / 0.65;
+        N.pelvis.rotation.y = 0.4 * (1 - 2 * k);
+        N.spine3.rotation.y = 0.3 * (1 - 2 * k);
+        N.shoulderR.rotation.set(lerp(-0.4, -2.7, a), 0, -0.4); N.elbowR.rotation.x = -1.4 * a - 0.2;
+        N.shoulderL.rotation.set(-0.9 * a, 0, 0.4);
+        N.hipL.rotation.x = -0.35; N.kneeL.rotation.x = 0.2; N.hipR.rotation.x = 0.2;
+        curlFingers('R', -1, 0.9 * a);
+        break;
+      }
       case 'shrug': {
         const k = Math.sin(Math.min(1, tt / d) * Math.PI);
         for (const [S, s] of SIDES) {
@@ -1292,8 +1346,8 @@
               pitch: 0, roll: 0, turn: 0, visY: 0,
               act: null, idleT: 0, follow: false, wet: false, spin: 0, dashCool: 0, stuckT: 0 };
   // act: an emote or idle behaviour { name, t, dur, auto }. follow: coming to you after a call. spin: barrel roll progress.
-  const MEMOTES = ['roar', 'rear', 'sit', 'lie', 'stretch', 'shake'];
-  const MLABEL = { roar: 'Roar', rear: 'Rear up', sit: 'Sit', lie: 'Lie down', stretch: 'Stretch', shake: 'Shake' };
+  const MEMOTES = ['roar', 'rear', 'sit', 'lie', 'stretch', 'shake', 'mine'];
+  const MLABEL = { roar: 'Roar', rear: 'Rear up', sit: 'Sit', lie: 'Lie down', stretch: 'Stretch', shake: 'Shake', mine: 'My pose', groom: 'Groom' };
   const MDUR = { roar: 1.8, rear: 2.2, stretch: 2.4, shake: 1.4 };   // sit and lie hold until it moves
   const PIVOT = 1.9;   // height of the point the body pitches and rolls around
   const mountRoot = new T.Group();
@@ -1404,7 +1458,7 @@
       if (dist < 3.4 && Math.abs(dy) < 2.2) M.follow = false;
       else {
         wx = tx / dist; wz = tz / dist; mag = M.state === 'fly' ? clamp(dist / 12, 0.2, 1) : 1; aiBoost = dist > 10;
-        const hsNow = Math.hypot(M.vel.x, M.vel.z);
+        const hsNow = M.lastMoved === undefined ? 6 : M.lastMoved;   // how fast it really went last frame
         M.stuckT = M.state === 'land' && hsNow < 1 ? M.stuckT + dt : 0;
         const wantFly = dist > 22 || dy > 2.2 || (P.swim !== (M.state === 'swim') && dist > 6) || M.stuckT > 1.2;
         if (M.state === 'land' && M.grounded && wantFly) { M.state = 'fly'; M.vel.y = 6; M.grounded = false; M.stuckT = 0; }
@@ -1431,7 +1485,8 @@
     if (riding) {
       let ei = typeof input.emote === 'number' ? input.emote : -1;
       if (input.emoteNext) ei = (MEMOTES.indexOf(M.act && M.act.name) + 1) % MEMOTES.length;
-      const n = MEMOTES[ei];
+      let n = MEMOTES[ei];
+      if (n === 'mine' && !SAVED.ocelot) { toast('Save an ocelot pose in pose mode first (P)'); n = null; }
       if (n && (n === 'roar' || (M.state === 'land' && M.grounded))) { M.act = { name: n, t: 0, dur: MDUR[n] || Infinity }; toast(MLABEL[n]); }
     }
     const floatY = WATER_Y - MT.floatDepth;
@@ -1473,13 +1528,14 @@
     }
 
     // Horizontal move in small steps, kept inside the arena.
-    const lim = 40 - MT.radius;
+    const lim = 40 - MT.radius, mox = M.pos.x, moz = M.pos.z;
     const steps = Math.max(1, Math.ceil(Math.hypot(M.vel.x, M.vel.z) * dt / (MT.radius * 0.5)));
     for (let i = 0; i < steps; i++) {
       M.pos.x += M.vel.x * dt / steps; M.pos.z += M.vel.z * dt / steps;
       collideWalls(M, MT.radius, MT.height, MT.step);
       M.pos.x = clamp(M.pos.x, -lim, lim); M.pos.z = clamp(M.pos.z, -lim, lim);
     }
+    M.lastMoved = dt > 0 ? Math.hypot(M.pos.x - mox, M.pos.z - moz) / dt : 6;
 
     // Vertical move, then work out which state it ends up in.
     const wasGrounded = M.grounded;
@@ -1605,6 +1661,9 @@
         L(N.neck1, -0.35, 0, 0); L(N.head, -0.1, 0, 0); L(N.jaw, 0.7 * o, 0, 0);
         break;
       }
+      case 'mine':
+        for (const [n, r] of Object.entries(SAVED.ocelot || {})) if (N[n]) L(N[n], r[0], r[1], r[2]);
+        break;
       case 'shake': {   // wet-dog shake from nose to tail
         const k = 1 - tt / MDUR.shake, f = t * 30;
         for (let i = 1; i <= 5; i++) L(N['spine' + i], 0, 0.3 * k * Math.sin(f - i * 0.8), 0.12 * k * Math.sin(f - i * 0.8));
@@ -1725,6 +1784,9 @@
     }
     mountBody.position.y = -PIVOT + MA.lowH;
 
+    updateMembrane();
+  }
+  function updateMembrane() {
     mountRoot.updateMatrixWorld(true);
     const arr = membrane.geometry.attributes.position.array;
     let k = 0;
@@ -1735,6 +1797,495 @@
     membrane.geometry.attributes.position.needsUpdate = true;
     membrane.geometry.computeVertexNormals();
   }
+
+  /* ---------------------------------------------------------------- DOG
+     The Shiba Inu from creatures.js, as a companion. It follows you (and runs under the ocelot when you ride),
+     jumps small obstacles, swims, fetches the ball, sits and lies down when you stop, barks, wags, and plays
+     when you dance. Press ride / pet next to it to pet it. */
+  const SHIBA = window.CREATURES.find((c) => c.id === 'shiba');
+  const DG = { walk: 1.6, trot: 4.2, run: 8.5, radius: 0.28, height: 0.55, step: 0.3, jumpV: 5.6, gravity: 18, floatDepth: 0.3, pivot: 0.4 };
+  const DOG = { pos: new T.Vector3(2, 0, 3), vel: new T.Vector3(), yaw: Math.PI, grounded: true, state: 'land', visY: 0,
+                mode: 'follow', act: null, idleT: 0, stuckT: 0, fetchT: 0, wet: false, barkT: 6 };
+  // mode: 'follow' | 'fetch' (running to the ball) | 'return' (bringing it back)
+  const dogRoot = new T.Group();
+  dogRoot.rotation.order = 'YXZ';
+  const dogBody = new T.Group();
+  dogRoot.add(dogBody);
+  scene.add(dogRoot);
+  const DN = {}, dogJoints = [];
+  const DOG_JOINTS = SHIBA.defs.filter((d) => !d.end).length;
+
+  // Builds a creature skeleton from creatures.js: joint balls coloured by side, tapered bones, a block skull.
+  function buildCreature(c, parent, N, joints, boneColor) {
+    const boneMat = new T.MeshStandardMaterial({ color: boneColor, roughness: 0.6 });
+    const jm = {
+      '0': new T.MeshStandardMaterial({ color: 0xffb020, roughness: 0.45 }),
+      '1': new T.MeshStandardMaterial({ color: 0x3d95ff, roughness: 0.45 }),
+      '-1': new T.MeshStandardMaterial({ color: 0xff5a52, roughness: 0.45 })
+    };
+    const ball = new T.SphereGeometry(1, 12, 8), bone = new T.CylinderGeometry(0.55, 1, 1, 6), up = new T.Vector3(0, 1, 0);
+    const byName = {};
+    for (const d of c.defs) {
+      byName[d.name] = d;
+      const g = new T.Group();
+      g.name = d.name;
+      g.position.fromArray(d.p);
+      (d.parent ? N[d.parent] : parent).add(g);
+      N[d.name] = g;
+      if (!d.end) {
+        const m = new T.Mesh(ball, jm[d.side]);
+        m.scale.setScalar(d.r); m.castShadow = true;
+        g.add(m); joints.push(g);
+      }
+      if (d.parent) {
+        const v = new T.Vector3().fromArray(d.p), len = v.length(), pr = byName[d.parent].r * 0.72;
+        const b = new T.Mesh(bone, boneMat);
+        b.scale.set(pr, len, pr);
+        b.position.copy(v).multiplyScalar(0.5);
+        b.quaternion.setFromUnitVectors(up, v.normalize());
+        b.castShadow = true;
+        N[d.parent].add(b);
+      }
+    }
+    const k = c.scale || 1;
+    const skull = new T.Mesh(new T.BoxGeometry(c.skull[0] * k, c.skull[1] * k, c.skull[2] * k), boneMat);
+    skull.position.set(0, 0.012 * k, 0.005 * k); skull.castShadow = true;
+    const snout = new T.Mesh(new T.BoxGeometry(c.snout[0] * k, c.snout[1] * k, c.snout[2] * k), boneMat);
+    snout.position.set(0, -0.012 * k, (c.skull[2] / 2 + c.snout[2] / 2) * k);
+    N.head.add(skull, snout);
+  }
+  buildCreature(SHIBA, dogBody, DN, dogJoints, 0xe7b47c);
+
+  // The ball: in your hand, flying, resting on the ground (or floating), or in the dog's mouth.
+  const BALL_R = 0.11;
+  const ball = { pos: new T.Vector3(), vel: new T.Vector3(), state: 'hand', t: 0 };   // pos = the bottom of the ball
+  const ballMesh = new T.Mesh(new T.SphereGeometry(BALL_R, 16, 12), new T.MeshStandardMaterial({ color: 0xd8f03a, roughness: 0.5 }));
+  ballMesh.castShadow = true;
+  scene.add(ballMesh);
+
+  const probe = { pos: new T.Vector3() };
+  function leader() {
+    if (riding) {
+      probe.pos.set(M.pos.x, M.pos.y, M.pos.z);
+      return { x: M.pos.x, z: M.pos.z, y: M.state === 'fly' ? groundBelow(probe, 0.1, 0.1) : M.pos.y, yaw: M.yaw, moving: Math.hypot(M.vel.x, M.vel.z) > 1 };
+    }
+    return { x: P.pos.x, z: P.pos.z, y: P.pos.y, yaw: P.yaw, moving: Math.hypot(P.vel.x, P.vel.z) > 0.5 || !P.grounded };
+  }
+  const bubble = { t: 0 };
+  function bark() {
+    DOG.act = { name: 'bark', t: 0, dur: 0.6 };
+    bubble.t = 0.8; $('bubble').hidden = false;
+  }
+  function dogTeleport(L) {
+    DOG.pos.set(clamp(L.x - Math.sin(L.yaw) * 2.5, -39, 39), L.y + 1.2, clamp(L.z - Math.cos(L.yaw) * 2.5, -39, 39));
+    DOG.pos.y = groundBelow(DOG, DG.radius, 1.5);
+    DOG.vel.set(0, 0, 0); DOG.state = 'land'; DOG.grounded = true; DOG.visY = DOG.pos.y; DOG.stuckT = 0;
+  }
+  function nearDog() {
+    return !riding && !P.swim && Math.hypot(P.pos.x - DOG.pos.x, P.pos.z - DOG.pos.z) < 1.6 && Math.abs(P.pos.y - DOG.pos.y) < 1;
+  }
+  function petDog() {
+    P.yaw = Math.atan2(DOG.pos.x - P.pos.x, DOG.pos.z - P.pos.z);
+    P.act = { type: 'emote', name: 'pet', t: 0 };
+    DOG.act = { name: 'pet', t: 0, dur: EMOTE_DUR.pet };
+    DOG.yaw = Math.atan2(P.pos.x - DOG.pos.x, P.pos.z - DOG.pos.z);
+    DOG.mode = 'follow';
+  }
+
+  function updateDog(dt) {
+    const L = leader();
+    const fx = Math.sin(L.yaw), fz = Math.cos(L.yaw);
+    let tx, tz;
+    if (DOG.mode === 'fetch') { tx = ball.pos.x; tz = ball.pos.z; }
+    else if (DOG.mode === 'return') { tx = L.x + fx * 1.1; tz = L.z + fz * 1.1; }
+    else {   // heel: behind you and to the left, further out when you ride
+      const ox = riding ? 3.5 : 1.0, oz = riding ? -4 : -1.6;
+      tx = L.x + Math.cos(L.yaw) * ox + fx * oz; tz = L.z - Math.sin(L.yaw) * ox + fz * oz;
+    }
+    const dx = tx - DOG.pos.x, dz = tz - DOG.pos.z, dist = Math.hypot(dx, dz);
+    const busy = DOG.act && (DOG.act.name === 'pet' || DOG.act.name === 'bark' || DOG.act.name === 'shake');
+    let sp = DOG.mode === 'follow' ? (dist < 0.5 ? 0 : dist < 2.5 ? DG.walk : dist < 7 ? DG.trot : DG.run)
+                                   : (dist < 0.3 ? 0 : dist < 2 ? DG.trot : DG.run);
+    if (busy) sp = 0;
+    const swim = DOG.state === 'swim';
+    if (swim) sp = Math.min(sp, 2.4);
+    const wx = dist > 1e-3 ? dx / dist : 0, wz = dist > 1e-3 ? dz / dist : 0;
+    const rate = DOG.grounded ? 8 : swim ? 3 : 1;
+    DOG.vel.x = damp(DOG.vel.x, wx * sp, rate, dt);
+    DOG.vel.z = damp(DOG.vel.z, wz * sp, rate, dt);
+    let want = null;
+    if (sp > 0.1) want = Math.atan2(wx, wz);
+    else if (!busy && Math.hypot(L.x - DOG.pos.x, L.z - DOG.pos.z) > 0.3) want = Math.atan2(L.x - DOG.pos.x, L.z - DOG.pos.z);   // watch you
+    if (want !== null) {
+      const d = Math.atan2(Math.sin(want - DOG.yaw), Math.cos(want - DOG.yaw));
+      DOG.yaw += d * (1 - Math.exp(-(sp > 0.1 ? 8 : 3) * dt));
+    }
+
+    // Blocked: hop up; still stuck, or far behind: catch up out of sight.
+    const hs = Math.hypot(DOG.vel.x, DOG.vel.z);
+    const moved = DOG.lastMoved === undefined ? sp : DOG.lastMoved;   // how fast it really went last frame
+    DOG.stuckT = sp > 1 && moved < sp * 0.3 ? DOG.stuckT + dt : 0;
+    if (DOG.stuckT > 0.25 && DOG.grounded && !swim) {   // hop up, carrying on forward
+      DOG.vel.set(wx * Math.max(sp, 3), DG.jumpV, wz * Math.max(sp, 3)); DOG.grounded = false;
+    }
+    if (DOG.stuckT > 3 && DOG.mode !== 'follow') { DOG.mode = 'follow'; DOG.stuckT = 0; bark(); }   // can't get there
+    else if ((DOG.mode === 'follow' && dist > 30) || DOG.stuckT > 3) dogTeleport(L);
+
+    // Physics: the same helpers as everyone else.
+    const floatY = WATER_Y - DG.floatDepth;
+    const ox = DOG.pos.x, oz = DOG.pos.z;
+    const steps = Math.max(1, Math.ceil(hs * dt / (DG.radius * 0.5)));
+    for (let i = 0; i < steps; i++) {
+      DOG.pos.x += DOG.vel.x * dt / steps; DOG.pos.z += DOG.vel.z * dt / steps;
+      collideWalls(DOG, DG.radius, DG.height, DG.step);
+    }
+    const lim = 40 - DG.radius;
+    DOG.pos.x = clamp(DOG.pos.x, -lim, lim); DOG.pos.z = clamp(DOG.pos.z, -lim, lim);
+    DOG.lastMoved = dt > 0 ? Math.hypot(DOG.pos.x - ox, DOG.pos.z - oz) / dt : sp;
+    const wasGrounded = DOG.grounded;
+    if (swim) DOG.vel.y = damp(DOG.vel.y, clamp((floatY - DOG.pos.y) * 3, -2, 2), 5, dt);
+    else DOG.vel.y -= DG.gravity * dt;
+    DOG.pos.y += DOG.vel.y * dt;
+    hitCeiling(DOG, DG.radius, DG.height);
+    const g = groundBelow(DOG, DG.radius, DG.step);
+    if (!swim && inLake(DOG.pos.x, DOG.pos.z) && DOG.pos.y < floatY - 0.1 && DOG.vel.y <= 0 && g < floatY - 0.1) { DOG.state = 'swim'; DOG.vel.y *= 0.3; }
+    if (DOG.state === 'swim') {
+      DOG.wet = true;
+      if (g > floatY + 0.05 || !inLake(DOG.pos.x, DOG.pos.z)) DOG.state = 'land';
+      else { if (DOG.pos.y < g) DOG.pos.y = g; DOG.grounded = false; }
+      // A swimming dog climbs out at the rim with a scramble.
+      if (DOG.state === 'swim' && DOG.stuckT > 0.4) { DOG.vel.y = 6.5; DOG.state = 'land'; DOG.stuckT = 0; }
+    }
+    if (DOG.state === 'land') {
+      const snap = wasGrounded && DOG.vel.y <= 0 && DOG.pos.y - g <= DG.step + 0.05;
+      if (DOG.vel.y <= 0 && (DOG.pos.y <= g || snap)) { DOG.pos.y = g; DOG.vel.y = 0; DOG.grounded = true; }
+      else DOG.grounded = false;
+    }
+    DOG.visY = DOG.grounded ? damp(DOG.visY, DOG.pos.y, 16, dt) : DOG.pos.y;
+
+    // Fetch.
+    if (DOG.mode === 'fetch') {
+      DOG.fetchT += dt;
+      if (ball.state !== 'thrown' && ball.state !== 'rest') DOG.mode = 'follow';
+      else if (Math.hypot(ball.pos.x - DOG.pos.x, ball.pos.z - DOG.pos.z) < 0.5 && Math.abs(ball.pos.y - DOG.pos.y) < 0.8) {
+        ball.state = 'dog'; DOG.mode = 'return'; DOG.fetchT = 0;
+      } else if (DOG.fetchT > 10) { DOG.mode = 'follow'; bark(); }   // can't reach it
+    } else if (DOG.mode === 'return' && dist < 0.7) {
+      ball.state = 'rest'; ball.vel.set(0, 0, 0);
+      DOG.mode = 'follow'; DOG.idleT = 1.6; bark();
+    }
+
+    // Moods and idle behaviour.
+    const grounded = DOG.state === 'land' && DOG.grounded;
+    if (DOG.wet && grounded) { DOG.wet = false; DOG.act = { name: 'shake', t: 0, dur: 1.2 }; }
+    if (DOG.act) {
+      DOG.act.t += dt;
+      if (DOG.act.t >= DOG.act.dur || (!busy && sp > 0.1) || !grounded) DOG.act = null;
+    }
+    const near = DOG.mode === 'follow' && dist < 1.2 && !L.moving && grounded;
+    DOG.idleT = near ? DOG.idleT + dt : 0;
+    const playing = !riding && P.act && P.act.type === 'emote' && (P.act.name === 'dance' || P.act.name === 'cheer') && dist < 4;
+    if (!DOG.act || DOG.act.auto) {
+      const it = DOG.idleT, want2 = playing && grounded ? 'bow' : it > 10 ? 'lie' : it > 1.5 ? 'sit' : null;
+      if (!want2) { if (DOG.act) DOG.act = null; }
+      else if (!DOG.act || DOG.act.name !== want2) DOG.act = { name: want2, t: 0, dur: Infinity, auto: true };
+    }
+    if (DOG.act && DOG.act.name === 'sit' && (DOG.barkT -= dt) < 0) { DOG.barkT = 5 + Math.random() * 7; bark(); }
+  }
+
+  // Dog animation: walk and trot (diagonal pairs) blending into a gallop, swimming paddle, jumps, emotes.
+  const DA = { gait: 0, run: 0, swim: 0, air: 0, phase: 0, lowH: 0, eW: 0, ePitch: 0, lastE: '', wag: 0 };
+  const TROT_OFF = { hindL: 0, frontR: 0, hindR: 0.5, frontL: 0.5 };
+  const DGALLOP_OFF = { hindL: 0, hindR: 0.1, frontL: 0.45, frontR: 0.55 };
+  const DPLANT = [
+    ...['frontToe2TipL', 'frontToe2TipR', 'hindToe2TipL', 'hindToe2TipR'].map((n) => [DN[n], 0.012]),
+    ...['hockL', 'hockR', 'elbowL', 'elbowR', 'kneeL', 'kneeR', 'wristL', 'wristR'].map((n) => [DN[n], 0.025]),
+    [DN.pelvis, 0.035], [DN.spine3, 0.035]
+  ];
+  function poseDog(dt, t) {
+    const N = DN, hs = Math.hypot(DOG.vel.x, DOG.vel.z), swimming = DOG.state === 'swim', onLand = DOG.state === 'land';
+    DA.swim = damp(DA.swim, swimming ? 1 : 0, 5, dt);
+    DA.air = damp(DA.air, onLand && !DOG.grounded ? 1 : 0, 10, dt);
+    DA.gait = damp(DA.gait, onLand && DOG.grounded ? clamp(hs / 0.8, 0, 1) : 0, 8, dt);
+    DA.run = damp(DA.run, clamp((hs - 4) / 3, 0, 1), 5, dt);
+    DA.phase += dt * Math.PI * 2 * (swimming ? 1.6 : 1.1 + 0.28 * hs);
+    const ea = DOG.act;
+    const happy = DOG.mode !== 'follow' || (ea && (ea.name === 'pet' || ea.name === 'bow')) ? 1 : ea ? 0.6 : 0.35;
+    DA.wag = damp(DA.wag, happy, 3, dt);
+    if (ea) DA.lastE = ea.name;
+    DA.eW = damp(DA.eW, ea ? 1 : 0, 7, dt);
+    DA.ePitch = damp(DA.ePitch, ea ? ({ sit: -0.45, pet: -0.45, bark: -0.45, bow: 0.3 }[ea.name] || 0) : 0, 5, dt);
+    const ph = DA.phase, w = DA.eW;
+    for (const j of dogJoints) j.rotation.set(0, 0, 0);
+
+    for (let i = 1; i <= 4; i++) N['spine' + i].rotation.set(0.08 * Math.sin(ph + i * 0.4) * DA.run * DA.gait, 0.04 * Math.sin(ph) * DA.gait * (1 - DA.run), 0);
+    N.neck1.rotation.x = -0.4 * DA.swim - 0.1 * DA.run * DA.gait;
+    N.head.rotation.x = 0.35 * DA.swim;
+    const wagF = t * (8 + 8 * DA.wag), wagA = 0.15 + 0.4 * DA.wag;
+    N.tail1.rotation.set(0, wagA * Math.sin(wagF), 0);
+    N.tail2.rotation.y = wagA * 0.5 * Math.sin(wagF - 0.6);
+    for (const [S, s] of SIDES) {
+      N['ear1' + S].rotation.set(-0.5 * DA.swim - 0.3 * DA.run, 0, s * 0.12 * Math.pow(Math.max(0, Math.sin(t * 0.9 + s * 2)), 8));
+      for (const end of ['front', 'hind']) {
+        const key = end + S;
+        const q = ph + Math.PI * 2 * lerp(TROT_OFF[key], DGALLOP_OFF[key], DA.run);
+        const A = (0.45 + 0.25 * DA.run) * DA.gait, sq = Math.sin(q);
+        const lift = Math.max(0, Math.cos(q)) * DA.gait * (0.8 + 0.4 * DA.run);
+        const pq = ph + (s > 0 ? 0 : Math.PI) + (end === 'hind' ? Math.PI : 0), pd = DA.swim;
+        if (end === 'front') {
+          N['shoulder' + S].rotation.x = -A * sq - 0.6 * DA.air + (-0.5 - 0.6 * Math.sin(pq)) * pd;
+          N['elbow' + S].rotation.x = -0.15 * lift + 0.2 * DA.air;
+          N['wrist' + S].rotation.x = 1.2 * lift + 0.5 * DA.air + 0.8 * Math.max(0, Math.cos(pq)) * pd;
+        } else {
+          N['hip' + S].rotation.x = -A * sq - 0.2 * lift + 0.6 * DA.air + (0.3 - 0.5 * Math.sin(pq)) * pd;
+          N['knee' + S].rotation.x = 0.6 * lift + 0.5 * DA.air + 0.4 * Math.max(0, Math.cos(pq)) * pd;
+          N['hock' + S].rotation.x = -0.9 * lift - 0.5 * DA.air;
+        }
+        for (let i = 1; i <= 4; i++) N[end + 'Toe' + i + 'a' + S].rotation.x = 0.4 * lift + 0.4 * DA.swim;
+      }
+    }
+
+    // Emotes, blended over the pose above.
+    if (w > 0.01) {
+      const name = ea ? ea.name : DA.lastE, tt = ea ? ea.t : 99;
+      const Lr = (node, x, y, z) => {
+        node.rotation.x = lerp(node.rotation.x, x, w); node.rotation.y = lerp(node.rotation.y, y, w); node.rotation.z = lerp(node.rotation.z, z, w);
+      };
+      if (name === 'sit' || name === 'pet' || name === 'bark') {
+        for (const [S, s] of SIDES) {
+          Lr(N['hip' + S], -0.75, 0, s * 0.1); Lr(N['knee' + S], 1.9, 0, 0); Lr(N['hock' + S], -1.55, 0, 0);
+          Lr(N['shoulder' + S], 0.45, 0, 0); Lr(N['elbow' + S], 0, 0, 0); Lr(N['wrist' + S], 0, 0, 0);
+        }
+        Lr(N.neck1, 0.3, 0, 0); Lr(N.head, 0.2, 0, 0);
+        if (name === 'pet') { Lr(N.neck1, -0.1, 0, 0); Lr(N.head, -0.25, 0, 0.15 * Math.sin(t * 3)); for (const [S] of SIDES) Lr(N['ear1' + S], -0.5, 0, 0); }
+        if (name === 'bark') { const o = Math.sin(Math.min(1, tt / 0.6) * Math.PI * 2); Lr(N.neck1, 0.05, 0, 0); Lr(N.jaw, 0.6 * Math.max(0, o), 0, 0); }
+      } else if (name === 'lie') {
+        for (const [S, s] of SIDES) {
+          Lr(N['shoulder' + S], 0.9, 0, 0); Lr(N['elbow' + S], -2.4, 0, 0); Lr(N['wrist' + S], 0.5, 0, 0);
+          Lr(N['hip' + S], -1.25, 0, s * 0.25); Lr(N['knee' + S], 2.1, 0, 0); Lr(N['hock' + S], -1.7, 0, 0);
+        }
+        Lr(N.neck1, 0.25, 0, 0); Lr(N.head, 0.35, 0.3, 0);   // chin down on the paws
+      } else if (name === 'bow') {
+        for (const [S] of SIDES) {
+          Lr(N['shoulder' + S], -1.15, 0, 0); Lr(N['elbow' + S], -0.25, 0, 0); Lr(N['wrist' + S], 0.5, 0, 0);
+          Lr(N['hip' + S], -0.3, 0, 0);
+        }
+        Lr(N.neck1, -0.35, 0, 0); Lr(N.jaw, 0.25 + 0.2 * Math.sin(t * 9), 0, 0);
+      } else if (name === 'shake') {
+        const k = 1 - tt / 1.2, f = t * 32;
+        for (let i = 1; i <= 4; i++) Lr(N['spine' + i], 0, 0.3 * k * Math.sin(f - i * 0.8), 0.12 * k * Math.sin(f - i * 0.8));
+        Lr(N.neck1, 0, 0.4 * k * Math.sin(f + 1), 0); Lr(N.head, 0, 0.5 * k * Math.sin(f + 2), 0);
+      }
+    }
+
+    dogRoot.position.set(DOG.pos.x, DOG.visY + DG.pivot, DOG.pos.z);
+    dogRoot.rotation.set(DA.ePitch, DOG.yaw, 0);
+    dogBody.position.y = -DG.pivot;
+    if (onLand && DOG.grounded) {
+      dogRoot.updateMatrixWorld(true);
+      let low = Infinity;
+      for (const [p, m] of DPLANT) low = Math.min(low, p.matrixWorld.elements[13] - m);
+      DA.lowH = damp(DA.lowH, DOG.visY - low, 25, dt);
+    } else DA.lowH = damp(DA.lowH, 0, 10, dt);
+    dogBody.position.y = -DG.pivot + DA.lowH;
+  }
+
+  function throwBall() {
+    if (ball.state !== 'hand') {   // the ball is somewhere else: bring it back to your hand
+      ball.state = 'hand';
+      if (DOG.mode !== 'follow') DOG.mode = 'follow';
+      toast('Ball back in hand');
+      return;
+    }
+    scene.updateMatrixWorld();
+    const h = new T.Vector3().setFromMatrixPosition(nodes.handR.matrixWorld);
+    const yaw = cam.yaw + Math.PI, fx = Math.sin(yaw), fz = Math.cos(yaw);   // throw where the camera faces
+    const v = riding ? M.vel : P.vel;
+    ball.pos.set(h.x, h.y - BALL_R, h.z);
+    ball.vel.set(fx * 13 + v.x * 0.5, 5.5 + Math.max(0, v.y * 0.3), fz * 13 + v.z * 0.5);
+    ball.state = 'thrown'; ball.t = 0;
+    if (!riding && P.grounded && !P.swim && !P.climb) { P.yaw = yaw; P.act = { type: 'emote', name: 'throw', t: 0 }; }
+    DOG.mode = 'fetch'; DOG.fetchT = 0; DOG.act = null;
+  }
+
+  function updateBall(dt) {
+    if (ball.state === 'thrown' || ball.state === 'rest') {
+      ball.t += dt;
+      const wet = inLake(ball.pos.x, ball.pos.z) && ball.pos.y < WATER_Y;
+      if (wet) {   // it floats
+        ball.vel.y = damp(ball.vel.y, (WATER_Y - 0.14 - ball.pos.y) * 4, 4, dt);
+        ball.vel.x *= Math.exp(-1.5 * dt); ball.vel.z *= Math.exp(-1.5 * dt);
+      } else ball.vel.y -= 18 * dt;
+      const px = ball.pos.x, pz = ball.pos.z;
+      ball.pos.addScaledVector(ball.vel, dt);
+      const bx = ball.pos.x, bz = ball.pos.z;
+      collideWalls(ball, BALL_R, BALL_R * 2, 0.02);
+      if (ball.pos.x !== bx) ball.vel.x *= -0.6;   // bounce off walls
+      if (ball.pos.z !== bz) ball.vel.z *= -0.6;
+      const lim = 40 - BALL_R;
+      if (Math.abs(ball.pos.x) > lim) { ball.pos.x = clamp(ball.pos.x, -lim, lim); ball.vel.x *= -0.6; }
+      if (Math.abs(ball.pos.z) > lim) { ball.pos.z = clamp(ball.pos.z, -lim, lim); ball.vel.z *= -0.6; }
+      hitCeiling(ball, BALL_R, BALL_R * 2);
+      const g = groundBelow(ball, BALL_R, Math.max(0.05, -ball.vel.y * dt + 0.05));
+      if (ball.pos.y < g) {
+        ball.pos.y = g;
+        if (ball.vel.y < -1.5) { ball.vel.y *= -0.5; ball.vel.x *= 0.8; ball.vel.z *= 0.8; }
+        else { ball.vel.y = 0; ball.vel.x *= Math.exp(-2 * dt); ball.vel.z *= Math.exp(-2 * dt); ball.state = 'rest'; }
+      }
+      const moved = Math.hypot(ball.pos.x - px, ball.pos.z - pz);
+      ballMesh.rotation.x += moved / BALL_R;
+      if (ball.pos.y < -20) ball.state = 'hand';
+      // Walk over a resting ball to pick it up.
+      if (ball.state === 'rest' && !riding && DOG.mode !== 'return' && ball.t > 0.5 &&
+          Math.hypot(P.pos.x - ball.pos.x, P.pos.z - ball.pos.z) < 0.7 && Math.abs(P.pos.y + 0.5 - ball.pos.y) < 1.2) ball.state = 'hand';
+    }
+  }
+  function placeBall() {
+    if (ball.state === 'hand' || ball.state === 'dog') {
+      scene.updateMatrixWorld();
+      const n = ball.state === 'hand' ? nodes.handR : DN.chin;
+      ball.pos.setFromMatrixPosition(n.matrixWorld);
+      ball.pos.y -= BALL_R * (ball.state === 'hand' ? 1.6 : 1.0);
+      ball.vel.set(0, 0, 0);
+    }
+    ballMesh.position.set(ball.pos.x, ball.pos.y + BALL_R, ball.pos.z);
+  }
+  function updateBubble(dt) {
+    if (bubble.t <= 0) return;
+    bubble.t -= dt;
+    const el = $('bubble');
+    if (bubble.t <= 0) { el.hidden = true; return; }
+    v3.setFromMatrixPosition(DN.head.matrixWorld); v3.y += 0.35;
+    v3.project(camera);
+    el.style.transform = 'translate(' + ((v3.x * 0.5 + 0.5) * window.innerWidth).toFixed(1) + 'px,' + ((-v3.y * 0.5 + 0.5) * window.innerHeight).toFixed(1) + 'px) translate(-50%,-100%)';
+    el.hidden = v3.z > 1;
+  }
+
+  /* ---------------------------------------------------------------- POSE MODE
+     Freezes the scene. Pick any joint on any of the three skeletons and rotate it on X, Y and Z.
+     Save keeps the pose (the skeleton's plays as emote 9, the ocelot's as its emote 7); Copy gives you the JSON. */
+  const PM = { on: false, ti: 0, idx: 0, held: { x: 0, y: 0, z: 0 } };
+  const PTARGETS = [
+    { name: 'Skeleton', key: 'human', joints: jointList, dist: 3.2 },
+    { name: 'Ocelot', key: 'ocelot', joints: mountJoints, dist: 8 },
+    { name: 'Shiba', key: 'shiba', joints: dogJoints, dist: 1.8 }
+  ];
+  const selMat = new T.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 0.55 });
+  let selBall = null;
+  function highlight(on) {
+    if (selBall) { selBall.material = selBall.userData.mat; selBall.scale.setScalar(selBall.userData.r); selBall = null; }
+    if (!on) return;
+    const b = PTARGETS[PM.ti].joints[PM.idx].children[0];
+    b.userData.mat = b.material; b.userData.r = b.scale.x;
+    b.material = selMat; b.scale.setScalar(b.userData.r * 1.9);
+    selBall = b;
+  }
+  function poseSelect(ti, idx) {
+    PM.ti = (ti + PTARGETS.length) % PTARGETS.length;
+    const n = PTARGETS[PM.ti].joints.length;
+    PM.idx = ((idx % n) + n) % n;
+    highlight(true);
+    $('pChar').textContent = PTARGETS[PM.ti].name;
+    $('pJoint').textContent = PTARGETS[PM.ti].joints[PM.idx].name;
+  }
+  function togglePose() {
+    PM.on = !PM.on;
+    $('posePanel').hidden = !PM.on;
+    $('info').hidden = PM.on;
+    $('touch').hidden = PM.on || device !== 'touch';
+    $('bPose').classList.toggle('on', PM.on);
+    $('prompt').hidden = true;
+    if (PM.on) {
+      if (document.exitPointerLock && document.pointerLockElement) document.exitPointerLock();
+      poseSelect(PM.ti, PM.idx);
+      cam.dist = PTARGETS[PM.ti].dist;
+    } else {
+      highlight(false);
+      $('pJson').hidden = true;
+      cam.dist = riding ? 10 : TUNE.camDist;
+      uiKey = '';
+    }
+  }
+  const ray2 = new T.Raycaster(), ndc = new T.Vector2();
+  function pickJoint(x, y) {
+    ndc.set(x / window.innerWidth * 2 - 1, -(y / window.innerHeight) * 2 + 1);
+    ray2.setFromCamera(ndc, camera);
+    let best = null;
+    PTARGETS.forEach((tg, ti) => tg.joints.forEach((j, idx) => {
+      const hit = ray2.intersectObject(j.children[0], false)[0];
+      if (hit && (!best || hit.distance < best.d)) best = { d: hit.distance, ti, idx };
+    }));
+    if (best) {
+      if (best.ti !== PM.ti) cam.dist = PTARGETS[best.ti].dist;
+      poseSelect(best.ti, best.idx);
+    }
+  }
+  function poseFocus() { return v3.setFromMatrixPosition(PTARGETS[PM.ti].joints[PM.idx].matrixWorld); }
+  const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+  function poseTick(dt) {
+    const tg = PTARGETS[PM.ti], j = tg.joints[PM.idx];
+    if (input.prevJoint || input.emote === 3) poseSelect(PM.ti, PM.idx - 1);
+    if (input.nextJoint || input.emote === 1) poseSelect(PM.ti, PM.idx + 1);
+    if (input.poseTarget || input.emote === 0) { poseSelect(PM.ti + 1, 0); cam.dist = PTARGETS[PM.ti].dist; }
+    if (input.emote === 2) { poseSelect(PM.ti - 1, 0); cam.dist = PTARGETS[PM.ti].dist; }
+    if (input.poseReset || input.jump) j.rotation.set(0, 0, 0);
+    if (input.crouch) { togglePose(); return; }   // B on a controller
+    const fine = keys.has('ShiftLeft') || keys.has('ShiftRight');
+    const rate = (fine ? 0.35 : 1.4) * dt;
+    const k = (c) => keys.has(c) ? 1 : 0;
+    const sel = PTARGETS[PM.ti].joints[PM.idx];
+    sel.rotation.x = wrap(sel.rotation.x + rate * (input.my + PM.held.x));
+    sel.rotation.y = wrap(sel.rotation.y + rate * (input.mx + PM.held.y));
+    sel.rotation.z = wrap(sel.rotation.z + rate * (k('KeyE') - k('KeyQ') + (input.rb ? 1 : 0) - (input.lb ? 1 : 0) + PM.held.z));
+    const deg = (v) => Math.round(v * 180 / Math.PI) + '°';
+    $('pX').textContent = deg(sel.rotation.x); $('pY').textContent = deg(sel.rotation.y); $('pZ').textContent = deg(sel.rotation.z);
+    updateMembrane();
+  }
+  function poseData(tg) {
+    const data = {};
+    for (const j of tg.joints) {
+      const r = j.rotation;
+      if (Math.abs(r.x) + Math.abs(r.y) + Math.abs(r.z) > 1e-4) data[j.name] = [r.x, r.y, r.z].map((v) => +v.toFixed(4));
+    }
+    return data;
+  }
+  function wirePosePanel() {
+    $('pPrev').addEventListener('click', () => poseSelect(PM.ti, PM.idx - 1));
+    $('pNext').addEventListener('click', () => poseSelect(PM.ti, PM.idx + 1));
+    $('pChar').addEventListener('click', () => { poseSelect(PM.ti + 1, 0); cam.dist = PTARGETS[PM.ti].dist; });
+    $('pExit').addEventListener('click', () => { if (PM.on) togglePose(); });
+    $('pResetJ').addEventListener('click', () => PTARGETS[PM.ti].joints[PM.idx].rotation.set(0, 0, 0));
+    $('pResetAll').addEventListener('click', () => { for (const j of PTARGETS[PM.ti].joints) j.rotation.set(0, 0, 0); });
+    $('pMirror').addEventListener('click', () => {   // copy every left joint onto its right twin, mirrored
+      const byName = {};
+      for (const j of PTARGETS[PM.ti].joints) byName[j.name] = j;
+      for (const j of PTARGETS[PM.ti].joints) {
+        const twin = /L$/.test(j.name) && byName[j.name.slice(0, -1) + 'R'];
+        if (twin) twin.rotation.set(j.rotation.x, -j.rotation.y, -j.rotation.z);
+      }
+      toast('Mirrored left to right');
+    });
+    $('pSave').addEventListener('click', () => {
+      const tg = PTARGETS[PM.ti], data = poseData(tg);
+      SAVED[tg.key] = data;
+      try { localStorage.setItem('greybox-pose-' + tg.key, JSON.stringify(data)); } catch (err) { /* kept for this visit only */ }
+      toast(tg.key === 'human' ? 'Saved: press 9 to strike it' : tg.key === 'ocelot' ? 'Saved: ocelot emote 7 strikes it' : 'Saved');
+    });
+    $('pCopy').addEventListener('click', () => {
+      const tg = PTARGETS[PM.ti], json = JSON.stringify({ character: tg.key, rotations: poseData(tg) });
+      const ta = $('pJson');
+      ta.hidden = false; ta.value = json; ta.focus(); ta.select();
+      try {
+        navigator.clipboard.writeText(json).then(() => toast('Pose JSON copied'), () => toast('Select the text to copy it'));
+      } catch (err) { toast('Select the text to copy it'); }
+    });
+    for (const b of document.querySelectorAll('#posePanel [data-axis]')) {
+      const set = (v) => () => { PM.held[b.dataset.axis] = v; };
+      b.addEventListener('pointerdown', (e) => { e.preventDefault(); set(Number(b.dataset.dir))(); });
+      for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(ev, set(0));
+    }
+  }
+  wirePosePanel();
 
   /* ---------------------------------------------------------------- GOALS
      Rings to pass through (in the sky for the mount, in the water for swimming) and flags on high tops.
@@ -1813,7 +2364,8 @@
   const KEYS = { kbm: { jump: 'Space', down: 'C', ride: 'E' }, pad: { jump: 'A', down: 'B', ride: 'X' }, touch: { jump: 'JUMP', down: 'CROUCH', ride: 'RIDE' } };
   let uiKey = '';
   function updateRideUI() {
-    const st = riding ? 'riding' : nearMount() ? 'near' : '';
+    if (PM.on) return;
+    const st = riding ? 'riding' : nearDog() ? 'dog' : nearMount() ? 'near' : '';
     const ctx = riding ? '' : P.climb ? 'climb' : P.swim ? 'swim' : st;
     if (st + ctx + device === uiKey) return;
     uiKey = st + ctx + device;
@@ -1822,13 +2374,14 @@
     const prompt = $('prompt');
     const text = {
       near: device === 'touch' ? '' : key(k.ride) + ' Ride the ocelot',
+      dog: device === 'touch' ? '' : key(k.ride) + ' Pet the dog',
       climb: 'Move to climb · ' + key(k.jump) + ' jump off · ' + key(k.down) + ' let go',
       swim: 'Hold ' + key(k.down) + ' to dive · ' + key(k.jump) + ' swim up or jump out · swim into the edge to climb out'
     }[ctx] || '';
     prompt.hidden = !text;
     prompt.innerHTML = text;
     $('bRide').hidden = !st;
-    $('bRide').textContent = riding ? 'GET OFF' : 'RIDE';
+    $('bRide').textContent = riding ? 'GET OFF' : st === 'dog' ? 'PET' : 'RIDE';
     $('bJump').textContent = riding ? 'UP' : 'JUMP';
     $('bCrouch').textContent = riding ? 'DOWN' : 'CROUCH';
   }
@@ -1841,7 +2394,7 @@
   function updateCamera(dt) {
     cam.idle = (input.dYaw || input.dPitch || input.lookX || input.lookY) ? 0 : cam.idle + dt;
     // In flight or swimming, swing round behind the mount when you are not steering the camera yourself.
-    if (riding && M.state !== 'land' && Math.hypot(M.vel.x, M.vel.z) > 4 && cam.idle > 0.8) {
+    if (riding && !PM.on && M.state !== 'land' && Math.hypot(M.vel.x, M.vel.z) > 4 && cam.idle > 0.8) {
       const d = Math.atan2(Math.sin(M.yaw + Math.PI - cam.yaw), Math.cos(M.yaw + Math.PI - cam.yaw));
       cam.yaw += d * (1 - Math.exp(-1.6 * dt));
       cam.pitch = damp(cam.pitch, 0.22 - M.pitch * 0.5, 1, dt);
@@ -1849,11 +2402,12 @@
     cam.yaw += input.dYaw - input.lookX * TUNE.padLook * dt;
     cam.pitch = clamp(cam.pitch + input.dPitch + input.lookY * TUNE.padLook * 0.7 * dt, -0.45, 1.4);
     input.dYaw = input.dPitch = 0;
-    cam.dist = clamp(cam.dist + input.zoom * 0.6, 2, 20); input.zoom = 0;
+    cam.dist = clamp(cam.dist + input.zoom * (PM.on ? 0.25 : 0.6), PM.on ? 0.8 : 2, 20); input.zoom = 0;
 
-    const ty = riding ? M.visY + 3.0 : P.visY + lerp(1.3, 0.95, anim.crouch);
-    const follow = riding ? 20 : 14;
-    cam.target.set(damp(cam.target.x, P.pos.x, follow, dt), damp(cam.target.y, ty, 10, dt), damp(cam.target.z, P.pos.z, follow, dt));
+    let tx = P.pos.x, tz = P.pos.z, ty = riding ? M.visY + 3.0 : P.visY + lerp(1.3, 0.95, anim.crouch);
+    if (PM.on) { const f = poseFocus(); tx = f.x; ty = f.y; tz = f.z; }   // orbit the selected joint
+    const follow = riding || PM.on ? 20 : 14;
+    cam.target.set(damp(cam.target.x, tx, follow, dt), damp(cam.target.y, ty, PM.on ? 20 : 10, dt), damp(cam.target.z, tz, follow, dt));
     const cp = Math.cos(cam.pitch);
     camDir.set(Math.sin(cam.yaw) * cp, Math.sin(cam.pitch), Math.cos(cam.yaw) * cp);
 
@@ -1888,8 +2442,9 @@
       ['Grab a ledge', 'Jump at it', 'Jump at it', 'Jump at it'],
       ['Dive / swim up', 'Hold C / hold Space', 'Hold B / hold A', 'Hold CROUCH / JUMP'],
       ['Emotes', '1-8', 'D-pad, R stick click for more', 'Emote'],
-      ['Ride the ocelot', 'E', 'X', 'RIDE'],
-      ['Call the ocelot', 'G', 'LB', 'Call ocelot']
+      ['Ride the ocelot / pet the dog', 'E (next to them)', 'X', 'RIDE / PET'],
+      ['Call the ocelot', 'G', 'LB', 'Call ocelot'],
+      ['Throw the ball (again: back to hand)', 'T', 'LT', 'Throw ball']
     ],
     'On the ocelot': [
       ['Steer', 'WASD', 'Left stick', 'Left thumb'],
@@ -1898,8 +2453,16 @@
       ['Climb / swim up', 'Hold Space', 'Hold A', 'Hold UP'],
       ['Dive', 'Hold C', 'Hold B', 'Hold DOWN'],
       ['Dash: pounce, barrel roll, burst', 'Q', 'RB', 'ROLL'],
-      ['Ocelot emotes', '1-6', 'D-pad, R stick click for more', 'Emote'],
+      ['Ocelot emotes', '1-7', 'D-pad, R stick click for more', 'Emote'],
       ['Get off', 'E', 'X', 'GET OFF']
+    ],
+    'Pose mode': [
+      ['Start / stop', 'P (or Esc to stop)', 'Hold View / B to stop', 'Pose mode / Done'],
+      ['Pick a joint', 'Click it, or [ and ]', 'D-pad left and right', 'Tap it, or the arrows'],
+      ['Rotate X / Y / Z', 'W S / A D / Q E (Shift: fine)', 'Left stick / LB RB', 'The − and + buttons'],
+      ['Next character', 'Tab', 'D-pad up and down', 'The name button'],
+      ['Reset the joint', 'Backspace or Space', 'A', 'Reset joint'],
+      ['Orbit and zoom', 'Drag, mouse wheel', 'Right stick', 'Drag']
     ],
     'Anywhere': [
       ['Joint names', 'J', 'Y', 'Joint names'],
@@ -1917,7 +2480,9 @@
     html += '<h2>Emotes</h2><p><b>On foot:</b> ' + EMOTES.map((e, i) => (i + 1) + ' ' + EMOTE_LABEL[e]).join(' · ') +
       '. On a controller the d-pad gives ' + EMOTES.slice(0, 4).map((e) => EMOTE_LABEL[e]).join(', ') + '.</p>' +
       '<p><b>Ocelot:</b> ' + MEMOTES.map((e, i) => (i + 1) + ' ' + MLABEL[e]).join(' · ') +
-      '. Left alone it sits, grooms and lies down by itself, and it shakes off after a swim.</p>';
+      '. Left alone it sits, grooms and lies down by itself, and it shakes off after a swim.</p>' +
+      '<p><b>Shiba:</b> follows you, fetches the ball, sits and lies down when you stop, barks, wags, plays when you dance or cheer, and swims.</p>' +
+      '<p><b>My pose</b> is whatever you last saved in pose mode for that character.</p>';
     $('helpBody').innerHTML = html;
   })();
 
@@ -1933,18 +2498,32 @@
       labelBox.hidden = !showLabels;
       $('bJoints').classList.toggle('on', showLabels);
     }
-    if (input.reset) { if (riding) getOff(); resetMount(); }
     if (input.help) { $('help').hidden = !$('help').hidden; $('bHelp').classList.toggle('on', !$('help').hidden); }
-    if (input.call) callMount();
-    if (input.ride) { if (riding) getOff(); else if (nearMount()) mountUp(); }
-    if (!riding) updatePlayer(dt);
-    updateMount(dt);
-    if (riding) { P.pos.copy(M.pos); P.vel.copy(M.vel); P.visY = M.visY; P.yaw = M.yaw; }
-    pose(dt, now / 1000);
-    poseMount(dt, now / 1000);
-    updateRideUI();
-    updateGoals(dt, now / 1000);
+    if (input.pose) togglePose();
+    if (PM.on) poseTick(dt);   // everything holds still while you pose
+    else {
+      if (input.reset) { if (riding) getOff(); resetMount(); dogTeleport({ x: 0, z: 0, y: 0, yaw: 0 }); ball.state = 'hand'; }
+      if (input.call) callMount();
+      if (input.throwBall) throwBall();
+      if (input.ride) {
+        if (riding) getOff();
+        else if (nearDog() && (!nearMount() || Math.hypot(P.pos.x - DOG.pos.x, P.pos.z - DOG.pos.z) < Math.hypot(P.pos.x - M.pos.x, P.pos.z - M.pos.z))) petDog();
+        else if (nearMount()) mountUp();
+      }
+      if (!riding) updatePlayer(dt);
+      updateMount(dt);
+      if (riding) { P.pos.copy(M.pos); P.vel.copy(M.vel); P.visY = M.visY; P.yaw = M.yaw; }
+      updateDog(dt);
+      updateBall(dt);
+      pose(dt, now / 1000);
+      poseMount(dt, now / 1000);
+      poseDog(dt, now / 1000);
+      placeBall();
+      updateRideUI();
+      updateGoals(dt, now / 1000);
+    }
     updateCamera(dt);
+    updateBubble(dt);
     renderer.render(scene, camera);
     if (showLabels) updateLabels();
     statTimer -= dt;
@@ -1961,14 +2540,14 @@
         state = P.act ? (P.act.type === 'emote' ? (EMOTE_LABEL[P.act.name] || 'fidget').toLowerCase() : ACT[P.act.type])
           : P.climb ? 'climbing' : P.mantle ? 'pulling up' : P.swim ? (P.pos.y < WATER_Y - SWIM_FLOAT - 0.4 ? 'diving' : 'swimming') : !P.grounded ? 'air' : P.crouch ? 'crouch' : sp > 5 ? 'sprint' : sp > 0.3 ? 'jog' : 'idle';
       }
-      statsEl.textContent = JOINT_COUNT + ' + ' + MOUNT_JOINTS + ' joints · ' + state + ' · ' + sp.toFixed(1) + ' m/s';
+      statsEl.textContent = (JOINT_COUNT + MOUNT_JOINTS + DOG_JOINTS) + ' joints · ' + state + ' · ' + sp.toFixed(1) + ' m/s';
       $('goals').textContent = 'Rings ' + RINGS.filter((q) => q.got).length + ' / ' + RINGS.length +
         ' · Flags ' + FLAGS.filter((q) => q.got).length + ' / ' + FLAGS.length;
     }
     requestAnimationFrame(frame);
   }
   spawn();
-  window.greybox = { player: P, mount: M, mountAnim: MA, camera: cam, nodes, mountNodes: MN, tune: TUNE, solids, lake: LAKE, rings: RINGS, flags: FLAGS,
+  window.greybox = { player: P, mount: M, mountAnim: MA, dog: DOG, ball, poseMode: PM, dogNodes: DN, camera: cam, nodes, mountNodes: MN, tune: TUNE, solids, lake: LAKE, rings: RINGS, flags: FLAGS,
                      get riding() { return riding; } };   // for poking at from the console
   requestAnimationFrame(frame);
 })();

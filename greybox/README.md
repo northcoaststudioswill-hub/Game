@@ -9,14 +9,16 @@ Press **H** (keyboard), **View** (Xbox) or the **Controls** button for the full 
 | Move | WASD / arrows | Left stick | Left thumb (stick appears where you touch) |
 | Look | Drag, wheel to zoom | Right stick | Right thumb drag |
 | Jump / wall jump | Space | A | JUMP |
-| Sprint | Shift | RT, LT or click left stick | SPRINT (toggle) |
+| Sprint | Shift | RT or click left stick | SPRINT (toggle) |
 | Crouch, or slide while sprinting | C | B | CROUCH |
 | Roll (front flip in the air) | Q | RB | ROLL |
-| Emotes | 1-8 | D-pad, right stick click for more | Emote |
-| Ride / get off | E | X | RIDE |
+| Emotes | 1-9 | D-pad, right stick click for more | Emote |
+| Ride the ocelot / pet the dog / get off | E | X | RIDE / PET |
+| Throw the ball (again: back to your hand) | T | LT | Throw ball |
+| Pose mode | P | Hold View | Pose mode |
 | Call the ocelot | G | LB | Call ocelot |
 | Joint names | J | Y | Joint names |
-| Controls | H | View | Controls |
+| Controls | H | Tap View | Controls |
 | Reset | R | Menu | Reset |
 
 **Moves:** roll, sprint-slide (fits under the crouch gate), wall jump off any wall you touch in the air,
@@ -24,8 +26,34 @@ a front flip, a squash on hard landings that briefly slows you, arms out for bal
 and the head turning toward where the camera looks.
 
 **Emotes:** 1 wave, 2 cheer, 3 sit cross-legged, 4 dance, 5 point, 6 bow, 7 lie down, 8 T-pose (every joint at zero,
-for checking the rig). Moving ends one. Stand still for 8 seconds and the skeleton fidgets: stretches, looks at its
+for checking the rig), 9 my pose (whatever you saved in pose mode). Moving ends one. Stand still for 8 seconds and the skeleton fidgets: stretches, looks at its
 hand or shrugs.
+
+## The Shiba
+
+The Shiba Inu from the rig sheets is your companion. It heels behind you (and runs underneath when you ride the
+ocelot), trots or gallops to keep up, hops small obstacles, swims, and catches up if it gets left far behind.
+When you stop it sits, then lies down; it barks now and then, wags harder when it is happy, plays when you
+dance or cheer, and shakes off after a swim. Stand next to it and press ride (E / X / PET) to pet it.
+
+**Fetch:** throw the ball (T / LT / Throw ball) and the dog runs for it and brings it back. The ball bounces off walls,
+rolls and floats. Walk over it to pick it up, or press throw again to bring it straight back to your hand.
+
+## Pose mode
+
+Press P (hold View on a controller, or the Pose mode button) and everything freezes. Pick any joint on the skeleton,
+the ocelot or the Shiba by clicking or tapping it (or with [ and ], or the d-pad), then rotate it:
+
+| | Keyboard | Xbox controller | Touch |
+| --- | --- | --- | --- |
+| Rotate X / Y / Z | W S / A D / Q E (hold Shift for fine) | Left stick / LB RB | The − and + buttons |
+| Next character | Tab | D-pad up and down | The name button |
+| Reset the joint | Backspace or Space | A | Reset joint |
+| Leave | P or Esc | B | Done |
+
+The panel also has **Reset all**, **Mirror L→R** (copies every left joint onto the right, mirrored),
+**Save as my pose** (the skeleton's becomes emote 9 and the ocelot's becomes its emote 7; saved in this browser)
+and **Copy JSON** (the rotations of every posed joint, in radians, keyed by joint name).
 
 ## Climbing, swimming and diving on foot
 
@@ -93,6 +121,8 @@ Everything is in `greybox.js`, in labelled sections:
 - `pose()` – the procedural idle / walk / sprint / crouch / jump animation, one rotation per joint;
   `poseSwim()`, `poseRider()`, `poseClimb()`, `poseRoll()`, `poseSlide()` and `poseEmote()` (every emote and fidget)
 - `mountEmotePose()` – the ocelot's emotes and idle behaviours; `CONTROLS` – the in-game controls panel
+- `DG`, `updateDog()`, `poseDog()` – the Shiba's speeds, behaviour and animation; `updateBall()` – the ball
+- `PM`, `poseTick()` – pose mode
 - `MT` – the mount's speeds, jump, flight and swim numbers; `updateMount()` its movement; `poseMount()` its animation
 
 `vendor/three.min.js` is three.js r160 (MIT).
