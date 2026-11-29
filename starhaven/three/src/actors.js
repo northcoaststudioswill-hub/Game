@@ -17,6 +17,13 @@
     const p = A.player, old = p.fig; S.gfx.scene.remove(old.group);
     const fig = S.rig.build('wren', over); fig.isPlayer = true; S.gfx.scene.add(fig.group); fig.group.position.copy(p.pos); fig.group.rotation.y = p.yaw; p.fig = fig;
   };
+  // the debt: a ring of tiny violet stars round her left wrist (Caelum's name, written in a hand she can't read)
+  A.wristRing = function () {
+    const p = A.player, J = p.fig.J, H = p.fig.H, g = new THREE.Group(); g.position.y = -H * 0.01; J.wrL.add(g);
+    const r = new THREE.Mesh(new THREE.TorusGeometry(H * 0.026, H * 0.003, 4, 20), S.gfx.glow('#c8b8ff')); r.rotation.x = Math.PI / 2; g.add(r);
+    for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2, s = S.gfx.glowSprite(i % 2 ? '#ffffff' : '#a888ff', H * 0.03, 0.9); s.position.set(Math.cos(a) * H * 0.026, 0, Math.sin(a) * H * 0.026); g.add(s); }
+    const gl = S.gfx.glowSprite('#8a7aff', H * 0.12, 0.4); g.add(gl); p.wrist = g;
+  };
   A.cameraBasis = function () { const y = S.cam.yaw; return { fx: Math.sin(y), fz: Math.cos(y), rx: -Math.cos(y), rz: Math.sin(y) }; };
 
   A.updatePlayer = function (dt) {
@@ -67,8 +74,8 @@
     if (p.state === 'free' && p.speed > 0.3) p.yaw = S.dampAng(p.yaw, Math.atan2(p.vx, p.vz), T.turn, dt);
     // ---- the ground and walls
     const r = S.world.resolve(p.pos.x, p.pos.z, 0.38); p.pos.x = r[0]; p.pos.z = r[1];
-    if (S.world.creekBlocked(p.pos.x, p.pos.z) && !S.world.creekBlocked(ox, oz)) {   // the ice is too thin to bear her
-      p.pos.x = ox; p.pos.z = oz; p.vx *= -0.3; p.vz *= -0.3; if (!p.iceT || p.t - p.iceT > 1.2) { p.iceT = p.t; S.audio.sfx('crack'); S.story.event('thinIce'); } }
+    if (S.world.blocked(p.pos.x, p.pos.z) && !S.world.blocked(ox, oz)) {   // the ice is too thin to bear her; or there is nothing there at all
+      p.pos.x = ox; p.pos.z = oz; p.vx *= -0.3; p.vz *= -0.3; if (!S.world.inUmbra(p.pos.z) && (!p.iceT || p.t - p.iceT > 1.2)) { p.iceT = p.t; S.audio.sfx('crack'); S.story.event('thinIce'); } }
     const gh = S.world.height(p.pos.x, p.pos.z); p.pos.y = S.damp(p.pos.y, S.world.onBridge(p.pos.x, p.pos.z) ? Math.max(gh, S.world.bridgeY(p.pos.x)) : gh, 20, dt);
     // ---- her figure
     const f = p.fig; f.group.position.copy(p.pos); f.group.rotation.y = p.yaw;
@@ -273,7 +280,7 @@
     } else { s.fall = Math.min(1, (s.fall || 0) + dt * 0.7); const gy = S.world.height(g.position.x, g.position.z); g.position.y = S.lerp(g.position.y, gy + 0.35, s.fall * 0.08); U.light.intensity = S.lerp(U.light.intensity, 0.2, dt); U.halo.material.opacity = S.lerp(U.halo.material.opacity, 0.15, dt * 0.6); }
     U.veil.forEach((v, i) => { const k = (i + 1) / 9; v.position.set(-Math.sin(s.t * 0.21 + 0.4) * k * 2.6, Math.sin(s.t * 1.3 + i) * 0.15 * k, -Math.cos(s.t * 0.13) * k * 1.8); v.material.opacity = (0.55 - i * 0.05) * (s.fallen ? 0.3 : 1); });
     U.core.scale.setScalar(1 + Math.sin(s.t * 3) * 0.06);
-    const d = A.player ? A.player.pos.distanceTo(g.position) : 99; S.audio.ambience(S.world.inDawn(A.player.pos.z) ? 0.04 : S.world.areaAt(A.player.pos.x, A.player.pos.z).id === 'wood' ? 1 : 0.6, s.fallen ? 0 : S.clamp(1 - d / 40, 0, 1), s.t);
+    const d = A.player ? A.player.pos.distanceTo(g.position) : 99; S.audio.ambience(S.world.inDawn(A.player.pos.z) || S.world.inUmbra(A.player.pos.z) ? 0.04 : S.world.areaAt(A.player.pos.x, A.player.pos.z).id === 'wood' ? 1 : 0.6, s.fallen ? 0 : S.clamp(1 - d / 40, 0, 1), s.t);
   };
   // what the lock can hold: the wolves that are still standing, and the star
   A.targets = function () { const t = A.wolves.filter(w => !w.dead && !w.gone && (w.aggro || !w.boss)); if (A.star && !A.star.fallen) t.push(A.star); if (A.knot && !A.knot.gone) t.push(A.knot); return t; };

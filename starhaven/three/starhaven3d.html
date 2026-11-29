@@ -625,6 +625,7 @@ window.SH = window.SH || {};
     dawnless: { top: '#2a3070', mid: '#7a78b8', low: '#f0c0c0', fog: '#9a90c0', near: 24, far: 130, key: '#fff0d8', ki: 1.35, kp: [60, 30, 0], hemiTop: '#c8d0ff', hemiLow: '#7a6a98', hi: 1.15, stars: 0.7, rim: '#ffe8d0' },
     morning: { top: '#7aa8f0', mid: '#ffd8d0', low: '#fff2c8', fog: '#ffe8e0', near: 40, far: 170, key: '#fff0d0', ki: 1.6, kp: [60, 18, 10], hemiTop: '#fff4e8', hemiLow: '#c8a8b8', hi: 1.35, stars: 0, rim: '#fff0c0' },
     eclipse: { top: '#06040e', mid: '#1e0e3a', low: '#5a2a7a', fog: '#24123e', near: 16, far: 90, key: '#a88aff', ki: 0.75, kp: [0, 50, 60], hemiTop: '#6a4aa8', hemiLow: '#1a1030', hi: 0.8, stars: 0.6, rim: '#b080ff' },
+    umbra: { top: '#04020a', mid: '#120828', low: '#2a1450', fog: '#0c0620', near: 14, far: 80, key: '#b8a0ff', ki: 1.0, kp: [-20, 40, 20], hemiTop: '#6a5aa8', hemiLow: '#140a28', hi: 0.95, stars: 1, rim: '#c0a0ff' },
     wood: { top: '#6a8ae0', mid: '#bcd0f4', low: '#fbf6ff', fog: '#e2e8fa', near: 18, far: 100, key: '#fff8ec', ki: 1.45, kp: [-20, 40, 30], hemiTop: '#e8f0ff', hemiLow: '#9aa0c8', hi: 1.3, stars: 0.05, rim: '#e8f0ff' },
   };
   G.hour = null;
@@ -873,6 +874,9 @@ window.SH = window.SH || {};
     // the Dawnhold: a guard in ivory and gold; Ilse, the handmaid who dresses Wren as Aurelle
     guard:  { h: 1.86, build: 0.6, skin: '#ecc8a8', hair: '#7a4a2a', hairD: '#4a2a18', hairL: '#a86a40', eye: '#5a7aa8', top: '#fbf6ec', topD: '#d8c8a8', trim: '#e8c070', legs: '#5a5a8a', boots: '#6a5030',
               belt: '#e8c070', hairStyle: 'short', tunic: 0.5, pauldron: '#e8c070', collar: '#e8c070', cloak: '#e8c070', bracer: '#5a5a8a', idle: 'regal' },
+    // Caelum, Lord of the Dusk House: night-dark hair, violet eyes, black and silver, a long dusk cloak
+    caelum: { h: 1.92, build: 0.4, skin: '#ecd0b8', hair: '#1e1a34', hairD: '#0c0a1a', hairL: '#4a4280', eye: '#a888ff', top: '#241e40', topD: '#16122a', trim: '#d0d4f0', legs: '#1a1630', boots: '#2a2238',
+              belt: '#d0d4f0', hairStyle: 'swept', tunic: 0.5, cloak: '#141028', collar: '#d0d4f0', pauldron: '#b8bcd8', bracer: '#16122a', glowCol: '#8a7aff', idle: 'cross' },
     lady:   { h: 1.66, fem: 1, skin: '#f8e0cc', hair: '#e8d8f0', hairD: '#a898c0', hairL: '#fff8ff', eye: '#c87aa8', top: '#ffc8b8', topD: '#e8a090', trim: '#e8c070', legs: '#ffe8e0', boots: '#c89070',
               belt: '#e8c070', hairStyle: 'long', skirt: 1.0, under: '#fff0e8', collar: '#e8c070', sleeve: 'bell', shawl: '#fff4dc', idle: 'clasp' },
     lord:   { h: 1.84, build: 0.4, skin: '#e8c4a4', hair: '#4a3a6a', hairD: '#2a1e44', hairL: '#7a6aa8', eye: '#d8a040', top: '#f0d8a0', topD: '#c8a868', trim: '#fff0c0', legs: '#4a4060', boots: '#4a3020',
@@ -1777,7 +1781,9 @@ window.SH = window.SH || {};
   ];
   W.DAWN_AREA = { id: 'dawnhold', name: 'THE DAWNHOLD', sub: 'Above the Horizon, where it is always early morning', hour: 'morning' };
   W.inDawn = z => z > 250;   // the Dawnhold is built far off, beyond the fog, and joined to nothing
-  W.areaAt = (x, z) => (z != null && W.inDawn(z)) ? W.DAWN_AREA : W.AREAS.find(a => x >= a.x0 && x < a.x1) || W.AREAS[0];
+  W.inUmbra = z => z < -250;  // and the Umbra the other way
+  W.UMBRA_AREA = { id: 'umbra', name: 'THE UMBRA', sub: 'The dark between the stars', hour: 'umbra' };
+  W.areaAt = (x, z) => (z != null && W.inUmbra(z)) ? W.UMBRA_AREA : (z != null && W.inDawn(z)) ? W.DAWN_AREA : W.AREAS.find(a => x >= a.x0 && x < a.x1) || W.AREAS[0];
 
   // ---- the height of the ground: gentle snowfields, hills rising at the edges, the creek's cut, the old crater
   const flatSq = (x, z) => { const d = Math.hypot(x, z); return d < 14 ? 1 : d < 22 ? 1 - (d - 14) / 8 : 0; };
@@ -1785,6 +1791,7 @@ window.SH = window.SH || {};
   W.roadZ = x => Math.sin(x * 0.045) * 6 * S.clamp((x - 30) / 30, 0, 1);
   W.height = function (x, z) {
     if (z > 250) return S.dawn.height(x, z);
+    if (z < -250) return S.umbra.height(x, z);
     let h = (S.noise2(x * 0.06, z * 0.06) - 0.5) * 2.4 + (S.noise2(x * 0.18 + 40, z * 0.18) - 0.5) * 0.6;
     // hills close the world in
     const ex = Math.max(0, X0 + 12 - x, x - (X1 - 10)), ez = Math.max(0, Z0 + 12 - z, z - (Z1 - 12));
@@ -1816,7 +1823,8 @@ window.SH = window.SH || {};
         x = c.x + nx * cs + nz * sn; z = c.z - nx * sn + nz * cs;
       }
     }
-    if (W.inDawn(z)) { const b = S.dawn.bounds, D = S.dawn.DZ; x = S.clamp(x, b.x0, b.x1); z = S.clamp(z, D + b.z0 - 0.5, D + b.z1); }
+    if (W.inUmbra(z)) { /* the edges of the islands hold her (see W.blocked) */ }
+    else if (W.inDawn(z)) { const b = S.dawn.bounds, D = S.dawn.DZ; x = S.clamp(x, b.x0, b.x1); z = S.clamp(z, D + b.z0 - 0.5, D + b.z1); }
     else { x = S.clamp(x, X0 + 4, X1 - 4); z = S.clamp(z, Z0 + 4, Z1 - 4); }
     return [x, z];
   };
@@ -1977,6 +1985,7 @@ window.SH = window.SH || {};
   // ---- the creek: thin ice everywhere but the fallen pine, once it is down
   W.onBridge = (x, z) => { const b = W.bridge; return b && b.on && Math.abs(z - b.bz) < 0.75 && x > b.x0 - 0.6 && x < b.x1 + 0.6; };
   W.creekBlocked = (x, z) => W.isCreek(x, z) && !W.onBridge(x, z);
+  W.blocked = (x, z) => W.inUmbra(z) ? !S.umbra.walkable(x, z - S.umbra.UZ) : (!W.inDawn(z) && W.creekBlocked(x, z));   // thin ice Below; the edge of nothing in the Umbra
   W.bridgeY = function (x) {   // the top of the fallen trunk, under her feet
     const f = W.fallTree, th = f.ang, s = S.clamp((x - f.bx) / Math.max(0.2, -Math.sin(th)), 0, f.L);
     return f.tree.position.y + s * Math.cos(th) + (0.42 - 0.26 * s / f.L) / Math.max(0.3, -Math.sin(th));
@@ -2032,7 +2041,8 @@ window.SH = window.SH || {};
       if (a[i] - cam.x > 30) a[i] -= 60; if (a[i] - cam.x < -30) a[i] += 60; if (a[i + 2] - cam.z > 30) a[i + 2] -= 60; if (a[i + 2] - cam.z < -30) a[i + 2] += 60;
     }
     p.needsUpdate = true; tickTree(dt); S.decor.tick(dt, t); S.dawn.tick(dt, t);
-    W.snow.visible = !W.inDawn(cam.z);   // no snow falls Above
+    W.snow.visible = !W.inDawn(cam.z) && !W.inUmbra(cam.z);   // no snow falls Above, or in the dark
+    S.umbra.tick(dt, t);
     if (W.fallTree && W.fallTree.state === 'held') { const k = W.fallTree.knot; k.rotation.y += dt * 1.4; W.fallTree.gl.material.opacity = 0.55 + Math.sin(t * 4) * 0.25; }   // the ice on the knot glints
     for (const h of W.homes) if (h.userData.smoke) S.props.tickSmoke(h.userData.smoke, dt, t);
     W.horizon.userData.mat.uniforms.t.value = t;
@@ -2250,9 +2260,100 @@ window.SH = window.SH || {};
     motes.material.uniforms.t.value = t; glitter.material.uniforms.t.value = t;
     const woodK = p ? S.clamp((p.pos.x - 40) / 10, 0, 1) : 0; motes.material.uniforms.k.value = woodK; motes.visible = woodK > 0.01;
     wrapAround(motes, c, dt, false); if (motes.visible) { const a = motes.geometry.attributes.position.array; for (let i = 1; i < a.length; i += 3) { const gy = S.world.height(a[i - 1], a[i + 1]); if (a[i] < gy + 0.3) a[i] = gy + 5.5; if (a[i] > gy + 6) a[i] = gy + 0.4; } }
-    glitter.visible = !S.world.inDawn(c.z);
+    glitter.visible = !S.world.inDawn(c.z) && !S.world.inUmbra(c.z);
     gT -= dt; if (gT <= 0) { gT = 0.25; wrapAround(glitter, c, 0, true); }   // the glitter lies on the snow; re-laid round the camera four times a second
     for (const m of mist) m.material.opacity = 0.14 + Math.sin(t * 0.2 + m.position.x) * 0.05;
+  };
+})(window.SH);
+
+// ==== umbra.js
+'use strict';
+// Starhaven (3D): the Umbra, the dark between the stars, where the Eclipse keeps what she swallows. Black glass
+// with violet light along its edges, islands of it hanging over nothing, stars far below and far above. The cell
+// where Wren wakes; Caelum caged on his own shard across the gap; a glass bridge to the Weighing, three altars round
+// a pool of dark, each holding a memory; and, once one is given, the way on to the Climb. Built when she arrives.
+(function (S) {
+  const UZ = -420;
+  const U = S.umbra = { UZ, built: false, open: { door: false, north: false }, altars: [], shards: null };
+  const V = (x, y, z) => new THREE.Vector3(x || 0, y || 0, z || 0);
+  const M = (geo, col, o) => S.gfx.mesh(geo, col, o);
+  // where she can stand (local coordinates, z from UZ): the cell, the bridge, the Weighing, and later the way north
+  U.walkable = function (x, lz) {
+    if (Math.hypot(x, lz) < 4.6) return true;                                         // the cell
+    if (Math.abs(x) < 1.05 && lz > 3 && lz < 17 && U.open.door) return true;            // the bridge to the Weighing
+    if (Math.hypot(x, lz - 24) < 8.2) return true;                                    // the Weighing
+    if (U.open.north && Math.abs(x) < 1.05 && lz > 31 && lz < 45) return true;        // the way to the Climb
+    if (U.open.north && Math.hypot(x, lz - 48) < 3.8) return true;
+    return false;
+  };
+  U.height = (x, z) => U.walkable(x, z - UZ) || Math.hypot(x, z - UZ) < 6 || Math.hypot(x + 8.2, z - UZ - 3.2) < 2.4 ? 0 : -40;   // Caelum's shard is ground, but not hers to reach
+
+  const glass = o => S.gfx.mat('#140c24', Object.assign({ emissive: '#1e1038', ei: 0.7 }, o || {}));
+  function island(x, lz, r, depth) {   // a slab of black glass with a jagged underside hanging into the void
+    const g = new THREE.Group(); g.position.set(x, 0, UZ + lz); S.gfx.scene.add(g);
+    const top = M(new THREE.CylinderGeometry(r, r * 0.96, 0.5, 9), '#1a1030', { mat: glass(), inkCol: '#8a6aff', inkW: 1.4 }); top.position.y = -0.25; g.add(top);
+    const under = M(new THREE.ConeGeometry(r * 0.95, depth || r * 1.6, 9), '#0e0818', { mat: glass({ flat: true }), inkCol: '#5a3aa8' }); under.rotation.x = Math.PI; under.position.y = -0.5 - (depth || r * 1.6) / 2; g.add(under);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(r * 0.98, 0.04, 4, 36), S.gfx.glow('#a080ff')); rim.rotation.x = Math.PI / 2; rim.position.y = 0.01; g.add(rim);
+    return g;
+  }
+  function bridge(lz0, lz1) {
+    const g = new THREE.Group(); S.gfx.scene.add(g); const n = Math.round((lz1 - lz0) / 0.9);
+    for (let i = 0; i < n; i++) { const s = M(new THREE.BoxGeometry(2.1, 0.22, 0.8), '#1a1030', { mat: glass(), inkCol: '#8a6aff', inkW: 1.1 }); s.position.set(0, -0.12, UZ + lz0 + 0.45 + i * 0.9); g.add(s); }
+    for (const sd of [-1, 1]) { const l = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.04, lz1 - lz0), S.gfx.glow('#a080ff')); l.position.set(sd * 1.05, 0.01, UZ + (lz0 + lz1) / 2); g.add(l); }
+    return g;
+  }
+
+  U.build = function () {
+    if (U.built) return; U.built = true; const scene = S.gfx.scene;
+    island(0, 0, 5, 7); island(0, 24, 8.5, 10);
+    // the cell: shards of glass grown up all round, but for the way out, which is barred
+    for (let i = 0; i < 22; i++) { const a = i / 22 * Math.PI * 2; if (Math.abs(S.angDiff(a, Math.PI / 2)) < 0.38) continue; const r = 4.7 + (i % 2) * 0.3, t = S.props.thorn(1.2 + (i * 7 % 5) * 0.35); t.position.set(Math.cos(a) * r, -0.2, UZ + Math.sin(a) * r); t.rotation.set((Math.random() - 0.5) * 0.3, Math.random() * 6, -Math.cos(a) * 0.25); scene.add(t); }
+    U.bars = new THREE.Group(); scene.add(U.bars);
+    for (let i = -2; i <= 2; i++) { const b = M(new THREE.CylinderGeometry(0.07, 0.09, 3.2, 5), '#140c24', { mat: glass({ flat: true }), inkCol: '#8a6aff' }); b.position.set(i * 0.42, 1.5, UZ + 4.8); U.bars.add(b); }
+    U.barCol = S.world.box(0, UZ + 4.8, 1.3, 0.3, 0, 3);
+    // Caelum, on his own shard across the gap, in a cage of glass
+    island(-8.2, 3.2, 2.4, 5);
+    for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2, b = M(new THREE.CylinderGeometry(0.05, 0.06, 3.0, 5), '#140c24', { mat: glass({ flat: true }), inkCol: '#8a6aff', inkW: 0.8 }); b.position.set(-8.2 + Math.cos(a) * 1.5, 1.5, UZ + 3.2 + Math.sin(a) * 1.5); scene.add(b); }
+    { const ring = new THREE.Mesh(new THREE.TorusGeometry(1.5, 0.08, 5, 24), glass()); ring.rotation.x = Math.PI / 2; ring.position.set(-8.2, 3.0, UZ + 3.2); scene.add(ring); }
+    U.bridge1 = bridge(4.6, 16.2); U.bridge1.visible = false;
+    // the Weighing: three altars round a pool of dark
+    { const pool = new THREE.Mesh(new THREE.CircleGeometry(2.4, 40), new THREE.MeshBasicMaterial({ color: '#000000' })); pool.rotation.x = -Math.PI / 2; pool.position.set(0, 0.02, UZ + 24); scene.add(pool);
+      const pr = new THREE.Mesh(new THREE.TorusGeometry(2.4, 0.06, 4, 40), S.gfx.glow('#a080ff')); pr.rotation.x = Math.PI / 2; pr.position.set(0, 0.03, UZ + 24); scene.add(pr); U.pool = pool;
+      S.world.circle(0, UZ + 24, 2.3, 0.5); }
+    const MEM = [['father', '#ffd27a', -2.3], ['paint', '#ff9ab8', -0.75], ['nessa', '#8ae8b0', 0.8]];
+    for (const [id, col, a0] of MEM) {
+      const a = a0 - Math.PI / 2 + Math.PI, x = Math.cos(a) * 5.6, lz = 24 + Math.sin(a) * 5.6, g = new THREE.Group(); g.position.set(x, 0, UZ + lz); scene.add(g);
+      const ped = M(new THREE.CylinderGeometry(0.42, 0.6, 1.1, 7), '#1a1030', { mat: glass({ flat: true }), inkCol: '#8a6aff' }); ped.position.y = 0.55; g.add(ped);
+      const bowl = M(new THREE.CylinderGeometry(0.55, 0.3, 0.2, 10), '#1a1030', { mat: glass(), inkCol: '#8a6aff' }); bowl.position.y = 1.2; g.add(bowl);
+      const orb = new THREE.Mesh(new THREE.SphereGeometry(0.26, 16, 12), S.gfx.glow(col)); orb.position.y = 1.6; g.add(orb);
+      const gl = S.gfx.glowSprite(col, 2.6, 0.75); gl.position.y = 1.6; g.add(gl);
+      S.world.circle(x, UZ + lz, 0.6, 1.4);
+      U.altars.push({ id, col, g, orb, gl, x, z: UZ + lz, y: 1.6 });
+    }
+    U.bridge2 = bridge(31.6, 44.6); U.bridge2.visible = false; U.climbIsland = island(0, 48, 4, 8); U.climbIsland.visible = false;
+    // the void: shards drifting, stars far below and far above, a violet haze
+    { const list = []; for (let i = 0; i < 140; i++) { const a = S.rnd(i * 3.3) * Math.PI * 2, r = 14 + S.rnd(i * 5.1) * 60; list.push({ x: Math.cos(a) * r, y: -30 + S.rnd(i * 2.2) * 50, z: UZ + 20 + Math.sin(a) * r, s: 0.4 + S.rnd(i * 7.7) * 2.2, sy: 1.5 + S.rnd(i) * 2, rx: S.rnd(i * 4) * 3, rz: S.rnd(i * 9) * 3 }); }
+      U.shards = S.decor.inst(new THREE.OctahedronGeometry(1, 0), '#140c24', list, { mat: glass({ flat: true }), inkCol: '#6a4ad8', cast: false }); }
+    { const n = 900, g = new THREE.BufferGeometry(), p = new Float32Array(n * 3); for (let i = 0; i < n; i++) { const u = Math.random() * 2 - 1, th = Math.random() * 6.28, r = 140 + Math.random() * 40; p[i * 3] = Math.sqrt(1 - u * u) * Math.cos(th) * r; p[i * 3 + 1] = u * r; p[i * 3 + 2] = UZ + 20 + Math.sqrt(1 - u * u) * Math.sin(th) * r; }
+      g.setAttribute('position', new THREE.BufferAttribute(p, 3)); const st = new THREE.Points(g, new THREE.PointsMaterial({ color: '#e8e0ff', size: 0.9, sizeAttenuation: true, fog: false, transparent: true, opacity: 0.9 })); st.frustumCulled = false; scene.add(st); }
+    for (let i = 0; i < 12; i++) { const h = S.gfx.glowSprite(i % 2 ? '#5a2a9a' : '#2a3a8a', 60 + S.rnd(i) * 50, 0.22); h.position.set((S.rnd(i * 3) - 0.5) * 200, -40 + S.rnd(i * 5) * 30, UZ + 20 + (S.rnd(i * 7) - 0.5) * 200); scene.add(h); }
+  };
+  U.openDoor = function () {
+    U.open.door = true; U.barCol.off = true; U.bridge1.visible = true;
+    for (const b of U.bars.children) S.fx.burst(new THREE.Vector3(b.position.x, 1.5, b.position.z), ['#a080ff', '#ffffff', '#ffd27a'], 6, 4, 0.2, { life: 0.6, grav: 5 });
+    U.bars.visible = false; S.audio.sfx('crack'); S.cam.shake(0.4);
+  };
+  U.openNorth = function () { U.open.north = true; U.bridge2.visible = true; U.climbIsland.visible = true; S.audio.sfx('stair'); };
+  // the memory she gives drifts to the pool and goes out
+  U.give = function (id) { const a = U.altars.find(q => q.id === id); if (a) { a.going = 0; } };
+  U.tick = function (dt, t) {
+    if (!U.built) return;
+    if (U.shards) U.shards.rotation.y += dt * 0.004;
+    for (const a of U.altars) {
+      if (a.going == null) { a.orb.position.y = a.y + Math.sin(t * 1.6 + a.x) * 0.08; continue; }
+      a.going += dt * 0.35; const k = Math.min(1, a.going), wp = V(a.x, 1.6, a.z).lerp(V(0, 0.3, UZ + 24), S.smooth(k)); a.orb.position.set(wp.x - a.x, wp.y + Math.sin(k * Math.PI) * 1.5, wp.z - a.z); a.gl.position.copy(a.orb.position);
+      a.gl.material.opacity = 0.75 * (1 - k); a.orb.scale.setScalar(1 - k * 0.9); if (k >= 1 && !a.done) { a.done = true; a.orb.visible = false; S.audio.sfx('word'); S.fx.burst(V(0, 0.4, UZ + 24), [a.col, '#2a1450'], 18, 2, 0.25, { up: 1.5, life: 0.9 }); }
+    }
   };
 })(window.SH);
 
@@ -2414,6 +2515,13 @@ window.SH = window.SH || {};
     const p = A.player, old = p.fig; S.gfx.scene.remove(old.group);
     const fig = S.rig.build('wren', over); fig.isPlayer = true; S.gfx.scene.add(fig.group); fig.group.position.copy(p.pos); fig.group.rotation.y = p.yaw; p.fig = fig;
   };
+  // the debt: a ring of tiny violet stars round her left wrist (Caelum's name, written in a hand she can't read)
+  A.wristRing = function () {
+    const p = A.player, J = p.fig.J, H = p.fig.H, g = new THREE.Group(); g.position.y = -H * 0.01; J.wrL.add(g);
+    const r = new THREE.Mesh(new THREE.TorusGeometry(H * 0.026, H * 0.003, 4, 20), S.gfx.glow('#c8b8ff')); r.rotation.x = Math.PI / 2; g.add(r);
+    for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2, s = S.gfx.glowSprite(i % 2 ? '#ffffff' : '#a888ff', H * 0.03, 0.9); s.position.set(Math.cos(a) * H * 0.026, 0, Math.sin(a) * H * 0.026); g.add(s); }
+    const gl = S.gfx.glowSprite('#8a7aff', H * 0.12, 0.4); g.add(gl); p.wrist = g;
+  };
   A.cameraBasis = function () { const y = S.cam.yaw; return { fx: Math.sin(y), fz: Math.cos(y), rx: -Math.cos(y), rz: Math.sin(y) }; };
 
   A.updatePlayer = function (dt) {
@@ -2464,8 +2572,8 @@ window.SH = window.SH || {};
     if (p.state === 'free' && p.speed > 0.3) p.yaw = S.dampAng(p.yaw, Math.atan2(p.vx, p.vz), T.turn, dt);
     // ---- the ground and walls
     const r = S.world.resolve(p.pos.x, p.pos.z, 0.38); p.pos.x = r[0]; p.pos.z = r[1];
-    if (S.world.creekBlocked(p.pos.x, p.pos.z) && !S.world.creekBlocked(ox, oz)) {   // the ice is too thin to bear her
-      p.pos.x = ox; p.pos.z = oz; p.vx *= -0.3; p.vz *= -0.3; if (!p.iceT || p.t - p.iceT > 1.2) { p.iceT = p.t; S.audio.sfx('crack'); S.story.event('thinIce'); } }
+    if (S.world.blocked(p.pos.x, p.pos.z) && !S.world.blocked(ox, oz)) {   // the ice is too thin to bear her; or there is nothing there at all
+      p.pos.x = ox; p.pos.z = oz; p.vx *= -0.3; p.vz *= -0.3; if (!S.world.inUmbra(p.pos.z) && (!p.iceT || p.t - p.iceT > 1.2)) { p.iceT = p.t; S.audio.sfx('crack'); S.story.event('thinIce'); } }
     const gh = S.world.height(p.pos.x, p.pos.z); p.pos.y = S.damp(p.pos.y, S.world.onBridge(p.pos.x, p.pos.z) ? Math.max(gh, S.world.bridgeY(p.pos.x)) : gh, 20, dt);
     // ---- her figure
     const f = p.fig; f.group.position.copy(p.pos); f.group.rotation.y = p.yaw;
@@ -2670,7 +2778,7 @@ window.SH = window.SH || {};
     } else { s.fall = Math.min(1, (s.fall || 0) + dt * 0.7); const gy = S.world.height(g.position.x, g.position.z); g.position.y = S.lerp(g.position.y, gy + 0.35, s.fall * 0.08); U.light.intensity = S.lerp(U.light.intensity, 0.2, dt); U.halo.material.opacity = S.lerp(U.halo.material.opacity, 0.15, dt * 0.6); }
     U.veil.forEach((v, i) => { const k = (i + 1) / 9; v.position.set(-Math.sin(s.t * 0.21 + 0.4) * k * 2.6, Math.sin(s.t * 1.3 + i) * 0.15 * k, -Math.cos(s.t * 0.13) * k * 1.8); v.material.opacity = (0.55 - i * 0.05) * (s.fallen ? 0.3 : 1); });
     U.core.scale.setScalar(1 + Math.sin(s.t * 3) * 0.06);
-    const d = A.player ? A.player.pos.distanceTo(g.position) : 99; S.audio.ambience(S.world.inDawn(A.player.pos.z) ? 0.04 : S.world.areaAt(A.player.pos.x, A.player.pos.z).id === 'wood' ? 1 : 0.6, s.fallen ? 0 : S.clamp(1 - d / 40, 0, 1), s.t);
+    const d = A.player ? A.player.pos.distanceTo(g.position) : 99; S.audio.ambience(S.world.inDawn(A.player.pos.z) || S.world.inUmbra(A.player.pos.z) ? 0.04 : S.world.areaAt(A.player.pos.x, A.player.pos.z).id === 'wood' ? 1 : 0.6, s.fallen ? 0 : S.clamp(1 - d / 40, 0, 1), s.t);
   };
   // what the lock can hold: the wolves that are still standing, and the star
   A.targets = function () { const t = A.wolves.filter(w => !w.dead && !w.gone && (w.aggro || !w.boss)); if (A.star && !A.star.fallen) t.push(A.star); if (A.knot && !A.knot.gone) t.push(A.knot); return t; };
@@ -3201,6 +3309,12 @@ window.SH = window.SH || {};
     if (!St.busy && p.pos.x > 70 && !F.wolvesAwake) wolves();
     if (!St.busy && St.step === 'hum' && Math.hypot(p.pos.x - 114, p.pos.z) < 24 && !F.sawStar) sawStar();
     if (!St.busy && St.step === 'stair' && Math.hypot(p.pos.x - 2.5, p.pos.z) < 2.2) toStair();
+    if (St.step === 'umbra' && S.umbra.built) {   // the altars and the pool wake once she reaches the Weighing; the Climb ends the slice
+      const lz = p.pos.z - UZ();
+      if (!F.vaelSpoke && !St.busy && lz > 16) { F.vaelSpoke = 1; for (const t of St.things) if (t.id === 'pool' || (t.id && t.id.indexOf('alt-') === 0)) t.hidden = false;
+        run(async () => { await lines([['vael', 'Ah. Rowan\'s little star-thief, with Dusk\'s light in her. Three trials, Aurelle, and I give you back your lord. This is the first.'], ['vael', 'Touch the lights, if you like. Then lay one of them down.']]); S.ui.goal('The Weighing: lay one memory down in the dark'); }); }
+      if (!St.busy && S.umbra.open.north && lz > 45 && !F.umbraEnd) { F.umbraEnd = 1; umbraEnd(); }
+    }
     const n = St.nearest(); S.ui.prompt(n ? n.label : null);
   };
   async function sawStar() {
@@ -3434,8 +3548,84 @@ window.SH = window.SH || {};
       if (S.dawn.eclipse) S.dawn.eclipse.visible = false; S.dawn.darken = false; St.forceHour = 'morning'; St.hourK = 0; St.hourSpeed = null;
       for (const id of ['lady', 'lord', 'harpist', 'maid', 'guard']) { const n = A().npcs.find(q => q.id === id); if (n) { n.pose = null; n.fig.anim.storyExpr = 'worry'; } }
       await lines([['wren', 'He took my name. He took me away from everyone I love.', 'sad'], ['wren', 'And I am going to go and get him back anyway. Because nobody else here is going to.', 'fierce']]);
+      await lines([['narr', 'Where the glass went down there is still a crack in the paving, black, with cold coming up out of it like breath.'], ['wren', 'Nobody else is going to.', 'fierce']]);
       await S.ui.fade(true);
-      await S.ui.page('END OF THE PROLOGUE', null, 'Wren is called Aurelle now. The Eclipse has the Dawn House, and Lord Rowan is somewhere in the Umbra, the dark between the stars. Nobody in the Dawnhold will say where. She is going after him. Next: the Umbra. Thank you for playing this far.');
+      await S.ui.page('THE UMBRA', null, 'She puts her hand into the crack and the dark takes hold of it, gently, the way you take a child\'s hand to cross a road. Then it pulls.');
+      await umbraArrive();
+    });
+  }
+
+  // ================================================================ the Umbra
+  const UZ = () => S.umbra.UZ;
+  St.jumpUmbra = () => run(umbraArrive);   // for tests
+  async function umbraArrive() {
+    S.umbra.build(); const a = A(), p = a.player, Z = UZ();
+    St.step = 'umbra'; St.forceHour = null; St.hourSpeed = null;
+    for (const n of a.npcs) n.hidden = true;
+    if (S.dawn.eclipse) S.dawn.eclipse.visible = false;
+    let cl = a.npcs.find(n => n.id === 'caelum'); if (!cl) cl = a.addNpc('caelum', 'caelum', -8.2, Z + 3.2, 1.3, { talk: talkCaelum, talkR: 6.5, fixed: true });
+    cl.hidden = false; cl.col.off = true; cl.yaw = Math.atan2(8.2, -3.2);
+    St.things.push(...S.umbra.altars.map(al => ({ id: 'alt-' + al.id, x: al.x, z: al.z, r: 2.0, label: 'TOUCH the light', fn: () => touchMemory(al), hidden: true })));
+    St.things.push({ id: 'pool', x: 0, z: Z + 24, r: 3.6, label: 'LAY ONE DOWN', fn: weigh, hidden: true });
+    p.pos.set(0.6, 0, Z - 1.2); p.yaw = 0.3; p.auto = null; p.hp = 1; S.ui.wings(); S.cam.snapBehind(); S.cam.yaw = -0.9; S.cam.pitch = 0.4;
+    S.gfx.setHour('umbra'); St.hourNow = 'umbra'; St.hourK = 1; St.seen.umbra = 1;
+    p.pose = 'kneel';
+    S.ui.cine(true); S.cam.move(v3(4, 3, Z - 4), v3(0, 0.6, Z), v3(2.5, 1.6, Z - 2.6), v3(0.4, 0.6, Z - 1), 6, 44);
+    await S.ui.fade(false); S.ui.area('THE UMBRA', 'The dark between the stars'); await wait(2.6);
+    await lines([['narr', 'She wakes on glass. Black glass, with a light in its edges like the last of a sunset, and nothing beyond it in any direction but stars.'],
+      ['narr', 'She has been cut. Not deeply, but everywhere, and where the glass has touched her she is going thin, like a drawing being rubbed out.'],
+      ['wren', 'Rowan?', 'worry']]);
+    S.cam.move(v3(-2.4, 2.2, Z + 2.4), v3(-8.2, 1.5, Z + 3.2), v3(-3, 1.9, Z + 2.8), v3(-8.2, 1.6, Z + 3.2), 5, 40);
+    await lines([['caelum', 'Not Rowan. Sorry to disappoint you. He\'s further down, and louder.'], ['wren', 'Who are you?', 'ask'],
+      ['caelum', 'Caelum. Of the Dusk House, when there was one. You\'re fading, did you know? She cuts the light out of people. It doesn\'t hurt until it stops hurting.', 'worry']]);
+    p.pose = null; S.ui.cine(false); S.cam.endCine(0.8);
+    S.ui.goal('Speak to the prisoner across the gap');
+  }
+  async function talkCaelum(n) {
+    const p = A().player;
+    if (F.debt) { await lines([['caelum', 'Go on. I\'ll be here. I\'m always here.', 'sad'], ['caelum', 'And Wren? Don\'t give her anything you can\'t live without. She can tell.']]); return; }
+    await lines([['caelum', 'I can lend you some light. Enough to stop the fading. Enough to walk.'], ['wren', 'What does it cost?', 'ask'],
+      ['caelum', 'It\'s a loan, so: a debt. One day I\'ll ask for it back, and you\'ll come when I call.'], ['caelum', 'And one more thing. Tell me your real name. Not the one Rowan gave you.']]);
+    const c = await S.ui.choose(['"Wren."', '"Why do you want it?"']);
+    if (c === 1) await lines([['wren', 'Why do you want it?', 'fierce'], ['caelum', 'Because down here she eats names first. Light second. Give it to me and I\'ll keep it where she can\'t reach it. You can have it back whole, one day.'], ['wren', '...Wren.']]);
+    else await lines([['wren', 'Wren.'], ['caelum', 'Wren. Good. Now I\'ll keep it for you, where she can\'t reach it. You can have it back whole, one day.', 'smile']]);
+    S.ui.cine(true); const Z = UZ(); S.cam.move(v3(p.pos.x + 1.8, 1.6, p.pos.z + 1.2), v3(p.pos.x, 1.0, p.pos.z), v3(p.pos.x + 1.4, 1.4, p.pos.z + 0.8), v3(p.pos.x, 0.9, p.pos.z), 4, 38);
+    // his light crosses the gap: a thread of violet stars, and a ring of them round her wrist
+    for (let i = 0; i < 6; i++) { const k = i / 5; S.fx.burst(v3(S.lerp(-8.2, p.pos.x, k), 1.4 + Math.sin(k * Math.PI) * 1.2, S.lerp(Z + 3.2, p.pos.z, k)), ['#a888ff', '#ffffff', '#d8ccff'], 5, 0.6, 0.22, { life: 1.0, drag: 1 }); await wait(0.12); }
+    A().wristRing(); S.audio.sfx('chime'); p.hp = S.T.hearts; S.ui.wings();
+    await lines([['narr', 'Something cool and bright goes into her, and the thinness stops. Round her left wrist there is a ring of tiny stars, like writing, in a hand she can\'t read.'],
+      ['wren', 'What does it say?', 'ask'], ['caelum', 'My name. So you can find me again. Now: that door won\'t hold you any more.', 'smile']]);
+    S.umbra.openDoor(); await wait(0.8);
+    S.ui.cine(false); S.cam.endCine(0.6); F.debt = 1;
+    S.ui.goal('Cross the glass to the Weighing');
+  }
+  async function touchMemory(al) {
+    const text = { father: ['narr', 'Father\'s voice, the winter he taught her the bow: "Breathe out, Wren. Let the arrow decide." She can feel his hands on hers.'],
+      paint: ['narr', 'The first thing she ever painted: a fox, on the cottage wall, in soot and berry juice. Mother laughed until she cried and would not let anyone wash it off.'],
+      nessa: ['narr', 'Nessa laughing, really laughing, at something Lissa said at supper. The last time anyone laughed like that in their house.'] }[al.id];
+    await lines([text]); F['saw_' + al.id] = 1; S.audio.sfx('word');
+  }
+  async function weigh() {
+    await lines([['vael', 'One, little Aurelle. Lay one down in the dark, and you may go on. The dark is hungry, and it is not particular.']]);
+    const left = S.umbra.altars.filter(a => !a.going);
+    const c = await S.ui.choose(left.map(a => ({ father: 'Father\'s voice', paint: 'The fox on the wall', nessa: 'Nessa laughing' })[a.id]));
+    const al = left[c]; F.gave = al.id; St.things.find(t => t.id === 'pool').done = true;
+    for (const t of St.things) if (t.id && t.id.indexOf('alt-') === 0) t.done = true;
+    S.ui.cine(true); const Z = UZ(); S.cam.move(v3(5, 4, Z + 17), v3(0, 0.8, Z + 24), v3(4, 3.2, Z + 18), v3(0, 0.6, Z + 24), 4, 46);
+    S.umbra.give(al.id); await wait(3.3);
+    const after = { father: [['wren', 'Breathe out, he said. He said— something. To me. With the bow.', 'sad'], ['narr', 'She knows there was a voice. She cannot hear it any more.']],
+      paint: [['wren', 'There was a fox. I think there was a fox.', 'sad'], ['narr', 'She remembers that she painted something, once. Not what. Not why it mattered.']],
+      nessa: [['wren', 'Nessa never laughs. She never did.', 'sad'], ['narr', 'That is the cruelty of it: it does not feel like losing anything. It feels like it was never there.']] }[al.id];
+    await lines(after);
+    await lines([['vael', 'Thank you. That one was sweet. The way on is open.']]);
+    S.umbra.openNorth(); S.ui.cine(false); S.cam.endCine(0.6);
+    S.ui.goal('Cross to the Climb');
+  }
+  async function umbraEnd() {
+    await run(async () => {
+      await lines([['narr', 'Ahead the glass goes up, a broken stair hung over nothing, and somewhere at the top of it Rowan is shouting her name. The wrong one.']]);
+      await S.ui.fade(true);
+      await S.ui.page('TO BE CONTINUED', null, 'Next: the Climb, up the Umbra\'s broken stair with Caelum in her head, and then the Swallowing Dark. Thank you for playing this far.');
       location.reload();
     });
   }

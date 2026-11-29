@@ -208,7 +208,7 @@
     motes.material.uniforms.t.value = t; glitter.material.uniforms.t.value = t;
     const woodK = p ? S.clamp((p.pos.x - 40) / 10, 0, 1) : 0; motes.material.uniforms.k.value = woodK; motes.visible = woodK > 0.01;
     wrapAround(motes, c, dt, false); if (motes.visible) { const a = motes.geometry.attributes.position.array; for (let i = 1; i < a.length; i += 3) { const gy = S.world.height(a[i - 1], a[i + 1]); if (a[i] < gy + 0.3) a[i] = gy + 5.5; if (a[i] > gy + 6) a[i] = gy + 0.4; } }
-    glitter.visible = !S.world.inDawn(c.z);
+    glitter.visible = !S.world.inDawn(c.z) && !S.world.inUmbra(c.z);
     gT -= dt; if (gT <= 0) { gT = 0.25; wrapAround(glitter, c, 0, true); }   // the glitter lies on the snow; re-laid round the camera four times a second
     for (const m of mist) m.material.opacity = 0.14 + Math.sin(t * 0.2 + m.position.x) * 0.05;
   };

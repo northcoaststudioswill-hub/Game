@@ -36,6 +36,9 @@
     // the Dawnhold: a guard in ivory and gold; Ilse, the handmaid who dresses Wren as Aurelle
     guard:  { h: 1.86, build: 0.6, skin: '#ecc8a8', hair: '#7a4a2a', hairD: '#4a2a18', hairL: '#a86a40', eye: '#5a7aa8', top: '#fbf6ec', topD: '#d8c8a8', trim: '#e8c070', legs: '#5a5a8a', boots: '#6a5030',
               belt: '#e8c070', hairStyle: 'short', tunic: 0.5, pauldron: '#e8c070', collar: '#e8c070', cloak: '#e8c070', bracer: '#5a5a8a', idle: 'regal' },
+    // Caelum, Lord of the Dusk House: night-dark hair, violet eyes, black and silver, a long dusk cloak
+    caelum: { h: 1.92, build: 0.4, skin: '#ecd0b8', hair: '#1e1a34', hairD: '#0c0a1a', hairL: '#4a4280', eye: '#a888ff', top: '#241e40', topD: '#16122a', trim: '#d0d4f0', legs: '#1a1630', boots: '#2a2238',
+              belt: '#d0d4f0', hairStyle: 'swept', tunic: 0.5, cloak: '#141028', collar: '#d0d4f0', pauldron: '#b8bcd8', bracer: '#16122a', glowCol: '#8a7aff', idle: 'cross' },
     lady:   { h: 1.66, fem: 1, skin: '#f8e0cc', hair: '#e8d8f0', hairD: '#a898c0', hairL: '#fff8ff', eye: '#c87aa8', top: '#ffc8b8', topD: '#e8a090', trim: '#e8c070', legs: '#ffe8e0', boots: '#c89070',
               belt: '#e8c070', hairStyle: 'long', skirt: 1.0, under: '#fff0e8', collar: '#e8c070', sleeve: 'bell', shawl: '#fff4dc', idle: 'clasp' },
     lord:   { h: 1.84, build: 0.4, skin: '#e8c4a4', hair: '#4a3a6a', hairD: '#2a1e44', hairL: '#7a6aa8', eye: '#d8a040', top: '#f0d8a0', topD: '#c8a868', trim: '#fff0c0', legs: '#4a4060', boots: '#4a3020',

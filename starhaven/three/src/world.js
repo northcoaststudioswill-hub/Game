@@ -16,7 +16,9 @@
   ];
   W.DAWN_AREA = { id: 'dawnhold', name: 'THE DAWNHOLD', sub: 'Above the Horizon, where it is always early morning', hour: 'morning' };
   W.inDawn = z => z > 250;   // the Dawnhold is built far off, beyond the fog, and joined to nothing
-  W.areaAt = (x, z) => (z != null && W.inDawn(z)) ? W.DAWN_AREA : W.AREAS.find(a => x >= a.x0 && x < a.x1) || W.AREAS[0];
+  W.inUmbra = z => z < -250;  // and the Umbra the other way
+  W.UMBRA_AREA = { id: 'umbra', name: 'THE UMBRA', sub: 'The dark between the stars', hour: 'umbra' };
+  W.areaAt = (x, z) => (z != null && W.inUmbra(z)) ? W.UMBRA_AREA : (z != null && W.inDawn(z)) ? W.DAWN_AREA : W.AREAS.find(a => x >= a.x0 && x < a.x1) || W.AREAS[0];
 
   // ---- the height of the ground: gentle snowfields, hills rising at the edges, the creek's cut, the old crater
   const flatSq = (x, z) => { const d = Math.hypot(x, z); return d < 14 ? 1 : d < 22 ? 1 - (d - 14) / 8 : 0; };
@@ -24,6 +26,7 @@
   W.roadZ = x => Math.sin(x * 0.045) * 6 * S.clamp((x - 30) / 30, 0, 1);
   W.height = function (x, z) {
     if (z > 250) return S.dawn.height(x, z);
+    if (z < -250) return S.umbra.height(x, z);
     let h = (S.noise2(x * 0.06, z * 0.06) - 0.5) * 2.4 + (S.noise2(x * 0.18 + 40, z * 0.18) - 0.5) * 0.6;
     // hills close the world in
     const ex = Math.max(0, X0 + 12 - x, x - (X1 - 10)), ez = Math.max(0, Z0 + 12 - z, z - (Z1 - 12));
@@ -55,7 +58,8 @@
         x = c.x + nx * cs + nz * sn; z = c.z - nx * sn + nz * cs;
       }
     }
-    if (W.inDawn(z)) { const b = S.dawn.bounds, D = S.dawn.DZ; x = S.clamp(x, b.x0, b.x1); z = S.clamp(z, D + b.z0 - 0.5, D + b.z1); }
+    if (W.inUmbra(z)) { /* the edges of the islands hold her (see W.blocked) */ }
+    else if (W.inDawn(z)) { const b = S.dawn.bounds, D = S.dawn.DZ; x = S.clamp(x, b.x0, b.x1); z = S.clamp(z, D + b.z0 - 0.5, D + b.z1); }
     else { x = S.clamp(x, X0 + 4, X1 - 4); z = S.clamp(z, Z0 + 4, Z1 - 4); }
     return [x, z];
   };
@@ -216,6 +220,7 @@
   // ---- the creek: thin ice everywhere but the fallen pine, once it is down
   W.onBridge = (x, z) => { const b = W.bridge; return b && b.on && Math.abs(z - b.bz) < 0.75 && x > b.x0 - 0.6 && x < b.x1 + 0.6; };
   W.creekBlocked = (x, z) => W.isCreek(x, z) && !W.onBridge(x, z);
+  W.blocked = (x, z) => W.inUmbra(z) ? !S.umbra.walkable(x, z - S.umbra.UZ) : (!W.inDawn(z) && W.creekBlocked(x, z));   // thin ice Below; the edge of nothing in the Umbra
   W.bridgeY = function (x) {   // the top of the fallen trunk, under her feet
     const f = W.fallTree, th = f.ang, s = S.clamp((x - f.bx) / Math.max(0.2, -Math.sin(th)), 0, f.L);
     return f.tree.position.y + s * Math.cos(th) + (0.42 - 0.26 * s / f.L) / Math.max(0.3, -Math.sin(th));
@@ -271,7 +276,8 @@
       if (a[i] - cam.x > 30) a[i] -= 60; if (a[i] - cam.x < -30) a[i] += 60; if (a[i + 2] - cam.z > 30) a[i + 2] -= 60; if (a[i + 2] - cam.z < -30) a[i + 2] += 60;
     }
     p.needsUpdate = true; tickTree(dt); S.decor.tick(dt, t); S.dawn.tick(dt, t);
-    W.snow.visible = !W.inDawn(cam.z);   // no snow falls Above
+    W.snow.visible = !W.inDawn(cam.z) && !W.inUmbra(cam.z);   // no snow falls Above, or in the dark
+    S.umbra.tick(dt, t);
     if (W.fallTree && W.fallTree.state === 'held') { const k = W.fallTree.knot; k.rotation.y += dt * 1.4; W.fallTree.gl.material.opacity = 0.55 + Math.sin(t * 4) * 0.25; }   // the ice on the knot glints
     for (const h of W.homes) if (h.userData.smoke) S.props.tickSmoke(h.userData.smoke, dt, t);
     W.horizon.userData.mat.uniforms.t.value = t;

@@ -204,6 +204,12 @@
     if (!St.busy && p.pos.x > 70 && !F.wolvesAwake) wolves();
     if (!St.busy && St.step === 'hum' && Math.hypot(p.pos.x - 114, p.pos.z) < 24 && !F.sawStar) sawStar();
     if (!St.busy && St.step === 'stair' && Math.hypot(p.pos.x - 2.5, p.pos.z) < 2.2) toStair();
+    if (St.step === 'umbra' && S.umbra.built) {   // the altars and the pool wake once she reaches the Weighing; the Climb ends the slice
+      const lz = p.pos.z - UZ();
+      if (!F.vaelSpoke && !St.busy && lz > 16) { F.vaelSpoke = 1; for (const t of St.things) if (t.id === 'pool' || (t.id && t.id.indexOf('alt-') === 0)) t.hidden = false;
+        run(async () => { await lines([['vael', 'Ah. Rowan\'s little star-thief, with Dusk\'s light in her. Three trials, Aurelle, and I give you back your lord. This is the first.'], ['vael', 'Touch the lights, if you like. Then lay one of them down.']]); S.ui.goal('The Weighing: lay one memory down in the dark'); }); }
+      if (!St.busy && S.umbra.open.north && lz > 45 && !F.umbraEnd) { F.umbraEnd = 1; umbraEnd(); }
+    }
     const n = St.nearest(); S.ui.prompt(n ? n.label : null);
   };
   async function sawStar() {
@@ -437,8 +443,84 @@
       if (S.dawn.eclipse) S.dawn.eclipse.visible = false; S.dawn.darken = false; St.forceHour = 'morning'; St.hourK = 0; St.hourSpeed = null;
       for (const id of ['lady', 'lord', 'harpist', 'maid', 'guard']) { const n = A().npcs.find(q => q.id === id); if (n) { n.pose = null; n.fig.anim.storyExpr = 'worry'; } }
       await lines([['wren', 'He took my name. He took me away from everyone I love.', 'sad'], ['wren', 'And I am going to go and get him back anyway. Because nobody else here is going to.', 'fierce']]);
+      await lines([['narr', 'Where the glass went down there is still a crack in the paving, black, with cold coming up out of it like breath.'], ['wren', 'Nobody else is going to.', 'fierce']]);
       await S.ui.fade(true);
-      await S.ui.page('END OF THE PROLOGUE', null, 'Wren is called Aurelle now. The Eclipse has the Dawn House, and Lord Rowan is somewhere in the Umbra, the dark between the stars. Nobody in the Dawnhold will say where. She is going after him. Next: the Umbra. Thank you for playing this far.');
+      await S.ui.page('THE UMBRA', null, 'She puts her hand into the crack and the dark takes hold of it, gently, the way you take a child\'s hand to cross a road. Then it pulls.');
+      await umbraArrive();
+    });
+  }
+
+  // ================================================================ the Umbra
+  const UZ = () => S.umbra.UZ;
+  St.jumpUmbra = () => run(umbraArrive);   // for tests
+  async function umbraArrive() {
+    S.umbra.build(); const a = A(), p = a.player, Z = UZ();
+    St.step = 'umbra'; St.forceHour = null; St.hourSpeed = null;
+    for (const n of a.npcs) n.hidden = true;
+    if (S.dawn.eclipse) S.dawn.eclipse.visible = false;
+    let cl = a.npcs.find(n => n.id === 'caelum'); if (!cl) cl = a.addNpc('caelum', 'caelum', -8.2, Z + 3.2, 1.3, { talk: talkCaelum, talkR: 6.5, fixed: true });
+    cl.hidden = false; cl.col.off = true; cl.yaw = Math.atan2(8.2, -3.2);
+    St.things.push(...S.umbra.altars.map(al => ({ id: 'alt-' + al.id, x: al.x, z: al.z, r: 2.0, label: 'TOUCH the light', fn: () => touchMemory(al), hidden: true })));
+    St.things.push({ id: 'pool', x: 0, z: Z + 24, r: 3.6, label: 'LAY ONE DOWN', fn: weigh, hidden: true });
+    p.pos.set(0.6, 0, Z - 1.2); p.yaw = 0.3; p.auto = null; p.hp = 1; S.ui.wings(); S.cam.snapBehind(); S.cam.yaw = -0.9; S.cam.pitch = 0.4;
+    S.gfx.setHour('umbra'); St.hourNow = 'umbra'; St.hourK = 1; St.seen.umbra = 1;
+    p.pose = 'kneel';
+    S.ui.cine(true); S.cam.move(v3(4, 3, Z - 4), v3(0, 0.6, Z), v3(2.5, 1.6, Z - 2.6), v3(0.4, 0.6, Z - 1), 6, 44);
+    await S.ui.fade(false); S.ui.area('THE UMBRA', 'The dark between the stars'); await wait(2.6);
+    await lines([['narr', 'She wakes on glass. Black glass, with a light in its edges like the last of a sunset, and nothing beyond it in any direction but stars.'],
+      ['narr', 'She has been cut. Not deeply, but everywhere, and where the glass has touched her she is going thin, like a drawing being rubbed out.'],
+      ['wren', 'Rowan?', 'worry']]);
+    S.cam.move(v3(-2.4, 2.2, Z + 2.4), v3(-8.2, 1.5, Z + 3.2), v3(-3, 1.9, Z + 2.8), v3(-8.2, 1.6, Z + 3.2), 5, 40);
+    await lines([['caelum', 'Not Rowan. Sorry to disappoint you. He\'s further down, and louder.'], ['wren', 'Who are you?', 'ask'],
+      ['caelum', 'Caelum. Of the Dusk House, when there was one. You\'re fading, did you know? She cuts the light out of people. It doesn\'t hurt until it stops hurting.', 'worry']]);
+    p.pose = null; S.ui.cine(false); S.cam.endCine(0.8);
+    S.ui.goal('Speak to the prisoner across the gap');
+  }
+  async function talkCaelum(n) {
+    const p = A().player;
+    if (F.debt) { await lines([['caelum', 'Go on. I\'ll be here. I\'m always here.', 'sad'], ['caelum', 'And Wren? Don\'t give her anything you can\'t live without. She can tell.']]); return; }
+    await lines([['caelum', 'I can lend you some light. Enough to stop the fading. Enough to walk.'], ['wren', 'What does it cost?', 'ask'],
+      ['caelum', 'It\'s a loan, so: a debt. One day I\'ll ask for it back, and you\'ll come when I call.'], ['caelum', 'And one more thing. Tell me your real name. Not the one Rowan gave you.']]);
+    const c = await S.ui.choose(['"Wren."', '"Why do you want it?"']);
+    if (c === 1) await lines([['wren', 'Why do you want it?', 'fierce'], ['caelum', 'Because down here she eats names first. Light second. Give it to me and I\'ll keep it where she can\'t reach it. You can have it back whole, one day.'], ['wren', '...Wren.']]);
+    else await lines([['wren', 'Wren.'], ['caelum', 'Wren. Good. Now I\'ll keep it for you, where she can\'t reach it. You can have it back whole, one day.', 'smile']]);
+    S.ui.cine(true); const Z = UZ(); S.cam.move(v3(p.pos.x + 1.8, 1.6, p.pos.z + 1.2), v3(p.pos.x, 1.0, p.pos.z), v3(p.pos.x + 1.4, 1.4, p.pos.z + 0.8), v3(p.pos.x, 0.9, p.pos.z), 4, 38);
+    // his light crosses the gap: a thread of violet stars, and a ring of them round her wrist
+    for (let i = 0; i < 6; i++) { const k = i / 5; S.fx.burst(v3(S.lerp(-8.2, p.pos.x, k), 1.4 + Math.sin(k * Math.PI) * 1.2, S.lerp(Z + 3.2, p.pos.z, k)), ['#a888ff', '#ffffff', '#d8ccff'], 5, 0.6, 0.22, { life: 1.0, drag: 1 }); await wait(0.12); }
+    A().wristRing(); S.audio.sfx('chime'); p.hp = S.T.hearts; S.ui.wings();
+    await lines([['narr', 'Something cool and bright goes into her, and the thinness stops. Round her left wrist there is a ring of tiny stars, like writing, in a hand she can\'t read.'],
+      ['wren', 'What does it say?', 'ask'], ['caelum', 'My name. So you can find me again. Now: that door won\'t hold you any more.', 'smile']]);
+    S.umbra.openDoor(); await wait(0.8);
+    S.ui.cine(false); S.cam.endCine(0.6); F.debt = 1;
+    S.ui.goal('Cross the glass to the Weighing');
+  }
+  async function touchMemory(al) {
+    const text = { father: ['narr', 'Father\'s voice, the winter he taught her the bow: "Breathe out, Wren. Let the arrow decide." She can feel his hands on hers.'],
+      paint: ['narr', 'The first thing she ever painted: a fox, on the cottage wall, in soot and berry juice. Mother laughed until she cried and would not let anyone wash it off.'],
+      nessa: ['narr', 'Nessa laughing, really laughing, at something Lissa said at supper. The last time anyone laughed like that in their house.'] }[al.id];
+    await lines([text]); F['saw_' + al.id] = 1; S.audio.sfx('word');
+  }
+  async function weigh() {
+    await lines([['vael', 'One, little Aurelle. Lay one down in the dark, and you may go on. The dark is hungry, and it is not particular.']]);
+    const left = S.umbra.altars.filter(a => !a.going);
+    const c = await S.ui.choose(left.map(a => ({ father: 'Father\'s voice', paint: 'The fox on the wall', nessa: 'Nessa laughing' })[a.id]));
+    const al = left[c]; F.gave = al.id; St.things.find(t => t.id === 'pool').done = true;
+    for (const t of St.things) if (t.id && t.id.indexOf('alt-') === 0) t.done = true;
+    S.ui.cine(true); const Z = UZ(); S.cam.move(v3(5, 4, Z + 17), v3(0, 0.8, Z + 24), v3(4, 3.2, Z + 18), v3(0, 0.6, Z + 24), 4, 46);
+    S.umbra.give(al.id); await wait(3.3);
+    const after = { father: [['wren', 'Breathe out, he said. He said— something. To me. With the bow.', 'sad'], ['narr', 'She knows there was a voice. She cannot hear it any more.']],
+      paint: [['wren', 'There was a fox. I think there was a fox.', 'sad'], ['narr', 'She remembers that she painted something, once. Not what. Not why it mattered.']],
+      nessa: [['wren', 'Nessa never laughs. She never did.', 'sad'], ['narr', 'That is the cruelty of it: it does not feel like losing anything. It feels like it was never there.']] }[al.id];
+    await lines(after);
+    await lines([['vael', 'Thank you. That one was sweet. The way on is open.']]);
+    S.umbra.openNorth(); S.ui.cine(false); S.cam.endCine(0.6);
+    S.ui.goal('Cross to the Climb');
+  }
+  async function umbraEnd() {
+    await run(async () => {
+      await lines([['narr', 'Ahead the glass goes up, a broken stair hung over nothing, and somewhere at the top of it Rowan is shouting her name. The wrong one.']]);
+      await S.ui.fade(true);
+      await S.ui.page('TO BE CONTINUED', null, 'Next: the Climb, up the Umbra\'s broken stair with Caelum in her head, and then the Swallowing Dark. Thank you for playing this far.');
       location.reload();
     });
   }

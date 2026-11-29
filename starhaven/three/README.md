@@ -52,6 +52,14 @@ inside it) and works offline.
   comes the harp breaks off, the doves scatter, petals fall as ash, the court kneels, the glass advances row on
   row from the gate, and Rowan holds up the Dawn House's light in one fist before the dark takes it, and him.
 
+- **The Umbra** (after the Eclipse): she follows Rowan down through the crack the glass left, into the dark
+  between the stars: black glass islands over nothing, stars below and above. She wakes in a cell, cut and fading
+  (one wing left). Across the gap, caged on his own shard, Caelum of the Dusk House lends her light as a debt, keeps
+  her real name for her where the Eclipse can't eat it, and writes his own round her wrist as a ring of stars. The
+  bars break; a glass bridge forms. The first trial, the Weighing: three altars hold three memories (Father's voice,
+  the fox she painted on the wall, Nessa laughing), and she must lay one down in the dark. The story remembers which,
+  and she does not. The way on to the Climb opens. (The Climb and the Swallowing Dark come next.)
+
 ## Controls
 
 | | Phone | Keyboard and mouse | Gamepad |
@@ -117,6 +125,7 @@ node starhaven/three/tests/motion.js OUT_DIR     # Wren running and stopping, fi
 node starhaven/three/tests/portrait.js OUT_DIR   # a phone held upright and sideways: title, dialogue, play, the menu
 node starhaven/three/tests/wood.js OUT_DIR       # the thin ice, the pine brought down and crossed, the alpha, the satchel
 node starhaven/three/tests/dawn.js OUT_DIR       # the Dawnhold, from the top of the Stair to the Eclipse
+node starhaven/three/tests/umbra.js OUT_DIR      # the cell, Caelum's debt, the bridge, the Weighing
 node starhaven/three/tests/maps.js OUT_DIR       # every area, from where you would stand in it
 node starhaven/three/tests/fight.js OUT_DIR      # cut trails, the finisher, a wolf's warning, a perfect dodge, the bow view, the lost names
 ```
