@@ -412,6 +412,17 @@ button / right stick click / an idle fidget), rolls both shoulders up, back, dow
 
 Left joints are blue, right are red, the spine is amber.
 
+## Versions
+
+Other projects that reuse greybox should pin a snapshot rather than follow this branch, so later work can't change
+them.
+
+| Version | Commit | What it is |
+| --- | --- | --- |
+| greybox-v1 | `d6cb374` | Hero rig, beast forms, partial shifts, druid powers, city with traffic and pedestrians, security Techs |
+
+To use a snapshot, check out its commit (`git checkout d6cb374 -- greybox/`) or copy the `greybox/` folder from it.
+
 ## Editing
 
 Everything is in `greybox.js`, in labelled sections:
