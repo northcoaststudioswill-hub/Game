@@ -1344,6 +1344,50 @@ dl.facts dd { margin: 0; }
   root.NH_RIG = { rerig: rerig, gbBind: gbBind, gbPose: gbPose, gbAct: gbAct, gbGetUpStart: gbGetUpStart, gbGetUpStep: gbGetUpStep, rhythm: rhythm, curl: curl, feet: feet, ragdollStart: ragdollStart, ragdollStep: ragdollStep, ragdollEnd: ragdollEnd, SIDES: SIDES };
 })(typeof window !== 'undefined' ? window : this);
 
+/*
+  New Horizon bloom: a soft glow bleeding from lamps, candles, lightning, the dome and the lit hull.
+  three.js r149's core build has no post-processing, so this is a small one of its own:
+  scene -> half-float target (r149 tone-maps into targets, linear encoding) -> bright pass at 1/4 size -> two blur passes ->
+  composite (screen-blended glow) -> sRGB output.
+  NH_BLOOM.render(renderer, scene, camera) replaces renderer.render; NH_BLOOM.enabled = false falls back.
+*/
+(function (root) {
+  var T = root.THREE;
+  var B = { enabled: true, strength: 0.9, threshold: 0.62, ready: false };
+  var rtScene, rtA, rtB, quadScene, quadCam, quad, matBright, matBlur, matComp, w = 0, h = 0;
+  var VS = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
+  function init(renderer) {
+    var type = renderer.capabilities.isWebGL2 ? T.HalfFloatType : T.UnsignedByteType;
+    rtScene = new T.WebGLRenderTarget(4, 4, { type: type, depthBuffer: true, samples: renderer.capabilities.isWebGL2 ? 4 : 0 });
+    rtA = new T.WebGLRenderTarget(4, 4, { type: type, depthBuffer: false }); rtB = rtA.clone();
+    matBright = new T.ShaderMaterial({ uniforms: { tex: { value: null }, th: { value: B.threshold } }, vertexShader: VS, depthTest: false, depthWrite: false, toneMapped: false,
+      fragmentShader: 'uniform sampler2D tex; uniform float th; varying vec2 vUv; void main() { vec3 c = texture2D(tex, vUv).rgb; float l = max(c.r, max(c.g, c.b)); gl_FragColor = vec4(c * smoothstep(th, th + 0.6, l), 1.0); }' });
+    matBlur = new T.ShaderMaterial({ uniforms: { tex: { value: null }, dir: { value: new T.Vector2(1, 0) } }, vertexShader: VS, depthTest: false, depthWrite: false, toneMapped: false,
+      fragmentShader: 'uniform sampler2D tex; uniform vec2 dir; varying vec2 vUv; void main() { vec3 c = texture2D(tex, vUv).rgb * 0.227; c += texture2D(tex, vUv + dir * 1.385).rgb * 0.316; c += texture2D(tex, vUv - dir * 1.385).rgb * 0.316; c += texture2D(tex, vUv + dir * 3.23).rgb * 0.07; c += texture2D(tex, vUv - dir * 3.23).rgb * 0.07; gl_FragColor = vec4(c, 1.0); }' });
+    matComp = new T.ShaderMaterial({ uniforms: { tex: { value: null }, glow: { value: null }, k: { value: B.strength } }, vertexShader: VS, depthTest: false, depthWrite: false, toneMapped: false,
+      fragmentShader: 'uniform sampler2D tex; uniform sampler2D glow; uniform float k; varying vec2 vUv; void main() { vec3 g = texture2D(glow, vUv).rgb * k; vec3 c = texture2D(tex, vUv).rgb; c = c + g - c * g * 0.5; gl_FragColor = vec4(c, 1.0);\n#include <encodings_fragment>\n}' });
+    quad = new T.Mesh(new T.PlaneGeometry(2, 2), matComp); quad.frustumCulled = false; quadScene = new T.Scene(); quadScene.add(quad); quadCam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    B.ready = true;
+  }
+  function size(renderer) {
+    var v = renderer.getDrawingBufferSize(new T.Vector2()); if (v.x === w && v.y === h) return; w = v.x; h = v.y;
+    rtScene.setSize(w, h); rtA.setSize(Math.max(1, w >> 2), Math.max(1, h >> 2)); rtB.setSize(Math.max(1, w >> 2), Math.max(1, h >> 2));
+  }
+  function pass(renderer, mat, target) { quad.material = mat; renderer.setRenderTarget(target); renderer.render(quadScene, quadCam); }
+  B.render = function (renderer, scene, camera) {
+    if (!B.enabled) { renderer.render(scene, camera); return; }
+    try { if (!B.ready) init(renderer); size(renderer); } catch (e) { B.enabled = false; renderer.render(scene, camera); return; }
+    renderer.setRenderTarget(rtScene); renderer.render(scene, camera);
+    matBright.uniforms.tex.value = rtScene.texture; matBright.uniforms.th.value = B.threshold; pass(renderer, matBright, rtA);
+    for (var i = 0; i < 2; i++) {
+      matBlur.uniforms.tex.value = rtA.texture; matBlur.uniforms.dir.value.set((1 + i) / rtA.width, 0); pass(renderer, matBlur, rtB);
+      matBlur.uniforms.tex.value = rtB.texture; matBlur.uniforms.dir.value.set(0, (1 + i) / rtA.height); pass(renderer, matBlur, rtA);
+    }
+    matComp.uniforms.tex.value = rtScene.texture; matComp.uniforms.glow.value = rtA.texture; matComp.uniforms.k.value = B.strength; pass(renderer, matComp, null);
+  };
+  root.NH_BLOOM = B;
+})(typeof window !== 'undefined' ? window : this);
+
 </script>
 <script>
 /*
@@ -1407,7 +1451,7 @@ dl.facts dd { margin: 0; }
     cap: new T.SphereGeometry(0.118, 22, 12, 0, Math.PI * 2, 0, Math.PI * 0.52), capShort: new T.SphereGeometry(0.115, 22, 10, 0, Math.PI * 2, 0, Math.PI * 0.45),
     fringe: new T.CapsuleGeometry(0.02, 0.1, 3, 8),
     bun: new T.SphereGeometry(0.056, 12, 10), curl: new T.SphereGeometry(0.038, 10, 8), strand: new T.CapsuleGeometry(0.028, 0.18, 4, 8),
-    longBack: lathe([[0.001, -0.24], [0.06, -0.22], [0.095, -0.1], [0.112, 0.02], [0.1, 0.08], [0.001, 0.1]], 18),
+    longBack: new T.LatheGeometry([[0.001, -0.24], [0.06, -0.22], [0.095, -0.1], [0.112, 0.02], [0.1, 0.08], [0.001, 0.1]].map(function (p) { return new T.Vector2(p[0], p[1]); }), 18, Math.PI * 0.42, Math.PI * 1.16),
     beard: new T.SphereGeometry(0.08, 16, 10, 0, Math.PI * 2, Math.PI * 0.45, Math.PI * 0.55),
     gown: lathe(interp([[0.118, 0.8], [0.15, 0.68], [0.21, 0.46], [0.28, 0.22], [0.335, 0.015]], 4), 40),
     coatTail: lathe(interp([[0.128, 0.79], [0.152, 0.7], [0.182, 0.55], [0.205, 0.41]], 3), 28), lapel: new T.BoxGeometry(0.03, 0.17, 0.012),
@@ -1438,6 +1482,24 @@ dl.facts dd { margin: 0; }
     };
     mm.customProgramCacheKey = function () { return 'nh-painterly'; };
     return mm;
+  }
+  function skinMat(c) {
+    var k = 'skin' + c; if (cache[k]) return cache[k];
+    var mm = new T.MeshStandardMaterial({ color: c, roughness: 0.52, metalness: 0, emissive: shade(c, 0.17) });
+    mm.onBeforeCompile = function (sh) {
+      sh.fragmentShader = sh.fragmentShader.replace('#include <dithering_fragment>', '#include <dithering_fragment>\n  { vec3 nN = normalize(vNormal); float ndv = clamp(abs(dot(nN, normalize(vViewPosition))), 0.0, 1.0); float fr = pow(1.0 - ndv, 2.2); gl_FragColor.rgb += vec3(0.22, 0.07, 0.04) * fr * 0.55 + vec3(0.05, 0.015, 0.01) * (1.0 - ndv); gl_FragColor.rgb = mix(gl_FragColor.rgb, gl_FragColor.rgb * vec3(1.05, 0.97, 0.93), 0.5); }');
+    };
+    mm.customProgramCacheKey = function () { return 'nh-skin'; };
+    return cache[k] = mm;
+  }
+  function hairMat(c, lift) {
+    var k = 'hairm' + c + (lift || 1); if (cache[k]) return cache[k];
+    var mm = new T.MeshStandardMaterial({ color: shade(c, lift || 1), roughness: 0.55, metalness: 0.02, side: T.DoubleSide }); if (TEX.hair) { mm.map = TEX.hair; if (TEX.hairN) { mm.normalMap = TEX.hairN; mm.normalScale = new T.Vector2(0.9, 0.9); } }
+    mm.onBeforeCompile = function (sh) {
+      sh.fragmentShader = sh.fragmentShader.replace('#include <dithering_fragment>', '#include <dithering_fragment>\n  { vec3 nN = normalize(vNormal); float ndv = abs(dot(nN, normalize(vViewPosition))); float band = pow(max(0.0, 1.0 - abs(ndv - 0.42) * 3.2), 3.0) * smoothstep(-0.2, 0.6, nN.y); gl_FragColor.rgb += mix(gl_FragColor.rgb * 1.6, vec3(0.32, 0.26, 0.2), 0.45) * band * 0.55; float rim = pow(1.0 - ndv, 3.0); gl_FragColor.rgb += vec3(0.12, 0.09, 0.06) * rim * 0.6; }');
+    };
+    mm.customProgramCacheKey = function () { return 'nh-hair'; };
+    return cache[k] = mm;
   }
   function smat(c, o, tex) { var k = 's' + c + JSON.stringify(o || {}) + (tex || ''); if (!cache[k]) { var mm = painterly(new T.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.82, metalness: 0 }, o || {}))); if (tex && TEX[tex]) { mm.map = TEX[tex]; if (TEX[tex + 'N']) { mm.normalMap = TEX[tex + 'N']; mm.normalScale = new T.Vector2(0.7, 0.7); } } cache[k] = mm; } return cache[k]; }
   var EYEW = new T.MeshBasicMaterial({ color: 0xEEE8DE }), PUP = new T.MeshBasicMaterial({ color: 0x0A0806 }), GLINT = new T.MeshBasicMaterial({ color: 0xFFFFFF }), MOUTH = new T.MeshBasicMaterial({ color: 0x2A0E0C, side: T.DoubleSide });
@@ -1488,7 +1550,7 @@ dl.facts dd { margin: 0; }
   function make(o, scale) {
     var g = new T.Group(), fig = g;
     var fem = o.fem != null ? o.fem : (o.style === 'gown' || o.hairStyle === 'bun' || o.hairStyle === 'long' || o.hairStyle === 'wavy');
-    var cloth = smat(o.cloth, null, 'fabric'), skin = smat(o.skin, { roughness: 0.6, emissive: shade(o.skin, 0.12) }), hairM = smat(o.hair, { roughness: 0.97 }, 'hair'), pants = smat(o.pants || 0x2B2620, null, 'fabric');
+    var cloth = smat(o.cloth, null, 'fabric'), skin = skinMat(o.skin), hairM = hairMat(o.hair), pants = smat(o.pants || 0x2B2620, null, 'fabric');
     var shoeM = smat(o.shoe || 0x1A1410, { roughness: 0.5 }), dbl = function (c) { return smat(c, { side: T.DoubleSide }, 'fabric'); };
     function add(geo, m, x, y, z, par, sh) { var mm = new T.Mesh(geo, m); mm.position.set(x, y, z || 0); mm.castShadow = sh !== false; (par || g).add(mm); return mm; }
     function pivot(x, y, z, par) { var p = new T.Group(); p.position.set(x, y, z || 0); (par || g).add(p); return p; }
@@ -1534,7 +1596,7 @@ dl.facts dd { margin: 0; }
     add(G.nostril, smat(shade(o.skin, 0.55)), -0.009, -0.031, 0.104, head, false); add(G.nostril, smat(shade(o.skin, 0.55)), 0.009, -0.031, 0.104, head, false);
     var blush = new T.MeshBasicMaterial({ color: shade(o.skin, 0.9), transparent: true, opacity: 0.18, depthWrite: false });
     add(G.cheek, blush, -0.05, -0.022, 0.087, head, false).rotation.y = -0.5; add(G.cheek, blush, 0.05, -0.022, 0.087, head, false).rotation.y = 0.5;
-    var IRISM = new T.MeshBasicMaterial({ map: irisTex(o.eye || (fem ? 0x5A3418 : 0x3A2414)) }), CREASEM = new T.MeshBasicMaterial({ color: shade(o.skin, 0.62), transparent: true, opacity: 0.55, depthWrite: false, side: T.DoubleSide }), irisM = null, lidM = smat(shade(o.skin, 0.93), { roughness: 0.62 });
+    var IRISM = new T.MeshBasicMaterial({ map: irisTex(o.eye || (fem ? 0x5A3418 : 0x3A2414)) }), CREASEM = new T.MeshBasicMaterial({ color: shade(o.skin, 0.5), transparent: true, opacity: 0.72, depthWrite: false, side: T.DoubleSide }), irisM = null, lidM = smat(shade(o.skin, 0.93), { roughness: 0.62 });
     function eye(side) {
       var x = side * 0.034, ey = pivot(x, 0.013, 0.087, head);
       var w = add(G.white, EYEW, 0, 0, 0, ey, false); w.scale.set(1.05, 0.66, 0.6);
@@ -1551,9 +1613,10 @@ dl.facts dd { margin: 0; }
     if (elder) { var lineM = smat(shade(o.skin, 0.72)); for (var fl = 0; fl < 2; fl++) { var ln = add(FLINE, lineM, 0, 0.07 + fl * 0.016, 0.094 - fl * 0.004, head, false); ln.rotation.x = -0.35; } add(FLINE, lineM, -0.038, -0.045, 0.085, head, false).rotation.set(0, -0.6, 1.1); add(FLINE, lineM, 0.038, -0.045, 0.085, head, false).rotation.set(0, 0.6, -1.1); }
     var tearM = new T.MeshPhongMaterial({ color: 0xBFE4F4, transparent: true, opacity: 0.0, shininess: 120, specular: 0xFFFFFF, depthWrite: false });
     var tL = add(TEAR, tearM, -0.036, -0.004, 0.096, head, false), tR = add(TEAR, tearM, 0.036, -0.004, 0.096, head, false);
-    var browM = smat(shade(o.hair, 1.0), { roughness: 0.8 });
+    var browM = smat(shade(o.hair, o.hair > 0x999999 ? 0.75 : 0.85), { roughness: 0.8 });
+    var sockM = new T.MeshBasicMaterial({ color: shade(o.skin, 0.45), transparent: true, opacity: 0.28, depthWrite: false }); [-1, 1].forEach(function (sd) { var so = add(new T.CircleGeometry(0.024, 18, 0, Math.PI), sockM, sd * 0.034, 0.02, 0.0955, head, false); so.scale.set(1.15, 0.55, 1); });
     var bL = add(G.brow, browM, -0.034, 0.044, 0.097, head, false), bR = add(G.brow, browM, 0.034, 0.044, 0.097, head, false);
-    bL.rotation.z = Math.PI * 0.125; bR.rotation.z = Math.PI * 0.125; bL.scale.set(1, fem ? 0.42 : 0.55, 1); bR.scale.set(1, fem ? 0.42 : 0.55, 1);
+    bL.rotation.z = Math.PI * 0.125; bR.rotation.z = Math.PI * 0.125; bL.scale.set(1.08, fem ? 0.5 : 0.7, 1.2); bR.scale.set(1.08, fem ? 0.5 : 0.7, 1.2);
     var lipC = new T.Color(o.skin).lerp(new T.Color(fem ? 0xA0403A : 0x8A4A3A), fem ? 0.45 : 0.3).getHex(), lipM = smat(lipC, { roughness: 0.4 });
     var mIn = add(G.mouthIn, MOUTH, 0, -0.066, 0.089, head, false); mIn.scale.set(1, 0.12, 1);
     var lipU = add(G.lipU, lipM, 0, -0.06, 0.091, head, false); lipU.rotation.z = Math.PI / 2;
@@ -1565,7 +1628,7 @@ dl.facts dd { margin: 0; }
     if (hs === 'none') {} else if (hs !== 'bald') { var cap = add(hs === 'crop' || hs === 'short' ? G.capShort : G.cap, hairM, 0, 0.024, 0.004, head); cap.rotation.x = -0.28; cap.scale.set(fem ? 0.99 : 1.02, 1.14, 1.12); }
     else { var sides = add(G.capShort, hairM, 0, -0.01, -0.03, head); sides.rotation.x = -1.4; sides.scale.set(1.04, 0.6, 1.02); }
     if (hs === 'bun') add(G.bun, hairM, 0, 0.07, -0.098, head);
-    var hairHi = smat(shade(o.hair || 0x2A1C14, 1.35), { roughness: 0.9 }, 'hair');
+    var hairHi = hairMat(o.hair || 0x2A1C14, 1.35);
     var hairPiv = null;
     if (hs === 'long' || hs === 'wavy') { hairPiv = pivot(0, 0.06, -0.04, head); cloths.push({ p: hairPiv, kind: 'hair', vx: 0, vz: 0, x: 0, z: 0 }); }
     if (hs === 'long' || hs === 'wavy') { add(G.longBack, hairM, 0, -0.08, 0.01, hairPiv).scale.set(1.02, 1, 0.92); add(G.strand, hairM, -0.092, -0.09, 0.03, head); add(G.strand, hairM, 0.092, -0.09, 0.03, head); }
@@ -1645,12 +1708,13 @@ dl.facts dd { margin: 0; }
   }
 
   function express(m, kind, dt) {
-    var f = m.face, brow = 0, browY = 0.044, open = 0.12, curve = -0.2, lidOpen = -1.0, wide = 1;
+    var f = m.face, brow = 0, browY = 0.044, open = 0.12, curve = -0.2, lidOpen = -1.0, wide = 1, AMP = 1.35;
     if (kind === 'fear') { brow = 0.45; browY = 0.052; open = 0.85; curve = -0.6; lidOpen = -1.4; wide = 1.12; }
     else if (kind === 'worried') { brow = 0.3; open = 0.2; curve = -0.45; lidOpen = -1.05; }
     else if (kind === 'relief') { brow = -0.1; open = 0.15; curve = 0.5; lidOpen = -0.9; }
     else if (kind === 'smile') { brow = -0.12; open = 0.12; curve = 0.75; lidOpen = -0.85; }
     else if (kind === 'laugh') { brow = -0.18; open = 0.75; curve = 0.9; lidOpen = -0.7; }
+    brow *= AMP; curve = Math.max(-1, Math.min(1, curve * AMP)); browY = 0.044 + (browY - 0.044) * AMP;
     f.bL.rotation.z = Math.PI * 0.125 - brow; f.bR.rotation.z = Math.PI * 0.125 + brow; f.bL.position.y = f.bR.position.y = browY;
     f.bL.position.x = -0.034; f.bR.position.x = 0.034;
     // lower lip arc: positive curve = smile (U), negative = frown
