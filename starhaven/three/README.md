@@ -134,6 +134,16 @@ inside it) and works offline.
   movement shows there too (on Sharp and Auto; Smooth falls back to drawn portraits, and people without one get a
   portrait painted from their figure).
 
+- **Polish, by area:** in Hollowmere the villagers are at work (Mara sweeps, Tam carries firewood, Pip pelts the
+  snowman), lit windows show firelit rooms, and warm light pools on the snow; at night a moon hangs over the world
+  Below; before dawn the village brings candles into the Square of Names, and the Stair forms step by step out of a
+  shaft of morning light. Wolves have fur, ruffs and twitching ears, snow bursts when they're hit, and standing stones
+  ring the alpha's den. The Dawnhold has a palace with a gold dome behind the west wall, sun-bearer statues and grand
+  steps; Aurelle's gown has a laced bodice, a train and an embroidered hem, and she twirls before a gilt mirror. In the
+  Umbra a vast eye watches from the void, nebulae in rose and teal, glints on the glass; in the Climb the camera draws
+  back in the air, the Swallowing Dark reaches with tendrils, and the door of light floods the screen. In Starhaven,
+  each name given back wakes its street: window boxes bloom, banners take their colour back, neighbours step out.
+
 ## Saving and chapters
 
 The game remembers, in this browser, every part you have reached and the furthest one. The title screen has

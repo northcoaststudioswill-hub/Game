@@ -823,6 +823,50 @@
   }
   // ---- the first mural: a constellation, star by star, placed by her hand
   const CONST = [[0.18, 0.62], [0.3, 0.38], [0.44, 0.5], [0.52, 0.24], [0.64, 0.42], [0.78, 0.3], [0.86, 0.6]];   // where the old sky\'s stars were: faint marks in the plaster
+  // ---- the mural, painted on the wall itself: the faint marks glow; touch one and she climbs her ladder to it and
+  // paints it gold; the lines join in the air of the wall; when the last is on, the whole constellation lifts off the
+  // plaster and rises into the real sky over Starhaven, and stays there
+  function muralInWorld() {
+    return new Promise(res => {
+      const X = S.star.SX, H = S.star.height, W = S.star.WALL, base = H(X, W.z), fz = W.z - 0.46, p = A().player, scene = S.gfx.scene;
+      const pos = CONST.map(([u, v]) => v3(X + 6.5 - u * 13, base + 3.2 + (0.5 - v) * 5.6, fz));
+      // the ladder, leaning on the wall
+      const ladder = new THREE.Group(); scene.add(ladder);
+      for (const sd of [-1, 1]) { const r = S.gfx.mesh(new THREE.BoxGeometry(0.08, 6, 0.08), '#8a6440', { inkW: 0.6 }); r.position.set(sd * 0.3, 3, 0); ladder.add(r); }
+      for (let k = 0; k < 12; k++) { const r = S.gfx.mesh(new THREE.BoxGeometry(0.6, 0.06, 0.06), '#8a6440', { ink: false }); r.position.y = 0.4 + k * 0.48; ladder.add(r); }
+      ladder.rotation.x = -0.18; ladder.position.set(X, base, fz - 0.9);
+      const marks = pos.map(pp => { const s = S.gfx.glowSprite('#c8c4ff', 0.9, 0.5); s.position.copy(pp).add(v3(0, 0, -0.05)); scene.add(s); return s; });
+      const line = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: '#fff0c8', transparent: true, opacity: 0.9 })); scene.add(line);
+      const done = [], starObjs = [];
+      S.cam.cine(v3(X, base + 3.4, fz - 9.5), v3(X, base + 3.0, fz), 50);
+      S.ui.toast(S.input.touch ? 'Touch the faint marks on the wall, one by one.' : 'Click the faint marks on the wall, one by one.');
+      let busy = false;
+      const paint = async i => {
+        if (busy || done.includes(i)) return; busy = true; done.push(i); const pp = pos[i];
+        ladder.position.x = pp.x; p.pos.set(pp.x + 0.05, Math.max(base, pp.y - 1.45), fz - 0.75); p.yaw = 0; p.pose = 'cheer'; p.fig.anim.storyExpr = 'smile';
+        S.audio.harp(done.length + 1); S.fx.burst(pp, ['#ffd890', '#fff4d0', '#c8a8ff'], 12, 1.4, 0.16, { life: 0.7 });
+        marks[i].material.color.set('#fff0b0'); marks[i].scale.setScalar(1.4); const st = S.gfx.glowSprite('#fff6d0', 0.5, 1); st.position.copy(pp).add(v3(0, 0, -0.08)); scene.add(st); starObjs.push(st);
+        line.geometry.setFromPoints(done.map(k => pos[k].clone().add(v3(0, 0, -0.07))));
+        await wait(0.35); p.pose = null; busy = false;
+        if (done.length === CONST.length) finish();
+      };
+      const finish = async () => {
+        window.removeEventListener('pointerdown', onTap, true); S.audio.sfx('chime'); await wait(0.6);
+        // it lifts off the wall and climbs into the sky
+        p.pos.set(X - 1.6, base, fz - 2.5); S.cam.move(v3(X, base + 2, fz - 14), v3(X, base + 4, fz), v3(X, base + 1.4, fz - 16), v3(X, base + 22, fz + 30), 4.2, 56);
+        const sky = new THREE.Group(); scene.add(sky); const all = [...starObjs, ...marks, line]; all.forEach(o => { scene.remove(o); sky.add(o); });
+        for (let k = 0; k <= 90; k++) { const u = S.smooth(k / 90); sky.position.set(0, u * 30, u * 60); sky.scale.setScalar(1 + u * 2.2); if (k % 10 === 0) S.fx.burst(v3(X, base + 3 + u * 30, fz + u * 60), ['#fff0c8', '#c8a8ff'], 6, 2, 0.3, { life: 0.8 }); await wait(0.035); }
+        starObjs.forEach(s => s.scale.setScalar(1.2)); S.fx.shockwave(v3(X, base + 33, fz + 60), '#fff0c8', 30, 2, true); S.audio.sfx('stair'); S.star.skyMural = sky;
+        scene.remove(ladder); await wait(0.6); res(done.slice());
+      };
+      const rc = new THREE.Raycaster(), ndc = new THREE.Vector2();
+      const onTap = e => { if (!S.story.busy) return; const r = S.gfx.renderer.domElement.getBoundingClientRect(); ndc.set((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); rc.setFromCamera(ndc, S.gfx.camera);
+        let best = -1, bd = 0.9; pos.forEach((pp, i) => { if (done.includes(i)) return; const d = rc.ray.distanceToPoint(pp); if (d < bd) { bd = d; best = i; } }); if (best >= 0) { e.stopPropagation(); e.preventDefault(); paint(best); } };
+      window.addEventListener('pointerdown', onTap, true);
+      if (S.test && S.test.auto) CONST.forEach((_, i) => setTimeout(() => paint(i), 400 + i * 500));
+      const pulse = setInterval(() => { if (!marks[0].parent) return clearInterval(pulse); marks.forEach((m, i) => { if (!done.includes(i)) m.material.opacity = 0.35 + Math.sin(performance.now() * 0.004 + i) * 0.2; }); }, 60);
+    });
+  }
   function muralUI() {
     return new Promise(res => {
       document.body.classList.add('talking');
@@ -852,7 +896,7 @@
     t.done = true; const X = S.star.SX, H = S.star.height, W = S.star.WALL;
     S.ui.cine(true); S.cam.move(v3(X + 2, H(X, 44) + 2.2, 43), v3(X, H(X, 50) + 3.2, W.z), v3(X + 1, H(X, 44) + 2.4, 44.5), v3(X, H(X, 50) + 3.2, W.z), 3, 50);
     await lines([['narr', 'In the plaster, if you look closely enough, there are marks where the old stars were. Mirelle brings a pot of the Dusk House\'s blue. Somebody brings a ladder.']]);
-    const order = await muralUI(); F.mural = order.join('');
+    const order = await muralInWorld(); F.mural = order.join('');
     const m = S.star.mural, g = m.ctx, Wd = m.canvas.width, Ht = m.canvas.height;   // the wall takes the painting
     const gr = g.createLinearGradient(0, 0, 0, Ht); gr.addColorStop(0, '#141a4a'); gr.addColorStop(1, '#3a2a6a'); g.fillStyle = gr; g.fillRect(0, 0, Wd, Ht);
     g.fillStyle = 'rgba(255,255,255,0.75)'; for (let k = 0; k < 90; k++) { g.beginPath(); g.arc((k * 131) % Wd, (k * 71) % Ht, (k % 3) * 0.5 + 0.4, 0, 6.3); g.fill(); }

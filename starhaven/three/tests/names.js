@@ -29,7 +29,7 @@ const { chromium } = require('playwright'); const path = require('path'); const 
   log.given = await ev(() => SH.story.given); log.lit = await ev(() => SH.star.lamps.filter(l => l.lit).length);
   await ev(() => { const p = SH.actors.player; p.pos.set(500, 0, -30); p.yaw = 0; SH.cam.snapBehind(); SH.cam.yaw = 0; document.getElementById('hud').style.visibility = 'hidden'; }); await page.waitForTimeout(1200); await shot('04-road-woken');
   await ev(() => { document.getElementById('hud').style.visibility = ''; const p = SH.actors.player; p.pos.set(500, 0, 47.5); p.yaw = 0; SH.cam.snapBehind(); SH.test.hold = 30; SH.test.choice = 1; SH.story.interact(); });
-  await until(() => [...document.querySelectorAll('canvas')].some(c => c.width === 768), 20000); await page.waitForTimeout(250); await shot('05-mural-painting');
+  await until(() => SH.story.busy && SH.cam.mode === 'cine' && SH.actors.player.pose === 'cheer', 30000); await page.waitForTimeout(1200); await shot('05-mural-painting'); await page.waitForTimeout(2600); await shot('05b-mural-lifting');
   await until(() => SH.flags.mural, 20000); await page.waitForTimeout(600); await shot('06-mural-done');
   await until(() => SH.flags.muralName, 30000); log.mural = await ev(() => SH.flags.mural); log.name = await ev(() => SH.flags.muralName);
   await ev(() => { SH.test.hold = 1500; }); await page.waitForTimeout(800); await shot('07-after');
