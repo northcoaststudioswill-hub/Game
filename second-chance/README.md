@@ -508,7 +508,15 @@ Every pushed version also goes to the game's own Claude link and to the North Co
 [RELEASE.md](RELEASE.md); `tools/arcade.py` stages the arcade update from the arcade's own records, so only this
 game changes there.
 
-## What was and was not tested (Nov 29 2026, v0.23)
+## What was and was not tested (Nov 29 2026, v0.24)
+
+- **Difficulty, as far as a bot can say:** the whole game with a bot that never dodges (`FULL=1 SKILL=0`, Ember, on
+  Normal) passes without once spending its second chance; its lowest health all game was 71 of 100, on the Meridian
+  roof and the pigeon roof. It still attacks and uses its power perfectly, so a person who neither dodges nor fights
+  well will find it harder than that. Nothing was changed for it: that wants a person's playtest first.
+- `tests/street.js` passes with the two rewritten conversations.
+
+## Earlier: what was tested for v0.23
 
 - `tests/pathing.js`: three enemies find a clear line to Dez in 0.2 to 2.2 s; on v0.22, two of the three never did.
 - The whole game in one sitting (Ember), the weekend on Hard on an Xbox controller (Shade), both nights' extras

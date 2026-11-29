@@ -1,5 +1,15 @@
 # Second Chance: changelog
 
+## v0.24.0 (Nov 29 2026): the same joke twice
+
+- **Friday's ship and devil talk have their own endings.** Both nights had a pair saying the ledger man keeps the
+  books for a captain whose ship never docks, answered both times with "Ships dock. That's what they're for." Friday's
+  now answers that nothing has come up the river since the war. Likewise Ida's devil: on Friday it is her landlord
+  she has been saying it about, for thirty years, and he did burn to death in his bed.
+- Every line of dialogue and every caption was swept for doubled words, double spaces, stray emphasis marks and
+  quotes, and lines repeated in two places; those two were the only unintended repeats. ("I don't open them. That's
+  the whole job." comes back on purpose.)
+
 ## v0.23.0 (Nov 29 2026): no more stand-offs over a car bonnet
 
 - **Enemies go round things.** A Hollow with a parked car (or a crate stack) between it and Dez used to stand at
