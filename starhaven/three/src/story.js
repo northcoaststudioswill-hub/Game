@@ -16,9 +16,9 @@
     a.addNpc('nessa', 'nessa', -10.9, 8.0, 1.5, { talk: talkNessa });     // either side of their door, facing out into the square
     a.addNpc('lissa', 'lissa', -11.3, 10.7, 1.8, { talk: talkLissa });
     a.addNpc('corvin', 'corvin', 9.2, -9.2, 0.6, { talk: talkCorvin });
-    a.addNpc('folk2', 'folk2', 2.2, 2.4, -2.4, { talk: talkMara });
-    a.addNpc('folk1', 'folk1', -9.5, -8, 1.2, { talk: talkTam });
-    a.addNpc('folk4', 'folk4', 6, 5.5, -1.8, { talk: talkPip });
+    a.addNpc('folk2', 'folk2', 2.2, 2.4, -2.4, { talk: talkMara, over: { idle: 'sweep', broom: true } });                         // Mara sweeps the snow off the well's step
+    a.addNpc('folk1', 'folk1', -9.5, -8, 1.2, { talk: talkTam, over: { carry: true }, patrol: [[-9.5, -8], [-11.6, -9.2], [-6.4, -5.2]] });   // Tam carries in firewood
+    a.addNpc('folk4', 'folk4', 6, 5.5, -1.8, { talk: talkPip, over: { idle: 'snowball' } }).throwAt = v3(7.8, 1.2, 8.2);          // Pip pelts the snowman
     a.addNpc('folk3', 'folk3', 15, 7, -2.4, { talk: talkHob });
     for (let i = 0; i < 2; i++) a.addWolf(80 + i * 3, -4 + i * 8);
     a.makeStar(114, 0);
@@ -36,6 +36,7 @@
   };
 
   // ---- what is close enough to talk to or look at
+  St.patrolOK = () => ['home', 'wolves', 'hum', 'star', 'fallen'].indexOf(St.step) >= 0 || St.step == null;
   St.nearest = function () {
     if (St.busy) return null; const p = A().player; let best = null, bd = 99;
     for (const n of A().npcs) { if (n.hidden || !n.talk) continue; const d = Math.hypot(n.pos.x - p.pos.x, n.pos.z - p.pos.z); if (d < n.talkR && d < bd) { bd = d; best = { label: (n.nameIdx != null && St.carry && St.carry.has(n.nameIdx) ? 'GIVE back the name' : 'TALK to ' + S.ui.NAMES[n.id]), fn: () => n.talk(n) }; } }

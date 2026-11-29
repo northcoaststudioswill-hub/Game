@@ -234,6 +234,10 @@
     if (L.bow) { J.bowM = bow(H); J.bowBack = joint(J.spine, 0, torsoLen * 0.62, -H * 0.075); J.bowBack.add(J.bowM); }
     if (L.pole) { const pl = M(new THREE.CylinderGeometry(H * 0.008, H * 0.008, H * 1.5, 5), '#4a3a2a', { inkW: 0.5 }); pl.position.y = H * 0.2; pl.rotation.z = 0.15; J.gripR.add(pl);
       const hk = M(new THREE.TorusGeometry(H * 0.025, H * 0.004, 4, 10, Math.PI * 1.4), '#c8a050', { ink: false }); hk.position.y = H * 0.95; pl.add(hk); }
+    if (L.broom) { const br = M(new THREE.CylinderGeometry(H * 0.009, H * 0.009, H * 0.75, 5), '#8a6440', { inkW: 0.5 }); br.position.y = -H * 0.2; br.rotation.x = 0.4; J.gripR.add(br);
+      const bris = M(new THREE.ConeGeometry(H * 0.05, H * 0.14, 8), '#c8a060', { inkW: 0.5 }); bris.position.y = -H * 0.4; br.add(bris); }
+    if (L.carry) { const lg = new THREE.Group(); lg.position.set(0, torsoLen * 0.62, H * 0.11); J.spine.add(lg);
+      for (let i = 0; i < 4; i++) { const l = M(new THREE.CylinderGeometry(H * 0.022, H * 0.022, H * 0.24, 7), i % 2 ? '#7a5638' : '#6a4a30', { inkW: 0.5 }); l.rotation.z = Math.PI / 2; l.position.set(0, (i % 2) * H * 0.04, (i >> 1) * H * 0.04 - H * 0.02); lg.add(l); } }
     if (L.basket) { const b = M(new THREE.CylinderGeometry(H * 0.08, H * 0.06, H * 0.07, 12, 1, true), '#a8804a', { side: THREE.DoubleSide }); b.position.y = -H * 0.05; J.gripL.add(b); }
     if (L.scales) { const s = new THREE.Group(); s.position.set(hipW * 1.1, torsoLen * 0.02, hipW * 0.3); J.spine.add(s); s.add(M(new THREE.BoxGeometry(H * 0.12, H * 0.006, H * 0.006), '#c8a050', { ink: false })); for (const sd of [-1, 1]) { const p = M(new THREE.CylinderGeometry(H * 0.03, H * 0.02, H * 0.008, 10), '#c8a050', { ink: false }); p.position.set(sd * H * 0.055, -H * 0.05, 0); s.add(p); } }
 
@@ -604,8 +608,12 @@
       else if (ip === 'cross') { set('shR', -0.3, 0.95, 0.12); set('shL', -0.32, -0.95, -0.12); set('elR', -1.8); set('elL', -1.72); set('spine', -0.04 + b * 0.01, 0, 0); }   // arms folded
       else if (ip === 'regal') { set('shR', 0.12, 0, -0.28); set('elR', -0.35); set('shL', 0.25, -0.9, 0.35); set('elL', -1.45); set('wrL', 0, 0, 0.2); set('spine', -0.06, 0, 0); set('chest', -0.05 + b * 0.012, 0, 0); set('neck', -0.05 + st.look[1] * 0.4, st.look[0] * 0.4, 0); }   // chest up, a hand at his belt
       else if (ip === 'harp') { const pl = Math.sin(st.t * 5.5), pl2 = Math.sin(st.t * 4.3 + 1); set('shR', -0.75, 0.5, 0.05); set('shL', -0.85, -0.3, -0.05); set('elR', -1.25 + pl * 0.12); set('elL', -1.1 + pl2 * 0.12); set('wrR', 0.2, 0, 0.2 + pl * 0.2); set('neck', 0.2 + st.look[1] * 0.2, 0.2, 0.1); }   // plucking
+      else if (ip === 'sweep') { const s = Math.sin(st.t * 2.6); set('shR', -0.55, 0.3, 0.25 + s * 0.25); set('shL', -0.7, -0.3, -0.05 + s * 0.25); set('elR', -0.6); set('elL', -0.9); set('spine', 0.22, s * 0.25, 0); set('hips', 0, s * 0.12, 0); set('neck', 0.2, -s * 0.15, 0); }   // sweeping the snow off the step
+      else if (ip === 'snowball') { const k = (st.t % 3.2) / 3.2, wind = S.smooth(S.clamp((k - 0.55) / 0.25, 0, 1)), fling = S.smooth(S.clamp((k - 0.8) / 0.08, 0, 1));
+        set('shR', -0.4 - wind * 1.6 + fling * 2.6, 0, -0.3); set('elR', -1.4 + fling * 1.1); set('shL', -0.3 + fling * 0.4, 0, 0.3); set('spine', -0.05 + fling * 0.2, -wind * 0.4 + fling * 0.6, 0); if (k < 0.5) { set('hipR', -0.9); set('kneeR', 1.6); set('hipL', -0.7); set('kneeL', 1.5); set('spine', 0.6); set('shR', -1.0, 0, -0.2); set('shL', -1.0, 0, 0.2); set('elR', -0.6); set('elL', -0.6); bob = -H * 0.18; } }   // scoop, pack, wind up, throw
       else if (ip === 'bounce') { const j = Math.abs(Math.sin(st.t * 3.2)); set('shR', 0.2, 0, -0.35 - j * 0.1); set('shL', 0.2, 0, 0.35 + j * 0.1); set('elR', -0.5); set('elL', -0.5); bob = j * 0.012 * H; }   // a child who cannot stand still
     }
+    if (fig.L.carry && (a.mode === 'idle' || !a.mode)) { set('shR', -0.75, 0.35, 0.1); set('shL', -0.75, -0.35, -0.1); set('elR', -1.35); set('elL', -1.35); set('wrR', 0, 0, 0.4); set('wrL', 0, 0, -0.4); }   // arms full of firewood, walking or not
     // ---- in a scene, listeners turn their heads to whoever is speaking (and the speaker to whoever they speak to)
     if (a.lookAt && !moving) {
       const d = S.angDiff(yaw, Math.atan2(a.lookAt.x - gp.x, a.lookAt.z - gp.z)), dd = S.clamp(d, -1.1, 1.1), up = S.clamp((a.lookAt.y + 1.4 - gp.y - H * 0.92) * 0.15, -0.3, 0.3);

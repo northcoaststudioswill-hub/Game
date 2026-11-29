@@ -19,6 +19,13 @@
   }
   D.inst = inst;
 
+  // a pool of light lying on the snow (additive, flat), under lanterns and in front of lit windows
+  let poolTex = null;
+  D.pool = function (r, col, op) {
+    if (!poolTex) { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.5, 'rgba(255,255,255,0.4)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); poolTex = new THREE.CanvasTexture(c); }
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(r * 2, r * 2), new THREE.MeshBasicMaterial({ map: poolTex, color: col, transparent: true, opacity: op == null ? 0.5 : op, depthWrite: false, blending: THREE.AdditiveBlending }));
+    m.rotation.x = -Math.PI / 2; m.renderOrder = 2; return m;
+  };
   D.build = function () {
     const W = S.world, H = W.height, scene = S.gfx.scene, put = W.put;
     const rnd = S.rnd;
@@ -33,6 +40,7 @@
     for (const [x, z] of lampList) {
       const y = H(x, z); posts.push({ x, y: y + 1.3, z, sy: 1 }); heads.push({ x, y: y + 2.75, z });
       const gl = S.gfx.glowSprite('#ffc070', 2.6, 0.55); gl.position.set(x, y + 2.75, z); scene.add(gl);
+      const pool = D.pool(3.2, '#ffb860', 0.45); pool.position.set(x, y + 0.04, z); scene.add(pool);
       W.circle(x, z, 0.18, 2.5);
     }
     inst(new THREE.CylinderGeometry(0.06, 0.09, 2.6, 6), '#3a3448', posts);

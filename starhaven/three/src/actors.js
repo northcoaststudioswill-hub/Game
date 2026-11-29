@@ -186,6 +186,9 @@
     const p = A.player;
     for (const n of A.npcs) {
       if (n.hidden) { n.fig.group.visible = false; n.col.off = true; continue; } n.fig.group.visible = true; n.col.off = false;
+      // a villager going about their work: back and forth along a little route, a pause at each end
+      if (n.patrol && !n.walkTo && !n.talking && !S.story.busy && S.story.patrolOK && S.story.patrolOK()) { n.wait = (n.wait || 0) - dt; if (n.wait <= 0) { n.pi = ((n.pi || 0) + 1) % n.patrol.length; n.walkTo = { x: n.patrol[n.pi][0], z: n.patrol[n.pi][1] }; n.walkSpeed = 1.3; n.wait = 2.5 + Math.random() * 2; } }
+      if (n.throwAt && !n.talking && !S.story.busy) { n.tt = (n.tt || 0) + dt; const k = (n.fig.st.t % 3.2) / 3.2; if (k > 0.88 && !n.thrown) { n.thrown = true; A.snowball(n); } if (k < 0.5) n.thrown = false; }
       if (n.walkTo) { const dx = n.walkTo.x - n.pos.x, dz = n.walkTo.z - n.pos.z, d = Math.hypot(dx, dz); if (d < 0.25) n.walkTo = null; else { const sp = n.walkSpeed || 1.6; n.pos.x += dx / d * sp * dt; n.pos.z += dz / d * sp * dt; n.yaw = S.dampAng(n.yaw, Math.atan2(dx, dz), 8, dt); n.moving = sp; } }
       else n.moving = 0;
       const d = p ? Math.hypot(p.pos.x - n.pos.x, p.pos.z - n.pos.z) : 99;
@@ -197,6 +200,12 @@
     }
   };
 
+  // a snowball, thrown in an arc; it bursts where it lands
+  A.snowball = function (n) {
+    const from = v3(n.pos.x + Math.sin(n.yaw) * 0.3, n.pos.y + 1.2, n.pos.z + Math.cos(n.yaw) * 0.3), to = n.throwAt.clone(), m = S.gfx.mesh(new THREE.SphereGeometry(0.07, 8, 6), '#ffffff', { ink: false }); S.gfx.scene.add(m);
+    let t = 0; const iv = setInterval(() => { t += 0.03; const k = Math.min(1, t / 0.6); m.position.lerpVectors(from, to, k); m.position.y += Math.sin(k * Math.PI) * 1.2;
+      if (k >= 1) { clearInterval(iv); S.gfx.scene.remove(m); S.fx.burst(to, ['#ffffff', '#e8ecff'], 10, 2, 0.12, { up: 1, life: 0.5, grav: 5 }); } }, 30);
+  };
   // ---------------------------------------------------------------- wolves
   function wolfModel(o) {
     o = o || {}; const g = new THREE.Group(), body = new THREE.Group(), eyes = []; g.add(body); const fur = o.fur || '#7a8296', furD = o.furD || '#565e72', furL = o.furL || '#aab2c6';
@@ -213,8 +222,16 @@
     const tail = new THREE.Group(); tail.position.set(0, 0.7, -0.62); body.add(tail); const tm = S.gfx.mesh(new THREE.ConeGeometry(0.1, 0.55, 7), fur); tm.rotation.x = -Math.PI / 2 - 0.5; tm.position.z = -0.25; tail.add(tm);
     if (o.mane) for (let i = 0; i < 9; i++) { const a = -1.6 + i * 0.4, sp = S.gfx.mesh(new THREE.SphereGeometry(0.17 - Math.abs(a) * 0.025, 8, 6), furL); sp.position.set(Math.sin(a) * 0.3, 0.74 + Math.cos(a) * 0.2, 0.34 - Math.abs(a) * 0.08); sp.scale.set(1, 0.85, 1.3); body.add(sp); }   // a thick white ruff round its neck
     if (o.scar) { const sc = new THREE.Mesh(new THREE.PlaneGeometry(0.04, 0.22), S.gfx.glow('#3a2840')); sc.position.set(0.1, 0.06, 0.2); sc.rotation.set(-0.3, 0.5, 0.4); head.add(sc); }
+    // fur: tufts along the spine and the hackles, a pale chest ruff, cheek fluff, a black nose, ears pink inside, a brush of a tail
+    for (let i = 0; i < 6; i++) { const t = S.gfx.mesh(new THREE.ConeGeometry(0.07, 0.22, 5), furD, { ink: i % 2 === 0 }); t.position.set(0, 0.86 - i * 0.015, 0.42 - i * 0.17); t.rotation.x = -0.9; body.add(t); }
+    for (let i = 0; i < 5; i++) { const a = -0.9 + i * 0.45, t = S.gfx.mesh(new THREE.ConeGeometry(0.07, 0.24, 5), furL, { ink: false }); t.position.set(Math.sin(a) * 0.2, 0.55 - Math.abs(a) * 0.05, 0.52); t.rotation.set(Math.PI * 0.85, 0, a * 0.6); body.add(t); }
+    for (const sd of [-1, 1]) { const c = S.gfx.mesh(new THREE.ConeGeometry(0.06, 0.18, 5), furL, { ink: false }); c.position.set(sd * 0.16, -0.06, 0.02); c.rotation.set(0, 0, sd * 1.9); head.add(c);
+      const inner = S.gfx.mesh(new THREE.ConeGeometry(0.035, 0.1, 4), '#d89aa8', { ink: false }); inner.position.set(sd * 0.1, 0.2, 0.0); inner.scale.z = 0.4; head.add(inner); }
+    const nose = S.gfx.mesh(new THREE.SphereGeometry(0.035, 8, 6), '#141018', { ink: false }); nose.position.set(0, -0.04, 0.43); head.add(nose);
+    const tail2 = S.gfx.mesh(new THREE.ConeGeometry(0.08, 0.3, 6), furL, { ink: false }); tail2.rotation.x = -Math.PI / 2 - 0.5; tail2.position.set(0, -0.12, -0.5); tail.add(tail2);
+    const ears = head.children.filter(c => c.geometry && c.geometry.type === 'ConeGeometry' && Math.abs(c.position.y - 0.2) < 0.01 && c.scale.z === 1);
     const sh = S.gfx.blob(0.6); sh.position.y = 0.02; g.add(sh);
-    g.userData = { body, head, legs, tail, eyes }; return g;
+    g.userData = { body, head, legs, tail, eyes, ears }; return g;
   }
   A.addWolf = function (x, z, o) {
     o = o || {}; const g = wolfModel(o); S.gfx.scene.add(g); if (o.size) g.scale.setScalar(o.size);
@@ -231,6 +248,7 @@
       return;
     }
     w.hp -= dmg; w.flash = 0.15; w.kx = nx * 5; w.kz = nz * 5; w.aggro = true; S.fx.flash(w.g, 0.09); S.fx.unwarn(w);
+    S.fx.burst(v3(w.pos.x, w.pos.y + 0.15, w.pos.z), ['#ffffff', '#e8ecff'], 14, 3, 0.22, { up: 1.6, life: 0.6, grav: 5 });   // the snow bursts up round its feet
     if (w.hp <= 0) { w.dead = true; w.state = 'dead'; w.st = w.t; S.audio.sfx('yelp'); S.story.event('wolfDown', w); }
     else if (w.hp <= 1 && !w.fled) { w.state = 'flee'; w.st = w.t; w.fled = true; S.audio.sfx('yelp'); S.story.event('wolfFled', w); }
     else { w.state = 'hurt'; w.st = w.t; S.audio.sfx('yelp'); }
@@ -283,6 +301,8 @@
         U.legs.forEach((l, i) => { l.rotation.x = (i === 0 || i === 3 ? s : -s) * Math.min(0.8, (sp + (w.state === 'lunge' ? 8 : 0)) * 0.12); });
         U.body.position.y = w.state === 'crouch' ? -0.18 : Math.abs(Math.cos(w.ph)) * 0.04; U.body.rotation.x = w.state === 'crouch' ? 0.15 : w.state === 'lunge' ? -0.12 : 0;
         U.tail.rotation.x = w.state === 'flee' ? 0.9 : Math.sin(w.t * 3) * 0.15; U.head.rotation.x = w.state === 'crouch' ? 0.35 : 0;
+        U.head.position.y = 0.86 + Math.abs(Math.sin(w.ph)) * 0.035 * Math.min(1, sp / 3);   // the head nods with each stride
+        if (U.ears) { w.earT = (w.earT || 0) - dt; if (w.earT < 0) { w.earT = 0.8 + Math.random() * 2.5; w.earK = 1; } w.earK = Math.max(0, (w.earK || 0) - dt * 6); U.ears.forEach((e, i) => e.rotation.z = (i ? -1 : 1) * (0.1 + Math.sin(w.earK * 12) * 0.25 * w.earK)); }   // an ear flicks
         { const ht = w.t - w.st, hk = w.state === 'hurt' ? Math.max(0, 1 - ht / 0.4) : 0; U.body.rotation.z = Math.sin(ht * 32) * 0.3 * hk; U.body.position.y += Math.sin(Math.min(1, ht / 0.3) * Math.PI) * 0.18 * hk; U.head.rotation.y = Math.sin(w.t * 1.7) * 0.25 * (w.state === 'circle' ? 1 : 0); }   // a flinch and a hop when cut; a head that watches her
         }
       }

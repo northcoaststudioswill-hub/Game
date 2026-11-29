@@ -7,6 +7,19 @@
   const M = (geo, col, o) => S.gfx.mesh(geo, col, o);
 
   // ---- a cottage: stone footing, timber walls, a steep roof heavy with snow, a chimney, a door and a lit window
+  // a lit room seen through a window: warm firelight, the shape of a table and a chair, someone moving past
+  const interiors = [];
+  function interior(seed) {
+    const k = Math.abs(Math.round(seed)) % 3; if (interiors[k]) return interiors[k];
+    const c = document.createElement('canvas'); c.width = 64; c.height = 56; const g = c.getContext('2d');
+    const gr = g.createRadialGradient(k === 1 ? 12 : 50, 44, 2, 32, 30, 50); gr.addColorStop(0, '#fff0b8'); gr.addColorStop(0.45, '#ffb860'); gr.addColorStop(1, '#a8603a'); g.fillStyle = gr; g.fillRect(0, 0, 64, 56);
+    g.fillStyle = 'rgba(80,36,30,0.75)'; g.fillRect(8, 38, 34, 4); g.fillRect(12, 42, 3, 12); g.fillRect(36, 42, 3, 12);   // a table
+    if (k !== 2) { g.fillRect(46, 30, 3, 24); g.fillRect(46, 30, 10, 3); }                                                        // a chair
+    if (k === 0) { g.beginPath(); g.arc(24, 22, 5, 0, 6.3); g.fill(); g.fillRect(19, 27, 10, 14); }                                // someone at the table
+    if (k === 2) { g.fillStyle = 'rgba(255,240,180,0.9)'; g.beginPath(); g.arc(22, 34, 3, 0, 6.3); g.fill(); g.fillStyle = 'rgba(80,36,30,0.7)'; g.fillRect(40, 10, 16, 20); }   // a candle; a picture on the wall
+    g.fillStyle = 'rgba(60,30,30,0.5)'; g.fillRect(31, 0, 2, 56); g.fillRect(0, 27, 64, 2);                                       // the frame's cross
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return (interiors[k] = new THREE.MeshBasicMaterial({ map: t }));
+  }
   P.cottage = function (o) {
     const g = new THREE.Group(), w = o.w || 6, d = o.d || 5, h = o.h || 2.8, rh = o.rh || 2.4, wall = o.wall || '#7a5a44', roof = o.roof || '#4a3a48';
     const base = M(new THREE.BoxGeometry(w + 0.3, 0.6, d + 0.3), '#a8a8c8'); base.position.y = 0.3; g.add(base);
@@ -28,7 +41,8 @@
     if (o.smoke !== false) { const sm = P.smoke(); sm.position.set(w * 0.25, 0.6 + h + rh * 0.6 + 1, -d * 0.2); g.add(sm); g.userData.smoke = sm; }
     // the door and the window, on the front (+Z)
     const door = M(new THREE.BoxGeometry(1.0, 1.9, 0.12), '#8a5038'); door.position.set(-w * 0.18, 0.6 + 0.95, d / 2 + 0.06); g.add(door);
-    const win = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.8), S.gfx.glow(o.dark ? '#2a2236' : '#ffcf8a')); win.position.set(w * 0.22, 0.6 + h * 0.58, d / 2 + 0.07); g.add(win);
+    const win = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.8), o.dark ? S.gfx.glow('#2a2236') : interior(o.x || 0)); win.position.set(w * 0.22, 0.6 + h * 0.58, d / 2 + 0.07); g.add(win);
+    if (!o.dark) { const pool = S.decor && S.decor.pool ? S.decor.pool(2.6, '#ffb860', 0.4) : null; if (pool) { pool.position.set(w * 0.22, 0.03, d / 2 + 1.4); g.add(pool); } }   // its light lying on the snow
     const fr = M(new THREE.BoxGeometry(1.06, 0.1, 0.1), '#3a2a20', { ink: false }); fr.position.set(w * 0.22, 0.6 + h * 0.58, d / 2 + 0.1); g.add(fr);
     const fr2 = M(new THREE.BoxGeometry(0.1, 0.9, 0.1), '#3a2a20', { ink: false }); fr2.position.copy(fr.position); g.add(fr2);
     if (!o.dark) { const gl = S.gfx.glowSprite('#ffb060', 2.2, 0.35); gl.position.set(w * 0.22, 0.6 + h * 0.58, d / 2 + 0.4); g.add(gl); g.userData.win = win; g.userData.glow = gl; }

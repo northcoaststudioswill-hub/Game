@@ -207,6 +207,13 @@
       for (let i = 0; i < 9; i++) { const a = -1.2 + i * 0.3, r = 5 + S.rnd(i * 3.3) * 2.5, bone = S.gfx.mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.5 + S.rnd(i) * 0.3, 5), '#f0eadc', { ink: false }); bone.position.set(Math.sin(a) * r, 0.06, Math.cos(a) * r); bone.rotation.set(Math.PI / 2, 0, S.rnd(i * 7) * 3); g.add(bone); }
       for (let i = 0; i < 6; i++) { const a = Math.PI * 0.6 + i * 0.55, s = 0.6 + S.rnd(i * 5) * 0.6, rk = S.props.rock(s); rk.position.set(Math.sin(a) * 5.2, 0, Math.cos(a) * 5.2); g.add(rk); W.circle(dx + Math.sin(a + W.den.r) * 5.2, dz + Math.cos(a + W.den.r) * 5.2, s * 0.9, 1); }
       W.circle(dx, dz, 4.1, 3);
+      // the alpha's ground: a ring of old standing stones round the clearing, claw marks raked in the snow
+      for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2 + 0.3, r = 12, h = 2.2 + S.rnd(i * 4) * 1.6, sx = dx + Math.sin(a + W.den.r) * r * 0, x = dx + Math.cos(a) * r, z = dz + 6 + Math.sin(a) * r;
+        if (Math.hypot(x - dx, z - dz) < 6) continue; const st = S.gfx.mesh(new THREE.BoxGeometry(0.8, h, 0.5), '#9a98b8', { flat: true }); st.position.set(x, W.height(x, z) + h / 2 - 0.2, z); st.rotation.set((S.rnd(i) - 0.5) * 0.2, a, (S.rnd(i * 3) - 0.5) * 0.25); scene.add(st);
+        const cap = S.gfx.mesh(new THREE.BoxGeometry(0.85, 0.14, 0.55), '#f4f6ff', { ink: false }); cap.position.y = h / 2 + 0.05; st.add(cap); W.circle(x, z, 0.5, h); }
+      { const c = document.createElement('canvas'); c.width = c.height = 128; const g2 = c.getContext('2d'); g2.strokeStyle = 'rgba(120,110,160,0.6)'; g2.lineWidth = 5; g2.lineCap = 'round';
+        for (let k = 0; k < 3; k++) for (let j = 0; j < 4; j++) { g2.beginPath(); g2.moveTo(20 + k * 34 + j * 8, 20 + k * 10); g2.lineTo(30 + k * 34 + j * 8, 100 - k * 6); g2.stroke(); }
+        const t = new THREE.CanvasTexture(c); for (let k = 0; k < 4; k++) { const m = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 2.2), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false })); const x = dx + (k - 1.5) * 3.2, z = dz + 9 + (k % 2) * 2.5; m.position.set(x, W.height(x, z) + 0.05, z); m.rotation.set(-Math.PI / 2, 0, k); scene.add(m); } }
       // Father's satchel, half under the snow by the mouth
       const sat = new THREE.Group(); sat.position.set(1.6, 0.18, 4.6); sat.rotation.y = 0.5; g.add(sat);
       const bag = S.gfx.mesh(new THREE.BoxGeometry(0.6, 0.36, 0.22), '#7a5038'); sat.add(bag);
