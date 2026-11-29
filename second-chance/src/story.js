@@ -1040,6 +1040,30 @@
   };
 
   /* ---------- flow ---------- */
+  /* ---------- who does Mr. Tally work for? Seven things the street says, on both nights ---------- */
+  // heard in the townsfolk's talk (Friday's and the weekend's), noted once each, carried from Friday into the weekend,
+  // and on Sunday put to Tally's face at a mark. Each answer is almost true. None of them is the answer.
+  SC.RUMOURS = [
+    { id: 'names', short: 'HE STANDS IN THE RAIN WRITING DOWN NAMES.', note: 'He writes down names, in the rain. Whose, nobody asks.', label: '"Names, in the rain."',
+      put: 'They say you stand out in the rain writing down names.', ans: [['clerk', 'I write down what is owed, Mr. Calloway, and names are owed. Yours was in the book long before you were born.'], ['clerk', 'That is not a threat. It is bookkeeping.']] },
+    { id: 'bank', short: 'A BANK. "THE KIND WITHOUT A DOOR."', note: 'A bank, the kind without a door.', label: '"A bank without a door."',
+      put: 'A bank, they say. The kind without a door.', ans: [['clerk', 'Every account on this street is in arrears, and I am the clerk who keeps the columns.'], ['clerk', 'As for the door: banks have doors so that people may leave.']] },
+    { id: 'judge', short: 'A JUDGE WHO HANGS PEOPLE IN HIS SLEEP.', note: 'A judge who hangs people in his sleep.', label: '"A judge."',
+      put: 'A judge. One who hangs people in his sleep.', ans: [['clerk', 'I have stood in a great many courts, Mr. Calloway. Not once has anyone asked me to sit down.'], ['clerk', 'And nobody hangs. They are simply written off.']] },
+    { id: 'captain', short: 'A SHIP\'S CAPTAIN. THE SHIP NEVER DOCKS.', note: 'A ship\'s captain, whose ship never docks.', label: '"A captain whose ship never docks."',
+      put: 'A ship\'s captain, whose ship never docks.', ans: [['clerk', 'There is a ship. On foggy nights you can see her from the ferry landing. She flies no flag.'], ['clerk', 'She does not need one. Everyone aboard knows where she is going.']] },
+    { id: 'devil', short: 'THE DEVIL, SAYS IDA KRUPA.', note: 'The devil, says Ida Krupa. (Ida says that about the trams.)', label: '"The devil."',
+      put: 'Ida Krupa says you work for the devil.', ans: [['clerk', 'People like a devil. It saves them the trouble of reading the small print.'], ['clerk', 'No, Mr. Calloway. The devil would never keep such tidy books.']] },
+    { id: 'woman', short: 'A WOMAN. OLD MONEY, UP A HILL THE CITY HASN\'T GOT.', note: 'A woman. Old money, up a hill this city hasn\'t got.', label: '"A woman on a hill."',
+      put: 'A woman. Old money, up a hill this city hasn\'t got.', ans: [['clerk', '...'], ['clerk', 'Who told you about her?'], ['hero', 'The street.'], ['clerk', 'The street should mind its tongue. There is no hill, Mr. Calloway. Say it.'], ['hero', '...There\'s no hill.'], ['clerk', 'Good.']] },
+    { id: 'nobody', short: 'NOBODY. HE\'S THE BOSS, AND PRETENDS HE ISN\'T.', note: 'Nobody. He is the boss, and likes to pretend he isn\'t.', label: '"Nobody."',
+      put: 'And some say nobody. That you\'re the boss, and you like to pretend you\'re not.', ans: [['clerk', 'Nobody. How flattering.'], ['clerk', 'I am paid, Mr. Calloway. Every week, in a currency you would not care for. Nobody has never paid anybody.']] }];
+  SC.rumoursKnown = fl => SC.RUMOURS.filter(r => fl['rum_' + r.id]);
+  SC.noteRumour = function (fl, ids, delay) {
+    [].concat(ids || []).forEach(id => { if (fl['rum_' + id]) return; fl['rum_' + id] = 1; const r = SC.RUMOURS.find(q => q.id === id), n = SC.rumoursKnown(fl).length;
+      SC.after(delay || 0, () => U.toast('*WHO DOES TALLY WORK FOR?* ' + r.short + ' (' + n + ' OF ' + SC.RUMOURS.length + ')', 3.6)); });
+  };
+
   /* ======================= FRIDAY'S STREET: night people, Mr. Tally's wagers, Brother Cask's collectors ======================= */
   /* A few of the living are out in the rain. They heard the shots behind the Lethe, and they are talking about the
      dead courier, who walks right past them. What they say follows the night; now and then Dez answers. */
@@ -1054,7 +1078,7 @@
       { id: 'blood', when: () => true, lines: [[0, 'They found the blood in the alley. No body. Just the blood, in the shape of a man.'], [1, 'Then where\'s the man?'], [0, 'Walking around somewhere, the way my luck runs.']] },
       { id: 'bike', when: () => F.clue_bike, lines: [[0, 'Somebody gutted a bicycle in the middle of Ferry Street.'], [1, 'Calloway\'s. He loved that bike more than people.'], ['D', 'The bike never shot me.']] },
       { id: 'chase', when: () => F.e_street, lines: [[0, 'Did you see that fella go up the fire escape like his coat was on fire?'], [1, 'Which one?'], [0, 'The one doing the chasing. Pale as milk. Never even breathed hard.']] },
-      { id: 'ledger', when: () => true, lines: [[0, 'There\'s a little man in a bowler hat out in this rain, writing in a book.'], [1, 'Writing what?'], [0, 'Names, I think. I didn\'t ask whose.']] },
+      { id: 'ledger', rum: 'names', when: () => true, lines: [[0, 'There\'s a little man in a bowler hat out in this rain, writing in a book.'], [1, 'Writing what?'], [0, 'Names, I think. I didn\'t ask whose.']] },
       { id: 'cask', when: () => F.coll_done, lines: [[0, 'Brother Cask\'s lot got thrown off the west end of the street.'], [1, 'By who?'], [0, 'By the dead courier, if you believe Ida. Ida also believes in mermaids.']] }],
     pier: [
       { id: 'landing', when: () => !F.e_pier, lines: [[0, 'The ferry landing\'s all lit up.'], [1, 'No ferry\'s run in nine years.'], [0, 'Then who\'s waiting for one?']] },
@@ -1062,14 +1086,14 @@
       { id: 'funeral', when: () => true, lines: [[0, 'Somebody ought to pass the hat for Calloway\'s funeral.'], [1, 'Calloway\'d want it spent on drink.'], ['D', 'Calloway would.']] },
       { id: 'trucks', when: () => F.e_pier, lines: [[0, 'Deacon Voss\'s trucks have been in and out of Gantry Wharf all week. Refrigerated.'], [1, 'In November?'], [0, 'That\'s what I said. Then I stopped saying it.']] },
       { id: 'red', when: () => F.seen_red, lines: [[0, 'There\'s a woman in a red coat up on the Meridian roof.'], [1, 'In this rain?'], [0, 'Every night this week. Watching the river. Or watching for somebody.']] },
-      { id: 'captain', when: () => F.e_pier, lines: [[0, 'The man with the ledger keeps the books for a ship\'s captain. A ship that never docks.'], [1, 'Ships dock. That\'s what they\'re for.'], [0, 'Not this one.']] }],
+      { id: 'captain', rum: 'captain', when: () => F.e_pier, lines: [[0, 'The man with the ledger keeps the books for a ship\'s captain. A ship that never docks.'], [1, 'Ships dock. That\'s what they\'re for.'], [0, 'Not this one.']] }],
     south: [
       { id: 'sunday', when: () => true, lines: [[0, 'My grandmother says when you\'re shot on a Friday, you get till Sunday to settle up.'], [1, 'Settle up with who?'], [0, 'She never said. She just crossed herself and turned the radio up.']] },
       { id: 'police', when: () => true, lines: [[0, 'Police won\'t come down Ferry Street after midnight.'], [1, 'Police won\'t come down Ferry Street at noon.']] },
       { id: 'masks', when: () => F.e_yard, lines: [[0, 'The dockers say the wharf\'s full of crates. White masks packed in straw, like eggs.'], [1, 'Who needs that many masks?'], [0, 'Somebody with a lot of faces to hide.']] },
       { id: 'ruth', when: () => F.ruth_done, lines: [[0, 'Old Ruth\'s light came on, up on the roof. First time since Ezra drowned.'], [1, 'Ruth\'s been dead three years.'], [0, '...I know.']] },
       { id: 'timed', when: () => F.fw_1 || F.fw_2 || F.fw_3, lines: [[0, 'I saw the courier fight five of them by the landing while the bowler hat man held a stopwatch.'], [1, 'Who won?'], [0, 'The bowler hat man. They always do.']] },
-      { id: 'devil', when: () => F.e_pier, lines: [[0, 'Ida says the bowler hat man works for the devil.'], [1, 'Ida says that about the tram company.']] }],
+      { id: 'devil', rum: 'devil', when: () => F.e_pier, lines: [[0, 'Ida says the bowler hat man works for the devil.'], [1, 'Ida says that about the tram company.']] }],
     yard: [
       { id: 'shift', when: () => true, lines: [[0, 'Shift starts at two and the foreman\'s gone.'], [1, 'Foreman\'s always gone.'], [0, 'Not like this. His coat\'s still on the hook.']] },
       { id: 'cold', when: () => true, lines: [[0, 'Don\'t go near the cold store. You can hear them in there.'], [1, 'Hear who?'], [0, 'That\'s what I\'m asking you.']] },
@@ -1113,6 +1137,7 @@
       // when Dez answers, they turn and look at him, and do not much like what they see
       if (c.lines.some(l => l[0] === 'D')) SC.after(list.slice(0, -1).reduce((s, b) => s + b.dur, 0), () => pr.ps.forEach(p => { p.look = true; }));
       SC.after(list.reduce((s, b) => s + b.dur, 0) + 1.5, () => { pr.busy = false; pr.ps.forEach(p => { p.look = false; }); });
+      if (c.rum) SC.noteRumour(F, c.rum, list.reduce((s, b) => s + b.dur, 0)); save();
       U.barks(list); return;
     }
     const cl = live && F.e_street && !F.coll_done && !S.enc; collP.forEach(p => { p.on = cl; });

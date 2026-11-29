@@ -140,6 +140,9 @@ Friday's street (v0.18): the night people on Ferry Street gossip about the dead 
 Mr. Tally's Friday wagers at the ferry landing and on the cold store roof; and Brother Cask, one of Voss's collectors,
 whose crew holds the west end of Ferry Street and its fire escape up to the roofs.
 
+Who does Mr. Tally work for? (v0.19): seven rumours, heard over both nights and kept in the notebook. On Sunday, at a
+mark, Dez can put them to Tally's face one at a time. He answers every one. None of the answers is the answer.
+
 | Area | Where it joins |
 |---|---|
 | Canal Street | the arches (north bank, under the el) |
@@ -285,6 +288,10 @@ you can stand (`tests/sweep.js`) and no longer looks straight down on you with a
 | Friday: three shots behind the Lethe | Brother Cask | The fire escape, left down |
 |---|---|---|
 | ![Overheard](playtest/88-friday-overheard.jpg) | ![Cask](playtest/89-brother-cask.jpg) | ![Fire escape](playtest/90-fire-escape.jpg) |
+
+| The notebook: what the street says | Put to his face |
+|---|---|
+| ![Notebook](playtest/91-who-does-tally-work-for.jpg) | ![Tally](playtest/92-who-told-you-about-her.jpg) |
 
 ### A different night, a noir picture (v0.10)
 
@@ -473,6 +480,7 @@ From the `second-chance/` folder, after building (needs Node and Playwright):
 | `P2=1 node tests/playthrough.js ember` (with `PAD=1`, `PAD=ps`, `DIFF=hard`, `SKILL=0`, `BURN=1`) | Part Two start to finish: Saturday (the dawn, Nell, the tail, the chapel, the crypt fight, both side jobs, the end card), then Sunday (the diner, Hask, Pruitt on Tommy's word, Josie, the key and the paddles, the loading, the Almoner, the bank, Mercy, Tally, the end of Part Two) |
 | `node tests/sweep.js [out.json]` (`SWEEP=part1,diner` for some) | Walks every place you can stand in every area of both parts, lets the camera settle from four sides, and counts views with the lens in a wall, too close, looking nearly straight down, or with Dez hidden by something solid or drawn; and anyone standing inside a wall |
 | `node tests/athletics.js [shotsDir]` | The moves without buttons and the new fight moves, with the real controls: a vault over the diner counter, onto a car roof, never over the canal railing, the sprint and slide into three Hollows, the stomp, the spin kick, a roll out of a fall |
+| `node tests/rumours.js` | The rumours about Tally's employer: three heard on Friday, carried into Saturday, the notebook card, and the whole conversation with Tally on Sunday, all seven put to him |
 | `node tests/street.js` | Walks up to every pair of townsfolk on Saturday, after the crypt, on Sunday and after the end, and checks each pair has something new to say and nobody stands in a wall or in someone else |
 | `SUN=1 node tests/playthrough.js ember` | Sunday alone, from the end of a Saturday without Tommy, so Pruitt needs the envelopes from the bridge cabin |
 | `HASH=part2 node tests/shot.js <dir> 1280 640 <steps>` | Opens the page in Part Two for screenshot scripts |
@@ -494,7 +502,20 @@ Every pushed version also goes to the game's own Claude link and to the North Co
 [RELEASE.md](RELEASE.md); `tools/arcade.py` stages the arcade update from the arcade's own records, so only this
 game changes there.
 
-## What was and was not tested (Nov 29 2026, v0.18)
+## What was and was not tested (Nov 29 2026, v0.19)
+
+- `tests/rumours.js`: Friday's three rumours heard and noted, one note each; all three carried into Saturday by the
+  hand-over at the end of Friday; the notebook card; on Sunday, ASK TALLY at the Canal Street mark, all seven put to
+  him in turn, the slip when the woman on the hill comes up, the eighth answer for all seven, 70 scrip paid, and back
+  to the mark. No console errors. The notebook and the conversation were looked at on screen.
+- **The whole game in one sitting** (Tether), the weekend on an Xbox controller (Ember), Sunday alone (Shade), and
+  both nights' extras (Tether at the weekend, Shade on Friday): all pass; `tests/street.js` passes. The whole-game
+  bot heard two of the seven rumours (the captain and the devil) on its direct route, one short of what it takes to
+  ask Tally, so the conversation itself is covered by `tests/rumours.js` alone.
+- Not tested: how many rumours a person actually hears in a normal playthrough. Each pair says one new thing per
+  visit, so it depends on how much they walk about; three by Sunday should be easy, all seven takes looking.
+
+## Earlier: what was tested for v0.18
 
 - **Friday's extras, played by the bot** (`FEXTRAS=1`) with Ember and Tether: all three wagers played (the first lost
   both times, because the bot uses its power, which that wager forbids; the other two won, one paying a free level of

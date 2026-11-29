@@ -80,6 +80,8 @@
     { id: 'side', title: 'ON THE SIDE', who: 'If you want them', later: false, start: () => F.wager_seen || F.gang_seen || F.pick_seen, steps: [
       ['wager_3', () => 'Mr. Tally\'s wagers, at the marks: ' + [1, 2, 3].filter(i => F['wager_' + i]).length + ' of 3 won.'],
       ['gang_done', 'The gang holding Bell Lane.'], ['pick_done', () => F.pick_seen ? 'The kid who lifted my scrip in the market.' : 'Mind your pockets in the market.']] },
+    { id: 'employer', title: 'WHO DOES TALLY WORK FOR?', who: 'What the street says', start: () => SC.rumoursKnown(F).length > 0,
+      get steps() { const n = SC.rumoursKnown(F).length; return SC.rumoursKnown(F).map(r => ['rum_' + r.id, '\u201c' + r.note + '\u201d', 'note']).concat([['tally_put', F.sunday ? (n >= 3 ? 'Put it to his face, at a mark: ASK TALLY.' : 'Hear more of it (' + n + ' of 7). Three will do.') : 'Hear more of it, then put it to his face. On Sunday.']]); } },
     { id: 'iou', title: 'TALLY\'S IOUS', who: 'The dead leave them lying around', start: () => F.met_nell, steps: [['iou_all', () => 'Find them: ' + S.IOUS.filter((q, j) => F['iou_' + j]).length + ' of ' + S.IOUS.length + '.']] },
     { id: 'sunday', title: 'SUNDAY', who: 'Next', later: true, start: () => F.debrief && !F.sunday, steps: [['x_hask', 'The lock-keeper, Hask. Nell owes him a visit.'], ['x_bridge', 'The man on the lift bridge.'], ['x_book', 'Mercy\'s book.']] }
   ];
@@ -89,8 +91,8 @@
     let body = '';
     if (tab === 'jobs') {
       JOBS.forEach(j => { if (!j.start()) return; let now = false;
-        const li = j.steps.map(st => { const done = !!F[st[0]], cur = !done && !now && !j.later; if (cur) now = true; const txt = typeof st[1] === 'function' ? st[1]() : st[1];
-          return '<li class="' + (done ? 'done' : cur ? 'now' : '') + '">' + txt + '</li>'; }).join('');
+        const li = j.steps.map(st => { const note = st[2] === 'note', done = !note && !!F[st[0]], cur = !note && !done && !now && !j.later; if (cur) now = true; const txt = typeof st[1] === 'function' ? st[1]() : st[1];
+          return '<li class="' + (note ? 'note' : done ? 'done' : cur ? 'now' : '') + '">' + txt + '</li>'; }).join('');
         body += '<div class="job' + (j.main ? ' main' : '') + (j.later ? ' later' : '') + '"><h4>' + j.title + '</h4><small>' + j.who + '</small><ul>' + li + '</ul></div>'; });
     } else { openCase(back); return; }
     U.openMenu('<div class="card nb"><h2>DEZ CALLOWAY &middot; NOTEBOOK</h2><div class="tabs"><div class="mbtn s' + (tab === 'jobs' ? ' on' : '') + '" data-go="tj">JOBS</div><div class="mbtn s' + (tab === 'clues' ? ' on' : '') + '" data-go="tc">WHAT I KNOW</div></div>' +
@@ -272,10 +274,37 @@
         pl.scrip -= cost; SC.up[uid]++; if (uid === 'hp') pl.hp = pl.maxHp(); save(); SC.audio.sfx('path'); },
       path() { U.choosePath(pick => { pl.setPath(pick); save(); open(); }, pl.path, 'KEEP YOUR PATH OR CHANGE IT'); },
       leave() { hideClerk(); pl.control = true; U.toast('SAVED. HEALED. SECOND CHANCE RESTORED.', 2.6); objective(); },
-      ask: F.dawn_done ? () => U.say(TALLY_ASK(), open) : null,
+      ask: F.dawn_done ? () => askTally(open) : null,
       wager: F.dawn_done && F.met_nell && (W.areaId === 'canal' || W.areaId === 'market') ? () => openWagers(open) : null
     });
     open();
+  }
+  /* putting the street's rumours to Tally's face, one at a time; he answers each, and closes the book */
+  function askTally(back) {
+    const known = SC.rumoursKnown(F);
+    if (!F.sunday || known.length < 3 || F.tally_put) { U.say(TALLY_ASK(), back); return; }
+    S.putGo = false; S.putDone = [];
+    U.say([{ who: 'hero', text: 'Everybody on this street has a theory about who you work for, Tally.' }, { who: 'clerk', text: 'How diverting. Do go on.', choices: [
+      { label: 'Put the rumours to him (' + known.length + ' of ' + SC.RUMOURS.length + ')', fn: () => { S.putGo = true; } }, { label: '"Another time."', fn: () => { S.putGo = false; } }] }],
+      () => { if (S.putGo) putNext(back); else back(); });
+  }
+  function putNext(back) {
+    const known = SC.rumoursKnown(F), left = known.filter(r => !S.putDone.includes(r.id));
+    if (!left.length) { putEnd(back); return; }
+    S.putPick = null;
+    U.say([{ who: 'hero', text: S.putDone.length ? SC.pick(['There\'s more.', 'Then there\'s this.', 'Try this one.']) : 'Here\'s what I heard.', choices: left.map(r => ({ label: r.label, fn: () => { S.putPick = r; } })).concat(S.putDone.length ? [{ label: '"That\'s all of it."', fn: () => { S.putPick = null; } }] : []) }], () => {
+      const r = S.putPick; if (!r) { putEnd(back); return; }
+      S.putDone.push(r.id); U.say([{ who: 'hero', text: r.put }].concat(r.ans.map(a => ({ who: a[0], text: a[1] }))), () => putNext(back));
+    });
+  }
+  function putEnd(back) {
+    const n = S.putDone.length, all = n === SC.RUMOURS.length, lines = [];
+    if (S.putDone.includes('woman')) lines.push({ who: 'clerk', text: 'And Mr. Calloway: the hill. Do not go looking for it. Some debts are collected by the creditor in person, and she is never in a hurry.' });
+    if (all) lines.push({ who: 'clerk', text: 'Seven. Do you know, that is one more than I have ever been given. Here is an eighth, for your collection, and it is free: I work for whoever holds the pen.' },
+      { who: 'hero', text: 'And who\'s holding it tonight?' }, { who: 'clerk', text: '*Not me.*' });
+    else lines.push({ who: 'clerk', text: 'There. ' + ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six'][n] + ' answers and no truth, Mr. Calloway. That is what most people die with.' },
+      { who: 'hero', text: 'I\'ve done that once already.' }, { who: 'clerk', text: 'So you have. I have it written down.' });
+    U.say(lines, () => { F.tally_put = 1; F.put_n = n; pl.scrip += 10 * n; U.toast('*WHO DOES TALLY WORK FOR?* PUT TO HIS FACE. HE PAID ' + (10 * n) + ' SCRIP FOR THE ENTERTAINMENT.', 4); SC.audio.sfx('coin'); save(); back(); });
   }
   const TALLY_ASK = () => [{ who: 'clerk', text: SC.pick(['Sunday midnight, Mr. Calloway. I have it written down, so there is no need for you to.', 'The book, Mr. Calloway. Not the woman. My employer is not interested in the woman.',
     'You are wondering whether I know where your sister is. I know where everyone is. That is rather the point of a ledger.']) }];
@@ -1240,14 +1269,14 @@
       { id: 'home', when: () => F.ending, lines: [[0, 'My brother came home. Off the barge. Didn\'t know where he\'d been.'], [1, 'Mine asked for his hat. First thing. His hat.']] },
       { id: 'lockdry', when: () => sun() && F.hask_done && !F.ending, lines: [[0, 'The lock\'s run dry. The Shepherd\'s sitting in the mud.'], [1, 'Hask\'ll catch it for that.'], [0, 'Hask did it, the way I heard.']] },
       { id: 'stopped', when: () => sat() && F.e_crypt, lines: [[0, 'The singing stopped early tonight. All at once, like somebody pulled the radio out of the wall.'], [1, 'Somebody was running down in the crypt. I heard it through the grating.']] },
-      { id: 'ledger1', when: () => true, lines: [[0, 'You ever see a little man in a bowler hat, writing in a book?'], [1, 'Every night this week. Writes down who goes in the chapel.'], [0, 'Who\'s he work for?'], [1, 'A bank, my brother says. The kind without a door.']] },
+      { id: 'ledger1', rum: ['bank', 'names'], when: () => true, lines: [[0, 'You ever see a little man in a bowler hat, writing in a book?'], [1, 'Every night this week. Writes down who goes in the chapel.'], [0, 'Who\'s he work for?'], [1, 'A bank, my brother says. The kind without a door.']] },
       { id: 'soup', when: sat, lines: [[0, 'Free soup at the chapel again.'], [1, 'Nothing\'s free. My cousin went in for soup and came out singing.']] }],
     c2: [
       { id: 'greycar', when: () => F.ending, lines: [[0, 'Men in grey were at the lock after. Took the old woman away in a car with no lights.'], [1, 'Whose car?'], [0, 'Ask the little man with the ledger. He was writing it down.']] },
       { id: 'pruitt', when: () => sun() && F.pruitt_done && !F.ending, lines: [[0, 'Len Pruitt\'s sitting on his bridge like a hen on an egg.'], [1, 'Len never sat on anything in his life but a stool.']] },
       { id: 'early', when: () => sat() && F.e_crypt, lines: [[0, 'The almoner shut the chapel doors early tonight.'], [1, 'He never shuts them early.'], [0, 'First time I ever saw the man hurry.']] },
-      { id: 'woman', when: sun, lines: [[0, 'Tally works for a woman. Old money. Lives up the hill and never gets any older.'], [1, 'There\'s no hill in this city.'], [0, 'Exactly.']] },
-      { id: 'judge', when: () => true, lines: [[0, 'My landlady says the grey men work for a judge. One who hangs people in his sleep.'], [1, 'Your landlady says the moon\'s made of suet.']] }],
+      { id: 'woman', rum: 'woman', when: sun, lines: [[0, 'Tally works for a woman. Old money. Lives up the hill and never gets any older.'], [1, 'There\'s no hill in this city.'], [0, 'Exactly.']] },
+      { id: 'judge', rum: 'judge', when: () => true, lines: [[0, 'My landlady says the grey men work for a judge. One who hangs people in his sleep.'], [1, 'Your landlady says the moon\'s made of suet.']] }],
     c3: [
       { id: 'burned', when: () => F.ending && F.burned, lines: [[0, 'Somebody burned a book at the lock. Green fire. My aunt says that\'s a sin.'], [1, 'Your aunt says pinball\'s a sin.'], [0, 'She\'s not wrong about pinball.']] },
       { id: 'gave', when: () => F.ending && F.gave, lines: [[0, 'They say the courier gave the book to the little man in the hat.'], [1, 'Then God help whoever\'s written in it.']] },
@@ -1258,13 +1287,13 @@
       { id: 'loaves', when: () => F.ending, lines: [[0, 'Rusz baked sixty loaves this morning, same as always.'], [1, 'And?'], [0, 'And nobody came for them. He stood in his door giving bread to anybody walking past.']] },
       { id: 'nicky', when: () => F.pick_done, lines: [[0, 'Nicky Lark\'s telling everybody he got caught. Says it\'s good for business.'], [1, 'What business?'], [0, 'Exactly.']] },
       { id: 'abehat', when: () => F.rosa_done, lines: [[0, 'Rosa Feld\'s telling everybody somebody got Abe\'s hat back out of that chapel.'], [1, 'Who\'d go in there for a hat?'], ['D', 'Somebody who owed her one.']] },
-      { id: 'captain', when: () => true, lines: [[0, 'Tally? The sailors say he keeps the books for a captain whose ship never docks.'], [1, 'Ships dock. That\'s what they\'re for.'], [0, 'Not this one.']] },
+      { id: 'captain', rum: 'captain', when: () => true, lines: [[0, 'Tally? The sailors say he keeps the books for a captain whose ship never docks.'], [1, 'Ships dock. That\'s what they\'re for.'], [0, 'Not this one.']] },
       { id: 'bread', when: sat, lines: [[0, 'Rusz is baking for the chapel every night now. Sixty loaves.'], [1, 'Sixty. Always sixty. You\'d think one of them would get hungry for sixty-one.']] }],
     m2: [
       { id: 'apple', when: () => F.ending, lines: [[0, 'Tally was in the market this morning. Bought an apple. Paid for it.'], [1, 'Tally never paid for anything in his life.'], [0, 'That\'s what scared me.']] },
       { id: 'tommyhome', when: () => F.tommy_done, lines: [[0, 'Mags Rourke\'s boy went home. Just walked in her door and asked for his supper.'], [1, 'After two weeks? What\'d she do?'], [0, 'Gave him his supper. What do you think she did?']] },
-      { id: 'nobody', when: sun, lines: [[0, 'Tally works for nobody. That\'s the joke. He\'s the boss, and he likes to pretend he isn\'t.'], [1, 'Then who does the boss work for?'], [0, '...Don\'t do that. I hate it when you do that.']] },
-      { id: 'devil', when: () => true, lines: [[0, 'Ida Krupa says the man with the ledger works for the devil.'], [1, 'Ida says that about the gas company.']] }],
+      { id: 'nobody', rum: 'nobody', when: sun, lines: [[0, 'Tally works for nobody. That\'s the joke. He\'s the boss, and he likes to pretend he isn\'t.'], [1, 'Then who does the boss work for?'], [0, '...Don\'t do that. I hate it when you do that.']] },
+      { id: 'devil', rum: 'devil', when: () => true, lines: [[0, 'Ida Krupa says the man with the ledger works for the devil.'], [1, 'Ida says that about the gas company.']] }],
     b1: [
       { id: 'boards', when: () => F.ending, lines: [[0, 'They\'ve boarded up the chapel.'], [1, 'Who did?'], [0, 'Nobody\'ll say. The boards went up in the night, and the nails are new.']] },
       { id: 'saul', when: () => F.gang_done, lines: [[0, 'Big Saul\'s in the hospital with his jaw wired shut.'], [1, 'Who did it?'], [0, 'Some fella in a scarf. Saul\'s telling everyone it was six men.'], ['D', 'Seven.']] },
@@ -1285,7 +1314,8 @@
     if (!talkers.length || S.enc || S.scene || S.chase || !pl.control || U.blocking() || S.wager) return;
     for (const tk of talkers) { if (tk.done) continue; const a = tk.ps[0], b = tk.ps[1], mx = (a.x + b.x) / 2, mz = (a.z + b.z) / 2;
       if (SC.dist2(pl.pos.x, pl.pos.z, mx, mz) > 5.5) continue;
-      tk.done = true; F['heard_' + tk.conv.id] = 1; save();
+      tk.done = true; F['heard_' + tk.conv.id] = 1;
+      if (tk.conv.rum) SC.noteRumour(F, tk.conv.rum, tk.conv.lines.reduce((s, l) => s + (l[0] === 'D' ? 2.4 : Math.min(4.2, 1.6 + l[1].length * 0.035)), 0)); save();
       U.barks(tk.conv.lines.map(l => l[0] === 'D' ? { text: l[1], dur: 2.4 } : { text: l[1], dur: Math.min(4.2, 1.6 + l[1].length * 0.035), who: { pos: v3(tk.ps[l[0]].x, 0, tk.ps[l[0]].z), h: 1.75, civ: true } }));
       // a glance at the man in the scarf, then back to each other
       [a, b].forEach(p => { p.look = true; }); after(6, () => { [a, b].forEach(p => { p.look = false; p.pose = t => P.idle(t); }); });
@@ -1399,6 +1429,8 @@
     const one = read(ONE), done = one && one.flags && one.flags.boss;
     if (done) { pl.setPath(one.path || 'ember'); Object.keys(SC.up).forEach(k => { SC.up[k] = (one.up && one.up[k]) || 0; }); pl.scrip = Math.max(40, one.scrip || 0); pl.rank = one.rank || 1;
       ['nell_mood', 'clue_runner', 'ruth_done', 'tommy_aunt'].forEach(k => { if (one.flags[k]) F[k] = one.flags[k]; }); F.carried = 1; }
+    // what the street said about Tally on Friday is still in Dez's head on Saturday, finished Friday or not
+    if (one && one.flags) Object.keys(one.flags).forEach(k => { if (k.startsWith('rum_')) F[k] = 1; });
     pl.hp = pl.maxHp(); pl.meter = 34; SC.state = 'play';
     const go = () => { pl.control = false; U.showHud(false); SC.setAct && SC.setAct('weekend'); dawn(); };
     if (pl.path) go(); else { pl.path = null; U.choosePath(pick => { pl.setPath(pick); go(); }, null, 'HOW WILL YOU COLLECT?'); }

@@ -1,5 +1,21 @@
 # Second Chance: changelog
 
+## v0.19.0 (Nov 29 2026): who does Mr. Tally work for?
+
+The rumours about Tally's employer are now a thread you can follow, across both nights.
+
+- **Seven things the street says.** He writes down names in the rain; a bank without a door; a judge who hangs
+  people in his sleep; a ship's captain whose ship never docks; the devil; a woman up a hill the city hasn't got;
+  nobody. Each is heard in the townsfolk's talk (three on Friday, the rest at the weekend, two only on Sunday), and
+  the first time Dez hears one it is noted: *WHO DOES TALLY WORK FOR?* and how many of the seven he has.
+- **Friday's carry over.** What Dez heard on Friday is still in his head on Saturday, as Nell's mood and Ruth are.
+- **The notebook** has a new card, WHO DOES TALLY WORK FOR?, with everything heard so far, in quotes.
+- **Put it to his face.** On Sunday, with three or more, ASK TALLY at a mark lets Dez lay them out one at a time.
+  Tally answers each with something that is almost true. One of them he does not like hearing, and it shows; heard
+  all seven, and he gives Dez an eighth. He pays 10 scrip a rumour for the entertainment. It solves nothing.
+- New test: `tests/rumours.js` hears Friday's three, follows them into Saturday, checks the notebook, and plays the
+  whole conversation on Sunday.
+
 ## v0.18.0 (Nov 29 2026): Friday's street
 
 Friday night gets the same life the weekend has.
