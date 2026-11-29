@@ -6,7 +6,7 @@ Third-person action RPG. Story canon: [`LORE-BIBLE.md`](LORE-BIBLE.md) (v2.1, co
 
 `prototype/` is a playable browser slice (Three.js, no build step). Open `prototype/index.html` through any static server, e.g. `python3 -m http.server` inside `prototype/`.
 
-Nine places, picked on the title screen (or by link: `#ox`, `#berth`, `#midwatch`, `#struck`, `#tug`, `#harbor`, `#terra`, `#landing`, `#run`).
+Ten places, picked on the title screen (or by link: `#ox`, `#berth`, `#midwatch`, `#struck`, `#tug`, `#harbor`, `#terra`, `#landing`, `#run`, `#daily`).
 
 ### Chapter One, "A Loud Knock" (`#ox`)
 - Tender, a Cordon Commander in a boarding suit, helmet on, with Sergeant Ledger and Trooper Quill.
@@ -75,6 +75,11 @@ Nine places, picked on the title screen (or by link: `#ox`, `#berth`, `#midwatch
 - Shape of a contract: clear the site, take the data core from the bunker at the back, then a boss and adds spawn between you and the pad. Get back to the pad to lift.
 - Tier rises every two contracts closed (to 5): more enemies, more health and damage, and better pay.
 - Bosses (crew boss, poacher chief, colony machine) charge down a red lane; a miss into cover staggers them.
+
+### The drop loop: skiff, gear, daily contract
+- Every Harbor drop opens with the skiff coming down out of the cloud with Tender aboard; she steps off when it lands. Extraction: she boards and it lifts.
+- Second gear bench on the tug (right side of the mess): plasma cutter (opens sealed voyage lockers on contract sites), grapple line (SHOVE at an enemy 2-7 m away pulls them to you, through acid if you aim it), site scanner (light beams over salvage and lockers, longer warning before charges), mag-grip boots (longer dodge on Harbor, charges can't knock you down).
+- Daily contract (`#daily`, and a terminal in the bay): one fixed tier-3 contract per calendar day. Best time and best haul for the day are saved on the device. A board in the bay lists the last eight contracts closed.
 
 ### Combat
 - STRIKE chains jab, cross, knee. Hold STRIKE to charge a heavy blow, release to swing it.
