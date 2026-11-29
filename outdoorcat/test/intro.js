@@ -17,11 +17,13 @@ const {chromium}=require('playwright');const path=require('path');
  /* the intro */
  const i0=await ev(()=>{__oc.OCF.home();state='menu';menuSel=menuItems().indexOf('intro');const has=menuSel>=0;tap('KeyZ');return{has,st:state,n:ISHOTS.length,len:Math.round(ISHOTS.reduce((a,s)=>a+s.d,0))}});
  ok(i0.has&&i0.st==='intro','the menu has WATCH THE INTRO, and it plays');
- ok(i0.n===11&&i0.len>=70&&i0.len<=100,'eleven shots, about '+i0.len+' seconds');
+ ok(i0.n===11&&i0.len>=80&&i0.len<=110,'eleven shots, about '+i0.len+' seconds');
  const run=await ev(()=>new Promise(res=>{window.__hold=false;const seen=new Set();const t0=performance.now();const f=()=>{if(state!=='intro'){window.__hold=true;res({seen:[...seen].sort().join(','),st:state,secs:Math.round((performance.now()-t0)/1000)});return}seen.add(INT.shot);
   /* hurry it along: each shot gets a moment on screen */INT.st+=ISHOTS[INT.shot].d*.06;requestAnimationFrame(f)};requestAnimationFrame(f)}));
  ok(run.seen==='0,1,10,2,3,4,5,6,7,8,9'&&run.st==='menu','it plays every shot through to the title, then back to the menu');
- const sk=await ev(()=>{introStart('title');__oc.step(1/60,50);tap('KeyZ');return{st:state,seen:!!SV.introSeen}});
- ok(sk.st==='title'&&sk.seen,'any button skips it');
+ const tp=await ev(()=>{introStart('title');INT.ready=true;INT.shot=4;INT.st=.1;INT.t=2;tap('KeyZ');const a=[INT.shot,Math.floor(INT.st/ISHOTS[4].d*4)];tap('KeyZ');tap('KeyZ');tap('KeyZ');return{a,b:INT.shot}});
+ ok(tp.a[0]===4&&tp.a[1]===1&&tp.b===5,'a tap moves on to the next caption card, and past the last card to the next shot');
+ const sk=await ev(()=>{KB.KeyZ=true;__oc.step(1/60,60);KB.KeyZ=false;__oc.step(1/60,2);return{st:state,seen:!!SV.introSeen}});
+ ok(sk.st==='title'&&sk.seen,'hold a button and it skips the whole intro');
  console.log(errs.length?'  ERRORS: '+errs.join(' | '):'  no page errors');if(errs.length)fails++;
  console.log(fails?fails+' FAILED':'ALL PASSED');await br.close();process.exit(fails?1:0)})();

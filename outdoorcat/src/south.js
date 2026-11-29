@@ -114,7 +114,7 @@ function drawSouth(){if(RUN.inside)return;const M=RUN.M;
   mPush();mT(b.x,DECKZ-2.5,b.y);mRY(yaw);mS(Wd,5,L);dk(MESH.cube,{c:[.62,.62,.6]});mPop();
   for(const s of[-1,1]){mPush();mT(b.x-b.ty*s*(Wd/2-1),DECKZ+2.5,b.y+b.tx*s*(Wd/2-1));mRY(yaw);mS(2,5,L);dk(MESH.cube,{c:[.72,.72,.7]});mPop()}
   for(const s of[-1,1])for(const u of[-1,1]){const px=b.x+b.tx*u*(b.half+2)-b.ty*s*(b.hw-6),pz=b.y+b.ty*u*(b.half+2)+b.tx*s*(b.hw-6);mPush();mT(px,0,pz);mS(7,DECKZ-5,7);draw(MESH.cube,{c:[.55,.55,.53]});mPop();
-   /* the painted tag on the pillar: a little lantern */
+   /* the painted tag on the pillar: a little paw print */
    if(s<0&&u<0){mPush();mT(px-b.tx*3.6,10,pz-b.ty*3.6);mRY(yaw);mS(5,6,.4);draw(MESH.cube,{c:hex('#ffb040')});mPop()}}
   mPush();mT(b.x,.15,b.y);mRY(yaw);mS(Wd,.2,L);drawT(MESH.cube,{c:[0,0,.05],a:.32,unlit:true});mPop()}
  const bl=RUN.ball;if(bl&&seen(bl.x,bl.y)){shadow(bl.x,bl.y,3);mPush();mT(bl.x,3+bl.z,bl.y);mS(6);draw(MESH.sph,{c:hex('#e84a3a')});mPop()}}

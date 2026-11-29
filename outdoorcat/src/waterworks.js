@@ -46,7 +46,7 @@ function wwStart(){RUN.wwDrained=false;RUN.wwFl=[0,2.1,4.2].map(a=>({a}));RUN.ww
 function wwAct(n,dt,dc,wander){const W=wwSite(RUN.M);if(!W)return;
  if(n.act==='build'){wander(30,n.B.spd*.6);if(n.cool<=0&&dc<300&&Math.random()<dt*.4){n.cool=R(8,14);nbSay(n,['Bro. BRO. Look at it.','Hydro jet, bro.','*CLANG* ...it is fine.','Double or nothing, the seal holds.'][(Math.random()*4)|0])}}
  else if(n.act==='party'){const i=RUN.npcs.indexOf(n),a=i*.9,tx=W.x+Math.cos(a)*(WWR+20),ty=W.y+Math.sin(a)*(WWR+20);if(Math.hypot(n.x-tx,n.y-ty)>4)walkTo(n,tx,ty,n.B.spd,dt);else n.yaw+=wrapA(Math.atan2(W.x-n.x,W.y-n.y)-n.yaw)*Math.min(1,dt*2);
-  if(n.cool<=0&&dc<260&&Math.random()<dt*.3){n.cool=R(8,15);nbSay(n,n.id==='BOTTIE'?'bzzt. DROP THE BEAT.':n.id==='GASGUY'?'Three stars. The dip is good.':n.id==='THORNBACK'?'...Mm. I made it.':n.id==='POINTS'?'Plus ten for the slide!':n.id==='ELDER'?'Lantern would have hated this. She would have loved it.':'POOL PARTY!')}}}
+  if(n.cool<=0&&dc<260&&Math.random()<dt*.3){n.cool=R(8,15);nbSay(n,n.id==='BOTTIE'?'bzzt. DROP THE BEAT.':n.id==='GASGUY'?'Three stars. The dip is good.':n.id==='THORNBACK'?'...Mm. I made it.':n.id==='POINTS'?'Plus ten for the slide!':n.id==='ELDER'?'In my day the river was free. ...Pass me a floatie.':'POOL PARTY!')}}}
 function wwUpdate(dt){if(RUN.inside&&!coop())return;const M=RUN.M,W=wwSite(M);if(!W)return;const st=wwStage(),wet=st>=1&&!RUN.wwDrained,flow=st>=2&&wet;
  for(const f of RUN.wwFl)f.a+=dt*(flow?.42:0);
  anyP(()=>{if(C.down||C.up||RUN.inside)return false;const dx=C.x-W.x,dy=C.y-W.y,d=Math.hypot(dx,dy);

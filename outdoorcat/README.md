@@ -27,11 +27,14 @@ Nothing lives on Select.
 
 A North Coast Studios splash (the lighthouse), the title, then the **main menu**: CONTINUE (or NEW CAT),
 PLAY TOGETHER, YOUR CAT, SETTINGS, WATCH THE INTRO and CREDITS. THE INTRO is a film of about a minute and a half, made in the engine in the real town of FAIRLOOK GROVE with its own
-tune (calm, bouncy, tense, night, finale): drone shots up off the roof, down the main street over the traffic, round
-the park and the creek and over the lit town at night; the yard with Will, Erin and Louie; the Elder's porch and
-Lantern, the cat before you; Mama and Bean, Marcus and his lazy river, Pip and Ranger; a trash can and the Crow; a car
-that will not stop and the animal control van; the raccoon crew; and down into the yard at dusk, home by dark. It
-plays the first time you press a button on the title (so the sound can start), and from the menu; any button skips it. SETTINGS: music, screen shake, DIFFICULTY (COZY: a car knocks you down instead of running you over, animal
+tune (calm, bouncy, tense, night, finale): drone shots up off the roof, down the main street over the traffic and
+over the lit town at night; the yard with Will, Erin and Louie; MAMA, MARCUS and his lazy river, PIP and RANGER, each
+with a name card; the game's features in action (SNIFF turning the world to scent, a PHOTO for the scrapbook, a PERCH
+on a car out of the dog's reach, a STORM night, a job with the RACCOON CREW, four cats on one split screen); a trash can
+and the Crow's market; a car that will not stop and the animal control van; and down into the yard at dusk, home by
+dark. Every shot picks a clear camera line so no house blocks the cat, and the whole town is drawn out to the horizon.
+It plays the first time you press a button on the title (so the sound can start), and from the menu. TAP any button
+(or the screen) for the next caption card, then the next shot; HOLD for a moment (a ring fills) to skip the whole film. SETTINGS: music, screen shake, DIFFICULTY (COZY: a car knocks you down instead of running you over, animal
 control only ever takes you to the vet, less heat, softer bites; OUTDOOR: as it was; FERAL: harder bites, faster
 heat, and what you bring home is worth half again), TEXT SIZE (normal, large, largest:
 the whole HUD bigger), MARKERS (standard, or colorblind: the greens that mean home and safe turn sky blue and the
@@ -74,18 +77,18 @@ team score shows at the end of each trip and in the lobby. Animal control strike
   asking small favors (a few of something they like, paid in XP), so there is always a reason to go out:
   a yellow ! is a new mission, a green ! is one ready to hand in, a blue + is a favor. The **scratching post** is the skill tree, the **cardboard box** is the stash,
   the **toy box** is yard decorations, the **gate** goes out.
-- **Outside (the neighborhood).** Traced from Will's own map screenshot: the real streets (Lantern Rd on its
+- **Outside (the neighborhood).** Traced from Will's own map screenshot: the real streets (Fairlook Rd on its
   diagonal, Whisker St, Hollyhock, North Pond, Peppermint, home's street, Cricket, Sardine, Robin, Elderberry,
   Owl, West Grove Dr with its curves, South Grove, Marigold Ave, Tabby, Calico, Mittens, Tuxedo, Sparrow, Shady, Maple, Sandbox),
-  Marigold Park, Grove Park, the Lantern Plaza lot, and about 1,200 buildings standing where they really
+  Marigold Park, Grove Park, the Fairlook Plaza lot, and about 1,200 buildings standing where they really
   stand. Home is the house under the blue dot, Marcus is the next house east. 1 screenshot pixel = 3.5
-  units, so Lantern Rd is about 20 seconds' run from home. The top of the screen names the street or place you
+  units, so Fairlook Rd is about 20 seconds' run from home. The top of the screen names the street or place you
   are on; the pause screen shows the whole map. What is in the yards and parks (bins, packages, feeders,
-  trees, animals) is scattered from a fixed seed. Placed by hand: the drive-thru on Lantern Rd with the
-  Dumpster King's corral, the thrift store's donation bins, dumpsters and alley cats behind Lantern
+  trees, animals) is scattered from a fixed seed. Placed by hand: the drive-thru on Fairlook Rd with the
+  Dumpster King's corral, the thrift store's donation bins, dumpsters and alley cats behind Fairlook
   Plaza, the Marigold Park playground, the dog and a junk pile in the south end of Grove Park.
   Search things by holding CLAW. You carry 6 things; when full, picking up something worth more spits out
-  the cheapest. Four ways home: HOME, the STORM DRAIN behind Lantern Plaza, MARIGOLD PARK PATH, the
+  the cheapest. Four ways home: HOME, the STORM DRAIN behind Fairlook Plaza, MARIGOLD PARK PATH, the
   CULVERT at the bottom of Grove Park — stand on one and hold still 3.5 s with nothing chasing you.
 - **Scale.** One screenshot pixel is 6 game units (it was 3.5, which made every street half as wide as two cars
   and every house barely longer than one). Streets now take two lanes of traffic with room between, houses are
@@ -120,12 +123,12 @@ team score shows at the end of each trip and in the lobby. Animal control strike
   porches near you and, until he likes you, takes any lying about. RANGER (Sprouts / Rootdeep; keeps the
   paths) patrols the parks, with a flashlight after dark. SCOUT (catalogues everything) watches animals at
   the creek and the parks. PIP (a Sprouts town kid) plays at the playgrounds. THE ELDER sits on her porch
-  across the street and remembers LANTERN, the cat who kept this street before you.
+  across the street and remembers everything: the cow field where the houses are now, and her husband's pies.
   Walk up and press A to meow at them. Each has three asks (hand things over from your mouth, find a
   lost thing out there, chase something off, walk quietly by the stroller, chase things off where Scout or
   Bottie can see, get three paws of heat for Bottie's feed, touch Ranger's trail markers, let Pip tag you),
   then small favours forever. The last ask of each gives something for the yard; the Elder's gives you
-  Lantern's OLD COLLAR. Five hearts each: saying hi once a trip and every ask raise them; scratching them
+  an OLD BRASS collar, made from her old brooch. Five hearts each: saying hi once a trip and every ask raise them; scratching them
   or making a scene in front of them lowers them. 2 hearts: they stop reporting you. 3: they feed you once
   a trip. 4: their perk (Gas Guy and Corbin stall animal control officers; Mama's MOM VOICE scatters every
   animal when you get hurt near her; Bottie warns you of vans; Ranger's flashlight sends coyotes and dogs
@@ -169,7 +172,7 @@ team score shows at the end of each trip and in the lobby. Animal control strike
   ball and run over to pet you (a purr, health, reputation). A cat can bat the ball too (pounce or dash into it).
   The bell again and they all go back in. A dot on the map shows recess while it is on.
 - **The underpass.** Where streets cross the highway, the highway goes up on a concrete deck with rails and pillars
-  (and a little painted lantern on one). Its cars drive up and over your head, and nothing up there can hit you. Under
+  (and a little painted paw print on one). Its cars drive up and over your head, and nothing up there can hit you. Under
   a bridge is out of sight: heat cools fast, and the deck goes see-through while a cat is under it.
 - **Public map detail (OpenStreetMap).** On top of the screenshot trace, public OpenStreetMap geometry adds
   the creek, the woods (dense trees you can hide in), parking lots, park paths, the exact sports courts and
@@ -217,7 +220,7 @@ team score shows at the end of each trip and in the lobby. Animal control strike
   (WELL RESTED: an extra pounce next trip).
 - **More places inside.** MARCUS'S GARAGE (door up all day: his car, workbench, paint shelf, a mini fridge and his
   betting jar of loose change; Marcus complains, he never throws you out). THE ELDER'S SITTING ROOM (open while she is
-  on the porch: photos of Lantern to look at, a sewing basket, a candy dish, and Lantern's old basket: a nap, full
+  on the porch: photos of old Fairlook Grove to look at, a sewing basket, a candy dish, and her yarn basket by the radiator: a nap, full
   health, once a trip). PIP'S TREEHOUSE (up the ladder in his back yard: the club box, a pile of comics, and his
   binoculars, which mark the nearest buried treasure and any lost pet on your map). THE VET CLINIC: you never go in
   on purpose. Caught by animal control with only a paw or two of heat, they drop you here instead of ending the trip;
@@ -231,7 +234,7 @@ team score shows at the end of each trip and in the lobby. Animal control strike
   last week of October): you go out at dusk; trick-or-treaters in sheets, witch hats and pumpkin heads on every
   sidewalk, jack-o'-lanterns on the porches and bowls of cat treats beside some of them (free to take), and a
   black cat gets noticed.
-- **The build site.** A new house is going up on an empty lot a fair walk from home (LANTERN BUILD CO., the sign
+- **The build site.** A new house is going up on an empty lot a fair walk from home (GROVE BUILD CO., the sign
   says), inside a chain-link fence with a gate (you can squeeze under the fence too). It goes up over the trips: a
   slab and rebar, then the frame, then walls in house wrap, then a roof, windows and a SOLD sign. By day three in hard
   hats chase cats off the site, and a skid steer goes round and round, beeping; it does not stop for cats (-35 if it
@@ -252,7 +255,7 @@ team score shows at the end of each trip and in the lobby. Animal control strike
   boxes all over the lawn, two movers going back and forth, and things falling out of what they carry (a snow globe,
   a mixtape...). Take from a box or the truck with a mover watching and it is stealing. Be in the back of the truck
   when they slam it shut at dusk and you go for a ride across town. After they leave, what they left is on the curb.
-- **The lost and found board.** A corkboard on Lantern Plaza covered in notes from strangers: car keys, Nugget the
+- **The lost and found board.** A corkboard on Fairlook Plaza covered in notes from strangers: car keys, Nugget the
   hamster, a dragon kite, a retainer, Grandma's TV remote, a signed baseball, a wedding ring down the storm drain, Rex
   the toy dinosaur. Read it and three notes go up for the trip; what they lost is out there (pink on the map). Carry it
   back and pin it on the board: a thank-you note, a couple of coins, a good word around town. All eight: LOST AND FOUND.
@@ -322,7 +325,7 @@ team score shows at the end of each trip and in the lobby. Animal control strike
   over one, or sneak near and you smell it (scent drifts up from the ground), and a little mound appears. Hold A to
   dig.
 - **The treasures.** Fifteen one-of-a-kind things buried at fixed places around town, each with a hint on the
-  TREASURES page of the stash (pick one for its hint): LANTERN'S BELL in the Elder's roses, ERIN'S GRANDMA'S RING,
+  TREASURES page of the stash (pick one for its hint): THE ELDER'S DINNER BELL in her roses, ERIN'S GRANDMA'S RING,
   LOUIE'S PUPPY TAG, MARCUS'S LUCKY DICE over his back fence, WILL'S FIRST PHONE down a drain, BOTTIE'S FIRST MIC, A
   FIVE-STAR REVIEW (Gas Guy's, buried out of shame), CORBIN'S FIRST LOVE LETTER, SCOUT'S LOST LENS, THE CROW'S FIRST
   KEY, A MESSAGE IN A BOTTLE, A 1987 BASEBALL CARD, THE GOLDEN TENNIS BALL, A SPROUT SEED (it glows; it is not from
@@ -347,7 +350,7 @@ team score shows at the end of each trip and in the lobby. Animal control strike
   chicken from the kitchen fridge, a whole baguette from a picnic basket, a giant plush from the thrift store or a
   yard sale, a whole fish from the creek): you carry one in your mouth, slowly, with no pouncing, and a hit makes you
   drop it. Get it home for big value. Sounds: footsteps that know grass, road, snow, water and floors; engines that
-  rise as a car comes near; a purr when somebody holds you, when two cats groom, in Lantern's basket; a chime on the
+  rise as a car comes near; a purr when somebody holds you, when two cats groom, in the Elder's yarn basket; a chime on the
   thrift store door.
 - **Voices and barks.** Everybody who talks has a little chiptune voice, a blip per syllable pitched from the
   letters, so the same line always sounds the same: Gas Guy low and flat, Pip high, Bottie a square-wave robot,
@@ -360,7 +363,7 @@ team score shows at the end of each trip and in the lobby. Animal control strike
   ahead less and follows more gently, so it swings less on a small screen.
 - **How the cat moves.** The tail flicks now and then (fast twitches when you are sneaking up on something); left alone
   the cat sits, then settles into a loaf with its tail wrapped round, and after a long loaf gets up for a big
-  stretch, front end down and back end up, and settles again. A nap in the sunny window or Lantern's basket ends in a
+  stretch, front end down and back end up, and settles again. A nap in the sunny window or the Elder's yarn basket ends in a
   stretch too. Ears go flat back when the heat is up (3 paws or more), when it hisses and when it is hurt. Jumping
   onto a car, a fence or a dumpster (or up a tree) goes in a real arc, reaching up and landing on the front paws, and
   so does jumping back down.
@@ -368,7 +371,7 @@ team score shows at the end of each trip and in the lobby. Animal control strike
   you (a ? over them), and then: squirrels and raccoons keep their distance; deer graze and bolt away; birds
   (crows, the hawk, owls) never come for you: walk up and they fly off, sneak up and you might get a swipe in,
   which chases them off. Territorial ones warn you off their patch first: alley cats hiss, geese honk, the loose
-  dog barks, the Dumpster King growls over his hoard, BIG TOM hisses across Lantern Plaza. Walk on and they let
+  dog barks, the Dumpster King growls over his hoard, BIG TOM hisses across Fairlook Plaza. Walk on and they let
   you; stay, and they fight (a ! over them). Skunks mind their business until you get close: then they turn,
   stamp and spray (the cloud stings and slows you, and for 22 seconds you STINK: animals notice you from almost
   twice as far, and bushes stop hiding you). Hit anything and it fights back for a while, then runs for it when
@@ -551,7 +554,7 @@ From Will: it is Will and Erin's cat; Marcus lives next door. Kept from the othe
 with "Bro. I got an idea." and hates everything; the map is Will's real neighborhood from his screenshot; Louie is the dog; Will's phone (SELFIE FLASH) is the
 thing he loses at the diner.
 
-**Claude's placeholders — rename or cut freely:** OPIE the opossum; BIG TOM; LANTERN (the Elder's old cat) and every neighbor's asks and new lines (their names, looks, moves and catchphrases come from Knockout, Sprouts, Sproutwild and Rootdeep); THE CROW; THE DUMPSTER KING; every street and place name on the map (the shapes are real, the names are invented at Will's word); every line of dialogue and
+**Claude's placeholders — rename or cut freely:** OPIE the opossum; BIG TOM; every neighbor's asks and new lines (their names, looks, moves and catchphrases come from Knockout, Sprouts, Sproutwild and Rootdeep); THE CROW; THE DUMPSTER KING; every street and place name on the map (the shapes are real, the names are invented at Will's word); every line of dialogue and
 all mission and decoration names; the title "Outdoor Cat".
 
 ## Honest state (v0.1)

@@ -18,8 +18,8 @@
                      paint shelf, a mini fridge and a jar of betting money.
                      Marcus is in there: he complains, he never throws you out.
    THE ELDER'S SITTING ROOM  open while she sits on the porch. Photos of
-                     Lantern on the wall (look at them), a sewing basket, a
-                     candy dish, and Lantern's old basket (a nap: full health,
+                     the street long ago on the wall (look at them), a sewing basket, a
+                     candy dish, and her yarn basket (a nap: full health,
                      once a trip).
    PIP'S TREEHOUSE   up the ladder in his back yard. The club box, a pile of
                      comics, and Pip's binoculars: look through them and the
@@ -93,7 +93,7 @@ function roomsBuild(){
  /* the Elder's sitting room */
  {const M=room('elder',"THE ELDER'S SITTING ROOM",240,200,'#b89870',[120,200]);paint(M,50,60,140,90,'#7a3a4a');furn(M,30,30,40,34,14,'#6a5a8a','#8a7aa8');furn(M,170,150,40,24,8,'#8a6a48');
   M.ops.push(b=>{for(let i=0;i<4;i++){b.box(80+i*24,20,1,16,12,1.2,'#5a4030');b.box(80+i*24,20,1.8,12,9,.6,['#c8c0b0','#b0a898','#d0c8b8','#a89880'][i])};b.cyl(200,4,40,12,12,6,10,'#c86a3a','#e89060');b.cyl(200,7,40,9,9,1,10,'#f0e0d0')});
-  cont(M,'sewing',60,100);cont(M,'dish',190,170);M.specials=[{k:'photos',x:110,y:22,n:'LOOK AT THE PHOTOS'},{k:'basket',x:200,y:58,n:"CURL UP IN LANTERN'S OLD BASKET"}];
+  cont(M,'sewing',60,100);cont(M,'dish',190,170);M.specials=[{k:'photos',x:110,y:22,n:'LOOK AT THE PHOTOS'},{k:'basket',x:200,y:58,n:"CURL UP IN HER YARN BASKET"}];
   M.msg="THE ELDER'S SITTING ROOM. IT SMELLS LIKE TEA AND AN OLD CAT.";M.light='#ffe8c8'}
  /* Pip's treehouse */
  {const M=room('tree',"PIP'S TREEHOUSE",150,130,'#a87a48',[75,130]);furn(M,10,10,30,24,12,'#3a6ac0','#5a8ae0');cont(M,'clubbox',25,46);furn(M,110,14,28,20,6,'#e8e0d0');cont(M,'comics',124,48);
@@ -145,10 +145,10 @@ function doorNear(){if(!RUN)return null;if(RUN.inside){const M=RUN.M,x=M.exit;if
   for(const sp of M.specials||[]){if(RUN.inside.used[sp.k])continue;if(Math.hypot(C.x-sp.x,C.y-sp.y)<22)return{k:'door',special:sp,n:sp.n}}return null}
  for(const d of CITY.doors||[]){if(Math.hypot(C.x-d.x,C.y-d.y)>24)continue;if(d.id==='vet')return{k:'door',d,shut:true,n:'THE VET CLINIC. NO, THANK YOU.'};
   return doorOpen(d)?{k:'door',d,n:(d.tree?'CLIMB UP: ':'SLIP IN: ')+d.n}:{k:'door',d,shut:true,n:night()?d.n+' IS SHUT FOR THE NIGHT':d.id==='elder'?'SHE IS NOT ON THE PORCH. THE DOOR IS SHUT.':'WAIT FOR THE DOOR TO OPEN'}}return null}
-const PHOTOS=["A PHOTO: a gray cat on this very porch. On the back, in pencil: LANTERN, SUMMER 1998.","A PHOTO: the Elder, young, laughing, with a gray cat asleep across her shoulders.","A CLIPPING: LOCAL CAT LEADS LOST BOY HOME FROM GROVE PARK. The boy in the picture has Pip's ears."];
+const PHOTOS=["A PHOTO: this very porch, brand new. On the back, in pencil: FAIRLOOK GROVE, SUMMER 1961. THE COW FIELD IS GONE.","A PHOTO: the Elder, young, laughing, at the county fair, holding a blue ribbon for her pie.","A CLIPPING: FAIRLOOK GROVE PIE CONTEST, 1974. FIRST PLACE, AGAIN. The judge in the picture has Marcus's eyebrows."];
 function doorUse(P){if(P.special){const k=P.special.k,I=RUN.inside;I.used[k]=1;
   if(k==='photos'){const n=(SV.photos=(SV.photos||0)+1);say(PHOTOS[(n-1)%PHOTOS.length],6,'#e8d8b8');addXP(15)}
-  if(k==='basket'){C.hp=catStats().hp;C.groom=2.5;{const c=C;setTimeout(()=>{c.stretch=1.5},2600)}say("LANTERN'S OLD BASKET. STILL WARM, SOMEHOW. (FULL HEALTH)",3.5,'#a8f080')}
+  if(k==='basket'){C.hp=catStats().hp;C.groom=2.5;{const c=C;setTimeout(()=>{c.stretch=1.5},2600)}say("HER YARN BASKET, BY THE RADIATOR. WARM. (FULL HEALTH)",3.5,'#a8f080')}
   if(k==='binoc'){const S=SP.city;let got=0;const t=(S.digs||[]).filter(d=>d.kind==='tdig'&&!d.found&&!RUN.looted[d.id]).sort((a,b)=>Math.hypot(a.x-C.x,a.y-C.y)-Math.hypot(b.x-C.x,b.y-C.y))[0];if(t){t.found=true;S.tip=(S.tip||[]).concat([t]);got++}
    if(S.lost&&S.lost.st==='lost'){S.lost.tipped=true;got++}say(got?"THROUGH PIP'S BINOCULARS: "+(t?'SOMETHING OLD BURIED, MARKED GOLD ON YOUR MAP. ':'')+(S.lost&&S.lost.tipped?'A LOST CAT, MARKED TOO.':''):"THROUGH PIP'S BINOCULARS: JUST BIRDS.",4,'#ffd94d')}
   snd(660,.08,990,'triangle',.04);return}

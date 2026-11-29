@@ -34,13 +34,13 @@ DAYS.yardsale={n:'YARD SALE DAY',d:'Tables out on the lawns, full of good stuff.
 /* ---------------- the treasures ---------------- */
 /* id, name, colour, the hint on the shelf, where it is buried (a function of the map) */
 const TREASURES=[
- {id:'t_bell',set:0,n:"LANTERN'S BELL",c:'#e8c060',h:"In the Elder's roses. She never found it."},
+ {id:'t_bell',set:0,n:"THE ELDER'S DINNER BELL",c:'#e8c060',h:"In the Elder's roses. She rang it for dinner, a long time ago."},
  {id:'t_gring',set:0,n:"ERIN'S GRANDMA'S RING",c:'#fff0b0',h:'Erin lost it planting tulips at Marigold Park.'},
  {id:'t_ptag',set:0,n:"LOUIE'S PUPPY TAG",c:'#f0a050',h:'Louie buried it as a puppy. Somewhere with good digging in Grove Park.'},
  {id:'t_dice',set:0,n:"MARCUS'S LUCKY DICE",c:'#f8f8f8',h:'Double or nothing. He threw them over his back fence.'},
  {id:'t_phone0',set:0,n:"WILL'S FIRST PHONE",c:'#5a6a7a',h:'Down a drain by the drive-thru, years ago. One selfie on it.'},
  {id:'t_mic',set:1,n:"BOTTIE'S FIRST MIC",c:'#40a0ff',h:'Before the feed, there was a mic. Behind the thrift store.'},
- {id:'t_review',set:1,n:'A FIVE-STAR REVIEW',c:'#ffd94d',h:'Gas Guy wrote one once. He buried it at Lantern Plaza out of shame.'},
+ {id:'t_review',set:1,n:'A FIVE-STAR REVIEW',c:'#ffd94d',h:'Gas Guy wrote one once. He buried it at Fairlook Plaza out of shame.'},
  {id:'t_letter',set:1,n:"CORBIN'S FIRST LOVE LETTER",c:'#f070a8',h:'Never sent. Under a bench at Marigold Park.'},
  {id:'t_lens',set:1,n:"SCOUT'S LOST LENS",c:'#a8f0ff',h:'Where the creek bends in Grove Park.'},
  {id:'t_ckey',set:1,n:"THE CROW'S FIRST KEY",c:'#ffe060',h:'Hidden by the shelter in Grove Park, then forgotten.'},

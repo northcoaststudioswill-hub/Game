@@ -42,9 +42,9 @@ const {chromium}=require('playwright');const path=require('path');
  /* scratching a neighbor costs */
  const scr=await ev(()=>{safe();const C=__oc.C,n=N('PIP');n.path=null;nbS('PIP').rel=2.5;C.x=n.x-8;C.y=n.y;C.ax=1;C.ay=0;clawHit();return{rel:+nbS('PIP').rel.toFixed(2)}});
  ok(scr.rel<2,'scratching Pip: he likes you less ('+scr.rel+')');
- /* the Elder's last ask gives the OLD COLLAR */
- const col=await ev(()=>{safe();const s=nbS('ELDER');s.q=2;s.given=true;s.has=1;const n=N('ELDER');const C=__oc.C;C.x=n.x+8;C.y=n.y;n.fed=true;talkAll(n);return{q:s.q,collar:COLLARS.some(c=>c[0]==='OLD COLLAR'),deco:!!SV.deco.owned.rocker}});
- ok(col.q===3&&col.collar&&col.deco,'THE ELDER: Lantern\'s collar returned. OLD COLLAR on the cat screen, her rocker for the yard');
+ /* the Elder's last ask gives the OLD BRASS collar */
+ const col=await ev(()=>{safe();const s=nbS('ELDER');s.q=2;s.given=true;s.has=1;const n=N('ELDER');const C=__oc.C;C.x=n.x+8;C.y=n.y;n.fed=true;talkAll(n);return{q:s.q,collar:COLLARS.some(c=>c[0]==='OLD BRASS'),deco:!!SV.deco.owned.rocker}});
+ ok(col.q===3&&col.collar&&col.deco,'THE ELDER: her brooch returned. OLD BRASS on the cat screen, her rocker for the yard');
  /* chores: Ranger at the grill shares; the hose gets you wet */
  const ch=await ev(()=>{safe();const C=__oc.C,n=N('RANGER');n.hidden=false;n.act='chore';n.path=null;n.choreGift=false;n.fed=true;n.tripHi=true;C.x=n.x+8;C.y=n.y;const d0=RUN.drops.filter(d=>d.it==='wing').length;talkAll(n);
   const g=N('GASGUY');g.act='chore';g.path=null;g.at=[g.x,g.y];C.wet=0;C.x=g.x+20;C.y=g.y;for(let i=0;i<10;i++){__oc.step(1/60,1);safe();C.x=g.x+20;C.y=g.y}return{wing:RUN.drops.filter(d=>d.it==='wing').length>d0,wet:C.wet>0}});

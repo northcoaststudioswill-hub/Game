@@ -1,6 +1,6 @@
 /* =====================================================================
    OUTDOOR CAT — THE BUILD SITE
-   A new house is going up on an empty lot (LANTERN BUILD CO., the sign
+   A new house is going up on an empty lot (GROVE BUILD CO., the sign
    says). A chain-link fence with a gate; you can squeeze under it.
    It goes up over the trips: a slab and rebar, then the frame, then the
    walls in house wrap, then a roof and windows and a SOLD sign.

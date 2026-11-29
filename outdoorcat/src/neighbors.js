@@ -5,24 +5,24 @@
    (can I get a kiss), MAMA (runs on no sleep, pushing Bean) and LIL BOTTIE
    (born in the server; here he is a sidewalk delivery robot who runs the
    feed); from Sprouts / Sproutwild / Rootdeep, RANGER (keeps the paths),
-   SCOUT (catalogues everything), PIP and THE ELDER (who remembers the cat
-   that kept this street before you: Lantern).
+   SCOUT (catalogues everything), PIP and THE ELDER (who remembers when the
+   street was a cow field).
    Each one lives in a real house on the map, keeps a day (walks the
    sidewalks to work, the parks, the plaza, home), talks to the cat, has a
    chain of three asks, and likes you more the more you help. Friends stop
    reporting you; good friends feed you; close friends cover for you.
    They talk to each other too.
-   Moves and catchphrases are canon from the other games; the asks, the
-   houses and everything Lantern are Claude's, to rename or cut freely.
+   Moves and catchphrases are canon from the other games; the asks and the
+   houses are Claude's, to rename or cut freely.
    ===================================================================== */
 'use strict';
 Object.assign(ITEMS,{
  q_gauge:{n:"GAS GUY'S TIRE GAUGE",v:30,r:2,c:'#c8ccd4',q:1},q_binky:{n:"BEAN'S BINKY",v:30,r:2,c:'#f8a8c8',q:1},
  q_chip:{n:"BOTTIE'S MEMORY CHIP",v:30,r:2,c:'#40a0ff',q:1},q_notebook:{n:"SCOUT'S FIELD NOTEBOOK",v:30,r:2,c:'#78c870',q:1},
- q_kite:{n:"PIP'S KITE",v:30,r:2,c:'#f8d030',q:1},q_collar:{n:"LANTERN'S OLD COLLAR",v:30,r:2,c:'#c8a040',q:1},
+ q_kite:{n:"PIP'S KITE",v:30,r:2,c:'#f8d030',q:1},q_collar:{n:"THE ELDER'S OLD BROOCH",v:30,r:2,c:'#c8a040',q:1},
  q_whistle:{n:"POINTS'S LUCKY WHISTLE",v:30,r:2,c:'#ff9a3a',q:1},q_shard:{n:'THE SUN SHARD',v:40,r:3,c:'#ffe27a',q:1}});
 DECOR.push({id:'twostar',n:'TWO STAR SIGN',lock:'nb_GASGUY'},{id:'kissbox',n:'LOVE LETTER MAILBOX',lock:'nb_CORBIN'},{id:'mobile',n:"BEAN'S MOBILE",lock:'nb_MAMA'},
- {id:'ringlight',n:"BOTTIE'S RING LIGHT",lock:'nb_BOTTIE'},{id:'lantern',n:"RANGER'S LANTERN",lock:'nb_RANGER'},{id:'codex',n:"SCOUT'S FIELD GUIDE",lock:'nb_SCOUT'},
+ {id:'ringlight',n:"BOTTIE'S RING LIGHT",lock:'nb_BOTTIE'},{id:'lantern',n:"RANGER'S CAMP LAMP",lock:'nb_RANGER'},{id:'codex',n:"SCOUT'S FIELD GUIDE",lock:'nb_SCOUT'},
  {id:'chalk',n:"PIP'S CHALK CAT",lock:'nb_PIP'},{id:'rocker',n:"THE ELDER'S ROCKER",lock:'nb_ELDER'},
  {id:'scoreboard',n:'THE HOME SCOREBOARD',lock:'nb_POINTS'},{id:'shard',n:'THE SUN SHARD',lock:'nb_THORNBACK'});
 
@@ -72,7 +72,7 @@ RANGER:{n:'RANGER',c:'#f8a070',tag:'KEEPS THE PATHS',spd:36,home:'creek',
  feed:'Here. Berries. I always share the berries.',perk:'Close friends: his flashlight. Coyotes and dogs near him back off.',
  q:[{n:'MARK YOUR TURNS',k:'visit',num:3,xp:60,ask:['Three trail markers in the parks. Orange posts.','Touch each one. Learn the way.','Then come back here. Most do not.'],done:['You came back.','Most do not. That is not a joke. Have a berry.','He shares his berries. You will hear that about me. It is true.']},
   {n:'THE HOWLING',k:'kill',foe:'coyote',num:1,xp:120,ask:['Something has been howling in my park.','Thornback was the garden\'s problem. This one is mine.','It only comes out after dark. You climb. Remember that.'],done:['Quiet park tonight.','You went out in the dark for somebody else\'s park.','That is what a keeper does.']},
-  {n:'A HUNDRED YEARS',k:'give',it:'acorn',num:5,xp:120,deco:'lantern',ask:['Acorns. Five.','A park needs trees more than it needs me.','I will plant them. In a hundred years somebody\'s cat will climb them.'],done:['Five. Good ones.','Take my old lantern for your yard. The light helps. Out there, and at home.']}],
+  {n:'A HUNDRED YEARS',k:'give',it:'acorn',num:5,xp:120,deco:'lantern',ask:['Acorns. Five.','A park needs trees more than it needs me.','I will plant them. In a hundred years somebody\'s cat will climb them.'],done:['Five. Good ones.','Take my old camp lamp for your yard. The light helps. Out there, and at home.']}],
  fav:[['acorn',4],['rope',2],['feather',3]],favAsk:'Need {n} {i} for the trails.',favDone:'Good. The trails thank you. Quietly.'},
 SCOUT:{n:'SCOUT',c:'#a8f080',tag:'CATALOGUES EVERYTHING',spd:34,home:'parkE',
  days:[[[0,'creek','watch'],[80,'parkE','watch'],[160,'parkW','watch'],[270,'home','porch']],[[0,'parkW','watch'],[90,'shelter','watch'],[180,'home','porch']]],
@@ -86,20 +86,20 @@ SCOUT:{n:'SCOUT',c:'#a8f080',tag:'CATALOGUES EVERYTHING',spd:34,home:'parkE',
 PIP:{n:'PIP',c:'#f8d030',tag:'LIVES BY THE BIG PARK',spd:40,kid:1,home:'parkW',
  days:[[[0,'playW','play'],[120,'home','porch']],[[0,'home','porch'],[30,'playW','play'],[130,'playE','play'],[200,'home','porch']]],
  intro:['KITTY!','Are you Will and Erin\'s cat? I am Pip. I live by the big park.','Folks around here always need something. I need a friend. You can be it.'],
- idle:['Tag! You are it! ...You are not playing.','I saw a hawk. It was THIS big.','My mom says do not pet strange cats. You are not strange. You are my friend.','The Elder tells the best stories. Ask her about Lantern.','Can cats come to school?','Louie barked at me. I think it means I love you.'],
+ idle:['Tag! You are it! ...You are not playing.','I saw a hawk. It was THIS big.','My mom says do not pet strange cats. You are not strange. You are my friend.','The Elder tells the best stories. Ask her about the cow field.','Can cats come to school?','Louie barked at me. I think it means I love you.'],
  feed:'You can have my cheese stick. I do not like cheese sticks. I love you.',perk:'Close friends: he points animal control the wrong way.',
  q:[{n:'TAG',k:'tag',num:1,xp:40,ask:['Let\'s play tag! I chase, you... let me catch you.','Just once! I will be gentle!'],done:['I CAUGHT YOU!','You are so soft. You are the softest friend.']},
   {n:'KITE STRING',k:'give',it:'string',num:3,xp:60,ask:['I am making a kite. I need string. Three pieces.','The last kite went in a tree. The tree kept it.'],done:['String! Now it can fly!','When it flies I am gonna tell it your name.']},
   {n:'THE KITE',k:'find',it:'q_kite',at:'shelter',xp:110,deco:'chalk',ask:['The kite flew! It flew so good.','Then it flew to Grove Park. By the shelter. It is still there.','Can you get it? Kitty please?'],done:['MY KITE!','You are the best friend I ever had. Even better than my fish.','I drew you on the sidewalk. In chalk. It is at your house now.']}],
  fav:[['band',2],['string',2],['cap',3]],favAsk:'Can I have {n} {i}? For a fort!',favDone:'The fort is getting SO big.'},
-ELDER:{n:'THE ELDER',c:'#c8a8f8',tag:'REMEMBERS LANTERN',spd:20,home:'across',
+ELDER:{n:'THE ELDER',c:'#c8a8f8',tag:'REMEMBERS EVERYTHING',spd:20,home:'across',
  days:[[[0,'home','porch'],[270,'home','inside']],[[0,'home','porch'],[270,'home','inside']]],
- intro:['Well, look who it is. Come up on the porch. I do not bite.','I have lived on this street longer than the streetlights.','Before Will and Erin, a cat kept this street. Her name was Lantern.'],
- idle:['Lantern used to sit right where you are sitting.','Old promises keep a street together. Feeding cats is one of them.','That Marcus. Hated everything since he was nine.','Every keeper before you came back changed. Mostly wiser. Some just taller.','The night belongs to the raccoons. The porch belongs to us.','When the streetlight flickers, that is her saying hello. I am old. Let me have it.'],
+ intro:['Well, look who it is. Come up on the porch. I do not bite.','I have lived on this street longer than the streetlights.','I have seen a lot of cats come and go on this street. You have a good face.'],
+ idle:['This whole street was a cow field when I was a girl. The cows were nicer.','Old promises keep a street together. Feeding cats is one of them.','That Marcus. Hated everything since he was nine.','Every cat on this street came back changed. Mostly wiser. Some just rounder.','The night belongs to the raccoons. The porch belongs to us.','When the streetlight flickers, that is my husband saying hello. I am old. Let me have it.'],
  feed:'There is a bowl on the porch. There is always a bowl on the porch.',perk:'Close friends: her porch is a sanctuary. Heat cools fast there.',
- q:[{n:'A FEATHER',k:'give',it:'feather',num:1,xp:40,ask:['Bring me a feather, would you?','I like to know the birds are still out there.','Lantern brought me one every spring. Never the bird. Just the feather.'],done:['Oh. Oh, that is a good one.','Just like she used to. You will do, little one.']},
-  {n:'THE JINGLE',k:'give',it:'tag',num:1,xp:80,ask:['Lantern wore a tag. Brass. It jingled when she came home.','Bring me a tag like it. Any tag. I would like to hear that sound again.'],done:['(jingle)','...','There it is. Thank you, dear. Sit a while.']},
-  {n:'THE OLD COLLAR',k:'find',it:'q_collar',at:'upcreek',xp:200,deco:'rocker',ask:['Lantern\'s collar. She lost it the last summer she was out.','Up the creek in Grove Park, past where the geese sleep. I could never walk that far.','It is old and brass and it does not matter. It matters. Would you look?'],done:['...','That is it. That is her collar.','No. You keep it. You wear it. This street needs a keeper, and she would want it to be you.','(THE OLD COLLAR is on the cat screen now. So is her rocker, for your yard.)']}],
+ q:[{n:'A FEATHER',k:'give',it:'feather',num:1,xp:40,ask:['Bring me a feather, would you?','I like to know the birds are still out there.','My husband brought me one every spring. Never the bird. Just the feather.'],done:['Oh. Oh, that is a good one.','Just like he used to. You will do, little one.']},
+  {n:'THE JINGLE',k:'give',it:'tag',num:1,xp:80,ask:['My husband\'s keys had a little brass tag. It jingled when he came home.','Bring me a tag like it. Any tag. I would like to hear that sound again.'],done:['(jingle)','...','There it is. Thank you, dear. Sit a while.']},
+  {n:'THE BROOCH',k:'find',it:'q_collar',at:'upcreek',xp:200,deco:'rocker',ask:['My brooch. I lost it by the creek the summer I met my husband.','Up the creek in Grove Park, past where the geese sleep. I could never walk that far.','It is old and brass and it does not matter. It matters. Would you look?'],done:['...','That is it. That is my brooch.','Sixty years in that creek and it still shines. Like him.','Here. I had a little brass tag made for you. For a collar. And take my old rocker, I never sit in it anyway.','(THE OLD BRASS collar is on the cat screen now. So is her rocker, for your yard.)']}],
  fav:[['feather',2],['tag',1],['yarn',1]],favAsk:'If you are passing, {n} {i} would make an old woman happy.',favDone:'Bless you. Sit a minute.'},
 /* down south, past the highway */
 POINTS:{n:'POINTS',c:'#ff9a3a',tag:'KEEPS SCORE',spd:40,home:'gas',
@@ -114,7 +114,7 @@ POINTS:{n:'POINTS',c:'#ff9a3a',tag:'KEEPS SCORE',spd:40,home:'gas',
 THORNBACK:{n:'OLD THORNBACK',c:'#8ac070',tag:'SLEEPS LIKE A BOULDER',spd:5,turtle:1,nohouse:1,home:'river',
  days:[[[0,'home','porch']],[[0,'home','porch']]],
  intro:['(A rock on the riverbank. The rock has a face.)','...','...Mm. Mmmm. A cat.','Your Will came down here once. Looking for a sun shard. A whole crowd of sprouts climbing on me to wake me up.','You are only one cat. You will do. I am Thornback. The river is mine. Mostly I sleep on it.'],
- idle:['...zzz...','Mm. Still here.','The river says hello. It says it slowly.','A hundred winters on this bank. The highway is new. Fifty winters. New.','The raccoons dig. I do not like the raccoons.','Will lit a lantern up north, they say. I was asleep for all of it. I hear it was nice.','Slow down, little cat. The river is not going anywhere.'],
+ idle:['...zzz...','Mm. Still here.','The river says hello. It says it slowly.','A hundred winters on this bank. The highway is new. Fifty winters. New.','The raccoons dig. I do not like the raccoons.','Will and Erin grew a whole garden once, they say. Sprouts everywhere. I slept through it.','Slow down, little cat. The river is not going anywhere.'],
  feed:'There is a fish on the rock. I was saving it. For years. Take it.',perk:'Close friends: the bank is his. Near him, animals leave you be and heat cools fast.',
  q:[{n:'THE LITTER',k:'litter',num:4,xp:70,ask:['Mm. People throw things in my river.','Cans. Bags. Four of them on the bank, upstream and down.','Walk over them. Push them out. I would, but it would take me until spring.'],done:['...The water tastes like water again.','Mm. Thank you. That will last me a hundred years.']},
   {n:'THE NESTS',k:'kill',foe:'raccoon',num:2,near:'river',xp:120,ask:['The raccoons. They dig up the nests on my bank.','Not my nests. The ducks. It is a bank. It is for everybody.','Two of them. Chase them off. Gently. Or not gently.'],done:['The ducks are back.','I watched it all. Slowly. It was very exciting. I almost woke up.']},
@@ -124,7 +124,7 @@ THORNBACK:{n:'OLD THORNBACK',c:'#8ac070',tag:'SLEEPS LIKE A BOULDER',spd:5,turtl
 const WWR=28,WWW=11;
 /* they talk to each other: [a, b, what a says, what b says] */
 const NBPAIRS=[['GASGUY','CORBIN','Two stars.','Can I get a kiss though?'],['CORBIN','MAMA','Can I get a kiss?','NOT near the baby, Corbin.'],['BOTTIE','GASGUY','bzzt. Rate my stream.','One star. The audio.'],
- ['SCOUT','RANGER','Field note: you patrolled the creek twice.','It whispered once. Write that down.'],['PIP','ELDER','Tell the Lantern story again!','Again? Sit down, then.'],['BOTTIE','SCOUT','bzzt. Can I film the owl?','NO flash photography!'],
+ ['SCOUT','RANGER','Field note: you patrolled the creek twice.','It whispered once. Write that down.'],['PIP','ELDER','Tell the cow field story again!','Again? Sit down, then.'],['BOTTIE','SCOUT','bzzt. Can I film the owl?','NO flash photography!'],
  ['MAMA','ELDER','She is finally asleep.','Then you sit too, dear.'],['PIP','RANGER','Ranger! Can I come on patrol?','Mark your turns, kid.'],['PIP','BOTTIE','Robot! Do a rap!','bzzt. Pip. Pip. Hip. Hop. CLANK.'],
  ['CORBIN','ELDER','Can I get a kiss?','On the cheek, you sweet boy.'],['GASGUY','RANGER','Your park. Two stars.','Your face. Same.'],['SCOUT','MAMA','Field note: Bean is awake.','Bean is ALWAYS awake.'],
  ['BOTTIE','CORBIN','bzzt. Say something for the feed.','Can I get a kiss, internet?'],['GASGUY','MAMA','That stroller. Two stars. Squeaky wheel.','I KNOW about the wheel.'],
@@ -150,7 +150,7 @@ const CHORES={GASGUY:{n:'WASHING HIS CAR',fx:'water',spray:1,line:'Two stars. Fo
 const nbS=id=>{const N=SV.nb||(SV.nb={});return N[id]||(N[id]={rel:0,q:0,given:false,prog:0,met:false,mk:0,has:0,fav:null})};
 const nbQ=id=>{const s=nbS(id),Q=NBS[id].q;return s.q<Q.length?Q[s.q]:null};
 const nbLv=id=>Math.floor(nbS(id).rel);
-function nbUnlocks(){if(SV.nb&&SV.nb.ELDER&&SV.nb.ELDER.q>=3&&!COLLARS.some(c=>c[0]==='OLD COLLAR'))COLLARS.push(['OLD COLLAR','#c8a040'])}
+function nbUnlocks(){if(SV.nb&&SV.nb.ELDER&&SV.nb.ELDER.q>=3&&!COLLARS.some(c=>c[0]==='OLD BRASS'))COLLARS.push(['OLD BRASS','#c8a040'])}
 function nbRel(id,d,quiet){const s=nbS(id),lv0=Math.floor(s.rel);s.rel=clamp(s.rel+d,0,5);const lv=Math.floor(s.rel);
  if(!quiet&&lv>lv0){const P=NBS[id],what=lv===2?'FRIENDS: '+P.n+' WILL NOT REPORT YOU':lv===3?'GOOD FRIENDS: '+P.n+' WILL FEED YOU ONCE A TRIP':lv===4?'CLOSE FRIENDS: '+P.perk.replace('Close friends: ',''):lv===5?P.n+' WOULD DO ANYTHING FOR YOU':P.n+' LIKES YOU';say(what,3.6,P.c);snd(660,.1,990,'triangle',.04)}
  if(!quiet&&d<0&&lv<lv0)say(NBS[id].n+' LIKES YOU LESS',2.2,'#ff8a7a')}

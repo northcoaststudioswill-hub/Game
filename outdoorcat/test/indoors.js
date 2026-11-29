@@ -46,7 +46,7 @@ const {chromium}=require('playwright');const path=require('path');
  await ev(()=>{CAM.init=false;__oc.step(1/60,20)});await pg.waitForTimeout(300);await S('in-garage');
  const el=await into('elder');const ep=await ev(()=>{const M=RUN.M,C=__oc.C;const sp=k=>M.specials.find(s=>s.k===k);const ph=sp('photos');C.x=ph.x;C.y=ph.y+8;__oc.step(1/60,2);const n=nearThing();press('KeyZ');const msg=banMsg;
   C.hp=10;const bk=sp('basket');C.x=bk.x;C.y=bk.y+8;__oc.step(1/60,2);press('KeyZ');return{n:n&&n.n,msg,hp:C.hp}});
- ok(el.inside==='elder'&&/LANTERN/.test(ep.msg)&&ep.hp===60,"the Elder's sitting room: the photos (\""+ep.msg.slice(0,60)+'..."), and a nap in Lantern\'s basket: full health');
+ ok(el.inside==='elder'&&/FAIRLOOK GROVE/.test(ep.msg)&&ep.hp===60,"the Elder's sitting room: the photos (\""+ep.msg.slice(0,60)+'..."), and a nap in her yarn basket: full health');
  await ev(()=>{CAM.init=false;__oc.step(1/60,20)});await pg.waitForTimeout(300);await S('in-elder');
  const tr=await into('tree');const tb=await ev(()=>{const M=RUN.M,C=__oc.C;const b=M.specials.find(s=>s.k==='binoc');C.x=b.x;C.y=b.y+8;__oc.step(1/60,2);press('KeyZ');return{msg:banMsg,tip:(SP.city.tip||[]).some(c=>c.kind==='tdig')}});
  ok(tr.inside==='tree'&&tb.tip,"up Pip's treehouse: through the binoculars, a treasure marked on the map");

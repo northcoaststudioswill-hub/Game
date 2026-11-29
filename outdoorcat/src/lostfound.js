@@ -1,6 +1,6 @@
 /* =====================================================================
    OUTDOOR CAT — THE LOST AND FOUND BOARD
-   A corkboard on Lantern Plaza, covered in notes from people you have
+   A corkboard on Fairlook Plaza, covered in notes from people you have
    never met. Read it (A) and three notes go up for the trip; the things
    they lost are out there somewhere (pink on the map). Find one, carry
    it back to the board, and the stranger's thank-you is waiting: a few

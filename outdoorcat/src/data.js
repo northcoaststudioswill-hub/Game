@@ -62,7 +62,7 @@ const FOES={
  deer:{n:'DEER',hp:60,spd:55,r:9,dmg:12,see:0,xp:6,sc:1.7,drop:[]},
  dog:{n:'LOOSE DOG',hp:220,spd:104,r:11,dmg:24,see:170,reach:30,wind:.55,cd:1.3,lunge:80,xp:60,sc:1.7,drop:[['tag',1],['rope',.5]]},
  king:{n:'THE DUMPSTER KING',hp:260,spd:54,r:15,dmg:20,see:140,reach:32,wind:.7,cd:1.7,lunge:52,xp:90,sc:2.1,boss:1,adds:'raccoon',addsLine:'HE CALLS THE FAMILY',throws:1,drop:[['cap',1],['cap',1],['spoon',.5]]},
- /* BIG TOM runs Lantern Plaza: fast, leaps from a distance, and the alley cats come when he calls */
+ /* BIG TOM runs Fairlook Plaza: fast, leaps from a distance, and the alley cats come when he calls */
  tom:{n:'BIG TOM',hp:300,spd:92,r:12,dmg:16,see:150,reach:26,wind:.45,cd:1.1,lunge:72,leap:150,xp:110,sc:1.75,boss:1,adds:'alleycat',addsLine:'THE ALLEY CATS COME RUNNING',drop:[['tag',1],['ring',.5],['catnip',.6]]}
 };
 /* how each one behaves. Most animals want nothing to do with a cat: they keep their distance and only fight
@@ -77,7 +77,7 @@ const NOTES={squirrel:'Keeps a tree between you and it. Sneak close and pounce, 
  raccoon:'Keeps away by day. After dark it works the bins, and it will fight you for one.',crow:'Hops off when you come near. Sneak up, if you must.',
  skunk:'Minds its business. Get close and it turns around. Do not be there.',goose:'Owns the creek. Honks a warning. Keep coming and it comes at you.',
  dog:'Loose, not mean. Barks you off its patch. Do not corner it.',king:'Guards his hoard behind the drive-thru. Leave it, or fight him for it.',
- tom:'Runs Lantern Plaza. Warns you. Leaps across the lot when he is done warning.',deer:'Grazes the parks and bolts at nothing. The danger is the car that hits one.',
+ tom:'Runs Fairlook Plaza. Warns you. Leaps across the lot when he is done warning.',deer:'Grazes the parks and bolts at nothing. The danger is the car that hits one.',
  coyote:'The one real hunter. Parks, after dark. Keeps away from people. Find a tree, or a person.',owl:'Sits still at night. Never comes for you. Sneak up and it is gone.',
  hawk:'Circles by day, hunting squirrels, not cats. Lands now and then.'};
 /* ---------------- the cat ---------------- */
@@ -131,7 +131,7 @@ const MISSIONS={
    ask:['There {he} goes. Out the gate again.','Just come back in one piece, buddy. That is the whole job.'],
    done:['Hey! {He} came back!','Erin, {he} came back. I told you {he} comes back.','I got you a bed. It goes in the yard. Do not look at me like that.']},
   {id:'w2',n:'THE PHONE',k:'find',it:'q_phone',xp:60,deco:'lights',
-   ask:['Has anybody seen my phone?','I had it at the drive-thru on Lantern Rd. I took one picture and then... no phone.','You would tell me if you saw it. You would not. You are a cat.'],
+   ask:['Has anybody seen my phone?','I had it at the drive-thru on Fairlook Rd. I took one picture and then... no phone.','You would tell me if you saw it. You would not. You are a cat.'],
    done:['Is that... MY PHONE? Where did you... it smells like a dumpster.','Still works. Selfie with {name}. Hold still.','You have earned the string lights.']},
   {id:'w3',n:'DINNER',k:'bring',it:'tuna',num:3,xp:90,deco:'castle',
    ask:['We are out of tuna. I am not saying it is your fault.','I am saying the cans go missing and you are the only one who likes them.'],
@@ -164,14 +164,14 @@ const MISSIONS={
    ask:['Bro. I got an idea.','Bottle caps. Five. I am building something. Do not ask what.','Will asked what. I did not tell him either.'],
    done:['Five caps. Okay. Okay okay okay.','It is a wind chime. It is bad. I made you a gnome instead.','It looks like Will. That part is on purpose.']},
   {id:'m3',n:'THE KING',k:'kill',foe:'king',num:1,xp:200,deco:'throne',
-   ask:['Bro. I got an idea.','There is a raccoon behind the drive-thru on Lantern Rd the size of a microwave. He has a hoard.','I am not saying fight him. I am saying somebody should, and it is not gonna be me.'],
+   ask:['Bro. I got an idea.','There is a raccoon behind the drive-thru on Fairlook Rd the size of a microwave. He has a hoard.','I am not saying fight him. I am saying somebody should, and it is not gonna be me.'],
    done:['You beat the big one. The MICROWAVE one.','Nah. Nah, that is crazy. Will, your cat is crazy.','Take the throne. I found it by the curb. You earned a curb throne.']}],
  CROW:[
   {id:'c1',n:'SOMETHING SHINY',k:'bring',it:'key',num:1,xp:40,deco:'perch',
    ask:['You. Housecat with a gate.','I watch this street. I know every bin on it. I trade.','Bring me a key. Shiny. Porch packages have them. Then we talk.'],
    done:['Mm. Good weight. Good shine.','Here is what I know: the alley cats run the alley, the raccoons run the night.','And the dog in Grove Park runs YOU. Go around him.']},
   {id:'c2',n:'THE ALLEY',k:'kill',foe:'alleycat',num:5,xp:80,deco:'bells',
-   ask:['The alley behind Lantern Plaza was mine. Best bins in town.','Then the cats moved in. Five of them. No offense.','Thin them out and I will show you where things fall off trucks.'],
+   ask:['The alley behind Fairlook Plaza was mine. Best bins in town.','Then the cats moved in. Five of them. No offense.','Thin them out and I will show you where things fall off trucks.'],
    done:['Five. I counted from the wire.','You fight like something with a home to go back to.','That is not an insult. It is why you win.']},
   {id:'c3',n:'SILVER',k:'bring',it:'spoon',num:2,xp:140,deco:'weather',
    ask:['Last trade. Silver. Two spoons.','The drive-thru throws them out by accident. The King keeps the rest.'],
@@ -210,11 +210,11 @@ const FAVORTALK={WILL:[['Hey buddy. If you happen to see any {i}, we could use {
  OPIE:[['...Are you going out?','If you see {n} {i}... I would not say no.'],['...','Thank you. I will be dead now. Resting. Dead-resting.']]};
 const CHAT={
  WILL:['Stay off the road. I mean it. The bus does not stop for cats.','If you see a white van with an orange stripe, you come home. That is animal control.','Who is a good cat. {name} is. Probably.','I watched you stare at a wall for ten minutes today.','If Marcus offers you food, it is a trap. Or it is fine. I never know with him.','You have your whole own life out there, huh.'],
- ERIN:['The sprinklers come on first thing. Wet cat, slow cat. Go out later or go round.','Ice cream truck! Do not chase it. Okay, follow it a LITTLE.','Bin day is Thursday. The trucks get the good stuff if you are slow.','The kids down the street will not stop picking you up. Just let them. It is nice.','Stay off the tomatoes and we are friends.','You have a leaf on you, {name}. There. {Handsome}.','Louie missed you. He sat by the gate the whole time.','Be careful up by Lantern Rd. I mean it.','You smell like a skunk. You are not coming in. Okay, you are coming in.'],
+ ERIN:['The sprinklers come on first thing. Wet cat, slow cat. Go out later or go round.','Ice cream truck! Do not chase it. Okay, follow it a LITTLE.','Bin day is Thursday. The trucks get the good stuff if you are slow.','The kids down the street will not stop picking you up. Just let them. It is nice.','Stay off the tomatoes and we are friends.','You have a leaf on you, {name}. There. {Handsome}.','Louie missed you. He sat by the gate the whole time.','Be careful up by Fairlook Rd. I mean it.','You smell like a skunk. You are not coming in. Okay, you are coming in.'],
  OPIE:['...I am not here.','The night is quieter than you think, if you are dead.','The raccoons used to be my friends. Then the King happened.','I like your human. The tall one. He leaves the porch light off.'],
  LOUIE:['There is a deer in the park as big as a CAR. I barked. It did not care.','The dogs on leashes are not free like me. Well. Like me in the yard.','Did you see the squirrel. There was a squirrel.','You smell like OUTSIDE. Tell me everything.','I guarded the yard. Nothing happened. Because I guarded it.','Marcus threw me a chip over the fence. I love him.','A goose looked at me once. Through the fence. I still think about it.'],
  MARCUS:['Bro. I got an idea. Cars are faster than you. That is the whole idea.','The guy on the corner yells at everything. He yelled at my car. My car did nothing.','Bro. I got an idea. Never mind. It was bad.','{name} is looking at me, Will. With JUDGMENT.','I do not like cats. This is not about you. It is a little about you.','That dog of yours ate a chip off the ground. Zero standards. Legend.'],
- CROW:['Under a parked car, nothing sees you. Not even me, and I see everything.','At night the owls take over the sky. I go to bed.','A wreck spills groceries. Sirens mean dinner, if you are quick.','The mail carrier leaves boxes on porches. Nobody guards a box.','The bins behind Lantern Plaza fill up on Thursdays.','Bushes. Nothing looks in bushes.','Night comes faster than you think. Watch the sky, not your paws.','A full mouth is a slow cat. Know when to go home.','Nothing good is left in the bins on your own street. Go further.','A skunk does not chase. It does not need to. Go around.','The geese own the creek in Grove Park. Ask them.']
+ CROW:['Under a parked car, nothing sees you. Not even me, and I see everything.','At night the owls take over the sky. I go to bed.','A wreck spills groceries. Sirens mean dinner, if you are quick.','The mail carrier leaves boxes on porches. Nobody guards a box.','The bins behind Fairlook Plaza fill up on Thursdays.','Bushes. Nothing looks in bushes.','Night comes faster than you think. Watch the sky, not your paws.','A full mouth is a slow cat. Know when to go home.','Nothing good is left in the bins on your own street. Go further.','A skunk does not chase. It does not need to. Go around.','The geese own the creek in Grove Park. Ask them.']
 };
 /* ---------------- yard decorations ---------------- */
 /* the first five you make from what you bring home (cost). The rest are given to you for finishing a mission (lock = its id). */

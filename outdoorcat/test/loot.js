@@ -19,7 +19,7 @@ const {chromium}=require('playwright');const path=require('path');
  ok(bu.hidden&&bu.sniffed&&bu.dug&&bu.got.length,'something buried: nothing shows from afar, sneaking near you smell it, hold A to dig: '+bu.got.join(', '));
  /* a treasure: dig it up, bring it home, it is on the shelf; lose it and it goes back */
  const tr=await ev(()=>{go();const d=RUN.digs.find(d=>d.treasure==='t_bell');d.found=true;RUN.pack=[];search(d);const inPack=RUN.pack.includes('t_bell');extractNow();return{inPack,shelf:!!(SV.treasure&&SV.treasure.t_bell),line:(RUN.result.trNew||[]).join(),stash:SV.stash.t_bell||0}});
- ok(tr.inPack&&tr.shelf&&tr.line==='t_bell'&&!tr.stash,"LANTERN'S BELL dug up in the Elder's roses, brought home: on the treasure shelf");
+ ok(tr.inPack&&tr.shelf&&tr.line==='t_bell'&&!tr.stash,"THE ELDER'S DINNER BELL dug up in the Elder's roses, brought home: on the treasure shelf");
  const back=await ev(()=>{go();const n1=RUN.digs.filter(d=>d.kind==='tdig').length;const d=RUN.digs.find(d=>d.treasure==='t_dice');d.found=true;RUN.pack=[];search(d);__oc.C.inv=0;hurtCat(999);go();return{n1,again:RUN.digs.some(d=>d.treasure==='t_dice'),bell:RUN.digs.some(d=>d.treasure==='t_bell')}});
  ok(back.n1===14&&back.again&&!back.bell,'next trip: 14 treasures still out there; knocked out carrying the dice, they are back under the fence next time');
  /* a set: the family set gives a carrying slot */

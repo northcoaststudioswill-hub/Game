@@ -397,7 +397,7 @@ const FOES={
  deer:{n:'DEER',hp:60,spd:55,r:9,dmg:12,see:0,xp:6,sc:1.7,drop:[]},
  dog:{n:'LOOSE DOG',hp:220,spd:104,r:11,dmg:24,see:170,reach:30,wind:.55,cd:1.3,lunge:80,xp:60,sc:1.7,drop:[['tag',1],['rope',.5]]},
  king:{n:'THE DUMPSTER KING',hp:260,spd:54,r:15,dmg:20,see:140,reach:32,wind:.7,cd:1.7,lunge:52,xp:90,sc:2.1,boss:1,adds:'raccoon',addsLine:'HE CALLS THE FAMILY',throws:1,drop:[['cap',1],['cap',1],['spoon',.5]]},
- /* BIG TOM runs Lantern Plaza: fast, leaps from a distance, and the alley cats come when he calls */
+ /* BIG TOM runs Fairlook Plaza: fast, leaps from a distance, and the alley cats come when he calls */
  tom:{n:'BIG TOM',hp:300,spd:92,r:12,dmg:16,see:150,reach:26,wind:.45,cd:1.1,lunge:72,leap:150,xp:110,sc:1.75,boss:1,adds:'alleycat',addsLine:'THE ALLEY CATS COME RUNNING',drop:[['tag',1],['ring',.5],['catnip',.6]]}
 };
 /* how each one behaves. Most animals want nothing to do with a cat: they keep their distance and only fight
@@ -412,7 +412,7 @@ const NOTES={squirrel:'Keeps a tree between you and it. Sneak close and pounce, 
  raccoon:'Keeps away by day. After dark it works the bins, and it will fight you for one.',crow:'Hops off when you come near. Sneak up, if you must.',
  skunk:'Minds its business. Get close and it turns around. Do not be there.',goose:'Owns the creek. Honks a warning. Keep coming and it comes at you.',
  dog:'Loose, not mean. Barks you off its patch. Do not corner it.',king:'Guards his hoard behind the drive-thru. Leave it, or fight him for it.',
- tom:'Runs Lantern Plaza. Warns you. Leaps across the lot when he is done warning.',deer:'Grazes the parks and bolts at nothing. The danger is the car that hits one.',
+ tom:'Runs Fairlook Plaza. Warns you. Leaps across the lot when he is done warning.',deer:'Grazes the parks and bolts at nothing. The danger is the car that hits one.',
  coyote:'The one real hunter. Parks, after dark. Keeps away from people. Find a tree, or a person.',owl:'Sits still at night. Never comes for you. Sneak up and it is gone.',
  hawk:'Circles by day, hunting squirrels, not cats. Lands now and then.'};
 /* ---------------- the cat ---------------- */
@@ -466,7 +466,7 @@ const MISSIONS={
    ask:['There {he} goes. Out the gate again.','Just come back in one piece, buddy. That is the whole job.'],
    done:['Hey! {He} came back!','Erin, {he} came back. I told you {he} comes back.','I got you a bed. It goes in the yard. Do not look at me like that.']},
   {id:'w2',n:'THE PHONE',k:'find',it:'q_phone',xp:60,deco:'lights',
-   ask:['Has anybody seen my phone?','I had it at the drive-thru on Lantern Rd. I took one picture and then... no phone.','You would tell me if you saw it. You would not. You are a cat.'],
+   ask:['Has anybody seen my phone?','I had it at the drive-thru on Fairlook Rd. I took one picture and then... no phone.','You would tell me if you saw it. You would not. You are a cat.'],
    done:['Is that... MY PHONE? Where did you... it smells like a dumpster.','Still works. Selfie with {name}. Hold still.','You have earned the string lights.']},
   {id:'w3',n:'DINNER',k:'bring',it:'tuna',num:3,xp:90,deco:'castle',
    ask:['We are out of tuna. I am not saying it is your fault.','I am saying the cans go missing and you are the only one who likes them.'],
@@ -499,14 +499,14 @@ const MISSIONS={
    ask:['Bro. I got an idea.','Bottle caps. Five. I am building something. Do not ask what.','Will asked what. I did not tell him either.'],
    done:['Five caps. Okay. Okay okay okay.','It is a wind chime. It is bad. I made you a gnome instead.','It looks like Will. That part is on purpose.']},
   {id:'m3',n:'THE KING',k:'kill',foe:'king',num:1,xp:200,deco:'throne',
-   ask:['Bro. I got an idea.','There is a raccoon behind the drive-thru on Lantern Rd the size of a microwave. He has a hoard.','I am not saying fight him. I am saying somebody should, and it is not gonna be me.'],
+   ask:['Bro. I got an idea.','There is a raccoon behind the drive-thru on Fairlook Rd the size of a microwave. He has a hoard.','I am not saying fight him. I am saying somebody should, and it is not gonna be me.'],
    done:['You beat the big one. The MICROWAVE one.','Nah. Nah, that is crazy. Will, your cat is crazy.','Take the throne. I found it by the curb. You earned a curb throne.']}],
  CROW:[
   {id:'c1',n:'SOMETHING SHINY',k:'bring',it:'key',num:1,xp:40,deco:'perch',
    ask:['You. Housecat with a gate.','I watch this street. I know every bin on it. I trade.','Bring me a key. Shiny. Porch packages have them. Then we talk.'],
    done:['Mm. Good weight. Good shine.','Here is what I know: the alley cats run the alley, the raccoons run the night.','And the dog in Grove Park runs YOU. Go around him.']},
   {id:'c2',n:'THE ALLEY',k:'kill',foe:'alleycat',num:5,xp:80,deco:'bells',
-   ask:['The alley behind Lantern Plaza was mine. Best bins in town.','Then the cats moved in. Five of them. No offense.','Thin them out and I will show you where things fall off trucks.'],
+   ask:['The alley behind Fairlook Plaza was mine. Best bins in town.','Then the cats moved in. Five of them. No offense.','Thin them out and I will show you where things fall off trucks.'],
    done:['Five. I counted from the wire.','You fight like something with a home to go back to.','That is not an insult. It is why you win.']},
   {id:'c3',n:'SILVER',k:'bring',it:'spoon',num:2,xp:140,deco:'weather',
    ask:['Last trade. Silver. Two spoons.','The drive-thru throws them out by accident. The King keeps the rest.'],
@@ -545,11 +545,11 @@ const FAVORTALK={WILL:[['Hey buddy. If you happen to see any {i}, we could use {
  OPIE:[['...Are you going out?','If you see {n} {i}... I would not say no.'],['...','Thank you. I will be dead now. Resting. Dead-resting.']]};
 const CHAT={
  WILL:['Stay off the road. I mean it. The bus does not stop for cats.','If you see a white van with an orange stripe, you come home. That is animal control.','Who is a good cat. {name} is. Probably.','I watched you stare at a wall for ten minutes today.','If Marcus offers you food, it is a trap. Or it is fine. I never know with him.','You have your whole own life out there, huh.'],
- ERIN:['The sprinklers come on first thing. Wet cat, slow cat. Go out later or go round.','Ice cream truck! Do not chase it. Okay, follow it a LITTLE.','Bin day is Thursday. The trucks get the good stuff if you are slow.','The kids down the street will not stop picking you up. Just let them. It is nice.','Stay off the tomatoes and we are friends.','You have a leaf on you, {name}. There. {Handsome}.','Louie missed you. He sat by the gate the whole time.','Be careful up by Lantern Rd. I mean it.','You smell like a skunk. You are not coming in. Okay, you are coming in.'],
+ ERIN:['The sprinklers come on first thing. Wet cat, slow cat. Go out later or go round.','Ice cream truck! Do not chase it. Okay, follow it a LITTLE.','Bin day is Thursday. The trucks get the good stuff if you are slow.','The kids down the street will not stop picking you up. Just let them. It is nice.','Stay off the tomatoes and we are friends.','You have a leaf on you, {name}. There. {Handsome}.','Louie missed you. He sat by the gate the whole time.','Be careful up by Fairlook Rd. I mean it.','You smell like a skunk. You are not coming in. Okay, you are coming in.'],
  OPIE:['...I am not here.','The night is quieter than you think, if you are dead.','The raccoons used to be my friends. Then the King happened.','I like your human. The tall one. He leaves the porch light off.'],
  LOUIE:['There is a deer in the park as big as a CAR. I barked. It did not care.','The dogs on leashes are not free like me. Well. Like me in the yard.','Did you see the squirrel. There was a squirrel.','You smell like OUTSIDE. Tell me everything.','I guarded the yard. Nothing happened. Because I guarded it.','Marcus threw me a chip over the fence. I love him.','A goose looked at me once. Through the fence. I still think about it.'],
  MARCUS:['Bro. I got an idea. Cars are faster than you. That is the whole idea.','The guy on the corner yells at everything. He yelled at my car. My car did nothing.','Bro. I got an idea. Never mind. It was bad.','{name} is looking at me, Will. With JUDGMENT.','I do not like cats. This is not about you. It is a little about you.','That dog of yours ate a chip off the ground. Zero standards. Legend.'],
- CROW:['Under a parked car, nothing sees you. Not even me, and I see everything.','At night the owls take over the sky. I go to bed.','A wreck spills groceries. Sirens mean dinner, if you are quick.','The mail carrier leaves boxes on porches. Nobody guards a box.','The bins behind Lantern Plaza fill up on Thursdays.','Bushes. Nothing looks in bushes.','Night comes faster than you think. Watch the sky, not your paws.','A full mouth is a slow cat. Know when to go home.','Nothing good is left in the bins on your own street. Go further.','A skunk does not chase. It does not need to. Go around.','The geese own the creek in Grove Park. Ask them.']
+ CROW:['Under a parked car, nothing sees you. Not even me, and I see everything.','At night the owls take over the sky. I go to bed.','A wreck spills groceries. Sirens mean dinner, if you are quick.','The mail carrier leaves boxes on porches. Nobody guards a box.','The bins behind Fairlook Plaza fill up on Thursdays.','Bushes. Nothing looks in bushes.','Night comes faster than you think. Watch the sky, not your paws.','A full mouth is a slow cat. Know when to go home.','Nothing good is left in the bins on your own street. Go further.','A skunk does not chase. It does not need to. Go around.','The geese own the creek in Grove Park. Ask them.']
 };
 /* ---------------- yard decorations ---------------- */
 /* the first five you make from what you bring home (cost). The rest are given to you for finishing a mission (lock = its id). */
@@ -736,8 +736,8 @@ function lot(M,x,y,w,h,face,rnd,o){o=o||{};const hw=w-44,hh=66,hx=x+22,hy=face==
    so it is the same every time; only the handful of named places are put down by hand. */
 const MU=MAPDATA.unit,MCELL=MAPDATA.cell*MAPDATA.unit;
 /* street names, as lines in screenshot pixels. The shapes are real; the NAMES ARE MADE UP, at Will's word
-   (cat and flower names; the plaza is named for the Lantern). Rename freely. */
-const STREETS=[['LANTERN RD',0,322,585,0],['HOLLYHOCK AVE',575,187,1320,210],['NORTH POND DR',570,368,1320,365],['PEPPERMINT AVE',568,600,885,605],['SUNBEAM AVE',568,720,1320,735],
+   (cat and flower names; the plaza is named for the town). Rename freely. */
+const STREETS=[['FAIRLOOK RD',0,322,585,0],['HOLLYHOCK AVE',575,187,1320,210],['NORTH POND DR',570,368,1320,365],['PEPPERMINT AVE',568,600,885,605],['SUNBEAM AVE',568,720,1320,735],
  ['CRICKET AVE',560,862,905,868],['SARDINE AVE',555,1003,1320,1018],['ROBIN AVE',552,1133,1320,1145],['ELDERBERRY AVE',550,1230,935,1240],['OWL DR',545,1355,920,1340],
  ['WHISKER ST',575,0,540,1400],['TABBY ST',432,180,425,535],['CALICO ST',300,180,297,935],['MARIGOLD AVE',0,528,565,540],['MITTENS ST',187,540,183,1005],['TUXEDO ST',85,540,78,1010],
  ['SPARROW LN',80,1008,360,1012],['SHADY LN',120,1125,385,1125],['MAPLE DR',70,1225,385,1225],['SANDBOX LN',30,1330,540,1338],
@@ -747,7 +747,7 @@ const STREETS=[['LANTERN RD',0,322,585,0],['HOLLYHOCK AVE',575,187,1320,210],['N
 /* the strip south of the screenshot (src/mapext.js) brings its own invented street and place names */
 const XNAMES=typeof MAPEXT!=='undefined'?MAPEXT:{streets:[],places:[]};
 STREETS.push(...XNAMES.streets);
-const PLACES=[['MARIGOLD PARK',240,540,475,795,3],['GROVE PARK',880,380,1320,1010,3],['LANTERN PLAZA',585,0,960,160,4],['THE THRIFT STORE',440,40,585,150,4],['THE DRIVE-THRU',0,275,110,350,0]];PLACES.push(...XNAMES.places);
+const PLACES=[['MARIGOLD PARK',240,540,475,795,3],['GROVE PARK',880,380,1320,1010,3],['FAIRLOOK PLAZA',585,0,960,160,4],['THE THRIFT STORE',440,40,585,150,4],['THE DRIVE-THRU',0,275,110,350,0]];PLACES.push(...XNAMES.places);
 /* tennis courts: one fenced block on the map holds two or three courts side by side */
 /* one pitch from OpenStreetMap: c centre, l length, w width (screenshot pixels), a the long side's angle; s the sport */
 function pitch(M,p){const P_=v=>v*MU,cx=P_(p.c[0]),cz=P_(p.c[1]),L=P_(p.l),Wd=P_(p.w),ry=Math.atan2(Math.cos(p.a),Math.sin(p.a)),sp=p.s,
@@ -866,7 +866,7 @@ function buildCity(){const D=MAPDATA,M=mkMap(D.w*MU,D.h*MU,GRASS),rnd=seeded(11)
  const around=(b,r)=>[[b.x+b.w/2,b.y-r],[b.x+b.w/2,b.y+b.h+r],[b.x-r-4,b.y+b.h/2],[b.x+b.w+r+4,b.y+b.h/2],[b.x+b.w*.2,b.y-r],[b.x+b.w*.8,b.y+b.h+r]];
  M.home={x:home.x+home.w/2,y:home.y+home.h+12};M.homeRect=home;M.marRect=mar;
  /* --- the named places, put down by hand (screenshot pixels) --- */
- /* THE DRIVE-THRU on Lantern Rd. Its building is under the map pin in the screenshot, so it is rebuilt here; the King has the bins. */
+ /* THE DRIVE-THRU on Fairlook Rd. Its building is under the map pin in the screenshot, so it is rebuilt here; the King has the bins. */
  {const[dx,dy]=spot(P(46),P(312),60,true);solid(M,dx-44,dy-30,88,60);bld(M,dx-44,dy-30,88,60,50,b=>{b.box(dx,15,dy,88,30,60,'#d8c8a8','#f4ecd8');b.box(dx,32,dy,94,4,66,'#c8281c');b.box(dx,37,dy,70,6,44,'#a81c14','#d83828');b.box(dx,26,dy+30.6,88,3,1,'#ffc820');
    b.box(dx,12,dy+30.5,60,12,1,'#2a3a4a','#8ac8e8');b.box(dx,46,dy,5,14,5,'#ffc820');b.box(dx,54,dy,18,7,3,'#ffc820','#ffe060')});
   const[kx,ky]=spot(dx+110,dy+70,74,true);fenceV(M,kx-46,ky-60,ky+60,[[ky+6,ky+40]],'#8a6a48',16);fenceH(M,kx-46,kx+46,ky+60,[],'#8a6a48',16);fenceV(M,kx+46,ky-60,ky+60,[],'#8a6a48',16);fenceH(M,kx-46,kx+46,ky-60,[],'#8a6a48',16);
@@ -875,7 +875,7 @@ function buildCity(){const D=MAPDATA,M=mkMap(D.w*MU,D.h*MU,GRASS),rnd=seeded(11)
   M.spots={king:[kx-70,ky+24]}}
  /* THE THRIFT STORE: donation bins out front */
  {const[tx,ty]=spot(P(505),P(134),20,true);for(let i=0;i<3;i++)put('donate',tx-18+i*18,ty);spawn(M,'alleycat',tx+40,ty+30);M.spots.thrift=[tx,ty+30]}
- /* LANTERN PLAZA: dumpsters behind the big buildings, alley cats, a few crates, and a storm drain out the back */
+ /* FAIRLOOK PLAZA: dumpsters behind the big buildings, alley cats, a few crates, and a storm drain out the back */
  {const big=BG.filter(b=>b.x>P(585)&&b.x<P(960)&&b.y<P(160)&&b.w*b.h>2500).sort((a,b)=>b.w*b.h-a.w*a.h).slice(0,6);
   for(const b of big){const s=around(b,16).find(p=>p[1]>30&&free(p[0],p[1],22)&&ground(p[0],p[1]));if(s)dumpAt(s[0],s[1]);const c=spot(b.x-12,b.y+b.h/2,8);put(rnd()<.5?'crate':'can',c[0],c[1])}
   for(let i=0;i<10;i++){const s=spot(P(600+rnd()*340),P(10+rnd()*140),10);if(cell(s[0],s[1])===4)spawn(M,'alleycat',s[0],s[1])}
@@ -883,7 +883,7 @@ function buildCity(){const D=MAPDATA,M=mkMap(D.w*MU,D.h*MU,GRASS),rnd=seeded(11)
   const f=spot(P(760),P(90),10);M.spots.fair=[f[0],f[1]];
   /* BIG TOM holds the middle of the lot, with what he has taken */
   const tm=spot(P(800),P(118),22,true);spawn(M,'tom',tm[0],tm[1]);const th=spot(tm[0]+50,tm[1]+20,14);cont(M,'hoard',th[0],th[1]);M.spots.tom=[tm[0]-70,tm[1]+30]}
- /* the other shops along Lantern Rd get a dumpster each */
+ /* the other shops along Fairlook Rd get a dumpster each */
  for(const b of BG.filter(b=>b.y<P(330)&&b.x<P(585)&&b.x>P(120)&&b.w*b.h>1500).slice(0,5)){const s=around(b,16).find(p=>free(p[0],p[1],22)&&ground(p[0],p[1]));if(s){dumpAt(s[0],s[1]);spawn(M,'alleycat',s[0]+30,s[1]+20)}}
  /* every dumpster is somewhere a raccoon can climb out of after dark; add a few behind houses so the night comes from all sides */
  for(let i=0,n=0;i<400&&n<6;i++){const h=H[(rnd()*H.length)|0],x=h.x+h.w/2,y=h.y-20;if(Math.hypot(x-M.home.x,y-M.home.y)>500&&free(x,y,22)&&cell(x,y)===0){dumpAt(x,y);n++}}
@@ -2543,23 +2543,23 @@ function pedHostile(p,dt,dc,sees){const lv=heatLv();
    (can I get a kiss), MAMA (runs on no sleep, pushing Bean) and LIL BOTTIE
    (born in the server; here he is a sidewalk delivery robot who runs the
    feed); from Sprouts / Sproutwild / Rootdeep, RANGER (keeps the paths),
-   SCOUT (catalogues everything), PIP and THE ELDER (who remembers the cat
-   that kept this street before you: Lantern).
+   SCOUT (catalogues everything), PIP and THE ELDER (who remembers when the
+   street was a cow field).
    Each one lives in a real house on the map, keeps a day (walks the
    sidewalks to work, the parks, the plaza, home), talks to the cat, has a
    chain of three asks, and likes you more the more you help. Friends stop
    reporting you; good friends feed you; close friends cover for you.
    They talk to each other too.
-   Moves and catchphrases are canon from the other games; the asks, the
-   houses and everything Lantern are Claude's, to rename or cut freely.
+   Moves and catchphrases are canon from the other games; the asks and the
+   houses are Claude's, to rename or cut freely.
    ===================================================================== */
 Object.assign(ITEMS,{
  q_gauge:{n:"GAS GUY'S TIRE GAUGE",v:30,r:2,c:'#c8ccd4',q:1},q_binky:{n:"BEAN'S BINKY",v:30,r:2,c:'#f8a8c8',q:1},
  q_chip:{n:"BOTTIE'S MEMORY CHIP",v:30,r:2,c:'#40a0ff',q:1},q_notebook:{n:"SCOUT'S FIELD NOTEBOOK",v:30,r:2,c:'#78c870',q:1},
- q_kite:{n:"PIP'S KITE",v:30,r:2,c:'#f8d030',q:1},q_collar:{n:"LANTERN'S OLD COLLAR",v:30,r:2,c:'#c8a040',q:1},
+ q_kite:{n:"PIP'S KITE",v:30,r:2,c:'#f8d030',q:1},q_collar:{n:"THE ELDER'S OLD BROOCH",v:30,r:2,c:'#c8a040',q:1},
  q_whistle:{n:"POINTS'S LUCKY WHISTLE",v:30,r:2,c:'#ff9a3a',q:1},q_shard:{n:'THE SUN SHARD',v:40,r:3,c:'#ffe27a',q:1}});
 DECOR.push({id:'twostar',n:'TWO STAR SIGN',lock:'nb_GASGUY'},{id:'kissbox',n:'LOVE LETTER MAILBOX',lock:'nb_CORBIN'},{id:'mobile',n:"BEAN'S MOBILE",lock:'nb_MAMA'},
- {id:'ringlight',n:"BOTTIE'S RING LIGHT",lock:'nb_BOTTIE'},{id:'lantern',n:"RANGER'S LANTERN",lock:'nb_RANGER'},{id:'codex',n:"SCOUT'S FIELD GUIDE",lock:'nb_SCOUT'},
+ {id:'ringlight',n:"BOTTIE'S RING LIGHT",lock:'nb_BOTTIE'},{id:'lantern',n:"RANGER'S CAMP LAMP",lock:'nb_RANGER'},{id:'codex',n:"SCOUT'S FIELD GUIDE",lock:'nb_SCOUT'},
  {id:'chalk',n:"PIP'S CHALK CAT",lock:'nb_PIP'},{id:'rocker',n:"THE ELDER'S ROCKER",lock:'nb_ELDER'},
  {id:'scoreboard',n:'THE HOME SCOREBOARD',lock:'nb_POINTS'},{id:'shard',n:'THE SUN SHARD',lock:'nb_THORNBACK'});
 
@@ -2609,7 +2609,7 @@ RANGER:{n:'RANGER',c:'#f8a070',tag:'KEEPS THE PATHS',spd:36,home:'creek',
  feed:'Here. Berries. I always share the berries.',perk:'Close friends: his flashlight. Coyotes and dogs near him back off.',
  q:[{n:'MARK YOUR TURNS',k:'visit',num:3,xp:60,ask:['Three trail markers in the parks. Orange posts.','Touch each one. Learn the way.','Then come back here. Most do not.'],done:['You came back.','Most do not. That is not a joke. Have a berry.','He shares his berries. You will hear that about me. It is true.']},
   {n:'THE HOWLING',k:'kill',foe:'coyote',num:1,xp:120,ask:['Something has been howling in my park.','Thornback was the garden\'s problem. This one is mine.','It only comes out after dark. You climb. Remember that.'],done:['Quiet park tonight.','You went out in the dark for somebody else\'s park.','That is what a keeper does.']},
-  {n:'A HUNDRED YEARS',k:'give',it:'acorn',num:5,xp:120,deco:'lantern',ask:['Acorns. Five.','A park needs trees more than it needs me.','I will plant them. In a hundred years somebody\'s cat will climb them.'],done:['Five. Good ones.','Take my old lantern for your yard. The light helps. Out there, and at home.']}],
+  {n:'A HUNDRED YEARS',k:'give',it:'acorn',num:5,xp:120,deco:'lantern',ask:['Acorns. Five.','A park needs trees more than it needs me.','I will plant them. In a hundred years somebody\'s cat will climb them.'],done:['Five. Good ones.','Take my old camp lamp for your yard. The light helps. Out there, and at home.']}],
  fav:[['acorn',4],['rope',2],['feather',3]],favAsk:'Need {n} {i} for the trails.',favDone:'Good. The trails thank you. Quietly.'},
 SCOUT:{n:'SCOUT',c:'#a8f080',tag:'CATALOGUES EVERYTHING',spd:34,home:'parkE',
  days:[[[0,'creek','watch'],[80,'parkE','watch'],[160,'parkW','watch'],[270,'home','porch']],[[0,'parkW','watch'],[90,'shelter','watch'],[180,'home','porch']]],
@@ -2623,20 +2623,20 @@ SCOUT:{n:'SCOUT',c:'#a8f080',tag:'CATALOGUES EVERYTHING',spd:34,home:'parkE',
 PIP:{n:'PIP',c:'#f8d030',tag:'LIVES BY THE BIG PARK',spd:40,kid:1,home:'parkW',
  days:[[[0,'playW','play'],[120,'home','porch']],[[0,'home','porch'],[30,'playW','play'],[130,'playE','play'],[200,'home','porch']]],
  intro:['KITTY!','Are you Will and Erin\'s cat? I am Pip. I live by the big park.','Folks around here always need something. I need a friend. You can be it.'],
- idle:['Tag! You are it! ...You are not playing.','I saw a hawk. It was THIS big.','My mom says do not pet strange cats. You are not strange. You are my friend.','The Elder tells the best stories. Ask her about Lantern.','Can cats come to school?','Louie barked at me. I think it means I love you.'],
+ idle:['Tag! You are it! ...You are not playing.','I saw a hawk. It was THIS big.','My mom says do not pet strange cats. You are not strange. You are my friend.','The Elder tells the best stories. Ask her about the cow field.','Can cats come to school?','Louie barked at me. I think it means I love you.'],
  feed:'You can have my cheese stick. I do not like cheese sticks. I love you.',perk:'Close friends: he points animal control the wrong way.',
  q:[{n:'TAG',k:'tag',num:1,xp:40,ask:['Let\'s play tag! I chase, you... let me catch you.','Just once! I will be gentle!'],done:['I CAUGHT YOU!','You are so soft. You are the softest friend.']},
   {n:'KITE STRING',k:'give',it:'string',num:3,xp:60,ask:['I am making a kite. I need string. Three pieces.','The last kite went in a tree. The tree kept it.'],done:['String! Now it can fly!','When it flies I am gonna tell it your name.']},
   {n:'THE KITE',k:'find',it:'q_kite',at:'shelter',xp:110,deco:'chalk',ask:['The kite flew! It flew so good.','Then it flew to Grove Park. By the shelter. It is still there.','Can you get it? Kitty please?'],done:['MY KITE!','You are the best friend I ever had. Even better than my fish.','I drew you on the sidewalk. In chalk. It is at your house now.']}],
  fav:[['band',2],['string',2],['cap',3]],favAsk:'Can I have {n} {i}? For a fort!',favDone:'The fort is getting SO big.'},
-ELDER:{n:'THE ELDER',c:'#c8a8f8',tag:'REMEMBERS LANTERN',spd:20,home:'across',
+ELDER:{n:'THE ELDER',c:'#c8a8f8',tag:'REMEMBERS EVERYTHING',spd:20,home:'across',
  days:[[[0,'home','porch'],[270,'home','inside']],[[0,'home','porch'],[270,'home','inside']]],
- intro:['Well, look who it is. Come up on the porch. I do not bite.','I have lived on this street longer than the streetlights.','Before Will and Erin, a cat kept this street. Her name was Lantern.'],
- idle:['Lantern used to sit right where you are sitting.','Old promises keep a street together. Feeding cats is one of them.','That Marcus. Hated everything since he was nine.','Every keeper before you came back changed. Mostly wiser. Some just taller.','The night belongs to the raccoons. The porch belongs to us.','When the streetlight flickers, that is her saying hello. I am old. Let me have it.'],
+ intro:['Well, look who it is. Come up on the porch. I do not bite.','I have lived on this street longer than the streetlights.','I have seen a lot of cats come and go on this street. You have a good face.'],
+ idle:['This whole street was a cow field when I was a girl. The cows were nicer.','Old promises keep a street together. Feeding cats is one of them.','That Marcus. Hated everything since he was nine.','Every cat on this street came back changed. Mostly wiser. Some just rounder.','The night belongs to the raccoons. The porch belongs to us.','When the streetlight flickers, that is my husband saying hello. I am old. Let me have it.'],
  feed:'There is a bowl on the porch. There is always a bowl on the porch.',perk:'Close friends: her porch is a sanctuary. Heat cools fast there.',
- q:[{n:'A FEATHER',k:'give',it:'feather',num:1,xp:40,ask:['Bring me a feather, would you?','I like to know the birds are still out there.','Lantern brought me one every spring. Never the bird. Just the feather.'],done:['Oh. Oh, that is a good one.','Just like she used to. You will do, little one.']},
-  {n:'THE JINGLE',k:'give',it:'tag',num:1,xp:80,ask:['Lantern wore a tag. Brass. It jingled when she came home.','Bring me a tag like it. Any tag. I would like to hear that sound again.'],done:['(jingle)','...','There it is. Thank you, dear. Sit a while.']},
-  {n:'THE OLD COLLAR',k:'find',it:'q_collar',at:'upcreek',xp:200,deco:'rocker',ask:['Lantern\'s collar. She lost it the last summer she was out.','Up the creek in Grove Park, past where the geese sleep. I could never walk that far.','It is old and brass and it does not matter. It matters. Would you look?'],done:['...','That is it. That is her collar.','No. You keep it. You wear it. This street needs a keeper, and she would want it to be you.','(THE OLD COLLAR is on the cat screen now. So is her rocker, for your yard.)']}],
+ q:[{n:'A FEATHER',k:'give',it:'feather',num:1,xp:40,ask:['Bring me a feather, would you?','I like to know the birds are still out there.','My husband brought me one every spring. Never the bird. Just the feather.'],done:['Oh. Oh, that is a good one.','Just like he used to. You will do, little one.']},
+  {n:'THE JINGLE',k:'give',it:'tag',num:1,xp:80,ask:['My husband\'s keys had a little brass tag. It jingled when he came home.','Bring me a tag like it. Any tag. I would like to hear that sound again.'],done:['(jingle)','...','There it is. Thank you, dear. Sit a while.']},
+  {n:'THE BROOCH',k:'find',it:'q_collar',at:'upcreek',xp:200,deco:'rocker',ask:['My brooch. I lost it by the creek the summer I met my husband.','Up the creek in Grove Park, past where the geese sleep. I could never walk that far.','It is old and brass and it does not matter. It matters. Would you look?'],done:['...','That is it. That is my brooch.','Sixty years in that creek and it still shines. Like him.','Here. I had a little brass tag made for you. For a collar. And take my old rocker, I never sit in it anyway.','(THE OLD BRASS collar is on the cat screen now. So is her rocker, for your yard.)']}],
  fav:[['feather',2],['tag',1],['yarn',1]],favAsk:'If you are passing, {n} {i} would make an old woman happy.',favDone:'Bless you. Sit a minute.'},
 /* down south, past the highway */
 POINTS:{n:'POINTS',c:'#ff9a3a',tag:'KEEPS SCORE',spd:40,home:'gas',
@@ -2651,7 +2651,7 @@ POINTS:{n:'POINTS',c:'#ff9a3a',tag:'KEEPS SCORE',spd:40,home:'gas',
 THORNBACK:{n:'OLD THORNBACK',c:'#8ac070',tag:'SLEEPS LIKE A BOULDER',spd:5,turtle:1,nohouse:1,home:'river',
  days:[[[0,'home','porch']],[[0,'home','porch']]],
  intro:['(A rock on the riverbank. The rock has a face.)','...','...Mm. Mmmm. A cat.','Your Will came down here once. Looking for a sun shard. A whole crowd of sprouts climbing on me to wake me up.','You are only one cat. You will do. I am Thornback. The river is mine. Mostly I sleep on it.'],
- idle:['...zzz...','Mm. Still here.','The river says hello. It says it slowly.','A hundred winters on this bank. The highway is new. Fifty winters. New.','The raccoons dig. I do not like the raccoons.','Will lit a lantern up north, they say. I was asleep for all of it. I hear it was nice.','Slow down, little cat. The river is not going anywhere.'],
+ idle:['...zzz...','Mm. Still here.','The river says hello. It says it slowly.','A hundred winters on this bank. The highway is new. Fifty winters. New.','The raccoons dig. I do not like the raccoons.','Will and Erin grew a whole garden once, they say. Sprouts everywhere. I slept through it.','Slow down, little cat. The river is not going anywhere.'],
  feed:'There is a fish on the rock. I was saving it. For years. Take it.',perk:'Close friends: the bank is his. Near him, animals leave you be and heat cools fast.',
  q:[{n:'THE LITTER',k:'litter',num:4,xp:70,ask:['Mm. People throw things in my river.','Cans. Bags. Four of them on the bank, upstream and down.','Walk over them. Push them out. I would, but it would take me until spring.'],done:['...The water tastes like water again.','Mm. Thank you. That will last me a hundred years.']},
   {n:'THE NESTS',k:'kill',foe:'raccoon',num:2,near:'river',xp:120,ask:['The raccoons. They dig up the nests on my bank.','Not my nests. The ducks. It is a bank. It is for everybody.','Two of them. Chase them off. Gently. Or not gently.'],done:['The ducks are back.','I watched it all. Slowly. It was very exciting. I almost woke up.']},
@@ -2661,7 +2661,7 @@ THORNBACK:{n:'OLD THORNBACK',c:'#8ac070',tag:'SLEEPS LIKE A BOULDER',spd:5,turtl
 const WWR=28,WWW=11;
 /* they talk to each other: [a, b, what a says, what b says] */
 const NBPAIRS=[['GASGUY','CORBIN','Two stars.','Can I get a kiss though?'],['CORBIN','MAMA','Can I get a kiss?','NOT near the baby, Corbin.'],['BOTTIE','GASGUY','bzzt. Rate my stream.','One star. The audio.'],
- ['SCOUT','RANGER','Field note: you patrolled the creek twice.','It whispered once. Write that down.'],['PIP','ELDER','Tell the Lantern story again!','Again? Sit down, then.'],['BOTTIE','SCOUT','bzzt. Can I film the owl?','NO flash photography!'],
+ ['SCOUT','RANGER','Field note: you patrolled the creek twice.','It whispered once. Write that down.'],['PIP','ELDER','Tell the cow field story again!','Again? Sit down, then.'],['BOTTIE','SCOUT','bzzt. Can I film the owl?','NO flash photography!'],
  ['MAMA','ELDER','She is finally asleep.','Then you sit too, dear.'],['PIP','RANGER','Ranger! Can I come on patrol?','Mark your turns, kid.'],['PIP','BOTTIE','Robot! Do a rap!','bzzt. Pip. Pip. Hip. Hop. CLANK.'],
  ['CORBIN','ELDER','Can I get a kiss?','On the cheek, you sweet boy.'],['GASGUY','RANGER','Your park. Two stars.','Your face. Same.'],['SCOUT','MAMA','Field note: Bean is awake.','Bean is ALWAYS awake.'],
  ['BOTTIE','CORBIN','bzzt. Say something for the feed.','Can I get a kiss, internet?'],['GASGUY','MAMA','That stroller. Two stars. Squeaky wheel.','I KNOW about the wheel.'],
@@ -2687,7 +2687,7 @@ const CHORES={GASGUY:{n:'WASHING HIS CAR',fx:'water',spray:1,line:'Two stars. Fo
 const nbS=id=>{const N=SV.nb||(SV.nb={});return N[id]||(N[id]={rel:0,q:0,given:false,prog:0,met:false,mk:0,has:0,fav:null})};
 const nbQ=id=>{const s=nbS(id),Q=NBS[id].q;return s.q<Q.length?Q[s.q]:null};
 const nbLv=id=>Math.floor(nbS(id).rel);
-function nbUnlocks(){if(SV.nb&&SV.nb.ELDER&&SV.nb.ELDER.q>=3&&!COLLARS.some(c=>c[0]==='OLD COLLAR'))COLLARS.push(['OLD COLLAR','#c8a040'])}
+function nbUnlocks(){if(SV.nb&&SV.nb.ELDER&&SV.nb.ELDER.q>=3&&!COLLARS.some(c=>c[0]==='OLD BRASS'))COLLARS.push(['OLD BRASS','#c8a040'])}
 function nbRel(id,d,quiet){const s=nbS(id),lv0=Math.floor(s.rel);s.rel=clamp(s.rel+d,0,5);const lv=Math.floor(s.rel);
  if(!quiet&&lv>lv0){const P=NBS[id],what=lv===2?'FRIENDS: '+P.n+' WILL NOT REPORT YOU':lv===3?'GOOD FRIENDS: '+P.n+' WILL FEED YOU ONCE A TRIP':lv===4?'CLOSE FRIENDS: '+P.perk.replace('Close friends: ',''):lv===5?P.n+' WOULD DO ANYTHING FOR YOU':P.n+' LIKES YOU';say(what,3.6,P.c);snd(660,.1,990,'triangle',.04)}
  if(!quiet&&d<0&&lv<lv0)say(NBS[id].n+' LIKES YOU LESS',2.2,'#ff8a7a')}
@@ -3118,13 +3118,13 @@ DAYS.yardsale={n:'YARD SALE DAY',d:'Tables out on the lawns, full of good stuff.
 /* ---------------- the treasures ---------------- */
 /* id, name, colour, the hint on the shelf, where it is buried (a function of the map) */
 const TREASURES=[
- {id:'t_bell',set:0,n:"LANTERN'S BELL",c:'#e8c060',h:"In the Elder's roses. She never found it."},
+ {id:'t_bell',set:0,n:"THE ELDER'S DINNER BELL",c:'#e8c060',h:"In the Elder's roses. She rang it for dinner, a long time ago."},
  {id:'t_gring',set:0,n:"ERIN'S GRANDMA'S RING",c:'#fff0b0',h:'Erin lost it planting tulips at Marigold Park.'},
  {id:'t_ptag',set:0,n:"LOUIE'S PUPPY TAG",c:'#f0a050',h:'Louie buried it as a puppy. Somewhere with good digging in Grove Park.'},
  {id:'t_dice',set:0,n:"MARCUS'S LUCKY DICE",c:'#f8f8f8',h:'Double or nothing. He threw them over his back fence.'},
  {id:'t_phone0',set:0,n:"WILL'S FIRST PHONE",c:'#5a6a7a',h:'Down a drain by the drive-thru, years ago. One selfie on it.'},
  {id:'t_mic',set:1,n:"BOTTIE'S FIRST MIC",c:'#40a0ff',h:'Before the feed, there was a mic. Behind the thrift store.'},
- {id:'t_review',set:1,n:'A FIVE-STAR REVIEW',c:'#ffd94d',h:'Gas Guy wrote one once. He buried it at Lantern Plaza out of shame.'},
+ {id:'t_review',set:1,n:'A FIVE-STAR REVIEW',c:'#ffd94d',h:'Gas Guy wrote one once. He buried it at Fairlook Plaza out of shame.'},
  {id:'t_letter',set:1,n:"CORBIN'S FIRST LOVE LETTER",c:'#f070a8',h:'Never sent. Under a bench at Marigold Park.'},
  {id:'t_lens',set:1,n:"SCOUT'S LOST LENS",c:'#a8f0ff',h:'Where the creek bends in Grove Park.'},
  {id:'t_ckey',set:1,n:"THE CROW'S FIRST KEY",c:'#ffe060',h:'Hidden by the shelter in Grove Park, then forgotten.'},
@@ -3224,8 +3224,8 @@ function buildLoot(){let b;
                      paint shelf, a mini fridge and a jar of betting money.
                      Marcus is in there: he complains, he never throws you out.
    THE ELDER'S SITTING ROOM  open while she sits on the porch. Photos of
-                     Lantern on the wall (look at them), a sewing basket, a
-                     candy dish, and Lantern's old basket (a nap: full health,
+                     the street long ago on the wall (look at them), a sewing basket, a
+                     candy dish, and her yarn basket (a nap: full health,
                      once a trip).
    PIP'S TREEHOUSE   up the ladder in his back yard. The club box, a pile of
                      comics, and Pip's binoculars: look through them and the
@@ -3298,7 +3298,7 @@ function roomsBuild(){
  /* the Elder's sitting room */
  {const M=room('elder',"THE ELDER'S SITTING ROOM",240,200,'#b89870',[120,200]);paint(M,50,60,140,90,'#7a3a4a');furn(M,30,30,40,34,14,'#6a5a8a','#8a7aa8');furn(M,170,150,40,24,8,'#8a6a48');
   M.ops.push(b=>{for(let i=0;i<4;i++){b.box(80+i*24,20,1,16,12,1.2,'#5a4030');b.box(80+i*24,20,1.8,12,9,.6,['#c8c0b0','#b0a898','#d0c8b8','#a89880'][i])};b.cyl(200,4,40,12,12,6,10,'#c86a3a','#e89060');b.cyl(200,7,40,9,9,1,10,'#f0e0d0')});
-  cont(M,'sewing',60,100);cont(M,'dish',190,170);M.specials=[{k:'photos',x:110,y:22,n:'LOOK AT THE PHOTOS'},{k:'basket',x:200,y:58,n:"CURL UP IN LANTERN'S OLD BASKET"}];
+  cont(M,'sewing',60,100);cont(M,'dish',190,170);M.specials=[{k:'photos',x:110,y:22,n:'LOOK AT THE PHOTOS'},{k:'basket',x:200,y:58,n:"CURL UP IN HER YARN BASKET"}];
   M.msg="THE ELDER'S SITTING ROOM. IT SMELLS LIKE TEA AND AN OLD CAT.";M.light='#ffe8c8'}
  /* Pip's treehouse */
  {const M=room('tree',"PIP'S TREEHOUSE",150,130,'#a87a48',[75,130]);furn(M,10,10,30,24,12,'#3a6ac0','#5a8ae0');cont(M,'clubbox',25,46);furn(M,110,14,28,20,6,'#e8e0d0');cont(M,'comics',124,48);
@@ -3350,10 +3350,10 @@ function doorNear(){if(!RUN)return null;if(RUN.inside){const M=RUN.M,x=M.exit;if
   for(const sp of M.specials||[]){if(RUN.inside.used[sp.k])continue;if(Math.hypot(C.x-sp.x,C.y-sp.y)<22)return{k:'door',special:sp,n:sp.n}}return null}
  for(const d of CITY.doors||[]){if(Math.hypot(C.x-d.x,C.y-d.y)>24)continue;if(d.id==='vet')return{k:'door',d,shut:true,n:'THE VET CLINIC. NO, THANK YOU.'};
   return doorOpen(d)?{k:'door',d,n:(d.tree?'CLIMB UP: ':'SLIP IN: ')+d.n}:{k:'door',d,shut:true,n:night()?d.n+' IS SHUT FOR THE NIGHT':d.id==='elder'?'SHE IS NOT ON THE PORCH. THE DOOR IS SHUT.':'WAIT FOR THE DOOR TO OPEN'}}return null}
-const PHOTOS=["A PHOTO: a gray cat on this very porch. On the back, in pencil: LANTERN, SUMMER 1998.","A PHOTO: the Elder, young, laughing, with a gray cat asleep across her shoulders.","A CLIPPING: LOCAL CAT LEADS LOST BOY HOME FROM GROVE PARK. The boy in the picture has Pip's ears."];
+const PHOTOS=["A PHOTO: this very porch, brand new. On the back, in pencil: FAIRLOOK GROVE, SUMMER 1961. THE COW FIELD IS GONE.","A PHOTO: the Elder, young, laughing, at the county fair, holding a blue ribbon for her pie.","A CLIPPING: FAIRLOOK GROVE PIE CONTEST, 1974. FIRST PLACE, AGAIN. The judge in the picture has Marcus's eyebrows."];
 function doorUse(P){if(P.special){const k=P.special.k,I=RUN.inside;I.used[k]=1;
   if(k==='photos'){const n=(SV.photos=(SV.photos||0)+1);say(PHOTOS[(n-1)%PHOTOS.length],6,'#e8d8b8');addXP(15)}
-  if(k==='basket'){C.hp=catStats().hp;C.groom=2.5;{const c=C;setTimeout(()=>{c.stretch=1.5},2600)}say("LANTERN'S OLD BASKET. STILL WARM, SOMEHOW. (FULL HEALTH)",3.5,'#a8f080')}
+  if(k==='basket'){C.hp=catStats().hp;C.groom=2.5;{const c=C;setTimeout(()=>{c.stretch=1.5},2600)}say("HER YARN BASKET, BY THE RADIATOR. WARM. (FULL HEALTH)",3.5,'#a8f080')}
   if(k==='binoc'){const S=SP.city;let got=0;const t=(S.digs||[]).filter(d=>d.kind==='tdig'&&!d.found&&!RUN.looted[d.id]).sort((a,b)=>Math.hypot(a.x-C.x,a.y-C.y)-Math.hypot(b.x-C.x,b.y-C.y))[0];if(t){t.found=true;S.tip=(S.tip||[]).concat([t]);got++}
    if(S.lost&&S.lost.st==='lost'){S.lost.tipped=true;got++}say(got?"THROUGH PIP'S BINOCULARS: "+(t?'SOMETHING OLD BURIED, MARKED GOLD ON YOUR MAP. ':'')+(S.lost&&S.lost.tipped?'A LOST CAT, MARKED TOO.':''):"THROUGH PIP'S BINOCULARS: JUST BIRDS.",4,'#ffd94d')}
   snd(660,.08,990,'triangle',.04);return}
@@ -3778,7 +3778,7 @@ function drawSouth(){if(RUN.inside)return;const M=RUN.M;
   mPush();mT(b.x,DECKZ-2.5,b.y);mRY(yaw);mS(Wd,5,L);dk(MESH.cube,{c:[.62,.62,.6]});mPop();
   for(const s of[-1,1]){mPush();mT(b.x-b.ty*s*(Wd/2-1),DECKZ+2.5,b.y+b.tx*s*(Wd/2-1));mRY(yaw);mS(2,5,L);dk(MESH.cube,{c:[.72,.72,.7]});mPop()}
   for(const s of[-1,1])for(const u of[-1,1]){const px=b.x+b.tx*u*(b.half+2)-b.ty*s*(b.hw-6),pz=b.y+b.ty*u*(b.half+2)+b.tx*s*(b.hw-6);mPush();mT(px,0,pz);mS(7,DECKZ-5,7);draw(MESH.cube,{c:[.55,.55,.53]});mPop();
-   /* the painted tag on the pillar: a little lantern */
+   /* the painted tag on the pillar: a little paw print */
    if(s<0&&u<0){mPush();mT(px-b.tx*3.6,10,pz-b.ty*3.6);mRY(yaw);mS(5,6,.4);draw(MESH.cube,{c:hex('#ffb040')});mPop()}}
   mPush();mT(b.x,.15,b.y);mRY(yaw);mS(Wd,.2,L);drawT(MESH.cube,{c:[0,0,.05],a:.32,unlit:true});mPop()}
  const bl=RUN.ball;if(bl&&seen(bl.x,bl.y)){shadow(bl.x,bl.y,3);mPush();mT(bl.x,3+bl.z,bl.y);mS(6);draw(MESH.sph,{c:hex('#e84a3a')});mPop()}}
@@ -4070,7 +4070,7 @@ function wwStart(){RUN.wwDrained=false;RUN.wwFl=[0,2.1,4.2].map(a=>({a}));RUN.ww
 function wwAct(n,dt,dc,wander){const W=wwSite(RUN.M);if(!W)return;
  if(n.act==='build'){wander(30,n.B.spd*.6);if(n.cool<=0&&dc<300&&Math.random()<dt*.4){n.cool=R(8,14);nbSay(n,['Bro. BRO. Look at it.','Hydro jet, bro.','*CLANG* ...it is fine.','Double or nothing, the seal holds.'][(Math.random()*4)|0])}}
  else if(n.act==='party'){const i=RUN.npcs.indexOf(n),a=i*.9,tx=W.x+Math.cos(a)*(WWR+20),ty=W.y+Math.sin(a)*(WWR+20);if(Math.hypot(n.x-tx,n.y-ty)>4)walkTo(n,tx,ty,n.B.spd,dt);else n.yaw+=wrapA(Math.atan2(W.x-n.x,W.y-n.y)-n.yaw)*Math.min(1,dt*2);
-  if(n.cool<=0&&dc<260&&Math.random()<dt*.3){n.cool=R(8,15);nbSay(n,n.id==='BOTTIE'?'bzzt. DROP THE BEAT.':n.id==='GASGUY'?'Three stars. The dip is good.':n.id==='THORNBACK'?'...Mm. I made it.':n.id==='POINTS'?'Plus ten for the slide!':n.id==='ELDER'?'Lantern would have hated this. She would have loved it.':'POOL PARTY!')}}}
+  if(n.cool<=0&&dc<260&&Math.random()<dt*.3){n.cool=R(8,15);nbSay(n,n.id==='BOTTIE'?'bzzt. DROP THE BEAT.':n.id==='GASGUY'?'Three stars. The dip is good.':n.id==='THORNBACK'?'...Mm. I made it.':n.id==='POINTS'?'Plus ten for the slide!':n.id==='ELDER'?'In my day the river was free. ...Pass me a floatie.':'POOL PARTY!')}}}
 function wwUpdate(dt){if(RUN.inside&&!coop())return;const M=RUN.M,W=wwSite(M);if(!W)return;const st=wwStage(),wet=st>=1&&!RUN.wwDrained,flow=st>=2&&wet;
  for(const f of RUN.wwFl)f.a+=dt*(flow?.42:0);
  anyP(()=>{if(C.down||C.up||RUN.inside)return false;const dx=C.x-W.x,dy=C.y-W.y,d=Math.hypot(dx,dy);
@@ -4226,7 +4226,7 @@ let padCam=null,padJump=null;
  const j=state==='raid'&&!!C.perchOK;if(j!==padJump){padJump=j;const el=document.querySelector('.tb[data-b=dash]');if(el)el.classList.toggle('ready',j)}}})();
 /* =====================================================================
    OUTDOOR CAT — THE BUILD SITE
-   A new house is going up on an empty lot (LANTERN BUILD CO., the sign
+   A new house is going up on an empty lot (GROVE BUILD CO., the sign
    says). A chain-link fence with a gate; you can squeeze under it.
    It goes up over the trips: a slab and rebar, then the frame, then the
    walls in house wrap, then a roof and windows and a SOLD sign.
@@ -4671,7 +4671,7 @@ function buildEscape(){let b;
 (()=>{const md=miniDraw;miniDraw=function(mx,my,k,big){md(mx,my,k,big);louMini(mx,my,k);movMini(mx,my,k)}})();
 /* =====================================================================
    OUTDOOR CAT — THE LOST AND FOUND BOARD
-   A corkboard on Lantern Plaza, covered in notes from people you have
+   A corkboard on Fairlook Plaza, covered in notes from people you have
    never met. Read it (A) and three notes go up for the trip; the things
    they lost are out there somewhere (pink on the map). Find one, carry
    it back to the board, and the stranger's thank-you is waiting: a few
@@ -4992,35 +4992,38 @@ function buildMktDecor(D){buildStall();
  D('lights',b=>{for(const x of[-14,14])b.box(x,9,0,1,18,1,'#5a4a3a');for(let i=0;i<9;i++){const x=-14+i*3.5,y=17-Math.sin(i/8*3.14)*4;b.box(x,y,0,1.4,1.4,1.4,['#ffe070','#ff9a7a','#9ad0ff'][i%3])}})}
 /* =====================================================================
    OUTDOOR CAT — THE INTRO
-   A short film made in the engine, in the real town, with its own tune.
-   It plays the first time you press a button on the title (so the sound
-   can start), and any time from the menu (WATCH THE INTRO). Any button
-   skips it.
+   A short film made in the engine, in the real town of Fairlook Grove,
+   with its own tune. It plays the first time you press a button on the
+   title (so the sound can start), and any time from the menu (WATCH THE
+   INTRO). Each shot has one or more caption cards: a TAP (any button, or
+   the screen) moves on to the next card; HOLD it to skip the whole intro.
      0  NORTH COAST STUDIOS PRESENTS (while the town loads)
      1  DRONE: up off the roof, and there is Fairlook Grove
      2  DRONE: down the main street, over the traffic
      3  the yard: Will, Erin, Louie, and you
-     4  the Elder's porch: Lantern, the cat before you
-     5  the neighbors: Mama and Bean, Marcus and his lazy river, Pip, Ranger
-     6  DRONE: round the park and the creek (a turtle is asleep down there)
-     7  a trash can, and what is in it; the Crow buys anything shiny
-     8  danger: a car that will not stop, the animal control van
-     9  DRONE, after dark: the raccoon crew, the lit windows
+     4  the neighbors: Mama and Bean, Marcus and his lazy river, Pip, Ranger
+     5  what a cat can do: sniff out scents, snap photos, jump up on a car
+     6  a trash can, and the Crow's market
+     7  danger: a car that will not stop, the animal control van
+     8  and more: storm nights, a job with the raccoon crew, four cats on one screen
+     9  DRONE, after dark, over the lit town
      10 home by dark: down into the yard at dusk, the title
+   Cameras are placed with a clear line to what they look at, so a house
+   or a parked car never sits between the lens and the cat.
    ===================================================================== */
 MOODS.intro={div:1,sc:[262,294,330,349,392,440,494,523],pat:[0],wave:'sine',dec:.05,bass:null,vol:.00001};
 let INT=null;
 const ISHOTS=[
  {d:4,cap:[''],mus:null},
  {d:8.5,cap:['THIS IS FAIRLOOK GROVE.','A REAL TOWN. THE NAMES ARE CHANGED, TO PROTECT THE CATS.'],mus:'calm'},
- {d:6.5,cap:['THE STREETS ARE BUSY. THE CARS DO NOT STOP FOR CATS.'],mus:'calm'},
+ {d:6,cap:['THE STREETS ARE BUSY. THE CARS DO NOT STOP FOR CATS.'],mus:'calm'},
  {d:8,cap:['WILL AND ERIN LIVE ON A QUIET STREET, WITH LOUIE: A SHIBA WHO THINKS HE IS A FIGHTER.','AND WITH YOU. THEIR OUTDOOR CAT.'],mus:'calm'},
- {d:7.5,cap:['BEFORE YOU, A CAT NAMED LANTERN KEPT THIS STREET.','THE ELDER STILL LEAVES A BOWL OUT FOR HER.'],mus:'calm'},
  {d:13,cap:['MAMA HAS BEEN UP SINCE 4. BEAN HAS NOT SLEPT SINCE SHE WAS BORN.','MARCUS IS BUILDING A LAZY RIVER. IN HIS BACK YARD. BRO.','PIP WANTS A FRIEND. YOU WILL DO.','RANGER KEEPS THE PARKS. HE ALWAYS SHARES HIS BERRIES.'],mus:'bouncy',nb:['MAMA','MARCUS','PIP','RANGER']},
- {d:7,cap:['THERE ARE PARKS, AND A CREEK, AND A TURTLE WHO HAS BEEN ASLEEP FOR FIFTY WINTERS.'],mus:'bouncy'},
- {d:6.5,cap:['BINS. YARD SALES. BURIED TREASURE.','THE CROW BUYS ANYTHING SHINY.'],mus:'bouncy'},
+ {d:12,cap:['HOLD SNIFF, AND THE WORLD TURNS TO SCENT.','SNAP PHOTOS FOR YOUR SCRAPBOOK.','JUMP UP ON A CAR. NO DOG CAN REACH YOU UP THERE.'],mus:'bouncy',feat:['sniff','photo','perch']},
+ {d:7,cap:['BINS. YARD SALES. BURIED TREASURE.','TRADE IT ALL AT THE CROW\'S MARKET. HE BUYS ANYTHING SHINY.'],mus:'bouncy'},
  {d:7.5,cap:['BUT BE CAREFUL. PEOPLE TALK, CARS ARE FAST,','AND ANIMAL CONTROL HAS A NET.'],mus:'tense'},
- {d:8,cap:['AFTER DARK, THE RACCOONS RUN THE TOWN.','THEY ARE ALWAYS LOOKING FOR A CAT ON LOOKOUT.'],mus:'night'},
+ {d:12,cap:['STORM NIGHTS. FALLING BRANCHES. FLOODED STREETS.','JOBS WITH THE RACCOON CREW. YOU KEEP LOOKOUT.','AND UP TO FOUR CATS ON ONE SCREEN.'],mus:'night',feat:['storm','heist','coop']},
+ {d:6,cap:['AFTER DARK, THE TOWN LIGHTS UP.'],mus:'night'},
  {d:10,cap:['GO OUT. MAKE FRIENDS. BRING SOMETHING HOME.','AND WHATEVER HAPPENS OUT THERE...'],mus:'finale'}];
 /* ---------------- the tune: its own, in sections that follow the shots ---------------- */
 const ITUNE={
@@ -5034,33 +5037,53 @@ function introTune(){if(itT)return;itI=0;itT=setInterval(()=>{try{if(!INT||state
   const T=ITUNE[k],t=ac.currentTime,i=itI++,m=T.mel[i%T.mel.length];if(m>=0){musNote(T.sc[m],t,T.w,T.v,k==='night'?1.2:.32);if(k==='finale')musNote(T.sc[(m+2)%T.sc.length],t,'sine',T.v*.6,.5)}
   if(i%4===0)musNote(T.sc[T.bass[(i>>2)%T.bass.length]]/2,t,'sine',T.v*1.6,k==='night'?1.4:.9);
   if(T.hat===1&&i%2===1)noise(.03,.03,7000);if(T.hat===2&&i%4===2)noise(.08,.06,300,'lowpass');if(k==='finale'&&i%8===0)noise(.12,.05,200,'lowpass')}catch(e){}},230)}
+/* ---------------- a camera with a clear view ----------------
+   from (x,z), the first direction (starting from a preferred one) where nothing solid stands between the
+   subject and a camera dist away, and the camera itself is not inside anything */
+function iView(x,z,dist,pref){const M=CITY;for(let k=0;k<16;k++){const a=pref+(k%2?1:-1)*Math.ceil(k/2)*.39,ex=x+Math.cos(a)*dist,ez=z+Math.sin(a)*dist;
+  let ok=!mapBlocked(M,ex,ez,6);for(let f=.15;ok&&f<=1;f+=.15)if(mapBlocked(M,x+(ex-x)*f,z+(ez-z)*f,3))ok=false;if(ok)return[Math.cos(a),Math.sin(a)]}return[Math.cos(pref),Math.sin(pref)]}
+/* a clear spot near a point, with room around it for the camera */
+function iOpen(x,z){return nbWalkable(CITY,x,z)}
 /* ---------------- the cast and the places ---------------- */
 function introStart(from){const M=CITY,H=M.home,P=nbPlaces(M),Hs=nbHomes(M);
  const en=nbEdgeNear(H.x,H.y+90),q=en?edgeAt(en.E,clamp(en.s,60,en.E.len-60)):[H.x,H.y+80,1,0];
  const can=M.cont.filter(c=>c.kind==='can').sort((a,b)=>Math.hypot(a.x-H.x,a.y-H.y)-Math.hypot(b.x-H.x,b.y-H.y))[0]||{x:H.x+40,y:H.y+40};
  const dump=(M.dumps&&M.dumps[0])||[P.drive[0],P.drive[1]],W=wwSite(M);
  const door=id=>Hs[id]?{d:Hs[id].door,cx:Hs[id].cx,cy:Hs[id].cy}:null;
- INT={from:from||'title',t:0,shot:0,st:0,keep:{x:C.x,y:C.y,ax:C.ax,ay:C.ay,up:C.up,z:C.z},street:q,edge:en&&en.E,can,dump:{x:dump[0],y:dump[1]},park:P.parkE||P.creek,river:P.river,ww:W,
-  elder:door('ELDER'),nb:{MAMA:door('MAMA'),MARCUS:W?{d:[W.x-WWR-14,W.y-12],cx:W.x,cy:W.y}:door('MARCUS'),PIP:door('PIP'),RANGER:P.parkE?{d:P.parkE,cx:P.parkE[0]+40,cy:P.parkE[1]}:door('RANGER')},ready:false,cars:[]};
+ const car=M.cars.slice().sort((a,b)=>Math.hypot(a.x-H.x,a.y-H.y)-Math.hypot(b.x-H.x,b.y-H.y)).find(c=>!mapBlocked(M,c.x+c.w/2,c.y+c.h+30,8))||M.cars[0];
+ INT={from:from||'title',t:0,shot:0,st:0,keep:{x:C.x,y:C.y,ax:C.ax,ay:C.ay,up:C.up,z:C.z},street:q,edge:en&&en.E,can,dump:{x:dump[0],y:dump[1]},park:P.parkE||P.creek,river:P.river,ww:W,car,
+  nb:{MAMA:door('MAMA'),MARCUS:W?{d:[W.x-WWR-14,W.y-12],cx:W.x,cy:W.y}:door('MARCUS'),PIP:door('PIP'),RANGER:P.parkE?{d:P.parkE,cx:P.parkE[0]+40,cy:P.parkE[1]}:door('RANGER')},ready:false,cars:[],hold:0,views:{}};
+ const parkOpen=iOpen(INT.park[0]+60,INT.park[1]+40);INT.parkSpot=parkOpen;
  /* the places it shows: build their part of town while the title card is up */
- const S=[[H.x,H.y,1300],[q[0],q[1],900],[can.x,can.y,500],[INT.dump.x,INT.dump.y,1100],[INT.park[0],INT.park[1],1000]];for(const k in INT.nb){const n=INT.nb[k];if(n)S.push([n.d[0],n.d[1],500])}if(INT.elder)S.push([INT.elder.d[0],INT.elder.d[1],500]);
+ const S=[[H.x,H.y,1300],[q[0],q[1],900],[can.x,can.y,500],[INT.dump.x,INT.dump.y,1100],[INT.park[0],INT.park[1],1000],[car.x,car.y,500]];for(const k in INT.nb){const n=INT.nb[k];if(n)S.push([n.d[0],n.d[1],500])}
  INT.todoT=CITY.tiles.filter(t=>!t.built&&S.some(s=>Math.abs(t.x-s[0])<s[2]+350&&Math.abs(t.y-s[1])<s[2]+350));INT.todoB=[];const seenB=new Set();for(const s of S)for(const B of bldsNear(CITY,s[0]-s[2],s[0]+s[2],s[1]-s[2],s[1]+s[2]))if(!B.mesh&&!seenB.has(B)){seenB.add(B);INT.todoB.push(B)}
+ /* cameras with a clear view, worked out once */
+ for(const k in INT.nb){const n=INT.nb[k];if(!n)continue;const[fx,fz]=iFace(n);INT.views[k]=iView(n.d[0],n.d[1],60,Math.atan2(fz,fx))}
+ INT.views.can=iView(can.x,can.y,55,Math.atan2(q[1]-can.y,q[0]-can.x));INT.views.park=iView(parkOpen[0],parkOpen[1],55,.6);INT.views.car=iView(car.x+car.w/2,car.y+car.h/2,70,1.57);INT.views.dump=iView(INT.dump.x,INT.dump.y+20,90,1.2);
  /* a few cars to drive about in the street shots */
  const E=NETW.edges.filter(e=>!e.fast&&Math.hypot(e.p[0][0]-H.x,e.p[0][1]-H.y)<1400);for(let k=0;k<12&&E.length;k++){const e=k<3&&INT.edge?INT.edge:E[(Math.random()*E.length)|0];INT.cars.push({e,s:R(0,e.len),sp:R(40,70),dir:Math.random()<.5?1:-1,col:['#c84a3a','#3a6ac0','#e8e8e0','#2a2a30','#58a858','#e8c040'][k%6]})}
  state='intro';CAM.init=false;RN.far=2600;introTune()}
 function introEnd(){const K=INT.keep;Object.assign(C,{x:K.x,y:K.y,ax:K.ax,ay:K.ay,up:K.up,z:K.z});state=INT.from==='menu'?'menu':'title';SV.introSeen=1;svSave();INT=null;CAM.init=false;RN.far=0;itSec=null}
+/* a tap: on to the next caption card (or the next shot) */
+function introNext(){const S=ISHOTS[INT.shot],n=S.cap.length,k=Math.min(n-1,Math.floor(INT.st/S.d*n));if(k<n-1){INT.st=(k+1)/n*S.d+.01}else{INT.st=0;INT.shot++;if(INT.shot>=ISHOTS.length){introEnd();return}introCue(INT.shot)}snd(660,.03,0,'triangle',.02)}
+const IHOLD=.8;
 function introUpdate(dt){INT.t+=dt;
- if(INT.t>.6&&(pressed('a')||pressed('b')||pressed('start'))){introEnd();return}
+ /* hold any button to skip it all; a tap moves on a card */
+ const held=!!(IN.a||IN.b||IN.start||INT.touchDown);if(INT.t>.4){if(held)INT.hold+=dt;else{if(INT.hold>0&&INT.hold<IHOLD&&INT.shot>0)introNext();INT.hold=0}if(INT.hold>=IHOLD){introEnd();return}}
+ if(!INT)return;
  /* the title card waits until the town is ready (up to eight seconds) */
  if(INT.shot===0){const t0=performance.now();while(INT.todoT.length&&performance.now()-t0<14)tileBuild(CITY,INT.todoT.shift());while(!INT.todoT.length&&INT.todoB.length&&performance.now()-t0<14)bldMesh(INT.todoB.shift());
   INT.ready=!INT.todoT.length&&!INT.todoB.length;if(!INT.ready&&INT.t<8){INT.st=Math.min(INT.st+dt,ISHOTS[0].d-.05);return}}
  INT.st+=dt;for(const c of INT.cars){c.s+=c.sp*dt*c.dir;if(c.s>c.e.len)c.s-=c.e.len;if(c.s<0)c.s+=c.e.len}
  const S=ISHOTS[INT.shot];if(INT.st>=S.d){INT.st=0;INT.shot++;if(INT.shot>=ISHOTS.length){introEnd();return}introCue(INT.shot)}}
-function introCue(i){try{if(i===3)setTimeout(()=>typeof meow==='function'&&meow(),3000);if(i===8)setTimeout(()=>noise(.45,.3,4200,'bandpass'),1600);if(i===9&&typeof ACALL!=='undefined')setTimeout(()=>ACALL.raccoon(.8),1800);if(i===10&&typeof ACALL!=='undefined')setTimeout(()=>ACALL.dog(.5),5000)}catch(e){}}
+function introCue(i){try{if(i===3)setTimeout(()=>typeof meow==='function'&&meow(),3000);if(i===7)setTimeout(()=>noise(.45,.3,4200,'bandpass'),1600);if(i===8)setTimeout(()=>noise(1.6,.25,110,'lowpass'),900);if(i===10&&typeof ACALL!=='undefined')setTimeout(()=>ACALL.dog(.5),5000)}catch(e){}}
+/* on a phone: a tap moves on, a long press skips */
+document.addEventListener('touchstart',e=>{if(state==='intro'&&INT){INT.touchDown=true;e.preventDefault()}},{capture:true,passive:false});
+document.addEventListener('touchend',e=>{if(state==='intro'&&INT){INT.touchDown=false;e.preventDefault()}},{capture:true,passive:false});
 /* ---------------- drawing ---------------- */
 const ease=u=>u*u*(3-2*u);
 function icam(eye,tgt,fov){CAM.x=tgt[0];CAM.z=tgt[2];CAM.init=true;setCam(eye,tgt,fov||.72)}
-function iLight(k){if(k==='night'){setLight([.3,.8,.5],[.25,.28,.45],[.2,.2,.32]);setFog('#0c1020',600,2300)}else if(k==='dusk'){setLight([.6,.5,.3],[.95,.62,.42],[.44,.38,.46]);setFog('#e8a080',700,2300)}else{setLight([.35,.8,.48],[.82,.78,.7],[.48,.48,.54]);setFog('#9cc8ec',800,2400)}}
+function iLight(k){if(k==='night'){setLight([.3,.8,.5],[.25,.28,.45],[.2,.2,.32]);setFog('#0c1020',600,2300)}else if(k==='dusk'){setLight([.6,.5,.3],[.95,.62,.42],[.44,.38,.46]);setFog('#e8a080',700,2300)}else if(k==='sniff'){setLight([.35,.8,.48],[.33,.31,.35],[.24,.2,.32]);setFog('#1a0e2a',500,1600)}else if(k==='storm'){setLight([.3,.8,.5],[.3,.32,.4],[.24,.25,.32]);setFog('#1e2430',400,1400)}else{setLight([.35,.8,.48],[.82,.78,.7],[.48,.48,.54]);setFog('#9cc8ec',800,2400)}}
 /* the town around a point, all of it out to Rr: ground, trees, houses, a few cars */
 function iTown(x,z,Rr){for(const t of CITY.tiles){if(!t.all&&(Math.abs(t.x-x)>Rr+350||Math.abs(t.y-z)>Rr+350))continue;if(!t.built)tileBuild(CITY,t);if(t.ground)draw(t.ground,{tex:TEXGROUND});if(t.mesh)draw(t.mesh)}
  for(const B of bldsNear(CITY,x-Rr,x+Rr,z-Rr,z+Rr))draw(bldMesh(B));
@@ -5068,57 +5091,79 @@ function iTown(x,z,Rr){for(const t of CITY.tiles){if(!t.all&&(Math.abs(t.x-x)>Rr
 function iLit(x,z,Rr,a){for(const B of bldsNear(CITY,x-Rr,x+Rr,z-Rr,z+Rr)){if(!B.win||((B.x*7+B.y*13)|0)%10>6)continue;for(const w of B.win){sprite(w[0],w[1],w[2],9,hex('#ffa040'),.95*a,true);sprite(w[0],w[1],w[2]+2,26,hex('#ffa040'),.35*a,true)}}
  for(const l of CITY.lamps){if(Math.abs(l.x-x)>Rr||Math.abs(l.y-z)>Rr)continue;sprite(l.x,39,l.y+6,24,hex('#ffe9a0'),.7*a,true)}}
 function iCar(x,z,yaw,col,kind){mPush();mT(x,0,z);mRY(yaw);if(kind==='van')draw(MESH.van);else{draw(MESH.carB,{c:hex(col||'#3a6ac0')});draw(MESH.carD)}mPop();shadow(x,z,18,.3)}
-function iCat(x,z,yaw,o){shadow(x,z,5.4);drawBeast(myCat(),'introcat',x,z,yaw,Object.assign({cat:1,happy:true},o||{}))}
+function iCat(x,z,yaw,o,model){shadow(x,z,5.4);drawBeast(model||myCat(),'introcat'+((o&&o.tag)||''),x,z,yaw,Object.assign({cat:1,happy:true},o||{}))}
 function iFace(n){const ax=n.cx-n.d[0],az=n.cy-n.d[1],l=Math.hypot(ax,az)||1;return[-ax/l,-az/l]}
-function sceneIntro(dt){const i=INT.shot,u=Math.min(1,INT.st/ISHOTS[i].d),e=ease(u),M=CITY,H=M.home;ADT=dt;
+/* look at (x,z) from a clear direction v, dist away, h up */
+function iLook(x,z,v,dist,h,ty,fov){icam([x+v[0]*dist,h,z+v[1]*dist],[x,ty||8,z],fov)}
+function iFeature(k,v){const M=CITY;
+ if(k==='sniff'){iLight('sniff');const p=INT.parkSpot,V=INT.views.park;iLook(p[0],p[1],V,58-v*12,26,6);frameBegin();iTown(p[0],p[1],600);iCat(p[0],p[1],Math.atan2(-V[0],-V[1])+.8,{crouch:true,tag:'s'});
+  /* a squirrel and its trail in green, something buried in gold */const sx=p[0]+V[1]*30,sz=p[1]-V[0]*30;drawBeast(ANI.squirrel,'intsq',sx,sz,0,{scale:FOES.squirrel.sc});for(let j=0;j<6;j++)sprite(sx-j*6,4,sz+j*4,9,hex('#a8f080'),.55-j*.07,true);
+  const gx=p[0]-V[1]*26,gz=p[1]+V[0]*26;for(let j=0;j<4;j++){const w=((time*.5+j/4)%1);sprite(gx,2+w*30,gz,6+w*6,hex('#ffd94d'),.6*(1-w),true)}frameEnd();return}
+ if(k==='photo'){iLight('day');const p=INT.parkSpot,V=INT.views.park;iLook(p[0],p[1],V,50,18,8);frameBegin();iTown(p[0],p[1],600);iCat(p[0],p[1],Math.atan2(-V[0],-V[1]),{tag:'p'});
+  const dx=p[0]-V[0]*40,dz=p[1]-V[1]*40;drawBeast(ANI.deer,'intdeer',dx,dz,Math.atan2(V[0],V[1])+1.2,{scale:FOES.deer.sc});if(v>.55&&v<.62)INT.flash=1;frameEnd();return}
+ if(k==='perch'){iLight('day');const c=INT.car,cx=c.x+c.w/2,cz=c.y+c.h/2,V=INT.views.car;iLook(cx,cz,V,72,30,10);frameBegin();iTown(cx,cz,600);
+  mPush();mT(cx,0,cz);mRY(c.w>c.h?1.5708:0);draw(MESH.carB,{c:hex('#3a6ac0')});draw(MESH.carD);mPop();const up=ease(clamp((v-.2)/.25,0,1));iCat(cx+V[0]*(1-up)*22,cz+V[1]*(1-up)*22,Math.atan2(V[0],V[1]),{y:16*up+Math.sin(up*Math.PI)*8,tag:'j',jump:up>0&&up<1?up:-1});
+  const gx=cx+V[0]*26+V[1]*10,gz=cz+V[1]*26-V[0]*10;shadow(gx,gz,6);drawCast('LOUIE',gx,gz,Math.atan2(cx-gx,cz-gz),{id:'intdog',c:[.55,.42,.3],happy:false});if(((time*3)|0)%2&&up>.5)INT.woof=1;frameEnd();return}
+ if(k==='storm'){iLight('storm');const q=INT.street,tx=q[2],ty=q[3];if(((time*1.3)|0)%4===0&&(time*1.3)%1<.15)setLight([.3,.8,.5],[1.2,1.2,1.3],[.8,.8,.9]);const cx=q[0]+tx*40,cz=q[1]+ty*40;
+  iLook(cx,cz,[-ty,tx],80,30,6);frameBegin();iTown(cx,cz,600);for(let j=0;j<6;j++){mPush();mT(cx+tx*(j*24-60)-ty*(j%2?10:-8),.25,cz+ty*(j*24-60)+tx*(j%2?10:-8));mS(14,1,10);drawT(MESH.disc,{c:hex('#5a7a9a'),a:.5,unlit:true});mPop()}
+  iCat(cx-ty*14,cz+tx*14,Math.atan2(tx,ty),{tag:'st',ears:true});for(let j=0;j<220;j++){const fx=((j*97.3)%420)-210,fz=((j*61.7)%380)-190,h=(70-((time*260+j*37)%80));sprite(cx+fx+((time*260+j*37)%80)*.4,h,cz+fz,1.2,hex('#c8d8ff'),.55,true,9)}frameEnd();return}
+ if(k==='heist'){iLight('night');const d=INT.dump,V=INT.views.dump;iLook(d.x,d.y+20,V,95,34,8);frameBegin();iTown(d.x,d.y,700);prop(PROP.dump,d.x,0,d.y);
+  for(let j=0;j<3;j++){const a=j*2.1+time*.3,x=d.x+Math.cos(a)*16,z=d.y+20+Math.sin(a)*7;shadow(x,z,5);drawBeast(ANI.raccoon,'intrac'+j,x,z,Math.atan2(d.x-x,d.y-z),{scale:FOES.raccoon.sc,atk:-1})}
+  const lx=d.x+V[0]*20+V[1]*26,lz=d.y+20+V[1]*20-V[0]*26;ringAt(lx,lz,14,'#ffd94d',.6,true);iCat(lx,lz,Math.atan2(d.x-lx,d.y-lz),{tag:'h',crouch:true});
+  const gx=d.x-V[1]*70,gz=d.y+20+V[0]*70;shadow(gx,gz,5);drawCast('P3',gx,gz,Math.atan2(d.x-gx,d.y-gz),{id:'intclerk'});sprite(gx+(d.x-gx)*.35,2,gz+(d.y-gz)*.35,40,hex('#fff4c0'),.3,true);iLit(d.x,d.y,700,1);frameEnd();return}
+ if(k==='coop'){/* four views, four cats, four corners of town */const H=CITY.home,P=nbPlaces(CITY),spots=[[H.x,H.y+30],INT.parkSpot,P.plaza||[H.x+400,H.y],P.creek||[H.x-300,H.y+300]],W=cv.width,Hh=cv.height,cols=[0,3,5,2];
+  spots.forEach((s,j)=>{RN.view=[j%2?W/2|0:0,j<2?Hh/2|0:0,W/2|0,Hh/2|0];const fa=RN.asp;RN.asp=RN.view[2]/RN.view[3];iLight('day');const p=iOpen(s[0],s[1]),V=iView(p[0],p[1],55,j);iLook(p[0],p[1],V,55,26,6);frameBegin();iTown(p[0],p[1],500);
+   iCat(p[0],p[1],time*.8+j,{tag:'c'+j,happy:true,nosit:true},catModel(cols[j]%COATS.length,j%COLLARS.length));frameEnd();RN.asp=fa});RN.view=null;return}}
+function sceneIntro(dt){const i=INT.shot,S=ISHOTS[i],u=Math.min(1,INT.st/S.d),e=ease(u),M=CITY,H=M.home;ADT=dt;
  if(i===0){setFog('#000000',1,2);setCam([0,10,0],[0,0,-10],.72);frameBegin();frameEnd();return}
+ if(S.feat){const n=S.feat.length,k=Math.min(n-1,Math.floor(u*n)),v=u*n-k;return iFeature(S.feat[k],v)}
  if(i===1){/* drone: straight up off the roof, tilting to show the town */iLight('day');const h=40+e*360,back=40+e*520;icam([H.x+back*.35,h,H.y+back],[H.x,0,H.y-e*240],.85);frameBegin();iTown(H.x,H.y-e*200,1150);frameEnd();return}
  if(i===2){/* drone: low along the street, over the cars */iLight('day');const E=INT.edge;if(!E){frameBegin();frameEnd();return}const pos=edgeAt(E,E.len*.15+u*E.len*.7),tx=pos[2],ty=pos[3];
   icam([pos[0]-tx*120-ty*40,90-e*30,pos[1]-ty*120+tx*40],[pos[0]+tx*60,0,pos[1]+ty*60],.8);frameBegin();iTown(pos[0],pos[1],900);frameEnd();return}
  if(i===3){setLight([.35,.85,.45],[.86,.82,.72],[.52,.54,.58]);setFog('#9cc8ec',380,900);const cx=160,cz=124;CAM.x=cx;CAM.z=cz;setCam([cx-60+e*20,30-e*8,cz+95-e*35],[cx-4,9,cz-8],.72);
   const kc={x:C.x,y:C.y};C.x=cx;C.y=cz;frameBegin();drawYard();drawFolks();iCat(cx,cz,Math.PI,{});frameEnd();C.x=kc.x;C.y=kc.y;return}
- if(i===4){iLight('dusk');const n=INT.elder;if(!n){frameBegin();frameEnd();return}const[fx,fz]=iFace(n),d=n.d,ex=d[0]+fx*75+fz*(20-e*12),ez=d[1]+fz*75-fx*(20-e*12),yaw=Math.atan2(fx,fz);
-  icam([ex,32-e*4,ez],[d[0],10,d[1]],.72);frameBegin();iTown(d[0],d[1],700);const rx=d[0]+Math.cos(yaw)*12,rz=d[1]-Math.sin(yaw)*12;prop(MESH.rocker,rx,0,rz,yaw+Math.sin(time*1.4)*.04);
-  shadow(d[0],d[1],5);drawCast('ELDER',d[0],d[1],yaw,{id:'intEl',talk:u>.5});prop(PROP.bowl,d[0]+fx*14,0,d[1]+fz*14);iCat(d[0]+fx*18-fz*16,d[1]+fz*18+fx*16,yaw+Math.PI+.6,{});
-  /* Lantern: a warm glow where she used to sit */sprite(d[0]+fx*14,6,d[1]+fz*14,18,hex('#ffd080'),.25+.1*Math.sin(time*2),true);frameEnd();return}
- if(i===5){iLight('day');const L=ISHOTS[5].nb,k=Math.min(L.length-1,Math.floor(u*L.length)),v=u*L.length-k,id=L[k],n=INT.nb[id];INT.who=id;if(!n){frameBegin();frameEnd();return}
-  const[fx,fz]=iFace(n),d=n.d,ex=d[0]+fx*60-fz*20*(1-v),ez=d[1]+fz*60+fx*20*(1-v),yaw=Math.atan2(fx,fz);icam([ex,24,ez],[d[0],13,d[1]],.72);frameBegin();iTown(d[0],d[1],700);shadow(d[0],d[1],6);
+ if(i===4){iLight('day');const L=S.nb,k=Math.min(L.length-1,Math.floor(u*L.length)),v=u*L.length-k,id=L[k],n=INT.nb[id];INT.who=id;if(!n){frameBegin();frameEnd();return}
+  const V=INT.views[id]||iFace(n),d=n.d,side=(1-v)*.25,vx=V[0]*Math.cos(side)-V[1]*Math.sin(side),vz=V[0]*Math.sin(side)+V[1]*Math.cos(side),yaw=Math.atan2(V[0],V[1]);
+  icam([d[0]+vx*60,24,d[1]+vz*60],[d[0],13,d[1]],.72);frameBegin();iTown(d[0],d[1],700);shadow(d[0],d[1],6);
   drawCast(id,d[0],d[1],yaw,{id:'int'+id,talk:v>.25&&v<.85,happy:true,scale:id==='PIP'?.74:1,npc:id==='RANGER'?'RANGER':null});
   if(id==='MAMA')prop(MESH.stroller,d[0]+Math.sin(yaw+1.2)*12,0,d[1]+Math.cos(yaw+1.2)*12,yaw);
   if(id==='MARCUS'&&INT.ww){const W=INT.ww;for(let j=0;j<28;j++){const a=j/28*6.283;mPush();mT(W.x+Math.cos(a)*WWR,.2,W.y+Math.sin(a)*WWR);mRY(-a);mS(WWW,.3,7.2);draw(MESH.cube,{c:hex('#3a8ac8')});mPop()}for(let j=0;j<3;j++){const a=time*.42+j*2.1;prop(MESH.floatie,W.x+Math.cos(a)*WWR,1,W.y+Math.sin(a)*WWR,-a)}}
-  if(id==='PIP'){const kx=d[0]-fx*30+fz*20,kz=d[1]-fz*30-fx*20;mPush();mT(kx,46+Math.sin(time*2)*4,kz);mRZ(.6+Math.sin(time*1.5)*.2);mS(8,10,1);draw(MESH.cube,{c:hex('#e84a3a')});mPop()}
-  if(id==='RANGER')for(let j=0;j<3;j++)sprite(d[0]+fx*7+Math.cos(yaw)*6+j*1.5,13,d[1]+fz*7-Math.sin(yaw)*6,2.2,hex('#9a3ac0'),1,true);frameEnd();return}
- if(i===6){/* drone: round the park and the creek */iLight('day');const p=INT.park,a=u*1.6+.4,rr=340-e*60;icam([p[0]+Math.cos(a)*rr,200-e*40,p[1]+Math.sin(a)*rr],[p[0],0,p[1]],.8);frameBegin();iTown(p[0],p[1],1000);
-  if(INT.river&&Math.hypot(INT.river[0]-p[0],INT.river[1]-p[1])<900)prop(MESH.turtle,INT.river[0],0,INT.river[1],0);frameEnd();return}
- if(i===7){iLight('day');const c=INT.can;icam([c.x+50-e*20,22,c.y+50-e*20],[c.x,8,c.y],.7);frameBegin();iTown(c.x,c.y,600);prop(PROP.can,c.x+(u>.3&&u<.5?Math.sin(time*40)*.6:0),0,c.y);
-  if(u<.5)prop(PROP.canLid,c.x,11,c.y);else{mPush();mT(c.x+8,.6,c.y+4);mRZ(.2);draw(PROP.canLid);mPop()}iCat(c.x-10,c.y+6,1.2,{});
-  if(u>.5){['#ffd94d','#c8ccd4','#e86a30','#58c8f8'].forEach((col,j)=>{const w=clamp((u-.5-j*.08)*4,0,1);sprite(c.x+(j-1.5)*5,12+w*18,c.y,5,hex(col),w>0?1:0,true)})}
-  if(u>.7){/* the Crow comes down for the shiny one */const w=clamp((u-.7)/.3,0,1);mPush();mT(c.x+30-w*18,40-w*26,c.y-10+w*8);mRY(-1);draw(MESH.crow);mPop()}frameEnd();return}
- if(i===8){iLight('day');const q=INT.street,tx=q[2],ty=q[3],cx=q[0],cz=q[1],first=u<.55,w=first?u/.55:(u-.55)/.45;
+  if(id==='PIP'){const kx=d[0]-V[0]*30+V[1]*20,kz=d[1]-V[1]*30-V[0]*20;mPush();mT(kx,46+Math.sin(time*2)*4,kz);mRZ(.6+Math.sin(time*1.5)*.2);mS(8,10,1);draw(MESH.cube,{c:hex('#e84a3a')});mPop()}
+  if(id==='RANGER')for(let j=0;j<3;j++)sprite(d[0]+V[0]*7+Math.cos(yaw)*6+j*1.5,13,d[1]+V[1]*7-Math.sin(yaw)*6,2.2,hex('#9a3ac0'),1,true);frameEnd();return}
+ if(i===6){iLight('day');const c=INT.can,V=INT.views.can;iLook(c.x,c.y,V,55-e*15,22,8,.7);frameBegin();iTown(c.x,c.y,600);prop(PROP.can,c.x+(u>.15&&u<.3?Math.sin(time*40)*.6:0),0,c.y);
+  if(u<.3)prop(PROP.canLid,c.x,11,c.y);else{mPush();mT(c.x+8,.6,c.y+4);mRZ(.2);draw(PROP.canLid);mPop()}iCat(c.x+V[0]*12+V[1]*8,c.y+V[1]*12-V[0]*8,Math.atan2(-V[0],-V[1]),{});
+  if(u>.3){['#ffd94d','#c8ccd4','#e86a30','#58c8f8'].forEach((col,j)=>{const w=clamp((u-.3-j*.06)*4,0,1);sprite(c.x+(j-1.5)*5,12+w*18,c.y,5,hex(col),w>0?1:0,true)})}
+  if(u>.55){const w=clamp((u-.55)/.3,0,1);mPush();mT(c.x-V[1]*30*(1-w)-V[0]*4,40-w*28,c.y+V[0]*30*(1-w)-V[1]*4);mRY(Math.atan2(-V[0],-V[1]));draw(MESH.crow);mPop()}frameEnd();return}
+ if(i===7){iLight('day');const q=INT.street,tx=q[2],ty=q[3],cx=q[0],cz=q[1],first=u<.55,w=first?u/.55:(u-.55)/.45;
   if(first){icam([cx-ty*95+tx*25,26,cz+tx*95+ty*25],[cx+tx*20,6,cz+ty*20],.75);frameBegin();iTown(cx,cz,700);const cd=(1-w)*260-40;iCar(cx+tx*cd,cz+ty*cd,Math.atan2(-tx,-ty),'#e8e8e0');
    iCat(cx-ty*(w>.7?14:4),cz+tx*(w>.7?14:4),Math.atan2(-ty,tx),{dash:w>.6,ears:true});if(w>.65&&w<.8)iMsgSet('SCREEECH');frameEnd()}
   else{const vx=cx+tx*(w*160-80),vz=cz+ty*(w*160-80);icam([vx-ty*80,32,vz+tx*80],[vx,8,vz],.72);frameBegin();iTown(vx,vz,700);iCar(vx,vz,Math.atan2(tx,ty),null,'van');if(((time*3)|0)%2)sprite(vx+tx*6,20,vz+ty*6,8,hex('#ffa020'),.9,true);frameEnd()}return}
- if(i===9){/* night: the crew at the dumpster, then the drone lifts over the lit town */iLight('night');const d=INT.dump;
-  if(u<.55){const w=ease(u/.55);icam([d.x+95-w*25,34,d.y+105-w*30],[d.x,8,d.y+10],.72);frameBegin();iTown(d.x,d.y,700);prop(PROP.dump,d.x,0,d.y);
-   for(let k=0;k<3;k++){const a=k*2.1+time*.3,x=d.x+Math.cos(a)*18,z=d.y+20+Math.sin(a)*8;shadow(x,z,5);drawBeast(ANI.raccoon,'intrac'+k,x,z,Math.atan2(d.x-x,d.y-z),{scale:FOES.raccoon.sc,atk:-1})}iLit(d.x,d.y,700,1);frameEnd()}
-  else{const w=ease((u-.55)/.45);icam([d.x+120+w*200,60+w*300,d.y+150+w*350],[d.x,0,d.y-w*200],.85);frameBegin();iTown(d.x,d.y-w*150,1150);iLit(d.x,d.y-w*150,1150,1);frameEnd()}return}
+ if(i===9){/* drone over the lit town at night */iLight('night');const d=INT.dump;icam([d.x+120+e*200,80+e*280,d.y+150+e*350],[d.x,0,d.y-e*200],.85);frameBegin();iTown(d.x,d.y-e*150,1150);iLit(d.x,d.y-e*150,1150,1);frameEnd();return}
  if(i===10){/* home by dark: down from the sky into the yard */const dusk=u<.55;setLight([.6,.5,.3],dusk?[.95,.62,.42]:[.4,.38,.55],dusk?[.44,.38,.46]:[.22,.22,.34]);setFog(dusk?'#e8a080':'#141428',380,1000);
   const gx=HOMEPT.gate.x,gy=HOMEPT.gate.y,w=ease(Math.min(1,u/.55));CAM.x=gx;CAM.z=gy;setCam([gx+30-w*10,260-w*230,gy+260-w*180],[gx-10,6,gy-50],.72);
   const kc={x:C.x,y:C.y};C.x=gx;C.y=gy-40;frameBegin();drawYard();drawFolks();iCat(gx,gy-10-Math.min(1,u*1.5)*80,Math.PI,{});sprite(160,30,40,40,hex('#ffd080'),.4,true);frameEnd();C.x=kc.x;C.y=kc.y}}
 let iMsg=null;const iMsgSet=s=>{iMsg={s,t:.6}};
 function hudIntro(){const i=INT.shot,S=ISHOTS[i],u=INT.st/S.d,bar=VH*.12;
  if(i===0){r('#000000',0,0,VW,VH);const a=clamp(Math.min(INT.st/.8,(S.d-INT.st)/.8),0,1);hx.globalAlpha=a;ctext('NORTH COAST STUDIOS',VH/2-14,3,'#ffd94d',null);ctext('PRESENTS',VH/2+10,1,'#c8c8d8',null);hx.globalAlpha=1;
-  if(!INT.ready&&INT.t>3)ctext('...',VH/2+40,1,'#5a5a6a',null);return}
+  if(!INT.ready&&INT.t>3)ctext('...',VH/2+40,1,'#5a5a6a',null);iSkipHint();return}
  r('#000000',0,0,VW,bar);r('#000000',0,VH-bar,VW,bar);
  const f=Math.max(0,1-INT.st/.5,i===ISHOTS.length-1?0:1-(S.d-INT.st)/.4);if(f>0){hx.globalAlpha=f;r('#000000',0,0,VW,VH);hx.globalAlpha=1}
- /* the caption: the shot's lines one after another, each typed out */
- const L=S.cap,n=L.length,k=Math.min(n-1,Math.floor(u*n)),sub=u*n-k,line=L[k]||'',typed=line.slice(0,Math.floor(Math.min(1,sub/.45)*line.length));
+ /* the caption: the shot's cards one after another, each typed out */
+ const L=S.cap,n=L.length,k=Math.min(n-1,Math.floor(u*n)),sub=u*n-k,line=L[k]||'',typed=line.slice(0,Math.floor(Math.min(1,sub/.4)*line.length));
  wrapPx(typed,VW-60,2).slice(0,2).forEach((l,j)=>ctext(l,VH-bar+6+j*16,2,'#ffffff','#000000'));
- if(i===5&&INT.who&&NBS[INT.who]){const B=NBS[INT.who],v=(u*S.nb.length)%1;hx.globalAlpha=clamp(Math.min(v/.12,(1-v)/.12),0,1);text(B.n,24,bar+12,4,B.c,'#120a18');text(B.tag,26,bar+44,1,'#ffffff','#120a18');hx.globalAlpha=1}
+ if(i===4&&INT.who&&NBS[INT.who]){const B=NBS[INT.who],v=(u*S.nb.length)%1;hx.globalAlpha=clamp(Math.min(v/.12,(1-v)/.12),0,1);text(B.n,24,bar+12,4,B.c,'#120a18');text(B.tag,26,bar+44,1,'#ffffff','#120a18');hx.globalAlpha=1}
  if(i===1&&u>.25&&u<.95){hx.globalAlpha=clamp(Math.min((u-.25)/.15,(.95-u)/.15),0,1);text('FAIRLOOK GROVE',24,bar+12,4,'#ffd94d','#120a18');hx.globalAlpha=1}
+ /* the feature cards: a little of each one's HUD */
+ if(S.feat){const fk=S.feat[k];if(fk==='sniff')text('SNIFFING',VW/2,VH-bar-22,1,'#c8a8f8','#120a18','center');
+  if(fk==='photo'){const m=26,w=VW,h=VH;hx.globalAlpha=.85;for(const[x,y,dx,dy]of[[m,bar+8,1,1],[w-m,bar+8,-1,1],[m,h-bar-8,1,-1],[w-m,h-bar-8,-1,-1]]){r('#ffffff',x,y,dx*18,dy*2);r('#ffffff',x,y,dx*2,dy*18)}hx.globalAlpha=1;ctext('NEW: DEER',VH-bar-26,2,'#40a0ff','#120a18');
+   if(INT.flash>0){hx.globalAlpha=INT.flash;r('#ffffff',0,0,VW,VH);hx.globalAlpha=1;INT.flash-=.08}}
+  if(fk==='perch'&&INT.woof){INT.woof=0;ctext('WOOF',VH/2+10,2,'#ffffff','#120a18')}
+  if(fk==='coop'){r('#000000',VW/2-1,bar,2,VH-bar*2);r('#000000',0,VH/2-1,VW,2);['MOCHI','PEPPER','NOODLE','MAX'].forEach((nm,j)=>text(nm,(j%2?VW/2:0)+8,(j<2?bar:VH/2)+6,1,['#ffd94d','#58c8f8','#f070a8','#a8f080'][j],'#120a18'))}}
  if(iMsg&&(iMsg.t-=1/60)>0)ctext(iMsg.s,VH/2-30,3,'#ffffff','#120a18');
  if(i===ISHOTS.length-1&&u>.55){const a=clamp((u-.55)/.2,0,1);hx.globalAlpha=a;logoText('OUTDOOR CAT',VW/2,VH*.26,40);ctext('HOME BY DARK',VH*.26+48,2,'#ffffff','#120a18');hx.globalAlpha=1}
- if(INT.t>.6)text(touchSeen?'TAP TO SKIP':'ANY BUTTON TO SKIP',VW-10,6,1,'#5a5a6a',null,'right')}
+ iSkipHint()}
+function iSkipHint(){if(INT.t<.6)return;const h=clamp(INT.hold/IHOLD,0,1),x=VW-14,y=10;text(touchSeen?'TAP: NEXT · HOLD: SKIP':'TAP: NEXT · HOLD: SKIP',x-14,y-4,1,'#8d94a8',null,'right');
+ if(h>0){hx.strokeStyle='#ffd94d';hx.lineWidth=2;hx.beginPath();hx.arc(x,y,6,-Math.PI/2,-Math.PI/2+h*6.283);hx.stroke()}}
 /* hooks: the first time you press a button on the title (so the sound can start); from the menu any time */
 (()=>{const gu=gameUpdate;gameUpdate=function(dt){if(state==='intro'&&INT){time+=dt;IN=readIn();introUpdate(dt);return}const was=state;gu(dt);if(was==='title'&&state==='menu'&&!SV.introSeen&&!navigator.webdriver)introStart('menu')}})();
 (()=>{const ds=drawScene;drawScene=function(dt){if(state==='intro'&&INT){return sceneIntro(dt)}return ds(dt)}})();
