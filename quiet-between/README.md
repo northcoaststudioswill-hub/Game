@@ -81,6 +81,11 @@ Ten places, picked on the title screen (or by link: `#ox`, `#berth`, `#midwatch`
 - Second gear bench on the tug (right side of the mess): plasma cutter (opens sealed voyage lockers on contract sites), grapple line (SHOVE at an enemy 2-7 m away pulls them to you, through acid if you aim it), site scanner (light beams over salvage and lockers, longer warning before charges), mag-grip boots (longer dodge on Harbor, charges can't knock you down).
 - Daily contract (`#daily`, and a terminal in the bay): one fixed tier-3 contract per calendar day. Best time and best haul for the day are saved on the device. A board in the bay lists the last eight contracts closed.
 
+### Events, crew and tug refits
+- Every contract rolls one event that fires partway through: a storm wall (40 s of blackout and fast filter burn unless you shelter in the bunker), a rival skiff landing its crew, a Lindqvist warden patrol, or a buried colony machine climbing out of the ground.
+- Before a contract or the daily, pick who comes down: Noor (marks salvage, swaps your filter once), Ruslan (fights), Miriam (+20% salvage; gone after the Landing), or alone. Every second drop together raises that crew member's trust.
+- Sealer's ledger (mess, by the table) refits the tug: long-range array (unlocks colony-ruin sites: old machines, 30% better pay), bigger skiff (second pickup ring by the bunker), med bay (faster healing on drops and one revive per drop), workshop (salvage worth 15% more).
+
 ### Combat
 - STRIKE chains jab, cross, knee. Hold STRIKE to charge a heavy blow, release to swing it.
 - SHOVE grabs and throws anyone who isn't heavy (heavies once they're staggered and hurt). Thrown bodies bowl others over and slam walls.
