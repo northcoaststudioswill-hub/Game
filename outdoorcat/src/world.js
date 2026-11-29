@@ -271,6 +271,8 @@ function buildCity(){const D=MAPDATA,M=mkMap(D.w*MU,D.h*MU,GRASS),rnd=seeded(11)
  /* --- the parks: tables, baskets, feeders, and who lives there --- */
  for(let i=0,n=0;i<300&&n<10;i++){const[x,y]=inPark();if(cell(x,y)!==3||!free(x,y,26)||kept(x,y,14))continue;table(M,x,y);if(n%3!==2)cont(M,'basket',x,y-12);else{const c=cont(M,'basket',x+20,y+14);c.ev='picnic'}n++}
  for(let i=0,n=0;i<300&&n<6;i++){const[x,y]=inPark();if(cell(x,y)!==3||!free(x,y,10))continue;if(n<3)cont(M,'feeder',x,y);else if(n<5)cont(M,'can',x,y);else cont(M,'basket',x,y).ev='picnic';n++}
+ /* deer: a herd in Grove Park, a couple in Marigold Park */
+ for(let i=0,n=0,m=0;i<800&&(n<5||m<2);i++){const[x,y]=inPark();if(cell(x,y)!==3||!free(x,y,10))continue;if(x>P(880)&&n<5){spawn(M,'deer',x,y);n++}else if(x<P(500)&&m<2){spawn(M,'deer',x,y);m++}}
  for(let i=0,n=0;i<300&&n<18;i++){const[x,y]=inPark();if(cell(x,y)===3&&free(x,y,8)){spawn(M,'squirrel',x,y);n++}}
  for(let i=0,n=0;i<300&&n<9;i++){const[x,y]=inPark();if(cell(x,y)===3&&free(x,y,8)){spawn(M,'crow',x,y);n++}}
  /* --- out on the streets: strays and crows, never right outside the gate --- */

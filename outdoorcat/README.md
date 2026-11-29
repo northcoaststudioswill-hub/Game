@@ -56,6 +56,25 @@ Nothing lives on Select.
   winding trail is traced, the brown patches are playgrounds, and the small building is an open shelter with
   picnic tables (the cat walks under its roof). There is no water on the map, so there is none in the game:
   the geese keep to Grove Park's big field, and Erin's glove is by the shelter.
+- **Traffic and people.** The streets are a road network traced from the map (centre lines, with each street's
+  width), and things drive it keeping right and turning at the real crossings. Only what is near the cat exists.
+  - **Cars**: a hit knocks the cat flying (more damage the faster). Most drivers brake and honk; about a quarter
+    are not looking. Stopped cars are solid.
+  - **The bus** keeps to the wide streets. **Bikers** ring a bell; still a hit.
+  - **Garbage trucks** stop and empty every can and bin they pass (the crew walks up the driveway). On BIN DAY two
+    are out: get to the bins first. Searching a bin as the truck takes it loses it.
+  - **Accidents**: now and then a car crashes (or hits a deer, a dog or a boss that ran into the road). The wreck
+    sits there smoking, a car's shopping spills on the street to grab, people come to look, traffic stops and goes
+    round, and after a few seconds a police car comes with its siren and parks; an officer gets out.
+  - **Animal control**: from the third trip a white van with an orange stripe may be out. If it sees you, it stops
+    and an officer with a net comes after you. Run, or get up a tree. Caught = the trip ends as CAUGHT and what you
+    carried is lost (Will has to fetch you from the shelter).
+  - **People on the sidewalks**: walkers (say hi; sometimes drop their lunch), **dog walkers** (the dog lunges and
+    bites as far as the leash lets it), joggers (bump you), **kids** (run at you and pick you up to pet you: you
+    are held a moment, but it heals a little), **grumps** (SHOO! - it pushes you off and wakes every animal near),
+    the **mail carrier** (leaves packages on porches you can search). Fewer people at dusk, almost none at night.
+  - **Deer** graze in both parks and bolt when you get close; a third of the time the panic takes them straight
+    over you. Headlights and tail lights at night; the minimap shows police, the van, trucks and the bus.
 - **What kind of day it is** is rolled each time you come home and shown on the gate screen: an ordinary
   day, RAINY DAY (about a third fewer animals out, they see less far, and a dumpster lid does not wake the
   street), BIN DAY (cans and bins hold more), PICNIC IN THE PARK (extra baskets, extra crows), THE DOG GOT
@@ -134,8 +153,11 @@ node test/trip.js 8   a mediocre player (with real pathfinding) takes 8 trips; p
 node test/reach.js    flood-fills both maps: every bin, mission item, exit and spawn can be walked to
 node test/animals.js  skunk spray and stink, a goose chase, the near/far loot odds, climbing (dog can't,
                       raccoon can), an alley cat finding its way round a 280-wide building, BIG TOM, rain
+node test/traffic.js  the road network, cars on the street, a hit, a driver braking, a garbage truck emptying
+                      bins, a crash and the police coming, animal control, a kid, a dog on a leash, a grump,
+                      a deer, the mail carrier, and two minutes of bin day with everything on
 node test/overhead.js renders the neighborhood from straight above, to lay beside the map screenshot
-node test/shots.js    38 screenshots (look at them before claiming a visual fix)
+node test/shots.js    44 screenshots (look at them before claiming a visual fix)
 node test/phone.js    portrait and landscape phone-size screenshots with touch
 ```
 

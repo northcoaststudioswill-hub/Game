@@ -103,6 +103,7 @@ function miniBuild(){const M=CITY,D=MAPDATA,k=MINIW/M.w,c=document.createElement
 function miniDraw(mx,my,k,big){const M=CITY,mw=M.w*k,mh=M.h*k,d=big?3:2;r('#0c0814',mx-1,my-1,mw+2,mh+2);hx.globalAlpha=big?1:.88;hx.drawImage(MINI,mx,my,mw,mh);hx.globalAlpha=1;
  for(const x of M.ext){r('#0c0814',mx+x.x*k-d-1,my+x.y*k-d-1,d*2+2,d*2+2);r('#a8f080',mx+x.x*k-d,my+x.y*k-d,d*2,d*2)}
  for(const q of RUN.drops)if(q.q)r('#f070a8',mx+q.x*k-d,my+q.y*k-d,d*2,d*2);
+ if(RUN.vehs)for(const v of RUN.vehs){const c=v.kind==='police'?(((time*6)|0)%2?'#ff3030':'#3060ff'):v.kind==='van'?'#ffa020':v.kind==='garbage'?'#3ac050':v.kind==='bus'?'#ffe040':v.wreck?'#ff8a20':'#c8c8d0';r(c,mx+v.x*k-1.5,my+v.y*k-1.5,big||v.kind!=='car'?3:2,big||v.kind!=='car'?3:2)}
  for(const e of RUN.foes)if(!e.dead&&(e.al||FOES[e.kind].boss||e.kind==='dog'))r(e.al?'#ff6a5a':'#c88a40',mx+e.x*k-1.5,my+e.y*k-1.5,3,3);
  r('#120a18',mx+C.x*k-d-1,my+C.y*k-d-1,d*2+2,d*2+2);r(((time*4)|0)%2?'#ffd94d':'#ffffff',mx+C.x*k-d,my+C.y*k-d,d*2,d*2);return[mw,mh]}
 function hudRaid(){const s=catStats(),M=RUN.M;
@@ -147,12 +148,12 @@ function hudPause(){shell('PAUSED',pauseFrom==='raid'?areaName(CITY,C.x,C.y)||'O
  const LB={go:'KEEP GOING',mus:'MUSIC: '+(SV.mus===0?'OFF':'ON'),cat:'YOUR CAT',quit:pauseFrom==='home'?'QUIT TO TITLE':(pauseSure?'SURE? YOU LOSE WHAT YOU CARRY':'GIVE UP AND GO HOME')},ids=pauseItems(),it=ids.map(k=>LB[k]);
  it.forEach((s,i)=>{const yy=VH-12-ids.length*21+i*21,on=i===uiSel;hitbox(PX+50,yy-3,200,18,on,()=>{uiSel=i;pauseSure=false});r(on?'#ffd94d':'#0c0814',PX+49,yy-4,202,20);r(on?'#2a3242':'#1a2230',PX+50,yy-3,200,18);ctext(s,yy,1,ids[i]==='quit'?'#ff8a7a':'#ffffff',null)})}
 function hudEnd(win){const R0=RUN.result||{};r(win?'rgba(14,26,14,.86)':'rgba(30,10,12,.86)',0,0,VW,VH);
- ctext(win?'HOME':'KNOCKED OUT',22,5,win?'#a8f080':'#ff6a5a','#120a18');
+ ctext(win?'HOME':R0.caught?'CAUGHT':'KNOCKED OUT',22,5,win?'#a8f080':'#ff6a5a','#120a18');
  let y=82;const line=(a,b,c)=>{text(a,VW/2-110,y,2,'#c8d0e0','#120a18');rtext(b,VW/2+110,y,2,c||'#ffffff','#120a18');y+=18};
  if(win){ctext(R0.n?'You drop it all on the porch. Erin screams a little.':'You come home with nothing, and that is fine.',62,1,'#e0f0d8','#120a18');
   const ids=Object.keys(R0.got||{});ids.slice(0,6).forEach(id=>line(ITEMS[id].n,'x'+R0.got[id],ITEMS[id].c));if(ids.length>6)line('...and more','+'+(ids.length-6));
   line('WORTH','+'+(R0.val||0)+' XP','#58c8f8')}
- else{ctext('You wake up in the yard. Louie is licking your face.',62,1,'#f0d8d8','#120a18');line('LEFT OUT THERE',R0.lost+' THING'+(R0.lost===1?'':'S'),'#ff8a7a');if(R0.kept&&R0.kept.length)line('KEPT (PACK RAT)',String(R0.kept.length),'#a8f080')}
+ else{ctext(R0.caught?'Animal control. Will drove to the shelter to get you. He is not happy.':'You wake up in the yard. Louie is licking your face.',62,1,'#f0d8d8','#120a18');line('LEFT OUT THERE',R0.lost+' THING'+(R0.lost===1?'':'S'),'#ff8a7a');if(R0.kept&&R0.kept.length)line('KEPT (PACK RAT)',String(R0.kept.length),'#a8f080')}
  line('CHASED OFF',String(R0.kills||0));line('TIME OUT',((R0.t||0)/60|0)+':'+String((R0.t||0)%60|0).padStart(2,'0'));if(R0.lvl)line('LEVEL UP','LEVEL '+SV.lvl,'#ffd94d');
  if(RUN.endT>.6&&((time*2)|0)%2)ctext(touchSeen?'TAP':bn('a'),VH-36,3,'#ffffff')}
 

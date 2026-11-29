@@ -59,7 +59,8 @@ function drawFoe(e){const F=FOES[e.kind];if(!seen(e.x,e.y))return;const dy=e.dea
   return}
  shadow(e.x,e.y,e.r*1.1);
  if(e.kind==='skunk'&&e.st==='stamp'){o.charge=1;o.add=(o.add||0)+.15*Math.abs(Math.sin(time*20))}
- const m=e.kind==='dog'?CAST.LOUIE:e.kind==='tom'?ANI.tom:e.kind==='king'?ANI.raccoon:e.kind==='alleycat'?(e.id>.5?ANI.alleycat:ANI.alleycat2):ANI[e.kind];
+ if(e.kind==='deer')o.y=(o.y||0)+3*sc/1.7;
+ const m=e.kind==='deer'?(e.id>.7?ANI.buck:ANI.deer):e.kind==='dog'?CAST.LOUIE:e.kind==='tom'?ANI.tom:e.kind==='king'?ANI.raccoon:e.kind==='alleycat'?(e.id>.5?ANI.alleycat:ANI.alleycat2):ANI[e.kind];
  if(e.kind==='dog')o.c=wind?[.75,.45,.45]:[.5,.42,.4];
  const S=drawBeast(m,'f'+e.id,e.x,e.y,e.yaw,o);
  if(e.dead)return;
@@ -87,6 +88,7 @@ function sceneRaid(dt){const M=RUN.M,S=skyNow(),dk=darkness();setLight(S[0],S[1]
  if(dk>0){const warm=hex('#ffa040');for(const B of M.blds){if(!B.win||B.x>CAM.x+340||B.x+B.w<CAM.x-340||B.y>CAM.z+180||B.y+B.h<CAM.z-430)continue;if(((B.x*7+B.y*13)|0)%10>6)continue;for(const w of B.win){sprite(w[0],w[1],w[2],9,warm,.95*dk,true);sprite(w[0],w[1],w[2]+2,30,warm,.45*dk,true)}}}
  if(dk>0)for(const l of M.lamps){if(!seen(l.x,l.y))continue;sprite(l.x,39,l.y+6,26+2*Math.sin(time*3+l.x),hex('#ffe9a0'),.75*dk,true);discAt(l.x,l.y+8,38,'#ffe9a0',.16*dk,true)}
  for(const c of M.cont)if(seen(c.x,c.y)&&(!c.ev||c.ev===RUN.today))drawCont(c);
+ for(const c of RUN.cont||[])if(seen(c.x,c.y))drawCont(c);
  for(let i=0;i<M.bowls.length;i++){const w=M.bowls[i];if(seen(w.x,w.y))prop(RUN.bowls[i]?PROP.bowlEmpty:PROP.bowl,w.x,0,w.y)}
  /* the ways home */
  for(const x of M.ext){if(!seen(x.x,x.y))continue;const on=RUN.ext===x,pr=on?clamp(RUN.extT/RAID.extractT,0,1):0;ringAt(x.x,x.y,22,'#a8f080',.55+.25*Math.sin(time*4),true);if(pr>0)discAt(x.x,x.y,22*pr,'#a8f080',.4,true);
@@ -98,6 +100,7 @@ function sceneRaid(dt){const M=RUN.M,S=skyNow(),dk=darkness();setLight(S[0],S[1]
   shadow(d.x,d.y,2.6);prop(PROP.loot,d.x,4+bob+hop,d.y,time*2.4+d.x,d.q?1.5:1,{c,add:.08});sprite(d.x,4+bob+hop,d.y,d.q?22:10+I.r*4,c,d.q?.5:.28+I.r*.1,true);
   if(d.q){const t=(time*.8)%1;sprite(d.x,5+t*24,d.y,2.6,c,1-t,true)}}
  for(const e of RUN.foes)drawFoe(e);
+ drawTraffic();
  drawCat(true);
  for(const p of RUN.projs){shadow(p.x,p.y,2,.3);prop(MESH.sph,p.x,7,p.y,0,p.big?3.4:2.2,{c:hex(p.c)});sprite(p.x,7,p.y,p.big?12:8,hex('#ff6a5a'),.35,true)}
  for(const q of RUN.parts)sprite(q.x,Math.max(1,q.z),q.y,2.4,hex(q.c),clamp(q.life*3,0,1),true);

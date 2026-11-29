@@ -20,7 +20,7 @@ function buildMeshes(){let b;
  b=new MB();b.box(0,0,0,1,1,1,'#ffffff');MESH.cube=b.done();
  b=new MB();b.sph(0,0,0,1,1,1,8,6,'#ffffff');MESH.sph=b.done();
  b=new MB();b.cyl(0,0,0,1,1,1,8,'#ffffff');MESH.cyl=b.done();
- buildCast();buildAnimals();buildProps();buildDecor();
+ buildCast();buildAnimals();buildProps();buildDecor();buildTraffic();
  for(const M of[HOME,CITY])buildMap(M)}
 
 /* ---------- the people, and Louie (as in Rootdeep 64's models.js) ---------- */
@@ -84,6 +84,14 @@ function buildAnimals(){let b,m;
  b.box(-1.4,.9,3.8,.9,.9,.4,'#101014');b.box(1.4,.9,3.8,.9,.9,.4,'#101014');b.sph(-2.1,2.4,.6,1.3,1.3,.6,5,3,'#2a2830');b.sph(2.1,2.4,.6,1.3,1.3,.6,5,3,'#2a2830');m.head=b.done();
  b=new MB();b.box(0,-2.3,0,1.6,4.6,1.6,'#2a2830');b.box(0,-4.2,.3,1.8,.8,2,'#f0c8c8');m.leg=b.done();
  b=new MB();for(let i=0;i<6;i++)b.sph(0,.6+i*.2,-1-i*1.7,1-i*.12,1-i*.12,1.2,5,3,'#e8b0b8','#f8d0d4');m.tail=b.done();ANI.opie=m;
+ /* deer: tall, tan, a white tail; the bucks carry antlers */
+ for(const buck of[0,1]){m={};const dt='#8a5a30',dt2='#b07840';
+  b=new MB();b.box(0,0,0,6.4,6,13,dt,dt2);b.box(0,-2.6,.4,5,1,10,'#e8dcc8');m.body=b.done();
+  b=new MB();b.xf(0,2.4,.6,-.5,0,0).box(0,0,0,3.2,7,3.2,dt,dt2).rst();b.box(0,5.6,2.6,4,4,6,dt,dt2);b.box(0,4.8,6,2.4,2.4,2.6,'#6a4024');b.box(0,5.2,7.4,1.4,1.2,.5,'#18141c');
+  b.box(-1.5,6.6,4.4,.9,1,.5,'#18141c');b.box(1.5,6.6,4.4,.9,1,.5,'#18141c');b.xf(-2.6,8,2,0,0,.9).cyl(0,0,0,1.2,.2,3.6,4,dt2,'#e8c8a0').rst();b.xf(2.6,8,2,0,0,-.9).cyl(0,0,0,1.2,.2,3.6,4,dt2,'#e8c8a0').rst();
+  if(buck)for(const s of[-1,1]){b.xf(s*1.4,8.2,2.4,-.3,0,s*.45).cyl(0,0,0,.45,.3,6,4,'#e8dcc0','#fff4e0').rst();b.xf(s*2.6,11,3,.6,0,s*.2).cyl(0,0,0,.35,.2,3.4,4,'#e8dcc0').rst();b.xf(s*3,12,1.6,-.6,0,s*.6).cyl(0,0,0,.35,.2,3.4,4,'#e8dcc0').rst()}
+  m.head=b.done();b=new MB();b.box(0,-3.4,0,1.3,7,1.3,dt,dt2);b.box(0,-6.8,.2,1.4,.8,1.6,'#2a1c14');m.leg=b.done();
+  b=new MB();b.box(0,1,-1,2.4,3,1.2,dt);b.box(0,.6,-1.6,2,2.4,.6,'#ffffff');m.tail=b.done();ANI[buck?'buck':'deer']=m}
  /* BIG TOM: a huge brown tabby with a torn ear and a scar */
  ANI.tom=mkCat({fur:'#6a4a34',fur2:'#8a6448',stripe:'#3a2818',belly:'#a08060',white:'#c8b8a0',eye:'#f8d030',torn:1,sock:'#3a2818',hpatch:[['#e8c8c0',1.6,1.6,4.2,.4,2.6,.4]]});
  b=new MB();b.cyl(0,0,0,9,9,4,14,'#1c1a20','#3a3640');b.cyl(0,4,0,5.6,5.6,.3,12,'#2a2630');b.cyl(0,3,0,5.4,5.4,.8,12,'#c03a3a','#e05a5a');DM.tire=b.done();
