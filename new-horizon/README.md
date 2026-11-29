@@ -34,3 +34,15 @@ Each page is self-contained. Open it in a browser (it needs internet for fonts a
 - Noor's behavior varies by run: waits, flees, or goes looking for Ezra.
 - The sinking is an Ithari extremist bombing. Everyone aboard knows it. Rafael the cook is Ithari, aboard on forged credentials; found out later.
 - Ezra never dies. He always reaches the island. In the slice you can respawn at the last stair.
+
+### Character decisions (latest round)
+- Deaths are quiet: you only know about the ones you saw. Everyone else goes into "You don't know" on the end screen.
+- How Ezra treated people (shoved, calmed, led out, pointed the way, lost track of) is saved for the island, and counts double for Amos.
+- Rafael is never caught during the sinking. When the island finds out is left open, since focus stays pre-island for now.
+- Ila wanders if you let go of her (Q) or get separated from her.
+- Ezra (Will) talks a lot: a stream of short, wry thoughts.
+- Amos (Marcus) is Ezra's one old friend aboard. Ila has no friend aboard.
+- Noor is a partner who suggests routes, argues, and comforts Ila. (The user said "Idk", so this is the default.)
+- Ithari: mixed and human. The extremists are few; the hosts are reluctant, some kind, some cold. Rafael is torn.
+- Beach leadership goes to whoever survived: Merriam, Renaud or Amos. With Amos alive, Ezra is his right hand.
+- Open: whether Amos's signed-off welds ever come out.
