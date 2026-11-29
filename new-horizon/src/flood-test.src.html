@@ -359,7 +359,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   function stairGoesDown(s, dk) { var d = downFrom(dk); if (s.cutDown === dk || (s.blockedOn && s.blockedOn[dk])) return false; return !!d && !!s.at[d]; }
 
   // ================= RANDOM RUN =================
-  var FROM_OPENING = /from=opening/.test(location.search);
+  var FROM_OPENING = /from.opening/.test(location.search + location.hash);
   function rollRun() {
     var fam = [['C18', 'C', [19.2, 14.6], 'Noor said she would put Ila to bed in the cabin, C18.', 30], ['C-SCHOOL', 'C', [38.5, 6.2], 'Ila was in the schoolroom on the cabin deck, drawing.', 20],
       ['B-ATR', 'B', [44, 6], 'Noor wanted to show Ila the big map in the atrium.', 15], ['D-FAM', 'D', [56, 6], 'Noor was visiting the Amars in the family bunks below.', 15], ['B-PROM', 'B', [52, 2.4], 'They went to watch the sunset from the port promenade.', 10], ['A-DOME', 'A', [46, 8], 'Noor was keeping your table in the ballroom, with Ila asleep on two chairs.', 10]];
