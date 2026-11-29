@@ -66,7 +66,13 @@ function hudTree(){shell('SCRATCHING POST',ptsLeft()+' POINT'+(ptsLeft()===1?'':
  wrapPx(n.d+(n.need&&!has(n.id)?' Needs '+n.need[1]+' '+ITEMS[n.need[0]].n+' from the stash (you have '+stashN(n.need[0])+').':''),272,1).slice(0,4).forEach((l,i)=>text(l,PX+14,py+22+i*11,1,'#c8d0e0',null));
  backRow(VH-28)}
 function shadeCss(c,k){const a=shade(c,k);return'rgb('+(a[0]*255|0)+','+(a[1]*255|0)+','+(a[2]*255|0)+')'}
-function hudStash(){shell('THE STASH','WHAT YOU GOT HOME');const ids=Object.keys(ITEMS).filter(k=>!ITEMS[k].q);hitbox(0,0,VW,VH,true,null);
+function stashTabs(){['THE STASH','FIELD NOTES'].forEach((t,i)=>{const x=PX+300-176+i*86,on=i===stashPage;hitbox(x,13,82,18,false,()=>{stashPage=i});r(on?'#ffd94d':'#1a2230',x,13,82,18);ctext(t,17,1,on?'#120a18':'#c8d0e0',null,x+41)})}
+function hudNotes(){shell('FIELD NOTES','');stashTabs();hitbox(0,0,VW,VH,true,null);const met=SV.stats.met||{},K=SV.stats.kills||{},rows=Object.keys(NOTES);
+ rows.forEach((k,i)=>{const y=40+i*24,F=FOES[k],seen=met[k]||K[k];r(seen?'#1e2836':'#141a24',PX+8,y,284,22);
+  text(seen?F.n:'? ? ?',PX+14,y+2,1,seen?(F.boss?'#ffd94d':'#f0f0f8'):'#5a6274',null);rtext(K[k]?'BEATEN '+K[k]:seen?'MET':'',PX+286,y+2,1,K[k]?'#a8f080':'#8d94a8',null);
+  if(seen)text(NOTES[k],PX+14,y+12,1,'#8d94a8',null)});
+ const FD=SV.stats.found||{},tot=Object.values(FD).reduce((a,b)=>a+b,0);ctext('THINGS BROUGHT HOME '+tot+' · BEST HAUL '+(SV.stats.best||0)+' XP',VH-42,1,'#8d94a8',null);backRow(VH-28)}
+function hudStash(){if(stashPage===1)return hudNotes();shell('THE STASH','');stashTabs();const ids=Object.keys(ITEMS).filter(k=>!ITEMS[k].q);hitbox(0,0,VW,VH,true,null);
  ids.forEach((id,i)=>{const I=ITEMS[id],n=stashN(id),x=PX+12+(i%2)*142,y=44+((i/2)|0)*24;r('#0c0814',x-1,y-1,136,20);r(n?'#1e2836':'#141a24',x,y,134,18);r(n?I.c:'#3a4252',x+4,y+4,10,10);
   text(I.n,x+19,y+4,1,n?'#f0f0f8':'#5a6274',null);rtext(n?'x'+n:'-',x+128,y+4,1,n?'#ffd94d':'#5a6274',null)});
  ctext('LEVEL '+SV.lvl+' · TRIPS '+SV.stats.trips+' · HOME '+SV.stats.home+' · KNOCKED OUT '+SV.stats.ko,VH-42,1,'#8d94a8',null);backRow(VH-28)}

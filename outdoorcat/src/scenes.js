@@ -84,6 +84,7 @@ function drawBlds(M){for(const B of M.blds){if(B.x>CAM.x+340||B.x+B.w<CAM.x-340|
 function sceneRaid(dt){const M=RUN.M,S=skyNow(),dk=darkness();setLight(S[0],S[1],S[2]);setFog(S[3],330,900);
  camSet(C.x+C.ax*14,C.y+C.ay*10,dt,172,1.04);frameBegin();
  drawMap(M);drawBlds(M);
+ if(dk>0){const warm=hex('#ffa040');for(const B of M.blds){if(!B.win||B.x>CAM.x+340||B.x+B.w<CAM.x-340||B.y>CAM.z+180||B.y+B.h<CAM.z-430)continue;if(((B.x*7+B.y*13)|0)%10>6)continue;for(const w of B.win){sprite(w[0],w[1],w[2],9,warm,.95*dk,true);sprite(w[0],w[1],w[2]+2,30,warm,.45*dk,true)}}}
  if(dk>0)for(const l of M.lamps){if(!seen(l.x,l.y))continue;sprite(l.x,39,l.y+6,26+2*Math.sin(time*3+l.x),hex('#ffe9a0'),.75*dk,true);discAt(l.x,l.y+8,38,'#ffe9a0',.16*dk,true)}
  for(const c of M.cont)if(seen(c.x,c.y)&&(!c.ev||c.ev===RUN.today))drawCont(c);
  for(let i=0;i<M.bowls.length;i++){const w=M.bowls[i];if(seen(w.x,w.y))prop(RUN.bowls[i]?PROP.bowlEmpty:PROP.bowl,w.x,0,w.y)}

@@ -68,6 +68,9 @@ Nothing lives on Select.
   (go around), the Dumpster King by the drive-thru (calls two raccoons at half health, throws trash), and BIG TOM, who holds
   the middle of Lantern Plaza: fast, LEAPS at you from across the lot (a long red strip shows where), and calls
   two alley cats at half health. A boss's health bar shows along the bottom.
+- **Field notes.** The stash has a second page: every animal you have met, how many you have beaten, and a
+  line about each; plus everything you have brought home and your best haul.
+- **After dark** house windows light up along the streets.
 - **Knocked out** = everything you were carrying stays out there. XP from fights is kept.
 - **Day → dusk (2:30) → night (4:30).** After dark raccoons climb out of the bins and hunt you, more every
   half minute. Coming home after dark is one of Louie's missions.
@@ -122,7 +125,7 @@ node test/trip.js 8   a mediocre player takes 8 trips; prints time, hits taken, 
 node test/reach.js    flood-fills both maps: every bin, mission item, exit and spawn can be walked to
 node test/animals.js  skunk spray and stink, a goose chase, the near/far loot odds, climbing (dog can't,
                       raccoon can), an alley cat finding its way round a 280-wide building, BIG TOM, rain
-node test/shots.js    32 screenshots (look at them before claiming a visual fix)
+node test/shots.js    34 screenshots (look at them before claiming a visual fix)
 node test/phone.js    portrait and landscape phone-size screenshots with touch
 ```
 

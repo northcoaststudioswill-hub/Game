@@ -61,6 +61,11 @@ const FOES={
  /* BIG TOM runs Lantern Plaza: fast, leaps from a distance, and the alley cats come when he calls */
  tom:{n:'BIG TOM',hp:300,spd:92,r:12,dmg:16,see:150,reach:26,wind:.45,cd:1.1,lunge:72,leap:150,xp:110,sc:1.75,boss:1,adds:'alleycat',addsLine:'THE ALLEY CATS COME RUNNING',drop:[['tag',1],['ring',.5],['catnip',.6]]}
 };
+/* what the field notes say about each animal, once you have met it */
+const NOTES={squirrel:'Throws acorns. Loses its nerve after three.',alleycat:'Circles, then lunges. Climbs trees. The plaza is theirs.',
+ raccoon:'Hits hard, climbs trees. Climbs out of dumpsters at night.',crow:'Dives from the air. Reaches you up a tree.',
+ skunk:'Never chases. Never stand in front of the back end.',goose:'Owns the creek. Chases you off it, then goes back.',
+ dog:'Fast and strong. Cannot climb a tree.',king:'Throws trash. Calls the family at half strength.',tom:'Leaps across the lot. Get out of the red line.'};
 /* ---------------- the cat ---------------- */
 const CATBASE={hp:60,spd:88,claw:9,finisher:16,range:21,pack:6,pounceCd:1.15,hissCd:9};
 const RAID={dusk:150,night:270,extractT:3.5,stink:22};

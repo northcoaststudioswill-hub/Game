@@ -26,12 +26,14 @@ function spawn(M,kind,x,y){M.spawns.push({kind,x,y})}
 /* a building is its own mesh, so it can turn to glass when the cat walks behind it */
 function bld(M,x,y,w,h,ht,fn){M.blds.push({x,y,w,h,ht,fn})}
 function house(M,x,y,w,h,wall,roof,trim,ht){ht=ht||34;solid(M,x,y,w,h);
+ /* where the windows are, so they can light up after dark */
+ const win=w>=44?[[x+w*.2,ht*.56,y+h+1.4],[x+w*.8,ht*.56,y+h+1.4]]:[[x+w/2,9,y+h+1.4]];
  bld(M,x,y,w,h,ht+18,b=>{const cx=x+w/2,cz=y+h/2;b.box(cx,ht/2,cz,w,ht,h,shade(wall,.8),wall);
   b.box(cx,ht+2.5,cz,w+6,5,h+6,shade(roof,.75),roof);b.box(cx,ht+8,cz,w*.72,6,h*.66,shade(roof,.9),shade(roof,1.15));b.box(cx,ht+13,cz,w*.4,5,h*.3,roof,shade(roof,1.25));
   /* the side you can see: door, windows, a step */
   const z=y+h+.5;b.box(cx,8,z,8,16,1.2,shade(trim,.7),trim);b.box(cx+2.4,8,z+.7,1,1,.6,'#ffd94d');b.box(cx,1,z+3,12,2,6,STONE);
   if(w>=44)for(const wx of[x+w*.2,x+w*.8]){b.box(wx,ht*.56,z,12,10,1,'#fff8e0');b.box(wx,ht*.56,z+.4,9.6,7.6,.6,'#8ac8e8','#d8f0ff');b.box(wx,ht*.56,z+.8,.8,7.6,.4,'#fff8e0')}
-  b.box(x+w*.75,ht+17,cz-h*.1,6,12,6,'#8a4a3a','#a86050')})}
+  b.box(x+w*.75,ht+17,cz-h*.1,6,12,6,'#8a4a3a','#a86050')});M.blds[M.blds.length-1].win=win}
 function shop(M,x,y,w,h,wall,awn,ht){ht=ht||42;solid(M,x,y,w,h);
  bld(M,x,y,w,h,ht+4,b=>{const cx=x+w/2,cz=y+h/2,z=y+h+.5;b.box(cx,ht/2,cz,w,ht,h,shade(wall,.75),wall);b.box(cx,ht+1.5,cz,w+3,3,h+3,shade(wall,.55));
   b.box(cx,13,z,w*.74,18,1,'#2a3a4a','#8ac8e8');b.box(cx-w*.3,10,z+.3,8,20,1,shade(awn,.6));

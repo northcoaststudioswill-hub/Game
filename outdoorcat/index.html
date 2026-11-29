@@ -389,6 +389,11 @@ const FOES={
  /* BIG TOM runs Lantern Plaza: fast, leaps from a distance, and the alley cats come when he calls */
  tom:{n:'BIG TOM',hp:300,spd:92,r:12,dmg:16,see:150,reach:26,wind:.45,cd:1.1,lunge:72,leap:150,xp:110,sc:1.75,boss:1,adds:'alleycat',addsLine:'THE ALLEY CATS COME RUNNING',drop:[['tag',1],['ring',.5],['catnip',.6]]}
 };
+/* what the field notes say about each animal, once you have met it */
+const NOTES={squirrel:'Throws acorns. Loses its nerve after three.',alleycat:'Circles, then lunges. Climbs trees. The plaza is theirs.',
+ raccoon:'Hits hard, climbs trees. Climbs out of dumpsters at night.',crow:'Dives from the air. Reaches you up a tree.',
+ skunk:'Never chases. Never stand in front of the back end.',goose:'Owns the creek. Chases you off it, then goes back.',
+ dog:'Fast and strong. Cannot climb a tree.',king:'Throws trash. Calls the family at half strength.',tom:'Leaps across the lot. Get out of the red line.'};
 /* ---------------- the cat ---------------- */
 const CATBASE={hp:60,spd:88,claw:9,finisher:16,range:21,pack:6,pounceCd:1.15,hissCd:9};
 const RAID={dusk:150,night:270,extractT:3.5,stink:22};
@@ -577,12 +582,14 @@ function spawn(M,kind,x,y){M.spawns.push({kind,x,y})}
 /* a building is its own mesh, so it can turn to glass when the cat walks behind it */
 function bld(M,x,y,w,h,ht,fn){M.blds.push({x,y,w,h,ht,fn})}
 function house(M,x,y,w,h,wall,roof,trim,ht){ht=ht||34;solid(M,x,y,w,h);
+ /* where the windows are, so they can light up after dark */
+ const win=w>=44?[[x+w*.2,ht*.56,y+h+1.4],[x+w*.8,ht*.56,y+h+1.4]]:[[x+w/2,9,y+h+1.4]];
  bld(M,x,y,w,h,ht+18,b=>{const cx=x+w/2,cz=y+h/2;b.box(cx,ht/2,cz,w,ht,h,shade(wall,.8),wall);
   b.box(cx,ht+2.5,cz,w+6,5,h+6,shade(roof,.75),roof);b.box(cx,ht+8,cz,w*.72,6,h*.66,shade(roof,.9),shade(roof,1.15));b.box(cx,ht+13,cz,w*.4,5,h*.3,roof,shade(roof,1.25));
   /* the side you can see: door, windows, a step */
   const z=y+h+.5;b.box(cx,8,z,8,16,1.2,shade(trim,.7),trim);b.box(cx+2.4,8,z+.7,1,1,.6,'#ffd94d');b.box(cx,1,z+3,12,2,6,STONE);
   if(w>=44)for(const wx of[x+w*.2,x+w*.8]){b.box(wx,ht*.56,z,12,10,1,'#fff8e0');b.box(wx,ht*.56,z+.4,9.6,7.6,.6,'#8ac8e8','#d8f0ff');b.box(wx,ht*.56,z+.8,.8,7.6,.4,'#fff8e0')}
-  b.box(x+w*.75,ht+17,cz-h*.1,6,12,6,'#8a4a3a','#a86050')})}
+  b.box(x+w*.75,ht+17,cz-h*.1,6,12,6,'#8a4a3a','#a86050')});M.blds[M.blds.length-1].win=win}
 function shop(M,x,y,w,h,wall,awn,ht){ht=ht||42;solid(M,x,y,w,h);
  bld(M,x,y,w,h,ht+4,b=>{const cx=x+w/2,cz=y+h/2,z=y+h+.5;b.box(cx,ht/2,cz,w,ht,h,shade(wall,.75),wall);b.box(cx,ht+1.5,cz,w+3,3,h+3,shade(wall,.55));
   b.box(cx,13,z,w*.74,18,1,'#2a3a4a','#8ac8e8');b.box(cx-w*.3,10,z+.3,8,20,1,shade(awn,.6));
@@ -851,6 +858,7 @@ function musStart(){if(musT)return;musT=setInterval(()=>{try{if(!ac||SV.mus===0|
 /* the cat's name and words in what people say. {name} {he} {He} {him} {his} {boy} {Handsome} */
 function cf(s){const c=SV.cat||{name:'KITTY'},g=c.girl,nm=c.name?c.name[0]+c.name.slice(1).toLowerCase():'Kitty';
  return s.replace(/\{name\}/g,nm).replace(/\{He\}/g,g?'She':'He').replace(/\{he\}/g,g?'she':'he').replace(/\{him\}/g,g?'her':'him').replace(/\{his\}/g,g?'her':'his').replace(/\{boy\}/g,g?'girl':'boy').replace(/\{Handsome\}/g,g?'Gorgeous':'Handsome')}
+const honk=()=>{snd(380,.16,300,'sawtooth',.035);setTimeout(()=>snd(360,.2,270,'sawtooth',.035),170)};
 const meow=()=>{snd(720,.22,430,'triangle',.07);snd(1440,.18,900,'sine',.02)};
 
 /* ---------------- save ---------------- */
@@ -927,7 +935,7 @@ function talkUpdate(dt){talkT+=dt;if(pressed('b')){state='home';return}
  if(pressed('a')&&talkT>.15){talkIx++;talkT=0;snd(440,.03);if(talkIx>=talkPages.length){state='home';if(talkEnd){talkEnd();svSave()}}}}
 
 /* ---------------- menus at home ---------------- */
-let uiSel=0,treeC=0,treeR=0,pauseFrom='home',placing=null,deployT=0;
+let stashPage=0,uiSel=0,treeC=0,treeR=0,pauseFrom='home',placing=null,deployT=0;
 function treeCan(n,br,ri){if(has(n.id))return'OWNED';if(ri>0&&!has(br.nodes[ri-1].id))return'LOCKED';if(ptsLeft()<n.cost)return'NEED '+n.cost+' POINT'+(n.cost>1?'S':'');if(n.need&&stashN(n.need[0])<n.need[1])return'NEED '+n.need[1]+' '+ITEMS[n.need[0]].n;return''}
 function treeUpdate(){if(pressed('left'))treeC=(treeC+2)%3;if(pressed('right'))treeC=(treeC+1)%3;treeR=nav(treeR,5);
  if(pressed('a')){const br=TREE[treeC],n=br.nodes[treeR],why=treeCan(n,br,treeR);
@@ -994,7 +1002,7 @@ function hurtCat(n,e){if(C.inv>0||C.down)return;C.hp-=n;C.hurt=.25;C.inv=.6;RUN.
   else knockedOut()}}
 function knockedOut(){C.down=true;C.up=null;C.z=0;C.hp=0;const keep=has('packrat')?RUN.pack.slice(0,2).filter(i=>!ITEMS[i].q):[];for(const it of keep)SV.stash[it]=(SV.stash[it]||0)+1;
  SV.stats.ko++;RUN.result={ok:false,lost:RUN.pack.length-keep.length,kept:keep,xp:RUN.xp,kills:RUN.kills,t:RUN.t,lvl:SV.lvl-RUN.was.lvl};RUN.overT=1.4;svSave()}
-function extractNow(){const got={};let val=0;for(const it of RUN.pack){if(ITEMS[it].q)misCount('find',it);else{SV.stash[it]=(SV.stash[it]||0)+1;got[it]=(got[it]||0)+1}val+=ITEMS[it].v}
+function extractNow(){const got={};let val=0;const FD=SV.stats.found||(SV.stats.found={});for(const it of RUN.pack){if(ITEMS[it].q)misCount('find',it);else{FD[it]=(FD[it]||0)+1;SV.stash[it]=(SV.stash[it]||0)+1;got[it]=(got[it]||0)+1}val+=ITEMS[it].v}
  misCount('extract');if(night()){misCount('night');if(!SV.opie){SV.opie=1;RUN.opieNew=1}}SV.stats.home++;SV.stats.best=Math.max(SV.stats.best,val);const up=addXP(val);if(RUN.trapN)SV.stash.rope=(SV.stash.rope||0)+RUN.trapN;
  RUN.result={ok:true,got,val,xp:RUN.xp+val,kills:RUN.kills,t:RUN.t,lvl:SV.lvl-RUN.was.lvl,n:RUN.pack.length,night:night()};C.cheer=1.1;state='win';svSave();
  snd(523,.1,0,'triangle');setTimeout(()=>snd(659,.1,0,'triangle'),100);setTimeout(()=>snd(784,.2,0,'triangle'),200)}
@@ -1043,7 +1051,7 @@ function foeUpdate(e,dt){const F=FOES[e.kind],M=RUN.M;e.mv=false;
  if(e.bored>0)e.bored-=dt;
  const can=!(e.bored>0)&&!C.down&&!hidden&&d<see*(C.up&&!e.al?.4:1)&&(d<26||mapLOS(M,e.x,e.y,C.x,C.y));
  if(e.hunt&&!C.down){e.al=true;e.aw=1}
- else if(can){e.aw=Math.min(1,e.aw+dt/(C.sneak?1.1:.45));e.lost=0;if(e.aw>=1&&!e.al){e.al=true;snd(880,.05,1100,'square',.025)}}
+ else if(can){e.aw=Math.min(1,e.aw+dt/(C.sneak?1.1:.45));e.lost=0;if(e.aw>=1&&!e.al){e.al=true;snd(880,.05,1100,'square',.025);(SV.stats.met||(SV.stats.met={}))[e.kind]=1;if(e.kind==='goose')honk()}}
  else{if(e.al){e.lost+=dt;if(e.lost>(hidden?1.2:4)||C.down){e.al=false;e.aw=0;e.st='idle'}}else e.aw=Math.max(0,e.aw-dt*.5)}
  if(e.flee>0){e.flee-=dt;foeMove(e,-dx,-dy,F.spd*1.15,dt);return}
  /* snares */
@@ -1081,7 +1089,7 @@ function foeUpdate(e,dt){const F=FOES[e.kind],M=RUN.M;e.mv=false;
   if(e.treeT>6&&!e.hunt){e.al=false;e.aw=0;e.lost=0;e.treeT=0;e.bored=5;ftxt(e.x,e.y,'BORED','#c8c8d0')}return}
  if(!C.up)e.treeT=0;
  /* everything that walks up and hits you: alley cats, raccoons, the dog, the King, geese */
- if(e.st==='wind'){e.t-=dt;if(e.t>F.wind*.4){e.dx=dx/d;e.dy=dy/d;e.yaw=Math.atan2(dx,dy)}if(e.t<=0){e.st='lunge';e.t=.2;e.hit=false;noise(.05,.2,1400)}return}
+ if(e.st==='wind'){if(e.kind==='goose'&&!e.hk){e.hk=1;honk()}e.t-=dt;if(e.t>F.wind*.4){e.dx=dx/d;e.dy=dy/d;e.yaw=Math.atan2(dx,dy)}if(e.t<=0){e.st='lunge';e.t=.2;e.hit=false;e.hk=0;noise(.05,.2,1400)}return}
  if(e.st==='lunge'){e.t-=dt;const L=e.big?F.leap:F.lunge;if(!(e.root>0)){e.x+=e.dx*L/.2*dt;e.y+=e.dy*L/.2*dt;mapCollide(M,e,e.r*.7)}e.mv=true;if(e.t<=0)e.big=false;
   if(!e.hit&&(C.up?CLIMBERS[e.kind]&&d<e.r+20:d<e.r+8)){e.hit=true;hurtCat(Math.round(F.dmg*(e.hunt?1.15:1)),e)}if(e.t<=0){e.st='rec';e.t=F.cd*(F.boss&&e.hp<e.max*.5?.7:1);e.n++}return}
  if(e.t>0)e.t-=dt;
@@ -1209,7 +1217,7 @@ function gameUpdate(dt){time+=dt;IN=readIn();if(banT>0)banT-=dt;
  else if(state==='home')homeUpdate(dt);
  else if(state==='talk')talkUpdate(dt);
  else if(state==='tree')treeUpdate();
- else if(state==='stash'){if(pressed('a')||pressed('b')||pressed('start'))state='home'}
+ else if(state==='stash'){if(pressed('left')||pressed('right')){stashPage=1-stashPage;snd(520,.04)}else if(pressed('a')||pressed('b')||pressed('start'))state='home'}
  else if(state==='decor')decorUpdate();
  else if(state==='place')placeUpdate(dt);
  else if(state==='deploy')deployUpdate();
@@ -1683,6 +1691,7 @@ function drawBlds(M){for(const B of M.blds){if(B.x>CAM.x+340||B.x+B.w<CAM.x-340|
 function sceneRaid(dt){const M=RUN.M,S=skyNow(),dk=darkness();setLight(S[0],S[1],S[2]);setFog(S[3],330,900);
  camSet(C.x+C.ax*14,C.y+C.ay*10,dt,172,1.04);frameBegin();
  drawMap(M);drawBlds(M);
+ if(dk>0){const warm=hex('#ffa040');for(const B of M.blds){if(!B.win||B.x>CAM.x+340||B.x+B.w<CAM.x-340||B.y>CAM.z+180||B.y+B.h<CAM.z-430)continue;if(((B.x*7+B.y*13)|0)%10>6)continue;for(const w of B.win){sprite(w[0],w[1],w[2],9,warm,.95*dk,true);sprite(w[0],w[1],w[2]+2,30,warm,.45*dk,true)}}}
  if(dk>0)for(const l of M.lamps){if(!seen(l.x,l.y))continue;sprite(l.x,39,l.y+6,26+2*Math.sin(time*3+l.x),hex('#ffe9a0'),.75*dk,true);discAt(l.x,l.y+8,38,'#ffe9a0',.16*dk,true)}
  for(const c of M.cont)if(seen(c.x,c.y)&&(!c.ev||c.ev===RUN.today))drawCont(c);
  for(let i=0;i<M.bowls.length;i++){const w=M.bowls[i];if(seen(w.x,w.y))prop(RUN.bowls[i]?PROP.bowlEmpty:PROP.bowl,w.x,0,w.y)}
@@ -1809,7 +1818,13 @@ function hudTree(){shell('SCRATCHING POST',ptsLeft()+' POINT'+(ptsLeft()===1?'':
  wrapPx(n.d+(n.need&&!has(n.id)?' Needs '+n.need[1]+' '+ITEMS[n.need[0]].n+' from the stash (you have '+stashN(n.need[0])+').':''),272,1).slice(0,4).forEach((l,i)=>text(l,PX+14,py+22+i*11,1,'#c8d0e0',null));
  backRow(VH-28)}
 function shadeCss(c,k){const a=shade(c,k);return'rgb('+(a[0]*255|0)+','+(a[1]*255|0)+','+(a[2]*255|0)+')'}
-function hudStash(){shell('THE STASH','WHAT YOU GOT HOME');const ids=Object.keys(ITEMS).filter(k=>!ITEMS[k].q);hitbox(0,0,VW,VH,true,null);
+function stashTabs(){['THE STASH','FIELD NOTES'].forEach((t,i)=>{const x=PX+300-176+i*86,on=i===stashPage;hitbox(x,13,82,18,false,()=>{stashPage=i});r(on?'#ffd94d':'#1a2230',x,13,82,18);ctext(t,17,1,on?'#120a18':'#c8d0e0',null,x+41)})}
+function hudNotes(){shell('FIELD NOTES','');stashTabs();hitbox(0,0,VW,VH,true,null);const met=SV.stats.met||{},K=SV.stats.kills||{},rows=Object.keys(NOTES);
+ rows.forEach((k,i)=>{const y=40+i*24,F=FOES[k],seen=met[k]||K[k];r(seen?'#1e2836':'#141a24',PX+8,y,284,22);
+  text(seen?F.n:'? ? ?',PX+14,y+2,1,seen?(F.boss?'#ffd94d':'#f0f0f8'):'#5a6274',null);rtext(K[k]?'BEATEN '+K[k]:seen?'MET':'',PX+286,y+2,1,K[k]?'#a8f080':'#8d94a8',null);
+  if(seen)text(NOTES[k],PX+14,y+12,1,'#8d94a8',null)});
+ const FD=SV.stats.found||{},tot=Object.values(FD).reduce((a,b)=>a+b,0);ctext('THINGS BROUGHT HOME '+tot+' · BEST HAUL '+(SV.stats.best||0)+' XP',VH-42,1,'#8d94a8',null);backRow(VH-28)}
+function hudStash(){if(stashPage===1)return hudNotes();shell('THE STASH','');stashTabs();const ids=Object.keys(ITEMS).filter(k=>!ITEMS[k].q);hitbox(0,0,VW,VH,true,null);
  ids.forEach((id,i)=>{const I=ITEMS[id],n=stashN(id),x=PX+12+(i%2)*142,y=44+((i/2)|0)*24;r('#0c0814',x-1,y-1,136,20);r(n?'#1e2836':'#141a24',x,y,134,18);r(n?I.c:'#3a4252',x+4,y+4,10,10);
   text(I.n,x+19,y+4,1,n?'#f0f0f8':'#5a6274',null);rtext(n?'x'+n:'-',x+128,y+4,1,n?'#ffd94d':'#5a6274',null)});
  ctext('LEVEL '+SV.lvl+' · TRIPS '+SV.stats.trips+' · HOME '+SV.stats.home+' · KNOCKED OUT '+SV.stats.ko,VH-42,1,'#8d94a8',null);backRow(VH-28)}

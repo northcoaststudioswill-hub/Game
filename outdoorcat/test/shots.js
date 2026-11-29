@@ -40,6 +40,8 @@ const {chromium}=require('playwright');const path=require('path');
  await ev(()=>{__oc.OCF.home();__oc.OCF.go();__oc.OCF.clear();const t=CITY.trees.find(t=>Math.hypot(t.x-CITY.home.x,t.y-CITY.home.y)>300&&!mapBlocked(CITY,t.x+12,t.y,6)&&!mapBlocked(CITY,t.x+40,t.y,12));__oc.OCF.tp(t.x+12,t.y);climbUp(t);__oc.OCF.foe('dog',t.x+34,t.y+14,{al:true,aw:1})});await pg.waitForTimeout(1400);await shot('30-up-a-tree');
  await ev(()=>{__oc.OCF.home();__oc.OCF.go();__oc.OCF.clear();const sp=CITY.spawns.find(s=>s.kind==='tom');__oc.OCF.tp(sp.x-90,sp.y+10);const e=__oc.OCF.foe('tom',sp.x,sp.y,{al:true,aw:1});const d=Math.hypot(__oc.C.x-e.x,__oc.C.y-e.y);e.st='wind';e.t=9;e.big=true;e.dx=(__oc.C.x-e.x)/d;e.dy=(__oc.C.y-e.y)/d;e.yaw=Math.atan2(e.dx,e.dy)});await pg.waitForTimeout(600);await shot('31-big-tom');
  await ev(()=>{state='home';TODAY='rain';__oc.OCF.go();__oc.OCF.tp(CITY.home.x-120,CITY.home.y+50)});await pg.waitForTimeout(800);await shot('32-rain');
+ await ev(()=>{const S=__oc.SV();S.stats.met={squirrel:1,alleycat:1,raccoon:1,crow:1,goose:1,dog:1};S.stats.kills={squirrel:9,alleycat:4,raccoon:2,crow:3};S.stats.found={cap:12,tuna:3};state='home';stashPage=1;__oc.OCF.open('stash')});await shot('33-field-notes');
+ await ev(()=>{stashPage=0;__oc.OCF.home();TODAY='quiet';__oc.OCF.go();__oc.OCF.clear();__oc.OCF.time(320);__oc.OCF.tp(CITY.home.x+60,CITY.home.y+40)});await pg.waitForTimeout(700);await shot('34-night-windows');
  await ev(()=>{__oc.SV().cat=null;catOpen(true);CT.coat=4;CT.collar=3;CT.name='MOCHI'});await shot('28-cat-screen');
  await ev(()=>{CT.coat=6;CT.collar=0;uiSel=2});await shot('29-cat-siamese');
  console.log(errs.length?'ERRORS:\n'+[...new Set(errs)].slice(0,12).join('\n'):'no console errors');await br.close()})();
