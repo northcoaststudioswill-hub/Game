@@ -14,7 +14,7 @@ PATCH = {'engine.js': [
     ("m4persp(fov,RN.asp,4,1400)", "m4persp(fov,RN.asp,4,RN.far||1400)"),
 ], 'input.js': [
     ("const TAPANY=new Set(['title','cine','ep','talk','echo','over','win'])", "const TAPANY=new Set(['splash','title','talk','over','win','credits','pend','keys','album','map','intro'])"),
-    ("TAPMENU=new Set(['menu','online','set','mirror','arm','keep','codex','heat','board','sprouts','boon','shop','pause'])", "TAPMENU=new Set(['tree','stash','decor','deploy','pause','cat','menu','settings','den'])"),
+    ("TAPMENU=new Set(['menu','online','set','mirror','arm','keep','codex','heat','board','sprouts','boon','shop','pause'])", "TAPMENU=new Set(['tree','stash','decor','deploy','pause','cat','menu','settings','den','dendeco'])"),
     ("if(e.target.closest&&e.target.closest('.tb'))return;", "if(e.target.closest&&e.target.closest('.tb,input'))return;"),
     ("sel:false,left:TS.x<-.5", "sel:!!(TS.btn.sel||L.sel),left:TS.x<-.5"),
     ("k1.cur={a:!!(K.KeyZ||K.KeyJ||K.Space)", "k1.cur=typeof kmapCur==='function'?kmapCur(K,two,l,r,u,d):{a:!!(K.KeyZ||K.KeyJ||K.Space)"),

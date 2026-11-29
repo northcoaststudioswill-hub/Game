@@ -1,0 +1,28 @@
+/* Decorate the den: wallpaper, rug, decorations inside.  usage: node test/denlook.js */
+const {chromium}=require('playwright');const path=require('path');
+(async()=>{const br=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
+ const pg=await br.newPage({viewport:{width:960,height:540}});const errs=[];let fails=0;pg.on('pageerror',e=>errs.push(e.message));
+ await pg.goto('file://'+path.join(__dirname,'..','index.html'));await pg.waitForFunction(()=>window.__oc);
+ const ok=(c,m)=>{console.log((c?'  ok  ':'  FAIL ')+m);if(!c)fails++};const ev=(f,a)=>pg.evaluate(f,a);const shot=n=>pg.screenshot({path:path.join(__dirname,'shots',n+'.png')});
+ await ev(()=>{window.__hold=true;localStorage.clear();__oc.OCF.reset();__oc.SV().cat={name:'MOCHI',coat:0,collar:0,girl:false};__oc.SV().stats.trips=5;SV.tutDone=1;
+  window.KB=__oc.KEYS;window.tap=(k,n)=>{KB[k]=true;__oc.step(1/60,1);KB[k]=false;__oc.step(1/60,n||1)};
+  window.put=(x,y)=>{const C=__oc.C;C.x=x;C.y=y;C.up=null;C.z=0;C.down=false;C.inv=0;CAM.init=false}});
+ const a=await ev(()=>{__oc.OCF.home();Object.assign(SV.stash,{bead:3,foil:2,coin:2,bouncy:4});SV.deco.owned.mossbed=1;SV.deco.owned.yarnb=1;SV.deco.placed.push({id:'yarnb',x:200,y:180,r:0});
+  state='denin';put(DCHEST.x-4,DCHEST.y-16);__oc.step(1/60,3);const p=PROMPT&&PROMPT.k;tap('KeyZ');const st=state;
+  tap('ArrowRight');tap('ArrowRight');tap('ArrowRight');tap('ArrowRight');const prev=dWall().id;const look0=dLook().wall;tap('KeyZ');return{p,st,prev,look0,wall:dLook().wall,own:dLook().own.starry,beads:SV.stash.bead||0}});
+ ok(a.p==='deco'&&a.st==='dendeco','the decor chest by the den door');
+ ok(a.prev==='starry'&&a.look0===0,'left/right shows a wallpaper on the walls before you buy it');
+ ok(a.wall===4&&a.own,'buy STARRY NIGHT with four shiny finds and it goes up');
+ await pg.waitForTimeout(300);await shot('denlook-ui');
+ const b=await ev(()=>{tap('ArrowDown');tap('ArrowRight');tap('ArrowRight');tap('ArrowRight');tap('KeyZ');const rug=dLook().rug;
+  tap('ArrowLeft');tap('ArrowLeft');tap('ArrowLeft');tap('KeyZ');const free=dLook().rug;return{rug,free,own:dLook().own.rainbow}});
+ ok(b.rug===3&&b.own&&b.free===0,'a RAINBOW rug for three toys; the red one is always free');
+ const c=await ev(()=>{tap('ArrowRight');tap('ArrowRight');tap('ArrowRight');tap('KeyZ');const hp0=catStats().hp;ddSel=2+ddDecor().findIndex(d=>d.id==='yarnb');tap('KeyZ');const st=state;put(150,110);C.ax=0;C.ay=1;__oc.step(1/60,2);tap('KeyZ');
+  return{st,back:state,inDen:(SV.denDeco||[]).some(p=>p.id==='yarnb'),inYard:SV.deco.placed.some(p=>p.id==='yarnb'),hp:catStats().hp-hp0}});
+ ok(c.st==='denplace'&&c.back==='dendeco'&&c.inDen&&!c.inYard,'bring the yarn basket in from the yard and set it down in the den');
+ ok(c.hp===0,'it still counts for comfort, in the den now');
+ const d=await ev(()=>{ddSel=2+ddDecor().findIndex(d=>d.id==='mossbed');tap('KeyZ');put(60,90);C.ax=0;C.ay=1;__oc.step(1/60,2);tap('KeyZ');tap('KeyX');return{n:(SV.denDeco||[]).length,st:state}});
+ ok(d.n===2&&d.st==='denin','and the moss bed; back to the den');
+ await ev(()=>{put(120,150);__oc.step(1/60,20)});await pg.waitForTimeout(300);await shot('denlook-room');
+ console.log(errs.length?'  ERRORS: '+errs.join(' | '):'  no page errors');if(errs.length)fails++;
+ console.log(fails?fails+' FAILED':'ALL PASSED');await br.close();process.exit(fails?1:0)})();

@@ -297,6 +297,11 @@ team score shows at the end of each trip and in the lobby. Animal control strike
   it and filling up as you do (cans on the pantry shelf, a big soft nest, a workbench, a toy chest, a shiny shelf, a
   glass curio cabinet; a gold sparkle when a room is all built). Walk up to a corner to build it; the workbench opens
   the WORKSHOP. Built, the PANTRY gives you a snack (well fed next trip) and the NEST a nap (well rested), once a day.
+- **Decorating the Den.** The decor chest by the den door: seven wallpapers (cardboard, mint stripes, sunny, brick,
+  starry night, toy blocks, mossy) and six rugs (red, blue, green, rainbow, gold, plaid). Left/right puts them up on
+  the walls to look at before you buy; each past the first costs four (wallpaper) or three (rug) finds of one kind.
+  Anything from the toy box can go inside instead of the yard: pick it, walk to the spot, set it down. It still counts
+  for comfort.
 - **The trophy shelf.** In the house, on the open floor by the kitchen: every rare find you have brought home turns
   slowly on it. Look at it for the count and the best one.
 - **Souvenirs.** Every wild place you find leaves something by the yard fence: a shelter box, an apple crate, a
@@ -505,6 +510,7 @@ src/wilds.js     the wild places, the back yards, six kinds of find, the finds b
 src/craft.js     the Den's workshop: recipes, trip gear, things for good
 src/nightwild.js the wild places after dark
 src/homeup.js    inside the Den, the trophy shelf, souvenirs in the yard
+src/denlook.js   decorating the Den: wallpaper, rugs, decorations inside
 src/intro.js     the intro film
 src/ui.js        HUD and menus
 src/main.js      boot, loop, test hooks (window.__oc under automation)
@@ -587,6 +593,7 @@ node test/wilds.js    the twelve wild places (open ground, found and named, the 
 node test/craft.js    the Den's workshop: making trip gear and things for good, each piece of gear working on a trip
 node test/nightwild.js the wild places after dark: six night-only spots, the book, a search, the badge, the map
 node test/homeup.js   inside the Den (each corner, the pantry snack, the nest nap, the workbench), the trophy shelf, souvenirs
+node test/denlook.js  the decor chest: previewing and buying wallpaper and rugs, bringing decorations into the Den
 node test/intro.js    the intro film (every shot, skipping it, the menu item); houses on screen; no camera fly between scenes
 node test/loot.js     new spots, buried things (hidden, sniffed, dug), a treasure home and back if lost, a set reward,
                       a yard sale with sellers watching, the Crow pointing at a treasure
