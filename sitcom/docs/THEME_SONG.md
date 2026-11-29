@@ -1,105 +1,132 @@
 # Mistake Bay - theme song
 
-An original theme for the show. The in-game version is a synthesized
-stand-in (plucked guitar, walking bass, claps, a kazoo on the tune) with
+An original rap / dance-pop theme: moody, cocky melodic rap verses over
+808s, then a huge 80s/90s dance-pop diva hook. The in-game version is a
+synthesized stand-in (808s, hi-hat rolls, a dark pad for the verses,
+four-on-the-floor with synth stabs and a sung lead for the hook) with
 the lyrics shown karaoke-style on the intro card. On TV-14 the card
 bleeps the swears. This sheet is for making the real one in Suno.
 
 ## Suno style prompt
 
-Paste this into the style box (no artist names, Suno rejects them):
+Suno rejects artist names, so this describes the sound instead. Paste it
+into the style box:
 
 ```
-explicit, crude, upbeat acoustic folk-bluegrass TV sitcom theme, fast boom-chicka strummed acoustic guitar, slapped upright bass walking line, banjo rolls, hand claps, sneering nasal small-town male lead vocal, rowdy foul-mouthed gang-vocal shouts on the chorus, kazoo fill, 150 bpm, G major, cheerful music with filthy lyrics, a little unhinged, 35-second TV intro with a stop-time break and a big final strum
+explicit, moody melodic rap verses, cocky half-sung male flow, dark minor-key pad, booming 808 bass, trap hi-hat rolls, sparse claps, then a huge 80s/90s dance-pop diva chorus, powerful female pop vocal, four-on-the-floor kick, gated claps, bright synth stabs, pumping octave bass, vogue ballroom house energy, vocoder ad-libs, 110 bpm, crude funny filthy lyrics, 35-second TV sitcom intro, stop-time break, big final hit
 ```
+
+If it comes out too dark, move "dance-pop" earlier in the prompt. If the
+hook doesn't get a female voice, keep the `[Female Vocal]` tag before the
+chorus (it's already in the lyrics below).
 
 Tips:
-- Suno sometimes softens or skips swears. If it does, turn on its explicit option if your plan has one, or reroll; it usually keeps them within a couple of tries. If it keeps refusing a line, swap the swear for a bleep sound tag like `(bleep!)`, which is funny anyway.
-- The parts in brackets are shouts by different voices. If Suno sings them, keep the brackets. If it skips them, change them to `(gang shout: Mistake Bay!)`.
-- "Bro!" should be one guy yelling from far away, Brick-style.
+- Suno sometimes softens or skips swears. Turn on its explicit option if your plan has one, or reroll; it usually keeps them within a couple of tries. If it keeps refusing a line, swap the swear for `(bleep!)`, which is funny anyway.
+- The parts in brackets are shouts and ad-libs by other voices.
+- Brick's "Bro!" should sound like one guy yelling from far away.
 
 ## TV cut (35 seconds, matches the in-game intro)
 
-Use this for the intro. At 150 bpm it is ten two-bar lines plus a one-bar
-count-in and a one-bar ring-out: about 35 seconds. Suno often runs long, so
-trim the ring-out or fade it if it overshoots.
+One line per bar at 110 bpm, plus a bar of intro and a bar of ring-out.
+Suno often runs long, so trim or fade the ring-out if it overshoots.
 
 ```
 [Intro]
-(strum, strum, bass pickup)
+(dark pad swells, hi-hat riser) (Yeah. Mistake Bay. You know how it go.)
 
 [Verse]
-Way out past the county line, there's a lid where they hid the sky,
-Brick's hittin' dabs in a hazmat suit, and Zeke's game's a fuckin' lie,
-Trish'll run you down in the Yukon, June'll write you up 'til you die,
-Mort'll buy your soul for a coupon and the Mayor won't tell you why!
+[Male Rap]
+Yeah. Under the Dome where the sky got a lid on it,
+Brick hit the rig in the van, said "bro", then he slid off it,
+Zeke pushed a patch at 3 a.m., now the whole fuckin' game broke,
+Mayor called him Zack on TV and he still thinks it's a joke,
+June's sweet as pie 'til you cut that bitch in line,
+Then she peel your fuckin' truck like an orange, every time,
+Trish in the Yukon, parked on three spaces and a flower bed,
+Mort slid a contract for your soul, you ain't read it, signed it instead.
 
 [Chorus]
-Mistake Bay! (Mistake Bay!) Nobody learns a goddamn thing!
-Mistake Bay! (Bro!) Same old shit every spring!
-Crack a cold one, roll a fat one, watch the whole damn town swing,
-Mistake Bay! (Mistake Bay!) Nobody learns a goddamn thing!
+[Female Vocal]
+Mistake Bay! Shake it, baby, nobody learns a thing,
+Mistake Bay! Same old shit, it's always spring,
+Dance on the bar at the Gutter, get your ass on the floor,
+Mistake Bay! Fuck it up, then do it once more!
 
 [Break]
-(stop-time, band hits only)
-(Brick, far away) Bro! It's TIME, bro!
+(stop-time hits, record scratch)
+(Brick, far away) Bro! It's TIME, bro! See one, send one!
 (everybody) STOP FUCKING WITH THE GAME!
 
 [Outro]
-(everybody, held long) MIIIS-TAAAKE BAAAY!
-(big final strum)
+(big final hit, 808 rings out)
 ```
 
-## Full version (about 2 minutes)
+## Full version (about 2 and a half minutes)
 
 ```
 [Intro]
-(fast strummed guitar, claps come in)
-(Brick, far away) Bro. BRO. Are we rollin', bro?
+(dark pad swells, hi-hat riser)
+(spoken, low) Yeah. Mistake Bay. Under the Dome. You know how it go.
 
 [Verse 1]
-Way out past the county line, there's a lid where they hid the sky,
-Brick's hittin' dabs in a hazmat suit, and Zeke's game's a fuckin' lie,
-Trish'll run you down in the Yukon, June'll write you up 'til you die,
-Mort'll buy your soul for a coupon and the Mayor won't tell you why!
+[Male Rap]
+Yeah. Under the Dome where the sky got a lid on it,
+Brick hit the rig in the van, said "bro", then he slid off it,
+Zeke pushed a patch at 3 a.m., now the whole fuckin' game broke,
+Mayor called him Zack on TV and he still thinks it's a joke,
+June's sweet as pie 'til you cut that bitch in line,
+Then she peel your fuckin' truck like an orange, every time,
+Trish in the Yukon, parked on three spaces and a flower bed,
+Mort slid a contract for your soul, you ain't read it, signed it instead.
 
 [Chorus]
-Mistake Bay! (Mistake Bay!) Nobody learns a goddamn thing!
-Mistake Bay! (Bro!) Same old shit every spring!
-Crack a cold one, roll a fat one, watch the whole damn town swing,
-Mistake Bay! (Mistake Bay!) Nobody learns a goddamn thing!
+[Female Vocal]
+Mistake Bay! Shake it, baby, nobody learns a thing,
+Mistake Bay! Same old shit, it's always spring,
+Dance on the bar at the Gutter, get your ass on the floor,
+Mistake Bay! Fuck it up, then do it once more!
 
 [Verse 2]
-Vern's got a hot dog rollin' since nineteen ninety-three, (his name is Kevin!)
-Gary hasn't said a word, he just pissed behind a tree,
-Beef ate your sandwich, then he shit it on the couch for free,
-Diane's upstairs, nobody's seen her, and Trish is gonna kill her, see!
+[Male Rap]
+Vern got a hot dog named Kevin, been rollin' since ninety-three,
+Gary ain't said a word in a decade, just pissed on your tree,
+Beef ate your sandwich, shit it out on the couch, no fee,
+Kyron got a brand-new name, still askin' who counted to three,
+Cache made a spawn and the spawn made a spawn, now it's a cult,
+Volt filmed the whole damn thing live, says it's nobody's fault,
+Diane's upstairs, six years, ain't nobody seen her face,
+Trish got a thermostat swingin', gonna put that bitch in her place.
 
 [Chorus]
-Mistake Bay! (Mistake Bay!) Nobody learns a goddamn thing!
-Mistake Bay! (Bro!) Same old shit every spring!
-Crack a cold one, roll a fat one, watch the whole damn town swing,
-Mistake Bay! (Mistake Bay!) Nobody learns a goddamn thing!
+[Female Vocal]
+Mistake Bay! Shake it, baby, nobody learns a thing,
+Mistake Bay! Same old shit, it's always spring,
+Dance on the bar at the Gutter, get your ass on the floor,
+Mistake Bay! Fuck it up, then do it once more!
 
 [Bridge]
-(half-time, just guitar and one voice)
-The Dome's temporary, so the Mayor said,
-Been temporary since the day the cable went dead,
-Brick's got a business plan, it's a bucket and a lie,
-Zeke pushed a patch and now the dog can fly,
-(kazoo solo)
-(Brick, shouting from far away) Bro! It's TIME, bro! See one, send one!
+[Female Vocal, whispered over the pad]
+Hey, Mister Mayor, take the lid off for me...
+(Male, spoken) Nah. He built a smaller Dome inside the Dome. For himself.
+[Female Vocal]
+Everybody here's a mess and everybody's free...
+(Male, spoken) Free-ish. Locked in. Pass that shit.
+(beat drops back in)
+
+[Break]
+(stop-time hits, record scratch)
+(Brick, far away) Bro! It's TIME, bro! See one, send one!
 (everybody) STOP FUCKING WITH THE GAME!
 
 [Final Chorus]
-(key change up, everybody, louder and worse)
-Mistake Bay! (Mistake Bay!) Nobody learns a goddamn thing!
-Mistake Bay! (Bro!) Same old shit every spring!
-Crack a cold one, roll a fat one, watch the whole damn town swing,
-Mistake Bay! (Mistake Bay!) Nobody learns a goddamn thing!
+[Female Vocal, key change up, everybody on the ad-libs]
+Mistake Bay! Shake it, baby, nobody learns a thing, (nobody!)
+Mistake Bay! Same old shit, it's always spring, (every spring!)
+Dance on the bar at the Gutter, get your ass on the floor,
+Mistake Bay! Fuck it up, then do it once more!
 
 [Outro]
-(big final strum, one long cough, somebody yells "BRO", silence)
+(big final hit, 808 rings out, one long cough, somebody yells "BRO", silence)
 ```
 
 ## Getting it into the game
