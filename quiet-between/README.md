@@ -70,6 +70,22 @@ Ten places, picked on the title screen (or by link: `#ox`, `#berth`, `#midwatch`
 - In the archive, the founding Charter and its fourth article: the descendants of those who kept the watch hold an equal share in the founding. And the truth of the Drowning: the leadership sealed the upper domes with the Tender work crews below.
 - The Warden-Captain storms in; Miriam is shot and dies. Get the Charter out to the skiff through the storm.
 
+### Meridian · The Floor (`#meridian`)
+A walkable prototype of the drum, built to the bible: 20 km long and 6 km across, 600,000 people, a turn every 116 seconds, 0.9 g on the Floor.
+- **The street runs along the drum's length,** so it stays flat while the Floor rises on both sides and closes overhead six kilometres up. Drag down to look up at it.
+- **The whole drum is drawn:** towns, reservoirs, parks, fields, air plants and roads painted round the inside, and lit windows at night. Near the street there's a finer patch where buildings and trees stand on the curve.
+- **The axis:** the Spine as an open truss with the lightline glowing down its middle.
+  - A day runs four minutes: full white light, amber at evening ("six hundred thousand people decide at once it's time to stop"), dim at night, then morning.
+  - Street lamps come on, the Floor's windows light up, and the haze turns amber.
+- **Spokes and caps:**
+  - Twelve spokes in three rings, each with lift cars riding the four-minute trip.
+  - Spoke Seven rises at the end of the street from its lift-station foot.
+  - The forward cap stands behind the start, terraced, with the Berth Hall lit at its axis. The aft cap is lost in the haze 16 km away.
+- **The Floor Gardens:** Tender in bronze, arm raised, chin too high ("the chin is wrong; everyone tells me like I did it").
+- **Thrown balls curve:** two kids throw a ball straight up and it comes down a few metres spinward. The Coriolis force is computed from the real spin, and a trail shows the curve.
+- **The street itself:** laundry strung across, kites riding the spin wind, people walking the promenade who watch her pass, lamp posts, and planters with trees.
+- **Three places to find:** the Gardens, the kids with the ball and Spoke Seven. After that, the Floor is free to walk.
+
 ### Contracts (`#run`): the repeatable core loop
 - On the tug, the contract terminal (bay, next to the drop board) shows the next contract. Each is generated from its number: site type (wreck field, condenser yard, survey outpost), opposition (rival crew, old machines, Outworks poachers), weather (clear, acid rain, storm front: filters drain faster), cover, acid pools, salvage, and a site boss.
 - Shape of a contract: clear the site, take the data core from the bunker at the back, then a boss and adds spawn between you and the pad. Get back to the pad to lift.
