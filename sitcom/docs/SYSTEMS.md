@@ -94,6 +94,14 @@ Fans now post about ice cream runs and June's crash-outs.
 
 ## Interface
 
+**Pass 47, chosen on decision cards: more arcs, Sav's tape, a crossover finale, mixed edge.**
+
+- *Eighteen arcs.* Ten more in `src/arcs.js`: Volt hits ten thousand, Kael becomes one person, Gary's secret (a cooking class with nine old ladies), Beef and the foster, plus a second arc for the main characters: the Mayor learns Zeke's name, a business of Brick's that lasts, Saphhy's parents come home, Mort goes home (timeline 206, where he was a dentist), Spawn 212 returns, Kevin versus the new hot dog (Brayden). Arcs now have a `who`, and a season never gives one character two arcs. Every arc came up in a 288-episode run.
+- *Sav's tape* (`savtape`). Tracks drop to the town one at a time, by text, and get played out loud in public; when all seven are out, the Gutter throws a listening party and Sav comes down in the light for it. Afterwards the tape is on repeat in every car. The listening party is a canon memory. Sav's own visits now fit into more of the shorter episodes.
+- *The crossover war.* At a season finale with the network on, Channel 9 can turn the episode into a war (likelier when you're two or more weeks down in the ratings war; 4 of 24 finales in a test run): its own card and booth open, Channel 9 comes to town as the episode's segment, and before the arcs pay off there is a showdown at the edge of the Dome (the Mayor declares war, Brick's plunger, June serves papers, the Yukon, Mort collects a kidney, Cache hijacks the broadcast) that Gary ends with two words. The ratings result counts double: win and their show is cancelled and $80 comes in; lose and approval drops by 8.
+- Standard episodes: median 9.8 minutes, 90th percentile 10.9. Finales run longer (about 11 to 14) because they carry the arc payoffs.
+
+
 **Pass 46, chosen on decision cards: character arcs, Channel 9 in the show, Diane, Brick's wife, Saphhy's parents.**
 
 - *Character arcs* (`src/arcs.js`). Each season three regulars get a personal storyline (`S.arcs`): Zeke ships a demo, June sets a date, Brick's wife, Diane (Trish), the Dome switch (the Mayor), Mort's drawer of souls, Cache's album, Vern's five stars. In most episodes one arc plays a beat (part 1, 2 or 3 of 3) right after the cut-to scene, picking whichever arc is furthest behind. In the season finale every arc that has started pays off, either way (the more beats aired, the likelier it lands). Payoffs are canon memories and fan posts; the town page shows each arc's progress. With predictions on, a season-long market can ask whether an arc pays off by the finale. Measured over ten seasons, most arcs reach part 2 or 3 before the finale. Standard episodes still run a median 9.1 minutes.
