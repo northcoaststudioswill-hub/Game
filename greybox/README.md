@@ -74,11 +74,34 @@ buttons follow), and `kit.abilities()` lists what she has.
 | `securityTech([[x, z], ...])` | A security Tech patrolling a route (sight, drone, jammer, net) |
 | `spawnCritter(kind, x, y, z, opts)` | `'spider'` or `'snake'` wandering `opts.home: [x0, x1, z0, z1]`, or `'eagle'` circling `opts.circle: { x, z, r, y }` and landing on `opts.perches` |
 | `trigger({ x0, x1, z0, z1, y0, y1 }, onEnter, onLeave, show)` | Call code when the hero enters or leaves an area; `show` outlines it |
+| `interior(spec)` | An enterable building: outside walls with doors (they swing open as she comes near) and windows (with ledges outside), storeys with switchback stairs up to the roof, partition walls with doorways, furniture. See the spec list below |
+| `apartment(x, z)`, `walkUp(x, z, floors)`, `shop(x, z)`, `subway(x, z, length)` | Ready-made interiors: a lobby and a flat with a fire escape; a walk-up with a stairwell, corridor and rooms on each storey and roof access; a shop with aisles and a back room; street stairs down to a platform with a track trench (it cuts a hole in the floor) |
+| `furniture(type, x, y, z, rot)` | table, bed, sofa, counter, shelf, desk, chair, fridge, tub, toilet, crates, bench, pillar (rot 0 or 90) |
 | `onUpdate((dt, t) => ...)` | Run code every frame |
 | `unlock(kind, name)`, `lock(kind, name)`, `abilities()`, `hero` | Change what she can do (`'shift'`, `'form'`, `'power'`); the hero settings in use |
 | `heroPosition()`, `teleport(x, y, z)` | Where the hero is (in any form); move her |
 | `toast(text)`, `say(text)`, `sfx(name)` | A message, a speech bubble, a sound |
 | `THREE`, `scene`, `camera`, `player`, `tune`, `modules`, `config`, `solids`, `nodes` | Everything else |
+
+### Interiors (`kit.interior(spec)`)
+
+Positions are world metres; faces are `'n'` (+z), `'s'` (-z), `'e'` (+x), `'w'` (-x); `at` is measured along a face
+from its west or south end.
+
+| Field | Meaning |
+| --- | --- |
+| `x0, z0, x1, z1` | Footprint |
+| `y`, `floors`, `floorH` | Base height (default 0), storeys (default 1), storey height (default 3.2 m) |
+| `doors: [[face, at, width]]` | Ground-floor doorways to the outside |
+| `windows: [[face, at, floor, width]]` | Window openings (sill 0.9 m, 1.2 m tall); leave `floor` out for every storey. `ledges: true` adds a ledge outside under each |
+| `openings: [[face, at, width, sill, height, floor]]` | Any other hole in an outside wall |
+| `stairs: [x0, z0, x1, z1]` | A stairwell (at least 2.4 x 5 m): switchback stairs up every storey and onto the roof. Landings are 1.2 m at each end and flights arrive at alternate ends, so put doorways at the landings |
+| `walls: [[ax, az, bx, bz, floor, [doorAt...]]]` | Partition walls with 1 m doorways |
+| `furniture: [[type, x, z, floor, rot]]` | Furniture, as `kit.furniture` |
+| `roof`, `parapet`, `swingDoors`, `color` | No roof slab with `false`; roof wall height; open doorways with `false`; wall colour |
+
+Inside, the camera comes in to at most 4.2 m and cuts away: walls between it and her fade, and everything on the
+storeys above her is hidden.
 
 ### Working on the kit itself
 
@@ -100,6 +123,7 @@ closure, so files later in the order can use anything defined earlier, and funct
 | `20-shapeshifting.js`, `21-shiba-tail.js`, `26-transform.js` | Beast forms, the stretchy tail, the transformation |
 | `22-weight.js`, `23-city-life.js`, `24-powers.js`, `25-security.js` | Body weight, seesaw, wrecking ball; traffic and pedestrians; powers; security |
 | `27`-`32` | Pose mode, goals, camera, play-as, moving platforms, the controls panel |
+| `33-interiors.js` | Interiors: walls with openings, stairs, slabs, doors, furniture, the cutaway, floor pits and the presets |
 | `33-kit-blocks.js`, `34-loop.js` | The kit's placeable building blocks; the main loop and the kit API |
 
 ## The showcase

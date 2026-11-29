@@ -27,9 +27,9 @@
     camDir.set(Math.sin(cam.yaw) * cp, Math.sin(cam.pitch), Math.cos(cam.yaw) * cp);
 
     // Pull the camera in when level geometry is in the way.
-    let d = cam.dist;
+    let d = INSIDE ? Math.min(cam.dist, 4.2) : cam.dist;   // indoors the camera comes in close
     ray.set(cam.target, camDir); ray.far = cam.dist + 0.3;
-    const hit = ray.intersectObjects(levelMeshes, false)[0];
+    const hit = ray.intersectObjects(levelMeshes, false).find((q) => !q.object.userData.cut && q.object.visible);   // cut-away walls don't block it
     if (hit) d = Math.max(0.5, hit.distance - 0.3);
     camera.position.copy(cam.target).addScaledVector(camDir, d);
     camera.lookAt(cam.target);

@@ -1,6 +1,7 @@
 /* Your game's own code. It runs after greybox.js, so window.greybox.kit is ready. Positions are metres: x and z
    along the ground (the room is x -40..40, z -40..40 with the city off), y up. The full list is in the kit README.
      Level:      box, ramp, climbBox, building, fireEscape, zipline, mover
+     Interiors:  interior(spec), apartment(x, z), walkUp(x, z, floors), shop(x, z), subway(x, z, length), furniture(type, x, y, z, rot)
      Things:     addProp, car, tree, lamp, bench
      Life:       pedestrians(route, count), securityTech(route), spawnCritter('spider' | 'snake' | 'eagle', x, y, z)
      Logic:      trigger(area, onEnter, onLeave, show), onUpdate((dt, t) => ...), heroPosition(), teleport(x, y, z)
@@ -24,6 +25,8 @@
   // Some people walking a loop round the corner, and a spider living in the far corner.
   kit.pedestrians([[-20, -20], [6, -20], [6, -2], [-20, -2]], 6);
   kit.spawnCritter('spider', -30, 0, 28, { home: [-36, -24, 22, 34] });
+  // A shop to walk into (doors swing open, the camera cuts away indoors).
+  kit.shop(-30, -36);
   // A goal ring on the platform, and a zone that greets her when she gets there.
   const T = kit.THREE, goal = new T.Mesh(new T.TorusGeometry(0.6, 0.08, 8, 32), new T.MeshStandardMaterial({ color: 0xffb020 }));
   goal.position.set(8, 3, 6); kit.scene.add(goal);

@@ -66,7 +66,7 @@
   }
 
   function groundBelow(b, R, step) {
-    let g = inLake(b.pos.x, b.pos.z) ? -100 : 0;   // the lake bed is a solid, so the open floor stops at its rim
+    let g = inLake(b.pos.x, b.pos.z) || inPit(b.pos.x, b.pos.z) ? -100 : 0;   // the lake bed is a solid, so the open floor stops at its rim
     const e = R * 0.5;   // lets the body overhang a ledge a little before falling
     for (const s of solids) {
       if (b.pos.x < s.x0 - e || b.pos.x > s.x1 + e || b.pos.z < s.z0 - e || b.pos.z > s.z1 + e) continue;

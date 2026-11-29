@@ -11,6 +11,8 @@
   const WATER_Y = -0.35;                                       // water surface height
   const CHANNEL = { x0: -38, x1: -32, z0: 6, z1: 38, bed: -4 };   // a 6 m wide swim channel with a tunnel
   const POOLS = [LAKE, CHANNEL];
+  const PITS = [];   // holes in the floor for anything below street level (kit.subway); see addPit
+  const inPit = (x, z) => PITS.some((q) => x > q.x0 && x < q.x1 && z > q.z0 && z < q.z1);
   const inLake = (x, z) => POOLS.some((q) => x > q.x0 && x < q.x1 && z > q.z0 && z < q.z1);   // in any water
 
   const gridTex = (function () {
@@ -43,7 +45,7 @@
   // The floor: one mesh of 1 m cells at height 0, with holes for the pools and their 1 m rims.
   function buildFloor() {
     const pos = [], uv = [];
-    const hole = (x, z) => POOLS.some((q) => x >= q.x0 - 1 && x < q.x1 + 1 && z >= q.z0 - 1 && z < q.z1 + 1);
+    const hole = (x, z) => POOLS.some((q) => x >= q.x0 - 1 && x < q.x1 + 1 && z >= q.z0 - 1 && z < q.z1 + 1) || PITS.some((q) => x >= q.x0 && x < q.x1 && z >= q.z0 && z < q.z1);
     for (let x = WORLD.x0; x < WORLD.x1; x++) for (let z = WORLD.z0; z < WORLD.z1; z++) {
       if (hole(x, z)) continue;
       const c = [[x, z], [x, z + 1], [x + 1, z + 1], [x + 1, z]];
@@ -54,7 +56,7 @@
     geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
     geo.computeVertexNormals();
     const m = new T.Mesh(geo, mat(0x8c9299));
-    m.receiveShadow = true;
+    m.receiveShadow = true; m.userData.floor = true;
     scene.add(m); levelMeshes.push(m);
   }
 

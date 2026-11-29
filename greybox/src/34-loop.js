@@ -110,6 +110,7 @@
       updateGoals(dt, now / 1000);
       updateDistrict(dt);
       updateTriggers();
+      updateInteriors(dt);
       for (const f of HOOKS) f(dt, now / 1000);   // a game's own per-frame code (greybox.kit.onUpdate)
     }
     updateCamera(dt);
@@ -172,6 +173,8 @@
     box, ramp, climbBox, addProp, toast,
     building: kitBuilding, fireEscape: kitFireEscape, car: kitCar, tree, lamp, bench,
     zipline: (a, b) => zipline(a, b), mover: (w, h, d, color, path) => mover(w, h, d, color || WARM, path),
+    interior: kitInterior, furniture: (type, x, y, z, rot) => iFurniture(null, type, x, y, z, rot, 0),
+    apartment: presetApartment, walkUp: presetWalkUp, shop: presetShop, subway: presetSubway,
     pedestrians: kitPedestrians, securityTech: kitSecurityTech, spawnCritter: kitSpawnCritter, trigger: kitTrigger, say: (text) => say(text, nodes.head), sfx,
     onUpdate: (f) => { HOOKS.push(f); return f; },
     hero: HERO,

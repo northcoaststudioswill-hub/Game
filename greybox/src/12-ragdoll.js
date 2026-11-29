@@ -48,7 +48,7 @@
     const lim = R;
     if (p.x !== inWorldX(p.x, lim)) p.x = inWorldX(p.x, lim);
     if (p.z !== inWorldZ(p.z, lim)) p.z = inWorldZ(p.z, lim);
-    if (!inLake(p.x, p.z) && p.y < R) { p.y = R; hitGround = true; }
+    if (!inLake(p.x, p.z) && !inPit(p.x, p.z) && p.y < R) { p.y = R; hitGround = true; }
     for (const s of solids) {
       if (p.x < s.x0 - R || p.x > s.x1 + R || p.z < s.z0 - R || p.z > s.z1 + R) continue;
       if (s.ramp) {

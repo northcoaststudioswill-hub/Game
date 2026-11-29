@@ -112,7 +112,7 @@
     const lim = Math.max(p.hx, p.hz);
     p.pos.x = inWorldX(p.pos.x, lim); p.pos.z = inWorldZ(p.pos.z, lim);
     p.pos.y += p.vel.y * dt;
-    let g = inLake(p.pos.x, p.pos.z) ? -100 : 0;
+    let g = inLake(p.pos.x, p.pos.z) || inPit(p.pos.x, p.pos.z) ? -100 : 0;
     const reach = Math.max(0.15, -p.vel.y * dt + 0.05);
     for (const o of solids) {
       if (o === s || p.pos.x - p.hx >= o.x1 || p.pos.x + p.hx <= o.x0 || p.pos.z - p.hz >= o.z1 || p.pos.z + p.hz <= o.z0) continue;
