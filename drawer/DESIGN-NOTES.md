@@ -52,9 +52,10 @@ Variety in the minigames matters most. The board can stay simple.
 - **Kinds:** ring-out brawls (Will's favourite moment: throwing them off), survive the stage (the map does it), button mash and timing, races, sports and ball games.
 - **First playable:** just a few core minigames plus the board.
 
-## Claude's recommendation, waiting on Will
+## Layout and score (decided)
 
-- **Layout: Loop then Escape.** Circle the drawer collecting fans, with payday at the start. Reach the fan goal and the path to the drawer's opening unlocks for you. First one out wins. Others can still drag you back. It fits the Monopoly loop, the Life events and the escape story, and gives a clutch ending.
+- **Coins buy, fans win.** Coins are money: buying, paying, payday. Fans are the score and you need them to escape. Some spaces and buys turn coins into fans.
+- **Layout: Loop then Escape** (Will said yes). Circle the drawer collecting fans, with payday at the start. Reach the fan goal and the path to the drawer's opening unlocks for you. First one out wins. Others can still drag you back. It fits the Monopoly loop, the Life events and the escape story, and gives a clutch ending.
 
 ```
 +---------------------------+
@@ -68,7 +69,6 @@ Variety in the minigames matters most. The board can stay simple.
 
 ## Still open
 
-- How coins and fans fit together (coins buy, fans win? fans only?).
 - What you can buy (hangouts others pay to land on was offered; not picked).
 - Board spaces.
 - When minigames happen. Will likes how Monopoly and Life fold cards and buying into the turn.
