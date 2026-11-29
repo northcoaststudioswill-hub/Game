@@ -73,6 +73,11 @@ function addFace(t, y, z, s = 1, o = {}) {
 }
 
 const LIMB = '#3b2a20';
+function band(t, r, y, h, draw, w = 512) {
+  const tex = canvasTex(w, 64, (x, W2, H2) => { x.clearRect(0, 0, W2, H2); draw(x, W2, H2); });
+  const m = new THREE.MeshPhysicalMaterial({ map: tex, transparent: true, roughness: 0.4, clearcoat: 0.6, depthWrite: false });
+  return mk(new THREE.CylinderGeometry(r, r, h, 48, 1, true), m, 0, y, 0, t.body, false);
+}
 const LIMBCOL = {"battery": "#2b2b33", "charger": "#c9c7bf", "remote": "#262a31", "earbud": "#d9d9d4", "crayon": "#b8561a", "receipt": "#bfb7a2", "bug": "#1f4a26", "moth": "#8e86a0", "seed": "#7a5128", "coin": "#9a5a24", "clip": "#8f98a3"};
 const BUILD = {
   battery(t) {
@@ -81,6 +86,9 @@ const BUILD = {
     mk(roundCyl(0.37, 0.34, 0.1), mat('#f0aa22', { r: 0.2, m: 0.35, cc: 1 }), 0, 1.04, 0, t.body);
     mk(roundCyl(0.13, 0.12, 0.04), mat('#d6d9de', { m: 0.9, r: 0.2 }), 0, 1.24, 0, t.body);
     mk(new THREE.TorusGeometry(0.37, 0.02, 8, 40), mat('#c27d12', { m: 0.5 }), 0, 0.9, 0, t.body).rotation.x = Math.PI / 2;
+    for (const r of [0, Math.PI / 2]) mk(roundedBox(0.16, 0.035, 0.045, 0.015), mat('#7a4a08', { r: 0.4 }), 0.16, 1.215, 0.16, t.body).rotation.y = r;
+    band(t, 0.376, 1.06, 0.2, (x, w, h) => { x.fillStyle = '#7a4a08'; x.font = 'bold 40px sans-serif'; x.textAlign = 'center'; for (const u of [0.25, 0.75]) x.fillText('AA', u * w, 46); x.fillText('+', 0.0 * w + 14, 46); x.fillText('+', 0.5 * w, 46); });
+    band(t, 0.376, 0.4, 0.1, (x, w, h) => { x.fillStyle = '#f0aa22'; x.fillRect(0, 26, w, 12); x.fillStyle = '#ffffff'; x.font = 'bold 26px sans-serif'; x.textAlign = 'center'; x.fillText('1.5V', 0.5 * w, 40); });
     addFace(t, 0.66, 0.36, 1.265, { mouthCol: '#f3e6c8', ink: '#f3e6c8' });
   },
   charger(t) {
@@ -88,6 +96,9 @@ const BUILD = {
     mk(roundedBox(0.92, 0.82, 0.72, 0.28, 4), mat('#f4f3ee', { r: 0.28, cc: 1 }), 0, 0.68, 0, t.body);
     for (const sx of [-1, 1]) mk(roundedBox(0.1, 0.26, 0.05, 0.025), mat('#c3c7cd', { m: 0.9, r: 0.2 }), sx * 0.17, 1.17, 0, t.body);
     mk(GEO.sphere, mat('#ff3b30', { em: '#ff2a1a', ei: 1.4 }), 0.3, 0.98, 0.36, t.body).scale.setScalar(0.035);
+    mk(roundedBox(0.04, 0.12, 0.26, 0.02), mat('#2a2c31', { r: 0.4 }), 0.46, 0.62, 0, t.body);
+    mk(roundedBox(0.045, 0.05, 0.18, 0.01), mat('#c3c7cd', { m: 0.9 }), 0.465, 0.62, 0, t.body);
+    mk(new THREE.TorusGeometry(0.3, 0.012, 6, 32), mat('#d4d2ca'), 0, 1.06, 0, t.body).rotation.x = Math.PI / 2;
     const curve = new THREE.CatmullRomCurve3([new THREE.Vector3(0, 0.4, -0.34), new THREE.Vector3(0.1, 0.22, -0.62), new THREE.Vector3(0.45, 0.06, -0.8), new THREE.Vector3(0.8, 0.05, -0.55)]);
     mk(new THREE.TubeGeometry(curve, 24, 0.05, 8), mat('#ecebe6', { r: 0.3, cc: 0.6 }), 0, 0, 0, t.body);
     addFace(t, 0.7, 0.37, 1.265);
@@ -98,6 +109,9 @@ const BUILD = {
     const cols = ['#ff5a4d', '#4fd27a', '#ffd23f', '#4f9dff'];
     for (let k = 0; k < 4; k++) mk(GEO.sphere, mat(cols[k], { r: 0.25, cc: 1 }), -0.15 + (k % 2) * 0.3, 0.5 - Math.floor(k / 2) * 0.13, 0.18, t.body).scale.set(0.055, 0.055, 0.035);
     mk(GEO.sphere, mat('#ff3b30', { r: 0.25, cc: 1 }), 0, 1.25, 0.17, t.body).scale.set(0.06, 0.06, 0.035);
+    mk(roundedBox(0.36, 0.06, 0.2, 0.03), mat('#5a0f12', { r: 0.05, cc: 1, op: 0.9 }), 0, 1.38, 0, t.body);
+    for (const r of [0, Math.PI / 2]) mk(roundedBox(0.2, 0.065, 0.04, 0.02), mat('#6a707c', { r: 0.4 }), 0, 0.3, 0.18, t.body).rotation.z = r;
+    mk(roundedBox(0.04, 0.3, 0.1, 0.02), mat('#6a707c', { r: 0.4 }), 0.315, 0.9, 0, t.body);
     addFace(t, 0.95, 0.2, 1.155, { mouthCol: '#e8e8e8', ink: '#e8e8e8' });
   },
   earbud(t) {
@@ -105,6 +119,8 @@ const BUILD = {
     mk(GEO.capsule(0.12, 0.28), mat('#f8f8f6', { r: 0.15, cc: 1 }), 0, 0.42, 0, t.body);
     const bud = mk(GEO.sphere, mat('#fbfbf9', { r: 0.12, cc: 1 }), 0, 0.92, 0, t.body); bud.scale.set(0.5, 0.47, 0.45);
     mk(GEO.sphere, mat('#7d828b', { r: 0.6 }), -0.44, 0.96, 0, t.body).scale.set(0.06, 0.16, 0.15);
+    for (let a = 0; a < 6; a++) for (let r2 = 0; r2 < 2; r2++) mk(GEO.sphereLo, mat('#3a3d42'), -0.475, 0.96 + Math.sin(a) * 0.06 * (r2 + 1), Math.cos(a) * 0.06 * (r2 + 1), t.body, false).scale.setScalar(0.012);
+    mk(new THREE.CylinderGeometry(0.125, 0.125, 0.07, 20), mat('#c9ccd1', { m: 1, r: 0.2 }), 0, 0.27, 0, t.body);
     addFace(t, 0.92, 0.42, 1.265);
   },
   doodle(t) {
@@ -119,6 +135,7 @@ const BUILD = {
   crayon(t) {
     addLegs(t, 0.28, 0.14); addArms(t, 0.62, 0.36);
     mk(roundCyl(0.34, 0.66, 0.08), mat('#f07a20', { r: 0.35, cc: 0.8 }), 0, 0.62, 0, t.body);
+    band(t, 0.346, 0.62, 0.62, (x, w, h) => { x.fillStyle = 'rgba(80,30,0,0.55)'; for (let i = 0; i < w; i += 16) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i + 8, 7); x.lineTo(i + 16, 0); x.fill(); x.beginPath(); x.moveTo(i, h); x.lineTo(i + 8, h - 7); x.lineTo(i + 16, h); x.fill(); } x.fillStyle = 'rgba(80,30,0,0.75)'; x.font = 'bold 22px sans-serif'; x.textAlign = 'center'; x.fillText('CRAYON', 0.5 * w, 40); x.fillText('ORANGE', 0.28 * w, 40); x.fillText('ORANGE', 0.72 * w, 40); });
     for (const y of [0.38, 0.86]) mk(new THREE.TorusGeometry(0.345, 0.03, 8, 40), mat('#a94e12', { r: 0.4 }), 0, y, 0, t.body).rotation.x = Math.PI / 2;
     const tip = new THREE.LatheGeometry([new THREE.Vector2(0.34, 0), new THREE.Vector2(0.3, 0.12), new THREE.Vector2(0.17, 0.32), new THREE.Vector2(0.12, 0.36), new THREE.Vector2(0, 0.38)], 40);
     mk(tip, mat('#f8a050', { r: 0.4, cc: 0.6 }), 0, 0.95, 0, t.body);
@@ -128,8 +145,9 @@ const BUILD = {
     addLegs(t, 0.28, 0.13); addArms(t, 0.75, 0.38);
     const tex = canvasTex(128, 200, (x, w, h) => {
       x.fillStyle = '#fbf6e8'; x.fillRect(0, 0, w, h);
-      x.fillStyle = '#b5ad9e'; for (let i = 0; i < 6; i++) x.fillRect(22, 112 + i * 12, 30 + ((i * 37) % 55), 4);
-      x.fillRect(22, 188, 84, 5);
+      x.fillStyle = '#9d9587'; for (let i = 0; i < 5; i++) { x.fillRect(18, 118 + i * 11, 36 + ((i * 37) % 40), 4); x.fillRect(96, 118 + i * 11, 14, 4); }
+      x.fillRect(18, 176, 92, 2); x.font = 'bold 13px monospace'; x.fillText('TOTAL  9.99', 18, 190);
+      for (let i = 0; i < 40; i++) if ((i * 7) % 3) x.fillRect(22 + i * 2, 194, 1 + (i % 2), 6);
     });
     const g = new THREE.BoxGeometry(0.76, 1.12, 0.07, 1, 12, 1), p = g.attributes.position;
     for (let i = 0; i < p.count; i++) p.setZ(i, p.getZ(i) + Math.sin(p.getY(i) * 2.2) * 0.07);
@@ -140,7 +158,8 @@ const BUILD = {
   },
   bug(t) {
     addLegs(t, 0.3, 0.17, 0.28, {}); addArms(t, 0.62, 0.36, 0.3, {});
-    for (const sx of [-1, 1]) { const l = mk(GEO.capsule(0.035, 0.22), mat('#2a1f18'), sx * 0.42, 0.42, -0.15, t.body); l.rotation.z = sx * 1.0; }
+    for (const sx of [-1, 1]) { const l = mk(GEO.capsule(0.04, 0.2), mat(LIMBCOL.bug), sx * 0.44, 0.4, -0.12, t.body); l.rotation.z = sx * 1.0; }
+    for (const sx of [-1, 1]) { const sh2 = mk(GEO.sphere, mat('#9be08a', { r: 0.1, cc: 1, op: 0.45 }), sx * 0.2, 0.8, 0.05, t.body, false); sh2.scale.set(0.05, 0.2, 0.18); sh2.rotation.z = -sx * 0.3; }
     const shell = mk(GEO.sphere, mat('#3aa64a', { r: 0.12, cc: 1, m: 0.1 }), 0, 0.62, -0.08, t.body); shell.scale.set(0.48, 0.44, 0.5);
     mk(new THREE.BoxGeometry(0.014, 0.5, 0.62), mat('#1f5a28', { r: 0.4 }), 0, 0.74, -0.12, t.body).rotation.x = -0.25;
     const head = mk(GEO.sphere, mat('#265c30', { r: 0.2, cc: 1 }), 0, 0.82, 0.3, t.body); head.scale.set(0.36, 0.33, 0.3);
@@ -167,6 +186,7 @@ const BUILD = {
     addLegs(t, 0.28, 0.14); addArms(t, 0.62, 0.42);
     const s = mk(GEO.sphere, mat('#b07a42', { r: 0.3, cc: 0.9 }), 0, 0.72, 0, t.body); s.scale.set(0.45, 0.5, 0.4);
     mk(GEO.sphere, mat('#d9a066', { r: 0.4, cc: 0.6 }), -0.12, 0.85, 0.22, t.body).scale.set(0.12, 0.25, 0.1);
+    for (const a of [-1.75, 1.75, 2.4, -2.4, Math.PI]) { const st = mk(GEO.sphere, mat('#5e3b1a', { r: 0.5 }), Math.sin(a) * 0.43, 0.72, Math.cos(a) * 0.38, t.body, false); st.scale.set(0.025, 0.4, 0.03); st.rotation.y = a; }
     const curve = new THREE.CatmullRomCurve3([new THREE.Vector3(0, 1.15, 0), new THREE.Vector3(-0.05, 1.35, 0), new THREE.Vector3(0.06, 1.52, 0)]);
     mk(new THREE.TubeGeometry(curve, 10, 0.04, 8), mat('#4c9a3c', { r: 0.4, cc: 0.6 }), 0, 0, 0, t.body);
     t.leaves = [];
@@ -175,7 +195,11 @@ const BUILD = {
   },
   coin(t) {
     addLegs(t, 0.24, 0.17); addArms(t, 0.68, 0.5);
-    const c = mk(roundCyl(0.56, 0.2, 0.08, 56), mat('#d98c43', { m: 0.85, r: 0.25, cc: 0.8 }), 0, 0.76, 0, t.body); c.rotation.x = Math.PI / 2;
+    const cg = new THREE.CylinderGeometry(0.56, 0.56, 0.2, 180, 1), cp = cg.attributes.position;
+    for (let i = 0; i < cp.count; i++) { const x = cp.getX(i), z = cp.getZ(i), d = Math.hypot(x, z); if (d > 0.5) { const a = Math.atan2(z, x), k = 1 + 0.02 * Math.cos(a * 70); cp.setX(i, x * k); cp.setZ(i, z * k); } }
+    cg.computeVertexNormals();
+    const c = mk(cg, mat('#d98c43', { m: 0.85, r: 0.25, cc: 0.8 }), 0, 0.76, 0, t.body); c.rotation.x = Math.PI / 2;
+    const one = mk(new THREE.PlaneGeometry(0.5, 0.5), mat('#ffffff', { op: 0.6, map: canvasTex(128, 128, (x, w, h) => { x.clearRect(0, 0, w, h); x.fillStyle = '#9a5a24'; x.font = 'bold 90px serif'; x.textAlign = 'center'; x.fillText('1', 64, 98); }) }), 0, 0.76, -0.105, t.body, false); one.rotation.y = Math.PI;
     mk(new THREE.TorusGeometry(0.48, 0.03, 10, 56), mat('#b56d2b', { m: 0.85, r: 0.3 }), 0, 0.76, 0.1, t.body);
     addFace(t, 0.8, 0.11, 1.32);
   },
@@ -256,7 +280,8 @@ function toyTick(t, dt, s = {}) {
   t.sqv += (-140 * (t.sq - 1) - 9 * t.sqv) * dt; t.sq += t.sqv * dt;
   t.phase += dt * (6 + 10 * sp) * (s.moving && !limp ? 1 : 0);
   const step = s.moving && !limp ? Math.abs(Math.sin(t.phase)) * 0.05 * sp : Math.sin(T * 2.2 + t.seed) * 0.012;
-  const q = clamp(t.sq + step, 0.6, 1.5); t.wob.scale.set(1 / Math.sqrt(q), q, 1 / Math.sqrt(q));
+  const vy = t.vel ? t.vel.y / sc : 0, stretch = clamp(Math.abs(vy) * 0.035, 0, 0.28);
+  const q = clamp(t.sq + step + stretch, 0.55, 1.55); t.wob.scale.set(1 / Math.sqrt(q), q, 1 / Math.sqrt(q));
   t.wob.updateMatrix();
   // limbs: verlet chains with gravity, inertia, and muscles pulling toward a pose
   const cy = Math.cos(-t.yaw), sy = Math.sin(-t.yaw);

@@ -22,12 +22,14 @@ function buildBoard() {
     12: ['crew'], 13: ['plus'], 14: ['minus'], 15: ['plus'], 16: ['hang', 'Button Bistro', 12, 5], 17: ['junk'],
     18: ['duel'], 19: ['plus'], 20: ['hang', 'Rubber Band Gym', 14, 6], 21: ['fans'], 22: ['minus'], 23: ['hang', 'Thumbtack Tower', 14, 6],
   };
+  const HEIGHTS = [0, 0.3, 0.6, 0.9, 1.2, 1.5, 1.8, 1.8, 1.8, 1.8, 1.8, 1.8, 1.8, 1.5, 1.2, 0.9, 0.6, 0.3, 0, 0, 0.45, 0.7, 0.45, 0];
   pts.forEach(([x, y], i) => {
     const [type, name, price, rent] = layout[i];
-    LOOP.push({ i, x, y, type, name, price, rent, owner: null, pile: 0, flash: 0 });
+    LOOP.push({ i, x, y, h: HEIGHTS[i], type, name, price, rent, owner: null, pile: 0, flash: 0 });
   });
   for (let k = 0; k < EXIT_LEN; k++) EXIT.push({ x: 950 + k * 88, y: 405 });
   EXIT[EXIT_LEN - 1].x = 1215;
+  [0.6, 0.3, 0, 0].forEach((h, k) => EXIT[k].h = h);
 }
 
 let G = null;
@@ -123,7 +125,7 @@ function simMove(p, n, assumeExit = true) {
 async function hopTo(p, lane, pos) {
   const tunnel = p.lane === 'loop' && p.pos === 3 && lane === 'exit';
   const from = tunnel ? { x: EXIT[0].x, y: EXIT[0].y + 60 } : spacePos(p); p.lane = lane; p.pos = pos;
-  p.anim = { fx: from.x, fy: from.y, t: 0, d: TEST ? 0.05 : 0.2 }; sfx('hop');
+  p.anim = { fx: from.x, fy: from.y, fh: from.h || 0, t: 0, d: TEST ? 0.05 : 0.22 }; sfx('hop');
   await wait(p.anim.d);
 }
 async function moveSteps(p, n) {
@@ -334,9 +336,9 @@ async function handGrab(p) {
 }
 // The Hand lifts a toy, carries it across the drawer and drops it
 async function handCarry(p, toLane, toPos) {
-  const from = p.toy ? p.toy.root.position.clone() : bw(spacePos(p).x, spacePos(p).y, 0.34);
+  const from = p.toy ? p.toy.root.position.clone() : bw(spacePos(p).x, spacePos(p).y, 0.34 + (spacePos(p).h || 0));
   const dst = toLane === 'exit' ? EXIT[toPos] : LOOP[toPos];
-  G.hand = { carry: true, who: p, t: 0, from, to: bw(dst.x, dst.y, 0.34) };
+  G.hand = { carry: true, who: p, t: 0, from, to: bw(dst.x, dst.y, 0.34 + (dst.h || 0)) };
   p.carried = true; sfx('whoosh');
   await wait(TEST ? 0.2 : 2.3);
   p.lane = toLane; p.pos = toPos; p.carried = false; p.anim = null; G.hand = null;
@@ -351,7 +353,7 @@ const EVENTS = {
     const al = a.lane, ap = a.pos, aw = a.wantExit;
     a.wantExit = b.wantExit; b.wantExit = aw;
     const bfrom = spacePos(b);
-    b.lane = al; b.pos = ap; b.anim = { fx: bfrom.x, fy: bfrom.y, t: 0, d: TEST ? 0.05 : 0.9 };
+    b.lane = al; b.pos = ap; b.anim = { fx: bfrom.x, fy: bfrom.y, fh: bfrom.h || 0, t: 0, d: TEST ? 0.05 : 0.9 };
     await handCarry(a, bLaneOf(bfrom), posOf(bfrom));
     await say(`It plucked ${pname(a)} up and dropped them where ${pname(b)} was. They swap spots!`, 1.7, '#ffcf9e');
   },
@@ -477,7 +479,7 @@ function linerTex() {
   }, [3, 1.6]);
 }
 function buildBoardWorld() {
-  const world = makeWorld({ bg: '#140c06', camPos: [0.3, 23, 6.4], look: [0.3, 0, -0.2], shadowBox: 18, sunPos: [26, 12, 3], sun: 2.0, sunCol: '#ffd9a0', hemi: 0.28, sky: '#ffe9c8', ground: '#4a2c16', fog: [34, 70], fov: 38 });
+  const world = makeWorld({ bg: '#140c06', camPos: [0.6, 19.5, 15.2], look: [0.6, 0.3, 0.2], shadowBox: 18, sunPos: [26, 12, 3], sun: 2.0, sunCol: '#ffd9a0', hemi: 0.28, sky: '#ffe9c8', ground: '#4a2c16', fog: [34, 70], fov: 38 });
   const sc = world.scene;
   world.sun.target.position.set(-2, 0, 0);
   // the drawer: liner on the floor, tall walls, a thick front panel with a knob, and the gap of light
@@ -527,17 +529,48 @@ function buildBoardWorld() {
   put(mk(roundedBox(1.3, 0.5, 0.75, 0.15), mat('#f29bb5', { r: 0.8, cc: 0 })), 1110, 270, 0.25, 0.5);
   for (let k = 0; k < 18; k++) put(mk(GEO.sphereLo, mat('#b49a74', { r: 1, cc: 0 })), rand(60, 1170), rand(115, 690), 0.03).scale.set(0.06, 0.03, 0.06);
   // a red yarn trail joining the spaces, so the route reads at a glance
-  const pts = LOOP.map(sp => bw(sp.x, sp.y, 0.06));
+  const pts = LOOP.map(sp => bw(sp.x, sp.y, 0.06 + sp.h));
   const yarn = new THREE.CatmullRomCurve3(pts, true, 'catmullrom', 0.1);
   mk(new THREE.TubeGeometry(yarn, 400, 0.07, 8, true), mat('#c8323a', { r: 0.8, cc: 0, sheen: 1, sheenColor: '#ff9a9a' }), 0, 0, 0, sc, false).castShadow = true;
-  const ex = new THREE.CatmullRomCurve3([bw(LOOP[15].x, LOOP[15].y, 0.06), ...EXIT.map(e => bw(e.x, e.y, 0.06))]);
+  const ex = new THREE.CatmullRomCurve3([bw(LOOP[15].x, LOOP[15].y, 0.06 + LOOP[15].h), ...EXIT.map(e => bw(e.x, e.y, 0.06 + e.h))]);
   mk(new THREE.TubeGeometry(ex, 60, 0.07, 8), mat('#e7b52a', { r: 0.6, em: '#c98a10', ei: 0.3 }), 0, 0, 0, sc, false);
   const tun = new THREE.CatmullRomCurve3([bw(LOOP[3].x, LOOP[3].y, 0.05), bw(330, 520, 0.04), bw(660, 560, 0.04), bw(EXIT[0].x - 40, EXIT[0].y + 60, 0.05), bw(EXIT[0].x, EXIT[0].y, 0.05)]);
   mk(new THREE.TubeGeometry(tun, 120, 0.035, 6), new THREE.MeshBasicMaterial({ color: '#7a5a20', transparent: true, opacity: 0.45 }), 0, 0, 0, sc, false);
   const pool = new THREE.SpotLight('#ffe8c0', 220, 40, 0.75, 0.6, 1.4); pool.position.set(bw(495, 405).x, 18, bw(495, 405).z + 2); pool.target.position.copy(bw(495, 405)); sc.add(pool); sc.add(pool.target);
+  // the path climbs: a book ramp up the left, a long row of books along the top, a ruler slide down the right, a pencil bridge at the bottom
+  const slab = (x0, y0, h0, x1, y1, h1, w, m) => {
+    const a = bw(x0, y0, h0), b = bw(x1, y1, h1), len = a.distanceTo(b);
+    const s1 = mk(roundedBox(w, 0.22, len + 1.4, 0.08), m, (a.x + b.x) / 2, (a.y + b.y) / 2 - 0.12, (a.z + b.z) / 2, sc);
+    s1.rotation.x = Math.atan2(a.y - b.y, Math.hypot(b.x - a.x, b.z - a.z)) * (b.z < a.z ? 1 : -1); s1.rotation.y = Math.atan2(b.x - a.x, b.z - a.z) + (b.z < a.z ? Math.PI : 0);
+    return s1;
+  };
+  const bookTex = canvasTex(512, 64, (x, w, h) => { const cols = ['#c8423a', '#3d6fc0', '#3f9a55', '#d9a52a', '#8a5fc0', '#d8617f', '#2f8f8a']; let px = 0; while (px < w) { const bw2 = 18 + Math.random() * 26; x.fillStyle = cols[Math.floor(Math.random() * cols.length)]; x.fillRect(px, 0, bw2, h); x.fillStyle = 'rgba(255,255,255,0.35)'; x.fillRect(px + 3, 10, bw2 - 6, 4); x.fillRect(px + 3, h - 14, bw2 - 6, 4); px += bw2 + 2; } }, [3, 1]);
+  slab(130, 690, -0.05, 130, 150, 1.75, 1.9, mat('#3d6fc0', { r: 0.55, cc: 0.3 }));
+  for (const [y, h] of [[560, 0.55], [420, 1.0], [280, 1.45]]) mk(roundedBox(1.4, h, 1.2, 0.08), mat(pick(['#c8423a', '#3f9a55', '#d9a52a']), { r: 0.6, cc: 0.2 }), 0, 0, 0, sc).position.copy(bw(130, y, h / 2 - 0.2));
+  const shelf = mk(roundedBox((860 - 130) * BS + 2.2, 1.8, 2.0, 0.12), [mat('#ffffff', { map: bookTex, r: 0.6 }), mat('#ffffff', { map: bookTex, r: 0.6 }), mat('#f1e7d2', { r: 0.7 }), mat('#f1e7d2'), mat('#ffffff', { map: bookTex, r: 0.6 }), mat('#ffffff', { map: bookTex, r: 0.6 })], 0, 0, 0, sc);
+  shelf.position.copy(bw(495, 150, 0.9 - 0.02));
+  const rulerTex = canvasTex(64, 512, (x, w, h) => { x.fillStyle = '#f2d34b'; x.fillRect(0, 0, w, h); x.fillStyle = '#5a4a10'; for (let i = 0; i < 60; i++) x.fillRect(0, i * 8.5, i % 5 ? 12 : 26, 2); });
+  slab(860, 150, 1.75, 860, 690, -0.05, 1.9, mat('#ffffff', { map: rulerTex, r: 0.4, cc: 0.6 }));
+  for (const [y, h] of [[280, 1.45], [420, 1.0], [560, 0.55]]) mk(roundedBox(1.2, h, 1.0, 0.25), mat('#f29bb5', { r: 0.8, cc: 0 }), 0, 0, 0, sc).position.copy(bw(860, y, h / 2 - 0.2));
+  const pencilB = new THREE.Group(); sc.add(pencilB);
+  for (const i of [20, 21, 22]) { const sp = LOOP[i]; mk(new THREE.CylinderGeometry(0.42, 0.5, sp.h, 20), mat('#e9dcc0', { r: 0.3, cc: 0.8 }), 0, 0, 0, sc).position.copy(bw(sp.x, sp.y, sp.h / 2 - 0.02)); }
+  // living junk: a wind-up robot, a buzzing phone, a rolling pen
+  const robot = new THREE.Group(); sc.add(robot);
+  mk(roundedBox(0.7, 0.8, 0.55, 0.12), mat('#c9ccd1', { m: 0.8, r: 0.3 }), 0, 0.65, 0, robot);
+  mk(roundedBox(0.5, 0.4, 0.45, 0.1), mat('#c9ccd1', { m: 0.8, r: 0.3 }), 0, 1.25, 0, robot);
+  for (const sx of [-1, 1]) { mk(GEO.sphere, mat('#ff4a3a', { em: '#ff2a1a', ei: 1 }), sx * 0.12, 1.28, 0.23, robot, false).scale.setScalar(0.06); mk(roundedBox(0.16, 0.3, 0.16, 0.05), mat('#8a8f98', { m: 0.8 }), sx * 0.18, 0.15, 0, robot); }
+  const windKey = new THREE.Group(); windKey.position.set(0, 0.7, -0.32); robot.add(windKey);
+  mk(new THREE.CylinderGeometry(0.03, 0.03, 0.25, 8), mat('#c8963a', { m: 1 }), 0, 0, -0.12, windKey).rotation.x = Math.PI / 2;
+  mk(new THREE.TorusGeometry(0.12, 0.03, 6, 16), mat('#c8963a', { m: 1 }), 0, 0, -0.25, windKey);
+  const phone = new THREE.Group(); sc.add(phone); phone.position.copy(bw(1080, 330, 0.08));
+  mk(roundedBox(1.0, 0.12, 1.9, 0.12), mat('#1d1f24', { r: 0.2, cc: 1 }), 0, 0, 0, phone);
+  const screen = mk(new THREE.PlaneGeometry(0.85, 1.7), new THREE.MeshBasicMaterial({ color: '#1c2a3a' }), 0, 0.065, 0, phone, false); screen.rotation.x = -Math.PI / 2;
+  const pen = new THREE.Group(); sc.add(pen);
+  mk(new THREE.CylinderGeometry(0.13, 0.13, 2.2, 12), mat('#2a55d0', { cc: 1 }), 0, 0, 0, pen); mk(new THREE.ConeGeometry(0.13, 0.3, 12), mat('#c9ccd1', { m: 1 }), 0, 1.25, 0, pen);
+  pen.rotation.z = Math.PI / 2; pen.rotation.y = Math.PI / 2;
   // tokens: bottle caps
   for (const sp of LOOP) {
-    const g = new THREE.Group(); g.position.copy(bw(sp.x, sp.y)); sc.add(g); sp.grp = g;
+    const g = new THREE.Group(); g.position.copy(bw(sp.x, sp.y, sp.h)); sc.add(g); sp.grp = g;
     if (sp.type === 'hang') buildHangout(sp);
     else {
       const big = sp.type === 'start', r = (big ? 42 : 35) * BS;
@@ -555,13 +588,14 @@ function buildBoardWorld() {
   EXIT.forEach((e, k) => {
     const last = k === EXIT_LEN - 1, r = (last ? 46 : 30) * BS;
     const m = mk(capGeo(r, 0.3), [mat('#d6a92a', { r: 0.25, m: 0.7, cc: 1 }), mat('#ffd04a', { r: 0.3, em: '#ffb020', ei: last ? 0.35 : 0.08, map: last ? canvasTex(256, 256, (x, w, h) => { x.fillStyle = '#fff6c4'; x.fillRect(0, 0, w, h); x.fillStyle = '#2a1d14'; x.font = `bold 52px ${FONT}`; x.textAlign = 'center'; x.fillText('WAY', 128, 118); x.fillText('OUT', 128, 172); }) : null }), mat('#d6a92a')], 0, 0.15, 0, sc);
-    m.position.copy(bw(e.x, e.y, 0.15)); e.mesh = m;
+    m.position.copy(bw(e.x, e.y, 0.15 + e.h)); e.mesh = m;
+    if (e.h > 0) mk(roundedBox(1.3, e.h, 1.3, 0.1), mat('#c9a26a', { r: 0.6 }), 0, 0, 0, sc).position.copy(bw(e.x, e.y, e.h / 2 - 0.02));
   });
   for (const p of G.players) {
     p.toy = makeToy(p.char, SEATS[p.seat].look); p.toy.root.scale.setScalar(0.85); sc.add(p.toy.root);
     mk(new THREE.CylinderGeometry(0.5, 0.5, 0.04, 32), mat(COLORS[p.seat], { r: 0.4, op: 0.9 }), 0, 0.03, 0, p.toy.root, false);
     p.crewToys = [];
-    const s = spacePos(p); p.toy.root.position.copy(bw(s.x, s.y, 0.34)); p.toy.yaw = 0;
+    const s = spacePos(p); p.toy.root.position.copy(bw(s.x, s.y, 0.34 + (s.h || 0))); p.toy.yaw = 0;
   }
   const hand = new THREE.Group(); sc.add(hand); hand.visible = false;
   const skin = mat('#f1c29b', { r: 0.55, cc: 0.2, sheen: 0.3 });
@@ -572,13 +606,14 @@ function buildBoardWorld() {
   hand.rotation.x = 0.9;
   const markRing = mk(new THREE.TorusGeometry(0.95, 0.09, 10, 48), mat('#ffffff', { em: '#ffffff', ei: 0.6 }), 0, 0.42, 0, sc, false); markRing.rotation.x = Math.PI / 2; markRing.visible = false;
   const dots = []; for (let k = 0; k < 8; k++) { const d = mk(GEO.sphere, mat('#ffffff', { em: '#ffffff', ei: 0.5 }), 0, 0.45, 0, sc, false); d.scale.setScalar(0.13); d.visible = false; dots.push(d); }
-  BW = { world, hand, markRing, dots, lamp, glow, motes };
+  BW = { world, hand, markRing, dots, lamp, glow, motes, robot, key: windKey, phone, screen, pen, tape: J.children.find(o => o.geometry && o.geometry.type === 'TorusGeometry' && o.position.y > 0.3) };
   world.tick = boardTick;
   return world;
 }
 function buildHangout(sp) {
-  const g = sp.grp;
-  sp.base = mk(roundedBox(1.75, 0.36, 1.75, 0.16), mat('#efe2c8', { r: 0.5, cc: 0.4 }), 0, 0.18, 0, g);
+  const g0 = sp.grp;
+  sp.base = mk(roundedBox(1.75, 0.36, 1.75, 0.16), mat('#efe2c8', { r: 0.5, cc: 0.4 }), 0, 0.18, 0, g0);
+  const g = new THREE.Group(); g0.add(g); g.scale.setScalar(1.6); g.position.y = -0.22;
   const kinds = {
     'Eraser Lounge': () => { mk(roundedBox(1.0, 0.55, 0.65, 0.12), mat('#f29bb5', { r: 0.8, cc: 0 }), 0, 0.58, 0, g); mk(roundedBox(1.0, 0.25, 0.66, 0.08), mat('#6fa8dc', { r: 0.7 }), 0, 0.95, 0, g); },
     'Battery Bar': () => { mk(new THREE.CylinderGeometry(0.3, 0.3, 0.9, 24), mat('#1e1e22', { cc: 0.9 }), -0.2, 0.75, 0, g); mk(new THREE.CylinderGeometry(0.3, 0.3, 0.3, 24), mat('#e0a12a', { m: 0.3, cc: 1 }), -0.2, 1.35, 0, g); mk(new THREE.CylinderGeometry(0.22, 0.22, 0.6, 24), mat('#c43a3a', { cc: 0.8 }), 0.4, 0.6, 0.1, g); },
@@ -598,13 +633,13 @@ function boardTick(dt) {
     if (p.carried) { toyTick(p.toy, dt, { flail: true }); setMood(p.toy, 'shock'); continue; }
     const s = spacePos(p), same = G.players.filter(o => o.lane === p.lane && o.pos === p.pos), idx = same.indexOf(p);
     const off = same.length > 1 ? [[-0.38, -0.25], [0.38, -0.25], [-0.38, 0.3], [0.38, 0.3]][idx] : [0, 0];
-    const target = bw(s.x, s.y, 0.34); target.x += off[0]; target.z += off[1];
+    const target = bw(s.x, s.y, 0.34 + (s.h || 0)); target.x += off[0]; target.z += off[1];
     const t = p.toy; let moving = false;
     if (p.anim) {
-      const k = Math.min(1, p.anim.t / p.anim.d), from = bw(p.anim.fx, p.anim.fy, 0.34);
+      const k = Math.min(1, p.anim.t / p.anim.d), from = bw(p.anim.fx, p.anim.fy, 0.34 + (p.anim.fh || 0));
       t.root.position.lerpVectors(from, target, k); t.root.position.y += Math.sin(Math.PI * k) * 1.1;
       t.yaw = Math.atan2(target.x - from.x, target.z - from.z); moving = true;
-      if (k >= 1) { p.anim = null; toySquash(t, 1.2); p.lastHop = T; const lsp = p.lane === 'loop' ? LOOP[p.pos] : null; if (lsp) lsp.flash = 0.6; BW.world.puffs.add(target.clone().setY(0.35), { n: 5, col: '#f6ead2', size: 0.09, spread: 1.2, up: 0.8 }); }
+      if (k >= 1) { p.anim = null; toySquash(t, 1.9); p.lastHop = T; const lsp = p.lane === 'loop' ? LOOP[p.pos] : null; if (lsp) lsp.flash = 0.6; BW.world.puffs.add(target.clone().setY(0.35), { n: 5, col: '#f6ead2', size: 0.09, spread: 1.2, up: 0.8 }); }
     } else t.root.position.lerp(target, Math.min(1, dt * 10));
     const cur = G.current === p.seat;
     t.root.scale.setScalar(lerp(t.root.scale.x, cur ? 1.0 : 0.85, 0.15));
@@ -630,9 +665,13 @@ function boardTick(dt) {
     if (sp.base) sp.base.material = sp.owner != null ? mat(COLORS[sp.owner], { r: 0.45, cc: 0.5 }) : mat('#efe2c8', { r: 0.5, cc: 0.4 });
     if (sp.ring) { sp.ring.rotation.z += dt; sp.ring.position.y = 0.32 + Math.sin(T * 3 + sp.i) * 0.05; }
     sp.pileMesh.visible = sp.pile > 0;
-    const f = sp.flash || 0; if (sp.dropT == null) sp.grp.position.y = Math.sin(f * Math.PI) * 0.25; if (f > 0) sp.flash = Math.max(0, f - dt * 2.5);
+    const f = sp.flash || 0; if (sp.dropT == null) sp.grp.position.y = sp.h + Math.sin(f * Math.PI) * 0.25; if (f > 0) sp.flash = Math.max(0, f - dt * 2.5);
   }
   BW.lamp.intensity = 24 + Math.sin(T * 2) * 4;
+  { const a = T * 0.25, rx = 495 + Math.cos(a) * 190, ry = 420 + Math.sin(a) * 110; BW.robot.position.copy(bw(rx, ry, 0)); BW.robot.rotation.y = Math.atan2(-Math.sin(a), Math.cos(a)) + Math.sin(T * 12) * 0.12; BW.robot.position.y = Math.abs(Math.sin(T * 12)) * 0.06; BW.key.rotation.z += dt * 6; }
+  { const ph = T % 7, buzz = ph < 0.8; BW.phone.position.x = bw(1080, 330).x + (buzz ? Math.sin(T * 90) * 0.04 : 0); BW.phone.rotation.y = buzz ? Math.sin(T * 70) * 0.05 : 0; BW.screen.material.color.set(buzz ? (Math.sin(T * 20) > 0 ? '#7ad0ff' : '#3a8acc') : '#1c2a3a'); }
+  { const k = Math.sin(T * 0.4), px = 1040 + k * 90; BW.pen.position.copy(bw(px, 560, 0.13)); BW.pen.rotation.x = -k * 4; }
+  if (BW.tape) BW.tape.rotation.z += dt * 0.6;
   for (const m of BW.motes) { const u = m.userData; u.a += dt * u.s; m.position.copy(bw(u.x + Math.sin(u.a) * 30, u.y + Math.cos(u.a * 0.7) * 20, u.h + Math.sin(u.a * 1.3) * 0.2)); }
   // the Hand
   if (G.hand && G.hand.carry) {
@@ -656,8 +695,8 @@ function boardTick(dt) {
   } else BW.hand.visible = false;
   for (const sp of LOOP) if (sp.dropT != null) {
     sp.dropT += dt; const t = sp.dropT;
-    if (t < 0.9) sp.grp.position.y = Math.max(0, 9 * (1 - t / 0.6) * (1 - t / 0.6) * (t < 0.6 ? 1 : 0)) + (t >= 0.6 ? Math.abs(Math.sin((t - 0.6) / 0.3 * Math.PI)) * 0.5 * (1 - (t - 0.6) / 0.3) : 0);
-    else { sp.grp.position.y = 0; sp.dropT = null; BW.world.puffs.add(sp.grp.position.clone().setY(0.3), { n: 18, col: '#e9dcc4', size: 0.2, spread: 3, up: 1.2 }); }
+    if (t < 0.9) sp.grp.position.y = sp.h + Math.max(0, 9 * (1 - t / 0.6) * (1 - t / 0.6) * (t < 0.6 ? 1 : 0)) + (t >= 0.6 ? Math.abs(Math.sin((t - 0.6) / 0.3 * Math.PI)) * 0.5 * (1 - (t - 0.6) / 0.3) : 0);
+    else { sp.grp.position.y = sp.h; sp.dropT = null; BW.world.puffs.add(sp.grp.position.clone().setY(sp.h + 0.3), { n: 18, col: '#e9dcc4', size: 0.2, spread: 3, up: 1.2 }); }
   }
   // where the highlighted card lands
   const ui = G.ui, o = ui && ui.kind === 'hand' ? ui.opts[ui.sel] : null;
@@ -665,9 +704,9 @@ function boardTick(dt) {
   if (o && o.card) {
     const m = simMove(ui.p, o.card, true), col = COLORS[ui.p.seat];
     m.path.forEach(([lane, pos], k) => {
-      const s = lane === 'exit' ? EXIT[pos] : LOOP[pos], v = bw(s.x, s.y);
-      if (k === m.path.length - 1) { BW.markRing.visible = true; BW.markRing.position.set(v.x, 0.4 + Math.sin(T * 6) * 0.06, v.z); BW.markRing.material = mat(col, { em: col, ei: 0.7 }); }
-      else if (BW.dots[k]) { BW.dots[k].visible = true; BW.dots[k].position.set(v.x, 0.45, v.z); BW.dots[k].material = mat(col, { em: col, ei: 0.6 }); }
+      const s = lane === 'exit' ? EXIT[pos] : LOOP[pos], v = bw(s.x, s.y, s.h || 0);
+      if (k === m.path.length - 1) { BW.markRing.visible = true; BW.markRing.position.set(v.x, v.y + 0.4 + Math.sin(T * 6) * 0.06, v.z); BW.markRing.material = mat(col, { em: col, ei: 0.7 }); }
+      else if (BW.dots[k]) { BW.dots[k].visible = true; BW.dots[k].position.set(v.x, v.y + 0.45, v.z); BW.dots[k].material = mat(col, { em: col, ei: 0.6 }); }
     });
   }
   // camera: overview, leaning a little toward whoever is moving
@@ -676,18 +715,18 @@ function boardTick(dt) {
   if (G.hand && G.hand.carry) return;
   if (follow) {
     const cp = curP.toy.root.position;
-    BW.world.cam.look.set(cp.x, 0.5, cp.z);
-    BW.world.cam.pos.set(cp.x, 13, cp.z + 5.2);
+    BW.world.cam.look.set(cp.x, cp.y, cp.z);
+    BW.world.cam.pos.set(cp.x, cp.y + 10, cp.z + 7.5);
   } else {
-    BW.world.cam.look.set(0.3, 0, -0.2);
-    BW.world.cam.pos.set(0.3, 23, 6.4);
+    BW.world.cam.look.set(0.6, 0.3, 0.2);
+    BW.world.cam.pos.set(0.6, 19.5, 15.2);
   }
 }
 function boardOverlay() {
   // hangout names and prices
   for (const sp of LOOP) {
     if (sp.type !== 'hang') continue;
-    const [x, y] = toScreen(bw(sp.x, sp.y, 0.1));
+    const [x, y] = toScreen(bw(sp.x, sp.y, 0.1 + sp.h));
     const below = sp.y < 600;
     txt(sp.name, x, y + (below ? 42 : -48), 13, sp.owner != null ? COLORS[sp.owner] : '#fff4e0', 'center', 4);
   }

@@ -219,3 +219,25 @@ Will's last round: a full playthrough check, a clearer board HUD, and the final 
 - **Each minigame also passes on its own**, all 13 of them via the `?mini=` links and `tests/mini-stats.js`. The four the playthrough didn't land on (Fidget, Avalanche, Slingshot, Brawl) were checked that way.
 - **Known gap:** the test pressed Down to set 10 turns but the game played 15. The turns setting changed in earlier checks, so this is probably the slow test renderer dropping the press, but it isn't confirmed.
 - **Still untested:** nobody has played with a real screen and controllers yet. All checks ran headless in a slow software renderer (about 1.5 frames per second).
+
+## v1.1: graphics and looks only, before the playtest (Nov 29)
+
+Will asked for a round of visuals with no new features. His picks: fix parts that poke through or float, characters that look more like their names (real object details), a board map that's more 3D and more fun (hills and heights, living junk, bigger landmarks, a lower camera), sticker-style panels, and more squash and stretch.
+
+- **Board map:**
+  - **Hills:** the path climbs a blue book ramp up the left, runs along the top of a long row of colourful books, slides down a giant ruler on the right, and crosses raised spools at the bottom. The way-out path steps down. Pieces hop up and down between heights.
+  - **Living junk:** a wind-up robot waddles around the middle with its key turning, a phone buzzes and lights up every 7 seconds, a pen rolls back and forth, and the tape roll turns.
+  - **Landmarks:** hangout pieces are 1.6× bigger.
+  - **Camera:** lower and more dramatic, so the drawer's depth shows.
+- **Characters:**
+  - **Battery:** a "+" on the cap, an "AA +" band and a "1.5V" stripe.
+  - **Charger:** a USB port and a seam.
+  - **Remote:** an IR window, a d-pad and a volume rocker.
+  - **Earbud:** speaker grill dots and a silver tip.
+  - **Crayon:** a zigzag wrapper reading "CRAYON / ORANGE".
+  - **Receipt:** line items, a TOTAL 9.99 and a barcode.
+  - **Coin:** a ridged edge and an embossed "1" on the back.
+  - **Seed:** seed-coat stripes on the sides.
+  - **Bug:** shell shine, and its side legs moved to sit on the shell.
+- **Panels:** every panel is now a sticker: a soft drop shadow, a white die-cut border, the coloured edge and a glossy top.
+- **Squash and stretch:** toys stretch while moving fast up or down, squash harder when they land on the board, and squash on minigame landings based on how hard they hit.

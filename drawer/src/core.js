@@ -119,7 +119,17 @@ function txt(s, x, y, size = 24, col = '#fff', align = 'center', ow = 0, out = I
   ctx.fillStyle = col; ctx.fillText(s, x, y);
 }
 function rr(x, y, w, h, r) { ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y, w, h, r); else ctx.rect(x, y, w, h); }
-function panel(x, y, w, h, fill = '#fff4e0', stroke = INK, r = 14, lw = 4) { rr(x, y, w, h, r); ctx.fillStyle = fill; ctx.fill(); ctx.lineWidth = lw; ctx.strokeStyle = stroke; ctx.stroke(); }
+function panel(x, y, w, h, fill = '#fff4e0', stroke = INK, r = 14, lw = 4) {
+  // a sticker: soft drop shadow, a white die-cut border, then the coloured edge
+  ctx.save();
+  rr(x + 2, y + 6, w, h, r); ctx.fillStyle = 'rgba(30,16,6,0.28)'; ctx.fill();
+  rr(x, y, w, h, r); ctx.fillStyle = fill; ctx.fill();
+  ctx.lineJoin = 'round'; ctx.lineWidth = lw + 7; ctx.strokeStyle = 'rgba(255,250,240,0.95)'; ctx.stroke();
+  ctx.lineWidth = lw; ctx.strokeStyle = stroke; ctx.stroke();
+  const g = ctx.createLinearGradient(0, y, 0, y + h * 0.5); g.addColorStop(0, 'rgba(255,255,255,0.22)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+  rr(x + lw, y + lw, w - lw * 2, h * 0.45, Math.max(2, r - lw)); ctx.fillStyle = g; ctx.fill();
+  ctx.restore();
+}
 function wrapText(s, maxW, size) {
   ctx.font = `bold ${size}px ${FONT}`;
   const words = s.split(' '), lines = []; let cur = '';
