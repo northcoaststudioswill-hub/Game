@@ -57,12 +57,15 @@
       if (cute) {
         if (ny < 0) {   // a longer lower face that narrows into a real chin: soft, small, a little forward
           const k = Math.pow(-ny, 1.4), pt = ny < -0.5 ? (-ny - 0.5) / 0.5 : 0;
-          v.x *= 1 - 0.3 * k - 0.38 * pt * pt;
-          v.y *= 1 + 0.2 * -ny;
-          if (nz > 0) v.z *= 1 - 0.08 * -ny + (Math.abs(nx) < 0.35 ? 0.1 * pt : 0);
+          v.x *= 1 - 0.2 * k - 0.42 * pt * pt;                              // the jaw keeps its width, then turns in to the chin
+          v.y *= 1 + 0.22 * -ny;
+          if (nz > 0) v.z *= 1 - 0.06 * -ny;
+          const mid = S.clamp(1 - Math.abs(nx) / 0.55, 0, 1);
+          if (nz > -0.1) v.z += r * 0.24 * pt * mid;                          // the chin comes forward, as a person's does
+          if (ny < -0.75) v.z += r * 0.1 * pt;                                // and the line under the jaw runs back to the neck
         }
         if (ny > -0.55 && ny < 0.05 && Math.abs(nx) > 0.35) v.x *= 1.03;      // full cheeks
-        if (nz > 0.55) v.z = r * 0.55 + (v.z - r * 0.55) * 0.75;               // a flatter face to draw on
+        if (nz > 0.6) v.z = r * 0.6 + (v.z - r * 0.6) * 0.86;                 // a slightly flatter face to draw on
         if (ny > 0.1) v.multiplyScalar(1.03);                                    // a rounder crown
         p.setXYZ(i, v.x * 0.96, v.y, v.z * 0.94);
       } else {
@@ -133,6 +136,10 @@
     { const pp = fg.attributes.position, uv = fg.attributes.uv; for (let i = 0; i < pp.count; i++) uv.setXY(i, 0.5 + pp.getX(i) / (2 * headR), 0.5 + pp.getY(i) / (2.2 * headR)); uv.needsUpdate = true; }   // drawn as seen from the front, never stretched round the head
     const face = new THREE.Mesh(fg, new THREE.MeshToonMaterial({ map: ftex, transparent: true, alphaTest: 0.03, gradientMap: S.gfx.gmapSkin, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })); face.position.y = headR * 0.95; face.renderOrder = 2; face.receiveShadow = false; J.head.add(face);
     if (!cute) { const nose = M(new THREE.SphereGeometry(headR * 0.08, 8, 6), L.skin, { ink: false, skin: true }); nose.scale.set(0.8, 1, 1); nose.position.set(0, headR * 0.78, headR * 0.97); J.head.add(nose); }
+    else {   // a small, straight nose: barely there from the front, a real profile from the side
+      const nose = M(new THREE.SphereGeometry(headR * 0.1, 10, 8), L.skin, { ink: false, skin: true }); nose.scale.set(0.55, 0.8, 1.25); nose.rotation.x = -0.35;
+      nose.position.set(0, headR * 0.95 - headR * 0.33, headR * 0.86); J.head.add(nose);
+    }
     J.face = { canvas: fc, tex: ftex, key: '', cute };
     if (L.glasses) { const gm = S.gfx.glow('#c8a050'); for (const sd of [-1, 1]) { const r = new THREE.Mesh(new THREE.TorusGeometry(headR * 0.22, headR * 0.025, 4, 16), gm); r.position.set(sd * headR * 0.36, headR * 1.04, headR * 0.96); J.head.add(r); } }
     if (L.beard) { const b = M(new THREE.SphereGeometry(headR * 0.7, 16, 10, 0, Math.PI * 2, Math.PI * 0.5, Math.PI * 0.5), L.beard); b.position.set(0, headR * 0.72, headR * 0.12); b.scale.set(0.95, 1.15, 1.05); J.head.add(b); }

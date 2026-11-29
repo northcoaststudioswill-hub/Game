@@ -14,12 +14,12 @@
     G.scene = new THREE.Scene();
     G.camera = new THREE.PerspectiveCamera(S.T.camFov, 1, 0.1, 600);
     // three tones: shadow, mid, lit. Hard steps, like paint laid flat with a brush
-    const tones = new Uint8Array([90, 170, 255, 255]);
+    const tones = new Uint8Array([172, 172, 255, 255]);   // anime cel: two clean tones, the shade light and soft, never mud
     G.gmap = new THREE.DataTexture(tones, 4, 1, THREE.RedFormat); G.gmap.minFilter = G.gmap.magFilter = THREE.NearestFilter; G.gmap.needsUpdate = true;
     // skin: a gentler step, so a face is never half in shadow (two tones, the shade only a little darker)
     G.gmapSkin = new THREE.DataTexture(new Uint8Array([232, 255]), 2, 1, THREE.RedFormat); G.gmapSkin.minFilter = G.gmapSkin.magFilter = THREE.NearestFilter; G.gmapSkin.needsUpdate = true;
     // light: a sky above, the ground's bounce below, and one key light that casts shadows
-    G.hemi = new THREE.HemisphereLight(0xc8d4ff, 0x3a3050, 1.1); G.scene.add(G.hemi);
+    G.hemi = new THREE.HemisphereLight(0xd8e0ff, 0x8a7aa8, 1.25); G.rim = { value: new THREE.Color('#ffe8f0') }; G.scene.add(G.hemi);
     G.key = new THREE.DirectionalLight(0xfff0dc, 1.6); G.key.position.set(-30, 40, 20); G.key.castShadow = true;
     G.key.shadow.mapSize.set(1024, 1024); const sc = G.key.shadow.camera; sc.left = sc.bottom = -24; sc.right = sc.top = 24; sc.near = 1; sc.far = 120; G.key.shadow.bias = -0.0015;
     G.scene.add(G.key); G.scene.add(G.key.target);
@@ -41,6 +41,7 @@
     if (mats[key]) return mats[key];
     const m = new THREE.MeshToonMaterial({ color, gradientMap: o.skin ? G.gmapSkin : G.gmap, vertexColors: !!o.vc });
     if (o.emissive) { m.emissive = new THREE.Color(o.emissive); m.emissiveIntensity = o.ei || 1; }
+    if (!o.flat && !o.vc) G.rimify(m, o.skin ? 0.35 : 0.5);
     if (o.side) m.side = o.side; if (o.flat) m.flatShading = true;
     if (o.op) { m.transparent = true; m.opacity = o.op; m.depthWrite = false; }
     return (mats[key] = m);
@@ -50,6 +51,15 @@
     return (mats[key] = new THREE.MeshBasicMaterial({ color, transparent: op != null && op < 1, opacity: op == null ? 1 : op, fog: true }));
   };
 
+  // a rim of light round the edge of anything rounded, in the colour of the sky: the anime glow on a cheek or a shoulder
+  G.rimify = function (m, k) {
+    m.onBeforeCompile = sh => {
+      sh.uniforms.rimCol = G.rim;
+      sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'uniform vec3 rimCol;\nvoid main() {')
+        .replace('#include <opaque_fragment>', 'float rimF = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 3.0);\noutgoingLight += rimCol * smoothstep(0.25, 0.6, rimF) * ' + k.toFixed(2) + ';\n#include <opaque_fragment>');
+    };
+    m.customProgramCacheKey = () => 'rim' + k;
+  };
   // ---- ink: an inverted hull. The same shape drawn again from inside, pushed out along its normals by a width that
   // grows with distance, so the line stays the same thickness on screen. It fades into the fog like everything else.
   const inks = {};
@@ -57,7 +67,7 @@
     const key = w + '|' + col; if (inks[key]) return inks[key];
     const m = new THREE.ShaderMaterial({
       uniforms: { w: { value: w }, col: { value: new THREE.Color(col) }, fogColor: { value: new THREE.Color() }, fogNear: { value: 30 }, fogFar: { value: 150 } },
-      vertexShader: 'uniform float w; varying float vD; void main(){ vec4 p = vec4(position,1.0); vec3 nn = normal;\n#ifdef USE_INSTANCING\n p = instanceMatrix * p; nn = mat3(instanceMatrix) * nn;\n#endif\n vec4 mv = modelViewMatrix * p; vec3 n = normalize(normalMatrix * nn); float d = -mv.z; mv.xyz += n * w * clamp(d, 2.0, 40.0) * 0.0042; vD = d; gl_Position = projectionMatrix * mv; }',
+      vertexShader: 'uniform float w; varying float vD; void main(){ vec4 p = vec4(position,1.0); vec3 nn = normal;\n#ifdef USE_INSTANCING\n p = instanceMatrix * p; nn = mat3(instanceMatrix) * nn;\n#endif\n vec4 mv = modelViewMatrix * p; vec3 n = normalize(normalMatrix * nn); float d = -mv.z; mv.xyz += n * w * clamp(d, 2.0, 40.0) * 0.0032; vD = d; gl_Position = projectionMatrix * mv; }',
       fragmentShader: 'uniform vec3 col; uniform vec3 fogColor; uniform float fogNear; uniform float fogFar; varying float vD; void main(){ float f = smoothstep(fogNear, fogFar, vD); gl_FragColor = vec4(mix(col, fogColor, f), 1.0); }',
       side: THREE.BackSide,
     });
@@ -65,12 +75,12 @@
   }
   G.ink = function (mesh, w, col) {
     if (!mesh.geometry || !G.q.ink) return mesh;
-    const o = new THREE.Mesh(mesh.geometry, inkMat(w || 1, col || '#140f24')); o.userData.isInk = true; o.raycast = () => {};
+    const o = new THREE.Mesh(mesh.geometry, inkMat(w || 1, col || '#3a2840')); o.userData.isInk = true; o.raycast = () => {};
     mesh.add(o); return mesh;
   };
   // the same for many copies of one shape drawn in one call (the pines): the outline shares their placements
   G.inkMany = function (im, w, col) {
-    if (!G.q.ink) return im; const o = new THREE.InstancedMesh(im.geometry, inkMat(w || 1, col || '#140f24'), im.count); o.instanceMatrix = im.instanceMatrix; o.raycast = () => {}; o.frustumCulled = false; im.add(o); return im;
+    if (!G.q.ink) return im; const o = new THREE.InstancedMesh(im.geometry, inkMat(w || 1, col || '#3a2840'), im.count); o.instanceMatrix = im.instanceMatrix; o.raycast = () => {}; o.frustumCulled = false; im.add(o); return im;
   };
   G.syncInkFog = function () { const f = G.scene.fog; for (const k in inks) { const u = inks[k].uniforms; u.fogColor.value.copy(f.color); u.fogNear.value = f.near; u.fogFar.value = f.far; } };
 
@@ -101,10 +111,10 @@
   }
   // an hour: the sky's three colours, the fog, the key light and the sky light, all set together
   G.HOURS = {
-    dusk: { top: '#1c2050', mid: '#6a5a9a', low: '#f0a890', fog: '#9a88b0', near: 26, far: 140, key: '#ffc8a0', ki: 1.35, kp: [-40, 18, 30], hemiTop: '#a8b0e8', hemiLow: '#4a3a5a', hi: 1.05, stars: 0.5 },
-    night: { top: '#06081e', mid: '#1c2450', low: '#4a4a7a', fog: '#2a2e58', near: 18, far: 110, key: '#b8c8ff', ki: 0.9, kp: [30, 50, -20], hemiTop: '#6a78c0', hemiLow: '#1c1a34', hi: 0.9, stars: 1 },
-    dawnless: { top: '#0c0e2a', mid: '#3a3a6a', low: '#c8a8a0', fog: '#5a5a84', near: 20, far: 120, key: '#ffe8c8', ki: 1.2, kp: [60, 30, 0], hemiTop: '#8890d0', hemiLow: '#2a2640', hi: 0.95, stars: 0.8 },
-    wood: { top: '#3a4878', mid: '#8a98c8', low: '#e8e0f0', fog: '#a8b4d8', near: 14, far: 90, key: '#fff4e8', ki: 1.25, kp: [-20, 40, 30], hemiTop: '#d0dcff', hemiLow: '#4a4a68', hi: 1.15, stars: 0.15 },
+    dusk: { top: '#5a6ac8', mid: '#c8a8e0', low: '#ffd0b8', fog: '#e0c8e0', near: 30, far: 150, key: '#ffe0c8', ki: 1.55, kp: [-40, 22, 30], hemiTop: '#dce4ff', hemiLow: '#a890c0', hi: 1.3, stars: 0.25, rim: '#ffd8e8' },
+    night: { top: '#1c2460', mid: '#4a5aa8', low: '#9a8ac8', fog: '#5a5a98', near: 22, far: 120, key: '#d0dcff', ki: 1.1, kp: [30, 50, -20], hemiTop: '#a8b8f0', hemiLow: '#4a4878', hi: 1.1, stars: 1, rim: '#b8c8ff' },
+    dawnless: { top: '#2a3070', mid: '#7a78b8', low: '#f0c0c0', fog: '#9a90c0', near: 24, far: 130, key: '#fff0d8', ki: 1.35, kp: [60, 30, 0], hemiTop: '#c8d0ff', hemiLow: '#7a6a98', hi: 1.15, stars: 0.7, rim: '#ffe8d0' },
+    wood: { top: '#6a8ae0', mid: '#bcd0f4', low: '#fbf6ff', fog: '#e2e8fa', near: 18, far: 100, key: '#fff8ec', ki: 1.45, kp: [-20, 40, 30], hemiTop: '#e8f0ff', hemiLow: '#9aa0c8', hi: 1.3, stars: 0.05, rim: '#e8f0ff' },
   };
   G.hour = null;
   G.setHour = function (name, k) {   // k: 0..1 blend from the current hour (call every frame while it changes)
@@ -115,6 +125,7 @@
     mix(G.scene.fog.color, H.fog); G.scene.fog.near = S.lerp(G.scene.fog.near, H.near, a); G.scene.fog.far = S.lerp(G.scene.fog.far, H.far, a);
     mix(G.key.color, H.key); G.key.intensity = S.lerp(G.key.intensity, H.ki, a);
     mix(G.hemi.color, H.hemiTop); mix(G.hemi.groundColor, H.hemiLow); G.hemi.intensity = S.lerp(G.hemi.intensity, H.hi, a);
+    if (H.rim) G.rim.value.lerp(c.set(H.rim), a);
     G.keyOff = H.kp; if (a >= 1) G.hour = name; G.syncInkFog();
   };
 

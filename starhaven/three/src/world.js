@@ -86,10 +86,10 @@
     for (let i = 0; i < pos.count; i++) {
       const x = pos.getX(i), z = pos.getZ(i), h = W.height(x, z); pos.setY(i, h);
       const n = S.noise2(x * 0.3, z * 0.3);
-      c.set('#e8ecf8').lerp(new THREE.Color('#c4cce4'), n * 0.6);                              // snow, a little blue in its hollows
-      const r = road(x, z); if (r > 0) c.lerp(new THREE.Color('#b8aeb8'), r * 0.6 * (0.7 + n * 0.3));   // the road, trodden grey
-      const q = flatSq(x, z); if (q > 0.6) c.lerp(new THREE.Color('#d4ccd4'), 0.5);                   // the square
-      if (W.isCreek(x, z) && h < -0.6) c.set('#9ab8d8').lerp(new THREE.Color('#c8dcf0'), n);        // ice
+      c.set('#f6f7ff').lerp(new THREE.Color('#d4d4f4'), n * 0.7);   // snow, lavender in its hollows                              // snow, a little blue in its hollows
+      const r = road(x, z); if (r > 0) c.lerp(new THREE.Color('#d8c4c8'), r * 0.6 * (0.7 + n * 0.3));   // the road, trodden grey
+      const q = flatSq(x, z); if (q > 0.6) c.lerp(new THREE.Color('#ead8dc'), 0.5);                   // the square
+      if (W.isCreek(x, z) && h < -0.6) c.set('#a8d8f0').lerp(new THREE.Color('#d8f0ff'), n);        // ice
       if (h > 3) c.lerp(new THREE.Color('#ffffff'), 0.4);
       col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
     }
@@ -101,13 +101,13 @@
 
     // ---- Hollowmere: cottages round the square, facing in
     const homes = [
-      { id: 'home', x: -15, z: 9, rot: Math.PI * 0.6, w: 7, d: 5.5, wall: '#7a5a44', roof: '#5a3a3a' },        // the Hale cottage: Wren, Nessa, Lissa
-      { id: 'corvin', x: 12, z: -13, rot: -Math.PI * 0.18, w: 7.5, d: 6, wall: '#6a5a4a', roof: '#3a3a52' },     // Corvin's: the only pawnbroker this side of the river
-      { x: -13, z: -12, rot: Math.PI * 0.25, w: 6, d: 5, wall: '#806454', roof: '#4a3a48' },
-      { x: 13, z: 12, rot: -Math.PI * 0.8, w: 6, d: 5, wall: '#745848', roof: '#4a4058', dark: true },
-      { x: 0, z: -20, rot: 0, w: 7, d: 5, wall: '#7a6050', roof: '#3a3a4a' },
-      { x: -24, z: -2, rot: Math.PI * 0.5, w: 6, d: 5, wall: '#6e5444', roof: '#504050', dark: true },
-      { x: -4, z: 21, rot: Math.PI, w: 6.5, d: 5, wall: '#7a5a48', roof: '#4a3a48' },
+      { id: 'home', x: -15, z: 9, rot: Math.PI * 0.6, w: 7, d: 5.5, wall: '#f0dcc4', roof: '#d8607a' },        // the Hale cottage: Wren, Nessa, Lissa
+      { id: 'corvin', x: 12, z: -13, rot: -Math.PI * 0.18, w: 7.5, d: 6, wall: '#ead8c0', roof: '#5a88c8' },     // Corvin's: the only pawnbroker this side of the river
+      { x: -13, z: -12, rot: Math.PI * 0.25, w: 6, d: 5, wall: '#f2e0c8', roof: '#e8a050' },
+      { x: 13, z: 12, rot: -Math.PI * 0.8, w: 6, d: 5, wall: '#e8d4bc', roof: '#7a68b8', dark: true },
+      { x: 0, z: -20, rot: 0, w: 7, d: 5, wall: '#f0dcc8', roof: '#48a0a0' },
+      { x: -24, z: -2, rot: Math.PI * 0.5, w: 6, d: 5, wall: '#e6d2ba', roof: '#c85a6a', dark: true },
+      { x: -4, z: 21, rot: Math.PI, w: 6.5, d: 5, wall: '#f2e2cc', roof: '#6a8ad8' },
     ];
     W.homes = [];
     for (const h of homes) {
