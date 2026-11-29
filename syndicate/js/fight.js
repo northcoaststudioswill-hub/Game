@@ -934,6 +934,7 @@
     if (ab.leech && ab.type !== 'aura' && !o.dot && att.hp > 0) att.hp = Math.min(att.maxHp, att.hp + Math.max(1, Math.round(dmg * ab.leech)));
     if (tgt.shield > 0) { const a = Math.min(tgt.shield, dmg); tgt.shield -= a; dmg -= a; if (a) text(tgt, 'WARD -' + a, '#ffe9a0'); }
     if (dmg > 0) {
+      if (tgt.isPlayer && att !== tgt) { const bk = tgt.hurtBook = tgt.hurtBook || { by: {}, wound: 0, total: 0 }, nm = o.dot ? (ab.name || 'wounds') + ' (lingering)' : ab.name || 'a blow'; const q = bk.by[nm] = bk.by[nm] || { dmg: 0, n: 0, ab }; q.dmg += dmg; q.n++; bk.total += dmg; if (tgt.state === 'wind') bk.wound++; }       // what is hurting you, for the card if you fall
       tgt.hp -= dmg; att.dmgDealt += dmg; if (G.edge && ab.type !== 'aura' && !o.dot) G.edge.post(att, tgt, ab, dmg, edg);
       text(tgt, (sneak ? 'SNEAK ' : '') + dmg + (crit ? '!' : ''), crit ? '#ffd23c' : (tgt.isPlayer ? '#ff7a6a' : '#ffffff'), crit);
     }
@@ -1601,6 +1602,18 @@
     G.ui._show('<div class="card small"><small class="over">Your first fight</small><h2>Back on your feet</h2><p class="quote">“First time on the sand? The Keeper lets a beginner get back up. Once you win your first, the Ledger counts every fall.”</p><p class="dim">Nothing lost: no coin, no death, and your potions are back.</p><h3>Pip’s advice</h3><ul class="perks">' + pick.map(t => '<li>' + t + '</li>').join('') + '</ul>' + (n >= 2 ? '<p class="dim">' + G.esc(opp.name) + ' is tiring. They will be a little easier this time.</p>' : '') + '<div class="row end"><button id="pm">Back to the market</button><button class="big" id="pa">Try again</button></div></div>');
     const o = opp; G.ui._on('#pa', () => { G.ui.close(); G.scene = 'fight'; G.ui.topbar(); G.fight.start(o); }); G.ui._on('#pm', () => { G.ui.hub(); });
   }
+  // why you lost, in one line and one piece of advice about that exact thing, instead of a random tip
+  function causeOf(p, o) { const bk = p.hurtBook; if (!bk || !bk.total) return null; const top = Object.entries(bk.by).sort((a, b) => b[1].dmg - a[1].dmg)[0], nm = top[0], q = top[1], ab = q.ab || {}, who = o.name.split(' ')[0], share = Math.round(q.dmg / bk.total * 100);
+    let tip;
+    if (bk.wound >= 3 && bk.wound >= q.n / 2) tip = 'You were hit ' + bk.wound + ' times while winding up a blow. Swing when ' + who + ' is recovering from theirs, not while they are coming at you.';
+    else if (/lingering/.test(nm)) tip = 'That kept hurting long after it landed. Drink earlier, or end it before the poison or fire does.';
+    else if (ab.heavy) tip = who + '’s heavy blow cannot be knocked out of. When the weapon is drawn back, step away or dodge sideways. Do not trade with it.';
+    else if (ab.type === 'proj' || ab.type === 'line') tip = nm + ' comes from range. Dodge sideways as it leaves their hand, and close the gap between throws.';
+    else if (ab.type === 'aoe') tip = nm + ' lands where the red mark is. Step out of the mark before it fills.';
+    else if (ab.stun) tip = nm + ' stuns you. Hold parry when ' + who + ' steps in; a parried ' + nm.toLowerCase() + ' leaves them wide open.';
+    else if (ab.basic) tip = 'Most of it was ' + who + '’s ordinary swings. Parry the third blow of the combo, or punish the pause right after it.';
+    else tip = 'Watch for ' + nm + ': the red mark on the floor shows where it will land. Be somewhere else.';
+    return { name: nm, share, hits: q.n, tip }; }
   function finish() {
     if (opp.spar || opp.garden) {                // friendly duel, or a bout that is settled somewhere else: nothing at stake here but pride (and whatever was wagered)
       G.save(); gfx.cam.shake = 0; gfx.clearFloats(); gfx.cine = null; document.getElementById('foeArrow').className = 'hidden';
@@ -1615,7 +1628,7 @@
       xp: Math.round(opp.xp * base * P.d.xpMul),
       coin: win ? Math.round(opp.coin * (first ? 1 : 0.6) * P.d.coinMul * (hy >= 80 ? 1.2 : 1)) + stolen : stolen,
       respect: win ? Math.round(opp.respect * (first ? 1 : 0.3) * P.d.respectMul * (1 + hy / 200)) : 0,
-      tips: win && hy >= 80, stolen, tossed: win ? tossed : 0, frenzies: F.frenzies || 0
+      tips: win && hy >= 80, stolen, tossed: win ? tossed : 0, frenzies: F.frenzies || 0, cause: !win && !result.forfeit ? causeOf(P, opp) : null
     };
     if (win) r.coin += tossed;
     if (result.forfeit) { r.xp = 0; r.coin = 0; }

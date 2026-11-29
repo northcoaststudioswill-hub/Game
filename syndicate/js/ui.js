@@ -257,7 +257,8 @@
     h += '<div><small>XP</small><b>+' + r.xp + '</b></div><div><small>COIN</small><b>' + (r.lost ? '−' + r.lost : '+' + r.coin) + '</b>' + (r.lost ? '<i>stretcher fee</i>' : '') + (r.tips ? '<i>crowd tips +20%</i>' : '') + (r.stolen ? '<i>' + r.stolen + ' lifted</i>' : '') + '</div>';
     h += '<div><small>RESPECT</small><b>+' + r.respect + '</b>' + (r.win ? '<i>crowd hype ' + r.hype + '%</i>' : '') + '</div></div>';
     if (r.rankUp != null) h += '<p class="rankup">Rank up: <b style="color:' + G.RANKS[r.rankUp].color + '">' + G.RANKS[r.rankUp].name + '</b>. New hideout pieces are available.</p>';
-    if (!r.win) h += '<p class="dim">Losing costs you a fifth of your purse and nothing else. ' + G.pick(G.TIPS) + '</p>';
+    if (!r.win && r.cause) h += '<div class="cause"><small>What did it</small><p><b>' + r.cause.name + '</b>: ' + r.cause.share + '% of what you took, in ' + r.cause.hits + ' hit' + (r.cause.hits === 1 ? '' : 's') + '.</p><p class="tip">' + r.cause.tip + '</p></div>';
+    if (!r.win) h += '<p class="dim">Losing costs you a fifth of your purse and nothing else.' + (r.cause ? '' : ' ' + G.pick(G.TIPS)) + '</p>';
     h += '<div class="row end"><button class="big" id="ok">Continue</button></div></div>';
     show(h);
     // the takings count up instead of simply appearing, a tick of coin as they climb (after every other file has added its lines)

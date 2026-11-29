@@ -952,3 +952,7 @@ body.allplaces .tag.far.shut { opacity: 0.5; }
 body.fight-over #abar, body.fight-over #touch, body.fight-over .hud-mid { opacity: 0; pointer-events: none; transition: opacity 0.4s; }
 .gm-tiles.gm6 { grid-template-columns: repeat(3, 1fr); }
 @media (max-width: 560px) { .gm-tiles.gm6 { grid-template-columns: repeat(3, 1fr); } .gm-tiles.gm6 .fence-room { padding: 0.5rem 0.2rem; } }
+/* the defeat card says what did it, and what to do about that */
+.card.res .cause { margin: 0.6rem 0; padding: 0.55rem 0.7rem; border-left: 3px solid #c0402a; background: rgba(192, 64, 42, 0.1); border-radius: 0.2rem; }
+.card.res .cause small { display: block; font-size: 0.62rem; letter-spacing: 0.12em; text-transform: uppercase; opacity: 0.75; }
+.card.res .cause p { margin: 0.2rem 0 0; } .card.res .cause .tip { color: #f0dca0; }
