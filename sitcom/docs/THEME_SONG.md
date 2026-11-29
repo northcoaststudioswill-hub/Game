@@ -10,7 +10,7 @@ bleeps the swears. This sheet is for making the real one in Suno.
 Paste this into the style box (no artist names, Suno rejects them):
 
 ```
-explicit, crude, upbeat acoustic folk-bluegrass TV sitcom theme, fast boom-chicka strummed acoustic guitar, slapped upright bass walking line, banjo rolls, hand claps, sneering nasal small-town male lead vocal, rowdy foul-mouthed gang-vocal shouts on the chorus, kazoo fill, 150 bpm, G major, cheerful music with filthy lyrics, a little unhinged, short TV intro with a big final strum
+explicit, crude, upbeat acoustic folk-bluegrass TV sitcom theme, fast boom-chicka strummed acoustic guitar, slapped upright bass walking line, banjo rolls, hand claps, sneering nasal small-town male lead vocal, rowdy foul-mouthed gang-vocal shouts on the chorus, kazoo fill, 150 bpm, G major, cheerful music with filthy lyrics, a little unhinged, 35-second TV intro with a stop-time break and a big final strum
 ```
 
 Tips:
@@ -18,11 +18,15 @@ Tips:
 - The parts in brackets are shouts by different voices. If Suno sings them, keep the brackets. If it skips them, change them to `(gang shout: Mistake Bay!)`.
 - "Bro!" should be one guy yelling from far away, Brick-style.
 
-## TV cut (about 17 seconds, matches the in-game intro)
+## TV cut (35 seconds, matches the in-game intro)
+
+Use this for the intro. At 150 bpm it is ten two-bar lines plus a one-bar
+count-in and a one-bar ring-out: about 35 seconds. Suno often runs long, so
+trim the ring-out or fade it if it overshoots.
 
 ```
 [Intro]
-(strum, strum)
+(strum, strum, bass pickup)
 
 [Verse]
 Way out past the county line, there's a lid where they hid the sky,
@@ -33,8 +37,16 @@ Mort'll buy your soul for a coupon and the Mayor won't tell you why!
 [Chorus]
 Mistake Bay! (Mistake Bay!) Nobody learns a goddamn thing!
 Mistake Bay! (Bro!) Same old shit every spring!
+Crack a cold one, roll a fat one, watch the whole damn town swing,
+Mistake Bay! (Mistake Bay!) Nobody learns a goddamn thing!
+
+[Break]
+(stop-time, band hits only)
+(Brick, far away) Bro! It's TIME, bro!
+(everybody) STOP FUCKING WITH THE GAME!
 
 [Outro]
+(everybody, held long) MIIIS-TAAAKE BAAAY!
 (big final strum)
 ```
 

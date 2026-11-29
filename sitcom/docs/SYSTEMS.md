@@ -202,7 +202,7 @@ Fans now post about ice cream runs and June's crash-outs.
   - All of it
   - Added `LE.MetaUI.setOpts`; `U.menu` fills both ways-to-play rows.
 - **Pause menu** (Pause, P or Esc): resume, speed, ways to play, the sound mix, show or hide the script, and save and leave.
-- **Theme song** (`src/theme.js`): an original strummy folk sitcom theme. Plucked guitar strums (Karplus-Strong), a walking bass, claps and a kazoo on the tune, at 152 bpm.
+- **Theme song** (`src/theme.js`, TV cut 35 seconds: verse, chorus, stop-time break, final shout): an original strummy folk sitcom theme. Plucked guitar strums (Karplus-Strong), a walking bass, claps and a kazoo on the tune, at 152 bpm.
   - The full TV intro is about 17 seconds. The short version is the chorus tag.
   - The lyrics play karaoke-style on the intro card (`#cardLyric`). Tap or press Space to skip, which fades the music out.
   - Setting: full at premieres, finales and the first episode of a session, short otherwise; or always full, always short, or off.
