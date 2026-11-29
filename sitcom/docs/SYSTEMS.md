@@ -421,6 +421,41 @@ An audit of 400 simulated episodes (45,684 lines), with detectors for lines that
   - Credits: a scrolling end-credits roll (starring, with, special guest star, written by, in the booth, theme song, filmed under the Dome, a North Coast Studios production) and the ratings share as a tilted stamp.
 - Re-verified: the test suites pass, and the full UI walkthrough shows 0 errors and 0 issues on desktop and phone.
 
+## Pass 64 - more graphics (looks only)
+
+- **Clothing detail.** Every shirt gets dashed side seams. Those without overalls, ties or a baby get three buttons and a chest pocket on the facing side. Trousers get cuffs. Overalls (June, Vern) get stitched bibs, straps with gold buckles and a front pocket. Brick's patch is now a Drain Daddies badge (a water drop and "DD").
+- **Hair 2.0.**
+  - curly: a second row of curls with highlights
+  - bob and long: strands
+  - ponytail: strands and a pink band
+  - buzz: stubble
+  - comb: comb lines
+  - spikes: lit edges
+- **Mouths.**
+  - Wide-open mouths show top teeth, and yelling shows bottom teeth too.
+  - Anyone singing into a mic makes a round "O".
+  - Deadpan and side-eye get a smirk.
+- **Secondary sets redrawn with dressing** (`DECOR`):
+  - cemetery: a mausoleum, crosses, flowers at the graves, drifting ground mist, crows on the fence
+  - creek: water glints, lily pads, reeds, a fishing rod, a footbridge
+  - dog park: a hydrant, a "BAGS (none)" station, a ball, dog silhouettes trotting past
+  - Mayor's office: a desk with papers and a pen, a bookshelf of binders, a rug, window blinds, an "ALSO GLENN" portrait
+  - roof: an MB water tower, air-con units, an antenna, string lights
+  - Brick's yard: lawn flamingos, a kiddie pool, a smoking grill, a washing line
+  - church: organ pipes either side of the window, a hymn board (4 8 15 16 23), flickering candles
+  - lot: parking lines, neon puddles, shopping carts, a traffic cone
+- **Particles 2.0.** Growing puffs (dab smoke, exit clouds) draw as soft gradient smoke. Landing from a jump kicks up dust. Glitches throw sparks (streaks along their motion).
+- **Picture finish** (`finishDraw`, off with reduced motion):
+  - a small blurred copy screened over the picture (bloom)
+  - a soft-light self-overlay (colour pop)
+  - a faint printed-dot texture
+- **Channel Six news** is now a broadcast:
+  - a red "CHANNEL SIX · MISTAKE BAY NEWS" banner
+  - a big headline with the other stories under it
+  - a yellow ticker crawling the stories along the bottom (static with reduced motion)
+  - Cards now stack above the channel bug.
+- Re-verified: the test suites pass, and the full UI walkthrough shows 0 errors and 0 issues on desktop and phone.
+
 ## Interface
 
 **Pass 50, chosen on decision cards: smarter buttons, refinement, more Brick and Zeke.**
