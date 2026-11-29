@@ -1713,12 +1713,6 @@
     P.visY = P.grounded ? damp(P.visY, P.pos.y, 18, dt) : P.pos.y;
   }
 
-  /* ---------------------------------------------------------------- POSE
-     Procedural animation: every joint is reset, then idle, walk/run, crouch and air poses are layered on.
-     Axis cheat sheet for the rest pose: rotation.x swings a limb forward (negative) or back (positive),
-     rotation.y twists, rotation.z raises an arm sideways / curls the fingers. */
-  const anim = { phase: 0, gait: 0, run: 0, air: 0, crouch: 0, pelvisH: 1.005 };
-
   /* ---------------------------------------------------------------- REACTIONS
      Flinch: when something is about to hit her (a car in her lane, the wrecking ball, a thrown crate or ball, the
        galloping ocelot, the spider at a run) she throws her forearms up in front of her face, turns her head and
@@ -1920,6 +1914,12 @@
     plantFeet(dt);
   }
 
+  /* ---------------------------------------------------------------- POSE
+     Procedural animation: every joint is reset, then idle, walk/run, crouch and air poses are layered on.
+     Axis cheat sheet for the rest pose: rotation.x swings a limb forward (negative) or back (positive),
+     rotation.y twists, rotation.z raises an arm sideways / curls the fingers. */
+  const anim = { phase: 0, gait: 0, run: 0, air: 0, crouch: 0, pelvisH: 1.005 };
+
   function pose(dt, t) {
     if (riding) return poseRider(dt, t);
     if (RD.on) return poseRagdoll();
@@ -2075,181 +2075,6 @@
     }
 
     plantFeet(dt);
-  }
-
-  /* ---------------------------------------------------------------- RAGDOLL
-     Point masses at the main joints, held together by distance constraints, falling under gravity and bouncing off
-     the level. Each frame the skeleton's bones are aimed at the points, so the whole 77-joint rig flops with them. */
-  const RD_NODES = ['pelvis', 'spine2', 'spine4', 'neck', 'head', 'headTop', 'shoulderL', 'shoulderR', 'elbowL', 'elbowR', 'wristL', 'wristR',
-                    'hipL', 'hipR', 'kneeL', 'kneeR', 'ankleL', 'ankleR', 'footL', 'footR'];
-  const RD_BONES = [['pelvis', 'spine2'], ['spine2', 'spine4'], ['spine4', 'neck'], ['neck', 'head'], ['head', 'headTop'],
-                    ['spine4', 'shoulderL'], ['spine4', 'shoulderR'], ['shoulderL', 'elbowL'], ['elbowL', 'wristL'], ['shoulderR', 'elbowR'], ['elbowR', 'wristR'],
-                    ['pelvis', 'hipL'], ['pelvis', 'hipR'], ['hipL', 'kneeL'], ['kneeL', 'ankleL'], ['ankleL', 'footL'], ['hipR', 'kneeR'], ['kneeR', 'ankleR'], ['ankleR', 'footR']];
-  const RD_BRACES = [['shoulderL', 'shoulderR'], ['hipL', 'hipR'], ['shoulderL', 'hipL'], ['shoulderR', 'hipR'], ['shoulderL', 'hipR'], ['shoulderR', 'hipL'],
-                     ['spine2', 'shoulderL'], ['spine2', 'shoulderR'], ['spine2', 'hipL'], ['spine2', 'hipR'], ['neck', 'shoulderL'], ['neck', 'shoulderR'],
-                     ['headTop', 'spine4'], ['pelvis', 'spine4']];
-  // Which bone points at which particle when the skeleton is posed from the ragdoll (parents first).
-  const RD_AIM = [['spine1', 'spine2', 'spine2'], ['spine2', 'spine3', 'mid'], ['spine3', 'spine4', 'spine4'], ['spine4', 'neck', 'neck'],
-                  ['neck', 'head', 'head'], ['head', 'headTop', 'headTop']];
-  for (const S of ['L', 'R']) {
-    RD_AIM.push(['clavicle' + S, 'scapula' + S, 'shoulder' + S], ['scapula' + S, 'shoulder' + S, 'shoulder' + S], ['shoulder' + S, 'elbow' + S, 'elbow' + S],
-                ['elbow' + S, 'forearm' + S, 'wrist' + S], ['forearm' + S, 'wrist' + S, 'wrist' + S],
-                ['pelvisSide' + S, 'hip' + S, 'hip' + S], ['hip' + S, 'knee' + S, 'knee' + S], ['knee' + S, 'ankle' + S, 'ankle' + S], ['ankle' + S, 'foot' + S, 'foot' + S]);
-  }
-  const restDir = {};
-  for (const d of defs) restDir[d.name] = new T.Vector3(d.p[0], d.p[1], d.p[2]).normalize();
-  const RD = { on: false, pts: {}, list: [], cons: [], t: 0, still: 0, from: null };
-  const rdTmp = new T.Vector3(), rdTmp2 = new T.Vector3(), rdQ = new T.Quaternion(), rdM = new T.Matrix4();
-  function startRagdoll(vx, vy, vz, spin) {
-    if (RD.on) return;
-    P.tailHang = null; rig.rotation.x = 0;
-    if (P.carry) dropProp(false);
-    P.vault = null; P.climb = null; P.mantle = null; P.zip = null;
-    scene.updateMatrixWorld();
-    const h = 1 / 120;
-    RD.pts = {}; RD.list = [];
-    for (const n of RD_NODES) {
-      const p = new T.Vector3().setFromMatrixPosition(nodes[n].matrixWorld);
-      const upper = ['head', 'headTop', 'neck', 'spine4', 'shoulderL', 'shoulderR'].includes(n);
-      const l = Math.hypot(vx, vz) || 1;
-      const ex = upper ? vx / l * spin : 0, ez = upper ? vz / l * spin : 0;   // spin: the top half goes over faster
-      const q = { n, p, o: p.clone().sub(rdTmp.set(vx + ex, vy, vz + ez).multiplyScalar(h)), r: n === 'pelvis' || n.startsWith('spine') ? 0.12 : n.startsWith('head') ? 0.1 : 0.06 };
-      RD.pts[n] = q; RD.list.push(q);
-    }
-    RD.cons = [...RD_BONES.map((c) => [c[0], c[1], 1]), ...RD_BRACES.map((c) => [c[0], c[1], 0.5])].map(([a, b, k]) => ({ a: RD.pts[a], b: RD.pts[b], k, L: RD.pts[a].p.distanceTo(RD.pts[b].p) }));
-    RD.on = true; RD.t = 0; RD.still = 0; RD.from = null; RD.impact = Math.hypot(vx, vy, vz);
-    P.act = { type: 'ragdoll', t: 0 };
-    P.grounded = false;
-  }
-  function rdCollide(q) {
-    const R = q.r, p = q.p;
-    let hitGround = false;
-    const lim = R;
-    if (p.x !== inWorldX(p.x, lim)) p.x = inWorldX(p.x, lim);
-    if (p.z !== inWorldZ(p.z, lim)) p.z = inWorldZ(p.z, lim);
-    if (!inLake(p.x, p.z) && p.y < R) { p.y = R; hitGround = true; }
-    for (const s of solids) {
-      if (p.x < s.x0 - R || p.x > s.x1 + R || p.z < s.z0 - R || p.z > s.z1 + R) continue;
-      if (s.ramp) {
-        const top = topAt(s, clamp(p.x, s.x0, s.x1), clamp(p.z, s.z0, s.z1));
-        if (p.y < top + R && p.y > s.y0) { p.y = top + R; hitGround = true; }
-        continue;
-      }
-      if (p.y < s.y0 - R || p.y > s.y1 + R) continue;
-      // Push out through the nearest face.
-      const pen = [[p.x - (s.x0 - R), 'x', s.x0 - R], [(s.x1 + R) - p.x, 'x', s.x1 + R], [(s.y1 + R) - p.y, 'y', s.y1 + R],
-                   [p.y - (s.y0 - R), 'y', s.y0 - R], [p.z - (s.z0 - R), 'z', s.z0 - R], [(s.z1 + R) - p.z, 'z', s.z1 + R]];
-      let best = pen[0];
-      for (const e of pen) if (e[0] < best[0]) best = e;
-      p[best[1]] = best[2];
-      if (best[1] === 'y' && best[2] === s.y1 + R) hitGround = true;
-    }
-    if (hitGround) { q.o.x = lerp(q.o.x, p.x, 0.35); q.o.z = lerp(q.o.z, p.z, 0.35); }   // friction
-    if (inLake(p.x, p.z) && p.y < WATER_Y) { q.o.lerp(p, 0.08); p.y += 0.0006; }   // water: drag and lift
-  }
-  function updateRagdoll(dt) {
-    const h = 1 / 120, steps = Math.min(8, Math.max(1, Math.round(dt / h)));
-    RD.t += dt; if (P.act) P.act.t = RD.t;
-    let fastest = 0;
-    for (let k = 0; k < steps; k++) {
-      for (const q of RD.list) {
-        const vx = (q.p.x - q.o.x) * 0.996, vy = (q.p.y - q.o.y) * 0.996, vz = (q.p.z - q.o.z) * 0.996;
-        q.o.copy(q.p);
-        q.p.x += vx; q.p.y += vy - TUNE.gravity * h * h; q.p.z += vz;
-      }
-      for (let it = 0; it < 6; it++) {
-        for (const c of RD.cons) {
-          rdTmp.subVectors(c.b.p, c.a.p);
-          const d = rdTmp.length() || 1e-6, diff = (d - c.L) / d * 0.5 * c.k;
-          c.a.p.addScaledVector(rdTmp, diff); c.b.p.addScaledVector(rdTmp, -diff);
-        }
-        if (it % 2 === 1) for (const q of RD.list) rdCollide(q);
-      }
-    }
-    for (const q of RD.list) fastest = Math.max(fastest, q.p.distanceTo(q.o) / h);
-    const pel = RD.pts.pelvis.p;
-    P.pos.set(pel.x, 0, pel.z);
-    P.pos.y = groundBelow({ pos: rdTmp2.set(pel.x, pel.y, pel.z) }, 0.1, 0.5);
-    P.visY = P.pos.y;
-    P.vel.set((pel.x - RD.pts.pelvis.o.x) / h, 0, (pel.z - RD.pts.pelvis.o.z) / h);
-    RD.still = fastest < 0.4 ? RD.still + dt : 0;
-    if (inLake(pel.x, pel.z) && pel.y < WATER_Y + 0.15) {   // landed in water: just start swimming
-      endRagdoll(true);
-      P.swim = true; P.pos.y = WATER_Y - SWIM_FLOAT; P.visY = P.pos.y; P.act = null;
-      return;
-    }
-    if ((RD.still > 0.5 && RD.t > 1) || RD.t > 5 || (input.jump && RD.t > 0.8)) endRagdoll(false);
-  }
-  // Back on your feet: which way you landed decides how you get up.
-  function endRagdoll(quiet) {
-    const pts = RD.pts;
-    const x = rdTmp.subVectors(pts.shoulderL.p, pts.shoulderR.p), y = rdTmp2.subVectors(pts.spine4.p, pts.pelvis.p);
-    const fwd = new T.Vector3().crossVectors(x, y);
-    const faceUp = fwd.y > 0;
-    const ax = (pts.ankleL.p.x + pts.ankleR.p.x) / 2 - pts.pelvis.p.x, az = (pts.ankleL.p.z + pts.ankleR.p.z) / 2 - pts.pelvis.p.z;
-    // Remember the limp pose so the get-up can blend out of it.
-    const from = new Map();
-    for (const [j] of RD_AIM) from.set(nodes[j], nodes[j].quaternion.clone());
-    RD.from = { q: from, pelvisQ: nodes.pelvis.getWorldQuaternion(new T.Quaternion()), pelvisP: nodes.pelvis.getWorldPosition(new T.Vector3()) };
-    RD.on = false;
-    P.yaw = faceUp ? Math.atan2(ax, az) : Math.atan2(-ax, -az);   // on your back you get up facing your feet; face down, facing your head
-    P.vel.set(0, 0, 0); P.grounded = true;
-    // How she gets up depends on how she landed and how hard: a kip-up off her back after a fast fall, rolling up to
-    // her knees, or the push-up / sit-up; a big hit leaves her dazed for a moment after.
-    const r = Math.random(), hard = (RD.impact || 0) > 9;
-    let variant = '';
-    if (faceUp && (RD.impact || 0) > 6 && r < 0.45) variant = 'kip';
-    else if (r < (faceUp ? 0.7 : 0.5)) variant = 'kneel';
-    const start = variant === 'kip' ? 1.0 : variant === 'kneel' ? 0.25 : faceUp ? 1.4 : 0.25;
-    const dur = variant === 'kip' ? 2.15 : variant === 'kneel' ? 2.1 : faceUp ? 2.4 : 2.2;
-    P.act = quiet ? null : { type: 'bonk', heavy: true, front: !faceUp, variant, dazed: hard, t: start, dur, blendT: 0 };
-  }
-  // Pose the skeleton from the particles.
-  function poseRagdoll() {
-    const N = nodes, pts = RD.pts;
-    rig.position.set(0, 0, 0); rig.rotation.set(0, 0, 0);
-    rig.updateMatrixWorld(true);
-    const xa = rdTmp.subVectors(pts.hipL.p, pts.hipR.p).normalize();
-    const ya = rdTmp2.subVectors(pts.spine2.p, pts.pelvis.p).normalize();
-    const za = new T.Vector3().crossVectors(xa, ya).normalize();
-    ya.crossVectors(za, xa).normalize();
-    N.pelvis.quaternion.setFromRotationMatrix(rdM.makeBasis(xa, ya, za));
-    N.pelvis.position.copy(pts.pelvis.p).multiplyScalar(1 / RIG_SCALE);
-    N.pelvis.updateWorldMatrix(false, false);
-    const target = new T.Vector3(), jw = new T.Vector3();
-    for (const [jn, cn, tn] of RD_AIM) {
-      const j = N[jn];
-      j.quaternion.identity();
-      j.updateWorldMatrix(false, false);
-      if (tn === 'mid') target.addVectors(pts.spine2.p, pts.spine4.p).multiplyScalar(0.5); else target.copy(pts[tn].p);
-      jw.setFromMatrixPosition(j.matrixWorld);
-      rdQ.setFromRotationMatrix(j.parent.matrixWorld).invert();
-      const dLocal = target.sub(jw).applyQuaternion(rdQ);
-      if (dLocal.lengthSq() > 1e-8) j.quaternion.setFromUnitVectors(restDir[cn], dLocal.normalize());
-      j.updateWorldMatrix(false, false);
-    }
-    for (const [S, s] of SIDES) curlFingers(S, s, 0.35);   // limp hands
-    anim.pelvisH = 1.0;
-  }
-  // For a moment after getting up starts, slide from the limp pose into the get-up pose.
-  const blendQ = new T.Quaternion();
-  function blendFromRagdoll(dt) {
-    const a = P.act;
-    if (!RD.from || a.blendT === undefined) return;
-    a.blendT += dt;
-    const w = 1 - smooth(clamp(a.blendT / 0.4, 0, 1));
-    if (w <= 0) { RD.from = null; return; }
-    for (const [j, q] of RD.from.q) { blendQ.copy(j.quaternion); j.quaternion.copy(q).slerp(blendQ, 1 - w); }
-    rig.updateMatrixWorld(true);
-    const rigQ = rig.getWorldQuaternion(new T.Quaternion()).invert();
-    const fromLocalQ = rigQ.clone().multiply(RD.from.pelvisQ);
-    N_pelvisBlend(fromLocalQ, rig.worldToLocal(RD.from.pelvisP.clone()), w);
-  }
-  function N_pelvisBlend(fromQ, fromP, w) {
-    const pel = nodes.pelvis;
-    blendQ.copy(pel.quaternion);
-    pel.quaternion.copy(fromQ).slerp(blendQ, 1 - w);
-    pel.position.lerp(fromP, w);
   }
 
   // Leg and arm angles in the air, by the kind of jump: [thigh, knee] and the shoulder swing.
@@ -2457,316 +2282,6 @@
       const fa = N['forearm' + S], wr = N['wrist' + S];
       fa.rotation.y += wr.rotation.y * 0.7; wr.rotation.y *= 0.3;
     }
-  }
-
-  /* ---------------------------------------------------------------- MOTION TRAIL
-     A multiple exposure, like Marey's chronophotographs: B (or the Trail button) leaves fading copies of whoever you
-     are playing every 0.09 s, so you can read a jump, a run cycle or a dance as one picture. Skeleton only. */
-  const TRAIL = { on: false, key: '', slots: [], t: 0, n: 8, every: 0.09, head: 0 };
-  const trailBall = new T.SphereGeometry(1, 8, 6);
-  function trailSubject() {
-    if (riding) return { key: 'mount', N: MN, defs: OC.defs };
-    if (ctrl === 'human') {
-      if (P.form !== 'human' && P.formCr && !MORPH.on) return { key: 'form:' + P.form, N: P.formCr.N, defs: P.formCr.c.defs };
-      return { key: 'human', N: nodes, defs };
-    }
-    if (ctrl === 'dog') return { key: 'dog', N: DN, defs: SHIBA.defs };
-    const cr = CRITTERS.find((q) => q.id === ctrl);
-    return cr ? { key: 'critter:' + cr.id, N: cr.N, defs: cr.c.defs } : null;
-  }
-  function trailClear() {
-    for (const sl of TRAIL.slots) { scene.remove(sl.balls, sl.lines); sl.balls.dispose(); sl.lines.geometry.dispose(); }
-    TRAIL.slots = []; TRAIL.key = '';
-  }
-  function trailBuild(sub) {
-    trailClear();
-    const objs = sub.defs.map((d) => sub.N[d.name]), idx = {};
-    sub.defs.forEach((d, i) => { idx[d.name] = i; });
-    const balls = [], pairs = [];
-    sub.defs.forEach((d, i) => { if (!d.end) balls.push([i, d.r]); if (d.parent) pairs.push([i, idx[d.parent]]); });
-    for (let k = 0; k < TRAIL.n; k++) {
-      const bm = new T.InstancedMesh(trailBall, new T.MeshBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0, depthWrite: false }), balls.length);
-      const geo = new T.BufferGeometry();
-      geo.setAttribute('position', new T.Float32BufferAttribute(new Float32Array(pairs.length * 6), 3));
-      const lines = new T.LineSegments(geo, new T.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false }));
-      bm.frustumCulled = lines.frustumCulled = false; bm.visible = lines.visible = false;
-      scene.add(bm, lines);
-      TRAIL.slots.push({ balls: bm, lines, age: 99 });
-    }
-    Object.assign(TRAIL, { key: sub.key, objs, balls, pairs, t: 0, head: 0 });
-  }
-  const trailV = new T.Vector3(), trailM = new T.Matrix4(), trailQ = new T.Quaternion(), trailS = new T.Vector3();
-  function updateTrail(dt) {
-    if (!TRAIL.on) { if (TRAIL.slots.length) trailClear(); return; }
-    const sub = trailSubject();
-    if (!sub) return;
-    if (sub.key !== TRAIL.key) trailBuild(sub);
-    for (const sl of TRAIL.slots) sl.age += dt;
-    if ((TRAIL.t -= dt) <= 0) {   // take an exposure into the oldest slot
-      TRAIL.t = TRAIL.every;
-      const sl = TRAIL.slots[TRAIL.head];
-      TRAIL.head = (TRAIL.head + 1) % TRAIL.slots.length;
-      TRAIL.objs[0].parent.updateMatrixWorld(true);
-      const pos = TRAIL.objs.map((o) => new T.Vector3().setFromMatrixPosition(o.matrixWorld));
-      const scale = new T.Vector3().setFromMatrixScale(TRAIL.objs[0].matrixWorld).x;
-      TRAIL.balls.forEach(([i, r], k) => sl.balls.setMatrixAt(k, trailM.compose(pos[i], trailQ, trailS.setScalar(r * scale))));
-      sl.balls.instanceMatrix.needsUpdate = true;
-      const arr = sl.lines.geometry.attributes.position.array;
-      TRAIL.pairs.forEach(([a, b], k) => { arr.set([pos[a].x, pos[a].y, pos[a].z, pos[b].x, pos[b].y, pos[b].z], k * 6); });
-      sl.lines.geometry.attributes.position.needsUpdate = true;
-      sl.age = 0;
-    }
-    const life = TRAIL.every * TRAIL.slots.length;
-    for (const sl of TRAIL.slots) {
-      const o = Math.max(0, 1 - sl.age / life);
-      sl.balls.material.opacity = 0.4 * o; sl.lines.material.opacity = 0.45 * o;
-      sl.balls.visible = sl.lines.visible = o > 0.01;
-    }
-  }
-  function toggleTrail() {
-    TRAIL.on = !TRAIL.on;
-    $('bTrail').classList.toggle('on', TRAIL.on);
-    toast(TRAIL.on ? 'Motion trail on' : 'Motion trail off');
-  }
-
-  /* ---------------------------------------------------------------- PARTIAL SHIFTS
-     Part of her changes without a full transformation, and it looks physical: bones lengthen and grow out, joints
-     crack into place. No glow. They combine.
-       Cat legs (L):    her feet lengthen and she runs on her toes. Higher jumps, faster sprint, soft landings.
-       Glide wings (O): long finger bones grow from her hands, bat-style. Hold jump while falling to glide.
-       Gecko grip (I):  her fingertips and toes swell into grip pads. Any wall can be climbed, not just green ones.
-       Balance tail (Y): nine vertebrae grow from the base of her spine. She runs rails and ledges without falling
-                        off, pivots at a sprint instead of skidding, and in the air C hooks it over a bar or edge to hang
-                        upside down and swing (stick pumps, jump lets go with a flip, C drops).
-     Xbox: hold Y to step through them (tap Y is still the dog trick). Touch: the Shift button. */
-  const SHIFTS = ['legs', 'wings', 'grip', 'tail'];
-  const SHIFT_NAME = { legs: 'Cat legs', wings: 'Glide wings', grip: 'Gecko grip', tail: 'Balance tail' };
-  const SHIFT_CYCLE = [[], ['legs'], ['wings'], ['grip'], ['tail'], ['legs', 'wings', 'grip', 'tail']];
-  const SHIFT = { on: { legs: false, wings: false, grip: false, tail: false }, k: { legs: 0, wings: 0, grip: 0, tail: 0 }, cycle: 0, glideK: 0, wing: [], turn: 0, prevYaw: 0, kick: 0 };
-  const shiftK = (n) => SHIFT.k[n];
-  function setShift(n, on) {
-    if (SHIFT.on[n] === on) return;
-    SHIFT.on[n] = on;
-    sfx('crack', on ? 1 : 0.6); cam.shake = Math.max(cam.shake, on ? 0.12 : 0.06);
-    toast(SHIFT_NAME[n] + (on ? '' : ': back to normal'));
-    uiKey = '';
-  }
-  function shiftInput() {
-    if ((input.shiftLegs || input.shiftWings || input.shiftGrip || input.shiftTail || input.shiftCycle) && isJammed()) return jammedNote();
-    if (input.shiftLegs) setShift('legs', !SHIFT.on.legs);
-    if (input.shiftWings) setShift('wings', !SHIFT.on.wings);
-    if (input.shiftGrip) setShift('grip', !SHIFT.on.grip);
-    if (input.shiftTail) setShift('tail', !SHIFT.on.tail);
-    if (input.shiftCycle) {
-      SHIFT.cycle = (SHIFT.cycle + 1) % SHIFT_CYCLE.length;
-      const want = SHIFT_CYCLE[SHIFT.cycle];
-      for (const n of SHIFTS) setShift(n, want.includes(n));
-      if (!want.length) toast('No shift');
-    }
-  }
-  function shiftReset() {
-    for (const n of SHIFTS) { SHIFT.on[n] = false; SHIFT.k[n] = 0; }
-    SHIFT.cycle = 0; SHIFT.glideK = 0; P.glide = false; P.tailHang = null;
-  }
-  const gripOn = () => SHIFT.k.grip > 0.6;
-
-  // The wing bones: four long rays from each hand, each two bones long, folding down along the arm when not gliding.
-  const WING_RAYS = [[[0, -1, -0.05], 1.05], [[0, -0.8, -0.6], 0.98], [[0, -0.35, -0.94], 0.88], [[0, 0.15, -1], 0.7]];
-  (function buildWings() {
-    const boneMat = new T.MeshStandardMaterial({ color: 0xf2f3f5, roughness: 0.55 });
-    const ball = new T.SphereGeometry(1, 12, 8), boneGeo = new T.CylinderGeometry(0.55, 1, 1, 6), down = new T.Vector3(0, -1, 0);
-    for (const [S, s] of SIDES) {
-      const jm = new T.MeshStandardMaterial({ color: s > 0 ? 0x3d95ff : 0xff5a52, roughness: 0.45 });
-      const root = new T.Group();
-      root.position.set(0, -0.03, 0);
-      nodes['hand' + S].add(root);
-      const rays = [];
-      for (const [dir, len] of WING_RAYS) {
-        const g = new T.Group();
-        const spread = new T.Quaternion().setFromUnitVectors(down, new T.Vector3(...dir).normalize());
-        const fold = new T.Quaternion().setFromUnitVectors(down, new T.Vector3(0, -1, -0.12).normalize());
-        let parent = g;
-        for (let i = 0; i < 2; i++) {   // two bones per ray, a joint at each knuckle
-          const seg = len * (i ? 0.45 : 0.55);
-          const j = new T.Mesh(ball, jm); j.scale.setScalar(0.018 - i * 0.004); j.castShadow = true; parent.add(j);
-          const b = new T.Mesh(boneGeo, boneMat); b.scale.set(0.012, seg, 0.012); b.position.y = -seg / 2; b.castShadow = true; parent.add(b);
-          const next = new T.Group(); next.position.y = -seg; parent.add(next); parent = next;
-        }
-        root.add(g);
-        rays.push({ g, spread, fold });
-      }
-      root.visible = false;
-      SHIFT.wing.push({ root, rays });
-    }
-  })();
-  const FINGER_PADS = [];
-  for (const [S] of SIDES) {
-    for (const f of ['index', 'middle', 'ring', 'pinky', 'thumb']) FINGER_PADS.push(nodes[f + '3' + S].children[0]);
-    for (let i = 1; i <= 5; i++) FINGER_PADS.push(nodes['toe' + i + 'b' + S].children[0]);
-  }
-  const PAD_BASE = FINGER_PADS.map((m) => m.scale.x);
-  const FOOT_Z = nodes.footL.position.z;
-  // The balance tail: nine vertebrae from the base of the spine, tapering, grown out like the wings.
-  const TAIL_SEG = 9, TAILV = [];
-  let TAIL_LEN = 0;
-  (function buildBalanceTail() {
-    const boneMat = new T.MeshStandardMaterial({ color: 0xf2f3f5, roughness: 0.55 }), jm = new T.MeshStandardMaterial({ color: 0xffb020, roughness: 0.45 });
-    const ball = new T.SphereGeometry(1, 12, 8), boneGeo = new T.CylinderGeometry(0.55, 1, 1, 6);
-    const root = new T.Group();
-    root.position.set(0, -0.03, -0.07);
-    nodes.pelvis.add(root);
-    let parent = root;
-    for (let i = 0; i < TAIL_SEG; i++) {
-      const f = i / (TAIL_SEG - 1), r = lerp(0.024, 0.009, f), seg = lerp(0.11, 0.075, f);
-      const g = new T.Group(); parent.add(g);
-      const j = new T.Mesh(ball, jm); j.scale.setScalar(r); j.castShadow = true; g.add(j);
-      const b = new T.Mesh(boneGeo, boneMat); b.scale.set(r * 0.72, seg, r * 0.72); b.position.y = -seg / 2; b.castShadow = true; g.add(b);
-      const next = new T.Group(); next.position.y = -seg; g.add(next);
-      TAILV.push(g); parent = next; TAIL_LEN += seg * RIG_SCALE;
-    }
-    root.visible = false;
-    SHIFT.tailRoot = root;
-  })();
-  function poseBalanceTail() {
-    const kt = SHIFT.k.tail, root = SHIFT.tailRoot;
-    root.visible = kt > 0.01 && P.form === 'human';
-    root.scale.setScalar(Math.max(0.001, kt));
-    if (kt <= 0.01) return;
-    const t = performance.now() / 1000;
-    if (P.tailHang) {   // straight up to the bar, the last vertebrae curled over it
-      root.rotation.set(0, 0, 0);
-      TAILV.forEach((g, i) => g.rotation.set(i >= TAIL_SEG - 3 ? 0.75 : 0.02 * Math.sin(t * 2 + i), 0, 0));
-      return;
-    }
-    const hs = Math.hypot(P.vel.x, P.vel.z), run = clamp(hs / 7, 0, 1), air = P.grounded ? 0 : 1, bal = anim.balance || 0;
-    root.rotation.set(1.05 + 0.45 * run + 0.2 * air, clamp(-SHIFT.turn * 0.08, -0.5, 0.5) + 0.6 * SHIFT.kick * Math.sin(t * 20), 0);   // streams out behind at speed, swings out against a turn
-    TAILV.forEach((g, i) => {
-      g.rotation.x = 0.04 + 0.06 * Math.sin(t * 1.6 - i * 0.5) * (1 - run) + 0.05 * run * Math.sin(t * 9 - i * 0.6);
-      g.rotation.y = clamp(-SHIFT.turn * 0.03, -0.15, 0.15) + 0.18 * bal * Math.sin(t * 2.2 - i * 0.45) + 0.03 * Math.sin(t * 1.1 - i * 0.4);   // sways to balance on a rail
-    });
-  }
-  // Hanging by the tail: in the air, C hooks it over a bar or the edge of anything overhead.
-  function tryTailHang() {
-    if (shiftK('tail') < 0.6 || P.swim || P.climb || P.zip || P.carry || P.form !== 'human') return false;
-    let best = null, bd = 0.9;
-    for (const s of solids) {
-      if (s.prop || s.edge || s.ramp || s.tilt) continue;
-      const above = s.y0 - P.pos.y;
-      if (above < 1.0 || above > 3.0) continue;
-      const cx = clamp(P.pos.x, s.x0, s.x1), cz = clamp(P.pos.z, s.z0, s.z1);
-      let d = Math.hypot(P.pos.x - cx, P.pos.z - cz), ax = cx, az = cz;
-      if (d < 1e-4) {   // under something wide: wrap the tail over its nearest edge
-        const ex = [P.pos.x - s.x0, s.x1 - P.pos.x, P.pos.z - s.z0, s.z1 - P.pos.z], m = Math.min(...ex);
-        if (m > 0.9) continue;
-        d = m;
-        if (m === ex[0]) ax = s.x0; else if (m === ex[1]) ax = s.x1; else if (m === ex[2]) az = s.z0; else az = s.z1;
-      }
-      if (d > bd) continue;
-      if (s.y0 - TAIL_LEN - 1.0 < groundBelow({ pos: new T.Vector3(ax, s.y0 - 0.1, az) }, 0.2, 0.05)) continue;   // room to hang head-down
-      bd = d; best = new T.Vector3(ax, s.y0, az);
-    }
-    if (!best) return false;
-    const yaw = Math.hypot(P.vel.x, P.vel.z) > 0.5 ? Math.atan2(P.vel.x, P.vel.z) : P.yaw;
-    const fx = Math.sin(yaw), fz = Math.cos(yaw), Lc = TAIL_LEN + 0.35;
-    P.tailHang = { anchor: best, L: TAIL_LEN, yaw, phi: clamp(Math.atan2((P.pos.x - best.x) * fx + (P.pos.z - best.z) * fz, TAIL_LEN), -1, 1),
-                   w: (P.vel.x * fx + P.vel.z * fz) / Lc };
-    P.act = null; P.vel.set(0, 0, 0);
-    sfx('grab'); sfx('creak', 0.5);
-    return true;
-  }
-  function updateTailHang(dt) {
-    const h = P.tailHang, Lc = h.L + 0.35;
-    const cfx = -Math.sin(cam.yaw), cfz = -Math.cos(cam.yaw), crx = Math.cos(cam.yaw), crz = -Math.sin(cam.yaw);
-    const wx = cfx * input.my + crx * input.mx, wz = cfz * input.my + crz * input.mx;
-    let fx = Math.sin(h.yaw), fz = Math.cos(h.yaw);
-    const pump = wx * fx + wz * fz, side = wx * fz - wz * fx;
-    h.w += (-(9.8 / Lc) * Math.sin(h.phi) + pump * TUNE.hangPump * Math.cos(h.phi)) * dt;   // a pendulum; push the stick along the swing to pump it
-    h.w *= Math.exp(-0.25 * dt);
-    h.phi += h.w * dt;
-    if (Math.abs(h.phi) > 1.45) { h.phi = Math.sign(h.phi) * 1.45; h.w *= -0.3; }
-    h.yaw += side * 1.4 * dt;   // the stick sideways turns her slowly round the bar
-    fx = Math.sin(h.yaw); fz = Math.cos(h.yaw);
-    const sp = Math.sin(h.phi), cp = Math.cos(h.phi);
-    P.pos.set(h.anchor.x + fx * sp * h.L, h.anchor.y - cp * h.L - RIG_SCALE, h.anchor.z + fz * sp * h.L);   // as if standing with her pelvis where it hangs
-    P.vel.set(fx * cp * h.L * h.w, sp * h.L * h.w, fz * cp * h.L * h.w);
-    P.visY = P.pos.y; P.grounded = false; P.yaw = h.yaw; P.act = null;
-    if (input.jump) {   // let go and flip upright
-      P.tailHang = null; rig.rotation.x = 0;
-      P.vel.y = Math.max(P.vel.y, 0) + 4.5; P.act = { type: 'flip', t: 0, dur: 0.55 }; P.airJumps = 1;
-      sfx('jump');
-    } else if (input.crouch || shiftK('tail') < 0.5) { P.tailHang = null; rig.rotation.x = 0; }   // drop
-  }
-  function poseTailHang() {   // upside down under the bar, arms dangling, knees bent, swinging
-    const N = nodes, h = P.tailHang;
-    for (const j of jointList) j.rotation.set(0, 0, 0);
-    for (const [S, s] of SIDES) {
-      N['shoulder' + S].rotation.set(-2.9 + 0.35 * h.phi, 0, s * 0.25);
-      N['elbow' + S].rotation.x = -0.25; curlFingers(S, s, 0.3);
-      N['hip' + S].rotation.set(-0.35 - 0.25 * h.phi, 0, s * 0.1); N['knee' + S].rotation.x = 0.9; N['ankle' + S].rotation.x = 0.3;
-    }
-    N.spine2.rotation.x = -0.1; N.neck.rotation.x = -0.5; N.head.rotation.x = -0.3;
-    N.pelvis.position.y = 1.0;
-    rig.rotation.order = 'YXZ';
-    rig.rotation.set(Math.PI - h.phi, h.yaw, 0);   // the body hangs along the line from the bar
-    const fx = Math.sin(h.yaw), fz = Math.cos(h.yaw), sp = Math.sin(h.phi), cp = Math.cos(h.phi);
-    const pel = new T.Vector3(h.anchor.x + fx * sp * h.L, h.anchor.y - cp * h.L, h.anchor.z + fz * sp * h.L);
-    const off = new T.Vector3(0, RIG_SCALE, 0).applyEuler(rig.rotation);
-    rig.position.copy(pel).sub(off);
-  }
-
-  function updateShift(dt) {
-    for (const n of SHIFTS) SHIFT.k[n] = damp(SHIFT.k[n], SHIFT.on[n] ? 1 : 0, 4, dt);
-    // Bone growth: longer feet, bigger finger and toe pads, wings out of the hands.
-    for (const [S] of SIDES) nodes['foot' + S].position.z = lerp(FOOT_Z, FOOT_Z * 2, SHIFT.k.legs);
-    FINGER_PADS.forEach((m, i) => m.scale.setScalar(PAD_BASE[i] * (1 + 1.3 * SHIFT.k.grip)));
-    SHIFT.glideK = damp(SHIFT.glideK, P.glide ? 1 : 0, 6, dt);
-    const dy = Math.atan2(Math.sin(P.yaw - SHIFT.prevYaw), Math.cos(P.yaw - SHIFT.prevYaw));
-    SHIFT.turn = damp(SHIFT.turn, dt > 0 ? dy / dt : 0, 8, dt); SHIFT.prevYaw = P.yaw;
-    SHIFT.kick = Math.max(0, SHIFT.kick - dt * 2.5);
-    for (const w of SHIFT.wing) {
-      const k = SHIFT.k.wings;
-      w.root.visible = k > 0.01 && P.form === 'human';
-      w.root.scale.setScalar(Math.max(0.001, k));
-      for (const r of w.rays) r.g.quaternion.slerpQuaternions(r.fold, r.spread, SHIFT.glideK);
-    }
-  }
-  // Glide: hold jump while falling, with the wings out. A slow, steerable fall that carries you a long way.
-  function shiftGlide(wx, wz, mag, dt) {
-    P.glide = SHIFT.k.wings > 0.8 && !P.grounded && !P.swim && !P.climb && !P.zip && !P.mantle && input.up && P.vel.y < 0.5 && !RD.on;
-    if (!P.glide) return false;
-    P.vel.y = Math.max(P.vel.y, -TUNE.glideSink);
-    const fx = mag > 0.2 ? wx / mag : Math.sin(P.yaw), fz = mag > 0.2 ? wz / mag : Math.cos(P.yaw);
-    const sp = Math.max(TUNE.glideSpeed * 0.7, Math.hypot(P.vel.x, P.vel.z));
-    P.vel.x = damp(P.vel.x, fx * Math.min(TUNE.glideSpeed, sp), 1.6, dt); P.vel.z = damp(P.vel.z, fz * Math.min(TUNE.glideSpeed, sp), 1.6, dt);
-    P.yaw = Math.atan2(P.vel.x, P.vel.z);
-    return true;
-  }
-  // Pose changes on top of the normal animation: toe-walking cat legs, arms spread for a glide, then the feet re-planted.
-  function poseShift(dt) {
-    if (RD.on || P.form !== 'human') return;
-    if (P.tailHang) { poseTailHang(); poseBalanceTail(); return; }
-    if (rig.rotation.x) rig.rotation.x = 0;
-    poseBalanceTail();
-    const N = nodes, kl = SHIFT.k.legs, kg = SHIFT.glideK;
-    const L = (node, x, y, z, w) => { node.rotation.x = lerp(node.rotation.x, x, w); node.rotation.y = lerp(node.rotation.y, y, w); node.rotation.z = lerp(node.rotation.z, z, w); };
-    const replant = kl > 0.01 && P.grounded && !P.climb && !P.zip && !P.swim && !P.mantle;
-    const lowest = () => { rig.updateMatrixWorld(true); let low = Infinity; for (const p of solePoints) low = Math.min(low, p.matrixWorld.elements[13]); return low; };
-    const before = replant ? lowest() : 0;
-    if (kl > 0.01 && !P.climb && !P.zip) for (const [S] of SIDES) {
-      N['hip' + S].rotation.x -= 0.18 * kl;
-      N['knee' + S].rotation.x += 0.35 * kl;
-      N['ankle' + S].rotation.x += 0.75 * kl;   // heel up: she stands on the balls of her feet
-      for (let i = 1; i <= 5; i++) N['toe' + i + 'a' + S].rotation.x -= 0.65 * kl;   // toes flat on the ground
-    }
-    if (kg > 0.01) {
-      for (const [S, s] of SIDES) {
-        L(N['clavicle' + S], 0, 0, s * 0.2, kg); L(N['shoulder' + S], -0.15, 0, s * 1.45, kg);
-        L(N['elbow' + S], 0, 0, 0, kg); L(N['wrist' + S], 0, 0, 0, kg);
-        L(N['hip' + S], 0.25, 0, s * 0.06, kg); L(N['knee' + S], 0.35, 0, 0, kg); L(N['ankle' + S], 0.5, 0, 0, kg);
-      }
-      L(N.spine2, -0.12, 0, 0, kg); L(N.neck, 0.25, 0, 0, kg);
-    }
-    if (replant) N.pelvis.position.y += (before - lowest()) / RIG_SCALE;   // keep her feet on the ground on tiptoe
   }
 
   function plantFeet(dt, lift) {
@@ -3191,6 +2706,491 @@
     rig.position.set(0, 0.12 + 0.04 * bounce * run, 0);
     rig.rotation.set(0, 0, 0);
     N.pelvis.position.y = 0;
+  }
+
+  /* ---------------------------------------------------------------- RAGDOLL
+     Point masses at the main joints, held together by distance constraints, falling under gravity and bouncing off
+     the level. Each frame the skeleton's bones are aimed at the points, so the whole 77-joint rig flops with them. */
+  const RD_NODES = ['pelvis', 'spine2', 'spine4', 'neck', 'head', 'headTop', 'shoulderL', 'shoulderR', 'elbowL', 'elbowR', 'wristL', 'wristR',
+                    'hipL', 'hipR', 'kneeL', 'kneeR', 'ankleL', 'ankleR', 'footL', 'footR'];
+  const RD_BONES = [['pelvis', 'spine2'], ['spine2', 'spine4'], ['spine4', 'neck'], ['neck', 'head'], ['head', 'headTop'],
+                    ['spine4', 'shoulderL'], ['spine4', 'shoulderR'], ['shoulderL', 'elbowL'], ['elbowL', 'wristL'], ['shoulderR', 'elbowR'], ['elbowR', 'wristR'],
+                    ['pelvis', 'hipL'], ['pelvis', 'hipR'], ['hipL', 'kneeL'], ['kneeL', 'ankleL'], ['ankleL', 'footL'], ['hipR', 'kneeR'], ['kneeR', 'ankleR'], ['ankleR', 'footR']];
+  const RD_BRACES = [['shoulderL', 'shoulderR'], ['hipL', 'hipR'], ['shoulderL', 'hipL'], ['shoulderR', 'hipR'], ['shoulderL', 'hipR'], ['shoulderR', 'hipL'],
+                     ['spine2', 'shoulderL'], ['spine2', 'shoulderR'], ['spine2', 'hipL'], ['spine2', 'hipR'], ['neck', 'shoulderL'], ['neck', 'shoulderR'],
+                     ['headTop', 'spine4'], ['pelvis', 'spine4']];
+  // Which bone points at which particle when the skeleton is posed from the ragdoll (parents first).
+  const RD_AIM = [['spine1', 'spine2', 'spine2'], ['spine2', 'spine3', 'mid'], ['spine3', 'spine4', 'spine4'], ['spine4', 'neck', 'neck'],
+                  ['neck', 'head', 'head'], ['head', 'headTop', 'headTop']];
+  for (const S of ['L', 'R']) {
+    RD_AIM.push(['clavicle' + S, 'scapula' + S, 'shoulder' + S], ['scapula' + S, 'shoulder' + S, 'shoulder' + S], ['shoulder' + S, 'elbow' + S, 'elbow' + S],
+                ['elbow' + S, 'forearm' + S, 'wrist' + S], ['forearm' + S, 'wrist' + S, 'wrist' + S],
+                ['pelvisSide' + S, 'hip' + S, 'hip' + S], ['hip' + S, 'knee' + S, 'knee' + S], ['knee' + S, 'ankle' + S, 'ankle' + S], ['ankle' + S, 'foot' + S, 'foot' + S]);
+  }
+  const restDir = {};
+  for (const d of defs) restDir[d.name] = new T.Vector3(d.p[0], d.p[1], d.p[2]).normalize();
+  const RD = { on: false, pts: {}, list: [], cons: [], t: 0, still: 0, from: null };
+  const rdTmp = new T.Vector3(), rdTmp2 = new T.Vector3(), rdQ = new T.Quaternion(), rdM = new T.Matrix4();
+  function startRagdoll(vx, vy, vz, spin) {
+    if (RD.on) return;
+    P.tailHang = null; rig.rotation.x = 0;
+    if (P.carry) dropProp(false);
+    P.vault = null; P.climb = null; P.mantle = null; P.zip = null;
+    scene.updateMatrixWorld();
+    const h = 1 / 120;
+    RD.pts = {}; RD.list = [];
+    for (const n of RD_NODES) {
+      const p = new T.Vector3().setFromMatrixPosition(nodes[n].matrixWorld);
+      const upper = ['head', 'headTop', 'neck', 'spine4', 'shoulderL', 'shoulderR'].includes(n);
+      const l = Math.hypot(vx, vz) || 1;
+      const ex = upper ? vx / l * spin : 0, ez = upper ? vz / l * spin : 0;   // spin: the top half goes over faster
+      const q = { n, p, o: p.clone().sub(rdTmp.set(vx + ex, vy, vz + ez).multiplyScalar(h)), r: n === 'pelvis' || n.startsWith('spine') ? 0.12 : n.startsWith('head') ? 0.1 : 0.06 };
+      RD.pts[n] = q; RD.list.push(q);
+    }
+    RD.cons = [...RD_BONES.map((c) => [c[0], c[1], 1]), ...RD_BRACES.map((c) => [c[0], c[1], 0.5])].map(([a, b, k]) => ({ a: RD.pts[a], b: RD.pts[b], k, L: RD.pts[a].p.distanceTo(RD.pts[b].p) }));
+    RD.on = true; RD.t = 0; RD.still = 0; RD.from = null; RD.impact = Math.hypot(vx, vy, vz);
+    P.act = { type: 'ragdoll', t: 0 };
+    P.grounded = false;
+  }
+  function rdCollide(q) {
+    const R = q.r, p = q.p;
+    let hitGround = false;
+    const lim = R;
+    if (p.x !== inWorldX(p.x, lim)) p.x = inWorldX(p.x, lim);
+    if (p.z !== inWorldZ(p.z, lim)) p.z = inWorldZ(p.z, lim);
+    if (!inLake(p.x, p.z) && p.y < R) { p.y = R; hitGround = true; }
+    for (const s of solids) {
+      if (p.x < s.x0 - R || p.x > s.x1 + R || p.z < s.z0 - R || p.z > s.z1 + R) continue;
+      if (s.ramp) {
+        const top = topAt(s, clamp(p.x, s.x0, s.x1), clamp(p.z, s.z0, s.z1));
+        if (p.y < top + R && p.y > s.y0) { p.y = top + R; hitGround = true; }
+        continue;
+      }
+      if (p.y < s.y0 - R || p.y > s.y1 + R) continue;
+      // Push out through the nearest face.
+      const pen = [[p.x - (s.x0 - R), 'x', s.x0 - R], [(s.x1 + R) - p.x, 'x', s.x1 + R], [(s.y1 + R) - p.y, 'y', s.y1 + R],
+                   [p.y - (s.y0 - R), 'y', s.y0 - R], [p.z - (s.z0 - R), 'z', s.z0 - R], [(s.z1 + R) - p.z, 'z', s.z1 + R]];
+      let best = pen[0];
+      for (const e of pen) if (e[0] < best[0]) best = e;
+      p[best[1]] = best[2];
+      if (best[1] === 'y' && best[2] === s.y1 + R) hitGround = true;
+    }
+    if (hitGround) { q.o.x = lerp(q.o.x, p.x, 0.35); q.o.z = lerp(q.o.z, p.z, 0.35); }   // friction
+    if (inLake(p.x, p.z) && p.y < WATER_Y) { q.o.lerp(p, 0.08); p.y += 0.0006; }   // water: drag and lift
+  }
+  function updateRagdoll(dt) {
+    const h = 1 / 120, steps = Math.min(8, Math.max(1, Math.round(dt / h)));
+    RD.t += dt; if (P.act) P.act.t = RD.t;
+    let fastest = 0;
+    for (let k = 0; k < steps; k++) {
+      for (const q of RD.list) {
+        const vx = (q.p.x - q.o.x) * 0.996, vy = (q.p.y - q.o.y) * 0.996, vz = (q.p.z - q.o.z) * 0.996;
+        q.o.copy(q.p);
+        q.p.x += vx; q.p.y += vy - TUNE.gravity * h * h; q.p.z += vz;
+      }
+      for (let it = 0; it < 6; it++) {
+        for (const c of RD.cons) {
+          rdTmp.subVectors(c.b.p, c.a.p);
+          const d = rdTmp.length() || 1e-6, diff = (d - c.L) / d * 0.5 * c.k;
+          c.a.p.addScaledVector(rdTmp, diff); c.b.p.addScaledVector(rdTmp, -diff);
+        }
+        if (it % 2 === 1) for (const q of RD.list) rdCollide(q);
+      }
+    }
+    for (const q of RD.list) fastest = Math.max(fastest, q.p.distanceTo(q.o) / h);
+    const pel = RD.pts.pelvis.p;
+    P.pos.set(pel.x, 0, pel.z);
+    P.pos.y = groundBelow({ pos: rdTmp2.set(pel.x, pel.y, pel.z) }, 0.1, 0.5);
+    P.visY = P.pos.y;
+    P.vel.set((pel.x - RD.pts.pelvis.o.x) / h, 0, (pel.z - RD.pts.pelvis.o.z) / h);
+    RD.still = fastest < 0.4 ? RD.still + dt : 0;
+    if (inLake(pel.x, pel.z) && pel.y < WATER_Y + 0.15) {   // landed in water: just start swimming
+      endRagdoll(true);
+      P.swim = true; P.pos.y = WATER_Y - SWIM_FLOAT; P.visY = P.pos.y; P.act = null;
+      return;
+    }
+    if ((RD.still > 0.5 && RD.t > 1) || RD.t > 5 || (input.jump && RD.t > 0.8)) endRagdoll(false);
+  }
+  // Back on your feet: which way you landed decides how you get up.
+  function endRagdoll(quiet) {
+    const pts = RD.pts;
+    const x = rdTmp.subVectors(pts.shoulderL.p, pts.shoulderR.p), y = rdTmp2.subVectors(pts.spine4.p, pts.pelvis.p);
+    const fwd = new T.Vector3().crossVectors(x, y);
+    const faceUp = fwd.y > 0;
+    const ax = (pts.ankleL.p.x + pts.ankleR.p.x) / 2 - pts.pelvis.p.x, az = (pts.ankleL.p.z + pts.ankleR.p.z) / 2 - pts.pelvis.p.z;
+    // Remember the limp pose so the get-up can blend out of it.
+    const from = new Map();
+    for (const [j] of RD_AIM) from.set(nodes[j], nodes[j].quaternion.clone());
+    RD.from = { q: from, pelvisQ: nodes.pelvis.getWorldQuaternion(new T.Quaternion()), pelvisP: nodes.pelvis.getWorldPosition(new T.Vector3()) };
+    RD.on = false;
+    P.yaw = faceUp ? Math.atan2(ax, az) : Math.atan2(-ax, -az);   // on your back you get up facing your feet; face down, facing your head
+    P.vel.set(0, 0, 0); P.grounded = true;
+    // How she gets up depends on how she landed and how hard: a kip-up off her back after a fast fall, rolling up to
+    // her knees, or the push-up / sit-up; a big hit leaves her dazed for a moment after.
+    const r = Math.random(), hard = (RD.impact || 0) > 9;
+    let variant = '';
+    if (faceUp && (RD.impact || 0) > 6 && r < 0.45) variant = 'kip';
+    else if (r < (faceUp ? 0.7 : 0.5)) variant = 'kneel';
+    const start = variant === 'kip' ? 1.0 : variant === 'kneel' ? 0.25 : faceUp ? 1.4 : 0.25;
+    const dur = variant === 'kip' ? 2.15 : variant === 'kneel' ? 2.1 : faceUp ? 2.4 : 2.2;
+    P.act = quiet ? null : { type: 'bonk', heavy: true, front: !faceUp, variant, dazed: hard, t: start, dur, blendT: 0 };
+  }
+  // Pose the skeleton from the particles.
+  function poseRagdoll() {
+    const N = nodes, pts = RD.pts;
+    rig.position.set(0, 0, 0); rig.rotation.set(0, 0, 0);
+    rig.updateMatrixWorld(true);
+    const xa = rdTmp.subVectors(pts.hipL.p, pts.hipR.p).normalize();
+    const ya = rdTmp2.subVectors(pts.spine2.p, pts.pelvis.p).normalize();
+    const za = new T.Vector3().crossVectors(xa, ya).normalize();
+    ya.crossVectors(za, xa).normalize();
+    N.pelvis.quaternion.setFromRotationMatrix(rdM.makeBasis(xa, ya, za));
+    N.pelvis.position.copy(pts.pelvis.p).multiplyScalar(1 / RIG_SCALE);
+    N.pelvis.updateWorldMatrix(false, false);
+    const target = new T.Vector3(), jw = new T.Vector3();
+    for (const [jn, cn, tn] of RD_AIM) {
+      const j = N[jn];
+      j.quaternion.identity();
+      j.updateWorldMatrix(false, false);
+      if (tn === 'mid') target.addVectors(pts.spine2.p, pts.spine4.p).multiplyScalar(0.5); else target.copy(pts[tn].p);
+      jw.setFromMatrixPosition(j.matrixWorld);
+      rdQ.setFromRotationMatrix(j.parent.matrixWorld).invert();
+      const dLocal = target.sub(jw).applyQuaternion(rdQ);
+      if (dLocal.lengthSq() > 1e-8) j.quaternion.setFromUnitVectors(restDir[cn], dLocal.normalize());
+      j.updateWorldMatrix(false, false);
+    }
+    for (const [S, s] of SIDES) curlFingers(S, s, 0.35);   // limp hands
+    anim.pelvisH = 1.0;
+  }
+  // For a moment after getting up starts, slide from the limp pose into the get-up pose.
+  const blendQ = new T.Quaternion();
+  function blendFromRagdoll(dt) {
+    const a = P.act;
+    if (!RD.from || a.blendT === undefined) return;
+    a.blendT += dt;
+    const w = 1 - smooth(clamp(a.blendT / 0.4, 0, 1));
+    if (w <= 0) { RD.from = null; return; }
+    for (const [j, q] of RD.from.q) { blendQ.copy(j.quaternion); j.quaternion.copy(q).slerp(blendQ, 1 - w); }
+    rig.updateMatrixWorld(true);
+    const rigQ = rig.getWorldQuaternion(new T.Quaternion()).invert();
+    const fromLocalQ = rigQ.clone().multiply(RD.from.pelvisQ);
+    N_pelvisBlend(fromLocalQ, rig.worldToLocal(RD.from.pelvisP.clone()), w);
+  }
+  function N_pelvisBlend(fromQ, fromP, w) {
+    const pel = nodes.pelvis;
+    blendQ.copy(pel.quaternion);
+    pel.quaternion.copy(fromQ).slerp(blendQ, 1 - w);
+    pel.position.lerp(fromP, w);
+  }
+
+  /* ---------------------------------------------------------------- MOTION TRAIL
+     A multiple exposure, like Marey's chronophotographs: B (or the Trail button) leaves fading copies of whoever you
+     are playing every 0.09 s, so you can read a jump, a run cycle or a dance as one picture. Skeleton only. */
+  const TRAIL = { on: false, key: '', slots: [], t: 0, n: 8, every: 0.09, head: 0 };
+  const trailBall = new T.SphereGeometry(1, 8, 6);
+  function trailSubject() {
+    if (riding) return { key: 'mount', N: MN, defs: OC.defs };
+    if (ctrl === 'human') {
+      if (P.form !== 'human' && P.formCr && !MORPH.on) return { key: 'form:' + P.form, N: P.formCr.N, defs: P.formCr.c.defs };
+      return { key: 'human', N: nodes, defs };
+    }
+    if (ctrl === 'dog') return { key: 'dog', N: DN, defs: SHIBA.defs };
+    const cr = CRITTERS.find((q) => q.id === ctrl);
+    return cr ? { key: 'critter:' + cr.id, N: cr.N, defs: cr.c.defs } : null;
+  }
+  function trailClear() {
+    for (const sl of TRAIL.slots) { scene.remove(sl.balls, sl.lines); sl.balls.dispose(); sl.lines.geometry.dispose(); }
+    TRAIL.slots = []; TRAIL.key = '';
+  }
+  function trailBuild(sub) {
+    trailClear();
+    const objs = sub.defs.map((d) => sub.N[d.name]), idx = {};
+    sub.defs.forEach((d, i) => { idx[d.name] = i; });
+    const balls = [], pairs = [];
+    sub.defs.forEach((d, i) => { if (!d.end) balls.push([i, d.r]); if (d.parent) pairs.push([i, idx[d.parent]]); });
+    for (let k = 0; k < TRAIL.n; k++) {
+      const bm = new T.InstancedMesh(trailBall, new T.MeshBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0, depthWrite: false }), balls.length);
+      const geo = new T.BufferGeometry();
+      geo.setAttribute('position', new T.Float32BufferAttribute(new Float32Array(pairs.length * 6), 3));
+      const lines = new T.LineSegments(geo, new T.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false }));
+      bm.frustumCulled = lines.frustumCulled = false; bm.visible = lines.visible = false;
+      scene.add(bm, lines);
+      TRAIL.slots.push({ balls: bm, lines, age: 99 });
+    }
+    Object.assign(TRAIL, { key: sub.key, objs, balls, pairs, t: 0, head: 0 });
+  }
+  const trailV = new T.Vector3(), trailM = new T.Matrix4(), trailQ = new T.Quaternion(), trailS = new T.Vector3();
+  function updateTrail(dt) {
+    if (!TRAIL.on) { if (TRAIL.slots.length) trailClear(); return; }
+    const sub = trailSubject();
+    if (!sub) return;
+    if (sub.key !== TRAIL.key) trailBuild(sub);
+    for (const sl of TRAIL.slots) sl.age += dt;
+    if ((TRAIL.t -= dt) <= 0) {   // take an exposure into the oldest slot
+      TRAIL.t = TRAIL.every;
+      const sl = TRAIL.slots[TRAIL.head];
+      TRAIL.head = (TRAIL.head + 1) % TRAIL.slots.length;
+      TRAIL.objs[0].parent.updateMatrixWorld(true);
+      const pos = TRAIL.objs.map((o) => new T.Vector3().setFromMatrixPosition(o.matrixWorld));
+      const scale = new T.Vector3().setFromMatrixScale(TRAIL.objs[0].matrixWorld).x;
+      TRAIL.balls.forEach(([i, r], k) => sl.balls.setMatrixAt(k, trailM.compose(pos[i], trailQ, trailS.setScalar(r * scale))));
+      sl.balls.instanceMatrix.needsUpdate = true;
+      const arr = sl.lines.geometry.attributes.position.array;
+      TRAIL.pairs.forEach(([a, b], k) => { arr.set([pos[a].x, pos[a].y, pos[a].z, pos[b].x, pos[b].y, pos[b].z], k * 6); });
+      sl.lines.geometry.attributes.position.needsUpdate = true;
+      sl.age = 0;
+    }
+    const life = TRAIL.every * TRAIL.slots.length;
+    for (const sl of TRAIL.slots) {
+      const o = Math.max(0, 1 - sl.age / life);
+      sl.balls.material.opacity = 0.4 * o; sl.lines.material.opacity = 0.45 * o;
+      sl.balls.visible = sl.lines.visible = o > 0.01;
+    }
+  }
+  function toggleTrail() {
+    TRAIL.on = !TRAIL.on;
+    $('bTrail').classList.toggle('on', TRAIL.on);
+    toast(TRAIL.on ? 'Motion trail on' : 'Motion trail off');
+  }
+
+  /* ---------------------------------------------------------------- PARTIAL SHIFTS
+     Part of her changes without a full transformation, and it looks physical: bones lengthen and grow out, joints
+     crack into place. No glow. They combine.
+       Cat legs (L):    her feet lengthen and she runs on her toes. Higher jumps, faster sprint, soft landings.
+       Glide wings (O): long finger bones grow from her hands, bat-style. Hold jump while falling to glide.
+       Gecko grip (I):  her fingertips and toes swell into grip pads. Any wall can be climbed, not just green ones.
+       Balance tail (Y): nine vertebrae grow from the base of her spine. She runs rails and ledges without falling
+                        off, pivots at a sprint instead of skidding, and in the air C hooks it over a bar or edge to hang
+                        upside down and swing (stick pumps, jump lets go with a flip, C drops).
+     Xbox: hold Y to step through them (tap Y is still the dog trick). Touch: the Shift button. */
+  const SHIFTS = ['legs', 'wings', 'grip', 'tail'];
+  const SHIFT_NAME = { legs: 'Cat legs', wings: 'Glide wings', grip: 'Gecko grip', tail: 'Balance tail' };
+  const SHIFT_CYCLE = [[], ['legs'], ['wings'], ['grip'], ['tail'], ['legs', 'wings', 'grip', 'tail']];
+  const SHIFT = { on: { legs: false, wings: false, grip: false, tail: false }, k: { legs: 0, wings: 0, grip: 0, tail: 0 }, cycle: 0, glideK: 0, wing: [], turn: 0, prevYaw: 0, kick: 0 };
+  const shiftK = (n) => SHIFT.k[n];
+  function setShift(n, on) {
+    if (SHIFT.on[n] === on) return;
+    SHIFT.on[n] = on;
+    sfx('crack', on ? 1 : 0.6); cam.shake = Math.max(cam.shake, on ? 0.12 : 0.06);
+    toast(SHIFT_NAME[n] + (on ? '' : ': back to normal'));
+    uiKey = '';
+  }
+  function shiftInput() {
+    if ((input.shiftLegs || input.shiftWings || input.shiftGrip || input.shiftTail || input.shiftCycle) && isJammed()) return jammedNote();
+    if (input.shiftLegs) setShift('legs', !SHIFT.on.legs);
+    if (input.shiftWings) setShift('wings', !SHIFT.on.wings);
+    if (input.shiftGrip) setShift('grip', !SHIFT.on.grip);
+    if (input.shiftTail) setShift('tail', !SHIFT.on.tail);
+    if (input.shiftCycle) {
+      SHIFT.cycle = (SHIFT.cycle + 1) % SHIFT_CYCLE.length;
+      const want = SHIFT_CYCLE[SHIFT.cycle];
+      for (const n of SHIFTS) setShift(n, want.includes(n));
+      if (!want.length) toast('No shift');
+    }
+  }
+  function shiftReset() {
+    for (const n of SHIFTS) { SHIFT.on[n] = false; SHIFT.k[n] = 0; }
+    SHIFT.cycle = 0; SHIFT.glideK = 0; P.glide = false; P.tailHang = null;
+  }
+  const gripOn = () => SHIFT.k.grip > 0.6;
+
+  // The wing bones: four long rays from each hand, each two bones long, folding down along the arm when not gliding.
+  const WING_RAYS = [[[0, -1, -0.05], 1.05], [[0, -0.8, -0.6], 0.98], [[0, -0.35, -0.94], 0.88], [[0, 0.15, -1], 0.7]];
+  (function buildWings() {
+    const boneMat = new T.MeshStandardMaterial({ color: 0xf2f3f5, roughness: 0.55 });
+    const ball = new T.SphereGeometry(1, 12, 8), boneGeo = new T.CylinderGeometry(0.55, 1, 1, 6), down = new T.Vector3(0, -1, 0);
+    for (const [S, s] of SIDES) {
+      const jm = new T.MeshStandardMaterial({ color: s > 0 ? 0x3d95ff : 0xff5a52, roughness: 0.45 });
+      const root = new T.Group();
+      root.position.set(0, -0.03, 0);
+      nodes['hand' + S].add(root);
+      const rays = [];
+      for (const [dir, len] of WING_RAYS) {
+        const g = new T.Group();
+        const spread = new T.Quaternion().setFromUnitVectors(down, new T.Vector3(...dir).normalize());
+        const fold = new T.Quaternion().setFromUnitVectors(down, new T.Vector3(0, -1, -0.12).normalize());
+        let parent = g;
+        for (let i = 0; i < 2; i++) {   // two bones per ray, a joint at each knuckle
+          const seg = len * (i ? 0.45 : 0.55);
+          const j = new T.Mesh(ball, jm); j.scale.setScalar(0.018 - i * 0.004); j.castShadow = true; parent.add(j);
+          const b = new T.Mesh(boneGeo, boneMat); b.scale.set(0.012, seg, 0.012); b.position.y = -seg / 2; b.castShadow = true; parent.add(b);
+          const next = new T.Group(); next.position.y = -seg; parent.add(next); parent = next;
+        }
+        root.add(g);
+        rays.push({ g, spread, fold });
+      }
+      root.visible = false;
+      SHIFT.wing.push({ root, rays });
+    }
+  })();
+  const FINGER_PADS = [];
+  for (const [S] of SIDES) {
+    for (const f of ['index', 'middle', 'ring', 'pinky', 'thumb']) FINGER_PADS.push(nodes[f + '3' + S].children[0]);
+    for (let i = 1; i <= 5; i++) FINGER_PADS.push(nodes['toe' + i + 'b' + S].children[0]);
+  }
+  const PAD_BASE = FINGER_PADS.map((m) => m.scale.x);
+  const FOOT_Z = nodes.footL.position.z;
+  // The balance tail: nine vertebrae from the base of the spine, tapering, grown out like the wings.
+  const TAIL_SEG = 9, TAILV = [];
+  let TAIL_LEN = 0;
+  (function buildBalanceTail() {
+    const boneMat = new T.MeshStandardMaterial({ color: 0xf2f3f5, roughness: 0.55 }), jm = new T.MeshStandardMaterial({ color: 0xffb020, roughness: 0.45 });
+    const ball = new T.SphereGeometry(1, 12, 8), boneGeo = new T.CylinderGeometry(0.55, 1, 1, 6);
+    const root = new T.Group();
+    root.position.set(0, -0.03, -0.07);
+    nodes.pelvis.add(root);
+    let parent = root;
+    for (let i = 0; i < TAIL_SEG; i++) {
+      const f = i / (TAIL_SEG - 1), r = lerp(0.024, 0.009, f), seg = lerp(0.11, 0.075, f);
+      const g = new T.Group(); parent.add(g);
+      const j = new T.Mesh(ball, jm); j.scale.setScalar(r); j.castShadow = true; g.add(j);
+      const b = new T.Mesh(boneGeo, boneMat); b.scale.set(r * 0.72, seg, r * 0.72); b.position.y = -seg / 2; b.castShadow = true; g.add(b);
+      const next = new T.Group(); next.position.y = -seg; g.add(next);
+      TAILV.push(g); parent = next; TAIL_LEN += seg * RIG_SCALE;
+    }
+    root.visible = false;
+    SHIFT.tailRoot = root;
+  })();
+  function poseBalanceTail() {
+    const kt = SHIFT.k.tail, root = SHIFT.tailRoot;
+    root.visible = kt > 0.01 && P.form === 'human';
+    root.scale.setScalar(Math.max(0.001, kt));
+    if (kt <= 0.01) return;
+    const t = performance.now() / 1000;
+    if (P.tailHang) {   // straight up to the bar, the last vertebrae curled over it
+      root.rotation.set(0, 0, 0);
+      TAILV.forEach((g, i) => g.rotation.set(i >= TAIL_SEG - 3 ? 0.75 : 0.02 * Math.sin(t * 2 + i), 0, 0));
+      return;
+    }
+    const hs = Math.hypot(P.vel.x, P.vel.z), run = clamp(hs / 7, 0, 1), air = P.grounded ? 0 : 1, bal = anim.balance || 0;
+    root.rotation.set(1.05 + 0.45 * run + 0.2 * air, clamp(-SHIFT.turn * 0.08, -0.5, 0.5) + 0.6 * SHIFT.kick * Math.sin(t * 20), 0);   // streams out behind at speed, swings out against a turn
+    TAILV.forEach((g, i) => {
+      g.rotation.x = 0.04 + 0.06 * Math.sin(t * 1.6 - i * 0.5) * (1 - run) + 0.05 * run * Math.sin(t * 9 - i * 0.6);
+      g.rotation.y = clamp(-SHIFT.turn * 0.03, -0.15, 0.15) + 0.18 * bal * Math.sin(t * 2.2 - i * 0.45) + 0.03 * Math.sin(t * 1.1 - i * 0.4);   // sways to balance on a rail
+    });
+  }
+  // Hanging by the tail: in the air, C hooks it over a bar or the edge of anything overhead.
+  function tryTailHang() {
+    if (shiftK('tail') < 0.6 || P.swim || P.climb || P.zip || P.carry || P.form !== 'human') return false;
+    let best = null, bd = 0.9;
+    for (const s of solids) {
+      if (s.prop || s.edge || s.ramp || s.tilt) continue;
+      const above = s.y0 - P.pos.y;
+      if (above < 1.0 || above > 3.0) continue;
+      const cx = clamp(P.pos.x, s.x0, s.x1), cz = clamp(P.pos.z, s.z0, s.z1);
+      let d = Math.hypot(P.pos.x - cx, P.pos.z - cz), ax = cx, az = cz;
+      if (d < 1e-4) {   // under something wide: wrap the tail over its nearest edge
+        const ex = [P.pos.x - s.x0, s.x1 - P.pos.x, P.pos.z - s.z0, s.z1 - P.pos.z], m = Math.min(...ex);
+        if (m > 0.9) continue;
+        d = m;
+        if (m === ex[0]) ax = s.x0; else if (m === ex[1]) ax = s.x1; else if (m === ex[2]) az = s.z0; else az = s.z1;
+      }
+      if (d > bd) continue;
+      if (s.y0 - TAIL_LEN - 1.0 < groundBelow({ pos: new T.Vector3(ax, s.y0 - 0.1, az) }, 0.2, 0.05)) continue;   // room to hang head-down
+      bd = d; best = new T.Vector3(ax, s.y0, az);
+    }
+    if (!best) return false;
+    const yaw = Math.hypot(P.vel.x, P.vel.z) > 0.5 ? Math.atan2(P.vel.x, P.vel.z) : P.yaw;
+    const fx = Math.sin(yaw), fz = Math.cos(yaw), Lc = TAIL_LEN + 0.35;
+    P.tailHang = { anchor: best, L: TAIL_LEN, yaw, phi: clamp(Math.atan2((P.pos.x - best.x) * fx + (P.pos.z - best.z) * fz, TAIL_LEN), -1, 1),
+                   w: (P.vel.x * fx + P.vel.z * fz) / Lc };
+    P.act = null; P.vel.set(0, 0, 0);
+    sfx('grab'); sfx('creak', 0.5);
+    return true;
+  }
+  function updateTailHang(dt) {
+    const h = P.tailHang, Lc = h.L + 0.35;
+    const cfx = -Math.sin(cam.yaw), cfz = -Math.cos(cam.yaw), crx = Math.cos(cam.yaw), crz = -Math.sin(cam.yaw);
+    const wx = cfx * input.my + crx * input.mx, wz = cfz * input.my + crz * input.mx;
+    let fx = Math.sin(h.yaw), fz = Math.cos(h.yaw);
+    const pump = wx * fx + wz * fz, side = wx * fz - wz * fx;
+    h.w += (-(9.8 / Lc) * Math.sin(h.phi) + pump * TUNE.hangPump * Math.cos(h.phi)) * dt;   // a pendulum; push the stick along the swing to pump it
+    h.w *= Math.exp(-0.25 * dt);
+    h.phi += h.w * dt;
+    if (Math.abs(h.phi) > 1.45) { h.phi = Math.sign(h.phi) * 1.45; h.w *= -0.3; }
+    h.yaw += side * 1.4 * dt;   // the stick sideways turns her slowly round the bar
+    fx = Math.sin(h.yaw); fz = Math.cos(h.yaw);
+    const sp = Math.sin(h.phi), cp = Math.cos(h.phi);
+    P.pos.set(h.anchor.x + fx * sp * h.L, h.anchor.y - cp * h.L - RIG_SCALE, h.anchor.z + fz * sp * h.L);   // as if standing with her pelvis where it hangs
+    P.vel.set(fx * cp * h.L * h.w, sp * h.L * h.w, fz * cp * h.L * h.w);
+    P.visY = P.pos.y; P.grounded = false; P.yaw = h.yaw; P.act = null;
+    if (input.jump) {   // let go and flip upright
+      P.tailHang = null; rig.rotation.x = 0;
+      P.vel.y = Math.max(P.vel.y, 0) + 4.5; P.act = { type: 'flip', t: 0, dur: 0.55 }; P.airJumps = 1;
+      sfx('jump');
+    } else if (input.crouch || shiftK('tail') < 0.5) { P.tailHang = null; rig.rotation.x = 0; }   // drop
+  }
+  function poseTailHang() {   // upside down under the bar, arms dangling, knees bent, swinging
+    const N = nodes, h = P.tailHang;
+    for (const j of jointList) j.rotation.set(0, 0, 0);
+    for (const [S, s] of SIDES) {
+      N['shoulder' + S].rotation.set(-2.9 + 0.35 * h.phi, 0, s * 0.25);
+      N['elbow' + S].rotation.x = -0.25; curlFingers(S, s, 0.3);
+      N['hip' + S].rotation.set(-0.35 - 0.25 * h.phi, 0, s * 0.1); N['knee' + S].rotation.x = 0.9; N['ankle' + S].rotation.x = 0.3;
+    }
+    N.spine2.rotation.x = -0.1; N.neck.rotation.x = -0.5; N.head.rotation.x = -0.3;
+    N.pelvis.position.y = 1.0;
+    rig.rotation.order = 'YXZ';
+    rig.rotation.set(Math.PI - h.phi, h.yaw, 0);   // the body hangs along the line from the bar
+    const fx = Math.sin(h.yaw), fz = Math.cos(h.yaw), sp = Math.sin(h.phi), cp = Math.cos(h.phi);
+    const pel = new T.Vector3(h.anchor.x + fx * sp * h.L, h.anchor.y - cp * h.L, h.anchor.z + fz * sp * h.L);
+    const off = new T.Vector3(0, RIG_SCALE, 0).applyEuler(rig.rotation);
+    rig.position.copy(pel).sub(off);
+  }
+
+  function updateShift(dt) {
+    for (const n of SHIFTS) SHIFT.k[n] = damp(SHIFT.k[n], SHIFT.on[n] ? 1 : 0, 4, dt);
+    // Bone growth: longer feet, bigger finger and toe pads, wings out of the hands.
+    for (const [S] of SIDES) nodes['foot' + S].position.z = lerp(FOOT_Z, FOOT_Z * 2, SHIFT.k.legs);
+    FINGER_PADS.forEach((m, i) => m.scale.setScalar(PAD_BASE[i] * (1 + 1.3 * SHIFT.k.grip)));
+    SHIFT.glideK = damp(SHIFT.glideK, P.glide ? 1 : 0, 6, dt);
+    const dy = Math.atan2(Math.sin(P.yaw - SHIFT.prevYaw), Math.cos(P.yaw - SHIFT.prevYaw));
+    SHIFT.turn = damp(SHIFT.turn, dt > 0 ? dy / dt : 0, 8, dt); SHIFT.prevYaw = P.yaw;
+    SHIFT.kick = Math.max(0, SHIFT.kick - dt * 2.5);
+    for (const w of SHIFT.wing) {
+      const k = SHIFT.k.wings;
+      w.root.visible = k > 0.01 && P.form === 'human';
+      w.root.scale.setScalar(Math.max(0.001, k));
+      for (const r of w.rays) r.g.quaternion.slerpQuaternions(r.fold, r.spread, SHIFT.glideK);
+    }
+  }
+  // Glide: hold jump while falling, with the wings out. A slow, steerable fall that carries you a long way.
+  function shiftGlide(wx, wz, mag, dt) {
+    P.glide = SHIFT.k.wings > 0.8 && !P.grounded && !P.swim && !P.climb && !P.zip && !P.mantle && input.up && P.vel.y < 0.5 && !RD.on;
+    if (!P.glide) return false;
+    P.vel.y = Math.max(P.vel.y, -TUNE.glideSink);
+    const fx = mag > 0.2 ? wx / mag : Math.sin(P.yaw), fz = mag > 0.2 ? wz / mag : Math.cos(P.yaw);
+    const sp = Math.max(TUNE.glideSpeed * 0.7, Math.hypot(P.vel.x, P.vel.z));
+    P.vel.x = damp(P.vel.x, fx * Math.min(TUNE.glideSpeed, sp), 1.6, dt); P.vel.z = damp(P.vel.z, fz * Math.min(TUNE.glideSpeed, sp), 1.6, dt);
+    P.yaw = Math.atan2(P.vel.x, P.vel.z);
+    return true;
+  }
+  // Pose changes on top of the normal animation: toe-walking cat legs, arms spread for a glide, then the feet re-planted.
+  function poseShift(dt) {
+    if (RD.on || P.form !== 'human') return;
+    if (P.tailHang) { poseTailHang(); poseBalanceTail(); return; }
+    if (rig.rotation.x) rig.rotation.x = 0;
+    poseBalanceTail();
+    const N = nodes, kl = SHIFT.k.legs, kg = SHIFT.glideK;
+    const L = (node, x, y, z, w) => { node.rotation.x = lerp(node.rotation.x, x, w); node.rotation.y = lerp(node.rotation.y, y, w); node.rotation.z = lerp(node.rotation.z, z, w); };
+    const replant = kl > 0.01 && P.grounded && !P.climb && !P.zip && !P.swim && !P.mantle;
+    const lowest = () => { rig.updateMatrixWorld(true); let low = Infinity; for (const p of solePoints) low = Math.min(low, p.matrixWorld.elements[13]); return low; };
+    const before = replant ? lowest() : 0;
+    if (kl > 0.01 && !P.climb && !P.zip) for (const [S] of SIDES) {
+      N['hip' + S].rotation.x -= 0.18 * kl;
+      N['knee' + S].rotation.x += 0.35 * kl;
+      N['ankle' + S].rotation.x += 0.75 * kl;   // heel up: she stands on the balls of her feet
+      for (let i = 1; i <= 5; i++) N['toe' + i + 'a' + S].rotation.x -= 0.65 * kl;   // toes flat on the ground
+    }
+    if (kg > 0.01) {
+      for (const [S, s] of SIDES) {
+        L(N['clavicle' + S], 0, 0, s * 0.2, kg); L(N['shoulder' + S], -0.15, 0, s * 1.45, kg);
+        L(N['elbow' + S], 0, 0, 0, kg); L(N['wrist' + S], 0, 0, 0, kg);
+        L(N['hip' + S], 0.25, 0, s * 0.06, kg); L(N['knee' + S], 0.35, 0, 0, kg); L(N['ankle' + S], 0.5, 0, 0, kg);
+      }
+      L(N.spine2, -0.12, 0, 0, kg); L(N.neck, 0.25, 0, 0, kg);
+    }
+    if (replant) N.pelvis.position.y += (before - lowest()) / RIG_SCALE;   // keep her feet on the ground on tiptoe
   }
 
   /* ---------------------------------------------------------------- JOINT NAME LABELS */

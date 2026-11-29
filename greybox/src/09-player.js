@@ -1,0 +1,551 @@
+  /* ---------------------------------------------------------------- PLAYER */
+  const P = { pos: new T.Vector3(), vel: new T.Vector3(), yaw: 0, grounded: true, crouch: false, wantCrouch: false,
+              swim: false, climb: null, mantle: null, climbCool: 0, visY: 0, coyote: 0, jumpBuffer: 0,
+              act: null, idleT: 0, narrow: false, zip: null, zipCool: 0, carry: null,
+              jumpKind: 'stand', lead: 1, airJumps: 1, airT: 0, sprintT: 0, walkMode: false, teeter: false,
+              brace: 0, pushT: 0, vault: null, form: 'human', formCr: null };
+  // Camera-relative stick direction, shared by everyone you can control.
+  function camIntent() {
+    const fx = -Math.sin(cam.yaw), fz = -Math.cos(cam.yaw), rx = Math.cos(cam.yaw), rz = -Math.sin(cam.yaw);
+    const wx = fx * input.my + rx * input.mx, wz = fz * input.my + rz * input.mx;
+    return { wx, wz, mag: Math.min(1, Math.hypot(wx, wz)), run: input.sprint, jump: input.jump, up: input.up, down: input.down };
+  }
+  // act: what the body is busy with. { type: 'roll' | 'flip' | 'slide' | 'walljump' | 'emote', t, dur, name }
+  const EMOTES = ['wave', 'cheer', 'sit', 'dance', 'point', 'bow', 'lie', 'tpose', 'mine', 'shoulders', 'fan', 'lounge', 'command'];   // 1-9; the last is in the Emote cycle only
+  const EMOTE_LABEL = { wave: 'Wave', cheer: 'Cheer', sit: 'Sit', dance: 'Dance', point: 'Point', bow: 'Bow', lie: 'Lie down', tpose: 'T-pose',
+                        mine: 'My pose', shoulders: 'Shoulder roll', fan: 'Fan dance', lounge: 'Lounge', command: 'Command', pet: 'Pet', throw: 'Throw', pant: 'Catching breath' };
+  const EMOTE_DUR = { pant: 2.4, wave: 2.6, cheer: 2.2, point: 2.6, bow: 2.2, stretch: 3, lookHand: 2.6, shrug: 1.8, shoulders: 2.8, fan: 5.4, command: 1.8, pet: 2.6, throw: 0.55 };   // others hold until you move
+  // Poses saved in pose mode, by character. The skeleton's plays as emote 9, the ocelot's as its emote 7.
+  const SAVED = { human: null, ocelot: null, shiba: null };
+  for (const k of Object.keys(SAVED)) { try { SAVED[k] = JSON.parse(localStorage.getItem('greybox-pose-' + k) || 'null'); } catch (err) { /* storage blocked */ } }
+  const FIDGETS = ['stretch', 'lookHand', 'shrug', 'shoulders'];
+  const SWIM_FLOAT = 1.35;   // a swimmer's feet sit this far below the surface; head and shoulders stay out
+  const cam = { yaw: Math.PI, pitch: 0.32, dist: TUNE.camDist, target: new T.Vector3(0, 1.2, 0), idle: 0, shake: 0 };
+
+  function spawn() {
+    P.pos.set(0, 0, 0); P.vel.set(0, 0, 0); P.yaw = 0; P.visY = 0; P.crouch = P.wantCrouch = P.swim = false; P.grounded = true;
+    P.climb = P.mantle = P.act = P.zip = P.vault = null; P.idleT = 0; P.sprintT = 0;
+    if (typeof RD !== 'undefined') { RD.on = false; RD.from = null; }
+    cam.yaw = Math.PI; cam.pitch = 0.32;
+  }
+
+  const lowAct = () => P.act && (P.act.type === 'roll' || P.act.type === 'slide' || P.act.type === 'bonk' || P.act.type === 'vault');
+  const bodyH = () => (P.swim ? 0.8 : P.act && (P.act.type === 'roll' || P.act.type === 'slide') ? 0.9 : P.crouch ? TUNE.crouchH : TUNE.standH);   // a swimmer lies flat
+
+  function canStand() {
+    for (const s of solids) {
+      const nx = clamp(P.pos.x, s.x0, s.x1), nz = clamp(P.pos.z, s.z0, s.z1);
+      if (Math.hypot(P.pos.x - nx, P.pos.z - nz) >= TUNE.radius - 0.04) continue;
+      if (s.y0 > P.pos.y + TUNE.step && s.y0 < P.pos.y + TUNE.standH) return false;
+    }
+    return true;
+  }
+
+  // Collision helpers. A body is anything with pos and vel; R = radius, h = height, step = tallest ledge it walks up.
+  // Push the body circle out of anything too tall to step onto.
+  function collideWalls(b, R, h, step) {
+    for (let pass = 0; pass < 2; pass++) {
+      for (const s of solids) {
+        if (SKIP_THIN && Math.min(s.x1 - s.x0, s.z1 - s.z0) < 0.25) continue;
+        const nx = clamp(b.pos.x, s.x0, s.x1), nz = clamp(b.pos.z, s.z0, s.z1);
+        const dx = b.pos.x - nx, dz2 = b.pos.z - nz, d2 = dx * dx + dz2 * dz2;
+        if (d2 >= R * R) continue;
+        if (topAt(s, nx, nz) <= b.pos.y + step || s.y0 >= b.pos.y + h - 0.05) continue;
+        if (d2 > 1e-8) {
+          const d = Math.sqrt(d2), push = (R - d) / d;
+          b.pos.x += dx * push; b.pos.z += dz2 * push;
+        } else {
+          // Centre is inside the footprint: leave by the nearest side.
+          const l = b.pos.x - s.x0, r = s.x1 - b.pos.x, bk = b.pos.z - s.z0, f = s.z1 - b.pos.z;
+          const m = Math.min(l, r, bk, f);
+          if (m === l) b.pos.x = s.x0 - R; else if (m === r) b.pos.x = s.x1 + R;
+          else if (m === bk) b.pos.z = s.z0 - R; else b.pos.z = s.z1 + R;
+        }
+      }
+    }
+  }
+
+  function groundBelow(b, R, step) {
+    let g = inLake(b.pos.x, b.pos.z) ? -100 : 0;   // the lake bed is a solid, so the open floor stops at its rim
+    const e = R * 0.5;   // lets the body overhang a ledge a little before falling
+    for (const s of solids) {
+      if (b.pos.x < s.x0 - e || b.pos.x > s.x1 + e || b.pos.z < s.z0 - e || b.pos.z > s.z1 + e) continue;
+      const top = topAt(s, b.pos.x, b.pos.z);
+      if (top <= b.pos.y + step + 1e-3 && top > g) g = top;
+    }
+    return g;
+  }
+
+  function hitCeiling(b, R, h) {
+    if (b.vel.y <= 0) return;
+    for (const s of solids) {
+      const nx = clamp(b.pos.x, s.x0, s.x1), nz = clamp(b.pos.z, s.z0, s.z1);
+      if (Math.hypot(b.pos.x - nx, b.pos.z - nz) >= R * 0.9) continue;
+      if (s.y0 > b.pos.y + 0.5 && s.y0 < b.pos.y + h) { b.pos.y = s.y0 - h; b.vel.y = 0; }
+    }
+  }
+
+  /* Climbing. Walk or jump into a green wall to grab it, then the stick moves you up, down and along it.
+     At the top you pull yourself over. Any other ledge you can reach (TUNE.reach above your feet in a jump,
+     TUNE.vault when standing, or the pool rim while swimming) you grab and pull up onto. */
+  function tryGrab(dx, dz) {
+    for (const s of solids) {
+      if (s.ramp || s.edge) continue;
+      const nx0 = clamp(P.pos.x, s.x0, s.x1), nz0 = clamp(P.pos.z, s.z0, s.z1);
+      const ox = P.pos.x - nx0, oz = P.pos.z - nz0, d = Math.hypot(ox, oz);
+      if (d > TUNE.radius + 0.08 || d < 1e-4) continue;
+      if (s.prop && P.grounded) continue;   // walking into a crate pushes it; jump to climb onto it
+      const nx = Math.abs(ox) >= Math.abs(oz) ? Math.sign(ox) : 0, nz = nx ? 0 : Math.sign(oz);   // face normal
+      if (dx * nx + dz * nz > -0.5) continue;                                                     // must push into it
+      const rise = s.y1 - P.pos.y;
+      if ((s.climb || (gripOn() && !s.prop)) && !P.swim && rise > 1.0 && s.y0 <= P.pos.y + 0.5) {   // gecko grip: any wall
+        P.climb = { s, nx, nz, phase: 0 };
+        sfx('grab');
+        P.vel.set(0, 0, 0); P.crouch = P.wantCrouch = false;
+        return true;
+      }
+      const reach = P.swim ? TUNE.reach : P.grounded ? TUNE.vault : TUNE.reach;
+      if (rise > TUNE.step && rise <= reach && (P.grounded || P.swim || P.vel.y < 3) && headroom(s, nx0 - nx * 0.35, nz0 - nz * 0.35)) {
+        startMantle(nx0 - nx * 0.35, s.y1, nz0 - nz * 0.35, Math.atan2(-nx, -nz));
+        return true;
+      }
+    }
+    return false;
+  }
+  // Nothing sitting on top of the ledge where you would stand up.
+  function headroom(ledge, x, z) {
+    for (const s of solids) {
+      if (s === ledge || x < s.x0 || x > s.x1 || z < s.z0 || z > s.z1) continue;
+      if (s.y0 < ledge.y1 + TUNE.standH && s.y1 > ledge.y1 + 0.05) return false;
+    }
+    return true;
+  }
+  function startMantle(x, y, z, yaw) {
+    sfx('grab');
+    P.mantle = { from: P.pos.clone(), to: new T.Vector3(x, y, z), t: 0 };
+    P.yaw = yaw; P.swim = false; P.climb = null; P.vel.set(0, 0, 0);
+  }
+  function updateMantle(dt) {
+    const m = P.mantle;
+    m.t = Math.min(1, m.t + dt / 0.5);
+    const up = Math.min(1, m.t * 1.6), over = clamp((m.t - 0.45) / 0.55, 0, 1);
+    P.pos.set(lerp(m.from.x, m.to.x, over), lerp(m.from.y, m.to.y, up * up * (3 - 2 * up)), lerp(m.from.z, m.to.z, over));
+    P.visY = P.pos.y;
+    if (m.t >= 1) { P.mantle = null; P.grounded = true; P.vel.set(0, 0, 0); }
+  }
+  function updateClimb(dt) {
+    const c = P.climb, s = c.s, R = TUNE.radius;
+    const fx = -c.nx, fz = -c.nz, rx = -fz, rz = fx;   // facing the wall; rx, rz = your right
+    const up = input.my * TUNE.climbUp, side = input.mx * TUNE.climbSide;
+    P.pos.y += up * dt;
+    P.pos.x += rx * side * dt; P.pos.z += rz * side * dt;
+    if (c.nx) { P.pos.z = clamp(P.pos.z, s.z0 + 0.2, s.z1 - 0.2); P.pos.x = (c.nx > 0 ? s.x1 : s.x0) + c.nx * R; }
+    else { P.pos.x = clamp(P.pos.x, s.x0 + 0.2, s.x1 - 0.2); P.pos.z = (c.nz > 0 ? s.z1 : s.z0) + c.nz * R; }
+    P.vel.set(rx * side, up, rz * side);
+    P.yaw = Math.atan2(fx, fz);
+    c.phase += dt * (Math.abs(input.my) + Math.abs(input.mx)) * 5;
+    P.grounded = false;
+    if (P.pos.y + 1.55 >= s.y1) {
+      P.pos.y = s.y1 - 1.55;
+      if (input.my > 0.3) { startMantle(P.pos.x + fx * (R + 0.35), s.y1, P.pos.z + fz * (R + 0.35), P.yaw); return; }
+    }
+    const g = groundBelow(P, R, TUNE.step);
+    if (P.pos.y <= g) {
+      P.pos.y = g;
+      if (input.my < -0.3) { P.climb = null; P.grounded = true; }   // stepped off at the bottom
+    }
+    if (input.jump) {   // kick off backwards
+      P.climb = null; P.vel.set(c.nx * 4.5, 5.5, c.nz * 4.5); P.yaw = Math.atan2(c.nx, c.nz); P.climbCool = 0.4;
+    } else if (input.crouch) {   // let go
+      P.climb = null; P.vel.set(c.nx, 0, c.nz); P.climbCool = 0.5;
+    }
+    P.visY = P.pos.y;
+  }
+
+  // Touching a wall in the air (for wall jumps): returns its outward normal.
+  function wallContact() {
+    for (const s of solids) {
+      if (s.ramp) continue;
+      const nx0 = clamp(P.pos.x, s.x0, s.x1), nz0 = clamp(P.pos.z, s.z0, s.z1);
+      const ox = P.pos.x - nx0, oz = P.pos.z - nz0, d = Math.hypot(ox, oz);
+      if (d > TUNE.radius + 0.15 || d < 1e-4) continue;
+      if (s.y1 < P.pos.y + 1.0 || s.y0 > P.pos.y + 1.2) continue;
+      return Math.abs(ox) >= Math.abs(oz) ? [Math.sign(ox), 0] : [0, Math.sign(oz)];
+    }
+    return null;
+  }
+  // Standing on something narrow (the balance beam, a post): arms go out for balance.
+  function narrowUnder() {
+    for (const s of solids) {
+      const e = SHIFT.k.tail > 0.6 ? 0.2 : 0;
+      if (s.ramp || P.pos.x < s.x0 - e || P.pos.x > s.x1 + e || P.pos.z < s.z0 - e || P.pos.z > s.z1 + e) continue;
+      if (Math.abs(s.y1 - P.pos.y) < 0.05 && s.y1 > 0.15 && Math.min(s.x1 - s.x0, s.z1 - s.z0) < 1.1) return s;
+    }
+    return false;
+  }
+
+  // Hanging from a zipline: gravity along the cable, minus a little drag.
+  function updateZip(dt) {
+    const z = P.zip;
+    z.v = clamp(z.v + (-z.line.dir.y * 18 - 0.6) * dt, 1.5, 18);
+    z.s += z.v * dt;
+    P.pos.copy(z.line.A).addScaledVector(z.line.dir, z.s); P.pos.y -= HANG;
+    P.vel.copy(z.line.dir).multiplyScalar(z.v);
+    P.yaw = Math.atan2(z.line.dir.x, z.line.dir.z);
+    P.visY = P.pos.y; P.grounded = false;
+    if (z.s >= z.line.len - 0.3 || input.jump || input.crouch) {   // let go
+      if (input.jump) P.vel.y = 4.5;
+      P.zip = null; P.zipCool = 0.6;
+    }
+  }
+  function tryZip() {
+    const hands = v3.set(P.pos.x, P.pos.y + HANG, P.pos.z);
+    for (const line of ZIPS) {
+      const s = clamp(hands.clone().sub(line.A).dot(line.dir), 0, line.len - 1);
+      const cx = line.A.x + line.dir.x * s, cy = line.A.y + line.dir.y * s, cz = line.A.z + line.dir.z * s;
+      if (Math.hypot(hands.x - cx, hands.y - cy, hands.z - cz) < 0.55) {
+        P.zip = { line, s, v: Math.max(2, P.vel.x * line.dir.x + P.vel.z * line.dir.z) };
+        P.act = null; P.climb = null;
+        sfx('zip');
+        return true;
+      }
+    }
+    return false;
+  }
+
+  // Knocked back by a wall or by something hitting you. Heavy: flat on your back, then up again.
+  function knock(dx, dz, heavy) {
+    const l = Math.hypot(dx, dz) || 1;
+    dx /= l; dz /= l;
+    if (P.carry) dropProp(false);
+    if (heavy) {   // knocked flat: the body goes limp and the physics takes over
+      if (hitRagdoll(dx * 3.5 + P.vel.x * 0.2, 2.2, dz * 3.5 + P.vel.z * 0.2, 3) === 'ragdoll') { sfx('bonk', 1); say('Oof!', nodes.head); cam.shake = 0.35; }
+      return;
+    }
+    P.yaw = Math.atan2(-dx, -dz);   // face what hit you, so you fall away from it
+    P.act = { type: 'bonk', heavy, t: 0, dur: heavy ? 2.4 : 0.6 };
+    P.vel.set(dx * (heavy ? 3 : 2), heavy ? 2.5 : 0, dz * (heavy ? 3 : 2));
+    if (heavy) P.grounded = false;
+    sfx('bonk', heavy ? 1 : 0.5);
+    say(heavy ? 'Oof!' : 'Ow!', nodes.head);
+    cam.shake = heavy ? 0.35 : 0.12;
+  }
+  // Speed vault: running at a low, thin obstacle carries you over it instead of stopping you.
+  function tryVault(dx, dz, sp) {
+    const R = TUNE.radius;
+    for (const s of solids) {
+      if (s.ramp || s.edge || s.prop || s.climb) continue;
+      const nx0 = clamp(P.pos.x, s.x0, s.x1), nz0 = clamp(P.pos.z, s.z0, s.z1);
+      const ox = P.pos.x - nx0, oz = P.pos.z - nz0, d = Math.hypot(ox, oz);
+      if (d > R + 0.12 || d < 1e-4) continue;
+      const nx = Math.abs(ox) >= Math.abs(oz) ? Math.sign(ox) : 0, nz = nx ? 0 : Math.sign(oz);
+      if (dx * nx + dz * nz > -0.6) continue;
+      const rise = s.y1 - P.pos.y, depth = nx ? s.x1 - s.x0 : s.z1 - s.z0;
+      if (rise < 0.35 || rise > 1.25 || depth > 1.6) continue;
+      const lx = nx0 - nx * (depth + R + 0.35), lz = nz0 - nz * (depth + R + 0.35);
+      if (Math.abs(lx) > 39.5 || Math.abs(lz) > 39.5) continue;
+      probe.pos.set(lx, s.y1 + 0.05, lz);
+      const gl = groundBelow(probe, R, 0.05);
+      let blocked = false;   // something standing where you would land?
+      for (const o of solids) {
+        if (o === s) continue;
+        if (lx > o.x0 - R && lx < o.x1 + R && lz > o.z0 - R && lz < o.z1 + R && o.y0 < gl + 1.8 && o.y1 > gl + 0.35) { blocked = true; break; }
+      }
+      if (blocked) continue;
+      const dur = clamp((depth + 1.2) / sp, 0.35, 0.6);
+      P.vault = { fx: P.pos.x, fy: P.pos.y, fz: P.pos.z, tx: lx, ty: gl, tz: lz, top: s.y1, speed: sp, dx: -nx, dz: -nz, t: 0, dur };
+      P.act = { type: 'vault', t: 0, dur };
+      P.yaw = Math.atan2(-nx, -nz);
+      sfx('whoosh');
+      return true;
+    }
+    return false;
+  }
+  function updateVault(dt) {
+    const v = P.vault;   // keeps its own clock, so nothing else clearing P.act can break it
+    v.t += dt;
+    const k = clamp(v.t / v.dur, 0, 1);
+    const base = lerp(v.fy, v.ty, k);
+    P.pos.set(lerp(v.fx, v.tx, k), base + Math.max(0, v.top + 0.1 - base) * Math.sin(Math.PI * k), lerp(v.fz, v.tz, k));
+    P.vel.set(v.dx * v.speed, 0, v.dz * v.speed);
+    P.visY = P.pos.y; P.grounded = false;
+    if (k >= 1) { P.vault = null; if (P.act && P.act.type === 'vault') P.act = null; P.vel.set(v.dx * v.speed * 0.9, 0, v.dz * v.speed * 0.9); }
+  }
+  function doKick() {
+    const fx = Math.sin(P.yaw), fz = Math.cos(P.yaw), cx = P.pos.x + fx * 0.75, cz = P.pos.z + fz * 0.75;
+    let hit = false;
+    for (const p of PROPS) {
+      if (p.carried) continue;
+      const size = p.r || Math.max(p.hx, p.hz), top = p.pos.y + (p.hy || p.r) * 2;
+      if (Math.hypot(p.pos.x - cx, p.pos.z - cz) > size + 0.5 || p.pos.y > P.pos.y + 1 || top < P.pos.y) continue;
+      if (p.solid) { const v = 5.5 / p.k.mass; p.vel.x += fx * v; p.vel.z += fz * v; }
+      else if (p.kind === 'beachball') p.vel.set(fx * 13, 5, fz * 13);
+      else { p.vel.x += fx * 6; p.vel.z += fz * 6; }
+      hit = true;
+    }
+    for (const tp of TOPPLE) if (tp.state === 'up' && Math.hypot(tp.base.x - cx, tp.base.z - cz) < 0.7) { toppleStart(tp, fx, fz, 4); hit = true; }
+    if (!DOG.aboard && Math.hypot(DOG.pos.x - cx, DOG.pos.z - cz) < 1 && DOG.grounded) { DOG.vel.y = 4.5; bark(); }   // it hops out of the way
+    for (const p of PEDS) if (!p.off && p.state !== 'down' && Math.hypot(p.pos.x - cx, p.pos.z - cz) < 0.75 && Math.abs(p.pos.y - P.pos.y) < 1) { knockPed(p, fx * 5, 3, fz * 5); hit = true; }
+    for (const d of DRONES) if (d.alive && Math.hypot(d.pos.x - cx, d.pos.z - cz) < 0.9 && d.pos.y - P.pos.y < 2) { droneBreak(d); hit = true; }
+    sfx(hit ? 'kick' : 'whoosh', 0.8);
+  }
+
+  function updatePlayer(dt) {
+    if (input.reset || P.pos.y < -20) spawn();
+    if (P.carry && (P.swim || P.climb || P.zip || P.mantle)) dropProp(false);   // you need your hands
+    if (P.zip) return updateZip(dt);
+    P.zipCool = Math.max(0, P.zipCool - dt);
+    if (!P.grounded && !P.swim && P.zipCool === 0 && tryZip()) return;
+    if (P.mantle) return updateMantle(dt);
+    if (P.climb) return updateClimb(dt);
+    if (P.vault) return updateVault(dt);
+    if (RD.on) return updateRagdoll(dt);
+    if (P.tailHang) return updateTailHang(dt);
+    if (input.crouch && !P.grounded && tryTailHang()) return;
+    if (input.flop && !P.swim && !P.carry) {   // go limp on purpose
+      const f = Math.hypot(P.vel.x, P.vel.z) < 1 ? 1.5 : 0;
+      startRagdoll(P.vel.x + Math.sin(P.yaw) * f, P.grounded ? 1 : P.vel.y, P.vel.z + Math.cos(P.yaw) * f, -1.5);
+      say('Whoa', nodes.head);
+      return;
+    }
+    if (input.walk) { P.walkMode = !P.walkMode; toast(P.walkMode ? 'Walking' : 'Jogging'); }
+
+    // Emotes: a number key / d-pad picks one, the emote button steps through them.
+    let ei = typeof input.emote === 'number' ? input.emote : -1;
+    if (input.emoteNext) ei = (EMOTES.indexOf(P.act && P.act.name) + 1) % EMOTES.length;
+    if (EMOTES[ei] === 'mine' && !SAVED.human) {
+      if (input.emoteNext) ei = (ei + 1) % EMOTES.length;   // cycling: skip it
+      else { toast('Save a pose in pose mode first (P)'); ei = -1; }
+    }
+    if (ei >= 0 && ei < EMOTES.length && P.grounded && !P.swim && !lowAct()) {
+      P.act = { type: 'emote', name: EMOTES[ei], t: 0 };
+      toast(EMOTE_LABEL[EMOTES[ei]]);
+      input.crouch = false;
+    }
+    const knocked = P.act && P.act.type === 'bonk';
+
+    // Crouch toggles; you stay down while something is overhead. Crouch while sprinting slides instead.
+    if (input.crouch && !P.swim && !knocked) {
+      const sp = Math.hypot(P.vel.x, P.vel.z);
+      if (P.grounded && sp > 5 && !P.wantCrouch && !lowAct()) {
+        P.act = { type: 'slide', t: 0, dur: 0.85 };
+        sfx('whoosh');
+        P.vel.x *= 8.5 / sp; P.vel.z *= 8.5 / sp;
+      } else P.wantCrouch = !P.wantCrouch;
+    }
+    P.crouch = !P.swim && (P.wantCrouch || !canStand());
+
+    // Move relative to the camera.
+    const fx = -Math.sin(cam.yaw), fz = -Math.cos(cam.yaw), rx = Math.cos(cam.yaw), rz = -Math.sin(cam.yaw);
+    const wx = fx * input.my + rx * input.mx, wz = fz * input.my + rz * input.mx;
+    const mag = Math.min(1, Math.hypot(wx, wz));
+    const sp0 = Math.hypot(P.vel.x, P.vel.z);
+    // Sprinting keeps building speed for a couple of seconds.
+    P.sprintT = input.sprint && sp0 > 5.5 && P.grounded ? P.sprintT + dt : Math.max(0, P.sprintT - dt * 0.5);
+    let top = P.swim ? (input.sprint ? 3.2 : 2.2) : P.crouch ? TUNE.crouchSpeed
+      : input.sprint ? lerp(TUNE.sprint, TUNE.sprintMax, clamp((P.sprintT - 1) / 1.5, 0, 1))
+      : P.walkMode ? TUNE.walk : TUNE.jog;
+    top *= 1 - 0.6 * (anim.land || 0);   // a hard landing slows you for a moment
+    if (!P.swim && !P.crouch) top *= 1 + 0.22 * shiftK('legs');   // cat legs run faster
+    if (P.glide) top = TUNE.glideSpeed * 0.9;
+    const rate = P.grounded ? 12 : P.swim ? 4 : 3;
+
+    // Q / RB / ROLL: roll on the ground (in the move direction), flip in the air, kick when standing still.
+    const kickNow = input.kick || (input.roll && mag < 0.2 && sp0 < 0.5 && P.grounded);
+    if (kickNow && P.grounded && !P.swim && !lowAct() && !P.carry) { P.act = { type: 'kick', t: 0, dur: 0.5, hit: false }; }
+    else if (input.roll && !P.swim && !lowAct()) {
+      if (mag > 0.2) P.yaw = Math.atan2(wx, wz);
+      if (P.grounded && !P.crouch) {
+        P.act = { type: 'roll', t: 0, dur: 0.6 };
+        sfx('whoosh');
+        P.vel.x = Math.sin(P.yaw) * 7.5; P.vel.z = Math.cos(P.yaw) * 7.5;
+      } else if (!P.grounded) P.act = { type: 'flip', t: 0, dur: 0.55 };
+    }
+    // Reversing at full speed: skid to a stop first, then turn round.
+    P.fastT = sp0 > 5 ? 0 : (P.fastT || 0) + dt;   // how long since you were at full speed
+    if (P.grounded && !P.act && P.fastT < 0.25 && sp0 > 2 && mag > 0.5 && (wx * Math.sin(P.yaw) + wz * Math.cos(P.yaw)) / mag < -0.4) {
+      if (shiftK('tail') > 0.6) {   // the tail swings out and she pivots instead of skidding
+        const sp = sp0 * 0.85;
+        P.vel.x = wx / mag * sp; P.vel.z = wz / mag * sp; P.yaw = Math.atan2(wx, wz);
+        SHIFT.kick = 1; sfx('whoosh', 0.5);
+      } else {
+        P.act = { type: 'skid', t: 0, dur: 0.38, wx, wz };
+        sfx('skid');
+      }
+    }
+    if (P.act) {
+      P.act.t += dt;
+      const d = P.act.dur || EMOTE_DUR[P.act.name] || Infinity;
+      const cancel = P.act.type === 'emote' && (mag > 0.3 || input.jump || input.crouch || !P.grounded || P.swim);
+      if (P.act.type === 'kick' && !P.act.hit && P.act.t > 0.17) { P.act.hit = true; doKick(); }
+      if (P.act.type === 'wallcatch') updateWallCatch(dt);
+      if (P.act.type === 'netted') netStruggle(dt);
+      if (P.act && (P.act.t >= d || cancel)) {
+        if (P.act.type === 'skid') P.yaw = Math.atan2(P.act.wx, P.act.wz);
+        const dazed = P.act.type === 'bonk' && P.act.dazed;
+        P.act = dazed ? { type: 'dazed', t: 0, dur: 1.5 } : null;   // a big hit: a moment to shake it off
+        if (dazed) say('Ugh...', nodes.head);
+      }
+    }
+    // Rolls, slides, skids and knockbacks carry their own speed; a wall jump briefly ignores steering.
+    const T0 = P.act && P.act.type;
+    const locked = T0 === 'roll' || T0 === 'slide' || T0 === 'walljump' || T0 === 'skid' || T0 === 'bonk' || T0 === 'kick' || T0 === 'stumble' || T0 === 'wallcatch' || T0 === 'dazed' || T0 === 'netted';
+    if (locked) {
+      const k = Math.exp(-({ slide: 1.6, roll: 1.0, walljump: 0, skid: 7, bonk: P.grounded ? 5 : 0, kick: 10, stumble: 3, wallcatch: 0, dazed: 8, netted: 20 }[T0]) * dt);
+      P.vel.x *= k; P.vel.z *= k;
+    } else {
+      P.vel.x = damp(P.vel.x, wx * top, rate, dt);
+      P.vel.z = damp(P.vel.z, wz * top, rate, dt);
+      if (mag > 0.05) {
+        const want = Math.atan2(wx, wz);
+        let d = want - P.yaw;
+        d = Math.atan2(Math.sin(d), Math.cos(d));
+        P.yaw += d * (1 - Math.exp(-12 * dt));
+      }
+    }
+
+    // Stand still long enough and you fidget; stop after a long sprint and you get your breath back.
+    const still = P.grounded && !P.act && !P.crouch && mag < 0.05 && Math.hypot(P.vel.x, P.vel.z) < 0.4;
+    if (still && P.sprintT > 4) { P.act = { type: 'emote', name: 'pant', t: 0 }; P.sprintT = 0; say('Phew', nodes.head); }
+    P.idleT = still ? P.idleT + dt : Math.min(P.idleT, 0);
+    if (P.idleT > 8) {
+      P.idleT = -Math.random() * 4;
+      P.act = { type: 'emote', name: FIDGETS[Math.floor(Math.random() * FIDGETS.length)], t: 0 };
+    }
+
+    // Jumps: standing, running, a sprinting long jump, a higher jump from a crouch, a wall jump, and one more in the air.
+    P.jumpBuffer = input.jump ? 0.12 : Math.max(0, P.jumpBuffer - dt);
+    P.coyote = P.grounded ? 0.1 : Math.max(0, P.coyote - dt);
+    const noJump = P.swim || (P.act && (P.act.type === 'roll' || P.act.type === 'bonk' || P.act.type === 'skid' || P.act.type === 'wallcatch' || P.act.type === 'dazed' || P.act.type === 'netted'));
+    if (!noJump && P.jumpBuffer > 0 && P.coyote > 0) {
+      const crouchJump = P.wantCrouch;
+      if (canStand()) P.crouch = P.wantCrouch = false;
+      if (!P.crouch) {
+        const sp = Math.hypot(P.vel.x, P.vel.z);
+        P.jumpKind = crouchJump ? 'high' : sp > 5.8 ? 'long' : sp > 2.5 ? 'run' : 'stand';
+        P.vel.y = TUNE.jumpV * (crouchJump ? 1.3 : sp > 5.8 ? 1.03 : 1) * (1 + TUNE.catJump * shiftK('legs'));   // cat legs spring higher
+        if (P.jumpKind === 'long') { P.vel.x *= 1.08; P.vel.z *= 1.08; }
+        P.lead = Math.sin(anim.phase) > 0 ? 1 : -1;
+        P.grounded = false; P.coyote = 0; P.jumpBuffer = 0; P.airJumps = 1; P.airT = 0;
+        sfx('jump');
+        if (P.act && (P.act.type === 'slide' || P.act.type === 'kick')) P.act = null;   // slide jump keeps the slide's speed
+      }
+    } else if (!noJump && P.jumpBuffer > 0 && !P.grounded) {
+      const n = wallContact();   // wall jump: kick off whatever wall you are touching
+      if (n) {
+        P.vel.set(n[0] * 5.5, 6.8, n[1] * 5.5);
+        sfx('jump');
+        P.yaw = Math.atan2(n[0], n[1]); P.jumpBuffer = 0; P.climbCool = 0.3;
+        P.act = { type: 'walljump', t: 0, dur: 0.25 };
+      } else if (P.airJumps > 0 && !P.act) {   // double jump
+        P.vel.y = TUNE.jumpV * 0.95 * (1 + 0.3 * shiftK('legs')); P.airJumps = 0; P.jumpBuffer = 0;
+        if (mag > 0.2) { P.vel.x = wx * Math.max(top, 3); P.vel.z = wz * Math.max(top, 3); P.yaw = Math.atan2(wx, wz); }
+        P.act = { type: 'djump', t: 0, dur: 0.5 };
+        sfx('jump', 1.3);
+      }
+    }
+
+    // Things moving fast enough knock you over: thrown crates, balls, a galloping ocelot.
+    if (!knocked) {
+      for (const pr of PROPS) {
+        if (pr.carried) continue;
+        const rvx = pr.vel.x - P.vel.x, rvz = pr.vel.z - P.vel.z, rel = Math.hypot(rvx, rvz), size = pr.r || Math.max(pr.hx, pr.hz);
+        if (rel < 6 || Math.hypot(pr.pos.x - P.pos.x, pr.pos.z - P.pos.z) > size + TUNE.radius + 0.1) continue;
+        if (pr.pos.y > P.pos.y + 1.7 || pr.pos.y + (pr.hy || pr.r) * 2 < P.pos.y) continue;
+        if ((P.pos.x - pr.pos.x) * rvx + (P.pos.z - pr.pos.z) * rvz <= 0) continue;   // only if it is coming at you
+        knock(rvx, rvz, rel > 9);
+        break;
+      }
+      if (!riding && M.state === 'land' && Math.hypot(M.vel.x, M.vel.z) > 7 && Math.hypot(M.pos.x - P.pos.x, M.pos.z - P.pos.z) < MT.radius + 0.5 &&
+          Math.abs(M.pos.y - P.pos.y) < 1.5) knock(M.vel.x, M.vel.z, true);
+    }
+
+    // Horizontal move in small steps so fast movement cannot tunnel through thin walls.
+    const ox = P.pos.x, oz = P.pos.z, preSp = Math.hypot(P.vel.x, P.vel.z);
+    const steps = Math.max(1, Math.ceil(preSp * dt / (TUNE.radius * 0.5)));
+    for (let i = 0; i < steps; i++) {
+      P.pos.x += P.vel.x * dt / steps; P.pos.z += P.vel.z * dt / steps;
+      collideWalls(P, TUNE.radius, bodyH(), TUNE.step);
+    }
+    const lim = TUNE.radius;   // the perimeter walls are only 3 m tall, so keep everyone inside the arena
+    P.pos.x = inWorldX(P.pos.x, lim); P.pos.z = inWorldZ(P.pos.z, lim);
+    const moved = dt > 0 ? Math.hypot(P.pos.x - ox, P.pos.z - oz) / dt : preSp;
+    P.climbCool = Math.max(0, P.climbCool - dt);
+    if (mag > 0.3 && P.grounded && preSp > 3 && !locked && !P.carry && tryVault(wx / mag, wz / mag, preSp)) return;
+    if (mag > 0.3 && !P.crouch && !locked && P.climbCool === 0 && tryGrab(wx / mag, wz / mag)) { P.act = null; return; }
+    // Ran into a wall: stagger back, or at a sprint, go down. Walking into one, you put your hands on it.
+    const blocked = preSp > 0.5 && moved < preSp * 0.35;
+    if (blocked && P.grounded && !locked && preSp > TUNE.bonk && !P.swim) knock(-P.vel.x, -P.vel.z, preSp > TUNE.knockdown);   // in the air you wall-jump instead
+    P.pushT = Math.max(0, P.pushT - dt);
+    P.brace = damp(P.brace, (blocked && mag > 0.3 && !P.act) || P.pushT > 0 ? 1 : 0, 10, dt);
+
+    // Vertical move: gravity (or floating), ceilings, then the ground.
+    const wasGrounded = P.grounded;
+    const floatY = WATER_Y - SWIM_FLOAT;
+    if (P.swim) {
+      // At the surface: jump kicks you up and out. Hold crouch to dive, hold jump to swim back up.
+      const surf = P.pos.y > floatY - 0.3;
+      if (input.jump && surf) { P.vel.y = 7.5; P.swim = false; }
+      else P.vel.y = damp(P.vel.y, input.down ? -2.5 : (input.up && !surf) ? 2.5 : clamp((floatY - P.pos.y) * 3, -2, 2), 5, dt);
+    } else P.vel.y -= TUNE.gravity * dt;
+    if (!P.swim) shiftGlide(wx, wz, mag, dt);
+    P.pos.y += P.vel.y * dt;
+    hitCeiling(P, TUNE.radius, bodyH());
+    const g = groundBelow(P, TUNE.radius, TUNE.step);
+    if (!P.swim && inLake(P.pos.x, P.pos.z) && P.pos.y < floatY - 0.1 && P.vel.y <= 0 && g < floatY - 0.1) {
+      sfx('splash', clamp(-P.vel.y / 8, 0.3, 1));
+      P.swim = true; P.vel.y *= 0.3; P.wantCrouch = P.crouch = false;
+      if (P.act && P.act.type !== 'emote') P.act = null;
+    }
+    if (P.swim && (g > floatY + 0.05 || !inLake(P.pos.x, P.pos.z))) P.swim = false;   // waded out up the beach
+    if (P.swim) {
+      if (P.pos.y < g) P.pos.y = g;
+      P.grounded = false; P.airJumps = 1;
+    } else {
+      const snap = wasGrounded && P.vel.y <= 0 && P.pos.y - g <= TUNE.step + 0.05;   // stick to stairs and ramps going down
+      if (P.vel.y <= 0 && (P.pos.y <= g || snap)) {
+        if (wasGrounded && P.pos.y - g > 0.12 && Math.hypot(P.vel.x, P.vel.z) > 6.2 && !P.act && Math.random() < TUNE.tripChance) P.tripNow = true;   // sprinting down steps
+        if (!wasGrounded) {   // landing: the harder the fall, the deeper the squash
+          const soft = 1 + 0.8 * shiftK('legs');   // cat legs soak up big drops
+          const impact = -P.vel.y / soft, sp = Math.hypot(P.vel.x, P.vel.z);
+          if (P.act && (P.act.type === 'flip' || P.act.type === 'walljump' || P.act.type === 'djump')) P.act = null;
+          if (impact > 11 && sp > 2 && !P.act) {   // moving: break the fall with a roll
+            P.act = { type: 'roll', t: 0, dur: 0.6 };
+            P.yaw = Math.atan2(P.vel.x, P.vel.z); P.vel.x *= 1.2; P.vel.z *= 1.2;
+            anim.land = 0.15; sfx('whoosh');
+          } else if (impact > 15 && !P.act) {   // standing (or tumbling): it puts you on the floor
+            startRagdoll(P.vel.x, -impact * 0.25, P.vel.z, 0);
+            sfx('bonk', 1); say('Oof!', nodes.head); cam.shake = 0.4;
+            return;
+          } else {
+            anim.land = Math.max(anim.land || 0, clamp((impact - 5) / 9, 0, 1));
+            if (impact > 3) sfx('land', clamp((impact - 3) / 10, 0, 1));
+            P.edgeLand = true;   // check the footing once she is down
+          }
+        }
+        P.pos.y = g; P.vel.y = Math.min(P.vel.y, 0); if (P.pos.y <= g) P.vel.y = 0; P.grounded = true; P.airJumps = 1; P.airT = 0;
+      } else { P.grounded = false; P.airT += dt; }
+    }
+    P.narrow = P.grounded && narrowUnder();
+    if (P.narrow && shiftK('tail') > 0.6 && !P.act && (mag < 0.1 || Math.abs((P.narrow.x1 - P.narrow.x0 > P.narrow.z1 - P.narrow.z0 ? wz : wx) / mag) < 0.6)) {
+      const s = P.narrow;   // the tail keeps her on the rail: drift back to its centre line unless she steers off it
+      if (s.x1 - s.x0 > s.z1 - s.z0) P.pos.z = damp(P.pos.z, (s.z0 + s.z1) / 2, 10, dt); else P.pos.x = damp(P.pos.x, (s.x0 + s.x1) / 2, 10, dt);
+    }
+    if (P.tripNow) { P.tripNow = false; if (P.grounded) stumble('trip', Math.sin(P.yaw), Math.cos(P.yaw), 1.2); }
+    if (P.edgeLand) {   // landed right on a lip: wobble and catch her balance
+      P.edgeLand = false;
+      const sp = Math.hypot(P.vel.x, P.vel.z), fx = sp > 0.3 ? P.vel.x / sp : Math.sin(P.yaw), fz = sp > 0.3 ? P.vel.z / sp : Math.cos(P.yaw);
+      probe.pos.set(P.pos.x + fx * 0.32, P.pos.y + 0.05, P.pos.z + fz * 0.32);
+      if (P.grounded && shiftK('tail') < 0.6 && P.pos.y - groundBelow(probe, 0.05, 0.3) > 0.6) { P.vel.x *= 0.2; P.vel.z *= 0.2; stumble('edge', -fx, -fz, 0.4); }
+    }
+    // At the edge of a drop, standing still: wobble.
+    P.teeter = false;
+    if (P.grounded && !P.act && Math.hypot(P.vel.x, P.vel.z) < 0.4) {
+      probe.pos.set(P.pos.x + Math.sin(P.yaw) * 0.45, P.pos.y + 0.05, P.pos.z + Math.cos(P.yaw) * 0.45);
+      P.teeter = P.pos.y - groundBelow(probe, 0.05, 0.3) > 1.0 && shiftK('tail') < 0.6;   // the tail keeps her steady at an edge
+    }
+
+    // Stairs change height in jumps; the visible body eases between them.
+    P.visY = P.grounded ? damp(P.visY, P.pos.y, 18, dt) : P.pos.y;
+  }
+

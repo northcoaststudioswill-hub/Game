@@ -1,0 +1,154 @@
+  /* ---------------------------------------------------------------- LOOP */
+  const statsEl = $('stats');
+  let last = performance.now(), statTimer = 0;
+  function frame(now) {
+    const dt = clamp((now - last) / 1000, 0, 0.05);   // the first frame's timestamp can be earlier than `last`
+    last = now;
+    readInput();
+    if (input.joints) {
+      showLabels = !showLabels;
+      labelBox.hidden = !showLabels;
+      $('bJoints').classList.toggle('on', showLabels);
+    }
+    if (input.help) { $('help').hidden = !$('help').hidden; $('bHelp').classList.toggle('on', !$('help').hidden); }
+    if (input.pose) togglePose();
+    if (input.mute) toggleSound();
+    if (input.trail) toggleTrail();
+    if (input.playAs && !PM.on) switchChar();
+    if (ctrl === 'human' && !PM.on && !MORPH.on && !riding) {   // shapeshifting
+      if ((input.morph || (input.unmorph && P.form !== 'human')) && isJammed()) jammedNote();
+      else if (input.morph) { transformTo(FORM_ORDER[(FORM_ORDER.indexOf(P.form) + 1) % FORM_ORDER.length], now / 1000); powerUsed(); }
+      else if (input.unmorph && P.form !== 'human') { transformTo('human', now / 1000); powerUsed(); }
+    } else if (ctrl === 'human' && riding && input.morph) toast('Get off the ocelot to transform');
+    if (PM.on) poseTick(dt);   // everything holds still while you pose
+    else {
+      if (input.reset) {
+        if (riding) getOff();
+        if (MORPH.on) { for (const o of [MORPH.mesh, MORPH.srcLines, MORPH.tgtLines]) scene.remove(o); MORPH.on = false; }
+        if (P.form !== 'human') { hideForm(P.form); FORMS[P.form].off = true; P.form = heroForm = 'human'; P.formCr = null; uiKey = ''; renderHints(); }
+        rig.visible = true;
+        if (P.carry) dropProp(false);
+        tailReset(); shiftReset();
+        resetMount(); dogTeleport({ x: 0, z: 0, y: 0, yaw: 0 }); ball.state = 'hand'; DOG.act = null; DOG.mode = 'follow';
+        for (const p of PROPS) resetProp(p);
+        if (ctrl !== 'human') { ctrl = 'dog'; switchChar(); }   // back to the skeleton
+      }
+      if (ctrl === 'human' && P.form === 'human' && !MORPH.on) {
+        if (input.call) druidCommand();
+        if (!riding) shiftInput();
+        if (input.throwBall) throwBall();
+        if (input.dogTrick) dogTrick();
+        if (input.ride) {
+          if (riding) getOff();
+          else if (P.carry) dropProp(false);
+          else {   // whichever is closest: the dog, the ocelot, or something to pick up
+            const opts = [];
+            if (nearDog()) opts.push([Math.hypot(P.pos.x - DOG.pos.x, P.pos.z - DOG.pos.z), petDog]);
+            if (nearMount()) opts.push([Math.hypot(P.pos.x - M.pos.x, P.pos.z - M.pos.z) - 1.5, () => { if (P.carry) dropProp(false); mountUp(); }]);
+            const pr = nearestProp(1.4);
+            if (pr) opts.push([pr.d, () => pickUp(pr.p)]);
+            opts.sort((a, b) => a[0] - b[0]);
+            if (opts.length) opts[0][1]();
+          }
+        }
+      }
+      updateMovers(dt);
+      updateProps(dt);
+      if (!riding) {
+        if (MORPH.on) updateMorph(dt);   // the hero keeps moving while changing shape
+        else if (P.form !== 'human') updateHeroForm(dt);
+        else if (ctrl === 'human') { updateVine(dt); updatePlayer(dt); }
+        else {   // you are someone else: the skeleton stands where you left it
+          const saved = Object.assign({}, input);
+          for (const k of Object.keys(input)) {
+            if (typeof input[k] === 'boolean') input[k] = false;
+            else if (typeof input[k] === 'number' && k !== 'dYaw' && k !== 'dPitch' && k !== 'zoom') input[k] = 0;
+          }
+          input.emote = false;
+          updatePlayer(dt);
+          Object.assign(input, saved);
+        }
+      }
+      updateMount(dt);
+      if (riding) { P.pos.copy(M.pos); P.vel.copy(M.vel); P.visY = M.visY; P.yaw = M.yaw; }
+      updateDog(dt);
+      updateCritters(dt);
+      collideBodies(dt);
+      updateSeesaw(dt);
+      updateWreck(dt);
+      updateCityLife(dt);
+      updatePowers(dt);
+      updateDrones(dt);
+      updateJam(dt);
+      updateDebris(dt);
+      updateBall(dt);
+      // Trampolines.
+      if (!riding && P.form === 'human' && P.grounded && bounceOn(P)) P.coyote = 0;
+      if (M.state === 'land' && M.grounded) bounceOn(M);
+      if (!DOG.aboard && DOG.grounded) bounceOn(DOG);
+      for (const cr of CRITTERS) if (!cr.off && cr.state === 'land' && cr.grounded) bounceOn(cr);
+      for (const p of PROPS) if (!p.carried && p.grounded) bounceOn(p);
+      updateTopplers(dt);
+      updateShift(dt);
+      updateReactions(dt);
+      if (P.form === 'human' && !MORPH.on) { pose(dt, now / 1000); poseFlinch(); shoulderRhythm(); poseShift(dt); }
+      poseMount(dt, now / 1000);
+      poseDog(dt, now / 1000);
+      poseCritters(dt, now / 1000);
+      renderTail(dt);
+      updateTrail(dt);
+      placeBall();
+      ballMesh.visible = !(ball.state === 'hand' && (P.form !== 'human' || MORPH.on));
+      placeCarried();
+      updateRideUI();
+      updateGoals(dt, now / 1000);
+      updateDistrict(dt);
+    }
+    updateCamera(dt);
+    updateBubble(dt);
+    renderer.render(scene, camera);
+    if (showLabels) updateLabels();
+    statTimer -= dt;
+    if (statTimer <= 0) {
+      statTimer = 0.15;
+      const sec = securityStatus();
+      $('power').textContent = (sec ? sec + ' · ' : '') + (P.form !== 'human' && ctrl === 'human' ? FORM_CMD_NAME[P.form] + ' (G) ' + (FORMCMD.cd > 0 ? FORMCMD.cd.toFixed(1) + 's' : 'ready') + (FORMCMD.carry ? ' · carrying' : '')
+        : P.form === 'human' && ctrl === 'human' ? ['snare', 'launch', 'vine', 'wall'].map((n) => { const c = POWER[n + 'CD']; return n + ' ' + (c > 0 ? c.toFixed(1) + 's' : 'ready'); }).join(' · ') : '') + (isJammed() ? ' · JAMMED' : '');
+      const sp = Math.hypot(P.vel.x, P.vel.z);
+      let state;
+      if (ctrl !== 'human') {
+        const cr = CRITTERS.find((q) => q.id === ctrl), who = ctrl === 'dog' ? DOG : cr;
+        const what = cr && cr.act ? cr.act.name : who.state === 'wall' ? 'climbing' : who.state === 'fly' ? 'flying' : who.state === 'swim' ? 'swimming'
+          : !who.grounded ? 'air' : Math.hypot(who.vel.x, who.vel.z) > 0.3 ? 'moving' : 'still';
+        state = 'playing as the ' + (ctrl === 'dog' ? 'Shiba' : cr.label.toLowerCase()) + ' · ' + what;
+      } else if (MORPH.on) {
+        state = 'transforming';
+      } else if (P.form !== 'human') {
+        const cr = P.formCr;
+        state = 'as ' + FORM_NAME[P.form].replace(/^an? /, '') + ' · ' + (cr.act ? cr.act.name : cr.state === 'wall' ? 'climbing' : cr.state === 'fly' ? 'flying'
+          : cr.state === 'swim' ? 'swimming' : !cr.grounded ? 'air' : Math.hypot(cr.vel.x, cr.vel.z) > 0.3 ? 'moving' : 'still');
+      } else if (riding) {
+        state = 'riding · ' + (M.state === 'fly' ? 'flying · ' + Math.max(0, M.pos.y - groundBelow(M, 0.1, 0.1)).toFixed(0) + ' m up'
+          : M.state === 'swim' ? (M.pos.y < WATER_Y - MT.floatDepth - 0.5 ? 'diving' : 'swimming')
+          : !M.grounded ? 'leaping' : M.act ? MLABEL[M.act.name].toLowerCase() : sp > 8 ? 'gallop' : sp > 0.5 ? 'walk' : 'standing');
+      } else {
+        const ACT = { ragdoll: 'tumbling', roll: 'rolling', flip: 'flip', slide: 'sliding', walljump: 'wall jump', djump: 'double jump', skid: 'skidding',
+                      vault: 'vaulting', kick: 'kicking', bonk: P.act && P.act.heavy ? 'getting up' : 'staggering', stumble: 'stumbling', wallcatch: 'caught on a wall', dazed: 'dazed', netted: 'netted' };
+        state = P.tailHang ? 'hanging by the tail' : P.zip ? 'zipline' : P.act ? (P.act.type === 'emote' ? (EMOTE_LABEL[P.act.name] || 'fidget').toLowerCase() : ACT[P.act.type])
+          : P.climb ? 'climbing' : P.mantle ? 'pulling up' : P.swim ? (P.pos.y < WATER_Y - SWIM_FLOAT - 0.4 ? 'diving' : 'swimming') : !P.grounded ? (P.jumpKind === 'long' ? 'long jump' : P.jumpKind === 'high' ? 'high jump' : 'air') : P.crouch ? 'crouch'
+          : P.teeter ? 'teetering' : sp > 6.8 ? 'full sprint' : sp > 5 ? 'sprint' : sp > 2.2 ? 'jog' : sp > 0.3 ? 'walk' : 'idle';
+      }
+      const who = ctrl === 'dog' ? DOG : CRITTERS.find((q) => q.id === ctrl);
+      const speed = who ? Math.hypot(who.vel.x, who.vel.z) : sp;
+      statsEl.textContent = (JOINT_COUNT + MOUNT_JOINTS + DOG_JOINTS + CRITTERS.reduce((n, c) => n + (c.cfg.hero ? 0 : c.joints.length), 0) + window.CREATURES.find((c) => c.id === 'rat').defs.filter((d) => !d.end).length) + ' joints · ' + state + ' · ' + speed.toFixed(1) + ' m/s';
+      $('goals').textContent = 'Rings ' + RINGS.filter((q) => q.got).length + ' / ' + RINGS.length +
+        ' · Flags ' + FLAGS.filter((q) => q.got).length + ' / ' + FLAGS.length;
+    }
+    requestAnimationFrame(frame);
+  }
+  spawn();
+  $('bSound').textContent = SFX.on ? 'Sound: on' : 'Sound: off';
+  window.greybox = { get morph() { return MORPH; }, forms: FORMS, drones: DRONES, jam: JAM, formCmd: FORMCMD, power: POWER, react: REACT, knock: (dx, dz, heavy) => knock(dx, dz, heavy), stumble: (k, dx, dz, p) => stumble(k, dx, dz, p), ragdoll: (vx, vy, vz) => startRagdoll(vx, vy, vz, 2), cars: CARS, peds: PEDS, lights: LIGHTS, trail: TRAIL, shift: SHIFT, city: CITY, tail: TAIL, seesaw: SEESAW, wreck: WRECK, props: PROPS, topple: TOPPLE, critters: CRITTERS, get ctrl() { return ctrl; }, player: P, mount: M, mountAnim: MA, dog: DOG, movers: MOVERS, zips: ZIPS, sfx: SFX, ball, poseMode: PM, dogNodes: DN, camera: cam, nodes, mountNodes: MN, tune: TUNE, solids, lake: LAKE, rings: RINGS, flags: FLAGS,
+                     get riding() { return riding; } };   // for poking at from the console
+  requestAnimationFrame(frame);
+})();
