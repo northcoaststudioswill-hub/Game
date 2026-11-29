@@ -1,5 +1,20 @@
 # Second Chance: changelog
 
+## v0.20.0 (Nov 29 2026): the sound of the street
+
+The streets were full of people talking and doors with music behind them, and you could only read it. Now you can hear it.
+
+- **Voices.** When townsfolk talk, you hear them under the caption: not words, a voice going up and down, from where
+  the speaker stands, quieter the further off. Every one of them has their own pitch; Dez, answering, is the lowest.
+- **Music through the walls.** Walk past the Lethe on Friday and you hear its trio through the front door (and
+  Otis's side door), muffled, and from the side it is on. At the weekend, the Owl Diner has a radio on, thin and boxy;
+  and on Saturday, until the crypt, the hymn comes through the chapel's front door on Canal Street and the vestry door
+  in Bell Lane. It plays in time and in key with the street's own music, and gives way to it in a fight.
+- **The rain lands on things.** Single drops close by, left and right; under an awning, an arch or a fire escape, a
+  heavier drum on whatever is overhead.
+- **Sunday is dry.** The rain stopped on Sunday and now the sound of it does too; a wind comes and goes instead.
+- The offline audio test renders the three kinds of music through a wall, the voices and the wind, and checks them.
+
 ## v0.19.0 (Nov 29 2026): who does Mr. Tally work for?
 
 The rumours about Tally's employer are now a thread you can follow, across both nights.

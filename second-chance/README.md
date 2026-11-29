@@ -143,6 +143,9 @@ whose crew holds the west end of Ferry Street and its fire escape up to the roof
 Who does Mr. Tally work for? (v0.19): seven rumours, heard over both nights and kept in the notebook. On Sunday, at a
 mark, Dez can put them to Tally's face one at a time. He answers every one. None of the answers is the answer.
 
+The sound of the street (v0.20): voices under the townsfolk's talk, the Lethe's trio and the Owl Diner's radio and
+Saturday's hymn heard through their doors, rain that lands on things, and a wind on Sunday when the rain has gone.
+
 | Area | Where it joins |
 |---|---|
 | Canal Street | the arches (north bank, under the el) |
@@ -502,7 +505,17 @@ Every pushed version also goes to the game's own Claude link and to the North Co
 [RELEASE.md](RELEASE.md); `tools/arcade.py` stages the arcade update from the arcade's own records, so only this
 game changes there.
 
-## What was and was not tested (Nov 29 2026, v0.19)
+## What was and was not tested (Nov 29 2026, v0.20)
+
+- **Measured, not listened to.** `tests/steps_audio.js` renders every sound offline through the game's mixer: the
+  voices (peak 0.066, about as loud as a footstep), the bar, hymn and radio through a wall (each adding a little under
+  the street's own music, none clipping) and Sunday's wind; no silence, no clipping, no bad numbers. A 22-second
+  render of Dez walking up Ferry Street to the Lethe's door, past two people talking, gets louder toward the door and
+  quieter after it, as it should. Nobody has heard it on speakers or headphones yet.
+- The whole game in one sitting (Ember), the weekend on Hard (Shade), both nights' extras, `tests/rumours.js` and
+  `tests/street.js`: all pass.
+
+## Earlier: what was tested for v0.19
 
 - `tests/rumours.js`: Friday's three rumours heard and noted, one note each; all three carried into Saturday by the
   hand-over at the end of Friday; the notebook card; on Sunday, ASK TALLY at the Canal Street mark, all seven put to

@@ -447,6 +447,10 @@
       U.toast("TALLY'S IOU " + n + '/' + IOUS.length + '. *+15 SCRIP*', 3); } }); });
     if (id === 'canal') { if (F.sunday) popCanalSunday(); else popCanal(); } else if (id === 'market') popMarket(); else if (id === 'chapel') popChapel(); else if (id === 'diner') popDiner();
     U.dropCivBarks(); if (F.arrived && !S.dawn) popTalk(); else talkers = [];
+    // music through the walls: the Owl Diner's radio, and the hymn on Saturday before the crypt
+    const sat = () => !F.sunday && !F.e_crypt;
+    SC.audio.emit = id === 'canal' ? [{ x: -32, y: 0, z: 16.6, kind: 'radio', r: 13 }, { x: -1.3, y: 0, z: -14.2, kind: 'hymn', r: 18, when: sat }]
+      : id === 'market' ? [{ x: 7.8, y: 0, z: -64.6, kind: 'hymn', r: 13, when: sat }] : [];
   }
   let nell = null, rosa = null, pike = null;
   function popCanal() {
@@ -1316,7 +1320,7 @@
       if (SC.dist2(pl.pos.x, pl.pos.z, mx, mz) > 5.5) continue;
       tk.done = true; F['heard_' + tk.conv.id] = 1;
       if (tk.conv.rum) SC.noteRumour(F, tk.conv.rum, tk.conv.lines.reduce((s, l) => s + (l[0] === 'D' ? 2.4 : Math.min(4.2, 1.6 + l[1].length * 0.035)), 0)); save();
-      U.barks(tk.conv.lines.map(l => l[0] === 'D' ? { text: l[1], dur: 2.4 } : { text: l[1], dur: Math.min(4.2, 1.6 + l[1].length * 0.035), who: { pos: v3(tk.ps[l[0]].x, 0, tk.ps[l[0]].z), h: 1.75, civ: true } }));
+      U.barks(tk.conv.lines.map(l => l[0] === 'D' ? { text: l[1], dur: 2.4, voice: 'dez' } : { text: l[1], dur: Math.min(4.2, 1.6 + l[1].length * 0.035), who: { pos: v3(tk.ps[l[0]].x, 0, tk.ps[l[0]].z), h: 1.75, civ: true }, voice: tk.sp.kinds[l[0]] + tk.sp.id }));
       // a glance at the man in the scarf, then back to each other
       [a, b].forEach(p => { p.look = true; }); after(6, () => { [a, b].forEach(p => { p.look = false; p.pose = t => P.idle(t); }); });
       return; }

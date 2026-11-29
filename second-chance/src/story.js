@@ -1122,6 +1122,9 @@
       pr.ps = sp.at.map((q, i) => { const o = sp.at[1 - i]; return figure(sp.kinds[i], q[0], q[1], Math.atan2(o[0] - q[0], o[1] - q[1]), t => (pr.busy || pr.next) ? P.talk(t + i * 1.3) : P.idle(t + i), true); });
       fpairs.push(pr);
     });
+    // the Lethe's trio, through the front door and the side door
+    const fri = () => SC.story === S && W.areaId === 'block' && !S.pro;
+    SC.audio.emit = [{ x: -6, y: 0, z: 18.4, kind: 'bar', r: 15, when: fri }, { x: -3.4, y: 0, z: 27.6, kind: 'bar', r: 9, when: fri }];
     COLL.forEach((c, i) => { collP.push(figure(c[2], c[0], c[1], Math.atan2(-36 - c[0], 15 - c[1]), t => P.lurk(t + i), false)); });
   }
   function nextTalk(pr) { return FTALK[pr.sp.id].find(c => c.when() && !F['fh_' + c.id]); }
@@ -1133,7 +1136,7 @@
       if (d > 12) pr.ready = true;
       if (!pr.ready || !pr.next || d > 5.5 || pl.pos.y > 2 || !pl.control || S.enc || S.runner || S.wager || U.blocking()) continue;
       const c = pr.next; pr.ready = false; pr.busy = true; F['fh_' + c.id] = 1; save();
-      const list = c.lines.map(l => l[0] === 'D' ? { text: l[1], dur: 2.4 } : { text: l[1], dur: Math.min(4.2, 1.6 + l[1].length * 0.035), who: { pos: v3(pr.ps[l[0]].x, 0, pr.ps[l[0]].z), h: 1.75, civ: true } });
+      const list = c.lines.map(l => l[0] === 'D' ? { text: l[1], dur: 2.4, voice: 'dez' } : { text: l[1], dur: Math.min(4.2, 1.6 + l[1].length * 0.035), who: { pos: v3(pr.ps[l[0]].x, 0, pr.ps[l[0]].z), h: 1.75, civ: true }, voice: pr.sp.kinds[l[0]] + pr.sp.id });
       // when Dez answers, they turn and look at him, and do not much like what they see
       if (c.lines.some(l => l[0] === 'D')) SC.after(list.slice(0, -1).reduce((s, b) => s + b.dur, 0), () => pr.ps.forEach(p => { p.look = true; }));
       SC.after(list.reduce((s, b) => s + b.dur, 0) + 1.5, () => { pr.busy = false; pr.ps.forEach(p => { p.look = false; }); });

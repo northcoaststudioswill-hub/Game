@@ -32,9 +32,18 @@
     rs.connect(hp); hp.connect(rainF); rainF.connect(rainG); rainG.connect(amb); rs.start();
     humG = ctx.createGain(); humG.gain.value = 0.0001; humG.connect(amb);
     [55, 82.6, 110.4].forEach((f, i) => { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = i ? 'sine' : 'triangle'; o.frequency.value = f; g.gain.value = i ? 0.3 : 0.6; o.connect(g); g.connect(humG); o.start(); });
-    next = ctx.currentTime + 0.1; seq = 0;
+    // music leaking out of a door: its own bus, muffled, panned toward where it comes from
+    leakIn = ctx.createGain(); leakF = ctx.createBiquadFilter(); leakF.type = 'lowpass'; leakF.frequency.value = 620; leakF.Q.value = 0.7; leakG = ctx.createGain(); leakG.gain.value = 0.0001;
+    leakIn.connect(leakF); leakF.connect(leakG); if (ctx.createStereoPanner) { leakP = ctx.createStereoPanner(); leakG.connect(leakP); leakP.connect(amb); } else { leakP = null; leakG.connect(amb); }
+    // Sunday's wind, when the rain has stopped: low hiss that swells and drops
+    const ws = ctx.createBufferSource(); ws.buffer = noiseBuf; ws.loop = true; windF = ctx.createBiquadFilter(); windF.type = 'bandpass'; windF.frequency.value = 420; windF.Q.value = 0.6;
+    windG = ctx.createGain(); windG.gain.value = 0.0001; ws.connect(windF); windF.connect(windG); windG.connect(amb); ws.start();
+    next = ctx.currentTime + 0.1; seq = 0; lastT = ctx.currentTime;
   }
   A.build = build;
+  let leakIn, leakF, leakG, leakP, windF, windG, lastT = 0, leak = null, leakK = 0, windT = 0;
+  // the places music comes out of: set by each night's script for the area Dez is in. { x, y, z, kind: 'bar' | 'hymn' | 'radio', r, when }
+  A.emit = [];
   A.unlock = function () {
     if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
     try { build(new (window.AudioContext || window.webkitAudioContext)()); } catch (e) { /* no sound on this device */ }
@@ -65,6 +74,7 @@
 
   /* ---------- the effects ---------- */
   const S = {
+    voice: () => murmur('They say Deacon Voss is dead. Somebody put him through a cold store floor.', 2.6, 'civ2'),
     whoosh: v => noise(0.16, { f: v ? 500 : 900, to: v ? 1600 : 2600, q: 1.4, gain: 0.2, att: 0.03, rev: 0.05 }),
     // four kinds of blow, each with a slap, a thud and (for the big ones) a crack; never quite the same twice
     jab: () => { const d = R(0.92, 1.1); noise(0.05, { f: 2600 * d, to: 900, gain: 0.36 }); tone(200 * d, 0.08, { type: 'sine', to: 90, gain: 0.36 }); tone(1300, 0.012, { type: 'square', gain: 0.05 }); },
@@ -142,6 +152,25 @@
     pan = 0; vol = 1;
   };
   A.names = () => Object.keys(S);
+  /* somebody talking, heard from a few steps off: not words, just a voice going up and down behind the caption.
+     Every voice has its own pitch, from who it is. */
+  const voiceHz = who => { if (who === 'dez') return 92; let h = 7; for (const c of String(who || 'x')) h = (h * 31 + c.charCodeAt(0)) % 997; return 118 + (h % 90); };
+  function murmur(text, secs, who) {
+    const base = voiceHz(who), syl = SC.clamp(Math.round(text.length / 4.2), 2, 22), span = Math.max(0.6, secs * 0.82), t0 = ctx.currentTime + 0.04, step = span / syl;
+    for (let i = 0; i < syl; i++) {
+      if (Math.random() < 0.12 && i > 0) continue;   // a breath
+      const t = t0 + i * step + R(0, step * 0.2), f = base * (1 + R(-0.1, 0.14) - (i === syl - 1 ? 0.12 : 0)), d = step * R(0.55, 0.9);
+      tone(f, d, { type: 'sawtooth', gain: 0.05, att: 0.02, at: t, lp: R(700, 1300), lpTo: R(500, 900), q: 3.2, to: f * R(0.9, 1.05), rev: 0.12 });
+      if (Math.random() < 0.3) noise(0.035, { f: R(2600, 4200), q: 1.4, gain: 0.018, at: t, rev: 0 });
+    }
+  }
+  A.murmur = function (text, secs, who, pos) {
+    if (!ctx || !A.on || !text) return; pan = 0; vol = 1;
+    if (pos && SC.gfx && SC.gfx.camera) { const c = SC.gfx.camera, e = c.matrixWorld.elements, dx = pos.x - c.position.x, dy = (pos.y || 0) + 1.6 - c.position.y, dz = pos.z - c.position.z, d = Math.hypot(dx, dy, dz);
+      pan = SC.clamp((dx * e[0] + dy * e[1] + dz * e[2]) / Math.max(4, d) * 1.1, -0.9, 0.9); vol = SC.clamp(1.2 - d / 22, 0.2, 1); }
+    try { murmur(text, secs || 2.5, who); } catch (e) { /* never worth a crash */ }
+    pan = 0; vol = 1;
+  };
 
   /* ---------- the score ----------
      D minor, four chords, two bars each. One clock; what plays on it depends on where Dez is and what is happening:
@@ -174,7 +203,21 @@
     A.combat += ((fight ? 1 : 0) - A.combat) * 0.03;
     // weather and the city follow him indoors and out
     const indoors = A.inside || (SC.world && SC.player && SC.world.underRoof(SC.player.pos.x, SC.player.pos.y + 0.5, SC.player.pos.z));
-    rainG.gain.setTargetAtTime(SC.state === 'play' ? (indoors ? 0.012 : 0.05) : 0.03, t0, 0.5); rainF.frequency.setTargetAtTime(indoors ? 900 : 6500, t0, 0.5);
+    const G = SC.gfx, dry = !!(G && G.tod && G.tod.id === 'sunday'), dtA = Math.min(0.1, Math.max(0, t0 - lastT)); lastT = t0;
+    const canopy = !A.inside && indoors;   // under an awning, an arch, a fire escape: the rain is on something just overhead
+    rainG.gain.setTargetAtTime(dry ? 0.0001 : SC.state === 'play' ? (A.inside ? 0.012 : canopy ? 0.03 : 0.05) : 0.03, t0, 0.5); rainF.frequency.setTargetAtTime(A.inside ? 900 : canopy ? 2600 : 6500, t0, 0.5);
+    // the rain landing on things: single drops near by, and a drum on whatever is overhead
+    if (!dry && SC.state === 'play' && !A.inside) { const rate = canopy ? 26 : 9; let n = dtA * rate; while (n > 0) { if (Math.random() < n) noise(canopy ? R(0.03, 0.06) : 0.022, { f: canopy ? R(700, 1500) : R(2800, 6500), q: canopy ? 2.2 : 1.6, gain: canopy ? R(0.025, 0.05) : R(0.008, 0.02), pan: R(-0.8, 0.8), out: amb, rev: canopy ? 0.05 : 0.15 }); n -= 1; } }
+    // no rain on Sunday: a wind instead, that comes and goes
+    if ((windT -= dtA) < 0) { windT = R(2.5, 6); windG.gain.setTargetAtTime(dry && SC.state === 'play' ? R(0.006, 0.03) * (A.inside ? 0.3 : 1) : 0.0001, t0, 1.4); windF.frequency.setTargetAtTime(R(280, 620), t0, 2); }
+    // music through a wall: the loudest door near Dez, while the score is only walking the street
+    let best = null, bk = 0; if (SC.state === 'play' && SC.player && (mode === 'street' || mode === 'hymn')) { const p = SC.player.pos;
+      for (const e of A.emit) { if (e.when && !e.when()) continue; const d = Math.hypot(p.x - e.x, (p.y - (e.y || 0)) * 0.6, p.z - e.z), k = Math.pow(SC.clamp(1 - d / (e.r || 14), 0, 1), 1.4); if (k > bk) { bk = k; best = e; } } }
+    if (best && best.kind === 'hymn' && mode === 'hymn') bk = 0;   // already in the chapel: the real thing
+    leak = bk > 0.01 ? best : leak; leakK = bk;
+    leakG.gain.setTargetAtTime(Math.max(0.0001, bk * 0.45), t0, 0.35);
+    if (best && leakP) { const c = G.camera, e = c.matrixWorld.elements, dx = best.x - c.position.x, dz = best.z - c.position.z, d = Math.hypot(dx, dz); leakP.pan.setTargetAtTime(SC.clamp((dx * e[0] + dz * e[2]) / Math.max(3, d), -0.85, 0.85), t0, 0.3); }
+    leakF.frequency.setTargetAtTime(400 + bk * 700, t0, 0.4);
     humG.gain.setTargetAtTime(indoors ? 0.006 : 0.014, t0, 1);
     if (SC.state === 'play' && !fight && (evT -= 1 / 60) < 0) { evT = R(14, 34); const p = SC.player ? SC.player.pos : null;
       S[indoors ? 'drip' : p && p.x > 30 ? (Math.random() < 0.6 ? 'horn' : 'siren') : SC.pick(['siren', 'train', 'drip', 'horn'])](); }
@@ -220,6 +263,23 @@
           if (i === 0 || (boss && i === 8) || i === 11) stab(t, ch, stepT * 2.2, 0.03 * k, 'sawtooth');
           const n = RIFF[i]; if (n && bar % 4 < (boss ? 4 : 2)) tone(hz(n + (boss ? 12 : 0) + (boss && bar % 2 && i > 8 ? 1 : 0)), stepT * 1.5, { type: 'square', gain: 0.04 * k, at: t, out: mus, lp: 2400, rev: 0.25 });
           if (boss && bar % 4 === 3 && i >= 12) tone(90 - (i - 12) * 8, 0.14, { type: 'sine', to: 50, gain: 0.4 * k, at: t, out: mus });
+        }
+      }
+      if (leak && leakK > 0.01) {
+        const L = { out: leakIn, rev: 0 };
+        if (leak.kind === 'bar') {
+          if (i % 4 === 0) tone(hz(ch[WALK[(bar * 4 + beat) % 8]]), stepT * 3.6, Object.assign({ type: 'triangle', gain: 0.34, at: t }, L));
+          if (i % 4 === 0 || i % 4 === 2) noise(0.11, Object.assign({ f: 2600, q: 0.5, gain: i % 8 === 4 ? 0.12 : 0.06, att: 0.03, at: t }, L));
+          if ((i === 6 || i === 14) && bar % 2 === 0) ch.forEach((n, k) => { if (k) tone(hz(n + 24), stepT * 3, Object.assign({ type: 'triangle', gain: 0.06, att: 0.02, at: t + k * 0.012 }, L)); });
+          if (i % 2 === 0) { const n = JUKE[(seq >> 1) % JUKE.length]; if (n && bar % 4 >= 2) tone(hz(n), stepT * 3, Object.assign({ type: 'square', gain: 0.06, at: t }, L)); }
+        } else if (leak.kind === 'hymn') {
+          if (i === 0) ch.forEach((n, k) => tone(hz(n + 12), stepT * 17, Object.assign({ type: 'triangle', gain: 0.08, att: 0.9, at: t + k * 0.05 }, L)));
+          if (i === 0 && bar % 2 === 0) tone(hz(ch[1] + 24), stepT * 30, Object.assign({ type: 'sawtooth', gain: 0.035, att: 2.2, at: t, vib: 4.5, vibAmt: 0.008 }, L));
+        } else if (leak.kind === 'radio') {
+          // a crooner on a cheap set: the tune thin and boxy, the band a rumour under it
+          if (i % 4 === 0 && bar % 2 === 0) { const n = MOTIF[((bar >> 1) * 4 + beat) % 8]; if (n) tone(hz(n), stepT * 3.8, Object.assign({ type: 'square', gain: 0.05, att: 0.04, at: t, lp: 1600, q: 4, vib: 5.5, vibAmt: 0.01 }, L)); }
+          if (i % 8 === 0) tone(hz(ch[0] + 12), stepT * 7, Object.assign({ type: 'triangle', gain: 0.08, at: t, lp: 900 }, L));
+          if (i % 4 === 2) noise(0.05, Object.assign({ f: 3000, q: 0.8, gain: 0.02, at: t }, L));
         }
       }
       seq++; next += stepT;
