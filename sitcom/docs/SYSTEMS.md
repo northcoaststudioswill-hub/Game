@@ -94,6 +94,12 @@ Fans now post about ice cream runs and June's crash-outs.
 
 ## Interface
 
+**Pass 43: the main cast, front and centre** (`src/cast2.js`).
+
+- *MEANWHILE, WITH a regular.* Every regular has two solo bits of their own (Zeke stress-testing the game, June doing H.R. for a town with no H.R., Brick's board meeting with himself, Gary's lunch, Beef running the dog park, Cache's hype-man spawns, the Mayor's empty-room speech, Trish in the pickup line, Vern and Kevin the hot dog, Volt's car home tour, Mort counting the gold, Kael as Edric at the clerk's window, and more) and a line for crashing act three. In most episodes one or two of the three "Cut to:" options is a regular instead of a guest. A regular picked there gets a MEANWHILE, WITH card and takes the guest's place for the rest of the episode.
+- *Five events built around the regulars:* **The Roast** (one regular is roasted by three others with lines written for each target, then hits back), **The Group Chat** (on-screen messages from each regular's chat persona, then somebody sends the wrong thing), **The Swap** (two regulars trade lives for a day: June and Vern, Brick and the Mayor, Zeke and Mort, Trish and Gary, Cache and Volt), **The Potluck** (everybody's dish, and Gary's always wins), **The Blackout** (the Dome loses power and people say true things in the dark). Each has its own card music, a memory kind (roast and group chat are embarrassing, the blackout is a secret), fan posts, and a prediction question.
+
+
 **Pass 42, from the brief.**
 
 - *Multi-prediction combinations* (section 5). **Parlays**: on the Predictions tab, "Build a parlay" turns the market buttons into picks; choose 2 to 4 outcomes from different open markets (any duration, including season-long ones) and place them as one bet. Odds are the legs multiplied together, times 0.9. Every leg has to land; a leg the couch voids, or that ends without a result, simply drops out and the payout is recalculated from the rest (all legs void returns the stake). Open parlays show each leg as pending, won, lost or void. Parlays count in Your record and the history. `M.parlay`, `M.parlayOdds`; legs settle through the same `settle` path as single bets, so nothing is checked against dialogue.
