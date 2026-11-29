@@ -247,6 +247,10 @@ or walk out up the beach.
 
 ## Joints
 
+The hero is a young adult woman, about 1.68 m tall: narrower shoulders and a wider pelvis than a generic rig, slimmer
+joints, thighs angled in toward the knees and a forward curve in the lower back. The offsets in the `J(...)` list are
+drawn at `RIG_SCALE` (0.91), so poses keep working if you change her height there.
+
 Head, neck, four back joints (`spine1`-`spine4`) and the pelvis down the middle. Each side then has:
 
 - collar bone, shoulder, elbow, wrist, hand, and three joints in each of five fingers

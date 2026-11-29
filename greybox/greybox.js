@@ -20,7 +20,7 @@
     bonk: 3.0, knockdown: 5.6,                  // running into a wall faster than this staggers you / knocks you flat
     jumpV: 6.2, gravity: 18,                    // jump apex is about 1.07 m
     radius: 0.3, step: 0.32,                    // body radius, tallest ledge walked up without jumping
-    standH: 1.8, crouchH: 1.3,
+    standH: 1.68, crouchH: 1.2,
     camDist: 4.6, padLook: 2.8, mouseLook: 0.0045, touchLook: 0.006,
     deadzone: 0.16,
     climbUp: 1.7, climbSide: 1.4,                // climbing speeds on green walls, m/s
@@ -297,7 +297,7 @@
 
   // Ziplines: jump up and grab one, and it carries you down. Jump to let go early.
   const ZIPS = [];
-  const HANG = 2.15;   // from your feet to the cable when hanging
+  const HANG = 1.96;   // from your feet to the cable when hanging
   function zipline(a, b) {
     const A = new T.Vector3(...a), B = new T.Vector3(...b);
     const dir = B.clone().sub(A), len = dir.length();
@@ -332,13 +332,15 @@
   const J = (name, parent, x, y, z, r, side) => defs.push({ name, parent, p: [x, y, z], r, side: side || 0, end: false });
   const E = (name, parent, x, y, z, side) => defs.push({ name, parent, p: [x, y, z], r: 0, side: side || 0, end: true });
 
+  // The hero: a young adult woman, about 1.68 m (the whole rig is drawn at RIG_SCALE; offsets below are before scaling).
+  // Compared with the old generic rig: narrower shoulders, a wider pelvis, slimmer joints and a curve in the lower back.
   J('pelvis', null, 0, 0, 0, 0.055);
-  J('spine1', 'pelvis', 0, 0.09, 0, 0.045);      // four back joints
-  J('spine2', 'spine1', 0, 0.11, 0, 0.045);
-  J('spine3', 'spine2', 0, 0.11, 0, 0.045);
-  J('spine4', 'spine3', 0, 0.11, 0, 0.045);
-  J('neck', 'spine4', 0, 0.13, 0, 0.035);
-  J('head', 'neck', 0, 0.09, 0, 0.04);
+  J('spine1', 'pelvis', 0, 0.09, 0.012, 0.042);      // four back joints, lumbar curve forward
+  J('spine2', 'spine1', 0, 0.11, 0.006, 0.04);
+  J('spine3', 'spine2', 0, 0.11, -0.01, 0.04);
+  J('spine4', 'spine3', 0, 0.11, -0.008, 0.04);
+  J('neck', 'spine4', 0, 0.13, 0.012, 0.03);
+  J('head', 'neck', 0, 0.09, 0.006, 0.036);
   E('headTop', 'head', 0, 0.2, 0);
 
   const FINGERS = [['index', 0.032, 1], ['middle', 0.011, 1.08], ['ring', -0.011, 1], ['pinky', -0.032, 0.8]];
@@ -346,10 +348,10 @@
   const SIDES = [['L', 1], ['R', -1]];
   for (const [S, s] of SIDES) {
     // Shoulder girdle: collar bone + shoulder each side (four shoulder joints in all).
-    J('clavicle' + S, 'spine4', s * 0.035, 0.075, 0.03, 0.03, s);
-    J('shoulder' + S, 'clavicle' + S, s * 0.165, 0, -0.03, 0.045, s);
-    J('elbow' + S, 'shoulder' + S, 0, -0.29, 0, 0.038, s);
-    J('wrist' + S, 'elbow' + S, 0, -0.26, 0, 0.03, s);
+    J('clavicle' + S, 'spine4', s * 0.033, 0.075, 0.03, 0.027, s);
+    J('shoulder' + S, 'clavicle' + S, s * 0.148, 0, -0.03, 0.04, s);
+    J('elbow' + S, 'shoulder' + S, 0, -0.29, 0, 0.033, s);
+    J('wrist' + S, 'elbow' + S, 0, -0.26, 0, 0.026, s);
     J('hand' + S, 'wrist' + S, 0, -0.045, 0, 0.022, s);
     for (const [n, z, k] of FINGERS) {
       J(n + '1' + S, 'hand' + S, 0, -0.045, z, 0.012, s);
@@ -363,10 +365,10 @@
     E('thumbTip' + S, 'thumb3' + S, 0, -0.02, 0.008, s);
 
     // Pelvic girdle: pelvis side + hip socket each side (four hip joints in all).
-    J('pelvisSide' + S, 'pelvis', s * 0.06, -0.015, 0, 0.035, s);
-    J('hip' + S, 'pelvisSide' + S, s * 0.045, -0.065, 0, 0.05, s);
-    J('knee' + S, 'hip' + S, 0, -0.43, 0, 0.045, s);
-    J('ankle' + S, 'knee' + S, 0, -0.42, 0, 0.035, s);
+    J('pelvisSide' + S, 'pelvis', s * 0.072, -0.015, 0, 0.035, s);
+    J('hip' + S, 'pelvisSide' + S, s * 0.05, -0.065, 0, 0.046, s);
+    J('knee' + S, 'hip' + S, -s * 0.012, -0.43, 0, 0.04, s);   // thighs angle in a little toward the knees
+    J('ankle' + S, 'knee' + S, s * 0.004, -0.42, 0, 0.032, s);
     E('heel' + S, 'ankle' + S, 0, -0.05, -0.055, s);
     J('foot' + S, 'ankle' + S, 0, -0.05, 0.13, 0.025, s);   // ball of the foot
     for (let i = 0; i < 5; i++) {                              // toe 1 = big toe
@@ -379,7 +381,9 @@
   const SOLE = 0.025;   // distance from heel / ball-of-foot points down to the ground
   const JOINT_COUNT = defs.filter((d) => !d.end).length;
 
+  const RIG_SCALE = 0.91;   // 1.85 m rest height -> about 1.68 m
   const rig = new T.Group();
+  rig.scale.setScalar(RIG_SCALE);
   scene.add(rig);
   const nodes = {};
   const jointList = [];
@@ -1569,7 +1573,7 @@
     const za = new T.Vector3().crossVectors(xa, ya).normalize();
     ya.crossVectors(za, xa).normalize();
     N.pelvis.quaternion.setFromRotationMatrix(rdM.makeBasis(xa, ya, za));
-    N.pelvis.position.copy(pts.pelvis.p);
+    N.pelvis.position.copy(pts.pelvis.p).multiplyScalar(1 / RIG_SCALE);
     N.pelvis.updateWorldMatrix(false, false);
     const target = new T.Vector3(), jw = new T.Vector3();
     for (const [jn, cn, tn] of RD_AIM) {
@@ -1797,7 +1801,7 @@
     rig.updateMatrixWorld(true);
     let low = Infinity;
     for (const p of solePoints) low = Math.min(low, p.matrixWorld.elements[13]);
-    anim.pelvisH = damp(anim.pelvisH, SOLE - low, 30, dt);
+    anim.pelvisH = damp(anim.pelvisH, (SOLE - low) / RIG_SCALE, 30, dt);   // world height -> the rig's own units
     N.pelvis.position.y = anim.pelvisH + (lift || 0);
     rig.position.y = P.visY;
   }
