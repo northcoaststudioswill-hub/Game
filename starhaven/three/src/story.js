@@ -842,12 +842,12 @@
       S.ui.toast(S.input.touch ? 'Touch the faint marks on the wall, one by one.' : 'Click the faint marks on the wall, one by one.');
       let busy = false;
       const paint = async i => {
-        if (busy || done.includes(i)) return; busy = true; done.push(i); const pp = pos[i];
+        if (done.includes(i)) return; done.push(i); const pp = pos[i];   /* every tap counts, however quick */
         ladder.position.x = pp.x; p.pos.set(pp.x + 0.05, Math.max(base, pp.y - 1.45), fz - 0.75); p.yaw = 0; p.pose = 'cheer'; p.fig.anim.storyExpr = 'smile';
         S.audio.harp(done.length + 1); S.fx.burst(pp, ['#ffd890', '#fff4d0', '#c8a8ff'], 12, 1.4, 0.16, { life: 0.7 });
         marks[i].material.color.set('#fff0b0'); marks[i].scale.setScalar(1.4); const st = S.gfx.glowSprite('#fff6d0', 0.5, 1); st.position.copy(pp).add(v3(0, 0, -0.08)); scene.add(st); starObjs.push(st);
         line.geometry.setFromPoints(done.map(k => pos[k].clone().add(v3(0, 0, -0.07))));
-        await wait(0.35); p.pose = null; busy = false;
+        clearTimeout(p.poseT); p.poseT = setTimeout(() => { p.pose = null; }, 350);
         if (done.length === CONST.length) finish();
       };
       const finish = async () => {
