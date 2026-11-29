@@ -207,7 +207,7 @@ const TEX = {
   }, false),
   cobble: canvasTex(256, 256, (g, w, h) => { // Lowmarket paving laid over deck plate, three generations of repairs
     g.fillStyle = '#3b3732'; g.fillRect(0, 0, w, h);
-    for (let y = 0; y < h; y += 32) for (let x = (y / 32) % 2 * 24; x < w; x += 48) { g.fillStyle = `rgb(${70 + rnd(-12, 12) | 0},${64 + rnd(-10, 10) | 0},${56 + rnd(-10, 10) | 0})`; g.fillRect(x + 2, y + 2, 44, 28); }
+    for (let y = 0; y < h; y += 32) for (let x = (y / 32) % 2 * 24; x < w; x += 48) { const v = rnd(-6, 6) | 0; g.fillStyle = `rgb(${62 + v},${58 + v},${52 + v})`; g.fillRect(x + 2, y + 2, 44, 28); }
     g.fillStyle = 'rgba(30,26,22,.5)'; for (let i = 0; i < 60; i++) g.fillRect(rnd(0, w), rnd(0, h), rnd(4, 18), 2);
     g.fillStyle = 'rgba(160,120,60,.12)'; g.fillRect(rnd(0, 150), rnd(0, 150), 90, 60);
   }),
@@ -984,8 +984,8 @@ if (MW) {
   MWS.sami = humanoid({ suit: 0xd07a2a, trim: 0x3a2412, visor: 0x9fd2ff, stripe: 0xe8e0c8 }); MWS.sami.root.position.set(2, 0, -6.2);
   MWS.samiS = { x: 2, z: -6.2, yaw: Math.PI * .8, state: 'idle', phase: 0, speed: 0, goal: null };
   // floating lanterns released when she lights the first one
-  const flMat = new THREE.MeshBasicMaterial({ color: 0xffb468, fog: false });
-  for (let i = 0; i < 46; i++) { const m = new THREE.Mesh(new THREE.SphereGeometry(rnd(.07, .13), 6, 5), flMat); m.position.set(rnd(-9, 9), rnd(.8, 2.5), rnd(-13, -1)); m.visible = false; level.add(m); MWS.lanterns.push({ m, vy: rnd(.25, .6), ph: rnd(0, 6) }); }
+  const flMat = new THREE.MeshBasicMaterial({ color: 0xff9a3a });
+  for (let i = 0; i < 46; i++) { const m = new THREE.Mesh(new THREE.SphereGeometry(rnd(.035, .06), 6, 5), flMat); m.position.set(rnd(-9, 9), rnd(3.5, 9), rnd(-13, -1)); m.visible = false; level.add(m); MWS.lanterns.push({ m, vy: rnd(.25, .6), ph: rnd(0, 6) }); }
   const warnGeo = new THREE.RingGeometry(.85, 1.15, 32);
   MWS.dropHazard = (x, z) => {
     const ring = new THREE.Mesh(warnGeo, new THREE.MeshBasicMaterial({ color: 0xff3a14, transparent: true, opacity: .7, depthWrite: false })); ring.rotation.x = -Math.PI / 2; ring.position.set(x, .04, z); scene.add(ring);
@@ -1098,7 +1098,7 @@ if (MW) MH.update = dt => {
     if (S.phase === 'seal') {
       const near = Math.hypot(p.x - 4.6, p.z + 12.6) < 2.1 && p.z > -13.6;
       if (near && G.useHeld && G.input) {
-        S.sealP = Math.min(1, S.sealP + dt / 5); p.state = 'use'; p.st = 0; p.dur = .3; hint(`Sealing Bulkhead Nine… ${Math.round(S.sealP * 100)}%`, .4);
+        S.sealP = Math.min(1, S.sealP + dt / 9); p.state = 'use'; p.st = 0; p.dur = .3; hint(`Sealing Bulkhead Nine… ${Math.round(S.sealP * 100)}%`, .4);
         if (S.sealP > .05 && !S.beats.s1) { S.beats.s1 = 1; flushStale(0); say(L('SAMI~', 'Tender? We\'re at the plant door. There\'s a lot of us. The floor\'s gone between—')); }
         if (S.sealP > .4 && !S.beats.s2) { S.beats.s2 = 1; say(L('IDRIS~', 'Sami.'), L('SAMI~', 'I know. I know. It\'s okay.')); }
         if (S.sealP > .75 && !S.beats.s3) { S.beats.s3 = 1; say(L('SAMI~', 'It\'s on the hour, you know. I had one ready. It was a good one.')); }
@@ -1131,7 +1131,7 @@ if (MW) MH.world = dt => {
   S.fans.forEach((f, i) => f.rotation.z += dt * (G.windOn ? 9 : 3) * (i % 2 ? 1 : -1));
   S.slabY = damp(S.slabY, S.slabT, 6, dt); S.slab.position.y = 3.2 + S.slabY;
   if (S.lanternMat.emissiveIntensity > 0) { S.lanternLight.intensity = 24 + Math.sin(G.t * 9) * 2; }
-  for (const l of S.lanterns) if (l.m.visible) { l.m.position.y += l.vy * dt; l.m.position.x += Math.sin(G.t * .5 + l.ph) * dt * .2 + (G.windOn ? 0 : 0); if (l.m.position.y > 60) l.m.position.y = 1; }
+  for (const l of S.lanterns) if (l.m.visible) { l.m.position.y += l.vy * dt; l.m.position.x += Math.sin(G.t * .5 + l.ph) * dt * .2 + (G.windOn ? 0 : 0); if (l.m.position.y > 60) l.m.position.y = 3.5; }
   if (S.alarm.intensity > 0) S.alarm.intensity = 40 * (.55 + .45 * Math.sin(G.t * 5));
 };
 
@@ -1166,10 +1166,10 @@ if (HB) {
   const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.BufferAttribute(rp, 3));
   HBS.rainMesh = new THREE.LineSegments(rg, new THREE.LineBasicMaterial({ color: 0xd8cf9a, transparent: true, opacity: .35 })); HBS.rainMesh.frustumCulled = false; scene.add(HBS.rainMesh);
   // the Second Opinion's drop skiff on the pad
-  const skiff = new THREE.Group(); skiff.position.set(-3.6, 0, 2.2); scene.add(skiff);
+  const skiff = new THREE.Group(); skiff.position.set(-8.5, 0, 3); scene.add(skiff);
   box(3.2, 1.4, 4.4, mat(null, 0x6a6650, .7, .5), 0, 1.2, 0, skiff); box(2.6, .3, 3.6, M.hazard, 0, 2.05, 0, skiff, .6);
   for (const [x, z] of [[-1.3, -1.8], [1.3, -1.8], [-1.3, 1.8], [1.3, 1.8]]) box(.2, .7, .2, M.beam, x, .35, z, skiff);
-  blockers.push({ x0: -5.3, x1: -1.9, z0: -.1, z1: 4.5 });
+  blockers.push({ x0: -10.2, x1: -6.8, z0: .7, z1: 5.3 });
   const padRing = new THREE.Mesh(new THREE.RingGeometry(3.3, 3.6, 40), new THREE.MeshBasicMaterial({ color: 0xffb347, transparent: true, opacity: .55 })); padRing.rotation.x = -Math.PI / 2; padRing.position.set(0, .03, -1); scene.add(padRing); HBS.padRing = padRing;
   // the crashed lander: half buried, open at the nose, its inside is the 'hull' room
   const scorch = mat(null, 0x4b4a45, .75, .55);
@@ -1193,7 +1193,7 @@ if (HB) {
     if (kind === 'core') { const m = box(.6, .8, .6, glow, 0, .9, 0, g); box(.9, .5, .9, M.dark, 0, .25, 0, g); m.userData.spin = 1; }
     if (kind === 'filter') { const m = new THREE.Mesh(new THREE.CylinderGeometry(.16, .16, .5, 12), new THREE.MeshBasicMaterial({ color: 0xffd23a })); m.position.y = .35; g.add(m); }
     const it = { id, name, hours, x, z, kind, g, taken: false }; HBS.items.push(it);
-    USES.push({ id, x, z, r: kind === 'pod' ? 2 : 1.6, can: () => !it.taken && G.input, use: () => hbTake(it) });
+    USES.push({ id, x, z, r: kind === 'pod' || kind === 'core' ? 2.3 : 1.7, can: () => !it.taken && G.input, use: () => hbTake(it) });
     return it;
   };
   item('plate1', 'Voyage alloy plate', 35, -9.5, -15, 'plate'); item('plate2', 'Voyage alloy plate', 35, 10.5, -14, 'plate'); item('plate3', 'Voyage alloy plate', 35, -12, -29, 'plate');
