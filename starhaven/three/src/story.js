@@ -8,7 +8,7 @@
   const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
   const wait = s => new Promise(r => setTimeout(r, s * 1000 / (S.test && S.test.fast ? 8 : 1)));
   async function lines(list) { for (const [who, text] of list) await U().say(who, text); }
-  async function run(fn) { if (St.busy) return; St.busy = true; const p = A().player; p.control = false; p.vx = p.vz = 0; S.ui.prompt(null); try { await fn(); } finally { p.control = true; St.busy = false; } }
+  async function run(fn) { if (St.busy) return; St.busy = true; S.ui.syncTalk(); const p = A().player; p.control = false; p.vx = p.vz = 0; S.ui.prompt(null); try { await fn(); } finally { p.control = true; St.busy = false; S.ui.syncTalk(); } }
 
   // ---- the cast, where they stand at dusk
   St.setup = function () {

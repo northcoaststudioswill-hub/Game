@@ -24,7 +24,7 @@
   function loop(now) {
     requestAnimationFrame(loop);
     let dt = last ? Math.min(0.05, (now - last) / 1000) : 1 / 60; last = now;
-    if (!S.test.frozen) step(dt);
+    if (!S.test.frozen && !S.paused) step(dt);
     S.gfx.render(); S.gfx.watch(dt);
     fpsN++; fpsT += dt; if (fpsT > 0.5) { const el = document.getElementById('fps'); if (!el.hidden) el.textContent = Math.round(fpsN / fpsT) + ' fps'; fpsN = 0; fpsT = 0; }
   }

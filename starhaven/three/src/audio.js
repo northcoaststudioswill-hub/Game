@@ -4,6 +4,7 @@
 (function (S) {
   const A = S.audio = { on: true };
   let ac = null, master = null, wind = null, hum = null;
+  A.setOn = function (on) { A.on = on; if (master) master.gain.value = on ? 0.7 : 0; };
   A.unlock = function () {
     if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
     try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }

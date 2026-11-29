@@ -103,9 +103,50 @@ body.touch #touch { display: block; }
 #bars::before { top: 0; } #bars::after { bottom: 0; }
 body.cine #bars::before, body.cine #bars::after { height: 9vh; }
 body.cine #touch, body.cine #goal, body.cine #wings { visibility: hidden; }
+/* ---- layers: the story's boxes always above the cinema bars; menus above everything */
+#dialog { z-index: 5; } #page { z-index: 6; } #menu { z-index: 9; } #title { z-index: 7; } #fade { z-index: 8; } #hud { z-index: 3; } #touch { z-index: 4; }
+/* while the title shows, nothing of the game's interface does */
+body.titling #touch, body.titling #hud, body.titling #menu-btn { display: none !important; }
+/* while people are talking, the buttons step aside: tap anywhere to go on */
+body.talking #touch { display: none !important; }
+#dialog, #page .sheet { cursor: pointer; }
+
+/* ---- the menu */
+.btn[data-act="pause"] { width: 46px; height: 46px; border-radius: 6px; font-size: 9px; }
+#menu { position: fixed; inset: 0; display: none; place-items: center; background: rgba(5,4,12,.6); pointer-events: auto; }
+#menu.show { display: grid; }
+#menu .card { width: min(380px, 88vw); padding: 18px 20px; background: var(--plate); box-shadow: 0 0 0 1px var(--ink), 0 0 0 2px var(--edge), 0 0 0 3px var(--ink), 0 12px 40px rgba(0,0,0,.6); text-align: center; }
+#menu h3 { margin: 0 0 12px; font: 800 18px var(--display); letter-spacing: .22em; color: var(--cream); }
+#menu button { display: block; width: 100%; margin: 8px 0 0; padding: 11px 12px; background: var(--plate-2); color: var(--cream); border: 0; font: 700 13px var(--display); letter-spacing: .1em;
+  box-shadow: 0 0 0 1px var(--ink), 0 0 0 2px #3a3470; cursor: pointer; }
+#menu button:hover, #menu button:focus-visible { color: var(--gold); box-shadow: 0 0 0 1px var(--ink), 0 0 0 2px var(--gold); outline: none; }
+#menu button b { color: var(--gold); font-weight: 800; }
+#menu small { display: block; margin-top: 12px; font: italic 13px var(--body); color: #c8c0e0; }
+
+/* ---- a phone held upright: everything sized and placed for one thumb at the bottom and the picture above */
+@media (orientation: portrait) {
+  #wings { top: max(10px, env(safe-area-inset-top)); left: 10px; padding: 4px 6px; } .wing { width: 16px; height: 14px; }
+  #goal { top: calc(max(10px, env(safe-area-inset-top)) + 34px); left: 10px; right: 64px; translate: none; max-width: none; font-size: 11px; text-align: left; }
+  #area { top: 26%; width: 92vw; } #area h2 { font-size: 26px; letter-spacing: .16em; } #area p { font-size: 14px; }
+  #prompt { bottom: calc(max(14px, env(safe-area-inset-bottom)) + 210px); font-size: 12px; }
+  #toast { top: auto; bottom: calc(max(14px, env(safe-area-inset-bottom)) + 250px); max-width: 88vw; font-size: 13px; text-align: center; }
+  #stick { left: 25%; bottom: 13%; width: 104px; height: 104px; }
+  .btn { width: 56px; height: 56px; font-size: 9.5px; }
+  .btn[data-act="attack"] { right: 16px; bottom: calc(max(16px, env(safe-area-inset-bottom)) + 18px); width: 76px; height: 76px; font-size: 11px; }
+  .btn[data-act="dodge"] { right: 100px; bottom: calc(max(16px, env(safe-area-inset-bottom)) + 4px); }
+  .btn[data-act="bow"] { right: 22px; bottom: calc(max(16px, env(safe-area-inset-bottom)) + 108px); }
+  .btn[data-act="interact"] { right: 92px; bottom: calc(max(16px, env(safe-area-inset-bottom)) + 76px); width: 52px; height: 52px; }
+  .btn[data-act="lock"] { right: 160px; bottom: calc(max(16px, env(safe-area-inset-bottom)) + 40px); width: 44px; height: 44px; font-size: 8.5px; }
+  .btn[data-act="pause"] { top: max(10px, env(safe-area-inset-top)); right: 10px; }
+  #dialog { width: 94vw; bottom: max(12px, env(safe-area-inset-bottom)); padding: 10px 12px 18px 10px; gap: 10px; max-height: 46vh; overflow-y: auto; }
+  #d-face { width: 64px; height: 64px; } #d-text { font-size: 15.5px; } .choice { font-size: 14px; padding: 9px 10px; }
+  body.cine #bars::before, body.cine #bars::after { height: 5vh; }
+  #page .sheet { width: 92vw; padding: 18px 16px 16px; } #page canvas { width: 100%; height: auto; } #page p { font-size: 15.5px; }
+  #title h1 { font-size: 42px; letter-spacing: .1em; } #title p { font-size: 15px; padding: 0 18px; } #title small { padding: 0 18px; }
+}
 </style>
 </head>
-<body>
+<body class="titling">
 <div id="stage"><canvas id="gl"></canvas></div>
 <div id="bars"></div>
 <div id="hud">
@@ -124,6 +165,14 @@ body.cine #touch, body.cine #goal, body.cine #wings { visibility: hidden; }
   <div class="btn" data-act="interact">TALK</div>
   <div class="btn" data-act="lock">LOCK</div>
 </div>
+<div class="btn" data-act="pause" id="menu-btn" style="position:fixed;z-index:4">MENU</div>
+<div id="menu"><div class="card"><h3>PAUSED</h3>
+  <button data-m="resume">Resume</button>
+  <button data-m="quality">Picture: <b>Auto</b></button>
+  <button data-m="sound">Sound: <b>On</b></button>
+  <button data-m="fps">Show frame rate: <b>Off</b></button>
+  <button data-m="restart">Start the prologue again</button>
+  <small>Smooth draws fewer pixels and no shadows, for an older phone.</small></div></div>
 <div id="dialog"><canvas id="d-face" width="84" height="84"></canvas><div id="d-body"><div id="d-name"></div><div id="d-text"></div><div id="choices"></div></div><div id="d-next">TAP &#9656;</div></div>
 <div id="page"><div class="sheet"><h3></h3><canvas width="480" height="220"></canvas><p></p><small>TAP TO TURN THE PAGE</small></div></div>
 <div id="title"><div><h1>STARHAVEN</h1><p>Below the Horizon, a star's heart sells for a season of bread.</p><button class="big" id="start">BEGIN</button>

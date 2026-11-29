@@ -17,8 +17,13 @@
     if (choosing) return;
     if (typing) { typing.done(); return; }
     if (pending) { const f = pending; pending = null; $('dialog').classList.remove('show'); S.audio.sfx('ui'); f(); }
+    U.syncTalk();
   };
+  // while anyone is talking (or the story has the camera), the action buttons step aside
+  U.syncTalk = () => document.body.classList.toggle('talking', !!(pending || typing || choosing || pageDone || (S.story && S.story.busy)));
   U.key = function (act) {
+    if (act === 'pause') { if ($('title').hidden) U.menu(!$('menu').classList.contains('show')); return true; }
+    if ($('menu').classList.contains('show')) return true;
     if (!U.blocking()) return false;
     if (choosing) { if (act === 'interact' || act === 'attack') { const b = choosing.btns[choosing.sel]; if (b) b.click(); } return true; }
     if (act === 'interact' || act === 'attack' || act === 'any' || act === 'dodge') U.tap();
@@ -34,7 +39,7 @@
   }
   // a line of dialogue: typed out, then a tap to go on
   U.say = function (who, text) {
-    const d = $('dialog'), narr = who === 'narr';
+    const d = $('dialog'), narr = who === 'narr'; document.body.classList.add('talking');
     d.classList.toggle('narr', narr); d.classList.add('show'); $('choices').innerHTML = ''; $('d-next').style.display = '';
     if (!narr) { portrait(who); $('d-name').textContent = (U.NAMES[who] || who).toUpperCase(); }
     const el = $('d-text'); el.textContent = '';
@@ -49,6 +54,7 @@
   };
   // a choice: the options as buttons under the last line
   U.choose = function (opts) {
+    document.body.classList.add('talking');
     const d = $('dialog'); d.classList.remove('narr'); d.classList.add('show'); portrait('wren'); $('d-name').textContent = 'WREN'; $('d-text').textContent = ''; $('d-next').style.display = 'none';
     const box = $('choices'); box.innerHTML = '';
     return new Promise(res => {
@@ -61,7 +67,7 @@
   U.page = function (title, draw, text) {
     const pg = $('page'); pg.querySelector('h3').textContent = title; pg.querySelector('p').textContent = text || '';
     const c = pg.querySelector('canvas'), g = c.getContext('2d'); g.clearRect(0, 0, c.width, c.height); if (draw) draw(g, c.width, c.height); c.style.display = draw ? '' : 'none';
-    pg.classList.add('show'); return new Promise(res => { pageDone = res; if (S.test && S.test.auto) setTimeout(U.tap, S.test.pageHold || 60); });
+    document.body.classList.add('talking'); pg.classList.add('show'); return new Promise(res => { pageDone = res; if (S.test && S.test.auto) setTimeout(U.tap, S.test.pageHold || 60); });
   };
   U.goal = function (text) { const g = $('goal'); g.innerHTML = text ? '<b>&#10022;</b>' + text : ''; g.style.opacity = text ? 1 : 0; };
   U.prompt = function (text) { const p = $('prompt'); if (text) { p.textContent = text; p.classList.add('show'); } else p.classList.remove('show'); document.querySelector('.btn[data-act="interact"]').classList.toggle('hot', !!text); };
@@ -75,5 +81,28 @@
     const empty = full.replace('%23ffd27a', '%231c1a36').replace('%2305040e', '%234a4680');
     box.innerHTML = ''; for (let i = 0; i < S.T.hearts; i++) { const w = document.createElement('i'); w.className = 'wing'; w.style.backgroundImage = i < p.hp ? full : empty; box.appendChild(w); }
   };
-  U.title = function (on) { $('title').hidden = !on; };
+  U.title = function (on) { $('title').hidden = !on; document.body.classList.toggle('titling', on); };
+
+  // ---- the menu: pause, how the picture is drawn, sound, the frame rate, start again
+  const QN = { auto: 'Auto', sharp: 'Sharp', smooth: 'Smooth' }; let qi = 'auto';
+  U.menu = function (open) {
+    $('menu').classList.toggle('show', open); S.paused = open; S.audio.sfx('ui');
+    if (open) setTimeout(() => $('menu').querySelector('button').focus(), 0);
+  };
+  function wire() {
+    const lab = (m, v) => { $('menu').querySelector('[data-m="' + m + '"] b').textContent = v; };
+    $('menu').addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) { if (e.target.id === 'menu') U.menu(false); return; }
+      const m = b.dataset.m;
+      if (m === 'resume') U.menu(false);
+      else if (m === 'quality') { qi = qi === 'auto' ? 'sharp' : qi === 'sharp' ? 'smooth' : 'auto'; S.gfx.setQuality(qi); lab('quality', QN[qi]); }
+      else if (m === 'sound') { S.audio.setOn(!S.audio.on); lab('sound', S.audio.on ? 'On' : 'Off'); }
+      else if (m === 'fps') { const f = $('fps'); f.hidden = !f.hidden; lab('fps', f.hidden ? 'Off' : 'On'); }
+      else if (m === 'restart') location.reload();
+    });
+    // tapping the words themselves goes on, as well as tapping the picture
+    $('dialog').addEventListener('pointerdown', e => { if (choosing || e.target.closest('.choice')) return; e.preventDefault(); U.tap(); });
+    $('page').addEventListener('pointerdown', e => { e.preventDefault(); U.tap(); });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wire); else wire();
 })(window.SH);

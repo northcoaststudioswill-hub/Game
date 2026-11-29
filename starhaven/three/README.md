@@ -30,6 +30,10 @@ inside it) and works offline.
 | Bow (hold to draw, release to loose) | BOW | hold `B` | Y or LT |
 | Talk / look | TALK | `E` | A |
 | Lock on | LOCK | `Tab` | LB / RB |
+| Pause menu (picture, sound, frame rate, restart) | MENU | `Esc` | Start |
+
+Held upright, the buttons gather into one thumb cluster at the bottom right; while anyone is talking they step
+aside, and a tap anywhere (the words included) goes on.
 
 ## How the cast is made (v2)
 
@@ -65,6 +69,7 @@ node starhaven/three/tests/smoke.js OUT_DIR      # boots, starts, screenshots, r
 node starhaven/three/tests/tour.js OUT_DIR       # plays the whole prologue with shortcuts, a screenshot per beat
 node starhaven/three/tests/cast.js OUT_DIR       # the cast and a wolf in a line, and close-ups
 node starhaven/three/tests/motion.js OUT_DIR     # Wren running and stopping, filmed side-on
+node starhaven/three/tests/portrait.js OUT_DIR   # a phone held upright and sideways: title, dialogue, play, the menu
 ```
 
 ## Not yet checked

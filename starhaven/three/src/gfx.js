@@ -152,5 +152,12 @@
     }
   };
 
+  // the Picture setting: Auto watches the frame rate; Sharp always draws everything; Smooth draws fewer pixels, no shadows
+  G.setQuality = function (q) {
+    G.q.auto = q === 'auto'; const sharp = q !== 'smooth';
+    G.q.dpr = sharp ? Math.min(window.devicePixelRatio || 1, 2) : 1; G.resize();
+    if (G.q.shadows !== sharp) { G.q.shadows = sharp; G.renderer.shadowMap.enabled = sharp; G.scene.traverse(o => { if (o.material) o.material.needsUpdate = true; }); }
+    document.body.classList.toggle('lofi', !sharp);
+  };
   G.render = function () { G.renderer.render(G.scene, G.camera); };
 })(window.SH);

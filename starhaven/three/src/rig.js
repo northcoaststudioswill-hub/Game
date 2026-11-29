@@ -55,7 +55,12 @@
     for (let i = 0; i < p.count; i++) {
       v.fromBufferAttribute(p, i); const nx = v.x / r, ny = v.y / r, nz = v.z / r;
       if (cute) {
-        if (ny < 0) { const k = Math.pow(-ny, 1.6); v.x *= 1 - 0.4 * k; if (nz > 0) v.z *= 1 - 0.14 * -ny; if (Math.abs(nx) < 0.45 && ny < -0.6) v.y -= r * 0.07 * (-ny - 0.6) / 0.4; }
+        if (ny < 0) {   // a longer lower face that narrows into a real chin: soft, small, a little forward
+          const k = Math.pow(-ny, 1.4), pt = ny < -0.5 ? (-ny - 0.5) / 0.5 : 0;
+          v.x *= 1 - 0.3 * k - 0.38 * pt * pt;
+          v.y *= 1 + 0.2 * -ny;
+          if (nz > 0) v.z *= 1 - 0.08 * -ny + (Math.abs(nx) < 0.35 ? 0.1 * pt : 0);
+        }
         if (ny > -0.55 && ny < 0.05 && Math.abs(nx) > 0.35) v.x *= 1.03;      // full cheeks
         if (nz > 0.55) v.z = r * 0.55 + (v.z - r * 0.55) * 0.75;               // a flatter face to draw on
         if (ny > 0.1) v.multiplyScalar(1.03);                                    // a rounder crown
@@ -99,14 +104,17 @@
       const knee = joint(hip, 0, -thigh, 0, 'knee' + n); limb(knee, shin, legR * 0.84, legR * 0.92, legR * 0.62, L.legs);
       const ank = joint(knee, 0, -shin, 0, 'ank' + n);
       const boot = loft([[legR * 0.95, shin * 0.42], [legR * 1.02, shin * 0.2], [legR * 0.86, 0.01], [0, 0]], L.boots); ank.add(boot);
-      const foot = M(new THREE.SphereGeometry(legR, 14, 10), L.boots); foot.scale.set(1.0, 0.62, 1.9); foot.position.set(0, -legR * 0.2, legR * 0.85); ank.add(foot);
+      const heel = M(new THREE.SphereGeometry(legR, 14, 10), L.boots); heel.scale.set(1.0, 0.62, 1.25); heel.position.set(0, -legR * 0.2, legR * 0.35); ank.add(heel);
+      const toe = joint(ank, 0, -legR * 0.25, legR * 0.95, 'toe' + n);   // the ball of the foot: it bends as she pushes off
+      const tm = M(new THREE.SphereGeometry(legR * 0.92, 14, 10), L.boots); tm.scale.set(1.0, 0.6, 1.35); tm.position.set(0, 0.0, legR * 0.45); toe.add(tm);
       { const t = M(new THREE.TorusGeometry(legR * 1.03, legR * 0.12, 5, 14), S.shade(L.boots, 1.25), { ink: false }); t.rotation.x = Math.PI / 2; t.position.y = shin * 0.42; ank.add(t); }
     }
     // ---- arms: shoulder > elbow > wrist, a hand with a thumb
     const upper = H * 0.165, fore = H * 0.15;
     for (const sd of [-1, 1]) {
       const n = sd < 0 ? 'R' : 'L';
-      const sh = joint(J.chest, sd * shW * 0.86, torsoLen * 0.38, 0, 'sh' + n); limb(sh, upper, armR * 1.45, armR * 1.15, armR * 0.9, L.top);
+      const clav = joint(J.chest, sd * shW * 0.22, torsoLen * 0.4, 0, 'clav' + n);   // the collarbone: lets a shoulder lift and roll
+      const sh = joint(clav, sd * shW * 0.64, -torsoLen * 0.02, 0, 'sh' + n); limb(sh, upper, armR * 1.45, armR * 1.15, armR * 0.9, L.top);
       const el = joint(sh, 0, -upper, 0, 'el' + n); limb(el, fore, armR * 0.95, armR * 1.0, armR * 0.72, L.bracer || L.top);
       if (L.bracer) { const c = M(new THREE.TorusGeometry(armR * 0.98, armR * 0.16, 5, 12), L.trim, { ink: false }); c.rotation.x = Math.PI / 2; c.position.y = -fore * 0.15; el.add(c); }
       const wr = joint(el, 0, -fore, 0, 'wr' + n);
@@ -398,7 +406,7 @@
 
   // ---------------------------------------------------------------- motion
   const ZERO = [0, 0, 0];
-  const JOINTS = ['hips', 'spine', 'chest', 'neck', 'head', 'hipR', 'hipL', 'kneeR', 'kneeL', 'ankR', 'ankL', 'shR', 'shL', 'elR', 'elL', 'wrR', 'wrL'];
+  const JOINTS = ['hips', 'spine', 'chest', 'neck', 'head', 'hipR', 'hipL', 'kneeR', 'kneeL', 'ankR', 'ankL', 'toeR', 'toeL', 'clavR', 'clavL', 'shR', 'shL', 'elR', 'elL', 'wrR', 'wrL'];
   function animate(fig, dt, a) {
     const J = fig.J, st = fig.st, H = fig.H; st.t += dt;
     const T = {}, set = (n, x, y, z) => { T[n] = [x || 0, y || 0, z || 0]; };
@@ -414,7 +422,7 @@
     if (moving) {
       // legs: the thigh swings, the knee folds as the leg comes through, the foot stays flat and pushes off
       const A = 0.38 + run * 0.52;
-      const leg = (n, s1, c1) => { const th = -A * s1 * sw; const kn = 0.12 + Math.max(0, c1) * (0.55 + run * 0.95) * sw + run * 0.12; set('hip' + n, th - run * 0.1); set('knee' + n, kn); set('ank' + n, -(th + kn) * 0.55 + Math.max(0, s1) * 0.35 * sw); };
+      const leg = (n, s1, c1) => { const th = -A * s1 * sw; const kn = 0.12 + Math.max(0, c1) * (0.55 + run * 0.95) * sw + run * 0.12; set('hip' + n, th - run * 0.1); set('knee' + n, kn); set('ank' + n, -(th + kn) * 0.55 + Math.max(0, s1) * 0.35 * sw); set('toe' + n, -Math.max(0, -s1) * (0.45 + run * 0.4) * sw); };
       leg('R', s, c); leg('L', -s, -c);
       // the hips rise over the standing leg and drop between steps, and twist with the leading leg; the chest
       // counters them, and the head stays level
@@ -464,6 +472,8 @@
     else if (m === 'hold-hand') { set('shR', -1.1, 0.3, -0.1); set('elR', -1.0); set('wrR', 1.1, 0, 0); set('neck', 0.45, 0.15); set('head', 0.2, 0.1, 0); }   // looking at the word on her palm
     else if (m === 'cheer') { const g = Math.abs(Math.sin(st.t * 6)); set('shR', -2.8, 0, -0.3); set('elR', -0.3 - g * 0.4); bob = g * 0.04 * H; }
 
+    // ---- the collarbones follow the arms: a shoulder lifts as its arm goes up or forward, and rises a little with each breath
+    for (const n of ['R', 'L']) { const t = T['sh' + n] || ZERO, up = S.clamp(-t[0] - 0.6, 0, 2) * 0.12 + Math.abs(t[2]) * 0.1 + (m === 'idle' || !m ? Math.max(0, Math.sin(st.t * 1.7)) * 0.02 : 0); T['clav' + n] = [0, n === 'R' ? 0.04 : -0.04, n === 'R' ? -up : up]; }
     // ---- the springs: every joint chases its target; quick for a cut or a roll, softer for everything else
     const w = m === 'attack' || m === 'roll' ? 38 : m === 'bow' ? 22 : 13, z = m === 'attack' ? 0.85 : 0.72, steps = Math.max(1, Math.ceil(dt / (1 / 120))), h = dt / steps;
     for (const n of JOINTS) {

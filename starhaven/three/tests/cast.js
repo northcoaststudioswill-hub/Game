@@ -12,4 +12,5 @@ const { chromium } = require('playwright'); const path = require('path');
     SH.cam.cine(new THREE.Vector3(1.5, 1.7, 1.5), new THREE.Vector3(1.5, 1.0, -6), 50); SH.gfx.setHour('dusk'); });
   await page.waitForTimeout(800); await page.screenshot({ path: out + '/cast-line.png' });
   for (const [i, id] of ['wren', 'rowan'].entries()) { await page.evaluate(([i]) => { const n = window.__line[i]; SH.cam.cine(new THREE.Vector3(n.pos.x + 0.25, n.h * 0.9, n.pos.z + 1.15), new THREE.Vector3(n.pos.x, n.h * 0.86, n.pos.z), 32); }, [i === 0 ? 0 : 4]); await page.waitForTimeout(500); await page.screenshot({ path: out + '/cast-' + id + '.png' }); }
+  await page.evaluate(() => { const n = window.__line[0]; SH.cam.cine(new THREE.Vector3(n.pos.x + 1.15, n.h * 0.9, n.pos.z + 0.1), new THREE.Vector3(n.pos.x, n.h * 0.86, n.pos.z), 32); }); await page.waitForTimeout(500); await page.screenshot({ path: out + '/cast-wren-side.png' });
   console.log(errs); await b.close(); })();

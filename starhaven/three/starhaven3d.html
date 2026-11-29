@@ -103,9 +103,50 @@ body.touch #touch { display: block; }
 #bars::before { top: 0; } #bars::after { bottom: 0; }
 body.cine #bars::before, body.cine #bars::after { height: 9vh; }
 body.cine #touch, body.cine #goal, body.cine #wings { visibility: hidden; }
+/* ---- layers: the story's boxes always above the cinema bars; menus above everything */
+#dialog { z-index: 5; } #page { z-index: 6; } #menu { z-index: 9; } #title { z-index: 7; } #fade { z-index: 8; } #hud { z-index: 3; } #touch { z-index: 4; }
+/* while the title shows, nothing of the game's interface does */
+body.titling #touch, body.titling #hud, body.titling #menu-btn { display: none !important; }
+/* while people are talking, the buttons step aside: tap anywhere to go on */
+body.talking #touch { display: none !important; }
+#dialog, #page .sheet { cursor: pointer; }
+
+/* ---- the menu */
+.btn[data-act="pause"] { width: 46px; height: 46px; border-radius: 6px; font-size: 9px; }
+#menu { position: fixed; inset: 0; display: none; place-items: center; background: rgba(5,4,12,.6); pointer-events: auto; }
+#menu.show { display: grid; }
+#menu .card { width: min(380px, 88vw); padding: 18px 20px; background: var(--plate); box-shadow: 0 0 0 1px var(--ink), 0 0 0 2px var(--edge), 0 0 0 3px var(--ink), 0 12px 40px rgba(0,0,0,.6); text-align: center; }
+#menu h3 { margin: 0 0 12px; font: 800 18px var(--display); letter-spacing: .22em; color: var(--cream); }
+#menu button { display: block; width: 100%; margin: 8px 0 0; padding: 11px 12px; background: var(--plate-2); color: var(--cream); border: 0; font: 700 13px var(--display); letter-spacing: .1em;
+  box-shadow: 0 0 0 1px var(--ink), 0 0 0 2px #3a3470; cursor: pointer; }
+#menu button:hover, #menu button:focus-visible { color: var(--gold); box-shadow: 0 0 0 1px var(--ink), 0 0 0 2px var(--gold); outline: none; }
+#menu button b { color: var(--gold); font-weight: 800; }
+#menu small { display: block; margin-top: 12px; font: italic 13px var(--body); color: #c8c0e0; }
+
+/* ---- a phone held upright: everything sized and placed for one thumb at the bottom and the picture above */
+@media (orientation: portrait) {
+  #wings { top: max(10px, env(safe-area-inset-top)); left: 10px; padding: 4px 6px; } .wing { width: 16px; height: 14px; }
+  #goal { top: calc(max(10px, env(safe-area-inset-top)) + 34px); left: 10px; right: 64px; translate: none; max-width: none; font-size: 11px; text-align: left; }
+  #area { top: 26%; width: 92vw; } #area h2 { font-size: 26px; letter-spacing: .16em; } #area p { font-size: 14px; }
+  #prompt { bottom: calc(max(14px, env(safe-area-inset-bottom)) + 210px); font-size: 12px; }
+  #toast { top: auto; bottom: calc(max(14px, env(safe-area-inset-bottom)) + 250px); max-width: 88vw; font-size: 13px; text-align: center; }
+  #stick { left: 25%; bottom: 13%; width: 104px; height: 104px; }
+  .btn { width: 56px; height: 56px; font-size: 9.5px; }
+  .btn[data-act="attack"] { right: 16px; bottom: calc(max(16px, env(safe-area-inset-bottom)) + 18px); width: 76px; height: 76px; font-size: 11px; }
+  .btn[data-act="dodge"] { right: 100px; bottom: calc(max(16px, env(safe-area-inset-bottom)) + 4px); }
+  .btn[data-act="bow"] { right: 22px; bottom: calc(max(16px, env(safe-area-inset-bottom)) + 108px); }
+  .btn[data-act="interact"] { right: 92px; bottom: calc(max(16px, env(safe-area-inset-bottom)) + 76px); width: 52px; height: 52px; }
+  .btn[data-act="lock"] { right: 160px; bottom: calc(max(16px, env(safe-area-inset-bottom)) + 40px); width: 44px; height: 44px; font-size: 8.5px; }
+  .btn[data-act="pause"] { top: max(10px, env(safe-area-inset-top)); right: 10px; }
+  #dialog { width: 94vw; bottom: max(12px, env(safe-area-inset-bottom)); padding: 10px 12px 18px 10px; gap: 10px; max-height: 46vh; overflow-y: auto; }
+  #d-face { width: 64px; height: 64px; } #d-text { font-size: 15.5px; } .choice { font-size: 14px; padding: 9px 10px; }
+  body.cine #bars::before, body.cine #bars::after { height: 5vh; }
+  #page .sheet { width: 92vw; padding: 18px 16px 16px; } #page canvas { width: 100%; height: auto; } #page p { font-size: 15.5px; }
+  #title h1 { font-size: 42px; letter-spacing: .1em; } #title p { font-size: 15px; padding: 0 18px; } #title small { padding: 0 18px; }
+}
 </style>
 </head>
-<body>
+<body class="titling">
 <div id="stage"><canvas id="gl"></canvas></div>
 <div id="bars"></div>
 <div id="hud">
@@ -124,6 +165,14 @@ body.cine #touch, body.cine #goal, body.cine #wings { visibility: hidden; }
   <div class="btn" data-act="interact">TALK</div>
   <div class="btn" data-act="lock">LOCK</div>
 </div>
+<div class="btn" data-act="pause" id="menu-btn" style="position:fixed;z-index:4">MENU</div>
+<div id="menu"><div class="card"><h3>PAUSED</h3>
+  <button data-m="resume">Resume</button>
+  <button data-m="quality">Picture: <b>Auto</b></button>
+  <button data-m="sound">Sound: <b>On</b></button>
+  <button data-m="fps">Show frame rate: <b>Off</b></button>
+  <button data-m="restart">Start the prologue again</button>
+  <small>Smooth draws fewer pixels and no shadows, for an older phone.</small></div></div>
 <div id="dialog"><canvas id="d-face" width="84" height="84"></canvas><div id="d-body"><div id="d-name"></div><div id="d-text"></div><div id="choices"></div></div><div id="d-next">TAP &#9656;</div></div>
 <div id="page"><div class="sheet"><h3></h3><canvas width="480" height="220"></canvas><p></p><small>TAP TO TURN THE PAGE</small></div></div>
 <div id="title"><div><h1>STARHAVEN</h1><p>Below the Horizon, a star's heart sells for a season of bread.</p><button class="big" id="start">BEGIN</button>
@@ -585,6 +634,13 @@ window.SH = window.SH || {};
     }
   };
 
+  // the Picture setting: Auto watches the frame rate; Sharp always draws everything; Smooth draws fewer pixels, no shadows
+  G.setQuality = function (q) {
+    G.q.auto = q === 'auto'; const sharp = q !== 'smooth';
+    G.q.dpr = sharp ? Math.min(window.devicePixelRatio || 1, 2) : 1; G.resize();
+    if (G.q.shadows !== sharp) { G.q.shadows = sharp; G.renderer.shadowMap.enabled = sharp; G.scene.traverse(o => { if (o.material) o.material.needsUpdate = true; }); }
+    document.body.classList.toggle('lofi', !sharp);
+  };
   G.render = function () { G.renderer.render(G.scene, G.camera); };
 })(window.SH);
 
@@ -595,6 +651,7 @@ window.SH = window.SH || {};
 (function (S) {
   const A = S.audio = { on: true };
   let ac = null, master = null, wind = null, hum = null;
+  A.setOn = function (on) { A.on = on; if (master) master.gain.value = on ? 0.7 : 0; };
   A.unlock = function () {
     if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
     try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
@@ -788,7 +845,12 @@ window.SH = window.SH || {};
     for (let i = 0; i < p.count; i++) {
       v.fromBufferAttribute(p, i); const nx = v.x / r, ny = v.y / r, nz = v.z / r;
       if (cute) {
-        if (ny < 0) { const k = Math.pow(-ny, 1.6); v.x *= 1 - 0.4 * k; if (nz > 0) v.z *= 1 - 0.14 * -ny; if (Math.abs(nx) < 0.45 && ny < -0.6) v.y -= r * 0.07 * (-ny - 0.6) / 0.4; }
+        if (ny < 0) {   // a longer lower face that narrows into a real chin: soft, small, a little forward
+          const k = Math.pow(-ny, 1.4), pt = ny < -0.5 ? (-ny - 0.5) / 0.5 : 0;
+          v.x *= 1 - 0.3 * k - 0.38 * pt * pt;
+          v.y *= 1 + 0.2 * -ny;
+          if (nz > 0) v.z *= 1 - 0.08 * -ny + (Math.abs(nx) < 0.35 ? 0.1 * pt : 0);
+        }
         if (ny > -0.55 && ny < 0.05 && Math.abs(nx) > 0.35) v.x *= 1.03;      // full cheeks
         if (nz > 0.55) v.z = r * 0.55 + (v.z - r * 0.55) * 0.75;               // a flatter face to draw on
         if (ny > 0.1) v.multiplyScalar(1.03);                                    // a rounder crown
@@ -832,14 +894,17 @@ window.SH = window.SH || {};
       const knee = joint(hip, 0, -thigh, 0, 'knee' + n); limb(knee, shin, legR * 0.84, legR * 0.92, legR * 0.62, L.legs);
       const ank = joint(knee, 0, -shin, 0, 'ank' + n);
       const boot = loft([[legR * 0.95, shin * 0.42], [legR * 1.02, shin * 0.2], [legR * 0.86, 0.01], [0, 0]], L.boots); ank.add(boot);
-      const foot = M(new THREE.SphereGeometry(legR, 14, 10), L.boots); foot.scale.set(1.0, 0.62, 1.9); foot.position.set(0, -legR * 0.2, legR * 0.85); ank.add(foot);
+      const heel = M(new THREE.SphereGeometry(legR, 14, 10), L.boots); heel.scale.set(1.0, 0.62, 1.25); heel.position.set(0, -legR * 0.2, legR * 0.35); ank.add(heel);
+      const toe = joint(ank, 0, -legR * 0.25, legR * 0.95, 'toe' + n);   // the ball of the foot: it bends as she pushes off
+      const tm = M(new THREE.SphereGeometry(legR * 0.92, 14, 10), L.boots); tm.scale.set(1.0, 0.6, 1.35); tm.position.set(0, 0.0, legR * 0.45); toe.add(tm);
       { const t = M(new THREE.TorusGeometry(legR * 1.03, legR * 0.12, 5, 14), S.shade(L.boots, 1.25), { ink: false }); t.rotation.x = Math.PI / 2; t.position.y = shin * 0.42; ank.add(t); }
     }
     // ---- arms: shoulder > elbow > wrist, a hand with a thumb
     const upper = H * 0.165, fore = H * 0.15;
     for (const sd of [-1, 1]) {
       const n = sd < 0 ? 'R' : 'L';
-      const sh = joint(J.chest, sd * shW * 0.86, torsoLen * 0.38, 0, 'sh' + n); limb(sh, upper, armR * 1.45, armR * 1.15, armR * 0.9, L.top);
+      const clav = joint(J.chest, sd * shW * 0.22, torsoLen * 0.4, 0, 'clav' + n);   // the collarbone: lets a shoulder lift and roll
+      const sh = joint(clav, sd * shW * 0.64, -torsoLen * 0.02, 0, 'sh' + n); limb(sh, upper, armR * 1.45, armR * 1.15, armR * 0.9, L.top);
       const el = joint(sh, 0, -upper, 0, 'el' + n); limb(el, fore, armR * 0.95, armR * 1.0, armR * 0.72, L.bracer || L.top);
       if (L.bracer) { const c = M(new THREE.TorusGeometry(armR * 0.98, armR * 0.16, 5, 12), L.trim, { ink: false }); c.rotation.x = Math.PI / 2; c.position.y = -fore * 0.15; el.add(c); }
       const wr = joint(el, 0, -fore, 0, 'wr' + n);
@@ -1131,7 +1196,7 @@ window.SH = window.SH || {};
 
   // ---------------------------------------------------------------- motion
   const ZERO = [0, 0, 0];
-  const JOINTS = ['hips', 'spine', 'chest', 'neck', 'head', 'hipR', 'hipL', 'kneeR', 'kneeL', 'ankR', 'ankL', 'shR', 'shL', 'elR', 'elL', 'wrR', 'wrL'];
+  const JOINTS = ['hips', 'spine', 'chest', 'neck', 'head', 'hipR', 'hipL', 'kneeR', 'kneeL', 'ankR', 'ankL', 'toeR', 'toeL', 'clavR', 'clavL', 'shR', 'shL', 'elR', 'elL', 'wrR', 'wrL'];
   function animate(fig, dt, a) {
     const J = fig.J, st = fig.st, H = fig.H; st.t += dt;
     const T = {}, set = (n, x, y, z) => { T[n] = [x || 0, y || 0, z || 0]; };
@@ -1147,7 +1212,7 @@ window.SH = window.SH || {};
     if (moving) {
       // legs: the thigh swings, the knee folds as the leg comes through, the foot stays flat and pushes off
       const A = 0.38 + run * 0.52;
-      const leg = (n, s1, c1) => { const th = -A * s1 * sw; const kn = 0.12 + Math.max(0, c1) * (0.55 + run * 0.95) * sw + run * 0.12; set('hip' + n, th - run * 0.1); set('knee' + n, kn); set('ank' + n, -(th + kn) * 0.55 + Math.max(0, s1) * 0.35 * sw); };
+      const leg = (n, s1, c1) => { const th = -A * s1 * sw; const kn = 0.12 + Math.max(0, c1) * (0.55 + run * 0.95) * sw + run * 0.12; set('hip' + n, th - run * 0.1); set('knee' + n, kn); set('ank' + n, -(th + kn) * 0.55 + Math.max(0, s1) * 0.35 * sw); set('toe' + n, -Math.max(0, -s1) * (0.45 + run * 0.4) * sw); };
       leg('R', s, c); leg('L', -s, -c);
       // the hips rise over the standing leg and drop between steps, and twist with the leading leg; the chest
       // counters them, and the head stays level
@@ -1197,6 +1262,8 @@ window.SH = window.SH || {};
     else if (m === 'hold-hand') { set('shR', -1.1, 0.3, -0.1); set('elR', -1.0); set('wrR', 1.1, 0, 0); set('neck', 0.45, 0.15); set('head', 0.2, 0.1, 0); }   // looking at the word on her palm
     else if (m === 'cheer') { const g = Math.abs(Math.sin(st.t * 6)); set('shR', -2.8, 0, -0.3); set('elR', -0.3 - g * 0.4); bob = g * 0.04 * H; }
 
+    // ---- the collarbones follow the arms: a shoulder lifts as its arm goes up or forward, and rises a little with each breath
+    for (const n of ['R', 'L']) { const t = T['sh' + n] || ZERO, up = S.clamp(-t[0] - 0.6, 0, 2) * 0.12 + Math.abs(t[2]) * 0.1 + (m === 'idle' || !m ? Math.max(0, Math.sin(st.t * 1.7)) * 0.02 : 0); T['clav' + n] = [0, n === 'R' ? 0.04 : -0.04, n === 'R' ? -up : up]; }
     // ---- the springs: every joint chases its target; quick for a cut or a roll, softer for everything else
     const w = m === 'attack' || m === 'roll' ? 38 : m === 'bow' ? 22 : 13, z = m === 'attack' ? 0.85 : 0.72, steps = Math.max(1, Math.ceil(dt / (1 / 120))), h = dt / steps;
     for (const n of JOINTS) {
@@ -1897,8 +1964,13 @@ window.SH = window.SH || {};
     if (choosing) return;
     if (typing) { typing.done(); return; }
     if (pending) { const f = pending; pending = null; $('dialog').classList.remove('show'); S.audio.sfx('ui'); f(); }
+    U.syncTalk();
   };
+  // while anyone is talking (or the story has the camera), the action buttons step aside
+  U.syncTalk = () => document.body.classList.toggle('talking', !!(pending || typing || choosing || pageDone || (S.story && S.story.busy)));
   U.key = function (act) {
+    if (act === 'pause') { if ($('title').hidden) U.menu(!$('menu').classList.contains('show')); return true; }
+    if ($('menu').classList.contains('show')) return true;
     if (!U.blocking()) return false;
     if (choosing) { if (act === 'interact' || act === 'attack') { const b = choosing.btns[choosing.sel]; if (b) b.click(); } return true; }
     if (act === 'interact' || act === 'attack' || act === 'any' || act === 'dodge') U.tap();
@@ -1914,7 +1986,7 @@ window.SH = window.SH || {};
   }
   // a line of dialogue: typed out, then a tap to go on
   U.say = function (who, text) {
-    const d = $('dialog'), narr = who === 'narr';
+    const d = $('dialog'), narr = who === 'narr'; document.body.classList.add('talking');
     d.classList.toggle('narr', narr); d.classList.add('show'); $('choices').innerHTML = ''; $('d-next').style.display = '';
     if (!narr) { portrait(who); $('d-name').textContent = (U.NAMES[who] || who).toUpperCase(); }
     const el = $('d-text'); el.textContent = '';
@@ -1929,6 +2001,7 @@ window.SH = window.SH || {};
   };
   // a choice: the options as buttons under the last line
   U.choose = function (opts) {
+    document.body.classList.add('talking');
     const d = $('dialog'); d.classList.remove('narr'); d.classList.add('show'); portrait('wren'); $('d-name').textContent = 'WREN'; $('d-text').textContent = ''; $('d-next').style.display = 'none';
     const box = $('choices'); box.innerHTML = '';
     return new Promise(res => {
@@ -1941,7 +2014,7 @@ window.SH = window.SH || {};
   U.page = function (title, draw, text) {
     const pg = $('page'); pg.querySelector('h3').textContent = title; pg.querySelector('p').textContent = text || '';
     const c = pg.querySelector('canvas'), g = c.getContext('2d'); g.clearRect(0, 0, c.width, c.height); if (draw) draw(g, c.width, c.height); c.style.display = draw ? '' : 'none';
-    pg.classList.add('show'); return new Promise(res => { pageDone = res; if (S.test && S.test.auto) setTimeout(U.tap, S.test.pageHold || 60); });
+    document.body.classList.add('talking'); pg.classList.add('show'); return new Promise(res => { pageDone = res; if (S.test && S.test.auto) setTimeout(U.tap, S.test.pageHold || 60); });
   };
   U.goal = function (text) { const g = $('goal'); g.innerHTML = text ? '<b>&#10022;</b>' + text : ''; g.style.opacity = text ? 1 : 0; };
   U.prompt = function (text) { const p = $('prompt'); if (text) { p.textContent = text; p.classList.add('show'); } else p.classList.remove('show'); document.querySelector('.btn[data-act="interact"]').classList.toggle('hot', !!text); };
@@ -1955,7 +2028,30 @@ window.SH = window.SH || {};
     const empty = full.replace('%23ffd27a', '%231c1a36').replace('%2305040e', '%234a4680');
     box.innerHTML = ''; for (let i = 0; i < S.T.hearts; i++) { const w = document.createElement('i'); w.className = 'wing'; w.style.backgroundImage = i < p.hp ? full : empty; box.appendChild(w); }
   };
-  U.title = function (on) { $('title').hidden = !on; };
+  U.title = function (on) { $('title').hidden = !on; document.body.classList.toggle('titling', on); };
+
+  // ---- the menu: pause, how the picture is drawn, sound, the frame rate, start again
+  const QN = { auto: 'Auto', sharp: 'Sharp', smooth: 'Smooth' }; let qi = 'auto';
+  U.menu = function (open) {
+    $('menu').classList.toggle('show', open); S.paused = open; S.audio.sfx('ui');
+    if (open) setTimeout(() => $('menu').querySelector('button').focus(), 0);
+  };
+  function wire() {
+    const lab = (m, v) => { $('menu').querySelector('[data-m="' + m + '"] b').textContent = v; };
+    $('menu').addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) { if (e.target.id === 'menu') U.menu(false); return; }
+      const m = b.dataset.m;
+      if (m === 'resume') U.menu(false);
+      else if (m === 'quality') { qi = qi === 'auto' ? 'sharp' : qi === 'sharp' ? 'smooth' : 'auto'; S.gfx.setQuality(qi); lab('quality', QN[qi]); }
+      else if (m === 'sound') { S.audio.setOn(!S.audio.on); lab('sound', S.audio.on ? 'On' : 'Off'); }
+      else if (m === 'fps') { const f = $('fps'); f.hidden = !f.hidden; lab('fps', f.hidden ? 'Off' : 'On'); }
+      else if (m === 'restart') location.reload();
+    });
+    // tapping the words themselves goes on, as well as tapping the picture
+    $('dialog').addEventListener('pointerdown', e => { if (choosing || e.target.closest('.choice')) return; e.preventDefault(); U.tap(); });
+    $('page').addEventListener('pointerdown', e => { e.preventDefault(); U.tap(); });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wire); else wire();
 })(window.SH);
 
 // ==== story.js
@@ -1969,7 +2065,7 @@ window.SH = window.SH || {};
   const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
   const wait = s => new Promise(r => setTimeout(r, s * 1000 / (S.test && S.test.fast ? 8 : 1)));
   async function lines(list) { for (const [who, text] of list) await U().say(who, text); }
-  async function run(fn) { if (St.busy) return; St.busy = true; const p = A().player; p.control = false; p.vx = p.vz = 0; S.ui.prompt(null); try { await fn(); } finally { p.control = true; St.busy = false; } }
+  async function run(fn) { if (St.busy) return; St.busy = true; S.ui.syncTalk(); const p = A().player; p.control = false; p.vx = p.vz = 0; S.ui.prompt(null); try { await fn(); } finally { p.control = true; St.busy = false; S.ui.syncTalk(); } }
 
   // ---- the cast, where they stand at dusk
   St.setup = function () {
@@ -2254,7 +2350,7 @@ window.SH = window.SH || {};
   function loop(now) {
     requestAnimationFrame(loop);
     let dt = last ? Math.min(0.05, (now - last) / 1000) : 1 / 60; last = now;
-    if (!S.test.frozen) step(dt);
+    if (!S.test.frozen && !S.paused) step(dt);
     S.gfx.render(); S.gfx.watch(dt);
     fpsN++; fpsT += dt; if (fpsT > 0.5) { const el = document.getElementById('fps'); if (!el.hidden) el.textContent = Math.round(fpsN / fpsT) + ' fps'; fpsN = 0; fpsT = 0; }
   }
