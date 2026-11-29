@@ -1216,7 +1216,7 @@ function raidStart(){const M=CITY,s=catStats(),tr=trapsToBring();if(tr)SV.stash.
  if(RAINY[TODAY])RUN.foes=RUN.foes.filter(e=>FOES[e.kind].boss||e.kind==='goose'||e.kind==='dog'||Math.random()<.62);
  if(TODAY==='picnic')for(const c of M.cont)if(c.ev==='picnic')RUN.foes.push(mkFoe('crow',c.x+20,c.y+14));
  if(TODAY==='dogout'){const d=RUN.foes.find(e=>e.kind==='dog');if(d){d.x=M.home.x+210;d.y=M.home.y-330;mapCollide(M,d,12);d.hx=d.wx=d.x;d.hy=d.wy=d.y}}
- catReset(M.home.x,M.home.y+2);C.ay=-1;state='raid';svSave();say(TODAY==='quiet'?'OUT THE GATE':DAYS[TODAY].n,2.6,'#ffffff');trafficStart();nbStart();goodStart();lootStart();wxStart();stormStart();heistStart();wwStart();siteStart();crowTipApply();houseBuffs();spacesInit()}
+ catReset(M.home.x,M.home.y+2);C.ay=-1;state='raid';svSave();say(TODAY==='quiet'?'OUT THE GATE':DAYS[TODAY].n,2.6,'#ffffff');trafficStart();nbStart();goodStart();lootStart();wxStart();stormStart();heistStart();wwStart();siteStart();tutStart();crowTipApply();houseBuffs();spacesInit()}
 const night=()=>RUN&&RUN.t>=RAID.night,dusk=()=>RUN&&RUN.t>=RAID.dusk;
 function ftxt(x,y,s,c){if(RUN.txt.some(q=>q.s===s&&q.t>.4&&Math.abs(q.x-x)<40&&Math.abs(q.y-y)<40))return;RUN.txt.push({x,y,z:16,s,c:c||'#ffffff',t:.8});if(RUN.txt.length>9)RUN.txt.shift()}
 function puff(x,y,c,n){for(let i=0;i<(n||5);i++)RUN.parts.push({x,y,z:5,vx:R(-40,40),vy:R(-40,40),vz:R(10,50),life:R(.25,.5),c})}
@@ -1427,7 +1427,7 @@ function raidStep(dt,W){if(C.eject){ejectNow();if(state!=='raid'||C.down)return}
    if(!IN.a||Math.hypot(C.x-c.x,C.y-c.y)>30)RUN.search=null;
    else{sc.t+=dt;if(((sc.t*6)|0)!==(((sc.t-dt)*6)|0)){noise(.04,K.loud?.3:.12,K.loud?500:1800,K.loud?'lowpass':'highpass')}
     if(K.loud&&!RAINY[RUN.today])for(const e of RUN.foes)if(!e.dead&&!e.al&&Math.hypot(e.x-c.x,e.y-c.y)<130){e.aw=Math.min(1,e.aw+dt*.5);if(e.aw>=1)e.al=true}
-    if(sc.t>=K.t*s.search){RUN.looted[c.id]=1;RUN.search=null;if(c.site)siteLooted(c);const n=K.n0+((Math.random()*(K.n1-K.n0+1))|0)+(RUN.today==='trash'&&(c.kind==='can'||c.kind==='bin')?1:0);const fr=farness(c.x,c.y),n2=n+(fr>.6&&Math.random()<fr-.4?1:0);if(c.kind==='pkg')crime(1.1,c.x,c.y,'pkg','HEY! THAT\'S MY PACKAGE!');else if(c.kind==='tshelf'||c.kind==='bargain'||c.kind==='donbox')crime(.6,c.x,c.y,'shoplift','HEY! PUT THAT DOWN!');else if(c.kind==='prep'||c.kind==='fridge')crime(.4,c.x,c.y,'kitchen','HEY! THAT IS AN ORDER!');else if(c.kind==='sale')crime(.8,c.x,c.y,'sale','HEY! THOSE ARE FOR SALE!');else if(c.kind==='basket')crime(.6,c.x,c.y,'basket','THAT\'S OUR LUNCH!');else if(c.kind==='can'||c.kind==='bin'||c.kind==='dump')crime(.25,c.x,c.y,'trash','UGH, OUT OF THE TRASH!');
+    if(sc.t>=K.t*s.search){RUN.looted[c.id]=1;RUN.search=null;RUN.searched=(RUN.searched||0)+1;if(c.site)siteLooted(c);const n=K.n0+((Math.random()*(K.n1-K.n0+1))|0)+(RUN.today==='trash'&&(c.kind==='can'||c.kind==='bin')?1:0);const fr=farness(c.x,c.y),n2=n+(fr>.6&&Math.random()<fr-.4?1:0);if(c.kind==='pkg')crime(1.1,c.x,c.y,'pkg','HEY! THAT\'S MY PACKAGE!');else if(c.kind==='tshelf'||c.kind==='bargain'||c.kind==='donbox')crime(.6,c.x,c.y,'shoplift','HEY! PUT THAT DOWN!');else if(c.kind==='prep'||c.kind==='fridge')crime(.4,c.x,c.y,'kitchen','HEY! THAT IS AN ORDER!');else if(c.kind==='sale')crime(.8,c.x,c.y,'sale','HEY! THOSE ARE FOR SALE!');else if(c.kind==='basket')crime(.6,c.x,c.y,'basket','THAT\'S OUR LUNCH!');else if(c.kind==='can'||c.kind==='bin'||c.kind==='dump')crime(.25,c.x,c.y,'trash','UGH, OUT OF THE TRASH!');
     if(c.items){for(const it of c.items)dropItem(it,c.x,c.y+6,true);say('YOUR THINGS. NOW THE BACK DOOR.',2.5,'#a8f080')}
     if(c.treasure){dropItem(c.treasure,c.x,c.y+6,true);say('A TREASURE: '+ITEMS[c.treasure].n+'. GET IT HOME.',3.5,'#ffd94d');RUN.shake=Math.max(RUN.shake,4)}
     for(let i=0;i<n2;i++)dropItem(rollTable(K.table,has('nose')||RUN.today==='early',fr),c.x,c.y+6,true);snd(660,.07,990,'triangle',.04)}}}
@@ -1444,7 +1444,7 @@ function raidStep(dt,W){if(C.eject){ejectNow();if(state!=='raid'||C.down)return}
  for(let i=0;i<act.length;i++)for(let j=i+1;j<act.length;j++){const a=act[i],b=act[j];if(a.dead||b.dead||a.z>12||b.z>12)continue;const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy),m=(a.r+b.r)*.8;if(d<m&&d>.01){const p=(m-d)/2;a.x-=dx/d*p;a.y-=dy/d*p;b.x+=dx/d*p;b.y+=dy/d*p}}
  RUN.foes=RUN.foes.filter(e=>!(e.dead&&e.dyT>=1))}
  /* cars, buses, trucks, bikes, people, accidents */
- if(W){if(RUN.inside){for(const p of RUN.peds)withNearest(p.x,p.y,()=>pedUpdate(p,dt));heatUpdate(dt);insideUpdate(dt)}else{trafficUpdate(dt);heatUpdate(dt);nbUpdate(dt);goodUpdate(dt);wxUpdate(dt);lootUpdate(dt);stormUpdate(dt);heistUpdate(dt);wwUpdate(dt);siteUpdate(dt);animalVoices(dt)}}
+ if(W){if(RUN.inside){for(const p of RUN.peds)withNearest(p.x,p.y,()=>pedUpdate(p,dt));heatUpdate(dt);insideUpdate(dt)}else{trafficUpdate(dt);heatUpdate(dt);nbUpdate(dt);goodUpdate(dt);wxUpdate(dt);lootUpdate(dt);stormUpdate(dt);heistUpdate(dt);wwUpdate(dt);siteUpdate(dt);animalVoices(dt);tutTick(dt)}}
  /* what comes out after dark: coyotes in the parks, owls in the trees */
  if(W&&!RUN.inside&&night()&&!RUN.nightOut){RUN.nightOut=1;for(const sp of[CITY.spots.parkE,CITY.spots.parkW])for(let k=0;k<(sp===CITY.spots.parkE?2:1);k++){const o={x:sp[0]+R(-60,60),y:sp[1]+R(-60,60)};mapCollide(M,o,8);RUN.foes.push(mkFoe('coyote',o.x,o.y))}
   const tr=M.trees.filter(t=>{const d=Math.hypot(t.x-C.x,t.y-C.y);return d>350&&d<1000});for(let k=0;k<3&&tr.length;k++){const t=tr[(Math.random()*tr.length)|0];RUN.foes.push(mkFoe('owl',t.x,t.y+10))}}
@@ -2086,7 +2086,7 @@ function sceneRaid(dt){const M=RUN.M,S=skyNow(),dk=darkness();setLight(S[0],S[1]
   shadow(d.x,d.y,2.6);prop(PROP.loot,d.x,4+bob+hop,d.y,time*2.4+d.x,d.q?1.5:1,{c,add:.08});sprite(d.x,4+bob+hop,d.y,d.q?22:10+I.r*4,c,d.q?.5:.28+I.r*.1,true);
   if(d.q){const t=(time*.8)%1;sprite(d.x,5+t*24,d.y,2.6,c,1-t,true)}}
  for(const e of RUN.foes)drawFoe(e);
- drawTraffic();drawNeighbors();drawLost();drawWeather();drawLoot();drawDoors();drawTeam();drawSouth();drawStorm();drawHeist();drawWaterworks();drawSite();
+ drawTraffic();drawNeighbors();drawLost();drawWeather();drawLoot();drawDoors();drawTeam();drawSouth();drawStorm();drawHeist();drawWaterworks();drawSite();drawTut();
  drawCats();
  for(const p of RUN.projs){shadow(p.x,p.y,2,.3);prop(MESH.sph,p.x,7,p.y,0,p.big?3.4:2.2,{c:hex(p.c)});sprite(p.x,7,p.y,p.big?12:8,hex('#ff6a5a'),.35,true)}
  for(const q of RUN.parts)sprite(q.x,Math.max(1,q.z),q.y,2.4,hex(q.c),clamp(q.life*3,0,1),true);
@@ -4443,6 +4443,57 @@ function hudMap(){r('rgba(12,8,20,.97)',0,0,VW,VH);if(!MINI)miniBuild();const M=
 /* and on the small maps: the build site */
 (()=>{const md=miniDraw;miniDraw=function(mx,my,k,big){md(mx,my,k,big);const S=CITY.site;if(S){r('#0c0814',mx+(S.x+S.w/2)*k-3,my+(S.y+S.h/2)*k-3,6,6);r('#ffd94d',mx+(S.x+S.w/2)*k-2,my+(S.y+S.h/2)*k-2,4,4)}}})();
 /* =====================================================================
+   OUTDOOR CAT — THE FIRST TRIP
+   A new cat's first time out, Erin talks you through it, one thing at a
+   time, with the right buttons for what you are holding (keys, a pad or
+   a phone) and a marker on the thing to try:
+     1 LOOK AROUND   move
+     2 SNEAK         creep a bit (animals and people notice you less)
+     3 SEARCH        a trash can (the nearest is marked): hold CLAW
+     4 JUMP UP       onto a parked car (the nearest is marked): POUNCE
+     5 GET HOME      to the green circle by your gate (or any way home)
+   Done is done; knocked out partway and it picks up on the next trip.
+   Not wanted: SKIP THE TIPS on the pause menu. In the yard before the
+   first trip, a tip points at the gate. Play Together skips it.
+   ===================================================================== */
+/* the buttons, by what you are holding */
+function keyName(b){const pad=Object.values(DEV).some(d=>d.live&&String(d.id).startsWith('gp'));
+ if(touchSeen)return{move:'THE STICK',a:'CLAW',b:'HISS',dash:'POUNCE',sup:'SNEAK',sp:'TRAP',start:'START',sel:'CAM'}[b];
+ if(pad)return{move:'THE LEFT STICK',a:'A',b:'B',dash:'A SHOULDER BUTTON',sup:'Y',sp:'X',start:'START',sel:'BACK'}[b];
+ return{move:'WASD OR THE ARROWS',a:'Z',b:'X',dash:'SHIFT',sup:'V',sp:'C',start:'ENTER',sel:'Q'}[b]}
+const TUT=[
+ {id:'move',n:'LOOK AROUND',erin:'Okay, little one. Out you go. Have a look around.',hint:()=>'MOVE WITH '+keyName('move')},
+ {id:'sneak',n:'SNEAK',erin:'Low and slow. Animals and people notice a sneaking cat a lot less.',hint:()=>'HOLD '+keyName('sup')+' TO SNEAK'},
+ {id:'search',n:'SEARCH',erin:'Trash cans are full of good stuff. The nearest one is marked.',hint:()=>'NEXT TO IT, HOLD '+keyName('a')+' TO SEARCH'},
+ {id:'jump',n:'JUMP UP',erin:'Up on a parked car, no dog can reach you. Face one and jump.',hint:()=>'FACE A CAR, PRESS '+keyName('dash')+' (JUMP UP)'},
+ {id:'home',n:'GET HOME',erin:'That is a trip. Now bring it home: the green circle by our gate.',hint:()=>'STAND IN THE GREEN CIRCLE TO GET HOME'}];
+const tutOn=()=>SV.tut&&!SV.tutDone&&!coop();
+function tutStart(){if(SV.tutDone||coop())return;if(!SV.tut){if(SV.stats.trips!==1)return;SV.tut={i:0}}RUN.tutD=0;RUN.tutS=0;RUN.tutX=[C.x,C.y];RUN.tutN=0;setTimeout(()=>{if(RUN&&tutOn())tutSay()},1600)}
+function tutSay(){const T=TUT[SV.tut.i];if(T)say('ERIN: '+T.erin,4.5,'#c0a8f0')}
+function tutNext(){SV.tut.i++;snd(659,.08,0,'triangle',.04);setTimeout(()=>snd(880,.12,0,'triangle',.04),90);if(SV.tut.i>=TUT.length){SV.tutDone=1;svSave();return}svSave();setTimeout(()=>{if(RUN&&tutOn())tutSay()},900)}
+function tutTick(dt){if(!tutOn()||!RUN||RUN.inside||C.down)return;const T=TUT[SV.tut.i];if(!T)return;
+ if(T.id==='move'){RUN.tutD=Math.max(RUN.tutD,Math.hypot(C.x-RUN.tutX[0],C.y-RUN.tutX[1]));if(RUN.tutD>90)tutNext()}
+ else if(T.id==='sneak'){if(C.sneak&&C.mv)RUN.tutS+=dt;if(RUN.tutS>1.4)tutNext()}
+ else if(T.id==='search'){if((RUN.searched||0)>0||RUN.pack.length>0)tutNext()}
+ else if(T.id==='jump'){if(C.up)tutNext()}}
+/* the marker on the thing to try */
+function tutTarget(){if(!tutOn()||!RUN)return null;const T=TUT[SV.tut.i];if(!T)return null;const M=RUN.M;let b=null,bd=1e9;
+ if(T.id==='search')for(const c of M.cont){if(c.kind!=='can'||RUN.looted[c.id])continue;const d=Math.hypot(c.x-C.x,c.y-C.y);if(d<bd){bd=d;b=[c.x,c.y,26]}}
+ if(T.id==='jump')for(const c of M.cars){const x=c.x+c.w/2,y=c.y+c.h/2,d=Math.hypot(x-C.x,y-C.y);if(d<bd){bd=d;b=[x,y,30]}}
+ if(T.id==='home'){const x=M.ext.find(e=>e.n==='HOME')||M.ext[0];if(x)b=[x.x,x.y,26]}return b}
+function drawTut(){const t=tutTarget();if(!t||!seen(t[0],t[1]))return;ringAt(t[0],t[1],t[2],'#c0a8f0',.5+.3*Math.sin(time*5),true);sprite(t[0],t[2]+10+Math.sin(time*4)*3,t[1],6,hex('#c0a8f0'),.95,true)}
+/* the tip box */
+function hudTut(){if(!tutOn()||state!=='raid')return;const T=TUT[SV.tut.i];if(!T)return;const s=T.hint(),w=Math.max(tw(s,2),tw('TIP '+(SV.tut.i+1)+'/'+TUT.length+': '+T.n,1))+24,x=VW/2-w/2,y=VH-(touchSeen?118:58);
+ r('rgba(20,14,30,.86)',x,y,w,34);r('#c0a8f0',x,y,3,34);text('TIP '+(SV.tut.i+1)+'/'+TUT.length+': '+T.n,x+12,y+4,1,'#c0a8f0',null);text(s,x+12,y+15,2,'#ffffff',null);}
+/* in the yard, before the first trip: the gate */
+function hudTutHome(){if(SV.tutDone||SV.stats.trips>0||state!=='home'||coop())return;const s='ERIN: THE GATE IS DOWN AT THE BOTTOM OF THE YARD. GO ON, HAVE A LOOK OUTSIDE.',w=Math.min(VW-20,tw(s,1)+24),x=VW/2-w/2,y=VH-(touchSeen?118:44);
+ r('rgba(20,14,30,.86)',x,y,w,18);r('#c0a8f0',x,y,3,18);text(s,x+12,y+5,1,'#ffffff',null)}
+/* hooks */
+(()=>{const pi=pauseItems;pauseItems=function(){const L=pi();if(pauseFrom==='raid'&&tutOn()&&!L.includes('tut'))L.splice(L.length-1,0,'tut');return L}})();
+(()=>{const pu=pauseUpdate;pauseUpdate=function(){const L=pauseItems();if(pressed('a')&&L[uiSel]==='tut'){SV.tutDone=1;svSave();state='raid';say('ERIN: Okay. You know what you are doing.',2.5,'#c0a8f0');return}pu()}})();
+(()=>{const ex=extractNow;extractNow=function(){if(tutOn()&&TUT[SV.tut.i]&&TUT[SV.tut.i].id==='home'){SV.tutDone=1;setTimeout(()=>say('ERIN: You came home. That is the whole trick. Every trip, come home.',4,'#c0a8f0'),400)}return ex.apply(this,arguments)}})();
+(()=>{const dh=drawHud;drawHud=function(){dh();if(state==='raid'&&!coop()){hx.setTransform(hudS,0,0,hudS,0,0);hudTut()}else if(state==='home'){hx.setTransform(hudS,0,0,hudS,0,0);hudTutHome()}}})();
+/* =====================================================================
    OUTDOOR CAT — the front of the box
    North Coast Studios splash, the title, the main menu, settings,
    credits, and the PLAY TOGETHER lobby: up to four controllers press A
@@ -4695,7 +4746,7 @@ function hudPause(){shell('PAUSED',pauseFrom==='raid'?areaName(CITY,C.x,C.y)||'O
   let y=40;const x=PX+18+mw,w=300-28-mw;for(const m of misList()){wrapPx(m.n,w,1).slice(0,2).forEach(l=>{text(l,x,y,1,m.ok?'#a8f080':'#ffffff',null);y+=10});text(m.ok?'DONE':m.p,x,y,1,m.ok?'#a8f080':'#ffd94d',null);y+=15}
   text('CARRYING '+RUN.pack.length+'/'+catStats().pack,x,196,1,'#c8d0e0',null)}
  else misRows(PX+14,44,270);
- const LB={go:'KEEP GOING',map:'THE TOWN MAP',mus:'MUSIC: '+(SV.mus===0?'OFF':'ON'),cat:'YOUR CAT',quit:pauseFrom==='home'?'QUIT TO TITLE':(pauseSure?'SURE? YOU LOSE WHAT YOU CARRY':'GIVE UP AND GO HOME')},ids=pauseItems(),it=ids.map(k=>LB[k]);
+ const LB={go:'KEEP GOING',map:'THE TOWN MAP',tut:'SKIP THE TIPS',mus:'MUSIC: '+(SV.mus===0?'OFF':'ON'),cat:'YOUR CAT',quit:pauseFrom==='home'?'QUIT TO TITLE':(pauseSure?'SURE? YOU LOSE WHAT YOU CARRY':'GIVE UP AND GO HOME')},ids=pauseItems(),it=ids.map(k=>LB[k]);
  it.forEach((s,i)=>{const yy=VH-12-ids.length*21+i*21,on=i===uiSel;hitbox(PX+50,yy-3,200,18,on,()=>{uiSel=i;pauseSure=false});r(on?'#ffd94d':'#0c0814',PX+49,yy-4,202,20);r(on?'#2a3242':'#1a2230',PX+50,yy-3,200,18);ctext(s,yy,1,ids[i]==='quit'?'#ff8a7a':'#ffffff',null)})}
 function hudEnd(win){const R0=RUN.result||{};r(win?'rgba(14,26,14,.86)':'rgba(30,10,12,.86)',0,0,VW,VH);
  const rv=R0.cause&&VNAME[R0.cause]&&R0.cause!=='bike';ctext(win?'HOME':R0.putdown?'THREE STRIKES':R0.caught?(R0.strike?'STRIKE '+R0.strike:'CAUGHT'):rv?'RUN OVER':'KNOCKED OUT',22,5,win?'#a8f080':'#ff6a5a','#120a18');

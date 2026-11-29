@@ -1,0 +1,32 @@
+/* The first trip, with Erin's tips.  usage: node test/tutorial.js */
+const {chromium}=require('playwright');const path=require('path');
+(async()=>{const br=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
+ const pg=await br.newPage({viewport:{width:960,height:540}});const errs=[];let fails=0;pg.on('pageerror',e=>errs.push(e.message));
+ await pg.goto('file://'+path.join(__dirname,'..','index.html'));await pg.waitForFunction(()=>window.__oc);
+ const ok=(c,m)=>{console.log((c?'  ok  ':'  FAIL ')+m);if(!c)fails++};const ev=(f,a)=>pg.evaluate(f,a);
+ await ev(()=>{window.__hold=true;localStorage.clear();__oc.OCF.reset();__oc.SV().cat={name:'MOCHI',coat:0,collar:0,girl:false};
+  window.KB=__oc.KEYS;window.hold=(k,n)=>{KB[k]=true;__oc.step(1/60,n);KB[k]=false;__oc.step(1/60,1)};window.tap=(k,n)=>hold(k,1);
+  window.put=(x,y)=>{const C=__oc.C;C.x=x;C.y=y;C.up=null;C.z=0;C.down=false;C.inv=0;CAM.init=false}});
+ const h=await ev(()=>{__oc.OCF.home();return{trips:SV.stats.trips,state}});
+ await pg.waitForTimeout(300);await pg.screenshot({path:path.join(__dirname,'shots','tutorial-yard.png')});
+ ok(h.trips===0&&h.state==='home','a new cat, in the yard: Erin points at the gate');
+ const s0=await ev(()=>{__oc.OCF.go();__oc.OCF.clear();RUN.spawnTT=99;return{on:tutOn(),i:SV.tut&&SV.tut.i,hint:TUT[0].hint()}});
+ ok(s0.on&&s0.i===0&&/WASD/.test(s0.hint),'the first trip: TIP 1/5 LOOK AROUND ('+s0.hint+')');
+ await pg.waitForTimeout(300);await pg.screenshot({path:path.join(__dirname,'shots','tutorial-tip.png')});
+ const s1=await ev(()=>{hold('KeyS',90);const a=SV.tut.i;KB.KeyV=true;hold('KeyS',120);KB.KeyV=false;__oc.step(1/60,1);return[a,SV.tut.i,TUT[2].hint()]});
+ ok(s1[0]===1&&s1[1]===2,'walk a bit: done; creep with SNEAK: done');
+ const s2=await ev(()=>{const t=tutTarget(),C=__oc.C;put(t[0],t[1]+12);C.ax=0;C.ay=-1;KB.KeyZ=true;__oc.step(1/60,200);KB.KeyZ=false;__oc.step(1/60,2);return{i:SV.tut.i,mark:!!t}});
+ ok(s2.mark&&s2.i===3,'the nearest trash can is marked: hold CLAW next to it and it is searched');
+ const s3=await ev(()=>{const C=__oc.C,car=RUN.M.cars.reduce((b,c)=>Math.hypot(c.x+c.w/2-C.x,c.y+c.h/2-C.y)<Math.hypot(b.x+b.w/2-C.x,b.y+b.h/2-C.y)?c:b);put(car.x+car.w/2,car.y-9);C.ax=0;C.ay=1;C.dashCd=0;hold('ShiftLeft',2);__oc.step(1/60,30);return{i:SV.tut.i,up:!!C.up}});
+ ok(s3.up&&s3.i===4,'face a parked car and POUNCE: up on top');
+ const s4=await ev(()=>{const C=__oc.C;C.up=null;C.z=0;extractNow();return{done:!!SV.tutDone,on:tutOn()}});
+ ok(s4.done&&!s4.on,'get home: the tips are done for good');
+ const k=await ev(()=>{const a=keyName('dash');touchSeen=true;const b=keyName('dash');touchSeen=false;return[a,b]});
+ ok(k[0]==='SHIFT'&&k[1]==='POUNCE','the tips name the buttons you have: '+k.join(' / '));
+ /* skip it */
+ const sk=await ev(()=>{localStorage.clear();__oc.OCF.reset();__oc.SV().cat={name:'MOCHI',coat:0,collar:0,girl:false};__oc.OCF.home();__oc.OCF.go();__oc.OCF.clear();hold('Enter',1);const L=pauseItems();uiSel=L.indexOf('tut');hold('KeyZ',1);return{had:L.includes('tut'),done:!!SV.tutDone,state}});
+ ok(sk.had&&sk.done&&sk.state==='raid','pause: SKIP THE TIPS');
+ const old=await ev(()=>{localStorage.clear();__oc.OCF.reset();SV.stats.trips=4;__oc.OCF.home();__oc.OCF.go();return tutOn()});
+ ok(!old,'an old save does not get the tips');
+ console.log(errs.length?'  ERRORS: '+errs.join(' | '):'  no page errors');if(errs.length)fails++;
+ console.log(fails?fails+' FAILED':'ALL PASSED');await br.close();process.exit(fails?1:0)})();

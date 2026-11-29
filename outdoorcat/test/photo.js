@@ -19,7 +19,7 @@ const {chromium}=require('playwright');const path=require('path');
  await ev(()=>new Promise(r=>{window.__hold=false;requestAnimationFrame(()=>requestAnimationFrame(()=>{window.__hold=true;r()}))}));
  const im=await ev(()=>{const e=SV.album['s:goose'];return e&&e.img?e.img.length:0});
  ok(im>800,'the scrapbook keeps the actual picture (a '+im+'-byte copy of the screen)');
- const again=await ev(()=>{const n0=Object.keys(SV.album).length;tap('KeyZ');return Object.keys(SV.album).length===n0&&RUN.film===10});
+ const again=await ev(()=>{const C=__oc.C,g=RUN.foes.find(e=>e.kind==='goose');if(g){g.x=C.x+70;g.y=C.y+4;g.flee=0}C.camOn=true;C.down=false;C.ax=1;C.ay=0;const n0=Object.keys(SV.album).length;tap('KeyZ');return Object.keys(SV.album).length===n0&&RUN.film===10});
  ok(again,'the same goose again: a photo, but nothing new for the book');
  /* moments */
  const m=await ev(()=>{const C=__oc.C,r={};go('storm');put(CITY.home.x,CITY.home.y+60);C.ax=1;C.ay=0;C.camOn=true;RUN.flash=1;r.light=photoSubjects()[0].k;
