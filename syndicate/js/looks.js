@@ -30,9 +30,10 @@
   // ---------------------------------------------------------------- every model with an id is built with its edit, and remembered
   const mk0 = G.makeChar;
   G.makeChar = function (look) {
-    if (!look || !look.id) return mk0.apply(this, arguments);
+    if (!look || !look.id) { const c0 = mk0.apply(this, arguments); if (c0 && c0.root) c0.root.userData.isChar = 1; return c0; }
     if (!SEEN[look.id]) SEEN[look.id] = clone(look);
     const c = mk0.call(this, merge(look, EDITS[look.id]));
+    if (c && c.root) c.root.userData.isChar = 1;
     (BUILT[look.id] = BUILT[look.id] || []).push({ c, look }); if (BUILT[look.id].length > 12) BUILT[look.id] = BUILT[look.id].filter(b => b.c.root && b.c.root.parent);
     return c;
   };

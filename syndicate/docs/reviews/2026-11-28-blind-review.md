@@ -36,4 +36,10 @@ Fixed four at a time, top of the list first.
 - [x] 25. A failed street roll now costs at most a third of your purse (5 coin minimum); paid choices still cost their price (`crew.js`, `events2.js`)
 - [x] 26. Wording that assumed touch: studio cards say "Press any button to skip" off a phone; Pip says "Pick it, or press View on a controller"; View opens the Comfort list in the hideout and the chip shows "(View)"; dice and Marc's table say Pick/Tap/Click to suit the device (`ui.js`, `guide.js`, `dice.js`, `mark3.js`, `main.js`)
 - [x] 27. Guest mode no longer shows a level or a Guild rank in the top bar (`ui.js`, `style.css`)
-- [ ] 28. Small layout issues (dice-result ✕, Armoury footer, goblins in front of the Guildmaster)
+- [x] 28. Small layout issues: the ✕ on letter cards (events, dice results) sits in the top corner, and the roll line there is dark ink instead of pale pink; anyone standing between the lens and the two people talking is hidden for the scene (`style.css`, `meet.js` clearShot, `looks.js`). The Armoury footer only covers the last row until you scroll; scrolled down, Hone sits clear above it, so it was left as is
+
+## Still open
+- 12 (part): dice notation in ability text, and the Guildmaster's nine buttons. Your call.
+- 13: the market locked before the first win. Your call.
+- 20: gore on by default. Your call.
+- From the earlier controller playtest: the "FINISHER" word on the third combo hit (it shares a name with the Guildmaster's finishers); front braziers not in the see-through fade; floating text over the HUD; the action bar during the victory cam.

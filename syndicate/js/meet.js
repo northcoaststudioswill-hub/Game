@@ -47,8 +47,19 @@
     box.querySelectorAll('button').forEach(b => b.onclick = () => { if (performance.now() - (D.chooseAt || 0) < 450) return; G.sfx('ui'); const c = D.o.choices[+b.dataset.i]; finish(false, c.go); });
     D.pick = 0; mark();
   }
+  // anyone standing between the lens and the two people talking steps out of the shot (hidden while the scene plays)
+  function clearShot(pos, look, n, y) {
+    const key = D.i + '|' + pos.map(v => v.toFixed(1)).join(','); if (D.shotKey === key) return; D.shotKey = key;
+    (D.hid || []).forEach(o => { o.visible = true; }); D.hid = [];
+    const sc = gfx.scene(); if (!sc) return; const v = new T.Vector3(), dx = look[0] - pos[0], dz = look[2] - pos[2], L2 = dx * dx + dz * dz || 1;
+    const mine = [D.npcC, D.you, W.walker && W.walker.char].filter(Boolean).map(c => c.root);
+    sc.traverse(o => { if (!o.userData.isChar || !o.visible || mine.includes(o)) return; o.getWorldPosition(v);
+      if (Math.hypot(v.x - n[0], v.z - n[1]) < 0.9 || Math.hypot(v.x - y[0], v.z - y[1]) < 0.9) return;       // the speakers themselves
+      const t = ((v.x - pos[0]) * dx + (v.z - pos[2]) * dz) / L2; if (t < 0.02 || t > 0.97) return;
+      const px = pos[0] + dx * t, pz = pos[2] + dz * t; if (Math.hypot(v.x - px, v.z - pz) < 1.15) { o.visible = false; D.hid.push(o); } });
+  }
   function finish(skipped, then) {
-    if (!D) return; const o = D.o;
+    if (!D) return; const o = D.o; (D.hid || []).forEach(q => { q.visible = true; });
     D.actors.forEach(a => a[1].remove(a[0].root)); if (D.wall) D.wall.cineWall(false); if (gfx.veil) gfx.veil(0.3); D.el.remove(); $('ui').classList.remove('talking'); D = G.talk = null; G.talkEndAt = performance.now(); gfx.cine = null;
     if (o.place === 'arena' && !then && G.scene === 'hub') gfx.setScene(W.get('hub').scene);
     if (then) then(); else if (o.done) o.done(skipped);
@@ -75,6 +86,7 @@
     else if (shot === 'ots') { pos = [y[0] + ux * 1.7 + px * side * 1.25, 2.1, y[1] + uz * 1.7 + pz * side * 1.25]; look = [n[0], nh - 0.15, n[1]]; fov = lerp(40, 36, k); }
     else if (shot === 'wide') { pos = [mx + px * side * 7.5 + ux * 1, lerp(3.4, 4.0, k), mz + pz * side * 7.5 + uz * 1]; look = [mx, 0.9, mz]; fov = 44; }
     else { pos = [mx + px * side * lerp(5.2, 4.7, k), 1.7, mz + pz * side * lerp(5.2, 4.7, k)]; look = [mx, 1.2, mz]; fov = 40; }
+    clearShot(pos, look, n, y);
     const j = 0.03; gfx.cine = { pos, look: [look[0] + Math.sin(now * 1.3) * j, look[1] + Math.sin(now * 1.9) * j, look[2]], fov: port ? Math.min(92, fov * 1.55) : fov, roll: shot === 'low' ? 0.05 : 0 };
     const speaking = ln && D.shown < ln.text.length;
     if (D.npcC) D.npcC.pose({ t: now, act: speaking && ln.who === 'npc' ? 'cast' : 'idle', prog: 0.2 });

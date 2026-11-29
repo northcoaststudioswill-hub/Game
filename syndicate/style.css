@@ -944,3 +944,8 @@ body.allplaces .tag.far.shut { opacity: 0.5; }
 @media (orientation: portrait) { #tbPlaces { font-size: 0; padding: 0.4rem 0.5rem; flex: none; } #tbPlaces::before { content: '\2316'; font-size: 1.15rem; } }
 .builder .bpad { margin: 0.2rem 0 0; font-size: 0.68rem; letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.7; text-align: center; }
 #topbar.guest .tb-rank, #topbar.guest .tb-hero small, #topbar.guest .tb-hero .bar.xp { display: none; }
+/* a letter-style card (an event, a dice result) keeps its header unpositioned, so its close button sits in the card's top corner instead of halfway down */
+.card.letter > h2:first-child > .card-x { top: 0.55rem; right: 0.55rem; transform: none; }
+.card.letter > h2:first-child > .card-x:active { transform: scale(0.94) !important; }
+/* on a parchment card the roll line is ink, not light: the pale colours meant for dark cards could not be read there */
+.card.letter .roll b { text-shadow: none; } .card.letter .roll.ok b { color: #1f6a35; } .card.letter .roll.no b { color: #8a1a12; } .card.letter .roll small { color: #5a4630 !important; }
