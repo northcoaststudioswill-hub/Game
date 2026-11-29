@@ -370,7 +370,7 @@ function selfOop(p) {
 }
 // how well a jump was timed for a block: 1 at the top of the jump (0.31 s up), 0 a quarter second either side
 function blockTiming(o) { return o.st === 'jump' ? clamp(1 - Math.abs(o.t - 0.31) / 0.26, 0, 1) : 0; }
-function timingTxt(o, tm) { if (MT.time - (o.tmTxt || -9) < 1) return; bookJump(o, tm, false); o.tmTxt = MT.time; if (tm < 0.45) floatTxt(o, o.t < 0.31 ? 'JUMPED EARLY' : 'JUMPED LATE', '#8d8d99'); }
+function timingTxt(o, tm) { if (MT.time - (o.tmTxt || -9) < 1) return; bookJump(o, tm, false); if (o.user && tm < 0.45) jitTip('block'); o.tmTxt = MT.time; if (tm < 0.45) floatTxt(o, o.t < 0.31 ? 'JUMPED EARLY' : 'JUMPED LATE', '#8d8d99'); }
 function blocked(p, o, tm) {
   if (typeof vipBlocked === 'function') vipBlocked(p);
   tm = tm === undefined ? blockTiming(o) : tm;

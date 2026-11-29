@@ -38,6 +38,7 @@ function navDir(f, from, m) {
 }
 // LB / RB flip through the tabs at the top of a menu
 function navTab(d) {
+  if (UI.cur && UI.cur.tabNav) { UI.cur.tabNav(d); const f = focusables(), first = f.findIndex(e => !e.closest('.tabs') && !e.closest('.grps') && !e.closest('.ph')); UI.focus = Math.max(0, first); paintFocus(); sfx('ui'); return true; }
   const tb = Array.from($('panel').querySelectorAll('.tabs .btn')); if (!tb.length) return false;
   let k = tb.findIndex(b => b.classList.contains('sel')); if (k < 0) k = tb.findIndex(b => !b.classList.contains('alt')); if (k < 0) k = 0;
   tb[(k + d + tb.length) % tb.length].click(); const f = focusables(), first = f.findIndex(e => !e.closest('.tabs') && !e.closest('.ph')); UI.focus = Math.max(0, first); paintFocus(); sfx('ui'); return true;
@@ -230,14 +231,21 @@ function uiBuilder(opts) {
 function buffTotals() { const t = {}; for (const s in S.worn) { const d = DRIPS[S.worn[s]]; if (d && d.buff) for (const k in d.buff) t[k] = (t[k] || 0) + d.buff[k]; } return t; }
 function header() {
   const r = rankOf(S.rep), nx = RANKS[r + 1];
-  return `<div class="hdr"><div class="ovr">${ovrOf(S.attrs)}</div><div><div class="f" style="font-size:20px">${esc(S.name)}</div><div class="sub">${STYLE[S.build.style].n} · ${fmtH(S.build.body.h)} · <span class="cy">${RANKS[r].n}</span> · ${S.rep.toLocaleString()}${nx ? ' / ' + nx.rep.toLocaleString() : ''} respect</div></div><div style="flex:1"></div>${vcLine()}</div>`;
+  return `<div class="hdr"><div class="ovr">${ovrOf(S.attrs)}</div><div><div class="f" style="font-size:20px">${esc(S.name)}</div><div class="sub">${STYLE[S.build.style].n} · ${fmtH(S.build.body.h)} · <span class="cy">${RANKS[r].n}</span> · ${S.rep.toLocaleString()}${nx ? ' / ' + nx.rep.toLocaleString() : ''} respect · ${freshTag(S.worn)}</div></div><div style="flex:1"></div>${vcLine()}</div>`;
 }
+const PL_NEW = { badges: 32, moves: 32, book: 33, pers: 35, spon: 28 };      /* the version (×100) a tab last got something new */
 function uiPlayer(tab) {
   const st = { tab: tab || 'attrs' };
-  const tabs = [['builds', 'BUILDS'], ['attrs', 'ATTRIBUTES'], ['badges', 'STREET SMARTS'], ['moves', 'MOVES'], ['pers', 'PERSONALITY'], ['crew', 'CREW'], ...(FB.on ? [['friends', 'FRIENDS']] : []), ['spon', 'SPONSOR'], ['ach', 'TROPHIES'], ['mag', 'CAGE MAG'], ['road', 'RANK ROAD'], ['opt', 'OPTIONS']];
+  // grouped (0.37): PLAYER · CAREER · SOCIAL · OPTIONS. LB / RB still walk every tab in order. A dot marks a tab with something new.
+  const groups = [['PLAYER', [['attrs', 'ATTRIBUTES'], ['badges', 'STREET SMARTS'], ['moves', 'MOVES'], ['pers', 'PERSONALITY'], ['builds', 'BUILDS']]], ['CAREER', [['book', 'THE BOOK'], ['ach', 'TROPHIES'], ['mag', 'CAGE MAG'], ['road', 'RANK ROAD']]], ['SOCIAL', [['crew', 'CREW'], ...(FB.on ? [['friends', 'FRIENDS']] : []), ['spon', 'SPONSOR']]], ['OPTIONS', [['opt', 'OPTIONS']]]];
+  const tabs = groups.flatMap(g => g[1]), grpOf = k => groups.find(g => g[1].some(t => t[0] === k)) || groups[0], seen = S.seenTab || (S.seenTab = {}), isNew = k => (seen[k] || 0) < (PL_NEW[k] || 0);
+  if (!tabs.some(t => t[0] === st.tab)) st.tab = 'attrs';
   openPanel(() => {
     UI.cur.live = st.tab === 'crew' || st.tab === 'friends';
-    let h = `<div class="ph"><h2>MY PLAYER</h2>${Btn('✕', uiClose, 'alt sm')}</div>` + header() + `<div class="tabs">` + tabs.map(t => Btn(t[1], () => { st.tab = t[0]; sfx('ui'); rerender(true); }, st.tab === t[0] ? 'sel' : 'alt')).join('') + `</div><div class="pb">`;
+    if (isNew(st.tab)) { seen[st.tab] = PL_NEW[st.tab]; save(); } const G = grpOf(st.tab);
+    UI.cur.tabNav = d => { const i = tabs.findIndex(t => t[0] === st.tab); st.tab = tabs[(i + d + tabs.length) % tabs.length][0]; rerender(true); };
+    let h = `<div class="ph"><h2>MY PLAYER</h2>${Btn('✕', uiClose, 'alt sm')}</div>` + header() + `<div class="grps">` + groups.map(g => Btn(g[0] + (g[1].some(t => isNew(t[0])) ? ' •' : ''), () => { st.tab = g[1][0][0]; sfx('ui'); rerender(true); }, 'sm ' + (g === G ? '' : 'alt'))).join('') + `</div><div class="tabs">` + G[1].map(t => Btn(t[1] + (isNew(t[0]) ? ' •' : ''), () => { st.tab = t[0]; sfx('ui'); rerender(true); }, st.tab === t[0] ? 'sel' : 'alt')).join('') + `</div><div class="pb">`;
+    if (st.tab === 'book') { const T = (S.vbook && S.vbook.all) || {}, g = T.g || 0; h += `<div class="card sel"><h3>THE BOOK</h3><p>${g ? `${g} games · ${T.w || 0}-${g - (T.w || 0)} · ${(T.pts / g).toFixed(1)} PPG · ${((T.ast || 0) / g).toFixed(1)} APG · ${((T.reb || 0) / g).toFixed(1)} RPG` : 'No games in the book yet.'}</p><p class="mu">Career, highs, the game log, your shot chart, tendencies and a scouting report. Also at THE LAB on the Block.</p><div style="margin-top:6px">${Btn('OPEN THE BOOK', () => uiStatBook())}</div></div>`; return h + `</div>`; }
     if (st.tab === 'builds') {
       h += `<p class="mu" style="margin:2px 0 8px">Up to ${MAX_SLOTS} builds. Each has its own body, attributes, street smarts, moves and fit. HC, Respect, the drip and moves you own, and your crib are shared. Online games use the active build.</p>`;
       S.slots[S.slot] = slotSnap();
@@ -337,7 +345,7 @@ function fitPhotos() {
 // ---------- drip depot / closet ----------
 function uiShop(closet, tab, opt) {
   opt = opt || {}; const only = opt.only || null;
-  const st = { slot: tab || 'top', orig: {} }; if (W) { W.look = true; W.me.face = W.yaw + Math.PI; W.me.vx = W.me.vz = 0; }
+  const st = { slot: tab || 'top', orig: {} }; if (!closet) setTimeout(() => jitTip('plug'), 400); if (W) { W.look = true; W.me.face = W.yaw + Math.PI; W.me.vx = W.me.vz = 0; }
   const r = () => rankOf(S.rep);
   openPanel(() => {
     let h = `<div class="ph"><h2>${opt.title || (closet ? 'CLOSET' : 'THE PLUG')}</h2>${vcLine()}${Btn('✕', uiClose, 'alt sm')}</div><div class="tabs">` + (only ? SLOTS.filter(s => only.includes(s[0])) : SLOTS).map(s => Btn(s[1], () => { st.slot = s[0]; sfx('ui'); rerender(true); }, st.slot === s[0] ? 'sel' : 'alt')).join('') + (only ? '' : Btn('★ FITS', () => { st.slot = 'fits'; sfx('ui'); rerender(true); }, st.slot === 'fits' ? 'sel' : 'alt')) + (closet || opt.mirror ? Btn('MIRROR', () => { st.slot = 'mirror'; sfx('ui'); rerender(true); }, st.slot === 'mirror' ? 'sel' : 'alt') + (closet ? Btn('PHOTOS', () => { st.slot = 'photos'; sfx('ui'); rerender(true); }, st.slot === 'photos' ? 'sel' : 'alt') : '') : '') + `</div><div class="pb"><div class="card" style="margin-bottom:8px"><p>${freshLine(S.worn)}</p>${st.orig && Object.keys(st.orig).length ? `<p class="mu" style="margin-top:4px">Trying things on: anything you don't buy comes off when you leave.</p>` : ''}</div>` + (closet && W ? `<div class="card sel" style="margin-bottom:8px"><div class="row" style="flex-wrap:wrap"><div class="g"><h3>📸 FIT CHECK</h3><p>Strike a pose, the camera circles you, snap it.</p></div>${Btn('FIT CHECK', fitCheck)}</div></div>` : '') + `<div class="grid">`;
@@ -356,7 +364,7 @@ function uiShop(closet, tab, opt) {
       else if (d.src === 'ach') act = `<span class="tag" style="color:var(--heat)">TROPHY REWARD</span>`;
       else if (d.src === 'bum') act = `<span class="tag" style="color:var(--heat)">A FIEND MIGHT HAVE ONE</span>`;
       else if (lockR) act = `<span class="tag or">RANK: ${RANKS[d.rank].n}</span>`;
-      else act = (closet ? '' : Btn('TRY ON', () => { if (!(d.slot in st.orig)) st.orig[d.slot] = S.worn[d.slot]; S.worn[d.slot] = d.id; worldPlayerRig(); sfx('ui'); rerender(); }, 'sm alt') + ' ') + Btn('BUY · ' + price + ' HC', () => { S.vc -= price; S.owned.push(d.id); delete st.orig[d.slot]; S.worn[d.slot] = d.id; sfx('buy'); toast('NEW DRIP: ' + d.n, RAR[d.r][0] + (bf ? ' · ' + bf : '')); save(); worldPlayerRig(); checkAch(); rerender(); }, 'sm', S.vc < price);
+      else act = (closet ? '' : Btn('TRY ON', () => { S.triedOn = 1; if (!(d.slot in st.orig)) st.orig[d.slot] = S.worn[d.slot]; S.worn[d.slot] = d.id; worldPlayerRig(); sfx('ui'); rerender(); }, 'sm alt') + ' ') + Btn('BUY · ' + price + ' HC', () => { S.vc -= price; S.owned.push(d.id); delete st.orig[d.slot]; S.worn[d.slot] = d.id; sfx('buy'); toast('NEW DRIP: ' + d.n, RAR[d.r][0] + (bf ? ' · ' + bf : '')); save(); worldPlayerRig(); checkAch(); rerender(); }, 'sm', S.vc < price);
       h += `<div class="card ${eq ? 'sel' : ''} ${!own && lockR ? 'lock' : ''}" style="border-left:5px solid ${RAR[d.r][1]}"><div class="row"><span class="sw" style="background:${d.c};width:22px;height:22px;margin:0;border-width:2px"></span><h3 class="g">${d.n}</h3></div><span class="tag" style="color:${RAR[d.r][1]}">${RAR[d.r][0]}</span> <span class="tag mu">+${FRESH_W[d.r]} FRESH</span><p class="buff" style="margin-top:4px;font-weight:700">${bf || '<span class="mu">looks only</span>'}</p><div style="margin-top:6px">${act}</div></div>`;
     }
     if (!items.length) h += `<p class="mu">Nothing here yet.</p>`;

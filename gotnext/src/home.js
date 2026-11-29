@@ -316,7 +316,7 @@ function buildCrib() {
   spot(9.4, 14.6, 1.6, 'CRIB UPGRADES', () => uiCrib());
   spot(-4.5, 9.5, 1.8, 'DRILLS', () => uiDrills('crib'));
   spot(0, 6.5, 2.2, 'SHOOT AROUND', () => startPractice('free'));
-  spot(4.5, 9.5, 1.8, 'HOST A RUN (play here)', () => uiHostRun());
+  spot(4.5, 9.5, 1.8, 'HOST A RUN (play here)', () => uiHostRun()); setTimeout(() => jitTip('crib'), 1500);
   } else spot(0, 21.2, 1.8, '♥ LIKE THIS CRIB (L)', () => likeCrib());
   spot(0, 22.6, 1.8, 'BACK TO THE BLOCK', () => enterWorld('hub', -12.4, 5.8, Math.PI / 2));
   // upgrade props, courtside

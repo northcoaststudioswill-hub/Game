@@ -6,6 +6,7 @@ const AVE = { roof: [0, -10.2], store: [-6.4, -1.5], barber: [6.4, -1.5], fame: 
 const AVE_GATE = [11.4, 17.4];
 const AVE_CHAIR = [7.1, 2.0];      // the barber's chair on the east sidewalk, facing the street      // on The Block: the alley out of the back lot
 function buildAve() {
+  if (S && !S.aveSeen) { S.aveSeen = 1; save(); }
   if (typeof ROOMS !== 'undefined' && !ROOMS.ave) { ROOMS.ave = ROOMS.hub; ostRoom('ave'); }
   scene.background = new THREE.Color(0x17131e); scene.fog = new THREE.Fog(0x17131e, 30, 130);
   baseLights(scene, 0xffd9c0, 0x2e2a36, 0xffc6a0, 1.3);

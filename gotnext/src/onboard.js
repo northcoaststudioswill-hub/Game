@@ -1,0 +1,69 @@
+// GOT NEXT — 0.37: the first week. After Walk-On and Coach's lesson plan, a short run of goals walks a new player through
+// everything the game grew (trash talk, block timing, THE BOOK, errands, try-on and FRESH, smarts you earn, the new drills,
+// celebrations, Trey's self-bets, the home court, personality levels, sponsors). Three at a time: the next three open when
+// these are done, or the next day. Each pays, and SHOW ME walks you there (or opens it). The goal line on the Block shows the
+// next one. And a one-time tip the first moment each thing matters (jitTip).
+'use strict';
+const L_ = k => (S.life && S.life[k]) || 0, VB = () => (S.vbook && S.vbook.all) || {};
+const WEEK = [
+  [{ id: 'win', n: 'Win a game at THE CAGES', s: 'walk up to a court gate', done: () => L_('wins') >= 1, at: [0, -10.3], vc: 80, rep: 15 },
+   { id: 'talk', n: 'Talk after a big play', s: 'TALK right after a make, a block or a steal: ' + (typeof IS_TOUCH !== 'undefined' && IS_TOUCH ? 'the TALK button' : 'T or d-pad ↓'), done: () => (VB().talk || 0) >= 1, at: [0, -10.3], vc: 60, rep: 10 },
+   { id: 'green', n: 'Hit a green', s: 'let go at the top of the jump', done: () => L_('greens') >= 1, at: [0, -10.3], vc: 60, rep: 10 }],
+  [{ id: 'book', n: 'Open THE BOOK', s: 'by THE LAB: your stats and tendencies', done: () => !!S.bookSeen, at: [-13.6, -2.4], open: () => uiStatBook(), vc: 50, rep: 8 },
+   { id: 'errand', n: 'Run an errand', s: 'Sal or Aaron: GOT ANY WORK?', done: () => L_('errands') >= 1, at: [10.2, -2.6], vc: 60, rep: 10 },
+   { id: 'tryon', n: 'Try something on at THE PLUG', s: 'TRY ON, see your FRESH rating', done: () => !!S.triedOn, at: [13.6, -5.6], vc: 50, rep: 8 }],
+  [{ id: 'blockdrill', n: 'Bronze in Block Party', s: 'Coach Overtime: time your jump', done: () => ((S.drills.blockparty || {}).medal || 0) >= 1, at: [-3.4, 4.0], open: () => uiDrills('hub'), vc: 90, rep: 15 },
+   { id: 'smart', n: 'Grow a street smart by doing it', s: 'every smart has a bar: fill it in games', done: () => !!S.bxEarned, open: () => uiPlayer('badges'), vc: 80, rep: 15 },
+   { id: 'celeb', n: 'Set a celebration for a moment', s: 'MY PLAYER → MOVES: after a dunk, a three, a stop, the winner', done: () => !!(S.moves.cel && Object.values(S.moves.cel).some(Boolean)), open: () => uiPlayer('moves'), vc: 40, rep: 8 }],
+  [{ id: 'selfbet', n: 'Bet on yourself at Trey\'s', s: 'pick what you will do next game', done: () => (S.selfBetN || 0) >= 1, at: [-12.9, 2.1], vc: 60, rep: 10 },
+   { id: 'homerun', n: 'Host a run at your crib', s: 'GO HOME → HOST A RUN', done: () => !!(S.vbook && S.vbook.by && S.vbook.by.home), at: [-13.4, 5.8], vc: 120, rep: 20 },
+   { id: 'perslv', n: 'Get a personality to level 2', s: 'wear it in games (Tape Deck)', done: () => typeof PER !== 'undefined' && Object.keys(S.persXP || {}).some(id => persLvl(id) >= 2), at: [13.6, 5.8], vc: 80, rep: 15 }],
+  [{ id: 'fresh', n: 'Get FRESH', s: 'a fit worth 10 or more (THE PLUG)', done: () => freshOf(S.worn).t >= 1, at: [13.6, -5.6], vc: 100, rep: 20 },
+   { id: 'avenue', n: 'Walk THE AVENUE', s: 'the store, the barber, the roof', done: () => !!S.aveSeen, vc: 60, rep: 10 },
+   { id: 'sponsor', n: 'Sign a sponsor', s: 'brands call as your Respect grows', done: () => !!S.spon, open: () => uiPlayer('spon'), vc: 150, rep: 25 }],
+];
+const WEEK_ALL = 500;
+function weekState() { const W_ = S.week || (S.week = { b: 0, day: dayKey(), got: {} }); return W_; }
+// pay what got done, open the next three when these are done (or a day has passed)
+function weekCheck(quiet) {
+  if (!S || !S.created) return 0; const K = weekState(); let paid = 0;
+  for (let b = 0; b <= Math.min(K.b, WEEK.length - 1); b++) for (const g of WEEK[b]) if (!K.got[g.id] && g.done()) { K.got[g.id] = 1; S.vc += g.vc; gainRep(g.rep); paid++; if (!quiet) toast('FIRST WEEK · ' + g.n, `+${g.vc} HC · +${g.rep} Respect`, 'ach'); }
+  if (K.b < WEEK.length) { const cur = WEEK[K.b], all = cur.every(g => K.got[g.id]), t = dayKey(); if (all || K.day !== t) { if (K.b < WEEK.length - 1 || all) { K.b++; K.day = t; if (K.b < WEEK.length && !quiet) toast('FIRST WEEK', 'Three new goals on Coach\'s board.', 'tip'); } } }
+  if (!K.all && WEEK.every(r => r.every(g => K.got[g.id]))) { K.all = 1; S.vc += WEEK_ALL; if (!quiet) toast('FIRST WEEK DONE', `+${WEEK_ALL} HC. You know the Block now.`, 'ach'); }
+  if (paid || K.all) save(); return paid;
+}
+function weekOpen() { const K = weekState(); const out = []; for (let b = 0; b <= Math.min(K.b, WEEK.length - 1); b++) for (const g of WEEK[b]) if (!K.got[g.id]) out.push(g); return out; }
+function weekShow(g) { if (g.open) { uiClose(); g.open(); return; } if (g.at && W && W.kind === 'hub') { uiClose(); W.auto = { x: g.at[0], z: g.at[1], n: g.n.toUpperCase() }; sfx('ui'); return; } if (g.id === 'avenue' || g.at) { uiClose(); enterWorld('hub', 0, -8.4, 0); setTimeout(() => { if (W && g.at) W.auto = { x: g.at[0], z: g.at[1], n: g.n.toUpperCase() }; else if (W) { const s = W.spots.find(x => /THE AVENUE/.test(x.label)); if (s) W.auto = { x: s.x, z: s.z, n: 'THE AVENUE' }; } }, 300); } }
+function weekTab() {
+  weekCheck(true); const K = weekState(); let h = `<p class="mu">Three at a time. Do them for HC and Respect (and ${WEEK_ALL} more for all fifteen); the next three open when these are done, or tomorrow. SHOW ME takes you there.</p><div class="grid">`;
+  WEEK.forEach((row, b) => row.forEach(g => { const got = !!K.got[g.id], open = b <= K.b;
+    h += `<div class="card ${got ? 'sel' : open ? '' : 'lock'}"><h3 style="color:${got ? 'var(--go)' : 'var(--bone)'}">${got ? '✓ ' : ''}${esc(g.n)}</h3><p class="mu">${open ? esc(g.s) : 'Opens later this week'}</p><p class="mu" style="font-size:11px">+${g.vc} HC · +${g.rep} Respect</p>${!got && open && (g.at || g.open || g.id === 'avenue') ? `<div style="margin-top:6px">${Btn('SHOW ME', () => weekShow(g), 'sm')}</div>` : ''}</div>`; }));
+  return h + `</div>`;
+}
+// the goal line on the Block: the next open one that has a place
+function weekGoal() { if (!S.created || !S.tut) return null; const g = weekOpen().find(x => x.at); return g ? { t: 'FIRST WEEK: ' + g.n, s: g.s, x: g.at[0], z: g.at[1] } : null; }
+
+// ---- just in time: the first moment each thing matters
+const JIT = {
+  talk: ['TRASH TALK', () => `Big play! ${typeof IS_TOUCH !== 'undefined' && IS_TOUCH ? 'Tap TALK' : I_PAD() ? 'Press d-pad ↓' : 'Press T'} in the next few seconds to say something. It fires you up, or wakes up your man.`],
+  block: ['BLOCK TIMING', () => 'Be at the top of your jump as the ball leaves his hand. Early or late, the block rarely comes. Coach\'s BLOCK PARTY drill practises it.'],
+  errand: ['ERRANDS', () => 'Sal and Aaron have work for HC: GOT ANY WORK? in their menu. Three jobs a day each.'],
+  plug: ['TRY IT ON', () => 'TRY ON puts a piece on you right here. Everything you wear adds to FRESH, which pays Respect. Walk out without buying and it comes off.'],
+  trey: ['BET ON YOURSELF', () => 'Trey takes bets on your next game: pick up to three things you will do. All of them have to hit.'],
+  book: ['THE BOOK', () => 'Your stats, shot chart, tendencies and a scouting report. Defenders read it too: drive one way all the time and they sit on that hand.'],
+  crib: ['HOST A RUN', () => 'Play Street games on your own court. Lights and a scoreboard (CRIB UPGRADES) make home games pay more.'],
+  smarts: ['SMARTS GROW BY DOING', () => 'Every street smart fills from its own thing in games (ankles, blocks, open threes...). MY PLAYER → STREET SMARTS shows the bars.'],
+};
+function jitTip(k) { const J = JIT[k]; if (J) firstTip('jit_' + k, J[0], J[1]()); }
+// on the Block: walk near a place for the first time
+function jitNear(me) { if (!W || W.kind !== 'hub' || MT || !S.tut) return; const near = (x, z, r) => Math.hypot(me.x - x, me.z - z) < r;
+  if (near(10.2, -2.6, 3) || near(7.6, -9.4, 3)) jitTip('errand'); if (near(-13.6, -2.4, 2.6)) jitTip('book'); if (near(-12.9, 2.1, 2.6)) jitTip('trey'); }
+// HOW IT WORKS: the newer systems (Coach's board)
+HOWTO.push(
+  { t: 'Trash talk and celebrations', b: 'Right after a big play (a make, a dunk, a block, a steal, ankles) press {d-pad ↓|T|TALK}. It FIRES YOU UP (a small boost to everything for a while) or WAKES UP your man (he defends harder). Dunks, blocks and ankles back it up; talking while behind is a gamble. Set a celebration for each moment in MY PLAYER → MOVES.', drill: 'talkdrill' },
+  { t: 'Blocks and steals', b: 'A block counts at the top of your jump as the ball leaves his hand: early or late and it rarely comes. A good one gets pinned to the glass, tipped to a teammate, or a CHASE-DOWN from behind. Jump the passing lane the moment the pass leaves his hands for a PERFECT READ.', drill: 'blockparty' },
+  { t: 'Street smarts by doing', b: 'Every smart has a bar that fills from its own thing in games (Ankle Breaker: ankles; No Fly Zone: blocks; Leave Him Open: open threes...). Fill it and the next tier is yours, if the attribute backs it up. Smarts points still buy one straight away.' },
+  { t: 'THE BOOK', b: 'By THE LAB. Career and averages by mode, highs, a game log, your shot chart, tendencies on both ends and a scouting report. Defenders read it: drive one way most of the time and the good ones sit on that hand.' },
+  { t: 'Drip and FRESH', b: 'Every piece boosts something, more the rarer it is (up to +8 on any rating). FRESH adds up everything you wear and pays Respect and starting Bravado; a whole fit from one game pays HC. TRY ON at THE PLUG before you buy.' },
+  { t: 'Errands, bets and the crib', b: 'Sal and Aaron have three jobs a day each for HC. Trey takes bets on your own next game (BET ON YOURSELF). At your crib, buy lights and a scoreboard and HOST A RUN on your own court. Personalities level up as you wear them.' },
+);

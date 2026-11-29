@@ -28,7 +28,7 @@ const pct = (a, b) => b ? Math.round(a / b * 100) + '%' : '—', avg = (v, g) =>
 function bookLine(T) { const g = T.g || 0; return `<td>${g}</td><td>${g ? (T.w || 0) + '-' + (g - (T.w || 0)) : '—'}</td><td>${avg(T.pts || 0, g)}</td><td>${avg(T.ast || 0, g)}</td><td>${avg(T.reb || 0, g)}</td><td>${avg(T.stl || 0, g)}</td><td>${avg(T.blk || 0, g)}</td><td>${pct(T.fgm || 0, T.fga || 0)}</td>`; }
 function bar(n, v, of, col) { const w = of ? Math.round(v / of * 100) : 0; return `<div class="row" style="margin-top:4px"><div class="g" style="min-width:120px">${n}</div><div class="ab" style="flex:1"><i style="width:${w}%;background:${col || 'var(--heat)'}"></i></div><div class="av" style="width:auto">${of ? w + '%' : '—'}</div></div>`; }
 function uiStatBook(tab) {
-  const B = bookData(), V = vipData(), st = { tab: tab || 'pro' };
+  S.bookSeen = 1; save(); const B = bookData(), V = vipData(), st = { tab: tab || 'pro' };
   openPanel(() => {
     const T = B.all, g = T.g || 0, b = V.g;
     let h = `<div class="ph"><h2>THE BOOK · ${esc(S.name || 'YOU')}</h2>${Btn('✕', uiClose, 'alt sm')}</div><div class="tabs">` + [['pro', 'PROFILE'], ['shoot', 'SHOOTING'], ['tend', 'TENDENCIES'], ['log', 'GAME LOG'], ['scout', 'SCOUTING']].map(([k, n]) => Btn(n, () => { st.tab = k; rerender(true); }, st.tab === k ? 'sel' : 'alt')).join('') + `</div><div class="pb">`;

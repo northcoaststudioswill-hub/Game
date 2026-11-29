@@ -129,6 +129,8 @@ function finishGame(res, m, tier, st, cfg) {
   { const pu = persGame(s); if (pu.length) { notes.push(...pu.map(u => 'PERSONALITY ' + u)); setTimeout(() => toast('PERSONALITY LEVEL UP', pu.join(' · '), 'ach'), 3000); } }      /* Tape Deck levels */
   { const ups = bxGame(s); if (ups.length) { pts.push(...ups.map(u => 'EARNED: ' + u)); save(); } }      /* smarts you grew by doing the thing */
   if (pts.length) setTimeout(() => { toast('STREET SMARTS', pts.join(' · '), 'ach'); sfx('unlock'); }, 1600);
+  if (Object.values(S.bprog || {}).some(v => v > 0)) setTimeout(() => jitTip('smarts'), 5200);
+  setTimeout(() => weekCheck(), 4200);      /* onboard.js */
   uiResults(res, { vc, rep, bxp: bx, pts, notes }, st ? () => launchGame(m, tier, st) : null);
 }
 function afterPractice(res, back, lot) {

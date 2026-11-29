@@ -14,6 +14,29 @@ Design questions from the same reviews, settled in 0.21: a 7'3" slasher's Dunk c
 off); OVR is three quarters the best 12 ratings plus a quarter of all 19 (weighted), so twelve 90s and seven 40s reads 88, not 92;
 a brand-new player gets RUN ONE NOW next to HIT THE BLOCK, straight into a Street 2v2. (Game length is decided: lucky 7, win by 2.)
 
+## Added (0.37.0) — UI / UX: the controller bot, onboarding, MY PLAYER, phones
+
+- **Controller bot** (tests/padbot.mjs): plays with nothing but a virtual Xbox pad. Title → builder → START → the Block,
+  Walk-On, MY PLAYER through every tab with RB, then every place on the Block and at the crib (walk up, A, B back out), Coach's
+  FIRST WEEK and SHOW ME, Trey's self-bets, THE BOOK, and TALK on the d-pad in a game. In every panel it walks the menu's own
+  d-pad navigation as a graph: 63 panels, every button reachable, no dead spots, no page errors. Writes report.json and
+  screenshots. (It found the Avenue gate is a walk-in, not a menu, and that Louie's spot moves with the dog: both fine.)
+- **First week** (onboard.js): fifteen goals in five threes covering everything from 0.21 on (win, TALK, a green · THE BOOK,
+  an errand, TRY ON · Block Party bronze, a smart grown by doing, a celebration per moment · bet on yourself, host a run, a
+  personality to level 2 · FRESH, the Avenue, a sponsor). Each pays HC and Respect (+500 for all), the next three open when
+  these are done or the next day, the goal line on the Block points at the next one, and Coach's board has a FIRST WEEK tab
+  with SHOW ME. **Just-in-time tips** the first time each thing matters: a big play (TALK), a mistimed block, near Sal or Aaron
+  (errands), THE PLUG (try-on, FRESH), Trey (self-bets), THE BOOK, your crib (HOST A RUN), smarts progress after a game.
+  HOW IT WORKS has six new entries.
+- **MY PLAYER grouped:** PLAYER (attributes, smarts, moves, personality, builds) · CAREER (THE BOOK, trophies, CAGE mag, rank
+  road) · SOCIAL (crew, friends, sponsor) · OPTIONS. LB / RB still walk every tab in order across groups. A dot marks a tab (and
+  its group) with something new until you open it. The header shows your FRESH rating.
+- **Phones** (tests/phone37.mjs): 25 panels at iPhone size, nothing past the screen edge (wide tables scroll inside themselves),
+  TALK on screen and clear of the other buttons. Toasts move to the bottom while a menu is open on a phone (they sat on the
+  panel's title).
+- **Test fixes:** bigs.mjs counted a blocked hook as the last shot's make (stale `B.make`); blocked shots are misses now, 300
+  tries a side. The sky hook still beats the hook over a hand, but only by about 3–5 points in 100.
+
 ## Added (0.36.0) — polish: misses, bumps, fouls, camera
 
 - **Misses that look real.** An airball is decided at the release and flies short of the rim (it used to fly to the rim and pop

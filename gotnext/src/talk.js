@@ -15,7 +15,7 @@ const TALK_LINES = {
   ankles: ['GET UP', 'MIND YOUR STEP', 'ANKLES CHECK', 'SKATES ON'],
 };
 const WOKE_LINES = ['OH, IT\'S LIKE THAT?', 'KEEP TALKING', 'BET.', 'NOW I\'M LOCKED IN', 'YOU WOKE ME UP'];
-function bigPlay(p, kind) { if (!p || !MT || MT.practice || MT.drill) return; p.bigT = MT.time; p.bigK = kind; if (!p.user && !p.remote) aiTalk(p); }
+function bigPlay(p, kind) { if (!p || !MT || MT.practice || MT.drill) return; p.bigT = MT.time; p.bigK = kind; if (p.user && !p.remote) jitTip('talk'); if (!p.user && !p.remote) aiTalk(p); }
 function talkOpen(p) { return !!(p && MT && p.bigT !== undefined && MT.time - p.bigT < TALK_WIN && p.talkAt !== p.bigT && !MT.practice && !MT.drill); }
 function talkMark(p) { const M_ = MT, d = M_.P.find(o => o.team !== p.team && o.man === p) || nearestOpp(p)[0]; return d; }
 // how it goes: a loud play backs you up; trailing does not
@@ -94,7 +94,7 @@ function bxGame(st) {
 }
 function bxCheck() {
   const up = []; S.bprog = S.bprog || {};
-  for (const b of BADGES) { const t0 = S.badges[b.id] || 0; let t = t0; while (t < 4 && (S.bprog[b.id] || 0) >= bxNeed(b, t + 1) && (S.attrs[b.req[0]] || 0) >= b.req[t + 1]) t++; if (t > t0) { S.badges[b.id] = t; up.push(b.n + ' → ' + TIERS[t]); } }
+  for (const b of BADGES) { const t0 = S.badges[b.id] || 0; let t = t0; while (t < 4 && (S.bprog[b.id] || 0) >= bxNeed(b, t + 1) && (S.attrs[b.req[0]] || 0) >= b.req[t + 1]) t++; if (t > t0) { S.badges[b.id] = t; S.bxEarned = 1; up.push(b.n + ' → ' + TIERS[t]); } }
   return up;
 }
 function bxRow(b) {

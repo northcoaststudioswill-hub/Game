@@ -19,12 +19,12 @@ const post = (x, z, H, dunk) => p.evaluate(([x, z, H, dunk]) => { const P = __pi
 await game('s2');
 const sk = await post(0.6, 4.1, 2.13, 60); ok('a 7-footer\'s post hook is a SKY HOOK', sk.st === 'shoot' && sk.sky, JSON.stringify(sk));
 const hk = await post(0.6, 4.1, 1.93, 60); ok('a 6\'4" post hook is a plain hook', hk.st === 'shoot' && !hk.sky, JSON.stringify(hk));
-// the sky hook is harder to contest: same defender, same spot, compare make rates over 40 each
+// the sky hook is harder to contest: same defender, same spot, compare make rates over 300 each
 const rate = sky => p.evaluate(sky => { const P = __pit, M = P.MT, me = M.me, ev = P.ev; let made = 0;
-  for (let i = 0; i < 120; i++) { M.phase = 'live'; me.st = 'free'; me.x = 0.6; me.z = 4.6; const d = M.P.find(q => q.team !== me.team); d.x = 0.45; d.z = 3.8; d.st = 'jump'; d.handsUp = true; M.B.state = 'held'; M.B.holder = me;
-    ev('startShot')(me, 'stick', true, { sky }); me.shot.hold = me.shot.rel; ev('releaseShot')(me); if (M.B.make) made++; d.st = 'free'; }
+  for (let i = 0; i < 300; i++) { M.phase = 'live'; me.st = 'free'; me.x = 0.6; me.z = 4.6; const d = M.P.find(q => q.team !== me.team); d.x = 0.45; d.z = 3.8; d.st = 'jump'; d.handsUp = true; M.B.state = 'held'; M.B.holder = me;
+    ev('startShot')(me, 'stick', true, { sky }); me.shot.hold = me.shot.rel; ev('releaseShot')(me); if (M.B.state === 'shot' && M.B.make) made++; d.st = 'free'; }      /* a blocked shot is a miss (it used to read the last shot's make) */
   return made; }, sky);
-const r0 = await rate(false), r1 = await rate(true); ok('…and it beats a contest more often', r1 > r0, `hook ${r0}/120, sky hook ${r1}/120 from 4.6 m over a hand`);
+const r0 = await rate(false), r1 = await rate(true); ok('…and it beats a contest more often', r1 > r0, `hook ${r0}/300, sky hook ${r1}/300 from 4.6 m over a hand`);
 const dd = await post(0.5, 2.3, 2.0, 85); ok('a dunker\'s drop step ends in a DROP-STEP DUNK', dd.st === 'finish' && dd.type === 'dunk', JSON.stringify(dd));
 const dl = await post(0.5, 2.3, 2.0, 55); ok('a non-dunker\'s drop step is still a layup', dl.st === 'finish' && dl.type === 'layup', JSON.stringify(dl));
 // the short roll: 3v3, you call the pick, both their men jump you, the screener stops at the line

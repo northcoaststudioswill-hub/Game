@@ -157,6 +157,8 @@ body[data-state=world]:not(.busy):not(.building) #emobar{display:flex}
 .btn:disabled,.btn[disabled]{opacity:.3;cursor:default}.btn.focus{background:var(--heat);color:#fff}.btn:active:not(:disabled){transform:translateY(1px);background:var(--heat);color:#fff}
 body.touch .btn{min-height:42px}body.touch .btn.sm{min-height:38px;padding:10px 16px 10px 12px;font-size:10.5px}body.touch .ph .btn.sm{min-width:44px;min-height:40px}body.touch select{min-height:40px;font-size:16px}body.touch input[type=text],body.touch textarea{font-size:16px}body.touch input[type=range]{height:36px}
 body.touch .tabs{flex-wrap:wrap;overflow-x:visible}body.touch .tabs .btn{min-height:38px;padding:10px 12px}body.touch .card .btn.sm{margin:2px 0}
+.grps{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 6px}.grps .btn{letter-spacing:.08em}
+#panel table{display:block;overflow-x:auto;max-width:100%;-webkit-overflow-scrolling:touch}#panel table td{white-space:nowrap;padding:2px 6px}
 .tabs{display:flex;gap:2px;flex-wrap:wrap;flex:none;margin-bottom:12px;touch-action:pan-x;scrollbar-width:none;border-bottom:1px solid var(--line)}.tabs::-webkit-scrollbar{display:none}
 @media (max-width:1180px){body:not(.touch) .tabs .btn{padding:10px 8px}}
 .tabs .btn{font-size:10px;padding:10px 12px;flex:none;clip-path:none;background:transparent;color:var(--ash);box-shadow:none}.tabs .btn.sel{color:var(--bone);box-shadow:inset 0 -3px 0 var(--heat)}.tabs .btn.focus{background:var(--grit);color:var(--bone)}
@@ -192,6 +194,7 @@ table{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-numeric:
 @keyframes tick{to{transform:translateX(-100%)}}
 /* ---- toasts ---- */
 #toasts{position:fixed;right:max(12px,var(--sar));top:calc(10px + var(--sat));z-index:40;display:flex;flex-direction:column;align-items:flex-end;gap:5px;pointer-events:none;width:min(88vw,340px)}
+@media (max-width:700px){body.busy #toasts{top:auto;bottom:calc(14px + env(safe-area-inset-bottom,0px));flex-direction:column-reverse;opacity:.96}}      /* a phone with a menu open: toasts at the bottom, off the panel's title */
 .toast{background:rgba(17,17,20,.96);border:1px solid var(--line);border-left:3px solid var(--gold);padding:9px 12px;font:900 12px/1.2 var(--d);font-stretch:125%;text-transform:uppercase;animation:tin 3.4s forwards;width:100%}
 .toast small{display:block;font:500 10px/1.4 var(--m);letter-spacing:.04em;text-transform:none;color:var(--ash);margin-top:3px}.toast.ach{border-left-color:var(--heat)}.toast.rank{border-left-color:var(--ice);font-size:15px}
 @keyframes tin{0%{opacity:0;transform:translateX(40px)}6%{opacity:1;transform:none}90%{opacity:1}100%{opacity:0}}
@@ -254,7 +257,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 (function(){
 // GOT NEXT — data: everything a designer would want to edit lives here.
 'use strict';
-const VERSION = '0.36.0';
+const VERSION = '0.37.0';
 // The brand in one place. Rename the game here and the title, signs, codes and docs strings follow.
 const BRAND = {
   name: 'GOT NEXT', a: 'GOT', b: 'NEXT', code: 'GN',
@@ -3340,7 +3343,7 @@ function selfOop(p) {
 }
 // how well a jump was timed for a block: 1 at the top of the jump (0.31 s up), 0 a quarter second either side
 function blockTiming(o) { return o.st === 'jump' ? clamp(1 - Math.abs(o.t - 0.31) / 0.26, 0, 1) : 0; }
-function timingTxt(o, tm) { if (MT.time - (o.tmTxt || -9) < 1) return; bookJump(o, tm, false); o.tmTxt = MT.time; if (tm < 0.45) floatTxt(o, o.t < 0.31 ? 'JUMPED EARLY' : 'JUMPED LATE', '#8d8d99'); }
+function timingTxt(o, tm) { if (MT.time - (o.tmTxt || -9) < 1) return; bookJump(o, tm, false); if (o.user && tm < 0.45) jitTip('block'); o.tmTxt = MT.time; if (tm < 0.45) floatTxt(o, o.t < 0.31 ? 'JUMPED EARLY' : 'JUMPED LATE', '#8d8d99'); }
 function blocked(p, o, tm) {
   if (typeof vipBlocked === 'function') vipBlocked(p);
   tm = tm === undefined ? blockTiming(o) : tm;
@@ -4754,7 +4757,7 @@ const TALK_LINES = {
   ankles: ['GET UP', 'MIND YOUR STEP', 'ANKLES CHECK', 'SKATES ON'],
 };
 const WOKE_LINES = ['OH, IT\'S LIKE THAT?', 'KEEP TALKING', 'BET.', 'NOW I\'M LOCKED IN', 'YOU WOKE ME UP'];
-function bigPlay(p, kind) { if (!p || !MT || MT.practice || MT.drill) return; p.bigT = MT.time; p.bigK = kind; if (!p.user && !p.remote) aiTalk(p); }
+function bigPlay(p, kind) { if (!p || !MT || MT.practice || MT.drill) return; p.bigT = MT.time; p.bigK = kind; if (p.user && !p.remote) jitTip('talk'); if (!p.user && !p.remote) aiTalk(p); }
 function talkOpen(p) { return !!(p && MT && p.bigT !== undefined && MT.time - p.bigT < TALK_WIN && p.talkAt !== p.bigT && !MT.practice && !MT.drill); }
 function talkMark(p) { const M_ = MT, d = M_.P.find(o => o.team !== p.team && o.man === p) || nearestOpp(p)[0]; return d; }
 // how it goes: a loud play backs you up; trailing does not
@@ -4833,7 +4836,7 @@ function bxGame(st) {
 }
 function bxCheck() {
   const up = []; S.bprog = S.bprog || {};
-  for (const b of BADGES) { const t0 = S.badges[b.id] || 0; let t = t0; while (t < 4 && (S.bprog[b.id] || 0) >= bxNeed(b, t + 1) && (S.attrs[b.req[0]] || 0) >= b.req[t + 1]) t++; if (t > t0) { S.badges[b.id] = t; up.push(b.n + ' → ' + TIERS[t]); } }
+  for (const b of BADGES) { const t0 = S.badges[b.id] || 0; let t = t0; while (t < 4 && (S.bprog[b.id] || 0) >= bxNeed(b, t + 1) && (S.attrs[b.req[0]] || 0) >= b.req[t + 1]) t++; if (t > t0) { S.badges[b.id] = t; S.bxEarned = 1; up.push(b.n + ' → ' + TIERS[t]); } }
   return up;
 }
 function bxRow(b) {
@@ -5830,6 +5833,8 @@ function goalStep(me) {
     const drilled = Object.values(S.drills || {}).some(d => (d.medal || 0) >= 1), games = (S.life && S.life.games) || 0;
     if (!drilled && !S.coachMet && games < 3) G = { t: 'Talk to Coach Overtime', s: 'by the DRILLS board · drills pay you to learn', x: -3.4, z: 4.0 };
     else if (games < 1) G = { t: 'Call next at THE CAGES', s: 'walk up to a court gate and press ' + (I_PAD() ? 'A' : 'E'), x: 0, z: -10.3 };
+    if (!G) G = weekGoal();      /* onboard.js: the first week */
+    jitNear(me); if ((W.wkN = (W.wkN || 0) + 1) % 150 === 0) weekCheck();
   }
   if (!G) { if (g.style.display !== 'none') g.style.display = 'none'; return; }
   if (g.dataset.t !== G.t) { g.dataset.t = G.t; g.lastElementChild.innerHTML = esc(G.t) + '<small>' + esc(G.s) + '</small>'; }
@@ -5982,6 +5987,7 @@ const AVE = { roof: [0, -10.2], store: [-6.4, -1.5], barber: [6.4, -1.5], fame: 
 const AVE_GATE = [11.4, 17.4];
 const AVE_CHAIR = [7.1, 2.0];      // the barber's chair on the east sidewalk, facing the street      // on The Block: the alley out of the back lot
 function buildAve() {
+  if (S && !S.aveSeen) { S.aveSeen = 1; save(); }
   if (typeof ROOMS !== 'undefined' && !ROOMS.ave) { ROOMS.ave = ROOMS.hub; ostRoom('ave'); }
   scene.background = new THREE.Color(0x17131e); scene.fog = new THREE.Fog(0x17131e, 30, 130);
   baseLights(scene, 0xffd9c0, 0x2e2a36, 0xffc6a0, 1.3);
@@ -6194,7 +6200,7 @@ const pct = (a, b) => b ? Math.round(a / b * 100) + '%' : '—', avg = (v, g) =>
 function bookLine(T) { const g = T.g || 0; return `<td>${g}</td><td>${g ? (T.w || 0) + '-' + (g - (T.w || 0)) : '—'}</td><td>${avg(T.pts || 0, g)}</td><td>${avg(T.ast || 0, g)}</td><td>${avg(T.reb || 0, g)}</td><td>${avg(T.stl || 0, g)}</td><td>${avg(T.blk || 0, g)}</td><td>${pct(T.fgm || 0, T.fga || 0)}</td>`; }
 function bar(n, v, of, col) { const w = of ? Math.round(v / of * 100) : 0; return `<div class="row" style="margin-top:4px"><div class="g" style="min-width:120px">${n}</div><div class="ab" style="flex:1"><i style="width:${w}%;background:${col || 'var(--heat)'}"></i></div><div class="av" style="width:auto">${of ? w + '%' : '—'}</div></div>`; }
 function uiStatBook(tab) {
-  const B = bookData(), V = vipData(), st = { tab: tab || 'pro' };
+  S.bookSeen = 1; save(); const B = bookData(), V = vipData(), st = { tab: tab || 'pro' };
   openPanel(() => {
     const T = B.all, g = T.g || 0, b = V.g;
     let h = `<div class="ph"><h2>THE BOOK · ${esc(S.name || 'YOU')}</h2>${Btn('✕', uiClose, 'alt sm')}</div><div class="tabs">` + [['pro', 'PROFILE'], ['shoot', 'SHOOTING'], ['tend', 'TENDENCIES'], ['log', 'GAME LOG'], ['scout', 'SCOUTING']].map(([k, n]) => Btn(n, () => { st.tab = k; rerender(true); }, st.tab === k ? 'sel' : 'alt')).join('') + `</div><div class="pb">`;
@@ -6929,7 +6935,7 @@ function selfCard(st, rr) {
   h += `<div class="card"><p class="mu">Pick up to three things you will do in your next game. Every one has to hit.</p><div style="margin-top:6px">` + SELF_PROPS.map(p => Btn(`${p.n} ${p.o}`, () => { const i = ids.indexOf(p.id); if (i >= 0) ids.splice(i, 1); else if (ids.length < 3) ids.push(p.id); if (p.id === 'big' && ids.includes('win')) ids.splice(ids.indexOf('win'), 1); if (p.id === 'win' && ids.includes('big')) ids.splice(ids.indexOf('big'), 1); if (p.id === 'p7' && ids.includes('p4')) ids.splice(ids.indexOf('p4'), 1); if (p.id === 'p4' && ids.includes('p7')) ids.splice(ids.indexOf('p7'), 1); sfx('ui'); rr(); }, 'sm ' + (ids.includes(p.id) ? '' : 'alt'))).join(' ') + `</div>`;
   h += `<div style="margin-top:6px">${[25, 50, 100, 250, 500].map(s => Btn(s + '', () => { st.selfStake = s; rr(); }, 'sm ' + (stake === s ? '' : 'alt'))).join(' ')}</div>`;
   if (ids.length) h += `<p style="margin-top:6px">Odds <b>${o}</b> · pays <b class="cy">${Math.round(stake * o)} HC</b></p>`;
-  h += `<div style="margin-top:6px">${Btn(room <= 0 ? 'TREY IS TAPPED OUT TODAY' : 'BET ON ME · ' + stake + ' HC', () => { S.vc -= stake; vice().book -= stake; vice().net -= stake; S.selfBet = { ids: ids.slice(), stake, odds: o, t: Date.now() }; st.self = []; save(); uiHud(); sfx('buy'); toast('TICKET IN', 'Trey: "Bold. I like bold. Bold pays my rent."'); rr(); }, 'sm', !ids.length || S.vc < stake || room <= 0)}</div></div>`;
+  h += `<div style="margin-top:6px">${Btn(room <= 0 ? 'TREY IS TAPPED OUT TODAY' : 'BET ON ME · ' + stake + ' HC', () => { S.vc -= stake; vice().book -= stake; vice().net -= stake; S.selfBet = { ids: ids.slice(), stake, odds: o, t: Date.now() }; S.selfBetN = (S.selfBetN || 0) + 1; st.self = []; save(); uiHud(); sfx('buy'); toast('TICKET IN', 'Trey: "Bold. I like bold. Bold pays my rent."'); rr(); }, 'sm', !ids.length || S.vc < stake || room <= 0)}</div></div>`;
   return h;
 }
 // after a real game
@@ -7233,6 +7239,75 @@ function guideStep(dt) {
   if (moving) locoAnim(n.rig, n.x, n.z, n.face, dt, undefined, undefined, 0.5);
   else { n.rig.root.position.set(n.x, 0, n.z); n.rig.root.rotation.y = n.face; applyPose(n.rig, wave ? poseOf('call', W.t, {}) : crowdPose('watch', W.t, { ph: n.ph }, n.rig.prof), dt); }
 }
+// GOT NEXT — 0.37: the first week. After Walk-On and Coach's lesson plan, a short run of goals walks a new player through
+// everything the game grew (trash talk, block timing, THE BOOK, errands, try-on and FRESH, smarts you earn, the new drills,
+// celebrations, Trey's self-bets, the home court, personality levels, sponsors). Three at a time: the next three open when
+// these are done, or the next day. Each pays, and SHOW ME walks you there (or opens it). The goal line on the Block shows the
+// next one. And a one-time tip the first moment each thing matters (jitTip).
+'use strict';
+const L_ = k => (S.life && S.life[k]) || 0, VB = () => (S.vbook && S.vbook.all) || {};
+const WEEK = [
+  [{ id: 'win', n: 'Win a game at THE CAGES', s: 'walk up to a court gate', done: () => L_('wins') >= 1, at: [0, -10.3], vc: 80, rep: 15 },
+   { id: 'talk', n: 'Talk after a big play', s: 'TALK right after a make, a block or a steal: ' + (typeof IS_TOUCH !== 'undefined' && IS_TOUCH ? 'the TALK button' : 'T or d-pad ↓'), done: () => (VB().talk || 0) >= 1, at: [0, -10.3], vc: 60, rep: 10 },
+   { id: 'green', n: 'Hit a green', s: 'let go at the top of the jump', done: () => L_('greens') >= 1, at: [0, -10.3], vc: 60, rep: 10 }],
+  [{ id: 'book', n: 'Open THE BOOK', s: 'by THE LAB: your stats and tendencies', done: () => !!S.bookSeen, at: [-13.6, -2.4], open: () => uiStatBook(), vc: 50, rep: 8 },
+   { id: 'errand', n: 'Run an errand', s: 'Sal or Aaron: GOT ANY WORK?', done: () => L_('errands') >= 1, at: [10.2, -2.6], vc: 60, rep: 10 },
+   { id: 'tryon', n: 'Try something on at THE PLUG', s: 'TRY ON, see your FRESH rating', done: () => !!S.triedOn, at: [13.6, -5.6], vc: 50, rep: 8 }],
+  [{ id: 'blockdrill', n: 'Bronze in Block Party', s: 'Coach Overtime: time your jump', done: () => ((S.drills.blockparty || {}).medal || 0) >= 1, at: [-3.4, 4.0], open: () => uiDrills('hub'), vc: 90, rep: 15 },
+   { id: 'smart', n: 'Grow a street smart by doing it', s: 'every smart has a bar: fill it in games', done: () => !!S.bxEarned, open: () => uiPlayer('badges'), vc: 80, rep: 15 },
+   { id: 'celeb', n: 'Set a celebration for a moment', s: 'MY PLAYER → MOVES: after a dunk, a three, a stop, the winner', done: () => !!(S.moves.cel && Object.values(S.moves.cel).some(Boolean)), open: () => uiPlayer('moves'), vc: 40, rep: 8 }],
+  [{ id: 'selfbet', n: 'Bet on yourself at Trey\'s', s: 'pick what you will do next game', done: () => (S.selfBetN || 0) >= 1, at: [-12.9, 2.1], vc: 60, rep: 10 },
+   { id: 'homerun', n: 'Host a run at your crib', s: 'GO HOME → HOST A RUN', done: () => !!(S.vbook && S.vbook.by && S.vbook.by.home), at: [-13.4, 5.8], vc: 120, rep: 20 },
+   { id: 'perslv', n: 'Get a personality to level 2', s: 'wear it in games (Tape Deck)', done: () => typeof PER !== 'undefined' && Object.keys(S.persXP || {}).some(id => persLvl(id) >= 2), at: [13.6, 5.8], vc: 80, rep: 15 }],
+  [{ id: 'fresh', n: 'Get FRESH', s: 'a fit worth 10 or more (THE PLUG)', done: () => freshOf(S.worn).t >= 1, at: [13.6, -5.6], vc: 100, rep: 20 },
+   { id: 'avenue', n: 'Walk THE AVENUE', s: 'the store, the barber, the roof', done: () => !!S.aveSeen, vc: 60, rep: 10 },
+   { id: 'sponsor', n: 'Sign a sponsor', s: 'brands call as your Respect grows', done: () => !!S.spon, open: () => uiPlayer('spon'), vc: 150, rep: 25 }],
+];
+const WEEK_ALL = 500;
+function weekState() { const W_ = S.week || (S.week = { b: 0, day: dayKey(), got: {} }); return W_; }
+// pay what got done, open the next three when these are done (or a day has passed)
+function weekCheck(quiet) {
+  if (!S || !S.created) return 0; const K = weekState(); let paid = 0;
+  for (let b = 0; b <= Math.min(K.b, WEEK.length - 1); b++) for (const g of WEEK[b]) if (!K.got[g.id] && g.done()) { K.got[g.id] = 1; S.vc += g.vc; gainRep(g.rep); paid++; if (!quiet) toast('FIRST WEEK · ' + g.n, `+${g.vc} HC · +${g.rep} Respect`, 'ach'); }
+  if (K.b < WEEK.length) { const cur = WEEK[K.b], all = cur.every(g => K.got[g.id]), t = dayKey(); if (all || K.day !== t) { if (K.b < WEEK.length - 1 || all) { K.b++; K.day = t; if (K.b < WEEK.length && !quiet) toast('FIRST WEEK', 'Three new goals on Coach\'s board.', 'tip'); } } }
+  if (!K.all && WEEK.every(r => r.every(g => K.got[g.id]))) { K.all = 1; S.vc += WEEK_ALL; if (!quiet) toast('FIRST WEEK DONE', `+${WEEK_ALL} HC. You know the Block now.`, 'ach'); }
+  if (paid || K.all) save(); return paid;
+}
+function weekOpen() { const K = weekState(); const out = []; for (let b = 0; b <= Math.min(K.b, WEEK.length - 1); b++) for (const g of WEEK[b]) if (!K.got[g.id]) out.push(g); return out; }
+function weekShow(g) { if (g.open) { uiClose(); g.open(); return; } if (g.at && W && W.kind === 'hub') { uiClose(); W.auto = { x: g.at[0], z: g.at[1], n: g.n.toUpperCase() }; sfx('ui'); return; } if (g.id === 'avenue' || g.at) { uiClose(); enterWorld('hub', 0, -8.4, 0); setTimeout(() => { if (W && g.at) W.auto = { x: g.at[0], z: g.at[1], n: g.n.toUpperCase() }; else if (W) { const s = W.spots.find(x => /THE AVENUE/.test(x.label)); if (s) W.auto = { x: s.x, z: s.z, n: 'THE AVENUE' }; } }, 300); } }
+function weekTab() {
+  weekCheck(true); const K = weekState(); let h = `<p class="mu">Three at a time. Do them for HC and Respect (and ${WEEK_ALL} more for all fifteen); the next three open when these are done, or tomorrow. SHOW ME takes you there.</p><div class="grid">`;
+  WEEK.forEach((row, b) => row.forEach(g => { const got = !!K.got[g.id], open = b <= K.b;
+    h += `<div class="card ${got ? 'sel' : open ? '' : 'lock'}"><h3 style="color:${got ? 'var(--go)' : 'var(--bone)'}">${got ? '✓ ' : ''}${esc(g.n)}</h3><p class="mu">${open ? esc(g.s) : 'Opens later this week'}</p><p class="mu" style="font-size:11px">+${g.vc} HC · +${g.rep} Respect</p>${!got && open && (g.at || g.open || g.id === 'avenue') ? `<div style="margin-top:6px">${Btn('SHOW ME', () => weekShow(g), 'sm')}</div>` : ''}</div>`; }));
+  return h + `</div>`;
+}
+// the goal line on the Block: the next open one that has a place
+function weekGoal() { if (!S.created || !S.tut) return null; const g = weekOpen().find(x => x.at); return g ? { t: 'FIRST WEEK: ' + g.n, s: g.s, x: g.at[0], z: g.at[1] } : null; }
+
+// ---- just in time: the first moment each thing matters
+const JIT = {
+  talk: ['TRASH TALK', () => `Big play! ${typeof IS_TOUCH !== 'undefined' && IS_TOUCH ? 'Tap TALK' : I_PAD() ? 'Press d-pad ↓' : 'Press T'} in the next few seconds to say something. It fires you up, or wakes up your man.`],
+  block: ['BLOCK TIMING', () => 'Be at the top of your jump as the ball leaves his hand. Early or late, the block rarely comes. Coach\'s BLOCK PARTY drill practises it.'],
+  errand: ['ERRANDS', () => 'Sal and Aaron have work for HC: GOT ANY WORK? in their menu. Three jobs a day each.'],
+  plug: ['TRY IT ON', () => 'TRY ON puts a piece on you right here. Everything you wear adds to FRESH, which pays Respect. Walk out without buying and it comes off.'],
+  trey: ['BET ON YOURSELF', () => 'Trey takes bets on your next game: pick up to three things you will do. All of them have to hit.'],
+  book: ['THE BOOK', () => 'Your stats, shot chart, tendencies and a scouting report. Defenders read it too: drive one way all the time and they sit on that hand.'],
+  crib: ['HOST A RUN', () => 'Play Street games on your own court. Lights and a scoreboard (CRIB UPGRADES) make home games pay more.'],
+  smarts: ['SMARTS GROW BY DOING', () => 'Every street smart fills from its own thing in games (ankles, blocks, open threes...). MY PLAYER → STREET SMARTS shows the bars.'],
+};
+function jitTip(k) { const J = JIT[k]; if (J) firstTip('jit_' + k, J[0], J[1]()); }
+// on the Block: walk near a place for the first time
+function jitNear(me) { if (!W || W.kind !== 'hub' || MT || !S.tut) return; const near = (x, z, r) => Math.hypot(me.x - x, me.z - z) < r;
+  if (near(10.2, -2.6, 3) || near(7.6, -9.4, 3)) jitTip('errand'); if (near(-13.6, -2.4, 2.6)) jitTip('book'); if (near(-12.9, 2.1, 2.6)) jitTip('trey'); }
+// HOW IT WORKS: the newer systems (Coach's board)
+HOWTO.push(
+  { t: 'Trash talk and celebrations', b: 'Right after a big play (a make, a dunk, a block, a steal, ankles) press {d-pad ↓|T|TALK}. It FIRES YOU UP (a small boost to everything for a while) or WAKES UP your man (he defends harder). Dunks, blocks and ankles back it up; talking while behind is a gamble. Set a celebration for each moment in MY PLAYER → MOVES.', drill: 'talkdrill' },
+  { t: 'Blocks and steals', b: 'A block counts at the top of your jump as the ball leaves his hand: early or late and it rarely comes. A good one gets pinned to the glass, tipped to a teammate, or a CHASE-DOWN from behind. Jump the passing lane the moment the pass leaves his hands for a PERFECT READ.', drill: 'blockparty' },
+  { t: 'Street smarts by doing', b: 'Every smart has a bar that fills from its own thing in games (Ankle Breaker: ankles; No Fly Zone: blocks; Leave Him Open: open threes...). Fill it and the next tier is yours, if the attribute backs it up. Smarts points still buy one straight away.' },
+  { t: 'THE BOOK', b: 'By THE LAB. Career and averages by mode, highs, a game log, your shot chart, tendencies on both ends and a scouting report. Defenders read it: drive one way most of the time and the good ones sit on that hand.' },
+  { t: 'Drip and FRESH', b: 'Every piece boosts something, more the rarer it is (up to +8 on any rating). FRESH adds up everything you wear and pays Respect and starting Bravado; a whole fit from one game pays HC. TRY ON at THE PLUG before you buy.' },
+  { t: 'Errands, bets and the crib', b: 'Sal and Aaron have three jobs a day each for HC. Trey takes bets on your own next game (BET ON YOURSELF). At your crib, buy lights and a scoreboard and HOST A RUN on your own court. Personalities level up as you wear them.' },
+);
 // GOT NEXT — replays. The last few seconds of every game are always in memory (where each body and the ball were, 15 times
 // a second). When a play of yours makes the CAGE cover, those seconds are kept with it. A replay plays back in the real
 // court from any angle, can be saved as a video file, and can be posted to THE WALL for everyone the game is shared with.
@@ -7652,7 +7727,7 @@ function buildCrib() {
   spot(9.4, 14.6, 1.6, 'CRIB UPGRADES', () => uiCrib());
   spot(-4.5, 9.5, 1.8, 'DRILLS', () => uiDrills('crib'));
   spot(0, 6.5, 2.2, 'SHOOT AROUND', () => startPractice('free'));
-  spot(4.5, 9.5, 1.8, 'HOST A RUN (play here)', () => uiHostRun());
+  spot(4.5, 9.5, 1.8, 'HOST A RUN (play here)', () => uiHostRun()); setTimeout(() => jitTip('crib'), 1500);
   } else spot(0, 21.2, 1.8, '♥ LIKE THIS CRIB (L)', () => likeCrib());
   spot(0, 22.6, 1.8, 'BACK TO THE BLOCK', () => enterWorld('hub', -12.4, 5.8, Math.PI / 2));
   // upgrade props, courtside
@@ -8003,6 +8078,7 @@ function navDir(f, from, m) {
 }
 // LB / RB flip through the tabs at the top of a menu
 function navTab(d) {
+  if (UI.cur && UI.cur.tabNav) { UI.cur.tabNav(d); const f = focusables(), first = f.findIndex(e => !e.closest('.tabs') && !e.closest('.grps') && !e.closest('.ph')); UI.focus = Math.max(0, first); paintFocus(); sfx('ui'); return true; }
   const tb = Array.from($('panel').querySelectorAll('.tabs .btn')); if (!tb.length) return false;
   let k = tb.findIndex(b => b.classList.contains('sel')); if (k < 0) k = tb.findIndex(b => !b.classList.contains('alt')); if (k < 0) k = 0;
   tb[(k + d + tb.length) % tb.length].click(); const f = focusables(), first = f.findIndex(e => !e.closest('.tabs') && !e.closest('.ph')); UI.focus = Math.max(0, first); paintFocus(); sfx('ui'); return true;
@@ -8195,14 +8271,21 @@ function uiBuilder(opts) {
 function buffTotals() { const t = {}; for (const s in S.worn) { const d = DRIPS[S.worn[s]]; if (d && d.buff) for (const k in d.buff) t[k] = (t[k] || 0) + d.buff[k]; } return t; }
 function header() {
   const r = rankOf(S.rep), nx = RANKS[r + 1];
-  return `<div class="hdr"><div class="ovr">${ovrOf(S.attrs)}</div><div><div class="f" style="font-size:20px">${esc(S.name)}</div><div class="sub">${STYLE[S.build.style].n} · ${fmtH(S.build.body.h)} · <span class="cy">${RANKS[r].n}</span> · ${S.rep.toLocaleString()}${nx ? ' / ' + nx.rep.toLocaleString() : ''} respect</div></div><div style="flex:1"></div>${vcLine()}</div>`;
+  return `<div class="hdr"><div class="ovr">${ovrOf(S.attrs)}</div><div><div class="f" style="font-size:20px">${esc(S.name)}</div><div class="sub">${STYLE[S.build.style].n} · ${fmtH(S.build.body.h)} · <span class="cy">${RANKS[r].n}</span> · ${S.rep.toLocaleString()}${nx ? ' / ' + nx.rep.toLocaleString() : ''} respect · ${freshTag(S.worn)}</div></div><div style="flex:1"></div>${vcLine()}</div>`;
 }
+const PL_NEW = { badges: 32, moves: 32, book: 33, pers: 35, spon: 28 };      /* the version (×100) a tab last got something new */
 function uiPlayer(tab) {
   const st = { tab: tab || 'attrs' };
-  const tabs = [['builds', 'BUILDS'], ['attrs', 'ATTRIBUTES'], ['badges', 'STREET SMARTS'], ['moves', 'MOVES'], ['pers', 'PERSONALITY'], ['crew', 'CREW'], ...(FB.on ? [['friends', 'FRIENDS']] : []), ['spon', 'SPONSOR'], ['ach', 'TROPHIES'], ['mag', 'CAGE MAG'], ['road', 'RANK ROAD'], ['opt', 'OPTIONS']];
+  // grouped (0.37): PLAYER · CAREER · SOCIAL · OPTIONS. LB / RB still walk every tab in order. A dot marks a tab with something new.
+  const groups = [['PLAYER', [['attrs', 'ATTRIBUTES'], ['badges', 'STREET SMARTS'], ['moves', 'MOVES'], ['pers', 'PERSONALITY'], ['builds', 'BUILDS']]], ['CAREER', [['book', 'THE BOOK'], ['ach', 'TROPHIES'], ['mag', 'CAGE MAG'], ['road', 'RANK ROAD']]], ['SOCIAL', [['crew', 'CREW'], ...(FB.on ? [['friends', 'FRIENDS']] : []), ['spon', 'SPONSOR']]], ['OPTIONS', [['opt', 'OPTIONS']]]];
+  const tabs = groups.flatMap(g => g[1]), grpOf = k => groups.find(g => g[1].some(t => t[0] === k)) || groups[0], seen = S.seenTab || (S.seenTab = {}), isNew = k => (seen[k] || 0) < (PL_NEW[k] || 0);
+  if (!tabs.some(t => t[0] === st.tab)) st.tab = 'attrs';
   openPanel(() => {
     UI.cur.live = st.tab === 'crew' || st.tab === 'friends';
-    let h = `<div class="ph"><h2>MY PLAYER</h2>${Btn('✕', uiClose, 'alt sm')}</div>` + header() + `<div class="tabs">` + tabs.map(t => Btn(t[1], () => { st.tab = t[0]; sfx('ui'); rerender(true); }, st.tab === t[0] ? 'sel' : 'alt')).join('') + `</div><div class="pb">`;
+    if (isNew(st.tab)) { seen[st.tab] = PL_NEW[st.tab]; save(); } const G = grpOf(st.tab);
+    UI.cur.tabNav = d => { const i = tabs.findIndex(t => t[0] === st.tab); st.tab = tabs[(i + d + tabs.length) % tabs.length][0]; rerender(true); };
+    let h = `<div class="ph"><h2>MY PLAYER</h2>${Btn('✕', uiClose, 'alt sm')}</div>` + header() + `<div class="grps">` + groups.map(g => Btn(g[0] + (g[1].some(t => isNew(t[0])) ? ' •' : ''), () => { st.tab = g[1][0][0]; sfx('ui'); rerender(true); }, 'sm ' + (g === G ? '' : 'alt'))).join('') + `</div><div class="tabs">` + G[1].map(t => Btn(t[1] + (isNew(t[0]) ? ' •' : ''), () => { st.tab = t[0]; sfx('ui'); rerender(true); }, st.tab === t[0] ? 'sel' : 'alt')).join('') + `</div><div class="pb">`;
+    if (st.tab === 'book') { const T = (S.vbook && S.vbook.all) || {}, g = T.g || 0; h += `<div class="card sel"><h3>THE BOOK</h3><p>${g ? `${g} games · ${T.w || 0}-${g - (T.w || 0)} · ${(T.pts / g).toFixed(1)} PPG · ${((T.ast || 0) / g).toFixed(1)} APG · ${((T.reb || 0) / g).toFixed(1)} RPG` : 'No games in the book yet.'}</p><p class="mu">Career, highs, the game log, your shot chart, tendencies and a scouting report. Also at THE LAB on the Block.</p><div style="margin-top:6px">${Btn('OPEN THE BOOK', () => uiStatBook())}</div></div>`; return h + `</div>`; }
     if (st.tab === 'builds') {
       h += `<p class="mu" style="margin:2px 0 8px">Up to ${MAX_SLOTS} builds. Each has its own body, attributes, street smarts, moves and fit. HC, Respect, the drip and moves you own, and your crib are shared. Online games use the active build.</p>`;
       S.slots[S.slot] = slotSnap();
@@ -8302,7 +8385,7 @@ function fitPhotos() {
 // ---------- drip depot / closet ----------
 function uiShop(closet, tab, opt) {
   opt = opt || {}; const only = opt.only || null;
-  const st = { slot: tab || 'top', orig: {} }; if (W) { W.look = true; W.me.face = W.yaw + Math.PI; W.me.vx = W.me.vz = 0; }
+  const st = { slot: tab || 'top', orig: {} }; if (!closet) setTimeout(() => jitTip('plug'), 400); if (W) { W.look = true; W.me.face = W.yaw + Math.PI; W.me.vx = W.me.vz = 0; }
   const r = () => rankOf(S.rep);
   openPanel(() => {
     let h = `<div class="ph"><h2>${opt.title || (closet ? 'CLOSET' : 'THE PLUG')}</h2>${vcLine()}${Btn('✕', uiClose, 'alt sm')}</div><div class="tabs">` + (only ? SLOTS.filter(s => only.includes(s[0])) : SLOTS).map(s => Btn(s[1], () => { st.slot = s[0]; sfx('ui'); rerender(true); }, st.slot === s[0] ? 'sel' : 'alt')).join('') + (only ? '' : Btn('★ FITS', () => { st.slot = 'fits'; sfx('ui'); rerender(true); }, st.slot === 'fits' ? 'sel' : 'alt')) + (closet || opt.mirror ? Btn('MIRROR', () => { st.slot = 'mirror'; sfx('ui'); rerender(true); }, st.slot === 'mirror' ? 'sel' : 'alt') + (closet ? Btn('PHOTOS', () => { st.slot = 'photos'; sfx('ui'); rerender(true); }, st.slot === 'photos' ? 'sel' : 'alt') : '') : '') + `</div><div class="pb"><div class="card" style="margin-bottom:8px"><p>${freshLine(S.worn)}</p>${st.orig && Object.keys(st.orig).length ? `<p class="mu" style="margin-top:4px">Trying things on: anything you don't buy comes off when you leave.</p>` : ''}</div>` + (closet && W ? `<div class="card sel" style="margin-bottom:8px"><div class="row" style="flex-wrap:wrap"><div class="g"><h3>📸 FIT CHECK</h3><p>Strike a pose, the camera circles you, snap it.</p></div>${Btn('FIT CHECK', fitCheck)}</div></div>` : '') + `<div class="grid">`;
@@ -8321,7 +8404,7 @@ function uiShop(closet, tab, opt) {
       else if (d.src === 'ach') act = `<span class="tag" style="color:var(--heat)">TROPHY REWARD</span>`;
       else if (d.src === 'bum') act = `<span class="tag" style="color:var(--heat)">A FIEND MIGHT HAVE ONE</span>`;
       else if (lockR) act = `<span class="tag or">RANK: ${RANKS[d.rank].n}</span>`;
-      else act = (closet ? '' : Btn('TRY ON', () => { if (!(d.slot in st.orig)) st.orig[d.slot] = S.worn[d.slot]; S.worn[d.slot] = d.id; worldPlayerRig(); sfx('ui'); rerender(); }, 'sm alt') + ' ') + Btn('BUY · ' + price + ' HC', () => { S.vc -= price; S.owned.push(d.id); delete st.orig[d.slot]; S.worn[d.slot] = d.id; sfx('buy'); toast('NEW DRIP: ' + d.n, RAR[d.r][0] + (bf ? ' · ' + bf : '')); save(); worldPlayerRig(); checkAch(); rerender(); }, 'sm', S.vc < price);
+      else act = (closet ? '' : Btn('TRY ON', () => { S.triedOn = 1; if (!(d.slot in st.orig)) st.orig[d.slot] = S.worn[d.slot]; S.worn[d.slot] = d.id; worldPlayerRig(); sfx('ui'); rerender(); }, 'sm alt') + ' ') + Btn('BUY · ' + price + ' HC', () => { S.vc -= price; S.owned.push(d.id); delete st.orig[d.slot]; S.worn[d.slot] = d.id; sfx('buy'); toast('NEW DRIP: ' + d.n, RAR[d.r][0] + (bf ? ' · ' + bf : '')); save(); worldPlayerRig(); checkAch(); rerender(); }, 'sm', S.vc < price);
       h += `<div class="card ${eq ? 'sel' : ''} ${!own && lockR ? 'lock' : ''}" style="border-left:5px solid ${RAR[d.r][1]}"><div class="row"><span class="sw" style="background:${d.c};width:22px;height:22px;margin:0;border-width:2px"></span><h3 class="g">${d.n}</h3></div><span class="tag" style="color:${RAR[d.r][1]}">${RAR[d.r][0]}</span> <span class="tag mu">+${FRESH_W[d.r]} FRESH</span><p class="buff" style="margin-top:4px;font-weight:700">${bf || '<span class="mu">looks only</span>'}</p><div style="margin-top:6px">${act}</div></div>`;
     }
     if (!items.length) h += `<p class="mu">Nothing here yet.</p>`;
@@ -9420,7 +9503,7 @@ function uiDrills(back, tab0) {
   openPanel(() => {
     const ev = todayEvent(); if (back !== 'crib') { if (tab === 'how' && !S.tutRead) { S.tutRead = 1; save(); } lessonCheck(); }      /* pay out before the header prints the HC (it showed the old number) */
     let h = `<div class="ph"><h2>${back === 'crib' ? 'HOME DRILLS' : 'COACH\'S BOARD'}</h2>${vcLine()}${Btn('✕', uiClose, 'alt sm')}</div><div class="pb">`;
-    if (back !== 'crib') { h += `<div class="tabs">` + [['drills', 'DRILLS'], ['how', 'HOW IT WORKS'], ['plan', 'LESSON PLAN']].map(([k, n]) => Btn(n, () => { tab = k; rerender(); }, tab === k ? 'sel' : '')).join('') + `</div>`; lessonCheck(); if (tab === 'how') return h + howTab(back) + `</div>`; if (tab === 'plan') return h + lessonTab() + `</div>`; }
+    if (back !== 'crib') { h += `<div class="tabs">` + [['drills', 'DRILLS'], ['how', 'HOW IT WORKS'], ['plan', 'LESSON PLAN'], ...(S.lesson && S.lesson.all || (S.life.games || 0) >= 1 ? [['week', 'FIRST WEEK' + (weekOpen().some(g => g.done()) ? ' •' : '')]] : [])].map(([k, n]) => Btn(n, () => { tab = k; rerender(); }, tab === k ? 'sel' : '')).join('') + `</div>`; lessonCheck(); if (tab === 'how') return h + howTab(back) + `</div>`; if (tab === 'week') return h + weekTab() + `</div>`; if (tab === 'plan') return h + lessonTab() + `</div>`; }
     h += `<div class="card sel"><h3 class="ye">TODAY · ${ev.n}</h3><p>${ev.d}</p></div>`;
     h += `<p class="mu">Drills pay HC, Respect and smarts XP. First time to each medal pays a bonus. The same drill pays less after three runs in a day.</p><div class="grid">`;
     for (const d of DRILL_DEFS) {
@@ -10139,6 +10222,8 @@ function finishGame(res, m, tier, st, cfg) {
   { const pu = persGame(s); if (pu.length) { notes.push(...pu.map(u => 'PERSONALITY ' + u)); setTimeout(() => toast('PERSONALITY LEVEL UP', pu.join(' · '), 'ach'), 3000); } }      /* Tape Deck levels */
   { const ups = bxGame(s); if (ups.length) { pts.push(...ups.map(u => 'EARNED: ' + u)); save(); } }      /* smarts you grew by doing the thing */
   if (pts.length) setTimeout(() => { toast('STREET SMARTS', pts.join(' · '), 'ach'); sfx('unlock'); }, 1600);
+  if (Object.values(S.bprog || {}).some(v => v > 0)) setTimeout(() => jitTip('smarts'), 5200);
+  setTimeout(() => weekCheck(), 4200);      /* onboard.js */
   uiResults(res, { vc, rep, bxp: bx, pts, notes }, st ? () => launchGame(m, tier, st) : null);
 }
 function afterPractice(res, back, lot) {

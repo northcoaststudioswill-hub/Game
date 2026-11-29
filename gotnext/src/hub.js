@@ -448,6 +448,8 @@ function goalStep(me) {
     const drilled = Object.values(S.drills || {}).some(d => (d.medal || 0) >= 1), games = (S.life && S.life.games) || 0;
     if (!drilled && !S.coachMet && games < 3) G = { t: 'Talk to Coach Overtime', s: 'by the DRILLS board · drills pay you to learn', x: -3.4, z: 4.0 };
     else if (games < 1) G = { t: 'Call next at THE CAGES', s: 'walk up to a court gate and press ' + (I_PAD() ? 'A' : 'E'), x: 0, z: -10.3 };
+    if (!G) G = weekGoal();      /* onboard.js: the first week */
+    jitNear(me); if ((W.wkN = (W.wkN || 0) + 1) % 150 === 0) weekCheck();
   }
   if (!G) { if (g.style.display !== 'none') g.style.display = 'none'; return; }
   if (g.dataset.t !== G.t) { g.dataset.t = G.t; g.lastElementChild.innerHTML = esc(G.t) + '<small>' + esc(G.s) + '</small>'; }
