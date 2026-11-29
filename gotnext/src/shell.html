@@ -203,6 +203,8 @@ body.fitcheck #whud,body.fitcheck #emobar,body.fitcheck #prompt,body.fitcheck #k
 #fitcheck .fcb{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom));display:flex;gap:8px;align-items:center;background:rgba(8,8,10,.82);border:1px solid var(--line);border-radius:12px;padding:8px 10px;z-index:30;max-width:calc(100vw - 24px);flex-wrap:wrap;justify-content:center}
 #fitcheck .fcp{min-width:9em;text-align:center;font:800 13px var(--d);letter-spacing:.06em;color:var(--gold)}
 .fcflash{position:fixed;inset:0;background:#fff;opacity:.85;z-index:40;pointer-events:none;animation:fcf .45s ease-out forwards}@keyframes fcf{to{opacity:0}}
+/* the emote bar on a phone: the seven emotes fold behind 😀; chat and the map stay out */
+#emobar [data-em=more]{display:none}body.touch #emobar [data-em=more]{display:block}body.touch #emobar:not(.open) .emx{display:none}body.touch #emobar.open [data-em=more]{background:var(--gold)}
 </style>
 </head>
 <body data-state="title">
@@ -213,7 +215,7 @@ body.fitcheck #whud,body.fitcheck #emobar,body.fitcheck #prompt,body.fitcheck #k
   <div class="tbtn" id="tA">PASS</div><div class="tbtn" id="tB">SHOOT</div><div class="tbtn" id="tLT">POST</div><div class="tbtn off" id="tPK">PICK</div><div class="tbtn" id="tMenu">≡</div><div class="tbtn" id="tPL">PLAY</div><div id="playChips"><b data-play="iso">ISO</b><b data-play="pnr">PICK &amp; ROLL</b><b data-play="cut">CUTTER</b></div>
 </div>
 <div id="whud"><div><span class="chip">HC <b id="wvc">0</b></span><span class="chip rep"><b id="wrank">—</b></span><span class="chip" id="wonline" style="display:none"></span></div><div id="repbar"><i></i></div><div id="wtag"></div><div id="goal"><i>➤</i><span></span></div></div>
-<div id="emobar"><button data-em="wave" title="1">👋</button><button data-em="dance" title="2">💃</button><button data-em="sit" title="3">🪑</button><button data-em="cheer" title="4">🙌</button><button data-em="celeb" title="5">🏆</button><button data-em="thumbs" title="6 · lil Bottie: 3:14 AM">👍</button><button data-em="roof" title="7 · lil Bottie: on the roof">🔥</button><button data-em="chat" title="T">💬</button><button data-em="map" title="M · map">🗺</button></div>
+<div id="emobar"><button data-em="more" title="emotes">😀</button><button class="emx" data-em="wave" title="1">👋</button><button class="emx" data-em="dance" title="2">💃</button><button class="emx" data-em="sit" title="3">🪑</button><button class="emx" data-em="cheer" title="4">🙌</button><button class="emx" data-em="celeb" title="5">🏆</button><button class="emx" data-em="thumbs" title="6 · lil Bottie: 3:14 AM">👍</button><button class="emx" data-em="roof" title="7 · lil Bottie: on the roof">🔥</button><button data-em="chat" title="T">💬</button><button data-em="map" title="M · map">🗺</button></div>
 <div id="prompt"></div>
 <div id="keys"></div>
 <div id="hud">

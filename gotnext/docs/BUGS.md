@@ -14,6 +14,12 @@ Design questions from the same reviews, settled in 0.21: a 7'3" slasher's Dunk c
 off); OVR is three quarters the best 12 ratings plus a quarter of all 19 (weighted), so twelve 90s and seven 40s reads 88, not 92;
 a brand-new player gets RUN ONE NOW next to HIT THE BLOCK, straight into a Street 2v2. (Game length is decided: lucky 7, win by 2.)
 
+## Changed (0.25.1) — the Block on a phone
+
+- The emote bar took the whole right edge of a phone (nine buttons over the shop signs). On a phone the seven emotes now fold
+  behind 😀 (tap it to open them, an emote closes it again); chat 💬 and the map 🗺 stay out. On a computer nothing changed.
+  `tests/touchui.mjs` taps 😀 first.
+
 ## Added (0.25.0) — THE AVENUE
 
 - **A second street** (`src/ave.js`), through the alley at the east end of the back lot (THE AVENUE →), or TRAVEL on the map:
