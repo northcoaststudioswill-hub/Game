@@ -78,7 +78,7 @@ function partyDown(by){const p=CUR;C.up=null;C.z=0;C.hp=0;
  C.down=true;p.downT=0;p.rev=0;SV.stats.ko++;say(p.look.name+' IS DOWN. STAND BY THEM TO HELP THEM UP.',3,p.c.col)}
 function partyCaught(){const p=CUR;p.out='caught';p.lost=RUN.pack.length;RUN.pack=[];C.down=true;C.up=null;SV.stats.caught=(SV.stats.caught||0)+1;say('ANIMAL CONTROL GOT '+p.look.name+'. THE SHELTER CALLS HOME.',3.5,'#ff8a7a')}
 function partyHome(){const p=CUR;let val=0;const FD=SV.stats.found||(SV.stats.found={});
- for(const it of RUN.pack){if(ITEMS[it].q){misCount('find',it);nbFound(it)}else{FD[it]=(FD[it]||0)+1;SV.stash[it]=(SV.stash[it]||0)+1}val+=ITEMS[it].v}
+ const trL=[];for(const it of RUN.pack){if(ITEMS[it].q){misCount('find',it);nbFound(it)}else if(ITEMS[it].tr)trL.push(it);else{FD[it]=(FD[it]||0)+1;SV.stash[it]=(SV.stash[it]||0)+1}val+=ITEMS[it].v}trBank(trL);
  p.val=val;p.n=RUN.pack.length;RUN.pack=[];p.out='home';C.cheer=1.1;addXP(val);misCount('extract');SV.stats.home++;svSave();
  say(p.look.name+' MADE IT HOME'+(p.n?' WITH '+p.n+' THING'+(p.n>1?'S':''):''),3,p.c.col);snd(523,.1,0,'triangle');setTimeout(()=>snd(784,.16,0,'triangle'),110)}
 function partyEnd(){if(state==='pend')return;RUN.pres=PARTY.map(p=>({name:p.look.name,col:p.c.col,out:p.out,by:p.by,val:p.val,n:p.n,lost:p.lost||0}));RUN.xpParty=RUN.xp;svSave();state='pend';RUN.endT=0;snd(392,.2,0,'triangle',.05)}

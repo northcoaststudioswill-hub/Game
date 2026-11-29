@@ -71,7 +71,7 @@ function drawFoe(e){const F=FOES[e.kind];if(!seen(e.x,e.y))return;const dy=e.dea
  if(e.bleed>0&&Math.random()<.3)sprite(e.x+R(-3,3),6,e.y+R(-3,3),3,hex('#ff5040'),.8,false);
  if(wind&&F.lunge){const L=e.big?F.leap:F.lunge;mPush();mT(e.x+e.dx*L*.5,.5,e.y+e.dy*L*.5);mRY(Math.atan2(e.dx,e.dy));mS(e.r*1.6,1,L);drawT(MESH.cube,{c:hex('#ff6a5a'),a:.28,unlit:true});mPop()}}
 
-function drawCont(c){const looted=RUN.looted[c.id],dim=looted?{c:[.62,.62,.66]}:null,k=c.kind,sr=RUN.search&&RUN.search.c===c?Math.sin(time*40)*.6:0;
+function drawCont(c){if(c.kind==='dig'||c.kind==='tdig')return;const looted=RUN.looted[c.id],dim=looted?{c:[.62,.62,.66]}:null,k=c.kind,sr=RUN.search&&RUN.search.c===c?Math.sin(time*40)*.6:0;
  if(k==='can'){prop(PROP.can,c.x+sr,0,c.y,0,1,dim);if(looted){mPush();mT(c.x+8,.6,c.y+4);mRZ(.2);draw(PROP.canLid,dim);mPop()}else prop(PROP.canLid,c.x+sr,11,c.y)}
  else if(k==='dump'){prop(PROP.dump,c.x+sr,0,c.y,0,1,dim);mPush();mT(c.x,18.6,c.y-(looted?10:0));if(looted)mRX(-1.1);mT(0,looted?0:0,looted?10:0);draw(PROP.dumpLid,dim);mPop()}
  else if(k==='pond'){if(!looted)sprite(c.x+Math.sin(time*2)*6,2,c.y-14,7,hex('#ff8a50'),.6+.3*Math.sin(time*5),true);return}
@@ -105,7 +105,7 @@ function sceneRaid(dt){const M=RUN.M,S=skyNow(),dk=darkness();setLight(S[0],S[1]
   shadow(d.x,d.y,2.6);prop(PROP.loot,d.x,4+bob+hop,d.y,time*2.4+d.x,d.q?1.5:1,{c,add:.08});sprite(d.x,4+bob+hop,d.y,d.q?22:10+I.r*4,c,d.q?.5:.28+I.r*.1,true);
   if(d.q){const t=(time*.8)%1;sprite(d.x,5+t*24,d.y,2.6,c,1-t,true)}}
  for(const e of RUN.foes)drawFoe(e);
- drawTraffic();drawNeighbors();drawLost();drawWeather();
+ drawTraffic();drawNeighbors();drawLost();drawWeather();drawLoot();
  drawCats();
  for(const p of RUN.projs){shadow(p.x,p.y,2,.3);prop(MESH.sph,p.x,7,p.y,0,p.big?3.4:2.2,{c:hex(p.c)});sprite(p.x,7,p.y,p.big?12:8,hex('#ff6a5a'),.35,true)}
  for(const q of RUN.parts)sprite(q.x,Math.max(1,q.z),q.y,2.4,hex(q.c),clamp(q.life*3,0,1),true);

@@ -67,7 +67,7 @@ function crowPay(){for(const it of SHINY)if((SV.stash[it]||0)>0)return it;return
 function crowBuy(){const it=crowPay();if(!crowTrusts()||!it||SV.tipToday)return false;SV.stash[it]--;SV.tipToday=true;svSave();snd(880,.08,1320,'triangle',.04);return it}
 /* used when the trip starts: the four richest untouched spots far from home, and the lost pet if there is one */
 function crowTipApply(){if(!SV.tipToday)return;SV.tipToday=false;const M=RUN.M,cand=M.cont.filter(c=>c.kind==='dump'||c.kind==='hoard'||c.kind==='donate'||c.kind==='crate'||c.kind==='pkg').map(c=>({c,f:farness(c.x,c.y)+(c.kind==='hoard'?1:c.kind==='dump'?.4:0)})).sort((a,b)=>b.f-a.f);
- RUN.tip=cand.slice(0,4).map(o=>o.c);if(!RUN.lost&&(SV.stats.trips||0)>=2){const r=Math.random;Math.random=()=>.01;lostStart();Math.random=r}if(RUN.lost)RUN.lost.tipped=true;
+ RUN.tip=cand.slice(0,4).map(o=>o.c);{const td=(RUN.digs||[]).find(d=>d.kind==='tdig');if(td){RUN.tip.push(td);td.found=true}}if(!RUN.lost&&(SV.stats.trips||0)>=2){const r=Math.random;Math.random=()=>.01;lostStart();Math.random=r}if(RUN.lost)RUN.lost.tipped=true;
  setTimeout(()=>{if(RUN&&state==='raid')say('THE CROW: '+(RUN.lost?'A LOST CAT BY THE GOLD MARK. ':'')+'FOUR GOOD SPOTS, MARKED IN GOLD. YOU DID NOT HEAR IT FROM ME.',4.5,'#b8b8d0')},1200)}
 function tipMini(mx,my,k){if(!RUN||!RUN.tip)return;for(const c of RUN.tip){if(RUN.looted[c.id])continue;const x=mx+c.x*k,y=my+c.y*k;hx.fillStyle='#120a18';hx.fillRect(x-3,y-3,6,6);hx.fillStyle=((time*3)|0)%2?'#ffd94d':'#fff0a0';hx.fillRect(x-2,y-2,4,4)}
  const L=RUN.lost;if(L&&L.tipped&&L.st==='lost'){const x=mx+L.x*k,y=my+L.y*k;hx.fillStyle='#ffd94d';hx.fillRect(x-2,y-2,4,4)}}

@@ -170,6 +170,23 @@ it is one street. Animal control strikes and the third-strike ending are single 
 - **The Crow's tip.** Once the Crow trusts you (his first ask done), the gate screen offers his tip for one shiny
   thing from the stash (a key, spoon, tag or ring; C / X / the TIP button). Out there he marks the four richest
   untouched spots far out of town in gold on the map, and points out a lost cat.
+- **More to find.** New finds: loose change, marbles, shiny buttons, hair ties, odd socks, a toy mouse, sunglasses,
+  earrings and wristwatches. New places to look, where things really end up: LITTLE FREE LIBRARIES (the book box
+  on a post in some front yards), STORM DRAINS on the curbs (what washes down: change, keys, now and then a ring),
+  COMPOST BINS in back yards, SANDBOXES at the playgrounds (what kids lose), and on YARD SALE DAY the tables on the
+  lawns, full of good stuff with the sellers sitting right there (take from one while they watch and it is heat).
+- **Buried things.** A dozen things are buried somewhere different every trip. Nothing shows from afar: walk right
+  over one, or sneak near and you smell it (scent drifts up from the ground), and a little mound appears. Hold A to
+  dig.
+- **The treasures.** Fifteen one-of-a-kind things buried at fixed places around town, each with a hint on the
+  TREASURES page of the stash (pick one for its hint): LANTERN'S BELL in the Elder's roses, ERIN'S GRANDMA'S RING,
+  LOUIE'S PUPPY TAG, MARCUS'S LUCKY DICE over his back fence, WILL'S FIRST PHONE down a drain, BOTTIE'S FIRST MIC, A
+  FIVE-STAR REVIEW (Gas Guy's, buried out of shame), CORBIN'S FIRST LOVE LETTER, SCOUT'S LOST LENS, THE CROW'S FIRST
+  KEY, A MESSAGE IN A BOTTLE, A 1987 BASEBALL CARD, THE GOLDEN TENNIS BALL, A SPROUT SEED (it glows; it is not from
+  here) and THE ROOTSTONE under the Dumpster King's hoard. They smell stronger than ordinary buried things. Get one
+  home and it is on the shelf for good; get knocked out carrying it and it goes back where it was. Sets of five:
+  THE FAMILY SET (carry one more thing), THE NEIGHBORS SET (every neighbor likes you more), THE OLD STREET SET (+10
+  health). All fifteen: THE TREASURE SHELF for the yard. The Crow's tip now points at one of them too.
 - **The farther from home, the better the loot.** Bins on your own street are picked over: mostly bottle
   caps and string. Out past about 500 units the chance of good things climbs, and at the far edges (the
   plaza, the drive-thru) a bin also gives an extra thing more often. Risk is the price: further means more
@@ -237,6 +254,7 @@ src/traffic.js   cars, buses, trucks, bikes, police, people, accidents on the tr
 src/heat.js      heat (wanted level), deadly traffic, people who fight back
 src/menu.js      the splash, title, main menu, settings, credits and the Play Together lobby
 src/couch.js     Play Together: players, split screen, per-cat state, revives, the party end screen
+src/loot.js      new finds and places to look, yard sales, buried things, the fifteen treasures and their sets
 src/weather.js   snow, fog, Halloween, the calendar, paw prints, the Crow's tip
 src/goodcat.js   mice and rats, reputation, lost pets
 src/neighbors.js the neighbors: who they are, their houses, days, talk, asks, friendship, looks
@@ -278,6 +296,8 @@ node test/reach.js    flood-fills both maps: every bin, mission item, exit and s
 node test/animals.js  skunk spray and stink, a goose chase, the near/far loot odds, climbing (dog can't,
                       raccoon can), an alley cat finding its way round a 280-wide building, BIG TOM, rain
 node test/neighbors.js houses, a whole day on the sidewalks, asks of each kind, friends not reporting, feeding, the old collar
+node test/loot.js     new spots, buried things (hidden, sniffed, dug), a treasure home and back if lost, a set reward,
+                      a yard sale with sellers watching, the Crow pointing at a treasure
 node test/weather.js  the calendar, snow (prints, slow yards, cars sliding), fog, Halloween, the Crow's tip, grooming
 node test/party.js    splash, menu, settings, credits, lobby (two keyboards join, pick houses), each keyboard moves
                       its own cat, revive, home on your own porch, the trip ending, back to the lobby, 3 and 4 players
