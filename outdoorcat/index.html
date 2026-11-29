@@ -772,6 +772,37 @@ function playset(M,x,y,w,h,rnd){const cx=x+w/2,cz=y+h/2,big=w*h>4500;
 function playground(M,x,y){paint(M,x,y,130,100,'#d8c090');solid(M,x+28,y+22,34,10,true);solid(M,x+101,y+30,8,44,true);
  opAt(M,x+60,y+50,b=>{b.box(x+65,.3,y+50,130,.6,100,'#c8b080','#d8c090');b.box(x+20,13,y+27,4,26,4,'#e84a5f');b.box(x+36,13,y+27,4,26,4,'#e84a5f');b.box(x+28,26,y+27,22,2,10,'#ffd94d');b.xf(x+52,13,y+27,0,0,-.75).box(0,0,0,36,1.6,9,'#58a8f8','#8ad0ff').rst();
   b.box(x+105,22,y+32,3,44,3,'#58a8f8');b.box(x+105,22,y+72,3,44,3,'#58a8f8');b.box(x+105,43,y+52,3,3,44,'#58a8f8');for(const z of[y+44,y+60]){b.box(x+105,26,z,.6,34,.6,'#c8c8d0');b.box(x+105,9,z,8,1.4,5,'#e84a5f')}})}
+/* a whole shop building from the strips the trace gives: its outline traced round the strips and straightened (no pixel
+   steps on a slanted wall), walls stood up on it, a flat roof with a parapet */
+function bldShape(M,o){const S=MCELL,x0=o.x,y0=o.y,cw=Math.round((o.X-o.x)/S)+2,ch=Math.round((o.Y-o.y)/S)+2,g=new Uint8Array(cw*ch);let ht=0,col=o.S[0].col;
+ for(const b of o.S){ht=Math.max(ht,b.ht);const c0=Math.round((b.x-x0)/S)+1,r0=Math.round((b.y-y0)/S)+1,c1=c0+Math.round(b.w/S),r1=r0+Math.round(b.h/S);for(let r=r0;r<r1;r++)for(let c=c0;c<c1;c++)g[r*cw+c]=1}
+ /* fill holes so only the outside is traced */
+ {const out=new Uint8Array(cw*ch),q=[0];out[0]=1;while(q.length){const i=q.pop(),c=i%cw,r=(i/cw)|0;for(const j of[c>0?i-1:-1,c<cw-1?i+1:-1,r>0?i-cw:-1,r<ch-1?i+cw:-1])if(j>=0&&!out[j]&&!g[j]){out[j]=1;q.push(j)}}for(let i=0;i<cw*ch;i++)if(!out[i])g[i]=1}
+ /* boundary edges, inside on the left, linked into loops */
+ const E=new Map(),add=(ax,ay,bx,by)=>{E.set(ax+','+ay,[bx,by,ax,ay])};const at=(c,r)=>c>=0&&r>=0&&c<cw&&r<ch&&g[r*cw+c];
+ for(let r=0;r<ch;r++)for(let c=0;c<cw;c++){if(!at(c,r))continue;if(!at(c,r-1))add(c+1,r,c,r);if(!at(c,r+1))add(c,r+1,c+1,r+1);if(!at(c-1,r))add(c,r,c,r+1);if(!at(c+1,r))add(c+1,r+1,c+1,r)}
+ let best=[];const used=new Set();for(const k of E.keys()){if(used.has(k))continue;const L=[];let cur=k;for(let n=0;n<20000&&!used.has(cur);n++){used.add(cur);const e=E.get(cur);if(!e)break;L.push([e[2],e[3]]);cur=e[0]+','+e[1]}if(L.length>best.length)best=L}
+ if(best.length<3)return;
+ /* straighten: drop the corners a pixel step makes (Ramer-Douglas-Peucker on the closed loop) */
+ const rdp=(P,eps)=>{if(P.length<3)return P;const[a,b]=[P[0],P[P.length-1]];let md=0,mi=0;const dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy)||1;for(let i=1;i<P.length-1;i++){const d=Math.abs((P[i][0]-a[0])*dy-(P[i][1]-a[1])*dx)/l;if(d>md){md=d;mi=i}}
+  return md>eps?rdp(P.slice(0,mi+1),eps).slice(0,-1).concat(rdp(P.slice(mi),eps)):[a,b]};
+ let far=0,fi=0;for(let i=0;i<best.length;i++){const d=Math.hypot(best[i][0]-best[0][0],best[i][1]-best[0][1]);if(d>far){far=d;fi=i}}
+ let poly=rdp(best.slice(0,fi+1),1.3).slice(0,-1).concat(rdp(best.slice(fi).concat([best[0]]),1.3).slice(0,-1));
+ poly=poly.map(p=>[x0+(p[0]-1)*S,y0+(p[1]-1)*S]);if(poly.length<3)return;
+ const inside=(x,y)=>{let k=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const a=poly[i],b=poly[j];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])k=!k}return k};
+ /* the roof: ear clipping */
+ const tris=[];{const V=poly.map((p,i)=>i);let area=0;for(let i=0;i<poly.length;i++){const a=poly[i],b=poly[(i+1)%poly.length];area+=a[0]*b[1]-b[0]*a[1]}const ccw=area>0;
+  const cross=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]),inT=(p,a,b,c)=>{const d1=cross(a,b,p),d2=cross(b,c,p),d3=cross(c,a,p);return ccw?(d1>0&&d2>0&&d3>0):(d1<0&&d2<0&&d3<0)};
+  let guard=0;while(V.length>3&&guard++<4000){let cut=false;for(let i=0;i<V.length;i++){const a=poly[V[(i+V.length-1)%V.length]],b=poly[V[i]],c=poly[V[(i+1)%V.length]],cr=cross(a,b,c);if(ccw?cr<=0:cr>=0)continue;
+    if(V.some(j=>j!==V[i]&&j!==V[(i+V.length-1)%V.length]&&j!==V[(i+1)%V.length]&&inT(poly[j],a,b,c)))continue;tris.push([a,b,c]);V.splice(i,1);cut=true;break}if(!cut)break}
+  if(V.length===3)tris.push(V.map(i=>poly[i]))}
+ bld(M,o.x,o.y,o.X-o.x,o.Y-o.y,ht+4,b=>{const wc=shade(col,.72);
+  for(let i=0;i<poly.length;i++){const p=poly[i],q=poly[(i+1)%poly.length],mx=(p[0]+q[0])/2,mz=(p[1]+q[1])/2,ex=q[0]-p[0],ez=q[1]-p[1],l=Math.hypot(ex,ez)||1,nx=ez/l,nz=-ex/l;
+   const outw=!inside(mx+nx*2,mz+nz*2),A=[p[0],0,p[1]],B=[q[0],0,q[1]],Cq=[q[0],ht,q[1]],Dp=[p[0],ht,p[1]],A2=[p[0],ht,p[1]],B2=[q[0],ht,q[1]],C2=[q[0],ht+2.4,q[1]],D2=[p[0],ht+2.4,p[1]];
+   const k=1-Math.abs(nx)*.12;if(outw){b.quad(A,B,Cq,Dp,shade(col,.6*k),shade(col,.6*k),shade(col,k),shade(col,k));b.quad(A2,B2,C2,D2,shade(col,.5),shade(col,.5),shade(col,.55),shade(col,.55))}
+   else{b.quad(B,A,Dp,Cq,shade(col,.6*k),shade(col,.6*k),shade(col,k),shade(col,k));b.quad(B2,A2,D2,C2,shade(col,.5),shade(col,.5),shade(col,.55),shade(col,.55))}
+   if(l>40&&Math.abs(nz)>.5){const g0=.2,g1=.8,gy=9,gx0=p[0]+ex*g0+nx*.6,gz0=p[1]+ez*g0+nz*.6,gx1=p[0]+ex*g1+nx*.6,gz1=p[1]+ez*g1+nz*.6;const G1=[gx0,gy-6,gz0],G2=[gx1,gy-6,gz1],G3=[gx1,gy+6,gz1],G4=[gx0,gy+6,gz0];if(outw)b.quad(G1,G2,G3,G4,'#2a3a4a','#2a3a4a','#8ac8e8','#8ac8e8');else b.quad(G2,G1,G4,G3,'#2a3a4a','#2a3a4a','#8ac8e8','#8ac8e8')}}
+  for(const t of tris){let[a,c2,d]=t;const up=(c2[0]-a[0])*(d[1]-a[1])-(c2[1]-a[1])*(d[0]-a[0]);if(up>0){const s=c2;c2=d;d=s}b.quad([a[0],ht+.2,a[1]],[c2[0],ht+.2,c2[1]],[d[0],ht+.2,d[1]],[d[0],ht+.2,d[1]],'#7c7e82','#8c8e92','#8c8e92','#8c8e92')}})}
 function block(M,x,y,w,h,wall,ht){solid(M,x,y,w,h);bld(M,x,y,w,h,ht+4,b=>{const cx=x+w/2,cz=y+h/2,z=y+h+.4;b.box(cx,ht/2,cz,w,ht,h,shade(wall,.72),wall);b.box(cx,ht+2.5,cz,w-1.6,.3,h-1.6,'#707276','#8c8e92');b.box(cx,ht+1.2,cz,w+2,2.4,h+2,shade(wall,.5));
   if(w>36){b.box(cx,9,z,Math.min(w*.7,90),12,.8,'#2a3a4a','#8ac8e8');b.box(cx,19,z,Math.min(w*.8,110),3,1,shade(wall,.5))}})}
 function buildCity(){const D=MAPDATA,M=mkMap(D.w*MU,D.h*MU,GRASS),rnd=seeded(11),P=v=>v*MU;M.gen=true;
@@ -805,13 +836,13 @@ function buildCity(){const D=MAPDATA,M=mkMap(D.w*MU,D.h*MU,GRASS),rnd=seeded(11)
  /* shops and big buildings: the strips of one building share one colour and one height, with roof units on top */
  const BL=[],SC=['#c8b8a8','#b8b0c0','#d0c4a8','#a8b0b8','#c8b090','#b8a8a0','#d8d0c0'];let bcol=SC[0],bht=30,bi=0;
  for(let i=0;i<D.blocks.length;i+=4){const k=i/4;if(k===D.bstart[bi]){bi++;bcol=SC[(rnd()*SC.length)|0];bht=28+((rnd()*3)|0)*6}
-  const b={x:P(D.blocks[i]),y:P(D.blocks[i+1]),w:P(D.blocks[i+2]),h:P(D.blocks[i+3])};BL.push(b);block(M,b.x,b.y,b.w,b.h,bcol,bht);
+  const b={x:P(D.blocks[i]),y:P(D.blocks[i+1]),w:P(D.blocks[i+2]),h:P(D.blocks[i+3])};BL.push(b);solid(M,b.x,b.y,b.w,b.h);b.col=bcol;b.ht=bht;
   if(b.w*b.h>3000)opAt(M,b.x+b.w/2,b.y+b.h/2,q=>{for(let j=0;j<2;j++){const ux=b.x+b.w*(.3+j*.4),uz=b.y+b.h*.5;q.box(ux,bht+4+3,uz,9,6,7,'#a8acb0','#c8ccd0');q.box(ux,bht+4+6.2,uz,6,.6,4,'#606468')}})}
  /* the big buildings arrive as strips; group touching strips back into whole buildings (their outline boxes) */
  const BG=[];{const par=BL.map((_,i)=>i),f=i=>par[i]===i?i:(par[i]=f(par[i]));
   for(let i=0;i<BL.length;i++)for(let j=i+1;j<BL.length;j++){const a=BL[i],b=BL[j];if(a.x<=b.x+b.w+3&&b.x<=a.x+a.w+3&&a.y<=b.y+b.h+3&&b.y<=a.y+a.h+3)par[f(i)]=f(j)}
-  const g=new Map();BL.forEach((b,i)=>{const r=f(i),o=g.get(r);if(!o)g.set(r,{x:b.x,y:b.y,X:b.x+b.w,Y:b.y+b.h});else{o.x=Math.min(o.x,b.x);o.y=Math.min(o.y,b.y);o.X=Math.max(o.X,b.x+b.w);o.Y=Math.max(o.Y,b.y+b.h)}});
-  for(const o of g.values())BG.push({x:o.x,y:o.y,w:o.X-o.x,h:o.Y-o.y})}
+  const g=new Map();BL.forEach((b,i)=>{const r=f(i),o=g.get(r);if(!o)g.set(r,{x:b.x,y:b.y,X:b.x+b.w,Y:b.y+b.h,S:[b]});else{o.x=Math.min(o.x,b.x);o.y=Math.min(o.y,b.y);o.X=Math.max(o.X,b.x+b.w);o.Y=Math.max(o.Y,b.y+b.h);o.S.push(b)}});
+  for(const o of g.values()){BG.push({x:o.x,y:o.y,w:o.X-o.x,h:o.Y-o.y});bldShape(M,o)}}
  /* places kept clear of trees, cars and junk, so nothing grows over an exit or a mission item */
  const KEEP=[];const kept=(x,y,r)=>KEEP.some(k=>Math.hypot(k[0]-x,k[1]-y)<k[2]+r);
  const around=(b,r)=>[[b.x+b.w/2,b.y-r],[b.x+b.w/2,b.y+b.h+r],[b.x-r-4,b.y+b.h/2],[b.x+b.w+r+4,b.y+b.h/2],[b.x+b.w*.2,b.y-r],[b.x+b.w*.8,b.y+b.h+r]];
@@ -1627,6 +1658,20 @@ function buildMap(M){const CH=700,T=new Map(),tile=(x,y,all)=>{const kx=Math.flo
  const q=(b,x,z,X,Z,col,k)=>{const cc=shade(col,k);b.quad([x,0,Z],[X,0,Z],[X,0,z],[x,0,z],cc,cc,cc,cc,[x/40,Z/40,X/40,Z/40,X/40,z/40,x/40,z/40])};
  if(M.gen){const D=groundRects(M),S=MCELL;[['grass',GRASS],['road',ROAD],['walk',WALK],['park',PARK],['lot',LOT],['court','#4a8a7a'],['dirt','#8a6a4a'],['trail','#c4b494'],['water','#3a78a8'],['wood','#2f6e34']].forEach(([k,col])=>{const L=D[k];
    for(let i=0;i<L.length;i+=4){const x=L[i]*S,z=L[i+1]*S,X=x+L[i+2]*S,Z=z+L[i+3]*S;q(tile((x+X)/2,(z+Z)/2).g,x,z,X,Z,col,1+(((i*7+L[i]*13)%7)-3)*.012)}});
+  /* smooth the steps the pixel trace leaves: wherever two sides of a cell (and the corner between them) are another kind
+     of ground, that ground takes the triangle on that corner. Diagonal streets, lot and park edges run straight; corners
+     where streets meet get a rounded curb */
+  {const cg=M.cg,cols=M.cols,rows=M.rows,COL=[GRASS,ROAD,WALK,PARK,LOT,'#4a8a7a','#8a6a4a','#c4b494','#3a78a8','#2f6e34'].map(c=>shade(c,1)),y=.03;
+   const at=(c,r)=>c<0||r<0||c>=cols||r>=rows?-1:cg[r*cols+c];let n=0;
+   for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){const me=cg[r*cols+c];
+    for(let k=0;k<4;k++){const dx=k&1?1:-1,dy=k&2?1:-1,a=at(c+dx,r);if(a<0||a<=me||a!==at(c,r+dy)||a!==at(c+dx,r+dy))continue;
+     /* how long the step is each way: run along the row while this ground has the other one beside it, same up the column */
+     let nx=1,ny=1;while(nx<8&&at(c-dx*nx,r)===me&&at(c-dx*nx,r+dy)===a)nx++;while(ny<8&&at(c,r-dy*ny)===me&&at(c+dx,r-dy*ny)===a)ny++;
+     const x0=c*S,x1=(c+1)*S,z0=r*S,z1=(r+1)*S,cx=dx<0?x0:x1,cz=dy<0?z0:z1,ox=dx<0?x1:x0,oz=dy<0?z1:z0;
+     let p1,p2,p3;if(nx>=ny){p1=[cx,y,oz];p2=[cx,y,cz];p3=[cx-dx*nx*S,y,cz]}else{p1=[ox,y,cz];p2=[cx,y,cz];p3=[cx,y,cz-dy*ny*S]}
+     if((p2[0]-p1[0])*(p3[2]-p1[2])-(p2[2]-p1[2])*(p3[0]-p1[0])>0){const t=p2;p2=p3;p3=t}
+     const col=COL[a]||COL[0];tile((p1[0]+p3[0])/2,(p1[2]+p3[2])/2).g.quad(p1,p2,p3,p3,col,col,col,col,[p1[0]/40,p1[2]/40,p2[0]/40,p2[2]/40,p3[0]/40,p3[2]/40,p3[0]/40,p3[2]/40]);n++}}
+   M.smoothN=n}
   const b=tile(0,0,true).g,E=500;q(b,-E,-E,M.w+E,0,GRASS,.97);q(b,-E,M.h,M.w+E,M.h+E,GRASS,.97);q(b,-E,0,0,M.h,GRASS,.97);q(b,M.w,0,M.w+E,M.h,GRASS,.97)}
  else{const G=10,mg=300,cols=(M.w+mg*2)/G|0,rows=(M.h+mg*2)/G|0,grid=new Array(cols*rows).fill(M.base),b=tile(0,0).g;
   for(const p of M.paint){const c0=Math.max(0,Math.round((p.x+mg)/G)),c1=Math.min(cols,Math.round((p.x+p.w+mg)/G)),r0=Math.max(0,Math.round((p.y+mg)/G)),r1=Math.min(rows,Math.round((p.y+p.h+mg)/G));

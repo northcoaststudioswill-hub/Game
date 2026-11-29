@@ -80,6 +80,11 @@ team score shows at the end of each trip and in the lobby. Animal control strike
   and every house barely longer than one). Streets now take two lanes of traffic with room between, houses are
   about two and a half car-lengths, and the cat is a little quicker to make up for the bigger street. Sidewalks
   are trimmed to two steps wide from the curb (the trace drew them as thick as its anti-aliasing).
+- **No pixel steps.** The trace is in square cells, so every slanted edge used to be a staircase. The ground now fills
+  each step with a triangle of the ground beside it, spanning the whole step, so diagonal streets, lot edges, park
+  edges and the creek run straight, and corners where streets meet get a rounded curb. Shop buildings are traced
+  round as one outline each and straightened, then stood up as one shape with slanted walls where the building is
+  slanted, a flat roof and a parapet.
 - **Painted streets and real parking lots.** Every street wide enough for two lanes has a dashed yellow centre
   line (cars keep to their side of it); streets meeting at a crossing get zebra crossings. Shop lots are laid
   out in rows of painted stalls on one grid across town, two facing rows then a driving aisle, with cars nosed
@@ -356,7 +361,7 @@ all mission and decoration names; the title "Outdoor Cat".
   up (and, on a curving street, along the label), so they follow the screenshot; houses hidden under labels
   are filled in at their row's spacing. Known gaps: houses under a label with no row on one side (e.g. by
   the Grove Park name) stay missing; the drive-thru's building was under a map pin, so it is rebuilt by
-  hand; diagonal edges still step slightly; nothing below Owl Dr or right of Siamese St is in.
+  hand; nothing below Owl Dr or right of Siamese St is in.
 - The map checks itself when it loads: anything placed where the cat cannot walk to is moved.
 - Ideas not built: the big park to the south and everything down to the highway, indoor places, a second cat (co-op),
   the Crow selling tips.

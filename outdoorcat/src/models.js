@@ -186,6 +186,20 @@ function buildMap(M){const CH=700,T=new Map(),tile=(x,y,all)=>{const kx=Math.flo
  const q=(b,x,z,X,Z,col,k)=>{const cc=shade(col,k);b.quad([x,0,Z],[X,0,Z],[X,0,z],[x,0,z],cc,cc,cc,cc,[x/40,Z/40,X/40,Z/40,X/40,z/40,x/40,z/40])};
  if(M.gen){const D=groundRects(M),S=MCELL;[['grass',GRASS],['road',ROAD],['walk',WALK],['park',PARK],['lot',LOT],['court','#4a8a7a'],['dirt','#8a6a4a'],['trail','#c4b494'],['water','#3a78a8'],['wood','#2f6e34']].forEach(([k,col])=>{const L=D[k];
    for(let i=0;i<L.length;i+=4){const x=L[i]*S,z=L[i+1]*S,X=x+L[i+2]*S,Z=z+L[i+3]*S;q(tile((x+X)/2,(z+Z)/2).g,x,z,X,Z,col,1+(((i*7+L[i]*13)%7)-3)*.012)}});
+  /* smooth the steps the pixel trace leaves: wherever two sides of a cell (and the corner between them) are another kind
+     of ground, that ground takes the triangle on that corner. Diagonal streets, lot and park edges run straight; corners
+     where streets meet get a rounded curb */
+  {const cg=M.cg,cols=M.cols,rows=M.rows,COL=[GRASS,ROAD,WALK,PARK,LOT,'#4a8a7a','#8a6a4a','#c4b494','#3a78a8','#2f6e34'].map(c=>shade(c,1)),y=.03;
+   const at=(c,r)=>c<0||r<0||c>=cols||r>=rows?-1:cg[r*cols+c];let n=0;
+   for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){const me=cg[r*cols+c];
+    for(let k=0;k<4;k++){const dx=k&1?1:-1,dy=k&2?1:-1,a=at(c+dx,r);if(a<0||a<=me||a!==at(c,r+dy)||a!==at(c+dx,r+dy))continue;
+     /* how long the step is each way: run along the row while this ground has the other one beside it, same up the column */
+     let nx=1,ny=1;while(nx<8&&at(c-dx*nx,r)===me&&at(c-dx*nx,r+dy)===a)nx++;while(ny<8&&at(c,r-dy*ny)===me&&at(c+dx,r-dy*ny)===a)ny++;
+     const x0=c*S,x1=(c+1)*S,z0=r*S,z1=(r+1)*S,cx=dx<0?x0:x1,cz=dy<0?z0:z1,ox=dx<0?x1:x0,oz=dy<0?z1:z0;
+     let p1,p2,p3;if(nx>=ny){p1=[cx,y,oz];p2=[cx,y,cz];p3=[cx-dx*nx*S,y,cz]}else{p1=[ox,y,cz];p2=[cx,y,cz];p3=[cx,y,cz-dy*ny*S]}
+     if((p2[0]-p1[0])*(p3[2]-p1[2])-(p2[2]-p1[2])*(p3[0]-p1[0])>0){const t=p2;p2=p3;p3=t}
+     const col=COL[a]||COL[0];tile((p1[0]+p3[0])/2,(p1[2]+p3[2])/2).g.quad(p1,p2,p3,p3,col,col,col,col,[p1[0]/40,p1[2]/40,p2[0]/40,p2[2]/40,p3[0]/40,p3[2]/40,p3[0]/40,p3[2]/40]);n++}}
+   M.smoothN=n}
   const b=tile(0,0,true).g,E=500;q(b,-E,-E,M.w+E,0,GRASS,.97);q(b,-E,M.h,M.w+E,M.h+E,GRASS,.97);q(b,-E,0,0,M.h,GRASS,.97);q(b,M.w,0,M.w+E,M.h,GRASS,.97)}
  else{const G=10,mg=300,cols=(M.w+mg*2)/G|0,rows=(M.h+mg*2)/G|0,grid=new Array(cols*rows).fill(M.base),b=tile(0,0).g;
   for(const p of M.paint){const c0=Math.max(0,Math.round((p.x+mg)/G)),c1=Math.min(cols,Math.round((p.x+p.w+mg)/G)),r0=Math.max(0,Math.round((p.y+mg)/G)),r1=Math.min(rows,Math.round((p.y+p.h+mg)/G));
