@@ -1,7 +1,7 @@
 'use strict';
 // Starhaven (3D): input. Left thumb anywhere on the left half moves; a drag on the right half turns the camera;
 // buttons on the right act. Keyboard (WASD, arrows or mouse drag to look, J strike, K or Space roll, B bow, E talk,
-// Tab lock) and a gamepad drive the same state. Adapted from Second Chance's input.
+// Tab lock, Q paint) and a gamepad drive the same state. Adapted from Second Chance's input.
 (function (S) {
   const I = S.input = { move: { x: 0, y: 0 }, look: { x: 0, y: 0 }, touch: false, held: {} };
   const press = {}, keys = {}, stick = { id: null, ox: 0, oy: 0, x: 0, y: 0 }, drag = { id: null, x: 0, y: 0, moved: 0, t: 0, mouse: false };
@@ -10,7 +10,7 @@
   I.press = n => { press[n] = now(); };
   I.take = n => { if (press[n] !== undefined && now() - press[n] <= 0.25) { delete press[n]; return true; } return false; };
   I.reset = () => { for (const k in press) delete press[k]; lookX = lookY = 0; };
-  const KEY = { KeyJ: 'attack', KeyK: 'dodge', Space: 'dodge', KeyB: 'bow', KeyE: 'interact', KeyF: 'interact', Enter: 'interact', Tab: 'lock', KeyR: 'lock', Escape: 'pause' };
+  const KEY = { KeyJ: 'attack', KeyK: 'dodge', Space: 'dodge', KeyB: 'bow', KeyE: 'interact', KeyF: 'interact', Enter: 'interact', Tab: 'lock', KeyR: 'lock', KeyQ: 'paint', Escape: 'pause' };
   const HOLD = { KeyB: 'bow' };
 
   I.init = function () {
@@ -70,7 +70,7 @@
       if (!gp || !gp.connected) continue;
       const dz = v => Math.abs(v) < 0.18 ? 0 : v;
       mx += dz(gp.axes[0] || 0); my -= dz(gp.axes[1] || 0); lx += dz(gp.axes[2] || 0) * 2.8 * rdt; ly += dz(gp.axes[3] || 0) * 1.6 * rdt;
-      const map = { 0: 'interact', 1: 'dodge', 2: 'attack', 3: 'bow', 5: 'lock', 4: 'lock', 9: 'pause', 7: 'attack', 6: 'bow' };
+      const map = { 0: 'interact', 1: 'dodge', 2: 'attack', 3: 'bow', 5: 'lock', 4: 'paint', 9: 'pause', 7: 'attack', 6: 'bow' };
       gp.buttons.forEach((b, i) => { const a = map[i]; if (a === 'bow') I.held.bow = b.pressed || (keys.KeyB || false); if (b.pressed && !padPrev[i] && a) { S.audio.unlock(); if (!S.ui.key(a)) I.press(a); } padPrev[i] = b.pressed; });
       break;
     }

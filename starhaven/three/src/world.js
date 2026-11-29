@@ -18,15 +18,18 @@
   W.inDawn = z => z > 250;   // the Dawnhold is built far off, beyond the fog, and joined to nothing
   W.inStar = x => x > 300;    // Starhaven, the Dusk city, off to the east of everything
   W.STAR_AREA = { id: 'starhaven', name: 'STARHAVEN', sub: 'The Dusk House\'s city, with its lights out', hour: 'starhaven' };
+  W.inAsh = x => x > 700;     // the Ash Yard, Starhaven's burned quarter, further east again
+  W.ASH_AREA = { id: 'ashyard', name: 'THE ASH YARD', sub: 'The burned quarter, where the ash gets up and walks', hour: 'ash' };
   W.inUmbra = z => z < -150;  // and the Umbra the other way (it runs from about -460 to -230)
   W.UMBRA_AREA = { id: 'umbra', name: 'THE UMBRA', sub: 'The dark between the stars', hour: 'umbra' };
-  W.areaAt = (x, z) => W.inStar(x) ? W.STAR_AREA : (z != null && W.inUmbra(z)) ? W.UMBRA_AREA : (z != null && W.inDawn(z)) ? W.DAWN_AREA : W.AREAS.find(a => x >= a.x0 && x < a.x1) || W.AREAS[0];
+  W.areaAt = (x, z) => W.inAsh(x) ? W.ASH_AREA : W.inStar(x) ? W.STAR_AREA : (z != null && W.inUmbra(z)) ? W.UMBRA_AREA : (z != null && W.inDawn(z)) ? W.DAWN_AREA : W.AREAS.find(a => x >= a.x0 && x < a.x1) || W.AREAS[0];
 
   // ---- the height of the ground: gentle snowfields, hills rising at the edges, the creek's cut, the old crater
   const flatSq = (x, z) => { const d = Math.hypot(x, z); return d < 14 ? 1 : d < 22 ? 1 - (d - 14) / 8 : 0; };
   const road = (x, z) => { if (x < 6 || x > 122) return 0; const zc = Math.sin(x * 0.045) * 6 * S.clamp((x - 30) / 30, 0, 1); const d = Math.abs(z - zc); return d < 2.4 ? 1 : d < 5 ? 1 - (d - 2.4) / 2.6 : 0; };
   W.roadZ = x => Math.sin(x * 0.045) * 6 * S.clamp((x - 30) / 30, 0, 1);
   W.height = function (x, z) {
+    if (x > 700) return S.ash.height(x, z);
     if (x > 300) return S.star.height(x, z);
     if (z > 250) return S.dawn.height(x, z);
     if (z < -150) return S.umbra.height(x, z);
@@ -61,7 +64,8 @@
         x = c.x + nx * cs + nz * sn; z = c.z - nx * sn + nz * cs;
       }
     }
-    if (W.inStar(x)) { const b = S.star.bounds, X = S.star.SX; x = S.clamp(x, X + b.x0, X + b.x1); z = S.clamp(z, b.z0, b.z1); }
+    if (W.inAsh(x)) { const b = S.ash.bounds, X = S.ash.AX; x = S.clamp(x, X + b.x0, X + b.x1); z = S.clamp(z, b.z0, b.z1); }
+    else if (W.inStar(x)) { const b = S.star.bounds, X = S.star.SX; x = S.clamp(x, X + b.x0, X + b.x1); z = S.clamp(z, b.z0, b.z1); }
     else if (W.inUmbra(z)) { /* the edges of the islands hold her (see W.blocked) */ }
     else if (W.inDawn(z)) { const b = S.dawn.bounds, D = S.dawn.DZ; x = S.clamp(x, b.x0, b.x1); z = S.clamp(z, D + b.z0 - 0.5, D + b.z1); }
     else { x = S.clamp(x, X0 + 4, X1 - 4); z = S.clamp(z, Z0 + 4, Z1 - 4); }
@@ -231,7 +235,7 @@
   // ---- the creek: thin ice everywhere but the fallen pine, once it is down
   W.onBridge = (x, z) => { const b = W.bridge; return b && b.on && Math.abs(z - b.bz) < 0.75 && x > b.x0 - 0.6 && x < b.x1 + 0.6; };
   W.creekBlocked = (x, z) => W.isCreek(x, z) && !W.onBridge(x, z);
-  W.blocked = (x, z) => W.inStar(x) ? (S.star.roofOn && !S.star.onRoof(x, z)) : W.inUmbra(z) ? (!S.actors.player.climb && !S.umbra.walkable(x, z - S.umbra.UZ)) : (!W.inDawn(z) && W.creekBlocked(x, z));   // thin ice Below; the edge of nothing in the Umbra
+  W.blocked = (x, z) => W.inAsh(x) ? S.ash.blocked(x, z) : W.inStar(x) ? (S.star.roofOn && !S.star.onRoof(x, z)) : W.inUmbra(z) ? (!S.actors.player.climb && !S.umbra.walkable(x, z - S.umbra.UZ)) : (!W.inDawn(z) && W.creekBlocked(x, z));   // thin ice Below; the edge of nothing in the Umbra
   W.bridgeY = function (x) {   // the top of the fallen trunk, under her feet
     const f = W.fallTree, th = f.ang, s = S.clamp((x - f.bx) / Math.max(0.2, -Math.sin(th)), 0, f.L);
     return f.tree.position.y + s * Math.cos(th) + (0.42 - 0.26 * s / f.L) / Math.max(0.3, -Math.sin(th));

@@ -1,0 +1,391 @@
+'use strict';
+// Starhaven (3D): the Ash Yard, the burned quarter of Starhaven (built far off, at x around AX). The Dawn burned it in
+// the last war and the ash never left; on bad nights it gets up and walks. Two falls where cellars caved in, with the
+// faint lines of the bridges that were there (she paints them back); a yard sealed by walls of ash while it fights her;
+// a square where the Ash Warden sits on its heap.
+// The ash that walks: wisps (floating embers in a shell of ash; they spit embers, which a cut sends straight back)
+// and brutes (slow, a burnt door for a shield: get round it, or catch it after a slam). They live in the actors'
+// wolf list with a `kind`, so lock-on, cuts and arrows all find them.
+// Her paint: a ward of light laid across her path. It burns ash, stops embers and anything charging through it, and
+// is the only thing that strips the Warden's armour.
+(function (S) {
+  const AX = 800, B = { x0: -14, x1: 14, z0: -30, z1: 74 };
+  const Ash = S.ash = { AX, bounds: B, built: false, wards: [], bolts: [], armed: false, checkpoint: -24 };
+  const V = (x, y, z) => new THREE.Vector3(x || 0, y || 0, z || 0);
+  const M = (geo, col, o) => S.gfx.mesh(geo, col, o);
+  const A = () => S.actors;
+  // the two falls, and the bridges that can be painted over them (in local x)
+  Ash.PITS = [{ z0: 2, z1: 8, bx0: -1.7, bx1: 1.7, painted: false }, { z0: 36, z1: 41, bx0: -6.7, bx1: -3.3, painted: false }];
+  Ash.SPOTS = [{ x: AX, z: 0.4, pit: 0 }, { x: AX - 5, z: 33.4, pit: 1 }];
+  // the walls of ash that rise while the yard fights her
+  Ash.SEALS = [{ z: 9.4, on: false }, { z: 34.6, on: false }, { z: 43.2, on: false }];
+  Ash.ZONES = [
+    { id: 'a', trigger: -15, waves: [[['wisp', -3, -5], ['wisp', 3.5, -3]]], seals: [] },
+    { id: 'b', trigger: 12, waves: [[['brute', -3, 24], ['brute', 3.5, 25]], [['brute', 0, 29], ['wisp', -7, 18], ['wisp', 7, 20], ['wisp', 0, 31]]], seals: [0, 1], check: 11 },
+    { id: 'c', trigger: 46, boss: true, seals: [2], check: 44.5 },
+  ];
+  Ash.height = function (x, z) { const lx = x - AX; if (lx < B.x0 - 3 || lx > B.x1 + 3 || z < B.z0 - 3 || z > B.z1 + 3) return -12; return 0; };
+  Ash.blocked = function (x, z) {
+    const lx = x - AX;
+    for (const p of Ash.PITS) if (z > p.z0 && z < p.z1 && !(p.painted && lx > p.bx0 && lx < p.bx1)) return true;
+    for (const s of Ash.SEALS) if (s.on && Math.abs(z - s.z) < 0.7) return true;
+    return false;
+  };
+
+  // ---------------------------------------------------------------- the place
+  Ash.build = function () {
+    if (Ash.built) return; Ash.built = true; const scene = S.gfx.scene, put = (o, lx, z, r) => { o.position.set(AX + lx, 0, z); if (r) o.rotation.y = r; scene.add(o); return o; };
+    // the ground: old cobbles under grey ash, darker where the fires were
+    { const geo = new THREE.PlaneGeometry(36, 112, 36, 112); geo.rotateX(-Math.PI / 2); geo.translate(AX, 0, 22);
+      const pos = geo.attributes.position, col = new Float32Array(pos.count * 3), c = new THREE.Color(), a = new THREE.Color('#6a6470'), b = new THREE.Color('#3a3440'), sq = new THREE.Color('#5a5464');
+      for (let i = 0; i < pos.count; i++) { const x = pos.getX(i) - AX, z = pos.getZ(i), n = Math.sin(x * 0.7 + z * 0.3) * Math.cos(z * 0.5 - x * 0.2);
+        c.copy(a).lerp(b, S.clamp(0.4 + n * 0.4, 0, 1)); if (z > 44 && Math.hypot(x, z - 58) < 13) c.lerp(sq, 0.5); if (Math.abs(x) > 9) c.lerp(b, 0.4); col.set([c.r, c.g, c.b], i * 3); }
+      geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+      const m = new THREE.Mesh(geo, S.gfx.texMat('#ffffff', 'cobble', 9, 28, { vc: true })); m.receiveShadow = true; scene.add(m); }
+    // the burned houses down both sides: shells of wall, roofs fallen in, a few beams left, windows still glowing
+    const shell = (lx, z, w, h, d, r) => {
+      const g = new THREE.Group(); put(g, lx, z, r);
+      const wallM = S.gfx.texMat('#4a4450', 'stone', 2, 2);
+      for (const [x, zz, ww, dd] of [[0, d / 2, w, 0.3], [0, -d / 2, w, 0.3], [-w / 2, 0, 0.3, d], [w / 2, 0, 0.3, d]]) {
+        const hh = h * (0.55 + ((x * 7 + zz * 3 + lx) % 4 + 4) % 4 * 0.12); const m = new THREE.Mesh(new THREE.BoxGeometry(ww, hh, dd), wallM); m.position.set(x, hh / 2, zz); m.castShadow = true; m.receiveShadow = true; S.gfx.ink(m, 1); g.add(m); }
+      for (let i = 0; i < 3; i++) { const bm = M(new THREE.BoxGeometry(0.2, 0.2, d * 0.9), '#241c1a'); bm.position.set(-w / 3 + i * w / 3, h * 0.7 - i * 0.4, 0); bm.rotation.x = 0.2 - i * 0.25; g.add(bm); }
+      for (let i = 0; i < 2; i++) { const wn = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.9), S.gfx.glow('#ff7a2a', 0.7)); wn.position.set(-w / 4 + i * w / 2, h * 0.42, d / 2 + 0.17); g.add(wn); const s = S.gfx.glowSprite('#ff7a30', 1.4, 0.35); s.position.copy(wn.position); s.position.z += 0.2; g.add(s); }
+      return g;
+    };
+    for (let z = -26; z < 70; z += 9) { if (z > 40 && z < 72) continue; shell(-11.5, z + 2, 5, 5.5, 6, Math.PI / 2); shell(11.5, z - 1, 5, 6, 6, -Math.PI / 2); }
+    // the square: a ring of broken columns, and the heap the Warden sits on
+    for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2, h = 1.5 + (i * 37 % 5) * 0.5; const c = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.46, h, 10), S.gfx.texMat('#5a5462', 'stone', 1, 2)); c.castShadow = true; S.gfx.ink(c, 1); put(c, Math.sin(a) * 14, 58 + Math.cos(a) * 14); c.position.y = h / 2;
+      if (i % 3 === 0) { const top = M(new THREE.BoxGeometry(1.1, 0.35, 1.1), '#4a4452'); top.position.set(AX + Math.sin(a) * 14 + 0.5, 0.18, 58 + Math.cos(a) * 14 + 0.6); top.rotation.set(0.3, a, 0.2); scene.add(top); } }
+    { const heap = M(new THREE.SphereGeometry(3.4, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), '#4e4856'); heap.scale.set(1, 0.4, 0.8); put(heap, 0, 68); }
+    // ash drifts against the walls, charred beams in the street, a cart burned where it stood
+    for (let i = 0; i < 26; i++) { const z = -26 + i * 3.7, sd = i % 2 ? 1 : -1, dr = M(new THREE.SphereGeometry(1.2 + (i % 3) * 0.4, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), '#7a7482', { ink: false }); dr.scale.set(1.4, 0.35, 1); put(dr, sd * (8.4 + (i % 2) * 0.6), z); }
+    for (const [lx, z, r] of [[-5, -12, 0.6], [6, 15, -0.4], [-6.5, 27, 1.2], [5, 48, 0.3], [-8, 62, -0.8]]) { const bm = M(new THREE.BoxGeometry(3.2, 0.26, 0.26), '#2a201c'); put(bm, lx, z, r); bm.position.y = 0.13; }
+    { const cart = new THREE.Group(); put(cart, 7.2, -9, 0.5); const bed = M(new THREE.BoxGeometry(1.6, 0.4, 2.4), '#2e2420'); bed.position.y = 0.7; bed.rotation.z = 0.15; cart.add(bed);
+      for (const sd of [-1, 1]) { const wh = M(new THREE.TorusGeometry(0.42, 0.07, 6, 12), '#241c18'); wh.position.set(sd * 0.85, 0.42, 0.4); wh.rotation.y = Math.PI / 2; cart.add(wh); } }
+    // the gate she comes in by: two burnt posts and a fallen arch
+    for (const sd of [-1, 1]) { const post = M(new THREE.BoxGeometry(0.7, 4.2, 0.7), '#3a3440'); put(post, sd * 4.2, -27); post.position.y = 2.1; }
+    { const arch = M(new THREE.BoxGeometry(9.4, 0.6, 0.7), '#3a3440'); put(arch, 0, -27.6, 0); arch.position.y = 1.0; arch.rotation.z = 0.12; }
+    // the falls: black holes with fire far below, the faint lines of the bridges that were there
+    Ash.pitMeshes = Ash.PITS.map((p, i) => {
+      const g = new THREE.Group(); scene.add(g);
+      const hole = new THREE.Mesh(new THREE.PlaneGeometry(B.x1 - B.x0 + 8, p.z1 - p.z0), new THREE.MeshBasicMaterial({ color: '#07050c', fog: false })); hole.rotation.x = -Math.PI / 2; hole.position.set(AX, 0.02, (p.z0 + p.z1) / 2); g.add(hole);
+      for (let k = 0; k < 6; k++) { const s = S.gfx.glowSprite('#ff5a1a', 5, 0.35); s.position.set(AX - 12 + k * 4.8, -0.6, (p.z0 + p.z1) / 2); g.add(s); }
+      for (const zz of [p.z0, p.z1]) { const lip = M(new THREE.BoxGeometry(B.x1 - B.x0 + 8, 0.3, 0.4), '#2a2430'); lip.position.set(AX, 0.05, zz); g.add(lip); }
+      const marks = []; for (let k = 0; k < 5; k++) { const zz = p.z0 + (k + 0.5) / 5 * (p.z1 - p.z0); const mk = new THREE.Mesh(new THREE.PlaneGeometry(p.bx1 - p.bx0, 0.18), new THREE.MeshBasicMaterial({ color: '#c8b4ff', transparent: true, opacity: 0.3, depthWrite: false, fog: false })); mk.rotation.x = -Math.PI / 2; mk.position.set(AX + (p.bx0 + p.bx1) / 2, 0.06, zz); g.add(mk); marks.push(mk); }
+      return { g, marks, planks: [] };
+    });
+    // the walls of ash
+    Ash.sealMeshes = Ash.SEALS.map(s => {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(B.x1 - B.x0 + 4, 4.5), new THREE.MeshBasicMaterial({ map: ashTex(), color: '#8a8494', transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }));
+      m.position.set(AX, 2.2, s.z); m.visible = false; scene.add(m); return m;
+    });
+    // embers going up, ash coming down
+    { const N = 260, pos = new Float32Array(N * 3); for (let i = 0; i < N; i++) { pos[i * 3] = AX + (Math.random() - 0.5) * 30; pos[i * 3 + 1] = Math.random() * 12; pos[i * 3 + 2] = -28 + Math.random() * 100; }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      Ash.embers = new THREE.Points(g, new THREE.PointsMaterial({ color: '#ff9a4a', size: 0.09, transparent: true, opacity: 0.85, depthWrite: false, blending: THREE.AdditiveBlending })); Ash.embers.frustumCulled = false; scene.add(Ash.embers);
+      const g2 = new THREE.BufferGeometry(), pos2 = new Float32Array(N * 3); for (let i = 0; i < N; i++) { pos2[i * 3] = AX + (Math.random() - 0.5) * 30; pos2[i * 3 + 1] = Math.random() * 14; pos2[i * 3 + 2] = -28 + Math.random() * 100; }
+      g2.setAttribute('position', new THREE.BufferAttribute(pos2, 3)); Ash.fall = new THREE.Points(g2, new THREE.PointsMaterial({ color: '#b8b0c0', size: 0.07, transparent: true, opacity: 0.7, depthWrite: false })); Ash.fall.frustumCulled = false; scene.add(Ash.fall); }
+    // warm light from the fires, low
+    for (const z of [-10, 20, 56]) { const l = new THREE.PointLight('#ff8a40', 1.6, 26, 1.6); l.position.set(AX, 2.5, z); scene.add(l); }
+  };
+  let _ashTex = null;
+  function ashTex() {
+    if (_ashTex) return _ashTex; const c = document.createElement('canvas'); c.width = 256; c.height = 128; const g = c.getContext('2d');
+    const gr = g.createLinearGradient(0, 0, 0, 128); gr.addColorStop(0, 'rgba(60,54,70,0)'); gr.addColorStop(0.35, 'rgba(70,64,80,0.75)'); gr.addColorStop(1, 'rgba(40,34,48,0.95)'); g.fillStyle = gr; g.fillRect(0, 0, 256, 128);
+    for (let i = 0; i < 220; i++) { g.fillStyle = i % 7 ? 'rgba(150,140,160,0.25)' : 'rgba(255,140,60,0.6)'; g.fillRect((i * 97) % 256, 20 + (i * 53) % 108, 2 + (i % 4), 2); }
+    _ashTex = new THREE.CanvasTexture(c); _ashTex.wrapS = THREE.RepeatWrapping; _ashTex.colorSpace = THREE.SRGBColorSpace; return _ashTex;
+  }
+  let _wardTex = null;
+  function wardTex() {   // a brushstroke of light: bright at the foot, feathering up into nothing, with the bristle streaks
+    if (_wardTex) return _wardTex; const c = document.createElement('canvas'); c.width = 256; c.height = 128; const g = c.getContext('2d');
+    const gr = g.createLinearGradient(0, 128, 0, 0); gr.addColorStop(0, 'rgba(255,240,190,1)'); gr.addColorStop(0.25, 'rgba(255,210,120,0.75)'); gr.addColorStop(1, 'rgba(255,190,90,0)'); g.fillStyle = gr; g.fillRect(0, 0, 256, 128);
+    g.globalCompositeOperation = 'destination-in'; const ed = g.createLinearGradient(0, 0, 256, 0); ed.addColorStop(0, 'rgba(0,0,0,0)'); ed.addColorStop(0.12, 'rgba(0,0,0,1)'); ed.addColorStop(0.88, 'rgba(0,0,0,1)'); ed.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = ed; g.fillRect(0, 0, 256, 128);
+    g.globalCompositeOperation = 'lighter'; for (let i = 0; i < 40; i++) { g.fillStyle = 'rgba(255,255,230,0.18)'; g.fillRect(10 + i * 6, 40 + (i * 37) % 60, 2, 128); }
+    _wardTex = new THREE.CanvasTexture(c); _wardTex.colorSpace = THREE.SRGBColorSpace; return _wardTex;
+  }
+
+  // ---------------------------------------------------------------- the ash that walks
+  function wispModel() {
+    const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
+    const shell = M(new THREE.IcosahedronGeometry(0.3, 0), '#2e2834', { inkW: 0.8 }); body.add(shell);
+    const core = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 8), S.gfx.glow('#ffa040')); core.position.z = 0.12; body.add(core);
+    const halo = S.gfx.glowSprite('#ff8a30', 1.2, 0.75); body.add(halo);
+    const eyes = []; for (const sd of [-1, 1]) { const e = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.03, 0.02), S.gfx.glow('#ffe080')); e.position.set(sd * 0.1, 0.06, 0.29); e.rotation.z = sd * 0.3; body.add(e); eyes.push(e); }
+    const flakes = []; for (let i = 0; i < 6; i++) { const f = M(new THREE.TetrahedronGeometry(0.07), '#3a3440', { ink: false }); body.add(f); flakes.push(f); }
+    const sh = S.gfx.blob(0.35); sh.position.y = 0.02; g.add(sh);
+    g.userData = { body, core, halo, eyes, flakes, shadow: sh }; return g;
+  }
+  function bruteModel(o) {
+    o = o || {}; const g = new THREE.Group(), body = new THREE.Group(); g.add(body); const rock = o.col || '#3e3844';
+    const torso = M(new THREE.IcosahedronGeometry(0.75, 1), rock); torso.position.y = 1.15; torso.scale.set(1, 0.92, 0.82); body.add(torso);
+    const head = new THREE.Group(); head.position.set(0, 1.92, 0.22); body.add(head);
+    head.add(M(new THREE.IcosahedronGeometry(0.32, 0), rock));
+    const eyes = []; for (const sd of [-1, 1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.06, 6, 4), S.gfx.glow(o.eye || '#ff7a2a')); e.position.set(sd * 0.13, 0.03, 0.27); head.add(e); eyes.push(e); const s = S.gfx.glowSprite(o.eye || '#ff7a2a', 0.4, 0.7); e.add(s); }
+    const cracks = []; for (let i = 0; i < 6; i++) { const c = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.45, 0.04), S.gfx.glow('#ff6a20')); const a = -1.2 + i * 0.5; c.position.set(Math.sin(a) * 0.62, 1.05 + (i % 3) * 0.18, Math.cos(a) * 0.5); c.rotation.set(0.2, a, 0.4 - (i % 2) * 0.8); body.add(c); cracks.push(c); }
+    const arm = sd => { const j = new THREE.Group(); j.position.set(sd * 0.78, 1.5, 0.05); body.add(j);
+      const up = M(new THREE.IcosahedronGeometry(0.3, 0), rock); up.position.y = -0.3; j.add(up); const fist = M(new THREE.IcosahedronGeometry(0.34, 0), rock); fist.position.y = -0.85; j.add(fist); return j; };
+    const armL = arm(1), armR = arm(-1);
+    const legs = []; for (const sd of [-1, 1]) { const j = new THREE.Group(); j.position.set(sd * 0.36, 0.6, 0); body.add(j); const l = M(new THREE.CylinderGeometry(0.24, 0.3, 0.62, 8), rock); l.position.y = -0.3; j.add(l); legs.push(j); }
+    let shield = null;
+    if (o.shield) { shield = new THREE.Group(); shield.position.set(0.1, -0.6, 0.42); armL.add(shield);
+      const door = M(new THREE.BoxGeometry(1.05, 1.45, 0.12), '#2a1c16'); shield.add(door);
+      for (const y of [-0.45, 0.45]) { const band = M(new THREE.BoxGeometry(1.1, 0.1, 0.15), '#5a5262', { ink: false }); band.position.y = y; shield.add(band); }
+      const scorch = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.6), S.gfx.glow('#ff5a1a', 0.45)); scorch.position.set(0.15, 0.1, 0.07); shield.add(scorch); }
+    let cape = null;
+    if (o.cape) { const cg = new THREE.PlaneGeometry(1.6, 2.2, 8, 8), cp = cg.attributes.position;
+      for (let i = 0; i < cp.count; i++) { const x = cp.getX(i), y = cp.getY(i), k = (1.1 - y) / 2.2; cp.setX(i, x * (0.45 + 0.55 * k)); cp.setZ(i, -k * k * 0.5); if (y < -1.0) cp.setY(i, y + (Math.sin(x * 23) * 0.5 + 0.5) * 0.35); }   /* narrow at the shoulders, torn at the hem */
+      cg.computeVertexNormals(); cape = new THREE.Mesh(cg, S.gfx.swayMat('#a8782a', { side: THREE.DoubleSide, amp: 0.25 })); cape.position.set(0, 1.25, -0.62); cape.rotation.x = 0.1; body.add(cape);
+      const sun = new THREE.Mesh(new THREE.CircleGeometry(0.26, 12), S.gfx.glow('#ffd890', 0.55)); sun.position.set(0, 0.1, -0.12); sun.rotation.y = Math.PI; cape.add(sun);
+      for (let i = 0; i < 5; i++) { const sp = M(new THREE.ConeGeometry(0.07, 0.45, 5), '#241c22'); const a = -0.9 + i * 0.45; sp.position.set(Math.sin(a) * 0.24, 0.3, Math.cos(a) * 0.12 - 0.05); sp.rotation.z = -a * 0.5; head.add(sp); } }
+    const sh = S.gfx.blob(1.0); sh.position.y = 0.02; g.add(sh);
+    g.userData = { body, head, eyes, cracks, armL, armR, legs, shield, cape }; return g;
+  }
+  // a foe out of the ash: it rises out of the ground where it stood
+  Ash.spawn = function (kind, lx, z, o) {
+    o = o || {}; const x = AX + lx, boss = kind === 'warden';
+    const g = kind === 'wisp' ? wispModel() : bruteModel({ shield: kind === 'brute', cape: boss, eye: boss ? '#ffe8a0' : null, col: boss ? '#36303e' : null });
+    const size = kind === 'wisp' ? 1 : kind === 'brute' ? 1.25 : 2.2; if (kind !== 'wisp') g.scale.setScalar(size / 1.25 * (boss ? 1 : 1));
+    S.gfx.scene.add(g);
+    const hp = kind === 'wisp' ? 2 : kind === 'brute' ? 6 : 30;
+    const w = { id: 'w' + A().wolves.length, kind, g, pos: V(x, kind === 'wisp' ? 1.1 : 0, z), yaw: Math.PI, hp, maxHp: hp, state: boss ? 'sleep' : 'rise', t: 0, st: 0, ph: Math.random() * 6, aggro: !boss, aimY: kind === 'wisp' ? 0.5 : 1.2 * size / 1.25,
+      h: size, size: kind === 'wisp' ? 0.8 : size, boss, name: boss ? 'THE ASH WARDEN' : null, home: V(x, 0, z), zone: o.zone, fireT: 1.5 + Math.random() * 1.5 };
+    if (!boss) { S.fx.burst(V(x, 0.3, z), ['#8a8494', '#5a5464', '#ff8a3a'], 18, 2.5, 0.3, { up: 2, life: 0.8, grav: 3 }); S.audio.sfx('crack'); }
+    A().wolves.push(w); return w;
+  };
+
+  // ---- how each kind moves and fights (called for each foe with a kind from the actors' update)
+  Ash.updateFoe = function (w, dt) {
+    const p = A().player, g = w.g, U = g.userData; w.t += dt;
+    const dx = p.pos.x - w.pos.x, dz = p.pos.z - w.pos.z, d = Math.hypot(dx, dz) || 0.01, face = Math.atan2(dx, dz), el = w.t - w.st;
+    if (w.state === 'dead') {   // it falls back into ash
+      const k = S.clamp(el / 0.9, 0, 1); g.scale.setScalar((w.kind === 'wisp' ? 1 : w.size / 1.25) * (1 - k * 0.85)); g.position.y = w.pos.y - k * (w.kind === 'wisp' ? 1 : 0.6);
+      if (el > 0.9 && !w.gone) { w.gone = true; S.gfx.scene.remove(g); } return;
+    }
+    let sp = 0;
+    if (w.kind === 'wisp') {
+      if (w.state === 'rise') { if (el > 0.6) { w.state = 'drift'; w.st = w.t; } }
+      else if (w.state === 'drift') {   // round her at a distance, then gather an ember
+        const side = (parseInt(w.id.slice(1)) % 2 ? 1 : -1), tang = face + Math.PI / 2 * side; let mx = Math.sin(tang) * 0.8, mz = Math.cos(tang) * 0.8;
+        mx += dx / d * (d - 7) * 0.4; mz += dz / d * (d - 7) * 0.4; const m = Math.hypot(mx, mz) || 1; w.pos.x += mx / m * 2.6 * dt; w.pos.z += mz / m * 2.6 * dt;
+        w.fireT -= dt; if (w.fireT < 0 && d < 13) { w.state = 'charge'; w.st = w.t; S.fx.warn(w, 0.7); S.audio.sfx('draw'); }
+      } else if (w.state === 'charge') { U.core.scale.setScalar(1 + el * 1.6); if (el > 0.7) { U.core.scale.setScalar(1); S.fx.unwarn(w); fire(w, p); w.state = 'drift'; w.st = w.t; w.fireT = 2.2 + Math.random() * 1.4; } }
+      else if (w.state === 'hurt') { w.pos.x += (w.kx || 0) * dt; w.pos.z += (w.kz || 0) * dt; w.kx *= 0.9; w.kz *= 0.9; if (el > 0.35) { w.state = 'drift'; w.st = w.t; } }
+      w.yaw = S.dampAng(w.yaw, face, 6, dt);
+      const r = S.world.resolve(w.pos.x, w.pos.z, 0.35); w.pos.x = r[0]; w.pos.z = r[1];
+      const rise = w.state === 'rise' ? S.smooth(S.clamp(el / 0.6, 0, 1)) : 1;
+      g.position.set(w.pos.x, w.pos.y - (1 - rise) * 1.6 + Math.sin(w.t * 2.4 + w.ph) * 0.15, w.pos.z); g.rotation.y = w.yaw;
+      U.shadow.position.y = -g.position.y + 0.03; U.body.rotation.z = Math.sin(w.t * 1.7) * 0.15;
+      U.flakes.forEach((f, i) => { const a = w.t * 2 + i * 1.05; f.position.set(Math.cos(a) * 0.45, Math.sin(a * 1.3) * 0.18, Math.sin(a) * 0.45); f.rotation.set(a, a * 0.7, 0); });
+      U.halo.material.opacity = w.state === 'charge' ? 1 : 0.7 + Math.sin(w.t * 5) * 0.1;
+      if (Math.random() < dt * 8) S.fx.mote(V(g.position.x, g.position.y - 0.2, g.position.z), '#ff8a3a', 0.08, 0.5);
+      return;
+    }
+    // the brutes and the Warden
+    const boss = w.kind === 'warden', s = w.size;
+    if (w.state === 'rise') { if (el > 0.8) { w.state = 'walk'; w.st = w.t; } }
+    else if (w.state === 'sleep') { if (Ash.zoneOn && Ash.zoneOn.boss && p.pos.z > 47) { w.state = 'roar'; w.st = w.t; w.aggro = true; S.audio.sfx('howl'); S.cam.shake(0.8); S.ui.boss(w); S.cam.lock = w; S.story.event('wardenWake', w); } }
+    else if (w.state === 'roar') { w.yaw = S.dampAng(w.yaw, face, 4, dt); if (el > 1.4) { w.state = 'walk'; w.st = w.t; } }
+    else if (w.state === 'walk') {
+      w.yaw = S.dampAng(w.yaw, face, boss ? 2.2 : 2.6, dt); sp = boss ? 2.4 : 1.9;
+      const reach = boss ? 4.0 : 2.7;
+      if (boss && w.armour && d > 6 && el > 1.2) { w.state = 'crouch'; w.st = w.t; S.fx.warn(w, 0.8); S.audio.sfx('growl'); }
+      else if (boss && !w.armour && (w.cycle || 0) % 3 === 2 && el > 1) { w.state = 'call'; w.st = w.t; S.audio.sfx('howl'); }
+      else if (d < reach) { w.state = 'raise'; w.st = w.t; w.chain = boss ? 2 : 1; S.fx.warn(w, boss ? 0.8 : 0.75); S.audio.sfx('growl'); }
+    } else if (w.state === 'raise') { w.yaw = S.dampAng(w.yaw, face, boss ? 3 : 1.5, dt); if (el > (boss ? 0.8 : 0.75)) { w.state = 'slam'; w.st = w.t; slam(w, p); } }
+    else if (w.state === 'slam') { if (el > 0.3) { w.chain--; if (w.chain > 0) { w.state = 'raise'; w.st = w.t; S.fx.warn(w, 0.55); w.st -= 0.25; } else { w.state = 'stuck'; w.st = w.t; w.cycle = (w.cycle || 0) + 1; } } }
+    else if (w.state === 'stuck') { if (el > (boss ? 1.9 : 1.3)) { w.state = 'walk'; w.st = w.t; } }
+    else if (w.state === 'call') { if (el > 1.2) { const n = A().wolves.filter(q => q.kind === 'wisp' && !q.dead).length; for (let i = 0; i < Math.min(2, 3 - n); i++) Ash.spawn('wisp', (i ? 7 : -7), 58 + (i ? 4 : -4), { zone: 'c' }); w.state = 'walk'; w.st = w.t; w.cycle = (w.cycle || 0) + 1; } }
+    else if (w.state === 'crouch') { w.yaw = S.dampAng(w.yaw, face, 8, dt); if (el > 0.8) { w.state = 'charge'; w.st = w.t; w.cdx = dx / d; w.cdz = dz / d; S.audio.sfx('roll'); } }
+    else if (w.state === 'charge') {   // straight at her, fast; it cannot turn
+      w.pos.x += w.cdx * 12 * dt; w.pos.z += w.cdz * 12 * dt; w.yaw = Math.atan2(w.cdx, w.cdz);
+      if (d < 1.4 * s * 0.6 && p.inv <= 0 && p.state !== 'roll') A().hurtPlayer(w.cdx, w.cdz);
+      if (Math.random() < dt * 20) S.fx.burst(V(w.pos.x, 0.2, w.pos.z), ['#8a8494', '#ff8a3a'], 2, 1.5, 0.25, { up: 1, life: 0.5 });
+      if (el > 1.1) { w.state = 'walk'; w.st = w.t; w.cycle = (w.cycle || 0) + 1; }
+    } else if (w.state === 'hurt') { w.pos.x += (w.kx || 0) * dt; w.pos.z += (w.kz || 0) * dt; w.kx *= 0.85; w.kz *= 0.85; if (el > 0.3) { w.state = w.prevState === 'stuck' ? 'stuck' : 'walk'; w.st = w.t - (w.prevState === 'stuck' ? 0.6 : 0); } }
+    if (w.bareT > 0) { w.bareT -= dt; if (w.bareT <= 0 && w.hp > 0) { w.armour = true; armourLook(w, true); S.ui.toast('The ash closes over it again.'); } }
+    if (sp) { w.pos.x += Math.sin(w.yaw) * sp * dt; w.pos.z += Math.cos(w.yaw) * sp * dt; }
+    const r = S.world.resolve(w.pos.x, w.pos.z, 0.55 * s); w.pos.x = r[0]; w.pos.z = r[1];
+    if (boss) { w.pos.z = Math.max(w.pos.z, 45.5); }
+    else if (w.zone === 'b') { w.pos.z = S.clamp(w.pos.z, 10.5, 33.8); }
+    // the body: a heavy walk, the fists up over its head, down with the whole weight
+    w.ph += dt * sp * 1.8; const sn = Math.sin(w.ph), rise = w.state === 'rise' ? S.smooth(S.clamp(el / 0.8, 0, 1)) : 1;
+    U.legs.forEach((l, i) => { l.rotation.x = (i ? sn : -sn) * Math.min(0.5, sp * 0.2); });
+    let armX = Math.sin(w.ph) * 0.25 * Math.min(1, sp), lean = 0, bodyY = Math.abs(Math.cos(w.ph)) * 0.06 * Math.min(1, sp);
+    if (w.state === 'raise') { const k = S.smooth(S.clamp(el / 0.5, 0, 1)); armX = -2.6 * k; lean = -0.2 * k; bodyY += 0.1 * k; }
+    else if (w.state === 'slam') { const k = S.smooth(S.clamp(el / 0.12, 0, 1)); armX = -2.6 + k * 3.4; lean = 0.35 * k; bodyY -= 0.18 * k; }
+    else if (w.state === 'stuck') { armX = 0.8; lean = 0.42 - Math.min(0.2, el * 0.1); bodyY = -0.22 + Math.sin(w.t * 9) * 0.02; }
+    else if (w.state === 'roar' || w.state === 'call') { armX = -1.4; lean = -0.3; }
+    else if (w.state === 'crouch') { armX = 0.6; lean = 0.45; bodyY = -0.25; }
+    else if (w.state === 'charge') { armX = 1.0; lean = 0.55; }
+    else if (w.state === 'sleep') { armX = 0.4; lean = 0.5; bodyY = -0.35; }
+    U.armR.rotation.x = S.damp(U.armR.rotation.x, armX, 14, dt); U.armL.rotation.x = S.damp(U.armL.rotation.x, w.kind === 'brute' && w.state === 'walk' ? -0.5 : armX, 14, dt);   // the shield arm stays up while it walks
+    U.body.rotation.x = S.damp(U.body.rotation.x, lean, 10, dt); U.body.position.y = S.damp(U.body.position.y, bodyY, 12, dt);
+    { const hk = w.state === 'hurt' ? Math.max(0, 1 - el / 0.3) : 0; U.body.rotation.z = Math.sin(el * 30) * 0.12 * hk; }
+    U.cracks.forEach((c, i) => c.material.opacity = w.state === 'stuck' ? 0.6 + Math.sin(w.t * 12 + i) * 0.4 : 1);
+    if (U.cape) U.cape.rotation.x = 0.12 + (w.state === 'charge' ? 0.6 : 0);
+    g.position.set(w.pos.x, -(1 - rise) * 2.2 * (s / 1.25), w.pos.z); g.rotation.y = w.yaw;
+    if (w.warned && w.state !== 'raise' && w.state !== 'crouch' && w.state !== 'charge') { w.warned = false; }
+    if (w.state !== 'raise' && w.state !== 'crouch' && w.state !== 'charge' && w.state !== 'walk') S.fx.unwarn(w);
+  };
+  function fire(w, p) {   // an ember, spat at where she is
+    const from = V(w.g.position.x, w.g.position.y, w.g.position.z), to = V(p.pos.x, p.pos.y + 1.0, p.pos.z), vel = to.sub(from).normalize().multiplyScalar(8.5);
+    const s = S.gfx.glowSprite('#ff8a30', 0.7, 1); s.position.copy(from); S.gfx.scene.add(s);
+    const core = S.gfx.glowSprite('#fff0c0', 0.25, 1); s.add(core);
+    Ash.bolts.push({ g: s, pos: from, vel, life: 3, from: w, friendly: false }); S.audio.sfx('swing');
+  }
+  function slam(w, p) {   // the fists come down: a ring of ash runs out across the ground
+    const boss = w.kind === 'warden', R = boss ? 4.3 : 2.7, fx = w.pos.x + Math.sin(w.yaw) * (boss ? 2 : 1.1), fz = w.pos.z + Math.cos(w.yaw) * (boss ? 2 : 1.1);
+    S.fx.shockwave(V(fx, 0.1, fz), '#ffa060', R, 0.45); S.fx.burst(V(fx, 0.2, fz), ['#8a8494', '#5a5464', '#ff8a3a'], boss ? 30 : 18, boss ? 6 : 4, 0.3, { up: 2.4, life: 0.7, grav: 5 });
+    S.cam.shake(boss ? 0.9 : 0.5); S.audio.sfx('crack');
+    const d = Math.hypot(p.pos.x - fx, p.pos.z - fz);
+    if (d < R && p.state !== 'roll' && !p.air && p.inv <= 0) A().hurtPlayer((p.pos.x - fx) / (d || 1), (p.pos.z - fz) / (d || 1));
+    if (boss) for (const q of A().wolves) if (q.kind === 'wisp' && !q.dead) { /* its own wisps flinch from the blow */ q.state = 'hurt'; q.st = q.t; q.kx = 0; q.kz = 0; }
+  }
+  function armourLook(w, on) {
+    const U = w.g.userData; U.cracks.forEach(c => c.visible = !on); U.eyes.forEach(e => e.material = S.gfx.glow(on ? '#9a90a8' : '#ffe8a0'));
+    if (!w.shellM) { w.shellM = new THREE.Mesh(new THREE.IcosahedronGeometry(0.86, 1), new THREE.MeshBasicMaterial({ map: ashTex(), color: '#a8a0b0', transparent: true, opacity: 0.7, depthWrite: false })); w.shellM.position.y = 1.15; U.body.add(w.shellM); }
+    w.shellM.visible = on;
+  }
+
+  // ---- when a cut (or an arrow, or a ward) lands on one of them. Returns false if it was turned aside.
+  Ash.hurt = function (w, dmg, nx, nz, o) {
+    o = o || {}; if (w.dead || w.state === 'sleep' && !o.ward) return false;
+    const strong = o.fin || o.ctr || o.special || o.ward;
+    const fx = Math.sin(w.yaw), fz = Math.cos(w.yaw), front = -(nx * fx + nz * fz) > 0.35;
+    if (w.kind === 'brute' && w.state !== 'stuck' && w.state !== 'hurt' && front && !strong) { guardFx(w); return false; }
+    if (w.kind === 'warden') {
+      if (w.armour && !o.ward) { guardFx(w, true); if (!Ash.toldArmour) { Ash.toldArmour = 1; S.ui.toast('The ash closes over every cut. Make it charge through your paint!'); } return false; }
+      if (o.ward && w.armour) { w.armour = false; w.bareT = 6; armourLook(w, false); w.state = 'stuck'; w.st = w.t; S.fx.burst(V(w.pos.x, 1.6, w.pos.z), ['#ffe8a0', '#ffffff', '#ff8a3a'], 40, 6, 0.35, { life: 0.8 }); S.cam.shake(1); S.fx.slow(0.3, 0.5); S.ui.toast('The paint burns its ash away. Cut it now!'); dmg = 3; }
+      if (w.state === 'stuck') dmg = Math.ceil(dmg * 1.5);
+    }
+    w.hp -= dmg; S.fx.flash(w.g, 0.09); S.fx.unwarn(w);
+    S.fx.burst(V(w.pos.x, w.kind === 'wisp' ? w.g.position.y : 1.0 * w.size, w.pos.z), ['#8a8494', '#c8c0d0', '#ff8a3a'], 12, 3, 0.24, { up: 1.2, life: 0.55, grav: 4 });
+    if (w.boss) S.ui.boss(w);
+    if (w.hp <= 0) { w.dead = true; w.state = 'dead'; w.st = w.t; S.audio.sfx(w.kind === 'wisp' ? 'crack' : 'howl'); S.fx.burst(V(w.pos.x, 1, w.pos.z), ['#8a8494', '#5a5464', '#ffb060'], w.boss ? 80 : 26, w.boss ? 8 : 4, 0.3, { up: 2, life: 1.2, grav: 2 });
+      if (w.boss) { S.ui.boss(null); S.fx.slow(0.25, 1); S.cam.shake(1.2); S.story.event('wardenDown', w); } else Ash.foeDown(w); return true; }
+    if (w.boss && !w.half && w.hp <= w.maxHp / 2) { w.half = true; w.armour = true; armourLook(w, true); w.state = 'roar'; w.st = w.t; S.audio.sfx('howl'); S.story.event('wardenHalf', w); return true; }
+    if (w.kind === 'wisp' || (w.kind === 'brute' && w.state !== 'stuck')) { w.prevState = w.state; w.state = 'hurt'; w.st = w.t; w.kx = nx * (w.kind === 'wisp' ? 5 : 2); w.kz = nz * (w.kind === 'wisp' ? 5 : 2); }
+    else { w.kx = nx; w.kz = nz; }
+    S.audio.sfx(w.kind === 'wisp' ? 'hit' : 'growl'); return true;
+  };
+  function guardFx(w, armour) {
+    const p = A().player, at = V((w.pos.x + p.pos.x) / 2, 1.1, (w.pos.z + p.pos.z) / 2);
+    S.fx.burst(at, armour ? ['#a8a0b0', '#ffffff'] : ['#ffffff', '#ffd890', '#a8a0b0'], 14, 4, 0.2, { life: 0.3 }); S.audio.sfx('crack'); S.cam.shake(0.25); A().hitstop = 0.05;
+    const dx = p.pos.x - w.pos.x, dz = p.pos.z - w.pos.z, d = Math.hypot(dx, dz) || 1; p.pos.x += dx / d * 0.35; p.pos.z += dz / d * 0.35;
+    if (!armour && !Ash.toldGuard) { Ash.toldGuard = 1; S.ui.toast('Its door turns your cuts. Get round it, catch it after a slam, or finish a combo.'); }
+  }
+
+  // ---------------------------------------------------------------- her paint
+  Ash.paintWard = function (p) {
+    const fx = Math.sin(p.yaw), fz = Math.cos(p.yaw), c = V(p.pos.x + fx * 2.1, 0, p.pos.z + fz * 2.1), half = 2.3;
+    const g = new THREE.Group(); g.position.copy(c); g.rotation.y = p.yaw; S.gfx.scene.add(g);
+    const mat = new THREE.MeshBasicMaterial({ map: wardTex(), color: '#ffe4a8', transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false });
+    const wall = new THREE.Mesh(new THREE.PlaneGeometry(half * 2, 2.1), mat); wall.position.y = 1.05; g.add(wall);
+    const inner = new THREE.Mesh(new THREE.PlaneGeometry(half * 1.8, 1.5), mat); inner.position.set(0, 0.75, 0.12); wall.add(inner); inner.position.y = -0.3;
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(half * 2, 1.0), mat); floor.rotation.x = -Math.PI / 2; floor.position.y = 0.04; g.add(floor);
+    for (const sd of [-1, 1]) { const post = S.gfx.glowSprite('#fff0c0', 1.3, 0.9); post.position.set(sd * half, 0.9, 0); g.add(post); const tip = S.gfx.glowSprite('#ffd27a', 0.6, 1); tip.position.set(sd * half, 1.9, 0); g.add(tip); }
+    const ward = { id: 'k' + Math.random(), c, u: V(Math.cos(p.yaw), 0, -Math.sin(p.yaw)), n: V(fx, 0, fz), half, g, mat, wall, t: 0, life: 6, side: {}, hit: {} };
+    Ash.wards.push(ward); if (Ash.wards.length > 2) killWard(Ash.wards[0]);
+    S.audio.sfx('word'); S.fx.burst(V(c.x, 0.6, c.z), ['#fff0c0', '#ffd27a', '#c8a8ff'], 20, 3, 0.25, { life: 0.6 });
+    for (const w of A().wolves) if (!w.dead) ward.side[w.id] = Math.sign((w.pos.x - c.x) * fx + (w.pos.z - c.z) * fz) || 1;
+    if (S.hud) S.hud.did('paint');
+  };
+  function killWard(wd) { wd.dead = true; S.gfx.scene.remove(wd.g); wd.mat.dispose(); }
+  // the bridge: planks of light laid across the fall, one at a time, from her side
+  Ash.paintBridge = async function (i) {
+    const P = Ash.PITS[i], pm = Ash.pitMeshes[i], n = 8, w = P.bx1 - P.bx0, mat = new THREE.MeshBasicMaterial({ map: wardTex(), color: '#ffe0a0', transparent: true, opacity: 0.95, side: THREE.DoubleSide, fog: false });
+    for (let k = 0; k < n; k++) {
+      const z = P.z0 - 0.2 + (k + 0.5) / n * (P.z1 - P.z0 + 0.4), pl = new THREE.Mesh(new THREE.BoxGeometry(w, 0.12, (P.z1 - P.z0 + 0.4) / n * 0.86), new THREE.MeshToonMaterial({ color: '#ffd890', emissive: '#c88a30', emissiveIntensity: 0.9, gradientMap: S.gfx.gmap }));
+      pl.position.set(AX + (P.bx0 + P.bx1) / 2, 0.02, z); S.gfx.ink(pl, 0.8); pm.g.add(pl); pm.planks.push(pl);
+      const glow = new THREE.Mesh(new THREE.PlaneGeometry(w, 0.5), mat); glow.position.set(0, 0.3, 0); pl.add(glow);
+      S.fx.burst(V(pl.position.x, 0.3, z), ['#fff0c0', '#ffd27a'], 8, 2, 0.2, { life: 0.5 }); S.audio.harp && S.audio.harp(k + 2);
+      await new Promise(r => setTimeout(r, S.test && S.test.fast ? 20 : 140));
+    }
+    for (const mk of pm.marks) mk.visible = false;
+    for (const sd of [-1, 1]) { const rail = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, P.z1 - P.z0 + 0.4), S.gfx.glow('#fff0c0')); rail.position.set(AX + (sd < 0 ? P.bx0 : P.bx1), 0.7, (P.z0 + P.z1) / 2); pm.g.add(rail); }
+    P.painted = true;
+  };
+  // the seals: walls of ash that rise behind and ahead of her while a yard fights, and fall when it is quiet
+  Ash.seal = function (i, on) { const s = Ash.SEALS[i]; s.on = on; s.fade = on ? 1 : -1; Ash.sealMeshes[i].visible = true; if (on) S.audio.sfx('crack'); else S.fx.burst(V(AX, 1.5, s.z), ['#8a8494', '#c8c0d0'], 30, 4, 0.3, { life: 1, grav: 1 }); };
+
+  // ---------------------------------------------------------------- the yards: waves, and the quiet after
+  Ash.zoneOn = null;
+  function startZone(z) {
+    z.started = true; z.wave = 0; Ash.zoneOn = z; for (const i of z.seals) Ash.seal(i, true);
+    if (z.check != null) Ash.checkpoint = z.check;
+    if (z.boss) { const w = Ash.spawn('warden', 0, 66, { zone: 'c' }); w.yaw = Math.PI; Ash.warden = w; return; }
+    spawnWave(z);
+  }
+  function spawnWave(z) { z.foes = z.waves[z.wave].map(([k, x, zz]) => Ash.spawn(k, x, zz, { zone: z.id })); if (z.wave > 0) S.ui.toast(z.id === 'b' ? 'More of them, out of the ash.' : 'Another!'); }
+  Ash.foeDown = function () {
+    const z = Ash.zoneOn; if (!z || z.boss || !z.foes) return;
+    if (z.foes.every(w => w.dead)) {
+      if (z.wave + 1 < z.waves.length) { z.wave++; setTimeout(() => { if (Ash.zoneOn === z) spawnWave(z); }, 1200); }
+      else { z.done = true; Ash.zoneOn = null; for (const i of z.seals) Ash.seal(i, false); S.story.event('ashClear', z.id); }
+    }
+  };
+  // she went down: back to where the last yard began, with that yard as it was
+  Ash.resetZone = function () {
+    for (const b of Ash.bolts) S.gfx.scene.remove(b.g); Ash.bolts = []; for (const wd of Ash.wards) killWard(wd); Ash.wards = [];
+    const z = Ash.zoneOn; if (!z) return;
+    for (const w of A().wolves) if (w.kind && !w.dead && !w.gone) { w.dead = true; w.gone = true; S.gfx.scene.remove(w.g); S.fx.unwarn(w); }
+    S.ui.boss(null); if (S.cam.lock && S.cam.lock.kind) S.cam.lock = null;
+    z.started = false; Ash.zoneOn = null; for (const i of z.seals) Ash.seal(i, false); Ash.toldArmour = 0;
+  };
+
+  // ---------------------------------------------------------------- every frame
+  Ash.tick = function (dt) {
+    if (!Ash.built) return; const p = A().player; if (!p) return;
+    const t = S.now || 0;
+    // the drifting air
+    { const e = Ash.embers.geometry.attributes.position.array; for (let i = 0; i < e.length; i += 3) { e[i + 1] += dt * (0.6 + (i % 7) * 0.1); e[i] += Math.sin(t + i) * dt * 0.2; if (e[i + 1] > 12) e[i + 1] = 0; } Ash.embers.geometry.attributes.position.needsUpdate = true;
+      const f = Ash.fall.geometry.attributes.position.array; for (let i = 0; i < f.length; i += 3) { f[i + 1] -= dt * (0.5 + (i % 5) * 0.08); f[i] += Math.sin(t * 0.7 + i) * dt * 0.3; if (f[i + 1] < 0) f[i + 1] = 14; } Ash.fall.geometry.attributes.position.needsUpdate = true; }
+    // the faint lines of the bridges breathe; the seals rise and fall
+    Ash.pitMeshes.forEach((pm, i) => { if (!Ash.PITS[i].painted) pm.marks.forEach((m, k) => m.material.opacity = 0.18 + 0.16 * Math.max(0, Math.sin(t * 2 - k * 0.6))); });
+    Ash.SEALS.forEach((s, i) => { const m = Ash.sealMeshes[i]; if (!m.visible) return; m.material.opacity = S.clamp(m.material.opacity + (s.fade || 0) * dt * 1.6, 0, 0.92); m.material.map.offset.x = t * 0.05; m.position.y = 2.2 + (s.on ? 0 : -(1 - m.material.opacity / 0.92) * 2); if (!s.on && m.material.opacity <= 0) m.visible = false; });
+    // the yards wake as she walks into them
+    if (Ash.armed && !S.story.busy) for (const z of Ash.ZONES) if (!z.started && !z.done && p.pos.z > z.trigger && Ash.zoneReady(z)) startZone(z);
+    // the wards: they grow in, hold, fade; they burn what crosses them and turn what charges
+    for (const wd of Ash.wards) {
+      if (wd.dead) continue; wd.t += dt; const k = wd.t < 0.25 ? wd.t / 0.25 : wd.t > wd.life - 1 ? (wd.life - wd.t) : 1; wd.mat.opacity = Math.max(0, k) * (0.92 + Math.sin(t * 9) * 0.08); wd.g.children.forEach(c => { if (c.isSprite) c.material.opacity = Math.max(0, k) * 0.9; }); wd.wall.scale.x = Math.min(1, wd.t / 0.2);
+      if (Math.random() < dt * 10) S.fx.mote(V(wd.c.x + wd.u.x * (Math.random() - 0.5) * 4.4, 0.2 + Math.random() * 1.6, wd.c.z + wd.u.z * (Math.random() - 0.5) * 4.4), '#ffe0a0', 0.1, 0.6);
+      if (wd.t >= wd.life) { killWard(wd); continue; }
+      for (const w of A().wolves) {
+        if (w.dead || w.gone || w.state === 'sleep') continue; const rx = w.pos.x - wd.c.x, rz = w.pos.z - wd.c.z, a = rx * wd.u.x + rz * wd.u.z, s = rx * wd.n.x + rz * wd.n.z, sz = (w.kind === 'wisp' ? 0.3 : 0.35 * (w.size || 1));
+        if (Math.abs(a) > wd.half + sz) { wd.side[w.id] = Math.sign(s) || 1; continue; }
+        const was = wd.side[w.id] || Math.sign(s) || 1;
+        if (Math.abs(s) < 0.45 + sz || Math.sign(s) !== was) {
+          // push it back to its own side, and burn it, once per ward
+          const out = was * (0.5 + sz + 0.1) - s; w.pos.x += wd.n.x * out; w.pos.z += wd.n.z * out;
+          if (!wd.hit[w.id]) { wd.hit[w.id] = 1; const charging = w.state === 'charge' || w.state === 'lunge';
+            S.fx.burst(V(w.pos.x, 1, w.pos.z), ['#fff0c0', '#ffd27a', '#ff8a3a'], 16, 3.5, 0.28, { life: 0.5 }); S.audio.sfx('hit'); S.cam.shake(0.3);
+            if (w.kind) Ash.hurt(w, w.kind === 'brute' ? 2 : 1, wd.n.x * was, wd.n.z * was, { ward: true, charging });
+            else A().hurtWolf(w, 1, wd.n.x * was, wd.n.z * was);
+            if (w.kind === 'warden' && charging) { w.state = 'stuck'; w.st = w.t; }
+          }
+        } else wd.side[w.id] = Math.sign(s) || 1;
+      }
+    }
+    Ash.wards = Ash.wards.filter(w => !w.dead);
+    // the embers in the air: they burn her, a ward eats them, a cut sends them back
+    for (const b of Ash.bolts) {
+      if (b.dead) continue; b.life -= dt; b.pos.addScaledVector(b.vel, dt); b.g.position.copy(b.pos); if (Math.random() < dt * 30) S.fx.mote(b.pos, b.friendly ? '#9fe8ff' : '#ff8a3a', 0.1, 0.25);
+      if (b.life < 0 || b.pos.y < 0.05) { b.dead = true; continue; }
+      for (const wd of Ash.wards) { const rx = b.pos.x - wd.c.x, rz = b.pos.z - wd.c.z; if (Math.abs(rx * wd.u.x + rz * wd.u.z) < wd.half && Math.abs(rx * wd.n.x + rz * wd.n.z) < 0.35 && b.pos.y < 2) { b.dead = true; S.fx.burst(b.pos, ['#fff0c0', '#ffd27a'], 8, 2, 0.2, { life: 0.4 }); break; } }
+      if (b.dead) continue;
+      const dx = b.pos.x - p.pos.x, dz = b.pos.z - p.pos.z, dh = Math.hypot(dx, dz);
+      if (!b.friendly) {
+        if (p.state === 'attack' && p.k > 0.12 && p.k < 0.7 && dh < 1.9 && (dx * Math.sin(p.yaw) + dz * Math.cos(p.yaw)) > -0.2) {   // cut back at whoever spat it
+          b.friendly = true; const tg = b.from && !b.from.dead ? b.from : null; const to = tg ? V(tg.g.position.x, tg.g.position.y, tg.g.position.z) : V(b.pos.x + Math.sin(p.yaw) * 10, b.pos.y, b.pos.z + Math.cos(p.yaw) * 10);
+          b.vel = to.sub(b.pos).normalize().multiplyScalar(14); b.life = 2; b.g.material.color.set('#7fd8ff'); S.fx.burst(b.pos, ['#9fe8ff', '#ffffff'], 10, 3, 0.2, { life: 0.3 }); S.audio.sfx('hit'); A().hitstop = 0.05;
+          if (!Ash.toldDeflect) { Ash.toldDeflect = 1; S.ui.toast('Cut an ember and it flies back at whoever spat it.'); } continue;
+        }
+        if (dh < 0.55 && Math.abs(b.pos.y - (p.pos.y + 1)) < 1 && p.inv <= 0 && p.state !== 'roll') { b.dead = true; A().hurtPlayer(b.vel.x / 8.5, b.vel.z / 8.5); S.fx.burst(b.pos, ['#ff8a3a', '#ffd27a'], 10, 2, 0.2, { life: 0.4 }); }
+      } else for (const w of A().wolves) { if (w.dead || !w.kind) continue; const wy = w.kind === 'wisp' ? w.g.position.y : 1.2 * w.size; if (Math.hypot(w.pos.x - b.pos.x, w.pos.z - b.pos.z) < 0.6 * (w.size || 1) + 0.3 && Math.abs(wy - b.pos.y) < 1.2 * (w.size || 1)) { b.dead = true; Ash.hurt(w, 2, b.vel.x / 14, b.vel.z / 14, { special: true }); A().player.ink = Math.min(3, (A().player.ink || 0) + 0.34); break; } }
+    }
+    for (const b of Ash.bolts) if (b.dead && b.g.parent) S.gfx.scene.remove(b.g);
+    Ash.bolts = Ash.bolts.filter(b => !b.dead);
+  };
+  // a yard only wakes once the story has shown her what she needs for it
+  Ash.zoneReady = z => z.id === 'a' || (z.id === 'b' && Ash.PITS[0].painted) || (z.id === 'c' && Ash.PITS[1].painted);
+})(window.SH);

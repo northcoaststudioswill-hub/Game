@@ -17,12 +17,13 @@
     talk: P('<path d="M4 5h16v10H9l-5 4z"/>'),
     look: P('<circle cx="12" cy="12" r="3"/><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/>'),
     give: P('<path d="M4 12h12M12 7l5 5-5 5"/><circle cx="20" cy="12" r="1.5" fill="currentColor"/>'),
+    paint: P('<path d="M18 3l3 3-9 9-3-3z"/><path d="M9 12c-3 0-5 2-5 5 0 1-1 2-2 2 2 2 6 2 8 0 1.5-1.5 2-4 2-4"/>'),
     lock: P('<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>'),
   };
   function setBtn(act, icon, label, off) {
     const b = document.querySelector(`#touch .btn[data-act="${act}"]`); if (!b) return;
     const key = icon + '|' + label + '|' + (off ? 1 : 0); if (b.dataset.k === key) return; b.dataset.k = key;
-    b.innerHTML = `<span class="bi">${ICON[icon] || ''}</span><span class="bl">${label}</span>`; b.classList.toggle('off', !!off);
+    const ink = b.querySelector('.ink'); b.innerHTML = `<span class="bi">${ICON[icon] || ''}</span><span class="bl">${label}</span>`; if (ink) b.appendChild(ink); b.classList.toggle('off', !!off);
   }
   H.tick = function () {
     const p = S.actors.player; if (!p) return;
@@ -35,6 +36,10 @@
     setBtn('bow', climb ? 'dash' : 'bow', climb ? 'DASH' : 'BOW', !climb && !armed);
     setBtn('interact', vIcon, n ? verb : 'TALK', !n);
     setBtn('lock', 'lock', 'LOCK', climb || !(S.actors.targets && S.actors.targets().length));
+    { const can = !!S.flags.canPaint || (n && /^PAINT/.test(n.label)); if (can !== document.body.classList.contains('can-paint')) document.body.classList.toggle('can-paint', can);
+      if (can) { const ink = p.ink || 0, bridge = n && /^PAINT/.test(n.label); setBtn('paint', 'paint', 'PAINT', !bridge && ink < 1); const b = document.querySelector('#touch .btn[data-act="paint"]');
+        let box = b.querySelector('.ink'); if (!box) { box = document.createElement('span'); box.className = 'ink'; box.innerHTML = '<i><b></b></i><i><b></b></i><i><b></b></i>'; b.appendChild(box); }
+        box.querySelectorAll('b').forEach((e, i) => e.style.scale = S.clamp(ink - i, 0, 1)); } }
     // the goal: fades after a while of exploring, back when it changes (or the menu is open)
     const g = $('goal'), txt = g.textContent; if (txt !== H.lastGoal) { H.lastGoal = txt; H.goalT = performance.now(); g.classList.remove('quiet'); g.classList.add('new'); setTimeout(() => g.classList.remove('new'), 900); }
     if (performance.now() - (H.goalT || 0) > 9000 && !busy) g.classList.add('quiet');
@@ -52,6 +57,8 @@
     if (St.step === 'stair') return { x: 2.5, z: 0, y: 2 };
     if (St.step === 'dawnhold') { if (!F.dressed) return { x: -16, z: S.dawn.DZ + 4, y: 2 }; return { x: 16.3, z: S.dawn.DZ + 4.2, y: 2.5 }; }
     if (St.step === 'umbra' && !p.climb) { if (!F.debt) return { x: -8.2, z: S.umbra.UZ + 3.2, y: 2.5 }; if (!S.umbra.open.north) return { x: 0, z: S.umbra.UZ + 24, y: 2 }; return { x: 0, z: S.umbra.UZ + 46, y: 1.5 }; }
+    if (St.step === 'ash') { const AY = S.ash, sp = things.find(t => /^ashspot/.test(t.id) && !t.done && !t.hidden); if (sp) return { x: sp.x, z: sp.z, y: 1 }; if (AY.zoneOn) return null;
+      const z = AY.ZONES.find(q => !q.done && AY.zoneReady(q)); return z ? { x: AY.AX, z: z.trigger + 6, y: 2 } : null; }
     if (St.step === 'ch1' && St.lead != null) { const c = S.actors.npcs.find(q => q.id === 'caelum'); return c && { x: c.pos.x, z: c.pos.z, y: c.pos.y + 2.4 }; }
     const w = open.find(t => t.id === 'wall'); if (w) return { x: w.x, z: w.z, y: S.world.height(w.x, w.z) + 3 };
     return null;
@@ -73,9 +80,9 @@
   // ---- onboarding: the first time a move matters, a card with the button; it goes when she does it
   const done = (() => { try { return JSON.parse(localStorage.getItem('starhaven3d.hints') || '{}'); } catch (e) { return {}; } })();
   const save = () => { try { localStorage.setItem('starhaven3d.hints', JSON.stringify(done)); } catch (e) {} };
-  const KEYS = { move: 'W A S D', look: 'drag the mouse', interact: 'E', attack: 'J', dodge: 'K / Space', bow: 'hold B', lock: 'Tab', jump: 'K / Space, twice', dash: 'B' };
-  const TOUCH = { move: 'Left thumb, anywhere on the left', look: 'Drag on the right', interact: 'the TALK button', attack: 'STRIKE', dodge: 'ROLL', bow: 'hold BOW, release to loose', lock: 'LOCK', jump: 'JUMP, then JUMP again in the air', dash: 'DASH' };
-  const TEXT = { move: 'Walk', look: 'Look around', interact: 'Talk, look, give', attack: 'Strike', dodge: 'Roll out of the way', bow: 'Draw the bow', lock: 'Lock on', jump: 'Jump (and jump again, off nothing)', dash: 'Dash across a gap' };
+  const KEYS = { move: 'W A S D', look: 'drag the mouse', interact: 'E', attack: 'J', dodge: 'K / Space', bow: 'hold B', lock: 'Tab', jump: 'K / Space, twice', dash: 'B', paint: 'Q' };
+  const TOUCH = { move: 'Left thumb, anywhere on the left', look: 'Drag on the right', interact: 'the TALK button', attack: 'STRIKE', dodge: 'ROLL', bow: 'hold BOW, release to loose', lock: 'LOCK', jump: 'JUMP, then JUMP again in the air', dash: 'DASH', paint: 'PAINT' };
+  const TEXT = { move: 'Walk', look: 'Look around', interact: 'Talk, look, give', attack: 'Strike', dodge: 'Roll out of the way', bow: 'Draw the bow', lock: 'Lock on', jump: 'Jump (and jump again, off nothing)', dash: 'Dash across a gap', paint: 'Paint a ward of light across your path' };
   let cur = null, shownAt = 0;
   function show(k) { if (cur === k || done[k] || !S.settings.hints) return; cur = k; shownAt = performance.now(); const el = $('hint'), t = S.input.touch;
     el.innerHTML = `<span class="hi">${ICON[{ move: 'dash', look: 'look', interact: 'talk' }[k] || k] || ''}</span><span><b>${TEXT[k]}</b><small>${t ? TOUCH[k] : KEYS[k]}</small></span>`; el.classList.add('on'); }
@@ -94,6 +101,7 @@
     if (!done.look && performance.now() - (H.started || (H.started = performance.now())) > 6000) return show('look');
     if (n && !done.interact) return show('interact');
     if (climb) { if (!done.jump) return show('jump'); if (!done.dash && S.story.check && S.umbra.PLATS && p.pos.z > S.umbra.PLATS[3].z) return show('dash'); return; }
+    if (fight && S.flags.canPaint && !done.paint && done.attack) return show('paint');
     if (fight) { if (!done.attack) return show('attack'); if (!done.dodge && S.actors.wolves.some(w => w.state === 'crouch')) return show('dodge'); if (!done.lock) return show('lock'); }
     if (!done.bow && (S.story.step === 'star' || (S.world.fallTree && S.flags.sawIce && !S.flags.bridge))) return show('bow');
   }

@@ -193,6 +193,8 @@
       F.alphaDown = 1; St.things.find(t => t.id === 'satchel').hidden = false;
       await run(async () => { await wait(1.2); await lines([['narr', 'The alpha lies down in the snow it came out of, and does not get up.'], ['wren', 'Something by the mouth of the den. Leather. A buckle.'], ['wren', '... Father\'s satchel.', 'surprise']]); });
     }
+    if (name === 'down' && St.step === 'ash') { await run(ashDown); return; }
+    if (St.step === 'ash') { await ashEvent(name, w); return; }
     if (name === 'down') {
       await run(async () => { await S.ui.fade(true); const p = A().player; p.pos.set(46, S.world.height(46, S.world.roadZ(46)), S.world.roadZ(46)); p.hp = S.T.hearts; S.ui.wings(); for (const q of A().wolves) if (!q.dead) { if (q.boss) { resetBoss(q); continue; } q.state = 'circle'; q.pos.set(70, 0, 0); } S.cam.snapBehind(); await S.ui.fade(false); await lines([['narr', 'She gets up. The cold does not let anyone lie down for long.']]); });
     }
@@ -689,7 +691,7 @@
     await theRoof(); });
   async function ch1Begin() {
     const a = A(), p = a.player; S.dawn.build(); const D = DZ(); S.save.reach('jumpCh1');
-    St.step = 'ch1'; St.forceHour = null; St.hourSpeed = null; F.armed = 0; p.climb = false; p.air = false; p.vy = 0; p.pose = null; p.control = true;
+    St.step = 'ch1'; St.forceHour = null; St.hourSpeed = null; F.armed = 0; F.dressed = 1; F.ranDark = 1; p.climb = false; p.air = false; p.vy = 0; p.pose = null; p.control = true;
     for (const n of a.npcs) n.hidden = true; if (S.umbra.dark) { S.umbra.dark.on = false; S.umbra.dark.g.visible = false; } document.getElementById('darkedge').style.opacity = 0; setButtons(false);
     A().dressPlayer(LIT()); A().wristRing(); p.hp = S.T.hearts; S.ui.wings();
     await S.ui.page('CHAPTER 1 · ASHES', null, 'Three months in the Dawnhold, where it is always morning. She paints the winter wood, over and over, and wears the name Aurelle like a borrowed coat. Then, one morning that is exactly like every other morning, someone comes to collect a debt.');
@@ -950,7 +952,104 @@
       ['narr', 'A herald\'s voice, carried a very long way: Lord Rowan of the Dawn House names the Dusk House thief. It has taken what was his. He is coming to take it back.'],
       ['wren', 'He means me.', 'worry'], ['caelum', 'He means you. Finish your drink, Wren. It\'s going to be a long war.', 'sad']]);
     S.ui.cine(false); await S.ui.fade(true);
-    await S.ui.page('END OF CHAPTER 1 · ASHES', null, 'Four lamps lit, four names given back, a constellation on the wall, and a thread of light from her heart to his. The Dawn marches on Dusk. Next: Chapter 2, the Five. Thank you for playing.');
+    await S.ui.page('END OF CHAPTER 1 · ASHES', null, 'Four lamps lit, four names given back, a constellation on the wall, and a thread of light from her heart to his. The Dawn marches on Dusk. Next: the Interlude, the Ash Yard.');
+    try { sessionStorage.setItem('starhaven3d.autostart', 'jumpAsh'); } catch (e) {}
+    location.reload();
+  }
+
+  // ---------------------------------------------------------------- the Interlude: the Ash Yard
+  // Three nights before the Dawn reaches the walls. Caelum takes her into the burned quarter to teach her what the
+  // Dusk House means by painting: a bridge of light over a fall, then a ward of it between her and something with teeth.
+  St.jumpAsh = () => run(ashBegin);
+  const AX = () => S.ash.AX;
+  async function ashBegin() {
+    const a = A(), p = a.player; S.save.reach('jumpAsh'); S.ash.build(); const X = AX();
+    St.step = 'ash'; St.forceHour = null; St.hourSpeed = null; F.armed = 1; F.dressed = 1; F.ranDark = 1; F.canPaint = 0; F.wolvesAwake = 0;
+    p.climb = false; p.air = false; p.vy = 0; p.pose = null; p.control = true; setButtons(false);
+    for (const n of a.npcs) n.hidden = true; if (S.umbra.dark) { S.umbra.dark.on = false; S.umbra.dark.g.visible = false; } document.getElementById('darkedge').style.opacity = 0;
+    for (const w of a.wolves) if (!w.kind) { w.gone = true; w.dead = true; S.gfx.scene.remove(w.g); }   // nothing from the wood follows her here
+    if (a.star) a.star.g.visible = false;
+    A().dressPlayer(LIT()); A().wristRing(); p.hp = S.T.hearts; p.ink = 3; S.ui.wings();
+    let cl = a.npcs.find(n => n.id === 'caelum'); if (!cl) cl = a.addNpc('caelum', 'caelum', 0, 0, 0);
+    Object.assign(cl, { hidden: false, fixed: true, pose: null, walkTo: null, talk: talkCaelumAsh }); cl.fig.anim.storyExpr = null;
+    if (!St.things.some(t => t.id === 'ashspot0')) S.ash.SPOTS.forEach((sp, i) => St.things.push({ id: 'ashspot' + i, x: sp.x, z: sp.z, r: 2.6, label: 'PAINT the bridge', fn: t => paintBridge(t, i), hidden: true }));
+    await S.ui.page('INTERLUDE · THE ASH YARD', null, 'Three nights before the Dawn reaches the walls. Caelum takes her down into the burned quarter, where nobody goes any more, to show her what the Dusk House means by painting.');
+    p.pos.set(X, 0, -24); p.yaw = 0; cl.pos.set(X - 1.7, 0, -22.4); cl.yaw = 0.4; S.cam.snapBehind();
+    S.gfx.setHour('ash'); St.hourNow = 'ash'; St.hourK = 1; St.seen.ashyard = 1;
+    S.ui.cine(true); S.cam.move(v3(X + 3.5, 1.8, -19), v3(X - 0.8, 1.4, -23.4), v3(X + 2.6, 1.7, -19.6), v3(X - 0.8, 1.4, -23.4), 5, 40);
+    await S.ui.fade(false);
+    await lines([['caelum', 'The old Ember Ward. The Dawn burned it in the last war, and the ash never left. It gathers. On bad nights it gets up and walks about.'],
+      ['wren', 'And you brought me here on a bad night. On purpose.', 'fierce'],
+      ['caelum', 'Rowan\'s army will be at the walls in three days. You fight like a hunter, which is good. I want you to fight like a painter.', 'smile'],
+      ['caelum', 'Go on in. I\'ll be right behind you. Mostly.']]);
+    S.ui.cine(false); S.cam.endCine(0.8); S.ui.area('THE ASH YARD', 'The burned quarter, where the ash gets up and walks');
+    S.ui.goal('Walk into the Ash Yard'); S.ash.armed = true; S.ash.checkpoint = -24;
+  }
+  async function talkCaelumAsh() {
+    const pz = A().player.pos.z, P = S.ash.PITS;
+    if (!P[0].painted) await lines([['caelum', 'Look at the fall the way you looked at the wall. The lines are still there.']]);
+    else if (!P[1].painted) await lines([['caelum', 'The big ones carry a door. Go round it, or wait for the slam and cut while it is stuck. A ward burns them too.'], ['caelum', 'And dodge, then strike at once. Your body knows more than you think it does.', 'smile']]);
+    else await lines([['caelum', pz > 40 ? 'Whatever sits in that square has been sitting there since the fire. Be careful, Wren.' : 'One more fall, and then the square.', 'worry']]);
+  }
+  function moveCaelum(x, z, yaw) { const cl = A().npcs.find(n => n.id === 'caelum'); if (cl) { cl.pos.set(AX() + x, 0, z); cl.yaw = yaw || 0; cl.hidden = false; } return cl; }
+  async function ashEvent(name, w) {
+    if (name === 'ashClear' && w === 'a') {
+      await run(async () => { const X = AX(); const cl = moveCaelum(-2.5, -1.6, 0.5); await wait(0.6);
+        S.ui.cine(true); S.cam.move(v3(X + 3, 2.6, -3.5), v3(X, 0, 5), v3(X + 2.4, 2.4, -2.8), v3(X, 0, 5), 4, 44);
+        await lines([['wren', 'They just... fall apart. Like ash does.'], ['caelum', 'Like ash does. Now: there was a bridge here once, over the cellars. You can still see where it was, if you look the way you looked at the wall.'],
+          ['wren', 'Faint lines. Like the marks of the old stars.', 'surprise'], ['caelum', 'You painted a sky onto a wall, and it went up into the real one. Try something smaller.', 'smile']]);
+        S.ui.cine(false); S.cam.endCine(0.8); });
+      St.things.find(t => t.id === 'ashspot0').hidden = false; S.ui.goal('Paint the bridge over the fallen cellars');
+      S.ui.toast(S.input.touch ? 'Stand by the faint lines and press PAINT.' : 'Stand by the faint lines and press Q (or E).');
+    }
+    if (name === 'ashClear' && w === 'b') {
+      await run(async () => { const X = AX(); moveCaelum(-7.5, 30.5, 0.6); S.ash.checkpoint = 30;
+        await lines([['caelum', 'Not bad, for a hunter. Another fall ahead, and the bridge was on the left side, by the look of it.'], ['wren', 'And past it?'], ['caelum', 'The square. Where it all started burning.', 'worry']]); });
+      St.things.find(t => t.id === 'ashspot1').hidden = false; S.ui.goal('Paint a way over the second fall');
+    }
+    if (name === 'wardenWake' && !F.wardenSeen) { F.wardenSeen = 1; S.ui.area('THE ASH WARDEN', 'What the fire left standing, wearing the Dawn\'s colours'); S.ui.goal('Bring down the Ash Warden'); }
+    if (name === 'wardenHalf') { S.ui.toast('The ash closes over every cut. Make it charge through your paint!'); moveCaelum(-11, 47, 0.6); }
+    if (name === 'special' && !St['told' + w]) { St['told' + w] = 1; S.ui.toast({ rise: 'RISING CUT: a strike straight out of a roll.', wheel: 'WHEEL KICK: a strike out of a cartwheel hits all round her.', star: 'FALLING STAR: a strike out of an aerial lands on everything near.' }[w]); }
+    if (name === 'wardenDown') await run(ashEnd);
+  }
+  async function paintBridge(t, i) {
+    t.done = true; const p = A().player, sp = S.ash.SPOTS[i], P = S.ash.PITS[i], X = AX();
+    p.pos.set(sp.x, 0, sp.z - 0.6); p.yaw = 0; p.pose = 'cheer'; p.fig.anim.storyExpr = 'smile';
+    S.ui.cine(true); S.cam.move(v3(X + 6, 3.2, P.z0 - 4), v3(X + (P.bx0 + P.bx1) / 2, 0, (P.z0 + P.z1) / 2), v3(X + 5, 3.4, P.z0 - 3), v3(X + (P.bx0 + P.bx1) / 2, 0.2, (P.z0 + P.z1) / 2), 3, 44);
+    await wait(0.5); await S.ash.paintBridge(i); p.pose = null; await wait(0.4);
+    if (i === 0) {
+      F.canPaint = 1; A().player.ink = 3;
+      await lines([['wren', 'It holds. It actually holds.', 'surprise'], ['caelum', 'Paint is only light that has been told what to be. A bridge, today. Or a wall, between you and something with teeth.', 'smile'],
+        ['caelum', 'Lay one down in front of you and anything made of ash that walks through it will burn. Embers die on it. And anything that charges through it stops.']]);
+      S.ui.cine(false); S.cam.endCine(0.8); S.ui.goal('Cross, and clear the yard beyond');
+      S.ui.toast(S.input.touch ? 'PAINT lays a ward of light in front of you. Each costs a drop of paint; your cuts fill it back up.' : 'Q lays a ward of light in front of you. Each costs a drop of paint; your cuts fill it back up.');
+    } else {
+      await lines([['caelum', 'You\'re getting quick at that.', 'smile'], ['wren', 'It\'s only a bridge. Bridges I can do.']]);
+      S.ui.cine(false); S.cam.endCine(0.8); S.ui.goal('Go into the square'); moveCaelum(-8, 36, 0.4);
+    }
+  }
+  async function ashDown() {
+    await S.ui.fade(true); const p = A().player, X = AX(), cz = S.ash.checkpoint;
+    S.ash.resetZone(); p.pos.set(X, 0, cz); p.yaw = 0; p.hp = S.T.hearts; p.ink = 3; p.state = 'free'; S.ui.wings(); S.cam.snapBehind();
+    if (S.cam.lock) S.cam.lock = null; await S.ui.fade(false);
+    await lines([['caelum', 'Up. It\'s only ash. It can knock you down; it can\'t keep you there.', 'worry']]);
+  }
+  async function ashEnd() {
+    const a = A(), p = a.player, X = AX(), w = S.ash.warden; await wait(1.6);
+    S.ui.cine(true); const at = v3(w.pos.x, 0, w.pos.z);
+    S.cam.move(v3(at.x + 5, 2.4, at.z - 6), v3(at.x, 1.2, at.z), v3(at.x + 4, 2.0, at.z - 5), v3(at.x, 0.6, at.z), 5, 42);
+    // what it was wearing: a banner of the Dawn House, gold thread, scorched at the edges
+    const ban = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 2.2), S.gfx.swayMat('#c8962e', { side: THREE.DoubleSide, amp: 0.15 })); ban.position.set(at.x, 0.08, at.z); ban.rotation.x = -Math.PI / 2 + 0.08; S.gfx.scene.add(ban);
+    p.pos.set(at.x - 1.4, 0, at.z - 2.2); p.yaw = 0.5; const cl = moveCaelum(at.x - X - 2.6, at.z - 3.6, 0.4);
+    await lines([['narr', 'The Warden comes apart all at once, like a fire that has finally run out of house. Under where it sat, something that did not burn.'],
+      ['wren', 'A banner. Gold thread. The Dawn\'s sun.', 'surprise'], ['caelum', 'They marched under that when they burned this ward. Somebody must have dropped it, and the ash grew round it. Forty years of it.', 'sad'],
+      ['wren', 'Then it can have some paint.', 'fierce']]);
+    p.pose = 'cheer'; S.fx.burst(v3(at.x, 0.4, at.z), ['#c8a8ff', '#8a7aff', '#ffffff'], 30, 3, 0.3, { life: 0.8 }); S.audio.sfx('word');
+    ban.material = S.gfx.swayMat('#6a58c8', { side: THREE.DoubleSide, amp: 0.15 }); await wait(0.8); p.pose = null;
+    await lines([['narr', 'Violet, over the gold. Not the sun any more. A star, the way she paints them: eight points, one of them a little longer than the rest.'],
+      ['caelum', 'Three days, Wren.', 'smile'], ['wren', 'Then I\'ll need more paint.', 'smile']]);
+    S.ui.cine(false); await S.ui.fade(true);
+    await S.ui.page('END OF THE INTERLUDE · THE ASH YARD', null, 'She can paint a bridge, and a wall of light, and she has stood in front of something three times her size and not run. The Dawn is three days out. Next: Chapter 2, the Five. Thank you for playing.');
     location.reload();
   }
 })(window.SH);

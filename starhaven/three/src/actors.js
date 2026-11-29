@@ -9,7 +9,7 @@
   // ---------------------------------------------------------------- Wren
   A.makePlayer = function (x, z, yaw) {
     const fig = S.rig.build('wren'); fig.isPlayer = true; S.gfx.scene.add(fig.group);
-    const p = A.player = { fig, pos: v3(x, S.world.height(x, z), z), yaw: yaw || 0, speed: 0, vx: 0, vz: 0, state: 'free', t: 0, hp: S.T.hearts, inv: 0, combo: 0, queued: false, hit: {}, draw: 0, control: true, h: 1.66 };
+    const p = A.player = { fig, pos: v3(x, S.world.height(x, z), z), yaw: yaw || 0, speed: 0, vx: 0, vz: 0, state: 'free', t: 0, hp: S.T.hearts, ink: 3, inv: 0, combo: 0, queued: false, hit: {}, draw: 0, control: true, h: 1.66 };
     return p;
   };
   // change what she wears: the figure is rebuilt in place, with the same position and heading
@@ -42,6 +42,7 @@
       if (I.take('attack')) startAttack(p);
       else if (I.take('dodge')) startRoll(p, mx, mz, mag);
       else if (I.held.bow || I.take('bow')) { p.state = 'bow'; p.draw = 0; S.audio.sfx('draw'); }
+      else if (I.take('paint')) startPaint(p);
       else if (I.take('interact')) S.story.interact();
     }
     if (p.state === 'attack') {
@@ -58,7 +59,7 @@
       p.k = (p.t - p.st) / T.rollTime; const sp = T.rollSpeed * (1 - p.k * 0.5);
       if (p.ghosts < 3 && p.k > 0.22 + p.ghosts * 0.2) { p.ghosts++; if (!S.settings.calm) S.fx.ghost(p.fig); }   // she leaves the violet of her light behind her
       p.pos.x += p.rdx * sp * dt; p.pos.z += p.rdz * sp * dt;
-      if (p.k >= 1) { p.state = 'free'; p.cool = T.rollCool; p.recoverT = 0.22; }
+      if (p.k >= 1) { p.state = 'free'; p.cool = T.rollCool; p.recoverT = 0.22; p.lastDodge = { style: p.rollStyle, t: p.t }; }
     } else if (p.state === 'bow') {
       const held = I.held.bow, was = p.draw; p.draw = Math.min(1, p.draw + dt / T.bowDraw);
       if (was < 1 && p.draw >= 1) { S.fx.burst(bowHand(p), ['#ffe066', '#ffb830'], 10, 1.2, 0.07, { life: 0.4 }); S.audio.sfx('chime'); }   // full draw: a glitter at her cheek
@@ -68,6 +69,9 @@
       if (!held && p.draw > 0.08) { loose(p); p.state = 'free'; }
       else if (!held) p.state = 'free';
       if (I.take('dodge')) startRoll(p, mx, mz, mag);
+    } else if (p.state === 'paint') {   // a flick of the brush, and a ward of light stands across her path
+      p.k = (p.t - p.st) / 0.38; if (!p.painted && p.k > 0.4) { p.painted = true; S.ash.paintWard(p); }
+      if (I.take('dodge')) startRoll(p, mx, mz, mag); else if (p.k >= 1) p.state = 'free';
     } else if (p.state === 'hurt') { if (p.t - p.st > 0.35) p.state = 'free'; p.pos.x += p.kx * dt; p.pos.z += p.kz * dt; p.kx *= 0.9; p.kz *= 0.9; }
     // ---- moving
     const canMove = p.state === 'free' || p.state === 'bow' || p.state === 'scripted', ox = p.pos.x, oz = p.pos.z;
@@ -83,7 +87,7 @@
     // ---- the ground and walls
     const r = S.world.resolve(p.pos.x, p.pos.z, 0.38); p.pos.x = r[0]; p.pos.z = r[1];
     if (S.world.blocked(p.pos.x, p.pos.z) && !S.world.blocked(ox, oz)) {   // the ice is too thin to bear her; or there is nothing there at all
-      p.pos.x = ox; p.pos.z = oz; p.vx *= -0.3; p.vz *= -0.3; if (!S.world.inUmbra(p.pos.z) && (!p.iceT || p.t - p.iceT > 1.2)) { p.iceT = p.t; S.audio.sfx('crack'); S.story.event('thinIce'); } }
+      p.pos.x = ox; p.pos.z = oz; p.vx *= -0.3; p.vz *= -0.3; if (!S.world.inUmbra(p.pos.z) && !S.world.inStar(p.pos.x) && (!p.iceT || p.t - p.iceT > 1.2)) { p.iceT = p.t; S.audio.sfx('crack'); S.story.event('thinIce'); } }
     if (p.climb) climbFall(p, dt);
     else { const gh = S.world.height(p.pos.x, p.pos.z); p.pos.y = S.damp(p.pos.y, S.world.onBridge(p.pos.x, p.pos.z) ? Math.max(gh, S.world.bridgeY(p.pos.x)) : gh, 20, dt); }
     // ---- her figure
@@ -94,9 +98,9 @@
     p.squash = S.damp(p.squash || 0, 0, 12, dt); f.group.scale.set(1 + p.squash * 0.5, 1 - p.squash, 1 + p.squash * 0.5);   // a little squash when she lands hard
     const a = f.anim; a.speed = p.state === 'free' || p.state === 'bow' || p.state === 'scripted' ? p.speed : 0; a.armed = A.wolves.some(w => !w.dead && w.aggro);
     if (p.flipT > 0) p.flipT -= dt;
-    a.mode = p.flipT > 0 ? 'roll' : p.air ? 'air' : p.state === 'attack' ? 'attack' : p.state === 'roll' ? 'roll' : p.state === 'bow' ? 'bow' : p.state === 'hurt' ? 'hurt' : (p.pose || 'idle');
+    a.mode = p.flipT > 0 ? 'roll' : p.air ? 'air' : p.state === 'attack' || p.state === 'paint' ? 'attack' : p.state === 'roll' ? 'roll' : p.state === 'bow' ? 'bow' : p.state === 'hurt' ? 'hurt' : (p.pose || 'idle');
     p.recoverT = Math.max(0, (p.recoverT || 0) - dt); a.recover = p.recoverT / 0.22; a.land = Math.min(1, (p.squash || 0) * 7); a.dash = p.dashT > 0; a.rising = p.air && p.vy > 2 && (p.jumps || 0) < 2;
-    a.k = p.flipT > 0 ? 1 - p.flipT / 0.42 : p.state === 'bow' ? p.draw : p.k; a.style = p.flipT > 0 ? 'flip' : p.rollStyle; a.combo = p.combo; a.aimPitch = p.state === 'bow' ? S.clamp(-(S.cam.pitch - 0.3) * 0.6, -0.5, 0.6) : 0; a.speaking = p.speaking;
+    a.k = p.flipT > 0 ? 1 - p.flipT / 0.42 : p.state === 'bow' ? p.draw : p.k; a.style = p.flipT > 0 ? 'flip' : p.rollStyle; a.combo = p.state === 'paint' ? 1 : p.special ? 2 : p.combo; a.aimPitch = p.state === 'bow' ? S.clamp(-(S.cam.pitch - 0.3) * 0.6, -0.5, 0.6) : 0; a.speaking = p.speaking;
     if (p.inv <= 0) p.blink = false; f.group.visible = !p.hidden && !(p.blink && p.inv > 0 && Math.floor(p.inv * 14) % 2 && p.state !== 'roll');   // she flickers only after being hurt
     f.update(dt);
   };
@@ -122,7 +126,17 @@
   }
   function startAttack(p, chained) {
     p.state = 'attack'; p.st = p.t; p.k = 0; p.queued = false; p.hit = {}; p.slashed = false; if (!chained) p.combo = 0; S.audio.sfx('swing');
+    // straight out of a dodge, a strike of its own: out of a roll a rising cut, out of a cartwheel a wheel kick that
+    // hits all round, out of an aerial a falling star that lands on everything near
+    p.special = null; const ld = p.lastDodge; if (!chained && ld && p.t - ld.t < 0.5) { p.special = { roll: 'rise', cart: 'wheel', aerial: 'star' }[ld.style] || 'rise'; p.lastDodge = null; S.story.event('special', p.special); }
     const tg = S.cam.lock || nearestFoe(p, 3.5); if (tg) p.yaw = Math.atan2(tg.pos.x - p.pos.x, tg.pos.z - p.pos.z);
+  }
+  function startPaint(p) {
+    const n = S.story.nearest && S.story.nearest(); if (n && /^PAINT/.test(n.label)) { S.story.interact(); return; }   // by a fall with a bridge's lines: paint the bridge
+    if (!S.flags.canPaint) return;
+    if ((p.ink || 0) < 1) { S.ui.toast('Out of paint. Land a few cuts and it comes back.'); S.audio.sfx('ui'); return; }
+    p.ink -= 1; p.state = 'paint'; p.st = p.t; p.k = 0; p.painted = false; S.audio.sfx('swing');
+    const tg = S.cam.lock || nearestFoe(p, 9); if (tg) p.yaw = Math.atan2(tg.pos.x - p.pos.x, tg.pos.z - p.pos.z);
   }
   function startRoll(p, mx, mz, mag) {
     if (p.cool > 0) return; const yaw0 = p.yaw; p.state = 'roll'; p.st = p.t; p.k = 0; p.inv = Math.max(p.inv, 0.34); p.ghosts = 0;
@@ -144,9 +158,11 @@
     const fx = Math.sin(p.yaw), fz = Math.cos(p.yaw);
     for (const w of A.wolves) {
       if (w.dead || p.hit[w.id]) continue; const dx = w.pos.x - p.pos.x, dz = w.pos.z - p.pos.z, d = Math.hypot(dx, dz);
-      if (d > S.T.attackReach + 0.6 * (w.size || 1)) continue; if (d > 0.4 && Math.acos(S.clamp((dx * fx + dz * fz) / d, -1, 1)) > S.T.attackArc * 0.5 + 0.3) continue;
-      const fin = p.combo === 2, ctr = p.counter > 0; let dmg = fin ? 2 : 1; if (ctr) { dmg *= 2; p.counter = 0; }
-      p.hit[w.id] = 1; A.hurtWolf(w, dmg, dx / (d || 1), dz / (d || 1)); S.audio.sfx('hit');
+      const sp = p.special, round = sp === 'wheel' || sp === 'star', reach = S.T.attackReach + (sp === 'star' ? 1.6 : sp === 'wheel' ? 1.0 : sp === 'rise' ? 0.5 : 0);
+      if (d > reach + 0.6 * (w.size || 1)) continue; if (!round && d > 0.4 && Math.acos(S.clamp((dx * fx + dz * fz) / d, -1, 1)) > S.T.attackArc * 0.5 + 0.3) continue;
+      const fin = p.combo === 2 || !!sp, ctr = p.counter > 0; let dmg = sp === 'star' ? 3 : fin ? 2 : 1; if (ctr) { dmg *= 2; p.counter = 0; }
+      p.hit[w.id] = 1; const landed = A.hurtWolf(w, dmg, dx / (d || 1), dz / (d || 1), { fin: p.combo === 2, ctr, special: sp }); if (landed === false) continue;
+      p.ink = Math.min(3, (p.ink || 0) + 0.34); S.audio.sfx('hit');
       const at = v3(w.pos.x - dx / (d || 1) * 0.3, w.pos.y + 0.75, w.pos.z - dz / (d || 1) * 0.3), dir = v3(dx / (d || 1), 0, dz / (d || 1));
       S.fx.burst(at, ctr ? ['#3ab8ff', '#9fe8ff', '#ffffff'] : ['#ffb830', '#ffe066', '#ff7a3a'], fin || ctr ? 18 : 9, fin || ctr ? 6 : 4, fin || ctr ? 0.34 : 0.24, { dir, life: 0.32 });
       S.fx.burst(at, ctr ? '#7fd8ff' : '#ffe066', 1, 0, fin || ctr ? 1.6 : 1.0, { life: 0.12 });   // the white star of the impact itself
@@ -157,6 +173,10 @@
   function slashFx(p) {
     const c = p.combo, O = [{ a0: -1.25, a1: 1.15, tilt: 0.38 }, { a0: 1.25, a1: -1.15, tilt: -0.42 }, { a0: -2.4, a1: 2.4, tilt: 0.06, r0: 1.1, r1: 1.95, y: 1.0, dur: 0.2, col: '#ff7a3a' }][c] || {};
     if (p.counter > 0) O.col = '#3ab8ff';
+    const sp = p.special;
+    if (sp === 'wheel') { Object.assign(O, { a0: -Math.PI, a1: Math.PI, tilt: 0, r0: 0.6, r1: 2.6, y: 0.7, dur: 0.22, col: '#c8a8ff' }); S.fx.shockwave(v3(p.pos.x, p.pos.y + 0.1, p.pos.z), '#c8a8ff', 3.2, 0.4); S.cam.shake(0.4); }
+    else if (sp === 'star') { Object.assign(O, { a0: -Math.PI, a1: Math.PI, tilt: 0, r0: 0.4, r1: 3.2, y: 0.25, dur: 0.26, col: '#ffd27a' }); S.fx.shockwave(v3(p.pos.x, p.pos.y + 0.1, p.pos.z), '#ffd27a', 4.2, 0.5); S.fx.burst(v3(p.pos.x, p.pos.y + 0.4, p.pos.z), ['#fff0c0', '#ffd27a', '#c8a8ff'], 30, 5, 0.3, { up: 2, life: 0.6 }); S.cam.shake(0.8); S.audio.sfx('stair'); }
+    else if (sp === 'rise') Object.assign(O, { a0: -0.4, a1: 0.4, tilt: 1.35, r0: 0.5, r1: 2.0, y: 0.9, dur: 0.18, col: '#ffd890' });
     S.fx.slash(p.pos, p.yaw, O);
   }
   function bowHand(p) { return v3(p.pos.x + Math.sin(p.yaw) * 0.35 - Math.cos(p.yaw) * 0.12, p.pos.y + 1.42, p.pos.z + Math.cos(p.yaw) * 0.35 + Math.sin(p.yaw) * 0.12); }
@@ -249,7 +269,8 @@
     const w = { id: 'w' + A.wolves.length, g, pos: v3(x, S.world.height(x, z), z), yaw: o.yaw || 0, hp: o.hp || 4, maxHp: o.hp || 4, state: o.boss ? 'sleep' : 'prowl', t: Math.random() * 3, st: 0, ph: 0, aggro: false, aimY: 0.6 * (o.size || 1), h: o.size || 1, size: o.size || 1, boss: !!o.boss, name: o.name, home: v3(x, 0, z) };
     A.wolves.push(w); return w;
   };
-  A.hurtWolf = function (w, dmg, nx, nz) {
+  A.hurtWolf = function (w, dmg, nx, nz, o) {
+    if (w.kind) return S.ash.hurt(w, dmg, nx, nz, o);   // the ash that walks has its own rules
     if (w.dead) return;
     if (w.boss) {   // the alpha does not flinch mid-spring; winded, it takes a cut and a half
       if (w.state === 'pant') dmg = Math.ceil(dmg * 1.5); w.hp -= dmg; w.flash = 0.15; S.fx.flash(w.g, 0.09); S.ui.boss(w);
@@ -269,7 +290,8 @@
   A.updateWolves = function (dt) {
     const p = A.player;
     for (const w of A.wolves) {
-      if (w.gone) continue; w.t += dt; const g = w.g, U = g.userData;
+      if (w.gone) continue; if (w.kind) { S.ash.updateFoe(w, dt); continue; }
+      w.t += dt; const g = w.g, U = g.userData;
       const dx = p.pos.x - w.pos.x, dz = p.pos.z - w.pos.z, d = Math.hypot(dx, dz), face = Math.atan2(dx, dz);
       let sp = 0;
       if (w.state === 'dead') { U.body.rotation.z = S.damp(U.body.rotation.z, 1.5, 6, dt); U.body.position.y = S.damp(U.body.position.y, -0.35, 6, dt); if (w.t - w.st > 4) { w.gone = true; S.gfx.scene.remove(g); } }

@@ -6,10 +6,10 @@
 (function (S) {
   const M = S.menu = { tab: 'game' };
   const $ = id => document.getElementById(id);
-  const CH = { begin: 'Prologue · Hollowmere', jumpDawn: 'Prologue · The Dawnhold', jumpUmbra: 'Prologue · The Umbra', jumpClimb: 'Prologue · The Climb', jumpCh1: 'Chapter 1 · Ashes' };
+  const CH = { begin: 'Prologue · Hollowmere', jumpDawn: 'Prologue · The Dawnhold', jumpUmbra: 'Prologue · The Umbra', jumpClimb: 'Prologue · The Climb', jumpCh1: 'Chapter 1 · Ashes', jumpAsh: 'Interlude · The Ash Yard' };
   M.chapter = function () {   // which chapter the story is in now
     const st = S.story.step, p = S.actors.player;
-    if (st === 'ch1') return 'jumpCh1'; if (st === 'umbra') return p && p.climb ? 'jumpClimb' : 'jumpUmbra';
+    if (st === 'ash') return 'jumpAsh'; if (st === 'ch1') return 'jumpCh1'; if (st === 'umbra') return p && p.climb ? 'jumpClimb' : 'jumpUmbra';
     if (st === 'dawnhold' || st === 'eclipse') return 'jumpDawn'; return 'begin';
   };
   const esc = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);

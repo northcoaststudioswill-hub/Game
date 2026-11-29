@@ -173,6 +173,7 @@
     eclipse: { top: '#06040e', mid: '#1e0e3a', low: '#5a2a7a', fog: '#24123e', near: 16, far: 90, key: '#a88aff', ki: 0.75, kp: [0, 50, 60], hemiTop: '#6a4aa8', hemiLow: '#1a1030', hi: 0.8, stars: 0.6, rim: '#b080ff' },
     umbra: { top: '#030108', mid: '#1a0838', low: '#3a1470', fog: '#100424', near: 14, far: 80, key: '#c0a0ff', ki: 1.05, kp: [-20, 40, 20], hemiTop: '#7a5ac8', hemiLow: '#140828', hi: 0.95, stars: 1, rim: '#d0a8ff' },
     starhaven: { top: '#060824', mid: '#1e2468', low: '#4a3880', fog: '#20224e', near: 22, far: 120, key: '#d0c8ff', ki: 1.15, kp: [30, 50, -30], hemiTop: '#8a90e0', hemiLow: '#3a2c40', hi: 1.05, stars: 1, rim: '#ffd890' },
+    ash: { top: '#0a0818', mid: '#2a1c3c', low: '#6a3448', fog: '#2a1a2e', near: 18, far: 95, key: '#ffd0b0', ki: 1.05, kp: [20, 46, -36], hemiTop: '#9a88c8', hemiLow: '#4a2a30', hi: 1.0, stars: 0.7, rim: '#ffb070' },
     wood: { top: '#4a78e0', mid: '#a8c8f4', low: '#eef4ff', fog: '#d4e0f8', near: 18, far: 100, key: '#f4f8ff', ki: 1.45, kp: [-20, 40, 30], hemiTop: '#dce8ff', hemiLow: '#8a98c8', hi: 1.3, stars: 0.05, rim: '#c8e0ff' },
   };
   G.hour = null;
