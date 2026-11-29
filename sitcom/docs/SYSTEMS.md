@@ -94,6 +94,13 @@ Fans now post about ice cream runs and June's crash-outs.
 
 ## Interface
 
+**Pass 44, chosen on decision cards: visual upgrade, Brick and Zeke, harder edge, fewer choices.**
+
+- *Stage.* Cartoon transitions into every new scene (an iris, a diagonal wipe with a gold edge, or a spinning star wipe) instead of a plain fade. Mouth shapes follow the actual words of the line: each syllable opens the mouth by its vowel, "o" and "u" make a rounded mouth, punctuation closes it, timed to the line's length. Listeners nod now and then while somebody talks; everybody breathes when standing still. New ambience: dust in the light indoors, falling leaves and the occasional (impossible) rain outdoors, sparkles in the garden, the casino, the wheel, the mall and the cellar.
+- *Fewer choices.* The couch decides three things an episode (the first plot turn, the cut-to, the second plot turn). The network's note now picks itself and appears as a card.
+- *Brick and Zeke* (`src/bz.js`), pushed harder than the rest of the show: harsher lines at each other, longer back-and-forth exchanges, and five events: **Bro Trip** (Gary drives, they ruin it), **The Bet** (24 hours without the Mayor or "bro"; both lose within the hour and pay a humiliating forfeit), **Bro Alpha Test** (Brick playtests the game; "a hate crime against fun"; then the hug), **Brick's Funeral** (he fakes his death to see who comes; Zeke's eulogy; he sits up mid-sentence), **Bro Talk** (on the roof, high, nine seconds of honesty). Each has card music, fan posts, a memory kind and a prediction question.
+
+
 **Pass 43: the main cast, front and centre** (`src/cast2.js`).
 
 - *MEANWHILE, WITH a regular.* Every regular has two solo bits of their own (Zeke stress-testing the game, June doing H.R. for a town with no H.R., Brick's board meeting with himself, Gary's lunch, Beef running the dog park, Cache's hype-man spawns, the Mayor's empty-room speech, Trish in the pickup line, Vern and Kevin the hot dog, Volt's car home tour, Mort counting the gold, Kael as Edric at the clerk's window, and more) and a line for crashing act three. In most episodes one or two of the three "Cut to:" options is a regular instead of a guest. A regular picked there gets a MEANWHILE, WITH card and takes the guest's place for the rest of the episode.

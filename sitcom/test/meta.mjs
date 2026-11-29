@@ -2,7 +2,7 @@
 // Checks every market settles, money adds up, nothing is NaN, the save stays bounded, and the odds are honest.
 import fs from 'node:fs';import vm from 'node:vm';import path from 'node:path';import {fileURLToPath} from 'node:url';
 const dir=path.dirname(fileURLToPath(import.meta.url));
-for(const f of['cast.js','guests.js','layers.js','plots.js','more.js','wild.js','crew.js','edge.js','improv.js','acts.js','deep.js','feed.js','town.js','extra.js','cast2.js','meta.js','engine.js'])vm.runInThisContext(fs.readFileSync(path.join(dir,'../src',f),'utf8'),{filename:f});
+for(const f of['cast.js','guests.js','layers.js','plots.js','more.js','wild.js','crew.js','edge.js','improv.js','acts.js','deep.js','feed.js','town.js','extra.js','cast2.js','bz.js','meta.js','engine.js'])vm.runInThisContext(fs.readFileSync(path.join(dir,'../src',f),'utf8'),{filename:f});
 const LE=globalThis.LE,M=LE.Meta,SEASONS=+process.argv[2]||40,EPS=+process.argv[3]||30,errs=[];
 const cal={},byType={},lowT={},midT={};let maxSave=0,cb=0,eps=0,cancels=0,voids=0,settled=0,chalWon=0,chal=0;
 function run(bets,net,couch){for(let s=1;s<=SEASONS;s++){const S=LE.createSeason(s*104729+(bets?1:0)+(net?2:0));M.live=null;M.opt.bets=bets;M.opt.net=net;M.opt.chat=bets&&net;const r=LE.rng(s*17+3);let staked=0;
