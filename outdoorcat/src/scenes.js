@@ -9,7 +9,7 @@ function shadow(x,z,r,a){mPush();mT(x,.35,z);mS(r,1,r*.92);drawT(MESH.disc,{c:BL
 function prop(m,x,y,z,ry,s,o){mPush();mT(x,y,z);if(ry)mRY(ry);if(s)mS(s);draw(m,o);mPop()}
 function ringAt(x,z,r,c,a,glow){mPush();mT(x,.5,z);mS(r);drawT(MESH.ring,{c:hex(c),a,unlit:true,glow:!!glow});mPop()}
 function discAt(x,z,r,c,a,glow){mPush();mT(x,.45,z);mS(r);drawT(MESH.disc,{c:hex(c),a,unlit:true,glow:!!glow});mPop()}
-function camSet(tx,tz,dt,D,pitch,snap){const k=CAM.init&&!snap?clamp(dt*5,0,1):1;CAM.x=lerp(CAM.x,tx,k);CAM.z=lerp(CAM.z,tz,k);CAM.init=true;
+function camSet(tx,tz,dt,D,pitch,snap){const k=CAM.init&&!snap?clamp(dt*(touchSeen?3.6:5),0,1):1;CAM.x=lerp(CAM.x,tx,k);CAM.z=lerp(CAM.z,tz,k);CAM.init=true;
  /* a tall phone sees a narrow slice, so pull back to keep the same width in view */
  D*=Math.pow(Math.max(1,1.5/RN.asp),.85);if(CAM.punch>0){D*=1-CAM.punch;CAM.punch=Math.max(0,CAM.punch-dt*.5)}
  let sx=0,sy=0;if(RUN&&RUN.shake>.05&&!SV.noshake){sx=R(-RUN.shake,RUN.shake)*.4;sy=R(-RUN.shake,RUN.shake)*.4}
@@ -48,6 +48,8 @@ function drawCat(run){const yaw=Math.atan2(C.ax,C.ay),o={nosit:run&&(C.sneak||C.
  const hid=run&&C.sneak&&hideSpot(RUN.M,C.x,C.y);if(C.up){o.nosit=false;o.y=C.z}if(C.stretch>0)C.stretch-=ADT;
  const J=jumpArc(C);let px=C.x,pz=C.y;if(J){px=J.x;pz=J.y;o.y=J.z;o.jump=J.u;o.nosit=true}
  shadow(px,pz,5.4);if(hid)o.c=[.6,.8,.6];
+ /* somewhere to jump up to, right here: show it (the POUNCE button lights up on a phone too) */
+ if(run&&!C.up&&!C.down&&!C.mouth&&!J&&RUN&&!RUN.inside){const p=perchNear(RUN.M,C);C.perchOK=!!p;if(p){ringAt(p.x,p.y,7,'#a8f080',.45+.3*Math.sin(time*6),true);sprite(p.x,p.h+8+Math.sin(time*5)*1.5,p.y,4,hex('#a8f080'),.9,true)}}else C.perchOK=false;
  drawBeast(C.look?catModel(C.look.coat,C.look.collar):myCat(),'cat'+(C.seat||''),px,pz,yaw,o);if(run)drawMouth();
  /* seen through walls and trees: a soft silhouette, only where something stands in front */
  mPush();mT(C.x,C.up?C.z:0,C.y);mS(7.5,12,7.5);drawT(MESH.cyl,{c:hex(C.col||'#ffd94d'),a:.42,unlit:true,behind:true});mPop();
@@ -110,7 +112,8 @@ function drawBlds(M){for(const B of window.__cam?M.blds:bldsNear(M,CAM.x-340,CAM
   const hide=C.x>B.x-16&&C.x<B.x+B.w+16&&C.y<B.y+B.h*.4&&C.y>B.y-B.ht*.75-8;if(hide)drawT(bldMesh(B),{a:.22});else draw(bldMesh(B))}}
 /* ---------- OUTSIDE ---------- */
 function sceneRaid(dt){const M=RUN.M,S=skyNow(),dk=darkness();setLight(S[0],S[1],S[2]);setFog(S[3],...wxFog());if(RUN.inside)indoorLight();
- camSet(C.x+C.ax*14,C.y+C.ay*10,dt,172,1.04);frameBegin();
+ /* the look-ahead: less on a phone (less swing), far out through the collar cam */
+ {const la=(touchSeen?.45:1)*(C.camOn?3.2:1);camSet(C.x+C.ax*14*la,C.y+C.ay*10*la,dt,172,1.04)}frameBegin();
  drawMap(M);drawBlds(M);
  if(dk>0){const warm=hex('#ffa040');for(const B of bldsNear(M,CAM.x-340,CAM.x+340,CAM.z-430,CAM.z+180)){if(!B.win||B.x>CAM.x+340||B.x+B.w<CAM.x-340||B.y>CAM.z+180||B.y+B.h<CAM.z-430)continue;if(RUN.powerOut){if(((B.x*3+B.y*5)|0)%10>2)continue;const fl=.7+.3*Math.sin(time*11+B.x);for(const w of B.win){sprite(w[0],w[1]-2,w[2],4*fl,hex('#ffb050'),.95*dk,true);sprite(w[0],w[1],w[2]+2,14,hex('#ff9030'),.25*fl*dk,true)}continue}if(((B.x*7+B.y*13)|0)%10>6)continue;for(const w of B.win){sprite(w[0],w[1],w[2],9,warm,.95*dk,true);sprite(w[0],w[1],w[2]+2,30,warm,.45*dk,true)}}}
  if(dk>0&&!RUN.powerOut)for(const l of M.lamps){if(!seen(l.x,l.y))continue;sprite(l.x,39,l.y+6,26+2*Math.sin(time*3+l.x),hex('#ffe9a0'),.75*dk,true);discAt(l.x,l.y+8,38,'#ffe9a0',.16*dk,true)}

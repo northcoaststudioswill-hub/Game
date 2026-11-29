@@ -29,23 +29,30 @@ body.touch #pad{display:block}
 .tb{position:absolute;pointer-events:auto;display:flex;align-items:center;justify-content:center;border-radius:50%;font-size:15px;
  color:#1a1020;border:2px solid rgba(20,12,24,.65);opacity:.6}
 .tb.on{opacity:1;transform:scale(.93)}
-.tb[data-b=a]{right:22px;bottom:30px;width:80px;height:80px;background:#f8a040;font-size:17px}
-.tb[data-b=b]{right:118px;bottom:22px;width:66px;height:66px;background:#58d078;font-size:13px}
-.tb[data-b=dash]{right:28px;bottom:130px;width:62px;height:62px;background:#e8e4f5;font-size:12px}
-.tb[data-b=sp]{right:122px;bottom:96px;width:58px;height:58px;background:#f878a8;font-size:12px}
-.tb[data-b=sup]{right:100px;bottom:164px;width:60px;height:60px;background:#ffd94d;font-size:11px}
-.tb[data-b=start]{right:calc(14px + env(safe-area-inset-right,0px));top:calc(50px + env(safe-area-inset-top,0px));width:64px;height:28px;border-radius:14px;background:#e84a5f;color:#fff;font-size:10px;opacity:.6}
+/* a thumb is bigger than the button: every button catches a touch a little outside its edge */
+.tb::after{content:'';position:absolute;inset:-7px;border-radius:inherit}
+.tb[data-b=a]{right:20px;bottom:28px;width:88px;height:88px;background:#f8a040;font-size:18px}
+.tb[data-b=b]{right:118px;bottom:20px;width:72px;height:72px;background:#58d078;font-size:14px}
+.tb[data-b=dash]{right:26px;bottom:130px;width:70px;height:70px;background:#e8e4f5;font-size:13px}
+.tb[data-b=sp]{right:124px;bottom:100px;width:62px;height:62px;background:#f878a8;font-size:12px}
+.tb[data-b=sup]{right:104px;bottom:172px;width:64px;height:64px;background:#ffd94d;font-size:12px}
+.tb[data-b=sel]{left:calc(86px + env(safe-area-inset-left,0px));top:calc(128px + env(safe-area-inset-top,0px));width:58px;height:28px;border-radius:14px;background:#40a0ff;color:#fff;font-size:10px;opacity:.7;display:none}
+body.hascam .tb[data-b=sel]{display:flex}
+.tb.ready{opacity:.95;box-shadow:0 0 0 3px #a8f080}
+/* START and CAM: under the health panel, clear of the corner map */
+.tb[data-b=start]{left:calc(14px + env(safe-area-inset-left,0px));top:calc(128px + env(safe-area-inset-top,0px));width:64px;height:28px;border-radius:14px;background:#e84a5f;color:#fff;font-size:10px;opacity:.6}
 /* portrait: the picture sits on top and the controls get their own deck below, like a handheld */
 body.portrait #pad{top:auto}
 body.portrait #stickzone{width:50%;height:38%}
 body.portrait .tb[data-b=start]{top:auto;bottom:250px;left:auto;right:24px;margin:0}
+body.portrait .tb[data-b=sel]{top:auto;bottom:250px;left:auto;right:98px;margin:0}
 </style>
 </head>
 <body>
 <div id="stage"><canvas id="gl"></canvas><canvas id="hud"></canvas><div id="nogl" hidden>OUTDOOR CAT needs WebGL, and this browser has it switched off.</div></div>
 <div id="pad">
  <div id="stickzone"><div id="stickbase"><div id="nub"></div></div></div>
- <div class="tb" data-b="sup">SNEAK</div><div class="tb" data-b="sp">TRAP</div><div class="tb" data-b="dash">POUNCE</div><div class="tb" data-b="b">HISS</div><div class="tb" data-b="a">CLAW</div><div class="tb" data-b="start">START</div>
+ <div class="tb" data-b="sup">SNEAK</div><div class="tb" data-b="sp">TRAP</div><div class="tb" data-b="dash">POUNCE</div><div class="tb" data-b="b">HISS</div><div class="tb" data-b="a">CLAW</div><div class="tb" data-b="start">START</div><div class="tb" data-b="sel">CAM</div>
 </div>
 <script>
 'use strict';
@@ -75,6 +82,7 @@ body.portrait .tb[data-b=start]{top:auto;bottom:250px;left:auto;right:24px;margi
 /*@include heists.js*/
 /*@include voices.js*/
 /*@include waterworks.js*/
+/*@include photo.js*/
 /*@include menu.js*/
 /*@include ui.js*/
 /*@include main.js*/

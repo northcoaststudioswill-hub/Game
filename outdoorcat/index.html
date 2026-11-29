@@ -29,23 +29,30 @@ body.touch #pad{display:block}
 .tb{position:absolute;pointer-events:auto;display:flex;align-items:center;justify-content:center;border-radius:50%;font-size:15px;
  color:#1a1020;border:2px solid rgba(20,12,24,.65);opacity:.6}
 .tb.on{opacity:1;transform:scale(.93)}
-.tb[data-b=a]{right:22px;bottom:30px;width:80px;height:80px;background:#f8a040;font-size:17px}
-.tb[data-b=b]{right:118px;bottom:22px;width:66px;height:66px;background:#58d078;font-size:13px}
-.tb[data-b=dash]{right:28px;bottom:130px;width:62px;height:62px;background:#e8e4f5;font-size:12px}
-.tb[data-b=sp]{right:122px;bottom:96px;width:58px;height:58px;background:#f878a8;font-size:12px}
-.tb[data-b=sup]{right:100px;bottom:164px;width:60px;height:60px;background:#ffd94d;font-size:11px}
-.tb[data-b=start]{right:calc(14px + env(safe-area-inset-right,0px));top:calc(50px + env(safe-area-inset-top,0px));width:64px;height:28px;border-radius:14px;background:#e84a5f;color:#fff;font-size:10px;opacity:.6}
+/* a thumb is bigger than the button: every button catches a touch a little outside its edge */
+.tb::after{content:'';position:absolute;inset:-7px;border-radius:inherit}
+.tb[data-b=a]{right:20px;bottom:28px;width:88px;height:88px;background:#f8a040;font-size:18px}
+.tb[data-b=b]{right:118px;bottom:20px;width:72px;height:72px;background:#58d078;font-size:14px}
+.tb[data-b=dash]{right:26px;bottom:130px;width:70px;height:70px;background:#e8e4f5;font-size:13px}
+.tb[data-b=sp]{right:124px;bottom:100px;width:62px;height:62px;background:#f878a8;font-size:12px}
+.tb[data-b=sup]{right:104px;bottom:172px;width:64px;height:64px;background:#ffd94d;font-size:12px}
+.tb[data-b=sel]{left:calc(86px + env(safe-area-inset-left,0px));top:calc(128px + env(safe-area-inset-top,0px));width:58px;height:28px;border-radius:14px;background:#40a0ff;color:#fff;font-size:10px;opacity:.7;display:none}
+body.hascam .tb[data-b=sel]{display:flex}
+.tb.ready{opacity:.95;box-shadow:0 0 0 3px #a8f080}
+/* START and CAM: under the health panel, clear of the corner map */
+.tb[data-b=start]{left:calc(14px + env(safe-area-inset-left,0px));top:calc(128px + env(safe-area-inset-top,0px));width:64px;height:28px;border-radius:14px;background:#e84a5f;color:#fff;font-size:10px;opacity:.6}
 /* portrait: the picture sits on top and the controls get their own deck below, like a handheld */
 body.portrait #pad{top:auto}
 body.portrait #stickzone{width:50%;height:38%}
 body.portrait .tb[data-b=start]{top:auto;bottom:250px;left:auto;right:24px;margin:0}
+body.portrait .tb[data-b=sel]{top:auto;bottom:250px;left:auto;right:98px;margin:0}
 </style>
 </head>
 <body>
 <div id="stage"><canvas id="gl"></canvas><canvas id="hud"></canvas><div id="nogl" hidden>OUTDOOR CAT needs WebGL, and this browser has it switched off.</div></div>
 <div id="pad">
  <div id="stickzone"><div id="stickbase"><div id="nub"></div></div></div>
- <div class="tb" data-b="sup">SNEAK</div><div class="tb" data-b="sp">TRAP</div><div class="tb" data-b="dash">POUNCE</div><div class="tb" data-b="b">HISS</div><div class="tb" data-b="a">CLAW</div><div class="tb" data-b="start">START</div>
+ <div class="tb" data-b="sup">SNEAK</div><div class="tb" data-b="sp">TRAP</div><div class="tb" data-b="dash">POUNCE</div><div class="tb" data-b="b">HISS</div><div class="tb" data-b="a">CLAW</div><div class="tb" data-b="start">START</div><div class="tb" data-b="sel">CAM</div>
 </div>
 <script>
 'use strict';
@@ -256,7 +263,7 @@ function touchInit(){const zone=document.getElementById('stickzone'),nub=documen
   const on=e=>{woke();TS.btn[b]=true;TS.latch[b]=true;el.classList.add('on');e.preventDefault()},off=e=>{TS.btn[b]=false;el.classList.remove('on');e.preventDefault()};
   el.addEventListener('touchstart',on,{passive:false});el.addEventListener('touchend',off,{passive:false});el.addEventListener('touchcancel',off,{passive:false})}
  /* taps on menus: a row picks / chooses, and on talk, notes, intro and end screens any tap goes on */
- const TAPANY=new Set(['splash','title','talk','over','win','credits','pend','keys']),TAPMENU=new Set(['tree','stash','decor','deploy','pause','cat','menu','settings']);
+ const TAPANY=new Set(['splash','title','talk','over','win','credits','pend','keys','album']),TAPMENU=new Set(['tree','stash','decor','deploy','pause','cat','menu','settings']);
  document.addEventListener('touchstart',e=>{if(e.target.closest&&e.target.closest('.tb,input'))return;const t=e.changedTouches[0];if(!t)return;
   if(TAPANY.has(state)){woke();TS.latch.a=true;e.preventDefault();e.stopPropagation();return}
   if(!TAPMENU.has(state))return;const rc=stage.getBoundingClientRect(),vx=(t.clientX-rc.left)/rc.width*VW,vy=(t.clientY-rc.top)/rc.height*VH;
@@ -277,7 +284,7 @@ function pollInput(dt){
  /* touch */
  const t=DEV.touch;t.mx=axis(TS.x);t.my=axis(TS.y);
  const L=TS.latch;/* a tap shorter than one frame still counts */
- t.cur={a:!!(TS.btn.a||L.a),b:!!(TS.btn.b||L.b),sp:!!(TS.btn.sp||L.sp),sup:!!(TS.btn.sup||L.sup),dash:!!(TS.btn.dash||L.dash),start:!!(TS.btn.start||L.start),sel:false,left:TS.x<-.5,right:TS.x>.5,up:TS.y<-.5,down:TS.y>.5};
+ t.cur={a:!!(TS.btn.a||L.a),b:!!(TS.btn.b||L.b),sp:!!(TS.btn.sp||L.sp),sup:!!(TS.btn.sup||L.sup),dash:!!(TS.btn.dash||L.dash),start:!!(TS.btn.start||L.start),sel:!!(TS.btn.sel||L.sel),left:TS.x<-.5,right:TS.x>.5,up:TS.y<-.5,down:TS.y>.5};
  TS.latch={};
  /* gamepads */
  const pads=navigator.getGamepads?navigator.getGamepads():[];
@@ -1391,7 +1398,7 @@ function nearThing(){const M=RUN.M;let b=null,bd=1e9;{const dn=doorNear();if(dn)
  return b}
 function raidUpdate(dt){TSTEP=true;if(coop())return partyUpdate(dt);raidStep(dt,true)}
 /* one cat's step; W: this is the step that also moves the street (once a frame) */
-function raidStep(dt,W){if(C.eject){ejectNow();if(state!=='raid'||C.down)return}const M=RUN.M,s=catStats();if(W&&TSTEP){TSTEP=false;RUN.t+=dt;if(RUN.shake>0)RUN.shake=Math.max(0,RUN.shake-dt*30)}if(RUN.fullT>0)RUN.fullT-=dt;
+function raidStep(dt,W){if(C.eject){ejectNow();if(state!=='raid'||C.down)return}photoTick(dt);const M=RUN.M,s=catStats();if(W&&TSTEP){TSTEP=false;RUN.t+=dt;if(RUN.shake>0)RUN.shake=Math.max(0,RUN.shake-dt*30)}if(RUN.fullT>0)RUN.fullT-=dt;
  if(RUN.overT>0){RUN.overT-=dt;for(const e of RUN.foes)foeUpdate(e,dt);if(RUN.overT<=0){state='over';snd(220,.4,80,'triangle',.06)}return}
  if(W&&RUN.phase===0&&dusk()){RUN.phase=1;say('THE SUN IS GOING DOWN',3,'#ffb060')}
  if(W&&RUN.phase===1&&night()){RUN.phase=2;say('NIGHT. THE RACCOONS ARE UP.',3.5,'#9ab0ff');snd(110,.6,70,'triangle',.06)}
@@ -1954,7 +1961,7 @@ function shadow(x,z,r,a){mPush();mT(x,.35,z);mS(r,1,r*.92);drawT(MESH.disc,{c:BL
 function prop(m,x,y,z,ry,s,o){mPush();mT(x,y,z);if(ry)mRY(ry);if(s)mS(s);draw(m,o);mPop()}
 function ringAt(x,z,r,c,a,glow){mPush();mT(x,.5,z);mS(r);drawT(MESH.ring,{c:hex(c),a,unlit:true,glow:!!glow});mPop()}
 function discAt(x,z,r,c,a,glow){mPush();mT(x,.45,z);mS(r);drawT(MESH.disc,{c:hex(c),a,unlit:true,glow:!!glow});mPop()}
-function camSet(tx,tz,dt,D,pitch,snap){const k=CAM.init&&!snap?clamp(dt*5,0,1):1;CAM.x=lerp(CAM.x,tx,k);CAM.z=lerp(CAM.z,tz,k);CAM.init=true;
+function camSet(tx,tz,dt,D,pitch,snap){const k=CAM.init&&!snap?clamp(dt*(touchSeen?3.6:5),0,1):1;CAM.x=lerp(CAM.x,tx,k);CAM.z=lerp(CAM.z,tz,k);CAM.init=true;
  /* a tall phone sees a narrow slice, so pull back to keep the same width in view */
  D*=Math.pow(Math.max(1,1.5/RN.asp),.85);if(CAM.punch>0){D*=1-CAM.punch;CAM.punch=Math.max(0,CAM.punch-dt*.5)}
  let sx=0,sy=0;if(RUN&&RUN.shake>.05&&!SV.noshake){sx=R(-RUN.shake,RUN.shake)*.4;sy=R(-RUN.shake,RUN.shake)*.4}
@@ -1993,6 +2000,8 @@ function drawCat(run){const yaw=Math.atan2(C.ax,C.ay),o={nosit:run&&(C.sneak||C.
  const hid=run&&C.sneak&&hideSpot(RUN.M,C.x,C.y);if(C.up){o.nosit=false;o.y=C.z}if(C.stretch>0)C.stretch-=ADT;
  const J=jumpArc(C);let px=C.x,pz=C.y;if(J){px=J.x;pz=J.y;o.y=J.z;o.jump=J.u;o.nosit=true}
  shadow(px,pz,5.4);if(hid)o.c=[.6,.8,.6];
+ /* somewhere to jump up to, right here: show it (the POUNCE button lights up on a phone too) */
+ if(run&&!C.up&&!C.down&&!C.mouth&&!J&&RUN&&!RUN.inside){const p=perchNear(RUN.M,C);C.perchOK=!!p;if(p){ringAt(p.x,p.y,7,'#a8f080',.45+.3*Math.sin(time*6),true);sprite(p.x,p.h+8+Math.sin(time*5)*1.5,p.y,4,hex('#a8f080'),.9,true)}}else C.perchOK=false;
  drawBeast(C.look?catModel(C.look.coat,C.look.collar):myCat(),'cat'+(C.seat||''),px,pz,yaw,o);if(run)drawMouth();
  /* seen through walls and trees: a soft silhouette, only where something stands in front */
  mPush();mT(C.x,C.up?C.z:0,C.y);mS(7.5,12,7.5);drawT(MESH.cyl,{c:hex(C.col||'#ffd94d'),a:.42,unlit:true,behind:true});mPop();
@@ -2055,7 +2064,8 @@ function drawBlds(M){for(const B of window.__cam?M.blds:bldsNear(M,CAM.x-340,CAM
   const hide=C.x>B.x-16&&C.x<B.x+B.w+16&&C.y<B.y+B.h*.4&&C.y>B.y-B.ht*.75-8;if(hide)drawT(bldMesh(B),{a:.22});else draw(bldMesh(B))}}
 /* ---------- OUTSIDE ---------- */
 function sceneRaid(dt){const M=RUN.M,S=skyNow(),dk=darkness();setLight(S[0],S[1],S[2]);setFog(S[3],...wxFog());if(RUN.inside)indoorLight();
- camSet(C.x+C.ax*14,C.y+C.ay*10,dt,172,1.04);frameBegin();
+ /* the look-ahead: less on a phone (less swing), far out through the collar cam */
+ {const la=(touchSeen?.45:1)*(C.camOn?3.2:1);camSet(C.x+C.ax*14*la,C.y+C.ay*10*la,dt,172,1.04)}frameBegin();
  drawMap(M);drawBlds(M);
  if(dk>0){const warm=hex('#ffa040');for(const B of bldsNear(M,CAM.x-340,CAM.x+340,CAM.z-430,CAM.z+180)){if(!B.win||B.x>CAM.x+340||B.x+B.w<CAM.x-340||B.y>CAM.z+180||B.y+B.h<CAM.z-430)continue;if(RUN.powerOut){if(((B.x*3+B.y*5)|0)%10>2)continue;const fl=.7+.3*Math.sin(time*11+B.x);for(const w of B.win){sprite(w[0],w[1]-2,w[2],4*fl,hex('#ffb050'),.95*dk,true);sprite(w[0],w[1],w[2]+2,14,hex('#ff9030'),.25*fl*dk,true)}continue}if(((B.x*7+B.y*13)|0)%10>6)continue;for(const w of B.win){sprite(w[0],w[1],w[2],9,warm,.95*dk,true);sprite(w[0],w[1],w[2]+2,30,warm,.45*dk,true)}}}
  if(dk>0&&!RUN.powerOut)for(const l of M.lamps){if(!seen(l.x,l.y))continue;sprite(l.x,39,l.y+6,26+2*Math.sin(time*3+l.x),hex('#ffe9a0'),.75*dk,true);discAt(l.x,l.y+8,38,'#ffe9a0',.16*dk,true)}
@@ -2830,7 +2840,7 @@ function nbTalk(n){const T=RUN.nbTalk;if(T&&T.n===n){T.ix++;T.t=0;if(T.ix>=T.lin
  /* once a trip: saying hi counts, and good friends feed you */
  if(!n.tripHi){n.tripHi=true;nbRel(id,.15)}
  if(nbLv(id)>=3&&!n.fed&&C.hp<catStats().hp){n.fed=true;lines.push(B.feed);const was=after;after=()=>{if(was)was();C.hp=Math.min(catStats().hp,C.hp+25);ftxt(C.x,C.y,'+25','#a8f080')}}
- after=stormShelter(n,lines,after);
+ after=stormShelter(n,lines,after);after=photoGift(n,lines,after);
  RUN.nbTalk={n,lines,ix:0,t:0,after};nbVoice(n,lines[0])}
 function nbComplete(id){const s=nbS(id),q=nbQ(id),B=NBS[id];if(!q)return;
  if(q.k==='give')for(let k=0;k<q.num;k++){const i=RUN.pack.indexOf(q.it);if(i>=0)RUN.pack.splice(i,1)}
@@ -3560,7 +3570,7 @@ function partyLeave(){C=C0;for(const k of['look','exts','homeX','homeY','house',
 /* views in screen fractions [x, y from the top, w, h]. Two players: side by side on a wide screen, stacked on a tall one */
 function views(n){const wide=cv.width>=cv.height*1.15;if(n===2)return wide?[[0,0,.5,1],[.5,0,.5,1]]:[[0,0,1,.5],[0,.5,1,.5]];return[[0,0,.5,.5],[.5,0,.5,.5],[0,.5,.5,.5],[.5,.5,.5,.5]]}
 function partyScene(dt){const V=views(PARTY.length),W=cv.width,H=cv.height,keep=CUR,ad=ADT,fa=RN.asp;
- PARTY.forEach((p,i)=>{const v=V[i];useP(p);RN.view=[Math.round(v[0]*W),Math.round((1-v[1]-v[3])*H),Math.round(v[2]*W),Math.round(v[3]*H)];RN.asp=RN.view[2]/RN.view[3];
+ PARTY.forEach((p,i)=>{const v=V[i];useP(p);RN.view=[Math.round(v[0]*W),Math.round((1-v[1]-v[3])*H),Math.round(v[2]*W),Math.round(v[3]*H)];p.vr=RN.view.slice();RN.asp=RN.view[2]/RN.view[3];
   spaceUse(spOf(p));if(i>0)ADT=0;sceneRaid(dt);ADT=ad;p.vp=new Float32Array(RN.vp)});
  /* three players: the fourth square is the whole street */
  if(PARTY.length===3){RN.view=[Math.round(.5*W),0,Math.round(.5*W),Math.round(.5*H)];RN.asp=RN.view[2]/RN.view[3];frameBegin();frameEnd()}
@@ -4109,6 +4119,109 @@ function buildWaterworks(){let b;
  b=new MB();for(let i=0;i<8;i++){const a=i/8*6.283;b.box(Math.cos(a)*4,1,Math.sin(a)*4,3.4,2,3.4,'#f87aa8','#ffa8c8')}b.box(0,4,-4,1.6,6,1.6,'#f87aa8');b.box(0,7,-3,1.4,1.4,3,'#ffa8c8');MESH.floatie=b.done()}
 function buildWwDecor(D){D('floatie',b=>{for(let i=0;i<8;i++){const a=i/8*6.283;b.box(Math.cos(a)*5,1.2,Math.sin(a)*5,4,2.4,4,'#f87aa8','#ffa8c8')}b.box(0,5,-5,2,8,2,'#f87aa8');b.box(0,9,-3.6,1.8,1.8,4,'#ffa8c8');b.box(0,8.6,-1.2,1,1,1.4,'#202020')})}
 /* =====================================================================
+   OUTDOOR CAT — THE COLLAR CAM AND THE SCRAPBOOK
+   Lil Bottie lends you a collar cam the next time you talk to him ("the
+   feed needs a cat's-eye view").
+   SELECT (Q, the pad's Back, the CAM button on a phone) looks through it:
+   the view swings out to where you are facing, and the viewfinder names
+   what is in the frame and whether it is NEW. A snaps. Twelve shots a
+   trip. B or SELECT puts it away. A flash at night startles animals.
+   What counts: every kind of animal (for Scout's field guide), every
+   neighbor, the street's vehicles, and MOMENTS: lightning over the street,
+   the raccoon crew on a job, recess, the pool party, a car going over the
+   underpass, a branch on a car, a cat on the lazy river, Old Thornback
+   awake, the Dumpster King, a wreck, a sunset.
+   Every new one goes in the SCRAPBOOK with the real picture (a little
+   copy of the screen) and the trip it was taken on: SELECT on the pause
+   screen or in the yard opens it. Eight animals and Scout puts your
+   photos in his guide (a scrapbook stand for the yard); three moments and
+   Bottie's feed makes you a little famous.
+   ===================================================================== */
+const FILM=12;
+DECOR.push({id:'album',n:"SCOUT'S SCRAPBOOK STAND",lock:'nb_SCOUT'});
+/* the moments, in the order they win the frame */
+const MOMENTS=[
+ ['lightning','LIGHTNING OVER THE STREET',()=>RUN.today==='storm'&&RUN.flash>.25],
+ ['heist','THE CREW ON THE JOB',()=>{const J=RUN.heist;return J&&(J.ph==='work'||J.ph==='go')&&J.crew.some(c=>inFrame(c.x,c.y))}],
+ ['recess','RECESS',()=>RUN.recess&&!RUN.recess.end&&RUN.recess.kids.filter(k=>!k.gone&&inFrame(k.x,k.y)).length>=3],
+ ['pool','THE POOL PARTY',()=>{const W=RUN.today==='pool'&&wwSite(RUN.M);return W&&inFrame(W.x,W.y)}],
+ ['deck','A CAR OVER THE UNDERPASS',()=>RUN.vehs.some(v=>deckZ(v)>10&&inFrame(v.rx??v.x,v.ry??v.y))],
+ ['branch','A BRANCH ON A CAR',()=>(RUN.branches||[]).some(b=>b.t<=0&&b.car&&inFrame(b.x,b.y))],
+ ['ride','THE LAZY RIVER',()=>{const W=wwSite(RUN.M);return W&&wwStage()>=2&&!RUN.wwDrained&&inFrame(W.x,W.y)}],
+ ['thornback','OLD THORNBACK, AWAKE',()=>{const n=RUN.npcs&&RUN.npcs.find(n=>n.id==='THORNBACK');return n&&inFrame(n.x,n.y)&&(n.hd||0)>.6}],
+ ['king','THE DUMPSTER KING',()=>RUN.foes.some(e=>e.kind==='king'&&!e.dead&&inFrame(e.x,e.y))],
+ ['wreck','A WRECK',()=>RUN.vehs.some(v=>v.wreck&&inFrame(v.x,v.y))],
+ ['sunset','SUNSET ON THE STREET',()=>RUN.t>=RAID.dusk+20&&RUN.t<RAID.night-30&&!RUN.inside&&!RAINY[RUN.today]]];
+/* in the frame: ahead of the cat, not too far, nothing in the way */
+function inFrame(x,y){const dx=x-C.x,dy=y-C.y,d=Math.hypot(dx,dy);if(d<4||d>200)return false;const a=Math.atan2(dy,dx)-Math.atan2(C.ay,C.ax);if(Math.abs(wrapA(a))>.62)return false;return mapLOS(RUN.M,C.x,C.y,x,y)}
+/* everything a photo could be of, best first */
+function photoSubjects(){const L=[];for(const[id,n,f]of MOMENTS){let ok=false;try{ok=!!f()}catch(e){}if(ok)L.push({k:'m:'+id,n,m:1})}
+ for(const e of RUN.foes){if(e.dead||!inFrame(e.x,e.y))continue;L.push({k:'s:'+(e.kind==='bigrat'?'rat':e.kind),n:FOES[e.kind].n,s:1,e})}
+ for(const n of RUN.npcs||[]){if(n.hidden||!inFrame(n.x,n.y))continue;L.push({k:'p:'+n.id,n:n.B.n})}
+ for(const p of RUN.peds||[]){if(p.gone||!inFrame(p.x,p.y))continue;const t=p.staff?null:p.type==='mail'?'THE MAIL CARRIER':p.type==='catcher'?'AN ANIMAL CONTROL OFFICER':p.type==='cop'?'A POLICE OFFICER':p.type==='dogwalker'?'A DOG ON A LEASH':null;if(t)L.push({k:'p:'+p.type,n:t})}
+ for(const v of RUN.vehs||[]){if(v.wreck||!inFrame(v.x,v.y)||v.kind==='car')continue;L.push({k:'v:'+v.kind,n:VNAME[v.kind]||v.kind.toUpperCase()})}
+ const A=SV.album||{};return L.map(s=>Object.assign(s,{nw:!A[s.k]}))}
+function bestSubject(L){return L.find(s=>s.nw)||L[0]||null}
+/* the viewfinder: a frame on the HUD, a swing of the view, A to snap */
+function photoTick(dt){if(!SV.cam||state!=='raid')return;
+ if(IN.psel){C.camOn=!C.camOn;snd(C.camOn?880:440,.05,0,'square',.03);if(C.camOn&&!SV.camTold){SV.camTold=1;say('LOOKING THROUGH THE COLLAR CAM. A SNAPS. B PUTS IT AWAY.',3,'#40a0ff')}IN.psel=false}
+ if(!C.camOn)return;if(C.down){C.camOn=false;return}
+ if(IN.pb){C.camOn=false;IN.pb=false;IN.b=false;return}IN.b=false;
+ if(IN.pa){IN.pa=false;IN.a=false;photoSnap()}IN.a=false}
+function photoSnap(){RUN.film=RUN.film===undefined?FILM:RUN.film;if(RUN.film<=0){ftxt(C.x,C.y-8,'OUT OF FILM','#ff8a7a');snd(200,.1,0,'square',.03);return}RUN.film--;
+ noise(.04,.2,3000);setTimeout(()=>snd(1400,.03,0,'square',.03),40);RUN.camFlash=1;
+ const L=photoSubjects(),s=bestSubject(L);
+ /* the flash, at night: whatever was close in the frame jumps */
+ if(darkness()>.4)for(const e of RUN.foes){if(!e.dead&&!FOES[e.kind].boss&&inFrame(e.x,e.y)&&Math.hypot(e.x-C.x,e.y-C.y)<90){if(FLY[e.kind]){e.st='fly';e.t=R(6,9)}else{e.flee=1.5;e.al=false}}}
+ if(!s){ftxt(C.x,C.y-8,'A NICE PHOTO OF NOTHING','#c8c8d8');return}
+ if(!s.nw){ftxt(C.x,C.y-8,s.n+' (ALREADY IN THE BOOK)','#c8c8d8');return}
+ const A=SV.album||(SV.album={});A[s.k]={n:s.n,trip:SV.stats.trips||0,day:RUN.today,t:Math.round(RUN.t)};PHOTOQ=s.k;
+ const xp=s.m?25:10;addXP(xp);ftxt(C.x,C.y-10,'NEW FOR THE SCRAPBOOK: '+s.n,'#40a0ff');snd(784,.08,0,'triangle',.04);setTimeout(()=>snd(1046,.12,0,'triangle',.04),90);
+ photoMilestones();svSave()}
+function photoMilestones(){const A=SV.album||{},sp=Object.keys(A).filter(k=>k[0]==='s').length,mo=Object.keys(A).filter(k=>k[0]==='m').length;
+ if(sp>=8&&!SV.photoScout){SV.photoScout=1;SV.deco.owned.album=1;nbRel('SCOUT',1,true);say("SCOUT: EIGHT SPECIES! YOUR PHOTOS GO IN THE FIELD GUIDE. (A SCRAPBOOK STAND FOR YOUR YARD)",4.5,'#a8f080')}
+ if(mo>=3&&!SV.photoFeed){SV.photoFeed=1;repAdd(5);nbRel('BOTTIE',1,true);say('BOTTIE: bzzt. THE FEED LOVES YOUR PHOTOS. YOU ARE A LITTLE BIT FAMOUS NOW.',4.5,'#40a0ff')}}
+/* the picture itself: a little copy of the screen, taken right after the frame is drawn */
+let PHOTOQ=null;
+function photoGrab(){const k=PHOTOQ;PHOTOQ=null;try{const A=SV.album&&SV.album[k];if(!A)return;const c=document.createElement('canvas');c.width=128;c.height=72;const x=c.getContext('2d');
+ let r=[0,0,cv.width,cv.height];if(coop()&&CUR&&CUR.vr){const v=CUR.vr;r=[v[0],cv.height-v[1]-v[3],v[2],v[3]]}
+ const sa=r[2]/r[3],ta=128/72;let sw=r[2],sh=r[3],sx=r[0],sy=r[1];if(sa>ta){sw=sh*ta;sx+=(r[2]-sw)/2}else{sh=sw/ta;sy+=(r[3]-sh)/2}
+ x.drawImage(cv,sx,sy,sw,sh,0,0,128,72);A.img=c.toDataURL('image/jpeg',.62);ALBIMG.delete(k);svSave()}catch(e){}}
+/* the gift */
+function photoGift(n,lines,after){if(n.id!=='BOTTIE'||SV.cam)return after;lines.push("bzzt. Take this. A collar cam. The feed needs a cat's-eye view.");
+ return()=>{if(after)after();SV.cam=1;say('COLLAR CAM! SELECT (Q, OR CAM) TO LOOK THROUGH IT, A TO SNAP. 12 SHOTS A TRIP.',4,'#40a0ff');svSave()}}
+/* the HUD: the viewfinder */
+function hudCam(){if(!RUN||!C.camOn||state!=='raid')return;const w=VW,h=VH,m=26,c='#ffffff';hx.globalAlpha=.85;
+ for(const[x,y,dx,dy]of[[m,m,1,1],[w-m,m,-1,1],[m,h-m,1,-1],[w-m,h-m,-1,-1]]){r(c,x,y,dx*18,dy*2);r(c,x,y,dx*2,dy*18)}r(c,w/2-6,h/2,12,1);r(c,w/2,h/2-6,1,12);hx.globalAlpha=1;
+ const s=bestSubject(photoSubjects()),film=RUN.film===undefined?FILM:RUN.film;text('SHOTS '+film+'/'+FILM,w-m-4,m+6,1,film?'#ffffff':'#ff8a7a',null,'right');
+ if(s)ctext((s.nw?'NEW: ':'')+s.n,h-m-20,2,s.nw?'#40a0ff':'#c8c8d8');else ctext('NOTHING IN THE FRAME',h-m-20,1,'#8d94a8');
+ if(RUN.camFlash>0){hx.globalAlpha=Math.min(1,RUN.camFlash);r('#ffffff',0,0,w,h);hx.globalAlpha=1;RUN.camFlash-=.08}}
+/* the scrapbook */
+const ALBIMG=new Map();let albumFrom='pause',albumPg=0;
+function albumOpen(from){albumFrom=from;albumPg=0;state='album';snd(660,.05,0,'triangle',.03)}
+function albumUpdate(){const n=Object.keys(SV.album||{}).length,pages=Math.max(1,Math.ceil(n/8));
+ if(pressed('right')||pressed('a')){albumPg=(albumPg+1)%pages;snd(520,.03,0,'square',.02)}if(pressed('left')){albumPg=(albumPg+pages-1)%pages;snd(520,.03,0,'square',.02)}
+ if(pressed('b')||pressed('sel')||pressed('start')){state=albumFrom}}
+function hudAlbum(){const A=SV.album||{},K=Object.keys(A),pages=Math.max(1,Math.ceil(K.length/8));r('rgba(16,12,22,.96)',0,0,VW,VH);
+ ctext('THE SCRAPBOOK',18,3,'#ffd94d');const sp=K.filter(k=>k[0]==='s').length,pp=K.filter(k=>k[0]==='p').length,mo=K.filter(k=>k[0]==='m').length;
+ ctext(sp+' ANIMALS · '+pp+' PEOPLE · '+mo+' MOMENTS · '+(K.length-sp-pp-mo)+' ON THE ROAD',42,1,'#8d94a8');
+ if(!K.length){ctext(SV.cam?'NO PHOTOS YET. SELECT ON A TRIP TO LOOK THROUGH THE COLLAR CAM.':'BOTTIE HAS A COLLAR CAM FOR YOU. GO SAY HI.',VH/2,1,'#c8c8d8');}
+ const tw0=104,th0=58,gx=(VW-tw0*4-18*3)/2;K.slice(albumPg*8,albumPg*8+8).forEach((k,i)=>{const e=A[k],x=gx+(i%4)*(tw0+18),y=62+((i/4)|0)*(th0+46);
+  r('#f0e8d8',x-3,y-3,tw0+6,th0+20);let im=ALBIMG.get(k);if(!im&&e.img){im=new Image();im.src=e.img;ALBIMG.set(k,im)}
+  if(im&&im.complete&&im.naturalWidth)hx.drawImage(im,x,y,tw0,th0);else r(k[0]==='m'?'#2a3a5a':k[0]==='s'?'#2a4a2a':'#4a3a2a',x,y,tw0,th0);
+  text(e.n.length>22?e.n.slice(0,21)+'.':e.n,x+tw0/2,y+th0+3,1,'#282038',null,'center');text('TRIP '+(e.trip+1),x+tw0/2,y+th0+22,1,'#8d94a8',null,'center')});
+ ctext('PAGE '+(albumPg+1)+'/'+pages+' · LEFT/RIGHT · B TO CLOSE',VH-18,1,'#8d94a8')}
+/* hooks: the states, the HUD, the hints */
+(()=>{const gu=gameUpdate;gameUpdate=function(dt){if(state==='album'){time+=dt;IN=readIn();albumUpdate();return}
+ if((state==='pause'||state==='home')&&IN&&readIn().psel&&(SV.cam||Object.keys(SV.album||{}).length)){gu(dt);if(state==='pause'||state==='home')albumOpen(state);return}gu(dt)}})();
+(()=>{const dh=drawHud;drawHud=function(){dh();if(state==='album'){hx.setTransform(hudS,0,0,hudS,0,0);hudAlbum()}
+ else if(state==='raid'&&!coop())hudCam();else if(state==='pause'&&SV.cam)ctext('SELECT: THE SCRAPBOOK',VH-10,1,'#40a0ff')}})();
+
+/* phone: the CAM button only once you have the cam; POUNCE glows when there is something to jump up on */
+let padCam=null,padJump=null;
+(()=>{const dh=drawHud;drawHud=function(){dh();if(!touchSeen)return;const hc=!!SV.cam;if(hc!==padCam){padCam=hc;document.body.classList.toggle('hascam',hc)}
+ const j=state==='raid'&&!!C.perchOK;if(j!==padJump){padJump=j;const el=document.querySelector('.tb[data-b=dash]');if(el)el.classList.toggle('ready',j)}}})();
+/* =====================================================================
    OUTDOOR CAT — the front of the box
    North Coast Studios splash, the title, the main menu, settings,
    credits, and the PLAY TOGETHER lobby: up to four controllers press A
@@ -4415,7 +4528,7 @@ function drawHud(){HIT=[];padLabels();if(state!=='cat'&&NB&&NB.style.display==='
 let lastT=0;
 function frame(ts){const dt=Math.min(.05,Math.max(0,(ts-lastT)/1000)||0);lastT=ts;
  pollInput(dt);if(!window.__hold)gameUpdate(dt);
- if(RN.ok)drawScene(dt);drawHud();if(RN.ok&&RUN&&RUN.M&&!RUN.inside)mapPrefetch(RUN.M,4);requestAnimationFrame(frame)}
+ if(RN.ok){drawScene(dt);if(PHOTOQ)photoGrab()}drawHud();if(RN.ok&&RUN&&RUN.M&&!RUN.inside)mapPrefetch(RUN.M,4);requestAnimationFrame(frame)}
 function boot(){layout();svLoad();
  if(!RN.ok){document.getElementById('nogl').hidden=false;return}
  glInit();buildMeshes();touchInit();requestAnimationFrame(frame)}

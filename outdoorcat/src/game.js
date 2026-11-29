@@ -358,7 +358,7 @@ function nearThing(){const M=RUN.M;let b=null,bd=1e9;{const dn=doorNear();if(dn)
  return b}
 function raidUpdate(dt){TSTEP=true;if(coop())return partyUpdate(dt);raidStep(dt,true)}
 /* one cat's step; W: this is the step that also moves the street (once a frame) */
-function raidStep(dt,W){if(C.eject){ejectNow();if(state!=='raid'||C.down)return}const M=RUN.M,s=catStats();if(W&&TSTEP){TSTEP=false;RUN.t+=dt;if(RUN.shake>0)RUN.shake=Math.max(0,RUN.shake-dt*30)}if(RUN.fullT>0)RUN.fullT-=dt;
+function raidStep(dt,W){if(C.eject){ejectNow();if(state!=='raid'||C.down)return}photoTick(dt);const M=RUN.M,s=catStats();if(W&&TSTEP){TSTEP=false;RUN.t+=dt;if(RUN.shake>0)RUN.shake=Math.max(0,RUN.shake-dt*30)}if(RUN.fullT>0)RUN.fullT-=dt;
  if(RUN.overT>0){RUN.overT-=dt;for(const e of RUN.foes)foeUpdate(e,dt);if(RUN.overT<=0){state='over';snd(220,.4,80,'triangle',.06)}return}
  if(W&&RUN.phase===0&&dusk()){RUN.phase=1;say('THE SUN IS GOING DOWN',3,'#ffb060')}
  if(W&&RUN.phase===1&&night()){RUN.phase=2;say('NIGHT. THE RACCOONS ARE UP.',3.5,'#9ab0ff');snd(110,.6,70,'triangle',.06)}

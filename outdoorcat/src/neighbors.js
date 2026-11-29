@@ -305,7 +305,7 @@ function nbTalk(n){const T=RUN.nbTalk;if(T&&T.n===n){T.ix++;T.t=0;if(T.ix>=T.lin
  /* once a trip: saying hi counts, and good friends feed you */
  if(!n.tripHi){n.tripHi=true;nbRel(id,.15)}
  if(nbLv(id)>=3&&!n.fed&&C.hp<catStats().hp){n.fed=true;lines.push(B.feed);const was=after;after=()=>{if(was)was();C.hp=Math.min(catStats().hp,C.hp+25);ftxt(C.x,C.y,'+25','#a8f080')}}
- after=stormShelter(n,lines,after);
+ after=stormShelter(n,lines,after);after=photoGift(n,lines,after);
  RUN.nbTalk={n,lines,ix:0,t:0,after};nbVoice(n,lines[0])}
 function nbComplete(id){const s=nbS(id),q=nbQ(id),B=NBS[id];if(!q)return;
  if(q.k==='give')for(let k=0;k<q.num;k++){const i=RUN.pack.indexOf(q.it);if(i>=0)RUN.pack.splice(i,1)}

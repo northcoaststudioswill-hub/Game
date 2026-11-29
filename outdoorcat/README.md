@@ -220,6 +220,15 @@ team score shows at the end of each trip and in the lobby. Animal control strike
   last week of October): you go out at dusk; trick-or-treaters in sheets, witch hats and pumpkin heads on every
   sidewalk, jack-o'-lanterns on the porches and bowls of cat treats beside some of them (free to take), and a
   black cat gets noticed.
+- **The collar cam and the scrapbook.** Lil Bottie lends you a collar cam the next time you talk to him. SELECT (Q,
+  a pad's Back button, the CAM button on a phone) looks through it: the view swings out to where you are facing and
+  the viewfinder names what is in the frame and whether it is NEW; A snaps (twelve shots a trip); B or SELECT puts it
+  away. A flash at night makes whatever is close in the frame jump. Every new kind of animal, every neighbor, the
+  street's vehicles and MOMENTS (lightning over the street, the raccoon crew on a job, recess, the pool party, a car
+  over the underpass, a branch on a car, the lazy river, Old Thornback awake, the Dumpster King, a wreck, a sunset)
+  go in THE SCRAPBOOK with the real picture, a little copy of the screen, and the trip it was taken on. SELECT on
+  the pause screen opens it. Eight animals and Scout puts your photos in his field guide (a scrapbook stand for the
+  yard); three moments and Bottie's feed makes you a little bit famous.
 - **Marcus Waterworks.** "A lazy river. Around the WHOLE valley." He never got the valley; he has his back yard.
   Marcus is out back next door on every trip now, building it, and it grows with his three asks: THE SEALS (five
   rubber bands, and the trench fills), THE IMPELLER (it washed down the storm drain to the culvert; bring it and the
@@ -289,6 +298,10 @@ team score shows at the end of each trip and in the lobby. Animal control strike
   the Elder soft, Old Thornback very, very low; people on the street by type (kids high, the grump low). Animals
   sound off when they notice you and now and then on their own: geese honk, crows caw, dogs bark, owls hoot,
   raccoons chitter, squirrels chatter, the coyote howls, the hawk screams, all quieter the farther away.
+- **On a phone.** Bigger buttons that each catch a touch a little outside their edge; START and CAM sit under the
+  health panel, clear of the corner map; when there is a car, fence or dumpster to jump up on right beside you, POUNCE
+  lights up as JUMP UP and the spot is marked on the ground (on every screen, not only phones); and the camera looks
+  ahead less and follows more gently, so it swings less on a small screen.
 - **How the cat moves.** The tail flicks now and then (fast twitches when you are sneaking up on something); left alone
   the cat sits, then settles into a loaf with its tail wrapped round, and after a long loaf gets up for a big
   stretch, front end down and back end up, and settles again. A nap in the sunny window or Lantern's basket ends in a
@@ -366,6 +379,7 @@ src/storm.js     storm night: lightning, the power cut, flooding, falling branch
 src/heists.js    the raccoon crew's night jobs: lookout or lead, the night clerk
 src/voices.js    chiptune voices for everyone who talks, the animals' calls, and the second music pass
 src/waterworks.js Marcus Waterworks: the build, the lazy river, the valve, the pool party
+src/photo.js     the collar cam, what counts as a photo, the scrapbook, the phone's CAM and JUMP UP
 src/ui.js        HUD and menus
 src/main.js      boot, loop, test hooks (window.__oc under automation)
 ```
@@ -427,6 +441,8 @@ node test/storm.js    storm night (lightning, the power cut, puddles and splashe
                       neighbors taking you in), the raccoon crew's job as lookout and as lead, voices, animal calls
 node test/waterworks.js Marcus Waterworks stage by stage, riding a floatie, the valve, the pool party, hydro jet,
                       the new music moods and the recess jingle
+node test/photo.js    the collar cam from Bottie, the viewfinder, a snap and its picture, moments, the night flash,
+                      Scout's milestone, out of film, the scrapbook screen, the phone buttons and the JUMP UP glow
 node test/loot.js     new spots, buried things (hidden, sniffed, dug), a treasure home and back if lost, a set reward,
                       a yard sale with sellers watching, the Crow pointing at a treasure
 node test/weather.js  the calendar, snow (prints, slow yards, cars sliding), fog, Halloween, the Crow's tip, grooming
