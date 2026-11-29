@@ -110,6 +110,16 @@ A walkable prototype of the drum, built to the bible: 20 km long and 6 km across
 - **Thrown balls curve:** two kids throw a ball straight up and it comes down a few metres spinward. The Coriolis force is computed from the real spin, and a trail shows the curve.
 - **The street itself:** laundry strung across, kites riding the spin wind, people walking the promenade who watch her pass, lamp posts, and planters with trees.
 - **Three places to find:** the Gardens, the kids with the ball and Spoke Seven. After that, the Floor is free to walk.
+- **Scale:**
+  - Number Six reservoir opens off the promenade, its water lying on the curve as the Floor climbs away beyond it.
+  - Clouds form in the drum's air a kilometre up, between you and the far side.
+  - Evening sweeps down the drum: the lightline turns amber from the forward cap to the aft, 20 km away, and the Floor's colour follows it.
+- **Night:**
+  - Districts light up block by block across the curve, so the far Floor overhead becomes a sky of lit windows.
+  - Paper lanterns come on along the street's bunting, along with the lamps and the facade windows.
+  - The Spine's work lights show as a line down the axis.
+  - Hold T to run the day fast.
+- **Connected:** Spoke Seven's foot, the hull stair off the promenade and the forward-cap tram take you to the Spine, the Port Gallery and Structure and the Vaults, and back. Each trip fades to black and you arrive at the matching spot.
 
 ### Contracts (`#run`): the repeatable core loop
 - On the tug, the contract terminal (bay, next to the drop board) shows the next contract. Each is generated from its number: site type (wreck field, condenser yard, survey outpost), opposition (rival crew, old machines, Outworks poachers), weather (clear, acid rain, storm front: filters drain faster), cover, acid pools, salvage, and a site boss.

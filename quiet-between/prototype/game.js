@@ -3807,6 +3807,10 @@ if (MF || SP) {
   MER.drum = new THREE.Mesh(new THREE.CylinderGeometry(R, R, L, 160, 1, true, Math.PI, Math.PI * 2), drumMat(MER.U, { depthTest: false, depthWrite: false }));
   MER.drum.rotation.x = Math.PI / 2; MER.drum.position.set(0, R - .6, ZC); MER.drum.renderOrder = -20; MER.W.add(MER.drum);
   // the caps: the forward one behind the start, terraced, the Berth Hall lit near the axis; the aft one lost in haze
+  const capLit = fwd => { const c = document.createElement('canvas'); c.width = c.height = 512; const q = c.getContext('2d'); q.fillStyle = '#000'; q.fillRect(0, 0, 512, 512); // night on the cap: windows only
+    for (let i = 0; i < 1600; i++) { const a = rr() * 6.28, r = R_(20, 250); q.fillStyle = `rgba(255,${R_(190, 230) | 0},${R_(120, 170) | 0},${R_(.3, .9)})`; q.fillRect(256 + Math.cos(a) * r, 256 + Math.sin(a) * r, 1.5, 1.5); }
+    if (fwd) { q.fillStyle = '#ffe0a0'; q.beginPath(); q.arc(256, 256, 16, 0, 7); q.fill(); }
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
   const capTex = fwd => { const c = document.createElement('canvas'); c.width = c.height = 1024; const q = c.getContext('2d'); q.fillStyle = fwd ? '#5a5e62' : '#4a4e52'; q.fillRect(0, 0, 1024, 1024);
     for (let r = 500; r > 30; r -= R_(14, 40)) { q.strokeStyle = `rgba(${rr() < .5 ? '0,0,0' : '255,250,240'},${R_(.08, .2)})`; q.lineWidth = R_(2, 8); q.beginPath(); q.arc(512, 512, r, 0, 7); q.stroke(); }
     for (let i = 0; i < 900; i++) { const a = rr() * 6.28, r = R_(40, 500); q.fillStyle = `rgba(255,${R_(190, 230) | 0},${R_(120, 170) | 0},${R_(.3, .9)})`; q.fillRect(512 + Math.cos(a) * r, 512 + Math.sin(a) * r, 2, 2); }
@@ -3814,7 +3818,7 @@ if (MF || SP) {
     if (fwd) { q.fillStyle = '#d8c8a0'; q.beginPath(); q.arc(512, 512, 26, 0, 7); q.fill(); q.strokeStyle = '#ffe0a0'; q.lineWidth = 6; q.beginPath(); q.arc(512, 512, 40, 0, 7); q.stroke(); }
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
   MER.caps = [];
-  for (const [z, fwd] of [[MER.Z0, true], [MER.Z1, false]]) { const U = { ...MER.U, map: { value: capTex(fwd) }, lit: { value: capTex(fwd) }, sOff: { value: fwd ? 0 : 1 }, sScale: { value: 0 } };
+  for (const [z, fwd] of [[MER.Z0, true], [MER.Z1, false]]) { const U = { ...MER.U, map: { value: capTex(fwd) }, lit: { value: capLit(fwd) }, sOff: { value: fwd ? 0 : 1 }, sScale: { value: 0 } };
     const cap = new THREE.Mesh(new THREE.CircleGeometry(R, 96), drumMat(U, { depthTest: false, depthWrite: false, side: THREE.DoubleSide })); cap.position.set(0, R, z); cap.renderOrder = -19; MER.W.add(cap); MER.caps.push(U); }
   // the near Floor: a finer patch under the promenade, where buildings stand on the curve
   const NT = 2048, near = document.createElement('canvas'); near.width = near.height = NT; const q = near.getContext('2d'), TH0 = .42, NZ0 = 700, NZ1 = -2600;
@@ -3883,14 +3887,14 @@ if (MF || SP) {
   MER.lamps = []; const lampM = new THREE.MeshBasicMaterial({ color: 0x302820 });
   for (let z = 10; z > -440; z -= 14) for (const s of [-1, 1]) { const x = s * 12.6; box(.14, 4.2, .14, M.beam, x, 2.1, z, level); box(.8, .08, .1, M.beam, x - s * .35, 4.15, z, level);
     const l = new THREE.Mesh(new THREE.SphereGeometry(.18, 10, 8), lampM.clone()); l.position.set(x - s * .7, 4, z); level.add(l); MER.lamps.push(l); }
-  for (let z = 3; z > -440; z -= 21) for (const s of [-1, 1]) { const x = s * 11; box(1.4, .5, 1.4, LEDGE, x, .25, z, level); const t = new THREE.Mesh(lumpGeo(2, .2, z), new THREE.MeshStandardMaterial({ color: 0x4f7038, roughness: .9 })); t.position.set(x, 1.6, z); t.scale.setScalar(1.1); level.add(t); box(.12, 1.2, .12, M.beam, x, .8, z, level); blockers.push({ x0: x - .7, x1: x + .7, z0: z - .7, z1: z + .7, y1: .5 }); }
+  for (let z = 3; z > -440; z -= 21) for (const s of [-1, 1]) { if (s > 0 && z < -165 && z > -340) continue; const x = s * 11; box(1.4, .5, 1.4, LEDGE, x, .25, z, level); const t = new THREE.Mesh(lumpGeo(2, .2, z), new THREE.MeshStandardMaterial({ color: 0x4f7038, roughness: .9 })); t.position.set(x, 1.6, z); t.scale.setScalar(1.1); level.add(t); box(.12, 1.2, .12, M.beam, x, .8, z, level); blockers.push({ x0: x - .7, x1: x + .7, z0: z - .7, z1: z + .7, y1: .5 }); }
   MER.lanterns = []; for (let z = -10; z > -430; z -= wr(18, 30)) { const ln = bunting(-13.5, z, 13.5, z - wr(-2, 2), wr(7, 10), [0xe8e0d0, 0x6a8aa8, 0xc8b090, 0x9a5a4a, 0xd8d4c8], true); if (ln) { ln.material = ln.material.clone(); MER.lanterns.push(ln); } }
   // ---- Number Six reservoir, right off the promenade: still water, the Floor rising past it and reflected in it
   { const R = MER.R, t0 = 26 / R, t1 = 420 / R, wz0 = -175, wz1 = -330;
-    const wg = new THREE.CylinderGeometry(R - .05, R - .05, wz0 - wz1, 96, 1, true, t0, t1 - t0); const water = new THREE.Mesh(wg, new THREE.MeshStandardMaterial({ color: 0x1c3a42, roughness: .05, metalness: .9, envMap: ENV.rt.texture, envMapIntensity: 1.25, side: THREE.BackSide }));
+    const wg = new THREE.CylinderGeometry(R - .05, R - .05, wz0 - wz1, 96, 1, true, t0, t1 - t0); const water = new THREE.Mesh(wg, new THREE.MeshStandardMaterial({ color: 0x1a4550, roughness: .1, metalness: .45, envMap: ENV.rt.texture, envMapIntensity: .55, side: THREE.BackSide }));
     water.rotation.x = Math.PI / 2; water.position.set(0, R - .3, (wz0 + wz1) / 2); water.renderOrder = -1; MER.W.add(water);
-    box(.1, 1, wz0 - wz1, M.beam, 14.1, 1, (wz0 + wz1) / 2, level); for (let z = wz1; z <= wz0; z += 6) box(.12, 1.05, .12, M.beam, 14.1, .52, z, level);
-    box(12, .3, wz0 - wz1, LEDGE, 20, -.12, (wz0 + wz1) / 2, level); // the stone lip the water laps against
+    box(.1, .08, wz0 - wz1, M.beam, 14.1, 1.05, (wz0 + wz1) / 2, level); for (let z = wz1; z <= wz0; z += 6) box(.12, 1.05, .12, M.beam, 14.1, .52, z, level);
+    box(12, .3, wz0 - wz1, mat(TEX.cobble, 0xc8c0b0, .9, .05), 20, -.12, (wz0 + wz1) / 2, level, 3); // the stone lip the water laps against
     MER.res = { z0: wz1, z1: wz0 }; }
   // ---- the Floor Gardens: grass, a path, and her statue, bronze, the chin wrong
   { const gx = -24, gz = -150; box(26, .2, 36, M.cobble, -27, -.1, -150, level, 3); const grass = new THREE.Mesh(new THREE.CircleGeometry(15, 40), new THREE.MeshStandardMaterial({ color: 0x5a7a3e, roughness: 1 })); grass.rotation.x = -Math.PI / 2; grass.position.set(gx, .01, gz); level.add(grass);
