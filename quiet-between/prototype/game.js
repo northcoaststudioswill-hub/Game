@@ -19,18 +19,22 @@ const QS = new URLSearchParams(location.search);
 // ---------------------------------------------------------------- missions (chosen by #hash: #ox, #midwatch, #harbor)
 const MISSIONS = {
   ox: { kicker: 'Waking Year 318 · Day 0', sub: 'Chapter One · A Loud Knock', blurb: 'A hijacked ore hauler is burning for Meridian. The Cordon\'s most famous Commander is going aboard.', go: 'Board the Ox', label: 'Chapter One · A Loud Knock' },
+  berth: { kicker: 'Waking Year 318 · Day 1', sub: 'Chapter Two · The Roll', blurb: 'Quill is read onto the Roll in the morning. In the evening the Council throws a reception, and its favourite soldier is the centrepiece.', go: 'Go to the reception', label: 'Chapter Two · The Roll' },
   midwatch: { kicker: 'Waking Year 318 · Day 41', sub: 'Chapter Three · Midwatch', blurb: 'One silent hour a year, for someone who will never know you kept it. The Council has sent her to light Lowmarket\'s first lantern.', go: 'Light the lantern', label: 'Chapter Three · Midwatch' },
   struck: { kicker: 'Waking Year 318 · Day 50', sub: 'Chapter Four · Struck', blurb: 'The inquiry has its answer and the Roll has one name fewer. Then a four-minute lift ride to the Spine, in chains, with three men who lost people at Lowmarket.', go: 'Go down to the Vaults', label: 'Chapter Four · Struck' },
   tug: { kicker: 'The Drop · In orbit', sub: 'The Second Opinion', blurb: 'A convict salvage tug over the poisoned planet. Talk to the crew, spend your hours on gear, and pick the next drop.', go: 'Come aboard', label: 'The Second Opinion · Home' },
   terra: { kicker: 'The Drop · Harbor', sub: 'Salvage · Terraforming Station Six', blurb: 'Abandoned two hundred years ago, still standing, still guarded by its own machines. Derya Karaca\'s crew is dropping on it too.', go: 'Drop', label: 'The Drop · Terraforming Station' },
+  landing: { kicker: 'The Drop · Forbidden', sub: 'The Landing', blurb: 'The drowned first colony. Forbidden even to the Drop. Miriam Achterberg has been trying to get back into its archive for nine years.', go: 'Drop', label: 'The Drop · The Landing' },
   harbor: { kicker: 'The Drop · Harbor', sub: 'Salvage · The Coast Lander', blurb: 'Life sentence, convict salvage crew. First job on the poisoned planet: a crashed lander on a dead coast, before the filters run out and before a rival crew gets there.', go: 'Drop', label: 'The Drop · First Salvage' },
 };
 const MISSION = MISSIONS[location.hash.slice(1)] ? location.hash.slice(1) : 'ox';
-const HL = MISSION === 'harbor', TF = MISSION === 'terra', TG = MISSION === 'tug';
-const OX = MISSION === 'ox', MW = MISSION === 'midwatch', HB = HL || TF, ST = MISSION === 'struck', MD = MISSIONS[MISSION];
+const HL = MISSION === 'harbor', TF = MISSION === 'terra', TG = MISSION === 'tug', LD = MISSION === 'landing', BH = MISSION === 'berth';
+const OX = MISSION === 'ox', MW = MISSION === 'midwatch', HB = HL || TF || LD, ST = MISSION === 'struck', MD = MISSIONS[MISSION];
 addEventListener('hashchange', () => location.reload());
-const SAVE = { hours: 0, filters: 0, plate: 0, spare: 0, drops: {} };
+const SAVE = { hours: 0, filters: 0, plate: 0, spare: 0, drops: {}, loyal: {}, asked: {} };
 try { Object.assign(SAVE, JSON.parse(localStorage.getItem('qb-save') || '{}')); } catch (e) { }
+SAVE.loyal = SAVE.loyal || {}; SAVE.asked = SAVE.asked || {};
+const loyal = n => SAVE.loyal[n] || 0;
 function saveGame() { try { localStorage.setItem('qb-save', JSON.stringify(SAVE)); } catch (e) { } }
 
 const canvas = $('c');
@@ -169,6 +173,7 @@ function updateAudio(dt) {
   if (G.zeroG) hum = .01; if (G.burn) { hum = 1.7; pitch = 1.7; }
   if (HB) hum = room === 'hull' ? .14 : .02;
   if (ST) hum = room === 'car' ? .7 : .12;
+  if (BH) hum = .1;
   if (MW) hum = G.sealed ? .2 : .3;
   if (G.phase === 'title') hum *= .5;
   AU.hum.gain.setTargetAtTime(hum, t, G.zeroG ? .06 : G.burn ? .05 : .8);
@@ -274,6 +279,15 @@ const ROOMS = OX ? {
   // the Vaults under the forward cap (the Roll on the walls), and a spoke lift car, not connected: she is moved between them
   vaults: { x0: -6, x1: 6, z0: -13, z1: 0, h: 5.5, strip: 'cold', name: 'The Vaults' },
   car: { x0: -4, x1: 4, z0: -34, z1: -23, h: 4.2, strip: 'amber', name: 'Spoke lift car', window: { side: 'x1', a0: -32.5, a1: -24.5, y0: .9, y1: 3.2 } },
+} : BH ? {
+  // the Berth Hall: the old bridge of the Patience in the forward cap, a great round window holding Harbor steady
+  hall: { x0: -11, x1: 11, z0: -24, z1: 0, h: 10, strip: 'cold', name: 'The Berth Hall', window: { side: 'z0', a0: -7, a1: 7, y0: 1.2, y1: 9 } },
+} : LD ? {
+  // the Landing: a rock shelf, the old causeway over the drowned port, the dome forecourt, the archive
+  shelf: { x0: -6, x1: 6, z0: -6, z1: 4, h: 40, open: true, link: true, floor: 'ground' },
+  causeway: { x0: -2.2, x1: 2.2, z0: -34, z1: -6, h: 40, open: true, link: true, floor: 'cobble' },
+  plaza: { x0: -10, x1: 10, z0: -50, z1: -34, h: 40, open: true, link: true, floor: 'cobble' },
+  archive: { x0: -6, x1: 6, z0: -68, z1: -50, h: 6, link: true, strip: 'cold', name: 'The archive', holes: { z1: [{ a0: -1.5, a1: 1.5, y1: 3 }] } },
 } : TG ? {
   // the Second Opinion: a mess with the crew and a gear bench, a short passage, the drop bay
   mess: { x0: -4.5, x1: 4.5, z0: -8, z1: 0, h: 3.2, strip: 'amber', name: 'Mess', window: { side: 'x1', a0: -6.5, a1: -1.5, y0: 1, y1: 2.6 } },
@@ -455,7 +469,8 @@ for (let i = 0; i < 8; i++) {
 }
 meridian.position.set(-220, 40, -700); meridian.rotation.y = .35;
 
-sky.visible = harbor.visible = OX || TG; meridian.visible = OX;
+sky.visible = harbor.visible = OX || TG || BH; meridian.visible = OX;
+if (BH) { harbor.position.set(0, -60, -980); }
 if (TG) { harbor.position.set(260, -520, -620); }
 
 // ---------------------------------------------------------------- characters
@@ -640,6 +655,14 @@ function bigCount(n) {
   const el = $('bigcount'); el.textContent = (words[n] || n) + '.'; el.classList.add('on'); clearTimeout(bigCount.t); bigCount.t = setTimeout(() => el.classList.remove('on'), 1100);
   $('cnt').textContent = n; SFX.count();
 }
+// choices: buttons for thumbs, number keys on a keyboard
+function choose(q, opts) {
+  G.input = false; G.choosing = opts; $('chq').textContent = q; const box = $('chopts'); box.innerHTML = '';
+  opts.forEach((o, i) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'opt'; b.innerHTML = `<span>${i + 1}</span>${o.text}`;
+    b.onclick = e => { e.stopPropagation(); if (G.choosing !== opts) return; $('choice').hidden = true; G.choosing = null; G.input = true; SFX.ui(); o.fn && o.fn(); }; box.appendChild(b); });
+  $('choice').hidden = false;
+}
+addEventListener('keydown', e => { if (!G.choosing) return; const n = parseInt(e.key, 10); if (n >= 1 && n <= G.choosing.length) $('chopts').children[n - 1].click(); });
 const KEY = COARSE ? { atk: 'STRIKE', sh: 'SHOVE', dg: 'DODGE', use: 'USE' } : { atk: 'J', sh: 'K', dg: 'Space', use: 'E' };
 
 // ---------------------------------------------------------------- input
@@ -939,7 +962,7 @@ $('start').disabled = false; $('start').textContent = MD.go;
 document.querySelector('#count .lbl').textContent = MW ? 'BROUGHT OUT' : TG ? 'YOUR HOURS' : 'COUNT';
 if (TG) $('cnt').textContent = SAVE.hours;
 $('tkick').textContent = MD.kicker; $('tsub').textContent = MD.sub; $('tblurb').textContent = MD.blurb;
-$('chapters').innerHTML = ['ox', 'midwatch', 'struck', 'tug', 'harbor', 'terra'].map(k => [k, MISSIONS[k]]).map(([k, m]) => `<a href="#${k}" class="ch${k === MISSION ? ' on' : ''}">${m.label}</a>`).join('');
+$('chapters').innerHTML = ['ox', 'berth', 'midwatch', 'struck', 'tug', 'harbor', 'terra', 'landing'].map(k => [k, MISSIONS[k]]).map(([k, m]) => `<a href="#${k}" class="ch${k === MISSION ? ' on' : ''}">${m.label}</a>`).join('');
 
 // ================================================================ CHAPTER THREE · MIDWATCH (Day 41, Lowmarket)
 // The silent hour. The Section Nine keel fails, the yard floor tears open to space, Tender gets who she can
@@ -1198,10 +1221,10 @@ if (HB) {
   hemi.color.set(0xeadba6); hemi.groundColor.set(0x4a4434); hemi.intensity = 1.55; keyLight.color.set(0xfff0c0); keyLight.intensity = .7; playerLight.intensity = 3;
   player.x = 0; player.z = .5; player.yaw = Math.PI; G.checkpoint = { x: 0, z: -2 };
   // the dead coast: grit to the horizon on one side, a sterile sea on the other
-  box(500, .2, 500, M.ground, -230, -.14, -60, scene, 4);
+  if (!LD) box(500, .2, 500, M.ground, -230, -.14, -60, scene, 4);
   if (TF) box(500, .2, 500, M.ground, 270, -.14, -60, scene, 4); // inland: no sea
   const sea = new THREE.Mesh(new THREE.PlaneGeometry(1400, 1400), new THREE.MeshStandardMaterial({ color: 0x3e4b45, roughness: .22, metalness: .55 }));
-  sea.rotation.x = -Math.PI / 2; sea.position.set(720, -.7, -60); scene.add(sea); HBS.sea = sea; sea.visible = HL;
+  sea.rotation.x = -Math.PI / 2; sea.position.set(720, -.7, -60); scene.add(sea); HBS.sea = sea; sea.visible = HL || LD; if (LD) sea.position.set(0, -.7, -200);
   if (HL) box(3, .5, 500, mat(null, 0xcfc49a, 1, 0), 21.5, -.35, -60, scene); // salt rime at the waterline
   // the storm wall: weather that crosses an ocean for days
   const wallTex = canvasTex(512, 512, (g, w, h) => {
@@ -1227,8 +1250,8 @@ if (HB) {
   blockers.push({ x0: -10.2, x1: -6.8, z0: .7, z1: 5.3 });
   const padRing = new THREE.Mesh(new THREE.RingGeometry(3.3, 3.6, 40), new THREE.MeshBasicMaterial({ color: 0xffb347, transparent: true, opacity: .55 })); padRing.rotation.x = -Math.PI / 2; padRing.position.set(0, .03, -1); scene.add(padRing); HBS.padRing = padRing;
   $('fuel').style.display = 'block'; $('fuel').querySelector('.lbl').textContent = 'SUIT FILTER';
-  HBS.insideZ = TF ? -28 : -34;
-  if (SAVE.spare) item('spare', 'Spare filter', 0, 2.5, -4, 'filter');
+  HBS.insideZ = TF ? -28 : LD ? -50 : -34;
+  if (SAVE.spare || loyal('noor') >= 2) item('spare', 'Spare filter', 0, 2.5, -4, 'filter');
 }
 if (HL) {
   // the crashed lander: half buried, open at the nose, its inside is the 'hull' room
@@ -1304,7 +1327,7 @@ function hbFilter(dt) {
   if (S.filter < .25 && !S.beats.low) { S.beats.low = 1; say(L('NOOR~', 'Your filter\'s under a quarter. That\'s not a suggestion.')); }
 }
 function hbPayout(site) {
-  const S = HBS, tug = Math.round(S.hours * .4), con = Math.round(S.hours * .35), mine = S.hours - tug - con;
+  const S = HBS, tug = Math.round(S.hours * (loyal('sealer') >= 1 ? .35 : .4)), con = Math.round(S.hours * .35), mine = S.hours - tug - con;
   SAVE.hours += mine; SAVE.drops[site] = (SAVE.drops[site] || 0) + 1; saveGame();
   return { tug, con, mine };
 }
@@ -1641,7 +1664,11 @@ if (TF) MH.update = dt => {
       objective('Back to the pad');
     }
   }
-  if (TFS.core.taken && !TFS.coreLost && !TFS.beats.core) { TFS.beats.core = 1; S.extract = true; say(L('DERYA~', 'Fine. Fine. Next one\'s mine.')); if (!G.enc || G.enc.done) objective('Back to the pad'); }
+  if (TFS.core.taken && !TFS.coreLost && !TFS.beats.core) { TFS.beats.core = 1; S.extract = true; say(L('DERYA~', 'Fine. Fine. Next one\'s mine.')); if (!G.enc || G.enc.done) objective('Back to the pad');
+    after(() => choose('Derya\'s crew came all this way for nothing. She refused to testify against you.', [
+      { text: 'Radio her where the condenser coil is. (−70 h)', fn: () => { const coil = HBS.items.find(i => i.id === 't-coil'); if (coil && !coil.taken) { coil.taken = true; coil.g.visible = false; } else S.hours = Math.max(0, S.hours - 70);
+          SAVE.loyal.derya = (SAVE.loyal.derya || 0) + 1; saveGame(); say(L('TENDER', 'North end of the hall. A condenser coil. Seventy hours.'), L('DERYA~', '...Why?'), L('TENDER', 'You know why.')); } },
+      { text: 'Say nothing.', fn: () => say('I say nothing. On the Drop, nothing is the most common currency.') } ]), 3500); }
   if (TFS.doorOpen) TFS.door.position.y = damp(TFS.door.position.y, 5.2, 3, dt);
   if (S.extract && !S.done && p.z > -6 && Math.hypot(p.x, p.z + 1) < 3.6 && (!G.enc || G.enc.done || G.enc.id !== 'machines')) {
     S.done = true; G.input = false; SFX.rumble(2.5);
@@ -1654,6 +1681,260 @@ if (TF) MH.update = dt => {
   if (S.extract) S.padRing.material.opacity = .45 + .4 * Math.sin(G.t * 4);
   for (const f of TFS.fans) f.rotation.y += dt * (TFS.powered ? 3 : .2);
   TFS.floorFan.rotation.y += dt * (TFS.powered ? 4 : 0);
+};
+
+// ================================================================ CHAPTER TWO · THE ROLL (Day 1, the Berth Hall)
+// Quill read onto the Roll in the morning; at night the reception, with Harbor held still in the great window.
+// Tender is the mascot. Marguerite wants a statement, Tobias proposes her for Steward, she asks about Lowmarket,
+// and he handles her beautifully. No fists in this one: the weapons are answers.
+const BHS = { step: 'marguerite', flags: {}, npcs: {} };
+if (BH) {
+  scene.background.set(0x020306); scene.fog.color.set(0x0a0c12); scene.fog.near = 30; scene.fog.far = 2000;
+  hemi.color.set(0xd8d0c0); hemi.groundColor.set(0x3a2a1a); hemi.intensity = 1.6; keyLight.color.set(0xffe8c8); keyLight.intensity = 1;
+  player.x = 0; player.z = -2; player.yaw = Math.PI; G.checkpoint = { x: 0, z: -3 };
+  // the round window: a ring frame over the rectangular opening, Harbor steady beyond it
+  const ringM = mat(null, 0xb8a070, .35, .9);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(5.2, .35, 10, 64), ringM); rim.position.set(0, 5.1, -23.9); level.add(rim);
+  for (let i = 0; i < 12; i++) { const sp = box(.12, 5.1, .12, ringM, 0, 0, 0, level); sp.position.set(Math.sin(i / 12 * Math.PI * 2) * 2.6, 5.1 + Math.cos(i / 12 * Math.PI * 2) * 2.6, -23.85); sp.rotation.z = -i / 12 * Math.PI * 2; }
+  // the old bridge of the Patience: consoles turned into sideboards, banners of the Berthed families
+  const gold = mat(null, 0xc9a24f, .3, .9), cloth = c => new THREE.MeshStandardMaterial({ color: c, roughness: .85, side: THREE.DoubleSide });
+  for (const [sx, c] of [[-10.6, 0x6a1e2a], [10.6, 0x1e3a6a]]) for (let z = -4; z > -20; z -= 5) { const b = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 4.2), cloth(c)); b.position.set(sx, 5.6, z); b.rotation.y = sx < 0 ? Math.PI / 2 : -Math.PI / 2; level.add(b); box(.1, .1, 1.8, gold, sx * .99, 7.75, z, level); }
+  for (const sx of [-8.2, 8.2]) { box(1.4, 1, 9, M.dark, sx, .5, -12, level, 1); box(1.3, .06, 8.6, gold, sx, 1.02, -12, level); blockers.push({ x0: sx - .7, x1: sx + .7, z0: -16.5, z1: -7.5 }); }
+  const carpet = new THREE.Mesh(new THREE.PlaneGeometry(4, 22), new THREE.MeshStandardMaterial({ color: 0x5a1a22, roughness: 1 })); carpet.rotation.x = -Math.PI / 2; carpet.position.set(0, .012, -12); level.add(carpet);
+  for (const [x, z] of [[-4.5, -7], [4.5, -7], [-4.5, -16], [4.5, -16]]) { box(1.6, .8, 1.6, M.crate, x, .4, z, level, 1); box(1.7, .05, 1.7, cloth(0xe8e0d0), x, .82, z, level); blockers.push({ x0: x - .8, x1: x + .8, z0: z - .8, z1: z + .8 }); }
+  for (let i = 0; i < 6; i++) { const l = new THREE.PointLight(0xffd8a0, 8, 12, 1.5); l.position.set(i % 2 ? 6 : -6, 7, -3 - i * 3.5); scene.add(l); }
+  // the newsfeed screen, for later
+  BHS.feedTex = canvasTex(512, 256, (g, w, h) => { g.fillStyle = '#0c1014'; g.fillRect(0, 0, w, h); g.fillStyle = '#e8d9b0'; g.font = 'bold 30px monospace'; g.fillText('MERIDIAN NEWS', 24, 50); }, false);
+  BHS.feed = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 1.7), new THREE.MeshBasicMaterial({ map: BHS.feedTex })); BHS.feed.position.set(-10.8, 2.6, -12); BHS.feed.rotation.y = Math.PI / 2; level.add(BHS.feed);
+  // the guests: the Berthed in their colours, and a few who work for a living
+  const guest = (name, o, x, z, yaw) => { const h = humanoid(o); const g = { name, h, x, z, yaw, ph: rnd(0, 6), talk: 0 }; h.root.position.set(x, 0, z); blockers.push({ x0: x - .35, x1: x + .35, z0: z - .35, z1: z + .35 }); BHS.npcs[name] = g; return g; };
+  guest('MARGUERITE', { suit: 0x6a5a8a, trim: 0x2a2236, visor: 0xd8d0ff, stripe: 0xc9a24f, scale: .93 }, -2.6, -6, Math.PI * .7);
+  guest('TOBIAS', { suit: 0x2c2c34, trim: 0x141418, visor: 0xffe0a0, stripe: 0xc9a24f, scale: 1 }, 1.4, -21, Math.PI);
+  guest('STEWARD', { suit: 0x1e3a6a, trim: 0x101c34, visor: 0xbfd8ff, stripe: 0xe8e4d8, scale: .96 }, -1.8, -20.6, Math.PI);
+  guest('GAUGE', { suit: 0x5a4a38, trim: 0x2a2018, visor: 0xffd38a, scale: .95 }, 6.4, -4.2, -Math.PI / 2);
+  guest('IDRIS', { suit: 0x39485a, trim: 0x1f2630, visor: 0x7fb4ff, stripe: 0xd8e4f0 }, -6.4, -3.4, Math.PI / 2);
+  for (const [x, z, c] of [[-3, -12, 0x7a2a3a], [-2.2, -13.4, 0x2a5a4a], [3, -11.5, 0x8a6a2a], [2.4, -18.5, 0x3a3a6a], [-6.5, -18, 0x6a2a5a], [6.6, -14, 0x2a4a6a]])
+    guest('GUEST' + x, { suit: c, trim: 0x18141a, visor: 0xffe6c8, stripe: 0xc9a24f, scale: rnd(.92, 1) }, x, z, rnd(0, 6));
+  // who you can talk to, and what each conversation does
+  USES.push({ id: 'b-marg', x: -2.6, z: -6, r: 1.8, can: () => BHS.step === 'marguerite', use: bhMarguerite });
+  USES.push({ id: 'b-tobias', x: 1.4, z: -21, r: 2, can: () => BHS.step === 'tobias' || BHS.step === 'ask', use: () => BHS.step === 'tobias' ? bhSteward() : bhAsk() });
+  USES.push({ id: 'b-gauge', x: 6.4, z: -4.2, r: 1.8, can: () => !BHS.flags.gauge, use: () => { BHS.flags.gauge = 1; BHS.npcs.GAUGE.talk = G.t + 5;
+    say(L('GAUGE', 'Speaker Gauge. The air-plant districts.'), L('GAUGE', 'You\'ll have their vote one day, Commander, if you ever ask for it. Most people up here never do.')); } });
+  USES.push({ id: 'b-idris', x: -6.4, z: -3.4, r: 1.8, can: () => !BHS.flags.idris, use: () => { BHS.flags.idris = 1; BHS.npcs.IDRIS.talk = G.t + 5;
+    say(L('IDRIS', 'You look like a statue of yourself.'), L('TENDER', 'The statue\'s chin is wrong.'), L('IDRIS', 'Sami says he\'s writing you a joke for Midwatch. I\'ve begged him not to.')); } });
+}
+function bhMarguerite() {
+  BHS.step = 'wait'; BHS.npcs.MARGUERITE.talk = G.t + 9; flushStale(0);
+  say(L('MARGUERITE', 'Commander. There you are. You\'ll need a statement for the newsfeeds. Something about duty.'),
+    L('MARGUERITE', 'Short words, dear. People will be reading it in lifts.'),
+    { fn: () => choose('Marguerite Lindqvist wants a statement for the newsfeeds.', [
+      { text: '"Duty is the hour you keep for someone who\'ll never know you kept it."', fn: () => { BHS.flags.gracious = 1; say(L('MARGUERITE', 'Lovely. Shorter.'), 'She means well. She means it the way you mean well toward a chair.'); bhNext('tobias'); } },
+      { text: '"Tell them I boarded a hauler with two men and came back with one."', fn: () => { BHS.flags.clever = 1; say(L('MARGUERITE', '...We\'ll write something for you, dear.'), 'I could have been gracious. I was clever instead. It is the one thing I am reliably.'); bhNext('tobias'); } },
+      { text: 'Say nothing. Let her write it.', fn: () => { say(L('MARGUERITE', 'Good. You\'re learning.'), 'I don\'t want to know what I\'m learning.'); bhNext('tobias'); } } ]) });
+}
+function bhNext(step) {
+  after(() => { BHS.step = step;
+    if (step === 'tobias') { objective('Tobias Lindqvist, at the window'); hint('Walk to the round window · Tobias is waiting', 5); }
+    if (step === 'ask') { objective('Ask Tobias about Lowmarket'); hint(`${KEY.use} on Tobias`, 5); } }, 1500);
+}
+function bhSteward() {
+  BHS.step = 'wait'; BHS.npcs.TOBIAS.talk = G.t + 14; flushStale(0);
+  say('Harbor hangs in the window, blue and white and perfectly still. The rich get the still view. Everyone else gets it in flashes.',
+    L('TOBIAS', 'Friends. Berth-holders. Steward. Our Commander boarded a stolen hauler yesterday and brought it home.'),
+    L('TOBIAS', 'When the Steward\'s seat is next empty, I intend to propose her for it. If she will make the Asking.'),
+    'Ninety hereditary seats turn to look at me, the way you look at a clever animal.',
+    { fn: () => choose('Tobias Lindqvist has just proposed you for Steward, in front of the Council.', [
+      { text: 'Thank him, graciously.', fn: () => { BHS.flags.thanked = 1; say(L('TENDER', 'Thank you, Berth Lindqvist. I\'ll try to deserve it.'), L('TOBIAS', 'You already do. That\'s why I asked.')); bhNext('ask'); } },
+      { text: '"I\'m a soldier, not a Steward."', fn: () => { say(L('TENDER', 'I\'m a soldier, Berth Lindqvist. Not a Steward.'), L('TOBIAS', 'Every good Steward says that. The good ones mean it.')); bhNext('ask'); } },
+      { text: '"Do I get a statue with the right chin?"', fn: () => { BHS.flags.clever = (BHS.flags.clever || 0) + 1; say(L('TENDER', 'Do I get a new statue? The last one got my chin wrong.'), 'The Hall laughs. Tobias laughs warmest of all. It doesn\'t feel like winning.'); bhNext('ask'); } } ]) });
+}
+function bhAsk() {
+  BHS.step = 'wait'; BHS.npcs.TOBIAS.talk = G.t + 12; flushStale(0);
+  say(L('TENDER', 'The hijacker said something. She said to ask what\'s happening under Lowmarket.'),
+    L('TOBIAS', 'Section Nine. It\'s old, Commander. So am I. Structure surveys it every year, and I read every report myself.'),
+    L('TOBIAS', 'If there were something to fix, I\'d have it fixed by morning.'),
+    { fn: () => choose('He has an answer for everything. It\'s a very good answer.', [
+      { text: 'Let it go.', fn: () => { BHS.flags.letgo = 1; say('I let it go. I will think about that choice for the rest of my life.'); bhRest(); } },
+      { text: 'Press him: "Then why would she ask?"', fn: () => { BHS.flags.pressed = 1; say(L('TENDER', 'Then why would she risk a life sentence to make me ask?'),
+          L('TOBIAS', 'Because the Outworks want votes, and a frightened district is a good way to get them. You know that better than anyone. You broke their blockade.'),
+          L('MARGUERITE', 'Tobias, our soldier is talking politics. Someone fetch her a drink.'),
+          'He handles me beautifully. I let it go anyway. I will think about that for the rest of my life.'); bhRest(); } } ]) });
+}
+function bhRest() {
+  after(() => {
+    BHS.feedTex.image.getContext('2d').fillStyle = '#e8d9b0'; const g = BHS.feedTex.image.getContext('2d'); g.font = '24px monospace';
+    g.fillText('KARACA SENTENCED TO THE DROP', 24, 110); g.fillText('PATIENT OX HIJACKER, 25, LIFE', 24, 150); g.fillStyle = '#ff6a4a'; g.fillText('LISTENING DISH LOST', 24, 200); BHS.feedTex.needsUpdate = true;
+    objective(''); SFX.radio();
+    say('On the feed by the sideboard: Derya Karaca, sentenced to the Drop. Life. Nobody at the reception looks up.',
+      'Then forty days of medals pass in a page.',
+      'A ribbon from the Steward. A plaque from Structure. A child in the Floor Gardens who asks if I\'m the statue.',
+      L('MARGUERITE', 'Commander. The Council would like you to light Lowmarket\'s first lantern, on Midwatch. It plays well.'),
+      L('TENDER', 'Of course it does.'),
+      { fn: () => after(() => endMission('Forty days later: Midwatch.', `Day 1 to Day 40 · Quill read onto the Roll · Proposed for Steward by Tobias Lindqvist · Asked about Lowmarket: ${BHS.flags.pressed ? 'pressed, then let it go' : 'let it go'} · Next: Chapter Three, Midwatch`), 1500) });
+  }, 2200);
+}
+if (BH) MH.intro = () => {
+  objective('Find Marguerite Lindqvist');
+  say('Day one.', 'This morning my mother read Trooper Quill onto the Roll. Nineteen. First boarding. Stood his watch.',
+    'I counted him. I count all of them.', 'Tonight I\'m the Council\'s favourite ornament.');
+  hint('Walk to Marguerite (lilac, near the door) · talk with ' + KEY.use, 7);
+};
+if (BH) MH.update = dt => {
+  for (const g of Object.values(BHS.npcs)) {
+    g.ph += dt; if (g.talk > G.t) g.yaw += angDiff(g.yaw, Math.atan2(player.x - g.x, player.z - g.z)) * dt * 4;
+    g.h.root.position.set(g.x, 0, g.z); g.h.root.rotation.y = g.yaw;
+    g.h.pose(poseFor({ state: g.talk > G.t ? 'talk' : 'idle', t: G.t + g.x, phase: g.ph, speed: 0 }), 6, dt);
+  }
+  if (BHS.step === 'tobias' && player.z < -17 && !BHS.flags.atWindow) { BHS.flags.atWindow = 1; bhSteward(); }
+};
+if (BH) MH.world = dt => { harborBall.rotation.y += dt * .002; };
+
+// ---------------------------------------------------------------- the tug: crew loyalty and Anand's crate
+// One question per crew member, asked once and remembered. Answers move their loyalty, and loyalty changes the drops:
+// Sealer's cut (or his price for selling you out), Noor's spare filter, Ruslan coming down to the Landing with you,
+// Miriam's side door into the archive.
+const LOYAL_Q = {
+  NOOR: { key: 'noor', q: 'Noor: "Why do you count them? The dead. Idris says you count them."', opts: [
+    ['"Because somebody has to."', 1, 'NOOR', 'Somebody. Right.'],
+    ['"Habit."', 0, 'NOOR', 'That\'s worse.'],
+    ['"Your cousin was one of the sixty-one. I know her number. Tell me her name."', 2, 'NOOR', '...Hala. Her name was Hala Lampkeeper. She sold lamp oil. She was funny.'] ] },
+  SEALER: { key: 'sealer', q: 'Sealer: "Captain Sealer could use a convict who doesn\'t read the manifests too closely."', opts: [
+    ['Look the other way.', 1, 'SEALER', 'Captain Sealer is touched. He\'ll take less off your share. A little less.'],
+    ['"No."', -1, 'SEALER', 'Noted. Captain Sealer has a long memory and a short list of friends.'] ] },
+  RUSLAN: { key: 'ruslan', q: 'Ruslan: "In the lift. Why didn\'t you finish me?"', opts: [
+    ['"You lost a sister. I\'m not adding to it."', 2, 'RUSLAN', '...Fine. If you go somewhere stupid, I\'m coming. To make sure you don\'t come back a hero.'],
+    ['"You weren\'t worth the effort."', -1, 'RUSLAN', 'Good. Stay out of my way.'] ] },
+  MIRIAM: { key: 'miriam', q: 'Miriam: "Will you read the pages with me, Commander, or just sell them?"', opts: [
+    ['"Read them."', 1, 'MIRIAM', 'Then I\'ll show you the door the wardens don\'t watch. When it\'s time.'],
+    ['"Sell them. I\'m a convict."', -1, 'MIRIAM', 'So was I, at first. It wears off.'] ] },
+};
+function askLoyalty(name) {
+  const L_ = LOYAL_Q[name]; if (!L_ || SAVE.asked[name]) return false;
+  choose(L_.q, L_.opts.map(([text, d, who, reply]) => ({ text, fn: () => {
+    SAVE.asked[name] = 1; SAVE.loyal[L_.key] = (SAVE.loyal[L_.key] || 0) + d; saveGame();
+    say(L(who, reply)); hint(`${name[0] + name.slice(1).toLowerCase()} · trust ${'●'.repeat(Math.max(0, loyal(L_.key)))}${'○'.repeat(Math.max(0, 2 - loyal(L_.key)))}`, 4);
+  } })));
+  return true;
+}
+if (TG) {
+  // talking: first the question (once), then the usual lines
+  for (const [name, c] of Object.entries(CREW)) { const u = USES.find(x => x.id === 'talk-' + name), old = u.use; u.use = () => { if (c.i >= 1 && askLoyalty(name)) { c.talking = G.t + 6; return; } old(); }; }
+  // Anand's crate: arrives after the first drop
+  if (Object.keys(SAVE.drops).length && !SAVE.crateRead) {
+    const cr = box(1.2, .9, .9, M.crate, -3.6, .45, -12.6, level, 1); blockers.push({ x0: -4.2, x1: -3, z0: -13.05, z1: -12.15 });
+    const tag = box(.6, .02, .3, M.stripAmber, -3.6, .92, -12.6, level);
+    USES.push({ id: 'crate', x: -3.6, z: -11.6, r: 1.6, label: () => `${KEY.use}: a supply crate with your name on it`, can: () => !SAVE.crateRead, use: () => { tag.visible = false; tgCrate(); } });
+  }
+  // the Landing is on the board once she knows why it matters
+  if (SAVE.crateRead) {
+    box(.5, 1, .6, M.dark, 5, .5, -16, level); blockers.push({ x0: 4.7, x1: 5.5, z0: -16.3, z1: -15.7 }); box(.06, .4, .4, M.stripRed, 4.73, 1.1, -16, level);
+    USES.push({ id: 'drop-landing', x: 4.3, z: -16, r: 1, label: () => `${KEY.use}: drop on the Landing (forbidden)`, can: () => true,
+      use: () => { G.input = false; say(L('SEALER', 'Captain Sealer would like it on record that this is forbidden, insane, and his idea of a bad week.'), L('MIRIAM', 'Nine years. Thank you, Desmond.')); SFX.rumble(1.5); after(() => { location.hash = 'landing'; }, 2200); } });
+  }
+}
+function tgCrate() {
+  G.input = false; flushStale(0); queue.length = 0;
+  say('A supply crate, my name stencilled on it. Filters, rations, and under the rations, a folder that shouldn\'t exist.',
+    'A Structure survey of Section Nine, four years old. Signed: Anand Rao. Rating: critical. Never filed.',
+    'Anand. Three years of my life. He knew, and he was talked into silence, and he put it in a crate and sent it to the one person who can\'t do anything about it.',
+    'Clipped to the back, an older page. WY 291. A Section Nine survey, the rigger\'s countersignature line empty. A note: Rigger Tender declined to sign.',
+    'Twenty-two days later his certified safety line failed.',
+    'My father didn\'t fall. He said no.',
+    L('MIRIAM', 'I\'m sorry. ...There\'s one place that keeps the rest of this story. The Landing\'s archive. They forbid it for a reason.'),
+    { fn: () => { SAVE.crateRead = 1; saveGame(); G.input = true; hint('The Landing is on the drop board now', 6); objective('The drop board has a new site'); } });
+}
+
+// ================================================================ THE LANDING (forbidden)
+// The drowned first colony. Miriam comes down with her. Lindqvist wardens, thicker the closer you get; the colony's own
+// machines in the forecourt; the founding Charter in the archive, with the clause the Meridian copy lacks; the truth of
+// the Drowning. Miriam dies there.
+const LDS = { beats: {}, read: false };
+if (LD) {
+  // drowned domes, half under a sterile sea; a port crane rusting
+  const glassM = new THREE.MeshStandardMaterial({ color: 0x9fc0c8, transparent: true, opacity: .18, roughness: .1, metalness: .6, side: THREE.DoubleSide, depthWrite: false });
+  const frameM = new THREE.MeshBasicMaterial({ color: 0x4a5258, wireframe: true });
+  for (const [x, z, r, y] of [[-48, -40, 34, -12], [52, -90, 42, -16], [-30, -130, 30, -8], [0, -60, 22, -3]]) {
+    const geo = new THREE.SphereGeometry(r, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2);
+    const d = new THREE.Mesh(geo, glassM); d.position.set(x, y, z); scene.add(d); const f = new THREE.Mesh(geo, frameM); f.position.copy(d.position); scene.add(f);
+  }
+  const rust = mat(null, 0x5a3a24, .9, .5);
+  const crane = new THREE.Group(); crane.position.set(14, 0, -24); scene.add(crane);
+  box(1.2, 22, 1.2, rust, 0, 11, 0, crane); box(18, 1, 1, rust, -6, 22, 0, crane); box(.1, 12, .1, M.beam, -13, 16, 0, crane);
+  // causeway railings, broken in places; the forecourt; flood water inside the archive's lower edge
+  for (const sx of [-2.25, 2.25]) for (let z = -7; z > -33; z -= 2) if (Math.random() > .25) box(.06, .9, 1.8, M.beam, sx, .45, z, level);
+  for (const [x, z, w, d, h] of [[-6, -40, 2, 2, 2.2], [6.5, -44, 2.4, 1.6, 1.6], [-3, -47, 1.6, 1.6, 1.2], [4, -37.5, 1.4, 1.4, 2.6]]) { box(w, h, d, mat(null, 0x6a6e70, .8, .3), x, h / 2, z, scene); blockers.push({ x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2 }); }
+  // the sign over the archive door
+  const sign = canvasTex(512, 96, (g, w, h) => { g.fillStyle = '#20262c'; g.fillRect(0, 0, w, h); g.fillStyle = '#d8d0b0'; g.font = 'bold 40px serif'; g.fillText('HARBOR  ·  RECORD HALL', 26, 62); }, false);
+  const sg = new THREE.Mesh(new THREE.PlaneGeometry(6, 1.1), new THREE.MeshBasicMaterial({ map: sign })); sg.position.set(0, 4.4, -49.6); level.add(sg);
+  // the archive: cases, and the Charter's case lit at the back
+  for (const [x, z] of [[-4, -55], [4, -55], [-4, -61], [4, -61]]) { box(1.4, 1.6, 3, M.dark, x, .8, z, level); blockers.push({ x0: x - .7, x1: x + .7, z0: z - 1.5, z1: z + 1.5 }); }
+  LDS.caseM = new THREE.MeshBasicMaterial({ color: 0x9fe8ff }); box(1.6, 1.1, 1, M.dark, 0, .55, -66.4, level); LDS.case = box(1.4, .05, .8, LDS.caseM, 0, 1.13, -66.4, level);
+  blockers.push({ x0: -.8, x1: .8, z0: -66.9, z1: -65.9 });
+  USES.push({ id: 'charter', x: 0, z: -65.4, r: 1.8, can: () => !LDS.read && (!G.enc || G.enc.done), use: ldCharter });
+  // salvage worth carrying out: the archive's data cores
+  item('l-core1', 'Colony archive core', 120, -4.6, -58, 'core'); item('l-core2', 'Colony archive core', 120, 4.6, -58, 'core'); item('l-filt', 'Spare filter', 0, 1.6, -36, 'filter');
+  // Miriam comes down; Ruslan too, if he trusts her
+  LDS.miriam = spawnAlly('MIRIAM', { suit: 0x5a4a6a, trim: 0x2a2232, visor: 0xe0d0ff, scale: .92, follow: [-1, 1.5] }, -1, 1.8); LDS.miriam.noFight = true;
+  if (loyal('ruslan') >= 2) LDS.ruslan = spawnAlly('RUSLAN', { suit: 0x5d6066, trim: 0x2a2c30, visor: 0xff8a50, scale: 1.1, follow: [1.2, 1.6] }, 1, 1.8);
+  ENEMY_TYPES.warden = { hp: 55, speed: 3.3, reach: 1.7, windup: .45, dmg: 13, poise: 0, suit: 0x1d2a3a, trim: 0x0d1218, visor: 0x7fd0ff, weapon: 'bar', scale: 1.02 };
+  ENEMY_TYPES.wardenGun = { hp: 40, speed: 2.6, reach: 1.5, windup: .5, dmg: 10, poise: 0, suit: 0x1d2a3a, trim: 0x0d1218, visor: 0x7fd0ff, weapon: 'gun', scale: 1, ranged: true };
+  ENEMY_TYPES.colony = { hp: 85, speed: 2, reach: 2, windup: .85, dmg: 15, poise: 1, suit: 0xd8dcd8, trim: 0x2a4a4a, visor: 0x40fff0, weapon: 'maul', scale: 1.3 };
+  ENEMY_TYPES.captain = { hp: 170, speed: 2.8, reach: 2.2, windup: .7, dmg: 20, poise: 1, suit: 0x16202c, trim: 0x080c10, visor: 0xff3a2a, weapon: 'maul', scale: 1.25 };
+  const extra = loyal('sealer') <= -1;
+  E({ id: 'causeway', trigger: () => player.z < -12, cp: { x: 0, z: -8 },
+    spawn() { if (!(loyal('derya') >= 1)) spawnEnemy('warden', 0, -24); spawnEnemy('warden', -.8, -28); spawnEnemy('wardenGun', .6, -32); if (extra) spawnEnemy('warden', .4, -30); },
+    start() { G.musicForce = 'fight'; objective('The causeway');
+      say(L('WARDEN!', 'Concession wardens! This site is closed by order of the Berth Council. Turn around.'), L('TENDER', 'I\'m already sentenced for life. What\'s the next step up?'));
+      if (extra) say('There are more of them than there should be. Somebody told them we were coming. Sealer has a long memory.'); },
+    clear() { G.musicForce = null; say(countLine(this.c0, G.count), L('MIRIAM', 'Keep moving. They\'ll have called it in.')); objective('The forecourt'); } });
+  E({ id: 'forecourt', trigger: () => player.z < -36, cp: { x: 0, z: -33 },
+    spawn() { spawnEnemy('colony', -5, -46); spawnEnemy('colony', 5, -47); spawnEnemy('warden', 0, -44); if (!(loyal('miriam') >= 1)) spawnEnemy('wardenGun', 7, -48); },
+    start() { G.musicForce = 'fight'; objective('The forecourt');
+      say(L('MIRIAM', 'Colony security. Still running on cells they buried three hundred years ago.'), 'Machines that were built to keep people in. Or out. After this long, they\'ve forgotten which.');
+      if (loyal('miriam') >= 1) say(L('MIRIAM', 'Left of the door, a maintenance hatch. The wardens never found it. I did.')); },
+    clear() { G.musicForce = null; say(countLine(this.c0, G.count)); objective('The archive'); hint('Into the Record Hall · the Charter is at the back', 5); } });
+  E({ id: 'archive', trigger: () => LDS.read && LDS.stormed, cp: { x: 0, z: -56 },
+    spawn() { LDS.cap = spawnEnemy('captain', 0, -51.5); spawnEnemy('warden', -2, -52); spawnEnemy('warden', 2, -52.4); if (extra) spawnEnemy('wardenGun', 0, -50.6); },
+    start() { G.musicForce = 'fight'; objective('Get the Charter out'); },
+    clear() { G.musicForce = null; say(countLine(this.c0, G.count), 'I don\'t count her with them. I will never count her with them.', L('NOOR~', 'Skiff\'s coming in low. The storm\'s on top of you. Run.'));
+      objective('Back to the shelf'); HBS.extract = true; } });
+}
+function ldCharter() {
+  LDS.read = true; G.input = false; flushStale(0); queue.length = 0; LDS.caseM.color.set(0xffd27a);
+  say(L('MIRIAM', 'There. The founding copy. Signed here, at the Landing, the year of the Waking.'),
+    L('MIRIAM', 'Read the fourth article. The one Meridian\'s copy doesn\'t have.'),
+    '"The descendants of those who kept the watch shall hold an equal share in the founding of Harbor."',
+    'An equal share. Every Tender. Every family that turned the sleepers for two hundred years.',
+    L('MIRIAM', 'And the station logs from the Drowning. Read the last page.'),
+    'When the sea wall went, the Preserved leadership lifted off first and sealed the upper domes behind them, with the Tender work crews still below.',
+    'They sealed the doors with people behind them. To save the rest.',
+    'Like I did.',
+    { fn: () => { LDS.stormed = true; } },
+    L('CAPTAIN!', 'That document is property of the Berth Council. Step away from it.'),
+    { fn: () => { const m = LDS.miriam; after(() => { const c = LDS.cap; if (c) { fireBolt(c, m.x, 1.3, m.z, true); bolts[bolts.length - 1].target = m; }
+      after(() => { m.down = true; m.state = 'down'; SFX.big(); SFX.loss(); G.musicSilentUntil = G.t + 4; shake(.3);
+        say(L('MIRIAM', 'Nine years. ...Worth it. Read it to them, Commander. Read it slowly.'), 'Miriam Achterberg, seventy-four, archivist. She stood her watch.'); G.input = true; }, 300); }, 600); } });
+}
+if (LD) MH.intro = () => {
+  objective('Cross the causeway to the Record Hall');
+  say('The Landing. The first colony, three hundred years under the sea. The Council forbids it even to the Drop.',
+    L('MIRIAM', 'I was an archivist. I came down here once without permission. They gave me the Drop for it. I\'ve wanted to come back every day since.'),
+    loyal('ruslan') >= 2 ? L('RUSLAN', 'I said I\'d come. Don\'t make it a thing.') : L('NOOR~', 'Nobody on this tug thinks this is a good idea. Filters.'));
+  if (loyal('derya') >= 1) say(L('DERYA~', 'I\'m flying a decoy run north of you. Owe me.'));
+  hint('Miriam follows you · keep her alive', 6);
+};
+if (LD) MH.update = dt => {
+  const p = player, S = HBS;
+  hbFilter(dt);
+  if (S.extract && !S.done && p.z > -5.5 && Math.hypot(p.x, p.z + 1) < 3.8) {
+    S.done = true; G.input = false; SFX.rumble(2.5);
+    const { tug, con, mine } = hbPayout('landing'); SAVE.landing = 1; saveGame();
+    say('The skiff lifts out of the storm with a Charter, two archive cores, and one empty seat.',
+      `${S.hours} hours of salvage. ${mine} for me. The Charter isn't for sale.`,
+      L('SEALER~', 'Captain Sealer would like to know what you\'ve brought aboard his tug.'), L('TENDER', 'Proof.'),
+      { fn: () => after(() => endMission('An equal share in the founding.', `Found: the founding Charter · Learned: the truth of the Drowning · Lost: Miriam Achterberg · Hauled: ${S.hours} h · Yours: ${mine} h${loyal('ruslan') >= 2 ? ' · Ruslan came down with you' : ''}`), 1000) });
+  }
+  if (S.extract) S.padRing.material.opacity = .45 + .4 * Math.sin(G.t * 4);
 };
 
 // ---------------------------------------------------------------- flow
@@ -1889,7 +2170,7 @@ function updateAlly(a, dt) {
   } else {
     const [ox, oz] = a.follow, cy = Math.cos(player.yaw), sy = Math.sin(player.yaw);
     const tx = player.x - sy * oz + cy * ox, tz = player.z - cy * oz - sy * ox;
-    const tgtE = enemies.find(e => e.alive && Math.hypot(e.x - a.x, e.z - a.z) < 2.2);
+    const tgtE = a.noFight ? null : enemies.find(e => e.alive && Math.hypot(e.x - a.x, e.z - a.z) < 2.2);
     if (tgtE && !G.zeroG) {
       a.yaw += angDiff(a.yaw, Math.atan2(tgtE.x - a.x, tgtE.z - a.z)) * Math.min(1, dt * 8); a.cd -= dt;
       if (a.cd <= 0) { a.cd = rnd(1.1, 1.7); a.swing = .3; damageEnemy(tgtE, 4, Math.sin(a.yaw) * 2, Math.cos(a.yaw) * 2, .3); }
@@ -1935,7 +2216,7 @@ function updateBolts(dt) {
     if (!b.scripted && Math.hypot(p.x - player.x, p.z - player.z) < .45 && p.y > .2 && p.y < 1.9) {
       if (hurtPlayer(12, b.vx / 15, b.vz / 15)) dead = true; else if (player.state === 'dodge' && !G.dodgeQuip) { G.dodgeQuip = true; say('The trick to being shot at is being somewhere else.'); }
     }
-    if (b.scripted) { const q = allies.find(a => a.name === 'QUILL'); if (q && Math.hypot(p.x - q.x, p.z - q.z) < .5) { dead = true; spark(q.x, 1.3, q.z, 0xff6a4a, 12, 3); } }
+    if (b.scripted) { const q = b.target || allies.find(a => a.name === 'QUILL'); if (q && Math.hypot(p.x - q.x, p.z - q.z) < .5) { dead = true; spark(q.x, 1.3, q.z, 0xff6a4a, 12, 3); } }
     if (dead) { scene.remove(b.m); bolts.splice(i, 1); }
   }
   for (let i = fx.length - 1; i >= 0; i--) { const f = fx[i]; f.life -= dt; f.vy -= 9 * dt; f.m.position.x += f.vx * dt; f.m.position.y += f.vy * dt; f.m.position.z += f.vz * dt; if (f.life <= 0) { scene.remove(f.m); fx.splice(i, 1); } }
@@ -2034,6 +2315,6 @@ function frame(now) {
 requestAnimationFrame(frame);
 
 // debug hooks for automated playtests
-window.QB = { TFS, SAVE, STS, MWS, HBS, USES, AU, AC: () => AC, knockOut, damageEnemy, useTarget, doUse, ENC, G, player, enemies, allies, crates, doors, enc, setDoor, begin, camera, camSet: (y, p) => { camYaw = y; camPitch = p; }, press: a => pressed.add(a), stick };
+window.QB = { LDS, BHS, choose, TFS, SAVE, STS, MWS, HBS, USES, AU, AC: () => AC, knockOut, damageEnemy, useTarget, doUse, ENC, G, player, enemies, allies, crates, doors, enc, setDoor, begin, camera, camSet: (y, p) => { camYaw = y; camPitch = p; }, press: a => pressed.add(a), stick };
 $('snd').addEventListener('click', e => { e.stopPropagation(); audio(); setMuted(!MUTED); });
 setMuted(MUTED);

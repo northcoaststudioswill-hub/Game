@@ -88,6 +88,13 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
   .coarse #hint{top:calc(max(14px,env(safe-area-inset-top)) + 96px);max-width:calc(100vw - 32px)}
   .coarse #obj{max-width:calc(100vw - 2 * max(130px, 34vw))}
 }
+#choice{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(max(18px,env(safe-area-inset-bottom)) + 20px);width:min(620px,calc(100vw - 32px));z-index:9;background:#0b0d11ee;border:1px solid #ffffff22;border-radius:14px;padding:14px 14px 10px;box-shadow:0 12px 40px #000a}
+#choice[hidden]{display:none}
+#chq{margin:0 0 10px;font-size:14px;color:var(--dim);letter-spacing:.04em}
+#chopts{display:flex;flex-direction:column;gap:8px}
+#chopts .opt{font:inherit;font-size:15px;text-align:left;color:var(--ink);background:#ffffff0f;border:1px solid #ffffff2a;border-radius:10px;padding:11px 12px;cursor:pointer;display:flex;gap:10px;align-items:baseline}
+#chopts .opt:hover,#chopts .opt:focus-visible{border-color:var(--amber);outline:none}
+#chopts .opt span{color:var(--amber);font-weight:700;font-size:12px}
 </style>
 </head>
 <body>
@@ -121,6 +128,7 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
   <nav id="chapters" aria-label="Chapters"></nav>
   <div class="small" id="ctl">Keys: WASD move · drag mouse to look · J strike · K shove · Space dodge · E use</div>
 </div>
+<div id="choice" hidden><p id="chq"></p><div id="chopts"></div></div>
 <div class="ov" id="dead" hidden>
   <h1>Down.</h1>
   <p id="deadline">I lose count. That's how I know I'm in trouble.</p>
@@ -131,7 +139,7 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
   <p class="endq" id="endq"></p>
   <p id="endstats"></p>
   <button class="go" id="again">Play again</button>
-  <nav class="chapters-end"><a class="ch" href="#ox">Chapter One</a> <a class="ch" href="#midwatch">Chapter Three</a> <a class="ch" href="#struck">Chapter Four</a> <a class="ch" href="#tug">The Second Opinion</a></nav>
+  <nav class="chapters-end"><a class="ch" href="#ox">Chapter One</a> <a class="ch" href="#berth">Chapter Two</a> <a class="ch" href="#midwatch">Chapter Three</a> <a class="ch" href="#struck">Chapter Four</a> <a class="ch" href="#tug">The Second Opinion</a></nav>
   <div class="small">Prototype · The Quiet Between · North Coast Studios</div>
 </div>
 <script type="module" src="game.js"></script>

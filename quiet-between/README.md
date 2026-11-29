@@ -6,7 +6,7 @@ Third-person action RPG. Story canon: [`LORE-BIBLE.md`](LORE-BIBLE.md) (v2.1, co
 
 `prototype/` is a playable browser slice (Three.js, no build step). Open `prototype/index.html` through any static server, e.g. `python3 -m http.server` inside `prototype/`.
 
-Six places, picked on the title screen (or by link: `#ox`, `#midwatch`, `#struck`, `#tug`, `#harbor`, `#terra`).
+Eight places, picked on the title screen (or by link: `#ox`, `#berth`, `#midwatch`, `#struck`, `#tug`, `#harbor`, `#terra`, `#landing`).
 
 ### Chapter One, "A Loud Knock" (`#ox`)
 - Tender, a Cordon Commander in a boarding suit, helmet on, with Sergeant Ledger and Trooper Quill.
@@ -16,6 +16,11 @@ Six places, picked on the title screen (or by link: `#ox`, `#midwatch`, `#struck
 - Engine hall: the engine trick. Cut the burn (zero g, they float, her mag boots hold), then light it (3 g, they slam down). It spends the Patient Ox's stopping fuel.
 - The bridge: Derya Karaca, the flyby past Meridian, a Listening dish destroyed, "what's happening under Lowmarket?", and the hook.
 - She counts after every fight (the COUNT in the corner).
+
+### Chapter Two, "The Roll" (`#berth`)
+- Day 1. Quill is read onto the Roll (narration), then the reception in the Berth Hall: the old bridge of the Patience, Harbor held still in the great round window.
+- A dialogue level. Choices (tap a button, or press 1-3): Marguerite's statement for the newsfeeds (gracious, clever, or silent); Tobias proposes her for Steward; she asks him about Lowmarket and either lets it go or presses him (he handles her either way, and she lets it go).
+- Optional talks: Speaker Gauge, Idris (Sami is writing a joke for Midwatch). Derya's sentence on the newsfeed. Forty days of medals. The Midwatch assignment.
 
 ### Chapter Three, "Midwatch" (`#midwatch`)
 - Lowmarket on the Floor of Meridian, Day 41: the drum overhead lit by lanterns, the lightline dark.
@@ -45,10 +50,25 @@ Six places, picked on the title screen (or by link: `#ox`, `#midwatch`, `#struck
 - Drop board: the coast lander or Terraforming Station Six. The Landing is on the board, marked FORBIDDEN.
 - Hours and gear are saved on the device (browser storage). Each drop pays Tender's share into it.
 
+### Crew loyalty and Anand's crate (on the tug)
+- Talk to a crew member twice and they ask one question, once. The answer is saved and moves their trust:
+  - Sealer: look the other way on the manifests (his cut drops to 35%) or refuse (he sells the Landing drop to the wardens: extra wardens).
+  - Noor: why Tender counts the dead. Ask her cousin's name (Hala) and she leaves a spare filter at the pad on every drop.
+  - Ruslan: why she didn't finish him in the lift. The kind answer and he comes down to the Landing with her and fights.
+  - Miriam: read the pages or sell them. Read them and she shows a hatch at the Landing (one fewer warden in the forecourt).
+  - Derya (on Station Six, if you beat her to the core): give her the condenser coil and she flies a decoy at the Landing (one fewer warden on the causeway).
+- After the first drop a supply crate is in the bay: Anand Rao's never-filed Section Nine survey, and the WY 291 page where Rigger Tender declined to sign. Reading it puts the Landing on the drop board.
+
 ### Terraforming Station Six (`#terra`)
 - Inland Harbor: processor towers into the cloud, a machine yard, a dead relay. Restore it and the processor hall opens, and its old automation wakes: loaders (heavy) and sentries (ranged).
 - The station logs end with a Berth Council vote to cease operation; Miriam: it didn't fail, somebody turned it off.
 - Derya's crew is racing you to the processor core on a timer; if she gets there first, she takes it.
+
+### The Landing (`#landing`)
+- The drowned first colony: glass domes half under a sterile sea, a rusting port crane, the causeway, the forecourt, the Record Hall.
+- Miriam comes down (she doesn't fight; keep her close). Lindqvist wardens hold the causeway; the colony's old security machines wake in the forecourt.
+- In the archive, the founding Charter and its fourth article: the descendants of those who kept the watch hold an equal share in the founding. And the truth of the Drowning: the leadership sealed the upper domes with the Tender work crews below.
+- The Warden-Captain storms in; Miriam is shot and dies. Get the Charter out to the skiff through the storm.
 
 Controls: phone has a left stick and STRIKE / SHOVE / DODGE / USE; drag the right side to look. Keyboard: WASD, drag mouse to look, J strike (tap again to chain jab, cross, knee), K shove, Space dodge, E use.
 
