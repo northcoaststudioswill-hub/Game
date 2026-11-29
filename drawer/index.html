@@ -1,0 +1,1521 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Junk Drawer (working title)</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #1a120c; overflow: hidden; }
+  canvas { display: block; width: 100vw; height: 100vh; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+'use strict';
+// ---- core: canvas, input (Xbox pads + keyboard), sound, timers, drawing helpers ----
+const W = 1280, H = 720;
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+const Q = new URLSearchParams(location.search);
+const TEST = Q.has('test');                 // all CPU, fast, used by the test rig
+const SPEED = +(Q.get('speed') || (TEST ? 6 : 1));
+let SC = 1, OX = 0, OY = 0;
+function resize() {
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  cv.width = Math.round(innerWidth * dpr); cv.height = Math.round(innerHeight * dpr);
+  SC = Math.min(cv.width / W, cv.height / H);
+  OX = (cv.width - W * SC) / 2; OY = (cv.height - H * SC) / 2;
+}
+addEventListener('resize', resize); resize();
+
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t;
+const rand = (a, b) => a + Math.random() * (b - a), randi = (a, b) => Math.floor(rand(a, b + 1));
+const pick = a => a[Math.floor(Math.random() * a.length)];
+function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+// ---- input ----
+const KB = {}, KBTAP = new Set();   // KBTAP keeps taps that start and end between two frames
+addEventListener('keydown', e => { KB[e.code] = true; KBTAP.add(e.code); unlockAudio(); if (/Arrow|Space|Backspace/.test(e.code)) e.preventDefault(); });
+addEventListener('keyup', e => { KB[e.code] = false; });
+addEventListener('blur', () => { for (const k in KB) KB[k] = false; });
+const DEVICES = ['pad0', 'pad1', 'pad2', 'pad3', 'kb1', 'kb2'];
+const DEVNAME = { pad0: 'Controller 1', pad1: 'Controller 2', pad2: 'Controller 3', pad3: 'Controller 4', kb1: 'Keyboard (WASD)', kb2: 'Keyboard (arrows)' };
+function blankIn() { return { x: 0, y: 0, a: false, b: false, start: false, ap: false, bp: false, sp: false, l: false, r: false, u: false, dn: false, conn: false, _rep: 0, _dir: '' }; }
+const IN = {}; for (const d of DEVICES) IN[d] = blankIn();
+const NOIN = blankIn();
+function k(c) { return !!(KB[c] || KBTAP.has(c)); }
+function rawDev(d) {
+  if (d === 'kb1') return { conn: true, x: (k('KeyD') ? 1 : 0) - (k('KeyA') ? 1 : 0), y: (k('KeyS') ? 1 : 0) - (k('KeyW') ? 1 : 0), a: k('Space') || k('KeyF'), b: k('KeyG') || k('KeyQ'), start: k('Enter') };
+  if (d === 'kb2') return { conn: true, x: (k('ArrowRight') ? 1 : 0) - (k('ArrowLeft') ? 1 : 0), y: (k('ArrowDown') ? 1 : 0) - (k('ArrowUp') ? 1 : 0), a: k('Period') || k('Numpad0') || k('ShiftRight'), b: k('Comma') || k('Slash'), start: k('Backspace') };
+  const pads = window.__pads || (navigator.getGamepads ? navigator.getGamepads() : []);
+  const p = pads && pads[+d.slice(3)];
+  if (!p || !p.connected) return { conn: false, x: 0, y: 0, a: false, b: false, start: false };
+  const bt = i => !!(p.buttons[i] && p.buttons[i].pressed);
+  let x = p.axes[0] || 0, y = p.axes[1] || 0;
+  if (Math.hypot(x, y) < 0.28) { x = 0; y = 0; }
+  if (bt(14)) x = -1; if (bt(15)) x = 1; if (bt(12)) y = -1; if (bt(13)) y = 1;
+  return { conn: true, x, y, a: bt(0), b: bt(1), start: bt(9) || bt(8) };
+}
+function pollInput(dt) {
+  for (const d of DEVICES) {
+    const r = rawDev(d), s = IN[d];
+    s.ap = r.a && !s.a; s.bp = r.b && !s.b; s.sp = r.start && !s.start;
+    s.a = r.a; s.b = r.b; s.start = r.start; s.x = r.x; s.y = r.y; s.conn = r.conn;
+    const ax = Math.abs(r.x), ay = Math.abs(r.y);
+    const dir = ax > 0.5 && ax >= ay ? (r.x > 0 ? 'r' : 'l') : ay > 0.5 ? (r.y > 0 ? 'dn' : 'u') : '';
+    s.l = s.r = s.u = s.dn = false;
+    if (dir) {
+      if (dir !== s._dir) { s[dir] = true; s._rep = 0.4; }
+      else { s._rep -= dt; if (s._rep <= 0) { s[dir] = true; s._rep = 0.13; } }
+    }
+    s._dir = dir;
+  }
+  KBTAP.clear();
+}
+
+// ---- seats: 4 players, each a device or a CPU ----
+const COLORS = ['#e8473f', '#3d7be0', '#3fb35a', '#f2c230'];
+const COLD = ['#9e2620', '#22509c', '#24763a', '#a37f12'];
+let SEATS = [];          // {dev, cpu, char}
+function sin(i) { const s = SEATS[i]; return s && s.dev ? IN[s.dev] : NOIN; }
+function anyHumanPressed(k) { for (const s of SEATS) if (s && s.dev && IN[s.dev][k]) return true; return false; }
+function anyDevPressed(k) { for (const d of DEVICES) if (IN[d][k]) return d; return null; }
+
+// ---- sound: tiny synth ----
+let AC = null;
+function unlockAudio() { if (TEST) return; if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { } } if (AC && AC.state === 'suspended') AC.resume(); }
+addEventListener('pointerdown', unlockAudio);
+function tone(f, d, type = 'square', v = 0.05, slide = 0, delay = 0) {
+  if (!AC) return;
+  const t = AC.currentTime + delay, o = AC.createOscillator(), g = AC.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t);
+  if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, f + slide), t + d);
+  g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+  o.connect(g).connect(AC.destination); o.start(t); o.stop(t + d + 0.02);
+}
+const SFX = {
+  hop: () => tone(520, 0.07, 'square', 0.03, 140),
+  coin: () => { tone(880, 0.08, 'square', 0.035); tone(1320, 0.12, 'square', 0.035, 0, 0.07); },
+  lose: () => tone(320, 0.25, 'sawtooth', 0.035, -160),
+  fan: () => { tone(660, 0.1, 'triangle', 0.06); tone(990, 0.16, 'triangle', 0.06, 0, 0.09); },
+  sel: () => tone(700, 0.04, 'square', 0.025),
+  ok: () => { tone(523, 0.08, 'triangle', 0.06); tone(784, 0.12, 'triangle', 0.06, 0, 0.08); },
+  no: () => tone(200, 0.12, 'square', 0.04, -60),
+  bump: () => tone(170, 0.08, 'square', 0.05, -70),
+  dash: () => tone(300, 0.1, 'triangle', 0.05, 300),
+  fall: () => tone(700, 0.55, 'triangle', 0.05, -600),
+  event: () => { tone(110, 0.5, 'sawtooth', 0.06, 40); tone(82, 0.6, 'square', 0.05, 0, 0.05); },
+  go: () => tone(988, 0.3, 'square', 0.05),
+  tick: () => tone(440, 0.1, 'square', 0.04),
+  win: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.22, 'triangle', 0.07, 0, i * 0.12)),
+  suck: () => tone(900, 0.6, 'sawtooth', 0.03, -820),
+  whoosh: () => tone(200, 0.35, 'sine', 0.06, 500),
+};
+function sfx(n) { try { SFX[n] && SFX[n](); } catch (e) { } }
+
+// ---- timers and waiting (the game flow is written as async functions) ----
+let timers = [], waiters = [];
+function wait(s) { return new Promise(res => timers.push({ t: s, res })); }
+function until(fn) { return new Promise(res => waiters.push({ fn, res })); }
+function tickFlow(dt) {
+  const done = [];
+  timers = timers.filter(t => { t.t -= dt; if (t.t <= 0) { done.push(t.res); return false; } return true; });
+  waiters = waiters.filter(w => { if (w.fn(dt)) { done.push(w.res); return false; } return true; });
+  done.forEach(r => r());
+}
+
+// ---- drawing helpers ----
+const FONT = '"Arial Rounded MT Bold","Trebuchet MS",system-ui,sans-serif';
+const INK = '#2a1d14';
+function txt(s, x, y, size = 24, col = '#fff', align = 'center', ow = 0, out = INK) {
+  ctx.font = `bold ${size}px ${FONT}`; ctx.textAlign = align; ctx.textBaseline = 'middle';
+  if (ow) { ctx.lineJoin = 'round'; ctx.lineWidth = ow; ctx.strokeStyle = out; ctx.strokeText(s, x, y); }
+  ctx.fillStyle = col; ctx.fillText(s, x, y);
+}
+function rr(x, y, w, h, r) { ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y, w, h, r); else ctx.rect(x, y, w, h); }
+function panel(x, y, w, h, fill = '#fff4e0', stroke = INK, r = 14, lw = 4) { rr(x, y, w, h, r); ctx.fillStyle = fill; ctx.fill(); ctx.lineWidth = lw; ctx.strokeStyle = stroke; ctx.stroke(); }
+function wrapText(s, maxW, size) {
+  ctx.font = `bold ${size}px ${FONT}`;
+  const words = s.split(' '), lines = []; let cur = '';
+  for (const w of words) { const t = cur ? cur + ' ' + w : w; if (ctx.measureText(t).width > maxW && cur) { lines.push(cur); cur = w; } else cur = t; }
+  if (cur) lines.push(cur); return lines;
+}
+function coinIcon(x, y, r = 9) {
+  ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fillStyle = '#f2b632'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = INK; ctx.stroke();
+  ctx.beginPath(); ctx.arc(x, y, r * 0.55, 0, 7); ctx.strokeStyle = '#b97e12'; ctx.lineWidth = 1.5; ctx.stroke();
+}
+function heartIcon(x, y, s = 9, col = '#ff5d8f') {
+  ctx.beginPath(); ctx.moveTo(x, y + s * 0.9);
+  ctx.bezierCurveTo(x - s * 1.6, y - s * 0.1, x - s * 0.7, y - s * 1.3, x, y - s * 0.45);
+  ctx.bezierCurveTo(x + s * 0.7, y - s * 1.3, x + s * 1.6, y - s * 0.1, x, y + s * 0.9);
+  ctx.fillStyle = col; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = INK; ctx.stroke();
+}
+function crownIcon(x, y, s = 1) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  ctx.beginPath(); ctx.moveTo(-12, 6); ctx.lineTo(-13, -6); ctx.lineTo(-6, 0); ctx.lineTo(0, -9); ctx.lineTo(6, 0); ctx.lineTo(13, -6); ctx.lineTo(12, 6); ctx.closePath();
+  ctx.fillStyle = '#ffd23f'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = INK; ctx.stroke(); ctx.restore();
+}
+function btnIcon(x, y, label, col) {   // Xbox-style face button
+  ctx.beginPath(); ctx.arc(x, y, 12, 0, 7); ctx.fillStyle = col; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = INK; ctx.stroke();
+  txt(label, x, y + 1, 14, '#fff');
+}
+const BTN = { A: '#45a845', B: '#d9443b', X: '#3a78d6', Y: '#e0b228' };
+
+// ---- main loop ----
+let scene = null, last = performance.now(), T = 0, SHAKE = 0;
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  for (let i = 0; i < SPEED; i++) {
+    pollInput(dt); T += dt; tickFlow(dt);
+    if (scene && scene.update) scene.update(dt);
+    SHAKE = Math.max(0, SHAKE - dt * 30);
+  }
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#1a120c'; ctx.fillRect(0, 0, cv.width, cv.height);
+  const sx = SHAKE ? rand(-SHAKE, SHAKE) : 0, sy = SHAKE ? rand(-SHAKE, SHAKE) : 0;
+  ctx.setTransform(SC, 0, 0, SC, OX + sx * SC, OY + sy * SC);
+  ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip();
+  try { if (scene && scene.draw) scene.draw(); } catch (e) { console.error(e); window.__err = String(e && e.stack || e); }
+  ctx.restore();
+  requestAnimationFrame(frame);
+}
+addEventListener('error', e => { window.__err = String(e.message); });
+addEventListener('unhandledrejection', e => { window.__err = String(e.reason && e.reason.stack || e.reason); console.error(e.reason); });
+// ---- the cast: 12 things living in a junk drawer. All drawn in code. ----
+// drawChar(id, x, y, scale, opts): origin is the body centre, feet near y=+38.
+// opts: look [dx,dy], mood 'happy'|'big'|'sad'|'shock'|'flat'|'ko', walk, cheer, seed, still, noShadow, flip
+const CAST = [
+  { id: 'battery', name: 'AA Battery' },
+  { id: 'charger', name: 'Dead Charger' },
+  { id: 'remote', name: 'Old Remote' },
+  { id: 'earbud', name: 'Lone Earbud' },
+  { id: 'doodle', name: 'Doodle' },
+  { id: 'crayon', name: 'Crayon Stub' },
+  { id: 'receipt', name: 'Receipt' },
+  { id: 'bug', name: 'Bug' },
+  { id: 'moth', name: 'Lint Moth' },
+  { id: 'seed', name: 'Sprouted Seed' },
+  { id: 'coin', name: 'Coin' },
+  { id: 'clip', name: 'Paperclip' },
+];
+const CASTI = Object.fromEntries(CAST.map(c => [c.id, c]));
+
+function face(x, y, s, o, mouthCol = INK) {
+  const look = o.look || [0, 0], mood = o.mood || 'happy';
+  const ex = 7 * s, er = 5.6 * s;
+  const blink = !o.still && ((T * 0.8 + (o.seed || 0) * 1.7) % 3.4) < 0.09;
+  for (const sx of [-1, 1]) {
+    const cx = x + sx * ex;
+    if (mood === 'ko') {
+      ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.beginPath();
+      ctx.moveTo(cx - er * 0.7, y - er * 0.7); ctx.lineTo(cx + er * 0.7, y + er * 0.7);
+      ctx.moveTo(cx + er * 0.7, y - er * 0.7); ctx.lineTo(cx - er * 0.7, y + er * 0.7); ctx.stroke();
+      continue;
+    }
+    if (blink) { ctx.strokeStyle = mouthCol; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(cx - er, y); ctx.lineTo(cx + er, y); ctx.stroke(); continue; }
+    ctx.beginPath(); ctx.ellipse(cx, y, er, er * 1.15, 0, 0, 7); ctx.fillStyle = '#fff'; ctx.fill(); ctx.lineWidth = 1.6; ctx.strokeStyle = INK; ctx.stroke();
+    const px = cx + look[0] * er * 0.42, py = y + look[1] * er * 0.42 + (mood === 'shock' ? 0 : 0.6);
+    const pr = mood === 'shock' ? er * 0.32 : er * 0.52;
+    ctx.beginPath(); ctx.arc(px, py, pr, 0, 7); ctx.fillStyle = INK; ctx.fill();
+    ctx.beginPath(); ctx.arc(px - pr * 0.35, py - pr * 0.4, pr * 0.3, 0, 7); ctx.fillStyle = '#fff'; ctx.fill();
+  }
+  const my = y + er * 1.95;
+  ctx.beginPath(); ctx.lineWidth = 2; ctx.strokeStyle = mouthCol; ctx.lineCap = 'round';
+  if (mood === 'happy') { ctx.arc(x, my - 3 * s, 5 * s, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke(); }
+  else if (mood === 'big') { ctx.arc(x, my - 2.5 * s, 6 * s, 0, Math.PI); ctx.closePath(); ctx.fillStyle = '#8a2c2c'; ctx.fill(); ctx.stroke(); }
+  else if (mood === 'sad' || mood === 'ko') { ctx.arc(x, my + 2.5 * s, 4.5 * s, 1.15 * Math.PI, 1.85 * Math.PI); ctx.stroke(); }
+  else if (mood === 'shock') { ctx.ellipse(x, my, 3 * s, 4 * s, 0, 0, 7); ctx.fillStyle = '#8a2c2c'; ctx.fill(); ctx.stroke(); }
+  else { ctx.moveTo(x - 4 * s, my); ctx.lineTo(x + 4 * s, my); ctx.stroke(); }
+}
+function legs(y, spread, o) {
+  const w = o.walk ? Math.sin(T * 14 + (o.seed || 0)) * 5 : 0;
+  ctx.lineWidth = 3.5; ctx.strokeStyle = INK; ctx.lineCap = 'round'; ctx.beginPath();
+  ctx.moveTo(-spread, y); ctx.lineTo(-spread - 1 + w, y + 9);
+  ctx.moveTo(spread, y); ctx.lineTo(spread + 1 - w, y + 9); ctx.stroke();
+}
+function arms(y, half, o) {
+  const up = o.cheer ? -16 + Math.sin(T * 14) * 4 : Math.sin(T * 3 + (o.seed || 0)) * 2;
+  ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.lineCap = 'round'; ctx.beginPath();
+  ctx.moveTo(-half, y); ctx.lineTo(-half - 9, y + 7 + up);
+  ctx.moveTo(half, y); ctx.lineTo(half + 9, y + 7 + (o.cheer ? up : -up)); ctx.stroke();
+}
+function outline(lw = 3) { ctx.lineWidth = lw; ctx.strokeStyle = INK; ctx.stroke(); }
+
+const DRAW = {
+  battery(o) {
+    legs(28, 7, o); arms(4, 15, o);
+    rr(-15, -26, 30, 56, 7); ctx.fillStyle = '#262626'; ctx.fill();
+    ctx.save(); rr(-15, -26, 30, 56, 7); ctx.clip();
+    ctx.fillStyle = '#e0a22e'; ctx.fillRect(-15, -26, 30, 19);
+    ctx.fillStyle = 'rgba(255,255,255,0.16)'; ctx.fillRect(-11, -26, 5, 56); ctx.restore();
+    rr(-15, -26, 30, 56, 7); outline();
+    rr(-6, -32, 12, 7, 2); ctx.fillStyle = '#c9c9c9'; ctx.fill(); outline(2.5);
+    txt('+', 0, -17, 15, INK);
+    face(0, 7, 0.95, o, '#f3e6c8');
+  },
+  charger(o) {
+    const cw = Math.sin(T * 3 + (o.seed || 0)) * 5;
+    for (const [lw, col] of [[8, INK], [4.5, '#dcdcd8']]) {
+      ctx.lineWidth = lw; ctx.strokeStyle = col; ctx.beginPath(); ctx.moveTo(12, 20);
+      ctx.bezierCurveTo(34, 30, 24 + cw, 2, 36, -12); ctx.stroke();
+    }
+    legs(24, 9, o); arms(4, 19, o);
+    ctx.fillStyle = '#9a9a9a'; rr(-11, -36, 5, 13, 1); ctx.fill(); outline(2.5); rr(6, -36, 5, 13, 1); ctx.fill(); outline(2.5);
+    rr(-19, -24, 38, 48, 9); ctx.fillStyle = '#f1f1ee'; ctx.fill(); outline();
+    ctx.fillStyle = 'rgba(0,0,0,0.08)'; rr(-17, 12, 34, 10, 4); ctx.fill();
+    ctx.fillStyle = '#c33'; ctx.beginPath(); ctx.arc(12, -16, 2.6, 0, 7); ctx.fill();
+    face(0, -3, 1, o);
+  },
+  remote(o) {
+    legs(30, 7, o); arms(0, 14, o);
+    rr(-14, -34, 28, 66, 9); ctx.fillStyle = '#3b3f48'; ctx.fill(); outline();
+    ctx.fillStyle = '#d8413a'; ctx.beginPath(); ctx.arc(0, -26, 4, 0, 7); ctx.fill();
+    for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) {
+      ctx.fillStyle = (r === 1 && c === 2) ? '#15171b' : '#8f96a3';
+      ctx.beginPath(); ctx.arc(-8 + c * 8, 13 + r * 7, 2.6, 0, 7); ctx.fill();
+    }
+    face(0, -10, 0.85, o, '#e8e8e8');
+  },
+  earbud(o) {
+    legs(30, 5, o);
+    rr(-6, -2, 12, 32, 6); ctx.fillStyle = '#f4f4f2'; ctx.fill(); outline();
+    ctx.beginPath(); ctx.ellipse(0, -16, 19, 17, 0, 0, 7); ctx.fillStyle = '#f8f8f6'; ctx.fill(); outline();
+    ctx.beginPath(); ctx.ellipse(-13, -18, 4.5, 7, 0, 0, 7); ctx.fillStyle = '#8b8f96'; ctx.fill();
+    arms(6, 7, o);
+    face(3, -16, 0.85, o);
+  },
+  doodle(o) {
+    const P = '#2449b8', w = o.walk ? Math.sin(T * 14 + (o.seed || 0)) * 7 : 0;
+    const a = o.cheer ? -18 + Math.sin(T * 14) * 4 : Math.sin(T * 3) * 3;
+    ctx.strokeStyle = P; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.beginPath();
+    ctx.moveTo(0, -6); ctx.lineTo(0, 16); ctx.lineTo(-8 + w, 36); ctx.moveTo(0, 16); ctx.lineTo(8 - w, 36);
+    ctx.moveTo(0, 2); ctx.lineTo(-15, 10 + a); ctx.moveTo(0, 2); ctx.lineTo(15, 10 + a); ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, -19, 14, 0, 7); ctx.fillStyle = '#fdfbf3'; ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-7, -32); ctx.lineTo(-4, -38); ctx.lineTo(-1, -32); ctx.lineTo(2, -38); ctx.lineTo(5, -32); ctx.stroke();
+    const m = o.mood || 'happy';
+    ctx.fillStyle = P;
+    if (m === 'ko') { ctx.beginPath(); ctx.moveTo(-8, -24); ctx.lineTo(-3, -19); ctx.moveTo(-3, -24); ctx.lineTo(-8, -19); ctx.moveTo(3, -24); ctx.lineTo(8, -19); ctx.moveTo(8, -24); ctx.lineTo(3, -19); ctx.stroke(); }
+    else { const lx = (o.look || [0, 0])[0] * 1.5; ctx.beginPath(); ctx.arc(-5 + lx, -21, 2.6, 0, 7); ctx.arc(5 + lx, -21, 2.6, 0, 7); ctx.fill(); }
+    ctx.beginPath();
+    if (m === 'sad' || m === 'ko') ctx.arc(0, -9, 4, 1.15 * Math.PI, 1.85 * Math.PI);
+    else if (m === 'shock' || m === 'big') ctx.ellipse(0, -13, 3, 3.6, 0, 0, 7);
+    else ctx.arc(0, -16, 5, 0.15 * Math.PI, 0.85 * Math.PI);
+    ctx.stroke();
+  },
+  crayon(o) {
+    legs(22, 7, o); arms(4, 13, o);
+    ctx.beginPath(); ctx.moveTo(-13, -12); ctx.lineTo(-6, -29); ctx.lineTo(6, -29); ctx.lineTo(13, -12); ctx.closePath();
+    ctx.fillStyle = '#f6a35a'; ctx.fill(); outline();
+    rr(-13, -14, 26, 38, 4); ctx.fillStyle = '#ee7a24'; ctx.fill(); outline();
+    ctx.fillStyle = '#b85816'; ctx.fillRect(-11, -9, 22, 3); ctx.fillRect(-11, 17, 22, 3);
+    face(0, 3, 0.85, o);
+  },
+  receipt(o) {
+    legs(32, 6, o); arms(-4, 14, o);
+    ctx.beginPath(); ctx.moveTo(-14, -36); ctx.lineTo(14, -36); ctx.lineTo(14, 30);
+    for (let i = 0; i < 7; i++) { ctx.lineTo(14 - 4 * i - 2, 34); ctx.lineTo(14 - 4 * (i + 1), 30); }
+    ctx.closePath(); ctx.fillStyle = '#fbf6e6'; ctx.fill(); outline();
+    ctx.strokeStyle = '#b8b1a0'; ctx.lineWidth = 1.6; ctx.beginPath();
+    [16, 10, 14, 8, 12].forEach((w, i) => { ctx.moveTo(-9, -2 + i * 6); ctx.lineTo(-9 + w, -2 + i * 6); });
+    ctx.stroke();
+    face(0, -21, 0.85, o);
+  },
+  bug(o) {
+    const w = o.walk ? Math.sin(T * 16 + (o.seed || 0)) * 4 : 0;
+    ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.beginPath();
+    for (const sx of [-1, 1]) for (let i = 0; i < 3; i++) { const y = 2 + i * 10; ctx.moveTo(sx * 14, y); ctx.lineTo(sx * 27, y + 6 + (i % 2 ? w : -w)); }
+    ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(0, 10, 21, 20, 0, 0, 7); ctx.fillStyle = '#3f7a43'; ctx.fill(); outline();
+    ctx.beginPath(); ctx.moveTo(0, -8); ctx.lineTo(0, 29); outline(2.5);
+    ctx.fillStyle = 'rgba(255,255,255,0.25)'; ctx.beginPath(); ctx.ellipse(-9, 5, 4, 8, 0.3, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(-5, -24); ctx.lineTo(-12, -37); ctx.moveTo(5, -24); ctx.lineTo(12, -37); outline(2.5);
+    ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(-12, -37, 2.5, 0, 7); ctx.arc(12, -37, 2.5, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.arc(0, -14, 13, 0, 7); ctx.fillStyle = '#23412a'; ctx.fill(); outline();
+    face(0, -16, 0.8, o, '#d9e8c8');
+  },
+  moth(o) {
+    const fl = Math.sin(T * (o.walk ? 20 : 5) + (o.seed || 0)) * 0.22 + 0.85;
+    for (const sx of [-1, 1]) {
+      ctx.save(); ctx.scale(sx * fl, 1);
+      ctx.beginPath(); ctx.ellipse(17, -8, 15, 19, 0.5, 0, 7); ctx.fillStyle = '#ddd7e4'; ctx.fill(); outline(2.5);
+      ctx.beginPath(); ctx.ellipse(15, 12, 10, 11, -0.4, 0, 7); ctx.fillStyle = '#cbc3d6'; ctx.fill(); outline(2.5);
+      ctx.beginPath(); ctx.arc(18, -9, 4, 0, 7); ctx.fillStyle = '#a398b3'; ctx.fill();
+      ctx.restore();
+    }
+    legs(25, 5, o);
+    ctx.beginPath(); ctx.ellipse(0, 3, 13, 23, 0, 0, 7); ctx.fillStyle = '#aaa3b6'; ctx.fill(); outline();
+    ctx.beginPath(); ctx.moveTo(-4, -18); ctx.quadraticCurveTo(-10, -32, -16, -32); ctx.moveTo(4, -18); ctx.quadraticCurveTo(10, -32, 16, -32); outline(2);
+    face(0, -6, 0.85, o);
+  },
+  seed(o) {
+    legs(26, 7, o); arms(8, 16, o);
+    ctx.strokeStyle = INK; ctx.lineWidth = 6.5; const sw = Math.sin(T * 2 + (o.seed || 0)) * 2;
+    ctx.beginPath(); ctx.moveTo(0, -14); ctx.quadraticCurveTo(-3, -26, 2 + sw, -34); ctx.stroke();
+    ctx.strokeStyle = '#4c9a3c'; ctx.lineWidth = 3.5; ctx.stroke();
+    for (const [lx, ly, rot] of [[-7, -35, -0.5], [10, -37, 0.4]]) {
+      ctx.beginPath(); ctx.ellipse(lx + sw, ly, 8, 4.2, rot, 0, 7); ctx.fillStyle = '#69c053'; ctx.fill(); outline(2);
+    }
+    ctx.beginPath(); ctx.ellipse(0, 6, 18, 22, 0, 0, 7); ctx.fillStyle = '#a8743f'; ctx.fill(); outline();
+    ctx.beginPath(); ctx.ellipse(-4, 6, 5, 16, 0.15, 0, 7); ctx.fillStyle = 'rgba(255,230,180,0.28)'; ctx.fill();
+    face(0, 3, 0.9, o);
+  },
+  coin(o) {
+    legs(22, 8, o); arms(0, 22, o);
+    ctx.beginPath(); ctx.ellipse(3, 0, 23, 24, 0, 0, 7); ctx.fillStyle = '#8a4f22'; ctx.fill(); outline();
+    ctx.beginPath(); ctx.ellipse(0, 0, 23, 24, 0, 0, 7); ctx.fillStyle = '#c8813f'; ctx.fill(); outline();
+    ctx.beginPath(); ctx.ellipse(0, 0, 18, 19, 0, 0, 7); ctx.lineWidth = 2; ctx.strokeStyle = '#9a5a26'; ctx.stroke();
+    face(0, -3, 0.9, o);
+  },
+  clip(o) {
+    legs(33, 6, o);
+    const path = () => {
+      ctx.beginPath(); ctx.moveTo(6, -12); ctx.lineTo(6, 20); ctx.arc(0, 20, 6, 0, Math.PI); ctx.lineTo(-6, -26);
+      ctx.arc(2, -26, 8, Math.PI, 0); ctx.lineTo(10, 24); ctx.arc(-1, 24, 11, 0, Math.PI); ctx.lineTo(-12, -6);
+    };
+    path(); ctx.lineWidth = 8; ctx.strokeStyle = INK; ctx.stroke();
+    path(); ctx.lineWidth = 4.5; ctx.strokeStyle = '#c9d0d8'; ctx.stroke();
+    arms(2, 13, o);
+    face(0, -8, 0.85, o);
+  },
+};
+
+function drawChar(id, x, y, s = 1, o = {}) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s * (o.flip ? -1 : 1), s);
+  const bob = o.still ? 0 : Math.sin(T * 4 + (o.seed || 0)) * 1.5;
+  if (!o.noShadow) { ctx.fillStyle = 'rgba(0,0,0,0.22)'; ctx.beginPath(); ctx.ellipse(0, 40, 20, 6, 0, 0, 7); ctx.fill(); }
+  ctx.translate(0, bob); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  (DRAW[id] || DRAW.coin)(o);
+  ctx.restore();
+}
+// ---- minigames ----
+// Each minigame: { name, kind, how, controls, create(seats) -> game }
+// game: update(dt), draw(), done (bool), ranks: {seat: place} with 0 = best (ties share a place)
+
+// shared top-down movers: steering velocity + knockback velocity
+function makeRunner(seat, x, y) {
+  return { seat, x, y, mvx: 0, mvy: 0, kx: 0, ky: 0, r: 24, alive: true, out: -1, falling: 0, dashCd: 0.4, dashT: 0,
+    face: [1, 0], char: SEATS[seat].char, ai: { t: 0, dx: 0, dy: 0, dash: false } };
+}
+function runnerInput(u, dt, aiFn) {
+  if (SEATS[u.seat].cpu) {
+    u.ai.t -= dt;
+    if (u.ai.t <= 0) { aiFn(u); u.ai.t = rand(0.12, 0.24); }
+    const d = u.ai.dash; u.ai.dash = false;
+    return { x: u.ai.dx, y: u.ai.dy, dash: d };
+  }
+  const i = sin(u.seat); return { x: i.x, y: i.y, dash: i.ap };
+}
+function stepRunners(us, dt, aiFn, opts = {}) {
+  const maxV = opts.maxV || 270, dashP = opts.dash || 430;
+  for (const u of us) {
+    if (!u.alive || u.falling) continue;
+    const c = runnerInput(u, dt, aiFn);
+    let m = Math.hypot(c.x, c.y); if (m > 1) { c.x /= m; c.y /= m; m = 1; }
+    if (m > 0.15) u.face = [c.x / m, c.y / m];
+    const k = Math.min(1, 9 * dt);
+    u.mvx += (c.x * maxV - u.mvx) * k; u.mvy += (c.y * maxV - u.mvy) * k;
+    u.dashCd -= dt; u.dashT -= dt;
+    if (c.dash && u.dashCd <= 0) { u.kx += u.face[0] * dashP; u.ky += u.face[1] * dashP; u.dashCd = 0.95; u.dashT = 0.28; sfx('dash'); }
+    const kd = Math.exp(-3.2 * dt); u.kx *= kd; u.ky *= kd;
+    u.x += (u.mvx + u.kx) * dt; u.y += (u.mvy + u.ky) * dt;
+  }
+  // bumps: dashing hits much harder (this is where people get thrown off)
+  for (let i = 0; i < us.length; i++) for (let j = i + 1; j < us.length; j++) {
+    const a = us[i], b = us[j];
+    if (!a.alive || !b.alive || a.falling || b.falling) continue;
+    const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy), min = a.r + b.r;
+    if (d >= min || d < 0.001) continue;
+    const nx = dx / d, ny = dy / d, ov = (min - d) / 2;
+    a.x -= nx * ov; a.y -= ny * ov; b.x += nx * ov; b.y += ny * ov;
+    const pa = 120 + (a.dashT > 0 ? 470 : 0), pb = 120 + (b.dashT > 0 ? 470 : 0);
+    b.kx += nx * pa; b.ky += ny * pa; a.kx -= nx * pb; a.ky -= ny * pb;
+    if (a.dashT > 0) a.dashT = 0; if (b.dashT > 0) b.dashT = 0;
+    if (pa > 300 || pb > 300) { sfx('bump'); SHAKE = Math.max(SHAKE, 5); }
+  }
+}
+function knockOut(g, u) { if (u.out >= 0) return; u.out = g.t; u.falling = 0.001; }
+// places from knock-out times: survivors share 1st; the rest by how long they lasted
+function placesFrom(us) {
+  const ranks = {};
+  const surv = us.filter(u => u.out < 0);
+  surv.forEach(u => ranks[u.seat] = 0);
+  const outs = us.filter(u => u.out >= 0).sort((a, b) => b.out - a.out);
+  let place = surv.length, prev = null, prevPlace = 0;
+  outs.forEach((u, i) => {
+    let p = place + i;
+    if (prev && Math.abs(prev.out - u.out) < 0.05) p = prevPlace;
+    if (!surv.length && i === 0) p = 0;
+    ranks[u.seat] = p; prev = u; prevPlace = p;
+  });
+  return ranks;
+}
+function drawRunner(u, extra = {}) {
+  if (!u.alive) return;
+  let s = 0.72, rot = 0;
+  if (u.falling) { const k = Math.min(1, u.falling / 0.6); s *= 1 - k * 0.85; rot = k * 6; }
+  ctx.save(); ctx.translate(u.x, u.y);
+  if (!u.falling) { ctx.beginPath(); ctx.ellipse(0, 22, 26, 9, 0, 0, 7); ctx.fillStyle = COLORS[u.seat]; ctx.globalAlpha = 0.85; ctx.fill(); ctx.globalAlpha = 1; ctx.lineWidth = 2; ctx.strokeStyle = INK; ctx.stroke(); }
+  ctx.rotate(rot);
+  const mood = u.falling ? 'shock' : u.dashT > 0 ? 'big' : extra.mood || 'happy';
+  drawChar(u.char, 0, -6, s, { look: u.face, mood, walk: Math.hypot(u.mvx, u.mvy) > 40, seed: u.seat * 2, noShadow: true, flip: u.face[0] < -0.2 });
+  ctx.restore();
+  if (!u.falling) { txt('P' + (u.seat + 1), u.x, u.y - 52, 15, COLORS[u.seat], 'center', 4); }
+}
+
+const MINIS = {};
+
+// ---------- Spinning Fidget (ring-out) ----------
+MINIS.fidget = {
+  name: 'Spinning Fidget', kind: 'RING-OUT',
+  how: 'Stay on the fidget spinner. It spins faster and faster. Dash into the others to fling them off. Last one on wins.',
+  controls: [['stick', 'Move'], ['A', 'Dash / shove']],
+  create(seats) {
+    const CX = 640, CY = 392, HUB = 140, L = 232, HW = 60, LOBE = 88;
+    const g = { t: 0, th: -Math.PI / 2, w: 0.45, dir: 1, flipped: false, limit: 45, done: false, ranks: null, banner: null, us: [] };
+    const n = seats.length;
+    seats.forEach((s, i) => { const a = -Math.PI / 2 + Math.PI / 4 + i * 2 * Math.PI / n; g.us.push(makeRunner(s, CX + Math.cos(a) * 92, CY + Math.sin(a) * 92)); });
+    g.us.forEach(u => u.dashCd = 2.5);   // a moment to find your feet before shoving starts
+    const margin = (x, y, th = g.th) => {
+      const dx = x - CX, dy = y - CY; let m = HUB - Math.hypot(dx, dy);
+      for (let k = 0; k < 3; k++) {
+        const a = th + k * 2 * Math.PI / 3, ax = Math.cos(a), ay = Math.sin(a);
+        const t = clamp(dx * ax + dy * ay, 0, L), px = ax * t, py = ay * t;
+        m = Math.max(m, HW - Math.hypot(dx - px, dy - py), LOBE - Math.hypot(dx - ax * L, dy - ay * L));
+      }
+      return m;
+    };
+    g.margin = margin;
+    const ai = u => {
+      const foes = g.us.filter(o => o !== u && o.alive && !o.falling);
+      let best = null, bs = -1e9;
+      const here = margin(u.x, u.y);
+      for (let k = 0; k < 16; k++) {
+        const a = k * Math.PI / 8, dx = Math.cos(a), dy = Math.sin(a);
+        const nx = u.x + dx * 80, ny = u.y + dy * 80;
+        // where that spot will be once the spinner turns a bit more
+        const mg = margin(nx, ny, g.th + g.w * g.dir * 0.3);
+        let sc = Math.min(mg, 60) * 2 - Math.hypot(nx - CX, ny - CY) * 0.12 * g.w;
+        if (mg < 10) sc -= 400;
+        for (const f of foes) { const d = Math.hypot(f.x - nx, f.y - ny); if (here > 35) sc += Math.max(0, 140 - d) * 0.35; }
+        sc += rand(0, 12);
+        if (sc > bs) { bs = sc; best = [dx, dy]; }
+      }
+      u.ai.dx = best[0]; u.ai.dy = best[1];
+      for (const f of foes) {
+        const dx = f.x - u.x, dy = f.y - u.y, d = Math.hypot(dx, dy);
+        if (g.t > 2.5 && d < 92 && here > 32 && margin(f.x, f.y) < 70 && Math.random() < 0.22) {
+          u.ai.dx = dx / d; u.ai.dy = dy / d; u.face = [dx / d, dy / d]; u.ai.dash = true; break;
+        }
+      }
+    };
+    g.update = dt => {
+      if (g.done) return;
+      g.t += dt;
+      g.w = Math.min(2.9, 0.45 + g.t * 0.065);
+      if (!g.sudden && g.t > 25) { g.sudden = true; g.banner = { text: 'HOLD ON!', t: 1.4 }; sfx('whoosh'); }
+      if (!g.flipped && g.t > 15) { g.flipped = true; g.dir = -1; g.banner = { text: 'REVERSE!', t: 1.4 }; sfx('whoosh'); }
+      const ang = g.w * g.dir * dt; g.th += ang;
+      const c = Math.cos(ang), s = Math.sin(ang);
+      for (const u of g.us) {
+        if (!u.alive || u.falling) continue;
+        const dx = u.x - CX, dy = u.y - CY, r = Math.hypot(dx, dy) || 1;
+        u.x = CX + dx * c - dy * s; u.y = CY + dx * s + dy * c;            // carried by the spin
+        const cf = g.w * g.w * r * (0.3 + Math.max(0, g.t - 25) * 0.045) * dt; u.kx += dx / r * cf; u.ky += dy / r * cf; // flung outward
+      }
+      stepRunners(g.us, dt, ai);
+      for (const u of g.us) {
+        if (!u.alive) continue;
+        if (u.falling) { u.falling += dt; u.x += u.kx * dt * 0.4; u.y += u.ky * dt * 0.4; if (u.falling > 0.6) u.alive = false; continue; }
+        if (margin(u.x, u.y) < -6) { knockOut(g, u); sfx('fall'); }
+      }
+      if (g.banner) { g.banner.t -= dt; if (g.banner.t <= 0) g.banner = null; }
+      const standing = g.us.filter(u => u.out < 0).length;
+      const settling = g.us.some(u => u.alive && u.falling);
+      if ((standing <= 1 && !settling) || g.t >= g.limit) { g.done = true; g.ranks = placesFrom(g.us); }
+    };
+    g.draw = () => {
+      // far-below floor
+      ctx.fillStyle = '#3b2617'; ctx.fillRect(0, 0, W, H);
+      ctx.strokeStyle = 'rgba(0,0,0,0.25)'; ctx.lineWidth = 3;
+      for (let y = 20; y < H; y += 46) { ctx.beginPath(); ctx.moveTo(0, y); ctx.bezierCurveTo(400, y + 12, 800, y - 12, W, y + 6); ctx.stroke(); }
+      const shape = (ox, oy) => {
+        for (let k = 0; k < 3; k++) {
+          const a = g.th + k * 2 * Math.PI / 3, ax = Math.cos(a), ay = Math.sin(a);
+          ctx.save(); ctx.translate(CX + ox, CY + oy); ctx.rotate(a);
+          ctx.beginPath(); ctx.rect(0, -HW, L, HW * 2); ctx.arc(L, 0, LOBE, 0, 7); ctx.fill(); ctx.restore();
+        }
+        ctx.beginPath(); ctx.arc(CX + ox, CY + oy, HUB, 0, 7); ctx.fill();
+      };
+      ctx.fillStyle = 'rgba(0,0,0,0.35)'; shape(18, 26);
+      ctx.fillStyle = INK; ctx.save(); ctx.translate(0, 0);
+      // outline by drawing slightly larger
+      for (let k = 0; k < 3; k++) {
+        const a = g.th + k * 2 * Math.PI / 3;
+        ctx.save(); ctx.translate(CX, CY); ctx.rotate(a); ctx.beginPath(); ctx.rect(0, -HW - 4, L, HW * 2 + 8); ctx.arc(L, 0, LOBE + 4, 0, 7); ctx.fill(); ctx.restore();
+      }
+      ctx.beginPath(); ctx.arc(CX, CY, HUB + 4, 0, 7); ctx.fill(); ctx.restore();
+      ctx.fillStyle = g.t > 35 ? '#ff6f5e' : '#2fc1b3'; shape(0, 0);
+      for (let k = 0; k < 3; k++) {
+        const a = g.th + k * 2 * Math.PI / 3, lx = CX + Math.cos(a) * L, ly = CY + Math.sin(a) * L;
+        ctx.beginPath(); ctx.arc(lx, ly, 40, 0, 7); ctx.fillStyle = '#5c6670'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke();
+        ctx.beginPath(); ctx.arc(lx, ly, 26, 0, 7); ctx.fillStyle = '#c9d1d8'; ctx.fill();
+      }
+      ctx.beginPath(); ctx.arc(CX, CY, 46, 0, 7); ctx.fillStyle = '#5c6670'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke();
+      ctx.beginPath(); ctx.arc(CX, CY, 30, 0, 7); ctx.fillStyle = '#e2e7ea'; ctx.fill();
+      // spin streaks
+      ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 4;
+      for (let k = 0; k < 3; k++) { const a = g.th + k * 2 * Math.PI / 3 - 0.5 * g.dir; ctx.beginPath(); ctx.arc(CX, CY, L + 40, a, a + 0.35 * g.w * g.dir, g.dir < 0); ctx.stroke(); }
+      [...g.us].sort((a, b) => a.y - b.y).forEach(u => drawRunner(u));
+      if (g.banner) txt(g.banner.text, W / 2, 140, 64, '#ffd23f', 'center', 10);
+      txt('SPIN ' + Math.round(g.w * 40) + '%', W - 30, H - 30, 22, '#fff', 'right', 5);
+    };
+    return g;
+  },
+};
+
+// ---------- Vacuum Cleaner (survive the stage) ----------
+MINIS.vacuum = {
+  name: 'Vacuum Cleaner', kind: 'SURVIVE',
+  how: 'Someone is vacuuming the drawer! Stay out of the nozzle\'s path. It pulls you in when you get close. Dash to break free. Last one left wins.',
+  controls: [['stick', 'Move'], ['A', 'Dash (break free, or bump someone in)']],
+  create(seats) {
+    const FX = 110, FY = 120, FW = 1060, FH = 560;
+    const g = { t: 0, limit: 40, done: false, ranks: null, us: [], heads: [], warn: [], next: 1.6, specks: [] };
+    for (let i = 0; i < 60; i++) g.specks.push([FX + rand(0, FW), FY + rand(0, FH), rand(1, 3)]);
+    const n = seats.length;
+    seats.forEach((s, i) => g.us.push(makeRunner(s, FX + FW * (i + 1) / (n + 1), FY + FH / 2)));
+    const PULL = 240, BAR = 20;
+    const nearest = (h, x, y) => {        // closest point on a head's mouth bar
+      if (h.axis === 'x') return [h.pos, clamp(y, h.c - h.span, h.c + h.span)];
+      return [clamp(x, h.c - h.span, h.c + h.span), h.pos];
+    };
+    const danger = (x, y, ahead) => {
+      let d = 0;
+      for (const h of g.heads) {
+        const fake = { ...h, pos: h.pos + h.dir * h.speed * ahead };
+        const [px, py] = nearest(fake, x, y), dd = Math.hypot(x - px, y - py);
+        if (dd < PULL + 60) d += (PULL + 60 - dd) * 3;
+      }
+      for (const w of g.warn) {
+        const inLane = w.axis === 'x' ? Math.abs(y - w.c) < w.span + 40 : Math.abs(x - w.c) < w.span + 40;
+        if (inLane) d += 120;
+      }
+      return d;
+    };
+    const ai = u => {
+      let best = [0, 0], bs = -1e9;
+      for (let k = 0; k < 17; k++) {
+        const a = k * Math.PI / 8, dx = k === 16 ? 0 : Math.cos(a), dy = k === 16 ? 0 : Math.sin(a);
+        const nx = clamp(u.x + dx * 110, FX + 30, FX + FW - 30), ny = clamp(u.y + dy * 110, FY + 30, FY + FH - 30);
+        let sc = -danger(nx, ny, 0.45) - Math.hypot(nx - (FX + FW / 2), ny - (FY + FH / 2)) * 0.05 + rand(0, 20);
+        if (sc > bs) { bs = sc; best = [dx, dy]; }
+      }
+      u.ai.dx = best[0]; u.ai.dy = best[1];
+      if (u.pulled > 600 && (best[0] || best[1]) && Math.random() < 0.7) { u.face = best; u.ai.dash = true; }
+      else {
+        for (const f of g.us) {
+          if (f === u || !f.alive || f.falling) continue;
+          const dx = f.x - u.x, dy = f.y - u.y, d = Math.hypot(dx, dy);
+          if (d < 90 && danger(f.x, f.y, 0.2) > 200 && danger(u.x, u.y, 0.3) < 60 && Math.random() < 0.4) { u.face = [dx / d, dy / d]; u.ai.dash = true; break; }
+        }
+      }
+    };
+    const spawn = () => {
+      const axis = Math.random() < 0.55 ? 'x' : 'y', dir = Math.random() < 0.5 ? 1 : -1;
+      const span = Math.min(250, 110 + g.t * 4.5);
+      const c = axis === 'x' ? rand(FY + span * 0.5, FY + FH - span * 0.5) : rand(FX + span * 0.5, FX + FW - span * 0.5);
+      g.warn.push({ axis, dir, span, c, t: 1.0, speed: 180 + g.t * 7 });
+    };
+    g.update = dt => {
+      if (g.done) return;
+      g.t += dt; g.next -= dt;
+      if (g.next <= 0) { spawn(); if (g.t > 22 && Math.random() < 0.5) spawn(); g.next = Math.max(1.4, 3.3 - g.t * 0.055); }
+      g.warn = g.warn.filter(w => {
+        w.t -= dt; if (w.t > 0) return true;
+        const start = w.axis === 'x' ? (w.dir > 0 ? FX - 80 : FX + FW + 80) : (w.dir > 0 ? FY - 80 : FY + FH + 80);
+        g.heads.push({ axis: w.axis, dir: w.dir, span: w.span, c: w.c, speed: w.speed, pos: start }); sfx('suck'); return false;
+      });
+      for (const h of g.heads) h.pos += h.dir * h.speed * dt;
+      g.heads = g.heads.filter(h => h.axis === 'x' ? h.pos > FX - 140 && h.pos < FX + FW + 140 : h.pos > FY - 140 && h.pos < FY + FH + 140);
+      for (const u of g.us) {
+        u.pulled = 0;
+        if (!u.alive || u.falling) continue;
+        for (const h of g.heads) {
+          const [px, py] = nearest(h, u.x, u.y), dx = px - u.x, dy = py - u.y, d = Math.hypot(dx, dy) || 1;
+          if (d < PULL) { const f = 1500 * Math.pow(1 - d / PULL, 1.4); u.kx += dx / d * f * dt; u.ky += dy / d * f * dt; u.pulled += f; }
+          if (d < u.r * 0.6 + BAR) { knockOut(g, u); u.sx = px; u.sy = py; sfx('fall'); break; }
+        }
+      }
+      stepRunners(g.us, dt, ai);
+      for (const u of g.us) {
+        if (!u.alive) continue;
+        if (u.falling) { u.falling += dt; u.x = lerp(u.x, u.sx, 0.2); u.y = lerp(u.y, u.sy, 0.2); if (u.falling > 0.6) u.alive = false; continue; }
+        if (u.x < FX + u.r) { u.x = FX + u.r; u.kx = Math.abs(u.kx) * 0.5; }
+        if (u.x > FX + FW - u.r) { u.x = FX + FW - u.r; u.kx = -Math.abs(u.kx) * 0.5; }
+        if (u.y < FY + u.r) { u.y = FY + u.r; u.ky = Math.abs(u.ky) * 0.5; }
+        if (u.y > FY + FH - u.r) { u.y = FY + FH - u.r; u.ky = -Math.abs(u.ky) * 0.5; }
+      }
+      const standing = g.us.filter(u => u.out < 0).length, settling = g.us.some(u => u.alive && u.falling);
+      if ((standing <= 1 && !settling) || g.t >= g.limit) { g.done = true; g.ranks = placesFrom(g.us); }
+    };
+    g.draw = () => {
+      ctx.fillStyle = '#5a3a22'; ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = '#d9b27c'; ctx.fillRect(FX, FY, FW, FH);
+      ctx.strokeStyle = 'rgba(120,80,40,0.25)'; ctx.lineWidth = 2;
+      for (let y = FY + 30; y < FY + FH; y += 40) { ctx.beginPath(); ctx.moveTo(FX, y); ctx.bezierCurveTo(FX + 300, y + 8, FX + 700, y - 8, FX + FW, y + 4); ctx.stroke(); }
+      ctx.fillStyle = 'rgba(90,70,60,0.35)'; for (const [x, y, r] of g.specks) { ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); }
+      ctx.lineWidth = 8; ctx.strokeStyle = INK; ctx.strokeRect(FX, FY, FW, FH);
+      for (const w of g.warn) {
+        ctx.fillStyle = `rgba(255,60,40,${0.14 + 0.12 * Math.sin(T * 20)})`;
+        if (w.axis === 'x') ctx.fillRect(FX, w.c - w.span, FW, w.span * 2); else ctx.fillRect(w.c - w.span, FY, w.span * 2, FH);
+        const ax = w.axis === 'x' ? (w.dir > 0 ? FX + 40 : FX + FW - 40) : w.c, ay = w.axis === 'x' ? w.c : (w.dir > 0 ? FY + 40 : FY + FH - 40);
+        txt('!', ax, ay, 54, '#ff3b2a', 'center', 8);
+      }
+      for (const h of g.heads) {
+        ctx.save();
+        if (h.axis === 'x') { ctx.translate(h.pos, h.c); if (h.dir < 0) ctx.scale(-1, 1); }
+        else { ctx.translate(h.c, h.pos); ctx.rotate(h.dir > 0 ? Math.PI / 2 : -Math.PI / 2); }
+        // suction lines
+        ctx.strokeStyle = 'rgba(255,255,255,0.5)'; ctx.lineWidth = 3;
+        for (let i = 0; i < 5; i++) { const k = ((T * 3 + i / 5) % 1), x = 30 + (1 - k) * 160; ctx.beginPath(); ctx.moveTo(x, -h.span * 0.8); ctx.quadraticCurveTo(x - 30, 0, x, h.span * 0.8); ctx.stroke(); }
+        // hose back to the edge of the screen
+        ctx.fillStyle = '#3d4450'; ctx.fillRect(-1400, -22, 1380, 44); ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.strokeRect(-1400, -22, 1380, 44);
+        rr(-34, -h.span, 54, h.span * 2, 12); ctx.fillStyle = '#d94f3d'; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.stroke();
+        ctx.fillStyle = '#222'; ctx.fillRect(14, -h.span + 8, 10, h.span * 2 - 16);
+        ctx.restore();
+      }
+      [...g.us].sort((a, b) => a.y - b.y).forEach(u => drawRunner(u, { mood: u.pulled > 400 ? 'shock' : 'happy' }));
+    };
+    return g;
+  },
+};
+
+const MINI_IDS = Object.keys(MINIS);
+// ---- the board: the drawer loop, the exit, and every rule ----
+// Loop then Escape: circle the drawer collecting fans. With enough fans the gate lets you onto
+// the exit path. Reach the drawer's opening and you are carried out: you win.
+
+const LOOP = [], EXIT = [];
+const GATES = [3, 15], EXIT_LEN = 4;   // exit tiles 0..2, tile 3 is the opening. Gate 3 is a crack in the floor that tunnels to the exit.
+const isGate = i => GATES.includes(i);
+const HANG_POOL = [
+  ['Sock Lounge', 10, 4], ['Rubber Duck Spa', 12, 5], ['Bottle Cap Club', 12, 5],
+];
+function buildBoard() {
+  LOOP.length = 0; EXIT.length = 0;
+  const L = 130, R = 860, T0 = 150, B = 660, n = 6;
+  const pts = [];
+  for (let i = 0; i <= n; i++) pts.push([L, lerp(B, T0, i / n)]);                    // 0..6 up the left
+  for (let i = 1; i <= n; i++) pts.push([lerp(L, R, i / n), T0]);                   // 7..12 across the top
+  for (let i = 1; i <= n; i++) pts.push([R, lerp(T0, B, i / n)]);                   // 13..18 down the right
+  for (let i = 1; i < n; i++) pts.push([lerp(R, L, i / n), B]);                     // 19..23 back along the bottom
+  const layout = {
+    0: ['start'], 1: ['plus'], 2: ['hang', 'Eraser Lounge', 8, 3], 3: ['junk'], 4: ['minus'], 5: ['shop'],
+    6: ['duel'], 7: ['plus'], 8: ['hang', 'Battery Bar', 10, 4], 9: ['fans'], 10: ['junk'], 11: ['hang', 'Tape Roll Arena', 12, 5],
+    12: ['crew'], 13: ['plus'], 14: ['minus'], 15: ['plus'], 16: ['hang', 'Button Bistro', 12, 5], 17: ['junk'],
+    18: ['duel'], 19: ['plus'], 20: ['hang', 'Rubber Band Gym', 14, 6], 21: ['fans'], 22: ['minus'], 23: ['hang', 'Thumbtack Tower', 14, 6],
+  };
+  pts.forEach(([x, y], i) => {
+    const [type, name, price, rent] = layout[i];
+    LOOP.push({ i, x, y, type, name, price, rent, owner: null, pile: 0, flash: 0 });
+  });
+  for (let k = 0; k < EXIT_LEN; k++) EXIT.push({ x: 950 + k * 88, y: 405 });
+  EXIT[EXIT_LEN - 1].x = 1215;
+}
+
+let G = null;
+function newGame(turns) {
+  buildBoard();
+  const taken = SEATS.map(s => s.char);
+  G = {
+    turns, round: 1, current: -1, winner: null, msg: null, ui: null, event: null, hand: null, lastEvent: '',
+    crewPool: shuffle(CAST.map(c => c.id).filter(id => !taken.includes(id))),
+    hangPool: HANG_POOL.slice(), finalPick: false,
+    players: SEATS.map((s, i) => ({
+      seat: i, char: s.char, cpu: s.cpu, coins: 10, fans: 0, lane: 'loop', pos: 0, wantExit: false,
+      hand: [true, true, true, true, true, true], tricks: [], crew: [], anim: null, stats: { won: 0, bought: 0 },
+    })),
+  };
+}
+const pname = p => CASTI[p.char].name;
+const pcol = p => COLORS[p.seat];
+function baseGoal() { return Math.max(8, Math.round(G.turns * 2)); }
+function goal(r = G.round) {               // the fan goal drops over the last three rounds, so someone always gets out
+  const left = G.turns - r;
+  const f = left >= 3 ? 1 : left === 2 ? 0.75 : left === 1 ? 0.5 : 0.25;
+  return Math.max(1, Math.round(baseGoal() * f));
+}
+function leader() {
+  const ps = G.players, top = Math.max(...ps.map(p => p.fans));
+  const tops = ps.filter(p => p.fans === top);
+  return tops.length === 1 && top > 0 ? tops[0] : null;
+}
+function onExitRun(p) { return p.lane === 'exit' || p.wantExit; }
+function exitTax() {                       // the closer the leader is to escaping, the more everyone else earns
+  const l = leader(); if (!l) return 0;
+  if (onExitRun(l)) return 3;
+  return Math.floor(3 * Math.min(1, l.fans / goal()));
+}
+function spacePos(p) { return p.lane === 'exit' ? EXIT[p.pos] : LOOP[p.pos]; }
+function hangCount(p) { return LOOP.filter(s => s.type === 'hang' && s.owner === p.seat).length; }
+function payAmount(p) { return 4 + 2 * hangCount(p) + 2 * p.crew.length; }
+
+// ---- messages ----
+function say(text, dur = 1.1, col = '#fff4e0') {
+  G.msg = { text, col, t: 0 };
+  const d = TEST ? dur * 0.4 : dur;
+  return until(dt => { G.msg.t += dt; return G.msg.t >= d || (G.msg.t > 0.25 && anyHumanPressed('ap')); });
+}
+function pop(p, text, col = '#fff') { const s = spacePos(p); FLOATS.push({ x: s.x, y: s.y - 50, text, col, t: 0 }); }
+let FLOATS = [];
+function addCoins(p, n) { const before = p.coins; p.coins = Math.max(0, p.coins + n); const d = p.coins - before; if (d) { pop(p, (d > 0 ? '+' : '') + d + ' coins', d > 0 ? '#ffd23f' : '#ff7a6b'); sfx(d > 0 ? 'coin' : 'lose'); } return d; }
+function addFans(p, n) { const before = p.fans; p.fans = Math.max(0, p.fans + n); const d = p.fans - before; if (d) { pop(p, (d > 0 ? '+' : '') + d + ' fans', d > 0 ? '#ff8fb3' : '#ff7a6b'); sfx(d > 0 ? 'fan' : 'lose'); } return d; }
+
+// ---- menus: humans choose with the stick and A; CPUs choose with cpuPick ----
+// opts: [{label, sub, off}] ; returns index (or -1 for B when cancel is allowed)
+async function choose(p, title, opts, cpuPick, extra = {}) {
+  if (p.cpu) {
+    G.ui = { p, title, opts, sel: clamp(cpuPick(), 0, opts.length - 1), kind: extra.kind || 'list', cpu: true, preview: extra.preview };
+    await wait(TEST ? 0.05 : 0.45);
+    const s = G.ui.sel; G.ui = null; return s;
+  }
+  let sel = opts.findIndex(o => !o.off); if (sel < 0) sel = 0;
+  if (extra.start != null && !opts[extra.start].off) sel = extra.start;
+  G.ui = { p, title, opts, sel, kind: extra.kind || 'list', preview: extra.preview };
+  let result = null;
+  await until(() => {
+    const i = sin(p.seat);
+    const step = d => { let s = G.ui.sel; for (let k = 0; k < opts.length; k++) { s = (s + d + opts.length) % opts.length; if (!opts[s].off) break; } if (s !== G.ui.sel) { G.ui.sel = s; sfx('sel'); } };
+    if (i.l || i.u) step(-1); if (i.r || i.dn) step(1);
+    if (i.ap && !opts[G.ui.sel].off) { result = G.ui.sel; sfx('ok'); return true; }
+    if (i.bp && extra.cancel) { result = -1; sfx('no'); return true; }
+    return false;
+  });
+  G.ui = null; return result;
+}
+async function yesNo(p, title, yes, no, cpuYes) { return (await choose(p, title, [{ label: yes }, { label: no }], () => cpuYes ? 0 : 1)) === 0; }
+
+// ---- movement (also used to preview a card's landing spot) ----
+function simMove(p, n, assumeExit = true) {
+  let lane = p.lane, pos = p.pos, want = p.wantExit, passStart = false, gateOffer = false, blocked = false;
+  const path = [];
+  for (let s = 0; s < n; s++) {
+    if (lane === 'loop') {
+      if (isGate(pos) && want) { lane = 'exit'; pos = 0; }
+      else { pos = (pos + 1) % LOOP.length; if (pos === 0) passStart = true; if (isGate(pos) && p.fans >= goal() && assumeExit) { want = true; gateOffer = true; } }
+    } else {
+      if (pos + 1 >= EXIT_LEN - 1 && p.fans < goal()) { blocked = true; break; }
+      pos++;
+    }
+    path.push([lane, pos]);
+    if (lane === 'exit' && pos >= EXIT_LEN - 1) return { lane, pos, path, escape: true, passStart, gateOffer };
+  }
+  return { lane, pos, path, escape: false, passStart, gateOffer, blocked, want };
+}
+async function hopTo(p, lane, pos) {
+  const tunnel = p.lane === 'loop' && p.pos === 3 && lane === 'exit';
+  const from = tunnel ? { x: EXIT[0].x, y: EXIT[0].y + 60 } : spacePos(p); p.lane = lane; p.pos = pos;
+  p.anim = { fx: from.x, fy: from.y, t: 0, d: TEST ? 0.05 : 0.2 }; sfx('hop');
+  await wait(p.anim.d);
+}
+async function moveSteps(p, n) {
+  for (let s = 0; s < n; s++) {
+    if (p.lane === 'loop') {
+      if (isGate(p.pos) && p.wantExit) { p.gate = p.pos; await hopTo(p, 'exit', 0); }
+      else await hopTo(p, 'loop', (p.pos + 1) % LOOP.length);
+    } else {
+      if (p.pos + 1 >= EXIT_LEN - 1 && p.fans < goal()) { await say(`${pname(p)} needs ${goal()} fans to squeeze out!`, 1.3, '#ffb0c8'); return; }
+      await hopTo(p, 'exit', p.pos + 1);
+    }
+    if (p.lane === 'exit' && p.pos >= EXIT_LEN - 1) { G.winner = p; return; }
+    if (p.lane === 'loop' && p.pos === 0) await payday(p);
+    if (p.lane === 'loop' && isGate(p.pos) && !p.wantExit && p.fans >= goal()) {
+      const go = await yesNo(p, `You have ${p.fans} fans. The way out is open${p.pos === 3 ? ' through the crack in the floor' : ''}! Head for the exit?`, 'Go for the exit', 'Keep looping', true);
+      if (go) { p.wantExit = true; await say(`${pname(p)} is heading for the way out!`, 1.2, '#ffe680'); }
+    }
+  }
+}
+async function payday(p) {
+  const n = payAmount(p);
+  addCoins(p, n);
+  await say(`Payday! ${pname(p)} gets ${n} coins.`, 1.0, '#ffe680');
+}
+
+// ---- CPU brain ----
+function spaceValue(p, sp) {
+  switch (sp.type) {
+    case 'plus': return 3; case 'minus': return -3; case 'junk': return 1.2; case 'start': return 1;
+    case 'duel': return p.coins >= 5 ? 1.5 : 0;
+    case 'hang': if (sp.owner == null) return p.coins >= sp.price ? 6 : 0; if (sp.owner === p.seat) return 2; return -sp.rent;
+    case 'fans': return p.coins >= 4 ? 2 + Math.min(3, Math.floor(p.coins / 4)) * 1.5 : 0;
+    case 'shop': return p.coins >= 7 && p.tricks.length < 2 ? 2.5 : 0;
+    case 'crew': return p.coins >= 10 && p.crew.length < 2 && G.crewPool.length ? 4 : 0;
+  }
+  return 0;
+}
+function cpuCardValue(p, v) {
+  const m = simMove(p, v);
+  if (m.escape) return 1000;
+  let s = 0;
+  if (m.lane === 'exit') s += 60 + m.pos * 15;
+  if (m.gateOffer || m.want) s += 40;
+  if (m.passStart) s += payAmount(p) * 0.8;
+  if (m.lane === 'loop') { const sp = LOOP[m.pos]; s += spaceValue(p, sp) + sp.pile * 0.8; }
+  return s - v * 0.35 + rand(0, 1.2);
+}
+
+// ---- a turn ----
+async function takeTurn(p) {
+  G.current = p.seat;
+  await say(`${pname(p)}'s turn`, 0.7, pcol(p));
+  let card = null;
+  while (card == null) {
+    const opts = [], vals = [];
+    p.hand.forEach((ok, k) => { if (ok) { opts.push({ label: String(k + 1), card: k + 1 }); vals.push(k + 1); } });
+    p.tricks.forEach((t, k) => { opts.push({ label: TRICKS[t].name, sub: TRICKS[t].short, trick: k }); });
+    const pickCpu = () => {
+      const tk = p.tricks.findIndex(t => TRICKS[t].cpuWants(p));
+      if (tk >= 0) return vals.length + tk;
+      let bi = 0, bv = -1e9; vals.forEach((v, k) => { const s = cpuCardValue(p, v); if (s > bv) { bv = s; bi = k; } });
+      return bi;
+    };
+    const k = await choose(p, 'Pick a move card', opts, pickCpu, { kind: 'hand' });
+    const o = opts[k];
+    if (o.trick != null) { const t = p.tricks.splice(o.trick, 1)[0]; await TRICKS[t].use(p); if (G.winner) return; }
+    else card = o.card;
+  }
+  p.hand[card - 1] = false;
+  await moveSteps(p, card);
+  if (G.winner) return;
+  await landOn(p);
+  if (p.hand.every(h => !h)) { p.hand = [true, true, true, true, true, true]; await say(`${pname(p)} used every card. Fresh hand!`, 0.9); }
+}
+
+// ---- what each space does ----
+async function landOn(p) {
+  if (p.lane === 'exit') return;
+  const sp = LOOP[p.pos]; sp.flash = 1;
+  if (sp.pile) { const n = sp.pile; sp.pile = 0; addCoins(p, n); await say(`${pname(p)} scoops up ${n} spilled coins!`, 1.0, '#ffe680'); }
+  if (p.wantExit) return;
+  switch (sp.type) {
+    case 'plus': addCoins(p, 3); await wait(0.4); break;
+    case 'minus': addCoins(p, -3); await wait(0.4); break;
+    case 'junk': await junkPile(p); break;
+    case 'duel': await duelSpace(p); break;
+    case 'hang': await hangout(p, sp); break;
+    case 'fans': await fanBooth(p); break;
+    case 'shop': await trickShop(p); break;
+    case 'crew': await lostAndFound(p); break;
+  }
+}
+async function hangout(p, sp) {
+  if (sp.owner == null) {
+    if (p.coins < sp.price) { await say(`${sp.name} costs ${sp.price}. ${pname(p)} can't afford it.`, 1.1); return; }
+    const buy = await yesNo(p, `Buy ${sp.name} for ${sp.price} coins? Visitors pay you ${sp.rent}, and it raises your payday.`, `Buy (${sp.price})`, 'Pass', p.coins >= sp.price + 1);
+    if (buy) { addCoins(p, -sp.price); sp.owner = p.seat; p.stats.bought++; await say(`${pname(p)} owns ${sp.name}!`, 1.0, pcol(p)); }
+    return;
+  }
+  if (sp.owner === p.seat) { addCoins(p, 2); await say(`Regulars at ${sp.name} tip ${pname(p)} 2 coins.`, 0.9); return; }
+  const o = G.players[sp.owner];
+  const k = await choose(p, `${sp.name} belongs to ${pname(o)}. Pay ${sp.rent} coins, or duel them for it?`,
+    [{ label: `Pay ${sp.rent}` }, { label: 'Duel the owner', sub: `both put in ${sp.rent}, winner takes it` }],
+    () => (p.coins < sp.rent || Math.random() < 0.35) ? 1 : 0);
+  if (k === 0) { const paid = -addCoins(p, -sp.rent); o.coins += paid; await say(`${pname(p)} pays ${pname(o)} ${paid} coins.`, 1.0); return; }
+  const a = Math.min(sp.rent, p.coins), b = Math.min(sp.rent, o.coins);
+  p.coins -= a; o.coins -= b;
+  const w = await duel(p, o, `Hangout duel at ${sp.name}`);
+  w.coins += a + b; w.stats.won++;
+  await say(`${pname(w)} wins the duel and takes ${a + b} coins!`, 1.3, pcol(w));
+}
+async function fanBooth(p) {
+  const max = Math.min(3, Math.floor(p.coins / 4));
+  if (!max) { await say('Fan Booth: 4 coins per fan. Not enough coins.', 1.0); return; }
+  const opts = [{ label: 'No thanks' }]; for (let n = 1; n <= max; n++) opts.push({ label: `${n} fan${n > 1 ? 's' : ''}`, sub: `${n * 4} coins` });
+  const k = await choose(p, 'Fan Booth: buy some fans? 4 coins each.', opts, () => Math.min(max, Math.floor((p.coins - 2) / 4)), { start: max });
+  if (k > 0) { addCoins(p, -k * 4); addFans(p, k); await say(`${pname(p)} gains ${k} fan${k > 1 ? 's' : ''}!`, 1.0, '#ff8fb3'); }
+}
+async function trickShop(p) {
+  if (p.tricks.length >= 2) { await say('Trick Shop: you can only hold 2 tricks.', 1.0); return; }
+  const ids = Object.keys(TRICKS);
+  const opts = ids.map(id => ({ label: `${TRICKS[id].name} (${TRICKS[id].price})`, sub: TRICKS[id].short, off: p.coins < TRICKS[id].price })).concat([{ label: 'Leave' }]);
+  const k = await choose(p, 'Trick Shop', opts, () => {
+    const l = leader(); if (p.coins >= 7 && l && l !== p) return ids.indexOf('heist');
+    if (p.coins >= 6 && G.players.some(o => o !== p && o.fans >= goal() * 0.6)) return ids.indexOf('drag');
+    return ids.length;
+  });
+  if (k < ids.length) { const t = TRICKS[ids[k]]; addCoins(p, -t.price); p.tricks.push(ids[k]); await say(`${pname(p)} buys ${t.name}.`, 0.9); }
+}
+async function lostAndFound(p) {
+  if (!G.crewPool.length || p.crew.length >= 2) { await say('Lost & Found: nobody is waiting here right now.', 1.0); return; }
+  const who = G.crewPool[0];
+  if (p.coins < 10) { await say(`${CASTI[who].name} wants to join, but it costs 10 coins.`, 1.1); return; }
+  const yes = await yesNo(p, `${CASTI[who].name} is in the Lost & Found. Recruit them for 10? Crew adds 2 to your payday.`, 'Recruit (10)', 'Pass', true);
+  if (yes) { G.crewPool.shift(); addCoins(p, -10); p.crew.push(who); await say(`${CASTI[who].name} joins ${pname(p)}'s crew!`, 1.1, pcol(p)); }
+}
+async function pickTarget(p, title, cpuScore) {
+  const others = G.players.filter(o => o !== p);
+  const k = await choose(p, title, others.map(o => ({ label: pname(o), sub: `${o.fans} fans, ${o.coins} coins` })), () => {
+    let bi = 0, bs = -1e9; others.forEach((o, i) => { const s = cpuScore(o); if (s > bs) { bs = s; bi = i; } }); return bi;
+  });
+  return others[k];
+}
+async function duelSpace(p) {
+  if (p.coins < 1) { await say('Duel space, but you have no coins to bet.', 1.0); return; }
+  const o = await pickTarget(p, 'Duel! Pick someone. You each bet up to 5 coins, winner takes all.', o => o.coins + o.fans * 0.5 + rand(0, 2));
+  const a = Math.min(5, p.coins), b = Math.min(5, o.coins);
+  p.coins -= a; o.coins -= b;
+  const w = await duel(p, o, 'Duel!');
+  w.coins += a + b; w.stats.won++;
+  await say(`${pname(w)} wins the duel and ${a + b} coins!`, 1.3, pcol(w));
+}
+async function duel(a, b, label) {
+  const ranks = await runMinigame(pick(MINI_IDS), [a.seat, b.seat], label);
+  if (ranks[a.seat] === ranks[b.seat]) return Math.random() < 0.5 ? a : b;
+  return ranks[a.seat] < ranks[b.seat] ? a : b;
+}
+
+// ---- trick cards ----
+const TRICKS = {
+  drag: {
+    name: 'Drag Back', price: 6, short: 'pull someone back (off the exit path)',
+    cpuWants: p => G.players.some(o => o !== p && onExitRun(o)),
+    async use(p) {
+      const t = await pickTarget(p, 'Drag Back: who gets pulled back?', o => (onExitRun(o) ? 100 : 0) + o.fans);
+      if (onExitRun(t)) { await handGrab(t); t.pos = ((t.lane === 'exit' ? (t.gate || 15) : t.pos) - 3 + LOOP.length) % LOOP.length; t.lane = 'loop'; t.wantExit = false; t.anim = null; await say(`${pname(p)} drags ${pname(t)} away from the exit!`, 1.4, '#ff9b8a'); }
+      else { t.pos = (t.pos - 4 + LOOP.length) % LOOP.length; t.anim = null; await say(`${pname(p)} drags ${pname(t)} back 4 spaces!`, 1.2, '#ff9b8a'); }
+      sfx('whoosh');
+    },
+  },
+  heist: {
+    name: 'Fan Heist', price: 7, short: 'steal 3 fans',
+    cpuWants: p => { const l = leader(); return l && l !== p && l.fans >= 2; },
+    async use(p) {
+      const t = await pickTarget(p, 'Fan Heist: steal 3 fans from who?', o => o.fans * 2 + (onExitRun(o) ? 20 : 0));
+      const n = Math.min(3, t.fans); addFans(t, -n); addFans(p, n);
+      await say(`${pname(p)} steals ${n} fans from ${pname(t)}!`, 1.3, '#ff8fb3');
+    },
+  },
+};
+
+// ---- Junk Pile surprises ----
+const JUNK = [
+  ['Found loose change under a tape roll! +5 coins.', p => addCoins(p, 5)],
+  ['A crumb landed on you. Somehow fans love it. +2 fans.', p => addFans(p, 2)],
+  ['Rolled under a battery and lost 4 coins.', p => addCoins(p, -4)],
+  ['Fan mail from the pen cup! +1 fan and 2 coins.', p => { addFans(p, 1); addCoins(p, 2); }],
+  ['Tangled in a hair tie. Embarrassing. -1 fan.', p => addFans(p, -1)],
+  ['A free trick card was stuck to a sticky note!', p => { if (p.tricks.length < 2) p.tricks.push(pick(Object.keys(TRICKS))); else addCoins(p, 3); }],
+  ['Static cling! You swap places with someone at random.', async p => {
+    const o = pick(G.players.filter(x => x !== p));
+    [p.lane, o.lane] = [o.lane, p.lane]; [p.pos, o.pos] = [o.pos, p.pos]; [p.wantExit, o.wantExit] = [o.wantExit, p.wantExit]; p.anim = o.anim = null;
+    await say(`${pname(p)} and ${pname(o)} trade spots!`, 1.1);
+  }],
+  ['Everyone pays you 1 coin for the drawer gossip.', p => { for (const o of G.players) if (o !== p && o.coins > 0) { o.coins--; p.coins++; } pop(p, '+coins', '#ffd23f'); sfx('coin'); }],
+];
+async function junkPile(p) {
+  const [text, fn] = pick(JUNK);
+  await say('Junk Pile: ' + text, 1.6, '#e7d2ff');
+  await fn(p);
+  await wait(0.3);
+}
+
+// ---- big events: no warning ----
+async function handGrab(p) {
+  const s = spacePos(p); G.hand = { x: s.x, y: s.y, t: 0, who: p };
+  sfx('whoosh'); await wait(TEST ? 0.1 : 0.7); G.hand = null;
+}
+const EVENTS = {
+  hand: async () => {
+    const [a, b] = shuffle(G.players.slice());
+    G.event = 'THE HAND'; sfx('event'); SHAKE = 8;
+    await say('THE HAND reaches into the drawer!', 1.3, '#ffcf9e');
+    await handGrab(a);
+    [a.lane, b.lane] = [b.lane, a.lane]; [a.pos, b.pos] = [b.pos, a.pos]; [a.wantExit, b.wantExit] = [b.wantExit, a.wantExit]; a.anim = b.anim = null;
+    await say(`It picks up ${pname(a)} and drops them where ${pname(b)} was. They swap spots!`, 1.7, '#ffcf9e');
+  },
+  slam: async () => {
+    G.event = 'THE DRAWER SLAMS'; sfx('event'); SHAKE = 22;
+    await say('THE DRAWER SLAMS! Everything slides!', 1.3, '#ffcf9e');
+    let spill = 0;
+    for (const p of G.players) {
+      if (p.lane === 'exit') { if (p.pos > 0) p.pos--; else { p.lane = 'loop'; p.pos = p.gate || 15; } }
+      else p.pos = (p.pos - 2 + LOOP.length) % LOOP.length;
+      if (p.lane === 'loop' && !isGate(p.pos)) p.wantExit = false;
+      p.anim = null; const n = Math.min(2, p.coins); p.coins -= n; spill += n;
+    }
+    const sp = pick(LOOP.filter(s => s.type !== 'start')); sp.pile += spill; sp.flash = 1;
+    await say(`Everyone slides back and drops coins. ${spill} coins land in a pile. First to land there takes them!`, 1.9, '#ffcf9e');
+  },
+  junk: async () => {
+    G.event = 'NEW JUNK DROPS IN'; sfx('event'); SHAKE = 6;
+    const spots = LOOP.filter(s => s.type === 'plus' || s.type === 'minus');
+    const sp = pick(spots);
+    if (G.hangPool.length && Math.random() < 0.65) {
+      const [name, price, rent] = G.hangPool.shift(); Object.assign(sp, { type: 'hang', name, price, rent, owner: null });
+      await say(`NEW JUNK DROPS IN! A ${name} lands in the drawer. It's for sale: ${price} coins.`, 1.9, '#ffcf9e');
+    } else { sp.type = 'junk'; await say('NEW JUNK DROPS IN! A fresh Junk Pile appears.', 1.6, '#ffcf9e'); }
+    sp.flash = 1;
+  },
+};
+async function maybeEvent() {
+  if (G.round < 3 || Math.random() > 0.33) return;
+  const id = pick(Object.keys(EVENTS).filter(k => k !== G.lastEvent));
+  G.lastEvent = id; await EVENTS[id](); G.event = null;
+}
+
+// ---- the round minigame and its rewards ----
+const PLACE_FANS = [3, 2, 1, 0], PLACE_COINS = [6, 4, 2, 1];
+async function roundMinigame() {
+  const id = pick(MINI_IDS);
+  const l = leader(), tax = exitTax();
+  const ranks = await runMinigame(id, [0, 1, 2, 3], `Round ${G.round} minigame`);
+  const rows = G.players.map(p => {
+    const place = ranks[p.seat];
+    let fans = PLACE_FANS[place], coins = PLACE_COINS[place], bonus = 0;
+    if (tax && l && p !== l && place < ranks[l.seat]) bonus = tax;
+    p.fans += fans + bonus; p.coins += coins; if (place === 0) p.stats.won++;
+    return { p, place, fans, coins, bonus };
+  }).sort((a, b) => a.place - b.place);
+  await showResults(MINIS[id].name, rows, tax);
+}
+
+// ---- the whole game ----
+async function playGame(turns) {
+  newGame(turns);
+  scene = BOARD;
+  await say(`Get the most fans and escape the drawer! The way out opens at ${goal()} fans.`, 2.4, '#ffe680');
+  while (!G.winner) {
+    G.current = -1;
+    await say(`Round ${G.round} of ${G.turns}`, 1.0, '#ffe680');
+    if (G.round === G.turns - 2) await say(`Three rounds left. The fan goal starts dropping: now ${goal()}!`, 1.6, '#ffb0c8');
+    await maybeEvent();
+    for (const p of G.players) { await takeTurn(p); if (G.winner) break; }
+    if (G.winner) break;
+    await roundMinigame();
+    if (G.round >= G.turns) {
+      G.finalPick = true;
+      const onExit = G.players.filter(p => p.lane === 'exit');
+      const w = onExit.length ? onExit.sort((a, b) => b.pos - a.pos || b.fans - a.fans)[0]
+        : G.players.slice().sort((a, b) => b.fans - a.fans || b.coins - a.coins)[0];
+      await say('Time is up! The Hand reaches in for the most-loved thing in the drawer...', 2.2, '#ffcf9e');
+      await handGrab(w);
+      G.winner = w; break;
+    }
+    G.round++;
+  }
+  sfx('win');
+  await winnerScreen(G.winner);
+}
+
+// ---- board drawing ----
+const SPACE_STYLE = {
+  start: ['#ffe27a', 'PAY'], plus: ['#5fa8ff', '+3'], minus: ['#ff6b5e', '-3'], junk: ['#b88cff', '?'],
+  duel: ['#ff9f3a', 'VS'], hang: ['#f5ead6', ''], fans: ['#ff8fb3', '♥'], shop: ['#62d6a5', 'TRICK'], crew: ['#5fd3e0', 'CREW'],
+};
+function drawDrawer() {
+  // drawer walls and floor
+  ctx.fillStyle = '#5a3a22'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#c99a62'; ctx.fillRect(40, 100, 1150, 600);
+  ctx.strokeStyle = 'rgba(110,70,35,0.28)'; ctx.lineWidth = 2;
+  for (let y = 120; y < 700; y += 34) { ctx.beginPath(); ctx.moveTo(40, y); ctx.bezierCurveTo(400, y + 10, 800, y - 10, 1190, y + 5); ctx.stroke(); }
+  ctx.lineWidth = 10; ctx.strokeStyle = '#3a2414'; ctx.strokeRect(40, 100, 1150, 600);
+  // the opening: a crack of light at the drawer's front
+  const glow = ctx.createLinearGradient(1150, 0, 1280, 0);
+  glow.addColorStop(0, 'rgba(255,240,180,0)'); glow.addColorStop(1, 'rgba(255,248,210,0.95)');
+  ctx.fillStyle = '#5a3a22'; ctx.fillRect(1186, 100, 94, 600);
+  ctx.fillStyle = glow; ctx.fillRect(1150, 300, 130, 210);
+  ctx.fillStyle = '#fff8d8'; ctx.fillRect(1240, 290, 40, 230);
+  // decoration: junk lying around inside the loop
+  ctx.save(); ctx.globalAlpha = 0.9;
+  ctx.translate(560, 600); ctx.rotate(-0.04); rr(-120, -9, 240, 18, 4); ctx.fillStyle = '#f2d34b'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(120, -9); ctx.lineTo(150, 0); ctx.lineTo(120, 9); ctx.fillStyle = '#e8c39a'; ctx.fill(); ctx.stroke(); ctx.restore();
+  ctx.save(); ctx.translate(770, 560); ctx.beginPath(); ctx.arc(0, 0, 40, 0, 7); ctx.lineWidth = 14; ctx.strokeStyle = '#c9b48a'; ctx.stroke(); ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.beginPath(); ctx.arc(0, 0, 47, 0, 7); ctx.stroke(); ctx.beginPath(); ctx.arc(0, 0, 33, 0, 7); ctx.stroke(); ctx.restore();
+  ctx.save(); ctx.translate(230, 590); ctx.rotate(0.4); ctx.beginPath(); ctx.ellipse(0, 0, 34, 20, 0, 0, 7); ctx.lineWidth = 4; ctx.strokeStyle = '#d6524a'; ctx.stroke(); ctx.restore();
+}
+function drawSpace(sp, isGate) {
+  const [col, label] = SPACE_STYLE[sp.type];
+  const r = sp.type === 'start' || sp.type === 'hang' ? 38 : 33;
+  if (sp.flash > 0) { ctx.beginPath(); ctx.arc(sp.x, sp.y, r + 10 * sp.flash, 0, 7); ctx.fillStyle = `rgba(255,255,255,${0.5 * sp.flash})`; ctx.fill(); }
+  ctx.beginPath(); ctx.arc(sp.x + 3, sp.y + 5, r, 0, 7); ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.fill();
+  if (sp.type === 'hang') {
+    rr(sp.x - r, sp.y - r, r * 2, r * 2, 12); ctx.fillStyle = sp.owner != null ? COLORS[sp.owner] : col; ctx.fill();
+    ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.stroke();
+    // little building
+    ctx.fillStyle = '#fff'; rr(sp.x - 16, sp.y - 6, 32, 22, 3); ctx.fill(); ctx.lineWidth = 2.5; ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(sp.x - 20, sp.y - 5); ctx.lineTo(sp.x, sp.y - 22); ctx.lineTo(sp.x + 20, sp.y - 5); ctx.closePath(); ctx.fillStyle = '#7a4a2a'; ctx.fill(); ctx.stroke();
+    txt(sp.owner != null ? 'rent ' + sp.rent : sp.price + 'c', sp.x, sp.y + 27, 12, INK);
+    const words = sp.name.split(' ');
+    const label2 = words.length > 2 ? [words.slice(0, 2).join(' '), words.slice(2).join(' ')] : [sp.name];
+    label2.forEach((l, i) => txt(l, sp.x, sp.y + (sp.y > 600 ? -50 - (label2.length - 1 - i) * 13 : 50 + i * 13), 12, '#fff', 'center', 3));
+  } else {
+    ctx.beginPath(); ctx.arc(sp.x, sp.y, r, 0, 7); ctx.fillStyle = col; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.stroke();
+    if (sp.type === 'fans') heartIcon(sp.x, sp.y + 2, 13);
+    else txt(label, sp.x, sp.y + 1, label.length > 3 ? 13 : 22, INK);
+  }
+  if (isGate) {
+    ctx.lineWidth = 6; ctx.strokeStyle = '#ffe680'; ctx.beginPath(); ctx.arc(sp.x, sp.y, r + 9 + Math.sin(T * 4) * 2, 0, 7); ctx.stroke();
+    txt(sp.i === 3 ? 'CRACK' : 'GATE', sp.x + 52, sp.y - 34, 13, '#ffe680', 'center', 3);
+    if (sp.i === 3) { ctx.beginPath(); ctx.moveTo(sp.x + 40, sp.y + 10); ctx.lineTo(sp.x + 58, sp.y + 4); ctx.lineTo(sp.x + 66, sp.y + 16); ctx.lineTo(sp.x + 84, sp.y + 8); ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.stroke(); }
+  }
+  if (sp.pile) { coinIcon(sp.x + 22, sp.y - 24, 11); txt(String(sp.pile), sp.x + 22, sp.y - 24, 11, INK); }
+  sp.flash = Math.max(0, sp.flash - 0.03);
+}
+function pieceXY(p) {
+  const to = spacePos(p);
+  const same = G.players.filter(o => o.lane === p.lane && o.pos === p.pos);
+  const idx = same.indexOf(p), off = same.length > 1 ? [[-16, -10], [16, -10], [-16, 12], [16, 12]][idx] : [0, 0];
+  let x = to.x + off[0], y = to.y + off[1], jump = 0;
+  if (p.anim) {
+    const k = Math.min(1, p.anim.t / p.anim.d); x = lerp(p.anim.fx + off[0], x, k); y = lerp(p.anim.fy + off[1], y, k); jump = Math.sin(Math.PI * k) * 26;
+    if (k >= 1) p.anim = null;
+  }
+  return [x, y - jump];
+}
+function drawPieces() {
+  const order = G.players.map(p => [p, ...pieceXY(p)]).sort((a, b) => a[2] - b[2]);
+  for (const [p, x, y] of order) {
+    p.crew.forEach((c, i) => drawChar(c, x - 30 - i * 16, y + 4, 0.38, { seed: i + 5, noShadow: true }));
+    ctx.beginPath(); ctx.ellipse(x, y + 22, 22, 8, 0, 0, 7); ctx.fillStyle = pcol(p); ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = INK; ctx.stroke();
+    const cur = G.current === p.seat;
+    drawChar(p.char, x, y - 4, cur ? 0.66 : 0.58, { seed: p.seat * 3, walk: !!p.anim, mood: p === G.winner ? 'big' : 'happy', noShadow: true, cheer: p.wantExit });
+    if (cur) { ctx.beginPath(); ctx.moveTo(x - 8, y - 58); ctx.lineTo(x + 8, y - 58); ctx.lineTo(x, y - 48); ctx.closePath(); ctx.fillStyle = pcol(p); ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = INK; ctx.stroke(); }
+  }
+}
+function drawHUD() {
+  const l = leader();
+  G.players.forEach((p, i) => {
+    const x = 8 + i * 318, y = 6, w = 308, h = 88, cur = G.current === p.seat;
+    panel(x, y, w, h, cur ? '#fff8ea' : '#efe2c8', cur ? pcol(p) : INK, 12, cur ? 6 : 3);
+    ctx.fillStyle = pcol(p); rr(x + 6, y + 6, 66, h - 12, 9); ctx.fill();
+    drawChar(p.char, x + 39, y + 42, 0.62, { seed: p.seat * 3, noShadow: true, still: !cur });
+    if (p === l) crownIcon(x + 39, y + 10, 0.9);
+    txt(pname(p), x + 82, y + 18, 17, INK, 'left');
+    txt(SEATS[p.seat].cpu ? 'CPU' : 'P' + (p.seat + 1), x + w - 10, y + 18, 13, COLD[p.seat], 'right');
+    heartIcon(x + 92, y + 45, 10); txt(String(p.fans), x + 106, y + 45, 20, INK, 'left');
+    coinIcon(x + 160, y + 45, 10); txt(String(p.coins), x + 174, y + 45, 20, INK, 'left');
+    if (p.crew.length) { txt('crew ' + p.crew.length, x + 225, y + 45, 13, INK, 'left'); }
+    p.tricks.forEach((t, k) => { rr(x + 268 + k * 0, y + 30 + k * 22, 30, 18, 4); ctx.fillStyle = '#62d6a5'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = INK; ctx.stroke(); txt(t === 'drag' ? 'DRG' : 'HST', x + 283, y + 39 + k * 22, 10, INK); });
+    // countdown hand: everyone can read what everyone has left
+    for (let k = 0; k < 6; k++) {
+      const cx = x + 82 + k * 22, cy = y + 64, ok = p.hand[k];
+      rr(cx, cy, 18, 18, 4); ctx.fillStyle = ok ? '#fff' : 'rgba(0,0,0,0.12)'; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = ok ? INK : 'rgba(0,0,0,0.25)'; ctx.stroke();
+      txt(String(k + 1), cx + 9, cy + 10, 12, ok ? INK : 'rgba(0,0,0,0.3)');
+    }
+    if (onExitRun(p)) txt('ESCAPING!', x + 220, y + 73, 13, '#c0392b', 'center');
+  });
+}
+function drawCenter() {
+  const cx = 495;
+  panel(cx - 205, 196, 410, 70, 'rgba(255,244,224,0.92)', INK, 14, 3);
+  txt(`Round ${G.round} / ${G.turns}`, cx, 216, 20, INK);
+  txt(`Way out opens at ${goal()} fans`, cx, 244, 17, '#b03a5b');
+  const tax = exitTax();
+  if (tax) txt(`EXIT TAX: +${tax} fans for beating the leader`, cx, 284, 15, '#fff', 'center', 4);
+  if (G.msg) {
+    const lines = wrapText(G.msg.text, 560, 22);
+    const h = 26 + lines.length * 28, y = 330;
+    panel(cx - 300, y - 16, 600, h, 'rgba(42,29,20,0.88)', G.msg.col, 14, 3);
+    lines.forEach((l, i) => txt(l, cx, y + 8 + i * 28, 22, G.msg.col));
+  }
+  if (G.ui) drawMenu(G.ui, cx);
+}
+function drawMenu(ui, cx) {
+  const p = ui.p, y0 = 455;
+  const title = wrapText(ui.title, 600, 18);
+  title.forEach((l, i) => txt(l, cx, y0 + i * 22, 18, '#fff', 'center', 4));
+  const y = y0 + title.length * 22 + 10;
+  if (ui.kind === 'hand') {
+    const n = ui.opts.length, cw = 62, gap = 10, tw = ui.opts.reduce((s, o) => s + (o.trick != null ? 110 : cw) + gap, -gap);
+    let x = cx - tw / 2;
+    ui.opts.forEach((o, i) => {
+      const w = o.trick != null ? 110 : cw, sel = i === ui.sel, yy = y + (sel ? -10 : 0);
+      panel(x, yy, w, 84, o.trick != null ? '#c9f2df' : '#fffdf6', sel ? pcol(p) : INK, 10, sel ? 5 : 3);
+      if (o.trick != null) { wrapText(o.label, w - 10, 15).forEach((l, k) => txt(l, x + w / 2, yy + 22 + k * 17, 15, INK)); txt('trick', x + w / 2, yy + 70, 11, '#2b7a55'); }
+      else txt(o.label, x + w / 2, yy + 42, 36, INK);
+      x += w + gap;
+    });
+    const o = ui.opts[ui.sel];
+    if (o && o.card) {   // preview where this card lands
+      const m = simMove(p, o.card, true);
+      m.path.forEach(([lane, pos], k) => { const s = lane === 'exit' ? EXIT[pos] : LOOP[pos]; ctx.beginPath(); ctx.arc(s.x, s.y, k === m.path.length - 1 ? 44 + Math.sin(T * 8) * 3 : 8, 0, 7); ctx.lineWidth = 5; ctx.strokeStyle = pcol(p); if (k === m.path.length - 1) ctx.stroke(); else { ctx.fillStyle = pcol(p); ctx.fill(); } });
+      if (m.escape) txt('ESCAPE!', cx, y + 104, 18, '#ffe680', 'center', 4);
+    }
+  } else {
+    const n = ui.opts.length, bw = Math.min(190, (600 - (n - 1) * 10) / n);
+    let x = cx - (n * bw + (n - 1) * 10) / 2;
+    ui.opts.forEach((o, i) => {
+      const sel = i === ui.sel;
+      panel(x, y + (sel ? -6 : 0), bw, 62, o.off ? '#9a8f80' : sel ? '#fff8ea' : '#e9dcc2', sel ? pcol(p) : INK, 10, sel ? 5 : 3);
+      const ls = wrapText(o.label, bw - 12, 16);
+      ls.forEach((l, k) => txt(l, x + bw / 2, y + (sel ? -6 : 0) + (o.sub ? 18 : 31) - (ls.length - 1) * 8 + k * 17, 16, INK));
+      if (o.sub) wrapText(o.sub, bw - 10, 11).slice(0, 2).forEach((l, k) => txt(l, x + bw / 2, y + (sel ? -6 : 0) + 40 + k * 12, 11, '#6b5a48'));
+      x += bw + 10;
+    });
+  }
+  if (!ui.cpu) { btnIcon(cx - 40, y + 118, 'A', BTN.A); txt('choose', cx - 22, y + 118, 14, '#fff', 'left', 3); }
+  else txt('CPU is thinking...', cx, y + 118, 14, '#fff', 'center', 3);
+}
+function drawHand() {
+  if (!G.hand) return;
+  const h = G.hand; h.t += 1 / 60;
+  const k = Math.min(1, h.t / 0.35), y = lerp(-260, h.y - 60, easeOut(k));
+  ctx.save(); ctx.translate(h.x, y);
+  ctx.fillStyle = '#f0c09a'; ctx.strokeStyle = INK; ctx.lineWidth = 5;
+  rr(-55, -300, 110, 250, 30); ctx.fill(); ctx.stroke();
+  for (let f = 0; f < 4; f++) { rr(-52 + f * 27, -70, 24, 70 + (f === 1 || f === 2 ? 14 : 0), 12); ctx.fill(); ctx.stroke(); }
+  ctx.restore();
+}
+function easeOut(t) { return 1 - (1 - t) * (1 - t); }
+const BOARD = {
+  update(dt) {
+    for (const p of G.players) if (p.anim) p.anim.t += dt;
+    FLOATS = FLOATS.filter(f => (f.t += dt) < 1.2);
+  },
+  draw() {
+    drawDrawer();
+    // exit path
+    for (let k = 0; k < EXIT_LEN; k++) {
+      const e = EXIT[k], last = k === EXIT_LEN - 1;
+      ctx.beginPath(); ctx.arc(e.x, e.y, last ? 46 : 28, 0, 7); ctx.fillStyle = last ? '#fff6c4' : '#ffe27a'; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.stroke();
+      if (last) txt('WAY OUT', e.x, e.y, 13, INK);
+    }
+    ctx.setLineDash([8, 8]); ctx.lineWidth = 4; ctx.strokeStyle = '#ffe680'; ctx.beginPath(); ctx.moveTo(LOOP[15].x + 40, LOOP[15].y); ctx.lineTo(EXIT[0].x - 30, EXIT[0].y); ctx.stroke(); ctx.setLineDash([]);
+    LOOP.forEach((sp, i) => drawSpace(sp, isGate(i)));
+    drawCenter();
+    drawPieces();
+    for (const f of FLOATS) txt(f.text, f.x, f.y - f.t * 40, 18, f.col, 'center', 4);
+    drawHUD();
+    drawHand();
+    if (G.event) txt(G.event, W / 2, 128, 40, '#ffcf9e', 'center', 8);
+  },
+};
+// ---- screens: title, join, minigame intro/play/results, winner ----
+
+function runMinigame(id, seats, label) {
+  const M = MINIS[id], back = scene;
+  return new Promise(res => {
+    const ready = {}; seats.forEach(s => ready[s] = SEATS[s].cpu);
+    let t = 0;
+    scene = {
+      update(dt) {
+        t += dt;
+        for (const s of seats) if (!SEATS[s].cpu && sin(s).ap && t > 0.4) { if (!ready[s]) sfx('ok'); ready[s] = true; }
+        if ((seats.every(s => ready[s]) && t > (TEST ? 0.1 : 1.2))) start();
+      },
+      draw() {
+        ctx.fillStyle = '#2a1d14'; ctx.fillRect(0, 0, W, H);
+        ctx.fillStyle = '#3a2818'; for (let i = 0; i < 12; i++) { ctx.beginPath(); ctx.arc((i * 137) % W, (i * 271) % H, 60 + (i % 3) * 30, 0, 7); ctx.fill(); }
+        txt(label, W / 2, 60, 22, '#ffcf9e');
+        txt(M.kind, W / 2, 110, 26, '#ff9f3a', 'center', 5);
+        txt(M.name, W / 2, 165, 64, '#fff4e0', 'center', 10);
+        wrapText(M.how, 760, 24).forEach((l, i) => txt(l, W / 2, 240 + i * 32, 24, '#fff4e0'));
+        let cx = W / 2 - 200;
+        M.controls.forEach(([k, what]) => {
+          if (k === 'stick') { ctx.beginPath(); ctx.arc(cx, 375, 14, 0, 7); ctx.fillStyle = '#555'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.stroke(); }
+          else btnIcon(cx, 375, k, BTN[k]);
+          txt(what, cx + 22, 375, 20, '#fff', 'left'); cx += 260;
+        });
+        seats.forEach((s, i) => {
+          const x = W / 2 + (i - (seats.length - 1) / 2) * 230, y = 520;
+          panel(x - 95, y - 75, 190, 190, ready[s] ? '#fff4e0' : '#8b7a66', COLORS[s], 16, 6);
+          drawChar(SEATS[s].char, x, y, 1.1, { seed: s, cheer: ready[s], mood: ready[s] ? 'big' : 'happy' });
+          txt(SEATS[s].cpu ? 'CPU' : 'P' + (s + 1), x, y + 70, 20, COLORS[s], 'center', 4);
+          txt(ready[s] ? 'READY!' : 'press A', x, y + 96, 18, ready[s] ? '#3fb35a' : '#fff', 'center', 4);
+        });
+      },
+    };
+    function start() {
+      const g = M.create(seats);
+      let cd = TEST ? 0.1 : 3, lastN = 4, end = 0;
+      scene = {
+        update(dt) {
+          if (cd > 0) { cd -= dt; const n = Math.ceil(cd); if (n !== lastN && n > 0) { lastN = n; sfx('tick'); } if (cd <= 0) sfx('go'); return; }
+          if (!g.done) { g.update(dt); return; }
+          end += dt; if (end > (TEST ? 0.2 : 1.6)) { (window.__minilog = window.__minilog || []).push([id, +g.t.toFixed(1), seats.length]); scene = back; res(g.ranks); }
+        },
+        draw() {
+          g.draw();
+          if (cd > 0) txt(String(Math.ceil(cd)), W / 2, H / 2 - 40, 140, '#fff', 'center', 14);
+          else if (g.t < 0.6) txt('GO!', W / 2, H / 2 - 40, 140, '#ffe680', 'center', 14);
+          if (!g.done && cd <= 0) txt(String(Math.max(0, Math.ceil(g.limit - g.t))), W / 2, 40, 36, '#fff', 'center', 6);
+          if (g.done) {
+            txt('FINISH!', W / 2, H / 2 - 40, 110, '#ffe680', 'center', 14);
+            const best = seats.filter(s => g.ranks[s] === 0);
+            txt(best.map(s => CASTI[SEATS[s].char].name).join(' & ') + (best.length > 1 ? ' survive!' : ' wins!'), W / 2, H / 2 + 50, 34, '#fff', 'center', 6);
+          }
+        },
+      };
+    }
+  });
+}
+
+function showResults(name, rows, tax) {
+  return new Promise(res => {
+    let t = 0;
+    const back = scene;
+    scene = {
+      update(dt) { t += dt; if ((t > 1 && anyHumanPressed('ap')) || t > (TEST ? 0.3 : 6)) { scene = back; res(); } },
+      draw() {
+        ctx.fillStyle = '#2a1d14'; ctx.fillRect(0, 0, W, H);
+        txt(name + ': results', W / 2, 70, 40, '#fff4e0', 'center', 6);
+        const places = ['1st', '2nd', '3rd', '4th'];
+        rows.forEach((r, i) => {
+          const y = 170 + i * 120, x = 300;
+          panel(x, y - 50, 680, 100, r.place === 0 ? '#fff4c4' : '#efe2c8', COLORS[r.p.seat], 14, 5);
+          txt(places[r.place], x + 50, y, 32, INK);
+          drawChar(r.p.char, x + 140, y - 4, 0.9, { seed: r.p.seat, cheer: r.place === 0, mood: r.place === 0 ? 'big' : r.place === 3 ? 'sad' : 'happy' });
+          txt(pname(r.p), x + 200, y - 18, 22, INK, 'left');
+          heartIcon(x + 212, y + 18, 10); txt('+' + r.fans, x + 228, y + 18, 20, INK, 'left');
+          coinIcon(x + 290, y + 18, 10); txt('+' + r.coins, x + 306, y + 18, 20, INK, 'left');
+          if (r.bonus) txt(`EXIT TAX +${r.bonus} fans`, x + 380, y + 18, 18, '#b03a5b', 'left');
+          txt(`now ${r.p.fans} fan${r.p.fans === 1 ? '' : 's'}, ${r.p.coins} coins`, x + 660, y - 18, 16, '#6b5a48', 'right');
+        });
+        if (tax) txt(`Exit tax is ${tax}: anyone who beat the leader got +${tax} fans.`, W / 2, 668, 18, '#ffb0c8');
+        txt('press A', W / 2, 700, 16, '#fff');
+      },
+    };
+  });
+}
+
+function winnerScreen(p) {
+  return new Promise(res => {
+    let t = 0;
+    const standings = G.players.slice().sort((a, b) => (b === p) - (a === p) || b.fans - a.fans || b.coins - a.coins);
+    scene = {
+      update(dt) { t += dt; if (t > 2 && (anyHumanPressed('ap') || anyHumanPressed('sp'))) { res(); } if (TEST && t > 0.5) { window.__done = { winner: p.char, escaped: !G.finalPick, round: G.round, fans: G.players.map(q => q.fans) }; res(); } },
+      draw() {
+        const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#fff3c2'); g.addColorStop(1, '#f2b05e');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+        ctx.save(); ctx.translate(W / 2, 250); ctx.rotate(T * 0.2);
+        for (let i = 0; i < 12; i++) { ctx.rotate(Math.PI / 6); ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(700, -60); ctx.lineTo(700, 60); ctx.fill(); }
+        ctx.restore();
+        drawChar(p.char, W / 2, 250 + Math.sin(T * 3) * 10, 2.4, { cheer: true, mood: 'big', seed: 1 });
+        txt(`${pname(p)} escaped the drawer!`, W / 2, 80, 52, '#fff', 'center', 10);
+        txt(G.finalPick ? 'Time ran out, and The Hand picked the most-loved thing in the drawer.' : 'They made it out the way out. Everyone else stays in the junk.', W / 2, 410, 22, INK);
+        standings.forEach((q, i) => {
+          const x = 220 + i * 280, y = 520;
+          panel(x - 120, y - 50, 240, 150, '#fff8ea', COLORS[q.seat], 14, 5);
+          drawChar(q.char, x - 60, y + 20, 0.8, { mood: i ? 'sad' : 'big', seed: i, cheer: !i });
+          txt(pname(q), x + 30, y - 22, 17, INK);
+          heartIcon(x + 10, y + 12, 9); txt(String(q.fans), x + 24, y + 12, 18, INK, 'left');
+          coinIcon(x + 10, y + 40, 9); txt(String(q.coins), x + 24, y + 40, 18, INK, 'left');
+          txt(`${q.stats.won} wins, ${q.stats.bought} bought`, x + 30, y + 72, 13, '#6b5a48');
+        });
+        if (t > 2) txt('press A to play again', W / 2, 690, 20, INK);
+      },
+    };
+  });
+}
+
+// ---- title and join ----
+const TURN_CHOICES = [10, 15, 20, 25];
+function titleScreen() {
+  return new Promise(res => {
+    let t = 0;
+    scene = {
+      update(dt) { t += dt; if (t > 0.3 && (anyDevPressed('ap') || anyDevPressed('sp'))) { sfx('ok'); res(); } },
+      draw() {
+        drawDrawerBackdrop();
+        txt('JUNK DRAWER', W / 2, 170, 96, '#ffe680', 'center', 14);
+        txt('working title', W / 2, 240, 20, '#fff4e0');
+        CAST.forEach((c, i) => drawChar(c.id, 130 + i * 92, 420 + Math.sin(T * 2 + i) * 6, 0.95, { seed: i, walk: true, mood: i % 3 ? 'happy' : 'big' }));
+        txt('A party board game for up to 4 players. Most-loved item gets out of the drawer.', W / 2, 545, 22, '#fff4e0');
+        if ((T * 2) % 2 < 1.4) txt('Press A on a controller (or Space / Enter) to start', W / 2, 620, 26, '#fff', 'center', 6);
+      },
+    };
+  });
+}
+function drawDrawerBackdrop() {
+  ctx.fillStyle = '#5a3a22'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#c99a62'; ctx.fillRect(40, 40, W - 80, H - 80);
+  ctx.strokeStyle = 'rgba(110,70,35,0.28)'; ctx.lineWidth = 2;
+  for (let y = 60; y < H - 40; y += 34) { ctx.beginPath(); ctx.moveTo(40, y); ctx.bezierCurveTo(400, y + 10, 800, y - 10, W - 40, y + 5); ctx.stroke(); }
+  ctx.lineWidth = 10; ctx.strokeStyle = '#3a2414'; ctx.strokeRect(40, 40, W - 80, H - 80);
+}
+function joinScreen() {
+  return new Promise(res => {
+    const slots = [0, 1, 2, 3].map(() => ({ dev: null, char: 0, ready: false }));
+    let turnsI = 1, t = 0;
+    const takenBy = (ci, except) => slots.some(s => s !== except && s.dev && s.ready && s.char === ci);
+    scene = {
+      update(dt) {
+        t += dt;
+        for (const d of DEVICES) {
+          const i = IN[d], slot = slots.find(s => s.dev === d);
+          if (!slot) {
+            if (i.ap && t > 0.3) { const free = slots.find(s => !s.dev); if (free) { free.dev = d; free.char = slots.indexOf(free) * 3 % CAST.length; while (takenBy(free.char, free)) free.char = (free.char + 1) % CAST.length; sfx('ok'); } }
+            continue;
+          }
+          if (!slot.ready) {
+            const step = k => { do { slot.char = (slot.char + k + CAST.length) % CAST.length; } while (takenBy(slot.char, slot)); sfx('sel'); };
+            if (i.l) step(-1); if (i.r) step(1);
+            if (i.ap) { if (!takenBy(slot.char, slot)) { slot.ready = true; sfx('ok'); } }
+            if (i.bp) { slot.dev = null; sfx('no'); }
+          } else {
+            if (i.bp) { slot.ready = false; sfx('no'); }
+            if (i.u) { turnsI = (turnsI + 1) % TURN_CHOICES.length; sfx('sel'); }
+            if (i.dn) { turnsI = (turnsI + TURN_CHOICES.length - 1) % TURN_CHOICES.length; sfx('sel'); }
+            const joined = slots.filter(s => s.dev);
+            if ((i.sp || (i.ap && t > 0.5 && false)) && joined.every(s => s.ready)) finish();
+          }
+        }
+      },
+      draw() {
+        drawDrawerBackdrop();
+        txt('Who is playing?', W / 2, 90, 52, '#fff4e0', 'center', 8);
+        txt('Press A to join. Left / Right to pick, A to lock in. Empty seats become CPU players.', W / 2, 145, 20, '#fff4e0', 'center', 4);
+        slots.forEach((s, i) => {
+          const x = W / 2 + (i - 1.5) * 300, y = 380;
+          panel(x - 135, y - 200, 270, 380, s.dev ? '#fff8ea' : 'rgba(255,248,234,0.45)', COLORS[i], 18, 6);
+          txt('P' + (i + 1), x, y - 170, 28, COLORS[i], 'center', 5);
+          if (!s.dev) { txt('press A', x, y - 20, 24, INK); txt('to join', x, y + 10, 18, INK); txt('(CPU if empty)', x, y + 40, 16, '#6b5a48'); return; }
+          const c = CAST[s.char];
+          drawChar(c.id, x, y - 40, 1.7, { seed: i, cheer: s.ready, mood: s.ready ? 'big' : 'happy', walk: !s.ready });
+          txt(c.name, x, y + 70, 24, INK);
+          if (!s.ready) { txt('<', x - 115, y - 40, 40, INK); txt('>', x + 115, y - 40, 40, INK); txt('A to lock in', x, y + 110, 16, '#6b5a48'); }
+          else txt('READY!', x, y + 110, 24, '#3fb35a');
+          txt(DEVNAME[s.dev], x, y + 150, 14, '#6b5a48');
+        });
+        const joined = slots.filter(s => s.dev), allReady = joined.length && joined.every(s => s.ready);
+        panel(W / 2 - 230, 595, 460, 50, '#fff4e0', INK, 12, 3);
+        txt(`Turns: ${TURN_CHOICES[turnsI]}   (Up / Down when ready)`, W / 2, 620, 22, INK);
+        if (allReady && (T * 2) % 2 < 1.4) txt('Press START (or Enter) to play!', W / 2, 680, 28, '#ffe680', 'center', 6);
+      },
+    };
+    function finish() {
+      sfx('ok');
+      const used = slots.filter(s => s.dev).map(s => s.char);
+      const free = shuffle(CAST.map((c, i) => i).filter(i => !used.includes(i)));
+      SEATS = slots.map(s => s.dev ? { dev: s.dev, cpu: false, char: CAST[s.char].id } : { dev: null, cpu: true, char: CAST[free.shift()].id });
+      res(TURN_CHOICES[turnsI]);
+    }
+  });
+}
+
+async function main() {
+  const practice = Q.get('mini');           // ?mini=fidget or ?mini=vacuum : play one minigame on repeat
+  if (practice && MINIS[practice]) {
+    const ids = shuffle(CAST.map(c => c.id));
+    SEATS = [0, 1, 2, 3].map(i => ({ dev: TEST ? null : ['kb1', 'pad0', 'pad1', 'pad2'][i], cpu: TEST || i > 0, char: ids[i] }));
+    scene = { draw() { drawDrawerBackdrop(); } };
+    while (true) await runMinigame(practice, [0, 1, 2, 3], 'Practice');
+  }
+  while (true) {
+    let turns;
+    if (TEST) {
+      const ids = shuffle(CAST.map(c => c.id));
+      SEATS = [0, 1, 2, 3].map(i => ({ dev: null, cpu: true, char: ids[i] }));
+      turns = +(Q.get('turns') || 10);
+    } else {
+      await titleScreen();
+      turns = await joinScreen();
+    }
+    await playGame(turns);
+    if (TEST) { await wait(1e9); }
+  }
+}
+requestAnimationFrame(t => { last = t; requestAnimationFrame(frame); });
+main();
+window.DRAWER = { get G() { return G; }, get scene() { return scene; }, SEATS: () => SEATS };
+</script>
+</body>
+</html>

@@ -1,6 +1,6 @@
 # The drawer game: design notes (Nov 29, 2026)
 
-A brand new game, worked out with Will through decision cards. **Nothing is built yet. Don't write game code until Will says "build".**
+A brand new game, worked out with Will through decision cards. Will said "build" on Nov 29; v0.1 is the first playable (see the bottom).
 
 Working title: not picked. Options so far: Junk Drawer, Drawer Party, Odds & Ends, That Drawer.
 
@@ -93,8 +93,39 @@ Variety in the minigames matters most. The board can stay simple.
 ## Still open
 
 - Card decks beyond the move cards.
-- Title.
+- Title (see the research below).
 
 ## Ideas that were offered and passed on
 
 So the next bot doesn't re-offer them: floppy physics as a must, the four early pitches (Lighthouse, Ghost Diner, Rope & Roof, Tide Tactics), online play, d20 systems (the d20 was only Will's example of a great invented system), per-board rules, character perks.
+
+## Title research (Nov 29)
+
+Will asked for research on marketability. A web check found:
+
+- **Junk Drawer**: taken. A 2023 tile-laying board game of the same name and theme (1 to 4 players) is on Board Game Arena, and itch.io has several. Avoid as the title; fine as a tagline.
+- **Get Me Outta Here**, **Odds & Ends**: taken by several games, and very generic. Avoid.
+- **The Last Drawer**: free, but reads sad or horror.
+- New ideas that look free: **Bric-a-Brawl** (top pick: a junk pun plus party brawl), **Drawerbound**, **Drawer Brawl**, **Junk Jamboree**, **Knick Knack Knockout**.
+- A web search is not a trademark check. Do USPTO and store checks before picking a final title.
+
+## v0.1: first playable (Nov 29)
+
+`drawer/index.html` is the whole game in one file. Open it in Chrome or Edge on the laptop or TV and plug in or pair Xbox controllers. Source is in `drawer/src/`; rebuild with `python3 drawer/build.py`.
+
+- **Controls:** stick or d-pad to move and pick, A to choose, B to back out, START to begin. Keyboard backup: WASD + Space (P1), arrows + Right Shift (P2), Enter to start.
+- **Join:** press A on a controller to join, left/right to pick a character, A to lock in, up/down to set turns (10, 15, 20, 25), START to play. Empty seats become CPU.
+- **Practice one minigame:** open `index.html?mini=fidget` or `index.html?mini=vacuum`.
+- **In this build:** the loop of 24 spaces, payday, coins +/-, Junk Pile (8 surprises), duels, six hangouts (pay rent or duel the owner), two Fan Booths, the Trick Shop (Drag Back, Fan Heist), Lost & Found crew, the three random events, the exit tax, the falling fan goal, and the Hand's pick if time runs out.
+- **Minigames in this build:** Spinning Fidget and Vacuum Cleaner. Duels use them 1v1. Soap Bar Slide and Dust Bunny Dodgeball are next.
+
+### Changes made while building (Will to confirm)
+
+- **Two gates, not one.** With Countdown Hand, everyone moves exactly 21 spaces every 6 turns. With one gate, you passed it about once per game, before you had the fans, so nobody ever escaped in tests. A second gate, a crack in the drawer floor on the left, tunnels to the way out. Now nearly every game ends with a real escape.
+- **Fan goal:** 2 fans per turn chosen (30 for 15 turns), dropping to 75%, 50% and 25% over the last three rounds.
+- **Rewards:** minigame places give 3/2/1/0 fans and 6/4/2/1 coins. Payday is 4 + 2 per hangout + 2 per crew.
+- **Spinning Fidget tuning:** shoves were too strong (3 CPUs fell off in 9 seconds). Now there's a 2.5 second no-shove start, a REVERSE at 15 seconds and a HOLD ON! sudden death after 25.
+
+### Tests
+
+`drawer/tests/`: `cpu-game.js` (whole all-CPU games), `pad.js` (a fake Xbox controller joins and plays), `mini-stats.js` (how long minigames last), `shots.js` and `mini-shot.js` (screenshots). Run with `node`.
