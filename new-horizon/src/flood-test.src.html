@@ -338,8 +338,8 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   var CL = { sponsor1: 0xC9A24A, sponsor2: 0x7A2335, tux: 0x1D2230, canvas: 0xA08A64, work: 0x4B6584, olive: 0x6B6B3F, crew: 0xD8D6CF, doc: 0xE8E4DA, ref1: 0x6E5A48, ref2: 0x5A4E44 };
   function people() {
     var fx = RUN.fam[2], out = [
-      { id: 'noor', name: 'Noor', role: 'Your wife', deck: RUN.fam[1], x: fx[0], z: fx[1], traits: ['calm'], cloth: 0x8A2A3A, skin: SKIN[1], hair: 0x2A1C14, style: 'gown', hairStyle: 'wavy', accent: 0xE6D8B8, eye: 0x3A2410, family: true },
-      { id: 'ila', name: 'Ila', role: 'Your daughter, 7', deck: RUN.fam[1], x: fx[0] + 1.1, z: fx[1] + 0.6, traits: ['child'], cloth: 0xE8C060, skin: SKIN[1], hair: 0x2A1C14, hairStyle: 'curly', pants: 0x3A4A6A, child: true, family: true, leader: 'noor' }
+      { id: 'noor', name: 'Noor', role: 'Your wife', deck: RUN.fam[1], x: fx[0], z: fx[1], traits: ['calm'], cloth: 0x8A2A3A, skin: SKIN[1], hair: 0x2A1C14, style: 'gown', hairStyle: 'wavy', accent: 0xE6D8B8, eye: 0x3A2410, earrings: true, gait: 'light', family: true },
+      { id: 'ila', name: 'Ila', role: 'Your daughter, 7', deck: RUN.fam[1], x: fx[0] + 1.1, z: fx[1] + 0.6, traits: ['child'], cloth: 0xE8C060, skin: SKIN[1], hair: 0x2A1C14, hairStyle: 'curly', pants: 0x3A4A6A, extras: ['satchel'], gait: 'light', child: true, family: true, leader: 'noor' }
     ];
     window.NH_ROSTER.people.forEach(function (r) {
       if (r.x == null || !DECKS[r.deck]) return;
@@ -509,20 +509,22 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   function personMesh(o, scale) { return NH_PEOPLE.make(o, scale); }
   function express(m, kind, dt) { NH_PEOPLE.express(m, kind, dt); }
   function animate(m, e, sp, swimming, t) {
-    var sw = Math.min(1, sp / 2.2), a = Math.sin(e.phase) * 0.75 * sw;
+    var gt = m.gait || NH_PEOPLE.GAITS.normal, sw = Math.min(1, sp / 2.2), a = Math.sin(e.phase) * 0.75 * sw * gt.stride;
     m.legL.rotation.x = a; m.legR.rotation.x = -a; m.armL.rotation.z = 0; m.armR.rotation.z = 0;
     if (swimming) { m.armL.rotation.x = -2.7 + Math.sin(t * 6) * 0.6; m.armR.rotation.x = -2.7 - Math.sin(t * 6) * 0.6; m.legL.rotation.x = 0.4 + Math.sin(t * 8) * 0.3; m.legR.rotation.x = 0.4 - Math.sin(t * 8) * 0.3; }
     else if (e.state === 'panic') { m.armL.rotation.x = -2.3 + Math.sin(t * 11 + e.phase) * 0.5; m.armR.rotation.x = -2.0 + Math.cos(t * 9 + e.phase) * 0.5; }
     else if (e.state === 'trapped') { m.armR.rotation.x = -1.5 - Math.abs(Math.sin(t * 7)) * 0.7; m.armL.rotation.x = -0.3; }
     else if ((e.state === 'follow' || e.state === 'tag') && e.child) { m.armR.rotation.x = -1.0; m.armL.rotation.x = -a * 0.8; }
-    else { m.armL.rotation.x = -a * 0.8; m.armR.rotation.x = a * 0.8; m.armL.rotation.z = -0.08; m.armR.rotation.z = 0.08; }
-    m.fig.position.y = sp > 0.1 && !swimming ? Math.abs(Math.cos(e.phase)) * 0.03 : 0;
+    else { m.armL.rotation.x = -a * gt.arm; m.armR.rotation.x = a * gt.arm; m.armL.rotation.z = -0.08; m.armR.rotation.z = 0.08; }
+    m.fig.position.y = sp > 0.1 && !swimming ? Math.abs(Math.cos(e.phase)) * 0.03 * gt.bob : 0;
+    m.fig.rotation.x = swimming ? 0 : gt.lean * Math.max(sw, 0.3);
     m.head.rotation.x = swimming ? -0.5 : 0;
     if (e.carried) { m.legL.rotation.set(-1.3, 0, -0.35); m.legR.rotation.set(-1.3, 0, 0.35); m.armL.rotation.set(-1.4, 0, 0.5); m.armR.rotation.set(-1.4, 0, -0.5); m.fig.position.y = 0; NH_PEOPLE.bend(m, 0, 0, { sit: true, elbow: -1.2 }); m.head.rotation.x = 0.15; return; }
     if (e.carrying) { m.armR.rotation.set(-0.5, 0, 0.35); m.armL.rotation.x = -a * 0.5; }
     var hurt = (has(e, 'injured') || has(e, 'elderly')) && (e.state === 'tag' || e.state === 'follow') && sp > 0.2;
     if (hurt) { m.armL.rotation.set(-0.3, 0, -1.9); m.legR.rotation.x = -a * 0.35; m.fig.rotation.z = Math.sin(e.phase) * 0.06; } else if (!e.carried) m.fig.rotation.z = 0;
-        if (e.id === 'isolde' && e.state === 'idle' && !swimming) { m.armL.rotation.x = -1.2 - Math.sin(t * 1.3) * 0.3; m.armR.rotation.x = -1.6 - Math.cos(t * 1.1) * 0.3; m.armL.rotation.z = -0.5; m.armR.rotation.z = 0.5; }
+        if (e.talkT > 0 && !swimming && e.state !== 'panic' && e.state !== 'trapped' && !e.carrying) NH_PEOPLE.gesture(m, t, 1);
+    if (e.id === 'isolde' && e.state === 'idle' && !swimming) { m.armL.rotation.x = -1.2 - Math.sin(t * 1.3) * 0.3; m.armR.rotation.x = -1.6 - Math.cos(t * 1.1) * 0.3; m.armL.rotation.z = -0.5; m.armR.rotation.z = 0.5; }
     NH_PEOPLE.bend(m, sw, e.phase, { swim: swimming, elbow: (e.state === 'panic' || swimming) ? -0.5 : null });
   }
 
@@ -551,7 +553,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     clearBubbles();
     G = { t: T_START, running: false, over: false, speed: 1, ents: [], byId: {}, trail: [], breath: 1, shoved: {}, calmed: {}, freed: {}, beatsShown: {}, holdT: 0, calmT: 0, shake: 0, followers: [], seenFam: false, foundFamily: false, flows: {}, hint: '' };
     var st = RUN.start;
-    G.ezra = { id: 'ezra', name: 'Ezra', deck: st[0], x: st[1], z: st[2], vx: 0, vz: 0, r: 0.3, phase: 0, traits: [], m: personMesh({ cloth: 0x23242E, skin: SKIN[1], hair: 0x2A1C14, style: 'suit', tie: 0x7A2335, pants: 0x1D1D24, hairStyle: 'short', beard: true }, 1.04) };
+    G.ezra = { id: 'ezra', name: 'Ezra', deck: st[0], x: st[1], z: st[2], vx: 0, vz: 0, r: 0.3, phase: 0, traits: [], m: personMesh({ cloth: 0x23242E, skin: SKIN[1], hair: 0x2A1C14, style: 'suit', tie: 0x7A2335, pants: 0x1D1D24, hairStyle: 'short', beard: true, gait: 'brisk' }, 1.04) };
     G.ezra.trail = G.trail; attach(G.ezra);
     G.checkpoint = { deck: st[0], x: st[1], z: st[2], label: 'where you started' };
     G.ezra.m.ring.material.color.set(0xF1EAD9); G.ezra.m.ring.material.opacity = 0.9;
@@ -993,14 +995,15 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       if (e.carried && e.carried.m) { m.root.position.set(e.x, e.carried.m.root.position.y + 0.5, e.z); m.fig.rotation.y = e.carried.m.fig.rotation.y; animate(m, e, 0, false, t); if (dist(e, E) < 10) express(m, 'worried', dt); if (m.ring) m.ring.material.opacity = 0; return; }
       m.root.position.set(e.x, swimming ? d * VIS - 0.8 : 0, e.z);
       var sp = Math.hypot(e.vx, e.vz);
-      if (sp > 0.1) { m.fig.rotation.y = Math.atan2(e.vx, e.vz); e.phase += dt * sp * 3.4; }
+      if (sp > 0.1) { m.fig.rotation.y = Math.atan2(e.vx, e.vz); e.phase += dt * sp * 3.4 * (m.gait ? m.gait.rate : 1); }
+      if (e.talkT > 0) e.talkT -= dt;
       animate(m, e, sp, swimming, t);
       var ex = 'worried';
       if (e.state === 'panic' || e.state === 'trapped' || swimming || d > 0.6) ex = 'fear';
       else if (e.state === 'follow' || e.state === 'tag') ex = d < 0.2 ? 'relief' : 'worried';
       else if (e.state === 'idle' && d < 0.05 && !e.family) ex = 'calm';
       if (isE) ex = swimming || G.breath < 0.6 ? 'fear' : 'worried';
-      if (dist(e, E) < 10) express(m, ex, dt);
+      if (dist(e, E) < 10) { express(m, ex, dt); if (e.talkT > 0) m.face.m.scale.y = 0.15 + Math.abs(Math.sin(t * 13)) * 0.6; }
       if (!isE) {
         var col = { follow: 0xD8A64B, tag: 0xD8A64B, go: 0x74C79C, panic: 0xEE7A55, trapped: 0xEE7A55, idle: 0x9AA3B2, search: 0xD49BE8 }[e.state] || 0xffffff;
         if (e.family) col = e.state === 'follow' || e.state === 'tag' ? 0xD8A64B : 0xD49BE8;
@@ -1107,7 +1110,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       if (!multi && e.barked) return;
       if (e.family && (e.state === 'follow' || e.state === 'tag')) return;
       bark(e, multi ? lines[Math.floor(Math.random() * lines.length)] : lines, e.state === 'panic' || e.state === 'trapped');
-      e.barked = true; e.barkCd = multi ? 7 + Math.random() * 4 : 999;
+      e.barked = true; e.talkT = 2.6; e.barkCd = multi ? 7 + Math.random() * 4 : 999;
     });
     bubbles = bubbles.filter(function (b) {
       b.life -= dt;

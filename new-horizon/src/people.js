@@ -47,8 +47,21 @@
     sash: new T.TorusGeometry(0.12, 0.017, 6, 24), belt: new T.TorusGeometry(0.121, 0.013, 6, 24), buckle: new T.BoxGeometry(0.03, 0.022, 0.01),
     shawl: lathe([[0.07, 1.1], [0.15, 1.07], [0.21, 0.98], [0.23, 0.9]], 20), blanket: lathe([[0.06, 1.12], [0.17, 1.08], [0.25, 0.92], [0.27, 0.62]], 20),
     pack: new T.BoxGeometry(0.2, 0.25, 0.1), strap: new T.BoxGeometry(0.025, 0.26, 0.012), button: new T.SphereGeometry(0.009, 6, 4), tie: new T.BoxGeometry(0.028, 0.14, 0.01),
-    ring: new T.RingGeometry(0.3, 0.38, 28)
+    ring: new T.RingGeometry(0.3, 0.38, 28),
+    hatBand: new T.CylinderGeometry(0.115, 0.118, 0.04, 20), brimFront: new T.BoxGeometry(0.11, 0.01, 0.07), beret: new T.CylinderGeometry(0.13, 0.12, 0.035, 20),
+    capTall: new T.CylinderGeometry(0.11, 0.112, 0.065, 20), toque: new T.CylinderGeometry(0.1, 0.095, 0.15, 16), puff: new T.SphereGeometry(0.11, 12, 8),
+    brimWide: new T.CylinderGeometry(0.2, 0.2, 0.012, 24), crown: new T.CylinderGeometry(0.095, 0.105, 0.075, 18), veil: new T.CylinderGeometry(0.19, 0.2, 0.2, 20, 1, true),
+    wrap: new T.SphereGeometry(0.122, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.6), knot: new T.SphereGeometry(0.04, 8, 6), nurse: new T.BoxGeometry(0.11, 0.035, 0.07),
+    beanie: new T.SphereGeometry(0.12, 18, 10, 0, Math.PI * 2, 0, Math.PI * 0.5), bowl: new T.SphereGeometry(0.11, 16, 8, 0, Math.PI * 2, 0, Math.PI * 0.5),
+    pearls: new T.TorusGeometry(0.07, 0.011, 8, 28), stud: new T.SphereGeometry(0.009, 8, 6), brooch: new T.SphereGeometry(0.014, 8, 6), medal: new T.CylinderGeometry(0.018, 0.018, 0.006, 12),
+    lens: new T.TorusGeometry(0.022, 0.004, 6, 16), bridge: new T.BoxGeometry(0.025, 0.004, 0.004), apron: new T.BoxGeometry(0.22, 0.38, 0.012), pouch: new T.BoxGeometry(0.06, 0.07, 0.04),
+    band: new T.TorusGeometry(0.108, 0.008, 6, 24), cup: new T.CylinderGeometry(0.03, 0.03, 0.025, 12), goggle: new T.CylinderGeometry(0.022, 0.022, 0.02, 12),
+    satchel: new T.BoxGeometry(0.15, 0.12, 0.05), steth: new T.TorusGeometry(0.075, 0.006, 6, 20, Math.PI * 1.3), epaul: new T.BoxGeometry(0.08, 0.02, 0.06),
+    neckScarf: new T.TorusGeometry(0.058, 0.026, 8, 18), collar: new T.TorusGeometry(0.048, 0.01, 6, 18), sling: new T.BoxGeometry(0.07, 0.05, 0.2), belly: new T.SphereGeometry(0.12, 16, 12)
   };
+  var GAITS = { normal: { stride: 1, arm: 0.8, bob: 1, lean: 0, rate: 1 }, brisk: { stride: 1.1, arm: 1, bob: 1, lean: 0.05, rate: 1.15 }, heavy: { stride: 0.85, arm: 0.6, bob: 1.5, lean: 0.04, rate: 0.88 },
+    shuffle: { stride: 0.5, arm: 0.3, bob: 0.5, lean: 0.12, rate: 0.8 }, light: { stride: 1, arm: 0.9, bob: 1.3, lean: -0.02, rate: 1.2 }, proud: { stride: 0.9, arm: 0.45, bob: 0.7, lean: -0.07, rate: 0.95 },
+    nervous: { stride: 0.9, arm: 1.25, bob: 1.1, lean: 0.09, rate: 1.3 } };
   function ripple(geo, top, amt, n) { var p = geo.attributes.position; for (var i = 0; i < p.count; i++) { var x = p.getX(i), y = p.getY(i), z = p.getZ(i), r = Math.hypot(x, z), a = Math.atan2(z, x), k = Math.max(0, (top - y)) * amt; if (r < 0.01) continue; var nr = r + Math.sin(a * n) * k; p.setXYZ(i, x / r * nr, y, z / r * nr); } geo.computeVertexNormals(); }
   ripple(G.gown, 0.8, 0.045, 11); ripple(G.coatTail, 0.79, 0.04, 9); ripple(G.blanket, 1.1, 0.035, 8);
   function smat(c, o, tex) { var k = 's' + c + JSON.stringify(o || {}) + (tex || ''); if (!cache[k]) { var mm = new T.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.82, metalness: 0 }, o || {})); if (tex && TEX[tex]) mm.map = TEX[tex]; cache[k] = mm; } return cache[k]; }
@@ -143,12 +156,44 @@
     }
     if (o.accent) add(o.blanket ? G.blanket : G.shawl, dbl(o.accent), 0, 0, 0).scale.set(1, 1, 0.85);
     if (o.bag) { add(G.pack, smat(0x5A4430), 0, 0.88, -0.14); add(G.strap, smat(0x3A2A1A), -0.08, 0.93, 0.1, g, false); add(G.strap, smat(0x3A2A1A), 0.08, 0.93, 0.1, g, false); }
+    // hats
+    var hatC = o.hatColor || shade(o.cloth, 0.8), hm = smat(hatC, null, 'fabric'), ht = o.hat;
+    if (ht === 'flat') { add(G.hatBand, hm, 0, 0.1, 0.005, head).scale.set(1, 1, 1.05); add(G.brimFront, hm, 0, 0.088, 0.1, head).rotation.x = 0.15; }
+    else if (ht === 'beret') { var br = add(G.beret, hm, 0.01, 0.118, -0.005, head); br.rotation.z = 0.18; }
+    else if (ht === 'beanie') add(G.beanie, hm, 0, 0.03, -0.005, head).scale.set(1, 1.15, 1.05);
+    else if (ht === 'captain' || ht === 'officer') { add(G.capTall, smat(ht === 'captain' ? 0xF2F0EA : 0x1D2230), 0, 0.12, 0, head); add(G.band, smat(0xC79A3E, { metalness: 0.5, roughness: 0.4 }), 0, 0.1, 0, head).rotation.x = Math.PI / 2; add(G.brimFront, smat(0x111111, { roughness: 0.3 }), 0, 0.092, 0.1, head).rotation.x = 0.2; }
+    else if (ht === 'chef') { add(G.toque, smat(0xF4F2EC), 0, 0.17, 0, head); add(G.puff, smat(0xF4F2EC), 0, 0.27, 0, head).scale.set(1, 0.6, 1); }
+    else if (ht === 'scarf') { var wr = add(G.wrap, hm, 0, 0.012, -0.01, head); wr.rotation.x = -0.28; wr.scale.set(1.02, 1.12, 1.1); add(G.knot, hm, 0, -0.02, -0.12, head); }
+    else if (ht === 'wide' || ht === 'beekeeper') { add(G.brimWide, hm, 0, 0.085, 0, head); add(G.crown, hm, 0, 0.125, 0, head); if (ht === 'beekeeper') add(G.veil, new T.MeshStandardMaterial({ color: 0xF0EEE6, transparent: true, opacity: 0.35, side: T.DoubleSide, depthWrite: false }), 0, -0.02, 0, head); }
+    else if (ht === 'bowler') { add(G.bowl, hm, 0, 0.07, 0, head).scale.set(1, 1.1, 1.05); add(G.brimWide, hm, 0, 0.075, 0, head).scale.set(0.68, 1, 0.68); }
+    else if (ht === 'nurse') add(G.nurse, smat(0xF4F2EC), 0, 0.13, 0.02, head);
+    // jewelry
+    var gold = smat(0xD9B35A, { metalness: 0.6, roughness: 0.35 });
+    if (o.pearls) add(G.pearls, smat(0xF4EEE4, { roughness: 0.3 }), 0, 1.075, 0.01).rotation.x = Math.PI / 2 - 0.25;
+    if (o.earrings) { add(G.stud, gold, -0.1, -0.025, 0, head); add(G.stud, gold, 0.1, -0.025, 0, head); }
+    if (o.brooch) add(G.brooch, gold, -0.06, 0.99, 0.1);
+    if (o.medal) { var md = add(G.medal, gold, -0.08, 0.96, 0.11); md.rotation.x = Math.PI / 2; add(new T.BoxGeometry(0.02, 0.03, 0.004), smat(0x8A2232), -0.08, 0.99, 0.112); }
+    // kit
+    var ex = o.extras || [];
+    if (ex.indexOf('glasses') >= 0) { var gm = smat(0x2A2420, { metalness: 0.4, roughness: 0.4 }); add(G.lens, gm, -0.035, 0.016, 0.1, head, false); add(G.lens, gm, 0.035, 0.016, 0.1, head, false); add(G.bridge, gm, 0, 0.018, 0.103, head, false); }
+    if (ex.indexOf('apron') >= 0) add(G.apron, smat(o.apronColor || 0xE8E4DA, null, 'fabric'), 0, 0.64, 0.125).scale.set(fem ? 1 : 1.05, 1, 1);
+    if (ex.indexOf('toolbelt') >= 0) { add(G.belt, smat(0x5A3A1E), 0, 0.74, 0).rotation.x = Math.PI / 2; add(G.pouch, smat(0x6A4426), -0.1, 0.71, 0.07); add(G.pouch, smat(0x6A4426), 0.1, 0.71, 0.07); }
+    if (ex.indexOf('vest') >= 0) { var vs = add(torsoGeo(fem), smat(o.vestColor || shade(o.cloth, 0.55), null, 'fabric'), 0, 0, 0.002); vs.scale.set(1.035, 0.98, 0.75); vs.position.y = 0.012; }
+    if (ex.indexOf('goggles') >= 0) { add(G.band, smat(0x3A2A1A), 0, 0.07, 0, head).rotation.x = Math.PI / 2 - 0.25; var gg = smat(0x8AA0A8, { metalness: 0.5, roughness: 0.2 }); add(G.goggle, gg, -0.035, 0.08, 0.09, head).rotation.x = Math.PI / 2 - 0.3; add(G.goggle, gg, 0.035, 0.08, 0.09, head).rotation.x = Math.PI / 2 - 0.3; }
+    if (ex.indexOf('headphones') >= 0) { add(G.band, smat(0x222222), 0, 0.02, 0, head); add(G.cup, smat(0x2A2A2A), -0.105, -0.005, 0, head).rotation.z = Math.PI / 2; add(G.cup, smat(0x2A2A2A), 0.105, -0.005, 0, head).rotation.z = Math.PI / 2; }
+    if (ex.indexOf('satchel') >= 0) { add(G.satchel, smat(0x6A4A2A), 0.15, 0.66, 0.02); var sst = add(G.strap, smat(0x4A321C), 0.02, 0.9, 0.11, g, false); sst.rotation.z = 0.75; sst.scale.y = 1.9; }
+    if (ex.indexOf('stethoscope') >= 0) add(G.steth, smat(0x2A2A2A), 0, 1.06, 0.04).rotation.x = Math.PI / 2 - 0.5;
+    if (ex.indexOf('collar') >= 0) add(G.collar, smat(0xF4F2EC), 0, 1.1, 0).rotation.x = Math.PI / 2;
+    if (ex.indexOf('epaulettes') >= 0) { add(G.epaul, gold, -shX + 0.02, 1.075, 0); add(G.epaul, gold, shX - 0.02, 1.075, 0); }
+    if (ex.indexOf('scarf') >= 0) add(G.neckScarf, smat(o.scarfColor || shade(o.cloth, 1.25), null, 'fabric'), 0, 1.1, 0).rotation.x = Math.PI / 2;
+    if (ex.indexOf('sling') >= 0) { add(G.sling, smat(0xF4F2EC), 0, -0.13, 0.03, AR[1]); }
+    if (ex.indexOf('pregnant') >= 0) add(G.belly, cloth, 0, 0.83, 0.07).scale.set(0.95, 1.05, 0.85);
     if (o.child) head.scale.setScalar(1.22);
     g.scale.setScalar(scale || 1);
     var rootG = new T.Group(); rootG.add(g);
     var ring = null;
     if (o.ring !== false) { ring = new T.Mesh(G.ring, new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0 })); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.04; rootG.add(ring); }
-    return { root: rootG, fig: fig, torso: torso, ring: ring, legL: L[0], kneeL: L[1], legR: Rg[0], kneeR: Rg[1], armL: AL[0], elbowL: AL[1], armR: AR[0], elbowR: AR[1], head: head, face: face, blink: Math.random() * 4, breath: Math.random() * 6 };
+    return { gait: GAITS[o.gait] || GAITS.normal, root: rootG, fig: fig, torso: torso, ring: ring, legL: L[0], kneeL: L[1], legR: Rg[0], kneeR: Rg[1], armL: AL[0], elbowL: AL[1], armR: AR[0], elbowR: AR[1], head: head, face: face, blink: Math.random() * 4, breath: Math.random() * 6 };
   }
 
   function express(m, kind, dt) {
@@ -183,7 +228,7 @@
   var SKIN = [0xE0B896, 0xC68E64, 0x8D5A3B, 0xF0CFAE, 0xA8714C, 0x6E4630];
   // roster entry -> builder look, with defaults by group so the whole ship dresses consistently
   function fromRoster(r) {
-    var L = r.look || {}, o = { cloth: L.cloth, skin: SKIN[L.skin || 0], hair: L.hair, style: L.style, hairStyle: L.hairStyle, accent: L.accent, pants: L.pants, bag: L.bag, child: !!L.child, beard: L.beard, tie: L.tie, eye: L.eye };
+    var L = r.look || {}, o = Object.assign({}, L, { skin: SKIN[L.skin || 0], child: !!L.child });
     if (!o.hairStyle) { var h = 0; for (var i = 0; i < r.id.length; i++) h = (h * 31 + r.id.charCodeAt(i)) % 997; o.hairStyle = ['short', 'crop', 'short', 'curly'][h % 4]; }
     if (r.group === 'sponsor' && o.style !== 'gown' && !o.child) o.style = 'suit';
     if (r.group === 'worker' && !o.style) o.style = 'work';
@@ -191,5 +236,7 @@
     if (r.group === 'crew' && !o.style) o.style = 'work';
     return o;
   }
-  root.NH_PEOPLE = { make: make, express: express, bend: bend, fromRoster: fromRoster, SKIN: SKIN };
+  // hands move while someone talks
+  function gesture(m, t, k) { k = k == null ? 1 : k; m.armR.rotation.x += (-0.55 - Math.sin(t * 2.7) * 0.3) * k; m.armR.rotation.z += 0.25 * k; m.elbowR.rotation.x = -1.1 - Math.sin(t * 3.4) * 0.3 * k; m.armL.rotation.x += (-0.2 + Math.sin(t * 2.1 + 1) * 0.15) * k; m.head.rotation.z = Math.sin(t * 1.7) * 0.06 * k; }
+  root.NH_PEOPLE = { gesture: gesture, GAITS: GAITS, make: make, express: express, bend: bend, fromRoster: fromRoster, SKIN: SKIN };
 })(typeof window !== 'undefined' ? window : this);
