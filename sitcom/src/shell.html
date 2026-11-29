@@ -27,7 +27,7 @@ input[type=text]{font:inherit;color:var(--ink);background:var(--room);border:2px
 .how{color:var(--dim);margin:0;max-width:65ch}
 /* show */
 #show{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;max-width:1500px;margin:0 auto}
-@media (min-width:900px) and (min-aspect-ratio:5/4){#show{grid-template-columns:minmax(0,2.3fr) minmax(260px,1fr);grid-template-rows:auto auto auto auto auto 1fr;height:calc(100vh - 24px)}#script{grid-row:1 / span 6;grid-column:2;max-height:none!important}#scriptTog{display:none!important}}
+@media (min-width:900px) and (min-aspect-ratio:5/4){#show{grid-template-columns:minmax(0,2.3fr) minmax(260px,1fr);grid-template-rows:auto auto auto auto auto auto 1fr;height:calc(100vh - 24px)}#script{grid-row:1 / span 7;grid-column:2;max-height:none!important}#scriptTog{display:none!important}}
 @media (min-width:900px) and (min-aspect-ratio:5/4){body.rm #show{grid-template-columns:minmax(0,1fr)}body.rm #script{display:none}}
 @media (max-width:899px),(max-aspect-ratio:5/4){#choice{position:fixed!important;z-index:5;padding:max(14px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(14px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}}
 #stageWrap{position:relative;aspect-ratio:16/9;max-width:100%;background:#000;border:3px solid var(--line);border-radius:10px;overflow:hidden;align-self:start}
@@ -58,8 +58,10 @@ input[type=text]{font:inherit;color:var(--ink);background:var(--room);border:2px
 #chOpts{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))}
 .opt{display:flex;gap:10px;align-items:flex-start;text-align:left;padding:.6em .7em;min-width:0}.opt em{font-family:var(--disp);font-style:normal;color:var(--gold)}.opt span{display:grid;gap:2px;min-width:0}.opt small{color:var(--dim)}.opt.dice{border-style:dashed;color:var(--dim)}
 #prog{display:flex;align-items:center;gap:10px;font-size:.78rem;color:var(--dim);letter-spacing:.04em}#progTrack{flex:1;height:6px;border-radius:3px;background:rgba(255,255,255,.08);overflow:hidden}#progFill{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--teal),var(--gold));transition:width .6s linear}#progLbl{white-space:nowrap;font-variant-numeric:tabular-nums}
+#chat{display:grid;gap:3px;font-size:.82rem;min-height:0}#chat .cm{animation:cm .35s ease-out;color:var(--ink);opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#chat .cm b{color:var(--teal);font-weight:700}@keyframes cm{from{opacity:0;transform:translateY(6px)}}
+.castb{display:grid;gap:10px}.cb{display:grid;gap:3px}.cbh{display:flex;align-items:center;gap:8px}.cbh i{width:10px;height:10px;border-radius:50%;display:inline-block}.cbh small{margin-left:auto;color:var(--gold)}.cb small{color:var(--dim);font-size:.8rem}.cb small.mem{color:var(--teal)}.cb .bar{display:block;height:5px;border-radius:3px;background:rgba(255,255,255,.08);overflow:hidden}.cb .bar i{display:block;height:100%}
 #scriptTog{justify-self:start;font-size:.8rem;padding:.35em .9em}#scriptTog::after{content:' \25BE'}#scriptTog[aria-expanded="true"]::after{content:' \25B4'}
-@media (max-width:899px),(max-aspect-ratio:5/4){#prog{order:1}#acts{order:2}#bar{order:3}#scriptTog{order:4}#script{order:5}#script.mini{max-height:7.4em;padding-bottom:12px;overflow:hidden}#bar button:not(.aud){font-size:.8rem;padding:.45em .7em}}
+@media (max-width:899px),(max-aspect-ratio:5/4){#chat{order:1}#prog{order:1}#acts{order:2}#bar{order:3}#scriptTog{order:4}#script{order:5}#script.mini{max-height:7.4em;padding-bottom:12px;overflow:hidden}#bar button:not(.aud){font-size:.8rem;padding:.45em .7em}}
 #acts .more{border-style:dashed;color:var(--dim);border-color:var(--line)}#acts:not(.all) .extra{display:none}
 #acts{display:flex;flex-wrap:wrap;gap:6px;align-self:start}#acts button{font-family:var(--disp);font-size:.68rem;letter-spacing:.04em;padding:.6em .7em;border-color:var(--teal);color:var(--teal);flex:1 1 auto}#acts button.fired{background:var(--teal);color:#06201c}
 .card.time{background:radial-gradient(ellipse at 50% 40%,#2c8a96,#12525c 70%,#0b3038)}.card.time #cardTitle{font-family:var(--disp);color:#fff3c4;text-shadow:.07em .07em 0 #082a30;transform:rotate(-3deg);font-size:clamp(1.3rem,5.4vw,3.2rem);max-width:16ch;line-height:1.05}
@@ -99,7 +101,7 @@ input[type=text]{font:inherit;color:var(--ink);background:var(--room);border:2px
 #crSeason{border:2px solid var(--gold);border-radius:12px;padding:12px 14px;max-width:60ch;display:grid;gap:6px}#crSeason h3{margin:0;font-family:var(--disp);color:var(--gold);letter-spacing:.04em}#crSeason dl{margin:0;display:grid;gap:4px}#crSeason dt{font-size:.75rem;color:var(--dim);letter-spacing:.06em}#crSeason dd{margin:0 0 4px}.stl{display:grid;gap:8px}.stl div{display:grid;gap:2px}.stl b{font-weight:700}.stl small{color:var(--dim)}.stl .bar{display:block;height:6px;border-radius:3px;background:rgba(255,255,255,.1);overflow:hidden}.stl .bar i{display:block;height:100%;background:var(--teal)}
 #crMeta{display:grid;gap:8px;max-width:60ch}#crMeta p{margin:0}
 /* clean view: nothing but the screen */
-body.clean #script,body.clean #scriptTog,body.clean #prog,body.clean #acts,body.clean #bar>*:not(#btnClean),body.clean #tick{display:none!important}body.clean #show{grid-template-columns:minmax(0,1fr)!important;height:auto!important;max-width:min(1500px,calc((100vh - 70px)*16/9))}body.clean #bar{justify-content:flex-end;opacity:.45}body.clean #bar:hover,body.clean #bar:focus-within{opacity:1}
+body.clean #script,body.clean #scriptTog,body.clean #chat,body.clean #prog,body.clean #acts,body.clean #bar>*:not(#btnClean),body.clean #tick{display:none!important}body.clean #show{grid-template-columns:minmax(0,1fr)!important;height:auto!important;max-width:min(1500px,calc((100vh - 70px)*16/9))}body.clean #bar{justify-content:flex-end;opacity:.45}body.clean #bar:hover,body.clean #bar:focus-within{opacity:1}
 </style>
 
 <section id="menu">
@@ -133,6 +135,7 @@ body.clean #script,body.clean #scriptTog,body.clean #prog,body.clean #acts,body.
   <div id="choice" hidden><div class="row"><span id="chKind"></span><span id="chWho"></span></div><div id="chBar"><div id="chTime"></div></div><div id="chQ"></div><div id="chOpts"></div></div>
  </div>
  <div id="prog" hidden><div id="progTrack"><i id="progFill"></i></div><span id="progLbl"></span></div>
+ <div id="chat" hidden aria-live="off"></div>
  <button id="scriptTog" type="button" aria-expanded="false">Script</button>
  <div id="script" aria-live="off"></div>
  <div id="acts" aria-label="Couch actions"></div>

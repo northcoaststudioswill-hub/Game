@@ -5,7 +5,7 @@ const dir=path.dirname(fileURLToPath(import.meta.url));
 for(const f of['cast.js','guests.js','layers.js','plots.js','more.js','wild.js','crew.js','edge.js','improv.js','acts.js','deep.js','feed.js','town.js','extra.js','meta.js','engine.js'])vm.runInThisContext(fs.readFileSync(path.join(dir,'../src',f),'utf8'),{filename:f});
 const LE=globalThis.LE,M=LE.Meta,SEASONS=+process.argv[2]||40,EPS=+process.argv[3]||30,errs=[];
 const cal={},byType={},lowT={},midT={};let maxSave=0,cb=0,eps=0,cancels=0,voids=0,settled=0,chalWon=0,chal=0;
-function run(bets,net,couch){for(let s=1;s<=SEASONS;s++){const S=LE.createSeason(s*104729+(bets?1:0)+(net?2:0));M.live=null;M.opt.bets=bets;M.opt.net=net;const r=LE.rng(s*17+3);let staked=0;
+function run(bets,net,couch){for(let s=1;s<=SEASONS;s++){const S=LE.createSeason(s*104729+(bets?1:0)+(net?2:0));M.live=null;M.opt.bets=bets;M.opt.net=net;M.opt.chat=bets&&net;const r=LE.rng(s*17+3);let staked=0;
  for(let e=0;e<EPS;e++){try{
    if(net){M.need(S);for(const o of M.ORDERS)if(r.chance(.12)){const k=o[0],v=k==='theme'?r.pick(Object.keys(M.PREMS)):k==='push'?r.pick(LE.TALKERS):k==='guest'?r.pick(LE.GUEST_IDS):k==='tone'?r.pick(Object.keys(M.TONES)):k==='len'?r.pick(['short','long']):k==='home'?r.pick(Object.keys(LE.SETS)):k==='rivalry'?r.shuffle(LE.TALKERS).slice(0,2).join('|'):k==='comeback'?(S.arch.length?r.pick(S.arch).ep:1):1;M.order(S,k,v)}}
    const E=LE.startEpisode(S);let ans,c,n=0;const seen=new Set();
@@ -24,7 +24,7 @@ function run(bets,net,couch){for(let s=1;s<=SEASONS;s++){const S=LE.createSeason
     if(!(S.bank.coin>=0)||S.bank.coin!==Math.floor(S.bank.coin))throw new Error('bad coin '+S.bank.coin);if(S.bank.coin<50)M.refill(S)}
    if(net){const N=S.net;for(const k of['budget','viewers','rating','ret','cult','contro','approval'])if(!(N[k]>=0)||N[k]!==N[k])throw new Error('bad net '+k+' '+N[k]);cancels+=0}
    const a=S.arch[S.arch.length-1];if(!a||a.ep!==S.ep||!a.title)throw new Error('no archive entry');if(/undefined|NaN|\[object/.test(JSON.stringify(a)))throw new Error('bad archive '+JSON.stringify(a).slice(0,200));
-   if(S.mem.rec.length>20||S.mem.canon.length>12||S.arch.length>40)throw new Error('memory not bounded');
+   if(M.opt.chat){const ch=M.chat();if(ch.length>40||ch.some(p=>/undefined|NaN|\[object/.test(p.t)))throw new Error('bad chat')}if(S.mem.rec.length>20||S.mem.canon.length>12||S.arch.length>40)throw new Error('memory not bounded');
    if(E.ev.some(v=>v.t==='callback'))cb++;
    const sz=JSON.stringify(S).length;if(sz>maxSave)maxSave=sz;
   }catch(x){errs.push((bets?'B':'')+(net?'N':'')+' season '+s+' ep '+(e+1)+': '+x.message);if(errs.length>8)return}}

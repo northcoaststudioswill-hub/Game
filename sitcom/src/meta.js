@@ -18,7 +18,7 @@
    ================================================================ */
 (function(){
 const LE=globalThis.LE;
-const M=LE.Meta={opt:{bets:false,net:false,notify:true,auto:false},live:null,onChange:null,seq:0};
+const M=LE.Meta={opt:{bets:false,net:false,notify:true,auto:false,chat:false},live:null,onChange:null,seq:0};
 const nm=id=>(LE.CAST[id]||{}).name||id,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),ping=(k,d)=>{if(M.onChange)try{M.onChange(k,d)}catch(e){}};
 const GROUPS={absurd:'Absurd comedy',edgy:'Offensive and proud',character:'Here for the characters',chaos:'Chaos',satire:'Social satire',gags:'Running gags',heart:'The feelings people',experimental:'Weird episodes'};
 M.GROUPS=GROUPS;
@@ -318,6 +318,7 @@ M.on=function(S,E,e){need(S);let L=M.live;if(!L||L.E!==E){/* a new episode: anyt
   if(L.markets.length>30)L.markets=L.markets.filter(m=>m.st==='open').concat(L.markets.filter(m=>m.st!=='open').slice(-14))}
  if(e.t==='scene'){if(x.on){for(const id of LE.CAST_IDS){const b=nxStat(S,id)[x.on.indexOf(id)>=0?'s':'c'];b[1]++;if(e.on.indexOf(id)>=0)b[0]++;if(b[1]>240){b[0]/=2;b[1]/=2}}}x.prevOn=x.on;x.on=e.on.slice();
   x.scn={big:0,ent:0,couch:0,neg:0,bro0:e.bro,brick:e.on.indexOf('brick')>=0};x.scenes++;const on=e.on.filter(id=>LE.TALKERS.indexOf(id)>=0);for(let i=0;i<on.length;i++)for(let j=i+1;j<on.length;j++){const k=on[i]<on[j]?on[i]+'|'+on[j]:on[j]+'|'+on[i];if(!S.net.pairs[k]){S.net.pairs[k]=1;x.newPairs++}}}
+ if(M.opt.chat&&!E.dir.endless)liveChat(S,E,L,e);
  if(e.t==='end')endEpisode(S,E,L,e);
  ping('ev',e)};
 function endEpisode(S,E,L,e){const x=L.x,St=S.stat,B=S.bank;closeScene(S,E,x);
@@ -346,6 +347,36 @@ function endEpisode(S,E,L,e){const x=L.x,St=S.stat,B=S.bank;closeScene(S,E,x);
  S.arch.push(a);while(S.arch.length>40){const o=S.arch.shift();S.archOld.n++;if(!S.archOld.best||o.share>S.archOld.best.share)S.archOld.best={ep:o.ep,title:o.title,share:o.share}}
  L.last=a;L.season=null;
  if(E.epIn===LE.SEASON_LEN)L.season=seasonWrap(S,E.season)}
+/* ---------------- live chat: the fans, typing along while it airs ---------------- */
+const short=t=>{t=String(t).replace(/\s+/g,' ').trim();return t.length>60?t.slice(0,57).replace(/\s\S*$/,'')+'...':t};
+const CH={
+ big:[(d,f)=>'"'+short(d.text)+'" I am on the FLOOR',(d,f)=>nm(d.who).toLowerCase()+' has never missed. never.',(d,f)=>'LMAOOOO '+nm(d.who).toUpperCase(),(d,f)=>'rewinding that. rewinding it again.',(d,f)=>'"'+short(d.text)+'" put it on a shirt'],
+ seg:[(d)=>'oh it is '+(SEGN[d.k]||'that bit')+' night',(d)=>'THEY ARE DOING '+String(SEGN[d.k]||'it').toUpperCase(),(d)=>'not '+(SEGN[d.k]||'this')+' again (I am thrilled)',(d)=>'chat. CHAT. '+(SEGN[d.k]||'it')+'.'],
+ fight:[(d)=>'FIGHT FIGHT FIGHT',(d)=>'the couch made '+nm(d.a)+' and '+nm(d.b)+' fight and I support the couch',(d)=>nm(d.b).toLowerCase()+' did NOT deserve that. ok maybe a little'],
+ couch:[(d)=>'whoever is on that couch is unwell',(d)=>'the couch pressed a button again. I love this couch',(d)=>'COUCH. WHY.',(d)=>'the couch is the real main character'],
+ enter:[(d,f)=>f&&f.fav===d.who?'MY FAVORITE IS HERE':'oh no it is '+nm(d.who),(d)=>nm(d.who).toLowerCase()+' walking in like they pay rent',(d)=>'here comes '+nm(d.who).toLowerCase()+'. everybody act natural'],
+ fall:[()=>'friendship ENDED',()=>'oh that is going in the group chat',()=>'they will make up by the tag. they always do. (they never do)'],
+ goalwin:[(d)=>nm(d.who).toUpperCase()+' DID IT. WHAT.',()=>'I have money on the other thing. I have lost money.'],
+ goallose:[()=>'of course not lmao',(d)=>'never in doubt. it was never going to happen.',()=>'the lesson is there is no lesson'],
+ sav:[()=>'THE LIGHT GUY',()=>'hydrate. he said hydrate. I am hydrating.'],
+ patch:[()=>'STOP FUCKING WITH THE GAME',()=>'patch notes are canon to me'],
+ callback:[(d)=>'DEEP CUT. '+short(d.np),()=>'the writers remember (there are no writers)'],
+ title:[(d)=>'"'+d.title+'" lets GOOO',()=>'first time watcher, what am I in for',()=>'sat down. snacks out. ready.'],
+ end:[()=>'see you next week. I have a theory.',()=>'that was the best episode (I say this every week)',()=>'ok but what about the hum']};
+const HATE=['this show is bad and I have watched every episode','I am only here to be mad','turned it off. turned it back on.','worst episode yet (lying)'];
+function liveChat(S,E,L,e){const t=e.t,r=mrng(S,E.evn*31+7);let k=null,d=e;L.cgap=(L.cgap||0)+1;
+ if(t==='line'&&e.sfx==='biglaugh')k='big';else if(t==='seg'&&e.k!=='sav')k='seg';else if(t==='seg')k='sav';else if(t==='fight')k='fight';else if(t==='couch'&&e.kind!=='fight')k='couch';else if(t==='enter'&&!e.couch&&LE.CAST[e.who])k='enter';
+ else if(t==='rel'&&e.d<0)k='fall';else if(t==='goalres')k=e.win?'goalwin':'goallose';else if(t==='patch')k='patch';else if(t==='callback')k='callback';else if(t==='title')k='title';else if(t==='end')k='end';
+ if(!k)return;const must=k==='title'||k==='end'||k==='goalwin'||k==='goallose'||k==='sav'||k==='fight';if(!must&&(L.cgap<5||r.chance(k==='big'?.35:.55)))return;L.cgap=0;
+ const fan=d.who?FANS.find(f=>f.fav===d.who&&r.chance(.6))||r.pick(FANS):r.pick(FANS);let text=fan.hater&&r.chance(.6)?r.pick(HATE):r.pick(CH[k])(d,fan);if(r.chance(.2)&&fan.tic)text+=fan.tic;
+ const p={u:fan.u,t:text,k};(L.chat=L.chat||[]).push(p);if(L.chat.length>40)L.chat.shift();ping('chat',p)}
+M.chat=()=>{const L=M.live;return L&&L.chat?L.chat.slice():[]};
+/* ---------------- the cast, as the season has seen them ---------------- */
+M.castBoard=function(S){need(S);const St=S.stat,N=S.net,L=M.live,x=L&&L.x,out=[];
+ for(const id of LE.CAST_IDS){const C=LE.CAST[id];if(!C)continue;let fr=null,en=null;for(const k in S.rel){const p=k.split('|');if(p.indexOf(id)<0)continue;const o=p[0]===id?p[1]:p[0];if(!LE.CAST[o])continue;const v=S.rel[k];if(v>0&&(!fr||v>fr[1]))fr=[o,v];if(v<0&&(!en||v<en[1]))en=[o,v]}
+  const mem=S.mem.rec.concat(S.mem.canon).filter(z=>(z.who||[]).indexOf(id)>=0).slice(-1)[0];
+  out.push({id,name:C.name,col:C.col,tag:C.tag,lines:St.lines[id]||0,big:St.big[id]||0,pop:M.opt.net&&N.eps?Math.round(N.pop[id]||0):null,tonight:x?x.lines[id]||0:0,friend:fr?nm(fr[0]):'',enemy:en?nm(en[0]):'',mem:mem?mem.np:''})}
+ return out.sort((a,b)=>b.lines-a.lines)};
 /* ---------------- seasons ---------------- */
 function seasonWrap(S,n){const eps=S.arch.filter(a=>a.season===n),B=S.bank,N=S.net,cnt=f=>{const c={};for(const a of eps){const k=f(a);if(k)c[k]=(c[k]||0)+1}return Object.entries(c).sort((a,b)=>b[1]-a[1])[0]};
  const best=eps.slice().sort((a,b)=>b.share-a.share)[0],mvp=cnt(a=>a.cast[0]),quoted=cnt(a=>a.quote&&a.quote.who),wild=eps.slice().sort((a,b)=>(b.couch||0)-(a.couch||0))[0],aw=[];

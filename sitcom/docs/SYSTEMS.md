@@ -94,6 +94,9 @@ Fans now post about ice cream runs and June's crash-outs.
 
 ## Interface
 
+**Pass 39.** *Live chat* is a new toggle under Ways to play. The ten recurring fans type along while the episode airs, about a dozen posts an episode, each one a reaction to a structured event (a big laugh quotes the line, a segment starting, a couch fight, a walk-in, a falling-out, the goal result, the light, a patch, a callback, the title and the end). Two posts at a time show in a strip under the stage and fade; the Fans tab keeps tonight's chat above the post-episode reviews. `@cancel_this_show` mostly complains. Off, nothing is generated. A new *Cast* tab in the remote (always available) shows every regular's all-time lines and big laughs, popularity when the network is on, lines tonight, who they get on with and who they are at odds with (from the relationship scores), and the memory about them the town still brings up.
+
+
 **Pass 38.** An episode clock under the stage (season, episode, which act, roughly how many minutes are left at the current speed). Seven couch moves up front with a "More moves" switch for the other ten (remembered). With the remote open on a wide screen the script column folds away so the stage stays big. On a phone the controls come before the script, which is collapsed to its last few lines with a Script toggle. Segment markets are now priced from how many crew segments actually fit in recent episodes (`S.stat.crewN`).
 
 
