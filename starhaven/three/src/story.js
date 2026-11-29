@@ -7,8 +7,8 @@
   const U = () => S.ui, A = () => S.actors, F = S.flags;
   const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
   const wait = s => new Promise(r => setTimeout(r, s * 1000 / (S.test && S.test.fast ? 8 : 1)));
-  async function lines(list) { for (const [who, text] of list) await U().say(who, text); }
-  async function run(fn) { if (St.busy) return; St.busy = true; S.ui.syncTalk(); const p = A().player; p.control = false; p.vx = p.vz = 0; S.ui.prompt(null); try { await fn(); } finally { p.control = true; St.busy = false; S.ui.syncTalk(); } }
+  async function lines(list) { for (const [who, text, ex] of list) await U().say(who, text, ex); }
+  async function run(fn) { if (St.busy) return; St.busy = true; S.ui.syncTalk(); const p = A().player; p.control = false; p.vx = p.vz = 0; S.ui.prompt(null); try { await fn(); } finally { p.control = true; St.busy = false; S.ui.syncTalk(); for (const q of [p, ...A().npcs]) q.fig.anim.storyExpr = null; } }   // faces relax when the scene ends
 
   // ---- the cast, where they stand at dusk
   St.setup = function () {
@@ -60,9 +60,9 @@
       await lines([
         ['nessa', 'You\'re going out again? There\'s nothing left out there, Wren.'],
         ['wren', 'There\'s always something. You just have to go farther than everyone else.'],
-        ['lissa', 'Bring back anything green? I found seeds in Mother\'s old trunk. When the thaw comes, I want to be ready.'],
-        ['wren', 'I\'ll bring back dinner. Seeds are your department.'],
-        ['nessa', 'Be back before dark. People have seen low stars in the trees again. Don\'t go near them. You know what the Accord says.'],
+        ['lissa', 'Bring back anything green? I found seeds in Mother\'s old trunk. When the thaw comes, I want to be ready.', 'joy'],
+        ['wren', 'I\'ll bring back dinner. Seeds are your department.', 'smile'],
+        ['nessa', 'Be back before dark. People have seen low stars in the trees again. Don\'t go near them. You know what the Accord says.', 'worry'],
         ['wren', 'I know what Corvin pays.'],
       ]);
       S.cam.endCine(0.9); S.ui.cine(false);
@@ -107,7 +107,7 @@
   async function openSatchel(t) {
     t.done = true; S.audio.sfx('word'); S.world.den.satchel.visible = false;
     await S.ui.page('FATHER\'S SATCHEL', drawSatchel, 'His snare tally, in his square hand. A page folded small: "For Wren, when she can draw the bow to her cheek. Silver heads fly true to anything that shines." Wrapped in oilcloth: four arrowheads of pale silver.');
-    await lines([['wren', 'You kept them for me. All this time, out here, you kept them.'], ['narr', 'Silver arrowheads: an arrow loosed at full draw strikes far harder now.']]);
+    await lines([['wren', 'You kept them for me. All this time, out here, you kept them.', 'tears'], ['narr', 'Silver arrowheads: an arrow loosed at full draw strikes far harder now.']]);
     F.silver = 1; S.ui.toast('Silver arrowheads: full-draw arrows strike far harder');
   }
   function drawSatchel(g, W, H) {   // the folded page and the four silver heads, drawn on the page
@@ -125,7 +125,7 @@
     ['TOVE, WHO KEPT THE LAMP AT THE FORD', 'Tove. I\'ve never heard of a ford here. Maybe the river went with her.'],
     ['HALDEN, WHO CARRIED THE SALT OVER THE PASS', 'Halden. Someone loved him enough to carve this in the cold.'],
     ['ILKA, WHO SANG AT THE WELL', 'Ilka. Our well. Somebody sang at our well, and nobody remembers the song.'],
-    ['OSKAR, NINE WINTERS OLD', 'Oskar. Nine. Lissa\'s age.'],
+    ['OSKAR, NINE WINTERS OLD', 'Oskar. Nine. Lissa\'s age.', 'tears'],
     ['MAREN, WHO STRUCK THE STAR AND PAID', 'Maren. She did what I\'m thinking of doing. And this is all that\'s left of her.'],
   ];
   St.names = 0;
@@ -138,8 +138,8 @@
     t.done = true; const k = St.names; St.names++; namesHud(); S.audio.sfx('word');
     const U2 = n.g.userData; U2.mat.color.set('#ffd27a'); U2.glow.material.color.set('#ffd890');
     S.fx.burst(new THREE.Vector3(n.x, S.world.height(n.x, n.z) + 0.9, n.z), ['#ffd27a', '#fff4c0', '#b8a8ff'], 16, 2, 0.28, { up: 1.2, life: 0.8, drag: 2 });
-    const [name, said] = LOST[k];
-    await lines([k === 0 ? ['narr', 'A small stone, leaning, almost buried. Letters cut into it, worn nearly smooth. Wren can read them anyway.'] : ['narr', 'Another of the leaning stones. Another name, worn nearly smooth.'], ['narr', name + '.'], ['wren', said]]);
+    const [name, said, ex] = LOST[k];
+    await lines([k === 0 ? ['narr', 'A small stone, leaning, almost buried. Letters cut into it, worn nearly smooth. Wren can read them anyway.'] : ['narr', 'Another of the leaning stones. Another name, worn nearly smooth.'], ['narr', name + '.'], ['wren', said, ex]]);
     if (St.names === LOST.length) {
       await lines([['wren', 'Tove. Halden. Ilka. Oskar. Maren.'], ['narr', 'She says them all, once, out loud, to the trees. Something in her chest that was cold is not cold any more.'], ['narr', 'Wren feels stronger. (One more wing.)']]);
       S.T.hearts++; A().player.hp = S.T.hearts; S.ui.wings(); S.audio.sfx('chime'); F.allNames = 1;
@@ -162,7 +162,7 @@
     S.ui.goal('Survive the wolves');
     S.ui.toast(S.input.touch ? 'STRIKE to cut, ROLL to dodge a lunge, LOCK to hold one in your eye.' : 'J to cut, K or Space to roll out of a lunge, Tab to lock on.');
     for (const w of A().wolves.filter(q => !q.boss)) { w.home.set(A().player.pos.x + 6, 0, A().player.pos.z + 4); w.pos.set(A().player.pos.x + 10 + Math.random() * 3, 0, A().player.pos.z + (Math.random() - 0.5) * 10); }
-    await U().say('wren', 'There you are. Every rib showing. You\'ve been eating my catches all winter.');
+    await U().say('wren', 'There you are. Every rib showing. You\'ve been eating my catches all winter.', 'fierce');
   }
   St.event = async function (name, w) {
     if (name === 'wolfDown' || name === 'wolfFled') {
@@ -188,7 +188,7 @@
     if (name === 'bossWake' && !St.bossSeen) { St.bossSeen = 1; S.ui.area('THE PALE ALPHA', 'It has been eating well, whatever the winter says'); }
     if (name === 'bossDown') {
       F.alphaDown = 1; St.things.find(t => t.id === 'satchel').hidden = false;
-      await run(async () => { await wait(1.2); await lines([['narr', 'The alpha lies down in the snow it came out of, and does not get up.'], ['wren', 'Something by the mouth of the den. Leather. A buckle.'], ['wren', '... Father\'s satchel.']]); });
+      await run(async () => { await wait(1.2); await lines([['narr', 'The alpha lies down in the snow it came out of, and does not get up.'], ['wren', 'Something by the mouth of the den. Leather. A buckle.'], ['wren', '... Father\'s satchel.', 'surprise']]); });
     }
     if (name === 'down') {
       await run(async () => { await S.ui.fade(true); const p = A().player; p.pos.set(46, S.world.height(46, S.world.roadZ(46)), S.world.roadZ(46)); p.hp = S.T.hearts; S.ui.wings(); for (const q of A().wolves) if (!q.dead) { if (q.boss) { resetBoss(q); continue; } q.state = 'circle'; q.pos.set(70, 0, 0); } S.cam.snapBehind(); await S.ui.fade(false); await lines([['narr', 'She gets up. The cold does not let anyone lie down for long.']]); });

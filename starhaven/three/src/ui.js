@@ -38,13 +38,22 @@
     else { bg(g, 84); g.fillStyle = '#e8c8a8'; g.beginPath(); g.arc(42, 40, 18, 0, 6.3); g.fill(); g.fillStyle = '#3a2a1a'; g.beginPath(); g.arc(42, 32, 19, Math.PI, 0); g.fill(); }
   }
   // a line of dialogue: typed out, then a tap to go on
-  U.say = function (who, text) {
+  // a face to go with each line: given by the story, or read from the words
+  U.guessExpr = function (text) {
+    if (/sorry|gone|lost|nobody|nothing left|dead|never|miss|alone|all that's left/i.test(text)) return 'sad';
+    if (/\?!|!\?/.test(text)) return 'surprise';
+    if (/^\.\.\.|^\u2026/.test(text)) return 'worry';
+    if (/!/.test(text)) return 'smile';
+    if (/\?$/.test(text)) return 'ask';
+    return 'calm';
+  };
+  U.say = function (who, text, expr) {
     const d = $('dialog'), narr = who === 'narr'; document.body.classList.add('talking');
     d.classList.toggle('narr', narr); d.classList.add('show'); $('choices').innerHTML = ''; $('d-next').style.display = '';
     if (!narr) { portrait(who); $('d-name').textContent = (U.NAMES[who] || who).toUpperCase(); }
     const el = $('d-text'); el.textContent = '';
     const speaker = S.actors.npcs.find(n => n.id === who) || (who === 'wren' ? S.actors.player : null);
-    if (speaker) { if (speaker === S.actors.player) speaker.speaking = true; else speaker.talking = true; }
+    if (speaker) { if (speaker === S.actors.player) speaker.speaking = true; else speaker.talking = true; speaker.fig.anim.storyExpr = expr || U.guessExpr(text); }
     return new Promise(res => {
       let i = 0; const step = () => { if (!typing) return; i += 2; el.textContent = text.slice(0, i); if (i % 6 === 0) S.audio.sfx('talk'); if (i >= text.length) typing.done(); };
       const iv = setInterval(step, 22);

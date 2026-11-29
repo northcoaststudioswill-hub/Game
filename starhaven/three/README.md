@@ -70,6 +70,11 @@ aside, and a tap anywhere (the words included) goes on.
   hands folded, Corvin and Tam arms crossed, Rowan chest up with a hand at his belt, Pip unable to keep still.
   Corvin wears a plum coat, a mustard waistcoat with a watch chain and a velvet cap; Rowan ivory and gold with gold
   pauldrons, a sky-blue sash and dark gloves.
+- **Faces that act.** Every face can show calm, a smile, joy (eyes closed in happy arcs), surprise, sadness, tears,
+  fierce, worry (with the anime sweat-drop), shy, hurt (> <) and a one-eyed aim. Each line of a scene sets the
+  speaker's face, chosen by the story at the big moments and read from the words everywhere else; in a fight Wren's
+  face goes fierce, squints down the arrow when she aims, and screws shut when she is hit.
+- **Wren's kit.** A red scarf knotted at her throat, a quiver of grey-goose arrows on her back, a pouch at her belt.
 
 ## Where it came from (the North Coast Kit)
 
