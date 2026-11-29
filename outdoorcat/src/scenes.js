@@ -11,7 +11,7 @@ function ringAt(x,z,r,c,a,glow){mPush();mT(x,.5,z);mS(r);drawT(MESH.ring,{c:hex(
 function discAt(x,z,r,c,a,glow){mPush();mT(x,.45,z);mS(r);drawT(MESH.disc,{c:hex(c),a,unlit:true,glow:!!glow});mPop()}
 function camSet(tx,tz,dt,D,pitch,snap){const k=CAM.init&&!snap?clamp(dt*5,0,1):1;CAM.x=lerp(CAM.x,tx,k);CAM.z=lerp(CAM.z,tz,k);CAM.init=true;
  /* a tall phone sees a narrow slice, so pull back to keep the same width in view */
- D*=Math.pow(Math.max(1,1.5/RN.asp),.85);
+ D*=Math.pow(Math.max(1,1.5/RN.asp),.85);if(CAM.punch>0){D*=1-CAM.punch;CAM.punch=Math.max(0,CAM.punch-dt*.5)}
  let sx=0,sy=0;if(RUN&&RUN.shake>.05){sx=R(-RUN.shake,RUN.shake)*.4;sy=R(-RUN.shake,RUN.shake)*.4}
  if(window.__cam){setCam(window.__cam[0],window.__cam[1],.6);return}
  setCam([CAM.x+sx,Math.sin(pitch)*D+sy,CAM.z+Math.cos(pitch)*D],[CAM.x+sx,5+sy,CAM.z-8],.72)}
@@ -75,7 +75,7 @@ function sceneRaid(dt){const M=RUN.M,S=skyNow(),dk=darkness();setLight(S[0],S[1]
  camSet(C.x+C.ax*14,C.y+C.ay*10,dt,172,1.04);frameBegin();
  draw(M.ground,{tex:TEXGROUND});draw(M.mesh);drawBlds(M);
  if(dk>0)for(const l of M.lamps){if(!seen(l.x,l.y))continue;sprite(l.x,39,l.y+6,26+2*Math.sin(time*3+l.x),hex('#ffe9a0'),.75*dk,true);discAt(l.x,l.y+8,38,'#ffe9a0',.16*dk,true)}
- for(const c of M.cont)if(seen(c.x,c.y))drawCont(c);
+ for(const c of M.cont)if(seen(c.x,c.y)&&(!c.ev||c.ev===RUN.today))drawCont(c);
  for(let i=0;i<M.bowls.length;i++){const w=M.bowls[i];if(seen(w.x,w.y))prop(RUN.bowls[i]?PROP.bowlEmpty:PROP.bowl,w.x,0,w.y)}
  /* the ways home */
  for(const x of M.ext){if(!seen(x.x,x.y))continue;const on=RUN.ext===x,pr=on?clamp(RUN.extT/RAID.extractT,0,1):0;ringAt(x.x,x.y,22,'#a8f080',.55+.25*Math.sin(time*4),true);if(pr>0)discAt(x.x,x.y,22*pr,'#a8f080',.4,true);
@@ -117,7 +117,7 @@ function sceneTitle(dt){setLight([.6,.5,.3],[.95,.6,.4],[.46,.4,.46]);setFog('#e
  CAM.init=false;setCam([160+Math.sin(a)*90,54,210+Math.cos(a)*40],[160,12,120],.72);frameBegin();drawYard();
  shadow(160,150,5.4);drawBeast(ANI.cat,'title',160,150,Math.sin(a)*.9+.2,{happy:true});
  shadow(205,140,7);drawCast('LOUIE',205,140,-1,{id:'tL',happy:true});frameEnd()}
-function drawScene(dt){ADT=(state==='pause'||state==='tree'||state==='stash'||state==='decor'||state==='deploy')?0:dt;
+function drawScene(dt){if(HSTOP>0&&state==='raid')dt=0;ADT=(state==='pause'||state==='tree'||state==='stash'||state==='decor'||state==='deploy')?0:dt;
  if(state==='title')return sceneTitle(dt);
  if(RUN&&(state==='raid'||state==='pause'||state==='over'||state==='win'))return sceneRaid(state==='raid'?dt:0);
  return sceneHome(dt)}

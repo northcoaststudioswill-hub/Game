@@ -27,11 +27,19 @@ Nothing lives on Select.
 - **Home (the yard).** Will, Erin, Louie, Marcus (over the east fence) and the Crow each have a chain of
   three missions (15 total). The **scratching post** is the skill tree, the **cardboard box** is the stash,
   the **toy box** is yard decorations, the **gate** goes out.
-- **Outside (Maple Street and around).** Nine blocks: houses and yards, the park (pond, playground), the
-  alley behind the shops (alley cats, dumpsters), the diner lot (the Dumpster King's corral and hoard) and
-  the junk lot (crates, and the dog). Search things by holding CLAW. You carry 6 things; when full, picking
-  up something worth more spits out the cheapest. Three ways home: HOME, the STORM DRAIN, the CULVERT —
-  stand on one and hold still 3.5 s with nothing chasing you.
+- **Outside (the neighborhood).** Laid out from Will's own map, squared off and squeezed: Lorain Rd across the
+  top with the drive-thru (the Dumpster King's corral and hoard), the thrift store (donation bins) and
+  Fairview Centre (shops, parking lot, the alley behind with the alley cats); W 220th down the middle;
+  Hillsdale, N Park, Parkdale, home's street, Cromwell and Seabury on the east side out to W Park Dr and
+  Bain Park (woods, the creek, the cabin, and the dog); W 221st, Morton Ave, Morton Park (ball field,
+  pool, playground), Spencer and Sharon on the west. Home is a few doors east of 220th with Marcus next
+  door. The corner of the screen names the street or place you are on. Search things by holding CLAW.
+  You carry 6 things; when full, picking up something worth more spits out the cheapest. Four ways home:
+  HOME, the STORM DRAIN behind Fairview Centre, MORTON PARK PATH, the CULVERT in Bain Park — stand on
+  one and hold still 3.5 s with nothing chasing you.
+- **What kind of day it is** is rolled each time you come home and shown on the gate screen: an ordinary
+  day, BIN DAY (cans and bins hold more), PICNIC IN THE PARK (extra baskets, extra crows), THE DOG GOT
+  OUT (he is on Parkdale, Bain Park is unguarded), SHORT DAY (dark comes early, better loot).
 - **Knocked out** = everything you were carrying stays out there. XP from fights is kept.
 - **Day → dusk (2:30) → night (4:30).** After dark raccoons climb out of the bins and hunt you, more every
   half minute. Coming home after dark is one of Louie's missions.
@@ -41,7 +49,8 @@ Nothing lives on Select.
   CLAW — Sharp Claws, Pounce Strike, Hiss, Razor Claws, Nine Lives ·
   PAW — Soft Paws, Ambush, Quick Feet, Double Pounce, Shadow ·
   WHISKER — Deep Pockets, Rope Trap, Keen Nose, Trapper, Pack Rat.
-- **Decorations.** Five are made from loot; twelve are given for finishing missions. Pick one in the toy box,
+- **Decorations.** Five are made from loot; twelve are given for finishing missions. Each one out in the
+  yard is +2 health ("comfort"). Pick one in the toy box,
   walk to where it goes, press CLAW. One of each; placing again moves it.
 
 ## How it is built
@@ -75,6 +84,7 @@ Save key: `outdoorcat-v1` (localStorage).
 node test/play.js     plays the loop with real key presses: missions, gate, search, fight, get home,
                       turn in, buy skills, place a decoration, knockout, night, 150 s of button mashing
 node test/trip.js 8   a mediocre player takes 8 trips; prints time, hits taken, haul - tune against it
+node test/reach.js    flood-fills both maps: every bin, mission item, exit and spawn can be walked to
 node test/shots.js    23 screenshots (look at them before claiming a visual fix)
 node test/phone.js    portrait and landscape phone-size screenshots with touch
 ```
@@ -82,11 +92,12 @@ node test/phone.js    portrait and landscape phone-size screenshots with touch
 ## Canon and placeholders
 
 From Will: it is Will and Erin's cat; Marcus lives next door. Kept from the other games: Marcus opens
-with "Bro. I got an idea." and hates everything; Louie is the dog; Will's phone (SELFIE FLASH) is the
+with "Bro. I got an idea." and hates everything; the map is Will's real neighborhood from his screenshot; Louie is the dog; Will's phone (SELFIE FLASH) is the
 thing he loses at the diner.
 
 **Claude's placeholders — rename or cut freely:** the cat has no name and is drawn as an orange tabby
-with a blue collar; THE CROW; THE DUMPSTER KING; Maple Street / Main Street; every line of dialogue and
+with a blue collar; THE CROW; THE DUMPSTER KING; HOME STREET (I could not read the name of the street home is on); the
+businesses are generic on purpose (THE DRIVE-THRU, THE THRIFT STORE) - only Fairview Centre keeps its name; every line of dialogue and
 all mission and decoration names; the title "Outdoor Cat".
 
 ## Honest state (v0.1)
@@ -96,9 +107,9 @@ all mission and decoration names; the title "Outdoor Cat".
 - **Balance is bot-tuned.** The mediocre bot fills its mouth from the bins around home in about 40 s and
   walks back in; that is the floor. Deeper trips (park, alley, diner, lot) are what the missions push you to.
   Squirrels were oppressive at first (the bot died to acorns every trip) and are now three throws, then they bolt.
-- Animals walk straight at you; there is no pathfinding. They slide along walls and give up if they get far
-  from where they live.
-- No music yet. Sound is the two-voice beeps and noise.
-- Decorations are cosmetic only.
-- One city map. Ideas not built: more districts, indoor places, dropping items on purpose, a second cat
-  (co-op), decorations that do something, the Crow selling tips.
+- Music is a small generated tune (day / dusk / night); it can be switched off in the pause menu.
+- Animals blocked by a wall now slide along it, but there is still no real pathfinding.
+- The map is squared off: Lorain Rd really runs diagonally, W Park Dr curves, and blocks are far shorter
+  than the real ones. If a street is in the wrong place, say which.
+- Ideas not built: Nelson Russ Park and the streets south of Seabury, indoor places, a second cat (co-op),
+  the Crow selling tips.

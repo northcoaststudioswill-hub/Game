@@ -1,15 +1,10 @@
 /* =====================================================================
    OUTDOOR CAT — the two maps
    HOME: Will and Erin's back yard (Marcus is over the east fence).
-   CITY: the neighbourhood. Three blocks across, three down:
-
-      THE ALLEY      | THE DINER        | THE LOT
-      (alley cats)   | (the King's bins)| (the loose dog)
-      ---------------- MAIN ST -----------------------
-      houses         | THE PARK         | houses
-      ---------------- MAPLE ST ----------------------
-      houses         | neighbour, HOME, | houses
-                     | MARCUS           |
+   CITY: the neighborhood, laid out from Will's own map (see buildCity):
+   Lorain Rd with the drive-thru, the thrift store and Fairview Centre
+   across the top, W 220th down the middle, Bain Park on the east side,
+   Morton Park on the west, home a few doors east of 220th.
 
    The simulation is flat (x across, y down the map = z in the picture),
    in Rootdeep's units. Every map is a list of boxes you bump into,
@@ -81,80 +76,99 @@ function lot(M,x,y,w,h,face,rnd,o){o=o||{};const hw=w-44,hh=66,hx=x+22,hy=face==
   if(rnd()<.5)spawn(M,'squirrel',x+w/2,yardY(.5))}
  return{hx,hy,hw,hh,front}}
 
-/* ---------------- THE CITY ---------------- */
-function buildCity(){const M=mkMap(1500,1100,GRASS),rnd=seeded(11);
- /* streets */
- paint(M,-300,320,2100,80,WALK);paint(M,-300,750,2100,80,WALK);paint(M,460,-300,80,1700,WALK);paint(M,990,-300,80,1700,WALK);
- paint(M,-300,330,2100,60,ROAD);paint(M,-300,760,2100,60,ROAD);paint(M,470,-300,60,1700,ROAD);paint(M,1000,-300,60,1700,ROAD);
- M.ops.push(b=>{for(let x=-280;x<1780;x+=44){if((x>450&&x<540)||(x>980&&x<1070))continue;for(const z of[360,790])b.quad([x,.4,z+1],[x+20,.4,z+1],[x+20,.4,z-1],[x,.4,z-1],'#e8d060')}
-  for(let z=-280;z<1380;z+=44){if((z>310&&z<400)||(z>740&&z<830))continue;for(const x of[500,1030])b.quad([x-1,.4,z+20],[x+1,.4,z+20],[x+1,.4,z],[x-1,.4,z],'#e8d060')}});
- for(const[x,y]of[[120,324],[380,324],[640,324],[900,324],[1180,324],[1420,324],[250,822],[610,822],[930,822],[1250,822],[466,180],[466,600],[466,980],[1064,150],[1064,560],[1064,960]])lamp(M,x,y);
- car(M,120,392-58,'#c03a3a',true);car(M,700,334,'#3a6ac0',true);car(M,1260,334,'#e8e0d0',true);car(M,330,794,'#3a8a5a',true);car(M,1130,764,'#e8b030',true);car(M,474,620,'#6a4a8a');car(M,1034,880,'#888a90');
- cont(M,'can',452,326);cont(M,'can',548,744);cont(M,'bin',1076,828);cont(M,'can',984,396);cont(M,'bin',300,746);
+/* ---------------- THE NEIGHBORHOOD ---------------- */
+/* Laid out from Will's own map, squared off and squeezed to fit: W 220th runs top to bottom, Lorain Rd
+   across the top with the drive-thru, the thrift store and Fairview Centre on it; Hillsdale, N Park,
+   Parkdale, home's street, Cromwell and Seabury step down the east side to W Park Dr and Bain Park;
+   W 221st, Morton Ave, Morton Park, Spencer and Sharon on the west side. */
+function road(M,n,x,y,w,h){const X=x<=0?x-300:x,Y=y,Wd=(x+w>=M.w?w+300:w)+(x<=0?300:0),Hd=y+h>=M.h?h+300:h;M.roads.push({n,x,y,w,h,X,Y,W:Wd,H:Hd});M.areas.push({n,x,y,w,h})}
+function playground(M,x,y){paint(M,x,y,130,100,'#d8c090');solid(M,x+28,y+22,34,10,true);solid(M,x+101,y+30,8,44,true);
+ M.ops.push(b=>{b.box(x+20,13,y+27,4,26,4,'#e84a5f');b.box(x+36,13,y+27,4,26,4,'#e84a5f');b.box(x+28,26,y+27,22,2,10,'#ffd94d');b.xf(x+52,13,y+27,0,0,-.75).box(0,0,0,36,1.6,9,'#58a8f8','#8ad0ff').rst();
+  b.box(x+105,22,y+32,3,44,3,'#58a8f8');b.box(x+105,22,y+72,3,44,3,'#58a8f8');b.box(x+105,43,y+52,3,3,44,'#58a8f8');for(const z of[y+44,y+60]){b.box(x+105,26,z,.6,34,.6,'#c8c8d0');b.box(x+105,9,z,8,1.4,5,'#e84a5f')}})}
+function buildCity(){const M=mkMap(1700,1600,GRASS),rnd=seeded(11);M.roads=[];M.areas=[];
+ /* ground under the big places first, then the streets over them */
+ paint(M,-300,140,600,260,LOT);paint(M,380,140,240,260,LOT);paint(M,700,140,1300,260,LOT);paint(M,20,790,340,262,PARK);paint(M,1200,700,800,800,PARK);
+ road(M,'LORAIN RD',0,60,1700,80);road(M,'HILLSDALE AVE',300,400,1400,80);road(M,'N PARK DR',620,620,1080,80);road(M,'PARKDALE AVE',620,840,580,80);
+ road(M,'HOME STREET',620,1060,1080,80);road(M,'CROMWELL AVE',620,1280,580,80);road(M,'SEABURY AVE',620,1500,1080,80);
+ road(M,'MORTON AVE',0,700,620,80);road(M,'SPENCER LN',0,1060,620,80);road(M,'SHARON LN',0,1280,620,80);
+ road(M,'W 221ST ST',300,140,80,560);road(M,'W 220TH ST',620,140,80,1460);road(M,'W PARK DR',1120,700,80,800);
+ for(const r of M.roads)paint(M,r.X,r.Y,r.W,r.H,WALK);
+ for(const r of M.roads){if(r.w>r.h)paint(M,r.X,r.y+10,r.W,r.h-20,ROAD);else paint(M,r.x+10,r.Y,r.w-20,r.H,ROAD)}
+ M.ops.push(b=>{for(const r of M.roads){if(r.w>r.h)for(let x=r.x+12;x<r.x+r.w-20;x+=44)b.quad([x,.4,r.y+41],[x+20,.4,r.y+41],[x+20,.4,r.y+39],[x,.4,r.y+39],'#e8d060');
+   else for(let z=r.y+12;z<r.y+r.h-20;z+=44)b.quad([r.x+39,.4,z+20],[r.x+41,.4,z+20],[r.x+41,.4,z],[r.x+39,.4,z],'#e8d060')}});
+ for(let x=120;x<1700;x+=260)lamp(M,x,144);for(let y=330;y<1600;y+=250){lamp(M,626,y);lamp(M,1126,Math.max(760,y))}
+ for(const[x,y]of[[800,484],[1300,484],[900,1064],[1500,1064],[820,844],[840,1284],[900,1504],[1400,1504],[150,704],[450,1064],[200,1284],[304,300],[304,560]])lamp(M,x,y);
+ car(M,460,74,'#c03a3a',true);car(M,1040,104,'#3a6ac0',true);car(M,1460,74,'#e8e0d0',true);car(M,634,560,'#3a8a5a');car(M,664,1190,'#e8b030');car(M,800,1074,'#888a90',true);car(M,1010,854,'#6a4a8a',true);car(M,900,1294,'#3a5a8a',true);car(M,150,1104,'#8a3a3a',true);car(M,314,470,'#d8d8e0');
+ cont(M,'bin',1114,1146);spawn(M,'alleycat',730,1100);spawn(M,'alleycat',1090,880);spawn(M,'squirrel',1040,1150);spawn(M,'crow',760,1100);
+ cont(M,'can',706,836);cont(M,'can',614,696);cont(M,'bin',706,1276);cont(M,'can',1114,696);cont(M,'can',386,484);
+ M.ops.push(b=>{for(let x=20;x<1700;x+=64)b.sph(x,9,30,22,12,10,6,4,'#1c5a24','#3c8a34')});solid(M,-20,18,1760,24);
 
- /* --- row 2 and 3: houses --- */
- for(let i=0;i<3;i++){lot(M,5+i*150,400,150,175,'N',rnd);lot(M,5+i*150,575,150,175,'S',rnd);lot(M,5+i*150,830,150,265,'N',rnd)}
- for(let i=0;i<3;i++){lot(M,1072+i*142,400,142,175,'N',rnd);lot(M,1072+i*142,575,142,175,'S',rnd);lot(M,1072+i*142,830,142,265,'N',rnd)}
- lot(M,545,830,140,265,'N',rnd);
- /* home, and Marcus next door */
- const home=lot(M,690,830,160,265,'N',rnd,{bare:1,pal:['#f0e0a8','#30786c','#30a898']});M.home={x:770,y:838};
- tree(M,720,1010,1.1);bush(M,820,980,13);M.bowls.push({x:740,y:home.hy+home.hh+10});
- const mar=lot(M,855,830,130,265,'N',rnd,{bare:1,pal:['#e8c8a0','#284878','#e88020']});cont(M,'can',mar.hx-9,mar.hy+12);cont(M,'bin',mar.hx-9,mar.hy+30);cont(M,'can',mar.hx+mar.hw+8,mar.hy+16);tree(M,930,1000,.9,true);
- M.names.push({x:770,y:880,n:'HOME'},{x:920,y:880,n:"MARCUS'S"});
+ /* --- houses, east of 220th --- */
+ for(let i=0;i<3;i++){lot(M,700+i*140,480,140,140,'N',rnd);lot(M,1200+i*166,480,166,140,'N',rnd);lot(M,700+i*140,700,140,140,'S',rnd);lot(M,700+i*140,1140,140,140,'N',rnd);lot(M,700+i*140,1360,140,140,'S',rnd)}
+ lot(M,700,920,140,140,'S',rnd);
+ /* home (the blue dot), and Marcus next door */
+ const home=lot(M,840,920,140,140,'S',rnd,{bare:1,pal:['#f0e0a8','#30786c','#30a898']});M.home={x:910,y:home.front+2};
+ tree(M,866,944,.9);bush(M,952,950,11);M.bowls.push({x:880,y:home.front});
+ const mar=lot(M,980,920,140,140,'S',rnd,{bare:1,pal:['#e8c8a0','#284878','#e88020']});cont(M,'can',mar.hx+mar.hw+9,mar.hy+40);tree(M,1090,946,.8,true);
+ M.areas.push({n:'HOME',x:840,y:920,w:140,h:140},{n:"MARCUS'S",x:980,y:920,w:140,h:140});
+ /* --- houses, west of 220th --- */
+ for(let i=0;i<2;i++){lot(M,380+i*120,480,120,140,'N',rnd);lot(M,10+i*145,560,145,140,'S',rnd);for(const[y,f]of[[780,'N'],[920,'S'],[1140,'N'],[1360,'N']])lot(M,380+i*120,y,120,140,f,rnd);lot(M,10+i*185,1140,185,140,'N',rnd);lot(M,10+i*185,1360,185,140,'N',rnd)}
+ for(const[x,y,s,p]of[[420,650,1,0],[540,660,.9,1],[60,440,1.1,0],[180,470,1,1],[250,430,.9,0],[120,520,1,0],[80,1540,1,1],[300,1530,1.1,0],[520,1540,1,0],[800,1590,.9,0]])tree(M,x,y,s,p);
+ for(const[x,y]of[[480,640],[150,450],[220,510],[400,1550],[200,1560]])bush(M,x,y,12);spawn(M,'squirrel',160,480);spawn(M,'squirrel',460,655);
 
- /* --- THE PARK --- */
- paint(M,540,400,450,350,PARK);paint(M,540,566,450,18,PATH);paint(M,756,400,18,350,PATH);
- paint(M,590,440,120,80,WATER);solid(M,594,444,112,72,true);cont(M,'pond',650,528);
- M.ops.push(b=>{for(let i=0;i<14;i++){const a=i/14*6.2832;b.sph(650+Math.cos(a)*64,1.5,480+Math.sin(a)*44,5,2.5,5,5,3,'#787880','#a8a8b0')}
-  for(const[x,z]of[[620,470],[680,495],[655,455]])b.cyl(x,.5,z,6,6,.4,7,'#2c7028','#58b848')});
- for(const[x,y,s,p]of[[560,420,1,0],[730,430,1.1,0],[565,545,.9,1],[720,545,1,0],[600,620,1.2,0],[700,700,1,0],[560,720,1,1],[640,690,.9,0],[800,600,1.1,0],[950,610,1,0],[870,720,1.2,0],[970,730,.9,1],[800,430,.9,0],[975,420,1,1],[905,655,1,0]])tree(M,x,y,s,p);
- for(const[x,y]of[[610,560],[735,610],[820,700],[960,560],[790,545],[580,650],[930,700],[850,425],[690,540]])bush(M,x,y,11+((x*7)%5));
- table(M,640,640);cont(M,'basket',640,628);table(M,860,640);cont(M,'basket',872,652);table(M,700,420);
- cont(M,'feeder',590,590);cont(M,'feeder',930,440);cont(M,'can',750,560);cont(M,'can',982,574);cont(M,'bin',548,574);
- /* playground */
- paint(M,810,440,150,100,'#d8c090');solid(M,838,462,34,10,true);solid(M,915,470,8,44,true);
- M.ops.push(b=>{b.box(830,13,467,4,26,4,'#e84a5f');b.box(846,13,467,4,26,4,'#e84a5f');b.box(838,26,467,22,2,10,'#ffd94d');b.xf(862,13,467,0,0,-.75).box(0,0,0,36,1.6,9,'#58a8f8','#8ad0ff').rst();
-  b.box(919,22,472,3,44,3,'#58a8f8');b.box(919,22,512,3,44,3,'#58a8f8');b.box(919,43,492,3,3,44,'#58a8f8');for(const z of[484,500]){b.box(919,26,z,.6,34,.6,'#c8c8d0');b.box(919,9,z,8,1.4,5,'#e84a5f')}});
- M.quest.q_ball={x:852,y:486};M.quest.q_glove={x:728,y:482};
- for(const[x,y]of[[610,600],[720,660],[880,590],[940,680],[580,430],[830,720]])spawn(M,'squirrel',x,y);
- spawn(M,'crow',680,600);spawn(M,'crow',900,450);spawn(M,'crow',800,680);
- M.names.push({x:765,y:575,n:'THE PARK'});
+ /* --- THE DRIVE-THRU on Lorain: the King lives in its bin corral --- */
+ solid(M,50,170,140,90);bld(M,50,170,140,90,52,b=>{b.box(120,18,215,140,36,90,'#d8c8a8','#f4ecd8');b.box(120,38,215,148,4,98,'#c8281c');b.box(120,43,215,120,7,70,'#a81c14','#d83828');b.box(120,31,260.8,140,4,1.2,'#ffc820');
+  b.box(120,15,260.6,96,14,1,'#2a3a4a','#8ac8e8');b.box(62,10,260.8,10,20,1.2,'#8a3a3a');b.box(49.4,16,200,1,10,14,'#8ac8e8');b.box(120,54,215,6,16,6,'#ffc820');b.box(120,64,215,22,8,3,'#ffc820','#ffe060')});
+ M.ops.push(b=>{b.box(30,9,300,2,18,2,'#40444e');b.box(30,18,300,14,12,2,'#18141c','#30343e');b.box(30,18,301.2,11,9,.4,'#ffe9a0');for(let i=0;i<4;i++)b.quad([70+i*36,.4,392],[72+i*36,.4,392],[72+i*36,.4,340],[70+i*36,.4,340],'#c8c8d0')});
+ fenceV(M,206,150,294,[[226,258]],'#8a6a48',16);fenceH(M,206,294,294,[],'#8a6a48',16);fenceV(M,294,150,294,[],'#8a6a48',16);fenceH(M,206,294,150,[],'#8a6a48',16);
+ for(const x of[211,252]){cont(M,'dump',x+20,166);solid(M,x,156,40,20)}cont(M,'hoard',274,272);
+ spawn(M,'king',250,224);spawn(M,'raccoon',226,270);spawn(M,'raccoon',280,204);spawn(M,'crow',130,320);spawn(M,'alleycat',160,300);
+ cont(M,'can',40,272);cont(M,'can',120,270);cont(M,'bin',196,280);car(M,76,346,'#8a3a3a');car(M,148,346,'#d8d8e0');
+ M.quest.q_phone={x:32,y:214};M.areas.push({n:'THE DRIVE-THRU',x:0,y:140,w:300,h:260});
+ /* --- THE THRIFT STORE --- */
+ shop(M,410,165,150,95,'#b8a0c8','#7a4a9a');for(const x of[436,470,504])cont(M,'donate',x,274);
+ cont(M,'dump',592,182);solid(M,572,172,40,20);cont(M,'can',402,270);car(M,400,330,'#3a8a5a',true);car(M,520,336,'#c8a040',true);
+ spawn(M,'alleycat',590,230);spawn(M,'crow',500,320);M.areas.push({n:'THE THRIFT STORE',x:380,y:140,w:240,h:260});
+ /* --- FAIRVIEW CENTRE: shops, a parking lot, and the alley behind them --- */
+ fenceH(M,700,1700,148,[[1180,1220]],'#8a8078',16);
+ [['#c8a078','#c03a3a'],['#a8b0b8','#3a6ac0'],['#d8c8a0','#3a8a5a'],['#b8a890','#c8a020'],['#a8a0b8','#a03a8a']].forEach((c,i)=>shop(M,760+i*182,205,160,85,c[0],c[1]));
+ for(const x of[790,990,1370,1560]){cont(M,'dump',x+20,168);solid(M,x,158,40,20)}
+ cont(M,'crate',722,178);cont(M,'crate',736,236);cont(M,'crate',1676,246);cont(M,'can',930,198);cont(M,'can',1296,198);cont(M,'bin',1114,198);cont(M,'can',850,298);cont(M,'bin',1220,298);cont(M,'can',1560,298);
+ for(const[x,y]of[[870,186],[960,182],[1100,188],[1250,184],[1460,188],[1620,184],[1668,206],[931,250],[1295,250]])spawn(M,'alleycat',x,y);
+ M.ops.push(b=>{b.box(1674,.5,172,16,1,14,'#2a2830');for(let i=0;i<4;i++)b.box(1668+i*4,1.1,172,1.4,.4,12,'#101014');for(let i=0;i<18;i++)b.quad([760+i*50,.4,392],[762+i*50,.4,392],[762+i*50,.4,340],[760+i*50,.4,340],'#c8c8d0')});
+ car(M,768,346,'#3a5a8a');car(M,918,346,'#c03a3a');car(M,1118,346,'#e8e0d0');car(M,1368,346,'#3a8a5a');car(M,1518,346,'#888a90');lamp(M,1000,330);lamp(M,1400,330);
+ spawn(M,'crow',1050,330);spawn(M,'crow',1450,320);M.ext.push({x:1672,y:176,n:'STORM DRAIN'});M.areas.push({n:'FAIRVIEW CENTRE',x:700,y:140,w:1000,h:260});
+ M.night=[[232,206],[592,216],[840,192],[1420,192],[1600,192]]; /* where raccoons climb out after dark */
 
- /* --- THE ALLEY: shops on Main, the alley behind them --- */
- paint(M,-300,-300,760,620,ALLEY);
- shop(M,10,-4,140,68,'#8a5a4a','#a03a3a',50);shop(M,155,-4,150,68,'#6a6a72','#3a6a8a',46);shop(M,310,-4,142,68,'#7a6a52','#5a8a3a',52);
- shop(M,10,150,134,160,'#c8a078','#c03a3a');shop(M,166,150,134,160,'#a8b0b8','#3a6ac0');shop(M,322,150,130,160,'#d8c8a0','#3a8a5a');
- for(const x of[52,222,372]){cont(M,'dump',x+20,78);solid(M,x,68,40,20)}
- cont(M,'can',100,143);cont(M,'can',262,143);cont(M,'bin',404,143);cont(M,'crate',155,180);cont(M,'crate',311,200);cont(M,'can',155,300);
- for(const[x,y]of[[96,112],[196,104],[286,118],[352,106],[432,114],[155,236],[311,256]])spawn(M,'alleycat',x,y);
- M.ops.push(b=>{b.box(26,.5,108,16,1,14,'#2a2830');for(let i=0;i<4;i++)b.box(20+i*4,1.1,108,1.4,.4,12,'#101014')});
- M.ext.push({x:28,y:110,n:'STORM DRAIN'});M.names.push({x:230,y:108,n:'THE ALLEY'});
+ /* --- MORTON PARK: ball field, pool, playground --- */
+ paint(M,40,800,130,110,DIRT);M.ops.push(b=>{for(const[x,z]of[[60,890],[150,890],[150,820],[60,820]])b.box(x,.6,z,6,1,6,'#f0f0f0');b.box(105,1,855,5,2,5,'#f0f0f0');for(let i=0;i<5;i++)b.box(46,7,810+i*22,1.2,14,1.2,'#9aa0a8');b.box(46,13,854,1,1,90,'#9aa0a8')});
+ paint(M,220,810,110,70,WATER);solid(M,222,812,106,66,true);M.ops.push(b=>{b.box(275,1,810,116,2,4,'#e8e8f0');b.box(275,1,880,116,2,4,'#e8e8f0');b.box(218,1,845,4,2,74,'#e8e8f0');b.box(332,1,845,4,2,74,'#e8e8f0');b.box(240,5,806,2,10,2,'#c8c8d0');b.box(240,10,812,2,2,12,'#58a8f8')});
+ playground(M,210,930);M.quest.q_ball={x:252,y:976};
+ for(const[x,y,s,p]of[[36,930,1,0],[120,950,1.1,0],[60,1020,.9,1],[180,1030,1,0],[190,800,1,1],[346,900,1,0],[30,800,.9,0],[130,1000,1,0]])tree(M,x,y,s,p);
+ for(const[x,y]of[[90,935],[160,1000],[340,1030],[200,905]])bush(M,x,y,12);
+ table(M,100,980);cont(M,'basket',100,968);table(M,300,1040);cont(M,'feeder',170,925);cont(M,'can',196,792);cont(M,'bin',350,800);cont(M,'can',350,1046);
+ cont(M,'basket',150,960).ev='picnic';cont(M,'basket',300,905).ev='picnic';
+ for(const[x,y]of[[80,960],[140,1030],[320,1000],[200,860]])spawn(M,'squirrel',x,y);spawn(M,'crow',120,860);spawn(M,'crow',280,900);
+ M.ext.push({x:200,y:1046,n:'MORTON PARK PATH'});M.areas.push({n:'MORTON PARK',x:20,y:790,w:340,h:262});
 
- /* --- THE DINER and its bins --- */
- paint(M,540,-300,450,620,LOT);
- solid(M,560,14,230,122);bld(M,560,14,230,122,56,b=>{b.box(675,20,75,230,40,122,'#c8ccd4','#f0f4f8');b.box(675,41.5,75,236,3,128,'#c03a3a');b.box(675,30,137,230,5,1.4,'#c03a3a');
-  b.box(675,17,136.6,190,14,1,'#2a3a4a','#8ac8e8');b.box(585,10,136.8,10,20,1.2,'#8a3a3a','#c05a4a');b.box(675,50,90,80,12,4,'#e84a5f');b.box(675,50,92.2,70,7,.6,'#fff3b0')});
- M.ops.push(b=>{for(let i=0;i<6;i++)b.quad([570+i*34,.4,300],[572+i*34,.4,300],[572+i*34,.4,250],[570+i*34,.4,250],'#c8c8d0')});
- car(M,576,254,'#8a3a3a');car(M,644,254,'#d8d8e0');car(M,746,254,'#3a5a8a');
- cont(M,'can',700,146);cont(M,'can',800,150);cont(M,'bin',566,148);cont(M,'crate',810,24);
- /* the corral: the King lives here */
- fenceV(M,850,6,146,[[92,126]],'#8a6a48',16);fenceH(M,850,986,146,[],'#8a6a48',16);fenceV(M,986,6,146,[],'#8a6a48',16);fenceH(M,850,986,6,[],'#8a6a48',16);
- for(const x of[866,922]){cont(M,'dump',x+20,22);solid(M,x,12,40,20)}cont(M,'hoard',964,116);
- spawn(M,'king',915,84);spawn(M,'raccoon',880,118);spawn(M,'raccoon',958,56);spawn(M,'crow',700,160);spawn(M,'alleycat',760,200);
- M.quest.q_phone={x:822,y:60};M.names.push({x:700,y:200,n:'THE DINER'});
- M.night=[[886,32],[72,90],[242,90],[392,90],[1120,34]]; /* where raccoons climb out after dark */
-
- /* --- THE LOT: junk, crates, one dog --- */
- paint(M,1070,-300,730,620,DIRT);
- fenceH(M,1072,1500,314,[[1150,1182],[1380,1412]],'#9aa0a8',15);fenceV(M,1072,0,314,[[150,184]],'#9aa0a8',15);
- junk(M,1130,56,52,40,rnd);junk(M,1296,36,60,50,rnd);junk(M,1396,180,52,50,rnd);junk(M,1196,206,42,40,rnd);junk(M,1310,246,40,30,rnd);
- solid(M,1420,14,62,52);bld(M,1420,14,62,52,34,b=>{b.box(1451,15,40,62,30,52,'#7a8088','#a8b0b8');b.box(1451,31.5,40,68,3,58,'#5a3a2a');b.box(1440,9,66.6,10,18,1,'#4a3020')});
- for(const[x,y]of[[1196,62],[1372,66],[1462,96],[1250,262],[1444,262],[1100,280]])cont(M,'crate',x,y);cont(M,'dump',1120,22);solid(M,1100,12,40,20);
- spawn(M,'dog',1300,160);spawn(M,'crow',1230,120);spawn(M,'crow',1420,140);spawn(M,'alleycat',1166,296);spawn(M,'alleycat',1396,290);
- M.names.push({x:1290,y:150,n:'THE LOT'});
- M.ext.push({x:M.home.x,y:M.home.y,n:'HOME'});M.ext.push({x:1484,y:748,n:'THE CULVERT'});
- M.ops.push(b=>{b.cyl(1492,0,748,10,10,1,8,'#2a2830','#101014')});
+ /* --- BAIN PARK: woods, the creek, the cabin, and (most days) the dog --- */
+ for(const[y,h]of[[700,150],[880,180],[1140,360]]){paint(M,1430,y,30,h,WATER);solid(M,1432,y,26,h,true)}paint(M,1200,858,500,14,PATH);
+ M.ops.push(b=>{b.box(1445,2,865,40,1.4,26,'#8a6238','#b08850');for(const z of[853,877]){b.box(1445,6,z,40,1.2,1.4,'#6a4a2a');for(const x of[1427,1445,1463])b.box(x,4,z,1.6,8,1.6,'#6a4a2a')}
+  for(let i=0;i<26;i++){const y=710+i*30;if((y>840&&y<890)||(y>1050&&y<1150))continue;b.sph(1428+(i%2)*34,1.4,y,4.6,2.4,4.6,5,3,'#787880','#a8a8b0')}});
+ solid(M,1260,760,110,70);bld(M,1260,760,110,70,44,b=>{b.box(1315,14,795,110,28,70,'#6a4a2a','#8a6238');for(let i=0;i<4;i++)b.box(1315,4+i*7,830.4,110,.8,.6,'#4a3018');b.box(1315,31,795,120,6,80,'#3a5a34','#4a7a44');b.box(1315,38,795,84,8,50,'#3a5a34','#5a8a50');
+  b.box(1315,9,830.6,10,18,1.2,'#3a2414');b.box(1285,16,830.5,14,9,1,'#fff8e0');b.box(1345,16,830.5,14,9,1,'#fff8e0');b.box(1350,40,780,8,18,8,'#787880','#a8a8b0')});
+ {const tr=seeded(5);let n=0,g=0;while(n<46&&g++<600){const x=1212+tr()*476,y=712+tr()*776;if((x>1410&&x<1480)||(y>846&&y<884)||(y>1046&&y<1154)||(x>1240&&x<1390&&y>740&&y<850))continue;tree(M,x,y,.85+tr()*.4,tr()<.4);n++}
+  for(let i=0;i<14;i++){const x=1220+tr()*460,y=720+tr()*760;if((x>1410&&x<1480)||(y>840&&y<890)||(y>1040&&y<1160))continue;bush(M,x,y,11+tr()*4)}}
+ table(M,1300,900);cont(M,'basket',1300,888);table(M,1570,800);cont(M,'basket',1582,812);table(M,1300,1250);cont(M,'feeder',1240,730);cont(M,'feeder',1620,960);cont(M,'can',1208,1052);cont(M,'can',1208,1150);cont(M,'bin',1380,838);
+ cont(M,'pond',1416,980);M.quest.q_glove={x:1404,y:946};cont(M,'basket',1340,1010).ev='picnic';
+ junk(M,1610,1390,50,40,rnd);cont(M,'crate',1590,1420);cont(M,'crate',1672,1410);cont(M,'crate',1640,1450);
+ for(const[x,y]of[[1260,880],[1340,1200],[1550,760],[1620,1000],[1240,1400],[1520,1220]])spawn(M,'squirrel',x,y);spawn(M,'crow',1360,960);spawn(M,'crow',1560,900);spawn(M,'crow',1300,1330);
+ spawn(M,'dog',1570,1330);M.ext.push({x:1404,y:1478,n:'THE CULVERT'});M.ops.push(b=>{b.cyl(1445,0,1492,12,12,1,8,'#2a2830','#101014')});
+ M.areas.push({n:'BAIN PARK',x:1200,y:700,w:500,h:800});
+ M.ext.push({x:M.home.x,y:M.home.y,n:'HOME'});
  return M}
+/* what to call where you are standing: a named place first, then the street */
+function areaName(M,x,y){let b='';for(const a of M.areas)if(x>=a.x&&x<a.x+a.w&&y>=a.y&&y<a.y+a.h)b=a.n;return b}
 
 /* ---------------- HOME: the back yard ---------------- */
 const HOMEPT={

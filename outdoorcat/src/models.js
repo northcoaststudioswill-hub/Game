@@ -82,6 +82,7 @@ function buildProps(){let b;
  b=new MB();b.cyl(0,0,0,1,.8,20,5,'#6a4a2a','#8a6238');b.box(0,21,0,9,5,9,'#c8a060','#e8c888');b.cyl(0,23.5,0,8,0,5,4,'#a03a3a','#c85a4a');b.box(0,19.6,0,12,.8,12,'#8a6238');PROP.feeder=b.done();
  b=new MB();b.box(0,4,0,11,8,9,'#b88a50','#d8aa68');b.box(0,8.1,0,2.4,.3,9.2,'#e8dcb8');b.box(-2,5,4.6,4,2.6,.3,'#ffffff');PROP.pkg=b.done();
  b=new MB();b.box(0,3.4,0,11,6.8,8,'#c8964a','#e8be78');b.box(0,7,0,11.6,.8,8.6,'#a87a38');b.box(0,9.6,0,7,.8,1,'#a87a38');b.box(-3.4,8.2,0,.8,2.6,1,'#a87a38');b.box(3.4,8.2,0,.8,2.6,1,'#a87a38');b.box(0,7.3,2,10,.5,3,'#e84a5f');PROP.basket=b.done();
+ b=new MB();b.box(0,8,0,13,16,11,'#3a6ac0','#6a9af0');b.box(0,16.4,0,13.6,1,11.6,'#2a4a90');b.box(0,11,5.6,9,3,.5,'#18141c');b.box(0,6,5.6,9,4,.4,'#ffffff');PROP.donate=b.done();
  b=new MB();b.box(0,5.5,0,14,11,12,'#7a5a38','#a07a4c');for(const sx of[-6.4,6.4])b.box(sx,5.5,0,1.4,11.4,12.4,'#5a4028');b.box(0,5.5,6.2,14.4,1.6,.6,'#5a4028');PROP.crate=b.done();
  b=new MB();for(let i=0;i<9;i++){const a=i*2.4,r=2+(i%4)*2.4;b.xf(Math.cos(a)*r,1.5+(i%3)*2.2,Math.sin(a)*r*.7,0,a,.3).box(0,0,0,5,3,4,['#c8c8d0','#ffd94d','#e8f0ff','#b8922a'][i%4]).rst()}b.sph(0,7.5,0,2,2,2,6,4,'#ffd94d','#fff3b0');PROP.hoard=b.done();
  b=new MB();b.cyl(0,0,0,4.6,3.6,2.4,8,'#c03a3a','#e86050');b.cyl(0,2,0,3.2,3.2,.6,8,'#8a5a30','#b07840');PROP.bowl=b.done();
