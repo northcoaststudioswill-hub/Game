@@ -599,7 +599,7 @@ const L = (who, text, extra = {}) => ({ who, text, ...extra });
 function updateCaptions(dt) {
   if (capCur) { capT -= dt; if (capT <= 0) { capCur = null; capEl.classList.remove('on'); capT = -.25; } return; }
   if (capT < 0) { capT += dt; return; }
-  const n = queue.shift(); if (!n) return;
+  let n = queue.shift(); while (n && !n.fn && !n.keep && n.at !== undefined && G.t - n.at > 9) n = queue.shift(); if (!n) return;
   if (n.fn) { n.fn(); return; }
   capCur = n; capT = (n.dur || clamp(1.6 + n.text.length * .052, 2, 7)) / (1 + Math.max(0, queue.length - 1) * .35);
   const radio = n.who.endsWith('~'), hostile = n.who.endsWith('!'), who = n.who.replace(/[~!]$/, '');
@@ -898,6 +898,7 @@ deryaA = spawnAlly('DERYA', { suit: 0x1e6a6a, trim: 0x203034, visor: 0x40fff0, s
 }
 $('start').disabled = false; $('start').textContent = MD.go;
 // title: this mission's card, plus the chapter select
+document.querySelector('#count .lbl').textContent = MW ? 'BROUGHT OUT' : 'COUNT';
 $('tkick').textContent = MD.kicker; $('tsub').textContent = MD.sub; $('tblurb').textContent = MD.blurb;
 $('chapters').innerHTML = Object.entries(MISSIONS).map(([k, m]) => `<a href="#${k}" class="ch${k === MISSION ? ' on' : ''}">${m.label}</a>`).join('');
 
@@ -1099,7 +1100,7 @@ if (MW) MH.update = dt => {
       const near = Math.hypot(p.x - 4.6, p.z + 12.6) < 2.1 && p.z > -13.6;
       if (near && G.useHeld && G.input) {
         S.sealP = Math.min(1, S.sealP + dt / 9); p.state = 'use'; p.st = 0; p.dur = .3; hint(`Sealing Bulkhead Nine… ${Math.round(S.sealP * 100)}%`, .4);
-        if (S.sealP > .05 && !S.beats.s1) { S.beats.s1 = 1; flushStale(0); say(L('SAMI~', 'Tender? We\'re at the plant door. There\'s a lot of us. The floor\'s gone between—')); }
+        if (S.sealP > .05 && !S.beats.s1) { S.beats.s1 = 1; flushStale(0); say(L('SAMI~', 'Tender? We\'re at the plant door. There\'s a lot of us. The floor\'s gone between—', { keep: true })); }
         if (S.sealP > .4 && !S.beats.s2) { S.beats.s2 = 1; say(L('IDRIS~', 'Sami.'), L('SAMI~', 'I know. I know. It\'s okay.')); }
         if (S.sealP > .75 && !S.beats.s3) { S.beats.s3 = 1; say(L('SAMI~', 'It\'s on the hour, you know. I had one ready. It was a good one.')); }
         if (S.sealP >= 1) mwSealDone();
@@ -1607,7 +1608,7 @@ function updateCamera(dt) {
   let want = new THREE.Vector3(player.x - fx * dist * cp, ty + dist * spch, player.z - fz * dist * cp);
   // collide: walk from player to want, stop before walls/ceiling
   let lastOk = 0; const steps = 14;
-  for (let i = 1; i <= steps; i++) { const t = i / steps, x = lerp(player.x, want.x, t), z = lerp(player.z, want.z, t), y = lerp(ty, want.y, t); if (!inWalk(x, z, .18) || y > ceilingAt(x, z) - .25) break; lastOk = t; }
+  for (let i = 1; i <= steps; i++) { const t = i / steps, x = lerp(player.x, want.x, t), z = lerp(player.z, want.z, t), y = lerp(ty, want.y, t); if (!inWalk(x, z, .4) || y > ceilingAt(x, z) - .25) break; lastOk = t; }
   want.set(lerp(player.x, want.x, lastOk), lerp(ty, want.y, lastOk), lerp(player.z, want.z, lastOk));
   camPos.lerp(want, 1 - Math.exp(-12 * dt));
   camLook.set(player.x, ty + .05, player.z);

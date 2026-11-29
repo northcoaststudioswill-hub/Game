@@ -12,13 +12,15 @@
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);overflow:hidden;font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;user-select:none;-webkit-user-select:none;touch-action:none}
 canvas{display:block;width:100vw;height:100vh;height:100dvh}
 #hud{position:fixed;inset:0;pointer-events:none}
-#hp{position:absolute;left:max(16px,env(safe-area-inset-left));top:max(14px,env(safe-area-inset-top));width:min(220px,42vw)}
+#hp{position:absolute;left:max(16px,env(safe-area-inset-left));top:max(14px,env(safe-area-inset-top));width:min(236px,44vw);background:#0b0d1199;padding:8px 10px 9px;border-radius:10px}
 #hp .lbl{font-size:11px;letter-spacing:.18em;color:var(--dim)}
 #hp .bar{height:8px;background:#ffffff1c;border-radius:4px;overflow:hidden;margin-top:4px}
 #hp .bar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#e2534a,#ffb347);transition:width .15s}
 #fuel{margin-top:8px;display:none}
 #fuel .bar i{background:linear-gradient(90deg,#4aa3ff,#9fe0ff)}
-#count{position:absolute;right:max(16px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));text-align:right}
+#count{position:absolute;right:max(16px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));text-align:right;background:#0b0d1199;padding:8px 10px;border-radius:10px}
+#obj{background:#0b0d1180;padding:3px 10px;border-radius:999px}
+#obj:empty{display:none}
 #count .lbl{font-size:11px;letter-spacing:.18em;color:var(--dim)}
 #snd{pointer-events:auto;margin-top:8px;font:inherit;font-size:10px;letter-spacing:.14em;color:var(--dim);background:#0006;border:1px solid #ffffff30;border-radius:999px;padding:5px 9px;cursor:pointer}
 #count b{display:block;font-size:30px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
@@ -72,6 +74,20 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 #chapters .ch.on{color:#fff;border-color:var(--amber)}
 .chapters-end{display:flex;gap:8px;margin-top:14px}.chapters-end .ch{font-size:12px;color:var(--dim);text-decoration:none;border:1px solid #ffffff2a;border-radius:999px;padding:7px 12px}
 .endq{font-family:Georgia,serif;font-size:clamp(20px,4.6vw,30px);font-style:italic;max-width:640px;line-height:1.35;color:#f4efe6}
+
+/* phones: compact HUD panels so they never collide with the objective and tips */
+.coarse #hp{width:min(170px,30vw);padding:6px 8px 7px}
+.coarse #hp .lbl,.coarse #count .lbl{font-size:9px;letter-spacing:.14em}
+.coarse #hp .bar{height:6px}
+.coarse #count{padding:6px 8px}
+.coarse #count b{font-size:22px}
+.coarse #snd{font-size:8px;padding:3px 7px;margin-top:5px}
+.coarse #obj{max-width:calc(100vw - 2 * max(200px, 33vw));font-size:12px;white-space:normal}
+.coarse #hint{font-size:12px;top:calc(max(14px,env(safe-area-inset-top)) + 46px);max-width:calc(100vw - 2 * max(200px, 33vw));white-space:normal;text-align:center}
+@media (orientation:portrait){
+  .coarse #hint{top:calc(max(14px,env(safe-area-inset-top)) + 96px);max-width:calc(100vw - 32px)}
+  .coarse #obj{max-width:calc(100vw - 2 * max(130px, 34vw))}
+}
 </style>
 </head>
 <body>
