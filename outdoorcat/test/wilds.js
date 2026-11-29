@@ -53,8 +53,8 @@ const {chromium}=require('playwright');const path=require('path');
  await ev(()=>{state='den'});await pg.waitForTimeout(300);await pg.screenshot({path:path.join(__dirname,'shots','wilds-den.png')});
  const n=await ev(()=>{state='home';SV.den.nest=2;TODAY='quiet';__oc.OCF.go();__oc.OCF.clear();__oc.OCF.time(30);const P=CITY.wilds.find(p=>p.id==='meadow');put(P.x,P.y);C.hp=20;KB.KeyV=true;__oc.step(1/60,300);KB.KeyV=false;__oc.step(1/60,1);return C.hp});
  ok(n>24,'the NEST: sneak and hold still and you nap, and heal (20 to '+Math.round(n)+')');
- const cu=await ev(()=>{__oc.OCF.home();SV.den.curio=2;__oc.OCF.go();__oc.step(1/60,5);return RUN.digs.filter(d=>d.found).length});
- ok(cu>=4,'the CURIO CABINET marks buried things when you head out ('+cu+')');
+ const cu=await ev(()=>{__oc.OCF.home();SV.den.curio=2;__oc.OCF.go();__oc.step(1/60,5);const n=RUN.digs.filter(d=>d.found).length;window.__cdbg=[RUN.today,!!RUN.inside,RUN.curioTodo,RUN.digs.length,state,denLv('curio')].join(',');return n});
+ const cdbg=await ev(()=>window.__cdbg);ok(cu>=4,'the CURIO CABINET marks buried things when you head out ('+cu+(cu<4?' '+cdbg:'')+')');
  const sh=await ev(()=>{__oc.OCF.home();SV.den.shiny=0;const a=mktValue('watch');SV.den.shiny=3;const b=mktValue('watch');return[a,b]});
  ok(sh[1]>sh[0],'the SHINY SHELF: the Crow pays more ('+sh.join(' to ')+')');
  /* the map */
