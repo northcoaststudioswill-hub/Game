@@ -290,6 +290,13 @@
     for (const [id, x, z] of ring) { const n = a.npcs.find(q => q.id === id); n.pos.set(x, 0, z); n.home = Math.atan2(-x, -z); n.yaw = n.home; n.fixed = false; }
     p.pos.set(-5, 0, 1.5); p.yaw = Math.PI / 2; S.cam.snapBehind();
     for (const h of S.world.homes) if (h.userData.win) { h.userData.win.material = S.gfx.glow('#2a2236'); if (h.userData.glow) h.userData.glow.visible = false; }
+    // they bring candles out into the dark: a small warm light in every hand, pooling on the snow at their feet
+    St.candles = [];
+    for (const n of a.npcs) { if (n.hidden || n.id === 'rowan') continue; const c = new THREE.Group(); n.fig.J.gripL.add(c);
+      const wax = S.gfx.mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.1, 6), '#f4ecd8', { ink: false }); c.add(wax);
+      const fl = S.gfx.glowSprite('#ffc070', 0.5, 1); fl.position.y = 0.09; c.add(fl); const halo = S.gfx.glowSprite('#ff9a50', 1.6, 0.4); halo.position.y = 0.09; c.add(halo);
+      const pool = S.decor.pool(1.6, '#ffb060', 0.5); pool.position.set(n.pos.x, S.world.height(n.pos.x, n.pos.z) + 0.04, n.pos.z); S.gfx.scene.add(pool); St.candles.push({ c, fl, pool, ph: Math.random() * 6 }); }
+    St.candleTick = setInterval(() => { for (const k of St.candles) { const f = 0.85 + Math.sin(performance.now() * 0.013 + k.ph) * 0.12 + Math.random() * 0.05; k.fl.scale.setScalar(0.5 * f); k.pool.material.opacity = 0.42 * f; } }, 60);
     S.ui.cine(true); S.cam.cine(v3(-8, 3.2, -7), v3(2, 1.4, 1), 46);
     await S.ui.fade(false);
     await lines([['narr', 'An hour before dawn, Hollowmere wakes up, and nobody can remember anybody\'s name. Mothers stand over cradles. Old men stand in their doorways. The whole village comes out into the square in the cold.'],
@@ -300,7 +307,13 @@
     S.cam.move(v3(-9, 2.2, -9), v3(20, 12, 2), v3(-7, 1.8, -6), v3(10, 6, 0), 9, 50);
     S.audio.sfx('stair');
     const steps = stair.userData.steps;
-    for (let i = steps.length - 1; i >= 0; i--) { steps[i].visible = true; await wait(0.09); }
+    // a shaft of morning light comes down first, and the steps form out of it, top to bottom, each with a ring of light
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 3.2, 70, 24, 1, true), new THREE.MeshBasicMaterial({ color: '#fff0c8', transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+    beam.position.set(24, 22, 0); beam.rotation.z = -0.55; S.gfx.scene.add(beam); St.beam = beam;
+    for (let k = 0; k < 20; k++) { beam.material.opacity = k / 20 * 0.22; await wait(0.03); }
+    for (let i = steps.length - 1; i >= 0; i--) { steps[i].visible = true; if (i % 4 === 0) { const sp = new THREE.Vector3(); steps[i].getWorldPosition(sp); S.fx.shockwave(sp, '#fff4dc', 2.2, 0.6, true); S.fx.burst(sp, ['#fff4dc', '#ffe8a8'], 6, 1.2, 0.18, { life: 0.8, grav: -0.5 }); } await wait(0.09); }
+    S.fx.shockwave(v3(2.2, 0.15, 0), '#fff0c8', 14, 1.4); S.cam.shake(0.4);   // it touches the well
+    St.stairMotes = setInterval(() => { if (!St.stair || !St.stair.visible) return; const i = Math.floor(Math.random() * steps.length), sp = new THREE.Vector3(); steps[i].getWorldPosition(sp); S.fx.mote(sp.add(new THREE.Vector3((Math.random() - 0.5) * 2.4, 0.4, 0)), '#fff4dc', 0.22, 1.2); }, 120);
     await lines([['narr', 'In the east the Horizon opens, though it is not morning. A stair of white stone comes down out of the sky, step by step over the rooftops, and touches the well in the middle of the square.']]);
     // Rowan comes down it, slowly, so that everyone can see him
     const rw = a.addNpc('rowan', 'rowan', 2.2 + 43, 0, -Math.PI / 2, { fixed: true }); rw.col.off = true;

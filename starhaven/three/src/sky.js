@@ -40,7 +40,12 @@
     S.gfx.scene.add(g); const s = { g, layers, clouds, au, cx, cz, opts }; K.sets.push(s); return s;
   }
   K.build = function () {
-    set(50, 0, 190, { aurora: true, ax: 40, seed: 0, region: 'below' });
+    const s = set(50, 0, 190, { aurora: true, ax: 40, seed: 0, region: 'below' });
+    // the moon Below: only when the stars are out (the night of the word, the dark before dawn)
+    const mg = new THREE.Group(); mg.position.set(-90, 95, -160); s.g.add(mg);
+    const disc = new THREE.Mesh(new THREE.CircleGeometry(9, 40), new THREE.MeshBasicMaterial({ color: '#f4f0ff', transparent: true, fog: false })); mg.add(disc);
+    for (let i = 0; i < 5; i++) { const cr = new THREE.Mesh(new THREE.CircleGeometry(0.9 + i * 0.5, 16), new THREE.MeshBasicMaterial({ color: '#d0d0ec', transparent: true, fog: false })); cr.position.set(-3 + i * 1.6, 2.5 - (i % 3) * 2.2, 0.05); mg.add(cr); }
+    const halo = S.gfx.glowSprite('#c8d0ff', 70, 0.6); mg.add(halo); s.moon = mg;
   };
   K.buildStar = function () { if (K.star) return; K.star = set(S.star.SX, 30, 120, { aurora: true, seed: 50, region: 'star' }); };
   const _c = new THREE.Color(), _d = new THREE.Color();
@@ -51,6 +56,7 @@
       // each layer of mountains a little more sky-coloured than the one before it
       for (const L of s.layers) { _d.copy(top).lerp(mid, 0.4).multiplyScalar(0.55); _c.copy(_d).lerp(low, 0.25 + L.i * 0.2); L.m.material.color.copy(_c); }
       for (const c of s.clouds) { c.a += dt * c.sp0; c.sp.position.x = s.cx + Math.cos(c.a) * c.r; c.sp.position.z = s.cz + Math.sin(c.a) * c.r; c.sp.material.color.copy(_c.set(1, 1, 1).lerp(low, 0.35).lerp(top, stars * 0.5)); c.sp.material.opacity = 0.9 - stars * 0.45; }
+      if (s.moon) { s.moon.lookAt(cam); const k = S.clamp((stars - 0.4) * 2.5, 0, 1); s.moon.visible = k > 0.01; s.moon.children.forEach(c => { if (c.material) c.material.opacity = (c.isSprite ? 0.6 : 1) * k; }); }
       if (s.au) { s.au.material.uniforms.t.value = t; const want = s.opts.region === 'star' ? 1 : S.clamp((stars - 0.3) * 2, 0, 1); s.au.material.uniforms.k.value = S.damp(s.au.material.uniforms.k.value, want, 1.5, dt); s.au.visible = s.au.material.uniforms.k.value > 0.01; }
     }
   };
