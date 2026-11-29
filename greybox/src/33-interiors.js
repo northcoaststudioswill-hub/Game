@@ -67,11 +67,13 @@
   function iFurniture(I, type, x, y, z, rot, level) {
     const parts = FURNITURE[type];
     if (!parts) throw new Error('kit furniture: ' + Object.keys(FURNITURE).join(', '));
-    const turn = Math.abs(rot || 0) % 180 === 90;
+    const turn = Math.abs(rot || 0) % 180 === 90, out = [];
     for (const [px, py, pz, w, h, d] of parts) {
       const made = turn ? box(x + pz, y + py, z + px, d, h, w, type === 'pillar' ? GREY : WARM) : box(x + px, y + py, z + pz, w, h, d, type === 'pillar' ? GREY : WARM);
       if (I) iAdd(I, made, 'furn', level);
+      out.push(made.mesh);
     }
+    return out;   // its meshes, e.g. for kit.swapPiece
   }
   // Switchback stairs in a rectangular stairwell [x0, z0, x1, z1] from storey 0 up through `flights` storeys.
   // Its long side is the run; landings 1.2 m deep at both ends stay part of each floor. Flights arrive at alternate
@@ -161,7 +163,9 @@
     INSIDE = INTERIORS.find((I) => h.x > I.x0 + 0.05 && h.x < I.x1 - 0.05 && h.z > I.z0 + 0.05 && h.z < I.z1 - 0.05 && h.y > I.y - 0.6 && h.y < I.y + I.floors * I.H - 0.3) || null;
     const camPos = camera.position;
     for (const I of INTERIORS) {
-      const inside = I === INSIDE, level = inside ? Math.floor((h.y - I.y + 0.6) / I.H) : 99;
+      const inside = I === INSIDE;
+      if (I.model) I.model.visible = !inside;
+      const level = inside ? Math.floor((h.y - I.y + 0.6) / I.H) : 99;
       const tx = camPos.x - h.x, tz = camPos.z - h.z, tl = Math.hypot(tx, tz) || 1;
       for (const e of I.meshes) {
         let hide = false, fade = false;
@@ -174,6 +178,10 @@
         }
         e.m.visible = !hide;
         e.m.userData.cut = hide || fade;
+        if (e.m.userData.swapped) {   // replaced by a model (kit.swapPiece)
+          if (I.model) e.m.visible = inside && !hide;   // a whole-building model: the grey rooms show only from inside
+          else { e.m.visible = false; if (e.m.userData.swapModel) e.m.userData.swapModel.visible = !hide; }
+        }
         const want = fade ? 0.12 : 1;
         e.m.material.opacity = damp(e.m.material.opacity, want, 10, dt);
         e.m.material.depthWrite = e.m.material.opacity > 0.9;

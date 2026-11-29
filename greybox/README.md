@@ -76,12 +76,41 @@ buttons follow), and `kit.abilities()` lists what she has.
 | `trigger({ x0, x1, z0, z1, y0, y1 }, onEnter, onLeave, show)` | Call code when the hero enters or leaves an area; `show` outlines it |
 | `interior(spec)` | An enterable building: outside walls with doors (they swing open as she comes near) and windows (with ledges outside), storeys with switchback stairs up to the roof, partition walls with doorways, furniture. See the spec list below |
 | `apartment(x, z)`, `walkUp(x, z, floors)`, `shop(x, z)`, `subway(x, z, length)` | Ready-made interiors: a lobby and a flat with a fire escape; a walk-up with a stairwell, corridor and rooms on each storey and roof access; a shop with aisles and a back room; street stairs down to a platform with a track trench (it cuts a hole in the floor) |
-| `furniture(type, x, y, z, rot)` | table, bed, sofa, counter, shelf, desk, chair, fridge, tub, toilet, crates, bench, pillar (rot 0 or 90) |
+| `furniture(type, x, y, z, rot)` | table, bed, sofa, counter, shelf, desk, chair, fridge, tub, toilet, crates, bench, pillar (rot 0 or 90); returns its meshes |
+| `attachModel(target, url, opts)`, `swapPiece(target, url, opts)`, `loadModel(url)`, `modelView(v)`, `detachModel(r)`, `onModelDrop(fn)`, `boneMaps` | Real art over the greybox: see Assets below |
 | `onUpdate((dt, t) => ...)` | Run code every frame |
 | `unlock(kind, name)`, `lock(kind, name)`, `abilities()`, `hero` | Change what she can do (`'shift'`, `'form'`, `'power'`); the hero settings in use |
 | `heroPosition()`, `teleport(x, y, z)` | Where the hero is (in any form); move her |
 | `toast(text)`, `say(text)`, `sfx(name)` | A message, a speech bubble, a sound |
 | `THREE`, `scene`, `camera`, `player`, `tune`, `modules`, `config`, `solids`, `nodes` | Everything else |
+
+### Assets: real art over the greybox
+
+The skeletons stay in charge; a model only rides on them, so every move, emote, reaction, ragdoll and transformation
+keeps working with art on. Collision stays the grey boxes'. Models are glTF binary files (`.glb`), the format Blender,
+Mixamo and most stores export.
+
+- **Characters** (`kit.attachModel(target, url, { boneMap, scale, rotate, offset })`): a rigged model driven by a greybox
+  skeleton. `target` is `'hero'`, `'form:shiba'` (any beast form: shiba, spider, rat, snake, eagle, ocelot),
+  `'critter:<id>'`, `'dog'` or `'mount'`. `boneMap` pairs the model's bone names with greybox joint names
+  (`{ Hips: 'pelvis', LeftArm: 'shoulderL', ... }`; turn on Joint names, J, to see them), or names a ready-made map:
+  `'mixamo'` covers Mixamo models (also `mixamorig:` names) down to the fingers. Bones left out keep their bind pose.
+  The model is sized to the skeleton's height (`scale` overrides it); `rotate` (degrees) turns a model that faces
+  the wrong way, and `offset: [x, y, z]` shifts it. A T-posed model is fine: each bone is lined up with its joint at rest.
+- **Props, furniture, buildings and pieces** (`kit.swapPiece(target, url, { fit, stretch, rotate, scale })`): a model in
+  place of grey meshes, fitted into their box and standing on its base. `target` is a prop from `addProp`, a `box`, the
+  meshes `furniture` returns, an interior (the model is the outside; walking in shows the grey rooms), or a city piece by
+  name (`'building:Office tower'`; `greybox.city.pieces` lists them). `stretch: true` fills the box on every axis;
+  `fit: false` keeps the model's own size.
+- **View** (0, or the View button once a model is on): model / skeleton / both, to check a match.
+- **From the config**: `assets: { hero, forms: { shiba: ... }, dog, mount, pieces: [{ target, url }] }` in
+  `greybox.config.js` loads them at start (the same options as above, plus `url`).
+- **Drop a `.glb` onto the page** to try it on the hero (with the config's hero options, or the Mixamo map), or handle
+  drops yourself with `kit.onModelDrop((file) => kit.attachModel('form:eagle', file, {...}))`.
+
+Browsers won't fetch files for a page opened straight from disk. Serve the game's folder (`python3 -m http.server`
+in it, then open http://localhost:8000) or drop the files onto the page. `examples/` has a test character with Mixamo
+names and a crate to try: `kit.attachModel('hero', 'examples/test-person.glb', { boneMap: 'mixamo' })`.
 
 ### Interiors (`kit.interior(spec)`)
 
@@ -550,6 +579,7 @@ them.
 | greybox-v3 | `859f299` | Kit building blocks: buildings, fire escapes, ziplines, movers, street pieces, pedestrians, Techs, creatures, triggers |
 | greybox-v4 | `53c775f` | Character kit: four hero bodies, height, build, colours, movement presets, abilities with unlock / lock |
 | greybox-v5 | `0cc2f13` | Interiors: kit.interior, apartment, walk-up, shop, subway, furniture, indoor camera cutaway |
+| greybox-v6 | (this commit) | Asset swap path: glTF models on any skeleton by bone-name map, models in place of props, pieces and interiors, model / skeleton view |
 
 To use a snapshot, check out its commit (`git checkout d6cb374 -- greybox/`) or copy the `greybox/` folder from it.
 

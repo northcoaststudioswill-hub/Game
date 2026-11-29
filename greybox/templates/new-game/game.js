@@ -5,6 +5,7 @@
      Things:     addProp, car, tree, lamp, bench
      Life:       pedestrians(route, count), securityTech(route), spawnCritter('spider' | 'snake' | 'eagle', x, y, z)
      Logic:      trigger(area, onEnter, onLeave, show), onUpdate((dt, t) => ...), heroPosition(), teleport(x, y, z)
+     Art:        attachModel('hero' | 'form:shiba' | 'dog' | 'mount', url, { boneMap }), swapPiece(prop | box | meshes | interior | name, url), modelView(v)
      Feedback:   toast(text), say(text), sfx(name)
      Everything: THREE, scene, camera, player, tune, modules, config, solids, nodes */
 (function () {
@@ -32,5 +33,7 @@
   goal.position.set(8, 3, 6); kit.scene.add(goal);
   kit.trigger({ x0: 6, x1: 10, z0: 4, z1: 8, y0: 1 }, () => { kit.toast('You made it'); kit.sfx('ring'); }, null, true);
   kit.onUpdate((dt, t) => { goal.rotation.y = t; });
+  // Real art (needs the folder served: python3 -m http.server). Try the test character over the skeleton (0 flips views):
+  // kit.attachModel('hero', 'examples/test-person.glb', { boneMap: 'mixamo' });
   kit.toast('Welcome: climb onto the platform');
 })();

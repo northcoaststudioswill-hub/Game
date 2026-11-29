@@ -4,7 +4,7 @@
     python3 new_game.py my-game              -> ../games/my-game/
     python3 new_game.py my-game --dest PATH  -> PATH/my-game/
 
-Copies the built kit (greybox.js, creatures.js, vendor/) and the page, then adds the template's
+Copies the built kit (greybox.js, creatures.js, vendor/, examples/) and the page, then adds the template's
 greybox.config.js, game.js and README.md. The game keeps its own copy of the kit, so later kit changes
 never alter it."""
 import argparse, pathlib, re, shutil, sys
@@ -22,6 +22,8 @@ out.mkdir(parents=True)
 for f in ['greybox.js', 'creatures.js']:
     shutil.copy2(kit / f, out / f)
 shutil.copytree(kit / 'vendor', out / 'vendor')
+shutil.copytree(kit / 'examples', out / 'examples')   # test models for the asset swap path
+(out / 'models').mkdir()
 for f in ['greybox.config.js', 'game.js', 'README.md']:
     shutil.copy2(kit / 'templates' / 'new-game' / f, out / f)
 page = (kit / 'index.html').read_text(encoding='utf8')

@@ -111,6 +111,7 @@
       updateDistrict(dt);
       updateTriggers();
       updateInteriors(dt);
+      updateAssetRigs();   // models follow their skeletons (kit.attachModel)
       for (const f of HOOKS) f(dt, now / 1000);   // a game's own per-frame code (greybox.kit.onUpdate)
     }
     updateCamera(dt);
@@ -182,9 +183,13 @@
     lock: (kind, name) => { ABIL.delete(kind + ':' + name); if (kind === 'shift') setShift(name, false); refreshKitButtons(); },
     abilities: () => [...ABIL],
     heroPosition: () => (P.form !== 'human' && P.formCr ? P.formCr.pos : P.pos).clone(),
+    loadModel, attachModel, swapPiece, boneMaps: BONE_MAPS, modelView: (v) => { if (v) { ASSET.view = v; if ($('bView')) $('bView').textContent = 'View: ' + v; } return ASSET.view; },
+    detachModel: (R) => { const i = ASSET.rigs.indexOf(R); if (i >= 0) { ASSET.rigs.splice(i, 1); R.model.removeFromParent(); R.tgt.showGrey(true); } },
+    onModelDrop: (f) => { ASSET.dropFn = f; },
     teleport: (x, y, z) => { if (P.form !== 'human' && P.formCr) P.formCr.pos.set(x, y, z); P.pos.set(x, y, z); P.vel.set(0, 0, 0); P.visY = y; }
   };
   window.greybox = { kit: KIT, get morph() { return MORPH; }, forms: FORMS, drones: DRONES, jam: JAM, formCmd: FORMCMD, power: POWER, react: REACT, knock: (dx, dz, heavy) => knock(dx, dz, heavy), stumble: (k, dx, dz, p) => stumble(k, dx, dz, p), ragdoll: (vx, vy, vz) => startRagdoll(vx, vy, vz, 2), cars: CARS, peds: PEDS, lights: LIGHTS, trail: TRAIL, shift: SHIFT, city: CITY, tail: TAIL, seesaw: SEESAW, wreck: WRECK, props: PROPS, topple: TOPPLE, critters: CRITTERS, get ctrl() { return ctrl; }, player: P, mount: M, mountAnim: MA, dog: DOG, movers: MOVERS, zips: ZIPS, sfx: SFX, ball, poseMode: PM, dogNodes: DN, camera: cam, nodes, mountNodes: MN, tune: TUNE, solids, lake: LAKE, rings: RINGS, flags: FLAGS,
-                     get riding() { return riding; } };   // for poking at from the console
+                     get riding() { return riding; }, assets: ASSET };   // for poking at from the console
+  loadConfigAssets();
   requestAnimationFrame(frame);
 })();

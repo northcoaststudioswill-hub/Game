@@ -183,6 +183,7 @@ body.touch #prompt { bottom: calc(190px + env(safe-area-inset-bottom, 0px)); fon
   <button id="bMorph" class="pin" type="button">Transform</button>
   <button id="bShift" class="pin" type="button">Shift</button>
   <button id="bTrail" type="button">Trail</button>
+  <button id="bView" type="button" style="display:none">View: model</button>
   <button id="bFlop" type="button">Flop</button>
   <button id="bSound" type="button">Sound: on</button>
   <button id="bJoints" type="button">Joint names</button>
@@ -224,6 +225,7 @@ body.touch #prompt { bottom: calc(190px + env(safe-area-inset-bottom, 0px)); fon
 </div>
 
 <script src="vendor/three.min.js"></script>
+<script src="vendor/GLTFLoader.js"></script>
 <script src="greybox.config.js"></script>
 <script src="creatures.js"></script>
 <script src="greybox.js"></script>

@@ -50,7 +50,7 @@
       const jm = new T.MeshStandardMaterial({ color: s > 0 ? 0x3d95ff : 0xff5a52, roughness: 0.45 });
       const root = new T.Group();
       root.position.set(0, -0.03, 0);
-      nodes['hand' + S].add(root);
+      root.userData.shift = true; nodes['hand' + S].add(root);
       const rays = [];
       for (const [dir, len] of WING_RAYS) {
         const g = new T.Group();
@@ -85,7 +85,7 @@
     const ball = new T.SphereGeometry(1, 12, 8), boneGeo = new T.CylinderGeometry(0.55, 1, 1, 6);
     const root = new T.Group();
     root.position.set(0, -0.03, -0.07);
-    nodes.pelvis.add(root);
+    root.userData.shift = true; nodes.pelvis.add(root);
     let parent = root;
     for (let i = 0; i < TAIL_SEG; i++) {
       const f = i / (TAIL_SEG - 1), r = lerp(0.024, 0.009, f), seg = lerp(0.11, 0.075, f);

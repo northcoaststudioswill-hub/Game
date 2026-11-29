@@ -16,5 +16,11 @@ window.GREYBOX_CONFIG = {
     // colors: { spine: 0xffb020, left: 0x3d95ff, right: 0xff5a52, bone: 0xf2f3f5, skull: 0xf2f3f5 },
     // abilities: { shifts: ['legs'], forms: ['shiba'], powers: ['snare'] }   // what she starts with; kit.unlock() adds more
   },
+  assets: {               // real art over the greybox (see README, Assets); serve the folder: python3 -m http.server
+    // hero: { url: 'models/hero.glb', boneMap: 'mixamo' },               // a rigged character driven by her skeleton
+    // forms: { shiba: { url: 'models/shiba.glb', boneMap: { Hips: 'pelvis', Spine: 'spine1' } } },
+    // dog: { url: 'models/dog.glb', boneMap: { ... } },  mount: { ... },
+    // pieces: [ { target: 'building:Office tower', url: 'models/office.glb' } ]   // a model in place of a grey piece
+  },
   tune: {}
 };
