@@ -184,3 +184,13 @@ Will's picks: Stapler Sumo and Rubber Band Slingshot. There are now 7 minigames.
 Will kept the late-game escape race (the falling fan goal stays) and picked Glue Trap. There are now 8 minigames.
 
 - **Glue Trap** (ring-out): everyone is on a big book (an atlas) floating above the desk. A glue bottle drifts overhead and drips puddles that spread. In glue you move at a third of your speed; stand in it 1.1 seconds and you're stuck (glue strands, "MASH A!"). Mash to wriggle free, and if someone shoves you loose you fly further than normal. At 25 seconds a GLUE FLOOD doubles the drips, and from 30 seconds the book starts closing from the left, pushing everyone right. With CPUs a round runs 14 to 45 seconds.
+
+## v0.8: Party Animals-style brawlers (Nov 29)
+
+Will asked for more fight minigames like Party Animals' and picked three. On "add punch to the older games?" he said "analyze for me", so I decided: punch goes in every game that already has grab, except Spinning Fidget (see below). There are now 11 minigames.
+
+- **Punch (X; keyboard E or R for P1, ' or L for P2):** a short-range hit with a little knockback. Three hits within 2.5 seconds make someone dizzy (stars, 1.7 seconds stunned and knocked down), which sets up a grab and throw. Punching someone who is carrying a player makes them drop that player. Controls are the same in every fight: A dash, B grab and throw, X punch.
+- **Left out of Spinning Fidget:** with it, rounds dropped to about 8 seconds, because being dizzy on a fast spinner is an instant ring-out. It isn't in Dodgeball or Slingshot either, since they already use those buttons.
+- **Drawer Brawl:** a free-for-all in an open drawer; you get knocked out by being tossed out of the open front. Weapons lie around, and you pick one up by walking over it: a pen (more reach, dizzies faster), a ruler (wide swing) and a big eraser (huge knockback, 4 uses). Each breaks after its uses run out, and new ones spawn. With CPUs a round runs 5 to 21 seconds (about 14).
+- **King of the Mug:** a mug sits in the middle of a saucer floating in coffee. Stand on top of it alone to score (a crown appears) and pick up points every second. Falling into the coffee costs a point, and you climb back out 1.6 seconds later. 40 seconds; most points wins.
+- **Tape Roll Joust:** everyone rides a rolling tape roll on a round table, steering with momentum and boosting with A. In a crash the harder hitter stays on and the other is knocked off and out. Gentle bumps just bounce. With CPUs a round runs 7 to 23 seconds.

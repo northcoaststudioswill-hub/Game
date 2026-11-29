@@ -50,13 +50,13 @@ addEventListener('keyup', e => { KB[e.code] = false; });
 addEventListener('blur', () => { for (const k in KB) KB[k] = false; });
 const DEVICES = ['pad0', 'pad1', 'pad2', 'pad3', 'kb1', 'kb2'];
 const DEVNAME = { pad0: 'Controller 1', pad1: 'Controller 2', pad2: 'Controller 3', pad3: 'Controller 4', kb1: 'Keyboard (WASD)', kb2: 'Keyboard (arrows)' };
-function blankIn() { return { x: 0, y: 0, a: false, b: false, start: false, ap: false, bp: false, sp: false, l: false, r: false, u: false, dn: false, conn: false, _rep: 0, _dir: '' }; }
+function blankIn() { return { x: 0, y: 0, a: false, b: false, xb: false, start: false, ap: false, bp: false, xp: false, sp: false, l: false, r: false, u: false, dn: false, conn: false, _rep: 0, _dir: '' }; }
 const IN = {}; for (const d of DEVICES) IN[d] = blankIn();
 const NOIN = blankIn();
 function k(c) { return !!(KB[c] || KBTAP.has(c)); }
 function rawDev(d) {
-  if (d === 'kb1') return { conn: true, x: (k('KeyD') ? 1 : 0) - (k('KeyA') ? 1 : 0), y: (k('KeyS') ? 1 : 0) - (k('KeyW') ? 1 : 0), a: k('Space') || k('KeyF'), b: k('KeyG') || k('KeyQ'), start: k('Enter') };
-  if (d === 'kb2') return { conn: true, x: (k('ArrowRight') ? 1 : 0) - (k('ArrowLeft') ? 1 : 0), y: (k('ArrowDown') ? 1 : 0) - (k('ArrowUp') ? 1 : 0), a: k('Period') || k('Numpad0') || k('ShiftRight'), b: k('Comma') || k('Slash'), start: k('Backspace') };
+  if (d === 'kb1') return { conn: true, x: (k('KeyD') ? 1 : 0) - (k('KeyA') ? 1 : 0), y: (k('KeyS') ? 1 : 0) - (k('KeyW') ? 1 : 0), a: k('Space') || k('KeyF'), b: k('KeyG') || k('KeyQ'), xb: k('KeyE') || k('KeyR'), start: k('Enter') };
+  if (d === 'kb2') return { conn: true, x: (k('ArrowRight') ? 1 : 0) - (k('ArrowLeft') ? 1 : 0), y: (k('ArrowDown') ? 1 : 0) - (k('ArrowUp') ? 1 : 0), a: k('Period') || k('Numpad0') || k('ShiftRight'), b: k('Comma') || k('Slash'), xb: k('Quote') || k('KeyL'), start: k('Backspace') };
   const pads = window.__pads || (navigator.getGamepads ? navigator.getGamepads() : []);
   const p = pads && pads[+d.slice(3)];
   if (!p || !p.connected) return { conn: false, x: 0, y: 0, a: false, b: false, start: false };
@@ -64,13 +64,13 @@ function rawDev(d) {
   let x = p.axes[0] || 0, y = p.axes[1] || 0;
   if (Math.hypot(x, y) < 0.28) { x = 0; y = 0; }
   if (bt(14)) x = -1; if (bt(15)) x = 1; if (bt(12)) y = -1; if (bt(13)) y = 1;
-  return { conn: true, x, y, a: bt(0), b: bt(1), start: bt(9) || bt(8) };
+  return { conn: true, x, y, a: bt(0), b: bt(1), xb: bt(2), start: bt(9) || bt(8) };
 }
 function pollInput(dt) {
   for (const d of DEVICES) {
     const r = rawDev(d), s = IN[d];
-    s.ap = r.a && !s.a; s.bp = r.b && !s.b; s.sp = r.start && !s.start;
-    s.a = r.a; s.b = r.b; s.start = r.start; s.x = r.x; s.y = r.y; s.conn = r.conn;
+    s.ap = r.a && !s.a; s.bp = r.b && !s.b; s.xp = r.xb && !s.xb; s.sp = r.start && !s.start;
+    s.a = r.a; s.b = r.b; s.xb = r.xb; s.start = r.start; s.x = r.x; s.y = r.y; s.conn = r.conn;
     const ax = Math.abs(r.x), ay = Math.abs(r.y);
     const dir = ax > 0.5 && ax >= ay ? (r.x > 0 ? 'r' : 'l') : ay > 0.5 ? (r.y > 0 ? 'dn' : 'u') : '';
     s.l = s.r = s.u = s.dn = false;
@@ -816,11 +816,11 @@ function runnerInput(u, dt, aiFn, o) {
   if (SEATS[u.seat].cpu) {
     u.ai.t -= dt;
     if (u.ai.t <= 0) { aiFn(u); u.ai.t = rand(0.12, 0.24); }
-    const r = { x: u.ai.dx, y: u.ai.dy, dash: u.ai.dash, act: u.ai.act, grab: u.ai.grab, hold: !!u.ai.hold, mash: u.heldBy && Math.random() < 0.12 };
+    const r = { x: u.ai.dx, y: u.ai.dy, dash: u.ai.dash, act: u.ai.act, grab: u.ai.grab, punch: false, hold: !!u.ai.hold, mash: u.heldBy && Math.random() < 0.12 };
     u.ai.dash = u.ai.act = u.ai.grab = false; return r;
   }
   const i = sin(u.seat);
-  return { x: i.x, y: i.y, dash: o.dashBtn === 'b' ? i.bp : i.ap, act: o.dashBtn === 'b' ? i.ap : false, grab: o.grab ? i.bp : false, hold: i.a, mash: i.ap || i.bp };
+  return { x: i.x, y: i.y, dash: o.dashBtn === 'b' ? i.bp : i.ap, act: o.dashBtn === 'b' ? i.ap : false, grab: o.grab ? i.bp : false, punch: i.xp, hold: i.a, mash: i.ap || i.bp || i.xp };
 }
 // steering velocity + knockback velocity; dashing into someone hits much harder
 function stepRunners(g, dt, aiFn, o = {}) {
@@ -845,6 +845,31 @@ function stepRunners(g, dt, aiFn, o = {}) {
     if (o.onInput && o.onInput(u, c, dt)) { c.x = c.y = 0; m = 0; }
     if (!o.noDash && c.dash && u.dashCd <= 0 && !u.holding) { u.kx += u.face[0] * dashP; u.ky += u.face[1] * dashP; u.dashCd = 0.95; u.dashT = 0.28; sfx('dash'); if (u.toy) toySquash(u.toy, -0.7); }
     if (c.act && o.onAct) o.onAct(u);
+    // punch: X. Three quick hits make someone dizzy.
+    u.punchCd = (u.punchCd || 0) - dt; u.punchT = (u.punchT || 0) - dt;
+    if (o.grab && !o.noPunch && SEATS[u.seat].cpu && !u.holding && u.punchCd <= 0) {
+      for (const v of us) { if (v === u || v.out >= 0 || v.heldBy || v.z > 0 || !v.alive) continue; const dx = v.x - u.x, dy = v.y - u.y, d = Math.hypot(dx, dy); if (d < 66 && Math.random() < 0.03) { u.face = [dx / d, dy / d]; c.punch = true; break; } }
+    }
+    if (o.grab && !o.noPunch && c.punch && u.punchCd <= 0 && !u.holding && !(u.stun > 0) && !(u.z > 0)) {
+      u.punchCd = 0.33; u.punchT = 0.16; const reach = (o.reach || 64) + (u.weapon ? u.weapon.reach : 0), pow = (o.punchPow || 210) + (u.weapon ? u.weapon.pow : 0);
+      let hitAny = false;
+      for (const v of us) {
+        if (v === u || v.out >= 0 || v.heldBy || v.z > 30 || !v.alive || v.falling) continue;
+        const dx = v.x - u.x, dy = v.y - u.y, d = Math.hypot(dx, dy) || 1;
+        if (d < reach + v.r && (dx * u.face[0] + dy * u.face[1]) / d > (u.weapon && u.weapon.wide ? 0 : 0.45)) {
+          v.kx += dx / d * pow; v.ky += dy / d * pow; v.hit = [dx / d, dy / d, 1.1];
+          if (T - (v.dazeT || -9) > 2.5) v.daze = 0;
+          v.daze = (v.daze || 0) + (u.weapon ? u.weapon.daze : 1); v.dazeT = T;
+          if (v.daze >= 3) { v.daze = 0; v.stun = 1.7; v.dizzy = 1.7; v.knock = [dx / d, dy / d]; if (v.holding) releaseHeld(v, v.holding, 100); sfx('event'); }
+          if (v.holding) releaseHeld(v, v.holding, 60);
+          hitAny = true;
+          g.world.puffs.add(new THREE.Vector3((v.x - g.CX) * S3, 1.0, (v.y - g.CY) * S3), { n: 6, col: '#fff2b0', glow: '#ffd04a', size: 0.08, spread: 2, up: 1.5 });
+        }
+      }
+      if (u.weapon) { u.weapon.uses--; if (hitAny && o.onWeaponHit) o.onWeaponHit(u); }
+      sfx(hitAny ? 'bump' : 'dash'); if (hitAny) SHAKE = Math.max(SHAKE, 4);
+    }
+    if (u.dizzy) u.dizzy = Math.max(0, u.dizzy - dt);
     if (c.grab && o.grab && u.grabCd <= 0) {
       if (u.holding) throwHeld(g, u);
       else {
@@ -866,6 +891,7 @@ function stepRunners(g, dt, aiFn, o = {}) {
       if (u.z <= 0) { u.z = 0; if (u.vz < -300) { u.stun = Math.max(u.stun, 0.6); SHAKE = Math.max(SHAKE, 5); g.world.puffs.add(new THREE.Vector3((u.x - g.CX) * S3, 0.2, (u.y - g.CY) * S3), { n: 10, col: '#f6ead2', size: 0.13, spread: 2, up: 1.5 }); sfx('bump'); } u.vz = 0; u.kx *= 0.4; u.ky *= 0.4; }
     }
   }
+  if (o.noBump) return;
   for (let i = 0; i < us.length; i++) for (let j = i + 1; j < us.length; j++) {
     const a = us[i], b = us[j];
     if (!a.alive || !b.alive || a.falling || b.falling || a.out >= 0 || b.out >= 0 || a.heldBy || b.heldBy || a.z > 20 || b.z > 20) continue;
@@ -941,7 +967,7 @@ function syncToy(g, u, dt, y = 0, o = {}) {
   if (u.z > 0) t.spin += dt * 10; else if (!u.falling) t.spin *= 0.8;
   const mv = Math.hypot(u.mvx, u.mvy), limp = u.heldBy || u.stun > 0 ? 1 : 0;
   setMood(t, o.mood || (u.falling ? 'shock' : u.heldBy ? 'shock' : u.stun > 0 ? 'ko' : u.holding ? 'big' : u.dashT > 0 ? 'grit' : 'happy'));
-  toyTick(t, dt, { moving: mv > 30 && !u.falling && !limp, speed: clamp(mv / 270, 0, 1), face: u.heldBy ? Math.atan2(-u.heldBy.face[0], -u.heldBy.face[1]) : Math.atan2(u.face[0], u.face[1]), flail: !!u.falling || o.flail || (u.heldBy && Math.sin(T * 9) > 0), cheer: o.cheer, carry: !!u.holding, limp });
+  toyTick(t, dt, { moving: mv > 30 && !u.falling && !limp, speed: clamp(mv / 270, 0, 1), face: u.heldBy ? Math.atan2(-u.heldBy.face[0], -u.heldBy.face[1]) : Math.atan2(u.face[0], u.face[1]), flail: !!u.falling || o.flail || (u.heldBy && Math.sin(T * 9) > 0), cheer: o.cheer, carry: !!u.holding || u.punchT > 0, limp });
   u.ring.visible = !u.falling && u.out < 0 && !u.heldBy && !(u.z > 0);
 }
 function drawLabels(g) {
@@ -949,6 +975,7 @@ function drawLabels(g) {
     if (!u.alive || u.falling || !u.toy || u.out >= 0) continue;
     const p = u.toy.root.position, [sx, sy] = toScreen(new THREE.Vector3(p.x, p.y + 2.4, p.z));
     txt('P' + (u.seat + 1), sx, sy, 17, COLORS[u.seat], 'center', 5);
+    if (u.dizzy > 0) for (let k = 0; k < 3; k++) { const a = T * 6 + k * 2.1; txt('★', sx + Math.cos(a) * 22, sy + 18 + Math.sin(a) * 7, 16, '#ffd23f', 'center', 3); }
   }
 }
 function floorPlane(w, h, tex, y = 0, col = '#ffffff') {
@@ -1033,7 +1060,7 @@ MINIS.fidget = {
         u.x = CX + dx * c - dy * s; u.y = CY + dx * s + dy * c;
         const cf = g.w * g.w * r * (0.3 + Math.max(0, g.t - 25) * 0.045) * dt; u.kx += dx / r * cf; u.ky += dy / r * cf;
       }
-      stepRunners(g, dt, ai, { grab: true });
+      stepRunners(g, dt, ai, { grab: true, noPunch: true });
       for (const u of g.us) {
         if (!u.alive) continue;
         if (u.falling) { u.falling += dt; u.x += u.kx * dt * 0.5; u.y += u.ky * dt * 0.5; if (u.falling > 1.1) u.alive = false; continue; }
@@ -1069,7 +1096,7 @@ MINIS.fidget = {
 MINIS.vacuum = {
   name: 'Vacuum Cleaner', kind: 'SURVIVE',
   how: 'Someone is vacuuming the drawer! Stay out of the nozzle\'s path. It pulls you in when you get close. Dash to break free. Grab someone and throw them in. Last one left wins.',
-  controls: [['stick', 'Move'], ['A', 'Dash (break free)'], ['B', 'Grab, B again to throw']],
+  controls: [['stick', 'Move'], ['A', 'Dash (break free)'], ['B', 'Grab, B again to throw'], ['X', 'Punch (3 in a row = dizzy)']],
   create(seats) {
     const FX = 110, FY = 120, FW = 1060, FH = 560, CX = 640, CY = 400;
     const world = makeWorld({ bg: '#2a1a0e', camPos: [0, 16.5, 12.5], look: [0, 0, 1.0], shadowBox: 15, sunPos: [6, 18, 8] });
@@ -1182,7 +1209,7 @@ MINIS.vacuum = {
 MINIS.soap = {
   name: 'Soap Bar Slide', kind: 'RING-OUT',
   how: 'Everyone is on a wet bar of soap in the sink. It is slippery, it tips toward the heavy side, and it dissolves as you play. Shove the others into the water.',
-  controls: [['stick', 'Slide'], ['A', 'Dash / shove'], ['B', 'Grab, B again to throw']],
+  controls: [['stick', 'Slide'], ['A', 'Dash / shove'], ['B', 'Grab, B again to throw'], ['X', 'Punch (3 in a row = dizzy)']],
   create(seats) {
     const CX = 640, CY = 400, HX0 = 330, HY0 = 150;
     const world = makeWorld({ bg: '#9fc4cf', sky: '#ffffff', ground: '#7aa3b0', camPos: [0, 11.5, 10], look: [0, 0, 0.4], shadowBox: 10, sunPos: [4, 16, 8] });
@@ -1401,7 +1428,7 @@ MINIS.dodge = {
 MINIS.avalanche = {
   name: 'Junk Avalanche', kind: 'SURVIVE',
   how: 'The drawer is tipping! The floor slopes toward the open edge and junk comes tumbling down at you. Keep climbing, dodge the junk, and shove or throw the others over the edge.',
-  controls: [['stick', 'Move'], ['A', 'Dash / shove'], ['B', 'Grab, B again to throw']],
+  controls: [['stick', 'Move'], ['A', 'Dash / shove'], ['B', 'Grab, B again to throw'], ['X', 'Punch (3 in a row = dizzy)']],
   create(seats) {
     const FX = 190, FY = 140, FW = 900, FH = 500, CX = 640, CY = 390;
     const world = makeWorld({ bg: '#1d120a', camPos: [0, 14.5, 12.5], look: [0, 0, 0.6], shadowBox: 14, sunPos: [6, 18, 9] });
@@ -1516,7 +1543,7 @@ function linerTexA() {
 MINIS.stapler = {
   name: 'Stapler Sumo', kind: 'RING-OUT',
   how: 'Fight on top of a giant stapler. When it rattles, it is about to SNAP and launch everyone into the air. Land on the stapler or fall off. Shove and throw the others over the side.',
-  controls: [['stick', 'Move'], ['A', 'Dash / shove'], ['B', 'Grab, B again to throw']],
+  controls: [['stick', 'Move'], ['A', 'Dash / shove'], ['B', 'Grab, B again to throw'], ['X', 'Punch (3 in a row = dizzy)']],
   create(seats) {
     const CX = 640, CY = 400, HX = 330, HY = 125;
     const world = makeWorld({ bg: '#1c120a', camPos: [0, 10.5, 9.5], look: [0, 0.2, 0.3], shadowBox: 10, fog: [16, 36], sunPos: [5, 14, 8] });
@@ -1722,7 +1749,7 @@ MINIS.sling = {
 MINIS.glue = {
   name: 'Glue Trap', kind: 'RING-OUT',
   how: 'Everyone is on a big book, and a glue bottle keeps dripping puddles that spread. Walk through glue and you slow down; stand in it too long and you get stuck. Mash to wriggle free. Shove, grab and throw the others off the book.',
-  controls: [['stick', 'Move'], ['A', 'Dash / shove (mash to get unstuck)'], ['B', 'Grab, B again to throw']],
+  controls: [['stick', 'Move'], ['A', 'Dash / shove (mash to get unstuck)'], ['B', 'Grab, B again to throw'], ['X', 'Punch (3 in a row = dizzy)']],
   create(seats) {
     const CX = 640, CY = 400, HX = 300, HY = 185;
     const world = makeWorld({ bg: '#1c120a', camPos: [0, 13, 10.5], look: [0, 0, 0.5], shadowBox: 12, fog: [18, 40], sunPos: [5, 15, 8] });
@@ -1831,6 +1858,242 @@ MINIS.glue = {
       drawLabels(g); if (g.banner) txt(g.banner.text, W / 2, 140, 56, '#fbfbf6', 'center', 10);
       for (const u of g.us) if (u.stuck > 0 && u.alive && u.out < 0 && u.toy) { const p = u.toy.root.position, [sx, sy] = toScreen(new THREE.Vector3(p.x, p.y + 2.9, p.z)); txt(SEATS[u.seat].cpu ? 'STUCK!' : 'MASH A!', sx, sy, 16, '#ffffff', 'center', 5); }
     };
+    return g;
+  },
+};
+
+// shared helpers for the brawlers
+function edgeDirRect(CX, CY, HX, HY) { return (x, y) => { const ex = HX - Math.abs(x - CX), ey = HY - Math.abs(y - CY); return ex < ey ? [Math.sign(x - CX) || 1, 0] : [0, Math.sign(y - CY) || 1]; }; }
+function chaseNearest(g, u, extra = 0) {
+  let best = null, bd = 1e9;
+  for (const f of g.us) { if (f === u || f.out >= 0 || !f.alive || f.falling || f.heldBy) continue; const d = Math.hypot(f.x - u.x, f.y - u.y) - (f.dizzy > 0 ? 200 : 0); if (d < bd) { bd = d; best = f; } }
+  if (!best) return null;
+  const dx = best.x - u.x, dy = best.y - u.y, d = Math.hypot(dx, dy) || 1;
+  u.ai.dx = dx / d; u.ai.dy = dy / d; if (d < 90) u.face = [dx / d, dy / d];
+  return best;
+}
+
+// ---------- Drawer Brawl (KO brawl with weapons) ----------
+MINIS.brawl = {
+  name: 'Drawer Brawl', kind: 'BRAWL',
+  how: 'A free-for-all in an open drawer. Punch people dizzy, grab them and toss them out the open front. Pens, rulers and big erasers lie around: walk over one to pick it up and hit harder. Last one in the drawer wins.',
+  controls: [['stick', 'Move'], ['A', 'Dash'], ['B', 'Grab, B again to throw'], ['X', 'Punch / swing']],
+  create(seats) {
+    const FX = 210, FY = 150, FW = 860, FH = 470, CX = 640, CY = 385;
+    const world = makeWorld({ bg: '#1c120a', camPos: [0, 13.5, 12], look: [0, 0, 1.2], shadowBox: 14, sunPos: [5, 16, 9] });
+    const g = { CX, CY, world, t: 0, limit: 60, done: false, ranks: null, us: [], items: [], nextItem: 6, banner: null };
+    const n = seats.length;
+    seats.forEach((s, i) => g.us.push(makeRunner(s, FX + FW * (i + 1) / (n + 1), FY + 170 + (i % 2) * 60)));
+    g.us.forEach(u => u.dashCd = 1.5);
+    const fl = floorPlane(FW * S3, FH * S3, linerTexA()); world.scene.add(fl);
+    world.scene.add(floorPlane(100, 100, woodTex('#5a3a22', 'rgba(30,15,5,0.45)', [10, 10]), -4));
+    const wood = mat('#6a3f22', { r: 0.5, cc: 0.35, map: woodTex('#6a3f22', 'rgba(35,18,6,0.45)', [4, 1]) });
+    mk(roundedBox(FW * S3 + 1.2, 2, 0.6, 0.15), wood, 0, 0.75, -FH * S3 / 2 - 0.3, world.scene);
+    for (const sx of [-1, 1]) mk(roundedBox(0.6, 2, FH * S3 + 0.6, 0.15), wood, sx * (FW * S3 / 2 + 0.3), 0.75, 0, world.scene);
+    mk(roundedBox(FW * S3 + 1.2, 0.35, 0.5, 0.1), mat('#7c4a27', { r: 0.4, cc: 0.6 }), 0, -0.2, FH * S3 / 2 + 0.25, world.scene);
+    mk(roundedBox(FW * S3 + 1.2, 4, 0.5, 0.1), mat('#7c4a27', { r: 0.4, cc: 0.6 }), 0, -2.4, FH * S3 / 2 + 0.25, world.scene);
+    addToys(g);
+    const KINDS = {
+      pen: { reach: 40, pow: 120, daze: 1.5, uses: 7, build: () => { const m = new THREE.Group(); mk(new THREE.CylinderGeometry(0.06, 0.06, 1.3, 10), mat('#2a55d0', { cc: 1 }), 0, 0, 0, m); mk(new THREE.ConeGeometry(0.06, 0.2, 10), mat('#c9ccd1', { m: 1 }), 0, 0.75, 0, m); return m; } },
+      ruler: { reach: 34, pow: 70, daze: 1, wide: true, uses: 7, build: () => { const m = new THREE.Group(); mk(roundedBox(0.22, 1.7, 0.04, 0.02), mat('#f2d34b', { cc: 0.6 }), 0, 0, 0, m); return m; } },
+      eraser: { reach: 10, pow: 280, daze: 2, uses: 4, build: () => { const m = new THREE.Group(); mk(roundedBox(0.55, 0.35, 0.35, 0.08), mat('#f29bb5', { r: 0.8, cc: 0 }), 0, 0, 0, m); return m; } },
+    };
+    const spawnItem = () => {
+      const kind = pick(Object.keys(KINDS)), x = rand(FX + 80, FX + FW - 80), y = rand(FY + 60, FY + FH - 120);
+      const mesh = KINDS[kind].build(); mesh.rotation.z = Math.PI / 2; world.scene.add(mesh);
+      g.items.push({ kind, x, y, mesh });
+    };
+    for (let k = 0; k < 3; k++) spawnItem();
+    const edge = (x, y) => [0, 1];
+    const ai = u => {
+      if (g.t > 3 && aiGrabLogic(g, u, edge, v => v.y > FY + FH - 120 || v.dizzy > 0)) return;
+      if (!u.weapon && g.items.length) {
+        let best = null, bd = 260; for (const it of g.items) { const d = Math.hypot(it.x - u.x, it.y - u.y); if (d < bd) { bd = d; best = it; } }
+        if (best) { const dx = best.x - u.x, dy = best.y - u.y, d = Math.hypot(dx, dy) || 1; u.ai.dx = dx / d; u.ai.dy = dy / d; return; }
+      }
+      const f = chaseNearest(g, u);
+      if (u.y > FY + FH - 110) u.ai.dy = -1;      // keep away from the open front yourself
+      if (f && Math.random() < 0.04 && Math.hypot(f.x - u.x, f.y - u.y) < 140) u.ai.dash = true;
+    };
+    g.update = dt => {
+      if (g.done) return;
+      g.t += dt; g.nextItem -= dt;
+      if (g.nextItem <= 0 && g.items.length < 3) { spawnItem(); g.nextItem = 7; }
+      stepRunners(g, dt, ai, { grab: true, reach: 64 });
+      for (const u of g.us) {
+        if (u.weapon && u.weapon.uses <= 0) { u.toy.root.remove(u.weapon.mesh); u.weapon = null; sfx('no'); }
+        if (!u.alive) continue;
+        if (u.falling) { u.falling += dt; u.y += 260 * dt; if (u.falling > 1.1) u.alive = false; continue; }
+        if (u.heldBy || u.z > 0) continue;
+        if (!u.weapon && !u.holding) for (const it of g.items) {
+          if (Math.hypot(it.x - u.x, it.y - u.y) < 40) {
+            const K = KINDS[it.kind]; u.weapon = { kind: it.kind, reach: K.reach, pow: K.pow, daze: K.daze, wide: K.wide, uses: K.uses, mesh: it.mesh };
+            world.scene.remove(it.mesh); u.toy.root.add(it.mesh); it.mesh.position.set(0.38, 0.95, 0.35); it.mesh.rotation.set(1.2, 0, 0);
+            g.items.splice(g.items.indexOf(it), 1); sfx('ok'); break;
+          }
+        }
+        if (u.x < FX + u.r) { u.x = FX + u.r; u.kx = Math.abs(u.kx) * 0.4; } if (u.x > FX + FW - u.r) { u.x = FX + FW - u.r; u.kx = -Math.abs(u.kx) * 0.4; }
+        if (u.y < FY + u.r) { u.y = FY + u.r; u.ky = Math.abs(u.ky) * 0.4; }
+        if (u.y > FY + FH + 8) { knockOut(g, u); if (u.weapon) { u.toy.root.remove(u.weapon.mesh); u.weapon = null; } sfx('fall'); slowmo(0.5); }
+      }
+      const standing = g.us.filter(u => u.out < 0).length, settling = g.us.some(u => u.alive && u.falling);
+      if ((standing <= 1 && !settling) || g.t >= g.limit) { g.done = true; g.ranks = placesFrom(g.us); }
+    };
+    world.tick = dt => {
+      for (const it of g.items) { it.mesh.position.set((it.x - CX) * S3, 0.25 + Math.sin(T * 3 + it.x) * 0.08, (it.y - CY) * S3); it.mesh.rotation.y += dt; }
+      for (const u of g.us) {
+        syncToy(g, u, dt, u.falling ? -u.falling * u.falling * 9 : 0, { mood: u.dizzy > 0 ? 'ko' : null });
+        if (u.weapon) u.weapon.mesh.rotation.x = u.punchT > 0 ? -0.4 : 1.2;
+      }
+    };
+    g.draw = () => drawLabels(g);
+    return g;
+  },
+};
+
+// ---------- King of the Mug (hold the hill) ----------
+MINIS.mug = {
+  name: 'King of the Mug', kind: 'BRAWL',
+  how: 'A coffee mug sits in the middle of a saucer floating in spilled coffee. Stand on top of the mug alone to score. Punch, grab and throw challengers into the coffee; you climb back out a moment later. Most points wins.',
+  controls: [['stick', 'Move'], ['A', 'Dash'], ['B', 'Grab, B again to throw'], ['X', 'Punch']],
+  create(seats) {
+    const CX = 640, CY = 400, R = 330, HILL = 95;
+    const world = makeWorld({ bg: '#2a1a0e', camPos: [0, 13, 10.5], look: [0, 0, 0.4], shadowBox: 11, sunPos: [5, 15, 8] });
+    const g = { CX, CY, world, t: 0, limit: 40, done: false, ranks: null, us: [], score: {}, banner: null };
+    const n = seats.length;
+    seats.forEach((s, i) => { const a = Math.PI / 4 + i * 2 * Math.PI / n; const u = makeRunner(s, CX + Math.cos(a) * 240, CY + Math.sin(a) * 240); g.us.push(u); g.score[s] = 0; });
+    const coffee = mk(new THREE.PlaneGeometry(70, 70), new THREE.MeshPhysicalMaterial({ color: '#4a2a14', roughness: 0.08, clearcoat: 1 }), 0, -0.45, 0, world.scene, false); coffee.rotation.x = -Math.PI / 2;
+    mk(roundCyl(R * S3, 0.45, 0.2, 64), mat('#f3efe6', { r: 0.2, cc: 1 }), 0, -0.25, 0, world.scene);
+    mk(new THREE.TorusGeometry(R * S3 * 0.82, 0.05, 8, 80), mat('#3d7be0', { r: 0.3 }), 0, 0.0, 0, world.scene).rotation.x = Math.PI / 2;
+    const mugH = 0.9;
+    mk(roundCyl(HILL * S3, mugH, 0.12, 48), mat('#e8473f', { r: 0.25, cc: 1 }), 0, mugH / 2, 0, world.scene);
+    const top = mk(new THREE.CylinderGeometry(HILL * S3 * 0.98, HILL * S3 * 0.98, 0.04, 48), mat('#ffd23f', { em: '#ffb020', ei: 0.3 }), 0, mugH + 0.01, 0, world.scene, false);
+    const handle = mk(new THREE.TorusGeometry(0.45, 0.12, 10, 24, Math.PI), mat('#e8473f', { r: 0.25, cc: 1 }), HILL * S3 + 0.05, mugH / 2, 0, world.scene); handle.rotation.z = -Math.PI / 2;
+    const crown = mk(new THREE.ConeGeometry(0.25, 0.3, 5), mat('#ffd23f', { m: 0.8, r: 0.3, em: '#ffb020', ei: 0.4 }), 0, 0, 0, world.scene, false); crown.visible = false;
+    addToys(g);
+    const onHill = u => Math.hypot(u.x - CX, u.y - CY) < HILL - 6;
+    const ai = u => {
+      const outward = (x, y) => { const dx = x - CX, dy = y - CY, d = Math.hypot(dx, dy) || 1; return [dx / d, dy / d]; };
+      if (aiGrabLogic(g, u, outward, v => onHill(v) || Math.hypot(v.x - CX, v.y - CY) > R - 110 || v.dizzy > 0)) return;
+      const dx = CX - u.x, dy = CY - u.y, d = Math.hypot(dx, dy) || 1;
+      const kings = g.us.filter(f => f !== u && f.out < 0 && f.alive && !f.falling && onHill(f));
+      if (onHill(u) && !kings.length) { u.ai.dx = dx / d * 0.3; u.ai.dy = dy / d * 0.3; return; }
+      if (kings.length && Math.random() < 0.6) { const k = kings[0], kx = k.x - u.x, ky = k.y - u.y, kd = Math.hypot(kx, ky) || 1; u.ai.dx = kx / kd; u.ai.dy = ky / kd; u.face = [kx / kd, ky / kd]; if (kd < 120 && Math.random() < 0.2) u.ai.dash = true; return; }
+      u.ai.dx = dx / d; u.ai.dy = dy / d;
+    };
+    g.update = dt => {
+      if (g.done) return;
+      g.t += dt;
+      stepRunners(g, dt, ai, { grab: true });
+      for (const u of g.us) {
+        if (!u.alive) { u.respawn -= dt; if (u.respawn <= 0) { const a = rand(0, 7); u.x = CX + Math.cos(a) * (R - 40); u.y = CY + Math.sin(a) * (R - 40); u.alive = true; u.falling = 0; u.out = -1; u.kx = u.ky = u.mvx = u.mvy = 0; u.stun = 0.4; u.z = 0; sfx('ok'); } continue; }
+        if (u.falling) { u.falling += dt; u.x += u.kx * dt * 0.4; u.y += u.ky * dt * 0.4; if (u.falling > 0.9) { u.alive = false; u.respawn = 1.6; } continue; }
+        if (u.heldBy || u.z > 0) continue;
+        if (Math.hypot(u.x - CX, u.y - CY) > R - 4) { u.out = g.t; u.falling = 0.001; g.score[u.seat] = Math.max(0, g.score[u.seat] - 1); sfx('fall'); world.puffs.add(new THREE.Vector3((u.x - CX) * S3, -0.4, (u.y - CY) * S3), { n: 16, col: '#7a4a24', size: 0.12, spread: 3, up: 4, grav: -12 }); if (u.holding) releaseHeld(u, u.holding, 0); }
+      }
+      const kings = g.us.filter(u => u.alive && !u.falling && u.out < 0 && !u.heldBy && onHill(u));
+      g.king = kings.length === 1 ? kings[0] : null;
+      if (g.king) { g.score[g.king.seat] += dt; }
+      if (g.t >= g.limit) {
+        g.done = true; g.ranks = {};
+        const order = seats.slice().sort((a, b) => g.score[b] - g.score[a]);
+        order.forEach((s, i) => { const prev = order[i - 1]; g.ranks[s] = i && Math.floor(g.score[s]) === Math.floor(g.score[prev]) ? g.ranks[prev] : i; });
+        g.us.forEach(u => u.out = -1);
+      }
+    };
+    world.tick = dt => {
+      top.material.emissiveIntensity = g.king ? 0.6 + Math.sin(T * 8) * 0.2 : 0.15;
+      coffee.position.y = -0.45 + Math.sin(T) * 0.02;
+      for (const u of g.us) {
+        const up = onHill(u) && !u.falling ? mugH : 0;
+        syncToy(g, u, dt, u.falling ? -u.falling * u.falling * 4 : up, { mood: u.dizzy > 0 ? 'ko' : u === g.king ? 'big' : null, cheer: g.done && g.ranks && g.ranks[u.seat] === 0 });
+      }
+      crown.visible = !!g.king; if (g.king && g.king.toy) { const p = g.king.toy.root.position; crown.position.set(p.x, p.y + 2.1 + Math.sin(T * 5) * 0.08, p.z); crown.rotation.y += dt * 2; }
+    };
+    g.draw = () => {
+      drawLabels(g);
+      seats.forEach((s, i) => { const x = W / 2 + (i - (seats.length - 1) / 2) * 170; panel(x - 75, 72, 150, 40, 'rgba(32,20,12,0.85)', COLORS[s], 10, 3); txt(`P${s + 1}  ${Math.floor(g.score[s])}`, x, 92, 20, '#fff4e0'); });
+      if (g.king) txt(`${CASTI[g.king.char].name} is king of the mug!`, W / 2, H - 30, 22, '#ffd23f', 'center', 5);
+    };
+    return g;
+  },
+};
+
+// ---------- Tape Roll Joust (ride and ram) ----------
+MINIS.joust = {
+  name: 'Tape Roll Joust', kind: 'BRAWL',
+  how: 'Everyone rides a rolling tape roll on a round table. Steer, build up speed, and boost into the others. In a crash, whoever hits harder stays on; the other gets knocked off their roll. Last rider wins.',
+  controls: [['stick', 'Steer'], ['A', 'Boost']],
+  create(seats) {
+    const CX = 640, CY = 400, R = 340;
+    const world = makeWorld({ bg: '#1c120a', camPos: [0, 14.5, 11], look: [0, 0, 0.5], shadowBox: 12, sunPos: [6, 16, 8] });
+    const g = { CX, CY, world, t: 0, limit: 45, done: false, ranks: null, us: [], banner: null };
+    const n = seats.length;
+    seats.forEach((s, i) => { const a = Math.PI / 4 + i * 2 * Math.PI / n; const u = makeRunner(s, CX + Math.cos(a) * 220, CY + Math.sin(a) * 220); u.face = [-Math.cos(a), -Math.sin(a)]; u.r = 30; g.us.push(u); });
+    g.us.forEach(u => u.dashCd = 1.5);
+    world.scene.add(floorPlane(90, 90, woodTex('#5a3a22', 'rgba(30,15,5,0.45)', [9, 9]), -4));
+    mk(roundCyl(R * S3, 0.5, 0.18, 72), mat('#b5793f', { r: 0.4, cc: 0.6, map: woodTex('#b5793f', 'rgba(80,40,15,0.35)', [2, 2]) }), 0, -0.25, 0, world.scene);
+    addToys(g, 1.15);
+    const rolls = g.us.map(u => { const grp = new THREE.Group(); const wheel = new THREE.Group(); grp.add(wheel); mk(new THREE.TorusGeometry(0.48, 0.2, 14, 32), mat('#e9dcc0', { r: 0.3, cc: 0.8 }), 0, 0, 0, wheel); mk(new THREE.TorusGeometry(0.3, 0.05, 8, 24), mat(COLORS[u.seat], { r: 0.4 }), 0, 0, 0.1, wheel); world.scene.add(grp); return { grp, wheel, spin: 0 }; });
+    const ai = u => {
+      const dx = CX - u.x, dy = CY - u.y, dc = Math.hypot(dx, dy);
+      if (dc > R - 120) { u.ai.dx = dx / dc; u.ai.dy = dy / dc; return; }
+      let best = null, bd = 1e9; for (const f of g.us) { if (f === u || f.out >= 0) continue; const d = Math.hypot(f.x - u.x, f.y - u.y); if (d < bd) { bd = d; best = f; } }
+      if (!best) return;
+      const sp = Math.hypot(u.mvx + u.kx, u.mvy + u.ky);
+      if (sp < 180 && bd < 260) { u.ai.dx = -(best.x - u.x) / bd; u.ai.dy = -(best.y - u.y) / bd; return; }     // back off to build speed
+      u.ai.dx = (best.x - u.x) / bd; u.ai.dy = (best.y - u.y) / bd;
+      if (bd < 200 && Math.random() < 0.08) { u.face = [u.ai.dx, u.ai.dy]; u.ai.dash = true; }
+    };
+    g.update = dt => {
+      if (g.done) return;
+      g.t += dt;
+      stepRunners(g, dt, ai, { grip: 1.6, maxV: 380, dash: 420, kdecay: 1.2, noBump: true });
+      for (const u of g.us) { if (u.dashCd > 0.5 && u.dashT > 0) u.dashCd = Math.max(u.dashCd, 1.4); }
+      // crashes: the harder hitter stays on
+      for (let i = 0; i < g.us.length; i++) for (let j = i + 1; j < g.us.length; j++) {
+        const a = g.us[i], b = g.us[j];
+        if (a.out >= 0 || b.out >= 0 || !a.alive || !b.alive) continue;
+        const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy), min = a.r + b.r;
+        if (d >= min || d < 0.01) continue;
+        const nx = dx / d, ny = dy / d, ov = (min - d) / 2;
+        a.x -= nx * ov; a.y -= ny * ov; b.x += nx * ov; b.y += ny * ov;
+        const va = (a.mvx + a.kx) * nx + (a.mvy + a.ky) * ny, vb = -((b.mvx + b.kx) * nx + (b.mvy + b.ky) * ny);
+        const close = va + vb;
+        if (close > 330 && Math.abs(va - vb) > 140) {
+          const loser = va > vb ? b : a, win = loser === a ? b : a, sx = loser === b ? nx : -nx, sy = loser === b ? ny : -ny;
+          knockOut(g, loser); loser.kx = sx * 420; loser.ky = sy * 420; loser.dismount = true; loser.hit = [sx, sy, 2];
+          win.kx *= 0.5; win.ky *= 0.5; win.mvx *= 0.5; win.mvy *= 0.5;
+          SHAKE = 16; slowmo(0.5); sfx('bump'); sfx('fall');
+          world.puffs.add(new THREE.Vector3((a.x + b.x) / 2 - CX, 0, 0).multiplyScalar(S3).setY(1).setZ(((a.y + b.y) / 2 - CY) * S3), { n: 18, col: '#ffe9b0', glow: '#ffcc55', size: 0.14, spread: 4, up: 2.5 });
+        } else {
+          const p = 120 + close * 0.6;
+          a.kx -= nx * p; a.ky -= ny * p; b.kx += nx * p; b.ky += ny * p; a.hit = [-nx, -ny, 0.8]; b.hit = [nx, ny, 0.8]; sfx('bump');
+        }
+      }
+      for (const u of g.us) {
+        if (!u.alive) continue;
+        if (u.falling) { u.falling += dt; u.x += u.kx * dt * 0.5; u.y += u.ky * dt * 0.5; if (u.falling > 1.2) u.alive = false; continue; }
+        if (Math.hypot(u.x - CX, u.y - CY) > R) { knockOut(g, u); sfx('fall'); slowmo(0.4); }
+      }
+      const standing = g.us.filter(u => u.out < 0).length, settling = g.us.some(u => u.alive && u.falling);
+      if ((standing <= 1 && !settling) || g.t >= g.limit) { g.done = true; g.ranks = placesFrom(g.us); }
+    };
+    world.tick = dt => {
+      g.us.forEach((u, i) => {
+        const rl = rolls[i], vx = u.mvx + u.kx, vy = u.mvy + u.ky, sp = Math.hypot(vx, vy);
+        const off = (Math.hypot(u.x - CX, u.y - CY) > R) ? -(u.falling * u.falling * 9) : 0;
+        if (!u.dismount || u.falling < 0.05) { rl.grp.position.set((u.x - CX) * S3, 0.68 + off, (u.y - CY) * S3); }
+        else { rl.grp.position.x += vx * S3 * dt * 0.6; rl.grp.position.z += vy * S3 * dt * 0.6; rl.grp.position.y = 0.68 + off; }
+        if (sp > 10) rl.grp.rotation.y = Math.atan2(vx, vy) - Math.PI / 2;
+        rl.spin += sp * S3 * dt / 0.68; rl.wheel.rotation.z = -rl.spin;
+        rl.grp.visible = Math.hypot(rl.grp.position.x, rl.grp.position.z) < 20;
+        const lift = u.dismount ? 0.6 + Math.max(0, 0.9 - u.falling * 3) : 1.36;
+        syncToy(g, u, dt, (u.falling ? -u.falling * u.falling * 9 : 0) + lift, { flail: !!u.falling || sp > 300, mood: u.dashT > 0 ? 'grit' : null });
+        if (u.ring) u.ring.visible = false;
+      });
+    };
+    g.draw = () => drawLabels(g);
     return g;
   },
 };
@@ -2678,11 +2941,11 @@ function runMinigame(id, seats, label) {
         txt(M.kind, W / 2, 92, 26, '#ff9f3a', 'center', 5);
         txt(M.name, W / 2, 145, 60, '#fff4e0', 'center', 10);
         wrapText(M.how, 820, 23).forEach((l, i) => txt(l, W / 2, 210 + i * 30, 23, '#fff4e0', 'center', 4));
-        let cx = W / 2 - (M.controls.length - 1) * 140 - 60;
+        const cw2 = M.controls.length > 3 ? 230 : 280; let cx = W / 2 - (M.controls.length - 1) * cw2 / 2 - 60;
         M.controls.forEach(([k, what]) => {
           if (k === 'stick') { ctx.beginPath(); ctx.arc(cx, 350, 14, 0, 7); ctx.fillStyle = '#555'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.stroke(); }
           else btnIcon(cx, 350, k, BTN[k]);
-          txt(what, cx + 22, 350, 19, '#fff', 'left', 4); cx += 280;
+          txt(what, cx + 22, 350, M.controls.length > 3 ? 15 : 19, '#fff', 'left', 4); cx += cw2;
         });
         order.forEach((s, i) => {
           const x = slotX(i);

@@ -61,11 +61,11 @@ function runMinigame(id, seats, label) {
         txt(M.kind, W / 2, 92, 26, '#ff9f3a', 'center', 5);
         txt(M.name, W / 2, 145, 60, '#fff4e0', 'center', 10);
         wrapText(M.how, 820, 23).forEach((l, i) => txt(l, W / 2, 210 + i * 30, 23, '#fff4e0', 'center', 4));
-        let cx = W / 2 - (M.controls.length - 1) * 140 - 60;
+        const cw2 = M.controls.length > 3 ? 230 : 280; let cx = W / 2 - (M.controls.length - 1) * cw2 / 2 - 60;
         M.controls.forEach(([k, what]) => {
           if (k === 'stick') { ctx.beginPath(); ctx.arc(cx, 350, 14, 0, 7); ctx.fillStyle = '#555'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.stroke(); }
           else btnIcon(cx, 350, k, BTN[k]);
-          txt(what, cx + 22, 350, 19, '#fff', 'left', 4); cx += 280;
+          txt(what, cx + 22, 350, M.controls.length > 3 ? 15 : 19, '#fff', 'left', 4); cx += cw2;
         });
         order.forEach((s, i) => {
           const x = slotX(i);
