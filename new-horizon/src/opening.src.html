@@ -106,6 +106,7 @@ body { margin: 0; background: var(--night); color: var(--ink); font-family: var(
 
 <!--ROSTER-->
 <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
+<!--PEOPLE-->
 <script>
 (function () {
   'use strict';
@@ -211,55 +212,16 @@ body { margin: 0; background: var(--night); color: var(--ink); font-family: var(
 
   // ================= PEOPLE =================
   var SKIN = [0xE0B896, 0xC68E64, 0x8D5A3B, 0xF0CFAE, 0xA8714C, 0x6E4630];
-  var GEO = {
-    leg: new THREE.CapsuleGeometry(0.065, 0.36, 3, 8), arm: new THREE.CapsuleGeometry(0.048, 0.3, 3, 8),
-    torso: new THREE.CylinderGeometry(0.15, 0.12, 0.44, 12), hips: new THREE.CylinderGeometry(0.12, 0.13, 0.14, 12),
-    neck: new THREE.CylinderGeometry(0.045, 0.05, 0.08, 8), head: new THREE.SphereGeometry(0.115, 16, 12),
-    hairCap: new THREE.SphereGeometry(0.124, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.55), bun: new THREE.SphereGeometry(0.058, 10, 8),
-    longHair: new THREE.CylinderGeometry(0.095, 0.12, 0.3, 10, 1, true), gown: new THREE.ConeGeometry(0.3, 0.64, 18, 1, true),
-    coat: new THREE.CylinderGeometry(0.15, 0.21, 0.4, 14, 1, true), shawl: new THREE.ConeGeometry(0.235, 0.2, 14, 1, true),
-    nose: new THREE.BoxGeometry(0.03, 0.04, 0.05), eye: new THREE.SphereGeometry(0.018, 8, 6), white: new THREE.SphereGeometry(0.027, 8, 6),
-    brow: new THREE.BoxGeometry(0.05, 0.012, 0.012), mouth: new THREE.BoxGeometry(0.05, 0.014, 0.01), bag: new THREE.BoxGeometry(0.2, 0.24, 0.1)
-  };
-  var EYE = new THREE.MeshBasicMaterial({ color: 0x120C08 }), WHITE = new THREE.MeshBasicMaterial({ color: 0xEDE6DA }), MOUTH = new THREE.MeshBasicMaterial({ color: 0x3A1410 });
   function person(o, parent) {
-    var g = new THREE.Group(), cloth = mat(o.cloth), skin = mat(o.skin), hairM = mat(o.hair), pants = mat(o.pants || 0x2B2620);
-    function part(geo, m, x, y, z, par) { var mm = new THREE.Mesh(geo, m); mm.position.set(x, y, z || 0); mm.castShadow = true; (par || g).add(mm); return mm; }
-    function limb(geo, m, x, y, len) { var pv = new THREE.Group(); pv.position.set(x, y, 0); var mm = new THREE.Mesh(geo, m); mm.position.y = -len / 2; mm.castShadow = true; pv.add(mm); g.add(pv); return pv; }
-    var legL = limb(GEO.leg, pants, -0.07, 0.5, 0.49), legR = limb(GEO.leg, pants, 0.07, 0.5, 0.49);
-    part(GEO.hips, pants, 0, 0.53); part(GEO.torso, cloth, 0, 0.8);
-    var sleeve = o.style === 'gown' ? skin : cloth;
-    var armL = limb(GEO.arm, sleeve, -0.19, 0.99, 0.4), armR = limb(GEO.arm, sleeve, 0.19, 0.99, 0.4);
-    part(GEO.neck, skin, 0, 1.05);
-    var head = new THREE.Group(); head.position.y = 1.15; g.add(head);
-    part(GEO.head, skin, 0, 0, 0, head); var hc = part(GEO.hairCap, hairM, 0, 0.015, -0.01, head); hc.rotation.x = -0.3;
-    part(GEO.nose, skin, 0, -0.01, 0.112, head);
-    var f = { wL: part(GEO.white, WHITE, -0.042, 0.018, 0.094, head), wR: part(GEO.white, WHITE, 0.042, 0.018, 0.094, head), eL: part(GEO.eye, EYE, -0.042, 0.018, 0.112, head), eR: part(GEO.eye, EYE, 0.042, 0.018, 0.112, head),
-      bL: part(GEO.brow, hairM, -0.042, 0.052, 0.104, head), bR: part(GEO.brow, hairM, 0.042, 0.052, 0.104, head), m: part(GEO.mouth, MOUTH, 0, -0.05, 0.103, head) };
-    if (o.hairStyle === 'bun') part(GEO.bun, hairM, 0, 0.06, -0.11, head);
-    if (o.hairStyle === 'long') part(GEO.longHair, hairM, 0, -0.1, -0.05, head);
-    if (o.style === 'gown') part(GEO.gown, mat(o.cloth, { side: THREE.DoubleSide }), 0, 0.32);
-    if (o.style === 'coat') part(GEO.coat, mat(o.cloth, { side: THREE.DoubleSide }), 0, 0.5);
-    if (o.accent) part(GEO.shawl, mat(o.accent, { side: THREE.DoubleSide }), 0, 0.97);
-    if (o.bag) part(GEO.bag, mat(0x5A4430), 0, 0.82, -0.17);
-    var root = new THREE.Group(); root.add(g); (parent || ball).add(root);
-    return { root: root, fig: g, legL: legL, legR: legR, armL: armL, armR: armR, head: head, f: f, blink: Math.random() * 3, phase: Math.random() * 6, pose: 'stand', expr: 'calm' };
+    var m = NH_PEOPLE.make(Object.assign({ ring: false }, o), 1); (parent || ball).add(m.root);
+    m.f = m.face; m.phase = Math.random() * 6; m.pose = 'stand'; m.expr = 'calm'; return m;
   }
-  function express(p, dt) {
-    var f = p.f, k = p.expr, bl = 0.04, my = 1, mx = 1, ey = 1, by = 0.052, mY = -0.05;
-    if (k === 'smile') { bl = -0.06; mx = 1.5; my = 0.9; mY = -0.046; }
-    else if (k === 'laugh') { bl = -0.1; mx = 1.3; my = 3; mY = -0.052; }
-    else if (k === 'fear') { bl = 0.35; my = 4.5; mx = 0.7; ey = 1.35; by = 0.064; }
-    else if (k === 'worried') { bl = 0.22; my = 1.6; mx = 0.8; }
-    f.bL.rotation.z = bl; f.bR.rotation.z = -bl; f.bL.position.y = f.bR.position.y = by; f.m.scale.set(mx, my, 1); f.m.position.y = mY;
-    p.blink -= dt; var b = p.blink < 0.12 ? 0.1 : ey; if (p.blink < 0) p.blink = 2.5 + Math.random() * 3;
-    f.eL.scale.y = f.eR.scale.y = f.wL.scale.y = f.wR.scale.y = b;
-  }
+  function express(p, dt) { NH_PEOPLE.express(p, p.expr, dt); }
   function animPerson(p, dt, t, speed) {
     p.phase += dt * (speed || 0) * 3.4;
     var a = Math.sin(p.phase) * 0.7 * Math.min(1, (speed || 0) / 2), sit = p.pose === 'sit';
-    p.legL.rotation.x = sit ? -1.35 : a; p.legR.rotation.x = sit ? -1.35 : -a;
-    p.fig.position.y = sit ? -0.08 : 0;
+    p.legL.rotation.x = sit ? -1.5 : a; p.legR.rotation.x = sit ? -1.5 : -a;
+    p.fig.position.y = sit ? -0.2 : 0;
     p.armL.rotation.set(0, 0, -0.08); p.armR.rotation.set(0, 0, 0.08);
     if (p.pose === 'sing') { p.armL.rotation.x = -1.2 - Math.sin(t * 1.3) * 0.3; p.armR.rotation.x = -1.6 - Math.cos(t * 1.1) * 0.3; p.armL.rotation.z = -0.6; p.armR.rotation.z = 0.6; }
     else if (p.pose === 'piano') { p.armL.rotation.x = -1.2 + Math.sin(t * 9) * 0.1; p.armR.rotation.x = -1.2 + Math.cos(t * 8) * 0.1; }
@@ -270,13 +232,14 @@ body { margin: 0; background: var(--night); color: var(--ink); font-family: var(
     else if (p.pose === 'brace') { p.armL.rotation.x = -2.6; p.armR.rotation.x = -2.6; }
     else if (sit) { p.armL.rotation.x = -0.9; p.armR.rotation.x = -0.7 + (p.talk ? Math.sin(t * 5) * 0.2 : 0); }
     else { p.armL.rotation.x = -a * 0.8; p.armR.rotation.x = a * 0.8; }
-    if (p.talk) p.f.m.scale.y = (p.expr === 'smile' ? 0.9 : 1) + Math.abs(Math.sin(t * 14)) * 2.2;
+    NH_PEOPLE.bend(p, sit ? 0 : Math.min(1, (speed || 0) / 2), p.phase, { sit: sit, elbow: (p.pose === 'piano' || p.pose === 'carry') ? -1.0 : (p.pose === 'dance' ? -1.2 : (p.pose === 'violin' ? -1.6 : null)) });
+    if (p.talk) { p.f.m.scale.y = (p.expr === 'smile' ? 0.9 : 1) + Math.abs(Math.sin(t * 14)) * 2.2; p.f.lo.scale.y = 1 + Math.abs(Math.sin(t * 14)) * 2; }
   }
   var RO = window.NH_ROSTER, byId = {}; RO.people.forEach(function (r) { byId[r.id] = r; });
-  function fromRoster(id, extra) { var r = byId[id], L = r.look; return Object.assign({ cloth: L.cloth, skin: SKIN[L.skin || 0], hair: L.hair, style: L.style, hairStyle: L.hairStyle, accent: L.accent, pants: L.pants }, extra || {}); }
+  function fromRoster(id, extra) { return Object.assign(NH_PEOPLE.fromRoster(byId[id]), extra || {}); }
 
-  var ezra = person({ cloth: 0x2A2A34, skin: SKIN[1], hair: 0x2A1C14, style: 'coat', pants: 0x1D1D24 });
-  var noor = person({ cloth: 0x8A2A3A, skin: SKIN[1], hair: 0x2A1C14, style: 'gown', hairStyle: 'bun', accent: 0xE6D8B8 });
+  var ezra = person({ cloth: 0x23242E, skin: SKIN[1], hair: 0x2A1C14, style: 'suit', tie: 0x7A2335, pants: 0x1D1D24, hairStyle: 'short', beard: true });
+  var noor = person({ cloth: 0x8A2A3A, skin: SKIN[1], hair: 0x2A1C14, style: 'gown', hairStyle: 'wavy', accent: 0xE6D8B8, eye: 0x3A2410 });
   var isolde = person(fromRoster('isolde')); isolde.root.position.set(0.2, 0.4, -7.3); isolde.pose = 'sing'; isolde.expr = 'smile';
   var pianist = person({ cloth: 0x15181F, skin: SKIN[2], hair: 0x111111 }); pianist.root.position.set(-1.8, 0.4, -7.1); pianist.root.rotation.y = Math.PI; pianist.pose = 'piano';
   var violin = person({ cloth: 0x15181F, skin: SKIN[3], hair: 0x5A3D22, hairStyle: 'bun' }); violin.root.position.set(1.8, 0.4, -7.5); violin.pose = 'violin';

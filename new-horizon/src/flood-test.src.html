@@ -138,6 +138,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
 <!--ROSTER-->
+<!--PEOPLE-->
 <script>
 (function () {
   'use strict';
@@ -337,16 +338,14 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   var CL = { sponsor1: 0xC9A24A, sponsor2: 0x7A2335, tux: 0x1D2230, canvas: 0xA08A64, work: 0x4B6584, olive: 0x6B6B3F, crew: 0xD8D6CF, doc: 0xE8E4DA, ref1: 0x6E5A48, ref2: 0x5A4E44 };
   function people() {
     var fx = RUN.fam[2], out = [
-      { id: 'noor', name: 'Noor', role: 'Your wife', deck: RUN.fam[1], x: fx[0], z: fx[1], traits: ['calm'], cloth: 0xD9C7A3, skin: SKIN[1], hair: 0x2A1C14, style: 'coat', hairStyle: 'bun', accent: 0xE6D8B8, pants: 0x4A3C30, family: true },
-      { id: 'ila', name: 'Ila', role: 'Your daughter, 7', deck: RUN.fam[1], x: fx[0] + 1.1, z: fx[1] + 0.6, traits: ['child'], cloth: 0xA3524A, skin: SKIN[1], hair: 0x2A1C14, hairStyle: 'long', child: true, family: true, leader: 'noor' }
+      { id: 'noor', name: 'Noor', role: 'Your wife', deck: RUN.fam[1], x: fx[0], z: fx[1], traits: ['calm'], cloth: 0x8A2A3A, skin: SKIN[1], hair: 0x2A1C14, style: 'gown', hairStyle: 'wavy', accent: 0xE6D8B8, eye: 0x3A2410, family: true },
+      { id: 'ila', name: 'Ila', role: 'Your daughter, 7', deck: RUN.fam[1], x: fx[0] + 1.1, z: fx[1] + 0.6, traits: ['child'], cloth: 0xE8C060, skin: SKIN[1], hair: 0x2A1C14, hairStyle: 'curly', pants: 0x3A4A6A, child: true, family: true, leader: 'noor' }
     ];
     window.NH_ROSTER.people.forEach(function (r) {
       if (r.x == null || !DECKS[r.deck]) return;
       var traits = r.traits.slice();
       if (r.panicChance && Math.random() < r.panicChance) traits = traits.filter(function (t) { return t !== 'calm'; }).concat(['panic']);
-      var L = r.look;
-      out.push({ id: r.id, name: r.name, role: r.role, deck: r.deck, x: r.x, z: r.z, traits: traits, leader: r.leader, trapped: r.start === 'trapped', startGo: r.start === 'go',
-        cloth: L.cloth, skin: SKIN[L.skin || 0], hair: L.hair, style: L.style, hairStyle: L.hairStyle, accent: L.accent, pants: L.pants, bag: L.bag, child: !!L.child, story: r.story, secret: r.secret });
+      out.push(Object.assign(NH_PEOPLE.fromRoster(r), { id: r.id, name: r.name, role: r.role, deck: r.deck, x: r.x, z: r.z, traits: traits, leader: r.leader, trapped: r.start === 'trapped', startGo: r.start === 'go', story: r.story, secret: r.secret }));
     });
     return out;
   }
@@ -507,62 +506,8 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   ITEMS.forEach(function (it) { var g = new THREE.Group(); box(g, -0.35, -0.25, 0.35, 0.25, 0, 0.45, it.color, true); box(g, -0.36, -0.05, 0.36, 0.05, 0.45, 0.06, 0xC79A3E); g.position.set(it.x, 0, it.z); DECKS[it.deck].group.add(g); it.mesh = g; var glowL = new THREE.Mesh(new THREE.RingGeometry(0.5, 0.62, 24), new THREE.MeshBasicMaterial({ color: 0xD8A64B, transparent: true, opacity: 0.8 })); glowL.rotation.x = -Math.PI / 2; glowL.position.y = 0.03; g.add(glowL); });
 
   // ================= CHARACTERS =================
-  var GEO = {
-    leg: new THREE.CapsuleGeometry(0.065, 0.36, 3, 8), arm: new THREE.CapsuleGeometry(0.048, 0.3, 3, 8),
-    torso: new THREE.CylinderGeometry(0.15, 0.12, 0.44, 12), hips: new THREE.CylinderGeometry(0.12, 0.13, 0.14, 12),
-    neck: new THREE.CylinderGeometry(0.045, 0.05, 0.08, 8), head: new THREE.SphereGeometry(0.115, 16, 12),
-    hairCap: new THREE.SphereGeometry(0.124, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.55), bun: new THREE.SphereGeometry(0.058, 10, 8),
-    longHair: new THREE.CylinderGeometry(0.095, 0.12, 0.3, 10, 1, true), gown: new THREE.ConeGeometry(0.3, 0.64, 18, 1, true),
-    coat: new THREE.CylinderGeometry(0.15, 0.21, 0.4, 14, 1, true), shawl: new THREE.ConeGeometry(0.235, 0.2, 14, 1, true),
-    nose: new THREE.BoxGeometry(0.03, 0.04, 0.05), bag: new THREE.BoxGeometry(0.2, 0.24, 0.1),
-    eye: new THREE.SphereGeometry(0.018, 8, 6), white: new THREE.SphereGeometry(0.027, 8, 6), brow: new THREE.BoxGeometry(0.05, 0.012, 0.012), mouth: new THREE.BoxGeometry(0.05, 0.014, 0.01)
-  };
-  var RINGG = new THREE.RingGeometry(0.3, 0.38, 28);
-  var EYE = new THREE.MeshBasicMaterial({ color: 0x120C08 }), WHITE = new THREE.MeshBasicMaterial({ color: 0xEDE6DA }), MOUTH = new THREE.MeshBasicMaterial({ color: 0x3A1410 });
-  function personMesh(o, scale) {
-    var g = new THREE.Group(), cloth = mat(o.cloth), skin = mat(o.skin), hairM = mat(o.hair), pants = mat(o.pants || 0x2B2620);
-    var dbl = function (c) { return mat(c, { side: THREE.DoubleSide }); };
-    function part(geo, m, x, y, z, parent) { var mm = new THREE.Mesh(geo, m); mm.position.set(x, y, z || 0); mm.castShadow = true; (parent || g).add(mm); return mm; }
-    function limb(geo, m, x, y, len) { var pv = new THREE.Group(); pv.position.set(x, y, 0); var mm = new THREE.Mesh(geo, m); mm.position.y = -len / 2; mm.castShadow = true; pv.add(mm); g.add(pv); return pv; }
-    var legL = limb(GEO.leg, pants, -0.07, 0.5, 0.49), legR = limb(GEO.leg, pants, 0.07, 0.5, 0.49);
-    part(GEO.hips, pants, 0, 0.53);
-    part(GEO.torso, cloth, 0, 0.8);
-    var sleeve = o.style === 'gown' ? skin : cloth;
-    var armL = limb(GEO.arm, sleeve, -0.19, 0.99, 0.4), armR = limb(GEO.arm, sleeve, 0.19, 0.99, 0.4);
-    part(GEO.neck, skin, 0, 1.05);
-    var headG = new THREE.Group(); headG.position.y = 1.15; g.add(headG);
-    part(GEO.head, skin, 0, 0, 0, headG);
-    var hair = part(GEO.hairCap, hairM, 0, 0.015, -0.01, headG); hair.rotation.x = -0.3;
-    part(GEO.nose, skin, 0, -0.01, 0.112, headG);
-    var face = {};
-    face.wL = part(GEO.white, WHITE, -0.042, 0.018, 0.094, headG); face.wR = part(GEO.white, WHITE, 0.042, 0.018, 0.094, headG);
-    face.eL = part(GEO.eye, EYE, -0.042, 0.018, 0.112, headG); face.eR = part(GEO.eye, EYE, 0.042, 0.018, 0.112, headG);
-    face.bL = part(GEO.brow, hairM, -0.042, 0.052, 0.104, headG); face.bR = part(GEO.brow, hairM, 0.042, 0.052, 0.104, headG);
-    face.m = part(GEO.mouth, MOUTH, 0, -0.05, 0.103, headG);
-    [face.wL, face.wR, face.eL, face.eR, face.bL, face.bR, face.m].forEach(function (p) { p.castShadow = false; });
-    if (o.hairStyle === 'bun') part(GEO.bun, hairM, 0, 0.06, -0.11, headG);
-    if (o.hairStyle === 'long') part(GEO.longHair, hairM, 0, -0.1, -0.05, headG);
-    if (o.style === 'gown') part(GEO.gown, dbl(o.cloth), 0, 0.32);
-    if (o.style === 'coat') part(GEO.coat, dbl(o.cloth), 0, 0.5);
-    if (o.accent) part(GEO.shawl, dbl(o.accent), 0, 0.97);
-    if (o.bag) part(GEO.bag, mat(0x5A4430), 0, 0.82, -0.17);
-    if (o.child) headG.scale.setScalar(1.18);
-    g.scale.setScalar(scale);
-    var ringM = new THREE.Mesh(RINGG, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0 }));
-    ringM.rotation.x = -Math.PI / 2; ringM.position.y = 0.04;
-    var root = new THREE.Group(); root.add(g); root.add(ringM);
-    return { root: root, fig: g, ring: ringM, legL: legL, legR: legR, armL: armL, armR: armR, head: headG, face: face, blink: Math.random() * 4 };
-  }
-  function express(m, kind, dt) {
-    var f = m.face, bl = 0.04, br = -0.04, my = 1, mx = 1, ey = 1;
-    if (kind === 'fear') { bl = 0.35; br = -0.35; my = 4.5; mx = 0.7; ey = 1.35; }
-    else if (kind === 'worried') { bl = 0.22; br = -0.22; my = 1.6; mx = 0.8; }
-    else if (kind === 'relief') { bl = -0.05; br = 0.05; my = 1; mx = 1.4; }
-    f.bL.rotation.z = bl; f.bR.rotation.z = br; f.bL.position.y = f.bR.position.y = kind === 'fear' ? 0.064 : 0.052;
-    f.m.scale.set(mx, my, 1); f.m.position.y = kind === 'relief' ? -0.046 : -0.05;
-    m.blink -= dt; var b = m.blink < 0.12 ? 0.1 : ey; if (m.blink < 0) m.blink = 2.5 + Math.random() * 3;
-    f.eL.scale.y = f.eR.scale.y = f.wL.scale.y = f.wR.scale.y = b; f.wL.scale.x = f.wR.scale.x = ey;
-  }
+  function personMesh(o, scale) { return NH_PEOPLE.make(o, scale); }
+  function express(m, kind, dt) { NH_PEOPLE.express(m, kind, dt); }
   function animate(m, e, sp, swimming, t) {
     var sw = Math.min(1, sp / 2.2), a = Math.sin(e.phase) * 0.75 * sw;
     m.legL.rotation.x = a; m.legR.rotation.x = -a; m.armL.rotation.z = 0; m.armR.rotation.z = 0;
@@ -573,6 +518,24 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     else { m.armL.rotation.x = -a * 0.8; m.armR.rotation.x = a * 0.8; m.armL.rotation.z = -0.08; m.armR.rotation.z = 0.08; }
     m.fig.position.y = sp > 0.1 && !swimming ? Math.abs(Math.cos(e.phase)) * 0.03 : 0;
     m.head.rotation.x = swimming ? -0.5 : 0;
+    if (e.id === 'isolde' && e.state === 'idle' && !swimming) { m.armL.rotation.x = -1.2 - Math.sin(t * 1.3) * 0.3; m.armR.rotation.x = -1.6 - Math.cos(t * 1.1) * 0.3; m.armL.rotation.z = -0.5; m.armR.rotation.z = 0.5; }
+    NH_PEOPLE.bend(m, sw, e.phase, { swim: swimming, elbow: (e.state === 'panic' || swimming) ? -0.5 : null });
+  }
+
+  // ================= THE BAND (boat deck) =================
+  var BAND = [
+    { m: NH_PEOPLE.make({ cloth: 0x15181F, skin: 0xC68E64, hair: 0x5A3D22, style: 'suit', hairStyle: 'bun', ring: false }, 1), x: 23.6, z: 15.3, kind: 'violin' },
+    { m: NH_PEOPLE.make({ cloth: 0x15181F, skin: 0x8D5A3B, hair: 0x111111, style: 'suit', hairStyle: 'crop', beard: true, ring: false }, 1), x: 26.5, z: 15.4, kind: 'cello' }
+  ];
+  BAND.forEach(function (b) { b.m.root.position.set(b.x, 0, b.z); b.m.fig.rotation.y = Math.PI * 0.9; DECKS.A.group.add(b.m.root); if (b.kind === 'cello') { var c = new THREE.Mesh(new THREE.CapsuleGeometry(0.13, 0.4, 4, 8), mat(0x6A3418)); c.position.set(0, 0.45, 0.22); b.m.fig.add(c); } });
+  function bandAnim(t, dt) {
+    BAND.forEach(function (b, i) {
+      var d = depthAt('A', b.x, t); b.m.root.visible = d < 1.3; if (!b.m.root.visible) return;
+      var m = b.m;
+      if (b.kind === 'violin') { m.armL.rotation.set(-1.7, 0, -0.5); m.armR.rotation.set(-1.2 + Math.sin(t * 3.2) * 0.35, 0, 0.4); }
+      else { m.legL.rotation.x = m.legR.rotation.x = -1.45; m.fig.position.y = -0.22; m.armL.rotation.set(-0.9, 0, -0.2); m.armR.rotation.set(-0.7, 0, 0.6 + Math.sin(t * 2.4) * 0.3); }
+      NH_PEOPLE.bend(m, 0, 0, { sit: b.kind === 'cello', elbow: -1.0 }); NH_PEOPLE.express(m, d > 0.4 ? 'worried' : 'calm', dt);
+    });
   }
 
   // ================= GAME STATE =================
@@ -584,7 +547,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     clearBubbles();
     G = { t: T_START, running: false, over: false, speed: 1, ents: [], byId: {}, trail: [], breath: 1, shoved: {}, calmed: {}, freed: {}, beatsShown: {}, holdT: 0, calmT: 0, shake: 0, followers: [], seenFam: false, foundFamily: false, flows: {}, hint: '' };
     var st = RUN.start;
-    G.ezra = { id: 'ezra', name: 'Ezra', deck: st[0], x: st[1], z: st[2], vx: 0, vz: 0, r: 0.3, phase: 0, traits: [], m: personMesh({ cloth: 0x6A4A33, skin: SKIN[1], hair: 0x2A1C14, style: 'coat', pants: 0x2E2A26, bag: true }, 1.04) };
+    G.ezra = { id: 'ezra', name: 'Ezra', deck: st[0], x: st[1], z: st[2], vx: 0, vz: 0, r: 0.3, phase: 0, traits: [], m: personMesh({ cloth: 0x23242E, skin: SKIN[1], hair: 0x2A1C14, style: 'suit', tie: 0x7A2335, pants: 0x1D1D24, hairStyle: 'short', beard: true }, 1.04) };
     G.ezra.trail = G.trail; attach(G.ezra);
     G.checkpoint = { deck: st[0], x: st[1], z: st[2], label: 'where you started' };
     G.ezra.m.ring.material.color.set(0xF1EAD9); G.ezra.m.ring.material.opacity = 0.9;
@@ -1033,6 +996,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       }
     }
     sync(E, true); G.ents.forEach(function (e) { if (e.deck === E.deck || e.state === 'lost') sync(e, false); });
+    if (E.deck === 'A') bandAnim(t, dt);
     var D = DECKS[E.deck], wp = D.water.geometry.attributes.position;
     for (var i = 0; i < wp.count; i++) { var x = wp.getX(i), z = wp.getZ(i), dd = depthAt(E.deck, x, t); wp.setY(i, dd > 0.01 ? dd * VIS + Math.sin(x * 1.3 + t * 2.1 + z) * 0.03 * Math.min(1, dd) : -0.08); }
     wp.needsUpdate = true; D.water.geometry.computeVertexNormals();
@@ -1249,7 +1213,28 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   function boom() { if (!AC || muted) return; var len = AC.sampleRate * 3, buf = AC.createBuffer(1, len, AC.sampleRate), d = buf.getChannelData(0); for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.5); var s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain(); s.buffer = buf; f.type = 'lowpass'; f.frequency.value = 380; g.gain.value = 1.3; s.connect(f); f.connect(g); g.connect(master); s.start(); }
   function creakBig() { if (!AC || muted) return; creak(); setTimeout(creak, 180); var o = AC.createOscillator(), g = AC.createGain(), now = AC.currentTime; o.type = 'sine'; o.frequency.setValueAtTime(48, now); o.frequency.linearRampToValueAtTime(30, now + 1.2); g.gain.setValueAtTime(0.5, now); g.gain.exponentialRampToValueAtTime(0.0001, now + 1.4); o.connect(g); g.connect(master); o.start(now); o.stop(now + 1.5); }
   function thump() { if (!AC || muted) return; var o = AC.createOscillator(), g = AC.createGain(), now = AC.currentTime; o.type = 'sine'; o.frequency.setValueAtTime(70, now); o.frequency.exponentialRampToValueAtTime(40, now + 0.15); g.gain.setValueAtTime(0.5, now); g.gain.exponentialRampToValueAtTime(0.0001, now + 0.2); o.connect(g); g.connect(master); o.start(now); o.stop(now + 0.22); }
+  var hymn = { next: 0, step: 0, gain: null };
+  var HYMN = { beat: 0.72, bars: [[45, 57, 60, 64], [41, 57, 60, 65], [48, 55, 60, 64], [43, 55, 59, 62], [45, 57, 60, 64], [41, 57, 60, 65], [40, 56, 59, 64], [45, 57, 60, 64]],
+    mel: [69, 71, 72, 71, 69, -1, 72, 74, 76, 74, 72, -1, 71, 72, 74, 72, 71, 69, 68, -1, 69, 71, 72, 74, 76, 74, 72, 71, 69, 68, 69, -1] };
+  function hnote(f, t, d, v, type) { var o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.08); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(g); g.connect(hymn.gain); o.start(t); o.stop(t + d + 0.05); }
+  function hymnTick() {
+    if (!AC) return;
+    if (!hymn.gain) { hymn.gain = AC.createGain(); hymn.gain.gain.value = 0; hymn.gain.connect(master); }
+    var E = G.ezra, bandAlive = depthAt('A', 25, G.t) < 1.3 && G.t < 470;
+    var lvl = { E: 0, D: 0.03, C: 0.07, B: 0.16, A: 0.55 }[E.deck] || 0;
+    if (E.deck === 'A') lvl *= Math.max(0.25, 1 - Math.hypot(E.x - 25, E.z - 15) / 60);
+    hymn.gain.gain.setTargetAtTime(bandAlive ? lvl : 0, AC.currentTime, 0.4);
+    var now = AC.currentTime, N = function (n) { return 440 * Math.pow(2, (n - 69) / 12); };
+    if (hymn.next < now) hymn.next = now + 0.05;
+    while (hymn.next < now + 0.3) {
+      var t = hymn.next, st = hymn.step, bar = HYMN.bars[Math.floor(st / 4) % HYMN.bars.length];
+      if (st % 4 === 0) { hnote(N(bar[0] - 12), t, HYMN.beat * 4, 0.12, 'sine'); bar.slice(1).forEach(function (n) { hnote(N(n), t, HYMN.beat * 3.8, 0.035, 'triangle'); }); }
+      var m = HYMN.mel[st % HYMN.mel.length]; if (m > 0) { hnote(N(m), t, HYMN.beat * 1.4, 0.06, 'sine'); hnote(N(m + 12), t, HYMN.beat * 1.2, 0.012, 'triangle'); }
+      hymn.next += HYMN.beat; hymn.step++;
+    }
+  }
   function audioTick(dt) {
+    hymnTick();
     if (!AC) return;
     rumble.gain.value = 0.15 + Math.min(0.5, (G.t - T_START) / 300 * 0.4) + G.shake * 0.4;
     alarmT -= dt; if (alarmT <= 0) { alarmT = 2.2; beep(740, 0.35, 0.05); setTimeout(function () { beep(587, 0.35, 0.05); }, 380); }

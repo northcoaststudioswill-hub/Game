@@ -136,7 +136,7 @@ body { margin: 0; background: var(--night); color: var(--ink); font-family: var(
       secret: 'The pearls are paste. She sold the real ones years ago to cover her son\'s debts and has pretended ever since.',
       islandRole: 'Organizer. She can make a frightened group agree on a plan.', ifLost: 'Liora loses the one person who believed in her.', ties: [['liora', 'protégée']] },
     { id: 'liora', name: 'Liora Vance', age: 29, group: 'sponsor', role: 'Sponsor', deck: 'C', room: 'Suite C2', x: 57.5, z: 5.5, traits: ['calm'], panicChance: 0.5,
-      look: { cloth: C.wine, skin: 3, hair: 0x3A2414, style: 'gown', hairStyle: 'long' }, bark: ['This is not happening.', 'Where is the captain?'],
+      look: { cloth: C.wine, skin: 3, hair: 0x3A2414, style: 'gown', hairStyle: 'wavy' }, bark: ['This is not happening.', 'Where is the captain?'],
       chosenFor: 'Daughter of a charter board member.', story: 'Socialite on her first trip without staff. Everyone assumes she is useless, including her.',
       secret: 'She quietly paid passage for two refugee families, the Amars among them, under a sponsor\'s name that isn\'t hers.',
       islandRole: 'Becomes a fierce provider once the shock wears off.', ifLost: 'Samira Amar never learns who saved her family.', ties: [['merriam', 'mentor'], ['samira', 'secretly sponsored']] },
@@ -155,13 +155,13 @@ body { margin: 0; background: var(--night); color: var(--ink); font-family: var(
       chosenFor: 'Heir to the company that built the New Horizon.', story: 'Rowing champion, used to winning. He has never been told no.',
       secret: 'He knows the hull was certified early to make the charter deadline. He signed the letter.',
       islandRole: 'Strongest swimmer. Salvages wreckage. Resented, then needed.', ifLost: 'The proof that the hull was rushed sinks with him.', ties: [['pell', 'welded his hull'], ['wen', 'ignored her report']] },
-    { id: 'isolde', name: 'Isolde Marchetti', age: 46, group: 'sponsor', role: 'Sponsor · panicking', deck: 'B', room: 'Grand atrium', x: 50, z: 8, traits: ['panic'],
-      look: { cloth: C.teal, skin: 0, hair: 0x5A3A1A, style: 'gown', hairStyle: 'bun' }, bark: ['My husband! Has anyone seen Paolo?', 'Somebody help me!'],
-      chosenFor: 'Opera singer, invited to open Lumen\'s first concert hall.', story: 'Famous voice, brittle nerves. Paolo went to the archive and didn\'t come back.',
+    { id: 'isolde', name: 'Isolde Marchetti', age: 46, group: 'sponsor', role: 'Opera singer · sings to the end', deck: 'A', room: 'Boat deck', x: 25, z: 14.6, traits: ['calm', 'stays'],
+      look: { cloth: C.teal, skin: 0, hair: 0x5A3A1A, style: 'gown', hairStyle: 'wavy' }, bark: ['Sing with me, darling. It helps.', 'Paolo will hear me. Wherever he is, he will hear me.'],
+      chosenFor: 'Opera singer, invited to open Lumen\'s first concert hall.', story: 'Famous voice, brittle nerves, until tonight. Paolo went to the archive and didn\'t come back, so she sings on the boat deck where he might hear.',
       secret: 'She was planning to leave Paolo once they reached Lumen.', islandRole: 'Her singing holds the camp together on the worst nights.',
       ifLost: 'Paolo never hears what she meant to tell him.', ties: [['paolo', 'husband']] },
     { id: 'paolo', name: 'Paolo Marchetti', age: 52, group: 'sponsor', role: 'Charter lawyer · in the archive', deck: 'B', room: 'Charter archive', x: 24, z: 7, traits: ['calm'],
-      look: { cloth: C.tux, skin: 3, hair: 0x6A6A6A, style: 'coat', pants: 0x15181F }, bark: 'These papers matter more than you know. Help me carry them.',
+      look: { cloth: C.tux, skin: 3, hair: 0x6A6A6A, style: 'coat', pants: 0x15181F, beard: true }, bark: 'These papers matter more than you know. Help me carry them.',
       chosenFor: 'Lawyer for the charter company.', story: 'Went to the archive to save his documents. Methodical even now.',
       secret: 'His papers include the original seabed survey of the route. It shows something enormous moving under it.',
       islandRole: 'Negotiates with whoever comes to rescue them.', ifLost: 'Isolde, and the survey, are lost to the camp.', ties: [['isolde', 'wife'], ['priya', 'edited her survey']] },
@@ -182,7 +182,7 @@ body { margin: 0; background: var(--night); color: var(--ink); font-family: var(
       chosenFor: 'Bookkeeper.', story: 'Carries the family\'s citizenship papers in an oilskin pouch.',
       secret: 'She is pregnant and hasn\'t told Tomas yet.', islandRole: 'Keeps the stores and the count.', ifLost: 'Tomas never knew.', ties: [['tomas', 'husband']] },
     { id: 'hadley', name: 'Hadley Rook', age: 74, group: 'settler', role: 'Beekeeper · elderly', deck: 'C', room: 'Cabin C14', x: 19.5, z: 5.5, traits: ['elderly'],
-      look: { cloth: C.canvas, skin: 0, hair: 0xCCCCCC, style: 'coat' }, bark: 'My bees are in the hold. Three years of work...',
+      look: { cloth: C.canvas, skin: 0, hair: 0xCCCCCC, style: 'coat', hairStyle: 'bald' }, bark: 'My bees are in the hold. Three years of work...',
       chosenFor: 'Beekeeper for the colony orchards.', story: 'Gentle, deaf in one ear, talks to his bees.',
       secret: 'He smuggled a live queen bee aboard in a tin in his coat pocket.', islandRole: 'If he lives, and the queen with him, the camp gets honey and pollination by week three.',
       ifLost: 'The queen is lost with him.', ties: [] },
@@ -250,7 +250,7 @@ body { margin: 0; background: var(--night); color: var(--ink); font-family: var(
       chosenFor: 'Welder.', story: 'Youngest on Amos\'s crew. Proud of his first big job.',
       secret: 'He welded the hull seam that failed, and he knows it was rushed.', islandRole: 'Guilt-ridden. Redemption or collapse.', ifLost: 'Amos carries it alone.', ties: [['amos', 'foreman']] },
     { id: 'amos', name: 'Amos Oyelaran', age: 45, group: 'worker', role: 'Welding foreman · strong', deck: 'D', room: 'Bunk hall 2', x: 22, z: 5, traits: ['strong'],
-      look: { cloth: C.work, skin: 5, hair: 0x111111, bag: true }, bark: 'Forward\'s gone. Go aft, aft!',
+      look: { cloth: C.work, skin: 5, hair: 0x111111, bag: true, beard: true, hairStyle: 'crop' }, bark: 'Forward\'s gone. Go aft, aft!',
       chosenFor: 'Foreman, metalworks.', story: 'Loud, decent, everybody\'s older brother.',
       secret: 'He signed off Pell\'s welds without checking them.', islandRole: 'Heavy labor and leadership.', ifLost: 'The workers lose their voice.', ties: [['pell', 'apprentice']] },
     { id: 'marisol', name: 'Marisol Ventura', age: 39, group: 'worker', role: 'Nurse · calm', deck: 'D', room: 'Bunk hall 3', x: 30, z: 14, traits: ['calm'],
@@ -258,7 +258,7 @@ body { margin: 0; background: var(--night); color: var(--ink); font-family: var(
       chosenFor: 'Nurse.', story: 'Unflappable. Has already counted the bunks twice.',
       secret: 'She is carrying morphine she shouldn\'t have.', islandRole: 'Medic.', ifLost: 'The camp has no pain relief.', ties: [] },
     { id: 'kofi', name: 'Kofi Mensah', age: 31, group: 'worker', role: 'Farmer · panicking', deck: 'D', room: 'Lower corridor', x: 60, z: 10, traits: ['panic'],
-      look: { cloth: C.olive, skin: 2, hair: 0x111111 }, bark: ['The water is in the bunks!', 'We\'re trapped down here!'],
+      look: { cloth: C.olive, skin: 2, hair: 0x111111, hairStyle: 'crop' }, bark: ['The water is in the bunks!', 'We\'re trapped down here!'],
       chosenFor: 'Farmer, grains.', story: 'Gentle giant who grew up a day from the sea and never saw it.',
       secret: 'He can\'t swim and is terrified of water. He told no one when he signed on.', islandRole: 'Grows the first garden.', ifLost: 'Greta loses her best hands.', ties: [['greta', 'works for']] },
     { id: 'nia', name: 'Nia Brooks', age: 44, group: 'worker', role: 'Fisher · swimmer', deck: 'D', room: 'Ration hall', x: 58, z: 14, traits: ['swimmer'],
@@ -276,7 +276,7 @@ body { margin: 0; background: var(--night); color: var(--ink); font-family: var(
       secret: 'She was born on Lumen\'s shore to an Ithari mother and has never told anyone. She recognized the light.', islandRole: 'Designs the camp. If her Ithari blood comes out, the camp may turn on her. Later, the key to the Ithari.',
       ifLost: 'The one person who could explain the light is gone.', ties: [['bao', 'recognizes her']] },
     { id: 'samir', name: 'Samir Aziz', age: 40, group: 'worker', role: 'Mechanic · strong', deck: 'D', room: 'Bunk hall 2', x: 26, z: 5, traits: ['strong'],
-      look: { cloth: C.rust, skin: 1, hair: 0x111111 }, bark: 'Somebody help me with this hatch!',
+      look: { cloth: C.rust, skin: 1, hair: 0x111111, beard: true, hairStyle: 'curly' }, bark: 'Somebody help me with this hatch!',
       chosenFor: 'Mechanic.', story: 'Fixes everything, shows everyone photos of his son.',
       secret: 'His wife and son are booked on the next sailing. He doesn\'t know if there will be one now.', islandRole: 'Fixes anything salvaged.', ifLost: 'His family arrives in Lumen to no one.', ties: [] },
     { id: 'greta', name: 'Greta Holm', age: 52, group: 'worker', role: 'Agronomist', deck: 'D', room: 'Bunk hall 3', x: 34, z: 14, traits: ['calm'],
@@ -284,7 +284,7 @@ body { margin: 0; background: var(--night); color: var(--ink); font-family: var(
       chosenFor: 'Agronomist.', story: 'Brisk, practical, thinks in seasons.',
       secret: 'Her seed stock is the only remaining copy of three extinct crop strains.', islandRole: 'Food planning. Knows what can be grown.', ifLost: 'The camp eats only what it can catch.', ties: [['kofi', 'her farmer']] },
     { id: 'luca', name: 'Luca Ferro', age: 29, group: 'worker', role: 'Stonemason · strong', deck: 'D', room: 'Bunk hall 2', x: 38, z: 5, traits: ['strong'],
-      look: { cloth: C.canvas, skin: 3, hair: 0x2A1C14 }, bark: 'Out of the way, I\'ve got the old man!',
+      look: { cloth: C.canvas, skin: 3, hair: 0x2A1C14, hairStyle: 'curly' }, bark: 'Out of the way, I\'ve got the old man!',
       chosenFor: 'Stonemason.', story: 'Laughs too loud, works too hard.',
       secret: 'He\'s running from a debt collector, and thinks one of the crew was hired to find him.', islandRole: 'Builds the fire pit and the first walls.', ifLost: 'Nobody knows what he was running from.', ties: [] },
     { id: 'amani', name: 'Amani Wanjiru', age: 36, group: 'worker', role: 'Water engineer · swimmer', deck: 'D', room: 'Bunk hall 3', x: 16, z: 14, traits: ['swimmer'],
@@ -300,7 +300,7 @@ body { margin: 0; background: var(--night); color: var(--ink); font-family: var(
       chosenFor: 'Geologist.', story: 'Curious about everything, even now.',
       secret: 'Her seabed survey of the route was edited before the charter approved it.', islandRole: 'Finds clay, flint and caves.', ifLost: 'Paolo\'s papers are the only record.', ties: [['paolo', 'has her survey']] },
     { id: 'jonah', name: 'Jonah Pike', age: 25, group: 'worker', role: 'Deckhand-builder · strong swimmer', deck: 'D', room: 'Ration hall', x: 64, z: 14, traits: ['strong', 'swimmer'],
-      look: { cloth: C.canvas, skin: 4, hair: 0x2A1C14 }, bark: 'I should\'ve been at the bow. I should\'ve seen it.',
+      look: { cloth: C.canvas, skin: 4, hair: 0x2A1C14, hairStyle: 'curly' }, bark: 'I should\'ve been at the bow. I should\'ve seen it.',
       chosenFor: 'Boatbuilder.', story: 'Worked passage as a deckhand. Easygoing until tonight.',
       secret: 'He was supposed to be on bow watch and fell asleep.', islandRole: 'Builds boats and rafts.', ifLost: 'No one can build a boat off the island.', ties: [] },
     { id: 'esi', name: 'Esi Boateng', age: 47, group: 'worker', role: 'Midwife', deck: 'D', room: 'Bunk hall 3', x: 36, z: 14, traits: ['calm'],
@@ -308,17 +308,17 @@ body { margin: 0; background: var(--night); color: var(--ink); font-family: var(
       chosenFor: 'Midwife.', story: 'Warm, bossy, delivered half a refugee camp.',
       secret: 'She delivered Nadia Amar in a camp eleven years ago and recognized Samira on the first day aboard.', islandRole: 'Delivers Tova\'s baby.', ifLost: 'Tova\'s birth becomes a terror.', ties: [['tova', 'patient'], ['samira', 'old friend']] },
     { id: 'tomasz', name: 'Tomasz Wilk', age: 50, group: 'worker', role: 'Blacksmith · strong', deck: 'D', room: 'Bunk hall 2', x: 40, z: 5, traits: ['strong'],
-      look: { cloth: 0x4A3A2A, skin: 3, hair: 0x7A7A7A }, bark: 'Hold on to something!',
+      look: { cloth: 0x4A3A2A, skin: 3, hair: 0x7A7A7A, beard: true, hairStyle: 'crop' }, bark: 'Hold on to something!',
       chosenFor: 'Blacksmith.', story: 'Barrel-chested, few words.',
       secret: 'He keeps a list of everyone his town lost in the floods and reads it every night.', islandRole: 'Tools and blades.', ifLost: 'His list ends with him.', ties: [] },
     { id: 'rhea', name: 'Rhea Calloway', age: 31, group: 'worker', role: 'Botanist · panicking', deck: 'D', room: 'Bunk hall 3', x: 24, z: 14, traits: ['panic'],
-      look: { cloth: 0x5A7A5A, skin: 0, hair: 0xA05A2A, hairStyle: 'long' }, bark: ['My cuttings! The greenhouse!', 'Let me through!'],
+      look: { cloth: 0x5A7A5A, skin: 0, hair: 0xA05A2A, hairStyle: 'wavy' }, bark: ['My cuttings! The greenhouse!', 'Let me through!'],
       chosenFor: 'Botanist.', story: 'Brilliant, high-strung, always smells of soil.',
       secret: 'She stole cuttings from the sponsors\' greenhouse to sell in Lumen.', islandRole: 'Knows which plants are safe.', ifLost: 'The camp learns which berries are poison the hard way.', ties: [['merriam', 'stole from']] },
 
     // ---------------- REFUGEES (10) ----------------
     { id: 'idris', name: 'Idris Amar', age: 42, group: 'refugee', role: 'Refugee father', deck: 'D', room: 'Family bunks', x: 53, z: 5, traits: ['calm'],
-      look: { cloth: C.ref1, skin: 4, hair: 0x1A120C, bag: true }, bark: 'Nadia, hold the bag. Only the bag.',
+      look: { cloth: C.ref1, skin: 4, hair: 0x1A120C, bag: true, beard: true }, bark: 'Nadia, hold the bag. Only the bag.',
       chosenFor: 'A sponsored place.', story: 'Former teacher from the flooded south. Steady, careful with words.',
       secret: 'He was a soldier once, on the wrong side of a war he never talks about.', islandRole: 'Calm in a crisis. People trust him.', ifLost: 'Samira and Nadia are on their own.', ties: [['samira', 'wife'], ['nadia', 'daughter']] },
     { id: 'samira', name: 'Samira Amar', age: 39, group: 'refugee', role: 'Refugee mother · Noor\'s friend', deck: 'D', room: 'Family bunks', x: 51.5, z: 6.5, traits: ['calm'], leader: 'idris',
@@ -326,7 +326,7 @@ body { margin: 0; background: var(--night); color: var(--ink); font-family: var(
       chosenFor: 'A sponsored place.', story: 'Noor\'s friend from the ration lines. Laughs easily, even here.',
       secret: 'A sponsor paid for their places and asked her never to say who. It was Liora.', islandRole: 'Cooks. Holds people together.', ifLost: 'Noor loses her only friend aboard.', ties: [['idris', 'husband'], ['noor', 'friend'], ['liora', 'secret sponsor']] },
     { id: 'nadia', name: 'Nadia Amar', age: 11, group: 'refugee', role: 'Child, 11', deck: 'D', room: 'Family bunks', x: 54.2, z: 6, traits: ['child'], leader: 'idris',
-      look: { cloth: 0x7A4A6A, skin: 4, hair: 0x1A120C, hairStyle: 'long', child: true }, bark: 'Baba, it\'s cold.',
+      look: { cloth: 0x7A4A6A, skin: 4, hair: 0x1A120C, child: true, hairStyle: 'curly' }, bark: 'Baba, it\'s cold.',
       chosenFor: 'With her parents.', story: 'Bossy, protective of younger kids, Ila\'s favorite person.',
       secret: 'She keeps a stone from their old house in her shoe.', islandRole: 'Ila\'s best friend.', ifLost: 'Ila stops talking for a week.', ties: [['ila', 'best friend']] },
     { id: 'mei', name: 'Mei Arai', age: 35, group: 'refugee', role: 'Refugee mother', deck: 'D', room: 'Family bunks', x: 60, z: 5.5, traits: ['calm'],
@@ -338,15 +338,15 @@ body { margin: 0; background: var(--night); color: var(--ink); font-family: var(
       chosenFor: 'He wasn\'t.', story: 'Small for his age. Has never been allowed to be loud.',
       secret: 'He is not on the manifest.', islandRole: 'The first child born free of hiding.', ifLost: 'No record he ever existed.', ties: [['mei', 'mother']] },
     { id: 'teodor', name: 'Teodor Vasko', age: 81, group: 'refugee', role: 'Elderly · asleep forward', deck: 'D', room: 'Fore bunk hall (men)', x: 76, z: 5, traits: ['elderly'],
-      look: { cloth: C.ref1, skin: 3, hair: 0xBBBBBB, style: 'coat' }, bark: 'Eh? What is all the noise?',
+      look: { cloth: C.ref1, skin: 3, hair: 0xBBBBBB, style: 'coat', beard: true, hairStyle: 'bald' }, bark: 'Eh? What is all the noise?',
       chosenFor: 'A charity place for the elderly.', story: 'Oldest passenger. Sleeps through everything.',
       secret: 'He was a ship\'s engineer fifty years ago and could have told them the bulkheads were wrong.', islandRole: 'Stories and old knowledge. May not survive the first week.', ifLost: 'The first grave on the island, or the first on the sea floor.', ties: [] },
     { id: 'bao', name: 'Bao Tran', age: 66, group: 'refugee', role: 'Old fisherman', deck: 'D', room: 'Fore bunk hall (men)', x: 80, z: 7, traits: ['elderly', 'swimmer'],
-      look: { cloth: C.ref3, skin: 1, hair: 0xAAAAAA }, bark: 'The deep ones are awake. I told them. I told them.',
+      look: { cloth: C.ref3, skin: 1, hair: 0xAAAAAA, beard: true, hairStyle: 'crop' }, bark: 'The deep ones are awake. I told them. I told them.',
       chosenFor: 'A refugee place, by lottery.', story: 'Lost his boat to the floods. Talks to the sea.',
       secret: 'As a young man he traded with the Ithari at sea. He knows the light was an Ithari craft, and that most Ithari would never do this.', islandRole: 'Teaches fishing and the currents. Knows the old signs.', ifLost: 'Only Talia is left who knows.', ties: [['talia', 'recognizes her'], ['nia', 'kindred spirit']] },
     { id: 'zuri', name: 'Zuri Achieng', age: 19, group: 'refugee', role: 'Traveling alone · panicking', deck: 'D', room: 'Fore bunk hall (women)', x: 76, z: 14, traits: ['panic'],
-      look: { cloth: 0x8A4A3A, skin: 2, hair: 0x111111, hairStyle: 'long' }, bark: ['I can\'t, I can\'t, I can\'t!', 'Where are the stairs?'],
+      look: { cloth: 0x8A4A3A, skin: 2, hair: 0x111111, hairStyle: 'curly' }, bark: ['I can\'t, I can\'t, I can\'t!', 'Where are the stairs?'],
       chosenFor: 'Joining an aunt in Lumen, she said.', story: 'Quick, guarded, alone.',
       secret: 'There is no aunt. She invented her to get the place.', islandRole: 'Resourceful. Finds things no one else can.', ifLost: 'No one comes looking.', ties: [] },
     { id: 'aleks', name: 'Aleksander Mroz', age: 14, group: 'refugee', role: 'Boy traveling alone', deck: 'B', room: 'Port promenade', x: 60, z: 2.4, traits: ['calm'],
@@ -354,7 +354,7 @@ body { margin: 0; background: var(--night); color: var(--ink); font-family: var(
       chosenFor: 'He wasn\'t. He stowed away.', story: 'Thin, polite, sleeps in the deck camp.',
       secret: 'He stowed away. Mira has been hiding him and sharing her food.', islandRole: 'Climbs and scouts.', ifLost: 'Mira never forgives herself.', ties: [['mira', 'hid him']] },
     { id: 'mira', name: 'Mira Adeyemi', age: 17, group: 'refugee', role: 'Refugee teen · swimmer', deck: 'B', room: 'Port promenade', x: 36, z: 2.4, traits: ['swimmer'],
-      look: { cloth: C.ref2, skin: 2, hair: 0x111111, hairStyle: 'long', bag: true }, bark: 'I can swim to the boats if I have to.',
+      look: { cloth: C.ref2, skin: 2, hair: 0x111111, bag: true, hairStyle: 'wavy' }, bark: 'I can swim to the boats if I have to.',
       chosenFor: 'A refugee place, by lottery.', story: 'Fierce, funny, older than her years.',
       secret: 'She has been hiding Aleks and stealing food for him.', islandRole: 'Swimmer and scout.', ifLost: 'Aleks is alone again.', ties: [['aleks', 'protects']] },
 
@@ -376,11 +376,11 @@ body { margin: 0; background: var(--night); color: var(--ink); font-family: var(
       chosenFor: 'Head cook.', story: 'Sings while he works. Not tonight.',
       secret: 'He is Ithari, aboard on forged credentials. He served the sponsors\' dinner late so the decks would be clear, and the crate Neve saw in the hold came down in his galley lift.', islandRole: 'Cook. Everyone trusts the man who feeds them. Found out later.', ifLost: 'The one person who knows who sent the bomb is gone.', ties: [] },
     { id: 'abel', name: 'Father Abel Quint', age: 67, group: 'crew', role: 'Chaplain · stays to the last', deck: 'B', room: 'Quiet room', x: 81, z: 10, traits: ['calm', 'stays'],
-      look: { cloth: 0x15181F, skin: 1, hair: 0xCCCCCC, style: 'coat' }, bark: 'I\'ll go when the last of them is up. Go on, son.',
+      look: { cloth: 0x15181F, skin: 1, hair: 0xCCCCCC, style: 'coat', hairStyle: 'bald' }, bark: 'I\'ll go when the last of them is up. Go on, son.',
       chosenFor: 'Ship\'s chaplain.', story: 'Gentle humor. Holds every hand offered.',
       secret: 'He lost his faith in the floods and has been pretending for three years.', islandRole: 'Holds the funerals. Listens.', ifLost: 'There is no one to bury the dead properly.', ties: [] },
     { id: 'renaud', name: 'Captain Mathis Renaud', age: 61, group: 'crew', role: 'Captain', deck: 'A', room: 'Bridge', x: 79, z: 10, traits: ['calm', 'stays'],
-      look: { cloth: 0x1D2230, skin: 0, hair: 0xDDDDDD, style: 'coat' }, bark: 'All hands to the boats.',
+      look: { cloth: 0x1D2230, skin: 0, hair: 0xDDDDDD, style: 'coat', beard: true }, bark: 'All hands to the boats.',
       chosenFor: 'Thirty years in command.', story: 'Respected, tired, loyal to the company.',
       secret: 'He changed course an hour before impact on orders from the charter office.', islandRole: 'If he lives, everyone wants answers from him.', ifLost: 'Sunniva\'s copy of the log is all that\'s left.', ties: [['sunniva', 'first officer']] },
     { id: 'sunniva', name: 'Sunniva Dahl', age: 39, group: 'crew', role: 'First officer', deck: 'A', room: 'Bridge', x: 80, z: 7, traits: ['calm'],
@@ -392,7 +392,7 @@ body { margin: 0; background: var(--night); color: var(--ink); font-family: var(
       chosenFor: 'Sonar operator.', story: 'Quiet, precise, plays chess with Hugo.',
       secret: 'He watched the shape on sonar for eleven minutes before impact. The alarm never sounded.', islandRole: 'Haunted. Central to the mystery.', ifLost: 'Ivo\'s secret has no witness.', ties: [['hugo', 'friend'], ['ivo', 'cut his alarm']] },
     { id: 'halvard', name: 'Halvard Strand', age: 55, group: 'crew', role: 'Chief engineer · stays with his engines', deck: 'E', room: 'Engine room', x: 30, z: 9, traits: ['strong', 'stays'],
-      look: { cloth: 0x3A3A3A, skin: 0, hair: 0xAAAAAA }, bark: 'The bulkheads won\'t hold. I told him.',
+      look: { cloth: 0x3A3A3A, skin: 0, hair: 0xAAAAAA, beard: true, hairStyle: 'bald' }, bark: 'The bulkheads won\'t hold. I told him.',
       chosenFor: 'Chief engineer.', story: 'Grim, honest, oil to the elbows.',
       secret: 'He told the captain the bulkheads weren\'t finished. He was overruled.', islandRole: 'Engineering.', ifLost: 'His warning dies with him.', ties: [['teodor', 'would have agreed']] },
     { id: 'neve', name: 'Neve Kaur', age: 23, group: 'crew', role: 'Stoker · swimmer', deck: 'E', room: 'Boiler room 2', x: 45, z: 10, traits: ['swimmer'],
@@ -442,6 +442,157 @@ body { margin: 0; background: var(--night); color: var(--ink); font-family: var(
 
 </script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
+<script>
+/*
+  New Horizon character builder, shared by the opening and the flood test.
+  NH_PEOPLE.make(look, scale) -> parts { root, fig, legL, legR, kneeL, kneeR, armL, armR, elbowL, elbowR, head, face, ring, blink }
+  NH_PEOPLE.express(parts, kind, dt)   kind: calm | worried | fear | relief | smile | laugh
+  NH_PEOPLE.bend(parts, walk, phase, opts)   knees and elbows follow the walk; opts.sit, opts.swim
+  look: cloth, skin, hair, pants, style (coat | gown | work | suit), hairStyle (short | bun | long | curly | wavy | bald | crop),
+        accent (shawl/blanket colour), blanket, bag, child, beard, eye
+*/
+(function (root) {
+  var T = root.THREE;
+  var cache = {};
+  function mat(c, o) { var k = c + JSON.stringify(o || {}); if (!cache[k]) cache[k] = new T.MeshLambertMaterial(Object.assign({ color: c }, o || {})); return cache[k]; }
+  function lathe(pts, seg) { return new T.LatheGeometry(pts.map(function (p) { return new T.Vector2(p[0], p[1]); }), seg || 14); }
+  var G = {
+    thigh: new T.CapsuleGeometry(0.066, 0.2, 3, 8), shin: new T.CapsuleGeometry(0.054, 0.2, 3, 8), shoe: new T.BoxGeometry(0.085, 0.055, 0.17),
+    upper: new T.CapsuleGeometry(0.046, 0.17, 3, 8), fore: new T.CapsuleGeometry(0.04, 0.16, 3, 8), hand: new T.SphereGeometry(0.042, 8, 6),
+    joint: new T.SphereGeometry(0.056, 10, 8), pelvis: new T.CylinderGeometry(0.12, 0.13, 0.12, 14),
+    torso: lathe([[0.001, 0.72], [0.12, 0.73], [0.128, 0.8], [0.122, 0.86], [0.148, 0.95], [0.165, 1.02], [0.14, 1.07], [0.06, 1.1], [0.001, 1.105]], 16),
+    neck: new T.CylinderGeometry(0.042, 0.048, 0.09, 10),
+    skull: new T.SphereGeometry(0.104, 18, 14), jaw: new T.SphereGeometry(0.086, 14, 10), ear: new T.SphereGeometry(0.022, 8, 6),
+    nose: new T.ConeGeometry(0.018, 0.05, 6), white: new T.SphereGeometry(0.022, 10, 8), iris: new T.SphereGeometry(0.0125, 8, 6),
+    brow: new T.BoxGeometry(0.046, 0.011, 0.012), lip: new T.BoxGeometry(0.044, 0.011, 0.012),
+    cap: new T.SphereGeometry(0.112, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.56), capShort: new T.SphereGeometry(0.11, 16, 8, 0, Math.PI * 2, 0, Math.PI * 0.42),
+    bun: new T.SphereGeometry(0.055, 10, 8), curl: new T.SphereGeometry(0.04, 8, 6), strand: new T.CapsuleGeometry(0.03, 0.18, 3, 6),
+    longBack: lathe([[0.001, -0.22], [0.07, -0.2], [0.1, -0.08], [0.112, 0.04], [0.09, 0.09], [0.001, 0.1]], 14),
+    beard: new T.SphereGeometry(0.078, 12, 8, 0, Math.PI * 2, Math.PI * 0.45, Math.PI * 0.55),
+    gown: lathe([[0.125, 0.8], [0.15, 0.66], [0.2, 0.44], [0.27, 0.2], [0.33, 0.015]], 22),
+    coatTail: lathe([[0.13, 0.79], [0.15, 0.7], [0.18, 0.55], [0.2, 0.4]], 16), lapel: new T.BoxGeometry(0.03, 0.17, 0.012),
+    sash: new T.TorusGeometry(0.128, 0.018, 6, 20), belt: new T.TorusGeometry(0.124, 0.014, 6, 20),
+    shawl: lathe([[0.07, 1.1], [0.15, 1.07], [0.21, 0.98], [0.23, 0.9]], 18), blanket: lathe([[0.06, 1.12], [0.17, 1.08], [0.25, 0.92], [0.27, 0.62]], 18),
+    pack: new T.BoxGeometry(0.2, 0.25, 0.1), strap: new T.BoxGeometry(0.025, 0.26, 0.012), button: new T.SphereGeometry(0.009, 6, 4),
+    ring: new T.RingGeometry(0.3, 0.38, 28)
+  };
+  var EYEW = new T.MeshBasicMaterial({ color: 0xEDE6DA });
+  function shade(c, k) { var col = new T.Color(c); col.multiplyScalar(k); return col.getHex(); }
+
+  function make(o, scale) {
+    var g = new T.Group(), fig = g;
+    var cloth = mat(o.cloth), skin = mat(o.skin), hairM = mat(o.hair), pants = mat(o.pants || 0x2B2620);
+    var shoeM = mat(o.shoe || 0x1A1410), dbl = function (c) { return mat(c, { side: T.DoubleSide }); };
+    function add(geo, m, x, y, z, par, sh) { var mm = new T.Mesh(geo, m); mm.position.set(x, y, z || 0); mm.castShadow = sh !== false; (par || g).add(mm); return mm; }
+    function pivot(x, y, z, par) { var p = new T.Group(); p.position.set(x, y, z || 0); (par || g).add(p); return p; }
+    var gown = o.style === 'gown';
+    // legs: hip pivot -> thigh -> knee pivot -> shin -> shoe
+    function leg(side) {
+      var hip = pivot(side * 0.074, 0.66, 0);
+      add(G.thigh, pants, 0, -0.15, 0, hip);
+      var knee = pivot(0, -0.3, 0, hip);
+      add(G.shin, gown ? skin : pants, 0, -0.14, 0, knee);
+      add(G.shoe, shoeM, 0, -0.305, 0.03, knee);
+      return [hip, knee];
+    }
+    var L = leg(-1), Rg = leg(1);
+    add(G.pelvis, gown ? cloth : pants, 0, 0.7, 0);
+    var torso = add(G.torso, cloth, 0, 0, 0); torso.scale.set(1, 1, 0.74);
+    // arms: shoulder pivot -> upper -> elbow pivot -> forearm -> hand
+    var sleeve = gown ? skin : cloth;
+    function arm(side) {
+      add(G.joint, sleeve, side * 0.165, 1.035, 0);
+      var sh = pivot(side * 0.18, 1.03, 0);
+      add(G.upper, sleeve, 0, -0.125, 0, sh);
+      var el = pivot(0, -0.255, 0, sh); el.rotation.x = -0.15;
+      add(G.fore, o.style === 'work' ? skin : sleeve, 0, -0.115, 0, el);
+      add(G.hand, skin, 0, -0.245, 0.005, el);
+      return [sh, el];
+    }
+    var AL = arm(-1), AR = arm(1);
+    add(G.neck, skin, 0, 1.115, 0);
+    // head
+    var head = pivot(0, 1.215, 0);
+    var sk = add(G.skull, skin, 0, 0, 0, head); sk.scale.set(0.96, 1.1, 1);
+    var jw = add(G.jaw, skin, 0, -0.048, 0.012, head); jw.scale.set(o.child ? 0.9 : 1, 0.78, 0.95);
+    add(G.ear, skin, -0.1, -0.005, 0, head); add(G.ear, skin, 0.1, -0.005, 0, head);
+    var nose = add(G.nose, mat(shade(o.skin, 0.95)), 0, -0.018, 0.105, head, false); nose.rotation.x = Math.PI / 2 + 0.35;
+    var irisM = mat(o.eye || 0x2A1A10);
+    var face = {
+      wL: add(G.white, EYEW, -0.038, 0.012, 0.086, head, false), wR: add(G.white, EYEW, 0.038, 0.012, 0.086, head, false),
+      eL: add(G.iris, irisM, -0.038, 0.012, 0.104, head, false), eR: add(G.iris, irisM, 0.038, 0.012, 0.104, head, false),
+      bL: add(G.brow, hairM, -0.04, 0.046, 0.098, head, false), bR: add(G.brow, hairM, 0.04, 0.046, 0.098, head, false),
+      m: add(G.lip, mat(shade(o.skin, 0.62)), 0, -0.062, 0.093, head, false), lo: add(G.lip, mat(shade(o.skin, 0.72)), 0, -0.073, 0.09, head, false)
+    };
+    [face.wL, face.wR].forEach(function (w) { w.scale.set(1.15, 0.8, 0.6); });
+    face.lo.scale.set(0.8, 1, 1);
+    // hair
+    var hs = o.hairStyle || 'short';
+    if (hs !== 'bald') {
+      var cap = add(hs === 'crop' || hs === 'short' ? G.capShort : G.cap, hairM, 0, 0.012, -0.008, head); cap.rotation.x = -0.32; cap.scale.set(1, 1.08, 1.04);
+    }
+    if (hs === 'bun') add(G.bun, hairM, 0, 0.065, -0.1, head);
+    if (hs === 'long' || hs === 'wavy') { add(G.longBack, hairM, 0, -0.02, -0.03, head).scale.set(1, 1, 0.9); add(G.strand, hairM, -0.095, -0.09, 0.03, head); add(G.strand, hairM, 0.095, -0.09, 0.03, head); }
+    if (hs === 'wavy') for (var w = 0; w < 6; w++) add(G.curl, hairM, (w % 3 - 1) * 0.07, -0.17 - Math.floor(w / 3) * 0.05, -0.08, head);
+    if (hs === 'curly') for (var c = 0; c < 14; c++) { var an = c / 14 * Math.PI * 2; add(G.curl, hairM, Math.cos(an) * 0.09, 0.05 + Math.sin(c * 1.7) * 0.03, Math.sin(an) * 0.09 - 0.01, head); }
+    if (o.beard) add(G.beard, hairM, 0, -0.03, 0.02, head);
+    // clothing
+    if (gown) { add(G.gown, dbl(o.cloth), 0, 0, 0); add(G.sash, mat(o.accentSash || 0xC79A3E), 0, 0.8, 0).rotation.x = Math.PI / 2; }
+    else add(G.belt, mat(0x2A1E14), 0, 0.765, 0).rotation.x = Math.PI / 2;
+    if (o.style === 'coat' || o.style === 'suit') {
+      add(G.coatTail, dbl(o.cloth), 0, 0, 0).scale.set(1, 1, 0.82);
+      var lapM = mat(shade(o.cloth, 0.7));
+      var l1 = add(G.lapel, lapM, -0.045, 0.97, 0.11, g, false); l1.rotation.z = -0.35; var l2 = add(G.lapel, lapM, 0.045, 0.97, 0.11, g, false); l2.rotation.z = 0.35;
+      for (var b = 0; b < 3; b++) add(G.button, mat(0xC79A3E), 0, 0.92 - b * 0.06, 0.112, g, false);
+      if (o.style === 'suit') add(new T.BoxGeometry(0.03, 0.14, 0.01), mat(o.tie || 0x2A3A6A), 0, 0.98, 0.116, g, false);
+    }
+    if (o.accent) add(o.blanket ? G.blanket : G.shawl, dbl(o.accent), 0, 0, 0).scale.set(1, 1, 0.85);
+    if (o.bag) { add(G.pack, mat(0x5A4430), 0, 0.88, -0.14); add(G.strap, mat(0x3A2A1A), -0.08, 0.93, 0.1, g, false); add(G.strap, mat(0x3A2A1A), 0.08, 0.93, 0.1, g, false); }
+    if (o.child) head.scale.setScalar(1.22);
+    g.scale.setScalar(scale || 1);
+    var rootG = new T.Group(); rootG.add(g);
+    var ring = null;
+    if (o.ring !== false) { ring = new T.Mesh(G.ring, new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0 })); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.04; rootG.add(ring); }
+    return { root: rootG, fig: fig, ring: ring, legL: L[0], kneeL: L[1], legR: Rg[0], kneeR: Rg[1], armL: AL[0], elbowL: AL[1], armR: AR[0], elbowR: AR[1], head: head, face: face, blink: Math.random() * 4 };
+  }
+
+  function express(m, kind, dt) {
+    var f = m.face, bl = 0.04, by = 0.046, mx = 1, my = 1, lo = 1, ey = 1, mY = -0.062;
+    if (kind === 'fear') { bl = 0.36; by = 0.058; mx = 0.75; my = 3.2; lo = 2.6; ey = 1.35; mY = -0.066; }
+    else if (kind === 'worried') { bl = 0.24; mx = 0.85; my = 1.4; }
+    else if (kind === 'relief') { bl = -0.06; mx = 1.35; mY = -0.058; }
+    else if (kind === 'smile') { bl = -0.08; mx = 1.45; mY = -0.057; }
+    else if (kind === 'laugh') { bl = -0.12; mx = 1.3; my = 2.2; lo = 2.4; mY = -0.06; }
+    f.bL.rotation.z = bl; f.bR.rotation.z = -bl; f.bL.position.y = f.bR.position.y = by;
+    f.m.scale.set(mx, my, 1); f.m.position.y = mY; f.lo.scale.set(mx * 0.8, lo, 1); f.lo.position.y = mY - 0.011 - (lo - 1) * 0.004;
+    m.blink -= dt || 0; var b = m.blink < 0.12 ? 0.12 : ey; if (m.blink < 0) m.blink = 2.5 + Math.random() * 3;
+    f.wL.scale.y = f.wR.scale.y = 0.8 * b; f.eL.scale.y = f.eR.scale.y = b;
+  }
+
+  function bend(m, walk, phase, o) {
+    o = o || {};
+    if (o.sit) { m.kneeL.rotation.x = m.kneeR.rotation.x = 1.45; }
+    else if (o.swim) { m.kneeL.rotation.x = 0.5 + Math.sin(phase * 2) * 0.3; m.kneeR.rotation.x = 0.5 - Math.sin(phase * 2) * 0.3; }
+    else { m.kneeL.rotation.x = Math.max(0, Math.sin(phase + 1.2)) * 1.0 * walk + 0.04; m.kneeR.rotation.x = Math.max(0, Math.sin(phase + 1.2 + Math.PI)) * 1.0 * walk + 0.04; }
+    var eb = o.elbow != null ? o.elbow : -0.18 - walk * 0.35;
+    m.elbowL.rotation.x = eb; m.elbowR.rotation.x = eb;
+  }
+
+  var SKIN = [0xE0B896, 0xC68E64, 0x8D5A3B, 0xF0CFAE, 0xA8714C, 0x6E4630];
+  // roster entry -> builder look, with defaults by group so the whole ship dresses consistently
+  function fromRoster(r) {
+    var L = r.look || {}, o = { cloth: L.cloth, skin: SKIN[L.skin || 0], hair: L.hair, style: L.style, hairStyle: L.hairStyle, accent: L.accent, pants: L.pants, bag: L.bag, child: !!L.child, beard: L.beard, tie: L.tie, eye: L.eye };
+    if (!o.hairStyle) { var h = 0; for (var i = 0; i < r.id.length; i++) h = (h * 31 + r.id.charCodeAt(i)) % 997; o.hairStyle = ['short', 'crop', 'short', 'curly'][h % 4]; }
+    if (r.group === 'sponsor' && o.style !== 'gown' && !o.child) o.style = 'suit';
+    if (r.group === 'worker' && !o.style) o.style = 'work';
+    if (r.group === 'refugee' && o.accent) o.blanket = true;
+    if (r.group === 'crew' && !o.style) o.style = 'work';
+    return o;
+  }
+  root.NH_PEOPLE = { make: make, express: express, bend: bend, fromRoster: fromRoster, SKIN: SKIN };
+})(typeof window !== 'undefined' ? window : this);
+
+</script>
 <script>
 (function () {
   'use strict';
@@ -547,55 +698,16 @@ body { margin: 0; background: var(--night); color: var(--ink); font-family: var(
 
   // ================= PEOPLE =================
   var SKIN = [0xE0B896, 0xC68E64, 0x8D5A3B, 0xF0CFAE, 0xA8714C, 0x6E4630];
-  var GEO = {
-    leg: new THREE.CapsuleGeometry(0.065, 0.36, 3, 8), arm: new THREE.CapsuleGeometry(0.048, 0.3, 3, 8),
-    torso: new THREE.CylinderGeometry(0.15, 0.12, 0.44, 12), hips: new THREE.CylinderGeometry(0.12, 0.13, 0.14, 12),
-    neck: new THREE.CylinderGeometry(0.045, 0.05, 0.08, 8), head: new THREE.SphereGeometry(0.115, 16, 12),
-    hairCap: new THREE.SphereGeometry(0.124, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.55), bun: new THREE.SphereGeometry(0.058, 10, 8),
-    longHair: new THREE.CylinderGeometry(0.095, 0.12, 0.3, 10, 1, true), gown: new THREE.ConeGeometry(0.3, 0.64, 18, 1, true),
-    coat: new THREE.CylinderGeometry(0.15, 0.21, 0.4, 14, 1, true), shawl: new THREE.ConeGeometry(0.235, 0.2, 14, 1, true),
-    nose: new THREE.BoxGeometry(0.03, 0.04, 0.05), eye: new THREE.SphereGeometry(0.018, 8, 6), white: new THREE.SphereGeometry(0.027, 8, 6),
-    brow: new THREE.BoxGeometry(0.05, 0.012, 0.012), mouth: new THREE.BoxGeometry(0.05, 0.014, 0.01), bag: new THREE.BoxGeometry(0.2, 0.24, 0.1)
-  };
-  var EYE = new THREE.MeshBasicMaterial({ color: 0x120C08 }), WHITE = new THREE.MeshBasicMaterial({ color: 0xEDE6DA }), MOUTH = new THREE.MeshBasicMaterial({ color: 0x3A1410 });
   function person(o, parent) {
-    var g = new THREE.Group(), cloth = mat(o.cloth), skin = mat(o.skin), hairM = mat(o.hair), pants = mat(o.pants || 0x2B2620);
-    function part(geo, m, x, y, z, par) { var mm = new THREE.Mesh(geo, m); mm.position.set(x, y, z || 0); mm.castShadow = true; (par || g).add(mm); return mm; }
-    function limb(geo, m, x, y, len) { var pv = new THREE.Group(); pv.position.set(x, y, 0); var mm = new THREE.Mesh(geo, m); mm.position.y = -len / 2; mm.castShadow = true; pv.add(mm); g.add(pv); return pv; }
-    var legL = limb(GEO.leg, pants, -0.07, 0.5, 0.49), legR = limb(GEO.leg, pants, 0.07, 0.5, 0.49);
-    part(GEO.hips, pants, 0, 0.53); part(GEO.torso, cloth, 0, 0.8);
-    var sleeve = o.style === 'gown' ? skin : cloth;
-    var armL = limb(GEO.arm, sleeve, -0.19, 0.99, 0.4), armR = limb(GEO.arm, sleeve, 0.19, 0.99, 0.4);
-    part(GEO.neck, skin, 0, 1.05);
-    var head = new THREE.Group(); head.position.y = 1.15; g.add(head);
-    part(GEO.head, skin, 0, 0, 0, head); var hc = part(GEO.hairCap, hairM, 0, 0.015, -0.01, head); hc.rotation.x = -0.3;
-    part(GEO.nose, skin, 0, -0.01, 0.112, head);
-    var f = { wL: part(GEO.white, WHITE, -0.042, 0.018, 0.094, head), wR: part(GEO.white, WHITE, 0.042, 0.018, 0.094, head), eL: part(GEO.eye, EYE, -0.042, 0.018, 0.112, head), eR: part(GEO.eye, EYE, 0.042, 0.018, 0.112, head),
-      bL: part(GEO.brow, hairM, -0.042, 0.052, 0.104, head), bR: part(GEO.brow, hairM, 0.042, 0.052, 0.104, head), m: part(GEO.mouth, MOUTH, 0, -0.05, 0.103, head) };
-    if (o.hairStyle === 'bun') part(GEO.bun, hairM, 0, 0.06, -0.11, head);
-    if (o.hairStyle === 'long') part(GEO.longHair, hairM, 0, -0.1, -0.05, head);
-    if (o.style === 'gown') part(GEO.gown, mat(o.cloth, { side: THREE.DoubleSide }), 0, 0.32);
-    if (o.style === 'coat') part(GEO.coat, mat(o.cloth, { side: THREE.DoubleSide }), 0, 0.5);
-    if (o.accent) part(GEO.shawl, mat(o.accent, { side: THREE.DoubleSide }), 0, 0.97);
-    if (o.bag) part(GEO.bag, mat(0x5A4430), 0, 0.82, -0.17);
-    var root = new THREE.Group(); root.add(g); (parent || ball).add(root);
-    return { root: root, fig: g, legL: legL, legR: legR, armL: armL, armR: armR, head: head, f: f, blink: Math.random() * 3, phase: Math.random() * 6, pose: 'stand', expr: 'calm' };
+    var m = NH_PEOPLE.make(Object.assign({ ring: false }, o), 1); (parent || ball).add(m.root);
+    m.f = m.face; m.phase = Math.random() * 6; m.pose = 'stand'; m.expr = 'calm'; return m;
   }
-  function express(p, dt) {
-    var f = p.f, k = p.expr, bl = 0.04, my = 1, mx = 1, ey = 1, by = 0.052, mY = -0.05;
-    if (k === 'smile') { bl = -0.06; mx = 1.5; my = 0.9; mY = -0.046; }
-    else if (k === 'laugh') { bl = -0.1; mx = 1.3; my = 3; mY = -0.052; }
-    else if (k === 'fear') { bl = 0.35; my = 4.5; mx = 0.7; ey = 1.35; by = 0.064; }
-    else if (k === 'worried') { bl = 0.22; my = 1.6; mx = 0.8; }
-    f.bL.rotation.z = bl; f.bR.rotation.z = -bl; f.bL.position.y = f.bR.position.y = by; f.m.scale.set(mx, my, 1); f.m.position.y = mY;
-    p.blink -= dt; var b = p.blink < 0.12 ? 0.1 : ey; if (p.blink < 0) p.blink = 2.5 + Math.random() * 3;
-    f.eL.scale.y = f.eR.scale.y = f.wL.scale.y = f.wR.scale.y = b;
-  }
+  function express(p, dt) { NH_PEOPLE.express(p, p.expr, dt); }
   function animPerson(p, dt, t, speed) {
     p.phase += dt * (speed || 0) * 3.4;
     var a = Math.sin(p.phase) * 0.7 * Math.min(1, (speed || 0) / 2), sit = p.pose === 'sit';
-    p.legL.rotation.x = sit ? -1.35 : a; p.legR.rotation.x = sit ? -1.35 : -a;
-    p.fig.position.y = sit ? -0.08 : 0;
+    p.legL.rotation.x = sit ? -1.5 : a; p.legR.rotation.x = sit ? -1.5 : -a;
+    p.fig.position.y = sit ? -0.2 : 0;
     p.armL.rotation.set(0, 0, -0.08); p.armR.rotation.set(0, 0, 0.08);
     if (p.pose === 'sing') { p.armL.rotation.x = -1.2 - Math.sin(t * 1.3) * 0.3; p.armR.rotation.x = -1.6 - Math.cos(t * 1.1) * 0.3; p.armL.rotation.z = -0.6; p.armR.rotation.z = 0.6; }
     else if (p.pose === 'piano') { p.armL.rotation.x = -1.2 + Math.sin(t * 9) * 0.1; p.armR.rotation.x = -1.2 + Math.cos(t * 8) * 0.1; }
@@ -606,13 +718,14 @@ body { margin: 0; background: var(--night); color: var(--ink); font-family: var(
     else if (p.pose === 'brace') { p.armL.rotation.x = -2.6; p.armR.rotation.x = -2.6; }
     else if (sit) { p.armL.rotation.x = -0.9; p.armR.rotation.x = -0.7 + (p.talk ? Math.sin(t * 5) * 0.2 : 0); }
     else { p.armL.rotation.x = -a * 0.8; p.armR.rotation.x = a * 0.8; }
-    if (p.talk) p.f.m.scale.y = (p.expr === 'smile' ? 0.9 : 1) + Math.abs(Math.sin(t * 14)) * 2.2;
+    NH_PEOPLE.bend(p, sit ? 0 : Math.min(1, (speed || 0) / 2), p.phase, { sit: sit, elbow: (p.pose === 'piano' || p.pose === 'carry') ? -1.0 : (p.pose === 'dance' ? -1.2 : (p.pose === 'violin' ? -1.6 : null)) });
+    if (p.talk) { p.f.m.scale.y = (p.expr === 'smile' ? 0.9 : 1) + Math.abs(Math.sin(t * 14)) * 2.2; p.f.lo.scale.y = 1 + Math.abs(Math.sin(t * 14)) * 2; }
   }
   var RO = window.NH_ROSTER, byId = {}; RO.people.forEach(function (r) { byId[r.id] = r; });
-  function fromRoster(id, extra) { var r = byId[id], L = r.look; return Object.assign({ cloth: L.cloth, skin: SKIN[L.skin || 0], hair: L.hair, style: L.style, hairStyle: L.hairStyle, accent: L.accent, pants: L.pants }, extra || {}); }
+  function fromRoster(id, extra) { return Object.assign(NH_PEOPLE.fromRoster(byId[id]), extra || {}); }
 
-  var ezra = person({ cloth: 0x2A2A34, skin: SKIN[1], hair: 0x2A1C14, style: 'coat', pants: 0x1D1D24 });
-  var noor = person({ cloth: 0x8A2A3A, skin: SKIN[1], hair: 0x2A1C14, style: 'gown', hairStyle: 'bun', accent: 0xE6D8B8 });
+  var ezra = person({ cloth: 0x23242E, skin: SKIN[1], hair: 0x2A1C14, style: 'suit', tie: 0x7A2335, pants: 0x1D1D24, hairStyle: 'short', beard: true });
+  var noor = person({ cloth: 0x8A2A3A, skin: SKIN[1], hair: 0x2A1C14, style: 'gown', hairStyle: 'wavy', accent: 0xE6D8B8, eye: 0x3A2410 });
   var isolde = person(fromRoster('isolde')); isolde.root.position.set(0.2, 0.4, -7.3); isolde.pose = 'sing'; isolde.expr = 'smile';
   var pianist = person({ cloth: 0x15181F, skin: SKIN[2], hair: 0x111111 }); pianist.root.position.set(-1.8, 0.4, -7.1); pianist.root.rotation.y = Math.PI; pianist.pose = 'piano';
   var violin = person({ cloth: 0x15181F, skin: SKIN[3], hair: 0x5A3D22, hairStyle: 'bun' }); violin.root.position.set(1.8, 0.4, -7.5); violin.pose = 'violin';

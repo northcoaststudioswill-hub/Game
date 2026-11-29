@@ -19,6 +19,7 @@ Each page is self-contained. Open it in a browser (it needs internet for fonts a
 
 - People live in `data/roster.js`. Edit there, then rebuild.
 - Page sources are in `src/*.src.html`. Images are in `src/assets/`.
+- Characters are built by `src/people.js` (shared by the opening and the flood test). Looks come from each person's `look` in the roster.
 - Build: `python3 build.py`. This inlines the roster and images into the pages.
 
 ## Design decisions so far
