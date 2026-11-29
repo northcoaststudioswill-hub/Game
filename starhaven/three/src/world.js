@@ -16,7 +16,7 @@
   ];
   W.DAWN_AREA = { id: 'dawnhold', name: 'THE DAWNHOLD', sub: 'Above the Horizon, where it is always early morning', hour: 'morning' };
   W.inDawn = z => z > 250;   // the Dawnhold is built far off, beyond the fog, and joined to nothing
-  W.inUmbra = z => z < -250;  // and the Umbra the other way
+  W.inUmbra = z => z < -150;  // and the Umbra the other way (it runs from about -460 to -230)
   W.UMBRA_AREA = { id: 'umbra', name: 'THE UMBRA', sub: 'The dark between the stars', hour: 'umbra' };
   W.areaAt = (x, z) => (z != null && W.inUmbra(z)) ? W.UMBRA_AREA : (z != null && W.inDawn(z)) ? W.DAWN_AREA : W.AREAS.find(a => x >= a.x0 && x < a.x1) || W.AREAS[0];
 
@@ -26,7 +26,7 @@
   W.roadZ = x => Math.sin(x * 0.045) * 6 * S.clamp((x - 30) / 30, 0, 1);
   W.height = function (x, z) {
     if (z > 250) return S.dawn.height(x, z);
-    if (z < -250) return S.umbra.height(x, z);
+    if (z < -150) return S.umbra.height(x, z);
     let h = (S.noise2(x * 0.06, z * 0.06) - 0.5) * 2.4 + (S.noise2(x * 0.18 + 40, z * 0.18) - 0.5) * 0.6;
     // hills close the world in
     const ex = Math.max(0, X0 + 12 - x, x - (X1 - 10)), ez = Math.max(0, Z0 + 12 - z, z - (Z1 - 12));

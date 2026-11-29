@@ -22,12 +22,20 @@
   U.PLATS = [[0, 53.3, 1.6, 0.9], [2.6, 57.2, 1.4, 1.9], [0, 61.2, 1.6, 3.3], [-3, 64.6, 1.4, 3.7], [-3, 74.1, 1.7, 3.7], [0.6, 78.2, 1.4, 4.9], [4.2, 81.6, 1.4, 6.0], [2, 87.4, 3.5, 7.0], [-3, 69.2, 5.6, -9]]
     .map(([x, lz, r, top]) => ({ x, z: UZ + lz, lz, r, top }));
   U.CELLS = U.PLATS[8]; U.SUMMIT = U.PLATS[7];
+  // the Swallowing Dark's road: straight slabs north from the summit, with gaps to jump, to double jump and to dash,
+  // to an island where a door of light stands. Boxes in local z; all at the summit's height
+  U.ROAD = [[90.4, 110], [113, 130], [135, 150], [156.5, 172]].map(([a, b]) => ({ x0: -1.8 + 2, x1: 1.8 + 2, z0: UZ + a, z1: UZ + b, top: 7, box: true }));
+  U.DOOR = { x: 2, z: UZ + 178, lz: 178, r: 5, top: 7 };
+  U.road = false;
+  const onBox = (b, x, z) => x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1;
   const baseH = (x, z) => U.walkable(x, z - UZ) || Math.hypot(x, z - UZ) < 6 || Math.hypot(x + 8.2, z - UZ - 3.2) < 2.4 ? 0 : -40;   // Caelum's shard is ground, but not hers to reach
-  U.height = function (x, z) { let h = baseH(x, z); if (U.open.north) for (const p of U.PLATS) if (Math.hypot(x - p.x, z - p.z) < p.r && p.top > h) h = p.top; return h; };
+  U.height = function (x, z) { let h = baseH(x, z); if (U.open.north) for (const p of U.PLATS) if (Math.hypot(x - p.x, z - p.z) < p.r && p.top > h) h = p.top;
+    if (U.road) { for (const b of U.ROAD) if (!b.gone && onBox(b, x, z)) h = Math.max(h, b.top); if (Math.hypot(x - U.DOOR.x, z - U.DOOR.z) < U.DOOR.r) h = Math.max(h, U.DOOR.top); } return h; };
   // the ground under her feet in the Climb: the highest surface at (x, z) that is not above her (with a little step)
   U.groundAt = function (x, z, y) {
     let g = -Infinity; if (baseH(x, z) === 0 && y > -0.6) g = 0;
     for (const p of U.PLATS) if (Math.hypot(x - p.x, z - p.z) < p.r && p.top <= y + 0.45 && p.top > g) g = p.top;
+    if (U.road) { for (const b of U.ROAD) if (!b.gone && onBox(b, x, z) && b.top <= y + 0.45 && b.top > g) g = b.top; if (Math.hypot(x - U.DOOR.x, z - U.DOOR.z) < U.DOOR.r && U.DOOR.top <= y + 0.45) g = Math.max(g, U.DOOR.top); }
     return g;
   };
   U.pushOut = function (pos) {   // the sides of a shard are walls when she is below its top
@@ -96,6 +104,34 @@
     U.bars.visible = false; S.audio.sfx('crack'); S.cam.shake(0.4);
   };
   U.openNorth = function () { U.open.north = true; U.bridge2.visible = true; U.climbIsland.visible = true; for (const g of U.climbParts) g.visible = true; S.audio.sfx('stair'); };
+  // the road, the door of light at its end, and the dark that eats it
+  U.buildRoad = function () {
+    if (U.roadBuilt) return; U.roadBuilt = true; U.road = true; const scene = S.gfx.scene;
+    for (const b of U.ROAD) { const g = new THREE.Group(); scene.add(g); b.g = g; const len = b.z1 - b.z0, n = Math.round(len / 1.5);
+      for (let i = 0; i < n; i++) { const s = M(new THREE.BoxGeometry(b.x1 - b.x0, 0.45, len / n - 0.06), '#1a1030', { mat: glass(), inkCol: '#8a6aff', inkW: 1.1 }); s.position.set((b.x0 + b.x1) / 2, b.top - 0.22, b.z0 + (i + 0.5) * len / n); s.userData.drop = 0; g.add(s); }
+      for (const sx of [b.x0, b.x1]) { const l = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, len), S.gfx.glow('#a080ff')); l.position.set(sx, b.top + 0.01, (b.z0 + b.z1) / 2); g.add(l); } }
+    island(U.DOOR.x, U.DOOR.lz, U.DOOR.r, 7, U.DOOR.top);
+    { const d = new THREE.Group(); d.position.set(U.DOOR.x, U.DOOR.top, U.DOOR.z + 2.5); scene.add(d); U.door = d;   // a door of light: an arch, and white morning pouring through it
+      const arch = new THREE.Mesh(new THREE.TorusGeometry(1.6, 0.14, 8, 24, Math.PI), S.gfx.glow('#fff6dc')); arch.position.y = 2.4; d.add(arch);
+      for (const sd of [-1, 1]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.28, 2.4, 0.28), S.gfx.glow('#fff6dc')); p.position.set(sd * 1.6, 1.2, 0); d.add(p); }
+      const fill = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 4), new THREE.MeshBasicMaterial({ color: '#fffaf0', transparent: true, opacity: 0.85, side: THREE.DoubleSide })); fill.position.y = 2.0; d.add(fill);
+      const gl = S.gfx.glowSprite('#fff4dc', 16, 0.8); gl.position.y = 2; d.add(gl); }
+    // the dark: a wall of black, with eyes
+    const dk = new THREE.Group(); scene.add(dk); U.dark = { g: dk, z: UZ + 80, speed: 4.6, eyes: [], on: false };
+    for (let i = 0; i < 26; i++) { const s = S.gfx.glowSprite('#000000', 8 + (i % 5) * 3, 0.95); s.material.blending = THREE.NormalBlending; s.material.color.set('#05020c'); s.position.set((S.rnd(i * 3) - 0.5) * 12, (S.rnd(i * 7) - 0.3) * 10, -S.rnd(i * 5) * 6); dk.add(s); }
+    const core = new THREE.Mesh(new THREE.PlaneGeometry(26, 22), new THREE.MeshBasicMaterial({ color: '#030108', side: THREE.DoubleSide })); core.position.set(0, 2, -3); dk.add(core);
+    for (let i = 0; i < 16; i++) { const e = new THREE.Group(); e.position.set((S.rnd(i * 11) - 0.5) * 10, (S.rnd(i * 13) - 0.2) * 7, 0.4); dk.add(e);
+      for (const sd of [-1, 1]) { const ey = S.gfx.glowSprite(i % 4 ? '#e8e0ff' : '#ff6a9a', 0.7, 1); ey.position.x = sd * 0.35; e.add(ey); } U.dark.eyes.push({ e, ph: i * 1.7 }); }
+    dk.visible = false;
+  };
+  U.tickDark = function (dt, t, player) {
+    const D = U.dark; if (!D || !D.on) return 0;
+    D.speed = Math.min(5.6, D.speed + dt * 0.05); D.z += D.speed * dt; D.g.position.set(2, 7, D.z); D.g.visible = true;
+    for (const e of D.eyes) { const bl = Math.sin(t * 1.3 + e.ph) > 0.93; e.e.scale.set(1, bl ? 0.1 : 1, 1); }
+    for (const b of U.ROAD) for (const s of b.g.children) if (s.userData.drop != null && s.position.z < D.z - 1) { s.userData.drop += dt; s.position.y -= s.userData.drop * 9 * dt; s.rotation.x += dt * 0.6; }   // the road falls away behind
+    for (const b of U.ROAD) if (b.z1 < D.z - 1) b.gone = true;
+    return player.pos.z - D.z;   // how far ahead of it she is
+  };
   // glasslings: little crawlers of black glass on the cells' floor, circling, sharp to touch
   U.glasslings = [];
   U.addGlasslings = function () {

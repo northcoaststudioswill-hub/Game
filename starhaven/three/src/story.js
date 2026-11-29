@@ -166,6 +166,7 @@
   }
   St.event = async function (name, w) {
     if (name === 'fell') return St.event2(name);
+    if (name === 'caught') { if (!St.busy) caught(); return; }
     if (name === 'wolfDown' || name === 'wolfFled') {
       if (name === 'wolfFled') F.spared = (F.spared || 0) + 1;
       if (A().wolves.filter(q => !q.boss).every(q => q.dead || q.fled || q.gone) && !F.wolvesDone) {
@@ -210,7 +211,8 @@
       if (!F.vaelSpoke && !St.busy && lz > 16) { F.vaelSpoke = 1; for (const t of St.things) if (t.id === 'pool' || (t.id && t.id.indexOf('alt-') === 0)) t.hidden = false;
         run(async () => { await lines([['vael', 'Ah. Rowan\'s little star-thief, with Dusk\'s light in her. Three trials, Aurelle, and I give you back your lord. This is the first.'], ['vael', 'Touch the lights, if you like. Then lay one of them down.']]); S.ui.goal('The Weighing: lay one memory down in the dark'); }); }
       if (!St.busy && S.umbra.open.north && lz > 45 && !F.climbStarted && !p.climb) { F.climbStarted = 1; climbStart(); }
-      if (p.climb) climbTick(p);
+      if (p.climb && S.umbra.dark && S.umbra.dark.on) darkTick(p, dt);
+      else if (p.climb) climbTick(p);
     }
     const n = St.nearest(); S.ui.prompt(n ? n.label : null);
   };
@@ -575,10 +577,65 @@
   async function climbEnd() {
     await run(async () => {
       const Z = UZ(); S.ui.cine(true); S.cam.move(v3(6, 9, Z + 84), v3(2, 7.5, Z + 90), v3(5, 10, Z + 82), v3(0, 8, Z + 76), 5, 46);
-      await lines([['vael', 'Two. You are tiresome, little Aurelle. Most of them stop climbing when they find out there is no top.'], ['narr', 'Behind her, down the broken stair, the dark is getting up. Not the dark between things: the dark itself, with eyes in it.'], ['caelum', 'Wren. Run.', 'fierce']]);
+      S.umbra.buildRoad();
+      await lines([['vael', 'Two. You are tiresome, little Aurelle. Most of them stop climbing when they find out there is no top.'], ['narr', 'There is a top. Beyond it a road of glass runs north to a door, and through the door, unbelievably, morning.']]);
+      S.cam.move(v3(6, 9.5, Z + 82), v3(2, 8, Z + 76), v3(5, 9, Z + 84), v3(2, 8, Z + 70), 3, 50); S.umbra.dark.g.visible = true; S.umbra.dark.g.position.set(2, 7, Z + 72); S.audio.sfx('howl'); S.cam.shake(0.6);
+      await lines([['narr', 'And behind her, down the broken stair, the dark is getting up. Not the dark between things: the dark itself, with eyes in it.'], ['caelum', 'Wren. Run.', 'fierce']]);
+      S.ui.cine(false); S.cam.endCine(0.4); S.cam.yaw = 0;
+      St.check = { x: 2, y: 7, z: Z + 89 }; St.darkCheck = Z + 78; startDark();
+      S.ui.goal('The Swallowing Dark: run for the light');
+    });
+  }
+  // ---- the Swallowing Dark: it eats the road behind her; the screen's edges go black as it closes
+  function startDark() { const D = S.umbra.dark; D.on = true; D.z = St.darkCheck; D.speed = 4.6; for (const b of S.umbra.ROAD) { b.gone = false; for (const s of b.g.children) if (s.userData.drop != null) { s.userData.drop = 0; s.position.y = b.top - 0.22; s.rotation.x = 0; } } }
+  function darkTick(p, dt) {
+    const lead = S.umbra.tickDark(dt, S.now, p), el = document.getElementById('darkedge');
+    el.style.opacity = S.clamp(1 - (lead - 1) / 9, 0, 1).toFixed(2); S.audio.ambience(S.clamp(1 - lead / 14, 0.1, 1), 0, S.now);
+    if (lead < 0.6 && !St.busy) S.story.event('caught');
+    const Z = UZ(); if (p.pos.z > Z + 133 && St.darkCheck < Z + 120 && !p.air) { St.darkCheck = Z + 124; St.check = { x: 2, y: 7, z: Z + 134 }; S.ui.toast('The light holds here.'); }
+    if (!St.busy && !p.air && Math.hypot(p.pos.x - S.umbra.DOOR.x, p.pos.z - S.umbra.DOOR.z) < S.umbra.DOOR.r - 0.5 && Math.abs(p.pos.y - 7) < 0.3) { S.umbra.dark.on = false; el.style.opacity = 0; theLight(); }
+  }
+  async function caught() {
+    await run(async () => { const p = A().player, c = St.check; S.umbra.dark.on = false; document.getElementById('darkedge').style.opacity = 1; S.audio.sfx('growl');
+      await S.ui.fade(true); p.pos.set(c.x, c.y + 0.05, c.z); p.vy = 0; p.air = false; p.dashT = 0; S.cam.snapBehind(); S.cam.yaw = 0; startDark(); S.umbra.dark.on = false;
+      document.getElementById('darkedge').style.opacity = 0.4; await wait(0.4); await S.ui.fade(false);
+      if (!F.caughtOnce) { F.caughtOnce = 1; await lines([['caelum', 'Again. Don\'t look back at it. It likes that.', 'worry']]); }
+      S.umbra.dark.on = true; });
+  }
+  // ---- the light: Vael keeps her word, and then she keeps Wren
+  async function theLight() {
+    await run(async () => {
+      const a = A(), p = a.player, U = S.umbra, D = U.DOOR, Z = UZ(); F.ranDark = 1; setButtons(false);
+      let v = a.npcs.find(n => n.id === 'vael'); if (!v) v = a.addNpc('vael', 'vael', D.x, D.z + 1.2, Math.PI, { fixed: true });
+      v.hidden = false; v.pos.set(D.x, D.top, D.z + 1.2); v.yaw = Math.PI; v.col.off = true;
+      let rw = a.npcs.find(n => n.id === 'rowan'); if (!rw) rw = a.addNpc('rowan', 'rowan', 0, 0, 0); Object.assign(rw, { hidden: false, fixed: true, pose: 'kneel', talk: null }); rw.col.off = true; rw.pos.set(D.x + 2.6, D.top, D.z - 0.4); rw.yaw = -2.2;
+      let cl = a.npcs.find(n => n.id === 'caelum'); if (cl) cl.hidden = true;
+      p.pos.set(D.x, D.top, D.z - 2.6); p.yaw = 0; p.vy = 0; p.climb = false; p.air = false; p.control = false;
+      S.ui.cine(true); S.cam.move(v3(D.x - 4.5, D.top + 2.2, D.z - 5), v3(D.x, D.top + 1.6, D.z + 1), v3(D.x - 3.2, D.top + 1.9, D.z - 4.2), v3(D.x, D.top + 1.7, D.z + 1), 6, 42);
+      await lines([['vael', 'Three. Oh, well run.', 'smile'], ['vael', 'I keep my word, little Aurelle; everyone forgets that about me. Your lord is yours.'], ['narr', 'Rowan is there, on his knees on the glass, and then on his feet, free, reaching for her—']]);
+      rw.pose = null; rw.fig.anim.storyExpr = 'surprise';
+      await lines([['vael', 'And you, I keep too.']]);
+      S.cam.move(v3(D.x + 1.2, D.top + 1.6, D.z - 4.0), v3(D.x, D.top + 1.2, D.z - 2.6), v3(D.x + 0.9, D.top + 1.5, D.z - 3.7), v3(D.x, D.top + 1.1, D.z - 2.6), 2, 36);
+      S.fx.slow(0.25, 1.2); S.audio.sfx('crack'); S.cam.shake(0.8); S.fx.burst(v3(p.pos.x, p.pos.y + 1.2, p.pos.z), ['#140c24', '#8a6aff', '#ffffff'], 20, 3, 0.25, { life: 0.8 });
+      p.fig.anim.storyExpr = 'hurt'; p.pose = 'down'; p.hp = 0; S.ui.wings();
+      await lines([['narr', 'The shard is so thin she does not see it, only feels it: cold, then nothing, as if someone had opened a window inside her.'], ['rowan', 'AURELLE!', 'surprise']]);
+      await wait(1.2); await S.ui.fade(true);
+      await S.ui.page('THE DARK', null, 'There is no Umbra. There is no glass. There is a long way down and nothing at the bottom of it, and a voice, a long way off, saying a name that nobody else knows. Hers.');
+      await lines([['caelum', 'Not like this. Wren. Wren, listen to me. Take it.'], ['caelum', 'Half. Take half. I\'ll manage with the rest.']]);
+      // she wakes Lit: her freckles glowing, a star's light in her, pulled toward him like gravity
+      A().dressPlayer(Object.assign({}, p.over || {}, { lit: true, glowCol: '#c8a8ff' })); A().wristRing();
+      if (cl) { cl.hidden = false; cl.fixed = true; cl.pos.set(D.x - 1.6, D.top, D.z - 3.8); cl.yaw = 0.8; cl.fig.anim.storyExpr = 'sad'; }
+      v.hidden = true; p.pose = null; p.hp = S.T.hearts; S.ui.wings(); p.fig.anim.storyExpr = 'surprise';
+      p.yaw = Math.PI + 0.5; const fx = Math.sin(p.yaw), fz = Math.cos(p.yaw), hy = D.top + p.fig.H * 0.88;   // she turns to him; the camera finds her face
+      S.cam.move(v3(p.pos.x + fx * 1.25 + 0.25, hy + 0.02, p.pos.z + fz * 1.25), v3(p.pos.x, hy - 0.02, p.pos.z), v3(p.pos.x + fx * 1.05 + 0.2, hy + 0.01, p.pos.z + fz * 1.05), v3(p.pos.x, hy - 0.02, p.pos.z), 4, 30);
+      await S.ui.fade(false); S.audio.sfx('stair');
+      await lines([['narr', 'She wakes with light in her. Her freckles are glowing, every one, like a map of somewhere. And there is a pull in her chest, gentle, constant, like a tide, toward the man kneeling in front of her.'],
+        ['caelum', 'There you are. Hello, Wren.', 'smile'], ['narr', 'He is dimmer than he was. Half as bright, exactly.'], ['rowan', 'What did you do to her?', 'fierce'], ['caelum', 'What you couldn\'t.', 'sad']]);
+      p.fig.anim.storyExpr = 'sad';
+      await lines([['narr', 'Rowan carries her home to the Dawnhold, through the door of light, into the morning that never ends. She lets him. She is very tired.'], ['narr', 'All the way, she can feel exactly where Caelum is, behind them in the dark, the way you can feel the sun on your back with your eyes shut.']]);
       await S.ui.fade(true);
-      await S.ui.page('TO BE CONTINUED', null, 'Next: the Swallowing Dark, the last trial, and what the Eclipse does when she keeps her word. Thank you for playing this far.');
-      setButtons(false); location.reload();
+      await S.ui.page('END OF THE PROLOGUE', null, 'Wren is Lit now: Starborn, with half of a Dusk lord\'s star in her, and a debt round her wrist. Three months in the Dawnhold come next, and then Caelum calls the debt in. Thank you for playing Starhaven\'s prologue.');
+      location.reload();
     });
   }
 })(window.SH);

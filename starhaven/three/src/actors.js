@@ -14,7 +14,7 @@
   };
   // change what she wears: the figure is rebuilt in place, with the same position and heading
   A.dressPlayer = function (over) {
-    const p = A.player, old = p.fig; S.gfx.scene.remove(old.group);
+    const p = A.player, old = p.fig; S.gfx.scene.remove(old.group); p.over = over;
     const fig = S.rig.build('wren', over); fig.isPlayer = true; S.gfx.scene.add(fig.group); fig.group.position.copy(p.pos); fig.group.rotation.y = p.yaw; p.fig = fig;
   };
   // the debt: a ring of tiny violet stars round her left wrist (Caelum's name, written in a hand she can't read)
@@ -110,7 +110,7 @@
     if (g > -Infinity && p.pos.y <= g && p.vy <= 0) { if (p.air && p.vy < -4) S.audio.sfx('step'); p.pos.y = g; p.vy = 0; p.air = false; p.jumps = 0; p.dashUsed = false; }
     else if (g === -Infinity || p.pos.y > g + 0.05) { if (!p.air) p.coyote = p.vy <= 0 ? 0.12 : 0; p.air = true; }
     if (p.coyote > 0) p.coyote -= dt;
-    if (p.pos.y < -24) S.story.event('fell');
+    if (p.pos.y < -24) S.story.event(S.umbra.dark && S.umbra.dark.on ? 'caught' : 'fell');
   }
   function startAttack(p, chained) {
     p.state = 'attack'; p.st = p.t; p.k = 0; p.queued = false; p.hit = {}; p.slashed = false; if (!chained) p.combo = 0; S.audio.sfx('swing');

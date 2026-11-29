@@ -66,6 +66,8 @@ body.fulldraw #aim i { background: #ffffff; box-shadow: 0 0 0 1px var(--ink), 0 
 #boss span { display: block; height: 9px; background: #2a2440; box-shadow: 0 0 0 1px var(--ink), 0 0 0 2px var(--gold-d), 0 0 0 3px var(--ink); }
 #boss i { display: block; height: 100%; width: 100%; background: linear-gradient(#ff8a7a, #d8405a); transition: width .25s; }
 body.touch #boss { bottom: auto; top: calc(max(12px, env(safe-area-inset-top)) + 44px); }
+/* the Swallowing Dark, closing: the edges of the screen go black as it comes */
+#darkedge { position: fixed; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(ellipse at 50% 55%, rgba(0,0,0,0) 35%, rgba(4,1,10,.85) 75%, #020008 100%); transition: opacity .2s; z-index: 1; }
 #fps { position: absolute; right: 10px; bottom: 6px; font: 700 11px var(--display); color: var(--cream); background: rgba(10,8,24,.7); padding: 1px 6px; }
 
 /* ---- touch controls */
@@ -173,6 +175,7 @@ body.talking #touch { display: none !important; }
 <body class="titling">
 <div id="stage"><canvas id="gl"></canvas></div>
 <div id="bars"></div>
+<div id="darkedge"></div>
 <div id="hud">
   <div id="wings"></div>
   <div id="goal"></div>
@@ -877,6 +880,9 @@ window.SH = window.SH || {};
     // Caelum, Lord of the Dusk House: night-dark hair, violet eyes, black and silver, a long dusk cloak
     caelum: { h: 1.92, build: 0.4, skin: '#ecd0b8', hair: '#1e1a34', hairD: '#0c0a1a', hairL: '#4a4280', eye: '#a888ff', top: '#241e40', topD: '#16122a', trim: '#d0d4f0', legs: '#1a1630', boots: '#2a2238',
               belt: '#d0d4f0', hairStyle: 'swept', tunic: 0.5, cloak: '#141028', collar: '#d0d4f0', pauldron: '#b8bcd8', bracer: '#16122a', glowCol: '#8a7aff', idle: 'cross' },
+    // Vael, the Eclipse: tall, black glass and night, eyes of white fire, a black sun behind her head
+    vael:   { h: 2.08, fem: 1, skin: '#e4d8f0', hair: '#0a0814', hairD: '#000000', hairL: '#3a2a5a', eye: '#f4f0ff', top: '#0c0818', topD: '#04020a', trim: '#c8b8ff', legs: '#0c0818', boots: '#000000',
+              belt: '#c8b8ff', hairStyle: 'long', skirt: 1.05, cloak: '#06040c', collar: '#f0e8ff', sleeve: 'bell', glowCol: '#6a4ad8', halo: true, idle: 'regal' },
     lady:   { h: 1.66, fem: 1, skin: '#f8e0cc', hair: '#e8d8f0', hairD: '#a898c0', hairL: '#fff8ff', eye: '#c87aa8', top: '#ffc8b8', topD: '#e8a090', trim: '#e8c070', legs: '#ffe8e0', boots: '#c89070',
               belt: '#e8c070', hairStyle: 'long', skirt: 1.0, under: '#fff0e8', collar: '#e8c070', sleeve: 'bell', shawl: '#fff4dc', idle: 'clasp' },
     lord:   { h: 1.84, build: 0.4, skin: '#e8c4a4', hair: '#4a3a6a', hairD: '#2a1e44', hairL: '#7a6aa8', eye: '#d8a040', top: '#f0d8a0', topD: '#c8a868', trim: '#fff0c0', legs: '#4a4060', boots: '#4a3020',
@@ -1044,6 +1050,9 @@ window.SH = window.SH || {};
       const band = M(new THREE.CylinderGeometry(headR * 0.86, headR * 0.86, headR * 0.16, 18, 1, true), '#e0b050', { ink: false, side: THREE.DoubleSide }); band.position.y = headR * 0.02; hg.add(band);
       const tas = M(new THREE.SphereGeometry(headR * 0.1, 8, 6), '#e0b050', { ink: false }); tas.position.set(0, headR * 0.62, 0); hg.add(tas);
     }
+    if (L.halo) {   // the Eclipse's halo: a black sun ringed with white fire, behind her head
+      const hg = new THREE.Group(); hg.position.set(0, headR * 1.1, -headR * 1.4); J.head.add(hg);
+      hg.add(S.gfx.glowSprite('#f0e8ff', headR * 6, 0.85)); const disc = new THREE.Mesh(new THREE.CircleGeometry(headR * 1.6, 28), new THREE.MeshBasicMaterial({ color: '#000000', side: THREE.DoubleSide })); disc.position.z = -0.01; disc.renderOrder = 3; hg.add(disc); }
     if (L.circlet) {   // Aurelle's circlet: a thin gold band across the brow, a little sun at its centre
       const ci = M(new THREE.TorusGeometry(headR * 1.04, headR * 0.035, 5, 28), '#e8c070', { emissive: '#8a6018', ei: 0.35, ink: false }); ci.rotation.x = Math.PI / 2 - 0.32; ci.position.y = headR * 1.32; J.head.add(ci);
       const sun = new THREE.Mesh(new THREE.CircleGeometry(headR * 0.12, 12), S.gfx.glow('#fff0b0')); sun.position.set(0, headR * 1.42, headR * 1.0); J.head.add(sun);
@@ -1130,7 +1139,8 @@ window.SH = window.SH || {};
       gr.addColorStop(0, 'rgba(255,120,135,' + Math.min(0.85, (cute ? 0.42 : elder ? 0.32 : 0.14) + (E.blush || 0)) + ')'); gr.addColorStop(1, 'rgba(255,130,140,0)'); g.fillStyle = gr; g.fillRect(cx - U(0.2), cy - U(0.2), U(0.4), U(0.4));
       if (cute || E.blush) { g.strokeStyle = 'rgba(220,90,100,0.45)'; g.lineWidth = 2; for (let i = -1; i <= 1; i++) { g.beginPath(); g.moveTo(cx + i * 11 - 4, cy + 6); g.lineTo(cx + i * 11 + 4, cy - 6); g.stroke(); } }
     }
-    if (L.freckles) { g.fillStyle = 'rgba(190,110,80,0.5)'; for (let i = 0; i < 16; i++) { const sd = i % 2 ? 1 : -1, k = (i >> 1) / 8; g.beginPath(); g.arc(X(sd * (0.14 + k * 0.32)), Y(-0.36 - Math.sin(i * 2.3) * 0.05), 2.2, 0, 6.3); g.fill(); } }
+    if (L.freckles && L.lit) { g.save(); g.shadowColor = '#ffd860'; g.shadowBlur = 18; g.fillStyle = '#fff8c8'; for (let i = 0; i < 16; i++) { const sd = i % 2 ? 1 : -1, k = (i >> 1) / 8; g.beginPath(); g.arc(X(sd * (0.14 + k * 0.32)), Y(-0.36 - Math.sin(i * 2.3) * 0.05), 4.6, 0, 6.3); g.fill(); g.fill(); } g.restore(); }   // Lit: her freckles glow, like stars
+    else if (L.freckles) { g.fillStyle = 'rgba(190,110,80,0.5)'; for (let i = 0; i < 16; i++) { const sd = i % 2 ? 1 : -1, k = (i >> 1) / 8; g.beginPath(); g.arc(X(sd * (0.14 + k * 0.32)), Y(-0.36 - Math.sin(i * 2.3) * 0.05), 2.2, 0, 6.3); g.fill(); } }
     for (const sd of [-1, 1]) {
       const cx = X(sd * ex), cy = Y(ey), w = U(ew), h = U(eh);
       const bi = h * ((E.browUp || 0) + (E.browIn || 0)), bo = h * ((E.browUp || 0) - (E.browIn || 0) * 0.35);   // inner and outer ends of the brow, raised or dropped
@@ -1444,6 +1454,7 @@ window.SH = window.SH || {};
     } else if (m === 'hurt') { set('spine', -0.35); set('neck', -0.3); set('shR', -0.6, 0, -0.6); set('shL', -0.6, 0, 0.6); lean = -0.15; }
     else if (m === 'kneel') { set('hipR', -1.4); set('kneeR', 1.5); set('hipL', -0.2); set('kneeL', 2.4); set('ankL', 0.9); set('spine', 0.25); set('neck', 0.3); bob = -H * 0.24; }
     else if (m === 'hold-hand') { set('shR', -1.1, 0.3, -0.1); set('elR', -1.0); set('wrR', 1.1, 0, 0); set('neck', 0.45, 0.15); set('head', 0.2, 0.1, 0); }   // looking at the word on her palm
+    else if (m === 'down') { set('hipR', -0.3); set('kneeR', 0.6); set('hipL', -0.1); set('kneeL', 0.3); set('shR', -0.4, 0, -0.9); set('shL', 0.2, 0, 0.5); set('elR', -0.6); set('neck', 0.2, 0.4); bob = -H * 0.47; }   // lying in the glass
     else if (m === 'cheer') { const g = Math.abs(Math.sin(st.t * 6)); set('shR', -2.8, 0, -0.3); set('elR', -0.3 - g * 0.4); bob = g * 0.04 * H; }
 
     // ---- the collarbones follow the arms: a shoulder lifts as its arm goes up or forward, and rises a little with each breath
@@ -1463,7 +1474,7 @@ window.SH = window.SH || {};
     st.leanA = S.damp(st.leanA, S.clamp((st.acc || 0) * 0.02, -0.12, 0.15), 5, dt);
     J.body.position.y = S.damp(J.body.position.y, bob + lift, 18, dt);
     J.body.rotation.x = m === 'roll' ? roll : S.damp(J.body.rotation.x, lean + st.leanA, 9, dt);
-    J.body.rotation.z = st.bank;
+    J.body.rotation.z = m === 'down' ? S.damp(J.body.rotation.z, 1.45, 4, dt) : st.bank;
     // ---- the face: blinks, looking about, a mouth that talks
     st.blinkT -= dt; let bl = 0; if (st.blinkT < 0.12) bl = st.blinkT > 0.06 ? 0.6 : st.blinkT > 0 ? 1 : 0.6; if (st.blinkT < -0.06) st.blinkT = 2 + Math.random() * 3.5;
     const mo = a.speaking ? Math.floor(st.t * 9) % 3 : 0;
@@ -1784,7 +1795,7 @@ window.SH = window.SH || {};
   ];
   W.DAWN_AREA = { id: 'dawnhold', name: 'THE DAWNHOLD', sub: 'Above the Horizon, where it is always early morning', hour: 'morning' };
   W.inDawn = z => z > 250;   // the Dawnhold is built far off, beyond the fog, and joined to nothing
-  W.inUmbra = z => z < -250;  // and the Umbra the other way
+  W.inUmbra = z => z < -150;  // and the Umbra the other way (it runs from about -460 to -230)
   W.UMBRA_AREA = { id: 'umbra', name: 'THE UMBRA', sub: 'The dark between the stars', hour: 'umbra' };
   W.areaAt = (x, z) => (z != null && W.inUmbra(z)) ? W.UMBRA_AREA : (z != null && W.inDawn(z)) ? W.DAWN_AREA : W.AREAS.find(a => x >= a.x0 && x < a.x1) || W.AREAS[0];
 
@@ -1794,7 +1805,7 @@ window.SH = window.SH || {};
   W.roadZ = x => Math.sin(x * 0.045) * 6 * S.clamp((x - 30) / 30, 0, 1);
   W.height = function (x, z) {
     if (z > 250) return S.dawn.height(x, z);
-    if (z < -250) return S.umbra.height(x, z);
+    if (z < -150) return S.umbra.height(x, z);
     let h = (S.noise2(x * 0.06, z * 0.06) - 0.5) * 2.4 + (S.noise2(x * 0.18 + 40, z * 0.18) - 0.5) * 0.6;
     // hills close the world in
     const ex = Math.max(0, X0 + 12 - x, x - (X1 - 10)), ez = Math.max(0, Z0 + 12 - z, z - (Z1 - 12));
@@ -2294,12 +2305,20 @@ window.SH = window.SH || {};
   U.PLATS = [[0, 53.3, 1.6, 0.9], [2.6, 57.2, 1.4, 1.9], [0, 61.2, 1.6, 3.3], [-3, 64.6, 1.4, 3.7], [-3, 74.1, 1.7, 3.7], [0.6, 78.2, 1.4, 4.9], [4.2, 81.6, 1.4, 6.0], [2, 87.4, 3.5, 7.0], [-3, 69.2, 5.6, -9]]
     .map(([x, lz, r, top]) => ({ x, z: UZ + lz, lz, r, top }));
   U.CELLS = U.PLATS[8]; U.SUMMIT = U.PLATS[7];
+  // the Swallowing Dark's road: straight slabs north from the summit, with gaps to jump, to double jump and to dash,
+  // to an island where a door of light stands. Boxes in local z; all at the summit's height
+  U.ROAD = [[90.4, 110], [113, 130], [135, 150], [156.5, 172]].map(([a, b]) => ({ x0: -1.8 + 2, x1: 1.8 + 2, z0: UZ + a, z1: UZ + b, top: 7, box: true }));
+  U.DOOR = { x: 2, z: UZ + 178, lz: 178, r: 5, top: 7 };
+  U.road = false;
+  const onBox = (b, x, z) => x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1;
   const baseH = (x, z) => U.walkable(x, z - UZ) || Math.hypot(x, z - UZ) < 6 || Math.hypot(x + 8.2, z - UZ - 3.2) < 2.4 ? 0 : -40;   // Caelum's shard is ground, but not hers to reach
-  U.height = function (x, z) { let h = baseH(x, z); if (U.open.north) for (const p of U.PLATS) if (Math.hypot(x - p.x, z - p.z) < p.r && p.top > h) h = p.top; return h; };
+  U.height = function (x, z) { let h = baseH(x, z); if (U.open.north) for (const p of U.PLATS) if (Math.hypot(x - p.x, z - p.z) < p.r && p.top > h) h = p.top;
+    if (U.road) { for (const b of U.ROAD) if (!b.gone && onBox(b, x, z)) h = Math.max(h, b.top); if (Math.hypot(x - U.DOOR.x, z - U.DOOR.z) < U.DOOR.r) h = Math.max(h, U.DOOR.top); } return h; };
   // the ground under her feet in the Climb: the highest surface at (x, z) that is not above her (with a little step)
   U.groundAt = function (x, z, y) {
     let g = -Infinity; if (baseH(x, z) === 0 && y > -0.6) g = 0;
     for (const p of U.PLATS) if (Math.hypot(x - p.x, z - p.z) < p.r && p.top <= y + 0.45 && p.top > g) g = p.top;
+    if (U.road) { for (const b of U.ROAD) if (!b.gone && onBox(b, x, z) && b.top <= y + 0.45 && b.top > g) g = b.top; if (Math.hypot(x - U.DOOR.x, z - U.DOOR.z) < U.DOOR.r && U.DOOR.top <= y + 0.45) g = Math.max(g, U.DOOR.top); }
     return g;
   };
   U.pushOut = function (pos) {   // the sides of a shard are walls when she is below its top
@@ -2368,6 +2387,34 @@ window.SH = window.SH || {};
     U.bars.visible = false; S.audio.sfx('crack'); S.cam.shake(0.4);
   };
   U.openNorth = function () { U.open.north = true; U.bridge2.visible = true; U.climbIsland.visible = true; for (const g of U.climbParts) g.visible = true; S.audio.sfx('stair'); };
+  // the road, the door of light at its end, and the dark that eats it
+  U.buildRoad = function () {
+    if (U.roadBuilt) return; U.roadBuilt = true; U.road = true; const scene = S.gfx.scene;
+    for (const b of U.ROAD) { const g = new THREE.Group(); scene.add(g); b.g = g; const len = b.z1 - b.z0, n = Math.round(len / 1.5);
+      for (let i = 0; i < n; i++) { const s = M(new THREE.BoxGeometry(b.x1 - b.x0, 0.45, len / n - 0.06), '#1a1030', { mat: glass(), inkCol: '#8a6aff', inkW: 1.1 }); s.position.set((b.x0 + b.x1) / 2, b.top - 0.22, b.z0 + (i + 0.5) * len / n); s.userData.drop = 0; g.add(s); }
+      for (const sx of [b.x0, b.x1]) { const l = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, len), S.gfx.glow('#a080ff')); l.position.set(sx, b.top + 0.01, (b.z0 + b.z1) / 2); g.add(l); } }
+    island(U.DOOR.x, U.DOOR.lz, U.DOOR.r, 7, U.DOOR.top);
+    { const d = new THREE.Group(); d.position.set(U.DOOR.x, U.DOOR.top, U.DOOR.z + 2.5); scene.add(d); U.door = d;   // a door of light: an arch, and white morning pouring through it
+      const arch = new THREE.Mesh(new THREE.TorusGeometry(1.6, 0.14, 8, 24, Math.PI), S.gfx.glow('#fff6dc')); arch.position.y = 2.4; d.add(arch);
+      for (const sd of [-1, 1]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.28, 2.4, 0.28), S.gfx.glow('#fff6dc')); p.position.set(sd * 1.6, 1.2, 0); d.add(p); }
+      const fill = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 4), new THREE.MeshBasicMaterial({ color: '#fffaf0', transparent: true, opacity: 0.85, side: THREE.DoubleSide })); fill.position.y = 2.0; d.add(fill);
+      const gl = S.gfx.glowSprite('#fff4dc', 16, 0.8); gl.position.y = 2; d.add(gl); }
+    // the dark: a wall of black, with eyes
+    const dk = new THREE.Group(); scene.add(dk); U.dark = { g: dk, z: UZ + 80, speed: 4.6, eyes: [], on: false };
+    for (let i = 0; i < 26; i++) { const s = S.gfx.glowSprite('#000000', 8 + (i % 5) * 3, 0.95); s.material.blending = THREE.NormalBlending; s.material.color.set('#05020c'); s.position.set((S.rnd(i * 3) - 0.5) * 12, (S.rnd(i * 7) - 0.3) * 10, -S.rnd(i * 5) * 6); dk.add(s); }
+    const core = new THREE.Mesh(new THREE.PlaneGeometry(26, 22), new THREE.MeshBasicMaterial({ color: '#030108', side: THREE.DoubleSide })); core.position.set(0, 2, -3); dk.add(core);
+    for (let i = 0; i < 16; i++) { const e = new THREE.Group(); e.position.set((S.rnd(i * 11) - 0.5) * 10, (S.rnd(i * 13) - 0.2) * 7, 0.4); dk.add(e);
+      for (const sd of [-1, 1]) { const ey = S.gfx.glowSprite(i % 4 ? '#e8e0ff' : '#ff6a9a', 0.7, 1); ey.position.x = sd * 0.35; e.add(ey); } U.dark.eyes.push({ e, ph: i * 1.7 }); }
+    dk.visible = false;
+  };
+  U.tickDark = function (dt, t, player) {
+    const D = U.dark; if (!D || !D.on) return 0;
+    D.speed = Math.min(5.6, D.speed + dt * 0.05); D.z += D.speed * dt; D.g.position.set(2, 7, D.z); D.g.visible = true;
+    for (const e of D.eyes) { const bl = Math.sin(t * 1.3 + e.ph) > 0.93; e.e.scale.set(1, bl ? 0.1 : 1, 1); }
+    for (const b of U.ROAD) for (const s of b.g.children) if (s.userData.drop != null && s.position.z < D.z - 1) { s.userData.drop += dt; s.position.y -= s.userData.drop * 9 * dt; s.rotation.x += dt * 0.6; }   // the road falls away behind
+    for (const b of U.ROAD) if (b.z1 < D.z - 1) b.gone = true;
+    return player.pos.z - D.z;   // how far ahead of it she is
+  };
   // glasslings: little crawlers of black glass on the cells' floor, circling, sharp to touch
   U.glasslings = [];
   U.addGlasslings = function () {
@@ -2549,7 +2596,7 @@ window.SH = window.SH || {};
   };
   // change what she wears: the figure is rebuilt in place, with the same position and heading
   A.dressPlayer = function (over) {
-    const p = A.player, old = p.fig; S.gfx.scene.remove(old.group);
+    const p = A.player, old = p.fig; S.gfx.scene.remove(old.group); p.over = over;
     const fig = S.rig.build('wren', over); fig.isPlayer = true; S.gfx.scene.add(fig.group); fig.group.position.copy(p.pos); fig.group.rotation.y = p.yaw; p.fig = fig;
   };
   // the debt: a ring of tiny violet stars round her left wrist (Caelum's name, written in a hand she can't read)
@@ -2645,7 +2692,7 @@ window.SH = window.SH || {};
     if (g > -Infinity && p.pos.y <= g && p.vy <= 0) { if (p.air && p.vy < -4) S.audio.sfx('step'); p.pos.y = g; p.vy = 0; p.air = false; p.jumps = 0; p.dashUsed = false; }
     else if (g === -Infinity || p.pos.y > g + 0.05) { if (!p.air) p.coyote = p.vy <= 0 ? 0.12 : 0; p.air = true; }
     if (p.coyote > 0) p.coyote -= dt;
-    if (p.pos.y < -24) S.story.event('fell');
+    if (p.pos.y < -24) S.story.event(S.umbra.dark && S.umbra.dark.on ? 'caught' : 'fell');
   }
   function startAttack(p, chained) {
     p.state = 'attack'; p.st = p.t; p.k = 0; p.queued = false; p.hit = {}; p.slashed = false; if (!chained) p.combo = 0; S.audio.sfx('swing');
@@ -3050,7 +3097,7 @@ window.SH = window.SH || {};
 (function (S) {
   const U = S.ui = {};
   const $ = id => document.getElementById(id);
-  U.NAMES = { wren: 'Wren', nessa: 'Nessa', lissa: 'Lissa', corvin: 'Corvin', rowan: 'Lord Rowan', folk1: 'Tam the smith', folk2: 'Old Mara', folk3: 'Hob', folk4: 'Pip', caelum: 'Caelum', guard: 'Dawn guard', maid: 'Ilse', vael: 'The Eclipse', lady: 'Lady Sorrel', lord: 'Lord Ashe of Dusk', harpist: 'The harpist' };
+  U.NAMES = { wren: 'Wren', nessa: 'Nessa', lissa: 'Lissa', corvin: 'Corvin', rowan: 'Lord Rowan', folk1: 'Tam the smith', folk2: 'Old Mara', folk3: 'Hob', folk4: 'Pip', caelum: 'Caelum', guard: 'Dawn guard', maid: 'Ilse', vael: 'The Eclipse', lady: 'Lady Sorrel', vael: 'The Eclipse', lord: 'Lord Ashe of Dusk', harpist: 'The harpist' };
   const FACE = { wren: 'wren_m', nessa: 'nessa', lissa: 'lissa', corvin: 'corvin', rowan: 'rowan', caelum: 'caelum' };
   let pending = null, typing = null, choosing = null, pageDone = null;
 
@@ -3335,6 +3382,7 @@ window.SH = window.SH || {};
   }
   St.event = async function (name, w) {
     if (name === 'fell') return St.event2(name);
+    if (name === 'caught') { if (!St.busy) caught(); return; }
     if (name === 'wolfDown' || name === 'wolfFled') {
       if (name === 'wolfFled') F.spared = (F.spared || 0) + 1;
       if (A().wolves.filter(q => !q.boss).every(q => q.dead || q.fled || q.gone) && !F.wolvesDone) {
@@ -3379,7 +3427,8 @@ window.SH = window.SH || {};
       if (!F.vaelSpoke && !St.busy && lz > 16) { F.vaelSpoke = 1; for (const t of St.things) if (t.id === 'pool' || (t.id && t.id.indexOf('alt-') === 0)) t.hidden = false;
         run(async () => { await lines([['vael', 'Ah. Rowan\'s little star-thief, with Dusk\'s light in her. Three trials, Aurelle, and I give you back your lord. This is the first.'], ['vael', 'Touch the lights, if you like. Then lay one of them down.']]); S.ui.goal('The Weighing: lay one memory down in the dark'); }); }
       if (!St.busy && S.umbra.open.north && lz > 45 && !F.climbStarted && !p.climb) { F.climbStarted = 1; climbStart(); }
-      if (p.climb) climbTick(p);
+      if (p.climb && S.umbra.dark && S.umbra.dark.on) darkTick(p, dt);
+      else if (p.climb) climbTick(p);
     }
     const n = St.nearest(); S.ui.prompt(n ? n.label : null);
   };
@@ -3744,10 +3793,65 @@ window.SH = window.SH || {};
   async function climbEnd() {
     await run(async () => {
       const Z = UZ(); S.ui.cine(true); S.cam.move(v3(6, 9, Z + 84), v3(2, 7.5, Z + 90), v3(5, 10, Z + 82), v3(0, 8, Z + 76), 5, 46);
-      await lines([['vael', 'Two. You are tiresome, little Aurelle. Most of them stop climbing when they find out there is no top.'], ['narr', 'Behind her, down the broken stair, the dark is getting up. Not the dark between things: the dark itself, with eyes in it.'], ['caelum', 'Wren. Run.', 'fierce']]);
+      S.umbra.buildRoad();
+      await lines([['vael', 'Two. You are tiresome, little Aurelle. Most of them stop climbing when they find out there is no top.'], ['narr', 'There is a top. Beyond it a road of glass runs north to a door, and through the door, unbelievably, morning.']]);
+      S.cam.move(v3(6, 9.5, Z + 82), v3(2, 8, Z + 76), v3(5, 9, Z + 84), v3(2, 8, Z + 70), 3, 50); S.umbra.dark.g.visible = true; S.umbra.dark.g.position.set(2, 7, Z + 72); S.audio.sfx('howl'); S.cam.shake(0.6);
+      await lines([['narr', 'And behind her, down the broken stair, the dark is getting up. Not the dark between things: the dark itself, with eyes in it.'], ['caelum', 'Wren. Run.', 'fierce']]);
+      S.ui.cine(false); S.cam.endCine(0.4); S.cam.yaw = 0;
+      St.check = { x: 2, y: 7, z: Z + 89 }; St.darkCheck = Z + 78; startDark();
+      S.ui.goal('The Swallowing Dark: run for the light');
+    });
+  }
+  // ---- the Swallowing Dark: it eats the road behind her; the screen's edges go black as it closes
+  function startDark() { const D = S.umbra.dark; D.on = true; D.z = St.darkCheck; D.speed = 4.6; for (const b of S.umbra.ROAD) { b.gone = false; for (const s of b.g.children) if (s.userData.drop != null) { s.userData.drop = 0; s.position.y = b.top - 0.22; s.rotation.x = 0; } } }
+  function darkTick(p, dt) {
+    const lead = S.umbra.tickDark(dt, S.now, p), el = document.getElementById('darkedge');
+    el.style.opacity = S.clamp(1 - (lead - 1) / 9, 0, 1).toFixed(2); S.audio.ambience(S.clamp(1 - lead / 14, 0.1, 1), 0, S.now);
+    if (lead < 0.6 && !St.busy) S.story.event('caught');
+    const Z = UZ(); if (p.pos.z > Z + 133 && St.darkCheck < Z + 120 && !p.air) { St.darkCheck = Z + 124; St.check = { x: 2, y: 7, z: Z + 134 }; S.ui.toast('The light holds here.'); }
+    if (!St.busy && !p.air && Math.hypot(p.pos.x - S.umbra.DOOR.x, p.pos.z - S.umbra.DOOR.z) < S.umbra.DOOR.r - 0.5 && Math.abs(p.pos.y - 7) < 0.3) { S.umbra.dark.on = false; el.style.opacity = 0; theLight(); }
+  }
+  async function caught() {
+    await run(async () => { const p = A().player, c = St.check; S.umbra.dark.on = false; document.getElementById('darkedge').style.opacity = 1; S.audio.sfx('growl');
+      await S.ui.fade(true); p.pos.set(c.x, c.y + 0.05, c.z); p.vy = 0; p.air = false; p.dashT = 0; S.cam.snapBehind(); S.cam.yaw = 0; startDark(); S.umbra.dark.on = false;
+      document.getElementById('darkedge').style.opacity = 0.4; await wait(0.4); await S.ui.fade(false);
+      if (!F.caughtOnce) { F.caughtOnce = 1; await lines([['caelum', 'Again. Don\'t look back at it. It likes that.', 'worry']]); }
+      S.umbra.dark.on = true; });
+  }
+  // ---- the light: Vael keeps her word, and then she keeps Wren
+  async function theLight() {
+    await run(async () => {
+      const a = A(), p = a.player, U = S.umbra, D = U.DOOR, Z = UZ(); F.ranDark = 1; setButtons(false);
+      let v = a.npcs.find(n => n.id === 'vael'); if (!v) v = a.addNpc('vael', 'vael', D.x, D.z + 1.2, Math.PI, { fixed: true });
+      v.hidden = false; v.pos.set(D.x, D.top, D.z + 1.2); v.yaw = Math.PI; v.col.off = true;
+      let rw = a.npcs.find(n => n.id === 'rowan'); if (!rw) rw = a.addNpc('rowan', 'rowan', 0, 0, 0); Object.assign(rw, { hidden: false, fixed: true, pose: 'kneel', talk: null }); rw.col.off = true; rw.pos.set(D.x + 2.6, D.top, D.z - 0.4); rw.yaw = -2.2;
+      let cl = a.npcs.find(n => n.id === 'caelum'); if (cl) cl.hidden = true;
+      p.pos.set(D.x, D.top, D.z - 2.6); p.yaw = 0; p.vy = 0; p.climb = false; p.air = false; p.control = false;
+      S.ui.cine(true); S.cam.move(v3(D.x - 4.5, D.top + 2.2, D.z - 5), v3(D.x, D.top + 1.6, D.z + 1), v3(D.x - 3.2, D.top + 1.9, D.z - 4.2), v3(D.x, D.top + 1.7, D.z + 1), 6, 42);
+      await lines([['vael', 'Three. Oh, well run.', 'smile'], ['vael', 'I keep my word, little Aurelle; everyone forgets that about me. Your lord is yours.'], ['narr', 'Rowan is there, on his knees on the glass, and then on his feet, free, reaching for her—']]);
+      rw.pose = null; rw.fig.anim.storyExpr = 'surprise';
+      await lines([['vael', 'And you, I keep too.']]);
+      S.cam.move(v3(D.x + 1.2, D.top + 1.6, D.z - 4.0), v3(D.x, D.top + 1.2, D.z - 2.6), v3(D.x + 0.9, D.top + 1.5, D.z - 3.7), v3(D.x, D.top + 1.1, D.z - 2.6), 2, 36);
+      S.fx.slow(0.25, 1.2); S.audio.sfx('crack'); S.cam.shake(0.8); S.fx.burst(v3(p.pos.x, p.pos.y + 1.2, p.pos.z), ['#140c24', '#8a6aff', '#ffffff'], 20, 3, 0.25, { life: 0.8 });
+      p.fig.anim.storyExpr = 'hurt'; p.pose = 'down'; p.hp = 0; S.ui.wings();
+      await lines([['narr', 'The shard is so thin she does not see it, only feels it: cold, then nothing, as if someone had opened a window inside her.'], ['rowan', 'AURELLE!', 'surprise']]);
+      await wait(1.2); await S.ui.fade(true);
+      await S.ui.page('THE DARK', null, 'There is no Umbra. There is no glass. There is a long way down and nothing at the bottom of it, and a voice, a long way off, saying a name that nobody else knows. Hers.');
+      await lines([['caelum', 'Not like this. Wren. Wren, listen to me. Take it.'], ['caelum', 'Half. Take half. I\'ll manage with the rest.']]);
+      // she wakes Lit: her freckles glowing, a star's light in her, pulled toward him like gravity
+      A().dressPlayer(Object.assign({}, p.over || {}, { lit: true, glowCol: '#c8a8ff' })); A().wristRing();
+      if (cl) { cl.hidden = false; cl.fixed = true; cl.pos.set(D.x - 1.6, D.top, D.z - 3.8); cl.yaw = 0.8; cl.fig.anim.storyExpr = 'sad'; }
+      v.hidden = true; p.pose = null; p.hp = S.T.hearts; S.ui.wings(); p.fig.anim.storyExpr = 'surprise';
+      p.yaw = Math.PI + 0.5; const fx = Math.sin(p.yaw), fz = Math.cos(p.yaw), hy = D.top + p.fig.H * 0.88;   // she turns to him; the camera finds her face
+      S.cam.move(v3(p.pos.x + fx * 1.25 + 0.25, hy + 0.02, p.pos.z + fz * 1.25), v3(p.pos.x, hy - 0.02, p.pos.z), v3(p.pos.x + fx * 1.05 + 0.2, hy + 0.01, p.pos.z + fz * 1.05), v3(p.pos.x, hy - 0.02, p.pos.z), 4, 30);
+      await S.ui.fade(false); S.audio.sfx('stair');
+      await lines([['narr', 'She wakes with light in her. Her freckles are glowing, every one, like a map of somewhere. And there is a pull in her chest, gentle, constant, like a tide, toward the man kneeling in front of her.'],
+        ['caelum', 'There you are. Hello, Wren.', 'smile'], ['narr', 'He is dimmer than he was. Half as bright, exactly.'], ['rowan', 'What did you do to her?', 'fierce'], ['caelum', 'What you couldn\'t.', 'sad']]);
+      p.fig.anim.storyExpr = 'sad';
+      await lines([['narr', 'Rowan carries her home to the Dawnhold, through the door of light, into the morning that never ends. She lets him. She is very tired.'], ['narr', 'All the way, she can feel exactly where Caelum is, behind them in the dark, the way you can feel the sun on your back with your eyes shut.']]);
       await S.ui.fade(true);
-      await S.ui.page('TO BE CONTINUED', null, 'Next: the Swallowing Dark, the last trial, and what the Eclipse does when she keeps her word. Thank you for playing this far.');
-      setButtons(false); location.reload();
+      await S.ui.page('END OF THE PROLOGUE', null, 'Wren is Lit now: Starborn, with half of a Dusk lord\'s star in her, and a debt round her wrist. Three months in the Dawnhold come next, and then Caelum calls the debt in. Thank you for playing Starhaven\'s prologue.');
+      location.reload();
     });
   }
 })(window.SH);

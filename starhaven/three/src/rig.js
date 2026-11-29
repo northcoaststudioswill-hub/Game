@@ -39,6 +39,9 @@
     // Caelum, Lord of the Dusk House: night-dark hair, violet eyes, black and silver, a long dusk cloak
     caelum: { h: 1.92, build: 0.4, skin: '#ecd0b8', hair: '#1e1a34', hairD: '#0c0a1a', hairL: '#4a4280', eye: '#a888ff', top: '#241e40', topD: '#16122a', trim: '#d0d4f0', legs: '#1a1630', boots: '#2a2238',
               belt: '#d0d4f0', hairStyle: 'swept', tunic: 0.5, cloak: '#141028', collar: '#d0d4f0', pauldron: '#b8bcd8', bracer: '#16122a', glowCol: '#8a7aff', idle: 'cross' },
+    // Vael, the Eclipse: tall, black glass and night, eyes of white fire, a black sun behind her head
+    vael:   { h: 2.08, fem: 1, skin: '#e4d8f0', hair: '#0a0814', hairD: '#000000', hairL: '#3a2a5a', eye: '#f4f0ff', top: '#0c0818', topD: '#04020a', trim: '#c8b8ff', legs: '#0c0818', boots: '#000000',
+              belt: '#c8b8ff', hairStyle: 'long', skirt: 1.05, cloak: '#06040c', collar: '#f0e8ff', sleeve: 'bell', glowCol: '#6a4ad8', halo: true, idle: 'regal' },
     lady:   { h: 1.66, fem: 1, skin: '#f8e0cc', hair: '#e8d8f0', hairD: '#a898c0', hairL: '#fff8ff', eye: '#c87aa8', top: '#ffc8b8', topD: '#e8a090', trim: '#e8c070', legs: '#ffe8e0', boots: '#c89070',
               belt: '#e8c070', hairStyle: 'long', skirt: 1.0, under: '#fff0e8', collar: '#e8c070', sleeve: 'bell', shawl: '#fff4dc', idle: 'clasp' },
     lord:   { h: 1.84, build: 0.4, skin: '#e8c4a4', hair: '#4a3a6a', hairD: '#2a1e44', hairL: '#7a6aa8', eye: '#d8a040', top: '#f0d8a0', topD: '#c8a868', trim: '#fff0c0', legs: '#4a4060', boots: '#4a3020',
@@ -206,6 +209,9 @@
       const band = M(new THREE.CylinderGeometry(headR * 0.86, headR * 0.86, headR * 0.16, 18, 1, true), '#e0b050', { ink: false, side: THREE.DoubleSide }); band.position.y = headR * 0.02; hg.add(band);
       const tas = M(new THREE.SphereGeometry(headR * 0.1, 8, 6), '#e0b050', { ink: false }); tas.position.set(0, headR * 0.62, 0); hg.add(tas);
     }
+    if (L.halo) {   // the Eclipse's halo: a black sun ringed with white fire, behind her head
+      const hg = new THREE.Group(); hg.position.set(0, headR * 1.1, -headR * 1.4); J.head.add(hg);
+      hg.add(S.gfx.glowSprite('#f0e8ff', headR * 6, 0.85)); const disc = new THREE.Mesh(new THREE.CircleGeometry(headR * 1.6, 28), new THREE.MeshBasicMaterial({ color: '#000000', side: THREE.DoubleSide })); disc.position.z = -0.01; disc.renderOrder = 3; hg.add(disc); }
     if (L.circlet) {   // Aurelle's circlet: a thin gold band across the brow, a little sun at its centre
       const ci = M(new THREE.TorusGeometry(headR * 1.04, headR * 0.035, 5, 28), '#e8c070', { emissive: '#8a6018', ei: 0.35, ink: false }); ci.rotation.x = Math.PI / 2 - 0.32; ci.position.y = headR * 1.32; J.head.add(ci);
       const sun = new THREE.Mesh(new THREE.CircleGeometry(headR * 0.12, 12), S.gfx.glow('#fff0b0')); sun.position.set(0, headR * 1.42, headR * 1.0); J.head.add(sun);
@@ -292,7 +298,8 @@
       gr.addColorStop(0, 'rgba(255,120,135,' + Math.min(0.85, (cute ? 0.42 : elder ? 0.32 : 0.14) + (E.blush || 0)) + ')'); gr.addColorStop(1, 'rgba(255,130,140,0)'); g.fillStyle = gr; g.fillRect(cx - U(0.2), cy - U(0.2), U(0.4), U(0.4));
       if (cute || E.blush) { g.strokeStyle = 'rgba(220,90,100,0.45)'; g.lineWidth = 2; for (let i = -1; i <= 1; i++) { g.beginPath(); g.moveTo(cx + i * 11 - 4, cy + 6); g.lineTo(cx + i * 11 + 4, cy - 6); g.stroke(); } }
     }
-    if (L.freckles) { g.fillStyle = 'rgba(190,110,80,0.5)'; for (let i = 0; i < 16; i++) { const sd = i % 2 ? 1 : -1, k = (i >> 1) / 8; g.beginPath(); g.arc(X(sd * (0.14 + k * 0.32)), Y(-0.36 - Math.sin(i * 2.3) * 0.05), 2.2, 0, 6.3); g.fill(); } }
+    if (L.freckles && L.lit) { g.save(); g.shadowColor = '#ffd860'; g.shadowBlur = 18; g.fillStyle = '#fff8c8'; for (let i = 0; i < 16; i++) { const sd = i % 2 ? 1 : -1, k = (i >> 1) / 8; g.beginPath(); g.arc(X(sd * (0.14 + k * 0.32)), Y(-0.36 - Math.sin(i * 2.3) * 0.05), 4.6, 0, 6.3); g.fill(); g.fill(); } g.restore(); }   // Lit: her freckles glow, like stars
+    else if (L.freckles) { g.fillStyle = 'rgba(190,110,80,0.5)'; for (let i = 0; i < 16; i++) { const sd = i % 2 ? 1 : -1, k = (i >> 1) / 8; g.beginPath(); g.arc(X(sd * (0.14 + k * 0.32)), Y(-0.36 - Math.sin(i * 2.3) * 0.05), 2.2, 0, 6.3); g.fill(); } }
     for (const sd of [-1, 1]) {
       const cx = X(sd * ex), cy = Y(ey), w = U(ew), h = U(eh);
       const bi = h * ((E.browUp || 0) + (E.browIn || 0)), bo = h * ((E.browUp || 0) - (E.browIn || 0) * 0.35);   // inner and outer ends of the brow, raised or dropped
@@ -606,6 +613,7 @@
     } else if (m === 'hurt') { set('spine', -0.35); set('neck', -0.3); set('shR', -0.6, 0, -0.6); set('shL', -0.6, 0, 0.6); lean = -0.15; }
     else if (m === 'kneel') { set('hipR', -1.4); set('kneeR', 1.5); set('hipL', -0.2); set('kneeL', 2.4); set('ankL', 0.9); set('spine', 0.25); set('neck', 0.3); bob = -H * 0.24; }
     else if (m === 'hold-hand') { set('shR', -1.1, 0.3, -0.1); set('elR', -1.0); set('wrR', 1.1, 0, 0); set('neck', 0.45, 0.15); set('head', 0.2, 0.1, 0); }   // looking at the word on her palm
+    else if (m === 'down') { set('hipR', -0.3); set('kneeR', 0.6); set('hipL', -0.1); set('kneeL', 0.3); set('shR', -0.4, 0, -0.9); set('shL', 0.2, 0, 0.5); set('elR', -0.6); set('neck', 0.2, 0.4); bob = -H * 0.47; }   // lying in the glass
     else if (m === 'cheer') { const g = Math.abs(Math.sin(st.t * 6)); set('shR', -2.8, 0, -0.3); set('elR', -0.3 - g * 0.4); bob = g * 0.04 * H; }
 
     // ---- the collarbones follow the arms: a shoulder lifts as its arm goes up or forward, and rises a little with each breath
@@ -625,7 +633,7 @@
     st.leanA = S.damp(st.leanA, S.clamp((st.acc || 0) * 0.02, -0.12, 0.15), 5, dt);
     J.body.position.y = S.damp(J.body.position.y, bob + lift, 18, dt);
     J.body.rotation.x = m === 'roll' ? roll : S.damp(J.body.rotation.x, lean + st.leanA, 9, dt);
-    J.body.rotation.z = st.bank;
+    J.body.rotation.z = m === 'down' ? S.damp(J.body.rotation.z, 1.45, 4, dt) : st.bank;
     // ---- the face: blinks, looking about, a mouth that talks
     st.blinkT -= dt; let bl = 0; if (st.blinkT < 0.12) bl = st.blinkT > 0.06 ? 0.6 : st.blinkT > 0 ? 1 : 0.6; if (st.blinkT < -0.06) st.blinkT = 2 + Math.random() * 3.5;
     const mo = a.speaking ? Math.floor(st.t * 9) % 3 : 0;

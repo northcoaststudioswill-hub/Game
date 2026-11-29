@@ -52,5 +52,26 @@ const { chromium } = require('playwright'); const path = require('path'); const 
   res.push(await hop(6, { jumpAt: 1.2 }));
   res.push(await hop(7, { jumpAt: 1.0 }));
   await until(() => SH.flags.climbed, 10000); await ev(() => { SH.test.hold = 700; }); await page.waitForTimeout(1500); await shot('06-summit');
+  // the Swallowing Dark: run north, jump each gap with what it needs, and stay ahead of it
+  await until(() => SH.umbra.dark && SH.umbra.dark.on && !SH.story.busy, 40000); await ev(() => { SH.test.hold = 30; });
+  const chase = await ev(() => {
+    const S = SH, p = S.actors.player, R = S.umbra.ROAD; S.test.frozen = true; let minLead = 99, caught = false, gi = 0, stage = 0;
+    for (let f = 0; f < 60 * 40; f++) {
+      S.cam.yaw = Math.atan2(2 - p.pos.x, 3); S.input.script = { x: 0, y: 1 };
+      const g = R[gi];
+      if (g && stage === 0 && p.pos.z > g.z1 - 0.5 && !p.air) { S.input.press('dodge'); stage = 1; }
+      else if (g && stage === 1 && p.air && gi >= 1 && p.vy < 0.5) { S.input.press('dodge'); stage = 2; }
+      else if (g && stage === 2 && p.air && gi >= 2 && p.vy < 0.3) { S.input.press('bow'); stage = 3; }
+      S.test.step(1);
+      if (stage > 0 && !p.air) { gi++; stage = 0; (window.__trace = window.__trace || []).push([gi, +(p.pos.z - S.umbra.UZ).toFixed(1), +p.pos.y.toFixed(1), S.story.step, !!S.umbra.dark.on]); }
+      if (f % 60 === 0) (window.__trace2 = window.__trace2 || []).push([+(p.pos.z - S.umbra.UZ).toFixed(1), +p.pos.y.toFixed(1), p.air, S.story.busy]);
+      if (S.umbra.dark.on) minLead = Math.min(minLead, p.pos.z - S.umbra.dark.z);
+      if (S.story.busy) { caught = !S.flags.ranDark; break; }
+    }
+    S.input.script = null; S.test.frozen = false; S.test.render(); return { minLead: +minLead.toFixed(2), caught, ranDark: !!S.flags.ranDark, z: +(p.pos.z - S.umbra.UZ).toFixed(1) };
+  }); res.push({ chase }); console.log(JSON.stringify(await ev(() => [window.__trace, window.__trace2])));
+  await ev(() => { SH.test.hold = 900; }); await page.waitForTimeout(3000); await shot('07-the-light');
+  await until(() => document.querySelector('#page h3').textContent === 'THE DARK', 60000); await ev(() => { SH.test.pageHold = 1200; });
+  await until(() => document.getElementById('d-text').textContent.indexOf('Hello, Wren') >= 0, 60000); await page.waitForTimeout(200); await shot('08-lit');
   console.log(JSON.stringify(res)); console.log('errors', errs.slice(0, 6)); await b.close();
 })();

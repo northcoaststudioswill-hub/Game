@@ -65,8 +65,13 @@ inside it) and works offline.
   step needs the double jump; one gap needs the double jump and the dash. Two shards hold the light as checkpoints;
   fall into the void and Caelum catches you. Miss the dash gap and you land in the cells far below: a tally scratched
   in the wall, two glasslings circling, and Rowan caged and kneeling, jealous of the Dusk light in her. A shaft of
-  light lifts you back up. At the top, the Eclipse says "Two", and the dark itself gets up behind her. (The
-  Swallowing Dark comes next.)
+  light lifts you back up. At the top, the Eclipse says "Two", and the dark itself gets up behind her.
+- **The Swallowing Dark:** a glass road north to a door of light, and behind her a wall of black full of blinking
+  eyes, eating the road as it comes, a little faster all the time. The edges of the screen go dark as it closes. Three
+  gaps: a jump, a double jump, the double jump and the dash. A checkpoint halfway; caught, you start again.
+- **The end of the prologue:** at the door, the Eclipse keeps her word and frees Rowan, and then keeps Wren, with a
+  shard of glass too thin to see. In the dark, Caelum gives her half of his own star. She wakes Lit, her freckles
+  glowing like stars, pulled toward him like a tide, and he is exactly half as bright. Rowan carries her home.
 
 ## Controls
 
