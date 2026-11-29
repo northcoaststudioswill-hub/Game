@@ -50,6 +50,15 @@ switched-off modules are hidden.
 | `ramp(x, y, z, w, h, run, dir, color)` | A wedge rising toward `'+x'`, `'-x'`, `'+z'` or `'-z'` |
 | `climbBox(x, y, z, w, h, d)` | A green block she can climb |
 | `addProp(kind, x, y, z)` | `'crate'`, `'bigcrate'`, `'beachball'` or `'bowlingball'` |
+| `building(x0, z0, x1, z1, h, opts)` | A building on a 0.15 m kerb; `opts`: `color`, `parapet`, `pipes: [[face, offset]]` (climbable), `balconies: [faces]`, `roof: [[x, z, 'ac' \| 'vent' \| 'tank' \| 'antenna' \| 'access' \| 'helipad']]`, `door: [face, offset]`, `name` |
+| `fireEscape(x, z, face, floors)` | Switchback stairs up a wall from corner x, z on face `'n'`, `'s'`, `'e'` or `'w'` |
+| `zipline([x, y, z], [x, y, z])` | A cable to grab and ride from the first point to the second |
+| `mover(w, h, d, color, (t) => [x, y, z])` | A moving platform following a path in time |
+| `car(x, z, alongX, color, truck)`, `tree(x, z)`, `lamp(x, z)`, `bench(x, z, alongX)` | Street pieces (cars are parked and solid) |
+| `pedestrians([[x, z], ...], count)` | People walking a looped route of corners; they react to her like the city crowd |
+| `securityTech([[x, z], ...])` | A security Tech patrolling a route (sight, drone, jammer, net) |
+| `spawnCritter(kind, x, y, z, opts)` | `'spider'` or `'snake'` wandering `opts.home: [x0, x1, z0, z1]`, or `'eagle'` circling `opts.circle: { x, z, r, y }` and landing on `opts.perches` |
+| `trigger({ x0, x1, z0, z1, y0, y1 }, onEnter, onLeave, show)` | Call code when the hero enters or leaves an area; `show` outlines it |
 | `onUpdate((dt, t) => ...)` | Run code every frame |
 | `heroPosition()`, `teleport(x, y, z)` | Where the hero is (in any form); move her |
 | `toast(text)`, `say(text)`, `sfx(name)` | A message, a speech bubble, a sound |
@@ -74,7 +83,8 @@ closure, so files later in the order can use anything defined earlier, and funct
 | `16-mount.js`, `17-dog.js`, `18-props.js`, `19-creatures.js` | The ocelot, the Shiba, props and topplers, the critter system |
 | `20-shapeshifting.js`, `21-shiba-tail.js`, `26-transform.js` | Beast forms, the stretchy tail, the transformation |
 | `22-weight.js`, `23-city-life.js`, `24-powers.js`, `25-security.js` | Body weight, seesaw, wrecking ball; traffic and pedestrians; powers; security |
-| `27`-`33` | Pose mode, goals, camera, play-as, moving platforms, the controls panel, the main loop and kit API |
+| `27`-`32` | Pose mode, goals, camera, play-as, moving platforms, the controls panel |
+| `33-kit-blocks.js`, `34-loop.js` | The kit's placeable building blocks; the main loop and the kit API |
 
 ## The showcase
 

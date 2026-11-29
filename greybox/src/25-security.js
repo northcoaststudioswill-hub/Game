@@ -168,19 +168,22 @@
   }
   // The Techs themselves: pedestrians with a role, a tablet and a drone.
   const TECH_COL = { pelvis: 0x2a8f86, spine: 0x2a8f86, chest: 0x2a8f86, neck: 0x2a8f86, head: 0x3a4048 };
+  function makeTech(loop, k) {   // a Tech starting at corner k of a route
+    const c = LOOPS[loop][k], n = LOOPS[loop].length;
+    const p = { pos: new T.Vector3(c[0], c[2] !== undefined ? c[2] : 0.15, c[1]), vel: new T.Vector3(), yaw: 0, loop, wp: (k + 1) % n, dir: 1, speed: 1.2, scale: 1, phase: 0,
+      state: 'walk', t: 0, run: 0, point: 0, tilt: 0, tiltAxis: new T.Vector3(1, 0, 0), cross: null, watchCool: 0, stuckT: 0, grounded: true, pts: PED_J.map(() => new T.Vector3()),
+      role: 'tech', tech: { state: 'patrol', t: 0, sees: false, losT: 0, unseenT: 0, lastSeen: new T.Vector3(), knownForm: 'human', drone: null, droneCD: 0, jamCD: 0, netCD: 0 } };
+    const idx = PEDS.length;
+    PEDS.push(p);
+    PED_J.forEach((nm, j) => pedJoints.setColorAt(idx * PED_J.length + j, new T.Color(TECH_COL[nm] || PED_COL[j].getHex())));
+    if (pedJoints.instanceColor) pedJoints.instanceColor.needsUpdate = true;
+    p.tablet = new T.Mesh(new T.BoxGeometry(0.24, 0.17, 0.02), new T.MeshStandardMaterial({ color: 0x3a4048, roughness: 0.35 }));
+    p.tablet.castShadow = true; scene.add(p.tablet);
+    return p;
+  }
   (function spawnTechs() {
     if (!MOD.security) return;
-    for (const [loop, k] of [[0, 2], [2, 1]]) {
-      const c = LOOPS[loop][k];
-      const p = { pos: new T.Vector3(c[0], 0.15, c[1]), vel: new T.Vector3(), yaw: 0, loop, wp: (k + 1) % 4, dir: 1, speed: 1.2, scale: 1, phase: 0, state: 'walk', t: 0,
-        run: 0, point: 0, tilt: 0, tiltAxis: new T.Vector3(1, 0, 0), cross: null, watchCool: 0, stuckT: 0, grounded: true, pts: PED_J.map(() => new T.Vector3()), role: 'tech',
-        tech: { state: 'patrol', t: 0, sees: false, losT: 0, unseenT: 0, lastSeen: new T.Vector3(), knownForm: 'human', drone: null, droneCD: 0, jamCD: 0, netCD: 0 } };
-      const idx = PEDS.length;
-      PEDS.push(p);
-      PED_J.forEach((n, j) => pedJoints.setColorAt(idx * PED_J.length + j, new T.Color(TECH_COL[n] || PED_COL[j].getHex())));
-      p.tablet = new T.Mesh(new T.BoxGeometry(0.24, 0.17, 0.02), new T.MeshStandardMaterial({ color: 0x3a4048, roughness: 0.35 }));
-      p.tablet.castShadow = true; scene.add(p.tablet);
-    }
+    makeTech(0, 2); makeTech(2, 1);
   })();
   const techActive = (p) => p.tech.state !== 'patrol';
   function techSense(p, dt) {

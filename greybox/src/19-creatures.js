@@ -171,12 +171,13 @@
     if (ai.mode === 'start') { ai.mode = 'perched'; ai.dur = rnd(8, 14); }
     if (ai.mode === 'soar') {   // circle the map 26 m up, gliding with the odd wingbeat
       if (cr.state !== 'fly') it.jump = true;
-      const a = Math.atan2(cr.pos.z, cr.pos.x) + 0.55;
-      toward(it, cr, Math.cos(a) * 24, Math.sin(a) * 24, 0.8);
-      it.vy = clamp((26 - cr.pos.y) * 0.6, -4, 5);
-      if (ai.t > ai.dur) { ai.mode = 'approach'; ai.perch = (ai.perch + 1) % PERCHES.length; ai.t = 0; }
+      const ci = cr.cfg.circle || { x: 0, z: 0, r: 24, y: 26 }, perches = cr.cfg.perches || PERCHES;   // a kit game can set its own
+      const a = Math.atan2(cr.pos.z - ci.z, cr.pos.x - ci.x) + 0.55;
+      toward(it, cr, ci.x + Math.cos(a) * ci.r, ci.z + Math.sin(a) * ci.r, 0.8);
+      it.vy = clamp((ci.y - cr.pos.y) * 0.6, -4, 5);
+      if (ai.t > ai.dur && perches.length) { ai.mode = 'approach'; ai.perch = (ai.perch + 1) % perches.length; ai.t = 0; }
     } else if (ai.mode === 'approach') {   // fly over a perch, then drop onto it
-      const p = PERCHES[ai.perch];
+      const p = (cr.cfg.perches || PERCHES)[ai.perch];
       if (cr.state !== 'fly') { ai.mode = 'perched'; ai.t = 0; ai.dur = rnd(12, 22); }
       else {
         const d = toward(it, cr, p[0], p[2], 1);
@@ -242,7 +243,8 @@
     bone: 0x8a9a5b, spawn: [-27, 0, 20], yaw: Math.PI, walk: 1.8, run: 4.0, jumpV: 0, radius: 0.3, height: 0.35, step: 0.22, pivot: 0.09,
     swim: 2.2, floatDepth: 0.05, mass: 1, turn: 3, camH: 0.5, camDist: 5,
     home: [-30, -24, 9, 36], ai: snakeAI
-  });  if (!MOD.critters) for (const cr of [spider, eagle, snake]) { cr.off = true; cr.root.visible = false; cr.pos.set(0, PARKED, 0); }
+  });
+  if (!MOD.critters) for (const cr of [spider, eagle, snake]) { cr.off = true; cr.root.visible = false; cr.pos.set(0, PARKED, 0); }
 
 
   // A press of the special key (Q / RB / ROLL) while playing one of them.

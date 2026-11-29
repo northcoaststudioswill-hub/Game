@@ -146,9 +146,10 @@
   const PED_COL = PED_J.map((n) => new T.Color(/L$/.test(n) ? 0x3d95ff : /R$/.test(n) ? 0xff5a52 : 0xffb020));
   PED_COL[PJ.head] = new T.Color(0xf2f3f5);
   const PED_N = 40;   // room for the Tune panel's maximum; TUNE.peds are out walking
-  const pedJoints = new T.InstancedMesh(new T.SphereGeometry(1, 10, 7), new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.45 }), (PED_N + 2) * PED_J.length);   // + 2 security Techs
-  const pedBones = new T.InstancedMesh(new T.CylinderGeometry(1, 1, 1, 6), new T.MeshStandardMaterial({ color: 0xf2f3f5, roughness: 0.55 }), (PED_N + 2) * PED_BONES.length);
-  for (const m of [pedJoints, pedBones]) { m.castShadow = true; m.frustumCulled = false; scene.add(m); }
+  const PED_CAP = 72;  // everyone who can be drawn: the crowd, Techs and people a game adds with kit.pedestrians
+  const pedJoints = new T.InstancedMesh(new T.SphereGeometry(1, 10, 7), new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.45 }), PED_CAP * PED_J.length);   // the crowd, the Techs and any a game adds
+  const pedBones = new T.InstancedMesh(new T.CylinderGeometry(1, 1, 1, 6), new T.MeshStandardMaterial({ color: 0xf2f3f5, roughness: 0.55 }), PED_CAP * PED_BONES.length);
+  for (const m of [pedJoints, pedBones]) { m.castShadow = true; m.frustumCulled = false; m.count = 0; scene.add(m); }
   for (let i = 0; i < PED_N; i++) PED_J.forEach((n, j) => pedJoints.setColorAt(i * PED_J.length + j, PED_COL[j]));
   // Sidewalk loops round three blocks (corners), and the crosswalks that join them.
   const LOOPS = [
@@ -160,14 +161,20 @@
     { a: [0, 0], b: [1, 0], road: 'ew' }, { a: [0, 1], b: [1, 3], road: 'ew' }, { a: [0, 1], b: [2, 0], road: 'ns' }];
   const crossOk = (road) => road === 'ew' ? LIGHTS.t < 6 : LIGHTS.t >= 11 && LIGHTS.t < 17;   // walk signal, with time left to cross
   const PEDS = [];
+  function makePed(loop, extra) {   // one walker somewhere along a route, heading for its next corner
+    const pts = LOOPS[loop], k = Math.floor(Math.random() * pts.length), a = pts[k], b = pts[(k + 1) % pts.length], f = Math.random();
+    const p = Object.assign({ pos: new T.Vector3(lerp(a[0], b[0], f), a[2] !== undefined ? a[2] : 0.15, lerp(a[1], b[1], f)), vel: new T.Vector3(), yaw: 0, loop,
+      wp: (k + 1) % pts.length, dir: 1, speed: 1.15 + Math.random() * 0.4, scale: 0.88 + Math.random() * 0.16, phase: Math.random() * 6, state: 'walk', t: 0, run: 0,
+      point: 0, tilt: 0, tiltAxis: new T.Vector3(1, 0, 0), cross: null, watchCool: 0, stuckT: 0, grounded: true, pts: PED_J.map(() => new T.Vector3()) }, extra || {});
+    const idx = PEDS.length;
+    PEDS.push(p);
+    PED_J.forEach((n, j) => pedJoints.setColorAt(idx * PED_J.length + j, PED_COL[j]));
+    if (pedJoints.instanceColor) pedJoints.instanceColor.needsUpdate = true;
+    return p;
+  }
   (function spawnPeds() {
     if (!MOD.cityLife) return;
-    for (let i = 0; i < PED_N; i++) {
-      const loop = i % 3, k = Math.floor(Math.random() * 4), pts = LOOPS[loop], a = pts[k], b = pts[(k + 1) % 4], f = Math.random();
-      PEDS.push({ pos: new T.Vector3(lerp(a[0], b[0], f), 0.15, lerp(a[1], b[1], f)), vel: new T.Vector3(), yaw: 0, loop, wp: (k + 1) % 4, dir: 1,
-        speed: 1.15 + Math.random() * 0.4, scale: 0.88 + Math.random() * 0.16, phase: Math.random() * 6, state: 'walk', t: 0, run: 0, point: 0,
-        tilt: 0, tiltAxis: new T.Vector3(1, 0, 0), cross: null, watchCool: 0, stuckT: 0, grounded: true, pts: PED_J.map(() => new T.Vector3()) });
-    }
+    for (let i = 0; i < PED_N; i++) makePed(i % 3);
   })();
   function knockPed(p, vx, vy, vz) {
     if (p.state === 'down') return;
@@ -193,7 +200,7 @@
   function updatePeds(dt) {
     const showOff = heroSpectacle(), hero = P.form !== 'human' && P.formCr ? P.formCr : P;
     for (const p of PEDS) {
-      p.off = !p.role && PEDS.indexOf(p) >= TUNE.peds;
+      p.off = !p.role && !p.kit && PEDS.indexOf(p) >= TUNE.peds;
       if (p.off) continue;
       if (p.role === 'tech' && !['down', 'up', 'snared', 'carried'].includes(p.state)) techSense(p, dt);
       p.t += dt; p.watchCool -= dt;
@@ -241,7 +248,7 @@
             if (c && p.state === 'walk' && Math.random() < 0.45) {
               const fromA = c.a[0] === p.loop && c.a[1] === p.wp;
               p.cross = { to: fromA ? c.b : c.a, road: c.road }; p.state = 'wait';
-            } else p.wp = (p.wp + p.dir + 4) % 4;
+            } else p.wp = (p.wp + p.dir + LOOPS[p.loop].length) % LOOPS[p.loop].length;
           } else { mvx = dx / d; mvz = dz / d; sp = p.speed * (p.state === 'cross' ? 1.25 : 1); }
         }
       }
@@ -256,7 +263,7 @@
         const moved = Math.hypot(p.pos.x - ox, p.pos.z - oz) / Math.max(dt, 1e-4);
         if (sp > 0.1 && moved > 0.2) p.yaw = Math.atan2(p.vel.x, p.vel.z);
         p.stuckT = sp > 0.1 && moved < 0.25 ? p.stuckT + dt : 0;
-        if (p.stuckT > 1.2 && p.state === 'walk') { p.wp = (p.wp + p.dir + 4) % 4; p.stuckT = 0; }   // blocked: head for the next corner
+        if (p.stuckT > 1.2 && p.state === 'walk') { p.wp = (p.wp + p.dir + LOOPS[p.loop].length) % LOOPS[p.loop].length; p.stuckT = 0; }   // blocked: head for the next corner
         p.phase += dt * (2.2 + 2.6 * Math.hypot(p.vel.x, p.vel.z));
       }
       p.run = damp(p.run, Math.hypot(p.vel.x, p.vel.z) > 2.5 ? 1 : 0, 6, dt);
@@ -349,13 +356,12 @@
         pedBones.setMatrixAt(i * nb + k, pM.compose(pMid.addVectors(a, b).multiplyScalar(0.5), pq, pS.set(r, Math.max(len, 1e-4), r)));
       });
     });
+    pedJoints.count = PEDS.length * nj; pedBones.count = PEDS.length * nb;   // only the people who exist
     pedJoints.instanceMatrix.needsUpdate = true; pedBones.instanceMatrix.needsUpdate = true;
     if (pedJoints.instanceColor) pedJoints.instanceColor.needsUpdate = true;
   }
   function updateCityLife(dt) {
-    if (!MOD.cityLife) return;
-    updateLights(dt);
-    updateTraffic(dt);
-    updatePeds(dt);
+    if (MOD.cityLife) { updateLights(dt); updateTraffic(dt); }
+    if (PEDS.length) updatePeds(dt);   // the city's crowd, or people a game placed itself
   }
 

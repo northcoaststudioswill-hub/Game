@@ -105,6 +105,7 @@
       updateRideUI();
       updateGoals(dt, now / 1000);
       updateDistrict(dt);
+      updateTriggers();
       for (const f of HOOKS) f(dt, now / 1000);   // a game's own per-frame code (greybox.kit.onUpdate)
     }
     updateCamera(dt);
@@ -160,7 +161,10 @@
   // The kit API: what a game built on greybox uses from its own game.js (loaded after greybox.js).
   const KIT = {
     THREE: T, scene, camera, modules: MOD, config: CFG, tune: TUNE, player: P, solids, nodes,
-    box, ramp, climbBox, addProp, toast, say: (text) => say(text, nodes.head), sfx,
+    box, ramp, climbBox, addProp, toast,
+    building: kitBuilding, fireEscape: kitFireEscape, car: kitCar, tree, lamp, bench,
+    zipline: (a, b) => zipline(a, b), mover: (w, h, d, color, path) => mover(w, h, d, color || WARM, path),
+    pedestrians: kitPedestrians, securityTech: kitSecurityTech, spawnCritter: kitSpawnCritter, trigger: kitTrigger, say: (text) => say(text, nodes.head), sfx,
     onUpdate: (f) => { HOOKS.push(f); return f; },
     heroPosition: () => (P.form !== 'human' && P.formCr ? P.formCr.pos : P.pos).clone(),
     teleport: (x, y, z) => { if (P.form !== 'human' && P.formCr) P.formCr.pos.set(x, y, z); P.pos.set(x, y, z); P.vel.set(0, 0, 0); P.visY = y; }

@@ -4665,12 +4665,13 @@
     if (ai.mode === 'start') { ai.mode = 'perched'; ai.dur = rnd(8, 14); }
     if (ai.mode === 'soar') {   // circle the map 26 m up, gliding with the odd wingbeat
       if (cr.state !== 'fly') it.jump = true;
-      const a = Math.atan2(cr.pos.z, cr.pos.x) + 0.55;
-      toward(it, cr, Math.cos(a) * 24, Math.sin(a) * 24, 0.8);
-      it.vy = clamp((26 - cr.pos.y) * 0.6, -4, 5);
-      if (ai.t > ai.dur) { ai.mode = 'approach'; ai.perch = (ai.perch + 1) % PERCHES.length; ai.t = 0; }
+      const ci = cr.cfg.circle || { x: 0, z: 0, r: 24, y: 26 }, perches = cr.cfg.perches || PERCHES;   // a kit game can set its own
+      const a = Math.atan2(cr.pos.z - ci.z, cr.pos.x - ci.x) + 0.55;
+      toward(it, cr, ci.x + Math.cos(a) * ci.r, ci.z + Math.sin(a) * ci.r, 0.8);
+      it.vy = clamp((ci.y - cr.pos.y) * 0.6, -4, 5);
+      if (ai.t > ai.dur && perches.length) { ai.mode = 'approach'; ai.perch = (ai.perch + 1) % perches.length; ai.t = 0; }
     } else if (ai.mode === 'approach') {   // fly over a perch, then drop onto it
-      const p = PERCHES[ai.perch];
+      const p = (cr.cfg.perches || PERCHES)[ai.perch];
       if (cr.state !== 'fly') { ai.mode = 'perched'; ai.t = 0; ai.dur = rnd(12, 22); }
       else {
         const d = toward(it, cr, p[0], p[2], 1);
@@ -4736,7 +4737,8 @@
     bone: 0x8a9a5b, spawn: [-27, 0, 20], yaw: Math.PI, walk: 1.8, run: 4.0, jumpV: 0, radius: 0.3, height: 0.35, step: 0.22, pivot: 0.09,
     swim: 2.2, floatDepth: 0.05, mass: 1, turn: 3, camH: 0.5, camDist: 5,
     home: [-30, -24, 9, 36], ai: snakeAI
-  });  if (!MOD.critters) for (const cr of [spider, eagle, snake]) { cr.off = true; cr.root.visible = false; cr.pos.set(0, PARKED, 0); }
+  });
+  if (!MOD.critters) for (const cr of [spider, eagle, snake]) { cr.off = true; cr.root.visible = false; cr.pos.set(0, PARKED, 0); }
 
 
   // A press of the special key (Q / RB / ROLL) while playing one of them.
@@ -5782,9 +5784,10 @@
   const PED_COL = PED_J.map((n) => new T.Color(/L$/.test(n) ? 0x3d95ff : /R$/.test(n) ? 0xff5a52 : 0xffb020));
   PED_COL[PJ.head] = new T.Color(0xf2f3f5);
   const PED_N = 40;   // room for the Tune panel's maximum; TUNE.peds are out walking
-  const pedJoints = new T.InstancedMesh(new T.SphereGeometry(1, 10, 7), new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.45 }), (PED_N + 2) * PED_J.length);   // + 2 security Techs
-  const pedBones = new T.InstancedMesh(new T.CylinderGeometry(1, 1, 1, 6), new T.MeshStandardMaterial({ color: 0xf2f3f5, roughness: 0.55 }), (PED_N + 2) * PED_BONES.length);
-  for (const m of [pedJoints, pedBones]) { m.castShadow = true; m.frustumCulled = false; scene.add(m); }
+  const PED_CAP = 72;  // everyone who can be drawn: the crowd, Techs and people a game adds with kit.pedestrians
+  const pedJoints = new T.InstancedMesh(new T.SphereGeometry(1, 10, 7), new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.45 }), PED_CAP * PED_J.length);   // the crowd, the Techs and any a game adds
+  const pedBones = new T.InstancedMesh(new T.CylinderGeometry(1, 1, 1, 6), new T.MeshStandardMaterial({ color: 0xf2f3f5, roughness: 0.55 }), PED_CAP * PED_BONES.length);
+  for (const m of [pedJoints, pedBones]) { m.castShadow = true; m.frustumCulled = false; m.count = 0; scene.add(m); }
   for (let i = 0; i < PED_N; i++) PED_J.forEach((n, j) => pedJoints.setColorAt(i * PED_J.length + j, PED_COL[j]));
   // Sidewalk loops round three blocks (corners), and the crosswalks that join them.
   const LOOPS = [
@@ -5796,14 +5799,20 @@
     { a: [0, 0], b: [1, 0], road: 'ew' }, { a: [0, 1], b: [1, 3], road: 'ew' }, { a: [0, 1], b: [2, 0], road: 'ns' }];
   const crossOk = (road) => road === 'ew' ? LIGHTS.t < 6 : LIGHTS.t >= 11 && LIGHTS.t < 17;   // walk signal, with time left to cross
   const PEDS = [];
+  function makePed(loop, extra) {   // one walker somewhere along a route, heading for its next corner
+    const pts = LOOPS[loop], k = Math.floor(Math.random() * pts.length), a = pts[k], b = pts[(k + 1) % pts.length], f = Math.random();
+    const p = Object.assign({ pos: new T.Vector3(lerp(a[0], b[0], f), a[2] !== undefined ? a[2] : 0.15, lerp(a[1], b[1], f)), vel: new T.Vector3(), yaw: 0, loop,
+      wp: (k + 1) % pts.length, dir: 1, speed: 1.15 + Math.random() * 0.4, scale: 0.88 + Math.random() * 0.16, phase: Math.random() * 6, state: 'walk', t: 0, run: 0,
+      point: 0, tilt: 0, tiltAxis: new T.Vector3(1, 0, 0), cross: null, watchCool: 0, stuckT: 0, grounded: true, pts: PED_J.map(() => new T.Vector3()) }, extra || {});
+    const idx = PEDS.length;
+    PEDS.push(p);
+    PED_J.forEach((n, j) => pedJoints.setColorAt(idx * PED_J.length + j, PED_COL[j]));
+    if (pedJoints.instanceColor) pedJoints.instanceColor.needsUpdate = true;
+    return p;
+  }
   (function spawnPeds() {
     if (!MOD.cityLife) return;
-    for (let i = 0; i < PED_N; i++) {
-      const loop = i % 3, k = Math.floor(Math.random() * 4), pts = LOOPS[loop], a = pts[k], b = pts[(k + 1) % 4], f = Math.random();
-      PEDS.push({ pos: new T.Vector3(lerp(a[0], b[0], f), 0.15, lerp(a[1], b[1], f)), vel: new T.Vector3(), yaw: 0, loop, wp: (k + 1) % 4, dir: 1,
-        speed: 1.15 + Math.random() * 0.4, scale: 0.88 + Math.random() * 0.16, phase: Math.random() * 6, state: 'walk', t: 0, run: 0, point: 0,
-        tilt: 0, tiltAxis: new T.Vector3(1, 0, 0), cross: null, watchCool: 0, stuckT: 0, grounded: true, pts: PED_J.map(() => new T.Vector3()) });
-    }
+    for (let i = 0; i < PED_N; i++) makePed(i % 3);
   })();
   function knockPed(p, vx, vy, vz) {
     if (p.state === 'down') return;
@@ -5829,7 +5838,7 @@
   function updatePeds(dt) {
     const showOff = heroSpectacle(), hero = P.form !== 'human' && P.formCr ? P.formCr : P;
     for (const p of PEDS) {
-      p.off = !p.role && PEDS.indexOf(p) >= TUNE.peds;
+      p.off = !p.role && !p.kit && PEDS.indexOf(p) >= TUNE.peds;
       if (p.off) continue;
       if (p.role === 'tech' && !['down', 'up', 'snared', 'carried'].includes(p.state)) techSense(p, dt);
       p.t += dt; p.watchCool -= dt;
@@ -5877,7 +5886,7 @@
             if (c && p.state === 'walk' && Math.random() < 0.45) {
               const fromA = c.a[0] === p.loop && c.a[1] === p.wp;
               p.cross = { to: fromA ? c.b : c.a, road: c.road }; p.state = 'wait';
-            } else p.wp = (p.wp + p.dir + 4) % 4;
+            } else p.wp = (p.wp + p.dir + LOOPS[p.loop].length) % LOOPS[p.loop].length;
           } else { mvx = dx / d; mvz = dz / d; sp = p.speed * (p.state === 'cross' ? 1.25 : 1); }
         }
       }
@@ -5892,7 +5901,7 @@
         const moved = Math.hypot(p.pos.x - ox, p.pos.z - oz) / Math.max(dt, 1e-4);
         if (sp > 0.1 && moved > 0.2) p.yaw = Math.atan2(p.vel.x, p.vel.z);
         p.stuckT = sp > 0.1 && moved < 0.25 ? p.stuckT + dt : 0;
-        if (p.stuckT > 1.2 && p.state === 'walk') { p.wp = (p.wp + p.dir + 4) % 4; p.stuckT = 0; }   // blocked: head for the next corner
+        if (p.stuckT > 1.2 && p.state === 'walk') { p.wp = (p.wp + p.dir + LOOPS[p.loop].length) % LOOPS[p.loop].length; p.stuckT = 0; }   // blocked: head for the next corner
         p.phase += dt * (2.2 + 2.6 * Math.hypot(p.vel.x, p.vel.z));
       }
       p.run = damp(p.run, Math.hypot(p.vel.x, p.vel.z) > 2.5 ? 1 : 0, 6, dt);
@@ -5985,14 +5994,13 @@
         pedBones.setMatrixAt(i * nb + k, pM.compose(pMid.addVectors(a, b).multiplyScalar(0.5), pq, pS.set(r, Math.max(len, 1e-4), r)));
       });
     });
+    pedJoints.count = PEDS.length * nj; pedBones.count = PEDS.length * nb;   // only the people who exist
     pedJoints.instanceMatrix.needsUpdate = true; pedBones.instanceMatrix.needsUpdate = true;
     if (pedJoints.instanceColor) pedJoints.instanceColor.needsUpdate = true;
   }
   function updateCityLife(dt) {
-    if (!MOD.cityLife) return;
-    updateLights(dt);
-    updateTraffic(dt);
-    updatePeds(dt);
+    if (MOD.cityLife) { updateLights(dt); updateTraffic(dt); }
+    if (PEDS.length) updatePeds(dt);   // the city's crowd, or people a game placed itself
   }
 
   /* ---------------------------------------------------------------- DRUID POWERS
@@ -6655,19 +6663,22 @@
   }
   // The Techs themselves: pedestrians with a role, a tablet and a drone.
   const TECH_COL = { pelvis: 0x2a8f86, spine: 0x2a8f86, chest: 0x2a8f86, neck: 0x2a8f86, head: 0x3a4048 };
+  function makeTech(loop, k) {   // a Tech starting at corner k of a route
+    const c = LOOPS[loop][k], n = LOOPS[loop].length;
+    const p = { pos: new T.Vector3(c[0], c[2] !== undefined ? c[2] : 0.15, c[1]), vel: new T.Vector3(), yaw: 0, loop, wp: (k + 1) % n, dir: 1, speed: 1.2, scale: 1, phase: 0,
+      state: 'walk', t: 0, run: 0, point: 0, tilt: 0, tiltAxis: new T.Vector3(1, 0, 0), cross: null, watchCool: 0, stuckT: 0, grounded: true, pts: PED_J.map(() => new T.Vector3()),
+      role: 'tech', tech: { state: 'patrol', t: 0, sees: false, losT: 0, unseenT: 0, lastSeen: new T.Vector3(), knownForm: 'human', drone: null, droneCD: 0, jamCD: 0, netCD: 0 } };
+    const idx = PEDS.length;
+    PEDS.push(p);
+    PED_J.forEach((nm, j) => pedJoints.setColorAt(idx * PED_J.length + j, new T.Color(TECH_COL[nm] || PED_COL[j].getHex())));
+    if (pedJoints.instanceColor) pedJoints.instanceColor.needsUpdate = true;
+    p.tablet = new T.Mesh(new T.BoxGeometry(0.24, 0.17, 0.02), new T.MeshStandardMaterial({ color: 0x3a4048, roughness: 0.35 }));
+    p.tablet.castShadow = true; scene.add(p.tablet);
+    return p;
+  }
   (function spawnTechs() {
     if (!MOD.security) return;
-    for (const [loop, k] of [[0, 2], [2, 1]]) {
-      const c = LOOPS[loop][k];
-      const p = { pos: new T.Vector3(c[0], 0.15, c[1]), vel: new T.Vector3(), yaw: 0, loop, wp: (k + 1) % 4, dir: 1, speed: 1.2, scale: 1, phase: 0, state: 'walk', t: 0,
-        run: 0, point: 0, tilt: 0, tiltAxis: new T.Vector3(1, 0, 0), cross: null, watchCool: 0, stuckT: 0, grounded: true, pts: PED_J.map(() => new T.Vector3()), role: 'tech',
-        tech: { state: 'patrol', t: 0, sees: false, losT: 0, unseenT: 0, lastSeen: new T.Vector3(), knownForm: 'human', drone: null, droneCD: 0, jamCD: 0, netCD: 0 } };
-      const idx = PEDS.length;
-      PEDS.push(p);
-      PED_J.forEach((n, j) => pedJoints.setColorAt(idx * PED_J.length + j, new T.Color(TECH_COL[n] || PED_COL[j].getHex())));
-      p.tablet = new T.Mesh(new T.BoxGeometry(0.24, 0.17, 0.02), new T.MeshStandardMaterial({ color: 0x3a4048, roughness: 0.35 }));
-      p.tablet.castShadow = true; scene.add(p.tablet);
-    }
+    makeTech(0, 2); makeTech(2, 1);
   })();
   const techActive = (p) => p.tech.state !== 'patrol';
   function techSense(p, dt) {
@@ -7462,6 +7473,65 @@
     $('bClearGoals').addEventListener('click', clearGoals);
   })();
 
+  /* ---------------------------------------------------------------- KIT BUILDING BLOCKS
+     Showcase pieces a game can place anywhere from its game.js, through window.greybox.kit. They work whichever
+     modules are switched on: a game with the city off can still put up a building, a parked car or a crowd.
+     All positions are metres; x and z on the ground, y up. */
+  const KIT_COUNT = {};
+  // A building with optional climbing pipes, balconies, roof props and a door (see building() in the city module).
+  function kitBuilding(x0, z0, x1, z1, h, opts) { return building((opts && opts.name) || 'building ' + x0 + ',' + z0, x0, z0, x1, z1, h, opts); }
+  // Switchback stairs up a wall: x, z is the stair's start corner on the wall, face 'n' | 's' | 'e' | 'w'.
+  function kitFireEscape(x, z, face, floors) { return fireEscape('fire escape ' + x + ',' + z, x, z, face, floors); }
+  function kitCar(x, z, alongX, color, truck) { return car((truck ? 'truck ' : 'car ') + x + ',' + z, x, z, !!alongX, color || CAR_COLS[(KIT_COUNT.car = (KIT_COUNT.car || 0) + 1) % CAR_COLS.length], !!truck); }
+  // People walking a route of corners [[x, z], ...] (add a third number for the height they walk at), on a loop.
+  function kitPedestrians(route, count) {
+    const loop = LOOPS.push(route.map((c) => c.slice())) - 1, made = [];
+    for (let i = 0; i < count && PEDS.length < PED_CAP; i++) made.push(makePed(loop, { kit: true }));
+    return made;
+  }
+  // A security Tech patrolling a route; they spot her powers, send a drone, jam and net (see the SECURITY module).
+  function kitSecurityTech(route) {
+    if (PEDS.length >= PED_CAP) return null;
+    const loop = LOOPS.push(route.map((c) => c.slice())) - 1;
+    return makeTech(loop, 0);
+  }
+  // A creature with its own behaviour: 'spider' (wanders its home area, climbs walls), 'snake' (wanders, swims),
+  // 'eagle' (circles, perches). opts can set home: [x0, x1, z0, z1], circle: { x, z, r, y }, perches: [[x, y, z]], and any
+  // creature setting (walk, run, radius, mass ...).
+  function kitSpawnCritter(kind, x, y, z, opts) {
+    const src = { spider, eagle, snake }[kind];
+    if (!src) throw new Error("kit.spawnCritter: use 'spider', 'eagle' or 'snake'");
+    const n = (KIT_COUNT[kind] = (KIT_COUNT[kind] || 0) + 1);
+    const cfg = Object.assign({}, src.cfg, { id: kind + '-' + n, spawn: [x, y, z], home: [x - 8, x + 8, z - 8, z + 8], circle: { x, z, r: 18, y: y + 20 }, perches: [] }, opts || {});
+    const cr = makeCritter(kind, cfg);
+    if (kind === 'spider') setupSpider(cr);
+    return cr;
+  }
+  // An area that calls onEnter when the hero (in any form) walks in, and onLeave when she leaves.
+  // area: { x0, x1, z0, z1 } plus optional y0, y1; show: true draws its outline on the ground.
+  const TRIGGERS = [];
+  function kitTrigger(area, onEnter, onLeave, show) {
+    const t = Object.assign({ y0: -Infinity, y1: Infinity }, area, { onEnter, onLeave, inside: false });
+    if (show) {
+      const w = t.x1 - t.x0, d = t.z1 - t.z0, g = new T.EdgesGeometry(new T.PlaneGeometry(w, d));
+      t.outline = new T.LineSegments(g, new T.LineBasicMaterial({ color: 0xffb020 }));
+      t.outline.rotation.x = -Math.PI / 2;
+      t.outline.position.set((t.x0 + t.x1) / 2, (isFinite(t.y0) ? t.y0 : 0) + 0.03, (t.z0 + t.z1) / 2);
+      scene.add(t.outline);
+    }
+    TRIGGERS.push(t);
+    return t;
+  }
+  function updateTriggers() {
+    if (!TRIGGERS.length) return;
+    const h = P.form !== 'human' && P.formCr ? P.formCr.pos : P.pos;
+    for (const t of TRIGGERS) {
+      const inside = h.x >= t.x0 && h.x <= t.x1 && h.z >= t.z0 && h.z <= t.z1 && h.y >= t.y0 && h.y <= t.y1;
+      if (inside && !t.inside && t.onEnter) t.onEnter(t);
+      if (!inside && t.inside && t.onLeave) t.onLeave(t);
+      t.inside = inside;
+    }
+  }
   /* ---------------------------------------------------------------- LOOP */
   const statsEl = $('stats');
   let last = performance.now(), statTimer = 0;
@@ -7569,6 +7639,7 @@
       updateRideUI();
       updateGoals(dt, now / 1000);
       updateDistrict(dt);
+      updateTriggers();
       for (const f of HOOKS) f(dt, now / 1000);   // a game's own per-frame code (greybox.kit.onUpdate)
     }
     updateCamera(dt);
@@ -7624,7 +7695,10 @@
   // The kit API: what a game built on greybox uses from its own game.js (loaded after greybox.js).
   const KIT = {
     THREE: T, scene, camera, modules: MOD, config: CFG, tune: TUNE, player: P, solids, nodes,
-    box, ramp, climbBox, addProp, toast, say: (text) => say(text, nodes.head), sfx,
+    box, ramp, climbBox, addProp, toast,
+    building: kitBuilding, fireEscape: kitFireEscape, car: kitCar, tree, lamp, bench,
+    zipline: (a, b) => zipline(a, b), mover: (w, h, d, color, path) => mover(w, h, d, color || WARM, path),
+    pedestrians: kitPedestrians, securityTech: kitSecurityTech, spawnCritter: kitSpawnCritter, trigger: kitTrigger, say: (text) => say(text, nodes.head), sfx,
     onUpdate: (f) => { HOOKS.push(f); return f; },
     heroPosition: () => (P.form !== 'human' && P.formCr ? P.formCr.pos : P.pos).clone(),
     teleport: (x, y, z) => { if (P.form !== 'human' && P.formCr) P.formCr.pos.set(x, y, z); P.pos.set(x, y, z); P.vel.set(0, 0, 0); P.visY = y; }
