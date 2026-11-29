@@ -71,7 +71,7 @@ function launchGame(m, tier, st) {
   const t0 = [{ b: myBuild(), ctrl: 0, mine: true }];
   for (let i = 0; i < m.size - 1; i++) {
     const hi = st.mates[i] === undefined ? -1 : st.mates[i];
-    const sp = hi >= 0 && S.homies[hi] ? { b: JSON.parse(JSON.stringify(S.homies[hi])), ctrl: -1, ai: Math.max(0.5, tier.ai) } : nm(mk(tier.ovr - 2, Math.max(0.35, tier.ai * 0.9)));
+    const sp = hi >= 0 && S.homies[hi] ? { b: JSON.parse(JSON.stringify(S.homies[hi])), ctrl: -1, ai: Math.max(0.5, tier.ai) } : nm(mk(tier.mate || tier.ovr - 2, Math.max(0.35, tier.ai * 0.9)));
     if (i === 0 && st.p2 === 'coop') sp.ctrl = 1; t0.push(sp);
   }
   const t1 = [];

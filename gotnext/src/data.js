@@ -1,6 +1,6 @@
 // GOT NEXT — data: everything a designer would want to edit lives here.
 'use strict';
-const VERSION = '0.40.0';
+const VERSION = '0.41.0';
 // The brand in one place. Rename the game here and the title, signs, codes and docs strings follow.
 const BRAND = {
   name: 'GOT NEXT', a: 'GOT', b: 'NEXT', code: 'GN',
@@ -679,7 +679,7 @@ const MODES = [
   { id: 'j3', n: 'RUCKUS 3v3', size: 3, arcade: true, to: 7, d: 'Arcade chaos with six people and no adults.' },
 ];
 const TIERS_COURT = [
-  { n: 'SIDE COURT', rank: 0, ai: 0.42, ovr: 58, mult: 1 },
+  { n: 'SIDE COURT', rank: 0, ai: 0.42, ovr: 58, mult: 1, mate: 63 },      /* (0.41) a better teammate on the first court: a rookie won about 4 in 12 here; it should be about even */
   { n: 'MAIN COURT', rank: 2, ai: 0.62, ovr: 72, mult: 1.6 },
   { n: 'THE CAGE', rank: 4, ai: 0.78, ovr: 82, mult: 2.4 },
   { n: 'KINGS COURT', rank: 6, ai: 1.0, ovr: 92, mult: 3.5 },

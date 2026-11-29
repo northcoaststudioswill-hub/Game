@@ -99,6 +99,7 @@ function makeRig(spec, lowDetail) {
   const b = spec.build.body, worn = spec.worn || {};
   const P = PROP, H = b.h * 0.0254, wS = 1 + b.w * 0.2, aS = 1 + b.s * 0.07, lW = wS * P.limb;
   const skin = toon(SKINS[spec.build.skin || 0]);
+  const hero = !lowDetail && (spec.mine || (typeof MT !== 'undefined' && !!MT) || (typeof W === 'undefined' || !W || W.kind !== 'hub'));      /* (0.41) shorts stripes and shoe detail: players in a game and you; not the thirty people standing round the Block */
   const D = s => DRIPS[worn[s]] || null;
   const R = { H, joints: {}, cur: {}, spec, extraYaw: 0, prof: typeof animProfile === 'function' ? animProfile(spec) : null };
   const legLen = H * 0.5 * P.leg, thigh = legLen * P.thighShare, shin = legLen * (1 - P.thighShare), torso = H * 0.29 * P.torso, armLen = H * 0.39 * aS * P.arm, up = armLen * P.upperArm, fore = armLen * (1 - P.upperArm);
@@ -307,7 +308,7 @@ function makeRig(spec, lowDetail) {
     out(M(capsule(0.062 * lW, thigh), skin, 0, -thigh / 2 + 0.03, 0, hp), 1.1);
     const pants = bot.kind === 'pants', sl = thigh * (baggy || pants ? 0.98 : 0.62);
     out(M(geo('short' + wS.toFixed(2) + sl.toFixed(3), () => new THREE.CylinderGeometry(0.074 * lW, 0.086 * lW, sl, 8)), sc, 0, -sl / 2 + 0.03, 0, hp), 1.07);
-    if (!lowDetail) { const tc = toon(bot.c2 && bot.c2 !== bot.c ? bot.c2 : trimOf(bot.c)); M(box(0.014, sl * 0.94, 0.03), tc, sx * 0.081 * lW, -sl / 2 + 0.03, 0, hp); if (!pants) M(cyl(0.0875 * lW, 0.0875 * lW, 0.018, 8), tc, 0, -sl + 0.04, 0, hp); }      /* side stripe and hem (0.39) */
+    if (hero) { const tc = toon(bot.c2 && bot.c2 !== bot.c ? bot.c2 : trimOf(bot.c)); M(box(0.014, sl * 0.94, 0.03), tc, sx * 0.081 * lW, -sl / 2 + 0.03, 0, hp); if (!pants) M(cyl(0.0875 * lW, 0.0875 * lW, 0.018, 8), tc, 0, -sl + 0.04, 0, hp); }      /* side stripe and hem (0.39) */
     const kn = grp(hp, 0, -thigh + 0.03, 0);
     out(M(capsule(0.045 * lW, shin), skin, 0, -shin / 2 + 0.02, 0, kn), 1.12);
     if (pants) { out(M(cyl(0.064 * lW, 0.055 * lW, shin * 0.84, 8), sc, 0, -shin * 0.42 + 0.03, 0, kn), 1.06); if (bot.c2) M(cyl(0.057 * lW, 0.057 * lW, 0.02, 8), toon(bot.c2), 0, -shin * 0.84 + 0.035, 0, kn); }
@@ -317,7 +318,7 @@ function makeRig(spec, lowDetail) {
     const foot = grp(kn, 0, -shin + 0.05, 0); R.joints['an' + side] = foot; foot.scale.setScalar(P.foot);
     out(M(box(0.095, 0.075, 0.25), toon(shoes.c), 0, -0.01, 0.055, foot), 1.1);
     M(box(0.1, 0.022, 0.26), toon(shoes.c2 || '#fff'), 0, -0.045, 0.055, foot);
-    if (!lowDetail) { const t2 = toon(shoes.c2 && shoes.c2 !== shoes.c ? shoes.c2 : trimOf(shoes.c)); M(box(0.1, 0.05, 0.06), toon(trimOf(shoes.c, 0.12)), 0, -0.018, 0.16, foot); for (const s2 of [-1, 1]) M(box(0.006, 0.026, 0.13), t2, s2 * 0.049, -0.008, 0.07, foot).rotation.x = -0.22; for (let i = 0; i < 3; i++) M(box(0.05, 0.006, 0.012), toon('#f1eee6'), 0, 0.028 - i * 0.004, 0.11 - i * 0.03, foot); if (shoes.kind !== 'boot') M(box(0.098, 0.016, 0.07), t2, 0, 0.03, -0.045, foot); }      /* toe cap, swoosh stripes, laces, collar (0.39) */
+    if (hero) { const t2 = toon(shoes.c2 && shoes.c2 !== shoes.c ? shoes.c2 : trimOf(shoes.c)); M(box(0.1, 0.05, 0.06), toon(trimOf(shoes.c, 0.12)), 0, -0.018, 0.16, foot); for (const s2 of [-1, 1]) M(box(0.006, 0.026, 0.13), t2, s2 * 0.049, -0.008, 0.07, foot).rotation.x = -0.22; for (let i = 0; i < 3; i++) M(box(0.05, 0.006, 0.012), toon('#f1eee6'), 0, 0.028 - i * 0.004, 0.11 - i * 0.03, foot); if (shoes.kind !== 'boot') M(box(0.098, 0.016, 0.07), t2, 0, 0.03, -0.045, foot); }      /* toe cap, swoosh stripes, laces, collar (0.39) */
     if (shoes.kind === 'high') M(cyl(0.052, 0.05, 0.08, 8), toon(shoes.c), 0, 0.045, 0, foot);
     if (shoes.kind === 'boot') { out(M(cyl(0.056, 0.054, 0.17, 8), toon(shoes.c), 0, 0.09, 0, foot), 1.06); M(cyl(0.058, 0.058, 0.02, 8), toon(shoes.c2 || shoes.c), 0, 0.17, 0, foot); }
     R.joints['hp' + side] = hp; R.joints['kn' + side] = kn; R.thigh = thigh; R.shin = shin; R.hipW = hipW;
