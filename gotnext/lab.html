@@ -65,7 +65,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 (function(){
 // GOT NEXT — data: everything a designer would want to edit lives here.
 'use strict';
-const VERSION = '0.39.0';
+const VERSION = '0.40.0';
 // The brand in one place. Rename the game here and the title, signs, codes and docs strings follow.
 const BRAND = {
   name: 'GOT NEXT', a: 'GOT', b: 'NEXT', code: 'GN',
@@ -2190,9 +2190,10 @@ function hoopMesh(tier, style) {
     void bb;
   }
   const rimC = tier >= 3 || neon ? flat(0x66ffff) : toon('#ff5a1f');
-  const rim = M(geo('rim', () => new THREE.TorusGeometry(0.235, 0.022, 6, 20)), rimC, 0, 3.05, 0, g); rim.rotation.x = Math.PI / 2;
+  const rimG = grp(g, 0, 3.05, -0.3); g.userData.rimG = rimG;      /* (0.40) the rim hangs from a hinge at the bracket, so a dunk bends it */
+  const rim = M(geo('rim', () => new THREE.TorusGeometry(0.235, 0.022, 6, 20)), rimC, 0, 0, 0.3, rimG); rim.rotation.x = Math.PI / 2;
   M(box(0.1, 0.03, 0.18), toon('#ff5a1f'), 0, 3.04, -0.31, g);
-  if (tier > 0) { const net = M(geo('net', () => new THREE.CylinderGeometry(0.23, 0.14, 0.42, 12, 3, true)), new THREE.MeshBasicMaterial({ color: tier === 1 && !neon ? 0xb0b6c0 : 0xffffff, wireframe: true }), 0, 2.84, 0, g); g.userData.net = net; }
+  if (tier > 0) { const net = M(geo('net', () => new THREE.CylinderGeometry(0.23, 0.14, 0.42, 12, 3, true)), new THREE.MeshBasicMaterial({ color: tier === 1 && !neon ? 0xb0b6c0 : 0xffffff, wireframe: true }), 0, -0.21, 0.3, rimG); g.userData.net = net; }
   return g;
 }
 function courtTex(style) {

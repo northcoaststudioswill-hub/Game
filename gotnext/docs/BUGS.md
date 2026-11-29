@@ -14,6 +14,20 @@ Design questions from the same reviews, settled in 0.21: a 7'3" slasher's Dunk c
 off); OVR is three quarters the best 12 ratings plus a quarter of all 19 (weighted), so twelve 90s and seven 40s reads 88, not 92;
 a brand-new player gets RUN ONE NOW next to HIT THE BLOCK, straight into a Street 2v2. (Game length is decided: lucky 7, win by 2.)
 
+## Added (0.40.0) — animation: starts and stops, dribble moves, dunks, contact
+
+- **Fixed (old):** in a real game a made dunk switched the dunker straight to his celebration in mid-air, so the hang on the
+  rim (`hangT`) only ever ran in practice. Now he finishes the hang and lands, then celebrates (the dead ball waits 0.45 s more).
+- **Starts, stops, turns** (animLayers40): the first step from a stand leans into it and dips a little; a hard stop sits back
+  on the heels with the lead leg out to brake and the arms out; on a sharp turn the head goes first, then the chest, the hips
+  last (from how fast he is turning).
+- **Dribble moves** snap through the middle (slow load, fast cross, settle: an ease on the move's clock) and the body drops and
+  shifts through the cross. The ball follows the hand, as before.
+- **Dunks and hang time:** a beat longer on the rim (0.3 s street, 0.42 RUCKUS); the rim hangs from a hinge at the bracket and
+  bends under him (about 11°), then springs back with a wobble (the net goes with it); he lands heavy (knees, dust, a shake).
+- **Contact and falls:** a medium bump (0.36) now shows: a lurch to the side, an arm out, a catch step. A fall lands: dust and
+  a thud when the body hits the floor. Test: tests/anim40.mjs.
+
 ## Added (0.39.0) — the look, part two: effects, clothes, plates, motion
 
 - **Big plays look big** (fx.js: rings, flashes and sparks, stepped with the game). A green lights the rim (green ring, flash,

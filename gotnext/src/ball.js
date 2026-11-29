@@ -180,7 +180,7 @@ function scorePts(p, pts, how) {
   addBrav(p, how === 'dunk' ? 0.16 : 0.10);
   if (M_.drill) drillEvent('make', p, { how, kind: how === 'dunk' ? 'dunk' : M_.B.kind, green: how !== 'dunk' && M_.B.green });
   if (M_.practice) return;
-  M_.phase = 'scored'; M_.pt = how === 'dunk' ? 2.1 : 1.45; p.st = 'celeb'; p.t = 0;
+  M_.phase = 'scored'; M_.pt = how === 'dunk' ? 2.1 : 1.45; if (how === 'dunk' && p.st === 'finish') { p.celebLater = true; M_.pt += 0.45; } else { p.st = 'celeb'; p.t = 0; }      /* (0.40) a dunker finishes his hang on the rim and lands before he celebrates (he used to flex in mid-air at once) */
   { const eq = p.b.moves.celeb, vic = how === 'dunk' && p.finish ? p.finish.hit : null;      // what he does about it: his own celebration, or one that fits the play
     p.celebStyle = how === 'dunk' ? (vic ? pick(['stare', 'toosmall', 'flexdown', 'flexdown', 'rock']) : pick([eq, 'flexdown', 'pound', 'floor', 'nightnight', 'pout', 'greengiant', 'pour40', 'fentlean'])) : pts >= 2 ? pick([eq, eq, 'goggles', 'goggles', 'shh', 'shrug', 'nightnight', 'pout', 'iceveins', 'greenbean', 'callme']) : pick([eq, eq, eq, 'shrug', 'pound', 'bow', 'callme']);
     { const cs = celebFor(p, how === 'dunk' ? 'dunk' : M_.B.kind === 'three' ? 'three' : ''); if (cs) p.celebStyle = cs; }      /* the one he set for this moment (MY PLAYER → MOVES) */
@@ -505,7 +505,7 @@ function resolveFinish(p) {
       p.stats.dunks++; sfxM('dunk'); fxDunk(p, !!f.logo || !!f.oop); MT.shake = f.logo ? 0.7 : 0.45; MT.slow = f.logo ? 0.5 : 0.35; burst(0, 3, 0, 0xffc531, f.logo ? 30 : 14); if (f.logo) { highlight('dunk', p); rkAdd(p.team, 10); }
       let vic = f.hit && f.hit.st !== 'stagger' && dist(f.hit, p) < 1.6 ? f.hit : null; if (!vic) for (const o of MT.P) if (o.team !== p.team && o.st !== 'stagger' && dist(o, p) < 1.25) vic = o;
       if (vic) { const dd = dist(vic, p) || 1; vic.st = 'stagger'; vic.t = 0; vic.stg = { dur: 1.5, fall: true, side: 0, dir: [(vic.x - p.x) / dd, (vic.z - p.z) / dd], push: 2.2, kind: pick(['sit', 'flat', 'flat']) }; addBrav(p, 0.1); if (p.mine) MT.bonusRep = (MT.bonusRep || 0) + 3; }
-      f.hangT = (MT.arcade ? 0.34 : 0.22) + (f.style === 'squat' ? 0.3 : f.style === 'hangtwo' ? 0.2 : 0); MT.hoopT = 0.6;
+      f.hangT = (MT.arcade ? 0.42 : 0.3) + (f.style === 'squat' ? 0.3 : f.style === 'hangtwo' ? 0.2 : 0); MT.hoopT = 0.6; p.dunkLand = true;      /* (0.40) a beat longer on the rim */
       highlight(vic ? 'poster' : f.oop ? 'oop' : f.put ? 'putback' : (f.spin || ds.rep >= 6) ? 'dunk' : null, p, vic);
       call(f.oop ? 'ALLEY-OOP!' : f.logo ? 'FROM THE LOGO!' : f.put ? 'PUTBACK!' : vic ? 'POSTER!' : pick(CALLS.dunk), p.b.name + (vic ? ' on ' + vic.b.name : ds.rep ? ` · ${ds.n}` : ''), '#ff5a3c', 1.3); if (p.mine) MT.bonusRep = (MT.bonusRep || 0) + ds.rep;
       B.cx = c; scorePts(p, pts, 'dunk'); if (f.foulBy) { foul(f.foulBy, p, 'blocking', false); andOne(p, f.foulBy); } return;
@@ -1148,7 +1148,7 @@ function matchStep(dtReal) {
         a.vx -= nx * j * mb / (ma + mb); a.vz -= nz * j * mb / (ma + mb); b.vx += nx * j * ma / (ma + mb); b.vz += nz * j * ma / (ma + mb); a.bumpAt = b.bumpAt = M_.time;
         if (vn > 2.6) sfxM('bump');
         if (vn > 1.8 && vn <= 4.3) { const fa = Math.hypot(a.vx, a.vz) >= Math.hypot(b.vx, b.vz), mv = fa ? a : b, ot = fa ? b : a, mm = fa ? ma : mb, mo = fa ? mb : ma;      /* a shoulder bump: the man running into the other loses his line and a step */
-          if ((mv.st === 'free' || mv.st === 'move') && mv.y < 0.05 && mv.team !== ot.team) { const lat = (ot.x - mv.x) * -mv.vz + (ot.z - mv.z) * mv.vx, sd = Math.abs(lat) > 0.02 ? -Math.sign(lat) : (mv.bumpSide = -(mv.bumpSide || 1)), ang = sd * clamp(0.18 + (mo / mm - 1) * 0.45, 0.12, 0.55), c = Math.cos(ang), s = Math.sin(ang), vx = mv.vx, vz = mv.vz; mv.vx = (vx * c - vz * s) * 0.82; mv.vz = (vx * s + vz * c) * 0.82; mv.slowT = Math.max(mv.slowT || 0, clamp(0.12 + 0.1 * (mo / mm), 0.12, 0.32)); stx(mv, 'bumped');
+          if ((mv.st === 'free' || mv.st === 'move') && mv.y < 0.05 && mv.team !== ot.team) { const lat = (ot.x - mv.x) * -mv.vz + (ot.z - mv.z) * mv.vx, sd = Math.abs(lat) > 0.02 ? -Math.sign(lat) : (mv.bumpSide = -(mv.bumpSide || 1)), ang = sd * clamp(0.18 + (mo / mm - 1) * 0.45, 0.12, 0.55), c = Math.cos(ang), s = Math.sin(ang), vx = mv.vx, vz = mv.vz; mv.vx = (vx * c - vz * s) * 0.82; mv.vz = (vx * s + vz * c) * 0.82; mv.slowT = Math.max(mv.slowT || 0, clamp(0.12 + 0.1 * (mo / mm), 0.12, 0.32)); stx(mv, 'bumped'); mv.stumble = { t: 0.36, s: sd };
             if (mv.user && M_.time - (mv.bumpTxt || -9) > 1.6) { mv.bumpTxt = M_.time; floatTxt(mv, B.holder === mv ? 'BUMPED OFF YOUR LINE' : 'BUMPED', '#ff8a1f'); } if (ot.user && B.holder === mv && M_.time - (ot.bumpTxt || -9) > 1.6) { ot.bumpTxt = M_.time; floatTxt(ot, 'CUT HIM OFF', '#7de3ff'); } } }
         const hard = vn > 4.3, lite = ma < mb ? a : b, heavy = lite === a ? b : a, ratio = Math.max(ma, mb) / Math.min(ma, mb);
         if (hard && ratio > 1.18 && lite.st === 'free' && lite.y < 0.05) { const sg = lite === a ? -1 : 1;
@@ -1169,7 +1169,8 @@ function matchFx(dt) {
   ambientStep(dt, camera, null); courtFx(dt);
   const M_ = MT;
   { const net = M_.hoop && M_.hoop.userData.net; if (net) { const t = M_.netT || 0; if (t > 0) M_.netT = t - dt; const k = Math.max(0, M_.netT || 0) / 0.75, sw = Math.sin((1 - k) * 18) * k, bulge = M_.netY != null ? clamp(1 - Math.abs(M_.netY - (HOOP_Y - 0.21)) / 0.3, 0, 1) : 0;
-      const sy = 1 + 0.32 * Math.max(0, sw) + 0.25 * bulge - 0.08 * Math.max(0, -sw), sxz = 1 + 0.18 * bulge - 0.1 * Math.max(0, sw); net.scale.set(sxz, sy, sxz); net.position.y = HOOP_Y - 0.21 * sy; } }      /* swish: the net snaps down and back, and bulges round the ball */
+      const sy = 1 + 0.32 * Math.max(0, sw) + 0.25 * bulge - 0.08 * Math.max(0, -sw), sxz = 1 + 0.18 * bulge - 0.1 * Math.max(0, sw); net.scale.set(sxz, sy, sxz); net.position.y = (net.parent && net.parent !== M_.hoop ? 0 : HOOP_Y) - 0.21 * sy; } }      /* (0.40) the net hangs in the rim's hinge: its height is local to the rim */      /* swish: the net snaps down and back, and bulges round the ball */
+  rimStep(M_, dt);
   if (M_.hoopT > 0) { M_.hoopT -= dt; const k = Math.max(0, M_.hoopT); M_.hoop.rotation.x = Math.sin(M_.time * 46) * 0.035 * k; M_.hoop.rotation.z = Math.sin(M_.time * 39) * 0.02 * k; } else if (M_.hoop.rotation.x) { M_.hoop.rotation.x = 0; M_.hoop.rotation.z = 0; }
   for (const q of M_.parts) { if (q.life <= 0) continue; q.life -= dt; q.v.y -= 6 * dt; q.m.position.addScaledVector(q.v, dt); q.m.material.opacity = Math.max(0, q.life / q.max); q.m.scale.setScalar(0.5 + q.life / q.max); if (q.life <= 0) q.m.position.y = -5; }
   crowdStep(dt);
@@ -1189,7 +1190,7 @@ function stepPlayer(p, dt) {
     }
     case 'finish': {
       const f = p.finish, u = p.t / f.dur; lock = 0; if (f.logo && !f.slowed && u > 0.42) { f.slowed = true; MT.slow = Math.max(MT.slow || 0, 0.6); }
-      if (f.hangT > 0 && u >= 0.75 && f.done) { f.hangT -= dt; p.t -= dt; }        // hang on the rim a beat
+      if (f.hangT > 0 && u >= 0.75 && f.done) { f.hangT -= dt; p.t -= dt; if (f.type === 'dunk') MT.rimHang = 0.08; }        // hang on the rim a beat (and the rim bends under him)
       const e = Math.min(1, u / 0.8), sw = f.euro ? (e < 0.5 ? Math.sin(e * Math.PI) : 1 - (1 - Math.sin(e * Math.PI)) * 0.35) * 0.95 * f.euro : 0; p.x = lerp(f.sx, f.tx, e) + f.px * sw + f.ox; p.z = lerp(f.sz, f.tz, e) + f.pz * sw + f.oz; p.vx = p.vz = 0;
       // bodies meet in the air: nobody passes through anybody. The finisher slides off the defender, and the first touch
       // is contact: the weaker body gives (Strength), a posterizer goes through, a weak finisher loses the line
@@ -1211,7 +1212,7 @@ function stepPlayer(p, dt) {
       p.y = Math.max(f.y0 * (1 - u * 2.2), u < 0.75 ? f.peak * Math.sin(u / 0.75 * Math.PI / 2) : Math.max(0, f.peak * (1 - Math.pow((u - 0.75) / 0.4, 2))));
       if (u >= 0.75 && !f.done) resolveFinish(p);
       if (f.style === 'legs' && f.type === 'dunk') f.bh = u > 0.46 ? 'L' : 'R';
-      if (u >= 1.15) { p.st = 'free'; p.y = 0; if (f.turn) p.face += f.turn; p.rig.extraYaw = 0; }
+      if (u >= 1.15) { p.st = 'free'; p.y = 0; if (f.turn) p.face += f.turn; p.rig.extraYaw = 0; if (p.celebLater) { p.celebLater = false; if (MT.phase === 'scored' || MT.phase === 'over') { p.st = 'celeb'; p.t = 0; } } }
       break;
     }
     case 'hop': {
@@ -1596,7 +1597,7 @@ function animPlayer(p, dt) {
     case 'fake': an = 'fake'; o.rel = 0.6; break;
     case 'finish': { const f = p.finish; an = f.type; o.u = p.t / f.dur; o.style = f.style; o.kind = f.kind; o.euro = f.euro || 0; o.cont = f.cont; o.blocked = f.blocked; o.hit = !!f.hit; o.onRim = f.done && f.hangT > 0; if (f.spin) R.extraYaw = Math.min(1, o.u / 0.75) * Math.PI * 2; else if (f.turn) { const k = clamp(o.u / 0.7, 0, 1); R.extraYaw = f.turn * k * k * (3 - 2 * k); } break; }
     case 'hop': an = 'hop'; o.u = p.t / ((p.hop && p.hop.dur) || HOP_T); break;
-    case 'move': { const k = p.mv.mv.id || 'cross', u = Math.min(1, p.t / p.mv.mv.dur), sg = p.mv.dx > 0 ? -1 : 1; an = 'move'; o.side = p.mv.dx; o.kind = k; o.u = u; o.hand = p.hand;
+    case 'move': { const k = p.mv.mv.id || 'cross', u = Math.min(1, p.t / p.mv.mv.dur), sg = p.mv.dx > 0 ? -1 : 1; an = 'move'; o.side = p.mv.dx; o.kind = k; o.u = moveEase(u); o.uRaw = u; o.hand = p.hand;
       if (k === 'spin') R.extraYaw = u * Math.PI * 2 * sg; else if (k === 'halfspin') R.extraYaw = Math.sin(u * Math.PI) * 2.4 * sg; break; }
     case 'stagger': an = 'stagger'; o.kind = p.stg.kind; o.fall = p.stg.fall; o.dur = p.stg.dur; o.side = p.stg.side === undefined ? 1 : p.stg.side;
       { const g = p.stg; if (!g.hit) { const d = g.dir || [0, 0], fx = Math.sin(p.face), fz = Math.cos(p.face), l = Math.hypot(d[0], d[1]) || 1; g.hit = { tw: (d[0] * fz - d[1] * fx) / l, fb: (d[0] * fx + d[1] * fz) / l, pw: clamp((g.push || 1.5) / 2, 0.5, 1.5), s1: Math.random() * 2 - 1, s2: Math.random() * 2 - 1 }; } o.hit = g.hit; }      /* where the push came from, as he saw it, once per fall */
@@ -1696,6 +1697,7 @@ function animPlayer(p, dt) {
       const uR = p.psi, uL = (p.psi + 0.5) % 1; p.stR = uR < duty; p.stL = uL < duty;
     }
   }
+  animLayers40(p, P, o, an, dt, fwdA, asp);      /* 0.40: first step, hard stops, turns, move snap, stumbles, falls that land */
   // layers (anim.js): profile posture on the moving poses, a landing that soaks up the drop; then the transition rate
   // out of whatever the body was doing (it always blends from its current pose; gameplay never waits for it)
   profilePosture(P, an, R.prof); landLayer(P, R, p, dt, R.prof);
@@ -1768,4 +1770,37 @@ function blockBackdrop(old) {
 function blockBackdropStep(dt) {
   const B_ = MT.block; B_.t += dt; if ((B_.k = (B_.k || 0) + 1) % 2) return;      /* every other step is plenty for people in the background */
   for (const n of B_.npcs) { const o = { ph: n.ph, leg: n.rig.legLen, sp: 0, dr: Math.abs(Math.sin(B_.t * 7 + n.ph)) }; applyPose(n.rig, poseOf(n.an, B_.t, n.an === 'idle' ? Object.assign({ prof: n.rig.prof }, o) : o), dt * 2); }
+}
+
+// ---------- 0.40: animation layers ----------
+// a dribble move snaps through its middle: slow load, fast cross, settle (the ball stays with the hand: it follows the pose)
+function moveEase(u) { return u < 0.5 ? 0.5 * Math.pow(2 * u, 1.7) : 1 - 0.5 * Math.pow(2 * (1 - u), 1.7); }
+function animLayers40(p, P, o, an, dt, fwdA, asp) {
+  const M_ = MT, add = (k, i, v) => { const a = P[k], b = a ? [a[0], a[1], a[2]] : [0, 0, 0]; b[i] += v; P[k] = b; }, ex = r => 1 - Math.exp(-r * dt), free = p.st === 'free' && p.y < 0.01;
+  // the first step from a stand: a lean into it, a little lower
+  const go = free && asp < 3.2 && fwdA > 5; p.startW = lerp(p.startW || 0, go ? clamp((fwdA - 5) / 9, 0, 1) : 0, ex(go ? 16 : 6));
+  if (p.startW > 0.03) { const w = p.startW; add('spine', 0, 0.22 * w); add('chest', 0, 0.08 * w); add('neck', 0, -0.15 * w); P.y = (P.y || 0) - 0.04 * w; }
+  // a hard stop: sit back on the heels, the lead leg out to brake, arms out a touch
+  const stop = free && fwdA < -7 && asp > 1.2 && !(p.plantT > 0); p.stopW = lerp(p.stopW || 0, stop ? clamp((-fwdA - 7) / 10, 0, 1) : 0, ex(stop ? 18 : 5));
+  if (p.stopW > 0.03) { const w = p.stopW, L = p.stopLeg || (p.stopLeg = Math.random() < 0.5 ? 'R' : 'L'), T = L === 'R' ? 'L' : 'R'; add('spine', 0, -0.22 * w); add('hips', 0, -0.1 * w); add('hp' + L, 0, -0.45 * w); add('kn' + L, 0, -0.25 * w); add('hp' + T, 0, -0.15 * w); add('kn' + T, 0, 0.45 * w); P.y = (P.y || 0) - 0.07 * w; add('shR', 2, -0.25 * w); add('shL', 2, 0.25 * w); }
+  else p.stopLeg = null;
+  // turning: the head goes first, then the chest, the hips last
+  let dF = p.face - (p.faceL === undefined ? p.face : p.faceL); dF = Math.atan2(Math.sin(dF), Math.cos(dF)); p.faceL = p.face; p.turnV = lerp(p.turnV || 0, clamp(dF / Math.max(dt, 1e-3), -8, 8), ex(10));
+  if (Math.abs(p.turnV) > 0.8 && (p.st === 'free' || p.st === 'move')) { const k = clamp(p.turnV * 0.035, -0.3, 0.3); add('neck', 1, k * 1.4); add('chest', 1, k * 0.8); add('hips', 1, -k * 0.5); }
+  // a dribble move: the body drops and shifts through the cross
+  if (an === 'move' && o.u !== undefined) { const s = Math.sin(Math.PI * o.u), sd = o.side > 0 ? 1 : -1; P.y = (P.y || 0) - 0.06 * s; add('spine', 0, 0.1 * s); add('hips', 2, sd * 0.12 * s); add('chest', 2, -sd * 0.08 * s); }
+  // a stumble after a bump: lurch to the side, an arm out, a catch step
+  if (p.stumble) { p.stumble.t -= dt; if (p.stumble.t <= 0) p.stumble = null; else { const u = 1 - p.stumble.t / 0.36, w = Math.sin(Math.PI * u), s = p.stumble.s || 1, arm = s > 0 ? 'L' : 'R', leg = s > 0 ? 'R' : 'L'; add('spine', 2, s * 0.25 * w); add('hips', 2, -s * 0.15 * w); add('sh' + arm, 2, (arm === 'L' ? 1 : -1) * 0.7 * w); add('sh' + arm, 0, -0.4 * w); add('hp' + leg, 2, (leg === 'R' ? -1 : 1) * 0.3 * w); P.y = (P.y || 0) - 0.03 * w; } }
+  // a fall lands: dust and a thud when the body hits the floor
+  if (p.st === 'stagger' && p.stg && p.stg.fall && !p.stg.hitFloor && p.t > 0.3) { p.stg.hitFloor = true; puff(p.x, p.z, 7, 1.3); M_.shake = Math.max(M_.shake || 0, 0.08); sfxM('bump'); }
+  // a dunk lands: a heavier landing (knees, a shake, dust)
+  if (p.dunkLand && p.st === 'free' && p.y < 0.01) { p.dunkLand = false; p.dunkLandT = 0.3; puff(p.x, p.z, 8, 1.4); M_.shake = Math.max(M_.shake || 0, 0.14); }
+  if (p.dunkLandT > 0) { p.dunkLandT -= dt; const w = Math.sin(Math.PI * clamp(p.dunkLandT / 0.3, 0, 1)); P.y = (P.y || 0) - 0.1 * w; add('knR', 0, 0.45 * w); add('knL', 0, 0.45 * w); add('hpR', 0, -0.3 * w); add('hpL', 0, -0.3 * w); add('spine', 0, 0.2 * w); }
+}
+// the rim: bends under a man hanging on it, then springs back with a wobble
+function rimStep(M_, dt) {
+  const rg = M_.hoop && M_.hoop.userData && M_.hoop.userData.rimG; if (!rg) return; const R = M_.rimS || (M_.rimS = { a: 0, v: 0 });
+  if (M_.rimHang > 0) { M_.rimHang -= dt; R.a += (0.2 - R.a) * (1 - Math.exp(-18 * dt)); R.v = 0; }
+  else { R.v += (-R.a * 260 - R.v * 9) * dt; R.a += R.v * dt; if (Math.abs(R.a) < 0.001 && Math.abs(R.v) < 0.01) { R.a = 0; R.v = 0; } }
+  rg.rotation.x = R.a;
 }
