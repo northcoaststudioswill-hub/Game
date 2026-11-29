@@ -524,6 +524,7 @@ them.
 | greybox-v1 | `d6cb374` | Hero rig, beast forms, partial shifts, druid powers, city with traffic and pedestrians, security Techs |
 | greybox-v2 | `38124a4` | The kit: source modules, `greybox.config.js` module switches, `new_game.py` template, kit API |
 | greybox-v3 | `859f299` | Kit building blocks: buildings, fire escapes, ziplines, movers, street pieces, pedestrians, Techs, creatures, triggers |
+| greybox-v4 | `53c775f` | Character kit: four hero bodies, height, build, colours, movement presets, abilities with unlock / lock |
 
 To use a snapshot, check out its commit (`git checkout d6cb374 -- greybox/`) or copy the `greybox/` folder from it.
 
