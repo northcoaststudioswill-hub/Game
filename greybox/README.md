@@ -31,3 +31,9 @@ Everything is in `greybox.js`, in labelled sections:
 - `pose()` – the procedural idle / walk / sprint / crouch / jump animation, one rotation per joint
 
 `vendor/three.min.js` is three.js r160 (MIT).
+
+## Creature rig sheets
+
+`sheet.html` draws the skeletons in `creatures.js` with every joint named: a Shiba Inu (72 joints, real size)
+and a giant flying ocelot (121 joints, a cat at 4.5x with bat-style wings). They use the same `J(...)` joint
+format as the humanoid, so they can be dropped into the level later.
