@@ -67,13 +67,16 @@ Variety in the minigames matters most. The board can stay simple.
 +---------------------------+
 ```
 
+## Buying, bounty, minigame timing (decided)
+
+- **Buy with coins:** hangouts (others pay you when they land there), fans directly at a Fan Booth, trick cards at a shop, and crew (unpicked cast members; crew raises your payday).
+- **Bounty: exit tax.** The closer the leader gets to escaping, the more everyone else earns from minigames.
+- **Minigames: both.** One at the end of every round, plus duels when you land on a duel space.
+
 ## Still open
 
-- What you can buy (hangouts others pay to land on was offered; not picked).
 - Board spaces.
-- When minigames happen. Will likes how Monopoly and Life fold cards and buying into the turn.
 - Card decks beyond the move cards.
-- The bounty's exact rule.
 - Title.
 
 ## Ideas that were offered and passed on
