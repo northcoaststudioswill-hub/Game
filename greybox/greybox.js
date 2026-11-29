@@ -61,6 +61,7 @@
      Everything is a box or a ramp. One grid tile on any surface = 1 metre.
      Each piece also registers a collider in `solids`. */
   const solids = [];
+  let SKIP_THIN = false;   // collideWalls ignores thin things (fences, rails, posts) while the rat squeezes
   const WORLD = { x0: -40, x1: 140, z0: -40, z1: 40 };   // the training yard (x -40 to 40) and the city east of it
   const inWorldX = (v, r) => clamp(v, WORLD.x0 + r, WORLD.x1 - r), inWorldZ = (v, r) => clamp(v, WORLD.z0 + r, WORLD.z1 - r);
   const levelMeshes = [];
@@ -924,12 +925,12 @@
     touch: { WASD: 'Left thumb', Space: 'JUMP', Shift: 'SPRINT', C: 'CROUCH', Q: 'ROLL', K: 'Play as', N: 'Transform', T: 'Tail', E: 'BIG TAIL' }
   };
   const FORM_HINTS = {
-    shiba: [['WASD', 'move'], ['Shift', 'run'], ['Space', 'jump (hooked: hold to reel in)'], ['T', 'stretchy tail: grab / throw (in the air: hook and swing)'], ['C', 'squeeze'], ['E', 'big tail (Q: whip round, C: slam)'], ['Q', 'bark']],
-    spider: [['WASD', 'move'], ['Shift', 'run'], ['Space', 'jump'], ['Walls', 'walk into one to climb it'], ['Q', 'rear up']],
-    rat: [['WASD', 'scurry'], ['Shift', 'run'], ['Space', 'jump'], ['Q', 'squeak']],
-    snake: [['WASD', 'slither'], ['Shift', 'faster'], ['Q', 'strike'], ['C', 'coil up']],
-    eagle: [['WASD', 'steer'], ['Space', 'hop, again to fly, hold to climb'], ['C', 'hold to dive'], ['Shift', 'boost'], ['Q', 'screech']],
-    ocelot: [['WASD', 'steer'], ['Space', 'jump, again to fly, hold to climb'], ['C', 'hold to dive'], ['Shift', 'gallop / boost'], ['Q', 'roar']]
+    shiba: [['WASD', 'move'], ['Shift', 'run'], ['Space', 'jump (hooked: hold to reel in)'], ['T', 'stretchy tail: grab / throw (in the air: hook and swing)'], ['C', 'squeeze'], ['E', 'big tail (Q: whip round, C: slam)'], ['Q', 'bark'], ['G', 'tail too']],
+    spider: [['WASD', 'move'], ['Shift', 'run'], ['Space', 'jump'], ['Walls', 'walk into one to climb it'], ['Q', 'rear up'], ['G', 'web: wrap it / zip to a wall']],
+    rat: [['WASD', 'scurry'], ['Shift', 'run'], ['Space', 'jump'], ['Q', 'squeak'], ['G', 'squeeze through gaps']],
+    snake: [['WASD', 'slither'], ['Shift', 'faster'], ['Q', 'strike'], ['C', 'coil up'], ['G', 'constrict']],
+    eagle: [['WASD', 'steer'], ['Space', 'hop, again to fly, hold to climb'], ['C', 'hold to dive'], ['Shift', 'boost'], ['Q', 'screech'], ['G', 'dive and grab / drop']],
+    ocelot: [['WASD', 'steer'], ['Space', 'jump, again to fly, hold to climb'], ['C', 'hold to dive'], ['Shift', 'gallop / boost'], ['Q', 'roar'], ['G', 'pounce']]
   };
   function renderHints() {
     let list = HINTS[device + (riding ? 'Ride' : '')];
@@ -1159,6 +1160,7 @@
   function collideWalls(b, R, h, step) {
     for (let pass = 0; pass < 2; pass++) {
       for (const s of solids) {
+        if (SKIP_THIN && Math.min(s.x1 - s.x0, s.z1 - s.z0) < 0.25) continue;
         const nx = clamp(b.pos.x, s.x0, s.x1), nz = clamp(b.pos.z, s.z0, s.z1);
         const dx = b.pos.x - nx, dz2 = b.pos.z - nz, d2 = dx * dx + dz2 * dz2;
         if (d2 >= R * R) continue;
@@ -4473,8 +4475,10 @@
     cr.turn = damp(cr.turn, Math.atan2(Math.sin(cr.yaw - prevYaw), Math.cos(cr.yaw - prevYaw)) / Math.max(dt, 1e-4), 6, dt);
     const hx = Math.sin(cr.yaw), hz = Math.cos(cr.yaw);
     const ux = it.mag > 1e-3 ? it.wx / it.mag : 0, uz = it.mag > 1e-3 ? it.wz / it.mag : 0;
-    if (cr.state === 'land') {
-      const sp = (it.run ? c.run : c.walk) * it.mag, rate = cr.grounded ? 8 : 1.5;
+    if (cr.override) {   // a power is steering (web zip, dive, pounce): keep its velocity, just fall
+      if (cr.state === 'land') cr.vel.y -= 18 * dt;
+    } else if (cr.state === 'land') {
+      const sp = (it.run ? c.run : c.walk) * it.mag * (cr.squeeze > 0 ? 1.5 : 1), rate = cr.grounded ? 8 : 1.5;
       if (cr.swinging) { cr.vel.x += ux * sp * 0.9 * dt; cr.vel.z += uz * sp * 0.9 * dt; }   // on the tail rope: pump, don't steer
       else { cr.vel.x = damp(cr.vel.x, ux * sp, rate, dt); cr.vel.z = damp(cr.vel.z, uz * sp, rate, dt); }
       if (it.jump) {
@@ -4499,10 +4503,12 @@
     }
     const R = c.radius, ox = cr.pos.x, oz = cr.pos.z;
     const hs = Math.hypot(cr.vel.x, cr.vel.z), steps = Math.max(1, Math.ceil(hs * dt / (R * 0.5)));
+    SKIP_THIN = cr.squeeze > 0;   // the squeezing rat slips through fences and rails
     for (let i = 0; i < steps; i++) {
       cr.pos.x += cr.vel.x * dt / steps; cr.pos.z += cr.vel.z * dt / steps;
       collideWalls(cr, R, c.height, c.step);
     }
+    SKIP_THIN = false;
     const lim = R;
     cr.pos.x = inWorldX(cr.pos.x, lim); cr.pos.z = inWorldZ(cr.pos.z, lim);
     cr.lastMoved = dt > 0 ? Math.hypot(cr.pos.x - ox, cr.pos.z - oz) / dt : 0;
@@ -4930,7 +4936,7 @@
       radius: 0.6, height: 1.1, step: 0.45, pivot: 0.9, climbAny: true, wallSpeed: 2.0, swim: 1.5, floatDepth: 0.6, mass: 3, turn: 7, camH: 1.0, camDist: 6,
       plant: [1, 2, 3, 4].flatMap((i) => ['leg' + i + 'TipL', 'leg' + i + 'TipR']) }),
     rat: makeCritter('rat', { id: 'heroRat', hero: true, bone: 0x9a8f86, spawn: [0, -50, 0], pose: quadPose, walk: 2.0, run: 6.0, jumpV: 4.5,
-      radius: 0.12, height: 0.2, step: 0.12, pivot: 0.14, swim: 1.5, floatDepth: 0.08, mass: 0.15, turn: 12, camH: 0.25, camDist: 2.2, stride: 1.8, tailWag: 0.1, ...quadPlant(0.006) }),
+      radius: 0.12, height: 0.2, step: 0.17, pivot: 0.14, swim: 1.5, floatDepth: 0.08, mass: 0.15, turn: 12, camH: 0.25, camDist: 2.2, stride: 1.8, tailWag: 0.1, ...quadPlant(0.006) }),
     snake: makeCritter('snake', { id: 'heroSnake', hero: true, bone: 0x8a9a5b, spawn: [0, -50, 0], pose: snakePose, walk: 1.8, run: 4.0, jumpV: 0,
       radius: 0.3, height: 0.35, step: 0.22, pivot: 0.09, swim: 2.2, floatDepth: 0.05, mass: 1, turn: 3, camH: 0.5, camDist: 5 }),
     eagle: makeCritter('eagle', { id: 'heroEagle', hero: true, bone: 0xd9c7a3, spawn: [0, -50, 0], pose: eaglePose, walk: 1.0, run: 2.2, jumpV: 5,
@@ -4961,8 +4967,12 @@
       if (cr.act.t >= cr.act.dur || (cr.act.dur === Infinity && (it.mag > 0.3 || it.jump))) cr.act = null;
       else if (cr.act.lock) { it.mag = 0; it.wx = it.wz = 0; it.jump = false; }
     }
+    FORMCMD.cd = Math.max(0, FORMCMD.cd - dt);
+    if (mine && input.call) formCommand(cr);
+    formCmdBefore(cr, it, dt);
     if (mine && P.form === 'shiba') tailInput(cr, it);
     stepCritter(cr, it, dt);
+    formCmdAfter(cr, dt);
     if (P.form === 'shiba') updateTail(cr, dt);
     P.pos.copy(cr.pos); P.vel.copy(cr.vel); P.yaw = cr.yaw; P.visY = cr.visY;
     P.grounded = cr.grounded; P.swim = cr.state === 'swim';
@@ -5737,6 +5747,7 @@
         p.pos.x = inWorldX(p.pos.x, 0.3); p.pos.z = inWorldZ(p.pos.z, 0.3);
         p.tilt = damp(p.tilt, 1.45, 9, dt);
         if (p.t > 2.6) { p.state = 'up'; p.t = 0; }
+      } else if (p.state === 'carried') {   // in the eagle's talons: it moves them
       } else if (p.state === 'snared') {   // held by roots; when they let go, run
         p.snare -= dt; p.vel.x *= 0.5; p.vel.z *= 0.5;
         if (p.snare <= 0) { p.state = 'flee'; p.t = 0; p.fleeFrom = P.pos.clone(); }
@@ -5773,7 +5784,7 @@
           } else { mvx = dx / d; mvz = dz / d; sp = p.speed * (p.state === 'cross' ? 1.25 : 1); }
         }
       }
-      if (p.state !== 'down' && p.state !== 'up') {
+      if (p.state !== 'down' && p.state !== 'up' && p.state !== 'carried') {
         p.vel.x = damp(p.vel.x, mvx * sp, 6, dt); p.vel.z = damp(p.vel.z, mvz * sp, 6, dt);
         const ox = p.pos.x, oz = p.pos.z;
         p.pos.x += p.vel.x * dt; p.pos.z += p.vel.z * dt;
@@ -5790,7 +5801,7 @@
       p.run = damp(p.run, Math.hypot(p.vel.x, p.vel.z) > 2.5 ? 1 : 0, 6, dt);
       p.point = damp(p.point, p.state === 'watch' ? 1 : 0, 6, dt);
       // Knocked flat by her at a sprint (or a beast at speed), by a thrown crate or ball, or by the wrecking ball.
-      if (p.state !== 'down') {
+      if (p.state !== 'down' && p.state !== 'carried') {
         const hv = Math.hypot(hero.vel.x, hero.vel.z), hd = Math.hypot(hero.pos.x - p.pos.x, hero.pos.z - p.pos.z);
         const hr = hero === P ? TUNE.radius : hero.cfg.radius;
         if (!riding && !RD.on && hd < hr + 0.3 && hv > 4.5 && Math.abs(hero.pos.y - p.pos.y) < 1.5) { knockPed(p, hero.vel.x * 0.8, 3, hero.vel.z * 0.8); sfx('thunk', 0.8); }
@@ -5840,7 +5851,7 @@
       P_[PJ['toe' + S]].copy(P_[PJ['ankle' + S]]).add(pv.set(0, -0.04 * H, 0.15 * H));
       set('shoulder' + S, s * 0.17 * H, chest.y + 0.04 * H, chest.z);
       let sw = -0.7 * A * Math.sin(lp), elb = 0.25 + 1.1 * run;
-      if (p.state === 'snared') { sw = -2.5 + 0.45 * Math.sin(performance.now() / 70 + s * 2); elb = 0.4; }   // struggling, arms up
+      if (p.state === 'snared' || p.state === 'carried') { sw = -2.5 + 0.45 * Math.sin(performance.now() / 70 + s * 2); elb = 0.4; }   // struggling, arms up
       if (S === 'R' && p.point > 0.01) { sw = lerp(sw, 1.45, p.point); elb = lerp(elb, 0.05, p.point); }   // pointing at her
       dirTo(P_[PJ['shoulder' + S]], sw, 0.28 * H, P_[PJ['elbow' + S]]);
       dirTo(P_[PJ['elbow' + S]], sw + elb, 0.26 * H, P_[PJ['wrist' + S]]);
@@ -5894,7 +5905,7 @@
   function snareTargets() {
     const L = [];
     for (const cr of CRITTERS) if (!cr.off && !cr.cfg.hero && !cr.held && ctrl !== cr.id) L.push({ kind: 'critter', o: cr, pos: cr.pos, r: cr.cfg.radius, h: cr.cfg.height });
-    for (const p of PEDS) if (p.state !== 'down' && p.state !== 'snared') L.push({ kind: 'ped', o: p, pos: p.pos, r: 0.25, h: 1.7 * p.scale });
+    for (const p of PEDS) if (p.state !== 'down' && p.state !== 'snared' && p.state !== 'carried') L.push({ kind: 'ped', o: p, pos: p.pos, r: 0.25, h: 1.7 * p.scale });
     for (const c of CARS) if (c.grow >= 1) L.push({ kind: 'car', o: c, pos: c.g.position, r: c.kind === 'bus' ? 1.6 : 1.2, h: c.H });
     for (const p of PROPS) if (!p.carried && !p.popped) L.push({ kind: 'prop', o: p, pos: p.pos, r: p.r || Math.max(p.hx, p.hz), h: (p.hy || p.r) * 2 });
     return L;
@@ -5962,6 +5973,11 @@
   function rootPoints(r) {
     const g = smooth(clamp(r.t / 0.35, 0, 1)) * (1 - smooth(clamp((r.t - r.life + 0.5) / 0.5, 0, 1)));   // burst out, sink back at the end
     const out = [];
+    if (r.type === 'line') {   // a strand shot from one point to another
+      const n = 8;
+      for (let i = 0; i < n; i++) out.push([new T.Vector3(r.a.x, r.a.y + 0.5, r.a.z).lerp(new T.Vector3(r.b.x, r.b.y + 0.5, r.b.z), (i / (n - 1)) * g), 0.015]);
+      return out;
+    }
     if (r.type === 'column') {   // one thick root straight up, twisting a little
       const h = 2.6 * g;
       for (let i = 0; i < r.seg; i++) {
@@ -5989,23 +6005,29 @@
       const r = POWER.roots[i];
       r.t += dt;
       if (r.t >= r.life) { POWER.roots.splice(i, 1); continue; }
-      chains.push(rootPoints(r));
+      chains.push({ pts: rootPoints(r), silk: !!r.silk });
     }
-    chains.push(...updateWallsAndVine(dt));
-    for (const pts of chains) {
+    for (const pts of updateWallsAndVine(dt)) chains.push({ pts, silk: false });
+    for (const pts of formCmdChains()) chains.push({ pts, silk: true });
+    let sj = 0, sb = 0;
+    for (const { pts, silk } of chains) {   // roots in wood and bone, silk in white
+      const JM = silk ? silkJoints : rootJoints, BM = silk ? silkBones : rootBones, max = silk ? 240 : ROOT_MAX;
       pts.forEach(([p, rad], k) => {
-        if (nj < ROOT_MAX) rootJoints.setMatrixAt(nj++, rM.compose(p, rQ.identity(), rS.setScalar(rad)));
-        if (k && nb < ROOT_MAX) {
+        const ji = silk ? sj : nj;
+        if (ji < max) { JM.setMatrixAt(ji, rM.compose(p, rQ.identity(), rS.setScalar(rad))); if (silk) sj++; else nj++; }
+        const bi = silk ? sb : nb;
+        if (k && bi < max) {
           const q = pts[k - 1][0];
           rD.subVectors(p, q);
           const len = rD.length();
           rQ.setFromUnitVectors(rUp, len > 1e-6 ? rD.multiplyScalar(1 / len) : rUp);
-          rootBones.setMatrixAt(nb++, rM.compose(rMid.addVectors(p, q).multiplyScalar(0.5), rQ, rS.set(rad * 0.75, Math.max(len, 1e-4), rad * 0.75)));
+          BM.setMatrixAt(bi, rM.compose(rMid.addVectors(p, q).multiplyScalar(0.5), rQ, rS.set(rad * 0.75, Math.max(len, 1e-4), rad * 0.75)));
+          if (silk) sb++; else nb++;
         }
       });
     }
-    rootJoints.count = nj; rootBones.count = nb;
-    rootJoints.instanceMatrix.needsUpdate = true; rootBones.instanceMatrix.needsUpdate = true;
+    rootJoints.count = nj; rootBones.count = nb; silkJoints.count = sj; silkBones.count = sb;
+    for (const m of [rootJoints, rootBones, silkJoints, silkBones]) m.instanceMatrix.needsUpdate = true;
     // Whatever is snared stays put.
     for (const p of PROPS) if (p.snare > 0) { p.snare -= dt; p.vel.set(0, 0, 0); }
   }
@@ -6145,6 +6167,197 @@
     return best;
   }
 
+  /* Command in beast form (G / tap LB / Command): each form uses its own body.
+       Shiba:  the stretchy tail, the same as T.
+       Spider: web. Something in front gets wrapped in a silk cocoon and held for 5 s; with nothing to wrap, a silk line
+               zips it to the wall or ledge ahead.
+       Eagle:  dive and grab. It swoops on a person, a creature (up to snake size) or a crate or ball below and ahead,
+               and carries it in its talons. Command again drops it.
+       Ocelot: pounce. A huge leap onto whatever it faces (or 9 m ahead) that bowls over everything where it lands.
+       Rat:    squeeze. For 3 s it flattens, runs faster and slips through fences, rails, posts and other thin gaps.
+       Snake:  constrict. It lunges at something within reach and coils round it, holding it for 4 s. */
+  const FORMCMD = { cd: 0, zip: null, dive: null, carry: null, pounce: null, coil: null };
+  const FORM_CMD_NAME = { shiba: 'Tail', spider: 'Web', eagle: 'Dive and grab', ocelot: 'Pounce', rat: 'Squeeze', snake: 'Constrict' };
+  const silkJoints = new T.InstancedMesh(new T.SphereGeometry(1, 8, 6), new T.MeshStandardMaterial({ color: 0xf4f2ec, roughness: 0.5 }), 240);
+  const silkBones = new T.InstancedMesh(new T.CylinderGeometry(1, 1, 1, 5), new T.MeshStandardMaterial({ color: 0xf8f7f2, roughness: 0.5 }), 240);
+  for (const m of [silkJoints, silkBones]) { m.castShadow = true; m.frustumCulled = false; m.count = 0; scene.add(m); }
+  // What every hold does to its target, whether roots, silk or coils.
+  function holdFor(t, secs) {
+    t.o.snare = secs;
+    if (t.kind === 'ped') { t.o.state = 'snared'; t.o.t = 0; t.o.cross = null; t.o.vel.set(0, 0, 0); }
+    if (t.kind === 'critter') { t.o.vel.set(0, 0, 0); t.o.act = null; if (t.o.state === 'wall' || t.o.state === 'fly') { t.o.state = 'land'; t.o.wall = null; } }
+    if (t.kind === 'car') { t.o.v = 0; honk(t.o); }
+    if (t.kind === 'prop') t.o.vel.set(0, 0, 0);
+  }
+  function hookFrom(from, range, yaw0) {   // the nearest wall or ledge ahead and up from a point
+    let best = null, bestS = Infinity;
+    for (const dy0 of [0, 0.15, -0.15, 0.3, -0.3]) {
+      const yaw = yaw0 + dy0, fx = -Math.sin(yaw), fz = -Math.cos(yaw);
+      for (let el = 0; el < 1.25; el += 0.05) {
+        const sc = Math.abs(el - 0.45) + Math.abs(dy0) * 2;
+        if (sc >= bestS) continue;
+        const c = Math.cos(el), dx = fx * c, dy = Math.sin(el), dz = fz * c;
+        for (let d = 0.8; d < range; d += 0.2) {
+          const x = from.x + dx * d, y = from.y + dy * d, z = from.z + dz * d;
+          if (insideSolid(x, y, z)) { bestS = sc; best = new T.Vector3(x - dx * 0.15, y - dy * 0.15, z - dz * 0.15); break; }
+        }
+      }
+    }
+    return best;
+  }
+  function formAim(cr, range, filter) {
+    const fx = -Math.sin(cam.yaw), fz = -Math.cos(cam.yaw);
+    let best = null, bestS = Infinity;
+    for (const t of snareTargets()) {
+      if (filter && !filter(t)) continue;
+      const dx = t.pos.x - cr.pos.x, dz = t.pos.z - cr.pos.z, d = Math.hypot(dx, dz);
+      if (d > range || d < 0.3 || Math.abs(t.pos.y - cr.pos.y) > range * 0.8) continue;
+      const cos = (dx * fx + dz * fz) / d;
+      if (cos < 0.5 && d > 2.5) continue;
+      const s = d * (2.2 - cos);
+      if (s < bestS) { bestS = s; best = t; }
+    }
+    return best;
+  }
+  function formCmdReset() {
+    const cr = P.formCr;
+    if (FORMCMD.carry) dropCarry(new T.Vector3());
+    FORMCMD.zip = FORMCMD.dive = FORMCMD.pounce = FORMCMD.coil = null;
+    for (const f of Object.values(FORMS)) { f.override = false; f.squeeze = 0; f.body.scale.set(1, 1, 1); }
+    if (cr) cr.swinging = false;
+  }
+  function formCommand(cr) {
+    const id = cr.c.id;
+    if (id === 'shiba') { input.throwBall = true; return; }   // the tail
+    if (id === 'eagle' && FORMCMD.carry) { dropCarry(cr.vel); FORMCMD.cd = 0.8; sfx('screech'); return; }
+    if (FORMCMD.cd > 0 || FORMCMD.zip || FORMCMD.dive || FORMCMD.pounce || FORMCMD.coil) { toast(FORM_CMD_NAME[id] + ': ' + FORMCMD.cd.toFixed(1) + ' s'); return; }
+    if (id === 'spider') {
+      const t = formAim(cr, 14);
+      if (t) {   // wrap it in silk
+        holdFor(t, 5); FORMCMD.cd = 3;
+        const n = t.kind === 'car' ? 7 : 5, a0 = Math.random() * 6;
+        for (let i = 0; i < n; i++) POWER.roots.push({ type: 'snare', silk: true, t: 0, life: 5, target: t, a: a0 + i * Math.PI * 2 / n, spin: i % 2 ? 1 : -1, seg: 8 });
+        POWER.roots.push({ type: 'line', silk: true, t: 0, life: 0.5, a: cr.pos, b: t.pos });
+        sfx('hiss'); sfx('snap', 0.6);
+        return;
+      }
+      const hook = hookFrom(new T.Vector3(cr.pos.x, cr.pos.y + 0.6, cr.pos.z), 16, cam.yaw);
+      if (!hook) { toast('Nothing to web'); return; }
+      FORMCMD.zip = { anchor: hook, t: 0 }; FORMCMD.cd = 1.5;
+      if (cr.state === 'wall') { cr.state = 'land'; cr.wall = null; }
+      sfx('snap', 0.8); sfx('whoosh', 0.5);
+      return;
+    }
+    if (id === 'eagle') {
+      const t = formAim(cr, 22, (q) => q.kind === 'ped' || (q.kind === 'prop' && q.o.k.mass <= 3) || (q.kind === 'critter' && q.o.cfg.mass <= 1.5));
+      if (!t) { toast('Nothing to grab'); return; }
+      if (cr.state !== 'fly') { cr.state = 'fly'; cr.vel.y = 4; cr.grounded = false; }
+      FORMCMD.dive = { t, time: 0 }; FORMCMD.cd = 1;
+      sfx('screech');
+      return;
+    }
+    if (id === 'ocelot') {
+      if (!cr.grounded) { toast('Pounce from the ground'); return; }
+      const t = formAim(cr, 12);
+      const tx = t ? t.pos.x : cr.pos.x + Math.sin(cr.yaw) * 9, tz = t ? t.pos.z : cr.pos.z + Math.cos(cr.yaw) * 9;
+      const dx = tx - cr.pos.x, dz = tz - cr.pos.z, Tf = 0.8;
+      cr.vel.set(dx / Tf, 18 * Tf / 2 + 0.5, dz / Tf);
+      cr.yaw = Math.atan2(dx, dz); cr.grounded = false; cr.state = 'land'; cr.override = true;
+      FORMCMD.pounce = { time: 0 }; FORMCMD.cd = 2.5;
+      sfx('roar'); sfx('jump', 1.4);
+      return;
+    }
+    if (id === 'rat') { cr.squeeze = 3; FORMCMD.cd = 5; sfx('squeak'); toast('Squeeze: through fences and gaps'); return; }
+    if (id === 'snake') {
+      const t = formAim(cr, 6, (q) => q.kind !== 'car');
+      if (!t) { toast('Nothing in reach'); return; }
+      holdFor(t, 4);
+      FORMCMD.coil = { t, time: 0 }; FORMCMD.cd = 5;
+      cr.act = { name: 'coil', t: 0, dur: 4, lock: true };
+      sfx('hiss');
+    }
+  }
+  // Before the body moves: steering taken over by a zip, a dive or a pounce.
+  function formCmdBefore(cr, it, dt) {
+    if (cr.squeeze > 0) { cr.squeeze -= dt; cr.body.scale.set(1.15, 0.6, 1.1); if (cr.squeeze <= 0) cr.body.scale.set(1, 1, 1); }
+    const z = FORMCMD.zip;
+    if (z) {   // reel along the silk line
+      z.t += dt;
+      const to = new T.Vector3().subVectors(z.anchor, cr.pos), d = to.length();
+      if (d < 1.0 || z.t > 1.8 || cr.state === 'wall') { FORMCMD.zip = null; cr.override = false; cr.vel.multiplyScalar(0.3); }
+      else { cr.override = true; cr.state = 'land'; cr.grounded = false; cr.vel.copy(to.multiplyScalar(15 / d)); cr.yaw = Math.atan2(cr.vel.x, cr.vel.z); }
+      it.mag = 0; it.wx = it.wz = 0; it.jump = false;
+    }
+    const dv = FORMCMD.dive;
+    if (dv) {   // swoop on the target
+      dv.time += dt;
+      const t = dv.t, goal = new T.Vector3(t.pos.x, t.pos.y + t.h + 0.6, t.pos.z), to = goal.sub(cr.pos), d = to.length();
+      if (dv.time > 3 || t.o.carried || t.o.off) { FORMCMD.dive = null; cr.override = false; }
+      else if (d < 1.3) {   // talons on it
+        FORMCMD.dive = null; cr.override = false;
+        FORMCMD.carry = t;
+        if (t.kind === 'prop') { t.o.carried = true; if (t.o.solid) t.o.solid.y0 = t.o.solid.y1 = -1000; }
+        else if (t.kind === 'ped') { t.o.state = 'carried'; t.o.cross = null; }
+        else t.o.held = true;
+        cr.vel.y = Math.max(cr.vel.y, 5);
+        sfx('grab'); sfx('screech');
+      } else { cr.override = true; cr.state = 'fly'; cr.vel.copy(to.multiplyScalar(16 / d)); cr.yaw = Math.atan2(cr.vel.x, cr.vel.z); }
+      if (FORMCMD.dive) { it.mag = 0; it.wx = it.wz = 0; }
+    }
+    if (FORMCMD.pounce) { it.mag = 0; it.wx = it.wz = 0; it.jump = false; }
+  }
+  // After it moves: carrying, coiling, landing a pounce.
+  function formCmdAfter(cr, dt) {
+    const c = FORMCMD.carry;
+    if (c) {
+      const o = c.o, x = cr.pos.x, y = cr.pos.y - 0.9 - c.h * 0.5, z = cr.pos.z;
+      if ((c.kind === 'ped' && o.state !== 'carried') || P.form !== 'eagle') FORMCMD.carry = null;
+      else if (c.kind === 'prop') { o.pos.set(x, y - (o.hy || o.r) + c.h * 0.5, z); o.vel.copy(cr.vel); o.mesh.position.set(x, y + c.h * 0.5, z); }
+      else if (c.kind === 'ped') { o.pos.set(x, y, z); o.vel.copy(cr.vel); }
+      else { o.pos.set(x, y, z); o.vel.copy(cr.vel); o.visY = y; o.grounded = false; }
+    }
+    const co = FORMCMD.coil;
+    if (co) {   // wrapped round it
+      co.time += dt;
+      if (co.time > 4 || !(co.t.o.snare > 0)) { FORMCMD.coil = null; cr.act = null; }
+      else { cr.pos.set(co.t.pos.x + 0.05, co.t.pos.y, co.t.pos.z); cr.vel.set(0, 0, 0); cr.visY = cr.pos.y; }
+    }
+    const pn = FORMCMD.pounce;
+    if (pn) {
+      pn.time += dt;
+      if (cr.grounded && pn.time > 0.15) {   // landing: bowl over everything round it
+        FORMCMD.pounce = null; cr.override = false;
+        sfx('thunk', 1); cam.shake = Math.max(cam.shake, 0.4);
+        for (const t of snareTargets()) {
+          const dx = t.pos.x - cr.pos.x, dz = t.pos.z - cr.pos.z, d = Math.hypot(dx, dz);
+          if (d > 2.8 || Math.abs(t.pos.y - cr.pos.y) > 2.5) continue;
+          const nx = dx / (d || 1), nz = dz / (d || 1);
+          if (t.kind === 'ped') knockPed(t.o, nx * 6, 4, nz * 6);
+          else if (t.kind === 'car') { t.o.v = 0; honk(t.o); }
+          else { const m = t.kind === 'prop' ? t.o.k.mass : t.o.cfg.mass, k = 1 / Math.sqrt(Math.max(0.5, m)); t.o.vel.set(nx * 8 * k, 5 * k, nz * 8 * k); if ('grounded' in t.o) t.o.grounded = false; }
+        }
+      }
+    }
+  }
+  function dropCarry(vel) {
+    const c = FORMCMD.carry;
+    FORMCMD.carry = null;
+    if (!c) return;
+    const o = c.o;
+    if (c.kind === 'prop') { o.carried = false; o.vel.copy(vel); syncProp(o); }
+    else if (c.kind === 'ped') { if (o.state === 'carried') knockPed(o, vel.x * 0.5, 0, vel.z * 0.5); }
+    else { o.held = false; o.vel.copy(vel); o.state = 'land'; o.grounded = false; }
+  }
+  function formCmdChains() {   // silk lines drawn this frame
+    const out = [];
+    if (FORMCMD.zip && P.formCr) {
+      const a = P.formCr.pos, b = FORMCMD.zip.anchor, n = 8, ch = [];
+      for (let i = 0; i < n; i++) ch.push([new T.Vector3(a.x, a.y + 0.5, a.z).lerp(b, i / (n - 1)), 0.015]);
+      out.push(ch);
+    }
+    return out;
+  }
+
   // The transformation: the skeleton reshapes in place. Every joint of the old skeleton slides to a matching joint of
   // the new one, with the bones staying connected and stretching as it goes. Heads go to heads, arms to front legs or
   // wings, legs to legs, spines and tails to spines and tails, left to left and right to right. Joints with nowhere to
@@ -6226,7 +6439,7 @@
     if (MORPH.on || PM.on || RD.on || form === P.form) return;
     if (riding) getOff();
     if (P.carry) dropProp(false);
-    tailReset();
+    tailReset(); formCmdReset();
     P.tailHang = null; rig.rotation.x = 0;
     const from = P.form, st = heroState();
     scene.updateMatrixWorld();
@@ -6821,6 +7034,14 @@
       ['Snake: coil up', 'C', 'B', 'CROUCH'],
       ['Bark, rear up, screech, strike', 'Q', 'RB', 'ROLL']
     ],
+    'Command in beast form': [
+      ['Spider: web (wrap what it faces, or zip to a wall)', 'G', 'Tap LB', 'Command'],
+      ['Eagle: dive and grab, again to drop', 'G', 'Tap LB', 'Command'],
+      ['Ocelot: pounce', 'G', 'Tap LB', 'Command'],
+      ['Rat: squeeze through fences and gaps', 'G', 'Tap LB', 'Command'],
+      ['Snake: constrict', 'G', 'Tap LB', 'Command'],
+      ['Shiba: stretchy tail (same as T)', 'G', 'Tap LB', 'Command']
+    ],
     'Partial shifts (combine them)': [
       ['Cat legs: higher jumps, faster sprint, soft landings', 'L', 'Hold Y to step through', 'Shift'],
       ['Glide wings: hold jump while falling to glide', 'O, then hold Space', 'Hold Y, then hold A', 'Shift, then hold JUMP'],
@@ -6981,7 +7202,8 @@
     statTimer -= dt;
     if (statTimer <= 0) {
       statTimer = 0.15;
-      $('power').textContent = P.form === 'human' && ctrl === 'human' ? ['snare', 'launch', 'vine', 'wall'].map((n) => { const c = POWER[n + 'CD']; return n + ' ' + (c > 0 ? c.toFixed(1) + 's' : 'ready'); }).join(' · ') : '';
+      $('power').textContent = P.form !== 'human' && ctrl === 'human' ? FORM_CMD_NAME[P.form] + ' (G) ' + (FORMCMD.cd > 0 ? FORMCMD.cd.toFixed(1) + 's' : 'ready') + (FORMCMD.carry ? ' · carrying' : '')
+        : P.form === 'human' && ctrl === 'human' ? ['snare', 'launch', 'vine', 'wall'].map((n) => { const c = POWER[n + 'CD']; return n + ' ' + (c > 0 ? c.toFixed(1) + 's' : 'ready'); }).join(' · ') : '';
       const sp = Math.hypot(P.vel.x, P.vel.z);
       let state;
       if (ctrl !== 'human') {
@@ -7016,7 +7238,7 @@
   }
   spawn();
   $('bSound').textContent = SFX.on ? 'Sound: on' : 'Sound: off';
-  window.greybox = { get morph() { return MORPH; }, forms: FORMS, power: POWER, react: REACT, knock: (dx, dz, heavy) => knock(dx, dz, heavy), stumble: (k, dx, dz, p) => stumble(k, dx, dz, p), ragdoll: (vx, vy, vz) => startRagdoll(vx, vy, vz, 2), cars: CARS, peds: PEDS, lights: LIGHTS, trail: TRAIL, shift: SHIFT, city: CITY, tail: TAIL, seesaw: SEESAW, wreck: WRECK, props: PROPS, topple: TOPPLE, critters: CRITTERS, get ctrl() { return ctrl; }, player: P, mount: M, mountAnim: MA, dog: DOG, movers: MOVERS, zips: ZIPS, sfx: SFX, ball, poseMode: PM, dogNodes: DN, camera: cam, nodes, mountNodes: MN, tune: TUNE, solids, lake: LAKE, rings: RINGS, flags: FLAGS,
+  window.greybox = { get morph() { return MORPH; }, forms: FORMS, formCmd: FORMCMD, power: POWER, react: REACT, knock: (dx, dz, heavy) => knock(dx, dz, heavy), stumble: (k, dx, dz, p) => stumble(k, dx, dz, p), ragdoll: (vx, vy, vz) => startRagdoll(vx, vy, vz, 2), cars: CARS, peds: PEDS, lights: LIGHTS, trail: TRAIL, shift: SHIFT, city: CITY, tail: TAIL, seesaw: SEESAW, wreck: WRECK, props: PROPS, topple: TOPPLE, critters: CRITTERS, get ctrl() { return ctrl; }, player: P, mount: M, mountAnim: MA, dog: DOG, movers: MOVERS, zips: ZIPS, sfx: SFX, ball, poseMode: PM, dogNodes: DN, camera: cam, nodes, mountNodes: MN, tune: TUNE, solids, lake: LAKE, rings: RINGS, flags: FLAGS,
                      get riding() { return riding; } };   // for poking at from the console
   requestAnimationFrame(frame);
 })();

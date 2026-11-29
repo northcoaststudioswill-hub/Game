@@ -118,6 +118,17 @@ are drawn like everything else, as chains of joints and bones, with no glow.
 
 The info panel shows when each is ready.
 
+**In beast form, Command uses the beast's own body.** The recharge shows in the info panel.
+
+| Form | Command |
+| --- | --- |
+| Shiba | The stretchy tail, the same as T |
+| Giant spider | **Web:** wraps whatever it faces in a silk cocoon for 5 s (people, creatures, crates, even cars). With nothing in front, a silk line zips it to the wall or ledge ahead |
+| Eagle | **Dive and grab:** swoops on a person, a small creature or a crate or ball below and ahead, and carries it in its talons. Command again drops it |
+| Giant flying ocelot | **Pounce:** a huge leap onto whatever it faces (or 9 m ahead) that bowls over everything where it lands and stops cars |
+| Rat | **Squeeze:** for 3 s it flattens, runs half as fast again and slips through fences, rails, posts and other thin gaps |
+| Snake | **Constrict:** lunges at something within 6 m, coils round it and holds it for 4 s |
+
 ## Reactions and hits
 
 - **Flinch:** when something is about to hit her, she throws her forearms up in front of her face, turns her head and
@@ -393,7 +404,8 @@ Everything is in `greybox.js`, in labelled sections:
 - `MOTION TRAIL` section – `TRAIL`, `trailSubject()` (who is drawn), `updateTrail()`; `gallopFlex()` (spine in the
   gallop); `airArm()` / `airLegs()` (jump shapes); emote poses are in `poseEmote()`
 - `DRUID POWERS` section – `druidCommand()` (what Command does), `snareAim()`, `rootSnare()`, `rootLaunch()`,
-  `vineCast()` / `updateVine()` / `vineHookPoint()`, `rootWall()` / `wallChains()`,
+  `vineCast()` / `updateVine()` / `vineHookPoint()`, `rootWall()` / `wallChains()`, `formCommand()` / `formCmdBefore()` /
+  `formCmdAfter()` (beast-form Commands), `holdFor()` (what any hold does),
   `rootPoints()` (the shape of each root) and the `SNARE_CD` / `LAUNCH_CD` / `SNARE_TIME` timings
 - `REACTIONS` section – `incomingThreat()` (what makes her flinch), `poseFlinch()`, `stumble()`, `tryWallCatch()` /
   `hitRagdoll()` (hits that can be caught on a wall), and the get-ups `poseGetupKneel()`, `poseKipup()`, `poseDazed()`
