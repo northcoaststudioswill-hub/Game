@@ -409,14 +409,16 @@
   // inside each other even with their feet apart. If the killer's torso or head is inside the victim's, the killer eases back a little
   // each frame (a visual offset kept in M.gx/gy and added to the killer's model in syncEntity, at most 0.9) until both are clear. Finishers that are about touching are left alone.
   const gv = Array.from({ length: 10 }, () => new T.Vector3());
-  function bodyGap(m) { const e = m.e; if (!e || !P || CONTACT[m.k] || m.def.close || !P.vis || !e.vis) return; const pc = P.vis.c, ec = e.vis.c; if (!pc.root.parent || !ec.root.parent || !ec.root.visible || !pc.root.visible) return;
+  // a beast that closes over its meal is meant to overlap; a grab or a stomp (CONTACT) may touch, but not stand inside the other body
+  const SWALLOW = { devour: 1, spiderfeast: 1, cocoon: 1, pack: 1, hounds: 1 };
+  function bodyGap(m) { const e = m.e; if (!e || !P || SWALLOW[m.k] || m.def.close || !P.vis || !e.vis) return; const touch = CONTACT[m.k] ? 0.6 : 1; const pc = P.vis.c, ec = e.vis.c; if (!pc.root.parent || !ec.root.parent || !ec.root.visible || !pc.root.visible) return;
     pc.root.updateMatrixWorld(true); ec.root.updateMatrixWorld(true);
     const at = (o, v) => o && o.parent && !o.userData.gone ? o.getWorldPosition(v) : null;
     const pts = (c, i, hips) => { const L = c.limbs, out = [], a = at(L.armL, gv[i]), b = at(L.armR, gv[i + 1]), h = at(L.head, gv[i + 2]);       // the chest is between the shoulders
       if (a && b) out.push([a.add(b).multiplyScalar(0.5), 0]); else if (a || b) out.push([a || b, 0]); if (h) out.push([h, 1]);
       if (hips) [L.legL, L.legR].forEach((o, j) => { const v = at(o, gv[i + 3 + j]); if (v) out.push([v, 2]); }); return out; };
     const A = pts(pc, 0), B = pts(ec, 5, true), NEED = [[0.78, 0.6, 0.55], [0.6, 0.5, 0.5]]; let worst = 0, dx = 0, dz = 0;       // the killer's chest and head against the victim's chest, head and hips
-    A.forEach(([a, ja]) => B.forEach(([b, jb]) => { const d = a.distanceTo(b), need = NEED[ja][jb]; if (d < need && need - d > worst) { worst = need - d; dx = a.x - b.x; dz = a.z - b.z; } }));
+    A.forEach(([a, ja]) => B.forEach(([b, jb]) => { const d = a.distanceTo(b), need = NEED[ja][jb] * touch; if (d < need && need - d > worst) { worst = need - d; dx = a.x - b.x; dz = a.z - b.z; } }));
     if (!worst) return; let l = Math.hypot(dx, dz); if (l < 0.05) { dx = P.x - e.x; dz = P.y - e.y; l = Math.hypot(dx, dz) || 1; }
     const step = Math.min(worst, 0.2); let gx = (m.gx || 0) + dx / l * step, gy = (m.gy || 0) + dz / l * step; const gl = Math.hypot(gx, gy); if (gl > 0.9) { gx *= 0.9 / gl; gy *= 0.9 / gl; }
     P.vis.g.position.x += gx - (m.gx || 0); P.vis.g.position.z += gy - (m.gy || 0); m.gx = gx; m.gy = gy; }
