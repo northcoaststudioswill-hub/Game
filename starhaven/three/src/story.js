@@ -349,7 +349,7 @@
   const AURELLE = { top: '#fff6e8', topD: '#eadcc4', trim: '#e8c070', legs: '#f4e8d8', boots: '#c8a878', belt: '#e8c070', skirt: 0.95, tunic: 0, cloak: '#f8dca8', daggers: false, bow: false, quiver: null, pouch: null, scarf: null, bracer: null, collar: '#e8c070', sash: '#f0a8c0', sleeve: 'bell', under: '#fffaf0', circlet: true };
   St.jumpDawn = () => run(dawnArrive);   // for tests: straight to the top of the Stair
   async function dawnArrive() {
-    S.dawn.build(); const a = A(), p = a.player, D = DZ();
+    S.dawn.build(); const a = A(), p = a.player, D = DZ(); S.save.reach('jumpDawn');
     St.step = 'dawnhold'; St.forceHour = null; F.armed = 0;
     for (const n of a.npcs) n.hidden = true;
     for (const w of a.wolves) if (!w.gone) { w.gone = true; S.gfx.scene.remove(w.g); } S.ui.boss(null); S.cam.lock = null;
@@ -462,7 +462,8 @@
   const UZ = () => S.umbra.UZ;
   St.jumpUmbra = () => run(umbraArrive);   // for tests
   async function umbraArrive() {
-    S.umbra.build(); const a = A(), p = a.player, Z = UZ();
+    S.umbra.build(); const a = A(), p = a.player, Z = UZ(); S.save.reach('jumpUmbra');
+    if (!p.over) A().dressPlayer(AURELLE);   // started here from the chapter list: she is already Aurelle
     St.step = 'umbra'; St.forceHour = null; St.hourSpeed = null;
     for (const n of a.npcs) n.hidden = true;
     if (S.dawn.eclipse) S.dawn.eclipse.visible = false;
@@ -538,7 +539,7 @@
         ['caelum', 'Can you hear me? Good. Don\'t look for me, I\'m still in my cage. But down here my light can do more than keep you lit.'],
         ['caelum', 'Jump. Then jump again, off nothing. And if a gap\'s too wide, throw yourself across it. I\'ll catch you if you fall. Probably.', 'smile']]);
       S.ui.cine(false); S.cam.endCine(0.8);
-      p.climb = true; p.air = false; p.vy = 0; F.lent = 1; St.check = { x: 0, y: 0, z: Z + 48 }; setButtons(true); S.umbra.addGlasslings();
+      p.climb = true; p.air = false; p.vy = 0; F.lent = 1; S.save.reach('jumpClimb'); St.check = { x: 0, y: 0, z: Z + 48 }; setButtons(true); S.umbra.addGlasslings();
       S.ui.toast(S.input.touch ? 'JUMP, and JUMP again in the air. DASH to throw yourself across a gap.' : 'Space or K to jump, again in the air to jump off nothing. B to dash.');
       S.ui.goal('The Climb: up the broken stair');
     });
@@ -652,7 +653,7 @@
     let cl = a.npcs.find(n => n.id === 'caelum'); if (!cl) cl = a.addNpc('caelum', 'caelum', X, 40, 0); cl.hidden = false; p.pos.set(X, 0, 40);
     await theRoof(); });
   async function ch1Begin() {
-    const a = A(), p = a.player; S.dawn.build(); const D = DZ();
+    const a = A(), p = a.player; S.dawn.build(); const D = DZ(); S.save.reach('jumpCh1');
     St.step = 'ch1'; St.forceHour = null; St.hourSpeed = null; F.armed = 0; p.climb = false; p.air = false; p.vy = 0; p.pose = null; p.control = true;
     for (const n of a.npcs) n.hidden = true; if (S.umbra.dark) { S.umbra.dark.on = false; S.umbra.dark.g.visible = false; } document.getElementById('darkedge').style.opacity = 0; setButtons(false);
     A().dressPlayer(LIT()); A().wristRing(); p.hp = S.T.hearts; S.ui.wings();

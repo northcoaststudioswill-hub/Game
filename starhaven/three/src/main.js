@@ -10,7 +10,7 @@
     const p = S.actors.makePlayer(-8.3, 9.3, -Math.PI / 2); S.cam.snapBehind(); S.cam.yaw = 1.57;
     S.gfx.setHour('dusk'); S.ui.wings(); S.ui.goal('');
     S.cam.orbit(new THREE.Vector3(-4, 2, 4), 26, 11, 0.06, 2.2, 44);   // the title sits over the village, turning slowly
-    document.getElementById('start').onclick = start;
+    document.getElementById('start').onclick = start; titleMenu();
     if (new URLSearchParams(location.search).has('fps')) document.getElementById('fps').hidden = false;
     requestAnimationFrame(loop);
   }
@@ -20,6 +20,26 @@
     S.story.begin();
   }
   S.start = start;
+  // start partway through: a chapter from the list, or where you left off
+  async function startAt(jump) {
+    if (started) return; started = true; S.audio.unlock(); S.ui.title(false);
+    document.getElementById('fade').classList.add('on'); await new Promise(r => setTimeout(r, 300));
+    S.story.ready = true; S.story[jump]();
+  }
+  S.startAt = startAt;
+  // ---- saving: the furthest part reached, and every part reached, kept in this browser
+  const CHAPTERS = [['begin', 'PROLOGUE', 'Hollowmere at dusk'], ['jumpDawn', 'THE DAWNHOLD', 'Above the Horizon'], ['jumpUmbra', 'THE UMBRA', 'The cell, the debt, the Weighing'],
+    ['jumpClimb', 'THE CLIMB', 'The broken stair, and the dark'], ['jumpCh1', 'CHAPTER 1 · ASHES', 'Starhaven, the lamps, the roof']];
+  S.save = {
+    get() { try { return JSON.parse(localStorage.getItem('starhaven3d.save') || '{}'); } catch (e) { return {}; } },
+    reach(id) { try { const s = S.save.get(); s.reached = s.reached || {}; s.reached[id] = 1; s.last = id; localStorage.setItem('starhaven3d.save', JSON.stringify(s)); } catch (e) {} },
+  };
+  function titleMenu() {
+    const s = S.save.get(), cont = document.getElementById('continue'), list = document.getElementById('chapters');
+    if (s.last && s.last !== 'begin') { cont.hidden = false; cont.onclick = () => startAt(s.last); }
+    list.innerHTML = ''; for (const [id, name, sub] of CHAPTERS) { const b = document.createElement('button'); b.innerHTML = name + '<small>' + sub + '</small>'; if (s.reached && s.reached[id]) b.classList.add('reached'); b.onclick = () => id === 'begin' ? start() : startAt(id); list.appendChild(b); }
+    document.getElementById('chapters-btn').onclick = () => { list.hidden = !list.hidden; };
+  }
   let fpsN = 0, fpsT = 0;
   function loop(now) {
     requestAnimationFrame(loop);

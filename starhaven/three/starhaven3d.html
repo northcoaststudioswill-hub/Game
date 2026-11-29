@@ -121,6 +121,13 @@ body.touch #touch { display: block; }
 #title p { margin: 10px 0 22px; font: italic 18px var(--body); color: #e8dcc0; }
 .big { pointer-events: auto; padding: 12px 30px; border: 0; background: linear-gradient(#ffe09a, var(--gold-d)); color: var(--ink); font: 800 15px var(--display); letter-spacing: .18em;
   box-shadow: 0 0 0 1px var(--ink), 0 4px 0 #7a5418; cursor: pointer; }
+#title-btns { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+#title button.ghost { background: transparent; box-shadow: 0 0 0 1px var(--gold-d); color: var(--gold); }
+#chapters { margin: 14px auto 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; max-width: min(720px, 92vw); }
+#chapters button { padding: 8px 10px; background: var(--plate); color: var(--cream); border: 0; box-shadow: 0 0 0 1px var(--ink), 0 0 0 2px var(--edge); font: 700 12px var(--display); letter-spacing: .08em; text-align: left; cursor: pointer; }
+#chapters button small { display: block; margin: 3px 0 0; font: italic 12px var(--body); letter-spacing: 0; opacity: .8; }
+#chapters button.reached { box-shadow: 0 0 0 1px var(--ink), 0 0 0 2px var(--gold-d); }
+#chapters button.reached::after { content: ' \2726'; color: var(--gold); }
 #title small { display: block; margin-top: 18px; font: 600 11px var(--display); letter-spacing: .12em; opacity: .7; }
 #fade { position: fixed; inset: 0; background: #05040c; opacity: 0; pointer-events: none; transition: opacity .6s; }
 #fade.on { opacity: 1; }
@@ -205,7 +212,8 @@ body.talking #touch { display: none !important; }
   <small>Smooth draws fewer pixels and no shadows, for an older phone.</small></div></div>
 <div id="dialog"><canvas id="d-face" width="84" height="84"></canvas><div id="d-body"><div id="d-name"></div><div id="d-text"></div><div id="choices"></div></div><div id="d-next">TAP &#9656;</div></div>
 <div id="page"><div class="sheet"><h3></h3><canvas width="480" height="220"></canvas><p></p><small>TAP TO TURN THE PAGE</small></div></div>
-<div id="title"><div><h1>STARHAVEN</h1><p>Below the Horizon, a star's heart sells for a season of bread.</p><button class="big" id="start">BEGIN</button>
+<div id="title"><div><h1>STARHAVEN</h1><p>Below the Horizon, a star's heart sells for a season of bread.</p><div id="title-btns"><button class="big" id="continue" hidden>CONTINUE</button><button class="big" id="start">BEGIN</button><button class="big ghost" id="chapters-btn">CHAPTERS</button></div>
+  <div id="chapters" hidden></div>
   <small>Prologue &middot; a new journey, in three dimensions &middot; North Coast Studios with E Concepts</small></div></div>
 <div id="fade"></div>
 <script>/**
@@ -3851,7 +3859,7 @@ window.SH = window.SH || {};
   const AURELLE = { top: '#fff6e8', topD: '#eadcc4', trim: '#e8c070', legs: '#f4e8d8', boots: '#c8a878', belt: '#e8c070', skirt: 0.95, tunic: 0, cloak: '#f8dca8', daggers: false, bow: false, quiver: null, pouch: null, scarf: null, bracer: null, collar: '#e8c070', sash: '#f0a8c0', sleeve: 'bell', under: '#fffaf0', circlet: true };
   St.jumpDawn = () => run(dawnArrive);   // for tests: straight to the top of the Stair
   async function dawnArrive() {
-    S.dawn.build(); const a = A(), p = a.player, D = DZ();
+    S.dawn.build(); const a = A(), p = a.player, D = DZ(); S.save.reach('jumpDawn');
     St.step = 'dawnhold'; St.forceHour = null; F.armed = 0;
     for (const n of a.npcs) n.hidden = true;
     for (const w of a.wolves) if (!w.gone) { w.gone = true; S.gfx.scene.remove(w.g); } S.ui.boss(null); S.cam.lock = null;
@@ -3964,7 +3972,8 @@ window.SH = window.SH || {};
   const UZ = () => S.umbra.UZ;
   St.jumpUmbra = () => run(umbraArrive);   // for tests
   async function umbraArrive() {
-    S.umbra.build(); const a = A(), p = a.player, Z = UZ();
+    S.umbra.build(); const a = A(), p = a.player, Z = UZ(); S.save.reach('jumpUmbra');
+    if (!p.over) A().dressPlayer(AURELLE);   // started here from the chapter list: she is already Aurelle
     St.step = 'umbra'; St.forceHour = null; St.hourSpeed = null;
     for (const n of a.npcs) n.hidden = true;
     if (S.dawn.eclipse) S.dawn.eclipse.visible = false;
@@ -4040,7 +4049,7 @@ window.SH = window.SH || {};
         ['caelum', 'Can you hear me? Good. Don\'t look for me, I\'m still in my cage. But down here my light can do more than keep you lit.'],
         ['caelum', 'Jump. Then jump again, off nothing. And if a gap\'s too wide, throw yourself across it. I\'ll catch you if you fall. Probably.', 'smile']]);
       S.ui.cine(false); S.cam.endCine(0.8);
-      p.climb = true; p.air = false; p.vy = 0; F.lent = 1; St.check = { x: 0, y: 0, z: Z + 48 }; setButtons(true); S.umbra.addGlasslings();
+      p.climb = true; p.air = false; p.vy = 0; F.lent = 1; S.save.reach('jumpClimb'); St.check = { x: 0, y: 0, z: Z + 48 }; setButtons(true); S.umbra.addGlasslings();
       S.ui.toast(S.input.touch ? 'JUMP, and JUMP again in the air. DASH to throw yourself across a gap.' : 'Space or K to jump, again in the air to jump off nothing. B to dash.');
       S.ui.goal('The Climb: up the broken stair');
     });
@@ -4154,7 +4163,7 @@ window.SH = window.SH || {};
     let cl = a.npcs.find(n => n.id === 'caelum'); if (!cl) cl = a.addNpc('caelum', 'caelum', X, 40, 0); cl.hidden = false; p.pos.set(X, 0, 40);
     await theRoof(); });
   async function ch1Begin() {
-    const a = A(), p = a.player; S.dawn.build(); const D = DZ();
+    const a = A(), p = a.player; S.dawn.build(); const D = DZ(); S.save.reach('jumpCh1');
     St.step = 'ch1'; St.forceHour = null; St.hourSpeed = null; F.armed = 0; p.climb = false; p.air = false; p.vy = 0; p.pose = null; p.control = true;
     for (const n of a.npcs) n.hidden = true; if (S.umbra.dark) { S.umbra.dark.on = false; S.umbra.dark.g.visible = false; } document.getElementById('darkedge').style.opacity = 0; setButtons(false);
     A().dressPlayer(LIT()); A().wristRing(); p.hp = S.T.hearts; S.ui.wings();
@@ -4377,7 +4386,7 @@ window.SH = window.SH || {};
     const p = S.actors.makePlayer(-8.3, 9.3, -Math.PI / 2); S.cam.snapBehind(); S.cam.yaw = 1.57;
     S.gfx.setHour('dusk'); S.ui.wings(); S.ui.goal('');
     S.cam.orbit(new THREE.Vector3(-4, 2, 4), 26, 11, 0.06, 2.2, 44);   // the title sits over the village, turning slowly
-    document.getElementById('start').onclick = start;
+    document.getElementById('start').onclick = start; titleMenu();
     if (new URLSearchParams(location.search).has('fps')) document.getElementById('fps').hidden = false;
     requestAnimationFrame(loop);
   }
@@ -4387,6 +4396,26 @@ window.SH = window.SH || {};
     S.story.begin();
   }
   S.start = start;
+  // start partway through: a chapter from the list, or where you left off
+  async function startAt(jump) {
+    if (started) return; started = true; S.audio.unlock(); S.ui.title(false);
+    document.getElementById('fade').classList.add('on'); await new Promise(r => setTimeout(r, 300));
+    S.story.ready = true; S.story[jump]();
+  }
+  S.startAt = startAt;
+  // ---- saving: the furthest part reached, and every part reached, kept in this browser
+  const CHAPTERS = [['begin', 'PROLOGUE', 'Hollowmere at dusk'], ['jumpDawn', 'THE DAWNHOLD', 'Above the Horizon'], ['jumpUmbra', 'THE UMBRA', 'The cell, the debt, the Weighing'],
+    ['jumpClimb', 'THE CLIMB', 'The broken stair, and the dark'], ['jumpCh1', 'CHAPTER 1 · ASHES', 'Starhaven, the lamps, the roof']];
+  S.save = {
+    get() { try { return JSON.parse(localStorage.getItem('starhaven3d.save') || '{}'); } catch (e) { return {}; } },
+    reach(id) { try { const s = S.save.get(); s.reached = s.reached || {}; s.reached[id] = 1; s.last = id; localStorage.setItem('starhaven3d.save', JSON.stringify(s)); } catch (e) {} },
+  };
+  function titleMenu() {
+    const s = S.save.get(), cont = document.getElementById('continue'), list = document.getElementById('chapters');
+    if (s.last && s.last !== 'begin') { cont.hidden = false; cont.onclick = () => startAt(s.last); }
+    list.innerHTML = ''; for (const [id, name, sub] of CHAPTERS) { const b = document.createElement('button'); b.innerHTML = name + '<small>' + sub + '</small>'; if (s.reached && s.reached[id]) b.classList.add('reached'); b.onclick = () => id === 'begin' ? start() : startAt(id); list.appendChild(b); }
+    document.getElementById('chapters-btn').onclick = () => { list.hidden = !list.hidden; };
+  }
   let fpsN = 0, fpsT = 0;
   function loop(now) {
     requestAnimationFrame(loop);

@@ -121,6 +121,13 @@ body.touch #touch { display: block; }
 #title p { margin: 10px 0 22px; font: italic 18px var(--body); color: #e8dcc0; }
 .big { pointer-events: auto; padding: 12px 30px; border: 0; background: linear-gradient(#ffe09a, var(--gold-d)); color: var(--ink); font: 800 15px var(--display); letter-spacing: .18em;
   box-shadow: 0 0 0 1px var(--ink), 0 4px 0 #7a5418; cursor: pointer; }
+#title-btns { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+#title button.ghost { background: transparent; box-shadow: 0 0 0 1px var(--gold-d); color: var(--gold); }
+#chapters { margin: 14px auto 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; max-width: min(720px, 92vw); }
+#chapters button { padding: 8px 10px; background: var(--plate); color: var(--cream); border: 0; box-shadow: 0 0 0 1px var(--ink), 0 0 0 2px var(--edge); font: 700 12px var(--display); letter-spacing: .08em; text-align: left; cursor: pointer; }
+#chapters button small { display: block; margin: 3px 0 0; font: italic 12px var(--body); letter-spacing: 0; opacity: .8; }
+#chapters button.reached { box-shadow: 0 0 0 1px var(--ink), 0 0 0 2px var(--gold-d); }
+#chapters button.reached::after { content: ' \2726'; color: var(--gold); }
 #title small { display: block; margin-top: 18px; font: 600 11px var(--display); letter-spacing: .12em; opacity: .7; }
 #fade { position: fixed; inset: 0; background: #05040c; opacity: 0; pointer-events: none; transition: opacity .6s; }
 #fade.on { opacity: 1; }
@@ -205,7 +212,8 @@ body.talking #touch { display: none !important; }
   <small>Smooth draws fewer pixels and no shadows, for an older phone.</small></div></div>
 <div id="dialog"><canvas id="d-face" width="84" height="84"></canvas><div id="d-body"><div id="d-name"></div><div id="d-text"></div><div id="choices"></div></div><div id="d-next">TAP &#9656;</div></div>
 <div id="page"><div class="sheet"><h3></h3><canvas width="480" height="220"></canvas><p></p><small>TAP TO TURN THE PAGE</small></div></div>
-<div id="title"><div><h1>STARHAVEN</h1><p>Below the Horizon, a star's heart sells for a season of bread.</p><button class="big" id="start">BEGIN</button>
+<div id="title"><div><h1>STARHAVEN</h1><p>Below the Horizon, a star's heart sells for a season of bread.</p><div id="title-btns"><button class="big" id="continue" hidden>CONTINUE</button><button class="big" id="start">BEGIN</button><button class="big ghost" id="chapters-btn">CHAPTERS</button></div>
+  <div id="chapters" hidden></div>
   <small>Prologue &middot; a new journey, in three dimensions &middot; North Coast Studios with E Concepts</small></div></div>
 <div id="fade"></div>
 <script>/*THREE*/</script>

@@ -105,6 +105,12 @@ inside it) and works offline.
   crystals grow from the islands' edges; the Eclipse herself is glimpsed over the Weighing's pool when she speaks.
   In the Dawnhold, shafts of morning light slant in over the east wall and butterflies wander the lawns.
 
+## Saving and chapters
+
+The game remembers, in this browser, every part you have reached and the furthest one. The title screen has
+CONTINUE (back to where you got to) and CHAPTERS: the Prologue in Hollowmere, the Dawnhold, the Umbra, the Climb,
+and Chapter 1 in Starhaven, each startable directly; the ones you have reached are marked with a gold star.
+
 ## Controls
 
 | | Phone | Keyboard and mouse | Gamepad |
@@ -176,6 +182,7 @@ node starhaven/three/tests/ch1.js OUT_DIR        # Chapter 1 so far: the debt ca
 node starhaven/three/tests/starhaven.js OUT_DIR  # the Dusk city's street, its people and cats, and windows waking by a lit lamp
 node starhaven/three/tests/lamps.js OUT_DIR      # the four lamps and the names they give back, the mural, its name
 node starhaven/three/tests/roof.js OUT_DIR [0|1|2]  # Caelum's roof and the Tether, with your answer
+node starhaven/three/tests/chapters.js OUT_DIR   # the title's chapter list, starting at the Umbra, CONTINUE after a reload
 node starhaven/three/tests/maps.js OUT_DIR       # every area, from where you would stand in it
 node starhaven/three/tests/fight.js OUT_DIR      # cut trails, the finisher, a wolf's warning, a perfect dodge, the bow view, the lost names
 ```
