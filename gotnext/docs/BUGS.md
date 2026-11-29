@@ -14,6 +14,22 @@ Design questions from the same reviews, settled in 0.21: a 7'3" slasher's Dunk c
 off); OVR is three quarters the best 12 ratings plus a quarter of all 19 (weighted), so twelve 90s and seven 40s reads 88, not 92;
 a brand-new player gets RUN ONE NOW next to HIT THE BLOCK, straight into a Street 2v2. (Game length is decided: lucky 7, win by 2.)
 
+## Added (0.41.0) — before the playtest
+
+- **Frame cost** (tests/perf.mjs): the Block was 2,492 draw calls in 0.40 against 2,110 in 0.31, mostly 0.39's clothing detail
+  on thirty bystanders. Shorts stripes and shoe detail are now only on players in a game and on you: the Block is 2,020.
+  A 3v3 is about 1,000–1,070 (0.31: 968).
+- **Difficulty and economy** (tests/balance.mjs: your fresh rookie, played by an AI at a new player's level, full Street 2v2
+  games). SIDE COURT: the rookie won about 4 in 12 (close games, −1 on average). SIDE COURT now gives you a better teammate
+  (63 OVR instead of 56): 7 in 16, −0.3 on average. (Lowering the opponents' OVR also lowered your teammate's and made it
+  worse: 3 in 16.) Economy left alone: a game pays about 160–210 HC and 40 Respect; Local in ~4 games, Regular ~11, Problem
+  ~25, Certified ~49; a GRAIL piece ~20–26 games of HC before drills, errands and contracts.
+- **Audio:** a limiter on the master (a dunk, the crowd and the effects together no longer clip). New sounds: the rim bending
+  and springing back, a heavy landing and a fall (thud), a stumble (scuff), FIRED UP (hype) and WOKE HIM UP (uh-oh).
+  Levels could not be checked by machine (no audio device here): they need ears.
+- **Playtest notes:** a PLAYTEST NOTES button on the title screen and in MY PLAYER → OPTIONS: what to try, known issues, how
+  to report.
+
 ## Added (0.40.0) — animation: starts and stops, dribble moves, dunks, contact
 
 - **Fixed (old):** in a real game a made dunk switched the dunker straight to his celebration in mid-air, so the hang on the

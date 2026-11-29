@@ -30,10 +30,10 @@ function talkTry(p) {
   if (M_.phase === 'live' && p.st === 'free' && !(M_.B.holder === p)) { p.st = 'celeb'; p.t = 0; p.celebT = 0.8; p.celebStyle = celebFor(p, k === 'block' || k === 'steal' || k === 'ankles' ? 'block' : k === 'dunk' ? 'dunk' : 'three') || 'wag'; p.celebAt = d || null; }      /* on a live ball it costs you a beat */
   else if (p.st === 'celeb') { const c = celebFor(p, k === 'dunk' ? 'dunk' : k === 'three' ? 'three' : 'block'); if (c) p.celebStyle = c; p.celebAt = d || null; }
   if (Math.random() < talkOdds(p)) {
-    p.talkT = TALK_T; addBrav(p, 0.12); floatTxt(p, 'FIRED UP', '#ffc531'); sfxM('ooh'); if (typeof crowdReact === 'function') crowdReact('score', p.team); p.stats.talkUp = (p.stats.talkUp || 0) + 1;
+    p.talkT = TALK_T; addBrav(p, 0.12); floatTxt(p, 'FIRED UP', '#ffc531'); sfxM('hype'); if (typeof crowdReact === 'function') crowdReact('score', p.team); p.stats.talkUp = (p.stats.talkUp || 0) + 1;
     if (p.user) firstTip('talk', 'TRASH TALK', 'You talked and it landed: FIRED UP. A small boost to everything for a few possessions. It does not always land: sometimes it wakes up the man guarding you instead.');
   } else if (d) {
-    d.wokeT = WOKE_T; setTimeout(() => { if (MT === M_) persBub(d, pick(WOKE_LINES)); }, 650); floatTxt(d, 'WOKE HIM UP', '#ff6a5a'); sfxM('bump');
+    d.wokeT = WOKE_T; setTimeout(() => { if (MT === M_) persBub(d, pick(WOKE_LINES)); }, 650); floatTxt(d, 'WOKE HIM UP', '#ff6a5a'); sfxM('woke');
     if (p.user) firstTip('woke', 'YOU WOKE HIM UP', 'That talk backfired: the man guarding you is locked in now. Better defense from him for a while. Talk after the loud plays (a dunk, a block, ankles) and it lands more often. Talking while you are behind is a gamble.');
   }
   return true;

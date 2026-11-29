@@ -1374,7 +1374,7 @@ function audioInit() {
   if (AC) { if (AC.state === 'suspended') AC.resume(); return; }
   try {
     AC = new (window.AudioContext || window.webkitAudioContext)();
-    master = AC.createGain(); master.gain.value = 0.5; master.connect(AC.destination);
+    master = AC.createGain(); master.gain.value = 0.5; { const lim = AC.createDynamicsCompressor(); lim.threshold.value = -10; lim.knee.value = 6; lim.ratio.value = 12; lim.attack.value = 0.003; lim.release.value = 0.18; master.connect(lim); lim.connect(AC.destination); }      /* (0.41) a limiter: a dunk, the crowd and the effects together no longer clip */
     sfxBus = AC.createGain(); sfxBus.connect(master); musBus = AC.createGain(); musBus.connect(master);      /* the two volume sliders */
     musicGain = AC.createGain(); musicGain.gain.value = 0.16; musicGain.connect(musBus); applyVolumes();
     noiseBuf = AC.createBuffer(1, AC.sampleRate, AC.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -1405,6 +1405,10 @@ function sfx(n) {
     case 'crowdup': noise(t, 1.1, .16, 250, 1300); noise(t + .15, .9, .13, 700, 2600); tone(180, t, .9, 'sawtooth', .02, 260); break;      /* the fence getting loud */
     case 'ooh': noise(t, .7, .13, 200, 900); tone(210, t, .6, 'sawtooth', .025, 150); break;      /* a groan */
     case 'thud': tone(70, t, .16, 'sine', .55, 40); noise(t, .08, .2, 100, 500); break;      /* a body on the court */
+    case 'rimbend': tone(140, t, .22, 'square', .07, 95); tone(520, t + .02, .35, 'triangle', .05, 470); tone(260, t + .3, .25, 'triangle', .045, 300); noise(t, .1, .08, 600, 2400); break;      /* (0.41) the iron giving under him, then the spring back */
+    case 'scuff': noise(t, .12, .14, 1200, 4200); tone(900, t, .06, 'sawtooth', .02, 700); break;      /* a stumble: sneakers scraping */
+    case 'hype': tone(330, t, .1, 'triangle', .14); tone(440, t + .07, .1, 'triangle', .14); tone(660, t + .14, .22, 'triangle', .16); noise(t + .1, .4, .07, 400, 1800); break;      /* fired up */
+    case 'woke': tone(196, t, .22, 'sawtooth', .07, 150); tone(147, t + .18, .3, 'sawtooth', .07, 110); break;      /* uh-oh: you woke him up */
     case 'turbo': noise(t, .18, .16, 900, 3600); tone(300, t, .16, 'triangle', .08, 620); break;
     case 'rim': tone(310, t, .25, 'square', .14, 280); tone(463, t, .2, 'square', .1, 440); break;
     case 'dunk': tone(90, t, .4, 'sawtooth', .5, 40); noise(t, .3, .6, 100, 900); tone(310, t + .02, .5, 'square', .12, 290); break;
@@ -4201,7 +4205,7 @@ function matchStep(dtReal) {
         a.vx -= nx * j * mb / (ma + mb); a.vz -= nz * j * mb / (ma + mb); b.vx += nx * j * ma / (ma + mb); b.vz += nz * j * ma / (ma + mb); a.bumpAt = b.bumpAt = M_.time;
         if (vn > 2.6) sfxM('bump');
         if (vn > 1.8 && vn <= 4.3) { const fa = Math.hypot(a.vx, a.vz) >= Math.hypot(b.vx, b.vz), mv = fa ? a : b, ot = fa ? b : a, mm = fa ? ma : mb, mo = fa ? mb : ma;      /* a shoulder bump: the man running into the other loses his line and a step */
-          if ((mv.st === 'free' || mv.st === 'move') && mv.y < 0.05 && mv.team !== ot.team) { const lat = (ot.x - mv.x) * -mv.vz + (ot.z - mv.z) * mv.vx, sd = Math.abs(lat) > 0.02 ? -Math.sign(lat) : (mv.bumpSide = -(mv.bumpSide || 1)), ang = sd * clamp(0.18 + (mo / mm - 1) * 0.45, 0.12, 0.55), c = Math.cos(ang), s = Math.sin(ang), vx = mv.vx, vz = mv.vz; mv.vx = (vx * c - vz * s) * 0.82; mv.vz = (vx * s + vz * c) * 0.82; mv.slowT = Math.max(mv.slowT || 0, clamp(0.12 + 0.1 * (mo / mm), 0.12, 0.32)); stx(mv, 'bumped'); mv.stumble = { t: 0.36, s: sd };
+          if ((mv.st === 'free' || mv.st === 'move') && mv.y < 0.05 && mv.team !== ot.team) { const lat = (ot.x - mv.x) * -mv.vz + (ot.z - mv.z) * mv.vx, sd = Math.abs(lat) > 0.02 ? -Math.sign(lat) : (mv.bumpSide = -(mv.bumpSide || 1)), ang = sd * clamp(0.18 + (mo / mm - 1) * 0.45, 0.12, 0.55), c = Math.cos(ang), s = Math.sin(ang), vx = mv.vx, vz = mv.vz; mv.vx = (vx * c - vz * s) * 0.82; mv.vz = (vx * s + vz * c) * 0.82; mv.slowT = Math.max(mv.slowT || 0, clamp(0.12 + 0.1 * (mo / mm), 0.12, 0.32)); stx(mv, 'bumped'); mv.stumble = { t: 0.36, s: sd }; sfxM('scuff');
             if (mv.user && M_.time - (mv.bumpTxt || -9) > 1.6) { mv.bumpTxt = M_.time; floatTxt(mv, B.holder === mv ? 'BUMPED OFF YOUR LINE' : 'BUMPED', '#ff8a1f'); } if (ot.user && B.holder === mv && M_.time - (ot.bumpTxt || -9) > 1.6) { ot.bumpTxt = M_.time; floatTxt(ot, 'CUT HIM OFF', '#7de3ff'); } } }
         const hard = vn > 4.3, lite = ma < mb ? a : b, heavy = lite === a ? b : a, ratio = Math.max(ma, mb) / Math.min(ma, mb);
         if (hard && ratio > 1.18 && lite.st === 'free' && lite.y < 0.05) { const sg = lite === a ? -1 : 1;
@@ -4243,7 +4247,7 @@ function stepPlayer(p, dt) {
     }
     case 'finish': {
       const f = p.finish, u = p.t / f.dur; lock = 0; if (f.logo && !f.slowed && u > 0.42) { f.slowed = true; MT.slow = Math.max(MT.slow || 0, 0.6); }
-      if (f.hangT > 0 && u >= 0.75 && f.done) { f.hangT -= dt; p.t -= dt; if (f.type === 'dunk') MT.rimHang = 0.08; }        // hang on the rim a beat (and the rim bends under him)
+      if (f.hangT > 0 && u >= 0.75 && f.done) { f.hangT -= dt; p.t -= dt; if (f.type === 'dunk') { if (!(MT.rimHang > 0)) sfxM('rimbend'); MT.rimHang = 0.08; } }        // hang on the rim a beat (and the rim bends under him)
       const e = Math.min(1, u / 0.8), sw = f.euro ? (e < 0.5 ? Math.sin(e * Math.PI) : 1 - (1 - Math.sin(e * Math.PI)) * 0.35) * 0.95 * f.euro : 0; p.x = lerp(f.sx, f.tx, e) + f.px * sw + f.ox; p.z = lerp(f.sz, f.tz, e) + f.pz * sw + f.oz; p.vx = p.vz = 0;
       // bodies meet in the air: nobody passes through anybody. The finisher slides off the defender, and the first touch
       // is contact: the weaker body gives (Strength), a posterizer goes through, a weak finisher loses the line
@@ -4845,9 +4849,9 @@ function animLayers40(p, P, o, an, dt, fwdA, asp) {
   // a stumble after a bump: lurch to the side, an arm out, a catch step
   if (p.stumble) { p.stumble.t -= dt; if (p.stumble.t <= 0) p.stumble = null; else { const u = 1 - p.stumble.t / 0.36, w = Math.sin(Math.PI * u), s = p.stumble.s || 1, arm = s > 0 ? 'L' : 'R', leg = s > 0 ? 'R' : 'L'; add('spine', 2, s * 0.25 * w); add('hips', 2, -s * 0.15 * w); add('sh' + arm, 2, (arm === 'L' ? 1 : -1) * 0.7 * w); add('sh' + arm, 0, -0.4 * w); add('hp' + leg, 2, (leg === 'R' ? -1 : 1) * 0.3 * w); P.y = (P.y || 0) - 0.03 * w; } }
   // a fall lands: dust and a thud when the body hits the floor
-  if (p.st === 'stagger' && p.stg && p.stg.fall && !p.stg.hitFloor && p.t > 0.3) { p.stg.hitFloor = true; puff(p.x, p.z, 7, 1.3); M_.shake = Math.max(M_.shake || 0, 0.08); sfxM('bump'); }
+  if (p.st === 'stagger' && p.stg && p.stg.fall && !p.stg.hitFloor && p.t > 0.3) { p.stg.hitFloor = true; puff(p.x, p.z, 7, 1.3); M_.shake = Math.max(M_.shake || 0, 0.08); sfxM('thud'); }
   // a dunk lands: a heavier landing (knees, a shake, dust)
-  if (p.dunkLand && p.st === 'free' && p.y < 0.01) { p.dunkLand = false; p.dunkLandT = 0.3; puff(p.x, p.z, 8, 1.4); M_.shake = Math.max(M_.shake || 0, 0.14); }
+  if (p.dunkLand && p.st === 'free' && p.y < 0.01) { p.dunkLand = false; p.dunkLandT = 0.3; puff(p.x, p.z, 8, 1.4); M_.shake = Math.max(M_.shake || 0, 0.14); sfxM('thud'); }
   if (p.dunkLandT > 0) { p.dunkLandT -= dt; const w = Math.sin(Math.PI * clamp(p.dunkLandT / 0.3, 0, 1)); P.y = (P.y || 0) - 0.1 * w; add('knR', 0, 0.45 * w); add('knL', 0, 0.45 * w); add('hpR', 0, -0.3 * w); add('hpL', 0, -0.3 * w); add('spine', 0, 0.2 * w); }
 }
 // the rim: bends under a man hanging on it, then springs back with a wobble
@@ -4889,10 +4893,10 @@ function talkTry(p) {
   if (M_.phase === 'live' && p.st === 'free' && !(M_.B.holder === p)) { p.st = 'celeb'; p.t = 0; p.celebT = 0.8; p.celebStyle = celebFor(p, k === 'block' || k === 'steal' || k === 'ankles' ? 'block' : k === 'dunk' ? 'dunk' : 'three') || 'wag'; p.celebAt = d || null; }      /* on a live ball it costs you a beat */
   else if (p.st === 'celeb') { const c = celebFor(p, k === 'dunk' ? 'dunk' : k === 'three' ? 'three' : 'block'); if (c) p.celebStyle = c; p.celebAt = d || null; }
   if (Math.random() < talkOdds(p)) {
-    p.talkT = TALK_T; addBrav(p, 0.12); floatTxt(p, 'FIRED UP', '#ffc531'); sfxM('ooh'); if (typeof crowdReact === 'function') crowdReact('score', p.team); p.stats.talkUp = (p.stats.talkUp || 0) + 1;
+    p.talkT = TALK_T; addBrav(p, 0.12); floatTxt(p, 'FIRED UP', '#ffc531'); sfxM('hype'); if (typeof crowdReact === 'function') crowdReact('score', p.team); p.stats.talkUp = (p.stats.talkUp || 0) + 1;
     if (p.user) firstTip('talk', 'TRASH TALK', 'You talked and it landed: FIRED UP. A small boost to everything for a few possessions. It does not always land: sometimes it wakes up the man guarding you instead.');
   } else if (d) {
-    d.wokeT = WOKE_T; setTimeout(() => { if (MT === M_) persBub(d, pick(WOKE_LINES)); }, 650); floatTxt(d, 'WOKE HIM UP', '#ff6a5a'); sfxM('bump');
+    d.wokeT = WOKE_T; setTimeout(() => { if (MT === M_) persBub(d, pick(WOKE_LINES)); }, 650); floatTxt(d, 'WOKE HIM UP', '#ff6a5a'); sfxM('woke');
     if (p.user) firstTip('woke', 'YOU WOKE HIM UP', 'That talk backfired: the man guarding you is locked in now. Better defense from him for a while. Talk after the loud plays (a dunk, a block, ankles) and it lands more often. Talking while you are behind is a gamble.');
   }
   return true;
@@ -7480,6 +7484,18 @@ HOWTO.push(
   { t: 'Drip and FRESH', b: 'Every piece boosts something, more the rarer it is (up to +8 on any rating). FRESH adds up everything you wear and pays Respect and starting Bravado; a whole fit from one game pays HC. TRY ON at THE PLUG before you buy.' },
   { t: 'Errands, bets and the crib', b: 'Sal and Aaron have three jobs a day each for HC. Trey takes bets on your own next game (BET ON YOURSELF). At your crib, buy lights and a scoreboard and HOST A RUN on your own court. Personalities level up as you wear them.' },
 );
+
+// ---- playtest notes (0.41): what to try, what is known, how to tell us. On the title screen and in OPTIONS.
+const PLAYTEST = {
+  try: ['The first ten minutes: build a player, follow Walk-On, Coach, your first game, then FIRST WEEK on Coach\'s board.', 'In games: TALK after a big play, time your blocks, run into people (bumps), watch how misses come off the rim, and how the camera follows a drive.', 'Dunks: the rim bends and he hangs; the landing. Dribble moves (crossover, spin, stepback): do they feel snappy?', 'THE BOOK by THE LAB after a few games. An errand for Sal or Aaron. TRY ON at THE PLUG and watch FRESH.', 'Bet on yourself at Trey\'s, then play. At your crib: HOST A RUN. Coach\'s new drills: Block Party, Jump the Lane, Post Work, Score & Talk.', 'A controller on a computer, and a phone: menus, the TALK button, readability.'],
+  known: ['Sound levels were set without being heard: tell us anything too loud, too quiet or missing.', 'The rim light (the cool edge on everyone) may wash out light colours, and the Block may look too purple.', 'Beating your man off the dribble with turbo is hard against the better courts.', 'Online games with a friend: the new things (trash talk, bets on yourself) have not been tried online yet.', 'The gold medal in Jump the Lane may be easy, and the sky hook beats a normal hook by only a little.', 'The Uptown Line is still chained.'],
+};
+function uiPlaytest() {
+  openPanel(() => `<div class="ph"><h2>PLAYTEST NOTES · ${VERSION}</h2>${Btn('✕', uiClose, 'alt sm')}</div><div class="pb"><p class="mu">Thanks for playing. Here is what is new and worth a look, and what we already know about. Tell us what felt off, what you loved, and where you got stuck.</p>`
+    + `<div class="cat">WHAT TO TRY</div><div class="card">${PLAYTEST.try.map(t => `<p>• ${esc(t)}</p>`).join('')}</div>`
+    + `<div class="cat">KNOWN ISSUES</div><div class="card">${PLAYTEST.known.map(t => `<p>• ${esc(t)}</p>`).join('')}</div>`
+    + `<div class="card"><h3>WHEN YOU TELL US</h3><p>Say what you were doing, on what (phone, computer, controller), and the version above. A screenshot helps.</p></div></div>`);
+}
 // GOT NEXT — replays. The last few seconds of every game are always in memory (where each body and the ball were, 15 times
 // a second). When a play of yours makes the CAGE cover, those seconds are kept with it. A replay plays back in the real
 // court from any angle, can be saved as a video file, and can be posted to THE WALL for everyone the game is shared with.
@@ -8379,7 +8395,7 @@ function uiTitle() {
   $('titleBtns').innerHTML = (S.created ? Btn('Continue · ' + esc(S.name), () => { hideTitle(); enterWorld('hub', 0, 9, Math.PI); }) : '') + Btn(S.created ? 'New player' : 'Build your player', () => {
     const go = () => { if (S.created) S = newSave(); hideTitle(); uiBuilder(); };
     if (S.created) uiDialog('START OVER', 'Start over? This erases your player, drip, crib and Respect. It is only kept once you finish the new build.', [['Erase and start over', go, 'red'], ['Keep my player', () => { uiClose(); uiTitle(); }, 'alt']]); else go();
-  }, S.created ? 'alt' : '') + (PUBLIC_BUILD ? '' : Btn('Dev room', () => uiDev('title'), 'alt'));
+  }, S.created ? 'alt' : '') + Btn('Playtest notes', () => uiPlaytest(), 'alt') + (PUBLIC_BUILD ? '' : Btn('Dev room', () => uiDev('title'), 'alt'));
   paintFocus();
 }
 function hideTitle() { $('title').style.display = 'none'; if (!UI.cur) document.body.classList.remove('busy'); sfx('uiok'); }
@@ -8532,6 +8548,7 @@ function uiPlayer(tab) {
         h += `<div class="card ${i === r ? 'sel' : ''} ${i > r ? 'lock' : ''}"><div class="row"><h3 class="g" style="color:${i <= r ? 'var(--ice)' : 'var(--bone)'}">${i <= r ? '✓ ' : ''}${k.n}</h3><span class="f mu">${k.rep.toLocaleString()} RESPECT</span></div><p>${un.length ? 'Unlocks in shops: ' + un.join(' · ') : 'Where everyone starts. Even the Founding Fathers. Allegedly.'}</p></div>`;
       });
     } else {
+      h += `<div class="card"><div class="row" style="flex-wrap:wrap"><div class="g"><h3>PLAYTEST NOTES</h3><p class="mu">What to try, what we already know about, how to tell us.</p></div>${Btn('OPEN', () => uiPlaytest(), 'sm')}</div></div>`;
       h += `<div class="card"><h3>SAVE</h3><p>A copy of your save is kept once a day on this device. A save code carries your player to another browser or keeps it safe.</p>${Btn('COPY SAVE CODE', () => { const c = saveCode(), ta = $('saveTa'); ta.style.display = 'block'; ta.value = c; ta.focus(); ta.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (e) { } if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(c).then(() => toast('SAVE CODE COPIED', Math.round(c.length / 1024) + ' KB of text. Paste it somewhere safe.'), () => { }); else if (ok) toast('SAVE CODE COPIED', 'Paste it somewhere safe.'); }, 'sm alt')} ${Btn('LOAD A SAVE CODE', () => { const ta = $('saveTa'); if (ta.style.display !== 'block' || !ta.value.trim() || ta.value.trim() === saveCode()) { ta.style.display = 'block'; ta.value = ''; ta.placeholder = 'Paste a save code here, then press LOAD A SAVE CODE again'; ta.focus(); return; } const code = ta.value; uiDialog('LOAD THIS SAVE?', 'It replaces the player on this device. Your current one is kept as the backup.', [['Load it', () => { const er = saveFromCode(code); uiClose(); if (er) toast('NOT LOADED', er); else { toast('SAVE LOADED', S.name); enterWorld('hub', 0, 9, Math.PI); } }, 'red'], ['Cancel', () => uiPlayer('opt'), 'alt']]); }, 'sm alt')} ${Btn('RESTORE YESTERDAY', () => uiDialog('RESTORE THE BACKUP?', 'Goes back to the copy kept at the start of the day. Today\'s save becomes the backup.', [['Restore', () => { const er = saveRestoreBackup(); uiClose(); if (er) toast('NOT RESTORED', er); else { toast('BACKUP RESTORED', S.name); enterWorld('hub', 0, 9, Math.PI); } }, 'red'], ['Cancel', () => uiPlayer('opt'), 'alt']]), 'sm alt')}<textarea id="saveTa" spellcheck="false" style="display:none;width:100%;height:70px;margin-top:8px;background:var(--ink);color:var(--bone);border:1px solid var(--line);font:11px var(--m);padding:6px"></textarea></div><div class="card"><h3>TRASH TALK</h3><p>Speech bubbles over players during games.</p>${Btn('BUBBLES: ' + (S.set.talk === 0 ? 'OFF' : 'ON'), () => { S.set.talk = S.set.talk === 0 ? 1 : 0; save(); rerender(); }, 'sm alt')}</div><div class="card"><h3>HIGHLIGHTS</h3><p>Big plays get a close-up and a banner, and yours are photographed for CAGE.</p>${Btn('CLOSE-UP CAMERA: ' + (S.set.hlcam === 0 ? 'OFF' : 'ON'), () => { S.set.hlcam = S.set.hlcam === 0 ? 1 : 0; save(); rerender(); }, 'sm alt')}</div><div class="card"><h3>SOUND</h3>${volSliders()}<div style="margin-top:8px">${Btn('SFX: ' + (S.set.sfx ? 'ON' : 'OFF'), () => { S.set.sfx = S.set.sfx ? 0 : 1; save(); rerender(); }, 'sm alt')} ${Btn('MUSIC: ' + (S.set.music ? 'ON' : 'OFF'), () => { S.set.music = S.set.music ? 0 : 1; save(); rerender(); }, 'sm alt')} ${OST.el ? Btn('SKIP TRACK (N)' + (OST.cur ? ' · now: ' + esc(OST.cur) : ''), () => { ostNext(); setTimeout(rerender, 300); }, 'sm alt') : ''} ${Btn('SHOT METER: ' + (S.set.meter ? 'ON' : 'OFF'), () => { S.set.meter = S.set.meter ? 0 : 1; save(); rerender(); }, 'sm alt')} ${Btn('DEFENSE ASSIST: ' + (S.set.dassist === 0 ? 'OFF' : 'ON'), () => { S.set.dassist = S.set.dassist === 0 ? 1 : 0; save(); rerender(); }, 'sm alt')}</div></div>`;
       h += `<div class="card"><h3>CONTROLS</h3><p><b>Phone:</b> left thumb moves (push all the way to sprint). Right thumb is the skill stick. PASS / SHOOT buttons sit above it.</p><p><b>Keyboard:</b> WASD move · Shift sprint · Space shoot / jump (hold, release at the top) · E pass / steal / interact · I J K L skill stick · P pause.</p><p><b>Controller:</b> left stick move · right stick skill stick · A pass / steal · X shoot / jump · RT sprint · Start pause. A second player joins from any game door in The Cages with a controller.</p><p><b>Offense:</b> ↓ hold = shoot, release in the green · ↑ = drive / dunk · ← → = side move · ↙ ↘ = stepback · ↖ ↗ = spin.</p><p><b>Defense:</b> ↑ = hands up · ↓ = steal (RUCKUS: shove) · jump to block and board.</p></div>`;
       if (!PUBLIC_BUILD) h += `<div class="card"><h3>DEV ROOM</h3><p>A maxed-out player, every build, every move, and a reel that plays them all. F2 on The Block opens it too.</p><div style="margin-top:6px">${Btn('OPEN DEV ROOM', () => { uiClose(); uiDev('hub'); }, 'sm alt')}</div></div>`;

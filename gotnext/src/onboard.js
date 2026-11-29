@@ -67,3 +67,15 @@ HOWTO.push(
   { t: 'Drip and FRESH', b: 'Every piece boosts something, more the rarer it is (up to +8 on any rating). FRESH adds up everything you wear and pays Respect and starting Bravado; a whole fit from one game pays HC. TRY ON at THE PLUG before you buy.' },
   { t: 'Errands, bets and the crib', b: 'Sal and Aaron have three jobs a day each for HC. Trey takes bets on your own next game (BET ON YOURSELF). At your crib, buy lights and a scoreboard and HOST A RUN on your own court. Personalities level up as you wear them.' },
 );
+
+// ---- playtest notes (0.41): what to try, what is known, how to tell us. On the title screen and in OPTIONS.
+const PLAYTEST = {
+  try: ['The first ten minutes: build a player, follow Walk-On, Coach, your first game, then FIRST WEEK on Coach\'s board.', 'In games: TALK after a big play, time your blocks, run into people (bumps), watch how misses come off the rim, and how the camera follows a drive.', 'Dunks: the rim bends and he hangs; the landing. Dribble moves (crossover, spin, stepback): do they feel snappy?', 'THE BOOK by THE LAB after a few games. An errand for Sal or Aaron. TRY ON at THE PLUG and watch FRESH.', 'Bet on yourself at Trey\'s, then play. At your crib: HOST A RUN. Coach\'s new drills: Block Party, Jump the Lane, Post Work, Score & Talk.', 'A controller on a computer, and a phone: menus, the TALK button, readability.'],
+  known: ['Sound levels were set without being heard: tell us anything too loud, too quiet or missing.', 'The rim light (the cool edge on everyone) may wash out light colours, and the Block may look too purple.', 'Beating your man off the dribble with turbo is hard against the better courts.', 'Online games with a friend: the new things (trash talk, bets on yourself) have not been tried online yet.', 'The gold medal in Jump the Lane may be easy, and the sky hook beats a normal hook by only a little.', 'The Uptown Line is still chained.'],
+};
+function uiPlaytest() {
+  openPanel(() => `<div class="ph"><h2>PLAYTEST NOTES · ${VERSION}</h2>${Btn('✕', uiClose, 'alt sm')}</div><div class="pb"><p class="mu">Thanks for playing. Here is what is new and worth a look, and what we already know about. Tell us what felt off, what you loved, and where you got stuck.</p>`
+    + `<div class="cat">WHAT TO TRY</div><div class="card">${PLAYTEST.try.map(t => `<p>• ${esc(t)}</p>`).join('')}</div>`
+    + `<div class="cat">KNOWN ISSUES</div><div class="card">${PLAYTEST.known.map(t => `<p>• ${esc(t)}</p>`).join('')}</div>`
+    + `<div class="card"><h3>WHEN YOU TELL US</h3><p>Say what you were doing, on what (phone, computer, controller), and the version above. A screenshot helps.</p></div></div>`);
+}

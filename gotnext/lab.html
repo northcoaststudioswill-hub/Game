@@ -1077,7 +1077,7 @@ function audioInit() {
   if (AC) { if (AC.state === 'suspended') AC.resume(); return; }
   try {
     AC = new (window.AudioContext || window.webkitAudioContext)();
-    master = AC.createGain(); master.gain.value = 0.5; master.connect(AC.destination);
+    master = AC.createGain(); master.gain.value = 0.5; { const lim = AC.createDynamicsCompressor(); lim.threshold.value = -10; lim.knee.value = 6; lim.ratio.value = 12; lim.attack.value = 0.003; lim.release.value = 0.18; master.connect(lim); lim.connect(AC.destination); }      /* (0.41) a limiter: a dunk, the crowd and the effects together no longer clip */
     sfxBus = AC.createGain(); sfxBus.connect(master); musBus = AC.createGain(); musBus.connect(master);      /* the two volume sliders */
     musicGain = AC.createGain(); musicGain.gain.value = 0.16; musicGain.connect(musBus); applyVolumes();
     noiseBuf = AC.createBuffer(1, AC.sampleRate, AC.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -1108,6 +1108,10 @@ function sfx(n) {
     case 'crowdup': noise(t, 1.1, .16, 250, 1300); noise(t + .15, .9, .13, 700, 2600); tone(180, t, .9, 'sawtooth', .02, 260); break;      /* the fence getting loud */
     case 'ooh': noise(t, .7, .13, 200, 900); tone(210, t, .6, 'sawtooth', .025, 150); break;      /* a groan */
     case 'thud': tone(70, t, .16, 'sine', .55, 40); noise(t, .08, .2, 100, 500); break;      /* a body on the court */
+    case 'rimbend': tone(140, t, .22, 'square', .07, 95); tone(520, t + .02, .35, 'triangle', .05, 470); tone(260, t + .3, .25, 'triangle', .045, 300); noise(t, .1, .08, 600, 2400); break;      /* (0.41) the iron giving under him, then the spring back */
+    case 'scuff': noise(t, .12, .14, 1200, 4200); tone(900, t, .06, 'sawtooth', .02, 700); break;      /* a stumble: sneakers scraping */
+    case 'hype': tone(330, t, .1, 'triangle', .14); tone(440, t + .07, .1, 'triangle', .14); tone(660, t + .14, .22, 'triangle', .16); noise(t + .1, .4, .07, 400, 1800); break;      /* fired up */
+    case 'woke': tone(196, t, .22, 'sawtooth', .07, 150); tone(147, t + .18, .3, 'sawtooth', .07, 110); break;      /* uh-oh: you woke him up */
     case 'turbo': noise(t, .18, .16, 900, 3600); tone(300, t, .16, 'triangle', .08, 620); break;
     case 'rim': tone(310, t, .25, 'square', .14, 280); tone(463, t, .2, 'square', .1, 440); break;
     case 'dunk': tone(90, t, .4, 'sawtooth', .5, 40); noise(t, .3, .6, 100, 900); tone(310, t + .02, .5, 'square', .12, 290); break;

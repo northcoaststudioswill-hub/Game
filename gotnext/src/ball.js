@@ -1148,7 +1148,7 @@ function matchStep(dtReal) {
         a.vx -= nx * j * mb / (ma + mb); a.vz -= nz * j * mb / (ma + mb); b.vx += nx * j * ma / (ma + mb); b.vz += nz * j * ma / (ma + mb); a.bumpAt = b.bumpAt = M_.time;
         if (vn > 2.6) sfxM('bump');
         if (vn > 1.8 && vn <= 4.3) { const fa = Math.hypot(a.vx, a.vz) >= Math.hypot(b.vx, b.vz), mv = fa ? a : b, ot = fa ? b : a, mm = fa ? ma : mb, mo = fa ? mb : ma;      /* a shoulder bump: the man running into the other loses his line and a step */
-          if ((mv.st === 'free' || mv.st === 'move') && mv.y < 0.05 && mv.team !== ot.team) { const lat = (ot.x - mv.x) * -mv.vz + (ot.z - mv.z) * mv.vx, sd = Math.abs(lat) > 0.02 ? -Math.sign(lat) : (mv.bumpSide = -(mv.bumpSide || 1)), ang = sd * clamp(0.18 + (mo / mm - 1) * 0.45, 0.12, 0.55), c = Math.cos(ang), s = Math.sin(ang), vx = mv.vx, vz = mv.vz; mv.vx = (vx * c - vz * s) * 0.82; mv.vz = (vx * s + vz * c) * 0.82; mv.slowT = Math.max(mv.slowT || 0, clamp(0.12 + 0.1 * (mo / mm), 0.12, 0.32)); stx(mv, 'bumped'); mv.stumble = { t: 0.36, s: sd };
+          if ((mv.st === 'free' || mv.st === 'move') && mv.y < 0.05 && mv.team !== ot.team) { const lat = (ot.x - mv.x) * -mv.vz + (ot.z - mv.z) * mv.vx, sd = Math.abs(lat) > 0.02 ? -Math.sign(lat) : (mv.bumpSide = -(mv.bumpSide || 1)), ang = sd * clamp(0.18 + (mo / mm - 1) * 0.45, 0.12, 0.55), c = Math.cos(ang), s = Math.sin(ang), vx = mv.vx, vz = mv.vz; mv.vx = (vx * c - vz * s) * 0.82; mv.vz = (vx * s + vz * c) * 0.82; mv.slowT = Math.max(mv.slowT || 0, clamp(0.12 + 0.1 * (mo / mm), 0.12, 0.32)); stx(mv, 'bumped'); mv.stumble = { t: 0.36, s: sd }; sfxM('scuff');
             if (mv.user && M_.time - (mv.bumpTxt || -9) > 1.6) { mv.bumpTxt = M_.time; floatTxt(mv, B.holder === mv ? 'BUMPED OFF YOUR LINE' : 'BUMPED', '#ff8a1f'); } if (ot.user && B.holder === mv && M_.time - (ot.bumpTxt || -9) > 1.6) { ot.bumpTxt = M_.time; floatTxt(ot, 'CUT HIM OFF', '#7de3ff'); } } }
         const hard = vn > 4.3, lite = ma < mb ? a : b, heavy = lite === a ? b : a, ratio = Math.max(ma, mb) / Math.min(ma, mb);
         if (hard && ratio > 1.18 && lite.st === 'free' && lite.y < 0.05) { const sg = lite === a ? -1 : 1;
@@ -1190,7 +1190,7 @@ function stepPlayer(p, dt) {
     }
     case 'finish': {
       const f = p.finish, u = p.t / f.dur; lock = 0; if (f.logo && !f.slowed && u > 0.42) { f.slowed = true; MT.slow = Math.max(MT.slow || 0, 0.6); }
-      if (f.hangT > 0 && u >= 0.75 && f.done) { f.hangT -= dt; p.t -= dt; if (f.type === 'dunk') MT.rimHang = 0.08; }        // hang on the rim a beat (and the rim bends under him)
+      if (f.hangT > 0 && u >= 0.75 && f.done) { f.hangT -= dt; p.t -= dt; if (f.type === 'dunk') { if (!(MT.rimHang > 0)) sfxM('rimbend'); MT.rimHang = 0.08; } }        // hang on the rim a beat (and the rim bends under him)
       const e = Math.min(1, u / 0.8), sw = f.euro ? (e < 0.5 ? Math.sin(e * Math.PI) : 1 - (1 - Math.sin(e * Math.PI)) * 0.35) * 0.95 * f.euro : 0; p.x = lerp(f.sx, f.tx, e) + f.px * sw + f.ox; p.z = lerp(f.sz, f.tz, e) + f.pz * sw + f.oz; p.vx = p.vz = 0;
       // bodies meet in the air: nobody passes through anybody. The finisher slides off the defender, and the first touch
       // is contact: the weaker body gives (Strength), a posterizer goes through, a weak finisher loses the line
@@ -1792,9 +1792,9 @@ function animLayers40(p, P, o, an, dt, fwdA, asp) {
   // a stumble after a bump: lurch to the side, an arm out, a catch step
   if (p.stumble) { p.stumble.t -= dt; if (p.stumble.t <= 0) p.stumble = null; else { const u = 1 - p.stumble.t / 0.36, w = Math.sin(Math.PI * u), s = p.stumble.s || 1, arm = s > 0 ? 'L' : 'R', leg = s > 0 ? 'R' : 'L'; add('spine', 2, s * 0.25 * w); add('hips', 2, -s * 0.15 * w); add('sh' + arm, 2, (arm === 'L' ? 1 : -1) * 0.7 * w); add('sh' + arm, 0, -0.4 * w); add('hp' + leg, 2, (leg === 'R' ? -1 : 1) * 0.3 * w); P.y = (P.y || 0) - 0.03 * w; } }
   // a fall lands: dust and a thud when the body hits the floor
-  if (p.st === 'stagger' && p.stg && p.stg.fall && !p.stg.hitFloor && p.t > 0.3) { p.stg.hitFloor = true; puff(p.x, p.z, 7, 1.3); M_.shake = Math.max(M_.shake || 0, 0.08); sfxM('bump'); }
+  if (p.st === 'stagger' && p.stg && p.stg.fall && !p.stg.hitFloor && p.t > 0.3) { p.stg.hitFloor = true; puff(p.x, p.z, 7, 1.3); M_.shake = Math.max(M_.shake || 0, 0.08); sfxM('thud'); }
   // a dunk lands: a heavier landing (knees, a shake, dust)
-  if (p.dunkLand && p.st === 'free' && p.y < 0.01) { p.dunkLand = false; p.dunkLandT = 0.3; puff(p.x, p.z, 8, 1.4); M_.shake = Math.max(M_.shake || 0, 0.14); }
+  if (p.dunkLand && p.st === 'free' && p.y < 0.01) { p.dunkLand = false; p.dunkLandT = 0.3; puff(p.x, p.z, 8, 1.4); M_.shake = Math.max(M_.shake || 0, 0.14); sfxM('thud'); }
   if (p.dunkLandT > 0) { p.dunkLandT -= dt; const w = Math.sin(Math.PI * clamp(p.dunkLandT / 0.3, 0, 1)); P.y = (P.y || 0) - 0.1 * w; add('knR', 0, 0.45 * w); add('knL', 0, 0.45 * w); add('hpR', 0, -0.3 * w); add('hpL', 0, -0.3 * w); add('spine', 0, 0.2 * w); }
 }
 // the rim: bends under a man hanging on it, then springs back with a wobble
