@@ -11,13 +11,13 @@ const LE=globalThis.LE,A=LE.Audio;if(!A||!A._h)return;const H=A._h;
 
 /* the TV-cut lyrics. Each line is two bars. */
 LE.THEME_LYRICS=[
- "Way out past the county line, there's a lid upon the sky,",
- "Brick's got a business, June's got a form, and Zeke's got a patch that'll fly,",
- "Trish is in the Yukon and the Mayor's got a brand-new lie,",
- "Mort's got a contract with your name already signed!",
- "Mistake Bay! (Mistake Bay!) Nobody learns a thing!",
- "Mistake Bay! (Bro!) Same mistakes every spring!"];
-LE.THEME_SHORT=["Mistake Bay! (Mistake Bay!) Nobody learns a thing!"];
+ "Way out past the county line, there's a lid where they hid the sky,",
+ "Brick's hittin' dabs in a hazmat suit, and Zeke's game's a fuckin' lie,",
+ "Trish'll run you down in the Yukon, June'll write you up 'til you die,",
+ "Mort'll buy your soul for a coupon and the Mayor won't tell you why!",
+ "Mistake Bay! (Mistake Bay!) Nobody learns a goddamn thing!",
+ "Mistake Bay! (Bro!) Same old shit every spring!"];
+LE.THEME_SHORT=["Mistake Bay! (Mistake Bay!) Nobody learns a goddamn thing!"];
 
 /* Karplus-Strong plucked strings, cached per pitch */
 const KS={};
@@ -64,4 +64,6 @@ A.themeSong=function(mode){const lyr=mode==='short'?LE.THEME_SHORT:LE.THEME_LYRI
  const end=t0+intro+mi.length*bar*2;strum(bus,'G',end,1,.26);H.inst('bass',NOTE(-26),end,q*1.5,.22);clap(end,.25);H.noise(.5,.06,6000,1,'highpass',x=>Math.pow(1-x,3),end-H.now());
  return{dur,lines}};
 A.theme=function(){return A.themeSong('short')};
+/* TV-14: the swears get bleeped on the card */
+LE.themeClean=t=>t.replace(/\b(fuckin'|fucking|fuckin|fuck|goddamn|damn|shit|pissed|pissin'|piss)(?=[^\w']|$)/gi,'[BLEEP]');
 })();
