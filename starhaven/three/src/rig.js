@@ -105,9 +105,9 @@
     const L = Object.assign({}, R.LOOKS[id], over || {}), H = L.h, B = L.build || 0, fem = !!L.fem, young = !!L.young;
     const root = new THREE.Group(), J = {}, sims = [];
     const style = L.face || (fem || young ? 'cute' : 'pretty'), P = STY[style], cute = style === 'cute';
-    const headR = H * (young ? 0.098 : fem ? 0.084 : style === 'elder' ? 0.082 : 0.079), legLen = H * (young ? 0.44 : 0.49), thigh = legLen * 0.5, shin = legLen * 0.47, torsoLen = H * 0.28;
-    const hipW = H * (fem ? 0.078 : 0.07 + B * 0.02), waist = H * (fem ? 0.052 : 0.06 + B * 0.03), shW = H * (fem ? 0.1 : 0.115 + B * 0.035);
-    const legR = H * (0.03 + B * 0.01), armR = H * (fem ? 0.022 : 0.026 + B * 0.008);
+    const headR = H * (young ? 0.098 : fem ? 0.084 : style === 'elder' ? 0.082 : 0.079), legLen = H * (young ? 0.45 : fem ? 0.505 : 0.495), thigh = legLen * 0.5, shin = legLen * 0.47, torsoLen = H * 0.28;
+    const hipW = H * (fem ? 0.078 : 0.07 + B * 0.02), waist = H * (fem ? 0.048 : 0.058 + B * 0.03), shW = H * (fem ? 0.1 : 0.115 + B * 0.035);
+    const legR = H * (0.03 + B * 0.01), armR = H * (fem ? 0.0205 : 0.025 + B * 0.008);
     const joint = (parent, x, y, z, name) => { const j = new THREE.Group(); j.position.set(x, y, z); parent.add(j); if (name) J[name] = j; return j; };
     joint(root, 0, 0, 0, 'body');
     joint(J.body, 0, legLen, 0, 'hips');
@@ -179,7 +179,7 @@
     // ---- the head and face
     const neckM = loft([[H * 0.024 * (1 + B * 0.3), -H * 0.01], [H * 0.021 * (1 + B * 0.3), H * 0.03], [H * 0.02, H * 0.055]], L.skin, { ink: false, skin: true }); J.neck.add(neckM);
     J.headR = headR;
-    const head = M(shapeHead(new THREE.SphereGeometry(headR, 32, 24), headR, P), L.skin, { skin: true }); head.position.y = headR * 0.95; head.receiveShadow = false; J.head.add(head); J.headM = head;   // a face takes no cast shadows: it stays clean, as drawn
+    const head = M(shapeHead(new THREE.SphereGeometry(headR, 32, 24), headR, P), L.skin, { skin: true, inkW: 0.6 });   // a finer line round the face head.position.y = headR * 0.95; head.receiveShadow = false; J.head.add(head); J.headM = head;   // a face takes no cast shadows: it stays clean, as drawn
     for (const sd of [-1, 1]) { const e = M(new THREE.SphereGeometry(headR * 0.2, 8, 6), L.skin, { ink: false }); e.scale.set(0.45, 1, 0.75); e.position.set(sd * headR * 0.9, headR * 0.92, -headR * 0.05); J.head.add(e); }
     // the face, painted: a shell over the front of the head that carries the drawn eyes, brows, mouth and colour
     const fc = document.createElement('canvas'); fc.width = fc.height = 512; const ftex = new THREE.CanvasTexture(fc); ftex.colorSpace = THREE.SRGBColorSpace; ftex.anisotropy = 8;
@@ -432,10 +432,10 @@
       _t.subVectors(this.p[Math.min(n - 1, i + 1)], this.p[Math.max(0, i - 1)]).transformDirection(_mi);
       _u.copy(_c).sub(this.J.hc).normalize();                                   // out from the skull: the flat of the lock lies against the head
       _s.crossVectors(_t, _u).normalize(); _u.crossVectors(_s, _t).normalize();
-      const k = i / (n - 1); let w = w0 + (w1 - w0) * Math.pow(k, o.taper || 1.3);
+      const k = i / (n - 1); let w = (w0 + (w1 - w0) * Math.pow(k, o.taper || 1.3)) * 1.12 * (1 + 0.32 * Math.sin(Math.min(1, k * 1.5) * Math.PI));   // a fuller anime lock: it swells, then comes to a point
       if (o.braid) w *= 0.78 + 0.32 * Math.abs(Math.sin(k * o.braid * Math.PI));
       if (i === 0) w *= o.rootW || 0.85;
-      for (let j = 0; j < rad; j++) { const ang = j / rad * Math.PI * 2, cs = Math.cos(ang) * w, sn = Math.sin(ang) * w * flat; pos.setXYZ(i * rad + j, _c.x + _s.x * cs + _u.x * sn, _c.y + _s.y * cs + _u.y * sn, _c.z + _s.z * cs + _u.z * sn); }
+      for (let j = 0; j < rad; j++) { const ang = j / rad * Math.PI * 2, ca = Math.cos(ang), cs = Math.sign(ca) * Math.pow(Math.abs(ca), 0.75) * w, sn = Math.sin(ang) * w * flat * (0.7 + 0.3 * Math.abs(ca));   /* a flat, leaf-shaped section */ pos.setXYZ(i * rad + j, _c.x + _s.x * cs + _u.x * sn, _c.y + _s.y * cs + _u.y * sn, _c.z + _s.z * cs + _u.z * sn); }
     }
     _c.copy(this.p[n - 1]).applyMatrix4(_mi); _t.subVectors(this.p[n - 1], this.p[n - 2]).transformDirection(_mi).multiplyScalar(w1 * 2); pos.setXYZ(n * rad, _c.x + _t.x, _c.y + _t.y, _c.z + _t.z);
     pos.needsUpdate = true; this.geo.computeVertexNormals();
@@ -506,6 +506,18 @@
   // ---------------------------------------------------------------- cloth
   // A sheet of points (or a ring, for a skirt) simulated in the world: the top row pinned to the body, the rest
   // falling, held at their spacing, pushed out of the legs and hips. Drawn in the figure's own space, edged in ink.
+  // cloth, painted: soft vertical folds that deepen toward the hem, a fine light seam along each, and a darker hem band
+  let foldTex = null; const clothMats = {};
+  function clothMat(col) {
+    if (clothMats[col]) return clothMats[col];
+    if (!foldTex) { const c = document.createElement('canvas'); c.width = 128; c.height = 128; const g = c.getContext('2d'); g.fillStyle = '#ffffff'; g.fillRect(0, 0, 128, 128);
+      for (let i = 0; i < 4; i++) { const x = i * 32 + 16, gr = g.createLinearGradient(x - 14, 0, x + 14, 0); gr.addColorStop(0, 'rgba(70,50,110,0)'); gr.addColorStop(0.5, 'rgba(70,50,110,0.22)'); gr.addColorStop(1, 'rgba(70,50,110,0)');
+        g.fillStyle = gr; g.beginPath(); g.moveTo(x - 3, 0); g.lineTo(x + 3, 0); g.lineTo(x + 14, 128); g.lineTo(x - 14, 128); g.fill();
+        g.strokeStyle = 'rgba(255,255,255,0.35)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x + 8, 20); g.lineTo(x + 12, 120); g.stroke(); }
+      const hb = g.createLinearGradient(0, 108, 0, 128); hb.addColorStop(0, 'rgba(50,30,80,0)'); hb.addColorStop(0.4, 'rgba(50,30,80,0.3)'); hb.addColorStop(1, 'rgba(50,30,80,0.38)'); g.fillStyle = hb; g.fillRect(0, 108, 128, 20);
+      foldTex = new THREE.CanvasTexture(c); foldTex.wrapS = THREE.RepeatWrapping; foldTex.colorSpace = THREE.SRGBColorSpace; }
+    const m = new THREE.MeshToonMaterial({ color: col, map: foldTex, gradientMap: S.gfx.gmap, side: THREE.DoubleSide }); S.gfx.rimify(m, 0.45); return (clothMats[col] = m);
+  }
   function cloth(root, o) {
     const cols = o.cols, rows = o.rows, ring = o.ring, wrap = ring && !o.gap, H = o.H, rest = [];   // a coat is a ring open at the front (gap)
     for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
@@ -516,7 +528,8 @@
     const cc = wrap ? cols + 1 : cols, geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(rows * cc * 3), 3));
     const idx = []; for (let r = 0; r < rows - 1; r++) for (let c = 0; c < cc - 1; c++) { const a = r * cc + c, b = a + 1, d = a + cc, e = d + 1; idx.push(a, d, b, b, d, e); }
     geo.setIndex(idx);
-    const mesh = new THREE.Mesh(geo, S.gfx.mat(o.col, { side: THREE.DoubleSide })); mesh.castShadow = true; mesh.frustumCulled = false; root.add(mesh);
+    { const uv = new Float32Array(rows * cc * 2); for (let r = 0; r < rows; r++) for (let c = 0; c < cc; c++) { uv[(r * cc + c) * 2] = c / (cc - 1) * (ring ? 6 : 3); uv[(r * cc + c) * 2 + 1] = 1 - r / (rows - 1); } geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); }
+    const mesh = new THREE.Mesh(geo, clothMat(o.col)); mesh.castShadow = true; mesh.frustumCulled = false; root.add(mesh);
     const nEdge = wrap ? cols + 1 : cols * 2 + rows * 2, eg = new THREE.BufferGeometry(); eg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(nEdge * 3), 3));
     const edge = new THREE.Line(eg, new THREE.LineBasicMaterial({ color: ring && o.trim ? o.trim : '#140f24' })); edge.frustumCulled = false; root.add(edge);
     return { cloth: true, o, cols, rows, ring, wrap, rest, mesh, geo, edge, p: null, q: null };

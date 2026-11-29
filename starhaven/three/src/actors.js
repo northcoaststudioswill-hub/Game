@@ -87,6 +87,9 @@
     else { const gh = S.world.height(p.pos.x, p.pos.z); p.pos.y = S.damp(p.pos.y, S.world.onBridge(p.pos.x, p.pos.z) ? Math.max(gh, S.world.bridgeY(p.pos.x)) : gh, 20, dt); }
     // ---- her figure
     const f = p.fig; f.group.position.copy(p.pos); f.group.rotation.y = p.yaw;
+    p.breathT = (p.breathT || 0) - dt;   // her breath, in the cold Below
+    if (p.breathT < 0 && !S.world.inDawn(p.pos.z) && !S.world.inUmbra(p.pos.z) && !S.world.inStar(p.pos.x)) { p.breathT = p.speed > 3 ? 0.9 : 2.4; const J = f.J, hp = new THREE.Vector3(0, (J.headR || 0.13) * 0.4, (J.headR || 0.13) * 1.1).applyMatrix4(J.head.matrixWorld);
+      S.fx.burst(hp, ['#ffffff', '#eef2ff'], 4, 0.4, 0.22, { life: 1.1, drag: 1.5, up: 0.25, dir: v3(Math.sin(p.yaw) * 0.4, 0, Math.cos(p.yaw) * 0.4) }); }
     p.squash = S.damp(p.squash || 0, 0, 12, dt); f.group.scale.set(1 + p.squash * 0.5, 1 - p.squash, 1 + p.squash * 0.5);   // a little squash when she lands hard
     const a = f.anim; a.speed = p.state === 'free' || p.state === 'bow' || p.state === 'scripted' ? p.speed : 0; a.armed = A.wolves.some(w => !w.dead && w.aggro);
     if (p.flipT > 0) p.flipT -= dt;

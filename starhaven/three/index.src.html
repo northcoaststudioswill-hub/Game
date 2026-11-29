@@ -233,6 +233,18 @@ body.hi-contrast #dialog.narr { background: #fff8e8 !important; } body.hi-contra
 #hint.on { opacity: 1; translate: -50% 0; } #hint .hi { color: var(--gold); line-height: 0; } #hint b { display: block; font: 800 12px var(--display); letter-spacing: .1em; } #hint small { display: block; font: italic 13px var(--body); opacity: .85; }
 @media (orientation: portrait) { #hint { bottom: calc(max(16px, env(safe-area-inset-bottom)) + 210px); } }
 body.talking #marker, body.talking #hint, body.titling #marker, body.titling #hint { opacity: 0 !important; }
+/* ---- UI art: a painted gold title logo, ornamental corners on the panels */
+#title h1.logo { background: linear-gradient(180deg, #fff8e0 0%, #ffe08a 40%, #e8a840 62%, #fff0c0 100%); -webkit-background-clip: text; background-clip: text; color: transparent;
+  text-shadow: none; filter: drop-shadow(0 3px 0 #2a1e3a) drop-shadow(0 0 22px rgba(255,200,110,.45)); position: relative; }
+#title h1.logo .star { -webkit-text-fill-color: #ffe8a0; font-size: .38em; vertical-align: middle; margin: 0 .35em; filter: drop-shadow(0 0 8px rgba(255,220,140,.9)); }
+#title h1.logo::after { content: ''; display: block; height: 2px; margin: 10px auto 0; width: 70%; background: linear-gradient(90deg, transparent, #e8c070, transparent); }
+#dialog::after, #menu .card::after { content: ''; position: absolute; inset: 5px; pointer-events: none; border-radius: inherit;
+  background: linear-gradient(#e8c070, #e8c070) left 8px top 0 / 18px 1.5px no-repeat, linear-gradient(#e8c070, #e8c070) left 0 top 8px / 1.5px 18px no-repeat,
+    linear-gradient(#e8c070, #e8c070) right 8px top 0 / 18px 1.5px no-repeat, linear-gradient(#e8c070, #e8c070) right 0 top 8px / 1.5px 18px no-repeat,
+    linear-gradient(#e8c070, #e8c070) left 8px bottom 0 / 18px 1.5px no-repeat, linear-gradient(#e8c070, #e8c070) left 0 bottom 8px / 1.5px 18px no-repeat,
+    linear-gradient(#e8c070, #e8c070) right 8px bottom 0 / 18px 1.5px no-repeat, linear-gradient(#e8c070, #e8c070) right 0 bottom 8px / 1.5px 18px no-repeat; opacity: .7; }
+#dialog.narr::after { opacity: .35; filter: sepia(1) saturate(.5); }
+#menu .card { position: relative; }
 </style>
 </head>
 <body class="titling">
@@ -264,7 +276,7 @@ body.talking #marker, body.talking #hint, body.titling #marker, body.titling #hi
 <div id="menu"><div class="card"></div></div>
 <div id="dialog"><canvas id="d-face" width="84" height="84"></canvas><div id="d-body"><div id="d-name"></div><div id="d-text"></div><div id="choices"></div></div><div id="d-next">TAP &#9656;</div></div>
 <div id="page"><div class="sheet"><h3></h3><canvas width="480" height="220"></canvas><p></p><small>TAP TO TURN THE PAGE</small></div></div>
-<div id="title"><div><h1>STARHAVEN</h1><p>Below the Horizon, a star's heart sells for a season of bread.</p><div id="title-btns"><button class="big" id="continue" hidden>CONTINUE</button><button class="big" id="start">BEGIN</button><button class="big ghost" id="chapters-btn">CHAPTERS</button></div>
+<div id="title"><div><h1 class="logo"><span class="star">&#10022;</span>STARHAVEN<span class="star">&#10022;</span></h1><p>Below the Horizon, a star's heart sells for a season of bread.</p><div id="title-btns"><button class="big" id="continue" hidden>CONTINUE</button><button class="big" id="start">BEGIN</button><button class="big ghost" id="chapters-btn">CHAPTERS</button></div>
   <div id="chapters" hidden></div>
   <small>Prologue &middot; a new journey, in three dimensions &middot; North Coast Studios with E Concepts</small></div></div>
 <div id="fade"></div>

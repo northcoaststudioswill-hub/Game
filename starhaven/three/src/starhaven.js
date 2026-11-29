@@ -29,7 +29,7 @@
         if (z > 37) { c.copy(sq); if (Math.abs(Math.hypot(lx, z - 44) - 5) < 0.3) c.set('#a8a0c8'); }
         else if (Math.abs(lx) < 3) { c.copy(cob).lerp(cobD, (Math.floor(x * 2.2) + Math.floor(z * 2.2)) % 2 ? 0.6 : 0); } else c.copy(slate);
         c.multiplyScalar(0.92 + S.noise2(x * 0.6, z * 0.6) * 0.16); col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; }
-      geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.computeVertexNormals(); const g = new THREE.Mesh(geo, S.gfx.mat('#ffffff', { vc: true })); g.receiveShadow = true; scene.add(g); }
+      geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.computeVertexNormals(); const g = new THREE.Mesh(geo, S.gfx.texMat('#ffffff', 'cobble', 14, 40, { vc: true })); g.receiveShadow = true; scene.add(g); }
     // Dusk townhouses up both sides of the road: tall and narrow, slate, gable-on to the street, arched windows and
     // doors, iron balconies, a silver star on every gable. All of them merged by material into a few meshes.
     const batch = new Batch(), pal = [['#5c5a7e', '#2c3a72'], ['#6a6690', '#3c2c66'], ['#50547a', '#263a6a'], ['#666284', '#30305e']];
@@ -145,12 +145,12 @@
   Batch.prototype.flush = function (scene) {
     for (const key in this.parts) {
       const list = this.parts[key]; let n = 0; for (const g of list) n += g.attributes.position.count;
-      const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3); let o = 0;
-      for (const g of list) { pos.set(g.attributes.position.array, o * 3); nor.set(g.attributes.normal.array, o * 3); o += g.attributes.position.count; }
-      const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); geo.computeBoundingSphere();
+      const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), uv = new Float32Array(n * 2); let o = 0;
+      for (const g of list) { pos.set(g.attributes.position.array, o * 3); nor.set(g.attributes.normal.array, o * 3); if (g.attributes.uv) uv.set(g.attributes.uv.array, o * 2); o += g.attributes.position.count; }
+      const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); geo.computeBoundingSphere();
       const [kind, col, extra] = key.split('|');
       if (kind === 'win') { const mesh = new THREE.Mesh(geo, S.gfx.mat('#4a4a7a', { flat: true })); scene.add(mesh); this.windows[+extra] = mesh; continue; }
-      const mesh = new THREE.Mesh(geo, S.gfx.mat(col, kind === 'flat' ? { flat: true } : {})); mesh.castShadow = kind !== 'trim'; mesh.receiveShadow = true; if (kind !== 'trim') S.gfx.ink(mesh, 1.1); scene.add(mesh);
+      const mesh = new THREE.Mesh(geo, kind === 'roof' ? S.gfx.texMat(col, 'shingle', 1.2, 1.2) : kind === 'wall' ? S.gfx.texMat(col, 'stone', 2, 3) : S.gfx.mat(col, kind === 'flat' ? { flat: true } : {})); mesh.castShadow = kind !== 'trim'; mesh.receiveShadow = true; if (kind !== 'trim') S.gfx.ink(mesh, 1.1); scene.add(mesh);
     }
   };
   const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler();
@@ -158,7 +158,7 @@
   const G = { box: (w, h, d) => new THREE.BoxGeometry(w, h, d), cyl: (r0, r1, h, n, open, a0, al) => new THREE.CylinderGeometry(r0, r1, h, n || 10, 1, !!open, a0 || 0, al == null ? Math.PI * 2 : al) };
   function nearestLamp(z) { let b = 0, bd = 1e9; St.LAMPS.forEach(([, lz], i) => { const d = Math.abs(lz - z); if (d < bd) { bd = d; b = i; } }); return b; }
   function townhouse(b, M0, o) {
-    const w = o.w, d = o.d, fh = 2.7, hb = o.floors * fh + 0.6, rh = w * 0.85, trim = 'trim|#c8c4dc', wall = 'solid|' + o.wall, roof = 'solid|' + o.roof, win = 'win|x|' + o.lamp, door = 'solid|#3a2a4e', iron = 'trim|#22202e';
+    const w = o.w, d = o.d, fh = 2.7, hb = o.floors * fh + 0.6, rh = w * 0.85, trim = 'trim|#c8c4dc', wall = 'wall|' + o.wall, roof = 'roof|' + o.roof, win = 'win|x|' + o.lamp, door = 'solid|#3a2a4e', iron = 'trim|#22202e';
     part(b, G.box(w + 0.3, 2.2, d + 0.3), 'solid|#3e3c56', M0, 0, -0.8, 0);                         // a plinth, deep enough for the slope
     part(b, G.box(w, hb, d), wall, M0, 0, hb / 2, 0);
     for (let f = 1; f <= o.floors; f++) part(b, G.box(w + 0.14, 0.14, d + 0.14), trim, M0, 0, 0.3 + f * fh, 0);   // string courses between floors

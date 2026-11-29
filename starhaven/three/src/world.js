@@ -106,7 +106,7 @@
       col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
     }
     geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.computeVertexNormals();
-    const ground = new THREE.Mesh(geo, S.gfx.mat('#ffffff', { vc: true })); ground.receiveShadow = true; scene.add(ground); W.ground = ground;
+    const ground = new THREE.Mesh(geo, S.gfx.texMat('#ffffff', 'snow', 40, 20, { vc: true }));   /* painted snow over the vertex colours */ ground.receiveShadow = true; scene.add(ground); W.ground = ground;
 
     const put = (obj, x, z, rot) => { obj.position.set(x, W.height(x, z), z); if (rot) obj.rotation.y = rot; scene.add(obj); return obj; };
     W.put = put;
@@ -277,12 +277,18 @@
     const n = 900, g = new THREE.BufferGeometry(), p = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) { p[i * 3] = (Math.random() - 0.5) * 60; p[i * 3 + 1] = Math.random() * 24; p[i * 3 + 2] = (Math.random() - 0.5) * 60; }
     g.setAttribute('position', new THREE.BufferAttribute(p, 3));
-    const pts = new THREE.Points(g, new THREE.PointsMaterial({ color: '#ffffff', size: 0.09, transparent: true, opacity: 0.85, depthWrite: false })); pts.frustumCulled = false; return pts;
+    // soft round flakes in three sizes: near ones larger and blurrier, so the snow has depth
+    const sz = new Float32Array(n); for (let i = 0; i < n; i++) sz[i] = [0.07, 0.11, 0.18][i % 3] * (0.8 + Math.random() * 0.4); g.setAttribute('sz', new THREE.BufferAttribute(sz, 1));
+    const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { op: { value: 0.9 } },
+      vertexShader: 'attribute float sz; varying float vB; void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv; float d = -mv.z; vB = clamp(1.0 - d / 6.0, 0.0, 1.0); gl_PointSize = sz * 520.0 / d * (1.0 + vB * 1.5); }',
+      fragmentShader: 'uniform float op; varying float vB; void main(){ float r = length(gl_PointCoord - 0.5); float a = smoothstep(0.5, mix(0.15, 0.42, vB), r); gl_FragColor = vec4(1.0, 1.0, 1.0, (1.0 - a) * op * mix(1.0, 0.5, vB)); }' });
+    const pts = new THREE.Points(g, mat); pts.frustumCulled = false; return pts;
   }
   W.tick = function (dt, t) {
     const cam = S.gfx.camera.position, p = W.snow.geometry.attributes.position, a = p.array;
     for (let i = 0; i < a.length; i += 3) {
-      a[i + 1] -= dt * (0.9 + (i % 7) * 0.08); a[i] += Math.sin(t * 0.7 + i) * dt * 0.3 + dt * 0.4;
+      const gust = Math.max(0, Math.sin(t * 0.13) - 0.7) * 10;   // now and then, a gust
+      a[i + 1] -= dt * (0.9 + (i % 7) * 0.08); a[i] += Math.sin(t * 0.7 + i) * dt * 0.3 + dt * (0.4 + gust);
       if (a[i + 1] < cam.y - 8) a[i + 1] += 24;
       if (a[i] - cam.x > 30) a[i] -= 60; if (a[i] - cam.x < -30) a[i] += 60; if (a[i + 2] - cam.z > 30) a[i + 2] -= 60; if (a[i + 2] - cam.z < -30) a[i + 2] += 60;
     }

@@ -46,6 +46,47 @@
     if (o.op) { m.transparent = true; m.opacity = o.op; m.depthWrite = false; }
     return (mats[key] = m);
   };
+  // ---- hand-painted textures, drawn once on canvases: light, multiplied over the colour of whatever wears them
+  const texs = {};
+  function paint(name) {
+    const N = 256, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d'); let h = 7 + name.length * 131; const r = () => ((h = (h * 1664525 + 1013904223) >>> 0) / 4294967296);
+    g.fillStyle = '#ffffff'; g.fillRect(0, 0, N, N);
+    if (name === 'snow') {   // soft drifts brushed in lavender, and a scatter of glints
+      for (let i = 0; i < 60; i++) { const x = r() * N, y = r() * N, w = 30 + r() * 70, gr = g.createRadialGradient(x, y, 0, x, y, w); gr.addColorStop(0, 'rgba(190,190,235,0.16)'); gr.addColorStop(1, 'rgba(190,190,235,0)'); g.fillStyle = gr; g.fillRect(x - w, y - w, w * 2, w * 2); }
+      g.strokeStyle = 'rgba(170,170,220,0.14)'; g.lineWidth = 2; for (let i = 0; i < 40; i++) { const x = r() * N, y = r() * N; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + 20, y - 6, x + 40 + r() * 30, y + r() * 6); g.stroke(); }
+      g.fillStyle = 'rgba(150,150,210,0.25)'; for (let i = 0; i < 220; i++) g.fillRect(r() * N, r() * N, 1.5, 1.5);
+    } else if (name === 'cobble') {   // rounded stones in rows, with dark joints
+      g.fillStyle = 'rgba(60,50,90,0.45)'; g.fillRect(0, 0, N, N);
+      for (let row = 0; row < 8; row++) for (let col = 0; col < 7; col++) { const w = N / 7, hh = N / 8, x = col * w + (row % 2) * w / 2 + (r() - 0.5) * 6, y = row * hh + (r() - 0.5) * 4, v = 225 + r() * 30;
+        g.fillStyle = `rgb(${v},${v},${v + 4})`; g.beginPath(); g.ellipse(x + w / 2, y + hh / 2, w * 0.44, hh * 0.4, (r() - 0.5) * 0.3, 0, 6.3); g.fill();
+        g.fillStyle = 'rgba(255,255,255,0.5)'; g.beginPath(); g.ellipse(x + w * 0.42, y + hh * 0.36, w * 0.18, hh * 0.1, -0.3, 0, 6.3); g.fill(); }
+    } else if (name === 'shingle') {   // overlapping rounded shingles, darker at their lower edge
+      for (let row = 0; row < 6; row++) for (let col = 0; col < 7; col++) { const w = N / 6, hh = N / 6, x = col * w - (row % 2) * w / 2, y = row * hh, gr = g.createLinearGradient(0, y, 0, y + hh);
+        gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.75, 'rgba(225,222,240,1)'); gr.addColorStop(1, 'rgba(150,140,190,1)'); g.fillStyle = gr;
+        g.beginPath(); g.moveTo(x + 2, y); g.lineTo(x + w - 2, y); g.lineTo(x + w - 2, y + hh * 0.7); g.quadraticCurveTo(x + w / 2, y + hh * 1.05, x + 2, y + hh * 0.7); g.closePath(); g.fill();
+        g.strokeStyle = 'rgba(70,55,110,0.4)'; g.lineWidth = 1.5; g.stroke(); }
+    } else if (name === 'stone') {   // ashlar blocks with mortar lines and a little texture in each
+      g.fillStyle = 'rgba(90,80,130,0.35)'; g.fillRect(0, 0, N, N);
+      for (let row = 0; row < 6; row++) for (let col = 0; col < 4; col++) { const w = N / 3.6, hh = N / 6, x = col * w - (row % 2) * w / 2 + 2, y = row * hh + 2, v = 232 + r() * 23;
+        g.fillStyle = `rgb(${v},${v},${Math.min(255, v + 6)})`; g.fillRect(x, y, w - 4, hh - 4); g.fillStyle = 'rgba(255,255,255,0.45)'; g.fillRect(x, y, w - 4, 3); }
+    } else if (name === 'plaster') {   // soft mottling, a few hairline cracks
+      for (let i = 0; i < 70; i++) { const x = r() * N, y = r() * N, w = 20 + r() * 50, gr = g.createRadialGradient(x, y, 0, x, y, w); gr.addColorStop(0, `rgba(${r() < 0.5 ? '200,170,150' : '180,170,210'},0.13)`); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(x - w, y - w, w * 2, w * 2); }
+      g.strokeStyle = 'rgba(120,100,120,0.25)'; g.lineWidth = 1; for (let i = 0; i < 5; i++) { let x = r() * N, y = r() * N; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 4; k++) { x += (r() - 0.5) * 20; y += 6 + r() * 10; g.lineTo(x, y); } g.stroke(); }
+    } else if (name === 'grass') {   // short brushed blades and a few flower dots
+      for (let i = 0; i < 600; i++) { const x = r() * N, y = r() * N, v = r(); g.strokeStyle = v < 0.5 ? 'rgba(80,140,80,0.22)' : 'rgba(255,255,220,0.35)'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (r() - 0.5) * 4, y - 5 - r() * 5); g.stroke(); }
+    } else if (name === 'paving') {   // large square flags, gold-veined
+      g.fillStyle = 'rgba(180,150,110,0.35)'; g.fillRect(0, 0, N, N);
+      for (let row = 0; row < 3; row++) for (let col = 0; col < 3; col++) { const s = N / 3, v = 238 + r() * 17; g.fillStyle = `rgb(${v},${Math.round(v * 0.985)},${Math.round(v * 0.95)})`; g.fillRect(col * s + 2, row * s + 2, s - 4, s - 4);
+        g.strokeStyle = 'rgba(210,170,90,0.35)'; g.lineWidth = 1; g.beginPath(); g.moveTo(col * s + r() * s, row * s + 4); g.quadraticCurveTo(col * s + r() * s, row * s + s / 2, col * s + r() * s, row * s + s - 4); g.stroke(); }
+    }
+    const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+  }
+  G.tex = function (name, rx, ry) { const k = name + rx + 'x' + ry; if (texs[k]) return texs[k]; const base = texs[name] || (texs[name] = paint(name)); const t = base.clone(); t.needsUpdate = true; t.repeat.set(rx || 1, ry || rx || 1); return (texs[k] = t); };
+  const tmats = {};
+  G.texMat = function (color, name, rx, ry, o) {   // a toon material wearing one of the painted textures
+    o = o || {}; const k = color + name + rx + 'x' + ry + (o.vc ? 'v' : '') + (o.side || ''); if (tmats[k]) return tmats[k];
+    const m = new THREE.MeshToonMaterial({ color, map: G.tex(name, rx, ry), gradientMap: G.gmap, vertexColors: !!o.vc }); if (o.side) m.side = o.side; if (!o.vc) G.rimify(m, 0.4); return (tmats[k] = m);
+  };
   G.glow = function (color, op) {   // unlit, for things that give off their own light
     const key = 'glow' + color + (op || 1); if (mats[key]) return mats[key];
     return (mats[key] = new THREE.MeshBasicMaterial({ color, transparent: op != null && op < 1, opacity: op == null ? 1 : op, fog: true }));
@@ -111,14 +152,14 @@
   }
   // an hour: the sky's three colours, the fog, the key light and the sky light, all set together
   G.HOURS = {
-    dusk: { top: '#5a6ac8', mid: '#c8a8e0', low: '#ffd0b8', fog: '#e0c8e0', near: 30, far: 150, key: '#ffe0c8', ki: 1.55, kp: [-40, 22, 30], hemiTop: '#dce4ff', hemiLow: '#a890c0', hi: 1.3, stars: 0.25, rim: '#ffd8e8' },
+    dusk: { top: '#4a5ac0', mid: '#e0a8c8', low: '#ffc890', fog: '#f0c8b8', near: 30, far: 150, key: '#ffd0a0', ki: 1.65, kp: [-40, 18, 30], hemiTop: '#e4dcff', hemiLow: '#b08898', hi: 1.28, stars: 0.25, rim: '#ffc8a0' },
     night: { top: '#1c2460', mid: '#4a5aa8', low: '#9a8ac8', fog: '#5a5a98', near: 22, far: 120, key: '#d0dcff', ki: 1.1, kp: [30, 50, -20], hemiTop: '#a8b8f0', hemiLow: '#4a4878', hi: 1.1, stars: 1, rim: '#b8c8ff' },
     dawnless: { top: '#2a3070', mid: '#7a78b8', low: '#f0c0c0', fog: '#9a90c0', near: 24, far: 130, key: '#fff0d8', ki: 1.35, kp: [60, 30, 0], hemiTop: '#c8d0ff', hemiLow: '#7a6a98', hi: 1.15, stars: 0.7, rim: '#ffe8d0' },
-    morning: { top: '#7aa8f0', mid: '#ffd8d0', low: '#fff2c8', fog: '#ffe8e0', near: 40, far: 170, key: '#fff0d0', ki: 1.6, kp: [60, 18, 10], hemiTop: '#fff4e8', hemiLow: '#c8a8b8', hi: 1.35, stars: 0, rim: '#fff0c0' },
+    morning: { top: '#88b0f0', mid: '#ffc8c0', low: '#ffe8b8', fog: '#ffdcd0', near: 40, far: 170, key: '#ffe4c0', ki: 1.7, kp: [60, 16, 10], hemiTop: '#fff0e8', hemiLow: '#d8a0b0', hi: 1.35, stars: 0, rim: '#ffd8b0' },
     eclipse: { top: '#06040e', mid: '#1e0e3a', low: '#5a2a7a', fog: '#24123e', near: 16, far: 90, key: '#a88aff', ki: 0.75, kp: [0, 50, 60], hemiTop: '#6a4aa8', hemiLow: '#1a1030', hi: 0.8, stars: 0.6, rim: '#b080ff' },
-    umbra: { top: '#04020a', mid: '#120828', low: '#2a1450', fog: '#0c0620', near: 14, far: 80, key: '#b8a0ff', ki: 1.0, kp: [-20, 40, 20], hemiTop: '#6a5aa8', hemiLow: '#140a28', hi: 0.95, stars: 1, rim: '#c0a0ff' },
-    starhaven: { top: '#080a24', mid: '#24265e', low: '#5a4280', fog: '#262650', near: 22, far: 120, key: '#c0c8ff', ki: 1.15, kp: [30, 50, -30], hemiTop: '#8a90d8', hemiLow: '#2a2440', hi: 1.05, stars: 1, rim: '#a8b8ff' },
-    wood: { top: '#6a8ae0', mid: '#bcd0f4', low: '#fbf6ff', fog: '#e2e8fa', near: 18, far: 100, key: '#fff8ec', ki: 1.45, kp: [-20, 40, 30], hemiTop: '#e8f0ff', hemiLow: '#9aa0c8', hi: 1.3, stars: 0.05, rim: '#e8f0ff' },
+    umbra: { top: '#030108', mid: '#1a0838', low: '#3a1470', fog: '#100424', near: 14, far: 80, key: '#c0a0ff', ki: 1.05, kp: [-20, 40, 20], hemiTop: '#7a5ac8', hemiLow: '#140828', hi: 0.95, stars: 1, rim: '#d0a8ff' },
+    starhaven: { top: '#060824', mid: '#1e2468', low: '#4a3880', fog: '#20224e', near: 22, far: 120, key: '#d0c8ff', ki: 1.15, kp: [30, 50, -30], hemiTop: '#8a90e0', hemiLow: '#3a2c40', hi: 1.05, stars: 1, rim: '#ffd890' },
+    wood: { top: '#4a78e0', mid: '#a8c8f4', low: '#eef4ff', fog: '#d4e0f8', near: 18, far: 100, key: '#f4f8ff', ki: 1.45, kp: [-20, 40, 30], hemiTop: '#dce8ff', hemiLow: '#8a98c8', hi: 1.3, stars: 0.05, rim: '#c8e0ff' },
   };
   G.hour = null;
   G.setHour = function (name, k) {   // k: 0..1 blend from the current hour (call every frame while it changes)
@@ -151,7 +192,11 @@
   // a glow sprite: light that spills into the air round a bright thing
   let glowTex = null;
   G.glowSprite = function (color, size, op) {
-    if (!glowTex) { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 1, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.3, 'rgba(255,255,255,0.45)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); glowTex = new THREE.CanvasTexture(c); }
+    if (!glowTex) {   // a glow in layers: a hot core, a soft falloff, and faint four-point sparkle rays
+      const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), gr = g.createRadialGradient(64, 64, 1, 64, 64, 64);
+      gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.08, 'rgba(255,255,255,0.95)'); gr.addColorStop(0.25, 'rgba(255,255,255,0.42)'); gr.addColorStop(0.6, 'rgba(255,255,255,0.1)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+      for (const [a, len] of [[0, 1], [Math.PI / 2, 1], [Math.PI / 4, 0.45], [-Math.PI / 4, 0.45]]) { g.save(); g.translate(64, 64); g.rotate(a); const lg = g.createLinearGradient(-64 * len, 0, 64 * len, 0); lg.addColorStop(0, 'rgba(255,255,255,0)'); lg.addColorStop(0.5, 'rgba(255,255,255,0.35)'); lg.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = lg; g.fillRect(-64 * len, -1.2, 128 * len, 2.4); g.restore(); }
+      glowTex = new THREE.CanvasTexture(c); }
     const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color, transparent: true, opacity: op == null ? 0.8 : op, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
     s.scale.set(size, size, 1); return s;
   };

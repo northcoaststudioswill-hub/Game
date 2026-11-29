@@ -23,14 +23,14 @@
   P.cottage = function (o) {
     const g = new THREE.Group(), w = o.w || 6, d = o.d || 5, h = o.h || 2.8, rh = o.rh || 2.4, wall = o.wall || '#7a5a44', roof = o.roof || '#4a3a48';
     const base = M(new THREE.BoxGeometry(w + 0.3, 0.6, d + 0.3), '#a8a8c8'); base.position.y = 0.3; g.add(base);
-    const body = M(new THREE.BoxGeometry(w, h, d), wall); body.position.y = 0.6 + h / 2; g.add(body);
+    const body = M(new THREE.BoxGeometry(w, h, d), wall, { mat: S.gfx.texMat(wall, 'plaster', 1.5, 1) }); body.position.y = 0.6 + h / 2; g.add(body);
     // timber framing: dark beams on the long walls
     for (const sz of [-1, 1]) for (let i = 0; i <= 3; i++) { const b = M(new THREE.BoxGeometry(0.16, h, 0.12), '#8a5a44', { ink: false }); b.position.set(-w / 2 + i * w / 3, 0.6 + h / 2, sz * (d / 2 + 0.04)); g.add(b); }
     { const b = M(new THREE.BoxGeometry(w, 0.16, 0.12), '#8a5a44', { ink: false }); b.position.set(0, 0.6 + h * 0.55, d / 2 + 0.05); g.add(b); }
     // the roof: a triangular prism, and the snow lying on it a little proud of the slates
     const shape = new THREE.Shape(); shape.moveTo(-w / 2 - 0.5, 0); shape.lineTo(0, rh); shape.lineTo(w / 2 + 0.5, 0); shape.lineTo(-w / 2 - 0.5, 0);
     const rg = new THREE.ExtrudeGeometry(shape, { depth: d + 0.8, bevelEnabled: false }); rg.translate(0, 0, -(d + 0.8) / 2);
-    const r = M(rg, roof); r.position.y = 0.6 + h; r.rotation.y = Math.PI / 2; r.scale.x = d / w > 1 ? 1 : 1; g.add(r);
+    const r = M(rg, roof, { mat: S.gfx.texMat(roof, 'shingle', 1.4, 1.4) }); r.position.y = 0.6 + h; r.rotation.y = Math.PI / 2; r.scale.x = d / w > 1 ? 1 : 1; g.add(r);
     const sg = new THREE.ExtrudeGeometry((() => { const s = new THREE.Shape(); s.moveTo(-w / 2 - 0.55, 0.15); s.lineTo(0, rh + 0.16); s.lineTo(w / 2 + 0.55, 0.15); s.lineTo(w / 2 + 0.3, 0.32); s.lineTo(0, rh + 0.02); s.lineTo(-w / 2 - 0.3, 0.32); return s; })(), { depth: d + 0.9, bevelEnabled: false }); sg.translate(0, 0, -(d + 0.9) / 2);
     const snow = M(sg, '#f4f6ff', { ink: false }); snow.position.y = 0.6 + h; snow.rotation.y = Math.PI / 2; g.add(snow);
     // gable ends

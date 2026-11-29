@@ -33,7 +33,7 @@
         else { c.copy(lawn).lerp(lawnL, S.noise2(x * 0.4, lz * 0.4)); }
         col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; }
       geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.computeVertexNormals();
-      const g = new THREE.Mesh(geo, S.gfx.mat('#ffffff', { vc: true })); g.receiveShadow = true; scene.add(g); }
+      const g = new THREE.Mesh(geo, S.gfx.texMat('#ffffff', 'paving', 22, 24, { vc: true })); g.receiveShadow = true; scene.add(g); }
     // flowers in the lawns: little five-dot heads in rose, cream and gold
     { const fl = []; for (let i = 0; i < 700; i++) { const x = S.lerp(B.x0, B.x1, S.rnd(i * 3.3 + 7)), lz = S.lerp(B.z0, B.z1, S.rnd(i * 5.1 + 3)); if (Dn.isPaved(x, lz)) continue; fl.push({ x, y: W.height(x, DZ + lz) + 0.08, z: DZ + lz, c: ['#ff9ab0', '#fff4dc', '#ffd27a', '#c8a8ff'][i % 4] }); }
       S.decor.inst(new THREE.IcosahedronGeometry(0.09, 0), '#ffffff', fl, { ink: false, cast: false }); }

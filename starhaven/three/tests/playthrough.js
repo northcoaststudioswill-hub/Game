@@ -125,11 +125,11 @@ const { chromium } = require('playwright'); const path = require('path'); const 
     await ev(() => { const c = SH.actors.npcs.find(q => q.id === 'caelum'), p = SH.actors.player; SH.story.lead = 5; c.walkTo = null; c.pos.set(500, 0, 38); p.pos.set(500, 0, 35); });
     await until(() => SH.flags.ch1Square, 20000); await talkThrough(0, 60000);
     for (let i = 0; i < 4; i++) {
-      await ev((i) => { const q = SH.star.names[i], p = SH.actors.player; p.pos.set(q.g.position.x, 0, q.g.position.z); }, i); await until((i) => SH.story.carry.has(i) && !SH.story.busy, 20000, i);
+      await ev((i) => { const q = SH.star.names[i], p = SH.actors.player; p.pos.set(q.g.position.x, 0, q.g.position.z); }, i); await advanceUntil(new Function('return SH.story.carry && SH.story.carry.has(' + i + ') && !SH.story.busy'), 0, 60000);
       if (i === 0) await check('A glowing name comes to her hand; GIVE shows by its owner', true);
       await ev((i) => { const id = ['dusk1', 'dusk2', 'dusk3', 'dusk4'][i], q = SH.actors.npcs.find(x => x.id === id), p = SH.actors.player; p.pos.set(q.pos.x + Math.sin(q.yaw) * 1.3, 0, q.pos.z + Math.cos(q.yaw) * 1.3); SH.cam.snapBehind(); }, i);
       await page.waitForTimeout(300); if (i === 0) await check('The TALK button reads GIVE with the name in hand', await ev(() => document.querySelector('.btn[data-act="interact"] .bl').textContent === 'GIVE'));
-      await key('e'); await talkThrough(0, 60000);
+      await key('e'); await advanceUntil(new Function('return SH.story.given > ' + i + ' && !SH.story.busy'), 0, 120000);
     }
     await check('Four names given back; four streets wake', await ev(() => SH.story.given === 4 && SH.star.lamps.every(l => l.lit)));
     await ev(() => { const p = SH.actors.player; p.pos.set(500, 0, 47.5); SH.cam.snapBehind(); }); await page.waitForTimeout(300); await key('e');
