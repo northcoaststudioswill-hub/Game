@@ -2467,6 +2467,8 @@ window.SH = window.SH || {};
     if (o.banner) { const bm = M0.clone().multiply(new THREE.Matrix4().makeTranslation(0, hb - 0.3, d / 2 + 0.12)); St.bannerSpots = St.bannerSpots || []; St.bannerSpots.push(bm); }
   }
 
+  // the wall, painted: a cool glow on the square
+  St.wallGlow = function () { const g = S.gfx.glowSprite('#a8b8ff', 16, 0.45); g.position.set(SX, St.height(SX, 50) + 3.2, St.WALL.z - 1.2); S.gfx.scene.add(g); };
   // a lamp coming alight: the glass warms to gold, light spills, and the nearest windows answer
   St.light = function (lamp) {
     if (lamp.lit) return; lamp.lit = true; const wi = St.lamps.indexOf(lamp); if (St.windowMeshes && St.windowMeshes[wi]) St.windowMeshes[wi].material = S.gfx.glow('#ffcf8a');   // the houses near it wake lamp.glass.material = S.gfx.glow('#ffd890'); lamp.glow.material.opacity = 0.85; lamp.t = 0;
@@ -4162,7 +4164,7 @@ window.SH = window.SH || {};
     S.gfx.scene.remove(cA); S.gfx.scene.remove(cB); S.audio.sfx('thud'); S.cam.shake(0.7); S.fx.burst(v3(X, H(X, -38) + 0.5, -38), ['#ffffff', '#c8a8ff', '#a8a4b8'], 30, 5, 0.3, { up: 2, life: 0.9 });
     p.fig.group.visible = true; p.hidden = false;
     let cl = a.npcs.find(n => n.id === 'caelum'); cl.pos.set(X + 1.2, H(X + 1.2, -37), -37); cl.yaw = Math.PI + 0.4; cl.fixed = false; cl.hidden = false;
-    let mi = a.npcs.find(n => n.id === 'mirelle'); if (!mi) mi = a.addNpc('mirelle', 'mirelle', X - 1.8, -21.5, 0.8, { talk: talkMirelle }); mi.hidden = false;
+    let mi = a.npcs.find(n => n.id === 'mirelle'); if (!mi) mi = a.addNpc('mirelle', 'mirelle', X - 4.8, -23.6, 0.6, { talk: talkMirelle }); mi.hidden = false;
     // the people of the road, who have forgotten what they are called
     if (!a.npcs.find(n => n.id === 'dusk1')) {
       const dusk = { top: '#4a4a78', topD: '#34345a', trim: '#c8c4dc' };
@@ -4213,10 +4215,84 @@ window.SH = window.SH || {};
         ['caelum', 'Here\'s the debt, Wren, the whole of it. Light the four lamps on the road. Give the wall back its sky. That\'s all.'],
         ['wren', 'That\'s all? You came all the way up the sky for some lamps and a painting?', 'ask'], ['caelum', 'They\'re very important lamps. And I have it on good authority you paint.', 'smile']]);
       S.ui.cine(false); S.cam.endCine(0.6);
-      await S.ui.fade(true);
-      await S.ui.page('TO BE CONTINUED', null, 'Next: Mirelle\'s four lamps, the first mural, and the truth on Caelum\'s roof. Thank you for playing this far.');
-      location.reload();
+      const cl = A().npcs.find(n => n.id === 'caelum'); cl.walkTo = null; cl.pos.set(X + 5.2, H(X + 5.2, 41), 41); cl.yaw = -2.2; cl.fixed = true; cl.talk = talkCaelumSquare; St.lead = null;
+      St.things.push(...S.star.lamps.map((l, i) => ({ id: 'lamp' + i, x: l.x, z: l.z, r: 2.2, label: 'LIGHT the lamp', fn: () => lightLamp(i) })));
+      St.things.push({ id: 'wall', x: X, z: W.z - 1.4, r: 3.2, label: 'PAINT the wall', fn: paintWall, hidden: true });
+      S.ui.goal('Light Mirelle\'s four lamps on the Lamp Road (0 of 4)');
     });
+  }
+  async function talkCaelumSquare() {
+    const n = S.star.lamps.filter(l => l.lit).length;
+    if (n < 4) await lines([['caelum', n ? 'That\'s ' + n + '. Can you hear it? The street remembering.' : 'The lamps first. Hold your hand up to one. It will know what you are.', 'smile']]);
+    else if (!F.mural) await lines([['caelum', 'The wall, then. Paint what you like. Stars are very forgiving about likenesses.', 'smile']]);
+    else await lines([['caelum', 'Debt paid. Come up to the roof later, if you like. There\'s something I owe you, too.', 'sad']]);
+  }
+  // ---- the lamps: she holds up her hand and the light in her goes across to the glass; the street near it remembers
+  const RENAME = [['dusk1', 'Tamsin', 'TAMSIN! It was Tamsin! Oh, I wrote it on the door last spring and rubbed it out!'], ['dusk2', 'Edmund', 'Edmund. She called me Edmund, and she put too much honey in the tea, every single morning.'],
+    ['dusk3', 'Bryn', 'Bryn. Bryn the baker. Not probably. Definitely. Who wants bread?'], ['dusk4', 'Wick', 'WICK! I\'m Wick! Everybody, I\'m WICK!']];
+  async function lightLamp(i) {
+    const l = S.star.lamps[i], p = A().player, t = St.things.find(q => q.id === 'lamp' + i); if (l.lit) return; t.done = true;
+    p.yaw = Math.atan2(l.x - p.pos.x, l.z - p.pos.z); p.pose = 'cheer'; S.audio.sfx('draw');
+    S.ui.cine(true); const H = S.star.height; S.cam.move(v3(l.x + 3.2, H(l.x, l.z) + 2.6, l.z - 3.2), v3(l.x, H(l.x, l.z) + 3.2, l.z), v3(l.x + 2.6, H(l.x, l.z) + 2.4, l.z - 2.6), v3(l.x, H(l.x, l.z) + 3.4, l.z), 2.6, 44);
+    for (let k = 0; k <= 10; k++) { const u = k / 10; S.fx.burst(v3(S.lerp(p.pos.x, l.x, u), S.lerp(p.pos.y + 2.0, H(l.x, l.z) + 3.95, u) + Math.sin(u * Math.PI) * 0.6, S.lerp(p.pos.z, l.z, u)), ['#c8a8ff', '#fff4dc'], 3, 0.4, 0.2, { life: 0.7, drag: 1 }); await wait(0.07); }
+    S.star.light(l); p.pose = null; S.cam.shake(0.2); await wait(0.9);
+    const [id, nm, line] = RENAME[i], n = A().npcs.find(q => q.id === id);
+    if (n) { S.ui.NAMES[id] = nm; n.fig.anim.storyExpr = 'joy'; S.cam.move(v3(n.pos.x + Math.sin(n.yaw) * 2.6, n.pos.y + 1.7, n.pos.z + Math.cos(n.yaw) * 2.6), v3(n.pos.x, n.pos.y + 1.4, n.pos.z), v3(n.pos.x + Math.sin(n.yaw) * 2.2, n.pos.y + 1.6, n.pos.z + Math.cos(n.yaw) * 2.2), v3(n.pos.x, n.pos.y + 1.45, n.pos.z), 3, 40);
+      await lines([['narr', 'Up and down that stretch of the road, windows warm, one after another, like people waking.'], [id, line, 'joy']]); }
+    S.ui.cine(false); S.cam.endCine(0.6);
+    const lit = S.star.lamps.filter(q => q.lit).length;
+    if (lit < 4) S.ui.goal('Light Mirelle\'s four lamps on the Lamp Road (' + lit + ' of 4)');
+    else { await lines([['mirelle', 'All four. All four! And my pole was right: Mirelle. I\'m Mirelle. I\'ll never scratch it off again.', 'joy'], ['caelum', 'Now the wall, Wren.', 'smile']]);
+      St.things.find(q => q.id === 'wall').hidden = false; S.ui.goal('Paint the sky back onto the wall in the Lamp Square'); }
+  }
+  // ---- the first mural: a constellation, star by star, placed by her hand
+  const CONST = [[0.18, 0.62], [0.3, 0.38], [0.44, 0.5], [0.52, 0.24], [0.64, 0.42], [0.78, 0.3], [0.86, 0.6]];   // where the old sky\'s stars were: faint marks in the plaster
+  function muralUI() {
+    return new Promise(res => {
+      document.body.classList.add('talking');
+      const wrap = document.createElement('div'); wrap.style.cssText = 'position:fixed;inset:0;z-index:7;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(6,4,20,.72);gap:10px;padding:12px';
+      const title = document.createElement('div'); title.textContent = 'THE FIRST MURAL'; title.style.cssText = 'font:800 15px Cinzel,Georgia,serif;letter-spacing:.3em;color:#fff6d8';
+      const hint = document.createElement('div'); hint.textContent = 'Touch the faint marks where the old stars were. Each one you touch, she paints.'; hint.style.cssText = 'font:italic 14px Georgia,serif;color:#e8dcc0;text-align:center;max-width:90vw';
+      const c = document.createElement('canvas'); c.width = 768; c.height = 384; c.style.cssText = 'width:min(92vw, calc(70vh * 2));aspect-ratio:2/1;border:3px solid #8a84a8;box-shadow:0 0 0 2px #14122a;touch-action:none;cursor:crosshair';
+      wrap.append(title, c, hint); document.body.appendChild(wrap);
+      const g = c.getContext('2d'), Wd = 768, Ht = 384, done = [];
+      const draw = (glow) => {
+        const gr = g.createLinearGradient(0, 0, 0, Ht); gr.addColorStop(0, '#141a4a'); gr.addColorStop(1, '#3a2a6a'); g.fillStyle = done.length ? gr : '#d8d0e4'; g.fillRect(0, 0, Wd, Ht);
+        if (!done.length) { for (let k = 0; k < 40; k++) { g.fillStyle = 'rgba(80,70,110,' + (0.05 + (k % 4) * 0.03) + ')'; g.fillRect((k * 97) % Wd, (k * 53) % Ht, 40 + (k % 5) * 30, 10); } }
+        else { g.fillStyle = 'rgba(255,255,255,0.7)'; for (let k = 0; k < 140; k++) { g.beginPath(); g.arc((k * 131) % Wd, (k * 71) % Ht, (k % 3) * 0.6 + 0.4, 0, 6.3); g.fill(); } }
+        g.strokeStyle = 'rgba(255,240,200,0.75)'; g.lineWidth = 3; g.beginPath(); done.forEach((i, k) => { const [x, y] = CONST[i]; k ? g.lineTo(x * Wd, y * Ht) : g.moveTo(x * Wd, y * Ht); }); g.stroke();
+        CONST.forEach(([x, y], i) => { const on = done.includes(i); g.save(); if (on) { g.shadowColor = '#ffe8a0'; g.shadowBlur = 24; g.fillStyle = '#fff8d8'; star(g, x * Wd, y * Ht, 14, 6); } else { g.strokeStyle = done.length ? 'rgba(255,255,255,0.35)' : 'rgba(90,80,120,0.6)'; g.lineWidth = 2; g.beginPath(); g.arc(x * Wd, y * Ht, 10 + (glow || 0) * 3, 0, 6.3); g.stroke(); } g.restore(); });
+      };
+      const star = (g, x, y, R, r) => { g.beginPath(); for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2 - Math.PI / 2, rr = k % 2 ? r : R; g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } g.closePath(); g.fill(); };
+      const tap = i => { if (done.includes(i)) return; done.push(i); S.audio.harp(done.length + 1); draw();
+        if (done.length === CONST.length) { hint.textContent = 'There. A constellation, where there was a wall.'; S.audio.sfx('chime'); setTimeout(() => { wrap.remove(); res(done.slice()); }, S.test && S.test.auto ? 200 : 1600); } };
+      c.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); const r = c.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+        let best = -1, bd = 0.07; CONST.forEach(([cx, cy], i) => { const d = Math.hypot((cx - x) * 2, cy - y); if (d < bd) { bd = d; best = i; } }); if (best >= 0) tap(best); });
+      let ph = 0; const iv = setInterval(() => { if (!wrap.isConnected) return clearInterval(iv); ph += 0.3; draw(Math.sin(ph) * 0.5 + 0.5); }, 120);
+      draw(); if (S.test && S.test.auto) CONST.forEach((_, i) => setTimeout(() => tap(i), 60 + i * 60));
+    });
+  }
+  async function paintWall(t) {
+    t.done = true; const X = S.star.SX, H = S.star.height, W = S.star.WALL;
+    S.ui.cine(true); S.cam.move(v3(X + 2, H(X, 44) + 2.2, 43), v3(X, H(X, 50) + 3.2, W.z), v3(X + 1, H(X, 44) + 2.4, 44.5), v3(X, H(X, 50) + 3.2, W.z), 3, 50);
+    await lines([['narr', 'In the plaster, if you look closely enough, there are marks where the old stars were. Mirelle brings a pot of the Dusk House\'s blue. Somebody brings a ladder.']]);
+    const order = await muralUI(); F.mural = order.join('');
+    const m = S.star.mural, g = m.ctx, Wd = m.canvas.width, Ht = m.canvas.height;   // the wall takes the painting
+    const gr = g.createLinearGradient(0, 0, 0, Ht); gr.addColorStop(0, '#141a4a'); gr.addColorStop(1, '#3a2a6a'); g.fillStyle = gr; g.fillRect(0, 0, Wd, Ht);
+    g.fillStyle = 'rgba(255,255,255,0.75)'; for (let k = 0; k < 90; k++) { g.beginPath(); g.arc((k * 131) % Wd, (k * 71) % Ht, (k % 3) * 0.5 + 0.4, 0, 6.3); g.fill(); }
+    g.strokeStyle = 'rgba(255,240,200,0.8)'; g.lineWidth = 2.5; g.beginPath(); order.forEach((i, k) => { const [x, y] = CONST[i]; k ? g.lineTo(x * Wd, y * Ht) : g.moveTo(x * Wd, y * Ht); }); g.stroke();
+    g.save(); g.shadowColor = '#ffe8a0'; g.shadowBlur = 18; g.fillStyle = '#fff8d8'; CONST.forEach(([x, y]) => { g.beginPath(); g.arc(x * Wd, y * Ht, 6, 0, 6.3); g.fill(); }); g.restore();
+    m.tex.needsUpdate = true; S.star.wallGlow();
+    if (S.star.ash) S.star.ash.visible = false; S.audio.sfx('stair');
+    await lines([['narr', 'When the last star goes on, the ash stops falling. Not slowly. All at once, as if someone had remembered to close a door.'],
+      ['mirelle', 'What do we call it? It needs a name. Everything up here needs a name; we found that out the hard way.', 'ask']]);
+    const c = await S.ui.choose(['"The Lantern."', '"The Wren."', '"Mirelle\'s Lamps."']); F.muralName = ['Lantern', 'Wren', 'Lamps'][c];
+    await lines(c === 1 ? [['caelum', 'The Wren. Bold. I approve. Now everyone in the city will have your name in their mouth, every clear night.', 'joy']] : c === 2 ? [['mirelle', 'MINE? On the wall? Forever?', 'joy'], ['caelum', 'Forever is a long time up here. But yes.', 'smile']] : [['caelum', 'The Lantern. Something to see by. That\'s what you are to this city tonight, whether you meant it or not.', 'smile']]);
+    await lines([['caelum', 'That\'s the debt paid, Wren. All of it.'], ['wren', 'Then why do you look like you\'re about to apologise?', 'ask'], ['caelum', '...Come up to the roof. Not now. Later. There\'s something you should hear, and I\'d rather say it somewhere with a view.', 'sad']]);
+    S.ui.cine(false); S.cam.endCine(0.6);
+    await S.ui.fade(true);
+    await S.ui.page('TO BE CONTINUED', null, 'Next: the truth on Caelum\'s roof, the Tether he tied while she was dead, and Rowan marching the Dawn on Dusk. Thank you for playing this far.');
+    location.reload();
   }
 })(window.SH);
 

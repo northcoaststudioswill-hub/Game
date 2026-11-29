@@ -174,6 +174,8 @@
     if (o.banner) { const bm = M0.clone().multiply(new THREE.Matrix4().makeTranslation(0, hb - 0.3, d / 2 + 0.12)); St.bannerSpots = St.bannerSpots || []; St.bannerSpots.push(bm); }
   }
 
+  // the wall, painted: a cool glow on the square
+  St.wallGlow = function () { const g = S.gfx.glowSprite('#a8b8ff', 16, 0.45); g.position.set(SX, St.height(SX, 50) + 3.2, St.WALL.z - 1.2); S.gfx.scene.add(g); };
   // a lamp coming alight: the glass warms to gold, light spills, and the nearest windows answer
   St.light = function (lamp) {
     if (lamp.lit) return; lamp.lit = true; const wi = St.lamps.indexOf(lamp); if (St.windowMeshes && St.windowMeshes[wi]) St.windowMeshes[wi].material = S.gfx.glow('#ffcf8a');   // the houses near it wake lamp.glass.material = S.gfx.glow('#ffd890'); lamp.glow.material.opacity = 0.85; lamp.t = 0;

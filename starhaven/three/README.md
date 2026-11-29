@@ -88,6 +88,13 @@ inside it) and works offline.
   telling; you can pet them. When a lamp is lit, the windows near it wake. A great pale moon over the palace,
   smoke from a few chimneys, the baker's door spilling warm light over a table of loaves, dead flower boxes and
   crates on the doorsteps.
+- **The lamps and the first mural:** Caelum names the debt: light the four lamps, give the wall back its sky. Hold
+  up your hand to a lamp and Wren's light crosses to the glass; the lamp burns, that stretch of the street's windows
+  wake, and someone gets their name back (Tamsin, who chalked guesses on her door; Edmund, whose wife put too much
+  honey in the tea; Bryn the baker, definitely; Wick, who was tired of being "you"), and Mirelle is sure of hers.
+  Then the mural: touch the faint marks where the old stars were and she paints them, one by one, joined into a
+  constellation on the wall. The ash stops falling. You choose its name (the Lantern, the Wren, or Mirelle's Lamps),
+  and Caelum asks her up to his roof.
 - **Polish in the new places:** in the Umbra, swallowed names drift through the void like whispers and violet
   crystals grow from the islands' edges; the Eclipse herself is glimpsed over the Weighing's pool when she speaks.
   In the Dawnhold, shafts of morning light slant in over the east wall and butterflies wander the lawns.
@@ -161,6 +168,7 @@ node starhaven/three/tests/umbra.js OUT_DIR      # the cell, Caelum's debt, the 
 node starhaven/three/tests/climb.js OUT_DIR      # a bot plays the Climb hop by hop: proves every gap, and that the dash gap needs the dash
 node starhaven/three/tests/ch1.js OUT_DIR        # Chapter 1 so far: the debt called in, the flight, Starhaven, Mirelle, the Lamp Road
 node starhaven/three/tests/starhaven.js OUT_DIR  # the Dusk city's street, its people and cats, and windows waking by a lit lamp
+node starhaven/three/tests/lamps.js OUT_DIR      # the four lamps and the names they give back, the mural, its name
 node starhaven/three/tests/maps.js OUT_DIR       # every area, from where you would stand in it
 node starhaven/three/tests/fight.js OUT_DIR      # cut trails, the finisher, a wolf's warning, a perfect dodge, the bow view, the lost names
 ```
