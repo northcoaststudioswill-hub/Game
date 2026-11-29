@@ -240,7 +240,7 @@
     if (f.ang <= f.rest) {
       f.ang = f.rest; f.state = 'down'; W.bridge.on = true; f.tree.rotation.z = f.ang;
       for (let i = 0; i < 6; i++) S.fx.burst(new THREE.Vector3(f.bx + 2 + i * 1.3, W.bridgeY(f.bx + 2 + i * 1.3) - 0.2, f.bz), ['#ffffff', '#e8eeff'], 5, 3.5, 0.5, { up: 2, life: 0.8, grav: 5, drag: 2 });
-      S.audio.sfx('thud'); S.cam.shake(0.9); if (S.story.event) S.story.event('bridge');
+      S.audio.sfx('thud'); S.cam.shake(0.9); S.fx.shockwave(new THREE.Vector3(f.bx + f.L / 2, W.bridgeY(f.bx + f.L / 2), f.bz), '#ffffff', 8, 0.9); if (S.story.event) S.story.event('bridge');
     }
     f.tree.rotation.z = f.ang;
   }

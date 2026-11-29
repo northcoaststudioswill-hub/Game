@@ -42,7 +42,12 @@
   }
   A.sfx = function (n) {
     switch (n) {
-      case 'step': hiss(0.07, 0.05, 1800, 900); break;            // boots in snow
+      case 'step':   // footsteps by surface: snow crunches, stone clicks, glass rings, grass whispers
+        if (A.surface === 'stone') { tone(180, 0.05, 'triangle', 0.025, -60); hiss(0.03, 0.03, 3000); }
+        else if (A.surface === 'glass') { tone(1600 + Math.random() * 400, 0.12, 'sine', 0.012); hiss(0.03, 0.02, 5000); }
+        else if (A.surface === 'grass') hiss(0.06, 0.025, 2600, 1800);
+        else hiss(0.07, 0.05, 1800, 900);
+        break;
       case 'swing': hiss(0.14, 0.09, 2400, 5200); break;
       case 'hit': tone(180, 0.12, 'square', 0.07, -90); hiss(0.08, 0.08, 900); break;
       case 'hurt': tone(240, 0.25, 'sawtooth', 0.06, -150); break;
@@ -62,6 +67,37 @@
       case 'thud': tone(70, 0.6, 'sine', 0.12, -40); hiss(0.5, 0.09, 400, 120); break;
       case 'howl': tone(300, 1.6, 'sawtooth', 0.04, 260); tone(302, 1.6, 'sine', 0.05, 250, 0.05); break;
       case 'stair': for (let i = 0; i < 12; i++) tone(262 * Math.pow(2, i / 12), 0.5, 'sine', 0.035, 0, i * 0.18); break;
+    }
+  };
+
+  // ---- the score: each place has its own, made of a soft pad on a slow chord progression and a few plucked notes
+  // over it, scheduled a little ahead of the audio clock. Changes of place crossfade.
+  const N = s => 440 * Math.pow(2, s / 12);   // semitones from A4
+  const SCORES = {
+    hollowmere: { chords: [[-9, -5, -2], [-14, -10, -7], [-12, -9, -5], [-7, -3, 0]], mel: [3, 5, 7, 10, 7, 5, 3, 0], beat: 0.72, padV: 0.016, melV: 0.018, wave: 'triangle' },
+    wood:       { chords: [[-12, -9, -5], [-16, -12, -9], [-14, -11, -7], [-12, -8, -5]], mel: [0, 3, 7, null, 5, 3, null, -2], beat: 0.95, padV: 0.014, melV: 0.013, wave: 'sine' },
+    dawnhold:   { chords: [[-5, -1, 2], [0, 4, 7], [-3, 0, 4], [-7, -3, 0]], mel: [7, 9, 11, 14, 12, 11, 9, 7, 4, 7], beat: 0.42, padV: 0.013, melV: 0.02, wave: 'triangle' },
+    umbra:      { chords: [[-24, -18, -13], [-25, -19, -14]], mel: [11, null, 6, null, null, 13, null, 1], beat: 1.3, padV: 0.02, melV: 0.011, wave: 'sine' },
+    starhaven:  { chords: [[-9, -5, 0], [-12, -8, -5], [-14, -10, -5], [-11, -7, -4]], mel: [0, 3, 5, 3, 8, 7, 5, 3], beat: 0.8, padV: 0.014, melV: 0.0, wave: 'triangle' },
+  };
+  let cur = null, nextT = 0, step = 0, musGain = null;
+  A.setMusic = function (name) {
+    if (!ac || name === cur) return; cur = name; step = 0; nextT = ac.currentTime + 0.4;
+    if (!musGain) { musGain = ac.createGain(); musGain.connect(master); }
+    musGain.gain.cancelScheduledValues(ac.currentTime); musGain.gain.setTargetAtTime(0, ac.currentTime, 0.3); musGain.gain.setTargetAtTime(1, ac.currentTime + 0.9, 0.8);
+  };
+  function note(f, dur, type, vol, t) {   // a note into the music bus, with a soft attack and a long tail
+    const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = f;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + Math.min(0.4, dur * 0.3)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(musGain); o.start(t); o.stop(t + dur + 0.05);
+  }
+  A.musicTick = function () {
+    if (!ac || !A.on || !cur || !musGain) return; const sc = SCORES[cur]; if (!sc) return;
+    while (nextT < ac.currentTime + 0.5) {
+      const bar = Math.floor(step / 8), ch = sc.chords[bar % sc.chords.length];
+      if (step % 8 === 0) for (const s of ch) { note(N(s), sc.beat * 8.4, 'sine', sc.padV, nextT); note(N(s) * 1.003, sc.beat * 8.4, sc.wave, sc.padV * 0.6, nextT); }   // the pad, slightly detuned
+      const m = sc.mel[step % sc.mel.length]; if (m != null && sc.melV > 0 && (step % 2 === 0 || cur === 'dawnhold')) note(N(m), sc.beat * 2.2, 'triangle', sc.melV, nextT);
+      step++; nextT += sc.beat;
     }
   };
 })(window.SH);

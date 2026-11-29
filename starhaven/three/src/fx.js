@@ -86,7 +86,16 @@
   FX.slow = function (k, dur) { if (k < slowK || slowT <= 0) slowK = k; slowT = Math.max(slowT, dur); };
   FX.timeScale = function () { return FX.scale; };
 
-  FX.tick = function (dt) {   // dt is real time, so the slow motion eases back at the same pace however slow it is
+  // a shockwave: a ring of light flattened on the ground (or standing up, facing the camera), racing outward and fading
+  const waves = []; let waveTex = null;
+  FX.shockwave = function (pos, col, maxR, dur, upright) {
+    if (!waveTex) { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), gr = g.createRadialGradient(64, 64, 40, 64, 64, 64); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.75, 'rgba(255,255,255,0.9)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); waveTex = new THREE.CanvasTexture(c); }
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ map: waveTex, color: col, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false }));
+    m.position.copy(pos); if (!upright) m.rotation.x = -Math.PI / 2; m.renderOrder = 28; S.gfx.scene.add(m); waves.push({ m, t: 0, dur: dur || 0.8, r: maxR || 6, upright });
+  };
+  FX.tick = function (dt) {
+    for (let i = waves.length - 1; i >= 0; i--) { const w = waves[i]; w.t += dt; const k = w.t / w.dur; if (k >= 1) { S.gfx.scene.remove(w.m); waves.splice(i, 1); continue; }
+      const s = 0.3 + S.smooth(k) * w.r; w.m.scale.set(s, s, 1); w.m.material.opacity = (1 - k) * 0.9; if (w.upright) w.m.lookAt(S.gfx.camera.position); }   // dt is real time, so the slow motion eases back at the same pace however slow it is
     if (slowT > 0) { slowT -= dt; FX.scale = slowK; if (slowT <= 0) slowK = 1; } else FX.scale = S.damp(FX.scale, 1, 9, dt);
     for (const p of sparks) {
       if (p.life <= 0) continue; p.life -= dt; if (p.life <= 0) { p.s.visible = false; continue; }

@@ -98,6 +98,14 @@
       const slab = M(new THREE.BoxGeometry(4, 2.4, 0.3), '#140c24', { mat: glass({ flat: true }), inkCol: '#8a6aff' }); slab.position.set(c.x - 1.2, c.top + 1.2, c.z + 4.6); scene.add(slab); U.climbParts.push(slab); slab.visible = false;
       const tally = new THREE.Mesh(new THREE.PlaneGeometry(3.8, 1.9), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(tc), transparent: true })); tally.position.set(c.x - 1.2, c.top + 1.2, c.z + 4.44); tally.rotation.y = Math.PI; scene.add(tally); U.climbParts.push(tally); tally.visible = false;
       }   // (no collider: it would reach up through the stair above)
+    // the ruins of something that stood here before the dark: broken arches, and chains hanging into nothing
+    for (const [x, y, lz, r, s] of [[-14, -6, 10, 0.5, 1.2], [13, -3, 30, -0.8, 1.5], [-18, 2, 40, 1.4, 1.0], [16, -10, 6, 2.2, 1.8], [-10, -14, 34, 0.2, 2.2]]) {
+      const g = new THREE.Group(); g.position.set(x, y, UZ + lz); g.rotation.set(0.2, r, 0.35); g.scale.setScalar(s); scene.add(g);
+      const arch = M(new THREE.TorusGeometry(2.2, 0.3, 6, 18, Math.PI * 0.8), '#1a1030', { mat: glass({ flat: true }), inkCol: '#8a6aff' }); g.add(arch);
+      for (const sd of [-1, 1]) { const p = M(new THREE.BoxGeometry(0.55, 3.2, 0.55), '#1a1030', { mat: glass({ flat: true }), inkCol: '#8a6aff' }); p.position.set(sd * 2.2, -1.6, 0); p.rotation.z = sd * 0.08; g.add(p); } }
+    U.chains = [];
+    for (const [x, lz, len] of [[-6, 12, 12], [6.5, 20, 16], [-5, 36, 14], [7, 66, 18], [-8, 80, 20]]) { const g = new THREE.Group(); g.position.set(x, 14, UZ + lz); scene.add(g);
+      for (let i = 0; i < len; i++) { const l = M(new THREE.TorusGeometry(0.16, 0.04, 4, 8), '#2a2040', { ink: false }); l.position.y = -i * 0.28; l.rotation.y = i % 2 ? Math.PI / 2 : 0; g.add(l); } U.chains.push({ g, ph: lz }); }
     // the void: shards drifting, stars far below and far above, a violet haze
     { const list = []; for (let i = 0; i < 140; i++) { const a = S.rnd(i * 3.3) * Math.PI * 2, r = 14 + S.rnd(i * 5.1) * 60; list.push({ x: Math.cos(a) * r, y: -30 + S.rnd(i * 2.2) * 50, z: UZ + 20 + Math.sin(a) * r, s: 0.4 + S.rnd(i * 7.7) * 2.2, sy: 1.5 + S.rnd(i) * 2, rx: S.rnd(i * 4) * 3, rz: S.rnd(i * 9) * 3 }); }
       U.shards = S.decor.inst(new THREE.OctahedronGeometry(1, 0), '#140c24', list, { mat: glass({ flat: true }), inkCol: '#6a4ad8', cast: false }); }
@@ -196,6 +204,7 @@
       if (p.gone) { p.fallT += dt; g.position.y = p.top - p.fallT * p.fallT * 6; g.rotation.z = p.fallT * 0.6; if (p.fallT > 3.2) { p.gone = false; p.shake = 0; g.position.set(p.x, p.top, p.z); g.rotation.z = 0; } } }
     if (U.lift && U.lift.s.visible) U.lift.s.material.opacity = 0.4 + Math.sin(t * 3) * 0.15;
     if (U.shards) U.shards.rotation.y += dt * 0.004;
+    for (const c of U.chains || []) c.g.rotation.z = Math.sin(t * 0.4 + c.ph) * 0.06;
     for (const a of U.altars) {
       if (a.going == null) { a.orb.position.y = a.y + Math.sin(t * 1.6 + a.x) * 0.08; continue; }
       a.going += dt * 0.35; const k = Math.min(1, a.going), wp = V(a.x, 1.6, a.z).lerp(V(0, 0.3, UZ + 24), S.smooth(k)); a.orb.position.set(wp.x - a.x, wp.y + Math.sin(k * Math.PI) * 1.5, wp.z - a.z); a.gl.position.copy(a.orb.position);

@@ -8,7 +8,7 @@
   const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
   const wait = s => new Promise(r => setTimeout(r, s * 1000 / (S.test && S.test.fast ? 8 : 1)));
   async function lines(list) { for (const [who, text, ex] of list) await U().say(who, text, ex); }
-  async function run(fn) { if (St.busy) return; St.busy = true; S.ui.syncTalk(); const p = A().player; p.control = false; p.vx = p.vz = 0; S.ui.prompt(null); try { await fn(); } finally { p.control = true; St.busy = false; S.ui.syncTalk(); for (const q of [p, ...A().npcs]) q.fig.anim.storyExpr = null; } }   // faces relax when the scene ends
+  async function run(fn) { if (St.busy) return; St.busy = true; S.ui.syncTalk(); const p = A().player; p.control = false; p.vx = p.vz = 0; S.ui.prompt(null); try { await fn(); } finally { p.control = true; St.busy = false; S.ui.syncTalk(); for (const q of [p, ...A().npcs]) { q.fig.anim.storyExpr = null; q.fig.anim.lookAt = null; } S.ui.lastSpeaker = null; } }   // faces relax when the scene ends
 
   // ---- the cast, where they stand at dusk
   St.setup = function () {
@@ -200,6 +200,8 @@
   St.tick = function (dt) {
     const p = A().player; if (!p) return;
     const ar = S.world.areaAt(p.pos.x, p.pos.z);
+    S.audio.setMusic(ar.id === 'road' ? 'hollowmere' : ar.id); S.audio.musicTick();   // each place its own music
+    S.audio.surface = ar.id === 'dawnhold' ? (S.dawn.isPaved(p.pos.x, p.pos.z - S.dawn.DZ) ? 'stone' : 'grass') : ar.id === 'umbra' ? 'glass' : ar.id === 'starhaven' ? 'stone' : 'snow';
     if (!St.seen[ar.id] && !St.busy && St.step !== 'night') { St.seen[ar.id] = 1; S.ui.area(ar.name, ar.sub); }
     St.hourK = S.clamp((St.hourK || 0) + dt * (St.hourSpeed || 0.4), 0, 1);
     if (St.step !== 'night' && St.step !== 'dawn' && St.step !== 'end') { const want = St.forceHour || ar.hour; if (want !== St.hourNow) { St.hourNow = want; St.hourK = 0; } if (St.hourK < 1) S.gfx.setHour(want, dt * 0.8); }
@@ -233,7 +235,8 @@
   }
   St.starHit = async function () {
     const st = A().star; if (st.fallen) return; st.fallen = true; F.shot = 1; St.step = 'fallen'; S.cam.lock = null;
-    S.audio.sfx('word');
+    S.audio.sfx('word'); S.fx.shockwave(st.g.position.clone(), '#fff0c0', 7, 1.0, true); S.fx.shockwave(v3(st.g.position.x, S.world.height(st.g.position.x, st.g.position.z) + 0.1, st.g.position.z), '#c8d0ff', 14, 1.6);
+    S.fx.burst(st.g.position.clone(), ['#ffffff', '#fff0c0', '#c8d0ff'], 40, 6, 0.3, { life: 1.2, drag: 1.5 });
     await run(async () => {
       S.ui.cine(true); const g = st.g.position;
       S.cam.move(v3(g.x - 6, 2.4, g.z + 4), v3(g.x, 1.4, g.z), v3(g.x - 3.5, 1.4, g.z + 2.4), v3(g.x, 0.6, g.z), 5, 38);
@@ -427,7 +430,7 @@
       await wait(0.8);
       S.audio.discord(); S.dawn.harpStop = true;
       await lines([['narr', 'The harp stops in the middle of a note. The light goes out of the paint first. Then out of the blossom.']]);
-      St.forceHour = 'eclipse'; St.hourK = 0; St.hourSpeed = 0.12; S.dawn.showEclipse(); S.dawn.darken = true; S.dawn.scatterDoves(); S.audio.sfx('howl'); S.cam.shake(0.5);
+      St.forceHour = 'eclipse'; St.hourK = 0; St.hourSpeed = 0.12; S.dawn.showEclipse(); S.fx.shockwave(v3(0, 0.15, D), '#6a4ad8', 40, 3.0); S.dawn.darken = true; S.dawn.scatterDoves(); S.audio.sfx('howl'); S.cam.shake(0.5);
       S.ui.cine(true); S.cam.move(v3(13, 2, D + 1), v3(0, 22, D + 60), v3(12, 1.6, D + 2.5), v3(0, 40, D + 90), 7, 50);
       await wait(2.4);
       await lines([['narr', 'Then out of the sky. Something has come over the sun: not a cloud. A hole, with white fire round its edge, and it is looking down.']]);
@@ -629,6 +632,7 @@
       await lines([['caelum', 'Not like this. Wren. Wren, listen to me. Take it.'], ['caelum', 'Half. Take half. I\'ll manage with the rest.']]);
       // she wakes Lit: her freckles glowing, a star's light in her, pulled toward him like gravity
       A().dressPlayer(Object.assign({}, p.over || {}, { lit: true, glowCol: '#c8a8ff' })); A().wristRing();
+      S.fx.shockwave(v3(p.pos.x, p.pos.y + 1, p.pos.z), '#c8a8ff', 5, 1.4, true); S.fx.burst(v3(p.pos.x, p.pos.y + 1, p.pos.z), ['#c8a8ff', '#fff0b0', '#ffffff'], 40, 3, 0.22, { life: 1.6, drag: 1.2, up: 0.5 });
       if (cl) { cl.hidden = false; cl.fixed = true; cl.pos.set(D.x - 1.6, D.top, D.z - 3.8); cl.yaw = 0.8; cl.fig.anim.storyExpr = 'sad'; }
       v.hidden = true; p.pose = null; p.hp = S.T.hearts; S.ui.wings(); p.fig.anim.storyExpr = 'surprise';
       p.yaw = Math.PI + 0.5; const fx = Math.sin(p.yaw), fz = Math.cos(p.yaw), hy = D.top + p.fig.H * 0.88;   // she turns to him; the camera finds her face
@@ -691,7 +695,7 @@
     for (let k = 0; k <= 70; k++) { const u = k / 70, e = u * u;
       cA.position.set(X + 10 - u * 10, 40 - e * 40 + H(X, -38) + 0.8, 10 - u * 48); cB.position.set(X + 12 - u * 10.8, 41 - e * 41 + H(X, -38) + 0.8, 12 - u * 48.5);
       S.fx.mote(cA.position, '#fff4dc', 0.8, 0.6); S.fx.mote(cB.position, '#c8a8ff', 0.8, 0.6); S.cam.shot.look.copy(cA.position); await wait(0.03); }
-    S.gfx.scene.remove(cA); S.gfx.scene.remove(cB); S.audio.sfx('thud'); S.cam.shake(0.7); S.fx.burst(v3(X, H(X, -38) + 0.5, -38), ['#ffffff', '#c8a8ff', '#a8a4b8'], 30, 5, 0.3, { up: 2, life: 0.9 });
+    S.gfx.scene.remove(cA); S.gfx.scene.remove(cB); S.audio.sfx('thud'); S.fx.shockwave(v3(X, H(X, -38) + 0.12, -38), '#c8a8ff', 10, 1.2); S.fx.shockwave(v3(X, H(X, -38) + 1, -38), '#ffffff', 4, 0.6, true); S.cam.shake(0.7); S.fx.burst(v3(X, H(X, -38) + 0.5, -38), ['#ffffff', '#c8a8ff', '#a8a4b8'], 30, 5, 0.3, { up: 2, life: 0.9 });
     p.fig.group.visible = true; p.hidden = false;
     let cl = a.npcs.find(n => n.id === 'caelum'); cl.pos.set(X + 1.2, H(X + 1.2, -37), -37); cl.yaw = Math.PI + 0.4; cl.fixed = false; cl.hidden = false;
     let mi = a.npcs.find(n => n.id === 'mirelle'); if (!mi) mi = a.addNpc('mirelle', 'mirelle', X - 4.8, -23.6, 0.6, { talk: talkMirelle }); mi.hidden = false;

@@ -597,6 +597,11 @@
       else if (ip === 'harp') { const pl = Math.sin(st.t * 5.5), pl2 = Math.sin(st.t * 4.3 + 1); set('shR', -0.75, 0.5, 0.05); set('shL', -0.85, -0.3, -0.05); set('elR', -1.25 + pl * 0.12); set('elL', -1.1 + pl2 * 0.12); set('wrR', 0.2, 0, 0.2 + pl * 0.2); set('neck', 0.2 + st.look[1] * 0.2, 0.2, 0.1); }   // plucking
       else if (ip === 'bounce') { const j = Math.abs(Math.sin(st.t * 3.2)); set('shR', 0.2, 0, -0.35 - j * 0.1); set('shL', 0.2, 0, 0.35 + j * 0.1); set('elR', -0.5); set('elL', -0.5); bob = j * 0.012 * H; }   // a child who cannot stand still
     }
+    // ---- in a scene, listeners turn their heads to whoever is speaking (and the speaker to whoever they speak to)
+    if (a.lookAt && !moving) {
+      const d = S.angDiff(yaw, Math.atan2(a.lookAt.x - gp.x, a.lookAt.z - gp.z)), dd = S.clamp(d, -1.1, 1.1), up = S.clamp((a.lookAt.y + 1.4 - gp.y - H * 0.92) * 0.15, -0.3, 0.3);
+      set('neck', -up * 0.5, dd * 0.45, 0); set('head', -up * 0.5, dd * 0.45, -dd * 0.06); if (Math.abs(d) > 0.9) set('chest', 0, S.clamp(d - 0.9 * Math.sign(d), -0.4, 0.4) * 0.6, 0);
+    }
     // ---- what they are doing, over the top
     const m = a.mode, k = a.k || 0;
     if (m === 'attack') {   // a coil, the cut whipping through, the follow-through. Cuts alternate sides; the third is overhead

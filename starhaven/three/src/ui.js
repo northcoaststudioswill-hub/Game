@@ -54,7 +54,11 @@
     if (!narr) { portrait(who); $('d-name').textContent = (U.NAMES[who] || who).toUpperCase(); }
     const el = $('d-text'); el.textContent = '';
     const speaker = S.actors.npcs.find(n => n.id === who) || (who === 'wren' ? S.actors.player : null);
-    if (speaker) { if (speaker === S.actors.player) speaker.speaking = true; else speaker.talking = true; speaker.fig.anim.storyExpr = expr || U.guessExpr(text); }
+    if (speaker) { if (speaker === S.actors.player) speaker.speaking = true; else speaker.talking = true; speaker.fig.anim.storyExpr = expr || U.guessExpr(text);
+      // everyone near turns to the speaker; the speaker looks at Wren (or, if it's Wren, at whoever spoke last)
+      const all = [S.actors.player, ...S.actors.npcs.filter(n => !n.hidden)];
+      for (const q of all) if (q !== speaker && q.pos.distanceTo(speaker.pos) < 9) q.fig.anim.lookAt = speaker.pos;
+      speaker.fig.anim.lookAt = speaker === S.actors.player ? (U.lastSpeaker && U.lastSpeaker !== speaker && !U.lastSpeaker.hidden ? U.lastSpeaker.pos : null) : S.actors.player.pos; U.lastSpeaker = speaker; }
     return new Promise(res => {
       let i = 0; const step = () => { if (!typing) return; i += 2; el.textContent = text.slice(0, i); if (i % 6 === 0) S.audio.sfx('talk'); if (i >= text.length) typing.done(); };
       const iv = setInterval(step, 22);

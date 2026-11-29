@@ -74,6 +74,26 @@
       [['#ffd27a', 'Dawn'], ['#9a7aff', 'Dusk'], ['#ff7a4a', 'Cinder']].forEach(([c], i) => { const j = M(new THREE.CylinderGeometry(0.11, 0.12, 0.22, 10), '#fbf6ec', { inkW: 0.5 }); j.position.set(-0.32 + i * 0.32, 1.0, 0); t.add(j);
         const p = new THREE.Mesh(new THREE.CircleGeometry(0.1, 12), S.gfx.glow(c)); p.rotation.x = -Math.PI / 2; p.position.set(-0.32 + i * 0.32, 1.115, 0); t.add(p); });
       W.circle(19.5, DZ + 3.2, 0.8, 1); }
+    // clipped hedges along the avenue's lawns, and topiary suns in gold-green
+    { const hedges = [], tops = [];
+      for (const sd of [-1, 1]) for (let i = 0; i < 6; i++) { const lz = -31 + i * 3.4, x = sd * 9.0; hedges.push({ x, y: W.height(x, DZ + lz) + 0.45, z: DZ + lz, sx: 1, sy: 1, sz: 1 }); W.box(x, DZ + lz, 0.5, 1.4, 0, 1); }
+      for (const [x, lz] of [[-10.5, -3], [10.5, -3], [-10.5, 13], [10.5, 13], [-4.5, 17], [4.5, 17]]) { tops.push({ x, y: W.height(x, DZ + lz) + 1.1, z: DZ + lz, s: 0.7 }); W.circle(x, DZ + lz, 0.6, 2); }
+      S.decor.inst(new THREE.BoxGeometry(1.0, 0.9, 2.8), '#5aa86a', hedges);
+      S.decor.inst(new THREE.IcosahedronGeometry(1, 1), '#7ac87a', tops, { flat: true });
+      S.decor.inst(new THREE.CylinderGeometry(0.3, 0.38, 0.6, 10), '#e8c070', tops.map(t => ({ x: t.x, y: t.y - 0.95, z: t.z }))); }
+    // a lily pool by the pavilion, gold fish moving under the pads
+    { const px = -16, pz = DZ + 14; const rim = M(new THREE.TorusGeometry(3.2, 0.22, 6, 32), '#fbf6ec'); rim.rotation.x = Math.PI / 2; rim.position.set(px, 0.12, pz); scene.add(rim);
+      const water = new THREE.Mesh(new THREE.CircleGeometry(3.1, 32), S.gfx.mat('#7ac0e0', { op: 0.85 })); water.rotation.x = -Math.PI / 2; water.position.set(px, 0.05, pz); scene.add(water); W.circle(px, pz, 3.3, 0.5);
+      const pads = []; for (let i = 0; i < 9; i++) { const a = i * 2.4, r = 0.8 + (i % 3) * 0.7; pads.push({ x: px + Math.cos(a) * r, y: 0.08, z: pz + Math.sin(a) * r, s: 0.5 + (i % 2) * 0.2, sy: 0.05 }); }
+      S.decor.inst(new THREE.CylinderGeometry(0.5, 0.5, 1, 10, 1, false, 0.3, Math.PI * 1.85), '#5ab070', pads, { ink: false });
+      S.decor.inst(new THREE.SphereGeometry(0.12, 8, 6), '#ffb8d0', pads.filter((p, i) => i % 3 === 0).map(p => ({ x: p.x, y: 0.18, z: p.z, s: 1, sy: 0.8 })), { ink: false });
+      Dn.fish = []; for (let i = 0; i < 4; i++) { const f = M(new THREE.ConeGeometry(0.08, 0.32, 6), '#ffa040', { ink: false }); f.rotation.x = Math.PI / 2; const g = new THREE.Group(); g.add(f); g.position.set(px, 0.04, pz); scene.add(g); Dn.fish.push({ g, ph: i * 1.6, c: V(px, 0, pz) }); } }
+    // gold sun banners hung on the inside of the walls
+    { const c = document.createElement('canvas'); c.width = 64; c.height = 160; const g = c.getContext('2d'); g.fillStyle = '#fff6e8'; g.fillRect(0, 0, 64, 160); g.fillStyle = '#e8c070'; g.fillRect(0, 0, 64, 8); g.fillRect(0, 150, 64, 10);
+      g.beginPath(); g.arc(32, 70, 16, 0, 6.3); g.fill(); for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2; g.fillRect(32 + Math.cos(a) * 22 - 2, 70 + Math.sin(a) * 22 - 2, 4, 4); }
+      const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+      for (const [x, lz, r] of [[B.x0 - 0.5, -24, Math.PI / 2], [B.x0 - 0.5, -8, Math.PI / 2], [B.x0 - 0.5, 8, Math.PI / 2], [B.x1 + 0.5, -24, -Math.PI / 2], [B.x1 + 0.5, -8, -Math.PI / 2], [B.x1 + 0.5, 12, -Math.PI / 2], [-12, B.z1 + 0.5, Math.PI], [12, B.z1 + 0.5, Math.PI]]) {
+        const b = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 3.4), new THREE.MeshBasicMaterial({ map: tex })); b.position.set(x, 2.9, DZ + lz); b.rotation.y = r; scene.add(b); } }
     // the sun on the rim of the world, never clearing it; and the sea of cloud all round
     { const sun = S.gfx.glowSprite('#fff0c0', 70, 0.9); sun.position.set(140, -4, DZ - 10); scene.add(sun); const sun2 = S.gfx.glowSprite('#ffb890', 160, 0.45); sun2.position.copy(sun.position); scene.add(sun2); Dn.sun = [sun, sun2]; }
     for (let i = 0; i < 70; i++) { const a = S.rnd(i * 3.1) * Math.PI * 2, r = 36 + S.rnd(i * 7.7) * 90, c = S.gfx.glowSprite(i % 3 ? '#ffffff' : '#ffe8f0', 22 + S.rnd(i) * 30, 0.75); c.material.blending = THREE.NormalBlending; c.position.set(Math.cos(a) * r, -9 - S.rnd(i * 2) * 6, DZ + Math.sin(a) * r); c.scale.y *= 0.45; scene.add(c); }
@@ -125,6 +145,7 @@
   Dn.tick = function (dt, t) {
     if (!Dn.built) return;
     if (Dn.fountain) S.props.tickFountain(Dn.fountain, t);
+    for (const f of Dn.fish || []) { const a = t * 0.5 + f.ph; f.g.position.set(f.c.x + Math.cos(a) * 1.8, 0.04, f.c.z + Math.sin(a * 1.3) * 1.6); f.g.rotation.y = Math.atan2(-Math.sin(a) * 1.8, Math.cos(a * 1.3) * 2.1); }
     for (const r of Dn.rays || []) { r.material.opacity = (Dn.darken ? 0 : 0.5) + Math.sin(t * 0.4 + r.position.z) * (Dn.darken ? 0 : 0.2); }
     for (const f of Dn.flies || []) { const a = t * 0.6 + f.ph; f.g.position.set(f.c.x + Math.sin(a) * 2.2 + Math.sin(a * 2.3) * 0.6, 0.9 + Math.sin(a * 1.7) * 0.5, f.c.z + Math.cos(a * 0.8) * 2.2); f.g.rotation.y = a; const fl = Math.sin(t * 18 + f.ph) * 1.1; f.g.children[0].rotation.y = fl; f.g.children[1].rotation.y = -fl; f.g.visible = !Dn.darken; }
     if (!Dn.doves) Dn.addDoves();

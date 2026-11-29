@@ -104,6 +104,17 @@
       for (const [dx, h, r] of [[0, 26, 3], [-6, 18, 2], [6, 20, 2.2], [-2, 34, 1.6]]) { const t = M(new THREE.CylinderGeometry(r, r * 1.15, h, 9), '#24244a', { ink: false }); t.position.set(SX + 4 + dx, 14 + h / 2, 108); scene.add(t);
         const rf = M(new THREE.ConeGeometry(r * 1.4, r * 3, 9), '#3a3a8a', { ink: false }); rf.position.set(SX + 4 + dx, 14 + h + r * 1.5, 108); scene.add(rf); }
       const star = S.gfx.glowSprite('#c8b8ff', 10, 0.5); star.position.set(SX + 2, 52, 108); scene.add(star); St.palaceStar = star; }
+    // washing strung high across the road between upper windows, stiff with cold; and a cart by the square
+    { const cols = ['#e8e0d0', '#6a8ad8', '#c86a7a', '#d8c8a0', '#8aa8c8']; const cl = [];
+      for (const z of [-24, -4.5, 18.5]) { const y = H(SX, z) + 5.6, pts = []; for (let k = 0; k <= 10; k++) { const u = k / 10; pts.push(V(SX - 5.3 + u * 10.6, y - Math.sin(u * Math.PI) * 0.6, z)); }
+        scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: '#2a2838' })));
+        for (let k = 1; k < 10; k += 2) { const p = pts[k]; cl.push({ x: p.x, y: p.y - 0.35, z, sx: 1, sy: 1, c: cols[(k + Math.round(z)) % 5] }); } }
+      S.decor.inst(new THREE.BoxGeometry(0.6, 0.65, 0.04), '#ffffff', cl, { ink: false, cast: false }); }
+    { const g = new THREE.Group(), x = SX + 5.4, z = 30; g.position.set(x, H(x, z), z); g.rotation.y = 0.4; scene.add(g);
+      const bed = M(new THREE.BoxGeometry(1.4, 0.4, 2.2), '#5a4a5a'); bed.position.y = 0.6; g.add(bed);
+      for (const sd of [-1, 1]) { const w = M(new THREE.TorusGeometry(0.4, 0.06, 6, 14), '#2a2838'); w.position.set(sd * 0.75, 0.4, 0.4); w.rotation.y = Math.PI / 2; g.add(w); }
+      for (let i = 0; i < 3; i++) { const sack = M(new THREE.SphereGeometry(0.28, 8, 6), '#a8988a'); sack.scale.y = 0.75; sack.position.set(-0.3 + i * 0.3, 0.95, -0.4 + (i % 2) * 0.5); g.add(sack); }
+      S.world.circle(x, z, 1.3, 1.5); }
     // the moon: huge and pale over the palace, with a ring of cold light
     { const m = new THREE.Mesh(new THREE.CircleGeometry(9, 40), new THREE.MeshBasicMaterial({ color: '#e8e8ff', fog: false })); m.position.set(SX - 30, 70, 160); m.lookAt(SX, 10, 0); scene.add(m);
       const mh = S.gfx.glowSprite('#b8c0ff', 60, 0.5); mh.position.copy(m.position); scene.add(mh);
@@ -204,6 +215,7 @@
   St.light = function (lamp) {
     if (lamp.lit) return; lamp.lit = true; const wi = St.lamps.indexOf(lamp); if (St.windowMeshes && St.windowMeshes[wi]) St.windowMeshes[wi].material = S.gfx.glow('#ffcf8a');   // the houses near it wake lamp.glass.material = S.gfx.glow('#ffd890'); lamp.glow.material.opacity = 0.85; lamp.t = 0;
     S.fx.burst(V(lamp.x, lamp.g.position.y + 3.95, lamp.z), ['#ffd890', '#fff4dc', '#c8a8ff'], 18, 2.5, 0.25, { life: 0.8 }); S.audio.sfx('chime');
+    S.fx.shockwave(V(lamp.x, lamp.g.position.y + 3.95, lamp.z), '#ffd890', 3, 0.7, true); S.fx.shockwave(V(lamp.x, lamp.g.position.y + 0.1, lamp.z), '#ffcf8a', 9, 1.4);   // light rolling out down the street
   };
   // a cat: a round body, a head with two ears, a tail that never stops
   function cat(col) {
