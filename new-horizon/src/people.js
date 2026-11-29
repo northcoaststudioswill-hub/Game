@@ -161,16 +161,18 @@
     if (hs === 'curly') for (var c = 0; c < 18; c++) { var an = c / 18 * Math.PI * 2; add(G.curl, hairM, Math.cos(an) * 0.092, 0.06 + Math.sin(c * 1.7) * 0.03 - (Math.sin(an) > 0.6 ? 0.03 : 0), Math.sin(an) * 0.09 - 0.015, head); }
     if (o.beard) add(G.beard, hairM, 0, -0.028, 0.018, head).scale.set(1.02, 1, 1.05);
     // clothing
-    if (gown) { add(G.gown, dbl(o.cloth), 0, 0, 0); add(G.sash, smat(o.accentSash || 0xC79A3E, { roughness: 0.4, metalness: 0.3 }), 0, 0.8, 0).rotation.x = Math.PI / 2; }
+    var cloths = [];
+    function hang(geo, m, y, scl, kind) { var pv = pivot(0, y, 0); var mm = add(geo, m, 0, -y, 0, pv); if (scl) mm.scale.set(scl[0], scl[1], scl[2]); cloths.push({ p: pv, kind: kind, vx: 0, vz: 0, x: 0, z: 0 }); return mm; }
+    if (gown) { hang(G.gown, dbl(o.cloth), 0.8, null, 'skirt'); add(G.sash, smat(o.accentSash || 0xC79A3E, { roughness: 0.4, metalness: 0.3 }), 0, 0.8, 0).rotation.x = Math.PI / 2; }
     else { add(G.belt, smat(0x2A1E14), 0, 0.765, 0).rotation.x = Math.PI / 2; add(G.buckle, smat(0xC79A3E, { metalness: 0.5, roughness: 0.4 }), 0, 0.765, 0.122, g, false); }
     if (o.style === 'coat' || o.style === 'suit') {
-      add(G.coatTail, dbl(o.cloth), 0, 0, 0).scale.set(1, 1, 0.8);
+      hang(G.coatTail, dbl(o.cloth), 0.79, [1, 1, 0.8], 'tail');
       var lapM = smat(shade(o.cloth, 0.72));
       var l1 = add(G.lapel, lapM, -0.045, 0.97, 0.108, g, false); l1.rotation.z = -0.35; var l2 = add(G.lapel, lapM, 0.045, 0.97, 0.108, g, false); l2.rotation.z = 0.35;
       for (var b = 0; b < 3; b++) add(G.button, smat(0xC79A3E, { metalness: 0.5, roughness: 0.4 }), 0, 0.92 - b * 0.06, 0.11, g, false);
       if (o.style === 'suit') { add(G.tie, smat(o.tie || 0x2A3A6A), 0, 0.98, 0.113, g, false); add(new T.BoxGeometry(0.06, 0.1, 0.008), smat(0xEDE8E0), 0, 1.02, 0.108, g, false); }
     }
-    if (o.accent) add(o.blanket ? G.blanket : G.shawl, dbl(o.accent), 0, 0, 0).scale.set(1, 1, 0.85);
+    if (o.accent) hang(o.blanket ? G.blanket : G.shawl, dbl(o.accent), 1.1, [1, 1, 0.85], o.blanket ? 'blanket' : 'shawl');
     if (o.bag) { add(G.pack, smat(0x5A4430), 0, 0.88, -0.14); add(G.strap, smat(0x3A2A1A), -0.08, 0.93, 0.1, g, false); add(G.strap, smat(0x3A2A1A), 0.08, 0.93, 0.1, g, false); }
     // hats
     var hatC = o.hatColor || shade(o.cloth, 0.8), hm = smat(hatC, null, 'fabric'), ht = o.hat;
@@ -209,7 +211,7 @@
     var rootG = new T.Group(); rootG.add(g);
     var ring = null;
     if (o.ring !== false) { ring = new T.Mesh(G.ring, new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0 })); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.04; rootG.add(ring); }
-    return { gait: GAITS[o.gait] || GAITS.normal, root: rootG, fig: fig, torso: torso, ring: ring, legL: L[0], kneeL: L[1], legR: Rg[0], kneeR: Rg[1], armL: AL[0], elbowL: AL[1], armR: AR[0], elbowR: AR[1], head: head, face: face, blink: Math.random() * 4, breath: Math.random() * 6 };
+    return { cloths: cloths, habitKind: o.habit || null, habitT: 3 + Math.random() * 6, gait: GAITS[o.gait] || GAITS.normal, root: rootG, fig: fig, torso: torso, ring: ring, legL: L[0], kneeL: L[1], legR: Rg[0], kneeR: Rg[1], armL: AL[0], elbowL: AL[1], armR: AR[0], elbowR: AR[1], head: head, face: face, blink: Math.random() * 4, breath: Math.random() * 6 };
   }
 
   function express(m, kind, dt) {
@@ -265,5 +267,40 @@
   // reach one hand toward a point given in the figure's local x (>0 = the +x side)
   function reach(m, localX, k) { k = k == null ? 1 : k; if (localX > 0) { m.armR.rotation.x = -0.32 * k; m.armR.rotation.z = 0.5 * k; m.elbowR.rotation.x = -0.2; } else { m.armL.rotation.x = -0.32 * k; m.armL.rotation.z = -0.5 * k; m.elbowL.rotation.x = -0.2; } }
   function hug(m) { m.armL.rotation.set(-1.3, 0, 0.42); m.armR.rotation.set(-1.3, 0, -0.42); m.elbowL.rotation.x = m.elbowR.rotation.x = -1.55; m.head.rotation.x = 0.12; }
-  root.NH_PEOPLE = { emote: emote, reach: reach, hug: hug, gesture: gesture, GAITS: GAITS, make: make, express: express, bend: bend, fromRoster: fromRoster, SKIN: SKIN };
+  // cloth swings on a spring: trails behind when walking, sways with the step, floats in water
+  function clothTick(m, speed, phase, dt, wade) {
+    if (!m.cloths || !m.cloths.length) return;
+    dt = Math.min(0.05, dt || 0.016);
+    m.cloths.forEach(function (c) {
+      var heavy = c.kind === 'blanket' ? 0.6 : (c.kind === 'skirt' ? 1 : 0.8);
+      var tx = Math.min(0.32, speed * 0.09) * heavy + (wade > 0.2 ? 0.1 : 0), tz = Math.sin(phase) * 0.06 * Math.min(1, speed / 2) * heavy;
+      if (wade > 0.3 && c.kind === 'skirt') { tx += Math.sin(phase * 0.5 + 1) * 0.05; }
+      c.vx += (tx - c.x) * 40 * dt; c.vz += (tz - c.z) * 40 * dt; c.vx *= 0.86; c.vz *= 0.86; c.x += c.vx * dt * 8; c.z += c.vz * dt * 8;
+      c.p.rotation.x = c.x; c.p.rotation.z = c.z;
+      var fl = wade > 0.35 && c.kind === 'skirt' ? 1 + Math.min(0.35, (wade - 0.35) * 0.4) : 1; c.p.scale.set(fl, 1, fl);
+    });
+  }
+  // one small habit each, played every few seconds while standing still
+  function habit(m, kind, t, dt) {
+    if (!kind) return false;
+    m.habitT -= dt || 0.016;
+    if (m.habitT > 1.8) return false;
+    if (m.habitT < 0) { m.habitT = 6 + Math.random() * 6; return false; }
+    var k = Math.sin(Math.max(0, Math.min(1, (1.8 - m.habitT) / 1.8)) * Math.PI), w = Math.sin(t * 9) * 0.06;
+    function armTo(arm, el, x, z, e) { arm.rotation.x += (x - arm.rotation.x) * k; arm.rotation.z += (z - arm.rotation.z) * k; el.rotation.x += (e - el.rotation.x) * k; }
+    if (kind === 'pearls' || kind === 'collar') armTo(m.armR, m.elbowR, -0.6, -0.55, -2.4 + w);
+    else if (kind === 'pocket') armTo(m.armR, m.elbowR, -0.35, -0.35, -1.3 + w);
+    else if (kind === 'headphones' || kind === 'cap' || kind === 'hair') armTo(m.armR, m.elbowR, -2.4, 0.2, -1.9 + w);
+    else if (kind === 'glasses') armTo(m.armR, m.elbowR, -1.1, -0.45, -2.6);
+    else if (kind === 'watch') { armTo(m.armL, m.elbowL, -0.9, 0.35, -1.7); m.head.rotation.x += 0.3 * k; }
+    else if (kind === 'wring' || kind === 'pray') { armTo(m.armL, m.elbowL, -0.5, 0.33, kind === 'pray' ? -1.9 : -1.3 + w); armTo(m.armR, m.elbowR, -0.5, -0.33, kind === 'pray' ? -1.9 : -1.3 - w); if (kind === 'pray') m.head.rotation.x += 0.25 * k; }
+    else if (kind === 'look') { m.head.rotation.y = Math.sin(t * 1.4) * 0.6 * k; }
+    else if (kind === 'cough') { armTo(m.armR, m.elbowR, -0.7, -0.4, -2.3); m.fig.rotation.x += Math.abs(Math.sin(t * 14)) * 0.08 * k; }
+    else if (kind === 'belly') { armTo(m.armL, m.elbowL, -0.3, 0.2, -1.2); armTo(m.armR, m.elbowR, -0.3, -0.2, -1.2); }
+    else if (kind === 'stretch') { armTo(m.armL, m.elbowL, 0.5, -0.2, -1.6); armTo(m.armR, m.elbowR, 0.5, 0.2, -1.6); m.fig.rotation.x -= 0.08 * k; }
+    else if (kind === 'tools' || kind === 'satchel') armTo(m.armR, m.elbowR, -0.15, 0.25, -0.6);
+    else if (kind === 'clutch') { armTo(m.armL, m.elbowL, -0.6, 0.3, -1.6); armTo(m.armR, m.elbowR, -0.6, -0.3, -1.6); }
+    return true;
+  }
+  root.NH_PEOPLE = { clothTick: clothTick, habit: habit, emote: emote, reach: reach, hug: hug, gesture: gesture, GAITS: GAITS, make: make, express: express, bend: bend, fromRoster: fromRoster, SKIN: SKIN };
 })(typeof window !== 'undefined' ? window : this);

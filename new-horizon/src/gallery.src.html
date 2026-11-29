@@ -162,6 +162,8 @@ dl.facts dd { margin: 0; }
     if (act === 'swim') { m.fig.position.y = -0.55; m.armL.rotation.x = -2.7 + Math.sin(t * 6) * 0.6; m.armR.rotation.x = -2.7 - Math.sin(t * 6) * 0.6; m.head.rotation.x = -0.4; opts.swim = true; }
     P.bend(m, walk, s.phase, opts);
     if (act === 'talk') P.gesture(m, t, 1);
+    if (act === 'stand') P.habit(m, m.habitKind, t, dt);
+    P.clothTick(m, walk ? 2 : 0, s.phase, dt, act === 'swim' ? 1 : 0);
     P.express(m, state.expr, dt);
     if (act === 'talk') m.face.m.scale.y = 0.15 + Math.abs(Math.sin(t * 13)) * 0.6;
   }
@@ -202,6 +204,7 @@ dl.facts dd { margin: 0; }
     h += '<dl class="facts">' + (p.chosenFor ? '<dt>Chosen for</dt><dd>' + esc(p.chosenFor) + '</dd>' : '') + (p.islandRole ? '<dt>On the island</dt><dd>' + esc(p.islandRole) + '</dd>' : '') + (p.ifLost ? '<dt>If lost</dt><dd>' + esc(p.ifLost) + '</dd>' : '') +
       (p.bark ? '<dt>Says</dt><dd style="color:var(--muted)">"' + esc(Array.isArray(p.bark) ? p.bark[0] : p.bark) + '"</dd>' : '') + '</dl>';
     if (p.secret) h += '<button type="button" class="secret' + (state.secret ? '' : ' hide') + '" id="sec"><span>' + esc(p.secret) + '</span></button>';
+    if (p.voice) h += '<dl class="facts"><dt>Voice</dt><dd>' + esc(p.voice) + '</dd>' + (o.habit ? '<dt>Habit</dt><dd>' + esc({ pearls: 'touches her pearls', pocket: 'pats his coat pocket', headphones: 'adjusts his headphones', cap: 'fixes his cap', hair: 'tucks back her hair', glasses: 'pushes up the glasses', watch: 'checks the time', wring: 'wrings their hands', pray: 'folds hands to pray', look: 'looks around', cough: 'coughs', belly: 'rests hands on her belly', stretch: 'stretches a sore back', tools: 'checks the tool belt', satchel: 'checks the satchel', clutch: 'clutches the bag close', collar: 'touches the collar' }[o.habit] || o.habit) + '</dd>' : '') + '</dl>';
     if (p.lore) h += '<div class="lore">' + (p.lore.kind === 'voice' ? 'Voice of ' : 'Echo of ') + '<b>' + esc(p.lore.who) + '</b>. ' + esc(p.lore.why) + '</div>';
     $('file').innerHTML = h;
     if ($('sec')) $('sec').addEventListener('click', function () { state.secret = !state.secret; renderFile(); });

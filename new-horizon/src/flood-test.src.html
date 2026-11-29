@@ -1013,13 +1013,15 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       if (e.state === 'lost') { m.root.position.y -= dt * 0.4; m.root.visible = m.root.position.y > -1.2; return; }
       m.root.visible = true;
       var d = depthAt(e.deck, e.x, t), swimming = (isE && d > 1.5) || (!isE && d > limitOf(e) * 0.95);
-      if (e.carried && e.carried.m) { m.root.position.set(e.x, e.carried.m.root.position.y + 0.5, e.z); m.fig.rotation.y = e.carried.m.fig.rotation.y; animate(m, e, 0, false, t); if (dist(e, E) < 10) express(m, 'worried', dt); if (m.ring) m.ring.material.opacity = 0; return; }
+      if (e.carried && e.carried.m) { NH_PEOPLE.clothTick(m, 0, 0, dt, 0); m.root.position.set(e.x, e.carried.m.root.position.y + 0.5, e.z); m.fig.rotation.y = e.carried.m.fig.rotation.y; animate(m, e, 0, false, t); if (dist(e, E) < 10) express(m, 'worried', dt); if (m.ring) m.ring.material.opacity = 0; return; }
       m.root.position.set(e.x, swimming ? d * VIS - 0.8 : 0, e.z);
       var sp = Math.hypot(e.vx, e.vz);
       if (sp > 0.1) { m.fig.rotation.y = Math.atan2(e.vx, e.vz); e.phase += dt * sp * 3.4 * (m.gait ? m.gait.rate : 1); }
       if (e.talkT > 0) e.talkT -= dt;
       if (e.griefT > 0) e.griefT -= dt;
       animate(m, e, sp, swimming, t);
+      NH_PEOPLE.clothTick(m, sp, e.phase, dt, d);
+      if (!isE && sp < 0.15 && !swimming && (e.state === 'idle' || e.state === 'tag' || e.state === 'trapped') && !(e.talkT > 0) && !(e.griefT > 0) && !e.carrying) NH_PEOPLE.habit(m, m.habitKind, t, dt);
       var ex = 'worried';
       if (e.state === 'panic' || e.state === 'trapped' || swimming || d > 0.6) ex = 'fear';
       else if (e.state === 'follow' || e.state === 'tag') ex = d < 0.2 ? 'relief' : 'worried';

@@ -181,7 +181,7 @@ dl.facts dd { margin: 0; }
       '<div class="loc">' + DECKN[p.deck] + ' · ' + esc(p.room) + (p.x == null ? ' · not in the flood test yet' : '') + '</div>' +
       '<p class="story">' + esc(p.story) + '</p>' +
       '<dl class="facts"><dt>Chosen for</dt><dd>' + esc(p.chosenFor) + '</dd><dt>On the island</dt><dd>' + esc(p.islandRole) + '</dd><dt>If lost</dt><dd>' + esc(p.ifLost) + '</dd>' +
-      (p.bark ? '<dt>Says</dt><dd class="muted">"' + esc(Array.isArray(p.bark) ? p.bark[0] : p.bark) + '"</dd>' : '') + '</dl>' +
+      (p.voice ? '<dt>Voice</dt><dd>' + esc(p.voice) + '</dd>' : '') + (p.bark ? '<dt>Says</dt><dd class="muted">"' + esc(Array.isArray(p.bark) ? p.bark[0] : p.bark) + '"</dd>' : '') + '</dl>' +
       '<button type="button" class="secret' + (hide ? ' hide' : '') + '" data-id="' + p.id + '" aria-label="' + (hide ? 'Reveal secret of ' + esc(p.name) : 'Secret of ' + esc(p.name)) + '"><span>' + esc(p.secret) + '</span></button>' +
       loreBlock(p) + (ties ? '<div class="ties">' + ties + '</div>' : '') + '</article>';
   }

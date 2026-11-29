@@ -534,6 +534,73 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     neve: { extras: ['goggles', 'scarf'], scarfColor: 0x3A3A3A, gait: 'brisk' }
   };
   R.forEach(function (p) { if (LOOKX[p.id]) p.look = Object.assign({}, p.look, LOOKX[p.id]); });
+
+  var HABITS = {"merriam": "pearls", "liora": "hair", "augustin": "watch", "juniper": "look", "silas": "cap", "isolde": "pray", "paolo": "clutch", "viktor": "watch", "tomas": "tools", "ines": "clutch", "hadley": "pocket", "benedikt": "glasses", "edda": "stretch", "aya": "cough", "delia": "wring", "asher": "cap", "tova": "belly", "rosa": "glasses", "ruby": "look", "ansel": "tools", "leah": "glasses", "eli": "wring", "wen": "tools", "pell": "wring", "amos": "stretch", "marisol": "look", "kofi": "wring", "nia": "look", "ivo": "glasses", "talia": "look", "samir": "pocket", "greta": "tools", "luca": "hair", "amani": "stretch", "hugo": "headphones", "priya": "glasses", "jonah": "cap", "esi": "look", "tomasz": "stretch", "rhea": "satchel", "idris": "clutch", "samira": "wring", "nadia": "look", "mei": "pray", "kai": "look", "teodor": "cough", "bao": "look", "zuri": "wring", "aleks": "cap", "mira": "hair", "ruth": "stretch", "amara": "glasses", "otto": "glasses", "rafael": "watch", "abel": "pray", "renaud": "watch", "sunniva": "look", "kit": "headphones", "halvard": "tools", "neve": "hair"};
+  var VOICES = {
+    merriam: 'Low, clipped, crystal-cut. Never raises her voice; never needs to. (Dame Odalys: orders, not questions.)',
+    liora: 'Bright and quick, a nervous laugh at the end of sentences that drops away as she finds her nerve.',
+    augustin: "Slow, gravelly, a judge's pauses. Kind, a little breathless.",
+    juniper: 'Small, earnest, asks questions in a whisper.',
+    silas: 'Smooth baritone, used to an audience. Cracks under pressure.',
+    isolde: 'Trained mezzo. Speaks like she sings: every vowel held a beat too long.',
+    paolo: 'Measured, lawyerly, warm underneath.',
+    viktor: 'Soft and amused, never in a hurry. The softness is the threat.',
+    tomas: "Deep, few words, a carpenter's patience.",
+    ines: 'Fast and precise, counts things out loud when scared.',
+    hadley: 'Reedy, gentle, slightly deaf so a little loud.',
+    benedikt: 'Dry, careful, gives directions like map coordinates.',
+    edda: 'Teenage, impatient, sharp, breathy from swimming.',
+    aya: 'Small, hoarse from her cough, brave on the second try.',
+    delia: "Steady, low, a seamstress's calm. Breaks only for Aya.",
+    asher: 'Easy, cheerful, a little rough at the edges.',
+    tova: 'Warm, slow, breath short from the baby.',
+    rosa: 'Tired, sharp, a mom voice that cuts through anything. (Mama: up since four.)',
+    ruby: 'Toddler, loud, all vowels. Tantrum-capable.',
+    ansel: "Fast talker, salesman's charm, guilt underneath.",
+    leah: "Clear teacher's voice that carries across a room.",
+    eli: 'Charming, apologetic, pain in the breath.',
+    wen: 'Blunt, clipped, no wasted words.',
+    pell: 'Young, high, words tumbling over each other.',
+    amos: 'Big, warm, booming, "bro" in every line. (Marcus.)',
+    marisol: "Calm alto, a nurse's steady rhythm.",
+    kofi: 'Deep and soft, panics into a whisper.',
+    nia: 'Weathered, wry, slow drawl.',
+    ivo: 'Nervous, quiet, electronic stammer. (Lil Bottie: bzzt, oops in advance.)',
+    talia: 'Low and controlled, a faint unplaceable accent she hides.',
+    samir: 'Warm, quick, laughs easily, always mid-story.',
+    greta: 'Brisk, practical, clipped consonants.',
+    luca: 'Big laugh, flirty, fast. (Corbin.)',
+    amani: 'Confident, competitive, quick wit.',
+    hugo: "Radio-host smooth, then cracking. (NEXX: you're locked in.)",
+    priya: 'Curious, quick, explains while she talks.',
+    jonah: 'Easygoing, young, guilt in the pauses.',
+    esi: 'Warm, bossy, sings under her breath.',
+    tomasz: 'Very deep, very few words.',
+    rhea: 'High, fast, breathy, near panic.',
+    idris: "Quiet, even, a teacher's patience.",
+    samira: 'Warm, quick to laugh, fierce when scared.',
+    nadia: 'Bossy eleven-year-old, protective.',
+    mei: 'Low, spare, every word chosen.',
+    kai: 'Very small, very quiet.',
+    teodor: 'Old, cracked, mumbling, suddenly sharp.',
+    bao: 'Soft, sing-song, half to himself, half to the sea.',
+    zuri: 'Quick, guarded, a forced brightness.',
+    aleks: 'Thin, polite, a boy trying to sound older.',
+    mira: 'Fierce, funny, older than her years.',
+    ruth: 'Rich, low, no-nonsense, laughs from the chest.',
+    amara: 'Precise, kind, exhausted.',
+    otto: "Fussy, nervous, a clerk's pitch.",
+    rafael: 'Warm tenor, sings while he works. Too smooth when lying.',
+    abel: 'Gentle, old, a pulpit hush.',
+    renaud: "Grand, reassuring, a little too loud. (King Bibi: it's temporary, let me explain.)",
+    sunniva: 'Clear, crisp, command voice.',
+    kit: 'Quiet, flat, haunted.',
+    halvard: 'Gravel, unimpressed, dry. (Gas Guy: two stars.)',
+    neve: 'Young, bold, a laugh in it until tonight.'
+  };
+  var FAMVOICES = { ezra: "Warm, wry, quick jokes when it's worst. (Will.)", noor: 'Warm, teasing, steady; firm when it counts. (Erin: not having it.)', ila: 'Seven, bright, curious, small.' };
+  R.forEach(function (p) { p.look = Object.assign({}, p.look, { habit: HABITS[p.id] }); p.voice = VOICES[p.id]; });
+  FAMILY.forEach(function (f) { f.voice = FAMVOICES[f.id]; });
   var api = { people: R, family: FAMILY, loreWorld: LORE_WORLD, counts: R.reduce(function (a, p) { a[p.group] = (a[p.group] || 0) + 1; return a; }, {}) };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.NH_ROSTER = api;
 })(typeof window !== 'undefined' ? window : this);
@@ -703,16 +770,18 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     if (hs === 'curly') for (var c = 0; c < 18; c++) { var an = c / 18 * Math.PI * 2; add(G.curl, hairM, Math.cos(an) * 0.092, 0.06 + Math.sin(c * 1.7) * 0.03 - (Math.sin(an) > 0.6 ? 0.03 : 0), Math.sin(an) * 0.09 - 0.015, head); }
     if (o.beard) add(G.beard, hairM, 0, -0.028, 0.018, head).scale.set(1.02, 1, 1.05);
     // clothing
-    if (gown) { add(G.gown, dbl(o.cloth), 0, 0, 0); add(G.sash, smat(o.accentSash || 0xC79A3E, { roughness: 0.4, metalness: 0.3 }), 0, 0.8, 0).rotation.x = Math.PI / 2; }
+    var cloths = [];
+    function hang(geo, m, y, scl, kind) { var pv = pivot(0, y, 0); var mm = add(geo, m, 0, -y, 0, pv); if (scl) mm.scale.set(scl[0], scl[1], scl[2]); cloths.push({ p: pv, kind: kind, vx: 0, vz: 0, x: 0, z: 0 }); return mm; }
+    if (gown) { hang(G.gown, dbl(o.cloth), 0.8, null, 'skirt'); add(G.sash, smat(o.accentSash || 0xC79A3E, { roughness: 0.4, metalness: 0.3 }), 0, 0.8, 0).rotation.x = Math.PI / 2; }
     else { add(G.belt, smat(0x2A1E14), 0, 0.765, 0).rotation.x = Math.PI / 2; add(G.buckle, smat(0xC79A3E, { metalness: 0.5, roughness: 0.4 }), 0, 0.765, 0.122, g, false); }
     if (o.style === 'coat' || o.style === 'suit') {
-      add(G.coatTail, dbl(o.cloth), 0, 0, 0).scale.set(1, 1, 0.8);
+      hang(G.coatTail, dbl(o.cloth), 0.79, [1, 1, 0.8], 'tail');
       var lapM = smat(shade(o.cloth, 0.72));
       var l1 = add(G.lapel, lapM, -0.045, 0.97, 0.108, g, false); l1.rotation.z = -0.35; var l2 = add(G.lapel, lapM, 0.045, 0.97, 0.108, g, false); l2.rotation.z = 0.35;
       for (var b = 0; b < 3; b++) add(G.button, smat(0xC79A3E, { metalness: 0.5, roughness: 0.4 }), 0, 0.92 - b * 0.06, 0.11, g, false);
       if (o.style === 'suit') { add(G.tie, smat(o.tie || 0x2A3A6A), 0, 0.98, 0.113, g, false); add(new T.BoxGeometry(0.06, 0.1, 0.008), smat(0xEDE8E0), 0, 1.02, 0.108, g, false); }
     }
-    if (o.accent) add(o.blanket ? G.blanket : G.shawl, dbl(o.accent), 0, 0, 0).scale.set(1, 1, 0.85);
+    if (o.accent) hang(o.blanket ? G.blanket : G.shawl, dbl(o.accent), 1.1, [1, 1, 0.85], o.blanket ? 'blanket' : 'shawl');
     if (o.bag) { add(G.pack, smat(0x5A4430), 0, 0.88, -0.14); add(G.strap, smat(0x3A2A1A), -0.08, 0.93, 0.1, g, false); add(G.strap, smat(0x3A2A1A), 0.08, 0.93, 0.1, g, false); }
     // hats
     var hatC = o.hatColor || shade(o.cloth, 0.8), hm = smat(hatC, null, 'fabric'), ht = o.hat;
@@ -751,7 +820,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     var rootG = new T.Group(); rootG.add(g);
     var ring = null;
     if (o.ring !== false) { ring = new T.Mesh(G.ring, new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0 })); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.04; rootG.add(ring); }
-    return { gait: GAITS[o.gait] || GAITS.normal, root: rootG, fig: fig, torso: torso, ring: ring, legL: L[0], kneeL: L[1], legR: Rg[0], kneeR: Rg[1], armL: AL[0], elbowL: AL[1], armR: AR[0], elbowR: AR[1], head: head, face: face, blink: Math.random() * 4, breath: Math.random() * 6 };
+    return { cloths: cloths, habitKind: o.habit || null, habitT: 3 + Math.random() * 6, gait: GAITS[o.gait] || GAITS.normal, root: rootG, fig: fig, torso: torso, ring: ring, legL: L[0], kneeL: L[1], legR: Rg[0], kneeR: Rg[1], armL: AL[0], elbowL: AL[1], armR: AR[0], elbowR: AR[1], head: head, face: face, blink: Math.random() * 4, breath: Math.random() * 6 };
   }
 
   function express(m, kind, dt) {
@@ -807,7 +876,42 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   // reach one hand toward a point given in the figure's local x (>0 = the +x side)
   function reach(m, localX, k) { k = k == null ? 1 : k; if (localX > 0) { m.armR.rotation.x = -0.32 * k; m.armR.rotation.z = 0.5 * k; m.elbowR.rotation.x = -0.2; } else { m.armL.rotation.x = -0.32 * k; m.armL.rotation.z = -0.5 * k; m.elbowL.rotation.x = -0.2; } }
   function hug(m) { m.armL.rotation.set(-1.3, 0, 0.42); m.armR.rotation.set(-1.3, 0, -0.42); m.elbowL.rotation.x = m.elbowR.rotation.x = -1.55; m.head.rotation.x = 0.12; }
-  root.NH_PEOPLE = { emote: emote, reach: reach, hug: hug, gesture: gesture, GAITS: GAITS, make: make, express: express, bend: bend, fromRoster: fromRoster, SKIN: SKIN };
+  // cloth swings on a spring: trails behind when walking, sways with the step, floats in water
+  function clothTick(m, speed, phase, dt, wade) {
+    if (!m.cloths || !m.cloths.length) return;
+    dt = Math.min(0.05, dt || 0.016);
+    m.cloths.forEach(function (c) {
+      var heavy = c.kind === 'blanket' ? 0.6 : (c.kind === 'skirt' ? 1 : 0.8);
+      var tx = Math.min(0.32, speed * 0.09) * heavy + (wade > 0.2 ? 0.1 : 0), tz = Math.sin(phase) * 0.06 * Math.min(1, speed / 2) * heavy;
+      if (wade > 0.3 && c.kind === 'skirt') { tx += Math.sin(phase * 0.5 + 1) * 0.05; }
+      c.vx += (tx - c.x) * 40 * dt; c.vz += (tz - c.z) * 40 * dt; c.vx *= 0.86; c.vz *= 0.86; c.x += c.vx * dt * 8; c.z += c.vz * dt * 8;
+      c.p.rotation.x = c.x; c.p.rotation.z = c.z;
+      var fl = wade > 0.35 && c.kind === 'skirt' ? 1 + Math.min(0.35, (wade - 0.35) * 0.4) : 1; c.p.scale.set(fl, 1, fl);
+    });
+  }
+  // one small habit each, played every few seconds while standing still
+  function habit(m, kind, t, dt) {
+    if (!kind) return false;
+    m.habitT -= dt || 0.016;
+    if (m.habitT > 1.8) return false;
+    if (m.habitT < 0) { m.habitT = 6 + Math.random() * 6; return false; }
+    var k = Math.sin(Math.max(0, Math.min(1, (1.8 - m.habitT) / 1.8)) * Math.PI), w = Math.sin(t * 9) * 0.06;
+    function armTo(arm, el, x, z, e) { arm.rotation.x += (x - arm.rotation.x) * k; arm.rotation.z += (z - arm.rotation.z) * k; el.rotation.x += (e - el.rotation.x) * k; }
+    if (kind === 'pearls' || kind === 'collar') armTo(m.armR, m.elbowR, -0.6, -0.55, -2.4 + w);
+    else if (kind === 'pocket') armTo(m.armR, m.elbowR, -0.35, -0.35, -1.3 + w);
+    else if (kind === 'headphones' || kind === 'cap' || kind === 'hair') armTo(m.armR, m.elbowR, -2.4, 0.2, -1.9 + w);
+    else if (kind === 'glasses') armTo(m.armR, m.elbowR, -1.1, -0.45, -2.6);
+    else if (kind === 'watch') { armTo(m.armL, m.elbowL, -0.9, 0.35, -1.7); m.head.rotation.x += 0.3 * k; }
+    else if (kind === 'wring' || kind === 'pray') { armTo(m.armL, m.elbowL, -0.5, 0.33, kind === 'pray' ? -1.9 : -1.3 + w); armTo(m.armR, m.elbowR, -0.5, -0.33, kind === 'pray' ? -1.9 : -1.3 - w); if (kind === 'pray') m.head.rotation.x += 0.25 * k; }
+    else if (kind === 'look') { m.head.rotation.y = Math.sin(t * 1.4) * 0.6 * k; }
+    else if (kind === 'cough') { armTo(m.armR, m.elbowR, -0.7, -0.4, -2.3); m.fig.rotation.x += Math.abs(Math.sin(t * 14)) * 0.08 * k; }
+    else if (kind === 'belly') { armTo(m.armL, m.elbowL, -0.3, 0.2, -1.2); armTo(m.armR, m.elbowR, -0.3, -0.2, -1.2); }
+    else if (kind === 'stretch') { armTo(m.armL, m.elbowL, 0.5, -0.2, -1.6); armTo(m.armR, m.elbowR, 0.5, 0.2, -1.6); m.fig.rotation.x -= 0.08 * k; }
+    else if (kind === 'tools' || kind === 'satchel') armTo(m.armR, m.elbowR, -0.15, 0.25, -0.6);
+    else if (kind === 'clutch') { armTo(m.armL, m.elbowL, -0.6, 0.3, -1.6); armTo(m.armR, m.elbowR, -0.6, -0.3, -1.6); }
+    return true;
+  }
+  root.NH_PEOPLE = { clothTick: clothTick, habit: habit, emote: emote, reach: reach, hug: hug, gesture: gesture, GAITS: GAITS, make: make, express: express, bend: bend, fromRoster: fromRoster, SKIN: SKIN };
 })(typeof window !== 'undefined' ? window : this);
 
 </script>
@@ -1685,13 +1789,15 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       if (e.state === 'lost') { m.root.position.y -= dt * 0.4; m.root.visible = m.root.position.y > -1.2; return; }
       m.root.visible = true;
       var d = depthAt(e.deck, e.x, t), swimming = (isE && d > 1.5) || (!isE && d > limitOf(e) * 0.95);
-      if (e.carried && e.carried.m) { m.root.position.set(e.x, e.carried.m.root.position.y + 0.5, e.z); m.fig.rotation.y = e.carried.m.fig.rotation.y; animate(m, e, 0, false, t); if (dist(e, E) < 10) express(m, 'worried', dt); if (m.ring) m.ring.material.opacity = 0; return; }
+      if (e.carried && e.carried.m) { NH_PEOPLE.clothTick(m, 0, 0, dt, 0); m.root.position.set(e.x, e.carried.m.root.position.y + 0.5, e.z); m.fig.rotation.y = e.carried.m.fig.rotation.y; animate(m, e, 0, false, t); if (dist(e, E) < 10) express(m, 'worried', dt); if (m.ring) m.ring.material.opacity = 0; return; }
       m.root.position.set(e.x, swimming ? d * VIS - 0.8 : 0, e.z);
       var sp = Math.hypot(e.vx, e.vz);
       if (sp > 0.1) { m.fig.rotation.y = Math.atan2(e.vx, e.vz); e.phase += dt * sp * 3.4 * (m.gait ? m.gait.rate : 1); }
       if (e.talkT > 0) e.talkT -= dt;
       if (e.griefT > 0) e.griefT -= dt;
       animate(m, e, sp, swimming, t);
+      NH_PEOPLE.clothTick(m, sp, e.phase, dt, d);
+      if (!isE && sp < 0.15 && !swimming && (e.state === 'idle' || e.state === 'tag' || e.state === 'trapped') && !(e.talkT > 0) && !(e.griefT > 0) && !e.carrying) NH_PEOPLE.habit(m, m.habitKind, t, dt);
       var ex = 'worried';
       if (e.state === 'panic' || e.state === 'trapped' || swimming || d > 0.6) ex = 'fear';
       else if (e.state === 'follow' || e.state === 'tag') ex = d < 0.2 ? 'relief' : 'worried';
