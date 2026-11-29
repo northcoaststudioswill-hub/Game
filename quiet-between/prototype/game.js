@@ -865,19 +865,19 @@ function suitTex(kind, trim) {
 
 // ---- reflections: a small cube of the room around Tender's head, rendered one face at a time over a few frames and
 // shared by every visor and hard plate in the scene, so a visor shows the strip lights and the fire you're standing near
-const ENV = { rt: new THREE.WebGLCubeRenderTarget(COARSE ? 48 : 64, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }), face: 0, tick: 0 };
+const ENV = { hide: [], rt: new THREE.WebGLCubeRenderTarget(COARSE ? 48 : 64, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }), face: 0, tick: 0 };
 ENV.cam = new THREE.CubeCamera(.15, 60, ENV.rt);
 function envTick() {
   if (SET.refl === false) return;
   if (++ENV.tick % (COARSE ? 3 : 2)) return;
   const c = ENV.cam; if (c.coordinateSystem !== renderer.coordinateSystem) { c.coordinateSystem = renderer.coordinateSystem; c.updateCoordinateSystem(); }
   c.position.set(player.x, (player.y || 0) + 1.6, player.z); c.updateMatrixWorld();
-  const vis = player.root.visible; player.root.visible = false;
+  const vis = player.root.visible; player.root.visible = false; for (const o of ENV.hide) o.visible = false; // the sun and flares would turn every reflection into a lamp
   const prev = renderer.getRenderTarget(), f = ENV.face, mip = ENV.rt.texture.generateMipmaps;
   ENV.rt.texture.generateMipmaps = f === 5 && mip;
   renderer.setRenderTarget(ENV.rt, f); renderer.render(scene, c.children[f]);
   ENV.rt.texture.generateMipmaps = mip;
-  renderer.setRenderTarget(prev); player.root.visible = vis;
+  renderer.setRenderTarget(prev); player.root.visible = vis; for (const o of ENV.hide) o.visible = true;
   if (f === 5) ENV.rt.texture.needsPMREMUpdate = true;
   ENV.face = (f + 1) % 6;
 }
@@ -3628,7 +3628,7 @@ if (SPACE.on) {
   sky.material.color.setScalar(.55); // the painted field sits behind the real stars now
   // the sun: a hard core and a wide glow, bright enough to bloom
   const glow = canvasTex(256, 256, (g) => { const gr = g.createRadialGradient(128, 128, 0, 128, 128, 128); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.08, 'rgba(255,244,220,.9)'); gr.addColorStop(.3, 'rgba(255,200,140,.18)'); gr.addColorStop(1, 'rgba(255,180,120,0)'); g.fillStyle = gr; g.fillRect(0, 0, 256, 256); }, false);
-  SPACE.sun = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow, color: new THREE.Color(4, 3.6, 3.1), fog: false, depthWrite: false, blending: THREE.AdditiveBlending })); SPACE.sun.scale.setScalar(420); SPACE.sun.renderOrder = -8; scene.add(SPACE.sun);
+  SPACE.sun = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow, color: new THREE.Color(4, 3.6, 3.1), fog: false, depthWrite: false, blending: THREE.AdditiveBlending })); SPACE.sun.scale.setScalar(420); SPACE.sun.renderOrder = -8; scene.add(SPACE.sun); ENV.hide.push(SPACE.sun);
   // a lens flare: ghosts strung from the sun toward the middle of the view, only when nothing is in the way
   SPACE.flare = [[.0, 2.2, 0xfff2d8], [.35, .5, 0xffc080], [.62, .28, 0x9fd2ff], [.85, .7, 0xffd8a0], [1.25, .4, 0x90a8ff]].map(([t, s, c]) => { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: dot, color: new THREE.Color(c).multiplyScalar(.5), transparent: true, opacity: 0, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
     m.renderOrder = 30; m.scale.setScalar(s * .12); scene.add(m); return { m, t, s }; });
@@ -3757,7 +3757,7 @@ const DROPS = (() => { const N = 256, d = new Uint8Array(N * N * 4); for (let i 
 // lost in the haze. Thrown balls curve. Laundry across the street, kites in the spin wind, her statue's chin wrong.
 const MER = { R: 3000, Z0: 3900, Z1: -16100, w: Math.PI * 2 / 116, seen: {}, day: .55 };
 if (MF || SP) {
-  MER.W = new THREE.Group(); MER.W.add(MER.W); // the drum and its axis, movable: the Floor walks it from below, the Spine floats at its middle
+  MER.W = new THREE.Group(); scene.add(MER.W); // the drum and its axis, movable: the Floor walks it from below, the Spine floats at its middle
   const R = MER.R, L = MER.Z0 - MER.Z1, ZC = (MER.Z0 + MER.Z1) / 2;
   camera.far = 26000; camera.near = .25; camera.updateProjectionMatrix();
   scene.background.set(0x9ab0c0); scene.fog = new THREE.Fog(0xb8c4c8, 200, 12000);
@@ -4014,7 +4014,7 @@ if (HU) {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); XS.spin.add(new THREE.Points(g, new THREE.PointsMaterial({ map: dot, size: 2.4, sizeAttenuation: false, color: 0xdde6ff, transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending }))); }
   scene.remove(harbor); XS.spin.add(harbor); harbor.visible = true; harbor.position.set(0, -1250, -250); harbor.scale.setScalar(1.3); night.visible = false;
   XS.sunDir = new THREE.Vector3(.5, -.1, -.86).normalize();
-  XS.sun = new THREE.Sprite(new THREE.SpriteMaterial({ map: dot, color: new THREE.Color(5, 4.6, 4), depthWrite: false, fog: false, blending: THREE.AdditiveBlending })); XS.sun.scale.setScalar(160); XS.sun.position.copy(XS.sunDir).multiplyScalar(1400); XS.spin.add(XS.sun);
+  XS.sun = new THREE.Sprite(new THREE.SpriteMaterial({ map: dot, color: new THREE.Color(5, 4.6, 4), depthWrite: false, fog: false, blending: THREE.AdditiveBlending })); XS.sun.scale.setScalar(160); XS.sun.position.copy(XS.sunDir).multiplyScalar(1400); XS.spin.add(XS.sun); ENV.hide.push(XS.sun);
   // the Litter: the drum's own debris, trailing it, some of it glinting; and among it, the Listening dish the Ox clipped
   XS.litter = new THREE.Group(); scene.add(XS.litter); XS.litter.position.set(0, 3003, 0);
   { const N = COARSE ? 160 : 320, im = new THREE.InstancedMesh(lumpGeo(1, .5, 2), mat(TEX.hull, 0x9a968c, .6, .7), N), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), s = new THREE.Vector3();
