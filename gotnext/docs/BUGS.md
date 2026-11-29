@@ -14,6 +14,18 @@ Design questions from the same reviews, settled in 0.21: a 7'3" slasher's Dunk c
 off); OVR is three quarters the best 12 ratings plus a quarter of all 19 (weighted), so twelve 90s and seven 40s reads 88, not 92;
 a brand-new player gets RUN ONE NOW next to HIT THE BLOCK, straight into a Street 2v2. (Game length is decided: lucky 7, win by 2.)
 
+## Added (0.22.0) — faces and the fit check
+
+- **Faces.** Every player used to have the same face: two dark eyes and two brows. Now a face has a shape (round, long, square),
+  a nose (button, straight, wide), brows (straight, arched, thick, mean), facial hair (clean, stubble, goatee, mustache, full
+  beard, chin strap), ears and a mouth. Picked in the builder, changed any time at the closet's mirror (CLOSET → FACE), kept on the
+  build, sent online in the build code, and AI players get one from the game's seed (the same on every screen).
+  In a game: a grin after a bucket, a grimace on a miss, a mean mug guarding the ball. `tests/facesheet.mjs` draws them all.
+- **Fit check.** CLOSET → FIT CHECK: the HUD goes away, a light comes on, the camera circles you; ◀ ▶ picks a pose (lean,
+  arms crossed, hands on hips, hype, your celebration, just stand), SNAP takes a 3:4 photo. CLOSET → PHOTOS keeps the last
+  four: SAVE to the device, put one on a CAGE cover, or delete. Keyboard: ← → poses, Space snaps, Esc is done.
+  `tests/faces.mjs` (and screenshots in tests/shots/fit-*.png).
+
 ## Fixed (0.21.0) — how games feel
 
 - **Feet skated on cuts, spins and step-backs.** The running curves own the legs at speed and the stepping layer owns them

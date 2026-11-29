@@ -45,7 +45,7 @@ function hlCapture() {
 }
 // ---------- the magazine ----------
 function magCover(it, big) {
-  const h = HL[it.k] || HL_KINDS[0], bg = it.img ? `background-image:url(${it.img})` : `background:linear-gradient(160deg,#2a0f1c,#0c0c10 55%,#10202a)`;
+  const h = it.k === 'fit' ? { n: 'FIT CHECK', line: w => w + ' GOT THE FIT', sub: 'Shot in the closet. The Block approves.' } : HL[it.k] || HL_KINDS[0], bg = it.img ? `background-image:url(${it.img})` : `background:linear-gradient(160deg,#2a0f1c,#0c0c10 55%,#10202a)`;
   return `<div class="mag${big ? ' big' : ''}${it.img ? '' : ' nopic'}" style="${bg}"><div class="mh"><b>CAGE</b><span>ISSUE ${String(it.iss).padStart(3, '0')} · THE BLOCK · ${esc(it.day || 'TODAY')}</span></div>`
     + `<div class="mk">${h.n}</div><div class="ml"><b>${esc(h.line(it.who.toUpperCase(), it.vs ? it.vs.toUpperCase() : ''))}</b><span>${esc(h.sub)}</span></div>`
     + `<div class="mf"><span>${esc(it.court)} · ${esc(it.mode || '')} · ${esc(it.sc)}</span>${it.fit && it.fit.length ? `<span>THE FIT: ${esc(it.fit.join(' + '))}</span>` : ''}<i></i><em>${40 + (it.iss * 7) % 60} HC</em></div></div>`;

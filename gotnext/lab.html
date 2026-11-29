@@ -65,7 +65,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 (function(){
 // GOT NEXT — data: everything a designer would want to edit lives here.
 'use strict';
-const VERSION = '0.21.0';
+const VERSION = '0.22.0';
 // The brand in one place. Rename the game here and the title, signs, codes and docs strings follow.
 const BRAND = {
   name: 'GOT NEXT', a: 'GOT', b: 'NEXT', code: 'GN',
@@ -646,6 +646,10 @@ drip('ball', 'bl_neon', 'Neon Rock', 'ball', '#33ff88', '#101018', 2, 1200, 2);
 drip('ball', 'bl_gold', 'Gold Standard', 'ball', '#ffc531', '#7a5200', 3, 3000, 4);
 drip('ball', 'bl_void', 'Void Ball', 'ball', '#15101f', '#ff4fd8', 4, 0, 0, null, 'ach');
 const DRIPS = {}; DRIP.forEach(d => DRIPS[d.id] = d);
+// faces (0.22): picked in the builder or at the closet mirror; four small numbers on the build, so they travel in saves, build codes and online
+const FACE_SHAPES = ['Round', 'Long', 'Square'], NOSES = ['Button', 'Straight', 'Wide'], BROWS = ['Straight', 'Arched', 'Thick', 'Mean'];
+const BEARDS = ['Clean', 'Stubble', 'Goatee', 'Mustache', 'Full Beard', 'Chin Strap'];
+function faceOf(build) { const f = (build && build.face) || {}; return { sh: clamp(f.sh | 0, 0, 2), no: clamp(f.no | 0, 0, 2), br: clamp(f.br | 0, 0, 3), fh: clamp(f.fh | 0, 0, 5) }; }
 const SKINS = ['#f1c9a5', '#e0ac69', '#c68642', '#8d5524', '#5a3620', '#3b2416'];
 
 // ---------- crib (home court) ----------
@@ -863,7 +867,7 @@ let S = null;
 function newSave() {
   return {
     v: 1, created: false, name: 'ROOKIE',
-    build: { style: 'slasher', origin: 'rustbelt', body: { h: 77, w: 0, s: 0 }, skin: 2 },
+    build: { style: 'slasher', origin: 'rustbelt', body: { h: 77, w: 0, s: 0 }, skin: 2, face: { sh: 0, no: 1, br: 0, fh: 0 } },
     attrs: {}, vc: 600, rep: 0,
     badges: {}, bp: { F: 0, S: 0, P: 0, D: 0 }, bxp: { F: 0, S: 0, P: 0, D: 0 },
     owned: DRIP.filter(d => d.src === 'start').map(d => d.id),
@@ -926,7 +930,7 @@ function sanitizeBuild(j) {
     j.name = String(j.name || 'HOMIE').slice(0, 14).replace(/[<>&]/g, '');
     for (const a of ATTRS) j.attrs[a.id] = clamp(+j.attrs[a.id] || 40, 25, 99);
     j.build.body = { h: clamp(+j.build.body.h || 77, H_MIN, H_MAX), w: clamp(+j.build.body.w || 0, -1, 1), s: clamp(+j.build.body.s || 0, -1, 1) };
-    j.build.skin = clamp(j.build.skin | 0, 0, SKINS.length - 1);
+    j.build.skin = clamp(j.build.skin | 0, 0, SKINS.length - 1); j.build.face = faceOf(j.build);
     if (!ORIGIN[j.build.origin]) j.build.origin = 'rustbelt';
     j.badges = j.badges || {}; for (const k in j.badges) { if (!BADGE[k]) delete j.badges[k]; else j.badges[k] = clamp(j.badges[k] | 0, 0, 4); }
     const w = newSave().worn; j.worn = j.worn || {}; for (const k in w) if (!DRIPS[j.worn[k]] || DRIPS[j.worn[k]].slot !== k) j.worn[k] = w[k];
@@ -1281,8 +1285,37 @@ function makeRig(spec, lowDetail) {
   const neck = grp(chest, 0, 0, 0); M(cyl(0.045 * P.limb, 0.05 * P.limb, 0.1 * P.neck, 8), skin, 0, 0.04 * P.neck, 0, neck);
   const head = grp(neck, 0, 0.09 * P.neck, 0);
   const hr = 0.108 * P.head;
-  const hm = out(M(sph(hr, 12, 10), skin, 0, hr * 1.05, 0.01, head), 1.07); hm.scale.set(0.92, 1.12, 0.98);
-  if (!lowDetail) { for (const sx of [-1, 1]) { M(box(0.026, 0.034, 0.01), flat(0x101014), sx * 0.04, hr * 1.12, hr * 0.96, head); M(box(0.042, 0.012, 0.01), flat(0x101014), sx * 0.04, hr * 1.42, hr * 0.93, head).rotation.z = sx * -0.15; } }
+  const fx = faceOf(spec.build), hsc = [[0.92, 1.12, 0.98], [0.87, 1.22, 0.97], [0.97, 1.1, 1.0]][fx.sh];
+  const hm = out(M(sph(hr, 12, 10), skin, 0, hr * 1.05, 0.01, head), 1.07); hm.scale.set(hsc[0], hsc[1], hsc[2]);
+  if (fx.sh === 2) { const jw = M(box(hr * 1.3, hr * 0.36, hr * 1.2), skin, 0, hr * 0.64, 0.02, head); jw.rotation.x = 0.1; }      /* square: a jaw with corners */
+  const fz = y => 0.01 + hr * hsc[2] * Math.sqrt(Math.max(0, 1 - Math.pow((y - hr * 1.05) / (hr * hsc[1]), 2)));      /* the front of the head at height y: features sit on it, not in it */
+  if (!lowDetail) {
+    // eyes and brows (the brows move with the expression), ears, a nose, a mouth that grins and grimaces
+    const dk = flat(0x101014), fzE = fz(hr * 1.12) + 0.001, br = [];
+    for (const sx of [-1, 1]) {
+      M(box(0.026, 0.034, 0.01), dk, sx * 0.04, hr * 1.12, fzE, head);
+      const bw = [0.042, 0.044, 0.046, 0.046][fx.br], bh = [0.011, 0.011, 0.019, 0.014][fx.br], by = hr * (fx.sh === 1 ? 1.47 : 1.42), b = M(box(bw, bh, 0.01), dk, sx * 0.04, by, fz(by) + 0.002, head);
+      b.userData.r0 = sx * [-0.04, -0.3, -0.12, 0.28][fx.br]; b.userData.y0 = b.position.y; b.userData.sx = sx; b.rotation.z = b.userData.r0; br.push(b);
+      const ear = M(sph(0.024, 7, 6), skin, sx * hr * hsc[0] * 0.98, hr * 1.06, 0.0, head); ear.scale.set(0.45, 1.05, 0.8);
+    }
+    const nz = fz(hr * 0.97) + 0.008;
+    if (fx.no === 0) M(sph(0.015, 7, 6), skin, 0, hr * 0.97, nz, head);
+    else if (fx.no === 1) { const n = M(box(0.017, 0.045, 0.026), skin, 0, hr * 0.99, nz - 0.004, head); n.rotation.x = -0.25; }
+    else { const n = M(box(0.034, 0.028, 0.026), skin, 0, hr * 0.94, nz - 0.004, head); n.rotation.x = -0.15; }
+    const my = hr * (fx.sh === 1 ? 0.76 : 0.8), mz = fz(my) + 0.003, mg = grp(head, 0, my, mz);
+    const mc = M(box(0.034, 0.009, 0.008), dk, 0, 0, 0, mg), ml = M(box(0.015, 0.009, 0.008), dk, -0.022, 0, -0.002, mg), mr = M(box(0.015, 0.009, 0.008), dk, 0.022, 0, -0.002, mg);
+    R.face = { br, mc, ml, mr, ex: null, w: 0 };
+    // facial hair, in the hair's colour (dark when bald)
+    if (fx.fh) {
+      const hh = D('hair'), fcol = hh && hh.kind !== 'bald' ? hh.c : '#1d1612', fm = fx.fh === 1 ? toon(fcol) : toon(fcol), at = (g, y, z) => M(g, fm, 0, y, z, head);
+      const shell = (r, t0, tl, p) => { const m = at(geo('beard' + [r, t0, tl, p].map(v => v.toFixed(3)).join('_'), () => new THREE.SphereGeometry(r, 12, 6, Math.PI / 2 - p, p * 2, t0, tl)), hr * 1.05, 0.01); m.scale.set(hsc[0], hsc[1], hsc[2]); return m; };
+      if (fx.fh === 1) { const m = shell(hr * 1.006, 1.72, 1.15, 1.25); m.material = m.material.clone(); m.material.transparent = true; m.material.opacity = 0.45; m.renderOrder = 2; }      // stubble: a shadow on the jaw
+      if (fx.fh === 2 || fx.fh === 3) M(box(0.056, 0.014, 0.014), fm, 0, my + 0.018, fz(my + 0.018) + 0.004, head);                                        // mustache (the goatee has one too)
+      if (fx.fh === 2) { M(box(0.034, 0.038, 0.02), fm, 0, hr * 0.6, fz(hr * 0.6) - 0.002, head); }                                               // goatee
+      if (fx.fh === 4) { shell(hr * 1.045, 1.95, 1.0, 1.45); M(box(0.058, 0.015, 0.014), fm, 0, my + 0.018, fz(my + 0.018) + 0.005, head); }       // full beard: jaw, chin, mustache
+      if (fx.fh === 5) shell(hr * 1.02, 2.3, 0.32, 1.5);                                                                                // chin strap: a line along the jaw
+    }
+  }
   // hair
   const hair = D('hair'), hc = hair ? toon(hair.c) : null, hy = hr * 1.05;
   if (hair) switch (hair.kind) {
@@ -1866,6 +1899,13 @@ function poseOfRaw(anim, t, o) {
       legs(-0.42, 0.42, -0.42, 0.42, 0.12); p.y = -0.07; S_('hips', 0.5); S_('spine', 0.42 + br * 0.04); S_('chest', 0.16 + br * 0.03); S_('neck', -0.15 - 0.55 * up);
       S_('shR', -0.62, 0, 0.08); S_('elR', -0.12); S_('wrR', 0.5); S_('shL', -0.62, 0, -0.08); S_('elL', -0.12); S_('wrL', 0.5); p.rate = 10; break; }
     case 'sprint': runPose(p, o); break;
+    case 'fitlean': { const b = Math.sin(t * 1.6) * 0.015; S_('hips', 0, 0.1, 0.09); S_('spine', 0.02, 0, -0.07); S_('chest', 0.04 + b, 0.06, -0.04); S_('neck', -0.04, 0.18, 0.1);
+      S_('hpR', 0.02, 0, -0.14); S_('knR', 0.04); S_('anR', -0.04); S_('hpL', -0.22, 0, 0.02); S_('knL', 0.42); S_('anL', -0.12, 0, 0);
+      S_('shR', 0.25, 0, -0.32); S_('elR', -0.85); S_('wrR', 0.2); S_('shL', 0.05, 0, 0.12); S_('elL', -0.2); S_('wrL', -0.1); break; }
+    case 'fitcross': { const b = Math.sin(t * 1.6) * 0.012; S_('hpR', 0, 0, -0.13); S_('hpL', 0, 0, 0.13); S_('anR', 0, 0, 0.13); S_('anL', 0, 0, -0.13); S_('spine', -0.02); S_('chest', -0.06 + b); S_('neck', -0.14);
+      S_('shR', -0.7, 0.8, 0.1); S_('elR', -1.75); S_('wrR', 0.1); S_('shL', -0.65, -0.8, -0.1); S_('elL', -1.75); S_('wrL', -0.1); break; }
+    case 'fithips': { const b = Math.sin(t * 1.6) * 0.012; S_('hpR', 0, 0, -0.16); S_('hpL', 0, 0, 0.16); S_('anR', 0, 0, 0.16); S_('anL', 0, 0, -0.16); S_('chest', -0.05 + b); S_('neck', -0.1);
+      S_('shR', 0.35, 0.6, -0.7); S_('elR', -1.5); S_('wrR', 0.2); S_('shL', 0.35, -0.6, 0.7); S_('elL', -1.5); S_('wrL', -0.2); break; }
     case 'sit': p.y = -0.42 * (o.leg || 1); S_('hpR', -1.5, 0, -0.1); S_('hpL', -1.5, 0, 0.1); S_('knR', 1.5); S_('knL', 1.5); S_('shR', -0.4); S_('shL', -0.4); S_('elR', -0.9); S_('elL', -0.9); S_('spine', 0.05); S_('chest', 0.06); break;
   }
   // LT on defense: body up. Lower, wider, the lead hand on his hip, the other arm out for the ball
@@ -2063,7 +2103,7 @@ function aiBuild(ovr, role) {
   const styles = ['sniper', 'slasher', 'general', 'lockdown', 'glass', 'showman'];
   const style = role || pick(styles);
   const hBase = { sniper: 77, slasher: 78, general: 74, lockdown: 78, glass: 83, showman: 76 }[style];
-  const build = { style, origin: 'rustbelt', body: { h: clamp(Math.round(hBase + rnd(-2, 2)), H_MIN, H_MAX), w: style === 'glass' ? rnd(0.2, 0.9) : rnd(-0.6, 0.3), s: rnd(-0.3, 0.8) }, skin: Math.floor(RNG() * SKINS.length) };
+  const build = { style, origin: 'rustbelt', body: { h: clamp(Math.round(hBase + rnd(-2, 2)), H_MIN, H_MAX), w: style === 'glass' ? rnd(0.2, 0.9) : rnd(-0.6, 0.3), s: rnd(-0.3, 0.8) }, skin: Math.floor(RNG() * SKINS.length), face: { sh: Math.floor(RNG() * 3), no: Math.floor(RNG() * 3), br: Math.floor(RNG() * 4), fh: RNG() < 0.4 ? 0 : 1 + Math.floor(RNG() * 5) } };
   const caps = capsFor(build), attrs = {};
   for (const a of ATTRS) attrs[a.id] = clamp(Math.round(caps[a.id] * (0.52 + (ovr - 55) / 45 * 0.48) + rnd(-3, 3)), 30, 99);
   const badges = {}; const bt = ovr > 88 ? 3 : ovr > 78 ? 2 : ovr > 66 ? 1 : 0;
@@ -2310,6 +2350,15 @@ function footPin(R, dt, on) {
     hp.updateMatrixWorld(true);
     if (down && !q.st && w >= 1 && Math.hypot(res[0], res[2]) > 0.04) q.st = { ax: q.x, az: q.z, t: 0, T: 0.13 };   // out of reach: step
   }
+}
+// faces: an expression for a while (grin after a bucket, grimace on a miss, a mean mug on the ball on defense), eased in and out
+function faceExpr(R, k, dur) { if (R && R.face) R.face.ex = { k, t: dur }; }
+function faceTick(R, dt, base) {
+  const F = R && R.face; if (!F) return; if (F.ex) { F.ex.t -= dt; if (F.ex.t <= 0) F.ex = null; }
+  const k = F.ex ? F.ex.k : base || '', g = 1 - Math.exp(-12 * dt), want = { grin: [0.55, 1.05, 1, 0.006], grimace: [-0.45, 0.85, 2.6, -0.004], mean: [-0.12, 0.8, 1, -0.006] }[k] || [0, 1, 1, 0];
+  F.cr = lerp(F.cr || 0, want[0], g); F.cw = lerp(F.cw || 1, want[1], g); F.co = lerp(F.co || 1, want[2], g); F.bd = lerp(F.bd || 0, want[3], g);
+  F.ml.rotation.z = -F.cr; F.mr.rotation.z = F.cr; F.ml.position.set(-0.022 * F.cw, F.cr * 0.008, -0.002); F.mr.position.set(0.022 * F.cw, F.cr * 0.008, -0.002); F.mc.scale.set(F.cw, F.co, 1);
+  for (const b of F.br) { b.position.y = b.userData.y0 + F.bd; b.rotation.z = b.userData.r0 + b.userData.sx * (k === 'mean' || k === 'grimace' ? 0.25 : 0) * Math.min(1, Math.abs(F.bd) / 0.004); }
 }
 function M3det(m) { return m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1]) - m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0]) + m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0]); }
 function disposeScene(sc) {

@@ -19,7 +19,7 @@ let S = null;
 function newSave() {
   return {
     v: 1, created: false, name: 'ROOKIE',
-    build: { style: 'slasher', origin: 'rustbelt', body: { h: 77, w: 0, s: 0 }, skin: 2 },
+    build: { style: 'slasher', origin: 'rustbelt', body: { h: 77, w: 0, s: 0 }, skin: 2, face: { sh: 0, no: 1, br: 0, fh: 0 } },
     attrs: {}, vc: 600, rep: 0,
     badges: {}, bp: { F: 0, S: 0, P: 0, D: 0 }, bxp: { F: 0, S: 0, P: 0, D: 0 },
     owned: DRIP.filter(d => d.src === 'start').map(d => d.id),
@@ -82,7 +82,7 @@ function sanitizeBuild(j) {
     j.name = String(j.name || 'HOMIE').slice(0, 14).replace(/[<>&]/g, '');
     for (const a of ATTRS) j.attrs[a.id] = clamp(+j.attrs[a.id] || 40, 25, 99);
     j.build.body = { h: clamp(+j.build.body.h || 77, H_MIN, H_MAX), w: clamp(+j.build.body.w || 0, -1, 1), s: clamp(+j.build.body.s || 0, -1, 1) };
-    j.build.skin = clamp(j.build.skin | 0, 0, SKINS.length - 1);
+    j.build.skin = clamp(j.build.skin | 0, 0, SKINS.length - 1); j.build.face = faceOf(j.build);
     if (!ORIGIN[j.build.origin]) j.build.origin = 'rustbelt';
     j.badges = j.badges || {}; for (const k in j.badges) { if (!BADGE[k]) delete j.badges[k]; else j.badges[k] = clamp(j.badges[k] | 0, 0, 4); }
     const w = newSave().worn; j.worn = j.worn || {}; for (const k in w) if (!DRIPS[j.worn[k]] || DRIPS[j.worn[k]].slot !== k) j.worn[k] = w[k];

@@ -352,6 +352,39 @@ function buildPit() {
   W.bounds = [-9.2, 9.2, -4.6, 9.6]; W.camBox = [-9.7, 9.7, -5.4, 10.2];
 }
 
+// ---------- fit check (the closet): pose, the camera circles, snap a photo ----------
+const FIT_POSES = [['fitlean', 'LEAN'], ['fitcross', 'ARMS CROSSED'], ['fithips', 'HANDS ON HIPS'], ['cheer', 'HYPE'], ['celeb', 'YOUR CELEBRATION'], ['idle', 'JUST STAND']];
+function fitCheck() {
+  if (!W || W.fc) return; uiClose(); W.look = false; const me = W.me; me.emote = null; me.sit = null; me.vx = me.vz = 0;
+  W.fc = { i: 0, t: 0, light: new THREE.PointLight(0xfff2e0, 9, 9, 1.6) }; W.fc.light.position.set(me.x + Math.sin(me.face) * 2.2, 2.4, me.z + Math.cos(me.face) * 2.2); scene.add(W.fc.light);
+  document.body.classList.add('fitcheck'); let el = $('fitcheck'); if (!el) { el = document.createElement('div'); el.id = 'fitcheck'; document.body.appendChild(el); } fitBar(); sfx('ui');
+}
+function fitBar() {
+  const el = $('fitcheck'); if (!el || !W || !W.fc) return;
+  el.innerHTML = `<div class="fct">FIT CHECK</div><div class="fcb"><button class="btn sm alt" data-f="prev">◀</button><span class="fcp">${FIT_POSES[W.fc.i][1]}</span><button class="btn sm alt" data-f="next">▶</button><button class="btn" data-f="snap">📸 SNAP</button><button class="btn sm alt" data-f="done">DONE</button></div>`;
+  el.querySelectorAll('[data-f]').forEach(b => b.onclick = e => { e.stopPropagation(); fitAct(b.dataset.f); });
+}
+function fitAct(k) {
+  if (!W || !W.fc) return;
+  if (k === 'prev' || k === 'next') { W.fc.i = (W.fc.i + (k === 'next' ? 1 : FIT_POSES.length - 1)) % FIT_POSES.length; sfx('ui'); fitBar(); }
+  else if (k === 'snap') W.fc.snap = true;
+  else if (k === 'done') fitEnd();
+}
+function fitEnd() { if (!W || !W.fc) return; scene.remove(W.fc.light); W.fc = null; document.body.classList.remove('fitcheck'); const el = $('fitcheck'); if (el) el.innerHTML = ''; W.camInit = false; uiShop(true, 'photos'); }
+// right after the frame is drawn: the picture (3:4, like a CAGE cover), kept with the closet's photos
+function fitCapture() {
+  const F = W && W.fc; if (!F || !F.snap) return; F.snap = false; let img = '';
+  try { const src = renderer.domElement, c = document.createElement('canvas'); c.width = 360; c.height = 480; const sh = src.height, sw = Math.min(src.width, sh * 0.75), x = c.getContext('2d');
+    x.drawImage(src, (src.width - sw) / 2, 0, sw, sh, 0, 0, 360, 480); img = c.toDataURL('image/jpeg', 0.6); if (img.length < 2000) img = ''; } catch (e) { img = ''; }
+  if (!img) { toast('NO PHOTO', 'This browser would not hand over the picture.'); return; }
+  S.fitPics = S.fitPics || []; S.fitPics.unshift({ img, day: new Date().toLocaleDateString('en', { month: 'short', day: 'numeric' }).toUpperCase(), fit: fitOf(myBuild()), pose: FIT_POSES[F.i][1] }); if (S.fitPics.length > 4) S.fitPics.length = 4;      /* four photos: the save has to stay small */
+  save(); sfx('unlock'); toast('📸 SNAPPED', 'In your closet under PHOTOS. Keep posing, or DONE.', 'ach');
+  const fl = document.createElement('div'); fl.className = 'fcflash'; document.body.appendChild(fl); setTimeout(() => fl.remove(), 450);
+}
+addEventListener('keydown', e => {
+  if (!W || !W.fc) return; const m = { ArrowLeft: 'prev', KeyA: 'prev', ArrowRight: 'next', KeyD: 'next', Space: 'snap', Enter: 'snap', Escape: 'done', Backspace: 'done' }[e.code];
+  if (m) { e.preventDefault(); e.stopPropagation(); fitAct(m); }
+}, true);
 // emotes: show the block how you feel (keys 1-5, or the buttons). Online friends nearby see them too.
 const EMOTES = { wave: { an: 'call', n: 'WAVE', k: '1' }, dance: { an: 'dance', n: 'DANCE', k: '2' }, sit: { an: 'sit', n: 'SIT', k: '3', y: -0.4 }, cheer: { an: 'cheer', n: 'HYPE', k: '4' }, celeb: { an: 'celeb', n: 'CELEBRATE', k: '5' }, thumbs: { an: 'thumbs', n: '3:14 AM', k: '6', crowd: true }, roof: { an: 'armsout', n: 'ON THE ROOF', k: '7', crowd: true } };      /* the last two are lil Bottie's, from his photos */
 const emotePose = (e, rig, t, style) => e.crowd ? crowdPose(e.an, t, { ph: 0 }, rig.prof) : poseOf(e.an, t, Object.assign({ leg: rig.legLen, style, ph: 0 }, e.o || {}));
@@ -387,7 +420,7 @@ function goalStep(me) {
 }
 function worldStep(dt) {
   if (!W) return; W.t += dt; const me = W.me, I = IN[0], building = !!W.build, busy = uiBusy() || building;
-  let mx = busy ? 0 : I.mx, my = busy ? 0 : I.my;
+  let mx = busy || W.fc ? 0 : I.mx, my = busy || W.fc ? 0 : I.my;
   if (me.emote && (Math.hypot(mx, my) > 0.3 || building)) me.emote = null;
   if (me.sit && (Math.hypot(mx, my) > 0.3 || building)) { me.sit = null; me.x += Math.sin(me.face) * 0.9; me.z += Math.cos(me.face) * 0.9; }
   if (W.cursor && !building) W.cursor.visible = false; if (W.hoverBox && !building) { scene.remove(W.hoverBox); W.hoverBox = null; }
@@ -409,7 +442,8 @@ function worldStep(dt) {
   const v = Math.hypot(me.vx, me.vz); if (v > 0.5) me.face = lerpAng(me.face, Math.atan2(me.vx, me.vz), 1 - Math.exp(-12 * dt));
   me.ph += dt * (4 + v * 1.6);
   const R = me.rig;
-  if (me.sit) { const st = me.sit; me.x = st.x; me.z = st.z; me.face = st.face; R.root.position.set(st.x, st.y, st.z); R.root.rotation.y = st.face; applyPose(R, poseOf('sit', W.t, { leg: R.legLen }), dt); R.gait = null; }
+  if (W.fc) { const fp = FIT_POSES[W.fc.i][0]; R.root.position.set(me.x, 0, me.z); R.root.rotation.y = me.face; applyPose(R, fp === 'celeb' ? emotePose(EMOTES.celeb, R, W.t, S.moves.celeb) : poseOf(fp, W.t, { leg: R.legLen, ph: 0 }), dt); R.gait = null; }
+  else if (me.sit) { const st = me.sit; me.x = st.x; me.z = st.z; me.face = st.face; R.root.position.set(st.x, st.y, st.z); R.root.rotation.y = st.face; applyPose(R, poseOf('sit', W.t, { leg: R.legLen }), dt); R.gait = null; }
   else if (me.emote && v < 0.3) { const e = EMOTES[me.emote]; R.root.position.set(me.x, e.y || 0, me.z); R.root.rotation.y = me.face; applyPose(R, emotePose(e, R, W.t, S.moves.celeb), dt); R.gait = null; }
   else locoAnim(R, me.x, me.z, me.face, dt, me.vx, me.vz); R.capeSwing = v / 8;
   // npcs
@@ -458,6 +492,10 @@ function worldStep(dt) {
   { const b = W.camPull; cx = cm.x - fx * b; cz = cm.z - fz * b; lift = -Math.min(up - 2.0, (back - b) * 0.3); }      /* pushed in close it drops toward shoulder height, a third-person camera */
   if (W.kind === 'crib') { cx = clamp(cx, W.bounds[0] - 6, W.bounds[1] + 6); cz = clamp(cz, W.bounds[2] - 1, W.bounds[3] + 6); }
   if (W.camO) { camera.position.lerp(W.camO.p, 1 - Math.exp(-5 * dt)); camera.lookAt(W.camO.l); return; }      /* watching the bones */
+  if (W.fc) {     // fit check: a slow swing round the front of him, at chest height, closer on a phone held upright
+    W.fc.t += dt; const a = me.face + Math.sin(W.fc.t * 0.32) * 1.05, r = portrait ? 4.0 : 3.2, h = 1.25 + Math.sin(W.fc.t * 0.21) * 0.25;
+    _v.set(me.x + Math.sin(a) * r, h, me.z + Math.cos(a) * r); camera.position.lerp(_v, 1 - Math.exp(-3 * dt)); camera.lookAt(me.x, portrait ? 0.95 : 1.05, me.z); return;
+  }
   if (W.look) {   // shop / closet: swing round to look at your drip
     const mfx = Math.sin(me.face), mfz = Math.cos(me.face), sx = mfz, sz = -mfx;
     if (portrait) { _v.set(cm.x + mfx * 5.6, 0.6, cm.z + mfz * 5.6); camera.position.lerp(_v, 1 - Math.exp(-6 * dt)); camera.lookAt(cm.x, -0.6, cm.z); }

@@ -195,6 +195,11 @@ table{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-numeric:
 @media (orientation:portrait){#touch{--tb:27%}#bars{top:calc(70px + var(--sat))}#fb{bottom:40%}}
 #dbg{position:fixed;left:8px;bottom:30px;z-index:60;display:none;margin:0;padding:8px 10px;background:rgba(8,8,10,.82);border:1px solid var(--line);font:500 10.5px/1.45 var(--m);color:var(--bone);pointer-events:none;white-space:pre}
 @media (prefers-reduced-motion:reduce){.foil,#ticker span,#brav.on{animation:none}}
+body.fitcheck #whud,body.fitcheck #emobar,body.fitcheck #prompt,body.fitcheck #keys,body.fitcheck #touch,body.fitcheck #goal{display:none!important}
+#fitcheck .fct{position:fixed;top:calc(14px + env(safe-area-inset-top));left:0;right:0;text-align:center;font:900 22px var(--d);font-stretch:125%;letter-spacing:.12em;color:var(--bone);text-shadow:0 2px 12px #000;pointer-events:none;z-index:30}
+#fitcheck .fcb{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom));display:flex;gap:8px;align-items:center;background:rgba(8,8,10,.82);border:1px solid var(--line);border-radius:12px;padding:8px 10px;z-index:30;max-width:calc(100vw - 24px);flex-wrap:wrap;justify-content:center}
+#fitcheck .fcp{min-width:9em;text-align:center;font:800 13px var(--d);letter-spacing:.06em;color:var(--gold)}
+.fcflash{position:fixed;inset:0;background:#fff;opacity:.85;z-index:40;pointer-events:none;animation:fcf .45s ease-out forwards}@keyframes fcf{to{opacity:0}}
 </style>
 </head>
 <body data-state="title">
@@ -241,7 +246,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 (function(){
 // GOT NEXT — data: everything a designer would want to edit lives here.
 'use strict';
-const VERSION = '0.21.0';
+const VERSION = '0.22.0';
 // The brand in one place. Rename the game here and the title, signs, codes and docs strings follow.
 const BRAND = {
   name: 'GOT NEXT', a: 'GOT', b: 'NEXT', code: 'GN',
@@ -822,6 +827,10 @@ drip('ball', 'bl_neon', 'Neon Rock', 'ball', '#33ff88', '#101018', 2, 1200, 2);
 drip('ball', 'bl_gold', 'Gold Standard', 'ball', '#ffc531', '#7a5200', 3, 3000, 4);
 drip('ball', 'bl_void', 'Void Ball', 'ball', '#15101f', '#ff4fd8', 4, 0, 0, null, 'ach');
 const DRIPS = {}; DRIP.forEach(d => DRIPS[d.id] = d);
+// faces (0.22): picked in the builder or at the closet mirror; four small numbers on the build, so they travel in saves, build codes and online
+const FACE_SHAPES = ['Round', 'Long', 'Square'], NOSES = ['Button', 'Straight', 'Wide'], BROWS = ['Straight', 'Arched', 'Thick', 'Mean'];
+const BEARDS = ['Clean', 'Stubble', 'Goatee', 'Mustache', 'Full Beard', 'Chin Strap'];
+function faceOf(build) { const f = (build && build.face) || {}; return { sh: clamp(f.sh | 0, 0, 2), no: clamp(f.no | 0, 0, 2), br: clamp(f.br | 0, 0, 3), fh: clamp(f.fh | 0, 0, 5) }; }
 const SKINS = ['#f1c9a5', '#e0ac69', '#c68642', '#8d5524', '#5a3620', '#3b2416'];
 
 // ---------- crib (home court) ----------
@@ -1046,7 +1055,7 @@ let S = null;
 function newSave() {
   return {
     v: 1, created: false, name: 'ROOKIE',
-    build: { style: 'slasher', origin: 'rustbelt', body: { h: 77, w: 0, s: 0 }, skin: 2 },
+    build: { style: 'slasher', origin: 'rustbelt', body: { h: 77, w: 0, s: 0 }, skin: 2, face: { sh: 0, no: 1, br: 0, fh: 0 } },
     attrs: {}, vc: 600, rep: 0,
     badges: {}, bp: { F: 0, S: 0, P: 0, D: 0 }, bxp: { F: 0, S: 0, P: 0, D: 0 },
     owned: DRIP.filter(d => d.src === 'start').map(d => d.id),
@@ -1109,7 +1118,7 @@ function sanitizeBuild(j) {
     j.name = String(j.name || 'HOMIE').slice(0, 14).replace(/[<>&]/g, '');
     for (const a of ATTRS) j.attrs[a.id] = clamp(+j.attrs[a.id] || 40, 25, 99);
     j.build.body = { h: clamp(+j.build.body.h || 77, H_MIN, H_MAX), w: clamp(+j.build.body.w || 0, -1, 1), s: clamp(+j.build.body.s || 0, -1, 1) };
-    j.build.skin = clamp(j.build.skin | 0, 0, SKINS.length - 1);
+    j.build.skin = clamp(j.build.skin | 0, 0, SKINS.length - 1); j.build.face = faceOf(j.build);
     if (!ORIGIN[j.build.origin]) j.build.origin = 'rustbelt';
     j.badges = j.badges || {}; for (const k in j.badges) { if (!BADGE[k]) delete j.badges[k]; else j.badges[k] = clamp(j.badges[k] | 0, 0, 4); }
     const w = newSave().worn; j.worn = j.worn || {}; for (const k in w) if (!DRIPS[j.worn[k]] || DRIPS[j.worn[k]].slot !== k) j.worn[k] = w[k];
@@ -1464,8 +1473,37 @@ function makeRig(spec, lowDetail) {
   const neck = grp(chest, 0, 0, 0); M(cyl(0.045 * P.limb, 0.05 * P.limb, 0.1 * P.neck, 8), skin, 0, 0.04 * P.neck, 0, neck);
   const head = grp(neck, 0, 0.09 * P.neck, 0);
   const hr = 0.108 * P.head;
-  const hm = out(M(sph(hr, 12, 10), skin, 0, hr * 1.05, 0.01, head), 1.07); hm.scale.set(0.92, 1.12, 0.98);
-  if (!lowDetail) { for (const sx of [-1, 1]) { M(box(0.026, 0.034, 0.01), flat(0x101014), sx * 0.04, hr * 1.12, hr * 0.96, head); M(box(0.042, 0.012, 0.01), flat(0x101014), sx * 0.04, hr * 1.42, hr * 0.93, head).rotation.z = sx * -0.15; } }
+  const fx = faceOf(spec.build), hsc = [[0.92, 1.12, 0.98], [0.87, 1.22, 0.97], [0.97, 1.1, 1.0]][fx.sh];
+  const hm = out(M(sph(hr, 12, 10), skin, 0, hr * 1.05, 0.01, head), 1.07); hm.scale.set(hsc[0], hsc[1], hsc[2]);
+  if (fx.sh === 2) { const jw = M(box(hr * 1.3, hr * 0.36, hr * 1.2), skin, 0, hr * 0.64, 0.02, head); jw.rotation.x = 0.1; }      /* square: a jaw with corners */
+  const fz = y => 0.01 + hr * hsc[2] * Math.sqrt(Math.max(0, 1 - Math.pow((y - hr * 1.05) / (hr * hsc[1]), 2)));      /* the front of the head at height y: features sit on it, not in it */
+  if (!lowDetail) {
+    // eyes and brows (the brows move with the expression), ears, a nose, a mouth that grins and grimaces
+    const dk = flat(0x101014), fzE = fz(hr * 1.12) + 0.001, br = [];
+    for (const sx of [-1, 1]) {
+      M(box(0.026, 0.034, 0.01), dk, sx * 0.04, hr * 1.12, fzE, head);
+      const bw = [0.042, 0.044, 0.046, 0.046][fx.br], bh = [0.011, 0.011, 0.019, 0.014][fx.br], by = hr * (fx.sh === 1 ? 1.47 : 1.42), b = M(box(bw, bh, 0.01), dk, sx * 0.04, by, fz(by) + 0.002, head);
+      b.userData.r0 = sx * [-0.04, -0.3, -0.12, 0.28][fx.br]; b.userData.y0 = b.position.y; b.userData.sx = sx; b.rotation.z = b.userData.r0; br.push(b);
+      const ear = M(sph(0.024, 7, 6), skin, sx * hr * hsc[0] * 0.98, hr * 1.06, 0.0, head); ear.scale.set(0.45, 1.05, 0.8);
+    }
+    const nz = fz(hr * 0.97) + 0.008;
+    if (fx.no === 0) M(sph(0.015, 7, 6), skin, 0, hr * 0.97, nz, head);
+    else if (fx.no === 1) { const n = M(box(0.017, 0.045, 0.026), skin, 0, hr * 0.99, nz - 0.004, head); n.rotation.x = -0.25; }
+    else { const n = M(box(0.034, 0.028, 0.026), skin, 0, hr * 0.94, nz - 0.004, head); n.rotation.x = -0.15; }
+    const my = hr * (fx.sh === 1 ? 0.76 : 0.8), mz = fz(my) + 0.003, mg = grp(head, 0, my, mz);
+    const mc = M(box(0.034, 0.009, 0.008), dk, 0, 0, 0, mg), ml = M(box(0.015, 0.009, 0.008), dk, -0.022, 0, -0.002, mg), mr = M(box(0.015, 0.009, 0.008), dk, 0.022, 0, -0.002, mg);
+    R.face = { br, mc, ml, mr, ex: null, w: 0 };
+    // facial hair, in the hair's colour (dark when bald)
+    if (fx.fh) {
+      const hh = D('hair'), fcol = hh && hh.kind !== 'bald' ? hh.c : '#1d1612', fm = fx.fh === 1 ? toon(fcol) : toon(fcol), at = (g, y, z) => M(g, fm, 0, y, z, head);
+      const shell = (r, t0, tl, p) => { const m = at(geo('beard' + [r, t0, tl, p].map(v => v.toFixed(3)).join('_'), () => new THREE.SphereGeometry(r, 12, 6, Math.PI / 2 - p, p * 2, t0, tl)), hr * 1.05, 0.01); m.scale.set(hsc[0], hsc[1], hsc[2]); return m; };
+      if (fx.fh === 1) { const m = shell(hr * 1.006, 1.72, 1.15, 1.25); m.material = m.material.clone(); m.material.transparent = true; m.material.opacity = 0.45; m.renderOrder = 2; }      // stubble: a shadow on the jaw
+      if (fx.fh === 2 || fx.fh === 3) M(box(0.056, 0.014, 0.014), fm, 0, my + 0.018, fz(my + 0.018) + 0.004, head);                                        // mustache (the goatee has one too)
+      if (fx.fh === 2) { M(box(0.034, 0.038, 0.02), fm, 0, hr * 0.6, fz(hr * 0.6) - 0.002, head); }                                               // goatee
+      if (fx.fh === 4) { shell(hr * 1.045, 1.95, 1.0, 1.45); M(box(0.058, 0.015, 0.014), fm, 0, my + 0.018, fz(my + 0.018) + 0.005, head); }       // full beard: jaw, chin, mustache
+      if (fx.fh === 5) shell(hr * 1.02, 2.3, 0.32, 1.5);                                                                                // chin strap: a line along the jaw
+    }
+  }
   // hair
   const hair = D('hair'), hc = hair ? toon(hair.c) : null, hy = hr * 1.05;
   if (hair) switch (hair.kind) {
@@ -2049,6 +2087,13 @@ function poseOfRaw(anim, t, o) {
       legs(-0.42, 0.42, -0.42, 0.42, 0.12); p.y = -0.07; S_('hips', 0.5); S_('spine', 0.42 + br * 0.04); S_('chest', 0.16 + br * 0.03); S_('neck', -0.15 - 0.55 * up);
       S_('shR', -0.62, 0, 0.08); S_('elR', -0.12); S_('wrR', 0.5); S_('shL', -0.62, 0, -0.08); S_('elL', -0.12); S_('wrL', 0.5); p.rate = 10; break; }
     case 'sprint': runPose(p, o); break;
+    case 'fitlean': { const b = Math.sin(t * 1.6) * 0.015; S_('hips', 0, 0.1, 0.09); S_('spine', 0.02, 0, -0.07); S_('chest', 0.04 + b, 0.06, -0.04); S_('neck', -0.04, 0.18, 0.1);
+      S_('hpR', 0.02, 0, -0.14); S_('knR', 0.04); S_('anR', -0.04); S_('hpL', -0.22, 0, 0.02); S_('knL', 0.42); S_('anL', -0.12, 0, 0);
+      S_('shR', 0.25, 0, -0.32); S_('elR', -0.85); S_('wrR', 0.2); S_('shL', 0.05, 0, 0.12); S_('elL', -0.2); S_('wrL', -0.1); break; }
+    case 'fitcross': { const b = Math.sin(t * 1.6) * 0.012; S_('hpR', 0, 0, -0.13); S_('hpL', 0, 0, 0.13); S_('anR', 0, 0, 0.13); S_('anL', 0, 0, -0.13); S_('spine', -0.02); S_('chest', -0.06 + b); S_('neck', -0.14);
+      S_('shR', -0.7, 0.8, 0.1); S_('elR', -1.75); S_('wrR', 0.1); S_('shL', -0.65, -0.8, -0.1); S_('elL', -1.75); S_('wrL', -0.1); break; }
+    case 'fithips': { const b = Math.sin(t * 1.6) * 0.012; S_('hpR', 0, 0, -0.16); S_('hpL', 0, 0, 0.16); S_('anR', 0, 0, 0.16); S_('anL', 0, 0, -0.16); S_('chest', -0.05 + b); S_('neck', -0.1);
+      S_('shR', 0.35, 0.6, -0.7); S_('elR', -1.5); S_('wrR', 0.2); S_('shL', 0.35, -0.6, 0.7); S_('elL', -1.5); S_('wrL', -0.2); break; }
     case 'sit': p.y = -0.42 * (o.leg || 1); S_('hpR', -1.5, 0, -0.1); S_('hpL', -1.5, 0, 0.1); S_('knR', 1.5); S_('knL', 1.5); S_('shR', -0.4); S_('shL', -0.4); S_('elR', -0.9); S_('elL', -0.9); S_('spine', 0.05); S_('chest', 0.06); break;
   }
   // LT on defense: body up. Lower, wider, the lead hand on his hip, the other arm out for the ball
@@ -2246,7 +2291,7 @@ function aiBuild(ovr, role) {
   const styles = ['sniper', 'slasher', 'general', 'lockdown', 'glass', 'showman'];
   const style = role || pick(styles);
   const hBase = { sniper: 77, slasher: 78, general: 74, lockdown: 78, glass: 83, showman: 76 }[style];
-  const build = { style, origin: 'rustbelt', body: { h: clamp(Math.round(hBase + rnd(-2, 2)), H_MIN, H_MAX), w: style === 'glass' ? rnd(0.2, 0.9) : rnd(-0.6, 0.3), s: rnd(-0.3, 0.8) }, skin: Math.floor(RNG() * SKINS.length) };
+  const build = { style, origin: 'rustbelt', body: { h: clamp(Math.round(hBase + rnd(-2, 2)), H_MIN, H_MAX), w: style === 'glass' ? rnd(0.2, 0.9) : rnd(-0.6, 0.3), s: rnd(-0.3, 0.8) }, skin: Math.floor(RNG() * SKINS.length), face: { sh: Math.floor(RNG() * 3), no: Math.floor(RNG() * 3), br: Math.floor(RNG() * 4), fh: RNG() < 0.4 ? 0 : 1 + Math.floor(RNG() * 5) } };
   const caps = capsFor(build), attrs = {};
   for (const a of ATTRS) attrs[a.id] = clamp(Math.round(caps[a.id] * (0.52 + (ovr - 55) / 45 * 0.48) + rnd(-3, 3)), 30, 99);
   const badges = {}; const bt = ovr > 88 ? 3 : ovr > 78 ? 2 : ovr > 66 ? 1 : 0;
@@ -2493,6 +2538,15 @@ function footPin(R, dt, on) {
     hp.updateMatrixWorld(true);
     if (down && !q.st && w >= 1 && Math.hypot(res[0], res[2]) > 0.04) q.st = { ax: q.x, az: q.z, t: 0, T: 0.13 };   // out of reach: step
   }
+}
+// faces: an expression for a while (grin after a bucket, grimace on a miss, a mean mug on the ball on defense), eased in and out
+function faceExpr(R, k, dur) { if (R && R.face) R.face.ex = { k, t: dur }; }
+function faceTick(R, dt, base) {
+  const F = R && R.face; if (!F) return; if (F.ex) { F.ex.t -= dt; if (F.ex.t <= 0) F.ex = null; }
+  const k = F.ex ? F.ex.k : base || '', g = 1 - Math.exp(-12 * dt), want = { grin: [0.55, 1.05, 1, 0.006], grimace: [-0.45, 0.85, 2.6, -0.004], mean: [-0.12, 0.8, 1, -0.006] }[k] || [0, 1, 1, 0];
+  F.cr = lerp(F.cr || 0, want[0], g); F.cw = lerp(F.cw || 1, want[1], g); F.co = lerp(F.co || 1, want[2], g); F.bd = lerp(F.bd || 0, want[3], g);
+  F.ml.rotation.z = -F.cr; F.mr.rotation.z = F.cr; F.ml.position.set(-0.022 * F.cw, F.cr * 0.008, -0.002); F.mr.position.set(0.022 * F.cw, F.cr * 0.008, -0.002); F.mc.scale.set(F.cw, F.co, 1);
+  for (const b of F.br) { b.position.y = b.userData.y0 + F.bd; b.rotation.z = b.userData.r0 + b.userData.sx * (k === 'mean' || k === 'grimace' ? 0.25 : 0) * Math.min(1, Math.abs(F.bd) / 0.004); }
 }
 function M3det(m) { return m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1]) - m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0]) + m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0]); }
 function disposeScene(sc) {
@@ -2986,7 +3040,7 @@ function andOne(p, d) {
 }
 function scorePts(p, pts, how) {
   const M_ = MT; if (p.pu && p.pu.id === 'double' && !M_.practice) { pts *= 2; p.pu = null; p.puA = null; if (M_.net === 'host') netEv({ k: 'pu', a: 'x', i: p.i }); call('DOUBLE UP', p.b.name + ' · that one counts ' + pts, '#ff4fd8', 1.2); }
-  M_.score[p.team] += pts; p.stats.pts += pts; p.stats.fgm++; p.hot++; p.cold = 0; M_.lastScorer = p; if (M_.stops) M_.stops[1 - p.team] = 0;
+  M_.score[p.team] += pts; p.stats.pts += pts; p.stats.fgm++; p.hot++; p.cold = 0; faceExpr(p.rig, 'grin', 2.4); M_.lastScorer = p; if (M_.stops) M_.stops[1 - p.team] = 0;
   if (!M_.arcade && p.hot === 3) floatTxt(p, 'HEATING UP', '#ff8a1f');
   if (how === 'dunk' || pts >= 2 || (M_.runS && M_.runS.n >= 2)) sfx('crowdup');
   if (how !== 'dunk' && M_.B.shooter === p && M_.B.clockAt !== undefined && M_.B.clockAt < 1.6 && !M_.practice && !M_.drill) { highlight('buzzer', p); lateCall(0.9, 'BUZZER BEATER', p.b.name + ' beat the clock', '#ffc531'); M_.B.clockAt = undefined; }
@@ -3647,7 +3701,7 @@ function chargeCheck(p, euro) {
     o.stats.chg = (o.stats.chg || 0) + 1; addBrav(o, 0.15); crowdReact('block', o.team); say(o, 'd'); M_.shake = Math.max(M_.shake || 0, 0.2); deadBall(o.team, 1.5); return true; }
   return false;
 }
-function missed(p) { p.cold = (p.cold || 0) + 1; if (!MT.arcade && p.cold === 3) floatTxt(p, 'ICE COLD', '#7de3ff'); }
+function missed(p) { p.cold = (p.cold || 0) + 1; faceExpr(p.rig, 'grimace', 1.4); if (!MT.arcade && p.cold === 3) floatTxt(p, 'ICE COLD', '#7de3ff'); }
 // a call that waits its turn (so it does not land on top of the bucket call)
 function lateCall(t, big, small, col) { const M_ = MT; (M_.late || (M_.late = [])).push({ t, big, small, col }); }
 // ---------- loose balls: dive on it ----------
@@ -4401,7 +4455,7 @@ function animPlayer(p, dt) {
   if ((p.strideW || 0) > 0.3) gaitLock(R, p.psi, R.root.rotation.y, p.strideW, duty); else R.lock = null;
   const air = p.y > 0.01 || p.st === 'finish' || (p.st === 'hop' && p.t < (p.hop ? p.hop.dur : HOP_T) * 0.7) || (p.st === 'jump' && p.t > 0.04);
   gaitStep(R, { x: p.x, z: p.z, yaw: R.root.rotation.y, vx: p.avx, vz: p.avz, grounded: !air, quick: p.st === 'move' ? 1 : 0, wide: an === 'slide' ? 1 : p.protect ? 0.6 : an === 'idle' || an === 'catch' ? 0.25 : 0.05, want: (p.st === 'stagger' ? (p.stg && p.stg.fall ? 0 : 0.4) : 1) * (1 - (p.strideW || 0)), dt });
-  legIK(R, dt); legCap(R, dt); footPin(R, dt, !air && p.y < 0.02 && !(p.st === 'stagger' && p.stg && p.stg.fall));
+  faceTick(R, dt, an === 'celeb' ? 'grin' : p.onBallD ? 'mean' : ''); legIK(R, dt); legCap(R, dt); footPin(R, dt, !air && p.y < 0.02 && !(p.st === 'stagger' && p.stg && p.stg.fall));
   R.shadow.position.y = 0.015 - p.y; R.shadow.scale.setScalar(clamp(1 - p.y * 0.25, 0.4, 1)); p.ring.position.y = 0.02 - p.y;
   if (p.ptr) { const guest = M_.net === 'guest', near = () => { let best = null, bd = 1e9; for (const q of M_.P) if (q.team !== p.team) { const d = dist(q, p); if (d < bd) { bd = d; best = q; } } return best; };      /* a guest doesn't run the defense brain: point at the closest man */
     const tg = (guest ? M_.off !== p.team : p.def) && M_.phase === 'live' && (p.man || p.guard || (guest ? near() : null));      /* your matchup from the opening check, not whoever you happen to be near */ p.ptr.visible = !!tg && dist(tg, p) > 0.5;
@@ -5326,6 +5380,39 @@ function buildPit() {
   W.bounds = [-9.2, 9.2, -4.6, 9.6]; W.camBox = [-9.7, 9.7, -5.4, 10.2];
 }
 
+// ---------- fit check (the closet): pose, the camera circles, snap a photo ----------
+const FIT_POSES = [['fitlean', 'LEAN'], ['fitcross', 'ARMS CROSSED'], ['fithips', 'HANDS ON HIPS'], ['cheer', 'HYPE'], ['celeb', 'YOUR CELEBRATION'], ['idle', 'JUST STAND']];
+function fitCheck() {
+  if (!W || W.fc) return; uiClose(); W.look = false; const me = W.me; me.emote = null; me.sit = null; me.vx = me.vz = 0;
+  W.fc = { i: 0, t: 0, light: new THREE.PointLight(0xfff2e0, 9, 9, 1.6) }; W.fc.light.position.set(me.x + Math.sin(me.face) * 2.2, 2.4, me.z + Math.cos(me.face) * 2.2); scene.add(W.fc.light);
+  document.body.classList.add('fitcheck'); let el = $('fitcheck'); if (!el) { el = document.createElement('div'); el.id = 'fitcheck'; document.body.appendChild(el); } fitBar(); sfx('ui');
+}
+function fitBar() {
+  const el = $('fitcheck'); if (!el || !W || !W.fc) return;
+  el.innerHTML = `<div class="fct">FIT CHECK</div><div class="fcb"><button class="btn sm alt" data-f="prev">◀</button><span class="fcp">${FIT_POSES[W.fc.i][1]}</span><button class="btn sm alt" data-f="next">▶</button><button class="btn" data-f="snap">📸 SNAP</button><button class="btn sm alt" data-f="done">DONE</button></div>`;
+  el.querySelectorAll('[data-f]').forEach(b => b.onclick = e => { e.stopPropagation(); fitAct(b.dataset.f); });
+}
+function fitAct(k) {
+  if (!W || !W.fc) return;
+  if (k === 'prev' || k === 'next') { W.fc.i = (W.fc.i + (k === 'next' ? 1 : FIT_POSES.length - 1)) % FIT_POSES.length; sfx('ui'); fitBar(); }
+  else if (k === 'snap') W.fc.snap = true;
+  else if (k === 'done') fitEnd();
+}
+function fitEnd() { if (!W || !W.fc) return; scene.remove(W.fc.light); W.fc = null; document.body.classList.remove('fitcheck'); const el = $('fitcheck'); if (el) el.innerHTML = ''; W.camInit = false; uiShop(true, 'photos'); }
+// right after the frame is drawn: the picture (3:4, like a CAGE cover), kept with the closet's photos
+function fitCapture() {
+  const F = W && W.fc; if (!F || !F.snap) return; F.snap = false; let img = '';
+  try { const src = renderer.domElement, c = document.createElement('canvas'); c.width = 360; c.height = 480; const sh = src.height, sw = Math.min(src.width, sh * 0.75), x = c.getContext('2d');
+    x.drawImage(src, (src.width - sw) / 2, 0, sw, sh, 0, 0, 360, 480); img = c.toDataURL('image/jpeg', 0.6); if (img.length < 2000) img = ''; } catch (e) { img = ''; }
+  if (!img) { toast('NO PHOTO', 'This browser would not hand over the picture.'); return; }
+  S.fitPics = S.fitPics || []; S.fitPics.unshift({ img, day: new Date().toLocaleDateString('en', { month: 'short', day: 'numeric' }).toUpperCase(), fit: fitOf(myBuild()), pose: FIT_POSES[F.i][1] }); if (S.fitPics.length > 4) S.fitPics.length = 4;      /* four photos: the save has to stay small */
+  save(); sfx('unlock'); toast('📸 SNAPPED', 'In your closet under PHOTOS. Keep posing, or DONE.', 'ach');
+  const fl = document.createElement('div'); fl.className = 'fcflash'; document.body.appendChild(fl); setTimeout(() => fl.remove(), 450);
+}
+addEventListener('keydown', e => {
+  if (!W || !W.fc) return; const m = { ArrowLeft: 'prev', KeyA: 'prev', ArrowRight: 'next', KeyD: 'next', Space: 'snap', Enter: 'snap', Escape: 'done', Backspace: 'done' }[e.code];
+  if (m) { e.preventDefault(); e.stopPropagation(); fitAct(m); }
+}, true);
 // emotes: show the block how you feel (keys 1-5, or the buttons). Online friends nearby see them too.
 const EMOTES = { wave: { an: 'call', n: 'WAVE', k: '1' }, dance: { an: 'dance', n: 'DANCE', k: '2' }, sit: { an: 'sit', n: 'SIT', k: '3', y: -0.4 }, cheer: { an: 'cheer', n: 'HYPE', k: '4' }, celeb: { an: 'celeb', n: 'CELEBRATE', k: '5' }, thumbs: { an: 'thumbs', n: '3:14 AM', k: '6', crowd: true }, roof: { an: 'armsout', n: 'ON THE ROOF', k: '7', crowd: true } };      /* the last two are lil Bottie's, from his photos */
 const emotePose = (e, rig, t, style) => e.crowd ? crowdPose(e.an, t, { ph: 0 }, rig.prof) : poseOf(e.an, t, Object.assign({ leg: rig.legLen, style, ph: 0 }, e.o || {}));
@@ -5361,7 +5448,7 @@ function goalStep(me) {
 }
 function worldStep(dt) {
   if (!W) return; W.t += dt; const me = W.me, I = IN[0], building = !!W.build, busy = uiBusy() || building;
-  let mx = busy ? 0 : I.mx, my = busy ? 0 : I.my;
+  let mx = busy || W.fc ? 0 : I.mx, my = busy || W.fc ? 0 : I.my;
   if (me.emote && (Math.hypot(mx, my) > 0.3 || building)) me.emote = null;
   if (me.sit && (Math.hypot(mx, my) > 0.3 || building)) { me.sit = null; me.x += Math.sin(me.face) * 0.9; me.z += Math.cos(me.face) * 0.9; }
   if (W.cursor && !building) W.cursor.visible = false; if (W.hoverBox && !building) { scene.remove(W.hoverBox); W.hoverBox = null; }
@@ -5383,7 +5470,8 @@ function worldStep(dt) {
   const v = Math.hypot(me.vx, me.vz); if (v > 0.5) me.face = lerpAng(me.face, Math.atan2(me.vx, me.vz), 1 - Math.exp(-12 * dt));
   me.ph += dt * (4 + v * 1.6);
   const R = me.rig;
-  if (me.sit) { const st = me.sit; me.x = st.x; me.z = st.z; me.face = st.face; R.root.position.set(st.x, st.y, st.z); R.root.rotation.y = st.face; applyPose(R, poseOf('sit', W.t, { leg: R.legLen }), dt); R.gait = null; }
+  if (W.fc) { const fp = FIT_POSES[W.fc.i][0]; R.root.position.set(me.x, 0, me.z); R.root.rotation.y = me.face; applyPose(R, fp === 'celeb' ? emotePose(EMOTES.celeb, R, W.t, S.moves.celeb) : poseOf(fp, W.t, { leg: R.legLen, ph: 0 }), dt); R.gait = null; }
+  else if (me.sit) { const st = me.sit; me.x = st.x; me.z = st.z; me.face = st.face; R.root.position.set(st.x, st.y, st.z); R.root.rotation.y = st.face; applyPose(R, poseOf('sit', W.t, { leg: R.legLen }), dt); R.gait = null; }
   else if (me.emote && v < 0.3) { const e = EMOTES[me.emote]; R.root.position.set(me.x, e.y || 0, me.z); R.root.rotation.y = me.face; applyPose(R, emotePose(e, R, W.t, S.moves.celeb), dt); R.gait = null; }
   else locoAnim(R, me.x, me.z, me.face, dt, me.vx, me.vz); R.capeSwing = v / 8;
   // npcs
@@ -5432,6 +5520,10 @@ function worldStep(dt) {
   { const b = W.camPull; cx = cm.x - fx * b; cz = cm.z - fz * b; lift = -Math.min(up - 2.0, (back - b) * 0.3); }      /* pushed in close it drops toward shoulder height, a third-person camera */
   if (W.kind === 'crib') { cx = clamp(cx, W.bounds[0] - 6, W.bounds[1] + 6); cz = clamp(cz, W.bounds[2] - 1, W.bounds[3] + 6); }
   if (W.camO) { camera.position.lerp(W.camO.p, 1 - Math.exp(-5 * dt)); camera.lookAt(W.camO.l); return; }      /* watching the bones */
+  if (W.fc) {     // fit check: a slow swing round the front of him, at chest height, closer on a phone held upright
+    W.fc.t += dt; const a = me.face + Math.sin(W.fc.t * 0.32) * 1.05, r = portrait ? 4.0 : 3.2, h = 1.25 + Math.sin(W.fc.t * 0.21) * 0.25;
+    _v.set(me.x + Math.sin(a) * r, h, me.z + Math.cos(a) * r); camera.position.lerp(_v, 1 - Math.exp(-3 * dt)); camera.lookAt(me.x, portrait ? 0.95 : 1.05, me.z); return;
+  }
   if (W.look) {   // shop / closet: swing round to look at your drip
     const mfx = Math.sin(me.face), mfz = Math.cos(me.face), sx = mfz, sz = -mfx;
     if (portrait) { _v.set(cm.x + mfx * 5.6, 0.6, cm.z + mfz * 5.6); camera.position.lerp(_v, 1 - Math.exp(-6 * dt)); camera.lookAt(cm.x, -0.6, cm.z); }
@@ -6084,7 +6176,7 @@ function hlCapture() {
 }
 // ---------- the magazine ----------
 function magCover(it, big) {
-  const h = HL[it.k] || HL_KINDS[0], bg = it.img ? `background-image:url(${it.img})` : `background:linear-gradient(160deg,#2a0f1c,#0c0c10 55%,#10202a)`;
+  const h = it.k === 'fit' ? { n: 'FIT CHECK', line: w => w + ' GOT THE FIT', sub: 'Shot in the closet. The Block approves.' } : HL[it.k] || HL_KINDS[0], bg = it.img ? `background-image:url(${it.img})` : `background:linear-gradient(160deg,#2a0f1c,#0c0c10 55%,#10202a)`;
   return `<div class="mag${big ? ' big' : ''}${it.img ? '' : ' nopic'}" style="${bg}"><div class="mh"><b>CAGE</b><span>ISSUE ${String(it.iss).padStart(3, '0')} · THE BLOCK · ${esc(it.day || 'TODAY')}</span></div>`
     + `<div class="mk">${h.n}</div><div class="ml"><b>${esc(h.line(it.who.toUpperCase(), it.vs ? it.vs.toUpperCase() : ''))}</b><span>${esc(h.sub)}</span></div>`
     + `<div class="mf"><span>${esc(it.court)} · ${esc(it.mode || '')} · ${esc(it.sc)}</span>${it.fit && it.fit.length ? `<span>THE FIT: ${esc(it.fit.join(' + '))}</span>` : ''}<i></i><em>${40 + (it.iss * 7) % 60} HC</em></div></div>`;
@@ -7270,6 +7362,8 @@ function uiBuilder(opts) {
     h += `<label class="sl">WEIGHT <b id="lw">${lbs()} lbs</b></label><input type="range" min="-10" max="10" step="1" value="${Math.round(T.build.body.w * 10)}" data-k="${on(el => { T.build.body.w = el.value / 10; upd(); })}">`;
     h += `<label class="sl">WINGSPAN <b id="ls">${fmtH(Math.round(T.build.body.h + 2 + T.build.body.s * 5))}</b></label><input type="range" min="-10" max="10" step="1" value="${Math.round(T.build.body.s * 10)}" data-k="${on(el => { T.build.body.s = el.value / 10; upd(); })}"></div>`;
     h += `<div class="cat">LOOK</div><div class="card">` + SKINS.map((c, i) => `<span class="sw ${i === T.build.skin ? 'sel' : ''}" style="background:${c}" data-k="${on(() => { T.build.skin = i; rig(); rerender(); })}"></span>`).join('') + `<div style="margin-top:8px">` + DRIP.filter(d => d.slot === 'hair' && d.src === 'start').map(d => Btn(d.n, () => { T.hair = d.id; rig(); rerender(); }, 'sm ' + (T.hair === d.id ? '' : 'alt'))).join(' ') + `</div></div>`;
+    { const F = faceOf(T.build), row = (lab, list, key) => `<div class="row" style="flex-wrap:wrap;gap:4px;margin:4px 0"><b style="min-width:84px">${lab}</b>` + list.map((n, i) => Btn(n, () => { T.build.face = Object.assign(faceOf(T.build), { [key]: i }); sfx('ui'); rig(); rerender(); }, 'sm ' + (F[key] === i ? '' : 'alt'))).join('') + `</div>`;
+      h += `<div class="cat">FACE <span class="mu" style="text-transform:none;letter-spacing:.02em">— change it later at the mirror in your room</span></div><div class="card">` + row('SHAPE', FACE_SHAPES, 'sh') + row('NOSE', NOSES, 'no') + row('BROWS', BROWS, 'br') + row('FACIAL HAIR', BEARDS, 'fh') + `</div>`; }
     h += `<div class="cat">ATTRIBUTE CAPS <span class="mu" style="text-transform:none;letter-spacing:.02em">— ${st.n}, max potential</span></div><div class="card" id="capbox">${capBars(T.build)}</div>`;
     h += `</div><div class="pf" data-start="1">${S.created ? '' : `<span class="mu" style="display:block;margin-bottom:4px;font-size:11px">YOU START WITH <b class="ye">${(S.vc + (ORIGIN[T.build.origin].k === 'vc' ? 400 : 0)).toLocaleString()} HC</b>${ORIGIN[T.build.origin].k === 'vc' ? ' (600 + 400 from ' + esc(ORIGIN[T.build.origin].n) + ')' : ''}</span>`}${Btn('HIT THE BLOCK <small style="opacity:.7">(START)</small>', () => T.go(false))}${!S.created && opts.prev === undefined ? Btn('RUN ONE NOW', () => T.go(true), 'alt') : ''}${opts.prev !== undefined ? Btn('CANCEL', () => { S.slots.splice(S.slot, 1); S.slot = opts.prev; slotLoad(S.slots[opts.prev]); save(); uiClose(); enterWorld('hub', 0, 9, Math.PI); }, 'alt') : ''}</div>`;
     return h;
@@ -7376,13 +7470,27 @@ function uiPlayer(tab) {
   if (UI.cur) UI.cur.startCloses = true;      /* START toggles it */
 }
 
+// ---------- faces and fit photos (the closet) ----------
+function faceCard(after) {
+  const F = faceOf(S.build), row = (lab, list, key) => `<div class="row" style="flex-wrap:wrap;gap:4px;margin:4px 0"><b style="min-width:84px">${lab}</b>` + list.map((n, i) => Btn(n, () => { S.build.face = Object.assign(faceOf(S.build), { [key]: i }); sfx('ui'); after(); }, 'sm ' + (F[key] === i ? '' : 'alt'))).join('') + `</div>`;
+  return `<div class="card"><h3>THE MIRROR</h3><p class="mu">Free, any time. Other players see your face online.</p>` + row('SHAPE', FACE_SHAPES, 'sh') + row('NOSE', NOSES, 'no') + row('BROWS', BROWS, 'br') + row('FACIAL HAIR', BEARDS, 'fh') + `</div>`;
+}
+function fitPhotos() {
+  const L = S.fitPics || []; if (!L.length) return `<p class="mu">No photos yet. Press FIT CHECK, pick a pose, SNAP.</p>`;
+  return `<div class="grid">` + L.map((f, i) => `<div class="card"><div style="aspect-ratio:3/4;border-radius:8px;background:#111 center/cover url(${f.img})"></div><p class="mu" style="margin:6px 0">${esc(f.pose || '')} · ${esc(f.day || '')}</p><div class="row" style="flex-wrap:wrap;gap:4px">`
+    + Btn('SAVE', () => { const a = document.createElement('a'); a.href = f.img; a.download = 'gotnext-fit-' + (i + 1) + '.jpg'; document.body.appendChild(a); a.click(); a.remove(); }, 'sm')
+    + Btn('CAGE COVER', () => { const G = magState(); G.n++; G.list.unshift({ k: 'fit', who: S.name, vs: '', court: 'MY ROOM', mode: 'FIT CHECK', sc: '', iss: G.n, day: f.day, fit: f.fit, img: f.img }); if (G.list.length > MAG_KEEP) G.list.length = MAG_KEEP; G.list.forEach((it, j) => { if (j >= MAG_PICS && it.img) it.img = ''; }); save(); toast('ON THE COVER', 'MY PLAYER → CAGE MAG.', 'ach'); }, 'sm alt')
+    + Btn('DELETE', () => { L.splice(i, 1); save(); rerender(); }, 'sm alt') + `</div></div>`).join('') + `</div>`;
+}
 // ---------- drip depot / closet ----------
-function uiShop(closet) {
-  const st = { slot: 'top' }; if (W) { W.look = true; W.me.face = W.yaw + Math.PI; W.me.vx = W.me.vz = 0; }
+function uiShop(closet, tab) {
+  const st = { slot: tab || 'top' }; if (W) { W.look = true; W.me.face = W.yaw + Math.PI; W.me.vx = W.me.vz = 0; }
   const r = () => rankOf(S.rep);
   openPanel(() => {
-    let h = `<div class="ph"><h2>${closet ? 'CLOSET' : 'THE PLUG'}</h2>${vcLine()}${Btn('✕', uiClose, 'alt sm')}</div><div class="tabs">` + SLOTS.map(s => Btn(s[1], () => { st.slot = s[0]; sfx('ui'); rerender(true); }, st.slot === s[0] ? 'sel' : 'alt')).join('') + Btn('★ FITS', () => { st.slot = 'fits'; sfx('ui'); rerender(true); }, st.slot === 'fits' ? 'sel' : 'alt') + `</div><div class="pb"><div class="grid">`;
+    let h = `<div class="ph"><h2>${closet ? 'CLOSET' : 'THE PLUG'}</h2>${vcLine()}${Btn('✕', uiClose, 'alt sm')}</div><div class="tabs">` + SLOTS.map(s => Btn(s[1], () => { st.slot = s[0]; sfx('ui'); rerender(true); }, st.slot === s[0] ? 'sel' : 'alt')).join('') + Btn('★ FITS', () => { st.slot = 'fits'; sfx('ui'); rerender(true); }, st.slot === 'fits' ? 'sel' : 'alt') + (closet ? Btn('FACE', () => { st.slot = 'face'; sfx('ui'); rerender(true); }, st.slot === 'face' ? 'sel' : 'alt') + Btn('PHOTOS', () => { st.slot = 'photos'; sfx('ui'); rerender(true); }, st.slot === 'photos' ? 'sel' : 'alt') : '') + `</div><div class="pb">` + (closet && W ? `<div class="card sel" style="margin-bottom:8px"><div class="row" style="flex-wrap:wrap"><div class="g"><h3>📸 FIT CHECK</h3><p>Strike a pose, the camera circles you, snap it.</p></div>${Btn('FIT CHECK', fitCheck)}</div></div>` : '') + `<div class="grid">`;
     if (st.slot === 'fits') return h + fitCards(closet, rerender) + `</div></div>`;
+    if (st.slot === 'face') return h + `</div>` + faceCard(() => { worldPlayerRig(); save(); rerender(); }) + `</div>`;
+    if (st.slot === 'photos') return h + `</div>` + fitPhotos() + `</div>`;
     let items = DRIP.filter(d => d.slot === st.slot && (closet || (d.src !== 'nexx' && d.src !== 'deed')));      /* NEXX SUPPLY is only at Nexx */ if (closet) items = items.filter(d => S.owned.includes(d.id)); else items = items.slice().sort((a, b) => a.r - b.r || a.cost - b.cost);
     for (const d of items) {
       const own = S.owned.includes(d.id), eq = S.worn[d.slot] === d.id, price = shopPrice(d.cost), lockR = d.rank > r();
@@ -7928,13 +8036,13 @@ const r2 = v => Math.round(v * 100) / 100;
 function packAnim(a) { const r = v => Math.round(v * 100) / 100, o = { s: [r(a.shot.trad), r(a.shot.high), r(a.shot.quick)], i: [r(a.idle.relaxed), r(a.idle.athletic), r(a.idle.wide)], h: a.hand, lo: a.lower || '', up: a.upper || '', rn: a.run || '' }; for (const [k] of PROF_KEYS) o[k] = r(a[k]); return o; }
 function unpackAnim(o) { if (!o || !Array.isArray(o.s) || !Array.isArray(o.i)) return undefined; const a = { shot: { trad: o.s[0], high: o.s[1], quick: o.s[2] }, idle: { relaxed: o.i[0], athletic: o.i[1], wide: o.i[2] }, hand: o.h, lower: typeof o.lo === 'string' ? o.lo : '', upper: typeof o.up === 'string' ? o.up : '', run: typeof o.rn === 'string' ? o.rn : '' }; for (const [k] of PROF_KEYS) a[k] = o[k]; return a; }
 function packBuild(b) {
-  return { n: b.name, st: b.build.style, og: b.build.origin, h: b.build.body.h, w: r2(b.build.body.w), s: r2(b.build.body.s), sk: b.build.skin, a: ATTRS.map(a => b.attrs[a.id]), bd: b.badges, wn: SLOTS.map(s => b.worn[s[0]]), mv: [b.moves.side, b.moves.back, b.moves.diag, b.moves.jumper, b.moves.dunk, b.moves.celeb], an: b.anim ? packAnim(b.anim) : undefined };
+  return { n: b.name, st: b.build.style, og: b.build.origin, h: b.build.body.h, w: r2(b.build.body.w), s: r2(b.build.body.s), sk: b.build.skin, fc: (f => [f.sh, f.no, f.br, f.fh])(faceOf(b.build)), a: ATTRS.map(a => b.attrs[a.id]), bd: b.badges, wn: SLOTS.map(s => b.worn[s[0]]), mv: [b.moves.side, b.moves.back, b.moves.diag, b.moves.jumper, b.moves.dunk, b.moves.celeb], an: b.anim ? packAnim(b.anim) : undefined };
 }
 function unpackBuild(c) {
   try {
     if (!c || typeof c !== 'object' || !Array.isArray(c.a) || !Array.isArray(c.wn) || !Array.isArray(c.mv)) return null;
     const attrs = {}; ATTRS.forEach((a, i) => attrs[a.id] = c.a[i]); const worn = {}; SLOTS.forEach((s, i) => worn[s[0]] = c.wn[i]);
-    return sanitizeBuild({ name: c.n, build: { style: c.st, origin: c.og, body: { h: c.h, w: c.w, s: c.s }, skin: c.sk }, attrs, badges: c.bd || {}, worn, moves: { side: c.mv[0], back: c.mv[1], diag: c.mv[2], jumper: c.mv[3], dunk: c.mv[4], celeb: c.mv[5] }, anim: unpackAnim(c.an) });
+    return sanitizeBuild({ name: c.n, build: { style: c.st, origin: c.og, body: { h: c.h, w: c.w, s: c.s }, skin: c.sk, face: Array.isArray(c.fc) ? { sh: c.fc[0], no: c.fc[1], br: c.fc[2], fh: c.fc[3] } : undefined }, attrs, badges: c.bd || {}, worn, moves: { side: c.mv[0], back: c.mv[1], diag: c.mv[2], jumper: c.mv[3], dunk: c.mv[4], celeb: c.mv[5] }, anim: unpackAnim(c.an) });
   } catch (e) { return null; }
 }
 
@@ -9174,7 +9282,7 @@ function frame(now) {
   else if (W) { worldStep(dt); netWorldStep(dt); clearEdges(); }
   else { if (ST && !ST.frozen) studioStep(dt); clearEdges(); }
   if (scene) renderer.render(scene, camera);
-  if (MT && MT.hl) hlCapture();
+  if (MT && MT.hl) hlCapture(); else if (W && W.fc && W.fc.snap) fitCapture();
   dbgDraw(dt);
 }
 function boot() {

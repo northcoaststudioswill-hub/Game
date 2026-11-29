@@ -1,6 +1,6 @@
 // GOT NEXT — data: everything a designer would want to edit lives here.
 'use strict';
-const VERSION = '0.21.0';
+const VERSION = '0.22.0';
 // The brand in one place. Rename the game here and the title, signs, codes and docs strings follow.
 const BRAND = {
   name: 'GOT NEXT', a: 'GOT', b: 'NEXT', code: 'GN',
@@ -581,6 +581,10 @@ drip('ball', 'bl_neon', 'Neon Rock', 'ball', '#33ff88', '#101018', 2, 1200, 2);
 drip('ball', 'bl_gold', 'Gold Standard', 'ball', '#ffc531', '#7a5200', 3, 3000, 4);
 drip('ball', 'bl_void', 'Void Ball', 'ball', '#15101f', '#ff4fd8', 4, 0, 0, null, 'ach');
 const DRIPS = {}; DRIP.forEach(d => DRIPS[d.id] = d);
+// faces (0.22): picked in the builder or at the closet mirror; four small numbers on the build, so they travel in saves, build codes and online
+const FACE_SHAPES = ['Round', 'Long', 'Square'], NOSES = ['Button', 'Straight', 'Wide'], BROWS = ['Straight', 'Arched', 'Thick', 'Mean'];
+const BEARDS = ['Clean', 'Stubble', 'Goatee', 'Mustache', 'Full Beard', 'Chin Strap'];
+function faceOf(build) { const f = (build && build.face) || {}; return { sh: clamp(f.sh | 0, 0, 2), no: clamp(f.no | 0, 0, 2), br: clamp(f.br | 0, 0, 3), fh: clamp(f.fh | 0, 0, 5) }; }
 const SKINS = ['#f1c9a5', '#e0ac69', '#c68642', '#8d5524', '#5a3620', '#3b2416'];
 
 // ---------- crib (home court) ----------

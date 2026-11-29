@@ -209,6 +209,8 @@ function uiBuilder(opts) {
     h += `<label class="sl">WEIGHT <b id="lw">${lbs()} lbs</b></label><input type="range" min="-10" max="10" step="1" value="${Math.round(T.build.body.w * 10)}" data-k="${on(el => { T.build.body.w = el.value / 10; upd(); })}">`;
     h += `<label class="sl">WINGSPAN <b id="ls">${fmtH(Math.round(T.build.body.h + 2 + T.build.body.s * 5))}</b></label><input type="range" min="-10" max="10" step="1" value="${Math.round(T.build.body.s * 10)}" data-k="${on(el => { T.build.body.s = el.value / 10; upd(); })}"></div>`;
     h += `<div class="cat">LOOK</div><div class="card">` + SKINS.map((c, i) => `<span class="sw ${i === T.build.skin ? 'sel' : ''}" style="background:${c}" data-k="${on(() => { T.build.skin = i; rig(); rerender(); })}"></span>`).join('') + `<div style="margin-top:8px">` + DRIP.filter(d => d.slot === 'hair' && d.src === 'start').map(d => Btn(d.n, () => { T.hair = d.id; rig(); rerender(); }, 'sm ' + (T.hair === d.id ? '' : 'alt'))).join(' ') + `</div></div>`;
+    { const F = faceOf(T.build), row = (lab, list, key) => `<div class="row" style="flex-wrap:wrap;gap:4px;margin:4px 0"><b style="min-width:84px">${lab}</b>` + list.map((n, i) => Btn(n, () => { T.build.face = Object.assign(faceOf(T.build), { [key]: i }); sfx('ui'); rig(); rerender(); }, 'sm ' + (F[key] === i ? '' : 'alt'))).join('') + `</div>`;
+      h += `<div class="cat">FACE <span class="mu" style="text-transform:none;letter-spacing:.02em">— change it later at the mirror in your room</span></div><div class="card">` + row('SHAPE', FACE_SHAPES, 'sh') + row('NOSE', NOSES, 'no') + row('BROWS', BROWS, 'br') + row('FACIAL HAIR', BEARDS, 'fh') + `</div>`; }
     h += `<div class="cat">ATTRIBUTE CAPS <span class="mu" style="text-transform:none;letter-spacing:.02em">— ${st.n}, max potential</span></div><div class="card" id="capbox">${capBars(T.build)}</div>`;
     h += `</div><div class="pf" data-start="1">${S.created ? '' : `<span class="mu" style="display:block;margin-bottom:4px;font-size:11px">YOU START WITH <b class="ye">${(S.vc + (ORIGIN[T.build.origin].k === 'vc' ? 400 : 0)).toLocaleString()} HC</b>${ORIGIN[T.build.origin].k === 'vc' ? ' (600 + 400 from ' + esc(ORIGIN[T.build.origin].n) + ')' : ''}</span>`}${Btn('HIT THE BLOCK <small style="opacity:.7">(START)</small>', () => T.go(false))}${!S.created && opts.prev === undefined ? Btn('RUN ONE NOW', () => T.go(true), 'alt') : ''}${opts.prev !== undefined ? Btn('CANCEL', () => { S.slots.splice(S.slot, 1); S.slot = opts.prev; slotLoad(S.slots[opts.prev]); save(); uiClose(); enterWorld('hub', 0, 9, Math.PI); }, 'alt') : ''}</div>`;
     return h;
@@ -315,13 +317,27 @@ function uiPlayer(tab) {
   if (UI.cur) UI.cur.startCloses = true;      /* START toggles it */
 }
 
+// ---------- faces and fit photos (the closet) ----------
+function faceCard(after) {
+  const F = faceOf(S.build), row = (lab, list, key) => `<div class="row" style="flex-wrap:wrap;gap:4px;margin:4px 0"><b style="min-width:84px">${lab}</b>` + list.map((n, i) => Btn(n, () => { S.build.face = Object.assign(faceOf(S.build), { [key]: i }); sfx('ui'); after(); }, 'sm ' + (F[key] === i ? '' : 'alt'))).join('') + `</div>`;
+  return `<div class="card"><h3>THE MIRROR</h3><p class="mu">Free, any time. Other players see your face online.</p>` + row('SHAPE', FACE_SHAPES, 'sh') + row('NOSE', NOSES, 'no') + row('BROWS', BROWS, 'br') + row('FACIAL HAIR', BEARDS, 'fh') + `</div>`;
+}
+function fitPhotos() {
+  const L = S.fitPics || []; if (!L.length) return `<p class="mu">No photos yet. Press FIT CHECK, pick a pose, SNAP.</p>`;
+  return `<div class="grid">` + L.map((f, i) => `<div class="card"><div style="aspect-ratio:3/4;border-radius:8px;background:#111 center/cover url(${f.img})"></div><p class="mu" style="margin:6px 0">${esc(f.pose || '')} · ${esc(f.day || '')}</p><div class="row" style="flex-wrap:wrap;gap:4px">`
+    + Btn('SAVE', () => { const a = document.createElement('a'); a.href = f.img; a.download = 'gotnext-fit-' + (i + 1) + '.jpg'; document.body.appendChild(a); a.click(); a.remove(); }, 'sm')
+    + Btn('CAGE COVER', () => { const G = magState(); G.n++; G.list.unshift({ k: 'fit', who: S.name, vs: '', court: 'MY ROOM', mode: 'FIT CHECK', sc: '', iss: G.n, day: f.day, fit: f.fit, img: f.img }); if (G.list.length > MAG_KEEP) G.list.length = MAG_KEEP; G.list.forEach((it, j) => { if (j >= MAG_PICS && it.img) it.img = ''; }); save(); toast('ON THE COVER', 'MY PLAYER → CAGE MAG.', 'ach'); }, 'sm alt')
+    + Btn('DELETE', () => { L.splice(i, 1); save(); rerender(); }, 'sm alt') + `</div></div>`).join('') + `</div>`;
+}
 // ---------- drip depot / closet ----------
-function uiShop(closet) {
-  const st = { slot: 'top' }; if (W) { W.look = true; W.me.face = W.yaw + Math.PI; W.me.vx = W.me.vz = 0; }
+function uiShop(closet, tab) {
+  const st = { slot: tab || 'top' }; if (W) { W.look = true; W.me.face = W.yaw + Math.PI; W.me.vx = W.me.vz = 0; }
   const r = () => rankOf(S.rep);
   openPanel(() => {
-    let h = `<div class="ph"><h2>${closet ? 'CLOSET' : 'THE PLUG'}</h2>${vcLine()}${Btn('✕', uiClose, 'alt sm')}</div><div class="tabs">` + SLOTS.map(s => Btn(s[1], () => { st.slot = s[0]; sfx('ui'); rerender(true); }, st.slot === s[0] ? 'sel' : 'alt')).join('') + Btn('★ FITS', () => { st.slot = 'fits'; sfx('ui'); rerender(true); }, st.slot === 'fits' ? 'sel' : 'alt') + `</div><div class="pb"><div class="grid">`;
+    let h = `<div class="ph"><h2>${closet ? 'CLOSET' : 'THE PLUG'}</h2>${vcLine()}${Btn('✕', uiClose, 'alt sm')}</div><div class="tabs">` + SLOTS.map(s => Btn(s[1], () => { st.slot = s[0]; sfx('ui'); rerender(true); }, st.slot === s[0] ? 'sel' : 'alt')).join('') + Btn('★ FITS', () => { st.slot = 'fits'; sfx('ui'); rerender(true); }, st.slot === 'fits' ? 'sel' : 'alt') + (closet ? Btn('FACE', () => { st.slot = 'face'; sfx('ui'); rerender(true); }, st.slot === 'face' ? 'sel' : 'alt') + Btn('PHOTOS', () => { st.slot = 'photos'; sfx('ui'); rerender(true); }, st.slot === 'photos' ? 'sel' : 'alt') : '') + `</div><div class="pb">` + (closet && W ? `<div class="card sel" style="margin-bottom:8px"><div class="row" style="flex-wrap:wrap"><div class="g"><h3>📸 FIT CHECK</h3><p>Strike a pose, the camera circles you, snap it.</p></div>${Btn('FIT CHECK', fitCheck)}</div></div>` : '') + `<div class="grid">`;
     if (st.slot === 'fits') return h + fitCards(closet, rerender) + `</div></div>`;
+    if (st.slot === 'face') return h + `</div>` + faceCard(() => { worldPlayerRig(); save(); rerender(); }) + `</div>`;
+    if (st.slot === 'photos') return h + `</div>` + fitPhotos() + `</div>`;
     let items = DRIP.filter(d => d.slot === st.slot && (closet || (d.src !== 'nexx' && d.src !== 'deed')));      /* NEXX SUPPLY is only at Nexx */ if (closet) items = items.filter(d => S.owned.includes(d.id)); else items = items.slice().sort((a, b) => a.r - b.r || a.cost - b.cost);
     for (const d of items) {
       const own = S.owned.includes(d.id), eq = S.worn[d.slot] === d.id, price = shopPrice(d.cost), lockR = d.rank > r();

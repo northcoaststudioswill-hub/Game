@@ -144,7 +144,7 @@ function andOne(p, d) {
 }
 function scorePts(p, pts, how) {
   const M_ = MT; if (p.pu && p.pu.id === 'double' && !M_.practice) { pts *= 2; p.pu = null; p.puA = null; if (M_.net === 'host') netEv({ k: 'pu', a: 'x', i: p.i }); call('DOUBLE UP', p.b.name + ' · that one counts ' + pts, '#ff4fd8', 1.2); }
-  M_.score[p.team] += pts; p.stats.pts += pts; p.stats.fgm++; p.hot++; p.cold = 0; M_.lastScorer = p; if (M_.stops) M_.stops[1 - p.team] = 0;
+  M_.score[p.team] += pts; p.stats.pts += pts; p.stats.fgm++; p.hot++; p.cold = 0; faceExpr(p.rig, 'grin', 2.4); M_.lastScorer = p; if (M_.stops) M_.stops[1 - p.team] = 0;
   if (!M_.arcade && p.hot === 3) floatTxt(p, 'HEATING UP', '#ff8a1f');
   if (how === 'dunk' || pts >= 2 || (M_.runS && M_.runS.n >= 2)) sfx('crowdup');
   if (how !== 'dunk' && M_.B.shooter === p && M_.B.clockAt !== undefined && M_.B.clockAt < 1.6 && !M_.practice && !M_.drill) { highlight('buzzer', p); lateCall(0.9, 'BUZZER BEATER', p.b.name + ' beat the clock', '#ffc531'); M_.B.clockAt = undefined; }
@@ -805,7 +805,7 @@ function chargeCheck(p, euro) {
     o.stats.chg = (o.stats.chg || 0) + 1; addBrav(o, 0.15); crowdReact('block', o.team); say(o, 'd'); M_.shake = Math.max(M_.shake || 0, 0.2); deadBall(o.team, 1.5); return true; }
   return false;
 }
-function missed(p) { p.cold = (p.cold || 0) + 1; if (!MT.arcade && p.cold === 3) floatTxt(p, 'ICE COLD', '#7de3ff'); }
+function missed(p) { p.cold = (p.cold || 0) + 1; faceExpr(p.rig, 'grimace', 1.4); if (!MT.arcade && p.cold === 3) floatTxt(p, 'ICE COLD', '#7de3ff'); }
 // a call that waits its turn (so it does not land on top of the bucket call)
 function lateCall(t, big, small, col) { const M_ = MT; (M_.late || (M_.late = [])).push({ t, big, small, col }); }
 // ---------- loose balls: dive on it ----------
@@ -1559,7 +1559,7 @@ function animPlayer(p, dt) {
   if ((p.strideW || 0) > 0.3) gaitLock(R, p.psi, R.root.rotation.y, p.strideW, duty); else R.lock = null;
   const air = p.y > 0.01 || p.st === 'finish' || (p.st === 'hop' && p.t < (p.hop ? p.hop.dur : HOP_T) * 0.7) || (p.st === 'jump' && p.t > 0.04);
   gaitStep(R, { x: p.x, z: p.z, yaw: R.root.rotation.y, vx: p.avx, vz: p.avz, grounded: !air, quick: p.st === 'move' ? 1 : 0, wide: an === 'slide' ? 1 : p.protect ? 0.6 : an === 'idle' || an === 'catch' ? 0.25 : 0.05, want: (p.st === 'stagger' ? (p.stg && p.stg.fall ? 0 : 0.4) : 1) * (1 - (p.strideW || 0)), dt });
-  legIK(R, dt); legCap(R, dt); footPin(R, dt, !air && p.y < 0.02 && !(p.st === 'stagger' && p.stg && p.stg.fall));
+  faceTick(R, dt, an === 'celeb' ? 'grin' : p.onBallD ? 'mean' : ''); legIK(R, dt); legCap(R, dt); footPin(R, dt, !air && p.y < 0.02 && !(p.st === 'stagger' && p.stg && p.stg.fall));
   R.shadow.position.y = 0.015 - p.y; R.shadow.scale.setScalar(clamp(1 - p.y * 0.25, 0.4, 1)); p.ring.position.y = 0.02 - p.y;
   if (p.ptr) { const guest = M_.net === 'guest', near = () => { let best = null, bd = 1e9; for (const q of M_.P) if (q.team !== p.team) { const d = dist(q, p); if (d < bd) { bd = d; best = q; } } return best; };      /* a guest doesn't run the defense brain: point at the closest man */
     const tg = (guest ? M_.off !== p.team : p.def) && M_.phase === 'live' && (p.man || p.guard || (guest ? near() : null));      /* your matchup from the opening check, not whoever you happen to be near */ p.ptr.visible = !!tg && dist(tg, p) > 0.5;
