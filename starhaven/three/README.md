@@ -63,6 +63,13 @@ aside, and a tap anywhere (the words included) goes on.
   speed and into speeding up, and a bank into turns.
 - **Modern shapes.** Lofted limbs that taper and swell, a waist, a jaw, softer two-tone shading on skin, and faces
   painted by hand onto the head (eyes that blink and glance about, a mouth that moves when they speak).
+- **Everyone drawn anime.** Three builds of face: cute (Wren, her sisters, the children), pretty (Rowan and the young
+  men: a longer face to a pointed chin, sharp eyes, straight brows) and elder (Corvin, Tam, old Mara: rounder, bushy
+  brows, laughter lines, rosy cheeks). Spiky anime hair on the men, long bangs on Rowan, real beards with painted
+  moustaches, spectacles that sit on the eyes. Each stands their own way: Nessa a hand at her waist, Lissa and Mara
+  hands folded, Corvin and Tam arms crossed, Rowan chest up with a hand at his belt, Pip unable to keep still.
+  Corvin wears a plum coat, a mustard waistcoat with a watch chain and a velvet cap; Rowan ivory and gold with gold
+  pauldrons, a sky-blue sash and dark gloves.
 
 ## Where it came from (the North Coast Kit)
 
