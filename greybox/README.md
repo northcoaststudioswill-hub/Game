@@ -10,10 +10,11 @@ Press **H** (keyboard), **View** (Xbox) or the **Controls** button for the full 
 | Look | Drag, wheel to zoom | Right stick | Right thumb drag |
 | Jump / wall jump | Space | A | JUMP |
 | Walk / jog | Z toggles | Tilt the stick a little | Push the stick a little |
-| Sprint (builds speed for a couple of seconds) | Shift | RT or click left stick | SPRINT (toggle) |
+| Sprint (builds speed for a couple of seconds) | Shift | RT | SPRINT (toggle) |
 | Double jump | Space again in the air | A again | JUMP again |
 | High jump | Crouch, then jump | B, then A | CROUCH, then JUMP |
 | Kick | F, or Q standing still | RB standing still | ROLL standing still |
+| Go limp (ragdoll); jump to get up sooner | X | Click the left stick | Flop |
 | Crouch, or slide while sprinting | C | B | CROUCH |
 | Roll (front flip in the air) | Q | RB | ROLL |
 | Emotes | 1-9 | D-pad, right stick click for more | Emote |
@@ -39,8 +40,15 @@ Press **H** (keyboard), **View** (Xbox) or the **Controls** button for the full 
 - **Vaulting:** run at anything 0.35 to 1.25 m high and up to 1.6 m thick and you vault over it, hand on top, legs
   swung to the side. There is a vault lane of three low walls just east of the start.
 - **Walls:** walk into a wall and you put your hands on it (the same when pushing a crate). Jog into one and you
-  stagger back, hands to your face. Sprint into one and you are knocked flat, lie there dazed for a second, then sit up
-  and get back on your feet. A fast crate or ball, or a galloping ocelot, does the same.
+  stagger back, hands to your face. Sprint into one and you go down as a ragdoll (below). A fast crate or ball, or a
+  galloping ocelot, does the same.
+- **Ragdoll:** being knocked flat, a big fall, or Flop (X) turns the skeleton into a ragdoll: twenty point masses at
+  the main joints, held together at bone length and braced across the chest and hips, tumbling under gravity and
+  bouncing off the floor, walls, ramps and crates. All 77 joints follow. When it comes to rest you get up the way
+  you landed: on your back you sit up and stand; face down you push up onto your knees, step a foot forward and stand.
+  Land limp in the lake and you just start swimming.
+- **Looking around:** the head turns to whatever is nearby and worth a look (the dog, the ocelot, a creature,
+  something rolling past), otherwise toward where the camera looks.
 - **Ledges:** stand still at the edge of a drop and you wobble, arms windmilling.
 - **After a long sprint:** stop and you catch your breath, hands on knees.
 
@@ -190,6 +198,8 @@ Everything is in `greybox.js`, in labelled sections:
 - `buildLevel()` – the level, made of `box(x, y, z, w, h, d)`, `climbBox(...)` (green, climbable), `ramp(...)` and
   `pool(...)` calls; one grid tile is 1 m. `placeGoals()` holds the ring and flag positions
 - the `J(...)` list – the skeleton: joint name, parent, offset from the parent in metres
+- `RAGDOLL` section – `RD_NODES`, `RD_BONES`, `RD_BRACES` (the particles and constraints) and `RD_AIM` (which bone
+  follows which particle)
 - `TUNE` also holds `walk`, `sprintMax`, `bonk` and `knockdown` (the speeds that stagger you and knock you over)
 - `pose()` – the procedural idle / walk / sprint / crouch / jump animation, one rotation per joint; `airLegs()` and
   `airArm()` give each kind of jump its shape; `poseKnockdown()`, `poseStagger()`, `poseVault()`, `poseKick()`, `poseSkid()`;

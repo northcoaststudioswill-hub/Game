@@ -431,14 +431,14 @@
                   jump: false, crouch: false, joints: false, reset: false, ride: false, roll: false, call: false,
                   emote: false, emoteNext: false, help: false, throwBall: false, pose: false,
                   prevJoint: false, nextJoint: false, poseTarget: false, poseReset: false, lb: false, rb: false,
-                  dogTrick: false, mute: false, playAs: false, kick: false, walk: false, zoom: 0 };
+                  dogTrick: false, mute: false, playAs: false, kick: false, walk: false, flop: false, zoom: 0 };
   let device = '';
   let riding = false;   // on the mount
   let ctrl = 'human';   // who you are playing as: human, dog, spider, eagle, snake
   const keys = new Set();
   const pressed = { jump: false, crouch: false, joints: false, reset: false, ride: false, roll: false, call: false,
                     emote: false, emoteNext: false, help: false, throwBall: false, pose: false,
-                    prevJoint: false, nextJoint: false, poseTarget: false, poseReset: false, dogTrick: false, mute: false, playAs: false, kick: false, walk: false };
+                    prevJoint: false, nextJoint: false, poseTarget: false, poseReset: false, dogTrick: false, mute: false, playAs: false, kick: false, walk: false, flop: false };
   const touchHeld = { jump: false, crouch: false };
   let touchSprint = false;
 
@@ -455,6 +455,7 @@
     if (e.code === 'KeyE') pressed.ride = true;
     if (e.code === 'KeyF') pressed.kick = true;
     if (e.code === 'KeyZ') pressed.walk = true;
+    if (e.code === 'KeyX') pressed.flop = true;
     if (e.code === 'KeyQ') pressed.roll = true;
     if (e.code === 'KeyG') pressed.call = true;
     if (e.code === 'KeyH' || (e.code === 'Escape' && !$('help').hidden)) pressed.help = true;
@@ -556,6 +557,7 @@
   tap('bTrick', () => { pressed.dogTrick = true; });
   tap('bSound', () => { pressed.mute = true; });
   tap('bPlayAs', () => { pressed.playAs = true; });
+  tap('bFlop', () => { pressed.flop = true; });
   // Jump and crouch also count while held: on the mount they climb and dive.
   for (const [id, k] of [['bJump', 'jump'], ['bCrouch', 'crouch']]) {
     $(id).addEventListener('pointerdown', () => { touchHeld[k] = true; });
@@ -563,8 +565,8 @@
   }
 
   const HINTS = {
-    kbm: [['WASD', 'move'], ['Z', 'walk'], ['Space', 'jump, again in the air'], ['Shift', 'sprint'], ['C', 'crouch / slide'], ['Q', 'roll'], ['F', 'kick'], ['E', 'ride / pet'], ['T', 'throw ball'], ['V', 'dog trick'], ['1-9', 'emotes'], ['P', 'pose mode'], ['H', 'all controls']],
-    pad: [['L stick', 'move (tilt a little to walk)'], ['A', 'jump, again in the air'], ['RT', 'sprint'], ['B', 'crouch / slide'], ['RB', 'roll (standing: kick)'], ['X', 'ride / pet'], ['LT', 'throw ball'], ['Y', 'dog trick'], ['D-pad', 'emotes'], ['View', 'controls (hold: pose mode)']],
+    kbm: [['WASD', 'move'], ['Z', 'walk'], ['Space', 'jump, again in the air'], ['Shift', 'sprint'], ['C', 'crouch / slide'], ['Q', 'roll'], ['F', 'kick'], ['X', 'flop'], ['E', 'ride / pet'], ['T', 'throw ball'], ['V', 'dog trick'], ['1-9', 'emotes'], ['P', 'pose mode'], ['H', 'all controls']],
+    pad: [['L stick', 'move (tilt a little to walk; click to flop)'], ['A', 'jump, again in the air'], ['RT', 'sprint'], ['B', 'crouch / slide'], ['RB', 'roll (standing: kick)'], ['X', 'ride / pet'], ['LT', 'throw ball'], ['Y', 'dog trick'], ['D-pad', 'emotes'], ['View', 'controls (hold: pose mode)']],
     touch: [['Thumbs', 'move and look'], ['Buttons', 'jump, sprint, crouch, roll'], ['Controls', 'everything else']],
     kbmRide: [['WASD', 'steer'], ['Space', 'jump, again to fly, hold to climb'], ['C', 'hold to dive'], ['Shift', 'boost'], ['Q', 'dash'], ['1-6', 'emotes'], ['E', 'get off']],
     padRide: [['L stick', 'steer'], ['A', 'jump, again to fly, hold to climb'], ['B', 'hold to dive'], ['RT', 'boost'], ['RB', 'dash'], ['D-pad', 'emotes'], ['X', 'get off']],
@@ -611,7 +613,8 @@
     const edge = (i) => { const now = b(i), was = padPrev[i]; padPrev[i] = now; return now && !was; };
     out.mx = dz(gp.axes[0] || 0); out.my = -dz(gp.axes[1] || 0);
     out.lx = dz(gp.axes[2] || 0); out.ly = dz(gp.axes[3] || 0);
-    out.sprint = b(7) || b(10);                         // RT or click the left stick
+    out.sprint = b(7);                                   // RT
+    if (edge(10)) pressed.flop = true;                   // left stick click: go limp
     if (edge(6)) pressed.throwBall = true;               // LT: throw the ball
     out.lb = b(4); out.rb = b(5);                        // held: Z rotation in pose mode
     // View: tap for the controls panel, hold for pose mode.
@@ -763,6 +766,7 @@
   function spawn() {
     P.pos.set(0, 0, 0); P.vel.set(0, 0, 0); P.yaw = 0; P.visY = 0; P.crouch = P.wantCrouch = P.swim = false; P.grounded = true;
     P.climb = P.mantle = P.act = P.zip = P.vault = null; P.idleT = 0; P.sprintT = 0;
+    if (typeof RD !== 'undefined') { RD.on = false; RD.from = null; }
     cam.yaw = Math.PI; cam.pitch = 0.32;
   }
 
@@ -953,6 +957,11 @@
     const l = Math.hypot(dx, dz) || 1;
     dx /= l; dz /= l;
     if (P.carry) dropProp(false);
+    if (heavy) {   // knocked flat: the body goes limp and the physics takes over
+      startRagdoll(dx * 3.5 + P.vel.x * 0.2, 2.2, dz * 3.5 + P.vel.z * 0.2, 3);
+      sfx('bonk', 1); say('Oof!', nodes.head); cam.shake = 0.35;
+      return;
+    }
     P.yaw = Math.atan2(-dx, -dz);   // face what hit you, so you fall away from it
     P.act = { type: 'bonk', heavy, t: 0, dur: heavy ? 2.4 : 0.6 };
     P.vel.set(dx * (heavy ? 3 : 2), heavy ? 2.5 : 0, dz * (heavy ? 3 : 2));
@@ -1028,6 +1037,13 @@
     if (P.mantle) return updateMantle(dt);
     if (P.climb) return updateClimb(dt);
     if (P.vault) return updateVault(dt);
+    if (RD.on) return updateRagdoll(dt);
+    if (input.flop && !P.swim && !P.carry) {   // go limp on purpose
+      const f = Math.hypot(P.vel.x, P.vel.z) < 1 ? 1.5 : 0;
+      startRagdoll(P.vel.x + Math.sin(P.yaw) * f, P.grounded ? 1 : P.vel.y, P.vel.z + Math.cos(P.yaw) * f, -1.5);
+      say('Whoa', nodes.head);
+      return;
+    }
     if (input.walk) { P.walkMode = !P.walkMode; toast(P.walkMode ? 'Walking' : 'Jogging'); }
 
     // Emotes: a number key / d-pad picks one, the emote button steps through them.
@@ -1215,9 +1231,10 @@
             P.act = { type: 'roll', t: 0, dur: 0.6 };
             P.yaw = Math.atan2(P.vel.x, P.vel.z); P.vel.x *= 1.2; P.vel.z *= 1.2;
             anim.land = 0.15; sfx('whoosh');
-          } else if (impact > 17 && !P.act) {   // standing: it puts you on the floor
-            knock(-Math.sin(P.yaw), -Math.cos(P.yaw), true);
-            P.vel.set(0, 0, 0);
+          } else if (impact > 15 && !P.act) {   // standing (or tumbling): it puts you on the floor
+            startRagdoll(P.vel.x, -impact * 0.25, P.vel.z, 0);
+            sfx('bonk', 1); say('Oof!', nodes.head); cam.shake = 0.4;
+            return;
           } else {
             anim.land = Math.max(anim.land || 0, clamp((impact - 5) / 9, 0, 1));
             if (impact > 3) sfx('land', clamp((impact - 3) / 10, 0, 1));
@@ -1246,6 +1263,7 @@
 
   function pose(dt, t) {
     if (riding) return poseRider(dt, t);
+    if (RD.on) return poseRagdoll();
     if (P.zip) return poseZip(dt, t);
     if (P.climb) return poseClimb(dt, t);
     if (P.mantle) return poseMantle(dt, t);
@@ -1253,7 +1271,7 @@
     if (P.act && (P.act.type === 'roll' || P.act.type === 'flip')) return poseRoll(dt, t);
     if (P.act && P.act.type === 'slide') return poseSlide(dt, t);
     if (P.act && P.act.type === 'emote') return poseEmote(dt, t);
-    if (P.act && P.act.type === 'bonk') return P.act.heavy ? poseKnockdown(dt, t) : poseStagger(dt, t);
+    if (P.act && P.act.type === 'bonk') return P.act.front ? poseGetupFront(dt, t) : P.act.heavy ? poseKnockdown(dt, t) : poseStagger(dt, t);
     if (P.vault) return poseVault(dt, t);
     if (P.act && P.act.type === 'kick') return poseKick(dt, t);
     if (P.act && P.act.type === 'skid') return poseSkid(dt, t);
@@ -1304,9 +1322,18 @@
     const camF = cam.yaw + Math.PI;
     let dl = Math.atan2(Math.sin(camF - P.yaw), Math.cos(camF - P.yaw));
     if (Math.abs(dl) > 2.2) dl = Math.atan2(Math.sin(cam.yaw - P.yaw), Math.cos(cam.yaw - P.yaw));
+    let pitchTo = 0;
+    const lt = lookTarget();   // something worth looking at nearby wins over the camera
+    if (lt) {
+      dl = Math.atan2(Math.sin(Math.atan2(lt.x - P.pos.x, lt.z - P.pos.z) - P.yaw), Math.cos(Math.atan2(lt.x - P.pos.x, lt.z - P.pos.z) - P.yaw));
+      pitchTo = clamp(Math.atan2(lt.y - (P.visY + 1.6), Math.hypot(lt.x - P.pos.x, lt.z - P.pos.z)), -0.6, 0.6);
+    }
     anim.look = damp(anim.look || 0, clamp(dl, -1.1, 1.1) * (1 - 0.7 * gait), 4, dt);
+    anim.lookUp = damp(anim.lookUp || 0, pitchTo * (1 - 0.5 * gait), 4, dt);
     N.neck.rotation.y += anim.look * 0.4;
     N.head.rotation.y += anim.look * 0.45;
+    N.neck.rotation.x -= anim.lookUp * 0.4;
+    N.head.rotation.x -= anim.lookUp * 0.5;
 
     for (const [S, s] of SIDES) {
       const q = s > 0 ? phase : phase + Math.PI;
@@ -1383,6 +1410,171 @@
     }
 
     plantFeet(dt);
+  }
+
+  /* ---------------------------------------------------------------- RAGDOLL
+     Point masses at the main joints, held together by distance constraints, falling under gravity and bouncing off
+     the level. Each frame the skeleton's bones are aimed at the points, so the whole 77-joint rig flops with them. */
+  const RD_NODES = ['pelvis', 'spine2', 'spine4', 'neck', 'head', 'headTop', 'shoulderL', 'shoulderR', 'elbowL', 'elbowR', 'wristL', 'wristR',
+                    'hipL', 'hipR', 'kneeL', 'kneeR', 'ankleL', 'ankleR', 'footL', 'footR'];
+  const RD_BONES = [['pelvis', 'spine2'], ['spine2', 'spine4'], ['spine4', 'neck'], ['neck', 'head'], ['head', 'headTop'],
+                    ['spine4', 'shoulderL'], ['spine4', 'shoulderR'], ['shoulderL', 'elbowL'], ['elbowL', 'wristL'], ['shoulderR', 'elbowR'], ['elbowR', 'wristR'],
+                    ['pelvis', 'hipL'], ['pelvis', 'hipR'], ['hipL', 'kneeL'], ['kneeL', 'ankleL'], ['ankleL', 'footL'], ['hipR', 'kneeR'], ['kneeR', 'ankleR'], ['ankleR', 'footR']];
+  const RD_BRACES = [['shoulderL', 'shoulderR'], ['hipL', 'hipR'], ['shoulderL', 'hipL'], ['shoulderR', 'hipR'], ['shoulderL', 'hipR'], ['shoulderR', 'hipL'],
+                     ['spine2', 'shoulderL'], ['spine2', 'shoulderR'], ['spine2', 'hipL'], ['spine2', 'hipR'], ['neck', 'shoulderL'], ['neck', 'shoulderR'],
+                     ['headTop', 'spine4'], ['pelvis', 'spine4']];
+  // Which bone points at which particle when the skeleton is posed from the ragdoll (parents first).
+  const RD_AIM = [['spine1', 'spine2', 'spine2'], ['spine2', 'spine3', 'mid'], ['spine3', 'spine4', 'spine4'], ['spine4', 'neck', 'neck'],
+                  ['neck', 'head', 'head'], ['head', 'headTop', 'headTop']];
+  for (const S of ['L', 'R']) {
+    RD_AIM.push(['clavicle' + S, 'shoulder' + S, 'shoulder' + S], ['shoulder' + S, 'elbow' + S, 'elbow' + S], ['elbow' + S, 'wrist' + S, 'wrist' + S],
+                ['pelvisSide' + S, 'hip' + S, 'hip' + S], ['hip' + S, 'knee' + S, 'knee' + S], ['knee' + S, 'ankle' + S, 'ankle' + S], ['ankle' + S, 'foot' + S, 'foot' + S]);
+  }
+  const restDir = {};
+  for (const d of defs) restDir[d.name] = new T.Vector3(d.p[0], d.p[1], d.p[2]).normalize();
+  const RD = { on: false, pts: {}, list: [], cons: [], t: 0, still: 0, from: null };
+  const rdTmp = new T.Vector3(), rdTmp2 = new T.Vector3(), rdQ = new T.Quaternion(), rdM = new T.Matrix4();
+  function startRagdoll(vx, vy, vz, spin) {
+    if (RD.on) return;
+    if (P.carry) dropProp(false);
+    P.vault = null; P.climb = null; P.mantle = null; P.zip = null;
+    scene.updateMatrixWorld();
+    const h = 1 / 120;
+    RD.pts = {}; RD.list = [];
+    for (const n of RD_NODES) {
+      const p = new T.Vector3().setFromMatrixPosition(nodes[n].matrixWorld);
+      const upper = ['head', 'headTop', 'neck', 'spine4', 'shoulderL', 'shoulderR'].includes(n);
+      const l = Math.hypot(vx, vz) || 1;
+      const ex = upper ? vx / l * spin : 0, ez = upper ? vz / l * spin : 0;   // spin: the top half goes over faster
+      const q = { n, p, o: p.clone().sub(rdTmp.set(vx + ex, vy, vz + ez).multiplyScalar(h)), r: n === 'pelvis' || n.startsWith('spine') ? 0.12 : n.startsWith('head') ? 0.1 : 0.06 };
+      RD.pts[n] = q; RD.list.push(q);
+    }
+    RD.cons = [...RD_BONES.map((c) => [c[0], c[1], 1]), ...RD_BRACES.map((c) => [c[0], c[1], 0.5])].map(([a, b, k]) => ({ a: RD.pts[a], b: RD.pts[b], k, L: RD.pts[a].p.distanceTo(RD.pts[b].p) }));
+    RD.on = true; RD.t = 0; RD.still = 0; RD.from = null;
+    P.act = { type: 'ragdoll', t: 0 };
+    P.grounded = false;
+  }
+  function rdCollide(q) {
+    const R = q.r, p = q.p;
+    let hitGround = false;
+    const lim = 40 - R;
+    if (Math.abs(p.x) > lim) p.x = clamp(p.x, -lim, lim);
+    if (Math.abs(p.z) > lim) p.z = clamp(p.z, -lim, lim);
+    if (!inLake(p.x, p.z) && p.y < R) { p.y = R; hitGround = true; }
+    for (const s of solids) {
+      if (p.x < s.x0 - R || p.x > s.x1 + R || p.z < s.z0 - R || p.z > s.z1 + R) continue;
+      if (s.ramp) {
+        const top = topAt(s, clamp(p.x, s.x0, s.x1), clamp(p.z, s.z0, s.z1));
+        if (p.y < top + R && p.y > s.y0) { p.y = top + R; hitGround = true; }
+        continue;
+      }
+      if (p.y < s.y0 - R || p.y > s.y1 + R) continue;
+      // Push out through the nearest face.
+      const pen = [[p.x - (s.x0 - R), 'x', s.x0 - R], [(s.x1 + R) - p.x, 'x', s.x1 + R], [(s.y1 + R) - p.y, 'y', s.y1 + R],
+                   [p.y - (s.y0 - R), 'y', s.y0 - R], [p.z - (s.z0 - R), 'z', s.z0 - R], [(s.z1 + R) - p.z, 'z', s.z1 + R]];
+      let best = pen[0];
+      for (const e of pen) if (e[0] < best[0]) best = e;
+      p[best[1]] = best[2];
+      if (best[1] === 'y' && best[2] === s.y1 + R) hitGround = true;
+    }
+    if (hitGround) { q.o.x = lerp(q.o.x, p.x, 0.35); q.o.z = lerp(q.o.z, p.z, 0.35); }   // friction
+    if (inLake(p.x, p.z) && p.y < WATER_Y) { q.o.lerp(p, 0.08); p.y += 0.0006; }   // water: drag and lift
+  }
+  function updateRagdoll(dt) {
+    const h = 1 / 120, steps = Math.min(8, Math.max(1, Math.round(dt / h)));
+    RD.t += dt; P.act.t = RD.t;
+    let fastest = 0;
+    for (let k = 0; k < steps; k++) {
+      for (const q of RD.list) {
+        const vx = (q.p.x - q.o.x) * 0.996, vy = (q.p.y - q.o.y) * 0.996, vz = (q.p.z - q.o.z) * 0.996;
+        q.o.copy(q.p);
+        q.p.x += vx; q.p.y += vy - TUNE.gravity * h * h; q.p.z += vz;
+      }
+      for (let it = 0; it < 6; it++) {
+        for (const c of RD.cons) {
+          rdTmp.subVectors(c.b.p, c.a.p);
+          const d = rdTmp.length() || 1e-6, diff = (d - c.L) / d * 0.5 * c.k;
+          c.a.p.addScaledVector(rdTmp, diff); c.b.p.addScaledVector(rdTmp, -diff);
+        }
+        if (it % 2 === 1) for (const q of RD.list) rdCollide(q);
+      }
+    }
+    for (const q of RD.list) fastest = Math.max(fastest, q.p.distanceTo(q.o) / h);
+    const pel = RD.pts.pelvis.p;
+    P.pos.set(pel.x, 0, pel.z);
+    P.pos.y = groundBelow({ pos: rdTmp2.set(pel.x, pel.y, pel.z) }, 0.1, 0.5);
+    P.visY = P.pos.y;
+    P.vel.set((pel.x - RD.pts.pelvis.o.x) / h, 0, (pel.z - RD.pts.pelvis.o.z) / h);
+    RD.still = fastest < 0.4 ? RD.still + dt : 0;
+    if (inLake(pel.x, pel.z) && pel.y < WATER_Y + 0.15) {   // landed in water: just start swimming
+      endRagdoll(true);
+      P.swim = true; P.pos.y = WATER_Y - SWIM_FLOAT; P.visY = P.pos.y; P.act = null;
+      return;
+    }
+    if ((RD.still > 0.5 && RD.t > 1) || RD.t > 5 || (input.jump && RD.t > 0.8)) endRagdoll(false);
+  }
+  // Back on your feet: which way you landed decides how you get up.
+  function endRagdoll(quiet) {
+    const pts = RD.pts;
+    const x = rdTmp.subVectors(pts.shoulderL.p, pts.shoulderR.p), y = rdTmp2.subVectors(pts.spine4.p, pts.pelvis.p);
+    const fwd = new T.Vector3().crossVectors(x, y);
+    const faceUp = fwd.y > 0;
+    const ax = (pts.ankleL.p.x + pts.ankleR.p.x) / 2 - pts.pelvis.p.x, az = (pts.ankleL.p.z + pts.ankleR.p.z) / 2 - pts.pelvis.p.z;
+    // Remember the limp pose so the get-up can blend out of it.
+    const from = new Map();
+    for (const [j] of RD_AIM) from.set(nodes[j], nodes[j].quaternion.clone());
+    RD.from = { q: from, pelvisQ: nodes.pelvis.getWorldQuaternion(new T.Quaternion()), pelvisP: nodes.pelvis.getWorldPosition(new T.Vector3()) };
+    RD.on = false;
+    P.yaw = faceUp ? Math.atan2(ax, az) : Math.atan2(-ax, -az);   // on your back you get up facing your feet; face down, facing your head
+    P.vel.set(0, 0, 0); P.grounded = true;
+    P.act = quiet ? null : { type: 'bonk', heavy: true, front: !faceUp, t: faceUp ? 1.4 : 0.25, dur: faceUp ? 2.4 : 2.2, blendT: 0 };
+  }
+  // Pose the skeleton from the particles.
+  function poseRagdoll() {
+    const N = nodes, pts = RD.pts;
+    rig.position.set(0, 0, 0); rig.rotation.set(0, 0, 0);
+    rig.updateMatrixWorld(true);
+    const xa = rdTmp.subVectors(pts.hipL.p, pts.hipR.p).normalize();
+    const ya = rdTmp2.subVectors(pts.spine2.p, pts.pelvis.p).normalize();
+    const za = new T.Vector3().crossVectors(xa, ya).normalize();
+    ya.crossVectors(za, xa).normalize();
+    N.pelvis.quaternion.setFromRotationMatrix(rdM.makeBasis(xa, ya, za));
+    N.pelvis.position.copy(pts.pelvis.p);
+    N.pelvis.updateWorldMatrix(false, false);
+    const target = new T.Vector3(), jw = new T.Vector3();
+    for (const [jn, cn, tn] of RD_AIM) {
+      const j = N[jn];
+      j.quaternion.identity();
+      j.updateWorldMatrix(false, false);
+      if (tn === 'mid') target.addVectors(pts.spine2.p, pts.spine4.p).multiplyScalar(0.5); else target.copy(pts[tn].p);
+      jw.setFromMatrixPosition(j.matrixWorld);
+      rdQ.setFromRotationMatrix(j.parent.matrixWorld).invert();
+      const dLocal = target.sub(jw).applyQuaternion(rdQ);
+      if (dLocal.lengthSq() > 1e-8) j.quaternion.setFromUnitVectors(restDir[cn], dLocal.normalize());
+      j.updateWorldMatrix(false, false);
+    }
+    for (const [S, s] of SIDES) curlFingers(S, s, 0.35);   // limp hands
+    anim.pelvisH = 1.0;
+  }
+  // For a moment after getting up starts, slide from the limp pose into the get-up pose.
+  const blendQ = new T.Quaternion();
+  function blendFromRagdoll(dt) {
+    const a = P.act;
+    if (!RD.from || a.blendT === undefined) return;
+    a.blendT += dt;
+    const w = 1 - smooth(clamp(a.blendT / 0.4, 0, 1));
+    if (w <= 0) { RD.from = null; return; }
+    for (const [j, q] of RD.from.q) { blendQ.copy(j.quaternion); j.quaternion.copy(q).slerp(blendQ, 1 - w); }
+    rig.updateMatrixWorld(true);
+    const rigQ = rig.getWorldQuaternion(new T.Quaternion()).invert();
+    const fromLocalQ = rigQ.clone().multiply(RD.from.pelvisQ);
+    N_pelvisBlend(fromLocalQ, rig.worldToLocal(RD.from.pelvisP.clone()), w);
+  }
+  function N_pelvisBlend(fromQ, fromP, w) {
+    const pel = nodes.pelvis;
+    blendQ.copy(pel.quaternion);
+    pel.quaternion.copy(fromQ).slerp(blendQ, 1 - w);
+    pel.position.lerp(fromP, w);
   }
 
   // Leg and arm angles in the air, by the kind of jump: [thigh, knee] and the shoulder swing.
@@ -1480,6 +1672,31 @@
     rig.rotation.y = P.yaw;
     N.pelvis.position.y = pelvisY;
     anim.pelvisH = pelvisY;
+    blendFromRagdoll(dt);
+  }
+  // Face down: push up onto your knees, bring a foot forward, stand.
+  function poseGetupFront(dt, t) {
+    const N = nodes, tt = P.act.t;
+    for (const j of jointList) j.rotation.set(0, 0, 0);
+    let pelvisY;
+    const a = smooth(clamp((tt - 0.3) / 0.6, 0, 1)), b2 = smooth(clamp((tt - 0.9) / 0.5, 0, 1)), c = smooth(clamp((tt - 1.4) / 0.8, 0, 1));
+    N.pelvis.rotation.x = lerp(lerp(Math.PI / 2, 0.25, a), 0, c);
+    pelvisY = lerp(lerp(lerp(0.13, 0.5, a), 0.56, b2), 1.0, c);
+    N.neck.rotation.x = lerp(-0.6, 0, a);
+    for (const [S, s] of SIDES) {
+      const front = s > 0;   // the left foot comes forward
+      N['shoulder' + S].rotation.set(lerp(lerp(-1.1, -0.3, a), 0, c), 0, s * lerp(0.45, 0.09, a));
+      N['elbow' + S].rotation.x = lerp(lerp(-1.5, -0.1, a), -0.18, c);
+      N['hip' + S].rotation.x = lerp(front ? lerp(-0.25 * a, -1.5, b2) : -0.25 * a + 0.1 * b2, 0, c);
+      N['knee' + S].rotation.x = lerp(lerp(0.1, 1.6, a), 0.05, c);
+      N['ankle' + S].rotation.x = front ? lerp(0, 0.1, b2) * (1 - c) : lerp(0.5, 0, c);
+      curlFingers(S, s, 0.2);
+    }
+    rig.position.set(P.pos.x, P.visY, P.pos.z);
+    rig.rotation.y = P.yaw;
+    N.pelvis.position.y = pelvisY;
+    anim.pelvisH = pelvisY;
+    blendFromRagdoll(dt);
   }
   // Speed vault: a hand on the top, legs tucked and swung to the side.
   function poseVault(dt, t) {
@@ -1522,6 +1739,23 @@
     N.hipR.rotation.x = 0.25 * k; N.kneeR.rotation.x = 0.9 * k;
     for (const [S, s] of SIDES) { N['shoulder' + S].rotation.set(-0.4, 0, s * 0.9 * k); N['elbow' + S].rotation.x = -0.4; }
     plantFeet(dt);
+  }
+
+  // The nearest thing worth a look: the dog, the ocelot, a creature, or something rolling past.
+  const lookPos = new T.Vector3();
+  function lookTarget() {
+    let best = null, bd = Infinity;
+    const fwdX = Math.sin(P.yaw), fwdZ = Math.cos(P.yaw);
+    const consider = (x, y, z, range) => {
+      const dx = x - P.pos.x, dz = z - P.pos.z, d = Math.hypot(dx, dz);
+      if (d < 0.8 || d > range || (dx * fwdX + dz * fwdZ) / d < -0.3) return;
+      if (d < bd) { bd = d; best = { x, y, z }; }
+    };
+    if (!DOG.aboard) { lookPos.setFromMatrixPosition(DN.head.matrixWorld); consider(lookPos.x, lookPos.y, lookPos.z, 7); }
+    if (!riding) { lookPos.setFromMatrixPosition(MN.head.matrixWorld); consider(lookPos.x, lookPos.y, lookPos.z, 10); }
+    for (const cr of CRITTERS) consider(cr.root.position.x, cr.root.position.y, cr.root.position.z, cr.id === 'eagle' ? 18 : 10);
+    for (const pr of PROPS) if (!pr.carried && Math.hypot(pr.vel.x, pr.vel.z) > 1) consider(pr.pos.x, pr.pos.y + 0.3, pr.pos.z, 10);
+    return best;
   }
 
   // Plant whichever foot is lowest on the ground. This is what makes the hips bob and the crouch sink.
@@ -3920,6 +4154,7 @@
       ['High jump', 'Crouch, then jump', 'B, then A', 'CROUCH, then JUMP'],
       ['Vault a low wall', 'Run at it', 'Run at it', 'Run at it'],
       ['Kick', 'F (or Q standing still)', 'RB standing still', 'ROLL standing still'],
+      ['Go limp (ragdoll); jump to get up sooner', 'X', 'Click the left stick', 'Flop'],
       ['Crouch', 'C', 'B', 'CROUCH'],
       ['Slide', 'C while sprinting', 'B while sprinting', 'CROUCH while sprinting'],
       ['Roll (flip in the air)', 'Q', 'RB', 'ROLL'],
@@ -4092,8 +4327,8 @@
           : M.state === 'swim' ? (M.pos.y < WATER_Y - MT.floatDepth - 0.5 ? 'diving' : 'swimming')
           : !M.grounded ? 'leaping' : M.act ? MLABEL[M.act.name].toLowerCase() : sp > 8 ? 'gallop' : sp > 0.5 ? 'walk' : 'standing');
       } else {
-        const ACT = { roll: 'rolling', flip: 'flip', slide: 'sliding', walljump: 'wall jump', djump: 'double jump', skid: 'skidding',
-                      vault: 'vaulting', kick: 'kicking', bonk: P.act && P.act.heavy ? (P.act.t < 1.4 ? 'knocked down' : 'getting up') : 'staggering' };
+        const ACT = { ragdoll: 'tumbling', roll: 'rolling', flip: 'flip', slide: 'sliding', walljump: 'wall jump', djump: 'double jump', skid: 'skidding',
+                      vault: 'vaulting', kick: 'kicking', bonk: P.act && P.act.heavy ? 'getting up' : 'staggering' };
         state = P.zip ? 'zipline' : P.act ? (P.act.type === 'emote' ? (EMOTE_LABEL[P.act.name] || 'fidget').toLowerCase() : ACT[P.act.type])
           : P.climb ? 'climbing' : P.mantle ? 'pulling up' : P.swim ? (P.pos.y < WATER_Y - SWIM_FLOAT - 0.4 ? 'diving' : 'swimming') : !P.grounded ? (P.jumpKind === 'long' ? 'long jump' : P.jumpKind === 'high' ? 'high jump' : 'air') : P.crouch ? 'crouch'
           : P.teeter ? 'teetering' : sp > 6.8 ? 'full sprint' : sp > 5 ? 'sprint' : sp > 2.2 ? 'jog' : sp > 0.3 ? 'walk' : 'idle';
