@@ -288,7 +288,14 @@ drawn at `RIG_SCALE` (0.91), so poses keep working if you change her height ther
 
 Head, neck, four back joints (`spine1`-`spine4`) and the pelvis down the middle. Each side then has:
 
-- collar bone, shoulder, elbow, wrist, hand, and three joints in each of five fingers
+- collar bone, shoulder blade, shoulder, elbow, forearm twist, wrist, hand, and three joints in each of five fingers
+
+The shoulder is built like a real one. The collar bone hinges at the breastbone, its outer end meets the shoulder
+blade (two bones fan back from it to draw the blade), and the blade carries the shoulder socket. As an arm rises,
+part of the lift comes from the blade rotating upward and the collar bone lifting, about 1 degree of blade for every 2
+at the socket, and a forward reach slides the blade round the ribs (`shoulderRhythm()`). The forearm joint is where
+the radius rolls over the ulna, so twisting the hand turns the forearm too. Emote 10, **Shoulder roll** (Emote
+button / right stick click / an idle fidget), rolls both shoulders up, back, down and forward.
 - pelvis side, hip, knee, ankle, ball of the foot, and two joints in each of five toes
 
 Left joints are blue, right are red, the spine is amber.

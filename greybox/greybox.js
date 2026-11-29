@@ -668,10 +668,17 @@
   const SIDES = [['L', 1], ['R', -1]];
   for (const [S, s] of SIDES) {
     // Shoulder girdle: collar bone + shoulder each side (four shoulder joints in all).
+    // Shoulder girdle, as in a real skeleton: the collar bone hinges at the breastbone (sternoclavicular joint); its
+    // outer end meets the shoulder blade (acromioclavicular joint), which glides over the ribs and carries the
+    // shoulder socket. Two end points draw the blade itself so you can see it slide on her back.
     J('clavicle' + S, 'spine4', s * 0.033, 0.075, 0.03, 0.027, s);
-    J('shoulder' + S, 'clavicle' + S, s * 0.148, 0, -0.03, 0.04, s);
+    J('scapula' + S, 'clavicle' + S, s * 0.12, 0.012, -0.02, 0.022, s);
+    E('bladeTop' + S, 'scapula' + S, -s * 0.075, -0.005, -0.055, s);    // the blade's upper inner corner
+    E('bladeTip' + S, 'scapula' + S, -s * 0.055, -0.15, -0.06, s);      // its lower point
+    J('shoulder' + S, 'scapula' + S, s * 0.028, -0.012, -0.01, 0.04, s);
     J('elbow' + S, 'shoulder' + S, 0, -0.29, 0, 0.033, s);
-    J('wrist' + S, 'elbow' + S, 0, -0.26, 0, 0.026, s);
+    J('forearm' + S, 'elbow' + S, 0, -0.13, 0, 0.024, s);   // forearm twist: the radius rolling over the ulna turns the palm
+    J('wrist' + S, 'forearm' + S, 0, -0.13, 0, 0.026, s);
     J('hand' + S, 'wrist' + S, 0, -0.045, 0, 0.022, s);
     for (const [n, z, k] of FINGERS) {
       J(n + '1' + S, 'hand' + S, 0, -0.045, z, 0.012, s);
@@ -1116,14 +1123,14 @@
     return { wx, wz, mag: Math.min(1, Math.hypot(wx, wz)), run: input.sprint, jump: input.jump, up: input.up, down: input.down };
   }
   // act: what the body is busy with. { type: 'roll' | 'flip' | 'slide' | 'walljump' | 'emote', t, dur, name }
-  const EMOTES = ['wave', 'cheer', 'sit', 'dance', 'point', 'bow', 'lie', 'tpose', 'mine'];
+  const EMOTES = ['wave', 'cheer', 'sit', 'dance', 'point', 'bow', 'lie', 'tpose', 'mine', 'shoulders'];   // 1-9; the last is in the Emote cycle only
   const EMOTE_LABEL = { wave: 'Wave', cheer: 'Cheer', sit: 'Sit', dance: 'Dance', point: 'Point', bow: 'Bow', lie: 'Lie down', tpose: 'T-pose',
-                        mine: 'My pose', pet: 'Pet', throw: 'Throw', pant: 'Catching breath' };
-  const EMOTE_DUR = { pant: 2.4, wave: 2.6, cheer: 2.2, point: 2.6, bow: 2.2, stretch: 3, lookHand: 2.6, shrug: 1.8, pet: 2.6, throw: 0.55 };   // others hold until you move
+                        mine: 'My pose', shoulders: 'Shoulder roll', pet: 'Pet', throw: 'Throw', pant: 'Catching breath' };
+  const EMOTE_DUR = { pant: 2.4, wave: 2.6, cheer: 2.2, point: 2.6, bow: 2.2, stretch: 3, lookHand: 2.6, shrug: 1.8, shoulders: 2.8, pet: 2.6, throw: 0.55 };   // others hold until you move
   // Poses saved in pose mode, by character. The skeleton's plays as emote 9, the ocelot's as its emote 7.
   const SAVED = { human: null, ocelot: null, shiba: null };
   for (const k of Object.keys(SAVED)) { try { SAVED[k] = JSON.parse(localStorage.getItem('greybox-pose-' + k) || 'null'); } catch (err) { /* storage blocked */ } }
-  const FIDGETS = ['stretch', 'lookHand', 'shrug'];
+  const FIDGETS = ['stretch', 'lookHand', 'shrug', 'shoulders'];
   const SWIM_FLOAT = 1.35;   // a swimmer's feet sit this far below the surface; head and shoulders stay out
   const cam = { yaw: Math.PI, pitch: 0.32, dist: TUNE.camDist, target: new T.Vector3(0, 1.2, 0), idle: 0, shake: 0 };
 
@@ -1413,7 +1420,10 @@
     // Emotes: a number key / d-pad picks one, the emote button steps through them.
     let ei = typeof input.emote === 'number' ? input.emote : -1;
     if (input.emoteNext) ei = (EMOTES.indexOf(P.act && P.act.name) + 1) % EMOTES.length;
-    if (EMOTES[ei] === 'mine' && !SAVED.human) { toast('Save a pose in pose mode first (P)'); ei = -1; }
+    if (EMOTES[ei] === 'mine' && !SAVED.human) {
+      if (input.emoteNext) ei = (ei + 1) % EMOTES.length;   // cycling: skip it
+      else { toast('Save a pose in pose mode first (P)'); ei = -1; }
+    }
     if (ei >= 0 && ei < EMOTES.length && P.grounded && !P.swim && !lowAct()) {
       P.act = { type: 'emote', name: EMOTES[ei], t: 0 };
       toast(EMOTE_LABEL[EMOTES[ei]]);
@@ -1734,6 +1744,7 @@
       const armA = (0.3 + 0.55 * run + 0.3 * sprint) * gait * (1 - 0.3 * walk);
       const swing = armA * s * sw;
       N['clavicle' + S].rotation.set(0, swing * 0.18, s * (0.03 * breath + 0.25 * air));
+      N['scapula' + S].rotation.set(0, swing * 0.15, s * 0.02 * breath);   // the blade glides round the ribs with the swing
       N['shoulder' + S].rotation.set(
         lerp(swing - 0.08 * run * gait - 0.25 * cr, airArm(s, rising, t), air),
         0,
@@ -1795,7 +1806,8 @@
   const RD_AIM = [['spine1', 'spine2', 'spine2'], ['spine2', 'spine3', 'mid'], ['spine3', 'spine4', 'spine4'], ['spine4', 'neck', 'neck'],
                   ['neck', 'head', 'head'], ['head', 'headTop', 'headTop']];
   for (const S of ['L', 'R']) {
-    RD_AIM.push(['clavicle' + S, 'shoulder' + S, 'shoulder' + S], ['shoulder' + S, 'elbow' + S, 'elbow' + S], ['elbow' + S, 'wrist' + S, 'wrist' + S],
+    RD_AIM.push(['clavicle' + S, 'scapula' + S, 'shoulder' + S], ['scapula' + S, 'shoulder' + S, 'shoulder' + S], ['shoulder' + S, 'elbow' + S, 'elbow' + S],
+                ['elbow' + S, 'forearm' + S, 'wrist' + S], ['forearm' + S, 'wrist' + S, 'wrist' + S],
                 ['pelvisSide' + S, 'hip' + S, 'hip' + S], ['hip' + S, 'knee' + S, 'knee' + S], ['knee' + S, 'ankle' + S, 'ankle' + S], ['ankle' + S, 'foot' + S, 'foot' + S]);
   }
   const restDir = {};
@@ -2127,6 +2139,26 @@
   }
 
   // Plant whichever foot is lowest on the ground. This is what makes the hips bob and the crouch sink.
+  /* Shoulder rhythm, run after every human pose: as an arm rises, part of the lift comes from the shoulder blade
+     rotating upward and the collar bone lifting (roughly 1 degree of blade for every 2 at the shoulder socket, as in a
+     real shoulder), and a forward reach slides the blade round the ribs. The socket gives up the same amount, so the
+     arm ends up where the pose put it. Twisting the wrist is shared with the forearm, where the palm really turns. */
+  function shoulderRhythm() {
+    if (RD.on || P.form !== 'human') return;
+    const N = nodes;
+    for (const [S, s] of SIDES) {
+      const sh = N['shoulder' + S], sc = N['scapula' + S], cl = N['clavicle' + S];
+      const abd = Math.max(0, sh.rotation.z * s), flex = Math.max(0, -sh.rotation.x);
+      const up = 0.33 * abd, lift = 0.12 * Math.max(0, abd - 1.3);
+      sc.rotation.z += s * up; cl.rotation.z += s * lift; sh.rotation.z -= s * (up + lift);
+      const fwd = 0.25 * Math.min(flex, 1.6);
+      sc.rotation.y -= s * fwd * 0.6; sc.rotation.z += s * 0.15 * Math.max(0, flex - 1.2);
+      sh.rotation.z -= s * 0.15 * Math.max(0, flex - 1.2);
+      const fa = N['forearm' + S], wr = N['wrist' + S];
+      fa.rotation.y += wr.rotation.y * 0.7; wr.rotation.y *= 0.3;
+    }
+  }
+
   /* ---------------------------------------------------------------- PARTIAL SHIFTS
      Part of her changes without a full transformation, and it looks physical: bones lengthen and grow out, joints
      crack into place. No glow. They combine.
@@ -2458,10 +2490,24 @@
         }
         break;
       }
+      case 'shoulders': {   // a slow shoulder roll: up, back, down, forward, twice
+        const a = tt / d * Math.PI * 4, k = Math.sin(Math.min(1, tt / d) * Math.PI);
+        for (const [S, s] of SIDES) {
+          N['clavicle' + S].rotation.set(0, -s * 0.22 * Math.cos(a) * k, s * 0.3 * Math.max(0, Math.sin(a)) * k);   // forward and back, up
+          N['scapula' + S].rotation.set(0.25 * Math.sin(a) * k, s * 0.3 * Math.cos(a) * k, -s * 0.15 * Math.sin(a) * k);
+          N['shoulder' + S].rotation.set(0.05, 0, s * 0.08);
+          N['elbow' + S].rotation.x = -0.15;
+          curlFingers(S, s, 0.3);
+        }
+        N.neck.rotation.x = 0.1 * Math.sin(a) * k; N.head.rotation.x = -0.05 * Math.sin(a) * k;
+        N.spine4.rotation.x = -0.06 * Math.cos(a) * k;
+        break;
+      }
       case 'shrug': {
         const k = Math.sin(Math.min(1, tt / d) * Math.PI);
         for (const [S, s] of SIDES) {
           N['clavicle' + S].rotation.z = s * 0.35 * k;
+          N['scapula' + S].rotation.set(-0.15 * k, s * 0.2 * k, -s * 0.15 * k);   // blades ride up and in
           N['shoulder' + S].rotation.set(-0.3, 0, s * 0.35);
           N['elbow' + S].rotation.x = -1.5;
           N['wrist' + S].rotation.y = -s * 0.8;
@@ -5009,7 +5055,7 @@
     if (/head|skull|neck|jaw|ear|beak|chelicera|fang|palp|tongue|snout|whisker|nose/i.test(n)) return 'head';
     if (/tail/i.test(n)) return 'tail';
     if (/wing|primary|secondary|alula/i.test(n)) return 'wing';
-    if (/^leg[12]|clavicle|shoulder|elbow|wrist|hand|index|middle|ring|pinky|thumb|scapula|front|dewclaw/i.test(n)) return 'arm';
+    if (/^leg[12]|clavicle|shoulder|elbow|forearm|wrist|hand|index|middle|ring|pinky|thumb|scapula|front|dewclaw/i.test(n)) return 'arm';
     if (/^leg[34]|pelvisSide|hip|knee|ankle|foot|toe|hock|hind|hallux/i.test(n)) return 'leg';
     return 'body';
   }
@@ -5774,7 +5820,7 @@
       for (const p of PROPS) if (!p.carried && p.grounded) bounceOn(p);
       updateTopplers(dt);
       updateShift(dt);
-      if (P.form === 'human' && !MORPH.on) { pose(dt, now / 1000); poseShift(dt); }
+      if (P.form === 'human' && !MORPH.on) { pose(dt, now / 1000); shoulderRhythm(); poseShift(dt); }
       poseMount(dt, now / 1000);
       poseDog(dt, now / 1000);
       poseCritters(dt, now / 1000);
