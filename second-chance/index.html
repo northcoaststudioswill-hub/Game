@@ -455,6 +455,19 @@ body.dev-pad #menu .padhint,body.dev-keys #menu .padhint{display:block}
 @media (orientation:portrait){.nb .cols{grid-template-columns:1fr}}
 .card.amap{max-width:min(96vw,860px)}
 .card.amap canvas{width:min(88vw,800px);max-height:62vh;object-fit:contain;height:auto;border:1px solid var(--ink);display:block;margin:4px auto}
+/* cinematics: a caption card in the top bar, subtitles over the bottom one, Dez's narration in italic */
+#cine{position:absolute;inset:0;z-index:14;pointer-events:auto;cursor:pointer}
+#cine.hide{display:none}
+#cineCard{position:absolute;left:calc(22px + var(--sl));top:calc(3.6vh + var(--st));font:600 clamp(9px,2.3vh,12px) var(--ui);letter-spacing:.42em;color:var(--paper);opacity:0;transition:opacity .6s;text-shadow:0 1px 4px #000}
+#cineCard.on{opacity:.88}
+#cineSub{position:absolute;left:50%;translate:-50% 0;bottom:calc(11vh + 2.4vh + var(--sb));width:min(80vw,820px);text-align:center;color:var(--paper);text-shadow:0 1px 3px #000,0 0 18px #000,0 0 30px rgba(0,0,0,.8)}
+#cineSub span{display:block;font:400 clamp(14px,3.9vh,22px)/1.36 var(--sfx)}
+#cineSub.vo span{font-style:italic;color:#f2ecdc}
+#cineSub b{display:block;font:600 clamp(8px,2vh,11px) var(--ui);letter-spacing:.4em;opacity:.8;margin-bottom:5px}
+#cineSub span b{display:inline;font:inherit;letter-spacing:0;opacity:1;margin:0;color:#fff;font-weight:700}
+#cineSkip{position:absolute;right:calc(18px + var(--sr));bottom:calc(3.4vh + var(--sb));font:600 clamp(8px,2vh,11px) var(--ui);letter-spacing:.34em;color:var(--paper);opacity:.55;padding:6px 8px}
+#cineSkip:hover{opacity:.9}
+@media (max-height:420px){#cineSub{width:min(86vw,760px)}#cineSub span{font-size:clamp(13px,4.6vh,19px)}}
 </style>
 </head>
 <body>
@@ -465,6 +478,7 @@ body.dev-pad #menu .padhint,body.dev-keys #menu .padhint{display:block}
   <div id="flash"></div>
   <div id="fade"></div>
   <div id="bars"><i></i><i></i></div>
+  <div id="cine" class="hide"><div id="cineCard"></div><div id="cineSub"></div><div id="cineSkip">SKIP &#9656;&#9656;</div></div>
   <div id="hud" class="off">
     <div id="goal" class="hide"><i></i><b></b></div>
     <div id="who">
@@ -514,7 +528,7 @@ body.dev-pad #menu .padhint,body.dev-keys #menu .padhint{display:block}
 <script>
 'use strict';
 /* SECOND CHANCE - core: namespace, maths, tunables. */
-const SC = window.SC = { V: '0.35.0' };
+const SC = window.SC = { V: '0.36.0' };
 
 SC.clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 SC.lerp = (a, b, t) => a + (b - a) * t;
@@ -4040,6 +4054,15 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     pan = 0; vol = 1;
   };
   A.names = () => Object.keys(S);
+  /* a recorded line (see cine.js): straight to the effects bus, the music ducked under it while it plays */
+  let vox = null;
+  A.voice = function (buf) {
+    if (!ctx || !A.on || !buf) return 0; A.voiceStop();
+    const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = buf; g.gain.value = 1; s.connect(g); g.connect(sfx); s.start();
+    const t = ctx.currentTime; mus.gain.cancelScheduledValues(t); mus.gain.setTargetAtTime(0.3, t, 0.08); mus.gain.setTargetAtTime(0.62, t + buf.duration, 0.4);
+    vox = s; s.onended = () => { if (vox === s) vox = null; }; return buf.duration;
+  };
+  A.voiceStop = function () { if (vox) { try { vox.stop(); } catch (e) { /* already stopped */ } vox = null; if (ctx) { mus.gain.cancelScheduledValues(ctx.currentTime); mus.gain.setTargetAtTime(0.62, ctx.currentTime, 0.3); } } };
   /* somebody talking, heard from a few steps off: not words, just a voice going up and down behind the caption.
      Every voice has its own pitch, from who it is. */
   const voiceHz = who => { if (who === 'dez') return 92; if (who === 'grey') return 84 + Math.random() * 6; let h = 7; for (const c of String(who || 'x')) h = (h * 31 + c.charCodeAt(0)) % 997; return 118 + (h % 90); };
@@ -4101,6 +4124,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
   }
   A.mode = function () {
     const st = SC.story, en = st && st.enc;
+    if (A.cineMode) return A.cineMode;
     if (SC.state !== 'play') return 'title';
     if (st && st.pro) return st.pro.step === 'shot' || st.pro.step === 'dead' ? 'still' : st.pro.step === 'page' || st.pro.step === 'up' ? 'street' : 'chase';
     if (en && (en.id === 'boss' || en.boss)) return 'boss';
@@ -5667,7 +5691,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     const p = SC.player.path ? SC.PATHS[SC.player.path] : null, key = who + (face || '') + (who === 'hero' && p ? p.id : '');
     return pics[key] || (pics[key] = SC.portrait(SPEAK[who].kind, face || 'neutral', SPEAK[who].bg, who === 'hero' && p ? [p.color, p.css] : null));
   };
-  U.blocking = () => !!(U.dlg || U.pg || U.menuOpen);
+  U.blocking = () => !!(U.dlg || U.pg || U.menuOpen || U.cineOn);
   /* The script was lettered in capitals, comic fashion. Narration is set in sentence case now: anything written all in
      capitals is put back into ordinary case here, names kept, so nothing in the story files had to be retyped. */
   const NAMES = ['Dez', 'Calloway', 'Voss', 'Deacon', 'Otis', 'Nell', 'Tally', 'Mother Mercy', 'Mercy', 'Josie', 'Josephine', 'Ruth', 'Ezra', 'Mags', 'Lethe', 'Meridian', 'Ferry Street', 'Ferry Landing', 'Halloran Alley', 'Salt Lane', 'Gantry Wharf',
@@ -5738,6 +5762,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
   };
   U.tap = function () {
     if (U.menuOpen) return;
+    if (U.cineOn && !U.dlg && !U.pg) { SC.cine.tap(); return; }
     if (U.pg) { pageNext(); return; }
     const d = U.dlg; if (!d || d.choosing) return;
     if (!d.full) { d.full = true; $('dlgTx').innerHTML = fmt(d.lines[d.i].text); } else { SC.audio.sfx('ui'); nextLine(); }
@@ -5774,6 +5799,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
   /* the way out of whatever is open: its BACK, CLOSE, RESUME or GO ON */
   U.back = function () {
     if (U.menuOpen && U.menuFns) { const k = ['x', 'b', 'r'].find(q => U.menuFns[q] && document.querySelector('#menu [data-go="' + q + '"]')); if (k && !U.noBack) { SC.audio.sfx('ui'); U.menuFns[k](); } return; }
+    if (U.cineOn && !U.dlg && !U.pg) { SC.cine.skip(); return; }
     if (U.dlg && !U.dlg.choosing) U.tap(); else if (U.pg) U.tap();
   };
   U.key = function (a) {
@@ -6095,6 +6121,124 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
       }
     } else el.classList.add('hide');
   };
+})();
+'use strict';
+/* SECOND CHANCE - cinematics: letterboxed scenes cut from shot to shot, with Dez talking over them.
+   A scene is a list of shots. Each shot puts the camera somewhere (still, moving, or circling), can set the stage, and
+   has lines: Dez's narration ('vo'), or somebody speaking. Lines play on their own, at reading pace or at the length of
+   a recording; a tap moves on a line, BACK skips the scene. Every line has an ID (scene id and a number), so a voice can
+   be recorded for it later and dropped into voices/ with a line in voices/manifest.json: no code to change.
+   Scenes are defined by each night's script with SC.cineDef(id, () => spec), so they can read the night's flags. */
+(function () {
+  const U = SC.ui, A = SC.audio, cam = SC.cam, v3 = (x, y, z) => new THREE.Vector3(x, y, z);
+  const LIB = {}, $ = id => document.getElementById(id);
+  SC.cineDef = (id, make) => { LIB[id] = make; };
+
+  /* ---------- recorded voices: voices/manifest.json maps a line ID to a file beside it. Nothing there, nothing changes ---------- */
+  const VO = SC.vo = { files: {}, bufs: {}, base: 'voices/' };
+  VO.load = function () {
+    // opened straight from a file the browser will not fetch beside it (and says so in the console): only when asked, with #voices
+    if (location.protocol === 'file:' && !/voices/.test(location.hash)) return;
+    try { fetch(VO.base + 'manifest.json').then(r => r.ok ? r.json() : null).then(m => { if (!m) return; VO.files = m.lines || m;
+      Object.keys(VO.files).forEach(id => { VO.raw[id] = fetch(VO.base + VO.files[id]).then(r => r.ok ? r.arrayBuffer() : null).catch(() => null); }); }).catch(() => {}); } catch (e) { /* no voices */ }
+  };
+  VO.raw = {};
+  VO.has = id => !!VO.files[id];
+  VO.prime = function (ids) {
+    if (!A.ctx) return; ids.filter(id => VO.files[id] && !VO.bufs[id]).forEach(id => { VO.bufs[id] = 'loading';
+      (VO.raw[id] || fetch(VO.base + VO.files[id]).then(r => r.arrayBuffer())).then(b => b ? A.ctx.decodeAudioData(b.slice(0)) : Promise.reject()).then(buf => { VO.bufs[id] = buf; }).catch(() => { delete VO.bufs[id]; }); });
+  };
+  VO.ready = id => { const b = VO.bufs[id]; return b && b !== 'loading' ? b : null; };
+
+  /* ---------- a scene, built: every line gets its ID from its place in the scene ---------- */
+  function build(id) {
+    const make = LIB[id]; if (!make) return null;
+    const spec = make(); let n = 0;
+    spec.id = id;
+    spec.shots.forEach(s => { s.lines = (s.lines || []).map(l => { const o = Array.isArray(l) ? { who: l[0], text: l[1], when: l[2] } : l; n++; o.id = id + '.' + (n < 10 ? '0' : '') + n; return o; }); });
+    return spec;
+  }
+  const words = t => String(t).replace(/\*/g, '').split(/\s+/).filter(Boolean).length;
+  const readSecs = l => Math.max(2.1, 1.1 + words(l.text) * 0.33);
+  function lineSecs(l) { const b = VO.ready(l.id); return b ? b.duration + 0.35 : readSecs(l); }
+  const live = l => !l.when || l.when();
+
+  /* ---------- playing one ---------- */
+  let C = null;
+  SC.cine = function (id, done, opts) {
+    const spec = build(id); if (!spec) { if (done) done(); return; }
+    opts = opts || {};
+    const pl = SC.player, st = SC.story;
+    C = { spec, done, opts, shot: -1, line: -1, lineT: 0, shotT: 0, shotDur: 0, scene0: st.scene, ctl: pl.control };
+    st.scene = true; pl.control = false; pl.vel.set(0, 0, 0); U.showHud(false); SC.emit('letterbox', true); U.cineOn = true;
+    A.cineMode = spec.music || 'street'; A.lift(1);
+    VO.prime([].concat(...spec.shots.map(s => s.lines.map(l => l.id))));
+    $('cine').classList.remove('hide'); $('cineCard').textContent = ''; $('cineSub').innerHTML = '';
+    // a recording for the first line still being read: hold the black for a moment rather than start without it
+    const first = (spec.shots[0].lines.filter(live)[0] || {}).id;
+    C.wait = first && VO.has(first) && !VO.ready(first) ? 1.6 : 0; C.first = first;
+    if (!C.wait) nextShot();
+  };
+  SC.cine.active = () => !!C;
+  SC.cine.state = () => C ? { id: C.spec.id, shot: C.shot, line: C.line, shots: C.spec.shots.length, text: (document.getElementById('cineSub') || {}).textContent || '' } : null;
+  function shotLines(s) { return s.lines.filter(live); }
+  function nextShot() {
+    const c = C; c.shot++; const s = c.spec.shots[c.shot];
+    if (!s) { finish(); return; }
+    if (s.setup) s.setup();
+    c.lines = shotLines(s); c.line = -1; c.shotT = 0;
+    c.shotDur = Math.max(s.hold || 0, c.lines.reduce((a, l) => a + lineSecs(l), 0) + (s.pad === undefined ? 0.5 : s.pad));
+    const P = a => v3(a[0], a[1], a[2]), fov = s.fov || 40;
+    if (s.orbit) { const o = s.orbit; cam.orbit(v3(o[0], o[1], o[2]), o[3], o[4], o[5], o[6], fov); }
+    else if (s.to) cam.move(P(s.at), P(s.look), P(s.to), P(s.lookTo || s.look), c.shotDur, fov);
+    else cam.cine(P(s.at), P(s.look), fov);
+    if (cam.shot) cam.shot.free = !!s.free;
+    const card = $('cineCard'); card.textContent = s.card || ''; card.classList.toggle('on', !!s.card);
+    nextLine();
+  }
+  function nextLine() {
+    const c = C; c.line++; const l = c.lines[c.line], sub = $('cineSub');
+    if (!l) { sub.innerHTML = ''; sub.className = ''; c.lineT = Infinity; return; }
+    const vo = l.who === 'vo', sp = U.SPEAK[vo ? 'hero' : l.who] || {};
+    sub.className = vo ? 'vo' : 'say';
+    sub.innerHTML = (vo ? '' : '<b>' + (sp.name || '') + '</b>') + '<span>' + U.fmt(typeof l.text === 'function' ? l.text() : l.text) + '</span>';
+    c.lineT = lineSecs(l);
+    const buf = VO.ready(l.id);
+    if (buf) A.voice(buf); else A.murmur(String(l.text).replace(/\*/g, ''), Math.min(c.lineT - 0.3, 6), vo || l.who === 'hero' ? 'dez' : l.who, l.pos || null);
+    SC.emit('cineLine', l);
+  }
+  SC.cine.tick = function (rdt) {
+    const c = C; if (!c) return;
+    if (c.shot < 0) { c.wait -= rdt; if (c.wait <= 0 || VO.ready(c.first)) nextShot(); return; }
+    c.shotT += rdt; c.lineT -= rdt;
+    const s = c.spec.shots[c.shot]; if (s && s.tick) s.tick(c.shotT, rdt, c.shotDur);
+    if (c.lineT <= 0) nextLine();
+    if (c.line >= c.lines.length && c.shotT >= c.shotDur) nextShot();
+  };
+  // a tap: the rest of this line, and on
+  SC.cine.tap = function () { const c = C; if (!c || c.shot < 0) return; if (c.line < c.lines.length) { c.lineT = 0; c.shotT = Math.max(c.shotT, c.shotDur - 0.4); } else c.shotT = c.shotDur; };
+  SC.cine.skip = function () { if (!C) return; SC.audio.sfx('ui'); finish(); };
+  function finish() {
+    const c = C; if (!c) return; C = null; U.cineOn = false; A.cineMode = null; A.voiceStop();
+    // every shot's stage is set, so the world is left the way the last one would have left it
+    for (let i = c.shot + 1; i < c.spec.shots.length; i++) { const s = c.spec.shots[i]; if (s.setup && s.always) s.setup(); }
+    if (c.spec.end) c.spec.end();
+    $('cine').classList.add('hide'); $('cineCard').classList.remove('on');
+    SC.story.scene = c.scene0;
+    if (!c.opts.keep && SC.player.state === 'scripted') { SC.player.setState('idle'); SC.player.script = null; }
+    if (!c.opts.keep) { SC.emit('letterbox', false); cam.endCine(c.opts.blend || 0.6); U.showHud(true); SC.player.control = c.opts.control === undefined ? true : c.opts.control; }
+    if (c.done) c.done();
+  }
+  /* the voice script: every line of every scene, for whoever records them (tools/voices.js writes it out) */
+  SC.cine.script = function () {
+    return Object.keys(LIB).map(id => { const s = build(id); return { id, title: s.title || id, shots: s.shots.map(sh => ({ card: sh.card || '', lines: sh.lines.map(l => ({ id: l.id, who: l.who, name: l.who === 'vo' ? 'DEZ (NARRATING)' : ((U.SPEAK[l.who] || {}).name || l.who).replace('&middot;', '-'), text: String(typeof l.text === 'function' ? l.text() : l.text).replace(/\*/g, ''), when: l.when ? String(l.when).replace(/^\(\)\s*=>\s*/, '') : '', note: l.note || '' })) })) }; });
+  };
+  SC.on('init', () => {});
+  window.addEventListener('load', () => {
+    VO.load();
+    const el = $('cine'); if (!el) return;
+    el.addEventListener('pointerdown', e => { e.stopPropagation(); SC.audio.unlock(); if (e.target.closest('#cineSkip')) SC.cine.skip(); else SC.cine.tap(); });
+  });
 })();
 'use strict';
 /* SECOND CHANCE - echoes: some places remember what happened in them, and the dead can watch.
@@ -6742,6 +6886,22 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     const o = S.pro; if (!o) return; S.pro = null;
     if (o.voss) G.scene.remove(o.voss.group); (o.hollows || []).forEach(h => G.scene.remove(h.m.group)); pl.model.setSatchel(false);
   }
+  /* the cold open: the city, the street, the man on it, and the alley he is about to die in. Dez, talking over it */
+  SC.cineDef('fri.open', () => ({ title: 'Friday: the cold open', music: 'street', shots: [
+    { card: 'FRIDAY  \u00b7  11:31 PM', at: [63.5, 6.5, 12.2], look: [0, 2.2, 12.4], to: [60.5, 5.6, 12.1], fov: 44, lines: [
+      ['vo', 'This city runs on three things. Rain, debt, and people like me, carrying envelopes between the two.']] },
+    { card: 'FERRY STREET', at: [-1.5, 1.7, 8.8], look: [-9.2, 3.6, 17.9], to: [-4.6, 1.9, 9.6], fov: 40, lines: [
+      ['vo', 'Ferry Street. The ferry stopped in thirty-eight. Nobody told the street.'],
+      ['vo', 'That\'s the Lethe. Otis Greer has been pouring there since before I was born. I have never once seen him charge me. I have never once asked why.']] },
+    { at: [-17, 1.5, 9.9], look: [-20, 1.3, 13], to: [-5.5, 1.6, 10.2], lookTo: [-7.5, 1.3, 13.2], fov: 42,
+      setup: () => { pl.place(-21, 0.15, 13, Math.PI / 2); pl.setState('scripted'); pl.scriptRate = 14; pl.script = t => P.run(t * 9.5, 0.95); pl.model.setSatchel(true); },
+      tick: (t, dt, dur) => { pl.pos.x = -20.6 + 13.4 * SC.smooth(SC.clamp(t / dur, 0, 1)); }, lines: [
+      ['vo', 'Dez Calloway. Kestrel Couriers. Eleven years, no complaints, two speeding tickets. Both on a bicycle.'],
+      ['vo', 'I carry things. I don\'t open them. You\'d be amazed how far that gets you in this town.']] },
+    { card: 'HALLORAN ALLEY', at: [2.6, 1.5, 15.2], look: [0, 1.7, 32], to: [1.1, 1.45, 18.4], fov: 38,
+      setup: () => { pl.place(-7.5, 0.15, 16.9, Math.PI / 2); }, lines: [
+      ['vo', 'In sixteen minutes, somebody is going to shoot me in that alley.'],
+      ['vo', 'I\'d like to tell you I saw it coming. I\'d like to tell you a lot of things.']] }] }));
   function intro() {
     proClear(); SC.state = 'play'; U.showHud(false); pl.control = false; pl.setState('scripted'); pl.scriptRate = 999; pl.faceOverride = null; clerk.group.visible = false;
     const o = S.pro = { step: 'page', t: 0, hollows: [] }, m = pl.model, pose = (p, face) => { pl.script = () => p; m.anim.apply(p, 999, 0.016); m.face(face || 'neutral'); m.group.updateMatrixWorld(true); };
@@ -7392,7 +7552,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     S.wipe(); W.reset(); W.setVan(false); SC.clearEnemies(); SC.echo.stop(); S.runner = null; S.duel = null; coach(null); SC.combat.passive = false; timers.length = 0; Object.keys(SC.up).forEach(k => { SC.up[k] = 0; }); pl.scrip = 0; S.done = false; S.bossDown = false; U.boss(null); cam.lock = null;
     Object.keys(pl.stats).forEach(k => { pl.stats[k] = 0; });
     S.wager = null; F = SC.flags = {}; S.cp = 'alley'; S.time = 0; S.enc = null; pl.path = null; pl.rank = 1; pl.echoes = 0; pl.hp = pl.maxHp(); pl.meter = 0; pl.chance = 1;
-    pl.model.setGlow(0xf6f2e6, '#f6f2e6'); intro();
+    pl.model.setGlow(0xf6f2e6, '#f6f2e6'); SC.state = 'play'; U.showHud(false); SC.cine('fri.open', intro, { keep: true });
   };
   S.load = function () {
     const d = read(); if (!d || !d.flags || !d.flags.intro) { S.newGame(); return; }
@@ -7849,16 +8009,52 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
       { who: 'hero', face: 'angry', text: 'Time I wasn\'t here. The coal chute goes up to Bell Lane.' }], () => objective()); });
   }
 
+  /* ---------- each night's cold open: the place, and Dez talking over it ---------- */
+  SC.cineDef('sat.open', () => ({ title: 'Saturday: the cold open', music: 'still', shots: [
+    { card: 'SATURDAY  \u00b7  6:12 AM  \u00b7  THE MERIDIAN ROOF', at: [14.6, 12.7, -38.2], look: [23.2, 12.1, -30.4], to: [15.8, 12.9, -36.9], fov: 44,
+      setup: () => { pl.place(23.4, 11, -31, PI / 2); pl.setState('scripted'); pl.scriptRate = 6; pl.script = t => P.idle(t); }, lines: [
+      ['vo', 'Saturday. Six in the morning. I\'ve seen plenty of sunrises from the wrong end of a night shift.'],
+      ['vo', 'This was the first one I\'d seen dead.']] },
+    { at: [27.0, 12.6, -26.6], look: [23.2, 12.6, -31], to: [26.4, 12.5, -27.4], fov: 34, lines: [
+      ['vo', 'Voss was gone. Through a cold store floor, last I saw. I\'d given a little man with a ledger a name, and he\'d given me until dawn.'],
+      ['vo', 'Well. Dawn was here. So was I. Somebody had made a clerical error, and I wasn\'t going to be the one to point it out.']] },
+    { at: [22.2, 12.3, -33.6], look: [60, 7, -22], to: [22.6, 12.5, -33.2], fov: 46, lines: [
+      ['vo', 'The ledger was due. I waited by the river for the man who keeps it. He\'s never late. It\'s one of his less attractive qualities.']] }] }));
+  SC.cineDef('sun.open', () => ({ title: 'Sunday: the cold open', music: 'street', shots: [
+    { card: 'SUNDAY  \u00b7  9:10 PM  \u00b7  CANAL STREET', at: [13.6, 2.4, 9.8], look: [26.5, 0.6, -1.5], to: [12.2, 2.6, 8.9], fov: 46, lines: [
+      ['vo', 'Sunday. The rain had stopped. The canal made its own weather instead.'],
+      ['vo', 'A mist came up off the water and stood around the lamps, like it was waiting to be asked in.']] },
+    { at: [-6.4, 1.6, -6.4], look: [0.5, 5.6, -16.2], to: [-5.6, 1.5, -7.6], fov: 40, lines: [
+      ['vo', 'The chapel was dark. No line, no hymn, no free soup. On this street, that\'s how you know something\'s wrong.'],
+      ['vo', 'Mother Mercy had moved her congregation down to the water. Lock 4, ten-fifty. Sixty-one names.']] },
+    { at: [-5.4, 1.75, 6.4], look: [-8.4, 1.45, 10.8], to: [-5.9, 1.7, 7.0], fov: 38,
+      setup: () => { pl.place(-8.2, 0, 11.0, PI * 0.82); pl.setState('scripted'); pl.scriptRate = 6; pl.script = t => P.idle(t); }, lines: [
+      ['vo', 'I had a day, a barge I wanted kept in the cut, and two names from Nell. In my line of work, that counts as a plan.']] }] }));
+  SC.cineDef('mon.open', () => ({ title: 'Monday: the cold open', music: 'still', shots: [
+    { card: 'MONDAY  \u00b7  5:40 PM  \u00b7  CANAL STREET', at: [13.6, 2.6, 10.4], look: [-8, 1.5, 6], to: [11.8, 2.8, 9.6], fov: 46, lines: [
+      ['vo', 'Monday. The city went back to work as if nothing had happened. That\'s what cities are for.'],
+      ['vo', 'Josie slept through most of the day in my chair, with her shoes on, the way she did when she was nine.']] },
+    { at: [-10.6, 1.8, 13.6], look: [-15.4, 1.4, 7.7], to: [-11.4, 1.7, 13.0], fov: 38, lines: [
+      ['vo', 'At dusk the fog came up off the river, and with it the feeling of a bill on the mat that nobody has opened yet.', () => F.burned],
+      ['vo', 'At dusk the fog came up off the river, and with it the feeling of having been paid for something I\'d rather not have sold.', () => !F.burned]] },
+    { at: [-11.2, 1.6, 12.8], look: [-5.6, 1.35, 10.9], to: [-10.8, 1.6, 12.6], lookTo: [-8.2, 1.35, 10.3], fov: 40,
+      setup: () => { pl.place(-3.6, 0, 11.4, -PI * 0.6); pl.setState('scripted'); pl.scriptRate = 12; pl.script = t => P.run(t * 6.5, 0.32); },
+      tick: (t, dt, dur) => { const k = SC.clamp(t / dur, 0, 1); pl.pos.x = -3.6 - 5.4 * k; pl.pos.z = 11.4 - 1.2 * k; }, lines: [
+      ['vo', 'So I went down to Nell\'s. When the fog comes in like that, I like to be somewhere with coffee and witnesses.']] }] }));
+  SC.cineDef('tue.open', () => ({ title: 'Tuesday: the cold open', music: 'street', shots: [
+    { card: 'TUESDAY  \u00b7  11:20 PM  \u00b7  FERRY STREET', at: [9, 1.7, 9.2], look: [-9.2, 3.4, 17.9], to: [6, 1.8, 9.8], fov: 44, lines: [
+      ['vo', 'Tuesday. It rained the way it had on Friday, as if the city had only been waiting to get back to it.']] },
+    { at: [-6.2, 2.0, 11.4], look: [-9.2, 3.9, 17.9], to: [-7.0, 2.4, 12.6], fov: 36, lines: [
+      ['vo', 'The Lethe\'s sign was on. It always was. Thirty years of walking past it, and I had never once seen it off.'],
+      ['vo', 'I had a name in my pocket, a job I never applied for, and a friend behind that bar.'],
+      ['vo', 'Mrs. Holloway calls it collecting. I was trying very hard to think of it as Tuesday.']] }] }));
   /* ---------- the morning: Tally on the Meridian roof ---------- */
   function dawn() {
     G.setTime('dawn'); S.dawn = true; enter('block', 'roof'); S.noSave = true;
     pl.model.setSatchel(false);
     W.capture(() => W.addInteract({ id: 'river', x: 29.6, y: 11, z: -31, r: 2.4, label: 'THE RIVER', marker: 'clue', mh: 1.6, act: tallyScene }));
-    const a = shot(14.6, 12.7, -38.2, 23.2, 12.1, -30.4, 44, 768, 520), b = shot(25.5, 12.5, -27.6, 20.6, 12.4, -31.4, 30, 768, 520);
-    U.page({ cols: '1.3fr 1fr', rows: '1fr', panels: [
-      { img: a, area: '1 / 1 / 2 / 2', cap: 'SATURDAY. 6:12 AM. THE MERIDIAN ROOF.', cap2: 'Voss was gone. I had given Mr. Tally a name. Dawn came anyway, the way it does.' },
-      { img: b, area: '1 / 2 / 2 / 3', cap: 'I hadn\'t slept. The dead don\'t, it turns out.', cap2: 'The ledger was due at dawn. I waited for the man who keeps it.', cap2Cls: 'w' }] }, () => {
-      pl.control = true; U.showHud(true); objective(); U.toast('MORNING. *THE MERIDIAN ROOF.*', 2.6); if (!F.carried && SC.tipsOn()) after(1.2, () => coach('move'));
+    SC.cine('sat.open', () => {
+      pl.setState('idle'); pl.control = true; U.showHud(true); objective(); U.toast('MORNING. *THE MERIDIAN ROOF.*', 2.6); if (!F.carried && SC.tipsOn()) after(1.2, () => coach('move'));
       after(24, () => { if (S.dawn && !S.scene) tallyScene(); });
     });
   }
@@ -8291,10 +8487,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     if (F.sunday || S.moving) return;
     scene(true); fade(true); SC.clearEnemies(); S.enc = null; if (S.tail) S.tail.on = false;
     run([0.6, n => { F.sunday = 1; if (F.c_bridge) F.proof = 1; G.setTime('sunday'); S.cp = { area: 'canal', at: 'cross' }; enter('canal', 'start'); scene(true); pl.model.setSatchel(false); n(); }, 0.4,
-      n => { const a = shot(13.6, 2.4, 9.8, 26.5, 0.6, -1.5, 46, 768, 520), b = shot(-6.4, 1.6, -6.4, 0.5, 5.6, -16.2, 40, 768, 520); fade(false);
-        U.page({ cols: '1.35fr 1fr', rows: '1fr', panels: [
-          { img: a, area: '1 / 1 / 2 / 2', cap: 'SUNDAY. 9:10 PM. CANAL STREET.', cap2: 'The rain had stopped. The canal made its own weather instead, a mist that came up off the water and stood around the lamps like it was waiting to be asked in.' },
-          { img: b, area: '1 / 2 / 2 / 3', cap: 'The chapel was dark. No line, no hymn.', cap2: 'Mother Mercy had moved her congregation down to the water. Lock 4, ten-fifty. Sixty-one names.', cap2Cls: 'w' }] }, n); },
+      n => { fade(false); SC.cine('sun.open', n); },
       n => { scene(false); chapter(3); save(); after(2.6, () => U.radio([
         { who: 'nell', text: 'Two things. Walt Hask is in the Owl Diner on the south bank, and he hasn\'t been off his stool since six.' },
         { who: 'nell', text: 'And the man who works the lift bridge eats there too. Pruitt. He tips in nickels.' },
@@ -8628,10 +8821,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     U.closeMenu(); timers.length = 0; SC.clearEnemies(); S.enc = null; S.wager = null;
     F.monday = 1; F.ch_m6 = 0; G.setTime('monday'); S.cp = { area: 'canal', at: 'start' }; pl.hp = pl.maxHp(); pl.chance = 1;
     enter('canal', 'start'); scene(true); fade(false); save();
-    U.say([{ who: 'cap', text: 'Monday. The city went back to work as if nothing had happened, which is what cities are for.' },
-      { who: 'cap', text: 'Josie slept through most of it in Dez\'s chair, with her shoes on, the way she did when she was nine.' },
-      { who: 'cap', text: F.burned ? 'At dusk the fog came up off the river, and with it the feeling of a bill on the mat that nobody has opened yet.' : 'At dusk the fog came up off the river, and with it the feeling of having been paid for something you would rather not have sold.' },
-      { who: 'cap', text: 'Dez went down to Nell\'s.' }], () => { scene(false); after(0.4, () => U.chapter(10, 'THE ACCOUNT', 'MONDAY')); objective(); });
+    SC.cine('mon.open', () => { scene(false); after(0.4, () => U.chapter(10, 'THE ACCOUNT', 'MONDAY')); objective(); });
   };
   function mondayGoal() {
     if (!F.m_nell) return ['NELL\'S STALL. SHE\'LL HAVE HEARD THINGS.', aim('canal', -15.6, 0, 7.6)];
@@ -8813,9 +9003,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     U.closeMenu(); timers.length = 0; SC.clearEnemies(); S.enc = null; S.wager = null;
     F.tuesday = 1; G.setTime('night'); S.cp = { area: 'block', at: 'ferry' }; pl.hp = pl.maxHp(); pl.chance = 1;
     enter('block', 'ferry'); scene(true); fade(false); save();
-    U.say([{ who: 'cap', text: 'Tuesday. It rained the way it had on Friday, as if the city had only been waiting to get back to it.' },
-      { who: 'cap', text: 'Ferry Street. The Lethe\'s sign was on. It always was. Dez had never once, in thirty years of walking past it, seen it off.' }],
-      () => { scene(false); after(0.4, () => U.chapter(13, 'ON THE HOUSE', 'TUESDAY')); objective(); });
+    SC.cine('tue.open', () => { scene(false); after(0.4, () => U.chapter(13, 'ON THE HOUSE', 'TUESDAY')); objective(); });
   };
   function tuesdayGoal() {
     if (!F.t_otis) return ['THE LETHE. OTIS IS BEHIND THE BAR.', aim('block', -11, 0, 28.6)];
@@ -9365,6 +9553,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     SC.updateEnemies(dt);
     SC.world.update(dt, t);
     SC.story.update(dt, rdt);
+    SC.cine.tick(frozen ? 0 : rdt);
     SC.cam.update(rdt, dt);
     G.update(dt, rdt, pl.pos);
     SC.ui.hud(rdt || 0.016);

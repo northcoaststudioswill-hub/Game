@@ -183,6 +183,15 @@
     pan = 0; vol = 1;
   };
   A.names = () => Object.keys(S);
+  /* a recorded line (see cine.js): straight to the effects bus, the music ducked under it while it plays */
+  let vox = null;
+  A.voice = function (buf) {
+    if (!ctx || !A.on || !buf) return 0; A.voiceStop();
+    const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = buf; g.gain.value = 1; s.connect(g); g.connect(sfx); s.start();
+    const t = ctx.currentTime; mus.gain.cancelScheduledValues(t); mus.gain.setTargetAtTime(0.3, t, 0.08); mus.gain.setTargetAtTime(0.62, t + buf.duration, 0.4);
+    vox = s; s.onended = () => { if (vox === s) vox = null; }; return buf.duration;
+  };
+  A.voiceStop = function () { if (vox) { try { vox.stop(); } catch (e) { /* already stopped */ } vox = null; if (ctx) { mus.gain.cancelScheduledValues(ctx.currentTime); mus.gain.setTargetAtTime(0.62, ctx.currentTime, 0.3); } } };
   /* somebody talking, heard from a few steps off: not words, just a voice going up and down behind the caption.
      Every voice has its own pitch, from who it is. */
   const voiceHz = who => { if (who === 'dez') return 92; if (who === 'grey') return 84 + Math.random() * 6; let h = 7; for (const c of String(who || 'x')) h = (h * 31 + c.charCodeAt(0)) % 997; return 118 + (h % 90); };
@@ -244,6 +253,7 @@
   }
   A.mode = function () {
     const st = SC.story, en = st && st.enc;
+    if (A.cineMode) return A.cineMode;
     if (SC.state !== 'play') return 'title';
     if (st && st.pro) return st.pro.step === 'shot' || st.pro.step === 'dead' ? 'still' : st.pro.step === 'page' || st.pro.step === 'up' ? 'street' : 'chase';
     if (en && (en.id === 'boss' || en.boss)) return 'boss';

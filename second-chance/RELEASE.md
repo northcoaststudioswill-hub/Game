@@ -53,6 +53,13 @@ There is a second arcade link on another account. It cannot be published from a 
 **update games** button pulls Second Chance from this branch, so pushing here is what makes the new version
 available to it.
 
+## Recorded voices
+
+When `voices/` holds recordings (see voices/README.md), they go up beside the game page in both places: on the game's
+link as files `voices/manifest.json` and `voices/<file>` (publish with `root` the second-chance folder and those paths
+in `files`), and in the arcade as `games/second-chance/voices/manifest.json` and `games/second-chance/voices/<file>`.
+With no recordings there is nothing to publish: `manifest.json` with an empty list is the same as no file.
+
 ## The trailer page
 
 The game also has a trailer page: the story in a few lines, three stills from each night, and a play button. Its

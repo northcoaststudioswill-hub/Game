@@ -455,6 +455,19 @@ body.dev-pad #menu .padhint,body.dev-keys #menu .padhint{display:block}
 @media (orientation:portrait){.nb .cols{grid-template-columns:1fr}}
 .card.amap{max-width:min(96vw,860px)}
 .card.amap canvas{width:min(88vw,800px);max-height:62vh;object-fit:contain;height:auto;border:1px solid var(--ink);display:block;margin:4px auto}
+/* cinematics: a caption card in the top bar, subtitles over the bottom one, Dez's narration in italic */
+#cine{position:absolute;inset:0;z-index:14;pointer-events:auto;cursor:pointer}
+#cine.hide{display:none}
+#cineCard{position:absolute;left:calc(22px + var(--sl));top:calc(3.6vh + var(--st));font:600 clamp(9px,2.3vh,12px) var(--ui);letter-spacing:.42em;color:var(--paper);opacity:0;transition:opacity .6s;text-shadow:0 1px 4px #000}
+#cineCard.on{opacity:.88}
+#cineSub{position:absolute;left:50%;translate:-50% 0;bottom:calc(11vh + 2.4vh + var(--sb));width:min(80vw,820px);text-align:center;color:var(--paper);text-shadow:0 1px 3px #000,0 0 18px #000,0 0 30px rgba(0,0,0,.8)}
+#cineSub span{display:block;font:400 clamp(14px,3.9vh,22px)/1.36 var(--sfx)}
+#cineSub.vo span{font-style:italic;color:#f2ecdc}
+#cineSub b{display:block;font:600 clamp(8px,2vh,11px) var(--ui);letter-spacing:.4em;opacity:.8;margin-bottom:5px}
+#cineSub span b{display:inline;font:inherit;letter-spacing:0;opacity:1;margin:0;color:#fff;font-weight:700}
+#cineSkip{position:absolute;right:calc(18px + var(--sr));bottom:calc(3.4vh + var(--sb));font:600 clamp(8px,2vh,11px) var(--ui);letter-spacing:.34em;color:var(--paper);opacity:.55;padding:6px 8px}
+#cineSkip:hover{opacity:.9}
+@media (max-height:420px){#cineSub{width:min(86vw,760px)}#cineSub span{font-size:clamp(13px,4.6vh,19px)}}
 </style>
 </head>
 <body>
@@ -465,6 +478,7 @@ body.dev-pad #menu .padhint,body.dev-keys #menu .padhint{display:block}
   <div id="flash"></div>
   <div id="fade"></div>
   <div id="bars"><i></i><i></i></div>
+  <div id="cine" class="hide"><div id="cineCard"></div><div id="cineSub"></div><div id="cineSkip">SKIP &#9656;&#9656;</div></div>
   <div id="hud" class="off">
     <div id="goal" class="hide"><i></i><b></b></div>
     <div id="who">
@@ -517,6 +531,7 @@ body.dev-pad #menu .padhint,body.dev-keys #menu .padhint{display:block}
 /*@include camera.js*/
 /*@include actors.js*/
 /*@include ui.js*/
+/*@include cine.js*/
 /*@include echo.js*/
 /*@include story.js*/
 /*@include part2.js*/

@@ -134,6 +134,9 @@ a card for an address on a hill the city doesn't have; at midnight a stair goes 
 to the Rise, and at the top, in a house full of ledgers, Mrs. Holloway, who holds the pen, offers Dez terms: collect
 for her, one name a night. The first name is somebody he knows.
 
+**Cinematics (v0.36):** each night opens on a letterboxed scene, Dez narrating over the shots. Every line has an ID for
+a recorded voice: see [voices/README.md](voices/README.md) and [voices/SCRIPT.md](voices/SCRIPT.md).
+
 **Tuesday (v0.29):** on the house. The first name is Otis Greer, and what he owes is thirty years of free drinks to
 the newly dead. At closing time, her men come to the Lethe's door: stand aside, or stand in it.
 
@@ -332,6 +335,12 @@ you can stand (`tests/sweep.js`) and no longer looks straight down on you with a
 |---|---|---|
 | ![Lane](playtest/113-the-rise-lane-two.jpg) | ![Drop](playtest/114-over-the-railing.jpg) | ![Hall](playtest/115-the-hall-dressed.jpg) |
 
+| Cold open: Friday, 11:31 PM | "Two speeding tickets. Both on a bicycle." |
+|---|---|
+| ![Friday](playtest/116-cold-open-friday.jpg) | ![Dez](playtest/117-cold-open-dez.jpg) |
+| **Saturday, on the Meridian roof** | **Tuesday: the Lethe's sign** |
+| ![Saturday](playtest/118-cold-open-saturday.jpg) | ![Tuesday](playtest/119-cold-open-tuesday.jpg) |
+
 ### A different night, a noir picture (v0.10)
 
 - **Why.** Sootborn's High Docks level was built on the first build of this slice and still shared its whole spine.
@@ -521,6 +530,8 @@ From the `second-chance/` folder, after building (needs Node and Playwright):
 | `node tests/athletics.js [shotsDir]` | The moves without buttons and the new fight moves, with the real controls: a vault over the diner counter, onto a car roof, never over the canal railing, the sprint and slide into three Hollows, the stomp, the spin kick, a roll out of a fall |
 | `node tests/phone_ui.js [shotsDir]` | The crossing, the wagers, the conversation with all seven rumours, the notebook and a long note on two phone sizes held sideways; fails if anything runs off the screen or a card has to scroll |
 | `MON=1 node tests/playthrough.js ember` (`GAVE=1` for the other Sunday) | Monday from the end of Sunday: ON TO MONDAY, Nell, the grey men, the card, midnight, the stair, up the Rise, the patrol and the gate, the door, TO BE CONTINUED |
+| `node tests/cine.js [shotsDir] [id ...]` | Every cinematic, started where the game starts it: all shots and lines play, a frame per shot, and Dez is handed back |
+| `node tests/voice_line.js` | A test recording for one line plays instead of the murmur and holds the shot for its length |
 | `node tests/survey.js <dir> [area ...]` | A grid of views round an area (two directions per spot, at walking height), for finding bare corners |
 | `node tests/edges.js` | Railings with water or a drop behind them: a heavy blow or a throw sends a man over; a wall or the Lethe's bar is a splat; a bruiser stays put |
 | `MTX=1 node tests/playthrough.js ember` | Monday's and Tuesday's side things: the street at dusk, the final notices and Nell, THE ADJUSTMENT, LAST ORDERS at the ferry landing, and Walter Ames's name |
@@ -553,7 +564,15 @@ Every pushed version also goes to the game's own Claude link and to the North Co
 [RELEASE.md](RELEASE.md); `tools/arcade.py` stages the arcade update from the arcade's own records, so only this
 game changes there.
 
-## What was and was not tested (Nov 29 2026, v0.35)
+## What was and was not tested (Nov 29 2026, v0.36)
+
+- `tests/cine.js`: the five night openings, each started the way the game starts it, play every shot and every line and
+  hand Dez back (Friday hands on to the opening pages). `tests/voice_line.js`: a 4 s recording for one line plays and
+  the line holds 4.4 s.
+- `FULL=1`, `P2=1`, `MON=1`, `TUE=1` play through with the openings in (the bot taps through them, as a player can).
+- Not done: recordings. The murmur stands in for every voice until they exist.
+
+## Earlier: what was tested for v0.35
 
 - Audio, measured (no one can listen in a test): every night's street with the band gone is quieter than with it, none
   silent and none clipping; the grey men's march is there; every new city sound renders. See below for the run.

@@ -409,16 +409,52 @@
       { who: 'hero', face: 'angry', text: 'Time I wasn\'t here. The coal chute goes up to Bell Lane.' }], () => objective()); });
   }
 
+  /* ---------- each night's cold open: the place, and Dez talking over it ---------- */
+  SC.cineDef('sat.open', () => ({ title: 'Saturday: the cold open', music: 'still', shots: [
+    { card: 'SATURDAY  \u00b7  6:12 AM  \u00b7  THE MERIDIAN ROOF', at: [14.6, 12.7, -38.2], look: [23.2, 12.1, -30.4], to: [15.8, 12.9, -36.9], fov: 44,
+      setup: () => { pl.place(23.4, 11, -31, PI / 2); pl.setState('scripted'); pl.scriptRate = 6; pl.script = t => P.idle(t); }, lines: [
+      ['vo', 'Saturday. Six in the morning. I\'ve seen plenty of sunrises from the wrong end of a night shift.'],
+      ['vo', 'This was the first one I\'d seen dead.']] },
+    { at: [27.0, 12.6, -26.6], look: [23.2, 12.6, -31], to: [26.4, 12.5, -27.4], fov: 34, lines: [
+      ['vo', 'Voss was gone. Through a cold store floor, last I saw. I\'d given a little man with a ledger a name, and he\'d given me until dawn.'],
+      ['vo', 'Well. Dawn was here. So was I. Somebody had made a clerical error, and I wasn\'t going to be the one to point it out.']] },
+    { at: [22.2, 12.3, -33.6], look: [60, 7, -22], to: [22.6, 12.5, -33.2], fov: 46, lines: [
+      ['vo', 'The ledger was due. I waited by the river for the man who keeps it. He\'s never late. It\'s one of his less attractive qualities.']] }] }));
+  SC.cineDef('sun.open', () => ({ title: 'Sunday: the cold open', music: 'street', shots: [
+    { card: 'SUNDAY  \u00b7  9:10 PM  \u00b7  CANAL STREET', at: [13.6, 2.4, 9.8], look: [26.5, 0.6, -1.5], to: [12.2, 2.6, 8.9], fov: 46, lines: [
+      ['vo', 'Sunday. The rain had stopped. The canal made its own weather instead.'],
+      ['vo', 'A mist came up off the water and stood around the lamps, like it was waiting to be asked in.']] },
+    { at: [-6.4, 1.6, -6.4], look: [0.5, 5.6, -16.2], to: [-5.6, 1.5, -7.6], fov: 40, lines: [
+      ['vo', 'The chapel was dark. No line, no hymn, no free soup. On this street, that\'s how you know something\'s wrong.'],
+      ['vo', 'Mother Mercy had moved her congregation down to the water. Lock 4, ten-fifty. Sixty-one names.']] },
+    { at: [-5.4, 1.75, 6.4], look: [-8.4, 1.45, 10.8], to: [-5.9, 1.7, 7.0], fov: 38,
+      setup: () => { pl.place(-8.2, 0, 11.0, PI * 0.82); pl.setState('scripted'); pl.scriptRate = 6; pl.script = t => P.idle(t); }, lines: [
+      ['vo', 'I had a day, a barge I wanted kept in the cut, and two names from Nell. In my line of work, that counts as a plan.']] }] }));
+  SC.cineDef('mon.open', () => ({ title: 'Monday: the cold open', music: 'still', shots: [
+    { card: 'MONDAY  \u00b7  5:40 PM  \u00b7  CANAL STREET', at: [13.6, 2.6, 10.4], look: [-8, 1.5, 6], to: [11.8, 2.8, 9.6], fov: 46, lines: [
+      ['vo', 'Monday. The city went back to work as if nothing had happened. That\'s what cities are for.'],
+      ['vo', 'Josie slept through most of the day in my chair, with her shoes on, the way she did when she was nine.']] },
+    { at: [-10.6, 1.8, 13.6], look: [-15.4, 1.4, 7.7], to: [-11.4, 1.7, 13.0], fov: 38, lines: [
+      ['vo', 'At dusk the fog came up off the river, and with it the feeling of a bill on the mat that nobody has opened yet.', () => F.burned],
+      ['vo', 'At dusk the fog came up off the river, and with it the feeling of having been paid for something I\'d rather not have sold.', () => !F.burned]] },
+    { at: [-11.2, 1.6, 12.8], look: [-5.6, 1.35, 10.9], to: [-10.8, 1.6, 12.6], lookTo: [-8.2, 1.35, 10.3], fov: 40,
+      setup: () => { pl.place(-3.6, 0, 11.4, -PI * 0.6); pl.setState('scripted'); pl.scriptRate = 12; pl.script = t => P.run(t * 6.5, 0.32); },
+      tick: (t, dt, dur) => { const k = SC.clamp(t / dur, 0, 1); pl.pos.x = -3.6 - 5.4 * k; pl.pos.z = 11.4 - 1.2 * k; }, lines: [
+      ['vo', 'So I went down to Nell\'s. When the fog comes in like that, I like to be somewhere with coffee and witnesses.']] }] }));
+  SC.cineDef('tue.open', () => ({ title: 'Tuesday: the cold open', music: 'street', shots: [
+    { card: 'TUESDAY  \u00b7  11:20 PM  \u00b7  FERRY STREET', at: [9, 1.7, 9.2], look: [-9.2, 3.4, 17.9], to: [6, 1.8, 9.8], fov: 44, lines: [
+      ['vo', 'Tuesday. It rained the way it had on Friday, as if the city had only been waiting to get back to it.']] },
+    { at: [-6.2, 2.0, 11.4], look: [-9.2, 3.9, 17.9], to: [-7.0, 2.4, 12.6], fov: 36, lines: [
+      ['vo', 'The Lethe\'s sign was on. It always was. Thirty years of walking past it, and I had never once seen it off.'],
+      ['vo', 'I had a name in my pocket, a job I never applied for, and a friend behind that bar.'],
+      ['vo', 'Mrs. Holloway calls it collecting. I was trying very hard to think of it as Tuesday.']] }] }));
   /* ---------- the morning: Tally on the Meridian roof ---------- */
   function dawn() {
     G.setTime('dawn'); S.dawn = true; enter('block', 'roof'); S.noSave = true;
     pl.model.setSatchel(false);
     W.capture(() => W.addInteract({ id: 'river', x: 29.6, y: 11, z: -31, r: 2.4, label: 'THE RIVER', marker: 'clue', mh: 1.6, act: tallyScene }));
-    const a = shot(14.6, 12.7, -38.2, 23.2, 12.1, -30.4, 44, 768, 520), b = shot(25.5, 12.5, -27.6, 20.6, 12.4, -31.4, 30, 768, 520);
-    U.page({ cols: '1.3fr 1fr', rows: '1fr', panels: [
-      { img: a, area: '1 / 1 / 2 / 2', cap: 'SATURDAY. 6:12 AM. THE MERIDIAN ROOF.', cap2: 'Voss was gone. I had given Mr. Tally a name. Dawn came anyway, the way it does.' },
-      { img: b, area: '1 / 2 / 2 / 3', cap: 'I hadn\'t slept. The dead don\'t, it turns out.', cap2: 'The ledger was due at dawn. I waited for the man who keeps it.', cap2Cls: 'w' }] }, () => {
-      pl.control = true; U.showHud(true); objective(); U.toast('MORNING. *THE MERIDIAN ROOF.*', 2.6); if (!F.carried && SC.tipsOn()) after(1.2, () => coach('move'));
+    SC.cine('sat.open', () => {
+      pl.setState('idle'); pl.control = true; U.showHud(true); objective(); U.toast('MORNING. *THE MERIDIAN ROOF.*', 2.6); if (!F.carried && SC.tipsOn()) after(1.2, () => coach('move'));
       after(24, () => { if (S.dawn && !S.scene) tallyScene(); });
     });
   }
@@ -851,10 +887,7 @@
     if (F.sunday || S.moving) return;
     scene(true); fade(true); SC.clearEnemies(); S.enc = null; if (S.tail) S.tail.on = false;
     run([0.6, n => { F.sunday = 1; if (F.c_bridge) F.proof = 1; G.setTime('sunday'); S.cp = { area: 'canal', at: 'cross' }; enter('canal', 'start'); scene(true); pl.model.setSatchel(false); n(); }, 0.4,
-      n => { const a = shot(13.6, 2.4, 9.8, 26.5, 0.6, -1.5, 46, 768, 520), b = shot(-6.4, 1.6, -6.4, 0.5, 5.6, -16.2, 40, 768, 520); fade(false);
-        U.page({ cols: '1.35fr 1fr', rows: '1fr', panels: [
-          { img: a, area: '1 / 1 / 2 / 2', cap: 'SUNDAY. 9:10 PM. CANAL STREET.', cap2: 'The rain had stopped. The canal made its own weather instead, a mist that came up off the water and stood around the lamps like it was waiting to be asked in.' },
-          { img: b, area: '1 / 2 / 2 / 3', cap: 'The chapel was dark. No line, no hymn.', cap2: 'Mother Mercy had moved her congregation down to the water. Lock 4, ten-fifty. Sixty-one names.', cap2Cls: 'w' }] }, n); },
+      n => { fade(false); SC.cine('sun.open', n); },
       n => { scene(false); chapter(3); save(); after(2.6, () => U.radio([
         { who: 'nell', text: 'Two things. Walt Hask is in the Owl Diner on the south bank, and he hasn\'t been off his stool since six.' },
         { who: 'nell', text: 'And the man who works the lift bridge eats there too. Pruitt. He tips in nickels.' },
@@ -1188,10 +1221,7 @@
     U.closeMenu(); timers.length = 0; SC.clearEnemies(); S.enc = null; S.wager = null;
     F.monday = 1; F.ch_m6 = 0; G.setTime('monday'); S.cp = { area: 'canal', at: 'start' }; pl.hp = pl.maxHp(); pl.chance = 1;
     enter('canal', 'start'); scene(true); fade(false); save();
-    U.say([{ who: 'cap', text: 'Monday. The city went back to work as if nothing had happened, which is what cities are for.' },
-      { who: 'cap', text: 'Josie slept through most of it in Dez\'s chair, with her shoes on, the way she did when she was nine.' },
-      { who: 'cap', text: F.burned ? 'At dusk the fog came up off the river, and with it the feeling of a bill on the mat that nobody has opened yet.' : 'At dusk the fog came up off the river, and with it the feeling of having been paid for something you would rather not have sold.' },
-      { who: 'cap', text: 'Dez went down to Nell\'s.' }], () => { scene(false); after(0.4, () => U.chapter(10, 'THE ACCOUNT', 'MONDAY')); objective(); });
+    SC.cine('mon.open', () => { scene(false); after(0.4, () => U.chapter(10, 'THE ACCOUNT', 'MONDAY')); objective(); });
   };
   function mondayGoal() {
     if (!F.m_nell) return ['NELL\'S STALL. SHE\'LL HAVE HEARD THINGS.', aim('canal', -15.6, 0, 7.6)];
@@ -1373,9 +1403,7 @@
     U.closeMenu(); timers.length = 0; SC.clearEnemies(); S.enc = null; S.wager = null;
     F.tuesday = 1; G.setTime('night'); S.cp = { area: 'block', at: 'ferry' }; pl.hp = pl.maxHp(); pl.chance = 1;
     enter('block', 'ferry'); scene(true); fade(false); save();
-    U.say([{ who: 'cap', text: 'Tuesday. It rained the way it had on Friday, as if the city had only been waiting to get back to it.' },
-      { who: 'cap', text: 'Ferry Street. The Lethe\'s sign was on. It always was. Dez had never once, in thirty years of walking past it, seen it off.' }],
-      () => { scene(false); after(0.4, () => U.chapter(13, 'ON THE HOUSE', 'TUESDAY')); objective(); });
+    SC.cine('tue.open', () => { scene(false); after(0.4, () => U.chapter(13, 'ON THE HOUSE', 'TUESDAY')); objective(); });
   };
   function tuesdayGoal() {
     if (!F.t_otis) return ['THE LETHE. OTIS IS BEHIND THE BAR.', aim('block', -11, 0, 28.6)];

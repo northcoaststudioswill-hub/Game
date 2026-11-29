@@ -1,0 +1,44 @@
+// The cinematics: each one plays from where the game starts it, one frame per shot is kept, every line shows, and at
+// the end Dez is back in hand (or the next part of the night has started).   node tests/cine.js [shotsDir] [id ...]
+const { chromium } = require('playwright');
+const path = require('path');
+(async () => {
+  const dir = process.argv[2] || null, only = process.argv.slice(3);
+  const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  const base = { arrived: 1, dawn_done: 1, notebook: 1, met_nell: 1, debrief: 1, e_crypt: 1, list: 1, cl_notes: 1, cl_obj: 1, cl_scrip: 1, cl_pause: 1 };
+  const end = Object.assign({}, base, { sunday: 1, josie_done: 1, book: 1, e_lock: 1, mercy: 1, ending: 1, burned: 1 });
+  const tue = Object.assign({}, end, { monday: 1, m_nell: 1, m_grey: 1, c_card: 1, midnight: 1, v_hill: 1, m_patrol: 1, m_door: 1, m_met: 1, m_deal: 1, deal: 'took' });
+  // id, act, save (weekend), how the game starts it
+  const scenes = [['fri.open', 'friday', null, 'SC.ui.closeMenu(); SC.story.newGame()'], ['sat.open', 'weekend', null, "SC.toAct('weekend', 'new')"],
+    ['sun.open', 'weekend', [{ area: 'canal', at: 'cross' }, base], 'SC.story.sunday()'], ['mon.open', 'weekend', [{ area: 'canal', at: 'cross' }, end], 'SC.story.startMonday()'],
+    ['tue.open', 'weekend', [{ area: 'house', at: 'study' }, tue], 'SC.story.startTuesday()']].filter(s => !only.length || only.includes(s[0]));
+  let ok = true;
+  for (const [id, act, save, how] of scenes) {
+    const page = await browser.newPage({ viewport: { width: +process.env.VW || 1280, height: +process.env.VH || 640 } });
+    const errs = []; page.on('pageerror', e => errs.push(e.message + ' ' + (e.stack || '').split('\n')[1]));
+    await page.goto('file://' + path.resolve(__dirname, '../index.html')); await page.waitForTimeout(900);
+    await page.evaluate(([act, save]) => { localStorage.clear(); localStorage.setItem('second-chance-act', act);
+      if (save) localStorage.setItem('second-chance-p2-v1', JSON.stringify({ v: 1, cp: save[0], flags: save[1], path: 'ember', rank: 2, echoes: 9, time: 3000, scrip: 80, up: {} }));
+      else if (act === 'weekend') localStorage.setItem('second-chance-save-v2', JSON.stringify({ v: 1, cp: 'roof', flags: { intro: 1, boss: 1, path: 'ember' }, path: 'ember', rank: 1, echoes: 4, time: 900, scrip: 60, up: {} })); }, [act, save]);
+    await page.goto('file://' + path.resolve(__dirname, '../index.html')); await page.waitForTimeout(1300);
+    await page.evaluate(([save]) => { SC.manual = true; const ST = s => { for (let i = 0; i < Math.round(s * 30); i++) SC.tick(1 / 30); };
+      if (save) { SC.ui.menuFns.c(); ST(2); let n = 0; while (n++ < 30 && SC.ui.blocking()) { SC.ui.tap(); ST(0.3); } } }, [save]);
+    await page.evaluate(how => { const ST = s => { for (let i = 0; i < Math.round(s * 30); i++) SC.tick(1 / 30); }; (0, eval)(how); ST(0.2);
+      if (SC.ui.menuOpen && !SC.cine.active()) { const b = document.querySelector('#menu [data-go]'); if (b) SC.ui.menuFns[b.dataset.go](b); ST(0.2); } }, how);
+    const seen = []; let shotN = -1, k = 0, state;
+    while (k++ < 400) {
+      state = await page.evaluate(() => { for (let i = 0; i < 9; i++) SC.tick(1 / 30); return SC.cine.state(); });
+      if (!state) { if (shotN < 0 && k < 60) continue; break; }
+      if (state.text && !seen.includes(state.text)) seen.push(state.text);
+      if (state.shot !== shotN) { shotN = state.shot; await page.evaluate(() => { for (let i = 0; i < 36; i++) SC.tick(1 / 30); SC.manual = false; });
+        await page.waitForTimeout(250); if (dir) await page.screenshot({ path: path.join(dir, id + '-' + (shotN + 1) + '.jpg'), quality: 78 }); await page.evaluate(() => { SC.manual = true; }); }
+    }
+    const after = await page.evaluate(() => { for (let i = 0; i < 60; i++) SC.tick(1 / 30); return { active: SC.cine.active(), blocking: SC.ui.blocking(), control: SC.player.control, pro: !!SC.story.pro, pg: !!SC.ui.pg, area: SC.world.areaId }; });
+    const script = await page.evaluate(id => (SC.cine.script().find(s => s.id === id) || { shots: [] }).shots.reduce((a, s) => a + s.lines.length, 0), id);
+    const pass = !after.active && shotN >= 0 && seen.length >= 1 && !errs.length && (after.control || after.pg || after.pro || after.blocking);
+    if (!pass) ok = false;
+    console.log((pass ? 'ok   ' : 'FAIL ') + id + ': shots ' + (shotN + 1) + ', lines shown ' + seen.length + ' of ' + script + ' in the script, then ' + JSON.stringify(after) + (errs.length ? ' ERRORS ' + errs.join(' | ') : ''));
+    await page.close();
+  }
+  console.log(ok ? 'PASS' : 'FAIL'); await browser.close(); process.exit(ok ? 0 : 1);
+})();

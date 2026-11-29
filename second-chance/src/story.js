@@ -571,6 +571,22 @@
     const o = S.pro; if (!o) return; S.pro = null;
     if (o.voss) G.scene.remove(o.voss.group); (o.hollows || []).forEach(h => G.scene.remove(h.m.group)); pl.model.setSatchel(false);
   }
+  /* the cold open: the city, the street, the man on it, and the alley he is about to die in. Dez, talking over it */
+  SC.cineDef('fri.open', () => ({ title: 'Friday: the cold open', music: 'street', shots: [
+    { card: 'FRIDAY  \u00b7  11:31 PM', at: [63.5, 6.5, 12.2], look: [0, 2.2, 12.4], to: [60.5, 5.6, 12.1], fov: 44, lines: [
+      ['vo', 'This city runs on three things. Rain, debt, and people like me, carrying envelopes between the two.']] },
+    { card: 'FERRY STREET', at: [-1.5, 1.7, 8.8], look: [-9.2, 3.6, 17.9], to: [-4.6, 1.9, 9.6], fov: 40, lines: [
+      ['vo', 'Ferry Street. The ferry stopped in thirty-eight. Nobody told the street.'],
+      ['vo', 'That\'s the Lethe. Otis Greer has been pouring there since before I was born. I have never once seen him charge me. I have never once asked why.']] },
+    { at: [-17, 1.5, 9.9], look: [-20, 1.3, 13], to: [-5.5, 1.6, 10.2], lookTo: [-7.5, 1.3, 13.2], fov: 42,
+      setup: () => { pl.place(-21, 0.15, 13, Math.PI / 2); pl.setState('scripted'); pl.scriptRate = 14; pl.script = t => P.run(t * 9.5, 0.95); pl.model.setSatchel(true); },
+      tick: (t, dt, dur) => { pl.pos.x = -20.6 + 13.4 * SC.smooth(SC.clamp(t / dur, 0, 1)); }, lines: [
+      ['vo', 'Dez Calloway. Kestrel Couriers. Eleven years, no complaints, two speeding tickets. Both on a bicycle.'],
+      ['vo', 'I carry things. I don\'t open them. You\'d be amazed how far that gets you in this town.']] },
+    { card: 'HALLORAN ALLEY', at: [2.6, 1.5, 15.2], look: [0, 1.7, 32], to: [1.1, 1.45, 18.4], fov: 38,
+      setup: () => { pl.place(-7.5, 0.15, 16.9, Math.PI / 2); }, lines: [
+      ['vo', 'In sixteen minutes, somebody is going to shoot me in that alley.'],
+      ['vo', 'I\'d like to tell you I saw it coming. I\'d like to tell you a lot of things.']] }] }));
   function intro() {
     proClear(); SC.state = 'play'; U.showHud(false); pl.control = false; pl.setState('scripted'); pl.scriptRate = 999; pl.faceOverride = null; clerk.group.visible = false;
     const o = S.pro = { step: 'page', t: 0, hollows: [] }, m = pl.model, pose = (p, face) => { pl.script = () => p; m.anim.apply(p, 999, 0.016); m.face(face || 'neutral'); m.group.updateMatrixWorld(true); };
@@ -1221,7 +1237,7 @@
     S.wipe(); W.reset(); W.setVan(false); SC.clearEnemies(); SC.echo.stop(); S.runner = null; S.duel = null; coach(null); SC.combat.passive = false; timers.length = 0; Object.keys(SC.up).forEach(k => { SC.up[k] = 0; }); pl.scrip = 0; S.done = false; S.bossDown = false; U.boss(null); cam.lock = null;
     Object.keys(pl.stats).forEach(k => { pl.stats[k] = 0; });
     S.wager = null; F = SC.flags = {}; S.cp = 'alley'; S.time = 0; S.enc = null; pl.path = null; pl.rank = 1; pl.echoes = 0; pl.hp = pl.maxHp(); pl.meter = 0; pl.chance = 1;
-    pl.model.setGlow(0xf6f2e6, '#f6f2e6'); intro();
+    pl.model.setGlow(0xf6f2e6, '#f6f2e6'); SC.state = 'play'; U.showHud(false); SC.cine('fri.open', intro, { keep: true });
   };
   S.load = function () {
     const d = read(); if (!d || !d.flags || !d.flags.intro) { S.newGame(); return; }

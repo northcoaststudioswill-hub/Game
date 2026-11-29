@@ -61,6 +61,7 @@
     SC.updateEnemies(dt);
     SC.world.update(dt, t);
     SC.story.update(dt, rdt);
+    SC.cine.tick(frozen ? 0 : rdt);
     SC.cam.update(rdt, dt);
     G.update(dt, rdt, pl.pos);
     SC.ui.hud(rdt || 0.016);

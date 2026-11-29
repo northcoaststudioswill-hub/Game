@@ -1,5 +1,22 @@
 # Second Chance: changelog
 
+## v0.36.0 (Nov 29 2026): cinematics, and every night opens on one
+
+- **Cinematics.** Letterboxed scenes that cut from shot to shot, with Dez talking over them: dry, first person, the
+  worst week of his life told as if it happened to a friend. A caption card in the top bar names the time and place;
+  subtitles sit over the bottom bar, Dez's narration in italic. Lines play on their own at reading pace; a tap moves
+  on a line, BACK (or SKIP, bottom right) skips the scene. The band plays under them.
+- **Every night opens on one:** Friday (the city, Ferry Street, the Lethe, Dez running, the alley he is about to die
+  in, before the opening pages), Saturday (the Meridian roof at dawn, in place of the pages), Sunday (the mist on the
+  canal and the dark chapel, in place of the pages), Monday (dusk at Nell's, and the fog: what it feels like depends on
+  what Dez did with the book), and Tuesday (the rain back, the Lethe's sign).
+- **Every line has an ID, ready for recorded voices.** `voices/SCRIPT.md` lists all 26 lines by ID, who says them and
+  over which shot. Drop a recording named after its ID into `voices/`, run `tools/voices_manifest.py`, and the game
+  plays it instead of the murmur, ducks the music under it and holds the shot for as long as it runs. Lines without a
+  recording work as before. `tools/voices.js` writes the script out again when lines change.
+- New tests: `tests/cine.js` plays each cinematic from where the game starts it and keeps a frame per shot;
+  `tests/voice_line.js` drops a test recording in for one line and checks it plays and holds its shot.
+
 ## v0.35.0 (Nov 29 2026): a score that follows the night, the city's sound, and the Rise lived in
 
 - **The band comes and goes.** On the street the walking bass, the brushes and the trumpet now play for a while after

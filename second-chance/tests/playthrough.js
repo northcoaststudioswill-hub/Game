@@ -578,7 +578,7 @@ const path = require('path');
   await snap('p26-end');
   // ON TO SATURDAY: the same page goes on into the weekend, Dez and all, with no reload
   res.onward = await ev(() => { if (!SC.ui.menuFns || !SC.ui.menuFns.p) return { weekend: false, note: 'no end menu' }; const path = SC.player.path, scrip = SC.player.scrip; window.__still = 1; SC.ui.menuFns.p(); BOT.step(45);
-    return { weekend: SC.story === SC.story2 && SC.world.areaId === 'block' && !!SC.ui.pg, samePage: window.__still === 1, path: SC.player.path === path ? path : 'CHANGED', scripKept: SC.player.scrip >= Math.min(40, scrip), act: localStorage.getItem('second-chance-act') }; });
+    return { weekend: SC.story === SC.story2 && SC.world.areaId === 'block' && (!!SC.ui.pg || SC.cine.active()), samePage: window.__still === 1, path: SC.player.path === path ? path : 'CHANGED', scripKept: SC.player.scrip >= Math.min(40, scrip), act: localStorage.getItem('second-chance-act') }; });
   if (process.env.ROUTE) require('fs').writeFileSync(path.join(__dirname, 'route.json'), JSON.stringify(res.route));
   res.routePoints = res.route.length; delete res.route;
   console.log(JSON.stringify(res, null, 1));

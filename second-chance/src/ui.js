@@ -21,7 +21,7 @@
     const p = SC.player.path ? SC.PATHS[SC.player.path] : null, key = who + (face || '') + (who === 'hero' && p ? p.id : '');
     return pics[key] || (pics[key] = SC.portrait(SPEAK[who].kind, face || 'neutral', SPEAK[who].bg, who === 'hero' && p ? [p.color, p.css] : null));
   };
-  U.blocking = () => !!(U.dlg || U.pg || U.menuOpen);
+  U.blocking = () => !!(U.dlg || U.pg || U.menuOpen || U.cineOn);
   /* The script was lettered in capitals, comic fashion. Narration is set in sentence case now: anything written all in
      capitals is put back into ordinary case here, names kept, so nothing in the story files had to be retyped. */
   const NAMES = ['Dez', 'Calloway', 'Voss', 'Deacon', 'Otis', 'Nell', 'Tally', 'Mother Mercy', 'Mercy', 'Josie', 'Josephine', 'Ruth', 'Ezra', 'Mags', 'Lethe', 'Meridian', 'Ferry Street', 'Ferry Landing', 'Halloran Alley', 'Salt Lane', 'Gantry Wharf',
@@ -92,6 +92,7 @@
   };
   U.tap = function () {
     if (U.menuOpen) return;
+    if (U.cineOn && !U.dlg && !U.pg) { SC.cine.tap(); return; }
     if (U.pg) { pageNext(); return; }
     const d = U.dlg; if (!d || d.choosing) return;
     if (!d.full) { d.full = true; $('dlgTx').innerHTML = fmt(d.lines[d.i].text); } else { SC.audio.sfx('ui'); nextLine(); }
@@ -128,6 +129,7 @@
   /* the way out of whatever is open: its BACK, CLOSE, RESUME or GO ON */
   U.back = function () {
     if (U.menuOpen && U.menuFns) { const k = ['x', 'b', 'r'].find(q => U.menuFns[q] && document.querySelector('#menu [data-go="' + q + '"]')); if (k && !U.noBack) { SC.audio.sfx('ui'); U.menuFns[k](); } return; }
+    if (U.cineOn && !U.dlg && !U.pg) { SC.cine.skip(); return; }
     if (U.dlg && !U.dlg.choosing) U.tap(); else if (U.pg) U.tap();
   };
   U.key = function (a) {
