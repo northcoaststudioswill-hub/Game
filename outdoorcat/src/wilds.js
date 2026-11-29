@@ -275,7 +275,7 @@ const wildHave=id=>!!(SV.wild&&SV.wild[id]);
 BADGES.push(['wilds','THE WILD PLACES','Find all twelve wild places.',()=>WILDS.every(W=>wildHave(W.id)),'#c8a0ff']);
 (()=>{const an=areaName;areaName=function(M,x,y){if(M===CITY&&M.wilds){const P=wildAt(x,y);if(P)return WILDS.find(W=>W.id===P.id).n}return an.apply(this,arguments)}})();
 function wildUpdate(dt){if(RUN&&RUN.curioTodo)curioMark();if(!RUN||RUN.inside||RUN.M!==CITY)return;const P=anyPlayerWild();if(P){const W=WILDS.find(w=>w.id===P.id),S=SV.wild||(SV.wild={});
-  if(!S[P.id]){S[P.id]=1;const up=addXP(40);say('FOUND A WILD PLACE: '+W.n+'. '+W.d.split('.')[0].toUpperCase()+'.'+(up?' · LEVEL '+SV.lvl+'!':''),4.5,W.c);snd(523,.1,0,'triangle');setTimeout(()=>snd(659,.1,0,'triangle'),110);setTimeout(()=>snd(880,.18,0,'triangle'),220);svSave()}
+  if(!S[P.id]){S[P.id]=1;if(typeof cineWild==='function')cineWild(P,W.n,W.d.split('.')[0].toUpperCase()+'.');const up=addXP(40);say('FOUND A WILD PLACE: '+W.n+'. '+W.d.split('.')[0].toUpperCase()+'.'+(up?' · LEVEL '+SV.lvl+'!':''),4.5,W.c);snd(523,.1,0,'triangle');setTimeout(()=>snd(659,.1,0,'triangle'),110);setTimeout(()=>snd(880,.18,0,'triangle'),220);svSave()}
   if(P.id==='colony'&&!RUN.colonyRest&&!coop()&&Math.hypot(C.x-P.x,C.y-P.y)<60){RUN.colonyRest=1;C.hp=Math.max(C.hp,catStats().hp);say('THE COLONY CATS MAKE ROOM. YOU REST A WHILE. FULL HEALTH.',3.5,'#f0a860');snd(180,.4,0,'sine',.05)}
   if(P.water&&!coop()&&Math.hypot(C.x-P.water.x,C.y-P.water.y)<P.water.r)C.wet=Math.max(C.wet||0,1.5)}
  /* the nest: sneak and stay still, and you curl up and nap */

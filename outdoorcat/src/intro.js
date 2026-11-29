@@ -108,8 +108,8 @@ function iFeature(k,v){const M=CITY;
  if(k==='sniff'){iLight('sniff');const p=INT.parkSpot,V=INT.views.park;iLook(p[0],p[1],V,58-v*12,26,6);frameBegin();iTown(p[0],p[1],600);iCat(p[0],p[1],Math.atan2(-V[0],-V[1])+.8,{crouch:true,tag:'s'});
   /* a squirrel and its trail in green, something buried in gold */const sx=p[0]+V[1]*30,sz=p[1]-V[0]*30;drawBeast(ANI.squirrel,'intsq',sx,sz,0,{scale:FOES.squirrel.sc});for(let j=0;j<6;j++)sprite(sx-j*6,4,sz+j*4,9,hex('#a8f080'),.55-j*.07,true);
   const gx=p[0]-V[1]*26,gz=p[1]+V[0]*26;for(let j=0;j<4;j++){const w=((time*.5+j/4)%1);sprite(gx,2+w*30,gz,6+w*6,hex('#ffd94d'),.6*(1-w),true)}frameEnd();return}
- if(k==='photo'){iLight('day');const p=INT.parkSpot,V=INT.views.park;iLook(p[0],p[1],V,50,18,8);frameBegin();iTown(p[0],p[1],600);iCat(p[0],p[1],Math.atan2(-V[0],-V[1]),{tag:'p'});
-  const dx=p[0]-V[0]*40,dz=p[1]-V[1]*40;drawBeast(ANI.deer,'intdeer',dx,dz,Math.atan2(V[0],V[1])+1.2,{scale:FOES.deer.sc});if(v>.55&&v<.62)INT.flash=1;frameEnd();return}
+ if(k==='photo'){iLight('day');const p=INT.parkSpot,V=INT.views.park;iLook(p[0],p[1],V,50,18,8);frameBegin();iTown(p[0],p[1],600);const px=p[0]+V[1]*16+V[0]*6,pz=p[1]-V[0]*16+V[1]*6,dx=p[0]-V[0]*40-V[1]*10,dz=p[1]-V[1]*40+V[0]*10;iCat(px,pz,Math.atan2(dx-px,dz-pz),{tag:'p'});
+ drawBeast(ANI.deer,'intdeer',dx,dz,Math.atan2(V[0],V[1])+1.2,{scale:FOES.deer.sc});if(v>.55&&v<.62)INT.flash=1;frameEnd();return}
  if(k==='perch'){iLight('day');const c=INT.car,cx=c.x+c.w/2,cz=c.y+c.h/2,V=INT.views.car;iLook(cx,cz,V,72,30,10);frameBegin();iTown(cx,cz,600);
   mPush();mT(cx,0,cz);mRY(c.w>c.h?1.5708:0);draw(MESH.carB,{c:hex('#3a6ac0')});draw(MESH.carD);mPop();const up=ease(clamp((v-.2)/.25,0,1));iCat(cx+V[0]*(1-up)*22,cz+V[1]*(1-up)*22,Math.atan2(V[0],V[1]),{y:16*up+Math.sin(up*Math.PI)*8,tag:'j',jump:up>0&&up<1?up:-1});
   const gx=cx+V[0]*26+V[1]*10,gz=cz+V[1]*26-V[0]*10;shadow(gx,gz,6);drawCast('LOUIE',gx,gz,Math.atan2(cx-gx,cz-gz),{id:'intdog',c:[.55,.42,.3],happy:false});if(((time*3)|0)%2&&up>.5)INT.woof=1;frameEnd();return}
@@ -126,7 +126,7 @@ function iFeature(k,v){const M=CITY;
 function sceneIntro(dt){const i=INT.shot,S=ISHOTS[i],u=Math.min(1,INT.st/S.d),e=ease(u),M=CITY,H=M.home;ADT=dt;
  if(i===0){setFog('#000000',1,2);setCam([0,10,0],[0,0,-10],.72);frameBegin();frameEnd();return}
  if(S.feat){const n=S.feat.length,k=Math.min(n-1,Math.floor(u*n)),v=u*n-k;return iFeature(S.feat[k],v)}
- if(i===1){/* drone: straight up off the roof, tilting to show the town */iLight('day');const h=40+e*360,back=40+e*520;icam([H.x+back*.35,h,H.y+back],[H.x,0,H.y-e*240],.85);frameBegin();iTown(H.x,H.y-e*200,1150);frameEnd();return}
+ if(i===1){/* drone: straight up off the roof, tilting to show the town */iLight('day');const h=95+e*305,back=120+e*440;icam([H.x+back*.35,h,H.y+back],[H.x,0,H.y-e*240],.85);frameBegin();iTown(H.x,H.y-e*200,1150);frameEnd();return}
  if(i===2){/* drone: low along the street, over the cars */iLight('day');const E=INT.edge;if(!E){frameBegin();frameEnd();return}const pos=edgeAt(E,E.len*.15+u*E.len*.7),tx=pos[2],ty=pos[3];
   icam([pos[0]-tx*120-ty*40,90-e*30,pos[1]-ty*120+tx*40],[pos[0]+tx*60,0,pos[1]+ty*60],.8);frameBegin();iTown(pos[0],pos[1],900);frameEnd();return}
  if(i===3){setLight([.35,.85,.45],[.86,.82,.72],[.52,.54,.58]);setFog('#9cc8ec',380,900);const cx=160,cz=124;CAM.x=cx;CAM.z=cz;setCam([cx-60+e*20,30-e*8,cz+95-e*35],[cx-4,9,cz-8],.72);
@@ -139,15 +139,15 @@ function sceneIntro(dt){const i=INT.shot,S=ISHOTS[i],u=Math.min(1,INT.st/S.d),e=
   if(id==='MARCUS'&&INT.ww){const W=INT.ww;for(let j=0;j<28;j++){const a=j/28*6.283;mPush();mT(W.x+Math.cos(a)*WWR,.2,W.y+Math.sin(a)*WWR);mRY(-a);mS(WWW,.3,7.2);draw(MESH.cube,{c:hex('#3a8ac8')});mPop()}for(let j=0;j<3;j++){const a=time*.42+j*2.1;prop(MESH.floatie,W.x+Math.cos(a)*WWR,1,W.y+Math.sin(a)*WWR,-a)}}
   if(id==='PIP'){const kx=d[0]-V[0]*30+V[1]*20,kz=d[1]-V[1]*30-V[0]*20;mPush();mT(kx,46+Math.sin(time*2)*4,kz);mRZ(.6+Math.sin(time*1.5)*.2);mS(8,10,1);draw(MESH.cube,{c:hex('#e84a3a')});mPop()}
   if(id==='RANGER')for(let j=0;j<3;j++)sprite(d[0]+V[0]*7+Math.cos(yaw)*6+j*1.5,13,d[1]+V[1]*7-Math.sin(yaw)*6,2.2,hex('#9a3ac0'),1,true);frameEnd();return}
- if(i===6){iLight('day');const c=INT.can,V=INT.views.can;iLook(c.x,c.y,V,55-e*15,22,8,.7);frameBegin();iTown(c.x,c.y,600);prop(PROP.can,c.x+(u>.15&&u<.3?Math.sin(time*40)*.6:0),0,c.y);
-  if(u<.3)prop(PROP.canLid,c.x,11,c.y);else{mPush();mT(c.x+8,.6,c.y+4);mRZ(.2);draw(PROP.canLid);mPop()}iCat(c.x+V[0]*12+V[1]*8,c.y+V[1]*12-V[0]*8,Math.atan2(-V[0],-V[1]),{});
+ if(i===6){iLight('day');const c=INT.can,V=INT.views.can;{const P=[V[1],-V[0]];icam([c.x+V[0]*(82-e*18)-P[0]*14,30-e*4,c.y+V[1]*(82-e*18)-P[1]*14],[c.x+P[0]*7,9,c.y+P[1]*7],.8)}frameBegin();iTown(c.x,c.y,600);prop(PROP.can,c.x+(u>.15&&u<.3?Math.sin(time*40)*.6:0),0,c.y);
+  if(u<.3)prop(PROP.canLid,c.x,11,c.y);else{mPush();mT(c.x+8,.6,c.y+4);mRZ(.2);draw(PROP.canLid);mPop()}iCat(c.x+V[0]*6+V[1]*16,c.y+V[1]*6-V[0]*16,Math.atan2(-V[1],V[0]),{});
   if(u>.3){['#ffd94d','#c8ccd4','#e86a30','#58c8f8'].forEach((col,j)=>{const w=clamp((u-.3-j*.06)*4,0,1);sprite(c.x+(j-1.5)*5,12+w*18,c.y,5,hex(col),w>0?1:0,true)})}
   if(u>.55){const w=clamp((u-.55)/.3,0,1);mPush();mT(c.x-V[1]*30*(1-w)-V[0]*4,40-w*28,c.y+V[0]*30*(1-w)-V[1]*4);mRY(Math.atan2(-V[0],-V[1]));draw(MESH.crow);mPop()}frameEnd();return}
  if(i===7){iLight('day');const q=INT.street,tx=q[2],ty=q[3],cx=q[0],cz=q[1],first=u<.55,w=first?u/.55:(u-.55)/.45;
   if(first){icam([cx-ty*95+tx*25,26,cz+tx*95+ty*25],[cx+tx*20,6,cz+ty*20],.75);frameBegin();iTown(cx,cz,700);const cd=(1-w)*260-40;iCar(cx+tx*cd,cz+ty*cd,Math.atan2(-tx,-ty),'#e8e8e0');
    iCat(cx-ty*(w>.7?14:4),cz+tx*(w>.7?14:4),Math.atan2(-ty,tx),{dash:w>.6,ears:true});if(w>.65&&w<.8)iMsgSet('SCREEECH');frameEnd()}
   else{const vx=cx+tx*(w*160-80),vz=cz+ty*(w*160-80);icam([vx-ty*80,32,vz+tx*80],[vx,8,vz],.72);frameBegin();iTown(vx,vz,700);iCar(vx,vz,Math.atan2(tx,ty),null,'van');if(((time*3)|0)%2)sprite(vx+tx*6,20,vz+ty*6,8,hex('#ffa020'),.9,true);frameEnd()}return}
- if(i===9){/* drone over the lit town at night */iLight('night');const d=INT.dump;icam([d.x+120+e*200,80+e*280,d.y+150+e*350],[d.x,0,d.y-e*200],.85);frameBegin();iTown(d.x,d.y-e*150,1150);iLit(d.x,d.y-e*150,1150,1);frameEnd();return}
+ if(i===9){/* drone over the lit town at night */setLight([.3,.8,.5],[.38,.4,.62],[.3,.3,.46]);setFog('#141a34',700,2400);const d=INT.dump;icam([d.x+120+e*200,80+e*280,d.y+150+e*350],[d.x,0,d.y-e*200],.85);frameBegin();iTown(d.x,d.y-e*150,1150);iLit(d.x,d.y-e*150,1150,1);frameEnd();return}
  if(i===10){/* home by dark: down from the sky into the yard */const dusk=u<.55;setLight([.6,.5,.3],dusk?[.95,.62,.42]:[.4,.38,.55],dusk?[.44,.38,.46]:[.22,.22,.34]);setFog(dusk?'#e8a080':'#141428',380,1000);
   const gx=HOMEPT.gate.x,gy=HOMEPT.gate.y,w=ease(Math.min(1,u/.55));CAM.x=gx;CAM.z=gy;setCam([gx+30-w*10,260-w*230,gy+260-w*180],[gx-10,6,gy-50],.72);
   const kc={x:C.x,y:C.y};C.x=gx;C.y=gy-40;frameBegin();drawYard();drawFolks();iCat(gx,gy-10-Math.min(1,u*1.5)*80,Math.PI,{});sprite(160,30,40,40,hex('#ffd080'),.4,true);frameEnd();C.x=kc.x;C.y=kc.y}}

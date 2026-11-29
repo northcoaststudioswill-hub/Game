@@ -5266,7 +5266,7 @@ const wildHave=id=>!!(SV.wild&&SV.wild[id]);
 BADGES.push(['wilds','THE WILD PLACES','Find all twelve wild places.',()=>WILDS.every(W=>wildHave(W.id)),'#c8a0ff']);
 (()=>{const an=areaName;areaName=function(M,x,y){if(M===CITY&&M.wilds){const P=wildAt(x,y);if(P)return WILDS.find(W=>W.id===P.id).n}return an.apply(this,arguments)}})();
 function wildUpdate(dt){if(RUN&&RUN.curioTodo)curioMark();if(!RUN||RUN.inside||RUN.M!==CITY)return;const P=anyPlayerWild();if(P){const W=WILDS.find(w=>w.id===P.id),S=SV.wild||(SV.wild={});
-  if(!S[P.id]){S[P.id]=1;const up=addXP(40);say('FOUND A WILD PLACE: '+W.n+'. '+W.d.split('.')[0].toUpperCase()+'.'+(up?' · LEVEL '+SV.lvl+'!':''),4.5,W.c);snd(523,.1,0,'triangle');setTimeout(()=>snd(659,.1,0,'triangle'),110);setTimeout(()=>snd(880,.18,0,'triangle'),220);svSave()}
+  if(!S[P.id]){S[P.id]=1;if(typeof cineWild==='function')cineWild(P,W.n,W.d.split('.')[0].toUpperCase()+'.');const up=addXP(40);say('FOUND A WILD PLACE: '+W.n+'. '+W.d.split('.')[0].toUpperCase()+'.'+(up?' · LEVEL '+SV.lvl+'!':''),4.5,W.c);snd(523,.1,0,'triangle');setTimeout(()=>snd(659,.1,0,'triangle'),110);setTimeout(()=>snd(880,.18,0,'triangle'),220);svSave()}
   if(P.id==='colony'&&!RUN.colonyRest&&!coop()&&Math.hypot(C.x-P.x,C.y-P.y)<60){RUN.colonyRest=1;C.hp=Math.max(C.hp,catStats().hp);say('THE COLONY CATS MAKE ROOM. YOU REST A WHILE. FULL HEALTH.',3.5,'#f0a860');snd(180,.4,0,'sine',.05)}
   if(P.water&&!coop()&&Math.hypot(C.x-P.water.x,C.y-P.water.y)<P.water.r)C.wet=Math.max(C.wet||0,1.5)}
  /* the nest: sneak and stay still, and you curl up and nap */
@@ -5509,7 +5509,7 @@ BADGES.push(['nightwild','AFTER DARK','See all six wild places at night.',()=>Ob
 function nwSpot(P){const N=NWILD[P.id],d=P.R/200;if(P.id==='pond'){const w=P.water;return nbWalkable(CITY,w.x+w.r+16,w.y+10)}return nbWalkable(CITY,P.x+N.dx*d,P.y+N.dy*d)}
 function nwTick(dt){if(!RUN||RUN.inside||RUN.M!==CITY||!CITY.wilds)return;if(!night())return;
  if(!RUN.nw){RUN.nw={};for(const P of CITY.wilds){if(!NWILD[P.id])continue;const p=nwSpot(P),c={kind:NWILD[P.id].k,x:p[0],y:p[1],ry:0,id:'nw'+P.id,nw:P.id};RUN.cont.push(c);RUN.nw[P.id]=c}}
- const P=anyPlayerWild();if(P&&NWILD[P.id]){const S=SV.wildNight||(SV.wildNight={});if(!S[P.id]){S[P.id]=1;const up=addXP(30);say('AFTER DARK: '+NWILD[P.id].n+'.'+(up?' · LEVEL '+SV.lvl+'!':''),4,'#8a9ae8');snd(392,.12,0,'triangle');setTimeout(()=>snd(523,.16,0,'triangle'),140);svSave()}}
+ const P=anyPlayerWild();if(P&&NWILD[P.id]){const S=SV.wildNight||(SV.wildNight={});if(!S[P.id]){S[P.id]=1;if(typeof cineWild==='function')cineWild(P,'AFTER DARK: '+NWILD[P.id].n,'SOMETHING HERE ONLY HAPPENS AT NIGHT.','night:'+P.id);const up=addXP(30);say('AFTER DARK: '+NWILD[P.id].n+'.'+(up?' · LEVEL '+SV.lvl+'!':''),4,'#8a9ae8');snd(392,.12,0,'triangle');setTimeout(()=>snd(523,.16,0,'triangle'),140);svSave()}}
  /* the frogs */
  const pd=CITY.wilds.find(p=>p.id==='pond');if(pd&&!coop()&&Math.hypot(C.x-pd.x,C.y-pd.y)<pd.R+160){RUN.frogT=(RUN.frogT||0)-dt;if(RUN.frogT<=0){RUN.frogT=R(.3,1.1);const f=R(140,220);snd(f,.08,f*.7,'square',.012)}}}
 (()=>{const lu=lootUpdate;lootUpdate=function(dt){lu(dt);nwTick(dt)}})();
@@ -5752,6 +5752,77 @@ const YSIGN={tree:'SKILLS',stash:'STASH',decor:'TOY BOX',market:'MARKET',den:'DE
  for(const t of homeTargets()){const n=YSIGN[t.k];if(!n||(PROMPT&&PROMPT.k===t.k))continue;const p=project(t.x,t.k==='gate'?14:t.k==='house'?40:30,t.y);if(!p||p.x<0||p.x>VW||p.y<0||p.y>VH)continue;
   const w=tw(n,1)+8;r('rgba(12,8,20,.72)',p.x-w/2,p.y-6,w,12);text(n,p.x,p.y-5,1,'#e8e4f5',null,'center')}}})();
 /* =====================================================================
+   OUTDOOR CAT — LITTLE CUTSCENES
+   A few seconds, letterboxed, the camera somewhere it never goes in
+   play, a line or two; then back to the cat. Play stops while one runs;
+   any button (or a tap) skips it. Solo only; never during the first-trip
+   tips. Settings: CUTSCENES ON/OFF.
+     A WILD PLACE   found for the first time: a slow circle round it
+     AFTER DARK     a night spot seen for the first time: the same
+     A TREASURE     dug up: round the cat, sparkling
+     NIGHT FALLS    the first time always, then now and then: up over
+                    the streetlights and back down
+     ANIMAL CONTROL the van turns up near you, sometimes (once a trip)
+     A STORM        rolls in, on most storm days, with lightning
+     MORNING        now and then as you head out: over the street
+     WHAT A HAUL    home with five things or more, half the time: Erin
+                    and Will have something to say about it
+   ===================================================================== */
+let CINE=null;
+const cineOK=()=>!SV.nocine&&(!navigator.webdriver||window.__cineTest)&&!coop()&&!(typeof tutOn==='function'&&tutOn());
+const pickOne=L=>L[(Math.random()*L.length)|0];
+/* id: the kind (first time always plays); chance after that; beats: [{d, cam(u)->[eye,tgt,fov], cap, sub, on(u)}] */
+function cinePlay(id,beats,chance,always){if(CINE||!cineOK())return false;const S=SV.cineSeen||(SV.cineSeen={});
+ if(!always&&S[id]&&Math.random()>=(chance||0))return false;if(!always&&S[id]&&RUN&&RUN.cineCd>RUN.t)return false;
+ S[id]=(S[id]||0)+1;if(RUN)RUN.cineCd=(RUN.t||0)+45;CINE={id,beats,i:0,t:0,lb:0,end:0};RN.far=2200;snd(330,.18,0,'sine',.03);setTimeout(()=>snd(494,.24,0,'sine',.03),160);return true}
+function cineUpdate(dt){const Q=CINE;IN=IN||readIn();if(Q.end){Q.lb-=dt*3;if(Q.lb<=0){CINE=null;RN.far=0}return}Q.lb=Math.min(1,Q.lb+dt*3);
+ if(Q.t>.35&&(IN.pa||IN.pb||IN.pstart)){Q.end=1;return}
+ Q.t+=dt;const B=Q.beats[Q.i];const u=Math.min(1,Q.t/B.d);if(B.on)B.on(u);Q.cam=B.cam(u);if(Q.t>=B.d){Q.i++;Q.t=0;if(Q.i>=Q.beats.length){Q.i--;Q.t=B.d;Q.end=1}}}
+const ease2=u=>u<.5?2*u*u:1-Math.pow(-2*u+2,2)/2;
+const mix=(a,b,u)=>a.map((v,i)=>v+(b[i]-v)*u);
+/* where the play camera is, to start from and come back to */
+function catEye(){return[[C.x,160,C.y+150],[C.x,4,C.y],1.04]}
+function blendTo(c0,c1,u){const e=ease2(u);return[mix(c0[0],c1[0],e),mix(c0[1],c1[1],e),c0[2]+(c1[2]-c0[2])*e]}
+/* the camera, the screen, the pause */
+(()=>{const cs=camSet;camSet=function(){if(CINE&&CINE.cam){const c=CINE.cam;CAM.x=c[1][0];CAM.z=c[1][2];CAM.init=true;setCam(c[0],c[1],c[2]);return}return cs.apply(this,arguments)}})();
+(()=>{const ru=raidUpdate;raidUpdate=function(dt){if(CINE){cineUpdate(dt);return}return ru.apply(this,arguments)}})();
+(()=>{const hu=homeUpdate;homeUpdate=function(dt){if(CINE){cineUpdate(dt);return}const r0=hu.apply(this,arguments);cineHomeTick();return r0}})();
+(()=>{const dh=drawHud;drawHud=function(){if(!CINE)return dh();const s=state;state='cine';try{dh()}finally{state=s}hx.setTransform(hudS,0,0,hudS,0,0);
+ const Q=CINE,bar=VH*.13*clamp(Q.lb,0,1);r('#000000',0,0,VW,bar);r('#000000',0,VH-bar,VW,bar);if(Q.lb<.6)return;const B=Q.beats[Q.i],a=clamp(Math.min(Q.t/.4,(B.d-Q.t)/.3),0,1);
+ hx.globalAlpha=a;if(B.cap)ctext(B.cap,VH-bar+6,2,'#ffffff','#120a18');if(B.sub)ctext(B.sub,VH-bar+24,1,'#c8d0e0','#120a18');hx.globalAlpha=1;
+ rtext(touchSeen?'TAP TO SKIP':'ANY BUTTON: SKIP',VW-10,bar*.3,1,'#8d94a8',null)}})();
+/* ---------------- the scenes ---------------- */
+function cineWild(P,name,sub,id){const R=P.R||150,a0=Math.atan2(C.y-P.y,C.x-P.x),start=catEye();
+ const orbit=u=>{const a=a0+u*1.5,rr=R*.72-u*10;return[[P.x+Math.cos(a)*rr,95-u*25,P.y+Math.sin(a)*rr],[P.x-Math.cos(a)*rr*.25,4,P.y-Math.sin(a)*rr*.25],.85]};
+ return cinePlay(id||('wild:'+P.id),[{d:1.2,cam:u=>blendTo(start,orbit(0),u)},{d:4.2,cam:orbit,cap:name,sub},{d:1.1,cam:u=>blendTo(orbit(1),catEye(),u)}],0,true)}
+function cineTreasure(it){const start=catEye(),orb=u=>{const a=u*2.4+.6;return[[C.x+Math.cos(a)*42,20-u*6,C.y+Math.sin(a)*42],[C.x,6,C.y],.62]};
+ return cinePlay('treasure:'+it,[{d:.8,cam:u=>blendTo(start,orb(0),u)},{d:3,cam:orb,cap:'A TREASURE!',sub:ITEMS[it].n+'. GET IT HOME.',on:u=>{if(Math.random()<.4)RUN.parts.push({x:C.x+R(-8,8),y:C.y+R(-8,8),z:4,vx:R(-12,12),vy:R(-12,12),vz:R(20,40),life:.8,c:'#ffd94d'})}},{d:.8,cam:u=>blendTo(orb(1),catEye(),u)}],0,true)}
+function cineNight(){const fx=C.ax||0,fy=C.ay||1,start=catEye(),up=u=>[[C.x-fx*60,60+u*240,C.y-fy*60+40],[C.x+fx*300,0,C.y+fy*300-200],.9];
+ return cinePlay('night',[{d:3.4,cam:u=>blendTo(start,up(1),u),cap:'NIGHT FALLS ON FAIRLOOK GROVE.',sub:pickOne(['THE OWLS ARE AWAKE.','THE STREETLIGHTS BUZZ ON, ONE BY ONE.','SOMEWHERE, A RACCOON STRETCHES.','THE COYOTES COME OUT TO THE PARKS.','THE PORCH LIGHTS MEAN SOMEBODY IS HOME.'])},{d:1.8,cam:u=>blendTo(up(1),catEye(),u)}],.4)}
+function cineVan(v){const start=catEye(),track=u=>{const tx=v.tx||0,ty=v.ty||1;return[[v.x-ty*80+tx*20,40,v.y+tx*80+ty*20],[v.x,6,v.y],.75]};
+ return cinePlay('van',[{d:.8,cam:u=>blendTo(start,track(0),u)},{d:2.6,cam:track,cap:'ANIMAL CONTROL.',sub:pickOne(['THEY HAVE A NET. YOU HAVE LEGS.','HIDE. UNDER A CAR, IN A BUSH. NOW.','NOT TODAY, VAN.','THE WHOLE STREET HEARS THAT ENGINE.'])},{d:.9,cam:u=>blendTo(track(1),catEye(),u)}],.6)}
+function cineStorm(){const start=catEye(),hi=u=>[[C.x+80-u*40,180+u*60,C.y+220],[C.x,0,C.y-120],.95];
+ return cinePlay('storm',[{d:3.6,cam:u=>blendTo(start,hi(u),Math.min(1,u*2)),cap:'A STORM IS ROLLING IN.',sub:pickOne(['STAY OUT OF THE PUDDLES.','WATCH FOR FALLING BRANCHES.','THE PORCHES ARE DRY. THE NEIGHBORS ARE NICE.','THE GUTTERS ARE ALREADY SINGING.']),on:u=>{if(u>.35&&u<.4)RUN.flash=1}},{d:1.4,cam:u=>blendTo(hi(1),catEye(),u)}],.7)}
+function cineMorning(){const H=CITY.home,start=[[H.x+120,260,H.y+260],[H.x,0,H.y-80],.9],D=DAYS[RUN.today];
+ return cinePlay('morning',[{d:3.2,cam:u=>blendTo(start,[[H.x+60,140,H.y+150],[C.x,0,C.y-60],.95],u),cap:D?D.n:'ANOTHER DAY IN FAIRLOOK GROVE.',sub:D&&D.d?D.d.toUpperCase():pickOne(['THE STREET IS WAKING UP.','EVERYBODY IS OUT. SO ARE YOU.','THE MAIL CARRIER IS LATE AGAIN.','SOMEBODY IS MOWING. SOMEBODY ALWAYS IS.'])},{d:1.5,cam:u=>blendTo([[H.x+60,140,H.y+150],[C.x,0,C.y-60],.95],catEye(),u)}],.25)}
+/* home with a haul: on the porch */
+let cineHaul=0;
+(()=>{const ex=extractNow;extractNow=function(){const n=RUN&&!coop()?RUN.pack.length:0;const r0=ex.apply(this,arguments);if(n>=5)cineHaul=n;return r0}})();
+function cineHomeTick(){if(!cineHaul||state!=='home')return;const n=cineHaul;cineHaul=0;const eye0=[[160,90,250],[160,8,150],.9],porch=u=>[[120+u*40,26,150-u*10],[150,10,80],.7];
+ cinePlay('haul',[{d:1,cam:u=>blendTo(eye0,porch(0),u)},{d:3.2,cam:porch,cap:'WHAT A HAUL.',sub:pickOne(['ERIN: WHERE DO YOU EVEN FIND THESE?','WILL: IS THAT... A SPOON? WHOSE SPOON?','ERIN: WE ARE GOING TO NEED A BIGGER STASH.','LOUIE: I COULD HAVE FOUND THAT. I DID NOT. BUT I COULD.','WILL: '+n+' THINGS. A NEW RECORD. PROBABLY.'])},{d:.9,cam:u=>blendTo(porch(1),[[C.x,140,C.y+130],[C.x,4,C.y],1],u)}],.5)}
+/* watching for the moments, out on a trip */
+function cineTick(){if(!RUN||RUN.inside||CINE||!cineOK())return;
+ if(night()&&!RUN.cineNight){RUN.cineNight=1;if(cineNight())return}
+ const tr=RUN.drops.find(d=>ITEMS[d.it]&&ITEMS[d.it].tr&&!d.cined);if(tr){tr.cined=1;if(cineTreasure(tr.it))return}
+ if(!RUN.cineVan){const v=(RUN.vehs||[]).find(v=>v.kind==='van'&&Math.hypot(v.x-C.x,v.y-C.y)<380);if(v){RUN.cineVan=1;if(cineVan(v))return}}
+ if(!RUN.cineStart&&RUN.t>1.6){RUN.cineStart=1;if(RUN.today==='storm'){if(cineStorm())return}else if(SV.stats.trips>=3&&cineMorning())return}}
+(()=>{const lu=lootUpdate;lootUpdate=function(dt){lu(dt);cineTick()}})();
+/* a trip or the yard ends: no scene carries over */
+(()=>{const he=homeEnter;homeEnter=function(){if(CINE&&CINE.id!=='haul'){CINE=null;RN.far=0}return he.apply(this,arguments)}})();
+/* settings */
+(()=>{const si=setItems;setItems=function(){const L=si(),i=L.findIndex(x=>x[0]==='keys');L.splice(i<0?L.length-1:i,0,['cines','CUTSCENES',SV.nocine?'OFF':'ON']);return L}})();
+(()=>{const su=settingsUpdate;settingsUpdate=function(){const L=setItems();if((pressed('a')||pressed('left')||pressed('right'))&&L[setSel]&&L[setSel][0]==='cines'){SV.nocine=!SV.nocine;svSave();snd(520,.05);return}su()}})();
+/* =====================================================================
    OUTDOOR CAT — THE INTRO
    A short film made in the engine, in the real town of Fairlook Grove,
    with its own tune. It plays the first time you press a button on the
@@ -5860,8 +5931,8 @@ function iFeature(k,v){const M=CITY;
  if(k==='sniff'){iLight('sniff');const p=INT.parkSpot,V=INT.views.park;iLook(p[0],p[1],V,58-v*12,26,6);frameBegin();iTown(p[0],p[1],600);iCat(p[0],p[1],Math.atan2(-V[0],-V[1])+.8,{crouch:true,tag:'s'});
   /* a squirrel and its trail in green, something buried in gold */const sx=p[0]+V[1]*30,sz=p[1]-V[0]*30;drawBeast(ANI.squirrel,'intsq',sx,sz,0,{scale:FOES.squirrel.sc});for(let j=0;j<6;j++)sprite(sx-j*6,4,sz+j*4,9,hex('#a8f080'),.55-j*.07,true);
   const gx=p[0]-V[1]*26,gz=p[1]+V[0]*26;for(let j=0;j<4;j++){const w=((time*.5+j/4)%1);sprite(gx,2+w*30,gz,6+w*6,hex('#ffd94d'),.6*(1-w),true)}frameEnd();return}
- if(k==='photo'){iLight('day');const p=INT.parkSpot,V=INT.views.park;iLook(p[0],p[1],V,50,18,8);frameBegin();iTown(p[0],p[1],600);iCat(p[0],p[1],Math.atan2(-V[0],-V[1]),{tag:'p'});
-  const dx=p[0]-V[0]*40,dz=p[1]-V[1]*40;drawBeast(ANI.deer,'intdeer',dx,dz,Math.atan2(V[0],V[1])+1.2,{scale:FOES.deer.sc});if(v>.55&&v<.62)INT.flash=1;frameEnd();return}
+ if(k==='photo'){iLight('day');const p=INT.parkSpot,V=INT.views.park;iLook(p[0],p[1],V,50,18,8);frameBegin();iTown(p[0],p[1],600);const px=p[0]+V[1]*16+V[0]*6,pz=p[1]-V[0]*16+V[1]*6,dx=p[0]-V[0]*40-V[1]*10,dz=p[1]-V[1]*40+V[0]*10;iCat(px,pz,Math.atan2(dx-px,dz-pz),{tag:'p'});
+ drawBeast(ANI.deer,'intdeer',dx,dz,Math.atan2(V[0],V[1])+1.2,{scale:FOES.deer.sc});if(v>.55&&v<.62)INT.flash=1;frameEnd();return}
  if(k==='perch'){iLight('day');const c=INT.car,cx=c.x+c.w/2,cz=c.y+c.h/2,V=INT.views.car;iLook(cx,cz,V,72,30,10);frameBegin();iTown(cx,cz,600);
   mPush();mT(cx,0,cz);mRY(c.w>c.h?1.5708:0);draw(MESH.carB,{c:hex('#3a6ac0')});draw(MESH.carD);mPop();const up=ease(clamp((v-.2)/.25,0,1));iCat(cx+V[0]*(1-up)*22,cz+V[1]*(1-up)*22,Math.atan2(V[0],V[1]),{y:16*up+Math.sin(up*Math.PI)*8,tag:'j',jump:up>0&&up<1?up:-1});
   const gx=cx+V[0]*26+V[1]*10,gz=cz+V[1]*26-V[0]*10;shadow(gx,gz,6);drawCast('LOUIE',gx,gz,Math.atan2(cx-gx,cz-gz),{id:'intdog',c:[.55,.42,.3],happy:false});if(((time*3)|0)%2&&up>.5)INT.woof=1;frameEnd();return}
@@ -5878,7 +5949,7 @@ function iFeature(k,v){const M=CITY;
 function sceneIntro(dt){const i=INT.shot,S=ISHOTS[i],u=Math.min(1,INT.st/S.d),e=ease(u),M=CITY,H=M.home;ADT=dt;
  if(i===0){setFog('#000000',1,2);setCam([0,10,0],[0,0,-10],.72);frameBegin();frameEnd();return}
  if(S.feat){const n=S.feat.length,k=Math.min(n-1,Math.floor(u*n)),v=u*n-k;return iFeature(S.feat[k],v)}
- if(i===1){/* drone: straight up off the roof, tilting to show the town */iLight('day');const h=40+e*360,back=40+e*520;icam([H.x+back*.35,h,H.y+back],[H.x,0,H.y-e*240],.85);frameBegin();iTown(H.x,H.y-e*200,1150);frameEnd();return}
+ if(i===1){/* drone: straight up off the roof, tilting to show the town */iLight('day');const h=95+e*305,back=120+e*440;icam([H.x+back*.35,h,H.y+back],[H.x,0,H.y-e*240],.85);frameBegin();iTown(H.x,H.y-e*200,1150);frameEnd();return}
  if(i===2){/* drone: low along the street, over the cars */iLight('day');const E=INT.edge;if(!E){frameBegin();frameEnd();return}const pos=edgeAt(E,E.len*.15+u*E.len*.7),tx=pos[2],ty=pos[3];
   icam([pos[0]-tx*120-ty*40,90-e*30,pos[1]-ty*120+tx*40],[pos[0]+tx*60,0,pos[1]+ty*60],.8);frameBegin();iTown(pos[0],pos[1],900);frameEnd();return}
  if(i===3){setLight([.35,.85,.45],[.86,.82,.72],[.52,.54,.58]);setFog('#9cc8ec',380,900);const cx=160,cz=124;CAM.x=cx;CAM.z=cz;setCam([cx-60+e*20,30-e*8,cz+95-e*35],[cx-4,9,cz-8],.72);
@@ -5891,15 +5962,15 @@ function sceneIntro(dt){const i=INT.shot,S=ISHOTS[i],u=Math.min(1,INT.st/S.d),e=
   if(id==='MARCUS'&&INT.ww){const W=INT.ww;for(let j=0;j<28;j++){const a=j/28*6.283;mPush();mT(W.x+Math.cos(a)*WWR,.2,W.y+Math.sin(a)*WWR);mRY(-a);mS(WWW,.3,7.2);draw(MESH.cube,{c:hex('#3a8ac8')});mPop()}for(let j=0;j<3;j++){const a=time*.42+j*2.1;prop(MESH.floatie,W.x+Math.cos(a)*WWR,1,W.y+Math.sin(a)*WWR,-a)}}
   if(id==='PIP'){const kx=d[0]-V[0]*30+V[1]*20,kz=d[1]-V[1]*30-V[0]*20;mPush();mT(kx,46+Math.sin(time*2)*4,kz);mRZ(.6+Math.sin(time*1.5)*.2);mS(8,10,1);draw(MESH.cube,{c:hex('#e84a3a')});mPop()}
   if(id==='RANGER')for(let j=0;j<3;j++)sprite(d[0]+V[0]*7+Math.cos(yaw)*6+j*1.5,13,d[1]+V[1]*7-Math.sin(yaw)*6,2.2,hex('#9a3ac0'),1,true);frameEnd();return}
- if(i===6){iLight('day');const c=INT.can,V=INT.views.can;iLook(c.x,c.y,V,55-e*15,22,8,.7);frameBegin();iTown(c.x,c.y,600);prop(PROP.can,c.x+(u>.15&&u<.3?Math.sin(time*40)*.6:0),0,c.y);
-  if(u<.3)prop(PROP.canLid,c.x,11,c.y);else{mPush();mT(c.x+8,.6,c.y+4);mRZ(.2);draw(PROP.canLid);mPop()}iCat(c.x+V[0]*12+V[1]*8,c.y+V[1]*12-V[0]*8,Math.atan2(-V[0],-V[1]),{});
+ if(i===6){iLight('day');const c=INT.can,V=INT.views.can;{const P=[V[1],-V[0]];icam([c.x+V[0]*(82-e*18)-P[0]*14,30-e*4,c.y+V[1]*(82-e*18)-P[1]*14],[c.x+P[0]*7,9,c.y+P[1]*7],.8)}frameBegin();iTown(c.x,c.y,600);prop(PROP.can,c.x+(u>.15&&u<.3?Math.sin(time*40)*.6:0),0,c.y);
+  if(u<.3)prop(PROP.canLid,c.x,11,c.y);else{mPush();mT(c.x+8,.6,c.y+4);mRZ(.2);draw(PROP.canLid);mPop()}iCat(c.x+V[0]*6+V[1]*16,c.y+V[1]*6-V[0]*16,Math.atan2(-V[1],V[0]),{});
   if(u>.3){['#ffd94d','#c8ccd4','#e86a30','#58c8f8'].forEach((col,j)=>{const w=clamp((u-.3-j*.06)*4,0,1);sprite(c.x+(j-1.5)*5,12+w*18,c.y,5,hex(col),w>0?1:0,true)})}
   if(u>.55){const w=clamp((u-.55)/.3,0,1);mPush();mT(c.x-V[1]*30*(1-w)-V[0]*4,40-w*28,c.y+V[0]*30*(1-w)-V[1]*4);mRY(Math.atan2(-V[0],-V[1]));draw(MESH.crow);mPop()}frameEnd();return}
  if(i===7){iLight('day');const q=INT.street,tx=q[2],ty=q[3],cx=q[0],cz=q[1],first=u<.55,w=first?u/.55:(u-.55)/.45;
   if(first){icam([cx-ty*95+tx*25,26,cz+tx*95+ty*25],[cx+tx*20,6,cz+ty*20],.75);frameBegin();iTown(cx,cz,700);const cd=(1-w)*260-40;iCar(cx+tx*cd,cz+ty*cd,Math.atan2(-tx,-ty),'#e8e8e0');
    iCat(cx-ty*(w>.7?14:4),cz+tx*(w>.7?14:4),Math.atan2(-ty,tx),{dash:w>.6,ears:true});if(w>.65&&w<.8)iMsgSet('SCREEECH');frameEnd()}
   else{const vx=cx+tx*(w*160-80),vz=cz+ty*(w*160-80);icam([vx-ty*80,32,vz+tx*80],[vx,8,vz],.72);frameBegin();iTown(vx,vz,700);iCar(vx,vz,Math.atan2(tx,ty),null,'van');if(((time*3)|0)%2)sprite(vx+tx*6,20,vz+ty*6,8,hex('#ffa020'),.9,true);frameEnd()}return}
- if(i===9){/* drone over the lit town at night */iLight('night');const d=INT.dump;icam([d.x+120+e*200,80+e*280,d.y+150+e*350],[d.x,0,d.y-e*200],.85);frameBegin();iTown(d.x,d.y-e*150,1150);iLit(d.x,d.y-e*150,1150,1);frameEnd();return}
+ if(i===9){/* drone over the lit town at night */setLight([.3,.8,.5],[.38,.4,.62],[.3,.3,.46]);setFog('#141a34',700,2400);const d=INT.dump;icam([d.x+120+e*200,80+e*280,d.y+150+e*350],[d.x,0,d.y-e*200],.85);frameBegin();iTown(d.x,d.y-e*150,1150);iLit(d.x,d.y-e*150,1150,1);frameEnd();return}
  if(i===10){/* home by dark: down from the sky into the yard */const dusk=u<.55;setLight([.6,.5,.3],dusk?[.95,.62,.42]:[.4,.38,.55],dusk?[.44,.38,.46]:[.22,.22,.34]);setFog(dusk?'#e8a080':'#141428',380,1000);
   const gx=HOMEPT.gate.x,gy=HOMEPT.gate.y,w=ease(Math.min(1,u/.55));CAM.x=gx;CAM.z=gy;setCam([gx+30-w*10,260-w*230,gy+260-w*180],[gx-10,6,gy-50],.72);
   const kc={x:C.x,y:C.y};C.x=gx;C.y=gy-40;frameBegin();drawYard();drawFolks();iCat(gx,gy-10-Math.min(1,u*1.5)*80,Math.PI,{});sprite(160,30,40,40,hex('#ffd080'),.4,true);frameEnd();C.x=kc.x;C.y=kc.y}}
