@@ -147,3 +147,9 @@ Will's call: three.js in one file, characters built in code, all four Party Anim
 - **Menus:** the title, join, intro, results and winner screens use a lit 3D stage with the toys on it. Text and the score bar stay flat on top.
 - **Practice links:** `?mini=fidget`, `?mini=vacuum`, `?mini=soap`, `?mini=dodge`. `?toys` shows the whole cast.
 - **Honest gap to Party Animals:** no real ragdoll physics (the wobble is springs, not a physics engine), no fur shader, no hand-made animation. Those are the next steps if the look is close but not there.
+
+## Will's notes on v0.2 (Nov 29)
+
+- **Characters need work:** too stiff and simple, the faces need more personality, not cute enough. **Keep the glossy toy look** (not plush).
+- **Board needs work:** too flat and busy, and it doesn't feel like being inside a drawer.
+- **Next:** real ragdoll physics, and grab and throw.
