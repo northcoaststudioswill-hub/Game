@@ -399,6 +399,12 @@ body.dev-pad #menu .padhint,body.dev-keys #menu .padhint{display:block}
 .ledger .purse{transform:none;font:600 clamp(11px,3.1vh,15px) var(--ui);font-style:normal;letter-spacing:.2em}
 .ledger .up b{font:600 clamp(11px,3vh,15px) var(--ui);font-style:normal;color:var(--ink);letter-spacing:.12em}
 .ledger .up i{color:var(--red)}
+/* a phone held sideways: the cards at the end of a night keep their buttons on one line */
+@media (orientation:landscape) and (max-height:420px){
+  #menu .card>.row{display:flex;flex-wrap:nowrap;gap:8px}
+  #menu .card>.row .mbtn{min-width:0;flex:1;padding:7px 6px;font-size:12px;letter-spacing:.1em;margin:4px 0 0}
+  #menu .card>p{margin:4px 0}
+}
 /* a phone held sideways: the notebook's lists scroll, and CLOSE stays on screen */
 @media (orientation:landscape) and (max-height:420px){
   #menu .card.nb{padding:8px 14px 10px}

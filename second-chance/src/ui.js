@@ -68,7 +68,7 @@
   };
 
   /* ---------- dialogue ---------- */
-  U.say = function (lines, done) { U.dlg = { lines, i: -1, done, n: 0, full: false }; $('dlg').classList.remove('hide'); nextLine(); };
+  U.say = function (lines, done) { $('chapter').classList.remove('on'); $('placeCap').classList.remove('on'); U.dlg = { lines, i: -1, done, n: 0, full: false }; $('dlg').classList.remove('hide'); nextLine(); };
   function nextLine() {
     const d = U.dlg; d.i++;
     if (d.i >= d.lines.length) { $('dlg').classList.add('hide'); U.dlg = null; SC.input.reset(); if (d.done) d.done(); return; }

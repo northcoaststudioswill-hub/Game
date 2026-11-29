@@ -39,6 +39,13 @@ const path = require('path');
     await ev(() => { let n = 0; while (n++ < 400 && SC.ui.blocking() && !SC.ui.menuOpen) { if (SC.ui.dlg && SC.ui.dlg.choosing) SC.ui.pick(0); else SC.ui.tap(); ST(0.15); } if (SC.ui.menuOpen && SC.ui.menuFns.x) SC.ui.menuFns.x(); ST(0.3); });
     await ev(() => { SC.story.openBoard('jobs'); ST(0.2); }); r.notebook = await measure(); await shot('notebook');
     await ev(() => { SC.ui.menuFns.x(); ST(0.2); SC.ui.toast('*WHO DOES TALLY WORK FOR?* A WOMAN. OLD MONEY, UP A HILL THE CITY HASN\'T GOT. (6 OF 7)', 5); SC.ui.objective('TALLY\'S WAGER: THE LONG ODDS · 117 S · DON\'T GET HIT'); ST(0.3); }); r.toast = await measure(); await shot('toast');
+    // Monday: Mrs. Holloway's questions (up to six replies), her terms, and the card at the end of the night
+    await ev(() => { if (SC.ui.menuOpen && SC.ui.menuFns.x) SC.ui.menuFns.x(); const fl = { arrived: 1, dawn_done: 1, notebook: 1, met_nell: 1, sunday: 1, ending: 1, burned: 1, monday: 1, m_nell: 1, m_grey: 1, c_card: 1, midnight: 1, v_hill: 1, m_patrol: 1, m_door: 1, m_inside: 1, cl_notes: 1, cl_obj: 1, cl_scrip: 1, cl_pause: 1, tally_put: 1 };
+      localStorage.setItem('second-chance-p2-v1', JSON.stringify({ v: 1, cp: { area: 'house', at: 'study' }, flags: fl, path: 'ember', rank: 2, echoes: 15, time: 6400, scrip: 150, up: {} }));
+      SC.ui.closeMenu(); SC.story.load(); ST(1); while (SC.ui.blocking()) { SC.ui.tap(); ST(0.2); } ST(4); const pl = SC.player; pl.place(0, 3.6, -14.8, Math.PI); SC.input.press('interact'); ST(0.3);
+      let n = 0; while (n++ < 40 && SC.ui.dlg && !SC.ui.dlg.choosing) { SC.ui.tap(); ST(0.4); } SC.ui.pick(0); ST(0.3); n = 0; while (n++ < 40 && SC.ui.dlg && !SC.ui.dlg.choosing) { SC.ui.tap(); ST(0.4); } });
+    r.holloway = await measure(); await shot('holloway');
+    await ev(() => { let n = 0; while (n++ < 400 && !SC.ui.menuOpen) { if (SC.ui.dlg && SC.ui.dlg.choosing) SC.ui.pick(0); else SC.ui.tap(); ST(0.3); } ST(0.3); }); r.endMonday = await measure(); await shot('end-of-monday');
     r.errs = errs; await page.close();
   }
   console.log(JSON.stringify(res, null, 1));

@@ -474,12 +474,13 @@
       F['iou_' + j] = 1; pl.scrip += 15; const n = IOUS.filter((r, k) => F['iou_' + k]).length; if (n === IOUS.length) F.iou_all = 1; save();
       U.toast("TALLY'S IOU " + n + '/' + IOUS.length + '. *+15 SCRIP*', 3); } }); });
     if (id === 'canal') { if (F.monday) popCanalMonday(); else if (F.sunday) popCanalSunday(); else popCanal(); } else if (id === 'hill') popHill(); else if (id === 'house') popHouse(); else if (id === 'block' && F.tuesday) popLethe(); else if (id === 'market') popMarket(); else if (id === 'chapel') popChapel(); else if (id === 'diner') popDiner();
-    U.dropCivBarks(); if (F.arrived && !S.dawn && !F.monday) popTalk(); else talkers = [];   // on Monday the street stays indoors
+    U.dropCivBarks(); if (F.arrived && !S.dawn && (!F.monday || (F.tuesday && id === 'block'))) popTalk(); else talkers = [];   // on Monday the street stays indoors; by Tuesday it is out again
     if (F.monday && id !== 'hill' && G.tod.id === 'monday') G.scene.fog.density = 0.024;
     // music through the walls: the Owl Diner's radio, and the hymn on Saturday before the crypt
     const sat = () => !F.sunday && !F.e_crypt;
     SC.audio.emit = id === 'canal' ? [{ x: -32, y: 0, z: 16.6, kind: 'radio', r: 13 }, { x: -1.3, y: 0, z: -14.2, kind: 'hymn', r: 18, when: sat }]
-      : id === 'market' ? [{ x: 7.8, y: 0, z: -64.6, kind: 'hymn', r: 13, when: sat }] : [];
+      : id === 'market' ? [{ x: 7.8, y: 0, z: -64.6, kind: 'hymn', r: 13, when: sat }]
+      : id === 'hill' ? [{ x: -3, y: 9.6, z: -19, kind: 'piano', r: 15 }] : id === 'house' ? [{ x: 0, y: 3.6, z: -17, kind: 'piano', r: 34 }] : [];
   }
   let nell = null, rosa = null, pike = null;
   function popCanal() {
@@ -1259,6 +1260,15 @@
       { who: 'cap', text: '*"He tells me everything. That is what a clerk is for. Come up. And shut the door behind you: it lets the fog in."*' },
       { who: 'cap', text: 'Dez went in. The door shut behind him without anybody touching it.' }], () => { scene(false); S.cp = { area: 'house', at: 'hall' }; S.go('house', 'hall'); });
   }
+  /* the grey men talk while they work: politely, and never about anything but the account */
+  const GREY_SAY = { swing: ['HOLD STILL, MR. CALLOWAY.', 'THIS IS FOR YOUR OWN GOOD.', 'ARREARS.', 'SIGN HERE.', 'PLEASE DO NOT STRUGGLE. IT ADDS INTEREST.'],
+    block: ['NO.', 'NOTED.', 'PLEASE DO NOT DO THAT.', 'THAT WAS IMPRUDENT.', 'ENTERED IN THE MARGIN.'] };
+  function greyVoices(rdt) {
+    S.greyT = (S.greyT || 0) - rdt; if (S.greyT > 0 || !S.enc) return;
+    const e = SC.enemies.find(x => x.kind === 'grey' && x.state === 'windup' && !x.saidWind && x.st < 0.15); if (!e || Math.random() > 0.45) { if (e) e.saidWind = true; return; }
+    e.saidWind = true; S.greyT = 4.5; U.barks([{ text: SC.pick(GREY_SAY.swing), who: e, dur: 1.6, voice: 'grey' }]);
+  }
+  SC.on('guarded', e => { if ((S.greyT || 0) > 0 || Math.random() > 0.5) return; S.greyT = 3.5; U.barks([{ text: SC.pick(GREY_SAY.block), who: e, dur: 1.4, voice: 'grey' }]); });
   /* Inside: Mrs. Holloway, who holds the pen. Questions first, as many as Dez likes; then her terms */
   let hollo = null;
   function popHouse() {
@@ -1559,6 +1569,10 @@
      a time, each once. What they talk about follows the nights: the chapel, the soup, Voss, and later what Dez did.
      Who Mr. Tally works for is anybody's guess, and everybody's guess is different. 'D' lines are Dez, answering. */
   const SPOTS = {
+    // Tuesday, on Friday's street: the same corners as Friday's night people
+    block: [{ id: 'tl', at: [[-12.0, 15.9, 1.2], [-10.9, 16.4, -1.9]], kinds: ['civ0', 'civ3'] },
+      { id: 'tp', at: [[31.4, 16.4, 1.2], [32.5, 16.8, -1.9]], kinds: ['civ4', 'civ1'] },
+      { id: 'ts', at: [[28.6, 7.9, 1.2], [29.7, 8.4, -1.9]], kinds: ['civ2', 'civ5'] }],
     canal: [{ id: 'c1', at: [[1.6, 13.4, 2.4], [2.8, 13.8, -1.0]], kinds: ['civ0', 'civ3'] },
       { id: 'c2', at: [[-37.6, 13.6, 2.2], [-38.7, 14.2, -1.2]], kinds: ['civ4', 'civ1'] },
       { id: 'c3', at: [[-9.7, 15.5, 1.25], [-8.6, 15.9, -1.9]], kinds: ['civ2', 'civ5'] }],
@@ -1568,6 +1582,17 @@
   };
   const sat = () => !F.sunday, sun = () => !!F.sunday;
   const TALK = {
+    tl: [
+      { id: 'ttaken', when: () => F.otis === 'taken', lines: [[0, 'The Lethe\'s dark. Thirty years, and I never once saw that sign off.'], [1, 'Where\'s Otis?'], [0, 'Went out at midnight without his coat. In this.'], ['D', 'He had a policy.']] },
+      { id: 'tsaved', when: () => F.otis === 'saved', lines: [[0, 'There was a fight in the Lethe at closing. Furniture everywhere, they say.'], [1, 'And Otis?'], [0, 'Behind the bar this morning, whistling. Said the damage was on the house.']] },
+      { id: 'tgrey', when: () => !F.t_close, lines: [[0, 'Men in grey up on Canal Street last night. Hats on. Polite as undertakers.'], [1, 'They were in the Lethe at noon, asking what time Otis shuts.'], [0, 'Otis doesn\'t shut.']] }],
+    tp: [
+      { id: 'tdead', when: () => F.otis === 'taken', lines: [[0, 'They say the dead don\'t come in off the river any more. Nobody pours for them now.'], [1, 'Then where do they go?'], [0, 'Up the hill, my gran says. To be written down.']] },
+      { id: 'tpaid', when: () => F.otis === 'saved', lines: [[0, 'Somebody\'s paying Otis\'s tab. All thirty years of it.'], [1, 'Who\'d be that stupid?'], ['D', 'Me.']] },
+      { id: 'trise', when: () => true, lines: [[0, 'My aunt swears she saw a stair at the end of Canal Street last night. Going up into nothing.'], [1, 'Your aunt saw a lot of things in nineteen-twenty.']] }],
+    ts: [
+      { id: 'tcourier', when: () => true, lines: [[0, 'That\'s the courier. He\'s on his second week of being dead.'], [1, 'Doesn\'t look it.'], [0, 'Nobody ever does, at first.']] },
+      { id: 'tholloway', when: () => true, lines: [[0, 'Ever hear the name Holloway? My grandfather paid rent to a Holloway forty years and never once saw her.'], [1, 'Who did he pay?'], [0, 'A little man with a ledger.']] }],
     c1: [
       { id: 'home', when: () => F.ending, lines: [[0, 'My brother came home. Off the barge. Didn\'t know where he\'d been.'], [1, 'Mine asked for his hat. First thing. His hat.']] },
       { id: 'lockdry', when: () => sun() && F.hask_done && !F.ending, lines: [[0, 'The lock\'s run dry. The Shepherd\'s sitting in the mud.'], [1, 'Hask\'ll catch it for that.'], [0, 'Hask did it, the way I heard.']] },
@@ -1763,7 +1788,9 @@
     // the music: the hymn through the vestry wall, a warmer street in the market
     if (W.areaId === 'chapel') S.music = !F.list && !F.e_crypt && !S.enc && !F.sunday ? 'hymn' : null; else if (W.areaId === 'market') S.music = pl.pos.z > -58.4 ? 'bar' : null; else if (W.areaId === 'diner') S.music = 'bar'; else S.music = null;
     if (F.sunday) sundayTick(dt);
-    wagerTick(rdt); gangTick(); pickTick(); talkTick(); patrolTick();
+    wagerTick(rdt); gangTick(); pickTick(); talkTick(); patrolTick(); greyVoices(rdt);
+    // her pen, when you're near the desk and she's at it
+    if (W.areaId === 'house' && !S.scene && hollo && SC.dist2(pl.pos.x, pl.pos.z, 0, -17.6) < 5 && (S.penT = (S.penT || 0) - rdt) < 0) { S.penT = SC.rand(0.7, 1.8); SC.audio.sfx('scratch', 0, v3(0, 4.5, -17.4)); }
     SC.audio.inside = W.areaId === 'block' && F.tuesday ? W.inLethe(pl.pos.x, pl.pos.y, pl.pos.z) : false;
     if (S.enc && S.enc.id === 'grey1') { const g = SC.enemies.filter(e => e.kind === 'grey' && e.state !== 'dead' && !e.gone); if (g.length === 1) S.lastGrey = [g[0].pos.x, g[0].pos.z]; }
     if (W.areaId === 'chapel' && F.list && !F.e_crypt && !S.enc && pl.pos.y < 1 && pl.onGround && pl.control && !U.blocking() && !S.armed) { S.armed = true; after(1.5, () => { S.armed = false; if (!F.e_crypt && !S.enc && W.areaId === 'chapel' && pl.pos.y < 1) startEnc('crypt'); }); }

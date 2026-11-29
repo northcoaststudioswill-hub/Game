@@ -25,7 +25,7 @@ module.exports = async (page) => {
     }
     // music through a wall, three kinds, with Dez a few steps from the door; and Sunday's wind with no rain
     const pl = SC.player, st0 = SC.state; SC.state = 'play';
-    for (const kind of ['bar', 'hymn', 'radio', 'wind']) {
+    for (const kind of ['bar', 'hymn', 'radio', 'piano', 'wind']) {
       const secs = 8, oc = new OfflineAudioContext(2, SR * secs, SR); A.build(oc); A.mode = () => 'street'; A.combat = 0; A.inside = false;
       const tod0 = SC.gfx.tod; if (kind === 'wind') SC.gfx.tod = { id: 'sunday' };
       A.emit = kind === 'wind' ? [] : [{ x: pl.pos.x, y: pl.pos.y, z: pl.pos.z + 3, kind, r: 20 }];
@@ -43,6 +43,6 @@ module.exports = async (page) => {
   console.log('AUDIO effects: ' + names.length + ' rendered. loudest: ' + names.sort((a, b) => rep.sfx[b] - rep.sfx[a]).slice(0, 6).map(n => n + ' ' + rep.sfx[n]).join(', '));
   console.log('AUDIO quietest: ' + names.slice(-8).map(n => n + ' ' + rep.sfx[n]).join(', '));
   console.log('AUDIO music: ' + Object.keys(rep.music).map(m => m + ' peak ' + rep.music[m].peak + ' rms ' + rep.music[m].rms).join(' | '));
-  console.log('AUDIO key sounds: ' + ['step', 'step:wood', 'jab', 'cross', 'body', 'kick', 'hit', 'hurt', 'effort', 'moan', 'ui', 'gunshot', 'boom', 'finish', 'drip', 'siren', 'voice'].map(n => n + ' ' + rep.sfx[n]).join(', '));
+  console.log('AUDIO key sounds: ' + ['step', 'step:wood', 'jab', 'cross', 'body', 'kick', 'hit', 'hurt', 'effort', 'moan', 'ui', 'gunshot', 'boom', 'finish', 'drip', 'siren', 'voice', 'scratch'].map(n => n + ' ' + rep.sfx[n]).join(', '));
   console.log('AUDIO problems: ' + (rep.bad.length ? rep.bad.join('; ') : 'none'));
 };

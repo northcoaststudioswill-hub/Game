@@ -12,16 +12,18 @@ const path = require('path');
     ['saturday', { arrived: 1, dawn_done: 1, met_nell: 1, notebook: 1 }],
     ['after the crypt', { e_crypt: 1, list: 1, rosa_done: 1, tommy_done: 1, debrief: 1 }],
     ['sunday', { sunday: 1, josie_note: 1, josie_done: 1, hask_done: 1, pruitt_done: 1, pick_done: 1, gang_done: 1 }],
-    ['after the end', { ending: 1, burned: 1 }]];
+    ['after the end', { ending: 1, burned: 1 }],
+    ['tuesday, before closing', { monday: 1, tuesday: 1 }],
+    ['tuesday, Otis taken', { t_close: 1, otis: 'taken' }]];
   const res = [];
   for (const [name, add] of stages) {
     res.push(await page.evaluate(([name, add]) => {
       SC.manual = true; const F = SC.flags, pl = SC.player, W = SC.world, out = { stage: name, heard: [], miss: [], clash: [] };
       SC.ui.closeMenu(); SC.state = 'play'; pl.control = true; Object.assign(F, add); if (F.sunday) SC.gfx.setTime('sunday');
-      for (const area of ['canal', 'market']) {
-        SC.story.go(area, Object.keys(W.AREAS[area].spawns)[0]); for (let i = 0; i < 20; i++) SC.tick(1 / 30);
+      for (const area of (F.tuesday ? ['block'] : ['canal', 'market'])) {
+        SC.story.go(area, area === 'block' ? 'ferry' : Object.keys(W.AREAS[area].spawns)[0]); for (let i = 0; i < 20; i++) SC.tick(1 / 30);
         const ppl = SC.story.people.filter(p => p.on);
-        for (const sp of { canal: ['c1', 'c2', 'c3'], market: ['m1', 'm2', 'b1'] }[area]) {
+        for (const sp of { canal: ['c1', 'c2', 'c3'], market: ['m1', 'm2', 'b1'], block: ['tl', 'tp', 'ts'] }[area]) {
           const before = Object.keys(F).filter(k => k.startsWith('heard_'));
           const pair = ppl.filter(p => sp && Math.abs(p.x - 0) >= 0).slice(0);   // all; the spot is found from SPOTS below
           // stand Dez two metres off the pair, out of anything solid, and let a moment pass

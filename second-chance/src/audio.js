@@ -74,6 +74,7 @@
 
   /* ---------- the effects ---------- */
   const S = {
+    scratch: () => { for (let k = 0; k < 3; k++) noise(R(0.03, 0.07), { f: R(5200, 7800), type: 'highpass', q: 0.7, gain: R(0.02, 0.035), at: now() + k * R(0.05, 0.11), rev: 0.05 }); },
     voice: () => murmur('They say Deacon Voss is dead. Somebody put him through a cold store floor.', 2.6, 'civ2'),
     whoosh: v => noise(0.16, { f: v ? 500 : 900, to: v ? 1600 : 2600, q: 1.4, gain: 0.2, att: 0.03, rev: 0.05 }),
     // four kinds of blow, each with a slap, a thud and (for the big ones) a crack; never quite the same twice
@@ -154,7 +155,7 @@
   A.names = () => Object.keys(S);
   /* somebody talking, heard from a few steps off: not words, just a voice going up and down behind the caption.
      Every voice has its own pitch, from who it is. */
-  const voiceHz = who => { if (who === 'dez') return 92; let h = 7; for (const c of String(who || 'x')) h = (h * 31 + c.charCodeAt(0)) % 997; return 118 + (h % 90); };
+  const voiceHz = who => { if (who === 'dez') return 92; if (who === 'grey') return 84 + Math.random() * 6; let h = 7; for (const c of String(who || 'x')) h = (h * 31 + c.charCodeAt(0)) % 997; return 118 + (h % 90); };
   function murmur(text, secs, who) {
     const base = voiceHz(who), syl = SC.clamp(Math.round(text.length / 4.2), 2, 22), span = Math.max(0.6, secs * 0.82), t0 = ctx.currentTime + 0.04, step = span / syl;
     for (let i = 0; i < syl; i++) {
@@ -275,6 +276,10 @@
         } else if (leak.kind === 'hymn') {
           if (i === 0) ch.forEach((n, k) => tone(hz(n + 12), stepT * 17, Object.assign({ type: 'triangle', gain: 0.08, att: 0.9, at: t + k * 0.05 }, L)));
           if (i === 0 && bar % 2 === 0) tone(hz(ch[1] + 24), stepT * 30, Object.assign({ type: 'sawtooth', gain: 0.035, att: 2.2, at: t, vib: 4.5, vibAmt: 0.008 }, L));
+        } else if (leak.kind === 'piano') {
+          // somebody upstairs at a piano, slowly, the same few chords, as if waiting for someone
+          if (i === 0 && bar % 2 === 0) ch.forEach((n, k) => tone(hz(n + 12), stepT * 14, Object.assign({ type: 'triangle', gain: 0.07, att: 0.01, at: t + k * stepT * 1.1 }, L)));
+          if ((i === 8 || i === 12) && bar % 4 === 1) { const n = MOTIF[(bar + (i >> 2)) % 8]; if (n) tone(hz(n), stepT * 7, Object.assign({ type: 'triangle', gain: 0.06, att: 0.01, at: t }, L)); }
         } else if (leak.kind === 'radio') {
           // a crooner on a cheap set: the tune thin and boxy, the band a rumour under it
           if (i % 4 === 0 && bar % 2 === 0) { const n = MOTIF[((bar >> 1) * 4 + beat) % 8]; if (n) tone(hz(n), stepT * 3.8, Object.assign({ type: 'square', gain: 0.05, att: 0.04, at: t, lp: 1600, q: 4, vib: 5.5, vibAmt: 0.01 }, L)); }

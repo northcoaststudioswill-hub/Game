@@ -1,5 +1,18 @@
 # Second Chance: changelog
 
+## v0.30.0 (Nov 29 2026): Monday and Tuesday, finished properly
+
+- **The grey men talk while they work**, low and level, never about anything but the account: "Hold still, Mr.
+  Calloway." "Sign here." "Please do not struggle. It adds interest." And when they block: "Noted."
+- **Somebody upstairs at a piano.** From the top of the Rise you can just hear it through the house; inside, it is the
+  same few chords, slowly, as if waiting for someone. Near her desk, the scratch of her pen.
+- **Tuesday's street has people on it again**, on Friday's corners: talking about the men in grey, the stair at the end
+  of Canal Street, the courier on his second week of being dead, a Holloway nobody's grandfather ever saw; and, after
+  closing time, about Otis, dark sign or whistling behind his bar, depending on what you did.
+- **On a small phone:** the cards at the end of a night keep all their buttons on one line (TITLE used to fall off the
+  bottom), and starting a conversation clears a chapter title or place name still fading on screen.
+- Checked on controllers: Monday on an Xbox pad and Tuesday (standing in the door) on a PlayStation pad, start to end.
+
 ## v0.29.0 (Nov 29 2026): Tuesday, on the house
 
 The first name in Mrs. Holloway's book. The end of Monday now says ON TO TUESDAY.

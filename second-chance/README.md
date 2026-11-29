@@ -532,7 +532,18 @@ Every pushed version also goes to the game's own Claude link and to the North Co
 [RELEASE.md](RELEASE.md); `tools/arcade.py` stages the arcade update from the arcade's own records, so only this
 game changes there.
 
-## What was and was not tested (Nov 29 2026, v0.29)
+## What was and was not tested (Nov 29 2026, v0.30)
+
+- Monday on an Xbox controller (Shade) and Tuesday on a PlayStation controller standing in the door (Ember): both
+  pass, every menu and reply reached with the d-pad.
+- `tests/phone_ui.js` now also opens Mrs. Holloway's questions and the end of Monday: both fit at 740×360 and 568×320
+  (the end-of-night card did not, before).
+- `tests/street.js` now includes Tuesday, before closing and after: every pair has something to say.
+- The grey men's lines: four said in one bot run of Monday. The piano and the pen: rendered in the audio test, no
+  problems; not heard on speakers.
+- The whole game, Monday, Tuesday, the extras, `tests/rumours.js`: all pass.
+
+## Earlier: what was tested for v0.29
 
 - **Tuesday, both ways, played by the bot** (`TUE=1`): Ember and Tether standing aside, Shade standing in the door
   (seven grey men and the Adjuster in the Lethe, then Tally at the bar). All reach END OF TUESDAY with no console

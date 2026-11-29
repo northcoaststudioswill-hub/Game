@@ -388,6 +388,7 @@ const path = require('path');
       const fl = { arrived: 1, dawn_done: 1, notebook: 1, met_nell: 1, front: 1, knocked: 1, word: 1, inside: 1, opened: 1, counted: 1, order: 1, list: 1, e_crypt: 1, debrief: 1, sunday: 1, josie_note: 1, hask_ok: 1, key: 1, hask_done: 1, pruitt_done: 1, josie_done: 1, book: 1, e_lock: 1, mercy: 1, ending: 1, burned: a.gave ? 0 : 1, gave: a.gave ? 1 : 0, v_canal: 1, v_market: 1, v_chapel: 1, v_diner: 1, tip_usher: 1, cl_notes: 1, cl_obj: 1, cl_scrip: 1, cl_pause: 1, rum_names: 1, rum_bank: 1, rum_judge: 1, rum_captain: 1, rum_devil: 1 };
       localStorage.setItem('second-chance-p2-v1', JSON.stringify({ v: 1, cp: { area: 'canal', at: 'cross' }, flags: fl, path: id, rank: 2, echoes: 14, time: 5400, scrip: 150, up: { hp: 2, dmg: 1, well: 1 } }));
       SC.ui.closeMenu(); SC.story.load(); BOT.step(10); BOT.taps(); const F = () => SC.flags, r = {};
+      const said = []; const b0 = SC.ui.barks; SC.ui.barks = function (list) { list.forEach(b => { if (b.voice === 'grey') said.push(b.text); }); return b0.apply(this, arguments); };
       SC.story.startMonday(); BOT.wait(1); BOT.taps(); BOT.wait(2); r.dusk = SC.gfx.tod.id;
       BOT.path([[-12, 9.6], [-14.2, 9.2]]); BOT.use('m_nell'); r.fightStarted = !!(SC.story.enc && SC.story.enc.id === 'grey1');
       BOT.fight(300); BOT.wait(2); r.greyDone = !!F().m_grey;
@@ -401,7 +402,7 @@ const path = require('path');
       // up the stairs, and every question before her terms
       BOT.path([[0, 5], [0, -1], [0, -9], [0, -12], [0, -14.6]]); BOT.choice = a.refuse ? 1 : 0; BOT.use('m_met'); BOT.choice = 0;
       n = 0; while (n++ < 900 && !SC.ui.menuOpen) { if (SC.ui.blocking()) BOT.taps(); else BOT.step(2); }
-      r.deal = SC.flags.deal; r.first = !!SC.flags.c_first;
+      r.deal = SC.flags.deal; r.first = !!SC.flags.c_first; r.greySaid = said.length + ': ' + said.slice(0, 4).join(' / '); SC.ui.barks = b0;
       r.endCard = SC.ui.menuOpen && /END OF MONDAY/.test(document.getElementById('menu').textContent);
       r.stats = { greys: SC.player.stats.greys || 0, blocked: SC.player.stats.blocked || 0, hpLow: Math.round(BOT.hpLow) + ' of ' + SC.player.maxHp(), chances: SC.player.stats.chances || 0 };
       return { r, log: BOT.log, minD: +BOT.minD.toFixed(2), camWalls: BOT.cam.follow + BOT.cam.cine, off: BOT.off, frames: BOT.total };
