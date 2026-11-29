@@ -34,7 +34,7 @@ const {chromium}=require('playwright');const path=require('path');
  const hs=await ev(()=>{state='home';__oc.OCF.home();const C=__oc.C;C.x=160;C.y=50;__oc.step(1/60,2);press('KeyZ');const st=state;const s0=Object.values(SV.stash).reduce((a,b)=>a+(b||0),0);
   const T=k=>{const t=houseTargets().find(t=>t.k===k);C.x=t.x;C.y=t.y;__oc.step(1/60,2);press('KeyZ')};T('under');T('counter');T('bowl');T('nap');const s1=Object.values(SV.stash).reduce((a,b)=>a+(b||0),0);
   const left=houseTargets().map(t=>t.k).join(',');const buff=Object.assign({},SV.buff);T('door');const back=state;return{st,gained:s1-s0,left,buff,back}});
- ok(hs.st==='house'&&hs.gained===2&&hs.left==='door,couch,louie'&&hs.buff.fed&&hs.buff.rested&&hs.back==='home',"through the cat door: under the couch and off the counter (+2 for the stash), ate, napped; once a day each; back out to the yard");
+ ok(hs.st==='house'&&hs.gained===2&&hs.left==='door,couch,louie,shelf'&&hs.buff.fed&&hs.buff.rested&&hs.back==='home',"through the cat door: under the couch and off the counter (+2 for the stash), ate, napped; once a day each; back out to the yard");
  await ev(()=>{state='house';const C=__oc.C;C.x=150;C.y=150;CAM.init=false;__oc.step(1/60,20);state='house'});await pg.waitForTimeout(300);await S('in-house');
  const bf=await ev(()=>{state='home';__oc.OCF.home();SV.buff={fed:1,rested:1};const s=catStats();__oc.OCF.go();return{hp:__oc.C.hp,max:s.hp,ch:__oc.C.charges,base:s.charges,left:SV.buff}});
  ok(bf.hp===bf.max+15&&bf.ch===bf.base+1&&!bf.left,'out the gate well fed and well rested: '+bf.hp+' health, '+bf.ch+' pounces');
