@@ -44,7 +44,7 @@ const CONT={
  basket:{n:'PICNIC BASKET',t:1.8,n0:1,n1:2,table:[['wing',5],['tuna',3],['bones',3],['spoon',2],['band',2]]},
  crate:{n:'JUNK CRATE',t:2.2,n0:1,n1:2,table:[['rope',5],['key',3],['tag',2],['spoon',2],['yarn',2],['cap',3]]},
  donate:{n:'DONATION BIN',t:1.8,n0:1,n1:2,table:[['yarn',5],['string',5],['rope',4],['band',3],['key',2],['tag',1]]},
- pond:{n:'THE POND',t:2.6,n0:1,n1:1,table:[['scale',2],['bones',5]]},
+ pond:{n:'THE CREEK',t:2.6,n0:1,n1:1,table:[['scale',2],['bones',5]]},
  hoard:{n:"THE KING'S HOARD",t:3,loud:1,n0:4,n1:5,table:[['ring',3],['spoon',4],['tag',4],['tuna',3],['key',3]]}
 };
 /* ---------------- the animals out there ---------------- */
@@ -68,7 +68,7 @@ const FOES={
 /* what the field notes say about each animal, once you have met it */
 const NOTES={squirrel:'Throws acorns. Loses its nerve after three.',alleycat:'Circles, then lunges. Climbs trees. The plaza is theirs.',
  raccoon:'Hits hard, climbs trees. Climbs out of dumpsters at night.',crow:'Dives from the air. Reaches you up a tree.',
- skunk:'Never chases. Never stand in front of the back end.',goose:'Owns the big field in Grove Park. Chases you off it, then goes back.',
+ skunk:'Never chases. Never stand in front of the back end.',goose:'Owns the creek in Grove Park. Chases you off it, then goes back.',
  dog:'Fast and strong. Cannot climb a tree.',king:'Throws trash. Calls the family at half strength.',tom:'Leaps across the lot. Get out of the red line.',deer:'Harmless, until it panics. A bolting deer runs right over you.',
  coyote:'In the parks after dark. Fast, strong, cannot climb. Find a tree.',owl:'Silent. Only at night. Dives harder than a crow.',hawk:'Circles the parks by day. Watch for its shadow.'};
 /* ---------------- the cat ---------------- */
@@ -205,7 +205,7 @@ const CHAT={
  OPIE:['...I am not here.','The night is quieter than you think, if you are dead.','The raccoons used to be my friends. Then the King happened.','I like your human. The tall one. He leaves the porch light off.'],
  LOUIE:['There is a deer in the park as big as a CAR. I barked. It did not care.','The dogs on leashes are not free like me. Well. Like me in the yard.','Did you see the squirrel. There was a squirrel.','You smell like OUTSIDE. Tell me everything.','I guarded the yard. Nothing happened. Because I guarded it.','Marcus threw me a chip over the fence. I love him.','A goose looked at me once. Through the fence. I still think about it.'],
  MARCUS:['Bro. I got an idea. Cars are faster than you. That is the whole idea.','The guy on the corner yells at everything. He yelled at my car. My car did nothing.','Bro. I got an idea. Never mind. It was bad.','{name} is looking at me, Will. With JUDGMENT.','I do not like cats. This is not about you. It is a little about you.','That dog of yours ate a chip off the ground. Zero standards. Legend.'],
- CROW:['Under a parked car, nothing sees you. Not even me, and I see everything.','At night the owls take over the sky. I go to bed.','A wreck spills groceries. Sirens mean dinner, if you are quick.','The mail carrier leaves boxes on porches. Nobody guards a box.','The bins behind Lantern Plaza fill up on Thursdays.','Bushes. Nothing looks in bushes.','Night comes faster than you think. Watch the sky, not your paws.','A full mouth is a slow cat. Know when to go home.','Nothing good is left in the bins on your own street. Go further.','A skunk does not chase. It does not need to. Go around.','The geese own the big field in Grove Park. Ask them.']
+ CROW:['Under a parked car, nothing sees you. Not even me, and I see everything.','At night the owls take over the sky. I go to bed.','A wreck spills groceries. Sirens mean dinner, if you are quick.','The mail carrier leaves boxes on porches. Nobody guards a box.','The bins behind Lantern Plaza fill up on Thursdays.','Bushes. Nothing looks in bushes.','Night comes faster than you think. Watch the sky, not your paws.','A full mouth is a slow cat. Know when to go home.','Nothing good is left in the bins on your own street. Go further.','A skunk does not chase. It does not need to. Go around.','The geese own the creek in Grove Park. Ask them.']
 };
 /* ---------------- yard decorations ---------------- */
 /* the first five you make from what you bring home (cost). The rest are given to you for finishing a mission (lock = its id). */

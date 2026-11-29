@@ -97,7 +97,7 @@ function hudDeploy(){shell('OUT THE GATE',DAYS[TODAY].n);const s=catStats();let 
 /* the map in the corner (and bigger on the pause screen), drawn once from the same data as the ground */
 let MINI=null;const MINIW=220,MS=110/CITY.w;
 function miniBuild(){const M=CITY,D=MAPDATA,k=MINIW/M.w,c=document.createElement('canvas');c.width=MINIW;c.height=Math.ceil(M.h*k);const x=c.getContext('2d');x.fillStyle='#35602f';x.fillRect(0,0,c.width,c.height);
- const S=MCELL*k;[['park','#4a9044'],['lot','#55555e'],['road','#22222a']].forEach(([n,col])=>{x.fillStyle=col;const L=D[n];for(let i=0;i<L.length;i+=4)x.fillRect(L[i]*S,L[i+1]*S,L[i+2]*S+.4,L[i+3]*S+.4)});
+ const S=MCELL*k,GR=groundRects(M);[['park','#4a9044'],['wood','#2a5a2c'],['water','#3a78b8'],['lot','#55555e'],['road','#22222a']].forEach(([n,col])=>{x.fillStyle=col;const L=GR[n];for(let i=0;i<L.length;i+=4)x.fillRect(L[i]*S,L[i+1]*S,L[i+2]*S+.4,L[i+3]*S+.4)});
  x.fillStyle='#c8b890';for(const B of M.blds)x.fillRect(B.x*k,B.y*k,Math.max(1.4,B.w*k),Math.max(1.4,B.h*k));
  const R=M.homeRect;x.fillStyle='#30c8b0';x.fillRect(R.x*k-1,R.y*k-1,R.w*k+2,R.h*k+2);MINI=c}
 function miniDraw(mx,my,k,big){const M=CITY,mw=M.w*k,mh=M.h*k,d=big?3:2;r('#0c0814',mx-1,my-1,mw+2,mh+2);hx.globalAlpha=big?1:.88;hx.drawImage(MINI,mx,my,mw,mh);hx.globalAlpha=1;

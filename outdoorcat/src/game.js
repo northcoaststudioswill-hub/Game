@@ -319,6 +319,8 @@ function raidUpdate(dt){const M=RUN.M,s=catStats();RUN.t+=dt;if(RUN.shake>0)RUN.
  /* timers */
  for(const k of['inv','hurt','hissCd','hissA','comboT','cheer','stink','wet'])if(C[k]>0)C[k]-=dt;
  sprinklers(dt);
+ /* the creek: wading soaks you and slows you down */
+ if(M.cell&&M.cell(C.x,C.y)===8&&!C.up){if(!(C.wet>0)&&!SV.stats.waded){SV.stats.waded=1;say('THE CREEK. WET PAWS, SLOW CAT.',2.6,'#9ad8ff')}C.wet=12;C.wading=true}else C.wading=false;
  /* skunk spray: it stings, it slows you, and you will smell of it for a while */
  for(const c of RUN.clouds){c.t-=dt;if(!C.down&&Math.hypot(C.x-c.x,C.y-c.y)<c.r){if(!(C.stink>RAID.stink-1)){C.stink=RAID.stink;say('YOU STINK. EVERYTHING CAN SMELL YOU.',2.5,'#c8e070')}C.hp-=3*dt;C.inCloud=true;if(C.hp<=0){C.hp=0;knockedOut()}}}
  RUN.clouds=RUN.clouds.filter(c=>c.t>0);
@@ -344,7 +346,7 @@ function raidUpdate(dt){const M=RUN.M,s=catStats();RUN.t+=dt;if(RUN.shake>0)RUN.
    if(PROMPT&&!threat){if(PROMPT.k==='cont'){RUN.search={c:PROMPT.c,t:0}}else{RUN.bowls[PROMPT.i]=1;C.hp=Math.min(s.hp,C.hp+35);ftxt(C.x,C.y,'+35','#a8f080');snd(440,.08,660,'triangle')}}
    else if(C.swing<=0)clawSwing()}
   if(C.swing>0){C.swing-=dt;if(C.hitAt>=0&&C.swing<=C.hitAt){C.hitAt=-1;clawHit()}}
-  if(!RUN.search)moveCat(M,dt,s.spd*(C.sneak?(has('soft')?.75:.5):1)*(C.swing>0?.45:1)*(C.inCloud?.6:1)*(C.wet>0?.78:1));else C.mv=false}C.inCloud=false}
+  if(!RUN.search)moveCat(M,dt,s.spd*(C.sneak?(has('soft')?.75:.5):1)*(C.swing>0?.45:1)*(C.inCloud?.6:1)*(C.wet>0?.78:1)*(C.wading?.6:1));else C.mv=false}C.inCloud=false}
  if(Math.hypot(C.x-M.home.x,C.y-M.home.y)>70)RUN.leftHome=true;
  /* the animals */
  if(!RUN.flow||(RUN.flow.t-=dt)<=0)flowBuild();

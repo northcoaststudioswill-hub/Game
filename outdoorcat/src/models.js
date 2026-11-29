@@ -175,9 +175,16 @@ function buildDecor(){let b;const D=(id,f)=>{b=new MB();f(b);DM[id]=b.done()};
 /* ---------- baking a map ----------
    The ground and everything standing on it are baked into tiles 700 units across; only tiles near the camera
    are drawn. The yard is one tile. Buildings are each their own mesh (they fade when the cat is behind them). */
+/* the ground, as rectangles of one kind each, from the final cell grid (the trace plus OpenStreetMap) */
+const GKIND=['grass','road','walk','park','lot','court','dirt','trail','water','wood'];
+function groundRects(M){if(M.grects)return M.grects;const cols=M.cols,rows=M.rows,g=M.cg,seen=new Uint8Array(cols*rows),out={};for(const k of GKIND)out[k]=[];
+ for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){const i=r*cols+c;if(seen[i])continue;const v=g[i];let w=1;while(c+w<cols&&w<64&&!seen[i+w]&&g[i+w]===v)w++;
+  let h=1;outer:while(r+h<rows&&h<64){for(let k=0;k<w;k++){const j=(r+h)*cols+c+k;if(seen[j]||g[j]!==v)break outer}h++}
+  for(let y=0;y<h;y++)seen.fill(1,(r+y)*cols+c,(r+y)*cols+c+w);out[GKIND[v]||'grass'].push(c,r,w,h)}
+ return M.grects=out}
 function buildMap(M){const CH=700,T=new Map(),tile=(x,y,all)=>{const kx=Math.floor(x/CH),ky=Math.floor(y/CH),k=all||!M.gen?'all':kx+','+ky;let c=T.get(k);if(!c){c={g:new MB(),m:new MB(),x:(kx+.5)*CH,y:(ky+.5)*CH,all:k==='all'};T.set(k,c)}return c};
  const q=(b,x,z,X,Z,col,k)=>{const cc=shade(col,k);b.quad([x,0,Z],[X,0,Z],[X,0,z],[x,0,z],cc,cc,cc,cc,[x/40,Z/40,X/40,Z/40,X/40,z/40,x/40,z/40])};
- if(M.gen){const D=MAPDATA,S=MCELL;[['grass',GRASS],['road',ROAD],['walk',WALK],['park',PARK],['lot',LOT],['court','#4a8a7a'],['dirt','#8a6a4a'],['trail','#c4b494']].forEach(([k,col])=>{const L=D[k];
+ if(M.gen){const D=groundRects(M),S=MCELL;[['grass',GRASS],['road',ROAD],['walk',WALK],['park',PARK],['lot',LOT],['court','#4a8a7a'],['dirt','#8a6a4a'],['trail','#c4b494'],['water','#3a78a8'],['wood','#2f6e34']].forEach(([k,col])=>{const L=D[k];
    for(let i=0;i<L.length;i+=4){const x=L[i]*S,z=L[i+1]*S,X=x+L[i+2]*S,Z=z+L[i+3]*S;q(tile((x+X)/2,(z+Z)/2).g,x,z,X,Z,col,1+(((i*7+L[i]*13)%7)-3)*.012)}});
   const b=tile(0,0,true).g,E=500;q(b,-E,-E,M.w+E,0,GRASS,.97);q(b,-E,M.h,M.w+E,M.h+E,GRASS,.97);q(b,-E,0,0,M.h,GRASS,.97);q(b,M.w,0,M.w+E,M.h,GRASS,.97)}
  else{const G=10,mg=300,cols=(M.w+mg*2)/G|0,rows=(M.h+mg*2)/G|0,grid=new Array(cols*rows).fill(M.base),b=tile(0,0).g;

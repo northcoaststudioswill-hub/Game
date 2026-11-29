@@ -51,11 +51,15 @@ Nothing lives on Select.
   map and faces the street it is on: door, porch on some, windows front, sides and back, a gable or hip roof, a
   chimney on some, a garage door on about half with a driveway (and sometimes a car) out to the street, a front
   walk and a mailbox. Shop buildings are whole buildings in one colour with grey roofs and roof units. In
-  Marigold Park the courts on the map are fenced tennis courts with lines and nets, the brown patches are
-  playgrounds (swings, slide, climber), and the thin path with its fork is a gravel path. In Grove Park the
-  winding trail is traced, the brown patches are playgrounds, and the small building is an open shelter with
-  picnic tables (the cat walks under its roof). There is no water on the map, so there is none in the game:
-  the geese keep to Grove Park's big field, and Erin's glove is by the shelter.
+  Marigold Park the courts are the real ones from OpenStreetMap: two fenced tennis courts with nets, a
+  basketball court with hoops and a pickleball court. The brown patches are playgrounds (swings, slide,
+  climber), and the thin path with its fork is a gravel path. In Grove Park the winding trail is traced, the
+  small building on the screenshot is really a basketball court, and the open shelter with picnic tables (the
+  cat walks under its roof) stands where OpenStreetMap puts it. A real creek runs through Grove Park: the cat
+  can wade it (slow, and soaked after), the geese own it, and Erin's glove is by the shelter.
+- **Public map detail (OpenStreetMap).** On top of the screenshot trace, public OpenStreetMap geometry adds
+  the creek, the woods (dense trees you can hide in), parking lots, park paths, the exact sports courts and
+  the shelter. Only shapes are used: no names, no addresses.
 - **Traffic and people.** The streets are a road network traced from the map (centre lines, with each street's
   width), and things drive it keeping right and turning at the real crossings. Only what is near the cat exists.
   - **Cars**: a hit knocks the cat flying (more damage the faster). Most drivers brake and honk; about a quarter
@@ -146,6 +150,11 @@ debug-over.png draws the joined streets and every house over the screenshot, to 
 repo (it is a phone screenshot with personal bits in it); only the traced geometry is. The tracer reads
 the map app's dark colours (street, building, park, shop lot), bridges the stretches of street hidden under
 labels, fills in the houses hidden under the blue dot, and writes rectangles.
+
+**Public map detail:** `python3 tools/osmgen.py area.json fit.json` writes src/osmdata.js. area.json is the
+OpenStreetMap API's map download for the area; fit.json says how latitude/longitude land on the screenshot's
+pixels (found by lining OSM's streets up with the traced ones, 92% of points within 3 px). Neither file is in
+the repo. Map data (c) OpenStreetMap contributors, ODbL (openstreetmap.org/copyright).
 
 Save key: `outdoorcat-v1` (localStorage).
 

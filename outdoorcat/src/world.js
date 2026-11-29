@@ -148,6 +148,17 @@ const STREETS=[['LANTERN RD',0,322,585,0],['HOLLYHOCK AVE',575,187,1320,210],['N
  ['SOUTH GROVE DR',1000,640,1250,570],['SOUTH GROVE DR',1250,570,1320,530],['SIAMESE ST',1250,570,1245,1010],['ELM DR',1010,1260,1320,1250],['PERSIAN ST',1140,0,1140,200]];
 const PLACES=[['MARIGOLD PARK',240,540,475,795,3],['GROVE PARK',880,380,1320,1010,3],['LANTERN PLAZA',585,0,960,160,4],['THE THRIFT STORE',440,40,585,150,4],['THE DRIVE-THRU',0,275,110,350,0]];
 /* tennis courts: one fenced block on the map holds two or three courts side by side */
+/* one pitch from OpenStreetMap: c centre, l length, w width (screenshot pixels), a the long side's angle; s the sport */
+function pitch(M,p){const P_=v=>v*MU,cx=P_(p.c[0]),cz=P_(p.c[1]),L=P_(p.l),Wd=P_(p.w),ry=Math.atan2(Math.cos(p.a),Math.sin(p.a)),sp=p.s,
+ S=sp==='tennis'?'#3a7088':sp==='pickleball'?'#3a6a5a':sp==='basketball'?'#a8584a':sp==='baseball'?'#6a9a48':'#4a8a7a',LN='#f0f0ec';
+ opAt(M,cx,cz,b=>{b.xf(cx,0,cz,0,ry,0);const Q=(x0,z0,x1,z1,c,y)=>b.quad([x0,y,z1],[x1,y,z1],[x1,y,z0],[x0,y,z0],c),w2=Wd/2,l2=L/2,ln=(x0,z0,x1,z1)=>Q(x0,z0,x1,z1,LN,.33);
+  Q(-w2,-l2,w2,l2,S,.28);ln(-w2+2,-l2+2,w2-2,-l2+2.8);ln(-w2+2,l2-2.8,w2-2,l2-2);ln(-w2+2,-l2+2,-w2+2.8,l2-2);ln(w2-2.8,-l2+2,w2-2,l2-2);ln(-.4,-l2+2,.4,l2-2);
+  if(sp==='tennis'||sp==='pickleball'){b.box(0,2.2,0,Wd-2,3.4,.4,'#e8e8e8','#202020');for(const s of[-1,1])b.box(s*(w2-.5),2.6,0,.8,5.2,.8,'#3a3a3a');ln(-w2+2,-l2*.45,w2-2,-l2*.45+.8);ln(-w2+2,l2*.45-.8,w2-2,l2*.45)}
+  else if(sp==='basketball'){for(const s of[-1,1]){b.box(0,9,s*(l2-1),1,18,1,'#5a5a60');b.box(0,17,s*(l2-3),9,6,.6,'#f0f0f0');b.box(0,15,s*(l2-5.6),4,.5,4,'#e86020');ln(-6,s*(l2-14),6,s*(l2-14)+.8*s)}}
+  else if(sp==='baseball'){b.quad([0,.3,-l2+6],[w2*.7,.3,-l2+6+w2*.7],[0,.3,-l2+6+w2*1.4],[-w2*.7,.3,-l2+6+w2*.7],'#a87a50')}});
+ /* tennis and pickleball are fenced, with a gate */
+ if(sp==='tennis'||sp==='pickleball'){const hx=Math.abs(Math.cos(p.a))>.7?L/2:Wd/2,hz=Math.abs(Math.cos(p.a))>.7?Wd/2:L/2,x=cx-hx-3,y=cz-hz-3,w=hx*2+6,h=hz*2+6,g=x+w/2;
+  fenceH(M,x,x+w,y,[],'#5a6a60',18);fenceH(M,x,x+w,y+h,[[g-10,g+10]],'#5a6a60',18);fenceV(M,x,y,y+h,[],'#5a6a60',18);fenceV(M,x+w,y,y+h,[],'#5a6a60',18)}}
 function courts(M,x,y,w,h){const longZ=h>=w*.75,n=Math.max(1,Math.round((longZ?w:h)/68)),S='#3a7088',S2='#4a8a7a',L='#f0f0ec';
  opAt(M,x+w/2,y+h/2,b=>{b.quad([x,.25,y+h],[x+w,.25,y+h],[x+w,.25,y],[x,.25,y],S2);
   for(let k=0;k<n;k++){const a0=(longZ?x:y)+k*((longZ?w:h)/n)+5,a1=a0+(longZ?w:h)/n-10,b0=(longZ?y:x)+6,b1=(longZ?y+h:x+w)-6,Q=(p0,p1,q0,q1,c,yy)=>longZ?b.quad([p0,yy,q1],[p1,yy,q1],[p1,yy,q0],[p0,yy,q0],c):b.quad([q0,yy,p1],[q1,yy,p1],[q1,yy,p0],[q0,yy,p0],c);
@@ -184,6 +195,10 @@ function buildCity(){const D=MAPDATA,M=mkMap(D.w*MU,D.h*MU,GRASS),rnd=seeded(11)
  /* what the ground is, cell by cell: 0 grass 1 street 2 sidewalk 3 park 4 shop lot */
  const cols=M.cols=D.w/D.cell|0,rows=M.rows=D.h/D.cell|0,cg=M.cg=new Uint8Array(cols*rows);
  [['road',1],['walk',2],['park',3],['lot',4],['court',5],['dirt',6],['trail',7]].forEach(([k,v])=>{const L=D[k];for(let i=0;i<L.length;i+=4)for(let r=L[i+1];r<L[i+1]+L[i+3];r++)cg.fill(v,r*cols+L[i],r*cols+L[i]+L[i+2])});
+ /* public OpenStreetMap detail on top (src/osmdata.js): woods, parking lots, the creek, park paths (paths cross the
+    creek on footbridges). It never covers a street or sidewalk. 8 water, 9 woods. */
+ if(typeof OSMDATA!=='undefined'){const O=OSMDATA,lay=(L,v,ok)=>{for(let i=0;i<L.length;i+=4)for(let r=L[i+1];r<L[i+1]+L[i+3];r++){if(r<0||r>=rows)continue;for(let c=Math.max(0,L[i]);c<Math.min(cols,L[i]+L[i+2]);c++){const k=r*cols+c;if(ok(cg[k]))cg[k]=v}}};
+  lay(O.wood,9,g=>g===0||g===3);lay(O.lot,4,g=>g===0);lay(O.water,8,g=>g===0||g===3||g===9||g===6);lay(O.trail,7,g=>g===0||g===3||g===9||g===8)}
  const cell=M.cell=(x,y)=>x<0||y<0||x>=M.w||y>=M.h?1:cg[(y/MCELL|0)*cols+(x/MCELL|0)];
  const free=(x,y,r)=>!mapBlocked(M,x,y,r),ground=(x,y)=>{const c=cell(x,y);return c!==1};
  /* nearest open ground to where something is meant to go */
@@ -237,14 +252,19 @@ function buildCity(){const D=MAPDATA,M=mkMap(D.w*MU,D.h*MU,GRASS),rnd=seeded(11)
  for(let i=0,n=0;i<400&&n<6;i++){const h=H[(rnd()*H.length)|0],x=h.x+h.w/2,y=h.y-20;if(Math.hypot(x-M.home.x,y-M.home.y)>500&&free(x,y,22)&&cell(x,y)===0){dumpAt(x,y);n++}}
  /* MARIGOLD PARK: the playground, Louie's ball, the path out the bottom */
  /* the parks' own features, from the map: courts (fenced), the Grove Park shelter, a playground on each dirt patch */
- for(let i=0;i<D.courts.length;i+=4){const x=P(D.courts[i]),y=P(D.courts[i+1]),w=P(D.courts[i+2]),h=P(D.courts[i+3]);if(D.courts[i]>880)pavilion(M,x,y,w,h,rnd);else courts(M,x,y,w,h)}
+ /* courts and fields from OpenStreetMap, each with its own sport (the screenshot shows them only as blue blocks); the park shelter too */
+ if(typeof OSMDATA!=='undefined'){for(const p of OSMDATA.pitches)pitch(M,p);for(const s of OSMDATA.shelters)pavilion(M,P(s[0]),P(s[1]),Math.max(P(s[2]),70),Math.max(P(s[3]),56),rnd)}
+ else for(let i=0;i<D.courts.length;i+=4){const x=P(D.courts[i]),y=P(D.courts[i+1]),w=P(D.courts[i+2]),h=P(D.courts[i+3]);if(D.courts[i]>880)pavilion(M,x,y,w,h,rnd);else courts(M,x,y,w,h)}
  const PG=[];for(let i=0;i<D.dirts.length;i+=4){const x=P(D.dirts[i]),y=P(D.dirts[i+1]),w=P(D.dirts[i+2]),h=P(D.dirts[i+3]);PG.push([x+w/2,y+h/2]);playset(M,x,y,w,h,rnd)}
  {const pg=PG[0],px=pg[0],py=pg[1];const q=spot(px+4,py+30,6);M.quest.q_ball={x:q[0],y:q[1]};
   const e=spot(P(300),P(726),14);M.ext.push({x:e[0],y:e[1],n:'MARIGOLD PARK PATH'});M.spots.parkW=[px,py+80]}
  /* GROVE PARK: Erin's glove by the cabin, the dog and a junk pile in the south end, the culvert at the bottom */
  /* the geese keep to the open grass along the trail in Grove Park (screenshot pixels) */
- for(const[gx,gy]of[[1150,470],[1100,500],[1050,560],[1000,620],[960,690],[1220,450]]){const g=spot(P(gx),P(gy),8);spawn(M,'goose',g[0],g[1])}
- {const sh=D.courts.length>=20?[P(D.courts[16]+D.courts[18]/2),P(D.courts[17]+D.courts[19])+14]:[P(938),P(708)],g=spot(sh[0],sh[1],6);M.quest.q_glove={x:g[0],y:g[1]};const d=spot(P(945),P(895),16,true);spawn(M,'dog',d[0],d[1]);
+ /* the creek through Grove Park (OpenStreetMap): the geese keep to its banks, and the koi are in it */
+ {const ST=typeof OSMDATA!=='undefined'?OSMDATA.streams:[],bank=[];for(const L of ST)for(let k=0;k<L.length;k+=2){const x=P(L[k]),y=P(L[k+1]);if(x>P(880)&&x<M.w&&y>0&&y<M.h)bank.push([x,y])}
+  if(bank.length){for(let k=0;k<6;k++){const b=bank[(k*bank.length/6)|0],g=spot(b[0]+18,b[1],8,true);spawn(M,'goose',g[0],g[1])}const m=bank[bank.length>>1],c2=spot(m[0]+14,m[1],8);cont(M,'pond',c2[0],c2[1])}
+  else for(const[gx,gy]of[[1150,470],[1100,500],[1050,560],[1000,620],[960,690],[1220,450]]){const g=spot(P(gx),P(gy),8);spawn(M,'goose',g[0],g[1])}}
+ {const S0=typeof OSMDATA!=='undefined'&&OSMDATA.shelters[0],sh=S0?[P(S0[0]+S0[2]/2),P(S0[1]+S0[3])+30]:[P(938),P(708)],g=spot(sh[0],sh[1],6);M.quest.q_glove={x:g[0],y:g[1]};const d=spot(P(945),P(895),16,true);spawn(M,'dog',d[0],d[1]);
   const j=spot(P(950),P(950),40,true);junk(M,j[0]-25,j[1]-20,50,40,rnd);for(const[ox,oy]of[[-44,0],[44,6],[0,40]]){const c=spot(j[0]+ox,j[1]+oy,8);put('crate',c[0],c[1])}
   const e=spot(P(947),P(990),14);M.ext.push({x:e[0],y:e[1],n:'THE CULVERT'});opAt(M,e[0],e[1],b=>{b.cyl(e[0],0,e[1]+14,11,11,1,8,'#2a2830','#101014')});M.spots.parkE=[g[0],g[1]+30]}
 
@@ -264,6 +284,9 @@ function buildCity(){const D=MAPDATA,M=mkMap(D.w*MU,D.h*MU,GRASS),rnd=seeded(11)
  const far=(x,y,d)=>Math.hypot(x-M.home.x,y-M.home.y)>d,rp=()=>[rnd()*M.w,rnd()*M.h];
  const inPark=()=>{const L=D.park,i=((rnd()*L.length/4)|0)*4;return[(L[i]+rnd()*L[i+2])*MCELL,(L[i+1]+rnd()*L[i+3])*MCELL]},inLot=()=>{const L=D.lot,i=((rnd()*L.length/4)|0)*4;return[(L[i]+rnd()*L[i+2])*MCELL,(L[i+1]+rnd()*L[i+3])*MCELL]};
  for(let i=0,n=0;i<4000&&n<560;i++){const[x,y]=rp();if(cell(x,y)!==0||!free(x,y,14)||!far(x,y,40)||kept(x,y,8))continue;tree(M,x,y,.8+rnd()*.4,rnd()<.3);n++}
+ /* the woods are woods: close-set trees, with room to slip between them */
+ if(typeof OSMDATA!=='undefined'){const L=OSMDATA.wood;let area=0;for(let i=0;i<L.length;i+=4)area+=L[i+2]*L[i+3];
+  for(let i=0,n=0;i<20000&&n<Math.min(450,area*MU*MU/2200);i++){const k=((rnd()*L.length/4)|0)*4,x=(L[k]+rnd()*L[k+2])*MCELL,y=(L[k+1]+rnd()*L[k+3])*MCELL;if(cell(x,y)!==9||!free(x,y,13)||kept(x,y,10))continue;tree(M,x,y,.8+rnd()*.5,rnd()<.25);n++}}
  for(let i=0,n=0;i<900&&n<170;i++){const[x,y]=inPark();if(cell(x,y)!==3||!free(x,y,16)||kept(x,y,8))continue;tree(M,x,y,.9+rnd()*.5,rnd()<.35);n++}
  for(let i=0,n=0;i<2000&&n<260;i++){const[x,y]=i%4?rp():inPark();const c=cell(x,y);if((c!==0&&c!==3)||!free(x,y,12)||kept(x,y,10))continue;bush(M,x,y,10+rnd()*5);n++}
  {const L=D.walk,got=[];for(let i=0,n=0;i<3000&&n<170;i++){const k=((rnd()*L.length/4)|0)*4,x=(L[k]+rnd()*L[k+2])*MCELL,y=(L[k+1]+rnd()*L[k+3])*MCELL;if(!free(x,y,6)||got.some(g=>Math.hypot(g[0]-x,g[1]-y)<210))continue;got.push([x,y]);lamp(M,x,y);n++}}
