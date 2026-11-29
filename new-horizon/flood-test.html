@@ -76,6 +76,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
 .res ul { margin: 0; padding-left: 18px; display: grid; gap: 3px; }
 .ok { color: var(--safe); } .bad { color: var(--danger); } .fam { color: var(--family); }
 .note { font-size: .78rem !important; }
+.unk{columns:2;column-gap:18px}.unk li{break-inside:avoid;color:var(--muted)}
 </style>
 
 <canvas id="scene" aria-label="Third-person view of Ezra aboard the flooding New Horizon"></canvas>
@@ -1340,7 +1341,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     rollRun(); makeStairs(); buildStairMarkers(); makeBoats();
     if (G) { G.ents.concat([G.ezra]).forEach(function (e) { if (e.m.root.parent) e.m.root.parent.remove(e.m.root); }); if (G.jamMesh && G.jamMesh.parent) G.jamMesh.parent.remove(G.jamMesh); }
     clearBubbles();
-    G = { t: T_START, running: false, over: false, speed: 1, ents: [], byId: {}, trail: [], breath: 1, shoved: {}, calmed: {}, freed: {}, beatsShown: {}, holdT: 0, calmT: 0, shake: 0, followers: [], seenFam: false, foundFamily: false, flows: {}, hint: '' };
+    G = { t: T_START, running: false, over: false, speed: 1, ents: [], byId: {}, trail: [], breath: 1, shoved: {}, calmed: {}, freed: {}, led: {}, pointedAt: {}, letGo: 0, beatsShown: {}, holdT: 0, calmT: 0, shake: 0, followers: [], seenFam: false, foundFamily: false, flows: {}, hint: '' };
     var st = RUN.start;
     G.ezra = { id: 'ezra', name: 'Ezra', deck: st[0], x: st[1], z: st[2], vx: 0, vz: 0, r: 0.3, phase: 0, traits: [], m: personMesh({ cloth: 0x23242E, skin: SKIN[1], hair: 0x2A1C14, style: 'suit', tie: 0x7A2335, pants: 0x1D1D24, hairStyle: 'short', beard: true, gait: 'brisk' }, 1.04) };
     G.ezra.trail = G.trail; attach(G.ezra);
@@ -1479,6 +1480,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       if (!p) return;
       if (p.state === 'trapped') { say(p.name, 'The door won\'t open! Please!'); return; }
       if (p.state === 'panic') { say(p.name, 'Get off me! We\'re all going to drown!'); return; }
+      if (p.id === 'ila' && G.byId.noor.state === 'follow' && p.state !== 'follow') { if (p.state === 'wander') bark(p, 'Papa!', false); p.state = 'follow'; if (G.followers.indexOf(p) < 0) G.followers.push(p); say('Ila', 'Holds your hand with both of hers.'); updateParty(); return; }
       if (p.family) { joinFamily(); return; }
       var L = leaderOf(p);
       if (L && L.state !== 'follow') { say(p.name, 'I\'m not going without ' + L.name.split(' ')[0] + '.'); return; }
@@ -1486,19 +1488,20 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       if (has(p, 'proud')) { say(p.name, 'I don\'t need a settler to walk me out.'); return; }
       if (has(p, 'stays') && depthAt(p.deck, p.x, G.t) < 0.5) { say(p.name, 'Not while others are still below. Take the frightened ones.'); return; }
       if (followerCount() >= 3) { say('Ezra', 'I can\'t lead more than three. Point them the way (Q).'); return; }
-      p.state = 'follow'; G.followers.push(p);
+      p.state = 'follow'; G.followers.push(p); G.led[p.id] = 1;
       say(p.name, p.child ? 'Takes your hand without a word.' : 'Right behind you.');
       G.ents.forEach(function (c) { if (c.leader === p.id && alive(c)) c.state = 'tag'; });
       updateParty();
     }
     if (k === 'q' && p) {
+      if (p.id === 'ila' && (p.state === 'follow' || p.state === 'tag')) { if (G.followers.indexOf(p) >= 0) G.followers.splice(G.followers.indexOf(p), 1); p.state = 'wander'; p.wT = 0; G.letGo++; say('Ezra', 'You let go of her hand. She doesn\'t stay put.'); updateParty(); return; }
       if (p.state === 'panic' || p.state === 'trapped' || p.family) return;
       var L2 = leaderOf(p);
       if (L2) { say(p.name, 'I\'m staying with ' + L2.name.split(' ')[0] + '.'); return; }
       if (p.child) { say(p.name, 'Shakes her head. Too scared to go alone.'); return; }
       if (has(p, 'stays') && depthAt(p.deck, p.x, G.t) < 0.5) { say(p.name, 'I\'ll go when they\'re all up.'); return; }
       if (p.state === 'follow') G.followers.splice(G.followers.indexOf(p), 1);
-      p.state = 'go'; p.pointed = true;
+      p.state = 'go'; p.pointed = true; G.pointedAt[p.id] = 1;
       G.ents.forEach(function (c) { if (c.leader === p.id && alive(c)) c.state = 'tag'; });
       say('Ezra', 'Go up. Aft stair or the crew stair. Now.');
       updateParty();
@@ -1583,7 +1586,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       if (!alive(h) || h.state !== 'go' || h.helping || h.family || has(h, 'child') || has(h, 'elderly') || has(h, 'injured') || has(h, 'panic') || has(h, 'proud')) return;
       if (G.ents.some(function (c) { return c.leader === h.id && alive(c); })) return;
       var need = null; G.ents.forEach(function (n) { if (need || !alive(n) || n.deck !== h.deck || n.leader || n.family || G.followers.indexOf(n) >= 0) return; if ((has(n, 'child') || has(n, 'elderly') || has(n, 'injured')) && (n.state === 'idle' || n.state === 'panic') && dist(n, h) < 2.2) need = n; });
-      if (need) { need.leader = h.id; need.state = 'tag'; h.helping = need.id; G.helpLog = G.helpLog || []; G.helpLog.push([h.id, need.id]); if (dist(h, E) < 8) bark(h, need.child ? 'Take my hand. Don\'t let go.' : 'Lean on me. We go together.', false); }
+      if (need) { need.leader = h.id; need.state = 'tag'; h.helping = need.id; G.helpLog = G.helpLog || []; G.helpLog.push([h.id, need.id]); if (h.deck === E.deck && dist(h, E) < 10) h.sawHelp = 1; if (dist(h, E) < 8) bark(h, need.child ? 'Take my hand. Don\'t let go.' : 'Lean on me. We go together.', false); }
     }); }
     flowT -= dt; if (flowT <= 0) { flowT = 1.5; recomputeFlows(); }
     var up = (keys.w ? 1 : 0) - (keys.s ? 1 : 0) - stick.y, right = (keys.d ? 1 : 0) - (keys.a ? 1 : 0) + stick.x;
@@ -1607,7 +1610,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       if (!alive(e)) return;
       if (G.hugT > 0 && e.id === 'noor') { var hf = E.m.fig.rotation.y; e.x = E.x + Math.sin(hf) * 0.34; e.z = E.z + Math.cos(hf) * 0.34; e.vx = e.vz = 0; e.m.fig.rotation.y = hf + Math.PI; pushTrail(e); return; }
       var D = DECKS[e.deck], d = depthAt(e.deck, e.x, t), spdN = 3.0 * (e.carrying ? 0.8 : 1) * speedF(e) * (1 - DIFF.wadeSlow * Math.min(d, 1.4) / 1.4);
-      if (d > limitOf(e) && !(e.carried && depthAt(e.deck, e.carried.x, t) < limitOf(e.carried) + 0.3)) { e.deepT += dt; if (e.deepT > DIFF.drownSecs) { mourn(e); e.state = 'lost'; if (G.followers.indexOf(e) >= 0) G.followers.splice(G.followers.indexOf(e), 1); if (dist(e, E) < 15 || e.family) say(e.name, e.family ? 'is gone under the water.' : 'slips under the water.'); updateParty(); return; } }
+      if (e.id !== 'rafael' && d > limitOf(e) && !(e.carried && depthAt(e.deck, e.carried.x, t) < limitOf(e.carried) + 0.3)) { e.deepT += dt; if (e.deepT > DIFF.drownSecs) { mourn(e); e.state = 'lost'; e.seen = e.deck === E.deck && dist(e, E) < 12; if (G.followers.indexOf(e) >= 0) G.followers.splice(G.followers.indexOf(e), 1); if (e.seen) say(e.name, e.family ? 'is gone under the water.' : 'slips under the water.'); updateParty(); return; } }
       else e.deepT = Math.max(0, e.deepT - dt);
       if (e.state === 'idle') {
         var th = (e.id === 'noor' && RUN.noorMode === 'wait') ? 0.9 : (has(e, 'stays') ? 0.6 : 0.3);
@@ -1619,6 +1622,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
         e.x = carryBy.x + Math.cos(ca) * 0.22; e.z = carryBy.z - Math.sin(ca) * 0.22; e.vx = carryBy.vx; e.vz = carryBy.vz; e.deepT = 0; pushTrail(e); return;
       }
       if (e.carried) { if (e.carried.carrying === e) e.carried.carrying = null; e.carried = null; }
+      if (e.state === 'follow' && e.id === 'ila' && e.deck !== E.deck) { e.state = 'wander'; G.followers.splice(G.followers.indexOf(e), 1); updateParty(); }
       if (e.state === 'follow') {
         var idx = G.followers.filter(function (f) { return !f.leader; }).indexOf(e);
         var tr = G.trail, ti = Math.max(0, tr.length - 1 - (idx + 1) * 3), target = tr[ti] || [E.x, E.z];
@@ -1627,6 +1631,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       } else if (e.state === 'tag') {
         var L = leaderOf(e);
         if (!L || L.state === 'lost') { e.state = 'panic'; }
+        else if (e.id === 'ila' && L.carrying !== e && (L.deck !== e.deck || Math.hypot(L.x - e.x, L.z - e.z) > 3.2)) { e.lostT = (e.lostT || 0) + dt; if (e.lostT > 2.2 || L.deck !== e.deck) { e.state = 'wander'; e.lostT = 0; } }
         else if (L.state === 'escaped' || L.deck !== e.deck) { e.state = 'go'; }
         else if (L.state === 'idle' || L.state === 'trapped' || L.state === 'search') { if (Math.hypot(L.x - e.x, L.z - e.z) > 1.0) { var lt0 = L.trail, tp0 = lt0[Math.max(0, lt0.length - 3)] || [L.x, L.z]; moveToward(e, tp0[0], tp0[1], 2.4, dt); } }
         else { var lt = L.trail, tp = lt[Math.max(0, lt.length - 3)] || [L.x, L.z]; if (Math.hypot(L.x - e.x, L.z - e.z) > 0.7) moveToward(e, tp[0], tp[1], Math.max(spdN, 3.2), dt); }
@@ -1644,6 +1649,15 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
           if (!alive(e) || s.locked || !stairGoesUp(s, e.deck)) return; var p = s.at[e.deck];
           if (Math.hypot(p[0] - e.x, p[1] - e.z) < 0.9 && (e.state === 'go' || Math.random() < dt * 0.8)) climbNpc(e, s);
         });
+      } else if (e.state === 'wander') {
+        // a seven-year-old let go of in the dark: she drifts toward whatever catches her eye, and the water doesn't care
+        var nb = [E, G.byId.noor].filter(function (g) { return alive(g) && g.deck === e.deck && Math.hypot(g.x - e.x, g.z - e.z) < 1.3; })[0];
+        if (nb) { if (nb === E) { e.state = 'follow'; if (G.followers.indexOf(e) < 0) G.followers.push(e); } else e.state = 'tag'; e.wT = 0; bark(e, nb === E ? 'Papa! I couldn\'t find you!' : 'Mama!', false); updateParty(); }
+        else {
+          e.wT = (e.wT || 0) - dt;
+          if (e.wT <= 0 || !e.wTgt) { e.wT = 2 + Math.random() * 3; var tw = flowTarget(D, G.flows[e.deck], e.x, e.z, 0.95); if (tw && Math.random() < 0.5) tw = flowTarget(D, G.flows[e.deck], tw[0], tw[1], 0.95) || tw; e.wTgt = tw; if (Math.random() < 0.4 && dist(e, E) < 14) bark(e, ['Papa?', 'Mama? Where are you?', 'Is the boat broken?', 'I\'m scared.'][Math.floor(Math.random() * 4)], true); }
+          if (e.wTgt && Math.hypot(e.wTgt[0] - e.x, e.wTgt[1] - e.z) > 0.3) moveToward(e, e.wTgt[0], e.wTgt[1], 1.3, dt); else { e.vx = e.vz = 0; }
+        }
       } else if (e.state === 'search') {
         var tg = flowTarget(D, G.flows.search, e.x, e.z, 0);
         if (tg && Math.hypot(tg[0] - e.x, tg[1] - e.z) > 0.3) moveToward(e, tg[0], tg[1], spdN * 0.8, dt); else { e.vx = e.vz = 0; e.state = 'idle'; }
@@ -1651,6 +1665,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       collide(e); pushTrail(e);
     });
 
+    G.ents.forEach(function (e) { if (e.state === 'escaped' && e.seenOut == null) e.seenOut = e.deck === E.deck && dist(e, E) < 14; });
     var all = [E].concat(G.ents.filter(alive));
     for (var i = 0; i < all.length; i++) for (var j = i + 1; j < all.length; j++) {
       var a = all[i], b = all[j];
@@ -1977,10 +1992,12 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   function showResult(kind, info) {
     clearBubbles();
     var noor = G.byId.noor, ila = G.byId.ila, h = '';
+    var withYou = function (e) { return e.state === 'escaped' && /with you/.test(e.how || ''); };
+    var raf = G.byId.rafael; if (raf && raf.state !== 'escaped') { raf.state = 'escaped'; raf.how = 'off the ship somehow'; raf.seenOut = false; }
     function famLine(e) {
-      if (e.state === 'escaped') { var seat = info && info.left && info.left.indexOf(e) >= 0; return seat ? '<span class="bad">' + e.name + ' reached the boat deck with you but there was no seat.</span>' : '<span class="ok">' + e.name + ' is with you.</span>'; }
-      if (e.state === 'lost') return '<span class="bad">' + e.name + ' drowned.</span>';
-      return '<span class="bad">' + e.name + ' is still below, on the ' + deckShort(e.deck) + '.</span>';
+      if (e.state === 'escaped') { var seat = info && info.left && info.left.indexOf(e) >= 0; if (seat) return '<span class="bad">' + e.name + ' reached the boat deck with you but there was no seat.</span>'; if (withYou(e)) return '<span class="ok">' + e.name + ' is with you.</span>'; if (e.seenOut) return '<span class="ok">You saw ' + e.name + ' get off the ship.</span>'; }
+      if (e.state === 'lost' && e.seen) return '<span class="bad">You saw ' + e.name + ' go under.</span>';
+      return '<span class="bad">You don\'t know where ' + e.name + ' is.</span>';
     }
     if (kind === 'boat') {
       h += '<div class="eyebrow">' + fmt(G.t) + ' after impact · ' + info.stair.name + ' · Boat deck</div>';
@@ -1993,20 +2010,30 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       if (info && info.fell) h += '<p class="lead">The davit snaps. Lifeboat 6 drops stern-first and throws everyone into the black water.</p>';
       h += '<p class="lead">The sea takes the New Horizon and gives Ezra back. He wakes to gulls and surf, with wreckage on the beach and voices further along the shore. Who is on that beach depends on this run.</p>';
     }
-    var esc = G.ents.filter(function (e) { return e.state === 'escaped' && !e.family; }), lost = G.ents.filter(function (e) { return e.state === 'lost'; });
-    var left = G.ents.filter(function (e) { return alive(e) && !e.family; });
+    // what Ezra actually knows: who is with him, who he saw get out, who he saw go under. Everyone else is a question the island answers, or doesn't.
+    var others = G.ents.filter(function (e) { return !e.family; });
+    var mine = others.filter(withYou), sawOut = others.filter(function (e) { return e.state === 'escaped' && !withYou(e) && e.seenOut; }), sawLost = others.filter(function (e) { return e.state === 'lost' && e.seen; });
+    var unknown = others.filter(function (e) { return mine.indexOf(e) < 0 && sawOut.indexOf(e) < 0 && sawLost.indexOf(e) < 0; }).sort(function (a, b) { return a.name < b.name ? -1 : 1; });
     h += '<div class="res"><h3>Family</h3><div class="fam">' + famLine(noor) + '<br>' + famLine(ila) + '</div>';
-    h += '<div class="note" style="color:var(--muted)">Noor this run: ' + { wait: 'waited for you where she was', flee: 'ran for a stair when the water came', search: 'went looking for you at the grand staircase' }[RUN.noorMode] + '.</div>';
-    h += '<h3>Made it up (' + esc.length + ')</h3><ul>' + (esc.map(function (e) { return '<li><span class="ok">' + e.name + '</span>: ' + (e.how || 'escaped') + '</li>'; }).join('') || '<li>No one</li>') + '</ul>';
-    if (lost.length) h += '<h3>Lost (' + lost.length + ')</h3><ul>' + lost.map(function (e) { return '<li><span class="bad">' + e.name + '</span></li>'; }).join('') + '</ul>';
-    if (left.length) h += '<h3>Still below (' + left.length + ')</h3><ul>' + left.map(function (e) { return '<li>' + e.name + ' · ' + deckShort(e.deck) + '</li>'; }).join('') + '</ul>';
-    var mem = [];
-    Object.keys(G.shoved).forEach(function (id) { mem.push('<li><span class="bad">' + nameOf(id) + '</span> remembers you shoving them.</li>'); });
-    Object.keys(G.calmed).forEach(function (id) { mem.push('<li><span class="ok">' + nameOf(id) + '</span> remembers you calming them down.</li>'); });
-    if (G.freed.aya) mem.push('<li><span class="ok">Aya Morrow</span> remembers you forcing her door.</li>');
-    G.carry.forEach(function (it) { var o = G.byId[it.owner]; mem.push('<li><span class="ok">' + (o ? o.name : it.owner) + '</span> will hear you saved ' + it.name.replace(/^[^ ]+ /, 'the ') + '.</li>'); });
-    if (mem.length) h += '<h3>They will remember (on the island)</h3><ul>' + mem.join('') + '</ul>';
-    if (G.helpLog && G.helpLog.length) h += '<h3>Kindness you didn\'t see</h3><ul>' + G.helpLog.map(function (hp) { var a = G.byId[hp[0]], c = G.byId[hp[1]]; return '<li>' + a.name + ' took ' + c.name + (c.state === 'escaped' ? ' to safety' : (c.state === 'lost' ? ', but the water won' : ' as far as they could')) + '.</li>'; }).join('') + '</ul>';
+    h += '<div class="note" style="color:var(--muted)">Noor this run: ' + { wait: 'waited for you where she was', flee: 'ran for a stair when the water came', search: 'went looking for you at the grand staircase' }[RUN.noorMode] + '.' + (G.letGo ? ' You let go of Ila\'s hand ' + (G.letGo > 1 ? G.letGo + ' times' : 'once') + '.' : '') + '</div>';
+    h += '<h3>With you (' + mine.length + ')</h3><ul>' + (mine.map(function (e) { return '<li><span class="ok">' + e.name + '</span>: ' + e.how + '</li>'; }).join('') || '<li>No one</li>') + '</ul>';
+    if (sawOut.length) h += '<h3>You saw them get off (' + sawOut.length + ')</h3><ul>' + sawOut.map(function (e) { return '<li><span class="ok">' + e.name + '</span>: ' + (e.how || 'escaped') + '</li>'; }).join('') + '</ul>';
+    if (sawLost.length) h += '<h3>You saw them go under (' + sawLost.length + ')</h3><ul>' + sawLost.map(function (e) { return '<li><span class="bad">' + e.name + '</span></li>'; }).join('') + '</ul>';
+    if (unknown.length) h += '<h3>You don\'t know (' + unknown.length + ')</h3><p class="note" style="color:var(--muted);margin:0 0 6px">Some of them may be on the island. Some never will be. You may never find out which.</p><ul class="unk">' + unknown.map(function (e) { return '<li>' + e.name + '</li>'; }).join('') + '</ul>';
+    // memory: how Ezra treated people follows them to the island, if they reach it
+    var memo = {};
+    function note(id, kind, text) { (memo[id] = memo[id] || { name: nameOf(id), notes: [], regard: 0 }).notes.push(text); memo[id].regard += { good: 1, bad: -1 }[kind] || 0; }
+    Object.keys(G.shoved).forEach(function (id) { note(id, 'bad', 'you shoved them'); });
+    Object.keys(G.calmed).forEach(function (id) { note(id, 'good', 'you talked them down'); });
+    if (G.freed.aya) note('aya', 'good', 'you forced her door');
+    Object.keys(G.led).forEach(function (id) { var e = G.byId[id]; if (!e || e.family) return; if (withYou(e) && !e.noSeat) note(id, 'good', 'you got them out'); else if (e.noSeat) note(id, 'bad', 'your boat lowered without them'); else if (!(e.state === 'lost' && e.seen)) note(id, 'bad', 'you were leading them, then they lost you'); });
+    Object.keys(G.pointedAt).forEach(function (id) { if (!G.led[id]) note(id, G.byId[id].state === 'escaped' ? 'good' : '', 'you pointed them up'); });
+    G.carry.forEach(function (it) { note(it.owner, 'good', 'you saved ' + it.name.replace(/^[^ ]+ /, 'the ')); });
+    var mem = Object.keys(memo).filter(function (id) { var e = G.byId[id]; return !(e && e.state === 'lost' && e.seen); }).map(function (id) { var m = memo[id]; return '<li><span class="' + (m.regard >= 0 ? 'ok' : 'bad') + '">' + m.name + '</span>: ' + m.notes.join('; ') + '.</li>'; });
+    if (mem.length) h += '<h3>They will remember, if they made it</h3><ul>' + mem.join('') + '</ul>';
+    try { localStorage.setItem('nh.islandMemory', JSON.stringify({ at: Date.now(), letGoOfIla: G.letGo, people: memo })); } catch (err) {}
+    var seenHelp = (G.helpLog || []).filter(function (hp) { return G.byId[hp[0]].sawHelp; });
+    if (seenHelp.length) h += '<h3>Kindness you saw</h3><ul>' + seenHelp.map(function (hp) { var a = G.byId[hp[0]], c = G.byId[hp[1]]; return '<li>' + a.name + ' took ' + c.name + ' by the hand.</li>'; }).join('') + '</ul>';
     h += '<h3>This run</h3><ul><li>You started in ' + RUN.start[3] + '</li><li>Family: ' + RUN.fam[3] + '</li><li>Service stair ' + (RUN.serviceLocked ? 'locked' : 'open') + '</li>' + (RUN.ev.fire != null ? '<li>Galley fire at ' + fmt(RUN.ev.fire) + '</li>' : '') + (RUN.ev.collapse != null ? '<li>Aft stair collapsed at ' + fmt(RUN.ev.collapse) + '</li>' : '') + (RUN.ev.chandelier != null ? '<li>Atrium chandelier fell at ' + fmt(RUN.ev.chandelier) + '</li>' : '') + (RUN.ev.davit ? '<li>Lifeboat 6 fell from its davit</li>' : '') + '</ul></div>' + (G.carry.length ? '<h3 style="margin-top:8px">Carried out</h3><ul>' + G.carry.map(function (it) { return '<li>' + it.name + '</li>'; }).join('') + '</ul>' : '');
     if (G.blackouts) h += '<p class="note" style="color:var(--muted)">Blackouts this run: ' + G.blackouts + '</p>';
     h += '<div class="row"><button class="btn" type="button" id="again">New run</button></div>';
