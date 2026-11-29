@@ -6,7 +6,7 @@ Third-person action RPG. Story canon: [`LORE-BIBLE.md`](LORE-BIBLE.md) (v2.1, co
 
 `prototype/` is a playable browser slice (Three.js, no build step). Open `prototype/index.html` through any static server, e.g. `python3 -m http.server` inside `prototype/`.
 
-Eight places, picked on the title screen (or by link: `#ox`, `#berth`, `#midwatch`, `#struck`, `#tug`, `#harbor`, `#terra`, `#landing`).
+Nine places, picked on the title screen (or by link: `#ox`, `#berth`, `#midwatch`, `#struck`, `#tug`, `#harbor`, `#terra`, `#landing`, `#run`).
 
 ### Chapter One, "A Loud Knock" (`#ox`)
 - Tender, a Cordon Commander in a boarding suit, helmet on, with Sergeant Ledger and Trooper Quill.
@@ -69,6 +69,19 @@ Eight places, picked on the title screen (or by link: `#ox`, `#berth`, `#midwatc
 - Miriam comes down (she doesn't fight; keep her close). Lindqvist wardens hold the causeway; the colony's old security machines wake in the forecourt.
 - In the archive, the founding Charter and its fourth article: the descendants of those who kept the watch hold an equal share in the founding. And the truth of the Drowning: the leadership sealed the upper domes with the Tender work crews below.
 - The Warden-Captain storms in; Miriam is shot and dies. Get the Charter out to the skiff through the storm.
+
+### Contracts (`#run`): the repeatable core loop
+- On the tug, the contract terminal (bay, next to the drop board) shows the next contract. Each is generated from its number: site type (wreck field, condenser yard, survey outpost), opposition (rival crew, old machines, Outworks poachers), weather (clear, acid rain, storm front: filters drain faster), cover, acid pools, salvage, and a site boss.
+- Shape of a contract: clear the site, take the data core from the bunker at the back, then a boss and adds spawn between you and the pad. Get back to the pad to lift.
+- Tier rises every two contracts closed (to 5): more enemies, more health and damage, and better pay.
+- Bosses (crew boss, poacher chief, colony machine) charge down a red lane; a miss into cover staggers them.
+
+### Combat
+- STRIKE chains jab, cross, knee. Hold STRIKE to charge a heavy blow, release to swing it.
+- SHOVE grabs and throws anyone who isn't heavy (heavies once they're staggered and hurt). Thrown bodies bowl others over and slam walls.
+- DODGE late in a windup (red ring) to counter. STRIKE a staggered, nearly beaten enemy for a takedown.
+- Acid pools on Harbor burn anyone in them: knock enemies in, stay out yourself.
+- Enemies spread out to flank; gunners move to cover; crews call it out.
 
 Controls: phone has a left stick and STRIKE / SHOVE / DODGE / USE; drag the right side to look. Keyboard: WASD, drag mouse to look, J strike (tap again to chain jab, cross, knee), K shove, Space dodge, E use.
 
