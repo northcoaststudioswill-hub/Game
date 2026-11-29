@@ -108,7 +108,7 @@ function miniBuild(){const M=CITY,D=MAPDATA,k=MINIW/M.w,c=document.createElement
  const R=M.homeRect;x.fillStyle='#30c8b0';x.fillRect(R.x*k-1,R.y*k-1,R.w*k+2,R.h*k+2);MINI=c}
 /* the corner map: a window on the town around the cat (the whole town is on the pause screen) */
 function miniWin(x,y,S){const k=S/2600;hx.save();r('#0c0814',x-1,y-1,S+2,S+2);hx.beginPath();hx.rect(x,y,S,S);hx.clip();miniDraw(x+S/2-C.x*k,y+S/2-C.y*k,k,false);hx.restore();hx.strokeStyle='#0c0814';hx.lineWidth=1;hx.strokeRect(x-.5,y-.5,S+1,S+1)}
-function miniDraw(mx,my,k,big){const M=CITY,mw=M.w*k,mh=M.h*k,d=big?3:2;r('#0c0814',mx-1,my-1,mw+2,mh+2);hx.globalAlpha=big?1:.88;hx.drawImage(MINI,mx,my,mw,mh);hx.globalAlpha=1;
+function miniDraw(mx,my,k,big){const M=CITY,mw=M.w*k,mh=M.h*k,d=big?3:2;r('#0c0814',mx-1,my-1,mw+2,mh+2);hx.globalAlpha=big?1:.88;hx.drawImage(MINI,mx,my,mw,mh);hx.globalAlpha=1;if(typeof fogDraw==='function')fogDraw(mx,my,k);
  for(const x of M.ext){r('#0c0814',mx+x.x*k-d-1,my+x.y*k-d-1,d*2+2,d*2+2);r('#a8f080',mx+x.x*k-d,my+x.y*k-d,d*2,d*2)}
  for(const q of RUN.drops)if(q.q)r('#f070a8',mx+q.x*k-d,my+q.y*k-d,d*2,d*2);
  if(RUN.vehs)for(const v of RUN.vehs){const c=v.kind==='police'?(((time*6)|0)%2?'#ff3030':'#3060ff'):v.kind==='van'?'#ffa020':v.kind==='garbage'?'#3ac050':v.kind==='bus'?'#ffe040':v.wreck?'#ff8a20':'#c8c8d0';r(c,mx+v.x*k-1.5,my+v.y*k-1.5,big||v.kind!=='car'?3:2,big||v.kind!=='car'?3:2)}

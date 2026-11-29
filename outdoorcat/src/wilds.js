@@ -297,7 +297,7 @@ function curioMark(){const L=RUN&&RUN.curioTodo;if(!L||!RUN.digs||!RUN.digs.some
 /* ---------------- the town map: wild places ---------------- */
 (()=>{const hm=hudMap;hudMap=function(){hm();const M=CITY;if(!M.wilds)return;const top=22,AH=VH-top-20,LW=Math.min(190,VW*.36),AW=VW-LW-28,k0=Math.min(AH/M.h,AW/M.w),k=mapZ?k0*4:k0;
  const ox=10+(mapZ?AW/2-mapC[0]*k:(AW-M.w*k)/2),oy=top+(mapZ?AH/2-mapC[1]*k:(AH-M.h*k)/2);hx.save();hx.beginPath();hx.rect(10,top,AW,AH);hx.clip();
- for(const P of M.wilds){const W=WILDS.find(w=>w.id===P.id),x=ox+P.x*k,y=oy+P.y*k,h=wildHave(P.id);if(h){gDiamond(x,y,W.c,mapZ?5:3.6);if(mapZ)text(W.n,x,y+7,1,W.c,'#0c0814','center')}else{gDot(x,y,'#5a6274','',mapZ?4.5:3);text('?',x,y-4,1,'#e8e4f5',null,'center')}}
+ for(const P of M.wilds){const W=WILDS.find(w=>w.id===P.id),x=ox+P.x*k,y=oy+P.y*k,h=wildHave(P.id);if(h){if(typeof wildIcon==='function')wildIcon(P.id,x,y,mapZ?16:10);else gDiamond(x,y,W.c,mapZ?5:3.6);if(mapZ)text(W.n,x,y+10,1,W.c,'#0c0814','center')}else{gDot(x,y,'#5a6274','',mapZ?4.5:3);text('?',x,y-4,1,'#e8e4f5',null,'center')}}
  hx.restore()}})();
 function gDiamond(x,y,c,s){hx.fillStyle='#0c0814';hx.beginPath();hx.moveTo(x,y-s-1.6);hx.lineTo(x+s+1.6,y);hx.lineTo(x,y+s+1.6);hx.lineTo(x-s-1.6,y);hx.closePath();hx.fill();hx.fillStyle=c;hx.beginPath();hx.moveTo(x,y-s);hx.lineTo(x+s,y);hx.lineTo(x,y+s);hx.lineTo(x-s,y);hx.closePath();hx.fill()}
 (()=>{const ml=mapLegend;mapLegend=function(){const L=ml(),i=L.findIndex(e=>e[0]==='find'),n=WILDS.filter(W=>wildHave(W.id)).length;L.splice(i<0?L.length:i,0,['wild','WILD PLACES: '+n+'/'+WILDS.length+' FOUND (? = NOT YET)','#c8a0ff']);return L}})();

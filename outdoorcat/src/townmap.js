@@ -42,7 +42,7 @@ function hudMap(){r('rgba(12,8,20,.97)',0,0,VW,VH);if(!MINI)miniBuild();const M=
  ctext('FAIRLOOK GROVE',4,2,'#ffd94d');
  /* where the map sits: whole, it is centred in its box; zoomed, it is centred on where you look */
  const ox=10+(mapZ?AW/2-mapC[0]*k:(AW-M.w*k)/2),oy=top+(mapZ?AH/2-mapC[1]*k:(AH-M.h*k)/2),P=(x,y)=>[ox+x*k,oy+y*k];
- hx.save();hx.beginPath();hx.rect(10,top,AW,AH);hx.clip();r('#0c0814',10,top,AW,AH);hx.drawImage(MINI,ox,oy,M.w*k,M.h*k);
+ hx.save();hx.beginPath();hx.rect(10,top,AW,AH);hx.clip();r('#0c0814',10,top,AW,AH);hx.drawImage(MINI,ox,oy,M.w*k,M.h*k);if(typeof fogDraw==='function')fogDraw(ox,oy,k);
  /* places, by name, when close */
  if(mapZ){const seen=new Set();for(const p of PLACES){if(seen.has(p[0]))continue;seen.add(p[0]);const[x,y]=P((p[1]+p[3])/2*MU,(p[2]+p[4])/2*MU);if(x<10||x>10+AW||y<top||y>top+AH)continue;text(p[0],x,y+7,1,'#e8e4f5','#0c0814','center')}}
  const Pl=nbPlaces(M),S=M.site,W=wwSite(M);

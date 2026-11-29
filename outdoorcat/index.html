@@ -669,7 +669,19 @@ function houseD(M,x,y,w,h,face,rnd,kind,pal){const cx=x+w/2,cz=y+h/2,ry=[0,Math.
   const W=(px,pz,ax)=>{const s3=ax?[.8,9,11]:[11,9,.8],g3=ax?[.5,7,9]:[9,7,.5];b.box(px,wy,pz,...s3,'#f8f4ec');b.box(px+(ax?Math.sign(px)*.35:0),wy,pz+(ax?0:Math.sign(pz)*.35),...g3,'#7aa8c8','#c8e4f4')};
   for(const wx of fwin)W(wx,z,false);
   if(ht>28)for(const wx of fwin){const b2=b;b2.box(wx,ht*.72,z,11,9,.8,'#f8f4ec');b2.box(wx,ht*.72,z+.35,9,7,.5,'#7aa8c8','#c8e4f4')}
-  for(const s2 of[-1,1])W(s2*(W2+.45),0,true);for(const u of[-.25,.25])W(u*FW,-F2-.45,false)});
+  for(const s2 of[-1,1])W(s2*(W2+.45),0,true);for(const u of[-.25,.25])W(u*FW,-F2-.45,false);
+  /* the finishing touches, chosen by where the house is (not by the town's dice) */
+  {const h0=hh(x,y,11),h1=hh(x,y,12),h2=hh(x,y,13),h3=hh(x,y,14),tr='#f4f0e8';
+   for(const sx of[-1,1])for(const sz of[-1,1])b.box(sx*(W2+.15),ht/2,sz*(F2+.15),1.6,ht,1.6,tr,tr);
+   b.box(0,ht-.6,F2+.4,FW+1,1.2,.6,tr,tr);
+   if(along)b.box(0,ht+rh+.3,0,2*Lr+1.2,1,2.2,shade(roof,.55),shade(roof,.7));else b.box(0,ht+rh+.3,0,2.2,1,2*Lr+1.2,shade(roof,.55),shade(roof,.7));
+   const shc=['#2a4a3a','#3a3a48','#6a2a2a','#2a3a5a','#f0ece4','#4a3a2a'][(h1*6)|0];
+   for(const wx of fwin){if(h0<.6)for(const sx of[-1,1])b.box(wx+sx*7.4,wy,z+.25,2.8,9.6,.6,shade(shc,.85),shc);
+    if(h2<.4){b.box(wx,wy-6.2,z+1.4,11,2.4,2.6,'#8a5a3a','#a87a48');for(let i=0;i<4;i++)b.box(wx-3.6+i*2.4,wy-4.4,z+1.4,1.8,1.8,1.8,['#f070a8','#f8e070','#e84a4a','#ffffff'][(i+((h2*40)|0))%4])}}
+   b.box(dx+6,12,z+.6,1.4,2.2,1.2,'#3a3a3a');b.box(dx+6,12,z+1.1,1,1.6,.4,'#ffe9a0');
+   if(h3<.6){const spots=[];for(let u=-W2+6;u<=W2-6;u+=9){if(Math.abs(u-dx)<8||(garage&&Math.abs(u-gx)<12))continue;spots.push(u)}
+    if(spots.length){const lo=Math.min(...spots)-4,hi=Math.max(...spots)+4;b.box((lo+hi)/2,.35,z+4,hi-lo,.7,6,'#4a3020','#5a3c24')}
+    spots.forEach((u,i)=>{if((i+((h3*10)|0))%3===2){for(let j=0;j<3;j++)b.box(u-2+j*2,2.4,z+3.6+(j%2),1.6,1.6,1.6,['#f070a8','#f8e070','#b090f0'][(j+i)%3])}else b.sph(u,3.4,z+4,4.6,3.8,3.6,6,4,'#2a6a2c','#5ab048')})}}});
  const B=M.blds[M.blds.length-1];B.win=[];
  if(kind==='house'){const wy=ht>28?ht*.36:ht*.56;for(const u of[-.38,0,.38]){const wx=u*FW;if(Math.abs(wx-dx)<11||(garage&&Math.abs(wx-gx)<15)||Math.abs(wx)>W2-6)continue;const q=wp(wx,F2+1.4);B.win.push([q[0],wy,q[1]])}
   if(!B.win.length){const q=wp(dx,F2+1.4);B.win.push([q[0],9,q[1]])}}
@@ -681,6 +693,7 @@ function houseD(M,x,y,w,h,face,rnd,kind,pal){const cx=x+w/2,cz=y+h/2,ry=[0,Math.
  if(garage){const L2=reach(gx);if(L2>6){rect(gx-10,F2,gx+10,F2+L2,CONC,.3);
    if(L2>58&&rnd()<.4){const a=wp(gx,F2+8+23),cw=face<2?22:46,ch=face<2?46:22,X=a[0]-cw/2,Y=a[1]-ch/2;if(!mapBlocked(M,a[0],a[1],12))car(M,X,Y,['#c03a3a','#3a6ac0','#e8e0d0','#3a8a5a','#e8b030','#888a90','#2a2a30'][(rnd()*7)|0],face>=2)}}}
  if(kind==='house'){const L3=reach(dx);if(L3>6){rect(dx-2.6,F2+5,dx+2.6,F2+L3,PATHC,.28);
+   if(L3>24&&hh(x,y,15)<.7)for(let lz=F2+8;lz<F2+L3-6;lz+=12){const q1=wp(-W2+1,lz+3),q2=wp(W2-1,lz+3),q3=wp(0,lz+3);if(M.cell(q1[0],q1[1])!==0||M.cell(q2[0],q2[1])!==0||M.cell(q3[0],q3[1])!==0)break;rect(-W2+1,lz,W2-1,lz+6,'#5f9d41',.06)}
    /* a mailbox where the walk meets the street */
    const m=wp(dx+6,F2+L3-6);opAt(M,m[0],m[1],b=>{b.box(m[0],4,m[1],1,8,1,'#5a4a3a');b.box(m[0],8.6,m[1],3,2.6,4.4,'#3a3a40','#5a5a62');b.box(m[0]+1.7,9.4,m[1],.3,2.6,.8,'#e84a4a')})}}}
 function shop(M,x,y,w,h,wall,awn,ht){ht=ht||42;solid(M,x,y,w,h);
@@ -696,10 +709,21 @@ function fenceV(M,x,y0,y1,gaps,col,ht){gaps=(gaps||[]).slice().sort((a,b)=>a[0]-
  for(const g of gaps){if(g[0]>y)seg.push([y,g[0]]);y=g[1]}if(y<y1)seg.push([y,y1]);
  for(const s of seg){solid(M,x-1.5,s[0],3,s[1]-s[0]);M.solids[M.solids.length-1].fence=1;(M.fences||(M.fences=[])).push({x0:x,y0:s[0],x1:x,y1:s[1],ht:ht||12});M.ops.push(b=>{const c=col||'#e8e0d0',h2=ht||12;b.box(x,h2*.55,(s[0]+s[1])/2,1.2,h2*.7,s[1]-s[0],shade(c,.8),c);
    for(let pz=s[0];pz<=s[1]+.1;pz+=Math.max(10,(s[1]-s[0])/Math.max(1,Math.round((s[1]-s[0])/22))))b.box(x,h2/2,pz,2,h2,2,shade(c,.7),c)})}}
-function tree(M,x,y,s,pine){s=s||1;solid(M,x-4,y-4,8,8);M.trees.push({x,y,s,pine:!!pine});opAt(M,x,y,b=>{b.cyl(x,0,y,3.2*s,2.2*s,22*s,6,'#5a3a20','#7a5230');
-  if(pine){b.cyl(x,14*s,y,15*s,0,26*s,7,'#1c5a30','#3c8a48');b.cyl(x,28*s,y,10*s,0,22*s,7,'#226a38','#4ca058')}
-  else{b.sph(x,32*s,y,17*s,14*s,16*s,8,6,'#2c7028','#68c850');b.sph(x+8*s,41*s,y-3*s,10*s,9*s,10*s,7,5,'#3c8840','#80e060');b.sph(x-9*s,38*s,y+4*s,9*s,8*s,9*s,7,5,'#2c7028','#60c048')}})}
-function bush(M,x,y,r){r=r||12;M.bushes.push({x,y,r});opAt(M,x,y,b=>{b.sph(x,r*.5,y,r,r*.72,r*.9,7,5,'#1c5a24','#4ca83c');b.sph(x+r*.6,r*.4,y+r*.3,r*.6,r*.5,r*.6,6,4,'#226a2c','#58b848');b.sph(x-r*.55,r*.42,y-r*.2,r*.62,r*.5,r*.6,6,4,'#1c5a24','#44a038')})}
+/* a number from 0 to 1 that only depends on where a thing is: variety without touching the town's dice */
+const hh=(a,b,k)=>{const s=Math.sin(a*127.1+b*311.7+(k||0)*74.7)*43758.5453;return s-Math.floor(s)};
+const tint=(c,k)=>shade(c,k);
+function tree(M,x,y,s,pine){s=s||1;solid(M,x-4,y-4,8,8);M.trees.push({x,y,s,pine:!!pine});const v=hh(x,y),g=.88+hh(y,x)*.24,k=hh(x,y,3);opAt(M,x,y,b=>{
+  if(pine){b.cyl(x,0,y,3.2*s,2.2*s,22*s,6,'#5a3a20','#7a5230');const P=k<.5;b.cyl(x,10*s,y,17*s,0,24*s,7,tint('#1c5a30',g),tint('#3c8a48',g));b.cyl(x,22*s,y,13*s,0,22*s,7,tint('#226a38',g),tint('#4ca058',g));if(P)b.cyl(x,34*s,y,8*s,0,18*s,7,tint('#226a38',g),tint('#56aa60',g));return}
+  if(v<.14){/* a birch: white bark, light leaves */b.cyl(x,0,y,2.4*s,1.6*s,30*s,6,'#e8e4dc','#f8f4ec');for(let i=0;i<4;i++)b.box(x,6*s+i*6*s,y+2.2*s,2.4*s,1*s,.4,'#3a3a3a');
+   b.sph(x,36*s,y,12*s,15*s,12*s,8,6,tint('#5a9a3a',g),tint('#a8e070',g));b.sph(x+5*s,44*s,y+2*s,8*s,9*s,8*s,7,5,tint('#6aa840',g),tint('#b8f080',g));return}
+  if(v<.26){/* a poplar: tall and narrow */b.cyl(x,0,y,2.6*s,1.8*s,16*s,6,'#5a3a20','#7a5230');b.sph(x,36*s,y,9*s,26*s,9*s,8,6,tint('#2a6a2c',g),tint('#5ab048',g));return}
+  b.cyl(x,0,y,3.2*s,2.2*s,22*s,6,'#5a3a20','#7a5230');b.cyl(x+4*s,18*s,y,1.2*s,.8*s,10*s,5,'#5a3a20');
+  let c1='#2c7028',c2='#68c850',c3='#80e060';if(v<.34){c1='#a85a28';c2='#e8a040';c3='#f8c060'}else if(v<.4){c1='#4a8a3a';c2='#9ad060';c3='#f8b8d0'}
+  if(v<.6){/* a round maple */b.sph(x,32*s,y,19*s,15*s,18*s,9,6,tint(c1,g),tint(c2,g));b.sph(x+7*s,40*s,y-4*s,11*s,9*s,11*s,7,5,tint(c1,g*1.08),tint(c3,g));b.sph(x-8*s,39*s,y+5*s,10*s,8*s,10*s,7,5,tint(c1,g),tint(c2,g))}
+  else{b.sph(x,32*s,y,17*s,14*s,16*s,8,6,tint(c1,g),tint(c2,g));b.sph(x+8*s,41*s,y-3*s,10*s,9*s,10*s,7,5,tint('#3c8840',g),tint(c3,g));b.sph(x-9*s,38*s,y+4*s,9*s,8*s,9*s,7,5,tint(c1,g),tint('#60c048',g));b.sph(x+2*s,46*s,y+6*s,7*s,6*s,7*s,6,4,tint('#3c8840',g),tint(c3,g))}
+  if(v>=.34&&v<.4)for(let i=0;i<10;i++){const a=i*2.4;b.box(x+Math.cos(a)*15*s,30*s+(i%3)*5*s,y+Math.sin(a)*15*s,2*s,2*s,2*s,'#f8a8c8','#ffd8e8')}})}
+function bush(M,x,y,r){r=r||12;M.bushes.push({x,y,r});const g=.86+hh(x,y,5)*.26,fl=hh(y,x,6);opAt(M,x,y,b=>{b.sph(x,r*.5,y,r,r*.72,r*.9,7,5,tint('#1c5a24',g),tint('#4ca83c',g));b.sph(x+r*.6,r*.4,y+r*.3,r*.6,r*.5,r*.6,6,4,tint('#226a2c',g),tint('#58b848',g));b.sph(x-r*.55,r*.42,y-r*.2,r*.62,r*.5,r*.6,6,4,tint('#1c5a24',g),tint('#44a038',g));
+  if(fl<.3){const fc=['#f070a8','#f8e070','#ffffff','#e84a4a','#b090f0'][(fl*16|0)%5];for(let i=0;i<7;i++){const a=i*2.3;b.box(x+Math.cos(a)*r*.7,r*(.7+(i%2)*.2),y+Math.sin(a)*r*.6,2,2,2,fc)}}})}
 function car(M,x,y,col,horiz){const w=horiz?46:22,h=horiz?22:46;solid(M,x,y,w,h);M.solids[M.solids.length-1].car=1;M.cars.push({x,y,w,h});
  opAt(M,x,y,b=>{const cx=x+w/2,cz=y+h/2;b.box(cx,6,cz,w,8,h,shade(col,.7),col);b.box(cx,13,cz,horiz?w*.56:w*.86,7,horiz?h*.86:h*.56,'#28303c','#8ab0c8');b.box(cx,17,cz,horiz?w*.5:w*.8,1.4,horiz?h*.8:h*.5,shade(col,.9),col);
   for(const[sx,sz]of[[-1,-1],[1,-1],[-1,1],[1,1]])b.box(cx+sx*(w/2-(horiz?8:0)),3,cz+sz*(h/2-(horiz?0:8)),horiz?8:3,6,horiz?3:8,'#18141c')})}
@@ -1039,6 +1063,40 @@ const hideSpot=(M,x,y)=>inBush(M,x,y)||underCar(M,x,y);
 function inBush(M,x,y){if(M.bg){const gw=M.sgw,gh=M.bg.length/gw,c=clamp((x/SG|0)+1,1,gw-2),r=clamp((y/SG|0)+1,1,gh-2);for(let j=r-1;j<=r+1;j++)for(let i=c-1;i<=c+1;i++)for(const b of M.bg[j*gw+i])if(Math.hypot(x-b.x,y-b.y)<b.r*.85)return true;return false}
  for(const b of M.bushes)if(Math.hypot(x-b.x,y-b.y)<b.r*.85)return true;return false}
 const HOME=buildHome(),CITY=buildCity();
+/* =====================================================================
+   OUTDOOR CAT — THE GROUND, CLOSER UP
+   Added to each piece of town as it is built, and only from where things
+   are (never the town's dice), so the same street always looks the same:
+     LAWNS      soft patches a shade lighter or darker, and bare dirt here
+                and there; grass tufts along the sidewalks
+     SIDEWALKS  slab joints every few steps, and a pale curb where they
+                meet the road
+     ROADS      patched asphalt, the odd crack
+     PARKS      fallen leaves and little wildflowers
+   ===================================================================== */
+(()=>{const M=CITY,S=MCELL,cg=M.cg,cols=M.cols,rows=M.rows,at=(c,r)=>c<0||r<0||c>=cols||r>=rows?-1:cg[r*cols+c];
+ const uv=(p)=>[p[0]/40,p[2]/40];
+ const tri=(b,p1,p2,p3,col)=>{if((p2[0]-p1[0])*(p3[2]-p1[2])-(p2[2]-p1[2])*(p3[0]-p1[0])>0){const t=p2;p2=p3;p3=t}b.quad(p1,p2,p3,p3,col,col,col,col,[...uv(p1),...uv(p2),...uv(p3),...uv(p3)])};
+ const flat=(b,x0,z0,x1,z1,y,col)=>b.quad([x0,y,z1],[x1,y,z1],[x1,y,z0],[x0,y,z0],col,col,col,col,[x0/40,z1/40,x1/40,z1/40,x1/40,z0/40,x0/40,z0/40]);
+ const blob=(b,x,z,r,y,col,k)=>{const n=7,P=[];for(let i=0;i<n;i++){const a=i/n*6.283+hh(x,z,k+i)*.5,rr=r*(.7+hh(z,x,k+i)*.5);P.push([x+Math.cos(a)*rr,y,z+Math.sin(a)*rr])}const c0=[x,y,z];for(let i=0;i<n;i++)tri(b,c0,P[i],P[(i+1)%n],col)};
+ const G1=shade(GRASS,1.07),G2=shade(GRASS,.93),DI='#8a7450',CURB='#d4d0c6',JOINT=shade(WALK,.82),PATCH=shade(ROAD,1.12),CRACK=shade(ROAD,.7),LEAF=['#c8782a','#d89a3a','#a85a28','#e8b848'],WF=['#f8e070','#ffffff','#f070c8','#b090f0'];
+ M.detailTile=(t,g,m)=>{const c0=Math.max(0,Math.floor(t.kx*MAPCH/S)),c1=Math.min(cols,Math.floor((t.kx+1)*MAPCH/S)),r0=Math.max(0,Math.floor(t.ky*MAPCH/S)),r1=Math.min(rows,Math.floor((t.ky+1)*MAPCH/S));
+  for(let r=r0;r<r1;r++)for(let c=c0;c<c1;c++){const k=cg[r*cols+c],x=c*S,z=r*S,h=hh(c,r);
+   if(k===0){
+    if(h<.006)blob(g,x+3,z+3,8+hh(r,c)*10,.04,hh(c,r,2)<.5?G1:G2,c);
+    else if(h<.0075)blob(g,x+3,z+3,5+hh(r,c)*6,.05,DI,c+3);
+    else{/* tufts along the sidewalk edge */const nb=at(c+1,r)===2||at(c-1,r)===2||at(c,r+1)===2||at(c,r-1)===2;if(nb&&h>.9){const tx=x+hh(r,c,4)*S,tz=z+hh(c,r,5)*S;for(let i=0;i<3;i++){const a=i*2.1+h*6;m.box(tx+Math.cos(a)*.8,1.2,tz+Math.sin(a)*.8,.5,2.4+i*.5,.5,'#4a8a30','#78c050')}}}}
+   else if(k===2){
+    if(c%3===0&&at(c-1,r)===2)flat(g,x-.25,z,x+.25,z+S,.05,JOINT);
+    if(r%3===0&&at(c,r-1)===2)flat(g,x,z-.25,x+S,z+.25,.05,JOINT);
+    if(at(c+1,r)===1)flat(g,x+S-1,z,x+S,z+S,.07,CURB);if(at(c-1,r)===1)flat(g,x,z,x+1,z+S,.07,CURB);
+    if(at(c,r+1)===1)flat(g,x,z+S-1,x+S,z+S,.07,CURB);if(at(c,r-1)===1)flat(g,x,z,x+S,z+1,.07,CURB)}
+   else if(k===1){
+    if(h<.004)flat(g,x,z,x+S*(1.5+hh(r,c)*2),z+S*(1+hh(c,r,7)),.035,PATCH);
+    else if(h<.006){const a=hh(r,c,8)*3.14;flat(g,x+2,z+2,x+2+Math.abs(Math.cos(a))*6+.4,z+2+Math.abs(Math.sin(a))*6+.4,.035,CRACK)}}
+   else if(k===3){
+    if(h<.05){const lx=x+hh(r,c,9)*S,lz=z+hh(c,r,10)*S;flat(g,lx,lz,lx+1.4,lz+1,.05,LEAF[(h*400|0)%4])}
+    else if(h<.07){const lx=x+hh(r,c,11)*S,lz=z+hh(c,r,12)*S;m.box(lx,.9,lz,.3,1.8,.3,'#4a8a30');m.box(lx,2,lz,1.3,.6,1.3,WF[(h*500|0)%4])}}}}})();
 /* =====================================================================
    OUTDOOR CAT — rules
    An extraction game with claws instead of guns.
@@ -1537,31 +1595,49 @@ function buildMeshes(){let b;
  buildCast();buildAnimals();buildProps();buildDecor();buildTraffic();buildNeighbors();buildGood();buildWeather();buildLoot();buildIndoors();buildTeam();buildSouth();buildStorm();buildHeist();buildWaterworks();buildSite();buildEscape();buildLF();buildWilds();buildCraft();buildNightWild();buildHomeUp();buildDenChest();
  for(const M of[HOME,CITY])buildMap(M)}
 
+/* ---------- the people: the engine's rig and proportions, rounder parts (still low-poly) ---------- */
+human=function(o){const m={},sk=o.skin||SKIN,sl=o.sleeve||o.top,sl2=o.sleeve2||o.top2||o.top;let b;
+ b=new MB();if(o.dress)b.cyl(0,-4.1,0,6,4.2,5.7,10,o.top,o.top2);else{b.sph(0,1.3,0,4.3,1.7,2.7,8,4,o.pant,o.pant);if(o.belt)b.cyl(0,1.75,0,4.4,4.4,1.1,10,o.belt,o.belt)}m.pelvis=b.done();
+ b=new MB();if(o.dress)b.cyl(0,-.7,0,4.3,3.8,5.7,10,o.top,o.top2);else{b.sph(0,2.6,0,4.4,3,2.8,10,6,o.top,o.top2);for(const sx of[-1,1])b.sph(sx*3.5,4.3,0,1.7,1.4,1.7,6,4,o.top,o.top2)}m.chest=b.done();
+ b=new MB();b.cyl(0,-3.2,0,1.3,1.2,3.3,7,sl,sl2);m.uarm=b.done();
+ b=new MB();b.cyl(0,-2.6,0,1.2,1.05,2.7,7,sl,sl2);b.sph(0,-2.9,0,1.6,1.6,1.6,6,4,sk);m.farm=b.done();
+ b=new MB();b.cyl(0,-3.3,0,1.6,1.45,3.3,7,o.pant2||o.pant,o.pant);m.thigh=b.done();
+ b=new MB();b.cyl(0,-2.6,0,1.45,1.35,2.7,7,o.pant,o.pant);b.sph(0,-2.6,.55,1.7,.95,2.2,7,4,o.boot||BOOT,o.boot||BOOT);m.shin=b.done();
+ b=new MB();b.sph(0,4.6,0,5,4.8,4.8,8,6,shade(sk,.86),sk);
+ if(!o.noeyes){b.box(-1.9,4.5,4.5,1.2,1.8,.7,K);b.box(1.9,4.5,4.5,1.2,1.8,.7,K);b.box(-1.7,5.1,4.85,.4,.4,.2,'#ffffff');b.box(2.1,5.1,4.85,.4,.4,.2,'#ffffff')}
+ o.head(b);m.head=b.done();return m};
 /* ---------- the people, and Louie (as in Rootdeep 64's models.js) ---------- */
 function buildCast(){let b;
  CAST.WILL=human({top:'#30a898',top2:'#78e0c8',pant:'#2a8a7c',belt:'#583828',head:b=>{b.sph(0,6.4,-.2,5.5,3.9,5.4,8,5,'#9a5a2c','#c88848');b.box(0,5.5,4.7,7.2,1,3.2,'#9a5a2c','#c88848');b.sph(0,10,0,.9,.9,.9,5,3,'#c88848')}});
  CAST.ERIN=human({dress:1,top:'#9070d0',top2:'#c0a8f0',pant:SKIN,sleeve:'#9070d0',sleeve2:'#c0a8f0',head:b=>{b.sph(0,5.6,-1.1,5.7,5.4,5.3,8,6,'#b84828','#e87848');b.box(0,1.2,-3.8,8.4,7.6,2.6,'#b84828','#e87848');b.box(-4.6,3,1,1.5,5.5,3,'#b84828','#e87848');b.box(4.6,3,1,1.5,5.5,3,'#b84828','#e87848')}});
  CAST.MARCUS=human({top:'#e88020',top2:'#f8c060',pant:'#3a3a48',sleeve:'#e8e0d0',sleeve2:'#ffffff',head:b=>{b.sph(0,6.5,-.2,5.4,3.8,5.3,8,5,'#284878','#5080b8');b.box(0,5.6,4.9,7.4,1,3.6,'#284878');b.box(0,1.9,3.5,6.6,3,2.8,'#704828','#8a6038');b.box(-4,3,2,1.4,3.6,2.6,'#704828');b.box(4,3,2,1.4,3.6,2.6,'#704828')}});
  const L={},o='#e89040',e='#fff0d8',k='#30201c';
- b=new MB();b.box(0,0,0,7.6,5.8,11,o,'#f0a050');b.box(0,-2.4,.6,6,1.4,9,e);b.box(0,-.4,5,6.4,4.6,2,e);L.body=b.done();
- b=new MB();b.box(0,0,1,6.4,5.6,5.6,o,'#f0a050');b.box(0,-1.1,4.6,3.6,2.9,3,e);b.box(0,-.2,6.2,1.5,1.2,.9,k);b.box(-2.9,-1,2.2,.9,2.4,3,e);b.box(2.9,-1,2.2,.9,2.4,3,e);
+ b=new MB();b.sph(0,0,0,3.9,3,6,8,6,o,'#f0a050');b.sph(0,-.2,3.6,3.5,2.9,2.8,7,5,o,'#f0a050');b.sph(0,.2,-3.8,3.6,2.9,2.7,7,5,o,'#f0a050');b.sph(0,-1.8,.6,3,1.4,4.8,7,4,e,e);b.sph(0,-.4,4.9,2.9,2.4,1.5,6,4,e,e);L.body=b.done();
+ b=new MB();b.sph(0,.2,1,3.3,2.9,2.9,8,6,o,'#f0a050');b.sph(0,-1.1,4.4,1.9,1.5,1.7,6,4,e,e);b.box(-1.5,1.5,4.05,.3,.3,.2,'#ffffff');b.box(1.5,1.5,4.05,.3,.3,.2,'#ffffff');b.box(0,-.2,6.2,1.5,1.2,.9,k);b.box(-2.9,-1,2.2,.9,2.4,3,e);b.box(2.9,-1,2.2,.9,2.4,3,e);
  b.box(-1.7,1,3.9,1,1.4,.5,k);b.box(1.7,1,3.9,1,1.4,.5,k);b.cyl(-2.2,2.6,.2,1.5,0,3,4,o,k);b.cyl(2.2,2.6,.2,1.5,0,3,4,o,k);L.head=b.done();
- b=new MB();b.box(0,-2.3,0,1.9,4.6,1.9,o);b.box(0,-4.2,.2,2,.9,2.2,e);L.leg=b.done();
+ b=new MB();b.cyl(0,-4.4,0,1.05,.95,4.4,6,o,o);b.sph(0,-4.2,.35,1.15,.75,1.35,6,4,e,e);L.leg=b.done();
  b=new MB();b.sph(0,2,-1,1.7,2.4,2.4,6,4,o,e);b.sph(0,3.6,.4,1.4,1.4,1.6,5,3,e);L.tail=b.done();
  CAST.LOUIE=L}
 
 /* ---------- four-legged things, on Louie's rig ---------- */
-function mkCat(o){const m={},f=o.fur,f2=o.fur2||f,w=o.white||'#fff8ec';let b;for(const back of[0,1]){
- b=new MB();b.box(0,0,0,5.6,5,11.4,f,f2);b.box(0,-2.1,.4,4.6,1.2,9,o.belly||w);b.box(0,-.6,5.2,5,3.6,1.6,o.belly||w);
- if(o.patch)for(const p of o.patch)b.box(p[1],p[2],p[3],p[4],p[5],p[6],p[0]);
- if(o.stripe)for(const z of[-3.6,-1.2,1.2,3.4])b.box(0,2.2,z,5.8,.9,1,o.stripe);
- if(o.collar){b.box(0,.4,5.9,5.9,5.4,1,o.collar);b.box(0,-2.6,6.4,1.3,1.5,.5,'#ffd94d')}m.body=b.done();
- b=new MB();b.box(0,.2,1.6,6.2,5.2,5,f,f2);b.box(0,-1.2,4.3,3,2,1.4,w);b.box(0,-.6,5.1,1,.8,.5,'#f08aa0');
- b.box(-1.7,.9,4.1,1.3,1.5,.5,o.eye||'#68d050');b.box(1.7,.9,4.1,1.3,1.5,.5,o.eye||'#68d050');b.box(-1.7,.9,4.3,.5,1.3,.3,K);b.box(1.7,.9,4.3,.5,1.3,.3,K);
- /* ears up, or flat back (scared, angry, a chase on) */if(back){b.cyl(-2.6,2.2,.4,1.7,0,o.torn?1:1.6,4,o.ear||f,'#f0a0b0');b.cyl(2.6,2.2,.4,1.7,0,1.6,4,o.ear||f,'#f0a0b0')}else{b.cyl(-2.1,2.5,1.4,1.6,0,o.torn?1.6:3.2,4,o.ear||f,'#f0a0b0');b.cyl(2.1,2.5,1.4,1.6,0,3.2,4,o.ear||f,'#f0a0b0')}if(o.hpatch)for(const p of o.hpatch)b.box(p[1],p[2],p[3],p[4],p[5],p[6],p[0]);
- if(o.stripe){b.box(0,2.9,2,1,.5,3,o.stripe);b.box(-1.8,2.9,2.4,.8,.5,2,o.stripe);b.box(1.8,2.9,2.4,.8,.5,2,o.stripe)}if(back)m.headB=b.done();else m.head=b.done()}
- b=new MB();b.box(0,-2.3,0,1.7,4.6,1.7,f);b.box(0,-4,.2,1.9,1.2,2.1,o.sock||f2);m.leg=b.done();
- b=new MB();b.box(0,2.4,-1,1.3,5.4,1.3,f,f2);b.box(0,6,-1.7,1.3,3,1.3,f2,o.tip||f2);if(o.stripe){b.box(0,2,-1,1.5,.8,1.5,o.stripe);b.box(0,4.2,-1,1.5,.8,1.5,o.stripe)}m.tail=b.done();return m}
+function mkCat(o){const m={},f=o.fur,f2=o.fur2||f,w=o.white||'#fff8ec',bl=o.belly||w,st=o.stripe;let b;
+ /* rounder than it was, still low-poly: an oval body with a chest and hips, a round head with cheeks and a muzzle */
+ const ytop=z=>2.55*Math.sqrt(Math.max(0,1-(z/6)*(z/6)));
+ for(const back of[0,1]){
+ b=new MB();b.sph(0,0,0,2.9,2.6,6,8,6,f,f2);b.sph(0,-.2,3.4,2.75,2.5,2.7,7,5,f,f2);b.sph(0,.25,-3.6,2.85,2.55,2.6,7,5,f,f2);
+ b.sph(0,-1.45,.4,2.2,1.2,4.6,7,4,bl,bl);b.sph(0,-.5,4.9,2.1,1.9,1.3,6,4,bl,bl);
+ if(o.patch)for(const p of o.patch)b.sph(p[1],p[2]*.9,p[3],p[4]*.55,Math.max(.6,p[5]*.5),p[6]*.55,6,4,p[0],p[0]);
+ if(st){for(const z of[-3.8,-1.6,.6,2.8]){const y=ytop(z),wd=5.4*Math.sqrt(Math.max(.15,1-(z/6)*(z/6)));b.box(0,y-.12,z,wd*.66,.42,.85,st,st)}}
+ if(o.collar){b.xf(0,.5,5.3,1.5708,0,0);b.cyl(0,-.65,0,2.75,2.75,1.3,10,o.collar,o.collar);b.rst();b.sph(0,-2.2,6.1,.75,.75,.45,6,4,'#ffd94d','#fff3b0')}m.body=b.done();
+ b=new MB();b.sph(0,.35,1.6,3.25,2.85,2.75,8,6,f,f2);b.sph(-1.45,-.6,3.1,1.25,1,1.05,6,4,f2,f2);b.sph(1.45,-.6,3.1,1.25,1,1.05,6,4,f2,f2);b.sph(0,-1.05,3.65,1.05,.8,.95,6,4,w,w);
+ b.box(0,-.35,4.4,.95,.7,.45,'#f08aa0');
+ const E=o.eye||'#68d050';for(const sx of[-1,1]){b.box(sx*1.45,.95,4.05,1.35,1.65,.5,E);b.box(sx*1.45,.95,4.3,.5,1.4,.3,K);b.box(sx*1.25,1.45,4.42,.35,.35,.2,'#ffffff');b.box(sx*2.35,-.85,3.75,1.5,.08,.08,'#e8e4dc');b.box(sx*2.3,-.5,3.75,1.4,.08,.08,'#e8e4dc')}
+ if(back){b.cyl(-2.6,2.2,.4,1.7,0,o.torn?1:1.6,4,o.ear||f,'#f0a0b0');b.cyl(2.6,2.2,.4,1.7,0,1.6,4,o.ear||f,'#f0a0b0')}else{b.cyl(-2.05,2.45,1.4,1.45,0,o.torn?1.4:2.7,4,o.ear||f,'#f0a0b0');b.cyl(2.05,2.45,1.4,1.45,0,2.7,4,o.ear||f,'#f0a0b0')}
+ if(o.hpatch)for(const p of o.hpatch)b.sph(p[1],p[2]*.95,p[3]+.3,p[4]*.6,Math.max(.6,p[5]*.6),p[6]*.6,6,4,p[0],p[0]);
+ if(st){b.box(0,3,1.6,.7,.22,2.2,st,st);b.box(-1.1,2.85,2.1,.5,.22,1.4,st,st);b.box(1.1,2.85,2.1,.5,.22,1.4,st,st)}
+ if(back)m.headB=b.done();else m.head=b.done()}
+ b=new MB();b.cyl(0,-4.4,0,.95,.85,4.4,6,f,f2);b.sph(0,-4.2,.35,1.05,.72,1.25,6,4,o.sock||f2,o.sock||f2);m.leg=b.done();
+ b=new MB();b.xf(0,0,-1,-.18,0,0);b.cyl(0,0,0,.85,.72,4.8,7,f,f2);if(st)for(const y of[1.4,3.2])b.cyl(0,y,0,.92,.88,.8,7,st,st);b.rst();b.xf(0,4.7,-1.85,-.55,0,0);b.cyl(0,0,0,.72,.5,3,7,f2,f2);b.sph(0,3,0,.55,.7,.55,6,4,o.tip||f2,o.tip||f2);b.rst();m.tail=b.done();return m}
 /* you: the coat and collar picked on the cat screen; built the first time each pair is needed */
 const CATM={};
 function catModel(coat,collar){const k=coat+','+collar;return CATM[k]||(CATM[k]=mkCat(Object.assign({},COATS[coat],{collar:COLLARS[collar][1]})))}
@@ -1727,7 +1803,7 @@ function buildMap(M){const CH=MAPCH,T=new Map(),tile=(x,y,all)=>{const kx=Math.f
  M.q=q;M.tiles=[...T.values()].map(c=>({x:c.x,y:c.y,kx:c.kx,ky:c.ky,all:c.all,job:c,built:false}));for(const t of M.tiles)if(t.all||!M.gen)tileBuild(M,t);
  for(const B of M.blds)B.mesh=null}
 function tileBuild(M,t){if(t.built)return;const c=t.job,R=c.rects;for(let i=0;i<R.length;i+=6)M.q(c.g,R[i],R[i+1],R[i+2],R[i+3],R[i+4],R[i+5]);
- if(M.smoothTile&&!t.all)M.smoothTile(t,c.g);for(const op of c.ops)op(c.m);
+ if(M.smoothTile&&!t.all)M.smoothTile(t,c.g);if(M.detailTile&&!t.all)M.detailTile(t,c.g,c.m);for(const op of c.ops)op(c.m);
  t.ground=c.g.v.length?c.g.done():null;t.mesh=c.m.v.length?c.m.done():null;t.built=true;t.job=null}
 function bldMesh(B){if(!B.mesh){const b=new MB();B.fn(b);B.mesh=b.done()}return B.mesh}
 /* spare time: build what the camera will need next, nearest first, a few milliseconds a frame */
@@ -4415,7 +4491,7 @@ function hudMap(){r('rgba(12,8,20,.97)',0,0,VW,VH);if(!MINI)miniBuild();const M=
  ctext('FAIRLOOK GROVE',4,2,'#ffd94d');
  /* where the map sits: whole, it is centred in its box; zoomed, it is centred on where you look */
  const ox=10+(mapZ?AW/2-mapC[0]*k:(AW-M.w*k)/2),oy=top+(mapZ?AH/2-mapC[1]*k:(AH-M.h*k)/2),P=(x,y)=>[ox+x*k,oy+y*k];
- hx.save();hx.beginPath();hx.rect(10,top,AW,AH);hx.clip();r('#0c0814',10,top,AW,AH);hx.drawImage(MINI,ox,oy,M.w*k,M.h*k);
+ hx.save();hx.beginPath();hx.rect(10,top,AW,AH);hx.clip();r('#0c0814',10,top,AW,AH);hx.drawImage(MINI,ox,oy,M.w*k,M.h*k);if(typeof fogDraw==='function')fogDraw(ox,oy,k);
  /* places, by name, when close */
  if(mapZ){const seen=new Set();for(const p of PLACES){if(seen.has(p[0]))continue;seen.add(p[0]);const[x,y]=P((p[1]+p[3])/2*MU,(p[2]+p[4])/2*MU);if(x<10||x>10+AW||y<top||y>top+AH)continue;text(p[0],x,y+7,1,'#e8e4f5','#0c0814','center')}}
  const Pl=nbPlaces(M),S=M.site,W=wwSite(M);
@@ -5288,7 +5364,7 @@ function curioMark(){const L=RUN&&RUN.curioTodo;if(!L||!RUN.digs||!RUN.digs.some
 /* ---------------- the town map: wild places ---------------- */
 (()=>{const hm=hudMap;hudMap=function(){hm();const M=CITY;if(!M.wilds)return;const top=22,AH=VH-top-20,LW=Math.min(190,VW*.36),AW=VW-LW-28,k0=Math.min(AH/M.h,AW/M.w),k=mapZ?k0*4:k0;
  const ox=10+(mapZ?AW/2-mapC[0]*k:(AW-M.w*k)/2),oy=top+(mapZ?AH/2-mapC[1]*k:(AH-M.h*k)/2);hx.save();hx.beginPath();hx.rect(10,top,AW,AH);hx.clip();
- for(const P of M.wilds){const W=WILDS.find(w=>w.id===P.id),x=ox+P.x*k,y=oy+P.y*k,h=wildHave(P.id);if(h){gDiamond(x,y,W.c,mapZ?5:3.6);if(mapZ)text(W.n,x,y+7,1,W.c,'#0c0814','center')}else{gDot(x,y,'#5a6274','',mapZ?4.5:3);text('?',x,y-4,1,'#e8e4f5',null,'center')}}
+ for(const P of M.wilds){const W=WILDS.find(w=>w.id===P.id),x=ox+P.x*k,y=oy+P.y*k,h=wildHave(P.id);if(h){if(typeof wildIcon==='function')wildIcon(P.id,x,y,mapZ?16:10);else gDiamond(x,y,W.c,mapZ?5:3.6);if(mapZ)text(W.n,x,y+10,1,W.c,'#0c0814','center')}else{gDot(x,y,'#5a6274','',mapZ?4.5:3);text('?',x,y-4,1,'#e8e4f5',null,'center')}}
  hx.restore()}})();
 function gDiamond(x,y,c,s){hx.fillStyle='#0c0814';hx.beginPath();hx.moveTo(x,y-s-1.6);hx.lineTo(x+s+1.6,y);hx.lineTo(x,y+s+1.6);hx.lineTo(x-s-1.6,y);hx.closePath();hx.fill();hx.fillStyle=c;hx.beginPath();hx.moveTo(x,y-s);hx.lineTo(x+s,y);hx.lineTo(x,y+s);hx.lineTo(x-s,y);hx.closePath();hx.fill()}
 (()=>{const ml=mapLegend;mapLegend=function(){const L=ml(),i=L.findIndex(e=>e[0]==='find'),n=WILDS.filter(W=>wildHave(W.id)).length;L.splice(i<0?L.length:i,0,['wild','WILD PLACES: '+n+'/'+WILDS.length+' FOUND (? = NOT YET)','#c8a0ff']);return L}})();
@@ -5823,6 +5899,52 @@ function cineTick(){if(!RUN||RUN.inside||CINE||!cineOK())return;
 (()=>{const si=setItems;setItems=function(){const L=si(),i=L.findIndex(x=>x[0]==='keys');L.splice(i<0?L.length-1:i,0,['cines','CUTSCENES',SV.nocine?'OFF':'ON']);return L}})();
 (()=>{const su=settingsUpdate;settingsUpdate=function(){const L=setItems();if((pressed('a')||pressed('left')||pressed('right'))&&L[setSel]&&L[setSel][0]==='cines'){SV.nocine=!SV.nocine;svSave();snd(520,.05);return}su()}})();
 /* =====================================================================
+   OUTDOOR CAT — THE MAP, DRAWN
+   The town map is drawn like a storybook map now, five times sharper:
+   cream streets inked in, warm roofs with a shadow, every real tree a
+   little tree, rippled water, a compass rose and a frame.
+   EXPLORING  The parts of town you have never walked through are under
+   parchment, on the big map and the corner map, and clear as you go (it
+   is kept for good). The legend says how much of Fairlook Grove you have
+   seen. Found wild places are little drawings.
+   ===================================================================== */
+const MAPW=1100;
+miniBuild=function(){const M=CITY,k=MAPW/M.w,W=MAPW,H=Math.ceil(M.h*k),c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+ const rnd=seeded(31);x.fillStyle='#8cb866';x.fillRect(0,0,W,H);for(let i=0;i<W*H/60;i++){x.fillStyle=rnd()<.5?'rgba(255,255,220,.07)':'rgba(20,60,20,.07)';x.fillRect(rnd()*W,rnd()*H,1+rnd()*3,1+rnd()*2)}
+ const S=MCELL*k,GR=groundRects(M),fill=(n,col,pad)=>{x.fillStyle=col;const L=GR[n];for(let i=0;i<L.length;i+=4)x.fillRect(L[i]*S-(pad||0),L[i+1]*S-(pad||0),L[i+2]*S+.5+(pad||0)*2,L[i+3]*S+.5+(pad||0)*2)};
+ fill('park','#7cc860');fill('wood','#4f8a44');fill('court','#6aa890');fill('dirt','#c8a878');fill('trail','#e0cfa0');
+ fill('water','#3a6a98',1.2);fill('water','#6ab0e0');x.strokeStyle='rgba(255,255,255,.35)';x.lineWidth=.8;{const L=GR.water;for(let i=0;i<L.length;i+=4){if(rnd()>.25)continue;const px=L[i]*S+rnd()*L[i+2]*S,py=L[i+1]*S+rnd()*L[i+3]*S;x.beginPath();x.moveTo(px-2,py);x.quadraticCurveTo(px,py-1.4,px+2,py);x.stroke()}}
+ fill('lot','#4a4448',1);fill('road','#3a3640',1.3);fill('walk','#d8d0bc');fill('lot','#cfc8b8');fill('road','#f4ead2');
+ /* trees: the real ones */for(const t of M.trees){const px=t.x*k,py=t.y*k,r=(t.pine?1.7:2.2)*(t.s||1);x.fillStyle='rgba(0,0,0,.22)';x.beginPath();x.arc(px+.8,py+.8,r,0,6.283);x.fill();x.fillStyle=t.pine?'#2f6a3a':'#3f8a3a';x.beginPath();x.arc(px,py,r,0,6.283);x.fill();x.fillStyle=t.pine?'#4a8a50':'#6ab850';x.beginPath();x.arc(px-r*.3,py-r*.3,r*.5,0,6.283);x.fill()}
+ /* buildings: a shadow, a roof */const ROOF=['#c8705a','#b86048','#d88a68','#a85a50','#c07850','#8a6a70'];
+ for(const B of M.blds){const bx=B.x*k,by=B.y*k,bw=Math.max(1.6,B.w*k),bh=Math.max(1.6,B.h*k);x.fillStyle='rgba(0,0,0,.28)';x.fillRect(bx+1,by+1,bw,bh);x.fillStyle=ROOF[(hh(B.x,B.y)*ROOF.length)|0];x.fillRect(bx,by,bw,bh);x.fillStyle='rgba(255,255,255,.22)';x.fillRect(bx,by,bw,Math.max(.6,bh*.35));x.strokeStyle='rgba(40,20,20,.55)';x.lineWidth=.5;x.strokeRect(bx+.25,by+.25,bw-.5,bh-.5)}
+ const R=M.homeRect;x.strokeStyle='#30c8b0';x.lineWidth=2;x.strokeRect(R.x*k-2,R.y*k-2,R.w*k+4,R.h*k+4);
+ /* a frame and a compass rose */x.strokeStyle='#5a4028';x.lineWidth=3;x.strokeRect(1.5,1.5,W-3,H-3);x.strokeStyle='#e8d8b0';x.lineWidth=1;x.strokeRect(5,5,W-10,H-10);
+ {const cx=W-46,cy=46;x.fillStyle='rgba(250,240,210,.85)';x.beginPath();x.arc(cx,cy,30,0,6.283);x.fill();x.strokeStyle='#5a4028';x.lineWidth=1.5;x.stroke();
+  for(let i=0;i<4;i++){const a=i*Math.PI/2-Math.PI/2;x.fillStyle=i===0?'#c84a3a':'#5a4028';x.beginPath();x.moveTo(cx+Math.cos(a)*24,cy+Math.sin(a)*24);x.lineTo(cx+Math.cos(a+.35)*7,cy+Math.sin(a+.35)*7);x.lineTo(cx+Math.cos(a-.35)*7,cy+Math.sin(a-.35)*7);x.fill()}
+  x.fillStyle='#5a4028';x.font='bold 11px sans-serif';x.textAlign='center';x.fillText('N',cx,cy-29)}
+ MINI=c};
+/* ---------------- exploring: what you have seen ---------------- */
+const FOGS=80;let FOG=null,FOGC=null,FOGDIRTY=true;
+function fogInit(){if(FOG&&FOG.sv===SV)return;const gw=Math.ceil(CITY.w/FOGS),gh=Math.ceil(CITY.h/FOGS);FOG={gw,gh,a:new Uint8Array(gw*gh),sv:SV};FOGDIRTY=true;
+ if(SV.fog){try{const b=atob(SV.fog);for(let i=0;i<FOG.a.length&&i<b.length*8;i++)FOG.a[i]=(b.charCodeAt(i>>3)>>(i&7))&1}catch(e){}}}
+function fogSave(){if(!FOG)return;let s='';for(let i=0;i<FOG.a.length;i+=8){let v=0;for(let j=0;j<8;j++)if(FOG.a[i+j])v|=1<<j;s+=String.fromCharCode(v)}SV.fog=btoa(s)}
+function fogSee(x,y,r){fogInit();const g=FOG,c0=Math.max(0,((x-r)/FOGS)|0),c1=Math.min(g.gw-1,((x+r)/FOGS)|0),r0=Math.max(0,((y-r)/FOGS)|0),r1=Math.min(g.gh-1,((y+r)/FOGS)|0);
+ for(let rr=r0;rr<=r1;rr++)for(let cc=c0;cc<=c1;cc++){const i=rr*g.gw+cc;if(!g.a[i]&&Math.hypot((cc+.5)*FOGS-x,(rr+.5)*FOGS-y)<r){g.a[i]=1;FOGDIRTY=true}}}
+function fogPct(){fogInit();let n=0;for(const v of FOG.a)n+=v;return Math.round(100*n/FOG.a.length)}
+function fogCanvas(){fogInit();if(FOGC&&!FOGDIRTY)return FOGC;const g=FOG;if(!FOGC){FOGC=document.createElement('canvas');FOGC.width=g.gw;FOGC.height=g.gh}
+ const x=FOGC.getContext('2d'),im=x.createImageData(g.gw,g.gh);for(let i=0;i<g.a.length;i++){const o=i*4;im.data[o]=236;im.data[o+1]=224;im.data[o+2]=196;im.data[o+3]=g.a[i]?0:200}x.putImageData(im,0,0);FOGDIRTY=false;return FOGC}
+function fogDraw(mx,my,k){const c=fogCanvas();hx.save();hx.imageSmoothingEnabled=true;hx.drawImage(c,mx,my,c.width*FOGS*k,c.height*FOGS*k);hx.restore()}
+(()=>{const lu=lootUpdate;lootUpdate=function(dt){lu(dt);if(!RUN||RUN.M!==CITY||RUN.inside)return;if(coop()){for(const p of PARTY)if(!p.out)fogSee(p.c.x,p.c.y,300)}else fogSee(C.x,C.y,300)}})();
+(()=>{const ss=svSave;svSave=function(){fogSave();return ss.apply(this,arguments)}})();
+(()=>{const ml=mapLegend;mapLegend=function(){const L=ml();L.unshift(['explore','EXPLORED: '+fogPct()+'% OF FAIRLOOK GROVE','#e8dcc0']);return L}})();
+(()=>{const lg=legendGlyph;legendGlyph=function(k,x,y,c){if(k==='explore'){r('#5a4028',x-4,y-4,8,8);r(c,x-3,y-3,6,6);return}return lg.apply(this,arguments)}})();
+/* found wild places as little drawings */
+const WICON={colony:'🐈',orchard:'🍎',garden:'🥕',fort:'🛖',junk:'🚗',oak:'🌳',pond:'🦆',camp:'⛺',meadow:'🌼',ruins:'🏚',birdtree:'🪺',rockpile:'🪨'};
+function wildIcon(id,x,y,s){hx.save();hx.font=Math.round(s)+'px sans-serif';hx.textAlign='center';hx.textBaseline='middle';hx.fillStyle='rgba(250,240,210,.9)';hx.beginPath();hx.arc(x,y,s*.62,0,6.283);hx.fill();hx.strokeStyle='#5a4028';hx.lineWidth=1;hx.stroke();hx.fillStyle='#000';hx.fillText(WICON[id]||'?',x,y+1);hx.restore()}
+/* a new or loaded save starts its own exploring */
+(()=>{const sl=svLoad;svLoad=function(){FOG=null;FOGDIRTY=true;return sl.apply(this,arguments)}})();
+/* =====================================================================
    OUTDOOR CAT — THE INTRO
    A short film made in the engine, in the real town of Fairlook Grove,
    with its own tune. It plays the first time you press a button on the
@@ -6200,7 +6322,7 @@ function miniBuild(){const M=CITY,D=MAPDATA,k=MINIW/M.w,c=document.createElement
  const R=M.homeRect;x.fillStyle='#30c8b0';x.fillRect(R.x*k-1,R.y*k-1,R.w*k+2,R.h*k+2);MINI=c}
 /* the corner map: a window on the town around the cat (the whole town is on the pause screen) */
 function miniWin(x,y,S){const k=S/2600;hx.save();r('#0c0814',x-1,y-1,S+2,S+2);hx.beginPath();hx.rect(x,y,S,S);hx.clip();miniDraw(x+S/2-C.x*k,y+S/2-C.y*k,k,false);hx.restore();hx.strokeStyle='#0c0814';hx.lineWidth=1;hx.strokeRect(x-.5,y-.5,S+1,S+1)}
-function miniDraw(mx,my,k,big){const M=CITY,mw=M.w*k,mh=M.h*k,d=big?3:2;r('#0c0814',mx-1,my-1,mw+2,mh+2);hx.globalAlpha=big?1:.88;hx.drawImage(MINI,mx,my,mw,mh);hx.globalAlpha=1;
+function miniDraw(mx,my,k,big){const M=CITY,mw=M.w*k,mh=M.h*k,d=big?3:2;r('#0c0814',mx-1,my-1,mw+2,mh+2);hx.globalAlpha=big?1:.88;hx.drawImage(MINI,mx,my,mw,mh);hx.globalAlpha=1;if(typeof fogDraw==='function')fogDraw(mx,my,k);
  for(const x of M.ext){r('#0c0814',mx+x.x*k-d-1,my+x.y*k-d-1,d*2+2,d*2+2);r('#a8f080',mx+x.x*k-d,my+x.y*k-d,d*2,d*2)}
  for(const q of RUN.drops)if(q.q)r('#f070a8',mx+q.x*k-d,my+q.y*k-d,d*2,d*2);
  if(RUN.vehs)for(const v of RUN.vehs){const c=v.kind==='police'?(((time*6)|0)%2?'#ff3030':'#3060ff'):v.kind==='van'?'#ffa020':v.kind==='garbage'?'#3ac050':v.kind==='bus'?'#ffe040':v.wreck?'#ff8a20':'#c8c8d0';r(c,mx+v.x*k-1.5,my+v.y*k-1.5,big||v.kind!=='car'?3:2,big||v.kind!=='car'?3:2)}

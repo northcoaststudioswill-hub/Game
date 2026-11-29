@@ -23,31 +23,49 @@ function buildMeshes(){let b;
  buildCast();buildAnimals();buildProps();buildDecor();buildTraffic();buildNeighbors();buildGood();buildWeather();buildLoot();buildIndoors();buildTeam();buildSouth();buildStorm();buildHeist();buildWaterworks();buildSite();buildEscape();buildLF();buildWilds();buildCraft();buildNightWild();buildHomeUp();buildDenChest();
  for(const M of[HOME,CITY])buildMap(M)}
 
+/* ---------- the people: the engine's rig and proportions, rounder parts (still low-poly) ---------- */
+human=function(o){const m={},sk=o.skin||SKIN,sl=o.sleeve||o.top,sl2=o.sleeve2||o.top2||o.top;let b;
+ b=new MB();if(o.dress)b.cyl(0,-4.1,0,6,4.2,5.7,10,o.top,o.top2);else{b.sph(0,1.3,0,4.3,1.7,2.7,8,4,o.pant,o.pant);if(o.belt)b.cyl(0,1.75,0,4.4,4.4,1.1,10,o.belt,o.belt)}m.pelvis=b.done();
+ b=new MB();if(o.dress)b.cyl(0,-.7,0,4.3,3.8,5.7,10,o.top,o.top2);else{b.sph(0,2.6,0,4.4,3,2.8,10,6,o.top,o.top2);for(const sx of[-1,1])b.sph(sx*3.5,4.3,0,1.7,1.4,1.7,6,4,o.top,o.top2)}m.chest=b.done();
+ b=new MB();b.cyl(0,-3.2,0,1.3,1.2,3.3,7,sl,sl2);m.uarm=b.done();
+ b=new MB();b.cyl(0,-2.6,0,1.2,1.05,2.7,7,sl,sl2);b.sph(0,-2.9,0,1.6,1.6,1.6,6,4,sk);m.farm=b.done();
+ b=new MB();b.cyl(0,-3.3,0,1.6,1.45,3.3,7,o.pant2||o.pant,o.pant);m.thigh=b.done();
+ b=new MB();b.cyl(0,-2.6,0,1.45,1.35,2.7,7,o.pant,o.pant);b.sph(0,-2.6,.55,1.7,.95,2.2,7,4,o.boot||BOOT,o.boot||BOOT);m.shin=b.done();
+ b=new MB();b.sph(0,4.6,0,5,4.8,4.8,8,6,shade(sk,.86),sk);
+ if(!o.noeyes){b.box(-1.9,4.5,4.5,1.2,1.8,.7,K);b.box(1.9,4.5,4.5,1.2,1.8,.7,K);b.box(-1.7,5.1,4.85,.4,.4,.2,'#ffffff');b.box(2.1,5.1,4.85,.4,.4,.2,'#ffffff')}
+ o.head(b);m.head=b.done();return m};
 /* ---------- the people, and Louie (as in Rootdeep 64's models.js) ---------- */
 function buildCast(){let b;
  CAST.WILL=human({top:'#30a898',top2:'#78e0c8',pant:'#2a8a7c',belt:'#583828',head:b=>{b.sph(0,6.4,-.2,5.5,3.9,5.4,8,5,'#9a5a2c','#c88848');b.box(0,5.5,4.7,7.2,1,3.2,'#9a5a2c','#c88848');b.sph(0,10,0,.9,.9,.9,5,3,'#c88848')}});
  CAST.ERIN=human({dress:1,top:'#9070d0',top2:'#c0a8f0',pant:SKIN,sleeve:'#9070d0',sleeve2:'#c0a8f0',head:b=>{b.sph(0,5.6,-1.1,5.7,5.4,5.3,8,6,'#b84828','#e87848');b.box(0,1.2,-3.8,8.4,7.6,2.6,'#b84828','#e87848');b.box(-4.6,3,1,1.5,5.5,3,'#b84828','#e87848');b.box(4.6,3,1,1.5,5.5,3,'#b84828','#e87848')}});
  CAST.MARCUS=human({top:'#e88020',top2:'#f8c060',pant:'#3a3a48',sleeve:'#e8e0d0',sleeve2:'#ffffff',head:b=>{b.sph(0,6.5,-.2,5.4,3.8,5.3,8,5,'#284878','#5080b8');b.box(0,5.6,4.9,7.4,1,3.6,'#284878');b.box(0,1.9,3.5,6.6,3,2.8,'#704828','#8a6038');b.box(-4,3,2,1.4,3.6,2.6,'#704828');b.box(4,3,2,1.4,3.6,2.6,'#704828')}});
  const L={},o='#e89040',e='#fff0d8',k='#30201c';
- b=new MB();b.box(0,0,0,7.6,5.8,11,o,'#f0a050');b.box(0,-2.4,.6,6,1.4,9,e);b.box(0,-.4,5,6.4,4.6,2,e);L.body=b.done();
- b=new MB();b.box(0,0,1,6.4,5.6,5.6,o,'#f0a050');b.box(0,-1.1,4.6,3.6,2.9,3,e);b.box(0,-.2,6.2,1.5,1.2,.9,k);b.box(-2.9,-1,2.2,.9,2.4,3,e);b.box(2.9,-1,2.2,.9,2.4,3,e);
+ b=new MB();b.sph(0,0,0,3.9,3,6,8,6,o,'#f0a050');b.sph(0,-.2,3.6,3.5,2.9,2.8,7,5,o,'#f0a050');b.sph(0,.2,-3.8,3.6,2.9,2.7,7,5,o,'#f0a050');b.sph(0,-1.8,.6,3,1.4,4.8,7,4,e,e);b.sph(0,-.4,4.9,2.9,2.4,1.5,6,4,e,e);L.body=b.done();
+ b=new MB();b.sph(0,.2,1,3.3,2.9,2.9,8,6,o,'#f0a050');b.sph(0,-1.1,4.4,1.9,1.5,1.7,6,4,e,e);b.box(-1.5,1.5,4.05,.3,.3,.2,'#ffffff');b.box(1.5,1.5,4.05,.3,.3,.2,'#ffffff');b.box(0,-.2,6.2,1.5,1.2,.9,k);b.box(-2.9,-1,2.2,.9,2.4,3,e);b.box(2.9,-1,2.2,.9,2.4,3,e);
  b.box(-1.7,1,3.9,1,1.4,.5,k);b.box(1.7,1,3.9,1,1.4,.5,k);b.cyl(-2.2,2.6,.2,1.5,0,3,4,o,k);b.cyl(2.2,2.6,.2,1.5,0,3,4,o,k);L.head=b.done();
- b=new MB();b.box(0,-2.3,0,1.9,4.6,1.9,o);b.box(0,-4.2,.2,2,.9,2.2,e);L.leg=b.done();
+ b=new MB();b.cyl(0,-4.4,0,1.05,.95,4.4,6,o,o);b.sph(0,-4.2,.35,1.15,.75,1.35,6,4,e,e);L.leg=b.done();
  b=new MB();b.sph(0,2,-1,1.7,2.4,2.4,6,4,o,e);b.sph(0,3.6,.4,1.4,1.4,1.6,5,3,e);L.tail=b.done();
  CAST.LOUIE=L}
 
 /* ---------- four-legged things, on Louie's rig ---------- */
-function mkCat(o){const m={},f=o.fur,f2=o.fur2||f,w=o.white||'#fff8ec';let b;for(const back of[0,1]){
- b=new MB();b.box(0,0,0,5.6,5,11.4,f,f2);b.box(0,-2.1,.4,4.6,1.2,9,o.belly||w);b.box(0,-.6,5.2,5,3.6,1.6,o.belly||w);
- if(o.patch)for(const p of o.patch)b.box(p[1],p[2],p[3],p[4],p[5],p[6],p[0]);
- if(o.stripe)for(const z of[-3.6,-1.2,1.2,3.4])b.box(0,2.2,z,5.8,.9,1,o.stripe);
- if(o.collar){b.box(0,.4,5.9,5.9,5.4,1,o.collar);b.box(0,-2.6,6.4,1.3,1.5,.5,'#ffd94d')}m.body=b.done();
- b=new MB();b.box(0,.2,1.6,6.2,5.2,5,f,f2);b.box(0,-1.2,4.3,3,2,1.4,w);b.box(0,-.6,5.1,1,.8,.5,'#f08aa0');
- b.box(-1.7,.9,4.1,1.3,1.5,.5,o.eye||'#68d050');b.box(1.7,.9,4.1,1.3,1.5,.5,o.eye||'#68d050');b.box(-1.7,.9,4.3,.5,1.3,.3,K);b.box(1.7,.9,4.3,.5,1.3,.3,K);
- /* ears up, or flat back (scared, angry, a chase on) */if(back){b.cyl(-2.6,2.2,.4,1.7,0,o.torn?1:1.6,4,o.ear||f,'#f0a0b0');b.cyl(2.6,2.2,.4,1.7,0,1.6,4,o.ear||f,'#f0a0b0')}else{b.cyl(-2.1,2.5,1.4,1.6,0,o.torn?1.6:3.2,4,o.ear||f,'#f0a0b0');b.cyl(2.1,2.5,1.4,1.6,0,3.2,4,o.ear||f,'#f0a0b0')}if(o.hpatch)for(const p of o.hpatch)b.box(p[1],p[2],p[3],p[4],p[5],p[6],p[0]);
- if(o.stripe){b.box(0,2.9,2,1,.5,3,o.stripe);b.box(-1.8,2.9,2.4,.8,.5,2,o.stripe);b.box(1.8,2.9,2.4,.8,.5,2,o.stripe)}if(back)m.headB=b.done();else m.head=b.done()}
- b=new MB();b.box(0,-2.3,0,1.7,4.6,1.7,f);b.box(0,-4,.2,1.9,1.2,2.1,o.sock||f2);m.leg=b.done();
- b=new MB();b.box(0,2.4,-1,1.3,5.4,1.3,f,f2);b.box(0,6,-1.7,1.3,3,1.3,f2,o.tip||f2);if(o.stripe){b.box(0,2,-1,1.5,.8,1.5,o.stripe);b.box(0,4.2,-1,1.5,.8,1.5,o.stripe)}m.tail=b.done();return m}
+function mkCat(o){const m={},f=o.fur,f2=o.fur2||f,w=o.white||'#fff8ec',bl=o.belly||w,st=o.stripe;let b;
+ /* rounder than it was, still low-poly: an oval body with a chest and hips, a round head with cheeks and a muzzle */
+ const ytop=z=>2.55*Math.sqrt(Math.max(0,1-(z/6)*(z/6)));
+ for(const back of[0,1]){
+ b=new MB();b.sph(0,0,0,2.9,2.6,6,8,6,f,f2);b.sph(0,-.2,3.4,2.75,2.5,2.7,7,5,f,f2);b.sph(0,.25,-3.6,2.85,2.55,2.6,7,5,f,f2);
+ b.sph(0,-1.45,.4,2.2,1.2,4.6,7,4,bl,bl);b.sph(0,-.5,4.9,2.1,1.9,1.3,6,4,bl,bl);
+ if(o.patch)for(const p of o.patch)b.sph(p[1],p[2]*.9,p[3],p[4]*.55,Math.max(.6,p[5]*.5),p[6]*.55,6,4,p[0],p[0]);
+ if(st){for(const z of[-3.8,-1.6,.6,2.8]){const y=ytop(z),wd=5.4*Math.sqrt(Math.max(.15,1-(z/6)*(z/6)));b.box(0,y-.12,z,wd*.66,.42,.85,st,st)}}
+ if(o.collar){b.xf(0,.5,5.3,1.5708,0,0);b.cyl(0,-.65,0,2.75,2.75,1.3,10,o.collar,o.collar);b.rst();b.sph(0,-2.2,6.1,.75,.75,.45,6,4,'#ffd94d','#fff3b0')}m.body=b.done();
+ b=new MB();b.sph(0,.35,1.6,3.25,2.85,2.75,8,6,f,f2);b.sph(-1.45,-.6,3.1,1.25,1,1.05,6,4,f2,f2);b.sph(1.45,-.6,3.1,1.25,1,1.05,6,4,f2,f2);b.sph(0,-1.05,3.65,1.05,.8,.95,6,4,w,w);
+ b.box(0,-.35,4.4,.95,.7,.45,'#f08aa0');
+ const E=o.eye||'#68d050';for(const sx of[-1,1]){b.box(sx*1.45,.95,4.05,1.35,1.65,.5,E);b.box(sx*1.45,.95,4.3,.5,1.4,.3,K);b.box(sx*1.25,1.45,4.42,.35,.35,.2,'#ffffff');b.box(sx*2.35,-.85,3.75,1.5,.08,.08,'#e8e4dc');b.box(sx*2.3,-.5,3.75,1.4,.08,.08,'#e8e4dc')}
+ if(back){b.cyl(-2.6,2.2,.4,1.7,0,o.torn?1:1.6,4,o.ear||f,'#f0a0b0');b.cyl(2.6,2.2,.4,1.7,0,1.6,4,o.ear||f,'#f0a0b0')}else{b.cyl(-2.05,2.45,1.4,1.45,0,o.torn?1.4:2.7,4,o.ear||f,'#f0a0b0');b.cyl(2.05,2.45,1.4,1.45,0,2.7,4,o.ear||f,'#f0a0b0')}
+ if(o.hpatch)for(const p of o.hpatch)b.sph(p[1],p[2]*.95,p[3]+.3,p[4]*.6,Math.max(.6,p[5]*.6),p[6]*.6,6,4,p[0],p[0]);
+ if(st){b.box(0,3,1.6,.7,.22,2.2,st,st);b.box(-1.1,2.85,2.1,.5,.22,1.4,st,st);b.box(1.1,2.85,2.1,.5,.22,1.4,st,st)}
+ if(back)m.headB=b.done();else m.head=b.done()}
+ b=new MB();b.cyl(0,-4.4,0,.95,.85,4.4,6,f,f2);b.sph(0,-4.2,.35,1.05,.72,1.25,6,4,o.sock||f2,o.sock||f2);m.leg=b.done();
+ b=new MB();b.xf(0,0,-1,-.18,0,0);b.cyl(0,0,0,.85,.72,4.8,7,f,f2);if(st)for(const y of[1.4,3.2])b.cyl(0,y,0,.92,.88,.8,7,st,st);b.rst();b.xf(0,4.7,-1.85,-.55,0,0);b.cyl(0,0,0,.72,.5,3,7,f2,f2);b.sph(0,3,0,.55,.7,.55,6,4,o.tip||f2,o.tip||f2);b.rst();m.tail=b.done();return m}
 /* you: the coat and collar picked on the cat screen; built the first time each pair is needed */
 const CATM={};
 function catModel(coat,collar){const k=coat+','+collar;return CATM[k]||(CATM[k]=mkCat(Object.assign({},COATS[coat],{collar:COLLARS[collar][1]})))}
@@ -213,7 +231,7 @@ function buildMap(M){const CH=MAPCH,T=new Map(),tile=(x,y,all)=>{const kx=Math.f
  M.q=q;M.tiles=[...T.values()].map(c=>({x:c.x,y:c.y,kx:c.kx,ky:c.ky,all:c.all,job:c,built:false}));for(const t of M.tiles)if(t.all||!M.gen)tileBuild(M,t);
  for(const B of M.blds)B.mesh=null}
 function tileBuild(M,t){if(t.built)return;const c=t.job,R=c.rects;for(let i=0;i<R.length;i+=6)M.q(c.g,R[i],R[i+1],R[i+2],R[i+3],R[i+4],R[i+5]);
- if(M.smoothTile&&!t.all)M.smoothTile(t,c.g);for(const op of c.ops)op(c.m);
+ if(M.smoothTile&&!t.all)M.smoothTile(t,c.g);if(M.detailTile&&!t.all)M.detailTile(t,c.g,c.m);for(const op of c.ops)op(c.m);
  t.ground=c.g.v.length?c.g.done():null;t.mesh=c.m.v.length?c.m.done():null;t.built=true;t.job=null}
 function bldMesh(B){if(!B.mesh){const b=new MB();B.fn(b);B.mesh=b.done()}return B.mesh}
 /* spare time: build what the camera will need next, nearest first, a few milliseconds a frame */
