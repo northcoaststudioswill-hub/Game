@@ -496,6 +496,7 @@ them.
 | Version | Commit | What it is |
 | --- | --- | --- |
 | greybox-v1 | `d6cb374` | Hero rig, beast forms, partial shifts, druid powers, city with traffic and pedestrians, security Techs |
+| greybox-v2 | `38124a4` | The kit: source modules, `greybox.config.js` module switches, `new_game.py` template, kit API |
 
 To use a snapshot, check out its commit (`git checkout d6cb374 -- greybox/`) or copy the `greybox/` folder from it.
 
