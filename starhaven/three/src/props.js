@@ -75,7 +75,7 @@
     }
     const mtx = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), pos = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
     parts.forEach(([geo, col, place, f], pi) => {
-      const im = new THREE.InstancedMesh(geo, S.gfx.mat(col, f.side ? { side: THREE.DoubleSide } : {}), n); im.castShadow = true; im.receiveShadow = pi > 0;
+      const im = new THREE.InstancedMesh(geo, pi ? S.gfx.swayMat(col, { side: f.side ? THREE.DoubleSide : 0, amp: 0.05 + Math.floor((pi - 1) / 3) * 0.02 }) : S.gfx.mat(col), n);   /* the boughs sway, the higher tiers more */ im.castShadow = true; im.receiveShadow = pi > 0;
       const tint = new THREE.Color(), TINTS = ['#ffffff', '#d8f0ff', '#e8ffe0', '#c8dcf0', '#f0f8ff'];
       list.forEach((t, i) => { const [x, y, z, h] = place(t, t.h); q.setFromAxisAngle(up, (t.rot || 0) + pi * 0.4); sc.set(h * (t.w || 1), h, h * (t.w || 1)); pos.set(t.x + x, t.y + y, t.z + z); mtx.compose(pos, q, sc); im.setMatrixAt(i, mtx);
         if (f.tint) { tint.set(TINTS[Math.floor(S.rnd(t.x * 3.7 + t.z) * TINTS.length)]); im.setColorAt(i, tint); } });   /* each pine a slightly different green */
@@ -210,6 +210,7 @@
       const a = S.rnd(seed + i) * 6.3, d = 0.3 + S.rnd(seed * 2 + i) * h * 0.34, r = h * (i < 9 ? 0.18 + S.rnd(seed + i * 3) * 0.12 : 0.1 + S.rnd(seed + i * 3) * 0.06);
       const b = M(new THREE.IcosahedronGeometry(r, 1), c[i % 3], { flat: true }); b.position.set(Math.cos(a) * d, h * (0.78 + S.rnd(seed + i * 5) * 0.25), Math.sin(a) * d); g.add(b);
     }
+    P.swayers = P.swayers || []; P.swayers.push({ g, ph: seed });   // it sways in the wind
     return g;
   };
   // the fountain: a wide basin, a column, a bowl, and water that rises and falls in arcs

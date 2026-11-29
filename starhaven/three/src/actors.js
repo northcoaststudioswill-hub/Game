@@ -57,7 +57,7 @@
     } else if (p.state === 'roll') {
       p.k = (p.t - p.st) / T.rollTime; const sp = T.rollSpeed * (1 - p.k * 0.5);
       p.pos.x += p.rdx * sp * dt; p.pos.z += p.rdz * sp * dt;
-      if (p.k >= 1) { p.state = 'free'; p.cool = T.rollCool; }
+      if (p.k >= 1) { p.state = 'free'; p.cool = T.rollCool; p.recoverT = 0.22; }
     } else if (p.state === 'bow') {
       const held = I.held.bow, was = p.draw; p.draw = Math.min(1, p.draw + dt / T.bowDraw);
       if (was < 1 && p.draw >= 1) { S.fx.burst(bowHand(p), ['#ffe066', '#ffb830'], 10, 1.2, 0.07, { life: 0.4 }); S.audio.sfx('chime'); }   // full draw: a glitter at her cheek
@@ -94,6 +94,7 @@
     const a = f.anim; a.speed = p.state === 'free' || p.state === 'bow' || p.state === 'scripted' ? p.speed : 0; a.armed = A.wolves.some(w => !w.dead && w.aggro);
     if (p.flipT > 0) p.flipT -= dt;
     a.mode = p.flipT > 0 ? 'roll' : p.air ? 'air' : p.state === 'attack' ? 'attack' : p.state === 'roll' ? 'roll' : p.state === 'bow' ? 'bow' : p.state === 'hurt' ? 'hurt' : (p.pose || 'idle');
+    p.recoverT = Math.max(0, (p.recoverT || 0) - dt); a.recover = p.recoverT / 0.22; a.land = Math.min(1, (p.squash || 0) * 7); a.dash = p.dashT > 0; a.rising = p.air && p.vy > 2 && (p.jumps || 0) < 2;
     a.k = p.flipT > 0 ? 1 - p.flipT / 0.42 : p.state === 'bow' ? p.draw : p.k; a.combo = p.combo; a.aimPitch = p.state === 'bow' ? S.clamp(-(S.cam.pitch - 0.3) * 0.6, -0.5, 0.6) : 0; a.speaking = p.speaking;
     if (p.inv <= 0) p.blink = false; f.group.visible = !p.hidden && !(p.blink && p.inv > 0 && Math.floor(p.inv * 14) % 2 && p.state !== 'roll');   // she flickers only after being hurt
     f.update(dt);
@@ -192,8 +193,9 @@
       // a villager going about their work: back and forth along a little route, a pause at each end
       if (n.patrol && !n.walkTo && !n.talking && !S.story.busy && S.story.patrolOK && S.story.patrolOK()) { n.wait = (n.wait || 0) - dt; if (n.wait <= 0) { n.pi = ((n.pi || 0) + 1) % n.patrol.length; n.walkTo = { x: n.patrol[n.pi][0], z: n.patrol[n.pi][1] }; n.walkSpeed = 1.3; n.wait = 2.5 + Math.random() * 2; } }
       if (n.throwAt && !n.talking && !S.story.busy) { n.tt = (n.tt || 0) + dt; const k = (n.fig.st.t % 3.2) / 3.2; if (k > 0.88 && !n.thrown) { n.thrown = true; A.snowball(n); } if (k < 0.5) n.thrown = false; }
-      if (n.walkTo) { const dx = n.walkTo.x - n.pos.x, dz = n.walkTo.z - n.pos.z, d = Math.hypot(dx, dz); if (d < 0.25) n.walkTo = null; else { const sp = n.walkSpeed || 1.6; n.pos.x += dx / d * sp * dt; n.pos.z += dz / d * sp * dt; n.yaw = S.dampAng(n.yaw, Math.atan2(dx, dz), 8, dt); n.moving = sp; } }
-      else n.moving = 0;
+      if (n.walkTo) { const dx = n.walkTo.x - n.pos.x, dz = n.walkTo.z - n.pos.z, d = Math.hypot(dx, dz); if (d < 0.25) n.walkTo = null; else { const want = Math.atan2(dx, dz), turn = Math.abs(S.angDiff(n.yaw, want)); n.yaw = S.dampAng(n.yaw, want, 6, dt);
+        const sp = (n.walkSpeed || 1.6) * Math.min(1, d / 0.9) * S.clamp(1.4 - turn, 0.15, 1); n.curSp = S.damp(n.curSp || 0, sp, 5, dt); n.pos.x += Math.sin(n.yaw) * n.curSp * dt; n.pos.z += Math.cos(n.yaw) * n.curSp * dt; n.moving = n.curSp; } }   /* ease in, turn first, slow on arrival: no sliding */
+      else { n.curSp = S.damp(n.curSp || 0, 0, 8, dt); n.moving = n.curSp > 0.15 ? n.curSp : 0; }
       const d = p ? Math.hypot(p.pos.x - n.pos.x, p.pos.z - n.pos.z) : 99;
       if (!n.moving && !n.fixed) n.yaw = S.dampAng(n.yaw, d < 6 ? Math.atan2(p.pos.x - n.pos.x, p.pos.z - n.pos.z) : n.home, 3, dt);   // they turn to look at her when she comes near
       n.pos.y = S.world.height(n.pos.x, n.pos.z); n.col.x = n.pos.x; n.col.z = n.pos.z;
@@ -302,7 +304,9 @@
         // legs: a trot, faster with speed; low in the crouch
         w.ph += dt * (sp + (w.state === 'lunge' ? 11 : 0)) * 2.2; const s = Math.sin(w.ph);
         U.legs.forEach((l, i) => { l.rotation.x = (i === 0 || i === 3 ? s : -s) * Math.min(0.8, (sp + (w.state === 'lunge' ? 8 : 0)) * 0.12); });
-        U.body.position.y = w.state === 'crouch' ? -0.18 : Math.abs(Math.cos(w.ph)) * 0.04; U.body.rotation.x = w.state === 'crouch' ? 0.15 : w.state === 'lunge' ? -0.12 : 0;
+        const lk = w.state === 'lunge' ? S.clamp((w.t - w.st) / 0.38, 0, 1) : 0;   // the pounce leaves the ground in an arc
+        U.body.position.y = w.state === 'crouch' ? -0.18 - Math.sin(w.t * 30) * 0.01 : Math.abs(Math.cos(w.ph)) * 0.04 + Math.sin(lk * Math.PI) * 0.45; U.body.rotation.x = w.state === 'crouch' ? 0.15 : w.state === 'lunge' ? -0.35 + lk * 0.55 : 0;
+        if (w.state === 'lunge') U.legs.forEach((l, i) => { l.rotation.x = i < 2 ? -1.0 + lk * 0.6 : 0.9 - lk * 0.4; });   // forelegs reaching, hind legs thrown back
         U.tail.rotation.x = w.state === 'flee' ? 0.9 : Math.sin(w.t * 3) * 0.15; U.head.rotation.x = w.state === 'crouch' ? 0.35 : 0;
         U.head.position.y = 0.86 + Math.abs(Math.sin(w.ph)) * 0.035 * Math.min(1, sp / 3);   // the head nods with each stride
         if (U.ears) { w.earT = (w.earT || 0) - dt; if (w.earT < 0) { w.earT = 0.8 + Math.random() * 2.5; w.earK = 1; } w.earK = Math.max(0, (w.earK || 0) - dt * 6); U.ears.forEach((e, i) => e.rotation.z = (i ? -1 : 1) * (0.1 + Math.sin(w.earK * 12) * 0.25 * w.earK)); }   // an ear flicks

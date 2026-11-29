@@ -560,7 +560,7 @@
     for (let i = 0; i < sim.p.length; i++) {
       const p = sim.p[i], q = sim.q[i];
       if (i < cols) { p.copy(sim.rest[i]).applyMatrix4(Mw); q.copy(p); continue; }   // the pinned row
-      _v.subVectors(p, q).multiplyScalar(0.9); q.copy(p); p.add(_v); p.y += g;
+      _v.subVectors(p, q).multiplyScalar(0.9); q.copy(p); p.add(_v); p.y += g; { const wd = S.wind(S.now || 0) * dt * dt * 0.9 * (Math.floor(i / cols) / rows); p.x += wd; p.z += wd * 0.4; }   /* the wind in the cloth, more at the hem */
       _t.copy(sim.rest[i]).applyMatrix4(Mw); p.lerp(_t, ring ? 0.11 : 0.08);           // a memory of how it hangs
     }
     for (let it = 0; it < 3; it++) for (let r = 1; r < rows; r++) for (let c = 0; c < cols; c++) {
@@ -601,7 +601,7 @@
     let bob = 0, lean = 0, roll = 0, lift = 0;
     if (moving) {
       // legs: the thigh swings, the knee folds as the leg comes through, the foot stays flat and pushes off
-      const A = 0.38 + run * 0.52;
+      const A = 0.38 + run * (fig.isPlayer ? 0.66 : 0.52);   /* a longer, lighter stride for her */
       const leg = (n, s1, c1) => { const th = -A * s1 * sw; const kn = 0.12 + Math.max(0, c1) * (0.55 + run * 0.95) * sw + run * 0.12; set('hip' + n, th - run * 0.1); set('knee' + n, kn); set('ank' + n, -(th + kn) * 0.55 + Math.max(0, s1) * 0.35 * sw); set('toe' + n, -Math.max(0, -s1) * (0.45 + run * 0.4) * sw); };
       leg('R', s, c); leg('L', -s, -c);
       // the hips rise over the standing leg and drop between steps, and twist with the leading leg; the chest
@@ -616,6 +616,7 @@
       set('shR', as * (0.35 + run * 0.55) * sw * gs, 0, -0.08 - run * 0.1); set('shL', -as * (0.35 + run * 0.55) * sw * gs, 0, 0.08 + run * 0.1);
       if (!fig.isPlayer && fig.L.fem) { set('hips', 0, hipY, hipZ * 1.8); set('spine', 0.03, -hipY * 1.5, -hipZ * 1.4); }
       set('elR', -0.28 - run * 1.15 - Math.max(0, -as) * 0.25); set('elL', -0.28 - run * 1.15 - Math.max(0, as) * 0.25);
+      if (fig.isPlayer && run > 0.6 && !a.armed) { const k = (run - 0.6) / 0.4; set('shR', 0.55 * k + as * 0.2, 0.15, -0.35 * k); set('shL', 0.55 * k - as * 0.2, -0.15, 0.35 * k); set('elR', -0.35); set('elL', -0.35); lean += 0.12 * k; }   /* at a flat-out run, arms swept back */
       set('wrR', 0, 0, -0.1); set('wrL', 0, 0, 0.1);
       lean = 0.03 + run * 0.13;
       if (fig.isPlayer && Math.sign(s) !== Math.sign(st.lastS || 0)) S.audio.sfx('step'); st.lastS = s;
@@ -643,6 +644,39 @@
       else if (ip === 'bounce') { const j = Math.abs(Math.sin(st.t * 3.2)); set('shR', 0.2, 0, -0.35 - j * 0.1); set('shL', 0.2, 0, 0.35 + j * 0.1); set('elR', -0.5); set('elL', -0.5); bob = j * 0.012 * H; }   // a child who cannot stand still
     }
     if (fig.L.carry && (a.mode === 'idle' || !a.mode)) { set('shR', -0.75, 0.35, 0.1); set('shL', -0.75, -0.35, -0.1); set('elR', -1.35); set('elL', -1.35); set('wrR', 0, 0, 0.4); set('wrL', 0, 0, -0.4); }   // arms full of firewood, walking or not
+    // ---- her body's own moments: a ready crouch with the daggers out, a push-off, braking steps, a landing, a recovery
+    if (fig.isPlayer) {
+      const dv = sp - (st.spPrev || 0); st.spPrev = sp;
+      if (dv / Math.max(dt, 1e-3) < -14 && (st.spPeak || 0) > 4) st.brake = 0.32; if (sp > 4) st.spPeak = sp; else if (!moving) st.spPeak = 0;
+      if (moving && (st.wasStill || 0) > 0.25 && sp < 2) st.push = 0.22; st.wasStill = moving ? 0 : (st.wasStill || 0) + dt;
+      if (st.brake > 0) { st.brake -= dt; const k = st.brake / 0.32; set('hipR', -0.55 * k); set('kneeR', 0.25 * k); set('hipL', 0.35 * k); set('kneeL', 0.7 * k); set('spine', -0.2 * k); set('shR', -0.6 * k, 0, -0.5 * k); set('shL', -0.4 * k, 0, 0.6 * k); lean -= 0.18 * k; bob -= 0.04 * H * k; }   // she digs in and stops
+      if (st.push > 0) { st.push -= dt; lean += 0.2 * (st.push / 0.22); }   // and pushes off
+      if (a.land > 0.01) { const k = a.land; set('hipR', -0.7 * k); set('kneeR', 1.2 * k); set('hipL', -0.6 * k); set('kneeL', 1.1 * k); set('ankR', -0.5 * k); set('ankL', -0.5 * k); set('shR', -0.4 * k, 0, -0.5 * k); set('shL', -0.4 * k, 0, 0.5 * k); bob -= 0.12 * H * k; }   // a soft knee-bend landing
+      if (a.armed && !moving && (a.mode === 'idle' || !a.mode)) { const b2 = Math.sin(st.t * 3) * 0.02; set('hipR', -0.35); set('kneeR', 0.6); set('hipL', 0.15); set('kneeL', 0.55); set('ankR', -0.25); set('ankL', -0.4);
+        set('spine', 0.18 + b2, 0.25, 0); set('shR', -0.9, 0.2, -0.35); set('elR', -1.5); set('wrR', 0.5, 0, 0); set('shL', -0.6, -0.3, 0.45); set('elL', -1.7); set('neck', -0.12, -0.2, 0); bob = -0.06 * H + b2 * H; }   // ready, daggers out
+      if (a.recover > 0) { const k = a.recover; set('hipR', -0.9 * k); set('kneeR', 1.4 * k); set('hipL', -0.3 * k); set('kneeL', 1.2 * k); set('spine', 0.35 * k); set('shR', -0.6 * k, 0, -0.6 * k); set('shL', -0.3 * k, 0, 0.7 * k); bob -= 0.15 * H * k; }   // she comes up out of the roll
+      if (a.mode === 'air' && a.dash) { set('shR', -0.2, 0, -1.3); set('shL', -0.2, 0, 1.3); set('elR', -0.1); set('elL', -0.1); set('spine', 0.35); set('hipR', 0.4); set('kneeR', 0.4); set('hipL', -0.3); set('kneeL', 0.9); lean += 0.3; }   // the dash: flung forward, arms wide
+      if (a.mode === 'air' && a.rising) { set('hipR', -0.4); set('kneeR', 0.6); set('hipL', 0.1); set('kneeL', 0.25); set('shR', 0.3, 0, -0.4); set('shL', -1.6, 0, 0.3); set('elL', -0.3); }   // reaching up as she rises
+    }
+    // ---- in a scene: a gesture for each line, and a pose for each strong feeling
+    if (a.speaking && !moving) {
+      if (!st.wasSpeaking) st.gest = Math.floor(Math.random() * 5); const g = st.gest, w = Math.sin(st.t * 2.4) * 0.5 + 0.5, nod = Math.sin(st.t * 5.2) * 0.05;
+      if (g === 0) { set('shR', -0.5 - w * 0.3, 0.25, -0.25); set('elR', -1.2 - w * 0.25); set('wrR', 0, 0.4, 0); }                     // a hand comes up, palm open
+      else if (g === 1) { set('shR', -0.3, 0.6, 0.1); set('elR', -1.9); set('wrR', 0, 0, 0.4); set('head', nod, 0, 0.08); }               // a hand to the chest
+      else if (g === 2) { set('shR', -0.25, 0, -0.55 - w * 0.1); set('shL', -0.25, 0, 0.55 + w * 0.1); set('elR', -0.6); set('elL', -0.6); set('clavR', 0, 0, -0.15 * w); set('clavL', 0, 0, 0.15 * w); }   // a shrug
+      else if (g === 3) { set('shR', -1.15, 0.1, -0.1); set('elR', -0.2); set('wrR', 0, 0, 0); set('neck', 0.05, 0.15, 0); }           // pointing the way
+      else { set('head', nod * 2, 0, Math.sin(st.t * 1.3) * 0.08); }                                                                          // nodding as they talk
+    }
+    st.wasSpeaking = !!a.speaking;
+    const ex = a.storyExpr;
+    if (!moving && ex && a.mode !== 'attack' && a.mode !== 'roll' && a.mode !== 'bow') {
+      if (ex === 'surprise') { set('shR', -1.3, 0.55, 0.1); set('shL', -1.3, -0.55, -0.1); set('elR', -2.2); set('elL', -2.2); set('spine', -0.12); set('neck', -0.1); }   // hands to her mouth
+      else if (ex === 'sad' || ex === 'tears') { set('clavR', 0, 0, 0.12); set('clavL', 0, 0, -0.12); set('spine', 0.18); set('neck', 0.28); set('head', 0.15, 0, 0.05); set('shR', 0.1, 0, -0.05); set('shL', 0.1, 0, 0.05); }   // shoulders down, head bowed
+      else if (ex === 'fierce' && !a.armed) { set('shR', 0.1, 0, -0.25); set('elR', -0.7); set('shL', 0.1, 0, 0.25); set('elL', -0.7); set('spine', 0.1); set('neck', -0.12); lean += 0.06; }   // fists down, chin up, leaning in
+      else if (ex === 'joy') { const bnc = Math.abs(Math.sin(st.t * 5)); set('shR', -0.8, 0.5, 0); set('shL', -0.8, -0.5, 0); set('elR', -1.7); set('elL', -1.7); bob += bnc * 0.012 * H; }   // hands clasped, a little bounce
+      else if (ex === 'shy') { set('shR', -0.25, 0.5, 0.15); set('shL', -0.25, -0.5, -0.15); set('elR', -0.9); set('elL', -0.9); set('neck', 0.25, 0.25, 0.1); }   // hands together, looking away
+      else if (ex === 'worry') { set('shR', -0.9, 0.45, 0); set('elR', -2.0); set('neck', 0.1, 0, 0.12); }   // a hand worrying at her collar
+    }
     // ---- in a scene, listeners turn their heads to whoever is speaking (and the speaker to whoever they speak to)
     if (a.lookAt && !moving) {
       const d = S.angDiff(yaw, Math.atan2(a.lookAt.x - gp.x, a.lookAt.z - gp.z)), dd = S.clamp(d, -1.1, 1.1), up = S.clamp((a.lookAt.y + 1.4 - gp.y - H * 0.92) * 0.15, -0.3, 0.3);
@@ -690,7 +724,7 @@
       }
     }
     // the whole body: a lean into speed and into speeding up, a bank into turns, the bob
-    st.bank = S.damp(st.bank, S.clamp(-yr * sp * 0.035, -0.22, 0.22), 6, dt);
+    st.bank = S.damp(st.bank, S.clamp(-yr * sp * (fig.isPlayer ? 0.05 : 0.035), -0.32, 0.32), 6, dt);   /* she leans hard into a sharp turn */
     st.leanA = S.damp(st.leanA, S.clamp((st.acc || 0) * 0.02, -0.12, 0.15), 5, dt);
     J.body.position.y = S.damp(J.body.position.y, bob + lift, 18, dt);
     J.body.rotation.x = m === 'roll' ? roll : S.damp(J.body.rotation.x, lean + st.leanA, 9, dt);

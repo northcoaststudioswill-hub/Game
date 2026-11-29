@@ -271,7 +271,8 @@
     g.visible = false; S.gfx.scene.add(g); fox = { g, legs, run: false, t: 0 };
   }
   D.tick = function (dt, t) {
-    const pl = S.actors.player;
+    const pl = S.actors.player, gust = S.wind(t);
+    for (const sw of S.props.swayers || []) { sw.g.rotation.z = Math.sin(t * 1.1 + sw.ph) * 0.03 * gust; sw.g.rotation.x = Math.sin(t * 0.8 + sw.ph * 2) * 0.02 * gust; }
     // footprints, in the snow Below only
     if (pl && !S.world.inDawn(pl.pos.z) && !S.world.inUmbra(pl.pos.z) && !S.world.inStar(pl.pos.x) && !pl.air) {
       if (!lastPrint) lastPrint = pl.pos.clone(); if (pl.pos.distanceTo(lastPrint) > 0.55) { footprint(pl); lastPrint.copy(pl.pos); } }

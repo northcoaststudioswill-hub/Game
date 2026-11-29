@@ -282,13 +282,16 @@
   St.tick = function (dt, t) {
     if (!St.built) return;
     tickNames(dt, t);
-    for (const c of St.cats || []) { const U = c.g.userData; U.tail.rotation.z = Math.sin(t * 2.2 + c.ph) * 0.5; U.tail.rotation.x = -0.4 + Math.sin(t * 1.3 + c.ph) * 0.15; U.head.rotation.y = Math.sin(t * 0.5 + c.ph) * 0.5; }
+    for (const c of St.cats || []) { const U = c.g.userData, cyc = (t + c.ph * 3) % 14; U.tail.rotation.z = Math.sin(t * 2.2 + c.ph) * 0.5; U.tail.rotation.x = -0.4 + Math.sin(t * 1.3 + c.ph) * 0.15;
+      const body = c.g.children[0], wash = cyc > 4 && cyc < 7.5, stretch = cyc > 10 && cyc < 11.6, sk = stretch ? Math.sin((cyc - 10) / 1.6 * Math.PI) : 0;   // they wash, they stretch, they look about
+      body.scale.set(0.9, 0.85 - sk * 0.15, 1.35 + sk * 0.35); body.rotation.x = sk * 0.25; U.head.position.y = 0.38 - sk * 0.12;
+      U.head.rotation.set(wash ? 0.6 + Math.sin(t * 9) * 0.18 : 0, wash ? 0.2 : Math.sin(t * 0.5 + c.ph) * 0.5, wash ? Math.sin(t * 9) * 0.15 : 0); }
     for (const sm of St.smokes || []) S.props.tickSmoke(sm, dt, t);
     { const lit = St.lamps.filter(l => l.lit).length, pl = S.actors.player; St.musT = (St.musT || 0) - dt;   // the street remembers a tune, one lamp at a time
       if (lit && pl && pl.pos.x > 300 && St.musT <= 0) { const seq = [0, 2, 4, 2, 5, 4, 2, 0, 3, 2, 1, 0]; St.musI = (St.musI || 0) + 1; St.musT = 0.55; if (St.musI % 12 < lit * 3) S.audio.harp(seq[St.musI % 12] + (St.musI % 24 < 12 ? 0 : 1), 0.35 + lit * 0.12); } }
     if (St.tetherLine && St.tetherLine.visible) { const a = St.tetherA.pos, b = St.tetherB.pos, p = St.tetherLine.geometry.attributes.position, h = 1.25;
       p.setXYZ(0, a.x, a.y + h, a.z); p.setXYZ(1, (a.x + b.x) / 2, (a.y + b.y) / 2 + h + 0.15 + Math.sin(t * 3) * 0.05, (a.z + b.z) / 2); p.setXYZ(2, b.x, b.y + h + 0.1, b.z); p.needsUpdate = true; St.tetherLine.material.opacity = 0.6 + Math.sin(t * 4) * 0.3; }
-    for (const b of St.banners || []) b.children[0].rotation.x = Math.sin(t * 0.9 + b.position.z) * 0.05;
+    for (const b of St.banners || []) b.children[0].rotation.x = Math.sin(t * 0.9 + b.position.z) * 0.05 * (0.6 + S.wind(t));
     if (St.ash) { const a = St.ash.geometry.attributes.position.array, c = S.gfx.camera.position;
       for (let i = 0; i < a.length; i += 3) { a[i + 1] -= dt * (0.35 + (i % 5) * 0.05); a[i] += Math.sin(t * 0.5 + i) * dt * 0.2; if (a[i + 1] < c.y - 6) { a[i + 1] = c.y + 12; a[i] = c.x + (Math.random() - 0.5) * 40; a[i + 2] = c.z + (Math.random() - 0.5) * 50; } }
       St.ash.geometry.attributes.position.needsUpdate = true; }

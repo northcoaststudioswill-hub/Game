@@ -93,7 +93,17 @@
   };
 
   // a rim of light round the edge of anything rounded, in the colour of the sky: the anime glow on a cheek or a shoulder
-  G.time = { value: 0 };
+  G.time = { value: 0 }; G.gust = { value: 0 };
+  // the wind: one breath for the whole world, a slow swell with gusts riding on it
+  S.wind = t => 0.35 + 0.25 * Math.sin(t * 0.21) + Math.max(0, Math.sin(t * 0.13 + 1.3)) * 0.6;
+  // a material that sways: toon and rim as usual, and its vertices pushed sideways by the wind, more the higher they sit
+  G.swayMat = function (color, o) {
+    o = o || {}; const m = new THREE.MeshToonMaterial({ color, gradientMap: G.gmap }); if (o.side) m.side = o.side; G.rimify(m, 0.5); const rim = m.onBeforeCompile;
+    m.onBeforeCompile = sh => { rim(sh); sh.uniforms.gust = G.gust; sh.uniforms.gT = G.time;
+      sh.vertexShader = sh.vertexShader.replace('void main() {', 'uniform float gust; uniform float gT;\nvoid main() {').replace('#include <begin_vertex>', '#include <begin_vertex>\n#ifdef USE_INSTANCING\nvec3 ip = instanceMatrix[3].xyz;\n#else\nvec3 ip = vec3(0.0);\n#endif\nfloat sw = (sin(gT * 1.4 + ip.x * 0.31 + ip.z * 0.17) * 0.6 + sin(gT * 2.3 + ip.z * 0.4) * 0.25) * gust * max(position.y + 0.8, 0.0) * ' + (o.amp || 0.06).toFixed(3) + ';\ntransformed.x += sw; transformed.z += sw * 0.4;'); };
+    m.customProgramCacheKey = () => 'sway' + (o.amp || 0.06);
+    return m;
+  };
   const GOLDS = ['#e8c070', '#ffd27a', '#c8a050', '#e0b050', '#d8a840', '#d8b060', '#ffe09a', '#e8c070'];
   G.rimify = function (m, k) {
     const gold = m.color && GOLDS.some(h => m.color.getHexString() === h.slice(1));   // gold catches a moving glint
@@ -223,5 +233,5 @@
     if (G.q.shadows !== sharp) { G.q.shadows = sharp; G.renderer.shadowMap.enabled = sharp; G.scene.traverse(o => { if (o.material) o.material.needsUpdate = true; }); }
     document.body.classList.toggle('lofi', !sharp);
   };
-  G.render = function () { G.time.value = S.now || 0; G.renderer.render(G.scene, G.camera); };
+  G.render = function () { G.time.value = S.now || 0; G.gust.value = S.wind(S.now || 0); G.renderer.render(G.scene, G.camera); };
 })(window.SH);
