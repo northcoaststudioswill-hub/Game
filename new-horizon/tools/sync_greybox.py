@@ -15,7 +15,8 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 BRANCH = 'origin/claude/character-skeleton-joints-wxvufu'
 # what New Horizon uses from Greybox (add names here to bring more over)
 FUNCS = ['pose', 'airLegs', 'airArm', 'curlFingers', 'shoulderRhythm',
-         'poseKnockdown', 'poseGetupFront', 'poseGetupKneel', 'poseKipup', 'poseStagger', 'poseDazed', 'poseStumble']
+         'poseKnockdown', 'poseGetupFront', 'poseGetupKneel', 'poseKipup', 'poseStagger', 'poseDazed', 'poseStumble',
+         'poseSwim', 'poseVault', 'poseClimb', 'poseMantle', 'poseWallCatch']
 HELPERS = ['clamp', 'lerp', 'damp', 'smooth']
 
 def source():
@@ -55,8 +56,8 @@ def main():
     var T = root.THREE, nodes = ctx.nodes, jointList = ctx.jointList, P = ctx.P, anim = ctx.anim, rig = ctx.rig, SIDES = ctx.SIDES, FINGERS = ctx.FINGERS;
     var RD = ctx.RD, TUNE = ctx.TUNE, cam = ctx.cam, riding = false, ctrl = 'human';
     var sfx = ctx.sfx, plantFeet = ctx.plantFeet, blendFromRagdoll = ctx.blendFromRagdoll, lookTarget = ctx.lookTarget, shiftK = ctx.shiftK, gripOn = ctx.gripOn;
-    var poseRider = ctx.stub, poseRagdoll = ctx.stub, poseZip = ctx.stub, poseClimb = ctx.stub, poseMantle = ctx.stub, poseSwim = ctx.stub, poseRoll = ctx.stub, poseSlide = ctx.stub, poseEmote = ctx.stub,
-        poseWallCatch = ctx.stub, poseNetted = ctx.stub, poseVault = ctx.stub, poseKick = ctx.stub, poseSkid = ctx.stub, poseShift = ctx.stub;
+    var poseRider = ctx.stub, poseRagdoll = ctx.stub, poseZip = ctx.stub, poseRoll = ctx.stub, poseSlide = ctx.stub, poseEmote = ctx.stub,
+        poseNetted = ctx.stub, poseKick = ctx.stub, poseSkid = ctx.stub, poseShift = ctx.stub;
 {body}
 
     return {{ {', '.join(f + ': ' + f for f in FUNCS)} }};

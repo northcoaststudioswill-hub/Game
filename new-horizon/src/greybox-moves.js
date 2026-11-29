@@ -5,8 +5,8 @@
     var T = root.THREE, nodes = ctx.nodes, jointList = ctx.jointList, P = ctx.P, anim = ctx.anim, rig = ctx.rig, SIDES = ctx.SIDES, FINGERS = ctx.FINGERS;
     var RD = ctx.RD, TUNE = ctx.TUNE, cam = ctx.cam, riding = false, ctrl = 'human';
     var sfx = ctx.sfx, plantFeet = ctx.plantFeet, blendFromRagdoll = ctx.blendFromRagdoll, lookTarget = ctx.lookTarget, shiftK = ctx.shiftK, gripOn = ctx.gripOn;
-    var poseRider = ctx.stub, poseRagdoll = ctx.stub, poseZip = ctx.stub, poseClimb = ctx.stub, poseMantle = ctx.stub, poseSwim = ctx.stub, poseRoll = ctx.stub, poseSlide = ctx.stub, poseEmote = ctx.stub,
-        poseWallCatch = ctx.stub, poseNetted = ctx.stub, poseVault = ctx.stub, poseKick = ctx.stub, poseSkid = ctx.stub, poseShift = ctx.stub;
+    var poseRider = ctx.stub, poseRagdoll = ctx.stub, poseZip = ctx.stub, poseRoll = ctx.stub, poseSlide = ctx.stub, poseEmote = ctx.stub,
+        poseNetted = ctx.stub, poseKick = ctx.stub, poseSkid = ctx.stub, poseShift = ctx.stub;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const lerp = (a, b, t) => a + (b - a) * t;
   const damp = (cur, target, rate, dt) => lerp(cur, target, 1 - Math.exp(-rate * dt));
@@ -407,6 +407,111 @@
     plantFeet(dt);
   }
 
-    return { pose: pose, airLegs: airLegs, airArm: airArm, curlFingers: curlFingers, shoulderRhythm: shoulderRhythm, poseKnockdown: poseKnockdown, poseGetupFront: poseGetupFront, poseGetupKneel: poseGetupKneel, poseKipup: poseKipup, poseStagger: poseStagger, poseDazed: poseDazed, poseStumble: poseStumble };
+  function poseSwim(dt, t) {
+    const N = nodes, sp = Math.hypot(P.vel.x, P.vel.y, P.vel.z);
+    anim.swimMove = damp(anim.swimMove || 0, clamp(sp / 1.4, 0, 1), 4, dt);
+    anim.phase += dt * Math.PI * 2 * 0.55;
+    const m = anim.swimMove, crawl = m > 0.5, ph = anim.phase, tr = t * 2.4;
+    for (const j of jointList) j.rotation.set(0, 0, 0);
+    N.pelvis.rotation.set(lerp(0.15, 1.35, m) + clamp(-P.vel.y * 0.25, -0.4, 0.5) * m, 0.12 * Math.sin(ph) * m, 0);   // nose down to dive
+    for (let i = 1; i <= 4; i++) N['spine' + i].rotation.set(lerp(0.02, -0.06, m), 0.05 * Math.sin(ph) * m, 0);
+    N.neck.rotation.x = lerp(-0.12, -0.75, m);
+    N.head.rotation.x = lerp(-0.1, -0.35, m);
+    for (const [S, s] of SIDES) {
+      const a = ph + (s > 0 ? 0 : Math.PI);
+      if (crawl) {   // each arm turns a full circle, half a turn behind the other
+        N['shoulder' + S].rotation.set(-a, 0, s * 0.15);
+        N['elbow' + S].rotation.x = -0.3 - 0.6 * Math.max(0, Math.sin(a));
+        N['hip' + S].rotation.x = 0.3 * Math.sin(ph * 3 + s * 1.5);
+        N['knee' + S].rotation.x = 0.2 + 0.25 * Math.max(0, Math.sin(ph * 3 + s * 1.5));
+        N['ankle' + S].rotation.x = 0.7;
+      } else {       // sculling hands, slow cycling legs
+        N['shoulder' + S].rotation.set(-0.35 + 0.15 * Math.sin(tr), 0.35 * s * Math.sin(tr), s * 0.85);
+        N['elbow' + S].rotation.x = -0.9;
+        N['wrist' + S].rotation.set(0, 0, -s * 0.3 * Math.sin(tr));
+        N['hip' + S].rotation.x = -0.45 + 0.35 * Math.sin(tr * 0.6 + s * 1.6);
+        N['knee' + S].rotation.x = 0.9 + 0.4 * Math.cos(tr * 0.6 + s * 1.6);
+        N['ankle' + S].rotation.x = 0.3;
+      }
+      curlFingers(S, s, 0.15);
+    }
+    rig.position.set(P.pos.x, P.visY, P.pos.z);
+    rig.rotation.y = P.yaw;
+    N.pelvis.position.y = lerp(1.0, 1.2, m);
+  }
+
+  function poseVault(dt, t) {
+    const N = nodes, k = clamp(P.vault.t / P.vault.dur, 0, 1), w = Math.sin(k * Math.PI);
+    for (const j of jointList) j.rotation.set(0, 0, 0);
+    N.pelvis.rotation.set(0.35 * w, 0.4 * w, -0.3 * w);
+    for (let i = 1; i <= 4; i++) N['spine' + i].rotation.x = 0.05 * w;
+    for (const [S, s] of SIDES) {
+      N['hip' + S].rotation.set(-1.3 * w, 0, -0.6 * w);
+      N['knee' + S].rotation.x = 1.6 * w;
+    }
+    N.shoulderL.rotation.set(-0.5 * w, 0, 0.1); N.elbowL.rotation.x = -0.1; N.wristL.rotation.x = 0.9 * w;   // hand on the top
+    N.shoulderR.rotation.set(-0.8 * w, 0, -1.0 * w); N.elbowR.rotation.x = -0.4;
+    curlFingers('L', 1, 0.1); curlFingers('R', -1, 0.3);
+    rig.position.set(P.pos.x, P.visY, P.pos.z);
+    rig.rotation.y = P.yaw;
+    N.pelvis.position.y = lerp(1.0, 0.85, w);
+  }
+
+  function poseClimb(dt, t) {
+    const N = nodes, ph = P.climb.phase;
+    for (const j of jointList) j.rotation.set(0, 0, 0);
+    N.pelvis.rotation.x = -0.12;
+    for (let i = 1; i <= 4; i++) N['spine' + i].rotation.x = 0.04;
+    N.neck.rotation.x = -0.25; N.head.rotation.x = -0.25;
+    for (const [S, s] of SIDES) {
+      const a = ph + (s > 0 ? 0 : Math.PI), reachUp = 0.5 + 0.5 * Math.sin(a);
+      N['clavicle' + S].rotation.z = s * 0.15 * reachUp;
+      N['shoulder' + S].rotation.set(-2.3 - 0.5 * reachUp, 0, s * 0.35);
+      N['elbow' + S].rotation.x = -1.1 + 0.8 * reachUp;
+      N['wrist' + S].rotation.x = -0.3;
+      N['hip' + S].rotation.set(-0.35 - 0.7 * (1 - reachUp), 0, s * 0.25);
+      N['knee' + S].rotation.x = 0.5 + 1.0 * (1 - reachUp);
+      N['ankle' + S].rotation.x = -0.25;
+      curlFingers(S, s, 0.9);
+    }
+    rig.position.set(P.pos.x, P.visY, P.pos.z);
+    rig.rotation.y = P.yaw;
+    N.pelvis.position.y = 0.98;
+  }
+
+  function poseMantle(dt, t) {
+    const N = nodes, k = P.mantle.t, push = Math.sin(Math.min(1, k * 1.3) * Math.PI);
+    for (const j of jointList) j.rotation.set(0, 0, 0);
+    N.pelvis.rotation.x = 0.5 * push;
+    N.neck.rotation.x = -0.3 * push;
+    for (const [S, s] of SIDES) {
+      N['shoulder' + S].rotation.set(lerp(-2.6, -0.4, k), 0, s * 0.3);
+      N['elbow' + S].rotation.x = -1.2 * push;
+      N['hip' + S].rotation.x = s > 0 ? -1.4 * push : -0.3 * push;
+      N['knee' + S].rotation.x = s > 0 ? 1.8 * push : 0.6 * push;
+      curlFingers(S, s, 0.7);
+    }
+    rig.position.set(P.pos.x, P.visY, P.pos.z);
+    rig.rotation.y = P.yaw;
+    N.pelvis.position.y = lerp(0.95, 1.0, k);
+  }
+
+  function poseWallCatch(dt, t) {
+    const N = nodes, a = P.act, c = smooth(clamp((a.t - a.hitT + 0.2) / 0.2, 0, 1)), absorb = a.hit ? Math.sin(clamp((a.t - a.hitT) / 0.5, 0, 1) * Math.PI) : 0;
+    const off = smooth(clamp((a.t - 0.65) / 0.3, 0, 1));
+    for (const j of jointList) j.rotation.set(0, 0, 0);
+    N.pelvis.rotation.x = (0.2 + 0.15 * absorb) * (1 - off);
+    N.neck.rotation.set(0.2 * absorb, 0.55 * c * (1 - off), 0);   // face turned aside
+    for (const [S, s] of SIDES) {
+      N['shoulder' + S].rotation.set(lerp(-0.4, -1.45, c) * (1 - off), 0, s * 0.35 * (1 - off));
+      N['elbow' + S].rotation.x = lerp(-0.3, -0.35 - 1.1 * absorb, c) * (1 - off) - 0.18 * off;   // elbows give as she lands on the wall
+      N['wrist' + S].rotation.x = -1.0 * c * (1 - off);   // palms flat
+      curlFingers(S, s, 0.05 + 0.2 * off);
+    }
+    N.hipR.rotation.x = -0.35 * c * (1 - off); N.kneeR.rotation.x = 0.55 * c * (1 - off);
+    plantFeet(dt);
+  }
+
+    return { pose: pose, airLegs: airLegs, airArm: airArm, curlFingers: curlFingers, shoulderRhythm: shoulderRhythm, poseKnockdown: poseKnockdown, poseGetupFront: poseGetupFront, poseGetupKneel: poseGetupKneel, poseKipup: poseKipup, poseStagger: poseStagger, poseDazed: poseDazed, poseStumble: poseStumble, poseSwim: poseSwim, poseVault: poseVault, poseClimb: poseClimb, poseMantle: poseMantle, poseWallCatch: poseWallCatch };
   };
 })(typeof window !== 'undefined' ? window : this);

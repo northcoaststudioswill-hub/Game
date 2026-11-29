@@ -207,7 +207,7 @@
     ctx.plantFeet = function (dt, lift) {
       var pel = m.N.pelvis; pel.position.y = m.rest.pelvis.y; m.fig.updateMatrixWorld(true);
       var low = Infinity; soles.forEach(function (sp) { m.fig.worldToLocal(tv.setFromMatrixPosition(sp.matrixWorld)); low = Math.min(low, tv.y); });
-      var target = m.rest.pelvis.y + (0.018 - low);
+      var target = Math.max(m.rest.pelvis.y * 0.15, Math.min(m.rest.pelvis.y * 1.12, m.rest.pelvis.y + (0.018 - low)));
       ctx.anim.nhH = ctx.anim.nhH == null ? target : ctx.anim.nhH + (target - ctx.anim.nhH) * Math.min(1, (dt || 0.016) * 30);
       pel.position.y = ctx.anim.nhH + (lift || 0) * GB_UNIT;
     };
@@ -243,5 +243,22 @@
     if (a.t >= a.dur) { G.ctx.P.act = null; return false; } return true;
   }
 
-  root.NH_RIG = { rerig: rerig, gbBind: gbBind, gbPose: gbPose, gbGetUpStart: gbGetUpStart, gbGetUpStep: gbGetUpStep, rhythm: rhythm, curl: curl, feet: feet, ragdollStart: ragdollStart, ragdollStep: ragdollStep, ragdollEnd: ragdollEnd, SIDES: SIDES };
+  // Run any Greybox action pose for one frame. kind: 'swim' | 'vault' | 'climb' | 'mantle' | 'stumble' | 'wallcatch'.
+  // st holds what that pose reads (vault: {t, dur}; climb: {phase}; mantle: {t}; stumble/wallcatch: Greybox's act fields).
+  function gbAct(m, kind, st, dt, t, speed, yaw) {
+    var G = m.gb || gbBind(m); if (!G) return false; var c = G.ctx, P = c.P, planted = false, pf = c.plantFeet;
+    c.plantFeet = function (d, l) { planted = true; pf(d, l); };
+    P.yaw = yaw || 0; P.vel.set(0, 0, (speed || 0) * 1.15); P.vault = P.climb = P.mantle = null; P.act = null;
+    if (kind === 'swim') { c.anim.phase += dt * Math.PI * 2 * (0.5 + 0.25 * Math.min(2, speed || 0)); G.moves.poseSwim(dt, t); }
+    else if (kind === 'vault') { P.vault = st; G.moves.poseVault(dt, t); }
+    else if (kind === 'climb') { P.climb = st; G.moves.poseClimb(dt, t); }
+    else if (kind === 'mantle') { P.mantle = st; G.moves.poseMantle(dt, t); }
+    else if (kind === 'stumble') { P.act = Object.assign({ type: 'stumble' }, st); G.moves.poseStumble(dt, t); }
+    else if (kind === 'wallcatch') { P.act = Object.assign({ type: 'wallcatch' }, st); G.moves.poseWallCatch(dt, t); }
+    c.plantFeet = pf; P.act = null;
+    var pel = m.N.pelvis; pel.position.x = m.rest.pelvis.x; pel.position.z = m.rest.pelvis.z; if (!planted) pel.position.y *= GB_UNIT;
+    rhythm(m.N); return true;
+  }
+
+  root.NH_RIG = { rerig: rerig, gbBind: gbBind, gbPose: gbPose, gbAct: gbAct, gbGetUpStart: gbGetUpStart, gbGetUpStep: gbGetUpStep, rhythm: rhythm, curl: curl, feet: feet, ragdollStart: ragdollStart, ragdollStep: ragdollStep, ragdollEnd: ragdollEnd, SIDES: SIDES };
 })(typeof window !== 'undefined' ? window : this);

@@ -319,6 +319,7 @@
     var eb = o.elbow;
     // Greybox is the movement system: its pose() drives pelvis, spine, legs, feet, toes, arms and fingers.
     // Pages that posed the arms on purpose (o.armsPosed) keep those arms on top.
+    if (o.swim && m.N && root.NH_RIG && root.GB_MOVES && !o.noGB) { root.NH_RIG.gbAct(m, 'swim', null, o.dt || 1 / 60, (typeof performance !== 'undefined' ? performance.now() : Date.now()) / 1000, o.speed || 0, m.fig.rotation.y); return; }
     var useGB = !!(m.N && root.NH_RIG && root.GB_MOVES && !o.sit && !o.swim && !o.noGB);
     if (useGB) {
       var keep = o.armsPosed ? ['armL', 'armR', 'elbowL', 'elbowR'].map(function (k) { return m[k].rotation.clone(); }) : null, hr = m.head.rotation.clone();
