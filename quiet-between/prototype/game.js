@@ -3784,11 +3784,21 @@ if (MF || SP) {
   for (let k = 0; k < 40; k++) { const y = k / 40 * TH + R_(-8, 8); g.lineWidth = 2; g.beginPath(); g.moveTo(0, y); g.lineTo(TW, y); g.stroke(); } // ring roads
   for (let k = 0; k < 12; k++) { const x = (k % 4) / 4 * TW, y = (1 - [460, 6800, 13100][k / 4 | 0] / L) * TH; g.fillStyle = '#3a3e42'; g.beginPath(); g.arc(x, TH - y, 14, 0, 7); g.fill(); } // spoke feet
   const mk = c => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.anisotropy = 8; return t; };
-  MER.U = { map: { value: mk(day) }, lit: { value: mk(nite) }, dayK: { value: 1 }, nightK: { value: 0 }, tint: { value: new THREE.Color(1, 1, 1) }, haze: { value: new THREE.Color(0xb8c4c8) }, hazeD: { value: 16000 } };
+  MER.U = { map: { value: mk(day) }, lit: { value: mk(nite) }, dayK: { value: 1 }, nightK: { value: 0 }, tint: { value: new THREE.Color(1, 1, 1) }, haze: { value: new THREE.Color(0xb8c4c8) }, hazeD: { value: 16000 },
+    dayT: { value: .55 }, lag: { value: .07 }, sOff: { value: 0 }, sScale: { value: 1 } };
   const drumMat = (U, extra = {}) => new THREE.ShaderMaterial({ uniforms: U, side: THREE.BackSide, ...extra,
     vertexShader: 'varying vec2 vUv; varying float vD; void main(){ vUv = uv; vec4 mv = modelViewMatrix * vec4(position, 1.); vD = length(mv.xyz); gl_Position = projectionMatrix * mv; }',
-    fragmentShader: `uniform sampler2D map, lit; uniform float dayK, nightK, hazeD; uniform vec3 tint, haze; varying vec2 vUv; varying float vD;
-      void main(){ vec3 c = texture2D(map, vUv).rgb * tint * dayK + texture2D(lit, vUv).rgb * nightK * 2.2; float f = 1. - exp(-vD / hazeD); c = mix(c, haze, f * .78);
+    fragmentShader: `uniform sampler2D map, lit; uniform float dayK, nightK, hazeD, dayT, lag, sOff, sScale; uniform vec3 tint, haze; varying vec2 vUv; varying float vD;
+      float hsh(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }
+      void main(){
+        // this stretch of the drum's own hour: the evening reaches the aft end a little after the forward cap
+        float s = sOff + (1. - vUv.y) * sScale, d = fract(dayT - s * lag);
+        float am = smoothstep(.58, .66, d) * (1. - smoothstep(.74, .8, d)), ni = smoothstep(.72, .8, d) * (1. - smoothstep(.95, 1., d)) + (d < .06 ? 1. - smoothstep(0., .06, d) : 0.);
+        float on = (ni + am * .3) * 1.35, cell = hsh(floor(vUv * vec2(160., 220.))); float lightsOn = smoothstep(cell - .04, cell + .04, on); // districts come on block by block
+        vec3 tn = mix(vec3(1.), vec3(1.15, .82, .58), am);
+        vec3 c = texture2D(map, vUv).rgb * tn * (1. - ni * .82) + texture2D(lit, vUv).rgb * lightsOn * 3.2;
+        vec3 hz = mix(vec3(.72, .77, .78), vec3(.85, .66, .47), am) * (1. - ni * .85);
+        float f = 1. - exp(-vD / hazeD); c = mix(c, hz, f * .78);
         gl_FragColor = vec4(c, 1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -3804,7 +3814,7 @@ if (MF || SP) {
     if (fwd) { q.fillStyle = '#d8c8a0'; q.beginPath(); q.arc(512, 512, 26, 0, 7); q.fill(); q.strokeStyle = '#ffe0a0'; q.lineWidth = 6; q.beginPath(); q.arc(512, 512, 40, 0, 7); q.stroke(); }
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
   MER.caps = [];
-  for (const [z, fwd] of [[MER.Z0, true], [MER.Z1, false]]) { const U = { ...MER.U, map: { value: capTex(fwd) }, lit: { value: capTex(fwd) } };
+  for (const [z, fwd] of [[MER.Z0, true], [MER.Z1, false]]) { const U = { ...MER.U, map: { value: capTex(fwd) }, lit: { value: capTex(fwd) }, sOff: { value: fwd ? 0 : 1 }, sScale: { value: 0 } };
     const cap = new THREE.Mesh(new THREE.CircleGeometry(R, 96), drumMat(U, { depthTest: false, depthWrite: false, side: THREE.DoubleSide })); cap.position.set(0, R, z); cap.renderOrder = -19; MER.W.add(cap); MER.caps.push(U); }
   // the near Floor: a finer patch under the promenade, where buildings stand on the curve
   const NT = 2048, near = document.createElement('canvas'); near.width = near.height = NT; const q = near.getContext('2d'), TH0 = .42, NZ0 = 700, NZ1 = -2600;
@@ -3814,30 +3824,46 @@ if (MF || SP) {
   q.strokeStyle = '#2c2c2a'; q.lineWidth = 6; for (let k = 0; k < 30; k++) { const x = R_(0, NT); q.beginPath(); q.moveTo(x, 0); q.lineTo(x, NT); q.stroke(); } for (let k = 0; k < 40; k++) { const y = R_(0, NT); q.beginPath(); q.moveTo(0, y); q.lineTo(NT, y); q.stroke(); }
   for (let i = 0; i < 6; i++) { const x = R_(0, NT), y = R_(0, NT); q.fillStyle = '#2e5c66'; q.beginPath(); q.ellipse(x, y, R_(30, 70), R_(50, 120), 0, 0, 7); q.fill(); }
   const nearT = new THREE.CanvasTexture(near); nearT.colorSpace = THREE.SRGBColorSpace; nearT.anisotropy = 8;
-  const NU = { ...MER.U, map: { value: nearT }, lit: { value: MER.U.lit.value } };
+  const NU = { ...MER.U, map: { value: nearT }, lit: { value: MER.U.lit.value }, sOff: { value: (MER.Z0 - NZ0) / L }, sScale: { value: (NZ0 - NZ1) / L } };
   const ng = new THREE.CylinderGeometry(R, R, NZ0 - NZ1, 96, 1, true, -TH0, TH0 * 2);
   MER.near = new THREE.Mesh(ng, drumMat(NU)); MER.near.rotation.x = Math.PI / 2; MER.near.position.set(0, R - .3, (NZ0 + NZ1) / 2); MER.near.renderOrder = -2; MER.W.add(MER.near); MER.NU = NU;
   // ---- buildings standing on the curve, near enough to have shape
   const onFloor = (x, z) => { const th = x / R; return [R * Math.sin(th), R - R * Math.cos(th), z, th]; };
-  const fms = [1, 2, 3].map(i => facadeTex(i * 131 + 7, .22)), cnt = COARSE ? 520 : 1100, per = Math.ceil(cnt / 3);
+  const fms = [1, 2, 3].map(i => facadeTex(i * 131 + 7, .22)), cnt = COARSE ? 520 : 1100, per = Math.ceil(cnt / 3); MER.facades = [...fms];
   MER.inst = fms.map(m => { const im = new THREE.InstancedMesh(boxGeo(1, 1, 1, 'fit', .02), m, per); im.count = 0; im.castShadow = im.receiveShadow = true; MER.W.add(im); return im; });
   { const m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), sc = new THREE.Vector3();
-    for (let t = 0; t < cnt * 4; t++) { const x = R_(-1250, 1250), z = R_(NZ1 + 40, NZ0 - 40); if (Math.abs(x) < 34 && z > -520) continue; if (Math.abs(x) < 120 && rr() < .5) continue;
+    for (let t = 0; t < cnt * 4; t++) { const x = R_(-1250, 1250), z = R_(NZ1 + 40, NZ0 - 40); if (Math.abs(x) < 34 && z > -520) continue; if (Math.abs(x) < 120 && rr() < .5) continue; if (x > 0 && x < 440 && z > -345 && z < -160) continue;
       const im = MER.inst[(rr() * 3) | 0]; if (im.count >= per) continue; const [px, py, pz, th] = onFloor(x, z), w = R_(10, 26), d = R_(10, 30), h = R_(7, 34) * (Math.abs(x) < 200 ? .7 : 1);
       v.set(px - Math.sin(th) * h / 2, py + Math.cos(th) * h / 2, pz); q4.setFromEuler(e.set(0, 0, th)); m4.compose(v, q4, sc.set(w, h, d)); im.setMatrixAt(im.count++, m4); } }
   // trees in the parks and along the near streets
   { const tg = lumpGeo(2, .25, 3), im = new THREE.InstancedMesh(tg, new THREE.MeshStandardMaterial({ color: 0x4a6a34, roughness: .9 }), COARSE ? 300 : 700), m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), sc = new THREE.Vector3(); let k = 0;
-    while (k < im.count) { const x = R_(-1100, 1100), z = R_(NZ1 + 40, NZ0 - 40); if (Math.abs(x) < 26 && z > -520) continue; const [px, py, pz, th] = onFloor(x, z), s = R_(2.5, 6);
+    while (k < im.count) { const x = R_(-1100, 1100), z = R_(NZ1 + 40, NZ0 - 40); if (Math.abs(x) < 26 && z > -520) continue; if (x > 0 && x < 440 && z > -345 && z < -160) continue; const [px, py, pz, th] = onFloor(x, z), s = R_(2.5, 6);
       v.set(px + Math.sin(-th) * s, py + Math.cos(th) * s, pz); m4.compose(v, q4.setFromEuler(e.set(0, rr() * 6, th)), sc.set(s, s * 1.2, s)); im.setMatrixAt(k++, m4); } im.castShadow = true; MER.W.add(im); }
   // ---- the axis: the Spine as an open truss, the lightline glowing down its middle
-  MER.lineMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(3, 2.9, 2.6), fog: false });
+  const lineShader = (k, add) => new THREE.ShaderMaterial({ uniforms: { dayT: MER.U.dayT, lag: MER.U.lag, k: { value: k } }, fog: false, transparent: add, depthWrite: !add, blending: add ? THREE.AdditiveBlending : THREE.NormalBlending, side: add ? THREE.DoubleSide : THREE.FrontSide,
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+    fragmentShader: `uniform float dayT, lag, k; varying vec2 vUv;
+      void main(){ float d = fract(dayT - (1. - vUv.y) * lag); float am = smoothstep(.58, .66, d) * (1. - smoothstep(.74, .8, d)), ni = smoothstep(.72, .8, d) * (1. - smoothstep(.95, 1., d)) + (d < .06 ? 1. - smoothstep(0., .06, d) : 0.);
+        vec3 c = mix(vec3(1., .97, .9), vec3(1., .62, .26), am) * 3. * (1. - ni * .8) * k; gl_FragColor = vec4(c, ${add ? '.25' : '1.'});
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }` });
+  MER.lineMat = lineShader(1, false);
   const line = new THREE.Mesh(new THREE.CylinderGeometry(9, 9, L, 16, 1, true), MER.lineMat); line.rotation.x = Math.PI / 2; line.position.set(0, R, ZC); MER.W.add(line);
-  MER.glowMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(.9, .85, .75), transparent: true, opacity: .25, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
+  MER.glowMat = lineShader(.3, true);
   const glow = new THREE.Mesh(new THREE.CylinderGeometry(40, 40, L, 16, 1, true), MER.glowMat); glow.rotation.x = Math.PI / 2; glow.position.copy(line.position); MER.W.add(glow);
   const spineM = new THREE.MeshStandardMaterial({ color: 0x3a3e44, roughness: .8, metalness: .5, fog: false }), sp = [];
   for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + .4; sp.push(bakeGeo(new THREE.CylinderGeometry(4, 4, L, 6), Math.cos(a) * 55, R + Math.sin(a) * 55, ZC, Math.PI / 2)); }
   for (let z = MER.Z1 + 500; z < MER.Z0; z += 900) sp.push(bakeGeo(new THREE.TorusGeometry(58, 5, 6, 24), 0, R, z));
   MER.W.add(new THREE.Mesh(mergeGeos(sp), spineM));
+  // ---- clouds: the drum makes its own weather a kilometre up, between you and the far side
+  MER.cloudM = [0, 1, 2, 3].map(() => new THREE.SpriteMaterial({ map: PUFF_TEX, color: 0xffffff, transparent: true, opacity: .45, depthWrite: false, fog: true }));
+  for (let i = 0; i < (COARSE ? 40 : 70); i++) { const th = R_(0, 6.28), r = R - R_(650, 1500), z = R_(MER.Z1 + 1200, MER.Z0 - 400), cl = new THREE.Group(); cl.position.set(Math.sin(th) * r, R - Math.cos(th) * r, z);
+    for (let k = 0; k < 4; k++) { const sp = new THREE.Sprite(MER.cloudM[(rr() * 4) | 0]); sp.scale.set(R_(180, 420), R_(90, 180), 1); sp.position.set(R_(-160, 160), R_(-40, 40), R_(-200, 200)); cl.add(sp); } MER.W.add(cl); }
+  // ---- the Spine's work lights: a line of points down the axis that only shows at night
+  { const pts = []; for (let z = MER.Z1 + 300; z < MER.Z0 - 200; z += 110) for (let k = 0; k < 3; k++) { const a = k * 2.1 + z * .001; pts.push(Math.cos(a) * 62, R + Math.sin(a) * 62, z); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+    MER.work = new THREE.Points(g, new THREE.PointsMaterial({ map: PUFF_TEX, color: new THREE.Color(2.2, 1.7, 1.1), size: 2.4, sizeAttenuation: false, transparent: true, opacity: .2, depthWrite: false, fog: false, blending: THREE.AdditiveBlending })); MER.W.add(MER.work); }
   // ---- twelve spokes, Spine to Floor, a lift car riding each
   MER.cars = []; const spk = [], carM = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 2, 1.4), fog: false });
   for (const z of [-490, -6800, -13100]) for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2, dx = Math.sin(a), dy = -Math.cos(a); // a=0: straight down to the street end
@@ -3848,8 +3874,9 @@ if (MF || SP) {
   if (SP) MER.W.position.set(-80, 9 - R, 900); // the axis runs 80 m off the Spine module's window
   if (MF) {
   // ---- the promenade: a street of three-storey blocks with gaps, so the Floor shows rising past the rooftops
-  const fm = [4, 5, 6, 7].map(i => facadeTex(i * 53 + 1, .18));
+  const fm = [4, 5, 6, 7].map(i => facadeTex(i * 53 + 1, .18)); MER.facades.push(...fm);
   for (const s of [-1, 1]) for (let z = 20; z > -440; ) { const w = wr(8, 13), d = wr(9, 16); if (s < 0 && z < -124 && z > -178) { z -= 3; continue; } // the Gardens open off the street here
+    if (s > 0 && z < -170 && z > -335) { z -= 3; continue; } // and the reservoir opens on the other side
     if (WRNG() < .3) { z -= wr(10, 20); continue; } // a cross street
     block(s * (14 + d / 2), z - w / 2, d, w, wr(6.5, 11), fm[(WRNG() * 4) | 0]); z -= w + (WRNG() < .35 ? wr(3, 7) : .4); }
   // awnings, lamp posts, benches, planters with trees, laundry across the street
@@ -3857,7 +3884,14 @@ if (MF || SP) {
   for (let z = 10; z > -440; z -= 14) for (const s of [-1, 1]) { const x = s * 12.6; box(.14, 4.2, .14, M.beam, x, 2.1, z, level); box(.8, .08, .1, M.beam, x - s * .35, 4.15, z, level);
     const l = new THREE.Mesh(new THREE.SphereGeometry(.18, 10, 8), lampM.clone()); l.position.set(x - s * .7, 4, z); level.add(l); MER.lamps.push(l); }
   for (let z = 3; z > -440; z -= 21) for (const s of [-1, 1]) { const x = s * 11; box(1.4, .5, 1.4, LEDGE, x, .25, z, level); const t = new THREE.Mesh(lumpGeo(2, .2, z), new THREE.MeshStandardMaterial({ color: 0x4f7038, roughness: .9 })); t.position.set(x, 1.6, z); t.scale.setScalar(1.1); level.add(t); box(.12, 1.2, .12, M.beam, x, .8, z, level); blockers.push({ x0: x - .7, x1: x + .7, z0: z - .7, z1: z + .7, y1: .5 }); }
-  for (let z = -10; z > -430; z -= wr(18, 30)) bunting(-13.5, z, 13.5, z - wr(-2, 2), wr(7, 10), [0xe8e0d0, 0x6a8aa8, 0xc8b090, 0x9a5a4a, 0xd8d4c8], false);
+  MER.lanterns = []; for (let z = -10; z > -430; z -= wr(18, 30)) { const ln = bunting(-13.5, z, 13.5, z - wr(-2, 2), wr(7, 10), [0xe8e0d0, 0x6a8aa8, 0xc8b090, 0x9a5a4a, 0xd8d4c8], true); if (ln) { ln.material = ln.material.clone(); MER.lanterns.push(ln); } }
+  // ---- Number Six reservoir, right off the promenade: still water, the Floor rising past it and reflected in it
+  { const R = MER.R, t0 = 26 / R, t1 = 420 / R, wz0 = -175, wz1 = -330;
+    const wg = new THREE.CylinderGeometry(R - .05, R - .05, wz0 - wz1, 96, 1, true, t0, t1 - t0); const water = new THREE.Mesh(wg, new THREE.MeshStandardMaterial({ color: 0x1c3a42, roughness: .05, metalness: .9, envMap: ENV.rt.texture, envMapIntensity: 1.25, side: THREE.BackSide }));
+    water.rotation.x = Math.PI / 2; water.position.set(0, R - .3, (wz0 + wz1) / 2); water.renderOrder = -1; MER.W.add(water);
+    box(.1, 1, wz0 - wz1, M.beam, 14.1, 1, (wz0 + wz1) / 2, level); for (let z = wz1; z <= wz0; z += 6) box(.12, 1.05, .12, M.beam, 14.1, .52, z, level);
+    box(12, .3, wz0 - wz1, LEDGE, 20, -.12, (wz0 + wz1) / 2, level); // the stone lip the water laps against
+    MER.res = { z0: wz1, z1: wz0 }; }
   // ---- the Floor Gardens: grass, a path, and her statue, bronze, the chin wrong
   { const gx = -24, gz = -150; box(26, .2, 36, M.cobble, -27, -.1, -150, level, 3); const grass = new THREE.Mesh(new THREE.CircleGeometry(15, 40), new THREE.MeshStandardMaterial({ color: 0x5a7a3e, roughness: 1 })); grass.rotation.x = -Math.PI / 2; grass.position.set(gx, .01, gz); level.add(grass);
     box(2.2, 1.6, 2.2, mat(TEX.wall, 0x9a948a, .7, .2), gx, .8, gz, level); blockers.push({ x0: gx - 1.2, x1: gx + 1.2, z0: gz - 1.2, z1: gz + 1.2 });
@@ -3887,16 +3921,24 @@ if (MF || SP) {
     const c = cc[i % cc.length]; walker({ suit: c[0], trim: c[1], visor: 0x2a1c10, scale: wr(.86, 1.02) }, [[x0, z0, wr(0, 3)], [x0 + wr(-2, 2), (z0 + z1) / 2], [x0, z1, wr(1, 4)], [-x0 * .4, (z0 + z1) / 2]], {}); }
 }
 }
+const _cA = new THREE.Color();
 function meridianTick(dt) {
   if (!MF && !SP) return;
   // ---- the day: the lightline full and white, then amber at evening, then dim, then morning
-  MER.day = (MER.day + dt / 240) % 1; const d = MER.day;
+  MER.day = (MER.day + dt / 240 * (keys.KeyT || MER.fast ? 14 : 1)) % 1; MER.U.dayT.value = MER.day;
+  const sP = clamp((MER.Z0 - (player.z + (SP ? 900 : 0))) / (MER.Z0 - MER.Z1), 0, 1), d = ((MER.day - sP * MER.U.lag.value) % 1 + 1) % 1;
   const amber = smooth(.58, .66, d) * (1 - smooth(.74, .8, d)), night = smooth(.72, .8, d) * (1 - smooth(.95, 1, d)) + (1 - smooth(0, .06, d)) * (d < .06 ? 1 : 0), dayK = 1 - night * .82;
   const lc = new THREE.Color(1, .97, .9).lerp(new THREE.Color(1, .62, .26), amber).multiplyScalar(3 * (1 - night * .8));
-  MER.lineMat.color.copy(lc); MER.glowMat.color.copy(lc).multiplyScalar(.3);
+
   const tint = new THREE.Color(1, 1, 1).lerp(new THREE.Color(1.15, .82, .58), amber);
   for (const U of [MER.U, MER.NU, ...MER.caps]) { U.dayK.value = dayK; U.nightK.value = night + amber * .3; U.tint.value.copy(tint); U.haze.value.set(0xb8c4c8).lerp(new THREE.Color(0xd8a878), amber).multiplyScalar(1 - night * .85); }
   scene.fog.color.copy(MER.U.haze.value); scene.background.copy(scene.fog.color);
+  // night on the Floor: windows, lanterns, the Spine's work lights, the clouds catching the evening
+  const lit = clamp(night + amber * .45, 0, 1); MER.lit = lit;
+  if (MER.facades) for (const m of MER.facades) m.emissiveIntensity = .12 + lit * 1.25;
+  if (MER.lanterns) for (const m of MER.lanterns) m.material.color.setRGB(.25 + lit * 2.6, .2 + lit * 1.6, .12 + lit * .7);
+  if (MER.work) { MER.work.material.opacity = .15 + night * .85; MER.work.material.size = 2.2 + night * 1.6; }
+  if (MER.cloudM) for (const m of MER.cloudM) { m.color.setRGB(1, 1, 1).lerp(_cA.setRGB(1.1, .72, .48), amber).multiplyScalar(1 - night * .8); }
   hemi.intensity = 1.5 * dayK + .25; hemi.color.set(0xfff2dc).lerp(new THREE.Color(0xffb070), amber); keyLight.intensity = 1.25 * dayK; keyLight.color.copy(hemi.color);
   if (MF) for (const l of MER.lamps) l.material.color.setRGB(.19 + (night + amber * .6) * 2.6, .16 + (night + amber * .6) * 1.9, .12 + (night + amber * .6) * 1);
   if (MF && amber > .5 && !MER.seen.evening) { MER.seen.evening = 1; say('The lightline goes amber. Six hundred thousand people decide at once it\'s time to stop.', 'Even the Cordon. Even me, for about a minute.'); }
@@ -3923,6 +3965,7 @@ function meridianTick(dt) {
   // ---- places worth seeing
   const near = (x, z, r) => Math.hypot(player.x - x, player.z - z) < r;
   if (!MER.seen.statue && near(-24, -150, 9)) { MER.seen.statue = 1; merSeen(); say('The Floor Gardens. They put me in bronze after the bearing.', 'The chin is wrong. Everyone tells me the chin is wrong, like I did it.', 'Pigeons would be worse. We didn\'t bring pigeons.'); }
+  if (!MER.seen.res && player.z < -185 && player.z > -320 && player.x > 9) { MER.seen.res = 1; say('Number Six reservoir. Look across it and the Floor just keeps going up.', 'Until the far shore is a ceiling, and somebody over there is looking across at you.'); }
   if (!MER.seen.spoke && player.z < -415) { MER.seen.spoke = 1; merSeen(); say('Spoke Seven. Four minutes to the Spine, and your stomach gets there first.', 'Up there it\'s zero g, the docks, the foundries, the Cordon. Down here it\'s nine-tenths of what Earth was, and lunch.'); }
 }
 function merSeen() { const n = ['statue', 'ball', 'spoke'].filter(k => MER.seen[k]).length; objective(n >= 3 ? 'The Floor is yours · watch the lightline go amber' : `Walk the Floor · ${n} of 3 · the Gardens, the kids with the ball, Spoke Seven`); }
@@ -3933,7 +3976,7 @@ if (MF) MH.intro = () => {
   say('The Floor. Six hundred thousand people living on the inside of a drum that turns once every two minutes.',
     'Look up. That isn\'t sky. That\'s somebody\'s roof, six kilometres away, upside down, and they think we\'re the ones upside down.',
     'Day off. The Council calls it a day off. I call it a walk where people want photographs.');
-  hint(COARSE ? 'Drag down to look up at the Floor overhead' : 'Drag the mouse down to look up at the Floor overhead', 7);
+  hint(COARSE ? 'Drag down to look up at the Floor overhead' : 'Drag the mouse down to look up · hold T to run the day fast', 7);
 };
 
 // ================================================================ MERIDIAN, MORE OF IT
@@ -4399,6 +4442,6 @@ if (TG) {
 }
 
 // debug hooks for automated playtests
-window.QB = { renderer, playerDown, endMission, PRINTS, PUFFS, FIX, ATMO, EVS, pickCrew, spawnEnemy, ENEMY_TYPES, RNS, makeContract, POOLS, LDS, BHS, choose, TFS, SAVE, STS, MWS, HBS, USES, AU, AC: () => AC, knockOut, damageEnemy, useTarget, doUse, ENC, G, player, enemies, allies, crates, doors, enc, setDoor, begin, camera, camSet: (y, p) => { camYaw = y; camPitch = p; }, press: a => pressed.add(a), stick };
+window.QB = { MER, renderer, playerDown, endMission, PRINTS, PUFFS, FIX, ATMO, EVS, pickCrew, spawnEnemy, ENEMY_TYPES, RNS, makeContract, POOLS, LDS, BHS, choose, TFS, SAVE, STS, MWS, HBS, USES, AU, AC: () => AC, knockOut, damageEnemy, useTarget, doUse, ENC, G, player, enemies, allies, crates, doors, enc, setDoor, begin, camera, camSet: (y, p) => { camYaw = y; camPitch = p; }, press: a => pressed.add(a), stick };
 $('snd').addEventListener('click', e => { e.stopPropagation(); audio(); setMuted(!MUTED); });
 setMuted(MUTED);
