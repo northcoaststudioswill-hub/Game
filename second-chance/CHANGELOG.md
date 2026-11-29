@@ -1,5 +1,16 @@
 # Second Chance: changelog
 
+## v0.32.0 (Nov 29 2026): every night, coming back to it
+
+- **All five nights checked the way a player comes back to them:** a save at each of Friday's four crossings, on
+  Saturday, at the Owl Diner on Sunday, and at Monday's and Tuesday's checkpoints, each reopened from CONTINUE on the
+  title. Every one lands in the right place at the right time of night with an objective, and the pause menu, the map,
+  the notebook (or Friday's case board) open and close there without an error. `tests/nights.js` now covers all twelve.
+- **Place names keep their capitals** in objectives: the Owl Diner, Lock 4, the Shepherd, the Almoner, Ida Krupa.
+- Load time, measured: building any area takes 16 to 52 ms, and drawing a dialogue portrait 25 to 40 ms, except the
+  very first one, which compiles its shaders (seconds on this test machine's software renderer, a fraction of that on
+  a phone's GPU). Moving that first portrait to after the title made no difference here, so it stays where it was.
+
 ## v0.31.0 (Nov 29 2026): coming back to Monday and Tuesday
 
 - **The map knows the new places.** The Rise (and the house at the top) appears off the west end of Canal Street once
