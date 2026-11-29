@@ -942,3 +942,4 @@ body.allplaces .tag.far, body.allplaces .tag.far.goal, body.allplaces .tag.far.b
 body.allplaces .tag.far.shut { opacity: 0.5; }
 #tbPlaces { align-self: center; } #tbPlaces.on { border-color: var(--gold); color: #fff3cf; }
 @media (orientation: portrait) { #tbPlaces { font-size: 0; padding: 0.4rem 0.5rem; flex: none; } #tbPlaces::before { content: '\2316'; font-size: 1.15rem; } }
+.builder .bpad { margin: 0.2rem 0 0; font-size: 0.68rem; letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.7; text-align: center; }

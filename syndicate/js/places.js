@@ -155,7 +155,7 @@
     return {
       scene: s, start: { x: 13.5, z: 4.5 }, zoom: [13.5, 24], bounds: [-13, 0, 33, 21],
       spots: [
-        { x: 5, z: 0.4, r: 2.2, y: 4.7, label: 'The Blood Pit', act: 'Enter the pit', go: () => G.ui.pit(), badge: () => !G.state.wins.grubb },
+        { x: 5, z: 0.4, r: 2.2, y: 4.7, prio: 1, label: 'The Blood Pit', act: 'Enter the pit', go: () => G.ui.pit(), badge: () => !G.state.wins.grubb },
         { x: 11, z: 0.6, r: 1.5, y: 3.0, label: 'Notice Board', act: 'Read the board', go: () => G.ui.board(), badge: () => !G.state.contract },
         { x: 15.6, z: 1.3, r: 1.9, y: 3.2, label: 'The Fence', act: 'Trade', go: () => G.meet('fence', () => G.ui.shop()), badge: () => !(G.state.met || {}).fence },
         { x: 20.4, z: 1.3, r: 1.9, y: 3.2, label: 'Guildmaster', act: 'Character', go: () => G.meet('gm', () => G.ui.sheet()), badge: () => !(G.state.met || {}).gm || G.state.hero.known.some(id => !G.state.hero.slots.includes(id)) && G.state.hero.slots.includes(null) },
@@ -474,7 +474,7 @@
     pl.update(t, dt);
     let near = null, best = 1e9;
     const tgt = walker.target && walker.target.act ? walker.target : null;       // on the way to a place you picked, only that place offers its button: stalls passed on the way do not flash theirs under your thumb
-    pl.spots.forEach(sp => { if (tgt && sp !== tgt) return; const dd = Math.hypot(sp.x - walker.x, sp.z - walker.z); if (dd < sp.r && dd < best) { best = dd; near = sp; } });
+    pl.spots.forEach(sp => { if (tgt && sp !== tgt) return; const dd = Math.hypot(sp.x - walker.x, sp.z - walker.z), rank = sp.prio ? dd - 1.5 : dd; if (dd < sp.r && rank < best) { best = rank; near = sp; } });       // the pit gate wins over whoever stands beside it
     return near;
   };
 })();

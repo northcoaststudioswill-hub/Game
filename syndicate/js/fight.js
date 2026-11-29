@@ -1309,7 +1309,8 @@
       P.chg = (P.chg || 0) + (rdt || 0.016);
       if (P.state === 'idle' && !P.st.stun) { const was = P.charging || 0; P.charging = P.chg; if (was < 0.28 && P.chg >= 0.28) { G.sfx('ui'); spark(P.x, P.y, 40, '#ffe9a0', 10, 160); } } else P.charging = 0;
       if (P.chg > 1.3) { I.queue.push(heavyId(P)); P.chgUsed = 1; P.charging = 0; }
-    } else if (!held) { if (P.chg > 0 && !P.chgUsed) I.queue.push(P.chg >= 0.28 && P.charging > 0 ? heavyId(P) : P.basic); P.chg = 0; P.charging = 0; P.chgUsed = 0; }
+    } else if (!held) { if (P.chg > 0 && !P.chgUsed) I.queue.push(P.chg >= 0.28 && P.charging > 0 ? heavyId(P) : P.basic); else if (In.tapAtk && !(P.chg > 0)) I.queue.push(P.basic); P.chg = 0; P.charging = 0; P.chgUsed = 0; }       // a tap shorter than a frame still strikes
+    In.tapAtk = false;
     const blk = k.ShiftLeft || k.ShiftRight || k.KeyX || In.mouse.rdown || In.touchBlk || !!(pad && pad.blk);
     if (blk && P.state === 'idle' && !P.st.stun && P.res > 0 && !P.charging) { if (!(P.guard > 0)) P.guardHits = 0; P.guard = 0.12; }
     while (In.pressed.length) {
@@ -1357,7 +1358,7 @@
     if (skipEnd(rdt)) return;
     if (phase === 'mortal') dt *= 0.8;
     time += dt; shake = Math.max(0, shake - dt * 40);
-    if (phase === 'intro') { phaseT -= dt; G.input.pressed.length = 0; if (phaseT <= 0.6 && !F.said) { F.said = 1; G.ui.banner('FIGHT!', '', 'win'); } if (phaseT <= 0) { phase = 'fight'; G.ui.banner(null); } }
+    if (phase === 'intro') { phaseT -= dt; G.input.pressed.length = 0; G.input.tapAtk = false; if (phaseT <= 0.6 && !F.said) { F.said = 1; G.ui.banner('FIGHT!', '', 'win'); } if (phaseT <= 0) { phase = 'fight'; G.ui.banner(null); } }
     if (phase === 'fight' && F.ex) { exThink(P); exThink(E); }
     else if (phase === 'fight') {
       if (G.debugAuto) { if (!P.ai) P.ai = { react: 0.3, aggro: 0.7, dodge: 0.3, parry: 0.15 }; think(P, dt); } else playerIntent(rdt);

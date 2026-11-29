@@ -19,16 +19,16 @@ Fixed four at a time, top of the list first.
 - [x] 10. Places on a controller: View/Back toggles it, and the button shows "(View)" when a pad is in use (`main.js`)
 - [x] 11. First-fight tip on a pad: "X to strike. Hold X, then let go, for a heavy blow. Hold LT to block." (`arms.js`)
 - [~] 12. Jargon: How to Play now opens with three plain basics for your device, with the tips and controls folded away; the lone "· Stamina" reads "· moves cost Stamina". Left for you to decide: dice notation in ability text ("2d8 + WIS") and the Guildmaster's nine buttons
-- [ ] 13. Almost the whole market locked before the first win (design call)
+- [ ] 13. Almost the whole market locked before the first win (your call: open one or two flavour vendors early?)
 
 ## Low
-- [ ] 14. E at the pit gate talks to Pip (`places.js:475`)
-- [ ] 15. Controller cursor lands on ✕, Performance mode jumps to the top (`main.js:130`, `perf.js:20`)
-- [ ] 16. Mashing A skips character creation; nothing says LB/RB switch tabs
-- [ ] 17. Quick taps on Attack missed on a slow phone (`main.js:103`)
+- [x] 14. E at the pit gate talked to Pip: the gate wins over anyone standing beside it (`places.js` spot prio)
+- [x] 15. Controller focus: a card only goes back to your last choice if it is the same card, never to a close button; Performance mode keeps focus; and an A press in the first 0.35 s of a new card is ignored, so a stray press cannot buy anything (`main.js` refocus, `perf.js`)
+- [x] 16. Mashing A skipped creation: each page starts on its current choice (A re-picks it, it does not move on), and a pad hint says "LB / RB: step through the pages" (`main.js`, `builder.js`)
+- [x] 17. Quick taps on Attack: a press is remembered even if let go before the next frame (`main.js` tapAtk, `fight.js` playerIntent)
 - [ ] 18. "Momentum ready" never explained
 - [ ] 19. "Not prepared: Song, Rested" has no hint (`builder.js:73`)
-- [ ] 20. Gore on by default, switch buried in Settings
+- [ ] 20. Gore on by default, switch buried in Settings (your call: a Blood On/Off question at New Fighter adds a screen)
 - [ ] 21. "5 limbs taken" from one opponent (`fight.js:292`)
 - [x] 22. The tap that ends a conversation also walked the fighter away: world taps ignored for 0.3 s (`meet.js`, `main.js` tapWorld)
 - [ ] 23. Pip says "Still alive, then" before you've fought (`guide.js:153`)
