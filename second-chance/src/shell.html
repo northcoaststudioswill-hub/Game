@@ -90,6 +90,10 @@ html,body{margin:0;height:100%;background:var(--ink);overflow:hidden;overscroll-
 .howto .mini.dia{background:var(--yel);color:var(--ink)}.howto .mini.brn{background:#c9a063;color:var(--ink)}
 .howto p{margin:0;font:700 clamp(9px,2.4vh,12px)/1.25 var(--hand);text-transform:uppercase}
 @media (orientation:portrait){.howto .grid{grid-template-columns:1fr 1fr}}
+/* the title and GOT IT stay put; only the panels scroll, and fade out at the bottom edge to say there is more */
+#menu .card.howto{display:flex;flex-direction:column;overflow:hidden;max-height:calc(100vh - 44px)}
+#menu .howto .grid{overflow:auto;min-height:0;flex:1 1 auto;max-height:calc(100vh - 150px);padding:2px 4px 18px 2px;-webkit-mask-image:linear-gradient(#000 calc(100% - 22px),transparent);mask-image:linear-gradient(#000 calc(100% - 22px),transparent)}
+#menu .howto .grid.end{-webkit-mask-image:none;mask-image:none}
 @keyframes place{0%{opacity:0;translate:-50% -10px}15%{opacity:1;translate:-50% 0}80%{opacity:1}100%{opacity:0}}
 .card.mapcard{max-width:min(97vw,980px);padding:8px 12px 12px}
 .mapcard h2{margin:0 0 4px;font-size:clamp(18px,5vh,30px)}

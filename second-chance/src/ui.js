@@ -111,6 +111,8 @@
     setFocus(L.find(e => fkey(e) === U.focKey) || L.find(e => e.classList.contains('cd')) || L.find(e => e.classList.contains('y') && !e.classList.contains('choice')) || L[0], true);
   }
   U.nav = function (dx, dy) {
+    // a page that scrolls (How to Play): up and down on the d-pad or stick scroll it
+    const sc = U.menuOpen && document.querySelector('#menu .howto .grid'); if (sc && dy && sc.scrollHeight > sc.clientHeight + 2) { sc.scrollBy({ top: dy * sc.clientHeight * 0.6, behavior: 'smooth' }); return; }
     const L = focusables(); if (!L.length) return;
     const cur = U.focEl && L.indexOf(U.focEl) >= 0 ? U.focEl : null; if (!cur) { setFocus(L[0]); return; }
     const a = cur.getBoundingClientRect(), ax = a.left + a.width / 2, ay = a.top + a.height / 2; let best = null, bs = 1e9;
@@ -298,9 +300,10 @@
       pn('INTERACT', k('LOOK / TALK', 'E', 'interact'), 'Look at a <b>?</b>, talk, climb a ladder, open things. When a big one is staggered it says FINISH.') +
       pn('THE TOP OF THE PAGE', '<span class="mini red">HEALTH</span><span class="mini org">POWER</span><span class="mini yel">2ND CHANCE</span>', 'Go down once and you get back up. A glowing mark on the ground (a crossing) saves, heals and gives it back.') +
       pn('WHERE TO GO', '<span class="mini yel">OBJECTIVE</span><span class="mini dia">&#9670;</span>', 'Top right says what to do next. The yellow diamond on screen points to it. The map is in the pause menu.') +
-      pn('THE CASE', '<span class="mini brn">CASE</span><span class="mini yel">SCRIP</span>', 'Clues go on the case board: pin two that fit. Scrip buys upgrades from Mr. Tally at the crossings.') +
+      pn('THE CASE', '<span class="mini brn">CASE</span><span class="mini yel">SCRIP</span>', 'Clues go on the case board: pin two that fit. Scrip buys upgrades from Mr. Tally at the crossings, where he also takes wagers. People in the street talk: walk close and listen.') +
       '</div><div class="mbtn y" data-go="x">GOT IT</div></div>', { x: () => { closeMenu(); back(); } });
     U.freeze = true;
+    const g = $('menu').querySelector('.howto .grid'); if (g) { const f = () => g.classList.toggle('end', g.scrollTop + g.clientHeight >= g.scrollHeight - 4); g.addEventListener('scroll', f); f(); }
   };
 
   /* ---------- coaching: one step at a time, the button to press lit up ---------- */

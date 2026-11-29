@@ -1,5 +1,15 @@
 # Second Chance: changelog
 
+## v0.26.0 (Nov 29 2026): How to Play, readable everywhere
+
+- **How to Play keeps its title and GOT IT on screen.** It used to be one tall card: on a phone held sideways GOT IT
+  was three screens down with nothing to say so, and on a computer the card opened scrolled past its own title. Now
+  only the panels scroll, fading out at the bottom edge while there is more; on a controller, up and down scroll them.
+- **It mentions the new things:** Tally takes wagers at the crossings, and people in the street talk if you walk
+  close and listen.
+- The full camera and clipping sweep, after today's new people, ladder and gap in the roof's edge: every area clean
+  (no lens in a wall, none too close, none hidden, none looking straight down, nobody standing inside anything).
+
 ## v0.25.0 (Nov 29 2026): the late fights push back
 
 The opening stays gentle; the fights at the end of each night now ask more of you, on Normal and Hard (Story is

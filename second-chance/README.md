@@ -296,6 +296,10 @@ you can stand (`tests/sweep.js`) and no longer looks straight down on you with a
 |---|---|
 | ![Notebook](playtest/91-who-does-tally-work-for.jpg) | ![Tally](playtest/92-who-told-you-about-her.jpg) |
 
+| How to Play on a small phone |
+|---|
+| ![How to Play](playtest/94-how-to-play-phone.jpg) |
+
 ### A different night, a noir picture (v0.10)
 
 - **Why.** Sootborn's High Docks level was built on the first build of this slice and still shared its whole spine.
@@ -508,7 +512,16 @@ Every pushed version also goes to the game's own Claude link and to the North Co
 [RELEASE.md](RELEASE.md); `tools/arcade.py` stages the arcade update from the arcade's own records, so only this
 game changes there.
 
-## What was and was not tested (Nov 29 2026, v0.25)
+## What was and was not tested (Nov 29 2026, v0.26)
+
+- How to Play measured at 568×320 and 1280×640: the card fits the screen, the title and GOT IT are on it, the
+  panels scroll inside. Looked at on screen.
+- `tests/sweep.js`, every area: Friday's block 1085 places, Canal Street 618 (and again on Sunday), the market 456,
+  the chapel 288, the Owl Diner 37: no lens in a wall, no view too close, none hidden, none too steep; anyone
+  standing inside something: none. Views with a prop partly in the way: 26, 1, 15, 5, 1, all at old places.
+- `tests/phone_ui.js`, `tests/rumours.js` and the controller screen check pass.
+
+## Earlier: what was tested for v0.25
 
 - The late fights' new weight, measured: the whole game with a bot that never dodges (Ember, Normal) passes with its
   lowest health at 51 (was 71); Voss leaves it on 66 (was 111). The ordinary bot (Shade) passes the whole game, lowest
