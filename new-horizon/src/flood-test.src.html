@@ -1301,7 +1301,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     clearBubbles();
     G = { t: T_START, running: false, over: false, speed: 1, ents: [], byId: {}, trail: [], breath: 1, shoved: {}, calmed: {}, freed: {}, led: {}, pointedAt: {}, letGo: 0, lifted: {}, dove: {}, axes: [], pleaLog: [], seenThing: {}, metIds: {}, cluesFound: [], vaults: [], showMap: false, warm: 1, battery: 1, doors: [], beatsShown: {}, holdT: 0, calmT: 0, shake: 0, followers: [], seenFam: false, foundFamily: false, flows: {}, hint: '' };
     var st = RUN.start;
-    G.ezra = { id: 'ezra', name: 'Ezra', deck: st[0], x: st[1], z: st[2], vx: 0, vz: 0, r: 0.3, phase: 0, traits: [], m: personMesh({ cloth: 0x23242E, skin: SKIN[1], hair: 0x2A1C14, style: 'suit', tie: 0x7A2335, pants: 0x1D1D24, hairStyle: 'short', beard: true, gait: 'brisk', detail: true }, 1.04) };
+    G.ezra = { id: 'ezra', name: 'Ezra', deck: st[0], x: st[1], z: st[2], vx: 0, vz: 0, r: 0.3, phase: 0, traits: [], m: personMesh({ id: 'ezra', cloth: 0x23242E, skin: SKIN[1], hair: 0x2A1C14, style: 'suit', tie: 0x7A2335, pants: 0x1D1D24, hairStyle: 'short', beard: true, gait: 'brisk', detail: true }, 1.04) };
     G.ezra.trail = G.trail; attach(G.ezra);
     G.checkpoint = { deck: st[0], x: st[1], z: st[2], label: 'where you started' };
     G.ezra.m.ring.material.color.set(0xF1EAD9); G.ezra.m.ring.material.opacity = 0.9;

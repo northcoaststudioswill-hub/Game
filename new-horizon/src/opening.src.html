@@ -355,8 +355,8 @@ body { margin: 0; background: var(--night); color: var(--ink); font-family: var(
   var RO = window.NH_ROSTER, byId = {}; RO.people.forEach(function (r) { byId[r.id] = r; });
   function fromRoster(id, extra) { return Object.assign(NH_PEOPLE.fromRoster(byId[id]), extra || {}); }
 
-  var ezra = person({ cloth: 0x23242E, skin: SKIN[1], hair: 0x2A1C14, style: 'suit', tie: 0x7A2335, pants: 0x1D1D24, hairStyle: 'short', beard: true, gait: 'brisk', detail: true });
-  var noor = person({ cloth: 0x8A2A3A, skin: SKIN[1], hair: 0x2A1C14, style: 'gown', hairStyle: 'wavy', accent: 0xE6D8B8, eye: 0x3A2410, earrings: true, gait: 'light', detail: true });
+  var ezra = person({ id: 'ezra', cloth: 0x23242E, skin: SKIN[1], hair: 0x2A1C14, style: 'suit', tie: 0x7A2335, pants: 0x1D1D24, hairStyle: 'short', beard: true, gait: 'brisk', detail: true });
+  var noor = person({ id: 'noor', cloth: 0x8A2A3A, skin: SKIN[1], hair: 0x2A1C14, style: 'gown', hairStyle: 'wavy', accent: 0xE6D8B8, eye: 0x3A2410, earrings: true, gait: 'light', detail: true });
   var isolde = person(fromRoster('isolde')); isolde.root.position.set(0.2, 0.4, -7.3); isolde.pose = 'sing'; isolde.expr = 'smile';
   var pianist = person({ cloth: 0x15181F, skin: SKIN[2], hair: 0x111111 }); pianist.root.position.set(-1.8, 0.4, -7.1); pianist.root.rotation.y = Math.PI; pianist.pose = 'piano';
   var violin = person({ cloth: 0x15181F, skin: SKIN[3], hair: 0x5A3D22, hairStyle: 'bun' }); violin.root.position.set(1.8, 0.4, -7.5); violin.pose = 'violin';
