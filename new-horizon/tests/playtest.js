@@ -17,6 +17,9 @@ async function page(browser, file, opts) {
   await p.route('**/three@0.149.0/build/three.min.js', (r) => r.fulfill({ path: THREE_JS, contentType: 'application/javascript' }));
   p.errs = []; p.on('pageerror', (e) => p.errs.push(e.message)); p.on('console', (m) => { if (m.type() === 'error') p.errs.push(m.text()); });
   if (opts && opts.storage) await p.addInitScript((s) => { Object.keys(s).forEach((k) => localStorage.setItem(k, s[k])); }, opts.storage);
+  // gameplay checks run on a software renderer: the post stack (src/post.js) would make frames too slow to play through.
+  // 'pages load without errors' keeps it on (opts.post), so its shaders are still compiled and checked.
+  if (!(opts && opts.post)) await p.addInitScript(() => { const iv = setInterval(() => { if (window.NH_POST) { window.NH_POST.enabled = false; clearInterval(iv); } }, 5); });
   await p.goto(URL(file)); await wait(p, (opts && opts.settle) || 1800);
   return p;
 }
@@ -29,7 +32,7 @@ const FLOOD = {
 const CHECKS = [
   ['pages load without errors', async (b) => {
     const bad = [];
-    for (const f of ['menu.html', 'opening.html', 'flood-test.html', 'gallery.html', 'manifest.html']) { const p = await page(b, f); if (p.errs.length) bad.push(f + ': ' + p.errs[0]); await p.close(); }
+    for (const f of ['menu.html', 'opening.html', 'flood-test.html', 'gallery.html', 'manifest.html']) { const p = await page(b, f, { post: true, settle: 3500 }); if (p.errs.length) bad.push(f + ': ' + p.errs[0]); await p.close(); }
     return bad.length ? bad.join('; ') : true;
   }],
   ['menu: chapters, tabs, options, phone width', async (b) => {
