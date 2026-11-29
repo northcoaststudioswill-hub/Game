@@ -2,7 +2,7 @@
 """Adds public OpenStreetMap detail on top of the map traced from Will's screenshot: streams, woods, parking
 lots, park paths, sports pitches (with their sport), playgrounds and shelters. Writes src/osmdata.js.
 
-    python3 tools/osmgen.py area.json fit.json
+    python3 tools/osmgen.py area.json[,south.json] fit.json
 
 area.json: the OSM API's /api/0.6/map.json for the area. fit.json: how OSM's latitude/longitude land on the
 screenshot's pixels (scale, rotation, offset), found by lining OSM's streets up with the traced ones (92% of
@@ -15,7 +15,12 @@ from scipy import ndimage as ndi
 area, fitf = sys.argv[1], sys.argv[2]
 F = json.load(open(fitf)); root = pathlib.Path(__file__).parent.parent
 s = (root / 'src/mapdata.js').read_text(); D = json.loads(s[s.index('{'):s.rindex('}') + 1]); W, H = D['w'], D['h']
-d = json.load(open(area)); N = {e['id']: (e['lat'], e['lon']) for e in d['elements'] if e['type'] == 'node'}
+x = root / 'src/mapext.js'
+if x.exists(): t = x.read_text(); H += json.loads(t[t.index('{'):t.index(';\n(()')])['h']   # the strip south of the screenshot
+els = {}
+for a in area.split(','):
+    for e in json.load(open(a))['elements']: els[(e['type'], e['id'])] = e
+d = {'elements': list(els.values())}; N = {e['id']: (e['lat'], e['lon']) for e in d['elements'] if e['type'] == 'node'}
 def proj(lat, lon):
     u = (lon - F['lon0']) * F['sc']; v = (F['lat0'] - lat) * F['sc'] * F['K']; c, s_ = np.cos(F['rot']), np.sin(F['rot'])
     return F['tx'] + c * u - s_ * v, F['ty'] + s_ * u + c * v

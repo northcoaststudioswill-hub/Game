@@ -104,6 +104,8 @@ function miniBuild(){const M=CITY,D=MAPDATA,k=MINIW/M.w,c=document.createElement
  const S=MCELL*k,GR=groundRects(M);[['park','#4a9044'],['wood','#2a5a2c'],['water','#3a78b8'],['lot','#55555e'],['road','#22222a']].forEach(([n,col])=>{x.fillStyle=col;const L=GR[n];for(let i=0;i<L.length;i+=4)x.fillRect(L[i]*S,L[i+1]*S,L[i+2]*S+.4,L[i+3]*S+.4)});
  x.fillStyle='#c8b890';for(const B of M.blds)x.fillRect(B.x*k,B.y*k,Math.max(1.4,B.w*k),Math.max(1.4,B.h*k));
  const R=M.homeRect;x.fillStyle='#30c8b0';x.fillRect(R.x*k-1,R.y*k-1,R.w*k+2,R.h*k+2);MINI=c}
+/* the corner map: a window on the town around the cat (the whole town is on the pause screen) */
+function miniWin(x,y,S){const k=S/2600;hx.save();r('#0c0814',x-1,y-1,S+2,S+2);hx.beginPath();hx.rect(x,y,S,S);hx.clip();miniDraw(x+S/2-C.x*k,y+S/2-C.y*k,k,false);hx.restore();hx.strokeStyle='#0c0814';hx.lineWidth=1;hx.strokeRect(x-.5,y-.5,S+1,S+1)}
 function miniDraw(mx,my,k,big){const M=CITY,mw=M.w*k,mh=M.h*k,d=big?3:2;r('#0c0814',mx-1,my-1,mw+2,mh+2);hx.globalAlpha=big?1:.88;hx.drawImage(MINI,mx,my,mw,mh);hx.globalAlpha=1;
  for(const x of M.ext){r('#0c0814',mx+x.x*k-d-1,my+x.y*k-d-1,d*2+2,d*2+2);r('#a8f080',mx+x.x*k-d,my+x.y*k-d,d*2,d*2)}
  for(const q of RUN.drops)if(q.q)r('#f070a8',mx+q.x*k-d,my+q.y*k-d,d*2,d*2);
@@ -120,13 +122,13 @@ function hudRaid(){const s=catStats(),M=RUN.M;
   if(F.boss&&e.al){bar(VW/2-80,VH-24,160,6,e.hp/e.max,'#f85858');ctext(F.n,VH-38,1,'#ffd94d','#120a18')}
   if(e.al&&!(e.hp<e.max))ctext('!',p.y-14,3,'#ff6a5a','#120a18',p.x);else if(!e.al&&e.aw>.15)ctext('?',p.y-14,3,'#ffd94d','#120a18',p.x)}
  for(const q of RUN.txt){const p=project(q.x,q.z,q.y);if(p)ctext(q.s,p.y,isNaN(+q.s)&&q.s[0]!=='-'&&q.s[0]!=='+'?1:2,q.c,'#120a18',p.x)}
- for(const x of(C.exts||M.ext)){const p=project(x.x,30,x.y);if(p&&p.x>0&&p.x<VW&&p.y>0&&p.y<VH)ctext(x.n,p.y,1,'#a8f080','#120a18',p.x)}
+ for(const x of(C.exts||M.ext)){if(Math.hypot(x.x-C.x,x.y-C.y)>300)continue;const p=project(x.x,30,x.y);if(p&&p.x>0&&p.x<VW&&p.y>0&&p.y<VH)ctext(x.n,p.y,1,'#a8f080','#120a18',p.x)}
  /* health, what you carry */
  panel(6,6,128,40,'rgba(10,14,22,.78)');bar(12,11,116,8,C.hp/s.hp,C.hp<s.hp*.3?'#f85858':'#58d078');text(Math.max(0,Math.ceil(C.hp))+'',14,9,1,'#ffffff','#120a18');
  for(let i=0;i<s.pack;i++){const it=RUN.pack[i],x=12+i*(s.pack>9?10.5:12.6);r('#0c0814',x,24,10,10);r(it?ITEMS[it].c:'#2a3242',x+1,25,8,8)}
  text(RUN.pack.length>=s.pack?'FULL':RUN.pack.length+'/'+s.pack,12,36,1,RUN.pack.length>=s.pack?'#ff8a7a':'#8d94a8','#120a18');
  /* abilities */
- {let x=12,y=52;const chip=(lbl,f,c)=>{const w=tw(lbl,1)+10;r('#0c0814',x-1,y-1,w+2,14);r('#1a2230',x,y,w,12);r(c,x,y,w*clamp(f,0,1),12);text(lbl,x+5,y+1,1,'#ffffff','#120a18');x+=w+5};
+ {let x=12,y=52;const chip=(lbl,f,c)=>{const w=tw(lbl,1)+10;if(x+w>VW-128&&x>12){x=12;y+=16}r('#0c0814',x-1,y-1,w+2,14);r('#1a2230',x,y,w,12);r(c,x,y,w*clamp(f,0,1),12);text(lbl,x+5,y+1,1,'#ffffff','#120a18');x+=w+5};
   chip('POUNCE'+(s.charges>1?' x'+C.charges:''),C.charges>0?1:1-C.dashCd/s.pounceCd,C.charges>0?'#3a6ac0':'#2a3a5a');
   chip('YOWL',C.yowlCd>0?1-C.yowlCd/20:C.bHold>0?C.bHold/.7:1,C.yowlCd>0?'#5a3a2a':'#c86a30');if(C.mouth)chip('IN YOUR MOUTH: '+ITEMS[C.mouth].n,1,'#8a6a30');if(C.up&&C.up.perch)chip('ON THE '+(C.up.perch==='dump'?'DUMPSTER':C.up.perch.toUpperCase()),1,'#3a7a3a');
   if(has('hiss'))chip('HISS',1-C.hissCd/CATBASE.hissCd,C.hissCd>0?'#2a5a3a':'#3a9a50');
@@ -136,7 +138,7 @@ function hudRaid(){const s=catStats(),M=RUN.M;
   if(C.stink>0)chip('STINKY',C.stink/RAID.stink,'#6a8a30');
   if(C.up)chip('UP A TREE',1,'#3a7a3a')}
  /* the map, the sky */
- let mx,my=8,mw,mh;if(RUN.inside){mw=110;mh=22;mx=VW-mw-8;panel(mx,my,mw,mh,'#16202c','#ffe9c8');ctext('INSIDE',my+7,1,'#ffe9c8',null,mx+mw/2)}else{if(!MINI)miniBuild();mx=VW-MS*M.w-8;[mw,mh]=miniDraw(mx,my,MS,false)}
+ let mx,my=8,mw,mh;if(RUN.inside){mw=110;mh=22;mx=VW-mw-8;panel(mx,my,mw,mh,'#16202c','#ffe9c8');ctext('INSIDE',my+7,1,'#ffe9c8',null,mx+mw/2)}else{if(!MINI)miniBuild();mw=mh=110;mx=VW-mw-8;miniWin(mx,my,mw)}
  {const t=RUN.t,y=my+mh+5,ph=t<RAID.dusk?0:t<RAID.night?1:2;bar(mx,y,mw,5,t/RAID.night,['#ffd94d','#ff9a50','#6a7ae0'][ph],'#1a1e30');r('#ff9a50',mx+mw*RAID.dusk/RAID.night-1,y-1,2,7);
   rtext(['DAY','DUSK','NIGHT'][ph],VW-8,y+8,1,['#ffe9a0','#ffb070','#9ab0ff'][ph],'#120a18');ctext(RUN.inside?RUN.inside.n:areaName(M,C.x,C.y),7,1,'#ffffff','#120a18')}
  heatHud();nbHud();

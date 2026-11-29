@@ -146,7 +146,11 @@ const STREETS=[['LANTERN RD',0,322,585,0],['HOLLYHOCK AVE',575,187,1320,210],['N
  ['SPARROW LN',80,1008,360,1012],['SHADY LN',120,1125,385,1125],['MAPLE DR',70,1225,385,1225],['SANDBOX LN',30,1330,540,1338],
  ['WEST GROVE DR',930,380,885,600],['WEST GROVE DR',885,600,875,740],['WEST GROVE DR',875,740,910,860],['WEST GROVE DR',910,860,940,1010],['WEST GROVE DR',940,1010,945,1135],['WEST GROVE DR',945,1135,915,1400],
  ['SOUTH GROVE DR',1000,640,1250,570],['SOUTH GROVE DR',1250,570,1320,530],['SIAMESE ST',1250,570,1245,1010],['ELM DR',1010,1260,1320,1250],['PERSIAN ST',1140,0,1140,200]];
-const PLACES=[['MARIGOLD PARK',240,540,475,795,3],['GROVE PARK',880,380,1320,1010,3],['LANTERN PLAZA',585,0,960,160,4],['THE THRIFT STORE',440,40,585,150,4],['THE DRIVE-THRU',0,275,110,350,0]];
+
+/* the strip south of the screenshot (src/mapext.js) brings its own invented street and place names */
+const XNAMES=typeof MAPEXT!=='undefined'?MAPEXT:{streets:[],places:[]};
+STREETS.push(...XNAMES.streets);
+const PLACES=[['MARIGOLD PARK',240,540,475,795,3],['GROVE PARK',880,380,1320,1010,3],['LANTERN PLAZA',585,0,960,160,4],['THE THRIFT STORE',440,40,585,150,4],['THE DRIVE-THRU',0,275,110,350,0]];PLACES.push(...XNAMES.places);
 /* tennis courts: one fenced block on the map holds two or three courts side by side */
 /* one pitch from OpenStreetMap: c centre, l length, w width (screenshot pixels), a the long side's angle; s the sport */
 function pitch(M,p){const P_=v=>v*MU,cx=P_(p.c[0]),cz=P_(p.c[1]),L=P_(p.l),Wd=P_(p.w),ry=Math.atan2(Math.cos(p.a),Math.sin(p.a)),sp=p.s,

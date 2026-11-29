@@ -21,7 +21,7 @@ function netBuild(){const D=MAPDATA,U=D.unit;
  NETW.nodes=D.nodes.map(n=>({x:n[0]*U,y:n[1]*U,e:[]}));
  NETW.edges=D.edges.map((e,i)=>{const p=[];for(let k=0;k<e[3].length;k+=2)p.push([e[3][k]*U,e[3][k+1]*U]);const cum=[0];
   for(let k=1;k<p.length;k++)cum.push(cum[k-1]+Math.hypot(p[k][0]-p[k-1][0],p[k][1]-p[k-1][1]));
-  const E={i,a:e[0],b:e[1],hw:Math.max(10,e[2]*U),p,cum,len:Math.max(1,cum[cum.length-1]),bins:[]};NETW.nodes[e[0]].e.push(i);if(e[1]!==e[0])NETW.nodes[e[1]].e.push(i);return E});
+  const E={i,fast:e[4]==='m',a:e[0],b:e[1],hw:Math.max(10,e[2]*U),p,cum,len:Math.max(1,cum[cum.length-1]),bins:[]};NETW.nodes[e[0]].e.push(i);if(e[1]!==e[0])NETW.nodes[e[1]].e.push(i);return E});
  /* pieces the trace left apart (a label sat on a crossing) are joined by short streets to the nearest crossing of the main network */
  /* a street that stops just short of the one it meets (the trace left a gap at the corner) is joined to it: the other
     street is split there into a real crossing. Crossings right next to each other are linked. */
@@ -94,7 +94,7 @@ function vUpdate(v,dt){const E=NETW.edges[v.e];if(v.honkT>0)v.honkT-=dt;
  /* the ice cream truck plays its tune, pulls over now and then, and the kids come running */
  if(v.kind==='icecream'){v.tune=(v.tune||0)-ADTsim;if(v.tune<=0&&Math.hypot(v.x-C.x,v.y-C.y)<650){const N=[784,659,784,880,784,659,587,659];v.ni=((v.ni||0)+1)%N.length;v.tune=.26;snd(N[v.ni],.22,0,'triangle',.022)}
   v.drive=(v.drive===undefined?R(8,14):v.drive)-ADTsim;if(v.drive<=0){v.drive=R(12,18);v.stopT=8;v.selling=8;if(Math.hypot(v.x-C.x,v.y-C.y)<700)for(let k=0;k<2;k++){const p=pedSpawnAt('kid',v.x+R(-70,70),v.y+R(-70,70),{free:true,truck:v});p.cool=99}}}
- let tgt=v.vmax*(v.resp?1.35:1),blocked=false;
+ let tgt=v.vmax*(v.resp?1.35:1)*(E.fast?1.7:1),blocked=false;
  /* what is in my lane ahead */
  for(const w of RUN.vehs){if(w===v||w.gone)continue;const rx=w.x-v.x,ry=w.y-v.y,ah=rx*v.tx+ry*v.ty;if(ah<=0||ah>v.len/2+w.len/2+60)continue;const lat=-rx*v.ty+ry*v.tx;
   if(Math.abs(lat)<(v.wid+w.wid)*.42&&(w.wreck||w.stopT>0||w.tx*v.tx+w.ty*v.ty>.3)){const gap=ah-(v.len/2+w.len/2)-6;tgt=Math.min(tgt,Math.max(0,gap*2.2));if(w.wreck||w.stopT>2)blocked=true}}

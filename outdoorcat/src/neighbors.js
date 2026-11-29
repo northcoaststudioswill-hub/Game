@@ -337,7 +337,7 @@ function drawNeighbors(){if(!RUN.npcs)return;const dk=darkness();
 function heartShape(x,y,s,c){hx.fillStyle=c;hx.beginPath();hx.moveTo(x,y+s*.35);hx.bezierCurveTo(x,y-s*.1,x-s*.6,y-s*.2,x-s*.55,y+s*.15);hx.bezierCurveTo(x-s*.5,y+s*.45,x,y+s*.7,x,y+s*.85);hx.bezierCurveTo(x,y+s*.7,x+s*.5,y+s*.45,x+s*.55,y+s*.15);hx.bezierCurveTo(x+s*.6,y-s*.2,x,y-s*.1,x,y+s*.35);hx.fill()}
 function starShape(x,y,s,c){hx.fillStyle=c;hx.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,r=i%2?s*.22:s*.5;hx.lineTo(x+Math.cos(a)*r,y+s*.4+Math.sin(a)*r)}hx.closePath();hx.fill()}
 function nbHud(){if(!RUN.npcs)return;
- for(const n of RUN.npcs){if(n.hidden)continue;const d=Math.hypot(n.x-C.x,n.y-C.y);if(d>200)continue;const p=project(n.x,(n.B.bot?30:n.B.kid?26:34),n.y);if(!p)continue;const s=nbS(n.id);
+ for(const n of RUN.npcs){if(n.hidden)continue;const d=Math.hypot(n.x-C.x,n.y-C.y);if(d>140)continue;const p=project(n.x,(n.B.bot?30:n.B.kid?26:34),n.y);if(!p)continue;const s=nbS(n.id);
   ctext(s.met?n.B.n:'???',p.y-10,1,n.B.c,'#120a18',p.x);if(s.met){const rel=s.rel,sh=n.id==='GASGUY'?starShape:heartShape;for(let i=0;i<5;i++){const x=p.x-24+i*12,f=clamp(rel-i,0,1);sh(x,p.y,9,'#120a18');sh(x,p.y+.6,7,f>=1?n.B.c:f>.3?'rgba(255,255,255,.55)':'rgba(60,64,80,.85)')}}
   const q=nbQ(n.id);if(s.met&&q&&!s.given)ctext('!',p.y-24,2,'#ffd94d','#120a18',p.x);else if(q&&s.given&&nbReady(n.id))ctext('?',p.y-24,2,'#a8f080','#120a18',p.x)}
  const T=RUN.nbTalk;if(T&&T.lines[T.ix]){const B=T.n.B,W0=Math.min(VW-16,400),x=(VW-W0)/2,y=VH-96;panel(x,y,W0,54,'rgba(12,16,26,.9)',B.c);

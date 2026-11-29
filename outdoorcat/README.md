@@ -138,6 +138,13 @@ team score shows at the end of each trip and in the lobby. Animal control strike
   the run is over, whatever your health (NINE LIVES saves you once). A slow bump takes most of your health;
   bikes hurt. Most drivers see you, brake hard and honk (sometimes swerving into a crash). The ones who will
   not stop have a phone glowing in the windshield. Shoes, brooms and leashed dogs can knock you out too.
+- **South of the screenshot, down past the highway.** The street goes on where Will's screenshot stops: about 1,175
+  more map rows (the town is 84% bigger) traced from public OpenStreetMap: the real streets with widths by kind, THE
+  HIGHWAY (traffic on it runs much faster, and it runs on off the map), a primary road (RIVERBEND RD), the river and
+  streams, woods and wetland, shop lots, the park, a gas station, a post office and a school. OSM has only a few
+  houses mapped there, so houses are put along the real residential streets at a house's spacing wherever the
+  ground is free, each facing its street. Street and place names there are invented too (OWL CREEK DR, KITTEN LN,
+  OWL CREEK PARK, RIVERBEND SHOPS, THE GAS STATION...). The new streets join the traced ones at the old edge.
 - **Public map detail (OpenStreetMap).** On top of the screenshot trace, public OpenStreetMap geometry adds
   the creek, the woods (dense trees you can hide in), parking lots, park paths, the exact sports courts and
   the shelter. Only shapes are used: no names, no addresses.
@@ -296,6 +303,7 @@ src/heat.js      heat (wanted level), deadly traffic, people who fight back
 src/menu.js      the splash, title, main menu, settings, credits and the Play Together lobby
 src/teamjobs.js  Play Together team jobs and the team score
 src/couch.js     Play Together: players, split screen, per-cat state, revives, the party end screen
+src/mapext.js    (generated) the strip south of the screenshot, from OpenStreetMap
 src/abilities.js high jumps onto cars and fences, squeezing under fences, the yowl, carrying big prizes, sounds
 src/indoors.js   the thrift store, the kitchen, their doors and staff; Will and Erin's house
 src/loot.js      new finds and places to look, yard sales, buried things, the fifteen treasures and their sets
@@ -328,6 +336,10 @@ OpenStreetMap API's map download for the area; fit.json says how latitude/longit
 pixels (found by lining OSM's streets up with the traced ones, 92% of points within 3 px). Neither file is in
 the repo. Map data (c) OpenStreetMap contributors, ODbL (openstreetmap.org/copyright).
 
+**The strip south:** `python3 tools/osmextend.py south.json fit.json [lat_cut]` writes src/mapext.js (it adds itself to
+MAPDATA at load, so re-tracing the screenshot never loses it); then run osmgen.py with both area files
+(`area.json,south.json`) so the water, woods and paths reach the new part.
+
 Save key: `outdoorcat-v1` (localStorage).
 
 ## Tests
@@ -340,6 +352,8 @@ node test/reach.js    flood-fills both maps: every bin, mission item, exit and s
 node test/animals.js  skunk spray and stink, a goose chase, the near/far loot odds, climbing (dog can't,
                       raccoon can), an alley cat finding its way round a 280-wide building, BIG TOM, rain
 node test/neighbors.js houses, a whole day on the sidewalks, asks of each kind, friends not reporting, feeding, the old collar
+node test/bigmap.js   the town south of the screenshot (houses, the street network joined, places, the fast highway),
+                      the music moods, the tidier HUD
 node test/abilities.js up on a car (the dog cannot reach), over a fence, under a fence sneaking, the yowl, the mouth,
                       a big prize home, footsteps and purring
 node test/indoors.js  the thrift door, shoplifting and being carried out, the kitchen (fryers, mice, the fridge), back out,
@@ -378,12 +392,16 @@ all mission and decoration names; the title "Outdoor Cat".
   Feel of the claw combo, pounce distance, camera height, touch button layout: all waiting on a verdict.
 - **Balance is bot-tuned.** The mediocre bot fills its mouth from the bins around home in about 40 s and
   walks back in; that is the floor. Deeper trips (park, alley, diner, lot) are what the missions push you to.
-- Music is a small generated tune (day / dusk / night); it can be switched off in the pause menu.
+- Music is a small generated tune whose mood follows the moment: the menu's lighthouse theme, the yard, day / dusk /
+  night outside, a music box indoors, a fast minor CHASE with two paws of heat or something after you, two voices in
+  Play Together, a spooky waltz on Halloween night. It can be switched off in the pause menu or Settings.
+- The corner map is a window on the streets around the cat; the whole town is on the pause screen. Floating words do
+  not pile up, neighbors' names show only close by, and ability chips wrap to a second row.
 - The map is traced, not surveyed. Streets hidden under labels are rebuilt by joining street ends that line
   up (and, on a curving street, along the label), so they follow the screenshot; houses hidden under labels
   are filled in at their row's spacing. Known gaps: houses under a label with no row on one side (e.g. by
   the Grove Park name) stay missing; the drive-thru's building was under a map pin, so it is rebuilt by
-  hand; nothing below Owl Dr or right of Siamese St is in.
+  hand. Nothing right of Siamese St is in; south of Owl Dr comes from OpenStreetMap (above).
 - The map checks itself when it loads: anything placed where the cat cannot walk to is moved.
 - Ideas not built: the big park to the south and everything down to the highway, indoor places, a second cat (co-op),
   the Crow selling tips.

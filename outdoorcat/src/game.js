@@ -25,14 +25,30 @@ function snd(f,d=.08,f2=0,type='square',vol=.045){if(!ac)return;try{const o=ac.c
  ga.gain.setValueAtTime(vol,t);ga.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(ga);ga.connect(ac.destination);o.start(t);o.stop(t+d+.02)}catch(e){}}
 function noise(d=.05,vol=.2,freq=2000,type='highpass'){if(!ac)return;try{const n=Math.ceil(ac.sampleRate*d),b=ac.createBuffer(1,n,ac.sampleRate),ch=b.getChannelData(0);for(let i=0;i<n;i++)ch[i]=(Math.random()*2-1)*Math.pow(1-i/n,2);
  const s=ac.createBufferSource(),fl=ac.createBiquadFilter(),ga=ac.createGain();s.buffer=b;fl.type=type;fl.frequency.value=freq;ga.gain.value=vol*.5;s.connect(fl);fl.connect(ga);ga.connect(ac.destination);s.start()}catch(e){}}
-/* music: a small tune that makes itself up. Bright and bouncy in the yard and by day, slower at dusk, low and sparse at night. */
-let musT=null,musI=0;
-function musStart(){if(musT)return;musT=setInterval(()=>{try{if(!ac||SV.mus===0||document.hidden||state==='title')return;
-  const ph=state==='raid'||(RUN&&state==='pause')?(night()?2:dusk()?1:0):0,i=musI++;if(ph===2&&i%2)return;
-  const sc=[[262,294,330,392,440,523,587,659],[220,262,294,330,392,440,523,587],[110,131,147,165,196,220,262,294]][ph];
-  const pat=[0,2,4,2,5,4,2,1,0,2,4,7,5,4,2,4],n=sc[(pat[i%16]+((i>>4)%3===2?1:0))%8],t=ac.currentTime,v=.022;
-  const o=ac.createOscillator(),g=ac.createGain();o.type=ph===2?'sine':'triangle';o.frequency.setValueAtTime(n,t);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+(ph===2?1.2:.42));o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+1.3);
-  if(i%4===0){const o2=ac.createOscillator(),g2=ac.createGain();o2.type='sine';o2.frequency.setValueAtTime(sc[[0,3,4,3][(i>>2)%4]]/2,t);g2.gain.setValueAtTime(v*1.5,t);g2.gain.exponentialRampToValueAtTime(.001,t+1.1);o2.connect(g2);g2.connect(ac.destination);o2.start(t);o2.stop(t+1.2)}}catch(e){}},300)}
+/* music: a small tune that makes itself up, in a mood that follows what is going on:
+   MENU (the lighthouse theme), YARD (bright), DAY / DUSK / NIGHT out on the street, INSIDE (a music box), CHASE (when
+   two paws of heat are on you or something is after you: fast and minor), TOGETHER (Play Together: two voices),
+   HALLOWEEN (a spooky minor waltz). One tick every 150ms; each mood plays every 1, 2 or 4 ticks. */
+let musT=null,musI=0,musMood='';
+const MOODS={menu:{div:3,sc:[392,440,523,587,659,784,880,1046],pat:[0,4,2,4,1,4,2,5],wave:'sine',dec:1.1,bass:[0,3,4,1],vol:.02},
+ yard:{div:2,sc:[262,294,330,392,440,523,587,659],pat:[0,2,4,2,5,4,2,1,0,2,4,7,5,4,2,4],wave:'triangle',dec:.42,bass:[0,3,4,3],vol:.022},
+ day:{div:2,sc:[262,294,330,392,440,523,587,659],pat:[0,2,4,2,5,4,2,1,0,2,4,7,5,4,2,4],wave:'triangle',dec:.42,bass:[0,3,4,3],vol:.022},
+ dusk:{div:2,sc:[220,262,294,330,392,440,523,587],pat:[0,2,4,2,5,4,2,1,0,2,4,7,5,4,2,4],wave:'triangle',dec:.5,bass:[0,3,4,3],vol:.02},
+ night:{div:4,sc:[110,131,147,165,196,220,262,294],pat:[0,2,4,2,5,4,2,1],wave:'sine',dec:1.2,bass:[0,3,4,3],vol:.022},
+ inside:{div:3,sc:[523,587,659,784,880,1046,1175,1318],pat:[0,2,4,7,4,2,5,3,1,3,5,7],wave:'sine',dec:.9,bass:null,vol:.014},
+ chase:{div:1,sc:[220,247,262,294,330,349,392,440],pat:[0,0,3,0,5,0,3,4,0,0,3,0,6,5,4,3],wave:'square',dec:.12,bass:[0,0,5,4],vol:.012},
+ party:{div:2,sc:[294,330,370,440,494,587,659,740],pat:[0,4,2,5,4,7,5,2,0,4,2,5,7,5,4,2],wave:'triangle',dec:.36,bass:[0,4,5,3],vol:.02,two:1},
+ halloween:{div:3,sc:[196,208,247,262,294,311,370,392],pat:[0,3,2,0,6,5,3,2],wave:'triangle',dec:.8,bass:[0,5,6,5],vol:.02}};
+function musMoodNow(){if(state==='splash'||state==='menu'||state==='lobby'||state==='settings'||state==='credits'||state==='keys'||state==='cat')return'menu';
+ if(!RUN||!(state==='raid'||state==='pause'))return'yard';
+ if(heatLv()>=2||catcherNear()||RUN.foes.some(e=>!e.dead&&e.al&&e.mad>0&&Math.hypot(e.x-C.x,e.y-C.y)<120))return'chase';
+ if(RUN.inside)return'inside';if(coop())return'party';if(RUN.today==='halloween'&&dusk())return'halloween';return night()?'night':dusk()?'dusk':'day'}
+function musNote(f,t,w,v,dec){const o=ac.createOscillator(),g=ac.createGain();o.type=w;o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+dec);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+dec+.05)}
+function musStart(){if(musT)return;let tick=0;musT=setInterval(()=>{try{if(!ac||SV.mus===0||document.hidden||state==='title')return;
+  const md=musMoodNow();if(md!==musMood){musMood=md;musI=0}const Mo=MOODS[md];if((tick++)%Mo.div)return;const i=musI++,t=ac.currentTime;
+  const n=Mo.sc[(Mo.pat[i%Mo.pat.length]+((i>>4)%3===2?1:0))%8];musNote(n,t,Mo.wave,Mo.vol,Mo.dec);
+  if(Mo.two&&i%2)musNote(Mo.sc[(Mo.pat[(i+3)%Mo.pat.length]+2)%8]/2,t,'sine',Mo.vol*.8,Mo.dec);
+  if(Mo.bass&&i%4===0)musNote(Mo.sc[Mo.bass[(i>>2)%Mo.bass.length]]/2,t,md==='chase'?'sawtooth':'sine',Mo.vol*(md==='chase'?1:1.5),md==='chase'?.25:1.1)}catch(e){}},150)}
 /* the cat's name and words in what people say. {name} {he} {He} {him} {his} {boy} {Handsome} */
 function cf(s){const c=SV.cat||{name:'KITTY'},g=c.girl,nm=c.name?c.name[0]+c.name.slice(1).toLowerCase():'Kitty';
  return s.replace(/\{name\}/g,nm).replace(/\{He\}/g,g?'She':'He').replace(/\{he\}/g,g?'she':'he').replace(/\{him\}/g,g?'her':'him').replace(/\{his\}/g,g?'her':'his').replace(/\{boy\}/g,g?'girl':'boy').replace(/\{Handsome\}/g,g?'Gorgeous':'Handsome')}
@@ -160,7 +176,7 @@ function raidStart(){const M=CITY,s=catStats(),tr=trapsToBring();if(tr)SV.stash.
  if(TODAY==='dogout'){const d=RUN.foes.find(e=>e.kind==='dog');if(d){d.x=M.home.x+210;d.y=M.home.y-330;mapCollide(M,d,12);d.hx=d.wx=d.x;d.hy=d.wy=d.y}}
  catReset(M.home.x,M.home.y+2);C.ay=-1;state='raid';svSave();say(TODAY==='quiet'?'OUT THE GATE':DAYS[TODAY].n,2.6,'#ffffff');trafficStart();nbStart();goodStart();lootStart();wxStart();crowTipApply();houseBuffs();spacesInit()}
 const night=()=>RUN&&RUN.t>=RAID.night,dusk=()=>RUN&&RUN.t>=RAID.dusk;
-function ftxt(x,y,s,c){RUN.txt.push({x,y,z:16,s,c:c||'#ffffff',t:.8})}
+function ftxt(x,y,s,c){if(RUN.txt.some(q=>q.s===s&&q.t>.4&&Math.abs(q.x-x)<40&&Math.abs(q.y-y)<40))return;RUN.txt.push({x,y,z:16,s,c:c||'#ffffff',t:.8});if(RUN.txt.length>9)RUN.txt.shift()}
 function puff(x,y,c,n){for(let i=0;i<(n||5);i++)RUN.parts.push({x,y,z:5,vx:R(-40,40),vy:R(-40,40),vz:R(10,50),life:R(.25,.5),c})}
 function dropItem(it,x,y,pop){const a=Math.random()*6.28,d=pop?R(8,18):0;RUN.drops.push({it,x,y,tx:x+Math.cos(a)*d,ty:y+Math.sin(a)*d,t:pop?0:9,q:ITEMS[it].q})}
 /* far = 0 on your own street, 1 out past the edges of the neighborhood: good things get likelier, junk rarer */

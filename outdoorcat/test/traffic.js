@@ -6,7 +6,7 @@ const {chromium}=require('playwright');const path=require('path');
  const ok=(c,m)=>{console.log((c?'  ok  ':'  FAIL ')+m);if(!c)fails++};const ev=(f,a)=>pg.evaluate(f,a);
  await ev(()=>{window.__hold=true;localStorage.clear();__oc.OCF.reset();__oc.SV().cat={name:'MOCHI',coat:0,collar:0,girl:false};__oc.OCF.home();__oc.OCF.go();
   /* a long straight street away from home, and where on it to put things */
-  window.LS=()=>{const E=NETW.edges.filter(E=>E.len>420&&Math.hypot(E.p[0][0]-CITY.home.x,E.p[0][1]-CITY.home.y)>500).sort((a,b)=>b.len-a.len)[0];return E};
+  window.LS=()=>{const E=NETW.edges.filter(E=>!E.fast&&E.y0Ok!==false&&E.len>420&&E.p[0][1]<MAPEXT.y0*MU&&Math.hypot(E.p[0][0]-CITY.home.x,E.p[0][1]-CITY.home.y)>500).sort((a,b)=>b.len-a.len)[0];return E};
   window.lane=(E,s,kind)=>laneAt({e:E.i,dir:1,s,kind:kind||'car'});
   window.only=new Set();window.run=(n,each)=>{for(let f=0;f<n;f++){__oc.step(1/60,1);RUN.noTraffic=false;RUN.spawnTT=99;RUN.vehs=RUN.vehs.filter(v=>only.has(v));RUN.peds=RUN.peds.filter(p=>only.has(p)||p.type==='catcher'||p.type==='cop');if(each&&each(f))return f}return n};
   window.fresh=()=>{only.clear();__oc.OCF.clear();RUN.noTraffic=true;const C=__oc.C;C.hp=60;C.inv=0;C.down=false;C.up=null;C.kx=C.ky=0;C.daze=0;C.held=0;state='raid';RUN.overT=0}});
