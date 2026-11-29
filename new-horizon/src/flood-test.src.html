@@ -518,7 +518,11 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     else { m.armL.rotation.x = -a * 0.8; m.armR.rotation.x = a * 0.8; m.armL.rotation.z = -0.08; m.armR.rotation.z = 0.08; }
     m.fig.position.y = sp > 0.1 && !swimming ? Math.abs(Math.cos(e.phase)) * 0.03 : 0;
     m.head.rotation.x = swimming ? -0.5 : 0;
-    if (e.id === 'isolde' && e.state === 'idle' && !swimming) { m.armL.rotation.x = -1.2 - Math.sin(t * 1.3) * 0.3; m.armR.rotation.x = -1.6 - Math.cos(t * 1.1) * 0.3; m.armL.rotation.z = -0.5; m.armR.rotation.z = 0.5; }
+    if (e.carried) { m.legL.rotation.set(-1.3, 0, -0.35); m.legR.rotation.set(-1.3, 0, 0.35); m.armL.rotation.set(-1.4, 0, 0.5); m.armR.rotation.set(-1.4, 0, -0.5); m.fig.position.y = 0; NH_PEOPLE.bend(m, 0, 0, { sit: true, elbow: -1.2 }); m.head.rotation.x = 0.15; return; }
+    if (e.carrying) { m.armR.rotation.set(-0.5, 0, 0.35); m.armL.rotation.x = -a * 0.5; }
+    var hurt = (has(e, 'injured') || has(e, 'elderly')) && (e.state === 'tag' || e.state === 'follow') && sp > 0.2;
+    if (hurt) { m.armL.rotation.set(-0.3, 0, -1.9); m.legR.rotation.x = -a * 0.35; m.fig.rotation.z = Math.sin(e.phase) * 0.06; } else if (!e.carried) m.fig.rotation.z = 0;
+        if (e.id === 'isolde' && e.state === 'idle' && !swimming) { m.armL.rotation.x = -1.2 - Math.sin(t * 1.3) * 0.3; m.armR.rotation.x = -1.6 - Math.cos(t * 1.1) * 0.3; m.armL.rotation.z = -0.5; m.armR.rotation.z = 0.5; }
     NH_PEOPLE.bend(m, sw, e.phase, { swim: swimming, elbow: (e.state === 'panic' || swimming) ? -0.5 : null });
   }
 
@@ -797,7 +801,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     if (il > 0.2 && up > -0.3 && performance.now() / 1000 - lastLook > 0.9) { var dy2 = Math.atan2(ix, iz) - CAM.yaw; dy2 = Math.atan2(Math.sin(dy2), Math.cos(dy2)); CAM.yaw += dy2 * Math.min(1, dt * 1.6); }
     var dE = depthAt(E.deck, E.x, t), swim = dE > 1.5, slow = 1;
     G.followers.forEach(function (f) { slow = Math.min(slow, speedF(f) + 0.2); });
-    var spd = 3.3 * (1 - 0.1 * G.carry.length) * Math.min(1, slow) * (1 - 0.045 * G.followers.length) * (1 - DIFF.wadeSlow * Math.min(dE, 1.4) / 1.4);
+    var spd = 3.3 * (E.carrying ? 0.82 : 1) * (1 - 0.1 * G.carry.length) * Math.min(1, slow) * (1 - 0.045 * G.followers.length) * (1 - DIFF.wadeSlow * Math.min(dE, 1.4) / 1.4);
     if (swim) spd = 1.5;
     var drift = listDeg(t) / 18 * 0.25;
     E.x += ix * spd * dt; E.z += iz * spd * dt + drift * dt * (il > 0 ? 0.3 : 0.12); E.vx = ix * spd; E.vz = iz * spd;
@@ -808,13 +812,19 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
 
     G.ents.forEach(function (e) {
       if (!alive(e)) return;
-      var D = DECKS[e.deck], d = depthAt(e.deck, e.x, t), spdN = 3.0 * speedF(e) * (1 - DIFF.wadeSlow * Math.min(d, 1.4) / 1.4);
-      if (d > limitOf(e)) { e.deepT += dt; if (e.deepT > DIFF.drownSecs) { e.state = 'lost'; if (G.followers.indexOf(e) >= 0) G.followers.splice(G.followers.indexOf(e), 1); if (dist(e, E) < 15 || e.family) say(e.name, e.family ? 'is gone under the water.' : 'slips under the water.'); updateParty(); return; } }
+      var D = DECKS[e.deck], d = depthAt(e.deck, e.x, t), spdN = 3.0 * (e.carrying ? 0.8 : 1) * speedF(e) * (1 - DIFF.wadeSlow * Math.min(d, 1.4) / 1.4);
+      if (d > limitOf(e) && !(e.carried && depthAt(e.deck, e.carried.x, t) < limitOf(e.carried) + 0.3)) { e.deepT += dt; if (e.deepT > DIFF.drownSecs) { e.state = 'lost'; if (G.followers.indexOf(e) >= 0) G.followers.splice(G.followers.indexOf(e), 1); if (dist(e, E) < 15 || e.family) say(e.name, e.family ? 'is gone under the water.' : 'slips under the water.'); updateParty(); return; } }
       else e.deepT = Math.max(0, e.deepT - dt);
       if (e.state === 'idle') {
         var th = (e.id === 'noor' && RUN.noorMode === 'wait') ? 0.9 : (has(e, 'stays') ? 0.6 : 0.3);
         if (d > th) { if (e.leader) e.state = 'tag'; else e.state = (has(e, 'calm') || e.family) ? 'go' : 'panic'; }
       }
+      var carryBy = e.state === 'follow' ? E : (e.state === 'tag' ? leaderOf(e) : null);
+      if (carryBy && e.child && alive(carryBy) && carryBy.deck === e.deck && depthAt(e.deck, e.x, t) > 0.6 && !carryBy.carrying || (carryBy && carryBy.carrying === e && depthAt(e.deck, e.x, t) > 0.45)) {
+        e.carried = carryBy; carryBy.carrying = e; var ca = carryBy.m.fig.rotation.y;
+        e.x = carryBy.x + Math.cos(ca) * 0.22; e.z = carryBy.z - Math.sin(ca) * 0.22; e.vx = carryBy.vx; e.vz = carryBy.vz; e.deepT = 0; pushTrail(e); return;
+      }
+      if (e.carried) { if (e.carried.carrying === e) e.carried.carrying = null; e.carried = null; }
       if (e.state === 'follow') {
         var idx = G.followers.filter(function (f) { return !f.leader; }).indexOf(e);
         var tr = G.trail, ti = Math.max(0, tr.length - 1 - (idx + 1) * 3), target = tr[ti] || [E.x, E.z];
@@ -852,6 +862,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       var a = all[i], b = all[j];
       if (a.deck !== b.deck) continue;
       if ((a === E && (b.state === 'follow' || b.state === 'tag')) || (b === E && (a.state === 'follow' || a.state === 'tag'))) continue;
+      if (a.carried === b || b.carried === a || a.carried || b.carried) continue;
       var dx = b.x - a.x, dz = b.z - a.z, dd2 = dx * dx + dz * dz, rr = a.r + b.r;
       if (dd2 < rr * rr && dd2 > 1e-6) {
         var dd3 = Math.sqrt(dd2), ov = rr - dd3, nx = dx / dd3, nz = dz / dd3, wa = 0.5, wb = 0.5;
@@ -979,6 +990,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       if (e.state === 'lost') { m.root.position.y -= dt * 0.4; m.root.visible = m.root.position.y > -1.2; return; }
       m.root.visible = true;
       var d = depthAt(e.deck, e.x, t), swimming = (isE && d > 1.5) || (!isE && d > limitOf(e) * 0.95);
+      if (e.carried && e.carried.m) { m.root.position.set(e.x, e.carried.m.root.position.y + 0.5, e.z); m.fig.rotation.y = e.carried.m.fig.rotation.y; animate(m, e, 0, false, t); if (dist(e, E) < 10) express(m, 'worried', dt); if (m.ring) m.ring.material.opacity = 0; return; }
       m.root.position.set(e.x, swimming ? d * VIS - 0.8 : 0, e.z);
       var sp = Math.hypot(e.vx, e.vz);
       if (sp > 0.1) { m.fig.rotation.y = Math.atan2(e.vx, e.vz); e.phase += dt * sp * 3.4; }

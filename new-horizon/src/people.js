@@ -9,6 +9,21 @@
 (function (root) {
   var T = root.THREE;
   var cache = {};
+  function canvasTex(w, h, draw) { var c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); var t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; if (T.sRGBEncoding) t.encoding = T.sRGBEncoding; return t; }
+  var TEX = typeof document === 'undefined' ? {} : {
+    fabric: canvasTex(128, 128, function (x, w, h) {
+      var img = x.createImageData(w, h);
+      for (var j = 0; j < h; j++) for (var i = 0; i < w; i++) {
+        var weave = ((i + j) % 4 < 2 ? 6 : -6) + ((i - j + 128) % 6 < 3 ? 4 : -4), fold = Math.sin(i / w * Math.PI * 6 + Math.sin(j / 19) * 0.8) * 16, n = (Math.random() - 0.5) * 14;
+        var v = Math.max(0, Math.min(255, 222 + weave + fold + n)), k = (i + j * w) * 4; img.data[k] = img.data[k + 1] = img.data[k + 2] = v; img.data[k + 3] = 255;
+      }
+      x.putImageData(img, 0, 0);
+    }),
+    hair: canvasTex(64, 128, function (x, w, h) {
+      x.fillStyle = '#d8d8d8'; x.fillRect(0, 0, w, h);
+      for (var i = 0; i < 90; i++) { var xx = Math.random() * w, l = 30 + Math.random() * 90; x.strokeStyle = 'rgba(' + (Math.random() < 0.5 ? '255,255,255' : '40,40,40') + ',' + (0.15 + Math.random() * 0.25) + ')'; x.lineWidth = 1 + Math.random(); x.beginPath(); x.moveTo(xx, Math.random() * h); x.bezierCurveTo(xx + 4, 40, xx - 4, 80, xx + (Math.random() - 0.5) * 8, Math.random() * h + l); x.stroke(); }
+    })
+  };
   function mat(c, o) { var k = c + JSON.stringify(o || {}); if (!cache[k]) cache[k] = new T.MeshLambertMaterial(Object.assign({ color: c }, o || {})); return cache[k]; }
   function lathe(pts, seg) { return new T.LatheGeometry(pts.map(function (p) { return new T.Vector2(p[0], p[1]); }), seg || 14); }
   var G = {
@@ -34,7 +49,9 @@
     pack: new T.BoxGeometry(0.2, 0.25, 0.1), strap: new T.BoxGeometry(0.025, 0.26, 0.012), button: new T.SphereGeometry(0.009, 6, 4), tie: new T.BoxGeometry(0.028, 0.14, 0.01),
     ring: new T.RingGeometry(0.3, 0.38, 28)
   };
-  function smat(c, o) { var k = 's' + c + JSON.stringify(o || {}); if (!cache[k]) cache[k] = new T.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.82, metalness: 0 }, o || {})); return cache[k]; }
+  function ripple(geo, top, amt, n) { var p = geo.attributes.position; for (var i = 0; i < p.count; i++) { var x = p.getX(i), y = p.getY(i), z = p.getZ(i), r = Math.hypot(x, z), a = Math.atan2(z, x), k = Math.max(0, (top - y)) * amt; if (r < 0.01) continue; var nr = r + Math.sin(a * n) * k; p.setXYZ(i, x / r * nr, y, z / r * nr); } geo.computeVertexNormals(); }
+  ripple(G.gown, 0.8, 0.045, 11); ripple(G.coatTail, 0.79, 0.04, 9); ripple(G.blanket, 1.1, 0.035, 8);
+  function smat(c, o, tex) { var k = 's' + c + JSON.stringify(o || {}) + (tex || ''); if (!cache[k]) { var mm = new T.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.82, metalness: 0 }, o || {})); if (tex && TEX[tex]) mm.map = TEX[tex]; cache[k] = mm; } return cache[k]; }
   var EYEW = new T.MeshBasicMaterial({ color: 0xEEE8DE }), PUP = new T.MeshBasicMaterial({ color: 0x0A0806 }), GLINT = new T.MeshBasicMaterial({ color: 0xFFFFFF }), MOUTH = new T.MeshBasicMaterial({ color: 0x2A0E0C, side: T.DoubleSide });
   function shade(c, k) { var col = new T.Color(c); col.multiplyScalar(k); return col.getHex(); }
   var TORSO = {};
@@ -48,8 +65,8 @@
   function make(o, scale) {
     var g = new T.Group(), fig = g;
     var fem = o.fem != null ? o.fem : (o.style === 'gown' || o.hairStyle === 'bun' || o.hairStyle === 'long' || o.hairStyle === 'wavy');
-    var cloth = smat(o.cloth), skin = smat(o.skin, { roughness: 0.74 }), hairM = smat(o.hair, { roughness: 0.97 }), pants = smat(o.pants || 0x2B2620);
-    var shoeM = smat(o.shoe || 0x1A1410, { roughness: 0.5 }), dbl = function (c) { return smat(c, { side: T.DoubleSide }); };
+    var cloth = smat(o.cloth, null, 'fabric'), skin = smat(o.skin, { roughness: 0.74 }), hairM = smat(o.hair, { roughness: 0.97 }, 'hair'), pants = smat(o.pants || 0x2B2620, null, 'fabric');
+    var shoeM = smat(o.shoe || 0x1A1410, { roughness: 0.5 }), dbl = function (c) { return smat(c, { side: T.DoubleSide }, 'fabric'); };
     function add(geo, m, x, y, z, par, sh) { var mm = new T.Mesh(geo, m); mm.position.set(x, y, z || 0); mm.castShadow = sh !== false; (par || g).add(mm); return mm; }
     function pivot(x, y, z, par) { var p = new T.Group(); p.position.set(x, y, z || 0); (par || g).add(p); return p; }
     var gown = o.style === 'gown', hipX = fem ? 0.078 : 0.072, shX = fem ? 0.163 : 0.185;
@@ -110,6 +127,7 @@
     else { var sides = add(G.capShort, hairM, 0, -0.01, -0.03, head); sides.rotation.x = -1.4; sides.scale.set(1.04, 0.6, 1.02); }
     if (hs === 'bun') add(G.bun, hairM, 0, 0.07, -0.098, head);
     if (hs === 'long' || hs === 'wavy') { add(G.longBack, hairM, 0, -0.02, -0.03, head).scale.set(1.02, 1, 0.92); add(G.strand, hairM, -0.092, -0.09, 0.03, head); add(G.strand, hairM, 0.092, -0.09, 0.03, head); }
+    if (hs === 'long' || hs === 'wavy') for (var st = 0; st < 5; st++) { var sa = -0.9 + st * 0.45, sm = add(G.strand, hairM, Math.sin(sa) * 0.09, -0.15, -Math.cos(sa) * 0.075, head); sm.rotation.z = Math.sin(sa) * 0.15; sm.scale.set(0.8, 1.1, 0.8); }
     if (hs === 'wavy') for (var w = 0; w < 8; w++) add(G.curl, hairM, (w % 4 - 1.5) * 0.055, -0.19 - Math.floor(w / 4) * 0.045, -0.07, head);
     if (hs === 'curly') for (var c = 0; c < 18; c++) { var an = c / 18 * Math.PI * 2; add(G.curl, hairM, Math.cos(an) * 0.092, 0.06 + Math.sin(c * 1.7) * 0.03 - (Math.sin(an) > 0.6 ? 0.03 : 0), Math.sin(an) * 0.09 - 0.015, head); }
     if (o.beard) add(G.beard, hairM, 0, -0.028, 0.018, head).scale.set(1.02, 1, 1.05);
