@@ -56,7 +56,8 @@ LE.startEpisode=function(S,opts){
  const SL=LE.SEASON_LEN;E.season=Math.floor((S.ep-1)/SL)+1;E.epIn=(S.ep-1)%SL+1;
  if(!opts.endless){if(E.epIn===SL&&!DIR.finale){DIR.finale=1;DIR.segs=Math.max(DIR.segs||3,4);DIR.titlePre=(DIR.titlePre||'')+'Season Finale: ';DIR.card=DIR.card||['SEASON '+E.season+' FINALE','everything is at stake. same as every week, only louder.'];DIR.boothOpen=DIR.boothOpen||["It's the season finale, Nigel.","Twelve weeks, Hal. Nobody's learned a thing. Let's see them not learn it one more time."]}
   if(E.epIn===1&&E.season>1){DIR.card=DIR.card||['SEASON '+E.season+' PREMIERE','previously, on everything'];DIR.boothOpen=DIR.boothOpen||["Welcome back, Nigel. Season "+E.season+".","Same town, Hal. Same Dome. Same people, somehow, slightly worse."]}}
- E.finale=!!DIR.finale;const LEN=opts.len||S.len||'std';if(!opts.endless){if(LEN==='short')DIR.segs=Math.min(DIR.segs||3,1);else if(LEN==='long')DIR.segs=Math.max(DIR.segs||3,4)}
+ E.finale=!!DIR.finale;
+ if(!opts.endless&&LE.ARC_IDS&&(!S.arcs||S.arcs.season!==E.season)){const prev=(S.arcs&&S.arcs.list||[]).map(a=>a.id),R0=rng(hash(S.seed+':arcs:'+E.season)),pool=LE.ARC_IDS.filter(id=>prev.indexOf(id)<0);S.arcs={season:E.season,list:R0.shuffle(pool.length>=3?pool:LE.ARC_IDS).slice(0,3).map(id=>({id,stage:0,res:null}))}}const LEN=opts.len||S.len||'std';if(!opts.endless){if(LEN==='short')DIR.segs=Math.min(DIR.segs||3,1);else if(LEN==='long')DIR.segs=Math.max(DIR.segs||3,4)}
  /* ---- runtime: every episode has a budget, so it always gets to its ending ---- */
  E.secs=0;E.budget=(LE.LENGTHS[LEN]||LE.LENGTHS.std)*(E.finale?1.3:1);E.forceWrap=0;
  const late=f=>E.forceWrap||E.secs>E.budget*f;E.late=late;
@@ -194,6 +195,7 @@ LE.startEpisode=function(S,opts){
   const other=stage.find(x=>x!==id);if(other)yield*say(other,fresh('cutback',LE.CUT_BACK)+' ^',{voice:true})}
  /* the episode's running gag: beat 0 sets it up, 1 makes it bigger, 2 breaks it */
  function*runner(i){const rn=E.runner;if(rn)ev('runner',{id:rn.id,i,name:rn.name});if(!rn||E.stage.length<2)return;if(i===1&&E.pace<.9&&R.chance(.6))return;const t=E.stage.filter(x=>!C[x].silent);E.roles.ra=t[0]||E.stage[0];E.roles.rb=t[1]||E.stage[1];if(i===0)S.gags[rn.id]=(S.gags[rn.id]||0)+1;yield*run(rn.b[i],{})}
+ const arcOn=(A,lines)=>{const s=new Set(A.on);for(const l of lines){const m=/^([a-z]+):/.exec(l);if(m&&C[m[1]]&&!C[m[1]].silent)s.add(m[1])}return[...s].slice(0,5)};
  const built=()=>Object.keys((S.town&&S.town.built)||{}).filter(k=>LE.PLACES[k]);
  const ctx={R,S,fresh,name,E};S.rel['brick|zeke']=Math.max(S.rel['brick|zeke']||0,2);/* whatever they say to each other, those two are best friends */E.vars.jm=fresh('jm',LE.JMEANS);S.facts=S.facts||[];S.fired=S.fired||{};{const fk=Object.keys(S.fired);if(fk.length>80)for(const k of fk.slice(0,fk.length-80))delete S.fired[k]}
  /* a scene that fires because of the state the town is in, if one is due */
@@ -213,7 +215,7 @@ LE.startEpisode=function(S,opts){
    if(n%3===0&&(yield*trigger())){}
    else{const r=R.next();
     if(r<.46)yield*freeScene(pickCast(2+R.int(3)));
-    else if(r<.7)yield*segment(R.weighted(['feud','ft','camp','job','sesh','idea','game','pod','soul','trial','drive','wedding','spawns','dome','garden','jshow','press','wreck','lines','wheel','timeline','date','exile','meeting','beefday','live','clerk','gary','vern','biz','haters','hasbara','hanukkah','redpill','scoop','crashout','roast','groupchat','swap','potluck','blackout','brotrip','bzbet','alphatest','funeral','brotalk','vet','walk','bday','otherdog','night3am','sav'],x=>1/(1+(S.segs[x]||0))),true);
+    else if(r<.7)yield*segment(R.weighted(['feud','ft','camp','job','sesh','idea','game','pod','soul','trial','drive','wedding','spawns','dome','garden','jshow','press','wreck','lines','wheel','timeline','date','exile','meeting','beefday','live','clerk','gary','vern','biz','haters','hasbara','hanukkah','redpill','scoop','crashout','roast','groupchat','swap','potluck','blackout','brotrip','bzbet','alphatest','funeral','brotalk','vet','walk','bday','otherdog','night3am','diane','brickwife','saphparents','channel9','sav'],x=>1/(1+(S.segs[x]||0))),true);
     else if(r<.8){const gid=R.pick(LE.GUEST_IDS),G=C[gid];E.roles.g=gid;E.roles.pal=R.pick(LE.TALKERS);yield{t:'card',kind:'guest',title:'SPECIAL GUEST STAR',sub:G.name+' · '+G.tag};yield*scene({set:G.bit.set,on:['pal','g'],do:G.bit.do},{inVoice:['g']})}
     else if(r<.88){const two=R.shuffle(LE.TALKERS).slice(0,2);E.roles.x=two[0];E.roles.y=two[1];const cd=fresh('cold',LE.COLD);yield*scene({set:cd.set,on:['x','y'],do:cd.do},{})}
     else{const hooks=[0,1,2].map(i=>{const ids=pickCast(2+(i%2)),tp=fresh('topic',Object.keys(LE.TOPICS)),set=R.pick(LE.Improv.sets);return{k:'abc'[i],ids,tp,set,t:ids.map(name).join(' and ')+', about '+LE.TOPICS[tp].n[0],sub:'at '+LE.SETS[set]}});
@@ -302,7 +304,10 @@ LE.startEpisode=function(S,opts){
   yield{t:'card',kind:'guest',title:G.solo?'MEANWHILE, WITH '+G.name.toUpperCase():'SPECIAL GUEST STAR',sub:G.solo?G.bit.t:G.name+' · '+G.tag};
   yield*scene({set:G.bit.set,on:['pal','g'],do:G.bit.do},{inVoice:['g']});
   if(E.pace>=.9||R.chance(.4)){const sb=sceneBooth();yield*booth(sb.ok,sb.ex)}
-  {let ks=['feud','ft','camp','job','sesh','idea','game','pod','soul','trial','drive','wedding','spawns','dome','garden','jshow','press','wreck','lines','wheel','timeline','date','exile','meeting','beefday','live','clerk','gary','vern','biz','haters','hasbara','hanukkah','redpill','scoop','crashout','roast','groupchat','swap','potluck','blackout','brotrip','bzbet','alphatest','funeral','brotalk','vet','walk','bday','otherdog','night3am'].filter(k=>k!==E.coldSeg);for(let n=0;n<(DIR.segs||3);n++){if(n>=1&&late(.52))break;if(n===0&&(yield*trigger()))continue;const bz=S.town.biz,k=DIR.seg&&!E.didSeg&&ks.indexOf(DIR.seg)>=0?(E.didSeg=1,DIR.seg):n===1&&bz&&bz.stage>0&&bz.stage<=4&&ks.indexOf('biz')>=0&&R.chance(.7)?'biz':E.wantSesh&&ks.indexOf('sesh')>=0?(E.wantSesh=0,'sesh'):DIR.special==='holiday'&&!E.didHan&&ks.indexOf('hanukkah')>=0?(E.didHan=1,'hanukkah'):R.weighted(ks,x=>(x==='biz'?2.5:(LE.SEGW&&LE.SEGW[x])||1)*((DIR.tone||{})[x]||1)/(1+(S.segs[x]||0)));ks=ks.filter(x=>x!==k);yield*segment(k,true)}}
+  /* a beat of one of this season's character arcs */
+  if(S.arcs&&!opts.endless&&!late(.62)&&!(E.epIn===SL)&&R.chance(.8)){const open=S.arcs.list.filter(a=>a.stage<3);if(open.length){const mn=Math.min(...open.map(a=>a.stage)),ar=R.pick(open.filter(a=>a.stage===mn)),A=LE.ARCS[ar.id],beat=A.beats[ar.stage],on=arcOn(A,beat);
+    yield{t:'card',kind:'act',title:A.name.toUpperCase(),sub:'part '+(ar.stage+1)+' of 3'};ev('arcbeat',{id:ar.id,stage:ar.stage});yield*scene({set:A.set,on,noPlace:true,do:beat},{fixed:on});ar.stage++}}
+  {let ks=['feud','ft','camp','job','sesh','idea','game','pod','soul','trial','drive','wedding','spawns','dome','garden','jshow','press','wreck','lines','wheel','timeline','date','exile','meeting','beefday','live','clerk','gary','vern','biz','haters','hasbara','hanukkah','redpill','scoop','crashout','roast','groupchat','swap','potluck','blackout','brotrip','bzbet','alphatest','funeral','brotalk','vet','walk','bday','otherdog','night3am','diane','brickwife','saphparents','channel9'].filter(k=>k!==E.coldSeg);for(let n=0;n<(DIR.segs||3);n++){if(n>=1&&late(.52))break;if(n===0&&(yield*trigger()))continue;const bz=S.town.biz,k=DIR.seg&&!E.didSeg&&ks.indexOf(DIR.seg)>=0?(E.didSeg=1,DIR.seg):n===1&&bz&&bz.stage>0&&bz.stage<=4&&ks.indexOf('biz')>=0&&R.chance(.7)?'biz':E.wantSesh&&ks.indexOf('sesh')>=0?(E.wantSesh=0,'sesh'):DIR.special==='holiday'&&!E.didHan&&ks.indexOf('hanukkah')>=0?(E.didHan=1,'hanukkah'):R.weighted(ks,x=>(x==='biz'?2.5:(LE.SEGW&&LE.SEGW[x])||1)*((DIR.tone||{})[x]||1)/(1+(S.segs[x]||0)));ks=ks.filter(x=>x!==k);yield*segment(k,true)}}
   /* ----- act two ----- */
   if(!late(.62)&&(!S.segs.sav&&S.ep>=2||R.chance(.5)))yield*segment('sav',true);
   E.mode='';ev('act2',{});
@@ -329,6 +334,9 @@ LE.startEpisode=function(S,opts){
   const merged=body.slice(0,i1).concat(twist.do,body.slice(i1,i2),crash,body.slice(i2),fx);
   yield*scene({set:s3.set,on:s3.on,do:merged},{fixed:o.fixed,inVoice:['g']});
   /* ----- tag ----- */
+  /* the season finale pays the arcs off, one way or the other */
+  if(S.arcs&&E.epIn===SL&&!opts.endless){for(const ar of S.arcs.list){if(ar.res||ar.stage<1)continue;const A=LE.ARCS[ar.id],win=R.chance(.2+.13*ar.stage),sc=win?A.win:A.lose,on=arcOn(A,sc);ar.res=win?'win':'lose';
+    yield{t:'card',kind:'act',title:A.name.toUpperCase(),sub:'the season finale'};ev('arcend',{id:ar.id,win,name:A.name,stage:ar.stage});yield*scene({set:A.set,on,noPlace:true,do:sc.concat(['#log '+A.name+': '+(win?'it happened.':'not this season.')])},{fixed:on})}}
   yield{t:'card',kind:'act',title:'LATER',sub:''};
   {const tg=fresh('tag',LE.TAGS);yield*scene({set:tg.set,on:tg.do.some(l=>/^foil/.test(l))?['lead','foil']:['lead','mark'],do:tg.do},o);yield*runner(2)}
   if(E.goal){const L=E.roles.lead,win=R.chance(Math.max(.12,Math.min(.75,.38+E.m.heart*.04-E.m.chaos*.03-E.lies*.05))),les=R.chance(.6),oth=E.stage.find(x=>x!==L&&!C[x].silent);E.goalWin=win;

@@ -94,6 +94,13 @@ Fans now post about ice cream runs and June's crash-outs.
 
 ## Interface
 
+**Pass 46, chosen on decision cards: character arcs, Channel 9 in the show, Diane, Brick's wife, Saphhy's parents.**
+
+- *Character arcs* (`src/arcs.js`). Each season three regulars get a personal storyline (`S.arcs`): Zeke ships a demo, June sets a date, Brick's wife, Diane (Trish), the Dome switch (the Mayor), Mort's drawer of souls, Cache's album, Vern's five stars. In most episodes one arc plays a beat (part 1, 2 or 3 of 3) right after the cut-to scene, picking whichever arc is furthest behind. In the season finale every arc that has started pays off, either way (the more beats aired, the likelier it lands). Payoffs are canon memories and fan posts; the town page shows each arc's progress. With predictions on, a season-long market can ask whether an arc pays off by the finale. Measured over ten seasons, most arcs reach part 2 or 3 before the finale. Standard episodes still run a median 9.1 minutes.
+- *Off-screen lore* (`src/lore.js`), never seen, only glimpsed: **Diane** (the towels, a hand, a lullaby, the cleaned Yukon), **Brick's wife** (her voice on speaker, a note on the steering wheel, one word from her and he folds; Mort knows her by name), **Saphhy's parents** (a call that only shows the ceiling, two empty chairs at a birthday, a car that pulls away, Saphhy's first sentence: "Gramma. Yukon. GO.").
+- *Channel 9 in the show.* The rival network comes to town (named from whatever is running against the show in the ratings war): their film crew and their lead Chad Lakeview, poaching Volt, decaf sabotage at the diner, a brawl in the Gas-N-Go lot, an accidental crossover at the Gutter.
+
+
 **Pass 45, chosen on decision cards: visual polish, Zeke/June/Beef, deeper systems, mixed edge.**
 
 - *Zeke, June and Beef* (`src/zjb.js`, warm with bite): **Beef Goes to the Vet** (he ate a sock, the only copy of the game, a laminated business plan, a soul contract, Diane's earring or the Mayor's TEMPORARY button), **The Walk** (Beef picks the route; two regulars ambush them on the way), **Beef's Birthday** (gifts from the town; he eats the cake during the photo), **The Other Dog** (a foster as "DLC"; Beef faces the wall, then shares his bed; June wants a wedding date), **3 A.M.** (in bed, the dog in the middle, the honest talk). More household lines and exchanges.
