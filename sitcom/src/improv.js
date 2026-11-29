@@ -126,7 +126,7 @@ LE.Improv.premise=function(){return{id:'gen',gen:true,title:['x'],roles:{lead:{l
  build(E,ctx){const R=ctx.R,r=E.roles,nm=ctx.name,topic=ctx.fresh('gentopic',Object.keys(T)),t=T[topic],N=R.pick(t.n),Cc=ctx.fresh('claim.'+topic,t.c),S=ctx.fresh('scheme.'+topic,t.s);
   const tok=id=>id===r.lead?'lead':id===r.foil?'foil':id===r.mark?'mark':id,ids=[r.lead,r.foil,r.mark],sub=s=>s.replace(/\{N\}/g,N).replace(/\{C\}/g,Cc).replace(/\{S\}/g,S).replace(/\{L\}/g,nm(r.lead)).replace(/\{F\}/g,nm(r.foil)).replace(/\{M\}/g,nm(r.mark));
   const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
-  this.title=[cap(N)+' '+Cc.split(/[,.]/)[0].split(' ').slice(0,5).join(' '),'The One Where '+nm(r.lead)+' Tries To '+cap(S.split(' ').slice(0,4).join(' ')),nm(r.lead)+' And '+cap(N)].map(x=>x.replace(/\b\w/g,c=>c.toUpperCase()));
+  this.title=[cap(N)+' '+Cc.split(/[,.]/)[0].split(' ').slice(0,5).join(' '),'The One Where '+nm(r.lead)+' Tries To '+cap(S.split(' ').slice(0,4).join(' ')),nm(r.lead)+' And '+cap(N)].map(x=>x.replace(/(^|[\s(-])(\w)/g,(m,p,c)=>p+c.toUpperCase()));
   const st0={topic,N0:N,C0:Cc,S0:S};
   this.s1={set:R.pick(SETS_ANY),on:['lead','foil'],do:["lead: "+cap(sub(R.pick(["I can't stop thinking about it. {N} {C}.","Nobody else is going to say it. {N} {C}.","You know what I found out today? {N} {C}."]))),"foil: "+R.pick(["Who told you that?","Please don't make this a thing.","It's nine in the morning."])+' ^'].concat(
     LE.Improv.chain(ctx,[r.lead,r.foil],tok,{topic,N0:N,C0:Cc,n:4,after:r.foil,first:'assert',prevAct:'doubt',open:true,lead:r.lead}),["+mark","lead: "+cap(sub("So here's what we do. We {S}."))+" ^","?riff mark huh"])};

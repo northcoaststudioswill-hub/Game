@@ -58,7 +58,7 @@ LE.startEpisode=function(S,opts){
  E.ev=[];E.evn=0;const ev=(t,d)=>{const e=Object.assign({t,n:E.evn++},d||{});E.ev.push(e);if(E.ev.length>300)E.ev.shift();if(LE.Meta)LE.Meta.on(S,E,e);return e};E.emit=ev;
  const DIR=Object.assign({},(LE.Meta&&!opts.endless&&LE.Meta.direct(S))||{});E.dir=DIR;
  /* ---- seasons: twelve episodes, the last one is the finale, the next one is a premiere ---- */
- const SL=LE.SEASON_LEN;E.season=Math.floor((S.ep-1)/SL)+1;E.epIn=(S.ep-1)%SL+1;S.relLast=Object.assign({},S.rel);if(!S.relSeason||S.relSeason.season!==E.season)S.relSeason={season:E.season,rel:Object.assign({},S.rel)};
+ const SL=LE.SEASON_LEN;E.season=Math.floor((S.ep-1)/SL)+1;E.epIn=(S.ep-1)%SL+1;S.relLast=Object.assign({},S.rel);E.relWas=S.relSeason&&S.relSeason.season!==E.season?S.relSeason.rel:null;if(!S.relSeason||S.relSeason.season!==E.season)S.relSeason={season:E.season,rel:Object.assign({},S.rel)};
  if(!opts.endless){if(E.epIn===SL&&!DIR.finale){DIR.finale=1;DIR.segs=Math.max(DIR.segs||3,4);DIR.titlePre=(DIR.titlePre||'')+'Season Finale: ';DIR.card=DIR.card||['SEASON '+E.season+' FINALE','everything is at stake. same as every week, only louder.'];DIR.boothOpen=DIR.boothOpen||["It's the season finale, Nigel.","Twelve weeks, Hal. Nobody's learned a thing. Let's see them not learn it one more time."]}
   if(E.epIn===1&&E.season>1){DIR.card=DIR.card||['SEASON '+E.season+' PREMIERE','previously, on everything'];DIR.boothOpen=DIR.boothOpen||["Welcome back, Nigel. Season "+E.season+".","Same town, Hal. Same Dome. Same people, somehow, slightly worse."]}}
  /* the season plan: one event for every regular, plus extra Brick and Zeke and household nights, in a shuffled queue */
@@ -152,6 +152,9 @@ LE.startEpisode=function(S,opts){
    const m=raw.match(/^([a-z0-9_]+)(?:\(([^)]*)\))?:\s*([\s\S]*)$/);if(!m)throw new Error('bad line: '+raw);
    const id=who(m[1]),written=(o.inVoice||[]).indexOf(m[1])>=0||(o.fixed||[]).indexOf(id)>=0&&m[1]===id;
    yield*say(id,m[3],{paren:m[2],voice:!written})}}
+ function reelClips(season,n){const A=(S.arch||[]).filter(a=>a.season===season&&a.quote&&a.quote.text&&a.quote.text.length<140),byName={};for(const k in C)byName[C[k].name]=k;
+  let pick=A.slice().sort((a,b)=>(a.reeled?1:0)-(b.reeled?1:0)||(b.star?1:0)-(a.star?1:0)||b.share-a.share).slice(0,n).sort((a,b)=>a.ep-b.ep);for(const a of pick)a.reeled=1;const out=pick,sets=['living','gutter','gas','diner','hall','pier','stand','van'];
+  return out.map(a=>{const id=a.quote.id&&C[a.quote.id]?a.quote.id:byName[a.quote.who];if(!id)return null;const other=(a.cast||[]).map(nm=>byName[nm]).find(k=>k&&k!==id);return{ep:a.ep-(season-1)*LE.SEASON_LEN,title:a.title,id,text:a.quote.text.replace(/\s*\^+[oa]?\s*$/,''),set:a.quote.set&&LE.SETS[a.quote.set]?a.quote.set:R.pick(sets),on:other?[id,other]:[id]}}).filter(Boolean)}
  function*scene(def,o){o=o||{};if(def.set&&!Array.isArray(def.set)&&LE.PLACES[def.set]&&!def.noPlace&&R.chance(.6))def=Object.assign({},def,{do:['*'+fresh('place.'+def.set,LE.PLACES[def.set].beat)].concat(def.do)});
   if(def.set){const set=Array.isArray(def.set)?R.pick(def.set):def.set;E.set=set;E.heckled=false;
    E.stage=[];for(const r of def.on||[]){const id=who(r);if(E.stage.indexOf(id)<0)E.stage.push(id)}
@@ -286,7 +289,13 @@ LE.startEpisode=function(S,opts){
   yield*booth(DIR.boothOpen?[DIR.boothOpen]:LE.BOOTH.open);
   if(DIR.card)yield{t:'card',kind:'act',title:DIR.card[0],sub:DIR.card[1]};
   if(DIR.sponsor){const sp=DIR.sponsor;yield*booth([["Tonight's episode is brought to you by "+sp[0]+'.',R.pick([sp[1].charAt(0).toUpperCase()+sp[1].slice(1)+'. They paid us to say that, Hal.','I was told to read the slogan, Hal. "'+sp[1]+'." Lovely. I hate it.','They sent samples, Hal. I\'m not allowed to say what happened to the samples.'])]])}
-  if(S.log.length&&R.chance(.75)){const l=S.log[S.log.length-1];E.script.push({k:'note',text:'PREVIOUSLY: '+l.t});yield{t:'card',kind:'prev',title:'PREVIOUSLY ON '+LE.TITLE,sub:l.t}}
+  /* the recap reel: a season premiere replays last season's best moments; a finale replays this season's */
+  const reelS=opts.endless?0:E.epIn===1&&E.season>1?E.season-1:E.epIn===LE.SEASON_LEN&&!opts.noReel?E.season:0,reel=reelS?reelClips(reelS,E.epIn===1?4:3):[];
+  if(reel.length>=2){yield{t:'card',kind:'prev',title:E.epIn===1?'PREVIOUSLY ON '+LE.TITLE:'THIS SEASON ON '+LE.TITLE,sub:E.epIn===1?'season '+reelS+', the parts worth keeping':'twelve weeks. here is what happened.'};E.script.push({k:'note',text:(E.epIn===1?'PREVIOUSLY':'THIS SEASON')+' ON '+LE.TITLE});
+   for(const c of reel){yield*scene({set:c.set,on:c.on,mode:'reel',label:'S'+reelS+' · EP '+c.ep+' · "'+c.title+'"',do:[c.id+': '+c.text+' ^^']})}
+   if(E.epIn===1&&E.relWas){const sh=[];for(const k in S.rel){const d=(S.rel[k]||0)-(E.relWas[k]||0),p=k.split('|');if(Math.abs(d)>=2&&C[p[0]]&&C[p[1]])sh.push([Math.abs(d),name(p[0])+' and '+name(p[1])+(d>0?' got closer':' fell out')])}sh.sort((a,b)=>b[0]-a[0]);if(sh.length)yield*booth([["And in the meantime, Nigel: "+sh.slice(0,2).map(x=>x[1]).join('. ')+".","Nobody's talking about it, Hal. Everybody's talking about it."]])}
+   else yield*booth([E.epIn===1?["That's where we left them, Nigel.","Exactly where we left them, Hal. Nobody's moved. Some of them literally."]:["Twelve weeks of that, Nigel.","And somehow they've saved the worst for tonight, Hal."]])}
+  else if(S.log.length&&R.chance(.75)){const l=S.log[S.log.length-1];E.script.push({k:'note',text:'PREVIOUSLY: '+l.t});yield{t:'card',kind:'prev',title:'PREVIOUSLY ON '+LE.TITLE,sub:l.t}}
   /* ----- cold open ----- */
   if(DIR.opening&&LE.PLACES[DIR.opening]){const pl=LE.PLACES[DIR.opening];E.coldSeg=null;yield{t:'card',kind:'act',title:'NOW OPEN: '+LE.SETS[DIR.opening],sub:pl.sub};yield*scene({set:DIR.opening,on:['glenn','brick','vern'],noPlace:true,label:'EXT. '+LE.SETS[DIR.opening]+' - THE GRAND OPENING',do:pl.open},{fixed:['glenn','brick','vern','mort','june']})}else
   E.coldSeg=DIR.cold?DIR.cold:R.chance(E.pace<.6?.3:.55)?R.pick(['sesh','job','ft','idea','game','pod','soul','dome','jshow','press','wreck','date']):null;

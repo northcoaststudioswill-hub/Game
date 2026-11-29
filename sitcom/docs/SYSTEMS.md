@@ -119,6 +119,29 @@ Fans now post about ice cream runs and June's crash-outs.
   - New expressions: love (pulsing heart eyes), cry (streaming tears, wailing mouth), cringe (squeezed eyes, wavy mouth, shrinking away).
   - Big laughs set off `St.crackup`: the whole room loses it in turn and some people clap. Boos make someone cringe, and awws give heart eyes or tears.
 
+## Pass 53 - recap reel and signature entrances
+
+- **Recap reel.** A season premiere opens with "PREVIOUSLY ON MISTAKE BAY": four of last season's best moments (starred episodes first, then by share). A finale opens with "THIS SEASON ON": three moments from the current season.
+  - Each clip is a short `mode:'reel'` scene. It replays the archived big-laugh quote on the set it happened in, with the speaker and one co-star.
+  - The premiere prefers clips the finale hasn't already shown (`arch[].reeled`).
+  - After the reel, the booth names the two biggest relationship shifts of last season, using `E.relWas` (taken from `S.relSeason` before it resets).
+  - The meta skips reel lines, so replays don't count as new lines or quotes. Archived quotes now keep the speaker's id and the set.
+  - On stage, reel scenes look like an old tape: a warm wash, scanlines, a rolling tracking band, a blinking "◀◀ PREVIOUSLY" label and the episode label. The label shrinks to fit.
+- **Signature entrances** (`ENTR` in `stage.js`; main.js plays the sound, prints the line and holds the beat):
+  - Trish: Yukon horn, fast and stomping.
+  - Brick: slides in with a skid.
+  - Mort: just appears in purple smoke, with a close-up.
+  - Cache: spawns in with a zap.
+  - Mayor: fanfare and a hop.
+  - Zeke: still typing.
+  - Beef: barks and hops.
+  - Kael: wind, slowly.
+  - Vern: cash register.
+  - Kyron: record scratch.
+  - Gary: very slowly.
+  - June: a wave and a hop.
+- **Fix:** episode titles no longer capitalise after apostrophes ("Zeke's", not "Zeke'S").
+
 ## Interface
 
 **Pass 50, chosen on decision cards: smarter buttons, refinement, more Brick and Zeke.**

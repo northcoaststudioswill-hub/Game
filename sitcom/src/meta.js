@@ -337,8 +337,8 @@ M.on=function(S,E,e){need(S);let L=M.live;if(!L||L.E!==E){/* a new episode: anyt
   case'start':if(M.opt.net&&!E.dir.endless){const rv=rival(S);x.rivalNext=rivalNext(S,mrng(S,4242));if(M.opt.bets&&S.net.eps>=1)open(L,mk({q:(E.dir.crossover9?'CROSSOVER WAR: ':'Ratings war: ')+'will Mistake Bay beat '+rv.net+"'s "+rv.show+' tonight?',dur:'ep',type:'war',tags:[],opts:yn(warOdds(S,x.rivalNext),'We win the night','They win the night')}))}if(E.epIn===1||!S.bank.season){const B=S.bank;B.season={n:E.season,coin0:B.coin,r0:Object.assign({},B.rivals||{})};B.sfree=0}x.t0={};for(const c of CNT)x.t0[c[0]]=S.town[c[0]]||0;if(M.opt.bets){startMarkets(S,E,L);if(!S.bank.rivals){S.bank.rivals={};for(const f of FANS)S.bank.rivals[f.u]=1000}}break;
   case'title':x.title=e.title;x.prem=e.prem;x.gen=e.gen;if(e.lead&&e.foil)x.lf=e.lead<e.foil?e.lead+'|'+e.foil:e.foil+'|'+e.lead;break;
   case'rel':x.rs[e.k]=(x.rs[e.k]||0)+e.d;if(e.d<0&&x.scn)x.scn.neg=1;break;
-  case'scene':closeScene(S,E,x);break;
-  case'line':x.lines[e.who]=(x.lines[e.who]||0)+1;if(e.sfx==='biglaugh'){x.big[e.who]=(x.big[e.who]||0)+1;if(x.scn)x.scn.big++;if(x.quotes.length<14&&e.text.length<150)x.quotes.push({who:nm(e.who),text:e.text})}else if(e.sfx==='aww')x.aww++;break;
+  case'scene':closeScene(S,E,x);x.curSet=e.set;x.reel=e.mode==='reel';break;
+  case'line':if(x.reel)break;x.lines[e.who]=(x.lines[e.who]||0)+1;if(e.sfx==='biglaugh'){x.big[e.who]=(x.big[e.who]||0)+1;if(x.scn)x.scn.big++;if(x.quotes.length<14&&e.text.length<150)x.quotes.push({who:nm(e.who),text:e.text,id:e.who,set:x.curSet||''})}else if(e.sfx==='aww')x.aww++;break;
   case'enter':if(!e.couch&&x.scn)x.scn.ent++;if(x.on&&x.on.indexOf(e.who)<0)x.on.push(e.who);break;
   case'seg':x.segs.push(e.k);if(x.inCrew&&e.k!=='sav')x.crew++;break;
   case'idea':x.notes.push('Brick pitched "'+e.name+'". It '+(e.win?'worked.':'did not work.'));x.evs.push({k:'idea',name:e.name,win:e.win});addMem(S,{np:'the "'+e.name+'" thing',w:e.win?1.3:1,who:['brick'],canon:e.win&&!((S.town.brick||{}).w>1)});break;
