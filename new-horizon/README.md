@@ -52,3 +52,13 @@ Each page is self-contained. Open it in a browser (it needs internet for fonts a
 - Camera: close over-the-shoulder with handheld sway that grows when moving, out of breath or lurching. It pulls in tight underwater.
 - Movement: panicked people run in a stumbling sprint and glance back. Injured and elderly people limp, and helpers put an arm around them. People wading lift their knees and hold their arms out of the water.
 - Aftermath: people come up soaked and shivering, and cough after nearly drowning.
+
+### Skeleton (from Greybox)
+`src/rig.js` ports Will's Greybox joint rig (Game repo, `greybox/`, branch `claude/character-skeleton-joints-wxvufu`). It uses the same joint names and hierarchy and the same conventions:
+- **Joints:** pelvis, spine1 to spine4, neck and head. Each side has a collar bone, shoulder blade, shoulder, elbow, forearm twist, wrist, hand and three joints per finger, plus pelvis side, hip, knee, ankle, ball of the foot and heel.
+- **Shoulder rhythm:** the shoulder blade and collar bone share each arm lift.
+- **Finger curl:** relaxed while walking, fists when running or panicking.
+- **Foot roll:** the ball of the foot bends as the heel lifts.
+- **Ragdoll:** 20 point masses held at bone length and braced across the chest and hips, then every bone aimed at its particle. It's used for crowd knockdowns, shoves, the hull-break lurch, drowned bodies and the opening blast.
+
+Every character is still built by `people.js` and then rebuilt onto this chain with no mesh moving, so all existing poses keep working. The family (and the single gallery view) get real jointed fingers. The crowd keeps a simple hand to save draw calls. The city, shapeshifting, powers, mount and tail stay in Greybox.

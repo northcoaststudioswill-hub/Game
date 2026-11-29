@@ -132,7 +132,7 @@ dl.facts dd { margin: 0; }
     shown.forEach(function (s) { stageG.remove(s.m.root); }); shown = [];
     var list = state.mode === 'single' ? [byId[state.id]] : filtered().slice(0, 12);
     list.forEach(function (p, i) {
-      var m = P.make(Object.assign({ ring: false }, p.lookObj), p.child ? 0.7 : 1);
+      var m = P.make(Object.assign({ ring: false, detail: state.mode === 'single' }, p.lookObj), p.child ? 0.7 : 1);
       m.root.traverse(function (o) { if (o.isMesh) o.castShadow = true; });
       var n = list.length, x = state.mode === 'single' ? 0 : (i - (n - 1) / 2) * 0.62;
       m.root.position.x = x; stageG.add(m.root); shown.push({ m: m, p: p, phase: Math.random() * 6 });

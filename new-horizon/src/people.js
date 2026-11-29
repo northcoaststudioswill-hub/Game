@@ -160,7 +160,7 @@
       add(G.elbowJ, sleeve, 0, 0, 0, el);
       add(G.fore, bare ? skin : sleeve, 0, -0.118, 0, el);
       if (!gown) add(G.cuff, bare ? sleeve : smat(shade(o.cloth, 0.75)), 0, bare ? -0.02 : -0.2, 0, el).rotation.x = Math.PI / 2;
-      var palm = add(G.palm, skin, 0, -0.25, 0.004, el); palm.scale.set(0.72, 1.12, 0.52);
+      var palm = add(G.palm, skin, 0, -0.25, 0.004, el); palm.scale.set(0.72, 1.12, 0.52); palm.userData.hand = 'palm';
       var fg = add(G.fingers, skin, 0, -0.29, 0.01, el, false); fg.scale.set(1.25, 1, 0.62); fg.rotation.x = 0.35;
       var th = add(G.thumb, skin, side * -0.026, -0.235, 0.016, el); th.rotation.z = side * 0.6;
       var wr = pivot(0, -0.225, 0, el); el.updateMatrixWorld(true); [palm, th, fg].forEach(function (h) { wr.attach(h); });
@@ -282,11 +282,13 @@
       var y = c === L[0] || c === Rg[0] ? 0 : (c === AL[0] || c === AR[0] || c === head ? 2 : cv.y);
       if (y < 0.79) pelvisJ.attach(c); else if (y < 0.965) spineJ.attach(c); else chestJ.attach(c);
     });
+    var RIG = root.NH_RIG ? root.NH_RIG.rerig({ g: g, pelvisJ: pelvisJ, spineJ: spineJ, chestJ: chestJ, head: head, L: L, Rg: Rg, AL: AL, AR: AR, fem: fem, detail: !!o.detail, skin: skin, headScale: o.child ? 1.1 : 0.82 }) : null;
+    if (RIG) { var N0 = RIG.N; L = [N0.hipL, N0.kneeL, N0.ankleL]; Rg = [N0.hipR, N0.kneeR, N0.ankleR]; AL = [N0.shoulderL, N0.elbowL, N0.wristL]; AR = [N0.shoulderR, N0.elbowR, N0.wristR]; head = N0.head; pelvisJ = N0.pelvis; spineJ = N0.spine2; chestJ = N0.spine4; }
     g.scale.setScalar(scale || 1);
     var rootG = new T.Group(); rootG.add(g);
     var ring = null;
     if (o.ring !== false) { ring = new T.Mesh(G.ring, new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0 })); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.04; rootG.add(ring); }
-    return { cloths: cloths, habitKind: o.habit || null, habitT: 3 + Math.random() * 6, gait: gown ? Object.assign({}, GAITS[o.gait] || GAITS.normal, { stride: (GAITS[o.gait] || GAITS.normal).stride * 0.55 }) : (GAITS[o.gait] || GAITS.normal), root: rootG, fig: fig, torso: torso, ring: ring, legL: L[0], kneeL: L[1], legR: Rg[0], kneeR: Rg[1], armL: AL[0], elbowL: AL[1], armR: AR[0], elbowR: AR[1], ankleL: L[2], ankleR: Rg[2], wristL: AL[2], wristR: AR[2], pelvis: pelvisJ, spine: spineJ, chest: chestJ, child: !!o.child, head: head, face: face, blink: Math.random() * 4, breath: Math.random() * 6 };
+    return { cloths: cloths, habitKind: o.habit || null, habitT: 3 + Math.random() * 6, gait: gown ? Object.assign({}, GAITS[o.gait] || GAITS.normal, { stride: (GAITS[o.gait] || GAITS.normal).stride * 0.55 }) : (GAITS[o.gait] || GAITS.normal), root: rootG, fig: fig, torso: torso, ring: ring, legL: L[0], kneeL: L[1], legR: Rg[0], kneeR: Rg[1], armL: AL[0], elbowL: AL[1], armR: AR[0], elbowR: AR[1], ankleL: L[2], ankleR: Rg[2], wristL: AL[2], wristR: AR[2], pelvis: pelvisJ, spine: spineJ, chest: chestJ, child: !!o.child, N: RIG ? RIG.N : null, rest: RIG ? RIG.rest : null, joints: RIG ? RIG.list : null, head: head, face: face, blink: Math.random() * 4, breath: Math.random() * 6 };
   }
 
   function express(m, kind, dt) {
@@ -374,6 +376,12 @@
       var stanceR = Math.max(0, -Math.sin(phase));
       m.legR.rotation.x *= 0.45; m.kneeR.rotation.x = 0.08 + m.kneeR.rotation.x * 0.25; m.kneeL.rotation.x += stanceR * 0.25;
       P.rotation.z += 0.09 * stanceR; S.rotation.z -= 0.12 * stanceR; m.fig.position.y -= stanceR * 0.03; m.head.rotation.z -= 0.05 * stanceR;
+    }
+    if (m.N && root.NH_RIG) {
+      var NN = m.N, fist = o.panic ? 0.7 : (o.swim ? 0.1 : 0.22 + run * 0.7 + (walk > 0.05 ? 0.08 : 0));
+      if (P) { NN.spine1.rotation.set(S.rotation.x * 0.4, S.rotation.y * 0.3, S.rotation.z * 0.4); NN.spine3.rotation.set(S.rotation.x * 0.5 + Math.sin(m.breath || 0) * 0.01, S.rotation.y * 0.4, S.rotation.z * 0.5); NN.neck.rotation.set(m.head.rotation.x * 0.35, m.head.rotation.y * 0.35, 0); }
+      root.NH_RIG.curl(NN, 'L', m.curlL != null ? m.curlL : fist); root.NH_RIG.curl(NN, 'R', m.curlR != null ? m.curlR : fist);
+      root.NH_RIG.feet(NN, o.swim ? 1 : 0); root.NH_RIG.rhythm(NN);
     }
     if (m.wristL) { m.wristL.rotation.x = -m.elbowL.rotation.x * 0.12 + 0.05; m.wristR.rotation.x = -m.elbowR.rotation.x * 0.12 + 0.05; m.wristL.rotation.z = 0.08; m.wristR.rotation.z = -0.08; }
   }
