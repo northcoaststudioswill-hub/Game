@@ -259,6 +259,34 @@ team score shows at the end of each trip and in the lobby. Animal control strike
   hamster, a dragon kite, a retainer, Grandma's TV remote, a signed baseball, a wedding ring down the storm drain, Rex
   the toy dinosaur. Read it and three notes go up for the trip; what they lost is out there (pink on the map). Carry it
   back and pin it on the board: a thank-you note, a couple of coins, a good word around town. All eight: LOST AND FOUND.
+- **The wild places.** Twelve cat spots out in the open ground between the streets, where nobody mows, each with
+  its own things to search: THE CAT COLONY (cardboard shelters and full bowls; the colony cats let you rest there once a
+  trip, full health), THE OLD ORCHARD (fallen apples, an old beehive, squirrels), THE COMMUNITY GARDEN (raised beds, a
+  scarecrow, a tool shed nobody locks), THE KIDS' FORT (a platform up an old tree, a tire swing, the club box), THE JUNK
+  LOT (a rusty car's glove box, junk piles, a raccoon), THE HOLLOW OAK (the squirrels' savings), THE MUDDY POND (cattails,
+  a mud bank where old things wash up, a goose; you come out wet), THE CAMPSITE (a tent, a cooler, a fire still going),
+  THE WILDFLOWER MEADOW (butterflies; look under the mossy rock), THE OLD SHED RUINS (an old trunk, and a skunk who was
+  here first), THE BIRD TREE (a fallen nest) and THE ROCK PILE (geodes, fossils, an arrowhead). A grey ? on the town
+  map until you walk in; then it is named, on the map and at the top of the screen, for good (+40 XP). All twelve: a
+  badge.
+- **The back yards.** Behind a lot of the houses now: a grill, a clothesline, a veggie patch, a woodpile, a kiddie pool,
+  a pile of toys, a trampoline (search under it) or a chicken coop (loud), every one searchable; and lawn chairs, flower
+  beds, bird baths, gnomes, hammocks and little sheds just to look at.
+- **Six kinds of find.** Everything is FOOD, SOFT, BUILD, TOY, SHINY or CURIO (the stash shows how many of each you
+  have), and there are thirty-odd new things out there: apples, honey, hot dogs, eggs, jerky; wool, pillow fluff, a
+  flannel shirt, a quilt square, moss; twigs, cardboard, bent nails, a plank, a blue tarp; pine cones, a bouncy ball, a
+  toy car, a kazoo, a comic book; sea glass, beads, a foil ball, an old pie-contest medal; a fossil snail, a stone
+  arrowhead, an old photo, a brass compass, a geode, a bird skull.
+- **The finds book.** The fourth page of the stash (STASH, NOTES, TREASURES, FINDS): every kind of thing in the world,
+  a note on each once you have it, and where it turns up even before you do. The first time something comes home it is
+  researched (+12 XP each). Research every find of one kind and you get a collar in its colour (PICNIC, COTTON, BRICK,
+  CONFETTI, SILVER, COMPASS).
+- **The Den.** A cardboard fort in the corner of the yard with six rooms, each built up three times (5, 10, then 16
+  finds) from one kind of find, and each shows up beside the fort as you build it: the PANTRY (food: +8 health a level),
+  the NEST (soft: sneak and hold still out there and you nap, healing), the WORKBENCH (build: carry one more a level),
+  the TOY CHEST (toys: search 10% faster a level), the SHINY SHELF (shiny: the Crow pays 10% more a level) and the
+  CURIO CABINET (curios: two buried things a level marked when you head out, and a treasure at the top level). It
+  spends your cheapest finds first and never what a skill or an open mission still needs.
 - **Checkup day.** Now and then the trip starts at the vet: Will carried you there. Wait by him (the techs leave a calm
   cat alone) while two dogs across the waiting room bark (too close and one lunges), then sit still on the exam spot
   for a clean bill of health, full health and a treat (GOOD PATIENT). Or wander off and a tech carries you to the exam
@@ -451,6 +479,7 @@ src/smell.js     smell vision
 src/dreams.js    cat's-eye dreams
 src/uipolish.js  screen fades, menu hints, the gate screen's trip list
 src/market.js    the Crow's market (shinies, wanted items, goods) and the difficulty modes
+src/wilds.js     the wild places, the back yards, six kinds of find, the finds book and the Den
 src/intro.js     the intro film
 src/ui.js        HUD and menus
 src/main.js      boot, loop, test hooks (window.__oc under automation)
@@ -528,6 +557,8 @@ node test/dreams.js   smell vision (dim world, buried mounds, half speed, tap st
                       from the window nap and their perks next trip, the pause layout and the screen fade
 node test/market.js   the Crow's stall: selling, what he wants, clearing junk, collars, yard pieces, next-trip goods,
                       the pouch, seeds; and the three difficulties
+node test/wilds.js    the twelve wild places (open ground, found and named, the colony's rest, searching), the back
+                      yards, six kinds of find, research and the collars, four stash pages, the Den's six rooms, the map
 node test/intro.js    the intro film (every shot, skipping it, the menu item); houses on screen; no camera fly between scenes
 node test/loot.js     new spots, buried things (hidden, sniffed, dug), a treasure home and back if lost, a set reward,
                       a yard sale with sellers watching, the Crow pointing at a treasure
