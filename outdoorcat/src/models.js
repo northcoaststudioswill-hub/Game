@@ -20,7 +20,7 @@ function buildMeshes(){let b;
  b=new MB();b.box(0,0,0,1,1,1,'#ffffff');MESH.cube=b.done();
  b=new MB();b.sph(0,0,0,1,1,1,8,6,'#ffffff');MESH.sph=b.done();
  b=new MB();b.cyl(0,0,0,1,1,1,8,'#ffffff');MESH.cyl=b.done();
- buildCast();buildAnimals();buildProps();buildDecor();buildTraffic();buildNeighbors();buildGood();buildWeather();buildLoot();buildIndoors();buildTeam();buildSouth();buildStorm();buildHeist();buildWaterworks();buildSite();
+ buildCast();buildAnimals();buildProps();buildDecor();buildTraffic();buildNeighbors();buildGood();buildWeather();buildLoot();buildIndoors();buildTeam();buildSouth();buildStorm();buildHeist();buildWaterworks();buildSite();buildEscape();
  for(const M of[HOME,CITY])buildMap(M)}
 
 /* ---------- the people, and Louie (as in Rootdeep 64's models.js) ---------- */

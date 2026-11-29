@@ -59,3 +59,21 @@ function hudKeys2(){shell('CONTROLS','');const L=[['','KEYS 1','KEYS 2','PAD'],[
 (()=>{const nc=newCat;newCat=function(){const keep={tsize:SV.tsize,cb:SV.cb,camd:SV.camd,kmap:SV.kmap,badges:SV.badges,album:SV.album,cam:SV.cam};const r0=nc.apply(this,arguments);Object.assign(SV,keep);return r0}})();
 /* the size takes effect from the saved settings at once */
 setTimeout(()=>{try{layout()}catch(e){}},0);
+
+/* ---------------- save backup ----------------
+   EXPORT downloads the whole save (the cat, the scrapbook with its pictures, the badges, the settings) as a file;
+   IMPORT reads one back in. A cleared browser no longer loses everything. */
+let setMsg=null,setMsgT=0,fileIn=null;
+function saveExport(){try{const blob=new Blob([JSON.stringify(SV)],{type:'application/json'}),a=document.createElement('a'),nm=((SV.cat&&SV.cat.name)||'cat').toLowerCase().replace(/[^a-z0-9]+/g,'-');
+ a.href=URL.createObjectURL(blob);a.download='outdoor-cat-'+nm+'.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);setMsg='SAVED TO A FILE: '+a.download.toUpperCase();setMsgT=4}catch(e){setMsg='COULD NOT MAKE THE FILE';setMsgT=3}}
+function saveImportText(t){try{const o=JSON.parse(t);if(!o||o.v!==1||!o.stats)throw 0;const f=freshSave();SV=Object.assign(f,o);for(const w in MISSIONS)if(!SV.m[w])SV.m[w]={ix:0,given:false,prog:0};svSave();nbUnlocks();layout();
+  setMsg='LOADED: '+((SV.cat&&SV.cat.name)||'A CAT')+', '+(SV.stats.trips||0)+' TRIPS';setMsgT=4;return true}catch(e){setMsg='THAT FILE IS NOT AN OUTDOOR CAT SAVE';setMsgT=3;return false}}
+function saveImport(){if(!fileIn){fileIn=document.createElement('input');fileIn.type='file';fileIn.accept='.json,application/json';fileIn.style.display='none';document.body.appendChild(fileIn);
+  fileIn.addEventListener('change',()=>{const f=fileIn.files&&fileIn.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>saveImportText(String(rd.result));rd.readAsText(f);fileIn.value=''})}fileIn.click()}
+(()=>{const si=setItems;setItems=function(){const L=si(),i=L.findIndex(x=>x[0]==='back');L.splice(i,0,['export','SAVE BACKUP: EXPORT',''],['import','SAVE BACKUP: IMPORT',''],);return L}})();
+(()=>{const su=settingsUpdate;settingsUpdate=function(){if(setMsgT>0)setMsgT-=1/60;const L=setItems();setSel=nav(setSel,L.length);const id=L[setSel][0];
+  if(id==='export'&&pressed('a')){saveExport();snd(660,.05);return}if(id==='import'&&pressed('a')){saveImport();snd(660,.05);return}su()}})();
+(()=>{const hs=hudSettings;hudSettings=function(){hs();const L=setItems(),st=Math.min(26,(VH-72)/L.length),rh=Math.min(22,st-3);
+  /* on a phone the file picker has to open inside the tap itself */
+  const i=L.findIndex(x=>x[0]==='import');if(i>=0)HIT.unshift({x:PX+20,y:46+i*st-4,w:260,h:rh,sel:false,set:()=>{setSel=i;saveImport()}});
+  if(setMsg&&setMsgT>0)ctext(setMsg,VH-16,1,'#a8f080',null)}})();

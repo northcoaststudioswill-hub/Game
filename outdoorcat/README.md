@@ -29,7 +29,8 @@ A North Coast Studios splash (the lighthouse), the title, then the **main menu**
 PLAY TOGETHER, YOUR CAT, SETTINGS and CREDITS. SETTINGS: music, screen shake, TEXT SIZE (normal, large, largest:
 the whole HUD bigger), MARKERS (standard, or colorblind: the greens that mean home and safe turn sky blue and the
 reds that mean danger turn orange), CAMERA (normal, far, close) and CONTROLS (the chart for every keyboard and pad;
-keyboard 1's buttons can be changed: pick one, press the new key; RESET puts them back). A new cat keeps them.
+keyboard 1's buttons can be changed: pick one, press the new key; RESET puts them back) and SAVE BACKUP (EXPORT
+downloads the whole save, scrapbook pictures and badges included, as a file; IMPORT reads one back). A new cat keeps them.
 
 ## Play Together (local split screen, 2-4 players)
 
@@ -235,6 +236,15 @@ team score shows at the end of each trip and in the lobby. Animal control strike
   second sun shard, weathering a storm, a job with the crew, the lazy river, BRO., a full scrapbook page, site
   inspector, free lunch, not today skid steer...), with a chime and a banner when you earn one, on THE BADGE WALL
   at the back of the scrapbook. They stay earned.
+- **Louie got out.** Now and then (from the fourth trip) Louie is loose somewhere in town. You hear him (WOOF, quieter
+  the farther off) and the map marks where he last barked; his paw prints lead somewhere. Walk up and he follows you;
+  lead him home to the gate. He is a Shiba: a squirrel and he is gone after it, a hiss and he bolts, get too far ahead
+  and he wanders off, and on a street a car has to slam on its brakes for him. Take too long and animal control picks
+  him up (Will has to go and get him). Bring him home: GOOD BOY.
+- **Moving day.** Now and then a family a few streets over is moving out: a box truck at the curb with its back open,
+  boxes all over the lawn, two movers going back and forth, and things falling out of what they carry (a snow globe,
+  a mixtape...). Take from a box or the truck with a mover watching and it is stealing. Be in the back of the truck
+  when they slam it shut at dusk and you go for a ride across town. After they leave, what they left is on the curb.
 - **The collar cam and the scrapbook.** Lil Bottie lends you a collar cam the next time you talk to him. SELECT (Q,
   a pad's Back button, the CAM button on a phone) looks through it: the view swings out to where you are facing and
   the viewfinder names what is in the frame and whether it is NEW; A snaps (twelve shots a trip); B or SELECT puts it
@@ -399,7 +409,8 @@ src/construction.js the build site: the lot, the crew, the skid steer, the watch
 src/ach.js       the badges and the badge wall
 src/townmap.js   THE TOWN MAP on the pause screen
 src/tutorial.js  the first trip, with Erin's tips
-src/settings.js  text size, colorblind markers, camera distance, remappable keys
+src/settings.js  text size, colorblind markers, camera distance, remappable keys, the save backup
+src/escape.js    Louie got out, and moving day
 src/ui.js        HUD and menus
 src/main.js      boot, loop, test hooks (window.__oc under automation)
 ```
@@ -469,6 +480,8 @@ node test/site.js     the build site (the lot, the fence and gate, the crew, the
 node test/townmap.js  THE TOWN MAP from the pause menu: the legend, the badge stars, zoom and looking around, back
 node test/tutorial.js the first trip's tips step by step, button names by device, skipping them, old saves
 node test/settings.js text size, colorblind markers, camera distance, remapping a key (and the tips naming it), reset
+node test/escape.js   Louie loose (barks, prints, following, leading him home, squirrels, the van), moving day (the truck,
+                      a watched raid, the ride, the curb), and the save backup out to a file and back in
 node test/loot.js     new spots, buried things (hidden, sniffed, dug), a treasure home and back if lost, a set reward,
                       a yard sale with sellers watching, the Crow pointing at a treasure
 node test/weather.js  the calendar, snow (prints, slow yards, cars sliding), fog, Halloween, the Crow's tip, grooming
