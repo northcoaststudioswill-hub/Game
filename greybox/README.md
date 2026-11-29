@@ -203,6 +203,26 @@ and **Copy JSON** (the rotations of every posed joint, in radians, keyed by join
   to grab the edge and pull up. Swim into a pool edge to climb out.
 - **Diving:** while swimming, hold crouch (C / B / CROUCH) to dive and jump to swim back up.
 
+## The city
+
+East of the training yard (x 40 to 140) is a greybox modern city: the same grey blocks and 1 m grid, green still
+means climbable. A label pops up as you enter each district.
+
+| District | Where | What's there |
+| --- | --- | --- |
+| The streets | between the blocks | An avenue beside the yard, Middle Street, East Street and Cross Street, with lane paint, crosswalks, traffic lights, street lamps, parked cars, a bus and a bus stop you can stand on |
+| Downtown | north-west | A 30 m office tower (drainpipe to the roof, helipad, antenna), 18 m apartments with a six-flight fire escape and balconies, four shops whose roofs step up and down, awnings at 3 m, a plaza with a statue, planters and a subway entrance stub |
+| Back alley | south-west | A warehouse with a loading dock and a 5 m alley beside it: dumpsters, bins, a climbable fence, wall AC units, a fire escape and a plank from the warehouse roof to it. Parking lot with cars and a box truck out front |
+| City park | north-east | Trees you can stand on, a fountain, a skate plaza (steps, rail, quarter pipe, fun box, ledge), a playground with a climbing frame and slide, a bandstand, benches |
+| Construction site | south-east | A climbable fence with a gate, an unfinished three-storey frame (climb the scaffolding, drop through the floor holes), a 25 m tower crane (climb the mast, walk the jib, jump to the hook block), shipping containers, girders and a sand heap |
+| Skyline row | east edge | A glass tower (36 m), a hotel with a drainpipe and balconies (26 m), a bank (40 m) and a parking garage (12 m) |
+
+**Built to be replaced.** Every city piece is made inside `piece(kind, name, ...)`, which puts its meshes in one
+group named `kind:name` (for example `building:Office tower`, `fire escape:Apartments fire escape`, `car:parked 3`,
+`tree:tree 93,6`) and lists it in `CITY.pieces` (`greybox.city.pieces` in the console). To dress the city, hide or
+replace a group's meshes with real art; the collision boxes in `solids` stay where they are, so movement, climbing
+and the creatures keep working. `CITY.districts` holds the district names and areas.
+
 ## Where to go
 
 | Area | Where | What's there |
@@ -280,6 +300,8 @@ Everything is in `greybox.js`, in labelled sections:
 - `mover(...)` and `zipline(...)` (just after `buildLevel()`) – moving platforms and ziplines; `sfx()` – the sounds
 - `PROP_KIND`, `addProp(...)`, `addToppler(...)` – props, pins and dominoes (placed at the end of the CREATURES section)
 - `makeCritter(...)` with `spiderAI`, `eagleAI`, `snakeAI` and `spiderPose`, `eaglePose`, `snakePose` – the creatures
+- `CITY` section – `piece()`, `building()`, `fireEscape()`, `car()`, `bus()`, `lamp()`, `tree()` and `buildCity()` (the
+  city layout); `WORLD` is the playable area
 - `MT` – the mount's speeds, jump, flight and swim numbers; `updateMount()` its movement; `poseMount()` its animation
 - `STRETCHY TAIL` section – `TAIL` (state), `tailInput()`, `updateTail()` (shoot, reel, hold, hook, whip, slam),
   `tailLift()` (what it can lift), `renderTail()` (draws it as joints and bones), `popProp()` and `updateDebris()`
