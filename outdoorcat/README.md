@@ -27,16 +27,19 @@ Nothing lives on Select.
 - **Home (the yard).** Will, Erin, Louie, Marcus (over the east fence) and the Crow each have a chain of
   three missions (15 total). The **scratching post** is the skill tree, the **cardboard box** is the stash,
   the **toy box** is yard decorations, the **gate** goes out.
-- **Outside (the neighborhood).** Laid out from Will's own map, squared off and squeezed: Lorain Rd across the
-  top with the drive-thru (the Dumpster King's corral and hoard), the thrift store (donation bins) and
-  Fairview Centre (shops, parking lot, the alley behind with the alley cats); W 220th down the middle;
-  Hillsdale, N Park, Parkdale, home's street, Cromwell and Seabury on the east side out to W Park Dr and
-  Bain Park (woods, the creek, the cabin, and the dog); W 221st, Morton Ave, Morton Park (ball field,
-  pool, playground), Spencer and Sharon on the west. Home is a few doors east of 220th with Marcus next
-  door. The corner of the screen names the street or place you are on. Search things by holding CLAW.
-  You carry 6 things; when full, picking up something worth more spits out the cheapest. Four ways home:
-  HOME, the STORM DRAIN behind Fairview Centre, MORTON PARK PATH, the CULVERT in Bain Park — stand on
-  one and hold still 3.5 s with nothing chasing you.
+- **Outside (the neighborhood).** Traced from Will's own map screenshot: the real streets (Lorain Rd on its
+  diagonal, W 220th, Hillsdale, N Park, Parkdale, home's street, Cromwell, Seabury, Robinhood, Elizabeth,
+  Overlook, W Park Dr with its curves, S Park, Morton Ave, W 221st-225th, Spencer, Sharon, Marleen, Sandy),
+  Morton Park, Bain Park, the Fairview Centre lot, and about 1,200 buildings standing where they really
+  stand. Home is the house under the blue dot, Marcus is the next house east. 1 screenshot pixel = 3.5
+  units, so Lorain is about 20 seconds' run from home. The top of the screen names the street or place you
+  are on; the pause screen shows the whole map. What is in the yards and parks (bins, packages, feeders,
+  trees, animals) is scattered from a fixed seed. Placed by hand: the drive-thru on Lorain with the
+  Dumpster King's corral, the thrift store's donation bins, dumpsters and alley cats behind Fairview
+  Centre, the Morton Park playground, the dog and a junk pile in the south end of Bain Park.
+  Search things by holding CLAW. You carry 6 things; when full, picking up something worth more spits out
+  the cheapest. Four ways home: HOME, the STORM DRAIN behind Fairview Centre, MORTON PARK PATH, the
+  CULVERT at the bottom of Bain Park — stand on one and hold still 3.5 s with nothing chasing you.
 - **What kind of day it is** is rolled each time you come home and shown on the gate screen: an ordinary
   day, BIN DAY (cans and bins hold more), PICNIC IN THE PARK (extra baskets, extra crows), THE DOG GOT
   OUT (he is on Parkdale, Bain Park is unguarded), SHORT DAY (dark comes early, better loot).
@@ -74,7 +77,13 @@ files are untouched. If those files change upstream, rebuild and run the tests.
 Will, Erin, Marcus and Louie are the Rootdeep 64 figures (their four mesh definitions are repeated in
 `models.js`). Every four-legged animal — the cat, alley cats, raccoons, squirrels, the dog, the King —
 hangs on **Louie's rig**, so they all trot, pounce, flinch and sit with the same animation code.
-Buildings are separate meshes that turn to glass when the cat walks behind them.
+Buildings are separate meshes that turn to glass when the cat walks behind them. The neighborhood is
+baked into 700-unit tiles and only nearby tiles, buildings and animals are drawn or updated.
+
+**Re-tracing the map:** `python3 tools/mapgen.py screenshot.png [debug.png]`. The screenshot is not in the
+repo (it is a phone screenshot with personal bits in it); only the traced geometry is. The tracer reads
+Apple Maps' dark colours (street, building, park, shop lot), bridges the stretches of street hidden under
+labels, fills in the houses hidden under the blue dot, and writes rectangles.
 
 Save key: `outdoorcat-v1` (localStorage).
 
@@ -96,8 +105,8 @@ with "Bro. I got an idea." and hates everything; the map is Will's real neighbor
 thing he loses at the diner.
 
 **Claude's placeholders — rename or cut freely:** the cat has no name and is drawn as an orange tabby
-with a blue collar; THE CROW; THE DUMPSTER KING; HOME STREET (I could not read the name of the street home is on); the
-businesses are generic on purpose (THE DRIVE-THRU, THE THRIFT STORE) - only Fairview Centre keeps its name; every line of dialogue and
+with a blue collar; THE CROW; THE DUMPSTER KING; HOME STREET (its name is under the blue dot in the screenshot); the businesses are
+generic on purpose (THE DRIVE-THRU, THE THRIFT STORE) - only Fairview Centre keeps its name; every line of dialogue and
 all mission and decoration names; the title "Outdoor Cat".
 
 ## Honest state (v0.1)
@@ -109,7 +118,9 @@ all mission and decoration names; the title "Outdoor Cat".
   Squirrels were oppressive at first (the bot died to acorns every trip) and are now three throws, then they bolt.
 - Music is a small generated tune (day / dusk / night); it can be switched off in the pause menu.
 - Animals blocked by a wall now slide along it, but there is still no real pathfinding.
-- The map is squared off: Lorain Rd really runs diagonally, W Park Dr curves, and blocks are far shorter
-  than the real ones. If a street is in the wrong place, say which.
-- Ideas not built: Nelson Russ Park and the streets south of Seabury, indoor places, a second cat (co-op),
+- The map is traced, not surveyed. Known wrong bits: a few short diagonal "streets" near Lorain and Morris
+  Ave are artifacts of bridging under labels; houses hidden under street-name lettering are missing; the
+  drive-thru's building was under a map pin, so it is rebuilt by hand; diagonal streets are stair-stepped;
+  nothing below Overlook Dr or right of W 213th is in. The street home is on is still called HOME STREET.
+- Ideas not built: Nelson Russ Park and everything down to I-480, indoor places, a second cat (co-op),
   the Crow selling tips.

@@ -130,7 +130,7 @@ function mkFoe(kind,x,y,o){const F=FOES[kind];return Object.assign({kind,x,y,hx:
 const DAYS={quiet:{n:'AN ORDINARY DAY',d:''},
  trash:{n:'BIN DAY',d:'Every trash can and recycling bin on the street is full to the top.'},
  picnic:{n:'PICNIC IN THE PARK',d:'Baskets on the grass. The crows have noticed too.'},
- dogout:{n:'THE DOG GOT OUT',d:'He is loose on Parkdale. Nobody is guarding Bain Park.'},
+ dogout:{n:'THE DOG GOT OUT',d:'He is loose up by Parkdale. Nobody is guarding Bain Park.'},
  early:{n:'SHORT DAY',d:'Dark comes early. People leave better things out when they rush home.'}};
 let TODAY='quiet';
 function rollDay(){const k=['quiet','quiet','trash','picnic','dogout','early'];TODAY=SV.stats.trips<1?'quiet':k[(Math.random()*k.length)|0]}
@@ -140,8 +140,8 @@ function raidStart(){const M=CITY,s=catStats(),tr=trapsToBring();if(tr)SV.stash.
  for(const who in MISSIONS){const m=mis(who);if(m&&SV.m[who].given&&m.k==='find'&&SV.m[who].prog<1&&M.quest[m.it])RUN.drops.push({it:m.it,x:M.quest[m.it].x,y:M.quest[m.it].y,t:9,q:1})}
  RUN.today=TODAY;
  if(TODAY==='early')RUN.t=75;
- if(TODAY==='picnic')for(const p of[[160,940],[290,925],[1350,990]])RUN.foes.push(mkFoe('crow',p[0],p[1]));
- if(TODAY==='dogout'){const d=RUN.foes.find(e=>e.kind==='dog');if(d){d.x=d.hx=d.wx=1000;d.y=d.hy=d.wy=880}}
+ if(TODAY==='picnic')for(const c of M.cont)if(c.ev==='picnic')RUN.foes.push(mkFoe('crow',c.x+20,c.y+14));
+ if(TODAY==='dogout'){const d=RUN.foes.find(e=>e.kind==='dog');if(d){d.x=M.home.x+210;d.y=M.home.y-330;mapCollide(M,d,12);d.hx=d.wx=d.x;d.hy=d.wy=d.y}}
  catReset(M.home.x,M.home.y+2);C.ay=-1;state='raid';svSave();say(TODAY==='quiet'?'OUT THE GATE':DAYS[TODAY].n,2.6,'#ffffff')}
 const night=()=>RUN&&RUN.t>=RAID.night,dusk=()=>RUN&&RUN.t>=RAID.dusk;
 function ftxt(x,y,s,c){RUN.txt.push({x,y,z:16,s,c:c||'#ffffff',t:.8})}
@@ -284,8 +284,9 @@ function raidUpdate(dt){const M=RUN.M,s=catStats();RUN.t+=dt;if(RUN.shake>0)RUN.
   if(!RUN.search)moveCat(M,dt,s.spd*(C.sneak?(has('soft')?.75:.5):1)*(C.swing>0?.45:1));else C.mv=false}
  if(Math.hypot(C.x-M.home.x,C.y-M.home.y)>70)RUN.leftHome=true;
  /* the animals */
- for(const e of RUN.foes)foeUpdate(e,dt);
- for(let i=0;i<RUN.foes.length;i++)for(let j=i+1;j<RUN.foes.length;j++){const a=RUN.foes[i],b=RUN.foes[j];if(a.dead||b.dead||a.z>12||b.z>12)continue;const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy),m=(a.r+b.r)*.8;if(d<m&&d>.01){const p=(m-d)/2;a.x-=dx/d*p;a.y-=dy/d*p;b.x+=dx/d*p;b.y+=dy/d*p}}
+ /* the map is big: only what is within a few blocks of the cat (or hunting it) is awake */
+ const act=RUN.foes.filter(e=>e.hunt||e.dead||(Math.abs(e.x-C.x)<800&&Math.abs(e.y-C.y)<800));for(const e of act)foeUpdate(e,dt);
+ for(let i=0;i<act.length;i++)for(let j=i+1;j<act.length;j++){const a=act[i],b=act[j];if(a.dead||b.dead||a.z>12||b.z>12)continue;const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy),m=(a.r+b.r)*.8;if(d<m&&d>.01){const p=(m-d)/2;a.x-=dx/d*p;a.y-=dy/d*p;b.x+=dx/d*p;b.y+=dy/d*p}}
  RUN.foes=RUN.foes.filter(e=>!(e.dead&&e.dyT>=1));
  /* after dark, raccoons climb out of the bins and come looking */
  if(night()){RUN.spawnT-=dt;const hunters=RUN.foes.filter(e=>e.hunt&&!e.dead).length,cap=Math.min(8,2+Math.floor((RUN.t-RAID.night)/35));

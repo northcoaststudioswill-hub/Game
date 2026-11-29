@@ -24,9 +24,9 @@ const {chromium}=require('playwright');const path=require('path');
  console.log('OUTSIDE');
  await ev(()=>{T.tap('KeyZ')});s=await st();ok(s.state==='raid'&&s.run.foes>30,'raid starts, '+s.run.foes+' animals out');
  /* the trash can by Marcus's house */
- const can=await ev(()=>{const c=CITY.cont.filter(c=>c.kind==='can').sort((a,b)=>Math.hypot(a.x-CITY.home.x,a.y-CITY.home.y)-Math.hypot(b.x-CITY.home.x,b.y-CITY.home.y))[0];return{x:c.x,y:c.y,id:c.id}});
+ const can=await ev(()=>{const c=CITY.spots.can;return{x:c.x,y:c.y,id:c.id}});
  await ev(()=>{__oc.OCF.clear()});
- const reached=await pg.evaluate(c=>{T.walk(c.x,1064,6);return T.walk(c.x,c.y,15,400)},can);ok(reached,'walked to a trash can at '+can.x+','+can.y);
+ const reached=await pg.evaluate(c=>{const s=[[0,26],[26,0],[-26,0],[0,-26]].map(o=>[c.x+o[0],c.y+o[1]]).find(p=>!mapBlocked(CITY,p[0],p[1],6));__oc.OCF.tp(s[0],s[1]);return T.walk(c.x,c.y,15,400)},can);ok(reached,'walked to a trash can at '+can.x+','+can.y);
  await ev(()=>{__oc.KEYS.KeyZ=true;T.step(120);__oc.KEYS.KeyZ=false;T.step(60)});s=await st();ok(s.run.pack.length>0,'held A to search: carrying '+JSON.stringify(s.run.pack));
  /* fight a squirrel, then an alley cat */
  await ev(()=>{__oc.OCF.foe('alleycat',__oc.C.x+30,__oc.C.y-20,{al:true,aw:1})});
@@ -36,7 +36,7 @@ const {chromium}=require('playwright');const path=require('path');
  s=await st();ok(s.run.kills===1&&!fight.down,'beat an alley cat in '+(fight.frames/60).toFixed(1)+'s, lost '+fight.lost+' hp');
  await ev(()=>T.step(60));
  /* go home */
- const home=await ev(()=>{const y=__oc.C.y;T.walk(__oc.C.x,1064,5);T.walk(960,1064,5);T.walk(CITY.home.x,CITY.home.y,6);T.step(60*5);return state});
+ const home=await ev(()=>{const y=__oc.C.y;__oc.OCF.tp(CITY.home.x+30,CITY.home.y+40);__oc.RUN().leftHome=true;T.walk(CITY.home.x,CITY.home.y,6);T.step(60*5);return state});
  s=await st();ok(home==='win','stood on HOME -> extracted ('+home+'), stash '+JSON.stringify(s.stash));
  ok(s.m.WILL==='0g:1','COME HOME counted');
  await ev(()=>{T.step(50);T.tap('KeyZ')});ok((await st()).state==='home','A -> back in the yard');
@@ -51,7 +51,7 @@ const {chromium}=require('playwright');const path=require('path');
  await ev(()=>{state='home';__oc.OCF.go();__oc.OCF.clear();__oc.OCF.pack('tuna');__oc.OCF.pack('spoon');__oc.OCF.foe('dog',__oc.C.x+40,__oc.C.y-10,{al:true,aw:1});T.step(60*14)});
  s=await st();ok(s.state==='over'&&!s.stash.spoon,'the dog wins if you stand still: knocked out, spoon not in stash');
  await ev(()=>{T.tap('KeyZ')});ok((await st()).state==='home','wake up at home');
- await ev(()=>{__oc.OCF.go();__oc.OCF.clear();__oc.OCF.time(271);__oc.OCF.tp(660,1000);T.step(60*40)});s=await st();ok(s.run&&s.run.foes>=2,'night: '+(s.run?s.run.foes:0)+' raccoons climbed out and are hunting');
+ await ev(()=>{__oc.OCF.go();__oc.OCF.clear();__oc.OCF.time(271);__oc.OCF.tp(CITY.home.x-300,CITY.home.y+60);T.step(60*40)});s=await st();ok(s.run&&s.run.foes>=2,'night: '+(s.run?s.run.foes:0)+' raccoons climbed out and are hunting');
  /* soak: mash everything for two minutes of game time */
  const soak=await ev(()=>{__oc.OCF.learn('hiss');__oc.OCF.learn('trap');__oc.OCF.give('rope',4);state='home';__oc.OCF.go();const keys=['KeyZ','KeyX','KeyC','KeyV','ShiftLeft','KeyW','KeyA','KeyS','KeyD'];let trips=0;
   for(let i=0;i<60*150;i++){if(i%20===0)for(const k of keys)__oc.KEYS[k]=Math.random()<.4;T.step(1);if(state==='over'||state==='win'){__oc.KEYS.KeyZ=true;T.step(60);__oc.KEYS.KeyZ=false;T.step(2);trips++;__oc.OCF.go()}}

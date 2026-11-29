@@ -118,13 +118,18 @@ function buildDecor(){let b;const D=(id,f)=>{b=new MB();f(b);DM[id]=b.done()};
  D('capline',b=>{for(let i=0;i<7;i++)b.cyl(-15+i*5,0,Math.sin(i*1.3)*1.5,2,2,.7,8,i%2?'#c8c8d0':'#ffd94d','#ffffff')});
  D('fishline',b=>{for(const x of[-16,16])b.cyl(x,0,0,1,.8,18,5,'#5a3a20','#7a5230');b.box(0,17,0,32,.3,.3,'#e8e0d0');for(let i=0;i<5;i++){const x=-12+i*6;b.box(x,13.6,0,.5,6,.5,'#e8e0d0');for(let j=0;j<3;j++)b.box(x,11.6+j*1.8,0,3-j*.6,.5,.5,'#e8e0d0');b.sph(x,16.4,0,1,1,.6,5,3,'#e8e0d0')}})}
 
-/* ---------- baking a map: one mesh for the ground, one for everything standing on it ---------- */
-function buildMap(M){const G=10,mg=300,cols=(M.w+mg*2)/G|0,rows=(M.h+mg*2)/G|0,grid=new Array(cols*rows).fill(M.base);
- for(const p of M.paint){const c0=Math.max(0,Math.round((p.x+mg)/G)),c1=Math.min(cols,Math.round((p.x+p.w+mg)/G)),r0=Math.max(0,Math.round((p.y+mg)/G)),r1=Math.min(rows,Math.round((p.y+p.h+mg)/G));
-  for(let r=r0;r<r1;r++)for(let c=c0;c<c1;c++)grid[r*cols+c]=p.c}
- let b=new MB();
- for(let r=0;r<rows;r++){let c=0;while(c<cols){const col=grid[r*cols+c];let e=c+1;while(e<cols&&e-c<10&&grid[r*cols+e]===col)e++;
-   const x=c*G-mg,X=e*G-mg,z=r*G-mg,Z=z+G,k=1+(((r*7+c*13)%7)-3)*.014,cc=shade(col,k);
-   b.quad([x,0,Z],[X,0,Z],[X,0,z],[x,0,z],cc,cc,cc,cc,[x/40,Z/40,X/40,Z/40,X/40,z/40,x/40,z/40]);c=e}}
- M.ground=b.done();b=new MB();for(const op of M.ops)op(b);M.mesh=b.done();
- for(const B of M.blds){b=new MB();B.fn(b);B.mesh=b.done()}}
+/* ---------- baking a map ----------
+   The ground and everything standing on it are baked into tiles 700 units across; only tiles near the camera
+   are drawn. The yard is one tile. Buildings are each their own mesh (they fade when the cat is behind them). */
+function buildMap(M){const CH=700,T=new Map(),tile=(x,y,all)=>{const kx=Math.floor(x/CH),ky=Math.floor(y/CH),k=all||!M.gen?'all':kx+','+ky;let c=T.get(k);if(!c){c={g:new MB(),m:new MB(),x:(kx+.5)*CH,y:(ky+.5)*CH,all:k==='all'};T.set(k,c)}return c};
+ const q=(b,x,z,X,Z,col,k)=>{const cc=shade(col,k);b.quad([x,0,Z],[X,0,Z],[X,0,z],[x,0,z],cc,cc,cc,cc,[x/40,Z/40,X/40,Z/40,X/40,z/40,x/40,z/40])};
+ if(M.gen){const D=MAPDATA,S=MCELL;[['grass',GRASS],['road',ROAD],['walk',WALK],['park',PARK],['lot',LOT]].forEach(([k,col])=>{const L=D[k];
+   for(let i=0;i<L.length;i+=4){const x=L[i]*S,z=L[i+1]*S,X=x+L[i+2]*S,Z=z+L[i+3]*S;q(tile((x+X)/2,(z+Z)/2).g,x,z,X,Z,col,1+(((i*7+L[i]*13)%7)-3)*.012)}});
+  const b=tile(0,0,true).g,E=500;q(b,-E,-E,M.w+E,0,GRASS,.97);q(b,-E,M.h,M.w+E,M.h+E,GRASS,.97);q(b,-E,0,0,M.h,GRASS,.97);q(b,M.w,0,M.w+E,M.h,GRASS,.97)}
+ else{const G=10,mg=300,cols=(M.w+mg*2)/G|0,rows=(M.h+mg*2)/G|0,grid=new Array(cols*rows).fill(M.base),b=tile(0,0).g;
+  for(const p of M.paint){const c0=Math.max(0,Math.round((p.x+mg)/G)),c1=Math.min(cols,Math.round((p.x+p.w+mg)/G)),r0=Math.max(0,Math.round((p.y+mg)/G)),r1=Math.min(rows,Math.round((p.y+p.h+mg)/G));
+   for(let r=r0;r<r1;r++)for(let c=c0;c<c1;c++)grid[r*cols+c]=p.c}
+  for(let r=0;r<rows;r++){let c=0;while(c<cols){const col=grid[r*cols+c];let e=c+1;while(e<cols&&e-c<10&&grid[r*cols+e]===col)e++;q(b,c*G-mg,r*G-mg,e*G-mg,r*G-mg+G,col,1+(((r*7+c*13)%7)-3)*.014);c=e}}}
+ for(const op of M.ops)op((op.at?tile(op.at[0],op.at[1]):tile(0,0,true)).m);
+ M.tiles=[...T.values()].map(c=>({x:c.x,y:c.y,all:c.all,ground:c.g.v.length?c.g.done():null,mesh:c.m.v.length?c.m.done():null}));
+ for(const B of M.blds){const b=new MB();B.fn(b);B.mesh=b.done()}}

@@ -87,10 +87,17 @@ function hudDeploy(){shell('OUT THE GATE',DAYS[TODAY].n);const s=catStats();let 
  hitbox(gx+120,gy,70,22,false,()=>{state='home'});r('#2a2434',gx+120,gy,70,22);ctext('STAY',gy+5,2,'#c8c0d8',null,gx+155)}
 
 /* ---------- outside ---------- */
-let MINI=null;const MS=.058;
-function miniBuild(){const M=CITY,c=document.createElement('canvas');c.width=Math.ceil(M.w*MS);c.height=Math.ceil(M.h*MS);const x=c.getContext('2d');x.fillStyle='#3a6a34';x.fillRect(0,0,c.width,c.height);
- for(const p of M.paint){x.fillStyle=p.c===ROAD?'#30303a':p.c===WALK?'#6a6860':p.c===WATER?'#3a88c8':p.c===PARK?'#4a8a40':p.c===ALLEY?'#2a2830':p.c===LOT?'#44444c':p.c===DIRT?'#6a5a40':'#3a6a34';x.fillRect(p.x*MS,p.y*MS,p.w*MS,p.h*MS)}
- x.fillStyle='#c8c0b0';for(const s of M.solids)if(s.w>14&&s.h>14&&!s.low)x.fillRect(s.x*MS,s.y*MS,s.w*MS,s.h*MS);MINI=c}
+/* the map in the corner (and bigger on the pause screen), drawn once from the same data as the ground */
+let MINI=null;const MINIW=220,MS=110/CITY.w;
+function miniBuild(){const M=CITY,D=MAPDATA,k=MINIW/M.w,c=document.createElement('canvas');c.width=MINIW;c.height=Math.ceil(M.h*k);const x=c.getContext('2d');x.fillStyle='#35602f';x.fillRect(0,0,c.width,c.height);
+ const S=MCELL*k;[['park','#4a9044'],['lot','#55555e'],['road','#22222a']].forEach(([n,col])=>{x.fillStyle=col;const L=D[n];for(let i=0;i<L.length;i+=4)x.fillRect(L[i]*S,L[i+1]*S,L[i+2]*S+.4,L[i+3]*S+.4)});
+ x.fillStyle='#c8b890';for(const B of M.blds)x.fillRect(B.x*k,B.y*k,Math.max(1.4,B.w*k),Math.max(1.4,B.h*k));
+ const R=M.homeRect;x.fillStyle='#30c8b0';x.fillRect(R.x*k-1,R.y*k-1,R.w*k+2,R.h*k+2);MINI=c}
+function miniDraw(mx,my,k,big){const M=CITY,mw=M.w*k,mh=M.h*k,d=big?3:2;r('#0c0814',mx-1,my-1,mw+2,mh+2);hx.globalAlpha=big?1:.88;hx.drawImage(MINI,mx,my,mw,mh);hx.globalAlpha=1;
+ for(const x of M.ext){r('#0c0814',mx+x.x*k-d-1,my+x.y*k-d-1,d*2+2,d*2+2);r('#a8f080',mx+x.x*k-d,my+x.y*k-d,d*2,d*2)}
+ for(const q of RUN.drops)if(q.q)r('#f070a8',mx+q.x*k-d,my+q.y*k-d,d*2,d*2);
+ for(const e of RUN.foes)if(!e.dead&&(e.al||FOES[e.kind].boss||e.kind==='dog'))r(e.al?'#ff6a5a':'#c88a40',mx+e.x*k-1.5,my+e.y*k-1.5,3,3);
+ r('#120a18',mx+C.x*k-d-1,my+C.y*k-d-1,d*2+2,d*2+2);r(((time*4)|0)%2?'#ffd94d':'#ffffff',mx+C.x*k-d,my+C.y*k-d,d*2,d*2);return[mw,mh]}
 function hudRaid(){const s=catStats(),M=RUN.M;
  /* floating numbers and marks, pinned to the world */
  for(const e of RUN.foes){if(e.dead||!seen(e.x,e.y))continue;const F=FOES[e.kind],p=project(e.x,(e.z||0)+13*F.sc+6,e.y);if(!p)continue;
@@ -109,13 +116,9 @@ function hudRaid(){const s=catStats(),M=RUN.M;
   if(has('trap'))chip('SNARES '+(RUN.trapN+RUN.pack.filter(i=>i==='rope').length),1,'#8a6a30');
   if(C.sneak)chip(inBush(M,C.x,C.y)?'HIDDEN':'SNEAKING',1,'#5a4a8a')}
  /* the map, the sky */
- if(!MINI)miniBuild();const mw=MINI.width,mh=MINI.height,mx=VW-mw-8,my=8;r('#0c0814',mx-1,my-1,mw+2,mh+2);hx.globalAlpha=.85;hx.drawImage(MINI,mx,my);hx.globalAlpha=1;
- for(const x of M.ext){r('#0c0814',mx+x.x*MS-3,my+x.y*MS-3,6,6);r('#a8f080',mx+x.x*MS-2,my+x.y*MS-2,4,4)}
- for(const d of RUN.drops)if(d.q)r('#f070a8',mx+d.x*MS-2,my+d.y*MS-2,4,4);
- for(const e of RUN.foes)if(!e.dead&&(e.al||FOES[e.kind].boss||e.kind==='dog'))r(e.al?'#ff6a5a':'#c88a40',mx+e.x*MS-1.5,my+e.y*MS-1.5,3,3);
- r('#120a18',mx+C.x*MS-3,my+C.y*MS-3,6,6);r(((time*4)|0)%2?'#ffd94d':'#ffffff',mx+C.x*MS-2,my+C.y*MS-2,4,4);
+ if(!MINI)miniBuild();const mx=VW-MS*M.w-8,my=8,[mw,mh]=miniDraw(mx,my,MS,false);
  {const t=RUN.t,y=my+mh+5,ph=t<RAID.dusk?0:t<RAID.night?1:2;bar(mx,y,mw,5,t/RAID.night,['#ffd94d','#ff9a50','#6a7ae0'][ph],'#1a1e30');r('#ff9a50',mx+mw*RAID.dusk/RAID.night-1,y-1,2,7);
-  rtext(['DAY','DUSK','NIGHT'][ph],VW-8,y+8,1,['#ffe9a0','#ffb070','#9ab0ff'][ph],'#120a18');rtext(areaName(M,C.x,C.y),VW-8,y+20,1,'#ffffff','#120a18')}
+  rtext(['DAY','DUSK','NIGHT'][ph],VW-8,y+8,1,['#ffe9a0','#ffb070','#9ab0ff'][ph],'#120a18');ctext(areaName(M,C.x,C.y),7,1,'#ffffff','#120a18')}
  /* which way is home */
  {let b=null,bd=1e9;for(const x of M.ext){const d=Math.hypot(x.x-C.x,x.y-C.y);if(d<bd){bd=d;b=x}}const p=project(b.x,4,b.y);
   if(!p||p.x<20||p.x>VW-20||p.y<20||p.y>VH-20){const a=Math.atan2(b.y-C.y,b.x-C.x),rx=VW*.36,ry=VH*.34,ax=VW/2+Math.cos(a)*rx,ay=VH/2+Math.sin(a)*ry;
@@ -126,10 +129,13 @@ function hudRaid(){const s=catStats(),M=RUN.M;
  else if(RUN.ext&&RUN.leftHome&&!C.down){bar(VW/2-60,VH-58,120,8,RUN.extT/RAID.extractT,'#a8f080');ctext(RUN.extT>0?'GOING HOME...':'HOLD STILL TO GO HOME',VH-74,1,'#a8f080')}
  else if(PROMPT&&!C.down)banner(touchSeen?PROMPT.n.replace('SEARCH ','')+' - HOLD '+(PROMPT.k==='bowl'?'EAT':'SEARCH'):(PROMPT.k==='bowl'?'':'HOLD ')+bn('a')+'  '+PROMPT.n,VH-64,'#ffffff');
  if(C.hp<s.hp*.3&&!C.down){hx.fillStyle='rgba(200,30,30,'+(.1+.06*Math.sin(time*6))+')';hx.fillRect(0,0,VW,VH)}}
-function hudPause(){shell('PAUSED',pauseFrom==='raid'?'OUTSIDE':'HOME');let y=misRows(PX+14,44,270)+6;
- if(pauseFrom==='raid'){text('CARRYING: '+(RUN.pack.length?RUN.pack.map(i=>ITEMS[i].n).join(', '):'nothing yet'),PX+14,y,1,'#c8d0e0',null)}
+function hudPause(){shell('PAUSED',pauseFrom==='raid'?areaName(CITY,C.x,C.y)||'OUTSIDE':'HOME');
+ if(pauseFrom==='raid'){if(!MINI)miniBuild();const k=178/CITY.h,mw=CITY.w*k;miniDraw(PX+10,36,k,true);
+  let y=40;const x=PX+18+mw,w=300-28-mw;for(const m of misList()){wrapPx(m.n,w,1).slice(0,2).forEach(l=>{text(l,x,y,1,m.ok?'#a8f080':'#ffffff',null);y+=10});text(m.ok?'DONE':m.p,x,y,1,m.ok?'#a8f080':'#ffd94d',null);y+=15}
+  text('CARRYING '+RUN.pack.length+'/'+catStats().pack,x,196,1,'#c8d0e0',null)}
+ else misRows(PX+14,44,270);
  const it=['KEEP GOING','MUSIC: '+(SV.mus===0?'OFF':'ON'),pauseFrom==='home'?'QUIT TO TITLE':(pauseSure?'SURE? YOU LOSE WHAT YOU CARRY':'GIVE UP AND GO HOME')];
- it.forEach((s,i)=>{const yy=VH-90+i*24,on=i===uiSel;hitbox(PX+50,yy-3,200,20,on,()=>{uiSel=i;pauseSure=false});r(on?'#ffd94d':'#0c0814',PX+49,yy-4,202,22);r(on?'#2a3242':'#1a2230',PX+50,yy-3,200,20);ctext(s,yy+1,1,i===2?'#ff8a7a':'#ffffff',null)})}
+ it.forEach((s,i)=>{const yy=VH-78+i*21,on=i===uiSel;hitbox(PX+50,yy-3,200,18,on,()=>{uiSel=i;pauseSure=false});r(on?'#ffd94d':'#0c0814',PX+49,yy-4,202,20);r(on?'#2a3242':'#1a2230',PX+50,yy-3,200,18);ctext(s,yy,1,i===2?'#ff8a7a':'#ffffff',null)})}
 function hudEnd(win){const R0=RUN.result||{};r(win?'rgba(14,26,14,.86)':'rgba(30,10,12,.86)',0,0,VW,VH);
  ctext(win?'HOME':'KNOCKED OUT',22,5,win?'#a8f080':'#ff6a5a','#120a18');
  let y=82;const line=(a,b,c)=>{text(a,VW/2-110,y,2,'#c8d0e0','#120a18');rtext(b,VW/2+110,y,2,c||'#ffffff','#120a18');y+=18};
