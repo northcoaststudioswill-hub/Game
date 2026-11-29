@@ -600,4 +600,119 @@ MINIS.dodge = {
   },
 };
 
+// ---------- Junk Avalanche (survive, tilting floor) ----------
+MINIS.avalanche = {
+  name: 'Junk Avalanche', kind: 'SURVIVE',
+  how: 'The drawer is tipping! The floor slopes toward the open edge and junk comes tumbling down at you. Keep climbing, dodge the junk, and shove or throw the others over the edge.',
+  controls: [['stick', 'Move'], ['A', 'Dash / shove'], ['B', 'Grab, B again to throw']],
+  create(seats) {
+    const FX = 190, FY = 140, FW = 900, FH = 500, CX = 640, CY = 390;
+    const world = makeWorld({ bg: '#1d120a', camPos: [0, 14.5, 12.5], look: [0, 0, 0.6], shadowBox: 14, sunPos: [6, 18, 9] });
+    const g = { CX, CY, world, t: 0, limit: 45, done: false, ranks: null, us: [], junk: [], warn: [], next: 1.2, tilt: 0.25, banner: null };
+    const n = seats.length;
+    seats.forEach((s, i) => g.us.push(makeRunner(s, FX + FW * (i + 1) / (n + 1), FY + 160)));
+    g.us.forEach(u => u.dashCd = 2);
+    const arena = new THREE.Group(); world.scene.add(arena);
+    const fl = floorPlane(FW * S3, FH * S3, linerTexA()); arena.add(fl);
+    const wood = mat('#6a3f22', { r: 0.5, cc: 0.35, map: woodTex('#6a3f22', 'rgba(35,18,6,0.45)', [4, 1]) });
+    mk(roundedBox(FW * S3 + 1, 1.6, 0.6, 0.15), wood, 0, 0.55, -FH * S3 / 2 - 0.3, arena);
+    for (const sx of [-1, 1]) mk(roundedBox(0.6, 1.6, FH * S3, 0.15), wood, sx * (FW * S3 / 2 + 0.3), 0.55, 0, arena);
+    const lip = mk(new THREE.BoxGeometry(FW * S3, 0.08, 0.3), mat('#ffcf4a', { em: '#ff9a20', ei: 0.4 }), 0, 0.02, FH * S3 / 2 - 0.1, arena, false);
+    world.scene.add(floorPlane(90, 90, woodTex('#3b2413', 'rgba(20,10,4,0.5)', [10, 10]), -5));
+    addToys(g);
+    const KINDS = [
+      () => { const m = new THREE.Group(); mk(roundCyl(0.32, 0.95, 0.08), mat('#1c1c22', { cc: 1, r: 0.25 }), 0, 0, 0, m); mk(roundCyl(0.32, 0.35, 0.08), mat('#e0a12a', { cc: 1, m: 0.3 }), 0, 0.6, 0, m); m.children.forEach(c => c.rotation.z = 0); m.rotation.z = Math.PI / 2; const w = new THREE.Group(); w.add(m); return [w, 30, 'roll']; },
+      () => { const w = new THREE.Group(); mk(roundedBox(1.1, 0.5, 0.7, 0.14), mat('#f29bb5', { r: 0.8, cc: 0 }), 0, 0.25, 0, w); return [w, 32, 'slide']; },
+      () => { const w = new THREE.Group(); mk(roundedBox(0.8, 0.8, 0.8, 0.16), mat('#fbfbf6', { r: 0.2, cc: 1 }), 0, 0.4, 0, w); for (const [x, y, z] of [[0, 0.81, 0], [0.41, 0.4, 0.2], [0.41, 0.4, -0.2], [0, 0.4, 0.41]]) mk(GEO.sphere, mat('#1a1a1a'), x, y, z, w, false).scale.setScalar(0.07); return [w, 26, 'tumble']; },
+      () => { const w = new THREE.Group(); const t = mk(new THREE.TorusGeometry(0.55, 0.26, 14, 32), mat('#e9dcc0', { r: 0.3, cc: 0.8 }), 0, 0.55, 0, w); return [w, 36, 'roll']; },
+      () => { const w = new THREE.Group(); mk(new THREE.CylinderGeometry(0.42, 0.42, 0.12, 24), mat('#8a5a32'), 0, 0.06, 0, w); mk(new THREE.CylinderGeometry(0.3, 0.3, 0.7, 24), mat('#3d7be0', { r: 0.7 }), 0, 0.47, 0, w); mk(new THREE.CylinderGeometry(0.42, 0.42, 0.12, 24), mat('#8a5a32'), 0, 0.88, 0, w); return [w, 30, 'tumble']; },
+    ];
+    const spawnWarn = () => { const x = rand(FX + 50, FX + FW - 50); g.warn.push({ x, t: 0.8, kind: randi(0, KINDS.length - 1), big: Math.random() < 0.15 + g.t * 0.006 }); };
+    const ai = u => {
+      if (g.t > 4 && aiGrabLogic(g, u, () => [0, 1], v => v.y > FY + FH - 170)) return;
+      let best = [0, 0], bs = -1e9;
+      for (let k = 0; k < 17; k++) {
+        const a = k * Math.PI / 8, dx = k === 16 ? 0 : Math.cos(a), dy = k === 16 ? 0 : Math.sin(a);
+        const nx = clamp(u.x + dx * 90, FX + 30, FX + FW - 30), ny = clamp(u.y + dy * 90, FY + 30, FY + FH - 10);
+        let sc = -Math.abs(ny - (FY + 140)) * 0.8 + rand(0, 15);
+        for (const j of g.junk) { const ahead = (ny - j.y); if (ahead > -40 && ahead < 260 && Math.abs(nx - j.x) < j.r + 60) sc -= 300 * (1 - ahead / 300); }
+        for (const w of g.warn) if (Math.abs(nx - w.x) < 70) sc -= 120;
+        if (sc > bs) { bs = sc; best = [dx, dy]; }
+      }
+      u.ai.dx = best[0]; u.ai.dy = best[1];
+      for (const f of g.us) { if (f === u || f.out >= 0 || f.heldBy) continue; const dx = f.x - u.x, dy = f.y - u.y, d = Math.hypot(dx, dy); if (d < 90 && dy > 0 && f.y > FY + FH - 200 && Math.random() < 0.3) { u.face = [dx / d, dy / d]; u.ai.dash = true; break; } }
+    };
+    g.update = dt => {
+      if (g.done) return;
+      g.t += dt; g.next -= dt;
+      g.tilt = Math.min(1, 0.25 + g.t * 0.025);
+      if (!g.steep && g.t > 22) { g.steep = true; g.banner = { text: 'IT\'S TIPPING!', t: 1.4 }; sfx('event'); SHAKE = 12; }
+      if (g.next <= 0) { spawnWarn(); if (g.t > 15 && Math.random() < 0.4) spawnWarn(); g.next = Math.max(0.55, 1.6 - g.t * 0.03); }
+      g.warn = g.warn.filter(w => {
+        w.t -= dt; if (w.t > 0) return true;
+        const [mesh, r, how] = KINDS[w.kind](); const sc = w.big ? 1.8 : 1; mesh.scale.setScalar(sc); arena.add(mesh);
+        g.junk.push({ x: w.x, y: FY - 10, vx: rand(-60, 60), vy: 120, r: r * sc, mesh, how, spin: 0, z: 1.5, vz: 0, heavy: sc });
+        sfx('thud'); return false;
+      });
+      for (const u of g.us) if (u.alive && !u.falling && !u.heldBy && u.out < 0) u.ky += 330 * g.tilt * dt;   // the slope
+      stepRunners(g, dt, ai, { grab: true });
+      for (const j of g.junk) {
+        j.vy += 520 * g.tilt * dt; j.x += j.vx * dt; j.y += j.vy * dt;
+        if (j.x < FX + j.r) { j.x = FX + j.r; j.vx = Math.abs(j.vx) * 0.6; } if (j.x > FX + FW - j.r) { j.x = FX + FW - j.r; j.vx = -Math.abs(j.vx) * 0.6; }
+        j.vz -= 20 * dt; j.z = Math.max(0, j.z + j.vz * dt); if (j.z === 0 && j.vz < -2) { j.vz *= -0.35; }
+        j.spin += j.vy * dt / 30;
+        for (const u of g.us) {
+          if (!u.alive || u.falling || u.out >= 0 || u.heldBy || u.z > 40) continue;
+          const dx = u.x - j.x, dy = u.y - j.y, d = Math.hypot(dx, dy);
+          if (d < j.r + u.r) {
+            const nx = dx / (d || 1), ny = dy / (d || 1), pw = 260 + j.vy * 0.9 * j.heavy;
+            u.kx += nx * pw * 0.6; u.ky += Math.max(ny, 0.3) * pw; u.stun = 0.6; u.knock = [nx, ny]; u.hit = [nx, ny, 1.5];
+            if (u.holding) releaseHeld(u, u.holding, 80);
+            j.vy *= 0.55; j.vx -= nx * 80; SHAKE = Math.max(SHAKE, 6); sfx('bump');
+            world.puffs.add(new THREE.Vector3((u.x - CX) * S3, 0.6, (u.y - CY) * S3), { n: 10, col: '#f3e6d0', size: 0.12, spread: 2.5, up: 2 });
+          }
+        }
+      }
+      g.junk = g.junk.filter(j => { if (j.y > FY + FH + 220) { arena.remove(j.mesh); return false; } return true; });
+      for (const u of g.us) {
+        if (!u.alive) continue;
+        if (u.falling) { u.falling += dt; u.y += 300 * dt; if (u.falling > 1.0) u.alive = false; continue; }
+        if (u.heldBy || u.z > 0) continue;
+        if (u.x < FX + u.r) { u.x = FX + u.r; u.kx = Math.abs(u.kx) * 0.4; } if (u.x > FX + FW - u.r) { u.x = FX + FW - u.r; u.kx = -Math.abs(u.kx) * 0.4; }
+        if (u.y < FY + u.r) { u.y = FY + u.r; u.ky = Math.abs(u.ky) * 0.3; }
+        if (u.y > FY + FH + 10) { knockOut(g, u); sfx('fall'); slowmo(0.45); }
+      }
+      if (g.banner) { g.banner.t -= dt; if (g.banner.t <= 0) g.banner = null; }
+      const standing = g.us.filter(u => u.out < 0).length, settling = g.us.some(u => u.alive && u.falling);
+      if ((standing <= 1 && !settling) || g.t >= g.limit) { g.done = true; g.ranks = placesFrom(g.us); }
+    };
+    const warnMarks = [];
+    world.tick = dt => {
+      const ang = 0.1 + g.tilt * 0.22; arena.rotation.x = ang;
+      const yOf = y => -((y - CY) * S3) * Math.sin(ang);
+      warnMarks.forEach(m => m.visible = false);
+      g.warn.forEach((w, i) => {
+        let m = warnMarks[i]; if (!m) { m = mk(new THREE.ConeGeometry(0.3, 0.6, 16), mat('#ff3b2a', { em: '#ff2010', ei: 0.8 }), 0, 0, 0, world.scene, false); m.rotation.x = Math.PI; warnMarks.push(m); }
+        m.visible = true; m.position.set((w.x - CX) * S3, yOf(FY) + 1.6 + Math.sin(T * 14) * 0.15, (FY - CY) * S3 + 0.2);
+      });
+      for (const j of g.junk) {
+        j.mesh.position.set((j.x - CX) * S3, j.z * 0.6, (j.y - CY) * S3);
+        if (j.how === 'roll') j.mesh.rotation.x = j.spin; else if (j.how === 'tumble') j.mesh.rotation.set(j.spin, j.spin * 0.4, 0); else j.mesh.rotation.y = Math.sin(j.spin) * 0.2;
+      }
+      for (const u of g.us) syncToy(g, u, dt, u.falling ? yOf(u.y) - u.falling * u.falling * 9 : yOf(u.y));
+      lip.material.emissiveIntensity = 0.3 + 0.3 * Math.sin(T * 6);
+    };
+    g.draw = () => { drawLabels(g); if (g.banner) txt(g.banner.text, W / 2, 140, 56, '#ffb04a', 'center', 10); };
+    return g;
+  },
+};
+function linerTexA() {
+  return canvasTex(512, 256, (x, w, h) => {
+    x.fillStyle = '#d8c39b'; x.fillRect(0, 0, w, h);
+    x.strokeStyle = 'rgba(150,110,60,0.22)'; x.lineWidth = 2;
+    for (let i = -h; i < w; i += 32) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i + h, h); x.stroke(); x.beginPath(); x.moveTo(i + h, 0); x.lineTo(i, h); x.stroke(); }
+    const g = x.createLinearGradient(0, h - 40, 0, h); g.addColorStop(0, 'rgba(255,190,60,0)'); g.addColorStop(1, 'rgba(255,190,60,0.5)'); x.fillStyle = g; x.fillRect(0, h - 40, w, 40);
+  }, [2, 1]);
+}
+
 const MINI_IDS = Object.keys(MINIS);

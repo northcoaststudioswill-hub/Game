@@ -162,3 +162,12 @@ Will's call: three.js in one file, characters built in code, all four Party Anim
 - **The board as a drawer:** spaces are crimped bottle caps, the floor is a patterned drawer liner, the walls are tall and dark with shadowed edges, the front panel has a brass knob, light comes in through the gap with dust in the beam, and the junk sits in the corners (batteries, a key, coins, tape, an eraser, rubber bands, a pencil) instead of the middle. Price labels are gone from the board; prices still show when you land.
 - **Tuning:** CPUs grab only when someone is near the edge (or near a vacuum), and hold long enough that a held player can mash free. Knockdowns on soap are short (0.3 s), because the soap is slippery.
 - **Still not like Party Animals:** no full-body physics collisions between toys (bumping uses the game's own push rules), no fur, no hand-made animation.
+
+## v0.4 and v0.5 (Nov 29)
+
+- **v0.4 polish** (Will: "closer, still off", then "good, keep going"): arms and legs in each toy's own darker color, squatter toys, bigger faces, quieter brows and blush. A red yarn trail joins the spaces, a gold one leads to the way out, and a faint line marks the floor-crack tunnel. Moodier light. Round info and messages moved to the bottom edge. The camera zooms in on a hopping piece and pulls back after. Landing on coins or fans bursts gold or pink, the toy cheers, and the space bounces.
+- **v0.5:**
+  - **Music:** a bouncy toy-box band built in Web Audio (music box, plucky bass, kick, woodblock, shaker). Tracks for the title, the board and minigames, plus a winner fanfare. M mutes the music. The sound effects use the same instruments.
+  - **Junk Avalanche** (new minigame, Will's pick): the drawer tips more and more toward an open edge. Batteries, erasers, dice, spools and tape rolls tumble down (a red marker shows where each will land) and knock you down the slope. Grab and throw work here too.
+  - **Event scenes:** The Hand swoops in, lifts a toy, carries it across the drawer and drops it, with the camera following. The Drawer Slam shakes hard, dust bursts along the walls, and everyone falls over. New Junk falls in from above and bounces into place.
+- **Private link:** publishing failed because the account hit its daily limit of 200 publishes (it resets at midnight UTC). Until then, play by downloading `drawer/index.html`.

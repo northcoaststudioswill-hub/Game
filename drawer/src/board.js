@@ -332,25 +332,42 @@ async function handGrab(p) {
   const s = spacePos(p); G.hand = { x: s.x, y: s.y, t: 0, who: p };
   sfx('whoosh'); await wait(TEST ? 0.1 : 0.7); G.hand = null;
 }
+// The Hand lifts a toy, carries it across the drawer and drops it
+async function handCarry(p, toLane, toPos) {
+  const from = p.toy ? p.toy.root.position.clone() : bw(spacePos(p).x, spacePos(p).y, 0.34);
+  const dst = toLane === 'exit' ? EXIT[toPos] : LOOP[toPos];
+  G.hand = { carry: true, who: p, t: 0, from, to: bw(dst.x, dst.y, 0.34) };
+  p.carried = true; sfx('whoosh');
+  await wait(TEST ? 0.2 : 2.3);
+  p.lane = toLane; p.pos = toPos; p.carried = false; p.anim = null; G.hand = null;
+  if (p.toy) { knockDown(p.toy, 0, 1, 0.8); toySquash(p.toy, 1.4); }
+  sfx('thud');
+}
 const EVENTS = {
   hand: async () => {
     const [a, b] = shuffle(G.players.slice());
     G.event = 'THE HAND'; sfx('event'); SHAKE = 8;
-    await say('THE HAND reaches into the drawer!', 1.3, '#ffcf9e');
-    await handGrab(a);
-    [a.lane, b.lane] = [b.lane, a.lane]; [a.pos, b.pos] = [b.pos, a.pos]; [a.wantExit, b.wantExit] = [b.wantExit, a.wantExit]; a.anim = b.anim = null;
-    await say(`It picks up ${pname(a)} and drops them where ${pname(b)} was. They swap spots!`, 1.7, '#ffcf9e');
+    await say('THE HAND reaches into the drawer!', 1.2, '#ffcf9e');
+    const al = a.lane, ap = a.pos, aw = a.wantExit;
+    a.wantExit = b.wantExit; b.wantExit = aw;
+    const bfrom = spacePos(b);
+    b.lane = al; b.pos = ap; b.anim = { fx: bfrom.x, fy: bfrom.y, t: 0, d: TEST ? 0.05 : 0.9 };
+    await handCarry(a, bLaneOf(bfrom), posOf(bfrom));
+    await say(`It plucked ${pname(a)} up and dropped them where ${pname(b)} was. They swap spots!`, 1.7, '#ffcf9e');
   },
   slam: async () => {
-    G.event = 'THE DRAWER SLAMS'; sfx('event'); SHAKE = 22;
-    await say('THE DRAWER SLAMS! Everything slides!', 1.3, '#ffcf9e');
+    G.event = 'THE DRAWER SLAMS'; sfx('event'); SHAKE = 26;
+    if (BW) { BW.slamT = 0; }
     let spill = 0;
     for (const p of G.players) {
       if (p.lane === 'exit') { if (p.pos > 0) p.pos--; else { p.lane = 'loop'; p.pos = p.gate || 15; } }
       else p.pos = (p.pos - 2 + LOOP.length) % LOOP.length;
       if (p.lane === 'loop' && !isGate(p.pos)) p.wantExit = false;
       p.anim = null; const n = Math.min(2, p.coins); p.coins -= n; spill += n;
+      if (p.toy) { knockDown(p.toy, -1, 0, 1.4); burst(p, '#ffc93a', 8); }
     }
+    if (BW) for (const [x, y] of [[100, 150], [100, 650], [600, 130], [600, 680], [1150, 200], [1150, 640], [400, 400], [800, 400]]) BW.world.puffs.add(bw(x, y, 0.4), { n: 14, col: '#e9dcc4', size: 0.3, spread: 3.5, up: 1.5, life: 1.2 });
+    await say('THE DRAWER SLAMS! Everything slides and everyone falls over!', 1.4, '#ffcf9e');
     const sp = pick(LOOP.filter(s => s.type !== 'start')); sp.pile += spill; sp.flash = 1;
     await say(`Everyone slides back and drops coins. ${spill} coins land in a pile. First to land there takes them!`, 1.9, '#ffcf9e');
   },
@@ -360,11 +377,15 @@ const EVENTS = {
     const sp = pick(spots);
     if (G.hangPool.length && Math.random() < 0.65) {
       const [name, price, rent] = G.hangPool.shift(); Object.assign(sp, { type: 'hang', name, price, rent, owner: null });
+      sp.dropT = 0;
+      await wait(TEST ? 0.05 : 0.9); sfx('thud'); SHAKE = 14;
       await say(`NEW JUNK DROPS IN! A ${name} lands in the drawer. It's for sale: ${price} coins.`, 1.9, '#ffcf9e');
-    } else { sp.type = 'junk'; await say('NEW JUNK DROPS IN! A fresh Junk Pile appears.', 1.6, '#ffcf9e'); }
+    } else { sp.type = 'junk'; sp.dropT = 0; await wait(TEST ? 0.05 : 0.9); sfx('thud'); SHAKE = 10; await say('NEW JUNK DROPS IN! A fresh Junk Pile appears.', 1.6, '#ffcf9e'); }
     sp.flash = 1;
   },
 };
+function bLaneOf(sp) { return EXIT.includes(sp) ? 'exit' : 'loop'; }
+function posOf(sp) { const i = EXIT.indexOf(sp); return i >= 0 ? i : LOOP.indexOf(sp); }
 async function maybeEvent() {
   if (G.round < 3 || Math.random() > 0.33) return;
   const id = pick(Object.keys(EVENTS).filter(k => k !== G.lastEvent));
@@ -391,7 +412,7 @@ async function roundMinigame() {
 async function playGame(turns) {
   newGame(turns);
   setWorld(buildBoardWorld());
-  scene = BOARD;
+  scene = BOARD; playMusic('board');
   await say(`Get the most fans and escape the drawer! The way out opens at ${goal()} fans.`, 2.4, '#ffe680');
   while (!G.winner) {
     G.current = -1;
@@ -412,7 +433,7 @@ async function playGame(turns) {
     }
     G.round++;
   }
-  sfx('win');
+  sfx('win'); playMusic(null);
   await winnerScreen(G.winner);
 }
 
@@ -574,6 +595,7 @@ function boardTick(dt) {
   if (!G || !BW) return;
   // pieces
   for (const p of G.players) {
+    if (p.carried) { toyTick(p.toy, dt, { flail: true }); setMood(p.toy, 'shock'); continue; }
     const s = spacePos(p), same = G.players.filter(o => o.lane === p.lane && o.pos === p.pos), idx = same.indexOf(p);
     const off = same.length > 1 ? [[-0.38, -0.25], [0.38, -0.25], [-0.38, 0.3], [0.38, 0.3]][idx] : [0, 0];
     const target = bw(s.x, s.y, 0.34); target.x += off[0]; target.z += off[1];
@@ -607,16 +629,35 @@ function boardTick(dt) {
     if (sp.base) sp.base.material = sp.owner != null ? mat(COLORS[sp.owner], { r: 0.45, cc: 0.5 }) : mat('#efe2c8', { r: 0.5, cc: 0.4 });
     if (sp.ring) { sp.ring.rotation.z += dt; sp.ring.position.y = 0.32 + Math.sin(T * 3 + sp.i) * 0.05; }
     sp.pileMesh.visible = sp.pile > 0;
-    const f = sp.flash || 0; sp.grp.position.y = Math.sin(f * Math.PI) * 0.25; if (f > 0) sp.flash = Math.max(0, f - dt * 2.5);
+    const f = sp.flash || 0; if (sp.dropT == null) sp.grp.position.y = Math.sin(f * Math.PI) * 0.25; if (f > 0) sp.flash = Math.max(0, f - dt * 2.5);
   }
   BW.lamp.intensity = 24 + Math.sin(T * 2) * 4;
   for (const m of BW.motes) { const u = m.userData; u.a += dt * u.s; m.position.copy(bw(u.x + Math.sin(u.a) * 30, u.y + Math.cos(u.a * 0.7) * 20, u.h + Math.sin(u.a * 1.3) * 0.2)); }
   // the Hand
-  if (G.hand) {
+  if (G.hand && G.hand.carry) {
+    const h = G.hand; h.t += dt; const t = h.t, e = x => 1 - (1 - x) * (1 - x);
+    let hx, hy, hz;
+    if (t < 0.5) { hx = h.from.x; hz = h.from.z; hy = lerp(14, 2.0, e(t / 0.5)); }
+    else if (t < 0.9) { hx = h.from.x; hz = h.from.z; hy = lerp(2.0, 5.5, e((t - 0.5) / 0.4)); }
+    else if (t < 1.5) { const k = e((t - 0.9) / 0.6); hx = lerp(h.from.x, h.to.x, k); hz = lerp(h.from.z, h.to.z, k); hy = 5.5 + Math.sin(k * Math.PI) * 1.2; }
+    else if (t < 1.9) { hx = h.to.x; hz = h.to.z; hy = lerp(5.5, 2.0, e((t - 1.5) / 0.4)); }
+    else { hx = h.to.x; hz = h.to.z; hy = lerp(2.0, 14, e(Math.min(1, (t - 1.9) / 0.4))); }
+    BW.hand.visible = true; BW.hand.position.set(hx, hy, hz - 1.4);
+    const pt = h.who.toy;
+    if (t >= 0.5 && t < 1.9) pt.root.position.set(hx, hy - 1.5, hz + 0.2);
+    else if (t < 0.5) pt.root.position.copy(h.from);
+    else pt.root.position.lerp(h.to, Math.min(1, dt * 12));
+    BW.world.cam.look.set(hx, 1, hz); BW.world.cam.pos.set(hx, 15, hz + 7);
+  } else if (G.hand) {
     const h = G.hand; h.t += dt; const k = Math.min(1, h.t / 0.35);
     const tp = h.who && h.who.toy ? h.who.toy.root.position : bw(h.x, h.y);
     BW.hand.visible = true; BW.hand.position.set(tp.x, lerp(14, 2.2, 1 - (1 - k) * (1 - k)), tp.z - 1.4);
   } else BW.hand.visible = false;
+  for (const sp of LOOP) if (sp.dropT != null) {
+    sp.dropT += dt; const t = sp.dropT;
+    if (t < 0.9) sp.grp.position.y = Math.max(0, 9 * (1 - t / 0.6) * (1 - t / 0.6) * (t < 0.6 ? 1 : 0)) + (t >= 0.6 ? Math.abs(Math.sin((t - 0.6) / 0.3 * Math.PI)) * 0.5 * (1 - (t - 0.6) / 0.3) : 0);
+    else { sp.grp.position.y = 0; sp.dropT = null; BW.world.puffs.add(sp.grp.position.clone().setY(0.3), { n: 18, col: '#e9dcc4', size: 0.2, spread: 3, up: 1.2 }); }
+  }
   // where the highlighted card lands
   const ui = G.ui, o = ui && ui.kind === 'hand' ? ui.opts[ui.sel] : null;
   BW.markRing.visible = false; BW.dots.forEach(d => d.visible = false);
@@ -631,6 +672,7 @@ function boardTick(dt) {
   // camera: overview, leaning a little toward whoever is moving
   const curP = G.current >= 0 ? G.players[G.current] : null;
   const follow = curP && (curP.anim || T - (curP.lastHop || -9) < 1.4) && !G.ui;
+  if (G.hand && G.hand.carry) return;
   if (follow) {
     const cp = curP.toy.root.position;
     BW.world.cam.look.set(cp.x, 0.5, cp.z);

@@ -77,7 +77,7 @@ function runMinigame(id, seats, label) {
       },
     };
     function start() {
-      const g = M.create(seats, teams); window.__g = g;
+      const g = M.create(seats, teams); window.__g = g; playMusic('mini');
       setWorld(g.world);
       let cd = TEST ? 0.1 : 3, lastN = 4, end = 0;
       scene = {
@@ -85,7 +85,7 @@ function runMinigame(id, seats, label) {
           if (cd > 0) { cd -= dt; const n = Math.ceil(cd); if (n !== lastN && n > 0) { lastN = n; sfx('tick'); } if (cd <= 0) sfx('go'); return; }
           if (!g.done) { g.update(dt); return; }
           end += dt;
-          if (end > (TEST ? 0.2 : 1.8)) { (window.__minilog = window.__minilog || []).push([id, +g.t.toFixed(1), seats.length]); scene = back; setWorld(backWorld); res(g.ranks); }
+          if (end > (TEST ? 0.2 : 1.8)) { (window.__minilog = window.__minilog || []).push([id, +g.t.toFixed(1), seats.length]); scene = back; setWorld(backWorld); playMusic(G && G.players ? 'board' : 'title'); res(g.ranks); }
         },
         draw() {
           g.draw();
@@ -169,6 +169,7 @@ function winnerScreen(p) {
 // ---- title and join ----
 const TURN_CHOICES = [10, 15, 20, 25];
 function titleScreen() {
+  playMusic('title');
   return new Promise(res => {
     let t = 0;
     scene = {
@@ -184,6 +185,7 @@ function titleScreen() {
         txt('DRAWERBOUND', W / 2, 120, 100, '#ffe680', 'center', 16);
         txt('A party board game for up to 4. The most-loved thing gets out of the drawer.', W / 2, 190, 22, '#fff4e0', 'center', 5);
         if ((T * 2) % 2 < 1.4) txt('Press A on a controller (or Space / Enter) to start', W / 2, 660, 26, '#fff', 'center', 6);
+        txt('M mutes the music', W / 2, 700, 15, '#e9dcc2', 'center', 3);
       },
     };
   });

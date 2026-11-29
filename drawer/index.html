@@ -185,6 +185,7 @@ function frame(now) {
     SHAKE = Math.max(0, SHAKE - rdt * 30);
     dt3 += dt;
   }
+  try { musicTick(); } catch (e) { }
   try { render3d(Math.min(0.1, dt3)); } catch (e) { console.error(e); window.__err = String(e && e.stack || e); }
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height);
   const sx = SHAKE ? rand(-SHAKE, SHAKE) * 0.4 : 0, sy = SHAKE ? rand(-SHAKE, SHAKE) * 0.4 : 0;
@@ -196,6 +197,103 @@ function frame(now) {
 }
 addEventListener('error', e => { window.__err = String(e.message); });
 addEventListener('unhandledrejection', e => { window.__err = String(e.reason && e.reason.stack || e.reason); console.error(e.reason); });
+// ---- music and sound: a little toy-box band made with Web Audio ----
+// Music box (sine + soft triangle), plucky bass, kick, woodblock and shaker. M mutes the music.
+let NOISE = null, MUS = { want: null, cur: null, step: 0, next: 0, gain: null, muted: false };
+function noiseBuf() {
+  if (NOISE || !AC) return NOISE;
+  NOISE = AC.createBuffer(1, AC.sampleRate * 0.5, AC.sampleRate);
+  const d = NOISE.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  return NOISE;
+}
+const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
+function out(dest) { return dest || AC.destination; }
+function env(g, t, a, peak, d) { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + d); }
+const INST = {
+  box(f, t, v = 0.2, dest, d = 0.7) {
+    for (const [mul, type, vol] of [[1, 'sine', 1], [2.003, 'triangle', 0.25], [4.01, 'sine', 0.08]]) {
+      const o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.value = f * mul;
+      env(g, t, 0.004, v * vol, d / mul); o.connect(g).connect(out(dest)); o.start(t); o.stop(t + d + 0.05);
+    }
+  },
+  bass(f, t, v = 0.22, dest, d = 0.28) {
+    const o = AC.createOscillator(), g = AC.createGain(), lp = AC.createBiquadFilter(); o.type = 'triangle'; o.frequency.value = f;
+    lp.type = 'lowpass'; lp.frequency.value = 700; env(g, t, 0.006, v, d); o.connect(lp).connect(g).connect(out(dest)); o.start(t); o.stop(t + d + 0.05);
+  },
+  kick(t, v = 0.35, dest) {
+    const o = AC.createOscillator(), g = AC.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(130, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.12);
+    env(g, t, 0.003, v, 0.16); o.connect(g).connect(out(dest)); o.start(t); o.stop(t + 0.2);
+  },
+  wood(t, v = 0.12, dest, f = 1050) {
+    const o = AC.createOscillator(), g = AC.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 0.7, t + 0.05);
+    env(g, t, 0.002, v, 0.06); o.connect(g).connect(out(dest)); o.start(t); o.stop(t + 0.1);
+  },
+  shake(t, v = 0.05, dest, d = 0.04, hp = 6500) {
+    const s = AC.createBufferSource(), g = AC.createGain(), f = AC.createBiquadFilter(); s.buffer = noiseBuf();
+    f.type = 'highpass'; f.frequency.value = hp; env(g, t, 0.002, v, d); s.connect(f).connect(g).connect(out(dest)); s.start(t); s.stop(t + d + 0.05);
+  },
+  swoosh(t, v = 0.12, d = 0.35, f0 = 400, f1 = 3000) {
+    const s = AC.createBufferSource(), g = AC.createGain(), f = AC.createBiquadFilter(); s.buffer = noiseBuf();
+    f.type = 'bandpass'; f.Q.value = 2; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + d);
+    env(g, t, d * 0.4, v, d * 0.6); s.connect(f).connect(g).connect(AC.destination); s.start(t); s.stop(t + d + 0.05);
+  },
+  slide(t, f0, f1, d, v = 0.08, type = 'sine') {
+    const o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + d);
+    env(g, t, 0.01, v, d); o.connect(g).connect(AC.destination); o.start(t); o.stop(t + d + 0.05);
+  },
+};
+// songs: 8 steps per bar, 4 bars; chords give the bass root; melody is MIDI notes or 0 for rest
+const SONGS = {
+  board: { bpm: 112, chords: [48, 45, 41, 43], mel: [72, 0, 76, 79, 76, 0, 74, 72, 69, 0, 72, 76, 74, 0, 72, 69, 65, 0, 69, 72, 77, 0, 76, 74, 74, 0, 71, 67, 74, 76, 74, 0],
+    mel2: [84, 0, 79, 0, 76, 0, 79, 81, 81, 0, 76, 0, 72, 0, 76, 0, 77, 0, 72, 0, 69, 0, 72, 74, 74, 0, 79, 0, 71, 72, 74, 0],
+    kick: 'x...x...', wood: '..x...x.', shake: '.x.x.x.x', bass: 'x.x.x.x.' },
+  title: { bpm: 96, chords: [48, 43, 45, 41], mel: [76, 0, 0, 79, 76, 0, 72, 0, 74, 0, 0, 79, 74, 0, 71, 0, 72, 0, 0, 76, 72, 0, 69, 0, 69, 0, 72, 74, 77, 0, 76, 0],
+    kick: 'x.......', wood: '....x...', shake: '..x...x.', bass: 'x...x...' },
+  mini: { bpm: 152, chords: [48, 43, 45, 41], mel: [72, 72, 79, 0, 76, 0, 79, 76, 71, 71, 79, 0, 74, 0, 79, 74, 72, 72, 76, 0, 81, 0, 79, 76, 77, 76, 74, 72, 74, 0, 79, 0],
+    kick: 'x...x.x.', wood: '..x...x.', shake: 'xxxxxxxx', bass: 'xxxxxxxx' },
+};
+function playMusic(name) { MUS.want = name; }
+function musicTick() {
+  if (TEST || !AC) return;
+  if (!MUS.gain) { MUS.gain = AC.createGain(); MUS.gain.gain.value = 0.55; MUS.gain.connect(AC.destination); }
+  if (MUS.want !== MUS.cur) { MUS.cur = MUS.want; MUS.step = 0; MUS.next = AC.currentTime + 0.05; MUS.loop = 0; }
+  const S = SONGS[MUS.cur]; if (!S) return;
+  MUS.gain.gain.value = MUS.muted ? 0 : 0.55;
+  const dt = 60 / S.bpm / 2;
+  while (MUS.next < AC.currentTime + 0.15) {
+    const i = MUS.step % 32, bar = Math.floor(i / 8), k = i % 8, t = MUS.next, G = MUS.gain;
+    const mel = (S.mel2 && MUS.loop % 2 === 1) ? S.mel2 : S.mel;
+    if (mel[i]) INST.box(mtof(mel[i]), t, 0.13, G, MUS.cur === 'mini' ? 0.35 : 0.8);
+    if (S.bass[k] === 'x') INST.bass(mtof(S.chords[bar] - 12 + (k === 4 || k === 6 && MUS.cur === 'mini' ? 7 : 0)), t, 0.2, G, MUS.cur === 'mini' ? 0.16 : 0.3);
+    if (S.kick[k] === 'x') INST.kick(t, 0.28, G);
+    if (S.wood[k] === 'x') INST.wood(t, 0.09, G, k === 6 ? 1300 : 1050);
+    if (S.shake[k] === 'x') INST.shake(t, 0.035, G);
+    if (k === 0 && MUS.cur !== 'mini') INST.box(mtof(S.chords[bar] + 12), t, 0.05, G, 1.2);
+    MUS.next += dt; MUS.step++; if (MUS.step % 32 === 0) MUS.loop++;
+  }
+}
+addEventListener('keydown', e => { if (e.code === 'KeyM') MUS.muted = !MUS.muted; });
+
+// sound effects from the same band
+Object.assign(SFX, {
+  hop: () => INST.wood(AC.currentTime, 0.1, null, 900 + Math.random() * 300),
+  coin: () => { const t = AC.currentTime; INST.box(mtof(88), t, 0.15, null, 0.4); INST.box(mtof(93), t + 0.07, 0.15, null, 0.5); },
+  lose: () => INST.slide(AC.currentTime, 500, 180, 0.35, 0.08, 'triangle'),
+  fan: () => { const t = AC.currentTime; [79, 83, 86, 91].forEach((m, i) => INST.box(mtof(m), t + i * 0.05, 0.12, null, 0.5)); },
+  sel: () => INST.wood(AC.currentTime, 0.08, null, 1400),
+  ok: () => { const t = AC.currentTime; INST.box(mtof(76), t, 0.14, null, 0.3); INST.box(mtof(83), t + 0.06, 0.14, null, 0.4); },
+  no: () => INST.wood(AC.currentTime, 0.1, null, 500),
+  bump: () => { const t = AC.currentTime; INST.kick(t, 0.45); INST.shake(t, 0.15, null, 0.08, 1500); },
+  dash: () => INST.swoosh(AC.currentTime, 0.09, 0.18, 600, 2500),
+  fall: () => INST.slide(AC.currentTime, 900, 160, 0.7, 0.09),
+  event: () => { const t = AC.currentTime; INST.kick(t, 0.6); INST.kick(t + 0.12, 0.4); INST.shake(t, 0.2, null, 0.5, 800); },
+  go: () => { const t = AC.currentTime; INST.box(mtof(84), t, 0.2, null, 0.6); INST.box(mtof(91), t, 0.12, null, 0.6); },
+  tick: () => INST.wood(AC.currentTime, 0.14, null, 800),
+  win: () => { const t = AC.currentTime; [72, 76, 79, 84, 79, 84].forEach((m, i) => { INST.box(mtof(m), t + i * 0.13, 0.18, null, 0.8); if (i % 2 === 0) INST.bass(mtof(m - 24), t + i * 0.13, 0.2); }); INST.kick(t + 0.65, 0.4); },
+  suck: () => INST.swoosh(AC.currentTime, 0.12, 0.6, 3000, 300),
+  whoosh: () => INST.swoosh(AC.currentTime, 0.14, 0.32),
+  thud: () => { const t = AC.currentTime; INST.kick(t, 0.5); INST.wood(t, 0.08, null, 300); },
+});
 // ---- 3D: renderer, worlds, materials, shapes, particles, camera feel ----
 const glc = document.getElementById('g');
 const R3 = new THREE.WebGLRenderer({ canvas: glc, antialias: true, powerPreference: 'high-performance' });
@@ -1298,6 +1396,121 @@ MINIS.dodge = {
   },
 };
 
+// ---------- Junk Avalanche (survive, tilting floor) ----------
+MINIS.avalanche = {
+  name: 'Junk Avalanche', kind: 'SURVIVE',
+  how: 'The drawer is tipping! The floor slopes toward the open edge and junk comes tumbling down at you. Keep climbing, dodge the junk, and shove or throw the others over the edge.',
+  controls: [['stick', 'Move'], ['A', 'Dash / shove'], ['B', 'Grab, B again to throw']],
+  create(seats) {
+    const FX = 190, FY = 140, FW = 900, FH = 500, CX = 640, CY = 390;
+    const world = makeWorld({ bg: '#1d120a', camPos: [0, 14.5, 12.5], look: [0, 0, 0.6], shadowBox: 14, sunPos: [6, 18, 9] });
+    const g = { CX, CY, world, t: 0, limit: 45, done: false, ranks: null, us: [], junk: [], warn: [], next: 1.2, tilt: 0.25, banner: null };
+    const n = seats.length;
+    seats.forEach((s, i) => g.us.push(makeRunner(s, FX + FW * (i + 1) / (n + 1), FY + 160)));
+    g.us.forEach(u => u.dashCd = 2);
+    const arena = new THREE.Group(); world.scene.add(arena);
+    const fl = floorPlane(FW * S3, FH * S3, linerTexA()); arena.add(fl);
+    const wood = mat('#6a3f22', { r: 0.5, cc: 0.35, map: woodTex('#6a3f22', 'rgba(35,18,6,0.45)', [4, 1]) });
+    mk(roundedBox(FW * S3 + 1, 1.6, 0.6, 0.15), wood, 0, 0.55, -FH * S3 / 2 - 0.3, arena);
+    for (const sx of [-1, 1]) mk(roundedBox(0.6, 1.6, FH * S3, 0.15), wood, sx * (FW * S3 / 2 + 0.3), 0.55, 0, arena);
+    const lip = mk(new THREE.BoxGeometry(FW * S3, 0.08, 0.3), mat('#ffcf4a', { em: '#ff9a20', ei: 0.4 }), 0, 0.02, FH * S3 / 2 - 0.1, arena, false);
+    world.scene.add(floorPlane(90, 90, woodTex('#3b2413', 'rgba(20,10,4,0.5)', [10, 10]), -5));
+    addToys(g);
+    const KINDS = [
+      () => { const m = new THREE.Group(); mk(roundCyl(0.32, 0.95, 0.08), mat('#1c1c22', { cc: 1, r: 0.25 }), 0, 0, 0, m); mk(roundCyl(0.32, 0.35, 0.08), mat('#e0a12a', { cc: 1, m: 0.3 }), 0, 0.6, 0, m); m.children.forEach(c => c.rotation.z = 0); m.rotation.z = Math.PI / 2; const w = new THREE.Group(); w.add(m); return [w, 30, 'roll']; },
+      () => { const w = new THREE.Group(); mk(roundedBox(1.1, 0.5, 0.7, 0.14), mat('#f29bb5', { r: 0.8, cc: 0 }), 0, 0.25, 0, w); return [w, 32, 'slide']; },
+      () => { const w = new THREE.Group(); mk(roundedBox(0.8, 0.8, 0.8, 0.16), mat('#fbfbf6', { r: 0.2, cc: 1 }), 0, 0.4, 0, w); for (const [x, y, z] of [[0, 0.81, 0], [0.41, 0.4, 0.2], [0.41, 0.4, -0.2], [0, 0.4, 0.41]]) mk(GEO.sphere, mat('#1a1a1a'), x, y, z, w, false).scale.setScalar(0.07); return [w, 26, 'tumble']; },
+      () => { const w = new THREE.Group(); const t = mk(new THREE.TorusGeometry(0.55, 0.26, 14, 32), mat('#e9dcc0', { r: 0.3, cc: 0.8 }), 0, 0.55, 0, w); return [w, 36, 'roll']; },
+      () => { const w = new THREE.Group(); mk(new THREE.CylinderGeometry(0.42, 0.42, 0.12, 24), mat('#8a5a32'), 0, 0.06, 0, w); mk(new THREE.CylinderGeometry(0.3, 0.3, 0.7, 24), mat('#3d7be0', { r: 0.7 }), 0, 0.47, 0, w); mk(new THREE.CylinderGeometry(0.42, 0.42, 0.12, 24), mat('#8a5a32'), 0, 0.88, 0, w); return [w, 30, 'tumble']; },
+    ];
+    const spawnWarn = () => { const x = rand(FX + 50, FX + FW - 50); g.warn.push({ x, t: 0.8, kind: randi(0, KINDS.length - 1), big: Math.random() < 0.15 + g.t * 0.006 }); };
+    const ai = u => {
+      if (g.t > 4 && aiGrabLogic(g, u, () => [0, 1], v => v.y > FY + FH - 170)) return;
+      let best = [0, 0], bs = -1e9;
+      for (let k = 0; k < 17; k++) {
+        const a = k * Math.PI / 8, dx = k === 16 ? 0 : Math.cos(a), dy = k === 16 ? 0 : Math.sin(a);
+        const nx = clamp(u.x + dx * 90, FX + 30, FX + FW - 30), ny = clamp(u.y + dy * 90, FY + 30, FY + FH - 10);
+        let sc = -Math.abs(ny - (FY + 140)) * 0.8 + rand(0, 15);
+        for (const j of g.junk) { const ahead = (ny - j.y); if (ahead > -40 && ahead < 260 && Math.abs(nx - j.x) < j.r + 60) sc -= 300 * (1 - ahead / 300); }
+        for (const w of g.warn) if (Math.abs(nx - w.x) < 70) sc -= 120;
+        if (sc > bs) { bs = sc; best = [dx, dy]; }
+      }
+      u.ai.dx = best[0]; u.ai.dy = best[1];
+      for (const f of g.us) { if (f === u || f.out >= 0 || f.heldBy) continue; const dx = f.x - u.x, dy = f.y - u.y, d = Math.hypot(dx, dy); if (d < 90 && dy > 0 && f.y > FY + FH - 200 && Math.random() < 0.3) { u.face = [dx / d, dy / d]; u.ai.dash = true; break; } }
+    };
+    g.update = dt => {
+      if (g.done) return;
+      g.t += dt; g.next -= dt;
+      g.tilt = Math.min(1, 0.25 + g.t * 0.025);
+      if (!g.steep && g.t > 22) { g.steep = true; g.banner = { text: 'IT\'S TIPPING!', t: 1.4 }; sfx('event'); SHAKE = 12; }
+      if (g.next <= 0) { spawnWarn(); if (g.t > 15 && Math.random() < 0.4) spawnWarn(); g.next = Math.max(0.55, 1.6 - g.t * 0.03); }
+      g.warn = g.warn.filter(w => {
+        w.t -= dt; if (w.t > 0) return true;
+        const [mesh, r, how] = KINDS[w.kind](); const sc = w.big ? 1.8 : 1; mesh.scale.setScalar(sc); arena.add(mesh);
+        g.junk.push({ x: w.x, y: FY - 10, vx: rand(-60, 60), vy: 120, r: r * sc, mesh, how, spin: 0, z: 1.5, vz: 0, heavy: sc });
+        sfx('thud'); return false;
+      });
+      for (const u of g.us) if (u.alive && !u.falling && !u.heldBy && u.out < 0) u.ky += 330 * g.tilt * dt;   // the slope
+      stepRunners(g, dt, ai, { grab: true });
+      for (const j of g.junk) {
+        j.vy += 520 * g.tilt * dt; j.x += j.vx * dt; j.y += j.vy * dt;
+        if (j.x < FX + j.r) { j.x = FX + j.r; j.vx = Math.abs(j.vx) * 0.6; } if (j.x > FX + FW - j.r) { j.x = FX + FW - j.r; j.vx = -Math.abs(j.vx) * 0.6; }
+        j.vz -= 20 * dt; j.z = Math.max(0, j.z + j.vz * dt); if (j.z === 0 && j.vz < -2) { j.vz *= -0.35; }
+        j.spin += j.vy * dt / 30;
+        for (const u of g.us) {
+          if (!u.alive || u.falling || u.out >= 0 || u.heldBy || u.z > 40) continue;
+          const dx = u.x - j.x, dy = u.y - j.y, d = Math.hypot(dx, dy);
+          if (d < j.r + u.r) {
+            const nx = dx / (d || 1), ny = dy / (d || 1), pw = 260 + j.vy * 0.9 * j.heavy;
+            u.kx += nx * pw * 0.6; u.ky += Math.max(ny, 0.3) * pw; u.stun = 0.6; u.knock = [nx, ny]; u.hit = [nx, ny, 1.5];
+            if (u.holding) releaseHeld(u, u.holding, 80);
+            j.vy *= 0.55; j.vx -= nx * 80; SHAKE = Math.max(SHAKE, 6); sfx('bump');
+            world.puffs.add(new THREE.Vector3((u.x - CX) * S3, 0.6, (u.y - CY) * S3), { n: 10, col: '#f3e6d0', size: 0.12, spread: 2.5, up: 2 });
+          }
+        }
+      }
+      g.junk = g.junk.filter(j => { if (j.y > FY + FH + 220) { arena.remove(j.mesh); return false; } return true; });
+      for (const u of g.us) {
+        if (!u.alive) continue;
+        if (u.falling) { u.falling += dt; u.y += 300 * dt; if (u.falling > 1.0) u.alive = false; continue; }
+        if (u.heldBy || u.z > 0) continue;
+        if (u.x < FX + u.r) { u.x = FX + u.r; u.kx = Math.abs(u.kx) * 0.4; } if (u.x > FX + FW - u.r) { u.x = FX + FW - u.r; u.kx = -Math.abs(u.kx) * 0.4; }
+        if (u.y < FY + u.r) { u.y = FY + u.r; u.ky = Math.abs(u.ky) * 0.3; }
+        if (u.y > FY + FH + 10) { knockOut(g, u); sfx('fall'); slowmo(0.45); }
+      }
+      if (g.banner) { g.banner.t -= dt; if (g.banner.t <= 0) g.banner = null; }
+      const standing = g.us.filter(u => u.out < 0).length, settling = g.us.some(u => u.alive && u.falling);
+      if ((standing <= 1 && !settling) || g.t >= g.limit) { g.done = true; g.ranks = placesFrom(g.us); }
+    };
+    const warnMarks = [];
+    world.tick = dt => {
+      const ang = 0.1 + g.tilt * 0.22; arena.rotation.x = ang;
+      const yOf = y => -((y - CY) * S3) * Math.sin(ang);
+      warnMarks.forEach(m => m.visible = false);
+      g.warn.forEach((w, i) => {
+        let m = warnMarks[i]; if (!m) { m = mk(new THREE.ConeGeometry(0.3, 0.6, 16), mat('#ff3b2a', { em: '#ff2010', ei: 0.8 }), 0, 0, 0, world.scene, false); m.rotation.x = Math.PI; warnMarks.push(m); }
+        m.visible = true; m.position.set((w.x - CX) * S3, yOf(FY) + 1.6 + Math.sin(T * 14) * 0.15, (FY - CY) * S3 + 0.2);
+      });
+      for (const j of g.junk) {
+        j.mesh.position.set((j.x - CX) * S3, j.z * 0.6, (j.y - CY) * S3);
+        if (j.how === 'roll') j.mesh.rotation.x = j.spin; else if (j.how === 'tumble') j.mesh.rotation.set(j.spin, j.spin * 0.4, 0); else j.mesh.rotation.y = Math.sin(j.spin) * 0.2;
+      }
+      for (const u of g.us) syncToy(g, u, dt, u.falling ? yOf(u.y) - u.falling * u.falling * 9 : yOf(u.y));
+      lip.material.emissiveIntensity = 0.3 + 0.3 * Math.sin(T * 6);
+    };
+    g.draw = () => { drawLabels(g); if (g.banner) txt(g.banner.text, W / 2, 140, 56, '#ffb04a', 'center', 10); };
+    return g;
+  },
+};
+function linerTexA() {
+  return canvasTex(512, 256, (x, w, h) => {
+    x.fillStyle = '#d8c39b'; x.fillRect(0, 0, w, h);
+    x.strokeStyle = 'rgba(150,110,60,0.22)'; x.lineWidth = 2;
+    for (let i = -h; i < w; i += 32) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i + h, h); x.stroke(); x.beginPath(); x.moveTo(i + h, 0); x.lineTo(i, h); x.stroke(); }
+    const g = x.createLinearGradient(0, h - 40, 0, h); g.addColorStop(0, 'rgba(255,190,60,0)'); g.addColorStop(1, 'rgba(255,190,60,0.5)'); x.fillStyle = g; x.fillRect(0, h - 40, w, 40);
+  }, [2, 1]);
+}
+
 const MINI_IDS = Object.keys(MINIS);
 // ---- the board: the drawer loop, the exit, and every rule ----
 // Loop then Escape: circle the drawer collecting fans. With enough fans the gate lets you onto
@@ -1633,25 +1846,42 @@ async function handGrab(p) {
   const s = spacePos(p); G.hand = { x: s.x, y: s.y, t: 0, who: p };
   sfx('whoosh'); await wait(TEST ? 0.1 : 0.7); G.hand = null;
 }
+// The Hand lifts a toy, carries it across the drawer and drops it
+async function handCarry(p, toLane, toPos) {
+  const from = p.toy ? p.toy.root.position.clone() : bw(spacePos(p).x, spacePos(p).y, 0.34);
+  const dst = toLane === 'exit' ? EXIT[toPos] : LOOP[toPos];
+  G.hand = { carry: true, who: p, t: 0, from, to: bw(dst.x, dst.y, 0.34) };
+  p.carried = true; sfx('whoosh');
+  await wait(TEST ? 0.2 : 2.3);
+  p.lane = toLane; p.pos = toPos; p.carried = false; p.anim = null; G.hand = null;
+  if (p.toy) { knockDown(p.toy, 0, 1, 0.8); toySquash(p.toy, 1.4); }
+  sfx('thud');
+}
 const EVENTS = {
   hand: async () => {
     const [a, b] = shuffle(G.players.slice());
     G.event = 'THE HAND'; sfx('event'); SHAKE = 8;
-    await say('THE HAND reaches into the drawer!', 1.3, '#ffcf9e');
-    await handGrab(a);
-    [a.lane, b.lane] = [b.lane, a.lane]; [a.pos, b.pos] = [b.pos, a.pos]; [a.wantExit, b.wantExit] = [b.wantExit, a.wantExit]; a.anim = b.anim = null;
-    await say(`It picks up ${pname(a)} and drops them where ${pname(b)} was. They swap spots!`, 1.7, '#ffcf9e');
+    await say('THE HAND reaches into the drawer!', 1.2, '#ffcf9e');
+    const al = a.lane, ap = a.pos, aw = a.wantExit;
+    a.wantExit = b.wantExit; b.wantExit = aw;
+    const bfrom = spacePos(b);
+    b.lane = al; b.pos = ap; b.anim = { fx: bfrom.x, fy: bfrom.y, t: 0, d: TEST ? 0.05 : 0.9 };
+    await handCarry(a, bLaneOf(bfrom), posOf(bfrom));
+    await say(`It plucked ${pname(a)} up and dropped them where ${pname(b)} was. They swap spots!`, 1.7, '#ffcf9e');
   },
   slam: async () => {
-    G.event = 'THE DRAWER SLAMS'; sfx('event'); SHAKE = 22;
-    await say('THE DRAWER SLAMS! Everything slides!', 1.3, '#ffcf9e');
+    G.event = 'THE DRAWER SLAMS'; sfx('event'); SHAKE = 26;
+    if (BW) { BW.slamT = 0; }
     let spill = 0;
     for (const p of G.players) {
       if (p.lane === 'exit') { if (p.pos > 0) p.pos--; else { p.lane = 'loop'; p.pos = p.gate || 15; } }
       else p.pos = (p.pos - 2 + LOOP.length) % LOOP.length;
       if (p.lane === 'loop' && !isGate(p.pos)) p.wantExit = false;
       p.anim = null; const n = Math.min(2, p.coins); p.coins -= n; spill += n;
+      if (p.toy) { knockDown(p.toy, -1, 0, 1.4); burst(p, '#ffc93a', 8); }
     }
+    if (BW) for (const [x, y] of [[100, 150], [100, 650], [600, 130], [600, 680], [1150, 200], [1150, 640], [400, 400], [800, 400]]) BW.world.puffs.add(bw(x, y, 0.4), { n: 14, col: '#e9dcc4', size: 0.3, spread: 3.5, up: 1.5, life: 1.2 });
+    await say('THE DRAWER SLAMS! Everything slides and everyone falls over!', 1.4, '#ffcf9e');
     const sp = pick(LOOP.filter(s => s.type !== 'start')); sp.pile += spill; sp.flash = 1;
     await say(`Everyone slides back and drops coins. ${spill} coins land in a pile. First to land there takes them!`, 1.9, '#ffcf9e');
   },
@@ -1661,11 +1891,15 @@ const EVENTS = {
     const sp = pick(spots);
     if (G.hangPool.length && Math.random() < 0.65) {
       const [name, price, rent] = G.hangPool.shift(); Object.assign(sp, { type: 'hang', name, price, rent, owner: null });
+      sp.dropT = 0;
+      await wait(TEST ? 0.05 : 0.9); sfx('thud'); SHAKE = 14;
       await say(`NEW JUNK DROPS IN! A ${name} lands in the drawer. It's for sale: ${price} coins.`, 1.9, '#ffcf9e');
-    } else { sp.type = 'junk'; await say('NEW JUNK DROPS IN! A fresh Junk Pile appears.', 1.6, '#ffcf9e'); }
+    } else { sp.type = 'junk'; sp.dropT = 0; await wait(TEST ? 0.05 : 0.9); sfx('thud'); SHAKE = 10; await say('NEW JUNK DROPS IN! A fresh Junk Pile appears.', 1.6, '#ffcf9e'); }
     sp.flash = 1;
   },
 };
+function bLaneOf(sp) { return EXIT.includes(sp) ? 'exit' : 'loop'; }
+function posOf(sp) { const i = EXIT.indexOf(sp); return i >= 0 ? i : LOOP.indexOf(sp); }
 async function maybeEvent() {
   if (G.round < 3 || Math.random() > 0.33) return;
   const id = pick(Object.keys(EVENTS).filter(k => k !== G.lastEvent));
@@ -1692,7 +1926,7 @@ async function roundMinigame() {
 async function playGame(turns) {
   newGame(turns);
   setWorld(buildBoardWorld());
-  scene = BOARD;
+  scene = BOARD; playMusic('board');
   await say(`Get the most fans and escape the drawer! The way out opens at ${goal()} fans.`, 2.4, '#ffe680');
   while (!G.winner) {
     G.current = -1;
@@ -1713,7 +1947,7 @@ async function playGame(turns) {
     }
     G.round++;
   }
-  sfx('win');
+  sfx('win'); playMusic(null);
   await winnerScreen(G.winner);
 }
 
@@ -1875,6 +2109,7 @@ function boardTick(dt) {
   if (!G || !BW) return;
   // pieces
   for (const p of G.players) {
+    if (p.carried) { toyTick(p.toy, dt, { flail: true }); setMood(p.toy, 'shock'); continue; }
     const s = spacePos(p), same = G.players.filter(o => o.lane === p.lane && o.pos === p.pos), idx = same.indexOf(p);
     const off = same.length > 1 ? [[-0.38, -0.25], [0.38, -0.25], [-0.38, 0.3], [0.38, 0.3]][idx] : [0, 0];
     const target = bw(s.x, s.y, 0.34); target.x += off[0]; target.z += off[1];
@@ -1908,16 +2143,35 @@ function boardTick(dt) {
     if (sp.base) sp.base.material = sp.owner != null ? mat(COLORS[sp.owner], { r: 0.45, cc: 0.5 }) : mat('#efe2c8', { r: 0.5, cc: 0.4 });
     if (sp.ring) { sp.ring.rotation.z += dt; sp.ring.position.y = 0.32 + Math.sin(T * 3 + sp.i) * 0.05; }
     sp.pileMesh.visible = sp.pile > 0;
-    const f = sp.flash || 0; sp.grp.position.y = Math.sin(f * Math.PI) * 0.25; if (f > 0) sp.flash = Math.max(0, f - dt * 2.5);
+    const f = sp.flash || 0; if (sp.dropT == null) sp.grp.position.y = Math.sin(f * Math.PI) * 0.25; if (f > 0) sp.flash = Math.max(0, f - dt * 2.5);
   }
   BW.lamp.intensity = 24 + Math.sin(T * 2) * 4;
   for (const m of BW.motes) { const u = m.userData; u.a += dt * u.s; m.position.copy(bw(u.x + Math.sin(u.a) * 30, u.y + Math.cos(u.a * 0.7) * 20, u.h + Math.sin(u.a * 1.3) * 0.2)); }
   // the Hand
-  if (G.hand) {
+  if (G.hand && G.hand.carry) {
+    const h = G.hand; h.t += dt; const t = h.t, e = x => 1 - (1 - x) * (1 - x);
+    let hx, hy, hz;
+    if (t < 0.5) { hx = h.from.x; hz = h.from.z; hy = lerp(14, 2.0, e(t / 0.5)); }
+    else if (t < 0.9) { hx = h.from.x; hz = h.from.z; hy = lerp(2.0, 5.5, e((t - 0.5) / 0.4)); }
+    else if (t < 1.5) { const k = e((t - 0.9) / 0.6); hx = lerp(h.from.x, h.to.x, k); hz = lerp(h.from.z, h.to.z, k); hy = 5.5 + Math.sin(k * Math.PI) * 1.2; }
+    else if (t < 1.9) { hx = h.to.x; hz = h.to.z; hy = lerp(5.5, 2.0, e((t - 1.5) / 0.4)); }
+    else { hx = h.to.x; hz = h.to.z; hy = lerp(2.0, 14, e(Math.min(1, (t - 1.9) / 0.4))); }
+    BW.hand.visible = true; BW.hand.position.set(hx, hy, hz - 1.4);
+    const pt = h.who.toy;
+    if (t >= 0.5 && t < 1.9) pt.root.position.set(hx, hy - 1.5, hz + 0.2);
+    else if (t < 0.5) pt.root.position.copy(h.from);
+    else pt.root.position.lerp(h.to, Math.min(1, dt * 12));
+    BW.world.cam.look.set(hx, 1, hz); BW.world.cam.pos.set(hx, 15, hz + 7);
+  } else if (G.hand) {
     const h = G.hand; h.t += dt; const k = Math.min(1, h.t / 0.35);
     const tp = h.who && h.who.toy ? h.who.toy.root.position : bw(h.x, h.y);
     BW.hand.visible = true; BW.hand.position.set(tp.x, lerp(14, 2.2, 1 - (1 - k) * (1 - k)), tp.z - 1.4);
   } else BW.hand.visible = false;
+  for (const sp of LOOP) if (sp.dropT != null) {
+    sp.dropT += dt; const t = sp.dropT;
+    if (t < 0.9) sp.grp.position.y = Math.max(0, 9 * (1 - t / 0.6) * (1 - t / 0.6) * (t < 0.6 ? 1 : 0)) + (t >= 0.6 ? Math.abs(Math.sin((t - 0.6) / 0.3 * Math.PI)) * 0.5 * (1 - (t - 0.6) / 0.3) : 0);
+    else { sp.grp.position.y = 0; sp.dropT = null; BW.world.puffs.add(sp.grp.position.clone().setY(0.3), { n: 18, col: '#e9dcc4', size: 0.2, spread: 3, up: 1.2 }); }
+  }
   // where the highlighted card lands
   const ui = G.ui, o = ui && ui.kind === 'hand' ? ui.opts[ui.sel] : null;
   BW.markRing.visible = false; BW.dots.forEach(d => d.visible = false);
@@ -1932,6 +2186,7 @@ function boardTick(dt) {
   // camera: overview, leaning a little toward whoever is moving
   const curP = G.current >= 0 ? G.players[G.current] : null;
   const follow = curP && (curP.anim || T - (curP.lastHop || -9) < 1.4) && !G.ui;
+  if (G.hand && G.hand.carry) return;
   if (follow) {
     const cp = curP.toy.root.position;
     BW.world.cam.look.set(cp.x, 0.5, cp.z);
@@ -2115,7 +2370,7 @@ function runMinigame(id, seats, label) {
       },
     };
     function start() {
-      const g = M.create(seats, teams); window.__g = g;
+      const g = M.create(seats, teams); window.__g = g; playMusic('mini');
       setWorld(g.world);
       let cd = TEST ? 0.1 : 3, lastN = 4, end = 0;
       scene = {
@@ -2123,7 +2378,7 @@ function runMinigame(id, seats, label) {
           if (cd > 0) { cd -= dt; const n = Math.ceil(cd); if (n !== lastN && n > 0) { lastN = n; sfx('tick'); } if (cd <= 0) sfx('go'); return; }
           if (!g.done) { g.update(dt); return; }
           end += dt;
-          if (end > (TEST ? 0.2 : 1.8)) { (window.__minilog = window.__minilog || []).push([id, +g.t.toFixed(1), seats.length]); scene = back; setWorld(backWorld); res(g.ranks); }
+          if (end > (TEST ? 0.2 : 1.8)) { (window.__minilog = window.__minilog || []).push([id, +g.t.toFixed(1), seats.length]); scene = back; setWorld(backWorld); playMusic(G && G.players ? 'board' : 'title'); res(g.ranks); }
         },
         draw() {
           g.draw();
@@ -2207,6 +2462,7 @@ function winnerScreen(p) {
 // ---- title and join ----
 const TURN_CHOICES = [10, 15, 20, 25];
 function titleScreen() {
+  playMusic('title');
   return new Promise(res => {
     let t = 0;
     scene = {
@@ -2222,6 +2478,7 @@ function titleScreen() {
         txt('DRAWERBOUND', W / 2, 120, 100, '#ffe680', 'center', 16);
         txt('A party board game for up to 4. The most-loved thing gets out of the drawer.', W / 2, 190, 22, '#fff4e0', 'center', 5);
         if ((T * 2) % 2 < 1.4) txt('Press A on a controller (or Space / Enter) to start', W / 2, 660, 26, '#fff', 'center', 6);
+        txt('M mutes the music', W / 2, 700, 15, '#e9dcc2', 'center', 3);
       },
     };
   });
