@@ -14,7 +14,7 @@ from scipy.signal import fftconvolve
 src = sys.argv[1]; dbg = sys.argv[2] if len(sys.argv) > 2 else None
 Y0, Y1 = 300, 1700                      # rows of the screenshot that become the game map (Lantern Rd .. Owl Dr)
 UNIT = 3.5                              # game units per screenshot pixel
-CELL = 2                                # ground cells are 2 x 2 pixels
+CELL = 1                                # ground cells are 1 screenshot pixel (3.5 units): diagonal streets step finely
 a = np.array(Image.open(src).convert('RGB')).astype(int)[Y0:Y1]
 H, W = a.shape[:2]
 BG, PARK, BLD, ROAD, COMM, UNK = range(6)
@@ -29,21 +29,75 @@ hide = ((xx - hx) ** 2 + (yy - hy) ** 2 < 42 ** 2) | ((xx > hx - 95) & (xx < hx 
 cls[hide & (cls != ROAD)] = UNK
 # --- streets: labels and icons sit on top of them. Bridge each hidden stretch between the road ends that touch it.
 R = ndi.binary_opening(cls == ROAD, structure=np.ones((3, 3)))   # the soft edges of white lettering read as street colour: too thin to be one
-# a label hides a stretch of street. For each hidden patch, find the street ends that touch it and join them
-# in order along the direction they run.
+# a label hides a stretch of street. For each hidden patch, find the street ends that touch it, work out which
+# way each street was running, and join two ends only when they line up with each other. An end left over
+# carries straight on until it meets another street (a side street ending at a main road under a label).
 blobs, nb = ndi.label(ndi.binary_dilation(cls == UNK, iterations=7))
+BRIDGES = []
 img = Image.fromarray((R * 255).astype(np.uint8)); dr = ImageDraw.Draw(img)
+ANG = np.deg2rad(np.arange(0, 360, 4))
+def direction(px, py, blob_g, along=None):
+    """Which way the street runs from this end: the angle along which it stays street the longest, going away
+    from the label. Cross streets near an end do not fool it, since the street itself is the longest straight run.
+    Returns the direction pointing INTO the hidden patch."""
+    best, bv = 0, None
+    for a in ANG:
+        c, s_ = np.cos(a), np.sin(a); t = 2
+        while t < 48:
+            qx, qy = int(round(px + c * t)), int(round(py + s_ * t))
+            if not (0 <= qx < W and 0 <= qy < H) or not R[qy, qx] or blob_g[qy, qx]: break
+            t += 1
+        sc = t if along is None or t < 18 else 100 + abs(c * along[0] + s_ * along[1])   # on a label, prefer the way the label runs
+        if sc > best: best, bv = sc, np.array([-c, -s_])
+    return bv if best >= 9 else None
 for i, sl in enumerate(ndi.find_objects(blobs), 1):
     y0, y1, x0, x1 = max(0, sl[0].start - 6), min(H, sl[0].stop + 6), max(0, sl[1].start - 6), min(W, sl[1].stop + 6)
     blob = blobs[y0:y1, x0:x1] == i; con = ndi.binary_dilation(blob, iterations=4) & ~blob & R[y0:y1, x0:x1]
     cl, nc = ndi.label(con, structure=np.ones((3, 3)))
-    if nc < 2: continue
-    cen = np.array([(c[1], c[0]) for c in ndi.center_of_mass(con, cl, range(1, nc + 1))])
-    pts = np.argwhere(con)[:, ::-1].astype(float); ax = np.linalg.svd(pts - pts.mean(0), full_matrices=False)[2][0]
-    order = np.argsort(cen @ ax)
-    for p, q in zip(order[:-1], order[1:]):
-        (ax_, ay_), (bx, by) = cen[p], cen[q]; mx, my = int((ax_ + bx) / 2), int((ay_ + by) / 2)
-        if blob[my, mx] and np.hypot(bx - ax_, by - ay_) < 320: dr.line([ax_ + x0, ay_ + y0, bx + x0, by + y0], fill=255, width=6)
+    if nc < 1: continue
+    blob_g = np.zeros((H, W), bool); blob_g[y0:y1, x0:x1] = blob
+    bp = np.argwhere(blob)[:, ::-1].astype(float); mu = bp.mean(0); _, sv, vt = np.linalg.svd(bp - mu, full_matrices=False)
+    axis = vt[0]; spread = np.ptp((bp - mu) @ vt[1]); labelish = spread < 48 and np.ptp((bp - mu) @ axis) > 1.6 * spread
+    ends = []
+    for c in ndi.center_of_mass(con, cl, range(1, nc + 1)):
+        ex, ey = c[1] + x0, c[0] + y0; d = direction(ex, ey, blob_g, axis if labelish else None)
+        if d is not None: ends.append((ex, ey, d))
+    pairs = []
+    for p in range(len(ends)):
+        for q in range(p + 1, len(ends)):
+            (ax_, ay_, da), (bx, by, db) = ends[p], ends[q]; v = np.array([bx - ax_, by - ay_]); L = np.hypot(*v)
+            if L < 3 or L > 320: continue
+            v /= L; sa, sb = v @ da, -(v @ db)                        # each end must point at the other
+            mx, my = int((ax_ + bx) / 2), int((ay_ + by) / 2)
+            if sa > .88 and sb > .88 and blob_g[my, mx]: pairs.append((min(sa, sb), p, q))
+    used = set(); pm = Image.new('L', (W, H)); pdr = ImageDraw.Draw(pm)
+    for sc, p, q in sorted(pairs, reverse=True):
+        if p in used or q in used: continue
+        used |= {p, q}; (ax_, ay_, _), (bx, by, _) = ends[p], ends[q]
+        dr.line([ax_, ay_, bx, by], fill=255, width=6); pdr.line([ax_, ay_, bx, by], fill=255, width=6); BRIDGES.append((i, ax_, ay_, bx, by))
+    # what is left on a label: join neighbours along the label (a curving street, where the ends do not point at each other)
+    if labelish:
+        left = sorted([k for k in range(len(ends)) if k not in used and abs(ends[k][2] @ axis) > .7], key=lambda k: np.array(ends[k][:2]) @ axis)
+        for p, q in zip(left[:-1], left[1:]):
+            (ax_, ay_, _), (bx, by, _) = ends[p], ends[q]; v = np.array([bx - ax_, by - ay_]); L = np.hypot(*v)
+            mx, my = int((ax_ + bx) / 2), int((ay_ + by) / 2)
+            if 3 < L < 320 and abs(v @ axis) / L > .9 and blob_g[my, mx] and p not in used and q not in used:
+                used |= {p, q}; dr.line([ax_, ay_, bx, by], fill=255, width=6); pdr.line([ax_, ay_, bx, by], fill=255, width=6); BRIDGES.append((i, ax_, ay_, bx, by))
+    for k, (ex, ey, d) in enumerate(ends):
+        if k in used: continue
+        cur = np.array(img) > 0; pmk = np.array(pm) > 0; last = 0; met = False
+        for t in range(6, 260):
+            qx, qy = int(round(ex + d[0] * t)), int(round(ey + d[1] * t))
+            if not (0 <= qx < W and 0 <= qy < H): break
+            inb = blob_g[qy, qx]
+            if inb: last = t
+            hit = (pmk if inb else cur)[max(0, qy - 2):qy + 3, max(0, qx - 2):qx + 3].any()
+            if t > 12 and hit:
+                dr.line([ex, ey, qx, qy], fill=255, width=6); BRIDGES.append((i, ex, ey, qx, qy)); met = True; break
+            if not inb and t > last + 14: break
+        if not met and last > 20 and labelish:                 # nothing on the far side: the label covered the rest of the street
+            qx, qy = ex + d[0] * (last - 6), ey + d[1] * (last - 6); dr.line([ex, ey, qx, qy], fill=255, width=6); BRIDGES.append((i, ex, ey, qx, qy))
+R = np.array(img) > 0
 # two things the colours cannot give: Lantern Rd is drawn as a main road (near white, so it reads as lettering),
 # and the heading cone of the blue dot hides the middle of Peppermint Ave. Both are straight; draw them.
 for (x0, y0), (x1, y1), wd in (((-10, 328), (590, -1), 13), ((596, 600), (782, 605), 6)): dr.line([x0, y0, x1, y1], fill=255, width=wd)
@@ -51,7 +105,7 @@ R = np.array(img) > 0
 # under the blue dot the gap is wider: carry home's street straight through it
 ry = [int(np.nonzero(R[hy:hy + 60, x])[0].mean()) + hy for x in (hx - 50, hx + 50)]
 img = Image.fromarray((R * 255).astype(np.uint8)); ImageDraw.Draw(img).line([hx - 52, ry[0], hx + 52, ry[1]], fill=255, width=6); R = np.array(img) > 0
-lab, n = ndi.label(R, structure=np.ones((3, 3))); sizes = ndi.sum(R, lab, range(1, n + 1)); R = np.isin(lab, [i + 1 for i, s in enumerate(sizes) if s >= 60])
+lab, n = ndi.label(R, structure=np.ones((3, 3))); sizes = ndi.sum(R, lab, range(1, n + 1)); R = np.isin(lab, [i + 1 for i, s in enumerate(sizes) if s >= 160])
 # --- everything else hidden by a label takes the nearest plain ground (never a building)
 known = np.isin(cls, (BG, PARK, COMM)) & ~R
 idx = ndi.distance_transform_edt(~known, return_distances=False, return_indices=True)
@@ -99,11 +153,42 @@ for i, sl in enumerate(ndi.find_objects(lab), 1):
         g = greedy(pad.reshape(pad.shape[0] // 2, 2, pad.shape[1] // 2, 2).mean((1, 3)) >= .5, 200)
         for j in range(0, len(g), 4):
             if g[j + 2] * g[j + 3] >= 6: blocks += [x0 + g[j] * 2, y0 + g[j + 1] * 2, g[j + 2] * 2, g[j + 3] * 2]
+# houses hidden under labels: a row of houses broken by a patch of lettering carries on through it,
+# at the row's own spacing, wherever the ground is clear
+hid = ndi.binary_dilation(cls == UNK, iterations=3); Rw = ndi.binary_dilation(R, iterations=4); added = 0
+HS = [houses[j:j + 4] for j in range(0, len(houses), 4)]
+def clear(x, y, w, h):
+    if x < 0 or y < 0 or x + w >= W or y + h >= H: return False
+    if Rw[y:y + h, x:x + w].any() or not hid[y:y + h, x:x + w].any() or (ground[y:y + h, x:x + w] != BG).any() or hide[y:y + h, x:x + w].any(): return False
+    return not any(x < q[0] + q[2] + 3 and q[0] < x + w + 3 and y < q[1] + q[3] + 3 and q[1] < y + h + 3 for q in HS)
+for k in (0, 1):                                    # rows across, then rows down
+    for a_ in list(HS):
+        best = None
+        for b_ in HS:
+            if b_ is a_: continue
+            ga = b_[k] - (a_[k] + a_[k + 2])            # gap along the row
+            if not (24 < ga < 170) or abs((b_[1 - k] + b_[3 - k] / 2) - (a_[1 - k] + a_[3 - k] / 2)) > 6: continue
+            if best is None or ga < best[0]: best = (ga, b_)
+        if not best: continue
+        ga, b_ = best; sz = (a_[2] + b_[2]) // 2, (a_[3] + b_[3]) // 2; step = sz[k] + 8
+        mid = (a_[1 - k] + a_[3 - k] / 2 + b_[1 - k] + b_[3 - k] / 2) / 2
+        n = int((ga - 4) // step)
+        if n < 1: continue
+        pad = (ga - n * step + 8) / 2
+        for m in range(n):
+            pos = int(a_[k] + a_[k + 2] + pad + m * step)
+            x, y = (pos, int(mid - sz[1] / 2)) if k == 0 else (int(mid - sz[0] / 2), pos)
+            if clear(x, y, sz[0], sz[1]): q = [x, y, sz[0], sz[1]]; HS.append(q); houses += q; added += 1
+print('houses filled in under labels:', added)
 print({k: len(v) // 4 for k, v in G.items()}, 'houses', len(houses) // 4, 'blocks', len(blocks) // 4)
 out = 'const MAPDATA=' + json.dumps({'unit': UNIT, 'cell': CELL, 'w': W, 'h': H, 'home': [hx, hy - 2], **G, 'houses': houses, 'blocks': blocks}, separators=(',', ':')) + ';\n'
 hdr = "/* Generated by tools/mapgen.py from Will's map screenshot - do not edit by hand.\n   Ground rectangles are [x,y,w,h] in cells; buildings are [x,y,w,h] in screenshot pixels. */\n'use strict';\n"
 pathlib.Path(__file__).parent.parent.joinpath('src/mapdata.js').write_text(hdr + out); print('mapdata.js', len(out), 'bytes')
 if dbg:
+    ov = Image.open(src).convert('RGB').crop((0, Y0, W, Y1)); od = ImageDraw.Draw(ov, 'RGBA')
+    for j in range(0, len(houses), 4): od.rectangle([houses[j], houses[j + 1], houses[j] + houses[j + 2] - 1, houses[j + 1] + houses[j + 3] - 1], outline=(255, 220, 120, 255))
+    for (i, ax_, ay_, bx, by) in BRIDGES: od.line([ax_, ay_, bx, by], fill=(255, 40, 40, 255), width=5); od.text(((ax_ + bx) / 2 + 4, (ay_ + by) / 2), str(i), fill=(255, 255, 0, 255))
+    ov.save(dbg.replace('.png', '-over.png'))
     o = np.zeros((H, W, 3), np.uint8); o[:] = (40, 70, 40); up = lambda m: np.kron(m, np.ones((CELL, CELL), bool))
     for m, c in ((park, (60, 140, 70)), (lot, (90, 90, 100)), (walk, (150, 150, 140)), (road, (50, 50, 60))): o[up(m)] = c
     im = Image.fromarray(o); d2 = ImageDraw.Draw(im)

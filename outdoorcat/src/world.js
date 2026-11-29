@@ -117,6 +117,14 @@ function buildCity(){const D=MAPDATA,M=mkMap(D.w*MU,D.h*MU,GRASS),rnd=seeded(11)
  for(const h of H){const pal=h===home?['#f0e0a8','#30786c','#30a898']:h===mar?['#e8c8a0','#284878','#e88020']:PAL[(rnd()*PAL.length)|0];house(M,h.x,h.y,h.w,h.h,pal[0],pal[1],pal[2],h.w>70||h.h>70?30:24)}
  const BL=[];for(let i=0;i<D.blocks.length;i+=4){const b={x:P(D.blocks[i]),y:P(D.blocks[i+1]),w:P(D.blocks[i+2]),h:P(D.blocks[i+3])};BL.push(b);
   block(M,b.x,b.y,b.w,b.h,['#b8a0c8','#c8a078','#a8b0b8','#d8c8a0','#b8a890'][(rnd()*5)|0],b.w*b.h>9000?40:28)}
+ /* the big buildings arrive as strips; group touching strips back into whole buildings (their outline boxes) */
+ const BG=[];{const par=BL.map((_,i)=>i),f=i=>par[i]===i?i:(par[i]=f(par[i]));
+  for(let i=0;i<BL.length;i++)for(let j=i+1;j<BL.length;j++){const a=BL[i],b=BL[j];if(a.x<=b.x+b.w+3&&b.x<=a.x+a.w+3&&a.y<=b.y+b.h+3&&b.y<=a.y+a.h+3)par[f(i)]=f(j)}
+  const g=new Map();BL.forEach((b,i)=>{const r=f(i),o=g.get(r);if(!o)g.set(r,{x:b.x,y:b.y,X:b.x+b.w,Y:b.y+b.h});else{o.x=Math.min(o.x,b.x);o.y=Math.min(o.y,b.y);o.X=Math.max(o.X,b.x+b.w);o.Y=Math.max(o.Y,b.y+b.h)}});
+  for(const o of g.values())BG.push({x:o.x,y:o.y,w:o.X-o.x,h:o.Y-o.y})}
+ /* places kept clear of trees, cars and junk, so nothing grows over an exit or a mission item */
+ const KEEP=[];const kept=(x,y,r)=>KEEP.some(k=>Math.hypot(k[0]-x,k[1]-y)<k[2]+r);
+ const around=(b,r)=>[[b.x+b.w/2,b.y-r],[b.x+b.w/2,b.y+b.h+r],[b.x-r-4,b.y+b.h/2],[b.x+b.w+r+4,b.y+b.h/2],[b.x+b.w*.2,b.y-r],[b.x+b.w*.8,b.y+b.h+r]];
  M.home={x:home.x+home.w/2,y:home.y+home.h+12};M.homeRect=home;M.marRect=mar;
  /* --- the named places, put down by hand (screenshot pixels) --- */
  /* THE DRIVE-THRU on Lantern Rd. Its building is under the map pin in the screenshot, so it is rebuilt here; the King has the bins. */
@@ -129,13 +137,15 @@ function buildCity(){const D=MAPDATA,M=mkMap(D.w*MU,D.h*MU,GRASS),rnd=seeded(11)
  /* THE THRIFT STORE: donation bins out front */
  {const[tx,ty]=spot(P(505),P(134),20,true);for(let i=0;i<3;i++)put('donate',tx-18+i*18,ty);spawn(M,'alleycat',tx+40,ty+30);M.spots.thrift=[tx,ty+30]}
  /* LANTERN PLAZA: dumpsters behind the big buildings, alley cats, a few crates, and a storm drain out the back */
- {const big=BL.filter(b=>b.x>P(585)&&b.x<P(960)&&b.y<P(160)&&b.w*b.h>2500).sort((a,b)=>b.w*b.h-a.w*a.h).slice(0,6);
-  for(const b of big){let x=b.x+b.w/2,y=b.y-16;if(!free(x,y,24)||y<30)y=b.y+b.h+16;if(free(x,y,24))dumpAt(x,y);const c=spot(b.x-12,b.y+b.h/2,8);put(rnd()<.5?'crate':'can',c[0],c[1])}
+ {const big=BG.filter(b=>b.x>P(585)&&b.x<P(960)&&b.y<P(160)&&b.w*b.h>2500).sort((a,b)=>b.w*b.h-a.w*a.h).slice(0,6);
+  for(const b of big){const s=around(b,16).find(p=>p[1]>30&&free(p[0],p[1],22)&&ground(p[0],p[1]));if(s)dumpAt(s[0],s[1]);const c=spot(b.x-12,b.y+b.h/2,8);put(rnd()<.5?'crate':'can',c[0],c[1])}
   for(let i=0;i<10;i++){const s=spot(P(600+rnd()*340),P(10+rnd()*140),10);if(cell(s[0],s[1])===4)spawn(M,'alleycat',s[0],s[1])}
   const e=spot(P(944),P(140),14);M.ext.push({x:e[0],y:e[1],n:'STORM DRAIN'});opAt(M,e[0],e[1],b=>{b.box(e[0],.5,e[1],16,1,14,'#2a2830');for(let i=0;i<4;i++)b.box(e[0]-6+i*4,1.1,e[1],1.4,.4,12,'#101014')});
   const f=spot(P(760),P(90),10);M.spots.fair=[f[0],f[1]]}
  /* the other shops along Lantern Rd get a dumpster each */
- for(const b of BL.filter(b=>b.y<P(330)&&b.x<P(585)&&b.w*b.h>3000).slice(0,5)){const x=b.x+b.w/2,y=b.y+b.h+16;if(free(x,y,24)&&ground(x,y)){dumpAt(x,y);spawn(M,'alleycat',x+30,y+20)}}
+ for(const b of BG.filter(b=>b.y<P(330)&&b.x<P(585)&&b.x>P(120)&&b.w*b.h>1500).slice(0,5)){const s=around(b,16).find(p=>free(p[0],p[1],22)&&ground(p[0],p[1]));if(s){dumpAt(s[0],s[1]);spawn(M,'alleycat',s[0]+30,s[1]+20)}}
+ /* every dumpster is somewhere a raccoon can climb out of after dark; add a few behind houses so the night comes from all sides */
+ for(let i=0,n=0;i<400&&n<6;i++){const h=H[(rnd()*H.length)|0],x=h.x+h.w/2,y=h.y-20;if(Math.hypot(x-M.home.x,y-M.home.y)>500&&free(x,y,22)&&cell(x,y)===0){dumpAt(x,y);n++}}
  /* MARIGOLD PARK: the playground, Louie's ball, the path out the bottom */
  {const[px,py]=spot(P(318),P(590),70,true);playground(M,px-65,py-50);const q=spot(px-14,py+4,6);M.quest.q_ball={x:q[0],y:q[1]};
   const e=spot(P(300),P(726),14);M.ext.push({x:e[0],y:e[1],n:'MARIGOLD PARK PATH'});M.spots.parkW=[px,py+80]}
@@ -144,6 +154,7 @@ function buildCity(){const D=MAPDATA,M=mkMap(D.w*MU,D.h*MU,GRASS),rnd=seeded(11)
   const j=spot(P(950),P(950),40,true);junk(M,j[0]-25,j[1]-20,50,40,rnd);for(const[ox,oy]of[[-44,0],[44,6],[0,40]]){const c=spot(j[0]+ox,j[1]+oy,8);put('crate',c[0],c[1])}
   const e=spot(P(947),P(990),14);M.ext.push({x:e[0],y:e[1],n:'THE CULVERT'});opAt(M,e[0],e[1],b=>{b.cyl(e[0],0,e[1]+14,11,11,1,8,'#2a2830','#101014')});M.spots.parkE=[g[0],g[1]+30]}
 
+ for(const e of M.ext)KEEP.push([e.x,e.y,30]);for(const k in M.quest)KEEP.push([M.quest[k].x,M.quest[k].y,18]);
  /* --- what is around each house --- */
  for(const h of H){const cx=h.x+h.w/2;if(h===home){M.bowls.push({x:h.x+8,y:h.y+h.h+8});continue}
   if(h===mar){put('can',h.x+h.w+8,h.y+h.h*.6);continue}
@@ -154,15 +165,16 @@ function buildCity(){const D=MAPDATA,M=mkMap(D.w*MU,D.h*MU,GRASS),rnd=seeded(11)
   if(rnd()<.06&&free(h.x+8,h.y+h.h+8,5))M.bowls.push({x:h.x+8,y:h.y+h.h+8});
   if(rnd()<.1){const x=cx,y=h.y-26;if(cell(x,y)===0&&free(x,y,6))spawn(M,'squirrel',x,y)}}
  /* --- trees, bushes, lamps --- */
+ for(const c of M.cont)KEEP.push([c.x,c.y,c.kind==='dump'||c.kind==='hoard'?24:14]);KEEP.push([M.home.x,M.home.y,40]);
  const far=(x,y,d)=>Math.hypot(x-M.home.x,y-M.home.y)>d,rp=()=>[rnd()*M.w,rnd()*M.h];
  const inPark=()=>{const L=D.park,i=((rnd()*L.length/4)|0)*4;return[(L[i]+rnd()*L[i+2])*MCELL,(L[i+1]+rnd()*L[i+3])*MCELL]},inLot=()=>{const L=D.lot,i=((rnd()*L.length/4)|0)*4;return[(L[i]+rnd()*L[i+2])*MCELL,(L[i+1]+rnd()*L[i+3])*MCELL]};
- for(let i=0,n=0;i<4000&&n<560;i++){const[x,y]=rp();if(cell(x,y)!==0||!free(x,y,14)||!far(x,y,40))continue;tree(M,x,y,.8+rnd()*.4,rnd()<.3);n++}
- for(let i=0,n=0;i<900&&n<170;i++){const[x,y]=inPark();if(cell(x,y)!==3||!free(x,y,16))continue;tree(M,x,y,.9+rnd()*.5,rnd()<.35);n++}
- for(let i=0,n=0;i<2000&&n<260;i++){const[x,y]=i%4?rp():inPark();const c=cell(x,y);if((c!==0&&c!==3)||!free(x,y,12))continue;bush(M,x,y,10+rnd()*5);n++}
+ for(let i=0,n=0;i<4000&&n<560;i++){const[x,y]=rp();if(cell(x,y)!==0||!free(x,y,14)||!far(x,y,40)||kept(x,y,8))continue;tree(M,x,y,.8+rnd()*.4,rnd()<.3);n++}
+ for(let i=0,n=0;i<900&&n<170;i++){const[x,y]=inPark();if(cell(x,y)!==3||!free(x,y,16)||kept(x,y,8))continue;tree(M,x,y,.9+rnd()*.5,rnd()<.35);n++}
+ for(let i=0,n=0;i<2000&&n<260;i++){const[x,y]=i%4?rp():inPark();const c=cell(x,y);if((c!==0&&c!==3)||!free(x,y,12)||kept(x,y,10))continue;bush(M,x,y,10+rnd()*5);n++}
  {const L=D.walk,got=[];for(let i=0,n=0;i<3000&&n<170;i++){const k=((rnd()*L.length/4)|0)*4,x=(L[k]+rnd()*L[k+2])*MCELL,y=(L[k+1]+rnd()*L[k+3])*MCELL;if(!free(x,y,6)||got.some(g=>Math.hypot(g[0]-x,g[1]-y)<210))continue;got.push([x,y]);lamp(M,x,y);n++}}
- for(let i=0,n=0;i<400&&n<22;i++){const[x,y]=inLot();if(cell(x,y)!==4||!free(x+11,y+23,34))continue;car(M,x,y,['#c03a3a','#3a6ac0','#e8e0d0','#3a8a5a','#e8b030','#888a90'][n%6],rnd()<.5);n++}
+ for(let i=0,n=0;i<400&&n<22;i++){const[x,y]=inLot();if(cell(x,y)!==4||!free(x+11,y+23,34)||kept(x+11,y+23,30))continue;car(M,x,y,['#c03a3a','#3a6ac0','#e8e0d0','#3a8a5a','#e8b030','#888a90'][n%6],rnd()<.5);n++}
  /* --- the parks: tables, baskets, feeders, and who lives there --- */
- for(let i=0,n=0;i<300&&n<10;i++){const[x,y]=inPark();if(cell(x,y)!==3||!free(x,y,26))continue;table(M,x,y);if(n%3!==2)cont(M,'basket',x,y-12);else{const c=cont(M,'basket',x+20,y+14);c.ev='picnic'}n++}
+ for(let i=0,n=0;i<300&&n<10;i++){const[x,y]=inPark();if(cell(x,y)!==3||!free(x,y,26)||kept(x,y,14))continue;table(M,x,y);if(n%3!==2)cont(M,'basket',x,y-12);else{const c=cont(M,'basket',x+20,y+14);c.ev='picnic'}n++}
  for(let i=0,n=0;i<300&&n<6;i++){const[x,y]=inPark();if(cell(x,y)!==3||!free(x,y,10))continue;if(n<3)cont(M,'feeder',x,y);else if(n<5)cont(M,'can',x,y);else cont(M,'basket',x,y).ev='picnic';n++}
  for(let i=0,n=0;i<300&&n<18;i++){const[x,y]=inPark();if(cell(x,y)===3&&free(x,y,8)){spawn(M,'squirrel',x,y);n++}}
  for(let i=0,n=0;i<300&&n<9;i++){const[x,y]=inPark();if(cell(x,y)===3&&free(x,y,8)){spawn(M,'crow',x,y);n++}}
@@ -173,7 +185,18 @@ function buildCity(){const D=MAPDATA,M=mkMap(D.w*MU,D.h*MU,GRASS),rnd=seeded(11)
  M.night=M.dumps.map(d=>spot(d[0],d[1]+26,10));
  M.ext.push({x:M.home.x,y:M.home.y,n:'HOME'});
  {const cans=M.cont.filter(c=>c.kind==='can').sort((a,b)=>Math.hypot(a.x-M.home.x,a.y-M.home.y)-Math.hypot(b.x-M.home.x,b.y-M.home.y));M.spots.can=cans[0]}
- mapIndex(M);return M}
+ mapIndex(M);reachFix(M);return M}
+/* walk the whole map once from home: anything placed where the cat cannot get to (boxed in by cars,
+   fences, buildings) moves to the nearest spot it can */
+function reachFix(M){const G=10,cw=Math.ceil(M.w/G),ch=Math.ceil(M.h/G),ok=new Uint8Array(cw*ch),q=[],s0=((M.home.y/G)|0)*cw+((M.home.x/G)|0);ok[s0]=1;q.push(s0);
+ while(q.length){const i=q.pop(),cx=i%cw,cy=(i/cw)|0;for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const x=cx+dx,y=cy+dy;if(x<0||y<0||x>=cw||y>=ch)continue;const j=y*cw+x;if(ok[j])continue;if(mapBlocked(M,x*G+G/2,y*G+G/2,5))continue;ok[j]=1;q.push(j)}}
+ const near=(x,y,r)=>{const c0=Math.max(0,((x-r)/G)|0),c1=Math.min(cw-1,((x+r)/G)|0),r0=Math.max(0,((y-r)/G)|0),r1=Math.min(ch-1,((y+r)/G)|0);for(let yy=r0;yy<=r1;yy++)for(let xx=c0;xx<=c1;xx++)if(ok[yy*cw+xx]&&Math.hypot(xx*G+G/2-x,yy*G+G/2-y)<=r)return true;return false};
+ const move=o=>{for(let r=G;r<400;r+=G)for(let a=0;a<16;a++){const x=o.x+Math.cos(a/16*6.283)*r,y=o.y+Math.sin(a/16*6.283)*r,cx=(x/G)|0,cy=(y/G)|0;if(cx>=0&&cy>=0&&cx<cw&&cy<ch&&ok[cy*cw+cx]){o.x=cx*G+G/2;o.y=cy*G+G/2;return}}};
+ let moved=0;for(const s of M.spawns)if(!near(s.x,s.y,10)){move(s);moved++}
+ for(const k in M.quest)if(!near(M.quest[k].x,M.quest[k].y,8)){move(M.quest[k]);moved++}
+ for(const e of M.ext)if(!near(e.x,e.y,12)){move(e);moved++}
+ M.night=M.night.map(p=>{const o={x:p[0],y:p[1]};if(!near(o.x,o.y,10))move(o);return[o.x,o.y]});
+ M.cont=M.cont.filter(c=>near(c.x,c.y,(c.kind==='dump'||c.kind==='hoard'?27:19)-3));M.cont.forEach((c,i)=>c.id=i);M.reachMoved=moved}
 /* what to call where you are standing: a named place if you are in one, else the street you are on or beside */
 function areaName(M,x,y){if(!M.gen)return'';const px=x/MU,py=y/MU,c=M.cell(x,y),R=M.homeRect,Q=M.marRect;
  if(x>R.x-14&&x<R.x+R.w+14&&y>R.y-40&&y<R.y+R.h+24)return'HOME';if(Q&&x>Q.x-6&&x<Q.x+Q.w+14&&y>Q.y-40&&y<Q.y+Q.h+24)return"MARCUS'S";

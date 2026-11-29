@@ -332,6 +332,6 @@ function gameUpdate(dt){time+=dt;IN=readIn();if(banT>0)banT-=dt;
  else if(state==='decor')decorUpdate();
  else if(state==='place')placeUpdate(dt);
  else if(state==='deploy')deployUpdate();
- else if(state==='raid'){if(HSTOP>0)HSTOP-=dt;else raidUpdate(dt)}
+ else if(state==='raid'){if(HSTOP>0){HSTOP-=dt;if(IN.pstart){uiSel=0;pauseFrom='raid';state='pause'}}else raidUpdate(dt)}
  else if(state==='pause')pauseUpdate();
  else if(state==='over'||state==='win')endUpdate(dt)}

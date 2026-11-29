@@ -80,7 +80,8 @@ hangs on **Louie's rig**, so they all trot, pounce, flinch and sit with the same
 Buildings are separate meshes that turn to glass when the cat walks behind them. The neighborhood is
 baked into 700-unit tiles and only nearby tiles, buildings and animals are drawn or updated.
 
-**Re-tracing the map:** `python3 tools/mapgen.py screenshot.png [debug.png]`. The screenshot is not in the
+**Re-tracing the map:** `python3 tools/mapgen.py screenshot.png [debug.png]` (debug.png shows the trace;
+debug-over.png draws the joined streets and every house over the screenshot, to check it by eye). The screenshot is not in the
 repo (it is a phone screenshot with personal bits in it); only the traced geometry is. The tracer reads
 the map app's dark colours (street, building, park, shop lot), bridges the stretches of street hidden under
 labels, fills in the houses hidden under the blue dot, and writes rectangles.
@@ -117,8 +118,11 @@ all mission and decoration names; the title "Outdoor Cat".
   Squirrels were oppressive at first (the bot died to acorns every trip) and are now three throws, then they bolt.
 - Music is a small generated tune (day / dusk / night); it can be switched off in the pause menu.
 - Animals blocked by a wall now slide along it, but there is still no real pathfinding.
-- The map is traced, not surveyed. Known wrong bits: a few short diagonal "streets" near Lantern Rd and Marigold Park are artifacts of bridging under labels; houses hidden under street-name lettering are missing; the
-  drive-thru's building was under a map pin, so it is rebuilt by hand; diagonal streets are stair-stepped;
-  nothing below Owl Dr or right of Siamese St is in.
+- The map is traced, not surveyed. Streets hidden under labels are rebuilt by joining street ends that line
+  up (and, on a curving street, along the label), so they follow the screenshot; houses hidden under labels
+  are filled in at their row's spacing. Known gaps: houses under a label with no row on one side (e.g. by
+  the Grove Park name) stay missing; the drive-thru's building was under a map pin, so it is rebuilt by
+  hand; diagonal edges still step slightly; nothing below Owl Dr or right of Siamese St is in.
+- The map checks itself when it loads: anything placed where the cat cannot walk to is moved.
 - Ideas not built: the big park to the south and everything down to the highway, indoor places, a second cat (co-op),
   the Crow selling tips.
