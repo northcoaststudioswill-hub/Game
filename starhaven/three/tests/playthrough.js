@@ -21,6 +21,11 @@ const { chromium } = require('playwright'); const path = require('path'); const 
       if (!s) break; if (s.ch) { await page.click(`#choices .choice:nth-child(${(pick || 0) + 1})`).catch(() => {}); }
       else if (s.dlg || s.pg) await page.mouse.click(422, 330);
       else if (!s.busy) return true; await page.waitForTimeout(90); } return false; };
+  // tap through dialogue, pages and choices until a condition holds (some scenes run without marking the story busy)
+  const advanceUntil = async (cond, pick, ms) => { const t0 = Date.now(); while (Date.now() - t0 < (ms || 120000)) {
+      if (await page.evaluate(cond).catch(() => false)) return true;
+      const s = await ev(() => ({ dlg: document.getElementById('dialog').classList.contains('show'), ch: document.querySelectorAll('#choices .choice').length, pg: document.getElementById('page').classList.contains('show') })); if (!s) return false;
+      if (s.ch) await page.click(`#choices .choice:nth-child(${(pick || 0) + 1})`).catch(() => {}); else if (s.dlg || s.pg) await page.mouse.click(422, 330); await page.waitForTimeout(120); } return false; };
   const tp = (x, z, yaw) => ev(([x, z, yaw]) => { const p = SH.actors.player; p.pos.set(x, SH.world.height(x, z), z); if (yaw != null) p.yaw = yaw; SH.cam.snapBehind(); }, [x, z, yaw]);
   const run = async (name, fn) => { try { await fn(); } catch (e) { await check(name + ' (crashed)', false, String(e).slice(0, 200)); } };
   await ev(() => { try { localStorage.clear(); } catch (e) {} });
@@ -80,13 +85,11 @@ const { chromium } = require('playwright'); const path = require('path'); const 
     await tp(98, 0, Math.PI / 2); await talkThrough(0, 40000); await tp(104, 3, Math.PI / 2); await page.waitForTimeout(300);
     await key('Tab'); await page.waitForTimeout(150); await key('b', 900); await page.waitForTimeout(400);
     await until(() => SH.actors.star.fallen, 6000); await check('Holding B draws the bow; releasing looses it; the low star falls', await ev(() => SH.actors.star.fallen));
-    await ev(() => { SH.test.pageHold = 200; }); await talkThrough(0, 120000);
-    await until(() => SH.story.step === 'stair', 90000); await talkThrough(0, 60000);
+    await advanceUntil(() => SH.story.step === 'stair' && !SH.story.busy, 0, 400000); await talkThrough(0, 30000);
     await check('Night, the palm, and dawn in the Square of Names play through to the Stair', await ev(() => SH.story.step === 'stair'));
   });
   await run('dawnhold', async () => {
-    await tp(2.4, 0.2); await page.waitForTimeout(500); await talkThrough(1, 120000);
-    await until(() => SH.story.step === 'dawnhold', 60000); await talkThrough(0, 60000);
+    await tp(2.4, 0.2); await advanceUntil(() => SH.story.step === 'dawnhold' && !SH.story.busy, 1, 300000);
     await check('The Stair leads to the Dawnhold', await ev(() => SH.story.step === 'dawnhold' && SH.world.inDawn(SH.actors.player.pos.z)));
     await check('The area card and the way-marker show the next goal', await ev(() => /Ilse|pavilion/.test(document.getElementById('goal').textContent)));
     await ev(() => { const m = SH.actors.npcs.find(q => q.id === 'maid'), p = SH.actors.player; p.pos.set(m.pos.x + 1.2, 0, m.pos.z); SH.cam.snapBehind(); });
@@ -94,8 +97,7 @@ const { chromium } = require('playwright'); const path = require('path'); const 
     await check('Ilse dresses her as Aurelle (gown, train, circlet)', await ev(() => SH.flags.dressed && SH.actors.player.over && !!SH.actors.player.over.train));
     await check('As Aurelle, STRIKE and BOW step back (she carries no weapons)', await ev(() => document.querySelector('.btn[data-act="attack"]').classList.contains('off')));
     await ev(() => { const r = SH.actors.npcs.find(q => q.id === 'rowan'), p = SH.actors.player, D = SH.dawn.DZ; r.walkTo = null; r.pos.set(16.3, 0, D + 4.2); p.pos.set(14.8, 0, D + 3.2); SH.cam.snapBehind(); });
-    await page.waitForTimeout(300); await key('e'); await talkThrough(0, 240000);
-    await until(() => SH.story.step === 'umbra', 120000); await talkThrough(0, 60000);
+    await page.waitForTimeout(300); await key('e'); await advanceUntil(() => SH.story.step === 'umbra' && !SH.story.busy, 0, 400000);
     await check('The painting, the Eclipse, and Rowan taken lead down into the Umbra', await ev(() => SH.story.step === 'umbra'));
   });
   await run('umbra', async () => {
@@ -114,12 +116,11 @@ const { chromium } = require('playwright'); const path = require('path'); const 
     await until(() => SH.umbra.dark && SH.umbra.dark.on, 60000); await talkThrough(0, 30000);
     await check('The summit wakes the Swallowing Dark', await ev(() => SH.umbra.dark.on));
     await ev(() => { const p = SH.actors.player, D = SH.umbra.DOOR; p.pos.set(D.x, D.top + 0.02, D.z - 2); p.vy = 0; p.air = false; });
-    await until(() => SH.flags.ranDark, 20000); await ev(() => { SH.test.pageHold = 200; }); await talkThrough(0, 240000);
-    await until(() => SH.story.step === 'ch1', 120000);
+    await until(() => SH.flags.ranDark, 20000); await advanceUntil(() => SH.story.step === 'ch1', 0, 400000);
     await check('Through the door of light: Vael, the shard, Caelum\'s half star, and on into Chapter 1', await ev(() => SH.story.step === 'ch1'));
   });
   await run('ch1', async () => {
-    await talkThrough(0, 120000); await until(() => SH.story.lead != null && !SH.story.busy, 120000);
+    await advanceUntil(() => SH.story.lead != null && !SH.story.busy, 0, 400000);
     await check('Starhaven: Caelum leads up the Lamp Road', await ev(() => SH.world.inStar(SH.actors.player.pos.x)));
     await ev(() => { const c = SH.actors.npcs.find(q => q.id === 'caelum'), p = SH.actors.player; SH.story.lead = 5; c.walkTo = null; c.pos.set(500, 0, 38); p.pos.set(500, 0, 35); });
     await until(() => SH.flags.ch1Square, 20000); await talkThrough(0, 60000);
@@ -137,7 +138,7 @@ const { chromium } = require('playwright'); const path = require('path'); const 
         const v = new THREE.Vector3(X + 6.5 - C[0] * 13, H + 3.2 + (0.5 - C[1]) * 5.6, SH.star.WALL.z - 0.46).project(SH.gfx.camera); return [(v.x * 0.5 + 0.5) * innerWidth, (-v.y * 0.5 + 0.5) * innerHeight]; }, k);
       if (pt) await page.mouse.click(pt[0], pt[1]); await page.waitForTimeout(500); }
     await until(() => SH.flags.mural, 30000); await check('Tapping the marks on the wall paints the constellation', await ev(() => !!SH.flags.mural));
-    await talkThrough(1, 240000);
+    await advanceUntil(() => SH.flags.tether != null && document.querySelector('#page h3').textContent.indexOf('END OF CHAPTER') >= 0, 1, 400000);
     await check('The mural named; the roof; the Tether; the Dawn marching: Chapter 1 ends', await ev(() => SH.flags.tether != null && SH.flags.muralName === 'Wren'));
   });
   await run('continue', async () => {
