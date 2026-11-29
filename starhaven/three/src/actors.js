@@ -76,6 +76,8 @@
     if (p.dashT > 0) { p.dashT -= dt; p.pos.x += p.dashV.x * dt; p.pos.z += p.dashV.z * dt; if (Math.random() < 0.8) S.fx.mote(v3(p.pos.x, p.pos.y + 0.9, p.pos.z), '#a888ff', 0.22, 0.3); }
     else if (canMove) { p.pos.x += p.vx * dt; p.pos.z += p.vz * dt; }
     p.speed = Math.hypot(p.vx, p.vz) * (canMove ? 1 : 0);
+    if (p.speed > 3 && !p.air && !S.world.inDawn(p.pos.z) && !S.world.inUmbra(p.pos.z) && !S.world.inStar(p.pos.x) && Math.random() < dt * 16)   // snow kicked up behind her running feet
+      S.fx.burst(v3(p.pos.x - Math.sin(p.yaw) * 0.2, p.pos.y + 0.08, p.pos.z - Math.cos(p.yaw) * 0.2), ['#ffffff', '#e8ecff'], 1, 1.2, 0.16, { up: 1.2, life: 0.45, grav: 4, drag: 2 });
     if (p.state === 'free' && p.speed > 0.3) p.yaw = S.dampAng(p.yaw, Math.atan2(p.vx, p.vz), T.turn, dt);
     // ---- the ground and walls
     const r = S.world.resolve(p.pos.x, p.pos.z, 0.38); p.pos.x = r[0]; p.pos.z = r[1];
@@ -85,6 +87,7 @@
     else { const gh = S.world.height(p.pos.x, p.pos.z); p.pos.y = S.damp(p.pos.y, S.world.onBridge(p.pos.x, p.pos.z) ? Math.max(gh, S.world.bridgeY(p.pos.x)) : gh, 20, dt); }
     // ---- her figure
     const f = p.fig; f.group.position.copy(p.pos); f.group.rotation.y = p.yaw;
+    p.squash = S.damp(p.squash || 0, 0, 12, dt); f.group.scale.set(1 + p.squash * 0.5, 1 - p.squash, 1 + p.squash * 0.5);   // a little squash when she lands hard
     const a = f.anim; a.speed = p.state === 'free' || p.state === 'bow' || p.state === 'scripted' ? p.speed : 0; a.armed = A.wolves.some(w => !w.dead && w.aggro);
     if (p.flipT > 0) p.flipT -= dt;
     a.mode = p.flipT > 0 ? 'roll' : p.air ? 'air' : p.state === 'attack' ? 'attack' : p.state === 'roll' ? 'roll' : p.state === 'bow' ? 'bow' : p.state === 'hurt' ? 'hurt' : (p.pose || 'idle');
@@ -107,7 +110,7 @@
     const U = S.umbra; p.vy = (p.vy || 0) - GRAV * dt * (p.dashT > 0 ? 0.2 : 1); p.pos.y += p.vy * dt;
     U.pushOut(p.pos);
     const g = U.groundAt(p.pos.x, p.pos.z, p.pos.y);
-    if (g > -Infinity && p.pos.y <= g && p.vy <= 0) { if (p.air && p.vy < -4) S.audio.sfx('step'); p.pos.y = g; p.vy = 0; p.air = false; p.jumps = 0; p.dashUsed = false; }
+    if (g > -Infinity && p.pos.y <= g && p.vy <= 0) { if (p.air && p.vy < -4) { S.audio.sfx('step'); p.squash = Math.min(0.16, -p.vy * 0.015); } p.pos.y = g; p.vy = 0; p.air = false; p.jumps = 0; p.dashUsed = false; }
     else if (g === -Infinity || p.pos.y > g + 0.05) { if (!p.air) p.coyote = p.vy <= 0 ? 0.12 : 0; p.air = true; }
     if (p.coyote > 0) p.coyote -= dt;
     if (p.pos.y < -24) S.story.event(S.umbra.dark && S.umbra.dark.on ? 'caught' : 'fell');
@@ -124,6 +127,7 @@
       if (!S.flags.toldCounter) { S.flags.toldCounter = true; S.ui.toast('Perfect dodge! Strike now to counter'); } A.perfect = (A.perfect || 0) + 1; }
     if (mag > 0.2) { p.rdx = mx / mag; p.rdz = mz / mag; } else { p.rdx = Math.sin(p.yaw); p.rdz = Math.cos(p.yaw); }
     p.yaw = Math.atan2(p.rdx, p.rdz); S.audio.sfx('roll');
+    S.fx.burst(v3(p.pos.x, p.pos.y + 0.15, p.pos.z), S.world.inUmbra(p.pos.z) ? ['#a888ff', '#ffffff'] : ['#ffffff', '#e8ecff'], 8, 2.2, 0.2, { up: 1.2, life: 0.5, grav: 4 });   // a spray as she goes down
   }
   function nearestFoe(p, r) { let b = null, bd = r; for (const w of A.wolves) { if (w.dead || w.gone) continue; const d = Math.hypot(w.pos.x - p.pos.x, w.pos.z - p.pos.z); if (d < bd) { bd = d; b = w; } } return b; }
   function hitFront(p) {
@@ -136,7 +140,7 @@
       const at = v3(w.pos.x - dx / (d || 1) * 0.3, w.pos.y + 0.75, w.pos.z - dz / (d || 1) * 0.3), dir = v3(dx / (d || 1), 0, dz / (d || 1));
       S.fx.burst(at, ctr ? ['#3ab8ff', '#9fe8ff', '#ffffff'] : ['#ffb830', '#ffe066', '#ff7a3a'], fin || ctr ? 18 : 9, fin || ctr ? 6 : 4, fin || ctr ? 0.34 : 0.24, { dir, life: 0.32 });
       S.fx.burst(at, ctr ? '#7fd8ff' : '#ffe066', 1, 0, fin || ctr ? 1.6 : 1.0, { life: 0.12 });   // the white star of the impact itself
-      if (fin || ctr) { S.cam.shake(0.85); A.hitstop = 0.1; S.fx.slow(0.28, 0.22); } else { S.cam.shake(0.35); A.hitstop = 0.06; }
+      if (fin || ctr) { S.cam.shake(0.85); A.hitstop = 0.1; S.fx.slow(0.28, 0.22); S.cam.punch = 1; } else { S.cam.shake(0.35); A.hitstop = 0.06; S.cam.punch = 0.5; }
     }
   }
   // the bright crescent of each cut: right to left, left to right, then the wide finishing sweep
@@ -279,6 +283,7 @@
         U.legs.forEach((l, i) => { l.rotation.x = (i === 0 || i === 3 ? s : -s) * Math.min(0.8, (sp + (w.state === 'lunge' ? 8 : 0)) * 0.12); });
         U.body.position.y = w.state === 'crouch' ? -0.18 : Math.abs(Math.cos(w.ph)) * 0.04; U.body.rotation.x = w.state === 'crouch' ? 0.15 : w.state === 'lunge' ? -0.12 : 0;
         U.tail.rotation.x = w.state === 'flee' ? 0.9 : Math.sin(w.t * 3) * 0.15; U.head.rotation.x = w.state === 'crouch' ? 0.35 : 0;
+        { const ht = w.t - w.st, hk = w.state === 'hurt' ? Math.max(0, 1 - ht / 0.4) : 0; U.body.rotation.z = Math.sin(ht * 32) * 0.3 * hk; U.body.position.y += Math.sin(Math.min(1, ht / 0.3) * Math.PI) * 0.18 * hk; U.head.rotation.y = Math.sin(w.t * 1.7) * 0.25 * (w.state === 'circle' ? 1 : 0); }   // a flinch and a hop when cut; a head that watches her
         }
       }
       if (w.warned && w.state !== 'crouch') { w.warned = false; S.fx.unwarn(w); }

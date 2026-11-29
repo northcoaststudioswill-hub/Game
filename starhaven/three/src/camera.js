@@ -64,7 +64,8 @@
       if (cam.lock) { const e = cam.lock, k = Math.min(0.32, 3 / (sep || 1)); _l.x += (e.pos.x - p.pos.x) * k; _l.z += (e.pos.z - p.pos.z) * k; _l.y += (e.pos.y - p.pos.y) * k * 0.5; }
       if (cam.blend > 0) { cam.blend -= dt; const k = S.smooth(S.clamp(1 - cam.blend / cam.blendT, 0, 1)); c.position.copy(_p); c.lookAt(_l); _q.copy(c.quaternion); c.position.lerpVectors(cam.fromPos, _p, k); c.quaternion.slerpQuaternions(cam.fromQ, _q, k); }
       else { c.position.copy(_p); c.lookAt(_l); }
-      setFov(S.lerp((S.gfx.portrait ? 72 : T.camFov) + cam.combatK * 3 + Math.max(0, 3.2 - cam.dist) * 8, S.gfx.portrait ? 60 : 46, cam.aimK));
+      cam.punch = S.damp(cam.punch || 0, 0, 10, dt);
+      setFov(-cam.punch * 5 + S.lerp((S.gfx.portrait ? 72 : T.camFov) + cam.combatK * 3 + Math.max(0, 3.2 - cam.dist) * 8, S.gfx.portrait ? 60 : 46, cam.aimK));
     }
     if (cam.shakeAmt) { c.position.x += (Math.random() - 0.5) * cam.shakeAmt * 0.4; c.position.y += (Math.random() - 0.5) * cam.shakeAmt * 0.4; }
     { const on = cam.mode === 'follow' && cam.aimK > 0.5 && !cam.lock, b = document.body.classList; if (on !== b.contains('aiming')) b.toggle('aiming', on); const full = on && p.draw >= 1; if (full !== b.contains('fulldraw')) b.toggle('fulldraw', full); }

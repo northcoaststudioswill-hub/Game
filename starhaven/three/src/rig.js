@@ -440,6 +440,10 @@
       geo.computeVertexNormals();
       const capM = M(geo, hc); capM.position.y = r * 0.97; J.head.add(capM);
       const sheen = M(new THREE.TorusGeometry(r * 0.72, r * 0.08, 4, 20, Math.PI * 0.9), hl, { ink: false }); sheen.rotation.set(-0.35, 0, Math.PI * 0.05); sheen.position.set(0, r * 1.55, r * 0.02); sheen.scale.set(1, 1, 0.6); J.head.add(sheen);
+      // the angel ring: a bright, broken band of light across the crown, the way anime draws shine on hair
+      const ringC = S.shade(hl, 1.35);
+      for (const [a0, len] of [[0.2, 0.55], [0.9, 0.5], [1.55, 0.6], [2.3, 0.45]]) { const seg = new THREE.Mesh(new THREE.TorusGeometry(r * 0.98, r * 0.035, 3, 8, len), new THREE.MeshBasicMaterial({ color: ringC, transparent: true, opacity: 0.75 }));
+        seg.rotation.set(Math.PI / 2 - 0.42, 0, a0 + Math.PI * 0.1); seg.position.set(0, r * 1.5, r * 0.08); seg.scale.set(1, 0.92, 1); J.head.add(seg); }
     }
     J.hc = V(0, r * 0.97, 0);
     const lock = o => { const l = new Lock(J, Object.assign({ col: hc }, o)); sims.push({ lock: l }); return l; };

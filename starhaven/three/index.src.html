@@ -177,6 +177,29 @@ body.talking #touch { display: none !important; }
   #title h1 { font-size: 42px; letter-spacing: .1em; } #title p { font-size: 15px; padding: 0 18px; } #title small { padding: 0 18px; }
 }
 #area h2 { text-shadow: 0 0 2px #2a1e34, 0 0 2px #2a1e34, 0 3px 0 #2a1e34, 0 0 22px rgba(60,40,90,.85); } #area p { text-shadow: 0 0 2px #2a1e34, 0 0 10px rgba(60,40,90,.9); color: #fff6ec; }
+/* ---- polish: an anime-styled interface (rounded panels, gold-edged, soft glow) and a gentle colour grade */
+#dialog { border-radius: 16px; padding: 14px 18px 16px 14px; background: linear-gradient(180deg, rgba(40,32,84,.97), rgba(18,14,42,.97));
+  box-shadow: inset 0 0 0 2px rgba(232,192,112,.85), 0 0 0 3px rgba(14,10,30,.9), 0 12px 34px rgba(0,0,0,.55), 0 0 24px rgba(160,130,255,.18); }
+#dialog::before { content: '\2726'; position: absolute; left: 50%; top: -11px; translate: -50% 0; color: var(--gold); font-size: 16px; text-shadow: 0 0 8px rgba(255,210,122,.8); }
+#dialog.narr { border-radius: 12px; box-shadow: inset 0 0 0 1px rgba(106,82,50,.6), 0 0 0 2px #6a5232, 0 8px 22px rgba(5,4,14,.45); }
+#dialog.narr::before { color: #8a6a3a; text-shadow: none; }
+#d-face { border-radius: 50%; box-shadow: 0 0 0 2px var(--gold), 0 0 0 4px rgba(14,10,30,.9), 0 0 16px rgba(255,210,122,.4); overflow: hidden; }
+#d-name { border-radius: 999px; padding: 3px 12px; box-shadow: 0 0 0 1px var(--ink), 0 2px 6px rgba(0,0,0,.35); }
+#d-text { text-shadow: 0 1px 0 rgba(0,0,0,.35); }
+.choice { border-radius: 10px; transition: transform .12s, box-shadow .12s; }
+.choice:hover, .choice.sel { transform: translateX(4px); }
+#goal { border-radius: 999px; padding: 5px 16px 6px; }
+#wings, #names { border-radius: 10px; }
+#prompt, #toast { border-radius: 999px; }
+#area h2 { text-shadow: 0 2px 0 var(--ink), 0 0 18px rgba(0,0,0,.6), 0 0 28px rgba(255,220,150,.35); }
+#page .sheet { border-radius: 10px; }
+#menu .card { border-radius: 18px; background: linear-gradient(180deg, rgba(40,32,84,.98), rgba(18,14,42,.98)); box-shadow: inset 0 0 0 2px rgba(232,192,112,.8), 0 0 0 3px rgba(14,10,30,.9), 0 14px 44px rgba(0,0,0,.6); }
+#menu button { border-radius: 10px; }
+#title button.big, #chapters button { border-radius: 10px; }
+#boss span { border-radius: 999px; overflow: hidden; } #boss b { border-radius: 999px; }
+/* the colour grade: a touch more saturation and a soft vignette, only when the picture setting can afford it */
+body:not(.lofi) #gl { filter: saturate(1.1) contrast(1.04); }
+body:not(.lofi) #stage::before { content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 1; background: radial-gradient(ellipse at 50% 45%, rgba(0,0,0,0) 55%, rgba(10,6,30,.28) 100%); }
 </style>
 </head>
 <body class="titling">

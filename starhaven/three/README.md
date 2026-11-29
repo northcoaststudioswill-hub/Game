@@ -113,6 +113,13 @@ inside it) and works offline.
   it's nearly on her. In Starhaven a tune comes back to the street a phrase at a time, one more with every lamp
   lit, and when the mural is finished the townsfolk come up to the square to see it.
 
+- **Polish, round four:** an anime "angel ring" of shine across every head of hair; snow kicked up behind her
+  running feet and a spray when she rolls; a punch of the camera's field of view on every cut that lands; wolves
+  flinch and hop when hit and turn their heads to watch her as they circle; a little squash when she lands hard.
+  The interface is rounded and gold-edged with a soft violet glow (round portraits, pill-shaped name tags, goal line
+  and prompts, a gold star on the dialogue box), and a gentle colour grade and vignette when the picture setting can
+  afford it.
+
 ## Saving and chapters
 
 The game remembers, in this browser, every part you have reached and the furthest one. The title screen has
