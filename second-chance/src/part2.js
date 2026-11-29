@@ -30,6 +30,7 @@
 
   /* ---------- who speaks ---------- */
   Object.assign(U.SPEAK, {
+    holloway: { name: 'MRS. HOLLOWAY', kind: 'holloway', bg: 0x1a1420, cls: 'dark' },
     usher: { name: 'USHER', kind: 'usher', bg: 0x2a2a30, cls: 'dark' }, cole: { name: 'BROTHER COLE', kind: 'cole', bg: 0x2a2a30, cls: 'dark' },
     almoner: { name: 'THE ALMONER', kind: 'almoner', bg: 0x15151f, cls: 'dark' }, tommy: { name: 'TOMMY ROURKE', kind: 'tommy', bg: 0x4a4638, cls: '' },
     rosa: { name: 'ROSA FELD', kind: 'rosa', bg: 0x3a3048, cls: '' }, ida: { name: 'IDA KRUPA', kind: 'ida', bg: 0x4a3a2a, cls: '' },
@@ -56,7 +57,8 @@
     { id: 'deed', title: 'THE BOOK IS A DEED', text: 'Josie: everyone who signs Mercy\'s book at the door signs themselves over. Whoever holds it holds them. Burn it, and they belong to nobody.' },
     { id: 'loading', title: 'THE LOADING', text: 'Ten-fifty, Lock 4. The Almoner reads the names and carries the book. Josie will be in the line.' },
     { id: 'watched', title: 'MEN IN GREY BOWLERS', text: 'A kid in the market, Nicky Lark: men in grey coats and bowlers pay a dollar a night to watch the street for a courier in a scarf.' },
-    { id: 'card', title: 'THE CARD', text: '"No. 1, The Rise. Midnight. Bring nothing." Engraved on cream card, no stamp. There is no Rise in this city.', monday: true }
+    { id: 'card', title: 'THE CARD', text: '"No. 1, The Rise. Midnight. Bring nothing." Engraved on cream card, no stamp. There is no Rise in this city.', monday: true },
+    { id: 'first', title: 'THE FIRST NAME', text: 'GREER, OTIS. The Lethe, Ferry Street. On the house. One name a night, for Mrs. Holloway, who holds the pen.', monday: true }
   ];
   const SAT_CLUES = 10;
   S.CLUES = CLUES.length;
@@ -84,7 +86,7 @@
     { id: 'employer', title: 'WHO DOES TALLY WORK FOR?', who: 'What the street says', start: () => SC.rumoursKnown(F).length > 0,
       get steps() { const n = SC.rumoursKnown(F).length; return SC.rumoursKnown(F).map(r => ['rum_' + r.id, '\u201c' + r.note + '\u201d', 'note']).concat([['tally_put', F.sunday ? (n >= 3 ? 'Put it to his face, at a mark: ASK TALLY.' : 'Hear more of it (' + n + ' of 7). Three will do.') : 'Hear more of it, then put it to his face. On Sunday.']]); } },
     { id: 'account', main: true, title: 'THE ACCOUNT', who: 'Monday', start: () => F.monday, steps: [['m_nell', 'Nell\'s stall, at dusk.'], ['m_grey', 'The men in grey.'], ['c_card', 'The card one of them dropped.'], ['midnight', 'Wait for midnight.'],
-      ['v_hill', 'The Rise: the west end of Canal Street, where there was only brick.'], ['m_patrol', 'The gate on the second landing.'], ['m_door', 'The house at the top.']] },
+      ['v_hill', 'The Rise: the west end of Canal Street, where there was only brick.'], ['m_patrol', 'The gate on the second landing.'], ['m_door', 'The house at the top.'], ['m_met', 'Up the stairs: whoever holds the pen.'], ['m_deal', 'Her terms.']] },
     { id: 'iou', title: 'TALLY\'S IOUS', who: 'The dead leave them lying around', start: () => F.met_nell, steps: [['iou_all', () => 'Find them: ' + S.IOUS.filter((q, j) => F['iou_' + j]).length + ' of ' + S.IOUS.length + '.']] },
     { id: 'sunday', title: 'SUNDAY', who: 'Next', later: true, start: () => F.debrief && !F.sunday, steps: [['x_hask', 'The lock-keeper, Hask. Nell owes him a visit.'], ['x_bridge', 'The man on the lift bridge.'], ['x_book', 'Mercy\'s book.']] }
   ];
@@ -121,6 +123,7 @@
   }
   const HAND = 'italic 700 19px "Comic Sans MS", cursive', TYPE = '700 14px monospace', HEAD = '900 17px Impact, sans-serif';
   const ART = {
+    first: () => paper('first', [['GREER, OTIS', HEAD], ['The Lethe, Ferry Street', TYPE], ['on the house', HAND]], 'OWED', '#e8dcc0'),
     card: () => paper('card', [['No. 1, The Rise', HEAD], ['Midnight.', TYPE], ['Bring nothing.', HAND]], 'BY HAND', '#ece4cf'),
     parcel: () => paper('parcel', [['THE ALMONER', HEAD], ['LONG NIGHT CHAPEL', TYPE], ['CANAL STREET', TYPE], ['BY HAND, AFTER THE HYMN', TYPE], ['booked by: J.', HAND]], 'BY HAND', '#d9c49a'),
     tally: () => U.pic('clerk', 'neutral'),
@@ -205,7 +208,7 @@
 
   /* ---------- objectives: what next, and where (in this area, or the way out toward it) ---------- */
   const WAYOUT = { canal: { market: [-17, 0, -18.4], chapel: [-17, 0, -18.4], diner: [-32, 0, 15.9] }, market: { canal: [0, 0, 1.6], chapel: [7.6, 0, -65], diner: [0, 0, 1.6] },
-    chapel: { market: [19.2, 6, -3], canal: [19.2, 6, -3], diner: [19.2, 6, -3] }, diner: { canal: [0, 0, -4.7], market: [0, 0, -4.7], chapel: [0, 0, -4.7] }, block: {}, hill: { canal: [0, 0, 33.8] } };
+    chapel: { market: [19.2, 6, -3], canal: [19.2, 6, -3], diner: [19.2, 6, -3] }, diner: { canal: [0, 0, -4.7], market: [0, 0, -4.7], chapel: [0, 0, -4.7] }, block: {}, hill: { canal: [0, 0, 33.8], house: [-3, 9.6, -18.4] }, house: { hill: [0, 0, 9.8], canal: [0, 0, 9.8] } };
   WAYOUT.canal.hill = [-40.4, 0, 12];
   function aim(area, x, y, z) {
     S.goalArea = area === 'market' && z < -58.4 ? 'lane' : area;
@@ -460,7 +463,7 @@
     IOUS.forEach((q, j) => { if (q[0] !== id) return; W.addCollectible({ id: 'iou' + j, kind: 'iou', x: q[1], y: q[2], z: q[3], avail: () => !F['iou_' + j], take() {
       F['iou_' + j] = 1; pl.scrip += 15; const n = IOUS.filter((r, k) => F['iou_' + k]).length; if (n === IOUS.length) F.iou_all = 1; save();
       U.toast("TALLY'S IOU " + n + '/' + IOUS.length + '. *+15 SCRIP*', 3); } }); });
-    if (id === 'canal') { if (F.monday) popCanalMonday(); else if (F.sunday) popCanalSunday(); else popCanal(); } else if (id === 'hill') popHill(); else if (id === 'market') popMarket(); else if (id === 'chapel') popChapel(); else if (id === 'diner') popDiner();
+    if (id === 'canal') { if (F.monday) popCanalMonday(); else if (F.sunday) popCanalSunday(); else popCanal(); } else if (id === 'hill') popHill(); else if (id === 'house') popHouse(); else if (id === 'market') popMarket(); else if (id === 'chapel') popChapel(); else if (id === 'diner') popDiner();
     U.dropCivBarks(); if (F.arrived && !S.dawn && !F.monday) popTalk(); else talkers = [];   // on Monday the street stays indoors
     if (F.monday && id !== 'hill' && G.tod.id === 'monday') G.scene.fog.density = 0.024;
     // music through the walls: the Owl Diner's radio, and the hymn on Saturday before the crypt
@@ -1178,7 +1181,9 @@
     if (!F.v_hill) return ['THE WEST END OF CANAL STREET. THERE WAS ONLY BRICK THERE.', aim('canal', -40.2, 0, 12)];
     if (!F.m_patrol) return ['UP THE RISE', aim('hill', 31, 6.4, -2)];
     if (!F.m_door) return ['THE HOUSE AT THE TOP', aim('hill', -3, 9.6, -17.8)];
-    return ['MONDAY, TO BE CONTINUED', null];
+    if (!F.m_met) return ['UP THE STAIRS. SHE\'S WAITING.', aim('house', 0, 3.6, -15.2)];
+    if (!F.m_deal) return ['MRS. HOLLOWAY', aim('house', 0, 3.6, -15.2)];
+    return ['TUESDAY NIGHT: THE LETHE. OTIS GREER OWES.', null];
   }
   function popCanalMonday() {
     mark('cross', -9.2, 0, 9.4);
@@ -1242,9 +1247,72 @@
       { who: 'cap', text: knew >= 5 ? '*"Mr. Tally tells me you have been asking the whole street who he works for. You might have asked me. I hold the pen."*' : '*"I hold the pen, dear. Mr. Tally only keeps the books."*' },
       { who: 'hero', text: 'He tells you a lot.' },
       { who: 'cap', text: '*"He tells me everything. That is what a clerk is for. Come up. And shut the door behind you: it lets the fog in."*' },
-      { who: 'cap', text: 'Dez went in. The door shut behind him without anybody touching it.' }], () => { fade(true); after(1.2, endMondayOne); });
+      { who: 'cap', text: 'Dez went in. The door shut behind him without anybody touching it.' }], () => { scene(false); S.cp = { area: 'house', at: 'hall' }; S.go('house', 'hall'); });
+  }
+  /* Inside: Mrs. Holloway, who holds the pen. Questions first, as many as Dez likes; then her terms */
+  let hollo = null;
+  function popHouse() {
+    after(0.6, () => { if (!F.ch_m12) { F.ch_m12 = 1; save(); U.chapter(12, 'THE PEN', 'MONDAY'); } });
+    hollo = person('holloway', 0, 3.6, -18.2, 0, t => F.m_met ? P.idle(t) : P.study(t), { look: true, face: 'neutral' });
+    W.addInteract({ id: 'hollo', x: 0, y: 3.6, z: -15.4, fx: 0, fz: -18.2, r: 2.2, label: 'TALK', marker: 'clue', mh: 2.4, when: () => !F.m_met, act: meetHolloway });
+    W.addInteract({ id: 'hollo2', x: 0, y: 3.6, z: -15.4, fx: 0, fz: -18.2, r: 2.2, label: 'TALK', when: () => F.m_met, act: () => U.say([{ who: 'holloway', text: SC.pick(['Tuesday night, Mr. Calloway. The Lethe. Mind the step.', 'You are still here. The fog does not wait, and neither, I find, do I.', 'Mr. Tally will be at the marks. Do try not to make him smile; it frightens the customers.']) }]) });
+    if (!F.m_inside) flag('m_inside');
+  }
+  function meetHolloway() {
+    flag('m_met'); scene(true); if (hollo) { face(hollo, pl.pos.x, pl.pos.z); hollo.pose = t => P.talk(t * 0.6); } pl.yaw = Math.atan2(0 - pl.pos.x, -18.2 - pl.pos.z);
+    cam.orbit(v3(0, 4.9, -16.6), 4.4, 0.14, 0.6, PI + 0.75, 40);   // the two of them across the desk, her face in the lamp
+    const asked = {}, Q = [
+      { k: 'what', label: '"What are you?"', lines: [{ who: 'holloway', text: 'A lender. That is all I have ever been. This city borrowed its first stones from me, and its river, and the hill it says it does not have. I keep the accounts.' },
+        { who: 'hero', text: 'For who?' }, { who: 'holloway', text: 'For the city. Everyone in it is in my book, Mr. Calloway. Most of them pay without noticing. A few, like you, notice.' }] },
+      { k: 'me', label: '"What am I?"', lines: [{ who: 'holloway', text: 'A loan. A short one, at a poor rate. On Friday night a man in this city was owed a death, and I advanced him a little life against it. Mr. Tally delivered it. You are wearing it.' },
+        { who: 'hero', face: 'hurt', text: 'And when it runs out?' }, { who: 'holloway', text: 'Then we settle. Everybody settles. You will find I am fair about it, which is worse.' }] },
+      { k: 'josie', label: '"Josie."', lines: () => [{ who: 'holloway', text: 'Your sister borrowed against her own name eleven years ago, from a woman who borrowed from me. Mother Mercy defaulted on Sunday.' },
+        F.burned ? { who: 'holloway', text: 'You burned the paper. Your sister is free of Mercy, and of me. Her debt went where the paper went: to the one who struck the match. You did not know that. I thought you would like to.' }
+          : { who: 'holloway', text: 'You brought me the paper. Your sister is free of Mercy. She is not free of me; nobody is. But I am a patient lender, and she is a poor risk.' },
+        { who: 'hero', face: 'angry', text: 'Leave her out of it.' }, { who: 'holloway', text: 'That is entirely up to you, Mr. Calloway. That is rather the point of this conversation.' }] },
+      { k: 'grey', label: '"The men in grey."', lines: [{ who: 'holloway', text: 'Adjusters. When a sum is wrong, they come and make it right. They do not enjoy it, and they do not stop.' }, { who: 'hero', text: 'I stopped thirteen of them.' }, { who: 'holloway', text: 'You delayed thirteen of them. They are on their way back up the hill as we speak, and they will be very polite about it.' }] },
+      { k: 'tally', label: '"Tally."', when: () => F.tally_put, lines: [{ who: 'holloway', text: 'He told me you asked him who he works for, and that he gave you seven answers and an eighth for nothing.' }, { who: 'holloway', text: 'He has never given anybody anything for nothing in four hundred years. I believe he likes you. I should watch that, if I were you.' }] }];
+    const ask = () => {
+      const left = Q.filter(q => !asked[q.k] && (!q.when || q.when()));
+      U.say([{ who: 'holloway', text: Object.keys(asked).length ? SC.pick(['What else?', 'Go on.', 'You have more. I can see it on you.']) : 'You have questions. Ask them. I do not charge for answers. I charge for everything that comes after.', choices: left.map(q => ({ label: q.label, fn: () => { S.hq = q; } })).concat([{ label: '"What do you want from me?"', fn: () => { S.hq = null; } }]) }], () => {
+        const q = S.hq; if (!q) { terms(); return; } asked[q.k] = 1; U.say(typeof q.lines === 'function' ? q.lines() : q.lines, ask);
+      });
+    };
+    U.say([{ who: 'cap', text: 'She was writing when he came up the stairs, and she finished the line before she looked up. Old, the way a cathedral is old. Black silk, a white collar, hair the colour of ash. The pen was a plain black one. It did not look as if it had ever run dry.' },
+      { who: 'holloway', text: 'Mr. Calloway. Sit down. You have had a long weekend, and you were dead for most of it.', choices: [
+        { label: 'Sit.', lines: [{ who: 'hero', text: 'Since you ask.' }] },
+        { label: 'Stay standing.', lines: [{ who: 'hero', face: 'smirk', text: 'I\'ve been lying down since Friday. Underground, mostly.' }, { who: 'holloway', text: 'As you like. The chair will wait. Chairs here are very patient.' }] }] }], ask);
+  }
+  function terms() {
+    U.say([{ who: 'holloway', text: 'Your account stands open. One life, advanced on Friday night, and whatever Sunday cost me, which was not nothing.' },
+      { who: 'holloway', text: 'Mr. Tally collects for me. He is very good and very old and he has a great many names to see to. I find I need someone who can walk into a room full of Hollows and walk out again.' },
+      { who: 'holloway', text: 'So: collect for me. One name a night, from this book. Each one is owed. How you collect is your affair: my way, or yours. Each name you bring in comes off what you owe.' },
+      { who: 'hero', text: 'And your way is?' }, { who: 'holloway', text: 'You have met my way. It wears a grey coat.', choices: [
+        { label: 'Take the job.', fn: () => { F.deal = 'took'; }, lines: [{ who: 'hero', text: 'One name a night.' }, { who: 'holloway', text: 'One name a night. Mr. Tally will see you at the marks, as before. He will be insufferable about it.' }] },
+        { label: 'Refuse.', fn: () => { F.deal = 'refused'; }, lines: [{ who: 'hero', face: 'angry', text: 'Find another courier.' }, { who: 'holloway', text: 'There are no other couriers, Mr. Calloway. Not for this. You will collect whether you take the job or not: it is what you are now. The only question is who keeps the receipts.' }] }] },
+      { who: 'holloway', text: 'Here is the first.' },
+      { who: 'cap', text: 'She turned the book round on the desk. The ink on the last line was still wet: *GREER, OTIS. THE LETHE, FERRY STREET. ON THE HOUSE.*' },
+      { who: 'hero', face: 'shock', text: '...Otis.' },
+      { who: 'holloway', text: '"Dead men drink free." He said it to you on Friday. He has been saying it across that bar for thirty years, Mr. Calloway, and every one of those drinks went in my book.' },
+      { who: 'holloway', text: 'Tuesday night. The Lethe. Mind the step.' }], () => {
+      flag('m_deal'); know('first'); if (hollo) hollo.pose = t => P.study(t); scene(false);
+      after(1.2, () => { fade(true); after(1.4, endMonday); });
+    });
+  }
+  function endMonday() {
+    fade(false);   // the card has its own dark: the fade would hide it
+    const st = pl.stats;
+    U.openMenu('<div class="card"><div class="tag">MONDAY NIGHT</div><h2 style="margin-top:8px">END OF MONDAY</h2><p>Mrs. Holloway holds the pen. Your account is open. ' + (F.deal === 'took' ? 'You took the job.' : 'You refused the job; she wrote it down and gave you a name anyway.') + ' The first name in the book: Otis Greer.</p>' +
+      stats('<tr><td>TIME</td><td>' + Math.floor(S.time / 60) + ' min ' + ('0' + Math.floor(S.time % 60)).slice(-2) + ' s</td></tr><tr><td>PATH</td><td>' + SC.PATHS[pl.path].name + '</td></tr>' +
+      '<tr><td>GREY MEN PUT DOWN</td><td>' + (st.greys || 0) + '</td></tr><tr><td>BLOWS THEY BLOCKED</td><td>' + (st.blocked || 0) + '</td></tr><tr><td>THE BOOK, ON SUNDAY</td><td>' + (F.burned ? 'Burned' : 'Given to Mr. Tally') + '</td></tr>' +
+      '<tr><td>HER TERMS</td><td>' + (F.deal === 'took' ? 'Taken' : 'Refused') + '</td></tr><tr><td>WHAT THE STREET SAYS</td><td>' + (SC.rumoursKnown ? SC.rumoursKnown(F).length : 0) + ' of 7</td></tr><tr><td>CHALLENGE</td><td>' + SC.diff().name + '</td></tr>') +
+      '<p class="sub">To be continued: Tuesday night, the Lethe. You can keep walking the house, the Rise and Canal Street.</p>' +
+      '<div class="row"><div class="mbtn y" data-go="k">KEEP WALKING</div><div class="mbtn s" data-go="t">TITLE</div></div></div>',
+      { k: () => { U.closeMenu(); fade(false); pl.control = true; objective(); }, t: () => { U.closeMenu(); SC.toTitle(); } });
+    U.freeze = true;
   }
   function endMondayOne() {
+    fade(false);
     const st = pl.stats;
     U.openMenu('<div class="card"><div class="tag">MONDAY NIGHT</div><h2 style="margin-top:8px">TO BE CONTINUED</h2><p>The house at the top of the Rise. Somebody up the stairs who holds the pen. Monday is not over.</p>' +
       stats('<tr><td>TIME</td><td>' + Math.floor(S.time / 60) + ' min ' + ('0' + Math.floor(S.time % 60)).slice(-2) + ' s</td></tr><tr><td>PATH</td><td>' + SC.PATHS[pl.path].name + '</td></tr>' +
@@ -1562,7 +1630,7 @@
     G.setTime(F.monday ? 'monday' : F.sunday ? 'sunday' : 'night'); enter(S.cp.area, S.cp.at); pl.control = true; U.showHud(true); SC.emit('letterbox', false);
     pl.model.setSatchel(!!F.met_nell && !F.opened);
     if (F.sunday && (F.hask_done || F.pruitt_done)) F.josie_note = 1;
-    if (F.monday) after(0.8, () => U.chapter(F.v_hill ? 11 : 10, F.v_hill ? 'THE RISE' : 'THE ACCOUNT', 'MONDAY'));
+    if (F.monday) after(0.8, () => U.chapter(F.m_door ? 12 : F.v_hill ? 11 : 10, F.m_door ? 'THE PEN' : F.v_hill ? 'THE RISE' : 'THE ACCOUNT', 'MONDAY'));
     else if (!F.ending) after(0.8, () => chapterCard(!F.sunday ? (F.inside ? 2 : 1) : F.josie_done ? 4 : 3)); document.getElementById('toast').classList.remove('on');
     if (W.areaId === 'chapel' && !F.e_crypt) S.music = F.list ? null : 'hymn';
     objective();

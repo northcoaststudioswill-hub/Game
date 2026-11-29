@@ -1,5 +1,24 @@
 # Second Chance: changelog
 
+## v0.28.0 (Nov 29 2026): the woman who holds the pen
+
+Monday's second part: through the door at the top of the Rise.
+
+- **The house.** A tall hall with a clock stopped at a quarter to twelve and a staircase up through it; at the top,
+  open to the hall over a gallery rail, her study: walls of ledgers from floor to ceiling, a great desk, and the city
+  in the window.
+- **Mrs. Holloway**, the city's oldest creditor. The city borrowed its first stones from her, and its river, and the
+  hill it says it does not have; Mother Mercy borrowed from her; Mr. Tally keeps her books. Ask her as much as you
+  like (what she is, what Dez is, Josie, the men in grey, and Tally, if you put the rumours to him on Sunday); her
+  answers depend on what you did with Mercy's book.
+- **Her terms:** work off the debt. Collect for her, one name a night, her way or yours. Take the job or refuse it:
+  she writes the answer down either way, and turns the book round to show you the first name. It is someone you know.
+- **END OF MONDAY**, and Tuesday night waits at the Lethe.
+- Fixes on the way: the card at the end of a night is no longer hidden under the fade to black; Greer, Holloway and
+  Rise keep their capitals.
+- `MON=1` now plays through the house to the end of Monday (`REFUSE=1` to turn her down); the camera sweep covers the
+  house.
+
 ## v0.27.0 (Nov 29 2026): Monday, the account comes due
 
 A third night begins. The end of Sunday now says ON TO MONDAY.

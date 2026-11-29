@@ -373,14 +373,18 @@ const path = require('path');
       BOT.path([[0, 26], [0, 12], [0, 6], [6, 5], [12, 5], [22, 5], [27, 5]]); BOT.go(30, 2, { until: () => !!SC.story.enc }); n = 0; while (n++ < 100 && !SC.story.enc) BOT.step(2);
       r.patrolStarted = !!F().m_patrol_seen; BOT.fight(300); BOT.wait(2); BOT.taps(); BOT.wait(2); BOT.taps(); r.gate = !!F().m_patrol;
       BOT.path([[30, -3], [29, -9], [24, -9], [14, -9], [6, -9], [0, -9], [-3, -12], [-3, -16.6]]); BOT.go(-3, -17.6, { tol: 0.5 }); BOT.use('m_door');
-      n = 0; while (n++ < 600 && !SC.ui.menuOpen) { if (SC.ui.blocking()) BOT.taps(); else BOT.step(2); }
-      r.endCard = SC.ui.menuOpen && /TO BE CONTINUED/.test(document.getElementById('menu').textContent);
+      n = 0; while (n++ < 400 && SC.world.areaId !== 'house') { if (SC.ui.blocking()) BOT.taps(); else BOT.step(2); } BOT.wait(1.5); BOT.taps(); r.house = SC.world.areaId;
+      // up the stairs, and every question before her terms
+      BOT.path([[0, 5], [0, -1], [0, -9], [0, -12], [0, -14.6]]); BOT.choice = a.refuse ? 1 : 0; BOT.use('m_met'); BOT.choice = 0;
+      n = 0; while (n++ < 900 && !SC.ui.menuOpen) { if (SC.ui.blocking()) BOT.taps(); else BOT.step(2); }
+      r.deal = SC.flags.deal; r.first = !!SC.flags.c_first;
+      r.endCard = SC.ui.menuOpen && /END OF MONDAY/.test(document.getElementById('menu').textContent);
       r.stats = { greys: SC.player.stats.greys || 0, blocked: SC.player.stats.blocked || 0, hpLow: Math.round(BOT.hpLow) + ' of ' + SC.player.maxHp(), chances: SC.player.stats.chances || 0 };
       return { r, log: BOT.log, minD: +BOT.minD.toFixed(2), camWalls: BOT.cam.follow + BOT.cam.cine, off: BOT.off, frames: BOT.total };
-    }, { id: pathId, gave: !!process.env.GAVE });
+    }, { id: pathId, gave: !!process.env.GAVE, refuse: !!process.env.REFUSE });
     await snap('mon-end');
     console.log(JSON.stringify(out, null, 1)); console.log(errs.length ? 'ERRORS:\n' + errs.slice(0, 10).join('\n') : 'no console errors');
-    const R = out.r, pass = R.dusk === 'monday' && R.fightStarted && R.greyDone && R.midnight && R.hill === 'hill' && R.patrolStarted && R.gate && R.endCard && !errs.length && out.camWalls === 0 && out.minD >= 1.2 && !out.log.some(l => !l.startsWith('ok'));
+    const R = out.r, pass = R.dusk === 'monday' && R.fightStarted && R.greyDone && R.midnight && R.hill === 'hill' && R.patrolStarted && R.gate && R.house === 'house' && R.deal && R.first && R.endCard && !errs.length && out.camWalls === 0 && out.minD >= 1.2 && !out.log.some(l => !l.startsWith('ok'));
     console.log(pass ? 'PASS' : 'FAIL'); await browser.close(); process.exit(pass ? 0 : 1);
   }
   /* WANDER=1: how much of the street's talk a person hears just by walking about. A Saturday, twice round: Canal

@@ -394,8 +394,8 @@
      the way on; lane 3 back west, to the garden and the house (9.6 m). The fog is thick at the bottom and thins. */
   W.AREAS.hill = {
     name: 'THE RISE', limits: [-15, -33, 39, 35],
-    spawns: { stair: [0, 0, 30.5, PI], landB: [32, 6.4, 2, PI], top: [0, 9.6, -9, PI] },
-    exits: [{ to: 'canal', at: 'rise', box: [-1.6, 33.4, 1.6, 34.4], label: 'CANAL STREET' }],
+    spawns: { stair: [0, 0, 30.5, PI], landB: [32, 6.4, 2, PI], top: [0, 9.6, -9, PI], door: [-3, 9.6, -16.8, 0] },
+    exits: [{ to: 'canal', at: 'rise', box: [-1.6, 33.4, 1.6, 34.4], label: 'CANAL STREET' }, { to: 'house', at: 'hall', box: [-3.8, -19.0, -2.2, -18.6], y: 9.6, label: 'THE HOUSE', when: () => SC.flags && SC.flags.m_door }],
     dry: () => true, underRoof: () => false, surface: () => 'conc',
     build(K) {
       const { B, D, cyl, building, sign, solid, ramp } = K, STONE = 0x6e695f, PALE = 0x8a8478, IRON = 0x1f2228, HOUSE = 0x4a4252, BASE = 0x3a3440;
@@ -455,6 +455,52 @@
       G.addLamp(-3, 9.6 + 2.4, -17.6, 0xffd9a0, 1.1, 7); B('concrete', -4.6, -18.95, -1.4, -17.8, 9.6, 9.9, PALE, { outline: 0.03 });
       // the fog: thick at the bottom, thinning as you climb
       W.dyn.push(() => { if (W.areaId !== 'hill' || !SC.player) return; const y = SC.player.pos.y; G.scene.fog.density = SC.lerp(0.036, 0.012, SC.clamp(y / 9.6, 0, 1)); });
+    }
+  };
+  /* ---------- Monday: inside the house at the top of the Rise ----------
+     A tall hall with a clock that stopped at a quarter to twelve, a stair up through it, and at the top, open to the hall
+     over a gallery rail, the study: walls of ledgers, a great desk, a window full of the city. */
+  W.AREAS.house = {
+    name: 'THE HOUSE ON THE RISE', limits: [-8, -20.6, 8, 9.8],
+    spawns: { hall: [0, 0, 6.4, PI], study: [0, 3.6, -11.6, PI] },
+    exits: [{ to: 'hill', at: 'door', box: [-1.2, 9.6, 1.2, 10.2], label: 'THE RISE' }],
+    underRoof: () => true, dry: () => true, surface: () => 'wood',
+    build(K) {
+      const { B, D, cyl, solid, ramp } = K, WALL = 0x6a5a56, DARK = 0x1a1418, WOOD = 0x4a2e1e, PAPER = 0xe8dcc0;
+      // floor, walls, ceiling: a box the camera stays inside
+      D('wood', 0, -0.05, -5.4, 16.8, 0.1, 31.2, 0x4a3424, { outline: 0 });
+      B('brick', -8.6, -21.4, -8, 10.6, 0, 9, WALL, { outline: 0 }); B('brick', 8, -21.4, 8.6, 10.6, 0, 9, WALL, { outline: 0 });
+      B('brick', -8.6, -21.4, 8.6, -20.8, 0, 9, WALL, { outline: 0 }); B('brick', -8.6, 10, -1.2, 10.6, 0, 9, WALL, { outline: 0 }); B('brick', 1.2, 10, 8.6, 10.6, 0, 9, WALL, { outline: 0 });
+      B('brick', -1.2, 10, 1.2, 10.6, 2.8, 9, WALL, { outline: 0 }); D('wood', 0, 1.4, 10.3, 2.3, 2.8, 0.12, 0x2a1810, { outline: 0.03 }); solid(-1.2, 10.1, 1.2, 10.6, 0, 2.8);   // the front door, shut behind him
+      B('flat', -8.6, -21.4, 8.6, 10.6, 8.6, 8.9, 0x15121a, { outline: 0 });
+      // the hall: a runner on the boards, portraits gone dark, the clock that stopped
+      D('flat', 0, 0.012, 3, 2.6, 0.02, 13, 0x5a1e22, { outline: 0 });
+      B('wood', -7.9, 3.2, -7.1, 4.4, 0, 2.6, WOOD, { outline: 0.04 }); cyl('glow', -7.08, 2.05, 3.8, 0.34, 0.34, 0.04, PAPER, { seg: 20, rz: PI / 2 });
+      D('flat', -7.05, 2.12, 3.8, 0.02, 0.26, 0.03, 0x15121a, { outline: 0, rx: 0.2 }); D('flat', -7.05, 1.98, 3.86, 0.02, 0.03, 0.2, 0x15121a, { outline: 0 });
+      [[-7.96, 3.4, -0.5], [7.96, 3.4, 1], [7.96, 3.4, 6], [-7.96, 3.4, 7.4]].forEach(f => D('flat', f[0], f[1], f[2], 0.06, 1.5, 1.1, 0x241a14, { outline: 0.03 }));
+      cyl('metal', 0, 7.4, 3, 0.02, 0.02, 2.4, 0x23262c, { seg: 4, outline: 0 }); cyl('glow', 0, 6.1, 3, 0.6, 0.3, 0.4, 0xffd9a0, { seg: 10 }); G.addLamp(0, 5.6, 3, 0xffcf90, 1.5, 15);
+      // sconces down both walls of the hall
+      [[-7.9, 0.5], [-7.9, 7.5], [7.9, 0.5], [7.9, 7.5], [-7.9, -6], [7.9, -6]].forEach(q => { D('glow', q[0] + (q[0] < 0 ? 0.08 : -0.08), 2.6, q[1], 0.1, 0.3, 0.2, 0xffd9a0, { outline: 0 }); G.addLamp(q[0] + (q[0] < 0 ? 0.8 : -0.8), 2.6, q[1], 0xffcf90, 0.8, 7); });
+      // the stair, up through the hall to the study, with a rail that climbs beside it
+      ramp('wood', -2, -10, 2, -2, 0, 3.6, 0, 'z', 0x4a3020, { steps: true });
+      ramp('wood', -2.3, -10, -2, -2, 0, 4.6, 1.0, 'z', WOOD); ramp('wood', 2, -10, 2.3, -2, 0, 4.6, 1.0, 'z', WOOD);
+      // the study: the floor above the back of the hall, open to it over a gallery rail
+      B('wood', -8, -20.8, 8, -10, 0, 3.6, 0x2a1c14, { outline: 0.05 }); D('flat', 0, 3.612, -15.4, 15.8, 0.02, 10.6, 0x3a2a20, { outline: 0 });
+      [[-8, -2.3], [2.3, 8]].forEach(r => { solid(r[0], -10.12, r[1], -9.9, 3.6, 4.75, { cam: false }); D('wood', (r[0] + r[1]) / 2, 4.7, -10, r[1] - r[0], 0.08, 0.12, WOOD, { outline: 0 }); for (let x = r[0] + 0.2; x < r[1]; x += 0.45) D('wood', x, 4.15, -10, 0.05, 1.1, 0.05, WOOD, { outline: 0 }); });
+      // walls of ledgers, floor to ceiling, east and west
+      const spines = G.canvasTex(512, 256, (g, w, h) => { const rnd = SC.seeded(1729); g.fillStyle = '#120e0c'; g.fillRect(0, 0, w, h);
+        for (let row = 0; row < 4; row++) { let x = 0; while (x < w) { const bw = 8 + rnd() * 14, c = ['#3a1e1a', '#1e2a22', '#2a2230', '#4a3a24', '#1a1a20'][Math.floor(rnd() * 5)]; g.fillStyle = c; g.fillRect(x, row * 64 + 6, bw - 1, 54); g.fillStyle = 'rgba(220,190,120,0.5)'; g.fillRect(x + 2, row * 64 + 14, bw - 5, 2); g.fillRect(x + 2, row * 64 + 46, bw - 5, 2); x += bw; } } }, true);
+      [[-7.95, PI / 2], [7.95, -PI / 2]].forEach(q => { const m = new THREE.Mesh(new THREE.PlaneGeometry(10, 4.8), new THREE.MeshLambertMaterial({ map: spines })); m.rotation.y = q[1]; m.position.set(q[0], 6.1, -15.4); G.scene.add(m); });
+      // the window, full of the city, and the desk in front of it
+      const city = G.canvasTex(512, 256, (g, w, h) => { const rnd = SC.seeded(88); const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#0a0c14'); gr.addColorStop(1, '#1a1622'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+        for (let i = 0; i < 700; i++) { const y = h * 0.45 + rnd() * h * 0.55; g.fillStyle = 'rgba(255,' + (170 + (rnd() * 60 | 0)) + ',90,' + (0.3 + rnd() * 0.6) + ')'; g.fillRect(rnd() * w, y, 1.6, 1.6); } }, true);
+      { const m = new THREE.Mesh(new THREE.PlaneGeometry(6, 3.8), new THREE.MeshBasicMaterial({ map: city })); m.position.set(0, 6.0, -20.75); G.scene.add(m);
+        for (let k = -1; k <= 1; k++) D('wood', k * 2, 6.0, -20.7, 0.1, 3.9, 0.08, WOOD, { outline: 0 }); D('wood', 0, 6.0, -20.7, 6.1, 0.1, 0.08, WOOD, { outline: 0 }); D('wood', 0, 8.0, -20.7, 6.4, 0.2, 0.12, WOOD, { outline: 0 }); D('wood', 0, 4.0, -20.7, 6.4, 0.2, 0.12, WOOD, { outline: 0 }); }
+      B('wood', -1.8, -17.6, 1.8, -16.3, 3.6, 4.42, 0x2a1810, { outline: 0.04 }); D('flat', 0, 4.43, -16.95, 3.7, 0.03, 1.4, 0x1a2a1e, { outline: 0 });
+      D('flat', 0.1, 4.47, -16.8, 1.1, 0.06, 0.75, PAPER, { outline: 0.01 }); D('flat', -0.42, 4.5, -16.8, 0.05, 0.03, 0.75, 0x5a1e22, { outline: 0 });
+      cyl('metal', 1.3, 4.7, -17.1, 0.05, 0.08, 0.5, 0x8a7a4a, { seg: 8, outline: 0 }); cyl('glow', 1.3, 5.02, -17.1, 0.18, 0.24, 0.2, 0x7aa088, { seg: 10 }); G.addLamp(1.1, 4.9, -16.6, 0xffd9a0, 1.1, 6);
+      B('wood', -0.5, -19.7, 0.5, -19.0, 3.6, 5.3, 0x3a1e1a, { outline: 0.03 }); B('wood', -0.5, -15.3, 0.5, -14.6, 3.6, 4.1, 0x3a1e1a, { outline: 0.03 });
+      G.addLamp(-5.5, 7, -15, 0xffcf90, 0.9, 11); G.addLamp(5.5, 7, -15, 0xffcf90, 0.9, 11);
     }
   };
   W.AREAS.diner = {

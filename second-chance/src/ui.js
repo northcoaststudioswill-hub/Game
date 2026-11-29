@@ -25,7 +25,7 @@
   /* The script was lettered in capitals, comic fashion. Narration is set in sentence case now: anything written all in
      capitals is put back into ordinary case here, names kept, so nothing in the story files had to be retyped. */
   const NAMES = ['Dez', 'Calloway', 'Voss', 'Deacon', 'Otis', 'Nell', 'Tally', 'Mother Mercy', 'Mercy', 'Josie', 'Josephine', 'Ruth', 'Ezra', 'Mags', 'Lethe', 'Meridian', 'Ferry Street', 'Ferry Landing', 'Halloran Alley', 'Salt Lane', 'Gantry Wharf',
-    'Hollows', 'Hollow', 'Kestrel', 'Long Night', 'Canal Street', 'Sunday', 'Thursday', 'Friday', 'Parish', 'Szabo', 'Okafor', 'Second Chance', 'Pyre', 'Shadowstep', 'Grave Chain', 'Brother Cask', 'Cask', 'Big Saul', 'Saul', 'Bell Lane', 'Nicky', 'Rosa', 'Tommy', 'Pruitt', 'Hask'].map(n => [new RegExp('\\b' + n.toLowerCase() + '\\b', 'g'), n]);
+    'Hollows', 'Hollow', 'Kestrel', 'Long Night', 'Canal Street', 'Sunday', 'Thursday', 'Friday', 'Parish', 'Szabo', 'Okafor', 'Second Chance', 'Pyre', 'Shadowstep', 'Grave Chain', 'Brother Cask', 'Cask', 'Greer', 'Holloway', 'Rise', 'Big Saul', 'Saul', 'Bell Lane', 'Nicky', 'Rosa', 'Tommy', 'Pruitt', 'Hask'].map(n => [new RegExp('\\b' + n.toLowerCase() + '\\b', 'g'), n]);
   const voice = U.voice = t => {
     if (typeof t !== 'string' || /[a-z]/.test(t.replace(/<[^>]*>|\{[^}]*\}|&[a-z]+;/g, ''))) return t;
     let s = t.toLowerCase().replace(/(^[\s"'*(]*|[.!?]["')*]*\s+["'*(]*)([a-z])/g, (m, a, b) => a + b.toUpperCase());

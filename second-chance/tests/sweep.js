@@ -12,7 +12,7 @@ const path = require('path'), fs = require('fs');
   const out = process.argv[2] || null, only = (process.env.SWEEP || '').split(',').filter(Boolean);
   const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const report = {};
-  const jobs = [['part1', '', null], ['canal', '#part2', 'canal'], ['market', '#part2', 'market'], ['chapel', '#part2', 'chapel'], ['diner', '#part2', 'diner'], ['canalSun', '#part2', 'canal'], ['hill', '#part2', 'hill'], ['canalMon', '#part2', 'canal']]
+  const jobs = [['part1', '', null], ['canal', '#part2', 'canal'], ['market', '#part2', 'market'], ['chapel', '#part2', 'chapel'], ['diner', '#part2', 'diner'], ['canalSun', '#part2', 'canal'], ['hill', '#part2', 'hill'], ['canalMon', '#part2', 'canal'], ['house', '#part2', 'house']]
     .filter(j => !only.length || only.includes(j[0]));
   for (const [name, hash, area] of jobs) {
     const page = await browser.newPage({ viewport: { width: 960, height: 540 } });
@@ -23,7 +23,7 @@ const path = require('path'), fs = require('fs');
       SC.manual = true; const W = SC.world, pl = SC.player, cam = SC.cam, G = SC.gfx, U = SC.ui;
       localStorage.clear(); U.closeMenu(); SC.state = 'play'; pl.control = true; U.showHud(false);
       if (area) {
-        SC.flags = SC.flags || {}; if (sunday) { SC.flags.sunday = 1; SC.flags.josie_done = 1; SC.flags.hask_done = 1; G.setTime('sunday'); } if (area === 'hill' || monday) { SC.flags.monday = 1; SC.flags.midnight = 1; G.setTime('monday'); }
+        SC.flags = SC.flags || {}; if (sunday) { SC.flags.sunday = 1; SC.flags.josie_done = 1; SC.flags.hask_done = 1; G.setTime('sunday'); } if (area === 'hill' || area === 'house' || monday) { SC.flags.monday = 1; SC.flags.midnight = 1; G.setTime('monday'); }
         SC.story.go ? null : null; W.loadArea(area, null);   // the bare set, no story people: those are checked separately below
       }
       if (!area) Object.keys(W.doors || {}).forEach(k => W.openDoor(k, true));   // Part One: every gate and shutter open, to reach it all

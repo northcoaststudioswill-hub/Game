@@ -129,9 +129,10 @@ lock, Len Pruitt and the lift bridge, a note from Josie); the loading at Lock 4,
 men, Mother Mercy herself, and Mr. Tally come to collect. Give him the book or burn it. Then the end of Part Two.
 What you did on Saturday (Tommy, Rosa's hat) and in Part One (Nell) changes what happens on Sunday.
 
-**Monday (v0.27, the first part):** the account comes due. Men in grey come to collect at Nell's stall at dusk; one
-drops a card for an address on a hill the city doesn't have; at midnight a stair goes up out of the west wall of Canal
-Street to the Rise, and at the top, a house where somebody holds the pen. To be continued.
+**Monday (v0.27 and v0.28):** the account comes due. Men in grey come to collect at Nell's stall at dusk; one drops
+a card for an address on a hill the city doesn't have; at midnight a stair goes up out of the west wall of Canal Street
+to the Rise, and at the top, in a house full of ledgers, Mrs. Holloway, who holds the pen, offers Dez terms: collect
+for her, one name a night. The first name is somebody he knows. Tuesday is next.
 
 On the side (v0.16): Mr. Tally's wagers at the marks (fight on his terms, for scrip and a free upgrade), the Bell
 Lane gang and its boss Big Saul (clearing it opens a passage from Bell Lane to Canal Street), and a pickpocket in
@@ -309,6 +310,8 @@ you can stand (`tests/sweep.js`) and no longer looks straight down on you with a
 | ![Dusk](playtest/95-monday-dusk.jpg) | ![Grey men](playtest/96-the-grey-men.jpg) | ![Stair](playtest/97-the-stair-at-midnight.jpg) |
 | **The Rise** | **The patrol on the second landing** | **The house at the top** |
 | ![Rise](playtest/98-the-rise.jpg) | ![Patrol](playtest/99-the-patrol.jpg) | ![House](playtest/100-the-house-at-the-top.jpg) |
+| **The hall** | **Mrs. Holloway** | **The first name** |
+| ![Hall](playtest/101-the-hall.jpg) | ![Holloway](playtest/102-mrs-holloway.jpg) | ![First](playtest/103-the-first-name.jpg) |
 
 ### A different night, a noir picture (v0.10)
 
@@ -523,7 +526,18 @@ Every pushed version also goes to the game's own Claude link and to the North Co
 [RELEASE.md](RELEASE.md); `tools/arcade.py` stages the arcade update from the arcade's own records, so only this
 game changes there.
 
-## What was and was not tested (Nov 29 2026, v0.27)
+## What was and was not tested (Nov 29 2026, v0.28)
+
+- **Monday through to its end, played by the bot:** Shade, taking the job; Tether, never dodging, after giving the
+  book away on Sunday and refusing her terms. Both reach END OF MONDAY with every one of her questions asked and the
+  first name in the notebook; no console errors; the camera never in a wall.
+- The camera sweep of the house (182 places) and the Rise: nothing in a wall, too close, hidden or too steep, and
+  nobody standing inside anything (Mrs. Holloway was, inside her own chair; it moved).
+- The weekend on an Xbox controller, the whole game, the weekend's extras, `tests/rumours.js`, `tests/street.js`,
+  `tests/phone_ui.js`: all pass. The conversation and the end card were looked at on screen.
+- Not tested: Mrs. Holloway's conversation on a phone or a controller (it is the ordinary dialogue box, which is).
+
+## Earlier: what was tested for v0.27
 
 - **Monday, played by the bot** (`MON=1`): Ember, Shade never dodging, and Tether after giving Mercy's book away on
   Sunday: all three reach the door and TO BE CONTINUED with no console errors and the camera never in a wall.
