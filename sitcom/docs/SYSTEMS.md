@@ -46,6 +46,31 @@ Once an episode the engine asks `LE.Meta.recall`. If something is remembered, on
 - Orders for the next episode, paid from a budget that ratings refill: commission a plot, more screen time for someone, book a guest, lean the comedy, short or long episode, feature a location, start a rivalry, holiday special, experimental episode, clip show (cut from the archive's real quotes), bring back an old storyline.
 - Growth moves the show up through five homes, from public access to a streaming deal. Low approval two weeks running gets it cancelled, and it comes back the next week somewhere else. There is no game over.
 
+## Added in pass 36
+
+**More kinds of prediction**, all resolved from structured events and priced from the season's own running stats (`S.stat`), so they recalibrate as the show changes:
+
+- *Will X still be around / turn up in the next scene?* Resolves on the next `scene` event. Priced per character, separately for "is in this scene" and "is not".
+- *Will two of them fall out before this scene ends?* Resolves on any negative `rel` event in the scene. Voided by the couch's fight, make up and feud buttons.
+- *Will the lead and foil end tonight on worse terms than they started?* Sums tonight's `rel` events for that pair.
+- Season-long: *Will June crash out / June and Zeke go for ice cream / Brick mouth off to his wife / Gary say a sentence / Mort spin the wheel / Brick host Who's That J? / June move a point toward the Mayor / Haters' Hour / a date night, by episode N?* Priced from how often each counter has moved per episode. And *Brick's current business: sale or closure?*, priced from his record.
+- Up to three season-long markets are open at once.
+- Four more couch challenges: make people make up twice, make two people lose it, rip a dab mid-sesh, throw somebody out of a scene a named character is in.
+
+**Network orders that unlock as the show moves up** (new formats, nothing existing is locked):
+
+| Order | Unlocks on | What it does |
+|---|---|---|
+| Commission a segment | Regional cable (about episode 8) | That segment runs as tonight's first crew segment |
+| Feed crossover night | Basic cable, after midnight (about 20) | Books Kyron, Bobby or Keith, and their own show runs |
+| Season finale | Prime time (about 38) | Five segments, a finale card and booth open, "Season Finale:" title, and a canon memory |
+
+The engine honors a commissioned segment through `DIR.seg`; the segment simulator that prices markets knows about it too.
+
+**Episode guide highlights.** Each archived episode gets up to five tags (season finale, the one that got it cancelled, best share yet, rated 8+, a Brick idea worked, first visit from the light, a business sold, Zeke got Brick back, Gary said a sentence, a segment's late debut, the couch went wild, a big night for predictions, deep cuts). The guide has an All / Highlights switch.
+
+Fans now post about ice cream runs and June's crash-outs.
+
 ## Interface
 
 - **Remote** button under the stage opens a drawer beside the show (a bottom sheet on a phone). It never pauses anything. Tabs appear only for systems that are on.
