@@ -144,6 +144,34 @@ From Will's Greybox movement engine (`Game` branch `claude/character-skeleton-jo
   - Muzzle flashes, and bolts that spark where they land.
   - Acid splashes, a dust trail on skids, and footprints in Harbor's grit that the rain fills in.
 
+### The world, lived in
+- **Crowds:** people walk routes and pause at stalls. They turn their heads to watch Tender, flinch when she sprints past and step aside for her.
+- **Lowmarket:** they carry lanterns through the square, and when the air goes they run for the bulkhead's far side.
+  - Blocks of flats rise behind the shopfronts, with framed windows, sills, curtains, balconies and parapets. A few windows are lit.
+  - Bunting with paper lanterns crosses the square and the lane.
+  - Stalls have lit signs (noodles, filters, tea, lanterns, keelwork, cloth), and the food stalls steam.
+  - On the drum overhead, the far districts show as soft clusters of lantern light.
+- **The Berth Hall:** chandeliers down the hall, and waiters in white carrying trays. Guests and the tug crew turn to look at Tender as she passes.
+- **Ship interiors:**
+  - Every room has a path worn down its middle, chipped stencils (HOLD 1, BURN ZONE · CLEAR, WASH YOUR CUP…) and cable runs sagging between the ribs (cables, not pipework).
+  - Consoles have live screens showing telemetry, scope traces and status boards.
+  - Wall vents breathe out a little dust.
+  - Holds and bays have netted cargo and spilt ore, and dust hangs in the air.
+- **Harbor's ground:**
+  - Real terrain: dunes and rises beyond the work site, weathered rock outcrops, salt crust near the shore and wet hollows.
+  - Puddles reflect the sky and ring in the rain.
+  - The sea moves with summed waves, and foam works at the rime line.
+  - Grit blows low across the ground in gusts.
+- **Space:**
+  - Three layers of real stars, a sun that blooms and flares when you can see it through glass, and dust streaming past outside so you can feel the Ox moving.
+  - Harbor has a lit day side, a night side, banded weather and a bright limb.
+  - Meridian has lit bands, running lights and beacons on the Listening, and it's visible from the tug.
+  - Haulers, cutters and tugs cross the view now and then.
+- **Nothing reads as blocks:**
+  - Every box has bevelled edges, characters have rounder parts, floors are deck plate instead of a grid, crates are ribbed, and the Harbor wrecks are riveted, rust-streaked hull plate.
+  - Rocks and ore are smooth weathered lumps.
+  - The bloom pass discards invalid pixels, so a single bad one can't spread into black blocks.
+
 ### Menus, onboarding and the UI suite
 - **Settings from the title screen**, the same sheet as the pause menu. The pause menu shows which chapter you're in and your current objective. It also has **Restore default settings**, **Replay tips** and **Reset saved progress** (which needs a second tap).
 - **The pause freezes the game clock**, so timers and story beats wait for you.

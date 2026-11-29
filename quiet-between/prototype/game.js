@@ -92,6 +92,7 @@ function postInit() {
   // bright pass: four taps while downsampling so a thin strip light doesn't shimmer
   POST.bright = postMat(`uniform sampler2D t; uniform vec2 px; uniform float th; varying vec2 vUv;
     void main(){ vec3 c = (texture2D(t, vUv + px * vec2(-1., -1.)).rgb + texture2D(t, vUv + px * vec2(1., -1.)).rgb + texture2D(t, vUv + px * vec2(-1., 1.)).rgb + texture2D(t, vUv + px * vec2(1., 1.)).rgb) * .25;
+      if (any(isnan(c)) || any(isinf(c))) c = vec3(0.); c = min(c, vec3(48.));
       float m = max(c.r, max(c.g, c.b)); gl_FragColor = vec4(c * smoothstep(th, th + .55, m), 1.); }`, { t: { value: null }, px: { value: new THREE.Vector2() }, th: { value: .78 } });
   POST.blur = postMat(`uniform sampler2D t; uniform vec2 d; varying vec2 vUv;
     void main(){ vec3 c = texture2D(t, vUv).rgb * .227027;
@@ -106,6 +107,7 @@ function postInit() {
       uv += vec2(sin(uv.y * 23. + time * 9.), cos(uv.x * 19. + time * 7.)) * (.0035 * hurt + .002 * acid) * smoothstep(.02, .3, r2);
       float ab = .0007 + hurt * .01 + acid * .004;
       vec3 col = vec3(texture2D(t, uv + cc * ab).r, texture2D(t, uv).g, texture2D(t, uv - cc * ab).b);
+      if (any(isnan(col)) || any(isinf(col))) col = vec3(0.);
       col += texture2D(bl, uv).rgb * str * bloomOn;
       col *= grade;
       float l = dot(col, vec3(.2126, .7152, .0722));
@@ -334,10 +336,24 @@ const TEX = {
     g.fillStyle = 'rgba(30,26,22,.5)'; for (let i = 0; i < 60; i++) g.fillRect(rnd(0, w), rnd(0, h), rnd(4, 18), 2);
     g.fillStyle = 'rgba(160,120,60,.12)'; g.fillRect(rnd(0, 150), rnd(0, 150), 90, 60);
   }),
-  ground: canvasTex(256, 256, (g, w, h) => { // Harbor: dark grit, salt crust, sulphur stains
-    g.fillStyle = '#4a463c'; g.fillRect(0, 0, w, h);
-    for (let i = 0; i < 2200; i++) { const v = rnd(40, 95) | 0; g.fillStyle = `rgba(${v},${v - 4},${v - 14},.5)`; g.fillRect(rnd(0, w), rnd(0, h), rnd(1, 4), rnd(1, 4)); }
-    for (let i = 0; i < 14; i++) { g.fillStyle = `rgba(${200 + rnd(0, 40) | 0},${180 + rnd(0, 30) | 0},${70 + rnd(0, 30) | 0},.12)`; g.beginPath(); g.ellipse(rnd(0, w), rnd(0, h), rnd(10, 40), rnd(6, 20), rnd(0, 3), 0, 7); g.fill(); }
+  ground: canvasTex(512, 512, (g, w, h) => { // Harbor: fine grit, pebbles with a lit side, hairline cracks, faint sulphur
+    g.fillStyle = '#4c473c'; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 9000; i++) { const v = rnd(48, 92) | 0; g.fillStyle = `rgba(${v},${v - 5},${v - 15},${rnd(.15, .45)})`; g.fillRect(rnd(0, w), rnd(0, h), rnd(.6, 2.2), rnd(.6, 2.2)); }
+    for (let i = 0; i < 26; i++) { const x = rnd(0, w), y = rnd(0, h), r = rnd(40, 120), gr = g.createRadialGradient(x, y, 0, x, y, r); const sul = Math.random() < .35;
+      gr.addColorStop(0, sul ? 'rgba(210,190,90,.07)' : `rgba(${Math.random() < .5 ? '0,0,0,.08' : '255,240,210,.05'})`); gr.addColorStop(1, 'rgba(0,0,0,0)');
+      for (const ox of [-w, 0, w]) for (const oy of [-h, 0, h]) { g.save(); g.translate(ox, oy); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); g.restore(); } }
+    for (let i = 0; i < 420; i++) { const x = rnd(0, w), y = rnd(0, h), r = rnd(1.2, 4.5); g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.ellipse(x + 1, y + 1.4, r, r * .75, 0, 0, 7); g.fill();
+      const v = rnd(70, 120) | 0; g.fillStyle = `rgb(${v},${v - 6},${v - 18})`; g.beginPath(); g.ellipse(x, y, r, r * .75, rnd(0, 3), 0, 7); g.fill(); g.fillStyle = 'rgba(255,245,220,.18)'; g.beginPath(); g.ellipse(x - r * .3, y - r * .3, r * .45, r * .3, 0, 0, 7); g.fill(); }
+    g.strokeStyle = 'rgba(20,16,10,.35)'; g.lineWidth = 1; for (let i = 0; i < 30; i++) { let x = rnd(0, w), y = rnd(0, h); g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 6; k++) { x += rnd(-18, 18); y += rnd(-18, 18); g.lineTo(x, y); } g.stroke(); }
+  }),
+  hull: canvasTex(512, 512, (g, w, h) => { // voyage hull plate: three hundred years of weather on it
+    g.fillStyle = '#5a5850'; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 1200; i++) { g.fillStyle = `rgba(${Math.random() < .5 ? '0,0,0' : '255,245,225'},${rnd(.02, .07)})`; g.beginPath(); g.ellipse(rnd(0, w), rnd(0, h), rnd(4, 50), rnd(3, 24), rnd(0, 3), 0, 7); g.fill(); }
+    for (let i = 0; i < 50; i++) { const x = rnd(0, w), y = rnd(0, h * .8), gr = g.createLinearGradient(0, y, 0, y + rnd(60, 220)); gr.addColorStop(0, 'rgba(120,60,25,.32)'); gr.addColorStop(1, 'rgba(120,60,25,0)'); g.fillStyle = gr; g.fillRect(x, y, rnd(3, 10), 240); }
+    for (const [x0, y0, x1, y1] of [[0, h / 3, w, h / 3], [0, h * 2 / 3, w, h * 2 / 3], [w / 2, 0, w / 2, h / 3], [w / 4, h / 3, w / 4, h * 2 / 3], [w * .7, h * 2 / 3, w * .7, h]]) {
+      g.strokeStyle = 'rgba(0,0,0,.5)'; g.lineWidth = 4; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); g.strokeStyle = 'rgba(255,245,225,.1)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x0 + 2, y0 + 3); g.lineTo(x1 + 2, y1 + 3); g.stroke();
+      const n = Math.hypot(x1 - x0, y1 - y0) / 22; for (let k = 1; k < n; k++) { const t = k / n, x = lerp(x0, x1, t) + (y0 === y1 ? 0 : 9), y = lerp(y0, y1, t) + (y0 === y1 ? 9 : 0); g.fillStyle = 'rgba(0,0,0,.4)'; g.beginPath(); g.arc(x, y, 2.6, 0, 7); g.fill(); g.fillStyle = 'rgba(255,245,225,.15)'; g.beginPath(); g.arc(x - .8, y - .8, 1.2, 0, 7); g.fill(); } }
+    const sc = g.createRadialGradient(w * .3, h * .75, 0, w * .3, h * .75, 160); sc.addColorStop(0, 'rgba(10,8,6,.55)'); sc.addColorStop(1, 'rgba(10,8,6,0)'); g.fillStyle = sc; g.fillRect(0, 0, w, h); // a burn
   }),
   shop: canvasTex(256, 256, (g, w, h) => { // shopfronts: painted shutters, signs, laundry lines are elsewhere
     g.fillStyle = '#3f3a36'; g.fillRect(0, 0, w, h);
@@ -1770,7 +1786,7 @@ const _silA = new THREE.Color();
 if (HL) {
   acidPool(-2.5, -20.5, 1.5); acidPool(3.2, -16.5, 1.2);
   // the crashed lander: half buried, open at the nose, its inside is the 'hull' room
-  const scorch = mat(null, 0x4b4a45, .75, .55);
+  const scorch = mat(TEX.hull, 0x9a968c, .75, .55);
   const lander = new THREE.Mesh(new THREE.CylinderGeometry(4.3, 4.3, 17, 28, 1, true), scorch); lander.rotation.x = Math.PI / 2; lander.position.set(0, 2.3, -42.5); scene.add(lander);
   const lip = new THREE.Mesh(new THREE.TorusGeometry(4.3, .28, 6, 28), M.beam); lip.position.set(0, 2.3, -34); scene.add(lip);
   const bell = new THREE.Mesh(new THREE.ConeGeometry(3.4, 4, 20, 1, true), mat(null, 0x2e2c2a, .6, .7)); bell.rotation.x = -Math.PI / 2; bell.position.set(0, 2.3, -53); scene.add(bell);
@@ -2499,7 +2515,7 @@ if (RN) {
   MD.sub = C.name.split(' · ').slice(0, 2).join(' · '); $('tsub').textContent = MD.sub; $('tblurb').textContent = C.name.split(' · ').slice(1).join(' · ') + '.';
   // props by site type: cover to fight around
   if (C.site === 'ruin') { const dm = new THREE.Mesh(new THREE.SphereGeometry(40, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x6a7a80, wireframe: true })); dm.position.set(rr(-30, 30), -10, -110); scene.add(dm); }
-  const mats = { wreck: mat(null, 0x4b4a45, .75, .55), station: mat(null, 0x55524a, .7, .6), outpost: mat(null, 0x6a6a60, .8, .3), ruin: mat(null, 0x8a9a9e, .35, .6) }, pm = mats[C.site];
+  const mats = { wreck: mat(TEX.hull, 0x9a968c, .75, .55), station: mat(TEX.hull, 0xa09a8a, .7, .6), outpost: mat(TEX.hull, 0xb8b4a4, .8, .3), ruin: mat(TEX.hull, 0xc8d0d4, .35, .6) }, pm = mats[C.site];
   const free = (x, z, rad) => Math.abs(x) > 2.4 || z < -40 ? blockers.every(b => x < b.x0 - rad || x > b.x1 + rad || z < b.z0 - rad || z > b.z1 + rad) : false;
   let placed = 0;
   for (let i = 0; i < 60 && placed < 11; i++) {
@@ -3416,7 +3432,7 @@ if (HB && !LD) {
     const sn = fbm(x * .05 + 40, z * .05), shore = HL ? smooth(15, 21, x) * (1 - smooth(23, 27, x)) : 0;
     c.setRGB(1, 1, 1).lerp(salt, clamp(smooth(.58, .72, sn) * .8 + shore * .7, 0, 1)).lerp(wet, smooth(-.5, -2, y) * .6).multiplyScalar(.85 + fbm(x * .2, z * .2) * .3); col.set([c.r, c.g, c.b], i * 3); }
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.computeVertexNormals();
-  const gt = TEX.ground.clone(); gt.needsUpdate = true; gt.repeat.set(225, 225);
+  const gt = TEX.ground.clone(); gt.needsUpdate = true; gt.repeat.set(150, 150);
   TERRA.mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: gt, vertexColors: true, roughness: 1, metalness: 0 })); TERRA.mesh.receiveShadow = true; scene.add(TERRA.mesh);
   // outcrops: weathered stone shouldered out of the dunes, a few in clusters near the site's edge
   const N = COARSE ? 60 : 110, im = new THREE.InstancedMesh(lumpGeo(3, .32, 11), new THREE.MeshStandardMaterial({ color: 0x6a5c44, roughness: .95, metalness: .05 }), N);
