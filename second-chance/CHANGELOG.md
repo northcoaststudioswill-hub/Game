@@ -1,5 +1,20 @@
 # Second Chance: changelog
 
+## v0.41.0 (Nov 29 2026): the film look
+
+- **Each night graded like its own film stock**, the shadows leaning one way and the lights another, still close to
+  black and white: Friday blue-black, Saturday ash, Saturday's dawn a grey morning, Sunday sodium-orange mist, Monday
+  violet fog, Tuesday green-black rain.
+- **Rim light on everyone takes the night's colour**, a little stronger than before, so people stand out from the
+  dark: blue on Friday, orange in Sunday's mist, violet on Monday.
+- **Grain and vignette** heavier while a cinematic plays. A new **FILM GRAIN** switch in the pause menu turns both off
+  for anyone who finds them tiring.
+- **Chapter titles like old film credits:** between two thin rules, with a short flicker of exposure on the way in
+  (a plain fade for anyone who has asked their system for less motion).
+- **The menus that are not documents** (pause, the crossing, a new run, the end of each night) are in the same dark
+  glass as the cinematics now. The notebook, the map, the case board and How to Play stay paper, because they are.
+- New: `tests/shots_nights.js` takes one frame from each night with Dez in it, to compare the grades.
+
 ## v0.40.0 (Nov 29 2026): the first ten minutes
 
 Played from the title as a new player would, timed in game seconds with a reader tapping on every 2.2 s

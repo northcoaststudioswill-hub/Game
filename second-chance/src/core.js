@@ -1,6 +1,6 @@
 'use strict';
 /* SECOND CHANCE - core: namespace, maths, tunables. */
-const SC = window.SC = { V: '0.40.0' };
+const SC = window.SC = { V: '0.41.0' };
 
 SC.clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 SC.lerp = (a, b, t) => a + (b - a) * t;
@@ -66,7 +66,7 @@ SC.DIFF = {
   hard: { name: 'HARD', hurt: 1.4, hp: 1.25, tokens: 3 }
 };
 /* per-device settings, kept apart from the save so a new game does not reset them */
-SC.settings = { diff: 'normal', sound: true, sens: 1, quality: 0, tips: true, rumble: true, invY: false };
+SC.settings = { diff: 'normal', sound: true, sens: 1, quality: 0, tips: true, rumble: true, invY: false, film: true };
 SC.tipsOn = () => SC.settings.tips !== false;
 try { Object.assign(SC.settings, JSON.parse(localStorage.getItem('second-chance-settings') || '{}')); } catch (e) { /* defaults */ }
 SC.saveSettings = () => { try { localStorage.setItem('second-chance-settings', JSON.stringify(SC.settings)); } catch (e) { /* not saved */ } };

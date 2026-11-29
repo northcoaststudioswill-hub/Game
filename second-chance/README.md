@@ -356,6 +356,10 @@ you can stand (`tests/sweep.js`) and no longer looks straight down on you with a
 |---|---|
 | ![Satchel](playtest/129-cold-open-the-satchel.jpg) | ![Parish](playtest/130-the-parish-drop.jpg) |
 
+| Sunday's grade, and a title card | Monday's | The pause menu, dark |
+|---|---|---|
+| ![Sunday](playtest/131-grade-sunday.jpg) | ![Monday](playtest/132-grade-monday.jpg) | ![Pause](playtest/133-pause-dark.jpg) |
+
 ### A different night, a noir picture (v0.10)
 
 - **Why.** Sootborn's High Docks level was built on the first build of this slice and still shared its whole spine.
@@ -545,6 +549,7 @@ From the `second-chance/` folder, after building (needs Node and Playwright):
 | `node tests/athletics.js [shotsDir]` | The moves without buttons and the new fight moves, with the real controls: a vault over the diner counter, onto a car roof, never over the canal railing, the sprint and slide into three Hollows, the stomp, the spin kick, a roll out of a fall |
 | `node tests/phone_ui.js [shotsDir]` | The crossing, the wagers, the conversation with all seven rumours, the notebook and a long note on two phone sizes held sideways; fails if anything runs off the screen or a card has to scroll |
 | `MON=1 node tests/playthrough.js ember` (`GAVE=1` for the other Sunday) | Monday from the end of Sunday: ON TO MONDAY, Nell, the grey men, the card, midnight, the stair, up the Rise, the patrol and the gate, the door, TO BE CONTINUED |
+| `node tests/shots_nights.js <dir>` | One frame from each night, Dez near a lamp, with a title card up: the grades and the rim side by side |
 | `node tests/first_minutes.js [shotsDir]` | From the title as a new player: what is on screen and when, a screenshot of each new thing, up to and into the first fight |
 | `node tests/cine.js [shotsDir] [id ...]` | Every cinematic, started where the game starts it: all shots and lines play, a frame per shot, and Dez is handed back |
 | `node tests/voice_line.js` | A test recording for one line plays instead of the murmur and holds the shot for its length |
@@ -580,7 +585,13 @@ Every pushed version also goes to the game's own Claude link and to the North Co
 [RELEASE.md](RELEASE.md); `tools/arcade.py` stages the arcade update from the arcade's own records, so only this
 game changes there.
 
-## What was and was not tested (Nov 29 2026, v0.40)
+## What was and was not tested (Nov 29 2026, v0.41)
+
+- `tests/shots_nights.js`: a frame from each of the five nights, checked by eye for the grade, the rim and the title
+  card. `tests/phone_ui.js` passes with the dark menus at both phone sizes.
+- Not measured: how the grain looks on a real phone screen. It can be turned off from the pause menu.
+
+## Earlier: what was tested for v0.40
 
 - `tests/first_minutes.js` from the title to the first fight: control at 38 s, the first fight at 83 s of game time,
   with a reader tapping every 2.2 s. It plays on into the fight (combo, dodge, grab-and-throw tips seen).

@@ -474,6 +474,27 @@ body.incine #callout,body.incine #coach,body.incine #toast{visibility:hidden}
 #cineName.on{animation:cineName 4.2s ease-out forwards}
 @keyframes cineName{0%{opacity:0;transform:translateX(-14px)}14%{opacity:1;transform:none}78%{opacity:1}100%{opacity:0}}
 @media (max-height:420px){#cineSub{width:min(86vw,760px)}#cineSub span{font-size:clamp(13px,4.6vh,19px)}}
+/* chapter titles like old film credits: between two thin rules, and a short flicker of exposure on the way in */
+#chapter small{display:block;width:max-content;max-width:80vw;margin:0 auto 14px;padding:0 1.6em 9px;border-bottom:1px solid rgba(232,226,210,.55)}
+#chapter::after{content:"";display:block;width:min(34vw,320px);margin:16px auto 0;border-top:1px solid rgba(232,226,210,.55)}
+#chapter.on{animation:chapfilm 3.4s ease-out}
+@keyframes chapfilm{0%{opacity:0;filter:brightness(2.2)}4%{opacity:.75}6%{opacity:.25}9%{opacity:.95;filter:brightness(1.4)}12%{opacity:.6}16%{opacity:1;filter:none}82%{opacity:1}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){#chapter.on{animation:chapfade 3.4s ease-out}@keyframes chapfade{0%{opacity:0}12%{opacity:1}82%{opacity:1}100%{opacity:0}}}
+/* the menus that are not documents (pause, the crossing, a new run, the end of a night) in the same dark glass as the
+   cinematics: serif heads, spaced capitals for labels, thin rules. The notebook, the map, the board and How to Play stay
+   paper, because they are paper */
+#menu .card:not(.nb):not(.mapcard):not(.board):not(.howto){background:rgba(9,10,13,.95) linear-gradient(rgba(255,255,255,.015),rgba(0,0,0,.2));color:var(--paper);border:1px solid rgba(232,226,210,.22);box-shadow:0 18px 60px rgba(0,0,0,.8)}
+#menu .card:not(.nb):not(.mapcard):not(.board):not(.howto) h2{color:var(--paper);border-bottom-color:rgba(232,226,210,.32)}
+#menu .card:not(.nb):not(.mapcard):not(.board):not(.howto) p,#menu .card:not(.nb):not(.mapcard):not(.board):not(.howto) .sub,#menu .card:not(.nb):not(.mapcard):not(.board):not(.howto) td{color:var(--paper)}
+#menu .card:not(.nb):not(.mapcard):not(.board):not(.howto) td{border-bottom:1px dotted rgba(232,226,210,.18)}
+#menu .card:not(.nb):not(.mapcard):not(.board):not(.howto) td:first-child,#menu .card:not(.nb):not(.mapcard):not(.board):not(.howto) table.two td:nth-child(3){color:rgba(232,226,210,.72)}
+#menu .card:not(.nb):not(.mapcard):not(.board):not(.howto) .mbtn{background:transparent;color:var(--paper);border:1px solid rgba(232,226,210,.42)}
+#menu .card:not(.nb):not(.mapcard):not(.board):not(.howto) .mbtn.y{background:var(--paper);color:var(--ink);border-color:var(--paper)}
+#menu .card:not(.nb):not(.mapcard):not(.board):not(.howto) .mbtn.on{background:rgba(232,226,210,.16)}
+#menu .card:not(.nb):not(.mapcard):not(.board):not(.howto) .tag{color:var(--paper)}
+#menu .card:not(.nb):not(.mapcard):not(.board):not(.howto) .ledger .up b,.card.ledger .up b,#menu .card:not(.nb):not(.mapcard):not(.board):not(.howto) .purse{color:var(--paper)}
+#menu .card:not(.nb):not(.mapcard):not(.board):not(.howto) .choice small{color:rgba(232,226,210,.7)}
+#menu .card:not(.nb):not(.mapcard):not(.board):not(.howto) kbd{background:var(--paper);color:var(--ink)}
 </style>
 </head>
 <body>

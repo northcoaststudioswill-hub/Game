@@ -727,7 +727,22 @@
   };
   /* ---------- the film: the picture is drawn to a buffer, then graded. Mostly black and white, the warm colours kept
      (a red coat, a neon sign, a lit window), bright things bloom into the rain, grain and a vignette over it all. ---------- */
-  const post = G.post = { on: true, sat: 0.2, grain: 0.05, bloom: 0.85, vig: 1.0 };
+  const post = G.post = { on: true, sat: 0.2, grain: 0.05, bloom: 0.85, vig: 1.0, sh: new THREE.Vector3(0.86, 0.94, 1.1), hi: new THREE.Vector3(1.05, 1.0, 0.93) };
+  /* each night graded like its own film stock: the colour the shadows lean to, the colour the lights lean to, and the
+     edge of light on people takes the night's colour too. Moderate: the picture stays close to black and white */
+  const GRADE = {
+    fri: { sh: [0.8, 0.92, 1.16], hi: [1.04, 1.0, 0.94], rim: [0.3, 0.4, 0.62] },          // blue-black
+    sat: { sh: [0.94, 0.95, 0.99], hi: [1.02, 1.0, 0.97], rim: [0.42, 0.43, 0.46] },        // ash
+    dawn: { sh: [0.95, 0.96, 1.0], hi: [1.05, 1.0, 0.95], rim: [0.5, 0.48, 0.46] },         // a grey morning
+    sun: { sh: [0.98, 0.9, 0.82], hi: [1.12, 0.99, 0.82], rim: [0.6, 0.42, 0.24] },         // sodium-orange mist
+    mon: { sh: [0.95, 0.86, 1.12], hi: [1.05, 0.97, 1.07], rim: [0.46, 0.34, 0.62] },        // violet fog
+    tue: { sh: [0.82, 1.0, 0.92], hi: [1.0, 1.05, 0.95], rim: [0.28, 0.5, 0.4] }            // green-black rain
+  };
+  G.GRADE = GRADE; let gradeOf = null;
+  G.grade = function (id) {
+    const g = GRADE[id] || GRADE.fri; if (gradeOf === id) return; gradeOf = id;
+    post.sh.set(g.sh[0], g.sh[1], g.sh[2]); post.hi.set(g.hi[0], g.hi[1], g.hi[2]); G.uRim.value.set(g.rim[0], g.rim[1], g.rim[2]).multiplyScalar(1.35);
+  };
   function buildPost() {
     const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); quad.frustumCulled = false;
     post.scene = new THREE.Scene(); post.scene.add(quad); post.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); post.quad = quad;
@@ -736,7 +751,7 @@
     post.bright = mk('uniform sampler2D t; uniform vec2 px; varying vec2 vUv; void main() { vec3 c = vec3(0.0); for (int i = 0; i < 4; i++) { vec2 o = vec2(i == 0 || i == 2 ? -1.0 : 1.0, i < 2 ? -1.0 : 1.0) * px; c += min(texture2D(t, vUv + o).rgb, vec3(4.0)); } c *= 0.25; float l = max(c.r, max(c.g, c.b)); gl_FragColor = vec4(c * smoothstep(0.38, 0.95, l), 1.0); }', { t: { value: null }, px: { value: new THREE.Vector2() } });
     post.blur = mk('uniform sampler2D t; uniform vec2 d; varying vec2 vUv; void main() { vec3 c = texture2D(t, vUv).rgb * 0.204; c += (texture2D(t, vUv + d * 1.41).rgb + texture2D(t, vUv - d * 1.41).rgb) * 0.304; c += (texture2D(t, vUv + d * 3.29).rgb + texture2D(t, vUv - d * 3.29).rgb) * 0.094; gl_FragColor = vec4(c, 1.0); }', { t: { value: null }, d: { value: new THREE.Vector2() } });
     post.film = mk([
-      'uniform sampler2D t; uniform sampler2D b; uniform float time, sat, grain, bloom, vig; uniform vec2 res; varying vec2 vUv;',
+      'uniform sampler2D t; uniform sampler2D b; uniform float time, sat, grain, bloom, vig; uniform vec2 res; uniform vec3 shT, hiT; varying vec2 vUv;',
       'float h(vec2 p) { p = fract(p * vec2(443.897, 441.423)); p += dot(p, p.yx + 19.19); return fract((p.x + p.y) * p.x); }',
       'void main() {',
       '  vec3 c = texture2D(t, vUv).rgb + texture2D(b, vUv).rgb * bloom;',
@@ -745,13 +760,13 @@
       '  float warm = smoothstep(0.1, 0.3, c.r - max(c.g * 0.9, c.b * 1.05)) * smoothstep(0.12, 0.32, mx) * smoothstep(0.55, 0.8, (mx - mn) / max(mx, 0.001));',   // reds, ambers, fire
       '  float lit = smoothstep(0.6, 0.98, mx) * smoothstep(0.1, 0.4, mx - mn);',                              // anything that is itself a light
       '  vec3 g = mix(vec3(l), c, clamp(sat + warm * 0.75 + lit * 0.5, 0.0, 1.0));',
-      '  g *= mix(vec3(0.86, 0.94, 1.1), vec3(1.05, 1.0, 0.93), smoothstep(0.1, 0.75, l));',                  // cold shadows, warm lights
+      '  g *= mix(shT, hiT, smoothstep(0.1, 0.75, l));',                                                     // the night's shadows, the night's lights
       '  g = mix(g, g * g * (3.0 - 2.0 * g), 0.6);',
       '  g = max(g - 0.012, 0.0) * 1.03;',
       '  vec2 q = vUv - 0.5; g *= 1.0 - vig * smoothstep(0.32, 0.95, length(q * vec2(1.0, 0.82))) * 0.62;',
       '  g += (h(vUv * res * 0.5 + fract(time) * 71.0) - 0.5) * grain * (1.2 - l);',
       '  gl_FragColor = vec4(g, 1.0);',
-      '}'].join('\n'), { t: { value: null }, b: { value: null }, time: { value: 0 }, sat: { value: post.sat }, grain: { value: post.grain }, bloom: { value: post.bloom }, vig: { value: post.vig }, res: { value: new THREE.Vector2() } });
+      '}'].join('\n'), { t: { value: null }, b: { value: null }, time: { value: 0 }, sat: { value: post.sat }, grain: { value: post.grain }, bloom: { value: post.bloom }, vig: { value: post.vig }, res: { value: new THREE.Vector2() }, shT: { value: post.sh }, hiT: { value: post.hi } });
   }
   function sizePost(w, h) {
     const T = THREE.HalfFloatType, mk = (ww, hh, o) => new THREE.WebGLRenderTarget(Math.max(2, ww | 0), Math.max(2, hh | 0), Object.assign({ type: T, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }, o));
@@ -772,7 +787,11 @@
       post.blur.uniforms.t.value = post.a.texture; post.blur.uniforms.d.value.set(2.2 / post.a.width, 0); pass(post.blur, post.c);
       post.blur.uniforms.t.value = post.c.texture; post.blur.uniforms.d.value.set(0, 2.2 / post.a.height); pass(post.blur, post.a);
     }
-    const u = post.film.uniforms; u.t.value = post.rt.texture; u.b.value = post.a.texture; u.bloom.value = G.quality >= 1 ? post.bloom : 0; u.time.value = performance.now() / 1000; u.sat.value = post.sat; u.grain.value = post.grain; u.vig.value = post.vig;
+    // the night's grade; grain and the vignette heavier in a cinematic, and off altogether if the player asks
+    G.grade(G.tod.id === 'dawn' ? 'dawn' : SC.story && SC.story.night ? SC.story.night() : 'fri');
+    const film = !SC.settings || SC.settings.film !== false, cine = SC.ui && SC.ui.cineOn;
+    const u = post.film.uniforms; u.t.value = post.rt.texture; u.b.value = post.a.texture; u.bloom.value = G.quality >= 1 ? post.bloom : 0; u.time.value = performance.now() / 1000; u.sat.value = post.sat;
+    u.grain.value = film ? post.grain * (cine ? 2.2 : 1) : 0; u.vig.value = film ? post.vig * (cine ? 1.3 : 1) : 0.25;
     pass(post.film, null);
   };
   G.resize = function () {
