@@ -389,6 +389,9 @@ body { margin: 0; background: var(--night); color: var(--ink); font-family: var(
       ] },
       { who: 'Noor', text: 'Ila\'s at movie night with Leah and half the ship\'s kids. Which means we have two whole hours.', expr: 'smile' },
       { who: EZ, text: 'Two hours. What do people even do with two hours?' },
+      { who: 'Noor', text: 'She asked me at lunch if Lumen has bedtimes. I said yes. She said, "Then why are we going?"', expr: 'laugh' },
+      { who: EZ, text: 'This morning she asked Otto if the ship has a basement. He said the engine room. She asked if the engine room has a basement.' },
+      { who: 'Noor', text: 'She drew you as a whale yesterday. A whale in a tie. She says it\'s a compliment.', expr: 'laugh' },
       { who: 'Noor', text: 'They ask the band for a song, Ezra. Go on. I\'ll be right here.', expr: 'smile' }
     ], function () { setObj('Tonight', 'Ask the band for a song.'); G.step = 'band'; });
   }
@@ -431,8 +434,8 @@ body { margin: 0; background: var(--night); color: var(--ink); font-family: var(
       { who: EZ, text: 'Your grandmother said a lot of things.' },
       { who: 'Noor', text: 'She was right about most of them. I keep dreaming about light, Ezra. Under the water. Every night since the floods.', expr: 'worried' },
       { who: EZ, text: '(What do you say?)', choices: [
-        ['"Tomorrow there\'s land. A house. A garden. Ila\'s list."', [{ who: 'Noor', text: 'One box ticked already. "A Future." She ticked it herself.', expr: 'smile' }]],
-        ['"Do you think they\'ll really let us stay?"', [{ who: 'Noor', text: 'They signed a charter. And if anyone tries anything, Noor is not having it.', expr: 'laugh' }]]
+        ['"Tomorrow there\'s land. A house. A garden. Ila\'s list."', [{ who: 'Noor', text: 'One box ticked already. "A Future." She ticked it herself.', expr: 'smile' }, { who: 'Noor', text: 'Tomatoes by the door. A room for her drawings. A porch you\'ll never finish.', expr: 'smile' }, { who: EZ, text: 'I\'ll finish the porch.' }, { who: 'Noor', text: 'You won\'t. And on day one we sign up for civil defense, like we said. Somebody has to.', expr: 'smile' }]],
+        ['"Do you think they\'ll really let us stay?"', [{ who: 'Noor', text: 'They signed a charter. And if anyone tries anything, Noor is not having it.', expr: 'laugh' }, { who: 'Noor', text: 'That\'s why we\'re joining civil defense. Day one. If they don\'t want us there, we keep each other safe.', expr: 'worried' }, { who: EZ, text: 'You, me, and a seven-year-old who thinks I\'m a whale.' }, { who: 'Noor', text: 'She\'d be the scariest one.', expr: 'laugh' }]]
       ] },
       function () { renaud.pose = 'toast'; music.style = 'off'; },
       { who: 'Captain Renaud', text: 'Ladies and gentlemen, if I may. Tomorrow morning, Lumen.', expr: 'smile' },

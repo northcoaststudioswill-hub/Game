@@ -438,8 +438,8 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       secret: 'She was the last person in the cargo hold before the blast, and saw a crate that was not on any manifest.', islandRole: 'Strong, fearless, and she heard the Ithari.', ifLost: 'No one believes the singing.', ties: [] }
   ];
   var FAMILY = [
-    { id: 'ezra', name: 'Ezra', age: 36, group: 'family', role: 'You', story: 'A man looking for the one place that will let his family live. Works his passage in the laundry.', secret: 'He doesn\'t believe Lumen will keep its promise. He came anyway.' },
-    { id: 'noor', name: 'Noor', age: 34, group: 'family', role: 'Your wife', story: 'Warm, stubborn, makes friends in every line she stands in. Friends with Samira Amar.', secret: 'She has been having the same dream about light under water since the floods.' },
+    { id: 'ezra', name: 'Ezra', age: 36, group: 'family', role: 'You', story: 'A man looking for the one place that will let his family live. Works his passage in the laundry. He and Noor plan to join Lumen\'s civil defense on day one: with the Ithari this uneasy, somebody has to keep the settlers safe.', chosenFor: 'Settler family. Civil defense volunteers.', secret: 'He doesn\'t believe Lumen will keep its promise. He came anyway.' },
+    { id: 'noor', name: 'Noor', age: 34, group: 'family', role: 'Your wife', story: 'Warm, stubborn, makes friends in every line she stands in. Friends with Samira Amar. Signing up for civil defense with Ezra was her idea.', chosenFor: 'Settler family. Civil defense volunteers.', secret: 'She has been having the same dream about light under water since the floods.' },
     { id: 'ila', name: 'Ila', age: 7, group: 'family', role: 'Your daughter', story: 'Draws constantly. Her "New Life" list has one box ticked: A Future.', secret: 'She hums a tune nobody taught her.' }
   ];
   /*
@@ -1941,13 +1941,13 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   var THOUGHTS = {
     start: ['That wasn\'t the engines. That was a bomb.', 'Okay. Okay. One thing at a time. Find them.', 'She was laughing ten minutes ago. We were dancing.', 'I left her for one bathroom break. One.'],
     search: ['Come on, come on. Where are you?', 'Noor would tell me to breathe. So. Breathing.', 'Every corridor down here looks the same. Who designed this, a maze guy?', 'She\'s smart. She\'ll be moving. Think like Noor.', 'Ila\'s holding her mom\'s hand. Please be holding her hand.', 'If I yell their names, does that help or does that just make me the guy yelling?', 'Left, right... I should have read the little evacuation card. Nobody reads the card.', 'Ila was so excited about the stars tonight.'],
-    family: ['Stay close. Nobody lets go.', 'We\'re getting out. All three of us. That\'s the plan. That\'s the whole plan.', 'Noor\'s hand is ice cold. Mine probably is too.', 'I promised her a nice night. Some date.', 'Ila\'s shaking. Keep talking. Say something dumb. She likes dumb.', 'Ten years married and this is the anniversary story now. Great.', 'Up. Just keep going up.'],
+    family: ['Stay close. Nobody lets go.', 'We\'re getting out. All three of us. That\'s the plan. That\'s the whole plan.', 'Noor\'s hand is ice cold. Mine probably is too.', 'I promised her a nice night. Some date.', 'Ila\'s shaking. Keep talking. Say something dumb. She likes dumb.', 'Ten years married and this is the anniversary story now. Great.', 'Up. Just keep going up.', 'Civil defense. We signed up to keep people safe. Day one came early.', 'Some civil defense recruit I am.'],
     wet: ['It\'s at my knees. It was at my ankles a minute ago.', 'Cold. Oh, that is so cold.', 'Don\'t stop in the water. Never stop in the water.', 'My shoes are full of ocean.', 'The water\'s louder than the alarms now.'],
     swim: ['Hold it. Hold it.', 'Up. Find up.', 'Which way is up? Bubbles go up. Follow the bubbles.'],
     air: ['Air. Need air—', 'Not like this. Not like this.'],
     idle: ['Move, Ezra. Standing still is how you die here.', 'Pick a direction. Any direction.', 'Okay, staring at the wall isn\'t a plan.'],
     crowd: ['Everyone\'s running the same way. That\'s how people get crushed.', 'Too many people on one stair.'],
-    led: ['Three people behind me. Don\'t get them killed.', 'They think I know where I\'m going. I do not know where I\'m going.', 'Keep them moving. Keep your voice calm. Fake it.'],
+    led: ['Three people behind me. Don\'t get them killed.', 'They think I know where I\'m going. I do not know where I\'m going.', 'Keep them moving. Keep your voice calm. Fake it.', 'This is the job we signed up for. Just a day early.'],
     carry: ['This is heavy. Is it worth it? It\'s worth it to someone.', 'If I drown holding a box of seeds, that\'s a weird obituary.']
   };
   var thoughtBag = {};
