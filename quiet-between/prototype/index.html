@@ -31,6 +31,16 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 #cap .who.hostile{color:var(--amber)}
 #cap.narr{font-style:italic;color:#f4efe6}
 @media (pointer:fine){#cap{bottom:calc(max(18px,env(safe-area-inset-bottom)) + 40px)}}
+/* phones: keep captions clear of the fight and of the thumbs */
+.coarse #cap{font-size:15px}
+@media (orientation:landscape){.coarse #cap{bottom:max(10px,env(safe-area-inset-bottom));width:calc(100vw - 400px);min-width:300px}}
+@media (orientation:portrait){
+  .coarse #cap{bottom:calc(max(18px,env(safe-area-inset-bottom)) + 210px);width:calc(100vw - 32px)}
+  .coarse #hp{width:30vw}
+  .coarse #obj{max-width:40vw;font-size:12px}
+  .coarse #hint{top:calc(max(14px,env(safe-area-inset-top)) + 58px);white-space:normal;max-width:calc(100vw - 32px);text-align:center}
+  .coarse #bigcount{top:110px}
+}
 #bigcount{position:absolute;right:max(16px,env(safe-area-inset-right));top:70px;font-size:44px;font-weight:800;letter-spacing:.04em;color:#fff;opacity:0;transform:translateY(8px);transition:opacity .25s,transform .25s;text-shadow:0 2px 10px #000}
 #bigcount.on{opacity:.95;transform:none}
 #flash{position:fixed;inset:0;background:#ff2a1a;opacity:0;pointer-events:none;transition:opacity .25s}
