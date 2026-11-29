@@ -93,9 +93,10 @@
       C('Dance instead', 'dex', 11, { respect: 6, text: 'The pit-step, but slower. The crowd loves it more than they will admit.' }, { text: 'You do not dance. You discover this publicly.' })])
   ];
   // the outcome rules for these; anything they share with the old events works the same
-  function applyMore(o) {
+  function applyMore(o, failed) {
     const st = G.state, bits = [];
-    if (o.coin) { const c = Math.max(-st.coin, o.coin); st.coin += c; bits.push((c > 0 ? '+' : '') + c + ' coin'); }
+    // a failed roll costs at most a third of the purse, as with the older street events
+    if (o.coin) { const c = o.coin < 0 && failed ? -Math.min(-o.coin, Math.max(5, Math.round(st.coin * 0.3)), st.coin) : Math.max(-st.coin, o.coin); st.coin += c; bits.push((c > 0 ? '+' : '') + c + ' coin'); }
     if (o.respect) { st.respect = Math.max(0, st.respect + o.respect); bits.push((o.respect > 0 ? '+' : '') + o.respect + ' respect'); }
     if (o.xp) { st.hero.xp = (st.hero.xp || 0) + o.xp; bits.push('+' + o.xp + ' XP'); }
     if (o.potion && st.potions < G.POTION_MAX) { st.potions++; bits.push('+1 potion'); }
@@ -120,7 +121,7 @@
     on('[data-c]', el => {
       const c = ev.choices[+el.dataset.c]; let ok = true, line = '';
       if (c.dc) { const r2 = d20(), m = c.stat ? mod(c.stat) : 0, t2 = r2 + m; ok = r2 !== 1 && (r2 === 20 || t2 >= c.dc); line = '<div class="roll ' + (ok ? 'ok' : 'no') + '"><span class="die">' + r2 + '</span><b>' + (r2 === 20 ? 'Natural 20!' : r2 === 1 ? 'Natural 1.' : r2 + (c.stat ? ' ' + G.fmtMod(m) + ' = ' + t2 : '') + ' against DC ' + c.dc) + '</b><small>' + (ok ? 'Success' : 'Failure') + '</small></div>'; G.sfx(ok ? 'coin' : 'deny'); }
-      const o = ok ? c.win : (c.lose || c.win), got = applyMore(o);
+      const o = ok ? c.win : (c.lose || c.win), got = applyMore(o, !ok && !!c.lose);
       show('<div class="card small letter event"><h2>' + ev.title + '</h2>' + line + '<p>' + o.text + '</p>' + (got ? '<p class="got">' + got + '</p>' : '') + '<div class="row end"><button class="big" id="x">Carry on</button></div></div>');
       on('#x', () => { ui.close(); ui.topbar(); const h = st.hero; if (o.xp && h.level < G.MAX_LEVEL && h.xp >= G.XP_FOR[h.level + 1] && ui.levelCheck) ui.levelCheck(); });
     });

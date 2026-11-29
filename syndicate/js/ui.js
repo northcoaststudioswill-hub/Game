@@ -38,7 +38,7 @@
     const xp0 = G.XP_FOR[h.level], xp1 = G.XP_FOR[h.level + 1];
     const xpPct = xp1 ? (h.xp - xp0) / (xp1 - xp0) * 100 : 100;
     const rPct = next ? (st.respect - R.at) / (next.at - R.at) * 100 : 100;
-    tb.className = '';
+    tb.className = G.guest ? 'guest' : '';       // a guest at Marc's table has house money, not a career: no level or rank on show
     tb.innerHTML =
       '<div class="tb-box tb-hero" data-go="sheet"><div class="tb-port"></div><div><b>' + esc(h.name) + '</b>' +
       '<small>Level ' + h.level + ' ' + (h.sub ? C.subs[h.sub].name + ' ' : '') + G.clsName(h) + '</small>' +
@@ -64,7 +64,7 @@
     ];
     let i = -1, timer = 0, done = false;
     const finish = () => { if (done) return; done = true; clearTimeout(timer); G.bootSkip = null; el.classList.add('out'); setTimeout(() => el.remove(), 700); window.removeEventListener('keydown', skip, true); };
-    const next = () => { i++; if (i >= cards.length) return finish(); el.innerHTML = '<div class="b-card">' + cards[i] + '</div><span class="b-skip">Tap to skip</span>'; timer = setTimeout(next, 2700); };
+    const next = () => { i++; if (i >= cards.length) return finish(); el.innerHTML = '<div class="b-card">' + cards[i] + '</div><span class="b-skip">' + (G.input && G.input.touch ? 'Tap to skip' : 'Press any button to skip') + '</span>'; timer = setTimeout(next, 2700); };
     const skip = e => { if (e && e.preventDefault && e.type !== 'keydown') e.preventDefault(); G.audioInit(); clearTimeout(timer); next(); };
     el.addEventListener('pointerdown', skip); window.addEventListener('keydown', skip, true); G.bootSkip = skip;
     next();

@@ -99,7 +99,7 @@
   function start() { if (stake > funds()) { say('broke'); return; } take(stake); G.save(); ui.topbar(); clearDice(); you = []; his = []; holds = []; pressed = false; rolled = 0; phase = 'wait'; bar(); G.sfx('place');
     if (GAMES[G0].target) { phase = 'yours'; bar(); say('Your throw. One at a time.'); return; }
     const n = G0 === 'poker' ? 5 : 2; for (let i = 0; i < n; i++) { const v = d6(); you.push(v); after(() => toss(i, v, true, null)); }
-    after(() => { phase = 'yours'; bar(); say(G0 === 'poker' ? 'Tap the dice to keep, then throw the rest.' : 'Stand, or press your luck.'); }); }
+    after(() => { phase = 'yours'; bar(); say(G0 === 'poker' ? (G.input.usingPad ? 'Pick' : G.input.touch ? 'Tap' : 'Click') + ' the dice to keep, then throw the rest.' : 'Stand, or press your luck.'); }); }
   function dealer() { const gm = GAMES[G0], tot = a => a.reduce((x, y) => x + y, 0);
     if (gm.target) { const ys = tot(you); const go = () => { const hs = tot(his); if (hs > gm.target) return settle(1, 'win'); if (hs > ys || (hs >= gm.stand && hs >= ys) || his.length >= 8) return settle(hs > ys ? -1 : hs === ys ? 0 : 1); const v = d6(); his.push(v); toss(8 + his.length - 1, v, false, () => { bar(); go(); }); }; say('My turn.'); go(); return; }
     const n = G0 === 'poker' ? 5 : 2; for (let i = 0; i < n; i++) { const v = d6(); his.push(v); after(() => toss(8 + i, v, false, () => bar())); }

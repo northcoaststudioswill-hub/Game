@@ -191,7 +191,7 @@
     } else if (sc === 'hub' || sc === 'hideout') {
       if (hit(0)) { if (G.near) { G.sfx('ui'); G.near.go(); } else G.reachNear(); }
       if (hit(3)) { G.sfx('ui'); if (sc === 'hideout') G.ui.catalog(); else G.ui.sheet(); }
-      if (hit(8)) { const tp = $('tbPlaces'); if (tp) tp.click(); }       // View / Back shows every name in the market, as the Places button does
+      if (hit(8)) { const tp = $('tbPlaces'); if (tp) tp.click(); else if (sc === 'hideout' && G.ui.homePerks) { G.sfx('ui'); G.ui.homePerks(); } }       // View / Back shows every name in the market, as the Places button does
       if (hit(2) && sc === 'hideout') { const w = W.walker, H = W.get('hideout'); let i = H.itemAt(w.x + Math.sin(w.face), w.z + Math.cos(w.face)); if (i < 0) i = H.itemAt(w.x, w.z); if (i >= 0) G.ui.pickUp(i); }
     }
     prevB = now;
@@ -269,7 +269,7 @@
     G.near = (sc === 'hub' || sc === 'hideout') && !G.ui.isOpen() && !G.placing && !G.talk ? near : null;
     tags((sc === 'hub' || sc === 'hideout') ? W.walker.place : null, G.near);
     const pr = $('prompt'); if (G.near) { pr.textContent = (In.usingPad ? '(A) ' : '') + G.near.act; pr.className = 'big'; } else pr.className = 'big hidden';
-    { const rc = $('roomchip'), on = sc === 'hideout' && !G.placing && !G.ui.isOpen(); rc.className = on ? '' : 'hidden'; if (on) { const t2 = 'Comfort ' + (G.roomComfort || 0) + ' · ' + G.comfortName(G.roomComfort || 0); if (rc.textContent !== t2) rc.textContent = t2; } }
+    { const rc = $('roomchip'), on = sc === 'hideout' && !G.placing && !G.ui.isOpen(); rc.className = on ? '' : 'hidden'; if (on) { const t2 = (In.usingPad ? '(View) ' : '') + 'Comfort ' + (G.roomComfort || 0) + ' · ' + G.comfortName(G.roomComfort || 0); if (rc.textContent !== t2) rc.textContent = t2; } }
     { const ob = $('objective'), on = (sc === 'hub' || sc === 'hideout') && !G.ui.isOpen() && !G.placing && !G.talk; ob.className = on ? '' : 'hidden'; if (on && (T * 2 | 0) !== ob._t) { ob._t = T * 2 | 0; const tx = G.objective(); if (ob.textContent !== tx) ob.textContent = tx; } }
     $('decorBtn').textContent = In.usingPad ? '(Y) Decorate' : 'Decorate'; $('decorBtn').className = sc === 'hideout' && !G.placing && !G.ui.isOpen() ? '' : 'hidden';
     $('touch').className = In.touch && (sc === 'fight' || ((sc === 'hub' || sc === 'hideout') && !G.placing && !G.ui.isOpen())) ? (sc === 'fight' ? 'fight' : '') : 'hidden';

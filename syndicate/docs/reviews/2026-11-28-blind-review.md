@@ -32,8 +32,8 @@ Fixed four at a time, top of the list first.
 - [x] 21. Limbs counted twice: a shin and then the same leg count as one limb (`fight.js` sever)
 - [x] 22. The tap that ends a conversation also walked the fighter away: world taps ignored for 0.3 s (`meet.js`, `main.js` tapWorld)
 - [x] 23. Pip before the first fight: "Not been in yet? The sand will keep. I will not, so ask quick." (`guide.js`)
-- [ ] 24. Taunting a stunned foe is very tight
-- [ ] 25. One street dice roll can swing 30 coin (`crew.js:192`)
-- [ ] 26. Text that assumes touch or mouse ("Tap to skip", "Tap the Comfort sign", no pad glyphs on Places/Menu)
-- [ ] 27. Guest mode shows "Level 3 Underboss" (`saves.js:43`)
+- [x] 24. Taunting a stunned foe was too tight: a taunt now locks you for 0.7 s instead of 0.9 s, inside a 1.1 s Shield Bash stun (`fight.js` TAUNT)
+- [x] 25. A failed street roll now costs at most a third of your purse (5 coin minimum); paid choices still cost their price (`crew.js`, `events2.js`)
+- [x] 26. Wording that assumed touch: studio cards say "Press any button to skip" off a phone; Pip says "Pick it, or press View on a controller"; View opens the Comfort list in the hideout and the chip shows "(View)"; dice and Marc's table say Pick/Tap/Click to suit the device (`ui.js`, `guide.js`, `dice.js`, `mark3.js`, `main.js`)
+- [x] 27. Guest mode no longer shows a level or a Guild rank in the top bar (`ui.js`, `style.css`)
 - [ ] 28. Small layout issues (dice-result ✕, Armoury footer, goblins in front of the Guildmaster)

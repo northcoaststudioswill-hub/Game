@@ -246,7 +246,7 @@
     if (counted() && G.deeds) G.deeds.bump('frenzy');
   }
   const heavyId = e => e.mastered && A[e.basic + '_m'] ? e.basic + '_m' : e.basic + '_h';      // a mastered weapon's heavy blow is its signature
-  const TAUNT = { type: 'taunt', rec: 0.9, name: '' };
+  const TAUNT = { type: 'taunt', rec: 0.7, name: '' };       // short enough to fit inside a stun or a broken guard
   const TAUNTS = ['COME ON, THEN!', 'IS THAT ALL?', 'LOOK AT ME!', 'WHO IS NEXT?', 'LOUDER!'];
   function taunt(e) {
     if (phase !== 'fight' || e.state !== 'idle' || e.st.stun || time - (e.tauntT || -9) < 5) { if (e.isPlayer) G.sfx('deny'); return; }

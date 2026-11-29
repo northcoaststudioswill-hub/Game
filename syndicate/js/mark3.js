@@ -183,7 +183,7 @@
         if (pay) { st.coin += pay; G.sfx('coin'); } else G.sfx('deny');
         G.save(); ui.topbar(); draw(line, true);
       };
-      draw('There is your five. Tap the ones you are keeping.');
+      draw('There is your five. ' + (G.input.usingPad ? 'Pick' : G.input.touch ? 'Tap' : 'Click') + ' the ones you are keeping.');
     });
   }
 })();

@@ -210,9 +210,10 @@
       C('Leave an offering', null, 0, { coin: -15, bless: 1, text: 'The preacher marks your brow with lamp-oil. A ward for your next bout.' }),
       C('Move along', null, 0, { text: 'The sermon follows you down the street regardless.' })])
   ];
-  function applyOutcome(o) {
+  function applyOutcome(o, failed) {
     const st = G.state, bits = [];
-    if (o.coin) { const c = Math.max(-st.coin, o.coin); st.coin += c; bits.push((c > 0 ? '+' : '') + c + ' coin'); }
+    // a bad roll in the street costs at most a third of the purse: one coin flip never wipes out a fight's pay
+    if (o.coin) { const c = o.coin < 0 && failed ? -Math.min(-o.coin, Math.max(5, Math.round(st.coin * 0.3)), st.coin) : Math.max(-st.coin, o.coin); st.coin += c; bits.push((c > 0 ? '+' : '') + c + ' coin'); }
     if (o.respect) { st.respect = Math.max(0, st.respect + o.respect); bits.push((o.respect > 0 ? '+' : '') + o.respect + ' respect'); }
     if (o.potion && st.potions < G.POTION_MAX) { st.potions++; bits.push('+1 potion'); }
     if (o.bless) { st.bless = 1; bits.push('warded for your next bout'); }
@@ -229,7 +230,7 @@
     on('[data-c]', el => {
       const c = ev.choices[+el.dataset.c]; let ok = true, line = '';
       if (c.dc) { const r = d20(), m = c.stat ? mod(c.stat) : 0, tot = r + m; ok = r !== 1 && (r === 20 || tot >= c.dc); line = '<div class="roll ' + (ok ? 'ok' : 'no') + '"><span class="die">' + r + '</span><b>' + (r === 20 ? 'Natural 20!' : r === 1 ? 'Natural 1.' : r + (c.stat ? ' ' + G.fmtMod(m) + ' = ' + tot : '') + ' against DC ' + c.dc) + '</b><small>' + (ok ? 'Success' : 'Failure') + '</small></div>'; G.sfx(ok ? 'coin' : 'deny'); }
-      const o = ok ? c.win : (c.lose || c.win), got = applyOutcome(o);
+      const o = ok ? c.win : (c.lose || c.win), got = applyOutcome(o, !ok && !!c.lose);
       show('<div class="card small letter event"><h2>' + ev.title + '</h2>' + line + '<p>' + o.text + '</p>' + (got ? '<p class="got">' + got + '</p>' : '') + '<div class="row end"><button class="big" id="x">Carry on</button></div></div>');
       on('#x', () => { ui.close(); ui.topbar(); });
     });
