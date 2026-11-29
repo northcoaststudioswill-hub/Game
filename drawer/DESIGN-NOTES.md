@@ -2,7 +2,7 @@
 
 A brand new game, worked out with Will through decision cards. Will said "build" on Nov 29; v0.1 is the first playable (see the bottom).
 
-Working title: not picked. Options so far: Junk Drawer, Drawer Party, Odds & Ends, That Drawer.
+**Title: Drawerbound** (Will, Nov 29). Check trademarks and stores before going public.
 
 ## Decided
 
@@ -121,7 +121,7 @@ Will asked for research on marketability. A web check found:
 
 ### Changes made while building (Will to confirm)
 
-- **Two gates, not one.** With Countdown Hand, everyone moves exactly 21 spaces every 6 turns. With one gate, you passed it about once per game, before you had the fans, so nobody ever escaped in tests. A second gate, a crack in the drawer floor on the left, tunnels to the way out. Now nearly every game ends with a real escape.
+- **Two gates, not one** (Will: keep it). With Countdown Hand, everyone moves exactly 21 spaces every 6 turns. With one gate, you passed it about once per game, before you had the fans, so nobody ever escaped in tests. A second gate, a crack in the drawer floor on the left, tunnels to the way out. Now nearly every game ends with a real escape.
 - **Fan goal:** 2 fans per turn chosen (30 for 15 turns), dropping to 75%, 50% and 25% over the last three rounds.
 - **Rewards:** minigame places give 3/2/1/0 fans and 6/4/2/1 coins. Payday is 4 + 2 per hangout + 2 per crew.
 - **Spinning Fidget tuning:** shoves were too strong (3 CPUs fell off in 9 seconds). Now there's a 2.5 second no-shove start, a REVERSE at 15 seconds and a HOLD ON! sudden death after 25.
@@ -129,3 +129,8 @@ Will asked for research on marketability. A web check found:
 ### Tests
 
 `drawer/tests/`: `cpu-game.js` (whole all-CPU games), `pad.js` (a fake Xbox controller joins and plays), `mini-stats.js` (how long minigames last), `shots.js` and `mini-shot.js` (screenshots). Run with `node`.
+
+## Will's verdict on v0.1 (Nov 29)
+
+- **"The graphics are horrifying. I want 3D, Party Animals quality."** The 2D canvas look is out. The game goes 3D.
+- Next minigames: Soap Bar Slide and Dust Bunny Dodgeball.
