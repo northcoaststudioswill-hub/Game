@@ -129,6 +129,10 @@ lock, Len Pruitt and the lift bridge, a note from Josie); the loading at Lock 4,
 men, Mother Mercy herself, and Mr. Tally come to collect. Give him the book or burn it. Then the end of Part Two.
 What you did on Saturday (Tommy, Rosa's hat) and in Part One (Nell) changes what happens on Sunday.
 
+On the side (v0.16): Mr. Tally's wagers at the marks (fight on his terms, for scrip and a free upgrade), the Bell
+Lane gang and its boss Big Saul (clearing it opens a passage from Bell Lane to Canal Street), and a pickpocket in
+the market who knows who is watching Dez.
+
 | Area | Where it joins |
 |---|---|
 | Canal Street | the arches (north bank, under the el) |
@@ -449,6 +453,7 @@ From the `second-chance/` folder, after building (needs Node and Playwright):
 | `node tests/shot.js <dir> 1280 640 tests/steps_pad.js` | What a controller player sees: cursor, button names, pause screen (`PADKIND=ps` or `nin`) |
 | `PIER=30 node tests/playthrough.js shade` | Repeats just the pier fight and reports any stall |
 | `FULL=1 node tests/playthrough.js ember` (with `PAD`, `SKILL`, `DIFF`, `BURN`) | **The whole game in one sitting:** Friday, ON TO SATURDAY with no reload, then Saturday and Sunday to the end |
+| `EXTRAS=1 node tests/playthrough.js ember` | The weekend's optional challenges: Tally's three wagers at the mark, the pickpocket chase, the Bell Lane gang, and the passage it opens, both ways |
 | `P2=1 node tests/playthrough.js ember` (with `PAD=1`, `PAD=ps`, `DIFF=hard`, `SKILL=0`, `BURN=1`) | Part Two start to finish: Saturday (the dawn, Nell, the tail, the chapel, the crypt fight, both side jobs, the end card), then Sunday (the diner, Hask, Pruitt on Tommy's word, Josie, the key and the paddles, the loading, the Almoner, the bank, Mercy, Tally, the end of Part Two) |
 | `node tests/sweep.js [out.json]` (`SWEEP=part1,diner` for some) | Walks every place you can stand in every area of both parts, lets the camera settle from four sides, and counts views with the lens in a wall, too close, looking nearly straight down, or with Dez hidden by something solid or drawn; and anyone standing inside a wall |
 | `node tests/athletics.js [shotsDir]` | The moves without buttons and the new fight moves, with the real controls: a vault over the diner counter, onto a car roof, never over the canal railing, the sprint and slide into three Hollows, the stomp, the spin kick, a roll out of a fall |
@@ -472,7 +477,18 @@ Every pushed version also goes to the game's own Claude link and to the North Co
 [RELEASE.md](RELEASE.md); `tools/arcade.py` stages the arcade update from the arcade's own records, so only this
 game changes there.
 
-## What was and was not tested (Nov 29 2026, v0.15)
+## What was and was not tested (Nov 29 2026, v0.16)
+
+- **The three challenges, played by the bot** with Ember, Shade and Tether: all three wagers (won, and The Long Odds
+  paid a free level of HARD TO KILL), the pickpocket (30 scrip lifted, caught, 45 back), the Bell Lane gang cleared,
+  and the passage both ways. No console errors, the camera never in a wall.
+- **The whole game in one sitting, twice,** after the change (Ember; Tether never dodging on a PlayStation
+  controller, burning the book), and the weekend on Hard on an Xbox controller: all pass.
+- Not tested: whether the wagers are pitched right for a person. The bot won all three first time; it dodges far
+  better than most people do. The clock on the second, the clean sheet on the first, may want loosening or
+  tightening once people play them.
+
+## Earlier: what was tested for v0.15
 
 - **The whole game in one sitting, twice, on the final build:** Friday with Ember, ON TO SATURDAY on the same page,
   then Saturday and Sunday to the end; and the same with Tether never dodging on a PlayStation controller, burning

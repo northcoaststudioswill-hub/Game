@@ -1,5 +1,26 @@
 # Second Chance: changelog
 
+## v0.16.0 (Nov 29 2026): things to do on the side, Saturday and Sunday
+
+Three optional challenges for the weekend. None of them is needed to finish the story.
+
+- **Mr. Tally's wagers.** At the marks on Canal Street and in Bell Lane, the crossing has a new WAGERS button.
+  Tally names the terms and stands by with his watch; he pays if you meet them. Each opens the next:
+  - *A Clean Sheet:* four Hollows, and you are not to be touched. 40 scrip.
+  - *Against the Clock:* six, with a lantern man and a bruiser, in fifty seconds. 60 scrip.
+  - *The Long Odds:* three waves in two minutes without spending your second chance. A level of an upgrade, free.
+  Lose, and he closes the book and the Hollows go back into the ink. Won wagers can be played again for less.
+- **The Bell Lane gang.** After Saturday's work is done, and all Sunday, a crew holds Bell Lane round a fire drum.
+  Walk up and it is a two-wave fight; the second wave brings their boss, Big Saul. Clearing it pays 60 scrip and
+  gives you the key to THE PASSAGE: a door from Bell Lane round the back of the chapel to Canal Street, both ways.
+- **The pickpocket.** After the crypt on Saturday, and on Sunday, a kid at the coat stall in the market lifts up to
+  30 scrip and runs for Bell Lane. Catch him (any hit will do, the slide is good for it) and he gives it back, with
+  15 for the trouble and a lead: men in grey coats and bowler hats pay him a dollar a night to watch for a courier
+  in a scarf. A new thing to know, and a new pin on the board with Tally. If he gets away, he is back in the market
+  later, somewhere else.
+- The notebook has a new card, ON THE SIDE, once you have come across any of them.
+- The test bot plays all three (`EXTRAS=1`).
+
 ## v0.15.0 (Nov 29 2026): one game
 
 Second Chance is one game, told in nights, and plays as one.

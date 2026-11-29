@@ -666,7 +666,8 @@
     boss: { hp: 400, speed: 4.2, r: 0.5, range: 2.9, wind: 0.48, rec: 0.8, dmg: 18, cool: [0.7, 1.3], atk: 'swing', armor: true, finisher: true, ring: 3, boss: true },
     /* Part Two: Mother Mercy, who fights like a sermon, and the Almoner, who runs with her book */
     mercy: { hp: 480, speed: 4.1, r: 0.48, range: 2.6, wind: 0.52, rec: 0.8, dmg: 18, cool: [0.6, 1.15], atk: 'swing', armor: true, finisher: true, ring: 3, boss: true, rise: 'UP, MY LAMBS!' },
-    almoner: { hp: 20, speed: 4.3, r: 0.38, range: 0, wind: 1, rec: 1, dmg: 0, cool: [99, 99], atk: 'lunge', ring: 0, runner: true }
+    almoner: { hp: 20, speed: 4.3, r: 0.38, range: 0, wind: 1, rec: 1, dmg: 0, cool: [99, 99], atk: 'lunge', ring: 0, runner: true },
+    pickpocket: { hp: 20, speed: 4.9, r: 0.36, range: 0, wind: 1, rec: 1, dmg: 0, cool: [99, 99], atk: 'lunge', ring: 0, runner: true }
   };
   const SCRIP = { hollow: 3, knifer: 4, caller: 4, bruiser: 10, boss: 25, usher: 6, mercy: 30 };
   function Enemy(kind, x, y, z, enc) {

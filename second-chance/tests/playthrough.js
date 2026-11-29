@@ -10,7 +10,7 @@ const path = require('path');
   const errs = [];
   page.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
   page.on('pageerror', e => errs.push('PAGEERROR ' + e.message + ' ' + (e.stack || '').split('\n').slice(1, 3).join(' ')));
-  await page.goto('file://' + path.resolve(__dirname, '../index.html') + (process.env.P2 || process.env.SUN ? '#part2' : ''));
+  await page.goto('file://' + path.resolve(__dirname, '../index.html') + (process.env.P2 || process.env.SUN || process.env.EXTRAS ? '#part2' : ''));
   await page.waitForTimeout(1200);
   await page.evaluate(([skill, diff, padMode]) => {
     localStorage.clear(); SC.manual = true; if (diff) SC.settings.diff = diff;
@@ -310,6 +310,46 @@ const path = require('path');
     const all = pass && (!friday || friday.pass); console.log(all ? 'PASS' : 'FAIL'); await browser.close(); process.exit(all ? 0 : 1);
   };
   if (process.env.P2 || process.env.SUN) await weekend(false);
+  /* EXTRAS=1: the weekend's optional challenges, each played by the bot: two of Tally's wagers at the mark on Canal
+     Street, the pickpocket in the market, the Bell Lane gang, and the passage it opens, both ways */
+  if (process.env.EXTRAS) {
+    const out = await ev(id => {
+      const fl = { arrived: 1, dawn_done: 1, notebook: 1, met_nell: 1, front: 1, knocked: 1, word: 1, paid: 1, inside: 1, opened: 1, counted: 1, order: 1, list: 1, e_crypt: 1, debrief: 1, v_canal: 1, v_market: 1, v_chapel: 1, tip_usher: 1, cl_notes: 1, cl_obj: 1, cl_scrip: 1, cl_pause: 1 };
+      localStorage.setItem('second-chance-p2-v1', JSON.stringify({ v: 1, cp: { area: 'canal', at: 'cross' }, flags: fl, path: id, rank: 2, echoes: 9, time: 1500, scrip: 120, up: { hp: 1 } }));
+      SC.ui.closeMenu(); SC.story.load(); BOT.step(10); BOT.taps(); const F = () => SC.flags, r = {};
+      // the wagers: at the mark, WAGERS, the first that is offered
+      const wager = n => { BOT.go(-9.2, 9.4, { tol: 0.6 }); SC.input.press('interact'); BOT.step(3); if (!SC.ui.menuOpen || !SC.ui.menuFns.w) return 'NO WAGER BUTTON';
+        SC.ui.menuFns.w(); BOT.step(2); BOT.choice = n - 1; let k = 0; while (k++ < 60 && SC.ui.blocking()) BOT.taps(); BOT.choice = 0;
+        if (!(SC.story.enc && SC.story.enc.id === 'wager')) return 'DID NOT START'; BOT.fight(200); BOT.wait(3);
+        return F()['wager_' + n] ? 'won' : F().wager_lost ? 'lost' : 'NEITHER'; };
+      r.wager1 = wager(1); if (!F().wager_1) F().wager_1 = 1; r.scripAfter1 = SC.player.scrip;
+      r.wager2 = wager(2); if (!F().wager_2) F().wager_2 = 1; r.wager3 = wager(3); r.favour = Object.keys(SC.up).map(k => k + SC.up[k]).join(' ');
+      // the pickpocket: into the market, past the coat stall, then after him
+      BOT.path([[-17, 6.0], [-22, 6.5], [-27, 7.2], [-27, 0], [-27, -6], [-17, -12.4], [-17, -16]]); BOT.go(-17, -19, { until: () => SC.world.areaId === 'market' }); BOT.wait(1.2); BOT.taps();
+      const scrip0 = SC.player.scrip; BOT.path([[0, -10], [0.6, -22], [-2.4, -25.6], [-2.8, -26.6]]); BOT.step(3); r.robbed = scrip0 - SC.player.scrip;
+      let n = 0; const pl = SC.player, I = SC.input;
+      while (SC.story.chase && n++ < 30 * 25) { const c = SC.story.chase; if (SC.ui.blocking()) { BOT.taps(); continue; } if (!pl.control || c.state !== 'flee') { I.script = null; BOT.step(1); continue; }
+        const dx = c.pos.x - pl.pos.x, dz = c.pos.z - pl.pos.z, d = Math.hypot(dx, dz) || 1, cy = SC.cam.yaw; I.script = { x: -(dx / d) * Math.cos(cy) + (dz / d) * Math.sin(cy), y: (dx / d) * Math.sin(cy) + (dz / d) * Math.cos(cy) };
+        if (d < 8 && pl.meter >= pl.cost() && n % 15 === 0) I.press('power'); else if (d < 2.6) I.press('attack'); BOT.step(1); }
+      I.script = null; n = 0; while (n++ < 300 && (SC.ui.blocking() || !pl.control)) { if (SC.ui.blocking()) BOT.taps(); else BOT.step(2); }
+      r.pickpocket = F().pick_done ? 'caught' : F().pick_tries ? 'got away' : 'NEITHER'; r.scripBack = SC.player.scrip - scrip0 + r.robbed;
+      // the gang in Bell Lane
+      BOT.path([[1.8, -40], [1.8, -56], [1.0, -60], [2.0, -64]]); BOT.go(4.2, -68.4, { until: () => !!SC.story.enc }); n = 0; while (n++ < 200 && !SC.story.enc) BOT.step(2);
+      r.gangStarted = !!F().gang_seen; BOT.fight(300); BOT.wait(2); BOT.taps(); BOT.wait(1); BOT.taps();
+      r.gang = F().gang_done ? 'cleared' : 'NOT CLEARED';
+      // the passage: Bell Lane to Canal Street, and back
+      BOT.path([[3, -72.6]]); BOT.go(3, -74.2, { until: () => SC.world.areaId === 'canal' }); BOT.wait(1.2); BOT.taps();
+      r.passageOut = SC.world.areaId === 'canal' ? [pl.pos.x, pl.pos.z].map(v => +v.toFixed(1)).join(',') : 'STILL ' + SC.world.areaId;
+      BOT.go(15, -14.8, { tol: 0.6 }); BOT.use(); BOT.wait(1.2); BOT.taps(); r.passageBack = SC.world.areaId;
+      r.side = document.querySelectorAll ? (SC.story.openBoard(), BOT.step(2), (document.querySelector('.nb') || {}).textContent || '').match(/ON THE SIDE[^]*?Mind|ON THE SIDE[^]*?market\./) ? 'listed' : 'NOT LISTED' : '';
+      if (SC.ui.menuOpen) SC.ui.menuFns.x(); BOT.step(2);
+      return { r, log: BOT.log, hpLow: Math.round(BOT.hpLow), minD: +BOT.minD.toFixed(2), camWalls: BOT.cam.follow + BOT.cam.cine };
+    }, pathId);
+    console.log(JSON.stringify(out, null, 1)); console.log(errs.length ? 'ERRORS:\n' + errs.slice(0, 10).join('\n') : 'no console errors');
+    const R = out.r, pass = ['won', 'lost'].includes(R.wager1) && ['won', 'lost'].includes(R.wager2) && ['won', 'lost'].includes(R.wager3) && R.robbed > 0 && ['caught', 'got away'].includes(R.pickpocket) && R.gangStarted && R.gang === 'cleared'
+      && !R.passageOut.startsWith('STILL') && R.passageBack === 'market' && R.side === 'listed' && !errs.length && out.camWalls === 0 && !out.log.some(l => !l.startsWith('ok'));
+    console.log(pass ? 'PASS' : 'FAIL'); await browser.close(); process.exit(pass ? 0 : 1);
+  }
   await ev(() => { SC.ui.menuFns.n(); SC.ui.menuFns.g(); BOT.step(2); }); await snap('p01-opening-page');
   // the opening: the set-up page, up off the street, into the alley, the three shots, the death page, Mr. Tally
   // (a comic page turns on the wall clock, a quarter of a second a panel, so those taps wait in real time)

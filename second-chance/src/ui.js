@@ -363,11 +363,11 @@
         rows += '<div class="up' + (done ? ' done' : '') + '"><div><b>' + u.name + '</b> <i>' + '&#9670;'.repeat(lv) + '&#9671;'.repeat(u.max - lv) + '</i><small>' + (done ? 'Owned' : u.text[lv]) + '</small></div>' +
           '<div class="mbtn s' + (can ? ' y' : ' off') + '" data-go="b_' + u.id + '">' + (done ? 'OWNED' : cost + ' SCRIP') + '</div></div>';
       });
-      const go = { p: () => { closeMenu(); fns.path(); }, x: () => { closeMenu(); fns.leave(); }, a: () => { closeMenu(); fns.ask(); } };
+      const go = { p: () => { closeMenu(); fns.path(); }, x: () => { closeMenu(); fns.leave(); }, a: () => { closeMenu(); fns.ask(); }, w: () => { closeMenu(); fns.wager(); } };
       SC.UPGRADES.forEach(u => { go['b_' + u.id] = () => { fns.buy(u.id); draw(); U.freeze = true; }; });
       openMenu('<div class="card ledger"><h2>THE CROSSING</h2><p>Saved. Healed. Second chance back. Mr. Tally has the ledger open.</p>' +
         '<div class="purse">SCRIP <b>' + p.scrip + '</b></div><div class="ups">' + rows + '</div>' +
-        '<div class="row">' + (fns.ask ? '<div class="mbtn s ask" data-go="a">ASK TALLY</div>' : '') + '<div class="mbtn s" data-go="p">CHANGE PATH</div><div class="mbtn y" data-go="x">GO ON</div></div></div>', go);
+        '<div class="row">' + (fns.wager ? '<div class="mbtn s ask" data-go="w">WAGERS</div>' : '') + (fns.ask ? '<div class="mbtn s ask" data-go="a">ASK TALLY</div>' : '') + '<div class="mbtn s" data-go="p">CHANGE PATH</div><div class="mbtn y" data-go="x">GO ON</div></div></div>', go);
       U.freeze = true;
     };
     draw();

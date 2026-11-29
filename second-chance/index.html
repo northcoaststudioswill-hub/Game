@@ -482,7 +482,7 @@ body.dev-pad #menu .padhint,body.dev-keys #menu .padhint{display:block}
 <script>
 'use strict';
 /* SECOND CHANCE - core: namespace, maths, tunables. */
-const SC = window.SC = { V: '0.15.0' };
+const SC = window.SC = { V: '0.16.0' };
 
 SC.clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 SC.lerp = (a, b, t) => a + (b - a) * t;
@@ -1408,6 +1408,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
   SPECS.dot = civ('nell', { face: 'gen:e4b896:woman:c8a060', h: 0.92, headset: false, hair: 'bun', apron: true }, { skin: 0xe4b896, top: 0x7a8a8a, trim: 0x4a5656, shirt: 0xece6d6, tie: 0xece6d6, hair: 0xc8a060, wrap: 0xece6d6 });
   SPECS.davey = civ('hero', { face: 'gen:d09a74:young:6a5a48', h: 1.0, b: 0.92, coat: false, scarf: false, glowHand: false }, { skin: 0xd09a74, top: 0x4a4638, trim: 0x2e2a22, shirt: 0xb9a57a, tie: 0x2e2a22, pants: 0x2a2c33, streak: 0x6a5a48, hair: 0x6a5a48, glove: 0xd09a74, wrap: 0x4a4638 });
   SPECS.abe = civ('clerk', { face: 'gen:d9c2a4:old:c9c6bc', h: 0.98, hat: 'brim', book: false }, { skin: 0xd9c2a4, top: 0x4a4440, trim: 0x2a2624, shirt: 0xd9d2bf, tie: 0x3a2a24, pants: 0x2a2c33, hair: 0x7a7a80, wrap: 0x4a4440 });
+  SPECS.pickpocket = civ('hero', { face: 'gen:d8a47e:young:2a2420', h: 0.9, b: 0.86, coat: false, scarf: false, glowHand: false, hat: 'brim' }, { skin: 0xd8a47e, top: 0x5a4632, trim: 0x3a2a1e, shirt: 0xb9a57a, tie: 0x3a2a1e, pants: 0x2f3038, streak: 0x2a2420, hair: 0x2a2420, glove: 0xd8a47e, wrap: 0x5a4632 });
   SPECS.adjuster = civ('clerk', { face: 'gen:c9cbd6:stern', h: 1.08, b: 0.9, book: false }, { skin: 0xc9cbd6, top: 0x5a5e6a, trim: 0x3a3e4a, shirt: 0xd8d8d8, tie: 0x15151f, pants: 0x3a3e4a, hair: 0x15151f, glove: 0xd8d8d8, wrap: 0x5a5e6a });
   // the crowd: six looks, mixed and matched
   [['otis', 0x8a5a3c, 0x46505c, 0x2a2c33, 'gen:8a5a3c:mous:1a120c'], ['clerk', 0xd9c2a4, 0x5a4a3a, 0x23232e, 'gen:d9c2a4:old:c9c6bc'], ['hero', 0xe0ae88, 0x3a4250, 0x2a2420, 'gen:e0ae88:beard:2a2420'], ['mags', 0xcf9d78, 0x6a4a4a, 0x8d8a84, 'gen:cf9d78:woman:8d8a84'], ['ruth', 0x9a6a4c, 0x4a5a4a, 0x2a1e18, 'gen:9a6a4c:woman:2a1e18'], ['nell', 0xe8b48a, 0x3a3a52, 0x6a4a2a, 'gen:e8b48a:young:6a4a2a']]
@@ -3290,7 +3291,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
   /* ================= CANAL STREET ================= */
   W.AREAS.canal = {
     name: 'CANAL STREET', limits: [-42, -36, 42, 36],
-    spawns: { start: [-6.4, 0, 10.6, PI], arch: [-17, 0, -14.2, 0], cross: [-9.2, 0, 9.4, PI], bridge: [-27, 0, 7.5, PI], diner: [-32, 0, 14.4, PI], lock: [17.5, 0, -9.6, PI / 2] },
+    spawns: { passage: [15, 0, -14.5, 0], start: [-6.4, 0, 10.6, PI], arch: [-17, 0, -14.2, 0], cross: [-9.2, 0, 9.4, PI], bridge: [-27, 0, 7.5, PI], diner: [-32, 0, 14.4, PI], lock: [17.5, 0, -9.6, PI / 2] },
     exits: [{ to: 'market', at: 'arch', box: [-18.8, -20, -15.2, -17.2], label: 'THE ARCHES' }, { to: 'diner', at: 'door', box: [-33, 15.5, -31, 16.4], label: 'OWL DINER', when: () => SC.flags && SC.flags.sunday }],
     dry: (x, z, y) => !(z > -3.95 && z < 3.95 && y < 0.6 && !(x > -30 && x < -24) && !(x > 23.25 && x < 24.75)),
     underRoof: (x, y, z) => (x > -21.6 && x < -12.4 && y < 6.9) || (x > -18.9 && x < -15.1 && z < -16.2),
@@ -3435,8 +3436,9 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
   /* ================= UNDER THE ARCHES: the market inside the el's viaduct, and Bell Lane behind it ================= */
   W.AREAS.market = {
     name: 'UNDER THE ARCHES', limits: [-9, -76, 11, 4],
-    spawns: { arch: [0, 0, -2.4, PI], bell: [7.6, 0, -65, -PI / 2], chute: [4.6, 0, -68.2, 0], cross: [-3, 0, -65.5, 0] },
-    exits: [{ to: 'canal', at: 'arch', box: [-2.4, 0.9, 2.4, 2.8], label: 'CANAL STREET' }],
+    spawns: { arch: [0, 0, -2.4, PI], bell: [7.6, 0, -65, -PI / 2], chute: [4.6, 0, -68.2, 0], cross: [-3, 0, -65.5, 0], gate: [3, 0, -72.9, 0] },
+    exits: [{ to: 'canal', at: 'arch', box: [-2.4, 0.9, 2.4, 2.8], label: 'CANAL STREET' },
+      { to: 'canal', at: 'passage', box: [1.9, -74.4, 4.1, -73.7], label: 'THE PASSAGE', when: () => SC.flags && SC.flags.gang_done }],
     underRoof: (x, y, z) => z > -58.4 && z < 0.6,
     surface: (x, y, z) => z > -58.4 && z < 0.6 ? 'conc' : 'wet',
     build(K) {
@@ -3516,6 +3518,10 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
       K.lamp(-8.0, -67, 1, 0);
       puddles([[-1, -63, 2.6, 1.7], [4, -69, 2.2, 1.4], [-4, -71.5, 2.4, 1.5]]);
       sign('BELL LANE', -8.1, 3.4, -63, PI / 2, 2.2, 0.45, '#d8d2c0', '#15161a');
+      // the passage behind the chapel, out to Canal Street: a door in the north wall, barred until the lane is cleared
+      D('wood', 3, 1.3, -74.35, 1.5, 2.6, 0.1, 0x2a1c12, { outline: 0 }); D('metal', 3, 1.3, -74.28, 1.6, 0.1, 0.06, 0x23262c, { outline: 0 });
+      sign('THE PASSAGE', 3, 2.95, -74.3, 0, 1.8, 0.36, '#d8d2c0', '#15161a');
+      K.barrelFire(5.6, -70.6); G.addLamp(5.6, 1.2, -70.6, 0xff8a2a, 1.1, 6.5, 0.5);
     }
   };
 
@@ -4903,7 +4909,8 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     boss: { hp: 400, speed: 4.2, r: 0.5, range: 2.9, wind: 0.48, rec: 0.8, dmg: 18, cool: [0.7, 1.3], atk: 'swing', armor: true, finisher: true, ring: 3, boss: true },
     /* Part Two: Mother Mercy, who fights like a sermon, and the Almoner, who runs with her book */
     mercy: { hp: 480, speed: 4.1, r: 0.48, range: 2.6, wind: 0.52, rec: 0.8, dmg: 18, cool: [0.6, 1.15], atk: 'swing', armor: true, finisher: true, ring: 3, boss: true, rise: 'UP, MY LAMBS!' },
-    almoner: { hp: 20, speed: 4.3, r: 0.38, range: 0, wind: 1, rec: 1, dmg: 0, cool: [99, 99], atk: 'lunge', ring: 0, runner: true }
+    almoner: { hp: 20, speed: 4.3, r: 0.38, range: 0, wind: 1, rec: 1, dmg: 0, cool: [99, 99], atk: 'lunge', ring: 0, runner: true },
+    pickpocket: { hp: 20, speed: 4.9, r: 0.36, range: 0, wind: 1, rec: 1, dmg: 0, cool: [99, 99], atk: 'lunge', ring: 0, runner: true }
   };
   const SCRIP = { hollow: 3, knifer: 4, caller: 4, bruiser: 10, boss: 25, usher: 6, mercy: 30 };
   function Enemy(kind, x, y, z, enc) {
@@ -5587,11 +5594,11 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
         rows += '<div class="up' + (done ? ' done' : '') + '"><div><b>' + u.name + '</b> <i>' + '&#9670;'.repeat(lv) + '&#9671;'.repeat(u.max - lv) + '</i><small>' + (done ? 'Owned' : u.text[lv]) + '</small></div>' +
           '<div class="mbtn s' + (can ? ' y' : ' off') + '" data-go="b_' + u.id + '">' + (done ? 'OWNED' : cost + ' SCRIP') + '</div></div>';
       });
-      const go = { p: () => { closeMenu(); fns.path(); }, x: () => { closeMenu(); fns.leave(); }, a: () => { closeMenu(); fns.ask(); } };
+      const go = { p: () => { closeMenu(); fns.path(); }, x: () => { closeMenu(); fns.leave(); }, a: () => { closeMenu(); fns.ask(); }, w: () => { closeMenu(); fns.wager(); } };
       SC.UPGRADES.forEach(u => { go['b_' + u.id] = () => { fns.buy(u.id); draw(); U.freeze = true; }; });
       openMenu('<div class="card ledger"><h2>THE CROSSING</h2><p>Saved. Healed. Second chance back. Mr. Tally has the ledger open.</p>' +
         '<div class="purse">SCRIP <b>' + p.scrip + '</b></div><div class="ups">' + rows + '</div>' +
-        '<div class="row">' + (fns.ask ? '<div class="mbtn s ask" data-go="a">ASK TALLY</div>' : '') + '<div class="mbtn s" data-go="p">CHANGE PATH</div><div class="mbtn y" data-go="x">GO ON</div></div></div>', go);
+        '<div class="row">' + (fns.wager ? '<div class="mbtn s ask" data-go="w">WAGERS</div>' : '') + (fns.ask ? '<div class="mbtn s ask" data-go="a">ASK TALLY</div>' : '') + '<div class="mbtn s" data-go="p">CHANGE PATH</div><div class="mbtn y" data-go="x">GO ON</div></div></div>', go);
       U.freeze = true;
     };
     draw();
@@ -6870,7 +6877,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     rosa: { name: 'ROSA FELD', kind: 'rosa', bg: 0x3a3048, cls: '' }, ida: { name: 'IDA KRUPA', kind: 'ida', bg: 0x4a3a2a, cls: '' },
     joe: { name: 'JOE', kind: 'vendor', bg: 0x3a2a1c, cls: '' },
     hask: { name: 'WALT HASK', kind: 'hask', bg: 0x3c4a3a, cls: '' }, pruitt: { name: 'LEN PRUITT', kind: 'pruitt', bg: 0x2f3a4a, cls: '' },
-    dot: { name: 'DOT', kind: 'dot', bg: 0x4a5656, cls: '' }, abe: { name: 'ABE FELD', kind: 'abe', bg: 0x4a4440, cls: '' }, davey: { name: 'DAVEY HASK', kind: 'davey', bg: 0x4a4638, cls: '' }
+    dot: { name: 'DOT', kind: 'dot', bg: 0x4a5656, cls: '' }, nicky: { name: 'NICKY LARK', kind: 'pickpocket', bg: 0x5a4632, cls: '' }, abe: { name: 'ABE FELD', kind: 'abe', bg: 0x4a4440, cls: '' }, davey: { name: 'DAVEY HASK', kind: 'davey', bg: 0x4a4638, cls: '' }
   });
 
   /* ---------- the notebook: jobs, and the things Dez knows ---------- */
@@ -6889,7 +6896,8 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     { id: 'davey', title: 'D. HASK', text: 'Twenty-second on the list, typed: DAVID HASK. The lock-keeper\'s boy.' },
     { id: 'envelopes', title: 'THE ENVELOPES', text: 'In the bridge cabin, a drawer of brown envelopes from Long Night Holdings. On the top one, in pencil: 11:20. WITH THANKS.' },
     { id: 'deed', title: 'THE BOOK IS A DEED', text: 'Josie: everyone who signs Mercy\'s book at the door signs themselves over. Whoever holds it holds them. Burn it, and they belong to nobody.' },
-    { id: 'loading', title: 'THE LOADING', text: 'Ten-fifty, Lock 4. The Almoner reads the names and carries the book. Josie will be in the line.' }
+    { id: 'loading', title: 'THE LOADING', text: 'Ten-fifty, Lock 4. The Almoner reads the names and carries the book. Josie will be in the line.' },
+    { id: 'watched', title: 'MEN IN GREY BOWLERS', text: 'A kid in the market, Nicky Lark: men in grey coats and bowlers pay a dollar a night to watch the street for a courier in a scarf.' }
   ];
   const SAT_CLUES = 10;
   S.CLUES = CLUES.length;
@@ -6911,6 +6919,9 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
       ['counted', 'The crypt: count them.'], ['list', 'Find out who the sixty are.'], ['e_crypt', 'Get out of the crypt.'], ['debrief', 'Tell Nell.']] },
     { id: 'hat', title: 'ABE\'S HAT', who: 'Rosa Feld, in the soup line', start: () => F.rosa_met && (!F.sunday || F.rosa_done), steps: [['hat', 'Find Abe\'s grey homburg inside the chapel.'], ['rosa_done', 'Bring it back to Rosa.']] },
     { id: 'tommy', title: 'THE ROURKE BOY', who: 'Mags\'s nephew, at the bakery', start: () => F.list && (!F.sunday || F.tommy_done), steps: [['tommy_done', 'Talk Tommy into going home. He\'ll want proof.']] },
+    { id: 'side', title: 'ON THE SIDE', who: 'If you want them', later: false, start: () => F.wager_seen || F.gang_seen || F.pick_seen, steps: [
+      ['wager_3', () => 'Mr. Tally\'s wagers, at the marks: ' + [1, 2, 3].filter(i => F['wager_' + i]).length + ' of 3 won.'],
+      ['gang_done', 'The gang holding Bell Lane.'], ['pick_done', () => F.pick_seen ? 'The kid who lifted my scrip in the market.' : 'Mind your pockets in the market.']] },
     { id: 'iou', title: 'TALLY\'S IOUS', who: 'The dead leave them lying around', start: () => F.met_nell, steps: [['iou_all', () => 'Find them: ' + S.IOUS.filter((q, j) => F['iou_' + j]).length + ' of ' + S.IOUS.length + '.']] },
     { id: 'sunday', title: 'SUNDAY', who: 'Next', later: true, start: () => F.debrief && !F.sunday, steps: [['x_hask', 'The lock-keeper, Hask. Nell owes him a visit.'], ['x_bridge', 'The man on the lift bridge.'], ['x_book', 'Mercy\'s book.']] }
   ];
@@ -6965,7 +6976,8 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     davey: () => paper('davey', [['21. GRAY, MARTHA', TYPE], ['22. HASK, DAVID', '700 16px monospace', '#8a1f24'], ['23. IBARRA, LUIS', TYPE], ['', TYPE], ["the lock-keeper's boy", 'italic 600 15px "Comic Sans MS", cursive']]),
     envelopes: () => paper('envelopes', [['LONG NIGHT HOLDINGS', HEAD], ['', TYPE], ['11:20.', 'italic 600 26px Georgia, serif', '#3a3a42'], ['WITH THANKS.', 'italic 600 20px Georgia, serif', '#3a3a42']], null, '#c9ad7a'),
     deed: () => U.pic('josie', 'neutral'),
-    loading: () => U.pic('almoner', 'neutral')
+    loading: () => U.pic('almoner', 'neutral'),
+    watched: () => U.pic('nicky', 'smirk')
   };
   const DEDS = [
     { id: 'forme', a: 'parcel', b: 'note', title: 'THE JOB WAS FOR ME', text: 'Booked by J., addressed to the Almoner, and the only hands it was meant for were mine.' },
@@ -6976,6 +6988,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     { id: 'lastup', a: 'list', b: 'note', bonus: true, title: 'SHE\'LL BE LAST UP THE PLANK', text: 'Her name is the last one on the list. "Don\'t look for me" means she knows where she\'ll be standing.' },
     { id: 'ownlock', a: 'davey', b: 'order', bonus: true, title: 'HASK\'S BOY, THROUGH HASK\'S LOCK', text: 'The barge leaves from Lock 4, and the lock-keeper\'s son is on it. Somebody has a sense of humour.' },
     { id: 'tommy', a: 'envelopes', b: 'bridge', bonus: true, title: 'TOMMY WAS RIGHT', text: 'Every night an envelope instead of soup. The boy who carried the bread saw everything.' },
+    { id: 'tailed', a: 'watched', b: 'tally', bonus: true, title: 'TALLY HAS ME WATCHED', text: 'Grey coats, bowler hats, a dollar a night to keep an eye on my scarf. Mr. Tally does not leave his accounts to chance.' },
     { id: 'collects', a: 'deed', b: 'tally', bonus: true, title: 'HIS EMPLOYER COLLECTS PEOPLE', text: 'A book of people signed over at the door, and a man in a bowler hat who wants it by midnight for somebody he won\'t name.' }
   ];
   const WRONG = ['BOTH TRUE. NEITHER HELPS.', 'NELL WOULD CALL THAT A STRETCH. NELL WOULD BE RIGHT.', 'THAT\'S TWO THINGS ON A PAGE, NOT A LEAD.', 'NO. AND I SAY THAT AS A MAN WITH NO PULSE.'];
@@ -7038,6 +7051,9 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     let t = '', g = null; S.goalArea = null;
     if (S.scene) { U.objective(''); S.goal = null; return; }
     if (S.dawn) { t = 'DAWN. THE LEDGER WAS DUE.'; g = { x: 29.6, y: 11, z: -31 }; }
+    else if (S.enc && S.enc.id === 'wager' && S.wager) { const w = S.wager.w; t = 'TALLY\'S WAGER: ' + w.name + (w.limit ? ' · ' + Math.max(0, Math.ceil(w.limit - S.wager.t)) + ' S' : '') + (w.clean ? ' · DON\'T GET HIT' : ''); }
+    else if (S.enc && S.enc.id === 'gang') t = 'THE BELL LANE GANG';
+    else if (S.chase && S.chase.kind === 'pickpocket') { t = 'CATCH THE KID WITH YOUR SCRIP'; g = S.chase.gone ? null : { x: S.chase.pos.x, y: 0, z: S.chase.pos.z }; }
     else if (S.enc) t = S.enc.id === 'crypt' ? 'PUT THE LANTERN MEN DOWN FIRST' : S.enc.id === 'mercy' ? 'MOTHER MERCY' : S.enc.id === 'lock' ? 'HOLD THE BANK. THE LANTERN MEN FIRST.' : 'PUT THEM DOWN';
     else if (F.sunday) { const o = sundayGoal(); t = o[0]; g = o[1]; }
     else if (S.tail && S.tail.on) { t = 'FOLLOW TOMMY. DON\'T LET HIM SEE YOU.'; g = tommy ? { x: tommy.x, y: 0, z: tommy.z } : null; }
@@ -7098,7 +7114,8 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
         pl.scrip -= cost; SC.up[uid]++; if (uid === 'hp') pl.hp = pl.maxHp(); save(); SC.audio.sfx('path'); },
       path() { U.choosePath(pick => { pl.setPath(pick); save(); open(); }, pl.path, 'KEEP YOUR PATH OR CHANGE IT'); },
       leave() { hideClerk(); pl.control = true; U.toast('SAVED. HEALED. SECOND CHANCE RESTORED.', 2.6); objective(); },
-      ask: F.dawn_done ? () => U.say(TALLY_ASK(), open) : null
+      ask: F.dawn_done ? () => U.say(TALLY_ASK(), open) : null,
+      wager: F.dawn_done && F.met_nell && (W.areaId === 'canal' || W.areaId === 'market') ? () => openWagers(open) : null
     });
     open();
   }
@@ -7144,6 +7161,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
   function spawnWave(e) {
     e.wave++; const made = e.waves[e.wave].map(s => SC.spawnEnemy(s[0], s[1], e.floor, s[2], e));
     if (e.wave > 0) { U.toast(e.id === 'lock' ? 'MORE OF THEM, OUT OF THE MIST.' : 'MORE OF THEM, FROM THE BACK.', 1.8); SC.audio.sfx('alert'); }
+    if (e.id === 'gang' && e.wave === 1) { const b = made.find(m => m.kind === 'bruiser'); if (b) { b.hp = b.maxHp = Math.round(b.maxHp * 1.8); U.boss(b, 'BIG SAUL'); after(1.2, () => { if (!b.gone) U.barks([{ text: 'MY LANE, MY RULES, MY KNUCKLES.', who: b, dur: 2.4 }]); }); } }
     const u = made.find(m => m.kind === 'usher');
     if (u) after(1.0, () => { if (!u.gone && u.state !== 'dead') U.barks([{ text: e.id === 'lock' ? (e.wave ? 'MOTHER IS COMING DOWN, COURIER. SHE WILL WANT HER BOOK.' : 'THE BOOK, COURIER. EVERY NAME IN IT IS HERS.') : e.wave ? 'MOTHER COUNTS EVERY ONE OF US, COURIER.' : 'THE BOOK SAYS SIXTY. NOT SIXTY-ONE.', who: u, dur: 2.4 }]); });
     if (!F.tip_usher && u) { F.tip_usher = 1; after(2.6, () => U.toast('THE LANTERN MEN KEEP THE OTHERS STANDING. *PUT THE LANTERNS OUT FIRST.*', 4.5)); }
@@ -7157,6 +7175,10 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
   }
   function encDone(id) {
     if (id === 'mercy') return;      // her fight ends with the finisher, not with an empty street
+    if (id === 'wager') { wagerOver(true); return; }
+    if (id === 'gang') { U.boss(null); flag('gang_done'); pl.scrip += 60;
+      after(1.0, () => U.say([{ who: 'cap', text: 'Big Saul went down like a wardrobe. In his coat: a ring of keys, one of them for the door in the north wall marked THE PASSAGE.' },
+        { who: 'hero', text: 'Round the back of the chapel to Canal Street. That\'ll save some walking.' }], () => U.toast('*+60 SCRIP.* THE PASSAGE IS OPEN: BELL LANE TO CANAL STREET.', 4))); return; }
     flag('e_' + id);
     if (id === 'lock') after(1.4, () => { if (!F.mercy) mercyCalls(); });
     if (id === 'crypt') after(1.2, () => { U.say([{ who: 'cap', text: 'Then it was quiet again, the way a cellar is quiet. Upstairs, somebody was running.' },
@@ -7254,6 +7276,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     W.addInteract({ id: 'line', x: 10.2, y: 0.14, z: -13.4, r: 1.8, label: 'TALK', act: () => U.say([{ who: 'cap', text: SC.pick(['"Back of the line, brother." He didn\'t look at me. None of them did. They were looking at the door like it owed them something.', 'A man in a good coat gone shiny at the elbows. "They feed you, and you sleep. First good sleep in years." He smiled. It went nowhere near his eyes.']) }]) });
     W.addInteract({ id: 'lock', x: 35, y: 0, z: -15.2, r: 1.8, label: 'KNOCK', act: () => U.say([{ who: 'cap', text: 'Nobody came. A card was pinned to the door: BACK SUNDAY. W. HASK, LOCK-KEEPER.' }, { who: 'hero', text: 'Sunday. Everybody\'s busy Sunday.' }]) });
     W.addInteract({ id: 'el', x: -10.3, y: 0, z: 15.4, r: 1.8, label: 'LOOK', act: () => U.say([{ who: 'cap', text: 'The gate was down. A sign said the last train had gone, which I knew, because I\'d been on it.' }]) });
+    W.addInteract({ id: 'passage', x: 15, y: 0, z: -15.2, r: 1.6, label: 'THE PASSAGE', when: () => F.gang_done, act: () => S.go('market', 'gate') });
     W.addInteract({ id: 'barge', x: 9.5, y: 0, z: -3.6, r: 2.4, label: 'LOOK', act: () => U.say([{ who: 'cap', text: 'A barge called SHEPHERD, tied up in the cut, its hold under a new tarpaulin. Empty, for now. Somebody had swept it.' }].concat(F.order ? [{ who: 'hero', face: 'angry', text: 'Sunday at eleven, from Lock 4. Not if I can help it.' }] : [])) });
     W.addInteract({ id: 'bridgecab', x: -20.1, y: 0, z: 6.1, r: 1.8, label: 'LOOK', act: () => U.say([{ who: 'cap', text: 'The bridge cabin. A coat on the hook, a thermos, a radio playing to nobody. Whoever works the bridge had stepped out.' }].concat(F.c_bridge ? [{ who: 'hero', text: 'Out getting his envelope.' }] : [])) });
   }
@@ -7267,6 +7290,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     person('civ4', 2.8, 0, -17.6, PI / 2, t => P.study(t));
     person('ida', 6.0, 0, -33.2, -PI / 2, t => P.barkeep(t));
     if (!F.sunday) tommySetup(); else tommy = S.tommyNPC = null;
+    popGang(); popPick();
     W.addInteract({ id: 'ida', x: 3.7, y: 0, z: -33.2, r: 2.0, label: 'TALK', marker: !F.word && F.knocked ? 'clue' : null, mh: 2.2, act: talkIda });
     W.addInteract({ id: 'cole', x: 8.6, y: 0, z: -65, r: 2.0, label: 'KNOCK', marker: !F.inside ? 'act' : null, mh: 2.6, when: () => !(S.tail && S.tail.on), act: knockCole });
     W.addInteract({ id: 'bread', x: -3.9, y: 0, z: -9.6, r: 1.6, label: 'LOOK', when: () => !tommy || !tommy.on || F.tommy_done, act: () => U.say([{ who: 'joe', text: 'Bread\'s for the chapel tonight, friend. All of it. They pay in advance.' }, { who: 'hero', text: 'Nobody pays in advance.' }, { who: 'joe', text: 'These people do.' }]) });
@@ -7645,6 +7669,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
       W.addInteract({ id: 'gear' + i, x: c[0], y: 0, z: c[1], r: 1.9, label: 'LOOK', when: () => !F.key || F.hask_done, act: () => U.say([{ who: 'cap', text: F.hask_done ? 'The gear, wound open. Below it the gate dripped into a lock with nothing left in it.' : 'The gear for the paddles, locked with an iron pin. Without the key it\'s a very heavy stool.' }]
         .concat(!F.hask_done && !F.hask_met ? [{ who: 'hero', text: 'The lock-keeper will have the key. Nell says he lives at the Owl Diner.' }] : [])) });
     });
+    W.addInteract({ id: 'passage', x: 15, y: 0, z: -15.2, r: 1.6, label: 'THE PASSAGE', marker: null, when: () => F.gang_done, act: () => S.go('market', 'gate') });
     W.addInteract({ id: 'bridgecab', x: -20.1, y: 0, z: 6.1, r: 1.8, label: 'SEARCH', marker: F.pruitt_met && !F.proof ? 'clue' : null, mh: 2.6, act: searchCabin });
     W.addInteract({ id: 'barge', x: 9.5, y: 0, z: 3.6, r: 2.4, label: 'LOOK', act: () => U.say([{ who: 'cap', text: F.hask_done ? 'The Shepherd, sat in the mud a metre down with her keel showing. She would float again on Tuesday, if anybody wanted her to.' : 'The Shepherd, her tarpaulin rolled back and her hold open, a plank laid ready to the bank. The mist sat in the hold like it had booked a berth.' }]) });
     W.addInteract({ id: 'el', x: -10.3, y: 0, z: 15.4, r: 1.8, label: 'LOOK', act: () => U.say([{ who: 'cap', text: 'The gate was down. Sunday trains are a rumour on this line.' }]) });
@@ -7940,6 +7965,104 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     U.freeze = true;
   }
 
+  /* ======================= ON THE SIDE: things you can choose to do, Saturday and Sunday ======================= */
+  /* ---------- Mr. Tally's wagers, at the marks: he names the terms, you fight, he pays ---------- */
+  const WAGERS = [
+    { id: 1, name: 'A CLEAN SHEET', terms: 'Four of them. You are not to be touched. Not once.', prize: 40, again: 10, waves: [['hollow', 'hollow', 'knifer', 'hollow']], clean: true },
+    { id: 2, name: 'AGAINST THE CLOCK', terms: 'Six of them, in fifty seconds by my watch.', prize: 60, again: 15, waves: [['hollow', 'knifer', 'usher', 'hollow', 'bruiser', 'hollow']], limit: 50 },
+    { id: 3, name: 'THE LONG ODDS', terms: 'Three waves in two minutes, and you keep your second chance in your pocket.', prize: 'favour', again: 25, waves: [['hollow', 'knifer', 'hollow', 'usher'], ['caller', 'usher', 'hollow', 'knifer'], ['bruiser', 'bruiser', 'usher']], limit: 120, keep: true }
+  ];
+  const WARENA = { canal: [-20.5, 5.0, 2.5, 15.8], market: [-8, -74, 9.2, -59.8] };
+  function openWagers(back) {
+    const avail = WAGERS.filter(w => w.id === 1 || F['wager_' + (w.id - 1)]);
+    U.say([{ who: 'clerk', text: F.wager_seen ? 'Another wager, Mr. Calloway?' : 'I keep a small book on the side, Mr. Calloway. Wagers. I name the terms; if you meet them, I pay. If you do not, I simply write it down.', fn: () => { F.wager_seen = 1; },
+      choices: avail.map(w => ({ label: (F['wager_' + w.id] ? '(Won) ' : '') + w.name + ': ' + w.terms, fn: () => { S.wagerPick = w; } })).concat([{ label: '"Not tonight."', fn: () => { S.wagerPick = null; } }]) }], () => {
+      const w = S.wagerPick; S.wagerPick = null; if (!w) { back(); return; } startWager(w);
+    });
+  }
+  function startWager(w) {
+    hideClerk(); pl.control = true; pl.hp = pl.maxHp(); pl.chance = 1;
+    const A = WARENA[W.areaId] || [pl.pos.x - 10, pl.pos.z - 8, pl.pos.x + 10, pl.pos.z + 8];
+    // he stands a little off and keeps the time
+    const tx = SC.clamp(pl.pos.x + 3.2, A[0] + 1, A[2] - 1), tz = SC.clamp(pl.pos.z + 2.2, A[1] + 1, A[3] - 1);
+    showClerk(tx, pl.pos.y, tz, Math.atan2(pl.pos.x - tx, pl.pos.z - tz));
+    const spots = n => { const out = []; for (let k = 0; out.length < n && k < 80; k++) { const a = Math.random() * PI * 2, r = 4.5 + Math.random() * 3.5, x = pl.pos.x + Math.sin(a) * r, z = pl.pos.z + Math.cos(a) * r;
+      if (x < A[0] + 0.6 || x > A[2] - 0.6 || z < A[1] + 0.6 || z > A[3] - 0.6 || W.inSolid(x, 1, z, 0.5)) continue; out.push([x, z]); } return out; };
+    const e = ENC.wager = { id: 'wager', arena: A, floor: pl.pos.y, waves: w.waves.map(list => { const p = spots(list.length); return list.map((k, i) => [k, (p[i] || p[0] || [pl.pos.x + 4, pl.pos.z])[0], (p[i] || p[0] || [pl.pos.x + 4, pl.pos.z])[1]]); }) };
+    S.wager = { w, t: 0, hp0: pl.hp, lost: false }; SC.audio.sfx('clue');
+    U.toast('*' + w.name + '.* ' + w.terms.toUpperCase(), 3.6); startEnc('wager');
+  }
+  function wagerTick(dt) {
+    const g = S.wager; if (!g || !S.enc || S.enc.id !== 'wager') return; g.t += dt;
+    const w = g.w, why = w.clean && pl.hp < g.hp0 ? 'A blemish, Mr. Calloway. The wager was a clean sheet.' : w.limit && g.t > w.limit ? 'Time, Mr. Calloway. I make it ' + Math.floor(g.t) + ' seconds.' : w.keep && pl.chance < 1 ? 'You spent your second chance. The wager was that you would not.' : null;
+    if (why) wagerOver(false, why);
+  }
+  function wagerOver(won, why) {
+    const g = S.wager; if (!g) return; S.wager = null;
+    if (!won) { SC.enemies.slice().forEach(x => { if (x.enc === ENC.wager) { FX.ink(x.pos, 5, 1.1); x.remove(); } }); S.enc = null; SC.audio.sfx('deny'); U.barks([{ text: why.toUpperCase(), who: { pos: clerk.group.position, h: 1.9 }, dur: 3 }]); F.wager_lost = (F.wager_lost || 0) + 1; }
+    else {
+      const w = g.w, first = !F['wager_' + w.id]; F['wager_' + w.id] = 1; let pay = first ? w.prize : w.again, what;
+      if (pay === 'favour') { const u = ['hp', 'dmg', 'well', 'word'].find(id => SC.up[id] < SC.UPGRADES.find(q => q.id === id).max); if (u) { SC.up[u]++; if (u === 'hp') pl.hp = pl.maxHp(); what = SC.UPGRADES.find(q => q.id === u).name + ', ON THE HOUSE'; } else { pl.scrip += 120; what = '120 SCRIP'; } }
+      else { pl.scrip += pay; what = pay + ' SCRIP'; }
+      SC.audio.sfx('path'); U.barks([{ text: SC.pick(['PAID IN FULL, MR. CALLOWAY.', 'I DO SO ENJOY BEING WRONG.', 'THE HOUSE PAYS. THIS ONCE.']), who: { pos: clerk.group.position, h: 1.9 }, dur: 2.6 }]);
+      U.toast('*' + w.name + ': WON.* ' + what + '.', 3.6);
+    }
+    after(2.6, hideClerk); save(); objective();
+  }
+  /* ---------- the Bell Lane gang: after dark they hold the lane; walk up and it is a fight ---------- */
+  const GANG = [[3.8, -69.2, 2.6], [7.2, -71.6, -2.4], [6.8, -68.6, -1.5], [4.2, -72.4, 0.9], [7.6, -70.2, -2.0]];
+  let gangP = [];
+  function gangHere() { return W.areaId === 'market' && (F.sunday || F.debrief) && !F.gang_done; }
+  function popGang() {
+    gangP = []; if (!gangHere()) return;
+    GANG.forEach((g, i) => { const p = person(i === 0 ? 'bruiser' : i === 3 ? 'usher' : i === 4 ? 'caller' : 'hollow', g[0], 0, g[1], g[2], t => P.lurk(t + i), { look: false, face: 'neutral' }); gangP.push(p); });
+  }
+  function gangTick() {
+    if (!gangHere() || !gangP.length || S.enc || S.scene || !pl.control || S.wager) return;
+    if (pl.pos.z < -61 && SC.dist2(pl.pos.x, pl.pos.z, 5.6, -70.4) < 8.5) {
+      F.gang_seen = 1; U.barks([{ text: 'THIS IS OUR LANE NOW, COURIER.', who: { pos: v3(gangP[0].x, 0, gangP[0].z), h: 2.2 }, dur: 2.4 }, { text: 'NOBODY TOLD ME.', dur: 1.8 }]);
+      gangP.forEach(p => { FX.ink(v3(p.x, 0, p.z), 3, 0.9); p.on = false; }); gangP = [];
+      ENC.gang = { id: 'gang', arena: [-8, -74, 9.2, -59.8], floor: 0, waves: [[['hollow', 7.2, -71.6], ['hollow', 6.8, -68.6], ['caller', 7.6, -70.2], ['knifer', 1.5, -72.6]], [['bruiser', 3.8, -69.2], ['usher', 4.2, -72.4], ['hollow', -4, -72], ['knifer', 8.6, -61.4]]] };
+      startEnc('gang');
+    }
+  }
+  /* ---------- the pickpocket: a kid in the market with quick hands ---------- */
+  let pickP = null;
+  const PICKRUN = [[1.8, -35], [1.9, -42], [1.6, -50], [0.4, -56.5], [0, -60.4], [-3.6, -64.4], [-8, -66.2]];
+  function pickHere() { return W.areaId === 'market' && (F.e_crypt || F.sunday) && !F.pick_done; }
+  function popPick() {
+    pickP = null; if (!pickHere()) return;
+    const at = F.pick_tries ? [-2.9, -45.6] : [-3.3, -27.2];
+    pickP = person('pickpocket', at[0], 0, at[1], -PI / 2, t => P.study(t), { look: false, solid: false });
+  }
+  function pickTick() {
+    if (!pickP || !pickP.on || S.enc || S.scene || !pl.control || S.chase || S.wager || (S.tail && S.tail.on) || pl.scrip < 10) return;
+    if (SC.dist2(pl.pos.x, pl.pos.z, pickP.x, pickP.z) > 1.4) return;
+    const took = Math.min(30, pl.scrip); pl.scrip -= took; S.pickTook = took; F.pick_seen = 1;
+    pickP.on = false; const r = S.chase = SC.spawnEnemy('pickpocket', pickP.x, 0, pickP.z, null); r.route = PICKRUN.map(p => ({ x: p[0], z: p[1] })).concat([{ exit: true }]); r.wi = 0; r.state = 'flee'; r.model.group.scale.set(1, 1, 1);
+    // he starts at the right point of the route: the nearest one ahead of him
+    let best = 0, bd = 1e9; PICKRUN.forEach((p, i) => { const d = SC.dist2(p[0], p[1], pickP.x, pickP.z); if (p[1] < pickP.z && d < bd) { bd = d; best = i; } }); r.wi = best;
+    SC.audio.sfx('alert'); U.toast('*HEY!* ' + took + ' SCRIP, GONE. *HE\'S RUNNING FOR BELL LANE.*', 3.4); objective();
+  }
+  function pickCaught(r) {
+    S.chase = null; pl.control = false; pl.vel.set(0, 0, 0);
+    after(0.9, () => U.say([
+      { who: 'cap', text: 'He went down among the cabbages. Under the cap he was about fourteen and not sorry.' },
+      { who: 'nicky', text: 'Here. All of it. Don\'t call the cops, mister, they only want me for the other things.' },
+      { who: 'hero', text: 'Who taught you to lift like that?' },
+      { who: 'nicky', text: 'Nobody. I\'m a natural. Look, I\'ll give you something for free. The men in the grey coats and the bowler hats.' },
+      { who: 'nicky', text: 'They pay better than the chapel. A dollar a night to watch the street for a courier in a scarf.' },
+      { who: 'hero', face: 'angry', text: '...A scarf like this one?' },
+      { who: 'nicky', face: 'smirk', text: 'Exactly like that one. Nice scarf. You\'re worth a dollar a night, mister. Feel good about that.' }], () => {
+      FX.puff(r.pos, 3, 0.8, 0x7a7a7a); r.remove(); pl.control = true;
+      pl.scrip += (S.pickTook || 0) + 15; flag('pick_done'); know('watched'); U.toast('YOUR SCRIP BACK, AND *15* FOR THE TROUBLE.', 3);
+    }));
+  }
+  function pickLost() {
+    S.chase = null; F.pick_tries = (F.pick_tries || 0) + 1; save(); objective();
+    U.toast('OVER THE WALL AND GONE, WITH ' + (S.pickTook || 0) + ' SCRIP. *HE\'LL BE BACK IN THE MARKET.*', 3.6);
+  }
+
   /* ---------- stuck on the same thing for a while: a nudge on the radio, once per objective ---------- */
   const HINTS = {
     'DAWN. THE LEDGER WAS DUE.': [{ who: 'hero', text: 'Mr. Tally likes a view. The edge of the roof, over the river.' }],
@@ -8019,8 +8142,8 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     SC.on('finisherEnd', e => { if (!e.K.boss) bark('finish', 0.5); });
     SC.on('kill', e => { if (e.K.usher && !e.wasFinished) after(0.4, () => bark('lantern', 0.6)); });
     // Sunday: the Almoner with the book, and Mother Mercy
-    SC.on('caught', r => { if (r.kind === 'almoner' && S.chase === r) bookTaken(r, true); });
-    SC.on('escaped', r => { if (r.kind === 'almoner' && S.chase === r) bookTaken(null, false); });
+    SC.on('caught', r => { if (r.kind === 'almoner' && S.chase === r) bookTaken(r, true); if (r.kind === 'pickpocket' && S.chase === r) pickCaught(r); });
+    SC.on('escaped', r => { if (r.kind === 'almoner' && S.chase === r) bookTaken(null, false); if (r.kind === 'pickpocket' && S.chase === r) pickLost(); });
     SC.on('finisherEnd', e => { if (e.kind === 'mercy') mercyDown(e); });
     SC.on('bossPhase', e => { if (e.kind !== 'mercy' || !S.enc) return;
       [['hollow', 6, -14.2], ['hollow', 22, -14.6], ['usher', 13, -10]].forEach(k => SC.spawnEnemy(k[0], k[1], 0, k[2], S.enc));
@@ -8037,7 +8160,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     U.title(S.hasSave(), S.newGame, S.load, { tag: 'SATURDAY AND SUNDAY' });
   };
   function reset() {
-    timers.length = 0; SC.clearEnemies(); S.enc = null; S.scene = false; S.dawn = false; S.done = false; S.tail = null; S.tp = null; S.music = null; S.moving = false; S.fin = null; S.chase = null; S.hk = null;
+    timers.length = 0; SC.clearEnemies(); S.enc = null; S.scene = false; S.dawn = false; S.done = false; S.tail = null; S.tp = null; S.music = null; S.moving = false; S.fin = null; S.chase = null; S.hk = null; S.wager = null;
     Object.keys(pl.stats).forEach(k => { pl.stats[k] = 0; }); U.boss(null); SC.echo.stop(); coach(null); cam.lock = null; SC.combat.passive = false; U.radioStop && U.radioStop();
   }
   S.newGame = function () {
@@ -8073,6 +8196,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     // the music: the hymn through the vestry wall, a warmer street in the market
     if (W.areaId === 'chapel') S.music = !F.list && !F.e_crypt && !S.enc && !F.sunday ? 'hymn' : null; else if (W.areaId === 'market') S.music = pl.pos.z > -58.4 ? 'bar' : null; else if (W.areaId === 'diner') S.music = 'bar'; else S.music = null;
     if (F.sunday) sundayTick(dt);
+    wagerTick(rdt); gangTick(); pickTick();
     if (W.areaId === 'chapel' && F.list && !F.e_crypt && !S.enc && pl.pos.y < 1 && pl.onGround && pl.control && !U.blocking() && !S.armed) { S.armed = true; after(1.5, () => { S.armed = false; if (!F.e_crypt && !S.enc && W.areaId === 'chapel' && pl.pos.y < 1) startEnc('crypt'); }); }
     S.ot = (S.ot || 0) + rdt; if (S.ot > 0.5) { S.ot = 0; if (!S.scene && !U.blocking()) objective(); callouts(); }
   };

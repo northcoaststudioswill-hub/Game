@@ -72,7 +72,7 @@
   /* ================= CANAL STREET ================= */
   W.AREAS.canal = {
     name: 'CANAL STREET', limits: [-42, -36, 42, 36],
-    spawns: { start: [-6.4, 0, 10.6, PI], arch: [-17, 0, -14.2, 0], cross: [-9.2, 0, 9.4, PI], bridge: [-27, 0, 7.5, PI], diner: [-32, 0, 14.4, PI], lock: [17.5, 0, -9.6, PI / 2] },
+    spawns: { passage: [15, 0, -14.5, 0], start: [-6.4, 0, 10.6, PI], arch: [-17, 0, -14.2, 0], cross: [-9.2, 0, 9.4, PI], bridge: [-27, 0, 7.5, PI], diner: [-32, 0, 14.4, PI], lock: [17.5, 0, -9.6, PI / 2] },
     exits: [{ to: 'market', at: 'arch', box: [-18.8, -20, -15.2, -17.2], label: 'THE ARCHES' }, { to: 'diner', at: 'door', box: [-33, 15.5, -31, 16.4], label: 'OWL DINER', when: () => SC.flags && SC.flags.sunday }],
     dry: (x, z, y) => !(z > -3.95 && z < 3.95 && y < 0.6 && !(x > -30 && x < -24) && !(x > 23.25 && x < 24.75)),
     underRoof: (x, y, z) => (x > -21.6 && x < -12.4 && y < 6.9) || (x > -18.9 && x < -15.1 && z < -16.2),
@@ -217,8 +217,9 @@
   /* ================= UNDER THE ARCHES: the market inside the el's viaduct, and Bell Lane behind it ================= */
   W.AREAS.market = {
     name: 'UNDER THE ARCHES', limits: [-9, -76, 11, 4],
-    spawns: { arch: [0, 0, -2.4, PI], bell: [7.6, 0, -65, -PI / 2], chute: [4.6, 0, -68.2, 0], cross: [-3, 0, -65.5, 0] },
-    exits: [{ to: 'canal', at: 'arch', box: [-2.4, 0.9, 2.4, 2.8], label: 'CANAL STREET' }],
+    spawns: { arch: [0, 0, -2.4, PI], bell: [7.6, 0, -65, -PI / 2], chute: [4.6, 0, -68.2, 0], cross: [-3, 0, -65.5, 0], gate: [3, 0, -72.9, 0] },
+    exits: [{ to: 'canal', at: 'arch', box: [-2.4, 0.9, 2.4, 2.8], label: 'CANAL STREET' },
+      { to: 'canal', at: 'passage', box: [1.9, -74.4, 4.1, -73.7], label: 'THE PASSAGE', when: () => SC.flags && SC.flags.gang_done }],
     underRoof: (x, y, z) => z > -58.4 && z < 0.6,
     surface: (x, y, z) => z > -58.4 && z < 0.6 ? 'conc' : 'wet',
     build(K) {
@@ -298,6 +299,10 @@
       K.lamp(-8.0, -67, 1, 0);
       puddles([[-1, -63, 2.6, 1.7], [4, -69, 2.2, 1.4], [-4, -71.5, 2.4, 1.5]]);
       sign('BELL LANE', -8.1, 3.4, -63, PI / 2, 2.2, 0.45, '#d8d2c0', '#15161a');
+      // the passage behind the chapel, out to Canal Street: a door in the north wall, barred until the lane is cleared
+      D('wood', 3, 1.3, -74.35, 1.5, 2.6, 0.1, 0x2a1c12, { outline: 0 }); D('metal', 3, 1.3, -74.28, 1.6, 0.1, 0.06, 0x23262c, { outline: 0 });
+      sign('THE PASSAGE', 3, 2.95, -74.3, 0, 1.8, 0.36, '#d8d2c0', '#15161a');
+      K.barrelFire(5.6, -70.6); G.addLamp(5.6, 1.2, -70.6, 0xff8a2a, 1.1, 6.5, 0.5);
     }
   };
 
