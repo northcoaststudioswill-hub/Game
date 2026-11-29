@@ -9,6 +9,12 @@ inside it) and works offline.
 
 ## What is in this first slice
 
+- **Places dressed to live in.** Hollowmere has lantern posts glowing round the square, bunting strung between the
+  cottages, icicles under the eaves, an apple stall, a cart, barrels, washing frozen on a line, benches by the well
+  and the children's snowman, with lanes trodden from the square to every door. The East Road has a signpost,
+  milestones and wheel ruts. The Winter Wood has birches and bare oaks among pines of varying green, berry bushes,
+  blue ice crystals by the creek and round the glade, low mist, drifting motes of light, and lavender shadow pooled
+  under the trees. Snow glitters wherever you walk.
 - **Hollowmere at dusk:** Wren's sisters at their door, Corvin the pawnbroker, the well, the Accord stone and four
   villagers to talk to. Choices with Nessa and Lissa are remembered.
 - **The Winter Wood:** the east road, three snares to check, a frozen creek, the prospectors' old dig, two wolves
@@ -99,6 +105,7 @@ node starhaven/three/tests/cast.js OUT_DIR       # the cast and a wolf in a line
 node starhaven/three/tests/motion.js OUT_DIR     # Wren running and stopping, filmed side-on
 node starhaven/three/tests/portrait.js OUT_DIR   # a phone held upright and sideways: title, dialogue, play, the menu
 node starhaven/three/tests/wood.js OUT_DIR       # the thin ice, the pine brought down and crossed, the alpha, the satchel
+node starhaven/three/tests/maps.js OUT_DIR       # every area, from where you would stand in it
 node starhaven/three/tests/fight.js OUT_DIR      # cut trails, the finisher, a wolf's warning, a perfect dodge, the bow view, the lost names
 ```
 

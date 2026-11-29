@@ -61,8 +61,10 @@
     const mtx = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), pos = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
     parts.forEach(([geo, col, place], pi) => {
       const im = new THREE.InstancedMesh(geo, S.gfx.mat(col), n); im.castShadow = true; im.receiveShadow = pi > 0;
-      list.forEach((t, i) => { const [x, y, z, h] = place(t, t.h); q.setFromAxisAngle(up, t.rot || 0); sc.set(h * (t.w || 1), h, h * (t.w || 1)); pos.set(t.x + x, t.y + y, t.z + z); mtx.compose(pos, q, sc); im.setMatrixAt(i, mtx); });
-      im.instanceMatrix.needsUpdate = true; if (pi % 2 === 1 || pi === 0) S.gfx.inkMany(im, 1.1); g.add(im);
+      const tint = new THREE.Color(), TINTS = ['#ffffff', '#d8f0ff', '#e8ffe0', '#c8dcf0', '#f0f8ff'];
+      list.forEach((t, i) => { const [x, y, z, h] = place(t, t.h); q.setFromAxisAngle(up, t.rot || 0); sc.set(h * (t.w || 1), h, h * (t.w || 1)); pos.set(t.x + x, t.y + y, t.z + z); mtx.compose(pos, q, sc); im.setMatrixAt(i, mtx);
+        if (pi % 2 === 1) { tint.set(TINTS[Math.floor(S.rnd(t.x * 3.7 + t.z) * TINTS.length)]); im.setColorAt(i, tint); } });   // each pine a slightly different green
+      im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; if (pi % 2 === 1 || pi === 0) S.gfx.inkMany(im, 1.1); g.add(im);
     });
     return g;
   };

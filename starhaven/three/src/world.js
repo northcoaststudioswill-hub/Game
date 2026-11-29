@@ -147,7 +147,7 @@
       const pc = W.circle(x, z, 0.32, 6 * h); pc.camR = 1.55 * h * (0.85 + S.rnd(i * 9.1) * 0.35) + 0.2; pc.camY = W.height(x, z) + 0.4 * h;   // the boughs' real spread: the lowest tier starts at 0.45 h and reaches 1.5 h wide
       pc.y0 = W.height(x, z);   // she walks round the trunk; the camera keeps clear of the boughs
     }
-    W.pines = S.props.pines(pines); scene.add(W.pines);
+    W.pines = S.props.pines(pines); scene.add(W.pines); W.pineList = pines;
     // rocks, scattered
     for (let i = 0; i < 40; i++) { const x = S.lerp(30, 140, S.rnd(i * 13.3)), z = S.lerp(-42, 42, S.rnd(i * 17.1)); if (clear(x, z) && !W.isCreek(x, z)) continue; if (Math.abs(z - W.roadZ(x)) < 3) continue; const s = 0.5 + S.rnd(i) * 0.9; put(S.props.rock(s), x, z, S.rnd(i * 3) * 6); W.circle(x, z, s * 0.9, 1); }
     // the frozen creek: an ice sheet, and a fallen log across it where the road crosses
@@ -205,6 +205,8 @@
     W.horizon = S.props.horizon(160, 70); W.horizon.position.set(168, -2, 0); W.horizon.rotation.y = -Math.PI / 2; scene.add(W.horizon);
     // drifting snow
     W.snow = makeSnow(); scene.add(W.snow);
+    paintGround(pines);
+    S.decor.build();
   };
 
   // ---- the creek: thin ice everywhere but the fallen pine, once it is down
@@ -230,6 +232,26 @@
     f.tree.rotation.z = f.ang;
   }
 
+  // ---- the ground, painted once everything stands on it: lanes trodden from the square to every door, wheel ruts
+  // down the road, and a cool lavender shadow pooled under each pine
+  function paintGround(pines) {
+    const geo = W.ground.geometry, pos = geo.attributes.position, col = geo.attributes.color, c = new THREE.Color(), lane = new THREE.Color('#e0c8d2'), rut = new THREE.Color('#c4aab8'), shade = new THREE.Color('#c4c4ec');
+    const segs = W.homes.map(h => { const fx = Math.sin(h.rotation.y), fz = Math.cos(h.rotation.y), d = h.userData.d, w = h.userData.w, sx = -w * 0.18;
+      const door = [h.position.x + fx * (d / 2 + 0.8) + Math.cos(h.rotation.y) * sx, h.position.z + fz * (d / 2 + 0.8) - Math.sin(h.rotation.y) * sx]; const L = Math.hypot(door[0], door[1]); return [door, [door[0] / L * 9, door[1] / L * 9]]; });
+    const dSeg = (x, z, a, b) => { const vx = b[0] - a[0], vz = b[1] - a[1], t = S.clamp(((x - a[0]) * vx + (z - a[1]) * vz) / (vx * vx + vz * vz || 1), 0, 1); return Math.hypot(x - a[0] - vx * t, z - a[1] - vz * t); };
+    const grid = {}; for (const p of pines) { const k = Math.floor(p.x / 4) + ',' + Math.floor(p.z / 4); (grid[k] = grid[k] || []).push(p); }
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i), z = pos.getZ(i); c.setRGB(col.getX(i), col.getY(i), col.getZ(i));
+      let lk = 0; for (const [a, b] of segs) lk = Math.max(lk, 1 - S.clamp((dSeg(x, z, a, b) - 0.7) / 1.0, 0, 1)); if (lk > 0) c.lerp(lane, lk * 0.55);
+      if (x > 24 && x < 122 && !W.isCreek(x, z)) { const dz = Math.abs(Math.abs(z - W.roadZ(x)) - 0.85); if (dz < 0.7) c.lerp(rut, (1 - dz / 0.7) * 0.45); }
+      let sh = 0; const gx = Math.floor(x / 4), gz = Math.floor(z / 4);
+      for (let ox = -1; ox <= 1; ox++) for (let oz = -1; oz <= 1; oz++) for (const p of grid[(gx + ox) + ',' + (gz + oz)] || []) { const d = Math.hypot(p.x - x, p.z - z), r = 1.6 * p.h; if (d < r) sh = Math.max(sh, 1 - d / r); }
+      if (sh > 0) c.lerp(shade, sh * 0.55);
+      col.setXYZ(i, c.r, c.g, c.b);
+    }
+    col.needsUpdate = true;
+  }
+
   // ---- snow falling round the camera, wherever it goes
   function makeSnow() {
     const n = 900, g = new THREE.BufferGeometry(), p = new Float32Array(n * 3);
@@ -244,7 +266,7 @@
       if (a[i + 1] < cam.y - 8) a[i + 1] += 24;
       if (a[i] - cam.x > 30) a[i] -= 60; if (a[i] - cam.x < -30) a[i] += 60; if (a[i + 2] - cam.z > 30) a[i + 2] -= 60; if (a[i + 2] - cam.z < -30) a[i + 2] += 60;
     }
-    p.needsUpdate = true; tickTree(dt);
+    p.needsUpdate = true; tickTree(dt); S.decor.tick(dt, t);
     if (W.fallTree && W.fallTree.state === 'held') { const k = W.fallTree.knot; k.rotation.y += dt * 1.4; W.fallTree.gl.material.opacity = 0.55 + Math.sin(t * 4) * 0.25; }   // the ice on the knot glints
     for (const h of W.homes) if (h.userData.smoke) S.props.tickSmoke(h.userData.smoke, dt, t);
     W.horizon.userData.mat.uniforms.t.value = t;
