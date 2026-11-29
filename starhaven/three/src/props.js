@@ -105,6 +105,22 @@
   P.woodpile = function () { const g = new THREE.Group(); for (let r = 0; r < 3; r++) for (let i = 0; i < 4 - r; i++) { const l = M(new THREE.CylinderGeometry(0.16, 0.16, 1.2, 7), i % 2 ? '#7a5638' : '#6a4a30'); l.rotation.x = Math.PI / 2; l.position.set(-0.5 + i * 0.34 + r * 0.17, 0.17 + r * 0.3, 0); g.add(l); } return g; };
   P.rock = function (s) { const r = M(new THREE.DodecahedronGeometry(s, 0), '#a8aacc', { flat: true }); r.scale.y = 0.6; r.position.y = s * 0.25; const g = new THREE.Group(); g.add(r); const sn = M(new THREE.SphereGeometry(s * 0.8, 8, 6, 0, Math.PI * 2, 0, Math.PI * 0.35), '#f4f6ff', { ink: false }); sn.position.y = s * 0.3; g.add(sn); return g; };
   // a snare: a bent sapling and a loop of cord, with whatever it caught (or nothing)
+  // a lost name: a small leaning stone in the wood, a name cut into it so long ago the snow has nearly worn it
+  // away. It glows faintly, the way the Accord stone's words would if anyone could still read them.
+  P.nameStone = function (seed) {
+    const g = new THREE.Group(), lean = new THREE.Group(); lean.rotation.set(0.12, 0, (seed % 2 ? 1 : -1) * 0.14); g.add(lean);
+    const s = M(new THREE.BoxGeometry(0.72, 1.0, 0.26), '#a8a4c8', { inkW: 1.2 }); s.position.y = 0.5; lean.add(s);   // a slab with a rounded head, like a grave marker
+    const hd = M(new THREE.CylinderGeometry(0.36, 0.36, 0.26, 14, 1, false, 0, Math.PI), '#a8a4c8', { inkW: 1.2 }); hd.rotation.order = 'ZYX'; hd.rotation.set(Math.PI / 2, 0, Math.PI / 2); hd.position.y = 1.0; lean.add(hd);
+    const cap = M(new THREE.SphereGeometry(0.37, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), '#f4f6ff'); cap.scale.set(1, 0.3, 0.42); cap.position.y = 1.2; lean.add(cap);
+    for (let i = 0; i < 3; i++) { const m = M(new THREE.SphereGeometry(0.12 + i * 0.03, 7, 5), '#7fae9a', { ink: false }); m.scale.y = 0.5; m.position.set(-0.3 + i * 0.28, 0.06, 0.12 - i * 0.1); g.add(m); }   // moss at its foot
+    const c = document.createElement('canvas'); c.width = 64; c.height = 128; const x = c.getContext('2d'); x.strokeStyle = '#ffffff'; x.lineWidth = 4; x.lineCap = 'round'; x.shadowColor = '#ffffff'; x.shadowBlur = 6;
+    let h = (seed * 2654435761) >>> 0; const rr = () => ((h = (h * 1664525 + 1013904223) >>> 0) / 4294967296);
+    for (let r = 0; r < 4; r++) { const by = 12 + r * 28; x.beginPath(); x.moveTo(14 + rr() * 10, by + rr() * 8); for (let k = 0; k < 4; k++) x.lineTo(10 + rr() * 44, by + rr() * 20); x.stroke(); }
+    const mat = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), color: '#b8a8ff', transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false });
+    const glyph = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 0.8), mat); glyph.position.set(0, 0.72, 0.135); lean.add(glyph);
+    const glow = S.gfx.glowSprite('#b8a8ff', 1.8, 0.5); glow.position.set(0, 0.7, 0.3); lean.add(glow);
+    g.userData = { glyph, glow, mat }; return g;
+  };
   P.snare = function (caught) {
     const g = new THREE.Group(); const st = M(new THREE.CylinderGeometry(0.04, 0.05, 1.2, 5), '#5a3e2a'); st.position.y = 0.6; st.rotation.z = 0.5; g.add(st);
     const loop = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.015, 4, 12), S.gfx.glow('#c8b890')); loop.rotation.x = Math.PI / 2; loop.position.set(0.35, 0.05, 0); g.add(loop);

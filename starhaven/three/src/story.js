@@ -27,6 +27,7 @@
       { id: 'dig', x: 86, z: -22, r: 4, label: 'LOOK at the old dig', fn: lookDig },
       { id: 'nail', x: -12.2, z: 11.5, r: 2.2, label: 'LOOK by the door', fn: lookNail },
       ...S.world.snares.map(s => ({ id: s.id, x: s.x, z: s.z, r: 2.3, label: 'CHECK the snare', fn: () => checkSnare(s) })),
+      ...S.world.names.map((n, i) => ({ id: n.id, x: n.x, z: n.z, r: 2.2, label: 'READ the worn stone', fn: t => readName(t, n, i) })),
     ];
   };
 
@@ -96,6 +97,32 @@
       ['narr', 'WHAT IS STRUCK FROM THE SKY IS PAID FOR WITH A NAME.'],
       ['wren', 'Father touched it for luck every time we went out. He said the sky keeps its accounts better than any merchant, and it never forgets a debt.']]);
     F.readStone = 1;
+  }
+  // ---- the lost names: five stones in the wood, each cut with the name of someone the sky took in payment.
+  // Nobody in Hollowmere remembers them. Wren can read them, and says each one aloud.
+  const LOST = [
+    ['TOVE, WHO KEPT THE LAMP AT THE FORD', 'Tove. I\'ve never heard of a ford here. Maybe the river went with her.'],
+    ['HALDEN, WHO CARRIED THE SALT OVER THE PASS', 'Halden. Someone loved him enough to carve this in the cold.'],
+    ['ILKA, WHO SANG AT THE WELL', 'Ilka. Our well. Somebody sang at our well, and nobody remembers the song.'],
+    ['OSKAR, NINE WINTERS OLD', 'Oskar. Nine. Lissa\'s age.'],
+    ['MAREN, WHO STRUCK THE STAR AND PAID', 'Maren. She did what I\'m thinking of doing. And this is all that\'s left of her.'],
+  ];
+  St.names = 0;
+  function namesHud() {
+    const el = document.getElementById('names'); el.innerHTML = ''; el.classList.toggle('on', St.names > 0);
+    const l = document.createElement('span'); l.textContent = 'NAMES'; el.appendChild(l);
+    for (let i = 0; i < LOST.length; i++) { const s = document.createElement('s'); if (i < St.names) s.className = 'got'; el.appendChild(s); }
+  }
+  async function readName(t, n, i) {
+    t.done = true; const k = St.names; St.names++; namesHud(); S.audio.sfx('word');
+    const U2 = n.g.userData; U2.mat.color.set('#ffd27a'); U2.glow.material.color.set('#ffd890');
+    S.fx.burst(new THREE.Vector3(n.x, S.world.height(n.x, n.z) + 0.9, n.z), ['#ffd27a', '#fff4c0', '#b8a8ff'], 16, 2, 0.28, { up: 1.2, life: 0.8, drag: 2 });
+    const [name, said] = LOST[k];
+    await lines([k === 0 ? ['narr', 'A small stone, leaning, almost buried. Letters cut into it, worn nearly smooth. Wren can read them anyway.'] : ['narr', 'Another of the leaning stones. Another name, worn nearly smooth.'], ['narr', name + '.'], ['wren', said]]);
+    if (St.names === LOST.length) {
+      await lines([['wren', 'Tove. Halden. Ilka. Oskar. Maren.'], ['narr', 'She says them all, once, out loud, to the trees. Something in her chest that was cold is not cold any more.'], ['narr', 'Wren feels stronger. (One more wing.)']]);
+      S.T.hearts++; A().player.hp = S.T.hearts; S.ui.wings(); S.audio.sfx('chime'); F.allNames = 1;
+    } else S.ui.toast(St.names + ' of ' + LOST.length + ' lost names');
   }
   async function lookNail(t) { t.done = true; await lines([['narr', 'The nail by the door where Mother\'s mirror used to hang. The pawn ticket is tucked behind it, so nobody has to look at it.'], ['wren', 'One star\'s heart would buy back everything on that ticket, and the winter too.']]); }
   async function lookDig(t) { t.done = true; await lines([['narr', 'An old star-fall, dug out to the bottom: iron stakes, a broken sledge, a miner\'s pick with a crown stamped into the iron.'], ['wren', 'The Iron King\'s prospectors. They come over the sea for stars that fell and went cold, and burn what is left of them in his furnaces.'], ['wren', 'Even they only take the dead ones.']]); }

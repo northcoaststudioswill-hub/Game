@@ -13,6 +13,15 @@ inside it) and works offline.
   villagers to talk to. Choices with Nessa and Lissa are remembered.
 - **The Winter Wood:** the east road, three snares to check, a frozen creek, the prospectors' old dig, two wolves
   (they circle, crouch and lunge; one hurt badly enough runs), and the glade where the low star waits, humming.
+- **The fight:** each cut leaves a bright inked crescent and throws sparks, and whatever it hits flashes white. The
+  third cut is a wide finishing sweep that slows the world for a heartbeat. A wolf about to spring crouches, its eyes
+  go red, and a red ring closes on it across the snow: roll as the ring closes (a perfect dodge) and time slows, and
+  your next cut counters for double.
+- **The bow:** drawing it brings the camera in over her right shoulder with a reticle in the middle of the screen;
+  drag to aim, and the arrow flies to the reticle. At full draw the reticle tightens and her hand glitters. Locked on,
+  the lock marker is the aim instead.
+- **The lost names:** five small leaning stones hidden off the paths in the wood, each cut with the name of someone
+  the sky took in payment. Wren reads each one aloud; say all five and she gains a wing (a sixth heart).
 - **The hunt:** Wren's father's bow, drawn to her cheek, shot at the low star. It falls.
 - **That night:** the word on her palm, as a page of her journal.
 - **Before dawn:** the Square of Names. Nobody can say anybody's name but hers. The white Stair comes down out of the
@@ -70,6 +79,7 @@ node starhaven/three/tests/tour.js OUT_DIR       # plays the whole prologue with
 node starhaven/three/tests/cast.js OUT_DIR       # the cast and a wolf in a line, and close-ups
 node starhaven/three/tests/motion.js OUT_DIR     # Wren running and stopping, filmed side-on
 node starhaven/three/tests/portrait.js OUT_DIR   # a phone held upright and sideways: title, dialogue, play, the menu
+node starhaven/three/tests/fight.js OUT_DIR      # cut trails, the finisher, a wolf's warning, a perfect dodge, the bow view, the lost names
 ```
 
 ## Not yet checked

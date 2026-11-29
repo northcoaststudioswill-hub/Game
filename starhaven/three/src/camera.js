@@ -5,7 +5,7 @@
 // locked target in frame. It leaves her back only for the story's staged shots.
 (function (S) {
   const v3 = (x, y, z) => new THREE.Vector3(x || 0, y || 0, z || 0);
-  const cam = S.cam = { yaw: 0, pitch: 0.32, dist: 5.4, lift: 0, pivot: v3(), lock: null, mode: 'follow', shakeAmt: 0, qx: 0, qy: 0, sinceLook: 9, combatK: 0, blend: 0, blendT: 0, fromPos: v3(), fromQ: new THREE.Quaternion() };
+  const cam = S.cam = { yaw: 0, pitch: 0.32, dist: 5.4, lift: 0, pivot: v3(), lock: null, mode: 'follow', shakeAmt: 0, qx: 0, qy: 0, sinceLook: 9, combatK: 0, aimK: 0, blend: 0, blendT: 0, fromPos: v3(), fromQ: new THREE.Quaternion() };
   const _d = v3(), _p = v3(), _l = v3(), _r = v3(), _q = new THREE.Quaternion();
   let reticle;
   cam.init = function () {
@@ -34,7 +34,9 @@
       const lx = inp.look.x, ly = inp.look.y;
       if (p.control && (lx || ly)) { cam.sinceLook = 0; cam.qx += lx; cam.qy += ly; } else cam.sinceLook += dt;
       const ek = 1 - Math.exp(-26 * dt), ax = cam.qx * ek, ay = cam.qy * ek; cam.qx -= ax; cam.qy -= ay;
-      if (!cam.lock) cam.yaw -= ax; cam.pitch = S.clamp(cam.pitch + ay, -0.1, 1.05);
+      const aiming = p.state === 'bow' && p.control; cam.aimK = S.damp(cam.aimK, aiming ? 1 : 0, aiming ? 9 : 6, dt);
+      if (aiming && !cam.lock && cam.sinceLook > 0.25 && cam.pitch > 0.08) cam.pitch = S.damp(cam.pitch, 0.08, 7, dt);   // raising the bow levels the view, unless she is aiming low on purpose
+      if (!cam.lock) cam.yaw -= ax * (1 - cam.aimK * 0.35); cam.pitch = S.clamp(cam.pitch + ay * (1 - cam.aimK * 0.35), S.lerp(-0.1, -0.42, cam.aimK), 1.05);   // finer turning while she aims
       const fight = S.actors.wolves.some(w => w.aggro && !w.dead);
       cam.combatK = S.damp(cam.combatK, fight ? 1 : 0, 3, dt);
       if (cam.lock && !ok(cam.lock)) cam.lock = null;
@@ -44,6 +46,7 @@
       const ty = p.pos.y + 1.2;
       cam.pivot.x = S.damp(cam.pivot.x, p.pos.x, 16, dt); cam.pivot.z = S.damp(cam.pivot.z, p.pos.z, 16, dt); cam.pivot.y = Math.abs(cam.pivot.y - ty) > 6 ? ty : S.damp(cam.pivot.y, ty, 7, dt);
       let want = S.lerp(T.camDist, T.camDistCombat, cam.combatK) + Math.min(2.6, sep * 0.18); if (S.gfx.portrait) want *= 1.2;
+      want = S.lerp(want, S.gfx.portrait ? 3.0 : 2.3, cam.aimK);   // drawing the bow brings the camera in over her right shoulder
       let lift = 0, best = -1;
       for (let i = 0; i < 5; i++) { const cl = clearance(Math.min(1.25, cam.pitch + i * 0.24), cam.yaw, want); if (cl >= Math.min(want, 3.3)) { lift = i * 0.24; best = cl; break; } if (cl > best + 0.25) { best = cl; lift = i * 0.24; } }
       cam.lift = S.damp(cam.lift, lift, lift > cam.lift ? 9 : 2.2, dt);
@@ -53,13 +56,16 @@
       d = S.clamp(d, 1.3, want); cam.dist = d < cam.dist ? d : S.damp(cam.dist, d, 3.5, dt);
       _p.copy(cam.pivot).addScaledVector(_d, cam.dist);
       const gy = S.world.height(_p.x, _p.z) + 0.5; if (_p.y < gy) _p.y = gy;
-      _l.copy(cam.pivot); _l.y += 0.35 - Math.max(0, 3 - cam.dist) * 0.2;
+      _l.copy(cam.pivot); _l.y += 0.35 - Math.max(0, 3 - cam.dist) * 0.2 * (1 - cam.aimK);
+      if (cam.aimK > 0.001) { const k = cam.aimK, rx = -Math.cos(cam.yaw), rz = Math.sin(cam.yaw), fx = Math.sin(cam.yaw), fz = Math.cos(cam.yaw), sh = S.gfx.portrait ? 0.4 : 0.62;
+        _p.x += rx * sh * k; _p.z += rz * sh * k; _p.y += 0.22 * k; _l.x += (rx * sh + fx * 8) * k; _l.z += (rz * sh + fz * 8) * k; _l.y += (0.22 - Math.sin(cam.pitch) * 3) * k; }
       if (cam.lock) { const e = cam.lock, k = Math.min(0.32, 3 / (sep || 1)); _l.x += (e.pos.x - p.pos.x) * k; _l.z += (e.pos.z - p.pos.z) * k; _l.y += (e.pos.y - p.pos.y) * k * 0.5; }
       if (cam.blend > 0) { cam.blend -= dt; const k = S.smooth(S.clamp(1 - cam.blend / cam.blendT, 0, 1)); c.position.copy(_p); c.lookAt(_l); _q.copy(c.quaternion); c.position.lerpVectors(cam.fromPos, _p, k); c.quaternion.slerpQuaternions(cam.fromQ, _q, k); }
       else { c.position.copy(_p); c.lookAt(_l); }
-      setFov((S.gfx.portrait ? 72 : T.camFov) + cam.combatK * 3 + Math.max(0, 3.2 - cam.dist) * 8);
+      setFov(S.lerp((S.gfx.portrait ? 72 : T.camFov) + cam.combatK * 3 + Math.max(0, 3.2 - cam.dist) * 8, S.gfx.portrait ? 60 : 46, cam.aimK));
     }
     if (cam.shakeAmt) { c.position.x += (Math.random() - 0.5) * cam.shakeAmt * 0.4; c.position.y += (Math.random() - 0.5) * cam.shakeAmt * 0.4; }
+    { const on = cam.mode === 'follow' && cam.aimK > 0.5 && !cam.lock, b = document.body.classList; if (on !== b.contains('aiming')) b.toggle('aiming', on); const full = on && p.draw >= 1; if (full !== b.contains('fulldraw')) b.toggle('fulldraw', full); }
     if (cam.lock && cam.mode === 'follow') { const e = cam.lock; reticle.visible = true; reticle.position.set(e.pos.x, e.pos.y + (e.isStar ? 0 : 1.1), e.pos.z); const s = 0.8 + Math.sin(performance.now() * 0.008) * 0.06; reticle.scale.set(s, s, 1); reticle.material.rotation += dt * 1.2; }
     else reticle.visible = false;
     // the key light and its shadows follow her round the world

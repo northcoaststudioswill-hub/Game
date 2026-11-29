@@ -16,7 +16,7 @@
 
   A.updatePlayer = function (dt) {
     const p = A.player, I = S.input, T = S.T; if (!p) return;
-    p.t += dt; if (p.inv > 0) p.inv -= dt;
+    p.t += dt; if (p.inv > 0) p.inv -= dt; if (p.counter > 0) { p.counter -= dt; if (Math.random() < 0.5) S.fx.mote(v3(p.pos.x + (Math.random() - 0.5) * 0.5, p.pos.y + 0.3 + Math.random() * 1.2, p.pos.z + (Math.random() - 0.5) * 0.5), '#3ab8ff', 0.16, 0.35); }
     let mx = 0, mz = 0;
     if (p.control) { const b = A.cameraBasis(); mx = b.fx * I.move.y + b.rx * I.move.x; mz = b.fz * I.move.y + b.rz * I.move.x; }
     if (p.auto) { const dx = p.auto.x - p.pos.x, dz = p.auto.z - p.pos.z, d = Math.hypot(dx, dz); if (d < 0.3) { p.auto = null; } else { mx = dx / d * (p.autoSpeed || 0.55); mz = dz / d * (p.autoSpeed || 0.55); } }
@@ -33,6 +33,7 @@
       if (I.take('attack')) p.queued = true;
       if (I.take('dodge')) { startRoll(p, mx, mz, mag); }
       else {
+        if (!p.slashed && p.k > 0.24) { p.slashed = true; slashFx(p); }
         if (p.k > 0.3 && p.k < 0.62) hitFront(p);
         if (p.k < 0.45) { p.pos.x += Math.sin(p.yaw) * dt * 2.4; p.pos.z += Math.cos(p.yaw) * dt * 2.4; }
         if (p.k >= 1) { if (p.queued && p.combo < 2) { p.combo++; startAttack(p, true); } else { p.state = 'free'; p.combo = 0; } }
@@ -42,7 +43,9 @@
       p.pos.x += p.rdx * sp * dt; p.pos.z += p.rdz * sp * dt;
       if (p.k >= 1) { p.state = 'free'; p.cool = T.rollCool; }
     } else if (p.state === 'bow') {
-      const held = I.held.bow; p.draw = Math.min(1, p.draw + dt / T.bowDraw);
+      const held = I.held.bow, was = p.draw; p.draw = Math.min(1, p.draw + dt / T.bowDraw);
+      if (was < 1 && p.draw >= 1) { S.fx.burst(bowHand(p), ['#ffe066', '#ffb830'], 10, 1.2, 0.07, { life: 0.4 }); S.audio.sfx('chime'); }   // full draw: a glitter at her cheek
+      if (p.draw >= 1 && Math.random() < 0.3) S.fx.mote(bowHand(p), '#ffe066', 0.05, 0.3);
       // she faces where she will shoot: the locked target, or the way the camera looks
       const tg = S.cam.lock; const want = tg ? Math.atan2(tg.pos.x - p.pos.x, tg.pos.z - p.pos.z) : S.cam.yaw; p.yaw = S.dampAng(p.yaw, want, 14, dt);
       if (!held && p.draw > 0.08) { loose(p); p.state = 'free'; }
@@ -65,15 +68,19 @@
     const a = f.anim; a.speed = p.state === 'free' || p.state === 'bow' || p.state === 'scripted' ? p.speed : 0; a.armed = S.flags.armed && (A.wolves.some(w => !w.dead && w.aggro));
     a.mode = p.state === 'attack' ? 'attack' : p.state === 'roll' ? 'roll' : p.state === 'bow' ? 'bow' : p.state === 'hurt' ? 'hurt' : (p.pose || 'idle');
     a.k = p.state === 'bow' ? p.draw : p.k; a.combo = p.combo; a.aimPitch = p.state === 'bow' ? S.clamp(-(S.cam.pitch - 0.3) * 0.6, -0.5, 0.6) : 0; a.speaking = p.speaking;
-    f.group.visible = !(p.inv > 0 && Math.floor(p.inv * 14) % 2 && p.state !== 'roll');
+    if (p.inv <= 0) p.blink = false; f.group.visible = !(p.blink && p.inv > 0 && Math.floor(p.inv * 14) % 2 && p.state !== 'roll');   // she flickers only after being hurt
     f.update(dt);
   };
   function startAttack(p, chained) {
-    p.state = 'attack'; p.st = p.t; p.k = 0; p.queued = false; p.hit = {}; if (!chained) p.combo = 0; S.audio.sfx('swing');
+    p.state = 'attack'; p.st = p.t; p.k = 0; p.queued = false; p.hit = {}; p.slashed = false; if (!chained) p.combo = 0; S.audio.sfx('swing');
     const tg = S.cam.lock || nearestFoe(p, 3.5); if (tg) p.yaw = Math.atan2(tg.pos.x - p.pos.x, tg.pos.z - p.pos.z);
   }
   function startRoll(p, mx, mz, mag) {
     if (p.cool > 0) return; p.state = 'roll'; p.st = p.t; p.k = 0; p.inv = Math.max(p.inv, S.T.rollTime * 0.8);
+    // a dodge made as a wolf springs (or is about to): time slows, and her next cut counters for double
+    const close = A.wolves.find(w => !w.dead && ((w.state === 'lunge' && w.t - w.st < 0.3) || (w.state === 'crouch' && w.t - w.st > 0.3)) && Math.hypot(w.pos.x - p.pos.x, w.pos.z - p.pos.z) < 4.2);
+    if (close) { p.counter = 1.6; p.inv = Math.max(p.inv, 0.6); S.fx.slow(0.3, 0.45); S.fx.burst(v3(p.pos.x, p.pos.y + 0.9, p.pos.z), ['#3ab8ff', '#9fe8ff'], 16, 3, 0.3, { life: 0.45 }); S.audio.sfx('chime'); S.cam.shake(0.25);
+      if (!S.flags.toldCounter) { S.flags.toldCounter = true; S.ui.toast('Perfect dodge! Strike now to counter'); } A.perfect = (A.perfect || 0) + 1; }
     if (mag > 0.2) { p.rdx = mx / mag; p.rdz = mz / mag; } else { p.rdx = Math.sin(p.yaw); p.rdz = Math.cos(p.yaw); }
     p.yaw = Math.atan2(p.rdx, p.rdz); S.audio.sfx('roll');
   }
@@ -83,21 +90,37 @@
     for (const w of A.wolves) {
       if (w.dead || p.hit[w.id]) continue; const dx = w.pos.x - p.pos.x, dz = w.pos.z - p.pos.z, d = Math.hypot(dx, dz);
       if (d > S.T.attackReach + 0.6) continue; if (d > 0.4 && Math.acos(S.clamp((dx * fx + dz * fz) / d, -1, 1)) > S.T.attackArc * 0.5 + 0.3) continue;
-      p.hit[w.id] = 1; A.hurtWolf(w, p.combo === 2 ? 2 : 1, dx / (d || 1), dz / (d || 1)); S.audio.sfx('hit'); S.cam.shake(0.35); A.hitstop = 0.06;
+      const fin = p.combo === 2, ctr = p.counter > 0; let dmg = fin ? 2 : 1; if (ctr) { dmg *= 2; p.counter = 0; }
+      p.hit[w.id] = 1; A.hurtWolf(w, dmg, dx / (d || 1), dz / (d || 1)); S.audio.sfx('hit');
+      const at = v3(w.pos.x - dx / (d || 1) * 0.3, w.pos.y + 0.75, w.pos.z - dz / (d || 1) * 0.3), dir = v3(dx / (d || 1), 0, dz / (d || 1));
+      S.fx.burst(at, ctr ? ['#3ab8ff', '#9fe8ff', '#ffffff'] : ['#ffb830', '#ffe066', '#ff7a3a'], fin || ctr ? 18 : 9, fin || ctr ? 6 : 4, fin || ctr ? 0.34 : 0.24, { dir, life: 0.32 });
+      S.fx.burst(at, ctr ? '#7fd8ff' : '#ffe066', 1, 0, fin || ctr ? 1.6 : 1.0, { life: 0.12 });   // the white star of the impact itself
+      if (fin || ctr) { S.cam.shake(0.85); A.hitstop = 0.1; S.fx.slow(0.28, 0.22); } else { S.cam.shake(0.35); A.hitstop = 0.06; }
     }
   }
+  // the bright crescent of each cut: right to left, left to right, then the wide finishing sweep
+  function slashFx(p) {
+    const c = p.combo, O = [{ a0: -1.25, a1: 1.15, tilt: 0.38 }, { a0: 1.25, a1: -1.15, tilt: -0.42 }, { a0: -2.4, a1: 2.4, tilt: 0.06, r0: 1.1, r1: 1.95, y: 1.0, dur: 0.2, col: '#ff7a3a' }][c] || {};
+    if (p.counter > 0) O.col = '#3ab8ff';
+    S.fx.slash(p.pos, p.yaw, O);
+  }
+  function bowHand(p) { return v3(p.pos.x + Math.sin(p.yaw) * 0.35 - Math.cos(p.yaw) * 0.12, p.pos.y + 1.42, p.pos.z + Math.cos(p.yaw) * 0.35 + Math.sin(p.yaw) * 0.12); }
   function loose(p) {
     S.audio.sfx('loose');
     const tg = S.cam.lock, from = v3(p.pos.x + Math.sin(p.yaw) * 0.5, p.pos.y + 1.35, p.pos.z + Math.cos(p.yaw) * 0.5);
     let dir;
     if (tg) { const to = v3(tg.pos.x, tg.pos.y + (tg.aimY || 0.5), tg.pos.z); dir = to.sub(from).normalize(); }
-    else { const pitch = S.clamp(-(S.cam.pitch - 0.25) * 0.9, -0.4, 0.5); dir = v3(Math.sin(p.yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(p.yaw) * Math.cos(pitch)); }
+    else {   // where the reticle sits: straight down the middle of the aiming camera
+      const c = S.gfx.camera, f = v3(); c.getWorldDirection(f); const to = c.position.clone().addScaledVector(f, 40); to.y += 40 * 4 / (S.T.arrowSpeed * S.T.arrowSpeed) * 20;   // a touch high for the drop
+      dir = to.sub(from).normalize();
+    }
     const sp = S.T.arrowSpeed * (0.55 + p.draw * 0.45), g = S.props.arrow(); g.position.copy(from); S.gfx.scene.add(g);
-    A.arrows.push({ g, pos: from, vel: dir.multiplyScalar(sp), life: 2.5 });
+    A.arrows.push({ g, pos: from, vel: dir.multiplyScalar(sp), life: 2.5, full: p.draw >= 1 });
   }
   A.updateArrows = function (dt) {
     for (const a of A.arrows) {
       if (a.dead) continue; a.life -= dt; a.vel.y -= 4 * dt; a.pos.addScaledVector(a.vel, dt); a.g.position.copy(a.pos); a.g.lookAt(a.pos.x + a.vel.x, a.pos.y + a.vel.y, a.pos.z + a.vel.z);
+      if (a.life < 2.46) S.fx.mote(a.pos, a.full ? '#ffd040' : '#b8c4ff', a.full ? 0.16 : 0.1, 0.22);   // a streak of light behind it
       let hit = false;
       for (const w of A.wolves) if (!w.dead && Math.hypot(w.pos.x - a.pos.x, w.pos.z - a.pos.z) < 0.8 && Math.abs(w.pos.y + 0.5 - a.pos.y) < 0.8) { A.hurtWolf(w, 2, a.vel.x / 30, a.vel.z / 30); hit = true; }
       const st = A.star; if (st && !st.fallen && a.pos.distanceTo(st.g.position) < 1.0) { hit = true; S.story.starHit(); }
@@ -129,19 +152,20 @@
 
   // ---------------------------------------------------------------- wolves
   function wolfModel() {
-    const g = new THREE.Group(), body = new THREE.Group(); g.add(body); const fur = '#7a8296', furD = '#565e72', furL = '#aab2c6';
+    const g = new THREE.Group(), body = new THREE.Group(), eyes = []; g.add(body); const fur = '#7a8296', furD = '#565e72', furL = '#aab2c6';
     const torso = S.gfx.mesh(new THREE.CapsuleGeometry(0.28, 0.7, 4, 10), fur); torso.rotation.x = Math.PI / 2; torso.position.y = 0.62; body.add(torso);
     const ruff = S.gfx.mesh(new THREE.SphereGeometry(0.34, 10, 8), furL); ruff.position.set(0, 0.72, 0.38); ruff.scale.set(1, 0.95, 0.8); body.add(ruff);
     const head = new THREE.Group(); head.position.set(0, 0.86, 0.66); body.add(head);
     const skull = S.gfx.mesh(new THREE.SphereGeometry(0.2, 10, 8), fur); skull.scale.set(0.9, 0.85, 1.05); head.add(skull);
     const snout = S.gfx.mesh(new THREE.ConeGeometry(0.11, 0.32, 8), furD); snout.rotation.x = Math.PI / 2; snout.position.set(0, -0.05, 0.27); head.add(snout);
     for (const sd of [-1, 1]) { const ear = S.gfx.mesh(new THREE.ConeGeometry(0.06, 0.16, 4), furD); ear.position.set(sd * 0.1, 0.2, -0.02); head.add(ear);
-      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.03, 6, 4), S.gfx.glow('#ffd27a')); eye.position.set(sd * 0.08, 0.04, 0.16); head.add(eye); }
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.035, 6, 4), S.gfx.glow('#ffd27a')); eye.position.set(sd * 0.08, 0.04, 0.16); head.add(eye); eyes.push(eye);
+      const eg = S.gfx.glowSprite('#ffd27a', 0.18, 0.7); eye.add(eg); eyes.push(eg); }
     const legs = [];
     for (const [x, z] of [[-0.15, 0.4], [0.15, 0.4], [-0.15, -0.38], [0.15, -0.38]]) { const j = new THREE.Group(); j.position.set(x, 0.62, z); body.add(j); const l = S.gfx.mesh(new THREE.CylinderGeometry(0.06, 0.045, 0.62, 6), furD); l.position.y = -0.31; j.add(l); legs.push(j); }
     const tail = new THREE.Group(); tail.position.set(0, 0.7, -0.62); body.add(tail); const tm = S.gfx.mesh(new THREE.ConeGeometry(0.1, 0.55, 7), fur); tm.rotation.x = -Math.PI / 2 - 0.5; tm.position.z = -0.25; tail.add(tm);
     const sh = S.gfx.blob(0.6); sh.position.y = 0.02; g.add(sh);
-    g.userData = { body, head, legs, tail }; return g;
+    g.userData = { body, head, legs, tail, eyes }; return g;
   }
   A.addWolf = function (x, z) {
     const g = wolfModel(); S.gfx.scene.add(g);
@@ -149,7 +173,7 @@
     A.wolves.push(w); return w;
   };
   A.hurtWolf = function (w, dmg, nx, nz) {
-    if (w.dead) return; w.hp -= dmg; w.flash = 0.15; w.kx = nx * 5; w.kz = nz * 5; w.aggro = true;
+    if (w.dead) return; w.hp -= dmg; w.flash = 0.15; w.kx = nx * 5; w.kz = nz * 5; w.aggro = true; S.fx.flash(w.g, 0.09); S.fx.unwarn(w);
     if (w.hp <= 0) { w.dead = true; w.state = 'dead'; w.st = w.t; S.audio.sfx('yelp'); S.story.event('wolfDown', w); }
     else if (w.hp <= 1 && !w.fled) { w.state = 'flee'; w.st = w.t; w.fled = true; S.audio.sfx('yelp'); S.story.event('wolfFled', w); }
     else { w.state = 'hurt'; w.st = w.t; S.audio.sfx('yelp'); }
@@ -168,7 +192,7 @@
           const want = 5, side = (parseInt(w.id.slice(1)) % 2 ? 1 : -1), tang = face + Math.PI / 2 * side; let mx = Math.sin(tang), mz = Math.cos(tang);
           mx += dx / d * (d - want) * 0.4; mz += dz / d * (d - want) * 0.4; const m = Math.hypot(mx, mz); w.yaw = S.dampAng(w.yaw, Math.atan2(mx, mz), 6, dt); sp = 3.4;
           if (w.t - w.st > 1.6 + (parseInt(w.id.slice(1)) % 3) * 0.7 && d < 8) { w.state = 'crouch'; w.st = w.t; S.audio.sfx('growl'); }
-        } else if (w.state === 'crouch') { w.yaw = S.dampAng(w.yaw, face, 10, dt); if (w.t - w.st > 0.55) { w.state = 'lunge'; w.st = w.t; w.ldx = dx / d; w.ldz = dz / d; } }
+        } else if (w.state === 'crouch') { if (!w.warned) { w.warned = true; S.fx.warn(w, 0.55); } w.yaw = S.dampAng(w.yaw, face, 10, dt); if (w.t - w.st > 0.55) { w.state = 'lunge'; w.st = w.t; w.ldx = dx / d; w.ldz = dz / d; } }
         else if (w.state === 'lunge') {
           w.pos.x += w.ldx * 11 * dt; w.pos.z += w.ldz * 11 * dt; w.yaw = Math.atan2(w.ldx, w.ldz);
           if (d < 0.9 && p.inv <= 0 && p.state !== 'roll') A.hurtPlayer(w.ldx, w.ldz);
@@ -183,13 +207,15 @@
         U.body.position.y = w.state === 'crouch' ? -0.18 : Math.abs(Math.cos(w.ph)) * 0.04; U.body.rotation.x = w.state === 'crouch' ? 0.15 : w.state === 'lunge' ? -0.12 : 0;
         U.tail.rotation.x = w.state === 'flee' ? 0.9 : Math.sin(w.t * 3) * 0.15; U.head.rotation.x = w.state === 'crouch' ? 0.35 : 0;
       }
+      if (w.warned && w.state !== 'crouch') { w.warned = false; S.fx.unwarn(w); }
+      { const hot = w.state === 'crouch' || w.state === 'lunge'; if (hot !== !!w.hotEyes) { w.hotEyes = hot; for (const e of U.eyes) e.isSprite ? (e.material.color.set(hot ? '#ff4a5a' : '#ffd27a'), e.scale.setScalar(hot ? 0.4 : 0.18)) : (e.material = S.gfx.glow(hot ? '#ff5a6a' : '#ffd27a')); } }   // their eyes go red when they mean to spring
       w.pos.y = S.world.height(w.pos.x, w.pos.z); g.position.copy(w.pos); g.rotation.y = w.yaw;
       if (w.flash > 0) w.flash -= dt;
     }
   };
   A.hurtPlayer = function (nx, nz) {
     const p = A.player; if (p.inv > 0 || p.state === 'roll' || S.flags.invulnerable) return;
-    p.hp = Math.max(0, p.hp - 1); p.inv = 1.1; p.state = 'hurt'; p.st = p.t; p.kx = nx * 6; p.kz = nz * 6; S.audio.sfx('hurt'); S.cam.shake(0.6); S.ui.wings();
+    p.hp = Math.max(0, p.hp - 1); p.inv = 1.1; p.blink = true; p.state = 'hurt'; p.st = p.t; p.kx = nx * 6; p.kz = nz * 6; S.audio.sfx('hurt'); S.cam.shake(0.6); S.ui.wings();
     if (p.hp <= 0) S.story.event('down');
   };
 

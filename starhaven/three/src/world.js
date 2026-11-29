@@ -131,6 +131,9 @@
     // the wood has paths through it: the road with room either side, a clearing round each snare, the crater, and the
     // glade with the way in from the road. (A wood too thick to see through is a wood the camera gets lost in.)
     const SN = [[50, 12], [79, -15], [99, 17]];
+    // five lost names, each in its own small clearing off the paths, for anyone who wanders
+    W.names = [[44, -25, 0.6], [55, 31, 2.6], [76, 32, -2.4], [108, -31, 0.2], [133, 22, -2.0]].map(([x, z, r], i) => ({ id: 'n' + i, x, z, r }));
+    SN.push(...W.names.map(n => [n.x, n.z]));
     const clear = (x, z) => (x > 20 && x < 126 && Math.abs(z - W.roadZ(x)) < 7.5) || W.isCreek(x, z) || Math.hypot(x - 114, z) < 17 || Math.hypot(x - 90, z + 26) < 10 || flatSq(x, z) > 0 || SN.some(([a, b]) => Math.hypot(x - a, z - b) < 9) || (x > 96 && x < 116 && Math.abs(z) < 8);
     for (let i = 0; i < 900; i++) {
       const x = S.lerp(X0, X1, S.rnd(i * 3.1)), z = S.lerp(Z0, Z1, S.rnd(i * 7.7 + 1));
@@ -139,7 +142,8 @@
       if (inWood && S.rnd(i * 1.3) < 0.18) continue;
       const h = 1.6 + S.rnd(i * 5.3) * 1.6 + (x > 60 ? 0.6 : 0);
       pines.push({ x, y: W.height(x, z), z, h, w: 0.85 + S.rnd(i * 9.1) * 0.35, rot: S.rnd(i) * 6 });
-      const pc = W.circle(x, z, 0.32, 6 * h); pc.camR = 1.55 * h * (0.85 + S.rnd(i * 9.1) * 0.35) + 0.2; pc.camY = W.height(x, z) + 0.4 * h;   // the boughs' real spread: the lowest tier starts at 0.45 h and reaches 1.5 h wide pc.y0 = W.height(x, z);   // she walks round the trunk; the camera keeps clear of the boughs
+      const pc = W.circle(x, z, 0.32, 6 * h); pc.camR = 1.55 * h * (0.85 + S.rnd(i * 9.1) * 0.35) + 0.2; pc.camY = W.height(x, z) + 0.4 * h;   // the boughs' real spread: the lowest tier starts at 0.45 h and reaches 1.5 h wide
+      pc.y0 = W.height(x, z);   // she walks round the trunk; the camera keeps clear of the boughs
     }
     W.pines = S.props.pines(pines); scene.add(W.pines);
     // rocks, scattered
@@ -155,6 +159,7 @@
     W.snares = [
       { id: 's1', x: 50, z: 12, caught: true }, { id: 's2', x: 79, z: -15, caught: false }, { id: 's3', x: 99, z: 17, caught: false },
     ].map(s => { const g = S.props.snare(s.caught); put(g, s.x, s.z, S.rnd(s.x) * 6); return Object.assign(s, { g }); });
+    for (const n of W.names) { n.g = S.props.nameStone(n.x * 7 + n.z); put(n.g, n.x, n.z, n.r); W.circle(n.x, n.z, 0.45, 1.3); }
     // the Horizon, beyond the trees to the east: always there
     W.horizon = S.props.horizon(160, 70); W.horizon.position.set(168, -2, 0); W.horizon.rotation.y = -Math.PI / 2; scene.add(W.horizon);
     // drifting snow

@@ -43,6 +43,23 @@ body.lofi #stage::after { display: none; }
 #toast { position: absolute; top: 64px; left: 50%; translate: -50% 0; padding: 5px 14px; max-width: 70vw; background: linear-gradient(176deg, #f2e8cf, #e2d3ae); color: var(--paper-ink);
   font: italic 14px var(--body); box-shadow: 0 0 0 1px #6a5232, 2px 3px 0 rgba(5,4,14,.55); opacity: 0; transition: opacity .3s; }
 #toast.show { opacity: 1; }
+/* the bow's reticle: four gold ticks round a dot, closing in as she draws, white and glittering at full draw */
+#aim { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; translate: -50% -50%; opacity: 0; transition: opacity .15s, width .4s, height .4s; }
+body.aiming #aim { opacity: 1; }
+body.fulldraw #aim { width: 28px; height: 28px; }
+#aim i { position: absolute; background: var(--gold); box-shadow: 0 0 0 1px var(--ink); }
+#aim i:nth-child(1), #aim i:nth-child(2) { width: 3px; height: 10px; left: calc(50% - 1.5px); }
+#aim i:nth-child(1) { top: 0; } #aim i:nth-child(2) { bottom: 0; }
+#aim i:nth-child(3), #aim i:nth-child(4) { height: 3px; width: 10px; top: calc(50% - 1.5px); }
+#aim i:nth-child(3) { left: 0; } #aim i:nth-child(4) { right: 0; }
+#aim b { position: absolute; left: 50%; top: 50%; width: 5px; height: 5px; translate: -50% -50%; border-radius: 50%; background: #fff8e0; box-shadow: 0 0 0 1px var(--ink); }
+body.fulldraw #aim i { background: #ffffff; box-shadow: 0 0 0 1px var(--ink), 0 0 8px #fff2b0; }
+/* the lost names found so far: five marks, filled as each stone is read */
+#names { position: absolute; top: calc(max(12px, env(safe-area-inset-top)) + 34px); left: max(14px, env(safe-area-inset-left)); display: none; gap: 4px; padding: 3px 8px; background: var(--plate);
+  box-shadow: 0 0 0 1px var(--ink), 0 0 0 2px #2a2650; font: 700 11px var(--display); letter-spacing: .08em; color: var(--cream); align-items: center; }
+#names.on { display: flex; }
+#names s { text-decoration: none; width: 9px; height: 12px; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); background: #4a4670; }
+#names s.got { background: var(--gold); }
 #fps { position: absolute; right: 10px; bottom: 6px; font: 700 11px var(--display); color: var(--cream); background: rgba(10,8,24,.7); padding: 1px 6px; }
 
 /* ---- touch controls */
@@ -156,6 +173,8 @@ body.talking #touch { display: none !important; }
   <div id="area"><h2></h2><p></p></div>
   <div id="prompt"></div>
   <div id="toast"></div>
+  <div id="aim"><i></i><i></i><i></i><i></i><b></b></div>
+  <div id="names"></div>
   <div id="fps" hidden></div>
 </div>
 <div id="touch">
@@ -1439,6 +1458,22 @@ window.SH = window.SH || {};
   P.woodpile = function () { const g = new THREE.Group(); for (let r = 0; r < 3; r++) for (let i = 0; i < 4 - r; i++) { const l = M(new THREE.CylinderGeometry(0.16, 0.16, 1.2, 7), i % 2 ? '#7a5638' : '#6a4a30'); l.rotation.x = Math.PI / 2; l.position.set(-0.5 + i * 0.34 + r * 0.17, 0.17 + r * 0.3, 0); g.add(l); } return g; };
   P.rock = function (s) { const r = M(new THREE.DodecahedronGeometry(s, 0), '#a8aacc', { flat: true }); r.scale.y = 0.6; r.position.y = s * 0.25; const g = new THREE.Group(); g.add(r); const sn = M(new THREE.SphereGeometry(s * 0.8, 8, 6, 0, Math.PI * 2, 0, Math.PI * 0.35), '#f4f6ff', { ink: false }); sn.position.y = s * 0.3; g.add(sn); return g; };
   // a snare: a bent sapling and a loop of cord, with whatever it caught (or nothing)
+  // a lost name: a small leaning stone in the wood, a name cut into it so long ago the snow has nearly worn it
+  // away. It glows faintly, the way the Accord stone's words would if anyone could still read them.
+  P.nameStone = function (seed) {
+    const g = new THREE.Group(), lean = new THREE.Group(); lean.rotation.set(0.12, 0, (seed % 2 ? 1 : -1) * 0.14); g.add(lean);
+    const s = M(new THREE.BoxGeometry(0.72, 1.0, 0.26), '#a8a4c8', { inkW: 1.2 }); s.position.y = 0.5; lean.add(s);   // a slab with a rounded head, like a grave marker
+    const hd = M(new THREE.CylinderGeometry(0.36, 0.36, 0.26, 14, 1, false, 0, Math.PI), '#a8a4c8', { inkW: 1.2 }); hd.rotation.order = 'ZYX'; hd.rotation.set(Math.PI / 2, 0, Math.PI / 2); hd.position.y = 1.0; lean.add(hd);
+    const cap = M(new THREE.SphereGeometry(0.37, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), '#f4f6ff'); cap.scale.set(1, 0.3, 0.42); cap.position.y = 1.2; lean.add(cap);
+    for (let i = 0; i < 3; i++) { const m = M(new THREE.SphereGeometry(0.12 + i * 0.03, 7, 5), '#7fae9a', { ink: false }); m.scale.y = 0.5; m.position.set(-0.3 + i * 0.28, 0.06, 0.12 - i * 0.1); g.add(m); }   // moss at its foot
+    const c = document.createElement('canvas'); c.width = 64; c.height = 128; const x = c.getContext('2d'); x.strokeStyle = '#ffffff'; x.lineWidth = 4; x.lineCap = 'round'; x.shadowColor = '#ffffff'; x.shadowBlur = 6;
+    let h = (seed * 2654435761) >>> 0; const rr = () => ((h = (h * 1664525 + 1013904223) >>> 0) / 4294967296);
+    for (let r = 0; r < 4; r++) { const by = 12 + r * 28; x.beginPath(); x.moveTo(14 + rr() * 10, by + rr() * 8); for (let k = 0; k < 4; k++) x.lineTo(10 + rr() * 44, by + rr() * 20); x.stroke(); }
+    const mat = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), color: '#b8a8ff', transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false });
+    const glyph = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 0.8), mat); glyph.position.set(0, 0.72, 0.135); lean.add(glyph);
+    const glow = S.gfx.glowSprite('#b8a8ff', 1.8, 0.5); glow.position.set(0, 0.7, 0.3); lean.add(glow);
+    g.userData = { glyph, glow, mat }; return g;
+  };
   P.snare = function (caught) {
     const g = new THREE.Group(); const st = M(new THREE.CylinderGeometry(0.04, 0.05, 1.2, 5), '#5a3e2a'); st.position.y = 0.6; st.rotation.z = 0.5; g.add(st);
     const loop = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.015, 4, 12), S.gfx.glow('#c8b890')); loop.rotation.x = Math.PI / 2; loop.position.set(0.35, 0.05, 0); g.add(loop);
@@ -1714,6 +1749,9 @@ window.SH = window.SH || {};
     // the wood has paths through it: the road with room either side, a clearing round each snare, the crater, and the
     // glade with the way in from the road. (A wood too thick to see through is a wood the camera gets lost in.)
     const SN = [[50, 12], [79, -15], [99, 17]];
+    // five lost names, each in its own small clearing off the paths, for anyone who wanders
+    W.names = [[44, -25, 0.6], [55, 31, 2.6], [76, 32, -2.4], [108, -31, 0.2], [133, 22, -2.0]].map(([x, z, r], i) => ({ id: 'n' + i, x, z, r }));
+    SN.push(...W.names.map(n => [n.x, n.z]));
     const clear = (x, z) => (x > 20 && x < 126 && Math.abs(z - W.roadZ(x)) < 7.5) || W.isCreek(x, z) || Math.hypot(x - 114, z) < 17 || Math.hypot(x - 90, z + 26) < 10 || flatSq(x, z) > 0 || SN.some(([a, b]) => Math.hypot(x - a, z - b) < 9) || (x > 96 && x < 116 && Math.abs(z) < 8);
     for (let i = 0; i < 900; i++) {
       const x = S.lerp(X0, X1, S.rnd(i * 3.1)), z = S.lerp(Z0, Z1, S.rnd(i * 7.7 + 1));
@@ -1722,7 +1760,8 @@ window.SH = window.SH || {};
       if (inWood && S.rnd(i * 1.3) < 0.18) continue;
       const h = 1.6 + S.rnd(i * 5.3) * 1.6 + (x > 60 ? 0.6 : 0);
       pines.push({ x, y: W.height(x, z), z, h, w: 0.85 + S.rnd(i * 9.1) * 0.35, rot: S.rnd(i) * 6 });
-      const pc = W.circle(x, z, 0.32, 6 * h); pc.camR = 1.55 * h * (0.85 + S.rnd(i * 9.1) * 0.35) + 0.2; pc.camY = W.height(x, z) + 0.4 * h;   // the boughs' real spread: the lowest tier starts at 0.45 h and reaches 1.5 h wide pc.y0 = W.height(x, z);   // she walks round the trunk; the camera keeps clear of the boughs
+      const pc = W.circle(x, z, 0.32, 6 * h); pc.camR = 1.55 * h * (0.85 + S.rnd(i * 9.1) * 0.35) + 0.2; pc.camY = W.height(x, z) + 0.4 * h;   // the boughs' real spread: the lowest tier starts at 0.45 h and reaches 1.5 h wide
+      pc.y0 = W.height(x, z);   // she walks round the trunk; the camera keeps clear of the boughs
     }
     W.pines = S.props.pines(pines); scene.add(W.pines);
     // rocks, scattered
@@ -1738,6 +1777,7 @@ window.SH = window.SH || {};
     W.snares = [
       { id: 's1', x: 50, z: 12, caught: true }, { id: 's2', x: 79, z: -15, caught: false }, { id: 's3', x: 99, z: 17, caught: false },
     ].map(s => { const g = S.props.snare(s.caught); put(g, s.x, s.z, S.rnd(s.x) * 6); return Object.assign(s, { g }); });
+    for (const n of W.names) { n.g = S.props.nameStone(n.x * 7 + n.z); put(n.g, n.x, n.z, n.r); W.circle(n.x, n.z, 0.45, 1.3); }
     // the Horizon, beyond the trees to the east: always there
     W.horizon = S.props.horizon(160, 70); W.horizon.position.set(168, -2, 0); W.horizon.rotation.y = -Math.PI / 2; scene.add(W.horizon);
     // drifting snow
@@ -1783,7 +1823,7 @@ window.SH = window.SH || {};
 
   A.updatePlayer = function (dt) {
     const p = A.player, I = S.input, T = S.T; if (!p) return;
-    p.t += dt; if (p.inv > 0) p.inv -= dt;
+    p.t += dt; if (p.inv > 0) p.inv -= dt; if (p.counter > 0) { p.counter -= dt; if (Math.random() < 0.5) S.fx.mote(v3(p.pos.x + (Math.random() - 0.5) * 0.5, p.pos.y + 0.3 + Math.random() * 1.2, p.pos.z + (Math.random() - 0.5) * 0.5), '#3ab8ff', 0.16, 0.35); }
     let mx = 0, mz = 0;
     if (p.control) { const b = A.cameraBasis(); mx = b.fx * I.move.y + b.rx * I.move.x; mz = b.fz * I.move.y + b.rz * I.move.x; }
     if (p.auto) { const dx = p.auto.x - p.pos.x, dz = p.auto.z - p.pos.z, d = Math.hypot(dx, dz); if (d < 0.3) { p.auto = null; } else { mx = dx / d * (p.autoSpeed || 0.55); mz = dz / d * (p.autoSpeed || 0.55); } }
@@ -1800,6 +1840,7 @@ window.SH = window.SH || {};
       if (I.take('attack')) p.queued = true;
       if (I.take('dodge')) { startRoll(p, mx, mz, mag); }
       else {
+        if (!p.slashed && p.k > 0.24) { p.slashed = true; slashFx(p); }
         if (p.k > 0.3 && p.k < 0.62) hitFront(p);
         if (p.k < 0.45) { p.pos.x += Math.sin(p.yaw) * dt * 2.4; p.pos.z += Math.cos(p.yaw) * dt * 2.4; }
         if (p.k >= 1) { if (p.queued && p.combo < 2) { p.combo++; startAttack(p, true); } else { p.state = 'free'; p.combo = 0; } }
@@ -1809,7 +1850,9 @@ window.SH = window.SH || {};
       p.pos.x += p.rdx * sp * dt; p.pos.z += p.rdz * sp * dt;
       if (p.k >= 1) { p.state = 'free'; p.cool = T.rollCool; }
     } else if (p.state === 'bow') {
-      const held = I.held.bow; p.draw = Math.min(1, p.draw + dt / T.bowDraw);
+      const held = I.held.bow, was = p.draw; p.draw = Math.min(1, p.draw + dt / T.bowDraw);
+      if (was < 1 && p.draw >= 1) { S.fx.burst(bowHand(p), ['#ffe066', '#ffb830'], 10, 1.2, 0.07, { life: 0.4 }); S.audio.sfx('chime'); }   // full draw: a glitter at her cheek
+      if (p.draw >= 1 && Math.random() < 0.3) S.fx.mote(bowHand(p), '#ffe066', 0.05, 0.3);
       // she faces where she will shoot: the locked target, or the way the camera looks
       const tg = S.cam.lock; const want = tg ? Math.atan2(tg.pos.x - p.pos.x, tg.pos.z - p.pos.z) : S.cam.yaw; p.yaw = S.dampAng(p.yaw, want, 14, dt);
       if (!held && p.draw > 0.08) { loose(p); p.state = 'free'; }
@@ -1832,15 +1875,19 @@ window.SH = window.SH || {};
     const a = f.anim; a.speed = p.state === 'free' || p.state === 'bow' || p.state === 'scripted' ? p.speed : 0; a.armed = S.flags.armed && (A.wolves.some(w => !w.dead && w.aggro));
     a.mode = p.state === 'attack' ? 'attack' : p.state === 'roll' ? 'roll' : p.state === 'bow' ? 'bow' : p.state === 'hurt' ? 'hurt' : (p.pose || 'idle');
     a.k = p.state === 'bow' ? p.draw : p.k; a.combo = p.combo; a.aimPitch = p.state === 'bow' ? S.clamp(-(S.cam.pitch - 0.3) * 0.6, -0.5, 0.6) : 0; a.speaking = p.speaking;
-    f.group.visible = !(p.inv > 0 && Math.floor(p.inv * 14) % 2 && p.state !== 'roll');
+    if (p.inv <= 0) p.blink = false; f.group.visible = !(p.blink && p.inv > 0 && Math.floor(p.inv * 14) % 2 && p.state !== 'roll');   // she flickers only after being hurt
     f.update(dt);
   };
   function startAttack(p, chained) {
-    p.state = 'attack'; p.st = p.t; p.k = 0; p.queued = false; p.hit = {}; if (!chained) p.combo = 0; S.audio.sfx('swing');
+    p.state = 'attack'; p.st = p.t; p.k = 0; p.queued = false; p.hit = {}; p.slashed = false; if (!chained) p.combo = 0; S.audio.sfx('swing');
     const tg = S.cam.lock || nearestFoe(p, 3.5); if (tg) p.yaw = Math.atan2(tg.pos.x - p.pos.x, tg.pos.z - p.pos.z);
   }
   function startRoll(p, mx, mz, mag) {
     if (p.cool > 0) return; p.state = 'roll'; p.st = p.t; p.k = 0; p.inv = Math.max(p.inv, S.T.rollTime * 0.8);
+    // a dodge made as a wolf springs (or is about to): time slows, and her next cut counters for double
+    const close = A.wolves.find(w => !w.dead && ((w.state === 'lunge' && w.t - w.st < 0.3) || (w.state === 'crouch' && w.t - w.st > 0.3)) && Math.hypot(w.pos.x - p.pos.x, w.pos.z - p.pos.z) < 4.2);
+    if (close) { p.counter = 1.6; p.inv = Math.max(p.inv, 0.6); S.fx.slow(0.3, 0.45); S.fx.burst(v3(p.pos.x, p.pos.y + 0.9, p.pos.z), ['#3ab8ff', '#9fe8ff'], 16, 3, 0.3, { life: 0.45 }); S.audio.sfx('chime'); S.cam.shake(0.25);
+      if (!S.flags.toldCounter) { S.flags.toldCounter = true; S.ui.toast('Perfect dodge! Strike now to counter'); } A.perfect = (A.perfect || 0) + 1; }
     if (mag > 0.2) { p.rdx = mx / mag; p.rdz = mz / mag; } else { p.rdx = Math.sin(p.yaw); p.rdz = Math.cos(p.yaw); }
     p.yaw = Math.atan2(p.rdx, p.rdz); S.audio.sfx('roll');
   }
@@ -1850,21 +1897,37 @@ window.SH = window.SH || {};
     for (const w of A.wolves) {
       if (w.dead || p.hit[w.id]) continue; const dx = w.pos.x - p.pos.x, dz = w.pos.z - p.pos.z, d = Math.hypot(dx, dz);
       if (d > S.T.attackReach + 0.6) continue; if (d > 0.4 && Math.acos(S.clamp((dx * fx + dz * fz) / d, -1, 1)) > S.T.attackArc * 0.5 + 0.3) continue;
-      p.hit[w.id] = 1; A.hurtWolf(w, p.combo === 2 ? 2 : 1, dx / (d || 1), dz / (d || 1)); S.audio.sfx('hit'); S.cam.shake(0.35); A.hitstop = 0.06;
+      const fin = p.combo === 2, ctr = p.counter > 0; let dmg = fin ? 2 : 1; if (ctr) { dmg *= 2; p.counter = 0; }
+      p.hit[w.id] = 1; A.hurtWolf(w, dmg, dx / (d || 1), dz / (d || 1)); S.audio.sfx('hit');
+      const at = v3(w.pos.x - dx / (d || 1) * 0.3, w.pos.y + 0.75, w.pos.z - dz / (d || 1) * 0.3), dir = v3(dx / (d || 1), 0, dz / (d || 1));
+      S.fx.burst(at, ctr ? ['#3ab8ff', '#9fe8ff', '#ffffff'] : ['#ffb830', '#ffe066', '#ff7a3a'], fin || ctr ? 18 : 9, fin || ctr ? 6 : 4, fin || ctr ? 0.34 : 0.24, { dir, life: 0.32 });
+      S.fx.burst(at, ctr ? '#7fd8ff' : '#ffe066', 1, 0, fin || ctr ? 1.6 : 1.0, { life: 0.12 });   // the white star of the impact itself
+      if (fin || ctr) { S.cam.shake(0.85); A.hitstop = 0.1; S.fx.slow(0.28, 0.22); } else { S.cam.shake(0.35); A.hitstop = 0.06; }
     }
   }
+  // the bright crescent of each cut: right to left, left to right, then the wide finishing sweep
+  function slashFx(p) {
+    const c = p.combo, O = [{ a0: -1.25, a1: 1.15, tilt: 0.38 }, { a0: 1.25, a1: -1.15, tilt: -0.42 }, { a0: -2.4, a1: 2.4, tilt: 0.06, r0: 1.1, r1: 1.95, y: 1.0, dur: 0.2, col: '#ff7a3a' }][c] || {};
+    if (p.counter > 0) O.col = '#3ab8ff';
+    S.fx.slash(p.pos, p.yaw, O);
+  }
+  function bowHand(p) { return v3(p.pos.x + Math.sin(p.yaw) * 0.35 - Math.cos(p.yaw) * 0.12, p.pos.y + 1.42, p.pos.z + Math.cos(p.yaw) * 0.35 + Math.sin(p.yaw) * 0.12); }
   function loose(p) {
     S.audio.sfx('loose');
     const tg = S.cam.lock, from = v3(p.pos.x + Math.sin(p.yaw) * 0.5, p.pos.y + 1.35, p.pos.z + Math.cos(p.yaw) * 0.5);
     let dir;
     if (tg) { const to = v3(tg.pos.x, tg.pos.y + (tg.aimY || 0.5), tg.pos.z); dir = to.sub(from).normalize(); }
-    else { const pitch = S.clamp(-(S.cam.pitch - 0.25) * 0.9, -0.4, 0.5); dir = v3(Math.sin(p.yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(p.yaw) * Math.cos(pitch)); }
+    else {   // where the reticle sits: straight down the middle of the aiming camera
+      const c = S.gfx.camera, f = v3(); c.getWorldDirection(f); const to = c.position.clone().addScaledVector(f, 40); to.y += 40 * 4 / (S.T.arrowSpeed * S.T.arrowSpeed) * 20;   // a touch high for the drop
+      dir = to.sub(from).normalize();
+    }
     const sp = S.T.arrowSpeed * (0.55 + p.draw * 0.45), g = S.props.arrow(); g.position.copy(from); S.gfx.scene.add(g);
-    A.arrows.push({ g, pos: from, vel: dir.multiplyScalar(sp), life: 2.5 });
+    A.arrows.push({ g, pos: from, vel: dir.multiplyScalar(sp), life: 2.5, full: p.draw >= 1 });
   }
   A.updateArrows = function (dt) {
     for (const a of A.arrows) {
       if (a.dead) continue; a.life -= dt; a.vel.y -= 4 * dt; a.pos.addScaledVector(a.vel, dt); a.g.position.copy(a.pos); a.g.lookAt(a.pos.x + a.vel.x, a.pos.y + a.vel.y, a.pos.z + a.vel.z);
+      if (a.life < 2.46) S.fx.mote(a.pos, a.full ? '#ffd040' : '#b8c4ff', a.full ? 0.16 : 0.1, 0.22);   // a streak of light behind it
       let hit = false;
       for (const w of A.wolves) if (!w.dead && Math.hypot(w.pos.x - a.pos.x, w.pos.z - a.pos.z) < 0.8 && Math.abs(w.pos.y + 0.5 - a.pos.y) < 0.8) { A.hurtWolf(w, 2, a.vel.x / 30, a.vel.z / 30); hit = true; }
       const st = A.star; if (st && !st.fallen && a.pos.distanceTo(st.g.position) < 1.0) { hit = true; S.story.starHit(); }
@@ -1896,19 +1959,20 @@ window.SH = window.SH || {};
 
   // ---------------------------------------------------------------- wolves
   function wolfModel() {
-    const g = new THREE.Group(), body = new THREE.Group(); g.add(body); const fur = '#7a8296', furD = '#565e72', furL = '#aab2c6';
+    const g = new THREE.Group(), body = new THREE.Group(), eyes = []; g.add(body); const fur = '#7a8296', furD = '#565e72', furL = '#aab2c6';
     const torso = S.gfx.mesh(new THREE.CapsuleGeometry(0.28, 0.7, 4, 10), fur); torso.rotation.x = Math.PI / 2; torso.position.y = 0.62; body.add(torso);
     const ruff = S.gfx.mesh(new THREE.SphereGeometry(0.34, 10, 8), furL); ruff.position.set(0, 0.72, 0.38); ruff.scale.set(1, 0.95, 0.8); body.add(ruff);
     const head = new THREE.Group(); head.position.set(0, 0.86, 0.66); body.add(head);
     const skull = S.gfx.mesh(new THREE.SphereGeometry(0.2, 10, 8), fur); skull.scale.set(0.9, 0.85, 1.05); head.add(skull);
     const snout = S.gfx.mesh(new THREE.ConeGeometry(0.11, 0.32, 8), furD); snout.rotation.x = Math.PI / 2; snout.position.set(0, -0.05, 0.27); head.add(snout);
     for (const sd of [-1, 1]) { const ear = S.gfx.mesh(new THREE.ConeGeometry(0.06, 0.16, 4), furD); ear.position.set(sd * 0.1, 0.2, -0.02); head.add(ear);
-      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.03, 6, 4), S.gfx.glow('#ffd27a')); eye.position.set(sd * 0.08, 0.04, 0.16); head.add(eye); }
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.035, 6, 4), S.gfx.glow('#ffd27a')); eye.position.set(sd * 0.08, 0.04, 0.16); head.add(eye); eyes.push(eye);
+      const eg = S.gfx.glowSprite('#ffd27a', 0.18, 0.7); eye.add(eg); eyes.push(eg); }
     const legs = [];
     for (const [x, z] of [[-0.15, 0.4], [0.15, 0.4], [-0.15, -0.38], [0.15, -0.38]]) { const j = new THREE.Group(); j.position.set(x, 0.62, z); body.add(j); const l = S.gfx.mesh(new THREE.CylinderGeometry(0.06, 0.045, 0.62, 6), furD); l.position.y = -0.31; j.add(l); legs.push(j); }
     const tail = new THREE.Group(); tail.position.set(0, 0.7, -0.62); body.add(tail); const tm = S.gfx.mesh(new THREE.ConeGeometry(0.1, 0.55, 7), fur); tm.rotation.x = -Math.PI / 2 - 0.5; tm.position.z = -0.25; tail.add(tm);
     const sh = S.gfx.blob(0.6); sh.position.y = 0.02; g.add(sh);
-    g.userData = { body, head, legs, tail }; return g;
+    g.userData = { body, head, legs, tail, eyes }; return g;
   }
   A.addWolf = function (x, z) {
     const g = wolfModel(); S.gfx.scene.add(g);
@@ -1916,7 +1980,7 @@ window.SH = window.SH || {};
     A.wolves.push(w); return w;
   };
   A.hurtWolf = function (w, dmg, nx, nz) {
-    if (w.dead) return; w.hp -= dmg; w.flash = 0.15; w.kx = nx * 5; w.kz = nz * 5; w.aggro = true;
+    if (w.dead) return; w.hp -= dmg; w.flash = 0.15; w.kx = nx * 5; w.kz = nz * 5; w.aggro = true; S.fx.flash(w.g, 0.09); S.fx.unwarn(w);
     if (w.hp <= 0) { w.dead = true; w.state = 'dead'; w.st = w.t; S.audio.sfx('yelp'); S.story.event('wolfDown', w); }
     else if (w.hp <= 1 && !w.fled) { w.state = 'flee'; w.st = w.t; w.fled = true; S.audio.sfx('yelp'); S.story.event('wolfFled', w); }
     else { w.state = 'hurt'; w.st = w.t; S.audio.sfx('yelp'); }
@@ -1935,7 +1999,7 @@ window.SH = window.SH || {};
           const want = 5, side = (parseInt(w.id.slice(1)) % 2 ? 1 : -1), tang = face + Math.PI / 2 * side; let mx = Math.sin(tang), mz = Math.cos(tang);
           mx += dx / d * (d - want) * 0.4; mz += dz / d * (d - want) * 0.4; const m = Math.hypot(mx, mz); w.yaw = S.dampAng(w.yaw, Math.atan2(mx, mz), 6, dt); sp = 3.4;
           if (w.t - w.st > 1.6 + (parseInt(w.id.slice(1)) % 3) * 0.7 && d < 8) { w.state = 'crouch'; w.st = w.t; S.audio.sfx('growl'); }
-        } else if (w.state === 'crouch') { w.yaw = S.dampAng(w.yaw, face, 10, dt); if (w.t - w.st > 0.55) { w.state = 'lunge'; w.st = w.t; w.ldx = dx / d; w.ldz = dz / d; } }
+        } else if (w.state === 'crouch') { if (!w.warned) { w.warned = true; S.fx.warn(w, 0.55); } w.yaw = S.dampAng(w.yaw, face, 10, dt); if (w.t - w.st > 0.55) { w.state = 'lunge'; w.st = w.t; w.ldx = dx / d; w.ldz = dz / d; } }
         else if (w.state === 'lunge') {
           w.pos.x += w.ldx * 11 * dt; w.pos.z += w.ldz * 11 * dt; w.yaw = Math.atan2(w.ldx, w.ldz);
           if (d < 0.9 && p.inv <= 0 && p.state !== 'roll') A.hurtPlayer(w.ldx, w.ldz);
@@ -1950,13 +2014,15 @@ window.SH = window.SH || {};
         U.body.position.y = w.state === 'crouch' ? -0.18 : Math.abs(Math.cos(w.ph)) * 0.04; U.body.rotation.x = w.state === 'crouch' ? 0.15 : w.state === 'lunge' ? -0.12 : 0;
         U.tail.rotation.x = w.state === 'flee' ? 0.9 : Math.sin(w.t * 3) * 0.15; U.head.rotation.x = w.state === 'crouch' ? 0.35 : 0;
       }
+      if (w.warned && w.state !== 'crouch') { w.warned = false; S.fx.unwarn(w); }
+      { const hot = w.state === 'crouch' || w.state === 'lunge'; if (hot !== !!w.hotEyes) { w.hotEyes = hot; for (const e of U.eyes) e.isSprite ? (e.material.color.set(hot ? '#ff4a5a' : '#ffd27a'), e.scale.setScalar(hot ? 0.4 : 0.18)) : (e.material = S.gfx.glow(hot ? '#ff5a6a' : '#ffd27a')); } }   // their eyes go red when they mean to spring
       w.pos.y = S.world.height(w.pos.x, w.pos.z); g.position.copy(w.pos); g.rotation.y = w.yaw;
       if (w.flash > 0) w.flash -= dt;
     }
   };
   A.hurtPlayer = function (nx, nz) {
     const p = A.player; if (p.inv > 0 || p.state === 'roll' || S.flags.invulnerable) return;
-    p.hp = Math.max(0, p.hp - 1); p.inv = 1.1; p.state = 'hurt'; p.st = p.t; p.kx = nx * 6; p.kz = nz * 6; S.audio.sfx('hurt'); S.cam.shake(0.6); S.ui.wings();
+    p.hp = Math.max(0, p.hp - 1); p.inv = 1.1; p.blink = true; p.state = 'hurt'; p.st = p.t; p.kx = nx * 6; p.kz = nz * 6; S.audio.sfx('hurt'); S.cam.shake(0.6); S.ui.wings();
     if (p.hp <= 0) S.story.event('down');
   };
 
@@ -1980,6 +2046,115 @@ window.SH = window.SH || {};
   A.targets = function () { const t = A.wolves.filter(w => !w.dead && !w.gone); if (A.star && !A.star.fallen) t.push(A.star); return t; };
 })(window.SH);
 
+// ==== fx.js
+'use strict';
+// Starhaven (3D): the flourish of a fight, drawn the way anime draws it. A bright crescent where each cut goes,
+// sparks where it lands, a white flash on whatever it hits, the world slowing for a heartbeat on the finishing
+// cut and on a dodge made at the last instant, a red ring on the snow that closes as a wolf gathers itself to
+// spring, and the glitter of a bow at full draw. All of it pooled, so a fight costs no new objects.
+(function (S) {
+  const FX = S.fx = { scale: 1 };
+  const v3 = (x, y, z) => new THREE.Vector3(x || 0, y || 0, z || 0);
+  let sparks = [], slashes = [], rings = [], flashes = [], slowK = 1, slowT = 0, white, dotTex;
+
+  FX.init = function () {
+    const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d'), gr = g.createRadialGradient(16, 16, 0, 16, 16, 16);
+    gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.35, 'rgba(255,255,255,0.7)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 32, 32);
+    dotTex = new THREE.CanvasTexture(c);
+    for (let i = 0; i < 90; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: dotTex, transparent: true, depthWrite: false, fog: false }));   /* not additive: they have to show on snow */ s.visible = false; s.renderOrder = 30; S.gfx.scene.add(s); sparks.push({ s, vel: v3(), life: 0, max: 1, size: 0.2, drag: 3, grav: 0 }); }
+    for (let i = 0; i < 4; i++) slashes.push(makeSlash());
+    for (let i = 0; i < 3; i++) rings.push(makeRing());
+    white = new THREE.MeshBasicMaterial({ color: '#ffffff' });
+  };
+
+  // ---- sparks: a burst of points flying out of where a blow lands
+  FX.burst = function (pos, col, n, speed, size, o) {
+    o = o || {};
+    for (let i = 0; i < n; i++) {
+      const p = sparks.find(q => q.life <= 0) || sparks[(Math.random() * sparks.length) | 0];
+      const a = Math.random() * Math.PI * 2, e = (Math.random() - 0.3) * 1.4, sp = speed * (0.4 + Math.random() * 0.8);
+      p.s.position.copy(pos); p.vel.set(Math.cos(a) * Math.cos(e) * sp, Math.sin(e) * sp + (o.up || 0), Math.sin(a) * Math.cos(e) * sp);
+      if (o.dir) p.vel.addScaledVector(o.dir, speed * 0.8);
+      p.life = p.max = (o.life || 0.35) * (0.6 + Math.random() * 0.6); p.size = size * (0.6 + Math.random() * 0.7); p.drag = o.drag || 4; p.grav = o.grav || 0;
+      p.s.material.color.set(Array.isArray(col) ? col[i % col.length] : col); p.s.visible = true;
+    }
+  };
+  FX.mote = function (pos, col, size, life) { FX.burst(pos, col, 1, 0.05, size, { life: life || 0.25, drag: 1 }); };
+
+  // ---- the crescent of a cut: a ribbon round her, revealed along its length then fading from the tail
+  function makeSlash() {
+    const N = 24, pos = new Float32Array((N + 1) * 2 * 3), uv = new Float32Array((N + 1) * 2 * 2), idx = [];
+    for (let i = 0; i <= N; i++) { uv[i * 4] = i / N; uv[i * 4 + 1] = 0; uv[i * 4 + 2] = i / N; uv[i * 4 + 3] = 1; if (i < N) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); geo.setIndex(idx);
+    const mat = new THREE.ShaderMaterial({
+      uniforms: { prog: { value: 0 }, fade: { value: 1 }, col: { value: new THREE.Color('#ffb830') }, core: { value: new THREE.Color('#fffbea') }, ink: { value: new THREE.Color('#3a2840') } },
+      vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+      // a white-hot leading edge, the colour of the cut behind it, a thin line of ink round the outside, so it
+      // reads on white snow as well as on dark trees
+      fragmentShader: 'uniform float prog, fade; uniform vec3 col, core, ink; varying vec2 vUv; void main(){ float head = prog, tail = prog - 0.75; if (vUv.x > head || vUv.x < tail) discard; float k = (vUv.x - tail) / (head - tail); float thin = 1.0 - 0.75 * (1.0 - k); if (vUv.y < 1.0 - thin) discard; float y = (vUv.y - (1.0 - thin)) / thin; float a = smoothstep(0.0, 0.35, y) * pow(k, 0.8) * fade; vec3 c = mix(col, core, smoothstep(0.45, 0.8, y)); c = mix(c, ink, smoothstep(0.9, 0.95, y) * 0.85); a = max(a, smoothstep(0.9, 0.95, y) * fade * k * (1.0 - smoothstep(0.985, 1.0, y))); gl_FragColor = vec4(c, a); }',
+      transparent: true, depthWrite: false, side: THREE.DoubleSide,
+    });
+    const m = new THREE.Mesh(geo, mat); m.frustumCulled = false; m.renderOrder = 31; m.visible = false; const grp = new THREE.Group(); grp.add(m); S.gfx.scene.add(grp);
+    return { grp, m, mat, N, t: 0, dur: 0.2, life: 0 };
+  }
+  // a0..a1: the sweep in radians about her (0 is straight ahead), r0..r1 the ribbon's inner and outer edge,
+  // tilt the slant of the cut (0 flat, + right-high), y the height, col the colour
+  FX.slash = function (fig, yaw, o) {
+    const s = slashes.find(q => q.life <= 0) || slashes[0];
+    const pa = s.m.geometry.attributes.position.array, a0 = o.a0, a1 = o.a1, r0 = o.r0 || 0.55, r1 = o.r1 || 1.45;
+    for (let i = 0; i <= s.N; i++) {
+      const k = i / s.N, a = a0 + (a1 - a0) * k, bow = Math.sin(k * Math.PI) * 0.18, rr1 = r1 + bow, rr0 = r0 + (r1 - r0) * 0.35 * (1 - Math.sin(k * Math.PI));
+      pa[i * 6] = Math.sin(a) * rr0; pa[i * 6 + 1] = 0; pa[i * 6 + 2] = Math.cos(a) * rr0;
+      pa[i * 6 + 3] = Math.sin(a) * rr1; pa[i * 6 + 4] = 0; pa[i * 6 + 5] = Math.cos(a) * rr1;
+    }
+    s.m.geometry.attributes.position.needsUpdate = true;
+    s.grp.position.set(fig.x, fig.y + (o.y || 1.05), fig.z); s.grp.rotation.set(0, yaw, 0); s.m.rotation.set(0, 0, o.tilt || 0);
+    s.mat.uniforms.col.value.set(o.col || '#ffb830'); s.dur = o.dur || 0.16; s.t = 0; s.life = s.dur + 0.14; s.m.visible = true;
+  };
+
+  // ---- the warning on the snow: a ring that closes on the wolf as it gathers itself; when it meets, it springs
+  function makeRing() {
+    const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
+    g.strokeStyle = '#ffffff'; g.lineWidth = 10; g.beginPath(); g.arc(64, 64, 56, 0, Math.PI * 2); g.stroke();
+    g.lineWidth = 4; g.globalAlpha = 0.5; g.beginPath(); g.arc(64, 64, 44, 0, Math.PI * 2); g.stroke();
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), color: '#ff4a5a', transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+    m.rotation.x = -Math.PI / 2; m.renderOrder = 29; m.visible = false; S.gfx.scene.add(m);
+    return { m, who: null, t: 0, dur: 0 };
+  }
+  FX.warn = function (who, dur) { const r = rings.find(q => !q.who) || rings[0]; r.who = who; r.t = 0; r.dur = dur; r.m.visible = true; return r; };
+  FX.unwarn = function (who) { for (const r of rings) if (r.who === who) { r.who = null; r.m.visible = false; } };
+
+  // ---- a white flash on whatever is struck: every lit part of it swaps to plain white for a few frames
+  FX.flash = function (obj, dur) {
+    let f = flashes.find(q => q.obj === obj);
+    if (!f) { const parts = []; obj.traverse(o => { if (o.isMesh && !o.userData.isInk && o.material && o.material.isMeshToonMaterial) parts.push([o, o.material]); }); f = { obj, parts, t: 0 }; flashes.push(f); }
+    f.t = dur || 0.09; for (const [o] of f.parts) o.material = white;
+  };
+
+  // ---- time: the world slows for a heartbeat, then eases back
+  FX.slow = function (k, dur) { if (k < slowK || slowT <= 0) slowK = k; slowT = Math.max(slowT, dur); };
+  FX.timeScale = function () { return FX.scale; };
+
+  FX.tick = function (dt) {   // dt is real time, so the slow motion eases back at the same pace however slow it is
+    if (slowT > 0) { slowT -= dt; FX.scale = slowK; if (slowT <= 0) slowK = 1; } else FX.scale = S.damp(FX.scale, 1, 9, dt);
+    for (const p of sparks) {
+      if (p.life <= 0) continue; p.life -= dt; if (p.life <= 0) { p.s.visible = false; continue; }
+      p.vel.multiplyScalar(Math.exp(-p.drag * dt)); p.vel.y -= p.grav * dt; p.s.position.addScaledVector(p.vel, dt);
+      const k = p.life / p.max; p.s.material.opacity = Math.min(1, k * 1.6); const sz = p.size * (0.4 + k * 0.6); p.s.scale.set(sz, sz, 1);
+    }
+    for (const s of slashes) {
+      if (s.life <= 0) continue; s.t += dt; s.life -= dt; if (s.life <= 0) { s.m.visible = false; continue; }
+      const k = Math.min(1, s.t / s.dur); s.mat.uniforms.prog.value = 0.05 + S.smooth(k) * 1.0 + Math.max(0, s.t - s.dur) * 4; s.mat.uniforms.fade.value = s.t < s.dur ? 1 : Math.max(0, 1 - (s.t - s.dur) / 0.14);
+    }
+    for (const r of rings) {
+      if (!r.who) continue; const w = r.who; r.t += dt; const k = S.clamp(r.t / r.dur, 0, 1);
+      const sz = S.lerp(3.6, 1.1, S.smooth(k)); r.m.scale.set(sz, sz, 1); r.m.position.set(w.pos.x, w.pos.y + 0.06, w.pos.z);
+      r.m.material.opacity = 0.35 + k * 0.6 + (k > 0.8 ? Math.sin(r.t * 60) * 0.2 : 0);
+    }
+    for (const f of flashes) { if (f.t <= 0) continue; f.t -= dt; if (f.t <= 0) for (const [o, m] of f.parts) o.material = m; }
+  };
+})(window.SH);
+
 // ==== camera.js
 'use strict';
 // Starhaven (3D): the camera. Third person, always, adapted from Second Chance (North Coast Kit): it rides behind
@@ -1988,7 +2163,7 @@ window.SH = window.SH || {};
 // locked target in frame. It leaves her back only for the story's staged shots.
 (function (S) {
   const v3 = (x, y, z) => new THREE.Vector3(x || 0, y || 0, z || 0);
-  const cam = S.cam = { yaw: 0, pitch: 0.32, dist: 5.4, lift: 0, pivot: v3(), lock: null, mode: 'follow', shakeAmt: 0, qx: 0, qy: 0, sinceLook: 9, combatK: 0, blend: 0, blendT: 0, fromPos: v3(), fromQ: new THREE.Quaternion() };
+  const cam = S.cam = { yaw: 0, pitch: 0.32, dist: 5.4, lift: 0, pivot: v3(), lock: null, mode: 'follow', shakeAmt: 0, qx: 0, qy: 0, sinceLook: 9, combatK: 0, aimK: 0, blend: 0, blendT: 0, fromPos: v3(), fromQ: new THREE.Quaternion() };
   const _d = v3(), _p = v3(), _l = v3(), _r = v3(), _q = new THREE.Quaternion();
   let reticle;
   cam.init = function () {
@@ -2017,7 +2192,9 @@ window.SH = window.SH || {};
       const lx = inp.look.x, ly = inp.look.y;
       if (p.control && (lx || ly)) { cam.sinceLook = 0; cam.qx += lx; cam.qy += ly; } else cam.sinceLook += dt;
       const ek = 1 - Math.exp(-26 * dt), ax = cam.qx * ek, ay = cam.qy * ek; cam.qx -= ax; cam.qy -= ay;
-      if (!cam.lock) cam.yaw -= ax; cam.pitch = S.clamp(cam.pitch + ay, -0.1, 1.05);
+      const aiming = p.state === 'bow' && p.control; cam.aimK = S.damp(cam.aimK, aiming ? 1 : 0, aiming ? 9 : 6, dt);
+      if (aiming && !cam.lock && cam.sinceLook > 0.25 && cam.pitch > 0.08) cam.pitch = S.damp(cam.pitch, 0.08, 7, dt);   // raising the bow levels the view, unless she is aiming low on purpose
+      if (!cam.lock) cam.yaw -= ax * (1 - cam.aimK * 0.35); cam.pitch = S.clamp(cam.pitch + ay * (1 - cam.aimK * 0.35), S.lerp(-0.1, -0.42, cam.aimK), 1.05);   // finer turning while she aims
       const fight = S.actors.wolves.some(w => w.aggro && !w.dead);
       cam.combatK = S.damp(cam.combatK, fight ? 1 : 0, 3, dt);
       if (cam.lock && !ok(cam.lock)) cam.lock = null;
@@ -2027,6 +2204,7 @@ window.SH = window.SH || {};
       const ty = p.pos.y + 1.2;
       cam.pivot.x = S.damp(cam.pivot.x, p.pos.x, 16, dt); cam.pivot.z = S.damp(cam.pivot.z, p.pos.z, 16, dt); cam.pivot.y = Math.abs(cam.pivot.y - ty) > 6 ? ty : S.damp(cam.pivot.y, ty, 7, dt);
       let want = S.lerp(T.camDist, T.camDistCombat, cam.combatK) + Math.min(2.6, sep * 0.18); if (S.gfx.portrait) want *= 1.2;
+      want = S.lerp(want, S.gfx.portrait ? 3.0 : 2.3, cam.aimK);   // drawing the bow brings the camera in over her right shoulder
       let lift = 0, best = -1;
       for (let i = 0; i < 5; i++) { const cl = clearance(Math.min(1.25, cam.pitch + i * 0.24), cam.yaw, want); if (cl >= Math.min(want, 3.3)) { lift = i * 0.24; best = cl; break; } if (cl > best + 0.25) { best = cl; lift = i * 0.24; } }
       cam.lift = S.damp(cam.lift, lift, lift > cam.lift ? 9 : 2.2, dt);
@@ -2036,13 +2214,16 @@ window.SH = window.SH || {};
       d = S.clamp(d, 1.3, want); cam.dist = d < cam.dist ? d : S.damp(cam.dist, d, 3.5, dt);
       _p.copy(cam.pivot).addScaledVector(_d, cam.dist);
       const gy = S.world.height(_p.x, _p.z) + 0.5; if (_p.y < gy) _p.y = gy;
-      _l.copy(cam.pivot); _l.y += 0.35 - Math.max(0, 3 - cam.dist) * 0.2;
+      _l.copy(cam.pivot); _l.y += 0.35 - Math.max(0, 3 - cam.dist) * 0.2 * (1 - cam.aimK);
+      if (cam.aimK > 0.001) { const k = cam.aimK, rx = -Math.cos(cam.yaw), rz = Math.sin(cam.yaw), fx = Math.sin(cam.yaw), fz = Math.cos(cam.yaw), sh = S.gfx.portrait ? 0.4 : 0.62;
+        _p.x += rx * sh * k; _p.z += rz * sh * k; _p.y += 0.22 * k; _l.x += (rx * sh + fx * 8) * k; _l.z += (rz * sh + fz * 8) * k; _l.y += (0.22 - Math.sin(cam.pitch) * 3) * k; }
       if (cam.lock) { const e = cam.lock, k = Math.min(0.32, 3 / (sep || 1)); _l.x += (e.pos.x - p.pos.x) * k; _l.z += (e.pos.z - p.pos.z) * k; _l.y += (e.pos.y - p.pos.y) * k * 0.5; }
       if (cam.blend > 0) { cam.blend -= dt; const k = S.smooth(S.clamp(1 - cam.blend / cam.blendT, 0, 1)); c.position.copy(_p); c.lookAt(_l); _q.copy(c.quaternion); c.position.lerpVectors(cam.fromPos, _p, k); c.quaternion.slerpQuaternions(cam.fromQ, _q, k); }
       else { c.position.copy(_p); c.lookAt(_l); }
-      setFov((S.gfx.portrait ? 72 : T.camFov) + cam.combatK * 3 + Math.max(0, 3.2 - cam.dist) * 8);
+      setFov(S.lerp((S.gfx.portrait ? 72 : T.camFov) + cam.combatK * 3 + Math.max(0, 3.2 - cam.dist) * 8, S.gfx.portrait ? 60 : 46, cam.aimK));
     }
     if (cam.shakeAmt) { c.position.x += (Math.random() - 0.5) * cam.shakeAmt * 0.4; c.position.y += (Math.random() - 0.5) * cam.shakeAmt * 0.4; }
+    { const on = cam.mode === 'follow' && cam.aimK > 0.5 && !cam.lock, b = document.body.classList; if (on !== b.contains('aiming')) b.toggle('aiming', on); const full = on && p.draw >= 1; if (full !== b.contains('fulldraw')) b.toggle('fulldraw', full); }
     if (cam.lock && cam.mode === 'follow') { const e = cam.lock; reticle.visible = true; reticle.position.set(e.pos.x, e.pos.y + (e.isStar ? 0 : 1.1), e.pos.z); const s = 0.8 + Math.sin(performance.now() * 0.008) * 0.06; reticle.scale.set(s, s, 1); reticle.material.rotation += dt * 1.2; }
     else reticle.visible = false;
     // the key light and its shadows follow her round the world
@@ -2198,6 +2379,7 @@ window.SH = window.SH || {};
       { id: 'dig', x: 86, z: -22, r: 4, label: 'LOOK at the old dig', fn: lookDig },
       { id: 'nail', x: -12.2, z: 11.5, r: 2.2, label: 'LOOK by the door', fn: lookNail },
       ...S.world.snares.map(s => ({ id: s.id, x: s.x, z: s.z, r: 2.3, label: 'CHECK the snare', fn: () => checkSnare(s) })),
+      ...S.world.names.map((n, i) => ({ id: n.id, x: n.x, z: n.z, r: 2.2, label: 'READ the worn stone', fn: t => readName(t, n, i) })),
     ];
   };
 
@@ -2267,6 +2449,32 @@ window.SH = window.SH || {};
       ['narr', 'WHAT IS STRUCK FROM THE SKY IS PAID FOR WITH A NAME.'],
       ['wren', 'Father touched it for luck every time we went out. He said the sky keeps its accounts better than any merchant, and it never forgets a debt.']]);
     F.readStone = 1;
+  }
+  // ---- the lost names: five stones in the wood, each cut with the name of someone the sky took in payment.
+  // Nobody in Hollowmere remembers them. Wren can read them, and says each one aloud.
+  const LOST = [
+    ['TOVE, WHO KEPT THE LAMP AT THE FORD', 'Tove. I\'ve never heard of a ford here. Maybe the river went with her.'],
+    ['HALDEN, WHO CARRIED THE SALT OVER THE PASS', 'Halden. Someone loved him enough to carve this in the cold.'],
+    ['ILKA, WHO SANG AT THE WELL', 'Ilka. Our well. Somebody sang at our well, and nobody remembers the song.'],
+    ['OSKAR, NINE WINTERS OLD', 'Oskar. Nine. Lissa\'s age.'],
+    ['MAREN, WHO STRUCK THE STAR AND PAID', 'Maren. She did what I\'m thinking of doing. And this is all that\'s left of her.'],
+  ];
+  St.names = 0;
+  function namesHud() {
+    const el = document.getElementById('names'); el.innerHTML = ''; el.classList.toggle('on', St.names > 0);
+    const l = document.createElement('span'); l.textContent = 'NAMES'; el.appendChild(l);
+    for (let i = 0; i < LOST.length; i++) { const s = document.createElement('s'); if (i < St.names) s.className = 'got'; el.appendChild(s); }
+  }
+  async function readName(t, n, i) {
+    t.done = true; const k = St.names; St.names++; namesHud(); S.audio.sfx('word');
+    const U2 = n.g.userData; U2.mat.color.set('#ffd27a'); U2.glow.material.color.set('#ffd890');
+    S.fx.burst(new THREE.Vector3(n.x, S.world.height(n.x, n.z) + 0.9, n.z), ['#ffd27a', '#fff4c0', '#b8a8ff'], 16, 2, 0.28, { up: 1.2, life: 0.8, drag: 2 });
+    const [name, said] = LOST[k];
+    await lines([k === 0 ? ['narr', 'A small stone, leaning, almost buried. Letters cut into it, worn nearly smooth. Wren can read them anyway.'] : ['narr', 'Another of the leaning stones. Another name, worn nearly smooth.'], ['narr', name + '.'], ['wren', said]]);
+    if (St.names === LOST.length) {
+      await lines([['wren', 'Tove. Halden. Ilka. Oskar. Maren.'], ['narr', 'She says them all, once, out loud, to the trees. Something in her chest that was cold is not cold any more.'], ['narr', 'Wren feels stronger. (One more wing.)']]);
+      S.T.hearts++; A().player.hp = S.T.hearts; S.ui.wings(); S.audio.sfx('chime'); F.allNames = 1;
+    } else S.ui.toast(St.names + ' of ' + LOST.length + ' lost names');
   }
   async function lookNail(t) { t.done = true; await lines([['narr', 'The nail by the door where Mother\'s mirror used to hang. The pawn ticket is tucked behind it, so nobody has to look at it.'], ['wren', 'One star\'s heart would buy back everything on that ticket, and the winter too.']]); }
   async function lookDig(t) { t.done = true; await lines([['narr', 'An old star-fall, dug out to the bottom: iron stakes, a broken sledge, a miner\'s pick with a crown stamped into the iron.'], ['wren', 'The Iron King\'s prospectors. They come over the sea for stars that fell and went cold, and burn what is left of them in his furnaces.'], ['wren', 'Even they only take the dead ones.']]); }
@@ -2445,7 +2653,7 @@ window.SH = window.SH || {};
   let last = 0, t = 0, started = false;
   S.test = S.test || {};
   function boot() {
-    S.gfx.init(); S.input.init(); S.world.build(); S.cam.init();
+    S.gfx.init(); S.input.init(); S.world.build(); S.cam.init(); S.fx.init();
     S.story.setup();
     const p = S.actors.makePlayer(-8.3, 9.3, -Math.PI / 2); S.cam.snapBehind(); S.cam.yaw = 1.57;
     S.gfx.setHour('dusk'); S.ui.wings(); S.ui.goal('');
@@ -2471,7 +2679,7 @@ window.SH = window.SH || {};
   function step(dt) {
     t += dt; S.now = t;
     S.input.frame(dt);
-    let gdt = dt; if (S.actors.hitstop > 0) { S.actors.hitstop -= dt; gdt = dt * 0.15; }
+    S.fx.tick(dt); let gdt = dt * S.fx.scale; if (S.actors.hitstop > 0) { S.actors.hitstop -= dt; gdt = dt * 0.15; }
     if (started) {
       S.actors.updatePlayer(gdt); S.actors.updateNpcs(gdt); S.actors.updateWolves(gdt); S.actors.updateArrows(gdt); S.actors.updateStar(gdt);
       S.story.tick(dt);

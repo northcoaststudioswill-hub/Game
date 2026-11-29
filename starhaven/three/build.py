@@ -19,6 +19,7 @@ ORDER = [
     'props.js',      # cottages, pines, the well, the Accord stone, snares, the Stair
     'world.js',      # the ground: Hollowmere and the Winter Wood, collision, rays
     'actors.js',     # Wren, the people of Hollowmere, wolves, the low star
+    'fx.js',         # slash trails, sparks, hit flashes, slow motion, the wolves' warning ring
     'camera.js',     # third person, always: behind her, eased, climbs instead of crowding, lock-on
     'ui.js',         # dialogue with portraits, choices, goals, prompts, title, the page between scenes
     'story.js',      # the prologue: what happens, in order, and what sets it off

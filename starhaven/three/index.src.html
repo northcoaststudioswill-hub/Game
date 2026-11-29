@@ -43,6 +43,23 @@ body.lofi #stage::after { display: none; }
 #toast { position: absolute; top: 64px; left: 50%; translate: -50% 0; padding: 5px 14px; max-width: 70vw; background: linear-gradient(176deg, #f2e8cf, #e2d3ae); color: var(--paper-ink);
   font: italic 14px var(--body); box-shadow: 0 0 0 1px #6a5232, 2px 3px 0 rgba(5,4,14,.55); opacity: 0; transition: opacity .3s; }
 #toast.show { opacity: 1; }
+/* the bow's reticle: four gold ticks round a dot, closing in as she draws, white and glittering at full draw */
+#aim { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; translate: -50% -50%; opacity: 0; transition: opacity .15s, width .4s, height .4s; }
+body.aiming #aim { opacity: 1; }
+body.fulldraw #aim { width: 28px; height: 28px; }
+#aim i { position: absolute; background: var(--gold); box-shadow: 0 0 0 1px var(--ink); }
+#aim i:nth-child(1), #aim i:nth-child(2) { width: 3px; height: 10px; left: calc(50% - 1.5px); }
+#aim i:nth-child(1) { top: 0; } #aim i:nth-child(2) { bottom: 0; }
+#aim i:nth-child(3), #aim i:nth-child(4) { height: 3px; width: 10px; top: calc(50% - 1.5px); }
+#aim i:nth-child(3) { left: 0; } #aim i:nth-child(4) { right: 0; }
+#aim b { position: absolute; left: 50%; top: 50%; width: 5px; height: 5px; translate: -50% -50%; border-radius: 50%; background: #fff8e0; box-shadow: 0 0 0 1px var(--ink); }
+body.fulldraw #aim i { background: #ffffff; box-shadow: 0 0 0 1px var(--ink), 0 0 8px #fff2b0; }
+/* the lost names found so far: five marks, filled as each stone is read */
+#names { position: absolute; top: calc(max(12px, env(safe-area-inset-top)) + 34px); left: max(14px, env(safe-area-inset-left)); display: none; gap: 4px; padding: 3px 8px; background: var(--plate);
+  box-shadow: 0 0 0 1px var(--ink), 0 0 0 2px #2a2650; font: 700 11px var(--display); letter-spacing: .08em; color: var(--cream); align-items: center; }
+#names.on { display: flex; }
+#names s { text-decoration: none; width: 9px; height: 12px; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); background: #4a4670; }
+#names s.got { background: var(--gold); }
 #fps { position: absolute; right: 10px; bottom: 6px; font: 700 11px var(--display); color: var(--cream); background: rgba(10,8,24,.7); padding: 1px 6px; }
 
 /* ---- touch controls */
@@ -156,6 +173,8 @@ body.talking #touch { display: none !important; }
   <div id="area"><h2></h2><p></p></div>
   <div id="prompt"></div>
   <div id="toast"></div>
+  <div id="aim"><i></i><i></i><i></i><i></i><b></b></div>
+  <div id="names"></div>
   <div id="fps" hidden></div>
 </div>
 <div id="touch">

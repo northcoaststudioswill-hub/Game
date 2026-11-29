@@ -5,7 +5,7 @@
   let last = 0, t = 0, started = false;
   S.test = S.test || {};
   function boot() {
-    S.gfx.init(); S.input.init(); S.world.build(); S.cam.init();
+    S.gfx.init(); S.input.init(); S.world.build(); S.cam.init(); S.fx.init();
     S.story.setup();
     const p = S.actors.makePlayer(-8.3, 9.3, -Math.PI / 2); S.cam.snapBehind(); S.cam.yaw = 1.57;
     S.gfx.setHour('dusk'); S.ui.wings(); S.ui.goal('');
@@ -31,7 +31,7 @@
   function step(dt) {
     t += dt; S.now = t;
     S.input.frame(dt);
-    let gdt = dt; if (S.actors.hitstop > 0) { S.actors.hitstop -= dt; gdt = dt * 0.15; }
+    S.fx.tick(dt); let gdt = dt * S.fx.scale; if (S.actors.hitstop > 0) { S.actors.hitstop -= dt; gdt = dt * 0.15; }
     if (started) {
       S.actors.updatePlayer(gdt); S.actors.updateNpcs(gdt); S.actors.updateWolves(gdt); S.actors.updateArrows(gdt); S.actors.updateStar(gdt);
       S.story.tick(dt);
