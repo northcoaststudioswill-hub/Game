@@ -7248,7 +7248,7 @@ function guideStep(dt) {
 const L_ = k => (S.life && S.life[k]) || 0, VB = () => (S.vbook && S.vbook.all) || {};
 const WEEK = [
   [{ id: 'win', n: 'Win a game at THE CAGES', s: 'walk up to a court gate', done: () => L_('wins') >= 1, at: [0, -10.3], vc: 80, rep: 15 },
-   { id: 'talk', n: 'Talk after a big play', s: 'TALK right after a make, a block or a steal: ' + (typeof IS_TOUCH !== 'undefined' && IS_TOUCH ? 'the TALK button' : 'T or d-pad ↓'), done: () => (VB().talk || 0) >= 1, at: [0, -10.3], vc: 60, rep: 10 },
+   { id: 'talk', n: 'Talk after a big play', s: 'TALK right after a make, a block or a steal: {d-pad ↓|T|the TALK button}', done: () => (VB().talk || 0) >= 1, at: [0, -10.3], vc: 60, rep: 10 },
    { id: 'green', n: 'Hit a green', s: 'let go at the top of the jump', done: () => L_('greens') >= 1, at: [0, -10.3], vc: 60, rep: 10 }],
   [{ id: 'book', n: 'Open THE BOOK', s: 'by THE LAB: your stats and tendencies', done: () => !!S.bookSeen, at: [-13.6, -2.4], open: () => uiStatBook(), vc: 50, rep: 8 },
    { id: 'errand', n: 'Run an errand', s: 'Sal or Aaron: GOT ANY WORK?', done: () => L_('errands') >= 1, at: [10.2, -2.6], vc: 60, rep: 10 },
@@ -7278,11 +7278,11 @@ function weekShow(g) { if (g.open) { uiClose(); g.open(); return; } if (g.at && 
 function weekTab() {
   weekCheck(true); const K = weekState(); let h = `<p class="mu">Three at a time. Do them for HC and Respect (and ${WEEK_ALL} more for all fifteen); the next three open when these are done, or tomorrow. SHOW ME takes you there.</p><div class="grid">`;
   WEEK.forEach((row, b) => row.forEach(g => { const got = !!K.got[g.id], open = b <= K.b;
-    h += `<div class="card ${got ? 'sel' : open ? '' : 'lock'}"><h3 style="color:${got ? 'var(--go)' : 'var(--bone)'}">${got ? '✓ ' : ''}${esc(g.n)}</h3><p class="mu">${open ? esc(g.s) : 'Opens later this week'}</p><p class="mu" style="font-size:11px">+${g.vc} HC · +${g.rep} Respect</p>${!got && open && (g.at || g.open || g.id === 'avenue') ? `<div style="margin-top:6px">${Btn('SHOW ME', () => weekShow(g), 'sm')}</div>` : ''}</div>`; }));
+    h += `<div class="card ${got ? 'sel' : open ? '' : 'lock'}"><h3 style="color:${got ? 'var(--go)' : 'var(--bone)'}">${got ? '✓ ' : ''}${esc(g.n)}</h3><p class="mu">${open ? esc(howKeys(g.s)) : 'Opens later this week'}</p><p class="mu" style="font-size:11px">+${g.vc} HC · +${g.rep} Respect</p>${!got && open && (g.at || g.open || g.id === 'avenue') ? `<div style="margin-top:6px">${Btn('SHOW ME', () => weekShow(g), 'sm')}</div>` : ''}</div>`; }));
   return h + `</div>`;
 }
 // the goal line on the Block: the next open one that has a place
-function weekGoal() { if (!S.created || !S.tut) return null; const g = weekOpen().find(x => x.at); return g ? { t: 'FIRST WEEK: ' + g.n, s: g.s, x: g.at[0], z: g.at[1] } : null; }
+function weekGoal() { if (!S.created || !S.tut) return null; const g = weekOpen().find(x => x.at); return g ? { t: 'FIRST WEEK: ' + g.n, s: howKeys(g.s), x: g.at[0], z: g.at[1] } : null; }
 
 // ---- just in time: the first moment each thing matters
 const JIT = {
