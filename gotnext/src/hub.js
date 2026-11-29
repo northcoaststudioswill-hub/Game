@@ -152,6 +152,7 @@ function enterWorld(kind, sx, sz, face, opts) {
   worldPlayerRig(); W.camInit = false; $('wtag').textContent = (kind === 'hub' ? 'THE BLOCK · USA 2145' : kind === 'pit' ? 'THE CAGES' : kind === 'ave' ? 'THE AVENUE' : kind === 'room' ? (W.visit ? W.visit.name + "'S ROOM" : 'MY ROOM') : W.visit ? W.visit.name + "'S CRIB" : 'MY CRIB') + ' · TODAY: ' + todayEvent().n;
   if (S.created && S.seenEventDay !== dayKey()) { S.seenEventDay = dayKey(); daily(); setTimeout(() => toast('TODAY · ' + todayEvent().n, todayEvent().d + ' The old head has new contracts.', 'rank'), 800); }
   document.body.dataset.state = 'world'; uiHud();
+  if (kind === 'hub' && S.created) setTimeout(() => { try { sponTick(); } catch (e) { } }, 1600);      /* a brand you just earned sends someone */
 }
 
 function buildHub() {

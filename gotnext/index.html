@@ -252,7 +252,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 (function(){
 // GOT NEXT — data: everything a designer would want to edit lives here.
 'use strict';
-const VERSION = '0.27.0';
+const VERSION = '0.28.0';
 // The brand in one place. Rename the game here and the title, signs, codes and docs strings follow.
 const BRAND = {
   name: 'GOT NEXT', a: 'GOT', b: 'NEXT', code: 'GN',
@@ -832,6 +832,11 @@ drip('ball', 'bl_rwb', 'Red, White & Bounce', 'ball', '#f4f4f4', '#d02030', 1, 6
 drip('ball', 'bl_neon', 'Neon Rock', 'ball', '#33ff88', '#101018', 2, 1200, 2);
 drip('ball', 'bl_gold', 'Gold Standard', 'ball', '#ffc531', '#7a5200', 3, 3000, 4);
 drip('ball', 'bl_void', 'Void Ball', 'ball', '#15101f', '#ff4fd8', 4, 0, 0, null, 'ach');
+// sponsor pieces (0.28): only from signing with the brand (spon.js), never in a shop
+drip('shoes', 'k_griplab', 'Grip Lab Runner', 'high', '#1b1d22', '#3dffa0', 2, 0, 0, null, 'spon');
+drip('top', 't_static', 'Static Soda Shooting Shirt', 'tee', '#7de3ff', '#0a0a0e', 2, 0, 0, null, 'spon', { print: 'STATIC\nSODA' });
+drip('top', 't_north', 'Northline Warm-Up', 'hoodie', '#f4f1ea', '#d6302f', 3, 0, 0, null, 'spon', { print: 'NORTH\nLINE' });
+drip('shoes', 'k_apex', 'APEX 2145', 'high', '#f2c14e', '#16181c', 4, 0, 0, null, 'spon');
 const DRIPS = {}; DRIP.forEach(d => DRIPS[d.id] = d);
 // faces (0.22): picked in the builder or at the closet mirror; four small numbers on the build, so they travel in saves, build codes and online
 const FACE_SHAPES = ['Round', 'Long', 'Square'], NOSES = ['Button', 'Straight', 'Wide'], BROWS = ['Straight', 'Arched', 'Thick', 'Mean'];
@@ -5286,6 +5291,7 @@ function enterWorld(kind, sx, sz, face, opts) {
   worldPlayerRig(); W.camInit = false; $('wtag').textContent = (kind === 'hub' ? 'THE BLOCK · USA 2145' : kind === 'pit' ? 'THE CAGES' : kind === 'ave' ? 'THE AVENUE' : kind === 'room' ? (W.visit ? W.visit.name + "'S ROOM" : 'MY ROOM') : W.visit ? W.visit.name + "'S CRIB" : 'MY CRIB') + ' · TODAY: ' + todayEvent().n;
   if (S.created && S.seenEventDay !== dayKey()) { S.seenEventDay = dayKey(); daily(); setTimeout(() => toast('TODAY · ' + todayEvent().n, todayEvent().d + ' The old head has new contracts.', 'rank'), 800); }
   document.body.dataset.state = 'world'; uiHud();
+  if (kind === 'hub' && S.created) setTimeout(() => { try { sponTick(); } catch (e) { } }, 1600);      /* a brand you just earned sends someone */
 }
 
 function buildHub() {
@@ -5846,6 +5852,73 @@ function cutStep(dt) {
 function uiRoof() {
   openPanel(() => `<div class="ph"><h2>ROOFTOP COURT</h2>${Btn('✕', uiClose, 'alt sm')}</div><div class="pb"><p class="mu">The same runs as The Cages, five floors up. The city is watching.</p>`
     + MODES.map(m => `<div class="card"><div class="row" style="flex-wrap:wrap"><div class="g"><h3>${m.n}</h3><p class="mu">${esc(m.d)}</p></div>${Btn('CALL NEXT', () => { uiClose(); uiMode(m, { roof: true }); })}</div></div>`).join('') + `</div>`, 'side');
+}
+// GOT NEXT — sponsors (0.28). Respect brings the offers: at each milestone a brand's rep finds you on the Block. One sponsor at a
+// time (signing another drops the one you have). The deal: wear their piece in your games, and hit the two goals they set each
+// week (they fit the brand: a shoe company wants dunks, a soda wants wins). Both done: they pay that week's HC. A week missed is a
+// warning; two in a row and they drop you. Games without their piece on do not count.
+'use strict';
+const SPONSORS = [
+  { id: 'grip', n: 'GRIP LAB', kind: 'KICKS', rank: 2, pay: 700, piece: 'k_griplab', line: 'Your first step is our whole business.', goals: ['dunks', 'ankles', 'wins'] },
+  { id: 'static', n: 'STATIC SODA', kind: 'DRINK', rank: 4, pay: 1500, piece: 't_static', line: 'Tastes like the fourth quarter.', goals: ['wins', 'pts', 'greens'] },
+  { id: 'north', n: 'NORTHLINE', kind: 'APPAREL', rank: 6, pay: 2800, piece: 't_north', line: 'Dress like you already won.', goals: ['ast', 'threes', 'wins'] },
+  { id: 'apex', n: 'APEX 2145', kind: 'KICKS', rank: 7, pay: 5000, piece: 'k_apex', line: 'Only the ones the city talks about.', goals: ['pts', 'dunks', 'greens', 'wins'] },
+];
+const SPON = {}; SPONSORS.forEach(b => SPON[b.id] = b);
+// goal: [label, a week's target at the first brand]; bigger brands ask for more
+const SPON_GOALS = { dunks: ['Dunks', 8], ankles: ['Ankles broken', 4], wins: ['Wins', 4], pts: ['Points', 60], greens: ['Green jumpers', 6], ast: ['Assists', 12], threes: ['Makes from deep', 8] };
+function weekKey(d) { d = d || new Date(); const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())), day = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - day); const y = new Date(Date.UTC(t.getUTCFullYear(), 0, 1)); return t.getUTCFullYear() + '-W' + Math.ceil(((t - y) / 86400000 + 1) / 7); }
+function sponWeekGoals(b, wk) {      // two of the brand's goals, the same pair for everyone that week
+  let h = 0; for (const c of b.id + wk) h = (h * 31 + c.charCodeAt(0)) >>> 0; const pool = b.goals.slice(), out = [], mult = 1 + SPONSORS.indexOf(b) * 0.5;
+  while (out.length < 2 && pool.length) { const k = pool.splice(h % pool.length, 1)[0]; h = (h * 1103515245 + 12345) >>> 0; out.push({ k, need: Math.round(SPON_GOALS[k][1] * mult), have: 0 }); }
+  return out;
+}
+const sponPiece = b => DRIPS[b.piece];
+function sponSign(b) {
+  const old = S.spon && SPON[S.spon.id];
+  const wk = weekKey(); S.spon = { id: b.id, week: wk, goals: sponWeekGoals(b, wk), strikes: 0, paid: false, since: Date.now() };
+  const d = sponPiece(b); if (d) { if (!S.owned.includes(d.id)) S.owned.push(d.id); S.worn[d.slot] = d.id; }
+  save(); if (W) worldPlayerRig(); sfx('unlock');
+  toast('SIGNED WITH ' + b.n, (old ? 'You dropped ' + old.n + '. ' : '') + b.pay.toLocaleString() + ' HC a week. They put you in the ' + (d ? d.n : 'gear') + '.', 'ach');
+}
+function sponDrop(why) { const b = S.spon && SPON[S.spon.id]; S.spon = null; save(); if (b) toast(b.n + ' DROPPED YOU', why || 'The deal is off.', 'rank'); }
+// the week turned over: did you deliver? then new goals
+function sponWeek() {
+  const D = S.spon; if (!D) return; const b = SPON[D.id], wk = weekKey(); if (!b) { S.spon = null; return; } if (D.week === wk) return;
+  const met = D.goals.every(g => g.have >= g.need);
+  if (!met) { D.strikes = (D.strikes || 0) + 1; if (D.strikes >= 2) { sponDrop('Two weeks without hitting their goals.'); return; } toast(b.n + ' IS WATCHING', 'You missed last week\'s goals. Miss this week too and they drop you.', 'rank'); }
+  else D.strikes = 0;
+  D.week = wk; D.goals = sponWeekGoals(b, wk); D.paid = false; save();
+}
+// after a game: count it if their piece was on
+function sponGame(res) {
+  const D = S.spon; if (!D || !res || res.quit) return; sponWeek(); if (!S.spon) return; const b = SPON[D.id], d = sponPiece(b);
+  if (d && S.worn[d.slot] !== d.id) { toast('NOT IN THE ' + b.n + ' ' + (d.slot === 'shoes' ? 'KICKS' : 'GEAR'), 'That game does not count for your deal. Wear the ' + d.n + '.'); return; }
+  const s = res.stats || {}; for (const g of D.goals) g.have += g.k === 'wins' ? (res.win ? 1 : 0) : (s[g.k] | 0);
+  if (!D.paid && D.goals.every(g => g.have >= g.need)) { D.paid = true; S.vc += b.pay; sfx('unlock'); toast(b.n + ' PAID YOU ' + b.pay.toLocaleString() + ' HC', 'Both goals done this week. New ones Monday.', 'ach'); }
+  save();
+}
+// on the Block: a brand you have just earned sends someone
+function sponTick() {
+  if (!S || !S.created || !W || W.kind !== 'hub' || MT) return; sponWeek(); S.sponSeen = S.sponSeen || {};
+  const b = SPONSORS.find(x => rankOf(S.rep) >= x.rank && !S.sponSeen[x.id] && !(S.spon && S.spon.id === x.id)); if (!b) return;
+  if (uiBusy()) { setTimeout(sponTick, 4000); return; }
+  S.sponSeen[b.id] = 1; save(); const cur = S.spon && SPON[S.spon.id], d = sponPiece(b);
+  uiDialog('A REP FROM ' + b.n, `"${b.line}" ${b.pay.toLocaleString()} HC a week to wear the ${d ? d.n : 'gear'} in your games and hit two goals a week.${cur ? ' One sponsor at a time: you would drop ' + cur.n + '.' : ''} You can sign later from MY PLAYER → SPONSOR.`, [
+    ['Sign', () => { uiClose(); sponSign(b); }], ['Not now', () => uiClose(), 'alt']]);
+}
+// MY PLAYER → SPONSOR
+function sponBlock() {
+  sponWeek(); const D = S.spon, r = rankOf(S.rep); let h = '';
+  if (D) {
+    const b = SPON[D.id], d = sponPiece(b), on = d && S.worn[d.slot] === d.id, left = 7 - ((new Date().getDay() + 6) % 7);
+    h += `<div class="card sel"><h3>${b.n} <span class="mu">${b.kind}</span></h3><p class="mu">"${esc(b.line)}"</p><p style="margin-top:6px"><b class="ye">${b.pay.toLocaleString()} HC</b> this week ${D.paid ? '· <b style="color:var(--go)">PAID</b>' : 'when both goals are done'} · ${left} day${left > 1 ? 's' : ''} left${D.strikes ? ' · <b style="color:var(--heat)">1 WARNING</b>' : ''}</p>`
+      + D.goals.map(g => `<div class="row" style="margin-top:6px"><div class="g">${SPON_GOALS[g.k][0]}</div><div class="ab" style="flex:1"><i style="width:${Math.min(100, g.have / g.need * 100)}%;background:${g.have >= g.need ? 'var(--go)' : 'var(--heat)'}"></i></div><div class="av" style="width:auto">${Math.min(g.have, g.need)}/${g.need}</div></div>`).join('')
+      + `<p style="margin-top:8px">${on ? `✓ Wearing the ${esc(d.n)}` : `<b style="color:var(--heat)">Not wearing the ${esc(d ? d.n : 'gear')}</b>: games do not count.`}</p><div style="margin-top:6px">${on ? '' : Btn('PUT IT ON', () => { S.worn[d.slot] = d.id; save(); if (W) worldPlayerRig(); rerender(); }, 'sm')} ${Btn('DROP THE DEAL', () => uiDialog('DROP ' + b.n + '?', 'You keep the gear. No more pay.', [['Drop it', () => { sponDrop('You walked.'); uiPlayer('spon'); }], ['Keep it', () => uiPlayer('spon'), 'alt']]), 'sm alt')}</div></div>`;
+  } else h += `<div class="card"><h3>NO SPONSOR</h3><p>${r < SPONSORS[0].rank ? `Brands start calling at ${RANKS[SPONSORS[0].rank].n} rank (${RANKS[SPONSORS[0].rank].rep} Respect).` : 'Sign one below.'}</p></div>`;
+  h += `<div class="cat">BRANDS</div>` + SPONSORS.map(b => { const open = r >= b.rank, mine = D && D.id === b.id, d = sponPiece(b);
+    return `<div class="card${mine ? ' sel' : ''}"><div class="row" style="flex-wrap:wrap"><div class="g"><h3>${b.n} <span class="mu">${b.kind} · ${b.pay.toLocaleString()} HC/week</span></h3><p class="mu">${open ? esc(b.line) + (d ? ' · wear the ' + esc(d.n) : '') : 'Calls at ' + RANKS[b.rank].n + ' rank'}</p></div>${open && !mine ? Btn('SIGN', () => { sponSign(b); rerender(); }, 'sm') : ''}</div></div>`; }).join('');
+  return h + `<p class="mu" style="margin-top:8px">One sponsor at a time. Goals change every Monday; miss a week and you get a warning, miss two and they drop you.</p>`;
 }
 // GOT NEXT — the run inside the cage on the Block: four hoopers actually playing 2v2, with a ball, passes, drives,
 // jumpers, rebounds and possessions, and people on the bleachers reacting. Lightweight and scripted (not the match
@@ -7662,7 +7735,7 @@ function header() {
 }
 function uiPlayer(tab) {
   const st = { tab: tab || 'attrs' };
-  const tabs = [['builds', 'BUILDS'], ['attrs', 'ATTRIBUTES'], ['badges', 'STREET SMARTS'], ['moves', 'MOVES'], ['pers', 'PERSONALITY'], ['crew', 'CREW'], ...(FB.on ? [['friends', 'FRIENDS']] : []), ['ach', 'TROPHIES'], ['mag', 'CAGE MAG'], ['road', 'RANK ROAD'], ['opt', 'OPTIONS']];
+  const tabs = [['builds', 'BUILDS'], ['attrs', 'ATTRIBUTES'], ['badges', 'STREET SMARTS'], ['moves', 'MOVES'], ['pers', 'PERSONALITY'], ['crew', 'CREW'], ...(FB.on ? [['friends', 'FRIENDS']] : []), ['spon', 'SPONSOR'], ['ach', 'TROPHIES'], ['mag', 'CAGE MAG'], ['road', 'RANK ROAD'], ['opt', 'OPTIONS']];
   openPanel(() => {
     UI.cur.live = st.tab === 'crew' || st.tab === 'friends';
     let h = `<div class="ph"><h2>MY PLAYER</h2>${Btn('✕', uiClose, 'alt sm')}</div>` + header() + `<div class="tabs">` + tabs.map(t => Btn(t[1], () => { st.tab = t[0]; sfx('ui'); rerender(true); }, st.tab === t[0] ? 'sel' : 'alt')).join('') + `</div><div class="pb">`;
@@ -7723,6 +7796,8 @@ function uiPlayer(tab) {
       h += `<div class="cat">HOMIES · ${S.homies.length}</div>` + (S.homies.length ? S.homies.map(b => `<div class="card"><h3>${esc(b.name)} <span class="mu">${ovrOf(b.attrs)} OVR</span></h3><p>${STYLE[b.build.style].n} · ${fmtH(b.build.body.h)}${b.net ? ' · met online' : ''}</p></div>`).join('') : `<p class="mu">Nobody yet.</p>`);
     } else if (st.tab === 'friends') {
       h += friendsBlock();
+    } else if (st.tab === 'spon') {
+      h += sponBlock();
     } else if (st.tab === 'ach') {
       const done = ACH.filter(a => S.ach[a.id]).length; h += `<p class="mu">${done} / ${ACH.length} trophies.</p><div class="grid">`;
       for (const a of ACH) { const v = Math.min(a.t, achVal(a.k)), d = S.ach[a.id]; h += `<div class="card ${d ? 'sel' : ''}"><h3 style="color:${d ? 'var(--gold)' : 'var(--bone)'}">${d ? '✓ ' : ''}${a.n}</h3><p>${a.d}</p><div class="row" style="margin-top:4px"><div class="ab"><i style="width:${v / a.t * 100}%;background:var(--heat)"></i></div><div class="av" style="width:auto;font-size:11px">${v}/${a.t}</div></div><p class="buff">+${a.vc} HC${a.drip ? ' · ' + DRIPS[a.drip].n : ''}</p></div>`; }
@@ -7770,7 +7845,7 @@ function uiShop(closet, tab, opt) {
     if (st.slot === 'fits') return h + fitCards(closet, rerender) + `</div></div>`;
     if (st.slot === 'mirror') return h + `</div>` + faceCard(() => { worldPlayerRig(); save(); rerender(); }) + `</div>`;
     if (st.slot === 'photos') return h + `</div>` + fitPhotos() + `</div>`;
-    let items = DRIP.filter(d => d.slot === st.slot && (closet || (d.src !== 'nexx' && d.src !== 'deed')));      /* NEXX SUPPLY is only at Nexx */ if (closet) items = items.filter(d => S.owned.includes(d.id)); else items = items.slice().sort((a, b) => a.r - b.r || a.cost - b.cost);
+    let items = DRIP.filter(d => d.slot === st.slot && (closet || (d.src !== 'nexx' && d.src !== 'deed' && d.src !== 'spon')));      /* NEXX SUPPLY is only at Nexx */ if (closet) items = items.filter(d => S.owned.includes(d.id)); else items = items.slice().sort((a, b) => a.r - b.r || a.cost - b.cost);
     for (const d of items) {
       const own = S.owned.includes(d.id), eq = S.worn[d.slot] === d.id, price = shopPrice(d.cost), lockR = d.rank > r();
       const bf = d.buff ? Object.keys(d.buff).map(k => `+${d.buff[k]} ${ATTR[k].n}`).join(' · ') : '';
@@ -9481,6 +9556,7 @@ function finishGame(res, m, tier, st, cfg) {
   twoPlayer = false; const gate = MODES.indexOf(m); if (st && st.roof) enterWorld('ave', AVE.roof[0], AVE.roof[1] + 1.6, 0); else enterWorld('pit', gate >= 0 ? pitDoorX(gate) : 0, gate >= 0 ? -1.6 : 5.2, Math.PI);
   if (res.quit) { if (res.lost) toast('CONNECTION LOST', 'The other player dropped. No harm, no pay.'); else toast('FORFEIT', 'No HC. No Respect. The park saw that.'); return; }
   const s = res.stats, L = S.life, notes = [];
+  sponGame(res);      /* spon.js: count it for the sponsor's weekly goals */
   let vc = (res.win ? 70 : 30) * tier.mult + s.pts * 4 + s.ast * 6 + s.reb * 4 + s.stl * 8 + s.blk * 8 + s.ankles * 10 + s.dunks * 5 + s.greens * 4;
   if (m.arcade) vc *= 0.75;       // RUCKUS games are faster and score more
   { const ph = persFx('hc'); if (ph) { vc *= 1 + ph; notes.push(`Personality +${Math.round(ph * 100)}% HC`); } }

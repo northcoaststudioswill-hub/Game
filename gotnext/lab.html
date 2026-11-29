@@ -65,7 +65,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 (function(){
 // GOT NEXT — data: everything a designer would want to edit lives here.
 'use strict';
-const VERSION = '0.27.0';
+const VERSION = '0.28.0';
 // The brand in one place. Rename the game here and the title, signs, codes and docs strings follow.
 const BRAND = {
   name: 'GOT NEXT', a: 'GOT', b: 'NEXT', code: 'GN',
@@ -645,6 +645,11 @@ drip('ball', 'bl_rwb', 'Red, White & Bounce', 'ball', '#f4f4f4', '#d02030', 1, 6
 drip('ball', 'bl_neon', 'Neon Rock', 'ball', '#33ff88', '#101018', 2, 1200, 2);
 drip('ball', 'bl_gold', 'Gold Standard', 'ball', '#ffc531', '#7a5200', 3, 3000, 4);
 drip('ball', 'bl_void', 'Void Ball', 'ball', '#15101f', '#ff4fd8', 4, 0, 0, null, 'ach');
+// sponsor pieces (0.28): only from signing with the brand (spon.js), never in a shop
+drip('shoes', 'k_griplab', 'Grip Lab Runner', 'high', '#1b1d22', '#3dffa0', 2, 0, 0, null, 'spon');
+drip('top', 't_static', 'Static Soda Shooting Shirt', 'tee', '#7de3ff', '#0a0a0e', 2, 0, 0, null, 'spon', { print: 'STATIC\nSODA' });
+drip('top', 't_north', 'Northline Warm-Up', 'hoodie', '#f4f1ea', '#d6302f', 3, 0, 0, null, 'spon', { print: 'NORTH\nLINE' });
+drip('shoes', 'k_apex', 'APEX 2145', 'high', '#f2c14e', '#16181c', 4, 0, 0, null, 'spon');
 const DRIPS = {}; DRIP.forEach(d => DRIPS[d.id] = d);
 // faces (0.22): picked in the builder or at the closet mirror; four small numbers on the build, so they travel in saves, build codes and online
 const FACE_SHAPES = ['Round', 'Long', 'Square'], NOSES = ['Button', 'Straight', 'Wide'], BROWS = ['Straight', 'Arched', 'Thick', 'Mean'];

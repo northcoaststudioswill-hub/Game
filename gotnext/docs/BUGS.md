@@ -14,6 +14,17 @@ Design questions from the same reviews, settled in 0.21: a 7'3" slasher's Dunk c
 off); OVR is three quarters the best 12 ratings plus a quarter of all 19 (weighted), so twelve 90s and seven 40s reads 88, not 92;
 a brand-new player gets RUN ONE NOW next to HIT THE BLOCK, straight into a Street 2v2. (Game length is decided: lucky 7, win by 2.)
 
+## Added (0.28.0) — sponsors
+
+- **Respect brings the offers** (`src/spon.js`): at Regular, Certified, City Legend and Immortal a brand's rep finds you on the
+  Block (GRIP LAB kicks, STATIC SODA, NORTHLINE apparel, APEX 2145 kicks: 700 / 1,500 / 2,800 / 5,000 HC a week). Not now is
+  fine: MY PLAYER → SPONSOR lists every brand you have earned, with SIGN.
+- **One sponsor at a time.** Signing another drops the one you have (the offer says so). You keep the gear.
+- **The deal:** wear their piece (it is given to you when you sign; never sold in a shop) and hit the two goals they set for the
+  week, picked from what fits the brand (dunks, ankles, wins, points, greens, assists, makes from deep). Both done: paid at once.
+  Games without their piece do not count (a toast says so; SPONSOR has PUT IT ON). Goals change every Monday; a missed week is a
+  warning, two in a row and they drop you. `tests/spon.mjs`.
+
 ## Added (0.27.0) — new shots
 
 - **Bank shots.** From the wings (about 25–70° off the line through the rim, 2 to 5.6 m out) a smart shooter uses the glass, more
