@@ -1984,7 +1984,8 @@ if (LD) MH.update = dt => {
 // The more contracts she's finished, the higher the tier: more of them, tougher, and better paid.
 function mulberry(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 function makeContract(n) {
-  const r = mulberry(n * 7919 + 17), pick = a => a[(r() * a.length) | 0]; r(); r(); r();
+  let h = Math.imul((n + 1) ^ 0x9e3779b9, 0x85ebca6b); h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35); h ^= h >>> 16; // spread neighbouring contract numbers apart
+  const r = mulberry(h), pick = a => a[(r() * a.length) | 0]; r(); r(); r();
   const TUG = SAVE.tug || {}, site0 = pick(TUG.array ? ['wreck', 'station', 'outpost', 'ruin'] : ['wreck', 'station', 'outpost']), opp0 = pick(['rival', 'machines', 'poachers']), site = site0, opp = site0 === 'ruin' ? 'machines' : opp0, weather = pick(['clear', 'rain', 'storm']);
   const tier = 1 + Math.min(4, Math.floor(n / 2));
   const event = pick(['storm', 'skiff', 'patrol', 'machine']);
