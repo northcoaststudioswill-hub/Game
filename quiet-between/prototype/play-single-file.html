@@ -424,6 +424,12 @@ function poseFor(s) {
       p.rLeg[0] = -1.5 * e; p.rKnee[0] = .3 + 1.6 * e; p.lArm = [-1.2 * e - .3, 0, .3]; p.rArm = [-1.2 * e - .3, 0, -.3]; p.lFore[0] = -1.2; p.rFore[0] = -1.2; p.spine[0] = .35 * e; p.head[0] = .2 * e; p.lKnee[0] = .2; break; }
     case 'shove': { const e = k < .3 ? k / .3 : 1 - (k - .3) / .7;
       p.lArm = [-.6 - e * 1., 0, .1]; p.rArm = [-.6 - e * 1., 0, -.1]; p.lFore[0] = -1.4 + e * 1.3; p.rFore[0] = -1.4 + e * 1.3; p.spine[0] = .1 + e * .35; p.lLeg[0] = -.5 * e; p.rLeg[0] = .5 * e; p.lKnee[0] = .4; p.rKnee[0] = .1; p.crouch = .12 * e; break; }
+    case 'throw': { const e = k < .4 ? k / .4 : 1 - (k - .4) / .6;
+      p.lArm = [-1.3 + e * .3, 0, .2]; p.rArm = [-1.3 - e * .4, 0, -.2]; p.lFore[0] = -.6; p.rFore[0] = -.3; p.spine = [.15 + e * .25, -.6 + e * 1.4, 0]; p.lLeg[0] = -.4; p.rLeg[0] = .45; p.lKnee[0] = .45; p.rKnee[0] = .2; p.crouch = .14; break; }
+    case 'counter': { const e = k < .3 ? k / .3 : 1 - (k - .3) / .7;
+      p.lArm = [-.9, 0, .6]; p.lFore[0] = -1.6; p.rArm = [-.5 - e * 1.1, 0, -.1]; p.rFore[0] = -1.2 + e * 1.1; p.spine = [.2, -.5 + e * .9, 0]; p.lLeg[0] = .3; p.rLeg[0] = -.4; p.lKnee[0] = .5; p.rKnee[0] = .4; p.crouch = .2; break; }
+    case 'takedown': { const e = k < .45 ? k / .45 : 1 - (k - .45) / .55;
+      p.lArm = [-2.4 * e - .3, 0, .2]; p.rArm = [-2.4 * e - .3, 0, -.2]; p.lFore[0] = -.4; p.rFore[0] = -.4; p.spine[0] = -.2 + e * .8; p.head[0] = .3 * e; p.lLeg[0] = -.6 * e; p.lKnee[0] = .3 + .9 * e; p.rKnee[0] = .5; p.crouch = .1 + .25 * e; break; }
     case 'dodge': p.spine[0] = .5; p.lLeg[0] = -.8; p.rLeg[0] = .4; p.lKnee[0] = 1.2; p.rKnee[0] = .9; p.lArm = [-.8, 0, .4]; p.rArm = [-.8, 0, -.4]; p.lFore[0] = -1.4; p.rFore[0] = -1.4; p.crouch = .35; break;
     case 'hit': p.spine[0] = -.35; p.head[0] = -.4; p.lArm = [.3, 0, .5]; p.rArm = [.3, 0, -.5]; p.lFore[0] = -.6; p.rFore[0] = -.6; p.crouch = .1; break;
     case 'brace': p.lLeg = [0, 0, .25]; p.rLeg = [0, 0, -.25]; p.lKnee[0] = .45; p.rKnee[0] = .45; p.crouch = .22; p.lArm = [-.3, 0, .9]; p.rArm = [-.3, 0, -.9]; p.lFore[0] = -.4; p.rFore[0] = -.4; p.spine[0] = .2; break;
@@ -530,7 +536,9 @@ function countLine(from, to) { const w = []; for (let i = from + 1; i <= to; i++
 const capEl = $('cap'), hintEl = $('hint'), objEl = $('obj');
 const queue = []; let capT = 0, capCur = null;
 // who: '' = Tender's narration (italic), 'TENDER' spoken, 'NAME~' radio, 'NAME!' hostile
-function say(...lines) { for (const l of lines) queue.push(typeof l === 'string' ? { who: '', text: l } : l); }
+function say(...lines) { for (const l of lines) { const o = typeof l === 'string' ? { who: '', text: l } : { ...l }; o.at = G.t; queue.push(o); } }
+// a new fight starts: drop chatter that has gone stale so lines stay on the beat they belong to
+function flushStale(age = 5) { for (let i = queue.length - 1; i >= 0; i--) if (!queue[i].fn && G.t - queue[i].at > age) queue.splice(i, 1); }
 const L = (who, text, extra = {}) => ({ who, text, ...extra });
 function updateCaptions(dt) {
   if (capCur) { capT -= dt; if (capT <= 0) { capCur = null; capEl.classList.remove('on'); capT = -.25; } return; }
@@ -642,14 +650,34 @@ const ACTIONS = {
   cross: { dur: .36, hit: .13, dmg: 11, reach: 1.6, push: 3.5, up: .8 },
   knee: { dur: .5, hit: .2, dmg: 20, reach: 1.45, push: 7, up: 3.5 },
   shove: { dur: .5, hit: .15, dmg: 6, reach: 1.7, push: 13, up: 1.5 },
+  throw: { dur: .55, hit: .24, dmg: 8 },
+  counter: { dur: .42, hit: .1, dmg: 16 },
+  takedown: { dur: .62, hit: .3, dmg: 45 },
 };
-function startAction(name) {
+function startAction(name, forced) {
   player.state = name; player.st = 0; player.dur = ACTIONS[name] ? ACTIONS[name].dur : .4; player.hitDone = false; SFX.swing();
-  const t = nearestEnemy(3.2, 1.6); if (t) player.yaw = Math.atan2(t.x - player.x, t.z - player.z);
+  const t = forced || nearestEnemy(3.2, 1.6); if (t) player.yaw = Math.atan2(t.x - player.x, t.z - player.z);
+  if (forced) { player.vx *= .2; player.vz *= .2; return; }
   const f = facingVec(player.yaw); player.vx += f[0] * 2.2; player.vz += f[1] * 2.2;
 }
 function resolveHit(name) {
   const A = ACTIONS[name], f = facingVec(player.yaw); let any = false;
+  // special moves act on the one opponent she chose
+  const t = player.target;
+  if (name === 'throw') {
+    if (t && t.alive) { damageEnemy(t, A.dmg, f[0] * 17, f[1] * 17, 2.6, 'throw'); t.thrown = true; t.state = 'stagger'; t.st = -.4; hitstop(.08); shake(.25);
+      if (!G.throwQuip) { G.throwQuip = true; say('Momentum is just a promise somebody else has to keep.'); } }
+    return;
+  }
+  if (name === 'counter') {
+    if (t && t.alive) { damageEnemy(t, A.dmg, f[0] * 7, f[1] * 7, 1.5, 'counter'); if (t.alive) { t.state = 'stagger'; t.st = -.6; } hitstop(.14); shake(.2);
+      if (!G.counterQuip) { G.counterQuip = true; say('They always wind up. I never do.'); } }
+    return;
+  }
+  if (name === 'takedown') {
+    if (t && t.alive) { damageEnemy(t, A.dmg, f[0] * 5, f[1] * 5, 4, 'takedown'); hitstop(.16); shake(.45); spark(t.x, 1, t.z, 0xffd080, 16, 6); }
+    return;
+  }
   for (const e of enemies) {
     if (!e.alive) continue; const dx = e.x - player.x, dz = e.z - player.z, d = Math.hypot(dx, dz);
     if (d > A.reach * (e.T.scale || 1) || Math.abs(angDiff(player.yaw, Math.atan2(dx, dz))) > 1.1) continue;
@@ -673,7 +701,9 @@ enc.hold1 = E({ id: 'hold1', trigger: () => player.z < -13.2, cp: { x: 0, z: -10
   start() { objective('Clear ore hold one');
     say(L('HIJACKER!', 'Cordon! Told you they\'d come in the top.'), 'Outworkers. Rigger suits, cut-down pry bars, and the look of people who planned this.');
     hint(`${KEY.atk} strikes · tap it again to chain`, 6);
-    after(() => hint(`${KEY.sh} near a crate kicks it into them`, 5), 7000); },
+    after(() => hint(`${KEY.sh} near a crate kicks it into them`, 5), 7000);
+    after(() => hint(`${KEY.dg} as they swing = counter · red ring means a swing is coming`, 6), 14000);
+    after(() => hint(`Staggered? ${KEY.sh} throws them · ${KEY.atk} finishes them`, 6), 22000); },
   clear() { say(countLine(this.c0, G.count), 'I count. I always count. Afterwards is when you find out what you paid.', L('LEDGER', 'Hatch is welded. Cutting it.'));
     after(() => { setDoor('hatch1', true); objective('Push aft'); }, 2500); } });
 enc.door = E({ id: 'door', trigger: () => doors.hatch1.open && player.z < -25.2, cp: { x: 0, z: -23 },
@@ -860,12 +890,19 @@ function updatePlayer(dt) {
   const m = Math.min(1, Math.hypot(ix, iy));
   const fx = -Math.sin(camYaw), fz = -Math.cos(camYaw), rx = Math.cos(camYaw), rz = -Math.sin(camYaw);
   let mx = (fx * iy + rx * ix), mz = (fz * iy + rz * ix); const ml = Math.hypot(mx, mz) || 1; mx /= ml; mz /= ml;
-  const busy = ['jab', 'cross', 'knee', 'shove', 'dodge', 'hit', 'use', 'down'].includes(p.state);
+  const busy = ['jab', 'cross', 'knee', 'shove', 'throw', 'counter', 'takedown', 'dodge', 'hit', 'use', 'down'].includes(p.state);
   const inCombat = enemies.some(e => e.alive && Math.hypot(e.x - p.x, e.z - p.z) < 9);
   // actions
   if (G.input && G.phase === 'play' && p.state !== 'down') {
     const ut = useTarget(); $('bU').classList.toggle('live', !!ut);
-    if (pressed.has('dodge') && p.state !== 'dodge' && p.state !== 'hit') {
+    const near = (r, pred) => { let b = null, bd = r; for (const e of enemies) { if (!e.alive || !pred(e)) continue; const d = Math.hypot(e.x - p.x, e.z - p.z); if (d < bd) { bd = d; b = e; } } return b; };
+    const counterT = pressed.has('dodge') && !busy ? near(2.6 * 1.1, e => e.state === 'windup' && e.st > e.T.windup * .4) : null;
+    const throwT = pressed.has('shove') && !busy ? near(1.9, e => e.state === 'stagger' && !e.T.poise) : null;
+    const finishT = pressed.has('atk') && !busy ? near(2.1, e => e.state === 'stagger' && e.hp <= 16) : null;
+    if (counterT) { p.target = counterT; startAction('counter', counterT); p.inv = .45; }
+    else if (throwT) { p.target = throwT; startAction('throw', throwT); }
+    else if (finishT) { p.target = finishT; startAction('takedown', finishT); }
+    else if (pressed.has('dodge') && p.state !== 'dodge' && p.state !== 'hit') {
       p.state = 'dodge'; p.st = 0; p.dur = .38; p.inv = .3; SFX.swing();
       const dx = m > .1 ? mx : -Math.sin(p.yaw), dz = m > .1 ? mz : -Math.cos(p.yaw); p.vx = dx * 11; p.vz = dz * 11; if (m > .1) p.yaw = Math.atan2(dx, dz);
     } else if (pressed.has('use') && ut && !busy) doUse(ut);
@@ -876,6 +913,11 @@ function updatePlayer(dt) {
     }
   }
   pressed.clear();
+  if (p.state === 'throw' && p.target && p.target.alive && !p.hitDone) {
+    // hold them: swing the body round to the front, then let go
+    const f = facingVec(p.yaw + (1 - p.st / ACTIONS.throw.hit) * 1.2), t = p.target;
+    t.x = damp(t.x, p.x + f[0] * .85, 18, dt); t.z = damp(t.z, p.z + f[1] * .85, 18, dt); t.vx = t.vz = 0;
+  }
   if (ACTIONS[p.state]) {
     const A = ACTIONS[p.state];
     if (!p.hitDone && p.st >= A.hit) { p.hitDone = true; resolveHit(p.state); }
@@ -883,7 +925,7 @@ function updatePlayer(dt) {
       if (p.buffer && (was === 'jab' || was === 'cross')) { p.buffer = false; p.combo = was === 'jab' ? 1 : 2; startAction(was === 'jab' ? 'cross' : 'knee'); } else p.buffer = false; }
   } else if (['dodge', 'hit', 'use'].includes(p.state) && p.st >= p.dur) p.state = 'idle';
   // locomotion
-  const free = !['jab', 'cross', 'knee', 'shove', 'dodge', 'hit', 'use', 'down'].includes(p.state);
+  const free = !['jab', 'cross', 'knee', 'shove', 'throw', 'counter', 'takedown', 'dodge', 'hit', 'use', 'down'].includes(p.state);
   const brace = G.zeroG || G.burn;
   const maxSp = brace ? 2.2 : 5.2;
   if (free && m > .08) {
@@ -979,6 +1021,13 @@ function updateEnemy(e, dt) {
   else wr.visible = false;
   if (sp && e.y === 0) { moveCircle(e, Math.sin(toP) * sp * dt, Math.cos(toP) * sp * dt, .36 * (T.scale || 1)); }
   e.speed = damp(e.speed || 0, Math.abs(sp), 8, dt); e.phase += dt * (4 + e.speed * 2);
+  // thrown bodies bowl into other people
+  if (e.thrown) {
+    if (spd < 2.5) e.thrown = false;
+    else for (const o of enemies) { if (o === e || !o.alive || o.y > 1) continue; if (Math.hypot(o.x - e.x, o.z - e.z) < .85) {
+      damageEnemy(o, 20, e.vx * .7, e.vz * .7, 2.5, 'body'); damageEnemy(e, 8, 0, 0, 0); e.vx *= .35; e.vz *= .35; e.thrown = false; shake(.3);
+      if (!G.bowlQuip) { G.bowlQuip = true; say('Two of them. One throw. I\'ll take it.'); } break; } }
+  }
   // crates block the living
   if (e.alive && e.y < .5) for (const c of crates) { if (c.y > .5) continue; const cx = e.x - c.x, cz = e.z - c.z, r = c.s / 2 + .36; if (Math.abs(cx) < r && Math.abs(cz) < r) { if (r - Math.abs(cx) < r - Math.abs(cz)) moveCircle(e, Math.sign(cx) * (r - Math.abs(cx)), 0, .36); else moveCircle(e, 0, Math.sign(cz) * (r - Math.abs(cz)), .36); } }
   // separation
@@ -1058,7 +1107,7 @@ function updateBolts(dt) {
 // ---------------------------------------------------------------- encounters tick
 function updateEncounters() {
   for (const e of ENC) {
-    if (!e.started && !e.done && e.trigger() && (!G.enc || G.enc.done)) { e.started = true; G.enc = e; G.checkpoint = e.cp; e.c0 = G.count; e.spawn(); e.start(); }
+    if (!e.started && !e.done && e.trigger() && (!G.enc || G.enc.done)) { e.started = true; G.enc = e; G.checkpoint = e.cp; e.c0 = G.count; flushStale(); e.spawn(); e.start(); }
   }
   const e = G.enc;
   if (e && e.started && !e.done && e.id !== 'bridge' && enemies.length && enemies.every(x => !x.alive)) {

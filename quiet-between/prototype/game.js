@@ -421,7 +421,9 @@ function countLine(from, to) { const w = []; for (let i = from + 1; i <= to; i++
 const capEl = $('cap'), hintEl = $('hint'), objEl = $('obj');
 const queue = []; let capT = 0, capCur = null;
 // who: '' = Tender's narration (italic), 'TENDER' spoken, 'NAME~' radio, 'NAME!' hostile
-function say(...lines) { for (const l of lines) queue.push(typeof l === 'string' ? { who: '', text: l } : l); }
+function say(...lines) { for (const l of lines) { const o = typeof l === 'string' ? { who: '', text: l } : { ...l }; o.at = G.t; queue.push(o); } }
+// a new fight starts: drop chatter that has gone stale so lines stay on the beat they belong to
+function flushStale(age = 5) { for (let i = queue.length - 1; i >= 0; i--) if (!queue[i].fn && G.t - queue[i].at > age) queue.splice(i, 1); }
 const L = (who, text, extra = {}) => ({ who, text, ...extra });
 function updateCaptions(dt) {
   if (capCur) { capT -= dt; if (capT <= 0) { capCur = null; capEl.classList.remove('on'); capT = -.25; } return; }
@@ -990,7 +992,7 @@ function updateBolts(dt) {
 // ---------------------------------------------------------------- encounters tick
 function updateEncounters() {
   for (const e of ENC) {
-    if (!e.started && !e.done && e.trigger() && (!G.enc || G.enc.done)) { e.started = true; G.enc = e; G.checkpoint = e.cp; e.c0 = G.count; e.spawn(); e.start(); }
+    if (!e.started && !e.done && e.trigger() && (!G.enc || G.enc.done)) { e.started = true; G.enc = e; G.checkpoint = e.cp; e.c0 = G.count; flushStale(); e.spawn(); e.start(); }
   }
   const e = G.enc;
   if (e && e.started && !e.done && e.id !== 'bridge' && enemies.length && enemies.every(x => !x.alive)) {
