@@ -287,6 +287,14 @@ team score shows at the end of each trip and in the lobby. Animal control strike
   the TOY CHEST (toys: search 10% faster a level), the SHINY SHELF (shiny: the Crow pays 10% more a level) and the
   CURIO CABINET (curios: two buried things a level marked when you head out, and a treasure at the top level). It
   spends your cheapest finds first and never what a skill or an open mission still needs.
+- **The workshop.** The Den's second tab (left/right): make things from the exact finds you bring home. For the next
+  trip (packed at the gate, used up on the way, one of each at a time): a SNACK PACK (hot dog, cheese rind, two apples;
+  eaten on its own when your health runs low, +30), a TARP CAPE (tarp, string; rain, puddles, sprinklers and the creek
+  never get you wet), a CARDBOARD DECOY (cardboard, twigs; hurt and cornered, you drop it and whatever is after you goes
+  for it), a FOIL LURE (foil, string, a feather; animal control or the police get hold of you and chase the shine
+  instead, once) and a LUCKY KAZOO (kazoo, cork; heat cools twice as fast once nobody can see you). For good: a MOSS
+  BED and a QUILT HAMMOCK for the yard, the LUCKY COMPASS (every wild place on your town map, found or not) and a
+  SIDECAR SATCHEL (carry one more). The finds book says what each thing makes.
 - **Checkup day.** Now and then the trip starts at the vet: Will carried you there. Wait by him (the techs leave a calm
   cat alone) while two dogs across the waiting room bark (too close and one lunges), then sit still on the exam spot
   for a clean bill of health, full health and a treat (GOOD PATIENT). Or wander off and a tech carries you to the exam
@@ -480,6 +488,7 @@ src/dreams.js    cat's-eye dreams
 src/uipolish.js  screen fades, menu hints, the gate screen's trip list
 src/market.js    the Crow's market (shinies, wanted items, goods) and the difficulty modes
 src/wilds.js     the wild places, the back yards, six kinds of find, the finds book and the Den
+src/craft.js     the Den's workshop: recipes, trip gear, things for good
 src/intro.js     the intro film
 src/ui.js        HUD and menus
 src/main.js      boot, loop, test hooks (window.__oc under automation)
@@ -559,6 +568,7 @@ node test/market.js   the Crow's stall: selling, what he wants, clearing junk, c
                       the pouch, seeds; and the three difficulties
 node test/wilds.js    the twelve wild places (open ground, found and named, the colony's rest, searching), the back
                       yards, six kinds of find, research and the collars, four stash pages, the Den's six rooms, the map
+node test/craft.js    the Den's workshop: making trip gear and things for good, each piece of gear working on a trip
 node test/intro.js    the intro film (every shot, skipping it, the menu item); houses on screen; no camera fly between scenes
 node test/loot.js     new spots, buried things (hidden, sniffed, dug), a treasure home and back if lost, a set reward,
                       a yard sale with sellers watching, the Crow pointing at a treasure
