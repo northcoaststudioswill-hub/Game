@@ -21,6 +21,9 @@ function save(){try{localStorage.setItem(KEY,JSON.stringify({players:D.players,r
 const txt=c=>D.rating==='14'?c.clean:c.text;
 const esc=s=>String(s).replace(/[&<>]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[m]));
 
+/* a line too long for one caption is shown in two, split at the sentence break nearest the middle */
+function splitLong(t){if(t.length<=230)return[t];const mid=t.length/2;let best=-1;const re=/[.!?]["')]?\s+/g;let m;while((m=re.exec(t))){const at=m.index+m[0].length;if(at>40&&at<t.length-30&&(best<0||Math.abs(at-mid)<Math.abs(best-mid)))best=at}
+ if(best<0){const sp=t.lastIndexOf(', ',Math.round(mid)+30);best=sp>40?sp+2:-1}return best<0?[t]:[t.slice(0,best).trim(),t.slice(best).trim()]}
 /* waits that respect pause, speed and a tap to skip */
 function wait(sec,fixed){const my=D.gen;return new Promise(res=>{let left=sec/(fixed?1:D.speed),last=performance.now();
   const done=()=>{D.skip=null;res()};D.skip=fixed?null:done;
@@ -38,9 +41,10 @@ async function perform(c){
   if(scr){$('cap').classList.add('scr');$('capTag').textContent='ON SCREEN';Au.fxs('typing');await wait(Math.max(1.6,w*.26))}
   else if(D.narr!==false){$('cap').classList.add('narr');$('capTag').textContent='THE NARRATOR';await voice(c.text.replace(/\b[A-Z][A-Z']{2,}\b/g,x=>x[0]+x.slice(1).toLowerCase()),NARR,'narr',Math.max(1.6,w*.3))}
   else await wait(Math.max(1.6,w*.26));await react(c.sfx)}
- else if(c.t==='line'){const t=txt(c);page('dl','<b style="color:'+c.col+'">'+esc(c.name.toUpperCase())+'</b>'+(c.paren?'<i>('+esc(c.paren)+')</i>':'')+'<span>'+esc(t)+'</span>');
-  cap(c.name,t,c.col);St.speak(c.who,t,Math.max(1.8,Math.min(8,1.4+t.split(' ').length*.33))/D.speed);if(D.prev&&D.prev!==c.who&&Math.random()<.22)St.cross(c.who,D.prev);frame(c,t);if(Math.random()<.5)sound(t,1);if(D.rage){D.rage=0;Au.fxs('dundun');St.rage(c.who);St.fx.lines=2.2;St.fx.shake=1.2;St.shot('xclose',c.who)}else if(/!["']?$/.test(t)||/[A-Z]{5,}/.test(t))St.hop(c.who,260);const words=t.split(' ').length,dur=Math.max(1.8,Math.min(8,1.4+words*.33));
-  if(D.rating==='14'&&c.swears)Au.bleep();await voice(t,LE.CAST[c.who]||{},c.who,dur);
+ else if(c.t==='line'){const full=txt(c),parts=splitLong(full);page('dl','<b style="color:'+c.col+'">'+esc(c.name.toUpperCase())+'</b>'+(c.paren?'<i>('+esc(c.paren)+')</i>':'')+'<span>'+esc(full)+'</span>');
+  for(let pi=0;pi<parts.length;pi++){const t=parts[pi],first=pi===0;
+  cap(c.name,t,c.col);St.speak(c.who,t,Math.max(1.8,Math.min(8,1.4+t.split(' ').length*.33))/D.speed);if(first){if(D.prev&&D.prev!==c.who&&Math.random()<.22)St.cross(c.who,D.prev);frame(c,t);if(Math.random()<.5)sound(t,1);if(D.rage){D.rage=0;Au.fxs('dundun');St.rage(c.who);St.fx.lines=2.2;St.fx.shake=1.2;St.shot('xclose',c.who)}else if(/!["']?$/.test(t)||/[A-Z]{5,}/.test(t))St.hop(c.who,260)}const words=t.split(' ').length,dur=Math.max(1.8,Math.min(8,1.4+words*.33));
+  if(first&&D.rating==='14'&&c.swears)Au.bleep();await voice(t,LE.CAST[c.who]||{},c.who,dur)}
   St.hush();D.prev=c.who;D.ln++;await react(c.sfx,c.who)}
  else if(c.t==='booth'){St.hush();$('cap').hidden=true;const b=$('booth');b.hidden=false;b.className=c.kind==='reporter'?'rep':'';$('boothTag').textContent=c.kind==='reporter'?'SIDELINE':c.quick?'BOOTH CUT-IN':'THE BOOTH';if(c.quick)Au.phrase('conf');
   St.boothShow(c.kind==='reporter'?['tess']:['hal','nigel']);await wait(.3,true);

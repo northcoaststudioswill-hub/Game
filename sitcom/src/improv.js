@@ -67,6 +67,9 @@ const NEXT={assert:{doubt:3,agree:2,accuse:2,pivot:1,scheme:1.5},accuse:{deny:4,
 const LEAN={brick:{accuse:2.2,scheme:2.2,oneup:1.5,deny:1.5},june:{veto:2.5,doubt:1.6,threat:1.8},mort:{oneup:2.2,doubt:2,assert:1.6},glenn:{deny:2.6,pivot:2.2,assert:1.4},zeke:{doubt:1.8,improve:2,veto:1.5},cache:{assert:2,scheme:1.8,agree:1.4},vern:{doubt:2.2,oneup:2},trish:{threat:2.2,veto:1.8},rhett:{assert:2.2,recap:2.2,threat:1.6},volt:{scheme:2.2,agree:2,improve:1.6},gary:{deny:1.5,agree:1.5}};
 /* a written line of theirs that fits the move */
 const POOL={assert:['take','aside'],accuse:['burn'],deny:['no','panic'],oneup:['burn','dark'],doubt:['huh'],agree:['yes'],scheme:['brag'],veto:['no'],threat:['burn'],pivot:['aside'],improve:['brag']};
+/* after a lead-in like 'No offense, but', keep I, I'm, acronyms and names capitalised */
+let NAMEW=null;const keepCap=t=>{if(!NAMEW){NAMEW=new Set();for(const id in LE.CAST)for(const w of String(LE.CAST[id].name).split(/\s+/))if(/^[A-Z]/.test(w))NAMEW.add(w);['Mistake','Bay','Dome','Gas-N-Go','Channel','Tony','God','H.R.','TV'].forEach(w=>NAMEW.add(w))}
+ const w=(t.match(/^[A-Za-z][\w.'-]*/)||[''])[0].replace(/'s$/,'');return w==='I'||/^I'/.test(t)||/^[A-Z]{2,}/.test(w)||NAMEW.has(w)};
 const PRE=['Look.','Honestly?','No offense, but','With respect,','Real talk.','Hand to God,','Between us,','Not for nothing, but','Okay.','Listen.','I hate that I know this, but','Fine.'];
 const GARY={assert:'Heard that.',accuse:'It was {T}.',deny:'Nope.',oneup:'Seen worse.',doubt:'Huh.',agree:'Yep.',scheme:'Could take the van.',improve:'Bigger van.',veto:'Nope.',threat:'...',pivot:'Anyway. Van.',recap:'Yep.'};
 const LAUGH={oneup:'^^',deny:'^',veto:'^',recap:'^^',improve:'^',accuse:'^o',threat:'^'};
@@ -84,7 +87,7 @@ LE.Improv={
   const t2=T[R.pick(t.to)]||t,v={T:nm(other),N,C:Cc,D:D||'did that',S:S2,N0:st.N0||N,C0:st.C0||Cc,S0:st.S0||S2,N2:R.pick(t2.n),C2:R.pick(t2.c)};
   let s=id==='gary'?f(GARY[act]||'Yep.'):f(ctx.fresh('act.'+act,A[act]));
   if(act==='assert'||act==='pivot'||act==='agree'){st.N0=N;st.C0=Cc}if(act==='scheme'||act==='improve')st.S0=S2;
-  if(id!=='gary'&&act!=='recap'&&R.chance(.3)){const p=R.pick(PRE);s=p+' '+(/[.?]$/.test(p)?s.charAt(0).toUpperCase()+s.slice(1):s.charAt(0).toLowerCase()+s.slice(1))}
+  if(id!=='gary'&&act!=='recap'&&R.chance(.3)){const p=R.pick(PRE);s=p+' '+(/[.?]$/.test(p)?s.charAt(0).toUpperCase()+s.slice(1):keepCap(s)?s:s.charAt(0).toLowerCase()+s.slice(1))}
   s=s.replace(/([.!?]\s+)([a-z])/g,(m,a,b)=>a+b.toUpperCase());return s.charAt(0).toUpperCase()+s.slice(1)},
  /* a run of conversation. returns script lines in the plots.js grammar */
  chain(ctx,ids,tok,opt){opt=opt||{};const R=ctx.R,out=[],st={topic:opt.topic||ctx.fresh('topic',Object.keys(T)),N0:opt.N0,C0:opt.C0,S0:opt.S0};

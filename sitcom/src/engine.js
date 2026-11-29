@@ -85,7 +85,7 @@ LE.startEpisode=function(S,opts){
    if(k in E.roles)return name(E.roles[k]);if(C[k])return name(k);
    throw new Error('unfilled slot '+m+' in: '+s)})}
  function who(tok){if(E.roles[tok])return E.roles[tok];if(C[tok])return tok;throw new Error('unknown speaker '+tok)}
- function pool(id,p,target){if(p==='burn'&&target){ev('burn',{from:id,to:target});if(id!=='zeke'&&LE.ZDEF&&LE.ZDEF[target]&&E.stage.indexOf('zeke')>=0)E.zdef=target}const to=target&&LE.TO&&LE.TO[id+'>'+target]&&LE.TO[id+'>'+target][p];if(to&&R.chance(.7))return fresh(id+'>'+target+'.'+p,to).replace(/\{T\}/g,name(target));const c=C[id],arr=c[p]&&c[p].length?c[p]:c.huh;return fresh(id+'.'+p,arr).replace(/\{T\}/g,target?name(target):'you')}
+ function pool(id,p,target){/* yes and no only answer questions; otherwise react */if((p==='yes'||p==='no')&&!(E.lastLine&&/\?["')]?\s*$/.test(E.lastLine.text)))p='huh';if(p==='burn'&&target){ev('burn',{from:id,to:target});if(id!=='zeke'&&LE.ZDEF&&LE.ZDEF[target]&&E.stage.indexOf('zeke')>=0)E.zdef=target}const to=target&&LE.TO&&LE.TO[id+'>'+target]&&LE.TO[id+'>'+target][p];if(to&&R.chance(.7))return fresh(id+'>'+target+'.'+p,to).replace(/\{T\}/g,name(target));const c=C[id],arr=c[p]&&c[p].length?c[p]:c.huh;return fresh(id+'.'+p,arr).replace(/\{T\}/g,target?name(target):'you')}
  function castRole(spec,taken){let from=(spec.from||REG).filter(x=>taken.indexOf(x)<0);if(!from.length)from=REG.filter(x=>taken.indexOf(x)<0);
   return R.weighted(from,x=>(DIR.push===x?5:(LE.RARE&&LE.RARE[x])||1)*((spec.like||[]).indexOf(x)>=0?3:1)/(1+(S.apps[x]||0)*.35))}
 

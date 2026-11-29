@@ -274,6 +274,23 @@ Fans now post about ice cream runs and June's crash-outs.
   - Each is offered only when its move is valid for the people on stage.
 - The old pools remain as a fallback: about 12% of riffs and 15% of stats remarks.
 
+## Pass 58 - a bad-line audit, and three fixes
+
+An audit of 400 simulated episodes (45,684 lines), with detectors for lines that are broken or make no sense. Before the fixes, 48% of episodes had at least one bad line (0.75 per episode). Afterwards: 32% (0.45 per episode).
+- **Lowercase "i"** (was 26% of episodes, now 2%; what's left is Sparkl, who is written in lowercase). `improv.js` lead-ins like "No offense, but" no longer lowercase I, I'm, I'd, acronyms or names (`keepCap`).
+- **Yes/no only answers questions.** `pool()` swaps a 'yes' or 'no' reply for a reaction ('huh') when the line before wasn't a question. "Nope." after a statement fell from 0.89% to 0.45% of lines; the rest is a scripted deadpan "Nope." / "Nope." under the hill, and Gary.
+- **Long lines** (over 230 characters, 7% of episodes) show as two captions, split at the sentence break nearest the middle (`splitLong` in main.js). The script pane keeps the full line.
+- Found and left as they are for now:
+  - echoes of the previous line (11%)
+  - the same line twice in an episode (9%)
+  - targeted comebacks at someone not in the scene (8%), or at the speaker themselves (1%)
+  - end tags where the other person is silent, so the speaker answers their own question (3%)
+  - "H.R.."
+  - the old "spoken just 0 times" booth line (1%)
+  - a booth reaction firing twice in one episode (rare)
+  - Beef named in stage directions in scenes he isn't in
+  - the Beef point-of-view scene picking the same line for Zeke and June
+
 ## Interface
 
 **Pass 50, chosen on decision cards: smarter buttons, refinement, more Brick and Zeke.**
