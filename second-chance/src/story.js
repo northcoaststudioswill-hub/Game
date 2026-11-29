@@ -1024,6 +1024,7 @@
     SC.on('dead', () => SC.after(1.7, () => U.dead(S.load)));
     SC.on('kill', e => { if (e.kind === 'boss') S.bossDown = true; });
     SC.on('overboard', () => { F.tip_rail = 1; });
+    S.night = () => 'fri';
     SC.on('finisherEnd', e => { if (e.kind === 'boss') ending(e); });
     const vossSays = (e, a, b) => { e.tipT = 1.4; U.barks([{ text: a, who: e, dur: 2.2 }, { text: b, dur: 2.2 }]); };
     SC.on('bossPhase', e => SC.after(1.6, () => vossSays(e, 'YOU\'RE NOT EVEN SUPPOSED TO BE UPRIGHT.', 'I GET THAT A LOT.')));

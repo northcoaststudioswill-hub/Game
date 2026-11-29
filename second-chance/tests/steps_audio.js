@@ -23,6 +23,20 @@ module.exports = async (page) => {
       const m = measure(await oc.startRendering()); out.music[mode] = m;
       if (m.nan) out.bad.push('music ' + mode + ' has bad numbers'); if (m.rms < 0.003) out.bad.push('music ' + mode + ' is all but silent'); if (m.peak > 0.98) out.bad.push('music ' + mode + ' clips');
     }
+    // the score that follows the night: on the street with the band gone (each night's own voice) and with it back;
+    // and a fight with the grey men in it (the march under the kit)
+    const night0 = A.night, E = SC.enemies;
+    for (const night of ['fri', 'sat', 'sun', 'mon', 'tue']) for (const sw of [0, 1]) {
+      const secs = 8, oc = new OfflineAudioContext(2, SR * secs, SR); A.build(oc); A.mode = () => 'street'; A.combat = 0; A.inside = false; A.night = () => night; A.swell = sw;
+      for (let t = 0; t < secs; t += 0.1) oc.suspend(t).then(() => { A.swell = sw; for (let k = 0; k < 6; k++) A.tick(); oc.resume(); });
+      const m = measure(await oc.startRendering()); out.music['night:' + night + (sw ? '+band' : '')] = m;
+      if (m.nan) out.bad.push('night ' + night + ' has bad numbers'); if (m.rms < 0.0006) out.bad.push('night ' + night + (sw ? ' with the band' : '') + ' is silent'); if (m.peak > 0.98) out.bad.push('night ' + night + ' clips');
+    }
+    { const secs = 8, oc = new OfflineAudioContext(2, SR * secs, SR); A.build(oc); A.mode = () => 'fight'; A.combat = 1; A.night = () => 'mon'; const stub = { kind: 'grey', state: 'chase' }; E.push(stub);
+      const n0 = A.musN; for (let t = 0; t < secs; t += 0.1) oc.suspend(t).then(() => { for (let k = 0; k < 6; k++) A.tick(); oc.resume(); });
+      const m = measure(await oc.startRendering()); E.splice(E.indexOf(stub), 1); out.music['fight:grey'] = m; out.music['fight:grey'].notes = A.musN - n0; if (m.rms < 0.003) out.bad.push('the grey men\'s fight is silent'); if (m.peak > 0.98) out.bad.push('the grey men\'s fight clips'); }
+    A.night = night0;
+    for (const night of ['fri', 'sat', 'sun', 'mon', 'tue']) if (out.music['night:' + night].rms >= out.music['night:' + night + '+band'].rms) out.bad.push('night ' + night + ': the band coming in made it no louder');
     // music through a wall, three kinds, with Dez a few steps from the door; and Sunday's wind with no rain
     const pl = SC.player, st0 = SC.state; SC.state = 'play';
     for (const kind of ['bar', 'hymn', 'radio', 'piano', 'wind']) {

@@ -3,7 +3,7 @@
    One mixer: effects, music and weather each on their own fader, all through a compressor, with a short room (a burst
    of dying noise) that everything sends a little into, so a punch in an alley sounds like it happened in an alley. */
 (function () {
-  const A = SC.audio = { on: true, ctx: null, combat: 0, inside: false };
+  const A = SC.audio = { on: true, ctx: null, combat: 0, inside: false, swell: 1, musN: 0 };
   let ctx, master, comp, sfx, mus, amb, revIn, noiseBuf, rainG, rainF, humG, next = 0, stepN = 0, seq = 0, evT = 12, pan = 0, vol = 1, room = 0.16;
   const R = (a, b) => a + Math.random() * (b - a);
 
@@ -62,13 +62,13 @@
     if (o.vib) { const l = ctx.createOscillator(), lg = ctx.createGain(); l.frequency.value = o.vib; lg.gain.value = f * (o.vibAmt || 0.02); l.connect(lg); lg.connect(os.frequency); l.start(t); l.stop(t + dur + 0.02); }
     g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(k, t + (o.att || 0.005)); if (o.hold) g.gain.setValueAtTime(k, t + Math.min(dur * 0.9, o.hold)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     if (o.lp) { const fl = ctx.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.setValueAtTime(o.lp, t); if (o.lpTo) fl.frequency.exponentialRampToValueAtTime(o.lpTo, t + dur); fl.Q.value = o.q || 0.8; os.connect(fl); fl.connect(g); } else os.connect(g);
-    out(g, o); os.start(t); os.stop(t + dur + 0.02);
+    out(g, o); os.start(t); os.stop(t + dur + 0.02); if (o.out === mus) A.musN++;
   }
   function noise(dur, o) {
     o = o || {}; const t = (o.at || ctx.currentTime), s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(), k = (o.gain || 0.3) * (o.out ? 1 : vol);
     s.buffer = noiseBuf; s.loop = true; f.type = o.type || 'bandpass'; f.frequency.setValueAtTime(o.f || 1200, t); if (o.to) f.frequency.exponentialRampToValueAtTime(o.to, t + dur); f.Q.value = o.q || 1;
     g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(k, t + (o.att || 0.004)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    s.connect(f); f.connect(g); out(g, o); s.start(t, Math.random()); s.stop(t + dur + 0.02);
+    s.connect(f); f.connect(g); out(g, o); s.start(t, Math.random()); s.stop(t + dur + 0.02); if (o.out === mus) A.musN++;
   }
   const now = () => ctx.currentTime;
 
@@ -144,10 +144,37 @@
     siren: () => { for (let i = 0; i < 6; i++) tone(i % 2 ? 620 : 470, 0.5, { type: 'triangle', gain: 0.04, att: 0.1, hold: 0.4, at: now() + i * 0.5, lp: 900, rev: 0.8, pan: -0.6 + i * 0.1 }); },
     horn: () => { tone(98, 2.4, { type: 'sawtooth', gain: 0.03, att: 0.4, hold: 1.8, lp: 320, rev: 0.8, pan: 0.6 }); tone(147, 2.4, { type: 'sawtooth', gain: 0.012, att: 0.5, hold: 1.8, lp: 300, rev: 0.8, pan: 0.6 }); },
     train: () => { noise(4.5, { f: 110, to: 70, type: 'lowpass', gain: 0.35, att: 1.6, rev: 0.6, pan: -0.5 }); for (let i = 0; i < 10; i++) noise(0.05, { f: 700, q: 3, gain: 0.07, at: now() + 0.8 + i * 0.33, rev: 0.7, pan: -0.5 }); },
-    drip: () => tone(R(1400, 2100), 0.05, { type: 'sine', to: 900, gain: 0.1, rev: 0.7, pan: R(-0.7, 0.7) })
+    drip: () => tone(R(1400, 2100), 0.05, { type: 'sine', to: 900, gain: 0.1, rev: 0.7, pan: R(-0.7, 0.7) }),
+    // more of the city, by where you are: the el overhead, a dog two streets off, a bell, a car on a wet road
+    eltrain: () => { const side = Math.random() < 0.5 ? -1 : 1; noise(6, { f: 150, to: 90, type: 'lowpass', gain: 0.32, att: 2.2, rev: 0.5, pan: 0 });
+      for (let i = 0; i < 14; i++) { const at = now() + 1.2 + i * 0.3, p = side * (-0.8 + i * 0.12); noise(0.045, { f: R(700, 1000), q: 4, gain: 0.08, at, rev: 0.4, pan: p }); noise(0.04, { f: R(600, 900), q: 4, gain: 0.06, at: at + 0.09, rev: 0.4, pan: p }); }
+      tone(R(2300, 2700), 1.4, { type: 'sine', gain: 0.008, att: 0.4, at: now() + 2.4, rev: 0.6, vib: 7, vibAmt: 0.004 }); },
+    dog: () => { const p = R(-0.8, 0.8), n = 2 + Math.floor(R(0, 3)); for (let i = 0; i < n; i++) { const at = now() + i * R(0.32, 0.5); tone(R(430, 520), 0.13, { type: 'sawtooth', to: R(280, 340), gain: 0.03, lp: 1000, q: 2, rev: 0.85, at, pan: p }); noise(0.06, { f: 1100, q: 2, gain: 0.02, at, rev: 0.85, pan: p }); } },
+    bell: () => { const p = R(-0.6, 0.6), f0 = R(185, 205); for (let i = 0; i < 3; i++) { const at = now() + i * 2.4; [1, 2.01, 2.76, 4.07].forEach((m, k) => tone(f0 * m, 3.6 - k * 0.6, { type: 'sine', gain: 0.03 / (k + 1), att: 0.004, at, rev: 0.9, pan: p })); } },
+    car: () => { const d = Math.random() < 0.5 ? -1 : 1, wet = !(SC.gfx && SC.gfx.tod && (SC.gfx.tod.id === 'sunday' || SC.gfx.tod.id === 'monday'));
+      [0, 1].forEach(h => { const at = now() + h * 1.3; noise(1.5, { f: h ? 2200 : 900, to: h ? 800 : 2200, q: 0.7, gain: wet ? 0.05 : 0.02, att: h ? 0.02 : 1.2, at, rev: 0.4, pan: d * (h ? 0.6 : -0.6) }); tone(h ? 64 : 72, 1.5, { type: 'sawtooth', to: h ? 52 : 64, gain: 0.02, att: h ? 0.02 : 1.2, at, lp: 260, rev: 0.4, pan: d * (h ? 0.6 : -0.6) }); }); },
+    shout: () => { const p = R(-0.7, 0.7), b = R(150, 220); for (let i = 0; i < 4; i++) { const at = now() + i * R(0.14, 0.22); tone(b * R(0.95, 1.25), 0.16, { type: 'sawtooth', gain: 0.022, lp: 800, q: 3, rev: 0.9, at, pan: p }); }
+      for (let i = 0; i < 5; i++) tone(b * 1.4 * (1 - i * 0.05), 0.09, { type: 'sawtooth', gain: 0.015, lp: 900, q: 3, rev: 0.9, at: now() + 1.0 + i * 0.12, pan: p }); },
+    gust: () => noise(3.4, { f: 280, to: 640, q: 0.6, gain: 0.14, att: 1.4, rev: 0.3, pan: R(-0.5, 0.5) }),
+    creak: () => tone(R(150, 240), 0.7, { type: 'sawtooth', to: R(110, 190), gain: 0.022, lp: 650, q: 7, att: 0.08, rev: 0.5, pan: R(-0.6, 0.6) }),
+    cups: () => { [0, 0.13].forEach(d => tone(R(2500, 3300), 0.18, { type: 'sine', gain: 0.04, at: now() + d, rev: 0.3, pan: R(-0.5, 0.5) })); }
   };
+  /* what the city sounds like from here: chosen by the place, the night, and whether there is a roof overhead */
+  function cityPick(indoors, p) {
+    const a = SC.world && SC.world.areaId, n = A.night ? A.night() : 'fri';
+    if (n === 'mon' && Math.random() < 0.4) return null;   // the fog: the city holding its breath
+    if (indoors) return a === 'house' ? 'creak' : a === 'diner' ? 'cups' : 'drip';
+    const L = a === 'canal' ? ['eltrain', 'eltrain', 'dog', 'siren', n === 'sat' || n === 'sun' ? 'bell' : 'car']
+      : a === 'market' ? ['eltrain', 'dog', 'shout', 'drip']
+      : a === 'hill' ? ['gust', 'gust', 'bell', 'dog']
+      : a === 'block' ? (p && p.x > 30 ? ['horn', 'horn', 'siren', 'car'] : ['car', 'siren', 'dog', 'shout', 'horn', 'train'])
+      : ['siren', 'train', 'drip', 'horn'];
+    return SC.pick(L);
+  }
+  A.cityPick = cityPick;
   /* play one. pos (a world position) puts it left or right of the camera and makes it quieter with distance */
   A.sfx = function (name, v, pos) {
+    if (name === 'clue') A.lift(0.75);
     if (!ctx || !A.on || !S[name]) return;
     pan = 0; vol = 1;
     if (pos && SC.gfx && SC.gfx.camera) { const c = SC.gfx.camera, e = c.matrixWorld.elements, dx = pos.x - c.position.x, dy = pos.y - c.position.y, dz = pos.z - c.position.z, d = Math.hypot(dx, dy, dz);
@@ -191,6 +218,30 @@
   const hat = (t, g, open) => noise(open ? 0.16 : 0.035, { f: 7800, type: 'highpass', q: 0.8, gain: g, at: t, out: mus, rev: 0.05 });
   const brush = (t, g) => noise(0.11, { f: 4200, q: 0.5, gain: g * 2.2, att: 0.03, at: t, out: mus, rev: 0.1 });
   const stab = (t, ch, dur, g, type) => ch.forEach((n, k) => { if (k) tone(hz(n + 24), dur, { type: type || 'triangle', gain: g, att: 0.02, at: t + k * 0.012, out: mus, rev: 0.35, lp: type === 'sawtooth' ? 1800 : 0 }); });
+  /* the band on the street plays for a while after something happens (a chapter, a clue, a fight won, a new place)
+     and then leaves the street to the rain and the night's own quiet voice */
+  A.lift = function (v) { A.swell = Math.max(A.swell, v); };
+  A.night = () => (SC.story && SC.story.night ? SC.story.night() : 'fri');
+  let wasFight = false, lastArea = null;
+  function nightVoice(night, i, bar, ch, t, stepT, q) {
+    if (q < 0.05) return;
+    if (night === 'mon') {
+      // a clock somewhere, and two low notes a semitone apart that never settle: the account
+      if (i % 8 === 0) noise(0.03, { f: i ? 1650 : 2150, q: 9, gain: 0.05 * q, at: t, out: mus, rev: 0.3 });
+      if (i === 0 && bar % 4 === 0) { tone(hz(38), stepT * 44, { type: 'sine', gain: 0.08 * q, att: 2, at: t, out: mus, rev: 0.5 }); tone(hz(39), stepT * 40, { type: 'sine', gain: 0.045 * q, att: 2.6, at: t + stepT * 4, out: mus, rev: 0.5 }); }
+    } else if (night === 'sun') {
+      // mist: a vibraphone, a note here and there, nothing under it
+      if ((i === 0 || i === 6) && bar % 2 === 0) { const n = MOTIF[(bar + (i ? 3 : 0)) % 8]; if (n) { tone(hz(n), stepT * 10, { type: 'sine', gain: 0.045 * q, att: 0.005, at: t, out: mus, rev: 0.7 }); tone(hz(n + 12), stepT * 4, { type: 'sine', gain: 0.012 * q, att: 0.005, at: t, out: mus, rev: 0.7 }); } }
+    } else if (night === 'sat') {
+      // the chapel's chords, a long way off, on an organ with the stops pushed in
+      if (i === 0 && bar % 2 === 0) ch.forEach((n, k) => { if (k) tone(hz(n + 12), stepT * 30, { type: 'triangle', gain: 0.018 * q, att: 1.4, at: t + k * 0.06, out: mus, rev: 0.6, lp: 1100 }); });
+    } else {
+      // Friday and Tuesday: rain nights. A low note under the rain, and now and then the trumpet's three notes
+      if (i === 0 && bar % 4 === 0) tone(hz(ch[0] - 12), stepT * 40, { type: 'sine', gain: 0.075 * q, att: 1.6, at: t, out: mus, rev: 0.4 });
+      if (night === 'tue' && i % 4 === 0 && bar % 4 === 2) tone(hz(ch[(i >> 2) % 4] + 12), stepT * 7, { type: 'triangle', gain: 0.045 * q, att: 0.008, at: t, out: mus, rev: 0.5 });
+      if (bar % 16 === 14 && (i === 0 || i === 4 || i === 8)) { const n = MOTIF[i >> 2]; if (n) tone(hz(n - 12), stepT * 5, { type: 'square', gain: 0.032 * q, att: 0.04, at: t, out: mus, lp: 1200, vib: 5, vibAmt: 0.006, rev: 0.5 }); }
+    }
+  }
   A.mode = function () {
     const st = SC.story, en = st && st.enc;
     if (SC.state !== 'play') return 'title';
@@ -205,9 +256,12 @@
     if (!ctx || !A.on) return;
     const mode = A.mode(), fight = mode === 'fight' || mode === 'boss', t0 = ctx.currentTime;
     A.combat += ((fight ? 1 : 0) - A.combat) * 0.03;
+    if (wasFight && !fight) A.lift(0.85); wasFight = fight;   // a fight won: the band plays him out
+    const area = SC.world && SC.world.areaId; if (area !== lastArea) { if (lastArea) A.lift(0.6); lastArea = area; }
     // weather and the city follow him indoors and out
     const indoors = A.inside || (SC.world && SC.player && SC.world.underRoof(SC.player.pos.x, SC.player.pos.y + 0.5, SC.player.pos.z));
     const G = SC.gfx, dry = !!(G && G.tod && (G.tod.id === 'sunday' || G.tod.id === 'monday')), dtA = Math.min(0.1, Math.max(0, t0 - lastT)); lastT = t0;
+    if (mode === 'street') A.swell = Math.max(0, A.swell - dtA / 32);
     const canopy = !A.inside && indoors;   // under an awning, an arch, a fire escape: the rain is on something just overhead
     rainG.gain.setTargetAtTime(dry ? 0.0001 : SC.state === 'play' ? (A.inside ? 0.012 : canopy ? 0.03 : 0.05) : 0.03, t0, 0.5); rainF.frequency.setTargetAtTime(A.inside ? 900 : canopy ? 2600 : 6500, t0, 0.5);
     // the rain landing on things: single drops near by, and a drum on whatever is overhead
@@ -223,8 +277,8 @@
     if (best && leakP) { const c = G.camera, e = c.matrixWorld.elements, dx = best.x - c.position.x, dz = best.z - c.position.z, d = Math.hypot(dx, dz); leakP.pan.setTargetAtTime(SC.clamp((dx * e[0] + dz * e[2]) / Math.max(3, d), -0.85, 0.85), t0, 0.3); }
     leakF.frequency.setTargetAtTime(400 + bk * 700, t0, 0.4);
     humG.gain.setTargetAtTime(indoors ? 0.006 : 0.014, t0, 1);
-    if (SC.state === 'play' && !fight && (evT -= 1 / 60) < 0) { evT = R(14, 34); const p = SC.player ? SC.player.pos : null;
-      S[indoors ? 'drip' : p && p.x > 30 ? (Math.random() < 0.6 ? 'horn' : 'siren') : SC.pick(['siren', 'train', 'drip', 'horn'])](); }
+    if (SC.state === 'play' && !fight && (evT -= 1 / 60) < 0) { evT = R(11, 26); const p = SC.player ? SC.player.pos : null;
+      const k = cityPick(indoors, p); if (k && S[k]) S[k](); }
     const bpm = mode === 'boss' ? 126 : mode === 'fight' ? 118 : mode === 'chase' ? 132 : mode === 'bar' ? 84 : 92, stepT = 60 / bpm / 4;
     if (next < t0 - 0.3) next = t0 + 0.05;
     while (next < t0 + 0.16) {
@@ -249,13 +303,24 @@
         if ((i === 6 || i === 14) && bar % 2 === 0) stab(t, ch, stepT * 3, 0.04);
         if (A.jukeOn > 0 && i % 2 === 0) { A.jukeOn--; const n = JUKE[((seq - A.jukeAt) >> 1) % JUKE.length]; if (n) { tone(hz(n), stepT * 3.2, { type: 'square', gain: 0.05, at: t, out: mus, lp: 2200, rev: 0.3 }); if (i % 8 === 0) tone(hz(n - 12), stepT * 6, { type: 'sine', gain: 0.07, at: t, out: mus }); } }
       } else {
-        const k = A.combat;
-        // the street under everything: a bass that walks, brushes, a chord now and then, a horn line every few bars
+        const k = A.combat, night = A.night(), sv = SC.clamp(A.swell * 1.6, 0, 1), greys = k > 0.25 && SC.enemies && SC.enemies.some(e => e.kind === 'grey' && e.state !== 'dead');
+        // the street under everything: a bass that walks, brushes, a chord now and then, a horn line every few bars;
+        // but only for a while after something has happened. The rest of the time, the night's own voice and the rain
         if (k < 0.75) {
-          if (i % 4 === 0) tone(hz(ch[WALK[(bar * 4 + beat) % 8]] + (beat === 3 && bar % 2 ? 1 : 0)), stepT * 3.4, { type: 'triangle', gain: 0.3 * (1 - k), at: t, out: mus, rev: 0.1 });
-          if (i % 4 === 0 || i % 4 === 2) brush(t, (i % 8 === 4 ? 0.06 : 0.028) * (1 - k));
-          if (i === 10 && bar % 2 === 1) stab(t, ch, stepT * 5, 0.035 * (1 - k));
-          if (bar % 8 >= 6 && i % 2 === 0) { const n = MOTIF[((bar % 2) * 8 + (i >> 1)) % 8]; if (n) tone(hz(n - 12), stepT * 2.6, { type: 'square', gain: 0.04 * (1 - k), att: 0.03, at: t, out: mus, lp: 1300, vib: 5, vibAmt: 0.006, rev: 0.4 }); }
+          const q = (1 - k) * sv;
+          if (q > 0.02) {
+            if (i % 4 === 0) tone(hz(ch[WALK[(bar * 4 + beat) % 8]] + (beat === 3 && bar % 2 ? 1 : 0)), stepT * 3.4, { type: 'triangle', gain: 0.3 * q, at: t, out: mus, rev: 0.1 });
+            if ((i % 4 === 0 || i % 4 === 2) && night !== 'sun') brush(t, (i % 8 === 4 ? 0.06 : 0.028) * q);
+            if (i === 10 && bar % 2 === 1) stab(t, ch, stepT * 5, 0.035 * q);
+            if (bar % 8 >= 6 && i % 2 === 0) { const n = MOTIF[((bar % 2) * 8 + (i >> 1)) % 8]; if (n) tone(hz(n - 12), stepT * 2.6, { type: 'square', gain: 0.04 * q, att: 0.03, at: t, out: mus, lp: 1300, vib: 5, vibAmt: 0.006, rev: 0.4 }); }
+          }
+          nightVoice(night, i, bar, ch, t, stepT, (1 - k) * (1 - sv * 0.6));
+        }
+        // the grey men's fights: a march under it, a snare that never stops, the two low notes of the account
+        if (greys) {
+          if (i % 2 === 1) snare(t, 0.05 * k);
+          if (i === 0 || i === 8) tone(hz(38), stepT * 7, { type: 'sawtooth', gain: 0.1 * k, at: t, out: mus, lp: 420, rev: 0.1 });
+          if (i === 4 || i === 12) tone(hz(39), stepT * 3, { type: 'sawtooth', gain: 0.07 * k, at: t, out: mus, lp: 420, rev: 0.1 });
         }
         // the fight on top: kit, a driven bass, brass stabs, the riff; all of it harder for Voss
         if (k > 0.25) {
@@ -295,6 +360,7 @@
   };
   /* short pieces of music for moments: a clue falling into place, a chapter turning, a death, a second chance */
   A.sting = function (kind) {
+    if (kind !== 'death' && kind !== 'dead') A.lift(1);
     if (!ctx || !A.on) return; const t = ctx.currentTime, n = (m, at, dur, g, type) => tone(hz(m), dur, { type: type || 'triangle', gain: g || 0.09, att: 0.03, at: t + at, out: mus, rev: 0.5 });
     if (kind === 'chapter') { n(50, 0, 1.6, 0.12, 'sawtooth'); n(57, 0.1, 1.5); n(62, 0.2, 1.4); n(65, 0.55, 1.2); n(69, 0.75, 1.4); }
     else if (kind === 'death') { n(62, 0, 0.6); n(61, 0.35, 0.6); n(58, 0.7, 0.7); n(50, 1.1, 2.2, 0.12); n(38, 1.1, 2.4, 0.16, 'sine'); }

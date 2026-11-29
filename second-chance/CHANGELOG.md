@@ -1,5 +1,28 @@
 # Second Chance: changelog
 
+## v0.35.0 (Nov 29 2026): a score that follows the night, the city's sound, and the Rise lived in
+
+- **The band comes and goes.** On the street the walking bass, the brushes and the trumpet now play for a while after
+  something happens (a chapter turning, a clue, a fight won, walking into a new place) and then leave the street to
+  the rain. Fights still bring the whole band in.
+- **Each night has its own quiet voice** under the rain when the band is gone: Friday and Tuesday a low note and, now
+  and then, the trumpet's three notes (Tuesday adds a piano); Saturday the chapel's chords on a far-off organ; Sunday
+  a vibraphone in the mist with nothing under it; Monday a clock somewhere and two low notes a semitone apart that
+  never settle.
+- **The grey men fight to a march:** a snare that never stops and the same two low notes under the kit.
+- **The city, by where you are:** the el going over Canal Street and the arches (the clatter crossing from one side to
+  the other), dogs a couple of streets off, a church bell on Saturday and Sunday, cars on the wet road, a shout and a
+  laugh from the Lethe's end of Ferry Street, ship horns at the river, gusts on the Rise, boards creaking in the house,
+  cups at the Owl Diner. On Monday the fog takes some of it away.
+- **The Rise, lived in.** Lit windows with curtains and sills on every house face along the lanes, not only the ones
+  you see first; front doors with their fanlights lit; gas lamps up each lane; a bench on the first landing. Past the
+  second landing's railing there is now a real drop, the city's lights a long way down, instead of a floor.
+- **The hall of the house:** the portraits in gilt frames with faces gone dark under the varnish, a table with white
+  lilies, a coat stand by the door with somebody's hat still on it, an umbrella stand, ledgers stacked at the foot of
+  the stair waiting to go up.
+- New: `tests/survey.js` takes a grid of views round any area for finding bare corners; the audio test now measures
+  every night's quiet voice against the band, and the grey men's march.
+
 ## v0.34.0 (Nov 29 2026): using the place
 
 - **Over the rail.** Knock a man hard into a low railing with water behind it, or throw him at one, and he goes over:

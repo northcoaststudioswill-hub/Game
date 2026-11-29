@@ -400,7 +400,7 @@
     build(K) {
       const { B, D, cyl, building, sign, solid, ramp } = K, STONE = 0x6e695f, PALE = 0x8a8478, IRON = 0x1f2228, HOUSE = 0x4a4252, BASE = 0x3a3440;
       // the ground under everything, and the city's lights a long way down off the east and west edges
-      D('concrete', 12, -0.3, 0, 60, 0.6, 72, 0x2a2826, { outline: 0 });
+      D('concrete', 11.1, -0.3, 1, 52.2, 0.6, 70, 0x2a2826, { outline: 0 });   // only under the Rise itself: past the railings, nothing for a long way down
       const lights = G.canvasTex(1024, 512, (g, w, h) => { g.fillStyle = '#05060a'; g.fillRect(0, 0, w, h); const rnd = SC.seeded(404);
         for (let i = 0; i < 1400; i++) { const x = rnd() * w, y = rnd() * h, r = rnd() < 0.08 ? 2.2 : 1.1, warm = rnd() < 0.8; g.fillStyle = warm ? 'rgba(255,' + (170 + (rnd() * 60 | 0)) + ',90,' + (0.35 + rnd() * 0.6) + ')' : 'rgba(170,200,255,' + (0.3 + rnd() * 0.5) + ')'; g.fillRect(x, y, r, r); }
         g.strokeStyle = 'rgba(255,190,110,0.18)'; for (let i = 0; i < 26; i++) { g.lineWidth = 1 + rnd() * 2; g.beginPath(); const y = rnd() * h; g.moveTo(0, y); g.lineTo(w, y + (rnd() - 0.5) * 140); g.stroke(); } }, true);
@@ -412,9 +412,17 @@
       const railZ = (z0, z1, x, y) => { solid(x - 0.1, z0, x + 0.1, z1, y - 0.5, y + 1.15, { cam: false }); D('metal', x, y + 1.1, (z0 + z1) / 2, 0.07, 0.07, z1 - z0, IRON, { outline: 0 }); for (let z = z0; z <= z1 + 0.01; z += 0.5) D('metal', x, y + 0.55, z, 0.04, 1.1, 0.04, IRON, { outline: 0 }); };
       const house = (x0, z0, x1, z1, y, h, face) => { solid(x0, z0, x1, z1, 0, y + h); B('brick', x0, z0, x1, z1, 0, y + h, BASE, { outline: 0.08, col: false }); B('roof', x0 - 0.3, z0 - 0.3, x1 + 0.3, z1 + 0.3, y + h, y + h + 0.3, 0x2a2630, { outline: 0, col: false });
         // windows on the face toward the lane: most dark, a few lit
-        const rnd = SC.seeded(Math.round(x0 * 13 + z0 * 7)); const along = face === 'n' || face === 's', a0 = along ? x0 : z0, a1 = along ? x1 : z1, fz = face === 's' ? z1 + 0.02 : face === 'n' ? z0 - 0.02 : 0, fx = face === 'e' ? x1 + 0.02 : face === 'w' ? x0 - 0.02 : 0;
-        for (let u = a0 + 1.2; u < a1 - 0.8; u += 2.4) for (let yy = Math.max(y, 0) + 1.6; yy < y + h - 1; yy += 2.8) { const lit = rnd() < 0.22;
-          if (along) D(lit ? 'glow' : 'flat', u, yy, fz, 1.0, 1.4, 0.04, lit ? 0xffcf90 : 0x14161c, { outline: 0 }); else D(lit ? 'glow' : 'flat', fx, yy, u, 0.04, 1.4, 1.0, lit ? 0xffcf90 : 0x14161c, { outline: 0 }); } };
+        const rnd = SC.seeded(Math.round(x0 * 13 + z0 * 7));
+        for (const f of face) { const along = f === 'n' || f === 's', a0 = along ? x0 : z0, a1 = along ? x1 : z1, fz = f === 's' ? z1 + 0.02 : f === 'n' ? z0 - 0.02 : 0, fx = f === 'e' ? x1 + 0.02 : f === 'w' ? x0 - 0.02 : 0;
+          for (let u = a0 + 1.2; u < a1 - 0.8; u += 2.4) for (let yy = Math.max(y, 0) + 1.6; yy < y + h - 1; yy += 2.8) { const lit = rnd() < 0.22;
+            // a lit window has a curtain half across it, and a sill under it
+            if (along) { D(lit ? 'glow' : 'flat', u, yy, fz, 1.0, 1.4, 0.04, lit ? 0xffcf90 : 0x14161c, { outline: 0 }); D('flat', u, yy - 0.76, fz + (f === 's' ? 0.05 : -0.05), 1.2, 0.08, 0.12, 0x2a2630, { outline: 0 }); if (lit) D('flat', u - 0.28, yy, fz + (f === 's' ? 0.01 : -0.01), 0.42, 1.4, 0.02, 0x5a3a30, { outline: 0 }); }
+            else { D(lit ? 'glow' : 'flat', fx, yy, u, 0.04, 1.4, 1.0, lit ? 0xffcf90 : 0x14161c, { outline: 0 }); D('flat', fx + (f === 'e' ? 0.05 : -0.05), yy - 0.76, u, 0.12, 0.08, 1.2, 0x2a2630, { outline: 0 }); if (lit) D('flat', fx + (f === 'e' ? 0.01 : -0.01), yy, u - 0.28, 0.02, 1.4, 0.42, 0x5a3a30, { outline: 0 }); } } } };
+      // a front door on a lane: a dark door, a lit fanlight over it, a number
+      const door = (x, y, z, f) => { const ax = f === 'e' || f === 'w', o = f === 's' || f === 'e' ? 0.04 : -0.04;
+        if (ax) { D('wood', x + o, y + 1.1, z, 0.06, 2.2, 1.0, 0x2a1810, { outline: 0.02 }); D('glow', x + o, y + 2.42, z, 0.04, 0.26, 0.8, 0xffd9a0, { outline: 0 }); D('metal', x + o * 1.6, y + 1.1, z + 0.32, 0.04, 0.06, 0.06, 0x8a7a4a, { outline: 0 }); }
+        else { D('wood', x, y + 1.1, z + o, 1.0, 2.2, 0.06, 0x2a1810, { outline: 0.02 }); D('glow', x, y + 2.42, z + o, 0.8, 0.26, 0.04, 0xffd9a0, { outline: 0 }); D('metal', x + 0.32, y + 1.1, z + o * 1.6, 0.06, 0.06, 0.04, 0x8a7a4a, { outline: 0 }); } };
+      const lane1 = z => 3.2 * (24 - z) / 16, lane2 = x => 3.2 + (x - 9) / 18 * 3.2, lane3 = x => 9.6 - (x - 7) / 20 * 3.2;
       // the courtyard at the bottom, and the arch you came up through
       D('flat', 0, 0.01, 29, 14, 0.02, 10, 0x4a4640, { outline: 0 });
       house(-16, 24, -7, 35, 0, 9, 'e'); house(7, 24, 16, 35, 0, 9, 'w'); solid(-7, 34.4, 7, 35, 0, 6);
@@ -424,12 +432,17 @@
       gas(-5.5, 0, 26); gas(5.5, 0, 31);
       // lane 1, north, up to the first landing
       ramp('concrete', -3, 8, 3, 24, 0, 3.2, 0, 'z', STONE, { steps: true });
-      house(-16, 2, -3, 24, 0, 11, 'e'); house(3, 8, 30, 24, 0, 10, 'w');
+      house(-16, 2, -3, 24, 0, 11, 'e'); house(3, 8, 30, 24, 0, 10, 'ws');
       // the first landing, and lane 2, east, up to the second
       B('concrete', -3, 2, 9, 8, 0, 3.2, STONE, { outline: 0.05 }); gas(-1.8, 3.2, 3.2);
+      // the lanes, lived in: lamps up each one, front doors with their fanlights lit, a bench on the first landing
+      gas(2.55, lane1(15.5), 15.5); gas(18, lane2(18), 7.55); gas(17, lane3(17), -6.45);
+      door(-3, lane1(18.5), 18.5, 'e'); door(3, lane1(12.5), 12.5, 'w'); door(14, lane2(14), 8, 'n'); door(23, lane2(23), 8, 'n'); door(12, lane2(12), 2, 's'); door(21, lane3(21), -6, 'n'); door(11, lane3(11), -6, 'n');
+      { const bx = 6.2, bz = 7.3, by = 3.2; D('wood', bx, by + 0.46, bz, 1.9, 0.07, 0.48, 0x4a3020, { outline: 0.02 }); D('wood', bx, by + 0.82, bz + 0.22, 1.9, 0.42, 0.06, 0x4a3020, { outline: 0.02 });
+        [-0.8, 0.8].forEach(o => D('metal', bx + o, by + 0.23, bz, 0.06, 0.46, 0.44, IRON, { outline: 0 })); solid(bx - 0.95, bz - 0.25, bx + 0.95, bz + 0.3, by, by + 0.5, { cam: false }); }
       ramp('concrete', 9, 2, 27, 8, 0, 3.2, 6.4, 'x', STONE, { steps: true });
       // the block between lanes 2 and 3, and the houses that face both
-      house(7, -6, 27, 2, 0, 13, 's');
+      house(7, -6, 27, 2, 0, 13, 'sn');
       // west of that, the houses stop at the top's height: their roofs are the front of the summit, fenced at the edge
       B('brick', -15, -6, 7, 2, 0, 9.6, BASE, { outline: 0.08 }); D('flat', -4, 9.61, -2, 22, 0.02, 8, 0x5a564e, { outline: 0 });
       { const rnd = SC.seeded(77); for (let x = -13.8; x < 6; x += 2.4) for (let yy = 4.8; yy < 9; yy += 2.8) { const lit = rnd() < 0.25; D(lit ? 'glow' : 'flat', x, yy, 2.02, 1.0, 1.4, 0.04, lit ? 0xffcf90 : 0x14161c, { outline: 0 }); } }
@@ -477,7 +490,20 @@
       D('flat', 0, 0.012, 3, 2.6, 0.02, 13, 0x5a1e22, { outline: 0 });
       B('wood', -7.9, 3.2, -7.1, 4.4, 0, 2.6, WOOD, { outline: 0.04 }); cyl('glow', -7.08, 2.05, 3.8, 0.34, 0.34, 0.04, PAPER, { seg: 20, rz: PI / 2 });
       D('flat', -7.05, 2.12, 3.8, 0.02, 0.26, 0.03, 0x15121a, { outline: 0, rx: 0.2 }); D('flat', -7.05, 1.98, 3.86, 0.02, 0.03, 0.2, 0x15121a, { outline: 0 });
-      [[-7.96, 3.4, -0.5], [7.96, 3.4, 1], [7.96, 3.4, 6], [-7.96, 3.4, 7.4]].forEach(f => D('flat', f[0], f[1], f[2], 0.06, 1.5, 1.1, 0x241a14, { outline: 0.03 }));
+      [[-7.96, 3.4, -0.5], [7.96, 3.4, 1], [7.96, 3.4, 6], [-7.96, 3.4, 7.4]].forEach((f, i) => { const o = f[0] < 0 ? 0.04 : -0.04;
+        D('wood', f[0], f[1], f[2], 0.06, 1.7, 1.3, 0x6a5020, { outline: 0.03 }); D('flat', f[0] + o, f[1], f[2], 0.04, 1.5, 1.1, 0x241a14, { outline: 0 });
+        // a face in each, gone dark with the varnish: just the pale of it, and the collar
+        D('flat', f[0] + o * 1.5, f[1] + 0.18, f[2], 0.02, 0.42, 0.32, [0x5a4a3c, 0x4a4038, 0x5a4840, 0x4a3c34][i], { outline: 0 }); D('flat', f[0] + o * 1.5, f[1] - 0.3, f[2], 0.02, 0.3, 0.6, 0x15121a, { outline: 0 }); });
+      // the hall table, with lilies; she said it smelled of lilies and ink
+      B('wood', 6.9, 3.0, 7.9, 4.6, 0, 0.9, WOOD, { outline: 0.04 }); cyl('flat', 7.4, 1.15, 3.8, 0.12, 0.09, 0.5, 0x2a3a40, { seg: 10, outline: 0.02 });
+      for (let k = 0; k < 5; k++) { const a = k * 1.26; cyl('flat', 7.4 + Math.sin(a) * 0.12, 1.55, 3.8 + Math.cos(a) * 0.12, 0.015, 0.015, 0.5, 0x3a5a30, { seg: 4, outline: 0 }); D('glow', 7.4 + Math.sin(a) * 0.2, 1.85, 3.8 + Math.cos(a) * 0.2, 0.16, 0.12, 0.16, 0xf2eee0, { outline: 0 }); }
+      D('flat', 7.3, 0.93, 4.3, 0.3, 0.05, 0.22, PAPER, { outline: 0.01 });
+      // a coat stand by the door with somebody's hat still on it, and the umbrella stand
+      cyl('wood', -6.8, 0.95, 8.9, 0.05, 0.06, 1.9, WOOD, { seg: 6, outline: 0.02 }); [0, 1.57, 3.14, 4.71].forEach(a => D('wood', -6.8 + Math.sin(a) * 0.2, 1.8, 8.9 + Math.cos(a) * 0.2, 0.04, 0.04, 0.3, WOOD, { outline: 0, rx: 0.6 }));
+      cyl('flat', -6.8, 1.98, 8.9, 0.2, 0.22, 0.14, 0x2a2a30, { seg: 12, outline: 0.02 }); cyl('flat', -6.8, 1.92, 8.9, 0.3, 0.3, 0.02, 0x2a2a30, { seg: 12, outline: 0 }); solid(-7.05, 8.65, -6.55, 9.15, 0, 1.9, { cam: false });
+      cyl('metal', -7.3, 0.35, 7.8, 0.16, 0.16, 0.7, 0x3a3a40, { seg: 10, outline: 0.02 }); [-0.06, 0.06].forEach(o => cyl('flat', -7.3 + o, 0.85, 7.8, 0.02, 0.02, 0.6, 0x15121a, { seg: 4, outline: 0, rz: o * 2 }));
+      // ledgers, stacked on the floor at the foot of the stair, waiting to go up
+      [[-3.0, -1.4, 5], [3.1, -1.6, 4], [-3.3, -0.6, 3]].forEach((q, i) => { for (let k = 0; k < q[2]; k++) D('flat', q[0] + (k % 2 ? 0.04 : -0.03), 0.07 + k * 0.13, q[1] + (k % 3) * 0.02, 0.62, 0.12, 0.44, ['#3a1e1a', '#1e2a22', '#2a2230', '#4a3a24'].map(c => parseInt(c.slice(1), 16))[(k + i) % 4], { outline: 0.01, ry: (k % 2 ? 0.08 : -0.05) }); });
       cyl('metal', 0, 7.4, 3, 0.02, 0.02, 2.4, 0x23262c, { seg: 4, outline: 0 }); cyl('glow', 0, 6.1, 3, 0.6, 0.3, 0.4, 0xffd9a0, { seg: 10 }); G.addLamp(0, 5.6, 3, 0xffcf90, 1.5, 15);
       // sconces down both walls of the hall
       [[-7.9, 0.5], [-7.9, 7.5], [7.9, 0.5], [7.9, 7.5], [-7.9, -6], [7.9, -6]].forEach(q => { D('glow', q[0] + (q[0] < 0 ? 0.08 : -0.08), 2.6, q[1], 0.1, 0.3, 0.2, 0xffd9a0, { outline: 0 }); G.addLamp(q[0] + (q[0] < 0 ? 0.8 : -0.8), 2.6, q[1], 0xffcf90, 0.8, 7); });
