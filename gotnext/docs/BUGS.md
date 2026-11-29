@@ -14,6 +14,15 @@ Design questions from the same reviews, settled in 0.21: a 7'3" slasher's Dunk c
 off); OVR is three quarters the best 12 ratings plus a quarter of all 19 (weighted), so twelve 90s and seven 40s reads 88, not 92;
 a brand-new player gets RUN ONE NOW next to HIT THE BLOCK, straight into a Street 2v2. (Game length is decided: lucky 7, win by 2.)
 
+## Added (0.30.0) — steal and strip moves
+
+- **Poke from behind.** Chasing a driver (him moving at speed, you behind his line): the reach goes at the ball he is pushing
+  ahead and he cannot see it coming: ×1.75, POKED FROM BEHIND (a reach from behind still risks the foul it always did).
+- **Rip at the gather.** In the first 0.2 s of a layup or dunk the ball is out in two hands: a reach from within 1.3 m is a real
+  chance (it was ×0.3 all through a finish), RIPPED AT THE GATHER. Not in RUCKUS.
+- **Lane jump, timed.** Jumping the passing lane within 0.15 s of the ball leaving the passer's hands is a read: +20% to pick it
+  (PERFECT READ). Later, it is a guess. 18 of 40 against 14 in `tests/steals.mjs`.
+
 ## Added (0.29.0) — skill moves for bigs
 
 - **Sky hook.** A post hook (stick toward the rim from further out, or flick ↑ in the post) by a 6'10"+ player with 60+ Close goes up
