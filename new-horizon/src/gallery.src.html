@@ -153,7 +153,7 @@ dl.facts dd { margin: 0; }
 
   function animate(s, t, dt) {
     var m = s.m, act = state.act, walk = act === 'walk' ? 1 : 0;
-    var gt = m.gait; s.phase += dt * (act === 'walk' ? 6 * gt.rate : 0);
+    var gt = m.gait; s.phase += state.freeze ? 0 : dt * (act === 'walk' ? 6 * gt.rate : 0);
     var a = Math.sin(s.phase) * 0.75 * walk * gt.stride;
     m.legL.rotation.set(a, 0, 0); m.legR.rotation.set(-a, 0, 0); m.armL.rotation.set(-a * gt.arm, 0, -0.1); m.armR.rotation.set(a * gt.arm, 0, 0.1); m.head.rotation.set(0, 0, 0);
     m.fig.position.y = walk ? Math.abs(Math.cos(s.phase)) * 0.03 * gt.bob : 0; m.fig.rotation.x = walk ? gt.lean : 0;
@@ -246,6 +246,6 @@ dl.facts dd { margin: 0; }
     select(list[(i + (e.key === 'ArrowRight' ? 1 : list.length - 1)) % list.length].id);
   });
   renderChips(); renderFile(); renderList(); build(); requestAnimationFrame(frame);
-  window.__gal = { state: state, select: select, build: build, view: function (y, z) { yaw = y; zoom = z; autoSpin = false; } };
+  window.__gal = { state: state, select: select, build: build, view: function (y, z) { yaw = y; zoom = z; autoSpin = false; }, setPhase: function (v) { state.freeze = true; shown.forEach(function (s) { s.phase = v; }); } };
 })();
 </script>

@@ -923,7 +923,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     if (hurt) { m.armL.rotation.set(-0.3, 0, -1.9); m.legR.rotation.x = -a * 0.35; m.fig.rotation.z = Math.sin(e.phase) * 0.06; } else if (!e.carried) m.fig.rotation.z = 0;
         if (e.talkT > 0 && !swimming && e.state !== 'panic' && e.state !== 'trapped' && !e.carrying) NH_PEOPLE.gesture(m, t, 1);
     if (e.id === 'isolde' && e.state === 'idle' && !swimming) { m.armL.rotation.x = -1.2 - Math.sin(t * 1.3) * 0.3; m.armR.rotation.x = -1.6 - Math.cos(t * 1.1) * 0.3; m.armL.rotation.z = -0.5; m.armR.rotation.z = 0.5; }
-    NH_PEOPLE.bend(m, sw, e.phase, { swim: swimming, elbow: (e.state === 'panic' || swimming) ? -0.5 : null });
+    NH_PEOPLE.bend(m, sw, e.phase, { swim: swimming, speed: sp, elbow: (e.state === 'panic' || swimming) ? -0.5 : null });
     if (swimming || e.carried) return;
     if (G.hugT > 0 && (e === G.ezra || e === G.byId.noor)) { NH_PEOPLE.hug(m); return; }
     if (e.griefT > 0) { NH_PEOPLE.emote(m, 'grief', t); return; }

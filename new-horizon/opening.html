@@ -603,6 +603,15 @@ body { margin: 0; background: var(--night); color: var(--ink); font-family: var(
       for (var i = 0; i < 90; i++) { var xx = Math.random() * w, l = 30 + Math.random() * 90; x.strokeStyle = 'rgba(' + (Math.random() < 0.5 ? '255,255,255' : '40,40,40') + ',' + (0.15 + Math.random() * 0.25) + ')'; x.lineWidth = 1 + Math.random(); x.beginPath(); x.moveTo(xx, Math.random() * h); x.bezierCurveTo(xx + 4, 40, xx - 4, 80, xx + (Math.random() - 0.5) * 8, Math.random() * h + l); x.stroke(); }
     })
   };
+  // normal maps so fabric weave, folds and hair strands catch the light
+  function normalFrom(tex, k) {
+    if (!tex || !tex.image) return null; var c = tex.image, w = c.width, h = c.height, src = c.getContext('2d').getImageData(0, 0, w, h).data;
+    var out = document.createElement('canvas'); out.width = w; out.height = h; var o2 = out.getContext('2d'), img = o2.createImageData(w, h);
+    function H(x, y) { x = (x + w) % w; y = (y + h) % h; return src[(x + y * w) * 4] / 255; }
+    for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) { var dx = (H(x - 1, y) - H(x + 1, y)) * k, dy = (H(x, y - 1) - H(x, y + 1)) * k, l = Math.hypot(dx, dy, 1), i = (x + y * w) * 4; img.data[i] = (dx / l * 0.5 + 0.5) * 255; img.data[i + 1] = (dy / l * 0.5 + 0.5) * 255; img.data[i + 2] = (1 / l * 0.5 + 0.5) * 255; img.data[i + 3] = 255; }
+    o2.putImageData(img, 0, 0); var t = new T.CanvasTexture(out); t.wrapS = t.wrapT = T.RepeatWrapping; return t;
+  }
+  if (TEX.fabric) { TEX.fabricN = normalFrom(TEX.fabric, 3.5); TEX.hairN = normalFrom(TEX.hair, 2.5); }
   var LASH = new T.BoxGeometry(0.03, 0.003, 0.006), LASHM = new T.MeshBasicMaterial({ color: 0x140C08 }), FLINE = new T.BoxGeometry(0.05, 0.0025, 0.003), TEAR = new T.CapsuleGeometry(0.0035, 0.01, 3, 6);
   function mat(c, o) { var k = c + JSON.stringify(o || {}); if (!cache[k]) cache[k] = new T.MeshLambertMaterial(Object.assign({ color: c }, o || {})); return cache[k]; }
   function interp(pts, k) { var out = []; for (var i = 0; i < pts.length - 1; i++) for (var j = 0; j < k; j++) { var u = j / k; out.push([pts[i][0] + (pts[i + 1][0] - pts[i][0]) * u, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * u]); } out.push(pts[pts.length - 1]); return out; }
@@ -654,7 +663,7 @@ body { margin: 0; background: var(--night); color: var(--ink); font-family: var(
     mm.customProgramCacheKey = function () { return 'nh-painterly'; };
     return mm;
   }
-  function smat(c, o, tex) { var k = 's' + c + JSON.stringify(o || {}) + (tex || ''); if (!cache[k]) { var mm = painterly(new T.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.82, metalness: 0 }, o || {}))); if (tex && TEX[tex]) mm.map = TEX[tex]; cache[k] = mm; } return cache[k]; }
+  function smat(c, o, tex) { var k = 's' + c + JSON.stringify(o || {}) + (tex || ''); if (!cache[k]) { var mm = painterly(new T.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.82, metalness: 0 }, o || {}))); if (tex && TEX[tex]) { mm.map = TEX[tex]; if (TEX[tex + 'N']) { mm.normalMap = TEX[tex + 'N']; mm.normalScale = new T.Vector2(0.7, 0.7); } } cache[k] = mm; } return cache[k]; }
   var EYEW = new T.MeshBasicMaterial({ color: 0xEEE8DE }), PUP = new T.MeshBasicMaterial({ color: 0x0A0806 }), GLINT = new T.MeshBasicMaterial({ color: 0xFFFFFF }), MOUTH = new T.MeshBasicMaterial({ color: 0x2A0E0C, side: T.DoubleSide });
   function shade(c, k) { var col = new T.Color(c); col.multiplyScalar(k); return col.getHex(); }
   var HEADS = {};
@@ -715,7 +724,8 @@ body { margin: 0; background: var(--night); color: var(--ink); font-family: var(
       add(G.knee, gown ? skin : pants, 0, 0, 0, knee).scale.set(1, 1.1, 1);
       add(G.shin, gown ? skin : pants, 0, -0.148, 0, knee).scale.set(1, 1, 0.95);
       var sh = add(G.shoe, shoeM, 0, -0.305, 0.035, knee); sh.rotation.x = Math.PI / 2; sh.scale.set(1, 1, 0.7);
-      return [hip, knee];
+      var ank = pivot(0, -0.285, 0, knee); ank.attach(sh);
+      return [hip, knee, ank];
     }
     var L = leg(-1), Rg = leg(1);
     add(G.pelvis, gown ? cloth : pants, 0, 0.7, 0).scale.set(fem ? 1.08 : 1, 1, 0.82);
@@ -732,7 +742,8 @@ body { margin: 0; background: var(--night); color: var(--ink); font-family: var(
       var palm = add(G.palm, skin, 0, -0.25, 0.004, el); palm.scale.set(0.72, 1.12, 0.52);
       var fg = add(G.fingers, skin, 0, -0.29, 0.01, el, false); fg.scale.set(1.25, 1, 0.62); fg.rotation.x = 0.35;
       var th = add(G.thumb, skin, side * -0.026, -0.235, 0.016, el); th.rotation.z = side * 0.6;
-      return [sh, el];
+      var wr = pivot(0, -0.225, 0, el); el.updateMatrixWorld(true); [palm, th, fg].forEach(function (h) { wr.attach(h); });
+      return [sh, el, wr];
     }
     var AL = arm(-1), AR = arm(1);
     var tr = add(G.trap, cloth, 0, 1.055, -0.01); tr.scale.set(fem ? 1.45 : 1.7, 0.42, 0.8);
@@ -839,11 +850,22 @@ body { margin: 0; background: var(--night); color: var(--ink); font-family: var(
     if (ex.indexOf('sling') >= 0) { add(G.sling, smat(0xF4F2EC), 0, -0.13, 0.03, AR[1]); }
     if (ex.indexOf('pregnant') >= 0) add(G.belly, cloth, 0, 0.83, 0.07).scale.set(0.95, 1.05, 0.85);
     if (o.child) head.scale.setScalar(1.1); else { head.scale.setScalar(0.82); head.position.y = 1.192; }
+    // ---- skeleton: pelvis carries the legs and skirts; spine carries the trunk; chest carries arms, neck and head
+    g.updateMatrixWorld(true);
+    var pelvisJ = new T.Group(); pelvisJ.position.set(0, 0.72, 0); var spineJ = new T.Group(); spineJ.position.set(0, 0.74, 0); var chestJ = new T.Group(); chestJ.position.set(0, 0.22, 0); spineJ.add(chestJ);
+    var kids = g.children.slice(); g.add(pelvisJ); g.add(spineJ); g.updateMatrixWorld(true);
+    var bb = new T.Box3(), cv = new T.Vector3();
+    kids.forEach(function (c) {
+      if (c === torso) { spineJ.attach(c); return; }
+      bb.setFromObject(c); if (bb.isEmpty()) cv.copy(c.position); else bb.getCenter(cv);
+      var y = c === L[0] || c === Rg[0] ? 0 : (c === AL[0] || c === AR[0] || c === head ? 2 : cv.y);
+      if (y < 0.79) pelvisJ.attach(c); else if (y < 0.965) spineJ.attach(c); else chestJ.attach(c);
+    });
     g.scale.setScalar(scale || 1);
     var rootG = new T.Group(); rootG.add(g);
     var ring = null;
     if (o.ring !== false) { ring = new T.Mesh(G.ring, new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0 })); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.04; rootG.add(ring); }
-    return { cloths: cloths, habitKind: o.habit || null, habitT: 3 + Math.random() * 6, gait: gown ? Object.assign({}, GAITS[o.gait] || GAITS.normal, { stride: (GAITS[o.gait] || GAITS.normal).stride * 0.55 }) : (GAITS[o.gait] || GAITS.normal), root: rootG, fig: fig, torso: torso, ring: ring, legL: L[0], kneeL: L[1], legR: Rg[0], kneeR: Rg[1], armL: AL[0], elbowL: AL[1], armR: AR[0], elbowR: AR[1], head: head, face: face, blink: Math.random() * 4, breath: Math.random() * 6 };
+    return { cloths: cloths, habitKind: o.habit || null, habitT: 3 + Math.random() * 6, gait: gown ? Object.assign({}, GAITS[o.gait] || GAITS.normal, { stride: (GAITS[o.gait] || GAITS.normal).stride * 0.55 }) : (GAITS[o.gait] || GAITS.normal), root: rootG, fig: fig, torso: torso, ring: ring, legL: L[0], kneeL: L[1], legR: Rg[0], kneeR: Rg[1], armL: AL[0], elbowL: AL[1], armR: AR[0], elbowR: AR[1], ankleL: L[2], ankleR: Rg[2], wristL: AL[2], wristR: AR[2], pelvis: pelvisJ, spine: spineJ, chest: chestJ, child: !!o.child, head: head, face: face, blink: Math.random() * 4, breath: Math.random() * 6 };
   }
 
   function express(m, kind, dt) {
@@ -866,15 +888,49 @@ body { margin: 0; background: var(--night); color: var(--ink); font-family: var(
     if (m.torso) m.torso.scale.set(1 + Math.sin(m.breath) * 0.012, 1, 0.72 + Math.sin(m.breath) * 0.015);
   }
 
+  // the body solver: gait, pelvis, spine and chest, feet and hands. Pages pose the arms; this does the rest.
   function bend(m, walk, phase, o) {
     o = o || {};
-    if (o.sit) { m.kneeL.rotation.x = m.kneeR.rotation.x = 1.45; }
-    else if (o.swim) { m.kneeL.rotation.x = 0.5 + Math.sin(phase * 2) * 0.3; m.kneeR.rotation.x = 0.5 - Math.sin(phase * 2) * 0.3; }
-    else { m.kneeL.rotation.x = Math.max(0, Math.sin(phase + 1.2)) * 1.0 * walk + 0.04; m.kneeR.rotation.x = Math.max(0, Math.sin(phase + 1.2 + Math.PI)) * 1.0 * walk + 0.04; }
-    var eb = o.elbow != null ? o.elbow : -0.3 - walk * 0.3;
-    if (!o.sit && !o.swim && walk < 0.05) { m.idleT = (m.idleT || Math.random() * 10) + 0.016; m.fig.rotation.z = Math.sin(m.idleT * 0.6) * 0.018; m.legL.rotation.z = 0.03; m.legR.rotation.z = -0.02; m.kneeL.rotation.x = 0.08 + Math.max(0, Math.sin(m.idleT * 0.6)) * 0.08; }
-    m.elbowL.rotation.x = eb; m.elbowR.rotation.x = eb;
+    var P = m.pelvis, S = m.spine, C = m.chest, gt = m.gait || GAITS.normal, run = (o.speed || 0) > 2.9 ? Math.min(1, ((o.speed || 0) - 2.9) / 0.8) : 0;
+    if (P) { P.rotation.set(0, 0, 0); S.rotation.set(0, 0, 0); C.rotation.set(0, 0, 0); }
+    var eb = o.elbow;
+    if (o.sit) {
+      m.kneeL.rotation.x = m.kneeR.rotation.x = 1.45;
+      if (P) { S.rotation.x = 0.06; m.ankleL.rotation.x = -(m.legL.rotation.x + m.kneeL.rotation.x) * 0.9; m.ankleR.rotation.x = -(m.legR.rotation.x + m.kneeR.rotation.x) * 0.9; }
+    } else if (o.swim) {
+      m.kneeL.rotation.x = 0.5 + Math.sin(phase * 2) * 0.3; m.kneeR.rotation.x = 0.5 - Math.sin(phase * 2) * 0.3;
+      if (P) { m.ankleL.rotation.x = m.ankleR.rotation.x = 0.6; S.rotation.y = Math.sin(phase * 2) * 0.12; }
+    } else if (walk > 0.05) {
+      var A = (0.5 + run * 0.25) * walk * gt.stride, pl = phase, pr = phase + Math.PI;
+      m.legL.rotation.x = Math.sin(pl) * A - 0.07 * walk - run * 0.05; m.legR.rotation.x = Math.sin(pr) * A - 0.07 * walk - run * 0.05;
+      m.legL.rotation.z = -0.02; m.legR.rotation.z = 0.02;
+      var kneeOf = function (p2) { return 0.05 + Math.pow(Math.max(0, Math.sin(p2 - 0.6)), 1.6) * (1.0 + run * 0.8) * walk * gt.stride + Math.pow(Math.max(0, Math.cos(p2 - 5.1)), 4) * 0.16 * walk; };
+      m.kneeL.rotation.x = kneeOf(pl); m.kneeR.rotation.x = kneeOf(pr);
+      if (P) {
+        var footOf = function (hip, kn, p2) { return -(hip + kn) * 0.92 + Math.pow(Math.max(0, Math.sin(p2 - 0.3)), 2) * 0.45 * walk + Math.min(0, Math.sin(p2)) * 0.2 * walk; };
+        m.ankleL.rotation.x = footOf(m.legL.rotation.x, m.kneeL.rotation.x, pl); m.ankleR.rotation.x = footOf(m.legR.rotation.x, m.kneeR.rotation.x, pr);
+        P.rotation.y = Math.sin(phase) * 0.11 * walk * gt.stride; P.rotation.z = Math.sin(phase) * 0.045 * walk;
+        S.rotation.y = -P.rotation.y * 0.5; S.rotation.x = run * 0.18; S.rotation.z = -P.rotation.z * 0.6;
+        C.rotation.y = -P.rotation.y * 0.9; C.rotation.x = Math.abs(Math.cos(phase)) * 0.02 * walk;
+        m.head.rotation.y -= (S.rotation.y + C.rotation.y + P.rotation.y) * 0.85; m.head.rotation.x -= C.rotation.x + S.rotation.x * 0.7;
+      }
+      if (eb == null) { m.elbowL.rotation.x = -0.22 - Math.max(0, -m.armL.rotation.x) * 0.55 - run * 1.0; m.elbowR.rotation.x = -0.22 - Math.max(0, -m.armR.rotation.x) * 0.55 - run * 1.0; }
+    } else {
+      m.idleT = (m.idleT || Math.random() * 10) + 0.016;
+      var sh = Math.sin(m.idleT * 0.55), shift = sh * (m.child ? 0.02 : 0.03);
+      m.legL.rotation.z = 0.03 + shift * 0.5; m.legR.rotation.z = -0.03 + shift * 0.5;
+      m.kneeL.rotation.x = 0.04 + Math.max(0, sh) * 0.1; m.kneeR.rotation.x = 0.04 + Math.max(0, -sh) * 0.1;
+      if (P) {
+        P.rotation.z = shift; S.rotation.z = -shift * 0.7; C.rotation.z = -shift * 0.3;
+        m.breath = m.breath || 0; C.rotation.x = Math.sin(m.breath) * 0.012; S.rotation.x = 0.01;
+        m.ankleL.rotation.x = -(m.legL.rotation.x + m.kneeL.rotation.x); m.ankleR.rotation.x = -(m.legR.rotation.x + m.kneeR.rotation.x);
+      } else m.fig.rotation.z = shift * 0.6;
+      if (eb == null) eb = -0.14;
+    }
+    if (eb != null) { m.elbowL.rotation.x = eb; m.elbowR.rotation.x = eb; }
+    if (m.wristL) { m.wristL.rotation.x = -m.elbowL.rotation.x * 0.12 + 0.05; m.wristR.rotation.x = -m.elbowR.rotation.x * 0.12 + 0.05; m.wristL.rotation.z = 0.08; m.wristR.rotation.z = -0.08; }
   }
+
 
   var SKIN = [0xE0B896, 0xC68E64, 0x8D5A3B, 0xF0CFAE, 0xA8714C, 0x6E4630];
   // roster entry -> builder look, with defaults by group so the whole ship dresses consistently
@@ -958,7 +1014,7 @@ body { margin: 0; background: var(--night); color: var(--ink); font-family: var(
     return true;
   }
   // ---- polish: smoothed joints, wet clothes and hair, shivering
-  var JOINTS = ['legL', 'kneeL', 'legR', 'kneeR', 'armL', 'elbowL', 'armR', 'elbowR', 'torso', 'head'];
+  var JOINTS = ['legL', 'kneeL', 'legR', 'kneeR', 'armL', 'elbowL', 'armR', 'elbowR', 'torso', 'head', 'pelvis', 'spine', 'chest', 'ankleL', 'ankleR', 'wristL', 'wristR'];
   function look(m, wx, wz, k) {
     if (!m.face || !m.face.pL) return; var fig = m.fig, rp = m.root.position, a = Math.atan2(wx - rp.x, wz - rp.z) - fig.rotation.y; a = Math.atan2(Math.sin(a), Math.cos(a));
     var head = Math.max(-0.7, Math.min(0.7, a)) * (k == null ? 1 : k), eyes = Math.max(-0.45, Math.min(0.45, a - head * 0.6));
