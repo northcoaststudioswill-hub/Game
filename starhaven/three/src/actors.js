@@ -53,7 +53,7 @@
       if (I.take('dodge')) startRoll(p, mx, mz, mag);
     } else if (p.state === 'hurt') { if (p.t - p.st > 0.35) p.state = 'free'; p.pos.x += p.kx * dt; p.pos.z += p.kz * dt; p.kx *= 0.9; p.kz *= 0.9; }
     // ---- moving
-    const canMove = p.state === 'free' || p.state === 'bow' || p.state === 'scripted';
+    const canMove = p.state === 'free' || p.state === 'bow' || p.state === 'scripted', ox = p.pos.x, oz = p.pos.z;
     const top = p.state === 'bow' ? T.walk * 0.6 : (mag < 0.62 ? T.walk * (mag / 0.62) : T.walk + (T.run - T.walk) * ((mag - 0.62) / 0.38));
     const tvx = canMove ? (mag > 0 ? mx / mag * top : 0) : 0, tvz = canMove ? (mag > 0 ? mz / mag * top : 0) : 0;
     p.vx = S.damp(p.vx, tvx, T.accel, dt); p.vz = S.damp(p.vz, tvz, T.accel, dt);
@@ -62,10 +62,12 @@
     if (p.state === 'free' && p.speed > 0.3) p.yaw = S.dampAng(p.yaw, Math.atan2(p.vx, p.vz), T.turn, dt);
     // ---- the ground and walls
     const r = S.world.resolve(p.pos.x, p.pos.z, 0.38); p.pos.x = r[0]; p.pos.z = r[1];
-    p.pos.y = S.damp(p.pos.y, S.world.height(p.pos.x, p.pos.z), 20, dt);
+    if (S.world.creekBlocked(p.pos.x, p.pos.z) && !S.world.creekBlocked(ox, oz)) {   // the ice is too thin to bear her
+      p.pos.x = ox; p.pos.z = oz; p.vx *= -0.3; p.vz *= -0.3; if (!p.iceT || p.t - p.iceT > 1.2) { p.iceT = p.t; S.audio.sfx('crack'); S.story.event('thinIce'); } }
+    const gh = S.world.height(p.pos.x, p.pos.z); p.pos.y = S.damp(p.pos.y, S.world.onBridge(p.pos.x, p.pos.z) ? Math.max(gh, S.world.bridgeY(p.pos.x)) : gh, 20, dt);
     // ---- her figure
     const f = p.fig; f.group.position.copy(p.pos); f.group.rotation.y = p.yaw;
-    const a = f.anim; a.speed = p.state === 'free' || p.state === 'bow' || p.state === 'scripted' ? p.speed : 0; a.armed = S.flags.armed && (A.wolves.some(w => !w.dead && w.aggro));
+    const a = f.anim; a.speed = p.state === 'free' || p.state === 'bow' || p.state === 'scripted' ? p.speed : 0; a.armed = A.wolves.some(w => !w.dead && w.aggro);
     a.mode = p.state === 'attack' ? 'attack' : p.state === 'roll' ? 'roll' : p.state === 'bow' ? 'bow' : p.state === 'hurt' ? 'hurt' : (p.pose || 'idle');
     a.k = p.state === 'bow' ? p.draw : p.k; a.combo = p.combo; a.aimPitch = p.state === 'bow' ? S.clamp(-(S.cam.pitch - 0.3) * 0.6, -0.5, 0.6) : 0; a.speaking = p.speaking;
     if (p.inv <= 0) p.blink = false; f.group.visible = !(p.blink && p.inv > 0 && Math.floor(p.inv * 14) % 2 && p.state !== 'roll');   // she flickers only after being hurt
@@ -78,7 +80,7 @@
   function startRoll(p, mx, mz, mag) {
     if (p.cool > 0) return; p.state = 'roll'; p.st = p.t; p.k = 0; p.inv = Math.max(p.inv, S.T.rollTime * 0.8);
     // a dodge made as a wolf springs (or is about to): time slows, and her next cut counters for double
-    const close = A.wolves.find(w => !w.dead && ((w.state === 'lunge' && w.t - w.st < 0.3) || (w.state === 'crouch' && w.t - w.st > 0.3)) && Math.hypot(w.pos.x - p.pos.x, w.pos.z - p.pos.z) < 4.2);
+    const close = A.wolves.find(w => !w.dead && ((w.state === 'lunge' && w.t - w.st < 0.3) || (w.state === 'crouch' && w.t - w.st > (w.cr || 0.55) - 0.25)) && Math.hypot(w.pos.x - p.pos.x, w.pos.z - p.pos.z) < 4.2 * (w.size || 1));
     if (close) { p.counter = 1.6; p.inv = Math.max(p.inv, 0.6); S.fx.slow(0.3, 0.45); S.fx.burst(v3(p.pos.x, p.pos.y + 0.9, p.pos.z), ['#3ab8ff', '#9fe8ff'], 16, 3, 0.3, { life: 0.45 }); S.audio.sfx('chime'); S.cam.shake(0.25);
       if (!S.flags.toldCounter) { S.flags.toldCounter = true; S.ui.toast('Perfect dodge! Strike now to counter'); } A.perfect = (A.perfect || 0) + 1; }
     if (mag > 0.2) { p.rdx = mx / mag; p.rdz = mz / mag; } else { p.rdx = Math.sin(p.yaw); p.rdz = Math.cos(p.yaw); }
@@ -89,7 +91,7 @@
     const fx = Math.sin(p.yaw), fz = Math.cos(p.yaw);
     for (const w of A.wolves) {
       if (w.dead || p.hit[w.id]) continue; const dx = w.pos.x - p.pos.x, dz = w.pos.z - p.pos.z, d = Math.hypot(dx, dz);
-      if (d > S.T.attackReach + 0.6) continue; if (d > 0.4 && Math.acos(S.clamp((dx * fx + dz * fz) / d, -1, 1)) > S.T.attackArc * 0.5 + 0.3) continue;
+      if (d > S.T.attackReach + 0.6 * (w.size || 1)) continue; if (d > 0.4 && Math.acos(S.clamp((dx * fx + dz * fz) / d, -1, 1)) > S.T.attackArc * 0.5 + 0.3) continue;
       const fin = p.combo === 2, ctr = p.counter > 0; let dmg = fin ? 2 : 1; if (ctr) { dmg *= 2; p.counter = 0; }
       p.hit[w.id] = 1; A.hurtWolf(w, dmg, dx / (d || 1), dz / (d || 1)); S.audio.sfx('hit');
       const at = v3(w.pos.x - dx / (d || 1) * 0.3, w.pos.y + 0.75, w.pos.z - dz / (d || 1) * 0.3), dir = v3(dx / (d || 1), 0, dz / (d || 1));
@@ -116,13 +118,15 @@
     }
     const sp = S.T.arrowSpeed * (0.55 + p.draw * 0.45), g = S.props.arrow(); g.position.copy(from); S.gfx.scene.add(g);
     A.arrows.push({ g, pos: from, vel: dir.multiplyScalar(sp), life: 2.5, full: p.draw >= 1 });
+    if (p.draw >= 1 && S.flags.silver) g.traverse(o => { if (o.isMesh && !o.userData.isInk) o.material = S.gfx.glow('#e8f0ff'); });   // a silver head
   }
   A.updateArrows = function (dt) {
     for (const a of A.arrows) {
       if (a.dead) continue; a.life -= dt; a.vel.y -= 4 * dt; a.pos.addScaledVector(a.vel, dt); a.g.position.copy(a.pos); a.g.lookAt(a.pos.x + a.vel.x, a.pos.y + a.vel.y, a.pos.z + a.vel.z);
       if (a.life < 2.46) S.fx.mote(a.pos, a.full ? '#ffd040' : '#b8c4ff', a.full ? 0.16 : 0.1, 0.22);   // a streak of light behind it
       let hit = false;
-      for (const w of A.wolves) if (!w.dead && Math.hypot(w.pos.x - a.pos.x, w.pos.z - a.pos.z) < 0.8 && Math.abs(w.pos.y + 0.5 - a.pos.y) < 0.8) { A.hurtWolf(w, 2, a.vel.x / 30, a.vel.z / 30); hit = true; }
+      for (const w of A.wolves) { const s = w.size || 1; if (!w.dead && Math.hypot(w.pos.x - a.pos.x, w.pos.z - a.pos.z) < 0.8 * s && Math.abs(w.pos.y + 0.5 * s - a.pos.y) < 0.8 * s) { A.hurtWolf(w, a.full && S.flags.silver ? 5 : 2, a.vel.x / 30, a.vel.z / 30); hit = true; } }
+      const kn = A.knot; if (kn && !kn.gone && a.pos.distanceTo(kn.pos) < 0.75) { hit = true; kn.gone = true; S.world.cutKnot(); }
       const st = A.star; if (st && !st.fallen && a.pos.distanceTo(st.g.position) < 1.0) { hit = true; S.story.starHit(); }
       if (hit || a.life < 0 || a.pos.y < S.world.height(a.pos.x, a.pos.z)) { a.dead = true; if (hit || a.life < 0) S.gfx.scene.remove(a.g); }
     }
@@ -151,8 +155,8 @@
   };
 
   // ---------------------------------------------------------------- wolves
-  function wolfModel() {
-    const g = new THREE.Group(), body = new THREE.Group(), eyes = []; g.add(body); const fur = '#7a8296', furD = '#565e72', furL = '#aab2c6';
+  function wolfModel(o) {
+    o = o || {}; const g = new THREE.Group(), body = new THREE.Group(), eyes = []; g.add(body); const fur = o.fur || '#7a8296', furD = o.furD || '#565e72', furL = o.furL || '#aab2c6';
     const torso = S.gfx.mesh(new THREE.CapsuleGeometry(0.28, 0.7, 4, 10), fur); torso.rotation.x = Math.PI / 2; torso.position.y = 0.62; body.add(torso);
     const ruff = S.gfx.mesh(new THREE.SphereGeometry(0.34, 10, 8), furL); ruff.position.set(0, 0.72, 0.38); ruff.scale.set(1, 0.95, 0.8); body.add(ruff);
     const head = new THREE.Group(); head.position.set(0, 0.86, 0.66); body.add(head);
@@ -164,20 +168,32 @@
     const legs = [];
     for (const [x, z] of [[-0.15, 0.4], [0.15, 0.4], [-0.15, -0.38], [0.15, -0.38]]) { const j = new THREE.Group(); j.position.set(x, 0.62, z); body.add(j); const l = S.gfx.mesh(new THREE.CylinderGeometry(0.06, 0.045, 0.62, 6), furD); l.position.y = -0.31; j.add(l); legs.push(j); }
     const tail = new THREE.Group(); tail.position.set(0, 0.7, -0.62); body.add(tail); const tm = S.gfx.mesh(new THREE.ConeGeometry(0.1, 0.55, 7), fur); tm.rotation.x = -Math.PI / 2 - 0.5; tm.position.z = -0.25; tail.add(tm);
+    if (o.mane) for (let i = 0; i < 9; i++) { const a = -1.6 + i * 0.4, sp = S.gfx.mesh(new THREE.SphereGeometry(0.17 - Math.abs(a) * 0.025, 8, 6), furL); sp.position.set(Math.sin(a) * 0.3, 0.74 + Math.cos(a) * 0.2, 0.34 - Math.abs(a) * 0.08); sp.scale.set(1, 0.85, 1.3); body.add(sp); }   // a thick white ruff round its neck
+    if (o.scar) { const sc = new THREE.Mesh(new THREE.PlaneGeometry(0.04, 0.22), S.gfx.glow('#3a2840')); sc.position.set(0.1, 0.06, 0.2); sc.rotation.set(-0.3, 0.5, 0.4); head.add(sc); }
     const sh = S.gfx.blob(0.6); sh.position.y = 0.02; g.add(sh);
     g.userData = { body, head, legs, tail, eyes }; return g;
   }
-  A.addWolf = function (x, z) {
-    const g = wolfModel(); S.gfx.scene.add(g);
-    const w = { id: 'w' + A.wolves.length, g, pos: v3(x, S.world.height(x, z), z), yaw: 0, hp: 4, state: 'prowl', t: Math.random() * 3, st: 0, ph: 0, aggro: false, aimY: 0.6, h: 1, home: v3(x, 0, z) };
+  A.addWolf = function (x, z, o) {
+    o = o || {}; const g = wolfModel(o); S.gfx.scene.add(g); if (o.size) g.scale.setScalar(o.size);
+    const w = { id: 'w' + A.wolves.length, g, pos: v3(x, S.world.height(x, z), z), yaw: o.yaw || 0, hp: o.hp || 4, maxHp: o.hp || 4, state: o.boss ? 'sleep' : 'prowl', t: Math.random() * 3, st: 0, ph: 0, aggro: false, aimY: 0.6 * (o.size || 1), h: o.size || 1, size: o.size || 1, boss: !!o.boss, name: o.name, home: v3(x, 0, z) };
     A.wolves.push(w); return w;
   };
   A.hurtWolf = function (w, dmg, nx, nz) {
-    if (w.dead) return; w.hp -= dmg; w.flash = 0.15; w.kx = nx * 5; w.kz = nz * 5; w.aggro = true; S.fx.flash(w.g, 0.09); S.fx.unwarn(w);
+    if (w.dead) return;
+    if (w.boss) {   // the alpha does not flinch mid-spring; winded, it takes a cut and a half
+      if (w.state === 'pant') dmg = Math.ceil(dmg * 1.5); w.hp -= dmg; w.flash = 0.15; S.fx.flash(w.g, 0.09); S.ui.boss(w);
+      if (!w.aggro) wakeBoss(w);
+      if (w.hp <= 0) { w.dead = true; w.state = 'dead'; w.st = w.t; S.fx.unwarn(w); S.audio.sfx('howl'); S.fx.slow(0.25, 0.8); S.cam.shake(1); S.ui.boss(null); S.story.event('bossDown', w); }
+      else if (w.state !== 'lunge' && w.state !== 'crouch') { w.kx = nx * 2; w.kz = nz * 2; if (w.state !== 'pant') { w.state = 'hurt'; w.st = w.t; } S.audio.sfx('growl'); }
+      return;
+    }
+    w.hp -= dmg; w.flash = 0.15; w.kx = nx * 5; w.kz = nz * 5; w.aggro = true; S.fx.flash(w.g, 0.09); S.fx.unwarn(w);
     if (w.hp <= 0) { w.dead = true; w.state = 'dead'; w.st = w.t; S.audio.sfx('yelp'); S.story.event('wolfDown', w); }
     else if (w.hp <= 1 && !w.fled) { w.state = 'flee'; w.st = w.t; w.fled = true; S.audio.sfx('yelp'); S.story.event('wolfFled', w); }
     else { w.state = 'hurt'; w.st = w.t; S.audio.sfx('yelp'); }
   };
+  function wakeBoss(w) { w.aggro = true; w.state = 'roar'; w.st = w.t; S.audio.sfx('howl'); S.cam.shake(0.7); S.ui.boss(w); S.cam.lock = w; S.story.event('bossWake', w); }   // the camera turns to it
+  A.wakeBoss = wakeBoss;
   A.updateWolves = function (dt) {
     const p = A.player;
     for (const w of A.wolves) {
@@ -186,6 +202,24 @@
       let sp = 0;
       if (w.state === 'dead') { U.body.rotation.z = S.damp(U.body.rotation.z, 1.5, 6, dt); U.body.position.y = S.damp(U.body.position.y, -0.35, 6, dt); if (w.t - w.st > 4) { w.gone = true; S.gfx.scene.remove(g); } }
       else {
+        if (w.boss) { const s = w.size;   // the alpha: asleep at the den until she comes close, then a chain of springs, then winded
+          if (w.state === 'sleep') { U.body.position.y = -0.22; U.head.rotation.x = 0.5; U.body.rotation.x = 0.1; if (d < 11 && p.control) wakeBoss(w); }
+          else if (w.state === 'roar') { w.yaw = S.dampAng(w.yaw, face, 6, dt); U.head.rotation.x = -0.6; U.body.rotation.x = -0.15; U.body.position.y = 0; if (w.t - w.st > 1.2) { w.state = 'circle'; w.st = w.t; } }
+          else if (w.state === 'circle') { const tang = face + Math.PI / 2; let mx = Math.sin(tang), mz = Math.cos(tang); mx += dx / d * (d - 7) * 0.5; mz += dz / d * (d - 7) * 0.5; w.yaw = S.dampAng(w.yaw, Math.atan2(mx, mz), 5, dt); sp = 4;
+            if (w.t - w.st > 1.4 && d < 11) { w.state = 'crouch'; w.st = w.t; w.chain = w.hp < w.maxHp / 2 ? 3 : 2; w.cr = 0.75; S.audio.sfx('growl'); } }
+          else if (w.state === 'crouch') { if (!w.warned) { w.warned = true; S.fx.warn(w, w.cr); } w.yaw = S.dampAng(w.yaw, face, 12, dt); if (w.t - w.st > w.cr) { w.state = 'lunge'; w.st = w.t; w.ldx = dx / d; w.ldz = dz / d; } }
+          else if (w.state === 'lunge') { const ls = Math.min(15, d * 2.4 + 6); w.pos.x += w.ldx * ls * dt; w.pos.z += w.ldz * ls * dt; w.yaw = Math.atan2(w.ldx, w.ldz);
+            if (d < 1.0 * s && p.inv <= 0 && p.state !== 'roll') A.hurtPlayer(w.ldx, w.ldz);
+            if (w.t - w.st > 0.42) { w.chain--; if (w.chain > 0) { w.state = 'crouch'; w.st = w.t; w.cr = 0.42; } else { w.state = 'pant'; w.st = w.t; S.ui.toast('It is winded. Now!'); } } }
+          else if (w.state === 'pant') { w.yaw = S.dampAng(w.yaw, face, 2, dt); if (w.t - w.st > 2.2) { w.state = 'circle'; w.st = w.t; } }
+          else if (w.state === 'hurt') { w.pos.x += w.kx * dt; w.pos.z += w.kz * dt; w.kx *= 0.85; w.kz *= 0.85; if (w.t - w.st > 0.25) { w.state = 'circle'; w.st = w.t; } }
+          if (sp) { w.pos.x += Math.sin(w.yaw) * sp * dt; w.pos.z += Math.cos(w.yaw) * sp * dt; }
+          const r = S.world.resolve(w.pos.x, w.pos.z, 0.5 * s); w.pos.x = r[0]; w.pos.z = r[1];
+          w.ph += dt * (sp + (w.state === 'lunge' ? 12 : 0)) * 1.6; const sn = Math.sin(w.ph);
+          U.legs.forEach((l, i) => { l.rotation.x = w.state === 'sleep' ? 1.3 : (i === 0 || i === 3 ? sn : -sn) * Math.min(0.8, (sp + (w.state === 'lunge' ? 8 : 0)) * 0.12); });
+          if (w.state !== 'sleep' && w.state !== 'roar') { U.body.position.y = w.state === 'crouch' ? -0.2 : w.state === 'pant' ? -0.12 + Math.sin(w.t * 14) * 0.03 : Math.abs(Math.cos(w.ph)) * 0.04; U.body.rotation.x = w.state === 'crouch' ? 0.15 : w.state === 'lunge' ? -0.15 : 0; U.head.rotation.x = w.state === 'crouch' ? 0.35 : w.state === 'pant' ? 0.45 : 0; }
+          U.tail.rotation.x = Math.sin(w.t * 2) * 0.15;
+        } else {
         if (!w.aggro && d < 13 && S.flags.wolvesAwake) { w.aggro = true; w.state = 'circle'; w.st = w.t; S.audio.sfx('growl'); }
         if (w.state === 'prowl') { const a = w.t * 0.3; const tx = w.home.x + Math.cos(a) * 4, tz = w.home.z + Math.sin(a) * 4; w.yaw = S.dampAng(w.yaw, Math.atan2(tx - w.pos.x, tz - w.pos.z), 3, dt); sp = 1.2; }
         else if (w.state === 'circle') {   // round her at a distance, waiting for an opening
@@ -206,6 +240,7 @@
         U.legs.forEach((l, i) => { l.rotation.x = (i === 0 || i === 3 ? s : -s) * Math.min(0.8, (sp + (w.state === 'lunge' ? 8 : 0)) * 0.12); });
         U.body.position.y = w.state === 'crouch' ? -0.18 : Math.abs(Math.cos(w.ph)) * 0.04; U.body.rotation.x = w.state === 'crouch' ? 0.15 : w.state === 'lunge' ? -0.12 : 0;
         U.tail.rotation.x = w.state === 'flee' ? 0.9 : Math.sin(w.t * 3) * 0.15; U.head.rotation.x = w.state === 'crouch' ? 0.35 : 0;
+        }
       }
       if (w.warned && w.state !== 'crouch') { w.warned = false; S.fx.unwarn(w); }
       { const hot = w.state === 'crouch' || w.state === 'lunge'; if (hot !== !!w.hotEyes) { w.hotEyes = hot; for (const e of U.eyes) e.isSprite ? (e.material.color.set(hot ? '#ff4a5a' : '#ffd27a'), e.scale.setScalar(hot ? 0.4 : 0.18)) : (e.material = S.gfx.glow(hot ? '#ff5a6a' : '#ffd27a')); } }   // their eyes go red when they mean to spring
@@ -236,5 +271,5 @@
     const d = A.player ? A.player.pos.distanceTo(g.position) : 99; S.audio.ambience(S.world.areaAt(A.player.pos.x).id === 'wood' ? 1 : 0.6, s.fallen ? 0 : S.clamp(1 - d / 40, 0, 1), s.t);
   };
   // what the lock can hold: the wolves that are still standing, and the star
-  A.targets = function () { const t = A.wolves.filter(w => !w.dead && !w.gone); if (A.star && !A.star.fallen) t.push(A.star); return t; };
+  A.targets = function () { const t = A.wolves.filter(w => !w.dead && !w.gone && (w.aggro || !w.boss)); if (A.star && !A.star.fallen) t.push(A.star); if (A.knot && !A.knot.gone) t.push(A.knot); return t; };
 })(window.SH);

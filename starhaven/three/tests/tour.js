@@ -26,7 +26,7 @@ const { chromium } = require('playwright'); const path = require('path'); const 
   await ev(() => { const p = SH.actors.player; p.pos.set(78, 0, -13.6); SH.cam.snapBehind(); SH.story.interact(); }); await until(() => !SH.story.busy);
   await page.waitForTimeout(1800); await shot('06-wolves');
   await ev(() => { SH.cam.toggleLock(); SH.input.press('attack'); }); await page.waitForTimeout(250); await shot('07-cut');
-  await ev(() => { for (const w of SH.actors.wolves) SH.actors.hurtWolf(w, 9, 1, 0); }); await until(() => !SH.story.busy && SH.story.step === 'hum');
+  await ev(() => { for (const w of SH.actors.wolves) if (!w.boss) SH.actors.hurtWolf(w, 9, 1, 0); }); await until(() => !SH.story.busy && SH.story.step === 'hum');
   await ev(() => { const p = SH.actors.player; p.pos.set(95, 0, 0); p.yaw = Math.PI / 2; SH.cam.snapBehind(); }); await page.waitForTimeout(400);
   await ev(() => { SH.test.hold = 600; }); await page.waitForTimeout(700); await shot('08-star-reveal');
   await until(() => !SH.story.busy && SH.story.step === 'star');

@@ -60,6 +60,12 @@ body.fulldraw #aim i { background: #ffffff; box-shadow: 0 0 0 1px var(--ink), 0 
 #names.on { display: flex; }
 #names s { text-decoration: none; width: 9px; height: 12px; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); background: #4a4670; }
 #names s.got { background: var(--gold); }
+#boss { position: absolute; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); translate: -50% 0; width: min(420px, 56vw); text-align: center; opacity: 0; transition: opacity .4s; }
+#boss.on { opacity: 1; }
+#boss b { display: inline-block; font: 800 11px var(--display); letter-spacing: .3em; color: var(--cream); background: var(--plate); padding: 2px 10px; box-shadow: 0 0 0 1px var(--ink); margin-bottom: 5px; }
+#boss span { display: block; height: 9px; background: #2a2440; box-shadow: 0 0 0 1px var(--ink), 0 0 0 2px var(--gold-d), 0 0 0 3px var(--ink); }
+#boss i { display: block; height: 100%; width: 100%; background: linear-gradient(#ff8a7a, #d8405a); transition: width .25s; }
+body.touch #boss { bottom: auto; top: calc(max(12px, env(safe-area-inset-top)) + 44px); }
 #fps { position: absolute; right: 10px; bottom: 6px; font: 700 11px var(--display); color: var(--cream); background: rgba(10,8,24,.7); padding: 1px 6px; }
 
 /* ---- touch controls */
@@ -175,6 +181,7 @@ body.talking #touch { display: none !important; }
   <div id="toast"></div>
   <div id="aim"><i></i><i></i><i></i><i></i><b></b></div>
   <div id="names"></div>
+  <div id="boss"><b></b><span><i></i></span></div>
   <div id="fps" hidden></div>
 </div>
 <div id="touch">
@@ -730,6 +737,9 @@ window.SH = window.SH || {};
       case 'growl': tone(90, 0.5, 'sawtooth', 0.05, -30); hiss(0.4, 0.03, 300); break;
       case 'yelp': tone(700, 0.18, 'square', 0.05, 400); break;
       case 'snare': tone(420, 0.1, 'triangle', 0.05, 200); break;
+      case 'crack': tone(1400, 0.06, 'square', 0.04, -900); hiss(0.18, 0.07, 4200, 1500); tone(900, 0.05, 'square', 0.03, -600, 0.09); break;   // ice giving
+      case 'thud': tone(70, 0.6, 'sine', 0.12, -40); hiss(0.5, 0.09, 400, 120); break;
+      case 'howl': tone(300, 1.6, 'sawtooth', 0.04, 260); tone(302, 1.6, 'sine', 0.05, 250, 0.05); break;
       case 'stair': for (let i = 0; i < 12; i++) tone(262 * Math.pow(2, i / 12), 0.5, 'sine', 0.035, 0, i * 0.18); break;
     }
   };
@@ -1750,6 +1760,8 @@ window.SH = window.SH || {};
     // glade with the way in from the road. (A wood too thick to see through is a wood the camera gets lost in.)
     const SN = [[50, 12], [79, -15], [99, 17]];
     // five lost names, each in its own small clearing off the paths, for anyone who wanders
+    W.den = { x: 129, z: -27, r: -0.7 };   // facing back toward the glade
+    SN.push([W.den.x, W.den.z], [W.den.x - 4, W.den.z + 5]);
     W.names = [[44, -25, 0.6], [55, 31, 2.6], [76, 32, -2.4], [108, -31, 0.2], [133, 22, -2.0]].map(([x, z, r], i) => ({ id: 'n' + i, x, z, r }));
     SN.push(...W.names.map(n => [n.x, n.z]));
     const clear = (x, z) => (x > 20 && x < 126 && Math.abs(z - W.roadZ(x)) < 7.5) || W.isCreek(x, z) || Math.hypot(x - 114, z) < 17 || Math.hypot(x - 90, z + 26) < 10 || flatSq(x, z) > 0 || SN.some(([a, b]) => Math.hypot(x - a, z - b) < 9) || (x > 96 && x < 116 && Math.abs(z) < 8);
@@ -1769,7 +1781,32 @@ window.SH = window.SH || {};
     // the frozen creek: an ice sheet, and a fallen log across it where the road crosses
     { const ice = new THREE.Mesh(new THREE.PlaneGeometry(6.5, 110, 1, 30), S.gfx.mat('#b8d4ee', { op: 0.85 })); ice.rotation.x = -Math.PI / 2; ice.position.set(64, -1.05, 0);
       const ip = ice.geometry.attributes.position; for (let i = 0; i < ip.count; i++) { const zz = -ip.getY(i); ip.setX(i, ip.getX(i) + Math.sin(zz * 0.08) * 3); } ice.geometry.computeVertexNormals(); scene.add(ice); W.ice = ice;
-      const logZ = W.roadZ(64), log = S.gfx.mesh(new THREE.CylinderGeometry(0.45, 0.5, 9, 9), '#5a4030'); log.rotation.z = Math.PI / 2; log.position.set(64 + Math.sin(logZ * 0.08) * 3, W.height(59.5, logZ) + 0.1, logZ); scene.add(log); }
+      // the log bridge at the road has snapped and gone through the ice: two halves, their broken ends in the creek
+      const logZ = W.roadZ(64), lcx = 64 + Math.sin(logZ * 0.08) * 3;
+      for (const sd of [-1, 1]) { const h = S.gfx.mesh(new THREE.CylinderGeometry(0.45, 0.5, 4.4, 9), '#5a4030'); h.rotation.set(0, 0, Math.PI / 2 + sd * 0.28); h.rotation.order = 'YZX'; h.rotation.y = sd * 0.12; h.position.set(lcx + sd * 2.3, W.height(lcx + sd * 2.3, logZ) + 0.1, logZ); scene.add(h);
+        const end = S.gfx.mesh(new THREE.ConeGeometry(0.46, 0.5, 9), '#c8a878'); end.position.y = -sd * 2.35; end.rotation.z = sd > 0 ? Math.PI : 0; h.add(end); }   // splintered ends
+      // a dead pine on the west bank, leaning out over the creek, held back only by an old line frozen to a stake
+      // behind it. Shoot the ice where the line is knotted and it falls across: a new bridge.
+      const bz = logZ + 3.2, bcx = 64 + Math.sin(bz * 0.08) * 3, bx = bcx - 4.6, L = 9.6;
+      const tree = new THREE.Group(); tree.position.set(bx, W.height(bx, bz) - 0.1, bz); tree.rotation.z = -0.42; scene.add(tree);
+      const trunk = S.gfx.mesh(new THREE.CylinderGeometry(0.16, 0.42, L, 9), '#8a7466', { inkW: 1.2 }); trunk.position.y = L / 2; tree.add(trunk);
+      for (let i = 0; i < 7; i++) { const y = 2.6 + i * 0.95, br = S.gfx.mesh(new THREE.CylinderGeometry(0.03, 0.07, 1.6 - i * 0.12, 5), '#7a6456'); br.position.set(0, y, 0); br.rotation.set(0, i * 2.2, 1.05 + (i % 2) * 0.2); br.translateY(0.7); tree.add(br); }
+      const snow = S.gfx.mesh(new THREE.CylinderGeometry(0.1, 0.3, L * 0.7, 7, 1, true, -1.2, 2.4), '#f4f6ff', { ink: false }); snow.position.set(-0.08, L * 0.55, 0); tree.add(snow);
+      W.circle(bx, bz, 0.55, 3);
+      const stake = S.gfx.mesh(new THREE.CylinderGeometry(0.08, 0.1, 1.3, 6), '#4a4a58'); stake.position.set(bx - 3.6, W.height(bx - 3.6, bz) + 0.5, bz); scene.add(stake); W.circle(bx - 3.6, bz, 0.25, 1);
+      const rope = S.gfx.mesh(new THREE.CylinderGeometry(0.035, 0.035, 1, 5), '#c8b48a', { ink: false }); scene.add(rope);
+      const knot = new THREE.Group(); scene.add(knot);
+      const crys = S.gfx.mesh(new THREE.OctahedronGeometry(0.28, 0), '#cfe8ff', { emissive: '#7fb8ff', ei: 0.6 }); crys.scale.set(1, 1.4, 1); knot.add(crys);
+      const gl = S.gfx.glowSprite('#bfe4ff', 1.6, 0.7); knot.add(gl);
+      W.fallTree = { tree, rope, knot, gl, stake, bx, bz, L, ang: -0.42, vel: 0, state: 'held' };
+      placeRope();
+      W.bridge = { bz, x0: bx + 0.3, x1: bx + L - 0.6, on: false };
+    }
+    function placeRope() {
+      const f = W.fallTree; f.tree.updateMatrixWorld(true); const top = new THREE.Vector3(0, 3.4, 0).applyMatrix4(f.tree.matrixWorld), st = f.stake.position.clone(); st.y += 0.55;
+      const mid = top.clone().lerp(st, 0.5), len = top.distanceTo(st); f.rope.position.copy(mid); f.rope.scale.y = len; f.rope.lookAt(st); f.rope.rotateX(Math.PI / 2);
+      f.knot.position.copy(top.clone().lerp(st, 0.28)); f.knotPos = f.knot.position;
+    }
     // the prospectors' dig: iron stakes round the crater and a broken sledge
     for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2, x = 90 + Math.cos(a) * 7.6, z = -26 + Math.sin(a) * 7.6; const st = S.gfx.mesh(new THREE.CylinderGeometry(0.06, 0.08, 1.4, 5), '#4a4a58'); st.rotation.z = Math.sin(a) * 0.2; put(st, x, z).position.y += 0.6; }
     { const sl = S.gfx.mesh(new THREE.BoxGeometry(2.2, 0.3, 1.1), '#6a4a30'); put(sl, 85, -21, 0.7).position.y += 0.2; sl.rotation.z = 0.25; W.circle(85, -21, 1.2, 1); W.things.dig = sl; }
@@ -1778,11 +1815,48 @@ window.SH = window.SH || {};
       { id: 's1', x: 50, z: 12, caught: true }, { id: 's2', x: 79, z: -15, caught: false }, { id: 's3', x: 99, z: 17, caught: false },
     ].map(s => { const g = S.props.snare(s.caught); put(g, s.x, s.z, S.rnd(s.x) * 6); return Object.assign(s, { g }); });
     for (const n of W.names) { n.g = S.props.nameStone(n.x * 7 + n.z); put(n.g, n.x, n.z, n.r); W.circle(n.x, n.z, 0.45, 1.3); }
+    // the den: a mound of rock with a black mouth, deep in the north-east of the wood, bones in the snow round it
+    { const dx = W.den.x, dz = W.den.z, g = new THREE.Group(); put(g, dx, dz, W.den.r);
+      const mound = S.gfx.mesh(new THREE.SphereGeometry(3.6, 14, 9, 0, Math.PI * 2, 0, Math.PI / 2), '#8e8cb0', { inkW: 1.4 }); mound.scale.set(1.25, 0.8, 1); g.add(mound);
+      const cap = S.gfx.mesh(new THREE.SphereGeometry(3.65, 14, 6, 0, Math.PI * 2, 0, 0.7), '#f4f6ff', { ink: false }); cap.scale.set(1.25, 0.8, 1); g.add(cap);
+      const mouth = new THREE.Mesh(new THREE.CircleGeometry(1.25, 16, 0, Math.PI), new THREE.MeshBasicMaterial({ color: '#141022' })); mouth.position.set(0, 0.02, 3.62); g.add(mouth);
+      for (let i = 0; i < 9; i++) { const a = -1.2 + i * 0.3, r = 5 + S.rnd(i * 3.3) * 2.5, bone = S.gfx.mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.5 + S.rnd(i) * 0.3, 5), '#f0eadc', { ink: false }); bone.position.set(Math.sin(a) * r, 0.06, Math.cos(a) * r); bone.rotation.set(Math.PI / 2, 0, S.rnd(i * 7) * 3); g.add(bone); }
+      for (let i = 0; i < 6; i++) { const a = Math.PI * 0.6 + i * 0.55, s = 0.6 + S.rnd(i * 5) * 0.6, rk = S.props.rock(s); rk.position.set(Math.sin(a) * 5.2, 0, Math.cos(a) * 5.2); g.add(rk); W.circle(dx + Math.sin(a + W.den.r) * 5.2, dz + Math.cos(a + W.den.r) * 5.2, s * 0.9, 1); }
+      W.circle(dx, dz, 4.1, 3);
+      // Father's satchel, half under the snow by the mouth
+      const sat = new THREE.Group(); sat.position.set(1.6, 0.18, 4.6); sat.rotation.y = 0.5; g.add(sat);
+      const bag = S.gfx.mesh(new THREE.BoxGeometry(0.6, 0.36, 0.22), '#7a5038'); sat.add(bag);
+      const flap = S.gfx.mesh(new THREE.BoxGeometry(0.62, 0.05, 0.24), '#5a3828'); flap.position.y = 0.19; flap.rotation.x = 0.12; sat.add(flap);
+      const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 0.02), S.gfx.glow('#d8b060')); buckle.position.set(0, 0.08, 0.12); sat.add(buckle);
+      W.den.satchel = sat; sat.updateMatrixWorld(true); const sp = new THREE.Vector3().setFromMatrixPosition(sat.matrixWorld); W.den.sx = sp.x; W.den.sz = sp.z; }
     // the Horizon, beyond the trees to the east: always there
     W.horizon = S.props.horizon(160, 70); W.horizon.position.set(168, -2, 0); W.horizon.rotation.y = -Math.PI / 2; scene.add(W.horizon);
     // drifting snow
     W.snow = makeSnow(); scene.add(W.snow);
   };
+
+  // ---- the creek: thin ice everywhere but the fallen pine, once it is down
+  W.onBridge = (x, z) => { const b = W.bridge; return b && b.on && Math.abs(z - b.bz) < 0.75 && x > b.x0 - 0.6 && x < b.x1 + 0.6; };
+  W.creekBlocked = (x, z) => W.isCreek(x, z) && !W.onBridge(x, z);
+  W.bridgeY = function (x) {   // the top of the fallen trunk, under her feet
+    const f = W.fallTree, th = f.ang, s = S.clamp((x - f.bx) / Math.max(0.2, -Math.sin(th)), 0, f.L);
+    return f.tree.position.y + s * Math.cos(th) + (0.42 - 0.26 * s / f.L) / Math.max(0.3, -Math.sin(th));
+  };
+  W.cutKnot = function () {
+    const f = W.fallTree; if (f.state !== 'held') return; f.state = 'falling'; f.rope.visible = false; f.knot.visible = false;
+    const tipX = f.bx + f.L * 0.98, dy = W.height(tipX, f.bz) + 0.15 - f.tree.position.y; f.rest = -Math.acos(S.clamp(dy / f.L, -0.3, 0.3));
+    S.fx.burst(f.knotPos, ['#cfe8ff', '#ffffff', '#7fb8ff'], 18, 3, 0.18, { life: 0.6, grav: 6, drag: 1.5 }); S.audio.sfx('crack');
+  };
+  function tickTree(dt) {
+    const f = W.fallTree; if (!f || f.state !== 'falling') return;
+    f.vel += dt * (1.2 + 9 * Math.abs(Math.sin(f.ang))); f.ang -= f.vel * dt;   // slow to start, then all at once
+    if (f.ang <= f.rest) {
+      f.ang = f.rest; f.state = 'down'; W.bridge.on = true; f.tree.rotation.z = f.ang;
+      for (let i = 0; i < 6; i++) S.fx.burst(new THREE.Vector3(f.bx + 2 + i * 1.3, W.bridgeY(f.bx + 2 + i * 1.3) - 0.2, f.bz), ['#ffffff', '#e8eeff'], 5, 3.5, 0.5, { up: 2, life: 0.8, grav: 5, drag: 2 });
+      S.audio.sfx('thud'); S.cam.shake(0.9); if (S.story.event) S.story.event('bridge');
+    }
+    f.tree.rotation.z = f.ang;
+  }
 
   // ---- snow falling round the camera, wherever it goes
   function makeSnow() {
@@ -1798,7 +1872,8 @@ window.SH = window.SH || {};
       if (a[i + 1] < cam.y - 8) a[i + 1] += 24;
       if (a[i] - cam.x > 30) a[i] -= 60; if (a[i] - cam.x < -30) a[i] += 60; if (a[i + 2] - cam.z > 30) a[i + 2] -= 60; if (a[i + 2] - cam.z < -30) a[i + 2] += 60;
     }
-    p.needsUpdate = true;
+    p.needsUpdate = true; tickTree(dt);
+    if (W.fallTree && W.fallTree.state === 'held') { const k = W.fallTree.knot; k.rotation.y += dt * 1.4; W.fallTree.gl.material.opacity = 0.55 + Math.sin(t * 4) * 0.25; }   // the ice on the knot glints
     for (const h of W.homes) if (h.userData.smoke) S.props.tickSmoke(h.userData.smoke, dt, t);
     W.horizon.userData.mat.uniforms.t.value = t;
   };
@@ -1860,7 +1935,7 @@ window.SH = window.SH || {};
       if (I.take('dodge')) startRoll(p, mx, mz, mag);
     } else if (p.state === 'hurt') { if (p.t - p.st > 0.35) p.state = 'free'; p.pos.x += p.kx * dt; p.pos.z += p.kz * dt; p.kx *= 0.9; p.kz *= 0.9; }
     // ---- moving
-    const canMove = p.state === 'free' || p.state === 'bow' || p.state === 'scripted';
+    const canMove = p.state === 'free' || p.state === 'bow' || p.state === 'scripted', ox = p.pos.x, oz = p.pos.z;
     const top = p.state === 'bow' ? T.walk * 0.6 : (mag < 0.62 ? T.walk * (mag / 0.62) : T.walk + (T.run - T.walk) * ((mag - 0.62) / 0.38));
     const tvx = canMove ? (mag > 0 ? mx / mag * top : 0) : 0, tvz = canMove ? (mag > 0 ? mz / mag * top : 0) : 0;
     p.vx = S.damp(p.vx, tvx, T.accel, dt); p.vz = S.damp(p.vz, tvz, T.accel, dt);
@@ -1869,10 +1944,12 @@ window.SH = window.SH || {};
     if (p.state === 'free' && p.speed > 0.3) p.yaw = S.dampAng(p.yaw, Math.atan2(p.vx, p.vz), T.turn, dt);
     // ---- the ground and walls
     const r = S.world.resolve(p.pos.x, p.pos.z, 0.38); p.pos.x = r[0]; p.pos.z = r[1];
-    p.pos.y = S.damp(p.pos.y, S.world.height(p.pos.x, p.pos.z), 20, dt);
+    if (S.world.creekBlocked(p.pos.x, p.pos.z) && !S.world.creekBlocked(ox, oz)) {   // the ice is too thin to bear her
+      p.pos.x = ox; p.pos.z = oz; p.vx *= -0.3; p.vz *= -0.3; if (!p.iceT || p.t - p.iceT > 1.2) { p.iceT = p.t; S.audio.sfx('crack'); S.story.event('thinIce'); } }
+    const gh = S.world.height(p.pos.x, p.pos.z); p.pos.y = S.damp(p.pos.y, S.world.onBridge(p.pos.x, p.pos.z) ? Math.max(gh, S.world.bridgeY(p.pos.x)) : gh, 20, dt);
     // ---- her figure
     const f = p.fig; f.group.position.copy(p.pos); f.group.rotation.y = p.yaw;
-    const a = f.anim; a.speed = p.state === 'free' || p.state === 'bow' || p.state === 'scripted' ? p.speed : 0; a.armed = S.flags.armed && (A.wolves.some(w => !w.dead && w.aggro));
+    const a = f.anim; a.speed = p.state === 'free' || p.state === 'bow' || p.state === 'scripted' ? p.speed : 0; a.armed = A.wolves.some(w => !w.dead && w.aggro);
     a.mode = p.state === 'attack' ? 'attack' : p.state === 'roll' ? 'roll' : p.state === 'bow' ? 'bow' : p.state === 'hurt' ? 'hurt' : (p.pose || 'idle');
     a.k = p.state === 'bow' ? p.draw : p.k; a.combo = p.combo; a.aimPitch = p.state === 'bow' ? S.clamp(-(S.cam.pitch - 0.3) * 0.6, -0.5, 0.6) : 0; a.speaking = p.speaking;
     if (p.inv <= 0) p.blink = false; f.group.visible = !(p.blink && p.inv > 0 && Math.floor(p.inv * 14) % 2 && p.state !== 'roll');   // she flickers only after being hurt
@@ -1885,7 +1962,7 @@ window.SH = window.SH || {};
   function startRoll(p, mx, mz, mag) {
     if (p.cool > 0) return; p.state = 'roll'; p.st = p.t; p.k = 0; p.inv = Math.max(p.inv, S.T.rollTime * 0.8);
     // a dodge made as a wolf springs (or is about to): time slows, and her next cut counters for double
-    const close = A.wolves.find(w => !w.dead && ((w.state === 'lunge' && w.t - w.st < 0.3) || (w.state === 'crouch' && w.t - w.st > 0.3)) && Math.hypot(w.pos.x - p.pos.x, w.pos.z - p.pos.z) < 4.2);
+    const close = A.wolves.find(w => !w.dead && ((w.state === 'lunge' && w.t - w.st < 0.3) || (w.state === 'crouch' && w.t - w.st > (w.cr || 0.55) - 0.25)) && Math.hypot(w.pos.x - p.pos.x, w.pos.z - p.pos.z) < 4.2 * (w.size || 1));
     if (close) { p.counter = 1.6; p.inv = Math.max(p.inv, 0.6); S.fx.slow(0.3, 0.45); S.fx.burst(v3(p.pos.x, p.pos.y + 0.9, p.pos.z), ['#3ab8ff', '#9fe8ff'], 16, 3, 0.3, { life: 0.45 }); S.audio.sfx('chime'); S.cam.shake(0.25);
       if (!S.flags.toldCounter) { S.flags.toldCounter = true; S.ui.toast('Perfect dodge! Strike now to counter'); } A.perfect = (A.perfect || 0) + 1; }
     if (mag > 0.2) { p.rdx = mx / mag; p.rdz = mz / mag; } else { p.rdx = Math.sin(p.yaw); p.rdz = Math.cos(p.yaw); }
@@ -1896,7 +1973,7 @@ window.SH = window.SH || {};
     const fx = Math.sin(p.yaw), fz = Math.cos(p.yaw);
     for (const w of A.wolves) {
       if (w.dead || p.hit[w.id]) continue; const dx = w.pos.x - p.pos.x, dz = w.pos.z - p.pos.z, d = Math.hypot(dx, dz);
-      if (d > S.T.attackReach + 0.6) continue; if (d > 0.4 && Math.acos(S.clamp((dx * fx + dz * fz) / d, -1, 1)) > S.T.attackArc * 0.5 + 0.3) continue;
+      if (d > S.T.attackReach + 0.6 * (w.size || 1)) continue; if (d > 0.4 && Math.acos(S.clamp((dx * fx + dz * fz) / d, -1, 1)) > S.T.attackArc * 0.5 + 0.3) continue;
       const fin = p.combo === 2, ctr = p.counter > 0; let dmg = fin ? 2 : 1; if (ctr) { dmg *= 2; p.counter = 0; }
       p.hit[w.id] = 1; A.hurtWolf(w, dmg, dx / (d || 1), dz / (d || 1)); S.audio.sfx('hit');
       const at = v3(w.pos.x - dx / (d || 1) * 0.3, w.pos.y + 0.75, w.pos.z - dz / (d || 1) * 0.3), dir = v3(dx / (d || 1), 0, dz / (d || 1));
@@ -1923,13 +2000,15 @@ window.SH = window.SH || {};
     }
     const sp = S.T.arrowSpeed * (0.55 + p.draw * 0.45), g = S.props.arrow(); g.position.copy(from); S.gfx.scene.add(g);
     A.arrows.push({ g, pos: from, vel: dir.multiplyScalar(sp), life: 2.5, full: p.draw >= 1 });
+    if (p.draw >= 1 && S.flags.silver) g.traverse(o => { if (o.isMesh && !o.userData.isInk) o.material = S.gfx.glow('#e8f0ff'); });   // a silver head
   }
   A.updateArrows = function (dt) {
     for (const a of A.arrows) {
       if (a.dead) continue; a.life -= dt; a.vel.y -= 4 * dt; a.pos.addScaledVector(a.vel, dt); a.g.position.copy(a.pos); a.g.lookAt(a.pos.x + a.vel.x, a.pos.y + a.vel.y, a.pos.z + a.vel.z);
       if (a.life < 2.46) S.fx.mote(a.pos, a.full ? '#ffd040' : '#b8c4ff', a.full ? 0.16 : 0.1, 0.22);   // a streak of light behind it
       let hit = false;
-      for (const w of A.wolves) if (!w.dead && Math.hypot(w.pos.x - a.pos.x, w.pos.z - a.pos.z) < 0.8 && Math.abs(w.pos.y + 0.5 - a.pos.y) < 0.8) { A.hurtWolf(w, 2, a.vel.x / 30, a.vel.z / 30); hit = true; }
+      for (const w of A.wolves) { const s = w.size || 1; if (!w.dead && Math.hypot(w.pos.x - a.pos.x, w.pos.z - a.pos.z) < 0.8 * s && Math.abs(w.pos.y + 0.5 * s - a.pos.y) < 0.8 * s) { A.hurtWolf(w, a.full && S.flags.silver ? 5 : 2, a.vel.x / 30, a.vel.z / 30); hit = true; } }
+      const kn = A.knot; if (kn && !kn.gone && a.pos.distanceTo(kn.pos) < 0.75) { hit = true; kn.gone = true; S.world.cutKnot(); }
       const st = A.star; if (st && !st.fallen && a.pos.distanceTo(st.g.position) < 1.0) { hit = true; S.story.starHit(); }
       if (hit || a.life < 0 || a.pos.y < S.world.height(a.pos.x, a.pos.z)) { a.dead = true; if (hit || a.life < 0) S.gfx.scene.remove(a.g); }
     }
@@ -1958,8 +2037,8 @@ window.SH = window.SH || {};
   };
 
   // ---------------------------------------------------------------- wolves
-  function wolfModel() {
-    const g = new THREE.Group(), body = new THREE.Group(), eyes = []; g.add(body); const fur = '#7a8296', furD = '#565e72', furL = '#aab2c6';
+  function wolfModel(o) {
+    o = o || {}; const g = new THREE.Group(), body = new THREE.Group(), eyes = []; g.add(body); const fur = o.fur || '#7a8296', furD = o.furD || '#565e72', furL = o.furL || '#aab2c6';
     const torso = S.gfx.mesh(new THREE.CapsuleGeometry(0.28, 0.7, 4, 10), fur); torso.rotation.x = Math.PI / 2; torso.position.y = 0.62; body.add(torso);
     const ruff = S.gfx.mesh(new THREE.SphereGeometry(0.34, 10, 8), furL); ruff.position.set(0, 0.72, 0.38); ruff.scale.set(1, 0.95, 0.8); body.add(ruff);
     const head = new THREE.Group(); head.position.set(0, 0.86, 0.66); body.add(head);
@@ -1971,20 +2050,32 @@ window.SH = window.SH || {};
     const legs = [];
     for (const [x, z] of [[-0.15, 0.4], [0.15, 0.4], [-0.15, -0.38], [0.15, -0.38]]) { const j = new THREE.Group(); j.position.set(x, 0.62, z); body.add(j); const l = S.gfx.mesh(new THREE.CylinderGeometry(0.06, 0.045, 0.62, 6), furD); l.position.y = -0.31; j.add(l); legs.push(j); }
     const tail = new THREE.Group(); tail.position.set(0, 0.7, -0.62); body.add(tail); const tm = S.gfx.mesh(new THREE.ConeGeometry(0.1, 0.55, 7), fur); tm.rotation.x = -Math.PI / 2 - 0.5; tm.position.z = -0.25; tail.add(tm);
+    if (o.mane) for (let i = 0; i < 9; i++) { const a = -1.6 + i * 0.4, sp = S.gfx.mesh(new THREE.SphereGeometry(0.17 - Math.abs(a) * 0.025, 8, 6), furL); sp.position.set(Math.sin(a) * 0.3, 0.74 + Math.cos(a) * 0.2, 0.34 - Math.abs(a) * 0.08); sp.scale.set(1, 0.85, 1.3); body.add(sp); }   // a thick white ruff round its neck
+    if (o.scar) { const sc = new THREE.Mesh(new THREE.PlaneGeometry(0.04, 0.22), S.gfx.glow('#3a2840')); sc.position.set(0.1, 0.06, 0.2); sc.rotation.set(-0.3, 0.5, 0.4); head.add(sc); }
     const sh = S.gfx.blob(0.6); sh.position.y = 0.02; g.add(sh);
     g.userData = { body, head, legs, tail, eyes }; return g;
   }
-  A.addWolf = function (x, z) {
-    const g = wolfModel(); S.gfx.scene.add(g);
-    const w = { id: 'w' + A.wolves.length, g, pos: v3(x, S.world.height(x, z), z), yaw: 0, hp: 4, state: 'prowl', t: Math.random() * 3, st: 0, ph: 0, aggro: false, aimY: 0.6, h: 1, home: v3(x, 0, z) };
+  A.addWolf = function (x, z, o) {
+    o = o || {}; const g = wolfModel(o); S.gfx.scene.add(g); if (o.size) g.scale.setScalar(o.size);
+    const w = { id: 'w' + A.wolves.length, g, pos: v3(x, S.world.height(x, z), z), yaw: o.yaw || 0, hp: o.hp || 4, maxHp: o.hp || 4, state: o.boss ? 'sleep' : 'prowl', t: Math.random() * 3, st: 0, ph: 0, aggro: false, aimY: 0.6 * (o.size || 1), h: o.size || 1, size: o.size || 1, boss: !!o.boss, name: o.name, home: v3(x, 0, z) };
     A.wolves.push(w); return w;
   };
   A.hurtWolf = function (w, dmg, nx, nz) {
-    if (w.dead) return; w.hp -= dmg; w.flash = 0.15; w.kx = nx * 5; w.kz = nz * 5; w.aggro = true; S.fx.flash(w.g, 0.09); S.fx.unwarn(w);
+    if (w.dead) return;
+    if (w.boss) {   // the alpha does not flinch mid-spring; winded, it takes a cut and a half
+      if (w.state === 'pant') dmg = Math.ceil(dmg * 1.5); w.hp -= dmg; w.flash = 0.15; S.fx.flash(w.g, 0.09); S.ui.boss(w);
+      if (!w.aggro) wakeBoss(w);
+      if (w.hp <= 0) { w.dead = true; w.state = 'dead'; w.st = w.t; S.fx.unwarn(w); S.audio.sfx('howl'); S.fx.slow(0.25, 0.8); S.cam.shake(1); S.ui.boss(null); S.story.event('bossDown', w); }
+      else if (w.state !== 'lunge' && w.state !== 'crouch') { w.kx = nx * 2; w.kz = nz * 2; if (w.state !== 'pant') { w.state = 'hurt'; w.st = w.t; } S.audio.sfx('growl'); }
+      return;
+    }
+    w.hp -= dmg; w.flash = 0.15; w.kx = nx * 5; w.kz = nz * 5; w.aggro = true; S.fx.flash(w.g, 0.09); S.fx.unwarn(w);
     if (w.hp <= 0) { w.dead = true; w.state = 'dead'; w.st = w.t; S.audio.sfx('yelp'); S.story.event('wolfDown', w); }
     else if (w.hp <= 1 && !w.fled) { w.state = 'flee'; w.st = w.t; w.fled = true; S.audio.sfx('yelp'); S.story.event('wolfFled', w); }
     else { w.state = 'hurt'; w.st = w.t; S.audio.sfx('yelp'); }
   };
+  function wakeBoss(w) { w.aggro = true; w.state = 'roar'; w.st = w.t; S.audio.sfx('howl'); S.cam.shake(0.7); S.ui.boss(w); S.cam.lock = w; S.story.event('bossWake', w); }   // the camera turns to it
+  A.wakeBoss = wakeBoss;
   A.updateWolves = function (dt) {
     const p = A.player;
     for (const w of A.wolves) {
@@ -1993,6 +2084,24 @@ window.SH = window.SH || {};
       let sp = 0;
       if (w.state === 'dead') { U.body.rotation.z = S.damp(U.body.rotation.z, 1.5, 6, dt); U.body.position.y = S.damp(U.body.position.y, -0.35, 6, dt); if (w.t - w.st > 4) { w.gone = true; S.gfx.scene.remove(g); } }
       else {
+        if (w.boss) { const s = w.size;   // the alpha: asleep at the den until she comes close, then a chain of springs, then winded
+          if (w.state === 'sleep') { U.body.position.y = -0.22; U.head.rotation.x = 0.5; U.body.rotation.x = 0.1; if (d < 11 && p.control) wakeBoss(w); }
+          else if (w.state === 'roar') { w.yaw = S.dampAng(w.yaw, face, 6, dt); U.head.rotation.x = -0.6; U.body.rotation.x = -0.15; U.body.position.y = 0; if (w.t - w.st > 1.2) { w.state = 'circle'; w.st = w.t; } }
+          else if (w.state === 'circle') { const tang = face + Math.PI / 2; let mx = Math.sin(tang), mz = Math.cos(tang); mx += dx / d * (d - 7) * 0.5; mz += dz / d * (d - 7) * 0.5; w.yaw = S.dampAng(w.yaw, Math.atan2(mx, mz), 5, dt); sp = 4;
+            if (w.t - w.st > 1.4 && d < 11) { w.state = 'crouch'; w.st = w.t; w.chain = w.hp < w.maxHp / 2 ? 3 : 2; w.cr = 0.75; S.audio.sfx('growl'); } }
+          else if (w.state === 'crouch') { if (!w.warned) { w.warned = true; S.fx.warn(w, w.cr); } w.yaw = S.dampAng(w.yaw, face, 12, dt); if (w.t - w.st > w.cr) { w.state = 'lunge'; w.st = w.t; w.ldx = dx / d; w.ldz = dz / d; } }
+          else if (w.state === 'lunge') { const ls = Math.min(15, d * 2.4 + 6); w.pos.x += w.ldx * ls * dt; w.pos.z += w.ldz * ls * dt; w.yaw = Math.atan2(w.ldx, w.ldz);
+            if (d < 1.0 * s && p.inv <= 0 && p.state !== 'roll') A.hurtPlayer(w.ldx, w.ldz);
+            if (w.t - w.st > 0.42) { w.chain--; if (w.chain > 0) { w.state = 'crouch'; w.st = w.t; w.cr = 0.42; } else { w.state = 'pant'; w.st = w.t; S.ui.toast('It is winded. Now!'); } } }
+          else if (w.state === 'pant') { w.yaw = S.dampAng(w.yaw, face, 2, dt); if (w.t - w.st > 2.2) { w.state = 'circle'; w.st = w.t; } }
+          else if (w.state === 'hurt') { w.pos.x += w.kx * dt; w.pos.z += w.kz * dt; w.kx *= 0.85; w.kz *= 0.85; if (w.t - w.st > 0.25) { w.state = 'circle'; w.st = w.t; } }
+          if (sp) { w.pos.x += Math.sin(w.yaw) * sp * dt; w.pos.z += Math.cos(w.yaw) * sp * dt; }
+          const r = S.world.resolve(w.pos.x, w.pos.z, 0.5 * s); w.pos.x = r[0]; w.pos.z = r[1];
+          w.ph += dt * (sp + (w.state === 'lunge' ? 12 : 0)) * 1.6; const sn = Math.sin(w.ph);
+          U.legs.forEach((l, i) => { l.rotation.x = w.state === 'sleep' ? 1.3 : (i === 0 || i === 3 ? sn : -sn) * Math.min(0.8, (sp + (w.state === 'lunge' ? 8 : 0)) * 0.12); });
+          if (w.state !== 'sleep' && w.state !== 'roar') { U.body.position.y = w.state === 'crouch' ? -0.2 : w.state === 'pant' ? -0.12 + Math.sin(w.t * 14) * 0.03 : Math.abs(Math.cos(w.ph)) * 0.04; U.body.rotation.x = w.state === 'crouch' ? 0.15 : w.state === 'lunge' ? -0.15 : 0; U.head.rotation.x = w.state === 'crouch' ? 0.35 : w.state === 'pant' ? 0.45 : 0; }
+          U.tail.rotation.x = Math.sin(w.t * 2) * 0.15;
+        } else {
         if (!w.aggro && d < 13 && S.flags.wolvesAwake) { w.aggro = true; w.state = 'circle'; w.st = w.t; S.audio.sfx('growl'); }
         if (w.state === 'prowl') { const a = w.t * 0.3; const tx = w.home.x + Math.cos(a) * 4, tz = w.home.z + Math.sin(a) * 4; w.yaw = S.dampAng(w.yaw, Math.atan2(tx - w.pos.x, tz - w.pos.z), 3, dt); sp = 1.2; }
         else if (w.state === 'circle') {   // round her at a distance, waiting for an opening
@@ -2013,6 +2122,7 @@ window.SH = window.SH || {};
         U.legs.forEach((l, i) => { l.rotation.x = (i === 0 || i === 3 ? s : -s) * Math.min(0.8, (sp + (w.state === 'lunge' ? 8 : 0)) * 0.12); });
         U.body.position.y = w.state === 'crouch' ? -0.18 : Math.abs(Math.cos(w.ph)) * 0.04; U.body.rotation.x = w.state === 'crouch' ? 0.15 : w.state === 'lunge' ? -0.12 : 0;
         U.tail.rotation.x = w.state === 'flee' ? 0.9 : Math.sin(w.t * 3) * 0.15; U.head.rotation.x = w.state === 'crouch' ? 0.35 : 0;
+        }
       }
       if (w.warned && w.state !== 'crouch') { w.warned = false; S.fx.unwarn(w); }
       { const hot = w.state === 'crouch' || w.state === 'lunge'; if (hot !== !!w.hotEyes) { w.hotEyes = hot; for (const e of U.eyes) e.isSprite ? (e.material.color.set(hot ? '#ff4a5a' : '#ffd27a'), e.scale.setScalar(hot ? 0.4 : 0.18)) : (e.material = S.gfx.glow(hot ? '#ff5a6a' : '#ffd27a')); } }   // their eyes go red when they mean to spring
@@ -2043,7 +2153,7 @@ window.SH = window.SH || {};
     const d = A.player ? A.player.pos.distanceTo(g.position) : 99; S.audio.ambience(S.world.areaAt(A.player.pos.x).id === 'wood' ? 1 : 0.6, s.fallen ? 0 : S.clamp(1 - d / 40, 0, 1), s.t);
   };
   // what the lock can hold: the wolves that are still standing, and the star
-  A.targets = function () { const t = A.wolves.filter(w => !w.dead && !w.gone); if (A.star && !A.star.fallen) t.push(A.star); return t; };
+  A.targets = function () { const t = A.wolves.filter(w => !w.dead && !w.gone && (w.aggro || !w.boss)); if (A.star && !A.star.fallen) t.push(A.star); if (A.knot && !A.knot.gone) t.push(A.knot); return t; };
 })(window.SH);
 
 // ==== fx.js
@@ -2224,7 +2334,7 @@ window.SH = window.SH || {};
     }
     if (cam.shakeAmt) { c.position.x += (Math.random() - 0.5) * cam.shakeAmt * 0.4; c.position.y += (Math.random() - 0.5) * cam.shakeAmt * 0.4; }
     { const on = cam.mode === 'follow' && cam.aimK > 0.5 && !cam.lock, b = document.body.classList; if (on !== b.contains('aiming')) b.toggle('aiming', on); const full = on && p.draw >= 1; if (full !== b.contains('fulldraw')) b.toggle('fulldraw', full); }
-    if (cam.lock && cam.mode === 'follow') { const e = cam.lock; reticle.visible = true; reticle.position.set(e.pos.x, e.pos.y + (e.isStar ? 0 : 1.1), e.pos.z); const s = 0.8 + Math.sin(performance.now() * 0.008) * 0.06; reticle.scale.set(s, s, 1); reticle.material.rotation += dt * 1.2; }
+    if (cam.lock && cam.mode === 'follow') { const e = cam.lock; reticle.visible = true; reticle.position.set(e.pos.x, e.pos.y + (e.isStar || e.isMark ? 0 : 1.1 * (e.size || 1)), e.pos.z); const s = 0.8 + Math.sin(performance.now() * 0.008) * 0.06; reticle.scale.set(s, s, 1); reticle.material.rotation += dt * 1.2; }
     else reticle.visible = false;
     // the key light and its shadows follow her round the world
     const G = S.gfx, ko = G.keyOff || [-30, 40, 20]; G.key.position.set(p.pos.x + ko[0], p.pos.y + ko[1], p.pos.z + ko[2]); G.key.target.position.copy(p.pos);
@@ -2311,6 +2421,11 @@ window.SH = window.SH || {};
     const c = pg.querySelector('canvas'), g = c.getContext('2d'); g.clearRect(0, 0, c.width, c.height); if (draw) draw(g, c.width, c.height); c.style.display = draw ? '' : 'none';
     document.body.classList.add('talking'); pg.classList.add('show'); return new Promise(res => { pageDone = res; if (S.test && S.test.auto) setTimeout(U.tap, S.test.pageHold || 60); });
   };
+  // the alpha's name and how much fight is left in it, along the bottom of the screen
+  U.boss = function (w) {
+    const el = $('boss'); if (!w || w.dead) { el.classList.remove('on'); return; }
+    el.classList.add('on'); el.querySelector('b').textContent = w.name || ''; el.querySelector('i').style.width = Math.max(0, w.hp / w.maxHp * 100) + '%';
+  };
   U.goal = function (text) { const g = $('goal'); g.innerHTML = text ? '<b>&#10022;</b>' + text : ''; g.style.opacity = text ? 1 : 0; };
   U.prompt = function (text) { const p = $('prompt'); if (text) { p.textContent = text; p.classList.add('show'); } else p.classList.remove('show'); document.querySelector('.btn[data-act="interact"]').classList.toggle('hot', !!text); };
   let toastT = 0; U.toast = function (text) { const t = $('toast'); t.textContent = text; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 3200); };
@@ -2374,11 +2489,15 @@ window.SH = window.SH || {};
     a.addNpc('folk3', 'folk3', 15, 7, -2.4, { talk: talkHob });
     for (let i = 0; i < 2; i++) a.addWolf(80 + i * 3, -4 + i * 8);
     a.makeStar(114, 0);
+    { const D = S.world.den, x = D.x + Math.sin(D.r) * 6, z = D.z + Math.cos(D.r) * 6;   // the alpha, asleep at the mouth of its den
+      a.addWolf(x, z, { boss: true, size: 1.6, hp: 16, yaw: D.r, fur: '#c4c8da', furD: '#8a90a8', furL: '#f4f6ff', mane: true, scar: true, name: 'THE PALE ALPHA' }); }
+    a.knot = { pos: S.world.fallTree.knotPos, isMark: true, aimY: 0, h: 0.3 };   // the ice on the line holding the dead pine: something to lock onto
     St.things = [
       { id: 'stone', x: 21, z: -4.5, r: 2.4, label: 'READ the Accord stone', fn: readStone },
       { id: 'dig', x: 86, z: -22, r: 4, label: 'LOOK at the old dig', fn: lookDig },
       { id: 'nail', x: -12.2, z: 11.5, r: 2.2, label: 'LOOK by the door', fn: lookNail },
       ...S.world.snares.map(s => ({ id: s.id, x: s.x, z: s.z, r: 2.3, label: 'CHECK the snare', fn: () => checkSnare(s) })),
+      { id: 'satchel', x: S.world.den.sx, z: S.world.den.sz, r: 2.2, label: 'OPEN the satchel', fn: openSatchel, hidden: true },
       ...S.world.names.map((n, i) => ({ id: n.id, x: n.x, z: n.z, r: 2.2, label: 'READ the worn stone', fn: t => readName(t, n, i) })),
     ];
   };
@@ -2387,7 +2506,7 @@ window.SH = window.SH || {};
   St.nearest = function () {
     if (St.busy) return null; const p = A().player; let best = null, bd = 99;
     for (const n of A().npcs) { if (n.hidden || !n.talk) continue; const d = Math.hypot(n.pos.x - p.pos.x, n.pos.z - p.pos.z); if (d < n.talkR && d < bd) { bd = d; best = { label: 'TALK to ' + S.ui.NAMES[n.id], fn: () => n.talk(n) }; } }
-    for (const t of St.things) { if (t.done) continue; const d = Math.hypot(t.x - p.pos.x, t.z - p.pos.z); if (d < t.r && d < bd) { bd = d; best = { label: t.label, fn: () => t.fn(t) }; } }
+    for (const t of St.things) { if (t.done || t.hidden) continue; const d = Math.hypot(t.x - p.pos.x, t.z - p.pos.z); if (d < t.r && d < bd) { bd = d; best = { label: t.label, fn: () => t.fn(t) }; } }
     return best;
   };
   St.interact = function () { const n = St.nearest(); if (n) run(n.fn); };
@@ -2450,6 +2569,23 @@ window.SH = window.SH || {};
       ['wren', 'Father touched it for luck every time we went out. He said the sky keeps its accounts better than any merchant, and it never forgets a debt.']]);
     F.readStone = 1;
   }
+  function resetBoss(q) { const D = S.world.den; q.aggro = false; q.state = 'sleep'; q.hp = q.maxHp; q.pos.set(D.x + Math.sin(D.r) * 6, 0, D.z + Math.cos(D.r) * 6); q.yaw = D.r; S.fx.unwarn(q); S.ui.boss(null); }
+  // ---- Father's satchel, three winters under the snow at the wolves' door
+  async function openSatchel(t) {
+    t.done = true; S.audio.sfx('word'); S.world.den.satchel.visible = false;
+    await S.ui.page('FATHER\'S SATCHEL', drawSatchel, 'His snare tally, in his square hand. A page folded small: "For Wren, when she can draw the bow to her cheek. Silver heads fly true to anything that shines." Wrapped in oilcloth: four arrowheads of pale silver.');
+    await lines([['wren', 'You kept them for me. All this time, out here, you kept them.'], ['narr', 'Silver arrowheads: an arrow loosed at full draw strikes far harder now.']]);
+    F.silver = 1; S.ui.toast('Silver arrowheads: full-draw arrows strike far harder');
+  }
+  function drawSatchel(g, W, H) {   // the folded page and the four silver heads, drawn on the page
+    g.fillStyle = '#e8d8b8'; g.fillRect(0, 0, W, H); const ink = '#3a2a1c'; g.lineCap = 'round'; g.lineJoin = 'round';
+    g.save(); g.translate(W * 0.32, H * 0.5); g.rotate(-0.08); g.fillStyle = '#f4ead2'; g.strokeStyle = ink; g.lineWidth = 2.5; g.fillRect(-70, -90, 140, 180); g.strokeRect(-70, -90, 140, 180);
+    g.lineWidth = 2; for (let i = 0; i < 9; i++) { g.beginPath(); let x = -56; g.moveTo(x, -70 + i * 17); while (x < 50 - (i % 3) * 14) { x += 6 + (i * 7 + x) % 5; g.lineTo(x, -70 + i * 17 + ((x * 13) % 5) - 2); } g.stroke(); }
+    g.restore();
+    for (let i = 0; i < 4; i++) { g.save(); g.translate(W * 0.62 + i * 36, H * 0.5 + (i % 2) * 20); g.rotate(-0.5 + i * 0.25); g.fillStyle = '#dfe6f2'; g.strokeStyle = ink; g.lineWidth = 2.5;
+      g.beginPath(); g.moveTo(0, -40); g.lineTo(14, 4); g.lineTo(5, 0); g.lineTo(5, 26); g.lineTo(-5, 26); g.lineTo(-5, 0); g.lineTo(-14, 4); g.closePath(); g.fill(); g.stroke();
+      g.strokeStyle = '#ffffff'; g.lineWidth = 2; g.beginPath(); g.moveTo(-2, -30); g.lineTo(-8, -2); g.stroke(); g.restore(); }
+  }
   // ---- the lost names: five stones in the wood, each cut with the name of someone the sky took in payment.
   // Nobody in Hollowmere remembers them. Wren can read them, and says each one aloud.
   const LOST = [
@@ -2492,20 +2628,37 @@ window.SH = window.SH || {};
     F.wolvesAwake = 1; F.armed = 1; St.step = 'wolves';
     S.ui.goal('Survive the wolves');
     S.ui.toast(S.input.touch ? 'STRIKE to cut, ROLL to dodge a lunge, LOCK to hold one in your eye.' : 'J to cut, K or Space to roll out of a lunge, Tab to lock on.');
-    for (const w of A().wolves) { w.home.set(A().player.pos.x + 6, 0, A().player.pos.z + 4); w.pos.set(A().player.pos.x + 10 + Math.random() * 3, 0, A().player.pos.z + (Math.random() - 0.5) * 10); }
+    for (const w of A().wolves.filter(q => !q.boss)) { w.home.set(A().player.pos.x + 6, 0, A().player.pos.z + 4); w.pos.set(A().player.pos.x + 10 + Math.random() * 3, 0, A().player.pos.z + (Math.random() - 0.5) * 10); }
     await U().say('wren', 'There you are. Every rib showing. You\'ve been eating my catches all winter.');
   }
   St.event = async function (name, w) {
     if (name === 'wolfDown' || name === 'wolfFled') {
       if (name === 'wolfFled') F.spared = (F.spared || 0) + 1;
-      if (A().wolves.every(q => q.dead || q.fled || q.gone) && !F.wolvesDone) {
+      if (A().wolves.filter(q => !q.boss).every(q => q.dead || q.fled || q.gone) && !F.wolvesDone) {
         F.wolvesDone = 1; St.step = 'hum'; F.armed = 0;
         await run(async () => { await lines(F.spared ? [['wren', 'Go on. Go. There\'s nothing left out here for either of us.']] : [['wren', 'I\'m sorry. It was you or my sisters.']], ); await lines([['narr', 'In the quiet after, she hears it: one note, held, somewhere deeper in the trees. Not a bird. Nothing alive makes a note that long.']]); });
         S.ui.goal('Follow the humming, deeper into the wood');
       }
     }
+    if (name === 'thinIce' && !F.bridge && !St.busy) {
+      if (!F.sawIce) { F.sawIce = 1; await run(async () => { await lines([['narr', 'The ice groans under her boot and a crack runs out across the creek, quick as a thrown stone.'], ['wren', 'Thin as paper. And the log bridge is gone. Snapped clean through.'],
+        ['wren', 'That dead pine on the bank, leaning out over the water. It\'s only held up by that old line, and the line\'s only held up by the ice on the knot.'], ['wren', 'One good arrow.']]); });
+        St.prevGoal = document.getElementById('goal').textContent.slice(1); S.ui.goal('Cross the frozen creek'); S.ui.toast(S.input.touch ? 'Hold BOW to aim over her shoulder, release to loose. LOCK can hold the knot.' : 'Hold B to aim, release to loose. Tab locks onto the knot.'); }
+      else S.ui.toast('The ice is too thin. Bring the pine down.');
+    }
+    if (name === 'bridge') {
+      F.bridge = 1; A().knot.gone = true; if (S.cam.lock === A().knot) S.cam.lock = null;
+      await run(async () => { const f = S.world.fallTree; S.ui.cine(true); S.cam.move(v3(f.bx - 5, 3.4, f.bz - 5), v3(f.bx + 4, -0.4, f.bz), v3(f.bx - 3.5, 2.8, f.bz - 5.5), v3(f.bx + 4.5, -0.6, f.bz), 2.2, 46);
+        await wait(1.4); await lines([['wren', 'That\'ll hold. Probably.']]); S.ui.cine(false); S.cam.endCine(0.8); });
+      if (St.prevGoal != null) S.ui.goal(St.prevGoal);
+    }
+    if (name === 'bossWake' && !St.bossSeen) { St.bossSeen = 1; S.ui.area('THE PALE ALPHA', 'It has been eating well, whatever the winter says'); }
+    if (name === 'bossDown') {
+      F.alphaDown = 1; St.things.find(t => t.id === 'satchel').hidden = false;
+      await run(async () => { await wait(1.2); await lines([['narr', 'The alpha lies down in the snow it came out of, and does not get up.'], ['wren', 'Something by the mouth of the den. Leather. A buckle.'], ['wren', '... Father\'s satchel.']]); });
+    }
     if (name === 'down') {
-      await run(async () => { await S.ui.fade(true); const p = A().player; p.pos.set(46, S.world.height(46, S.world.roadZ(46)), S.world.roadZ(46)); p.hp = S.T.hearts; S.ui.wings(); for (const q of A().wolves) if (!q.dead) { q.state = 'circle'; q.pos.set(70, 0, 0); } S.cam.snapBehind(); await S.ui.fade(false); await lines([['narr', 'She gets up. The cold does not let anyone lie down for long.']]); });
+      await run(async () => { await S.ui.fade(true); const p = A().player; p.pos.set(46, S.world.height(46, S.world.roadZ(46)), S.world.roadZ(46)); p.hp = S.T.hearts; S.ui.wings(); for (const q of A().wolves) if (!q.dead) { if (q.boss) { resetBoss(q); continue; } q.state = 'circle'; q.pos.set(70, 0, 0); } S.cam.snapBehind(); await S.ui.fade(false); await lines([['narr', 'She gets up. The cold does not let anyone lie down for long.']]); });
     }
   };
   // she comes into the glade
@@ -2547,7 +2700,7 @@ window.SH = window.SH || {};
   // ---------------------------------------------------------------- that night
   async function night() {
     St.step = 'night'; S.gfx.setHour('night'); const p = A().player;
-    A().star.g.visible = false; for (const w of A().wolves) if (!w.gone) { w.gone = true; S.gfx.scene.remove(w.g); }
+    A().star.g.visible = false; for (const w of A().wolves) if (!w.gone) { w.gone = true; S.fx.unwarn(w); S.gfx.scene.remove(w.g); } S.ui.boss(null); S.cam.lock = null;
     p.pos.set(-10.5, 0, 12.5); p.yaw = -2.4; S.cam.snapBehind();
     const ns = A().npcs.find(n => n.id === 'nessa'), li = A().npcs.find(n => n.id === 'lissa'); ns.pos.set(-12, 0, 14.3); li.pos.set(-8.6, 0, 14.6);
     for (const h of S.world.homes) if (h.userData.glow) h.userData.glow.material.opacity = 0.6;

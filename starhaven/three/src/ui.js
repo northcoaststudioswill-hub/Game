@@ -69,6 +69,11 @@
     const c = pg.querySelector('canvas'), g = c.getContext('2d'); g.clearRect(0, 0, c.width, c.height); if (draw) draw(g, c.width, c.height); c.style.display = draw ? '' : 'none';
     document.body.classList.add('talking'); pg.classList.add('show'); return new Promise(res => { pageDone = res; if (S.test && S.test.auto) setTimeout(U.tap, S.test.pageHold || 60); });
   };
+  // the alpha's name and how much fight is left in it, along the bottom of the screen
+  U.boss = function (w) {
+    const el = $('boss'); if (!w || w.dead) { el.classList.remove('on'); return; }
+    el.classList.add('on'); el.querySelector('b').textContent = w.name || ''; el.querySelector('i').style.width = Math.max(0, w.hp / w.maxHp * 100) + '%';
+  };
   U.goal = function (text) { const g = $('goal'); g.innerHTML = text ? '<b>&#10022;</b>' + text : ''; g.style.opacity = text ? 1 : 0; };
   U.prompt = function (text) { const p = $('prompt'); if (text) { p.textContent = text; p.classList.add('show'); } else p.classList.remove('show'); document.querySelector('.btn[data-act="interact"]').classList.toggle('hot', !!text); };
   let toastT = 0; U.toast = function (text) { const t = $('toast'); t.textContent = text; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 3200); };

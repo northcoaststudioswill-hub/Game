@@ -22,11 +22,15 @@
     a.addNpc('folk3', 'folk3', 15, 7, -2.4, { talk: talkHob });
     for (let i = 0; i < 2; i++) a.addWolf(80 + i * 3, -4 + i * 8);
     a.makeStar(114, 0);
+    { const D = S.world.den, x = D.x + Math.sin(D.r) * 6, z = D.z + Math.cos(D.r) * 6;   // the alpha, asleep at the mouth of its den
+      a.addWolf(x, z, { boss: true, size: 1.6, hp: 16, yaw: D.r, fur: '#c4c8da', furD: '#8a90a8', furL: '#f4f6ff', mane: true, scar: true, name: 'THE PALE ALPHA' }); }
+    a.knot = { pos: S.world.fallTree.knotPos, isMark: true, aimY: 0, h: 0.3 };   // the ice on the line holding the dead pine: something to lock onto
     St.things = [
       { id: 'stone', x: 21, z: -4.5, r: 2.4, label: 'READ the Accord stone', fn: readStone },
       { id: 'dig', x: 86, z: -22, r: 4, label: 'LOOK at the old dig', fn: lookDig },
       { id: 'nail', x: -12.2, z: 11.5, r: 2.2, label: 'LOOK by the door', fn: lookNail },
       ...S.world.snares.map(s => ({ id: s.id, x: s.x, z: s.z, r: 2.3, label: 'CHECK the snare', fn: () => checkSnare(s) })),
+      { id: 'satchel', x: S.world.den.sx, z: S.world.den.sz, r: 2.2, label: 'OPEN the satchel', fn: openSatchel, hidden: true },
       ...S.world.names.map((n, i) => ({ id: n.id, x: n.x, z: n.z, r: 2.2, label: 'READ the worn stone', fn: t => readName(t, n, i) })),
     ];
   };
@@ -35,7 +39,7 @@
   St.nearest = function () {
     if (St.busy) return null; const p = A().player; let best = null, bd = 99;
     for (const n of A().npcs) { if (n.hidden || !n.talk) continue; const d = Math.hypot(n.pos.x - p.pos.x, n.pos.z - p.pos.z); if (d < n.talkR && d < bd) { bd = d; best = { label: 'TALK to ' + S.ui.NAMES[n.id], fn: () => n.talk(n) }; } }
-    for (const t of St.things) { if (t.done) continue; const d = Math.hypot(t.x - p.pos.x, t.z - p.pos.z); if (d < t.r && d < bd) { bd = d; best = { label: t.label, fn: () => t.fn(t) }; } }
+    for (const t of St.things) { if (t.done || t.hidden) continue; const d = Math.hypot(t.x - p.pos.x, t.z - p.pos.z); if (d < t.r && d < bd) { bd = d; best = { label: t.label, fn: () => t.fn(t) }; } }
     return best;
   };
   St.interact = function () { const n = St.nearest(); if (n) run(n.fn); };
@@ -98,6 +102,23 @@
       ['wren', 'Father touched it for luck every time we went out. He said the sky keeps its accounts better than any merchant, and it never forgets a debt.']]);
     F.readStone = 1;
   }
+  function resetBoss(q) { const D = S.world.den; q.aggro = false; q.state = 'sleep'; q.hp = q.maxHp; q.pos.set(D.x + Math.sin(D.r) * 6, 0, D.z + Math.cos(D.r) * 6); q.yaw = D.r; S.fx.unwarn(q); S.ui.boss(null); }
+  // ---- Father's satchel, three winters under the snow at the wolves' door
+  async function openSatchel(t) {
+    t.done = true; S.audio.sfx('word'); S.world.den.satchel.visible = false;
+    await S.ui.page('FATHER\'S SATCHEL', drawSatchel, 'His snare tally, in his square hand. A page folded small: "For Wren, when she can draw the bow to her cheek. Silver heads fly true to anything that shines." Wrapped in oilcloth: four arrowheads of pale silver.');
+    await lines([['wren', 'You kept them for me. All this time, out here, you kept them.'], ['narr', 'Silver arrowheads: an arrow loosed at full draw strikes far harder now.']]);
+    F.silver = 1; S.ui.toast('Silver arrowheads: full-draw arrows strike far harder');
+  }
+  function drawSatchel(g, W, H) {   // the folded page and the four silver heads, drawn on the page
+    g.fillStyle = '#e8d8b8'; g.fillRect(0, 0, W, H); const ink = '#3a2a1c'; g.lineCap = 'round'; g.lineJoin = 'round';
+    g.save(); g.translate(W * 0.32, H * 0.5); g.rotate(-0.08); g.fillStyle = '#f4ead2'; g.strokeStyle = ink; g.lineWidth = 2.5; g.fillRect(-70, -90, 140, 180); g.strokeRect(-70, -90, 140, 180);
+    g.lineWidth = 2; for (let i = 0; i < 9; i++) { g.beginPath(); let x = -56; g.moveTo(x, -70 + i * 17); while (x < 50 - (i % 3) * 14) { x += 6 + (i * 7 + x) % 5; g.lineTo(x, -70 + i * 17 + ((x * 13) % 5) - 2); } g.stroke(); }
+    g.restore();
+    for (let i = 0; i < 4; i++) { g.save(); g.translate(W * 0.62 + i * 36, H * 0.5 + (i % 2) * 20); g.rotate(-0.5 + i * 0.25); g.fillStyle = '#dfe6f2'; g.strokeStyle = ink; g.lineWidth = 2.5;
+      g.beginPath(); g.moveTo(0, -40); g.lineTo(14, 4); g.lineTo(5, 0); g.lineTo(5, 26); g.lineTo(-5, 26); g.lineTo(-5, 0); g.lineTo(-14, 4); g.closePath(); g.fill(); g.stroke();
+      g.strokeStyle = '#ffffff'; g.lineWidth = 2; g.beginPath(); g.moveTo(-2, -30); g.lineTo(-8, -2); g.stroke(); g.restore(); }
+  }
   // ---- the lost names: five stones in the wood, each cut with the name of someone the sky took in payment.
   // Nobody in Hollowmere remembers them. Wren can read them, and says each one aloud.
   const LOST = [
@@ -140,20 +161,37 @@
     F.wolvesAwake = 1; F.armed = 1; St.step = 'wolves';
     S.ui.goal('Survive the wolves');
     S.ui.toast(S.input.touch ? 'STRIKE to cut, ROLL to dodge a lunge, LOCK to hold one in your eye.' : 'J to cut, K or Space to roll out of a lunge, Tab to lock on.');
-    for (const w of A().wolves) { w.home.set(A().player.pos.x + 6, 0, A().player.pos.z + 4); w.pos.set(A().player.pos.x + 10 + Math.random() * 3, 0, A().player.pos.z + (Math.random() - 0.5) * 10); }
+    for (const w of A().wolves.filter(q => !q.boss)) { w.home.set(A().player.pos.x + 6, 0, A().player.pos.z + 4); w.pos.set(A().player.pos.x + 10 + Math.random() * 3, 0, A().player.pos.z + (Math.random() - 0.5) * 10); }
     await U().say('wren', 'There you are. Every rib showing. You\'ve been eating my catches all winter.');
   }
   St.event = async function (name, w) {
     if (name === 'wolfDown' || name === 'wolfFled') {
       if (name === 'wolfFled') F.spared = (F.spared || 0) + 1;
-      if (A().wolves.every(q => q.dead || q.fled || q.gone) && !F.wolvesDone) {
+      if (A().wolves.filter(q => !q.boss).every(q => q.dead || q.fled || q.gone) && !F.wolvesDone) {
         F.wolvesDone = 1; St.step = 'hum'; F.armed = 0;
         await run(async () => { await lines(F.spared ? [['wren', 'Go on. Go. There\'s nothing left out here for either of us.']] : [['wren', 'I\'m sorry. It was you or my sisters.']], ); await lines([['narr', 'In the quiet after, she hears it: one note, held, somewhere deeper in the trees. Not a bird. Nothing alive makes a note that long.']]); });
         S.ui.goal('Follow the humming, deeper into the wood');
       }
     }
+    if (name === 'thinIce' && !F.bridge && !St.busy) {
+      if (!F.sawIce) { F.sawIce = 1; await run(async () => { await lines([['narr', 'The ice groans under her boot and a crack runs out across the creek, quick as a thrown stone.'], ['wren', 'Thin as paper. And the log bridge is gone. Snapped clean through.'],
+        ['wren', 'That dead pine on the bank, leaning out over the water. It\'s only held up by that old line, and the line\'s only held up by the ice on the knot.'], ['wren', 'One good arrow.']]); });
+        St.prevGoal = document.getElementById('goal').textContent.slice(1); S.ui.goal('Cross the frozen creek'); S.ui.toast(S.input.touch ? 'Hold BOW to aim over her shoulder, release to loose. LOCK can hold the knot.' : 'Hold B to aim, release to loose. Tab locks onto the knot.'); }
+      else S.ui.toast('The ice is too thin. Bring the pine down.');
+    }
+    if (name === 'bridge') {
+      F.bridge = 1; A().knot.gone = true; if (S.cam.lock === A().knot) S.cam.lock = null;
+      await run(async () => { const f = S.world.fallTree; S.ui.cine(true); S.cam.move(v3(f.bx - 5, 3.4, f.bz - 5), v3(f.bx + 4, -0.4, f.bz), v3(f.bx - 3.5, 2.8, f.bz - 5.5), v3(f.bx + 4.5, -0.6, f.bz), 2.2, 46);
+        await wait(1.4); await lines([['wren', 'That\'ll hold. Probably.']]); S.ui.cine(false); S.cam.endCine(0.8); });
+      if (St.prevGoal != null) S.ui.goal(St.prevGoal);
+    }
+    if (name === 'bossWake' && !St.bossSeen) { St.bossSeen = 1; S.ui.area('THE PALE ALPHA', 'It has been eating well, whatever the winter says'); }
+    if (name === 'bossDown') {
+      F.alphaDown = 1; St.things.find(t => t.id === 'satchel').hidden = false;
+      await run(async () => { await wait(1.2); await lines([['narr', 'The alpha lies down in the snow it came out of, and does not get up.'], ['wren', 'Something by the mouth of the den. Leather. A buckle.'], ['wren', '... Father\'s satchel.']]); });
+    }
     if (name === 'down') {
-      await run(async () => { await S.ui.fade(true); const p = A().player; p.pos.set(46, S.world.height(46, S.world.roadZ(46)), S.world.roadZ(46)); p.hp = S.T.hearts; S.ui.wings(); for (const q of A().wolves) if (!q.dead) { q.state = 'circle'; q.pos.set(70, 0, 0); } S.cam.snapBehind(); await S.ui.fade(false); await lines([['narr', 'She gets up. The cold does not let anyone lie down for long.']]); });
+      await run(async () => { await S.ui.fade(true); const p = A().player; p.pos.set(46, S.world.height(46, S.world.roadZ(46)), S.world.roadZ(46)); p.hp = S.T.hearts; S.ui.wings(); for (const q of A().wolves) if (!q.dead) { if (q.boss) { resetBoss(q); continue; } q.state = 'circle'; q.pos.set(70, 0, 0); } S.cam.snapBehind(); await S.ui.fade(false); await lines([['narr', 'She gets up. The cold does not let anyone lie down for long.']]); });
     }
   };
   // she comes into the glade
@@ -195,7 +233,7 @@
   // ---------------------------------------------------------------- that night
   async function night() {
     St.step = 'night'; S.gfx.setHour('night'); const p = A().player;
-    A().star.g.visible = false; for (const w of A().wolves) if (!w.gone) { w.gone = true; S.gfx.scene.remove(w.g); }
+    A().star.g.visible = false; for (const w of A().wolves) if (!w.gone) { w.gone = true; S.fx.unwarn(w); S.gfx.scene.remove(w.g); } S.ui.boss(null); S.cam.lock = null;
     p.pos.set(-10.5, 0, 12.5); p.yaw = -2.4; S.cam.snapBehind();
     const ns = A().npcs.find(n => n.id === 'nessa'), li = A().npcs.find(n => n.id === 'lissa'); ns.pos.set(-12, 0, 14.3); li.pos.set(-8.6, 0, 14.6);
     for (const h of S.world.homes) if (h.userData.glow) h.userData.glow.material.opacity = 0.6;

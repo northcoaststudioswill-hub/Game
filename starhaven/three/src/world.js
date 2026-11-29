@@ -132,6 +132,8 @@
     // glade with the way in from the road. (A wood too thick to see through is a wood the camera gets lost in.)
     const SN = [[50, 12], [79, -15], [99, 17]];
     // five lost names, each in its own small clearing off the paths, for anyone who wanders
+    W.den = { x: 129, z: -27, r: -0.7 };   // facing back toward the glade
+    SN.push([W.den.x, W.den.z], [W.den.x - 4, W.den.z + 5]);
     W.names = [[44, -25, 0.6], [55, 31, 2.6], [76, 32, -2.4], [108, -31, 0.2], [133, 22, -2.0]].map(([x, z, r], i) => ({ id: 'n' + i, x, z, r }));
     SN.push(...W.names.map(n => [n.x, n.z]));
     const clear = (x, z) => (x > 20 && x < 126 && Math.abs(z - W.roadZ(x)) < 7.5) || W.isCreek(x, z) || Math.hypot(x - 114, z) < 17 || Math.hypot(x - 90, z + 26) < 10 || flatSq(x, z) > 0 || SN.some(([a, b]) => Math.hypot(x - a, z - b) < 9) || (x > 96 && x < 116 && Math.abs(z) < 8);
@@ -151,7 +153,32 @@
     // the frozen creek: an ice sheet, and a fallen log across it where the road crosses
     { const ice = new THREE.Mesh(new THREE.PlaneGeometry(6.5, 110, 1, 30), S.gfx.mat('#b8d4ee', { op: 0.85 })); ice.rotation.x = -Math.PI / 2; ice.position.set(64, -1.05, 0);
       const ip = ice.geometry.attributes.position; for (let i = 0; i < ip.count; i++) { const zz = -ip.getY(i); ip.setX(i, ip.getX(i) + Math.sin(zz * 0.08) * 3); } ice.geometry.computeVertexNormals(); scene.add(ice); W.ice = ice;
-      const logZ = W.roadZ(64), log = S.gfx.mesh(new THREE.CylinderGeometry(0.45, 0.5, 9, 9), '#5a4030'); log.rotation.z = Math.PI / 2; log.position.set(64 + Math.sin(logZ * 0.08) * 3, W.height(59.5, logZ) + 0.1, logZ); scene.add(log); }
+      // the log bridge at the road has snapped and gone through the ice: two halves, their broken ends in the creek
+      const logZ = W.roadZ(64), lcx = 64 + Math.sin(logZ * 0.08) * 3;
+      for (const sd of [-1, 1]) { const h = S.gfx.mesh(new THREE.CylinderGeometry(0.45, 0.5, 4.4, 9), '#5a4030'); h.rotation.set(0, 0, Math.PI / 2 + sd * 0.28); h.rotation.order = 'YZX'; h.rotation.y = sd * 0.12; h.position.set(lcx + sd * 2.3, W.height(lcx + sd * 2.3, logZ) + 0.1, logZ); scene.add(h);
+        const end = S.gfx.mesh(new THREE.ConeGeometry(0.46, 0.5, 9), '#c8a878'); end.position.y = -sd * 2.35; end.rotation.z = sd > 0 ? Math.PI : 0; h.add(end); }   // splintered ends
+      // a dead pine on the west bank, leaning out over the creek, held back only by an old line frozen to a stake
+      // behind it. Shoot the ice where the line is knotted and it falls across: a new bridge.
+      const bz = logZ + 3.2, bcx = 64 + Math.sin(bz * 0.08) * 3, bx = bcx - 4.6, L = 9.6;
+      const tree = new THREE.Group(); tree.position.set(bx, W.height(bx, bz) - 0.1, bz); tree.rotation.z = -0.42; scene.add(tree);
+      const trunk = S.gfx.mesh(new THREE.CylinderGeometry(0.16, 0.42, L, 9), '#8a7466', { inkW: 1.2 }); trunk.position.y = L / 2; tree.add(trunk);
+      for (let i = 0; i < 7; i++) { const y = 2.6 + i * 0.95, br = S.gfx.mesh(new THREE.CylinderGeometry(0.03, 0.07, 1.6 - i * 0.12, 5), '#7a6456'); br.position.set(0, y, 0); br.rotation.set(0, i * 2.2, 1.05 + (i % 2) * 0.2); br.translateY(0.7); tree.add(br); }
+      const snow = S.gfx.mesh(new THREE.CylinderGeometry(0.1, 0.3, L * 0.7, 7, 1, true, -1.2, 2.4), '#f4f6ff', { ink: false }); snow.position.set(-0.08, L * 0.55, 0); tree.add(snow);
+      W.circle(bx, bz, 0.55, 3);
+      const stake = S.gfx.mesh(new THREE.CylinderGeometry(0.08, 0.1, 1.3, 6), '#4a4a58'); stake.position.set(bx - 3.6, W.height(bx - 3.6, bz) + 0.5, bz); scene.add(stake); W.circle(bx - 3.6, bz, 0.25, 1);
+      const rope = S.gfx.mesh(new THREE.CylinderGeometry(0.035, 0.035, 1, 5), '#c8b48a', { ink: false }); scene.add(rope);
+      const knot = new THREE.Group(); scene.add(knot);
+      const crys = S.gfx.mesh(new THREE.OctahedronGeometry(0.28, 0), '#cfe8ff', { emissive: '#7fb8ff', ei: 0.6 }); crys.scale.set(1, 1.4, 1); knot.add(crys);
+      const gl = S.gfx.glowSprite('#bfe4ff', 1.6, 0.7); knot.add(gl);
+      W.fallTree = { tree, rope, knot, gl, stake, bx, bz, L, ang: -0.42, vel: 0, state: 'held' };
+      placeRope();
+      W.bridge = { bz, x0: bx + 0.3, x1: bx + L - 0.6, on: false };
+    }
+    function placeRope() {
+      const f = W.fallTree; f.tree.updateMatrixWorld(true); const top = new THREE.Vector3(0, 3.4, 0).applyMatrix4(f.tree.matrixWorld), st = f.stake.position.clone(); st.y += 0.55;
+      const mid = top.clone().lerp(st, 0.5), len = top.distanceTo(st); f.rope.position.copy(mid); f.rope.scale.y = len; f.rope.lookAt(st); f.rope.rotateX(Math.PI / 2);
+      f.knot.position.copy(top.clone().lerp(st, 0.28)); f.knotPos = f.knot.position;
+    }
     // the prospectors' dig: iron stakes round the crater and a broken sledge
     for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2, x = 90 + Math.cos(a) * 7.6, z = -26 + Math.sin(a) * 7.6; const st = S.gfx.mesh(new THREE.CylinderGeometry(0.06, 0.08, 1.4, 5), '#4a4a58'); st.rotation.z = Math.sin(a) * 0.2; put(st, x, z).position.y += 0.6; }
     { const sl = S.gfx.mesh(new THREE.BoxGeometry(2.2, 0.3, 1.1), '#6a4a30'); put(sl, 85, -21, 0.7).position.y += 0.2; sl.rotation.z = 0.25; W.circle(85, -21, 1.2, 1); W.things.dig = sl; }
@@ -160,11 +187,48 @@
       { id: 's1', x: 50, z: 12, caught: true }, { id: 's2', x: 79, z: -15, caught: false }, { id: 's3', x: 99, z: 17, caught: false },
     ].map(s => { const g = S.props.snare(s.caught); put(g, s.x, s.z, S.rnd(s.x) * 6); return Object.assign(s, { g }); });
     for (const n of W.names) { n.g = S.props.nameStone(n.x * 7 + n.z); put(n.g, n.x, n.z, n.r); W.circle(n.x, n.z, 0.45, 1.3); }
+    // the den: a mound of rock with a black mouth, deep in the north-east of the wood, bones in the snow round it
+    { const dx = W.den.x, dz = W.den.z, g = new THREE.Group(); put(g, dx, dz, W.den.r);
+      const mound = S.gfx.mesh(new THREE.SphereGeometry(3.6, 14, 9, 0, Math.PI * 2, 0, Math.PI / 2), '#8e8cb0', { inkW: 1.4 }); mound.scale.set(1.25, 0.8, 1); g.add(mound);
+      const cap = S.gfx.mesh(new THREE.SphereGeometry(3.65, 14, 6, 0, Math.PI * 2, 0, 0.7), '#f4f6ff', { ink: false }); cap.scale.set(1.25, 0.8, 1); g.add(cap);
+      const mouth = new THREE.Mesh(new THREE.CircleGeometry(1.25, 16, 0, Math.PI), new THREE.MeshBasicMaterial({ color: '#141022' })); mouth.position.set(0, 0.02, 3.62); g.add(mouth);
+      for (let i = 0; i < 9; i++) { const a = -1.2 + i * 0.3, r = 5 + S.rnd(i * 3.3) * 2.5, bone = S.gfx.mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.5 + S.rnd(i) * 0.3, 5), '#f0eadc', { ink: false }); bone.position.set(Math.sin(a) * r, 0.06, Math.cos(a) * r); bone.rotation.set(Math.PI / 2, 0, S.rnd(i * 7) * 3); g.add(bone); }
+      for (let i = 0; i < 6; i++) { const a = Math.PI * 0.6 + i * 0.55, s = 0.6 + S.rnd(i * 5) * 0.6, rk = S.props.rock(s); rk.position.set(Math.sin(a) * 5.2, 0, Math.cos(a) * 5.2); g.add(rk); W.circle(dx + Math.sin(a + W.den.r) * 5.2, dz + Math.cos(a + W.den.r) * 5.2, s * 0.9, 1); }
+      W.circle(dx, dz, 4.1, 3);
+      // Father's satchel, half under the snow by the mouth
+      const sat = new THREE.Group(); sat.position.set(1.6, 0.18, 4.6); sat.rotation.y = 0.5; g.add(sat);
+      const bag = S.gfx.mesh(new THREE.BoxGeometry(0.6, 0.36, 0.22), '#7a5038'); sat.add(bag);
+      const flap = S.gfx.mesh(new THREE.BoxGeometry(0.62, 0.05, 0.24), '#5a3828'); flap.position.y = 0.19; flap.rotation.x = 0.12; sat.add(flap);
+      const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 0.02), S.gfx.glow('#d8b060')); buckle.position.set(0, 0.08, 0.12); sat.add(buckle);
+      W.den.satchel = sat; sat.updateMatrixWorld(true); const sp = new THREE.Vector3().setFromMatrixPosition(sat.matrixWorld); W.den.sx = sp.x; W.den.sz = sp.z; }
     // the Horizon, beyond the trees to the east: always there
     W.horizon = S.props.horizon(160, 70); W.horizon.position.set(168, -2, 0); W.horizon.rotation.y = -Math.PI / 2; scene.add(W.horizon);
     // drifting snow
     W.snow = makeSnow(); scene.add(W.snow);
   };
+
+  // ---- the creek: thin ice everywhere but the fallen pine, once it is down
+  W.onBridge = (x, z) => { const b = W.bridge; return b && b.on && Math.abs(z - b.bz) < 0.75 && x > b.x0 - 0.6 && x < b.x1 + 0.6; };
+  W.creekBlocked = (x, z) => W.isCreek(x, z) && !W.onBridge(x, z);
+  W.bridgeY = function (x) {   // the top of the fallen trunk, under her feet
+    const f = W.fallTree, th = f.ang, s = S.clamp((x - f.bx) / Math.max(0.2, -Math.sin(th)), 0, f.L);
+    return f.tree.position.y + s * Math.cos(th) + (0.42 - 0.26 * s / f.L) / Math.max(0.3, -Math.sin(th));
+  };
+  W.cutKnot = function () {
+    const f = W.fallTree; if (f.state !== 'held') return; f.state = 'falling'; f.rope.visible = false; f.knot.visible = false;
+    const tipX = f.bx + f.L * 0.98, dy = W.height(tipX, f.bz) + 0.15 - f.tree.position.y; f.rest = -Math.acos(S.clamp(dy / f.L, -0.3, 0.3));
+    S.fx.burst(f.knotPos, ['#cfe8ff', '#ffffff', '#7fb8ff'], 18, 3, 0.18, { life: 0.6, grav: 6, drag: 1.5 }); S.audio.sfx('crack');
+  };
+  function tickTree(dt) {
+    const f = W.fallTree; if (!f || f.state !== 'falling') return;
+    f.vel += dt * (1.2 + 9 * Math.abs(Math.sin(f.ang))); f.ang -= f.vel * dt;   // slow to start, then all at once
+    if (f.ang <= f.rest) {
+      f.ang = f.rest; f.state = 'down'; W.bridge.on = true; f.tree.rotation.z = f.ang;
+      for (let i = 0; i < 6; i++) S.fx.burst(new THREE.Vector3(f.bx + 2 + i * 1.3, W.bridgeY(f.bx + 2 + i * 1.3) - 0.2, f.bz), ['#ffffff', '#e8eeff'], 5, 3.5, 0.5, { up: 2, life: 0.8, grav: 5, drag: 2 });
+      S.audio.sfx('thud'); S.cam.shake(0.9); if (S.story.event) S.story.event('bridge');
+    }
+    f.tree.rotation.z = f.ang;
+  }
 
   // ---- snow falling round the camera, wherever it goes
   function makeSnow() {
@@ -180,7 +244,8 @@
       if (a[i + 1] < cam.y - 8) a[i + 1] += 24;
       if (a[i] - cam.x > 30) a[i] -= 60; if (a[i] - cam.x < -30) a[i] += 60; if (a[i + 2] - cam.z > 30) a[i + 2] -= 60; if (a[i + 2] - cam.z < -30) a[i + 2] += 60;
     }
-    p.needsUpdate = true;
+    p.needsUpdate = true; tickTree(dt);
+    if (W.fallTree && W.fallTree.state === 'held') { const k = W.fallTree.knot; k.rotation.y += dt * 1.4; W.fallTree.gl.material.opacity = 0.55 + Math.sin(t * 4) * 0.25; }   // the ice on the knot glints
     for (const h of W.homes) if (h.userData.smoke) S.props.tickSmoke(h.userData.smoke, dt, t);
     W.horizon.userData.mat.uniforms.t.value = t;
   };

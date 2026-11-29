@@ -22,6 +22,13 @@ inside it) and works offline.
   the lock marker is the aim instead.
 - **The lost names:** five small leaning stones hidden off the paths in the wood, each cut with the name of someone
   the sky took in payment. Wren reads each one aloud; say all five and she gains a wing (a sixth heart).
+- **The frozen creek:** the log bridge at the road has snapped and the ice turns her back. A dead pine on the west
+  bank leans out over the creek, held only by an old line with ice on its knot: shoot the knot (aim, or LOCK onto
+  it) and the pine comes down across the creek, and she walks over on it.
+- **The den:** off the paths in the north-east of the wood, the Pale Alpha sleeps at the mouth of a den. Close in and
+  it wakes (the camera locks onto it, its name and strength show). It springs two or three times in a row, each
+  spring warned by the closing red ring, then stands winded, when a cut does half as much again. Beaten, it gives
+  up Father's satchel: a page in his hand and silver arrowheads, so arrows loosed at full draw strike far harder.
 - **The hunt:** Wren's father's bow, drawn to her cheek, shot at the low star. It falls.
 - **That night:** the word on her palm, as a page of her journal.
 - **Before dawn:** the Square of Names. Nobody can say anybody's name but hers. The white Stair comes down out of the
@@ -79,6 +86,7 @@ node starhaven/three/tests/tour.js OUT_DIR       # plays the whole prologue with
 node starhaven/three/tests/cast.js OUT_DIR       # the cast and a wolf in a line, and close-ups
 node starhaven/three/tests/motion.js OUT_DIR     # Wren running and stopping, filmed side-on
 node starhaven/three/tests/portrait.js OUT_DIR   # a phone held upright and sideways: title, dialogue, play, the menu
+node starhaven/three/tests/wood.js OUT_DIR       # the thin ice, the pine brought down and crossed, the alpha, the satchel
 node starhaven/three/tests/fight.js OUT_DIR      # cut trails, the finisher, a wolf's warning, a perfect dodge, the bow view, the lost names
 ```
 
