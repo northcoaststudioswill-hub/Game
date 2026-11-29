@@ -113,7 +113,7 @@ function miniDraw(mx,my,k,big){const M=CITY,mw=M.w*k,mh=M.h*k,d=big?3:2;r('#0c08
  for(const q of RUN.drops)if(q.q)r('#f070a8',mx+q.x*k-d,my+q.y*k-d,d*2,d*2);
  if(RUN.vehs)for(const v of RUN.vehs){const c=v.kind==='police'?(((time*6)|0)%2?'#ff3030':'#3060ff'):v.kind==='van'?'#ffa020':v.kind==='garbage'?'#3ac050':v.kind==='bus'?'#ffe040':v.wreck?'#ff8a20':'#c8c8d0';r(c,mx+v.x*k-1.5,my+v.y*k-1.5,big||v.kind!=='car'?3:2,big||v.kind!=='car'?3:2)}
  for(const e of RUN.foes)if(!e.dead&&(e.al||FOES[e.kind].boss||e.kind==='dog'))r(e.al?'#ff6a5a':'#c88a40',mx+e.x*k-1.5,my+e.y*k-1.5,3,3);
- nbMini(mx,my,k);lostMini(mx,my,k);tipMini(mx,my,k);teamMini(mx,my,k);southMini(mx,my,k);heistMini(mx,my,k);
+ nbMini(mx,my,k);lostMini(mx,my,k);tipMini(mx,my,k);teamMini(mx,my,k);southMini(mx,my,k);heistMini(mx,my,k);wwMini(mx,my,k);
  if(RUN.heatSeen&&heatLv()>=1&&RUN.heatUnseen>.5){hx.strokeStyle=((time*3)|0)%2?'#ff5a4a':'#ffb0a0';hx.lineWidth=1;hx.beginPath();hx.arc(mx+RUN.heatSeen.x*k,my+RUN.heatSeen.y*k,Math.max(4,(240+heatLv()*60)*k),0,6.283);hx.stroke()}
  if(coop())for(const p of PARTY)if(!p.out&&p.c!==C){r('#120a18',mx+p.c.x*k-d,my+p.c.y*k-d,d*2,d*2);r(p.c.col,mx+p.c.x*k-d+.5,my+p.c.y*k-d+.5,d*2-1,d*2-1)}
  r('#120a18',mx+C.x*k-d-1,my+C.y*k-d-1,d*2+2,d*2+2);r(((time*4)|0)%2?'#ffd94d':'#ffffff',mx+C.x*k-d,my+C.y*k-d,d*2,d*2);return[mw,mh]}

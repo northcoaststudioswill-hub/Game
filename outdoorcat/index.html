@@ -1079,9 +1079,11 @@ function musMoodNow(){if(state==='splash'||state==='menu'||state==='lobby'||stat
 function musNote(f,t,w,v,dec){const o=ac.createOscillator(),g=ac.createGain();o.type=w;o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+dec);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+dec+.05)}
 function musStart(){if(musT)return;let tick=0;musT=setInterval(()=>{try{if(!ac||SV.mus===0||document.hidden||state==='title')return;
   const md=musMoodNow();if(md!==musMood){musMood=md;musI=0}const Mo=MOODS[md];if((tick++)%Mo.div)return;const i=musI++,t=ac.currentTime;
-  const n=Mo.sc[(Mo.pat[i%Mo.pat.length]+((i>>4)%3===2?1:0))%8];musNote(n,t,Mo.wave,Mo.vol,Mo.dec);
-  if(Mo.two&&i%2)musNote(Mo.sc[(Mo.pat[(i+3)%Mo.pat.length]+2)%8]/2,t,'sine',Mo.vol*.8,Mo.dec);
-  if(Mo.bass&&i%4===0)musNote(Mo.sc[Mo.bass[(i>>2)%Mo.bass.length]]/2,t,md==='chase'?'sawtooth':'sine',Mo.vol*(md==='chase'?1:1.5),md==='chase'?.25:1.1)}catch(e){}},150)}
+  /* a note (or a rest, -1), a second voice, the bass (its own wave and length if the mood says), the storm's rumble */
+  const pv=Mo.pat[i%Mo.pat.length];if(pv>=0){const n=Mo.sc[(pv+((i>>4)%3===2?1:0))%8];musNote(n,t,Mo.wave,Mo.vol,Mo.dec)}
+  if(Mo.two&&i%2&&pv>=0)musNote(Mo.sc[(Mo.pat[(i+3)%Mo.pat.length]+2+8)%8]/2,t,'sine',Mo.vol*.8,Mo.dec);
+  if(Mo.bass&&i%(Mo.bstep||4)===0)musNote(Mo.sc[Mo.bass[Math.floor(i/(Mo.bstep||4))%Mo.bass.length]]/2,t,Mo.bw||(md==='chase'?'sawtooth':'sine'),Mo.vol*(Mo.bv||(md==='chase'?1:1.5)),Mo.bd||(md==='chase'?.25:1.1));
+  if(Mo.rumble&&i%16===0)noise(2.4,.05,80,'lowpass')}catch(e){}},150)}
 /* the cat's name and words in what people say. {name} {he} {He} {him} {his} {boy} {Handsome} */
 function cf(s){const c=SV.cat||{name:'KITTY'},g=c.girl,nm=c.name?c.name[0]+c.name.slice(1).toLowerCase():'Kitty';
  return s.replace(/\{name\}/g,nm).replace(/\{He\}/g,g?'She':'He').replace(/\{he\}/g,g?'she':'he').replace(/\{him\}/g,g?'her':'him').replace(/\{his\}/g,g?'her':'his').replace(/\{boy\}/g,g?'girl':'boy').replace(/\{Handsome\}/g,g?'Gorgeous':'Handsome')}
@@ -1207,7 +1209,7 @@ function raidStart(){const M=CITY,s=catStats(),tr=trapsToBring();if(tr)SV.stash.
  if(RAINY[TODAY])RUN.foes=RUN.foes.filter(e=>FOES[e.kind].boss||e.kind==='goose'||e.kind==='dog'||Math.random()<.62);
  if(TODAY==='picnic')for(const c of M.cont)if(c.ev==='picnic')RUN.foes.push(mkFoe('crow',c.x+20,c.y+14));
  if(TODAY==='dogout'){const d=RUN.foes.find(e=>e.kind==='dog');if(d){d.x=M.home.x+210;d.y=M.home.y-330;mapCollide(M,d,12);d.hx=d.wx=d.x;d.hy=d.wy=d.y}}
- catReset(M.home.x,M.home.y+2);C.ay=-1;state='raid';svSave();say(TODAY==='quiet'?'OUT THE GATE':DAYS[TODAY].n,2.6,'#ffffff');trafficStart();nbStart();goodStart();lootStart();wxStart();stormStart();heistStart();crowTipApply();houseBuffs();spacesInit()}
+ catReset(M.home.x,M.home.y+2);C.ay=-1;state='raid';svSave();say(TODAY==='quiet'?'OUT THE GATE':DAYS[TODAY].n,2.6,'#ffffff');trafficStart();nbStart();goodStart();lootStart();wxStart();stormStart();heistStart();wwStart();crowTipApply();houseBuffs();spacesInit()}
 const night=()=>RUN&&RUN.t>=RAID.night,dusk=()=>RUN&&RUN.t>=RAID.dusk;
 function ftxt(x,y,s,c){if(RUN.txt.some(q=>q.s===s&&q.t>.4&&Math.abs(q.x-x)<40&&Math.abs(q.y-y)<40))return;RUN.txt.push({x,y,z:16,s,c:c||'#ffffff',t:.8});if(RUN.txt.length>9)RUN.txt.shift()}
 function puff(x,y,c,n){for(let i=0;i<(n||5);i++)RUN.parts.push({x,y,z:5,vx:R(-40,40),vy:R(-40,40),vz:R(10,50),life:R(.25,.5),c})}
@@ -1383,7 +1385,7 @@ function chase(e,dx,dy,d){if(d<40)return[dx,dy];e.lt=(e.lt||0)-1/60;if(e.lt<=0){
  for(let oy=-1;oy<=1;oy++)for(let ox=-1;ox<=1;ox++){if(!ox&&!oy)continue;const v=F.d[(cy+oy)*F.w+cx+ox];if(v>=0&&v<bv&&(!ox||!oy||(F.d[cy*F.w+cx+ox]>=0&&F.d[(cy+oy)*F.w+cx]>=0))){bv=v;bx=ox;by=oy}}
  if(!bx&&!by)return[dx,dy];return[(cx+bx+F.x0+.5)*G-e.x,(cy+by+F.y0+.5)*G-e.y]}
 /* ---- one step outside ---- */
-function nearThing(){const M=RUN.M;let b=null,bd=1e9;{const dn=doorNear();if(dn)return dn}{const nb=nbNear();if(nb)return nb}
+function nearThing(){const M=RUN.M;let b=null,bd=1e9;{const dn=doorNear();if(dn)return dn}{const nb=nbNear();if(nb)return nb}{const w=wwNear();if(w)return w}
  for(const c of M.cont.concat(RUN.cont||[])){if(RUN.looted[c.id]||(c.ev&&c.ev!==RUN.today)||((c.kind==='dig'||c.kind==='tdig')&&!c.found))continue;const d=Math.hypot(C.x-c.x,C.y-c.y);if(d<(c.kind==='dump'||c.kind==='hoard'?27:19)&&d<bd){bd=d;b={k:'cont',c,n:c.kind==='dig'||c.kind==='tdig'?'DIG UP SOMETHING BURIED':'SEARCH '+CONT[c.kind].n}}}
  for(let i=0;i<M.bowls.length;i++){const w=M.bowls[i];if(RUN.bowls[i])continue;const d=Math.hypot(C.x-w.x,C.y-w.y);if(d<16&&d<bd&&C.hp<catStats().hp){bd=d;b={k:'bowl',i,n:'EAT'}}}
  return b}
@@ -1423,7 +1425,7 @@ function raidStep(dt,W){if(C.eject){ejectNow();if(state!=='raid'||C.down)return}
     if(c.treasure){dropItem(c.treasure,c.x,c.y+6,true);say('A TREASURE: '+ITEMS[c.treasure].n+'. GET IT HOME.',3.5,'#ffd94d');RUN.shake=Math.max(RUN.shake,4)}
     for(let i=0;i<n2;i++)dropItem(rollTable(K.table,has('nose')||RUN.today==='early',fr),c.x,c.y+6,true);snd(660,.07,990,'triangle',.04)}}}
   else if(IN.pa){
-   if(PROMPT&&!threat){if(PROMPT.k==='cont'){RUN.search={c:PROMPT.c,t:0}}else if(PROMPT.k==='npc')nbTalk(PROMPT.nb);else if(PROMPT.k==='door')doorUse(PROMPT);else{RUN.bowls[PROMPT.i]=1;C.hp=Math.min(s.hp,C.hp+35);ftxt(C.x,C.y,'+35','#a8f080');snd(440,.08,660,'triangle')}}
+   if(PROMPT&&!threat){if(PROMPT.k==='cont'){RUN.search={c:PROMPT.c,t:0}}else if(PROMPT.k==='npc')nbTalk(PROMPT.nb);else if(PROMPT.k==='door')doorUse(PROMPT);else if(PROMPT.k==='valve')wwValve();else{RUN.bowls[PROMPT.i]=1;C.hp=Math.min(s.hp,C.hp+35);ftxt(C.x,C.y,'+35','#a8f080');snd(440,.08,660,'triangle')}}
    else if(C.swing<=0)clawSwing()}
   if(C.swing>0){C.swing-=dt;if(C.hitAt>=0&&C.swing<=C.hitAt){C.hitAt=-1;clawHit()}}
   if(!RUN.search)moveCat(M,dt,s.spd*(C.sneak?(has('soft')?.75:.5):1)*(C.swing>0?.45:1)*(C.inCloud?.6:1)*(C.wet>0?.78:1)*(C.wading?.6:1)*(onSnow()?.82:1)*mouthSlow());else C.mv=false}C.inCloud=false}
@@ -1435,7 +1437,7 @@ function raidStep(dt,W){if(C.eject){ejectNow();if(state!=='raid'||C.down)return}
  for(let i=0;i<act.length;i++)for(let j=i+1;j<act.length;j++){const a=act[i],b=act[j];if(a.dead||b.dead||a.z>12||b.z>12)continue;const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy),m=(a.r+b.r)*.8;if(d<m&&d>.01){const p=(m-d)/2;a.x-=dx/d*p;a.y-=dy/d*p;b.x+=dx/d*p;b.y+=dy/d*p}}
  RUN.foes=RUN.foes.filter(e=>!(e.dead&&e.dyT>=1))}
  /* cars, buses, trucks, bikes, people, accidents */
- if(W){if(RUN.inside){for(const p of RUN.peds)withNearest(p.x,p.y,()=>pedUpdate(p,dt));heatUpdate(dt);insideUpdate(dt)}else{trafficUpdate(dt);heatUpdate(dt);nbUpdate(dt);goodUpdate(dt);wxUpdate(dt);lootUpdate(dt);stormUpdate(dt);heistUpdate(dt);animalVoices(dt)}}
+ if(W){if(RUN.inside){for(const p of RUN.peds)withNearest(p.x,p.y,()=>pedUpdate(p,dt));heatUpdate(dt);insideUpdate(dt)}else{trafficUpdate(dt);heatUpdate(dt);nbUpdate(dt);goodUpdate(dt);wxUpdate(dt);lootUpdate(dt);stormUpdate(dt);heistUpdate(dt);wwUpdate(dt);animalVoices(dt)}}
  /* what comes out after dark: coyotes in the parks, owls in the trees */
  if(W&&!RUN.inside&&night()&&!RUN.nightOut){RUN.nightOut=1;for(const sp of[CITY.spots.parkE,CITY.spots.parkW])for(let k=0;k<(sp===CITY.spots.parkE?2:1);k++){const o={x:sp[0]+R(-60,60),y:sp[1]+R(-60,60)};mapCollide(M,o,8);RUN.foes.push(mkFoe('coyote',o.x,o.y))}
   const tr=M.trees.filter(t=>{const d=Math.hypot(t.x-C.x,t.y-C.y);return d>350&&d<1000});for(let k=0;k<3&&tr.length;k++){const t=tr[(Math.random()*tr.length)|0];RUN.foes.push(mkFoe('owl',t.x,t.y+10))}}
@@ -1525,7 +1527,7 @@ function buildMeshes(){let b;
  b=new MB();b.box(0,0,0,1,1,1,'#ffffff');MESH.cube=b.done();
  b=new MB();b.sph(0,0,0,1,1,1,8,6,'#ffffff');MESH.sph=b.done();
  b=new MB();b.cyl(0,0,0,1,1,1,8,'#ffffff');MESH.cyl=b.done();
- buildCast();buildAnimals();buildProps();buildDecor();buildTraffic();buildNeighbors();buildGood();buildWeather();buildLoot();buildIndoors();buildTeam();buildSouth();buildStorm();buildHeist();
+ buildCast();buildAnimals();buildProps();buildDecor();buildTraffic();buildNeighbors();buildGood();buildWeather();buildLoot();buildIndoors();buildTeam();buildSouth();buildStorm();buildHeist();buildWaterworks();
  for(const M of[HOME,CITY])buildMap(M)}
 
 /* ---------- the people, and Louie (as in Rootdeep 64's models.js) ---------- */
@@ -1675,7 +1677,7 @@ function buildDecor(){let b;const D=(id,f)=>{b=new MB();f(b);DM[id]=b.done()};
  D('acorns',b=>{for(let i=0;i<7;i++){const a=i*2.4,r=i<4?3.4:1.4,y=i<4?1.6:4.2;b.sph(Math.cos(a)*r,y,Math.sin(a)*r,1.9,2.2,1.9,6,4,'#a86a30','#c88a48');b.cyl(Math.cos(a)*r,y+1.4,Math.sin(a)*r,2,1.4,1.2,6,'#6a4020','#8a5a30')}});
  D('ftoy',b=>{b.box(0,1,0,7,2,7,'#6a4a2a');b.xf(0,2,0,0,0,.25).cyl(0,0,0,.5,.3,22,4,'#c8a060').rst();b.box(-5.6,19,0,.3,7,.3,'#e8e0d0');for(const[dx,c]of[[-1.6,'#58a8f8'],[0,'#f070a8'],[1.6,'#ffd94d']])b.sph(-5.6+dx,13.6,0,1,3,1.6,5,4,c,'#ffffff')});
  D('capline',b=>{for(let i=0;i<7;i++)b.cyl(-15+i*5,0,Math.sin(i*1.3)*1.5,2,2,.7,8,i%2?'#c8c8d0':'#ffd94d','#ffffff')});
- D('fishline',b=>{for(const x of[-16,16])b.cyl(x,0,0,1,.8,18,5,'#5a3a20','#7a5230');b.box(0,17,0,32,.3,.3,'#e8e0d0');for(let i=0;i<5;i++){const x=-12+i*6;b.box(x,13.6,0,.5,6,.5,'#e8e0d0');for(let j=0;j<3;j++)b.box(x,11.6+j*1.8,0,3-j*.6,.5,.5,'#e8e0d0');b.sph(x,16.4,0,1,1,.6,5,3,'#e8e0d0')}});buildNbDecor(D);buildSouthDecor(D)}
+ D('fishline',b=>{for(const x of[-16,16])b.cyl(x,0,0,1,.8,18,5,'#5a3a20','#7a5230');b.box(0,17,0,32,.3,.3,'#e8e0d0');for(let i=0;i<5;i++){const x=-12+i*6;b.box(x,13.6,0,.5,6,.5,'#e8e0d0');for(let j=0;j<3;j++)b.box(x,11.6+j*1.8,0,3-j*.6,.5,.5,'#e8e0d0');b.sph(x,16.4,0,1,1,.6,5,3,'#e8e0d0')}});buildNbDecor(D);buildSouthDecor(D);buildWwDecor(D)}
 
 /* ---------- baking a map ----------
    The ground and everything standing on it are baked into tiles 700 units across; only tiles near the camera
@@ -2074,7 +2076,7 @@ function sceneRaid(dt){const M=RUN.M,S=skyNow(),dk=darkness();setLight(S[0],S[1]
   shadow(d.x,d.y,2.6);prop(PROP.loot,d.x,4+bob+hop,d.y,time*2.4+d.x,d.q?1.5:1,{c,add:.08});sprite(d.x,4+bob+hop,d.y,d.q?22:10+I.r*4,c,d.q?.5:.28+I.r*.1,true);
   if(d.q){const t=(time*.8)%1;sprite(d.x,5+t*24,d.y,2.6,c,1-t,true)}}
  for(const e of RUN.foes)drawFoe(e);
- drawTraffic();drawNeighbors();drawLost();drawWeather();drawLoot();drawDoors();drawTeam();drawSouth();drawStorm();drawHeist();
+ drawTraffic();drawNeighbors();drawLost();drawWeather();drawLoot();drawDoors();drawTeam();drawSouth();drawStorm();drawHeist();drawWaterworks();
  drawCats();
  for(const p of RUN.projs){shadow(p.x,p.y,2,.3);prop(MESH.sph,p.x,7,p.y,0,p.big?3.4:2.2,{c:hex(p.c)});sprite(p.x,7,p.y,p.big?12:8,hex('#ff6a5a'),.35,true)}
  for(const q of RUN.parts)sprite(q.x,Math.max(1,q.z),q.y,2.4,hex(q.c),clamp(q.life*3,0,1),true);
@@ -2643,6 +2645,8 @@ THORNBACK:{n:'OLD THORNBACK',c:'#8ac070',tag:'SLEEPS LIKE A BOULDER',spd:5,turtl
   {n:'THE NESTS',k:'kill',foe:'raccoon',num:2,near:'river',xp:120,ask:['The raccoons. They dig up the nests on my bank.','Not my nests. The ducks. It is a bank. It is for everybody.','Two of them. Chase them off. Gently. Or not gently.'],done:['The ducks are back.','I watched it all. Slowly. It was very exciting. I almost woke up.']},
   {n:'THE SUN SHARD',k:'find',it:'q_shard',at:'downriver',xp:200,deco:'shard',ask:['Will took one sun shard home. There were two. I kept the other one.','Then I slept, and the river carried it off. Downstream, past the bend.','It glows. Even a cat can find a thing that glows.'],done:['...There it is. Still warm.','It kept the dark off this bank for fifty winters.','You keep it now. Put it in your yard. It will keep the dark off you too.']}],
  fav:[['acorn',2],['feather',2],['marble',1]],favAsk:'Mm. {n} {i}. For the bank. No hurry. Ever.',favDone:'Mm. Good. Now I sleep.'},};
+/* the Waterworks ring (waterworks.js), here because the houses are picked at load */
+const WWR=28,WWW=11;
 /* they talk to each other: [a, b, what a says, what b says] */
 const NBPAIRS=[['GASGUY','CORBIN','Two stars.','Can I get a kiss though?'],['CORBIN','MAMA','Can I get a kiss?','NOT near the baby, Corbin.'],['BOTTIE','GASGUY','bzzt. Rate my stream.','One star. The audio.'],
  ['SCOUT','RANGER','Field note: you patrolled the creek twice.','It whispered once. Write that down.'],['PIP','ELDER','Tell the Lantern story again!','Again? Sit down, then.'],['BOTTIE','SCOUT','bzzt. Can I film the owl?','NO flash photography!'],
@@ -2691,7 +2695,9 @@ function nbHomes(M){if(M.nbH)return M.nbH;const P=nbPlaces(M),used=new Set([M.ho
  const hx=M.home.x,hy=M.home.y,want={ELDER:()=>near(hx,hy+70),MAMA:()=>near(hx+260,hy,140),PIP:()=>near(...P.parkW),SCOUT:()=>near(...P.parkE),RANGER:()=>near(...P.creek),GASGUY:()=>near(...P.drive),CORBIN:()=>near(...P.plaza),BOTTIE:()=>near(...P.thrift),POINTS:()=>near(...P.gas)};
  for(const id in want){const h=want[id]();if(!h)continue;used.add(h);out[id]={h,door:door(h),cx:h.x+h.w/2,cy:h.y+h.h/2}}
  /* Thornback has no house: his hollow on the riverbank, looking out at the water */
- if(P.river&&P.riverW){const[x,y]=P.river;out.THORNBACK={h:{x:x-1,y:y-1,w:2,h:2,face:0,hollow:1},door:[x,y],cx:x*2-P.riverW[0],cy:y*2-P.riverW[1]}}return M.nbH=out}
+ if(P.river&&P.riverW){const[x,y]=P.river;out.THORNBACK={h:{x:x-1,y:y-1,w:2,h:2,face:0,hollow:1},door:[x,y],cx:x*2-P.riverW[0],cy:y*2-P.riverW[1]}}
+ /* Marcus: out back at the Waterworks */
+ {const W=wwSite(M);if(W&&M.marH)out.MARCUS={h:M.marH,door:nbWalkable(M,W.x-WWR-14,W.y-12),cx:W.x,cy:W.y}}return M.nbH=out}
 
 /* ---------------- getting about: the sidewalks ---------------- */
 function nbEdgeNear(x,y){let b=null,bd=1e9;for(const E of NETW.edges){const bx=Math.min(E.p[0][0],E.p[E.p.length-1][0])-E.len,bX=Math.max(E.p[0][0],E.p[E.p.length-1][0])+E.len;if(x<bx-300||x>bX+300)continue;for(let s=0;s<=E.len;s+=14){const q=edgeAt(E,s),d=Math.hypot(q[0]-x,q[1]-y);if(d<bd){bd=d;b={E,s}}}}return b}
@@ -2710,7 +2716,7 @@ function nbPath(x0,y0,x1,y1){const a=nbEdgeNear(x0,y0),b=nbEdgeNear(x1,y1),pts=[
 /* ---------------- the day ---------------- */
 function nbStart(){const M=RUN.M;RUN.npcs=[];RUN.nbTalk=null;RUN.nbChat=0;RUN.nbMk=[];if(!M.gen||!NETW.edges.length)return;nbUnlocks();
  const P=nbPlaces(M),Hs=nbHomes(M),day=(SV.stats.trips||0)%2;
- for(const id in NBS){const B=NBS[id],h=Hs[id];if(!h)continue;const n={id,B,h,x:h.door[0],y:h.door[1],yaw:0,path:null,pi:0,plan:RUN.today==='storm'?[[0,'home','porch']]:B.days[day],step:-1,act:'porch',at:h.door,t:0,talkT:0,say:0,tripHi:false,fed:false,stuck:0,quiet:0,cool:R(3,9),seed:Math.random()};
+ for(const id in NBS){const B=NBS[id],h=Hs[id];if(!h)continue;const n={id,B,h,x:h.door[0],y:h.door[1],yaw:0,path:null,pi:0,plan:RUN.today==='storm'?[[0,'home','porch']]:RUN.today==='pool'?[[0,'ww','party']]:B.days[day],step:-1,act:'porch',at:h.door,t:0,talkT:0,say:0,tripHi:false,fed:false,stuck:0,quiet:0,cool:R(3,9),seed:Math.random()};
   RUN.npcs.push(n);nbPlan(n,true)}
  /* quest things waiting out there */
  for(const id in NBS){const q=nbQ(id),s=nbS(id);if(q&&s.given&&q.k==='find'&&!s.has)nbDropQ(q)}
@@ -2764,6 +2770,7 @@ function nbAct(n,dt,dc){const a=n.act,B=n.B;n.wT=(n.wT||0)-dt;
  else if(a==='kiss'){wander(70,B.spd);if(n.cool<=0&&dc<300){const p=RUN.peds.find(p=>!p.gone&&p.type!=='catcher'&&Math.hypot(p.x-n.x,p.y-n.y)<90);if(p){n.cool=R(7,12);nbSay(n,'Can I get a kiss?');setTimeout(()=>{if(RUN&&RUN.peds&&!p.gone)pedSay(p,['NO, CORBIN.','Who ARE you?','...Maybe later.','Not today, Corbin.'][(Math.random()*4)|0])},1400)}}}
  else if(a==='deliver'){nbNextDelivery(n,false)}
  else if(a==='ref'||a==='score'||a==='shoot')southAct(n,dt,dc,wander);
+ else if(a==='build'||a==='party')wwAct(n,dt,dc,wander);
  else if(a==='chore'){const K=CHORES[n.id];if(Math.hypot(n.x-n.at[0],n.y-n.at[1])>4)walkTo(n,n.at[0],n.at[1],B.spd,dt);else n.yaw+=wrapA(Math.atan2(n.at[0]-n.h.cx,n.at[1]-n.h.cy)-n.yaw+(K.fx==='water'?1.2:0))*Math.min(1,dt*2);
   if(K&&K.spray&&dc<38&&!C.up&&!(C.wet>6)){C.wet=12;ftxt(C.x,C.y,'SPLASH','#9ad8ff');if(n.cool<=0){n.cool=6;nbSay(n,'OH. SORRY. Two stars for me.')}}
   if(K&&n.cool<=0&&dc<140){n.cool=R(8,13);nbSay(n,K.hi)}}}
@@ -3690,6 +3697,7 @@ function southPlaces(M){const out={},W=(x,y)=>nbWalkable(M,x,y),pl=n=>(XNAMES.pl
   const a=B.reduce((b,p)=>Math.abs(p.x-M.w*.4)<Math.abs(b.x-M.w*.4)?p:b),b2=B.filter(p=>p!==a&&p.road===a.road||(p!==a&&Math.hypot(p.x-a.x,p.y-a.y)<300)).sort((p,q)=>Math.hypot(p.x-a.x,p.y-a.y)-Math.hypot(q.x-a.x,q.y-a.y))[0];
   const m=b2?[(a.x+b2.x)/2,(a.y+b2.y)/2]:[a.x,a.y];out.underC=m;out.underpass=W(m[0]+a.tx*(a.half+6),m[1]+a.ty*(a.half+6));
   if(!PLACES.some(p=>p[0]==='THE UNDERPASS'))PLACES.unshift(['THE UNDERPASS',(m[0]-120)/MU,(m[1]-160)/MU,(m[0]+120)/MU,(m[1]+160)/MU,0])}
+ {const W=wwSite(M);if(W)out.ww=[W.x,W.y+WWR+16]}
  return out}
 /* a highway car up on the deck: how high */
 function deckZ(v){const B=RUN.M.bridges;if(!B||!B.length)return 0;const E=NETW.edges[v.e];if(!E||!E.fast)return 0;const x=v.rx??v.x,y=v.ry??v.y;
@@ -3842,8 +3850,8 @@ function stormShelter(n,lines,after){if(!stormDay()||n.B.turtle||n.sheltered||(n
  lines.push(n.id==='GASGUY'?'Get in here. Towel. Two stars for the towel. Five for the storm.':n.id==='BOTTIE'?'bzzt. Come inside, gang. My fan is a dryer now.':n.id==='MAMA'?'Inside, inside. Shhh. Bean is asleep. Here is a towel.':'Oh, you poor thing. Come in out of the rain. Here, a towel.');
  return()=>{if(after)after();C.hp=catStats().hp;C.wet=0;if(RUN.heat>0){RUN.heat=0;say('SAFE AND DRY AT '+n.B.n.replace(/^THE /,'')+"'S. NOBODY IS LOOKING FOR YOU NOW.",3,'#a8f080')}else say('A TOWEL AND A MEAL AT '+n.B.n.replace(/^THE /,'')+"'S. DRY FUR.",3,'#a8f080');nbRel(n.id,.25)}}
 /* drawing */
-function drawStorm(){if(!stormDay()||RUN.inside)return;const grow=clamp((RUN.t-(RAID.night-80))/90,.25,1),pc=hex('#5a7a9a');
- for(const p of RUN.puddles){if(!seen(p.x,p.y))continue;const r=p.r*grow;mPush();mT(p.x,.25,p.y);mS(r*p.sx,1,r);drawT(MESH.disc,{c:pc,a:p.drain?.6:.45,unlit:true});mPop();
+function drawStorm(){if(RUN.inside||!RUN.puddles||!RUN.puddles.length)return;const sd=stormDay(),grow=clamp((RUN.t-(RAID.night-80))/90,.25,1),pc=hex('#5a7a9a');
+ for(const p of RUN.puddles){if(!seen(p.x,p.y))continue;if(!sd&&!p.flood)continue;const r=p.flood?p.r:p.r*grow;mPush();mT(p.x,.25,p.y);mS(r*p.sx,1,r);drawT(MESH.disc,{c:pc,a:p.drain?.6:.45,unlit:true});mPop();
   if(Math.random()<.3)ringAt(p.x+R(-r,r)*.7*p.sx,p.y+R(-r,r)*.7,R(1,3),'#c8d8ff',.4);
   if(p.drain){for(let k=0;k<5;k++){const a=time*3+k*1.26,rr=(1-((time*.8+k/5)%1))*r;ringAt(p.x+Math.cos(a)*rr*.15,p.y+Math.sin(a)*rr*.15,rr,'#d8e8ff',.25)}}}
  for(const b of RUN.branches){if(!seen(b.x,b.y))continue;const h=b.car?16:0;
@@ -3985,6 +3993,121 @@ function animalVoices(dt){if(!RUN||!RUN.foes||typeof ac==='undefined'||!ac)retur
   if(RUN.aVT>0&&!noticed)continue;const d=catDist(e.x,e.y);if(d>450)continue;const v=Math.pow(1-d/450,2)*(noticed?1.2:.8);if(v<.04)continue;RUN.aVT=.35;fn(v)}}
 /* hook the talkers in */
 (()=>{const ns=nbSay;nbSay=function(n,s){ns(n,s);if(n&&catDist(n.x,n.y)<340)nbVoice(n,s)}})();
+
+/* ---------------- music, second pass ----------------
+   STORM (low, minor, slow, with a rumble under it), THE JOB (a sneaky plucked bass line with rests), DOWN SOUTH
+   (the day tune moves to a new key and a new line past the highway), POOL PARTY (bright square-wave, two voices),
+   and a little jingle when the school bell rings for recess. */
+Object.assign(MOODS,{storm:{div:3,sc:[98,110,117,131,147,156,175,196],pat:[0,3,2,0,5,3,2,1,0,3,5,7,5,3,2,-1],wave:'triangle',dec:1.1,bass:[0,0,5,3],vol:.02,rumble:1},
+ heist:{div:2,sc:[131,147,156,175,196,208,233,262],pat:[0,-1,3,-1,2,-1,4,3,0,-1,3,-1,5,4,3,-1],wave:'square',dec:.09,bass:[0,0,3,4,0,0,5,4],bstep:2,bw:'triangle',bd:.28,bv:2.2,vol:.009},
+ south:{div:2,sc:[294,330,370,392,440,494,554,587],pat:[0,4,2,4,3,5,4,2,0,1,2,4,5,7,5,4],wave:'triangle',dec:.4,bass:[0,4,3,4],vol:.02},
+ southdusk:{div:2,sc:[247,277,294,330,370,415,440,494],pat:[0,4,2,4,3,5,4,2,0,1,2,4,5,7,5,4],wave:'triangle',dec:.5,bass:[0,4,3,4],vol:.019},
+ pool:{div:2,sc:[349,392,440,466,523,587,659,698],pat:[0,2,4,7,4,2,5,4,0,2,4,7,6,5,4,2],wave:'square',dec:.16,bass:[0,3,4,4],vol:.012,two:1}});
+(()=>{const mm=musMoodNow;musMoodNow=function(){const m=mm();if(m==='menu'||m==='yard'||m==='chase'||m==='inside')return m;
+ const J=RUN.heist;if(J&&(J.ph==='go'||J.ph==='work')&&catDist(J.at[0],J.at[1])<420)return'heist';
+ if(RUN.today==='storm')return'storm';
+ if(RUN.today==='pool'){const W=wwSite(RUN.M);if(W&&catDist(W.x,W.y)<500)return'pool'}
+ if(m==='party'||m==='halloween'||m==='night')return m;
+ if(typeof MAPEXT!=='undefined'&&C.y>MAPEXT.y0*MU)return m==='dusk'?'southdusk':'south';return m}})();
+function jingle(){if(typeof ac==='undefined'||!ac||SV.mus===0)return;[523,659,784,1046,784,1046,1318].forEach((f,i)=>setTimeout(()=>snd(f,.09,0,'square',.016),700+i*95))}
+(()=>{const b=bell;bell=function(){b();const at=nbPlaces(RUN.M).school;if(at&&catDist(at[0],at[1])<1400)jingle()}})();
+/* =====================================================================
+   OUTDOOR CAT — MARCUS WATERWORKS
+   "A lazy river. Around the WHOLE valley. Marcus Waterworks, bro." He
+   never got the valley. He has his back yard.
+   Marcus is out back next door on every trip now, building it, and it
+   grows with what you bring him (his three asks):
+     THE SEALS      the trench leaks: five rubber bands, and it fills.
+     THE IMPELLER   full but it does not move: his pump impeller went
+                    down the storm drain to the culvert. Then it flows,
+                    and there are floaties going round.
+     THE SLIDE      six bottle caps ("they are bolts now") for a waterslide
+                    off the garage roof. Then: POOL PARTY.
+   THE LAZY RIVER  step in and the current takes you round; get on a
+                   floatie and it carries you, dry.
+   THE VALVE       ...or open his valve. The river drains into the street,
+                   the flood washes whatever was in his garage out onto the
+                   sidewalk, and Marcus says BRO. Once a trip.
+   POOL PARTY      the trip after the slide: the whole street is in his
+                   back yard. Bottie DJs, people toss the cat wings, and
+                   everyone likes you a bit more for coming.
+   Close friends: HYDRO JET. Anything chasing you near his yard gets the
+   hose.
+   ===================================================================== */
+ITEMS.q_impeller={n:"MARCUS'S PUMP IMPELLER",v:30,r:2,c:'#c8ccd4',q:1};
+Object.assign(DAYS,{pool:{n:'POOL PARTY',d:'Marcus Waterworks is open. The whole street is in his back yard.'}});
+DECOR.push({id:'floatie',n:'A FLAMINGO FLOATIE',lock:'nb_MARCUS'});
+NBS.MARCUS={n:'MARCUS',c:'#f8c060',tag:'MARCUS WATERWORKS',spd:34,nohouse:1,home:'next door',
+ days:[[[0,'home','build']],[[0,'home','build']]],
+ intro:['Bro.','BRO. Will\'s cat. In my yard. Love that.','Welcome to Marcus Waterworks. It is a lazy river. It is not done. It will be.'],
+ idle:['Hydro jet, bro.','Double or nothing.','The guy on the corner yelled at my river.','Ranger says it is a pond. It MOVES, bro.','Gas Guy gave it two stars. It was not even full.','Waterworks, bro. WATER. WORKS.','Points says I took his spot. I did not take it. I flushed it.'],
+ feed:'Bro, take a wing. Ranger shares berries. I share wings.',perk:'Close friends: HYDRO JET. Anything chasing you near his yard gets the hose.',
+ q:[{n:'THE SEALS',k:'give',it:'band',num:5,xp:70,ask:['A lazy river. In my back yard. Around the WHOLE yard.','I dug the trench. It leaks.','Rubber bands, bro. Five. Seals. Do not ask questions.'],done:['Five seals. We are WATERTIGHT, bro.','Filling it up. Do not tell the guy on the corner.']},
+  {n:'THE IMPELLER',k:'find',it:'q_impeller',at:'culvert',xp:120,ask:['Bro. It is full. It does not MOVE. A lazy river has to be lazy AND a river.','My pump impeller washed down the storm drain. It is at the culvert, end of Grove Park.','Snake the drain, bro. Metaphorically. You are a cat.'],done:['THE IMPELLER. It spins, bro. It SPINS.','Get on a floatie. Go around. Tell me that is not the best thing you ever did.']},
+  {n:'THE SLIDE',k:'give',it:'cap',num:6,xp:180,deco:'floatie',ask:['Last thing, bro. A waterslide. Off the garage roof.','Bottle caps. Six. For the bolts. They are bolts now.','When it is done: POOL PARTY. Whole street. Even the turtle.'],done:['The slide is DONE. Double or nothing: it holds.','...It held. POOL PARTY, next time you are out. Tell everybody. Tell the turtle.','Here. A floatie for your yard. It is a flamingo. You are welcome.']}],
+ fav:[['cap',3],['band',3],['rope',1]],favAsk:'Bro. {n} {i}. For the Waterworks.',favDone:'Hydro jet, bro. Hydro jet.'};
+NBPAIRS.push(['MARCUS','POINTS','Bro.','You took my SLOT.'],['MARCUS','GASGUY','Rate the river, bro.','Two stars. It is a ditch.'],['MARCUS','RANGER','Lazy river, bro.','It is a pond.'],['MARCUS','BOTTIE','Bro, film the slide.','bzzt. Going live. Do NOT fall, Marcus.']);
+const wwStage=()=>Math.min(3,nbS('MARCUS').q);
+/* the site: Marcus's back yard */
+function wwSite(M){if(M.ww!==undefined)return M.ww;const h=M.marH;if(!h)return M.ww=null;const d=[[0,1],[0,-1],[1,0],[-1,0]][h.face||0],fd=(h.face||0)<2?h.h:h.w,
+ c=nbWalkable(M,h.x+h.w/2-d[0]*(fd/2+WWR+14),h.y+h.h/2-d[1]*(fd/2+WWR+14));
+ return M.ww={x:c[0],y:c[1],hx:h.x+h.w/2,hy:h.y+h.h/2,roof:[h.x+h.w/2-d[0]*fd/2,h.y+h.h/2-d[1]*fd/2],valve:nbWalkable(M,c[0]+WWR+16,c[1]),front:nbWalkable(M,h.x+h.w/2+d[0]*(fd/2+30),h.y+h.h/2+d[1]*(fd/2+30))}}
+/* a trip */
+(()=>{const roll=rollDay;rollDay=function(){roll();if(SV.nb&&SV.nb.MARCUS&&SV.nb.MARCUS.q>=3&&!(SV.ww&&SV.ww.party))TODAY='pool'}})();
+function wwStart(){RUN.wwDrained=false;RUN.wwFl=[0,2.1,4.2].map(a=>({a}));RUN.wwTold=0;RUN.wwWings=0;RUN.wwJoined=false;if(RUN.today==='pool'){SV.ww=Object.assign(SV.ww||{},{party:1});const W=wwSite(RUN.M);if(W&&RUN.npcs)RUN.npcs.forEach((n,i)=>{const p=nbWalkable(RUN.M,W.x+Math.cos(i*.9)*(WWR+20),W.y+Math.sin(i*.9)*(WWR+20));n.x=p[0];n.y=p[1];n.path=null});say('POOL PARTY AT MARCUS\'S. THE WHOLE STREET IS NEXT DOOR.',4,'#58c8f8')}}
+function wwAct(n,dt,dc,wander){const W=wwSite(RUN.M);if(!W)return;
+ if(n.act==='build'){wander(30,n.B.spd*.6);if(n.cool<=0&&dc<300&&Math.random()<dt*.4){n.cool=R(8,14);nbSay(n,['Bro. BRO. Look at it.','Hydro jet, bro.','*CLANG* ...it is fine.','Double or nothing, the seal holds.'][(Math.random()*4)|0])}}
+ else if(n.act==='party'){const i=RUN.npcs.indexOf(n),a=i*.9,tx=W.x+Math.cos(a)*(WWR+20),ty=W.y+Math.sin(a)*(WWR+20);if(Math.hypot(n.x-tx,n.y-ty)>4)walkTo(n,tx,ty,n.B.spd,dt);else n.yaw+=wrapA(Math.atan2(W.x-n.x,W.y-n.y)-n.yaw)*Math.min(1,dt*2);
+  if(n.cool<=0&&dc<260&&Math.random()<dt*.3){n.cool=R(8,15);nbSay(n,n.id==='BOTTIE'?'bzzt. DROP THE BEAT.':n.id==='GASGUY'?'Three stars. The dip is good.':n.id==='THORNBACK'?'...Mm. I made it.':n.id==='POINTS'?'Plus ten for the slide!':n.id==='ELDER'?'Lantern would have hated this. She would have loved it.':'POOL PARTY!')}}}
+function wwUpdate(dt){if(RUN.inside&&!coop())return;const M=RUN.M,W=wwSite(M);if(!W)return;const st=wwStage(),wet=st>=1&&!RUN.wwDrained,flow=st>=2&&wet;
+ for(const f of RUN.wwFl)f.a+=dt*(flow?.42:0);
+ anyP(()=>{if(C.down||C.up||RUN.inside)return false;const dx=C.x-W.x,dy=C.y-W.y,d=Math.hypot(dx,dy);
+  if(wet&&Math.abs(d-WWR)<WWW/2+2){const a=Math.atan2(dy,dx);let ride=null;if(flow)for(const f of RUN.wwFl){const fx=W.x+Math.cos(f.a)*WWR,fy=W.y+Math.sin(f.a)*WWR;if(Math.hypot(fx-C.x,fy-C.y)<9){ride=f;break}}
+   if(ride){C.x=W.x+Math.cos(ride.a)*WWR;C.y=W.y+Math.sin(ride.a)*WWR;C.riding=1;if(!RUN.wwTold){RUN.wwTold=1;say('ON A FLAMINGO. GOING ROUND. THIS IS THE LAZY RIVER.',3,'#58c8f8');const m=RUN.npcs&&RUN.npcs.find(n=>n.id==='MARCUS');if(m)nbSay(m,'BRO! THE CAT IS ON THE RIVER!');SV.stats.rides=(SV.stats.rides||0)+1}}
+   else{C.wet=12;C.riding=0;if(flow){const tx=-Math.sin(a),ty=Math.cos(a);C.x+=tx*30*dt;C.y+=ty*30*dt}}}else C.riding=0;
+  /* the flood puddles */
+  for(const p of RUN.puddles||[])if(p.flood&&Math.hypot(C.x-p.x,C.y-p.y)<p.r)C.wet=Math.max(C.wet||0,8);
+  /* the party: wings for the cat */
+  if(RUN.today==='pool'&&d<WWR+70){if(!RUN.wwJoined){RUN.wwJoined=true;for(const id in NBS)nbRel(id,.3,true);say('THE WHOLE STREET CHEERS: THE CAT CAME TO THE PARTY.',3,'#58c8f8')}
+   RUN.wwWT=(RUN.wwWT||0)-dt;if(RUN.wwWT<=0&&RUN.wwWings<6){RUN.wwWT=R(10,16);RUN.wwWings++;const n=RUN.npcs.filter(n=>!n.hidden&&Math.hypot(n.x-W.x,n.y-W.y)<90)[0];if(n){nbSay(n,'Here, kitty! A wing!');dropItem('wing',n.x,n.y,true)}}}
+  return false});
+ /* close friends: the hose */
+ const m=RUN.npcs&&RUN.npcs.find(n=>n.id==='MARCUS'&&!n.hidden);if(m&&nbLv('MARCUS')>=4&&nearAnyP(W.x,W.y,220)){m.hj=(m.hj||0)-dt;if(m.hj<=0){let hit=false;
+  for(const e of RUN.foes){if(e.dead||FOES[e.kind].boss||e.team||!(e.al||e.hunt))continue;if(Math.hypot(e.x-W.x,e.y-W.y)<200){e.flee=3;e.al=false;e.aw=0;e.mad=0;hit=true;RUN.wwJet={x:e.x,y:e.y,t:.8}}}
+  for(const p of RUN.peds){if(p.type==='catcher'&&!p.home&&Math.hypot(p.x-W.x,p.y-W.y)<200){p.stunT=3;hit=true;RUN.wwJet={x:p.x,y:p.y,t:.8}}}
+  if(hit){m.hj=8;nbSay(m,'HYDRO JET, BRO!');noise(.6,.3,1500,'bandpass')}}}
+ if(RUN.wwJet&&(RUN.wwJet.t-=dt)<=0)RUN.wwJet=null}
+/* the valve */
+function wwNear(){const W=wwSite(RUN.M);if(!W||RUN.inside||RUN.wwDrained||wwStage()<1)return null;if(Math.hypot(C.x-W.valve[0],C.y-W.valve[1])<16)return{k:'valve',n:"OPEN MARCUS'S VALVE"};return null}
+function wwValve(){const W=wwSite(RUN.M);RUN.wwDrained=true;RUN.puddles=RUN.puddles||[];noise(1.2,.4,500,'lowpass');snd(160,.6,90,'sawtooth',.04);
+ /* the river drains out the side gate and down to the street */
+ for(let k=0;k<9;k++){const u=k/8,x=lerp(W.x,W.front[0],u)+R(-14,14),y=lerp(W.y,W.front[1],u)+R(-14,14);RUN.puddles.push({x,y,r:R(14,24),sx:1.2,flood:1})}
+ for(const it of['coin','marble','cap','button','coin'])if(ITEMS[it])dropItem(it,W.front[0]+R(-30,30),W.front[1]+R(-20,20),true);
+ const m=RUN.npcs&&RUN.npcs.find(n=>n.id==='MARCUS'&&!n.hidden);if(m)nbSay(m,'BRO! THE VALVE! WHO OPENED THE VALVE?!');nbRel('MARCUS',-.6);
+ crime(.6,C.x,C.y,'valve','BRO!');SV.stats.sabotage=(SV.stats.sabotage||0)+1;say('THE LAZY RIVER EMPTIES INTO THE STREET. WHATEVER WAS IN HIS GARAGE WASHES OUT WITH IT.',3.5,'#58c8f8')}
+/* drawing */
+function drawWaterworks(){if(RUN.inside)return;const W=wwSite(RUN.M);if(!W||!seen(W.x,W.y))return;const st=wwStage(),wet=st>=1&&!RUN.wwDrained,flow=st>=2&&wet,N=28;
+ for(let i=0;i<N;i++){const a=i/N*6.283,x=W.x+Math.cos(a)*WWR,z=W.y+Math.sin(a)*WWR;mPush();mT(x,.2,z);mRY(-a);mS(WWW,.3,7.2);draw(MESH.cube,{c:wet?hex('#3a8ac8'):hex('#7a5a3a')});mPop();
+  /* the lining: a blue tarp edge */if(st>=1){for(const s of[-1,1]){mPush();mT(W.x+Math.cos(a)*(WWR+s*WWW/2),1,W.y+Math.sin(a)*(WWR+s*WWW/2));mRY(-a);mS(1.4,2,7.2);draw(MESH.cube,{c:hex('#2a4a9a')});mPop()}}}
+ if(flow)for(let k=0;k<10;k++){const a=time*.42+k*.63,u=(time*1.3+k*.37)%1;ringAt(W.x+Math.cos(a)*WWR,W.y+Math.sin(a)*WWR,2+u*3,'#d8f0ff',.4*(1-u))}
+ /* the island in the middle: a palm, for the vibe */
+ mPush();mT(W.x,0,W.y);mS(WWR-WWW/2-1,1.2,WWR-WWW/2-1);draw(MESH.cyl,{c:hex('#4a8a3a')});mPop();prop(MESH.wwpalm,W.x,0,W.y,0);
+ if(st===0){prop(MESH.wwpipes,W.x+WWR+18,0,W.y+14,.4);prop(MESH.wwpipes,W.x-WWR-14,0,W.y-10,1.9)}
+ if(st>=1)prop(MESH.wwvalve,W.valve[0],0,W.valve[1],0,1,RUN.wwDrained?{c:[.6,.6,.6]}:null);
+ if(flow)for(const f of RUN.wwFl){const x=W.x+Math.cos(f.a)*WWR,z=W.y+Math.sin(f.a)*WWR;prop(MESH.floatie,x,1+Math.sin(time*3+f.a)*.4,z,-f.a)}
+ if(st>=3){const r=W.roof,dx=W.x-r[0],dz=W.y-r[1],l=Math.hypot(dx,dz)||1,ex=W.x-dx/l*WWR,ez=W.y-dz/l*WWR,len=Math.hypot(ex-r[0],ez-r[1]),yaw=Math.atan2(ex-r[0],ez-r[1]);
+  mPush();mT((r[0]+ex)/2,13,(r[1]+ez)/2);mRY(yaw);mRX(Math.atan2(26,len));mS(9,1.4,Math.hypot(len,26));draw(MESH.cube,{c:hex('#f8c030')});mPop();
+  for(const s of[-1,1]){mPush();mT((r[0]+ex)/2+Math.cos(yaw)*s*5,15,(r[1]+ez)/2-Math.sin(yaw)*s*5);mRY(yaw);mRX(Math.atan2(26,len));mS(1.2,3,Math.hypot(len,26));draw(MESH.cube,{c:hex('#e87828')});mPop()}}
+ if(RUN.today==='pool'){for(let k=0;k<16;k++){const a=k/16*6.283;sprite(W.x+Math.cos(a)*(WWR+30),20+Math.sin(k*1.7)*2,W.y+Math.sin(a)*(WWR+30),3,hex(['#ff5a8a','#ffd94d','#58c8f8','#a8f080'][k%4]),.9,true)}
+  for(let k=0;k<3;k++){const u=((time*.7+k/3)%1);sprite(W.x+Math.sin(time*2+k*2)*20,20+u*24,W.y,3,hex(['#f070a8','#ffd94d','#58c8f8'][k]),1-u,true)}}
+ const J=RUN.wwJet;if(J){const m=RUN.npcs.find(n=>n.id==='MARCUS');if(m)for(let k=0;k<8;k++){const u=((time*2+k/8)%1);sprite(lerp(m.x,J.x,u),10+Math.sin(u*3.14)*10,lerp(m.y,J.y,u),3,hex('#bfe8ff'),.9,true)}}}
+function wwMini(mx,my,k){const W=RUN&&RUN.M&&wwSite(RUN.M);if(!W||RUN.today!=='pool')return;r('#120a18',mx+W.x*k-3,my+W.y*k-3,6,6);r('#58c8f8',mx+W.x*k-2,my+W.y*k-2,4,4)}
+function buildWaterworks(){let b;
+ b=new MB();b.cyl(0,0,0,1.6,1.2,22,6,'#7a5a3a','#9a7a50');for(let i=0;i<5;i++){const a=i/5*6.283;b.box(Math.cos(a)*4,22,Math.sin(a)*4,9,.6,2.4,'#3a8a3a','#58b048')}MESH.wwpalm=b.done();
+ b=new MB();for(let i=0;i<4;i++)b.cyl(-6+i*4,1.5,0,1.5,1.5,14,6,'#a8acb4','#d0d4dc');MESH.wwpipes=b.done();
+ b=new MB();b.box(0,3,0,2,6,2,'#8a8a90');b.cyl(0,7,0,4,4,1,8,'#c83030','#e85050');MESH.wwvalve=b.done();
+ b=new MB();for(let i=0;i<8;i++){const a=i/8*6.283;b.box(Math.cos(a)*4,1,Math.sin(a)*4,3.4,2,3.4,'#f87aa8','#ffa8c8')}b.box(0,4,-4,1.6,6,1.6,'#f87aa8');b.box(0,7,-3,1.4,1.4,3,'#ffa8c8');MESH.floatie=b.done()}
+function buildWwDecor(D){D('floatie',b=>{for(let i=0;i<8;i++){const a=i/8*6.283;b.box(Math.cos(a)*5,1.2,Math.sin(a)*5,4,2.4,4,'#f87aa8','#ffa8c8')}b.box(0,5,-5,2,8,2,'#f87aa8');b.box(0,9,-3.6,1.8,1.8,4,'#ffa8c8');b.box(0,8.6,-1.2,1,1,1.4,'#202020')})}
 /* =====================================================================
    OUTDOOR CAT — the front of the box
    North Coast Studios splash, the title, the main menu, settings,
@@ -4187,7 +4310,7 @@ function miniDraw(mx,my,k,big){const M=CITY,mw=M.w*k,mh=M.h*k,d=big?3:2;r('#0c08
  for(const q of RUN.drops)if(q.q)r('#f070a8',mx+q.x*k-d,my+q.y*k-d,d*2,d*2);
  if(RUN.vehs)for(const v of RUN.vehs){const c=v.kind==='police'?(((time*6)|0)%2?'#ff3030':'#3060ff'):v.kind==='van'?'#ffa020':v.kind==='garbage'?'#3ac050':v.kind==='bus'?'#ffe040':v.wreck?'#ff8a20':'#c8c8d0';r(c,mx+v.x*k-1.5,my+v.y*k-1.5,big||v.kind!=='car'?3:2,big||v.kind!=='car'?3:2)}
  for(const e of RUN.foes)if(!e.dead&&(e.al||FOES[e.kind].boss||e.kind==='dog'))r(e.al?'#ff6a5a':'#c88a40',mx+e.x*k-1.5,my+e.y*k-1.5,3,3);
- nbMini(mx,my,k);lostMini(mx,my,k);tipMini(mx,my,k);teamMini(mx,my,k);southMini(mx,my,k);heistMini(mx,my,k);
+ nbMini(mx,my,k);lostMini(mx,my,k);tipMini(mx,my,k);teamMini(mx,my,k);southMini(mx,my,k);heistMini(mx,my,k);wwMini(mx,my,k);
  if(RUN.heatSeen&&heatLv()>=1&&RUN.heatUnseen>.5){hx.strokeStyle=((time*3)|0)%2?'#ff5a4a':'#ffb0a0';hx.lineWidth=1;hx.beginPath();hx.arc(mx+RUN.heatSeen.x*k,my+RUN.heatSeen.y*k,Math.max(4,(240+heatLv()*60)*k),0,6.283);hx.stroke()}
  if(coop())for(const p of PARTY)if(!p.out&&p.c!==C){r('#120a18',mx+p.c.x*k-d,my+p.c.y*k-d,d*2,d*2);r(p.c.col,mx+p.c.x*k-d+.5,my+p.c.y*k-d+.5,d*2-1,d*2-1)}
  r('#120a18',mx+C.x*k-d-1,my+C.y*k-d-1,d*2+2,d*2+2);r(((time*4)|0)%2?'#ffd94d':'#ffffff',mx+C.x*k-d,my+C.y*k-d,d*2,d*2);return[mw,mh]}

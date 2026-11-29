@@ -65,8 +65,8 @@ function stormShelter(n,lines,after){if(!stormDay()||n.B.turtle||n.sheltered||(n
  lines.push(n.id==='GASGUY'?'Get in here. Towel. Two stars for the towel. Five for the storm.':n.id==='BOTTIE'?'bzzt. Come inside, gang. My fan is a dryer now.':n.id==='MAMA'?'Inside, inside. Shhh. Bean is asleep. Here is a towel.':'Oh, you poor thing. Come in out of the rain. Here, a towel.');
  return()=>{if(after)after();C.hp=catStats().hp;C.wet=0;if(RUN.heat>0){RUN.heat=0;say('SAFE AND DRY AT '+n.B.n.replace(/^THE /,'')+"'S. NOBODY IS LOOKING FOR YOU NOW.",3,'#a8f080')}else say('A TOWEL AND A MEAL AT '+n.B.n.replace(/^THE /,'')+"'S. DRY FUR.",3,'#a8f080');nbRel(n.id,.25)}}
 /* drawing */
-function drawStorm(){if(!stormDay()||RUN.inside)return;const grow=clamp((RUN.t-(RAID.night-80))/90,.25,1),pc=hex('#5a7a9a');
- for(const p of RUN.puddles){if(!seen(p.x,p.y))continue;const r=p.r*grow;mPush();mT(p.x,.25,p.y);mS(r*p.sx,1,r);drawT(MESH.disc,{c:pc,a:p.drain?.6:.45,unlit:true});mPop();
+function drawStorm(){if(RUN.inside||!RUN.puddles||!RUN.puddles.length)return;const sd=stormDay(),grow=clamp((RUN.t-(RAID.night-80))/90,.25,1),pc=hex('#5a7a9a');
+ for(const p of RUN.puddles){if(!seen(p.x,p.y))continue;if(!sd&&!p.flood)continue;const r=p.flood?p.r:p.r*grow;mPush();mT(p.x,.25,p.y);mS(r*p.sx,1,r);drawT(MESH.disc,{c:pc,a:p.drain?.6:.45,unlit:true});mPop();
   if(Math.random()<.3)ringAt(p.x+R(-r,r)*.7*p.sx,p.y+R(-r,r)*.7,R(1,3),'#c8d8ff',.4);
   if(p.drain){for(let k=0;k<5;k++){const a=time*3+k*1.26,rr=(1-((time*.8+k/5)%1))*r;ringAt(p.x+Math.cos(a)*rr*.15,p.y+Math.sin(a)*rr*.15,rr,'#d8e8ff',.25)}}}
  for(const b of RUN.branches){if(!seen(b.x,b.y))continue;const h=b.car?16:0;

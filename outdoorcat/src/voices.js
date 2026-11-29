@@ -42,3 +42,21 @@ function animalVoices(dt){if(!RUN||!RUN.foes||typeof ac==='undefined'||!ac)retur
   if(RUN.aVT>0&&!noticed)continue;const d=catDist(e.x,e.y);if(d>450)continue;const v=Math.pow(1-d/450,2)*(noticed?1.2:.8);if(v<.04)continue;RUN.aVT=.35;fn(v)}}
 /* hook the talkers in */
 (()=>{const ns=nbSay;nbSay=function(n,s){ns(n,s);if(n&&catDist(n.x,n.y)<340)nbVoice(n,s)}})();
+
+/* ---------------- music, second pass ----------------
+   STORM (low, minor, slow, with a rumble under it), THE JOB (a sneaky plucked bass line with rests), DOWN SOUTH
+   (the day tune moves to a new key and a new line past the highway), POOL PARTY (bright square-wave, two voices),
+   and a little jingle when the school bell rings for recess. */
+Object.assign(MOODS,{storm:{div:3,sc:[98,110,117,131,147,156,175,196],pat:[0,3,2,0,5,3,2,1,0,3,5,7,5,3,2,-1],wave:'triangle',dec:1.1,bass:[0,0,5,3],vol:.02,rumble:1},
+ heist:{div:2,sc:[131,147,156,175,196,208,233,262],pat:[0,-1,3,-1,2,-1,4,3,0,-1,3,-1,5,4,3,-1],wave:'square',dec:.09,bass:[0,0,3,4,0,0,5,4],bstep:2,bw:'triangle',bd:.28,bv:2.2,vol:.009},
+ south:{div:2,sc:[294,330,370,392,440,494,554,587],pat:[0,4,2,4,3,5,4,2,0,1,2,4,5,7,5,4],wave:'triangle',dec:.4,bass:[0,4,3,4],vol:.02},
+ southdusk:{div:2,sc:[247,277,294,330,370,415,440,494],pat:[0,4,2,4,3,5,4,2,0,1,2,4,5,7,5,4],wave:'triangle',dec:.5,bass:[0,4,3,4],vol:.019},
+ pool:{div:2,sc:[349,392,440,466,523,587,659,698],pat:[0,2,4,7,4,2,5,4,0,2,4,7,6,5,4,2],wave:'square',dec:.16,bass:[0,3,4,4],vol:.012,two:1}});
+(()=>{const mm=musMoodNow;musMoodNow=function(){const m=mm();if(m==='menu'||m==='yard'||m==='chase'||m==='inside')return m;
+ const J=RUN.heist;if(J&&(J.ph==='go'||J.ph==='work')&&catDist(J.at[0],J.at[1])<420)return'heist';
+ if(RUN.today==='storm')return'storm';
+ if(RUN.today==='pool'){const W=wwSite(RUN.M);if(W&&catDist(W.x,W.y)<500)return'pool'}
+ if(m==='party'||m==='halloween'||m==='night')return m;
+ if(typeof MAPEXT!=='undefined'&&C.y>MAPEXT.y0*MU)return m==='dusk'?'southdusk':'south';return m}})();
+function jingle(){if(typeof ac==='undefined'||!ac||SV.mus===0)return;[523,659,784,1046,784,1046,1318].forEach((f,i)=>setTimeout(()=>snd(f,.09,0,'square',.016),700+i*95))}
+(()=>{const b=bell;bell=function(){b();const at=nbPlaces(RUN.M).school;if(at&&catDist(at[0],at[1])<1400)jingle()}})();

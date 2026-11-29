@@ -45,6 +45,7 @@ function southPlaces(M){const out={},W=(x,y)=>nbWalkable(M,x,y),pl=n=>(XNAMES.pl
   const a=B.reduce((b,p)=>Math.abs(p.x-M.w*.4)<Math.abs(b.x-M.w*.4)?p:b),b2=B.filter(p=>p!==a&&p.road===a.road||(p!==a&&Math.hypot(p.x-a.x,p.y-a.y)<300)).sort((p,q)=>Math.hypot(p.x-a.x,p.y-a.y)-Math.hypot(q.x-a.x,q.y-a.y))[0];
   const m=b2?[(a.x+b2.x)/2,(a.y+b2.y)/2]:[a.x,a.y];out.underC=m;out.underpass=W(m[0]+a.tx*(a.half+6),m[1]+a.ty*(a.half+6));
   if(!PLACES.some(p=>p[0]==='THE UNDERPASS'))PLACES.unshift(['THE UNDERPASS',(m[0]-120)/MU,(m[1]-160)/MU,(m[0]+120)/MU,(m[1]+160)/MU,0])}
+ {const W=wwSite(M);if(W)out.ww=[W.x,W.y+WWR+16]}
  return out}
 /* a highway car up on the deck: how high */
 function deckZ(v){const B=RUN.M.bridges;if(!B||!B.length)return 0;const E=NETW.edges[v.e];if(!E||!E.fast)return 0;const x=v.rx??v.x,y=v.ry??v.y;

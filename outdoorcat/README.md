@@ -220,6 +220,15 @@ team score shows at the end of each trip and in the lobby. Animal control strike
   last week of October): you go out at dusk; trick-or-treaters in sheets, witch hats and pumpkin heads on every
   sidewalk, jack-o'-lanterns on the porches and bowls of cat treats beside some of them (free to take), and a
   black cat gets noticed.
+- **Marcus Waterworks.** "A lazy river. Around the WHOLE valley." He never got the valley; he has his back yard.
+  Marcus is out back next door on every trip now, building it, and it grows with his three asks: THE SEALS (five
+  rubber bands, and the trench fills), THE IMPELLER (it washed down the storm drain to the culvert; bring it and the
+  river flows, with flamingo floaties going round), THE SLIDE (six bottle caps, "they are bolts now", for a
+  waterslide off the garage roof, and a flamingo floatie for your yard). Step in and the current takes you round; get
+  on a floatie and it carries you, dry. Or open his VALVE: the river drains into the street, whatever was in his
+  garage washes out onto the sidewalk, and Marcus says BRO (once a trip). The trip after the slide is the POOL PARTY:
+  the whole street is in his back yard, Bottie DJs, people toss the cat wings, and everyone likes you more for
+  coming. Close friends with Marcus: HYDRO JET, anything chasing you near his yard gets the hose.
 - **Storm night.** Some rainy days are a storm (more often from spring to autumn): you go out late and it gets
   worse. Everything a rainy day does, plus lightning (the sky goes white, the thunder comes after; close thunder
   sends every animal near you running); a bang from the transformer and THE POWER GOES OUT (street lamps and
@@ -355,7 +364,8 @@ src/neighbors.js the neighbors: who they are, their houses, days, talk, asks, fr
 src/south.js     down south: Points, Old Thornback, recess, the underpass, the river and gas station asks
 src/storm.js     storm night: lightning, the power cut, flooding, falling branches, shelter
 src/heists.js    the raccoon crew's night jobs: lookout or lead, the night clerk
-src/voices.js    chiptune voices for everyone who talks, and the animals' calls
+src/voices.js    chiptune voices for everyone who talks, the animals' calls, and the second music pass
+src/waterworks.js Marcus Waterworks: the build, the lazy river, the valve, the pool party
 src/ui.js        HUD and menus
 src/main.js      boot, loop, test hooks (window.__oc under automation)
 ```
@@ -411,6 +421,12 @@ node test/abilities.js up on a car (the dog cannot reach), over a fence, under a
                       a big prize home, footsteps and purring
 node test/indoors.js  the thrift door, shoplifting and being carried out, the kitchen (fryers, mice, the fridge), back out,
                       the house (once a day each), well fed and rested, doors shut in Play Together
+node test/south.js    Points and Old Thornback down south, recess and petting kids, the underpass deck, the river and
+                      gas station asks, the loaf, the stretch, the tail flick, ears back, the jump arc
+node test/storm.js    storm night (lightning, the power cut, puddles and splashes, the drain, a branch on a car,
+                      neighbors taking you in), the raccoon crew's job as lookout and as lead, voices, animal calls
+node test/waterworks.js Marcus Waterworks stage by stage, riding a floatie, the valve, the pool party, hydro jet,
+                      the new music moods and the recess jingle
 node test/loot.js     new spots, buried things (hidden, sniffed, dug), a treasure home and back if lost, a set reward,
                       a yard sale with sellers watching, the Crow pointing at a treasure
 node test/weather.js  the calendar, snow (prints, slow yards, cars sliding), fog, Halloween, the Crow's tip, grooming
@@ -447,7 +463,10 @@ all mission and decoration names; the title "Outdoor Cat".
   walks back in; that is the floor. Deeper trips (park, alley, diner, lot) are what the missions push you to.
 - Music is a small generated tune whose mood follows the moment: the menu's lighthouse theme, the yard, day / dusk /
   night outside, a music box indoors, a fast minor CHASE with two paws of heat or something after you, two voices in
-  Play Together, a spooky waltz on Halloween night. It can be switched off in the pause menu or Settings.
+  Play Together, a spooky waltz on Halloween night; a slow minor tune with a rumble under it on STORM NIGHT, a
+  sneaky plucked bass line while you are on a raccoon job, the day tune in a new key down south past the highway,
+  a bright two-voice tune at the POOL PARTY, and a little jingle after the school bell. It can be switched off in
+  the pause menu or Settings.
 - The corner map is a window on the streets around the cat; the whole town is on the pause screen. Floating words do
   not pile up, neighbors' names show only close by, and ability chips wrap to a second row.
 - The map is traced, not surveyed. Streets hidden under labels are rebuilt by joining street ends that line

@@ -22,7 +22,7 @@ const {chromium}=require('playwright');const path=require('path');
  /* the kitchen: fryers, mice, the walk-in */
  const kt=await ev(()=>{go();const d=CITY.doors.find(d=>d.id==='kitchen');const C=__oc.C;C.x=d.x;C.y=d.y;RUN.t=30;press('KeyZ');const inside=RUN.inside&&RUN.inside.id;for(const p of RUN.peds)p.see=0;
   const M=RUN.M;C.x=M.hot.x+40;C.y=M.hot.y+10;C.inv=0;for(let i=0;i<60;i++){__oc.step(1/60,1);C.x=M.hot.x+40;C.y=M.hot.y+10}const burnt=60-C.hp;C.hp=60;
-  const cook=RUN.peds.find(p=>p.staff==='cook');const m=RUN.foes.find(e=>e.kind==='mouse');cook.x=m.x+50;cook.y=m.y;SV.rep=0;C.x=m.x-10;C.y=m.y;C.ax=1;C.ay=0;C.combo=0;clawHit();const rep=SV.rep;
+  const cook=RUN.peds.find(p=>p.staff==='cook');const m=RUN.foes.find(e=>e.kind==='mouse');SV.rep=0;C.x=m.x-10;C.y=m.y;/* the cook right there, nothing between */cook.x=m.x-10;cook.y=m.y+22;C.ax=1;C.ay=0;C.combo=0;clawHit();const rep=SV.rep;
   for(const p of RUN.peds)p.see=0;const f=M.cont.find(c=>c.kind==='fridge');RUN.pack=[];C.mouth=null;search(f);return{inside,burnt,rep,fridge:RUN.pack.slice().concat(C.mouth?[C.mouth]:[]),mouse:!!m.dead}});
  ok(kt.inside==='kitchen'&&kt.burnt>0,'in the back door of the kitchen; standing at the fryers you get spattered (-'+kt.burnt+')');
  ok(kt.mouse&&kt.rep>=2,'caught a kitchen mouse in front of the cook: +'+kt.rep+' good cat');

@@ -120,6 +120,8 @@ THORNBACK:{n:'OLD THORNBACK',c:'#8ac070',tag:'SLEEPS LIKE A BOULDER',spd:5,turtl
   {n:'THE NESTS',k:'kill',foe:'raccoon',num:2,near:'river',xp:120,ask:['The raccoons. They dig up the nests on my bank.','Not my nests. The ducks. It is a bank. It is for everybody.','Two of them. Chase them off. Gently. Or not gently.'],done:['The ducks are back.','I watched it all. Slowly. It was very exciting. I almost woke up.']},
   {n:'THE SUN SHARD',k:'find',it:'q_shard',at:'downriver',xp:200,deco:'shard',ask:['Will took one sun shard home. There were two. I kept the other one.','Then I slept, and the river carried it off. Downstream, past the bend.','It glows. Even a cat can find a thing that glows.'],done:['...There it is. Still warm.','It kept the dark off this bank for fifty winters.','You keep it now. Put it in your yard. It will keep the dark off you too.']}],
  fav:[['acorn',2],['feather',2],['marble',1]],favAsk:'Mm. {n} {i}. For the bank. No hurry. Ever.',favDone:'Mm. Good. Now I sleep.'},};
+/* the Waterworks ring (waterworks.js), here because the houses are picked at load */
+const WWR=28,WWW=11;
 /* they talk to each other: [a, b, what a says, what b says] */
 const NBPAIRS=[['GASGUY','CORBIN','Two stars.','Can I get a kiss though?'],['CORBIN','MAMA','Can I get a kiss?','NOT near the baby, Corbin.'],['BOTTIE','GASGUY','bzzt. Rate my stream.','One star. The audio.'],
  ['SCOUT','RANGER','Field note: you patrolled the creek twice.','It whispered once. Write that down.'],['PIP','ELDER','Tell the Lantern story again!','Again? Sit down, then.'],['BOTTIE','SCOUT','bzzt. Can I film the owl?','NO flash photography!'],
@@ -168,7 +170,9 @@ function nbHomes(M){if(M.nbH)return M.nbH;const P=nbPlaces(M),used=new Set([M.ho
  const hx=M.home.x,hy=M.home.y,want={ELDER:()=>near(hx,hy+70),MAMA:()=>near(hx+260,hy,140),PIP:()=>near(...P.parkW),SCOUT:()=>near(...P.parkE),RANGER:()=>near(...P.creek),GASGUY:()=>near(...P.drive),CORBIN:()=>near(...P.plaza),BOTTIE:()=>near(...P.thrift),POINTS:()=>near(...P.gas)};
  for(const id in want){const h=want[id]();if(!h)continue;used.add(h);out[id]={h,door:door(h),cx:h.x+h.w/2,cy:h.y+h.h/2}}
  /* Thornback has no house: his hollow on the riverbank, looking out at the water */
- if(P.river&&P.riverW){const[x,y]=P.river;out.THORNBACK={h:{x:x-1,y:y-1,w:2,h:2,face:0,hollow:1},door:[x,y],cx:x*2-P.riverW[0],cy:y*2-P.riverW[1]}}return M.nbH=out}
+ if(P.river&&P.riverW){const[x,y]=P.river;out.THORNBACK={h:{x:x-1,y:y-1,w:2,h:2,face:0,hollow:1},door:[x,y],cx:x*2-P.riverW[0],cy:y*2-P.riverW[1]}}
+ /* Marcus: out back at the Waterworks */
+ {const W=wwSite(M);if(W&&M.marH)out.MARCUS={h:M.marH,door:nbWalkable(M,W.x-WWR-14,W.y-12),cx:W.x,cy:W.y}}return M.nbH=out}
 
 /* ---------------- getting about: the sidewalks ---------------- */
 function nbEdgeNear(x,y){let b=null,bd=1e9;for(const E of NETW.edges){const bx=Math.min(E.p[0][0],E.p[E.p.length-1][0])-E.len,bX=Math.max(E.p[0][0],E.p[E.p.length-1][0])+E.len;if(x<bx-300||x>bX+300)continue;for(let s=0;s<=E.len;s+=14){const q=edgeAt(E,s),d=Math.hypot(q[0]-x,q[1]-y);if(d<bd){bd=d;b={E,s}}}}return b}
@@ -187,7 +191,7 @@ function nbPath(x0,y0,x1,y1){const a=nbEdgeNear(x0,y0),b=nbEdgeNear(x1,y1),pts=[
 /* ---------------- the day ---------------- */
 function nbStart(){const M=RUN.M;RUN.npcs=[];RUN.nbTalk=null;RUN.nbChat=0;RUN.nbMk=[];if(!M.gen||!NETW.edges.length)return;nbUnlocks();
  const P=nbPlaces(M),Hs=nbHomes(M),day=(SV.stats.trips||0)%2;
- for(const id in NBS){const B=NBS[id],h=Hs[id];if(!h)continue;const n={id,B,h,x:h.door[0],y:h.door[1],yaw:0,path:null,pi:0,plan:RUN.today==='storm'?[[0,'home','porch']]:B.days[day],step:-1,act:'porch',at:h.door,t:0,talkT:0,say:0,tripHi:false,fed:false,stuck:0,quiet:0,cool:R(3,9),seed:Math.random()};
+ for(const id in NBS){const B=NBS[id],h=Hs[id];if(!h)continue;const n={id,B,h,x:h.door[0],y:h.door[1],yaw:0,path:null,pi:0,plan:RUN.today==='storm'?[[0,'home','porch']]:RUN.today==='pool'?[[0,'ww','party']]:B.days[day],step:-1,act:'porch',at:h.door,t:0,talkT:0,say:0,tripHi:false,fed:false,stuck:0,quiet:0,cool:R(3,9),seed:Math.random()};
   RUN.npcs.push(n);nbPlan(n,true)}
  /* quest things waiting out there */
  for(const id in NBS){const q=nbQ(id),s=nbS(id);if(q&&s.given&&q.k==='find'&&!s.has)nbDropQ(q)}
@@ -241,6 +245,7 @@ function nbAct(n,dt,dc){const a=n.act,B=n.B;n.wT=(n.wT||0)-dt;
  else if(a==='kiss'){wander(70,B.spd);if(n.cool<=0&&dc<300){const p=RUN.peds.find(p=>!p.gone&&p.type!=='catcher'&&Math.hypot(p.x-n.x,p.y-n.y)<90);if(p){n.cool=R(7,12);nbSay(n,'Can I get a kiss?');setTimeout(()=>{if(RUN&&RUN.peds&&!p.gone)pedSay(p,['NO, CORBIN.','Who ARE you?','...Maybe later.','Not today, Corbin.'][(Math.random()*4)|0])},1400)}}}
  else if(a==='deliver'){nbNextDelivery(n,false)}
  else if(a==='ref'||a==='score'||a==='shoot')southAct(n,dt,dc,wander);
+ else if(a==='build'||a==='party')wwAct(n,dt,dc,wander);
  else if(a==='chore'){const K=CHORES[n.id];if(Math.hypot(n.x-n.at[0],n.y-n.at[1])>4)walkTo(n,n.at[0],n.at[1],B.spd,dt);else n.yaw+=wrapA(Math.atan2(n.at[0]-n.h.cx,n.at[1]-n.h.cy)-n.yaw+(K.fx==='water'?1.2:0))*Math.min(1,dt*2);
   if(K&&K.spray&&dc<38&&!C.up&&!(C.wet>6)){C.wet=12;ftxt(C.x,C.y,'SPLASH','#9ad8ff');if(n.cool<=0){n.cool=6;nbSay(n,'OH. SORRY. Two stars for me.')}}
   if(K&&n.cool<=0&&dc<140){n.cool=R(8,13);nbSay(n,K.hi)}}}
