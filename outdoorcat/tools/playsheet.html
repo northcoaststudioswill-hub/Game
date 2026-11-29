@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Outdoor Cat Play Sheet</title>
+<style>
+:root{--bg:#fbf3e4;--paper:#fffaf0;--ink:#2a1c12;--soft:#6a5646;--line:#e6d6bc;--gold:#e8a030;--gold2:#ffd27a;--green:#4f8a3a;--blue:#3a78c8;--pink:#e0608c;--card:#fff;--shadow:0 2px 0 rgba(90,60,30,.08),0 10px 30px rgba(90,60,30,.08)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1a1410;--paper:#221a14;--ink:#f6ead8;--soft:#c8b49c;--line:#3e3226;--card:#2a2119;--shadow:0 2px 0 rgba(0,0,0,.3),0 10px 30px rgba(0,0,0,.35)}}
+:root[data-theme="dark"]{--bg:#1a1410;--paper:#221a14;--ink:#f6ead8;--soft:#c8b49c;--line:#3e3226;--card:#2a2119;--shadow:0 2px 0 rgba(0,0,0,.3),0 10px 30px rgba(0,0,0,.35)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 ui-rounded,"SF Pro Rounded","Nunito",system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{max-width:1040px;margin:0 auto;padding:0 16px 64px}
+header.hero{position:relative;overflow:hidden;border-radius:0 0 28px 28px;margin:0 -16px 28px;background:#3a2210}
+.hero img{display:block;width:100%;height:clamp(220px,42vw,420px);object-fit:cover;opacity:.92}
+.hero .over{position:absolute;inset:auto 0 0 0;padding:22px 24px 26px;background:linear-gradient(transparent,rgba(30,14,6,.88))}
+.hero h1{margin:0;font-size:clamp(34px,7vw,64px);line-height:1;letter-spacing:.02em;color:var(--gold2);text-shadow:0 3px 0 #6a3a10,0 6px 18px rgba(0,0,0,.5)}
+.hero p{margin:8px 0 0;color:#ffeccc;font-size:clamp(15px,2.4vw,19px);max-width:46ch}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.btn{display:inline-block;padding:10px 16px;border-radius:999px;font-weight:700;text-decoration:none;color:#2a1608;background:var(--gold2);box-shadow:0 3px 0 #a86a18}
+.btn.alt{background:#fff3de}
+h2{font-size:clamp(22px,3.6vw,30px);margin:44px 0 6px;display:flex;align-items:center;gap:10px}
+h2 .tag{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--soft);font-weight:700}
+.lede{color:var(--soft);margin:0 0 16px;max-width:70ch}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;box-shadow:var(--shadow)}
+.card h3{margin:0 0 4px;font-size:17px}
+.card p{margin:0;color:var(--soft);font-size:15px}
+.loop{counter-reset:s;display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr))}
+.loop .card{position:relative;padding-top:38px}
+.loop .card::before{counter-increment:s;content:counter(s);position:absolute;top:10px;left:14px;width:24px;height:24px;border-radius:50%;background:var(--gold);color:#fff;font-weight:800;font-size:13px;display:grid;place-items:center}
+.split{display:grid;gap:18px;grid-template-columns:1fr;align-items:start}
+@media (min-width:760px){.split{grid-template-columns:1.1fr 1fr}.split.rev{grid-template-columns:1fr 1.1fr}}
+figure{margin:0}
+figure img{display:block;width:100%;border-radius:14px;border:1px solid var(--line);box-shadow:var(--shadow)}
+figcaption{font-size:13px;color:var(--soft);margin-top:6px}
+table{width:100%;border-collapse:separate;border-spacing:0;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:var(--shadow);font-size:15px}
+th,td{padding:9px 12px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+tr:last-child td{border-bottom:0}
+th{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--soft);background:var(--paper)}
+.tablewrap{overflow-x:auto}
+kbd{display:inline-block;min-width:1.6em;padding:1px 7px;border-radius:7px;border:1px solid var(--line);border-bottom-width:3px;background:var(--paper);font:700 13px ui-monospace,monospace;text-align:center}
+ul.ticks{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+ul.ticks li{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px 10px 40px;position:relative}
+ul.ticks li::before{content:"";position:absolute;left:12px;top:12px;width:16px;height:16px;border-radius:5px;border:2px solid var(--gold)}
+.pill{display:inline-block;font-size:12px;font-weight:700;padding:2px 9px;border-radius:999px;background:var(--paper);border:1px solid var(--line);color:var(--soft);margin:2px 4px 2px 0}
+.gallery{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+.note{background:var(--paper);border:1px dashed var(--line);border-radius:14px;padding:12px 14px;color:var(--soft);font-size:15px}
+footer{margin-top:48px;color:var(--soft);font-size:13px;text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="hero">
+ <img src="{{hero}}" alt="The Outdoor Cat title screen: the cat and Louie in the back yard at golden hour">
+ <div class="over">
+  <h1>OUTDOOR CAT</h1>
+  <p>You are Will and Erin's outdoor cat. Go out the gate, find good stuff all over Fairlook Grove, and get home by dark.</p>
+  <div class="btns"><a class="btn" href="https://claude.ai/artifact/MR9J9exQSEQoPGoDGXY9Xh">Play it</a><a class="btn alt" href="https://claude.ai/artifact/XDSKCj4ppXmMLvVL4RVzys">North Coast Arcade</a></div>
+ </div>
+</header>
+
+<p class="lede">A cozy, low-poly, late-90s-style game about one cat and a whole real neighborhood (the names are changed). One file, no install, no network. Keyboard, controller or touch, and up to four cats on one screen.</p>
+
+<h2>A trip, start to finish <span class="tag">the loop</span></h2>
+<div class="loop">
+ <div class="card"><h3>Head out the gate</h3><p>See what kind of day it is at the gate. Pack gear you made at the Den.</p></div>
+ <div class="card"><h3>Explore and search</h3><p>Bins, back yards, porches, twelve wild places, buried things. Hold to search.</p></div>
+ <div class="card"><h3>Stay out of trouble</h3><p>Cars, loose dogs, animal control and nosy neighbors. Sneak, hide, jump up on a car.</p></div>
+ <div class="card"><h3>Get home</h3><p>Back through the gate (or a storm drain, or a park path) with what you carry.</p></div>
+ <div class="card"><h3>Build it up</h3><p>Research your finds, build the Den, make gear, decorate, trade with the Crow.</p></div>
+</div>
+
+<h2>Controls <span class="tag">all three ways</span></h2>
+<div class="tablewrap"><table>
+ <tr><th>What</th><th>Keyboard</th><th>Controller</th><th>Phone</th></tr>
+ <tr><td>Move</td><td><kbd>WASD</kbd> or arrows</td><td>Left stick</td><td>The stick</td></tr>
+ <tr><td>Claw, search, talk, pick up</td><td><kbd>Z</kbd> (hold to search)</td><td><kbd>A</kbd></td><td>CLAW</td></tr>
+ <tr><td>Pounce, jump up, climb</td><td><kbd>Shift</kbd></td><td>Shoulder button</td><td>POUNCE</td></tr>
+ <tr><td>Sneak (and nap, standing still)</td><td><kbd>V</kbd> (hold)</td><td><kbd>Y</kbd></td><td>SNEAK</td></tr>
+ <tr><td>Yowl or hiss</td><td><kbd>X</kbd></td><td><kbd>B</kbd></td><td>HISS</td></tr>
+ <tr><td>Sniff, set a snare</td><td><kbd>C</kbd></td><td><kbd>X</kbd></td><td>TRAP</td></tr>
+ <tr><td>Pause, town map</td><td><kbd>Enter</kbd></td><td>Start</td><td>START</td></tr>
+ <tr><td>Camera look-ahead</td><td><kbd>Q</kbd></td><td>Back</td><td>CAM</td></tr>
+</table></div>
+<p class="note" style="margin-top:12px">In the intro: tap any button for the next card, hold to skip it all. In a cutscene: any button skips.</p>
+
+<h2>Out in Fairlook Grove <span class="tag">the town</span></h2>
+<div class="split">
+ <div class="grid">
+  <div class="card"><h3>Twelve wild places</h3><p>Open ground between the streets: the Cat Colony, the Old Orchard, the Community Garden, the Kids' Fort, the Junk Lot, the Hollow Oak, the Muddy Pond, the Campsite, the Wildflower Meadow, the Old Shed Ruins, the Bird Tree and the Rock Pile. Each has its own things to find.</p></div>
+  <div class="card"><h3>Back yards</h3><p>Grills, clotheslines, veggie patches, woodpiles, kiddie pools, toy piles, trampolines and chicken coops, all searchable.</p></div>
+  <div class="card"><h3>After dark</h3><p>Six wild places change at night: fireflies, a raccoon swap meet, owls, frogs singing, campers round a fire, a rock that fell from the sky.</p></div>
+  <div class="card"><h3>The neighbors</h3><p>Mama and Bean, Marcus and his lazy river, Pip, Ranger, the Elder and more. Help them out; they help you back.</p></div>
+ </div>
+ <figure><img src="{{colony}}" alt="The Cat Colony: cardboard shelters, bowls and colony cats"><figcaption>The Cat Colony. The colony cats let you rest here once a trip.</figcaption></figure>
+</div>
+<div class="grid" style="margin-top:14px">
+ <div class="card"><h3>Heat</h3><p>Caught stealing, people talk. Heat brings the police and animal control's van. Hide until it cools.</p></div>
+ <div class="card"><h3>Cars</h3><p>They do not stop for cats. Cross with care, or ride up top where no dog can reach.</p></div>
+ <div class="card"><h3>Days</h3><p>Trash day, yard sales, snow, fog, storms with falling branches, pool parties, Halloween.</p></div>
+ <div class="card"><h3>The map</h3><p>A storybook map under parchment that clears as you explore. The legend counts how much of town you have seen.</p></div>
+</div>
+
+<h2>Home <span class="tag">the yard and the Den</span></h2>
+<div class="split rev">
+ <figure><img src="{{den}}" alt="Inside the Den with rooms built in each corner"><figcaption>Inside the Den: six corners, each a room you build up.</figcaption></figure>
+ <div>
+  <p class="lede">Everything you bring home is one of six kinds. The Den turns each kind into something useful.</p>
+  <div class="tablewrap"><table>
+   <tr><th>Room</th><th>Built from</th><th>What it does</th></tr>
+   <tr><td>Pantry</td><td>Food</td><td>More health (and a snack: well fed next trip)</td></tr>
+   <tr><td>Nest</td><td>Soft</td><td>Sneak and hold still out there to nap and heal</td></tr>
+   <tr><td>Workbench</td><td>Build</td><td>Carry more; opens the Workshop</td></tr>
+   <tr><td>Toy Chest</td><td>Toy</td><td>Search faster</td></tr>
+   <tr><td>Shiny Shelf</td><td>Shiny</td><td>The Crow pays more</td></tr>
+   <tr><td>Curio Cabinet</td><td>Curio</td><td>Buried things marked when you head out</td></tr>
+  </table></div>
+ </div>
+</div>
+<div class="grid" style="margin-top:14px">
+ <div class="card"><h3>The Workshop</h3><p>Make a Snack Pack, a Tarp Cape, a Cardboard Decoy, a Foil Lure or a Lucky Kazoo for the next trip; a Moss Bed, Quilt Hammock, Lucky Compass or Sidecar Satchel for good.</p></div>
+ <div class="card"><h3>The Finds Book</h3><p>Every kind of thing in the world, where it turns up, and a note on it. Research a whole kind for a collar.</p></div>
+ <div class="card"><h3>Decorate</h3><p>Wallpaper, rugs and toy-box decorations, in the yard or inside the Den.</p></div>
+ <div class="card"><h3>The Crow's Market</h3><p>Sell finds for shinies. Buy collars, coats, yard pieces and gear.</p></div>
+ <div class="card"><h3>Skills</h3><p>Level up at the scratching post: sharper claws, quicker paws, softer steps, bigger pockets.</p></div>
+ <div class="card"><h3>Souvenirs and trophies</h3><p>Each wild place leaves a souvenir by the fence; rare finds turn on the trophy shelf indoors.</p></div>
+</div>
+
+<h2>Pictures <span class="tag">from the build</span></h2>
+<div class="gallery">
+ <figure><img src="{{wild}}" alt="A cutscene circling the Old Orchard"><figcaption>Finding a wild place plays a little cutscene.</figcaption></figure>
+ <figure><img src="{{night}}" alt="The raccoon swap meet at the Junk Lot at night"><figcaption>After dark: the raccoon swap meet.</figcaption></figure>
+ <figure><img src="{{map}}" alt="The drawn town map with explored areas and wild place icons"><figcaption>The town map, explored and unexplored.</figcaption></figure>
+ <figure><img src="{{street}}" alt="A car on a Fairlook Grove street"><figcaption>Cars do not stop for cats.</figcaption></figure>
+ <figure><img src="{{craft}}" alt="The Den workshop recipe list"><figcaption>The Workshop.</figcaption></figure>
+ <figure><img src="{{finds}}" alt="The finds book page"><figcaption>The Finds Book.</figcaption></figure>
+ <figure><img src="{{deco}}" alt="The Den decorated with starry wallpaper and a rainbow rug"><figcaption>Decorating the Den.</figcaption></figure>
+ <figure><img src="{{haul}}" alt="Will on the porch after a big haul"><figcaption>Come home with a big haul and somebody has something to say.</figcaption></figure>
+ <figure><img src="{{zoo}}" alt="A raccoon, squirrel, skunk and two deer in the park"><figcaption>Some of the locals.</figcaption></figure>
+</div>
+
+<h2>Playtest: try these <span class="tag">first session</span></h2>
+<ul class="ticks">
+ <li>Watch the intro once (tap through the cards, or hold to skip).</li>
+ <li>Do the first trip with Erin's tips: look around, sneak, search a bin, jump on a car, get home.</li>
+ <li>Search a back yard (a grill, a trampoline, a coop) and bring home something new for the Finds Book.</li>
+ <li>Find a wild place. Open the town map after: is it on there, and is the explored part clearer?</li>
+ <li>Build your first Den room, then make something at the Workbench.</li>
+ <li>Stay out until dark once. Find a night spot.</li>
+ <li>Get some heat on you, then lose it: hide, sneak, wait it out.</li>
+ <li>Sell something to the Crow, then decorate the Den.</li>
+ <li>If you can, play Together with a second controller.</li>
+</ul>
+
+<h2>Tell us <span class="tag">feedback</span></h2>
+<div class="grid">
+ <div class="card"><h3>Lost?</h3><p>Was there a moment you did not know what to do next, or where to go?</p></div>
+ <div class="card"><h3>Best moment</h3><p>What made you smile, or want one more trip?</p></div>
+ <div class="card"><h3>Too much or too little</h3><p>Loot, danger, walking, menus: anything that felt like a chore, or too easy?</p></div>
+ <div class="card"><h3>Looks and feel</h3><p>Anything hard to read, see or tap? Anything that broke or looked wrong?</p></div>
+</div>
+
+<footer>Outdoor Cat · North Coast Studios · built on the Rootdeep 64 engine · names in Fairlook Grove are made up</footer>
+</div>
+</body>
+</html>
