@@ -106,10 +106,10 @@ const CHECKS = [
     const p = await page(b, 'flood-test.html'); await FLOOD.start(p);
     await p.evaluate(() => { const G = window.__G(), D = window.__DECKS, E = G.ezra; const mv = (e, dk, x, z) => { e.m.root.parent.remove(e.m.root); e.deck = dk; D[dk].group.add(e.m.root); e.x = x; e.z = z; e.trail.length = 0; };
       mv(E, 'C', 56, 10); mv(G.byId.noor, 'D', 55, 10.4); mv(G.byId.ila, 'D', 30, 10.8); G.byId.noor.state = 'follow'; G.followers.unshift(G.byId.noor); G.byId.ila.state = 'tag'; G.byId.ila.lostT = 2.15; G.t = 150; });
-    await wait(p, 3000);
+    await p.waitForFunction(() => window.__G().byId.ila.state === 'wander', null, { timeout: 20000 }).catch(() => {});
     const s1 = await p.evaluate(() => window.__G().byId.ila.state);
     await p.evaluate(() => { const G = window.__G(), D = window.__DECKS, i = G.byId.ila, E = G.ezra; E.m.root.parent.remove(E.m.root); E.deck = 'D'; D.D.group.add(E.m.root); E.x = i.x + 0.5; E.z = i.z; });
-    await wait(p, 1500); const s2 = await p.evaluate(() => window.__G().byId.ila.state);
+    await p.waitForFunction(() => window.__G().byId.ila.state === 'follow', null, { timeout: 20000 }).catch(() => {}); const s2 = await p.evaluate(() => window.__G().byId.ila.state);
     await p.evaluate(() => { const G = window.__G(); G.shoved[G.ents[20].id] = 1; G.t = 469.9; });
     await p.waitForFunction(() => !document.getElementById('result').hidden, null, { timeout: 90000 });
     const mem = await p.evaluate(() => !!localStorage.getItem('nh.islandMemory'));

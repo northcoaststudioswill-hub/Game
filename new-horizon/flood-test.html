@@ -4689,7 +4689,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       else if (e.state === 'follow' || e.state === 'tag') ex = d < 0.2 ? 'relief' : 'worried';
       else if (e.state === 'idle' && d < 0.05 && !e.family) ex = 'calm';
       if (isE) ex = swimming || G.breath < 0.6 ? 'fear' : 'worried';
-      e.exKind = ex; if (e.griefT > 0) ex = 'fear';
+      e.exKind = ex; if (e.griefT > 0) ex = 'grief'; if (G.hugT > 0 && (e === G.ezra || e === G.byId.noor || e === G.byId.ila)) ex = 'love';
       if (dist(e, E) < 10) { express(m, ex, dt); NH_ANIM.talk(m, t, e.talkT > 0); NH_ANIM.eyes(m, dt, ex === 'fear'); }
       if (!isE) {
         var col = { follow: 0xD8A64B, tag: 0xD8A64B, go: 0x74C79C, panic: 0xEE7A55, trapped: 0xEE7A55, idle: 0x9AA3B2, search: 0xD49BE8 }[e.state] || 0xffffff;
