@@ -92,6 +92,15 @@ Fans now post about ice cream runs and June's crash-outs.
 
 **Calibration.** The "who gets the most lines" market now starts from the real split (the lead tops an episode about 80% of the time). `test/meta.mjs` prints mid-range calibration per market type.
 
+## Pass 51 - cold opens, tags, Trish versus Diane, a dog's day, more moves
+
+- `src/more2.js`, included after `moves.js` (and added to the three test lists).
+- **Cold opens:** 25 more (67 in total). **Tags:** 15 more (35 in total).
+- **TRISH VERSUS DIANE** (`dianerage`): Trish crashes out about the roommate she has never seen (thermostat, lasagna, the Yukon, towel swans, the baby's first word). Two of five beats and one of three endings per episode. Every season's plan includes it once; `SEGOWN` trish, weight 3.6, memory kind embarrassing.
+- **A DOG'S DAY** (`beefpov`): the episode from Beef's point of view. Humans speak in 'blah blah' with the dog words in capitals; two of four dog-eye beats. It joins the dog group in the season plan; `SEGOWN` beef.
+- **Scene moves:** 13 more (27 in total): Sav's next track, Channel 9 walks in, Saphhy rage mode, Mort's timeline, Trish texts Diane, Beef barks at nothing, Kyron questions a number, Hal and Nigel argue, Zeke's hotfix, a knock (Dale), the lights flicker, somebody spills a rumour, the Mayor calls Zeke.
+- Registered in the engine lists, meta `SEGQ`/`SEGN`/cases/`POST`, and the `JING` table.
+
 ## Interface
 
 **Pass 50, chosen on decision cards: smarter buttons, refinement, more Brick and Zeke.**
