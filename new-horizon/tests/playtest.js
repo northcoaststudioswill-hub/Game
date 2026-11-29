@@ -156,6 +156,8 @@ const CHECKS = [
   }],
   ['watertight door shuts under pressure and bursts when forced', async (b) => {
     const p = await page(b, 'flood-test.html'); await FLOOD.start(p);
+    // some runs roll a flood that never builds pressure across door 0: reroll the run until one does
+    for (let r = 0; r < 6; r++) { const ok = await p.evaluate(() => { const G = window.__G(), d = G.doors[0]; if (!d) return false; for (let tt = 100; tt < 460; tt++) { const a = window.__api.depth(d.dk, d.x + 1.2, tt), c = window.__api.depth(d.dk, d.x - 1.2, tt); if (Math.abs(a - c) > 0.2 && Math.min(a, c) < 1.3) return true; } return false; }); if (ok) break; await p.evaluate(() => { window.__api.newGame(); window.__api.start(); }); await wait(p, 600); }
     const t = await p.evaluate(() => { const G = window.__G(), D = window.__DECKS, E = G.ezra, d = G.doors[0]; E.m.root.parent.remove(E.m.root); E.deck = d.dk; D[d.dk].group.add(E.m.root); E.x = d.x - 0.6; E.z = (d.z0 + d.z1) / 2; window.__api.showDeck(d.dk); G.pleaT = 999;
       for (let tt = 100; tt < 460; tt += 1) { const a = window.__api.depth(d.dk, d.x + 1.2, tt), c = window.__api.depth(d.dk, d.x - 1.2, tt); if (Math.abs(a - c) > 0.2 && Math.min(a, c) < 1.3) { G.t = tt; return tt; } } return -1; });
     if (t < 0) return 'no pressure moment found';
