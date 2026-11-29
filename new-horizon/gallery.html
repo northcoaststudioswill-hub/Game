@@ -913,6 +913,8 @@ dl.facts dd { margin: 0; }
     }
     if (eb != null) { m.elbowL.rotation.x = eb; m.elbowR.rotation.x = eb; }
     var dt2 = o.dt || 0.016;
+    if (o.lean && P) S.rotation.x += o.lean;
+    if (o.dance && P) { var dz = o.dance * 2.2; P.rotation.z = Math.sin(dz) * 0.07; P.rotation.y = Math.sin(dz * 0.5) * 0.12; S.rotation.z = -P.rotation.z * 0.8; C.rotation.y = -P.rotation.y * 0.6; m.kneeL.rotation.x = 0.08 + Math.max(0, Math.sin(dz)) * 0.18; m.kneeR.rotation.x = 0.08 + Math.max(0, -Math.sin(dz)) * 0.18; m.ankleL.rotation.x = -(m.legL.rotation.x + m.kneeL.rotation.x); m.ankleR.rotation.x = -(m.legR.rotation.x + m.kneeR.rotation.x); m.head.rotation.z = Math.sin(dz) * 0.05; }
     // wading: knees lift high to clear the water, arms rise and push out, body leans in
     if (o.wade > 0.25 && !o.swim && !o.sit && P) {
       var wk = Math.min(1, (o.wade - 0.25) / 0.9), wv = Math.max(0.3, walk);

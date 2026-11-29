@@ -16,7 +16,8 @@
 [hidden] { display: none !important; }
 html, body { height: 100%; }
 body { margin: 0; background: var(--night); color: var(--ink); font-family: var(--body); overflow: hidden; touch-action: none; -webkit-user-select: none; user-select: none; }
-#scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+#scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; filter: saturate(1.1) contrast(1.06); }
+.vignette { position: fixed; inset: 0; pointer-events: none; z-index: 1; background: radial-gradient(ellipse at 50% 55%, rgba(0,0,0,0) 55%, rgba(8,4,0,.5) 100%); mix-blend-mode: multiply; }
 .hud { position: fixed; z-index: 3; pointer-events: none; }
 #objective { top: calc(env(safe-area-inset-top, 0px) + 14px); left: max(14px, env(safe-area-inset-left, 0px)); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 8px 12px; font-size: .88rem; max-width: min(420px, 70vw); }
 #objective b { display: block; font-family: var(--mono); font-size: .66rem; letter-spacing: .12em; text-transform: uppercase; color: var(--gold); font-weight: 500; margin-bottom: 2px; }
@@ -64,6 +65,7 @@ body { margin: 0; background: var(--night); color: var(--ink); font-family: var(
 </style>
 
 <canvas id="scene" aria-label="The Crystal Ballroom of the New Horizon at night"></canvas>
+<div class="vignette"></div>
 <div class="hud" id="objective" hidden></div>
 <div class="hud" id="prompt" hidden></div>
 <div class="hud" id="dance" hidden><div class="arrow" id="dArrow">↑</div><div class="ring"><i id="dRing"></i></div><div class="hint" id="dHint">Press the arrow on the beat</div></div>
@@ -189,6 +191,23 @@ body { margin: 0; background: var(--night); color: var(--ink); font-family: var(
   box(ball, 0, 2.3, 9.5, 1.5, 0.12, 0.25, 0xC79A3E);
   var sign = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.22), new THREE.MeshBasicMaterial({ color: 0xE2B562 })); sign.position.set(0, 2.55, 9.4); sign.rotation.y = Math.PI; ball.add(sign);
 
+  // ---- dressing: parquet dance floor, deco carpet, glowing crystal and candles, chairs, dust in the light
+  function ctex(sz, draw) { var c = document.createElement('canvas'); c.width = c.height = sz; draw(c.getContext('2d'), sz); var t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; return t; }
+  function shd(c, k) { var r = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255; return 'rgb(' + Math.min(255, r * k | 0) + ',' + Math.min(255, g * k | 0) + ',' + Math.min(255, b * k | 0) + ')'; }
+  var parq = ctex(128, function (x, sz) { for (var i = 0; i < 4; i++) for (var j = 0; j < 4; j++) for (var q = 0; q < 4; q++) { x.fillStyle = shd(0x6A4426, 0.8 + Math.random() * 0.35); if ((i + j) % 2) x.fillRect(i * 32 + q * 8, j * 32, 8, 32); else x.fillRect(i * 32, j * 32 + q * 8, 32, 8); } x.strokeStyle = 'rgba(0,0,0,.25)'; for (var g2 = 0; g2 <= sz; g2 += 32) { x.beginPath(); x.moveTo(g2, 0); x.lineTo(g2, sz); x.moveTo(0, g2); x.lineTo(sz, g2); x.stroke(); } });
+  parq.repeat.set(5, 5); dfloor.material = new THREE.MeshPhongMaterial({ map: parq, shininess: 110, specular: 0x6A5030 });
+  var carp = ctex(128, function (x, sz) { x.fillStyle = '#6A3A2A'; x.fillRect(0, 0, sz, sz); x.strokeStyle = 'rgba(214,170,80,.55)'; x.lineWidth = 2; x.strokeRect(6, 6, sz - 12, sz - 12); x.beginPath(); x.moveTo(sz / 2, 14); x.lineTo(sz - 14, sz / 2); x.lineTo(sz / 2, sz - 14); x.lineTo(14, sz / 2); x.closePath(); x.stroke(); for (var i = 0; i < 5; i++) { x.beginPath(); x.arc(sz / 2, sz / 2 + 18, 8 + i * 6, Math.PI * 1.15, Math.PI * 1.85); x.stroke(); } });
+  carp.repeat.set(9, 9); floor.material = new THREE.MeshPhongMaterial({ map: carp, shininess: 20, specular: 0x2A1A10 });
+  var GLOWT = ctex(64, function (x, sz) { var g2 = x.createRadialGradient(32, 32, 0, 32, 32, 32); g2.addColorStop(0, 'rgba(255,225,170,1)'); g2.addColorStop(0.3, 'rgba(255,180,100,.4)'); g2.addColorStop(1, 'rgba(255,150,60,0)'); x.fillStyle = g2; x.fillRect(0, 0, 64, 64); }); GLOWT.encoding = THREE.LinearEncoding;
+  function glowPts(parent, pts, size, color) { var g3 = new THREE.BufferGeometry(); g3.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)); var P3 = new THREE.Points(g3, new THREE.PointsMaterial({ map: GLOWT, size: size, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: color })); parent.add(P3); return P3; }
+  glowPts(ball, [0, 5.9, 0], 7, 0xFFD9A0);
+  glowPts(ball, [].concat.apply([], TABLES.map(function (t) { return [t[0], 0.95, t[1]]; })), 0.9, 0xFFB060);
+  var sconces = []; for (var sa = 0; sa < 16; sa++) { var an2 = (sa + 0.5) / 16 * Math.PI * 2; sconces.push(Math.cos(an2) * (R - 0.25), 2.2, Math.sin(an2) * (R - 0.25)); } glowPts(ball, sconces, 1.4, 0xFFC27A);
+  TABLES.forEach(function (t) { for (var ci = 0; ci < 4; ci++) { var ca = ci / 4 * Math.PI * 2 + 0.4, cg = new THREE.Group(); cg.position.set(t[0] + Math.cos(ca) * 1.05, 0, t[1] + Math.sin(ca) * 1.05); cg.rotation.y = -ca - Math.PI / 2; ball.add(cg); box(cg, 0, 0.44, 0, 0.42, 0.05, 0.42, 0xC79A3E); box(cg, 0, 0.44, -0.19, 0.42, 0.5, 0.04, 0xC79A3E); [[-0.18, -0.18], [0.18, -0.18], [-0.18, 0.18], [0.18, 0.18]].forEach(function (l) { box(cg, l[0], 0, l[1], 0.035, 0.44, 0.035, 0x8E6A2A); }); } });
+  var dustN = 220, dustA = new Float32Array(dustN * 3); for (var di = 0; di < dustN; di++) { var rr = Math.random() * 8, aa = Math.random() * 6.3; dustA[di * 3] = Math.cos(aa) * rr; dustA[di * 3 + 1] = Math.random() * 5; dustA[di * 3 + 2] = Math.sin(aa) * rr; }
+  var dustG = new THREE.BufferGeometry(); dustG.setAttribute('position', new THREE.BufferAttribute(dustA, 3)); var dust = new THREE.Points(dustG, new THREE.PointsMaterial({ map: GLOWT, color: 0xFFE0B0, size: 0.06, transparent: true, opacity: 0.6, depthWrite: false, blending: THREE.AdditiveBlending })); ball.add(dust);
+  function dustTick(dt) { for (var i = 0; i < dustN; i++) { var y = dustA[i * 3 + 1] + dt * 0.04; if (y > 5) y = 0; dustA[i * 3 + 1] = y; dustA[i * 3] += Math.sin(i + performance.now() / 2000) * dt * 0.03; } dustG.attributes.position.needsUpdate = true; }
+
   // ================= CORRIDOR (Deck D) =================
   var corr = new THREE.Group(); corr.visible = false; scene.add(corr);
   box(corr, 0, -0.05, 9, 2.2, 0.05, 22, 0x3A3F47);
@@ -196,6 +215,8 @@ body { margin: 0; background: var(--night); color: var(--ink); font-family: var(
   box(corr, 0, 2.1, 9, 2.4, 0.08, 22, 0x2A2218);
   for (var p = 0; p < 22; p += 2.2) { box(corr, -1.08, 0, p, 0.04, 2.1, 0.08, 0x8A8070); box(corr, 1.08, 0, p, 0.04, 2.1, 0.08, 0x8A8070); }
   var pipes = box(corr, 0.9, 1.85, 9, 0.12, 0.12, 22, 0x6A6A70);
+  box(corr, -1.1, 0, 9, 0.04, 0.75, 22, 0x6A5E4E); box(corr, 1.1, 0, 9, 0.04, 0.75, 22, 0x6A5E4E); box(corr, -1.08, 0.75, 9, 0.05, 0.04, 22, 0xB08A3A); box(corr, 1.08, 0.75, 9, 0.05, 0.04, 22, 0xB08A3A);
+  glowPts(corr, [-1.0, 1.4, 4, 1.0, 1.4, 7, -1.0, 1.4, 11, 1.0, 1.4, 15, -1.0, 1.4, 19], 1.0, 0xFFB868);
   var corrLights = [];
   [2, 8, 14].forEach(function (z) { var l = new THREE.PointLight(0xFFB868, 0.9, 7, 1.6); l.position.set(0, 1.9, z); corr.add(l); corrLights.push(l); var b = new THREE.Mesh(new THREE.SphereGeometry(0.05, 6, 4), new THREE.MeshBasicMaterial({ color: 0xFFB868 })); b.position.set(0, 2.0, z); corr.add(b); });
   // washroom at the end (z 18..22)
@@ -235,7 +256,7 @@ body { margin: 0; background: var(--night); color: var(--ink); font-family: var(
     if (p.talk && (p.pose === 'stand' || sit)) NH_PEOPLE.gesture(p, t, sit ? 0.7 : 1);
     else if ((p.pose === 'stand' || sit) && !(speed > 0.1)) NH_PEOPLE.habit(p, p.habitKind, t, dt);
     NH_PEOPLE.clothTick(p, speed || (p.pose === 'dance' ? 0.8 : 0), p.phase + t, dt, 0);
-    NH_PEOPLE.bend(p, sit ? 0 : Math.min(1, (speed || 0) / 2), p.phase, { sit: sit, elbow: (p.pose === 'piano' || p.pose === 'carry') ? -1.0 : (p.pose === 'dance' ? -1.2 : (p.pose === 'violin' ? -1.6 : null)) });
+    NH_PEOPLE.bend(p, sit ? 0 : Math.min(1, (speed || 0) / 2), p.phase, { speed: speed || 0, dance: p.pose === 'dance' ? t : 0, sit: sit, elbow: (p.pose === 'piano' || p.pose === 'carry') ? -1.0 : (p.pose === 'dance' ? -1.2 : (p.pose === 'violin' ? -1.6 : null)) });
   }
   var RO = window.NH_ROSTER, byId = {}; RO.people.forEach(function (r) { byId[r.id] = r; });
   function fromRoster(id, extra) { return Object.assign(NH_PEOPLE.fromRoster(byId[id]), extra || {}); }
@@ -592,7 +613,7 @@ body { margin: 0; background: var(--night); color: var(--ink); font-family: var(
   function frame(now) {
     var dt = Math.min(0.05, (now - prev) / 1000); prev = now;
     if (G.running || G.step === 'intro') update(dt);
-    alarmTick(dt); musicTick();
+    alarmTick(dt); musicTick(); if (ball.visible) dustTick(dt);
     updateCamera(dt);
     renderer.render(scene, camera);
     requestAnimationFrame(frame);
