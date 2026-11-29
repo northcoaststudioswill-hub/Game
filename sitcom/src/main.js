@@ -4,8 +4,20 @@
 const LE=globalThis.LE,St=LE.Stage,Au=LE.Audio,$=id=>document.getElementById(id);
 const KEY='mistakebay.v1';
 const D={S:null,E:null,players:[],turn:0,rating:'ma',speed:1,paused:false,skip:null,running:false,gen:0};
-function load(){try{const j=JSON.parse(localStorage.getItem(KEY)||'null');if(j){D.S=j.S||null;Au.crowd=j.crowd||'light';Au.music=j.music!==false;D.players=j.players||[];D.rating=j.rating||'ma';Au.voice=j.voice&&j.voice!=='blip'?j.voice:'speech';Au.on=j.sound!==false;D.narr=j.narr!==false;D.len=j.len==='long'?'long':'std';D.allActs=!!j.allActs;D.choices=!!j.choices;LE.CHOICES_ON=D.choices;if(j.vol&&Au.vol)for(const k in Au.vol)if(typeof j.vol[k]==='number')Au.vol[k]=j.vol[k]}}catch(e){}}
-function save(){try{localStorage.setItem(KEY,JSON.stringify({S:D.S,players:D.players,rating:D.rating,voice:Au.voice,sound:Au.on,crowd:Au.crowd,music:Au.music,narr:D.narr,len:D.len,allActs:!!D.allActs,choices:!!D.choices,vol:Au.vol}))}catch(e){}}
+/* settings live under KEY; each of the three shows lives in its own slot */
+const SKEY='mistakebay.slot',MKEY='mistakebay.slots',SLOTNAMES=['Mistake Bay','Mistake Bay Too','Mistake Bay: Again'];
+D.slot=0;D.meta=[null,null,null];D.theme='auto';D.scr='title';D.scrPrev='title';
+function readSlot(i){try{return JSON.parse(localStorage.getItem(SKEY+i)||'null')}catch(e){return null}}
+function sum(S,prev,i){const p=prev||{},A=S.arch||[],a=A[A.length-1],top=Object.entries(S.apps||{}).filter(e=>LE.CAST[e[0]]&&!LE.CAST[e[0]].guest).sort((x,y)=>y[1]-x[1]).slice(0,4).map(e=>e[0]);
+ return{name:p.name||SLOTNAMES[i||0],made:p.made||Date.now(),played:Date.now(),ep:S.ep||0,best:S.best||0,approval:(S.town||{}).approval,title:a?a.title:'',top}}
+function load(){let j=null;try{j=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
+ if(j){Au.crowd=j.crowd||'light';Au.music=j.music!==false;D.players=j.players||[];D.rating=j.rating||'ma';Au.voice=j.voice&&j.voice!=='blip'?j.voice:'speech';Au.on=j.sound!==false;D.narr=j.narr!==false;D.len=j.len==='long'?'long':'std';D.allActs=!!j.allActs;D.choices=!!j.choices;LE.CHOICES_ON=D.choices;D.theme=j.theme||'auto';if(j.vol&&Au.vol)for(const k in Au.vol)if(typeof j.vol[k]==='number')Au.vol[k]=j.vol[k]}
+ let m=null;try{m=JSON.parse(localStorage.getItem(MKEY)||'null')}catch(e){}
+ if(!m||!Array.isArray(m.meta)){m={active:0,meta:[null,null,null]};/* an older single save becomes show 1 */if(j&&j.S&&j.S.ep>0){try{localStorage.setItem(SKEY+'0',JSON.stringify(j.S));m.meta[0]=sum(j.S,null,0)}catch(e){}}try{localStorage.setItem(MKEY,JSON.stringify(m))}catch(e){}}
+ D.meta=[0,1,2].map(i=>m.meta[i]||null);D.slot=Math.max(0,Math.min(2,m.active|0));D.S=D.meta[D.slot]?readSlot(D.slot):null}
+function saveMeta(){try{localStorage.setItem(MKEY,JSON.stringify({active:D.slot,meta:D.meta}))}catch(e){}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify({players:D.players,rating:D.rating,voice:Au.voice,sound:Au.on,crowd:Au.crowd,music:Au.music,narr:D.narr,len:D.len,allActs:!!D.allActs,choices:!!D.choices,vol:Au.vol,theme:D.theme}))}catch(e){}
+ if(D.S){try{localStorage.setItem(SKEY+D.slot,JSON.stringify(D.S));D.meta[D.slot]=sum(D.S,D.meta[D.slot],D.slot)}catch(e){D.saveFail=true}}saveMeta()}
 const txt=c=>D.rating==='14'?c.clean:c.text;
 const esc=s=>String(s).replace(/[&<>]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[m]));
 
@@ -35,6 +47,7 @@ async function perform(c){
   for(const l of c.lines){St.boothSpeak({Hal:'hal',Nigel:'nigel',Tess:'tess'}[l.name]||null);page('vo','<b>'+esc(l.name.toUpperCase())+' (V.O.)</b><span>'+esc(l.text)+'</span>');$('boothName').textContent=l.name;$('boothName').style.color=l.col;$('boothText').textContent=l.text;
    if(l.id)St.speak(l.id);await voice(l.text,l.v,l.id||l.name,Math.max(1.6,1+l.text.split(' ').length*.25));St.hush()}
   St.boothHide();b.hidden=true}
+ else if(c.t==='card'&&c.kind==='open'&&D.theme!=='off'&&Au.themeSong){await themeIntro(c)}
  else if(c.t==='card'){St.hush();$('cap').hidden=true;const k=$('card');k.className='card '+c.kind;$('cardTitle').textContent=c.title;$('cardSub').textContent=c.sub||'';k.hidden=false;
   jingle(c);if(c.kind==='title'||c.kind==='prev'||c.kind==='guest')page('note',esc(c.title)+(c.sub?' - '+esc(c.sub):''));
   await wait(c.kind==='open'?3:c.kind==='prev'?4:2.4,true);k.hidden=true}
@@ -130,8 +143,45 @@ function credits(c){St.hush();$('cap').hidden=true;$('crTitle').textContent='"'+
  {const hd=$('crChoices').previousElementSibling;if(hd)hd.textContent=D.choices?'WHAT THE COUCH WROTE':'WHAT THE ALGORITHM WROTE'}$('crChoices').innerHTML=c.choices.map(x=>'<li>'+esc(x.t)+(x.auto&&D.choices?' <i>(algorithm)</i>':'')+'</li>').join('');$('crTease').textContent=c.teaser;$('crEp').textContent='SEASON '+(c.season||1)+' · EPISODE '+(c.epIn||c.ep)+(c.finale?' · FINALE':'');
  {const w=c.meta&&c.meta.season,el=$('crSeason');if(w){el.innerHTML='<h3>END OF SEASON '+w.n+'</h3><p class="dimp">The Mistakeys, as voted by nobody.</p><dl>'+w.awards.map(a=>'<div><dt>'+esc(a[0])+'</dt><dd>'+esc(a[1])+'</dd></div>').join('')+'</dl>'+(w.bets?'<p>Predictions this season: '+(w.bets.net>=0?'+':'')+w.bets.net+' coins, '+w.bets.rank+' of '+w.bets.of+'.</p>':'')+(w.net?'<p>The network: averaged '+w.net.avg.toFixed(1)+', '+w.net.viewers+'k watching, on '+esc(w.net.home)+'.</p>':'')+'<p class="dimp">Season '+(w.n+1)+' starts next episode. Same town.</p>';el.hidden=false}else el.hidden=true}if(LE.MetaUI)LE.MetaUI.credits(c);show('credits');Au.phrase('credits')}
 function show(id){for(const s of['menu','show','credits','castPage','townPage'])$(s).hidden=s!==id;if(id==='menu'){menu();if(LE.MetaUI){LE.MetaUI.menu();document.body.classList.remove('clean')}}}
-function menu(){$('btnContinue').hidden=!(D.S&&D.S.ep>0);if(D.S&&D.S.ep>0){const SL=LE.SEASON_LEN,n=D.S.ep;$('btnContinue').textContent='Continue: season '+(Math.floor(n/SL)+1)+', episode '+(n%SL+1)+(n%SL+1===SL?' (the finale)':n%SL===0?' (premiere)':'')}
- $('players').value=D.players.join(', ');seg('rating',D.rating);seg('voice',Au.voice);seg('crowd',Au.crowd);seg('music',Au.music?'on':'off');seg('narr',D.narr!==false?'on':'off');seg('len',D.len||'std');seg('chs',D.choices?'on':'off');{const pr=$('playersRow');if(pr)pr.hidden=!D.choices}$('btnTown').hidden=!(D.S&&D.S.ep>0);$('voiceNote').textContent=Au.ctx?Au.status():''}
+function menu(){
+ $('players').value=D.players.join(', ');seg('rating',D.rating);seg('voice',Au.voice);seg('crowd',Au.crowd);seg('music',Au.music?'on':'off');seg('narr',D.narr!==false?'on':'off');seg('len',D.len||'std');seg('chs',D.choices?'on':'off');{const pr=$('playersRow');if(pr)pr.hidden=!D.choices}seg('theme',D.theme||'auto');$('voiceNote').textContent=Au.ctx?Au.status():'';screen(D.scr||'title')}
+/* ---------- menu screens ---------- */
+function screen(n){if(n==='back')n=D.scrPrev||'title';if(n!==D.scr)D.scrPrev=D.scr;D.scr=n;const cap=n.charAt(0).toUpperCase()+n.slice(1);for(const id of['Title','Slots','Setup','Settings','Extras']){const el=$('scr'+id);if(el)el.hidden=id!==cap}
+ if(n==='slots')slotsUI();if(n==='setup')setupUI();if(n==='title')parade();try{window.scrollTo(0,0)}catch(e){}}
+function parade(){const p=$('parade');if(!p||p.children.length)return;['brick','june','zeke','trish','mort','glenn','vern','gary','cache','beef'].forEach((id,i)=>{if(!LE.CAST[id])return;const c=St.portrait(id,72);c.style.animationDelay=(i*.13)+'s';p.appendChild(c)})}
+const ago=t=>{const s=(Date.now()-(t||0))/1000;return s<90?'just now':s<3600?Math.round(s/60)+' minutes ago':s<86400?Math.round(s/3600)+' hours ago':Math.round(s/86400)+' days ago'};
+function slotsUI(){const L=$('slotList');L.innerHTML='';const SL=LE.SEASON_LEN;for(let i=0;i<3;i++){const m=D.meta[i],d=document.createElement('div');d.className='slot'+(m?'':' empty')+(m&&i===D.slot?' active':'');d.dataset.i=i;
+  if(!m)d.innerHTML='<div class="sn">SHOW '+(i+1)+'</div><h3>Empty</h3><p class="last">A brand-new town. Nobody has made a mistake yet.</p><div class="acts"><button class="big" data-sl="new">Start a new show</button></div>';
+  else{const n=m.ep,next=n%SL+1,season=Math.floor(n/SL)+1;
+   d.innerHTML='<div class="sn">SHOW '+(i+1)+(i===D.slot?' · LAST PLAYED':'')+'</div><h3>'+esc(m.name)+'</h3><div class="faces"></div><dl><div><dt>NEXT UP</dt><dd>Season '+season+', ep '+next+'</dd></div><div><dt>EPISODES</dt><dd>'+n+'</dd></div><div><dt>BEST RATING</dt><dd>'+(+m.best||0).toFixed(1)+'</dd></div><div><dt>APPROVAL</dt><dd>'+(m.approval!=null?m.approval+'%':'-')+'</dd></div></dl>'+(m.title?'<p class="last">Last aired: "'+esc(m.title)+'"</p>':'')+'<p class="last">Played '+ago(m.played)+'</p><div class="acts"><button class="big" data-sl="open">'+(n?'Continue':'Start')+'</button><button data-sl="rename">Rename</button><button data-sl="del">Delete</button></div>';
+   const f=d.querySelector('.faces');for(const id of(m.top&&m.top.length?m.top:['june','zeke','brick']))if(LE.CAST[id])f.appendChild(St.portrait(id,48))}
+  L.appendChild(d)}}
+function slotClick(ev){const b=ev.target.closest('button');if(!b)return;const card=b.closest('.slot');if(!card)return;const i=+card.dataset.i,k=b.dataset.sl;Au.init();
+ if(k==='new'){D.slot=i;D.S=LE.createSeason((Date.now()^(Math.random()*1e9))>>>0);D.meta[i]=sum(D.S,null,i);save();screen('setup')}
+ else if(k==='open'){const S=readSlot(i);if(!S){D.meta[i]=null;saveMeta();slotsUI();return}D.slot=i;D.S=S;D.meta[i].played=Date.now();saveMeta();screen('setup')}
+ else if(k==='rename'){const h=card.querySelector('h3');h.outerHTML='<form class="rn"><input maxlength="40" aria-label="Show name" value="'+esc(D.meta[i].name).replace(/"/g,'&quot;')+'"><div class="acts" style="margin-top:6px"><button class="big" type="submit">Save name</button></div></form>';const f=card.querySelector('form'),inp=f.querySelector('input');inp.focus();inp.select();f.onsubmit=e=>{e.preventDefault();D.meta[i].name=inp.value.trim()||SLOTNAMES[i];saveMeta();slotsUI()}}
+ else if(k==='del'){const a=card.querySelector('.acts');a.outerHTML='<div class="confirm">Delete "'+esc(D.meta[i].name)+'" for good?<button class="big" data-sl="delyes">Delete it</button><button data-sl="delno">Keep it</button></div>'}
+ else if(k==='delyes'){try{localStorage.removeItem(SKEY+i)}catch(e){}D.meta[i]=null;if(D.slot===i){D.S=null;const o=D.meta.findIndex(x=>x);D.slot=o<0?0:o;D.S=o<0?null:readSlot(o)}saveMeta();slotsUI()}
+ else if(k==='delno')slotsUI()}
+const PRESETS=[['watch','📺','Just watch','The show plays itself. Laugh, boo and poke it with the buttons whenever you like.',{bets:false,net:false,notify:false,chat:true},false],
+ ['couch','🛋️','Couch party','At the big moments the show stops and asks the room what happens next. Take turns.',{bets:false,net:false,notify:false,chat:true},true],
+ ['network','📈','Run the network','Bet coins on what happens, chase the ratings, order episodes, beat the rival channel.',{bets:true,net:true,notify:true,chat:true},false],
+ ['all','🔥','All of it','Couch choices, predictions, the network and the live chat, all at once.',{bets:true,net:true,notify:true,chat:true},true]];
+function presetsUI(){const P=$('presets');if(!P)return;const o=(LE.Meta&&LE.Meta.opt)||{};P.innerHTML='';for(const [k,ic,t,dsc,opt,ch] of PRESETS){const on=Object.keys(opt).every(x=>!!o[x]===opt[x])&&!!D.choices===ch,b=document.createElement('button');b.className='preset'+(on?' on':'');b.setAttribute('aria-pressed',String(on));b.innerHTML='<i aria-hidden="true">'+ic+'</i><b>'+t+'</b><small>'+dsc+'</small>';
+  b.onclick=()=>{if(LE.MetaUI&&LE.MetaUI.setOpts)LE.MetaUI.setOpts(opt);D.choices=ch;LE.CHOICES_ON=ch;seg('chs',ch?'on':'off');$('playersRow').hidden=!ch;if(ch)$('fineTune').open=true;save();presetsUI()};P.appendChild(b)}}
+function setupUI(){const m=D.meta[D.slot]||{name:SLOTNAMES[D.slot]},S=D.S,SL=LE.SEASON_LEN,n=S?S.ep:0,season=Math.floor(n/SL)+1,next=n%SL+1;
+ $('setupKick').textContent='SHOW '+(D.slot+1);$('setupName').textContent=m.name;$('setupSub').textContent=n?'Season '+season+', episode '+next+' is next'+(next===SL?': the finale':next===1?': a premiere':'')+'. '+n+' aired so far.':'Nothing has aired yet.';
+ $('btnContinue').textContent=n?'Play season '+season+', episode '+next:'Play the first episode';$('btnTown').hidden=!n;presetsUI();if(LE.MetaUI)LE.MetaUI.menu()}
+/* ---------- the theme song on the intro card ---------- */
+async function themeIntro(c){const my=D.gen,k=$('card'),ly=$('cardLyric'),SL=LE.SEASON_LEN,ein=((c.ep||1)-1)%SL+1,snd=Au.on&&Au.music&&Au.ctx;
+ const mode=D.theme==='full'||D.theme==='short'?D.theme:(!D.themeSeen||ein===1||ein===SL?'full':'short');D.themeSeen=true;
+ St.hush();$('cap').hidden=true;k.className='card open theme';$('cardTitle').textContent=c.title;$('cardSub').textContent=c.sub||'';ly.textContent='';ly.hidden=false;k.hidden=false;
+ const r=snd?Au.themeSong(mode):{dur:3,lines:[]},t0=performance.now();let i=-2,skipped=false;D.skip=()=>{skipped=true};
+ while(!skipped&&my===D.gen){const el=(performance.now()-t0)/1000;if(el>=r.dur)break;let j=-1;for(let q=0;q<r.lines.length;q++)if(el>=r.lines[q].t-.05)j=q;if(j!==i){i=j;ly.hidden=j<0;if(j>=0){ly.textContent=r.lines[j].text;ly.classList.remove('pop');void ly.offsetWidth;ly.classList.add('pop')}}await new Promise(res=>setTimeout(res,50))}
+ D.skip=null;if(skipped&&Au.themeStop)Au.themeStop();ly.hidden=true;k.hidden=true}
+/* ---------- the pause menu ---------- */
+function pauseOpen(){if(!D.E)return;D.paused=true;Au.hush();$('btnPause').textContent='Play';const m=D.meta[D.slot];$('pmTitle').textContent=(m&&m.name)||'Mistake Bay';document.querySelectorAll('[data-pspeed]').forEach(b=>b.classList.toggle('on',+b.dataset.pspeed===D.speed));document.querySelectorAll('#pauseMenu [data-vol]').forEach(r=>{r.value=Math.round((Au.vol[r.dataset.vol]||0)*100)});if(LE.MetaUI)LE.MetaUI.menu();$('pmScript').textContent=$('script').classList.contains('mini')?'Show the script':'Hide the script';$('pauseMenu').hidden=false;$('pmResume').focus()}
+function pauseClose(){$('pauseMenu').hidden=true;D.paused=false;$('btnPause').textContent='Pause'}
 function seg(name,val){document.querySelectorAll('[data-'+name+']').forEach(b=>b.classList.toggle('on',b.dataset[name]===val))}
 function readPlayers(){D.players=$('players').value.split(/[,\n]/).map(s=>s.trim()).filter(Boolean).slice(0,8)}
 function townPage(){const S=D.S,nm=id=>(LE.CAST[id]||{}).name||id,T=S.town||{approval:50,jar:0},rel=Object.entries(S.rel||{}).filter(e=>e[1]).sort((a,b)=>b[1]-a[1]),row=e=>'<li>'+esc(e[0].split('|').map(nm).join(' and '))+' <b>'+(e[1]>0?'+':'')+e[1]+'</b></li>';
@@ -150,7 +200,15 @@ function castPage(){const wrap=$('castGrid');if(!wrap.children.length){const add
 function start(){load();if(LE.MetaUI)LE.MetaUI.init();St.init($('stage'));St.setScene('living',['june','zeke','beef','brick'],{});St.fade=0;
  let last=performance.now();(function frame(n){const dt=Math.min(.05,(n-last)/1000);last=n;if(!D.paused)St.tick(dt);St.draw();requestAnimationFrame(frame)})(last);
  const go=fresh=>{Au.init();readPlayers();if(fresh||!D.S)D.S=LE.createSeason((Date.now()^(Math.random()*1e9))>>>0);D.turn=0;save();runEpisode()};
- $('btnNew').onclick=()=>go(true);$('btnEndless').onclick=()=>{Au.init();readPlayers();if(!D.S)D.S=LE.createSeason((Date.now()^(Math.random()*1e9))>>>0);D.turn=0;save();runEpisode({endless:true})};
+ $('btnNew').onclick=()=>go(true);$('btnPlay').onclick=()=>{Au.init();screen('slots')};$('btnSettings').onclick=()=>screen('settings');$('btnExtras').onclick=()=>screen('extras');document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>screen(b.dataset.go));$('slotList').addEventListener('click',slotClick);
+ $('btnTownX').onclick=()=>{if(D.S&&D.S.ep>0)townPage();else{$('btnTownX').querySelector('small').textContent='Play an episode first. The town has not done anything yet.'}};
+ $('btnSong').onclick=()=>{const b=$('songBox');b.hidden=!b.hidden;$('songLyrics').innerHTML=(LE.THEME_LYRICS||[]).map(l=>'<li>'+esc(l)+'</li>').join('')};
+ $('btnSongPlay').onclick=()=>{Au.init();if(!Au.themeSong)return;const r=Au.themeSong('full'),li=[...$('songLyrics').children],t0=performance.now();clearInterval(D.songT);D.songT=setInterval(()=>{const el=(performance.now()-t0)/1000;let j=-1;r.lines.forEach((l,q)=>{if(el>=l.t)j=q});li.forEach((x,q)=>x.classList.toggle('now',q===j));if(el>r.dur){clearInterval(D.songT);li.forEach(x=>x.classList.remove('now'))}},80)};
+ document.querySelectorAll('[data-theme]').forEach(b=>b.onclick=()=>{D.theme=b.dataset.theme;seg('theme',D.theme);save()});
+ document.addEventListener('click',e=>{if(e.target.closest('[data-opt],[data-chs]'))setTimeout(presetsUI,0)});
+ $('pmResume').onclick=pauseClose;$('pmLeave').onclick=()=>{pauseClose();$('btnQuit').click()};$('pmScript').onclick=()=>{$('scriptTog').click();$('pmScript').textContent=$('script').classList.contains('mini')?'Show the script':'Hide the script'};
+ document.querySelectorAll('[data-pspeed]').forEach(b=>b.onclick=()=>{D.speed=+b.dataset.pspeed;$('btnSpeed').textContent='Speed '+D.speed+'x';document.querySelectorAll('[data-pspeed]').forEach(x=>x.classList.toggle('on',x===b))});
+$('btnEndless').onclick=()=>{Au.init();readPlayers();if(!D.S)D.S=LE.createSeason((Date.now()^(Math.random()*1e9))>>>0);D.turn=0;save();runEpisode({endless:true})};
  {const z=LE.Improv.size();$('sizeNote').textContent='Right now the town can say about '+z.lines.toLocaleString()+' different generated lines across '+z.topics+' topics, and build '+z.plots.toLocaleString()+' different plots before one repeats.'}$('btnContinue').onclick=()=>go(false);$('btnCast').onclick=castPage;$('btnTown').onclick=townPage;$('btnTownBack').onclick=()=>show('menu');
  document.querySelectorAll('[data-chs]').forEach(b=>b.onclick=()=>{D.choices=b.dataset.chs==='on';LE.CHOICES_ON=D.choices;seg('chs',D.choices?'on':'off');{const pr=$('playersRow');if(pr)pr.hidden=!D.choices}save()});
  document.querySelectorAll('[data-len]').forEach(b=>b.onclick=()=>{D.len=b.dataset.len;seg('len',D.len);save()});
@@ -158,7 +216,7 @@ function start(){load();if(LE.MetaUI)LE.MetaUI.init();St.init($('stage'));St.set
  document.querySelectorAll('[data-vol]').forEach(r=>{const k=r.dataset.vol;r.value=Math.round((Au.vol[k]||0)*100);r.oninput=()=>{Au.init();Au.setVol(k,r.value/100)};r.onchange=()=>{save();if(k==='fx')Au.fxs('pop');else if(k==='crowd')Au.laugh(true,true);else if(k==='music')Au.phrase('titlecard')}});
  document.querySelectorAll('[data-crowd]').forEach(b=>b.onclick=()=>{Au.init();Au.crowd=b.dataset.crowd;seg('crowd',Au.crowd);if(Au.crowd!=='off')Au.laugh(true,true);save()});
  document.querySelectorAll('[data-music]').forEach(b=>b.onclick=()=>{Au.init();Au.music=b.dataset.music==='on';seg('music',Au.music?'on':'off');seg('narr',D.narr!==false?'on':'off');seg('len',D.len||'std');seg('chs',D.choices?'on':'off');{const pr=$('playersRow');if(pr)pr.hidden=!D.choices}if(Au.music)Au.phrase('funk');save()});$('btnCastBack').onclick=()=>show('menu');
- $('btnNext').onclick=()=>{Au.init();runEpisode()};$('btnMenu').onclick=()=>{D.gen++;show('menu')};$('btnQuit').onclick=()=>{D.gen++;Au.hush();St.boothHide();Au.bedStop();St.fx.sepia=false;St.fx.bars=0;St.fx.spot=null;St.fx.ft=null;St.fx.haze=0;D.paused=false;show('menu')};
+ $('btnNext').onclick=()=>{Au.init();runEpisode()};$('btnMenu').onclick=()=>{D.gen++;show('menu')};$('btnQuit').onclick=()=>{$('pauseMenu').hidden=true;$('btnPause').textContent='Pause';D.gen++;Au.hush();St.boothHide();Au.bedStop();St.fx.sepia=false;St.fx.bars=0;St.fx.spot=null;St.fx.ft=null;St.fx.haze=0;D.paused=false;show('menu')};
  $('btnCopy').onclick=()=>{const t=D.E.scriptText();const ok=()=>{$('btnCopy').textContent='Copied'};const fb=()=>{const ta=$('copyBox');ta.hidden=false;ta.value=t;ta.select()};try{navigator.clipboard.writeText(t).then(ok,fb)}catch(e){fb()}};
  document.querySelectorAll('[data-rating]').forEach(b=>b.onclick=()=>{D.rating=b.dataset.rating;seg('rating',D.rating);save()});
  document.querySelectorAll('[data-voice]').forEach(b=>b.onclick=()=>{Au.init();Au.voice=b.dataset.voice;Au.broken=false;Au.fails=0;seg('voice',Au.voice);$('voiceNote').textContent=Au.status();save()});
@@ -171,11 +229,11 @@ function start(){load();if(LE.MetaUI)LE.MetaUI.init();St.init($('stage'));St.set
  {const tg=$('scriptTog'),sc=$('script');sc.classList.add('mini');tg.onclick=()=>{const m=sc.classList.toggle('mini');tg.setAttribute('aria-expanded',String(!m));sc.scrollTop=sc.scrollHeight}}
  const aud=k=>{if(!D.E||!D.running)return;D.E.audience(k);if(k==='laugh'){Au.laugh(false);St.react('!')}else{Au.boo();St.react('?');St.reaction('cringe')}};
  $('btnLaugh').onclick=()=>aud('laugh');$('btnBoo').onclick=()=>aud('boo');
- $('btnPause').onclick=()=>{D.paused=!D.paused;$('btnPause').textContent=D.paused?'Play':'Pause';if(D.paused)Au.hush()};
+ $('btnPause').onclick=()=>{$('pauseMenu').hidden?pauseOpen():pauseClose()};
  $('btnSpeed').onclick=()=>{D.speed=D.speed===1?1.5:D.speed===1.5?2.5:1;$('btnSpeed').textContent='Speed '+D.speed+'x'};
  $('btnSound').onclick=()=>{Au.on=!Au.on;$('btnSound').textContent=Au.on?'Sound on':'Sound off';if(!Au.on)Au.hush();else Au.init();save()};
  $('stageWrap').addEventListener('click',e=>{if(e.target.closest('button'))return;if(D.skip)D.skip()});
- document.addEventListener('keydown',e=>{if($('show').hidden||e.target.tagName==='INPUT')return;if(e.key===' '){e.preventDefault();if(D.skip)D.skip()}else if(e.key==='l'||e.key==='L')aud('laugh');else if(e.key==='b'||e.key==='B')aud('boo');else if(e.key==='p'||e.key==='P')$('btnPause').click()});
+ document.addEventListener('keydown',e=>{if($('show').hidden||e.target.tagName==='INPUT')return;if(e.key===' '){e.preventDefault();if(D.skip)D.skip()}else if(e.key==='l'||e.key==='L')aud('laugh');else if(e.key==='b'||e.key==='B')aud('boo');else if(e.key==='p'||e.key==='P'||e.key==='Escape'){e.preventDefault();$('btnPause').click()}});
  show('menu')}
 LE.D=D;LE.save=save;
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();

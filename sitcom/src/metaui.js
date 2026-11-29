@@ -89,7 +89,8 @@ U.show=function(tab){if(tab)U.tab=tab;U.open=true;$('remote').hidden=false;docum
 U.hide=function(){U.open=false;$('remote').hidden=true;document.body.classList.remove('rm')};
 function tick(text,tab){if(!M.opt.notify)return;const t=$('tick');if(!t)return;t.textContent=text;t.dataset.tab=tab||'bets';t.hidden=false;clearTimeout(U.tt);U.tt=setTimeout(()=>{t.hidden=true},4200)}
 function chatShow(p){const el=$('chat');if(!el||!M.opt.chat)return;const d=document.createElement('div');d.className='cm';d.innerHTML='<b>'+esc(p.u)+'</b> '+esc(p.t);el.appendChild(d);while(el.children.length>2)el.removeChild(el.firstChild);el.hidden=false;clearTimeout(U.ct);U.ct=setTimeout(()=>{el.innerHTML='';el.hidden=true},9000)}
-U.menu=function(){const s=S(),w=$('waysTog');if(w)w.innerHTML=toggles();const g=$('btnGuide');if(g)g.hidden=!(s&&s.arch.length);const n=$('btnNet');if(n)n.hidden=!(M.opt.net&&s)};
+U.setOpts=function(o){Object.assign(M.opt,o);saveOpt();U.menu();if(U.render)U.render()};
+U.menu=function(){const s=S(),w=$('waysTog'),w2=$('waysTog2');if(w)w.innerHTML=toggles();if(w2)w2.innerHTML=toggles();const g=$('btnGuide');if(g)g.hidden=!(s&&s.arch.length);const n=$('btnNet');if(n)n.hidden=!(M.opt.net&&s)};
 U.credits=function(c){const el=$('crMeta');if(!el)return;const m=c.meta,a=m&&m.arch;let h='';if(a){if(m.bets&&a.bets)h+='<p><b>Predictions:</b> '+a.bets.w+' won, '+a.bets.l+' lost, net '+(a.bets.net>=0?'+':'')+num(a.bets.net)+' couch coins.</p>';
   if(m.net&&a.aud)h+='<p><b>The network:</b> rated '+a.aud.rating.toFixed(1)+', '+num(a.aud.viewers)+'k watching.</p>'+a.aud.posts.slice(0,2).map(p=>'<div class="post"><b>'+esc(p.u)+'</b><p>'+esc(p.t)+'</p></div>').join('');
   if(m.bets||m.net)h+='<div class="row"><button data-act="remote">Open the remote</button></div>'}el.innerHTML=h;el.hidden=!h;clearTimeout(U.at);if(M.opt.auto)U.at=setTimeout(()=>{const cr=$('credits');if(M.opt.auto&&cr&&!cr.hidden)$('btnNext').click()},22000)};

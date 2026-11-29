@@ -184,6 +184,30 @@ Fans now post about ice cream runs and June's crash-outs.
   - Default levels are slightly quieter than before for the background: voices 100, music 70, effects 85, audience 75.
 - **Settings → Sound → Mix:** four sliders (0 to 120). Each one plays a sample when released, and the levels are saved with the other settings (`vol`). Spoken voices use the voices level as their utterance volume.
 
+## Pass 56 - menu and UX overhaul, three saves, the theme song
+
+- **Menus are now separate screens** inside `#menu`; `screen(n)` in main.js switches between them, and Back returns to the screen you came from.
+  - **Title:** a bobbing cast parade, the logo, then Play, Settings, Extras.
+  - **Your shows:** three save slots.
+  - **Setup** for the chosen show: "How are you watching tonight?" presets, a Fine-tune drawer (ways to play, couch choices, players), Play season X, episode Y, Endless channel, and links to the town, episode guide and network.
+  - **Settings:** the show (rating, length, theme song) and sound (voices, audience, music, narrator, mix).
+  - **Extras:** meet the cast, the town so far, the theme song with lyrics and a play button, and how to watch.
+- **Three saves.** Each show is stored as `mistakebay.slot0..2`, with a summary per slot in `mistakebay.slots` (name, episodes, best rating, approval, last title, top cast, last played). Settings stay under `mistakebay.v1`.
+  - An older single save moves into Show 1 automatically.
+  - Slots can be renamed, and deleted after a confirmation. `LE.save()` writes the active slot.
+- **Presets** set the ways-to-play options and couch choices together. The matching card lights up, including when you change toggles by hand.
+  - Just watch
+  - Couch party
+  - Run the network
+  - All of it
+  - Added `LE.MetaUI.setOpts`; `U.menu` fills both ways-to-play rows.
+- **Pause menu** (Pause, P or Esc): resume, speed, ways to play, the sound mix, show or hide the script, and save and leave.
+- **Theme song** (`src/theme.js`): an original strummy folk sitcom theme. Plucked guitar strums (Karplus-Strong), a walking bass, claps and a kazoo on the tune, at 152 bpm.
+  - The full TV intro is about 17 seconds. The short version is the chorus tag.
+  - The lyrics play karaoke-style on the intro card (`#cardLyric`). Tap or press Space to skip, which fades the music out.
+  - Setting: full at premieres, finales and the first episode of a session, short otherwise; or always full, always short, or off.
+  - The lyrics and a Suno style prompt are in `docs/THEME_SONG.md`.
+
 ## Interface
 
 **Pass 50, chosen on decision cards: smarter buttons, refinement, more Brick and Zeke.**

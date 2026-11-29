@@ -62,7 +62,45 @@ input[type=text]{font:inherit;color:var(--ink);background:var(--room);border:2px
 .opt{display:flex;gap:10px;align-items:flex-start;text-align:left;padding:.6em .7em;min-width:0}.opt em{font-family:var(--disp);font-style:normal;color:var(--gold)}.opt span{display:grid;gap:2px;min-width:0}.opt small{color:var(--dim)}.opt.dice{border-style:dashed;color:var(--dim)}
 #prog{display:flex;align-items:center;gap:10px;font-size:.78rem;color:var(--dim);letter-spacing:.04em}#progTrack{flex:1;height:6px;border-radius:3px;background:rgba(255,255,255,.08);overflow:hidden}#progFill{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--teal),var(--gold));transition:width .6s linear}#progLbl{white-space:nowrap;font-variant-numeric:tabular-nums}
 #chat{display:grid;gap:3px;font-size:.82rem;min-height:0}#chat .cm{animation:cm .35s ease-out;color:var(--ink);opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#chat .cm b{color:var(--teal);font-weight:700}@keyframes cm{from{opacity:0;transform:translateY(6px)}}
-.relmap{background:var(--room);border:1px solid var(--line);border-radius:12px;padding:6px 6px 8px;margin:6px 0 10px}.relmap svg{width:100%;max-width:420px;display:block;margin:0 auto;height:auto}.relmap text{fill:var(--ink);font:600 11px var(--body)}.relkey{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;font-size:.75rem;color:var(--dim)}.relkey i{display:inline-block;width:16px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle}.relkey .g{background:var(--good)}.relkey .h{background:var(--hot)}.relkey .d{background:repeating-linear-gradient(90deg,var(--dim) 0 5px,transparent 5px 8px)}.relpick{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.relpick button{display:inline-flex;align-items:center;gap:6px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:5px 10px;font:600 .8rem var(--body);cursor:pointer;min-height:32px}.relpick button.on{border-color:var(--gold);color:var(--gold)}.relpick i,.rellist i{width:9px;height:9px;border-radius:50%;display:inline-block}.rellist{list-style:none;padding:0;margin:0 0 12px;display:grid;gap:5px;font-size:.88rem}.rellist li{display:flex;align-items:center;gap:7px;flex-wrap:wrap}.rellist small{color:var(--dim)}.rellist small.up{color:var(--good)}.rellist small.down{color:var(--hot)}.mix{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px 14px;margin-top:4px}.mix>span{grid-column:1/-1;font-weight:700}.mix>small{grid-column:1/-1;color:var(--dim)}.mix label{display:flex;flex-direction:column;gap:2px;font-size:.85rem;color:var(--dim)}.mix input{width:100%;accent-color:var(--gold);min-height:28px}.castb{display:grid;gap:10px}.cb{display:grid;gap:3px}.cbh{display:flex;align-items:center;gap:8px}.cbh i{width:10px;height:10px;border-radius:50%;display:inline-block}.cbh small{margin-left:auto;color:var(--gold)}.cb small{color:var(--dim);font-size:.8rem}.cb small.mem{color:var(--teal)}.cb .bar{display:block;height:5px;border-radius:3px;background:rgba(255,255,255,.08);overflow:hidden}.cb .bar i{display:block;height:100%}
+.relmap{background:var(--room);border:1px solid var(--line);border-radius:12px;padding:6px 6px 8px;margin:6px 0 10px}.relmap svg{width:100%;max-width:420px;display:block;margin:0 auto;height:auto}.relmap text{fill:var(--ink);font:600 11px var(--body)}.relkey{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;font-size:.75rem;color:var(--dim)}.relkey i{display:inline-block;width:16px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle}.relkey .g{background:var(--good)}.relkey .h{background:var(--hot)}.relkey .d{background:repeating-linear-gradient(90deg,var(--dim) 0 5px,transparent 5px 8px)}.relpick{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.relpick button{display:inline-flex;align-items:center;gap:6px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:5px 10px;font:600 .8rem var(--body);cursor:pointer;min-height:32px}.relpick button.on{border-color:var(--gold);color:var(--gold)}.relpick i,.rellist i{width:9px;height:9px;border-radius:50%;display:inline-block}.rellist{list-style:none;padding:0;margin:0 0 12px;display:grid;gap:5px;font-size:.88rem}.rellist li{display:flex;align-items:center;gap:7px;flex-wrap:wrap}.rellist small{color:var(--dim)}.rellist small.up{color:var(--good)}.rellist small.down{color:var(--hot)}.mix{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px 14px;margin-top:4px}.mix>span{grid-column:1/-1;font-weight:700}.mix>small{grid-column:1/-1;color:var(--dim)}.mix label{display:flex;flex-direction:column;gap:2px;font-size:.85rem;color:var(--dim)}.mix input{width:100%;accent-color:var(--gold);min-height:28px}/* ---------- the menus: title, shows, setup, settings, extras ---------- */
+.mscreen{display:flex;flex-direction:column;gap:18px}
+#scrTitle{min-height:min(88vh,860px);justify-content:center;align-items:flex-start}
+h1.logo{font-size:clamp(3rem,13vw,7.5rem);animation:logoWob 3s ease-in-out infinite;transform-origin:30% 70%}
+.tparade{display:flex;gap:6px;align-items:flex-end;min-height:84px;flex-wrap:nowrap;overflow:hidden;max-width:100%}
+.tparade canvas{width:72px;height:72px;animation:bob 1.1s ease-in-out infinite;flex:0 0 auto}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+.tbtns{display:flex;flex-wrap:wrap;gap:10px}.tbtns .big{min-width:170px;font-size:1.2rem}
+.mhead{display:flex;align-items:center;gap:14px;flex-wrap:wrap}.mhead h2,.pm h2{font-family:var(--disp);font-size:clamp(1.4rem,5vw,2.4rem);margin:0;color:var(--gold);line-height:1}.mhead small{color:var(--dim)}
+button.back{background:transparent;border-color:var(--line);color:var(--dim);padding:.45em .8em}
+.dimp{color:var(--dim);margin:0}
+.slots{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.slot{background:var(--panel);border:2px solid var(--line);border-radius:14px;padding:16px;display:grid;gap:10px;align-content:start;position:relative}
+.slot.active{border-color:var(--gold)}.slot.empty{border-style:dashed;background:transparent}
+.slot h3{margin:0;font-family:var(--disp);font-size:1.25rem;color:var(--ink);line-height:1.05;word-break:break-word}
+.slot .sn{font-family:var(--disp);font-size:.75rem;letter-spacing:.14em;color:var(--teal)}
+.slot .faces{display:flex;gap:2px;min-height:48px}.slot .faces canvas{width:48px;height:48px}
+.slot dl{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;margin:0;font-size:.85rem}.slot dt{color:var(--dim);font-size:.72rem;letter-spacing:.06em}.slot dd{margin:0;font-weight:700}
+.slot .last{color:var(--dim);font-size:.85rem;margin:0}
+.slot .acts{display:flex;flex-wrap:wrap;gap:6px}.slot .acts .big{flex:1 1 100%}.slot .acts button:not(.big){flex:1 1 0}
+.slot .confirm{display:flex;gap:6px;align-items:center;flex-wrap:wrap;color:var(--hot);font-weight:700}
+.slot input{font:inherit;color:var(--ink);background:var(--room);border:2px solid var(--line);border-radius:8px;padding:.45em .6em;width:100%;box-sizing:border-box}
+.presets{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
+.preset{display:grid;gap:6px;text-align:left;align-content:start;padding:14px;border-radius:12px;min-height:120px}
+.preset i{font-style:normal;font-size:1.7rem;line-height:1}.preset b{font-family:var(--disp);font-size:1rem}.preset small{color:var(--dim);line-height:1.35}
+.preset.on{border-color:var(--gold);background:#2d2236;box-shadow:0 0 0 2px var(--gold) inset}.preset.on b{color:var(--gold)}
+details.fine>summary{cursor:pointer;font-weight:700;color:var(--dim);padding:6px 0;list-style:none}details.fine>summary::before{content:'▸ ';color:var(--teal)}details.fine[open]>summary::before{content:'▾ '}
+.golist{display:flex;flex-wrap:wrap;gap:10px}.golist .big:first-child{font-size:1.25rem;min-width:220px}
+.xgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.xcard{display:grid;gap:4px;text-align:left;padding:16px;border-radius:12px}.xcard b{font-family:var(--disp)}.xcard small{color:var(--dim)}
+.lyrics{margin:0;padding-left:1.4em;display:grid;gap:6px;font-size:1.05rem}.lyrics li.now{color:var(--gold);font-weight:700}
+#cardLyric{margin-top:.6em;font-weight:700;font-size:clamp(.95rem,2.6vw,1.5rem);color:#fff;background:rgba(20,14,30,.78);border:2px solid var(--gold);border-radius:999px;padding:.35em .9em;max-width:min(92%,46ch);text-wrap:balance}
+#cardLyric.pop{animation:lyr .35s cubic-bezier(.2,1.6,.4,1) both}@keyframes lyr{from{transform:scale(.8);opacity:0}to{transform:none;opacity:1}}
+#pauseMenu{position:fixed;inset:0;z-index:30;background:rgba(14,9,22,.82);display:flex;align-items:center;justify-content:center;padding:12px;overflow:auto}
+.pm{background:var(--panel);border:2px solid var(--line);border-radius:14px;padding:18px;display:grid;gap:12px;width:min(560px,100%);max-height:100%;overflow:auto;box-sizing:border-box}
+.pmgrid{display:grid;gap:14px}.pmgrid>label{display:grid;gap:6px;font-weight:700}
+@media (max-width:600px){.tbtns .big,.golist .big{flex:1 1 100%}#scrTitle{min-height:auto;padding-top:4vh}.tparade canvas{width:52px;height:52px}}
+@media (prefers-reduced-motion:reduce){h1.logo,.tparade canvas,#cardLyric.pop{animation:none}}
+.castb{display:grid;gap:10px}.cb{display:grid;gap:3px}.cbh{display:flex;align-items:center;gap:8px}.cbh i{width:10px;height:10px;border-radius:50%;display:inline-block}.cbh small{margin-left:auto;color:var(--gold)}.cb small{color:var(--dim);font-size:.8rem}.cb small.mem{color:var(--teal)}.cb .bar{display:block;height:5px;border-radius:3px;background:rgba(255,255,255,.08);overflow:hidden}.cb .bar i{display:block;height:100%}
 #scriptTog{justify-self:start;font-size:.8rem;padding:.35em .9em}#scriptTog::after{content:' \25BE'}#scriptTog[aria-expanded="true"]::after{content:' \25B4'}
 @media (max-width:899px),(max-aspect-ratio:5/4){#acts button,#ctx button{font-size:.6rem;padding:.5em .45em}#acts,#ctx{gap:4px}#ctx::before{display:none}#chat{order:1}#prog{order:1}#ctx{order:2}#acts{order:2}#bar{order:3}#scriptTog{order:4}#script{order:5}#script.mini{max-height:7.4em;padding-bottom:12px;overflow:hidden}#bar button:not(.aud){font-size:.8rem;padding:.45em .7em}}
 #ctx{display:flex;flex-wrap:wrap;gap:6px}#ctx:empty{display:none}#ctx button{font-family:var(--disp);font-size:.68rem;letter-spacing:.04em;padding:.6em .7em;border-color:var(--gold);color:var(--gold);flex:1 1 auto}#ctx button.fired{background:var(--gold);color:#221606}#ctx::before{content:'THIS SCENE';font-size:.62rem;letter-spacing:.1em;color:var(--dim);align-self:center;margin-right:2px}
@@ -109,16 +147,41 @@ body.clean #script,body.clean #ctx,body.clean #scriptTog,body.clean #chat,body.c
 </style>
 
 <section id="menu">
- <div class="kicker">NORTH COAST STUDIOS PRESENTS</div>
- <h1>MISTAKE BAY</h1>
- <p class="lede">A sitcom nobody wrote. Every episode is generated live from the cast, the town's memory and whatever the couch decides.</p>
- <div class="row"><button class="big" id="btnNew">New season</button><button class="big alt" id="btnContinue" hidden>Continue</button><button class="big alt" id="btnEndless">Endless channel</button><button class="big alt" id="btnCast">Meet the cast</button><button class="big alt" id="btnTown" hidden>The town so far</button></div>
- <div class="set"><div class="kicker">THE SHOW</div>
-  <label>Rating<div class="seg"><button data-rating="ma" id="rMa">TV-MA: uncut</button><button data-rating="14" id="r14">TV-14: bleeped</button></div></label>
-  <label>Episode length<div class="seg"><button data-len="std" id="lStd">Standard (8 to 10 min)</button><button data-len="long" id="lLong">Long (about 12)</button></div></label>
-  <label>Couch choices<div class="seg"><button data-chs="off" id="chOff">Off: the show never stops</button><button data-chs="on" id="chOn">On: it asks the couch</button></div><small>Off, the algorithm makes the plot calls and the couch buttons still work any time.</small></label>
-  <label for="players" id="playersRow">Who's on the couch?<small>Names, separated by commas. Each choice goes to the next person. Leave blank to decide together.</small><input type="text" id="players" placeholder="Sam, Jo, Alex" autocomplete="off"></label>
+ <div class="mscreen" id="scrTitle">
+  <div class="tparade" id="parade" aria-hidden="true"></div>
+  <div class="kicker">NORTH COAST STUDIOS PRESENTS</div>
+  <h1 class="logo">MISTAKE BAY</h1>
+  <p class="lede">A sitcom nobody wrote. Every episode is generated live from the cast, the town's memory and whatever the couch decides.</p>
+  <div class="tbtns"><button class="big" id="btnPlay">Play</button><button class="big alt" id="btnSettings">Settings</button><button class="big alt" id="btnExtras">Extras</button></div>
+  <p class="how" id="sizeNote"></p>
  </div>
+ <div class="mscreen" id="scrSlots" hidden>
+  <div class="mhead"><button class="back" data-go="title">← Back</button><div><div class="kicker">PICK A SHOW</div><h2>Your shows</h2></div></div>
+  <p class="dimp">Three shows, three towns. Each one remembers everything that happened in it.</p>
+  <div class="slots" id="slotList"></div>
+ </div>
+ <div class="mscreen" id="scrSetup" hidden>
+  <div class="mhead"><button class="back" data-go="slots">← Shows</button><div><div class="kicker" id="setupKick">SHOW 1</div><h2 id="setupName">Mistake Bay</h2><small id="setupSub"></small></div></div>
+  <div class="kicker">HOW ARE YOU WATCHING TONIGHT?</div>
+  <div class="presets" id="presets"></div>
+  <details class="fine" id="fineTune"><summary>Fine-tune</summary>
+   <div class="set">
+    <label>Ways to play <small>All optional, and you can change them mid-season. With everything off it is simply the show.</small><span id="waysTog"></span></label>
+    <label>Couch choices<div class="seg"><button data-chs="off" id="chOff">Off: the show never stops</button><button data-chs="on" id="chOn">On: it asks the couch</button></div><small>Off, the algorithm makes the plot calls and the couch buttons still work any time.</small></label>
+    <label for="players" id="playersRow">Who's on the couch?<small>Names, separated by commas. Each choice goes to the next person. Leave blank to decide together.</small><input type="text" id="players" placeholder="Sam, Jo, Alex" autocomplete="off"></label>
+   </div>
+  </details>
+  <div class="golist"><button class="big" id="btnContinue">Play</button><button class="big alt" id="btnEndless">Endless channel</button></div>
+  <div class="row"><button id="btnTown" hidden>The town so far</button><button id="btnGuide" hidden>Episode guide</button><button id="btnNet" hidden>The network</button></div>
+  <button id="btnNew" hidden>New season</button>
+ </div>
+ <div class="mscreen" id="scrSettings" hidden>
+  <div class="mhead"><button class="back" data-go="back">← Back</button><div><div class="kicker">SETTINGS</div><h2>Settings</h2></div></div>
+  <div class="set"><div class="kicker">THE SHOW</div>
+   <label>Rating<div class="seg"><button data-rating="ma" id="rMa">TV-MA: uncut</button><button data-rating="14" id="r14">TV-14: bleeped</button></div></label>
+   <label>Episode length<div class="seg"><button data-len="std" id="lStd">Standard (8 to 10 min)</button><button data-len="long" id="lLong">Long (about 12)</button></div></label>
+   <label>Theme song<div class="seg"><button data-theme="auto">Full at premieres, short otherwise</button><button data-theme="full">Always full</button><button data-theme="short">Always short</button><button data-theme="off">Off</button></div></label>
+  </div>
  <div class="set"><div class="kicker">SOUND</div>
   <label>Voices<div class="seg"><button data-voice="speech" id="vSpeech">Spoken</button><button data-voice="toon" id="vToon">Cartoon</button><button data-voice="off" id="vOff">Off</button><button id="btnTest">Test the sound</button></div><small id="voiceNote">Everyone has their own voice. Tap Test the sound to hear three of them. On a phone, turn the volume up.</small></label>
   <label>Studio audience<div class="seg"><button data-crowd="light" id="cLight">Big laughs only</button><button data-crowd="full" id="cFull">Full laugh track</button><button data-crowd="off" id="cOff">No audience</button></div></label>
@@ -126,10 +189,17 @@ body.clean #script,body.clean #ctx,body.clean #scriptTog,body.clean #chat,body.c
   <label>Narrator<div class="seg"><button data-narr="on" id="nOn">Reads the action</button><button data-narr="off" id="nOff">Text only</button></div></label>
   <div class="mix"><span>Mix</span><label>Voices<input type="range" min="0" max="120" step="5" data-vol="voice"></label><label>Music<input type="range" min="0" max="120" step="5" data-vol="music"></label><label>Effects<input type="range" min="0" max="120" step="5" data-vol="fx"></label><label>Audience<input type="range" min="0" max="120" step="5" data-vol="crowd"></label><small>Music dips under dialogue automatically.</small></div>
  </div>
- <div class="set"><label>Ways to play <small>All optional, and you can change them mid-season. With everything off it is simply the show.</small><span id="waysTog"></span></label>
-  <div class="row"><button id="btnGuide" hidden>Episode guide</button><button id="btnNet" hidden>The network</button></div></div>
- <p class="how" id="sizeNote"></p>
- <p class="how">Endless channel has no plot and no credits: the town just keeps talking, scene after scene, and you poke it with the buttons. During the show: tap the screen or press Space to move a line along. Hit Laugh or Boo any time (L and B on a keyboard). Boo, and whoever is talking answers you. With Couch choices on, choices use 1, 2, 3, or 0 to let the algorithm write it. The gold buttons under the screen are moves for this scene and change as people come and go; the teal ones work anywhere: start a fight, make someone confess, send somebody in, or just keep it going.</p>
+ </div>
+ <div class="mscreen" id="scrExtras" hidden>
+  <div class="mhead"><button class="back" data-go="title">← Back</button><div><div class="kicker">EXTRAS</div><h2>Extras</h2></div></div>
+  <div class="xgrid">
+   <button class="xcard" id="btnCast"><b>Meet the cast</b><small>Everybody in town, and how they sound.</small></button>
+   <button class="xcard" id="btnTownX"><b>The town so far</b><small>The state of the show you last played.</small></button>
+   <button class="xcard" id="btnSong"><b>The theme song</b><small>Play it, and read the lyrics.</small></button>
+  </div>
+  <div class="set" id="songBox" hidden><div class="kicker">THE THEME SONG</div><ol class="lyrics" id="songLyrics"></ol><div class="row"><button class="big" id="btnSongPlay">Play the theme</button></div></div>
+  <div class="set"><div class="kicker">HOW TO WATCH</div><p class="how">Endless channel has no plot and no credits: the town just keeps talking, scene after scene, and you poke it with the buttons. During the show: tap the screen or press Space to move a line along. Hit Laugh or Boo any time (L and B on a keyboard). Boo, and whoever is talking answers you. With Couch choices on, choices use 1, 2, 3, or 0 to let the algorithm write it. The gold buttons under the screen are moves for this scene and change as people come and go; the teal ones work anywhere: start a fight, make someone confess, send somebody in, or just keep it going.</p></div>
+ </div>
 </section>
 
 <section id="show" hidden>
@@ -139,7 +209,16 @@ body.clean #script,body.clean #ctx,body.clean #scriptTog,body.clean #chat,body.c
   <div id="cap" hidden><span class="row"><span id="capName"></span><span id="capTag"></span></span><span id="capText"></span></div>
   <div id="burst" hidden aria-hidden="true"></div>
   <div id="booth" hidden><span id="boothTag">THE BOOTH</span><span id="boothName"></span><span id="boothText"></span></div>
-  <div id="card" class="card" hidden><div id="cardTitle"></div><div id="cardSub"></div></div>
+  <div id="card" class="card" hidden><div id="cardTitle"></div><div id="cardSub"></div><div id="cardLyric" hidden></div></div>
+  <div id="pauseMenu" hidden role="dialog" aria-label="Paused"><div class="pm">
+   <div class="kicker">PAUSED</div><h2 id="pmTitle">Mistake Bay</h2>
+   <div class="pmgrid">
+    <button class="big" id="pmResume">Resume</button>
+    <label>Speed<div class="seg"><button data-pspeed="1">1x</button><button data-pspeed="1.5">1.5x</button><button data-pspeed="2.5">2.5x</button></div></label>
+    <label>Ways to play<span id="waysTog2"></span></label>
+    <div class="mix"><span>Mix</span><label>Voices<input type="range" min="0" max="120" step="5" data-vol="voice"></label><label>Music<input type="range" min="0" max="120" step="5" data-vol="music"></label><label>Effects<input type="range" min="0" max="120" step="5" data-vol="fx"></label><label>Audience<input type="range" min="0" max="120" step="5" data-vol="crowd"></label></div>
+    <div class="row"><button id="pmScript">Show the script</button><button id="pmLeave">Save and leave</button></div>
+   </div></div></div>
   <div id="choice" hidden><div class="row"><span id="chKind"></span><span id="chWho"></span></div><div id="chBar"><div id="chTime"></div></div><div id="chQ"></div><div id="chOpts"></div></div>
  </div>
  <div id="prog" hidden><div id="progTrack"><i id="progFill"></i></div><span id="progLbl"></span></div>
@@ -207,6 +286,7 @@ body.clean #script,body.clean #ctx,body.clean #scriptTog,body.clean #chat,body.c
 /*@include engine.js*/
 /*@include stage.js*/
 /*@include audio.js*/
+/*@include theme.js*/
 /*@include metaui.js*/
 /*@include main.js*/
 </script>

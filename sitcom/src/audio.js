@@ -211,6 +211,7 @@ A.say=function(text,v,key){return new Promise(res=>{if(!A.on||A.voice!=='speech'
    setTimeout(()=>{if(!started&&!done){A.fails=(A.fails||0)+1;if(A.fails>=2)A.broken=true;try{speechSynthesis.cancel()}catch(e){}fin(false)}},1600);
    setTimeout(()=>fin(true),Math.max(4000,clean.length*130))}catch(e){res(false)}})};
 A.hush=function(){if(A.stopSay)A.stopSay();if(A.stopToon)A.stopToon()};
+A._h={out,noise,inst,NOTE,now,live,routed};
 /* send each family of sounds to its channel */
 for(const k of['laugh','gasp','aww','boo'])if(A[k])A[k]=routed(A[k],'crowd');
 for(const k of['phrase','bumper','sting','stab','theme','bedStart'])if(A[k])A[k]=routed(A[k],'music');
