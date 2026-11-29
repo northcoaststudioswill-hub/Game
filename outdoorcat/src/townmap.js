@@ -39,7 +39,7 @@ function mapLegend(){const S=CITY.site,P=nbPlaces(CITY),st=['A SLAB AND REBAR','
 function legendGlyph(k,x,y,c){if(k==='you')gYou(x,y,1,0,c);else if(k==='home')gHouse(x,y+2,c);else if(k==='nb')gDot(x,y,c,'',3.5);else if(k==='site'||k==='gas')gSq(x,y,c,3.5);else if(k==='ww'||k==='bridge')gRing(x,y,c,4);
  else if(k==='school')gDot(x,y,c,'',4);else if(k==='river')gDot(x,y,c,'',4);else if(k==='job')gSq(x,y,c,3.5);else if(k==='find')gSq(x,y,c,2.5);else if(k==='star')starShape(x,y-5,10,c);else gDot(x,y,c,'',2.5)}
 function hudMap(){r('rgba(12,8,20,.97)',0,0,VW,VH);if(!MINI)miniBuild();const M=CITY,top=22,AH=VH-top-20,LW=Math.min(190,VW*.36),AW=VW-LW-28,k0=Math.min(AH/M.h,AW/M.w),k=mapZ?k0*4:k0;
- ctext('THE TOWN MAP',4,2,'#ffd94d');
+ ctext('FAIRLOOK GROVE',4,2,'#ffd94d');
  /* where the map sits: whole, it is centred in its box; zoomed, it is centred on where you look */
  const ox=10+(mapZ?AW/2-mapC[0]*k:(AW-M.w*k)/2),oy=top+(mapZ?AH/2-mapC[1]*k:(AH-M.h*k)/2),P=(x,y)=>[ox+x*k,oy+y*k];
  hx.save();hx.beginPath();hx.rect(10,top,AW,AH);hx.clip();r('#0c0814',10,top,AW,AH);hx.drawImage(MINI,ox,oy,M.w*k,M.h*k);

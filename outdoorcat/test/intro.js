@@ -17,10 +17,10 @@ const {chromium}=require('playwright');const path=require('path');
  /* the intro */
  const i0=await ev(()=>{__oc.OCF.home();state='menu';menuSel=menuItems().indexOf('intro');const has=menuSel>=0;tap('KeyZ');return{has,st:state,n:ISHOTS.length,len:Math.round(ISHOTS.reduce((a,s)=>a+s.d,0))}});
  ok(i0.has&&i0.st==='intro','the menu has WATCH THE INTRO, and it plays');
- ok(i0.n===9&&i0.len>=50&&i0.len<=80,'nine shots, about '+i0.len+' seconds');
+ ok(i0.n===11&&i0.len>=70&&i0.len<=100,'eleven shots, about '+i0.len+' seconds');
  const run=await ev(()=>new Promise(res=>{window.__hold=false;const seen=new Set();const t0=performance.now();const f=()=>{if(state!=='intro'){window.__hold=true;res({seen:[...seen].sort().join(','),st:state,secs:Math.round((performance.now()-t0)/1000)});return}seen.add(INT.shot);
   /* hurry it along: each shot gets a moment on screen */INT.st+=ISHOTS[INT.shot].d*.06;requestAnimationFrame(f)};requestAnimationFrame(f)}));
- ok(run.seen==='0,1,2,3,4,5,6,7,8'&&run.st==='menu','it plays every shot through to the title, then back to the menu');
+ ok(run.seen==='0,1,10,2,3,4,5,6,7,8,9'&&run.st==='menu','it plays every shot through to the title, then back to the menu');
  const sk=await ev(()=>{introStart('title');__oc.step(1/60,50);tap('KeyZ');return{st:state,seen:!!SV.introSeen}});
  ok(sk.st==='title'&&sk.seen,'any button skips it');
  console.log(errs.length?'  ERRORS: '+errs.join(' | '):'  no page errors');if(errs.length)fails++;

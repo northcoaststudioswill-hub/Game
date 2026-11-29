@@ -26,10 +26,12 @@ Nothing lives on Select.
 ## The front of the box
 
 A North Coast Studios splash (the lighthouse), the title, then the **main menu**: CONTINUE (or NEW CAT),
-PLAY TOGETHER, YOUR CAT, SETTINGS, WATCH THE INTRO and CREDITS. THE INTRO is a one-minute film made in the engine,
-in the real town, that plays once after the splash (any button skips it): the rooftops, the yard with Will, Erin and
-Louie, out the gate, the neighbors one by one, a trash can, a car that will not stop and the animal control van, the
-raccoon crew after dark, and home by dark. SETTINGS: music, screen shake, DIFFICULTY (COZY: a car knocks you down instead of running you over, animal
+PLAY TOGETHER, YOUR CAT, SETTINGS, WATCH THE INTRO and CREDITS. THE INTRO is a film of about a minute and a half, made in the engine in the real town of FAIRLOOK GROVE with its own
+tune (calm, bouncy, tense, night, finale): drone shots up off the roof, down the main street over the traffic, round
+the park and the creek and over the lit town at night; the yard with Will, Erin and Louie; the Elder's porch and
+Lantern, the cat before you; Mama and Bean, Marcus and his lazy river, Pip and Ranger; a trash can and the Crow; a car
+that will not stop and the animal control van; the raccoon crew; and down into the yard at dusk, home by dark. It
+plays the first time you press a button on the title (so the sound can start), and from the menu; any button skips it. SETTINGS: music, screen shake, DIFFICULTY (COZY: a car knocks you down instead of running you over, animal
 control only ever takes you to the vet, less heat, softer bites; OUTDOOR: as it was; FERAL: harder bites, faster
 heat, and what you bring home is worth half again), TEXT SIZE (normal, large, largest:
 the whole HUD bigger), MARKERS (standard, or colorblind: the greens that mean home and safe turn sky blue and the
