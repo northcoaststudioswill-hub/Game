@@ -945,6 +945,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     ORDER.forEach(function (dk) { DECKS[dk].lamps.forEach(function (L) { L.dead = false; L.l.color.set(L.color); L.l.intensity = L.base; L.bulb.material = L.bulbMat; }); });
     CAM.yaw = st[0] === 'C' ? Math.PI : (st[0] === 'E' ? -Math.PI / 2 : 0); G.ezra.m.fig.rotation.y = CAM.yaw;
     DECKS.A.group.children.forEach(function (c) { if (c.userData && c.userData.funnel) c.visible = true; });
+    G.lurch = 0; G.lurchT = null; G.helpLog = [];
     FIRE.group.visible = false; RUBBLE.visible = false; RUBBLE_C.visible = false; CHAND.visible = false; FALLEN.visible = false; G.evDone = {};
     ITEMS.forEach(function (it) { it.taken = false; if (it.mesh.parent) it.mesh.parent.remove(it.mesh); DECKS[it.deck].group.add(it.mesh); it.mesh.position.set(it.x, 0, it.z); it.mesh.scale.setScalar(1); });
     recomputeFlows(); showDeck(G.ezra.deck);
@@ -1149,6 +1150,18 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       if (t >= b[0] && !G.beatsShown[b[0]]) { G.beatsShown[b[0]] = 1; say(b[1], b[2]); G.shake = b[0] === BREAK ? 1.4 : 0.5; }
     });
     runEvents(t, dt);
+    // the ship lurches now and then; everyone stumbles to starboard
+    G.lurchT = (G.lurchT == null ? 25 + Math.random() * 20 : G.lurchT) - dt;
+    if (G.lurchT <= 0) { G.lurchT = 28 + Math.random() * 22; G.lurch = 1; G.shake = Math.max(G.shake, 0.45); creakBig(); }
+    if (G.lurch > 0) { G.lurch = Math.max(0, G.lurch - dt * 1.2); var push = G.lurch * 1.6 * dt; [E].concat(G.ents).forEach(function (e) { if (alive(e) && depthAt(e.deck, e.x, t) < 1.5) e.z += push; }); }
+    // strangers help each other: a steady adult takes a child, an elderly or injured person who has no one
+    G.helpT = (G.helpT || 0) - dt;
+    if (G.helpT <= 0) { G.helpT = 0.5; G.ents.forEach(function (h) {
+      if (!alive(h) || h.state !== 'go' || h.helping || h.family || has(h, 'child') || has(h, 'elderly') || has(h, 'injured') || has(h, 'panic') || has(h, 'proud')) return;
+      if (G.ents.some(function (c) { return c.leader === h.id && alive(c); })) return;
+      var need = null; G.ents.forEach(function (n) { if (need || !alive(n) || n.deck !== h.deck || n.leader || n.family || G.followers.indexOf(n) >= 0) return; if ((has(n, 'child') || has(n, 'elderly') || has(n, 'injured')) && (n.state === 'idle' || n.state === 'panic') && dist(n, h) < 2.2) need = n; });
+      if (need) { need.leader = h.id; need.state = 'tag'; h.helping = need.id; G.helpLog = G.helpLog || []; G.helpLog.push([h.id, need.id]); if (dist(h, E) < 8) bark(h, need.child ? 'Take my hand. Don\'t let go.' : 'Lean on me. We go together.', false); }
+    }); }
     flowT -= dt; if (flowT <= 0) { flowT = 1.5; recomputeFlows(); }
     var up = (keys.w ? 1 : 0) - (keys.s ? 1 : 0) - stick.y, right = (keys.d ? 1 : 0) - (keys.a ? 1 : 0) + stick.x;
     if (G.changing) { up = 0; right = 0; }
@@ -1377,6 +1390,9 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     ship.localToWorld(camLocal); camera.position.copy(camLocal);
     lookV.set(E.x + Math.sin(CAM.yaw) * 0.8 + ox, D.y + hy - 0.1 - lift * 0.8, E.z + Math.cos(CAM.yaw) * 0.8 + oz);
     ship.localToWorld(lookV); camera.lookAt(lookV);
+    var wade = depthAt(E.deck, E.x, t), mv = Math.hypot(E.vx, E.vz);
+    camera.rotateZ(Math.sin(t * 0.55) * 0.012 * (1 + listDeg(t) / 12) + listDeg(t) * 0.0035 + (G.lurch || 0) * 0.05 * Math.sin(t * 9));
+    if (wade > 0.2 && wade < 1.5 && mv > 0.2) camera.position.y += Math.sin(t * 7) * 0.025 * Math.min(1, wade);
     E.m.root.visible = dd2 > 0.5;
   }
   function resize() { var w = window.innerWidth, h = window.innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = w / h < 0.8 ? 75 : 62; camera.updateProjectionMatrix(); }
@@ -1421,7 +1437,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     if (nih) {} else if (nbh && (!p || dist(p, G.ezra) > 1.0)) { who = nbh.name + '<span>Loading · ' + nbh.seats + ' seats left · lowers at ' + fmt(nbh.time) + '</span>'; ks.push('<span class="k"><b>E</b>Board' + (G.followers.length ? ' with your group' : '') + '</span>'); }
     else if (nearRail(G.ezra) && !s && (!p || dist(p, G.ezra) > 1.0)) { who = 'The rail<span>Every boat is gone. The water is a long way down.</span>'; ks.push('<span class="k"><b>E</b>Jump' + (G.followers.length ? ' with your group' : '') + '</span>'); }
     else if (s && stairCloser(s)) {
-      who = s.name + '<span>' + (s.locked ? 'Locked' : (dk === 'B' && s.top ? 'Up to the boat deck' : (stairGoesUp(s, dk) ? 'Up to the ' + DECKS[upFrom(dk)].name.split(' · ')[1] : 'Ends here'))) + '</span>';
+      who = s.name + '<span>' + (s.locked ? 'Locked' : (dk === 'B' && s.top ? 'Up to the boat deck' : (stairGoesUp(s, dk) ? 'Up to the ' + DECKS[upFrom(dk)].name.split(' · ')[1] : (stairGoesDown(s, dk) ? 'Down to the ' + DECKS[downFrom(dk)].name.split(' · ')[1] : 'Blocked')))) + '</span>';
       if (!s.locked) { if (stairGoesUp(s, dk)) ks.push('<span class="k"><b>E</b>Go up' + (G.followers.length ? ' with your group' : '') + '</span>'); if (stairGoesDown(s, dk)) ks.push('<span class="k"><b>Q</b>Go down</span>'); }
     } else if (p) {
       who = p.name + '<span>' + p.role + (p.story ? ' · ' + p.story.split('. ')[0] + '.' : '') + '</span>';
@@ -1466,6 +1482,25 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   function clearBubbles() { bubbles.forEach(function (b) { b.el.remove(); }); bubbles = []; }
   var RIPG = new THREE.RingGeometry(0.18, 0.24, 24), ripples = [], ripT = 0;
   for (var ri = 0; ri < 24; ri++) { var rm = new THREE.Mesh(RIPG, new THREE.MeshBasicMaterial({ color: 0xCFEFFF, transparent: true, opacity: 0, depthWrite: false })); rm.rotation.x = -Math.PI / 2; rm.visible = false; ship.add(rm); ripples.push({ m: rm, life: 0 }); }
+  var FOAM_N = 160, foamGeo = new THREE.BufferGeometry(), foamPos = new Float32Array(FOAM_N * 3), foamLife = new Float32Array(FOAM_N), foamV = new Float32Array(FOAM_N);
+  foamGeo.setAttribute('position', new THREE.BufferAttribute(foamPos, 3));
+  var foam = new THREE.Points(foamGeo, new THREE.PointsMaterial({ color: 0xE8F6FF, size: 0.12, transparent: true, opacity: 0.85, depthWrite: false })); foam.frustumCulled = false; ship.add(foam);
+  function foamTick(dt) {
+    var dk = G.ezra.deck, D = DECKS[dk], t = G.t, xf = 100 - (t + 25 - D.start) / D.spread * 100;
+    var active = t + 25 > D.start && xf > 2 && xf < 92;
+    for (var i = 0; i < FOAM_N; i++) {
+      foamLife[i] -= dt;
+      if (foamLife[i] <= 0) {
+        if (!active || Math.random() < 0.3) { foamPos[i * 3 + 1] = -99; foamLife[i] = Math.random() * 0.5; continue; }
+        var x = xf + Math.random() * 3, z = 1.5 + Math.random() * 17;
+        if (D.lab[cellOf(x, z)] === 0) { foamPos[i * 3 + 1] = -99; foamLife[i] = 0.1; continue; }
+        foamPos[i * 3] = x; foamPos[i * 3 + 2] = z; foamLife[i] = 0.5 + Math.random() * 0.8; foamV[i] = 1.5 + Math.random() * 2.5;
+      }
+      if (foamPos[i * 3 + 1] > -50 || foamLife[i] > 0) { foamPos[i * 3] -= foamV[i] * dt; var d = depthAt(dk, foamPos[i * 3], t); foamPos[i * 3 + 1] = d > 0.01 ? D.y + d * VIS + 0.03 : -99; }
+    }
+    foamGeo.attributes.position.needsUpdate = true;
+    if (slosh && active && Math.abs(G.ezra.x - xf) < 8) slosh.gain.value = Math.max(slosh.gain.value, 0.25 * (1 - Math.abs(G.ezra.x - xf) / 8));
+  }
   function rippleTick(dt) {
     ripT -= dt;
     if (ripT <= 0) {
@@ -1514,6 +1549,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     if (G.freed.aya) mem.push('<li><span class="ok">Aya Morrow</span> remembers you forcing her door.</li>');
     G.carry.forEach(function (it) { var o = G.byId[it.owner]; mem.push('<li><span class="ok">' + (o ? o.name : it.owner) + '</span> will hear you saved ' + it.name.replace(/^[^ ]+ /, 'the ') + '.</li>'); });
     if (mem.length) h += '<h3>They will remember (on the island)</h3><ul>' + mem.join('') + '</ul>';
+    if (G.helpLog && G.helpLog.length) h += '<h3>Kindness you didn\'t see</h3><ul>' + G.helpLog.map(function (hp) { var a = G.byId[hp[0]], c = G.byId[hp[1]]; return '<li>' + a.name + ' took ' + c.name + (c.state === 'escaped' ? ' to safety' : (c.state === 'lost' ? ', but the water won' : ' as far as they could')) + '.</li>'; }).join('') + '</ul>';
     h += '<h3>This run</h3><ul><li>You started in ' + RUN.start[3] + '</li><li>Family: ' + RUN.fam[3] + '</li><li>Service stair ' + (RUN.serviceLocked ? 'locked' : 'open') + '</li>' + (RUN.ev.fire != null ? '<li>Galley fire at ' + fmt(RUN.ev.fire) + '</li>' : '') + (RUN.ev.collapse != null ? '<li>Aft stair collapsed at ' + fmt(RUN.ev.collapse) + '</li>' : '') + (RUN.ev.chandelier != null ? '<li>Atrium chandelier fell at ' + fmt(RUN.ev.chandelier) + '</li>' : '') + (RUN.ev.davit ? '<li>Lifeboat 6 fell from its davit</li>' : '') + '</ul></div>' + (G.carry.length ? '<h3 style="margin-top:8px">Carried out</h3><ul>' + G.carry.map(function (it) { return '<li>' + it.name + '</li>'; }).join('') + '</ul>' : '');
     if (G.blackouts) h += '<p class="note" style="color:var(--muted)">Blackouts this run: ' + G.blackouts + '</p>';
     h += '<div class="row"><button class="btn" type="button" id="again">New run</button></div>';
@@ -1547,6 +1583,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   function beep(f, dur, vol) { if (!AC || muted) return; var o = AC.createOscillator(), g = AC.createGain(); o.type = 'square'; o.frequency.value = f; g.gain.value = vol; g.gain.exponentialRampToValueAtTime(0.0001, AC.currentTime + dur); o.connect(g); g.connect(master); o.start(); o.stop(AC.currentTime + dur); }
   function creak() { if (!AC || muted) return; var o = AC.createOscillator(), f = AC.createBiquadFilter(), g = AC.createGain(), now = AC.currentTime; o.type = 'sawtooth'; o.frequency.setValueAtTime(70 + Math.random() * 40, now); o.frequency.linearRampToValueAtTime(40 + Math.random() * 30, now + 1.6); f.type = 'lowpass'; f.frequency.value = 380; f.Q.value = 8; g.gain.setValueAtTime(0.0001, now); g.gain.linearRampToValueAtTime(0.22, now + 0.4); g.gain.exponentialRampToValueAtTime(0.0001, now + 1.8); o.connect(f); f.connect(g); g.connect(master); o.start(now); o.stop(now + 1.9); }
   function boom() { if (!AC || muted) return; var len = AC.sampleRate * 3, buf = AC.createBuffer(1, len, AC.sampleRate), d = buf.getChannelData(0); for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.5); var s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain(); s.buffer = buf; f.type = 'lowpass'; f.frequency.value = 380; g.gain.value = 1.3; s.connect(f); f.connect(g); g.connect(master); s.start(); }
+  function creakBig() { if (!AC || muted) return; creak(); setTimeout(creak, 180); var o = AC.createOscillator(), g = AC.createGain(), now = AC.currentTime; o.type = 'sine'; o.frequency.setValueAtTime(48, now); o.frequency.linearRampToValueAtTime(30, now + 1.2); g.gain.setValueAtTime(0.5, now); g.gain.exponentialRampToValueAtTime(0.0001, now + 1.4); o.connect(g); g.connect(master); o.start(now); o.stop(now + 1.5); }
   function thump() { if (!AC || muted) return; var o = AC.createOscillator(), g = AC.createGain(), now = AC.currentTime; o.type = 'sine'; o.frequency.setValueAtTime(70, now); o.frequency.exponentialRampToValueAtTime(40, now + 0.15); g.gain.setValueAtTime(0.5, now); g.gain.exponentialRampToValueAtTime(0.0001, now + 0.2); o.connect(g); g.connect(master); o.start(now); o.stop(now + 0.22); }
   function audioTick(dt) {
     if (!AC) return;
@@ -1574,7 +1611,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     if (G.running) { var steps = G.speed === 2 ? 2 : 1; for (var s = 0; s < steps && G.running; s++) { G.t += dt; update(dt); } audioTick(dt); }
     syncMeshes(dt);
     if (G.running || !G.over) hud(dt);
-    if (G.running) { barkTick(dt); rippleTick(dt); }
+    if (G.running) { barkTick(dt); rippleTick(dt); foamTick(dt); }
     $('under').style.opacity = G.running && depthAt(G.ezra.deck, G.ezra.x, G.t) > 1.5 ? (0.7 + (1 - G.breath) * 0.3) : 0;
     renderer.render(scene, camera);
     requestAnimationFrame(frame);
