@@ -176,7 +176,7 @@ function setupUI(){const m=D.meta[D.slot]||{name:SLOTNAMES[D.slot]},S=D.S,SL=LE.
 async function themeIntro(c){const my=D.gen,k=$('card'),ly=$('cardLyric'),SL=LE.SEASON_LEN,ein=((c.ep||1)-1)%SL+1,snd=Au.on&&Au.music&&Au.ctx;
  const mode=D.theme==='full'||D.theme==='short'?D.theme:(!D.themeSeen||ein===1||ein===SL?'full':'short');D.themeSeen=true;
  St.hush();$('cap').hidden=true;k.className='card open theme';$('cardTitle').textContent=c.title;$('cardSub').textContent=c.sub||'';ly.textContent='';ly.hidden=false;k.hidden=false;
- const r=snd?Au.themeSong(mode):{dur:3,lines:[]},t0=performance.now();let i=-2,skipped=false;D.skip=()=>{skipped=true};
+ if(snd&&Au.themeLoad)await Promise.race([Au.themeLoad(),new Promise(res=>setTimeout(res,1500))]);const r=snd?Au.themeSong(mode):{dur:3,lines:[]},t0=performance.now();let i=-2,skipped=false;D.skip=()=>{skipped=true};
  while(!skipped&&my===D.gen){const el=(performance.now()-t0)/1000;if(el>=r.dur)break;let j=-1;for(let q=0;q<r.lines.length;q++)if(el>=r.lines[q].t-.05)j=q;if(j!==i){i=j;ly.hidden=j<0;if(j>=0){const raw=r.lines[j].text,tx=D.rating==='14'&&LE.themeClean?LE.themeClean(raw):raw;ly.textContent=tx;if(tx!==raw&&Au.bleep)setTimeout(()=>Au.bleep(),900);ly.classList.remove('pop');void ly.offsetWidth;ly.classList.add('pop')}}await new Promise(res=>setTimeout(res,50))}
  D.skip=null;if(skipped&&Au.themeStop)Au.themeStop();ly.hidden=true;k.hidden=true}
 /* ---------- the pause menu ---------- */
@@ -202,8 +202,17 @@ function start(){load();if(LE.MetaUI)LE.MetaUI.init();St.init($('stage'));St.set
  const go=fresh=>{Au.init();readPlayers();if(fresh||!D.S)D.S=LE.createSeason((Date.now()^(Math.random()*1e9))>>>0);D.turn=0;save();runEpisode()};
  $('btnNew').onclick=()=>go(true);$('btnPlay').onclick=()=>{Au.init();screen('slots')};$('btnSettings').onclick=()=>screen('settings');$('btnExtras').onclick=()=>screen('extras');document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>screen(b.dataset.go));$('slotList').addEventListener('click',slotClick);
  $('btnTownX').onclick=()=>{if(D.S&&D.S.ep>0)townPage();else{$('btnTownX').querySelector('small').textContent='Play an episode first. The town has not done anything yet.'}};
- $('btnSong').onclick=()=>{const b=$('songBox');b.hidden=!b.hidden;$('songLyrics').innerHTML=(LE.THEME_LYRICS||[]).map(l=>'<li>'+esc(D.rating==='14'&&LE.themeClean?LE.themeClean(l):l)+'</li>').join('')};
- $('btnSongPlay').onclick=()=>{Au.init();if(!Au.themeSong)return;const r=Au.themeSong('full'),li=[...$('songLyrics').children],t0=performance.now();clearInterval(D.songT);D.songT=setInterval(()=>{const el=(performance.now()-t0)/1000;let j=-1;r.lines.forEach((l,q)=>{if(el>=l.t)j=q});li.forEach((x,q)=>x.classList.toggle('now',q===j));if(el>r.dur){clearInterval(D.songT);li.forEach(x=>x.classList.remove('now'))}},80)};
+ $('btnSong').onclick=()=>{const b=$('songBox');b.hidden=!b.hidden;$('songLyrics').innerHTML=(LE.themeLines?LE.themeLines():LE.THEME_LYRICS||[]).map(l=>'<li>'+esc(D.rating==='14'&&LE.themeClean?LE.themeClean(l):l)+'</li>').join('');Au.init()};
+ $('btnSongPlay').onclick=async()=>{Au.init();if(!Au.themeSong)return;if(Au.themeLoad)await Au.themeLoad();const r=Au.themeSong('full'),li=[...$('songLyrics').children],t0=performance.now();clearInterval(D.songT);D.songT=setInterval(()=>{const el=(performance.now()-t0)/1000;let j=-1;r.lines.forEach((l,q)=>{if(el>=l.t)j=q});li.forEach((x,q)=>x.classList.toggle('now',q===j));if(el>r.dur){clearInterval(D.songT);li.forEach(x=>x.classList.remove('now'))}},80)};
+ /* tap along to fix the lyric timing for the recorded song */
+ $('btnSongReset').onclick=()=>{if(LE.themeSetTimes)LE.themeSetTimes(null);$('tDone').hidden=false;$('tDone').textContent='Back to the original timing.';$('songTimer').hidden=false;$('btnTap').hidden=true;$('tNext').textContent=''};
+ $('btnSongTime').onclick=async()=>{Au.init();if(!LE.themeLines||!LE.THEME_MP3)return;if(Au.themeLoad)await Au.themeLoad();const L=LE.themeLines(),T=LE.themeTimes().slice();let i=0;$('songTimer').hidden=false;$('tDone').hidden=true;$('btnTap').hidden=false;
+  const r=Au.themeSong('full'),t0=performance.now(),li=[...$('songLyrics').children],show=()=>{$('tNext').textContent=i<L.length?L[i]:'That was the last line.';li.forEach((x,q)=>x.classList.toggle('now',q===i-1))};show();
+  const finish=()=>{if(D.tapT){clearTimeout(D.tapT);D.tapT=null}D.tap=null;document.removeEventListener('keydown',key,true);if(LE.themeSetTimes)LE.themeSetTimes(T);$('btnTap').hidden=true;$('tDone').hidden=false;$('tDone').textContent='Saved. The intro uses these times now. Times: '+T.map(x=>x.toFixed(1)).join(', ')};
+  D.tap=()=>{if(i>=L.length)return;T[i]=Math.round((performance.now()-t0)/100)/10;i++;show();if(i>=L.length)finish()};
+  const key=e=>{if(e.key===' '&&D.tap){e.preventDefault();e.stopPropagation();D.tap()}};document.addEventListener('keydown',key,true);
+  D.tapT=setTimeout(finish,(r.dur+.5)*1000)};
+ $('btnTap').onclick=()=>{if(D.tap)D.tap()};
  document.querySelectorAll('[data-theme]').forEach(b=>b.onclick=()=>{D.theme=b.dataset.theme;seg('theme',D.theme);save()});
  document.addEventListener('click',e=>{if(e.target.closest('[data-opt],[data-chs]'))setTimeout(presetsUI,0)});
  $('pmResume').onclick=pauseClose;$('pmLeave').onclick=()=>{pauseClose();$('btnQuit').click()};$('pmScript').onclick=()=>{$('scriptTog').click();$('pmScript').textContent=$('script').classList.contains('mini')?'Show the script':'Hide the script'};

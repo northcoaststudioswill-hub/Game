@@ -92,7 +92,7 @@ details.fine>summary{cursor:pointer;font-weight:700;color:var(--dim);padding:6px
 .golist{display:flex;flex-wrap:wrap;gap:10px}.golist .big:first-child{font-size:1.25rem;min-width:220px}
 .xgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
 .xcard{display:grid;gap:4px;text-align:left;padding:16px;border-radius:12px}.xcard b{font-family:var(--disp)}.xcard small{color:var(--dim)}
-.lyrics{margin:0;padding-left:1.4em;display:grid;gap:6px;font-size:1.05rem}.lyrics li.now{color:var(--gold);font-weight:700}
+.tnext{display:grid;gap:4px;background:var(--room);border:2px solid var(--line);border-radius:12px;padding:12px;margin:8px 0}.tnext small{color:var(--teal);font-family:var(--disp);letter-spacing:.1em;font-size:.7rem}.tnext b{font-size:1.1rem}#btnTap{width:100%;font-size:1.4rem;padding:1em}.lyrics{margin:0;padding-left:1.4em;display:grid;gap:6px;font-size:1.05rem}.lyrics li.now{color:var(--gold);font-weight:700}
 #cardLyric{margin-top:.6em;font-weight:700;font-size:clamp(.95rem,2.6vw,1.5rem);color:#fff;background:rgba(20,14,30,.78);border:2px solid var(--gold);border-radius:999px;padding:.35em .9em;max-width:min(92%,46ch);text-wrap:balance}
 #cardLyric.pop{animation:lyr .35s cubic-bezier(.2,1.6,.4,1) both}@keyframes lyr{from{transform:scale(.8);opacity:0}to{transform:none;opacity:1}}
 #pauseMenu{position:fixed;inset:0;z-index:30;background:rgba(14,9,22,.82);display:flex;align-items:center;justify-content:center;padding:12px;overflow:auto}
@@ -197,7 +197,8 @@ body.clean #script,body.clean #ctx,body.clean #scriptTog,body.clean #chat,body.c
    <button class="xcard" id="btnTownX"><b>The town so far</b><small>The state of the show you last played.</small></button>
    <button class="xcard" id="btnSong"><b>The theme song</b><small>Play it, and read the lyrics.</small></button>
   </div>
-  <div class="set" id="songBox" hidden><div class="kicker">THE THEME SONG</div><ol class="lyrics" id="songLyrics"></ol><div class="row"><button class="big" id="btnSongPlay">Play the theme</button></div></div>
+  <div class="set" id="songBox" hidden><div class="kicker">THE THEME SONG</div><ol class="lyrics" id="songLyrics"></ol><div class="row"><button class="big" id="btnSongPlay">Play the theme</button><button id="btnSongTime">Fix the lyric timing</button><button id="btnSongReset">Reset the timing</button></div>
+   <div id="songTimer" hidden><p class="dimp">Tap the big button (or press Space) the moment each line starts.</p><div class="tnext"><small>NEXT LINE</small><b id="tNext"></b></div><button class="big" id="btnTap">Now</button><p class="dimp" id="tDone" hidden></p></div></div>
   <div class="set"><div class="kicker">HOW TO WATCH</div><p class="how">Endless channel has no plot and no credits: the town just keeps talking, scene after scene, and you poke it with the buttons. During the show: tap the screen or press Space to move a line along. Hit Laugh or Boo any time (L and B on a keyboard). Boo, and whoever is talking answers you. With Couch choices on, choices use 1, 2, 3, or 0 to let the algorithm write it. The gold buttons under the screen are moves for this scene and change as people come and go; the teal ones work anywhere: start a fight, make someone confess, send somebody in, or just keep it going.</p></div>
  </div>
 </section>
@@ -286,6 +287,7 @@ body.clean #script,body.clean #ctx,body.clean #scriptTog,body.clean #chat,body.c
 /*@include engine.js*/
 /*@include stage.js*/
 /*@include audio.js*/
+/*@include theme_audio.js*/
 /*@include theme.js*/
 /*@include metaui.js*/
 /*@include main.js*/

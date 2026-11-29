@@ -85,6 +85,26 @@ A.themeSong=function(mode){const short=mode==='short',lyr=short?LE.THEME_SHORT:L
  const end=t0+bar*(lyr.length+1);stab(bus,CH.Eb.map(n=>n+12),end,.09);pad(bus,CH.Eb,end,bar*.9,.05,1800);k808(bus,NOTE(-18),end,bar*.9,.32);nz(bus,end,1.2,.08,6000,'highpass',.5);
  return{dur,lines}};
 A.theme=function(){return A.themeSong('short')};
+/* ---------- the recorded song (Suno, 0:00-1:11). Line times were matched to the vocals by ear-by-machine; fix them in Extras ---------- */
+const V=LE.THEME_LYRICS,REC_LINES=[[5.6,"(Yeah. Mistake Bay. You know how it go.)"]].concat(V.slice(0,8).map((t,i)=>[11.7+i*3.66,t]),V.slice(8,12).map((t,i)=>[41.0+i*3.66,t]),[[55.6,V[8]],[59.3,V[9]],[62.9,V[11]],[67.4,V[12]],[69.2,V[13]]]);
+const REC_DUR=71,SHORT_FROM=40.6,SHORT_LEN=8.6,LKEY='mistakebay.lyrics';
+let REC=null,RECP=null;
+A.themeLoad=function(){if(REC)return Promise.resolve(REC);if(RECP)return RECP;if(!LE.THEME_MP3||!A.ctx)return Promise.resolve(null);
+ RECP=new Promise(res=>{try{const s=atob(LE.THEME_MP3),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);A.ctx.decodeAudioData(u.buffer,b=>{REC=b;res(b)},()=>{RECP=null;res(null)})}catch(e){RECP=null;res(null)}});return RECP};
+{const i0=A.init;A.init=function(){const r=i0.apply(this,arguments);try{A.themeLoad()}catch(e){}return r}}
+LE.themeTimes=function(){let t=null;try{t=JSON.parse(localStorage.getItem(LKEY)||'null')}catch(e){}return REC_LINES.map((l,i)=>t&&typeof t[i]==='number'?t[i]:l[0])};
+LE.themeSetTimes=function(a){try{if(a)localStorage.setItem(LKEY,JSON.stringify(a));else localStorage.removeItem(LKEY)}catch(e){}};
+LE.themeLines=function(){return LE.THEME_MP3?REC_LINES.map(l=>l[1]):LE.THEME_LYRICS};
+LE.THEME_REC_DUR=REC_DUR;
+{const synth=A.themeSong;A.themeSong=function(mode){if(!LE.THEME_MP3||!A.ctx)return synth(mode);
+  const T=LE.themeTimes(),short=mode==='short',lines=short?REC_LINES.map((l,i)=>({t:T[i]-SHORT_FROM,text:l[1]})).filter(l=>l.t>=0&&l.t<SHORT_LEN-1):REC_LINES.map((l,i)=>({t:T[i],text:l[1]})),dur=short?SHORT_LEN:REC_DUR;
+  if(!REC){A.themeLoad();return synth(mode)}
+  if(!H.live()||!A.music)return{dur,lines};A.themeStop();
+  const c=A.ctx,bus=c.createGain(),src=c.createBufferSource(),t0=H.now()+.05;bus.connect(H.out('music'));live=bus;src.buffer=REC;src.connect(bus);
+  if(short){bus.gain.setValueAtTime(0,t0);bus.gain.linearRampToValueAtTime(1,t0+.15);bus.gain.setValueAtTime(1,t0+SHORT_LEN-.9);bus.gain.linearRampToValueAtTime(0,t0+SHORT_LEN);src.start(t0,SHORT_FROM,SHORT_LEN+.1)}
+  else{bus.gain.value=1;src.start(t0,0,REC_DUR)}
+  return{dur,lines,rec:true}}}
+
 /* TV-14: the swears get bleeped on the card */
 LE.themeClean=t=>t.replace(/\b(fuckin'|fucking|fuckin|fuck|goddamn|damn|shit|bitch|ass|pissed|pissin'|piss)(?=[^\w']|$)/gi,'[BLEEP]');
 })();

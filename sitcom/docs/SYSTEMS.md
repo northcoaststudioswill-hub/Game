@@ -206,6 +206,15 @@ Fans now post about ice cream runs and June's crash-outs.
   - The lyrics play karaoke-style on the intro card (`#cardLyric`), and TV-14 bleeps the swears (`LE.themeClean`). Tap or press Space to skip, which fades the music out.
   - Setting: full at premieres, finales and the first episode of a session, short otherwise; or always full, always short, or off.
   - The lyrics and a Suno style prompt are in `docs/THEME_SONG.md`.
+  - **The recorded song.** The Suno track is trimmed to 0:00-1:11 with a 1.2-second fade, stored as `assets/theme.mp3` and embedded as `src/theme_audio.js` (base64), so the console stays one file (about 2.8 MB).
+    - Playback: `A.themeLoad()` decodes it the first time sound starts. `themeSong('full')` plays all 71 seconds; `'short'` plays the first two chorus lines (40.6 s for 8.6 s, faded in and out). The synth version is the fallback when the clip isn't decoded yet; the intro waits up to 1.5 s for it.
+    - Lyric timing (`REC_LINES`): matched to the vocals from an offline speech pass and the song's section boundaries.
+      - intro tag 5.6 s
+      - verse from 11.7 s, one line every 3.66 s
+      - chorus from 41.0 s
+      - the chorus again from 55.6 s
+      - the break shouts at 67.4 and 69.2 s
+    - Extras → The theme song → Fix the lyric timing: you tap along and the times are saved per browser (`mistakebay.lyrics`) and shown, so they can be baked in. Reset the timing goes back to the originals.
 
 ## Interface
 
