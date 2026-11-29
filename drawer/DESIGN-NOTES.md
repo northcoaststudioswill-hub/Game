@@ -73,6 +73,13 @@ Variety in the minigames matters most. The board can stay simple.
 - **Bounty: exit tax.** The closer the leader gets to escaping, the more everyone else earns from minigames.
 - **Minigames: both.** One at the end of every round, plus duels when you land on a duel space.
 
+## Tricks, hangouts, the exit (decided)
+
+- **Trick cards:** Drag Back (pull a player off the exit path back onto the loop) and Fan Heist (steal 3 fans).
+- **Landing on someone's hangout:** pay the owner, or challenge them to a 1v1 duel and the winner takes the pot.
+- **Fan goal to unlock the exit:** scales with the turn count chosen at the start.
+- **Someone always escapes:** the fan goal drops as the last turns run out, so the game can't end without a winner.
+
 ## Still open
 
 - Board spaces.
