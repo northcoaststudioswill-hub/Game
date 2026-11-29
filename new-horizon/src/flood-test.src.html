@@ -937,7 +937,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     if (e.state === 'direct' && e.pointAt) { var pa2 = Math.atan2(e.pointAt[0] - e.x, e.pointAt[1] - e.z); NH_PEOPLE.turn(m, pa2 + 0.9, 1 / 30); m.armR.rotation.set(-1.45 + Math.sin(t * 3) * 0.15, 0, 0.65); m.elbowR.rotation.x = -0.1; m.armL.rotation.set(-0.6 - Math.abs(Math.sin(t * 2.4)) * 0.8, 0, -0.5); }
     if (e.fallT > 0 && !m.N) { m.fig.rotation.x = -1.35; m.fig.position.y = 0.18; return; } else if (m.fig.rotation.x < -1) m.fig.rotation.x = 0;
     var dHere = depthAt(e.deck, e.x, t), limpy = has(e, 'injured') || (has(e, 'elderly') && e.state !== 'panic');
-    NH_PEOPLE.bend(m, sw, e.phase, { swim: swimming, speed: sp, dt: 1 / 60, wade: (e.carrying || e.state === 'pinned' || e.state === 'trapped' || e.child || e.talkT > 0) ? 0 : dHere, panic: e.state === 'panic', limp: limpy && sp > 0.2, lean: e.vary ? e.vary.lean : 0, elbow: swimming ? -0.5 : null });
+    NH_PEOPLE.bend(m, sw, e.phase, { armsPosed: e.carrying || e.carried || e.child && (e.state === 'tag' || e.state === 'follow') || ['panic', 'pinned', 'trapped', 'direct'].indexOf(e.state) >= 0 || (e.id === 'isolde' && e.state === 'idle') || G.hugT > 0, look: e === G.ezra ? (focus ? { x: focus.x - e.x, y: 1.6, z: focus.z - e.z } : null) : (dist(e, G.ezra) < 6 ? { x: G.ezra.x - e.x, y: 1.6, z: G.ezra.z - e.z } : null), swim: swimming, speed: sp, dt: 1 / 60, wade: (e.carrying || e.state === 'pinned' || e.state === 'trapped' || e.child || e.talkT > 0) ? 0 : dHere, panic: e.state === 'panic', limp: limpy && sp > 0.2, lean: e.vary ? e.vary.lean : 0, elbow: swimming ? -0.5 : null });
     // someone leaning on a helper: arms around each other
     var helper = null; if (e.leader && limpy && (e.state === 'tag')) helper = G.byId[e.leader];
     if (helper && alive(helper) && helper.deck === e.deck && dist(helper, e) < 1.1) { NH_PEOPLE.support(m, 1); NH_PEOPLE.support(helper.m, -1); }
@@ -1721,7 +1721,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     NH_RIG.ragdollStart(e.m, new THREE.Vector3(vx, 1.2, vz), spin || 2, { floor: 0, walls: D.coll, water: function (x) { var d = depthAt(dk, x, G.t); return d > 0.05 ? d * VIS : null; } });
     e.fallT = Math.max(e.fallT || 0, secs || 2.4);
   }
-  function getUp(e) { var at = NH_RIG.ragdollEnd(e.m); if (at) { e.x = at.x; e.z = at.z; collide(e); } }
+  function getUp(e) { var at = NH_RIG.ragdollEnd(e.m); if (at) { e.x = at.x; e.z = at.z; collide(e); var gu = NH_RIG.gbGetUpStart(e.m, at); if (gu) { e.fallT = gu.left; e.gettingUp = true; } } }
   function climbNpc(e, s) {
     var to = upFrom(e.deck);
     if (to && (e.family || to === 'A')) {
@@ -1744,6 +1744,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     function sync(e, isE) {
       var m = e.m;
       if (e.state === 'escaped') { m.root.visible = false; return; }
+      if (e.gettingUp) { m.root.position.set(e.x, 0, e.z); if (!NH_RIG.gbGetUpStep(m, dt, G.t)) { e.gettingUp = false; e.fallT = 0; } return; }
       if (m.rd) { NH_RIG.ragdollStep(m, dt); if (e.state === 'lost' && m.rd.t > 25) { m.rd.on = false; } if (e.fallT <= 0 && e.state !== 'lost') getUp(e); return; }
       if (e.state === 'lost') { if (m.N && !e.limp && m.root.visible && e.deck === E.deck) { e.limp = true; NH_RIG.ragdollStart(m, new THREE.Vector3(0, -0.2, 0), 0, { floor: 0, walls: DECKS[e.deck].coll, water: function (x) { return depthAt(e.deck, x, G.t) * VIS + 0.1; } }); return; } m.root.position.y -= dt * 0.4; m.root.visible = m.root.position.y > -1.2; return; }
       m.root.visible = true;

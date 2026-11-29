@@ -317,7 +317,17 @@
     var P = m.pelvis, S = m.spine, C = m.chest, gt = m.gait || GAITS.normal, run = (o.speed || 0) > 2.9 ? Math.min(1, ((o.speed || 0) - 2.9) / 0.8) : 0;
     if (P) { P.rotation.set(0, 0, 0); S.rotation.set(0, 0, 0); C.rotation.set(0, 0, 0); }
     var eb = o.elbow;
-    if (o.sit) {
+    // Greybox is the movement system: its pose() drives pelvis, spine, legs, feet, toes, arms and fingers.
+    // Pages that posed the arms on purpose (o.armsPosed) keep those arms on top.
+    var useGB = !!(m.N && root.NH_RIG && root.GB_MOVES && !o.sit && !o.swim && !o.noGB);
+    if (useGB) {
+      var keep = o.armsPosed ? ['armL', 'armR', 'elbowL', 'elbowR'].map(function (k) { return m[k].rotation.clone(); }) : null, hr = m.head.rotation.clone();
+      root.NH_RIG.gbPose(m, o.dt || 1 / 60, (typeof performance !== 'undefined' ? performance.now() : Date.now()) / 1000, o.speed != null ? o.speed : walk * 2.2, m.fig.rotation.y, o.look);
+      if (keep) ['armL', 'armR', 'elbowL', 'elbowR'].forEach(function (k, i) { m[k].rotation.copy(keep[i]); });
+      m.head.rotation.x += hr.x; m.head.rotation.z += hr.z;
+      if (eb != null) { m.elbowL.rotation.x = eb; m.elbowR.rotation.x = eb; }
+    }
+    if (useGB) {} else if (o.sit) {
       m.kneeL.rotation.x = m.kneeR.rotation.x = 1.45;
       if (P) { S.rotation.x = 0.06; m.ankleL.rotation.x = -(m.legL.rotation.x + m.kneeL.rotation.x) * 0.9; m.ankleR.rotation.x = -(m.legR.rotation.x + m.kneeR.rotation.x) * 0.9; }
     } else if (o.swim) {
@@ -350,7 +360,7 @@
       } else m.fig.rotation.z = shift * 0.6;
       if (eb == null) eb = -0.14;
     }
-    if (eb != null) { m.elbowL.rotation.x = eb; m.elbowR.rotation.x = eb; }
+    if (eb != null && !useGB) { m.elbowL.rotation.x = eb; m.elbowR.rotation.x = eb; }
     var dt2 = o.dt || 0.016;
     if (o.lean && P) S.rotation.x += o.lean;
     if (o.dance && P) { var dz = o.dance * 2.2; P.rotation.z = Math.sin(dz) * 0.07; P.rotation.y = Math.sin(dz * 0.5) * 0.12; S.rotation.z = -P.rotation.z * 0.8; C.rotation.y = -P.rotation.y * 0.6; m.kneeL.rotation.x = 0.08 + Math.max(0, Math.sin(dz)) * 0.18; m.kneeR.rotation.x = 0.08 + Math.max(0, -Math.sin(dz)) * 0.18; m.ankleL.rotation.x = -(m.legL.rotation.x + m.kneeL.rotation.x); m.ankleR.rotation.x = -(m.legR.rotation.x + m.kneeR.rotation.x); m.head.rotation.z = Math.sin(dz) * 0.05; }
@@ -377,7 +387,7 @@
       m.legR.rotation.x *= 0.45; m.kneeR.rotation.x = 0.08 + m.kneeR.rotation.x * 0.25; m.kneeL.rotation.x += stanceR * 0.25;
       P.rotation.z += 0.09 * stanceR; S.rotation.z -= 0.12 * stanceR; m.fig.position.y -= stanceR * 0.03; m.head.rotation.z -= 0.05 * stanceR;
     }
-    if (m.N && root.NH_RIG) {
+    if (m.N && root.NH_RIG && !useGB) {
       var NN = m.N, fist = o.panic ? 0.7 : (o.swim ? 0.1 : 0.22 + run * 0.7 + (walk > 0.05 ? 0.08 : 0));
       if (P) { NN.spine1.rotation.set(S.rotation.x * 0.4, S.rotation.y * 0.3, S.rotation.z * 0.4); NN.spine3.rotation.set(S.rotation.x * 0.5 + Math.sin(m.breath || 0) * 0.01, S.rotation.y * 0.4, S.rotation.z * 0.5); NN.neck.rotation.set(m.head.rotation.x * 0.35, m.head.rotation.y * 0.35, 0); }
       root.NH_RIG.curl(NN, 'L', m.curlL != null ? m.curlL : fist); root.NH_RIG.curl(NN, 'R', m.curlR != null ? m.curlR : fist);

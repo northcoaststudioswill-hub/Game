@@ -35,13 +35,14 @@
       J('clavicle' + S, 'spine4', v(s * 0.022, 1.06, 0.022)); J('scapula' + S, 'clavicle' + S, v(sh.x - s * 0.03, 1.048, -0.012));
       J('shoulder' + S, 'scapula' + S, sh); J('elbow' + S, 'shoulder' + S, el); J('forearm' + S, 'elbow' + S, el.clone().lerp(wr, 0.5)); J('wrist' + S, 'forearm' + S, wr);
       var hand = wr.clone().add(v(0, -0.03, 0.002)); J('hand' + S, 'wrist' + S, hand);
-      if (P.detail) {
+      {
         FINGERS.forEach(function (f) { var n = f[0], z = f[1], k = f[2], b = hand.clone().add(v(0, -0.036, z)); J(n + '1' + S, 'hand' + S, b); J(n + '2' + S, n + '1' + S, b.clone().add(v(0, -0.026 * k, 0))); J(n + '3' + S, n + '2' + S, b.clone().add(v(0, -0.043 * k, 0))); J(n + 'Tip' + S, n + '3' + S, b.clone().add(v(0, -0.057 * k, 0))); });
         var t1 = hand.clone().add(v(-s * 0.004, 0.006, 0.026)); J('thumb1' + S, 'hand' + S, t1); J('thumb2' + S, 'thumb1' + S, t1.clone().add(v(0, -0.019, 0.015))); J('thumb3' + S, 'thumb2' + S, t1.clone().add(v(0, -0.036, 0.024))); J('thumbTip' + S, 'thumb3' + S, t1.clone().add(v(0, -0.05, 0.03)));
       }
       var hp = W(leg[0]), kn = W(leg[1]), an = W(leg[2]);
       J('pelvisSide' + S, 'pelvis', v(s * 0.045, 0.71, 0)); J('hip' + S, 'pelvisSide' + S, hp); J('knee' + S, 'hip' + S, kn); J('ankle' + S, 'knee' + S, an);
-      J('heel' + S, 'ankle' + S, an.clone().add(v(0, -0.04, -0.035))); J('foot' + S, 'ankle' + S, an.clone().add(v(0, -0.045, 0.085)));
+      J('heel' + S, 'ankle' + S, an.clone().add(v(0, -0.04, -0.035))); var ft = an.clone().add(v(0, -0.045, 0.085)); J('foot' + S, 'ankle' + S, ft);
+      for (var ti = 0; ti < 5; ti++) { var ta = ft.clone().add(v(s * (-0.022 + ti * 0.012), 0, 0.012)); J('toe' + (ti + 1) + 'a' + S, 'foot' + S, ta); J('toe' + (ti + 1) + 'b' + S, 'toe' + (ti + 1) + 'a' + S, ta.clone().add(v(0, 0, 0.018))); }
     });
     var N = {}, list = [], rest = {};
     order.forEach(function (n) {
@@ -58,10 +59,14 @@
       var S = sd[0], leg = sd[2], arm = sd[3];
       move(leg[0], N['hip' + S]); move(leg[1], N['knee' + S]); move(leg[2], N['ankle' + S]);
       move(arm[0], N['shoulder' + S]); move(arm[1], N['elbow' + S]);
-      arm[2].children.slice().forEach(function (c) { if (isOld(c)) return; if (P.detail && c.userData.hand !== 'palm') { c.parent.remove(c); return; } N['hand' + S].attach(c); });
+      arm[2].children.slice().forEach(function (c) { if (isOld(c)) return; if (c.userData.hand !== 'palm') { c.parent.remove(c); return; } N['hand' + S].attach(c); });
     });
     olds.forEach(function (o) { if (o.parent) o.parent.remove(o); });
-    // real fingers for the people you see up close
+    // fingers: three segments each for the people you see up close, one shaped piece per finger for the crowd
+    if (!P.detail) {
+      var one = new T.CapsuleGeometry(0.0085, 1, 3, 6), up1 = v(0, 1, 0);
+      SIDES.forEach(function (sd) { var S = sd[0]; FINGERS.concat([['thumb']]).forEach(function (f) { var a = N[f[0] + '1' + S], d = N[f[0] + 'Tip' + S].getWorldPosition(new T.Vector3()).sub(a.getWorldPosition(new T.Vector3())), L = d.length(), m = new T.Mesh(one, P.skin); m.scale.set(1, Math.max(0.001, L - 0.008), 1); m.position.copy(d).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(up1, d.normalize()); m.castShadow = false; a.add(m); }); });
+    }
     if (P.detail) {
       var seg = new T.CapsuleGeometry(0.0072, 1, 3, 6), segT = new T.CapsuleGeometry(0.0082, 1, 3, 6), up = v(0, 1, 0);
       SIDES.forEach(function (sd) {
@@ -129,6 +134,7 @@
     });
     R.cons = RD_BONES.map(function (c) { return [c[0], c[1], 1]; }).concat(RD_BRACES.map(function (c) { return [c[0], c[1], 0.5]; })).map(function (c) { return { a: R.pts[c[0]], b: R.pts[c[1]], k: c[2], L: R.pts[c[0]].p.distanceTo(R.pts[c[1]].p) }; });
     if (!m.restDir) { m.restDir = {}; Object.keys(m.rest).forEach(function (n) { m.restDir[n] = m.rest[n].clone().normalize(); }); }
+    R.impact = Math.hypot(vel.x, vel.y, vel.z) * 1.3;
     return R;
   }
   function rdCollide(R, q) {
@@ -177,11 +183,65 @@
   function ragdollEnd(m) {
     var R = m.rd; if (!R) return null; var pts = R.pts;
     var ax = (pts.ankleL.p.x + pts.ankleR.p.x) / 2 - pts.pelvis.p.x, az = (pts.ankleL.p.z + pts.ankleR.p.z) / 2 - pts.pelvis.p.z;
-    var at = { x: pts.pelvis.p.x, z: pts.pelvis.p.z, yaw: Math.atan2(ax, az) };
+    var x = new T.Vector3().subVectors(pts.shoulderR.p, pts.shoulderL.p), y = new T.Vector3().subVectors(pts.spine4.p, pts.pelvis.p), faceUp = new T.Vector3().crossVectors(x, y).y > 0;
+    var from = new Map(); RD_AIM.forEach(function (a) { var j = m.N[a[0]]; if (j) from.set(j, j.quaternion.clone()); });
+    var at = { x: pts.pelvis.p.x, z: pts.pelvis.p.z, faceUp: faceUp, yaw: faceUp ? Math.atan2(ax, az) : Math.atan2(-ax, -az), from: from, impact: R.impact || 0 };
     R.on = false; m.rd = null;
     Object.keys(m.rest).forEach(function (n) { var j = m.N[n]; j.position.copy(m.rest[n]); j.quaternion.identity(); });
     return at;
   }
 
-  root.NH_RIG = { rerig: rerig, rhythm: rhythm, curl: curl, feet: feet, ragdollStart: ragdollStart, ragdollStep: ragdollStep, ragdollEnd: ragdollEnd, SIDES: SIDES };
+  /* ---------------- GREYBOX MOVES ----------------
+     src/greybox-moves.js is generated from Greybox by tools/sync_greybox.py. This binds those functions to one
+     New Horizon figure: its joints, a little "P" (where it is and what it is doing) and Greybox's anim state. */
+  var GB_UNIT = 0.72;   // Greybox pelvis height (1.0) in New Horizon figure units
+  var GB_FINGERS = [['index', 0.032, 1], ['middle', 0.011, 1.08], ['ring', -0.011, 1], ['pinky', -0.032, 0.8]];
+  function gbBind(m) {
+    if (!root.GB_MOVES || !m.N) return null;
+    var ctx = { nodes: m.N, jointList: m.joints, SIDES: SIDES, FINGERS: GB_FINGERS, RD: { on: false }, TUNE: { jumpV: 6 }, cam: { yaw: 0 },
+      P: { act: null, pos: new T.Vector3(), vel: new T.Vector3(), yaw: 0, visY: 0, grounded: true, jumpKind: null, form: 'human', crouch: false, brace: 0 },
+      anim: { phase: 0, pelvisH: 1, gait: 0, run: 0, air: 0, crouch: 0, land: 0 }, rig: new T.Object3D(), look: null, from: null,
+      stub: function () {}, sfx: function () {}, shiftK: function () { return 0; }, gripOn: function () { return false; } };
+    ctx.lookTarget = function () { return ctx.look; };
+    var soles = ['heelL', 'heelR', 'footL', 'footR'].map(function (n) { return m.N[n]; }), tv = new T.Vector3();
+    ctx.plantFeet = function (dt, lift) {
+      var pel = m.N.pelvis; pel.position.y = m.rest.pelvis.y; m.fig.updateMatrixWorld(true);
+      var low = Infinity; soles.forEach(function (sp) { m.fig.worldToLocal(tv.setFromMatrixPosition(sp.matrixWorld)); low = Math.min(low, tv.y); });
+      var target = m.rest.pelvis.y + (0.018 - low);
+      ctx.anim.nhH = ctx.anim.nhH == null ? target : ctx.anim.nhH + (target - ctx.anim.nhH) * Math.min(1, (dt || 0.016) * 30);
+      pel.position.y = ctx.anim.nhH + (lift || 0) * GB_UNIT;
+    };
+    var bq = new T.Quaternion();
+    ctx.blendFromRagdoll = function (dt) {
+      var a = ctx.P.act; if (!ctx.from || !a) return; a.blendT = (a.blendT || 0) + dt;
+      var k = Math.min(1, a.blendT / 0.4), w = 1 - k * k * (3 - 2 * k); if (w <= 0) { ctx.from = null; return; }
+      ctx.from.forEach(function (q, j) { bq.copy(j.quaternion); j.quaternion.copy(q).slerp(bq, 1 - w); });
+    };
+    m.gb = { ctx: ctx, moves: root.GB_MOVES(ctx) };
+    return m.gb;
+  }
+  // Greybox locomotion: speed in New Horizon units per second, yaw of the figure, optional thing to look at.
+  function gbPose(m, dt, t, speed, yaw, look) {
+    var G = m.gb || gbBind(m); if (!G) return false; var c = G.ctx;
+    c.P.act = null; c.P.vel.set(0, 0, speed * 1.15); c.P.yaw = yaw || 0; c.cam.yaw = (yaw || 0) + Math.PI; c.look = look || null;
+    G.moves.pose(dt, t); G.moves.shoulderRhythm && root.NH_RIG.rhythm(m.N);
+    m.N.pelvis.position.x = m.rest.pelvis.x; m.N.pelvis.position.z = m.rest.pelvis.z;
+    return true;
+  }
+  // after a ragdoll: Greybox picks how to get up from how the body lies (back, front, kip-up, knees)
+  function gbGetUpStart(m, info) {
+    var G = m.gb || gbBind(m); if (!G) return null; var r = Math.random(), faceUp = info.faceUp, v = '';
+    if (faceUp && info.impact > 6 && r < 0.4) v = 'kip'; else if (r < (faceUp ? 0.6 : 0.5)) v = 'kneel';
+    var start = v === 'kip' ? 1.0 : v === 'kneel' ? 0.25 : faceUp ? 1.4 : 0.25, dur = v === 'kip' ? 2.15 : v === 'kneel' ? 2.1 : faceUp ? 2.4 : 2.2;
+    G.ctx.from = info.from; G.ctx.P.yaw = info.yaw; G.ctx.P.act = { type: 'bonk', heavy: true, front: !faceUp, variant: v, t: start, dur: dur, blendT: 0 };
+    return { left: dur - start, yaw: info.yaw };
+  }
+  function gbGetUpStep(m, dt, t) {
+    var G = m.gb; if (!G || !G.ctx.P.act) return false; var a = G.ctx.P.act; a.t += dt;
+    var f = a.variant === 'kip' ? G.moves.poseKipup : a.variant === 'kneel' ? G.moves.poseGetupKneel : a.front ? G.moves.poseGetupFront : G.moves.poseKnockdown;
+    f(dt, t); m.N.pelvis.position.set(m.rest.pelvis.x, m.N.pelvis.position.y * GB_UNIT, m.rest.pelvis.z); m.fig.rotation.y = G.ctx.P.yaw;
+    if (a.t >= a.dur) { G.ctx.P.act = null; return false; } return true;
+  }
+
+  root.NH_RIG = { rerig: rerig, gbBind: gbBind, gbPose: gbPose, gbGetUpStart: gbGetUpStart, gbGetUpStep: gbGetUpStep, rhythm: rhythm, curl: curl, feet: feet, ragdollStart: ragdollStart, ragdollStep: ragdollStep, ragdollEnd: ragdollEnd, SIDES: SIDES };
 })(typeof window !== 'undefined' ? window : this);

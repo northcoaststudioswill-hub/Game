@@ -257,7 +257,7 @@ body { margin: 0; background: var(--night); color: var(--ink); font-family: var(
     if (p.talk && (p.pose === 'stand' || sit)) NH_PEOPLE.gesture(p, t, sit ? 0.7 : 1);
     else if ((p.pose === 'stand' || sit) && !(speed > 0.1)) NH_PEOPLE.habit(p, p.habitKind, t, dt);
     NH_PEOPLE.clothTick(p, speed || (p.pose === 'dance' ? 0.8 : 0), p.phase + t, dt, 0);
-    NH_PEOPLE.bend(p, sit ? 0 : Math.min(1, (speed || 0) / 2), p.phase, { speed: speed || 0, dance: p.pose === 'dance' ? t : 0, sit: sit, elbow: (p.pose === 'piano' || p.pose === 'carry') ? -1.0 : (p.pose === 'dance' ? -1.2 : (p.pose === 'violin' ? -1.6 : null)) });
+    NH_PEOPLE.bend(p, sit ? 0 : Math.min(1, (speed || 0) / 2), p.phase, { armsPosed: ['sing', 'piano', 'violin', 'dance', 'toast', 'carry', 'brace'].indexOf(p.pose) >= 0 || !!p.talk, dt: dt, speed: speed || 0, dance: p.pose === 'dance' ? t : 0, sit: sit, elbow: (p.pose === 'piano' || p.pose === 'carry') ? -1.0 : (p.pose === 'dance' ? -1.2 : (p.pose === 'violin' ? -1.6 : null)) });
   }
   var RO = window.NH_ROSTER, byId = {}; RO.people.forEach(function (r) { byId[r.id] = r; });
   function fromRoster(id, extra) { return Object.assign(NH_PEOPLE.fromRoster(byId[id]), extra || {}); }

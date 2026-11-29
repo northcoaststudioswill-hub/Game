@@ -18,7 +18,7 @@ def b64(name):
 for src in sorted((ROOT / 'src').glob('*.src.html')):
     html = src.read_text()
     html = html.replace('<!--ROSTER-->', '<script>\n' + roster + '\n</script>')
-    html = html.replace('<!--PEOPLE-->', '<script>\n' + (ROOT / 'src' / 'rig.js').read_text() + '\n</script>\n<script>\n' + people + '\n</script>')
+    html = html.replace('<!--PEOPLE-->', '<script>\n' + (ROOT / 'src' / 'greybox-moves.js').read_text() + '\n' + (ROOT / 'src' / 'rig.js').read_text() + '\n</script>\n<script>\n' + people + '\n</script>')
     html = html.replace('HERO_B64', b64('hero.jpg'))
     html = re.sub(r'TH_([a-z]+)', lambda m: b64('thumb-%s.jpg' % m.group(1)), html)
     out = ROOT / src.name.replace('.src.html', '.html')

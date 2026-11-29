@@ -160,6 +160,7 @@ dl.facts dd { margin: 0; }
     var opts = {};
     if (act === 'sit') { m.legL.rotation.x = m.legR.rotation.x = -1.5; m.fig.position.y = -0.2; opts.sit = true; m.armL.rotation.x = m.armR.rotation.x = -0.8; }
     if (act === 'swim') { m.fig.position.y = -0.55; m.armL.rotation.x = -2.7 + Math.sin(t * 6) * 0.6; m.armR.rotation.x = -2.7 - Math.sin(t * 6) * 0.6; m.head.rotation.x = -0.4; opts.swim = true; }
+    opts.dt = dt; opts.speed = walk ? 2.2 : 0; opts.armsPosed = act === 'talk';
     P.bend(m, walk, s.phase, opts);
     if (act === 'talk') P.gesture(m, t, 1);
     if (act === 'stand') P.habit(m, m.habitKind, t, dt);
