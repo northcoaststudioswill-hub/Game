@@ -94,6 +94,40 @@
       const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
       for (const [x, lz, r] of [[B.x0 - 0.5, -24, Math.PI / 2], [B.x0 - 0.5, -8, Math.PI / 2], [B.x0 - 0.5, 8, Math.PI / 2], [B.x1 + 0.5, -24, -Math.PI / 2], [B.x1 + 0.5, -8, -Math.PI / 2], [B.x1 + 0.5, 12, -Math.PI / 2], [-12, B.z1 + 0.5, Math.PI], [12, B.z1 + 0.5, Math.PI]]) {
         const b = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 3.4), new THREE.MeshBasicMaterial({ map: tex })); b.position.set(x, 2.9, DZ + lz); b.rotation.y = r; scene.add(b); } }
+    // ---- the palace of the Dawn House, rising behind the west wall: a white facade with tall arched windows, gold
+    // sun discs, two towers and a great gold dome, all catching the low sun
+    { const pg = new THREE.Group(); pg.position.set(B.x0 - 12, 0, DZ - 4); pg.rotation.y = Math.PI / 2; scene.add(pg);
+      const body = M(new THREE.BoxGeometry(34, 16, 8), '#fbf6ec', { inkW: 1.4 }); body.position.y = 8; pg.add(body);
+      const cornice = M(new THREE.BoxGeometry(35, 0.8, 9), '#e8c070', { ink: false }); cornice.position.y = 16.2; pg.add(cornice);
+      for (let i = 0; i < 9; i++) { const x = -14 + i * 3.5; const win = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 5), S.gfx.glow('#ffe8b0')); win.position.set(x, 8.5, 4.05); pg.add(win);
+        const arch = new THREE.Mesh(new THREE.CircleGeometry(0.8, 14, 0, Math.PI), S.gfx.glow('#ffe8b0')); arch.position.set(x, 11, 4.05); pg.add(arch);
+        const col = M(new THREE.CylinderGeometry(0.35, 0.4, 14, 10), '#f4ecdc'); col.position.set(x + 1.75, 7, 4.4); pg.add(col); }
+      const dome = M(new THREE.SphereGeometry(7, 24, 14, 0, Math.PI * 2, 0, Math.PI / 2), '#e8c070', { emissive: '#7a5010', ei: 0.35, inkW: 1.4 }); dome.position.y = 16.5; pg.add(dome);
+      const drum = M(new THREE.CylinderGeometry(7.2, 7.2, 3, 24), '#fbf6ec'); drum.position.y = 16.5; pg.add(drum);
+      const lantern = M(new THREE.CylinderGeometry(0.8, 1, 3, 10), '#fbf6ec'); lantern.position.y = 24.5; pg.add(lantern);
+      const top = new THREE.Mesh(new THREE.SphereGeometry(0.9, 14, 10), S.gfx.glow('#fff0b0')); top.position.y = 26.8; pg.add(top); const tg = S.gfx.glowSprite('#fff0b0', 8, 0.7); tg.position.y = 26.8; pg.add(tg);
+      for (const sd of [-1, 1]) { const tw = M(new THREE.CylinderGeometry(2.4, 2.8, 24, 14), '#fbf6ec', { inkW: 1.3 }); tw.position.set(sd * 18, 12, 0); pg.add(tw);
+        const cap = M(new THREE.ConeGeometry(3.2, 7, 14), '#e8c070', { emissive: '#7a5010', ei: 0.3 }); cap.position.set(sd * 18, 27.5, 0); pg.add(cap);
+        const sun = new THREE.Mesh(new THREE.CircleGeometry(1.4, 24), S.gfx.glow('#ffd27a')); sun.position.set(sd * 18, 18, 2.85); pg.add(sun); const sg = S.gfx.glowSprite('#ffd27a', 6, 0.6); sg.position.copy(sun.position); pg.add(sg);
+        for (let k = 0; k < 4; k++) { const w2 = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 2.2), S.gfx.glow('#ffe8b0')); w2.position.set(sd * 18, 6 + k * 5, 2.82); pg.add(w2); } }
+      const bigSun = new THREE.Mesh(new THREE.CircleGeometry(2.6, 32), S.gfx.glow('#ffd27a')); bigSun.position.set(0, 13.4, 4.1); pg.add(bigSun);
+      for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2, ray = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 1.4), S.gfx.glow('#ffd27a')); ray.position.set(Math.cos(a) * 3.6, 13.4 + Math.sin(a) * 3.6, 4.1); ray.rotation.z = a - Math.PI / 2; pg.add(ray); }
+      Dn.palace = pg; }
+    // in the court: four sun-bearers in white stone on gold-banded plinths, holding up the Dawn's sun
+    for (const [x, lz] of [[-7.5, -7.5], [7.5, -7.5], [-7.5, 7.5], [7.5, 7.5]]) {
+      const g = new THREE.Group(); g.position.set(x, 0, DZ + lz); g.rotation.y = Math.atan2(-x, -lz); scene.add(g); W.circle(x, DZ + lz, 0.9, 4);
+      const plinth = M(new THREE.BoxGeometry(1.4, 1.2, 1.4), '#f4ecdc'); plinth.position.y = 0.6; g.add(plinth);
+      const band = M(new THREE.BoxGeometry(1.46, 0.14, 1.46), '#e8c070', { ink: false }); band.position.y = 1.1; g.add(band);
+      const robe = M(new THREE.ConeGeometry(0.5, 2.2, 12), '#fbf6ec'); robe.position.y = 2.3; g.add(robe);
+      const head = M(new THREE.SphereGeometry(0.24, 12, 10), '#fbf6ec'); head.position.y = 3.6; g.add(head);
+      for (const sd of [-1, 1]) { const arm = M(new THREE.CylinderGeometry(0.08, 0.1, 1.1, 6), '#fbf6ec'); arm.position.set(sd * 0.28, 3.7, 0); arm.rotation.z = sd * -0.35; g.add(arm); }
+      const sun = new THREE.Mesh(new THREE.SphereGeometry(0.32, 14, 10), S.gfx.glow('#ffd27a')); sun.position.y = 4.45; g.add(sun); const sg = S.gfx.glowSprite('#ffd27a', 2.4, 0.7); sg.position.y = 4.45; g.add(sg); }
+    // grand steps up to a terrace before the west wall, where a gilded door stands shut in the stone
+    { const g = new THREE.Group(); g.position.set(B.x0 + 4, 0, DZ - 6); scene.add(g);
+      for (let i = 0; i < 5; i++) { const s = M(new THREE.BoxGeometry(2.2 - i * 0.2, 0.2, 8 - i * 0.4), '#f4ecdc', { inkW: 0.8 }); s.position.set(-i * 0.4, 0.1 + i * 0.2, 0); g.add(s); }
+      const door = M(new THREE.BoxGeometry(0.2, 4.2, 2.6), '#e8c070', { emissive: '#6a4a10', ei: 0.3 }); door.position.set(-2.95, 3.0, 0); g.add(door);
+      const darch = M(new THREE.TorusGeometry(1.4, 0.18, 6, 16, Math.PI), '#fbf6ec'); darch.rotation.y = Math.PI / 2; darch.position.set(-2.9, 5.0, 0); g.add(darch);
+      W.box(B.x0 + 3.2, DZ - 6, 1.1, 4, 0, 1.2); }
     // the sun on the rim of the world, never clearing it; and the sea of cloud all round
     { const sun = S.gfx.glowSprite('#fff0c0', 70, 0.9); sun.position.set(140, -4, DZ - 10); scene.add(sun); const sun2 = S.gfx.glowSprite('#ffb890', 160, 0.45); sun2.position.copy(sun.position); scene.add(sun2); Dn.sun = [sun, sun2]; }
     for (let i = 0; i < 70; i++) { const a = S.rnd(i * 3.1) * Math.PI * 2, r = 36 + S.rnd(i * 7.7) * 90, c = S.gfx.glowSprite(i % 3 ? '#ffffff' : '#ffe8f0', 22 + S.rnd(i) * 30, 0.75); c.material.blending = THREE.NormalBlending; c.position.set(Math.cos(a) * r, -9 - S.rnd(i * 2) * 6, DZ + Math.sin(a) * r); c.scale.y *= 0.45; scene.add(c); }

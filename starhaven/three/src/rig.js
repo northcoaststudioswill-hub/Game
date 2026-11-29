@@ -244,6 +244,8 @@
     // ---- cloth: a skirt or tunic hem pinned round the waist, a cloak pinned across the shoulders
     if (L.under) sims.push(cloth(root, { ring: true, cols: 12, rows: 4, col: L.under, trim: L.trim, len: legLen * (L.skirt || L.tunic) * 1.62, r0: hipW * 1.02, flare: 1.5, at: J.spine, y: torsoLen * 0.08, H }));   // a petticoat or underskirt showing below the hem
     if (L.skirt || L.tunic) sims.push(cloth(root, { ring: true, gap: L.coatOpen || 0, cols: 14, rows: 5, col: L.skirt ? L.top : L.topD, trim: L.trim, len: L.skirt ? legLen * L.skirt * 1.45 : legLen * L.tunic * 1.35, r0: hipW * 1.08, flare: L.skirt ? 1.55 : 1.4, at: J.spine, y: torsoLen * 0.1, H }));
+    if (L.train) sims.push(cloth(root, { ring: false, cols: 6, rows: 7, col: L.train, len: legLen * 1.25, w: hipW * 2.6, at: J.spine, y: torsoLen * 0.12, z: -hipW * 0.9, H }));   // a train, sweeping the ground behind her
+    if (L.hem) { const hb = M(new THREE.TorusGeometry(hipW * 1.08 * 1.5, H * 0.008, 4, 28), L.hem, { ink: false }); hb.rotation.x = Math.PI / 2; hb.scale.set(1, 0.82, 1); hb.position.y = -legLen * 0.86; J.hips.add(hb); J.hemBand = hb; }   // gold embroidery round the hem
     if (L.cloak) sims.push(cloth(root, { ring: false, cols: 7, rows: 6, col: L.cloak, len: H * (id === 'rowan' ? 0.6 : 0.5), w: shW * 1.9, at: J.chest, y: torsoLen * 0.42, z: -H * 0.065, H }));
 
     const sh = S.gfx.blob(H * 0.22); sh.position.y = 0.02; root.add(sh); J.blob = sh;
@@ -645,6 +647,7 @@
     else if (m === 'kneel') { set('hipR', -1.4); set('kneeR', 1.5); set('hipL', -0.2); set('kneeL', 2.4); set('ankL', 0.9); set('spine', 0.25); set('neck', 0.3); bob = -H * 0.24; }
     else if (m === 'hold-hand') { set('shR', -1.1, 0.3, -0.1); set('elR', -1.0); set('wrR', 1.1, 0, 0); set('neck', 0.45, 0.15); set('head', 0.2, 0.1, 0); }   // looking at the word on her palm
     else if (m === 'down') { set('hipR', -0.3); set('kneeR', 0.6); set('hipL', -0.1); set('kneeL', 0.3); set('shR', -0.4, 0, -0.9); set('shL', 0.2, 0, 0.5); set('elR', -0.6); set('neck', 0.2, 0.4); bob = -H * 0.47; }   // lying in the glass
+    else if (m === 'twirl') { set('shR', -0.2, 0, -1.3); set('shL', -0.2, 0, 1.3); set('elR', -0.2); set('elL', -0.2); set('neck', -0.15, 0, 0); set('spine', -0.05); bob = 0.01 * H; }   // arms out, turning
     else if (m === 'cheer') { const g = Math.abs(Math.sin(st.t * 6)); set('shR', -2.8, 0, -0.3); set('elR', -0.3 - g * 0.4); bob = g * 0.04 * H; }
 
     // ---- the collarbones follow the arms: a shoulder lifts as its arm goes up or forward, and rises a little with each breath

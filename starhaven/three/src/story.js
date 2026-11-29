@@ -363,7 +363,7 @@
 
   // ================================================================ the Dawnhold
   const DZ = () => S.dawn.DZ;
-  const AURELLE = { top: '#fff6e8', topD: '#eadcc4', trim: '#e8c070', legs: '#f4e8d8', boots: '#c8a878', belt: '#e8c070', skirt: 0.95, tunic: 0, cloak: '#f8dca8', daggers: false, bow: false, quiver: null, pouch: null, scarf: null, bracer: null, collar: '#e8c070', sash: '#f0a8c0', sleeve: 'bell', under: '#fffaf0', circlet: true };
+  const AURELLE = { top: '#fff6e8', topD: '#eadcc4', trim: '#e8c070', legs: '#f4e8d8', boots: '#c8a878', belt: '#e8c070', skirt: 0.95, tunic: 0, cloak: '#f8dca8', daggers: false, bow: false, quiver: null, pouch: null, scarf: null, bracer: null, collar: '#e8c070', sash: '#f0a8c0', sleeve: 'bell', under: '#fffaf0', circlet: true, bodice: '#f4e4c4', train: '#fff2dc', hem: '#e8c070' };
   St.jumpDawn = () => run(dawnArrive);   // for tests: straight to the top of the Stair
   async function dawnArrive() {
     S.dawn.build(); const a = A(), p = a.player, D = DZ(); S.save.reach('jumpDawn');
@@ -396,9 +396,22 @@
   async function talkMaid(n) {
     if (F.dressed) { await lines([['maid', 'You look like you were born to it, my lady.', 'smile'], ['wren', 'I was born in a cottage with a hole in the roof.']]); return; }
     await lines([['maid', 'My lady Aurelle. Arms up, if you please. Those boots will have to go, I\'m afraid. And the bow.', 'smile'], ['wren', 'It was my father\'s.', 'sad'], ['maid', 'Then I\'ll keep it somewhere safe. Nothing in the Dawnhold is ever lost.']]);
-    await S.ui.fade(true); A().dressPlayer(AURELLE); if (S.dawn.gown) S.dawn.gown.visible = false; await wait(0.6); await S.ui.fade(false);
+    await S.ui.fade(true); A().dressPlayer(AURELLE); if (S.dawn.gown) S.dawn.gown.visible = false;
+    // a tall gilt mirror on a stand; she sees herself, and turns, once, the way you do in a new dress
+    { const D = DZ(), p = A().player; p.pos.set(-15.4, 0, D + 4.6); p.yaw = -0.6; const mx = -15.4 + Math.sin(-0.6) * 1.6, mz = D + 4.6 + Math.cos(-0.6) * 1.6;
+      if (!S.dawn.mirror) { const g = new THREE.Group(); g.position.set(mx, 0, mz); g.rotation.y = -0.6 + Math.PI; S.gfx.scene.add(g); S.dawn.mirror = g;
+        const glass = new THREE.Mesh(new THREE.CircleGeometry(0.55, 28), new THREE.MeshBasicMaterial({ color: '#dfe8f4' })); glass.scale.y = 1.7; glass.position.y = 1.35; g.add(glass);
+        const fr = S.gfx.mesh(new THREE.TorusGeometry(0.56, 0.05, 6, 32), '#e8c070', { emissive: '#6a4a10', ei: 0.3, ink: false }); fr.scale.y = 1.7; fr.position.y = 1.35; g.add(fr);
+        const leg = S.gfx.mesh(new THREE.CylinderGeometry(0.03, 0.05, 0.5, 6), '#e8c070', { ink: false }); leg.position.y = 0.25; g.add(leg);
+        const gl = S.gfx.glowSprite('#ffffff', 1.4, 0.35); gl.position.set(-0.2, 1.7, 0.05); g.add(gl); }
+      S.cam.snapBehind(); S.ui.cine(true); S.cam.cine(v3(mx + Math.cos(-0.6) * 2.4, 1.5, mz - Math.sin(-0.6) * 2.4), v3((p.pos.x + mx) / 2, 1.2, (p.pos.z + mz) / 2), 42); }
+    await wait(0.6); await S.ui.fade(false);
+    { const p = A().player, y0 = p.yaw; p.pose = 'twirl'; p.fig.anim.storyExpr = 'joy'; S.audio.sfx('chime');
+      for (let k = 0; k <= 36; k++) { p.yaw = y0 + S.smooth(k / 36) * Math.PI * 2; if (k % 6 === 0) S.fx.burst(v3(p.pos.x, p.pos.y + 0.4, p.pos.z), ['#ffe8a8', '#ffc8d8', '#ffffff'], 4, 1.4, 0.14, { life: 0.7 }); await wait(0.035); }
+      p.pose = null; p.fig.anim.storyExpr = 'shy'; }
     await lines([['narr', 'White and gold, light as morning. Nessa\'s scarf is folded into a chest with the daggers and Father\'s bow, and the lid comes down.'],
       ['maid', 'Lovely. Nobody would ever guess you were from Below.', 'joy'], ['wren', 'No. They wouldn\'t.', 'sad']]);
+    S.ui.cine(false); S.cam.endCine(0.6);
     F.dressed = 1; S.ui.goal('Find Lord Rowan on the east terrace');
   }
   async function talkGuard() { await tryGate(); }
