@@ -260,6 +260,10 @@
     if (!r.win) h += '<p class="dim">Losing costs you a fifth of your purse and nothing else. ' + G.pick(G.TIPS) + '</p>';
     h += '<div class="row end"><button class="big" id="ok">Continue</button></div></div>';
     show(h);
+    // the takings count up instead of simply appearing, a tick of coin as they climb (after every other file has added its lines)
+    setTimeout(() => { const bs = [...document.querySelectorAll('#panel .card.res .rewards b')], rm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches; if (rm) return;
+      const items = bs.map(el => { const m = /^([+−-])(\d+)$/.exec(el.textContent.trim()); return m ? { el, sign: m[1], v: +m[2] } : null; }).filter(q => q && q.v > 0); if (!items.length) return;
+      let n = 0; const N = 18; items.forEach(q => { q.el.textContent = q.sign + '0'; }); const iv = setInterval(() => { n++; const k = 1 - Math.pow(1 - n / N, 3); items.forEach(q => { q.el.textContent = q.sign + Math.round(q.v * k); }); if (n % 3 === 0 && r.win) G.sfx('coin'); if (n >= N) clearInterval(iv); }, 40); }, 0);
     if (r.rankUp != null) G.sfx('level');
     on('#ok', () => {
       if (r.win && r.first && r.opp.boss) return ui.champion();

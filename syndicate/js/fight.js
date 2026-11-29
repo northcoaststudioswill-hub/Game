@@ -393,6 +393,7 @@
         : fid === 'bat' ? { id: 'f_bat', lead: 'drain', ash: 1, cast: false, imp: 1.8, word: 'DRAINED', name: 'Bled White', col: '#c0304a' }
         : fid === 'wolf' ? { id: 'f_wolf', lead: 'pack', cast: false, imp: 1.4, word: 'TORN', name: 'Run Down', col: '#b8c0c8' }
         : { id: 'f_bear', lead: 'devour', swallow: 1, cast: false, imp: 1.5, word: 'DEVOURED', name: 'Fed to the Beast' }; }
+    if (G.state && G.state.mortalSeen && G.state.mortalSeen[def.name]) def = Object.assign({}, def, { tail: (def.tail || 2.3) * 0.6 });       // a finisher you have seen before gets to the results sooner
     M = { t: 0, e, a, f: {}, name: def.name, def, k: def.lead || def.id, closeIn };
     phase = 'mortal'; hitstop = 0.3; shake = 10; result = { win: true };
     G.ui.banner('Mortal Blow', M.name, 'win mortal'); G.sfx('bell'); G.sfx('crowd');
@@ -1411,6 +1412,11 @@
     } else { P.intent.mx = P.intent.my = E.intent.mx = E.intent.my = 0; P.intent.attack = E.intent.attack = false; P.intent.queue.length = E.intent.queue.length = 0; }
     updateEntity(P, dt); updateEntity(E, dt);
     if (phase === 'mortal') { mortalStep(dt); if (M) spaceBodies(M); }
+    // the stands answer a kill: coin, petals and the odd scrap rain onto the sand from all sides, thicker the louder they were
+    if (((phase === 'mortal' && M && M.t > (M.def.imp || 1.2) + 0.15) || (phase === 'ko' && result && result.win && !opp.spar)) && !F.ex && !(G.garden && G.garden.run) && Math.random() < dt * (2.5 + hype / 25)) {
+      const a = rand(0, 6.28), R0 = 9.5, x = Math.cos(a) * R0, z = Math.sin(a) * R0, cols = ['#ffd36b', '#fff0c0', '#d8243a', '#f4a0b8', '#c8b088'];
+      for (let i = 0; i < 4; i++) gfx.emit(x + rand(-0.5, 0.5), 2.6 + rand(0, 0.8), z + rand(-0.5, 0.5), -Math.cos(a) * rand(3.5, 6.5), rand(2, 4.5), -Math.sin(a) * rand(3.5, 6.5), 1.4, cols[Math.floor(rand(0, cols.length))], 1);
+      if (Math.random() < 0.3) G.sfx('coin'); }
 
     for (let i = projs.length - 1; i >= 0; i--) {
       const p = projs[i]; if (!p) break; p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt;
