@@ -94,6 +94,14 @@ Fans now post about ice cream runs and June's crash-outs.
 
 ## Interface
 
+**Pass 41, from the brief.**
+
+- *New locations as a production reward* (section 6: "new locations and sets", "introducing a new recurring location"). A new network order, **Build a new location** ($120, unlocks on Basic cable after midnight), offers three places that do not exist until you build them: THE MISTAKE BAY MALL (HALF OPEN), THE LUCKY DOME CASINO and GUTTER LANES. Each has its own drawn set and bumper music. The next episode opens with a NOW OPEN card and a ribbon-cutting cold open (the Mayor takes credit, Brick claims the idea, Vern rates it, and something goes wrong). After that the place is part of the town for good: act-two bridges and improvised scenes use it, and scenes set there often open with a line about the place (`LE.PLACES[k].beat`). Its opening is a canon memory and a milestone. Nothing that existed before is locked.
+- *Walk-outs* (section 5: "Will someone leave the room?"). The engine now emits an `exit` event when somebody leaves a scene. New scene market: *Will anybody walk out before this scene ends?*, priced from how often scenes have had an exit; the couch's Throw Somebody Out button voids it.
+- *Secrets as a manipulation challenge* (section 5: "Will someone reveal a secret?"). Confessions only happen when the couch presses the button, so this is a challenge rather than a prediction: *Get X to confess something* (press Somebody Confesses right after X speaks).
+- *Remote shortcuts* (section 8, the remote control). R opens and closes the remote from the show or the menu; Alt+1 to Alt+7 switch its tabs.
+
+
 **Pass 40, from the brief.**
 
 - *Memory knows what kind of thing it is* (section 4: embarrassing moments, rivalries, promises, secrets). Memories carry a `kind`. Secrets come from the couch's Somebody Confesses button (the engine now emits a `confess` event) and from souls sold to Mort. Promises come from goals that failed ("Zeke swearing they would ship the game with no bugs in it"). Rivalries form when two regulars' relationship drops to -3 or below (canon at -5), and from couch fights. Embarrassing moments come from the pill, podcast appearances, bathrooms on house calls and patches. Each kind has its own callback exchanges (`LE.RECALL`), so a secret gets threatened with exposure, a promise gets checked on, a rivalry gets reopened. In a 180-episode sample about 40% of callbacks used a kind.

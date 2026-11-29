@@ -31,6 +31,18 @@ LE.RECALL={
  promise:[["Remember {m}? How's that going?","It's in progress. It's been in progress the whole time."],["You know what I still remember? {M}.","Things came up. Mostly me."],["I wrote down {m}. I've got it laminated.","Laminate THIS."],["Hey. {M}. Any update?","I'm waiting for the right moment. It's not this one."]],
  rivalry:[["Is this about {m}? This is about {m}.","It's ALWAYS about {m}."],["We are not doing {m} again. Not in front of the couch.","The couch LOVES {m}."],["After {m}, I'd have thought you'd learned.","I learned. I learned to win next time."],["I haven't forgiven anybody for {m}.","Nobody asked you to. Nobody ever asks you anything."]],
  embarrassing:[["I'm sorry, I can't look at you without thinking about {m}.","We said we would never bring that up."],["Nobody's mentioned {m} in weeks. Until now. I just did.","Why are you like this?"],["Do you want to talk about {m}? Because the town still does.","The town needs a hobby."],["{M}. Still the funniest thing I've ever seen.","It was a medical event."]]};
+/* places the network can build. Once built they are part of the town for good. */
+LE.PLACES={
+ mall:{name:'THE MISTAKE BAY MALL (HALF OPEN)',sub:'three stores. one is closed forever. the fountain works.',
+  open:["*A ribbon. A pair of novelty scissors the size of a child. MAYOR GLENN holds them like a sword.","glenn: Citizens. Today we open a mall. The first mall under a Dome in recorded history, because nobody else would do this.","brick: Bro. The mall was MY idea, bro. I said 'what if a mall', bro. In 2019. To Gary.","glenn: And I heard you, through my staff. Zeke.","*The ribbon is cut. One of the three stores immediately closes. Forever. ^^","vern: Two stars. The fountain's nice. The pretzel's wet.","mort: I bought the fountain. Every coin in it is mine. Make a wish. Go on. ^","brick: Bro, I'm getting a phone case, bro. For the van. The van doesn't have a phone. It's a statement, bro. ^^","#log The mall opened. One store closed during the ribbon cutting.","%chaos 1"],
+  beat:["The mall. The pretzel stand is open. The store next to it is CLOSED (FOREVER), with a little sign that says 'sorry'.","The mall fountain has three coins in it. Mort put all three in. He checks on them.","The mall's escalator only goes up. Nobody has worked out how anyone gets down.","The mall. Somebody is walking a dog past PHONE CASES 4 U. It's Beef. He's alone.","A kiosk at the mall sells one thing: lotion. Nobody has ever bought the lotion."]},
+ casino:{name:'THE LUCKY DOME CASINO',sub:'the house always wins. the house is mort.',
+  open:["*A red carpet that is actually a regular carpet painted red. Still wet. MAYOR GLENN cuts the ribbon. It is also wet.","glenn: Citizens. A casino. For the economy. And for the jar. The swear jar now has a craps table.","mort: Welcome to the Lucky Dome. I'm not the owner. The owner is a company. The company is me. I'm also the dealer. ^","brick: Bro, I've been waiting for this my whole life, bro. I've got lines on everything in here, bro. Even the carpet. ^^","vern: One star. The slot machines are just my scratch-offs, glued to a box.","*The first spin of the roulette wheel lands on a number that isn't on the wheel. MORT smiles. ^o","#log The casino opened. The house won the first spin with a number that isn't on the wheel.","%chaos 1"],
+  beat:["The Lucky Dome. Every slot machine plays the same three notes. Two of them are a little flat.","The casino. Mort is dealing. Everybody at the table is losing, including a man who isn't playing.","The Lucky Dome. A sign by the door: 'NO SOULS AS CHIPS. (UNLESS.)'","The casino. Brick has a table. He's not gambling at it. He's taking bets on the other tables."]},
+ lanes:{name:'GUTTER LANES',sub:'four lanes. three work. gary has a perfect game.',
+  open:["*Four lanes. Rental shoes in a pile. MAYOR GLENN cuts a ribbon tied between two pins. Both pins fall over. Strike.","glenn: Bowling. The sport of mayors. I bowled a perfect game once, in a dream, and I've had it certified.","brick: Bro, I invented bowling, bro. Not the first one. A better one. Where you're allowed to walk down the lane, bro.","gary: ...Excuse me.","*GARY bowls. Strike. Strike. Strike. The screen reads 300 before he's finished his second frame. Nobody speaks. ^^","vern: Four stars. The first four stars I've given since the eighties. It's for Gary. The shoes are one star.","#log Gutter Lanes opened. Gary bowled a perfect game during the ribbon cutting.","%heart 1"],
+  beat:["Gutter Lanes. Lane four only takes left-handed balls. Nobody knows how it knows.","Gutter Lanes. The scoreboard still says GARY 300. Nobody has the heart to reset it.","Gutter Lanes. The rental shoes smell like a decision.","Gutter Lanes. Brick is on lane two, explaining his technique. It's mostly yelling."]}};
+for(const k in LE.PLACES)LE.SETS[k]=LE.PLACES[k].name;
 LE.LENGTHS={short:330,std:470,long:720};LE.SEASON_LEN=12;
 LE.startEpisode=function(S,opts){
  opts=opts||{};S.ep++;S.gags=S.gags||{};for(const l of S.log)l.t=l.t.replace(/^log /,'');S.town=S.town||{approval:50,jar:0};S.segs=S.segs||{};S.town.houses=S.town.houses||[];
@@ -116,7 +128,7 @@ LE.startEpisode=function(S,opts){
    const c=raw[0];
    if(c==='*'){yield*action(raw.slice(1));continue}
    if(c==='+'){const id=who(raw.slice(1));if(E.stage.indexOf(id)<0){E.stage.push(id);E.script.push({k:'action',text:name(id).toUpperCase()+' enters.'});ev('enter',{who:id});yield{t:'enter',who:id,name:name(id)}}continue}
-   if(c==='-'){const id=who(raw.slice(1)),i=E.stage.indexOf(id);if(i>=0){E.stage.splice(i,1);E.script.push({k:'action',text:name(id).toUpperCase()+' exits.'});yield{t:'exit',who:id,name:name(id)}}continue}
+   if(c==='-'){const id=who(raw.slice(1)),i=E.stage.indexOf(id);if(i>=0){E.stage.splice(i,1);ev('exit',{who:id});E.script.push({k:'action',text:name(id).toUpperCase()+' exits.'});yield{t:'exit',who:id,name:name(id)}}continue}
    if(c==='!'){const p=raw.slice(1).split(' ');if(p[0]==='do'){const id=who(p[1]);if(E.stage.indexOf(id)<0){E.stage.push(id);yield{t:'enter',who:id,name:name(id)}}E.justDid=id+p[2];yield{t:'do',who:id,kind:p[2],to:p[3]?who(p[3]):null}}continue}
    if(c==='?'){if(E.pace<.9&&!o.keepRiff&&R.chance(.4))continue;const p=raw.slice(1).split(' ');if(p[0]==='pair')yield*pair(who(p[1]),who(p[2]));else{const id=who(p[1]);yield*say(id,pool(id,p[2],p[3]?who(p[3]):null)+(p[2]==='burn'||p[2]==='aside'||p[2]==='brag'?' ^':''))}continue}
    if(c==='#'){const t=fill(raw.replace(/^#log\s*/,'').trim());S.log.push({ep:S.ep,t});if(S.log.length>12)S.log.shift();continue}
@@ -127,7 +139,7 @@ LE.startEpisode=function(S,opts){
    const m=raw.match(/^([a-z0-9_]+)(?:\(([^)]*)\))?:\s*([\s\S]*)$/);if(!m)throw new Error('bad line: '+raw);
    const id=who(m[1]),written=(o.inVoice||[]).indexOf(m[1])>=0||(o.fixed||[]).indexOf(id)>=0&&m[1]===id;
    yield*say(id,m[3],{paren:m[2],voice:!written})}}
- function*scene(def,o){o=o||{};
+ function*scene(def,o){o=o||{};if(def.set&&!Array.isArray(def.set)&&LE.PLACES[def.set]&&!def.noPlace&&R.chance(.6))def=Object.assign({},def,{do:['*'+fresh('place.'+def.set,LE.PLACES[def.set].beat)].concat(def.do)});
   if(def.set){const set=Array.isArray(def.set)?R.pick(def.set):def.set;E.set=set;E.heckled=false;
    E.stage=[];for(const r of def.on||[]){const id=who(r);if(E.stage.indexOf(id)<0)E.stage.push(id)}
    ev('scene',{set,on:E.stage.slice(),mode:def.mode||'',bro:E.bro});const lab=def.label?fill(def.label):'INT. '+LE.SETS[set];E.script.push({k:'slug',text:lab});yield{t:'slug',set,name:LE.SETS[set],label:lab,mode:def.mode||'',on:E.stage.slice(),flags:Object.assign({},S.flags)}}
@@ -156,7 +168,7 @@ LE.startEpisode=function(S,opts){
   if(k==='fight'){ev('fight',{a,b});yield*say(a,pool(a,'burn',b));yield*say(b,pool(b,'burn',a)+' ^o');yield*N(a,X.up);yield*N(b,X.back,a);{const up=LE.FIGHT_UP[Math.min(E.fights++,2)];yield{t:'fx',fx:'shake'};for(const l of up)yield*action(l.replace(/^\*/,'').replace(/\{A\}/g,name(a)).replace(/\{B\}/g,name(b)))}if(c)yield*N(c,X.ref);E.m.chaos+=1;const rk=relKey(a,b);S.rel[rk]=Math.max(-5,(S.rel[rk]||0)-1)}
   else if(k==='makeup'){yield*N(a,X.nice);yield*N(b,X.back,a);yield*action(fill(R.pick(X.act),{A:name(a),B:name(b)})+' ^a');E.m.heart+=1;const rk=relKey(a,b);S.rel[rk]=Math.min(5,(S.rel[rk]||0)+1)}
   else if(k==='weird'){yield*action(fresh('act.weird',X.act)+' ^');yield*say(a,pool(a,'aside'));yield*say(b,pool(b,'huh')+' ^');E.m.chaos+=.5}
-  else if(k==='kick'){const t=b;yield*N(a,X.out,t);yield*say(t,pool(t,'exit')+' ^');E.stage.splice(E.stage.indexOf(t),1);E.script.push({k:'action',text:name(t).toUpperCase()+' exits.'});yield{t:'exit',who:t,name:name(t)};E.m.chaos+=.5}
+  else if(k==='kick'){const t=b;ev('exit',{who:t,couch:1});yield*N(a,X.out,t);yield*say(t,pool(t,'exit')+' ^');E.stage.splice(E.stage.indexOf(t),1);E.script.push({k:'action',text:name(t).toUpperCase()+' exits.'});yield{t:'exit',who:t,name:name(t)};E.m.chaos+=.5}
   else if(k==='confess'){ev('confess',{who:a});yield*N(a,X.say);yield*say(b,pool(b,'panic')+' ^^');if(c)yield*say(c,pool(c,'huh'));yield*N(a,X.after);E.m.filth+=.5;E.lies++}
   else if(k==='dirty'){yield*say(a,fresh(a+'.dirty',C[a].dirty||C[a].burn).replace(/\{T\}/g,name(b))+' ^^');yield*say(b,pool(b,R.chance(.5)?'huh':'panic'));if(c&&C[c].dirty&&R.chance(.6))yield*say(c,fresh(c+'.dirty',C[c].dirty)+' ^');E.m.filth+=1}
   else if(k==='rant'){yield{t:'fx',fx:'rant'};yield*say(a,pool(a,'rant')+' ^o');yield{t:'fx',fx:'shake'};if(b)yield*say(b,pool(b,'huh')+' ^^');yield*N(a,LE.RANT_AFTER);E.m.filth+=1;E.m.chaos+=1}
@@ -182,12 +194,13 @@ LE.startEpisode=function(S,opts){
   const other=stage.find(x=>x!==id);if(other)yield*say(other,fresh('cutback',LE.CUT_BACK)+' ^',{voice:true})}
  /* the episode's running gag: beat 0 sets it up, 1 makes it bigger, 2 breaks it */
  function*runner(i){const rn=E.runner;if(rn)ev('runner',{id:rn.id,i,name:rn.name});if(!rn||E.stage.length<2)return;if(i===1&&E.pace<.9&&R.chance(.6))return;const t=E.stage.filter(x=>!C[x].silent);E.roles.ra=t[0]||E.stage[0];E.roles.rb=t[1]||E.stage[1];if(i===0)S.gags[rn.id]=(S.gags[rn.id]||0)+1;yield*run(rn.b[i],{})}
+ const built=()=>Object.keys((S.town&&S.town.built)||{}).filter(k=>LE.PLACES[k]);
  const ctx={R,S,fresh,name,E};S.rel['brick|zeke']=Math.max(S.rel['brick|zeke']||0,2);/* whatever they say to each other, those two are best friends */E.vars.jm=fresh('jm',LE.JMEANS);S.facts=S.facts||[];S.fired=S.fired||{};
  /* a scene that fires because of the state the town is in, if one is due */
  function*trigger(){for(const t of LE.TRIGGERS){const d=t.when(S);if(d&&!S.fired[t.id+':'+d.key]){S.fired[t.id+':'+d.key]=1;ev('trigger',{id:t.id});const b=t.build(d,ctx);yield{t:'card',kind:'act',title:t.card[0],sub:t.card[1]};
     yield*scene({set:b.set||R.pick(LE.Improv.sets),on:b.on,do:b.do},{noRiff:false});return true}}return false}
  /* a scene made of nothing but generated conversation */
- function*freeScene(ids,opt){opt=opt||{};const set=opt.set||R.pick(LE.Improv.sets);E.roles.lead=ids[0];E.roles.foil=ids[1];E.roles.mark=ids[2]||ids[0];
+ function*freeScene(ids,opt){opt=opt||{};const set=opt.set||R.pick(LE.Improv.sets.concat(built(),built(),built()));E.roles.lead=ids[0];E.roles.foil=ids[1];E.roles.mark=ids[2]||ids[0];
   yield*scene({set,on:ids,do:LE.Improv.chain(ctx,ids,x=>x,{n:opt.n||Math.round((9+R.int(6))*Math.max(.55,E.pace)),topic:opt.topic,first:opt.first})},{})}
  function pickCast(n){const out=[];const pool=LE.TALKERS.slice();while(out.length<n&&pool.length){const id=R.weighted(pool,x=>(DIR.push===x?4:(LE.RARE&&LE.RARE[x])||1)/(1+(E.lines[x]||0)*.15));out.push(id);pool.splice(pool.indexOf(id),1)}
   if(n>=3&&R.chance(.4)){const g=R.pick(LE.GUEST_IDS.filter(x=>!C[x].silent));out[out.length-1]=g}return out}
@@ -259,6 +272,7 @@ LE.startEpisode=function(S,opts){
   if(DIR.card)yield{t:'card',kind:'act',title:DIR.card[0],sub:DIR.card[1]};
   if(S.log.length&&R.chance(.75)){const l=S.log[S.log.length-1];E.script.push({k:'note',text:'PREVIOUSLY: '+l.t});yield{t:'card',kind:'prev',title:'PREVIOUSLY ON '+LE.TITLE,sub:l.t}}
   /* ----- cold open ----- */
+  if(DIR.opening&&LE.PLACES[DIR.opening]){const pl=LE.PLACES[DIR.opening];E.coldSeg=null;yield{t:'card',kind:'act',title:'NOW OPEN: '+LE.SETS[DIR.opening],sub:pl.sub};yield*scene({set:DIR.opening,on:['glenn','brick','vern'],noPlace:true,label:'EXT. '+LE.SETS[DIR.opening]+' - THE GRAND OPENING',do:pl.open},{fixed:['glenn','brick','vern','mort','june']})}else
   E.coldSeg=R.chance(E.pace<.6?.3:.55)?R.pick(['sesh','job','ft','idea','game','pod','soul','dome','jshow','press','wreck','date']):null;
   if(E.coldSeg)yield*segment(E.coldSeg,false);else
   {const two=R.shuffle(TALK).slice(0,2);E.roles.x=two[0];E.roles.y=two[1];const cd=fresh('cold',LE.COLD);yield*scene({set:cd.set,on:['x','y'],do:cd.do},o)}
@@ -291,7 +305,7 @@ LE.startEpisode=function(S,opts){
   E.mode='';ev('act2',{});
   if(DIR.clips&&DIR.clips.length){yield{t:'card',kind:'act',title:'THE CLIP SHOW',sub:'the network asked for a cheap one'};for(const cl of DIR.clips){yield{t:'cut',on:true};yield*action('CLIP, EPISODE '+cl.ep+', "'+cl.title.toUpperCase()+'". '+cl.who.toUpperCase()+': "'+cl.quote+'" ^^');yield{t:'cut',on:false}}}
   yield{t:'card',kind:'act',title:'ACT TWO',sub:E.title};
-  {const br=fresh('bridge',LE.BRIDGE),why=fill(r1.o.why||'did that'),set=DIR.home&&LE.SETS[DIR.home]?DIR.home:R.pick(['living','kitchen','diner','gutter','laundry','basement','lantern','lot','dispensary','church','cemetery','dogpark','wall','office','gym'].filter(x=>x!==E.set));
+  {const br=fresh('bridge',LE.BRIDGE),why=fill(r1.o.why||'did that'),set=DIR.home&&LE.SETS[DIR.home]?DIR.home:R.pick(['living','kitchen','diner','gutter','laundry','basement','lantern','lot','dispensary','church','cemetery','dogpark','wall','office','gym'].concat(built(),built(),built(),built()).filter(x=>x!==E.set));
    yield*scene({set,on:['lead','foil'],do:br.map(l=>l.replace('{why}',why)).concat(['?riff lead take'])},o);
    {const m=LE.Meta&&LE.Meta.recall(S,R,DIR);const RK=m&&LE.RECALL[m.kind];if(m&&RK){const F=E.roles.foil,L=E.roles.lead,p=fresh('recall.'+m.kind,RK),f=s=>s.replace(/\{m\}/g,m.np).replace(/\{M\}/g,m.np[0].toUpperCase()+m.np.slice(1));yield*say(F,f(p[0]),{voice:false});yield*say(L,f(p[1])+' ^',{voice:true});ev('callback',{id:m.id,np:m.np,kind:m.kind})}else if(m){const F=E.roles.foil,L=E.roles.lead;yield*say(F,R.pick(['This is {m} all over again.','We said we would never talk about {m}.','You know what this reminds me of? {M}.','I still think about {m}. At night. With the lights on.','Is this going to be like {m}? Because I kept the receipts.']).replace('{m}',m.np).replace('{M}',m.np[0].toUpperCase()+m.np.slice(1)),{voice:false});yield*say(L,R.pick(['That was DIFFERENT.','We agreed that never happened.','Why do you remember everything?','That was one time. It was a bad time. But it was one.','And we learned nothing. Proudly.'])+' ^',{voice:true});ev('callback',{id:m.id,np:m.np})}}
    if(E.goal&&R.chance(.75)){yield*say(E.roles.foil,fresh('gask',LE.GOAL_ASK).replace('{goal}',E.goal),{voice:false});yield*say(E.roles.lead,fresh('gans',LE.GOAL_ANS)+' ^',{voice:true})}

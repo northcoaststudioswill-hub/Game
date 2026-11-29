@@ -30,7 +30,7 @@ const SEGQ={scoop:'Will June and Zeke go on an ice cream run tonight?',crashout:
 const SEGN={scoop:'an ice cream run',crashout:'a June crash-out',redpill:'the pill',hasbara:'the Department of Explaining',hanukkah:'the Hanukkah party',haters:"Haters' Hour",biz:"Brick's business",meeting:'a town meeting',beefday:"Beef's day",live:'a livestream',clerk:"the clerk's office",gary:'a Gary sentence',vern:"Vern's reviews",exile:'one of Mort\'s stories',date:'a date night',wheel:"Mort's wheel",timeline:'another timeline',lines:"Brick's betting lines",press:'a press conference',wreck:'a wrecked house',dome:'a Dome incident',garden:'a trip to the garden',jshow:"an episode of Who's That J?",wedding:'wedding planning',spawns:'a spawn report',drive:'a ride in the Yukon',soul:'a trip to the cellar',trial:'a hearing',idea:'a Brick idea',game:'a patch',pod:'a podcast',feud:'a Mort and Mayor fight',job:'a house call',sesh:'a sesh',camp:'a campaign meeting',ft:'a FaceTime',sav:'the light'};
 
 M.SEGN=SEGN;
-M.TYPEN={seg:'Which segments run',combo:'Combos',ideawin:"Brick's ideas",runner:'Running jokes',gen:'Written or improvised',callback:'Callbacks',share:'Ratings',appr:"The Mayor's approval",top:'Who talks most',burn:'Who gets insulted',big:'Who gets the big laugh',enter:'Walk-ins',bro:"Brick's bros",goal:'Episode goals',next:'Who shows up next',fallout:'Falling out',worse:'Worse terms',brickwin:'Season: Brick',patchto:'Season: the game',apprx:'Season: approval',tape:"Season: Sav's tape",cnt:'Season: the town',bizend:"Season: Brick's business"};
+M.TYPEN={exit:'Walk-outs',seg:'Which segments run',combo:'Combos',ideawin:"Brick's ideas",runner:'Running jokes',gen:'Written or improvised',callback:'Callbacks',share:'Ratings',appr:"The Mayor's approval",top:'Who talks most',burn:'Who gets insulted',big:'Who gets the big laugh',enter:'Walk-ins',bro:"Brick's bros",goal:'Episode goals',next:'Who shows up next',fallout:'Falling out',worse:'Worse terms',brickwin:'Season: Brick',patchto:'Season: the game',apprx:'Season: approval',tape:"Season: Sav's tape",cnt:'Season: the town',bizend:"Season: Brick's business"};
 function need(S){
  S.mem=S.mem||{rec:[],canon:[],n:0};
  S.stat=S.stat||{gy:4,gn:6,scn:20,ent:8,nobig:3,big:{},lines:{},share:[],bscn:4,bbro:30,top:{lead:16,foil:4,brick:1,other:1},up:5,down:5,eps:0};
@@ -76,7 +76,7 @@ function titleMarkets(S,E,L,e){const T=S.stat.top,t=T.lead+T.foil+T.brick+T.othe
  if(e.lead!=='brick'&&e.foil!=='brick')o.push({k:'brick',id:'brick',t:'Brick',p:T.brick/t});o.push({k:'other',t:'Somebody else',p:(T.other+(o.length<3?T.brick:0))/t});
  open(L,mk({q:'Who gets the most lines tonight?',dur:'ep',type:'top',opts:o}));
  if(e.lead&&e.foil&&e.lead!==e.foil){const rk=e.lead<e.foil?e.lead+'|'+e.foil:e.foil+'|'+e.lead,w=S.stat.pw||[9,20];open(L,mk({q:'Will '+nm(e.lead)+' and '+nm(e.foil)+' end tonight on worse terms than they started?',dur:'ep',type:'worse',rk,sum:0,tags:['worse'],opts:yn(w[0]/w[1],'Worse terms','Same or better')}))}}
-function sceneMarkets(S,E,L,e){if(e.mode==='ft')return;const r=mrng(S,E.evn*13+5),on=e.on.filter(id=>LE.CAST[id]&&!LE.CAST[id].silent),St=S.stat,kinds=r.shuffle(['burn','big','enter','bro','next','fallout']);let n=0;
+function sceneMarkets(S,E,L,e){if(e.mode==='ft')return;const r=mrng(S,E.evn*13+5),on=e.on.filter(id=>LE.CAST[id]&&!LE.CAST[id].silent),St=S.stat,kinds=r.shuffle(['burn','big','enter','bro','next','fallout','exit']);let n=0;
  for(const k of kinds){if(n>=(r.chance(.35)?2:1))break;
   if(k==='burn'&&on.length>=3){n++;open(L,mk({q:'Who gets insulted next?',dur:'now',type:'burn',tags:['burn'],opts:on.slice(0,5).map(id=>{let w=1;for(const o of on)if(o!==id){const rk=o<id?o+'|'+id:id+'|'+o;w+=Math.max(0,-(S.rel[rk]||0))*.25}return{k:id,t:nm(id),p:w}})}))}
   else if(k==='big'&&on.length>=2){n++;const none=clamp(St.nobig/St.scn*.75,.04,.5),o=on.slice(0,4).map(id=>({k:id,t:nm(id),p:((St.big[id]||0)+2)/((St.lines[id]||0)+30)}));let t=0;for(const x of o)t+=x.p;const rest=on.length>4?.09:.05;for(const x of o)x.p=x.p/t*(1-none-rest);
@@ -84,6 +84,7 @@ function sceneMarkets(S,E,L,e){if(e.mode==='ft')return;const r=mrng(S,E.evn*13+5
   else if(k==='enter'){n++;open(L,mk({q:'Will anybody else walk into this scene?',dur:'scene',type:'enter',tags:['enter'],opts:yn(clamp(St.ent/St.scn,.06,.9))}))}
   else if(k==='next'&&L.x.prevOn){n++;const cand=LE.CAST_IDS.filter(id=>!LE.CAST[id].silent||id==='gary'),id=r.pick(cand),inn=e.on.indexOf(id)>=0,b=nxStat(S,id)[inn?'s':'c'];
    open(L,mk({q:inn?'Will '+nm(id)+' still be around in the next scene?':'Will '+nm(id)+' turn up in the next scene?',dur:'scene',type:'next',who:id,tags:['next'],opts:yn(b[0]/b[1])}))}
+  else if(k==='exit'&&on.length>=2){n++;const f=St.exs||[1,8];open(L,mk({q:'Will anybody walk out before this scene ends?',dur:'scene',type:'exit',tags:['exit'],opts:yn(f[0]/f[1],'Somebody walks out','Everybody stays')}))}
   else if(k==='fallout'&&on.length>=2){n++;const f=St.fo||[2,10];open(L,mk({q:'Will two of them fall out with each other before this scene ends?',dur:'scene',type:'fallout',tags:['fallout'],opts:yn(f[0]/f[1],'Yes, somebody falls out','No, they hold it together')}))}
   else if(k==='bro'&&e.on.indexOf('brick')>=0){n++;const line=Math.max(1,Math.round(St.bbro/St.bscn))-.5;open(L,mk({q:"Brick says 'bro' over or under "+line+' times before the scene changes?',dur:'scene',type:'bro',b0:e.bro,line,tags:['bro'],opts:[{k:'over',t:'Over',p:.5},{k:'under',t:'Under',p:.5}]}))}}}
 /* what an event means for one market: a winning key, '__exp', or nothing yet */
@@ -102,6 +103,7 @@ function resolve(m,e,S,E){const t=e.t;switch(m.type){
  case'enter':if(t==='enter'&&!e.couch)return'y';if(t==='scene'||t==='end')return'n';break;
  case'goal':if(t==='goalres')return e.win?'y':'n';if(t==='end')return'__exp';break;
  case'bro':if(t==='scene'||t==='end')return(E.bro-m.b0)>m.line?'over':'under';break;
+ case'exit':if(t==='exit'&&!e.couch)return'y';if(t==='scene'||t==='end')return'n';break;
  case'next':if(t==='scene')return e.on.indexOf(m.who)>=0?'y':'n';if(t==='end')return'__exp';break;
  case'fallout':if(t==='rel'&&e.d<0)return'y';if(t==='scene'||t==='end')return'n';break;
  case'worse':if(t==='rel'&&e.k===m.rk)m.sum+=e.d;if(t==='end')return m.sum<0?'y':'n';break}}
@@ -134,8 +136,8 @@ function settle(S,L,m,k){m.res=k;const B=S.bank;if(!m.bet){m.st=k==='__void'?'vo
   h.type=m.type;if(h.st==='won'||h.st==='lost'){const bt=B.byType=B.byType||{},z=bt[m.type]=bt[m.type]||[0,0];z[1]++;if(h.st==='won'){z[0]++;B.streak=(B.streak||0)+1;B.bestStreak=Math.max(B.bestStreak||0,B.streak)}else B.streak=0}
  h.ans=(m.opts.find(o=>o.k===k)||{}).t||'';B.hist.unshift(h);if(B.hist.length>40)B.hist.length=40;ping(m.st,m)}
 /* which open markets a couch action materially interferes with */
-const VOID={makeup:['fallout','worse'],feud:['fallout','worse'],fight:['burn','big','bro','fallout','worse'],walkin:['enter','burn','big'],patch:['big','bro','game'],ft:['ft','big','bro'],booth:[],conf:[]};
-const CHAL=[['fightwith',220,x=>'Start a fight with '+nm(x)+' in it'],['patch2',180,()=>'Get Zeke to patch the game twice tonight'],['walk3',160,()=>'Make three people walk in tonight'],['boothsesh',260,()=>'Throw to the booth in the middle of a sesh'],['four',200,()=>'Fire four couch actions inside one scene'],['makeup2',170,()=>'Make people make up twice tonight'],['rant2',190,()=>'Make two people lose their shit tonight'],['dabsesh',150,()=>'Rip a dab in the middle of a sesh'],['kickx',200,x=>'Throw somebody out of a scene '+nm(x)+' is in']];
+const VOID={kick:['exit'],makeup:['fallout','worse'],feud:['fallout','worse'],fight:['burn','big','bro','fallout','worse'],walkin:['enter','burn','big'],patch:['big','bro','game'],ft:['ft','big','bro'],booth:[],conf:[]};
+const CHAL=[['fightwith',220,x=>'Start a fight with '+nm(x)+' in it'],['patch2',180,()=>'Get Zeke to patch the game twice tonight'],['walk3',160,()=>'Make three people walk in tonight'],['boothsesh',260,()=>'Throw to the booth in the middle of a sesh'],['four',200,()=>'Fire four couch actions inside one scene'],['makeup2',170,()=>'Make people make up twice tonight'],['rant2',190,()=>'Make two people lose their shit tonight'],['dabsesh',150,()=>'Rip a dab in the middle of a sesh'],['kickx',200,x=>'Throw somebody out of a scene '+nm(x)+' is in'],['confessx',230,x=>'Get '+nm(x)+' to confess something (press Somebody confesses right after they talk)']];
 function newChal(S){const r=mrng(S,515),c=r.pick(CHAL),x=r.pick(LE.TALKERS);return{type:c[0],reward:c[1],x,q:c[2](x),st:'open',n:0}}
 function chalEvent(S,L,e){const c=L.chal;if(!c||c.st!=='open')return;let win=false;
  if(c.type==='fightwith'&&e.t==='fight'&&(e.a===c.x||e.b===c.x))win=true;
@@ -146,6 +148,7 @@ function chalEvent(S,L,e){const c=L.chal;if(!c||c.st!=='open')return;let win=fal
  if(c.type==='makeup2'&&e.t==='couch'&&e.kind==='makeup'&&++c.n>=2)win=true;
  if(c.type==='rant2'&&e.t==='couch'&&e.kind==='rant'&&++c.n>=2)win=true;
  if(c.type==='dabsesh'&&e.t==='couch'&&e.kind==='dab'&&e.mode==='sesh')win=true;
+ if(c.type==='confessx'&&e.t==='confess'&&e.who===c.x)win=true;
  if(c.type==='kickx'&&e.t==='couch'&&e.kind==='kick'&&(L.x.on||[]).indexOf(c.x)>=0)win=true;
  if(win){c.st='won';S.bank.coin+=c.reward;S.bank.hist.unshift({ep:S.ep,q:'CHALLENGE: '+c.q,pick:'done',stake:0,pay:c.reward,st:'won'});L.x.bw++;L.x.bnet+=c.reward;ping('chal',c)}else if(e.t==='end')c.st='expired'}
 /* BRICK'S BOOK: props he calls on the show, priced from the same estimates as every other market */
@@ -250,7 +253,7 @@ function audience(S,E,L,e){const N=S.net,x=L.x,r=mrng(S,2024),has=k=>x.segs.inde
  if(N.low>=2&&N.eps>=5){N.low=0;N.cancels++;N.revive=1;N.approval=55;N.viewers=Math.round(N.viewers*.7);N.cult=clamp(N.cult+20,0,100);N.home=r.pick(['a streaming service nobody has heard of','an independent production, paid for by Brick','a rival network that picked it up out of spite','public access again, by popular demand']);
   L.x.cancelled=1;aw('Cancelled, then un-cancelled (number '+N.cancels+')');addMem(S,{np:'the time the show got cancelled',canon:1});N.feed.unshift({u:'@cancel_this_show',t:'they cancelled it. I did this. ...wait, why is it back. WHY IS IT BACK.',k:'post',ep:S.ep});ping('cancel',N.home)}
  return posts}
-M.ORDERS=[['theme',40,'Commission a plot'],['push',30,'More screen time for'],['guest',30,'Book a guest star'],['tone',35,'Lean the comedy'],['len',20,'Episode length'],['home',25,'Feature a location'],['rivalry',35,'Start a rivalry'],['holiday',50,'Holiday special'],['exp',60,'Experimental episode'],['clip',25,'Clip show'],['comeback',45,'Bring back an old storyline'],['segment',35,'Commission a segment',1],['crossover',50,'Feed crossover night',2],['finale',70,'Season finale',3]];
+M.ORDERS=[['theme',40,'Commission a plot'],['push',30,'More screen time for'],['guest',30,'Book a guest star'],['tone',35,'Lean the comedy'],['len',20,'Episode length'],['home',25,'Feature a location'],['rivalry',35,'Start a rivalry'],['holiday',50,'Holiday special'],['exp',60,'Experimental episode'],['clip',25,'Clip show'],['comeback',45,'Bring back an old storyline'],['segment',35,'Commission a segment',1],['crossover',50,'Feed crossover night',2],['finale',70,'Season finale',3],['build',120,'Build a new location',2]];
 M.order=function(S,k,v){need(S);const N=S.net,def=M.ORDERS.find(o=>o[0]===k);if(!def)return'no';if((def[3]||0)>N.tier&&!(k in N.order))return'locked';if(k in N.order){N.budget+=def[1];delete N.order[k];ping('order');return'off'}if(N.budget<def[1])return'broke';N.budget-=def[1];N.order[k]=v===undefined?1:v;ping('order');return'ok'};
 /* network orders become circumstances for the engine, never lines */
 M.direct=function(S){need(S);const N=S.net,d={},r=mrng(S,808);
@@ -261,6 +264,7 @@ M.direct=function(S){need(S);const N=S.net,d={},r=mrng(S,808);
  if(o.holiday){d.special='holiday';d.titlePre=r.pick(['A Very Mistake Bay Hanukkah: ','The Hanukkah One: ','Eight Nights Under The Dome: ']);d.card=['A MISTAKE BAY HOLIDAY SPECIAL','the network asked for one'];d.tone=d.tone||M.TONES.heart[1]}
  if(o.exp){d.special='exp';d.premise='gen';d.segs=Math.max(d.segs||0,4);d.tone=M.TONES.weird[1];d.card=d.card||['AN EXPERIMENTAL EPISODE','nobody approved this']}
  if(o.clip){const c=r.shuffle(S.arch.filter(a=>a.quote)).slice(0,3).map(a=>({ep:a.ep,title:a.title,who:a.quote.who,quote:a.quote.text}));if(c.length){d.clips=c;d.special=d.special||'clip'}}
+ if(o.build&&LE.PLACES&&LE.PLACES[o.build]&&!(S.town.built||{})[o.build]){S.town.built=S.town.built||{};S.town.built[o.build]=S.ep+1;d.opening=o.build;N.awards.push({ep:S.ep+1,t:'New location: '+LE.SETS[o.build]});addMem(S,{np:'the grand opening of '+LE.SETS[o.build].toLowerCase(),canon:1})}
  if(o.segment&&SEGN[o.segment])d.seg=o.segment;
  if(o.crossover){d.guest=LE.CAST[o.crossover]?o.crossover:'kyron';d.seg=d.seg||'pod';d.card=d.card||['CROSSOVER NIGHT','the feed came to Mistake Bay']}
  if(o.finale){d.finale=1;d.segs=Math.max(d.segs||0,5);d.titlePre=(d.titlePre||'')+'Season Finale: ';d.card=['SEASON FINALE','the network paid for this one'];d.boothOpen=["It's the season finale, Nigel.","Everything is at stake, Hal. Same as every week, only louder."]}
@@ -269,7 +273,7 @@ M.direct=function(S){need(S);const N=S.net,d={},r=mrng(S,808);
 
 /* ---------------- the event tap ---------------- */
 const newX=()=>({rs:{},on:null,prevOn:null,lines:{},big:{},quotes:[],segs:[],notes:[],evs:[],scenes:0,couch:0,fights:0,callbacks:0,aww:0,newPairs:0,scn:null,bw:0,bl:0,bnet:0,runner:null,title:'',prem:'',gen:false,guest:null,posts:null});
-function closeScene(S,E,x){const s=x.scn;if(!s)return;const St=S.stat;St.scn++;{const f=St.fo=St.fo||[2,10];f[1]++;if(s.neg)f[0]++;if(f[1]>400){f[0]/=2;f[1]/=2}}if(s.ent)St.ent++;if(!s.big)St.nobig++;if(s.brick){St.bscn++;St.bbro+=E.bro-s.bro0}
+function closeScene(S,E,x){const s=x.scn;if(!s)return;const St=S.stat;St.scn++;{const f=St.fo=St.fo||[2,10];f[1]++;if(s.neg)f[0]++;if(f[1]>400){f[0]/=2;f[1]/=2}}{const f=St.exs=St.exs||[1,8];f[1]++;if(s.ex)f[0]++;if(f[1]>400){f[0]/=2;f[1]/=2}}if(s.ent)St.ent++;if(!s.big)St.nobig++;if(s.brick){St.bscn++;St.bbro+=E.bro-s.bro0}
  if(St.scn>400){for(const k of['scn','ent','nobig','bscn','bbro'])St[k]=Math.round(St[k]/2)}x.scn=null}
 M.on=function(S,E,e){need(S);let L=M.live;if(!L||L.E!==E){/* a new episode: anything left unsettled from the last one is refunded */
   if(L)for(const m of L.markets)if(m.st==='open'&&m.bet)settle(S,null,m,'__void');L=M.live={E,x:newX(),markets:[],chal:null};if(M.opt.bets&&!E.dir.endless&&e.t==='start')L.chal=newChal(S)}
@@ -288,6 +292,7 @@ M.on=function(S,E,e){need(S);let L=M.live;if(!L||L.E!==E){/* a new episode: anyt
   case'sav':x.notes.push('A light came down for '+nm(e.who)+'.');x.evs.push({k:'sav',who:e.who});addMem(S,{np:e.first?'the guy in the light':'the light coming back for '+nm(e.who),canon:e.first,w:.8});break;
   case'job':x.notes.push('The Drain Daddies did '+nm(e.owner)+"'s house.");x.evs.push({k:'job',owner:e.owner});addMem(S,{np:'what they found in '+nm(e.owner)+"'s bathroom",w:.8,who:[e.owner],kind:'embarrassing'});break;
   case'fight':x.fights++;x.notes.push('The couch started a fight between '+nm(e.a)+' and '+nm(e.b)+'.');x.evs.push({k:'fight',a:e.a,b:e.b});addMem(S,{np:'the fight between '+nm(e.a)+' and '+nm(e.b),w:.9,who:[e.a,e.b],kind:'rivalry'});break;
+  case'exit':if(!e.couch&&x.scn)x.scn.ex=1;if(x.on){const i=x.on.indexOf(e.who);if(i>=0&&false)x.on.splice(i,1)}break;
   case'confess':addMem(S,{np:'what '+nm(e.who)+' confessed in episode '+S.ep,w:1.2,who:[e.who],kind:'secret'});x.notes.push(nm(e.who)+' confessed something.');break;
   case'couch':x.couch++;if(x.scn)x.scn.couch++;break;
   case'runner':if(e.i===0)x.runner=e.name;break;
