@@ -267,7 +267,7 @@ const ROOMS = OX ? {
 } : ST ? {
   // the Vaults under the forward cap (the Roll on the walls), and a spoke lift car, not connected: she is moved between them
   vaults: { x0: -6, x1: 6, z0: -13, z1: 0, h: 5.5, strip: 'cold', name: 'The Vaults' },
-  car: { x0: -2.8, x1: 2.8, z0: -31, z1: -25, h: 3.4, strip: 'amber', name: 'Spoke lift car', window: { side: 'x1', a0: -30, a1: -26, y0: .9, y1: 2.8 } },
+  car: { x0: -4, x1: 4, z0: -34, z1: -23, h: 4.2, strip: 'amber', name: 'Spoke lift car', window: { side: 'x1', a0: -32.5, a1: -24.5, y0: .9, y1: 3.2 } },
 } : MW ? {
   // Lowmarket on the Floor of Meridian: open sky (the drum overhead), storefront walls, Bulkhead Nine at z = -14
   square: { x0: -10, x1: 10, z0: -14, z1: 0, h: 40, open: true, floor: 'cobble', wallH: 4.5, holes: { z0: [{ a0: -3.5, a1: 3.5 }] } },
@@ -1332,13 +1332,13 @@ if (ST) {
   // Ruth Tender, Keeper of the Roll
   STS.ruth = humanoid({ suit: 0x2a4a4e, trim: 0x15262a, visor: 0xbfe6e0, stripe: 0xe8e4d8 }); STS.ruthS = { x: .9, z: -11.2, yaw: Math.PI, phase: 0 };
   // the lift car: handholds, a port onto the spoke shaft sliding past as it climbs
-  for (const sx of [-2.55, 2.55]) box(.06, .06, 5, M.beam, sx, 1.6, -28, level);
+  for (const sx of [-3.75, 3.75]) box(.06, .06, 10, M.beam, sx, 1.6, -28.5, level);
   const shaft = canvasTex(128, 512, (g, w, h) => { g.fillStyle = '#14171b'; g.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 64) { g.fillStyle = '#3a3f45'; g.fillRect(0, y, w, 10); g.fillStyle = '#d9a21b'; g.fillRect(10, y + 20, 30, 4); } }, true);
   STS.shaft = shaft; shaft.repeat.set(1, 3);
-  const sh = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 5), new THREE.MeshBasicMaterial({ map: shaft })); sh.position.set(3.6, 1.8, -28); sh.rotation.y = -Math.PI / 2; level.add(sh);
+  const sh = new THREE.Mesh(new THREE.PlaneGeometry(9, 6), new THREE.MeshBasicMaterial({ map: shaft })); sh.position.set(4.8, 2, -28.5); sh.rotation.y = -Math.PI / 2; level.add(sh);
   USES.push({ id: 'bell', x: .9, z: -11.2, r: 2.2, can: () => STS.phase === 'bell', use: stBell });
-  E({ id: 'car', trigger: () => STS.phase === 'car', cp: { x: 0, z: -26.5 },
-    spawn() { STS.ruslan = spawnEnemy('ruslan', 0, -30); spawnEnemy('convict', -1.6, -29.6); spawnEnemy('convict', 1.7, -29.4); enemies.forEach(e => { e.wake = 2.5; e.yaw = 0; }); },
+  E({ id: 'car', trigger: () => STS.phase === 'car', cp: { x: 0, z: -25.2 },
+    spawn() { STS.ruslan = spawnEnemy('ruslan', 0, -31); spawnEnemy('convict', -2.2, -30.4); spawnEnemy('convict', 2.3, -30.2); enemies.forEach(e => { e.wake = 2.5; e.yaw = 0; }); },
     start() {
       objective('The lift to the Spine');
       say('Four minutes from the Floor to the Spine. Three men in the car with me, and one of them hasn\'t stopped looking at me since the doors closed.',
@@ -1373,7 +1373,7 @@ function stBell() {
   say('His harness bell. Riggers wear them so the crew can hear where they are on the hull.',
     L('TENDER', 'You struck me.'), L('RUTH', 'I struck you so they\'d leave the rest of us alone. One day you\'ll understand it, and you\'ll hate that you do.'),
     L('RUTH', 'Wear it where they\'re sending you. Let somebody hear where you are.'),
-    { fn: () => stFade(() => { STS.phase = 'car'; player.x = 0; player.z = -26; player.yaw = Math.PI; G.input = true; camYaw = 0; }) });
+    { fn: () => stFade(() => { STS.phase = 'car'; player.x = 0; player.z = -25.2; player.yaw = Math.PI; G.input = true; camYaw = 0; }) });
 }
 function stFade(fn) { const f = $('flash'); f.style.background = '#000'; f.style.transition = 'opacity .6s'; f.style.opacity = 1; after(() => { fn(); f.style.opacity = 0; after(() => { f.style.background = '#ff2a1a'; f.style.transition = ''; }, 700); }, 700); }
 function stDescent() {
