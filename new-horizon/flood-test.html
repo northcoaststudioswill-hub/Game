@@ -24,7 +24,9 @@ body { margin: 0; background: var(--night); color: var(--ink); font-family: var(
 .clock { font-family: var(--mono); font-size: 1.6rem; color: var(--gold); line-height: 1; font-variant-numeric: tabular-nums; }
 .clock small { font-size: .68rem; color: var(--muted); margin-left: 6px; letter-spacing: .08em; text-transform: uppercase; }
 #deckName { font-family: var(--display); font-size: .82rem; letter-spacing: .08em; color: var(--ink); }
-.objective { font-size: .84rem; color: var(--muted); }
+.objective { font-size: .84rem; color: var(--muted); transition: opacity 1.2s; }
+.hud .card, #mini { transition: opacity .6s; }
+.calm-hide { opacity: 0 !important; }
 .objective b { color: var(--family); font-weight: 600; }
 .tr { top: calc(env(safe-area-inset-top, 0px) + 12px); right: max(12px, env(safe-area-inset-right, 0px)); display: grid; gap: 8px; justify-items: end; }
 .card { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; }
@@ -132,6 +134,8 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     <p>Find Noor and Ila. Help who you can. The lifeboats hang along the rails of the boat deck, Deck A, reached from the Atrium Deck by the aft stair or the forward crew stair. The grand staircase only goes as far as the atrium. Six boats, never enough seats, each lowering on its own clock. This is hard on purpose. Every run starts somewhere different.</p>
     <dl class="ctrl">
       <dt>WASD / arrows</dt><dd>Move. The camera follows where you walk.</dd>
+      <dt>Tab (hold)</dt><dd>Show what you're trying to do. It fades on its own to keep the screen clear.</dd>
+      <dt>M</dt><dd>Show or hide the deck map.</dd>
       <dt>Mouse</dt><dd>Look. Click the scene to lock the mouse, Esc to free it. Wheel for distance.</dd>
       <dt>E</dt><dd>Lead someone (up to 3, plus family). At a stair: go up. Hold at a jammed door to force it.</dd>
       <dt>Q</dt><dd>Point someone the way out. At a stair: go down.</dd>
@@ -1257,7 +1261,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     if (k === 'B') for (var bz = 2; bz < 19; bz += 3) box(g, 2, bz, 90, bz + 0.14, D.H - 0.1, 0.1, 0x8E6A2A);
     if (k === 'E' || k === 'D') for (var pz = 0; pz < 2; pz++) { var pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 86, 8), mat(k === 'E' ? 0x7A5A3A : 0x8A8E94)); pipe.rotation.z = Math.PI / 2; pipe.position.set(46, D.H - 0.25, 1.4 + pz * 0.25); g.add(pipe); }
     }
-    var wGeo = new THREE.PlaneGeometry(86, 18, 172, 4); wGeo.rotateX(-Math.PI / 2); wGeo.translate(46, 0, 10);
+    var wGeo = new THREE.PlaneGeometry(86, 18, 172, 4); wGeo.rotateX(-Math.PI / 2); wGeo.translate(46, 0, 0);
     var wMat = new THREE.MeshPhongMaterial({ color: 0x1A5F86, emissive: 0x05202F, specular: 0xBFE6FF, shininess: 110, transparent: true, opacity: 0.82, flatShading: true });
     wMat.onBeforeCompile = function (sh) {
       sh.uniforms.uT = WATER_T;
@@ -1266,7 +1270,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
         '#include <emissivemap_fragment>\nfloat cs = sin(vWp.x * 2.3 + uT * 1.7) * sin(vWp.z * 2.9 - uT * 1.3) + sin((vWp.x + vWp.z) * 4.1 + uT * 2.2) * 0.5;\ntotalEmissiveRadiance += vec3(1.0, 0.72, 0.42) * smoothstep(0.85, 1.4, cs) * 0.22 + vec3(0.25, 0.55, 0.7) * smoothstep(0.3, 1.2, cs) * 0.05;');
     };
     var water = new THREE.Mesh(wGeo, wMat);
-    g.add(water); D.water = water;
+    water.position.z = 10; g.add(water); D.water = water;
     D.lamps = [];
   });
   // ---- cabins and suites: lived in, left in a hurry
@@ -1430,6 +1434,8 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   }
   function thunder() { if (!AC || muted) return; var len = AC.sampleRate * 2.5, buf = AC.createBuffer(1, len, AC.sampleRate), d = buf.getChannelData(0), last = 0; for (var i = 0; i < len; i++) { last = (last + 0.04 * (Math.random() * 2 - 1)) / 1.04; d[i] = last * 6 * Math.pow(1 - i / len, 1.6); } var src = AC.createBufferSource(); src.buffer = buf; var lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 160 + Math.random() * 120; var g = AC.createGain(); g.gain.value = 0.9; src.connect(lp); lp.connect(g); g.connect(master); src.start(); }
   function dressTick(dk, t, dt) {
+    if (FURN.hch) { FURN.hch.visible = !CHAND.visible; FURN.hch.rotation.x = -THREE.MathUtils.degToRad(listDeg(t) * 0.75) + Math.sin(t * 0.9) * 0.03; FURN.hch.rotation.z = Math.sin(t * 0.7) * 0.03 + (G.lurch || 0) * 0.15 * Math.sin(t * 6); }
+    if (dk === 'E') FURN.needles.forEach(function (n, i) { n.rotation.z = 0.5 + i + Math.sin(t * (3 + i)) * 0.3 + Math.min(1.5, t / 200); });
     var D = DECKS[dk]; if (!D.dress) return;
     var dead = D.lamps.filter(function (L) { return L.dead; }).length / Math.max(1, D.lamps.length), flick = dead > 0 && Math.random() < 0.06 ? 0.4 : 1;
     D.dress.glowM.opacity = 0.75 * (1 - dead) * flick; D.dress.fanM.color.setRGB(1, 0.78, 0.5).multiplyScalar(0.25 + 0.75 * (1 - dead) * flick);
@@ -1485,6 +1491,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       if (Math.hypot(db.m.position.x - E.x, db.m.position.z - E.z) < 1.8) { G.seenThing[it.line] = 1; var met = !it.owner || G.metIds[it.owner] || it.owner === 'ila'; think(met ? it.line : ['Somebody\'s things. Somebody I never met.', 'Somebody packed that so carefully.'][Math.floor(Math.random() * 2)], true); }
     });
   }
+  var FURN = { needles: [] };
   var FIRE = { group: new THREE.Group(), flames: [] };
   for (var fi = 0; fi < 9; fi++) { var fl = new THREE.Mesh(new THREE.ConeGeometry(0.25 + Math.random() * 0.2, 0.9 + Math.random() * 0.6, 6), new THREE.MeshBasicMaterial({ color: fi % 2 ? 0xFF8A2A : 0xFFC04A, transparent: true, opacity: 0.85 })); fl.position.set(68 + (fi % 3) * 1.6, 0.5, 5.6 + Math.floor(fi / 3) * 1.2); FIRE.group.add(fl); FIRE.flames.push(fl); }
   FIRE.group.visible = false; DECKS.B.group.add(FIRE.group);
@@ -1492,6 +1499,57 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   var RUBBLE_C = RUBBLE.clone(); DECKS.C.group.add(RUBBLE_C);
   var CHAND = new THREE.Group(); for (var ch = 0; ch < 26; ch++) { var cm = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.25, 5), new THREE.MeshBasicMaterial({ color: 0xFFE7B0 })); cm.position.set(48 + (Math.random() - 0.5) * 3, 0.1, 10 + (Math.random() - 0.5) * 3); cm.rotation.set(Math.random() * 3, 0, Math.random() * 3); CHAND.add(cm); }
   var ring2 = new THREE.Mesh(new THREE.TorusGeometry(1.1, 0.08, 6, 24), mat(0xC79A3E)); ring2.rotation.x = Math.PI / 2 + 0.3; ring2.position.set(48, 0.2, 10); CHAND.add(ring2); CHAND.visible = false; DECKS.B.group.add(CHAND);
+
+  // ================= FURNISHING: atrium, dining, bar, bunks, engine, boat deck =================
+  function cyl(parent, x, y, z, r0, r1, h, c, seg) { var m = new THREE.Mesh(new THREE.CylinderGeometry(r0, r1, h, seg || 10), mat(c)); m.position.set(x, y + h / 2, z); parent.add(m); return m; }
+  function chair(parent, x, z, rot, c, tipped) { var g = new THREE.Group(); g.position.set(x, tipped ? 0.22 : 0, z); g.rotation.set(0, rot, tipped ? 1.45 : 0); parent.add(g); box(g, -0.2, -0.2, 0.2, 0.2, 0.42, 0.06, c); box(g, -0.2, 0.15, 0.2, 0.2, 0.42, 0.5, c); [[-0.17, -0.17], [0.17, -0.17], [-0.17, 0.17], [0.17, 0.17]].forEach(function (l) { box(g, l[0] - 0.02, l[1] - 0.02, l[0] + 0.02, l[1] + 0.02, 0, 0.42, 0x3A2418); }); return g; }
+  function palm(parent, x, z) { cyl(parent, x, 0, z, 0.22, 0.17, 0.45, 0x8A5A2A); cyl(parent, x, 0.45, z, 0.04, 0.05, 0.6, 0x5A4A2A); for (var i = 0; i < 7; i++) { var lf = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.8, 4), mat(0x3A6A3A)); var a = i / 7 * 6.28; lf.position.set(x + Math.cos(a) * 0.3, 1.1, z + Math.sin(a) * 0.3); lf.rotation.set(Math.sin(a) * 1.1, 0, -Math.cos(a) * 1.1); parent.add(lf); } }
+  function roundTable(parent, x, z, r, cloth) { cyl(parent, x, 0, z, 0.05, 0.12, 0.7, 0x3A2418); var top = cyl(parent, x, 0.7, z, r, r, 0.03, cloth, 18); cyl(parent, x, 0.5, z, r + 0.02, r + 0.02, 0.22, cloth, 18); var cand = cyl(parent, x, 0.73, z, 0.02, 0.02, 0.14, 0xF4EEDC, 6); var fl = new THREE.Mesh(new THREE.SphereGeometry(0.02, 6, 4), new THREE.MeshBasicMaterial({ color: 0xFFC060 })); fl.position.set(x, 0.89, z); parent.add(fl); for (var i = 0; i < 4; i++) { var a = i / 4 * 6.28 + 0.4; cyl(parent, x + Math.cos(a) * r * 0.65, 0.73, z + Math.sin(a) * r * 0.65, 0.1, 0.1, 0.01, 0xF6F2EA, 14); } return top; }
+  (function () {
+    var B = DECKS.B.group, Dg = DECKS.D.group, Eg = DECKS.E.group, A = DECKS.A.group, H = DECKS.B.H;
+    // --- grand atrium: gold pillars, palms, benches, a hanging chandelier
+    [[39, 5], [57, 5], [39, 15], [57, 15], [43, 5], [53, 5]].forEach(function (pp) { cyl(B, pp[0], 0, pp[1], 0.2, 0.22, H, 0xE6DCC4, 14); cyl(B, pp[0], 0, pp[1], 0.27, 0.27, 0.18, 0xC79A3E, 14); cyl(B, pp[0], H - 0.22, pp[1], 0.3, 0.24, 0.22, 0xC79A3E, 14); });
+    [[39.6, 6.2], [56.4, 6.2], [39.6, 13.8], [56.4, 13.8]].forEach(function (pp) { palm(B, pp[0], pp[1]); });
+    [[40.5, 4.4, 43.5], [52.5, 4.4, 56], [50, 15.4, 56]].forEach(function (bn) { var z0 = bn[1], z1 = z0 + 0.5; box(B, bn[0], z0, bn[2], z1, 0.35, 0.08, 0x6A2A30, true); box(B, bn[0], z0, bn[2], z1, 0, 0.35, 0x4A2C1C); box(B, bn[0], z0 < 10 ? z0 : z1 - 0.08, bn[2], z0 < 10 ? z0 + 0.08 : z1, 0.43, 0.45, 0x4A2C1C); });
+    var HCH = new THREE.Group(); HCH.position.set(50, H - 0.55, 10); B.add(HCH);
+    [1.1, 0.75, 0.4].forEach(function (r, i) { var t = new THREE.Mesh(new THREE.TorusGeometry(r, 0.035, 6, 28), mat(0xC79A3E)); t.rotation.x = Math.PI / 2; t.position.y = -i * 0.16; HCH.add(t); for (var c = 0; c < 10 - i * 2; c++) { var a = c / (10 - i * 2) * 6.28, cr = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.18, 5), new THREE.MeshBasicMaterial({ color: 0xFFE7B0 })); cr.position.set(Math.cos(a) * r, -i * 0.16 - 0.12, Math.sin(a) * r); cr.rotation.x = Math.PI; HCH.add(cr); } });
+    var cord = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.55, 4), mat(0xC79A3E)); cord.position.y = 0.27; HCH.add(cord);
+    var chGlow = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([0, -0.2, 0], 3)), new THREE.PointsMaterial({ map: GLOWTEX, size: 4.5, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: 0xFFD9A0, opacity: 0.7 })); HCH.add(chGlow);
+    FURN.hch = HCH;
+    // --- dining hall: cloths and chairs round the existing tables, a few knocked over
+    for (var dt2 = 0; dt2 < 2; dt2++) for (var dt3 = 0; dt3 < 3; dt3++) {
+      var tx = 30.5 + dt2 * 4, tz = 6.1 + dt3 * 3.5;
+      box(B, tx - 1.05, tz - 0.65, tx + 1.05, tz + 0.65, 0.5, 0.02, 0xF6F2EA);
+      for (var c2 = 0; c2 < 3; c2++) { var cx = tx - 0.7 + c2 * 0.7, tip = Math.random() < 0.25; chair(B, cx, tz - 0.95, 0, 0x6A2A30, tip); chair(B, cx, tz + 0.95, Math.PI, 0x6A2A30, Math.random() < 0.2); }
+      for (var pl = 0; pl < 4; pl++) cyl(B, tx - 0.6 + pl * 0.4, 0.52, tz + (pl % 2 ? 0.35 : -0.35), 0.1, 0.1, 0.01, 0xFFFFFF, 12);
+      cyl(B, tx, 0.52, tz, 0.02, 0.02, 0.16, 0xF4EEDC, 6);
+    }
+    // --- lounge bar: counter, back bar of bottles, stools
+    box(B, 20.6, 15.0, 27.6, 15.55, 0, 1.0, 0x4A2418, true); box(B, 20.5, 14.95, 27.7, 15.6, 1.0, 0.05, 0xC79A3E);
+    box(B, 20.6, 18.6, 27.6, 18.9, 0, 0.9, 0x3A1C12, true); box(B, 20.6, 18.6, 27.6, 18.9, 1.3, 0.04, 0x5A3020); box(B, 20.6, 18.6, 27.6, 18.9, 1.65, 0.04, 0x5A3020);
+    var mirB = new THREE.Mesh(new THREE.PlaneGeometry(6.8, 0.8), new THREE.MeshPhongMaterial({ color: 0x8A9AA0, specular: 0xFFFFFF, shininess: 100 })); mirB.position.set(24.1, 1.75, 18.88); mirB.rotation.y = Math.PI; B.add(mirB);
+    for (var bt = 0; bt < 22; bt++) { var shelf = bt % 2, bx2 = 20.9 + (bt >> 1) * 0.6 + Math.random() * 0.1; cyl(B, bx2, shelf ? 1.69 : 1.34, 18.75, 0.04, 0.045, 0.26, [0x2A6A3A, 0x7A3A1A, 0xD8C890, 0x3A2A5A, 0x8A2A2A][bt % 5], 8); }
+    for (var st = 0; st < 6; st++) { var sx = 21.3 + st * 1.1; cyl(B, sx, 0, 14.5, 0.04, 0.12, 0.72, 0xC79A3E, 8); cyl(B, sx, 0.72, 14.5, 0.2, 0.2, 0.08, 0x6A2A30, 12); }
+    for (var gl = 0; gl < 4; gl++) cyl(B, 21.5 + gl * 1.6, 1.05, 15.3, 0.035, 0.03, 0.1, 0xD8EEF0, 8);
+    // --- bunk halls: lockers, duffels, hammocks strung across the fore halls, a washing line
+    [[12, 3.2, 41.5], [12, 16.5, 41.5], [70, 3.2, 85.5], [70, 16.5, 85.5]].forEach(function (lk) { for (var lx = lk[0] + 0.3; lx < lk[2]; lx += 2.2) { box(Dg, lx + 1.0, lk[1] < 10 ? lk[1] : lk[1] - 0.35, lx + 1.4, lk[1] < 10 ? lk[1] + 0.35 : lk[1], 0, 1.5, 0x5A6A6A, true); } });
+    for (var du = 0; du < 16; du++) { var dg = new THREE.Mesh(new THREE.CapsuleGeometry(0.15, 0.4, 4, 8), mat([0x4A5A3A, 0x5A4A3A, 0x3A4A5A, 0x6A3A3A][du % 4])); dg.rotation.z = Math.PI / 2; dg.rotation.y = Math.random() * 3; dg.position.set(13 + Math.random() * 28, 0.15, du % 2 ? 7.5 + Math.random() * 0.8 : 11.5 + Math.random() * 0.8); Dg.add(dg); }
+    for (var hm = 0; hm < 5; hm++) { var hx = 72 + hm * 3; [4.5, 15.5].forEach(function (hz) { var hmk = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 1.8, 10, 1, true, 0, Math.PI), new THREE.MeshLambertMaterial({ color: 0xC8B890, side: THREE.DoubleSide })); hmk.rotation.set(0, 0, Math.PI / 2); hmk.rotation.order = 'ZYX'; hmk.position.set(hx, 1.15, hz); hmk.rotation.x = Math.PI; Dg.add(hmk); }); }
+    var line = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 14, 3), mat(0xDDDDDD)); line.rotation.z = Math.PI / 2; line.position.set(78, 1.45, 13.2); Dg.add(line);
+    for (var wl = 0; wl < 9; wl++) box(Dg, 71.5 + wl * 1.5, 13.18, 72.1 + wl * 1.5, 13.22, 1.0, 0.45, [0xE8E0D0, 0x8AA0B8, 0xC86A5A][wl % 3]);
+    // --- engine & boilers: gauges, valve wheels, catwalk rails, coal
+    [[45, 7], [45, 13], [55, 7], [55, 13]].forEach(function (bb, i) { for (var gg = 0; gg < 2; gg++) { var gauge = new THREE.Mesh(new THREE.CircleGeometry(0.11, 16), new THREE.MeshBasicMaterial({ color: 0xF4EEDC })); gauge.position.set(bb[0] - 0.9 + gg * 0.4, 1.55, bb[1] + (bb[1] < 10 ? 0.72 : -0.72)); gauge.rotation.y = bb[1] < 10 ? 0 : Math.PI; Eg.add(gauge); var nd = box(Eg, -0.005, -0.004, 0.005, 0.004, 0, 0.09, 0x1A1A1A); nd.position.set(gauge.position.x, 1.55, gauge.position.z + (bb[1] < 10 ? 0.01 : -0.01)); nd.rotation.z = 0.5 + i; FURN.needles.push(nd); } var vw = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.025, 6, 16), mat(0xA8322A)); vw.position.set(bb[0] + 1.4, 1.2, bb[1]); vw.rotation.y = Math.PI / 2; Eg.add(vw); });
+    for (var rl = 24; rl < 40; rl += 0.5) { box(Eg, rl, 2.9, rl + 0.04, 2.94, 0, 1.0, 0xA89A7A); } box(Eg, 24, 2.88, 40, 2.96, 0.98, 0.04, 0xC79A3E); box(Eg, 24, 2.88, 40, 2.96, 0.5, 0.03, 0xA89A7A);
+    [[10, 5.5], [16, 5.5], [10, 14.5], [16, 14.5]].forEach(function (cp) { var heap = new THREE.Mesh(new THREE.ConeGeometry(1.2, 0.8, 9), mat(0x1A1A1C)); heap.position.set(cp[0], 0.4, cp[1]); heap.scale.z = 0.7; Eg.add(heap); });
+    // --- boat deck: deck chairs in the rain, some blown over; the glass dome over the ballroom
+    for (var dc = 0; dc < 14; dc++) { var dx = 20 + dc * 4.8 + Math.random(), dz = dc % 2 ? 3.4 : 16.6; if (dx > 39 && dx < 59) continue; var dcg = new THREE.Group(), blown = Math.random() < 0.35; dcg.position.set(dx, blown ? 0.15 : 0, dz); dcg.rotation.set(blown ? 0.3 : 0, (dc % 2 ? 0 : Math.PI) + (Math.random() - 0.5) * 0.6, blown ? 1.3 : 0); A.add(dcg); box(dcg, -0.28, -0.7, 0.28, 0.3, 0.25, 0.04, 0x8A6A48); var back = box(dcg, -0.28, 0, 0.28, 0.04, 0, 0.7, 0x8A6A48); back.position.set(0, 0.55, 0.45); back.rotation.x = -0.6; box(dcg, -0.27, -0.69, 0.27, 0.29, 0.29, 0.03, [0x3A5A7A, 0xD8C8A8, 0x7A3A3A][dc % 3]); }
+    var domeGeo = new THREE.SphereGeometry(1, 28, 10, 0, Math.PI * 2, 0, Math.PI / 2);
+    var dome = new THREE.Mesh(domeGeo, new THREE.MeshPhongMaterial({ color: 0x9FC4E0, transparent: true, opacity: 0.1, depthWrite: false, side: THREE.DoubleSide, specular: 0xFFFFFF, shininess: 120 })); dome.scale.set(9, 3.2, 7); dome.position.set(49, DECKS.A.wallH, 10); A.add(dome);
+    for (var rb = 0; rb < 12; rb++) { var rib = new THREE.Mesh(new THREE.TorusGeometry(1, 0.008, 4, 24, Math.PI), mat(0xC79A3E)); rib.rotation.y = rb / 12 * Math.PI; rib.scale.set(9 * Math.abs(Math.cos(rb / 12 * Math.PI)) + 7 * Math.abs(Math.sin(rb / 12 * Math.PI)), 3.2, 1); rib.position.set(49, DECKS.A.wallH, 10); A.add(rib); }
+    [0.35, 0.7].forEach(function (h) { var hoop = new THREE.Mesh(new THREE.TorusGeometry(1, 0.01, 4, 40), mat(0xC79A3E)); hoop.rotation.x = Math.PI / 2; var k2 = Math.sqrt(1 - h * h); hoop.scale.set(9 * k2, 7 * k2, 1); hoop.position.set(49, DECKS.A.wallH + 3.2 * h, 10); A.add(hoop); });
+    [[44, 7], [48, 6], [53, 7], [44, 13], [49, 14], [54, 13]].forEach(function (tt) { roundTable(A, tt[0], tt[1], 0.55, 0xF6F2EA); chair(A, tt[0] - 0.8, tt[1], Math.PI / 2, 0xC79A3E, Math.random() < 0.4); chair(A, tt[0] + 0.8, tt[1], -Math.PI / 2, 0xC79A3E, Math.random() < 0.4); });
+  })();
+
   var FALLEN = new THREE.Group(); box(FALLEN, 58.6, 1.2, 64.4, 7.2, 0, 2.6, 0x1E2632, true); box(FALLEN, 58.5, 0.9, 64.5, 1.8, 0, 2.7, 0xC79A3E, true); FALLEN.visible = false; DECKS.A.group.add(FALLEN);
   var ITEMS = [
     { id: 'seeds', name: 'Greta\'s seed case', owner: 'greta', deck: 'E', x: 67, z: 14.5, color: 0x3A6A3A, thanks: 'My seeds! You went DOWN there for them? Three extinct strains, Ezra. Three.' },
@@ -1639,7 +1697,8 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   var KEYMAP = { arrowup: 'w', arrowdown: 's', arrowleft: 'a', arrowright: 'd' };
   window.addEventListener('keydown', function (ev) {
     var k = ev.key.toLowerCase(); k = KEYMAP[k] || k;
-    if (['w', 'a', 's', 'd', 'e', 'q', 'f', 'shift', ' '].indexOf(k) >= 0) ev.preventDefault();
+    if (['w', 'a', 's', 'd', 'e', 'q', 'f', 'shift', ' ', 'tab'].indexOf(k) >= 0) ev.preventDefault();
+    if (k === 'm' && !ev.repeat && G) G.showMap = !G.showMap;
     if (!keys[k] && !ev.repeat) tap(k);
     keys[k] = true;
   });
@@ -1820,7 +1879,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     G.followers.forEach(function (f) { slow = Math.min(slow, speedF(f) + 0.2); });
     var spd = 3.3 * (E.carrying ? 0.82 : 1) * (1 - 0.1 * G.carry.length) * Math.min(1, slow) * (1 - 0.045 * G.followers.length) * (1 - DIFF.wadeSlow * Math.min(dE, 1.4) / 1.4);
     if (swim) spd = 1.5;
-    var drift = listDeg(t) / 18 * 0.25;
+    var drift = listDeg(t) / 18 * 0.25; if (iz < 0) spd *= 1 - Math.min(0.4, Math.sin(pivot.rotation.x) * 1.6) * -iz;
     E.x += ix * spd * dt; E.z += iz * spd * dt + drift * dt * (il > 0 ? 0.3 : 0.12); E.vx = ix * spd; E.vz = iz * spd;
     collide(E); pushTrail(E);
     if (swim) G.breath -= dt / DIFF.breathSecs; else G.breath = Math.min(1, G.breath + dt * 0.3);
@@ -1972,16 +2031,22 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     });
     if (G.pleaT > 0 || open.length >= 2) return;
     G.pleaT = 9 + Math.random() * 7;
-    var cand = G.ents.filter(function (e) { var dd = dist(e, E); return alive(e) && !e.family && !e.plea && !e.pleaded && e.id !== 'rafael' && e.id !== 'amos' && e.deck === E.deck && dd > 4 && dd < 15 && !e.carried && !e.leader && (e.state === 'idle' || e.state === 'go' || e.state === 'panic') && G.followers.indexOf(e) < 0 && depthAt(e.deck, e.x, G.t) < 0.9; });
+    var cand = G.ents.filter(function (e) { var dd = dist(e, E); return alive(e) && !e.family && !e.plea && !e.pleaded && e.id !== 'rafael' && e.deck === E.deck && dd > 4 && dd < 15 && !e.carried && !e.leader && (e.state === 'idle' || e.state === 'go' || e.state === 'panic') && G.followers.indexOf(e) < 0 && depthAt(e.deck, e.x, G.t) < 0.9; });
     if (!cand.length) return;
-    var e = cand[Math.floor(Math.random() * cand.length)], kind = (has(e, 'child') || Math.random() < 0.4) ? 'hurt' : 'pinned';
+    var known = cand.filter(function (c) { return G.metIds[c.id] || G.led[c.id] || c.id === 'amos'; });
+    var e = (known.length && Math.random() < 0.35) ? known[Math.floor(Math.random() * known.length)] : cand[Math.floor(Math.random() * cand.length)], kind = (has(e, 'child') || Math.random() < 0.4) ? 'hurt' : 'pinned';
     e.pleaded = true; e.plea = { kind: kind, t: kind === 'pinned' ? 30 + Math.random() * 12 : 40, cd: 0, heard: true };
     if (kind === 'pinned') { e.state = 'pinned'; e.vx = e.vz = 0; } else { e.state = 'idle'; if (!has(e, 'injured')) e.traits = e.traits.concat(['injured']); }
     pleaMarks(e, true);
+    if (G.metIds[e.id] || e.id === 'amos') think(e.id === 'amos' ? 'That\'s Amos. That\'s AMOS under there.' : 'That\'s ' + e.name.split(' ')[0] + '. I know that voice.', true);
     if (G.ents.filter(function (x) { return x.plea; }).length >= 2 || G.followers.length) think(['Two of them. I can\'t... which one?', 'Somebody\'s screaming for help. Of course they are.', 'I can\'t carry everybody. I can\'t.', 'If I go back for them, do we make it?'][Math.floor(Math.random() * 4)]);
   }
   function pleaHud() {
-    var open = G.ents.filter(function (e) { return e.plea; }), el = $('pleas');
+    var open = G.ents.filter(function (e) { return e.plea && e.deck === G.ezra.deck && dist(e, G.ezra) < 12; }), el = $('pleas');
+    G.objT = (G.objT || 0) - 1 / 60; $('objective').classList.toggle('calm-hide', G.objT <= 0 && !keys.tab);
+    var wet = depthAt(G.ezra.deck, G.ezra.x, G.t); $('breathBox').classList.toggle('calm-hide', wet < 1.0 && G.breath > 0.98);
+    $('party').classList.toggle('calm-hide', !G.followers.length);
+    $('mini').parentNode.classList.toggle('calm-hide', !G.showMap);
     el.hidden = !open.length; if (!open.length) return;
     el.innerHTML = '<div class="h">Calling for help</div>' + open.map(function (e) { var far = e.deck !== G.ezra.deck ? deckShort(e.deck) : Math.round(dist(e, G.ezra)) + ' m'; return '<div>' + e.name.split(' ')[0] + ' · ' + (e.plea.kind === 'pinned' ? 'pinned' : 'hurt') + ' · ' + far + '</div>'; }).join('');
   }
@@ -2106,13 +2171,13 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     }
     sync(E, true); G.ents.forEach(function (e) { if (e.deck === E.deck || e.state === 'lost') sync(e, false); });
     if (E.deck === 'A') bandAnim(t, dt);
-    WATER_T.value = t * 3; var D = DECKS[E.deck], wp = D.water.geometry.attributes.position; dressTick(E.deck, t, dt); stormTick(E.deck, t, dt);
+    WATER_T.value = t * 3; DECKS[E.deck].water.rotation.x = -pivot.rotation.x; var D = DECKS[E.deck], wp = D.water.geometry.attributes.position; dressTick(E.deck, t, dt); stormTick(E.deck, t, dt);
     for (var i = 0; i < wp.count; i++) { var x = wp.getX(i), z = wp.getZ(i), dd = depthAt(E.deck, x, t); wp.setY(i, dd > 0.01 ? dd * VIS + Math.sin(x * 1.3 + t * 2.1 + z) * 0.03 * Math.min(1, dd) : -0.08); }
     wp.needsUpdate = true; D.water.geometry.computeVertexNormals();
     DEBRIS.forEach(function (db) { if (db.dk !== E.deck) return; var dd = depthAt(db.dk, db.x, t); db.m.visible = dd > 0.25; if (!db.m.visible) return; db.z = Math.min(17, db.z + dt * listDeg(t) / 18 * 0.08); db.m.position.set(db.x, dd * VIS - 0.08 + Math.sin(t * 1.7 + db.ph) * 0.04, db.z); db.m.rotation.set(Math.sin(t + db.ph) * 0.12, db.rot + t * 0.05, Math.cos(t * 1.3 + db.ph) * 0.1); });
     ITEMS.forEach(function (it) { if (!it.taken) it.mesh.children[it.mesh.children.length - 1].material.opacity = 0.5 + Math.sin(t * 4) * 0.3; });
     BOATS.forEach(function (b) { if (t >= b.time) { var k = Math.min(1, (t - b.time) / (b.failed ? 1.5 : 8)); b.mesh.position.y = b.baseY - k * 9; b.mesh.rotation.z = b.failed ? k * 1.2 : 0; b.mesh.visible = k < 1; } else { b.mesh.position.y = b.baseY; b.mesh.visible = true; } });
-    pivot.rotation.x = THREE.MathUtils.degToRad(listDeg(t) * 0.3); pivot.rotation.z = -THREE.MathUtils.degToRad(trimDeg(t) * 0.25);
+    pivot.rotation.x = THREE.MathUtils.degToRad(Math.min(t < BREAK ? 15 : 24, listDeg(t) * 0.8)); pivot.rotation.z = -THREE.MathUtils.degToRad(trimDeg(t) * 0.25);
     var hy = E.m.root.position.y + 1.15, H = D.H, cp = Math.cos(CAM.pitch), sp2 = Math.sin(CAM.pitch), bx = -Math.sin(CAM.yaw) * cp, bz = -Math.cos(CAM.yaw) * cp;
     var ox = Math.cos(CAM.yaw) * 0.25, oz = -Math.sin(CAM.yaw) * 0.25, dd2 = 0.2;
     for (; dd2 < CAM.dist; dd2 += 0.08) {
@@ -2128,7 +2193,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     lookV.set(E.x + Math.sin(CAM.yaw) * 0.8 + ox, D.y + hy - 0.1 - lift * 0.8, E.z + Math.cos(CAM.yaw) * 0.8 + oz);
     ship.localToWorld(lookV); camera.lookAt(lookV);
     var wade = depthAt(E.deck, E.x, t), mv = Math.hypot(E.vx, E.vz);
-    camera.rotateZ(Math.sin(t * 0.55) * 0.012 * (1 + listDeg(t) / 12) + listDeg(t) * 0.0035 + (G.lurch || 0) * 0.05 * Math.sin(t * 9));
+    camera.rotateZ(Math.sin(t * 0.55) * 0.012 * (1 + listDeg(t) / 12) + (G.lurch || 0) * 0.05 * Math.sin(t * 9));
     if (wade > 0.2 && wade < 1.5 && mv > 0.2) camera.position.y += Math.sin(t * 7) * 0.025 * Math.min(1, wade);
     E.m.root.visible = dd2 > 0.5;
   }
@@ -2137,7 +2202,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
 
   // ================= HUD =================
   function setObjective() {
-    var o = $('objective');
+    var o = $('objective'); G.objT = 9; o.classList.remove('calm-hide');
     if (!G.foundFamily) o.innerHTML = 'Find <b>Noor and Ila</b>. ' + (G.hint || '');
     else o.innerHTML = G.ezra.deck === 'A' ? 'Get your family into a <b>lifeboat</b>. They load along both rails.' : 'Get your family to the <b>boat deck</b>: aft stair or forward crew stair, from the Atrium Deck.';
   }
