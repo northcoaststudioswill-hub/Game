@@ -57,6 +57,20 @@ Nothing lives on Select.
   small building on the screenshot is really a basketball court, and the open shelter with picnic tables (the
   cat walks under its roof) stands where OpenStreetMap puts it. A real creek runs through Grove Park: the cat
   can wade it (slow, and soaked after), the geese own it, and Erin's glove is by the shelter.
+- **Heat (the wanted level).** Play quiet and nobody cares: sneak, loot, go home. Make a scene where people
+  can see it and five paws fill up at the top of the screen. It counts only if somebody saw it: fighting in
+  front of people, scratching a person or a leashed dog, taking a porch package, raiding bins or a picnic
+  basket with someone watching, hissing at people, or a driver swerving into a crash because of you.
+  1 NOTICED: grumps throw shoes, people shout where you went. 2 REPORTED: an animal control van drives to
+  where you were last seen. 3 ANIMAL CONTROL: two vans, faster officers who give up later. 4 MANHUNT: a
+  police car with a net joins, two officers per van, people come at you with brooms. 5 PEST SQUAD: three
+  vans, two police cars, the whole street. Get out of sight (hidden, up a tree, far from the red circle on
+  the minimap) and the paws blink while they search, then cool off. Scratching an officer stuns them, at a
+  price. Get home with heat on you and it pays MOST WANTED XP.
+- **The street kills.** A car, bus or truck going faster than about a third of town speed runs the cat over:
+  the run is over, whatever your health (NINE LIVES saves you once). A slow bump takes most of your health;
+  bikes hurt. Most drivers see you, brake hard and honk (sometimes swerving into a crash). The ones who will
+  not stop have a phone glowing in the windshield. Shoes, brooms and leashed dogs can knock you out too.
 - **Public map detail (OpenStreetMap).** On top of the screenshot trace, public OpenStreetMap geometry adds
   the creek, the woods (dense trees you can hide in), parking lots, park paths, the exact sports courts and
   the shelter. Only shapes are used: no names, no addresses.
@@ -130,6 +144,8 @@ src/world.js     the two maps (yard, city): boxes you bump into, things to searc
 src/game.js      rules: save, missions, the cat, fighting, animal AI, the trip, night, menus
 src/models.js    meshes: cast, animals, props, decorations; bakes each map into ground + scenery
 src/scenes.js    camera and 3D drawing
+src/traffic.js   cars, buses, trucks, bikes, police, people, accidents on the traced road network
+src/heat.js      heat (wanted level), deadly traffic, people who fight back
 src/ui.js        HUD and menus
 src/main.js      boot, loop, test hooks (window.__oc under automation)
 ```
@@ -167,6 +183,7 @@ node test/trip.js 8   a mediocre player (with real pathfinding) takes 8 trips; p
 node test/reach.js    flood-fills both maps: every bin, mission item, exit and spawn can be walked to
 node test/animals.js  skunk spray and stink, a goose chase, the near/far loot odds, climbing (dog can't,
                       raccoon can), an alley cat finding its way round a 280-wide building, BIG TOM, rain
+node test/heat.js     run over at speed, slow bumps, nine lives, heat only when witnessed, brooms, vans to the last-seen spot, cooling off
 node test/traffic.js  the road network, cars on the street, a hit, a driver braking, a garbage truck emptying
                       bins, a crash and the police coming, animal control, a kid, a dog on a leash, a grump,
                       a deer, the mail carrier, hiding under a car, a sprinkler, the ice cream truck, the night

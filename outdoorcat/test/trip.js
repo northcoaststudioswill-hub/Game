@@ -27,7 +27,7 @@ const {chromium}=require('playwright');const path=require('path');
      if(f%60===0){if(Math.hypot(C.x-lx,C.y-ly)<6&&!act){stuck++;side=-side;if(stuck>5){skip[b.id]=1;stuck=0}}else stuck=0;lx=C.x;ly=C.y}}
     let[dx,dy]=act?[0,0]:foe&&!hurt&&fd<40?[tx-C.x,ty-C.y]:step(tx,ty);if(stuck>2&&!act){const q=dx;dx=-dy*side+dx*.3;dy=q*side+dy*.3}
     keys(Math.abs(dx)>3?dx:0,Math.abs(dy)>3?dy:0);if(act&&K.KeyZ&&!R.search&&f%10===0){K.KeyZ=false}o.step(1/60,1)}
-   K.KeyZ=false;keys(0,0);const r=R.result||{};out.push({end:state,t:Math.round(R.t),kills:R.kills,minhp:Math.round(minhp),hits,carried:R.pack.length,val:r.val||0,lvl:o.SV().lvl,searched:Object.keys(R.looted).length});
+   K.KeyZ=false;keys(0,0);const r=R.result||{};out.push({end:state,t:Math.round(R.t),kills:R.kills,minhp:Math.round(minhp),hits,carried:R.pack.length,val:r.val||0,lvl:o.SV().lvl,searched:Object.keys(R.looted).length,cause:r.cause||(r.caught?"caught":undefined),heat:R.heatPeak});
    K.KeyZ=true;o.step(1/60,80);K.KeyZ=false;o.step(1/60,3)}
   return{out,stash:o.SV().stash,lvl:o.SV().lvl}},n);
  for(const r of res.out)console.log(JSON.stringify(r));console.log('after',n,'trips: level',res.lvl,JSON.stringify(res.stash));
