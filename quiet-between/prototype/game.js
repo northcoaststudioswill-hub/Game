@@ -2855,6 +2855,7 @@ $('again').onclick = () => location.reload();
   if (NEXT) { $('next').hidden = false; $('next').textContent = NEXT[1]; $('next').onclick = () => { location.hash = NEXT[0]; }; } }
 if (QS.has('auto')) setTimeout(function w() { if (player.ready) begin(); else setTimeout(w, 200); }, 100);
 
+
 function restartEncounter() {
   const e = G.enc; player.hp = 100; player.state = 'idle'; G.input = true; player.vx = player.vz = 0;
   if (HB) HBS.filter = Math.max(HBS.filter, .5);
@@ -3928,6 +3929,7 @@ function merSeen() { const n = ['statue', 'ball', 'spoke'].filter(k => MER.seen[
 
 if (MF) MH.intro = () => {
   objective('Walk the Floor · 0 of 3 · the Gardens, the kids with the ball, Spoke Seven');
+  if (ARRIVE) { say({ spoke: 'Back on the Floor. Your knees remember gravity a second before you do.', stair: 'Up from the gallery. Sky over my head again, if you can call it sky.', cap: 'The tram drops me at the street\'s head. The Floor, rising either side, like always.' }[ARRIVE] || 'The Floor.'); hint('Spoke Seven, the hull stair and the cap tram connect the rest of Meridian', 6); return; }
   say('The Floor. Six hundred thousand people living on the inside of a drum that turns once every two minutes.',
     'Look up. That isn\'t sky. That\'s somebody\'s roof, six kilometres away, upside down, and they think we\'re the ones upside down.',
     'Day off. The Council calls it a day off. I call it a walk where people want photographs.');
@@ -4127,6 +4129,31 @@ if (SP) { MH.intro = () => { objective('Ride Spoke Seven up to the Spine'); say(
 if (HU) { MH.intro = () => { objective('Watch Harbor pass under a port · The Litter · The Listening, aft'); say('The port gallery. Down here the hull is the floor, and the floor has windows in it.', 'Everything out there goes round once every two minutes. Wait, and it all comes back.'); }; MH.update = hullTick; }
 if (VA) { MH.intro = () => { objective('Structure · Records · The Vaults'); say('Forward, toward the cap. Structure first: drawings, records, Lindqvist\'s people.', 'Then the Vaults, where I was born, more or less.'); }; MH.update = vaultsTick; }
 
+// ---- Meridian as one place: travel points between the Floor, the Spine, the Port Gallery and the forward cap.
+// Leaving fades to black and loads the next place; arriving skips the title, fades back in, and puts her at the matching spot.
+const ARRIVE = (() => { try { const a = sessionStorage.getItem('qb-arrive'); sessionStorage.removeItem('qb-arrive'); return a; } catch (e) { return null; } })();
+function travel(hash, arrive, line) { if (G.travelling) return; G.travelling = true; G.input = false; try { sessionStorage.setItem('qb-arrive', arrive); } catch (e) { }
+  if (line) say(line); SFX.door && SFX.door(); $('fade').classList.add('on'); setTimeout(() => { location.hash = hash; }, 1100); }
+if (ARRIVE) { $('fade').style.transition = 'none'; $('fade').classList.add('on'); setTimeout(function w() { if (player.ready) { begin(); requestAnimationFrame(() => { $('fade').style.transition = ''; $('fade').classList.remove('on'); }); } else setTimeout(w, 150); }, 50); }
+const TRAVEL = [];
+function travelPoint(id, x, z, r, label, go, signText, sign) { USES.push({ id, x, z, r, label: () => `${KEY.use}: ${label}`, can: () => !G.travelling, use: go }); TRAVEL.push(id);
+  if (sign) { const sg = new THREE.Mesh(new THREE.PlaneGeometry(2.4, .45), new THREE.MeshBasicMaterial({ map: signTex(signText, '#101418', '#9fd2ff', 512, 96, 30), color: new THREE.Color(1.3, 1.3, 1.3) })); sg.position.set(...sign.p); sg.rotation.y = sign.ry; level.add(sg); } }
+if (MF) {
+  // Spoke Seven's foot, the hull stair off the promenade, the forward-cap tram at the street's head
+  travelPoint('go-spine', 0, -436, 2.6, 'ride Spoke Seven up to the Spine', () => travel('spine', 'spoke', 'Spoke Seven. Four minutes up, and the floor gets lighter all the way.'), 'SPOKE SEVEN · LIFT TO THE SPINE', { p: [0, 3.2, -438.5], ry: 0 });
+  box(2.6, 3.2, .3, M.beam, 13.85, 1.6, -40, level); box(.2, 3.2, 2.6, M.beam, 13.7, 1.6, -38.6, level); box(.2, 3.2, 2.6, M.beam, 13.7, 1.6, -41.4, level);
+  { const d = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 2.6), new THREE.MeshBasicMaterial({ color: 0x0a0c0e })); d.position.set(13.7, 1.3, -40); d.rotation.y = -Math.PI / 2; level.add(d); }
+  travelPoint('go-hull', 12.8, -40, 2, 'take the hull stair down to the port gallery', () => travel('hull', 'stair', 'Down the hull stair. Forty steps and then the floor has windows in it.'), 'HULL STAIR · PORT GALLERY', { p: [13.6, 3.4, -40], ry: -Math.PI / 2 });
+  { const g = new THREE.Group(); g.position.set(-8, 0, 22); level.add(g); box(4.2, .15, 2.2, M.beam, 0, 2.9, 0, g); for (const x of [-1.9, 1.9]) box(.12, 2.9, .12, M.beam, x, 1.45, -.9, g); box(3.4, .45, .5, LEDGE, 0, .25, -.8, g); }
+  travelPoint('go-vaults', -8, 23, 2.4, 'take the tram to the forward cap · Structure and the Vaults', () => travel('vaults', 'cap', 'The forward-cap tram. Six stops, and every one of them a little richer.'), 'FORWARD CAP TRAM · STRUCTURE · VAULTS', { p: [-8, 3.3, 21.95], ry: 0 });
+  if (ARRIVE === 'spoke') { player.x = 0; player.z = -428; player.yaw = 0; camYaw = Math.PI; }
+  if (ARRIVE === 'stair') { player.x = 11.2; player.z = -40; player.yaw = -Math.PI / 2; camYaw = Math.PI / 2; }
+  if (ARRIVE === 'cap') { player.x = -8; player.z = 20.5; player.yaw = Math.PI; camYaw = 0; }
+}
+if (SP) { travelPoint('go-floor', 0, 0, 2.6, 'ride Spoke Seven down to the Floor', () => travel('meridian', 'spoke', 'Down. My knees are going to have opinions about this.')); USES[USES.length - 1].can = () => G.zeroG && !G.travelling; }
+if (HU) travelPoint('go-floor', 0, -1.5, 2.2, 'take the stair up to the Floor', () => travel('meridian', 'stair', 'Up the stair. The floor stops having windows in it.'), 'STAIR · THE FLOOR', { p: [0, 3, -.18], ry: 0 });
+if (VA) travelPoint('go-floor', 0, -1.5, 2.2, 'take the tram back to the Floor', () => travel('meridian', 'cap', 'The tram home. It gets less rich every stop.'), 'TRAM · THE FLOOR', { p: [0, 3, -.18], ry: 0 });
+
 // ---- the world tick
 function worldTick(dt) { walkersTick(dt); interiorTick(dt); terrainTick(dt); spaceTick(dt); effectsTick(dt); meridianTick(dt); }
 
@@ -4237,7 +4264,7 @@ const endFloat = e => { if (e.pointerId === stick.id) { stick.id = null; stick.x
 canvas.addEventListener('pointerup', endFloat, { capture: true }); canvas.addEventListener('pointercancel', endFloat, { capture: true });
 
 // ---- context label on USE, charge ring on STRIKE
-const VERB = id => !id ? 'USE' : /^talk|^b-(marg|tobias|gauge|idris)/.test(id) ? 'TALK' : /^gear/.test(id) ? 'GEAR' : id === 'ledger' ? 'LEDGER' : /^drop/.test(id) ? 'DROP' : /^lock/.test(id) ? 'CUT' : id === 'crate' ? 'OPEN'
+const VERB = id => !id ? 'USE' : /^go-/.test(id) ? 'GO' : /^talk|^b-(marg|tobias|gauge|idris)/.test(id) ? 'TALK' : /^gear/.test(id) ? 'GEAR' : id === 'ledger' ? 'LEDGER' : /^drop/.test(id) ? 'DROP' : /^lock/.test(id) ? 'CUT' : id === 'crate' ? 'OPEN'
   : id === 'lantern' ? 'LIGHT' : id === 'seal' ? 'SEAL' : id === 'relay' ? 'POWER' : /logs|charter/.test(id) ? 'READ' : id === 'panel' ? 'DOOR' : id === 'console' ? 'BURN' : /^civ/.test(id) ? 'HELP' : 'TAKE';
 let uiT = 0;
 function uiTick(dt) {
