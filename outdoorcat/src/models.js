@@ -20,7 +20,7 @@ function buildMeshes(){let b;
  b=new MB();b.box(0,0,0,1,1,1,'#ffffff');MESH.cube=b.done();
  b=new MB();b.sph(0,0,0,1,1,1,8,6,'#ffffff');MESH.sph=b.done();
  b=new MB();b.cyl(0,0,0,1,1,1,8,'#ffffff');MESH.cyl=b.done();
- buildCast();buildAnimals();buildProps();buildDecor();buildTraffic();
+ buildCast();buildAnimals();buildProps();buildDecor();buildTraffic();buildNeighbors();
  for(const M of[HOME,CITY])buildMap(M)}
 
 /* ---------- the people, and Louie (as in Rootdeep 64's models.js) ---------- */
@@ -170,7 +170,7 @@ function buildDecor(){let b;const D=(id,f)=>{b=new MB();f(b);DM[id]=b.done()};
  D('acorns',b=>{for(let i=0;i<7;i++){const a=i*2.4,r=i<4?3.4:1.4,y=i<4?1.6:4.2;b.sph(Math.cos(a)*r,y,Math.sin(a)*r,1.9,2.2,1.9,6,4,'#a86a30','#c88a48');b.cyl(Math.cos(a)*r,y+1.4,Math.sin(a)*r,2,1.4,1.2,6,'#6a4020','#8a5a30')}});
  D('ftoy',b=>{b.box(0,1,0,7,2,7,'#6a4a2a');b.xf(0,2,0,0,0,.25).cyl(0,0,0,.5,.3,22,4,'#c8a060').rst();b.box(-5.6,19,0,.3,7,.3,'#e8e0d0');for(const[dx,c]of[[-1.6,'#58a8f8'],[0,'#f070a8'],[1.6,'#ffd94d']])b.sph(-5.6+dx,13.6,0,1,3,1.6,5,4,c,'#ffffff')});
  D('capline',b=>{for(let i=0;i<7;i++)b.cyl(-15+i*5,0,Math.sin(i*1.3)*1.5,2,2,.7,8,i%2?'#c8c8d0':'#ffd94d','#ffffff')});
- D('fishline',b=>{for(const x of[-16,16])b.cyl(x,0,0,1,.8,18,5,'#5a3a20','#7a5230');b.box(0,17,0,32,.3,.3,'#e8e0d0');for(let i=0;i<5;i++){const x=-12+i*6;b.box(x,13.6,0,.5,6,.5,'#e8e0d0');for(let j=0;j<3;j++)b.box(x,11.6+j*1.8,0,3-j*.6,.5,.5,'#e8e0d0');b.sph(x,16.4,0,1,1,.6,5,3,'#e8e0d0')}})}
+ D('fishline',b=>{for(const x of[-16,16])b.cyl(x,0,0,1,.8,18,5,'#5a3a20','#7a5230');b.box(0,17,0,32,.3,.3,'#e8e0d0');for(let i=0;i<5;i++){const x=-12+i*6;b.box(x,13.6,0,.5,6,.5,'#e8e0d0');for(let j=0;j<3;j++)b.box(x,11.6+j*1.8,0,3-j*.6,.5,.5,'#e8e0d0');b.sph(x,16.4,0,1,1,.6,5,3,'#e8e0d0')}});buildNbDecor(D)}
 
 /* ---------- baking a map ----------
    The ground and everything standing on it are baked into tiles 700 units across; only tiles near the camera

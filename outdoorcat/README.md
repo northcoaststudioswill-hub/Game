@@ -57,6 +57,27 @@ Nothing lives on Select.
   small building on the screenshot is really a basketball court, and the open shelter with picnic tables (the
   cat walks under its roof) stands where OpenStreetMap puts it. A real creek runs through Grove Park: the cat
   can wade it (slow, and soaked after), the geese own it, and Erin's glove is by the shelter.
+- **The neighbors.** Will's cast from the other games on the shelf live on the street now, each in a real
+  house on the map, and keep a day: they walk the sidewalks to work, the parks, the plaza and home (two
+  different days, alternating), and talk to each other when they meet.
+  GAS GUY (North Coast Knockout; unimpressed since forever) rates passing cars at the drive-thru; his
+  hearts are stars. CORBIN (Knockout; can I get a kiss) asks everyone at the plaza and the thrift store.
+  MAMA (Knockout; runs on no sleep) pushes Bean's stroller round the block and the playground. LIL BOTTIE
+  (Knockout's robot rapper; the feed) is a six-wheeled sidewalk delivery robot: he leaves packages on
+  porches near you and, until he likes you, takes any lying about. RANGER (Sprouts / Rootdeep; keeps the
+  paths) patrols the parks, with a flashlight after dark. SCOUT (catalogues everything) watches animals at
+  the creek and the parks. PIP (a Sprouts town kid) plays at the playgrounds. THE ELDER sits on her porch
+  across the street and remembers LANTERN, the cat who kept this street before you.
+  Walk up and press A to meow at them. Each has three asks (hand things over from your mouth, find a
+  lost thing out there, chase something off, walk quietly by the stroller, chase things off where Scout or
+  Bottie can see, get three paws of heat for Bottie's feed, touch Ranger's trail markers, let Pip tag you),
+  then small favours forever. The last ask of each gives something for the yard; the Elder's gives you
+  Lantern's OLD COLLAR. Five hearts each: saying hi once a trip and every ask raise them; scratching them
+  or making a scene in front of them lowers them. 2 hearts: they stop reporting you. 3: they feed you once
+  a trip. 4: their perk (Gas Guy and Corbin stall animal control officers; Mama's MOM VOICE scatters every
+  animal when you get hurt near her; Bottie warns you of vans; Ranger's flashlight sends coyotes and dogs
+  off; Scout's field glasses put every animal near you on the map; Pip points animal control the wrong way;
+  the Elder's porch cools your heat fast).
 - **Heat (the wanted level).** Play quiet and nobody cares: sneak, loot, go home. Make a scene where people
   can see it and five paws fill up at the top of the screen. It counts only if somebody saw it: fighting in
   front of people, scratching a person or a leashed dog, taking a porch package, raiding bins or a picnic
@@ -146,6 +167,7 @@ src/models.js    meshes: cast, animals, props, decorations; bakes each map into 
 src/scenes.js    camera and 3D drawing
 src/traffic.js   cars, buses, trucks, bikes, police, people, accidents on the traced road network
 src/heat.js      heat (wanted level), deadly traffic, people who fight back
+src/neighbors.js the neighbors: who they are, their houses, days, talk, asks, friendship, looks
 src/ui.js        HUD and menus
 src/main.js      boot, loop, test hooks (window.__oc under automation)
 ```
@@ -183,6 +205,7 @@ node test/trip.js 8   a mediocre player (with real pathfinding) takes 8 trips; p
 node test/reach.js    flood-fills both maps: every bin, mission item, exit and spawn can be walked to
 node test/animals.js  skunk spray and stink, a goose chase, the near/far loot odds, climbing (dog can't,
                       raccoon can), an alley cat finding its way round a 280-wide building, BIG TOM, rain
+node test/neighbors.js houses, a whole day on the sidewalks, asks of each kind, friends not reporting, feeding, the old collar
 node test/heat.js     run over at speed, slow bumps, nine lives, heat only when witnessed, brooms, vans to the last-seen spot, cooling off
 node test/traffic.js  the road network, cars on the street, a hit, a driver braking, a garbage truck emptying
                       bins, a crash and the police coming, animal control, a kid, a dog on a leash, a grump,
@@ -199,7 +222,7 @@ From Will: it is Will and Erin's cat; Marcus lives next door. Kept from the othe
 with "Bro. I got an idea." and hates everything; the map is Will's real neighborhood from his screenshot; Louie is the dog; Will's phone (SELFIE FLASH) is the
 thing he loses at the diner.
 
-**Claude's placeholders — rename or cut freely:** OPIE the opossum; BIG TOM; THE CROW; THE DUMPSTER KING; every street and place name on the map (the shapes are real, the names are invented at Will's word); every line of dialogue and
+**Claude's placeholders — rename or cut freely:** OPIE the opossum; BIG TOM; LANTERN (the Elder's old cat) and every neighbor's asks and new lines (their names, looks, moves and catchphrases come from Knockout, Sprouts, Sproutwild and Rootdeep); THE CROW; THE DUMPSTER KING; every street and place name on the map (the shapes are real, the names are invented at Will's word); every line of dialogue and
 all mission and decoration names; the title "Outdoor Cat".
 
 ## Honest state (v0.1)

@@ -21,6 +21,7 @@ function heatStart(){RUN.heat=0;RUN.heatSeen=null;RUN.heatUnseen=0;RUN.heatPeak=
 function witness(x,y,r){r=r||150;if(Math.hypot(x-C.x,y-C.y)<20&&C.sneak&&hideSpot(RUN.M,C.x,C.y)&&!(C.stink>0))r*=.3;
  let b=null,bd=1e9;
  for(const p of RUN.peds||[]){if(p.gone||p.stunT>0)continue;const d=Math.hypot(p.x-x,p.y-y);if(d<r&&d<bd&&mapLOS(RUN.M,p.x,p.y,x,y)){b=p;bd=d}}
+ if(!b)for(const n of RUN.npcs||[]){if(n.hidden||nbLv(n.id)>=2)continue;const d=Math.hypot(n.x-x,n.y-y);if(d<r&&d<bd&&mapLOS(RUN.M,n.x,n.y,x,y)){b=n;bd=d}}
  if(!b)for(const v of RUN.vehs||[]){if(v.gone||v.kind==='bike'||v.wreck)continue;const d=Math.hypot(v.x-x,v.y-y);if(d<r*(v.kind==='van'||v.kind==='police'?1.2:.7)&&d<bd&&mapLOS(RUN.M,v.x,v.y,x,y)){b=v;bd=d}}
  return b}
 function heatAdd(n,why){const lv0=heatLv();RUN.heat=Math.min(5.99,(RUN.heat||0)+n);RUN.heatSeen={x:C.x,y:C.y};RUN.heatUnseen=0;const lv=heatLv();
@@ -29,7 +30,7 @@ function heatAdd(n,why){const lv0=heatLv();RUN.heat=Math.min(5.99,(RUN.heat||0)+
   snd(520+lv*90,.12,300,'square',.04);setTimeout(()=>snd(520+lv*90,.12,300,'square',.04),160)}}
 /* something only counts if somebody saw it */
 function crime(n,x,y,kind,line){if(!RUN||C.down)return false;const cd=RUN.crimeCd||(RUN.crimeCd={});if(cd[kind]>RUN.t)return false;const w=witness(x,y,160);if(!w)return false;
- cd[kind]=RUN.t+(kind==='fight'?1.2:.5);if(w.ped&&line)pedSay(w,line,'#ff8a7a');else if(!w.ped&&line&&Math.hypot(w.x-C.x,w.y-C.y)<330)ftxt(w.x,w.y,line,'#ff8a7a');heatAdd(n,line);return true}
+ cd[kind]=RUN.t+(kind==='fight'?1.2:.5);if(w.B)nbRel(w.id,-.08,true);if(w.ped&&line)pedSay(w,line,'#ff8a7a');else if(!w.ped&&line&&Math.hypot(w.x-C.x,w.y-C.y)<330)ftxt(w.x,w.y,line,'#ff8a7a');heatAdd(n,line);return true}
 
 /* each frame: who sees you, the hunt, cooling off */
 function heatUpdate(dt){if(!RUN||RUN.heat===undefined)heatStart();const lv=heatLv();
@@ -84,7 +85,7 @@ function scratchPed(p,dog){
  if(p.type==='kid'){p.state='cry';p.t3=0;pedSay(p,'WAAAH!','#ff8a7a');p.cool=40;return}
  if(p.type==='jogger'||Math.random()<.4&&p.type!=='grump'){p.state='flee';p.t3=0;pedSay(p,'GET IT AWAY FROM ME!','#ff8a7a');p.cool=30;return}
  p.state='angry';p.t3=0;p.angry=1;pedSay(p,'OH, YOU LITTLE...','#ff8a7a')}
-function clawPeds(rg){let any=false;for(const p of RUN.peds||[]){if(p.gone||p.home)continue;const g=p.dog;
+function clawPeds(rg){let any=false;for(const n of RUN.npcs||[]){if(n.hidden)continue;const dx=n.x-C.x,dy=n.y-C.y,d=Math.hypot(dx,dy);if(d>rg+4||(d>4&&(dx*C.ax+dy*C.ay)/d<.35)||n.hitT>RUN.t)continue;n.hitT=RUN.t+.8;nbScratch(n);any=true}for(const p of RUN.peds||[]){if(p.gone||p.home)continue;const g=p.dog;
   for(const [x,y,dog] of g?[[g.x,g.y,true],[p.x,p.y,false]]:[[p.x,p.y,false]]){const dx=x-C.x,dy=y-C.y,d=Math.hypot(dx,dy);if(d>rg+4)continue;if(d>4&&(dx*C.ax+dy*C.ay)/d<.35)continue;
    if(p.hitT>RUN.t)break;p.hitT=RUN.t+.6;scratchPed(p,dog);any=true;break}}return any}
 /* people who have had enough: a broom, a thrown shoe. Run, or it ends badly */

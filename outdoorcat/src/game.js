@@ -44,7 +44,7 @@ const SAVEKEY='outdoorcat-v1';
 function freshSave(){const m={};for(const w in MISSIONS)m[w]={ix:0,given:false,prog:0};
  return{v:1,cat:null,xp:0,lvl:1,skills:{},stash:{},m,deco:{owned:{},placed:[]},stats:{trips:0,home:0,ko:0,kills:{},best:0}}}
 let SV=freshSave();
-function svLoad(){try{const s=JSON.parse(localStorage.getItem(SAVEKEY)||'null');if(s&&s.v===1){const f=freshSave();SV=Object.assign(f,s);for(const w in MISSIONS)if(!SV.m[w])SV.m[w]={ix:0,given:false,prog:0}}}catch(e){}}
+function svLoad(){try{const s=JSON.parse(localStorage.getItem(SAVEKEY)||'null');if(s&&s.v===1){const f=freshSave();SV=Object.assign(f,s);for(const w in MISSIONS)if(!SV.m[w])SV.m[w]={ix:0,given:false,prog:0}}}catch(e){}nbUnlocks()}
 function svSave(){try{localStorage.setItem(SAVEKEY,JSON.stringify(SV))}catch(e){}}
 const has=id=>!!SV.skills[id];
 function nodeOf(id){for(const br of TREE)for(const n of br.nodes)if(n.id===id)return n;return null}
@@ -63,13 +63,13 @@ function addXP(n){SV.xp+=n;let up=0;while(SV.xp>=xpFor(SV.lvl)){SV.xp-=xpFor(SV.
 function favor(who){const s=SV.m[who],L=FAVORS[who],f=L[(s.ix*7+who.length)%L.length],I=ITEMS[f[0]],T=FAVORTALK[who],num=f[1];
  const fill=l=>l.replace('{n}',String(num)).replace('{i}',num>1&&!/S$|CATNIP$/.test(I.n)?I.n+'S':I.n);
  return{id:'fav'+who+s.ix,n:'A FAVOR',k:'bring',it:f[0],num,xp:Math.round(I.v*num*1.4),fav:true,ask:T[0].map(fill),done:T[1].map(fill)}}
-const here=who=>who!=='OPIE'||!!SV.opie;
+const here=who=>!!MISSIONS[who]&&(who!=='OPIE'||!!SV.opie);
 const mis=who=>!here(who)?null:MISSIONS[who][SV.m[who].ix]||favor(who);
 function misReady(who){const m=mis(who),s=SV.m[who];if(!m||!s.given)return false;if(m.k==='bring')return stashN(m.it)>=m.num;return s.prog>=(m.num||1)}
 function misProg(who){const m=mis(who),s=SV.m[who];if(!m)return'';const n=m.num||1;return(m.k==='bring'?Math.min(n,stashN(m.it)):Math.min(n,s.prog))+'/'+n}
 function misCount(kind,key){for(const who in MISSIONS){const m=mis(who),s=SV.m[who];if(!m||!s.given||m.k!==kind)continue;if(kind==='kill'&&m.foe!==key)continue;if(kind==='find'&&m.it!==key)continue;s.prog++}}
 /* a one-line list of what is open, for the pause and head-out screens */
-function misList(){const out=[];for(const who in MISSIONS){const m=mis(who),s=SV.m[who];if(m&&s.given)out.push({who,n:m.n,p:misProg(who),ok:misReady(who),hint:misHint(m)})}return out}
+function misList(){const out=[];for(const who in MISSIONS){const m=mis(who),s=SV.m[who];if(m&&s.given)out.push({who,n:m.n,p:misProg(who),ok:misReady(who),hint:misHint(m)})}return out.concat(nbMisList())}
 const plural=(s,n)=>n>1&&!/S$|CATNIP$/.test(s)?s+'S':s;
 function misHint(m){if(m.k==='bring')return'Bring home '+m.num+' '+plural(ITEMS[m.it].n,m.num);if(m.k==='find')return'Find '+ITEMS[m.it].n+' and bring it home';if(m.k==='kill')return'Beat '+(m.num>1?m.num+' '+plural(FOES[m.foe].n,m.num):FOES[m.foe].n);if(m.k==='night')return'Come home after dark';return'Go out and come home'}
 
@@ -88,7 +88,7 @@ function say(msg,t,col){banMsg=msg;banT=t||2.4;banCol=col||'#a8f080'}
 const LOU={x:180,y:176,tx:180,ty:176,t:0,yaw:0};
 function homeEnter(fromGate){state='home';RUN=null;banT=0;rollDay();catReset(fromGate?HOMEPT.gate.x:160,fromGate?HOMEPT.gate.y-18:56);if(fromGate)C.ay=-1;svSave()}
 function homeTargets(){const out=[];for(const k of['tree','stash','decor'])out.push({k,x:HOMEPT[k].x,y:HOMEPT[k].y,n:HOMEPT[k].n,r:22});
- for(const who in WHO){if(!here(who))continue;const p=who==='LOUIE'?LOU:HOMEPT[who];out.push({k:'npc',who,x:p.x,y:p.y,n:WHO[who].n,r:who==='LOUIE'?20:26})}
+ for(const who in WHO){if(NBS[who]||!here(who))continue;const p=who==='LOUIE'?LOU:HOMEPT[who];out.push({k:'npc',who,x:p.x,y:p.y,n:WHO[who].n,r:who==='LOUIE'?20:26})}
  out.push({k:'gate',x:HOMEPT.gate.x,y:HOMEPT.gate.y,n:'HEAD OUT',r:16});return out}
 function homeUpdate(dt){moveCat(HOME,dt,catStats().spd*(IN.sup?.5:1));C.sneak=IN.sup;
  /* Louie follows you around the yard, at a polite distance, and loses interest, and comes back */
@@ -156,7 +156,7 @@ function raidStart(){const M=CITY,s=catStats(),tr=trapsToBring();if(tr)SV.stash.
  if(TODAY==='rain')RUN.foes=RUN.foes.filter(e=>FOES[e.kind].boss||e.kind==='goose'||e.kind==='dog'||Math.random()<.62);
  if(TODAY==='picnic')for(const c of M.cont)if(c.ev==='picnic')RUN.foes.push(mkFoe('crow',c.x+20,c.y+14));
  if(TODAY==='dogout'){const d=RUN.foes.find(e=>e.kind==='dog');if(d){d.x=M.home.x+210;d.y=M.home.y-330;mapCollide(M,d,12);d.hx=d.wx=d.x;d.hy=d.wy=d.y}}
- catReset(M.home.x,M.home.y+2);C.ay=-1;state='raid';svSave();say(TODAY==='quiet'?'OUT THE GATE':DAYS[TODAY].n,2.6,'#ffffff');trafficStart()}
+ catReset(M.home.x,M.home.y+2);C.ay=-1;state='raid';svSave();say(TODAY==='quiet'?'OUT THE GATE':DAYS[TODAY].n,2.6,'#ffffff');trafficStart();nbStart()}
 const night=()=>RUN&&RUN.t>=RAID.night,dusk=()=>RUN&&RUN.t>=RAID.dusk;
 function ftxt(x,y,s,c){RUN.txt.push({x,y,z:16,s,c:c||'#ffffff',t:.8})}
 function puff(x,y,c,n){for(let i=0;i<(n||5);i++)RUN.parts.push({x,y,z:5,vx:R(-40,40),vy:R(-40,40),vz:R(10,50),life:R(.25,.5),c})}
@@ -176,15 +176,16 @@ function hurtFoe(e,n,src){if(e.dead)return;const F=FOES[e.kind];let crit=false;
  /* friends nearby notice */
  for(const o of RUN.foes)if(o!==e&&!o.dead&&o.kind===e.kind&&Math.hypot(o.x-e.x,o.y-e.y)<90){o.al=true;o.aw=1}
  if(e.hp<=0)killFoe(e)}
-function killFoe(e){const F=FOES[e.kind];crime(.4,e.x,e.y,'kill','THAT CAT IS VICIOUS!');HSTOP=Math.max(HSTOP,F.boss?.25:.09);e.dead=true;e.dyT=0;RUN.kills++;SV.stats.kills[e.kind]=(SV.stats.kills[e.kind]||0)+1;RUN.xp+=F.xp;const up=addXP(F.xp);if(up)say('LEVEL '+SV.lvl+'! A SKILL POINT IS WAITING AT HOME',3.5,'#ffd94d');
+function killFoe(e){const F=FOES[e.kind];nbKill(e);crime(.4,e.x,e.y,'kill','THAT CAT IS VICIOUS!');HSTOP=Math.max(HSTOP,F.boss?.25:.09);e.dead=true;e.dyT=0;RUN.kills++;SV.stats.kills[e.kind]=(SV.stats.kills[e.kind]||0)+1;RUN.xp+=F.xp;const up=addXP(F.xp);if(up)say('LEVEL '+SV.lvl+'! A SKILL POINT IS WAITING AT HOME',3.5,'#ffd94d');
  misCount('kill',e.kind);for(const d of F.drop)if(Math.random()<d[1])dropItem(d[0],e.x,e.y,true);
  puff(e.x,e.y,'#ffe9a0',10);snd(180,.2,60,'sawtooth',.05);if(F.boss){RUN.shake=12;say('THE DUMPSTER KING IS DOWN',4,'#ffd94d');RUN.rings.push({x:e.x,y:e.y,r:70,t:.6,c:'#ffd94d'})}}
 function hurtCat(n,e){const by=RUN.hitBy;RUN.hitBy=null;if(C.inv>0||C.down)return;C.hp-=n;C.hurt=.25;C.inv=.6;RUN.shake=Math.max(RUN.shake,6);RUN.search=null;RUN.extT=0;noise(.09,.4,500,'lowpass');snd(160,.14,70,'sawtooth',.06);ftxt(C.x,C.y,'-'+n,'#ff6a5a');
  if(C.hp<=0){if(has('nine')&&!RUN.nine){RUN.nine=true;C.hp=Math.round(catStats().hp*.3);C.inv=2;say('NINE LIVES',2.5,'#ffd94d');RUN.rings.push({x:C.x,y:C.y,r:50,t:.5,c:'#ffd94d'});for(const f of RUN.foes)if(Math.hypot(f.x-C.x,f.y-C.y)<60)f.stun=1.2}
-  else knockedOut(by)}}
+  else knockedOut(by)}
+ else nbMomVoice()}
 function knockedOut(by){C.down=true;C.up=null;C.z=0;C.hp=0;const keep=has('packrat')?RUN.pack.slice(0,2).filter(i=>!ITEMS[i].q):[];for(const it of keep)SV.stash[it]=(SV.stash[it]||0)+1;
  SV.stats.ko++;RUN.result={ok:false,cause:by||null,lost:RUN.pack.length-keep.length,kept:keep,xp:RUN.xp,kills:RUN.kills,t:RUN.t,lvl:SV.lvl-RUN.was.lvl};RUN.overT=1.4;svSave()}
-function extractNow(){const got={};let val=0;const FD=SV.stats.found||(SV.stats.found={});for(const it of RUN.pack){if(ITEMS[it].q)misCount('find',it);else{FD[it]=(FD[it]||0)+1;SV.stash[it]=(SV.stash[it]||0)+1;got[it]=(got[it]||0)+1}val+=ITEMS[it].v}
+function extractNow(){const got={};let val=0;const FD=SV.stats.found||(SV.stats.found={});for(const it of RUN.pack){if(ITEMS[it].q){misCount('find',it);nbFound(it)}else{FD[it]=(FD[it]||0)+1;SV.stash[it]=(SV.stash[it]||0)+1;got[it]=(got[it]||0)+1}val+=ITEMS[it].v}
  misCount('extract');if(night()){misCount('night');if(!SV.opie){SV.opie=1;RUN.opieNew=1}}SV.stats.home++;SV.stats.best=Math.max(SV.stats.best,val);const hb=(RUN.heatPeak||0)*12+heatLv()*10;if(hb)SV.stats.wanted=(SV.stats.wanted||0)+1;const up=addXP(val+hb);if(RUN.trapN)SV.stash.rope=(SV.stash.rope||0)+RUN.trapN;
  RUN.result={ok:true,got,val,hb,peak:RUN.heatPeak||0,xp:RUN.xp+val+hb,kills:RUN.kills,t:RUN.t,lvl:SV.lvl-RUN.was.lvl,n:RUN.pack.length,night:night()};C.cheer=1.1;state='win';svSave();
  snd(523,.1,0,'triangle');setTimeout(()=>snd(659,.1,0,'triangle'),100);setTimeout(()=>snd(784,.2,0,'triangle'),200)}
@@ -310,7 +311,7 @@ function chase(e,dx,dy,d){if(d<40)return[dx,dy];e.lt=(e.lt||0)-1/60;if(e.lt<=0){
  for(let oy=-1;oy<=1;oy++)for(let ox=-1;ox<=1;ox++){if(!ox&&!oy)continue;const v=F.d[(cy+oy)*F.w+cx+ox];if(v>=0&&v<bv&&(!ox||!oy||(F.d[cy*F.w+cx+ox]>=0&&F.d[(cy+oy)*F.w+cx]>=0))){bv=v;bx=ox;by=oy}}
  if(!bx&&!by)return[dx,dy];return[(cx+bx+F.x0+.5)*G-e.x,(cy+by+F.y0+.5)*G-e.y]}
 /* ---- one step outside ---- */
-function nearThing(){const M=RUN.M;let b=null,bd=1e9;
+function nearThing(){const M=RUN.M;let b=null,bd=1e9;{const nb=nbNear();if(nb)return nb}
  for(const c of M.cont.concat(RUN.cont||[])){if(RUN.looted[c.id]||(c.ev&&c.ev!==RUN.today))continue;const d=Math.hypot(C.x-c.x,C.y-c.y);if(d<(c.kind==='dump'||c.kind==='hoard'?27:19)&&d<bd){bd=d;b={k:'cont',c,n:'SEARCH '+CONT[c.kind].n}}}
  for(let i=0;i<M.bowls.length;i++){const w=M.bowls[i];if(RUN.bowls[i])continue;const d=Math.hypot(C.x-w.x,C.y-w.y);if(d<16&&d<bd&&C.hp<catStats().hp){bd=d;b={k:'bowl',i,n:'EAT'}}}
  return b}
@@ -346,7 +347,7 @@ function raidUpdate(dt){const M=RUN.M,s=catStats();RUN.t+=dt;if(RUN.shake>0)RUN.
     if(sc.t>=K.t*s.search){RUN.looted[c.id]=1;RUN.search=null;const n=K.n0+((Math.random()*(K.n1-K.n0+1))|0)+(RUN.today==='trash'&&(c.kind==='can'||c.kind==='bin')?1:0);const fr=farness(c.x,c.y),n2=n+(fr>.6&&Math.random()<fr-.4?1:0);if(c.kind==='pkg')crime(1.1,c.x,c.y,'pkg','HEY! THAT\'S MY PACKAGE!');else if(c.kind==='basket')crime(.6,c.x,c.y,'basket','THAT\'S OUR LUNCH!');else if(c.kind==='can'||c.kind==='bin'||c.kind==='dump')crime(.25,c.x,c.y,'trash','UGH, OUT OF THE TRASH!');
     for(let i=0;i<n2;i++)dropItem(rollTable(K.table,has('nose')||RUN.today==='early',fr),c.x,c.y+6,true);snd(660,.07,990,'triangle',.04)}}}
   else if(IN.pa){
-   if(PROMPT&&!threat){if(PROMPT.k==='cont'){RUN.search={c:PROMPT.c,t:0}}else{RUN.bowls[PROMPT.i]=1;C.hp=Math.min(s.hp,C.hp+35);ftxt(C.x,C.y,'+35','#a8f080');snd(440,.08,660,'triangle')}}
+   if(PROMPT&&!threat){if(PROMPT.k==='cont'){RUN.search={c:PROMPT.c,t:0}}else if(PROMPT.k==='npc')nbTalk(PROMPT.nb);else{RUN.bowls[PROMPT.i]=1;C.hp=Math.min(s.hp,C.hp+35);ftxt(C.x,C.y,'+35','#a8f080');snd(440,.08,660,'triangle')}}
    else if(C.swing<=0)clawSwing()}
   if(C.swing>0){C.swing-=dt;if(C.hitAt>=0&&C.swing<=C.hitAt){C.hitAt=-1;clawHit()}}
   if(!RUN.search)moveCat(M,dt,s.spd*(C.sneak?(has('soft')?.75:.5):1)*(C.swing>0?.45:1)*(C.inCloud?.6:1)*(C.wet>0?.78:1)*(C.wading?.6:1));else C.mv=false}C.inCloud=false}
@@ -358,7 +359,7 @@ function raidUpdate(dt){const M=RUN.M,s=catStats();RUN.t+=dt;if(RUN.shake>0)RUN.
  for(let i=0;i<act.length;i++)for(let j=i+1;j<act.length;j++){const a=act[i],b=act[j];if(a.dead||b.dead||a.z>12||b.z>12)continue;const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy),m=(a.r+b.r)*.8;if(d<m&&d>.01){const p=(m-d)/2;a.x-=dx/d*p;a.y-=dy/d*p;b.x+=dx/d*p;b.y+=dy/d*p}}
  RUN.foes=RUN.foes.filter(e=>!(e.dead&&e.dyT>=1));
  /* cars, buses, trucks, bikes, people, accidents */
- trafficUpdate(dt);heatUpdate(dt);
+ trafficUpdate(dt);heatUpdate(dt);nbUpdate(dt);
  /* after dark, raccoons climb out of the bins and come looking */
  /* what comes out after dark: coyotes in the parks, owls in the trees */
  if(night()&&!RUN.nightOut){RUN.nightOut=1;for(const sp of[CITY.spots.parkE,CITY.spots.parkW])for(let k=0;k<(sp===CITY.spots.parkE?2:1);k++){const o={x:sp[0]+R(-60,60),y:sp[1]+R(-60,60)};mapCollide(M,o,8);RUN.foes.push(mkFoe('coyote',o.x,o.y))}

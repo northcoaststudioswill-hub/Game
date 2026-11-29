@@ -212,7 +212,7 @@ function buildCity(){const D=MAPDATA,M=mkMap(D.w*MU,D.h*MU,GRASS),rnd=seeded(11)
  const hpx=P(D.home[0]),hpy=P(D.home[1]);let home=H[0],bd=1e9;for(const h of H){const d=Math.hypot(h.x+h.w/2-hpx,h.y+h.h/2-hpy);if(d<bd){bd=d;home=h}}
  let mar=null;bd=1e9;for(const h of H){const dx=h.x-home.x,dy=Math.abs(h.y+h.h/2-home.y-home.h/2);if(dx>20&&dx<P(42)&&dy<P(10)&&dx<bd){bd=dx;mar=h}}
  /* every house, garage and shed on the map, facing its street */
- H.forEach((h,i)=>{const a=D.houses[i*4+2]*D.houses[i*4+3],kind=h===home||h===mar?'house':a<70?'shed':a<130?'garage':'house';
+ M.H=H;M.homeH=home;M.marH=mar;H.forEach((h,i)=>{const a=D.houses[i*4+2]*D.houses[i*4+3],kind=h===home||h===mar?'house':a<70?'shed':a<130?'garage':'house';h.kind=kind;h.face=h===home||h===mar?0:D.faces[i]||0;
   const pal=h===home?['#f0e0a8','#30786c','#30a898']:h===mar?['#e8c8a0','#284878','#e88020']:null;houseD(M,h.x,h.y,h.w,h.h,h===home||h===mar?0:D.faces[i]||0,rnd,kind,pal)});
  /* shops and big buildings: the strips of one building share one colour and one height, with roof units on top */
  const BL=[],SC=['#c8b8a8','#b8b0c0','#d0c4a8','#a8b0b8','#c8b090','#b8a8a0','#d8d0c0'];let bcol=SC[0],bht=30,bi=0;
@@ -255,7 +255,7 @@ function buildCity(){const D=MAPDATA,M=mkMap(D.w*MU,D.h*MU,GRASS),rnd=seeded(11)
  /* courts and fields from OpenStreetMap, each with its own sport (the screenshot shows them only as blue blocks); the park shelter too */
  if(typeof OSMDATA!=='undefined'){for(const p of OSMDATA.pitches)pitch(M,p);for(const s of OSMDATA.shelters)pavilion(M,P(s[0]),P(s[1]),Math.max(P(s[2]),70),Math.max(P(s[3]),56),rnd)}
  else for(let i=0;i<D.courts.length;i+=4){const x=P(D.courts[i]),y=P(D.courts[i+1]),w=P(D.courts[i+2]),h=P(D.courts[i+3]);if(D.courts[i]>880)pavilion(M,x,y,w,h,rnd);else courts(M,x,y,w,h)}
- const PG=[];for(let i=0;i<D.dirts.length;i+=4){const x=P(D.dirts[i]),y=P(D.dirts[i+1]),w=P(D.dirts[i+2]),h=P(D.dirts[i+3]);PG.push([x+w/2,y+h/2]);playset(M,x,y,w,h,rnd)}
+ const PG=[];M.pg=PG;for(let i=0;i<D.dirts.length;i+=4){const x=P(D.dirts[i]),y=P(D.dirts[i+1]),w=P(D.dirts[i+2]),h=P(D.dirts[i+3]);PG.push([x+w/2,y+h/2]);playset(M,x,y,w,h,rnd)}
  {const pg=PG[0],px=pg[0],py=pg[1];const q=spot(px+4,py+30,6);M.quest.q_ball={x:q[0],y:q[1]};
   const e=spot(P(300),P(726),14);M.ext.push({x:e[0],y:e[1],n:'MARIGOLD PARK PATH'});M.spots.parkW=[px,py+80]}
  /* GROVE PARK: Erin's glove by the cabin, the dog and a junk pile in the south end, the culvert at the bottom */
