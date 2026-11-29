@@ -1387,7 +1387,7 @@ if (HB) MH.world = dt => {
   const S = HBS, sk = S.skiff;
   // the drop: the skiff comes down out of the cloud and she steps off
   if (S.dropT !== undefined && !S.landed) { S.dropT += dt; const k = Math.min(1, S.dropT / 2.8); sk.position.y = 30 * (1 - k) * (1 - k); S.skFlame.visible = true; S.skFlame.scale.setScalar(1 + Math.sin(G.t * 40) * .2); shake(.04);
-    if (k >= 1) { S.landed = true; S.skFlame.visible = false; SFX.clang(); shake(.35); spark(-8.5, .2, 3, 0xcfc49a, 20, 5); player.h.root.visible = true; G.input = true; } }
+    if (k >= 1) { S.landed = true; S.landT = G.t; S.skFlame.visible = false; SFX.clang(); shake(.35); spark(-8.5, .2, 3, 0xcfc49a, 20, 5); player.h.root.visible = true; G.input = true; } }
   // the lift: she boards, it goes
   if (S.done) { S.liftT = (S.liftT || 0) + dt; if (S.liftT > .5) player.h.root.visible = false; if (S.liftT > .8) { sk.position.y += dt * (3 + S.liftT * 9); S.skFlame.visible = true; S.skFlame.scale.setScalar(1.3 + Math.sin(G.t * 40) * .2); } }
   // rain follows the camera, slanted by the wind
@@ -2090,7 +2090,7 @@ function chargeAI(B, dt) {
 }
 if (RN) MH.intro = () => {
   const C = RNS.c;
-  objective(`${C.name}`);
+  objective(`${C.short} · ${C.name.split(' · ').slice(-3, -1).join(' · ')} · tier ${C.tier}`);
   say(L('SEALER~', `${C.daily ? 'Today\'s contract' : 'Contract ' + (C.n + 1)}. The concession calls it routine. Captain Sealer calls it tier ${C.tier}, which is the polite word for dangerous.`),
     C.weather === 'storm' ? L('NOOR~', 'Storm front on top of you. Filters go faster in it. Don\'t dawdle.') : C.weather === 'clear' ? L('NOOR~', 'Clear for once. You can see them coming. They can see you.') : L('NOOR~', 'Acid rain. Normal Tuesday.'),
     'Salvage out here, the core in the bunker at the back, then the pad. Same as always. Never the same.');
@@ -2102,7 +2102,7 @@ if (RN) MH.update = dt => {
   for (const e of enemies) if (e.T.charger) chargeAI(e, dt);
   if (S.extract && !S.done && p.z > -6 && Math.hypot(p.x, p.z + 1) < 3.6 && (!G.enc || G.enc.done)) {
     S.done = true; G.input = false; SFX.rumble(2.5);
-    const C = RNS.c, time = Math.round((performance.now() - G.started) / 1000);
+    const C = RNS.c, time = Math.round(G.t - (HBS.landT || 0)); // game time from touchdown, fair on slow phones
     if (!C.daily) SAVE.runs = (SAVE.runs || 0) + 1; const { tug, con, mine } = hbPayout(C.daily ? 'daily' : 'run');
     const next = makeContract(SAVE.runs || 0);
     // records and history, on this device
@@ -2461,7 +2461,18 @@ function updateEncounters() {
 
 // ---------------------------------------------------------------- camera
 const camPos = new THREE.Vector3(0, 2.2, 3), camLook = new THREE.Vector3();
+// the camera may hang over open ground, but never passes through the walls of a closed room
+const CLOSED = Object.values(ROOMS).filter(r => !r.open || r.wallH);
+function camOk(x, z, y) {
+  if (inWalk(x, z, .4)) return y < ceilingAt(x, z) - .25;
+  return !CLOSED.some(r => x > r.x0 - .6 && x < r.x1 + .6 && z > r.z0 - .6 && z < r.z1 + .6) && Object.values(ROOMS).some(r => r.open && !r.wallH);
+}
 function updateCamera(dt) {
+  if (HB && HBS.skiff && ((HBS.dropT !== undefined && !HBS.landed) || HBS.liftT > .5)) {
+    // the skiff coming down or going up: pull back and watch it
+    const sk = HBS.skiff.position, tp = new THREE.Vector3(sk.x + 8, Math.max(3.5, sk.y * .5 + 3), sk.z - 9), lk = new THREE.Vector3(sk.x, sk.y + 1, sk.z);
+    camPos.lerp(tp, 1 - Math.exp(-4 * dt)); camLook.lerp(lk, 1 - Math.exp(-6 * dt)); camera.position.copy(camPos); camera.lookAt(camLook); applyShake(dt); return;
+  }
   if (G.cut && G.flyby) {
     // bridge: over Tender's shoulder, out the big window
     const tp = new THREE.Vector3(1.6, 2.2, -64.2), lk = new THREE.Vector3(-.4, 1.9, -78);
@@ -2474,7 +2485,7 @@ function updateCamera(dt) {
   let want = new THREE.Vector3(player.x - fx * dist * cp, ty + dist * spch, player.z - fz * dist * cp);
   // collide: walk from player to want, stop before walls/ceiling
   let lastOk = 0; const steps = 14;
-  for (let i = 1; i <= steps; i++) { const t = i / steps, x = lerp(player.x, want.x, t), z = lerp(player.z, want.z, t), y = lerp(ty, want.y, t); if (!inWalk(x, z, .4) || y > ceilingAt(x, z) - .25) break; lastOk = t; }
+  for (let i = 1; i <= steps; i++) { const t = i / steps, x = lerp(player.x, want.x, t), z = lerp(player.z, want.z, t), y = lerp(ty, want.y, t); if (!camOk(x, z, y)) break; lastOk = t; }
   want.set(lerp(player.x, want.x, lastOk), lerp(ty, want.y, lastOk), lerp(player.z, want.z, lastOk));
   camPos.lerp(want, 1 - Math.exp(-12 * dt));
   camLook.set(player.x, ty + .05, player.z);
