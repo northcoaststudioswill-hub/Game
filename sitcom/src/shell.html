@@ -104,6 +104,29 @@ details.fine>summary{cursor:pointer;font-weight:700;color:var(--dim);padding:6px
 .pmgrid{display:grid;gap:14px}.pmgrid>label{display:grid;gap:6px;font-weight:700}
 @media (max-width:600px){.tbtns .big,.golist .big{flex:1 1 100%}#scrTitle{min-height:auto;padding-top:4vh}.tparade canvas{width:52px;height:52px}}
 @media (prefers-reduced-motion:reduce){h1.logo,.tparade canvas,#cardLyric.pop{animation:none}}
+/* ---------- final UI pass: tour, help, focus, phone tap targets ---------- */
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+button:focus:not(:focus-visible){outline:none}
+.ver{color:var(--dim);font-size:.78rem;margin:0}
+.helpl{margin:0;padding-left:1.2em;display:grid;gap:6px}.keys{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:6px 16px;margin:0}.keys div{display:flex;gap:10px;align-items:baseline}.keys dt{font-family:var(--mono);font-weight:700;color:var(--gold);min-width:6.5em}.keys dd{margin:0}
+#tour{position:fixed;inset:0;z-index:60;background:rgba(10,6,18,.86);display:flex;align-items:center;justify-content:center;padding:16px}
+.tcard{background:var(--panel);border:2px solid var(--line);border-radius:16px;padding:20px;width:min(520px,100%);display:grid;gap:12px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.tcard h2{font-family:var(--disp);color:var(--gold);margin:0;font-size:clamp(1.4rem,5vw,2rem);line-height:1.05}.tcard p{margin:0;font-size:1.02rem;line-height:1.45}
+.tdots{display:flex;gap:6px}.tdots i{width:28px;height:5px;border-radius:3px;background:var(--line)}.tdots i.on{background:var(--gold)}
+#tourArt{display:flex;gap:4px;min-height:64px;align-items:flex-end;flex-wrap:wrap}#tourArt canvas{width:60px;height:60px}#tourArt .pill{font-family:var(--disp);font-size:.8rem;border:2px solid var(--line);border-radius:8px;padding:.4em .7em;background:var(--room)}#tourArt .pill.g{border-color:var(--gold);color:var(--gold)}#tourArt .pill.t{border-color:var(--teal);color:var(--teal)}#tourArt .pill.p{background:var(--hot);border-color:var(--hot);color:#1b0a14}
+.tbtns2 .big{min-width:180px}
+#acts::before{content:'STIR IT UP';width:100%;font:700 .62rem var(--body);letter-spacing:.12em;color:var(--dim)}
+#bar .aud{min-width:84px;min-height:42px;font-size:1rem}
+@media (max-width:600px){
+ #show button,#remote button,#pauseMenu button,.mscreen button,#credits button{min-height:44px}
+ #ctx button,#acts button{font-size:.68rem;min-height:44px}
+ #rmTabs button{min-height:44px;padding:.4em .8em}#rmClose{min-width:44px}
+ #bar #btnSpeed,#bar #btnSound,#bar #btnClean{display:none}
+ body.clean #bar #btnClean{display:inline-block}
+ #bar .aud{flex:1 1 30%;font-size:1.05rem}
+ .relpick button{min-height:44px}
+}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
 .castb{display:grid;gap:10px}.cb{display:grid;gap:3px}.cbh{display:flex;align-items:center;gap:8px}.cbh i{width:10px;height:10px;border-radius:50%;display:inline-block}.cbh small{margin-left:auto;color:var(--gold)}.cb small{color:var(--dim);font-size:.8rem}.cb small.mem{color:var(--teal)}.cb .bar{display:block;height:5px;border-radius:3px;background:rgba(255,255,255,.08);overflow:hidden}.cb .bar i{display:block;height:100%}
 #scriptTog{justify-self:start;font-size:.8rem;padding:.35em .9em}#scriptTog::after{content:' \25BE'}#scriptTog[aria-expanded="true"]::after{content:' \25B4'}
 @media (max-width:899px),(max-aspect-ratio:5/4){#acts button,#ctx button{font-size:.6rem;padding:.5em .45em}#acts,#ctx{gap:4px}#ctx::before{display:none}#chat{order:1}#prog{order:1}#ctx{order:2}#acts{order:2}#bar{order:3}#scriptTog{order:4}#script{order:5}#script.mini{max-height:7.4em;padding-bottom:12px;overflow:hidden}#bar button:not(.aud){font-size:.8rem;padding:.45em .7em}}
@@ -156,8 +179,9 @@ body.clean #script,body.clean #ctx,body.clean #scriptTog,body.clean #chat,body.c
   <div class="kicker">NORTH COAST STUDIOS PRESENTS</div>
   <h1 class="logo">MISTAKE BAY</h1>
   <p class="lede">A sitcom nobody wrote. Every episode is generated live from the cast, the town's memory and whatever the couch decides.</p>
-  <div class="tbtns"><button class="big" id="btnPlay">Play</button><button class="big alt" id="btnSettings">Settings</button><button class="big alt" id="btnExtras">Extras</button></div>
+  <div class="tbtns"><button class="big" id="btnPlay">Play</button><button class="big alt" id="btnSettings">Settings</button><button class="big alt" id="btnExtras">Extras</button><button class="big alt" id="btnHelp">Help</button></div>
   <p class="how" id="sizeNote"></p>
+  <p class="ver">Mistake Bay v1.0 · North Coast Studios · Theme: "Mistake Bay" by Lil Cache ft. June</p>
  </div>
  <div class="mscreen" id="scrSlots" hidden>
   <div class="mhead"><button class="back" data-go="title">← Back</button><div><div class="kicker">PICK A SHOW</div><h2>Your shows</h2></div></div>
@@ -194,6 +218,24 @@ body.clean #script,body.clean #ctx,body.clean #scriptTog,body.clean #chat,body.c
   <div class="mix"><span>Mix</span><label>Voices<input type="range" min="0" max="120" step="5" data-vol="voice"></label><label>Music<input type="range" min="0" max="120" step="5" data-vol="music"></label><label>Effects<input type="range" min="0" max="120" step="5" data-vol="fx"></label><label>Audience<input type="range" min="0" max="120" step="5" data-vol="crowd"></label><small>Music dips under dialogue automatically.</small></div>
  </div>
  </div>
+ <div class="mscreen" id="scrHelp" hidden>
+  <div class="mhead"><button class="back" data-go="back">← Back</button><div><div class="kicker">HELP</div><h2>How it works</h2></div></div>
+  <div class="set"><div class="kicker">THE SHOW</div><p>Mistake Bay writes itself. Every episode is made up live from the cast, the town's memory and whatever you do to it. Each of your three shows is its own town and remembers everything that happened in it.</p></div>
+  <div class="set"><div class="kicker">WATCHING</div><ul class="helpl">
+   <li><b>Laugh</b> and <b>Boo</b> any time. Boo, and whoever's talking answers back.</li>
+   <li>The <b>gold buttons</b> under the screen are moves for this scene. They change as people come and go.</li>
+   <li>The <b>teal buttons</b> work anywhere: start a fight, make somebody confess, send somebody in.</li>
+   <li><b>Remote</b> opens the cast, the relationship map, the episode guide and, if they're on, predictions and the network.</li>
+   <li><b>Pause</b> for speed, sound, the mix, the ways to play and the script.</li>
+   <li>Tap the screen to move a line along. Tap during the opening titles to skip them.</li></ul></div>
+  <div class="set"><div class="kicker">KEYBOARD</div><dl class="keys"><div><dt>Space</dt><dd>Next line, or skip the intro</dd></div><div><dt>L / B</dt><dd>Laugh / Boo</dd></div><div><dt>P or Esc</dt><dd>Pause menu</dd></div><div><dt>R</dt><dd>The Remote</dd></div><div><dt>1, 2, 3, 0</dt><dd>Answer a couch choice (0 lets the show decide)</dd></div><div><dt>Esc in menus</dt><dd>Go back</dd></div></dl></div>
+  <div class="set"><div class="kicker">WAYS TO PLAY</div><ul class="helpl">
+   <li><b>Just watch:</b> the show plays itself.</li><li><b>Couch party:</b> at big moments it stops and asks the room what happens next. Add names in Fine-tune to take turns.</li>
+   <li><b>Run the network:</b> bet coins on what happens, chase ratings, order episodes, beat Channel 9.</li><li><b>All of it:</b> everything at once.</li></ul></div>
+  <div class="set"><div class="kicker">SOUND</div><p>On a phone, turn the volume up and tap once to start the sound; phones block audio until you touch the screen. Settings has voices (spoken or cartoon), the studio audience, music and a mix with four sliders.</p></div>
+  <div class="row"><button class="big alt" id="btnTourAgain">Replay the tour</button></div>
+  <p class="ver">Mistake Bay v1.0 · Made by North Coast Studios · Theme song: "Mistake Bay" by Lil Cache ft. June</p>
+ </div>
  <div class="mscreen" id="scrExtras" hidden>
   <div class="mhead"><button class="back" data-go="title">← Back</button><div><div class="kicker">EXTRAS</div><h2>Extras</h2></div></div>
   <div class="xgrid">
@@ -207,6 +249,12 @@ body.clean #script,body.clean #ctx,body.clean #scriptTog,body.clean #chat,body.c
  </div>
 </section>
 
+<div id="tour" hidden role="dialog" aria-modal="true" aria-labelledby="tourTitle"><div class="tcard">
+ <div class="tdots" id="tourDots" aria-hidden="true"></div>
+ <div id="tourArt" aria-hidden="true"></div>
+ <h2 id="tourTitle"></h2><p id="tourText"></p>
+ <div class="row tbtns2"><button class="big" data-tour-next id="tourNext">Next</button><button class="alt" id="tourSkip">Skip the tour</button></div>
+</div></div>
 <section id="show" hidden>
  <div id="stageWrap">
   <canvas id="stage" aria-label="The stage"></canvas>
@@ -223,7 +271,7 @@ body.clean #script,body.clean #ctx,body.clean #scriptTog,body.clean #chat,body.c
     <label>Speed<div class="seg"><button data-pspeed="1">1x</button><button data-pspeed="1.5">1.5x</button><button data-pspeed="2.5">2.5x</button></div></label>
     <label>Ways to play<span id="waysTog2"></span></label>
     <div class="mix"><span>Mix</span><label>Voices<input type="range" min="0" max="120" step="5" data-vol="voice"></label><label>Music<input type="range" min="0" max="120" step="5" data-vol="music"></label><label>Effects<input type="range" min="0" max="120" step="5" data-vol="fx"></label><label>Audience<input type="range" min="0" max="120" step="5" data-vol="crowd"></label></div>
-    <div class="row"><button id="pmScript">Show the script</button><button id="pmLeave">Save and leave</button></div>
+    <div class="row"><button id="pmSound">Sound: on</button><button id="pmClean">Clean view</button><button id="pmScript">Show the script</button><button id="pmLeave">Save and leave</button></div>
    </div></div></div>
   <div id="choice" hidden><div class="row"><span id="chKind"></span><span id="chWho"></span></div><div id="chBar"><div id="chTime"></div></div><div id="chQ"></div><div id="chOpts"></div></div>
  </div>

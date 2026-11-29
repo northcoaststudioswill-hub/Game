@@ -364,6 +364,35 @@ An audit of 400 simulated episodes (45,684 lines), with detectors for lines that
 - Closings can name the episode ("That was '<title>'", "<Lead> wanted to <goal> tonight. You saw how that went."), and stats remarks can check in on it ("Has <Lead> managed to <goal> yet, Nigel?", "We're halfway through '<title>'").
 - **Titles no longer stop mid-phrase.** Claim and scheme titles are used only when the phrase fits whole (8 and 7 words); otherwise the title uses another format. A `trimT` helper trims trailing little words where a cut is still needed.
 
+## Pass 62 - final UI and UX pass, onboarding, verified end to end
+
+- **A full automated walkthrough** (Playwright, desktop 1280x860 and phone 390x844). It covers:
+  - first launch, the tour, title, Help, every Settings option and slider
+  - Extras (cast, town, theme song, timing tool)
+  - starting a show, presets, fine-tune
+  - the intro and its skip
+  - every in-show control, every Remote tab, the pause menu (speed, sound, clean view, script, resume, Esc)
+  - keyboard shortcuts, credits, the next episode, Endless channel
+  - renaming a show, cancelling a delete, a second show, a reload
+  - On every screen it checks for page and console errors, sideways scrolling, controls off screen, buttons without an accessible name, and tap targets under 36 px on a phone.
+  - Final result: every step passes, 0 errors, 0 issues on both.
+- **Onboarding.** A four-card tour on first launch (never shown to a player who already has a show): what the show is, three shows, watching and poking it, the ways to watch. It is skippable, ends by starting Show 1 and opening its setup, can be replayed from Help, and is stored under `mistakebay.toured`.
+- **Help screen** (`scrHelp`): the show, watching, a keyboard table, the ways to play, sound tips, Replay the tour, and a version and credits line (also on the title screen). There is a Help button on the title screen.
+- **In-show controls.**
+  - A "STIR IT UP" label on the moves.
+  - Bigger Laugh and Boo.
+  - On phones, every control is at least 44 px, and Speed, Sound and Clean view move into the pause menu so the bar fits on one row. Clean view keeps its own button so there is always a way back.
+  - The pause menu gains Sound and Clean view.
+- **Remote:** 44 px tabs, close button and relationship-map name buttons on phones.
+- **Accessibility.**
+  - Gold `:focus-visible` outlines.
+  - Every segmented toggle sets `aria-pressed`.
+  - The tour is a modal dialog.
+  - Tab stays inside the tour and the pause menu.
+  - Esc goes back on menu screens (and closes the tour).
+  - The stage canvas's label names the current scene.
+  - With prefers-reduced-motion: no shake, no beat kicks, strobes and glitches capped.
+
 ## Interface
 
 **Pass 50, chosen on decision cards: smarter buttons, refinement, more Brick and Zeke.**
