@@ -210,6 +210,7 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
     <label>Volume<input type="range" id="setVol" min="0" max="1" step="0.05"></label>
     <label>Music<input type="range" id="setMus" min="0" max="1" step="0.05"></label>
     <label>Camera speed<input type="range" id="setSens" min="0.4" max="2" step="0.1"></label>
+    <label>Graphics<select id="setGfx"><option value="high">High</option><option value="med">Medium</option><option value="low">Low (fastest)</option></select></label>
     <label>Captions<select id="setCap"><option value="s">Small</option><option value="m">Medium</option><option value="l">Large</option></select></label>
     <label class="chk"><input type="checkbox" id="setLefty"> Left-handed controls</label>
     <label class="chk"><input type="checkbox" id="setBuzz"> Vibrate on hits</label>
@@ -293,6 +294,102 @@ const hemi = new THREE.HemisphereLight(0xb8c6da, 0x3a2c20, 1.9); scene.add(hemi)
 const keyLight = new THREE.DirectionalLight(0xffe2c0, 1.1); keyLight.position.set(4, 9, 3); scene.add(keyLight);
 const playerLight = new THREE.PointLight(0xffd3a0, 6, 8, 1.6); scene.add(playerLight);
 const alarmLight = new THREE.PointLight(0xff3020, 0, 16, 1.4); scene.add(alarmLight);
+
+// ---------------------------------------------------------------- graphics quality, shadows, the post chain
+// high: HDR post chain with MSAA and two-pass bloom, key-light shadows, two fixture lights.
+// med (the phone default): post chain with one bloom pass, no shadows, one fixture light. low: straight to screen.
+let GFXQ = COARSE ? 'med' : 'high';
+try { const s = JSON.parse(localStorage.getItem('qb-settings') || '{}'); if (s.gfx) GFXQ = s.gfx; } catch (e) { }
+{ const m = /[?&]gfx=(low|med|high)/.exec(location.search); if (m) GFXQ = m[1]; }
+renderer.shadowMap.enabled = GFXQ === 'high'; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false;
+keyLight.castShadow = true; keyLight.shadow.mapSize.set(2048, 2048); keyLight.shadow.bias = -.0005; keyLight.shadow.normalBias = .04;
+{ const sc = keyLight.shadow.camera; sc.left = -15; sc.right = 15; sc.top = 15; sc.bottom = -15; sc.near = 1; sc.far = 60; }
+scene.add(keyLight.target);
+const KEY_OFF = new THREE.Vector3(4, 9, 3).normalize().multiplyScalar(26);
+// the key light rides along with Tender so its shadow box always covers the fight
+function keyFollow() { keyLight.position.set(player.x + KEY_OFF.x, KEY_OFF.y, player.z + KEY_OFF.z); keyLight.target.position.set(player.x, 0, player.z); keyLight.target.updateMatrixWorld(); }
+// everything that should throw a shadow: characters, crates, props. Level shells don't (the ceiling would black out the room).
+function caster(o) { o.traverse(m => { if (m.isMesh && m.material && !m.material.transparent && (m.material.isMeshStandardMaterial)) { m.castShadow = true; m.receiveShadow = true; } }); return o; }
+function shadowPass() { // floors and walls receive, small props cast; run once the level is built and again when the mission adds things
+  scene.traverse(m => { if (!m.isMesh || !m.material || !m.material.isMeshStandardMaterial) return; m.receiveShadow = true;
+    if (m.castShadow) return; let lv = false; for (let p = m.parent; p; p = p.parent) if (p === level) { lv = true; break; }
+    if (lv) return; if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere(); const r = m.geometry.boundingSphere.radius * Math.max(m.scale.x, m.scale.y, m.scale.z);
+    if (r < 14) m.castShadow = true; });
+}
+function setShadows(on) { renderer.shadowMap.enabled = on; scene.traverse(m => { if (m.material) (Array.isArray(m.material) ? m.material : [m.material]).forEach(x => x.needsUpdate = true); }); }
+
+const POST = { on: GFXQ !== 'low', grade: new THREE.Color(1, 1, 1), sat: 1, vig: .45, grain: .045, str: .75, hurt: 0, sz: new THREE.Vector2() };
+const PVS = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }';
+const postMat = (frag, uniforms) => new THREE.ShaderMaterial({ uniforms, vertexShader: PVS, fragmentShader: frag, depthTest: false, depthWrite: false });
+function postInit() {
+  const hf = THREE.HalfFloatType;
+  POST.rt = new THREE.WebGLRenderTarget(4, 4, { type: hf, samples: GFXQ === 'high' ? 4 : 0 });
+  POST.a = new THREE.WebGLRenderTarget(4, 4, { type: hf, depthBuffer: false }); POST.b = new THREE.WebGLRenderTarget(4, 4, { type: hf, depthBuffer: false });
+  POST.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); POST.scene = new THREE.Scene();
+  POST.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); POST.quad.frustumCulled = false; POST.scene.add(POST.quad);
+  // bright pass: four taps while downsampling so a thin strip light doesn't shimmer
+  POST.bright = postMat(`uniform sampler2D t; uniform vec2 px; uniform float th; varying vec2 vUv;
+    void main(){ vec3 c = (texture2D(t, vUv + px * vec2(-1., -1.)).rgb + texture2D(t, vUv + px * vec2(1., -1.)).rgb + texture2D(t, vUv + px * vec2(-1., 1.)).rgb + texture2D(t, vUv + px * vec2(1., 1.)).rgb) * .25;
+      float m = max(c.r, max(c.g, c.b)); gl_FragColor = vec4(c * smoothstep(th, th + .55, m), 1.); }`, { t: { value: null }, px: { value: new THREE.Vector2() }, th: { value: .78 } });
+  POST.blur = postMat(`uniform sampler2D t; uniform vec2 d; varying vec2 vUv;
+    void main(){ vec3 c = texture2D(t, vUv).rgb * .227027;
+      c += (texture2D(t, vUv + d).rgb + texture2D(t, vUv - d).rgb) * .1945946; c += (texture2D(t, vUv + d * 2.).rgb + texture2D(t, vUv - d * 2.).rgb) * .1216216;
+      c += (texture2D(t, vUv + d * 3.).rgb + texture2D(t, vUv - d * 3.).rgb) * .054054; c += (texture2D(t, vUv + d * 4.).rgb + texture2D(t, vUv - d * 4.).rgb) * .016216;
+      gl_FragColor = vec4(c, 1.); }`, { t: { value: null }, d: { value: new THREE.Vector2() } });
+  // composite: bloom, location grade, hurt warp and fringing, acid at the edges, low-health drain, vignette, grain
+  POST.comp = postMat(`uniform sampler2D t, bl; uniform float time, str, hurt, acid, low, sat, vig, grain, bloomOn; uniform vec3 grade; varying vec2 vUv;
+    float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+    void main(){
+      vec2 uv = vUv, cc = uv - .5; float r2 = dot(cc, cc);
+      uv += vec2(sin(uv.y * 23. + time * 9.), cos(uv.x * 19. + time * 7.)) * (.0035 * hurt + .002 * acid) * smoothstep(.02, .3, r2);
+      float ab = .0007 + hurt * .01 + acid * .004;
+      vec3 col = vec3(texture2D(t, uv + cc * ab).r, texture2D(t, uv).g, texture2D(t, uv - cc * ab).b);
+      col += texture2D(bl, uv).rgb * str * bloomOn;
+      col *= grade;
+      float l = dot(col, vec3(.2126, .7152, .0722));
+      col = mix(vec3(l), col, sat * (1. - low * .7));
+      col = mix(col, col * vec3(1.15, 1.3, .35) + vec3(.02, .03, 0.), acid * smoothstep(.04, .32, r2));
+      col = mix(col, col * vec3(1.5, .55, .5), hurt * .5 * smoothstep(.06, .4, r2));
+      col *= 1. - vig * smoothstep(.12, .6, r2);
+      col += (h(uv * vec2(913.1, 557.3) + fract(time * 7.31)) - .5) * grain * (sqrt(max(l, 0.)) * .6 + .02);
+      gl_FragColor = vec4(max(col, 0.), 1.);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+    }`, { t: { value: null }, bl: { value: null }, time: { value: 0 }, str: { value: .75 }, hurt: { value: 0 }, acid: { value: 0 }, low: { value: 0 }, sat: { value: 1 }, vig: { value: .45 }, grain: { value: .045 }, bloomOn: { value: 1 }, grade: { value: POST.grade } });
+  POST.comp.toneMapped = true;
+  postResize();
+}
+function postResize() {
+  if (!POST.rt) return; renderer.getDrawingBufferSize(POST.sz); const w = Math.max(4, POST.sz.x | 0), h = Math.max(4, POST.sz.y | 0);
+  POST.rt.setSize(w, h); const bw = Math.max(2, w >> 2), bh = Math.max(2, h >> 2); POST.a.setSize(bw, bh); POST.b.setSize(bw, bh); POST.bw = bw; POST.bh = bh; POST.w = w; POST.h = h;
+}
+addEventListener('resize', postResize);
+function present() {
+  if (renderer.shadowMap.enabled) { keyFollow(); renderer.shadowMap.needsUpdate = true; }
+  if (!POST.on) { renderer.setRenderTarget(null); renderer.render(scene, camera); return; }
+  if (!POST.rt) postInit();
+  const q = POST.quad, U = POST.comp.uniforms;
+  renderer.setRenderTarget(POST.rt); renderer.render(scene, camera);
+  q.material = POST.bright; POST.bright.uniforms.t.value = POST.rt.texture; POST.bright.uniforms.px.value.set(1 / POST.w, 1 / POST.h);
+  renderer.setRenderTarget(POST.a); renderer.render(POST.scene, POST.cam);
+  q.material = POST.blur; const B = POST.blur.uniforms;
+  for (const s of GFXQ === 'high' ? [1, 2.2] : [1.6]) {
+    B.t.value = POST.a.texture; B.d.value.set(s / POST.bw, 0); renderer.setRenderTarget(POST.b); renderer.render(POST.scene, POST.cam);
+    B.t.value = POST.b.texture; B.d.value.set(0, s / POST.bh); renderer.setRenderTarget(POST.a); renderer.render(POST.scene, POST.cam);
+  }
+  const since = G.t - player.lastHurt;
+  POST.hurt = Math.max(POST.hurt * .9, since < 1.2 ? Math.exp(-since * 2.6) * (.55 + (100 - player.hp) / 160) : 0);
+  U.t.value = POST.rt.texture; U.bl.value = POST.a.texture; U.time.value = G.t; U.hurt.value = Math.min(1, POST.hurt);
+  U.acid.value = Math.min(1, ((player.h.reg && player.h.reg.acid) || 0) * 2.2 + (G.inAcid ? .5 : 0)); U.low.value = G.phase === 'play' ? clamp((38 - player.hp) / 38, 0, 1) : 0;
+  U.sat.value = POST.sat; U.vig.value = POST.vig; U.grain.value = POST.grain; U.str.value = POST.str;
+  q.material = POST.comp; renderer.setRenderTarget(null); renderer.render(POST.scene, POST.cam);
+}
+// each place gets its own grade: Meridian steel, the Ox's sodium and rust, Harbor's sick yellow, the tug's tired warmth
+if (HB) { POST.grade.setRGB(1.04, .98, .8); POST.sat = .97; POST.grain = .055; POST.vig = .5; }
+else if (OX) { POST.grade.setRGB(1.02, .99, .97); POST.sat = 1.05; }
+else if (TG) { POST.grade.setRGB(1.04, .99, .93); POST.sat = .95; }
+else if (MW) { POST.grade.setRGB(1.03, .97, .95); POST.sat = 1.08; POST.vig = .5; }
+else { POST.grade.setRGB(.97, 1.0, 1.05); POST.sat = .92; } // Meridian interiors: the Berth Hall, the Vaults
 
 // ---------------------------------------------------------------- audio: everything synthesized, nothing to download
 // Buses: sfx, ambience (engine hum, air, hull groans) and music (a pad that builds into a pulse in a fight),
@@ -624,6 +721,55 @@ function buildRoom(key) {
   box(w - 1, .02, .25, M.hazard, cx, .01, r.z1 - .5, level, .5);
 }
 Object.keys(ROOMS).forEach(buildRoom);
+// ---- ceiling fixtures: a lamp housing over every room with a soft cone of light under it. Some are broken and
+// stutter. A small pool of real point lights hops to whichever fixtures are nearest Tender, so the flicker lights the room.
+const FIX = [], FIXCOL = { amber: 0xffc68a, cold: 0xdcecff, red: 0xff5a40 };
+const CONE_GEO = new THREE.ConeGeometry(1, 1, 24, 1, true).translate(0, -.5, 0);
+const CONE_VS = 'varying float vY; varying vec3 vN, vV; void main(){ vY = position.y; vec4 mv = modelViewMatrix * vec4(position, 1.); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }';
+const CONE_FS = `uniform vec3 c; uniform float o; varying float vY; varying vec3 vN, vV;
+  void main(){ float f = abs(dot(normalize(vN), normalize(vV))); float a = o * pow(1. + vY, 1.6) * f * f; gl_FragColor = vec4(c, a);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+  }`;
+function lightCone(col, x, y, z, r, h, o = .09, parent = level) {
+  const m = new THREE.Mesh(CONE_GEO, new THREE.ShaderMaterial({ uniforms: { c: { value: new THREE.Color(col) }, o: { value: o } }, vertexShader: CONE_VS, fragmentShader: CONE_FS, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
+  m.scale.set(r, h, r); m.position.set(x, y, z); m.renderOrder = 5; parent.add(m); return m;
+}
+const FIXH = (s => () => (s = (s * 16807) % 2147483647) / 2147483647)(MISSION.length * 977 + 13);
+for (const [key, r] of Object.entries(ROOMS)) {
+  if (r.corr || r.open || !r.strip) continue;
+  const w = r.x1 - r.x0, d = r.z1 - r.z0, cx = (r.x0 + r.x1) / 2, n = Math.max(1, Math.round(d / 7)), col = FIXCOL[r.strip];
+  for (let i = 0; i < n; i++) {
+    const z = r.z1 - d * (i + .5) / n, y = r.h - .32;
+    box(Math.min(1.1, w * .3), .14, .55, M.beam, cx, y + .1, z, level);
+    const pm = new THREE.MeshBasicMaterial({ color: col }); const panel = box(Math.min(.9, w * .25), .04, .4, pm, cx, y, z, level);
+    const cone = lightCone(col, cx, y - .02, z, Math.min(2.4, w * .22 + .6), y, r.h > 7 ? .045 : .06);
+    const broken = FIXH() < (key === 'engine' || key === 'bunker' || key === 'hull' ? .7 : .28);
+    FIX.push({ x: cx, y, z, col: new THREE.Color(col), pm, cone, o0: cone.material.uniforms.o.value, broken, f: 1, next: FIXH() * 3, on: true, room: key });
+  }
+}
+const FIXL = []; for (let i = 0; i < (GFXQ === 'high' ? 2 : GFXQ === 'med' ? 1 : 0); i++) { const l = new THREE.PointLight(0xffffff, 0, 9, 1.6); scene.add(l); FIXL.push(l); }
+function fixTick(dt) {
+  for (const f of FIX) {
+    if (f.broken) { // a dying tube: long stretches on, then a stammer of dropouts
+      f.next -= dt; if (f.next <= 0) { f.on = !f.on; f.next = f.on ? (Math.random() < .3 ? rnd(.04, .12) : rnd(.6, 3.5)) : rnd(.03, .18); if (!f.on && Math.random() < .25) f.next = rnd(.5, 1.4); }
+      f.f = f.on ? .85 + Math.random() * .15 : .05 + Math.random() * .05;
+    } else f.f = .97 + Math.sin(G.t * 31 + f.z) * .03;
+    f.pm.color.copy(f.col).multiplyScalar(f.f * 1.6); f.cone.material.uniforms.o.value = f.o0 * f.f;
+  }
+  if (!FIXL.length) return;
+  const near = FIX.filter(f => Math.abs(f.z - player.z) < 16 && Math.abs(f.x - player.x) < 16).sort((a, b) => Math.hypot(a.x - player.x, a.z - player.z) - Math.hypot(b.x - player.x, b.z - player.z));
+  FIXL.forEach((l, i) => { const f = near[i]; if (!f) { l.intensity = 0; return; } l.position.set(f.x, f.y - .5, f.z); l.color.copy(f.col); l.intensity = 9 * f.f; });
+}
+// the room's own light leaks into the ambient: amber holds are warm, cold rooms are blue, red rooms run hot
+const ROOMTINT = { amber: new THREE.Color(0xe8c49a), cold: new THREE.Color(0xa8c4ea), red: new THREE.Color(0xe89a88) };
+const HEMI0 = { c: null }, _tint = new THREE.Color();
+function roomTint(dt) {
+  if (!HEMI0.c) HEMI0.c = hemi.color.clone();
+  const k = roomKey(player.x, player.z), r = ROOMS[k];
+  _tint.copy(HEMI0.c); if (r && r.strip && !(HB && player.z > (HBS.insideZ ?? 0))) _tint.lerp(ROOMTINT[r.strip], .35);
+  hemi.color.lerp(_tint, Math.min(1, dt * 2.5));
+}
 // airlock outer door (the cutter is docked on the other side)
 if (OX) box(4.4, 3, .3, M.dark, 0, 1.5, .15, level); if (OX) box(2.2, 2.4, .1, M.hazard, 0, 1.2, -.02, level, .6);
 
@@ -885,6 +1031,7 @@ function suitWeather(dt) {
     h.suitMat.color.copy(h.base.suit).lerp(_grimeCol, Math.min(.6, gr)).multiplyScalar(1 - .28 * w);
     h.suitMat.roughness = h.base.sr * (1 - .62 * w); h.suitMat.envMapIntensity = h.base.se + .9 * w;
     h.trimMat.roughness = h.base.tr * (1 - .55 * w); h.trimMat.envMapIntensity = h.base.te + .8 * w;
+    if (h.flash > 0 || h.fl0) { h.flash = Math.max(0, (h.flash || 0) - dt * 7); const f = h.flash * h.flash; h.suitMat.emissive.setRGB(f * 1.6, f * (h.isPlayer ? .5 : 1.3), f * (h.isPlayer ? .4 : 1)); h.trimMat.emissive.copy(h.suitMat.emissive); h.fl0 = h.flash > 0; }
   }
 }
 const _grimeCol = new THREE.Color(0x5c4a26);
@@ -952,7 +1099,8 @@ function humanoid(o) {
   sh.rotation.x = -Math.PI / 2; sh.position.y = .015; root.add(sh);
   root.scale.setScalar(o.scale || 1);
   scene.add(root);
-  const reg = { suitMat: suit, trimMat: trim, isPlayer: !!o.player, base: { suit: suit.color.clone(), sr: suit.roughness, tr: trim.roughness, se: suit.envMapIntensity, te: trim.envMapIntensity } }; HUMS.push(reg);
+  caster(root); sh.material.opacity = renderer.shadowMap.enabled ? .22 : .35;
+  const reg = { suitMat: suit, trimMat: trim, isPlayer: !!o.player, base: { suit: suit.color.clone(), sr: suit.roughness, tr: trim.roughness, se: suit.envMapIntensity, te: trim.envMapIntensity }, shadow: sh }; HUMS.push(reg);
   const parts = { lArm, rArm, lFore, rFore, lLeg, rLeg, lKnee, rKnee, spine, head: neck };
   const cur = ZERO();
   return {
@@ -984,7 +1132,7 @@ function rdStart(h, vx, vy, vz, spin = 2) {
     for (const [a, b, r] of RD_SEGS) { const L = R[a].p.distanceTo(R[b].p); const m = new THREE.Mesh(new THREE.CapsuleGeometry(r * h.scale, Math.max(.01, L - r * h.scale), 4, 8), h.suitMat); g.add(m); g.segs.push({ m, a, b }); }
     g.helm = new THREE.Mesh(new THREE.SphereGeometry(.17 * h.scale, 14, 10), h.trimMat); g.add(g.helm);
     g.vis = new THREE.Mesh(new THREE.SphereGeometry(.155 * h.scale, 12, 8, -1.1, 2.2, .95, .95).rotateY(Math.PI / 2), h.visorMat); g.add(g.vis);
-    scene.add(g); h.rdMesh = g;
+    scene.add(g); h.rdMesh = caster(g);
   }
   h.rd = { R, list: Object.values(R), cons, t: 0, still: 0, on: true, sleep: false };
   h.root.visible = false; h.rdMesh.visible = true; if (!ragdolls.includes(h)) ragdolls.push(h);
@@ -1006,6 +1154,7 @@ function rdStep(h, dt) {
     }
   }
   for (const q of rd.list) fastest = Math.max(fastest, q.p.distanceTo(q.o) / H);
+  { const pl = rd.R.pel.p, vy = (pl.y - (rd.py ?? pl.y)) / Math.max(dt, 1e-3); if (rd.pvy < -2.2 && vy > -.6 && pl.y < .45 && G.gravity > 3) { puff(pl.x, .05, pl.z, DUST, 6, 1, 1.1, .5); if (rd.pvy < -5) debris(pl.x, .1, pl.z, 3, DUST); } rd.pvy = vy; rd.py = pl.y; }
   rd.still = fastest < .4 ? rd.still + dt : 0;
   if (rd.still > 1.5 && rd.t > 2 && G.gravity > 0) rd.sleep = true;
   // draw it
@@ -1125,14 +1274,55 @@ canvas.addEventListener('pointerup', endLook); canvas.addEventListener('pointerc
 
 // ---------------------------------------------------------------- combat helpers
 function facingVec(yaw) { return [Math.sin(yaw), Math.cos(yaw)]; }
-const SPARK_GEO = new THREE.BoxGeometry(.05, .05, .05), SPARK_MAT = {};
+const SPARK_GEO = new THREE.BoxGeometry(.03, .03, .16), SPARK_MAT = {};
 function spark(x, y, z, color = 0xffc070, n = 10, sp = 5) {
   if (fx.length > 160) n = Math.min(n, 3);
-  const mtl = SPARK_MAT[color] || (SPARK_MAT[color] = new THREE.MeshBasicMaterial({ color }));
+  const mtl = SPARK_MAT[color] || (SPARK_MAT[color] = new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(2.2) }));
   for (let i = 0; i < n; i++) {
     const m = new THREE.Mesh(SPARK_GEO, mtl);
-    m.position.set(x, y, z); scene.add(m); fx.push({ m, vx: rnd(-sp, sp), vy: rnd(0, sp), vz: rnd(-sp, sp), life: rnd(.25, .5) });
+    const f = { m, vx: rnd(-sp, sp), vy: rnd(0, sp), vz: rnd(-sp, sp), life: rnd(.25, .5) }; m.position.set(x, y, z); m.lookAt(x + f.vx, y + f.vy, z + f.vz); scene.add(m); fx.push(f);
   }
+}
+// ---- impacts: dust and smoke puffs, flashes, debris that bounces, mud footprints, hit flashes on suits
+const PUFF_TEX = canvasTex(64, 64, (g) => { const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,.9)'); gr.addColorStop(.45, 'rgba(255,255,255,.4)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); }, false);
+const PUFFS = [], DUST = HB ? 0xbcae80 : MW ? 0x8c8272 : 0x9ca2a8;
+function puff(x, y, z, color = DUST, n = 5, size = .7, life = .9, up = .8, glow = false) {
+  for (let i = 0; i < n && PUFFS.length < 110; i++) {
+    const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: PUFF_TEX, color, transparent: true, opacity: 0, depthWrite: false, blending: glow ? THREE.AdditiveBlending : THREE.NormalBlending, fog: !glow }));
+    m.position.set(x + rnd(-.25, .25), y + rnd(0, .15), z + rnd(-.25, .25)); const s = size * rnd(.6, 1.1); m.scale.setScalar(s); m.material.rotation = rnd(0, 6); scene.add(m);
+    const a = rnd(0, 6.28), sp = rnd(.4, 1.4) * (glow ? .2 : 1); PUFFS.push({ m, vx: Math.cos(a) * sp, vy: rnd(.2, 1) * up, vz: Math.sin(a) * sp, life: life * rnd(.75, 1.2), t: 0, s0: s, o0: glow ? 1 : .5, glow });
+  }
+}
+const DEB_GEO = new THREE.BoxGeometry(.07, .03, .09), DEB_MAT = {};
+function debris(x, y, z, n = 6, color = 0x55595e, sp = 3.5) {
+  const mtl = DEB_MAT[color] || (DEB_MAT[color] = new THREE.MeshStandardMaterial({ color, roughness: .7, metalness: .4 }));
+  for (let i = 0; i < n && fx.length < 200; i++) { const m = new THREE.Mesh(DEB_GEO, mtl); m.position.set(x, y, z); m.scale.setScalar(rnd(.6, 2)); m.rotation.set(rnd(0, 6), rnd(0, 6), 0); scene.add(m);
+    fx.push({ m, vx: rnd(-sp, sp), vy: rnd(.5, 1) * sp, vz: rnd(-sp, sp), life: rnd(1.6, 2.6), bounce: true, spin: rnd(-12, 12) }); }
+}
+const muzzle = (x, y, z) => { puff(x, y, z, 0xffb070, 1, .55, .1, 0, true); puff(x, y, z, 0x8a8a8a, 2, .35, .5, .5); };
+// footprints in Harbor's grit: the player's, and anybody walking with her, fading as the rain fills them
+const PRINTS = [], PRINT_GEO = new THREE.PlaneGeometry(.17, .34).rotateX(-Math.PI / 2), PRINT_MAT = new THREE.MeshBasicMaterial({ color: 0x241e12, transparent: true, opacity: .6, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
+function footprint(o, side) {
+  let pr; if (PRINTS.length >= 90) { pr = PRINTS.shift(); } else { pr = { m: new THREE.Mesh(PRINT_GEO, PRINT_MAT.clone()) }; scene.add(pr.m); }
+  const rx = Math.cos(o.yaw) * .12 * side, rz = -Math.sin(o.yaw) * .12 * side;
+  pr.m.position.set(o.x + rx, .012, o.z + rz); pr.m.rotation.y = o.yaw; pr.t = 0; pr.m.material.opacity = .6; PRINTS.push(pr);
+}
+function fxTick(dt) {
+  for (let i = PUFFS.length - 1; i >= 0; i--) { const p = PUFFS[i]; p.t += dt; const k = p.t / p.life;
+    if (k >= 1) { scene.remove(p.m); p.m.material.dispose(); PUFFS.splice(i, 1); continue; }
+    p.m.position.x += p.vx * dt; p.m.position.y += p.vy * dt; p.m.position.z += p.vz * dt; p.vx *= .95; p.vz *= .95; p.vy *= .97;
+    p.m.scale.setScalar(p.s0 * (1 + k * (p.glow ? .6 : 2.2))); p.m.material.opacity = p.o0 * (p.glow ? 1 - k : Math.min(1, k * 8) * Math.pow(1 - k, 1.4)); }
+  const fade = HB && HBS.rainMesh && HBS.rainMesh.visible ? 1 / 14 : 1 / 30;
+  for (const pr of PRINTS) { pr.t += dt; pr.m.material.opacity = Math.max(0, .6 * (1 - pr.t * fade)); }
+  if (HB && G.phase === 'play') for (const o of [player, ...allies]) { // a print every stride on open ground
+    if (o.z < (HBS.insideZ ?? -1e9) || (o.y || 0) > .1 || (o === player && ['ragdoll', 'down'].includes(o.state))) { o.lastPrint = null; continue; }
+    if (!o.lastPrint) o.lastPrint = { x: o.x, z: o.z, s: 1 };
+    if (Math.hypot(o.x - o.lastPrint.x, o.z - o.lastPrint.z) > .62) { o.lastPrint.s = -o.lastPrint.s; footprint(o, o.lastPrint.s); o.lastPrint.x = o.x; o.lastPrint.z = o.z;
+      if (o === player && player.speed > 5 && Math.random() < .5) puff(o.x, .05, o.z, DUST, 1, .45, .6, .3); }
+  }
+  // a sprinting skid throws grit; wading through acid throws it too
+  if (player.state === 'skid' && Math.random() < dt * 30) puff(player.x, .05, player.z, DUST, 1, .5, .6, .4);
+  if (G.inAcid && player.speed > .5) { G.acidFx = (G.acidFx || 0) - dt; if (G.acidFx <= 0) { G.acidFx = .14; spark(player.x, .1, player.z, 0xd8ff40, 3, 1.6); puff(player.x, .05, player.z, 0xc8e050, 1, .45, .5, .3); } }
 }
 function shake(a) { G.shake = Math.max(G.shake, a); }
 function hitstop(t) { G.hitstop = Math.max(G.hitstop, t); }
@@ -1154,7 +1344,8 @@ function spawnEnemy(type, x, z, yaw = 0) {
 }
 function damageEnemy(e, dmg, kx, kz, kup = 0, from = 'hit') {
   if (!e.alive) return;
-  e.hp -= dmg; SFX.hit(clamp(dmg / 40, .1, 1)); spark(e.x, 1.2 + e.y, e.z, 0xffc070, 8);
+  e.hp -= dmg; SFX.hit(clamp(dmg / 40, .1, 1)); spark(e.x, 1.2 + e.y, e.z, 0xffc070, 8); e.h.reg.flash = 1; puff(e.x, 1.2 + e.y, e.z, 0xffd8a0, 1, .5 + dmg / 60, .12, 0, true);
+  if (from === 'acid') puff(e.x, .1, e.z, 0xc8e050, 2, .5, .6, .4);
   const resist = e.T.poise ? .35 : 1; e.vx += kx * resist; e.vz += kz * resist; e.vy += kup * resist;
   if (e.hp <= 0) { knockOut(e); return; }
   if (e.state !== 'float' && (!e.T.poise || dmg >= 18)) { e.state = 'stagger'; e.st = 0; }
@@ -1182,7 +1373,7 @@ function hurtPlayer(dmg, fx_, fz) {
   if (player.inv > 0 || player.state === 'down' || G.cut) return false;
   if (player.state === 'dodge') return false;
   if (HB && SAVE.plate) dmg = Math.round(dmg * .75);
-  player.hp -= dmg; player.lastHurt = G.t; hitFrom(fx_ || 0, fz || 0); buzz(dmg > 15 ? 60 : 30); SFX.hurt(); shake(.3); hitstop(.05);
+  player.hp -= dmg; player.lastHurt = G.t; player.h.reg.flash = 1; hitFrom(fx_ || 0, fz || 0); buzz(dmg > 15 ? 60 : 30); SFX.hurt(); shake(.3); hitstop(.05);
   $('flash').style.opacity = .28; setTimeout(() => $('flash').style.opacity = 0, 90);
   player.vx += fx_ * 4; player.vz += fz * 4; player.inv = .35;
   if (player.hp <= 0 && HB && (SAVE.tug || {}).medbay && !G.revived) { G.revived = true; player.hp = 40; say('The med-bay stim hits like a slammed door. I\'m up. I\'m not happy about it.'); hint('Med bay revive used', 3); }
@@ -1255,7 +1446,7 @@ function playerDown() { player.state = 'down'; player.st = 0; G.input = false; t
 // knocked flat (a charge, a sprint into a wall): limp, tumble, then get up the way she landed
 function playerKnockdown(vx, vz) {
   const p = player; if (p.state === 'down' || p.state === 'ragdoll') return;
-  p.state = 'ragdoll'; p.st = 0; p.vx = p.vz = 0; p.inv = 9; SFX.big(); shake(.4); rdStart(p.h, vx, 2.2, vz, 3);
+  p.state = 'ragdoll'; p.st = 0; p.vx = p.vz = 0; p.inv = 9; SFX.big(); shake(.4); rdStart(p.h, vx, 2.2, vz, 3); puff(p.x, .4, p.z, DUST, 4, .7, .7, .6); debris(p.x, 1, p.z, 3);
 }
 
 // ---------------------------------------------------------------- encounters & story
@@ -1326,7 +1517,7 @@ function fireBolt(from, tx, ty, tz, scripted = false) {
   const m = new THREE.Mesh(new THREE.SphereGeometry(.09, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff4a2a }));
   const tr = new THREE.Mesh(new THREE.CylinderGeometry(.02, .05, .7, 6), new THREE.MeshBasicMaterial({ color: 0xff9a5a, transparent: true, opacity: .6 }));
   tr.rotation.x = Math.PI / 2; m.add(tr);
-  m.position.set(sx, sy, sz); m.lookAt(tx, ty, tz); scene.add(m); SFX.zap();
+  m.position.set(sx, sy, sz); m.lookAt(tx, ty, tz); scene.add(m); SFX.zap(); muzzle(sx, sy, sz);
   bolts.push({ m, vx: (tx - sx) / d * sp, vy: (ty - sy) / d * sp, vz: (tz - sz) / d * sp, life: 2, scripted });
 }
 
@@ -1675,7 +1866,7 @@ function item(id, name, hours, x, z, kind) {
 
 if (HB) {
   scene.background.set(0xb3a676); scene.fog.color.set(0xab9f72); scene.fog.near = 20; scene.fog.far = 135;
-  hemi.color.set(0xeadba6); hemi.groundColor.set(0x4a4434); hemi.intensity = 1.55; keyLight.color.set(0xfff0c0); keyLight.intensity = .7; playerLight.intensity = 3;
+  hemi.color.set(0xeadba6); hemi.groundColor.set(0x4a4434); hemi.intensity = 1.42; keyLight.color.set(0xfff0c0); keyLight.intensity = .95; playerLight.intensity = 3;
   player.x = 0; player.z = .5; player.yaw = Math.PI; G.checkpoint = { x: 0, z: -2 };
   // the dead coast: grit to the horizon on one side, a sterile sea on the other
   if (!LD) box(500, .2, 500, M.ground, -230, -.14, -60, scene, 4);
@@ -1711,6 +1902,87 @@ if (HB) {
   HBS.insideZ = TF ? -28 : LD ? -50 : RN ? -44 : -34;
   if (SAVE.spare || loyal('noor') >= 2) item('spare', 'Spare filter', 0, 2.5, -4, 'filter');
 }
+// ---- Harbor's air: a sky that is blue and white from up high and yellow from the ground, a hazed sun, mist
+// lying in layers on the grit, motes drifting on the wind, and the wrecks of a whole landing on the horizon
+const ATMO = {};
+if (HB) {
+  const C = c => new THREE.Color(c);
+  ATMO.ground = { top: C(0x857a52), hor: C(scene.fog.color.getHex()), sun: C(0xfff1c8) };
+  ATMO.orbit = { top: C(0x9cc0e8), hor: C(0xeef2f4) };
+  ATMO.fog0 = scene.fog.color.clone(); ATMO.bg0 = scene.background.clone();
+  ATMO.sky = new THREE.Mesh(new THREE.SphereGeometry(1800, 32, 16), new THREE.ShaderMaterial({
+    uniforms: { top: { value: ATMO.ground.top.clone() }, hor: { value: ATMO.ground.hor.clone() }, sunC: { value: ATMO.ground.sun.clone() }, sun: { value: new THREE.Vector3(-.35, .42, -.84).normalize() }, sunK: { value: 1 } },
+    vertexShader: 'varying vec3 vD; void main(){ vD = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+    fragmentShader: `uniform vec3 top, hor, sunC, sun; uniform float sunK; varying vec3 vD;
+      void main(){ float y = vD.y; vec3 c = y > 0. ? mix(hor, top, pow(min(1., y * 1.7), .55)) : hor;
+        float s = max(0., dot(normalize(vD), sun)); c += sunC * sunK * (pow(s, 5.) * .22 + pow(s, 40.) * .5 + pow(s, 400.) * 1.6);
+        gl_FragColor = vec4(c, 1.);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`, side: THREE.BackSide, depthWrite: false, fog: false }));
+  ATMO.sky.renderOrder = -10; ATMO.sky.frustumCulled = false; scene.add(ATMO.sky);
+  // mist: three soft sheets close to the ground, tiled noise that stays put in the world while it drifts on the wind
+  const mistTex = canvasTex(256, 256, (g, w, h) => {
+    g.clearRect(0, 0, w, h);
+    for (let i = 0; i < 46; i++) { const x = rnd(0, w), y = rnd(0, h), r = rnd(24, 80), a = rnd(.12, .3);
+      for (const ox of [-w, 0, w]) for (const oy of [-h, 0, h]) { const gr = g.createRadialGradient(x + ox, y + oy, 0, x + ox, y + oy, r); gr.addColorStop(0, `rgba(255,255,255,${a})`); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(x + ox - r, y + oy - r, r * 2, r * 2); } }
+  });
+  ATMO.mist = [[.12, .3, 2.2, .5], [.55, .17, 1.4, .8], [1.05, .09, 1, 1.2]].map(([y, o, rep, sp]) => {
+    const t = mistTex.clone(); t.needsUpdate = true; t.repeat.set(rep, rep);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(170, 170), new THREE.MeshBasicMaterial({ map: t, color: 0xcbbb86, transparent: true, opacity: o, depthWrite: false }));
+    m.rotation.x = -Math.PI / 2; m.position.y = y; m.renderOrder = 2; scene.add(m); return { m, t, o, rep, sp };
+  });
+  // motes: grit and acid droplets hanging in the air around the camera
+  const N = 280, mp = new Float32Array(N * 3); for (let i = 0; i < N; i++) mp.set([rnd(-22, 22), rnd(0, 9), rnd(-22, 22)], i * 3);
+  const mg = new THREE.BufferGeometry(); mg.setAttribute('position', new THREE.BufferAttribute(mp, 3));
+  const dot = canvasTex(32, 32, (g) => { const gr = g.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 32, 32); }, false);
+  ATMO.motes = new THREE.Points(mg, new THREE.PointsMaterial({ map: dot, color: 0xeee2b4, size: .09, transparent: true, opacity: .55, depthWrite: false }));
+  ATMO.motes.frustumCulled = false; ATMO.mp = mp; scene.add(ATMO.motes);
+  // the horizon: wrecks of the landing three centuries back. Spines, ribs, toppled towers, a dish. Flat colour,
+  // lighter with distance, so they stack up in layers against the haze.
+  ATMO.sil = []; const sh = (h) => new THREE.Color(0x2b281f).lerp(ATMO.ground.hor, h);
+  const sil = (geo, x, y, z, rx = 0, ry = 0, rz = 0) => { const d = Math.hypot(x, z), k = clamp((d - 140) / 520, 0, 1) * .4 + .45;
+    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: sh(k), fog: false })); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); m.renderOrder = -5; scene.add(m); ATMO.sil.push({ m, k }); return m; };
+  const spots = HL ? [[-260, -160], [-340, 120], [-200, -420], [-460, -300], [-150, 260], [40, -620], [-560, 40]]
+    : LD ? [[-260, -60], [280, -40], [-380, 200], [360, 220], [-200, 380], [150, 420]]
+    : [[-260, -160], [300, -220], [-380, 140], [420, 80], [-180, -480], [220, -520], [60, 380]];
+  spots.forEach(([x, z], i) => {
+    const t = i % 4;
+    if (t === 0) { // a colony ship's spine, broken in two, ribs standing out of the grit
+      const len = rnd(140, 220), yaw = rnd(0, 3); sil(new THREE.CylinderGeometry(16, 18, len, 10, 1, true), x, 2, z, Math.PI / 2 - .06, yaw, 0);
+      for (let r = 0; r < 6; r++) { const a = (r / 5 - .5) * len * .8; sil(new THREE.TorusGeometry(24, 2.2, 4, 12, Math.PI * (Math.random() < .5 ? 1 : rnd(.55, .8))), x + Math.sin(yaw) * a, -3, z + Math.cos(yaw) * a, 0, yaw, 0); }
+    } else if (t === 1) { // a tower on its side and another still standing, broken off
+      sil(new THREE.BoxGeometry(12, 130, 12), x, 8, z, 0, rnd(0, 3), 1.35); sil(new THREE.BoxGeometry(10, rnd(50, 90), 10), x + 40, 30, z - 30, 0, .3, .05);
+      sil(new THREE.BoxGeometry(14, 10, 14), x + 40, 66, z - 30, .3, .3, .4);
+    } else if (t === 2) { // a dish that listened for three hundred years and then fell over
+      sil(new THREE.SphereGeometry(40, 16, 8, 0, Math.PI * 2, 0, .9), x, 18, z, rnd(.6, 1.1), rnd(0, 3), 0); sil(new THREE.CylinderGeometry(3, 4, 40, 6), x, 14, z, 0, 0, .3);
+    } else { // a field of hull plates, tall as buildings, stuck in the ground at angles
+      for (let q = 0; q < 5; q++) sil(new THREE.BoxGeometry(rnd(20, 40), rnd(30, 70), 3), x + rnd(-60, 60), 10, z + rnd(-60, 60), rnd(-.3, .3), rnd(0, 3), rnd(-.4, .4));
+    }
+  });
+}
+function atmoTick(dt) {
+  if (!HB) return;
+  const S = HBS, cam = camera.position;
+  // coming down: blue-white sky first, curdling to yellow as the skiff drops through the haze
+  let hi = 0; if (S.dropT !== undefined) { ATMO.dT = (ATMO.dT || 0) + dt; hi = 1 - clamp(ATMO.dT / 6, 0, 1); }
+  if (S.liftT !== undefined && S.liftT > 0) hi = Math.max(hi, clamp((S.liftT - .5) / 3, 0, 1));
+  const U = ATMO.sky.material.uniforms; ATMO.sky.position.copy(cam);
+  const storm = typeof EVS !== 'undefined' && EVS.stormT > 0 ? 1 : 0;
+  U.top.value.copy(ATMO.ground.top).multiplyScalar(1 - .35 * storm).lerp(ATMO.orbit.top, hi); U.hor.value.copy(ATMO.ground.hor).lerp(ATMO.orbit.hor, hi);
+  U.sunK.value = (S.noRain ? 1.4 : .8) * (1 - .8 * storm) + hi;
+  scene.fog.color.copy(ATMO.fog0).lerp(ATMO.orbit.hor, hi); scene.background.copy(scene.fog.color);
+  for (const s of ATMO.sil) s.m.material.color.copy(_silA.set(0x2b281f)).lerp(U.hor.value, s.k + (1 - s.k) * hi);
+  // mist follows the camera but stays pinned to the world
+  const inside = player.z < (S.insideZ ?? -1e9), wind = G.t;
+  for (const L of ATMO.mist) { L.m.position.x = cam.x; L.m.position.z = cam.z;
+    L.t.offset.set(cam.x / 170 * L.rep + wind * .004 * L.sp, -cam.z / 170 * L.rep + wind * .0015 * L.sp);
+    const tgt = L.o * (inside ? .2 : 1) * (S.noRain ? .7 : 1) * (1 + .6 * storm) * (1 - hi); L.m.material.opacity = damp(L.m.material.opacity, tgt, 2, dt); }
+  const mp = ATMO.mp, n = mp.length / 3; for (let i = 0; i < n; i++) { let x = mp[i * 3] + dt * (1.2 + storm * 4), y = mp[i * 3 + 1] + Math.sin(G.t * .7 + i) * dt * .15, z = mp[i * 3 + 2] + dt * .4;
+    if (x - cam.x > 22) x -= 44; if (x - cam.x < -22) x += 44; if (z - cam.z > 22) z -= 44; if (z - cam.z < -22) z += 44; if (y > 9) y -= 9; if (y < 0) y += 9; mp[i * 3] = x; mp[i * 3 + 1] = y; mp[i * 3 + 2] = z; }
+  ATMO.motes.geometry.attributes.position.needsUpdate = true;
+}
+const _silA = new THREE.Color();
 if (HL) {
   acidPool(-2.5, -20.5, 1.5); acidPool(3.2, -16.5, 1.2);
   // the crashed lander: half buried, open at the nose, its inside is the 'hull' room
@@ -1839,7 +2111,7 @@ if (HB) MH.world = dt => {
   // lightning in the storm wall
   S.lt = (S.lt || 6) - dt;
   if (S.lt <= 0) { S.lt = rnd(7, 15); S.flash = .35; after(() => SFX.thunder(), rnd(900, 2400)); }
-  if (S.flash > 0) { S.flash -= dt; hemi.intensity = 1.55 + S.flash * 5; S.stormMat.color.setScalar(1 + S.flash * 3); } else { hemi.intensity = 1.55; S.stormMat.color.setScalar(1); }
+  if (S.flash > 0) { S.flash -= dt; hemi.intensity = 1.42 + S.flash * 5; S.stormMat.color.setScalar(1 + S.flash * 3); } else { hemi.intensity = 1.42; S.stormMat.color.setScalar(1); }
   // Meridian through a gap in the cloud
   const a = G.t * .01; S.star.position.set(Math.cos(a) * 500, 260, -300 + Math.sin(a) * 200); S.star.material.opacity = clamp(Math.sin(G.t * .07) * 2 - 1, 0, 1);
   for (const it of S.items) if (!it.taken) { it.g.children.forEach(m => { if (m.material && m.material.emissive) m.material.emissiveIntensity = 1 + .5 * Math.sin(G.t * 3 + it.x); }); it.g.rotation.y += it.kind === 'core' ? dt : 0; }
@@ -1967,7 +2239,7 @@ if (HL) MH.boss = dt => {
       B.charging = true; B.vx = Math.sin(c.a) * 13; B.vz = Math.cos(c.a) * 13; c.lane.material.opacity = .15;
       if (!c.hit && Math.hypot(p.x - B.x, p.z - B.z) < 1.35) { c.hit = true; if (hurtPlayer(20, Math.sin(c.a) * 2, Math.cos(c.a) * 2)) { if (!SAVE.boots) playerKnockdown(Math.sin(c.a) * 7, Math.cos(c.a) * 7); else SFX.big(); } }
     } else { scene.remove(c.lane); HBS.chg = null; B.wake = 0; B.charging = false; B.vx *= .2; B.vz *= .2;
-      if (B.chargeWall) { B.chargeWall = false; B.state = 'stagger'; B.st = -.9; SFX.clang(); shake(.4); spark(B.x, 1.2, B.z, 0xffffff, 12, 4); } HBS.chT = HBS.p2 ? rnd(3.5, 5) : rnd(5.5, 8);
+      if (B.chargeWall) { B.chargeWall = false; B.state = 'stagger'; B.st = -.9; SFX.clang(); shake(.4); spark(B.x, 1.2, B.z, 0xffffff, 12, 4); debris(B.x, 1.3, B.z, 14, 0x55595e, 5); puff(B.x, 1, B.z, DUST, 8, 1.2, 1.3, .5); } HBS.chT = HBS.p2 ? rnd(3.5, 5) : rnd(5.5, 8);
       if (!c.hit && !HBS.beats.missed) { HBS.beats.missed = 1; say('He hits the wreck behind me instead. It doesn\'t move. Neither, for a second, does he.'); B.state = 'stagger'; B.st = -.6; } }
   }
 };
@@ -2526,7 +2798,7 @@ function chargeAI(B, dt) {
   else if (c.t < W + .5 && !B.chargeWall) { B.charging = true; B.vx = Math.sin(c.a) * 13; B.vz = Math.cos(c.a) * 13; c.lane.material.opacity = .15;
     if (!c.hit && d < 1.35) { c.hit = true; if (hurtPlayer(B.T.dmg, Math.sin(c.a) * 2, Math.cos(c.a) * 2) && !SAVE.boots) { playerKnockdown(Math.sin(c.a) * 7, Math.cos(c.a) * 7); } } }
   else { scene.remove(c.lane); B.chg = null; B.wake = 0; B.charging = false; B.vx *= .2; B.vz *= .2; B.chT = rnd(3.5, 6);
-    if (B.chargeWall) { B.chargeWall = false; B.state = 'stagger'; B.st = -.9; SFX.clang(); shake(.4); spark(B.x, 1.2, B.z, 0xffffff, 12, 4); } }
+    if (B.chargeWall) { B.chargeWall = false; B.state = 'stagger'; B.st = -.9; SFX.clang(); shake(.4); spark(B.x, 1.2, B.z, 0xffffff, 12, 4); debris(B.x, 1.3, B.z, 14, 0x55595e, 5); puff(B.x, 1, B.z, DUST, 8, 1.2, 1.3, .5); } }
 }
 if (RN) MH.intro = () => {
   const C = RNS.c;
@@ -2772,7 +3044,7 @@ function updatePlayer(dt) {
     else if (finishT) { p.target = finishT; startAction('takedown', finishT); }
     else if (pressed.has('shove') && !busy && SAVE.grapple && HB && (() => { const g = near(7.5, e => e.y < .3 && Math.hypot(e.x - p.x, e.z - p.z) > 2.2 && Math.abs(angDiff(p.yaw, Math.atan2(e.x - p.x, e.z - p.z))) < .8 && (!e.T.poise || e.state === 'stagger')); if (g) { p.target = g; startAction('grapple', g); } return !!g; })()) { }
     else if (pressed.has('dodge') && p.state !== 'dodge' && p.state !== 'hit') {
-      p.state = 'dodge'; p.st = 0; p.dur = m > .1 ? .46 : .38; p.rolling = m > .1; p.inv = .34; SFX.swing();
+      p.state = 'dodge'; p.st = 0; p.dur = m > .1 ? .46 : .38; p.rolling = m > .1; p.inv = .34; SFX.swing(); if (p.rolling) after(() => puff(player.x, .05, player.z, DUST, 2, .6, .7, .4), 220);
       const dx = m > .1 ? mx : -Math.sin(p.yaw), dz = m > .1 ? mz : -Math.cos(p.yaw); p.vx = dx * (SAVE.boots && HB ? 15 : 11); p.vz = dz * (SAVE.boots && HB ? 15 : 11); if (m > .1) p.yaw = Math.atan2(dx, dz);
     } else if (pressed.has('use') && ut && !busy) doUse(ut);
     else if (pressed.has('use') && !ut && !busy && HB && HBS.carried.length) haulDrop();
@@ -2846,6 +3118,7 @@ function updatePlayer(dt) {
   for (const c of crates) { const dx = p.x - c.x, dz = p.z - c.z, r = c.s / 2 + .38; if (Math.abs(dx) < r && Math.abs(dz) < r && c.y < .5) { if (r - Math.abs(dx) < r - Math.abs(dz)) moveCircle(p, Math.sign(dx) * (r - Math.abs(dx)), 0, .38); else moveCircle(p, 0, Math.sign(dz) * (r - Math.abs(dz)), .38); } }
   p.speed = Math.hypot(p.vx, p.vz);
   p.phase += dt * (4 + p.speed * 1.7);
+  G.inAcid = POOLS.length && inPool(p.x, p.z);
   if (POOLS.length && p.state !== 'dodge' && p.state !== 'down' && inPool(p.x, p.z)) { p.hp -= 9 * dt; player.h.reg.acid = Math.min(.35, (player.h.reg.acid || 0) + dt * .25); p.lastHurt = G.t; if (p.hp <= 0) { p.hp = 0; playerDown(); }
     if (!G.poolHint) { G.poolHint = true; hint('Acid · get out of it · knock them into it instead', 4); } }
   if (G.t - p.lastHurt > 5 && p.hp < 100 && p.state !== 'down') p.hp = Math.min(100, p.hp + (HB && (SAVE.tug || {}).medbay ? 12 : 7) * dt);
@@ -2880,14 +3153,14 @@ function updateEnemy(e, dt) {
   if (e.y < 0) {
     const impact = -e.vy; e.y = 0; e.vy = 0;
     if (impact > 6 && G.burn) { damageEnemy(e, T.poise ? 70 : 55, 0, 0, 0, 'slam'); spark(e.x, .2, e.z, 0xff8a40, 14, 6); shake(.35); }
-    else if (impact > 4) { spark(e.x, .1, e.z, 0xaaaaaa, 4, 3); }
+    else if (impact > 4) { spark(e.x, .1, e.z, 0xaaaaaa, 4, 3); puff(e.x, .05, e.z, DUST, 4, .8, .9, .5); }
     if (e.state === 'float') { e.state = e.alive ? 'stagger' : 'down'; e.st = 0; }
   }
   const spd = Math.hypot(e.vx, e.vz);
   if (spd > .01) {
     const wall = moveCircle(e, e.vx * dt, e.vz * dt, .36 * (T.scale || 1));
     if (wall && spd > 6 && e.charging) { e.chargeWall = true; }
-    else if (wall && spd > 6) { damageEnemy(e, Math.round(spd * 2.2), -e.vx * .3, -e.vz * .3, 0, 'wall'); spark(e.x, 1 + e.y, e.z, 0xffffff, 10, 4); shake(.15); if (!G.wallQuip) { G.wallQuip = true; say('The wall does most of the work. I just introduce them.'); } e.vx *= -.2; e.vz *= -.2; }
+    else if (wall && spd > 6) { damageEnemy(e, Math.round(spd * 2.2), -e.vx * .3, -e.vz * .3, 0, 'wall'); spark(e.x, 1 + e.y, e.z, 0xffffff, 10, 4); shake(.15); debris(e.x, 1 + e.y, e.z, 7); puff(e.x, 1 + e.y, e.z, DUST, 5, .8, 1, .3); if (!G.wallQuip) { G.wallQuip = true; say('The wall does most of the work. I just introduce them.'); } e.vx *= -.2; e.vz *= -.2; }
     const fr = e.y > 0 || G.zeroG ? .5 : 9; e.vx = damp(e.vx, 0, fr, dt); e.vz = damp(e.vz, 0, fr, dt);
   }
   // burn while standing: crushed flat
@@ -3007,11 +3280,11 @@ function updateAlly(a, dt) {
 function updateCrates(dt) {
   for (const c of crates) {
     if (G.zeroG) { c.y += c.vy * dt; c.vy *= Math.pow(.7, dt); c.rot += dt * .6; }
-    else if (c.y > 0 || c.vy > 0) { c.vy -= G.gravity * dt; c.y += c.vy * dt; if (c.y <= 0) { if (c.vy < -8) { shake(.15); SFX.clang(); } c.y = 0; c.vy = 0; } }
+    else if (c.y > 0 || c.vy > 0) { c.vy -= G.gravity * dt; c.y += c.vy * dt; if (c.y <= 0) { if (c.vy < -8) { shake(.15); SFX.clang(); puff(c.x, .05, c.z, DUST, 6, 1, 1.1, .4); } else if (c.vy < -3) puff(c.x, .05, c.z, DUST, 2, .7); c.y = 0; c.vy = 0; } }
     const sp = Math.hypot(c.vx, c.vz);
     if (sp > .05) {
       const wall = moveCircle(c, c.vx * dt, c.vz * dt, c.s / 2);
-      if (wall) { if (sp > 4) { SFX.clang(); spark(c.x, .5, c.z, 0xffffff, 6, 3); } c.vx *= -.25; c.vz *= -.25; }
+      if (wall) { if (sp > 4) { SFX.clang(); spark(c.x, .5, c.z, 0xffffff, 6, 3); debris(c.x, .6, c.z, 4, 0x6a5a40); puff(c.x, .3, c.z, DUST, 3, .7); } c.vx *= -.25; c.vz *= -.25; }
       for (const e of enemies) {
         if (!e.alive || e.y > 1) continue; const dx = e.x - c.x, dz = e.z - c.z;
         if (Math.abs(dx) < c.s / 2 + .4 && Math.abs(dz) < c.s / 2 + .4 && sp > 3) {
@@ -3032,12 +3305,14 @@ function updateBolts(dt) {
     const b = bolts[i]; b.life -= dt; b.m.position.x += b.vx * dt; b.m.position.y += b.vy * dt; b.m.position.z += b.vz * dt;
     const p = b.m.position; let dead = b.life <= 0 || !inWalk(p.x, p.z, 0) || p.y < 0;
     if (!b.scripted && Math.hypot(p.x - player.x, p.z - player.z) < .45 && p.y > .2 && p.y < 1.9) {
-      if (hurtPlayer(12, b.vx / 15, b.vz / 15)) dead = true; else if (player.state === 'dodge' && !G.dodgeQuip) { G.dodgeQuip = true; say('The trick to being shot at is being somewhere else.'); }
+      if (hurtPlayer(12, b.vx / 15, b.vz / 15)) { dead = true; b.hitP = true; } else if (player.state === 'dodge' && !G.dodgeQuip) { G.dodgeQuip = true; say('The trick to being shot at is being somewhere else.'); }
     }
     if (b.scripted) { const q = b.target || allies.find(a => a.name === 'QUILL'); if (q && Math.hypot(p.x - q.x, p.z - q.z) < .5) { dead = true; spark(q.x, 1.3, q.z, 0xff6a4a, 12, 3); } }
-    if (dead) { scene.remove(b.m); bolts.splice(i, 1); }
+    if (dead) { if (b.life > 0 && !b.hitP) { spark(p.x, Math.max(.05, p.y), p.z, 0xff6a4a, 4, 2); puff(p.x, Math.max(.05, p.y), p.z, 0xff8a5a, 1, .4, .15, 0, true); } scene.remove(b.m); bolts.splice(i, 1); }
   }
-  for (let i = fx.length - 1; i >= 0; i--) { const f = fx[i]; f.life -= dt; f.vy -= 9 * dt; f.m.position.x += f.vx * dt; f.m.position.y += f.vy * dt; f.m.position.z += f.vz * dt; if (f.life <= 0) { scene.remove(f.m); fx.splice(i, 1); } }
+  for (let i = fx.length - 1; i >= 0; i--) { const f = fx[i]; f.life -= dt; f.vy -= (f.bounce ? G.gravity * 1.4 : 9) * dt; f.m.position.x += f.vx * dt; f.m.position.y += f.vy * dt; f.m.position.z += f.vz * dt;
+    if (f.bounce) { if (f.m.position.y < .02) { f.m.position.y = .02; f.vy = Math.abs(f.vy) * .3; f.vx *= .55; f.vz *= .55; f.spin *= .5; } f.m.rotation.x += f.spin * dt; f.m.rotation.z += f.spin * .7 * dt; if (f.life < .4) f.m.scale.multiplyScalar(.9); }
+    if (f.life <= 0) { scene.remove(f.m); fx.splice(i, 1); } }
 }
 
 // ---------------------------------------------------------------- encounters tick
@@ -3121,6 +3396,12 @@ function updateWorld(dt) {
   }
 }
 
+// ---------------------------------------------------------------- graphics tick: fixtures, room light, Harbor air, impacts
+let shadowSweep = 0;
+function gfxTick(dt) {
+  fixTick(dt); roomTint(dt); atmoTick(dt); fxTick(dt);
+  if ((shadowSweep -= dt) <= 0) { shadowSweep = 3; shadowPass(); }
+}
 // ---------------------------------------------------------------- main loop
 let last = performance.now();
 function frame(now) {
@@ -3128,7 +3409,7 @@ function frame(now) {
   let dt = Math.min(.05, (now - last) / 1000); last = now;
   if (G.hitstop > 0) { G.hitstop -= dt; dt *= .08; }
   G.t += dt;
-  if (G.paused || G.panelOpen) { if (G.panelOpen) uiTick(0); updateCamera(dt); renderer.render(scene, camera); return; }
+  if (G.paused || G.panelOpen) { if (G.panelOpen) uiTick(0); updateCamera(dt); present(); return; }
   if (G.phase === 'play' || G.phase === 'end') {
     uiTick(dt);
     updatePlayer(dt);
@@ -3142,8 +3423,8 @@ function frame(now) {
     // title: let her idle in the airlock
     updatePlayer(dt); for (const a of allies) updateAlly(a, dt);
   }
-  updateWorld(dt); updateCamera(dt); updateAudio(dt); suitWeather(dt); envTick();
-  renderer.render(scene, camera);
+  updateWorld(dt); updateCamera(dt); updateAudio(dt); suitWeather(dt); envTick(); gfxTick(dt);
+  present();
 }
 requestAnimationFrame(frame);
 
@@ -3166,7 +3447,7 @@ function setPaused(on) {
   if (on && !canPause()) return;
   G.paused = on; $('pause').hidden = !on;
   if (AC) { if (on) AC.suspend(); else AC.resume(); }
-  if (on) { $('setVol').value = SET.vol; $('setMus').value = SET.music; $('setSens').value = SET.sens; $('setCap').value = SET.cap; $('setLefty').checked = SET.lefty; $('setBuzz').checked = SET.buzz; $('setRefl').checked = SET.refl !== false; $('pzReset').textContent = 'Reset saved progress'; $('pzReset').classList.remove('danger'); }
+  if (on) { $('setVol').value = SET.vol; $('setMus').value = SET.music; $('setSens').value = SET.sens; $('setCap').value = SET.cap; $('setLefty').checked = SET.lefty; $('setBuzz').checked = SET.buzz; $('setRefl').checked = SET.refl !== false; $('setGfx').value = GFXQ; $('pzReset').textContent = 'Reset saved progress'; $('pzReset').classList.remove('danger'); }
 }
 $('pz').addEventListener('click', e => { e.stopPropagation(); setPaused(true); });
 addEventListener('keydown', e => { if ((e.code === 'Escape' || e.code === 'KeyP') && !e.repeat) { if (G.paused) setPaused(false); else if (!$('panel').hidden) closePanel(); else setPaused(true); } });
@@ -3178,6 +3459,12 @@ $('setCap').addEventListener('change', e => { SET.cap = e.target.value; saveSet(
 $('setLefty').addEventListener('change', e => { SET.lefty = e.target.checked; saveSet(); });
 $('setBuzz').addEventListener('change', e => { SET.buzz = e.target.checked; saveSet(); buzz(30); });
 $('setRefl').addEventListener('change', e => { SET.refl = e.target.checked; saveSet(); });
+$('setGfx').addEventListener('change', e => { // live: post chain on or off, shadows on high, fixture lights by tier
+  const v = e.target.value; SET.gfx = GFXQ = v; saveSet(); POST.on = v !== 'low';
+  if (POST.rt) { POST.rt.dispose(); POST.rt = null; } setShadows(v === 'high');
+  FIXL.forEach((l, i) => { l.visible = i < (v === 'high' ? 2 : v === 'med' ? 1 : 0); });
+  for (const h of HUMS) if (h.shadow) h.shadow.material.opacity = v === 'high' ? .22 : .35;
+});
 $('pzReset').onclick = () => { const b = $('pzReset');
   if (!b.classList.contains('danger')) { b.classList.add('danger'); b.textContent = 'Tap again to erase hours, gear, crew trust and records'; return; }
   try { localStorage.removeItem('qb-save'); } catch (e) { } location.hash = 'tug'; location.reload(); };
@@ -3306,7 +3593,7 @@ if (TG) {
 }
 
 // debug hooks for automated playtests
-window.QB = { EVS, pickCrew, spawnEnemy, ENEMY_TYPES, RNS, makeContract, POOLS, LDS, BHS, choose, TFS, SAVE, STS, MWS, HBS, USES, AU, AC: () => AC, knockOut, damageEnemy, useTarget, doUse, ENC, G, player, enemies, allies, crates, doors, enc, setDoor, begin, camera, camSet: (y, p) => { camYaw = y; camPitch = p; }, press: a => pressed.add(a), stick };
+window.QB = { renderer, PRINTS, PUFFS, FIX, ATMO, EVS, pickCrew, spawnEnemy, ENEMY_TYPES, RNS, makeContract, POOLS, LDS, BHS, choose, TFS, SAVE, STS, MWS, HBS, USES, AU, AC: () => AC, knockOut, damageEnemy, useTarget, doUse, ENC, G, player, enemies, allies, crates, doors, enc, setDoor, begin, camera, camSet: (y, p) => { camYaw = y; camPitch = p; }, press: a => pressed.add(a), stick };
 $('snd').addEventListener('click', e => { e.stopPropagation(); audio(); setMuted(!MUTED); });
 setMuted(MUTED);
 

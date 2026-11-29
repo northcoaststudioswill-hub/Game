@@ -118,6 +118,32 @@ From Will's Greybox movement engine (`Game` branch `claude/character-skeleton-jo
 - Visors are mirrors with a light behind them. A small cube of the room around Tender's head is redrawn one face every couple of frames and shared by every visor and plate, so visors show the strip lights, the hazard paint and the Harbor horizon. You can turn this off with **Visor reflections** in the pause menu.
 - On Harbor, rain soaks the suits: cloth darkens and plate turns glossy, more so in a storm, and they dry out under a roof. Grime builds up on Tender over a drop, and wading through acid leaves a yellow stain.
 
+### Lighting, atmosphere and effects
+- **Graphics setting** in the pause menu:
+  - **High** (desktop default): HDR post chain with MSAA and two bloom passes, key-light shadows, and two live fixture lights.
+  - **Medium** (phone default): post chain with one bloom pass, no shadows, and one fixture light.
+  - **Low**: renders straight to the screen, as before.
+  - `?gfx=low|med|high` in the URL overrides the setting.
+- **Post-processing:**
+  - Bloom on strip lights, visors, sparks and muzzle flashes, plus light film grain and a vignette.
+  - A colour grade for each place: the Ox's sodium and rust, Meridian steel, Lowmarket warmth, the tug's tired light and Harbor's sick yellow.
+  - When Tender is hit, the view warps, the colours fringe and the edges flush red. Acid tints the edges yellow-green, and low health drains the colour.
+- **Lighting and shadows:**
+  - The key light follows Tender, and characters, crates and props cast real shadows.
+  - Every room has ceiling fixtures with a soft cone of light under them. Some are broken and stutter (most of them in the engine hall, the bunker and the lander).
+  - A small pool of real point lights hops between the fixtures nearest Tender, so a flicker actually lights the room.
+  - The ambient light takes on each room's colour: amber holds are warm, cold rooms are blue, red rooms run hot.
+- **Harbor:**
+  - The sky is blue and white as the skiff drops, and curdles to yellow as it comes down through the haze. It turns back on the lift.
+  - A hazed sun, three layers of ground mist that drift on the wind, and grit and acid motes in the air.
+  - On the horizon are the wrecks of the landing: broken colony-ship spines with ribs standing out of the grit, toppled towers, a fallen dish and fields of hull plate. They are layered lighter with distance.
+- **Impacts:**
+  - Streak sparks, and a flash on whoever takes the hit.
+  - Dust when bodies, crates and Tender hit the ground.
+  - Debris that bounces when someone is slammed into a wall or Hollin's charge hits one.
+  - Muzzle flashes, and bolts that spark where they land.
+  - Acid splashes, a dust trail on skids, and footprints in Harbor's grit that the rain fills in.
+
 ### Combat
 - STRIKE chains jab, cross, knee. Hold STRIKE to charge a heavy blow, release to swing it.
 - SHOVE grabs and throws anyone who isn't heavy (heavies once they're staggered and hurt). Thrown bodies bowl others over and slam walls.
