@@ -352,12 +352,12 @@ MINIS.soap = {
         sc += rand(0, 10); if (sc > bs) { bs = sc; best = [dx, dy]; }
       }
       u.ai.dx = best[0]; u.ai.dy = best[1];
-      for (const f of foes) { const dx = f.x - u.x, dy = f.y - u.y, d = Math.hypot(dx, dy); if (g.t > 2 && d < 100 && here > 50 && margin(f.x, f.y) < 90 && Math.random() < 0.25) { u.face = [dx / d, dy / d]; u.ai.dash = true; break; } }
+      for (const f of foes) { const dx = f.x - u.x, dy = f.y - u.y, d = Math.hypot(dx, dy); if (g.t > 2 && d < 110 && here > 40 && margin(f.x, f.y) < 110 && Math.random() < 0.4) { u.face = [dx / d, dy / d]; u.ai.dash = true; break; } }
     };
     g.update = dt => {
       if (g.done) return;
       g.t += dt;
-      const shrink = clamp((g.t - 12) / 30, 0, 1) * 0.45;
+      const shrink = clamp((g.t - 8) / 28, 0, 1) * 0.6;
       if (shrink > 0 && !g.melting) { g.melting = true; g.banner = { text: 'IT\'S DISSOLVING!', t: 1.4 }; sfx('whoosh'); }
       g.hx = HX0 * (1 - shrink); g.hy = HY0 * (1 - shrink * 0.6);
       let ax = 0, ay = 0, c = 0;
@@ -397,7 +397,7 @@ MINIS.soap = {
 // ---------- Dust Bunny Dodgeball (2v2 or 1v1) ----------
 MINIS.dodge = {
   name: 'Dust Bunny Dodgeball', kind: 'TEAM SPORT', teams: true,
-  how: 'Grab a dust bunny by running over it, then throw it at the other side. Two hits and you are out. Knock out the whole other team to win.',
+  how: 'Grab a dust bunny by running over it, then throw it at the other side. Three hits and you are out. Knock out the whole other team to win.',
   controls: [['stick', 'Move'], ['A', 'Throw'], ['B', 'Dodge']],
   create(seats, teams) {
     const FX = 140, FY = 150, FW = 1000, FH = 500, CX = 640, CY = 400;
@@ -405,7 +405,7 @@ MINIS.dodge = {
     const g = { CX, CY, world, t: 0, limit: 60, done: false, ranks: null, us: [], balls: [], teams };
     teams.forEach((tm, ti) => tm.forEach((s, k) => {
       const u = makeRunner(s, ti ? CX + 300 : CX - 300, tm.length === 1 ? CY : CY + (k ? 110 : -110));
-      u.team = ti; u.hp = 2; u.inv = 0; u.ball = null; u.face = [ti ? -1 : 1, 0]; g.us.push(u);
+      u.team = ti; u.hp = 3; u.inv = 0; u.ball = null; u.face = [ti ? -1 : 1, 0]; g.us.push(u);
     }));
     const court = canvasTex(1024, 512, (x, w, h) => {
       x.fillStyle = '#d8a76c'; x.fillRect(0, 0, w, h);
@@ -437,7 +437,7 @@ MINIS.dodge = {
       let tgt = fs[0], bd = 1e9;
       for (const f of fs) { let da = Math.abs(Math.atan2(f.y - u.y, f.x - u.x) - fa); if (da > Math.PI) da = 2 * Math.PI - da; const d = Math.hypot(f.x - u.x, f.y - u.y) + da * 300; if (d < bd) { bd = d; tgt = f; } }
       const b = u.ball, tx = tgt.x + (tgt.mvx + tgt.kx) * 0.12, ty = tgt.y + (tgt.mvy + tgt.ky) * 0.12;
-      const dx = tx - u.x, dy = ty - u.y, d = Math.hypot(dx, dy) || 1, sp = 900;
+      const dx = tx - u.x, dy = ty - u.y, d = Math.hypot(dx, dy) || 1, sp = 760;
       b.held = null; b.flying = true; b.team = u.team; b.x = u.x + dx / d * 30; b.y = u.y + dy / d * 30; b.vx = dx / d * sp; b.vy = dy / d * sp; b.z = 1.1; b.vz = 1.5;
       u.ball = null; u.face = [dx / d, dy / d]; sfx('whoosh'); toySquash(u.toy, -0.6);
     };
@@ -525,7 +525,7 @@ MINIS.dodge = {
         if (!u.alive || !u.toy || u.out >= 0) continue;
         const p = u.toy.root.position, [sx, sy] = toScreen(new THREE.Vector3(p.x, p.y + 2.4, p.z));
         txt('P' + (u.seat + 1), sx, sy - 16, 16, COLORS[u.seat], 'center', 5);
-        for (let k = 0; k < 2; k++) heartIcon(sx - 10 + k * 20, sy + 4, 7, k < u.hp ? '#ff5d8f' : 'rgba(80,60,60,0.6)');
+        for (let k = 0; k < 3; k++) heartIcon(sx - 20 + k * 20, sy + 4, 7, k < u.hp ? '#ff5d8f' : 'rgba(80,60,60,0.6)');
       }
       txt('RED TEAM', 140, 112, 24, '#ff7a70', 'left', 5); txt('BLUE TEAM', W - 140, 112, 24, '#7fb0ff', 'right', 5);
     };

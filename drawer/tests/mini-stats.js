@@ -1,8 +1,8 @@
 // How long each minigame lasts with 4 CPUs (target: roughly 20 to 45 seconds).
 const { chromium } = require('playwright'); const path = require('path');
 (async () => { const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }); const res = {};
-  await Promise.all(['fidget', 'vacuum'].map(async id => { const pg = await b.newPage();
+  await Promise.all((process.argv[2] || 'fidget,vacuum').split(',').map(async id => { const pg = await b.newPage();
     await pg.goto('file://' + path.resolve(__dirname, '../index.html') + '?test&speed=12&mini=' + id);
-    await pg.waitForTimeout(45000); res[id] = await pg.evaluate(() => (window.__minilog || []).map(x => x[1]));
+    await pg.waitForTimeout(+(process.argv[3] || 45) * 1000); res[id] = await pg.evaluate(() => (window.__minilog || []).map(x => x[1]));
     res[id + '_err'] = await pg.evaluate(() => window.__err || 'none'); }));
   console.log(JSON.stringify(res)); await b.close(); })();
