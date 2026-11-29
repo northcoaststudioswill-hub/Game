@@ -12,25 +12,25 @@ const path = require('path'), fs = require('fs');
   const out = process.argv[2] || null, only = (process.env.SWEEP || '').split(',').filter(Boolean);
   const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const report = {};
-  const jobs = [['part1', '', null], ['canal', '#part2', 'canal'], ['market', '#part2', 'market'], ['chapel', '#part2', 'chapel'], ['diner', '#part2', 'diner'], ['canalSun', '#part2', 'canal']]
+  const jobs = [['part1', '', null], ['canal', '#part2', 'canal'], ['market', '#part2', 'market'], ['chapel', '#part2', 'chapel'], ['diner', '#part2', 'diner'], ['canalSun', '#part2', 'canal'], ['hill', '#part2', 'hill'], ['canalMon', '#part2', 'canal']]
     .filter(j => !only.length || only.includes(j[0]));
   for (const [name, hash, area] of jobs) {
     const page = await browser.newPage({ viewport: { width: 960, height: 540 } });
     const errs = []; page.on('pageerror', e => errs.push(e.message));
     await page.goto('file://' + path.resolve(__dirname, '../index.html') + hash); await page.waitForTimeout(1200);
     const t0 = Date.now();
-    const r = await page.evaluate(([area, sunday]) => {
+    const r = await page.evaluate(([area, sunday, monday]) => {
       SC.manual = true; const W = SC.world, pl = SC.player, cam = SC.cam, G = SC.gfx, U = SC.ui;
       localStorage.clear(); U.closeMenu(); SC.state = 'play'; pl.control = true; U.showHud(false);
       if (area) {
-        SC.flags = SC.flags || {}; if (sunday) { SC.flags.sunday = 1; SC.flags.josie_done = 1; SC.flags.hask_done = 1; G.setTime('sunday'); }
+        SC.flags = SC.flags || {}; if (sunday) { SC.flags.sunday = 1; SC.flags.josie_done = 1; SC.flags.hask_done = 1; G.setTime('sunday'); } if (area === 'hill' || monday) { SC.flags.monday = 1; SC.flags.midnight = 1; G.setTime('monday'); }
         SC.story.go ? null : null; W.loadArea(area, null);   // the bare set, no story people: those are checked separately below
       }
       if (!area) Object.keys(W.doors || {}).forEach(k => W.openDoor(k, true));   // Part One: every gate and shutter open, to reach it all
       const L = W.limits || [-45.5, -45.6, 64.6, 49.5], STEP = 1.5;
       // every level something solid offers at (x, z), plus the street
-      const levels = (x, z) => { const s = new Set([0]); for (const q of W.solids) if (q.on && x >= q.x0 && x <= q.x1 && z >= q.z0 && z <= q.z1 && !q.ramp) s.add(+q.y1.toFixed(2)); return [...s]; };
-      const free = (x, y, z) => !W.inSolid(x, y + 0.35, z, 0.36) && !W.inSolid(x, y + 1.0, z, 0.36) && !W.inSolid(x, y + 1.7, z, 0.36) && W.dry(x, z, y);
+      const levels = (x, z) => { const s = new Set([0]); for (const q of W.solids) if (q.on && x >= q.x0 && x <= q.x1 && z >= q.z0 && z <= q.z1) s.add(+(q.ramp ? W.topAt(q, x, z) : q.y1).toFixed(2)); return [...s]; };   // ramps and stairs too
+      const free = (x, y, z) => !W.inSolid(x, y + 0.42, z, 0.36) && !W.inSolid(x, y + 1.0, z, 0.36) && !W.inSolid(x, y + 1.7, z, 0.36) && W.dry(x, z, y);
       // flood fill from where the game puts you, over steps a person can take, and up every ladder
       const key = (i, j, y) => i + ',' + j + ',' + Math.round(y * 4);
       const nx = Math.ceil((L[2] - L[0]) / STEP), nz = Math.ceil((L[3] - L[1]) / STEP), seen = new Map(), q = [];
@@ -49,6 +49,7 @@ const path = require('path'), fs = require('fs');
             const k = key(a, b, gg); if (!seen.has(k)) { seen.set(k, [cx, gg, cz]); q.push([a, b, gg]); } } } }
       const pts = [...seen.values()];
       // the camera, settled, from four sides at every other point
+      G.scene.updateMatrixWorld(true);   // nothing has been drawn yet: put every object where it really is before casting rays
       const ray = new THREE.Raycaster(), meshes = []; G.scene.traverse(o => { if (o.isMesh && o.visible && !o.isSprite && o.material && !o.material.transparent && o !== pl.model.group && !o.isInstancedMesh) meshes.push(o); });
       const plMeshes = new Set(); pl.model.group.traverse(o => plMeshes.add(o));
       const props = meshes.filter(m => !plMeshes.has(m));
@@ -75,7 +76,7 @@ const path = require('path'), fs = require('fs');
           if (drawn === 2 && blocked < 2) { tally.props++; if (issues.props.length < 60) issues.props.push(at.concat(what)); }
         } });
       return { points: pts.length, views: n, tally, issues };
-    }, [area, name === 'canalSun']);
+    }, [area, name === 'canalSun', name === 'canalMon']);
     // the story's own people, in their places: anyone inside something solid that is not themselves
     if (area || name === 'part1') {
       r.people = await page.evaluate(([area, sunday]) => {

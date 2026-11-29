@@ -574,7 +574,7 @@
   }
   function updateRefl(rdt) {
     if (!refl) return; const W = SC.world, cam = G.camera.position; refl.t += rdt;
-    const wet = G.tod.id === 'night' ? 1 : G.tod.id === 'sunday' ? 0.8 : 0.35;
+    const wet = G.tod.id === 'night' ? 1 : G.tod.id === 'sunday' || G.tod.id === 'monday' ? 0.8 : 0.35;
     _cand.length = 0;
     if (W && W.ground && G.post.on) for (const l of G.lamps) { if (!l.on) continue; const dx = l.p.x - cam.x, dz = l.p.z - cam.z, d = Math.hypot(dx, dz); if (d > 34) continue; _cand.push([l, d]); }
     _cand.sort((a, b) => b[0].k / (b[1] + 4) - a[0].k / (a[1] + 4));
@@ -616,9 +616,11 @@
     (G.moon || []).forEach(m => { m.visible = night; });
     (G.beams || []).forEach(m => { m.visible = night; });
     if (G.train) G.train.m.material.color.setScalar(night ? 1 : 0.5);
-    if (rain) { rain.m.material.opacity = night ? 0.3 : 0.16; rain.m.visible = id !== 'sunday'; }
+    if (rain) { rain.m.material.opacity = night ? 0.3 : 0.16; rain.m.visible = id !== 'sunday' && id !== 'monday'; }
     G.post.sat = night ? 0.2 : 0.3;
     /* Sunday night: the rain has stopped and the canal breathes a mist; no thunder, the lamps haloed */
+    /* Monday night: dry, a low violet fog off the river, the lamps soft in it */
+    if (id === 'monday') { G.tod = { id: 'monday', bg: [0.05, 0.045, 0.062], amb: 1.15, bolts: false }; s.background.setRGB(0.05, 0.045, 0.062); s.fog.color.set(0x1d1a26); s.fog.density = 0.024; G.amb.intensity = Math.PI * 1.15; G.post.bloom = 1.1; G.post.sat = 0.16; }
     if (id === 'sunday') { G.tod = { id: 'sunday', bg: [0.035, 0.042, 0.052], amb: 1.1, bolts: false }; s.background.setRGB(0.035, 0.042, 0.052); s.fog.color.set(0x161b22); s.fog.density = 0.021; G.amb.intensity = Math.PI * 1.1; G.post.bloom = 1.05; }
     else G.post.bloom = 0.85;
   };

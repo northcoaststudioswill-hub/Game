@@ -526,7 +526,8 @@
     }
     pl.pose = null; pl.poseRate = 16;
     const free = pl.state === 'idle' || pl.state === 'run';
-    const wantAtk = can && inp.buffered('attack', 0.22), wantDodge = can && inp.buffered('dodge', 0.18), wantPow = can && inp.buffered('power', 0.2), wantInt = can && inp.buffered('interact', 0.35);   // long enough to press LOOK while hopping down off a crate
+    if (pl.blockedT > 0) pl.blockedT -= dt;
+    const wantAtk = can && !(pl.blockedT > 0) && inp.buffered('attack', 0.22), wantDodge = can && inp.buffered('dodge', 0.18), wantPow = can && inp.buffered('power', 0.2), wantInt = can && inp.buffered('interact', 0.35);   // long enough to press LOOK while hopping down off a crate
     const inCombat = combat.active;
 
     if (can && inp.take('lock')) SC.cam.toggleLock();
@@ -667,9 +668,12 @@
     /* Part Two: Mother Mercy, who fights like a sermon, and the Almoner, who runs with her book */
     mercy: { hp: 480, speed: 4.1, r: 0.48, range: 2.6, wind: 0.52, rec: 0.8, dmg: 18, cool: [0.6, 1.15], atk: 'swing', armor: true, finisher: true, ring: 3, boss: true, rise: 'UP, MY LAMBS!' },
     almoner: { hp: 20, speed: 4.3, r: 0.38, range: 0, wind: 1, rec: 1, dmg: 0, cool: [99, 99], atk: 'lunge', ring: 0, runner: true },
-    pickpocket: { hp: 20, speed: 4.9, r: 0.36, range: 0, wind: 1, rec: 1, dmg: 0, cool: [99, 99], atk: 'lunge', ring: 0, runner: true }
+    pickpocket: { hp: 20, speed: 4.9, r: 0.36, range: 0, wind: 1, rec: 1, dmg: 0, cool: [99, 99], atk: 'lunge', ring: 0, runner: true },
+    /* Monday: the grey men. They work together: guard a plain blow from the front, circle to the side and back, and
+       step away after striking to let the next one in. Heavy blows, counters, throws, slides and drops break the guard */
+    grey: { hp: 72, speed: 3.9, r: 0.42, range: 1.85, wind: 0.5, rec: 0.6, dmg: 14, cool: [0.8, 1.5], atk: 'swing', ring: 3.0, guard: 0.72, flank: true, backoff: true }
   };
-  const SCRIP = { hollow: 3, knifer: 4, caller: 4, bruiser: 10, boss: 25, usher: 6, mercy: 30 };
+  const SCRIP = { hollow: 3, knifer: 4, caller: 4, bruiser: 10, boss: 25, usher: 6, mercy: 30, grey: 6 };
   function Enemy(kind, x, y, z, enc) {
     const K = this.K = KINDS[kind]; this.kind = kind; this.enc = enc || null;
     const m = this.model = SC.makeHumanoid(kind); G.scene.add(m.group);
@@ -685,7 +689,7 @@
   SC.spawnEnemy = (kind, x, y, z, enc) => new Enemy(kind, x, y, z, enc);
   const Ep = Enemy.prototype;
   Ep.hittable = function () { return !this.gone && this.state !== 'dead' && this.state !== 'spawn' && this.state !== 'held' && this.state !== 'wait' && this.state !== 'caught' && this.state !== 'carried' && this.state !== 'thrown' && !this.vanished; };
-  Ep.release = function () { if (this.token) { this.token = false; combat.tokens = Math.max(0, combat.tokens - 1); } };
+  Ep.release = function () { if (this.token) { this.token = false; combat.tokens = Math.max(0, combat.tokens - 1); if (this.K.backoff) this.backT = 1.3; } };
   Ep.bind = function (t) { if (this.K.runner) { this.catchMe(0, 0); return; } this.release(); this.bound = t; if (this.state !== 'dazed') { this.state = 'bound'; this.st = 0; } this.vel.set(0, 0, 0); this.model.face('bound'); };
   /* the runner goes down to the first thing that touches him, and stays down */
   Ep.catchMe = function (dx, dz) {
@@ -699,6 +703,18 @@
     if (this.state === 'dazed') { this.flash = 0.1; return; }
     if (this.bound > 0) dmg *= 1.5;
     if (this.blessed) dmg *= 0.6;     // an usher's lantern keeps them standing
+    // a grey man sees a plain blow coming from the front and takes it on his forearm; anything heavy goes through
+    if (this.K.guard && !o.heavy && !o.power && !o.thrown && !o.counter && (this.state === 'chase' || this.state === 'recover' || this.state === 'idle')) {
+      const fx = Math.sin(this.yaw), fz = Math.cos(this.yaw), front = -(dx * fx + dz * fz) > 0.35;
+      if (front && Math.random() < this.K.guard * (SC.settings.diff === 'story' ? 0.5 : SC.settings.diff === 'hard' ? 1.25 : 1)) {
+        this.flash = 0.06; this.vel.x += dx * 1.6; this.vel.z += dz * 1.6; this.guarded = (this.guarded || 0) + 1; this.guardT = 0.35;
+        _a.copy(this.pos); _a.y += this.h * 0.7; FX.burst(_a, 0xc9cbd6, 0.6); _a.y += 0.6; FX.word('BLOCK', _a, '#c9cbd6', 0.9); SC.audio.sfx('deny', 0, this.pos); SC.time.hitstop = Math.max(SC.time.hitstop, 0.04);
+        pl.stats.blocked = (pl.stats.blocked || 0) + 1; SC.emit('guarded', this);
+        // and it knocks Dez's string apart: he has to start again, or go round, or do something heavier
+        if (pl.state === 'attack') { pl.setState('idle'); pl.vel.set(-dx * 3, 0, -dz * 3); } pl.blockedT = 0.32; return;
+      }
+    }
+    if (this.K.guard && o.heavy && this.guarded) { this.guarded = 0; _a.copy(this.pos); _a.y += this.h + 0.5; FX.word('GUARD BROKEN!', _a, '#ffe14a', 1.3); dmg *= 1.25; }
     this.hp -= dmg; this.flash = 0.12;
     _a.copy(this.pos); _a.y += this.h * 0.68;
     if (!o.quiet) {
@@ -718,6 +734,8 @@
       return;
     }
     if (this.state === 'bound') return;
+    // a grey man already swinging does not flinch at a jab: only something heavy stops him
+    if (this.K.guard && !o.heavy && !o.power && !o.thrown && (this.state === 'windup' || this.state === 'strike')) return;
     if (this.K.boss) { if ((o.heavy || o.power) && this.armorT <= 0 && this.state !== 'leap' && this.state !== 'blink') { this.release(); this.state = 'hurt'; this.st = 0; this.armorT = 2.6; } return; }
     if (!this.K.armor || o.heavy || o.power) { this.release(); this.state = (o.heavy && !this.K.armor) ? 'down' : 'hurt'; this.st = 0; if (this.state === 'down') { this.vy = o.launch ? 7.5 : 4.5; this.onGround = false; if (o.launch) { this.vel.x *= 0.35; this.vel.z *= 0.35; } } }
   };
@@ -875,7 +893,14 @@
           const want = K.ranged ? K.ring : (e.cool <= 0.6 && combat.tokens < combat.maxTokens) ? K.range * 0.75 : K.ring + (e.K.boss ? 0 : 0.6);
           // close enough to circle him only if nothing solid stands between: a car between them is not 'close'
           const reach = d > 7 || W.ray(e.pos.x, e.pos.y + 0.6, e.pos.z, dx / d, 0, dz / d, d, true) >= d - 0.7;
-          if (d < want + 0.5 && reach) { const a = Math.atan2(-dx, -dz) + e.strafe * 0.5; tx = pl.pos.x + Math.sin(a) * want; tz = pl.pos.z + Math.cos(a) * want; sp *= 0.6; if (Math.random() < dt * 0.25) e.strafe *= -1; }
+          // a grey man who has just struck gives ground, and the others keep to Dez's side and back
+          if (K.backoff && e.backT > 0) { e.backT -= dt; }
+          if (K.flank && reach && d < want + 3.5 && !(e.cool <= 0.6 && combat.tokens < combat.maxTokens)) {
+            if (e.flankOff === undefined) e.flankOff = (Math.random() < 0.5 ? -1 : 1) * SC.rand(0.9, 2.1);
+            const a = pl.yaw + Math.PI + e.flankOff, r = want + (e.backT > 0 ? 2.2 : 0); tx = pl.pos.x + Math.sin(a) * r; tz = pl.pos.z + Math.cos(a) * r; sp *= 0.85;
+            if (Math.random() < dt * 0.15) e.flankOff = -e.flankOff;
+          } else if (K.backoff && e.backT > 0 && reach) { const a = Math.atan2(-dx, -dz); tx = pl.pos.x + Math.sin(a) * (want + 2.2); tz = pl.pos.z + Math.cos(a) * (want + 2.2); }
+          else if (d < want + 0.5 && reach) { const a = Math.atan2(-dx, -dz) + e.strafe * 0.5; tx = pl.pos.x + Math.sin(a) * want; tz = pl.pos.z + Math.cos(a) * want; sp *= 0.6; if (Math.random() < dt * 0.25) e.strafe *= -1; }
           if (!playerOK && d < 3) sp = 0; if (e.gest) sp *= 0.25;
           steer(e, tx, tz, sp, dt);
           e.yaw = SC.dampAng(e.yaw, toYaw, 7, dt);

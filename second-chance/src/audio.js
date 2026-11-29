@@ -203,7 +203,7 @@
     A.combat += ((fight ? 1 : 0) - A.combat) * 0.03;
     // weather and the city follow him indoors and out
     const indoors = A.inside || (SC.world && SC.player && SC.world.underRoof(SC.player.pos.x, SC.player.pos.y + 0.5, SC.player.pos.z));
-    const G = SC.gfx, dry = !!(G && G.tod && G.tod.id === 'sunday'), dtA = Math.min(0.1, Math.max(0, t0 - lastT)); lastT = t0;
+    const G = SC.gfx, dry = !!(G && G.tod && (G.tod.id === 'sunday' || G.tod.id === 'monday')), dtA = Math.min(0.1, Math.max(0, t0 - lastT)); lastT = t0;
     const canopy = !A.inside && indoors;   // under an awning, an arch, a fire escape: the rain is on something just overhead
     rainG.gain.setTargetAtTime(dry ? 0.0001 : SC.state === 'play' ? (A.inside ? 0.012 : canopy ? 0.03 : 0.05) : 0.03, t0, 0.5); rainF.frequency.setTargetAtTime(A.inside ? 900 : canopy ? 2600 : 6500, t0, 0.5);
     // the rain landing on things: single drops near by, and a drum on whatever is overhead

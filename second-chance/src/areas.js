@@ -72,14 +72,26 @@
   /* ================= CANAL STREET ================= */
   W.AREAS.canal = {
     name: 'CANAL STREET', limits: [-42, -36, 42, 36],
-    spawns: { passage: [15, 0, -14.5, 0], start: [-6.4, 0, 10.6, PI], arch: [-17, 0, -14.2, 0], cross: [-9.2, 0, 9.4, PI], bridge: [-27, 0, 7.5, PI], diner: [-32, 0, 14.4, PI], lock: [17.5, 0, -9.6, PI / 2] },
-    exits: [{ to: 'market', at: 'arch', box: [-18.8, -20, -15.2, -17.2], label: 'THE ARCHES' }, { to: 'diner', at: 'door', box: [-33, 15.5, -31, 16.4], label: 'OWL DINER', when: () => SC.flags && SC.flags.sunday }],
+    spawns: { rise: [-39.2, 0, 12, PI / 2], passage: [15, 0, -14.5, 0], start: [-6.4, 0, 10.6, PI], arch: [-17, 0, -14.2, 0], cross: [-9.2, 0, 9.4, PI], bridge: [-27, 0, 7.5, PI], diner: [-32, 0, 14.4, PI], lock: [17.5, 0, -9.6, PI / 2] },
+    exits: [{ to: 'market', at: 'arch', box: [-18.8, -20, -15.2, -17.2], label: 'THE ARCHES' }, { to: 'diner', at: 'door', box: [-33, 15.5, -31, 16.4], label: 'OWL DINER', when: () => SC.flags && SC.flags.sunday && !SC.flags.monday },
+      { to: 'hill', at: 'stair', box: [-40.9, 10.8, -40.1, 13.2], label: 'THE RISE', when: () => SC.flags && SC.flags.midnight }],
     dry: (x, z, y) => !(z > -3.95 && z < 3.95 && y < 0.6 && !(x > -30 && x < -24) && !(x > 23.25 && x < 24.75)),
     underRoof: (x, y, z) => (x > -21.6 && x < -12.4 && y < 6.9) || (x > -18.9 && x < -15.1 && z < -16.2),
     surface: (x, y, z) => (Math.abs(z) < 4.6 && ((x > -30 && x < -24) || (x > 23.2 && x < 24.8))) ? 'metal' : 'wet',
     build(K) {
       const { B, D, cyl, building, sign, lamp, car, crateStatic, barrelFire, solid } = K;
       const ASPH = 0x34383f, WALK = 0x62666e, STONE = 0x4a4440;
+      // after midnight on Monday, a stair goes up out of the west wall where there was only brick
+      if (SC.flags && SC.flags.midnight) {
+        // a doorway of warm light in the end wall, and beyond it a stair that climbs away over the city into the sky
+        D('glow', -40.97, 1.35, 12, 0.04, 2.7, 2.2, 0x6a5238, { outline: 0 }); D('flat', -40.9, 2.8, 12, 0.2, 0.2, 2.8, 0x8a8478, { outline: 0.03 });
+        [10.75, 13.25].forEach(z => D('flat', -40.9, 1.4, z, 0.2, 2.8, 0.25, 0x8a8478, { outline: 0.03 }));
+        for (let i = 0; i < 26; i++) { const x = -41.3 - i * 0.55, top = 0.22 + i * 0.34; D('concrete', x, top / 2, 12, 0.56, top, 2.4, 0x6e695f, { outline: 0.02 }); }
+        [10.75, 13.25].forEach(z => { for (let i = 0; i < 26; i += 2) { const x = -41.3 - i * 0.55, y = 0.22 + i * 0.34; D('metal', x, y + 0.55, z, 0.05, 1.1, 0.05, 0x1f2228, { outline: 0 }); }
+          D('metal', -48.2, 5.1, z, 14.4, 0.07, 0.07, 0x1f2228, { outline: 0, rz: Math.atan2(0.34, -0.55) }); });
+        [[-45.2, 2.6], [-51.8, 6.8]].forEach(q => { D('flat', q[0], q[1] + 1.6, 13.6, 0.08, 3.2, 0.08, 0x1f2228, { outline: 0.02 }); D('glow', q[0], q[1] + 3.3, 13.6, 0.3, 0.36, 0.3, 0xffd9a0, { outline: 0 }); G.addLamp(q[0], q[1] + 3.1, 13.2, 0xffcf90, 1.2, 9); });
+        G.addLamp(-40.2, 2.2, 12, 0xffd9a0, 1.0, 7);
+        sign('THE RISE', -40.85, 3.3, 12, PI / 2, 2.0, 0.42, '#e8e2d0', '#15161a'); }
       // the two banks, and the cut of the canal between them
       D('asphalt', 0, -0.25, -19.8, 86, 0.5, 31.6, ASPH, { outline: 0 });
       D('asphalt', 0, -0.25, 19.8, 86, 0.5, 31.6, ASPH, { outline: 0 });
@@ -208,7 +220,7 @@
       // a low mist on the water, drifting east; thicker on Sunday when the rain has stopped
       const mist = []; for (let i = 0; i < 16; i++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: G.tex.puff || G.tex.glow, color: 0xb8c4d4, transparent: true, opacity: 0, depthWrite: false, fog: true }));
         sp.position.set(-40 + i * 5.3, -0.6 + (i % 3) * 0.25, (i % 2 ? 1.6 : -1.6)); sp.scale.set(7, 2.2, 1); sp.renderOrder = 5; G.scene.add(sp); mist.push(sp); }
-      W.dyn.push(t => { const thick = G.tod.id === 'sunday' ? 0.2 : G.tod.id === 'night' ? 0.09 : 0.05;
+      W.dyn.push(t => { const thick = G.tod.id === 'sunday' || G.tod.id === 'monday' ? 0.2 : G.tod.id === 'night' ? 0.09 : 0.05;
         mist.forEach((sp, i) => { sp.position.x = -42 + ((i * 5.3 + t * 0.35) % 84); sp.material.opacity = thick * (0.7 + 0.3 * Math.sin(t * 0.3 + i)) * Math.min(1, (42 - Math.abs(sp.position.x)) / 6); sp.material.rotation = Math.sin(t * 0.1 + i) * 0.2; }); });
       puddles([[-30, -9, 3.4, 2], [-12, -7.5, 2.6, 1.6], [6, -10.5, 3, 1.8], [19, -7.2, 2.4, 1.6], [-26, 9.6, 3, 2], [-4, 7.4, 2.6, 1.7], [16, 10.4, 3.2, 1.9], [33, 7.6, 2.2, 1.5]]);
     }
@@ -375,6 +387,76 @@
     }
   };
   /* ================= THE OWL DINER: a counter, stools, three booths, coffee that has been on since six ================= */
+  /* ---------- Monday: the Rise, a hill the city does not have ----------
+     It climbs where the map says flat: a courtyard, then three lanes in switchbacks, each landing higher than the last,
+     iron railings over a drop with the city's lights a long way down, and at the top a house with its lights on.
+     Lane 1 runs north, up to the first landing (3.2 m); lane 2 east, to the second (6.4 m), where an iron gate shuts
+     the way on; lane 3 back west, to the garden and the house (9.6 m). The fog is thick at the bottom and thins. */
+  W.AREAS.hill = {
+    name: 'THE RISE', limits: [-15, -33, 39, 35],
+    spawns: { stair: [0, 0, 30.5, PI], landB: [32, 6.4, 2, PI], top: [0, 9.6, -9, PI] },
+    exits: [{ to: 'canal', at: 'rise', box: [-1.6, 33.4, 1.6, 34.4], label: 'CANAL STREET' }],
+    dry: () => true, underRoof: () => false, surface: () => 'conc',
+    build(K) {
+      const { B, D, cyl, building, sign, solid, ramp } = K, STONE = 0x6e695f, PALE = 0x8a8478, IRON = 0x1f2228, HOUSE = 0x4a4252, BASE = 0x3a3440;
+      // the ground under everything, and the city's lights a long way down off the east and west edges
+      D('concrete', 12, -0.3, 0, 60, 0.6, 72, 0x2a2826, { outline: 0 });
+      const lights = G.canvasTex(1024, 512, (g, w, h) => { g.fillStyle = '#05060a'; g.fillRect(0, 0, w, h); const rnd = SC.seeded(404);
+        for (let i = 0; i < 1400; i++) { const x = rnd() * w, y = rnd() * h, r = rnd() < 0.08 ? 2.2 : 1.1, warm = rnd() < 0.8; g.fillStyle = warm ? 'rgba(255,' + (170 + (rnd() * 60 | 0)) + ',90,' + (0.35 + rnd() * 0.6) + ')' : 'rgba(170,200,255,' + (0.3 + rnd() * 0.5) + ')'; g.fillRect(x, y, r, r); }
+        g.strokeStyle = 'rgba(255,190,110,0.18)'; for (let i = 0; i < 26; i++) { g.lineWidth = 1 + rnd() * 2; g.beginPath(); const y = rnd() * h; g.moveTo(0, y); g.lineTo(w, y + (rnd() - 0.5) * 140); g.stroke(); } }, true);
+      [[95, 0, 110, 150], [-75, 0, 110, 150]].forEach(c => { const m = new THREE.Mesh(new THREE.PlaneGeometry(c[2], c[3]), new THREE.MeshBasicMaterial({ map: lights, fog: false })); m.rotation.x = -PI / 2; m.position.set(c[0], -22, c[1]); G.scene.add(m); });
+      // a gas lamp on a post, at whatever height the ground is there
+      const gas = (x, y, z) => { solid(x - 0.14, z - 0.14, x + 0.14, z + 0.14, y, y + 3.2, { cam: false }); cyl('metal', x, y + 1.6, z, 0.06, 0.09, 3.2, IRON, { outline: 0.02 });
+        D('flat', x, y + 3.25, z, 0.42, 0.06, 0.42, IRON, { outline: 0.02 }); D('glow', x, y + 3.05, z, 0.3, 0.36, 0.3, 0xffd9a0, { outline: 0 }); G.addLamp(x, y + 2.9, z, 0xffcf90, 1.15, 9); };
+      const railX = (x0, x1, z, y) => { solid(x0, z - 0.1, x1, z + 0.1, y - 0.5, y + 1.15, { cam: false }); D('metal', (x0 + x1) / 2, y + 1.1, z, x1 - x0, 0.07, 0.07, IRON, { outline: 0 }); for (let x = x0; x <= x1 + 0.01; x += 0.5) D('metal', x, y + 0.55, z, 0.04, 1.1, 0.04, IRON, { outline: 0 }); };
+      const railZ = (z0, z1, x, y) => { solid(x - 0.1, z0, x + 0.1, z1, y - 0.5, y + 1.15, { cam: false }); D('metal', x, y + 1.1, (z0 + z1) / 2, 0.07, 0.07, z1 - z0, IRON, { outline: 0 }); for (let z = z0; z <= z1 + 0.01; z += 0.5) D('metal', x, y + 0.55, z, 0.04, 1.1, 0.04, IRON, { outline: 0 }); };
+      const house = (x0, z0, x1, z1, y, h, face) => { solid(x0, z0, x1, z1, 0, y + h); B('brick', x0, z0, x1, z1, 0, y + h, BASE, { outline: 0.08, col: false }); B('roof', x0 - 0.3, z0 - 0.3, x1 + 0.3, z1 + 0.3, y + h, y + h + 0.3, 0x2a2630, { outline: 0, col: false });
+        // windows on the face toward the lane: most dark, a few lit
+        const rnd = SC.seeded(Math.round(x0 * 13 + z0 * 7)); const along = face === 'n' || face === 's', a0 = along ? x0 : z0, a1 = along ? x1 : z1, fz = face === 's' ? z1 + 0.02 : face === 'n' ? z0 - 0.02 : 0, fx = face === 'e' ? x1 + 0.02 : face === 'w' ? x0 - 0.02 : 0;
+        for (let u = a0 + 1.2; u < a1 - 0.8; u += 2.4) for (let yy = Math.max(y, 0) + 1.6; yy < y + h - 1; yy += 2.8) { const lit = rnd() < 0.22;
+          if (along) D(lit ? 'glow' : 'flat', u, yy, fz, 1.0, 1.4, 0.04, lit ? 0xffcf90 : 0x14161c, { outline: 0 }); else D(lit ? 'glow' : 'flat', fx, yy, u, 0.04, 1.4, 1.0, lit ? 0xffcf90 : 0x14161c, { outline: 0 }); } };
+      // the courtyard at the bottom, and the arch you came up through
+      D('flat', 0, 0.01, 29, 14, 0.02, 10, 0x4a4640, { outline: 0 });
+      house(-16, 24, -7, 35, 0, 9, 'e'); house(7, 24, 16, 35, 0, 9, 'w'); solid(-7, 34.4, 7, 35, 0, 6);
+      B('brick', -7, 34.4, -1.7, 35, 0, 6, PALE, { outline: 0.06, col: false }); B('brick', 1.7, 34.4, 7, 35, 0, 6, PALE, { outline: 0.06, col: false }); B('brick', -1.7, 34.4, 1.7, 35, 3.4, 6, PALE, { outline: 0.06, col: false });
+      D('flat', 0, 1.7, 34.75, 3.4, 3.4, 0.05, 0x0a0b0e, { outline: 0 });
+      sign('THE RISE', 0, 4.4, 34.35, PI, 3.2, 0.6, '#e8e2d0', '#15161a');
+      gas(-5.5, 0, 26); gas(5.5, 0, 31);
+      // lane 1, north, up to the first landing
+      ramp('concrete', -3, 8, 3, 24, 0, 3.2, 0, 'z', STONE, { steps: true });
+      house(-16, 2, -3, 24, 0, 11, 'e'); house(3, 8, 30, 24, 0, 10, 'w');
+      // the first landing, and lane 2, east, up to the second
+      B('concrete', -3, 2, 9, 8, 0, 3.2, STONE, { outline: 0.05 }); gas(-1.8, 3.2, 3.2);
+      ramp('concrete', 9, 2, 27, 8, 0, 3.2, 6.4, 'x', STONE, { steps: true });
+      // the block between lanes 2 and 3, and the houses that face both
+      house(7, -6, 27, 2, 0, 13, 's');
+      // west of that, the houses stop at the top's height: their roofs are the front of the summit, fenced at the edge
+      B('brick', -15, -6, 7, 2, 0, 9.6, BASE, { outline: 0.08 }); D('flat', -4, 9.61, -2, 22, 0.02, 8, 0x5a564e, { outline: 0 });
+      { const rnd = SC.seeded(77); for (let x = -13.8; x < 6; x += 2.4) for (let yy = 4.8; yy < 9; yy += 2.8) { const lit = rnd() < 0.25; D(lit ? 'glow' : 'flat', x, yy, 2.02, 1.0, 1.4, 0.04, lit ? 0xffcf90 : 0x14161c, { outline: 0 }); } }
+      railX(-15, 7, 1.8, 9.6);
+      // the second landing: a railing over the drop, the gate on to lane 3
+      B('concrete', 27, -12, 37, 8, 0, 6.4, STONE, { outline: 0.05 }); railZ(-12, 8, 37, 6.4); railX(27, 37, 8, 6.4); railX(27.5, 37, -12, 6.4); gas(35.8, 6.4, 6.6); gas(35.8, 6.4, -10.6);
+      const gsol = solid(27.1, -12, 27.5, -6, 6.4, 9.2), gate = new THREE.Group(); gate.position.set(27.3, 6.4, -9);
+      for (let k = -2.8; k <= 2.8; k += 0.35) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.05, 2.6, 0.05), G.mats ? G.mats.metal || new THREE.MeshLambertMaterial({ color: IRON }) : new THREE.MeshLambertMaterial({ color: IRON })); m.position.set(0, 1.3, k); gate.add(m); }
+      [0.15, 1.35, 2.55].forEach(y => { const m = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.07, 5.9), new THREE.MeshLambertMaterial({ color: IRON })); m.position.set(0, y, 0); gate.add(m); });
+      gate.children.forEach(m => { m.material = new THREE.MeshLambertMaterial({ color: IRON }); }); G.scene.add(gate);
+      W.hillGate = { sol: gsol, g: gate, k: 0, open: false };
+      W.dyn.push((t, dt) => { const H = W.hillGate; if (!H || !H.open || H.k >= 1) return; H.k = Math.min(1, H.k + (dt || 0.016) * 0.8); H.g.rotation.y = -SC.smooth(H.k) * 1.5; H.g.position.z = -9 - SC.smooth(H.k) * 2.2; H.g.position.x = 27.3 - SC.smooth(H.k) * 1.6; });
+      // lane 3, west, up to the top
+      ramp('concrete', 7, -12, 27, -6, 0, 9.6, 6.4, 'x', STONE, { steps: true }); ramp('concrete', 7, -12.35, 27, -12.0, 0, 10.6, 7.4, 'x', STONE); solid(7, -12.6, 27, -12.35, 0, 12, { cam: false });   // a parapet that climbs with the lane
+      // the top: a garden behind an iron fence, and the house
+      B('concrete', -15, -33, 7, -6, 0, 9.6, PALE, { outline: 0.05 }); railZ(-33, 1.8, -15, 9.6); solid(-15, -33.6, 7.4, -33, 0, 14); solid(7, -33, 7.6, -12.35, 0, 13); B('brick', 7, -33, 7.4, -12.35, 9.6, 11.2, PALE, { outline: 0.05, col: false }); gas(4.8, 9.6, -7.4); gas(-12.8, 9.6, -8);
+      D('flat', -4, 9.61, -24, 21, 0.02, 17, 0x3a4436, { outline: 0 });
+      railX(-15, -4.2, -15.5, 9.6); railX(-1.8, 7, -15.5, 9.6);
+      [-4.2, -1.8].forEach(x => { cyl('metal', x, 9.6 + 1.3, -15.5, 0.09, 0.09, 2.6, IRON, { outline: 0.02 }); D('glow', x, 9.6 + 2.7, -15.5, 0.18, 0.18, 0.18, 0xffd9a0, { outline: 0 }); });
+      solid(-12, -32, 6, -19, 9.6, 20); B('brick', -12, -32, 6, -19, 9.6, 19, HOUSE, { outline: 0.1, col: false }); B('roof', -12.6, -32.6, 6.6, -18.4, 19, 19.5, 0x23202a, { outline: 0, col: false });
+      for (let x = -10.5; x < 5; x += 2.6) [11.8, 15.4].forEach((y, r) => { const lit = (x > -6 && x < 0) || (r === 1 && x > 2); D(lit ? 'glow' : 'flat', x, y, -18.97, 1.1, 1.6, 0.04, lit ? 0xffd9a0 : 0x101218, { outline: 0 }); if (lit) D('flat', x, y, -18.94, 0.06, 1.6, 0.03, 0x3a3020, { outline: 0 }); });
+      D('wood', -3, 9.6 + 1.25, -18.95, 1.4, 2.5, 0.08, 0x2a1810, { outline: 0.03 }); D('glow', -3, 9.6 + 2.75, -18.9, 0.5, 0.18, 0.05, 0xffd9a0, { outline: 0 });
+      G.addLamp(-3, 9.6 + 2.4, -17.6, 0xffd9a0, 1.1, 7); B('concrete', -4.6, -18.95, -1.4, -17.8, 9.6, 9.9, PALE, { outline: 0.03 });
+      // the fog: thick at the bottom, thinning as you climb
+      W.dyn.push(() => { if (W.areaId !== 'hill' || !SC.player) return; const y = SC.player.pos.y; G.scene.fog.density = SC.lerp(0.036, 0.012, SC.clamp(y / 9.6, 0, 1)); });
+    }
+  };
   W.AREAS.diner = {
     name: 'THE OWL DINER', limits: [-8.6, -4.6, 8.6, 4.6],
     spawns: { door: [0, 0, -3.7, 0] },

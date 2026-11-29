@@ -10,11 +10,11 @@ const path = require('path');
   const errs = [];
   page.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
   page.on('pageerror', e => errs.push('PAGEERROR ' + e.message + ' ' + (e.stack || '').split('\n').slice(1, 3).join(' ')));
-  await page.goto('file://' + path.resolve(__dirname, '../index.html') + (process.env.P2 || process.env.SUN || process.env.EXTRAS || process.env.WANDER ? '#part2' : ''));
+  await page.goto('file://' + path.resolve(__dirname, '../index.html') + (process.env.P2 || process.env.SUN || process.env.EXTRAS || process.env.WANDER || process.env.MON ? '#part2' : ''));
   await page.waitForTimeout(1200);
   await page.evaluate(([skill, diff, padMode]) => {
     localStorage.clear(); SC.manual = true; if (diff) SC.settings.diff = diff;
-    const DT = 1 / 30, pl = SC.player, cam = SC.cam, U = SC.ui, I = SC.input, B = window.BOT = { log: [], minD: 99, total: 0, off: 0, front: 0, frames: 0, hpLow: 100, skill };
+    const DT = 1 / 30, pl = SC.player, cam = SC.cam, U = SC.ui, I = SC.input, B = window.BOT = { log: [], minD: 99, total: 0, off: 0, front: 0, frames: 0, hpLow: 999, skill };
     const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
     function check() {
       if (cam.mode !== 'follow' || !pl.control || pl.state === 'scripted' || SC.state !== 'play' || !pl.model.group.visible || cam.blend > 0) return;
@@ -320,7 +320,7 @@ const path = require('path');
   /* EXTRAS=1: the weekend's optional challenges, each played by the bot: two of Tally's wagers at the mark on Canal
      Street, the pickpocket in the market, the Bell Lane gang, and the passage it opens, both ways */
   if (process.env.EXTRAS) {
-    const out = await ev(id => {
+    const out = await ev(a => { const id = a.id;
       const fl = { arrived: 1, dawn_done: 1, notebook: 1, met_nell: 1, front: 1, knocked: 1, word: 1, paid: 1, inside: 1, opened: 1, counted: 1, order: 1, list: 1, e_crypt: 1, debrief: 1, v_canal: 1, v_market: 1, v_chapel: 1, tip_usher: 1, cl_notes: 1, cl_obj: 1, cl_scrip: 1, cl_pause: 1 };
       localStorage.setItem('second-chance-p2-v1', JSON.stringify({ v: 1, cp: { area: 'canal', at: 'cross' }, flags: fl, path: id, rank: 2, echoes: 9, time: 1500, scrip: 120, up: { hp: 1 } }));
       SC.ui.closeMenu(); SC.story.load(); BOT.step(10); BOT.taps(); const F = () => SC.flags, r = {};
@@ -355,6 +355,32 @@ const path = require('path');
     console.log(JSON.stringify(out, null, 1)); console.log(errs.length ? 'ERRORS:\n' + errs.slice(0, 10).join('\n') : 'no console errors');
     const R = out.r, pass = ['won', 'lost'].includes(R.wager1) && ['won', 'lost'].includes(R.wager2) && ['won', 'lost'].includes(R.wager3) && R.robbed > 0 && ['caught', 'got away'].includes(R.pickpocket) && R.gangStarted && R.gang === 'cleared'
       && !R.passageOut.startsWith('STILL') && R.passageBack === 'market' && R.side === 'listed' && !errs.length && out.camWalls === 0 && !out.log.some(l => !l.startsWith('ok'));
+    console.log(pass ? 'PASS' : 'FAIL'); await browser.close(); process.exit(pass ? 0 : 1);
+  }
+  /* MON=1: Monday's opening, from the end of Sunday: ON TO MONDAY, Nell's stall, the grey men, the card, midnight,
+     the stair in the west wall, up the Rise, the patrol on the second landing, the gate, and the door at the top */
+  if (process.env.MON) {
+    const out = await ev(a => { const id = a.id;
+      const fl = { arrived: 1, dawn_done: 1, notebook: 1, met_nell: 1, front: 1, knocked: 1, word: 1, inside: 1, opened: 1, counted: 1, order: 1, list: 1, e_crypt: 1, debrief: 1, sunday: 1, josie_note: 1, hask_ok: 1, key: 1, hask_done: 1, pruitt_done: 1, josie_done: 1, book: 1, e_lock: 1, mercy: 1, ending: 1, burned: a.gave ? 0 : 1, gave: a.gave ? 1 : 0, v_canal: 1, v_market: 1, v_chapel: 1, v_diner: 1, tip_usher: 1, cl_notes: 1, cl_obj: 1, cl_scrip: 1, cl_pause: 1, rum_names: 1, rum_bank: 1, rum_judge: 1, rum_captain: 1, rum_devil: 1 };
+      localStorage.setItem('second-chance-p2-v1', JSON.stringify({ v: 1, cp: { area: 'canal', at: 'cross' }, flags: fl, path: id, rank: 2, echoes: 14, time: 5400, scrip: 150, up: { hp: 2, dmg: 1, well: 1 } }));
+      SC.ui.closeMenu(); SC.story.load(); BOT.step(10); BOT.taps(); const F = () => SC.flags, r = {};
+      SC.story.startMonday(); BOT.wait(1); BOT.taps(); BOT.wait(2); r.dusk = SC.gfx.tod.id;
+      BOT.path([[-12, 9.6], [-14.2, 9.2]]); BOT.use('m_nell'); r.fightStarted = !!(SC.story.enc && SC.story.enc.id === 'grey1');
+      BOT.fight(300); BOT.wait(2); r.greyDone = !!F().m_grey;
+      const c = SC.story.cardAt || [-14, 11.6]; BOT.go(c[0], c[1], { tol: 0.8 }); BOT.use('c_card'); let n = 0; while (n++ < 400 && !F().midnight) { if (SC.ui.blocking()) BOT.taps(); else BOT.step(2); } BOT.wait(2); BOT.taps();
+      r.midnight = !!F().midnight;
+      BOT.path([[-20, 11.4], [-30, 11.6], [-38.6, 12]]); BOT.go(-40.6, 12, { until: () => SC.world.areaId === 'hill' }); BOT.wait(1.5); BOT.taps(); r.hill = SC.world.areaId;
+      BOT.path([[0, 26], [0, 12], [0, 6], [6, 5], [12, 5], [22, 5], [27, 5]]); BOT.go(30, 2, { until: () => !!SC.story.enc }); n = 0; while (n++ < 100 && !SC.story.enc) BOT.step(2);
+      r.patrolStarted = !!F().m_patrol_seen; BOT.fight(300); BOT.wait(2); BOT.taps(); BOT.wait(2); BOT.taps(); r.gate = !!F().m_patrol;
+      BOT.path([[30, -3], [29, -9], [24, -9], [14, -9], [6, -9], [0, -9], [-3, -12], [-3, -16.6]]); BOT.go(-3, -17.6, { tol: 0.5 }); BOT.use('m_door');
+      n = 0; while (n++ < 600 && !SC.ui.menuOpen) { if (SC.ui.blocking()) BOT.taps(); else BOT.step(2); }
+      r.endCard = SC.ui.menuOpen && /TO BE CONTINUED/.test(document.getElementById('menu').textContent);
+      r.stats = { greys: SC.player.stats.greys || 0, blocked: SC.player.stats.blocked || 0, hpLow: Math.round(BOT.hpLow) + ' of ' + SC.player.maxHp(), chances: SC.player.stats.chances || 0 };
+      return { r, log: BOT.log, minD: +BOT.minD.toFixed(2), camWalls: BOT.cam.follow + BOT.cam.cine, off: BOT.off, frames: BOT.total };
+    }, { id: pathId, gave: !!process.env.GAVE });
+    await snap('mon-end');
+    console.log(JSON.stringify(out, null, 1)); console.log(errs.length ? 'ERRORS:\n' + errs.slice(0, 10).join('\n') : 'no console errors');
+    const R = out.r, pass = R.dusk === 'monday' && R.fightStarted && R.greyDone && R.midnight && R.hill === 'hill' && R.patrolStarted && R.gate && R.endCard && !errs.length && out.camWalls === 0 && out.minD >= 1.2 && !out.log.some(l => !l.startsWith('ok'));
     console.log(pass ? 'PASS' : 'FAIL'); await browser.close(); process.exit(pass ? 0 : 1);
   }
   /* WANDER=1: how much of the street's talk a person hears just by walking about. A Saturday, twice round: Canal

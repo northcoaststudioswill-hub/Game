@@ -129,6 +129,10 @@ lock, Len Pruitt and the lift bridge, a note from Josie); the loading at Lock 4,
 men, Mother Mercy herself, and Mr. Tally come to collect. Give him the book or burn it. Then the end of Part Two.
 What you did on Saturday (Tommy, Rosa's hat) and in Part One (Nell) changes what happens on Sunday.
 
+**Monday (v0.27, the first part):** the account comes due. Men in grey come to collect at Nell's stall at dusk; one
+drops a card for an address on a hill the city doesn't have; at midnight a stair goes up out of the west wall of Canal
+Street to the Rise, and at the top, a house where somebody holds the pen. To be continued.
+
 On the side (v0.16): Mr. Tally's wagers at the marks (fight on his terms, for scrip and a free upgrade), the Bell
 Lane gang and its boss Big Saul (clearing it opens a passage from Bell Lane to Canal Street), and a pickpocket in
 the market who knows who is watching Dez.
@@ -299,6 +303,12 @@ you can stand (`tests/sweep.js`) and no longer looks straight down on you with a
 | How to Play on a small phone |
 |---|
 | ![How to Play](playtest/94-how-to-play-phone.jpg) |
+
+| Monday: dusk at Nell's | The grey men | The stair at midnight |
+|---|---|---|
+| ![Dusk](playtest/95-monday-dusk.jpg) | ![Grey men](playtest/96-the-grey-men.jpg) | ![Stair](playtest/97-the-stair-at-midnight.jpg) |
+| **The Rise** | **The patrol on the second landing** | **The house at the top** |
+| ![Rise](playtest/98-the-rise.jpg) | ![Patrol](playtest/99-the-patrol.jpg) | ![House](playtest/100-the-house-at-the-top.jpg) |
 
 ### A different night, a noir picture (v0.10)
 
@@ -488,6 +498,7 @@ From the `second-chance/` folder, after building (needs Node and Playwright):
 | `node tests/sweep.js [out.json]` (`SWEEP=part1,diner` for some) | Walks every place you can stand in every area of both parts, lets the camera settle from four sides, and counts views with the lens in a wall, too close, looking nearly straight down, or with Dez hidden by something solid or drawn; and anyone standing inside a wall |
 | `node tests/athletics.js [shotsDir]` | The moves without buttons and the new fight moves, with the real controls: a vault over the diner counter, onto a car roof, never over the canal railing, the sprint and slide into three Hollows, the stomp, the spin kick, a roll out of a fall |
 | `node tests/phone_ui.js [shotsDir]` | The crossing, the wagers, the conversation with all seven rumours, the notebook and a long note on two phone sizes held sideways; fails if anything runs off the screen or a card has to scroll |
+| `MON=1 node tests/playthrough.js ember` (`GAVE=1` for the other Sunday) | Monday from the end of Sunday: ON TO MONDAY, Nell, the grey men, the card, midnight, the stair, up the Rise, the patrol and the gate, the door, TO BE CONTINUED |
 | `node tests/pathing.js` | Dez on one side of a parked car or a crate stack, a Hollow on the other: each must find a clear line to him within four seconds |
 | `WANDER=1 node tests/playthrough.js ember` | A Saturday walked twice round Canal Street, the market and Bell Lane, past every pair of townsfolk; reports how many conversations and rumours it heard |
 | `node tests/rumours.js` | The rumours about Tally's employer: three heard on Friday, carried into Saturday, the notebook card, and the whole conversation with Tally on Sunday, all seven put to him |
@@ -512,7 +523,24 @@ Every pushed version also goes to the game's own Claude link and to the North Co
 [RELEASE.md](RELEASE.md); `tools/arcade.py` stages the arcade update from the arcade's own records, so only this
 game changes there.
 
-## What was and was not tested (Nov 29 2026, v0.26)
+## What was and was not tested (Nov 29 2026, v0.27)
+
+- **Monday, played by the bot** (`MON=1`): Ember, Shade never dodging, and Tether after giving Mercy's book away on
+  Sunday: all three reach the door and TO BE CONTINUED with no console errors and the camera never in a wall.
+- **The grey men's weight:** a bot that never dodges loses 54 of 150 health over Monday's thirteen of them (the grey
+  men blocked 11 of its blows); a bot that dodges well loses none. Before the grey men held their swing through
+  jabs, the never-dodging bot lost 17: too easy for a "disciplined" enemy.
+- **The camera sweep, rebuilt:** it used to skip anywhere standing on something solid (a landing, a stair, a roof);
+  now it climbs ramps and stands on raised floors. Every area, the Rise and Monday's Canal Street included: no lens in
+  a wall, no view too close, none hidden, none looking straight down, nobody standing inside anything. The places
+  checked: Friday's block 3217 (was 1085), Canal Street 845 (618), the chapel 325 (288), the Rise 505.
+- The whole game in one sitting (Ember), the weekend on Hard on an Xbox controller (Shade), both nights' extras,
+  `tests/rumours.js`, `tests/street.js`, `tests/phone_ui.js`, `tests/athletics.js`, `tests/pathing.js` and the audio
+  test: all pass.
+- Not tested: Monday on a phone or a controller, and Monday after loading a save made in the middle of it (the
+  checkpoints are the canal at dusk, the canal at midnight, and the Rise's second landing).
+
+## Earlier: what was tested for v0.26
 
 - How to Play measured at 568×320 and 1280×640: the card fits the screen, the title and GOT IT are on it, the
   panels scroll inside. Looked at on screen.

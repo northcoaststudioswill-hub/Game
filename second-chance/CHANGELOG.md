@@ -1,5 +1,30 @@
 # Second Chance: changelog
 
+## v0.27.0 (Nov 29 2026): Monday, the account comes due
+
+A third night begins. The end of Sunday now says ON TO MONDAY.
+
+- **Dusk at Nell's stall.** Monday comes up foggy and dry, a low violet mist off the river; Canal Street's people
+  have stayed indoors. Nell has had men in grey up and down the street since noon, asking after a courier (who burns
+  other people's property, or who keeps his word, depending on what you did with Mercy's book).
+- **The grey men.** They come out of the fog in a line to collect, and they fight like nothing before them: a plain
+  blow from the front they take on the forearm (BLOCK), and it knocks Dez's string apart; they work round to his side
+  and back instead of queueing in front of him; one who has just struck gives ground and lets the next one in; and
+  once one is swinging, a jab will not stop him. Get round them, throw them, counter them, or hit hard (the last
+  blow of a string, a slide, a drop from above, a power): those break the guard (GUARD BROKEN!).
+- **The card.** The last of them drops it on the stones: *No. 1, The Rise. Midnight. Bring nothing.* There is no
+  Rise in this city. At midnight, at the west end of Canal Street where there was only ever a brick wall, there is a
+  stair going up.
+- **The Rise**, a new place: a hill where the map says flat. A courtyard, then three lanes in switchbacks, each
+  landing higher than the last, iron railings over the drop and the city a long way down, the fog thick at the
+  bottom and thinning as you climb. On the second landing the grey men's patrol and THE ADJUSTER hold an iron gate;
+  he has the keys, one of them labelled CALLOWAY. At the top, behind a garden fence, a house with its lights on.
+- **The door.** It opens by itself. Somebody up the stairs holds the pen. Monday is to be continued.
+- In the notebook: THE ACCOUNT, and a new card, THE CARD.
+- Tests: `MON=1` plays Monday from the end of Sunday to the door (`GAVE=1` for the other ending of Sunday). The camera
+  sweep now covers the Rise and Monday's Canal Street, and climbs ramps and stands on raised floors, which it never
+  did before: Friday's block alone goes from 1085 places checked to 3217.
+
 ## v0.26.0 (Nov 29 2026): How to Play, readable everywhere
 
 - **How to Play keeps its title and GOT IT on screen.** It used to be one tall card: on a phone held sideways GOT IT
