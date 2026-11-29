@@ -569,7 +569,8 @@
     piece('playground', 'Playground', () => {
       climbBox(112, 0.15, 35, 3, 2.5, 3);   // climbing frame
       box(116, 0.15, 36, 0.8, 2.4, 0.8, CLIMB, true); ramp(116, 0.15, 33.4, 0.8, 2.4, 3.6, '+z', LIGHT);   // slide: climb up, slide down
-      deco(112, 0.15, 30, 4, 2.4, 0.1, DARK); deco(110, 0.15, 30, 0.12, 2.4, 0.12, DARK);   // swing frame
+      box(109.9, 0.15, 30, 0.14, 2.45, 0.14, DARK); box(114.1, 0.15, 30, 0.14, 2.45, 0.14, DARK);   // a bar frame: hang from it by the tail
+      box(112, 2.6, 30, 4.4, 0.12, 0.12, DARK);
     });
     piece('bandstand', 'Bandstand', () => {
       box(110, 0.15, 10, 8, 0.6, 8, GREY);
@@ -763,7 +764,7 @@
                   jump: false, crouch: false, joints: false, reset: false, ride: false, roll: false, call: false,
                   emote: false, emoteNext: false, help: false, throwBall: false, pose: false,
                   prevJoint: false, nextJoint: false, poseTarget: false, poseReset: false, lb: false, rb: false,
-                  dogTrick: false, mute: false, playAs: false, kick: false, walk: false, flop: false, morph: false, unmorph: false, trail: false, shiftLegs: false, shiftWings: false, shiftGrip: false, shiftCycle: false, zoom: 0 };
+                  dogTrick: false, mute: false, playAs: false, kick: false, walk: false, flop: false, morph: false, unmorph: false, trail: false, shiftTail: false, shiftLegs: false, shiftWings: false, shiftGrip: false, shiftCycle: false, zoom: 0 };
   let device = '';
   let riding = false;   // on the mount
   let ctrl = 'human';   // who you are playing as: human, dog, spider, eagle, snake
@@ -771,7 +772,7 @@
   const keys = new Set();
   const pressed = { jump: false, crouch: false, joints: false, reset: false, ride: false, roll: false, call: false,
                     emote: false, emoteNext: false, help: false, throwBall: false, pose: false,
-                    prevJoint: false, nextJoint: false, poseTarget: false, poseReset: false, dogTrick: false, mute: false, playAs: false, kick: false, walk: false, flop: false, morph: false, unmorph: false, trail: false, shiftLegs: false, shiftWings: false, shiftGrip: false, shiftCycle: false };
+                    prevJoint: false, nextJoint: false, poseTarget: false, poseReset: false, dogTrick: false, mute: false, playAs: false, kick: false, walk: false, flop: false, morph: false, unmorph: false, trail: false, shiftTail: false, shiftLegs: false, shiftWings: false, shiftGrip: false, shiftCycle: false };
   const touchHeld = { jump: false, crouch: false };
   let touchSprint = false;
 
@@ -804,6 +805,7 @@
     if (e.code === 'KeyB') pressed.trail = true;
     if (e.code === 'KeyO') pressed.shiftWings = true;
     if (e.code === 'KeyI') pressed.shiftGrip = true;
+    if (e.code === 'KeyY') pressed.shiftTail = true;
     if (e.code === 'BracketLeft') pressed.prevJoint = true;
     if (e.code === 'BracketRight') pressed.nextJoint = true;
     if (e.code === 'Tab') pressed.poseTarget = true;
@@ -907,9 +909,9 @@
   }
 
   const HINTS = {
-    kbm: [['WASD', 'move'], ['Z', 'walk'], ['Space', 'jump, again in the air'], ['Shift', 'sprint'], ['C', 'crouch / slide'], ['Q', 'roll'], ['F', 'kick'], ['X', 'flop'], ['N', 'transform'], ['L O I', 'cat legs / wings / grip'], ['B', 'motion trail'], ['E', 'ride / pet'], ['T', 'throw ball'], ['V', 'dog trick'], ['1-9', 'emotes'], ['P', 'pose mode'], ['H', 'all controls']],
+    kbm: [['WASD', 'move'], ['Z', 'walk'], ['Space', 'jump, again in the air'], ['Shift', 'sprint'], ['C', 'crouch / slide'], ['Q', 'roll'], ['F', 'kick'], ['X', 'flop'], ['N', 'transform'], ['L O I Y', 'cat legs / wings / grip / tail'], ['B', 'motion trail'], ['E', 'ride / pet'], ['T', 'throw ball'], ['V', 'dog trick'], ['1-9', 'emotes'], ['P', 'pose mode'], ['H', 'all controls']],
     pad: [['Hold LB', 'transform'], ['L stick', 'move (tilt a little to walk; click to flop)'], ['A', 'jump, again in the air'], ['RT', 'sprint'], ['B', 'crouch / slide'], ['RB', 'roll (standing: kick)'], ['X', 'ride / pet'], ['LT', 'throw ball'], ['Y', 'dog trick (hold: partial shift)'], ['D-pad', 'emotes'], ['View', 'controls (hold: pose mode)']],
-    touch: [['Thumbs', 'move and look'], ['Buttons', 'jump, sprint, crouch, roll'], ['Transform', 'become a beast'], ['Shift', 'cat legs, wings, grip'], ['Controls', 'everything else']],
+    touch: [['Thumbs', 'move and look'], ['Buttons', 'jump, sprint, crouch, roll'], ['Transform', 'become a beast'], ['Shift', 'cat legs, wings, grip, tail'], ['Controls', 'everything else']],
     kbmRide: [['WASD', 'steer'], ['Space', 'jump, again to fly, hold to climb'], ['C', 'hold to dive'], ['Shift', 'boost'], ['Q', 'dash'], ['1-6', 'emotes'], ['E', 'get off']],
     padRide: [['L stick', 'steer'], ['A', 'jump, again to fly, hold to climb'], ['B', 'hold to dive'], ['RT', 'boost'], ['RB', 'dash'], ['D-pad', 'emotes'], ['X', 'get off']],
     touchRide: [['UP', 'jump, again to fly, hold to climb'], ['DOWN', 'hold to dive'], ['ROLL', 'dash'], ['Emote', 'ocelot emotes']]
@@ -1290,8 +1292,9 @@
   // Standing on something narrow (the balance beam, a post): arms go out for balance.
   function narrowUnder() {
     for (const s of solids) {
-      if (s.ramp || P.pos.x < s.x0 || P.pos.x > s.x1 || P.pos.z < s.z0 || P.pos.z > s.z1) continue;
-      if (Math.abs(s.y1 - P.pos.y) < 0.05 && s.y1 > 0.15 && Math.min(s.x1 - s.x0, s.z1 - s.z0) < 1.1) return true;
+      const e = SHIFT.k.tail > 0.6 ? 0.2 : 0;
+      if (s.ramp || P.pos.x < s.x0 - e || P.pos.x > s.x1 + e || P.pos.z < s.z0 - e || P.pos.z > s.z1 + e) continue;
+      if (Math.abs(s.y1 - P.pos.y) < 0.05 && s.y1 > 0.15 && Math.min(s.x1 - s.x0, s.z1 - s.z0) < 1.1) return s;
     }
     return false;
   }
@@ -1411,6 +1414,8 @@
     if (P.climb) return updateClimb(dt);
     if (P.vault) return updateVault(dt);
     if (RD.on) return updateRagdoll(dt);
+    if (P.tailHang) return updateTailHang(dt);
+    if (input.crouch && !P.grounded && tryTailHang()) return;
     if (input.flop && !P.swim && !P.carry) {   // go limp on purpose
       const f = Math.hypot(P.vel.x, P.vel.z) < 1 ? 1.5 : 0;
       startRagdoll(P.vel.x + Math.sin(P.yaw) * f, P.grounded ? 1 : P.vel.y, P.vel.z + Math.cos(P.yaw) * f, -1.5);
@@ -1473,8 +1478,14 @@
     // Reversing at full speed: skid to a stop first, then turn round.
     P.fastT = sp0 > 5 ? 0 : (P.fastT || 0) + dt;   // how long since you were at full speed
     if (P.grounded && !P.act && P.fastT < 0.25 && sp0 > 2 && mag > 0.5 && (wx * Math.sin(P.yaw) + wz * Math.cos(P.yaw)) / mag < -0.4) {
-      P.act = { type: 'skid', t: 0, dur: 0.38, wx, wz };
-      sfx('skid');
+      if (shiftK('tail') > 0.6) {   // the tail swings out and she pivots instead of skidding
+        const sp = sp0 * 0.85;
+        P.vel.x = wx / mag * sp; P.vel.z = wz / mag * sp; P.yaw = Math.atan2(wx, wz);
+        SHIFT.kick = 1; sfx('whoosh', 0.5);
+      } else {
+        P.act = { type: 'skid', t: 0, dur: 0.38, wx, wz };
+        sfx('skid');
+      }
     }
     if (P.act) {
       P.act.t += dt;
@@ -1624,11 +1635,15 @@
       } else { P.grounded = false; P.airT += dt; }
     }
     P.narrow = P.grounded && narrowUnder();
+    if (P.narrow && shiftK('tail') > 0.6 && !P.act && (mag < 0.1 || Math.abs((P.narrow.x1 - P.narrow.x0 > P.narrow.z1 - P.narrow.z0 ? wz : wx) / mag) < 0.6)) {
+      const s = P.narrow;   // the tail keeps her on the rail: drift back to its centre line unless she steers off it
+      if (s.x1 - s.x0 > s.z1 - s.z0) P.pos.z = damp(P.pos.z, (s.z0 + s.z1) / 2, 10, dt); else P.pos.x = damp(P.pos.x, (s.x0 + s.x1) / 2, 10, dt);
+    }
     // At the edge of a drop, standing still: wobble.
     P.teeter = false;
     if (P.grounded && !P.act && Math.hypot(P.vel.x, P.vel.z) < 0.4) {
       probe.pos.set(P.pos.x + Math.sin(P.yaw) * 0.45, P.pos.y + 0.05, P.pos.z + Math.cos(P.yaw) * 0.45);
-      P.teeter = P.pos.y - groundBelow(probe, 0.05, 0.3) > 1.0;
+      P.teeter = P.pos.y - groundBelow(probe, 0.05, 0.3) > 1.0 && shiftK('tail') < 0.6;   // the tail keeps her steady at an edge
     }
 
     // Stairs change height in jumps; the visible body eases between them.
@@ -1661,7 +1676,7 @@
     anim.air = damp(anim.air, P.grounded ? 0 : 1, 12, dt);
     anim.crouch = damp(anim.crouch, P.crouch ? 1 : 0, 10, dt);
     anim.land = Math.max(0, (anim.land || 0) - dt * 2.5);
-    anim.balance = damp(anim.balance || 0, P.narrow ? 1 : 0, 6, dt);
+    anim.balance = damp(anim.balance || 0, P.narrow ? (shiftK('tail') > 0.6 ? 0.3 : 1) : 0, 6, dt);   // with the tail balancing, the arms relax
     if (sp > 0.05) anim.phase += dt * Math.PI * 2 * (0.85 + 0.2 * sp);
     const stepIdx = Math.floor(anim.phase / Math.PI);   // one footfall per half stride
     if (stepIdx !== anim.stepIdx && anim.gait > 0.5 && P.grounded) sfx('step', 0.6 + 0.6 * anim.run);
@@ -1818,6 +1833,7 @@
   const rdTmp = new T.Vector3(), rdTmp2 = new T.Vector3(), rdQ = new T.Quaternion(), rdM = new T.Matrix4();
   function startRagdoll(vx, vy, vz, spin) {
     if (RD.on) return;
+    P.tailHang = null; rig.rotation.x = 0;
     if (P.carry) dropProp(false);
     P.vault = null; P.climb = null; P.mantle = null; P.zip = null;
     scene.updateMatrixWorld();
@@ -2242,11 +2258,14 @@
        Cat legs (L):    her feet lengthen and she runs on her toes. Higher jumps, faster sprint, soft landings.
        Glide wings (O): long finger bones grow from her hands, bat-style. Hold jump while falling to glide.
        Gecko grip (I):  her fingertips and toes swell into grip pads. Any wall can be climbed, not just green ones.
+       Balance tail (Y): nine vertebrae grow from the base of her spine. She runs rails and ledges without falling
+                        off, pivots at a sprint instead of skidding, and in the air C hooks it over a bar or edge to hang
+                        upside down and swing (stick pumps, jump lets go with a flip, C drops).
      Xbox: hold Y to step through them (tap Y is still the dog trick). Touch: the Shift button. */
-  const SHIFTS = ['legs', 'wings', 'grip'];
-  const SHIFT_NAME = { legs: 'Cat legs', wings: 'Glide wings', grip: 'Gecko grip' };
-  const SHIFT_CYCLE = [[], ['legs'], ['wings'], ['grip'], ['legs', 'wings', 'grip']];
-  const SHIFT = { on: { legs: false, wings: false, grip: false }, k: { legs: 0, wings: 0, grip: 0 }, cycle: 0, glideK: 0, wing: [] };
+  const SHIFTS = ['legs', 'wings', 'grip', 'tail'];
+  const SHIFT_NAME = { legs: 'Cat legs', wings: 'Glide wings', grip: 'Gecko grip', tail: 'Balance tail' };
+  const SHIFT_CYCLE = [[], ['legs'], ['wings'], ['grip'], ['tail'], ['legs', 'wings', 'grip', 'tail']];
+  const SHIFT = { on: { legs: false, wings: false, grip: false, tail: false }, k: { legs: 0, wings: 0, grip: 0, tail: 0 }, cycle: 0, glideK: 0, wing: [], turn: 0, prevYaw: 0, kick: 0 };
   const shiftK = (n) => SHIFT.k[n];
   function setShift(n, on) {
     if (SHIFT.on[n] === on) return;
@@ -2259,6 +2278,7 @@
     if (input.shiftLegs) setShift('legs', !SHIFT.on.legs);
     if (input.shiftWings) setShift('wings', !SHIFT.on.wings);
     if (input.shiftGrip) setShift('grip', !SHIFT.on.grip);
+    if (input.shiftTail) setShift('tail', !SHIFT.on.tail);
     if (input.shiftCycle) {
       SHIFT.cycle = (SHIFT.cycle + 1) % SHIFT_CYCLE.length;
       const want = SHIFT_CYCLE[SHIFT.cycle];
@@ -2268,7 +2288,7 @@
   }
   function shiftReset() {
     for (const n of SHIFTS) { SHIFT.on[n] = false; SHIFT.k[n] = 0; }
-    SHIFT.cycle = 0; SHIFT.glideK = 0; P.glide = false;
+    SHIFT.cycle = 0; SHIFT.glideK = 0; P.glide = false; P.tailHang = null;
   }
   const gripOn = () => SHIFT.k.grip > 0.6;
 
@@ -2308,6 +2328,113 @@
   }
   const PAD_BASE = FINGER_PADS.map((m) => m.scale.x);
   const FOOT_Z = nodes.footL.position.z;
+  // The balance tail: nine vertebrae from the base of the spine, tapering, grown out like the wings.
+  const TAIL_SEG = 9, TAILV = [];
+  let TAIL_LEN = 0;
+  (function buildBalanceTail() {
+    const boneMat = new T.MeshStandardMaterial({ color: 0xf2f3f5, roughness: 0.55 }), jm = new T.MeshStandardMaterial({ color: 0xffb020, roughness: 0.45 });
+    const ball = new T.SphereGeometry(1, 12, 8), boneGeo = new T.CylinderGeometry(0.55, 1, 1, 6);
+    const root = new T.Group();
+    root.position.set(0, -0.03, -0.07);
+    nodes.pelvis.add(root);
+    let parent = root;
+    for (let i = 0; i < TAIL_SEG; i++) {
+      const f = i / (TAIL_SEG - 1), r = lerp(0.024, 0.009, f), seg = lerp(0.11, 0.075, f);
+      const g = new T.Group(); parent.add(g);
+      const j = new T.Mesh(ball, jm); j.scale.setScalar(r); j.castShadow = true; g.add(j);
+      const b = new T.Mesh(boneGeo, boneMat); b.scale.set(r * 0.72, seg, r * 0.72); b.position.y = -seg / 2; b.castShadow = true; g.add(b);
+      const next = new T.Group(); next.position.y = -seg; g.add(next);
+      TAILV.push(g); parent = next; TAIL_LEN += seg * RIG_SCALE;
+    }
+    root.visible = false;
+    SHIFT.tailRoot = root;
+  })();
+  function poseBalanceTail() {
+    const kt = SHIFT.k.tail, root = SHIFT.tailRoot;
+    root.visible = kt > 0.01 && P.form === 'human';
+    root.scale.setScalar(Math.max(0.001, kt));
+    if (kt <= 0.01) return;
+    const t = performance.now() / 1000;
+    if (P.tailHang) {   // straight up to the bar, the last vertebrae curled over it
+      root.rotation.set(0, 0, 0);
+      TAILV.forEach((g, i) => g.rotation.set(i >= TAIL_SEG - 3 ? 0.75 : 0.02 * Math.sin(t * 2 + i), 0, 0));
+      return;
+    }
+    const hs = Math.hypot(P.vel.x, P.vel.z), run = clamp(hs / 7, 0, 1), air = P.grounded ? 0 : 1, bal = anim.balance || 0;
+    root.rotation.set(1.05 + 0.45 * run + 0.2 * air, clamp(-SHIFT.turn * 0.08, -0.5, 0.5) + 0.6 * SHIFT.kick * Math.sin(t * 20), 0);   // streams out behind at speed, swings out against a turn
+    TAILV.forEach((g, i) => {
+      g.rotation.x = 0.04 + 0.06 * Math.sin(t * 1.6 - i * 0.5) * (1 - run) + 0.05 * run * Math.sin(t * 9 - i * 0.6);
+      g.rotation.y = clamp(-SHIFT.turn * 0.03, -0.15, 0.15) + 0.18 * bal * Math.sin(t * 2.2 - i * 0.45) + 0.03 * Math.sin(t * 1.1 - i * 0.4);   // sways to balance on a rail
+    });
+  }
+  // Hanging by the tail: in the air, C hooks it over a bar or the edge of anything overhead.
+  function tryTailHang() {
+    if (shiftK('tail') < 0.6 || P.swim || P.climb || P.zip || P.carry || P.form !== 'human') return false;
+    let best = null, bd = 0.9;
+    for (const s of solids) {
+      if (s.prop || s.edge || s.ramp || s.tilt) continue;
+      const above = s.y0 - P.pos.y;
+      if (above < 1.0 || above > 3.0) continue;
+      const cx = clamp(P.pos.x, s.x0, s.x1), cz = clamp(P.pos.z, s.z0, s.z1);
+      let d = Math.hypot(P.pos.x - cx, P.pos.z - cz), ax = cx, az = cz;
+      if (d < 1e-4) {   // under something wide: wrap the tail over its nearest edge
+        const ex = [P.pos.x - s.x0, s.x1 - P.pos.x, P.pos.z - s.z0, s.z1 - P.pos.z], m = Math.min(...ex);
+        if (m > 0.9) continue;
+        d = m;
+        if (m === ex[0]) ax = s.x0; else if (m === ex[1]) ax = s.x1; else if (m === ex[2]) az = s.z0; else az = s.z1;
+      }
+      if (d > bd) continue;
+      if (s.y0 - TAIL_LEN - 1.0 < groundBelow({ pos: new T.Vector3(ax, s.y0 - 0.1, az) }, 0.2, 0.05)) continue;   // room to hang head-down
+      bd = d; best = new T.Vector3(ax, s.y0, az);
+    }
+    if (!best) return false;
+    const yaw = Math.hypot(P.vel.x, P.vel.z) > 0.5 ? Math.atan2(P.vel.x, P.vel.z) : P.yaw;
+    const fx = Math.sin(yaw), fz = Math.cos(yaw), Lc = TAIL_LEN + 0.35;
+    P.tailHang = { anchor: best, L: TAIL_LEN, yaw, phi: clamp(Math.atan2((P.pos.x - best.x) * fx + (P.pos.z - best.z) * fz, TAIL_LEN), -1, 1),
+                   w: (P.vel.x * fx + P.vel.z * fz) / Lc };
+    P.act = null; P.vel.set(0, 0, 0);
+    sfx('grab'); sfx('creak', 0.5);
+    return true;
+  }
+  function updateTailHang(dt) {
+    const h = P.tailHang, Lc = h.L + 0.35;
+    const cfx = -Math.sin(cam.yaw), cfz = -Math.cos(cam.yaw), crx = Math.cos(cam.yaw), crz = -Math.sin(cam.yaw);
+    const wx = cfx * input.my + crx * input.mx, wz = cfz * input.my + crz * input.mx;
+    let fx = Math.sin(h.yaw), fz = Math.cos(h.yaw);
+    const pump = wx * fx + wz * fz, side = wx * fz - wz * fx;
+    h.w += (-(9.8 / Lc) * Math.sin(h.phi) + pump * 2.4 * Math.cos(h.phi)) * dt;   // a pendulum; push the stick along the swing to pump it
+    h.w *= Math.exp(-0.25 * dt);
+    h.phi += h.w * dt;
+    if (Math.abs(h.phi) > 1.45) { h.phi = Math.sign(h.phi) * 1.45; h.w *= -0.3; }
+    h.yaw += side * 1.4 * dt;   // the stick sideways turns her slowly round the bar
+    fx = Math.sin(h.yaw); fz = Math.cos(h.yaw);
+    const sp = Math.sin(h.phi), cp = Math.cos(h.phi);
+    P.pos.set(h.anchor.x + fx * sp * h.L, h.anchor.y - cp * h.L - RIG_SCALE, h.anchor.z + fz * sp * h.L);   // as if standing with her pelvis where it hangs
+    P.vel.set(fx * cp * h.L * h.w, sp * h.L * h.w, fz * cp * h.L * h.w);
+    P.visY = P.pos.y; P.grounded = false; P.yaw = h.yaw; P.act = null;
+    if (input.jump) {   // let go and flip upright
+      P.tailHang = null; rig.rotation.x = 0;
+      P.vel.y = Math.max(P.vel.y, 0) + 4.5; P.act = { type: 'flip', t: 0, dur: 0.55 }; P.airJumps = 1;
+      sfx('jump');
+    } else if (input.crouch || shiftK('tail') < 0.5) { P.tailHang = null; rig.rotation.x = 0; }   // drop
+  }
+  function poseTailHang() {   // upside down under the bar, arms dangling, knees bent, swinging
+    const N = nodes, h = P.tailHang;
+    for (const j of jointList) j.rotation.set(0, 0, 0);
+    for (const [S, s] of SIDES) {
+      N['shoulder' + S].rotation.set(-2.9 + 0.35 * h.phi, 0, s * 0.25);
+      N['elbow' + S].rotation.x = -0.25; curlFingers(S, s, 0.3);
+      N['hip' + S].rotation.set(-0.35 - 0.25 * h.phi, 0, s * 0.1); N['knee' + S].rotation.x = 0.9; N['ankle' + S].rotation.x = 0.3;
+    }
+    N.spine2.rotation.x = -0.1; N.neck.rotation.x = -0.5; N.head.rotation.x = -0.3;
+    N.pelvis.position.y = 1.0;
+    rig.rotation.order = 'YXZ';
+    rig.rotation.set(Math.PI - h.phi, h.yaw, 0);   // the body hangs along the line from the bar
+    const fx = Math.sin(h.yaw), fz = Math.cos(h.yaw), sp = Math.sin(h.phi), cp = Math.cos(h.phi);
+    const pel = new T.Vector3(h.anchor.x + fx * sp * h.L, h.anchor.y - cp * h.L, h.anchor.z + fz * sp * h.L);
+    const off = new T.Vector3(0, RIG_SCALE, 0).applyEuler(rig.rotation);
+    rig.position.copy(pel).sub(off);
+  }
 
   function updateShift(dt) {
     for (const n of SHIFTS) SHIFT.k[n] = damp(SHIFT.k[n], SHIFT.on[n] ? 1 : 0, 4, dt);
@@ -2315,6 +2442,9 @@
     for (const [S] of SIDES) nodes['foot' + S].position.z = lerp(FOOT_Z, FOOT_Z * 2, SHIFT.k.legs);
     FINGER_PADS.forEach((m, i) => m.scale.setScalar(PAD_BASE[i] * (1 + 1.3 * SHIFT.k.grip)));
     SHIFT.glideK = damp(SHIFT.glideK, P.glide ? 1 : 0, 6, dt);
+    const dy = Math.atan2(Math.sin(P.yaw - SHIFT.prevYaw), Math.cos(P.yaw - SHIFT.prevYaw));
+    SHIFT.turn = damp(SHIFT.turn, dt > 0 ? dy / dt : 0, 8, dt); SHIFT.prevYaw = P.yaw;
+    SHIFT.kick = Math.max(0, SHIFT.kick - dt * 2.5);
     for (const w of SHIFT.wing) {
       const k = SHIFT.k.wings;
       w.root.visible = k > 0.01 && P.form === 'human';
@@ -2336,6 +2466,9 @@
   // Pose changes on top of the normal animation: toe-walking cat legs, arms spread for a glide, then the feet re-planted.
   function poseShift(dt) {
     if (RD.on || P.form !== 'human') return;
+    if (P.tailHang) { poseTailHang(); poseBalanceTail(); return; }
+    if (rig.rotation.x) rig.rotation.x = 0;
+    poseBalanceTail();
     const N = nodes, kl = SHIFT.k.legs, kg = SHIFT.glideK;
     const L = (node, x, y, z, w) => { node.rotation.x = lerp(node.rotation.x, x, w); node.rotation.y = lerp(node.rotation.y, y, w); node.rotation.z = lerp(node.rotation.z, z, w); };
     const replant = kl > 0.01 && P.grounded && !P.climb && !P.zip && !P.swim && !P.mantle;
@@ -5181,10 +5314,10 @@
     }
   }
 
-  // The transformation: every joint of the old skeleton flies to a matching joint of the new one. Heads go to heads,
-  // arms to front legs or wings, legs to legs, spines and tails to spines and tails, left to left and right to right.
-  // Joints with nowhere to go merge into the nearest; new joints split off the nearest old one. The flight path style
-  // (swirl, spiral, burst or implode), its direction and timing are picked from the pair of forms, so every pair differs.
+  // The transformation: the skeleton reshapes in place. Every joint of the old skeleton slides to a matching joint of
+  // the new one, with the bones staying connected and stretching as it goes. Heads go to heads, arms to front legs or
+  // wings, legs to legs, spines and tails to spines and tails, left to left and right to right. Joints with nowhere to
+  // go are absorbed into the nearest; new joints grow out of the nearest old one.
   const REGION_FALLBACK = { wing: ['arm', 'body'], arm: ['body'], leg: ['body'], tail: ['body'], head: ['body'], body: ['head'] };
   function regionOf(n) {
     if (/head|skull|neck|jaw|ear|beak|chelicera|fang|palp|tongue|snout|whisker|nose/i.test(n)) return 'head';
@@ -5228,11 +5361,6 @@
     }
     return best;
   }
-  function hashPair(a, b) {
-    let h = 2166136261;
-    for (const ch of a + '>' + b) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); }
-    return h >>> 0;
-  }
   const MORPH = { on: false };
   const morphGeo = new T.SphereGeometry(1, 10, 8);
   function heroState() {
@@ -5268,6 +5396,7 @@
     if (riding) getOff();
     if (P.carry) dropProp(false);
     tailReset();
+    P.tailHang = null; rig.rotation.x = 0;
     const from = P.form, st = heroState();
     scene.updateMatrixWorld();
     const A = rigSnapshot(from);
@@ -5281,48 +5410,42 @@
     const pairs = [], used = new Set();
     for (const a of A) { const b = bestMatch(a, B); used.add(b); pairs.push([a, b]); }
     for (const b of B) if (!used.has(b)) pairs.push([bestMatch(b, A), b]);
-    const h = hashPair(from, form);
-    // Bones drawn between the flying joints: the old skeleton's fade out as the new one's fade in.
+    // The skeleton reshapes in place: every new joint starts on the old joint it grows out of and slides to its new
+    // place, and the new skeleton's bones stay connected throughout, stretching and shrinking as they go. The old
+    // skeleton's extra bones fade as they are absorbed. No glow: it should read as anatomy changing.
     const srcIdx = {}, tgtIdx = {};
     pairs.forEach(([a, b], i) => { if (i < A.length && srcIdx[a.name] === undefined) srcIdx[a.name] = i; if (tgtIdx[b.name] === undefined) tgtIdx[b.name] = i; });
     const srcLinks = [], tgtLinks = [];
     A.forEach((a, i) => { if (a.parent && srcIdx[a.parent] !== undefined) srcLinks.push([i, srcIdx[a.parent]]); });
     B.forEach((b) => { if (b.parent && tgtIdx[b.parent] !== undefined) tgtLinks.push([tgtIdx[b.name], tgtIdx[b.parent]]); });
-    const lineSet = (links) => {
-      const g = new T.BufferGeometry();
-      g.setAttribute('position', new T.Float32BufferAttribute(new Float32Array(links.length * 6), 3));
-      const l = new T.LineSegments(g, new T.LineBasicMaterial({ color: 0xf2f3f5, transparent: true, opacity: 1 }));
-      l.frustumCulled = false; scene.add(l);
-      return l;
+    const boneSet = (links, fade) => {
+      const im = new T.InstancedMesh(morphBoneGeo, new T.MeshStandardMaterial({ color: 0xf2f3f5, roughness: 0.55, transparent: fade, opacity: 1 }), Math.max(1, links.length));
+      im.frustumCulled = false; im.castShadow = true; scene.add(im);
+      return im;
     };
-    const srcLines = lineSet(srcLinks), tgtLines = lineSet(tgtLinks);
-    const mat = new T.MeshStandardMaterial({ color: 0xffffff, emissive: 0x6a4a00, roughness: 0.3 });
+    const srcLines = boneSet(srcLinks, true), tgtLines = boneSet(tgtLinks, false);
+    const mat = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.45 });
     const mesh = new T.InstancedMesh(morphGeo, mat, pairs.length);
-    mesh.frustumCulled = false;
+    mesh.frustumCulled = false; mesh.castShadow = true;
     scene.add(mesh);
-    const ring = new T.Mesh(new T.TorusGeometry(1, 0.04, 8, 48), new T.MeshBasicMaterial({ color: 0xffb020, transparent: true }));
-    ring.rotation.x = Math.PI / 2; ring.position.set(origin.x, origin.y + 0.05, origin.z);
-    scene.add(ring);
-    // The style comes from the pair of forms, so the change from one form to each other form looks different.
-    const fi = FORM_ORDER.indexOf(from), ti = FORM_ORDER.indexOf(form);
     Object.assign(MORPH, {
-      on: true, t: 0, from, to: form, pairs, mesh, ring, size, mat, srcLinks, tgtLinks, srcLines, tgtLines, pts: pairs.map(() => new T.Vector3()),
-      centre: new T.Vector3(origin.x, origin.y + size * 0.4, origin.z),
-      style: (fi * 2 + ti * 5) % MORPH_STYLES.length, spin: ((h >> 3) & 1 ? 1 : -1) * (1.2 + ((h >> 5) % 100) / 40), topDown: ((h >> 12) & 1) === 0, arc: 0.3 + ((h >> 14) % 100) / 80
+      on: true, t: 0, from, to: form, pairs, mesh, ring: null, size, mat, srcLinks, tgtLinks, srcLines, tgtLines,
+      pts: pairs.map(() => new T.Vector3()), rad: pairs.map(() => 0.01), cracked: false
     });
     // You keep moving while you change: a stand-in body carries your speed, and steers, jumps and lands with a
     // blend of the old body's abilities and the new one's (see stepMorphBody).
     MORPH.body = { pos: st.pos.clone(), vel: st.vel.clone(), yaw: st.yaw, yaw0: st.yaw, start: st.pos.clone(),
                    grounded: !st.air && !st.swim, swim: st.swim, fromS: formAbilities(from), toS: formAbilities(form) };
-    sfx('morph', clamp(size / 2, 0.2, 1.5));
+    sfx('crack', 1); sfx('creak', 0.9); cam.shake = Math.max(cam.shake, 0.08);
     P.form = heroForm = form; P.formCr = form === 'human' ? null : FORMS[form];
     cam.dist = form === 'human' ? TUNE.camDist : FORMS[form].cfg.camDist;
     uiKey = '';
     renderHints();
     toast('You are ' + FORM_NAME[form]);
   }
-  const MORPH_STYLES = ['swirl', 'spiral', 'burst', 'implode', 'rain', 'wave'];
-  const mP = new T.Vector3(), mM = new T.Matrix4(), mQ = new T.Quaternion(), mS = new T.Vector3(), mC = new T.Color(), WHITE = new T.Color(0xffffff);
+  const MORPH_TIME = 0.6;   // seconds for a whole transformation
+  const morphBoneGeo = new T.CylinderGeometry(1, 1, 1, 6);
+  const mP = new T.Vector3(), mM = new T.Matrix4(), mQ = new T.Quaternion(), mS = new T.Vector3(), mC = new T.Color(), mD = new T.Vector3(), mUp = new T.Vector3(0, 1, 0);
   function formAbilities(form) {
     if (form === 'human') return { walk: TUNE.jog, run: TUNE.sprint, jumpV: TUNE.jumpV, R: TUNE.radius, h: TUNE.standH, step: TUNE.step, fly: 0, swim: 2.2 };
     const c = FORMS[form].cfg;
@@ -5330,7 +5453,7 @@
   }
   const MORPH_UP = new T.Vector3(0, 1, 0), morphQ = new T.Quaternion();
   function stepMorphBody(dt) {
-    const m = MORPH, b = m.body, k = smooth(clamp(m.t / 1.2, 0, 1));
+    const m = MORPH, b = m.body, k = smooth(clamp(m.t / MORPH_TIME, 0, 1));
     const L = (key) => lerp(b.fromS[key], b.toS[key], k);
     const it = ctrl === 'human' ? camIntent() : blankIntent();
     const ux = it.mag > 1e-3 ? it.wx / it.mag : 0, uz = it.mag > 1e-3 ? it.wz / it.mag : 0, floatY = WATER_Y - 0.3;
@@ -5371,62 +5494,47 @@
     morphQ.setFromAxisAngle(MORPH_UP, b.yaw - b.yaw0);
   }
   function updateMorph(dt) {
-    const m = MORPH, travel = 0.75, spread = 0.45;
+    const m = MORPH, spread = 0.1, travel = MORPH_TIME - spread;
     m.t += dt;
     stepMorphBody(dt);
     let done = true;
     m.pairs.forEach(([a, b], i) => {
-      const hgt = m.topDown ? 1 - a.n[1] : a.n[1];
-      const k = clamp((m.t - hgt * spread) / travel, 0, 1), e = smooth(k), bump = Math.sin(Math.PI * e);
+      const k = clamp((m.t - (1 - a.n[1]) * spread) / travel, 0, 1), e = smooth(k), strain = Math.sin(Math.PI * e);   // the head end goes a touch first
       if (k < 1) done = false;
-      if (m.style === 3) {   // implode to the centre, then burst out into the new shape
-        if (e < 0.5) mP.lerpVectors(a.pos, m.centre, e * 2); else mP.lerpVectors(m.centre, b.pos, e * 2 - 1);
-      } else if (m.style === 4) {   // rain: each joint shoots up, then drops into place
-        mP.lerpVectors(a.pos, b.pos, smooth(clamp((e - 0.25) / 0.5, 0, 1)));
-        mP.y += m.size * 1.6 * Math.sin(Math.PI * e);
-      } else if (m.style === 5) {   // wave: a ripple runs sideways across the body as it changes
-        mP.lerpVectors(a.pos, b.pos, e);
-        const off = Math.sin(e * Math.PI * 3 + hgt * 6) * m.size * 0.3 * bump;
-        mP.x += Math.cos(m.spin) * off; mP.z += Math.sin(m.spin) * off; mP.y += 0.15 * m.size * bump;
-      } else {
-        mP.lerpVectors(a.pos, b.pos, e);
-        mP.sub(m.centre);
-        if (m.style === 2) {   // burst outward on the way
-          const l = Math.hypot(mP.x, mP.z) || 1;
-          mP.x += mP.x / l * m.size * 0.5 * bump; mP.z += mP.z / l * m.size * 0.5 * bump;
-        }
-        const ang = m.spin * bump * (m.style === 1 ? Math.PI : 1.2);   // swirl round the middle
-        const c = Math.cos(ang), sn = Math.sin(ang), x = mP.x * c + mP.z * sn, z = -mP.x * sn + mP.z * c;
-        mP.x = x; mP.z = z;
-        if (m.style === 1) mP.y += m.arc * m.size * 0.5 * bump;   // spiral up and back down
-        mP.add(m.centre);
-      }
+      mP.lerpVectors(a.pos, b.pos, e);
+      mP.x += Math.sin(m.t * 61 + i) * m.size * 0.004 * strain;   // a strained tremor while the bones move
+      mP.y += Math.sin(m.t * 53 + i * 1.7) * m.size * 0.004 * strain;
       mP.sub(m.body.start).applyQuaternion(morphQ).add(m.body.pos);   // carried along with the moving body
       m.pts[i].copy(mP);
-      const r = Math.max(m.size * 0.012, lerp(a.r, b.r, e) * (1.3 + 1.2 * bump));
-      mM.compose(mP, mQ, mS.set(r, r, r));
+      const r = lerp(a.r, b.r, e) * (1 + 0.25 * strain);   // joints swell a little as they work
+      m.rad[i] = r;
+      mM.compose(mP, mQ.identity(), mS.set(r, r, r));
       m.mesh.setMatrixAt(i, mM);
-      mC.copy(SIDE_COL[a.side]).lerp(SIDE_COL[b.side], e).lerp(WHITE, 0.6 * bump);
+      mC.copy(SIDE_COL[a.side]).lerp(SIDE_COL[b.side], e);
       m.mesh.setColorAt(i, mC);
     });
     m.mesh.instanceMatrix.needsUpdate = true;
     if (m.mesh.instanceColor) m.mesh.instanceColor.needsUpdate = true;
-    const fill = (lines, links) => {
-      const arr = lines.geometry.attributes.position.array;
-      links.forEach(([i, j], k) => { const a = m.pts[i], b = m.pts[j]; arr.set([a.x, a.y, a.z, b.x, b.y, b.z], k * 6); });
-      lines.geometry.attributes.position.needsUpdate = true;
+    const fill = (im, links) => {   // a bone between each linked pair, stretched to fit
+      links.forEach(([i, j], k) => {
+        const a = m.pts[i], b = m.pts[j];
+        mD.subVectors(a, b);
+        const len = mD.length(), r = Math.max(0.002, Math.min(m.rad[i], m.rad[j]) * 0.6);
+        mQ.setFromUnitVectors(mUp, len > 1e-6 ? mD.multiplyScalar(1 / len) : mUp);
+        mM.compose(mP.addVectors(a, b).multiplyScalar(0.5), mQ, mS.set(r, Math.max(len, 1e-4), r));
+        im.setMatrixAt(k, mM);
+      });
+      im.count = links.length;
+      im.instanceMatrix.needsUpdate = true;
     };
     fill(m.srcLines, m.srcLinks); fill(m.tgtLines, m.tgtLinks);
-    const prog = clamp((m.t - 0.15) / (travel + spread - 0.3), 0, 1);
-    m.srcLines.material.opacity = 1 - prog; m.tgtLines.material.opacity = prog;
-    const rk = clamp(m.t / (travel + spread), 0, 1);
-    m.ring.position.set(m.body.pos.x, m.body.pos.y + 0.05, m.body.pos.z);
-    m.ring.scale.setScalar(0.2 + m.size * 1.4 * rk);
-    m.ring.material.opacity = 1 - rk;
+    const prog = clamp(m.t / MORPH_TIME, 0, 1);
+    m.srcLines.material.opacity = 1 - prog;   // the old skeleton's spare bones are absorbed
+    if (!m.cracked && prog > 0.55) { m.cracked = true; sfx('crack', 0.7); }   // the last joints lock into place
     if (done) {
-      scene.remove(m.mesh); scene.remove(m.ring); scene.remove(m.srcLines); scene.remove(m.tgtLines);
-      m.mesh.dispose(); m.mat.dispose(); m.ring.geometry.dispose(); m.ring.material.dispose();
-      for (const l of [m.srcLines, m.tgtLines]) { l.geometry.dispose(); l.material.dispose(); }
+      scene.remove(m.mesh); scene.remove(m.srcLines); scene.remove(m.tgtLines);
+      m.mesh.dispose(); m.mat.dispose();
+      for (const l of [m.srcLines, m.tgtLines]) { l.material.dispose(); l.dispose(); }
       m.on = false;
       const b = m.body;
       if (m.to === 'human') { rig.visible = true; P.airT = 0; P.coyote = 0; P.act = null; }
@@ -5437,6 +5545,7 @@
       }
     }
   }
+
 
 
   // Props in the level.
@@ -5885,7 +5994,9 @@
       ['Cat legs: higher jumps, faster sprint, soft landings', 'L', 'Hold Y to step through', 'Shift'],
       ['Glide wings: hold jump while falling to glide', 'O, then hold Space', 'Hold Y, then hold A', 'Shift, then hold JUMP'],
       ['Gecko grip: climb any wall, not just green ones', 'I', 'Hold Y', 'Shift'],
-      ['Order when stepping through', '-', 'Legs, wings, grip, all three, none', 'Legs, wings, grip, all three, none']
+      ['Balance tail: rails, sharp sprint turns, hang from bars', 'Y', 'Hold Y', 'Shift'],
+      ['Tail hang: in the air under a bar or edge', 'C (jump to flip off, C to drop)', 'B (A to flip off)', 'CROUCH (JUMP to flip off)'],
+      ['Order when stepping through', '-', 'Legs, wings, grip, tail, all four, none', 'Legs, wings, grip, tail, all four, none']
     ],
     'Shiba form: the stretchy tail': [
       ['Shoot the tail: grab what you face (jump first to hook a wall or beam instead)', 'T', 'LT', 'Tail'],
@@ -5954,7 +6065,7 @@
     else {
       if (input.reset) {
         if (riding) getOff();
-        if (MORPH.on) { for (const o of [MORPH.mesh, MORPH.ring, MORPH.srcLines, MORPH.tgtLines]) scene.remove(o); MORPH.on = false; }
+        if (MORPH.on) { for (const o of [MORPH.mesh, MORPH.srcLines, MORPH.tgtLines]) scene.remove(o); MORPH.on = false; }
         if (P.form !== 'human') { hideForm(P.form); FORMS[P.form].off = true; P.form = heroForm = 'human'; P.formCr = null; uiKey = ''; renderHints(); }
         rig.visible = true;
         if (P.carry) dropProp(false);
@@ -6056,7 +6167,7 @@
       } else {
         const ACT = { ragdoll: 'tumbling', roll: 'rolling', flip: 'flip', slide: 'sliding', walljump: 'wall jump', djump: 'double jump', skid: 'skidding',
                       vault: 'vaulting', kick: 'kicking', bonk: P.act && P.act.heavy ? 'getting up' : 'staggering' };
-        state = P.zip ? 'zipline' : P.act ? (P.act.type === 'emote' ? (EMOTE_LABEL[P.act.name] || 'fidget').toLowerCase() : ACT[P.act.type])
+        state = P.tailHang ? 'hanging by the tail' : P.zip ? 'zipline' : P.act ? (P.act.type === 'emote' ? (EMOTE_LABEL[P.act.name] || 'fidget').toLowerCase() : ACT[P.act.type])
           : P.climb ? 'climbing' : P.mantle ? 'pulling up' : P.swim ? (P.pos.y < WATER_Y - SWIM_FLOAT - 0.4 ? 'diving' : 'swimming') : !P.grounded ? (P.jumpKind === 'long' ? 'long jump' : P.jumpKind === 'high' ? 'high jump' : 'air') : P.crouch ? 'crouch'
           : P.teeter ? 'teetering' : sp > 6.8 ? 'full sprint' : sp > 5 ? 'sprint' : sp > 2.2 ? 'jog' : sp > 0.3 ? 'walk' : 'idle';
       }

@@ -76,13 +76,11 @@ through Shiba, giant spider, rat, snake, eagle, giant flying ocelot and back to 
 | Eagle | 76 | Hops, jump again to fly, hold jump to climb, C to dive | Screech |
 | Giant flying ocelot | 121 | Gallops, flies and swims, like the mount | Roar |
 
-**The change itself:** every joint of the old skeleton flies to a joint of the new one, with the bones drawn between
-them (the old ones fade out as the new ones fade in). Joints are matched by body part: heads to heads, arms to front
-legs or wings, legs to legs, spines and tails to spines and tails, left to left and right to right, then to the
-nearest joint in the same place on the body. Old joints with no match merge into the nearest; new ones split off the
-nearest old one. Each pair of forms has its own flight style (swirl, spiral, burst, implode, rain or wave) plus its own
-spin direction, timing and height, so turning from human into a dog looks different from human into a spider, or a
-spider into a rat. Changing never stops you: during the change you keep your speed and can steer, jump and land, with the old
+**The change itself** takes 0.6 s and is meant to look physical, not magical: the skeleton reshapes in place. The
+bones stay connected the whole time and stretch, shrink and bend into the new shape, with joints cracking as they lock
+in and a slight tremor while they move. New joints grow out of the nearest old one; old ones with no match are absorbed.
+Joints are matched by body part: heads to heads, arms to front legs or wings, legs to legs, spines and tails to spines
+and tails, left to left and right to right, then to the nearest joint in the same place on the body. Changing never stops you: during the change you keep your speed and can steer, jump and land, with the old
 body's abilities blending into the new one's (speed, jump height, size, and how much the wings already catch the air;
 hold jump to slow a fall when changing into or out of a flier). The form you change into keeps your speed and what you were doing: change into the eagle in mid-air
 and you are flying; change back to human high up and you fall.
@@ -116,8 +114,10 @@ them off (R resets them).
 | Cat legs | L | Hold Y to step through | Shift | Longer feet, standing on her toes: jumps about twice as high, sprints 22% faster, lands big drops softly |
 | Glide wings | O | Hold Y | Shift | Four long finger bones grow from each hand. Hold jump while falling to glide: about 1 m down for every 4 m forward, steer with the stick |
 | Gecko grip | I | Hold Y | Shift | Fingertips and toes swell into pads: walk into any wall (not only green ones) to climb it |
+| Balance tail | Y | Hold Y | Shift | Nine vertebrae grow from the base of her spine. She runs rails and ledges without falling off (it keeps her on the centre line unless she steers off), pivots at a sprint instead of skidding, never teeters at an edge, and in the air **C** hooks it over a bar or the edge of anything overhead to hang upside down: push the stick along the swing to pump, jump to flip off, C to drop |
 
-Holding Y on a controller, or tapping Shift on touch, steps through: cat legs, wings, grip, all three, none.
+Holding Y on a controller, or tapping Shift on touch, steps through: cat legs, wings, grip, tail, all four, none.
+The park playground has a bar frame for tail hanging; awnings, the bus stop, balconies and tree canopies work too.
 Tapping Y is still the dog trick. Try gliding from the office tower roof across Middle Street into the park.
 
 ## The Shiba's stretchy tail
