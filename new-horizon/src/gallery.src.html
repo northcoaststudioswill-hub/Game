@@ -1,0 +1,247 @@
+<title>New Horizon Character Gallery</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a viewing room. Turntable stage on the left, the person's file on the right, the whole ship's company in a strip below. Dark-first, deco gold. */
+:root {
+  --bg: #0B111C; --surface: #121B2B; --raised: #172236; --ink: #EDE6D6; --muted: #9AA3B2; --line: #263349; --gold: #D8A64B;
+  --g-sponsor: #D8A64B; --g-settler: #6E9BD6; --g-worker: #6FC39A; --g-refugee: #D48A5E; --g-crew: #B79BE0; --g-family: #E29BC8;
+  --display: "Cinzel", "Trajan Pro", Georgia, serif;
+  --body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) { --bg: #ECEEF0; --surface: #F8F9FA; --raised: #FFFFFF; --ink: #141B28; --muted: #5A6474; --line: #CDD3DB; --gold: #94671C;
+    --g-sponsor: #94671C; --g-settler: #2F5E9E; --g-worker: #2E7D55; --g-refugee: #A3532A; --g-crew: #6B4FA0; --g-family: #A3407A; color-scheme: light; }
+}
+:root[data-theme="light"] { --bg: #ECEEF0; --surface: #F8F9FA; --raised: #FFFFFF; --ink: #141B28; --muted: #5A6474; --line: #CDD3DB; --gold: #94671C;
+  --g-sponsor: #94671C; --g-settler: #2F5E9E; --g-worker: #2E7D55; --g-refugee: #A3532A; --g-crew: #6B4FA0; --g-family: #A3407A; color-scheme: light; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 15px; line-height: 1.5;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 18px 32px; }
+.wrap { max-width: 1320px; margin: 0 auto; display: grid; gap: 16px; }
+header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px 20px; border-bottom: 1px solid var(--gold); padding-bottom: 12px; }
+h1 { font-family: var(--display); font-weight: 600; letter-spacing: .12em; font-size: clamp(1.6rem, 4vw, 2.4rem); margin: 0; }
+.eyebrow { font-family: var(--mono); font-size: .72rem; letter-spacing: .14em; text-transform: uppercase; color: var(--gold); }
+.main { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 900px) { .main { grid-template-columns: minmax(0, 1fr); } }
+.stage { position: relative; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; background: #0A0F18; aspect-ratio: 4 / 3; max-width: 100%; }
+#view { display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; }
+#view:active { cursor: grabbing; }
+.stage .hint { position: absolute; left: 12px; bottom: 10px; font-family: var(--mono); font-size: .7rem; color: #9AA3B2; pointer-events: none; }
+.controls { display: grid; gap: 8px; }
+.row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.row > span { font-family: var(--mono); font-size: .68rem; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); min-width: 5.5rem; }
+.chip { font-family: var(--mono); font-size: .75rem; border: 1px solid var(--line); background: transparent; color: var(--muted); padding: 5px 10px; border-radius: 999px; cursor: pointer; }
+.chip[aria-pressed="true"] { color: var(--bg); background: var(--gold); border-color: var(--gold); }
+.chip:focus-visible, .who:focus-visible, #q:focus-visible, .secret:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.file { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 16px 18px; display: grid; gap: 10px; min-width: 0; }
+.file h2 { font-family: var(--display); font-weight: 600; font-size: 1.5rem; letter-spacing: .05em; margin: 0; }
+.meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.pill { font-family: var(--mono); font-size: .68rem; letter-spacing: .06em; text-transform: uppercase; padding: 2px 7px; border-radius: 3px; border: 1px solid currentColor; }
+.tag { font-family: var(--mono); font-size: .68rem; padding: 2px 6px; border-radius: 3px; background: var(--raised); color: var(--muted); border: 1px solid var(--line); }
+.role { color: var(--muted); font-size: .9rem; }
+.file p { margin: 0; }
+dl.facts { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 5px 12px; font-size: .88rem; }
+dl.facts dt { font-family: var(--mono); font-size: .68rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); padding-top: 3px; }
+dl.facts dd { margin: 0; }
+.secret { border: 0; border-left: 2px solid var(--gold); background: none; color: inherit; font: inherit; font-size: .88rem; text-align: left; padding: 4px 0 4px 10px; cursor: pointer; position: relative; width: 100%; }
+.secret.hide span { filter: blur(5px); }
+.secret.hide::after { content: "Secret · tap to reveal"; position: absolute; left: 12px; top: 50%; transform: translateY(-50%); font-family: var(--mono); font-size: .7rem; color: var(--gold); letter-spacing: .06em; text-transform: uppercase; }
+.lore { font-size: .86rem; background: var(--raised); border: 1px solid var(--line); border-radius: 4px; padding: 7px 10px; }
+.lore b { font-family: var(--display); color: var(--g-family); font-weight: 600; }
+.strip { display: grid; gap: 10px; }
+.strip-head { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+#q { font: inherit; font-size: .88rem; background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 4px; padding: 6px 10px; width: 220px; max-width: 100%; }
+.people { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; }
+.who { text-align: left; font: inherit; font-size: .84rem; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-left: 3px solid var(--c, var(--line)); border-radius: 4px; padding: 6px 9px; cursor: pointer; min-width: 0; }
+.who small { display: block; color: var(--muted); font-size: .72rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.who[aria-current="true"] { border-color: var(--gold); background: var(--raised); }
+.count { font-family: var(--mono); font-size: .75rem; color: var(--muted); }
+</style>
+
+<div class="wrap">
+  <header>
+    <div><div class="eyebrow">New Horizon · Ship's company</div><h1>Character Gallery</h1></div>
+    <div class="count" id="count"></div>
+  </header>
+
+  <div class="main">
+    <div class="controls">
+      <div class="stage"><canvas id="view" aria-label="Turntable view of the selected character"></canvas><div class="hint">Drag to turn · Wheel to zoom</div></div>
+      <div class="row"><span>Expression</span><div class="row" id="expr"></div></div>
+      <div class="row"><span>Action</span><div class="row" id="act"></div></div>
+      <div class="row"><span>View</span><div class="row" id="viewMode"></div></div>
+    </div>
+    <article class="file" id="file" aria-live="polite"></article>
+  </div>
+
+  <section class="strip">
+    <div class="strip-head">
+      <input id="q" type="search" placeholder="Search name, role, look" aria-label="Search characters">
+      <div class="row" id="groups"></div>
+    </div>
+    <div class="people" id="people"></div>
+  </section>
+</div>
+
+<!--ROSTER-->
+<script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
+<!--PEOPLE-->
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var R = window.NH_ROSTER, P = NH_PEOPLE;
+  var GROUPS = [['all', 'Everyone'], ['family', 'Family'], ['sponsor', 'Sponsors'], ['settler', 'Settlers'], ['worker', 'Workers'], ['refugee', 'Refugees'], ['crew', 'Crew']];
+  var GNAME = { family: 'Family', sponsor: 'Sponsor', settler: 'Settler', worker: 'Skilled worker', refugee: 'Refugee', crew: 'Crew' };
+  var FAMILY_LOOKS = {
+    ezra: { cloth: 0x23242E, skin: 0xC68E64, hair: 0x2A1C14, style: 'suit', tie: 0x7A2335, pants: 0x1D1D24, hairStyle: 'short', beard: true, gait: 'brisk' },
+    noor: { cloth: 0x8A2A3A, skin: 0xC68E64, hair: 0x2A1C14, style: 'gown', hairStyle: 'wavy', accent: 0xE6D8B8, eye: 0x3A2410, earrings: true, gait: 'light' },
+    ila: { cloth: 0xE8C060, skin: 0xC68E64, hair: 0x2A1C14, hairStyle: 'curly', pants: 0x3A4A6A, extras: ['satchel'], gait: 'light', child: true }
+  };
+  var ALL = R.family.map(function (f) { return Object.assign({}, f, { group: 'family', lookObj: FAMILY_LOOKS[f.id], child: f.id === 'ila' }); })
+    .concat(R.people.map(function (p) { return Object.assign({}, p, { lookObj: P.fromRoster(p), child: !!p.look.child }); }));
+  var byId = {}; ALL.forEach(function (p) { byId[p.id] = p; });
+  var state = { id: 'noor', expr: 'calm', act: 'stand', mode: 'single', group: 'all', q: '', secret: false };
+  var h0 = location.hash.slice(1); if (h0 && byId[h0]) state.id = h0;
+
+  // ---------- 3D ----------
+  if (THREE.ColorManagement) THREE.ColorManagement.legacyMode = false;
+  var canvas = $('view'), renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); renderer.outputEncoding = THREE.sRGBEncoding;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.1; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  var scene = new THREE.Scene();
+  var bgC = document.createElement('canvas'); bgC.width = 4; bgC.height = 256; var bx = bgC.getContext('2d'), gr = bx.createLinearGradient(0, 0, 0, 256);
+  gr.addColorStop(0, '#1C2436'); gr.addColorStop(0.6, '#2A2232'); gr.addColorStop(1, '#3A2A22'); bx.fillStyle = gr; bx.fillRect(0, 0, 4, 256);
+  var bgT = new THREE.CanvasTexture(bgC); bgT.encoding = THREE.sRGBEncoding; scene.background = bgT;
+  var camera = new THREE.PerspectiveCamera(28, 4 / 3, 0.05, 100);
+  scene.add(new THREE.HemisphereLight(0xFFE2B8, 0x2A3A5A, 0.5));
+  var key = new THREE.DirectionalLight(0xFFD2A0, 1.6); key.position.set(2.5, 4, 4); key.castShadow = true; key.shadow.mapSize.set(1024, 1024); var kc = key.shadow.camera; kc.left = -4; kc.right = 4; kc.top = 3; kc.bottom = -1; scene.add(key);
+  var rim = new THREE.DirectionalLight(0x8AB8FF, 1.0); rim.position.set(-3, 3, -4); scene.add(rim);
+  var fill = new THREE.DirectionalLight(0xD88A6A, 0.35); fill.position.set(-4, 1, 3); scene.add(fill);
+  var disk = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.8, 0.06, 48), new THREE.MeshStandardMaterial({ color: 0x2A2430, roughness: 0.5, metalness: 0.2 })); disk.position.y = -0.03; disk.receiveShadow = true; scene.add(disk);
+  var ringG = new THREE.Mesh(new THREE.TorusGeometry(0.77, 0.012, 8, 64), new THREE.MeshStandardMaterial({ color: 0xD8A64B, metalness: 0.7, roughness: 0.3 })); ringG.rotation.x = Math.PI / 2; ringG.position.y = 0.002; scene.add(ringG);
+  var floor = new THREE.Mesh(new THREE.CircleGeometry(30, 48), new THREE.MeshStandardMaterial({ color: 0x1A1620, roughness: 0.9 })); floor.rotation.x = -Math.PI / 2; floor.position.y = -0.06; floor.receiveShadow = true; scene.add(floor);
+  var stageG = new THREE.Group(); scene.add(stageG);
+  var shown = [], yaw = 0.35, zoom = 1, autoSpin = true, t0 = performance.now();
+
+  function build() {
+    shown.forEach(function (s) { stageG.remove(s.m.root); }); shown = [];
+    var list = state.mode === 'single' ? [byId[state.id]] : filtered().slice(0, 12);
+    list.forEach(function (p, i) {
+      var m = P.make(Object.assign({ ring: false }, p.lookObj), p.child ? 0.7 : 1);
+      m.root.traverse(function (o) { if (o.isMesh) o.castShadow = true; });
+      var n = list.length, x = state.mode === 'single' ? 0 : (i - (n - 1) / 2) * 0.62;
+      m.root.position.x = x; stageG.add(m.root); shown.push({ m: m, p: p, phase: Math.random() * 6 });
+    });
+    disk.visible = ringG.visible = state.mode === 'single';
+    resize();
+  }
+  function resize() {
+    var w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return;
+    renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+  }
+  window.addEventListener('resize', resize);
+  var drag = null;
+  canvas.addEventListener('pointerdown', function (e) { drag = { x: e.clientX }; autoSpin = false; canvas.setPointerCapture(e.pointerId); });
+  canvas.addEventListener('pointermove', function (e) { if (drag) { yaw += (e.clientX - drag.x) * 0.01; drag.x = e.clientX; } });
+  canvas.addEventListener('pointerup', function () { drag = null; });
+  canvas.addEventListener('wheel', function (e) { e.preventDefault(); zoom = Math.max(0.45, Math.min(1.8, zoom + Math.sign(e.deltaY) * 0.08)); }, { passive: false });
+
+  function animate(s, t, dt) {
+    var m = s.m, act = state.act, walk = act === 'walk' ? 1 : 0;
+    var gt = m.gait; s.phase += dt * (act === 'walk' ? 6 * gt.rate : 0);
+    var a = Math.sin(s.phase) * 0.75 * walk * gt.stride;
+    m.legL.rotation.set(a, 0, 0); m.legR.rotation.set(-a, 0, 0); m.armL.rotation.set(-a * gt.arm, 0, -0.1); m.armR.rotation.set(a * gt.arm, 0, 0.1); m.head.rotation.set(0, 0, 0);
+    m.fig.position.y = walk ? Math.abs(Math.cos(s.phase)) * 0.03 * gt.bob : 0; m.fig.rotation.x = walk ? gt.lean : 0;
+    var opts = {};
+    if (act === 'sit') { m.legL.rotation.x = m.legR.rotation.x = -1.5; m.fig.position.y = -0.2; opts.sit = true; m.armL.rotation.x = m.armR.rotation.x = -0.8; }
+    if (act === 'swim') { m.fig.position.y = -0.55; m.armL.rotation.x = -2.7 + Math.sin(t * 6) * 0.6; m.armR.rotation.x = -2.7 - Math.sin(t * 6) * 0.6; m.head.rotation.x = -0.4; opts.swim = true; }
+    P.bend(m, walk, s.phase, opts);
+    if (act === 'talk') P.gesture(m, t, 1);
+    P.express(m, state.expr, dt);
+    if (act === 'talk') m.face.m.scale.y = 0.15 + Math.abs(Math.sin(t * 13)) * 0.6;
+  }
+  var prev = performance.now();
+  function frame(now) {
+    var dt = Math.min(0.05, (now - prev) / 1000), t = (now - t0) / 1000; prev = now;
+    if (autoSpin && state.mode === 'single') yaw += dt * 0.35;
+    stageG.rotation.y = state.mode === 'single' ? yaw : 0;
+    shown.forEach(function (s) { animate(s, t, dt); if (state.mode !== 'single') s.m.fig.rotation.y = yaw - 0.35; });
+    var n = shown.length, fitD = (n * 0.62 + 0.6) / (2 * Math.tan(camera.fov * Math.PI / 360) * camera.aspect);
+    var single = state.mode === 'single', child = single && shown[0] && shown[0].p.child;
+    var d = (single ? 3.4 : Math.max(4, fitD)) * zoom, ty = single ? (child ? 0.55 : 0.78) : 0.7;
+    camera.position.set(0, ty + 0.25 * zoom, d); camera.lookAt(0, ty, 0);
+    renderer.render(scene, camera);
+    requestAnimationFrame(frame);
+  }
+
+  // ---------- UI ----------
+  function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  function gcol(g) { return 'var(--g-' + g + ')'; }
+  function lookWords(o) {
+    var w = [], HAT = { flat: 'flat cap', beret: 'beret', beanie: 'knit beanie', captain: "captain's cap", officer: "officer's cap", chef: "chef's toque", scarf: 'headscarf', wide: 'wide-brimmed hat', beekeeper: "beekeeper's veil", bowler: 'bowler', nurse: "nurse's cap" };
+    var STYLE = { suit: 'suit and tie', coat: 'long coat', gown: 'gown', work: 'work clothes' };
+    if (o.style) w.push(STYLE[o.style] || o.style); else w.push('plain clothes');
+    if (o.hat) w.push(HAT[o.hat]);
+    if (o.pearls) w.push('pearls'); if (o.earrings) w.push('earrings'); if (o.brooch) w.push('brooch'); if (o.medal) w.push('medal');
+    (o.extras || []).forEach(function (x) { w.push({ glasses: 'glasses', apron: 'apron', toolbelt: 'tool belt', vest: 'vest', goggles: 'goggles', headphones: 'headphones', satchel: 'satchel', stethoscope: 'stethoscope', collar: 'clerical collar', epaulettes: 'epaulettes', scarf: 'neck scarf', sling: 'arm in a sling', pregnant: 'pregnant' }[x] || x); });
+    if (o.accent) w.push(o.blanket ? 'blanket' : 'shawl'); if (o.bag) w.push('backpack'); if (o.beard) w.push('beard');
+    w.push((o.hairStyle || 'short') + ' hair');
+    return w;
+  }
+  function renderFile() {
+    var p = byId[state.id], o = p.lookObj, gait = o.gait || 'normal';
+    var h = '<div class="eyebrow">' + (GNAME[p.group] || p.group) + (p.deck ? ' · Deck ' + p.deck + ' · ' + esc(p.room) : '') + '</div>';
+    h += '<h2>' + esc(p.name) + '</h2><div class="meta"><span class="pill" style="color:' + gcol(p.group) + '">' + esc(p.role) + '</span><span class="tag">' + p.age + '</span><span class="tag">walks ' + gait + '</span></div>';
+    h += '<div class="meta">' + lookWords(o).map(function (w) { return '<span class="tag">' + esc(w) + '</span>'; }).join('') + '</div>';
+    if (p.story) h += '<p>' + esc(p.story) + '</p>';
+    h += '<dl class="facts">' + (p.chosenFor ? '<dt>Chosen for</dt><dd>' + esc(p.chosenFor) + '</dd>' : '') + (p.islandRole ? '<dt>On the island</dt><dd>' + esc(p.islandRole) + '</dd>' : '') + (p.ifLost ? '<dt>If lost</dt><dd>' + esc(p.ifLost) + '</dd>' : '') +
+      (p.bark ? '<dt>Says</dt><dd style="color:var(--muted)">"' + esc(Array.isArray(p.bark) ? p.bark[0] : p.bark) + '"</dd>' : '') + '</dl>';
+    if (p.secret) h += '<button type="button" class="secret' + (state.secret ? '' : ' hide') + '" id="sec"><span>' + esc(p.secret) + '</span></button>';
+    if (p.lore) h += '<div class="lore">' + (p.lore.kind === 'voice' ? 'Voice of ' : 'Echo of ') + '<b>' + esc(p.lore.who) + '</b>. ' + esc(p.lore.why) + '</div>';
+    $('file').innerHTML = h;
+    if ($('sec')) $('sec').addEventListener('click', function () { state.secret = !state.secret; renderFile(); });
+  }
+  function filtered() {
+    return ALL.filter(function (p) {
+      if (state.group !== 'all' && p.group !== state.group) return false;
+      if (state.q) { var hay = [p.name, p.role, p.room, lookWords(p.lookObj).join(' '), p.lore ? p.lore.who : ''].join(' ').toLowerCase(); if (hay.indexOf(state.q) < 0) return false; }
+      return true;
+    });
+  }
+  function renderList() {
+    var list = filtered();
+    $('people').innerHTML = list.map(function (p) { return '<button type="button" class="who" data-id="' + p.id + '" style="--c:' + gcol(p.group) + '"' + (p.id === state.id ? ' aria-current="true"' : '') + '>' + esc(p.name) + '<small>' + esc(p.role) + '</small></button>'; }).join('');
+    $('count').textContent = list.length + ' of ' + ALL.length + ' shown';
+  }
+  function chips(el, items, key) { $(el).innerHTML = items.map(function (it) { return '<button type="button" class="chip" data-' + key + '="' + it[0] + '" aria-pressed="' + (state[key] === it[0]) + '">' + it[1] + '</button>'; }).join(''); }
+  function renderChips() {
+    chips('expr', [['calm', 'Calm'], ['smile', 'Smile'], ['worried', 'Worried'], ['fear', 'Afraid'], ['laugh', 'Laugh'], ['relief', 'Relieved']], 'expr');
+    chips('act', [['stand', 'Stand'], ['walk', 'Walk'], ['talk', 'Talk'], ['sit', 'Sit'], ['swim', 'Swim']], 'act');
+    chips('viewMode', [['single', 'One person'], ['lineup', 'Lineup of the list']], 'mode');
+    chips('groups', GROUPS, 'group');
+  }
+  function select(id) { state.id = id; state.secret = false; state.mode = 'single'; autoSpin = true; try { history.replaceState(null, '', '#' + id); } catch (e) { } renderChips(); renderFile(); renderList(); build(); }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-id]'); if (b) { select(b.getAttribute('data-id')); return; }
+    var c = e.target.closest('.chip'); if (!c) return;
+    ['expr', 'act', 'mode', 'group'].forEach(function (k) { var v = c.getAttribute('data-' + k); if (v != null) state[k] = v; });
+    if (c.hasAttribute('data-mode')) { yaw = 0.35; autoSpin = state.mode === 'single'; }
+    renderChips(); renderList(); if (c.hasAttribute('data-mode') || (c.hasAttribute('data-group') && state.mode === 'lineup')) build();
+  });
+  $('q').addEventListener('input', function () { state.q = this.value.trim().toLowerCase(); renderList(); if (state.mode === 'lineup') build(); });
+  window.addEventListener('hashchange', function () { var h = location.hash.slice(1); if (byId[h] && h !== state.id) select(h); });
+  window.addEventListener('keydown', function (e) {
+    if (e.target.tagName === 'INPUT') return;
+    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+    var list = filtered(), i = list.findIndex(function (p) { return p.id === state.id; }); if (i < 0) return;
+    select(list[(i + (e.key === 'ArrowRight' ? 1 : list.length - 1)) % list.length].id);
+  });
+  renderChips(); renderFile(); renderList(); build(); requestAnimationFrame(frame);
+  window.__gal = { state: state, select: select, build: build };
+})();
+</script>

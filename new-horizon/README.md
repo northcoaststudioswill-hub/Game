@@ -10,6 +10,7 @@ This folder holds the first playable slice and the design data behind it.
 | --- | --- |
 | `deck-plans.html` | Deck-by-deck ship layout, flood timeline, lifeboats, start and family spots |
 | `manifest.html` | All 60 people aboard: story, secret, why they were chosen, island role, ties |
+| `gallery.html` | All 63 characters in 3D on a turntable: expressions, actions, lineups, looks and stories |
 | `opening.html` | The opening: a date in the Crystal Ballroom, then the blast below decks (5 to 8 minutes) |
 | `flood-test.html` | Playable slice: all five decks, E (engines) to A (boat deck), flooding in third person, with lifeboats |
 
