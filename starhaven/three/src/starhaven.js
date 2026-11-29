@@ -9,8 +9,10 @@
   const V = (x, y, z) => new THREE.Vector3(x || 0, y || 0, z || 0);
   const M = (geo, col, o) => S.gfx.mesh(geo, col, o);
   // the road climbs from the comet's landing (z -40) to the Lamp Square (z 38..50), in long easy slopes
+  St.ROOF = { x0: -12.4, x1: -6.6, z0: 38.6, z1: 49.6, y: 0 };
+  St.onRoof = (x, z) => { const r = St.ROOF, lx = x - SX; return lx > r.x0 + 0.3 && lx < r.x1 - 0.3 && z > r.z0 + 0.3 && z < r.z1 - 0.3; };
   St.height = function (x, z) {
-    const lx = x - SX; if (lx < B.x0 - 3 || lx > B.x1 + 3 || z < B.z0 - 3 || z > B.z1 + 3) return -12;
+    const lx = x - SX; if (St.roofOn && St.onRoof(x, z)) return St.ROOF.y; if (lx < B.x0 - 3 || lx > B.x1 + 3 || z < B.z0 - 3 || z > B.z1 + 3) return -12;
     const k = S.clamp((z + 34) / 70, 0, 1); return S.smooth(k) * 8;
   };
   St.bounds = B;
@@ -174,6 +176,28 @@
     if (o.banner) { const bm = M0.clone().multiply(new THREE.Matrix4().makeTranslation(0, hb - 0.3, d / 2 + 0.12)); St.bannerSpots = St.bannerSpots || []; St.bannerSpots.push(bm); }
   }
 
+  // Caelum's roof, over the square: slate, a parapet, chimney pots, his sketchbook and two cups set out
+  St.buildRoof = function () {
+    if (St.roofBuilt) return; St.roofBuilt = true; const r = St.ROOF, scene = S.gfx.scene, cx = SX + (r.x0 + r.x1) / 2, cz = (r.z0 + r.z1) / 2;
+    r.y = St.height(SX, 44) + 6.2; const y = r.y;
+    const deck = M(new THREE.BoxGeometry(r.x1 - r.x0, 0.4, r.z1 - r.z0), '#3e3c5a'); deck.position.set(cx, y - 0.2, cz); scene.add(deck);
+    const under = M(new THREE.BoxGeometry(r.x1 - r.x0 - 0.2, 6.2, r.z1 - r.z0 - 0.2), '#4e4e6c'); under.position.set(cx, y - 3.3, cz); scene.add(under);
+    for (const [px, pz, w, d] of [[cx, r.z0, r.x1 - r.x0, 0.3], [cx, r.z1, r.x1 - r.x0, 0.3], [SX + r.x0, cz, 0.3, r.z1 - r.z0], [SX + r.x1, cz, 0.3, r.z1 - r.z0]]) { const p = M(new THREE.BoxGeometry(w, 0.8, d), '#5a587a'); p.position.set(px, y + 0.4, pz); scene.add(p); }
+    for (let i = 0; i < 3; i++) { const c = M(new THREE.CylinderGeometry(0.22, 0.26, 0.9, 8), '#7a5a5a'); c.position.set(SX + r.x0 + 0.8, y + 0.45, r.z0 + 1.2 + i * 0.6); scene.add(c); }
+    // the sketchbook, open on the parapet, and two cups
+    const book = new THREE.Group(); book.position.set(SX + r.x1 - 0.2, y + 0.82, cz + 0.5); book.rotation.y = -Math.PI / 2; scene.add(book);
+    const c = document.createElement('canvas'); c.width = 256; c.height = 128; const g = c.getContext('2d'); g.fillStyle = '#f2ead6'; g.fillRect(0, 0, 256, 128); g.strokeStyle = '#3a2a3a'; g.lineWidth = 2;
+    for (let k = 0; k < 9; k++) { g.beginPath(); g.moveTo(10 + k * 12, 110); g.lineTo(10 + k * 12, 60 - (k * 37 % 40)); g.lineTo(20 + k * 12, 50 - (k * 37 % 40)); g.stroke(); }   // the city, before
+    g.beginPath(); g.arc(190, 64, 26, 0, 6.3); g.stroke(); g.beginPath(); g.arc(184, 56, 4, 0, 6.3); g.arc(198, 56, 4, 0, 6.3); g.stroke();   // and a face he has drawn a great many times
+    const t = new THREE.CanvasTexture(c); const pg = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.3), new THREE.MeshBasicMaterial({ map: t })); pg.rotation.x = -Math.PI / 2; book.add(pg);
+    for (const dz of [-0.6, -0.9]) { const cup = M(new THREE.CylinderGeometry(0.05, 0.04, 0.1, 8), '#c8c4dc', { inkW: 0.5 }); cup.position.set(SX + r.x1 - 0.2, y + 0.85, cz + dz); scene.add(cup); }
+    St.roofOn = true;
+  };
+  // the thread of the Tether: a fine line of light from her heart to his
+  St.tether = function (a, b) {
+    if (!St.tetherLine) { St.tetherLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints([V(), V(), V()]), new THREE.LineBasicMaterial({ color: '#d8c0ff', transparent: true, opacity: 0.9 })); St.tetherLine.frustumCulled = false; S.gfx.scene.add(St.tetherLine); }
+    St.tetherLine.visible = !!a; if (!a) return; St.tetherA = a; St.tetherB = b;
+  };
   // the wall, painted: a cool glow on the square
   St.wallGlow = function () { const g = S.gfx.glowSprite('#a8b8ff', 16, 0.45); g.position.set(SX, St.height(SX, 50) + 3.2, St.WALL.z - 1.2); S.gfx.scene.add(g); };
   // a lamp coming alight: the glass warms to gold, light spills, and the nearest windows answer
@@ -197,6 +221,8 @@
     if (!St.built) return;
     for (const c of St.cats || []) { const U = c.g.userData; U.tail.rotation.z = Math.sin(t * 2.2 + c.ph) * 0.5; U.tail.rotation.x = -0.4 + Math.sin(t * 1.3 + c.ph) * 0.15; U.head.rotation.y = Math.sin(t * 0.5 + c.ph) * 0.5; }
     for (const sm of St.smokes || []) S.props.tickSmoke(sm, dt, t);
+    if (St.tetherLine && St.tetherLine.visible) { const a = St.tetherA.pos, b = St.tetherB.pos, p = St.tetherLine.geometry.attributes.position, h = 1.25;
+      p.setXYZ(0, a.x, a.y + h, a.z); p.setXYZ(1, (a.x + b.x) / 2, (a.y + b.y) / 2 + h + 0.15 + Math.sin(t * 3) * 0.05, (a.z + b.z) / 2); p.setXYZ(2, b.x, b.y + h + 0.1, b.z); p.needsUpdate = true; St.tetherLine.material.opacity = 0.6 + Math.sin(t * 4) * 0.3; }
     for (const b of St.banners || []) b.children[0].rotation.x = Math.sin(t * 0.9 + b.position.z) * 0.05;
     if (St.ash) { const a = St.ash.geometry.attributes.position.array, c = S.gfx.camera.position;
       for (let i = 0; i < a.length; i += 3) { a[i + 1] -= dt * (0.35 + (i % 5) * 0.05); a[i] += Math.sin(t * 0.5 + i) * dt * 0.2; if (a[i + 1] < c.y - 6) { a[i + 1] = c.y + 12; a[i] = c.x + (Math.random() - 0.5) * 40; a[i + 2] = c.z + (Math.random() - 0.5) * 50; } }

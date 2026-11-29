@@ -95,6 +95,12 @@ inside it) and works offline.
   Then the mural: touch the faint marks where the old stars were and she paints them, one by one, joined into a
   constellation on the wall. The ash stops falling. You choose its name (the Lantern, the Wren, or Mirelle's Lamps),
   and Caelum asks her up to his roof.
+- **Caelum's roof (the end of Chapter 1):** two cups of something that smells of plums, a toast to the debt, his
+  sketchbook (the city as it was, and a face he has drawn a great many times). Then the truth: when he gave her half
+  his star he tied it to his, a Tether, without asking, because she was dead. A thread of light shows from her heart
+  to his. You choose: be angry (he would rather that than politeness), ask if it can be undone (he'll help, especially
+  if it costs him), or take his hand (he asks her to be angry with him first). Then a line of gold on the rim of the
+  night, too even for the dawn: Rowan's banners. The Dawn marches on Dusk. End of Chapter 1.
 - **Polish in the new places:** in the Umbra, swallowed names drift through the void like whispers and violet
   crystals grow from the islands' edges; the Eclipse herself is glimpsed over the Weighing's pool when she speaks.
   In the Dawnhold, shafts of morning light slant in over the east wall and butterflies wander the lawns.
@@ -169,6 +175,7 @@ node starhaven/three/tests/climb.js OUT_DIR      # a bot plays the Climb hop by 
 node starhaven/three/tests/ch1.js OUT_DIR        # Chapter 1 so far: the debt called in, the flight, Starhaven, Mirelle, the Lamp Road
 node starhaven/three/tests/starhaven.js OUT_DIR  # the Dusk city's street, its people and cats, and windows waking by a lit lamp
 node starhaven/three/tests/lamps.js OUT_DIR      # the four lamps and the names they give back, the mural, its name
+node starhaven/three/tests/roof.js OUT_DIR [0|1|2]  # Caelum's roof and the Tether, with your answer
 node starhaven/three/tests/maps.js OUT_DIR       # every area, from where you would stand in it
 node starhaven/three/tests/fight.js OUT_DIR      # cut trails, the finisher, a wolf's warning, a perfect dodge, the bow view, the lost names
 ```

@@ -646,6 +646,11 @@
   // ================================================================ Chapter 1: Ashes
   const LIT = () => Object.assign({}, AURELLE, { lit: true, glowCol: '#c8a8ff' });
   St.jumpCh1 = () => run(ch1Begin);   // for tests
+  St.jumpRoofTest = () => run(async () => {   // for tests: Starhaven, lamps and mural done, straight to the roof
+    S.star.build(); const a = A(), p = a.player, X = S.star.SX; St.step = 'ch1'; S.gfx.setHour('starhaven'); St.hourNow = 'starhaven'; St.hourK = 1; St.seen.starhaven = 1;
+    for (const n of a.npcs) n.hidden = true; A().dressPlayer(LIT()); A().wristRing(); for (const l of S.star.lamps) S.star.light(l);
+    let cl = a.npcs.find(n => n.id === 'caelum'); if (!cl) cl = a.addNpc('caelum', 'caelum', X, 40, 0); cl.hidden = false; p.pos.set(X, 0, 40);
+    await theRoof(); });
   async function ch1Begin() {
     const a = A(), p = a.player; S.dawn.build(); const D = DZ();
     St.step = 'ch1'; St.forceHour = null; St.hourSpeed = null; F.armed = 0; p.climb = false; p.air = false; p.vy = 0; p.pose = null; p.control = true;
@@ -814,8 +819,45 @@
     await lines(c === 1 ? [['caelum', 'The Wren. Bold. I approve. Now everyone in the city will have your name in their mouth, every clear night.', 'joy']] : c === 2 ? [['mirelle', 'MINE? On the wall? Forever?', 'joy'], ['caelum', 'Forever is a long time up here. But yes.', 'smile']] : [['caelum', 'The Lantern. Something to see by. That\'s what you are to this city tonight, whether you meant it or not.', 'smile']]);
     await lines([['caelum', 'That\'s the debt paid, Wren. All of it.'], ['wren', 'Then why do you look like you\'re about to apologise?', 'ask'], ['caelum', '...Come up to the roof. Not now. Later. There\'s something you should hear, and I\'d rather say it somewhere with a view.', 'sad']]);
     S.ui.cine(false); S.cam.endCine(0.6);
-    await S.ui.fade(true);
-    await S.ui.page('TO BE CONTINUED', null, 'Next: the truth on Caelum\'s roof, the Tether he tied while she was dead, and Rowan marching the Dawn on Dusk. Thank you for playing this far.');
+    await theRoof();
+  }
+  // ---- the roof: the truth about the Tether
+  async function theRoof() {
+    const a = A(), p = a.player, X = S.star.SX; await S.ui.fade(true);
+    S.star.buildRoof(); const R = S.star.ROOF;
+    await S.ui.page('LATER, ON THE ROOF', null, 'The lamps are all still burning. Somebody down in the square is singing, badly, a song with a lot of names in it. Caelum has two cups and something in a bottle that smells of plums.');
+    for (const n of a.npcs) if (n.id !== 'caelum') n.hidden = true;
+    const cl = a.npcs.find(n => n.id === 'caelum'); cl.hidden = false; cl.fixed = true; cl.walkTo = null; cl.pose = null; cl.talk = null;
+    cl.pos.set(X + R.x1 - 1.0, R.y, 44.6); cl.yaw = -Math.PI / 2 - 0.4; p.pos.set(X + R.x1 - 1.3, R.y, 42.6); p.yaw = 0.3; p.pose = null; p.control = false; S.cam.snapBehind();
+    const mid = v3((p.pos.x + cl.pos.x) / 2, R.y + 1.35, (p.pos.z + cl.pos.z) / 2);   // two people at a parapet, from along the roof
+    S.ui.cine(true); S.cam.move(v3(X + R.x0 + 1.2, R.y + 1.9, 39.6), mid, v3(X + R.x0 + 2.2, R.y + 1.7, 40.4), mid, 6, 40);
+    await S.ui.fade(false);
+    await lines([['caelum', 'To the debt. Paid in full, with interest, and a constellation.', 'smile'], ['wren', 'To the debt.', 'smile'],
+      ['narr', 'His sketchbook is open on the parapet. The city, the way it was, every roof. And on the facing page, a face he has drawn a great many times and not quite got right. Hers.'],
+      ['wren', 'You draw?', 'surprise'], ['caelum', 'Badly. You paint. I thought you might forgive the one thing in me that\'s like you.', 'shy']]);
+    S.cam.move(v3(p.pos.x - 2.4, R.y + 1.6, 42.0), v3(cl.pos.x, R.y + 1.55, cl.pos.z), v3(p.pos.x - 2.0, R.y + 1.55, 42.3), mid, 5, 38);
+    await lines([['caelum', 'You feel it, don\'t you. Where I am. All the time, like the sun on your back with your eyes shut.', 'sad'], ['wren', 'Since the Umbra. I thought it was his light, wearing off.', 'worry'],
+      ['caelum', 'It isn\'t wearing off. When I gave you half my star, I tied it to mine, so it wouldn\'t go out. A Tether. Yours to mine, for as long as we both shine.'],
+      ['caelum', 'I didn\'t ask. You were dead. I couldn\'t ask, and I couldn\'t not.', 'sad']]);
+    S.star.tether(p, cl); S.audio.sfx('word');
+    await lines([['narr', 'And there it is, now that she knows to look: a thread of light, fine as a hair, from her heart to his.']]);
+    const c = await S.ui.choose(['Be angry', 'Ask if it can be undone', 'Take his hand']); F.tether = ['angry', 'undo', 'hand'][c];
+    if (c === 0) await lines([['wren', 'You tied yourself to me while I was dead. Without asking. And you let me walk up your whole road, light your lamps, paint your wall, before you told me.', 'fierce'],
+      ['caelum', 'Yes. Be angry. Be as angry as you like; you\'ve earned every bit of it. I\'d rather that than you being polite.', 'sad'], ['narr', 'She is. He doesn\'t look away once.']]);
+    else if (c === 1) await lines([['wren', 'Can it be undone?', 'ask'], ['caelum', 'I don\'t know. Nobody\'s ever wanted to badly enough to find out. If you want to, I\'ll help you look. I mean that.', 'sad'], ['wren', 'Even if it costs you?'], ['caelum', 'Especially then.', 'smile']]);
+    else await lines([['narr', 'She takes his hand. The thread between them brightens, gold for a moment instead of violet.'], ['caelum', '...Don\'t. Not yet. Be angry with me first. I want you to have been angry with me first.', 'shy'], ['wren', 'Fine. Tomorrow. I\'ll be furious tomorrow.', 'smile']]);
+    // and over the rim of the world, a gold that is not the dawn
+    S.star.tether(null); S.audio.sfx('howl'); S.cam.shake(0.3);
+    S.cam.move(v3(X + R.x0 + 1.2, R.y + 2.0, 47), v3(X + 10, R.y + 3, -60), v3(X + R.x0 + 1.4, R.y + 2.4, 46.5), v3(X + 6, R.y + 4, -90), 5, 52);
+    const gold = S.gfx.glowSprite('#ffd27a', 90, 0); gold.position.set(X + 6, R.y + 6, -150); S.gfx.scene.add(gold);
+    const line = new THREE.Mesh(new THREE.PlaneGeometry(160, 3), new THREE.MeshBasicMaterial({ color: '#ffd890', transparent: true, opacity: 0, fog: false })); line.position.set(X + 6, R.y + 4, -150); S.gfx.scene.add(line);
+    for (let i = 0; i < 18; i++) { const bn = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 4.5), new THREE.MeshBasicMaterial({ color: '#fff0c0', transparent: true, opacity: 0, fog: false })); bn.position.set(X - 60 + i * 7.5, R.y + 6.5 + (i % 3), -149); S.gfx.scene.add(bn); line.userData[i] = bn; }
+    for (let k = 0; k < 30; k++) { const u = k / 30; gold.material.opacity = u * 0.8; line.material.opacity = u; for (let i = 0; i < 18; i++) line.userData[i].material.opacity = u * 0.9; await wait(0.05); }   // the Dawn's line, its banners
+    await lines([['narr', 'Low on the edge of the night, a line of gold. Not the dawn. Too even for the dawn. Banners.'],
+      ['narr', 'A herald\'s voice, carried a very long way: Lord Rowan of the Dawn House names the Dusk House thief. It has taken what was his. He is coming to take it back.'],
+      ['wren', 'He means me.', 'worry'], ['caelum', 'He means you. Finish your drink, Wren. It\'s going to be a long war.', 'sad']]);
+    S.ui.cine(false); await S.ui.fade(true);
+    await S.ui.page('END OF CHAPTER 1 · ASHES', null, 'Four lamps lit, four names given back, a constellation on the wall, and a thread of light from her heart to his. The Dawn marches on Dusk. Next: Chapter 2, the Five. Thank you for playing.');
     location.reload();
   }
 })(window.SH);

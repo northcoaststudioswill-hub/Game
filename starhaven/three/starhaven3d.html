@@ -2009,7 +2009,7 @@ window.SH = window.SH || {};
   // ---- the creek: thin ice everywhere but the fallen pine, once it is down
   W.onBridge = (x, z) => { const b = W.bridge; return b && b.on && Math.abs(z - b.bz) < 0.75 && x > b.x0 - 0.6 && x < b.x1 + 0.6; };
   W.creekBlocked = (x, z) => W.isCreek(x, z) && !W.onBridge(x, z);
-  W.blocked = (x, z) => W.inStar(x) ? false : W.inUmbra(z) ? (!S.actors.player.climb && !S.umbra.walkable(x, z - S.umbra.UZ)) : (!W.inDawn(z) && W.creekBlocked(x, z));   // thin ice Below; the edge of nothing in the Umbra
+  W.blocked = (x, z) => W.inStar(x) ? (S.star.roofOn && !S.star.onRoof(x, z)) : W.inUmbra(z) ? (!S.actors.player.climb && !S.umbra.walkable(x, z - S.umbra.UZ)) : (!W.inDawn(z) && W.creekBlocked(x, z));   // thin ice Below; the edge of nothing in the Umbra
   W.bridgeY = function (x) {   // the top of the fallen trunk, under her feet
     const f = W.fallTree, th = f.ang, s = S.clamp((x - f.bx) / Math.max(0.2, -Math.sin(th)), 0, f.L);
     return f.tree.position.y + s * Math.cos(th) + (0.42 - 0.26 * s / f.L) / Math.max(0.3, -Math.sin(th));
@@ -2302,8 +2302,10 @@ window.SH = window.SH || {};
   const V = (x, y, z) => new THREE.Vector3(x || 0, y || 0, z || 0);
   const M = (geo, col, o) => S.gfx.mesh(geo, col, o);
   // the road climbs from the comet's landing (z -40) to the Lamp Square (z 38..50), in long easy slopes
+  St.ROOF = { x0: -12.4, x1: -6.6, z0: 38.6, z1: 49.6, y: 0 };
+  St.onRoof = (x, z) => { const r = St.ROOF, lx = x - SX; return lx > r.x0 + 0.3 && lx < r.x1 - 0.3 && z > r.z0 + 0.3 && z < r.z1 - 0.3; };
   St.height = function (x, z) {
-    const lx = x - SX; if (lx < B.x0 - 3 || lx > B.x1 + 3 || z < B.z0 - 3 || z > B.z1 + 3) return -12;
+    const lx = x - SX; if (St.roofOn && St.onRoof(x, z)) return St.ROOF.y; if (lx < B.x0 - 3 || lx > B.x1 + 3 || z < B.z0 - 3 || z > B.z1 + 3) return -12;
     const k = S.clamp((z + 34) / 70, 0, 1); return S.smooth(k) * 8;
   };
   St.bounds = B;
@@ -2467,6 +2469,28 @@ window.SH = window.SH || {};
     if (o.banner) { const bm = M0.clone().multiply(new THREE.Matrix4().makeTranslation(0, hb - 0.3, d / 2 + 0.12)); St.bannerSpots = St.bannerSpots || []; St.bannerSpots.push(bm); }
   }
 
+  // Caelum's roof, over the square: slate, a parapet, chimney pots, his sketchbook and two cups set out
+  St.buildRoof = function () {
+    if (St.roofBuilt) return; St.roofBuilt = true; const r = St.ROOF, scene = S.gfx.scene, cx = SX + (r.x0 + r.x1) / 2, cz = (r.z0 + r.z1) / 2;
+    r.y = St.height(SX, 44) + 6.2; const y = r.y;
+    const deck = M(new THREE.BoxGeometry(r.x1 - r.x0, 0.4, r.z1 - r.z0), '#3e3c5a'); deck.position.set(cx, y - 0.2, cz); scene.add(deck);
+    const under = M(new THREE.BoxGeometry(r.x1 - r.x0 - 0.2, 6.2, r.z1 - r.z0 - 0.2), '#4e4e6c'); under.position.set(cx, y - 3.3, cz); scene.add(under);
+    for (const [px, pz, w, d] of [[cx, r.z0, r.x1 - r.x0, 0.3], [cx, r.z1, r.x1 - r.x0, 0.3], [SX + r.x0, cz, 0.3, r.z1 - r.z0], [SX + r.x1, cz, 0.3, r.z1 - r.z0]]) { const p = M(new THREE.BoxGeometry(w, 0.8, d), '#5a587a'); p.position.set(px, y + 0.4, pz); scene.add(p); }
+    for (let i = 0; i < 3; i++) { const c = M(new THREE.CylinderGeometry(0.22, 0.26, 0.9, 8), '#7a5a5a'); c.position.set(SX + r.x0 + 0.8, y + 0.45, r.z0 + 1.2 + i * 0.6); scene.add(c); }
+    // the sketchbook, open on the parapet, and two cups
+    const book = new THREE.Group(); book.position.set(SX + r.x1 - 0.2, y + 0.82, cz + 0.5); book.rotation.y = -Math.PI / 2; scene.add(book);
+    const c = document.createElement('canvas'); c.width = 256; c.height = 128; const g = c.getContext('2d'); g.fillStyle = '#f2ead6'; g.fillRect(0, 0, 256, 128); g.strokeStyle = '#3a2a3a'; g.lineWidth = 2;
+    for (let k = 0; k < 9; k++) { g.beginPath(); g.moveTo(10 + k * 12, 110); g.lineTo(10 + k * 12, 60 - (k * 37 % 40)); g.lineTo(20 + k * 12, 50 - (k * 37 % 40)); g.stroke(); }   // the city, before
+    g.beginPath(); g.arc(190, 64, 26, 0, 6.3); g.stroke(); g.beginPath(); g.arc(184, 56, 4, 0, 6.3); g.arc(198, 56, 4, 0, 6.3); g.stroke();   // and a face he has drawn a great many times
+    const t = new THREE.CanvasTexture(c); const pg = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.3), new THREE.MeshBasicMaterial({ map: t })); pg.rotation.x = -Math.PI / 2; book.add(pg);
+    for (const dz of [-0.6, -0.9]) { const cup = M(new THREE.CylinderGeometry(0.05, 0.04, 0.1, 8), '#c8c4dc', { inkW: 0.5 }); cup.position.set(SX + r.x1 - 0.2, y + 0.85, cz + dz); scene.add(cup); }
+    St.roofOn = true;
+  };
+  // the thread of the Tether: a fine line of light from her heart to his
+  St.tether = function (a, b) {
+    if (!St.tetherLine) { St.tetherLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints([V(), V(), V()]), new THREE.LineBasicMaterial({ color: '#d8c0ff', transparent: true, opacity: 0.9 })); St.tetherLine.frustumCulled = false; S.gfx.scene.add(St.tetherLine); }
+    St.tetherLine.visible = !!a; if (!a) return; St.tetherA = a; St.tetherB = b;
+  };
   // the wall, painted: a cool glow on the square
   St.wallGlow = function () { const g = S.gfx.glowSprite('#a8b8ff', 16, 0.45); g.position.set(SX, St.height(SX, 50) + 3.2, St.WALL.z - 1.2); S.gfx.scene.add(g); };
   // a lamp coming alight: the glass warms to gold, light spills, and the nearest windows answer
@@ -2490,6 +2514,8 @@ window.SH = window.SH || {};
     if (!St.built) return;
     for (const c of St.cats || []) { const U = c.g.userData; U.tail.rotation.z = Math.sin(t * 2.2 + c.ph) * 0.5; U.tail.rotation.x = -0.4 + Math.sin(t * 1.3 + c.ph) * 0.15; U.head.rotation.y = Math.sin(t * 0.5 + c.ph) * 0.5; }
     for (const sm of St.smokes || []) S.props.tickSmoke(sm, dt, t);
+    if (St.tetherLine && St.tetherLine.visible) { const a = St.tetherA.pos, b = St.tetherB.pos, p = St.tetherLine.geometry.attributes.position, h = 1.25;
+      p.setXYZ(0, a.x, a.y + h, a.z); p.setXYZ(1, (a.x + b.x) / 2, (a.y + b.y) / 2 + h + 0.15 + Math.sin(t * 3) * 0.05, (a.z + b.z) / 2); p.setXYZ(2, b.x, b.y + h + 0.1, b.z); p.needsUpdate = true; St.tetherLine.material.opacity = 0.6 + Math.sin(t * 4) * 0.3; }
     for (const b of St.banners || []) b.children[0].rotation.x = Math.sin(t * 0.9 + b.position.z) * 0.05;
     if (St.ash) { const a = St.ash.geometry.attributes.position.array, c = S.gfx.camera.position;
       for (let i = 0; i < a.length; i += 3) { a[i + 1] -= dt * (0.35 + (i % 5) * 0.05); a[i] += Math.sin(t * 0.5 + i) * dt * 0.2; if (a[i + 1] < c.y - 6) { a[i + 1] = c.y + 12; a[i] = c.x + (Math.random() - 0.5) * 40; a[i + 2] = c.z + (Math.random() - 0.5) * 50; } }
@@ -4122,6 +4148,11 @@ window.SH = window.SH || {};
   // ================================================================ Chapter 1: Ashes
   const LIT = () => Object.assign({}, AURELLE, { lit: true, glowCol: '#c8a8ff' });
   St.jumpCh1 = () => run(ch1Begin);   // for tests
+  St.jumpRoofTest = () => run(async () => {   // for tests: Starhaven, lamps and mural done, straight to the roof
+    S.star.build(); const a = A(), p = a.player, X = S.star.SX; St.step = 'ch1'; S.gfx.setHour('starhaven'); St.hourNow = 'starhaven'; St.hourK = 1; St.seen.starhaven = 1;
+    for (const n of a.npcs) n.hidden = true; A().dressPlayer(LIT()); A().wristRing(); for (const l of S.star.lamps) S.star.light(l);
+    let cl = a.npcs.find(n => n.id === 'caelum'); if (!cl) cl = a.addNpc('caelum', 'caelum', X, 40, 0); cl.hidden = false; p.pos.set(X, 0, 40);
+    await theRoof(); });
   async function ch1Begin() {
     const a = A(), p = a.player; S.dawn.build(); const D = DZ();
     St.step = 'ch1'; St.forceHour = null; St.hourSpeed = null; F.armed = 0; p.climb = false; p.air = false; p.vy = 0; p.pose = null; p.control = true;
@@ -4290,8 +4321,45 @@ window.SH = window.SH || {};
     await lines(c === 1 ? [['caelum', 'The Wren. Bold. I approve. Now everyone in the city will have your name in their mouth, every clear night.', 'joy']] : c === 2 ? [['mirelle', 'MINE? On the wall? Forever?', 'joy'], ['caelum', 'Forever is a long time up here. But yes.', 'smile']] : [['caelum', 'The Lantern. Something to see by. That\'s what you are to this city tonight, whether you meant it or not.', 'smile']]);
     await lines([['caelum', 'That\'s the debt paid, Wren. All of it.'], ['wren', 'Then why do you look like you\'re about to apologise?', 'ask'], ['caelum', '...Come up to the roof. Not now. Later. There\'s something you should hear, and I\'d rather say it somewhere with a view.', 'sad']]);
     S.ui.cine(false); S.cam.endCine(0.6);
-    await S.ui.fade(true);
-    await S.ui.page('TO BE CONTINUED', null, 'Next: the truth on Caelum\'s roof, the Tether he tied while she was dead, and Rowan marching the Dawn on Dusk. Thank you for playing this far.');
+    await theRoof();
+  }
+  // ---- the roof: the truth about the Tether
+  async function theRoof() {
+    const a = A(), p = a.player, X = S.star.SX; await S.ui.fade(true);
+    S.star.buildRoof(); const R = S.star.ROOF;
+    await S.ui.page('LATER, ON THE ROOF', null, 'The lamps are all still burning. Somebody down in the square is singing, badly, a song with a lot of names in it. Caelum has two cups and something in a bottle that smells of plums.');
+    for (const n of a.npcs) if (n.id !== 'caelum') n.hidden = true;
+    const cl = a.npcs.find(n => n.id === 'caelum'); cl.hidden = false; cl.fixed = true; cl.walkTo = null; cl.pose = null; cl.talk = null;
+    cl.pos.set(X + R.x1 - 1.0, R.y, 44.6); cl.yaw = -Math.PI / 2 - 0.4; p.pos.set(X + R.x1 - 1.3, R.y, 42.6); p.yaw = 0.3; p.pose = null; p.control = false; S.cam.snapBehind();
+    const mid = v3((p.pos.x + cl.pos.x) / 2, R.y + 1.35, (p.pos.z + cl.pos.z) / 2);   // two people at a parapet, from along the roof
+    S.ui.cine(true); S.cam.move(v3(X + R.x0 + 1.2, R.y + 1.9, 39.6), mid, v3(X + R.x0 + 2.2, R.y + 1.7, 40.4), mid, 6, 40);
+    await S.ui.fade(false);
+    await lines([['caelum', 'To the debt. Paid in full, with interest, and a constellation.', 'smile'], ['wren', 'To the debt.', 'smile'],
+      ['narr', 'His sketchbook is open on the parapet. The city, the way it was, every roof. And on the facing page, a face he has drawn a great many times and not quite got right. Hers.'],
+      ['wren', 'You draw?', 'surprise'], ['caelum', 'Badly. You paint. I thought you might forgive the one thing in me that\'s like you.', 'shy']]);
+    S.cam.move(v3(p.pos.x - 2.4, R.y + 1.6, 42.0), v3(cl.pos.x, R.y + 1.55, cl.pos.z), v3(p.pos.x - 2.0, R.y + 1.55, 42.3), mid, 5, 38);
+    await lines([['caelum', 'You feel it, don\'t you. Where I am. All the time, like the sun on your back with your eyes shut.', 'sad'], ['wren', 'Since the Umbra. I thought it was his light, wearing off.', 'worry'],
+      ['caelum', 'It isn\'t wearing off. When I gave you half my star, I tied it to mine, so it wouldn\'t go out. A Tether. Yours to mine, for as long as we both shine.'],
+      ['caelum', 'I didn\'t ask. You were dead. I couldn\'t ask, and I couldn\'t not.', 'sad']]);
+    S.star.tether(p, cl); S.audio.sfx('word');
+    await lines([['narr', 'And there it is, now that she knows to look: a thread of light, fine as a hair, from her heart to his.']]);
+    const c = await S.ui.choose(['Be angry', 'Ask if it can be undone', 'Take his hand']); F.tether = ['angry', 'undo', 'hand'][c];
+    if (c === 0) await lines([['wren', 'You tied yourself to me while I was dead. Without asking. And you let me walk up your whole road, light your lamps, paint your wall, before you told me.', 'fierce'],
+      ['caelum', 'Yes. Be angry. Be as angry as you like; you\'ve earned every bit of it. I\'d rather that than you being polite.', 'sad'], ['narr', 'She is. He doesn\'t look away once.']]);
+    else if (c === 1) await lines([['wren', 'Can it be undone?', 'ask'], ['caelum', 'I don\'t know. Nobody\'s ever wanted to badly enough to find out. If you want to, I\'ll help you look. I mean that.', 'sad'], ['wren', 'Even if it costs you?'], ['caelum', 'Especially then.', 'smile']]);
+    else await lines([['narr', 'She takes his hand. The thread between them brightens, gold for a moment instead of violet.'], ['caelum', '...Don\'t. Not yet. Be angry with me first. I want you to have been angry with me first.', 'shy'], ['wren', 'Fine. Tomorrow. I\'ll be furious tomorrow.', 'smile']]);
+    // and over the rim of the world, a gold that is not the dawn
+    S.star.tether(null); S.audio.sfx('howl'); S.cam.shake(0.3);
+    S.cam.move(v3(X + R.x0 + 1.2, R.y + 2.0, 47), v3(X + 10, R.y + 3, -60), v3(X + R.x0 + 1.4, R.y + 2.4, 46.5), v3(X + 6, R.y + 4, -90), 5, 52);
+    const gold = S.gfx.glowSprite('#ffd27a', 90, 0); gold.position.set(X + 6, R.y + 6, -150); S.gfx.scene.add(gold);
+    const line = new THREE.Mesh(new THREE.PlaneGeometry(160, 3), new THREE.MeshBasicMaterial({ color: '#ffd890', transparent: true, opacity: 0, fog: false })); line.position.set(X + 6, R.y + 4, -150); S.gfx.scene.add(line);
+    for (let i = 0; i < 18; i++) { const bn = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 4.5), new THREE.MeshBasicMaterial({ color: '#fff0c0', transparent: true, opacity: 0, fog: false })); bn.position.set(X - 60 + i * 7.5, R.y + 6.5 + (i % 3), -149); S.gfx.scene.add(bn); line.userData[i] = bn; }
+    for (let k = 0; k < 30; k++) { const u = k / 30; gold.material.opacity = u * 0.8; line.material.opacity = u; for (let i = 0; i < 18; i++) line.userData[i].material.opacity = u * 0.9; await wait(0.05); }   // the Dawn's line, its banners
+    await lines([['narr', 'Low on the edge of the night, a line of gold. Not the dawn. Too even for the dawn. Banners.'],
+      ['narr', 'A herald\'s voice, carried a very long way: Lord Rowan of the Dawn House names the Dusk House thief. It has taken what was his. He is coming to take it back.'],
+      ['wren', 'He means me.', 'worry'], ['caelum', 'He means you. Finish your drink, Wren. It\'s going to be a long war.', 'sad']]);
+    S.ui.cine(false); await S.ui.fade(true);
+    await S.ui.page('END OF CHAPTER 1 · ASHES', null, 'Four lamps lit, four names given back, a constellation on the wall, and a thread of light from her heart to his. The Dawn marches on Dusk. Next: Chapter 2, the Five. Thank you for playing.');
     location.reload();
   }
 })(window.SH);
