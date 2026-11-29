@@ -1,6 +1,6 @@
 // GOT NEXT — data: everything a designer would want to edit lives here.
 'use strict';
-const VERSION = '0.20.0';
+const VERSION = '0.21.0';
 // The brand in one place. Rename the game here and the title, signs, codes and docs strings follow.
 const BRAND = {
   name: 'GOT NEXT', a: 'GOT', b: 'NEXT', code: 'GN',
@@ -79,6 +79,7 @@ function capsFor(build) {
     let c = st.cap[a.id] + m[0] * bn.h + m[1] * bn.w + m[2] * bn.s;
     if (o.k === 'ath' && a.cat === 'A') c += o.v;
     if (o.k === 'orb') { if (a.id === 'vert') c += 4; if (a.id === 'three') c += 2; }
+    if (a.id === 'dunk' && build.body.h > 82) c -= (build.body.h - 82) * 3;      /* above 6'10": long levers, less bounce. A 7'3" slasher used to keep 99 Dunk */
     out[a.id] = Math.max(35, Math.min(99, Math.round(c)));
   }
   return out;
@@ -87,9 +88,10 @@ function startAttrs(build) { const c = capsFor(build), o = {}; for (const a of A
 function attrCost(v) { const b = 6 + Math.pow(Math.max(0, v - 30), 1.55) * 0.16; return Math.round(b * (1 + Math.pow(Math.max(0, v - 55) / 13, 1.6))); }   // HC for +1 from v: cheap early, steep near the top (maxing a build is weeks of play, not one night)
 const OVR_W = { layup: 1, dunk: .7, close: .7, mid: 1, three: 1.2, iq: .8, handle: 1.1, pass: .8, swb: .8, perd: 1, intd: .7, steal: .8, block: .7, reb: .8, speed: 1, accel: 1, str: .6, vert: .7, stam: .6 };
 function ovrOf(attrs) {
-  // best 12 weighted, so specialists are not punished for dump stats
-  const v = ATTRS.map(a => attrs[a.id]).sort((a, b) => b - a).slice(0, 12);
-  return Math.min(99, Math.round(v.reduce((s, x) => s + x, 0) / 12 + 2));
+  // three quarters the best 12 (specialists are not punished much for dump stats), one quarter all 19 weighted by OVR_W (they count a little)
+  const v = ATTRS.map(a => attrs[a.id]).sort((a, b) => b - a).slice(0, 12), top = v.reduce((s, x) => s + x, 0) / 12;
+  let ws = 0, wt = 0; for (const a of ATTRS) { const w = OVR_W[a.id] || 1; ws += (attrs[a.id] || 0) * w; wt += w; }
+  return Math.min(99, Math.round(top * 0.75 + ws / wt * 0.25 + 2));
 }
 
 // ---------- badges ----------

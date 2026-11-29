@@ -179,6 +179,13 @@ function capBars(build, attrs) {
 }
 function uiBuilder(opts) {
   opts = opts || {}; const T = { name: S.name === 'ROOKIE' ? '' : S.name, build: JSON.parse(JSON.stringify(S.build)), hair: S.worn.hair };
+  T.go = run => {      // HIT THE BLOCK (run false) or RUN ONE NOW (a brand-new player straight into a first game)
+      if (!(($('bname').value || T.name || '').trim()) && !T.warned && I_PAD()) { T.warned = true; T.kb = true; toast('NAME YOUR PLAYER', 'Or press HIT THE BLOCK again to go as ROOKIE.'); rerender(); if (!T.kb) $('bname').focus(); return; }      /* no more accidental "Nobody" */
+      const first = !S.created && opts.prev === undefined, nm = (($('bname').value || T.name || '')).trim().toUpperCase().replace(/[<>&"]/g, '').slice(0, 12) || 'ROOKIE';
+      S.name = nm; S.build = T.build; S.worn.hair = T.hair; S.attrs = startAttrs(S.build); if (!S.created && ORIGIN[S.build.origin].k === 'vc') S.vc += 400; S.created = true; save();
+      uiClose(); sfx('unlock'); enterWorld('hub', 0, 9, Math.PI); if (opts.prev !== undefined) toast('NEW BUILD', `${S.name} is on the Block. Switch builds in MY PLAYER → BUILDS.`, 'rank'); else toast('WELCOME TO THE BLOCK', 'Walk to THE CAGES and call next. Fiends will ask for HC.', 'rank');
+      if (run && first) launchGame(MODES[0], TIERS_COURT[0], { tier: 0, mates: [-1], rival: -1, p2: 'off', ct: {} });      /* straight into a first Street 2v2 on the Side Court */
+    };
   document.body.dataset.state = 'create'; studioScene();
   const rig = () => studioRig({ build: T.build, worn: Object.assign({}, S.worn, { hair: T.hair }) });
   const lbs = () => Math.round(150 + (T.build.body.h - 67) * 5.6 + T.build.body.w * 32);
@@ -203,12 +210,7 @@ function uiBuilder(opts) {
     h += `<label class="sl">WINGSPAN <b id="ls">${fmtH(Math.round(T.build.body.h + 2 + T.build.body.s * 5))}</b></label><input type="range" min="-10" max="10" step="1" value="${Math.round(T.build.body.s * 10)}" data-k="${on(el => { T.build.body.s = el.value / 10; upd(); })}"></div>`;
     h += `<div class="cat">LOOK</div><div class="card">` + SKINS.map((c, i) => `<span class="sw ${i === T.build.skin ? 'sel' : ''}" style="background:${c}" data-k="${on(() => { T.build.skin = i; rig(); rerender(); })}"></span>`).join('') + `<div style="margin-top:8px">` + DRIP.filter(d => d.slot === 'hair' && d.src === 'start').map(d => Btn(d.n, () => { T.hair = d.id; rig(); rerender(); }, 'sm ' + (T.hair === d.id ? '' : 'alt'))).join(' ') + `</div></div>`;
     h += `<div class="cat">ATTRIBUTE CAPS <span class="mu" style="text-transform:none;letter-spacing:.02em">— ${st.n}, max potential</span></div><div class="card" id="capbox">${capBars(T.build)}</div>`;
-    h += `</div><div class="pf" data-start="1">${S.created ? '' : `<span class="mu" style="display:block;margin-bottom:4px;font-size:11px">YOU START WITH <b class="ye">${(S.vc + (ORIGIN[T.build.origin].k === 'vc' ? 400 : 0)).toLocaleString()} HC</b>${ORIGIN[T.build.origin].k === 'vc' ? ' (600 + 400 from ' + esc(ORIGIN[T.build.origin].n) + ')' : ''}</span>`}${Btn('HIT THE BLOCK <small style="opacity:.7">(START)</small>', () => {
-      if (!(($('bname').value || T.name || '').trim()) && !T.warned && I_PAD()) { T.warned = true; T.kb = true; toast('NAME YOUR PLAYER', 'Or press HIT THE BLOCK again to go as ROOKIE.'); rerender(); if (!T.kb) $('bname').focus(); return; }      /* no more accidental "Nobody" */
-      const nm = (($('bname').value || T.name || '')).trim().toUpperCase().replace(/[<>&"]/g, '').slice(0, 12) || 'ROOKIE';
-      S.name = nm; S.build = T.build; S.worn.hair = T.hair; S.attrs = startAttrs(S.build); if (!S.created && ORIGIN[S.build.origin].k === 'vc') S.vc += 400; S.created = true; save();
-      uiClose(); sfx('unlock'); enterWorld('hub', 0, 9, Math.PI); if (opts.prev !== undefined) toast('NEW BUILD', `${S.name} is on the Block. Switch builds in MY PLAYER → BUILDS.`, 'rank'); else toast('WELCOME TO THE BLOCK', 'Walk to THE CAGES and call next. Fiends will ask for HC.', 'rank');
-    })}${opts.prev !== undefined ? Btn('CANCEL', () => { S.slots.splice(S.slot, 1); S.slot = opts.prev; slotLoad(S.slots[opts.prev]); save(); uiClose(); enterWorld('hub', 0, 9, Math.PI); }, 'alt') : ''}</div>`;
+    h += `</div><div class="pf" data-start="1">${S.created ? '' : `<span class="mu" style="display:block;margin-bottom:4px;font-size:11px">YOU START WITH <b class="ye">${(S.vc + (ORIGIN[T.build.origin].k === 'vc' ? 400 : 0)).toLocaleString()} HC</b>${ORIGIN[T.build.origin].k === 'vc' ? ' (600 + 400 from ' + esc(ORIGIN[T.build.origin].n) + ')' : ''}</span>`}${Btn('HIT THE BLOCK <small style="opacity:.7">(START)</small>', () => T.go(false))}${!S.created && opts.prev === undefined ? Btn('RUN ONE NOW', () => T.go(true), 'alt') : ''}${opts.prev !== undefined ? Btn('CANCEL', () => { S.slots.splice(S.slot, 1); S.slot = opts.prev; slotLoad(S.slots[opts.prev]); save(); uiClose(); enterWorld('hub', 0, 9, Math.PI); }, 'alt') : ''}</div>`;
     return h;
   }, 'side', () => { });
   function upd() { $('lw').textContent = lbs() + ' lbs'; $('ls').textContent = fmtH(Math.round(T.build.body.h + 2 + T.build.body.s * 5)); $('capbox').innerHTML = capBars(T.build); rig(); }

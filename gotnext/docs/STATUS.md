@@ -127,9 +127,9 @@ Ranked by how badly they would hurt a first real session.
 6. **Account save is untested.** The newer save wins, by timestamp. Playing offline on one device and online on
    another can overwrite progress.
 7. **Local two-player shares one camera.** If the two players split up, one can leave the screen.
-8. **Pump fake can eat quick shots.** Letting go before 30% of the release time is a fake, not a shot. For the
-   Quick Trigger jumpshot that is about 0.13 s, which should be fine, but a nervous tap fakes.
-9. **Feet slide** on direction changes and spins; the ball can clip through a hand or hip during moves.
+8. ~~Pump fake can eat quick shots.~~ Fixed in 0.21: a fake is a tap under 0.11 s for every jumper.
+9. ~~Feet slide on direction changes and spins.~~ Mostly fixed in 0.21 (foot pin, see BUGS.md); a spin can still show an odd
+   frame. The ball can still touch the hip for a few frames while it is held in the hand right at the hip.
 10. **People in the world walk through things.** NPCs and other online players have no collision.
 11. **Homies are matched by name.** Two different friends named the same overwrite each other.
 12. **Online games fill empty spots with random AI**, not with homies, and the joining players' crib bonuses and

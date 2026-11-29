@@ -241,7 +241,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 (function(){
 // GOT NEXT — data: everything a designer would want to edit lives here.
 'use strict';
-const VERSION = '0.20.0';
+const VERSION = '0.21.0';
 // The brand in one place. Rename the game here and the title, signs, codes and docs strings follow.
 const BRAND = {
   name: 'GOT NEXT', a: 'GOT', b: 'NEXT', code: 'GN',
@@ -320,6 +320,7 @@ function capsFor(build) {
     let c = st.cap[a.id] + m[0] * bn.h + m[1] * bn.w + m[2] * bn.s;
     if (o.k === 'ath' && a.cat === 'A') c += o.v;
     if (o.k === 'orb') { if (a.id === 'vert') c += 4; if (a.id === 'three') c += 2; }
+    if (a.id === 'dunk' && build.body.h > 82) c -= (build.body.h - 82) * 3;      /* above 6'10": long levers, less bounce. A 7'3" slasher used to keep 99 Dunk */
     out[a.id] = Math.max(35, Math.min(99, Math.round(c)));
   }
   return out;
@@ -328,9 +329,10 @@ function startAttrs(build) { const c = capsFor(build), o = {}; for (const a of A
 function attrCost(v) { const b = 6 + Math.pow(Math.max(0, v - 30), 1.55) * 0.16; return Math.round(b * (1 + Math.pow(Math.max(0, v - 55) / 13, 1.6))); }   // HC for +1 from v: cheap early, steep near the top (maxing a build is weeks of play, not one night)
 const OVR_W = { layup: 1, dunk: .7, close: .7, mid: 1, three: 1.2, iq: .8, handle: 1.1, pass: .8, swb: .8, perd: 1, intd: .7, steal: .8, block: .7, reb: .8, speed: 1, accel: 1, str: .6, vert: .7, stam: .6 };
 function ovrOf(attrs) {
-  // best 12 weighted, so specialists are not punished for dump stats
-  const v = ATTRS.map(a => attrs[a.id]).sort((a, b) => b - a).slice(0, 12);
-  return Math.min(99, Math.round(v.reduce((s, x) => s + x, 0) / 12 + 2));
+  // three quarters the best 12 (specialists are not punished much for dump stats), one quarter all 19 weighted by OVR_W (they count a little)
+  const v = ATTRS.map(a => attrs[a.id]).sort((a, b) => b - a).slice(0, 12), top = v.reduce((s, x) => s + x, 0) / 12;
+  let ws = 0, wt = 0; for (const a of ATTRS) { const w = OVR_W[a.id] || 1; ws += (attrs[a.id] || 0) * w; wt += w; }
+  return Math.min(99, Math.round(top * 0.75 + ws / wt * 0.25 + 2));
 }
 
 // ---------- badges ----------
@@ -2452,6 +2454,47 @@ function legCap(R, dt) {
     r.x = q[0] + clamp(r.x - q[0], -mx, mx); r.y = q[1] + clamp(r.y - q[1], -mx, mx); r.z = q[2] + clamp(r.z - q[2], -mx, mx); q[0] = r.x; q[1] = r.y; q[2] = r.z; }
   R.legSkip = false;
 }
+// FOOT PIN — the last word on the legs in a game. A foot on the floor stays where it landed, whatever drove the leg that frame:
+// the running curves, a dribble move's pose, or the hand-over between those and the stepping layer (that hand-over is where
+// feet used to skate on cuts and spins). The leg is bent to reach the spot (hip pitch and roll, knee), the ankle keeps the foot
+// as it was; when the pose lifts the foot, or the leg cannot reach any more, the pin lets go over a few frames (a step).
+// Solved on the leg's real joint positions (a few damped Gauss-Newton steps), so pinning starts exactly where the foot is.
+const _fpA = new THREE.Vector3(), _fpB = new THREE.Vector3();
+function footPin(R, dt, on) {
+  const J = R.joints, P = R.pin || (R.pin = {}); if (!J.anR) return; if (window.__pinMode === 'off') on = false;
+  if (!on) { P.R = P.L = null; return; }
+  R.root.updateMatrixWorld(true);
+  for (const s of ['R', 'L']) {
+    const hp = J['hp' + s], kn = J['kn' + s], an = J['an' + s]; an.getWorldPosition(_fpA);
+    const down = _fpA.y < 0.085, px = _fpA.x, py = _fpA.y, pz = _fpA.z; let q = P[s];
+    if (!q) { if (down) P[s] = { x: px, z: pz, k: 1 }; continue; }
+    let tx = q.x, ty = py, tz = q.z, w = 1;
+    if (q.st) {                                                                               // a quick step to where the pose wants the foot: up, over, down
+      q.st.t += dt; const u = Math.min(1, q.st.t / q.st.T), e = u * u * (3 - 2 * u);
+      tx = lerp(q.st.ax, px, e); tz = lerp(q.st.az, pz, e); ty = py + Math.sin(Math.PI * u) * 0.07;
+      if (u >= 1) { P[s] = down ? { x: px, z: pz, k: 1 } : null; continue; }
+    } else if (!down) {                                                                       // the pose is lifting it: let go over a few frames
+      q.k -= dt * 14; if (q.k <= 0) { P[s] = null; continue; } w = q.k;
+    } else if (Math.hypot(tx - px, tz - pz) > 0.55) { q.st = { ax: q.x, az: q.z, t: 0, T: 0.13 }; tx = q.x; tz = q.z; }   // far behind: step
+    const h0x = hp.rotation.x, h0z = hp.rotation.z, k0 = kn.rotation.x, prm = [h0x, h0z, k0];
+    const ev = v => { hp.rotation.x = v[0]; hp.rotation.z = v[1]; kn.rotation.x = v[2]; hp.updateMatrixWorld(true); an.getWorldPosition(_fpB); return [tx - _fpB.x, ty - _fpB.y, tz - _fpB.z]; };
+    for (let it = 0; it < 3; it++) {
+      const e = ev(prm); if (Math.hypot(e[0], e[1], e[2]) < 0.002) break;
+      const Jc = [0, 1, 2].map(i => { const v = prm.slice(); v[i] += 0.01; const f = ev(v); return [(e[0] - f[0]) / 0.01, (e[1] - f[1]) / 0.01, (e[2] - f[2]) / 0.01]; });   // d(ankle)/d(param)
+      const A = [[0, 0, 0], [0, 0, 0], [0, 0, 0]], b = [0, 0, 0], lam = 0.02;                // (JᵀJ + λI) Δ = Jᵀ e
+      for (let i = 0; i < 3; i++) { for (let j = 0; j < 3; j++) A[i][j] = Jc[i][0] * Jc[j][0] + Jc[i][1] * Jc[j][1] + Jc[i][2] * Jc[j][2] + (i === j ? lam : 0); b[i] = Jc[i][0] * e[0] + Jc[i][1] * e[1] + Jc[i][2] * e[2]; }
+      const det = M3det(A); if (Math.abs(det) < 1e-9) break;
+      for (let i = 0; i < 3; i++) { const Ai = A.map((r, ri) => r.map((c, ci) => ci === i ? b[ri] : c)); prm[i] += clamp(M3det(Ai) / det, -0.35, 0.35); }
+      prm[2] = clamp(prm[2], 0.02, 2.4);                                                    // a knee only bends one way
+    }
+    const res = ev(prm);
+    hp.rotation.x = lerp(h0x, prm[0], w); hp.rotation.z = lerp(h0z, prm[1], w); kn.rotation.x = lerp(k0, prm[2], w);
+    an.rotation.x -= (hp.rotation.x - h0x) + (kn.rotation.x - k0);                          // the foot keeps its angle to the floor
+    hp.updateMatrixWorld(true);
+    if (down && !q.st && w >= 1 && Math.hypot(res[0], res[2]) > 0.04) q.st = { ax: q.x, az: q.z, t: 0, T: 0.13 };   // out of reach: step
+  }
+}
+function M3det(m) { return m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1]) - m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0]) + m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0]); }
 function disposeScene(sc) {
   if (!sc) return;
   sc.traverse(o => { if (o.isMesh) { const g = o.geometry; if (g && !Object.values(_geo).includes(g)) g.dispose(); const m = o.material; if (m && m.map && !Object.values(_mats).includes(m) && !Object.values(_texCache).includes(m.map)) { if (m.map.source !== (_brick && _brick.source)) m.map.dispose(); m.dispose(); } } });
@@ -3052,7 +3095,7 @@ function shotWin(p, c, n) {
 function releaseShot(p) {
   const s = p.shot; if (s.released) return; s.released = true; const B = MT.B;
   const held = s.hold != null ? s.hold : p.t;
-  if (p.user && !s.auto && held < s.rel * 0.3) { s.released = false; return startFake(p); }      // let go early = pump fake
+  if (p.user && !s.auto && held < Math.min(0.11, s.rel * 0.3)) { s.released = false; return startFake(p); }      // a tap (under ~0.11 s, the same for every jumper) = pump fake; any real press is a shot (slow releases used to fake up to 0.24 s in)
   const err = (held - s.rel) / s.rel, kind = s.kind, d = dHoop(p); s.err = err;
   (p.tend || (p.tend = { three: 0, mid: 0, close: 0, drive: 0 }))[kind]++;
   let c = contestOn(p); if (s.j.id === 'moon') c *= 0.8; if (s.floater) c *= 0.5 * (pk(p, 'postpk').hook || 1); c *= (1 - 0.12 * bt(p, 'filibuster')); if (s.fade) c *= (s.fadeK === 'deep' ? 0.5 : s.fadeK === 'drift' ? 0.58 : 0.7) * (pk(p, 'postpk').fade || 1); if (s.side) c *= 0.85; c *= 1 - px(p, 'calm'); if (MT.stops && MT.stops[1 - p.team] >= 3) c *= 1.08;
@@ -4228,7 +4271,13 @@ function ballClear(p) {      // a bounced ball goes round a leg, never through i
       const t = clamp(((B.pos.x - a.x) * abx + (B.pos.y - a.y) * aby + (B.pos.z - a.z) * abz) / l2, 0, 1), qx = a.x + abx * t, qz = a.z + abz * t, qy = a.y + aby * t;
       const dx = B.pos.x - qx, dz = B.pos.z - qz, d3 = Math.hypot(dx, B.pos.y - qy, dz); if (d3 >= need) continue;
       let hx = dx, hz = dz, hl = Math.hypot(hx, hz); if (hl < 1e-3) { const sg = (D => D && D.hand === 'L' ? 1 : -1)(p.drib); hx = Math.cos(p.face) * sg; hz = -Math.sin(p.face) * sg; hl = 1; }      /* dead centre: out to the dribbling side */
-      const push = need - d3; _clr.x += hx / hl * push; _clr.z += hz / hl * push; } } }
+      const push = need - d3; _clr.x += hx / hl * push; _clr.z += hz / hl * push; } }
+  // and round the hips and trunk (a crossover or a step-back used to pull the ball through his belt): trunk ~0.15 + ball 0.12
+  { R.joints.hips.getWorldPosition(_lg[0]); R.joints.chest.getWorldPosition(_lg[1]); const a = _lg[0], c = _lg[1], abx = c.x - a.x, aby = c.y - a.y, abz = c.z - a.z, l2 = abx * abx + aby * aby + abz * abz || 1, need2 = 0.27;
+    const bx = B.pos.x + _clr.x, bz = B.pos.z + _clr.z, t = clamp(((bx - a.x) * abx + (B.pos.y - a.y) * aby + (bz - a.z) * abz) / l2, 0, 1), qx = a.x + abx * t, qy = a.y + aby * t, qz = a.z + abz * t;
+    const dx = bx - qx, dz = bz - qz, d3 = Math.hypot(dx, B.pos.y - qy, dz);
+    if (d3 < need2 && B.pos.y > a.y - 0.25) { let hx = dx, hz = dz, hl = Math.hypot(hx, hz); if (hl < 1e-3) { hx = Math.sin(p.face); hz = Math.cos(p.face); hl = 1; }      /* dead centre: out in front of him */
+      const push = need2 - d3; _clr.x += hx / hl * push; _clr.z += hz / hl * push; } } }
 function ballMesh() { const B = MT.B; _clr.set(0, 0, 0); if (B.holder && B.state === 'held' && B.holder.drib && (B.holder.st === 'free' || B.holder.st === 'move') && B.holder.live === 'drib' && B.holder.drib.ph !== 'carry' && B.holder.drib.kind !== 'tween') ballClear(B.holder);
   B.clr = B.clr || new THREE.Vector3(); { const dx = _clr.x - B.clr.x, dz = _clr.z - B.clr.z, dl = Math.hypot(dx, dz), mx = 0.06; if (dl > mx) { B.clr.x += dx / dl * mx; B.clr.z += dz / dl * mx; } else { B.clr.x = _clr.x; B.clr.z = _clr.z; } }      /* at most ~2.7 m/s of extra drift: it slides round the leg, never pops */      /* eased in and out, so going round a leg never jumps the ball */ B.mesh.position.copy(B.pos); if (B.clr) B.mesh.position.add(B.clr); B.mesh.rotation.x = B.spin; B.shadow.position.set(B.pos.x, 0.016, B.pos.z); B.shadow.scale.setScalar(clamp(1.3 - B.pos.y * 0.15, 0.4, 1.3)); }
 function animPlayer(p, dt) {
@@ -4352,7 +4401,7 @@ function animPlayer(p, dt) {
   if ((p.strideW || 0) > 0.3) gaitLock(R, p.psi, R.root.rotation.y, p.strideW, duty); else R.lock = null;
   const air = p.y > 0.01 || p.st === 'finish' || (p.st === 'hop' && p.t < (p.hop ? p.hop.dur : HOP_T) * 0.7) || (p.st === 'jump' && p.t > 0.04);
   gaitStep(R, { x: p.x, z: p.z, yaw: R.root.rotation.y, vx: p.avx, vz: p.avz, grounded: !air, quick: p.st === 'move' ? 1 : 0, wide: an === 'slide' ? 1 : p.protect ? 0.6 : an === 'idle' || an === 'catch' ? 0.25 : 0.05, want: (p.st === 'stagger' ? (p.stg && p.stg.fall ? 0 : 0.4) : 1) * (1 - (p.strideW || 0)), dt });
-  legIK(R, dt); legCap(R, dt);
+  legIK(R, dt); legCap(R, dt); footPin(R, dt, !air && p.y < 0.02 && !(p.st === 'stagger' && p.stg && p.stg.fall));
   R.shadow.position.y = 0.015 - p.y; R.shadow.scale.setScalar(clamp(1 - p.y * 0.25, 0.4, 1)); p.ring.position.y = 0.02 - p.y;
   if (p.ptr) { const guest = M_.net === 'guest', near = () => { let best = null, bd = 1e9; for (const q of M_.P) if (q.team !== p.team) { const d = dist(q, p); if (d < bd) { bd = d; best = q; } } return best; };      /* a guest doesn't run the defense brain: point at the closest man */
     const tg = (guest ? M_.off !== p.team : p.def) && M_.phase === 'live' && (p.man || p.guard || (guest ? near() : null));      /* your matchup from the opening check, not whoever you happen to be near */ p.ptr.visible = !!tg && dist(tg, p) > 0.5;
@@ -7191,6 +7240,13 @@ function capBars(build, attrs) {
 }
 function uiBuilder(opts) {
   opts = opts || {}; const T = { name: S.name === 'ROOKIE' ? '' : S.name, build: JSON.parse(JSON.stringify(S.build)), hair: S.worn.hair };
+  T.go = run => {      // HIT THE BLOCK (run false) or RUN ONE NOW (a brand-new player straight into a first game)
+      if (!(($('bname').value || T.name || '').trim()) && !T.warned && I_PAD()) { T.warned = true; T.kb = true; toast('NAME YOUR PLAYER', 'Or press HIT THE BLOCK again to go as ROOKIE.'); rerender(); if (!T.kb) $('bname').focus(); return; }      /* no more accidental "Nobody" */
+      const first = !S.created && opts.prev === undefined, nm = (($('bname').value || T.name || '')).trim().toUpperCase().replace(/[<>&"]/g, '').slice(0, 12) || 'ROOKIE';
+      S.name = nm; S.build = T.build; S.worn.hair = T.hair; S.attrs = startAttrs(S.build); if (!S.created && ORIGIN[S.build.origin].k === 'vc') S.vc += 400; S.created = true; save();
+      uiClose(); sfx('unlock'); enterWorld('hub', 0, 9, Math.PI); if (opts.prev !== undefined) toast('NEW BUILD', `${S.name} is on the Block. Switch builds in MY PLAYER → BUILDS.`, 'rank'); else toast('WELCOME TO THE BLOCK', 'Walk to THE CAGES and call next. Fiends will ask for HC.', 'rank');
+      if (run && first) launchGame(MODES[0], TIERS_COURT[0], { tier: 0, mates: [-1], rival: -1, p2: 'off', ct: {} });      /* straight into a first Street 2v2 on the Side Court */
+    };
   document.body.dataset.state = 'create'; studioScene();
   const rig = () => studioRig({ build: T.build, worn: Object.assign({}, S.worn, { hair: T.hair }) });
   const lbs = () => Math.round(150 + (T.build.body.h - 67) * 5.6 + T.build.body.w * 32);
@@ -7215,12 +7271,7 @@ function uiBuilder(opts) {
     h += `<label class="sl">WINGSPAN <b id="ls">${fmtH(Math.round(T.build.body.h + 2 + T.build.body.s * 5))}</b></label><input type="range" min="-10" max="10" step="1" value="${Math.round(T.build.body.s * 10)}" data-k="${on(el => { T.build.body.s = el.value / 10; upd(); })}"></div>`;
     h += `<div class="cat">LOOK</div><div class="card">` + SKINS.map((c, i) => `<span class="sw ${i === T.build.skin ? 'sel' : ''}" style="background:${c}" data-k="${on(() => { T.build.skin = i; rig(); rerender(); })}"></span>`).join('') + `<div style="margin-top:8px">` + DRIP.filter(d => d.slot === 'hair' && d.src === 'start').map(d => Btn(d.n, () => { T.hair = d.id; rig(); rerender(); }, 'sm ' + (T.hair === d.id ? '' : 'alt'))).join(' ') + `</div></div>`;
     h += `<div class="cat">ATTRIBUTE CAPS <span class="mu" style="text-transform:none;letter-spacing:.02em">— ${st.n}, max potential</span></div><div class="card" id="capbox">${capBars(T.build)}</div>`;
-    h += `</div><div class="pf" data-start="1">${S.created ? '' : `<span class="mu" style="display:block;margin-bottom:4px;font-size:11px">YOU START WITH <b class="ye">${(S.vc + (ORIGIN[T.build.origin].k === 'vc' ? 400 : 0)).toLocaleString()} HC</b>${ORIGIN[T.build.origin].k === 'vc' ? ' (600 + 400 from ' + esc(ORIGIN[T.build.origin].n) + ')' : ''}</span>`}${Btn('HIT THE BLOCK <small style="opacity:.7">(START)</small>', () => {
-      if (!(($('bname').value || T.name || '').trim()) && !T.warned && I_PAD()) { T.warned = true; T.kb = true; toast('NAME YOUR PLAYER', 'Or press HIT THE BLOCK again to go as ROOKIE.'); rerender(); if (!T.kb) $('bname').focus(); return; }      /* no more accidental "Nobody" */
-      const nm = (($('bname').value || T.name || '')).trim().toUpperCase().replace(/[<>&"]/g, '').slice(0, 12) || 'ROOKIE';
-      S.name = nm; S.build = T.build; S.worn.hair = T.hair; S.attrs = startAttrs(S.build); if (!S.created && ORIGIN[S.build.origin].k === 'vc') S.vc += 400; S.created = true; save();
-      uiClose(); sfx('unlock'); enterWorld('hub', 0, 9, Math.PI); if (opts.prev !== undefined) toast('NEW BUILD', `${S.name} is on the Block. Switch builds in MY PLAYER → BUILDS.`, 'rank'); else toast('WELCOME TO THE BLOCK', 'Walk to THE CAGES and call next. Fiends will ask for HC.', 'rank');
-    })}${opts.prev !== undefined ? Btn('CANCEL', () => { S.slots.splice(S.slot, 1); S.slot = opts.prev; slotLoad(S.slots[opts.prev]); save(); uiClose(); enterWorld('hub', 0, 9, Math.PI); }, 'alt') : ''}</div>`;
+    h += `</div><div class="pf" data-start="1">${S.created ? '' : `<span class="mu" style="display:block;margin-bottom:4px;font-size:11px">YOU START WITH <b class="ye">${(S.vc + (ORIGIN[T.build.origin].k === 'vc' ? 400 : 0)).toLocaleString()} HC</b>${ORIGIN[T.build.origin].k === 'vc' ? ' (600 + 400 from ' + esc(ORIGIN[T.build.origin].n) + ')' : ''}</span>`}${Btn('HIT THE BLOCK <small style="opacity:.7">(START)</small>', () => T.go(false))}${!S.created && opts.prev === undefined ? Btn('RUN ONE NOW', () => T.go(true), 'alt') : ''}${opts.prev !== undefined ? Btn('CANCEL', () => { S.slots.splice(S.slot, 1); S.slot = opts.prev; slotLoad(S.slots[opts.prev]); save(); uiClose(); enterWorld('hub', 0, 9, Math.PI); }, 'alt') : ''}</div>`;
     return h;
   }, 'side', () => { });
   function upd() { $('lw').textContent = lbs() + ' lbs'; $('ls').textContent = fmtH(Math.round(T.build.body.h + 2 + T.build.body.s * 5)); $('capbox').innerHTML = capBars(T.build); rig(); }

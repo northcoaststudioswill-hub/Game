@@ -10,9 +10,23 @@ got 4 to 20 minutes each, mostly menus and drills, so games themselves are still
 
 Nothing open from the four blind reviews. Add new real bugs here.
 
-Design questions from the same reviews (not bugs, waiting on a decision): the 7'3" slasher keeps 99 Dunk and the dunk
-threshold also drops with height; OVR counts only the best 12 of 19 ratings; the path from the builder to a first real
-game is long. (Game length is decided: lucky 7, win by 2.)
+Design questions from the same reviews, settled in 0.21: a 7'3" slasher's Dunk cap is 89 now (above 6'10" every inch takes 3
+off); OVR is three quarters the best 12 ratings plus a quarter of all 19 (weighted), so twelve 90s and seven 40s reads 88, not 92;
+a brand-new player gets RUN ONE NOW next to HIT THE BLOCK, straight into a Street 2v2. (Game length is decided: lucky 7, win by 2.)
+
+## Fixed (0.21.0) — how games feel
+
+- **Feet skated on cuts, spins and step-backs.** The running curves own the legs at speed and the stepping layer owns them
+  otherwise; the hand-over between the two (every hard cut, every move out of a run) let the planted foot slide. A last pass on the
+  legs (`footPin`, src/gfx.js) now holds a foot on the floor where it landed, whatever drove the leg, and when the leg cannot reach
+  any more the foot takes a quick lifted step instead of skating or popping. Support-foot slide, slowest tenth of frames
+  (`tests/footslide.mjs`): sprint 1.99 → 0.12 m/s, hard cuts 3.68 → 0.78, spins 5.32 → 0.66, crossovers 2.90 → 0.13, step-backs
+  4.51 → 0.17; frames skating faster than 3 m/s: 2/23/40/17/24 → 0/7/3/1/0.
+- **The ball went through his hips.** The drawn ball was steered round the legs but not the trunk; now round the trunk too.
+  Frames with the ball over 3 cm into the body: spins 9 → 0, crossovers 2 → 1, step-backs 6 → 3 (deepest 12 → 8 cm; the rest is the
+  ball held in the hand right at the hip).
+- **Pump fake ate quick shots.** Letting go before 30% of the release was a fake, which for Slow Cooker meant anything under
+  0.24 s. Now a fake is a tap (under 0.11 s, or 30% of the release if that is shorter) for every jumper (`tests/feelfix.mjs`).
 
 ## Fixed (0.19.36)
 

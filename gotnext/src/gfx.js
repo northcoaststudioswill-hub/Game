@@ -1145,6 +1145,47 @@ function legCap(R, dt) {
     r.x = q[0] + clamp(r.x - q[0], -mx, mx); r.y = q[1] + clamp(r.y - q[1], -mx, mx); r.z = q[2] + clamp(r.z - q[2], -mx, mx); q[0] = r.x; q[1] = r.y; q[2] = r.z; }
   R.legSkip = false;
 }
+// FOOT PIN — the last word on the legs in a game. A foot on the floor stays where it landed, whatever drove the leg that frame:
+// the running curves, a dribble move's pose, or the hand-over between those and the stepping layer (that hand-over is where
+// feet used to skate on cuts and spins). The leg is bent to reach the spot (hip pitch and roll, knee), the ankle keeps the foot
+// as it was; when the pose lifts the foot, or the leg cannot reach any more, the pin lets go over a few frames (a step).
+// Solved on the leg's real joint positions (a few damped Gauss-Newton steps), so pinning starts exactly where the foot is.
+const _fpA = new THREE.Vector3(), _fpB = new THREE.Vector3();
+function footPin(R, dt, on) {
+  const J = R.joints, P = R.pin || (R.pin = {}); if (!J.anR) return; if (window.__pinMode === 'off') on = false;
+  if (!on) { P.R = P.L = null; return; }
+  R.root.updateMatrixWorld(true);
+  for (const s of ['R', 'L']) {
+    const hp = J['hp' + s], kn = J['kn' + s], an = J['an' + s]; an.getWorldPosition(_fpA);
+    const down = _fpA.y < 0.085, px = _fpA.x, py = _fpA.y, pz = _fpA.z; let q = P[s];
+    if (!q) { if (down) P[s] = { x: px, z: pz, k: 1 }; continue; }
+    let tx = q.x, ty = py, tz = q.z, w = 1;
+    if (q.st) {                                                                               // a quick step to where the pose wants the foot: up, over, down
+      q.st.t += dt; const u = Math.min(1, q.st.t / q.st.T), e = u * u * (3 - 2 * u);
+      tx = lerp(q.st.ax, px, e); tz = lerp(q.st.az, pz, e); ty = py + Math.sin(Math.PI * u) * 0.07;
+      if (u >= 1) { P[s] = down ? { x: px, z: pz, k: 1 } : null; continue; }
+    } else if (!down) {                                                                       // the pose is lifting it: let go over a few frames
+      q.k -= dt * 14; if (q.k <= 0) { P[s] = null; continue; } w = q.k;
+    } else if (Math.hypot(tx - px, tz - pz) > 0.55) { q.st = { ax: q.x, az: q.z, t: 0, T: 0.13 }; tx = q.x; tz = q.z; }   // far behind: step
+    const h0x = hp.rotation.x, h0z = hp.rotation.z, k0 = kn.rotation.x, prm = [h0x, h0z, k0];
+    const ev = v => { hp.rotation.x = v[0]; hp.rotation.z = v[1]; kn.rotation.x = v[2]; hp.updateMatrixWorld(true); an.getWorldPosition(_fpB); return [tx - _fpB.x, ty - _fpB.y, tz - _fpB.z]; };
+    for (let it = 0; it < 3; it++) {
+      const e = ev(prm); if (Math.hypot(e[0], e[1], e[2]) < 0.002) break;
+      const Jc = [0, 1, 2].map(i => { const v = prm.slice(); v[i] += 0.01; const f = ev(v); return [(e[0] - f[0]) / 0.01, (e[1] - f[1]) / 0.01, (e[2] - f[2]) / 0.01]; });   // d(ankle)/d(param)
+      const A = [[0, 0, 0], [0, 0, 0], [0, 0, 0]], b = [0, 0, 0], lam = 0.02;                // (JᵀJ + λI) Δ = Jᵀ e
+      for (let i = 0; i < 3; i++) { for (let j = 0; j < 3; j++) A[i][j] = Jc[i][0] * Jc[j][0] + Jc[i][1] * Jc[j][1] + Jc[i][2] * Jc[j][2] + (i === j ? lam : 0); b[i] = Jc[i][0] * e[0] + Jc[i][1] * e[1] + Jc[i][2] * e[2]; }
+      const det = M3det(A); if (Math.abs(det) < 1e-9) break;
+      for (let i = 0; i < 3; i++) { const Ai = A.map((r, ri) => r.map((c, ci) => ci === i ? b[ri] : c)); prm[i] += clamp(M3det(Ai) / det, -0.35, 0.35); }
+      prm[2] = clamp(prm[2], 0.02, 2.4);                                                    // a knee only bends one way
+    }
+    const res = ev(prm);
+    hp.rotation.x = lerp(h0x, prm[0], w); hp.rotation.z = lerp(h0z, prm[1], w); kn.rotation.x = lerp(k0, prm[2], w);
+    an.rotation.x -= (hp.rotation.x - h0x) + (kn.rotation.x - k0);                          // the foot keeps its angle to the floor
+    hp.updateMatrixWorld(true);
+    if (down && !q.st && w >= 1 && Math.hypot(res[0], res[2]) > 0.04) q.st = { ax: q.x, az: q.z, t: 0, T: 0.13 };   // out of reach: step
+  }
+}
+function M3det(m) { return m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1]) - m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0]) + m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0]); }
 function disposeScene(sc) {
   if (!sc) return;
   sc.traverse(o => { if (o.isMesh) { const g = o.geometry; if (g && !Object.values(_geo).includes(g)) g.dispose(); const m = o.material; if (m && m.map && !Object.values(_mats).includes(m) && !Object.values(_texCache).includes(m.map)) { if (m.map.source !== (_brick && _brick.source)) m.map.dispose(); m.dispose(); } } });

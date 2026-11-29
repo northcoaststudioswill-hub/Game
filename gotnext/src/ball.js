@@ -253,7 +253,7 @@ function shotWin(p, c, n) {
 function releaseShot(p) {
   const s = p.shot; if (s.released) return; s.released = true; const B = MT.B;
   const held = s.hold != null ? s.hold : p.t;
-  if (p.user && !s.auto && held < s.rel * 0.3) { s.released = false; return startFake(p); }      // let go early = pump fake
+  if (p.user && !s.auto && held < Math.min(0.11, s.rel * 0.3)) { s.released = false; return startFake(p); }      // a tap (under ~0.11 s, the same for every jumper) = pump fake; any real press is a shot (slow releases used to fake up to 0.24 s in)
   const err = (held - s.rel) / s.rel, kind = s.kind, d = dHoop(p); s.err = err;
   (p.tend || (p.tend = { three: 0, mid: 0, close: 0, drive: 0 }))[kind]++;
   let c = contestOn(p); if (s.j.id === 'moon') c *= 0.8; if (s.floater) c *= 0.5 * (pk(p, 'postpk').hook || 1); c *= (1 - 0.12 * bt(p, 'filibuster')); if (s.fade) c *= (s.fadeK === 'deep' ? 0.5 : s.fadeK === 'drift' ? 0.58 : 0.7) * (pk(p, 'postpk').fade || 1); if (s.side) c *= 0.85; c *= 1 - px(p, 'calm'); if (MT.stops && MT.stops[1 - p.team] >= 3) c *= 1.08;
@@ -1429,7 +1429,13 @@ function ballClear(p) {      // a bounced ball goes round a leg, never through i
       const t = clamp(((B.pos.x - a.x) * abx + (B.pos.y - a.y) * aby + (B.pos.z - a.z) * abz) / l2, 0, 1), qx = a.x + abx * t, qz = a.z + abz * t, qy = a.y + aby * t;
       const dx = B.pos.x - qx, dz = B.pos.z - qz, d3 = Math.hypot(dx, B.pos.y - qy, dz); if (d3 >= need) continue;
       let hx = dx, hz = dz, hl = Math.hypot(hx, hz); if (hl < 1e-3) { const sg = (D => D && D.hand === 'L' ? 1 : -1)(p.drib); hx = Math.cos(p.face) * sg; hz = -Math.sin(p.face) * sg; hl = 1; }      /* dead centre: out to the dribbling side */
-      const push = need - d3; _clr.x += hx / hl * push; _clr.z += hz / hl * push; } } }
+      const push = need - d3; _clr.x += hx / hl * push; _clr.z += hz / hl * push; } }
+  // and round the hips and trunk (a crossover or a step-back used to pull the ball through his belt): trunk ~0.15 + ball 0.12
+  { R.joints.hips.getWorldPosition(_lg[0]); R.joints.chest.getWorldPosition(_lg[1]); const a = _lg[0], c = _lg[1], abx = c.x - a.x, aby = c.y - a.y, abz = c.z - a.z, l2 = abx * abx + aby * aby + abz * abz || 1, need2 = 0.27;
+    const bx = B.pos.x + _clr.x, bz = B.pos.z + _clr.z, t = clamp(((bx - a.x) * abx + (B.pos.y - a.y) * aby + (bz - a.z) * abz) / l2, 0, 1), qx = a.x + abx * t, qy = a.y + aby * t, qz = a.z + abz * t;
+    const dx = bx - qx, dz = bz - qz, d3 = Math.hypot(dx, B.pos.y - qy, dz);
+    if (d3 < need2 && B.pos.y > a.y - 0.25) { let hx = dx, hz = dz, hl = Math.hypot(hx, hz); if (hl < 1e-3) { hx = Math.sin(p.face); hz = Math.cos(p.face); hl = 1; }      /* dead centre: out in front of him */
+      const push = need2 - d3; _clr.x += hx / hl * push; _clr.z += hz / hl * push; } } }
 function ballMesh() { const B = MT.B; _clr.set(0, 0, 0); if (B.holder && B.state === 'held' && B.holder.drib && (B.holder.st === 'free' || B.holder.st === 'move') && B.holder.live === 'drib' && B.holder.drib.ph !== 'carry' && B.holder.drib.kind !== 'tween') ballClear(B.holder);
   B.clr = B.clr || new THREE.Vector3(); { const dx = _clr.x - B.clr.x, dz = _clr.z - B.clr.z, dl = Math.hypot(dx, dz), mx = 0.06; if (dl > mx) { B.clr.x += dx / dl * mx; B.clr.z += dz / dl * mx; } else { B.clr.x = _clr.x; B.clr.z = _clr.z; } }      /* at most ~2.7 m/s of extra drift: it slides round the leg, never pops */      /* eased in and out, so going round a leg never jumps the ball */ B.mesh.position.copy(B.pos); if (B.clr) B.mesh.position.add(B.clr); B.mesh.rotation.x = B.spin; B.shadow.position.set(B.pos.x, 0.016, B.pos.z); B.shadow.scale.setScalar(clamp(1.3 - B.pos.y * 0.15, 0.4, 1.3)); }
 function animPlayer(p, dt) {
@@ -1553,7 +1559,7 @@ function animPlayer(p, dt) {
   if ((p.strideW || 0) > 0.3) gaitLock(R, p.psi, R.root.rotation.y, p.strideW, duty); else R.lock = null;
   const air = p.y > 0.01 || p.st === 'finish' || (p.st === 'hop' && p.t < (p.hop ? p.hop.dur : HOP_T) * 0.7) || (p.st === 'jump' && p.t > 0.04);
   gaitStep(R, { x: p.x, z: p.z, yaw: R.root.rotation.y, vx: p.avx, vz: p.avz, grounded: !air, quick: p.st === 'move' ? 1 : 0, wide: an === 'slide' ? 1 : p.protect ? 0.6 : an === 'idle' || an === 'catch' ? 0.25 : 0.05, want: (p.st === 'stagger' ? (p.stg && p.stg.fall ? 0 : 0.4) : 1) * (1 - (p.strideW || 0)), dt });
-  legIK(R, dt); legCap(R, dt);
+  legIK(R, dt); legCap(R, dt); footPin(R, dt, !air && p.y < 0.02 && !(p.st === 'stagger' && p.stg && p.stg.fall));
   R.shadow.position.y = 0.015 - p.y; R.shadow.scale.setScalar(clamp(1 - p.y * 0.25, 0.4, 1)); p.ring.position.y = 0.02 - p.y;
   if (p.ptr) { const guest = M_.net === 'guest', near = () => { let best = null, bd = 1e9; for (const q of M_.P) if (q.team !== p.team) { const d = dist(q, p); if (d < bd) { bd = d; best = q; } } return best; };      /* a guest doesn't run the defense brain: point at the closest man */
     const tg = (guest ? M_.off !== p.team : p.def) && M_.phase === 'live' && (p.man || p.guard || (guest ? near() : null));      /* your matchup from the opening check, not whoever you happen to be near */ p.ptr.visible = !!tg && dist(tg, p) > 0.5;
