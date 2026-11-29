@@ -104,10 +104,10 @@ function drawCont(c){if(c.kind==='dig'||c.kind==='tdig')return;const looted=RUN.
 function drawMap(M){for(const t of M.tiles){if(!window.__cam&&!t.all&&(Math.abs(t.x-CAM.x)>830||t.y<CAM.z-920||t.y>CAM.z+670))continue;if(!t.built)tileBuild(M,t);if(t.ground)draw(t.ground,{tex:TEXGROUND});if(t.mesh)draw(t.mesh)}}
 /* buildings between the camera and the cat turn to glass */
 /* buildings by 700-unit tile, so a view only looks at the ones near it */
-function bldsNear(M,x0,x1,z0,z1){if(!M.bg){M.bg=new Map();for(const B of M.blds){const k=Math.floor((B.x+B.w/2)/MAPCH)+','+Math.floor((B.y+B.h/2)/MAPCH);let L=M.bg.get(k);if(!L)M.bg.set(k,L=[]);L.push(B)}
+function bldsNear(M,x0,x1,z0,z1){if(!M.bldG){M.bldG=new Map();for(const B of M.blds){const k=Math.floor((B.x+B.w/2)/MAPCH)+','+Math.floor((B.y+B.h/2)/MAPCH);let L=M.bldG.get(k);if(!L)M.bldG.set(k,L=[]);L.push(B)}
   M.bgPad=M.blds.reduce((a,B)=>Math.max(a,B.w,B.h),0)/2}
  const out=[],p=M.bgPad,a=Math.floor((x0-p)/MAPCH),b=Math.floor((x1+p)/MAPCH),c=Math.floor((z0-p)/MAPCH),d=Math.floor((z1+p)/MAPCH);
- for(let ky=c;ky<=d;ky++)for(let kx=a;kx<=b;kx++){const L=M.bg.get(kx+','+ky);if(L)for(const B of L)out.push(B)}return out}
+ for(let ky=c;ky<=d;ky++)for(let kx=a;kx<=b;kx++){const L=M.bldG.get(kx+','+ky);if(L)for(const B of L)out.push(B)}return out}
 function drawBlds(M){for(const B of window.__cam?M.blds:bldsNear(M,CAM.x-340,CAM.x+340,CAM.z-430,CAM.z+180)){if(!window.__cam&&B.x>CAM.x+340||B.x+B.w<CAM.x-340||B.y>CAM.z+180||B.y+B.h<CAM.z-430)continue;
   const hide=C.x>B.x-16&&C.x<B.x+B.w+16&&C.y<B.y+B.h*.4&&C.y>B.y-B.ht*.75-8;if(hide)drawT(bldMesh(B),{a:.22});else draw(bldMesh(B))}}
 /* ---------- OUTSIDE ---------- */

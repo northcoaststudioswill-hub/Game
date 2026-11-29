@@ -26,7 +26,10 @@ Nothing lives on Select.
 ## The front of the box
 
 A North Coast Studios splash (the lighthouse), the title, then the **main menu**: CONTINUE (or NEW CAT),
-PLAY TOGETHER, YOUR CAT, SETTINGS and CREDITS. SETTINGS: music, screen shake, DIFFICULTY (COZY: a car knocks you down instead of running you over, animal
+PLAY TOGETHER, YOUR CAT, SETTINGS, WATCH THE INTRO and CREDITS. THE INTRO is a one-minute film made in the engine,
+in the real town, that plays once after the splash (any button skips it): the rooftops, the yard with Will, Erin and
+Louie, out the gate, the neighbors one by one, a trash can, a car that will not stop and the animal control van, the
+raccoon crew after dark, and home by dark. SETTINGS: music, screen shake, DIFFICULTY (COZY: a car knocks you down instead of running you over, animal
 control only ever takes you to the vet, less heat, softer bites; OUTDOOR: as it was; FERAL: harder bites, faster
 heat, and what you bring home is worth half again), TEXT SIZE (normal, large, largest:
 the whole HUD bigger), MARKERS (standard, or colorblind: the greens that mean home and safe turn sky blue and the
@@ -443,6 +446,7 @@ src/smell.js     smell vision
 src/dreams.js    cat's-eye dreams
 src/uipolish.js  screen fades, menu hints, the gate screen's trip list
 src/market.js    the Crow's market (shinies, wanted items, goods) and the difficulty modes
+src/intro.js     the intro film
 src/ui.js        HUD and menus
 src/main.js      boot, loop, test hooks (window.__oc under automation)
 ```
@@ -519,6 +523,7 @@ node test/dreams.js   smell vision (dim world, buried mounds, half speed, tap st
                       from the window nap and their perks next trip, the pause layout and the screen fade
 node test/market.js   the Crow's stall: selling, what he wants, clearing junk, collars, yard pieces, next-trip goods,
                       the pouch, seeds; and the three difficulties
+node test/intro.js    the intro film (every shot, skipping it, the menu item); houses on screen; no camera fly between scenes
 node test/loot.js     new spots, buried things (hidden, sniffed, dug), a treasure home and back if lost, a set reward,
                       a yard sale with sellers watching, the Crow pointing at a treasure
 node test/weather.js  the calendar, snow (prints, slow yards, cars sliding), fog, Halloween, the Crow's tip, grooming

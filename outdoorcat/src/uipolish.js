@@ -24,3 +24,5 @@ function uiHintFor(s){const A=keyName('a'),B=keyName('b');if(s==='menu'||s==='se
  const nb=Object.keys(SV.badges||{}).length,np=Object.keys(SV.album||{}).length;L.push(['BADGES '+nb+'/'+BADGES.length+(SV.cam||np?' · SCRAPBOOK '+np+' PHOTOS':''),'#8d94a8']);
  if(typeof LFNOTES!=='undefined'){const open=LFNOTES.filter(N=>!(SV.lfDone&&SV.lfDone[N.id])).length;if(open)L.push(['THE LOST AND FOUND BOARD ON THE PLAZA HAS '+open+' NOTES','#e8c080'])}
  L.forEach(([s,c],i)=>text(s,PX+14,VH-62-(L.length-1-i)*12,1,c,null))}})();
+/* the camera snaps when the scene changes (yard, street, house), instead of flying across town to catch up */
+(()=>{for(const fn of['raidStart','homeEnter','partyStart']){const f=window[fn]||eval(fn);const w=function(){const r0=f.apply(this,arguments);CAM.init=false;return r0};eval(fn+'=w')}})();
