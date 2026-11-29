@@ -620,7 +620,7 @@ them.
 | greybox-v4 | `53c775f` | Character kit: four hero bodies, height, build, colours, movement presets, abilities with unlock / lock |
 | greybox-v5 | `0cc2f13` | Interiors: kit.interior, apartment, walk-up, shop, subway, furniture, indoor camera cutaway |
 | greybox-v6 | `9b48204` | Asset swap path: glTF models on any skeleton by bone-name map, models in place of props, pieces and interiors, model / skeleton view |
-| greybox-v7 | (this commit) | Items: weapons and tools as skeletons with grips, sockets and moving joints; swing, aim, fire, throw, block; holsters |
+| greybox-v7 | `b853745` | Items: weapons and tools as skeletons with grips, sockets and moving joints; swing, aim, fire, throw, block; holsters |
 
 To use a snapshot, check out its commit (`git checkout d6cb374 -- greybox/`) or copy the `greybox/` folder from it.
 
