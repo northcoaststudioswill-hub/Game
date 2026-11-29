@@ -209,3 +209,13 @@ Will's picks: more brawlers, better fight feel, characters. Moves: headbutt/drop
 - **Hats and colours:** on the join screen, Up/Down picks a hat (party hat, bow, crown, chef hat, top hat, beanie, flower, cap) and Y or X picks a colour (Classic, Teal, Pink, Purple, Gold, Blue, Lime). CPUs get random looks. Looks show everywhere: the board, minigames, the score bar portraits and the menus.
 - **Victory dances:** each toy has its own (hop, wiggle, spin, flip, twirl). It plays on the winner screen, after minigames for the winners, on the results screen and on the join screen once you lock in.
 - Practice links: `?mini=fan`, `?mini=shelf`. `?toys&looks` shows hats and colours, and `?toys&dance` shows the dances.
+
+## v1.0 check: a working game and UI (Nov 29)
+
+Will's last round: a full playthrough check, a clearer board HUD, and the final build pushed to GitHub only (no published link).
+
+- **Board HUD:** the bottom-left panel shows the round, whose turn it is (in their colour) and the fan goal. Each player's panel says how many more fans they need, or "EXIT OPEN" / "ESCAPING!". While picking a move card, a line under the cards says exactly what you'd land on (for example "Eraser Lounge: buy it for 8 coins", "Payday on the way (+6)", "The gate opens for you!", or "ESCAPE!"), and trick cards show what they do.
+- **Full playthrough test** (`drawer/tests/playthrough.js`): two humans, one on keyboard and one on a fake Xbox pad, join with hats and colours, then just keep pressing A through a whole game. **Passed:** title → join → 15 rounds on the board → 17 minigames (Stapler, Fan, Glue, Mug, Soap, Joust, Shelf, Dodgeball, Vacuum) → results → winner screen → back to the title, with zero errors and no dead ends.
+- **Each minigame also passes on its own**, all 13 of them via the `?mini=` links and `tests/mini-stats.js`. The four the playthrough didn't land on (Fidget, Avalanche, Slingshot, Brawl) were checked that way.
+- **Known gap:** the test pressed Down to set 10 turns but the game played 15. The turns setting changed in earlier checks, so this is probably the slow test renderer dropping the press, but it isn't confirmed.
+- **Still untested:** nobody has played with a real screen and controllers yet. All checks ran headless in a slow software renderer (about 1.5 frames per second).
