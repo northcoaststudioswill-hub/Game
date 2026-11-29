@@ -27,12 +27,15 @@ const MISSIONS = {
   daily: { kicker: 'The Drop · Today', sub: 'Daily contract', blurb: 'One contract, the same for everyone, all day. Your best time and best haul on it are kept on this device.', go: 'Drop', label: 'The Drop · Daily contract' },
   run: { kicker: 'The Drop · Contract work', sub: 'Contract', blurb: 'A concession contract on a site nobody has picked clean yet. Every one is different. The more you close, the harder and better paid they get.', go: 'Drop', label: 'The Drop · Contract (new every time)' },
   landing: { kicker: 'The Drop · Forbidden', sub: 'The Landing', blurb: 'The drowned first colony. Forbidden even to the Drop. Miriam Achterberg has been trying to get back into its archive for nine years.', go: 'Drop', label: 'The Drop · The Landing' },
+  spine: { kicker: 'Meridian · The axis', sub: 'The Spine', blurb: 'Up Spoke Seven to the zero-g axis: the Cordon\'s docks, the foundries, and the lightline close enough to warm your face.', go: 'Ride up', label: 'Meridian · The Spine' },
+  hull: { kicker: 'Meridian · The hull', sub: 'The Port Gallery', blurb: 'Ports in the floor, space wheeling past under your feet every two minutes. Harbor comes round. So does the Litter.', go: 'Walk in', label: 'Meridian · The Port Gallery' },
+  vaults: { kicker: 'Meridian · The forward cap', sub: 'Structure and the Vaults', blurb: 'The drawing offices of the old Constancy section, the records, and the preservation halls where the Roll is kept.', go: 'Walk in', label: 'Meridian · Structure and the Vaults' },
   meridian: { kicker: 'Waking Year 318 · Before Midwatch', sub: 'Meridian · The Floor', blurb: 'Six hundred thousand people on the inside of a drum twenty kilometres long that turns once every two minutes. A day off, if the Cordon\'s favourite soldier is allowed one. Walk the Floor.', go: 'Walk', label: 'Meridian · The Floor' },
   harbor: { kicker: 'The Drop · Harbor', sub: 'Salvage · The Coast Lander', blurb: 'Life sentence, convict salvage crew. First job on the poisoned planet: a crashed lander on a dead coast, before the filters run out and before a rival crew gets there.', go: 'Drop', label: 'The Drop · First Salvage' },
 };
 const MISSION = MISSIONS[location.hash.slice(1)] ? location.hash.slice(1) : 'ox';
 const HL = MISSION === 'harbor', TF = MISSION === 'terra', TG = MISSION === 'tug', LD = MISSION === 'landing', BH = MISSION === 'berth', DY = MISSION === 'daily', RN = MISSION === 'run' || DY;
-const MF = MISSION === 'meridian', OX = MISSION === 'ox', MW = MISSION === 'midwatch', HB = HL || TF || LD || RN, ST = MISSION === 'struck', MD = MISSIONS[MISSION];
+const SP = MISSION === 'spine', HU = MISSION === 'hull', VA = MISSION === 'vaults', MF = MISSION === 'meridian', OX = MISSION === 'ox', MW = MISSION === 'midwatch', HB = HL || TF || LD || RN, ST = MISSION === 'struck', MD = MISSIONS[MISSION];
 addEventListener('hashchange', () => location.reload());
 const SAVE = { hours: 0, filters: 0, plate: 0, spare: 0, drops: {}, loyal: {}, asked: {} };
 try { Object.assign(SAVE, JSON.parse(localStorage.getItem('qb-save') || '{}')); } catch (e) { }
@@ -172,6 +175,9 @@ else if (OX) { POST.grade.setRGB(1.02, .99, .97); POST.sat = 1.05; }
 else if (TG) { POST.grade.setRGB(1.04, .99, .93); POST.sat = .95; }
 else if (MW) { POST.grade.setRGB(1.03, .97, .95); POST.sat = 1.08; POST.vig = .5; }
 else if (MF) { POST.grade.setRGB(1.03, 1.0, .95); POST.sat = 1.02; POST.vig = .4; }
+else if (SP) { POST.grade.setRGB(.98, 1.0, 1.04); POST.sat = 1.0; POST.vig = .42; }
+else if (HU) { POST.grade.setRGB(1.0, .99, .98); POST.sat = .98; POST.vig = .5; }
+else if (VA) { POST.grade.setRGB(.95, 1.0, 1.06); POST.sat = .85; POST.vig = .5; }
 else { POST.grade.setRGB(.97, 1.0, 1.05); POST.sat = .92; } // Meridian interiors: the Berth Hall, the Vaults
 
 // ---------------------------------------------------------------- audio: everything synthesized, nothing to download
@@ -475,6 +481,19 @@ const ROOMS = OX ? {
   pad: { x0: -6, x1: 6, z0: -8, z1: 4, h: 40, open: true, link: true, floor: 'ground' },
   yard: { x0: -14, x1: 14, z0: -28, z1: -8, h: 40, open: true, floor: 'ground' },
   hall: { x0: -8, x1: 8, z0: -48, z1: -28, h: 10, link: true, strip: 'red', name: 'Processor hall', holes: { z1: [{ a0: -1.6, a1: 1.6, y1: 3.4 }] } },
+} : SP ? {
+  lift: { x0: -3, x1: 3, z0: -3, z1: 3, h: 4.2, strip: 'amber', name: 'Spoke Seven car', link: true, window: { side: 'x1', a0: -2.2, a1: 2.2, y0: .8, y1: 3.4 }, holes: { z0: [{ a0: -1.2, a1: 1.2, y1: 2.6 }] } },
+  hub: { x0: -14, x1: 14, z0: -40, z1: -3, h: 20, strip: 'cold', name: 'Spoke Seven hub', link: true, window: { side: 'x0', a0: -36, a1: -7, y0: 2, y1: 18 }, holes: { z1: [{ a0: -1.2, a1: 1.2, y1: 2.6 }], z0: [{ a0: -5, a1: 5, y1: 14 }] } },
+  docks: { x0: -18, x1: 18, z0: -92, z1: -40, h: 22, strip: 'cold', name: 'Cordon docks', link: true, window: { side: 'x0', a0: -88, a1: -44, y0: 3, y1: 19 }, holes: { z1: [{ a0: -5, a1: 5, y1: 14 }], z0: [{ a0: -5, a1: 5, y1: 14 }] } },
+  foundry: { x0: -14, x1: 14, z0: -130, z1: -92, h: 20, strip: 'red', name: 'Spine foundry', link: true, holes: { z1: [{ a0: -5, a1: 5, y1: 14 }] } },
+} : HU ? {
+  gallery: { x0: -8, x1: 8, z0: -60, z1: 0, h: 5, strip: 'amber', name: 'Port gallery', noFloor: true, window: { side: 'z0', a0: -6, a1: 6, y0: .8, y1: 4.4 } },
+} : VA ? {
+  structure: { x0: -9, x1: 9, z0: -22, z1: 0, h: 4.2, strip: 'amber', name: 'Structure' },
+  c1: { x0: -1.3, x1: 1.3, z0: -30, z1: -22, h: 2.8, corr: true },
+  records: { x0: -6, x1: 6, z0: -46, z1: -30, h: 3.6, strip: 'amber', name: 'Records' },
+  c2: { x0: -1.3, x1: 1.3, z0: -54, z1: -46, h: 2.8, corr: true },
+  vaults: { x0: -12, x1: 12, z0: -100, z1: -54, h: 9, strip: 'cold', name: 'The Vaults' },
 } : MF ? {
   // the promenade: a street that runs along the drum's length, so it stays flat while the Floor curves away either side
   prom: { x0: -14, x1: 14, z0: -440, z1: 30, h: 60, open: true, floor: 'cobble' },
@@ -1039,7 +1058,7 @@ function rdFacingUp(h) { const R = h.rd.R; const x = _rv.subVectors(R.lSh.p, R.r
 
 // ---------------------------------------------------------------- game state
 const G = {
-  t: 0, timeScale: 1, hitstop: 0, shake: 0, gravity: HB ? 10.8 : MW || ST || MF ? 8.8 : 4.9, phase: 'title', count: 0, enc: null, checkpoint: { x: 0, z: -1.5 },
+  t: 0, timeScale: 1, hitstop: 0, shake: 0, gravity: HB ? 10.8 : MW || ST || MF || HU || VA ? 8.8 : SP ? 8.8 : 4.9, phase: 'title', count: 0, enc: null, checkpoint: { x: 0, z: -1.5 },
   zeroG: false, burn: false, fuel: 1, quillDown: false, cut: false, input: true, started: 0,
 };
 const player = {
@@ -1138,7 +1157,7 @@ for (const [id, act] of [['bA', 'atk'], ['bS', 'shove'], ['bD', 'dodge'], ['bU',
 canvas.addEventListener('pointerdown', e => { audio(); if (look.id === null) { look.id = e.pointerId; look.lx = e.clientX; look.ly = e.clientY; canvas.setPointerCapture(e.pointerId); } if (!COARSE && e.button === 0 && G.phase === 'play' && !G.cut) { } });
 canvas.addEventListener('pointermove', e => {
   if (e.pointerId !== look.id) return; const dx = e.clientX - look.lx, dy = e.clientY - look.ly; look.lx = e.clientX; look.ly = e.clientY;
-  camYaw -= dx * .006 * SET.sens; camPitch = clamp(camPitch + dy * .004 * SET.sens, MF ? -.75 : .02, .9); if (Math.abs(dx) + Math.abs(dy) > 1) lastLook = G.t;
+  camYaw -= dx * .006 * SET.sens; camPitch = clamp(camPitch + dy * .004 * SET.sens, MF ? -.75 : SP ? -.6 : .02, .9); if (Math.abs(dx) + Math.abs(dy) > 1) lastLook = G.t;
 });
 const endLook = e => { if (e.pointerId === look.id) look.id = null; };
 canvas.addEventListener('pointerup', endLook); canvas.addEventListener('pointercancel', endLook);
@@ -1469,7 +1488,7 @@ $('start').disabled = false; $('start').textContent = MD.go;
 document.querySelector('#count .lbl').textContent = MW ? 'BROUGHT OUT' : TG ? 'YOUR HOURS' : 'COUNT';
 if (TG) $('cnt').textContent = SAVE.hours;
 $('tkick').textContent = MD.kicker; $('tsub').textContent = MD.sub; $('tblurb').textContent = MD.blurb;
-$('chapters').innerHTML = ['ox', 'berth', 'midwatch', 'struck', 'meridian', 'tug', 'harbor', 'terra', 'landing', 'run', 'daily'].map(k => [k, MISSIONS[k]]).map(([k, m]) => `<a href="#${k}" class="ch${k === MISSION ? ' on' : ''}">${m.label}</a>`).join('');
+$('chapters').innerHTML = ['ox', 'berth', 'midwatch', 'struck', 'meridian', 'spine', 'hull', 'vaults', 'tug', 'harbor', 'terra', 'landing', 'run', 'daily'].map(k => [k, MISSIONS[k]]).map(([k, m]) => `<a href="#${k}" class="ch${k === MISSION ? ' on' : ''}">${m.label}</a>`).join('');
 
 // ================================================================ CHAPTER THREE · MIDWATCH (Day 41, Lowmarket)
 // The silent hour. The Section Nine keel fails, the yard floor tears open to space, Tender gets who she can
@@ -3234,7 +3253,7 @@ function updateCamera(dt) {
   else if (CAMF.wasCut && CAMF.cut < .5) { CAMF.wasCut = false; CAMF.back = 1.2; }
   if (CAMF.back > 0) { CAMF.back -= dt; camYaw += angDiff(camYaw, player.yaw + Math.PI) * Math.min(1, dt * 2.5); }
   const room = ROOMS[roomKey(player.x, player.z)], open = !room || room.open, base = (open ? 4.4 : room.corr ? 3.4 : 3.8) * (portrait ? 1.08 : 1);
-  const dist = lerp(base, 2.7, CAMF.cut), ty = lerp(1.45, 1.55, CAMF.cut), side = (portrait ? .16 : .38) * (1 - CAMF.cut * .5);
+  const dist = lerp(base, 2.7, CAMF.cut), ty = lerp(1.45, 1.55, CAMF.cut) + (SP ? player.fy || 0 : 0), side = (portrait ? .16 : .38) * (1 - CAMF.cut * .5);
   const fx = -Math.sin(camYaw), fz = -Math.cos(camYaw), rx = -fz, rz = fx;
   const cp = Math.cos(camPitch), spch = Math.sin(camPitch);
   const ax = player.x + rx * side, az = player.z + rz * side;
@@ -3737,12 +3756,13 @@ const DROPS = (() => { const N = 256, d = new Uint8Array(N * N * 4); for (let i 
 // The lightline down the axis goes amber every evening. Twelve spokes. The forward cap behind you, the aft cap
 // lost in the haze. Thrown balls curve. Laundry across the street, kites in the spin wind, her statue's chin wrong.
 const MER = { R: 3000, Z0: 3900, Z1: -16100, w: Math.PI * 2 / 116, seen: {}, day: .55 };
-if (MF) {
+if (MF || SP) {
+  MER.W = new THREE.Group(); MER.W.add(MER.W); // the drum and its axis, movable: the Floor walks it from below, the Spine floats at its middle
   const R = MER.R, L = MER.Z0 - MER.Z1, ZC = (MER.Z0 + MER.Z1) / 2;
   camera.far = 26000; camera.near = .25; camera.updateProjectionMatrix();
   scene.background.set(0x9ab0c0); scene.fog = new THREE.Fog(0xb8c4c8, 200, 12000);
   hemi.color.set(0xfff2dc); hemi.groundColor.set(0x6a6658); hemi.intensity = 1.5; keyLight.color.set(0xfff0d8); keyLight.intensity = 1.25;
-  player.x = 0; player.z = 6; player.yaw = Math.PI; G.checkpoint = { x: 0, z: 4 };
+  if (MF) { player.x = 0; player.z = 6; player.yaw = Math.PI; G.checkpoint = { x: 0, z: 4 }; }
   // ---- the Floor, painted: districts, roads, parks, reservoirs, fields, air plants. U goes round the drum, V down its length
   const big = !COARSE, TW = big ? 4096 : 2048, TH = big ? 2048 : 1024;
   const day = document.createElement('canvas'); day.width = TW; day.height = TH; const g = day.getContext('2d');
@@ -3774,7 +3794,7 @@ if (MF) {
       }` });
   // the whole drum: drawn first, behind everything, so its distance never fights the near ground
   MER.drum = new THREE.Mesh(new THREE.CylinderGeometry(R, R, L, 160, 1, true, Math.PI, Math.PI * 2), drumMat(MER.U, { depthTest: false, depthWrite: false }));
-  MER.drum.rotation.x = Math.PI / 2; MER.drum.position.set(0, R - .6, ZC); MER.drum.renderOrder = -20; scene.add(MER.drum);
+  MER.drum.rotation.x = Math.PI / 2; MER.drum.position.set(0, R - .6, ZC); MER.drum.renderOrder = -20; MER.W.add(MER.drum);
   // the caps: the forward one behind the start, terraced, the Berth Hall lit near the axis; the aft one lost in haze
   const capTex = fwd => { const c = document.createElement('canvas'); c.width = c.height = 1024; const q = c.getContext('2d'); q.fillStyle = fwd ? '#5a5e62' : '#4a4e52'; q.fillRect(0, 0, 1024, 1024);
     for (let r = 500; r > 30; r -= R_(14, 40)) { q.strokeStyle = `rgba(${rr() < .5 ? '0,0,0' : '255,250,240'},${R_(.08, .2)})`; q.lineWidth = R_(2, 8); q.beginPath(); q.arc(512, 512, r, 0, 7); q.stroke(); }
@@ -3784,7 +3804,7 @@ if (MF) {
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
   MER.caps = [];
   for (const [z, fwd] of [[MER.Z0, true], [MER.Z1, false]]) { const U = { ...MER.U, map: { value: capTex(fwd) }, lit: { value: capTex(fwd) } };
-    const cap = new THREE.Mesh(new THREE.CircleGeometry(R, 96), drumMat(U, { depthTest: false, depthWrite: false, side: THREE.DoubleSide })); cap.position.set(0, R, z); cap.renderOrder = -19; scene.add(cap); MER.caps.push(U); }
+    const cap = new THREE.Mesh(new THREE.CircleGeometry(R, 96), drumMat(U, { depthTest: false, depthWrite: false, side: THREE.DoubleSide })); cap.position.set(0, R, z); cap.renderOrder = -19; MER.W.add(cap); MER.caps.push(U); }
   // the near Floor: a finer patch under the promenade, where buildings stand on the curve
   const NT = 2048, near = document.createElement('canvas'); near.width = near.height = NT; const q = near.getContext('2d'), TH0 = .42, NZ0 = 700, NZ1 = -2600;
   q.fillStyle = '#4c5144'; q.fillRect(0, 0, NT, NT);
@@ -3795,11 +3815,11 @@ if (MF) {
   const nearT = new THREE.CanvasTexture(near); nearT.colorSpace = THREE.SRGBColorSpace; nearT.anisotropy = 8;
   const NU = { ...MER.U, map: { value: nearT }, lit: { value: MER.U.lit.value } };
   const ng = new THREE.CylinderGeometry(R, R, NZ0 - NZ1, 96, 1, true, -TH0, TH0 * 2);
-  MER.near = new THREE.Mesh(ng, drumMat(NU)); MER.near.rotation.x = Math.PI / 2; MER.near.position.set(0, R - .3, (NZ0 + NZ1) / 2); MER.near.renderOrder = -2; scene.add(MER.near); MER.NU = NU;
+  MER.near = new THREE.Mesh(ng, drumMat(NU)); MER.near.rotation.x = Math.PI / 2; MER.near.position.set(0, R - .3, (NZ0 + NZ1) / 2); MER.near.renderOrder = -2; MER.W.add(MER.near); MER.NU = NU;
   // ---- buildings standing on the curve, near enough to have shape
   const onFloor = (x, z) => { const th = x / R; return [R * Math.sin(th), R - R * Math.cos(th), z, th]; };
   const fms = [1, 2, 3].map(i => facadeTex(i * 131 + 7, .22)), cnt = COARSE ? 520 : 1100, per = Math.ceil(cnt / 3);
-  MER.inst = fms.map(m => { const im = new THREE.InstancedMesh(boxGeo(1, 1, 1, 'fit', .02), m, per); im.count = 0; im.castShadow = im.receiveShadow = true; scene.add(im); return im; });
+  MER.inst = fms.map(m => { const im = new THREE.InstancedMesh(boxGeo(1, 1, 1, 'fit', .02), m, per); im.count = 0; im.castShadow = im.receiveShadow = true; MER.W.add(im); return im; });
   { const m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), sc = new THREE.Vector3();
     for (let t = 0; t < cnt * 4; t++) { const x = R_(-1250, 1250), z = R_(NZ1 + 40, NZ0 - 40); if (Math.abs(x) < 34 && z > -520) continue; if (Math.abs(x) < 120 && rr() < .5) continue;
       const im = MER.inst[(rr() * 3) | 0]; if (im.count >= per) continue; const [px, py, pz, th] = onFloor(x, z), w = R_(10, 26), d = R_(10, 30), h = R_(7, 34) * (Math.abs(x) < 200 ? .7 : 1);
@@ -3807,23 +3827,25 @@ if (MF) {
   // trees in the parks and along the near streets
   { const tg = lumpGeo(2, .25, 3), im = new THREE.InstancedMesh(tg, new THREE.MeshStandardMaterial({ color: 0x4a6a34, roughness: .9 }), COARSE ? 300 : 700), m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), sc = new THREE.Vector3(); let k = 0;
     while (k < im.count) { const x = R_(-1100, 1100), z = R_(NZ1 + 40, NZ0 - 40); if (Math.abs(x) < 26 && z > -520) continue; const [px, py, pz, th] = onFloor(x, z), s = R_(2.5, 6);
-      v.set(px + Math.sin(-th) * s, py + Math.cos(th) * s, pz); m4.compose(v, q4.setFromEuler(e.set(0, rr() * 6, th)), sc.set(s, s * 1.2, s)); im.setMatrixAt(k++, m4); } im.castShadow = true; scene.add(im); }
+      v.set(px + Math.sin(-th) * s, py + Math.cos(th) * s, pz); m4.compose(v, q4.setFromEuler(e.set(0, rr() * 6, th)), sc.set(s, s * 1.2, s)); im.setMatrixAt(k++, m4); } im.castShadow = true; MER.W.add(im); }
   // ---- the axis: the Spine as an open truss, the lightline glowing down its middle
   MER.lineMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(3, 2.9, 2.6), fog: false });
-  const line = new THREE.Mesh(new THREE.CylinderGeometry(9, 9, L, 16, 1, true), MER.lineMat); line.rotation.x = Math.PI / 2; line.position.set(0, R, ZC); scene.add(line);
+  const line = new THREE.Mesh(new THREE.CylinderGeometry(9, 9, L, 16, 1, true), MER.lineMat); line.rotation.x = Math.PI / 2; line.position.set(0, R, ZC); MER.W.add(line);
   MER.glowMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(.9, .85, .75), transparent: true, opacity: .25, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
-  const glow = new THREE.Mesh(new THREE.CylinderGeometry(40, 40, L, 16, 1, true), MER.glowMat); glow.rotation.x = Math.PI / 2; glow.position.copy(line.position); scene.add(glow);
+  const glow = new THREE.Mesh(new THREE.CylinderGeometry(40, 40, L, 16, 1, true), MER.glowMat); glow.rotation.x = Math.PI / 2; glow.position.copy(line.position); MER.W.add(glow);
   const spineM = new THREE.MeshStandardMaterial({ color: 0x3a3e44, roughness: .8, metalness: .5, fog: false }), sp = [];
   for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + .4; sp.push(bakeGeo(new THREE.CylinderGeometry(4, 4, L, 6), Math.cos(a) * 55, R + Math.sin(a) * 55, ZC, Math.PI / 2)); }
   for (let z = MER.Z1 + 500; z < MER.Z0; z += 900) sp.push(bakeGeo(new THREE.TorusGeometry(58, 5, 6, 24), 0, R, z));
-  scene.add(new THREE.Mesh(mergeGeos(sp), spineM));
+  MER.W.add(new THREE.Mesh(mergeGeos(sp), spineM));
   // ---- twelve spokes, Spine to Floor, a lift car riding each
   MER.cars = []; const spk = [], carM = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 2, 1.4), fog: false });
   for (const z of [-490, -6800, -13100]) for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2, dx = Math.sin(a), dy = -Math.cos(a); // a=0: straight down to the street end
     spk.push(bakeGeo(new THREE.CylinderGeometry(14, 22, R - 60, 12, 1), dx * (R + 60) / 2, R + dy * (R + 60) / 2, z, 0, 0, a));
     spk.push(bakeGeo(new THREE.CylinderGeometry(26, 36, 18, 20), dx * (R - 9), R + dy * (R - 9), z, 0, 0, a)); // the foot: a lift station
-    for (let c = 0; c < 2; c++) { const car = new THREE.Mesh(new THREE.BoxGeometry(10, 14, 10), carM); scene.add(car); MER.cars.push({ car, z, a, ph: c * .5 + k * .13 }); } }
-  scene.add(new THREE.Mesh(mergeGeos(spk), new THREE.MeshStandardMaterial({ color: 0x6a6e72, roughness: .7, metalness: .4 })));
+    for (let c = 0; c < 2; c++) { const car = new THREE.Mesh(new THREE.BoxGeometry(10, 14, 10), carM); MER.W.add(car); MER.cars.push({ car, z, a, ph: c * .5 + k * .13 }); } }
+  MER.W.add(new THREE.Mesh(mergeGeos(spk), new THREE.MeshStandardMaterial({ color: 0x6a6e72, roughness: .7, metalness: .4 })));
+  if (SP) MER.W.position.set(-80, 9 - R, 900); // the axis runs 80 m off the Spine module's window
+  if (MF) {
   // ---- the promenade: a street of three-storey blocks with gaps, so the Floor shows rising past the rooftops
   const fm = [4, 5, 6, 7].map(i => facadeTex(i * 53 + 1, .18));
   for (const s of [-1, 1]) for (let z = 20; z > -440; ) { const w = wr(8, 13), d = wr(9, 16); if (s < 0 && z < -124 && z > -178) { z -= 3; continue; } // the Gardens open off the street here
@@ -3863,8 +3885,9 @@ if (MF) {
   for (let i = 0; i < (COARSE ? 14 : 26); i++) { const s = WRNG() < .5 ? -1 : 1, x0 = s * wr(3, 9), z0 = wr(-420, 10), len = wr(60, 220), z1 = clamp(z0 - len, -430, 10);
     const c = cc[i % cc.length]; walker({ suit: c[0], trim: c[1], visor: 0x2a1c10, scale: wr(.86, 1.02) }, [[x0, z0, wr(0, 3)], [x0 + wr(-2, 2), (z0 + z1) / 2], [x0, z1, wr(1, 4)], [-x0 * .4, (z0 + z1) / 2]], {}); }
 }
+}
 function meridianTick(dt) {
-  if (!MF) return;
+  if (!MF && !SP) return;
   // ---- the day: the lightline full and white, then amber at evening, then dim, then morning
   MER.day = (MER.day + dt / 240) % 1; const d = MER.day;
   const amber = smooth(.58, .66, d) * (1 - smooth(.74, .8, d)), night = smooth(.72, .8, d) * (1 - smooth(.95, 1, d)) + (1 - smooth(0, .06, d)) * (d < .06 ? 1 : 0), dayK = 1 - night * .82;
@@ -3874,10 +3897,11 @@ function meridianTick(dt) {
   for (const U of [MER.U, MER.NU, ...MER.caps]) { U.dayK.value = dayK; U.nightK.value = night + amber * .3; U.tint.value.copy(tint); U.haze.value.set(0xb8c4c8).lerp(new THREE.Color(0xd8a878), amber).multiplyScalar(1 - night * .85); }
   scene.fog.color.copy(MER.U.haze.value); scene.background.copy(scene.fog.color);
   hemi.intensity = 1.5 * dayK + .25; hemi.color.set(0xfff2dc).lerp(new THREE.Color(0xffb070), amber); keyLight.intensity = 1.25 * dayK; keyLight.color.copy(hemi.color);
-  for (const l of MER.lamps) l.material.color.setRGB(.19 + (night + amber * .6) * 2.6, .16 + (night + amber * .6) * 1.9, .12 + (night + amber * .6) * 1);
-  if (amber > .5 && !MER.seen.evening) { MER.seen.evening = 1; say('The lightline goes amber. Six hundred thousand people decide at once it\'s time to stop.', 'Even the Cordon. Even me, for about a minute.'); }
+  if (MF) for (const l of MER.lamps) l.material.color.setRGB(.19 + (night + amber * .6) * 2.6, .16 + (night + amber * .6) * 1.9, .12 + (night + amber * .6) * 1);
+  if (MF && amber > .5 && !MER.seen.evening) { MER.seen.evening = 1; say('The lightline goes amber. Six hundred thousand people decide at once it\'s time to stop.', 'Even the Cordon. Even me, for about a minute.'); }
   // ---- lift cars climbing their spokes, four minutes each way
   for (const c of MER.cars) { const u = (G.t / 480 + c.ph) % 1, k = u < .5 ? u * 2 : 2 - u * 2, r = 70 + (MER.R - 140) * k; c.car.position.set(Math.sin(c.a) * r, MER.R - Math.cos(c.a) * r, c.z); c.car.rotation.z = c.a; }
+  if (!MF) return;
   // ---- kites ride the spin wind
   for (const k of MER.kites) { const t = G.t * .3 + k.ph; k.k.position.set(k.ax + Math.sin(t) * 6, k.ay + Math.sin(t * 1.7) * 3, k.az + Math.cos(t * .8) * 4); k.k.rotation.set(.2 * Math.sin(t * 2), Math.sin(t) * .5, .35 * Math.sin(t * 1.3));
     const p = k.str.geometry.attributes.position; p.setXYZ(0, k.anchor.x, k.anchor.y, k.anchor.z); p.setXYZ(1, k.k.position.x, k.k.position.y - .8, k.k.position.z); p.needsUpdate = true; }
@@ -3909,6 +3933,199 @@ if (MF) MH.intro = () => {
     'Day off. The Council calls it a day off. I call it a walk where people want photographs.');
   hint(COARSE ? 'Drag down to look up at the Floor overhead' : 'Drag the mouse down to look up at the Floor overhead', 7);
 };
+
+// ================================================================ MERIDIAN, MORE OF IT
+// The Spine (#spine): up Spoke Seven to the zero-g axis, the Cordon's docks and the foundries, the lightline outside.
+// The Port Gallery (#hull): ports in the floor, space wheeling past under your feet, the Litter, the Listening aft.
+// Structure and the Vaults (#vaults): the Constancy section's drawing offices and records, then the preservation halls and the Roll.
+const XS = { seen: {} };
+const xsNear = (x, z, r, y) => Math.hypot(player.x - x, player.z - z) < r && (y === undefined || Math.abs((player.fy || 0) - y) < 4);
+function xsObjective(list, done) { const n = list.filter(k => XS.seen[k[0]]).length; objective(n >= list.length ? done : `${list.map(k => (XS.seen[k[0]] ? '✓ ' : '') + k[1]).join(' · ')}`); }
+// a floating pose: limbs loose, a slow drift, as if the air were water
+function floatPose(t, ph) { const p = ZERO(), s = Math.sin(t * .7 + ph), c = Math.cos(t * .55 + ph);
+  p.lArm = [-.5 + s * .15, 0, .7 + c * .1]; p.rArm = [-.4 - s * .15, 0, -.75 - c * .1]; p.lFore[0] = -.6; p.rFore[0] = -.7; p.lLeg[0] = -.35 + c * .12; p.rLeg[0] = .1 - c * .12; p.lKnee[0] = .7; p.rKnee[0] = .45; p.spine[0] = .15 + s * .05; p.head[0] = -.1; return p; }
+// ---------------------------------------------------------------- THE SPINE
+if (SP) {
+  camera.far = 26000; camera.near = .25; camera.updateProjectionMatrix();
+  scene.background.set(0x0a0c10); scene.fog = new THREE.Fog(0x9aa8b0, 300, 14000);
+  hemi.color.set(0xd8e4f0); hemi.groundColor.set(0x30343a); hemi.intensity = 1.25; keyLight.intensity = .7;
+  player.x = 0; player.z = 0; player.yaw = Math.PI; player.fy = 0; player.fvy = 0; G.checkpoint = { x: 0, z: 0 };
+  G.gravity = 8.8; XS.ride = 0; XS.rideDur = 24;
+  // the lift car's window: the spoke shaft sliding past, faster, then slowing as the car arrives
+  const shaftTex = canvasTex(64, 512, (g, w, h) => { g.fillStyle = '#2a2e33'; g.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 64) { g.fillStyle = '#16181b'; g.fillRect(0, y, w, 10); g.fillStyle = '#ffc070'; g.fillRect(w * .45, y + 30, 6, 3); } }, true);
+  shaftTex.repeat.set(1, 3); XS.shaft = shaftTex;
+  const sh = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 2.6), new THREE.MeshBasicMaterial({ map: shaftTex })); sh.position.set(3.5, 2.1, 0); sh.rotation.y = -Math.PI / 2; level.add(sh);
+  XS.carDoor = box(2.4, 2.6, .2, mat(null, 0x4b545c, .5, .7), 0, 1.3, -3.05, level); XS.carBlock = { x0: -1.3, x1: 1.3, z0: -3.3, z1: -2.8 }; blockers.push(XS.carBlock);
+  // the hub: a drum of a room at the top of the spoke, its window on the lightline and the whole Floor wrapped round
+  // the Cordon docks: cutters in their cradles, nose-in to the axis; cargo drifting on tethers
+  const hull = mat(TEX.hull, 0xc8ccd0, .5, .6), cordonBlue = mat(null, 0x2a4a78, .45, .6);
+  XS.cutters = [];
+  for (const [x, z, yy] of [[-8, -52, 8], [8, -60, 12], [-6, -74, 15], [9, -82, 6]]) { const g = new THREE.Group(); g.position.set(x, yy, z); g.rotation.y = x < 0 ? .3 : -.3; level.add(g);
+    box(2.6, 2.2, 9, hull, 0, 0, 0, g); box(4.6, .3, 3, cordonBlue, 0, 0, -1.5, g); box(1.6, 1.2, 2, mat(null, 0x15181b, .2, .9), 0, .9, 3.4, g);
+    const eng = new THREE.Sprite(new THREE.SpriteMaterial({ map: PUFF_TEX, color: new THREE.Color(.6, .9, 2.2), blending: THREE.AdditiveBlending, depthWrite: false })); eng.scale.setScalar(2.2); eng.position.z = -4.8; g.add(eng);
+    for (const s of [-1, 1]) { const cl = new THREE.Mesh(new THREE.TorusGeometry(2.2, .18, 6, 18, Math.PI), M.beam); cl.position.set(0, -1.6, s * 2.5); cl.rotation.set(0, Math.PI / 2, Math.PI); g.add(cl); }
+    XS.cutters.push(g); }
+  XS.cargo = []; for (let i = 0; i < 14; i++) { const s = wr(.7, 1.6), c = box(s, s, s, M.crate, wr(-14, 14), wr(3, 18), wr(-88, -44), level); c.rotation.set(wr(0, 3), wr(0, 3), 0); XS.cargo.push({ m: c, w: new THREE.Vector3(wr(-.2, .2), wr(-.2, .2), wr(-.2, .2)), y0: c.position.y, ph: wr(0, 6) }); }
+  // the foundry: molten metal held in fields, drifting in spheres that never touch a wall
+  XS.melt = []; const moltM = new THREE.MeshBasicMaterial({ color: new THREE.Color(3.2, 1.3, .3) });
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(7, .5, 10, 48), mat(null, 0x3a3e42, .4, .8)); ring.position.set(0, 9, -113); level.add(ring);
+  const ring2 = ring.clone(); ring2.rotation.x = Math.PI / 2; level.add(ring2);
+  for (let i = 0; i < 9; i++) { const m = new THREE.Mesh(new THREE.SphereGeometry(wr(.25, .8), 16, 12), moltM); level.add(m); XS.melt.push({ m, r: wr(1.5, 5.5), a: wr(0, 6), b: wr(0, 6), sp: wr(.2, .6) }); }
+  XS.forge = new THREE.PointLight(0xff7a30, 30, 30, 1.4); XS.forge.position.set(0, 9, -113); scene.add(XS.forge);
+  // dockhands floating at their work
+  XS.floaters = []; for (const [x, y, z, k] of [[-3, 6, -50, 'cordon'], [4, 9, -66, 'cordon'], [-9, 12, -78, 'work'], [5, 5, -104, 'work'], [-5, 11, -118, 'work'], [7, 14, -20, 'cordon']]) {
+    const h = humanoid(k === 'cordon' ? { suit: 0x2e4c78, trim: 0x18243a, visor: 0xbfe6ff, stripe: 0xd8e4f0, kind: 'cordon' } : { suit: 0x6a5a3a, trim: 0x2a2418, visor: 0xffd38a, kind: 'work' }); h.shadow.visible = false;
+    XS.floaters.push({ h, x, y, z, ph: wr(0, 6) }); }
+}
+function spineTick(dt) {
+  const p = player;
+  // the ride: gravity bleeds away as the car climbs toward the axis
+  if (XS.ride < XS.rideDur) { XS.ride += dt; const k = XS.ride / XS.rideDur; G.gravity = 8.8 * Math.pow(1 - k, 1.6); XS.shaft.offset.y -= dt * (k < .8 ? 3 + k * 6 : (1 - k) * 30);
+    if (XS.ride >= XS.rideDur) { G.gravity = 0; G.zeroG = true; XS.carDoor.visible = false; XS.carBlock.on = false; blockers.splice(blockers.indexOf(XS.carBlock), 1); SFX.door && SFX.door();
+      say('Zero g. My stomach arrives about a second after the rest of me.', 'Look up to rise, look down to sink. Hold sprint to thrust. Everything you push pushes back.');
+      hint(COARSE ? 'Look up or down and move to float · SPRINT thrusts' : 'Look up or down and move to float · hold Shift to thrust', 7); objective('The hub window · the Cordon docks · the foundry'); } }
+  // floating: move where you look, thrust on sprint, drift and slow on suit jets
+  if (G.zeroG) { const spd = Math.hypot(p.vx, p.vz), want = spd * clamp(-(camPitch - .22) * 2.2, -1, 1) + (G.sprintHeld ? 2.6 : 0);
+    p.fvy = damp(p.fvy, want, 2.2, dt); p.fy = clamp(p.fy + p.fvy * dt, .4, ceilingAt(p.x, p.z) - 2.2);
+    p.h.root.position.y = p.fy; p.h.tilt.rotation.x = damp(p.h.tilt.rotation.x, clamp(spd * .12 - p.fvy * .1, -.5, .5), 4, dt); if (spd < .3) p.h.pose(floatPose(G.t, 0), 3, dt);
+    playerLight.position.set(p.x, p.fy + 2.6, p.z); }
+  // the world in the windows turns with the Spine: nothing to do, it's all co-rotating. The cargo drifts; the metal floats.
+  for (const c of XS.cargo) { c.m.rotation.x += c.w.x * dt; c.m.rotation.y += c.w.y * dt; c.m.position.y = c.y0 + Math.sin(G.t * .3 + c.ph) * .4; }
+  for (const m of XS.melt) { m.a += dt * m.sp; m.b += dt * m.sp * .7; m.m.position.set(Math.cos(m.a) * m.r, 9 + Math.sin(m.b) * m.r * .6, -113 + Math.sin(m.a) * m.r * .5); m.m.scale.setScalar(1 + Math.sin(G.t * 3 + m.r) * .06); }
+  XS.forge.intensity = 26 + Math.sin(G.t * 9) * 3;
+  for (const f of XS.floaters) { f.h.root.position.set(f.x + Math.sin(G.t * .2 + f.ph) * .6, f.y + Math.sin(G.t * .3 + f.ph) * .5, f.z); f.h.root.rotation.set(Math.sin(G.t * .17 + f.ph) * .4, f.ph + G.t * .05, Math.cos(G.t * .13 + f.ph) * .3); f.h.pose(floatPose(G.t, f.ph), 3, dt); }
+  if (G.zeroG) {
+    if (!XS.seen.window && p.z < -6 && p.x < -6) { XS.seen.window = 1; say('From the axis the Floor is everywhere. Fields over my head, reservoirs under my feet, the lightline close enough to warm my face.', 'Six hundred thousand people, all of them standing on the outside of the same circle, all of them looking in at me.'); }
+    if (!XS.seen.docks && p.z < -46) { XS.seen.docks = 1; say('The Cordon docks. Our cutters, nose-in to the axis like piglets on a sow.', 'I learned to fly here. I learned to stop here, which is the harder part.'); }
+    if (!XS.seen.foundry && p.z < -98) { XS.seen.foundry = 1; say('The foundry. No floor for the melt to sit on, so they hold it in the air with fields and let it be round.', 'Every beam in the drum was a ball of light in here once.'); }
+    xsObjective([['window', 'The hub window'], ['docks', 'The Cordon docks'], ['foundry', 'The foundry']], 'The Spine is yours · float back to Spoke Seven when you like');
+  }
+}
+// ---------------------------------------------------------------- THE PORT GALLERY
+if (HU) {
+  scene.background.set(0x000000); scene.fog = new THREE.Fog(0x05070a, 60, 4000);
+  hemi.color.set(0xb8c4d8); hemi.groundColor.set(0x30343a); hemi.intensity = 1.1; keyLight.intensity = .35;
+  player.x = 0; player.z = -2; player.yaw = Math.PI; G.checkpoint = { x: 0, z: -2 };
+  // outside: everything that doesn't turn with us, in one group that turns the other way every 116 seconds
+  XS.spin = new THREE.Group(); scene.add(XS.spin);
+  scene.remove(sky); XS.spin.add(sky); sky.visible = true; sky.material.color.setScalar(.7);
+  const dot = canvasTex(32, 32, (g) => { const gr = g.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 32, 32); }, false);
+  { const n = 2400, p = new Float32Array(n * 3), v = new THREE.Vector3(); for (let i = 0; i < n; i++) { v.randomDirection().multiplyScalar(1500); p.set([v.x, v.y, v.z], i * 3); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); XS.spin.add(new THREE.Points(g, new THREE.PointsMaterial({ map: dot, size: 2.4, sizeAttenuation: false, color: 0xdde6ff, transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending }))); }
+  scene.remove(harbor); XS.spin.add(harbor); harbor.visible = true; harbor.position.set(0, -1250, -250); harbor.scale.setScalar(1.3); night.visible = false;
+  XS.sunDir = new THREE.Vector3(.5, -.1, -.86).normalize();
+  XS.sun = new THREE.Sprite(new THREE.SpriteMaterial({ map: dot, color: new THREE.Color(5, 4.6, 4), depthWrite: false, fog: false, blending: THREE.AdditiveBlending })); XS.sun.scale.setScalar(160); XS.sun.position.copy(XS.sunDir).multiplyScalar(1400); XS.spin.add(XS.sun);
+  // the Litter: the drum's own debris, trailing it, some of it glinting; and among it, the Listening dish the Ox clipped
+  XS.litter = new THREE.Group(); scene.add(XS.litter); XS.litter.position.set(0, 3003, 0);
+  { const N = COARSE ? 160 : 320, im = new THREE.InstancedMesh(lumpGeo(1, .5, 2), mat(TEX.hull, 0x9a968c, .6, .7), N), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), s = new THREE.Vector3();
+    for (let i = 0; i < N; i++) { const a = wr(0, 6.28), r = 3000 + wr(40, 600), z = wr(-900, 300); m4.compose(v.set(Math.sin(a) * r, -Math.cos(a) * r, z), q.setFromEuler(e.set(wr(0, 6), wr(0, 6), wr(0, 6))), s.setScalar(wr(.6, 6))); im.setMatrixAt(i, m4); }
+    XS.litter.add(im); }
+  { const dish = new THREE.Mesh(new THREE.SphereGeometry(20, 16, 8, 0, Math.PI * 1.3, 0, .9), new THREE.MeshStandardMaterial({ color: 0xd8dde2, roughness: .5, metalness: .6, side: THREE.DoubleSide })); dish.position.set(0, -3260, -140); dish.rotation.set(1.2, .4, .3); XS.litter.add(dish); XS.dish = dish; }
+  // the hull outside the aft window: the drum's skin running away to the aft cap, and the Listening's booms past it
+  const skin = new THREE.Mesh(new THREE.CylinderGeometry(3000, 3000, 900, 120, 1, true, -.18, .36), mat(TEX.hull, 0x8a8e92, .6, .6)); skin.material.side = THREE.DoubleSide; skin.rotation.x = Math.PI / 2; skin.position.set(0, 3003 - .4, -520); scene.add(skin);
+  for (let i = 0; i < 40; i++) { const a = (i / 40 - .5) * .36, g = new THREE.Group(), x = Math.sin(a) * 3000, y = 3003 - Math.cos(a) * 3000;
+    g.position.set(x, y - 2, -980); g.rotation.z = a; scene.add(g);
+    const boom = new THREE.Mesh(new THREE.CylinderGeometry(.5, .5, 60, 6), M.beam); boom.position.y = -30; g.add(boom);
+    const d = new THREE.Mesh(new THREE.SphereGeometry(9, 14, 8, 0, Math.PI * 2, 0, .9), new THREE.MeshStandardMaterial({ color: 0xd8dde2, roughness: .4, metalness: .6, side: THREE.DoubleSide })); d.position.y = -64; d.rotation.x = Math.PI; g.add(d);
+    if (i === 23) { g.visible = false; } } // the gap where the Ox took one
+  // the gallery floor: deck plate with round ports in it, glass you can stand on
+  XS.ports = []; const R0 = ROOMS.gallery, portsAt = []; var BEAM_GEO = new THREE.CylinderGeometry(1.5, 1.5, 1, 20, 1, true).translate(0, -.5, 0);
+  for (let z = -7; z > -56; z -= 9.5) for (const x of [-4, 4]) portsAt.push([x, z]);
+  for (let x = R0.x0; x < R0.x1; x += 2) for (let z = R0.z1; z > R0.z0; z -= 2) { const cx = x + 1, cz = z - 1; if (portsAt.some(([px, pz]) => Math.abs(px - cx) < 1.9 && Math.abs(pz - cz) < 1.9)) continue; box(2, .2, 2, M.floor, cx, -.1, cz, level, 2); }
+  const glass = new THREE.MeshStandardMaterial({ color: 0x223040, roughness: .05, metalness: .3, transparent: true, opacity: .18, envMap: ENV.rt.texture, depthWrite: false });
+  for (const [x, z] of portsAt) { // the frame fills the square hole around the round glass
+    const sq = new THREE.Shape(); sq.moveTo(-2, -2); sq.lineTo(2, -2); sq.lineTo(2, 2); sq.lineTo(-2, 2); const hole = new THREE.Path(); hole.absarc(0, 0, 1.65, 0, Math.PI * 2, true); sq.holes.push(hole);
+    const fr = new THREE.Mesh(new THREE.ShapeGeometry(sq, 32), M.floor); fr.rotation.x = -Math.PI / 2; fr.position.set(x, 0, z); level.add(fr);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(1.68, .09, 8, 40), mat(null, 0xb8a070, .35, .9)); rim.rotation.x = Math.PI / 2; rim.position.set(x, .03, z); level.add(rim);
+    const gl = new THREE.Mesh(new THREE.CircleGeometry(1.66, 40), glass); gl.rotation.x = -Math.PI / 2; gl.position.set(x, -.02, z); level.add(gl);
+    // the patch of sunlight each port throws on the ceiling as the sun sweeps under
+    const patch = new THREE.Mesh(new THREE.CircleGeometry(1.6, 24), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 2, 1.7), transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
+    patch.rotation.x = Math.PI / 2; patch.position.set(x, R0.h - .02, z); level.add(patch);
+    const beam = lightCone(0xfff0d0, x, 0, z, 1, 1, 0, level); beam.geometry = BEAM_GEO;
+    XS.ports.push({ x, z, patch, beam }); }
+  // benches along the ports, people looking down through them
+  for (const [x, z] of portsAt) box(.5, .45, 2.6, LEDGE, x + (x < 0 ? -2.6 : 2.6), .22, z, level);
+  for (const [x, z, k] of [[-4, -16.5, 0], [4, -26, 1], [-4, -35.5, 0], [4, -45, 1], [-2.2, -7, 0]]) { const h = humanoid({ suit: [0x6b4a32, 0x3a4a5a, 0x5a3a5a, 0x7a6a4a, 0x3a5a4a][k + (z | 0) % 3 & 3], trim: 0x22201c, visor: 0x2a1c10, kind: 'civ', scale: wr(.6, 1) });
+    h.root.position.set(x + (x < 0 ? 1.9 : -1.9), 0, z); h.root.rotation.y = x < 0 ? -Math.PI / 2 : Math.PI / 2; const P = ZERO(); P.spine[0] = .5; P.head[0] = .7; P.lArm = [-.4, 0, .2]; P.rArm = [-.4, 0, -.2]; P.lKnee[0] = .5; P.rKnee[0] = .5; P.lLeg[0] = -.5; P.rLeg[0] = -.5; P.crouch = .35; h.pose(P, 99, 1); }
+}
+const _up0 = new THREE.Vector3(0, 1, 0), _bd = new THREE.Vector3();
+function hullTick(dt) {
+  const a = -G.t * MER.w; XS.spin.rotation.z = a; XS.spin.position.copy(camera.position);
+  XS.litter.rotation.z = a * .985; // the Litter falls behind, very slowly
+  // the sun's direction in the room's frame: when it points up through the floor, the ports throw light on the ceiling
+  const sd = XS.sunDir.clone().applyAxisAngle(new THREE.Vector3(0, 0, 1), a), up = -sd.y;
+  const k = up > .05 ? smooth(.05, .5, up) : 0;
+  for (const P of XS.ports) { const off = sd.x / Math.max(.2, -sd.y) * ROOMS.gallery.h; P.patch.position.x = P.x - (k ? off : 0); P.patch.material.opacity = k * .55; P.beam.material.uniforms.o.value = k * .16;
+    const hh = ROOMS.gallery.h, dx = k ? -off : 0, len = Math.hypot(dx, hh); P.beam.position.set(P.x + dx, hh, P.z); P.beam.scale.set(1, len, 1); P.beam.quaternion.setFromUnitVectors(_up0, _bd.set(dx / len, hh / len, 0)); }
+  keyLight.intensity = .35 + k * .6;
+  const below = (() => { const hp = new THREE.Vector3(0, -1250, -250).applyAxisAngle(new THREE.Vector3(0, 0, 1), a); return hp.y < -900 && Math.abs(hp.x) < 500; })();
+  const onPort = XS.ports.some(P => Math.hypot(P.x - player.x, P.z - player.z) < 1.8);
+  if (!XS.seen.harbor && onPort && below) { XS.seen.harbor = 1; say('There. Harbor, under my boots, for about twenty seconds out of every two minutes.', 'The rich have a window where it holds still. Down here you learn to wait for it.'); }
+  if (!XS.seen.litter && player.z < -30 && G.t > 20) { XS.seen.litter = 1; say('The Litter. Three hundred years of everything we dropped, following us round like a dog.', 'Somewhere out there is the dish the Ox clipped. It\'s Litter now too.'); }
+  if (!XS.seen.listening && player.z < -55) { XS.seen.listening = 1; say('Aft, past the cap: the Listening. Forty dishes. Thirty-nine.', 'Two hundred years of hearing nothing, and the first thing they caught was us.'); }
+  xsObjective([['harbor', 'Watch Harbor pass under a port'], ['litter', 'The Litter'], ['listening', 'The Listening, aft']], 'The gallery is yours · Harbor comes round every two minutes');
+}
+// ---------------------------------------------------------------- STRUCTURE AND THE VAULTS
+if (VA) {
+  scene.background.set(0x05070a); scene.fog = new THREE.Fog(0x080a0e, 30, 120);
+  hemi.color.set(0xd0d4c8); hemi.intensity = 1.2; keyLight.intensity = .5;
+  player.x = 0; player.z = -2; player.yaw = Math.PI; G.checkpoint = { x: 0, z: -2 };
+  const paper = (title, sub, seed) => canvasTex(512, 360, (g, w, h) => { g.fillStyle = '#d8d2bc'; g.fillRect(0, 0, w, h); g.strokeStyle = '#2a4a6a'; g.lineWidth = 1.2;
+    const r = (s => () => (s = (s * 16807) % 2147483647) / 2147483647)(seed); for (let i = 0; i < 14; i++) { const x = 40 + i * 32; g.beginPath(); g.moveTo(x, 60); g.lineTo(x + (r() - .5) * 6, 300); g.stroke(); } // keel frames
+    g.beginPath(); g.moveTo(30, 300); g.quadraticCurveTo(w / 2, 340, w - 30, 300); g.stroke(); g.beginPath(); g.moveTo(30, 60); g.lineTo(w - 30, 60); g.stroke();
+    g.strokeStyle = '#a03a2a'; for (let i = 0; i < 5; i++) { const x = 40 + ((r() * 14) | 0) * 32; g.beginPath(); g.arc(x, 180 + (r() - .5) * 80, 10, 0, 7); g.stroke(); } // somebody's circles
+    g.fillStyle = '#1a2a3a'; g.font = 'bold 20px monospace'; g.fillText(title, 30, 34); g.font = '13px monospace'; g.fillText(sub, 30, 350); g.strokeStyle = '#2a4a6a'; g.strokeRect(10, 10, w - 20, h - 20); }, false);
+  const drafts = [['CONSTANCY · SECTION NINE · KEEL FRAMES 40-58', 'SURVEY WY 312 · STRUCTURE'], ['CONSTANCY · SECTION NINE · LOAD PATHS', 'REVISED · DO NOT CIRCULATE'], ['SPIN BEARING 2 · WY 314 REPAIR', 'AS-BUILT'], ['NUMBER FOUR AIR PLANT · MOUNTS', 'LOWMARKET'], ['FORWARD CAP · VAULT HALLS', 'VOYAGE ORIGINAL'], ['SECTION NINE · WATER SHIELD', 'INSPECTION DEFERRED']];
+  // Structure: drafting tables under low lamps, drawings pinned along the walls, plan chests, a director's glass office
+  const R0 = ROOMS.structure, wood = mat(null, 0x5a4a38, .7, .1);
+  let di = 0;
+  for (const x of [-5, 0, 5]) for (const z of [-6, -12]) { const g = new THREE.Group(); g.position.set(x, 0, z); level.add(g);
+    for (const [lx, lz] of [[-.8, -.5], [.8, -.5], [-.8, .5], [.8, .5]]) box(.06, .9, .06, M.beam, lx, .45, lz, g);
+    const board = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 1.2), new THREE.MeshStandardMaterial({ map: paper(...drafts[di % drafts.length], di + 3), roughness: .9 })); board.rotation.x = -Math.PI / 2 + .45; board.position.set(0, 1.05, 0); g.add(board); di++;
+    const lampG = new THREE.Mesh(new THREE.ConeGeometry(.16, .2, 12, 1, true), mat(null, 0x2a4a3a, .5, .5)); lampG.position.set(.6, 1.9, -.2); g.add(lampG);
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(.05, 8, 6), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 2, 1.4) })); bulb.position.set(.6, 1.82, -.2); g.add(bulb);
+    blockers.push({ x0: x - .95, x1: x + .95, z0: z - .65, z1: z + .65, y1: 1.2 }); }
+  for (let i = 0; i < 6; i++) { const side = i % 2 ? 1 : -1, z = -3 - (i >> 1) * 6.5, pp = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.05), new THREE.MeshStandardMaterial({ map: paper(...drafts[(i + 2) % drafts.length], i + 11), roughness: .9 }));
+    pp.position.set(side * (R0.x1 - .04), 2, z); pp.rotation.y = -side * Math.PI / 2; level.add(pp); }
+  for (const z of [-17, -19.5]) { box(2.4, 1, 1.2, wood, -7, .5, z, level); for (let k = 0; k < 4; k++) box(2.3, .02, .02, M.beam, -7, .2 + k * .22, z + .61, level); blockers.push({ x0: -8.3, x1: -5.7, z0: z - .65, z1: z + .65 }); }
+  const glassW = new THREE.MeshStandardMaterial({ color: 0x9ab8c8, transparent: true, opacity: .14, roughness: .05, metalness: .2, depthWrite: false });
+  { const g = new THREE.Mesh(new THREE.PlaneGeometry(6, 3.2), glassW); g.position.set(5.5, 1.6, -16); level.add(g); box(.08, 3.2, .08, M.beam, 2.5, 1.6, -16, level); box(.08, 3.2, .08, M.beam, 8.5, 1.6, -16, level);
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(2.6, .4), new THREE.MeshBasicMaterial({ map: signTex('T. LINDQVIST · SENIOR BERTH', '#141618', '#c9a24f', 512, 80, 32) })); sign.position.set(5.5, 3, -15.97); level.add(sign);
+    box(2.2, .8, 1, wood, 5.5, .4, -19, level); blockers.push({ x0: 2.4, x1: 8.6, z0: -16.1, z1: -15.9, y1: 3 }, { x0: 4.4, x1: 6.6, z0: -19.5, z1: -18.5 }); }
+  // records: tall cabinets in rows, every drawer labelled with a section of the drum
+  const drawerTex = canvasTex(256, 512, (g, w, h) => { g.fillStyle = '#4a4e52'; g.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 64) { g.fillStyle = '#3a3e42'; g.fillRect(6, y + 4, w - 12, 56); g.fillStyle = '#d8d2bc'; g.fillRect(w / 2 - 30, y + 18, 60, 16); g.fillStyle = '#2a2e32'; g.fillRect(w / 2 - 20, y + 42, 40, 6); g.fillStyle = '#1a1a1a'; g.font = '11px monospace'; g.fillText('SEC ' + (1 + (Math.random() * 12 | 0)), w / 2 - 24, y + 30); } }, false);
+  const cabM = new THREE.MeshStandardMaterial({ map: drawerTex, roughness: .6, metalness: .5 });
+  for (const x of [-4, -1.3, 1.3, 4]) { box(1.2, 3.2, 12, cabM, x, 1.6, -38, level, 'fit'); blockers.push({ x0: x - .6, x1: x + .6, z0: -44, z1: -32 }); }
+  // the Vaults: preservation pods in rows on a cold floor, frost on the lids, every one empty; the Roll on the walls
+  const R2 = ROOMS.vaults, podGeo = new THREE.CapsuleGeometry(.55, 1.6, 6, 16); podGeo.rotateX(Math.PI / 2);
+  const podM = new THREE.MeshStandardMaterial({ color: 0xa8b4bc, roughness: .35, metalness: .7 }), lidM = new THREE.MeshStandardMaterial({ color: 0xbfe6ff, roughness: .1, metalness: .2, transparent: true, opacity: .35, emissive: 0x2a5a7a, emissiveIntensity: .5, depthWrite: false });
+  const pods = [], lids = []; for (let x = R2.x0 + 2.2; x < R2.x1 - 2; x += 2.1) for (let z = R2.z1 - 6; z > R2.z0 + 8; z -= 3.4) { if (Math.abs(x) < 1.6) continue; pods.push([x, z]); }
+  const pim = new THREE.InstancedMesh(podGeo, podM, pods.length), lim = new THREE.InstancedMesh(new THREE.SphereGeometry(.5, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, .6, 2.1), lidM, pods.length), m4 = new THREE.Matrix4();
+  pods.forEach(([x, z], i) => { pim.setMatrixAt(i, m4.makeTranslation(x, .6, z)); lim.setMatrixAt(i, m4.makeTranslation(x, .95, z)); blockers.push({ x0: x - .6, x1: x + .6, z0: z - 1.2, z1: z + 1.2, y1: 1.2 }); });
+  pim.castShadow = true; level.add(pim, lim);
+  const names = ['TENDER', 'COLDWRIGHT', 'LEDGER', 'LAMPKEEPER', 'SEALER', 'GAUGE', 'QUILL', 'FERRIER', 'ROPER', 'WARDEN', 'MASON', 'CARDER', 'TANNER', 'FLETCHER', 'BOWYER', 'PILOT', 'STEWARD', 'KEEPER', 'RIGGER', 'COOPER'];
+  const rollTex = fresh => canvasTex(1024, 1024, (g, w, h) => { g.fillStyle = '#5a5e5c'; g.fillRect(0, 0, w, h); g.font = '15px Georgia, serif'; g.textAlign = 'center';
+    for (let y = 26, k = 0; y < h; y += 22) for (let x = 64; x < w; x += 128, k++) { const nm = names[(k * 7 + y) % names.length] + (k % 3 ? '' : ' ' + (100 + (k * 37) % 220)); g.fillStyle = 'rgba(0,0,0,.45)'; g.fillText(nm, x + 1, y + 1); g.fillStyle = 'rgba(230,228,215,.75)'; g.fillText(nm, x, y); }
+    if (fresh) { g.fillStyle = '#2a2a28'; g.fillRect(w / 2 - 110, h - 90, 220, 40); g.font = 'bold 22px Georgia, serif'; g.fillStyle = '#ffe6b0'; g.fillText('QUILL · WY 318', w / 2, h - 62); } }, false);
+  for (const [x, ry, fresh] of [[R2.x0 + .04, Math.PI / 2, false], [R2.x1 - .04, -Math.PI / 2, true]]) { const wall = new THREE.Mesh(new THREE.PlaneGeometry(40, 7), new THREE.MeshStandardMaterial({ map: rollTex(fresh), roughness: .85 })); wall.position.set(x, 3.8, (R2.z0 + R2.z1) / 2); wall.rotation.y = ry; level.add(wall); }
+  { const back = new THREE.Mesh(new THREE.PlaneGeometry(20, 7), new THREE.MeshStandardMaterial({ map: rollTex(false), roughness: .85 })); back.position.set(0, 3.8, R2.z0 + .04); level.add(back); }
+  // the Keeper's lectern at the end, a lamp left on
+  box(1.2, 1.1, .8, wood, 0, .55, R2.z0 + 4, level); const lb = new THREE.PointLight(0xffd8a0, 6, 10, 1.5); lb.position.set(0, 2.2, R2.z0 + 4); scene.add(lb); blockers.push({ x0: -.65, x1: .65, z0: R2.z0 + 3.5, z1: R2.z0 + 4.5 });
+  XS.frost = []; for (let i = 0; i < 20; i++) XS.frost.push({ x: wr(R2.x0 + 2, R2.x1 - 2), z: wr(R2.z0 + 6, R2.z1 - 4), t: wr(0, 3) });
+  // people at work in Structure
+  for (const [x, z] of [[-5, -7.2], [5, -12.8], [0, -5.4]]) { const h = humanoid({ suit: 0x4a4a52, trim: 0x22222a, visor: 0x2a1c10, kind: 'civ' }); h.root.position.set(x, 0, z); h.root.rotation.y = Math.PI; const P = ZERO(); P.spine[0] = .35; P.head[0] = .4; P.lArm = [-.6, 0, .2]; P.rArm = [-.7, 0, -.2]; P.lFore[0] = -.8; P.rFore[0] = -.9; h.pose(P, 99, 1); LOOKERS.push({ h, x, z, yaw: Math.PI }); }
+}
+function vaultsTick(dt) {
+  for (const f of XS.frost) if ((f.t -= dt) <= 0 && Math.abs(f.z - player.z) < 20) { f.t = wr(1.5, 3.5); puff(f.x, 1.1, f.z, 0xd8e8f0, 1, .7, 3.5, .1); const p = PUFFS[PUFFS.length - 1]; if (p) p.o0 = .12; }
+  if (!XS.seen.structure && player.z < -4) { XS.seen.structure = 1; say('Structure. Engineering offices in the old Constancy section. Lindqvist territory.', 'Every frame in the drum is drawn on a sheet in here. Somebody has been drawing circles on Section Nine.'); }
+  if (!XS.seen.records && player.z < -31) { XS.seen.records = 1; say('Records. Every section of the drum, in drawers. Section Nine\'s drawer sticks.', 'My father was a hull rigger. He knew which drawers stick.'); }
+  if (!XS.seen.vaults && player.z < -60) { XS.seen.vaults = 1; say('The Vaults. Two hundred and fourteen years of sleep in these pods, every one empty now.', 'Tenders turned them, fed them, cleaned them, eight generations. My mother keeps the Roll on the walls.', 'Quill\'s name is the newest. The cut is still bright.'); }
+  xsObjective([['structure', 'Structure'], ['records', 'Records'], ['vaults', 'The Vaults']], 'Walk the Vaults · the Roll is on every wall');
+}
+
+if (SP) { MH.intro = () => { objective('Ride Spoke Seven up to the Spine'); say('Spoke Seven. Four minutes from the Floor to the axis, and the floor gets lighter the whole way.', 'They say you can tell a Spine worker by how they put a cup down. Very, very gently.'); }; MH.update = spineTick; }
+if (HU) { MH.intro = () => { objective('Watch Harbor pass under a port · The Litter · The Listening, aft'); say('The port gallery. Down here the hull is the floor, and the floor has windows in it.', 'Everything out there goes round once every two minutes. Wait, and it all comes back.'); }; MH.update = hullTick; }
+if (VA) { MH.intro = () => { objective('Structure · Records · The Vaults'); say('Forward, toward the cap. Structure first: drawings, records, Lindqvist\'s people.', 'Then the Vaults, where I was born, more or less.'); }; MH.update = vaultsTick; }
 
 // ---- the world tick
 function worldTick(dt) { walkersTick(dt); interiorTick(dt); terrainTick(dt); spaceTick(dt); effectsTick(dt); meridianTick(dt); }
@@ -3993,7 +4210,7 @@ $('setGfx').addEventListener('change', e => { // live: post chain on or off, sha
 $('pzReset').onclick = () => { const b = $('pzReset');
   if (!b.classList.contains('danger')) { b.classList.add('danger'); b.textContent = 'Tap again to erase hours, gear, crew trust and records'; return; }
   try { localStorage.removeItem('qb-save'); } catch (e) { } location.hash = 'tug'; location.reload(); };
-$('pzChapters').innerHTML = ['ox', 'berth', 'midwatch', 'struck', 'meridian', 'tug', 'harbor', 'terra', 'landing', 'run', 'daily'].map(k => `<a class="ch" href="#${k}">${MISSIONS[k].label.split(' · ').pop()}</a>`).join(' ');
+$('pzChapters').innerHTML = ['ox', 'berth', 'midwatch', 'struck', 'meridian', 'spine', 'hull', 'vaults', 'tug', 'harbor', 'terra', 'landing', 'run', 'daily'].map(k => `<a class="ch" href="#${k}">${MISSIONS[k].label.split(' · ').pop()}</a>`).join(' ');
 const MOVES = [
   ['Fighting', [[KEY.atk, 'Jab, cross, knee. Hold to charge a heavy blow.'], [KEY.sh, 'Shove; grab and throw anyone who isn\'t heavy. With the grapple: pull at range.'],
     [KEY.dg, 'Dodge. Late in a windup (red ring): counter.'], [KEY.atk + ' on a beaten enemy', 'Takedown, when they\'re staggered and low.'], ['Walls, acid, crates', 'Throw them into it. The room does the work.']]],

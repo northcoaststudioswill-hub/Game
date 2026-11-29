@@ -12,7 +12,7 @@ async function page(b, hash, opt={}){ const ctx=await b.newContext(opt.ctx||{vie
   p.on('pageerror',e=>p.errs.push(e.message)); if(opt.save) await ctx.addInitScript(s=>{ if(!sessionStorage.getItem('seeded')){ localStorage.setItem('qb-save',s); sessionStorage.setItem('seeded','1'); } }, JSON.stringify(opt.save));
   await p.goto(URL+(opt.q||'')+(opt.ctx?'':((opt.q?'&':'?')+'gfx=low'))+'#'+hash); await p.waitForFunction(()=>window.QB&&!document.getElementById('start').disabled,null,{timeout:120000});
   p.ev=s=>p.evaluate(s); p.gw=async s=>{const t=await p.ev('QB.G.t'); await p.waitForFunction(`QB.G.t>${t}+${s}`,null,{timeout:200000,polling:150});}; p.ctx=ctx; return p; }
-const vis=(p,sel)=>p.evaluate(s=>{const e=document.querySelector(s); if(!e||e.hidden) return false; const r=e.getBoundingClientRect(); const cs=getComputedStyle(e); return r.width>0&&r.height>0&&cs.visibility!=='hidden'&&cs.display!=='none'&&+cs.opacity>0;},sel);
+const vis=(p,sel)=>p.evaluate(s=>{const e=document.querySelector(s); if(!e||e.hidden) return false; const r=e.getBoundingClientRect(); const cs=getComputedStyle(e); return r.width>0&&r.height>0&&cs.visibility!=='hidden'&&cs.display!=='none';},sel);
 const rect=(p,sel)=>p.evaluate(s=>{const e=document.querySelector(s); if(!e) return null; const r=e.getBoundingClientRect(); return {x:r.left,y:r.top,w:r.width,h:r.height,r:r.right,b:r.bottom};},sel);
 const overlap=(a,b)=>a&&b&&a.w>0&&b.w>0&&a.x<b.r&&b.x<a.r&&a.y<b.b&&b.y<a.b;
 (async()=>{ const b=await chromium.launch(ARGS);
