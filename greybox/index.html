@@ -86,8 +86,16 @@ button.on { background: var(--accent); color: var(--ink); border-color: var(--ac
 #bSprint { right: 96px; bottom: 6px; width: 62px; height: 62px; }
 #bCrouch { right: 62px; bottom: 82px; width: 62px; height: 62px; }
 #bRide { right: 0; bottom: 100px; width: 58px; height: 58px; font-size: 10px; background: var(--accent); color: var(--ink); border-color: var(--accent); }
+body.touch #prompt { bottom: calc(190px + env(safe-area-inset-bottom, 0px)); font-size: 12px; }
+#goals { color: var(--accent); font-family: var(--mono); font-variant-numeric: tabular-nums; }
+#toast {
+  position: fixed; left: 50%; top: 24%; transform: translateX(-50%);
+  background: var(--accent); color: var(--ink); border-radius: 8px;
+  padding: 8px 14px; font-weight: 700; pointer-events: none;
+}
 #prompt {
   position: fixed; left: 50%; transform: translateX(-50%);
+  max-width: calc(100% - 32px); text-align: center;
   bottom: calc(28px + env(safe-area-inset-bottom, 0px));
   background: var(--panel); border: 1px solid var(--panel-line); border-radius: 8px;
   padding: 10px 14px; font-weight: 600; pointer-events: none;
@@ -102,6 +110,7 @@ button.on { background: var(--accent); color: var(--ink); border-color: var(--ac
   <h1>Greybox Joint Rig</h1>
   <p id="stats"></p>
   <p><span class="dot c"></span>spine <span class="dot l"></span>left <span class="dot r"></span>right</p>
+  <p id="goals"></p>
   <p id="hints"></p>
 </div>
 
@@ -111,6 +120,7 @@ button.on { background: var(--accent); color: var(--ink); border-color: var(--ac
 </div>
 
 <div id="prompt" hidden></div>
+<div id="toast" hidden></div>
 
 <div id="touch" hidden>
   <div id="stick"><div id="knob"></div></div>

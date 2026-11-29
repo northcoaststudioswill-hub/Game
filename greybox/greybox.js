@@ -21,7 +21,9 @@
     radius: 0.3, step: 0.32,                    // body radius, tallest ledge walked up without jumping
     standH: 1.8, crouchH: 1.3,
     camDist: 4.6, padLook: 2.8, mouseLook: 0.0045, touchLook: 0.006,
-    deadzone: 0.16
+    deadzone: 0.16,
+    climbUp: 1.7, climbSide: 1.4,                // climbing speeds on green walls, m/s
+    reach: 2.25, vault: 1.3                       // highest ledge you can grab from a jump / pull onto from standing
   };
 
   /* ---------------------------------------------------------------- RENDERER */
@@ -61,7 +63,9 @@
   const levelMeshes = [];
   const LAKE = { x0: 22, x1: 38, z0: 14, z1: 38, bed: -7 };   // a 16 x 24 m lake, 7 m deep
   const WATER_Y = -0.35;                                       // water surface height
-  const inLake = (x, z) => x > LAKE.x0 && x < LAKE.x1 && z > LAKE.z0 && z < LAKE.z1;
+  const CHANNEL = { x0: -38, x1: -32, z0: 6, z1: 38, bed: -4 };   // a 6 m wide swim channel with a tunnel
+  const POOLS = [LAKE, CHANNEL];
+  const inLake = (x, z) => POOLS.some((q) => x > q.x0 && x < q.x1 && z > q.z0 && z < q.z1);   // in any water
 
   const gridTex = (function () {
     const c = document.createElement('canvas'); c.width = c.height = 128;
@@ -81,6 +85,7 @@
     return mats[color] || (mats[color] = new T.MeshStandardMaterial({ color, map: gridTex, roughness: 0.92 }));
   }
   const GREY = 0x9aa0a7, LIGHT = 0xbcc1c7, DARK = 0x7b8189, WARM = 0xc7ab8a, COOL = 0x8fa6ba;
+  const CLIMB = 0x86a873;   // green = climbable
 
   function addMesh(geo, color) {
     const m = new T.Mesh(geo, mat(color));
@@ -89,18 +94,40 @@
     return m;
   }
 
-  // A piece of floor at height 0; its grid lines up with every other piece.
-  function floorRect(x0, x1, z0, z1) {
-    const geo = new T.PlaneGeometry(x1 - x0, z1 - z0);
-    const pos = geo.attributes.position, uv = geo.attributes.uv;
-    for (let i = 0; i < pos.count; i++) uv.setXY(i, pos.getX(i) + (x0 + x1) / 2, pos.getY(i) - (z0 + z1) / 2);
+  // The floor: one mesh of 1 m cells at height 0, with holes for the pools and their 1 m rims.
+  function buildFloor() {
+    const pos = [], uv = [];
+    const hole = (x, z) => POOLS.some((q) => x >= q.x0 - 1 && x < q.x1 + 1 && z >= q.z0 - 1 && z < q.z1 + 1);
+    for (let x = -40; x < 40; x++) for (let z = -40; z < 40; z++) {
+      if (hole(x, z)) continue;
+      const c = [[x, z], [x, z + 1], [x + 1, z + 1], [x + 1, z]];
+      for (const i of [0, 1, 2, 0, 2, 3]) { pos.push(c[i][0], 0, c[i][1]); uv.push(c[i][0], -c[i][1]); }
+    }
+    const geo = new T.BufferGeometry();
+    geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+    geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
+    geo.computeVertexNormals();
     const m = new T.Mesh(geo, mat(0x8c9299));
-    m.rotation.x = -Math.PI / 2; m.position.set((x0 + x1) / 2, 0, (z0 + z1) / 2); m.receiveShadow = true;
+    m.receiveShadow = true;
     scene.add(m); levelMeshes.push(m);
   }
 
+  // A pool: four rim walls (1 m thick, flush with the floor), a bed, and the water surface.
+  function pool(q) {
+    const cx = (q.x0 + q.x1) / 2, cz = (q.z0 + q.z1) / 2, w = q.x1 - q.x0, d = q.z1 - q.z0, depth = -q.bed;
+    box(q.x0 - 0.5, q.bed, cz, 1, depth, d + 2, DARK);
+    box(q.x1 + 0.5, q.bed, cz, 1, depth, d + 2, DARK);
+    box(cx, q.bed, q.z0 - 0.5, w, depth, 1, DARK);
+    box(cx, q.bed, q.z1 + 0.5, w, depth, 1, DARK);
+    box(cx, q.bed - 0.5, cz, w, 0.5, d, COOL);
+    const water = new T.Mesh(new T.PlaneGeometry(w, d), new T.MeshStandardMaterial({
+      color: 0x3f8fb5, roughness: 0.15, transparent: true, opacity: 0.55, side: T.DoubleSide, depthWrite: false }));
+    water.rotation.x = -Math.PI / 2; water.position.set(cx, WATER_Y, cz);
+    scene.add(water);
+  }
+
   // x, z = centre of the footprint; y = height of the underside.
-  function box(x, y, z, w, h, d, color) {
+  function box(x, y, z, w, h, d, color, climb) {
     const geo = new T.BoxGeometry(w, h, d);
     const uv = geo.attributes.uv, dims = [[d, h], [d, h], [w, d], [w, d], [w, h], [w, h]];
     for (let f = 0; f < 6; f++) for (let i = 0; i < 4; i++) {
@@ -108,8 +135,10 @@
       uv.setXY(k, uv.getX(k) * dims[f][0], uv.getY(k) * dims[f][1]);
     }
     addMesh(geo, color || GREY).position.set(x, y + h / 2, z);
-    solids.push({ x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2, y0: y, y1: y + h, ramp: null });
+    solids.push({ x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2, y0: y, y1: y + h, ramp: null, climb: !!climb });
   }
+  function climbBox(x, y, z, w, h, d) { box(x, y, z, w, h, d, CLIMB, true); }
+
 
   // A wedge `run` long that climbs `h` in direction dir ('+x', '-x', '+z', '-z'), `w` wide.
   function ramp(x, y, z, w, h, run, dir, color) {
@@ -138,13 +167,11 @@
   }
 
   function buildLevel() {
-    // Floor: 80 m square, walled in, with a hole in one corner for the lake and its 1 m rim.
-    floorRect(-40, 40, -40, LAKE.z0 - 1);
-    floorRect(-40, LAKE.x0 - 1, LAKE.z0 - 1, 40);
-    floorRect(LAKE.x1 + 1, 40, LAKE.z0 - 1, 40);
-    floorRect(LAKE.x0 - 1, LAKE.x1 + 1, LAKE.z1 + 1, 40);
+    // Floor: 80 m square, walled in, with holes for the lake and the swim channel.
+    buildFloor();
     box(0, 0, 40.5, 82, 3, 1, DARK); box(0, 0, -40.5, 82, 3, 1, DARK);
     box(40.5, 0, 0, 1, 3, 80, DARK); box(-40.5, 0, 0, 1, 3, 80, DARK);
+    solids.slice(-4).forEach((q) => { q.edge = true; });   // the outer walls can't be grabbed or climbed
 
     // Scale references beside the spawn: 1 m and 2 m cubes.
     box(3, 0, -2, 1, 1, 1, LIGHT);
@@ -186,24 +213,46 @@
     box(-22.5, 0, -2, 4, 1.5, 5, GREY);
     ramp(-28, 0, -2, 5, 1.5, 7, '+x', LIGHT);
 
-    // The lake: steep sides, a beach ramp at the near end, and a rock to swim round.
-    const cx = (LAKE.x0 + LAKE.x1) / 2, cz = (LAKE.z0 + LAKE.z1) / 2, lw = LAKE.x1 - LAKE.x0, ld = LAKE.z1 - LAKE.z0, depth = -LAKE.bed;
-    box(LAKE.x0 - 0.5, LAKE.bed, cz, 1, depth, ld + 2, DARK);
-    box(LAKE.x1 + 0.5, LAKE.bed, cz, 1, depth, ld + 2, DARK);
-    box(cx, LAKE.bed, LAKE.z0 - 0.5, lw, depth, 1, DARK);
-    box(cx, LAKE.bed, LAKE.z1 + 0.5, lw, depth, 1, DARK);
-    box(cx, LAKE.bed - 0.5, cz, lw, 0.5, ld, COOL);
-    ramp(LAKE.x0 + 4, LAKE.bed, LAKE.z0 + 7, 6, depth, 14, '-z', WARM);
-    box(cx + 3, LAKE.bed, cz + 6, 3, 4.5, 3, DARK);
-    const water = new T.Mesh(new T.PlaneGeometry(lw, ld), new T.MeshStandardMaterial({
-      color: 0x3f8fb5, roughness: 0.15, transparent: true, opacity: 0.55, side: T.DoubleSide, depthWrite: false }));
-    water.rotation.x = -Math.PI / 2; water.position.set(cx, WATER_Y, cz);
-    scene.add(water);
+    // The lake: steep sides, a beach ramp at the near end, and an underwater arch to dive under.
+    pool(LAKE);
+    ramp(LAKE.x0 + 4, LAKE.bed, LAKE.z0 + 7, 6, -LAKE.bed, 14, '-z', WARM);
+    box((LAKE.x0 + LAKE.x1) / 2, -3, 31, LAKE.x1 - LAKE.x0, 4, 0.8, DARK);   // sticks 1.35 m out of the water; 4 m gap below
+    // Diving tower on the lake's west rim: climb the green side, run off the board.
+    climbBox(19.5, 0, 26, 2, 5, 2);
+    box(21.5, 4.8, 26, 3, 0.2, 0.8, WARM);
 
-    // Somewhere to fly to: two towers and a ledge in the sky.
-    box(12, 0, 33, 4, 10, 4, GREY);
+    // Swim channel: 4 m deep, with a wall across it that you have to dive under (1.4 m gap at the bottom).
+    pool(CHANNEL);
+    box((CHANNEL.x0 + CHANNEL.x1) / 2, -2.6, 22, CHANNEL.x1 - CHANNEL.x0, 3.6, 0.6, DARK);
+
+    // Somewhere to fly to: two towers (the shorter one is climbable) and a ledge in the sky.
+    climbBox(12, 0, 33, 4, 10, 4);
     box(-20, 0, 28, 5, 16, 5, GREY);
     box(-4, 22, 22, 8, 1, 4, LIGHT);
+
+    // Climbing gym (south-west): green towers 4, 7 and 11 m tall, a long wall to climb along,
+    // and a row of ledges 1.2 to 2.4 m high to jump up and grab.
+    climbBox(-34, 0, -34, 4, 4, 4);
+    climbBox(-27, 0, -34, 4, 7, 4);
+    climbBox(-20, 0, -34, 4, 11, 4);
+    climbBox(-27, 0, -26, 12, 4, 0.6);
+    [1.2, 1.6, 2.0, 2.4].forEach((h, i) => box(-36 + i * 3, 0, -20.5, 2, h, 2, WARM));
+
+    // Jump course (south): posts with gaps of 1.5 to 3.5 m, each 0.3 m higher than the last,
+    // then stepping stones in the air up to a green tower.
+    box(-10, 0, -24, 3, 1, 3, LIGHT);
+    [[-6.5, 1.3], [-3.5, 1.6], [0, 1.9], [4, 2.2], [8.5, 2.5]].forEach(([x, h]) => box(x, 0, -24, 1, h, 1, WARM));
+    box(12.5, 0, -24, 3, 2.8, 3, LIGHT);
+    [[12.5, 3.4, -28.5], [9, 4.0, -30], [5.5, 4.6, -31.5], [2, 5.2, -33]].forEach(([x, top, z]) => box(x, top - 0.4, z, 1.5, 0.4, 1.5, WARM));
+    climbBox(-2.5, 0, -34, 4, 5.8, 4);
+
+    // Mount course (east): giant 2 m steps up to 10 m, and a gallop run of 3 m platforms with gaps of 5, 8 and 11 m.
+    [2, 4, 6, 8, 10].forEach((h, i) => box(35.5, 0, -36 + i * 6, 5, h, 6, i % 2 ? GREY : LIGHT));
+    ramp(26, 0, -35, 6, 3, 8, '+z', LIGHT);
+    box(26, 0, -28.5, 6, 3, 5, GREY);
+    box(26, 0, -19, 6, 3, 4, GREY);
+    box(26, 0, -7, 6, 3, 4, GREY);
+    box(26, 0, 8, 6, 3, 4, GREY);
   }
   buildLevel();
 
@@ -416,9 +465,9 @@
   }
 
   const HINTS = {
-    kbm: [['WASD', 'move'], ['Drag', 'look'], ['Space', 'jump'], ['Shift', 'sprint'], ['C', 'crouch'], ['E', 'ride'], ['J', 'joint names'], ['R', 'reset']],
-    pad: [['L stick', 'move'], ['R stick', 'look'], ['A', 'jump'], ['RT', 'sprint'], ['B', 'crouch'], ['X', 'ride'], ['Y', 'joint names'], ['Menu', 'reset']],
-    touch: [['Left thumb', 'move'], ['Right thumb', 'look'], ['Buttons', 'jump, sprint, crouch, ride']],
+    kbm: [['WASD', 'move'], ['Drag', 'look'], ['Space', 'jump'], ['Shift', 'sprint'], ['C', 'crouch'], ['E', 'ride'], ['Green walls', 'climb'], ['J', 'joint names'], ['R', 'reset']],
+    pad: [['L stick', 'move'], ['R stick', 'look'], ['A', 'jump'], ['RT', 'sprint'], ['B', 'crouch'], ['X', 'ride'], ['Green walls', 'climb'], ['Y', 'joint names'], ['Menu', 'reset']],
+    touch: [['Left thumb', 'move'], ['Right thumb', 'look'], ['Buttons', 'jump, sprint, crouch, ride'], ['Green walls', 'climb']],
     kbmRide: [['WASD', 'steer'], ['Space', 'jump, again to fly, hold to climb'], ['C', 'hold to dive'], ['Shift', 'gallop / boost'], ['E', 'get off']],
     padRide: [['L stick', 'steer'], ['A', 'jump, again to fly, hold to climb'], ['B', 'hold to dive'], ['RT', 'gallop / boost'], ['X', 'get off']],
     touchRide: [['Left thumb', 'steer'], ['UP', 'jump, again to fly, hold to climb'], ['DOWN', 'hold to dive'], ['SPRINT', 'boost']]
@@ -431,6 +480,7 @@
     device = d;
     renderHints();
     $('touch').hidden = d !== 'touch';
+    document.body.classList.toggle('touch', d === 'touch');
   }
   setDevice(window.matchMedia && window.matchMedia('(pointer: coarse)').matches ? 'touch' : 'kbm');
 
@@ -477,16 +527,17 @@
 
   /* ---------------------------------------------------------------- PLAYER */
   const P = { pos: new T.Vector3(), vel: new T.Vector3(), yaw: 0, grounded: true, crouch: false, wantCrouch: false,
-              swim: false, visY: 0, coyote: 0, jumpBuffer: 0 };
+              swim: false, climb: null, mantle: null, climbCool: 0, visY: 0, coyote: 0, jumpBuffer: 0 };
   const SWIM_FLOAT = 1.35;   // a swimmer's feet sit this far below the surface; head and shoulders stay out
   const cam = { yaw: Math.PI, pitch: 0.32, dist: TUNE.camDist, target: new T.Vector3(0, 1.2, 0), idle: 0 };
 
   function spawn() {
     P.pos.set(0, 0, 0); P.vel.set(0, 0, 0); P.yaw = 0; P.visY = 0; P.crouch = P.wantCrouch = P.swim = false; P.grounded = true;
+    P.climb = P.mantle = null;
     cam.yaw = Math.PI; cam.pitch = 0.32;
   }
 
-  const bodyH = () => (P.crouch ? TUNE.crouchH : TUNE.standH);
+  const bodyH = () => (P.swim ? 0.8 : P.crouch ? TUNE.crouchH : TUNE.standH);   // a swimmer lies flat
 
   function canStand() {
     for (const s of solids) {
@@ -540,8 +591,84 @@
     }
   }
 
+  /* Climbing. Walk or jump into a green wall to grab it, then the stick moves you up, down and along it.
+     At the top you pull yourself over. Any other ledge you can reach (TUNE.reach above your feet in a jump,
+     TUNE.vault when standing, or the pool rim while swimming) you grab and pull up onto. */
+  function tryGrab(dx, dz) {
+    for (const s of solids) {
+      if (s.ramp || s.edge) continue;
+      const nx0 = clamp(P.pos.x, s.x0, s.x1), nz0 = clamp(P.pos.z, s.z0, s.z1);
+      const ox = P.pos.x - nx0, oz = P.pos.z - nz0, d = Math.hypot(ox, oz);
+      if (d > TUNE.radius + 0.08 || d < 1e-4) continue;
+      const nx = Math.abs(ox) >= Math.abs(oz) ? Math.sign(ox) : 0, nz = nx ? 0 : Math.sign(oz);   // face normal
+      if (dx * nx + dz * nz > -0.5) continue;                                                     // must push into it
+      const rise = s.y1 - P.pos.y;
+      if (s.climb && !P.swim && rise > 1.0 && s.y0 <= P.pos.y + 0.5) {
+        P.climb = { s, nx, nz, phase: 0 };
+        P.vel.set(0, 0, 0); P.crouch = P.wantCrouch = false;
+        return true;
+      }
+      const reach = P.swim ? TUNE.reach : P.grounded ? TUNE.vault : TUNE.reach;
+      if (rise > TUNE.step && rise <= reach && (P.grounded || P.swim || P.vel.y < 3) && headroom(s, nx0 - nx * 0.35, nz0 - nz * 0.35)) {
+        startMantle(nx0 - nx * 0.35, s.y1, nz0 - nz * 0.35, Math.atan2(-nx, -nz));
+        return true;
+      }
+    }
+    return false;
+  }
+  // Nothing sitting on top of the ledge where you would stand up.
+  function headroom(ledge, x, z) {
+    for (const s of solids) {
+      if (s === ledge || x < s.x0 || x > s.x1 || z < s.z0 || z > s.z1) continue;
+      if (s.y0 < ledge.y1 + TUNE.standH && s.y1 > ledge.y1 + 0.05) return false;
+    }
+    return true;
+  }
+  function startMantle(x, y, z, yaw) {
+    P.mantle = { from: P.pos.clone(), to: new T.Vector3(x, y, z), t: 0 };
+    P.yaw = yaw; P.swim = false; P.climb = null; P.vel.set(0, 0, 0);
+  }
+  function updateMantle(dt) {
+    const m = P.mantle;
+    m.t = Math.min(1, m.t + dt / 0.5);
+    const up = Math.min(1, m.t * 1.6), over = clamp((m.t - 0.45) / 0.55, 0, 1);
+    P.pos.set(lerp(m.from.x, m.to.x, over), lerp(m.from.y, m.to.y, up * up * (3 - 2 * up)), lerp(m.from.z, m.to.z, over));
+    P.visY = P.pos.y;
+    if (m.t >= 1) { P.mantle = null; P.grounded = true; P.vel.set(0, 0, 0); }
+  }
+  function updateClimb(dt) {
+    const c = P.climb, s = c.s, R = TUNE.radius;
+    const fx = -c.nx, fz = -c.nz, rx = -fz, rz = fx;   // facing the wall; rx, rz = your right
+    const up = input.my * TUNE.climbUp, side = input.mx * TUNE.climbSide;
+    P.pos.y += up * dt;
+    P.pos.x += rx * side * dt; P.pos.z += rz * side * dt;
+    if (c.nx) { P.pos.z = clamp(P.pos.z, s.z0 + 0.2, s.z1 - 0.2); P.pos.x = (c.nx > 0 ? s.x1 : s.x0) + c.nx * R; }
+    else { P.pos.x = clamp(P.pos.x, s.x0 + 0.2, s.x1 - 0.2); P.pos.z = (c.nz > 0 ? s.z1 : s.z0) + c.nz * R; }
+    P.vel.set(rx * side, up, rz * side);
+    P.yaw = Math.atan2(fx, fz);
+    c.phase += dt * (Math.abs(input.my) + Math.abs(input.mx)) * 5;
+    P.grounded = false;
+    if (P.pos.y + 1.55 >= s.y1) {
+      P.pos.y = s.y1 - 1.55;
+      if (input.my > 0.3) { startMantle(P.pos.x + fx * (R + 0.35), s.y1, P.pos.z + fz * (R + 0.35), P.yaw); return; }
+    }
+    const g = groundBelow(P, R, TUNE.step);
+    if (P.pos.y <= g) {
+      P.pos.y = g;
+      if (input.my < -0.3) { P.climb = null; P.grounded = true; }   // stepped off at the bottom
+    }
+    if (input.jump) {   // kick off backwards
+      P.climb = null; P.vel.set(c.nx * 4.5, 5.5, c.nz * 4.5); P.yaw = Math.atan2(c.nx, c.nz); P.climbCool = 0.4;
+    } else if (input.crouch) {   // let go
+      P.climb = null; P.vel.set(c.nx, 0, c.nz); P.climbCool = 0.5;
+    }
+    P.visY = P.pos.y;
+  }
+
   function updatePlayer(dt) {
     if (input.reset || P.pos.y < -20) spawn();
+    if (P.mantle) return updateMantle(dt);
+    if (P.climb) return updateClimb(dt);
 
     // Crouch toggles; you stay down while something is overhead.
     if (input.crouch && !P.swim) P.wantCrouch = !P.wantCrouch;
@@ -576,13 +703,19 @@
       P.pos.x += P.vel.x * dt / steps; P.pos.z += P.vel.z * dt / steps;
       collideWalls(P, TUNE.radius, bodyH(), TUNE.step);
     }
+    const lim = 40 - TUNE.radius;   // the perimeter walls are only 3 m tall, so keep everyone inside the arena
+    P.pos.x = clamp(P.pos.x, -lim, lim); P.pos.z = clamp(P.pos.z, -lim, lim);
+    P.climbCool = Math.max(0, P.climbCool - dt);
+    if (mag > 0.3 && !P.crouch && P.climbCool === 0 && tryGrab(wx / mag, wz / mag)) return;
 
     // Vertical move: gravity (or floating), ceilings, then the ground.
     const wasGrounded = P.grounded;
     const floatY = WATER_Y - SWIM_FLOAT;
     if (P.swim) {
-      if (input.jump) { P.vel.y = 7.5; P.swim = false; }   // kick up hard enough to climb over the lake rim
-      else P.vel.y = damp(P.vel.y, clamp((floatY - P.pos.y) * 3, -2, 2), 5, dt);
+      // At the surface: jump kicks you up and out. Hold crouch to dive, hold jump to swim back up.
+      const surf = P.pos.y > floatY - 0.3;
+      if (input.jump && surf) { P.vel.y = 7.5; P.swim = false; }
+      else P.vel.y = damp(P.vel.y, input.down ? -2.5 : (input.up && !surf) ? 2.5 : clamp((floatY - P.pos.y) * 3, -2, 2), 5, dt);
     } else P.vel.y -= TUNE.gravity * dt;
     P.pos.y += P.vel.y * dt;
     hitCeiling(P, TUNE.radius, bodyH());
@@ -612,6 +745,8 @@
 
   function pose(dt, t) {
     if (riding) return poseRider(dt, t);
+    if (P.climb) return poseClimb(dt, t);
+    if (P.mantle) return poseMantle(dt, t);
     if (P.swim) return poseSwim(dt, t);
     const sp = Math.hypot(P.vel.x, P.vel.z);
     anim.gait = damp(anim.gait, P.grounded ? clamp(sp / 1.2, 0, 1) : 0, 10, dt);
@@ -714,12 +849,12 @@
 
   // Treading water when still; front crawl when moving.
   function poseSwim(dt, t) {
-    const N = nodes, sp = Math.hypot(P.vel.x, P.vel.z);
+    const N = nodes, sp = Math.hypot(P.vel.x, P.vel.y, P.vel.z);
     anim.swimMove = damp(anim.swimMove || 0, clamp(sp / 1.4, 0, 1), 4, dt);
     anim.phase += dt * Math.PI * 2 * 0.55;
     const m = anim.swimMove, crawl = m > 0.5, ph = anim.phase, tr = t * 2.4;
     for (const j of jointList) j.rotation.set(0, 0, 0);
-    N.pelvis.rotation.set(lerp(0.15, 1.35, m), 0.12 * Math.sin(ph) * m, 0);
+    N.pelvis.rotation.set(lerp(0.15, 1.35, m) + clamp(-P.vel.y * 0.25, -0.4, 0.5) * m, 0.12 * Math.sin(ph) * m, 0);   // nose down to dive
     for (let i = 1; i <= 4; i++) N['spine' + i].rotation.set(lerp(0.02, -0.06, m), 0.05 * Math.sin(ph) * m, 0);
     N.neck.rotation.x = lerp(-0.12, -0.75, m);
     N.head.rotation.x = lerp(-0.1, -0.35, m);
@@ -744,6 +879,47 @@
     rig.position.set(P.pos.x, P.visY, P.pos.z);
     rig.rotation.y = P.yaw;
     N.pelvis.position.y = lerp(1.0, 1.2, m);
+  }
+
+  // On a climbing wall: hands reach up in turn, feet step up, body close to the wall.
+  function poseClimb(dt, t) {
+    const N = nodes, ph = P.climb.phase;
+    for (const j of jointList) j.rotation.set(0, 0, 0);
+    N.pelvis.rotation.x = -0.12;
+    for (let i = 1; i <= 4; i++) N['spine' + i].rotation.x = 0.04;
+    N.neck.rotation.x = -0.25; N.head.rotation.x = -0.25;
+    for (const [S, s] of SIDES) {
+      const a = ph + (s > 0 ? 0 : Math.PI), reachUp = 0.5 + 0.5 * Math.sin(a);
+      N['clavicle' + S].rotation.z = s * 0.15 * reachUp;
+      N['shoulder' + S].rotation.set(-2.3 - 0.5 * reachUp, 0, s * 0.35);
+      N['elbow' + S].rotation.x = -1.1 + 0.8 * reachUp;
+      N['wrist' + S].rotation.x = -0.3;
+      N['hip' + S].rotation.set(-0.35 - 0.7 * (1 - reachUp), 0, s * 0.25);
+      N['knee' + S].rotation.x = 0.5 + 1.0 * (1 - reachUp);
+      N['ankle' + S].rotation.x = -0.25;
+      curlFingers(S, s, 0.9);
+    }
+    rig.position.set(P.pos.x, P.visY, P.pos.z);
+    rig.rotation.y = P.yaw;
+    N.pelvis.position.y = 0.98;
+  }
+
+  // Pulling up onto a ledge: arms push down, a knee comes up onto the edge.
+  function poseMantle(dt, t) {
+    const N = nodes, k = P.mantle.t, push = Math.sin(Math.min(1, k * 1.3) * Math.PI);
+    for (const j of jointList) j.rotation.set(0, 0, 0);
+    N.pelvis.rotation.x = 0.5 * push;
+    N.neck.rotation.x = -0.3 * push;
+    for (const [S, s] of SIDES) {
+      N['shoulder' + S].rotation.set(lerp(-2.6, -0.4, k), 0, s * 0.3);
+      N['elbow' + S].rotation.x = -1.2 * push;
+      N['hip' + S].rotation.x = s > 0 ? -1.4 * push : -0.3 * push;
+      N['knee' + S].rotation.x = s > 0 ? 1.8 * push : 0.6 * push;
+      curlFingers(S, s, 0.7);
+    }
+    rig.position.set(P.pos.x, P.visY, P.pos.z);
+    rig.rotation.y = P.yaw;
+    N.pelvis.position.y = lerp(0.95, 1.0, k);
   }
 
   // Sitting astride the mount's back, leaning in with speed and in flight.
@@ -1094,16 +1270,97 @@
     membrane.geometry.computeVertexNormals();
   }
 
-  // Ride prompt, touch buttons and hints follow whether you are near the mount or on it.
-  let rideUI = '';
+  /* ---------------------------------------------------------------- GOALS
+     Rings to pass through (in the sky for the mount, in the water for swimming) and flags on high tops.
+     Either skeleton can collect them. */
+  const RINGS = [], FLAGS = [];
+  const GOAL = 0xffb020, GOT = 0x45c46a;
+  function addRing(x, y, z, r, toward) {
+    const mesh = new T.Mesh(new T.TorusGeometry(r, Math.max(0.09, r * 0.07), 8, 40),
+      new T.MeshStandardMaterial({ color: GOAL, emissive: 0x5a3a00, roughness: 0.4, transparent: true, opacity: 1 }));
+    mesh.position.set(x, y, z);
+    if (toward) mesh.rotation.y = Math.atan2(toward[0] - x, toward[2] - z);   // the hole faces the next ring
+    scene.add(mesh);
+    RINGS.push({ mesh, r, got: false });
+  }
+  function addFlag(x, y, z) {
+    const g = new T.Group();
+    const m = new T.MeshStandardMaterial({ color: GOAL, emissive: 0x5a3a00, roughness: 0.5 });
+    const pole = new T.Mesh(new T.CylinderGeometry(0.04, 0.04, 1.6, 6), new T.MeshStandardMaterial({ color: 0x2b3138 }));
+    pole.position.y = 0.8;
+    const cloth = new T.Mesh(new T.BoxGeometry(0.6, 0.38, 0.03), m);
+    cloth.position.set(0.3, 1.38, 0);
+    pole.castShadow = cloth.castShadow = true;
+    g.add(pole, cloth); g.position.set(x, y, z);
+    scene.add(g);
+    FLAGS.push({ g, cloth, got: false });
+  }
+  (function placeGoals() {
+    // Sky rings, in route order, each facing the next.
+    const sky = [[0, 12, -2], [22, 14, -16], [34, 20, -30], [8, 18, -34], [-20, 22, -27], [-34, 16, -6],
+                 [-30, 24, 20], [-10, 30, 32], [16, 26, 26], [30, 10, 22]];
+    sky.forEach((q, i) => addRing(q[0], q[1], q[2], 3, sky[(i + 1) % sky.length]));
+    // Swim rings: on the surface, in the channel tunnel, and under the lake arch.
+    addRing(-35, -1.0, 12, 1.4, [-35, -1, 22]);
+    addRing(-35, -3.3, 22, 1.2, [-35, -1, 32]);
+    addRing(-35, -1.0, 32, 1.4, [-35, -1, 40]);
+    addRing(34, -0.8, 20, 1.6, [30, -5, 31]);
+    addRing(30, -5.0, 31, 1.8, [30, -5, 40]);
+    // Flags on the high places.
+    addFlag(-34, 4, -34.8); addFlag(-27, 7, -34.8); addFlag(-20, 11, -34.8);   // climbing towers
+    addFlag(-2.5, 5.8, -35); addFlag(19.5, 5, 25.4);                          // jump course tower, diving tower
+    addFlag(35.5, 10, -10); addFlag(26, 3, 9);                                // mount steps, end of the gallop run
+    addFlag(12, 10, 33); addFlag(-20, 16, 28); addFlag(-4, 23, 22);           // the two towers, the sky ledge
+  })();
+
+  const centre = new T.Vector3();
+  let toastTimer = 0;
+  function toast(text) {
+    const el = $('toast');
+    el.textContent = text; el.hidden = false; toastTimer = 1.8;
+  }
+  function updateGoals(dt, t) {
+    if (riding) centre.copy(mountRoot.position); else centre.set(P.pos.x, P.visY + 1.0, P.pos.z);
+    const slack = riding ? 1.4 : 0.5;
+    for (const r of RINGS) {
+      if (r.got) continue;
+      if (centre.distanceTo(r.mesh.position) < r.r + slack) {
+        r.got = true;
+        r.mesh.material.color.setHex(GOT); r.mesh.material.emissive.setHex(0x0f3a1c); r.mesh.material.opacity = 0.35;
+        toast('Ring ' + RINGS.filter((q) => q.got).length + ' of ' + RINGS.length);
+      }
+    }
+    for (const f of FLAGS) {
+      f.cloth.rotation.y = 0.25 * Math.sin(t * 3 + f.g.position.x);
+      if (f.got) continue;
+      const fx = f.g.position.x - centre.x, fz = f.g.position.z - centre.z, fy = f.g.position.y + 0.8 - centre.y;
+      if (Math.hypot(fx, fz) < (riding ? 2.6 : 1.4) && Math.abs(fy) < (riding ? 2.5 : 1.6)) {
+        f.got = true;
+        f.cloth.material.color.setHex(GOT); f.cloth.material.emissive.setHex(0x0f3a1c);
+        toast('Flag ' + FLAGS.filter((q) => q.got).length + ' of ' + FLAGS.length);
+      }
+    }
+    if (toastTimer > 0) { toastTimer -= dt; if (toastTimer <= 0) $('toast').hidden = true; }
+  }
+
+  // Prompts, touch buttons and hints follow what you are doing.
+  const KEYS = { kbm: { jump: 'Space', down: 'C', ride: 'E' }, pad: { jump: 'A', down: 'B', ride: 'X' }, touch: { jump: 'JUMP', down: 'CROUCH', ride: 'RIDE' } };
+  let uiKey = '';
   function updateRideUI() {
     const st = riding ? 'riding' : nearMount() ? 'near' : '';
-    if (st + device === rideUI) return;
-    rideUI = st + device;
+    const ctx = riding ? '' : P.climb ? 'climb' : P.swim ? 'swim' : st;
+    if (st + ctx + device === uiKey) return;
+    uiKey = st + ctx + device;
     renderHints();
+    const k = KEYS[device], key = (x) => '<span class="key">' + x + '</span>';
     const prompt = $('prompt');
-    prompt.hidden = st !== 'near' || device === 'touch';
-    prompt.innerHTML = '<span class="key">' + (device === 'pad' ? 'X' : 'E') + '</span> Ride the ocelot';
+    const text = {
+      near: device === 'touch' ? '' : key(k.ride) + ' Ride the ocelot',
+      climb: 'Move to climb · ' + key(k.jump) + ' jump off · ' + key(k.down) + ' let go',
+      swim: 'Hold ' + key(k.down) + ' to dive · ' + key(k.jump) + ' swim up or jump out · swim into the edge to climb out'
+    }[ctx] || '';
+    prompt.hidden = !text;
+    prompt.innerHTML = text;
     $('bRide').hidden = !st;
     $('bRide').textContent = riding ? 'GET OFF' : 'RIDE';
     $('bJump').textContent = riding ? 'UP' : 'JUMP';
@@ -1170,6 +1427,7 @@
     pose(dt, now / 1000);
     poseMount(dt, now / 1000);
     updateRideUI();
+    updateGoals(dt, now / 1000);
     updateCamera(dt);
     renderer.render(scene, camera);
     if (showLabels) updateLabels();
@@ -1183,14 +1441,16 @@
           : M.state === 'swim' ? (M.pos.y < WATER_Y - MT.floatDepth - 0.5 ? 'diving' : 'swimming')
           : !M.grounded ? 'leaping' : sp > 8 ? 'gallop' : sp > 0.5 ? 'walk' : 'standing');
       } else {
-        state = P.swim ? 'swimming' : !P.grounded ? 'air' : P.crouch ? 'crouch' : sp > 5 ? 'sprint' : sp > 0.3 ? 'jog' : 'idle';
+        state = P.climb ? 'climbing' : P.mantle ? 'pulling up' : P.swim ? (P.pos.y < WATER_Y - SWIM_FLOAT - 0.4 ? 'diving' : 'swimming') : !P.grounded ? 'air' : P.crouch ? 'crouch' : sp > 5 ? 'sprint' : sp > 0.3 ? 'jog' : 'idle';
       }
       statsEl.textContent = JOINT_COUNT + ' + ' + MOUNT_JOINTS + ' joints · ' + state + ' · ' + sp.toFixed(1) + ' m/s';
+      $('goals').textContent = 'Rings ' + RINGS.filter((q) => q.got).length + ' / ' + RINGS.length +
+        ' · Flags ' + FLAGS.filter((q) => q.got).length + ' / ' + FLAGS.length;
     }
     requestAnimationFrame(frame);
   }
   spawn();
-  window.greybox = { player: P, mount: M, mountAnim: MA, camera: cam, nodes, mountNodes: MN, tune: TUNE, solids, lake: LAKE,
+  window.greybox = { player: P, mount: M, mountAnim: MA, camera: cam, nodes, mountNodes: MN, tune: TUNE, solids, lake: LAKE, rings: RINGS, flags: FLAGS,
                      get riding() { return riding; } };   // for poking at from the console
   requestAnimationFrame(frame);
 })();

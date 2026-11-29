@@ -13,6 +13,28 @@ A grey box test level with a 77-joint skeleton you can run around in. Open `inde
 | Joint names | J | Y | Joint names button |
 | Reset | R | Menu | Reset button |
 
+## Climbing, swimming and diving on foot
+
+- **Green walls are climbable.** Walk or jump into one to grab it; the stick climbs up, down and along it.
+  Push up at the top to pull yourself over. Jump kicks you off backwards; crouch lets go.
+- **Ledges:** walk into anything up to 1.3 m tall to vault onto it; jump at anything up to 2.25 m above your feet
+  to grab the edge and pull up. Swim into a pool edge to climb out.
+- **Diving:** while swimming, hold crouch (C / B / CROUCH) to dive and jump to swim back up.
+
+## Where to go
+
+| Area | Where | What's there |
+| --- | --- | --- |
+| Climbing gym | south-west | green towers 4, 7 and 11 m tall, a 12 m wall to climb along, ledges from 1.2 to 2.4 m |
+| Jump course | south | posts with 1.5 to 3.5 m gaps, stepping stones in the air, a green tower at the end |
+| Mount course | east | five 2 m steps up to 10 m, and a gallop run of 3 m platforms with 5, 8 and 11 m gaps |
+| Lake | north-east | beach ramp, an arch to dive under, a green diving tower with a board |
+| Swim channel | north-west | 4 m deep, with a wall across it you have to dive under |
+| Sky | everywhere | 10 rings in a loop, two towers (the shorter one is green) and a ledge 22 m up |
+
+15 rings (10 in the sky, 5 in the water) and 10 flags on high tops count toward the tally in the top-left panel.
+Either skeleton can collect them.
+
 ## The mount
 
 The giant flying ocelot from the rig sheets waits near the lake. Walk up to it and press ride.
@@ -45,7 +67,8 @@ Left joints are blue, right are red, the spine is amber.
 Everything is in `greybox.js`, in labelled sections:
 
 - `TUNE` – speeds, jump, gravity, step height, camera
-- `buildLevel()` – the level, made of `box(x, y, z, w, h, d)` and `ramp(...)` calls; one grid tile is 1 m
+- `buildLevel()` – the level, made of `box(x, y, z, w, h, d)`, `climbBox(...)` (green, climbable), `ramp(...)` and
+  `pool(...)` calls; one grid tile is 1 m. `placeGoals()` holds the ring and flag positions
 - the `J(...)` list – the skeleton: joint name, parent, offset from the parent in metres
 - `pose()` – the procedural idle / walk / sprint / crouch / jump animation, one rotation per joint;
   `poseSwim()` and `poseRider()` for swimming and riding
