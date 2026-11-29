@@ -395,6 +395,26 @@ body.dev-pad #menu .padhint,body.dev-keys #menu .padhint{display:block}
 .ledger .purse{transform:none;font:600 clamp(11px,3.1vh,15px) var(--ui);font-style:normal;letter-spacing:.2em}
 .ledger .up b{font:600 clamp(11px,3vh,15px) var(--ui);font-style:normal;color:var(--ink);letter-spacing:.12em}
 .ledger .up i{color:var(--red)}
+/* a phone held sideways: the notebook's lists scroll, and CLOSE stays on screen */
+@media (orientation:landscape) and (max-height:420px){
+  #menu .card.nb{padding:8px 14px 10px}
+  #menu .card.nb h2{font-size:clamp(18px,7vh,24px);margin:0 0 4px}
+  #menu .nb .cols{max-height:calc(100vh - 140px)}
+  #menu .nb .tabs{margin-bottom:4px}
+  #menu .nb .foot{margin-top:4px}
+}
+/* a small phone held sideways: the crossing in one screen, GO ON included, without scrolling */
+@media (orientation:landscape) and (max-height:340px){
+  #menu .card.ledger{padding:8px 14px 10px}
+  #menu .card.ledger h2{font-size:22px;margin:0 0 2px}
+  .card.ledger>p{display:none}
+  .ledger .purse{margin:0 0 4px}
+  .ledger .ups{gap:2px 12px}
+  .ledger .up{padding:1px 0}
+  .ledger .up small{font-size:9px;line-height:1.1}
+  .ledger .row{flex-wrap:nowrap;gap:8px;margin-top:6px}
+  .ledger .row .mbtn{min-width:0;flex:1;padding:6px 4px;font-size:11px;letter-spacing:.08em;margin:0}
+}
 #rotate{background:var(--glass);color:var(--paper);border:1px solid var(--rule);box-shadow:none;font:600 12px var(--ui);font-style:normal;letter-spacing:.14em}
 #menu .padhint{font-family:var(--ui);letter-spacing:.16em}
 
@@ -484,7 +504,7 @@ body.dev-pad #menu .padhint,body.dev-keys #menu .padhint{display:block}
 <script>
 'use strict';
 /* SECOND CHANCE - core: namespace, maths, tunables. */
-const SC = window.SC = { V: '0.21.0' };
+const SC = window.SC = { V: '0.22.0' };
 
 SC.clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 SC.lerp = (a, b, t) => a + (b - a) * t;

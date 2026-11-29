@@ -483,6 +483,7 @@ From the `second-chance/` folder, after building (needs Node and Playwright):
 | `P2=1 node tests/playthrough.js ember` (with `PAD=1`, `PAD=ps`, `DIFF=hard`, `SKILL=0`, `BURN=1`) | Part Two start to finish: Saturday (the dawn, Nell, the tail, the chapel, the crypt fight, both side jobs, the end card), then Sunday (the diner, Hask, Pruitt on Tommy's word, Josie, the key and the paddles, the loading, the Almoner, the bank, Mercy, Tally, the end of Part Two) |
 | `node tests/sweep.js [out.json]` (`SWEEP=part1,diner` for some) | Walks every place you can stand in every area of both parts, lets the camera settle from four sides, and counts views with the lens in a wall, too close, looking nearly straight down, or with Dez hidden by something solid or drawn; and anyone standing inside a wall |
 | `node tests/athletics.js [shotsDir]` | The moves without buttons and the new fight moves, with the real controls: a vault over the diner counter, onto a car roof, never over the canal railing, the sprint and slide into three Hollows, the stomp, the spin kick, a roll out of a fall |
+| `node tests/phone_ui.js [shotsDir]` | The crossing, the wagers, the conversation with all seven rumours, the notebook and a long note on two phone sizes held sideways; fails if anything runs off the screen or a card has to scroll |
 | `node tests/rumours.js` | The rumours about Tally's employer: three heard on Friday, carried into Saturday, the notebook card, and the whole conversation with Tally on Sunday, all seven put to him |
 | `node tests/street.js` | Walks up to every pair of townsfolk on Saturday, after the crypt, on Sunday and after the end, and checks each pair has something new to say and nobody stands in a wall or in someone else |
 | `SUN=1 node tests/playthrough.js ember` | Sunday alone, from the end of a Saturday without Tommy, so Pruitt needs the envelopes from the bridge cabin |
@@ -505,7 +506,13 @@ Every pushed version also goes to the game's own Claude link and to the North Co
 [RELEASE.md](RELEASE.md); `tools/arcade.py` stages the arcade update from the arcade's own records, so only this
 game changes there.
 
-## What was and was not tested (Nov 29 2026, v0.21)
+## What was and was not tested (Nov 29 2026, v0.22)
+
+- `tests/phone_ui.js` at 740×360 and 568×320: passes; it failed on v0.21 for the crossing at 568×320 and the
+  notebook at both sizes. The screenshots were looked at.
+- Not tested: phones held upright (the game asks to be turned sideways), and real phone browsers.
+
+## Earlier: what was tested for v0.21
 
 - Friday on an Xbox controller with Shade, the run that stopped at Otis about half the time: three in a row pass.
   The cause was found by logging the moment of the press: Dez was in the air coming off a crate stack, and the press

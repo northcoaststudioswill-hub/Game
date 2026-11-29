@@ -1,5 +1,16 @@
 # Second Chance: changelog
 
+## v0.22.0 (Nov 29 2026): fits on a small phone
+
+- **The crossing fits on a small phone held sideways.** Since the WAGERS button came in, at 568×320 the buttons to
+  change path and to GO ON had fallen off the bottom of the card, and you had to scroll the card to find the way out.
+  On short screens it now drops the subtitle, tightens the rows, and puts all four buttons on one line.
+- **The notebook's CLOSE stays on screen** on a phone held sideways; the lists inside scroll instead. (This one was
+  older than today.)
+- New test: `tests/phone_ui.js` opens the crossing, Tally's wagers, the conversation with all seven rumours, the
+  notebook and a long note at 740×360 and 568×320, photographs them, and fails if anything runs off the screen or a
+  card has to scroll.
+
 ## v0.21.0 (Nov 29 2026): fixes and polish
 
 - **LOOK / TALK pressed in mid-air now works.** A press made while hopping down off something (a crate, a kerb, a
