@@ -246,9 +246,13 @@
   gfx.floatText = function (x, y, z, str, color, big) {
     const host = document.getElementById('floaters'); if (!host) return;
     const el = document.createElement('div'); el.className = 'ft' + (big ? ' big' : ''); el.textContent = str; el.style.color = color || '#fff'; host.appendChild(el);
-    let lift = 0; for (const o of floats) if (o.t < 0.5 && Math.abs(o.x - x) < 1.3 && Math.abs(o.z - z) < 1.3) lift += 0.62;       // words that land together stack instead of printing over each other
+    // words that land together stack above where the others are NOW (they rise as they go), and only the newest four near one fighter stay
+    const near = floats.filter(o => Math.abs(o.ox - x) < 1.3 && Math.abs(o.z - z) < 1.3);
+    while (near.length > 3) { const old = near.shift(); old.el.remove(); floats.splice(floats.indexOf(old), 1); }
+    const ppu = Math.max(4, Math.abs(gfx.project(x, y + 1, z).y - gfx.project(x, y, z).y)), h = el.offsetHeight || 20;       // pixels per world unit up the screen, so the gap is a line of text at any zoom
+    let top = -1e9; for (const o of near) top = Math.max(top, o.y + ((o.el.offsetHeight || 20) / 2 + h / 2 + 2) / ppu);
     if (floats.length > 9) { const old = floats.shift(); old.el.remove(); }
-    const f = { el, x: x + (Math.random() - 0.5) * 0.5, y: y + Math.min(2.6, lift), z, t: 0, life: big ? 1.3 : 0.9 }; floats.push(f);
+    const f = { el, ox: x, x: x + (Math.random() - 0.5) * 0.16, y: Math.max(y, top), z, t: 0, life: big ? 1.3 : 0.9 }; floats.push(f);
     const p0 = gfx.project(f.x, f.y, f.z); el.style.transform = 'translate(' + p0.x.toFixed(1) + 'px,' + p0.y.toFixed(1) + 'px) translate(-50%,-50%)';       // start where it belongs, not in the corner
   };
   gfx.updateFloats = function (dt) {

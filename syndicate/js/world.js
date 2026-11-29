@@ -66,10 +66,10 @@
     s.fog = new T.Fog(0x07060a, 76, 112);
     const inOct = (x, z, m) => Math.abs(x) < AR + m && Math.abs(z) < AR + m && Math.abs(x) + Math.abs(z) < 1.5 * AR + m;
     const cells = [], bloodTint = new T.Color(1.15, 0.62, 0.58);
-    for (let x = -10; x <= 10; x++) for (let z = -10; z <= 10; z++) if (inOct(x, z, 0.75)) cells.push({ x, z, y: Math.abs(x) < AR * 0.84 - 0.4 && Math.abs(z) < AR * 0.84 - 0.4 && Math.abs(x) + Math.abs(z) < 1.5 * AR * 0.84 - 0.6 ? -0.07 : 0, tint: null });
+    for (let x = -10; x <= 10; x++) for (let z = -10; z <= 10; z++) if (inOct(x, z, 0.75)) cells.push({ x, z, y: Math.abs(x) < AR * 0.93 - 0.4 && Math.abs(z) < AR * 0.93 - 0.4 && Math.abs(x) + Math.abs(z) < 1.5 * AR * 0.93 - 0.6 ? -0.07 : 0, tint: null });
     tiles(s, cells, 'stone', [0.4, 0.37, 0.35]);
-    { // the fighting ground is sand: raked, scuffed and stained, laid inside a border of dark flagstones with an iron gutter round it
-      const k = 0.84, V0 = [[AR, -AR / 2], [AR, AR / 2], [AR / 2, AR], [-AR / 2, AR], [-AR, AR / 2], [-AR, -AR / 2], [-AR / 2, -AR], [AR / 2, -AR]], sh = new T.Shape(); V0.forEach((v, i) => { const x = v[0] * k, y = -v[1] * k; if (i) sh.lineTo(x, y); else sh.moveTo(x, y); });
+    { // the fighting ground is sand: raked, scuffed and stained, laid inside a border of dark flagstones with an iron gutter round it. The sand reaches as far as a fighter can stand, so the fight never spills past the drawn edge
+      const k = 0.93, V0 = [[AR, -AR / 2], [AR, AR / 2], [AR / 2, AR], [-AR / 2, AR], [-AR, AR / 2], [-AR, -AR / 2], [-AR / 2, -AR], [AR / 2, -AR]], sh = new T.Shape(); V0.forEach((v, i) => { const x = v[0] * k, y = -v[1] * k; if (i) sh.lineTo(x, y); else sh.moveTo(x, y); });
       const geo = new T.ShapeGeometry(sh), uv = geo.attributes.uv, pos = geo.attributes.position; for (let i = 0; i < uv.count; i++) uv.setXY(i, pos.getX(i) / (AR * 2) + 0.5, pos.getY(i) / (AR * 2) + 0.5);
       const sd = new T.Mesh(geo, new T.MeshLambertMaterial({ map: sand(), color: 0xc4aa84, polygonOffset: true, polygonOffsetFactor: -1 })); sd.rotation.x = -Math.PI / 2; sd.position.y = 0.007; sd.receiveShadow = true; s.add(sd);
       const iron2 = gfx.lambert(0x141214); for (let i = 0; i < 8; i++) { const a = V0[i], b = V0[(i + 1) % 8], mx = (a[0] + b[0]) / 2 * k, mz = (a[1] + b[1]) / 2 * k, dx = b[0] - a[0], dz = b[1] - a[1], g2 = box(Math.hypot(dx, dz) * k + 0.1, 0.03, 0.16, iron2, mx, 0.012, mz, s); g2.rotation.y = -Math.atan2(dz, dx); g2.castShadow = false; } }

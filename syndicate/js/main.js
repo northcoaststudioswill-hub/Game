@@ -209,14 +209,24 @@
     }
     if (!place) return;
     const hide = G.ui.isOpen() || !!G.placing || !!G.talk;
+    const tb = $('topbar'), top0 = tb && tb.offsetHeight ? tb.getBoundingClientRect().bottom + 4 : 0, placed = [];
+    // names are laid out most important first: the one you are at, the goal, then by distance. A name off the screen is not drawn
+    // (except the goal, which slides in to the edge), and a name that would land on another one moves down a line or is left out
+    const order = place.spots.map((sp, i) => i).sort((a, b) => { const r = i => { const sp = place.spots[i]; return sp === near ? 0 : G.goalSpot && G.goalSpot() === sp ? 1 : sp.badge && sp.badge() ? 2 : 3 + Math.hypot(sp.x - W.walker.x, sp.z - W.walker.z) / 100; }; return r(a) - r(b); });
+    order.forEach(i => { const sp = place.spots[i], el = tagEls[i], p = gfx.project(sp.x, sp.y, sp.z), w = el._w = el.offsetWidth || el._w || 80, h = el._h = el.offsetHeight || el._h || 18, hw = w / 2 + 6, keep = sp === near || (G.goalSpot && G.goalSpot() === sp);
+      const vis = keep || Math.hypot(sp.x - W.walker.x, sp.z - W.walker.z) < 4.4 || !!(sp.badge && sp.badge()) || document.body.classList.contains('allplaces');       // a faded-out name takes no room
+      const off = p.x < -w / 2 || p.x > innerWidth + w / 2 || p.y < top0 || p.y > innerHeight - 8;
+      let px = hw * 2 < innerWidth ? Math.max(hw, Math.min(innerWidth - hw, p.x)) : p.x, py = Math.max(top0 + h / 2, p.y), ok = !off || keep;
+      if (ok && vis) { let tries = 0; const hits = () => placed.some(q => Math.abs(q.x - px) < (q.w + w) / 2 + 2 && Math.abs(q.y - py) < (q.h + h) / 2 + 1);
+        while (hits() && tries < 2) { py += h + 2; tries++; } if (hits() && !keep) ok = false; }
+      el._lay = ok; if (ok) { if (vis) placed.push({ x: px, y: py, w, h }); el.style.transform = 'translate(' + px.toFixed(0) + 'px,' + py.toFixed(0) + 'px) translate(-50%,-50%)'; } });
     place.spots.forEach((sp, i) => {
-      const p = gfx.project(sp.x, sp.y, sp.z), el = tagEls[i];
-      { const hw = (el.offsetWidth || 0) / 2 + 6, px = hw * 2 < innerWidth ? Math.max(hw, Math.min(innerWidth - hw, p.x)) : p.x; el.style.transform = 'translate(' + px.toFixed(0) + 'px,' + p.y.toFixed(0) + 'px) translate(-50%,-50%)'; }       // a name near the edge slides in rather than being cut off
+      const el = tagEls[i];
       // a name only when you are close to it; a small marker from further off, and only where there is a reason to go
       const locked = sp.x < -50 || !!(sp.isLocked && sp.isLocked()), wk = W.walker, close = sp === near || Math.hypot(sp.x - wk.x, sp.z - wk.z) < 4.4, badge = !!(sp.badge && sp.badge()), goal = !!(G.goalSpot && G.goalSpot() === sp);
       el.classList.toggle('near', sp === near); el.classList.toggle('far', !close); el.classList.toggle('goal', goal); el.classList.toggle('badge', badge);
       el.classList.toggle('shut', locked); el.style.zIndex = sp === near ? 3 : close ? 2 : goal || badge ? 1 : 0;
-      el.style.display = hide || sp.x < -50 ? 'none' : '';       // names stay on: small from a distance, full size up close
+      el.style.display = hide || sp.x < -50 || !el._lay ? 'none' : '';       // names stay on: small from a distance, full size up close
     });
   }
 

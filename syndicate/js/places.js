@@ -473,7 +473,8 @@
     cam.vh += ((gfx.portrait ? pl.zoom[1] : pl.zoom[0]) - cam.vh) * kk;
     pl.update(t, dt);
     let near = null, best = 1e9;
-    pl.spots.forEach(sp => { const dd = Math.hypot(sp.x - walker.x, sp.z - walker.z); if (dd < sp.r && dd < best) { best = dd; near = sp; } });
+    const tgt = walker.target && walker.target.act ? walker.target : null;       // on the way to a place you picked, only that place offers its button: stalls passed on the way do not flash theirs under your thumb
+    pl.spots.forEach(sp => { if (tgt && sp !== tgt) return; const dd = Math.hypot(sp.x - walker.x, sp.z - walker.z); if (dd < sp.r && dd < best) { best = dd; near = sp; } });
     return near;
   };
 })();
