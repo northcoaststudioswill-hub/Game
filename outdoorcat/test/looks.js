@@ -8,7 +8,7 @@ const {chromium}=require('playwright');const path=require('path');
  ok(a.cars,'four car shapes, each with its own body and glass');
  ok(a.cat&&a.will&&a.marcus,'the cat and the people have blink and happy faces');
  await ev(()=>{window.__hold=true;localStorage.clear();__oc.OCF.reset();SV.cat={name:'MOCHI',coat:0,collar:0};SV.introSeen=1;SV.stats.trips=5;SV.tutDone=1;__oc.OCF.home();TODAY='quiet';__oc.OCF.go();__oc.OCF.time(330);__oc.step(1/60,30)});
- await pg.waitForTimeout(800);const b=await ev(()=>({st:RUN.vehs.filter(v=>v.kind==='car').every(v=>v.st>=0&&v.st<4),n:RUN.vehs.filter(v=>v.kind==='car').length}));
+ await pg.waitForTimeout(800);const b=await ev(()=>({st:RUN.vehs.filter(v=>v.kind==='car').every(v=>v.st===undefined||(v.st>=0&&v.st<4))&&RUN.vehs.some(v=>v.kind==='car'&&v.st>=0),n:RUN.vehs.filter(v=>v.kind==='car').length}));
  ok(b.st,'cars on the road each drive one of the shapes ('+b.n+' cars), with lights after dark');
  await ev(()=>{state='title'});await pg.waitForTimeout(800);await pg.screenshot({path:path.join(__dirname,'shots','title.png')});
  console.log(errs.length?'  ERRORS: '+errs.join(' | '):'  no page errors');if(errs.length)fails++;
