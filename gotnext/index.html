@@ -213,7 +213,7 @@ body.fitcheck #whud,body.fitcheck #emobar,body.fitcheck #prompt,body.fitcheck #k
   <div class="tbtn" id="tA">PASS</div><div class="tbtn" id="tB">SHOOT</div><div class="tbtn" id="tLT">POST</div><div class="tbtn off" id="tPK">PICK</div><div class="tbtn" id="tMenu">≡</div><div class="tbtn" id="tPL">PLAY</div><div id="playChips"><b data-play="iso">ISO</b><b data-play="pnr">PICK &amp; ROLL</b><b data-play="cut">CUTTER</b></div>
 </div>
 <div id="whud"><div><span class="chip">HC <b id="wvc">0</b></span><span class="chip rep"><b id="wrank">—</b></span><span class="chip" id="wonline" style="display:none"></span></div><div id="repbar"><i></i></div><div id="wtag"></div><div id="goal"><i>➤</i><span></span></div></div>
-<div id="emobar"><button data-em="wave" title="1">👋</button><button data-em="dance" title="2">💃</button><button data-em="sit" title="3">🪑</button><button data-em="cheer" title="4">🙌</button><button data-em="celeb" title="5">🏆</button><button data-em="thumbs" title="6 · lil Bottie: 3:14 AM">👍</button><button data-em="roof" title="7 · lil Bottie: on the roof">🔥</button><button data-em="chat" title="T">💬</button></div>
+<div id="emobar"><button data-em="wave" title="1">👋</button><button data-em="dance" title="2">💃</button><button data-em="sit" title="3">🪑</button><button data-em="cheer" title="4">🙌</button><button data-em="celeb" title="5">🏆</button><button data-em="thumbs" title="6 · lil Bottie: 3:14 AM">👍</button><button data-em="roof" title="7 · lil Bottie: on the roof">🔥</button><button data-em="chat" title="T">💬</button><button data-em="map" title="M · map">🗺</button></div>
 <div id="prompt"></div>
 <div id="keys"></div>
 <div id="hud">
@@ -249,7 +249,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 (function(){
 // GOT NEXT — data: everything a designer would want to edit lives here.
 'use strict';
-const VERSION = '0.23.0';
+const VERSION = '0.24.0';
 // The brand in one place. Rename the game here and the title, signs, codes and docs strings follow.
 const BRAND = {
   name: 'GOT NEXT', a: 'GOT', b: 'NEXT', code: 'GN',
@@ -5427,6 +5427,37 @@ function buildPit() {
   W.bounds = [-9.2, 9.2, -4.6, 9.6]; W.camBox = [-9.7, 9.7, -5.4, 10.2];
 }
 
+// ---------- the map (M, the 🗺 button, or View on a controller): where everything is, walk there, jump there, or travel ----------
+const PLACE_NAME = { hub: 'THE BLOCK', pit: 'THE CAGES', crib: 'MY CRIB', room: 'MY ROOM', ave: 'THE AVENUE' };
+const TRAVEL = [['hub', 'THE BLOCK', () => enterWorld('hub', 0, -8.4, 0)], ['pit', 'THE CAGES', () => enterWorld('pit', 0, 7, Math.PI)], ['crib', 'MY CRIB', () => enterWorld('crib', 0, 19.2, Math.PI)]];
+function mapPlaces() {      // the labelled spots of this place, cleaned up (no TALK / CHALLENGE / per-person prompts), nearest first
+  const seen = new Set(), me = W.me, out = [];
+  for (const s of W.spots) { const n = String(s.label || '').replace(/\s*\(.*?\)\s*/g, ' ').replace(/·.*$/, '').trim().toUpperCase(); if (!n || /^(TALK|CHALLENGE|LIKE|♥)/.test(n) || seen.has(n)) continue; seen.add(n); out.push({ n, x: s.x, z: s.z, d: Math.hypot(s.x - me.x, s.z - me.z), s }); }
+  return out.sort((a, b) => a.d - b.d);
+}
+function mapSvg(list) {
+  const B = W.bounds, w = B[1] - B[0], h = B[3] - B[2], me = W.me, f = me.face, pad = 1.2;
+  let g = `<svg viewBox="${B[0] - pad} ${B[2] - pad} ${w + pad * 2} ${h + pad * 2}" style="width:100%;max-height:46vh;background:#121218;border:1px solid var(--line);border-radius:10px;display:block">`
+    + `<rect x="${B[0]}" y="${B[2]}" width="${w}" height="${h}" fill="#1c1c24" stroke="#3a3a46" stroke-width="0.15"/>`;
+  for (const s of W.solids) g += `<rect x="${s[0]}" y="${s[2]}" width="${s[1] - s[0]}" height="${s[3] - s[2]}" fill="#2e2e3a"/>`;
+  for (const [x, z, r] of (W.rounds || [])) g += `<circle cx="${x}" cy="${z}" r="${r}" fill="#2e2e3a"/>`;
+  list.forEach((p, i) => { const fs = Math.max(0.55, Math.min(w, h) / 30); const rt = p.x > B[0] + w * 0.62; g += `<circle cx="${p.x}" cy="${p.z}" r="${fs * 0.55}" fill="var(--gold)"/><text x="${p.x + (rt ? -fs * 0.8 : fs * 0.8)}" y="${p.z + fs * 0.35}" text-anchor="${rt ? 'end' : 'start'}" font-size="${fs}" fill="#ece9e2" font-family="sans-serif" font-weight="700">${esc(p.n.slice(0, 18))}</text>`;      /* right-hand side: label to the left of the dot */ });
+  g += `<circle cx="${me.x}" cy="${me.z}" r="0.7" fill="var(--heat)" stroke="#fff" stroke-width="0.15"/><line x1="${me.x}" y1="${me.z}" x2="${me.x + Math.sin(f) * 1.6}" y2="${me.z + Math.cos(f) * 1.6}" stroke="#fff" stroke-width="0.25"/>`;
+  return g + `</svg>`;
+}
+function uiMap() {
+  if (!W || W.fc || W.build) return; W.me.vx = W.me.vz = 0;
+  openPanel(() => {
+    const list = mapPlaces(), here = PLACE_NAME[W.kind] || 'HERE';
+    let h = `<div class="ph"><h2>MAP · ${esc(W.visit ? W.visit.name + "'S CRIB" : here)}</h2>${Btn('✕', uiClose, 'alt sm')}</div><div class="pb">` + mapSvg(list) + `<p class="mu" style="margin:6px 0">You are the red dot. GO walks you there with the arrow; ⚡ puts you there now.</p>`;
+    h += `<div class="cat">HERE</div>` + list.map(p => `<div class="card"><div class="row" style="flex-wrap:wrap"><div class="g"><h3>${esc(p.n)}</h3><p class="mu">${p.d < 2.5 ? 'right here' : Math.round(p.d) + ' m'}</p></div>`
+      + Btn('GO', () => { uiClose(); W.auto = { x: p.x, z: p.z, n: p.n }; sfx('ui'); }, 'sm', p.d < 2.5) + Btn('⚡', () => { uiClose(); const a = Math.atan2(W.me.x - p.x, W.me.z - p.z); W.me.x = p.x + Math.sin(a) * 1.2; W.me.z = p.z + Math.cos(a) * 1.2; W.me.face = a + Math.PI; W.camInit = false; W.auto = null; sfx('ui'); }, 'sm alt', p.d < 2.5) + `</div></div>`).join('');
+    const tr = TRAVEL.filter(t => t[0] !== W.kind || W.visit);
+    if (tr.length) h += `<div class="cat">TRAVEL</div><div class="card">` + tr.map(t => Btn(t[1], () => { uiClose(); W.auto = null; t[2](); sfx('ui'); }, 'sm')).join(' ') + `</div>`;
+    return h + `</div>`;
+  }, 'side');
+}
+addEventListener('keydown', e => { if (e.code === 'KeyM' && W && !MT && !uiBusy() && !W.build && !W.fc && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) { e.preventDefault(); uiMap(); } });
 // ---------- fit check (the closet): pose, the camera circles, snap a photo ----------
 const FIT_POSES = [['fitlean', 'LEAN'], ['fitcross', 'ARMS CROSSED'], ['fithips', 'HANDS ON HIPS'], ['cheer', 'HYPE'], ['celeb', 'YOUR CELEBRATION'], ['idle', 'JUST STAND']];
 function fitCheck() {
@@ -5482,7 +5513,8 @@ addEventListener('keydown', e => {
 // It stays until it is done (the welcome toast was gone in 3.5 s and never came back)
 function goalStep(me) {
   const g = $('goal'); if (!g) return; let G = null;
-  if (W.kind === 'hub' && !W.visit && !MT) {
+  if (W.auto) G = { t: 'GOING TO ' + W.auto.n, s: 'push the stick to take over', x: W.auto.x, z: W.auto.z };
+  if (!G && W.kind === 'hub' && !W.visit && !MT) {
     const drilled = Object.values(S.drills || {}).some(d => (d.medal || 0) >= 1), games = (S.life && S.life.games) || 0;
     if (!drilled && !S.coachMet && games < 3) G = { t: 'Talk to Coach Overtime', s: 'by the DRILLS board · drills pay you to learn', x: -3.4, z: 4.0 };
     else if (games < 1) G = { t: 'Call next at THE CAGES', s: 'walk up to a court gate and press ' + (I_PAD() ? 'A' : 'E'), x: 0, z: -10.3 };
@@ -5496,6 +5528,14 @@ function goalStep(me) {
 function worldStep(dt) {
   if (!W) return; W.t += dt; const me = W.me, I = IN[0], building = !!W.build, busy = uiBusy() || building;
   let mx = busy || W.fc ? 0 : I.mx, my = busy || W.fc ? 0 : I.my;
+  if (I.pe && I.pe.sel && !busy && !building && !W.fc && !MT) { uiMap(); return; }      /* View / Select: the map */
+  if (W.auto && !busy && !building) {      // walking somewhere picked on the map: the stick is steered there until he arrives (or you push it)
+    const A = W.auto, dx = A.x - me.x, dz = A.z - me.z, dd = Math.hypot(dx, dz);
+    if (Math.hypot(I.mx, I.my) > 0.2) W.auto = null;
+    else if (dd < 1.5) { W.auto = null; toast(A.n, 'You are here.'); }
+    else { const fx0 = Math.sin(W.yaw), fz0 = Math.cos(W.yaw); my = -(dx * fx0 + dz * fz0) / dd; mx = (dx * -fz0 + dz * fx0) / dd; A.t = (A.t || 0) + dt;
+      if ((A.prog = Math.min(A.prog === undefined ? 99 : A.prog, dd)) < dd - 0.01 && A.t > 2.5 && dd > A.prog + 0.5) { W.auto = null; toast('BLOCKED', 'Walk the rest yourself, or jump there from the map.'); }
+      if (A.t > 1.5 && Math.abs(dd - (A.last || 99)) < 0.002) { A.stuck = (A.stuck || 0) + dt; if (A.stuck > 1.2) { W.auto = null; toast('BLOCKED', 'Walk the rest yourself, or jump there from the map.'); } } else A.stuck = 0; A.last = dd; } }
   if (me.emote && (Math.hypot(mx, my) > 0.3 || building)) me.emote = null;
   if (me.sit && (Math.hypot(mx, my) > 0.3 || building)) { me.sit = null; me.x += Math.sin(me.face) * 0.9; me.z += Math.cos(me.face) * 0.9; }
   if (W.cursor && !building) W.cursor.visible = false; if (W.hoverBox && !building) { scene.remove(W.hoverBox); W.hoverBox = null; }
@@ -5505,7 +5545,7 @@ function worldStep(dt) {
   // speed off the court: keys walk (Shift runs). A stick or thumb sets it by how far you push: a walk up to about 80%,
   // then a smooth ramp into the run at full push (no on/off flip at a threshold, which made the body jerk between gaits)
   const RUNV = 5.6, sm = Math.min(1, Math.hypot(mx, my)), ramp = (u => u * u * (3 - 2 * u))(clamp((sm - 0.8) / 0.18, 0, 1));
-  const sp = I.analog ? (I.sprintBtn ? RUNV : (1.5 + (RUNV - 1.5) * ramp) / Math.max(sm, 0.01) * Math.min(1, sm / 0.75)) : (I.sprint ? RUNV : 2.4);      /* keys jog: walking pace made the Block feel huge */
+  const sp = W.auto ? RUNV * 0.85 : I.analog ? (I.sprintBtn ? RUNV : (1.5 + (RUNV - 1.5) * ramp) / Math.max(sm, 0.01) * Math.min(1, sm / 0.75)) : (I.sprint ? RUNV : 2.4);      /* keys jog: walking pace made the Block feel huge */
   const tvx = (fx * -my + rx * mx) * sp, tvz = (fz * -my + rz * mx) * sp, ddx = tvx - me.vx, ddz = tvz - me.vz, dl = Math.hypot(ddx, ddz);
   const brake = me.vx * tvx + me.vz * tvz < 0 || Math.hypot(tvx, tvz) < 0.1, acc = (brake ? 34 : 17) * dt;
   if (dl <= acc) { me.vx = tvx; me.vz = tvz; } else { me.vx += ddx / dl * acc; me.vz += ddz / dl * acc; }
@@ -7244,7 +7284,7 @@ function navTab(d) {
 }
 function I_PAD() { const I = IN[0]; return !!(I && I.hasPad && (I.padAt || 0) >= (window.__kbAt || 0)); }
 function paintFocus() { if (IS_TOUCH) return; const f = focusables(); f.forEach((b, i) => b.classList.toggle('focus', i === UI.focus)); }
-addEventListener('click', e => { const b = e.target.closest('[data-em]'); if (!b) return; e.stopPropagation(); audioInit(); if (b.dataset.em === 'chat') chatOpen(); else emote(b.dataset.em); });
+addEventListener('click', e => { const b = e.target.closest('[data-em]'); if (!b) return; e.stopPropagation(); audioInit(); if (b.dataset.em === 'chat') chatOpen(); else if (b.dataset.em === 'map') uiMap(); else emote(b.dataset.em); });
 function uiInit() {
   const click = e => {
     const b = e.target.closest('[data-k]'); if (!b || b.disabled || b.tagName === 'INPUT') return; audioInit();

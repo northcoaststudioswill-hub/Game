@@ -14,6 +14,13 @@ Design questions from the same reviews, settled in 0.21: a 7'3" slasher's Dunk c
 off); OVR is three quarters the best 12 ratings plus a quarter of all 19 (weighted), so twelve 90s and seven 40s reads 88, not 92;
 a brand-new player gets RUN ONE NOW next to HIT THE BLOCK, straight into a Street 2v2. (Game length is decided: lucky 7, win by 2.)
 
+## Added (0.24.0) — the map
+
+- **MAP** (M, the 🗺 button on the emote bar, or View/Select on a controller) in every place: a top-down plan with every spot
+  labelled and you as the red dot, then the list, nearest first. **GO** walks you there with the goal arrow (GOING TO …; push the
+  stick to take over; it gives up with BLOCKED if a wall is in the way), **⚡** puts you there now, **TRAVEL** goes to The Block,
+  The Cages or your crib. GO waits out a conversation (the first-day greeter) and carries on after. `tests/map.mjs`.
+
 ## Added (0.23.0) — smarter teammates
 
 - **Play calls** (your team, on offense): **ISO** (d-pad ←, key 1) clears your teammates to the far side and deep, nobody comes
