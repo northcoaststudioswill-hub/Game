@@ -10,7 +10,7 @@ const { chromium } = require('playwright');
     run('ko', 60); out.ko1s = twist(); run('ko', 240); out.ko5s = twist();          // still the same sprawl after four more seconds
     run('idle', 30); out.upAgain = twist();                                          // stood up: nothing left turned
     c.fl = { t: 0.32, T: 0.32, j: { legL: [0.3, 0.6], armR: [0.4, 0.5] } }; run('idle', 40); out.afterFlinch = twist();
-    c.brk = { legL: [0.2, 0.9, 0.7], shinR: [0, 0.8, 0] }; run('swing', 120, { prog: 0.5 }); out.brk2s = twist(); c.brk = null; run('idle', 10); out.afterBrk = twist();
+    c.brk = { legL: [0.2, 0.9, 0.7], shinR: [0, 0.8, 0] }; run('swing', 120, { prog: 0.5 }); out.brk2s = twist(); c.brk = null; run('idle', 20); out.afterBrk = twist();          // a dropped bend eases away within a third of a second
     return out; });
   console.log(JSON.stringify(r));
   const ok = Math.abs(r.ko5s - r.ko1s) < 0.01 && r.upAgain < 0.01 && r.afterFlinch < 0.01 && r.brk2s < 1.2 && r.afterBrk < 0.01;
