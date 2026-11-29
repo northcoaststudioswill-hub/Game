@@ -278,7 +278,7 @@ Everything is in `greybox.js`, in labelled sections:
 - `makeCritter(...)` with `spiderAI`, `eagleAI`, `snakeAI` and `spiderPose`, `eaglePose`, `snakePose` – the creatures
 - `MT` – the mount's speeds, jump, flight and swim numbers; `updateMount()` its movement; `poseMount()` its animation
 - `STRETCHY TAIL` section – `TAIL` (state), `tailInput()`, `updateTail()` (shoot, reel, hold, hook, whip, slam),
-  `tailLift()` (what it can lift), `renderTail()` (the rubber tube), `popProp()` and `updateDebris()`
+  `tailLift()` (what it can lift), `renderTail()` (draws it as joints and bones), `popProp()` and `updateDebris()`
 - `WEIGHT` section – `collideBodies()` (bumping by mass), `SEESAW` and `updateSeesaw()`, `WRECK` and `updateWreck()`
 
 `vendor/three.min.js` is three.js r160 (MIT).

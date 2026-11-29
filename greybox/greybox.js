@@ -3984,13 +3984,13 @@
      whips round in a full circle (Q) or slams the ground (C). Heavy things slow you down while you hold them. */
   const TAIL = { state: 'idle', tip: new T.Vector3(), tipVel: new T.Vector3(), lastTip: new T.Vector3(), anchor: new T.Vector3(), target: null, held: null,
                  rope: 0, huge: false, hugeK: 0, squeeze: 0, whip: null, slam: null, hit: null, t: 0 };
-  const tailTube = new T.Mesh(new T.BufferGeometry(), new T.MeshStandardMaterial({ color: 0xe7b47c, roughness: 0.55 }));
-  tailTube.castShadow = true; tailTube.frustumCulled = false; tailTube.visible = false; scene.add(tailTube);
-  const tailHand = new T.Mesh(new T.SphereGeometry(1, 16, 10), new T.MeshStandardMaterial({ color: 0xf4efe6, roughness: 0.6 }));
-  tailHand.castShadow = true; tailHand.visible = false; scene.add(tailHand);
-  const TAIL_BEADS = 10;
-  const tailBeads = new T.InstancedMesh(new T.SphereGeometry(1, 10, 6), new T.MeshStandardMaterial({ color: 0xffb020, roughness: 0.45 }), TAIL_BEADS);
-  tailBeads.castShadow = true; tailBeads.frustumCulled = false; tailBeads.visible = false; scene.add(tailBeads);
+  // Drawn as skeleton, like every other rig: amber centre-line joints joined by bones in the Shiba's bone colour.
+  // Stretched, the bones get longer and a few more vertebrae appear.
+  const TAIL_MAX = 24;
+  const tailJoints = new T.InstancedMesh(new T.SphereGeometry(1, 12, 8), new T.MeshStandardMaterial({ color: 0xffb020, roughness: 0.45 }), TAIL_MAX);
+  const tailBones = new T.InstancedMesh(new T.CylinderGeometry(0.55, 1, 1, 6), new T.MeshStandardMaterial({ color: 0xe7b47c, roughness: 0.6 }), TAIL_MAX);
+  for (const m of [tailJoints, tailBones]) { m.castShadow = true; m.frustumCulled = false; m.visible = false; scene.add(m); }
+  const tailUp = new T.Vector3(0, 1, 0), tailDir = new T.Vector3();
   const slamRing = new T.Mesh(new T.RingGeometry(0.85, 1, 48), new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, side: T.DoubleSide, depthWrite: false }));
   slamRing.rotation.x = -Math.PI / 2; slamRing.visible = false; scene.add(slamRing);
   const tv = new T.Vector3(), tv2 = new T.Vector3(), tM = new T.Matrix4(), tQ = new T.Quaternion(), tS = new T.Vector3();
@@ -4200,7 +4200,7 @@
   function tailReset() {
     if (TAIL.held) letGo(0, 0, 0);
     TAIL.state = 'idle'; TAIL.huge = false; TAIL.hugeK = 0; TAIL.squeeze = 0; TAIL.whip = TAIL.slam = TAIL.hit = null;
-    tailTube.visible = tailHand.visible = tailBeads.visible = false;
+    tailJoints.visible = tailBones.visible = false;
     if (FORMS.shiba.N.tail1) FORMS.shiba.N.tail1.visible = true;
     FORMS.shiba.swinging = false;
   }
@@ -4320,12 +4320,12 @@
       TAIL.hit = { pos: new T.Vector3(TAIL.tip.x, TAIL.tip.y - r, TAIL.tip.z), vel: TAIL.tipVel.clone(), r, h: r * 2 };
     }
   }
-  // Drawn after the skeleton is posed: a rubber tube from the base of the tail to its white tip.
+  // Drawn after the skeleton is posed: a chain of joints and bones from the base of the tail to its tip.
   const CURL = [[0.45, -0.35], [1.05, -0.25], [1.4, 0.15], [1.25, 0.55], [0.9, 0.55], [0.8, 0.25], [1.0, 0.1]];   // [up, forward] over the back
   function renderTail(dt) {
     const sh = FORMS.shiba, on = P.form === 'shiba' && !MORPH.on && !sh.off;
     const active = on && (TAIL.state !== 'idle' || TAIL.hugeK > 0.03);
-    tailTube.visible = tailHand.visible = tailBeads.visible = active;
+    tailJoints.visible = tailBones.visible = active;
     sh.N.tail1.visible = !active;
     if (slamRing.visible) {
       const u = (slamRing.userData.t += dt) / 0.5;
@@ -4354,17 +4354,24 @@
       }
       pts.push(tip.clone());
     }
-    const curve = new T.CatmullRomCurve3(pts), r = tailRadius();
-    tailTube.geometry.dispose();
-    tailTube.geometry = new T.TubeGeometry(curve, 56, r, 10, false);
-    tailHand.position.copy(pts[pts.length - 1]);
-    tailHand.scale.setScalar(r * (1.8 + 0.8 * TAIL.squeeze));
-    for (let i = 0; i < TAIL_BEADS; i++) {
-      curve.getPointAt((i + 0.5) / TAIL_BEADS, tv);
-      tM.compose(tv, tQ, tS.setScalar(r * lerp(1.22, 1.05, TAIL.hugeK)));
-      tailBeads.setMatrixAt(i, tM);
+    const curve = new T.CatmullRomCurve3(pts), jr = tailRadius() * 0.45, pr = jr * 0.72;
+    const n = clamp(Math.round(curve.getLength() / lerp(0.09, 0.45, TAIL.hugeK)), 6, TAIL_MAX);   // joints along the tail
+    let prev = null;
+    for (let i = 0; i < n; i++) {
+      const q = curve.getPointAt(i / (n - 1), new T.Vector3());
+      tM.compose(q, tQ.identity(), tS.setScalar(jr * (i === n - 1 ? 1.3 : 1)));   // the tip joint is the one that grips
+      tailJoints.setMatrixAt(i, tM);
+      if (prev) {
+        tailDir.copy(q).sub(prev);
+        const len = tailDir.length();
+        tQ.setFromUnitVectors(tailUp, tailDir.multiplyScalar(1 / Math.max(len, 1e-6)));
+        tM.compose(tv.copy(prev).add(q).multiplyScalar(0.5), tQ, tS.set(pr, len, pr));
+        tailBones.setMatrixAt(i - 1, tM);
+      }
+      prev = q;
     }
-    tailBeads.instanceMatrix.needsUpdate = true;
+    tailJoints.count = n; tailBones.count = n - 1;
+    tailJoints.instanceMatrix.needsUpdate = true; tailBones.instanceMatrix.needsUpdate = true;
   }
   // Bits of popped crates and beach balls, and bringing them back.
   const DEBRIS = [];
