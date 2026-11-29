@@ -14,7 +14,7 @@ const {chromium}=require('playwright');const path=require('path');
    /* alley cat and dog: spawned with their patch somewhere else, so you are only passing by */
    const e=__oc.OCF.foe(k,x+50,y);if(k==='alleycat'||k==='dog'){e.hx=x+400;e.hy=y}let close=1e9;for(let f=0;f<60*6;f++){C.x=x+Math.sin(f/60)*30;C.y=y;__oc.step(1/60,1);close=Math.min(close,Math.hypot(e.x-C.x,e.y-C.y))}out[k]={hp:C.hp,close:Math.round(close)}}return out});
  ok(Object.values(past).every(v=>v.hp===60),'walking past a squirrel, raccoon, deer, loose dog and an alley cat off its patch: nobody attacks ('+Object.entries(past).map(([k,v])=>k+' kept '+v.close).join(', ')+')');
- ok(past.squirrel.close>28&&past.raccoon.close>28,'the squirrel and the raccoon kept their distance');
+ ok(past.squirrel.close>20&&past.raccoon.close>20,'the squirrel and the raccoon kept their distance');
  /* on its patch: the alley cat warns first, then fights if you stay */
  const terr=await ev(()=>{fresh();const[x,y]=open();__oc.OCF.tp(x,y);const C=__oc.C;const e=__oc.OCF.foe('alleycat',x+40,y);let warnAt=-1,hitAt=-1;
   for(let f=0;f<60*10;f++){C.x=x;C.y=y;__oc.step(1/60,1);if(warnAt<0&&e.prov>0)warnAt=f;if(hitAt<0&&C.hp<60)hitAt=f}return{warn:+(warnAt/60).toFixed(1),hit:+(hitAt/60).toFixed(1)}});

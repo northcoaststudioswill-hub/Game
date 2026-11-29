@@ -8,9 +8,11 @@ root = pathlib.Path(__file__).parent
 eng = root.parent / 'rootdeep64' / 'src'
 shell = (root / 'src/shell.html').read_text(encoding='utf8')
 # the only edits made to the shared files, asserted so a change upstream fails loudly
-PATCH = {'input.js': [
-    ("const TAPANY=new Set(['title','cine','ep','talk','echo','over','win'])", "const TAPANY=new Set(['title','talk','over','win'])"),
-    ("TAPMENU=new Set(['menu','online','set','mirror','arm','keep','codex','heat','board','sprouts','boon','shop','pause'])", "TAPMENU=new Set(['tree','stash','decor','deploy','pause','cat'])"),
+PATCH = {'engine.js': [
+    ("RN.rib=[];gl.viewport(0,0,cv.width,cv.height);", "RN.rib=[];{const V=RN.view;if(V){gl.enable(gl.SCISSOR_TEST);gl.viewport(V[0],V[1],V[2],V[3]);gl.scissor(V[0],V[1],V[2],V[3])}else{gl.disable(gl.SCISSOR_TEST);gl.viewport(0,0,cv.width,cv.height)}}"),
+], 'input.js': [
+    ("const TAPANY=new Set(['title','cine','ep','talk','echo','over','win'])", "const TAPANY=new Set(['splash','title','talk','over','win','credits','pend','keys'])"),
+    ("TAPMENU=new Set(['menu','online','set','mirror','arm','keep','codex','heat','board','sprouts','boon','shop','pause'])", "TAPMENU=new Set(['tree','stash','decor','deploy','pause','cat','menu','settings'])"),
     ("if(e.target.closest&&e.target.closest('.tb'))return;", "if(e.target.closest&&e.target.closest('.tb,input'))return;"),
 ]}
 def strip(s): return s.replace("'use strict';\n", '', 1).rstrip('\n')

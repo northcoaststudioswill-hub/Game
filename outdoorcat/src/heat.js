@@ -36,8 +36,8 @@ function crime(n,x,y,kind,line){if(!RUN||C.down)return false;const cd=RUN.crimeC
 function heatUpdate(dt){if(!RUN||RUN.heat===undefined)heatStart();const lv=heatLv();
  if(RUN.heat<1)RUN.heat=Math.max(0,RUN.heat-dt*.03);   /* a little scene is forgotten quickly */
  if(lv<1)return;
- const w=!C.down&&witness(C.x,C.y,lv>=3?190:150);
- if(w&&!(C.up&&!w.ped)){RUN.heatSeen={x:C.x,y:C.y};RUN.heatUnseen=0;
+ let w=null,wx=C.x,wy=C.y,wup=C.up;anyP(()=>{if(!w&&!C.down){w=witness(C.x,C.y,lv>=3?190:150);if(w){wx=C.x;wy=C.y;wup=C.up}}return false});
+ if(w&&!(wup&&!w.ped)){RUN.heatSeen={x:wx,y:wy};RUN.heatUnseen=0;
   if(w.ped&&(RUN.yellT-=dt)<=0&&w.type!=='catcher'&&w.type!=='cop'){RUN.yellT=R(3,6);pedSay(w,['THERE! THAT CAT!','IT WENT THAT WAY!','SOMEBODY CALL IT IN!','THAT\'S THE ONE!'][(Math.random()*4)|0],'#ff8a7a')}}
  else{RUN.heatUnseen+=dt*(C.sneak&&hideSpot(RUN.M,C.x,C.y)?2.2:1)*(C.up?1.6:1)*(RUN.heatSeen&&Math.hypot(C.x-RUN.heatSeen.x,C.y-RUN.heatSeen.y)>240+lv*60?1.8:1);
   if(RUN.heatUnseen>4){const lv0=lv;RUN.heat=Math.max(0,RUN.heat-dt/(5+lv*1.5));

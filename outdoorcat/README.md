@@ -16,11 +16,33 @@ After editing anything in `src/`, rebuild with `python3 build.py`.
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Touch | left thumb | CLAW | POUNCE | HISS | TRAP | SNEAK (hold) | START |
 | Keyboard | WASD / arrows | Z / J / Space | Shift / L | X / K | C / I | V / O (hold) | Enter |
+| Keyboard 2 (Play Together) | arrows | , | / | . | M | N (hold) | Backspace |
 | Controller | stick / d-pad | A | any shoulder | B | X | Y (hold) | Start |
 
 The CLAW button is also "do the thing here": talk, open, **hold** to search a bin, eat from a bowl.
 On touch the buttons rename themselves to what they will do, and HISS / TRAP only appear once learned.
 Nothing lives on Select.
+
+## The front of the box
+
+A North Coast Studios splash (the lighthouse), the title, then the **main menu**: CONTINUE (or NEW CAT),
+PLAY TOGETHER, YOUR CAT, SETTINGS (music, screen shake, the controls chart) and CREDITS.
+
+## Play Together (local split screen, 2-4 players)
+
+Four friends round one screen, N64 style. In PLAY TOGETHER every controller is a player: keyboard 1 (Z),
+keyboard 2 (the arrows and , . / M N), each gamepad, and the touch buttons each take a seat when their A is
+pressed. Each player builds their own cat in their panel (name, coat, collar, boy or girl, turning in 3D
+above) and picks **which house it lives at**: Will and Erin's, Marcus's, or any neighbor's (Gas Guy's,
+Corbin's, Mama's, lil Bottie's, Ranger's, Scout's, Pip's, the Elder's). Everybody readies up, A, and out you
+go: two players side by side (stacked on a tall screen), three or four in quarters (with three, the fourth
+quarter is the whole street with everyone on it). Each cat starts on its own porch and goes home on its own
+porch (hold still there); its owner knows it by name and feeds it. Other cats show by name in your view,
+with an arrow when they are off screen. A cat that is knocked out can be helped up by another standing next
+to it (2 seconds); left 45 seconds, it wakes up at home and its loot is gone. Run over (the vet), caught (the
+shelter) or home: that cat is done for the trip, and its view says so. When everybody is done the trip ends,
+with a line for each cat, and A goes again with the same players. Loot and XP go to the one household stash:
+it is one street. Animal control strikes and the third-strike ending are single player only.
 
 ## The loop
 
@@ -78,6 +100,10 @@ Nothing lives on Select.
   animal when you get hurt near her; Bottie warns you of vans; Ranger's flashlight sends coyotes and dogs
   off; Scout's field glasses put every animal near you on the map; Pip points animal control the wrong way;
   the Elder's porch cools your heat fast).
+  On alternating days half of them do a chore at home instead of sitting on the porch: Gas Guy washes his car
+  (walk behind him and you get hosed), Corbin plays guitar on the porch, Mama rocks Bean, Bottie charges,
+  Ranger grills (and shares a wing), Scout stargazes at night, Pip chalks a picture of you, the Elder waters her
+  garden (there is always a dish of tuna by the roses). Meow at them while they are at it.
 - **Heat (the wanted level).** Play quiet and nobody cares: sneak, loot, go home. Make a scene where people
   can see it and five paws fill up at the top of the screen. It counts only if somebody saw it: fighting in
   front of people, scratching a person or a leashed dog, taking a porch package, raiding bins or a picnic
@@ -189,6 +215,8 @@ src/models.js    meshes: cast, animals, props, decorations; bakes each map into 
 src/scenes.js    camera and 3D drawing
 src/traffic.js   cars, buses, trucks, bikes, police, people, accidents on the traced road network
 src/heat.js      heat (wanted level), deadly traffic, people who fight back
+src/menu.js      the splash, title, main menu, settings, credits and the Play Together lobby
+src/couch.js     Play Together: players, split screen, per-cat state, revives, the party end screen
 src/goodcat.js   mice and rats, reputation, lost pets
 src/neighbors.js the neighbors: who they are, their houses, days, talk, asks, friendship, looks
 src/ui.js        HUD and menus
@@ -229,6 +257,8 @@ node test/reach.js    flood-fills both maps: every bin, mission item, exit and s
 node test/animals.js  skunk spray and stink, a goose chase, the near/far loot odds, climbing (dog can't,
                       raccoon can), an alley cat finding its way round a 280-wide building, BIG TOM, rain
 node test/neighbors.js houses, a whole day on the sidewalks, asks of each kind, friends not reporting, feeding, the old collar
+node test/party.js    splash, menu, settings, credits, lobby (two keyboards join, pick houses), each keyboard moves
+                      its own cat, revive, home on your own porch, the trip ending, back to the lobby, 3 and 4 players
 node test/goodcat.js  mice bolt, stalking catches one, rats cheered, reputation vs heat, shoes, the street vouching, a lost cat home
 node test/realism.js  animals keep away unless provoked, territorial warnings, birds never attack, the coyote and people,
                       raccoons at the bins, the three-strike record and a new cat
@@ -258,7 +288,6 @@ all mission and decoration names; the title "Outdoor Cat".
 - **Balance is bot-tuned.** The mediocre bot fills its mouth from the bins around home in about 40 s and
   walks back in; that is the floor. Deeper trips (park, alley, diner, lot) are what the missions push you to.
 - Music is a small generated tune (day / dusk / night); it can be switched off in the pause menu.
-- Animals blocked by a wall now slide along it, but there is still no real pathfinding.
 - The map is traced, not surveyed. Streets hidden under labels are rebuilt by joining street ends that line
   up (and, on a curving street, along the label), so they follow the screenshot; houses hidden under labels
   are filled in at their row's spacing. Known gaps: houses under a label with no row on one side (e.g. by

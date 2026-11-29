@@ -73,7 +73,7 @@ function lostMini(mx,my,k){const L=RUN&&RUN.lost;if(!L||L.st==='home')return;hx.
 
 /* ---------------- the trip ---------------- */
 function goodStart(){RUN.repGain=0;goodSpawn();lostStart();if(RUN.lost)setTimeout(()=>{if(RUN&&RUN.lost&&state==='raid')say('LOST CAT: '+RUN.lost.name+'. SEEN NEAR '+(areaName(RUN.M,RUN.lost.seen.x,RUN.lost.seen.y)||'HERE')+'. CHECK THE BUSHES AND UNDER CARS.',4.5,'#f0e0f8')},2800)}
-function goodUpdate(dt){lostUpdate(dt)}
+function goodUpdate(dt){const L=RUN.lost;if(L)withNearest(L.x,L.y,()=>lostUpdate(dt))}
 
 /* ---------------- what they look like ---------------- */
 function buildGood(){let b,m;

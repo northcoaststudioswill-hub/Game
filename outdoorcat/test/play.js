@@ -16,7 +16,7 @@ const {chromium}=require('playwright');const path=require('path');
    talkAll:()=>{let g=0;while(state==='talk'&&g++<40)T.tap('KeyZ',10)}}});
  const ev=f=>pg.evaluate(f),st=()=>pg.evaluate(()=>__oc.OCF.state());
  console.log('HOME');
- await ev(()=>{T.tap('KeyZ');});ok((await st()).state==='cat','first start: title -> the cat screen');
+ await ev(()=>{state='title';T.tap('KeyZ');T.tap('KeyZ');});ok((await st()).state==='cat','first start: title, the menu, NEW CAT -> the cat screen');
  const cs=await ev(()=>{T.tap('KeyZ');document.getElementById('catname').value='Mochi';document.getElementById('catname').dispatchEvent(new Event('input'));document.getElementById('catname').blur();
   T.tap('KeyS');T.tap('KeyD');T.tap('KeyD');T.tap('KeyS');T.tap('KeyD');T.tap('KeyS');T.tap('KeyD');T.tap('KeyS');T.tap('KeyZ');return{state,cat:__oc.SV().cat}});
  ok(cs.state==='home'&&cs.cat.name==='MOCHI'&&cs.cat.coat===2&&cs.cat.collar===1&&cs.cat.girl===true,'named her, picked a coat and collar: '+JSON.stringify(cs.cat));

@@ -29,7 +29,8 @@ function padLabels(){if(!touchSeen)return;const menu=state==='cat'||state==='tre
  const L={a:state==='title'?'':state==='talk'?'NEXT':menu?'OK':state==='place'?'PLACE':raid?(RUN.search?'SEARCH':PROMPT&&!RUN.foes.some(e=>!e.dead&&e.al&&Math.hypot(e.x-C.x,e.y-C.y)<60)?(PROMPT.k==='bowl'?'EAT':'SEARCH'):'CLAW'):state==='home'?(PROMPT?(PROMPT.k==='npc'?'TALK':PROMPT.k==='gate'?'GO':'OPEN'):'MEOW'):'OK',
   b:state==='cat'&&catFirst?'':state==='talk'||menu?'BACK':state==='place'?'CANCEL':raid&&has('hiss')?'HISS':'',sp:raid&&has('trap')?'TRAP':'',sup:raid||state==='home'?'SNEAK':'',dash:raid?(C.up?'JUMP':treeNear(RUN.M,C.x,C.y,17)?'CLIMB':'POUNCE'):'',start:state==='title'||state==='over'||state==='win'?'':'START'};
  const k=JSON.stringify(L);if(k===padKey)return;padKey=k;for(const b in L){const el=PADEL[b]||(PADEL[b]=document.querySelector('[data-b='+b+']'));if(!el)continue;el.textContent=L[b];el.style.visibility=L[b]?'visible':'hidden'}}
-function bn(b){let pad=false;for(const id in DEV)if(id.startsWith('gp')&&DEV[id].live)pad=true;return BNAME[b][touchSeen?0:pad?1:2]}
+const KB2N={a:',',b:'.',sp:'M',sup:'N',dash:'/',start:'BKSP'};let HUDDEV=null;
+function bn(b){if(HUDDEV){const d=HUDDEV;return d.id==='kb2'?KB2N[b]||BNAME[b][2]:d.id==='touch'?BNAME[b][0]:d.id==='kb1'?BNAME[b][2]:BNAME[b][1]}let pad=false;for(const id in DEV)if(id.startsWith('gp')&&DEV[id].live)pad=true;return BNAME[b][touchSeen?0:pad?1:2]}
 function backRow(y){const w=70,x=PX+300-w-10;hitbox(x,y-3,w,18,false,()=>{state='home'});r('#2a2434',x,y-3,w,18);ctext('BACK',y,1,'#c8c0d8',null,x+w/2)}
 let PX=0;
 function shell(title,sub){r('rgba(8,12,20,.86)',0,0,VW,VH);PX=(VW-300)/2;panel(PX,8,300,VH-16,'#121a26','#ffd94d');text(title,PX+12,14,3,'#ffd94d','#403010');if(sub)rtext(sub,PX+288,18,1,'#a8f080',null)}
@@ -108,6 +109,7 @@ function miniDraw(mx,my,k,big){const M=CITY,mw=M.w*k,mh=M.h*k,d=big?3:2;r('#0c08
  for(const e of RUN.foes)if(!e.dead&&(e.al||FOES[e.kind].boss||e.kind==='dog'))r(e.al?'#ff6a5a':'#c88a40',mx+e.x*k-1.5,my+e.y*k-1.5,3,3);
  nbMini(mx,my,k);lostMini(mx,my,k);
  if(RUN.heatSeen&&heatLv()>=1&&RUN.heatUnseen>.5){hx.strokeStyle=((time*3)|0)%2?'#ff5a4a':'#ffb0a0';hx.lineWidth=1;hx.beginPath();hx.arc(mx+RUN.heatSeen.x*k,my+RUN.heatSeen.y*k,Math.max(4,(240+heatLv()*60)*k),0,6.283);hx.stroke()}
+ if(coop())for(const p of PARTY)if(!p.out&&p.c!==C){r('#120a18',mx+p.c.x*k-d,my+p.c.y*k-d,d*2,d*2);r(p.c.col,mx+p.c.x*k-d+.5,my+p.c.y*k-d+.5,d*2-1,d*2-1)}
  r('#120a18',mx+C.x*k-d-1,my+C.y*k-d-1,d*2+2,d*2+2);r(((time*4)|0)%2?'#ffd94d':'#ffffff',mx+C.x*k-d,my+C.y*k-d,d*2,d*2);return[mw,mh]}
 function hudRaid(){const s=catStats(),M=RUN.M;
  /* floating numbers and marks, pinned to the world */
@@ -116,7 +118,7 @@ function hudRaid(){const s=catStats(),M=RUN.M;
   if(F.boss&&e.al){bar(VW/2-80,VH-24,160,6,e.hp/e.max,'#f85858');ctext(F.n,VH-38,1,'#ffd94d','#120a18')}
   if(e.al&&!(e.hp<e.max))ctext('!',p.y-14,3,'#ff6a5a','#120a18',p.x);else if(!e.al&&e.aw>.15)ctext('?',p.y-14,3,'#ffd94d','#120a18',p.x)}
  for(const q of RUN.txt){const p=project(q.x,q.z,q.y);if(p)ctext(q.s,p.y,isNaN(+q.s)&&q.s[0]!=='-'&&q.s[0]!=='+'?1:2,q.c,'#120a18',p.x)}
- for(const x of M.ext){const p=project(x.x,30,x.y);if(p&&p.x>0&&p.x<VW&&p.y>0&&p.y<VH)ctext(x.n,p.y,1,'#a8f080','#120a18',p.x)}
+ for(const x of(C.exts||M.ext)){const p=project(x.x,30,x.y);if(p&&p.x>0&&p.x<VW&&p.y>0&&p.y<VH)ctext(x.n,p.y,1,'#a8f080','#120a18',p.x)}
  /* health, what you carry */
  panel(6,6,128,40,'rgba(10,14,22,.78)');bar(12,11,116,8,C.hp/s.hp,C.hp<s.hp*.3?'#f85858':'#58d078');text(Math.max(0,Math.ceil(C.hp))+'',14,9,1,'#ffffff','#120a18');
  for(let i=0;i<s.pack;i++){const it=RUN.pack[i],x=12+i*(s.pack>9?10.5:12.6);r('#0c0814',x,24,10,10);r(it?ITEMS[it].c:'#2a3242',x+1,25,8,8)}
@@ -136,7 +138,7 @@ function hudRaid(){const s=catStats(),M=RUN.M;
   rtext(['DAY','DUSK','NIGHT'][ph],VW-8,y+8,1,['#ffe9a0','#ffb070','#9ab0ff'][ph],'#120a18');ctext(areaName(M,C.x,C.y),7,1,'#ffffff','#120a18')}
  heatHud();nbHud();
  /* which way is home */
- {let b=null,bd=1e9;for(const x of M.ext){const d=Math.hypot(x.x-C.x,x.y-C.y);if(d<bd){bd=d;b=x}}const p=project(b.x,4,b.y);
+ {let b=null,bd=1e9;for(const x of(C.exts||M.ext)){const d=Math.hypot(x.x-C.x,x.y-C.y);if(d<bd){bd=d;b=x}}const p=project(b.x,4,b.y);
   if(!p||p.x<20||p.x>VW-20||p.y<20||p.y>VH-20){const a=Math.atan2(b.y-C.y,b.x-C.x),rx=VW*.36,ry=VH*.34,ax=VW/2+Math.cos(a)*rx,ay=VH/2+Math.sin(a)*ry;
    hx.save();hx.translate(ax,ay);hx.rotate(a);hx.fillStyle='#a8f080';hx.strokeStyle='#120a18';hx.lineWidth=2;hx.beginPath();hx.moveTo(9,0);hx.lineTo(-5,-6);hx.lineTo(-5,6);hx.closePath();hx.stroke();hx.fill();hx.restore();
    ctext(b.n,ay+9,1,'#a8f080','#120a18',clamp(ax,40,VW-40))}}
@@ -193,12 +195,12 @@ function hudCat(){const tall=VH>VW*.9,W0=tall?VW-16:Math.min(250,VW*.62),x=tall?
  const rc=stage.getBoundingClientRect(),k=rc.width/VW;nameBox(true);NB.style.left=(rc.left+(x+60)*k)+'px';NB.style.top=(rc.top+(y0+38)*k)+'px';NB.style.width=((W0-76)*k)+'px';NB.style.height=((rh-8)*k)+'px';NB.style.fontSize=Math.max(14,Math.round(12*k))+'px';
  if(!catFirst&&!touchSeen)ctext(bn('b')+' TO GO BACK',y0+H0-16,1,'#8d94a8',null,x+W0/2)}
 function drawHud(){HIT=[];padLabels();if(state!=='cat'&&NB&&NB.style.display==='block')nameBox(false);hx.setTransform(hudS,0,0,hudS,0,0);hx.clearRect(0,0,VW,VH);
- if(state==='title')hudTitle();
+ if(state==='splash')hudSplash();else if(state==='title')hudTitle();else if(state==='menu')hudMenu();else if(state==='settings')hudSettings();else if(state==='keys')hudKeys();else if(state==='credits')hudCredits();else if(state==='lobby')hudLobby();else if(state==='pend')hudPartyEnd();
  else if(state==='cat')hudCat();
  else if(state==='home'||state==='place')hudHome();
  else if(state==='talk'){hudLevel();hudTalk()}
  else if(state==='tree')hudTree();else if(state==='stash')hudStash();else if(state==='decor')hudDecor();else if(state==='deploy')hudDeploy();
- else if(state==='raid')hudRaid();
- else if(state==='pause'){if(pauseFrom==='raid')hudRaid();hudPause()}
+ else if(state==='raid'){if(coop())partyHud();else hudRaid()}
+ else if(state==='pause'){if(pauseFrom==='raid'){if(coop())partyHud();else hudRaid()}hudPause()}
  else if(state==='over')hudEnd(false);else if(state==='win')hudEnd(true);
  if(banT>0&&(state==='raid'||state==='home'||state==='place'))banner(banMsg,state==='raid'?84:46,banCol)}

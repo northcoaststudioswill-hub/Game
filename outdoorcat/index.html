@@ -178,7 +178,7 @@ function drawRibbons(){if(!RN.rib.length)return;if(!ribBuf)ribBuf=gl.createBuffe
  gl.vertexAttribPointer(0,3,gl.FLOAT,false,44,0);gl.vertexAttribPointer(1,3,gl.FLOAT,false,44,12);gl.vertexAttribPointer(2,3,gl.FLOAT,false,44,24);gl.vertexAttribPointer(3,2,gl.FLOAT,false,44,36);curMesh=null;
  mId();gl.uniformMatrix4fv(U.uM,false,RN.m);gl.uniform3f(U.uTint,1,1,1);gl.uniform3f(U.uAdd,0,0,0);gl.uniform1f(U.uLit,0);gl.uniform1f(U.uA,1);if(curTex!==texWhite){gl.bindTexture(gl.TEXTURE_2D,texWhite);curTex=texWhite}
  gl.blendFunc(gl.SRC_ALPHA,gl.ONE);gl.uniform3f(U.uFogC,0,0,0);gl.disable(gl.CULL_FACE);gl.drawArrays(gl.TRIANGLES,0,RN.rib.length/11);gl.enable(gl.CULL_FACE)}
-function frameBegin(){RN.rib=[];gl.viewport(0,0,cv.width,cv.height);gl.clearColor(RN.fogC[0],RN.fogC[1],RN.fogC[2],1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+function frameBegin(){RN.rib=[];{const V=RN.view;if(V){gl.enable(gl.SCISSOR_TEST);gl.viewport(V[0],V[1],V[2],V[3]);gl.scissor(V[0],V[1],V[2],V[3])}else{gl.disable(gl.SCISSOR_TEST);gl.viewport(0,0,cv.width,cv.height)}}gl.clearColor(RN.fogC[0],RN.fogC[1],RN.fogC[2],1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
  gl.useProgram(prog);gl.uniformMatrix4fv(U.uVP,false,RN.vp);gl.uniform3fv(U.uL,lightDir);gl.uniform3fv(U.uAmb,ambCol);gl.uniform3fv(U.uLc,lightCol);
  gl.uniform3fv(U.uFogC,RN.fogC);gl.uniform2f(U.uFog,RN.fog[0],RN.fog[1]);gl.disable(gl.BLEND);gl.depthMask(true);RN.tq.length=0;mId();RN.stack.length=0;curMesh=null}
 let curMesh=null;
@@ -256,7 +256,7 @@ function touchInit(){const zone=document.getElementById('stickzone'),nub=documen
   const on=e=>{woke();TS.btn[b]=true;TS.latch[b]=true;el.classList.add('on');e.preventDefault()},off=e=>{TS.btn[b]=false;el.classList.remove('on');e.preventDefault()};
   el.addEventListener('touchstart',on,{passive:false});el.addEventListener('touchend',off,{passive:false});el.addEventListener('touchcancel',off,{passive:false})}
  /* taps on menus: a row picks / chooses, and on talk, notes, intro and end screens any tap goes on */
- const TAPANY=new Set(['title','talk','over','win']),TAPMENU=new Set(['tree','stash','decor','deploy','pause','cat']);
+ const TAPANY=new Set(['splash','title','talk','over','win','credits','pend','keys']),TAPMENU=new Set(['tree','stash','decor','deploy','pause','cat','menu','settings']);
  document.addEventListener('touchstart',e=>{if(e.target.closest&&e.target.closest('.tb,input'))return;const t=e.changedTouches[0];if(!t)return;
   if(TAPANY.has(state)){woke();TS.latch.a=true;e.preventDefault();e.stopPropagation();return}
   if(!TAPMENU.has(state))return;const rc=stage.getBoundingClientRect(),vx=(t.clientX-rc.left)/rc.width*VW,vy=(t.clientY-rc.top)/rc.height*VH;
@@ -980,7 +980,7 @@ const HOME=buildHome(),CITY=buildCity();
    belongs to the raccoons.
    ===================================================================== */
 let HSTOP=0; /* a few frozen frames when a claw lands */
-let state='title',time=0,HIT=[],RUN=null,joinMsg='',joinT=0;
+let state='splash',time=0,HIT=[],RUN=null,joinMsg='',joinT=0;
 const NET={client:false,host:false};function netPoll(){}  /* the shared input layer asks; this game is offline */
 
 /* ---------------- sound ---------------- */
@@ -1041,7 +1041,7 @@ const plural=(s,n)=>n>1&&!/S$|CATNIP$/.test(s)?s+'S':s;
 function misHint(m){if(m.k==='bring')return'Bring home '+m.num+' '+plural(ITEMS[m.it].n,m.num);if(m.k==='find')return'Find '+ITEMS[m.it].n+' and bring it home';if(m.k==='kill')return'Chase off '+(m.num>1?m.num+' '+plural(FOES[m.foe].n,m.num):FOES[m.foe].n);if(m.k==='night')return'Come home after dark';return'Go out and come home'}
 
 /* ---------------- the cat ---------------- */
-const C={x:160,y:70,ax:0,ay:1,hp:60,mv:false,sneak:false,swing:0,swingD:.26,combo:0,comboT:0,hitAt:-1,dashT:0,dashCd:0,charges:1,inv:0,hurt:0,hissCd:0,hissA:0,cheer:0,down:false};
+let C={x:160,y:70,ax:0,ay:1,hp:60,mv:false,sneak:false,swing:0,swingD:.26,combo:0,comboT:0,hitAt:-1,dashT:0,dashCd:0,charges:1,inv:0,hurt:0,hissCd:0,hissA:0,cheer:0,down:false};
 let IN={mx:0,my:0};
 function readIn(){let mx=0,my=0;const o={};for(const b of BTN){o[b]=false;o['p'+b]=false}
  for(const id in DEV){const d=DEV[id];if(Math.hypot(d.mx,d.my)>Math.hypot(mx,my)){mx=d.mx;my=d.my}for(const b of BTN){if(d.cur[b])o[b]=true;if(d.pr[b])o['p'+b]=true}}
@@ -1150,9 +1150,9 @@ function hurtCat(n,e){const by=RUN.hitBy;RUN.hitBy=null;if(C.inv>0||C.down)retur
  if(C.hp<=0){if(has('nine')&&!RUN.nine){RUN.nine=true;C.hp=Math.round(catStats().hp*.3);C.inv=2;say('NINE LIVES',2.5,'#ffd94d');RUN.rings.push({x:C.x,y:C.y,r:50,t:.5,c:'#ffd94d'});for(const f of RUN.foes)if(Math.hypot(f.x-C.x,f.y-C.y)<60)f.stun=1.2}
   else knockedOut(by)}
  else nbMomVoice()}
-function knockedOut(by){C.down=true;C.up=null;C.z=0;C.hp=0;const keep=has('packrat')?RUN.pack.slice(0,2).filter(i=>!ITEMS[i].q):[];for(const it of keep)SV.stash[it]=(SV.stash[it]||0)+1;
+function knockedOut(by){if(coop())return partyDown(by);C.down=true;C.up=null;C.z=0;C.hp=0;const keep=has('packrat')?RUN.pack.slice(0,2).filter(i=>!ITEMS[i].q):[];for(const it of keep)SV.stash[it]=(SV.stash[it]||0)+1;
  SV.stats.ko++;RUN.result={ok:false,cause:by||null,lost:RUN.pack.length-keep.length,kept:keep,xp:RUN.xp,kills:RUN.kills,t:RUN.t,lvl:SV.lvl-RUN.was.lvl};RUN.overT=1.4;svSave()}
-function extractNow(){const got={};let val=0;const FD=SV.stats.found||(SV.stats.found={});for(const it of RUN.pack){if(ITEMS[it].q){misCount('find',it);nbFound(it)}else{FD[it]=(FD[it]||0)+1;SV.stash[it]=(SV.stash[it]||0)+1;got[it]=(got[it]||0)+1}val+=ITEMS[it].v}
+function extractNow(){if(coop())return partyHome();const got={};let val=0;const FD=SV.stats.found||(SV.stats.found={});for(const it of RUN.pack){if(ITEMS[it].q){misCount('find',it);nbFound(it)}else{FD[it]=(FD[it]||0)+1;SV.stash[it]=(SV.stash[it]||0)+1;got[it]=(got[it]||0)+1}val+=ITEMS[it].v}
  misCount('extract');if(night()){misCount('night');if(!SV.opie){SV.opie=1;RUN.opieNew=1}}SV.stats.home++;SV.stats.best=Math.max(SV.stats.best,val);if((RUN.heatPeak||0)<2){SV.clean=(SV.clean||0)+1;if(SV.strikes>0&&SV.clean>=3){SV.strikes--;SV.clean=0;RUN.cleared=1}}else SV.clean=0;const hb=(RUN.heatPeak||0)*12+heatLv()*10;if(hb)SV.stats.wanted=(SV.stats.wanted||0)+1;const up=addXP(val+hb);if(RUN.trapN)SV.stash.rope=(SV.stash.rope||0)+RUN.trapN;
  RUN.result={ok:true,got,val,hb,peak:RUN.heatPeak||0,xp:RUN.xp+val+hb,kills:RUN.kills,t:RUN.t,lvl:SV.lvl-RUN.was.lvl,n:RUN.pack.length,night:night()};C.cheer=1.1;state='win';svSave();
  snd(523,.1,0,'triangle');setTimeout(()=>snd(659,.1,0,'triangle'),100);setTimeout(()=>snd(784,.2,0,'triangle'),200)}
@@ -1303,17 +1303,19 @@ function nearThing(){const M=RUN.M;let b=null,bd=1e9;{const nb=nbNear();if(nb)re
  for(const c of M.cont.concat(RUN.cont||[])){if(RUN.looted[c.id]||(c.ev&&c.ev!==RUN.today))continue;const d=Math.hypot(C.x-c.x,C.y-c.y);if(d<(c.kind==='dump'||c.kind==='hoard'?27:19)&&d<bd){bd=d;b={k:'cont',c,n:'SEARCH '+CONT[c.kind].n}}}
  for(let i=0;i<M.bowls.length;i++){const w=M.bowls[i];if(RUN.bowls[i])continue;const d=Math.hypot(C.x-w.x,C.y-w.y);if(d<16&&d<bd&&C.hp<catStats().hp){bd=d;b={k:'bowl',i,n:'EAT'}}}
  return b}
-function raidUpdate(dt){const M=RUN.M,s=catStats();RUN.t+=dt;if(RUN.shake>0)RUN.shake=Math.max(0,RUN.shake-dt*30);if(RUN.fullT>0)RUN.fullT-=dt;
+function raidUpdate(dt){if(coop())return partyUpdate(dt);raidStep(dt,true)}
+/* one cat's step; W: this is the step that also moves the street (once a frame) */
+function raidStep(dt,W){const M=RUN.M,s=catStats();if(W){RUN.t+=dt;if(RUN.shake>0)RUN.shake=Math.max(0,RUN.shake-dt*30)}if(RUN.fullT>0)RUN.fullT-=dt;
  if(RUN.overT>0){RUN.overT-=dt;for(const e of RUN.foes)foeUpdate(e,dt);if(RUN.overT<=0){state='over';snd(220,.4,80,'triangle',.06)}return}
- if(RUN.phase===0&&dusk()){RUN.phase=1;say('THE SUN IS GOING DOWN',3,'#ffb060')}
- if(RUN.phase===1&&night()){RUN.phase=2;say('NIGHT. THE RACCOONS ARE UP.',3.5,'#9ab0ff');snd(110,.6,70,'triangle',.06)}
+ if(W&&RUN.phase===0&&dusk()){RUN.phase=1;say('THE SUN IS GOING DOWN',3,'#ffb060')}
+ if(W&&RUN.phase===1&&night()){RUN.phase=2;say('NIGHT. THE RACCOONS ARE UP.',3.5,'#9ab0ff');snd(110,.6,70,'triangle',.06)}
  /* timers */
  for(const k of['inv','hurt','hissCd','hissA','comboT','cheer','stink','wet'])if(C[k]>0)C[k]-=dt;
  sprinklers(dt);
  /* the creek: wading soaks you and slows you down */
  if(M.cell&&M.cell(C.x,C.y)===8&&!C.up){if(!(C.wet>0)&&!SV.stats.waded){SV.stats.waded=1;say('THE CREEK. WET PAWS, SLOW CAT.',2.6,'#9ad8ff')}C.wet=12;C.wading=true}else C.wading=false;
  /* skunk spray: it stings, it slows you, and you will smell of it for a while */
- for(const c of RUN.clouds){c.t-=dt;if(!C.down&&Math.hypot(C.x-c.x,C.y-c.y)<c.r){if(!(C.stink>RAID.stink-1)){C.stink=RAID.stink;say('YOU STINK. EVERYTHING CAN SMELL YOU.',2.5,'#c8e070')}C.hp-=3*dt;C.inCloud=true;if(C.hp<=0){C.hp=0;knockedOut()}}}
+ for(const c of RUN.clouds){if(W)c.t-=dt;if(!C.down&&Math.hypot(C.x-c.x,C.y-c.y)<c.r){if(!(C.stink>RAID.stink-1)){C.stink=RAID.stink;say('YOU STINK. EVERYTHING CAN SMELL YOU.',2.5,'#c8e070')}C.hp-=3*dt;C.inCloud=true;if(C.hp<=0){C.hp=0;knockedOut()}}}
  RUN.clouds=RUN.clouds.filter(c=>c.t>0);
  if(C.charges<s.charges){C.dashCd-=dt;if(C.dashCd<=0){C.charges++;C.dashCd=s.pounceCd}}
  C.sneak=IN.sup&&C.dashT<=0;
@@ -1339,26 +1341,26 @@ function raidUpdate(dt){const M=RUN.M,s=catStats();RUN.t+=dt;if(RUN.shake>0)RUN.
    else if(C.swing<=0)clawSwing()}
   if(C.swing>0){C.swing-=dt;if(C.hitAt>=0&&C.swing<=C.hitAt){C.hitAt=-1;clawHit()}}
   if(!RUN.search)moveCat(M,dt,s.spd*(C.sneak?(has('soft')?.75:.5):1)*(C.swing>0?.45:1)*(C.inCloud?.6:1)*(C.wet>0?.78:1)*(C.wading?.6:1));else C.mv=false}C.inCloud=false}
- if(Math.hypot(C.x-M.home.x,C.y-M.home.y)>70)RUN.leftHome=true;
+ if(Math.hypot(C.x-(C.homeX!==undefined?C.homeX:M.home.x),C.y-(C.homeY!==undefined?C.homeY:M.home.y))>70)RUN.leftHome=true;
  /* the animals */
  if(!RUN.flow||(RUN.flow.t-=dt)<=0)flowBuild();
  /* the map is big: only what is within a few blocks of the cat (or hunting it) is awake */
- const act=RUN.foes.filter(e=>e.hunt||e.dead||(Math.abs(e.x-C.x)<800&&Math.abs(e.y-C.y)<800));for(const e of act)foeUpdate(e,dt);
+ if(W){const act=RUN.foes.filter(e=>e.hunt||e.dead||nearAnyP(e.x,e.y,800));for(const e of act)withNearest(e.x,e.y,()=>foeUpdate(e,dt));
  for(let i=0;i<act.length;i++)for(let j=i+1;j<act.length;j++){const a=act[i],b=act[j];if(a.dead||b.dead||a.z>12||b.z>12)continue;const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy),m=(a.r+b.r)*.8;if(d<m&&d>.01){const p=(m-d)/2;a.x-=dx/d*p;a.y-=dy/d*p;b.x+=dx/d*p;b.y+=dy/d*p}}
- RUN.foes=RUN.foes.filter(e=>!(e.dead&&e.dyT>=1));
+ RUN.foes=RUN.foes.filter(e=>!(e.dead&&e.dyT>=1))}
  /* cars, buses, trucks, bikes, people, accidents */
- trafficUpdate(dt);heatUpdate(dt);nbUpdate(dt);goodUpdate(dt);
+ if(W){trafficUpdate(dt);heatUpdate(dt);nbUpdate(dt);goodUpdate(dt)}
  /* what comes out after dark: coyotes in the parks, owls in the trees */
- if(night()&&!RUN.nightOut){RUN.nightOut=1;for(const sp of[CITY.spots.parkE,CITY.spots.parkW])for(let k=0;k<(sp===CITY.spots.parkE?2:1);k++){const o={x:sp[0]+R(-60,60),y:sp[1]+R(-60,60)};mapCollide(M,o,8);RUN.foes.push(mkFoe('coyote',o.x,o.y))}
+ if(W&&night()&&!RUN.nightOut){RUN.nightOut=1;for(const sp of[CITY.spots.parkE,CITY.spots.parkW])for(let k=0;k<(sp===CITY.spots.parkE?2:1);k++){const o={x:sp[0]+R(-60,60),y:sp[1]+R(-60,60)};mapCollide(M,o,8);RUN.foes.push(mkFoe('coyote',o.x,o.y))}
   const tr=M.trees.filter(t=>{const d=Math.hypot(t.x-C.x,t.y-C.y);return d>350&&d<1000});for(let k=0;k<3&&tr.length;k++){const t=tr[(Math.random()*tr.length)|0];RUN.foes.push(mkFoe('owl',t.x,t.y+10))}}
- if(night()){RUN.spawnT-=dt;const hunters=RUN.foes.filter(e=>e.night&&!e.dead).length,cap=Math.min(5,2+Math.floor((RUN.t-RAID.night)/60));
+ if(W&&night()){RUN.spawnT-=dt;const hunters=RUN.foes.filter(e=>e.night&&!e.dead).length,cap=Math.min(5,2+Math.floor((RUN.t-RAID.night)/60));
   if(RUN.spawnT<=0&&hunters<cap){RUN.spawnT=12;const pts=M.night.filter(p=>Math.hypot(p[0]-C.x,p[1]-C.y)>200).sort((a,b)=>Math.hypot(a[0]-C.x,a[1]-C.y)-Math.hypot(b[0]-C.x,b[1]-C.y));const p=pts[0]||M.night[0];RUN.foes.push(mkFoe('raccoon',p[0],p[1],{night:1}))}}
  /* thrown things */
- for(const p of RUN.projs){p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt;if(mapBlocked(M,p.x,p.y,1)&&!mapLOS(M,p.x-p.vx*.02,p.y-p.vy*.02,p.x,p.y))p.life=0;if(p.life>0&&Math.hypot(p.x-C.x,p.y-C.y)<(p.big?9:7)){p.life=0;RUN.hitBy=p.by||null;hurtCat(p.dmg)}}
+ for(const p of RUN.projs){if(W){p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt;if(mapBlocked(M,p.x,p.y,1)&&!mapLOS(M,p.x-p.vx*.02,p.y-p.vy*.02,p.x,p.y))p.life=0}if(p.life>0&&Math.hypot(p.x-C.x,p.y-C.y)<(p.big?9:7)){p.life=0;RUN.hitBy=p.by||null;hurtCat(p.dmg)}}
  RUN.projs=RUN.projs.filter(p=>p.life>0);
- for(const t of RUN.traps)if(t.arm>0)t.arm-=dt;RUN.traps=RUN.traps.filter(t=>!t.used);
+ if(W)for(const t of RUN.traps)if(t.arm>0)t.arm-=dt;RUN.traps=RUN.traps.filter(t=>!t.used);
  /* things on the ground: they hop out of the bin, then you walk over them */
- for(const d of RUN.drops){if(d.t<.35){d.t+=dt;const u=Math.min(1,d.t/.35);d.x=lerp(d.x,d.tx,u*.3);d.y=lerp(d.y,d.ty,u*.3);continue}
+ for(const d of RUN.drops){if(d.t<.35){if(W){d.t+=dt;const u=Math.min(1,d.t/.35);d.x=lerp(d.x,d.tx,u*.3);d.y=lerp(d.y,d.ty,u*.3)}continue}
   {const dd=Math.hypot(d.x-C.x,d.y-C.y);if(dd<34&&dd>1&&RUN.pack.length<s.pack&&!C.down){d.x+=(C.x-d.x)/dd*120*dt;d.y+=(C.y-d.y)/dd*120*dt}} /* close enough: it comes to you */
   if(Math.hypot(d.x-C.x,d.y-C.y)<11&&!C.down){if(RUN.pack.length<s.pack){d.got=true;RUN.pack.push(d.it);ftxt(C.x,C.y-6,ITEMS[d.it].n,ITEMS[d.it].c);snd(880,.05,1320,'triangle',.035)}
    else{/* full: trade up. The cheapest thing you carry is spat out for anything worth more */
@@ -1367,12 +1369,12 @@ function raidUpdate(dt){const M=RUN.M,s=catStats();RUN.t+=dt;if(RUN.shake>0)RUN.
     else if(RUN.fullT<=0){RUN.fullT=2.5;say('MOUTH FULL',1.2,'#ff8a7a')}}}}
  RUN.drops=RUN.drops.filter(d=>!d.got);
  /* the way home: stand on it and hold still */
- RUN.ext=null;for(const x of M.ext)if(Math.hypot(C.x-x.x,C.y-x.y)<22)RUN.ext=x;
+ RUN.ext=null;for(const x of(C.exts||M.ext))if(Math.hypot(C.x-x.x,C.y-x.y)<22)RUN.ext=x;
  if(RUN.ext&&RUN.leftHome&&!threat&&C.dashT<=0&&!C.up){RUN.extT+=dt;if(((RUN.extT*4)|0)!==(((RUN.extT-dt)*4)|0))snd(440+RUN.extT*120,.04,0,'triangle',.03);if(RUN.extT>=RAID.extractT)extractNow()}else RUN.extT=Math.max(0,RUN.extT-dt*2);
  /* bits */
- for(const q of RUN.parts){q.x+=q.vx*dt;q.y+=q.vy*dt;q.z+=q.vz*dt;q.vz-=160*dt;q.life-=dt}RUN.parts=RUN.parts.filter(q=>q.life>0);
- for(const q of RUN.txt){q.t-=dt;q.z+=22*dt}RUN.txt=RUN.txt.filter(q=>q.t>0);
- for(const q of RUN.rings)q.t-=dt;RUN.rings=RUN.rings.filter(q=>q.t>0);
+ if(W)for(const q of RUN.parts){q.x+=q.vx*dt;q.y+=q.vy*dt;q.z+=q.vz*dt;q.vz-=160*dt;q.life-=dt}RUN.parts=RUN.parts.filter(q=>q.life>0);
+ if(W)for(const q of RUN.txt){q.t-=dt;q.z+=22*dt}RUN.txt=RUN.txt.filter(q=>q.t>0);
+ if(W)for(const q of RUN.rings)q.t-=dt;RUN.rings=RUN.rings.filter(q=>q.t>0);
  if(IN.pstart&&state==='raid'){uiSel=0;pauseFrom='raid';state='pause'}}
 
 /* ---------------- pause / end screens ---------------- */
@@ -1397,11 +1399,14 @@ function pauseUpdate(){const L=pauseItems(),n=L.length;uiSel=nav(uiSel,n);const 
   else if(id==='mus'){SV.mus=SV.mus===0?1:0;svSave();snd(520,.05)}
   else if(id==='cat')catOpen(false);
   else if(pauseFrom==='home'){state='title'}
-  else if(!pauseSure){pauseSure=true;snd(300,.08,200)}else{pauseSure=false;state='raid';C.hp=0;knockedOut();RUN.overT=.01}}}
+  else if(!pauseSure){pauseSure=true;snd(300,.08,200)}else if(coop()){pauseSure=false;state='raid';partyQuit()}else{pauseSure=false;state='raid';C.hp=0;knockedOut();RUN.overT=.01}}}
 function endUpdate(dt){RUN.endT=(RUN.endT||0)+dt;if(C.cheer>0)C.cheer-=dt;if(RUN.endT>.6&&(pressed('a')||pressed('start'))){const r=RUN;if(r.result&&r.result.putdown){newCat();return}homeEnter(true);if(r.opieNew){say('SOMETHING MOVED IN UNDER THE PORCH',4,'#d8c8d0');return}if(SV.lvl>1&&ptsLeft()>0)say('SKILL POINT WAITING AT THE SCRATCHING POST',4,'#ffd94d')}}
 
 function gameUpdate(dt){time+=dt;IN=readIn();if(banT>0)banT-=dt;
- if(state==='title'){if(pressed('a')||pressed('start')){audioWake();musStart();meow();if(SV.cat)homeEnter(false);else catOpen(true)}}
+ if(state==='splash')splashUpdate(dt);
+ else if(state==='title'){if(pressed('a')||pressed('start')){audioWake();musStart();meow();state='menu';menuSel=0;holdRepeat()}}
+ else if(state==='menu')menuUpdate();else if(state==='settings')settingsUpdate();else if(state==='keys'){if(pressed('a')||pressed('b')||pressed('start'))state='settings'}
+ else if(state==='credits')creditsUpdate(dt);else if(state==='lobby')lobbyUpdate();else if(state==='pend')partyEndUpdate(dt);
  else if(state==='cat')catUpdate(dt);
  else if(state==='home')homeUpdate(dt);
  else if(state==='talk')talkUpdate(dt);
@@ -1837,7 +1842,7 @@ function discAt(x,z,r,c,a,glow){mPush();mT(x,.45,z);mS(r);drawT(MESH.disc,{c:hex
 function camSet(tx,tz,dt,D,pitch,snap){const k=CAM.init&&!snap?clamp(dt*5,0,1):1;CAM.x=lerp(CAM.x,tx,k);CAM.z=lerp(CAM.z,tz,k);CAM.init=true;
  /* a tall phone sees a narrow slice, so pull back to keep the same width in view */
  D*=Math.pow(Math.max(1,1.5/RN.asp),.85);if(CAM.punch>0){D*=1-CAM.punch;CAM.punch=Math.max(0,CAM.punch-dt*.5)}
- let sx=0,sy=0;if(RUN&&RUN.shake>.05){sx=R(-RUN.shake,RUN.shake)*.4;sy=R(-RUN.shake,RUN.shake)*.4}
+ let sx=0,sy=0;if(RUN&&RUN.shake>.05&&!SV.noshake){sx=R(-RUN.shake,RUN.shake)*.4;sy=R(-RUN.shake,RUN.shake)*.4}
  if(window.__cam){setCam(window.__cam[0],window.__cam[1],.6);RN.fog=[8000,9000];return} /* tests: an overhead camera, no fog */
  setCam([CAM.x+sx,Math.sin(pitch)*D+sy,CAM.z+Math.cos(pitch)*D],[CAM.x+sx,5+sy,CAM.z-8],.72)}
 const seen=(x,z)=>Math.abs(x-CAM.x)<330&&z>CAM.z-420&&z<CAM.z+170;
@@ -1852,9 +1857,9 @@ function drawCat(run){const yaw=Math.atan2(C.ax,C.ay),o={nosit:run&&(C.sneak||C.
   add:C.hurt>0?.6:(C.inv>0&&C.dashT<=0&&!C.down?.12+.1*Math.sin(time*26):0)};
  const hid=run&&C.sneak&&hideSpot(RUN.M,C.x,C.y);if(C.up){o.nosit=false;o.y=C.z}
  shadow(C.x,C.y,5.4);if(hid)o.c=[.6,.8,.6];
- drawBeast(myCat(),'cat',C.x,C.y,yaw,o);
+ drawBeast(C.look?catModel(C.look.coat,C.look.collar):myCat(),'cat'+(C.seat||''),C.x,C.y,yaw,o);
  /* seen through walls and trees: a soft silhouette, only where something stands in front */
- mPush();mT(C.x,C.up?C.z:0,C.y);mS(7.5,12,7.5);drawT(MESH.cyl,{c:hex('#ffd94d'),a:.42,unlit:true,behind:true});mPop();
+ mPush();mT(C.x,C.up?C.z:0,C.y);mS(7.5,12,7.5);drawT(MESH.cyl,{c:hex(C.col||'#ffd94d'),a:.42,unlit:true,behind:true});mPop();
  if(C.swing>0&&C.swing>C.swingD-.14){const sa=clamp((C.swing-(C.swingD-.14))/.14,0,1),rg=CATBASE.range+(C.combo===2?5:0);
   mPush();mT(C.x,6,C.y);mRY(yaw+(1-sa)*(C.combo===1?-1:1));mS(rg,1,rg);drawT(MESH.arc,{c:[1,1,.9],a:.85*sa,unlit:true,glow:true,nocull:true});mPop();
   if(C.combo===2)ringAt(C.x,C.y,rg*(1.5-sa*.7),'#ffd94d',.4*sa,true)}
@@ -1917,7 +1922,7 @@ function sceneRaid(dt){const M=RUN.M,S=skyNow(),dk=darkness();setLight(S[0],S[1]
  for(const c of RUN.cont||[])if(seen(c.x,c.y))drawCont(c);
  for(let i=0;i<M.bowls.length;i++){const w=M.bowls[i];if(seen(w.x,w.y))prop(RUN.bowls[i]?PROP.bowlEmpty:PROP.bowl,w.x,0,w.y)}
  /* the ways home */
- for(const x of M.ext){if(!seen(x.x,x.y))continue;const on=RUN.ext===x,pr=on?clamp(RUN.extT/RAID.extractT,0,1):0;ringAt(x.x,x.y,22,'#a8f080',.55+.25*Math.sin(time*4),true);if(pr>0)discAt(x.x,x.y,22*pr,'#a8f080',.4,true);
+ for(const x of extAll()){if(!seen(x.x,x.y))continue;const on=RUN.ext===x,pr=on?clamp(RUN.extT/RAID.extractT,0,1):0;ringAt(x.x,x.y,22,'#a8f080',.55+.25*Math.sin(time*4),true);if(pr>0)discAt(x.x,x.y,22*pr,'#a8f080',.4,true);
   for(let i=0;i<3;i++){const t=(time*.5+i/3)%1;sprite(x.x+Math.sin(i*2.1+time)*10,t*34,x.y+Math.cos(i*2.1)*8,3,hex('#a8f080'),1-t,true)}}
  for(const c of RUN.clouds){const a=clamp(c.t/1.2,0,1)*(c.t>4.6?(5-c.t)/.4:1);for(let i=0;i<7;i++){const an=i*.9+time*.5,rr=i?c.r*.55:0;mPush();mT(c.x+Math.cos(an)*rr,5+Math.sin(time*1.7+i)*2+(i%2)*3,c.y+Math.sin(an)*rr*.8);mS(c.r*.42+(i%3)*2);drawT(MESH.sph,{c:hex(i%2?'#b8d070':'#d8e8a0'),a:.28*a,unlit:true});mPop()}discAt(c.x,c.y,c.r,'#a8c860',.16*a)}
  if(C.stink>0&&!C.down&&Math.random()<.35){const t=(time*1.3)%1;sprite(C.x+R(-5,5),6+t*14,C.y+R(-4,4),2.4,hex('#b8d070'),.7,true)}
@@ -1931,7 +1936,7 @@ function sceneRaid(dt){const M=RUN.M,S=skyNow(),dk=darkness();setLight(S[0],S[1]
   if(d.q){const t=(time*.8)%1;sprite(d.x,5+t*24,d.y,2.6,c,1-t,true)}}
  for(const e of RUN.foes)drawFoe(e);
  drawTraffic();drawNeighbors();drawLost();
- drawCat(true);
+ drawCats();
  for(const p of RUN.projs){shadow(p.x,p.y,2,.3);prop(MESH.sph,p.x,7,p.y,0,p.big?3.4:2.2,{c:hex(p.c)});sprite(p.x,7,p.y,p.big?12:8,hex('#ff6a5a'),.35,true)}
  for(const q of RUN.parts)sprite(q.x,Math.max(1,q.z),q.y,2.4,hex(q.c),clamp(q.life*3,0,1),true);
  if(RUN.today==='rain'){const rc=hex('#c8d8ff');for(let i=0;i<170;i++){const fx=((i*97.3)%560)-280,fz=((i*61.7)%520)-380,h=(70-((time*260+i*37)%80));sprite(CAM.x+fx,h,CAM.z+fz,1.2,rc,.55,true,9);if(h<6)ringAt(CAM.x+fx,CAM.z+fz,1.5+(6-h)*.6,'#c8d8ff',.35)}}
@@ -1975,7 +1980,10 @@ function sceneCat(dt){setLight([.35,.85,.45],[.86,.82,.72],[.52,.54,.58]);setFog
 function drawScene(dt){if(HSTOP>0&&state==='raid')dt=0;ADT=(state==='pause'||state==='tree'||state==='stash'||state==='decor'||state==='deploy')?0:dt;
  if(state==='title')return sceneTitle(dt);
  if(state==='cat')return sceneCat(dt);
- if(RUN&&(state==='raid'||state==='pause'||state==='over'||state==='win'))return sceneRaid(state==='raid'?dt:0);
+ if(state==='splash'||state==='menu'||state==='settings'||state==='keys'||state==='credits')return sceneTitle(dt);
+ if(state==='lobby')return sceneLobby(dt);
+ if(RUN&&coop()&&(state==='raid'||state==='pause'))return partyScene(state==='raid'?dt:0);
+ if(RUN&&(state==='raid'||state==='pause'||state==='over'||state==='win'||state==='pend'))return sceneRaid(state==='raid'||state==='pend'?dt:0);
  return sceneHome(dt)}
 /* =====================================================================
    OUTDOOR CAT — traffic, people and other real-life trouble
@@ -2049,7 +2057,7 @@ function arrive(v){const E=NETW.edges[v.e],n=v.dir>0?E.b:E.a,N=NETW.nodes[n];
  else{pick=c[(Math.random()*c.length)|0];if(Math.random()<.45)pick=c.reduce((a,b)=>ang(a)<=ang(b)?a:b)}
  const E2=NETW.edges[pick];v.e=pick;v.dir=E2.a===n?1:-1;if(E2.a===E2.b)v.dir=1;v.s=0;return true}
 /* somewhere on a street between minD and maxD from the cat */
-function streetNear(minD,maxD,filter,cx,cy){cx=cx===undefined?C.x:cx;cy=cy===undefined?C.y:cy;
+function streetNear(minD,maxD,filter,cx,cy){if(cx===undefined){const sc=spawnCenter();cx=sc.x;cy=sc.y}
  for(let k=0;k<60;k++){const E=NETW.edges[(Math.random()*NETW.edges.length)|0];if(filter&&!filter(E))continue;const s=Math.random()*E.len,q=edgeAt(E,s),d=Math.hypot(q[0]-cx,q[1]-cy);if(d>=minD&&d<=maxD)return{E,s}}return null}
 
 /* ---------------- vehicles ---------------- */
@@ -2182,7 +2190,7 @@ function pedUpdate(p,dt){p.t+=dt;if(p.cool>0)p.cool-=dt;if(p.talkT>0)p.talkT-=dt
  p.tx=L.tx;p.ty=L.ty}
 /* caught. With a little heat it is a trip to the shelter and Will picks you up. With real heat (3 paws or more) it goes on
    your record: a strike. The second strike costs Will a fine (half of what is in the stash). The third: they keep you */
-function caught(){if(C.down)return;C.down=true;C.up=null;C.z=0;SV.stats.caught=(SV.stats.caught||0)+1;const lv=heatLv();let strike=0,fine=0,putdown=false;
+function caught(){if(C.down)return;if(coop())return partyCaught();C.down=true;C.up=null;C.z=0;SV.stats.caught=(SV.stats.caught||0)+1;const lv=heatLv();let strike=0,fine=0,putdown=false;
  let standing=false;if(lv>=3&&(SV.rep||0)>=70){standing=true;SV.rep-=40}
  else if(lv>=3){SV.strikes=(SV.strikes||0)+1;strike=SV.strikes;SV.clean=0;if(strike===2)for(const k in SV.stash){const n=Math.floor(SV.stash[k]/2);fine+=n;SV.stash[k]-=n}if(strike>=3)putdown=true}
  RUN.result={ok:false,caught:true,lv,strike,fine,putdown,standing,lost:RUN.pack.length,kept:[],xp:RUN.xp,kills:RUN.kills,t:RUN.t,lvl:SV.lvl-RUN.was.lvl};RUN.overT=1.6;svSave();snd(300,.4,150,'square',.05)}
@@ -2206,9 +2214,9 @@ function trafficUpdate(dt){ADTsim=dt;if(RUN.noTraffic){accUpdate(0);return}const
   const want={icecream:RUN.iceN&&!dk&&!ds?1:0,car:dk?4:rain?6:8,bike:dk||rain?0:2,bus:dk?0:1,garbage:RUN.garbageN,police:RUN.policeN,van:RUN.vanN&&!dk?1:0};
   heatSpawn();for(const k in want)if(n(k)<want[k]){const v=vSpawn(k);if(v&&k==='van'&&!RUN.vanSeen){RUN.vanSeen=1}if(v&&k==='garbage')v.hw2=NETW.edges[v.e].hw+100}
   const pw=Math.round((dk?2:ds?6:9)*(rain?.5:1));if(RUN.peds.filter(p=>!p.free&&!p.watch).length<pw){const T=['walker','walker','dogwalker','dogwalker','jogger','kid','grump'];if(!dk&&!ds&&!np('mail'))T.push('mail','mail');if(ds)T.push('jogger','jogger');pedSpawn(T[(Math.random()*T.length)|0])}}
- for(const v of RUN.vehs){if(v.kind==='garbage'&&!v.hw2)v.hw2=NETW.edges[v.e].hw+100;vUpdate(v,dt);if(!v.resp&&!v.parked&&!v.wreck&&!v.out&&!v.hunt&&Math.hypot(v.x-C.x,v.y-C.y)>1400)v.gone=true;if(v.parked&&v.parked.done){v.parked=null;v.stopT=0;v.resp=null;delete v.goal}}
+ for(const v of RUN.vehs){if(v.kind==='garbage'&&!v.hw2)v.hw2=NETW.edges[v.e].hw+100;withNearest(v.x,v.y,()=>vUpdate(v,dt));if(!v.resp&&!v.parked&&!v.wreck&&!v.out&&!v.hunt&&farAll(v.x,v.y,1400))v.gone=true;if(v.parked&&v.parked.done){v.parked=null;v.stopT=0;v.resp=null;delete v.goal}}
  RUN.vehs=RUN.vehs.filter(v=>!v.gone);
- for(const p of RUN.peds){pedUpdate(p,dt);if(!p.free&&Math.hypot(p.x-C.x,p.y-C.y)>1200)p.gone=true}
+ for(const p of RUN.peds){withNearest(p.x,p.y,()=>pedUpdate(p,dt));if(!p.free&&farAll(p.x,p.y,1200))p.gone=true}
  RUN.peds=RUN.peds.filter(p=>!p.gone);accUpdate(dt);
  /* dropped ice cream: walk over it */
  for(const t of RUN.treats){t.t-=dt;if(!C.down&&!C.up&&Math.hypot(C.x-t.x,C.y-t.y)<10){t.t=0;C.hp=Math.min(catStats().hp,C.hp+15);ftxt(C.x,C.y,'+15 ICE CREAM','#f8b8d0');snd(880,.08,1320,'triangle',.04)}}
@@ -2305,8 +2313,8 @@ function crime(n,x,y,kind,line){if(!RUN||C.down)return false;const cd=RUN.crimeC
 function heatUpdate(dt){if(!RUN||RUN.heat===undefined)heatStart();const lv=heatLv();
  if(RUN.heat<1)RUN.heat=Math.max(0,RUN.heat-dt*.03);   /* a little scene is forgotten quickly */
  if(lv<1)return;
- const w=!C.down&&witness(C.x,C.y,lv>=3?190:150);
- if(w&&!(C.up&&!w.ped)){RUN.heatSeen={x:C.x,y:C.y};RUN.heatUnseen=0;
+ let w=null,wx=C.x,wy=C.y,wup=C.up;anyP(()=>{if(!w&&!C.down){w=witness(C.x,C.y,lv>=3?190:150);if(w){wx=C.x;wy=C.y;wup=C.up}}return false});
+ if(w&&!(wup&&!w.ped)){RUN.heatSeen={x:wx,y:wy};RUN.heatUnseen=0;
   if(w.ped&&(RUN.yellT-=dt)<=0&&w.type!=='catcher'&&w.type!=='cop'){RUN.yellT=R(3,6);pedSay(w,['THERE! THAT CAT!','IT WENT THAT WAY!','SOMEBODY CALL IT IN!','THAT\'S THE ONE!'][(Math.random()*4)|0],'#ff8a7a')}}
  else{RUN.heatUnseen+=dt*(C.sneak&&hideSpot(RUN.M,C.x,C.y)?2.2:1)*(C.up?1.6:1)*(RUN.heatSeen&&Math.hypot(C.x-RUN.heatSeen.x,C.y-RUN.heatSeen.y)>240+lv*60?1.8:1);
   if(RUN.heatUnseen>4){const lv0=lv;RUN.heat=Math.max(0,RUN.heat-dt/(5+lv*1.5));
@@ -2480,6 +2488,19 @@ const NBPAIRS=[['GASGUY','CORBIN','Two stars.','Can I get a kiss though?'],['COR
  ['CORBIN','ELDER','Can I get a kiss?','On the cheek, you sweet boy.'],['GASGUY','RANGER','Your park. Two stars.','Your face. Same.'],['SCOUT','MAMA','Field note: Bean is awake.','Bean is ALWAYS awake.'],
  ['BOTTIE','CORBIN','bzzt. Say something for the feed.','Can I get a kiss, internet?'],['GASGUY','MAMA','That stroller. Two stars. Squeaky wheel.','I KNOW about the wheel.']];
 for(const id in NBS)WHO[id]={n:NBS[id].n,c:NBS[id].c};
+/* chores: what they do at home on the days they are not on the porch. fx is what you see; some of them are good for a cat */
+const CHORES={GASGUY:{n:'WASHING HIS CAR',fx:'water',spray:1,line:'Two stars. For the car. It is a good car.',hi:'Hey. Do not walk behind me. The hose has no opinions.'},
+ CORBIN:{n:'GUITAR ON THE PORCH',fx:'notes',heal:12,line:'This one is called Can I Get A Kiss. It is a love song.',hi:'Can I get a... can I get an audience?'},
+ MAMA:{n:'ROCKING BEAN',fx:'zzz',heal:15,line:'She is asleep. Do not move. Do not breathe. Good kitty.',hi:'Shhh. Rocking. Rocking.'},
+ BOTTIE:{n:'CHARGING',fx:'spark',line:'bzzt. 12 percent. Do not unplug me, gang.',hi:'bzzt. Low power mode. Still filming.'},
+ RANGER:{n:'GRILLING',fx:'smoke',gift:'wing',line:'Here. One for the cat. I always share the grill too.',hi:'Smell that? Do not tell Marcus.'},
+ SCOUT:{n:'STARGAZING',fx:'scope',line:'Field note: that one is Orion. Probably. Science marches on.',hi:'Look up! No, up. Cats never look up.'},
+ PIP:{n:'CHALK DRAWING',fx:'chalk',heal:8,line:'I am drawing you! You have six legs in it. You look great.',hi:'Hold still! I am drawing you!'},
+ ELDER:{n:'WATERING HER GARDEN',fx:'water',gift:'tuna',line:'There is a dish of tuna by the roses. There is always a dish.',hi:'Mind the roses, dear.'}};
+/* on alternating days half of them do their chore instead of sitting on the porch */
+(()=>{let i=0;for(const id in NBS){const d=NBS[id].days[i%2];for(const st of d)if(st[1]==='home'&&st[2]==='porch'){st[2]='chore';break}i++}
+ for(const st of NBS.ELDER.days[1])if(st[2]==='porch'){st[2]='chore';break}
+ NBS.SCOUT.days.forEach(d=>{for(const st of d)if(st[0]>=270&&st[1]==='home')st[2]='chore'})})();
 
 /* ---------------- save ---------------- */
 const nbS=id=>{const N=SV.nb||(SV.nb={});return N[id]||(N[id]={rel:0,q:0,given:false,prog:0,met:false,mk:0,has:0,fav:null})};
@@ -2542,8 +2563,8 @@ function nbMarkers(){RUN.nbMk=[];const q=nbQ('RANGER'),s=nbS('RANGER');if(!q||q.
  [P.parkW,P.parkE,P.creek].forEach((p,i)=>{if(!(s.mk&(1<<i))){const o=nbWalkable(RUN.M,p[0]+40,p[1]-30);RUN.nbMk.push({i,x:o[0],y:o[1]})}})}
 
 function nbUpdate(dt){if(!RUN.npcs)return;const lv=heatLv();
- for(const n of RUN.npcs){nbPlan(n);n.t+=dt;if(n.talkT>0)n.talkT-=dt;if(n.cool>0)n.cool-=dt;const dc=Math.hypot(C.x-n.x,C.y-n.y),B=n.B,talking=RUN.nbTalk&&RUN.nbTalk.n===n;
-  if(n.act==='inside'&&!n.path){n.hidden=true;continue}n.hidden=false;
+ for(const n of RUN.npcs)withNearest(n.x,n.y,()=>{nbPlan(n);n.t+=dt;if(n.talkT>0)n.talkT-=dt;if(n.cool>0)n.cool-=dt;const dc=Math.hypot(C.x-n.x,C.y-n.y),B=n.B,talking=RUN.nbTalk&&RUN.nbTalk.n===n;
+  if(n.act==='inside'&&!n.path){n.hidden=true;return}n.hidden=false;
   /* walking somewhere: follow the sidewalk points */
   if(n.path&&!talking){const p=n.path[n.pi],far=dc>900,sp=B.spd*(n.act==='deliver'?1:1)*(lv>=4&&!far?1.1:1);
    if(far){const dx=p[0]-n.x,dy=p[1]-n.y,d=Math.hypot(dx,dy),k=Math.min(d,sp*dt);if(d>.01){n.x+=dx/d*k;n.y+=dy/d*k;n.yaw=Math.atan2(dx,dy)}if(d<6)n.pi++}
@@ -2552,8 +2573,9 @@ function nbUpdate(dt){if(!RUN.npcs)return;const lv=heatLv();
   else if(!talking)nbAct(n,dt,dc);
   if(talking||dc<40&&!n.path)n.yaw+=wrapA(Math.atan2(C.x-n.x,C.y-n.y)-n.yaw)*Math.min(1,dt*5);
   /* hello, from a distance */
+  if(C.house===n.id&&!n.ownSeen&&dc<120&&!C.down){n.ownSeen=true;nbSay(n,'THERE is my '+(C.look?C.look.name:'cat')+'!')}
   if(!n.hi&&dc<120&&!C.down&&n.cool<=0&&!talking){n.cool=R(9,16);nbSay(n,nbS(n.id).met?B.idle[(Math.random()*B.idle.length)|0]:(n.id==='CORBIN'?'Can I get a kiss?':B.intro[0]))}
-  nbPerks(n,dt,dc,lv)}
+  nbPerks(n,dt,dc,lv)});
  /* quest bits that are about where you are */
  nbQuestTick(dt);
  /* the neighbors talk to each other */
@@ -2572,7 +2594,10 @@ function nbAct(n,dt,dc){const a=n.act,B=n.B;n.wT=(n.wT||0)-dt;
  else if(a==='watch'){let b=null,bd=200;for(const e of RUN.foes){if(e.dead)continue;const d=Math.hypot(e.x-n.x,e.y-n.y);if(d<bd){bd=d;b=e}}if(b)n.yaw+=wrapA(Math.atan2(b.x-n.x,b.y-n.y)-n.yaw)*Math.min(1,dt*2);else wander(40,B.spd*.6)}
  else if(a==='rate'){wander(30,B.spd*.5);if(n.cool<=0&&dc<300){const v=RUN.vehs.find(v=>Math.hypot(v.x-n.x,v.y-n.y)<120);if(v){n.cool=R(6,10);nbSay(n,['Two stars.','Would not recommend.','One star. Did not signal.','Three stars. Nice rims.'][(Math.random()*4)|0])}}}
  else if(a==='kiss'){wander(70,B.spd);if(n.cool<=0&&dc<300){const p=RUN.peds.find(p=>!p.gone&&p.type!=='catcher'&&Math.hypot(p.x-n.x,p.y-n.y)<90);if(p){n.cool=R(7,12);nbSay(n,'Can I get a kiss?');setTimeout(()=>{if(RUN&&RUN.peds&&!p.gone)pedSay(p,['NO, CORBIN.','Who ARE you?','...Maybe later.','Not today, Corbin.'][(Math.random()*4)|0])},1400)}}}
- else if(a==='deliver'){nbNextDelivery(n,false)}}
+ else if(a==='deliver'){nbNextDelivery(n,false)}
+ else if(a==='chore'){const K=CHORES[n.id];if(Math.hypot(n.x-n.at[0],n.y-n.at[1])>4)walkTo(n,n.at[0],n.at[1],B.spd,dt);else n.yaw+=wrapA(Math.atan2(n.at[0]-n.h.cx,n.at[1]-n.h.cy)-n.yaw+(K.fx==='water'?1.2:0))*Math.min(1,dt*2);
+  if(K&&K.spray&&dc<38&&!C.up&&!(C.wet>6)){C.wet=12;ftxt(C.x,C.y,'SPLASH','#9ad8ff');if(n.cool<=0){n.cool=6;nbSay(n,'OH. SORRY. Two stars for me.')}}
+  if(K&&n.cool<=0&&dc<140){n.cool=R(8,13);nbSay(n,K.hi)}}}
 /* Bottie arrives at a porch: drops a package. Before you are friends, he also takes any package lying about */
 function nbDeliver(n){const fr=nbLv('BOTTIE')>=3;RUN.cont.push({kind:'pkg',x:n.x+R(-6,6),y:n.y+R(-6,6),ry:0,id:'bt'+Math.random().toString(36).slice(2,7)});
  if(Math.hypot(n.x-C.x,n.y-C.y)<340)nbSay(n,fr?'bzzt. Delivered. That one is for you, gang.':'bzzt. DELIVERED.');
@@ -2614,6 +2639,7 @@ function nbHint(q){const P=NBS;switch(q.k){case'give':return'Bring '+q.num+' '+p
  case'quiet':return'Walk by the stroller, quietly';case'study':return'Chase off '+q.num+' animals where Scout can see';case'film':return'Chase off '+q.num+' animals near Bottie';case'heat':return'Get to '+q.num+' paws, then find Bottie';case'visit':return'Touch the 3 orange trail markers';case'tag':return'Let Pip catch you';default:return''}}
 /* talking: A near one of them */
 function nbTalk(n){const T=RUN.nbTalk;if(T&&T.n===n){T.ix++;T.t=0;if(T.ix>=T.lines.length){RUN.nbTalk=null;if(T.after)T.after()}return}const id=n.id,B=n.B,s=nbS(id),q=nbQ(id);let lines,after=null;
+ const own=C.house===id,K=n.act==='chore'?CHORES[id]:null;
  if(!s.met){s.met=true;lines=B.intro.slice();nbRel(id,.4,true);n.tripHi=true;if(id==='CORBIN'){C.hp=Math.min(catStats().hp,C.hp+8)}}
  else if(q&&!s.given){lines=q.ask.slice();after=()=>{s.given=true;s.prog=0;if(q.k==='find')nbDropQ(q);if(q.k==='visit')nbMarkers();say(B.n+' ASKS: '+q.n,3,B.c)}}
  else if(q&&nbReady(id)){lines=q.done.slice();after=()=>nbComplete(id)}
@@ -2622,6 +2648,8 @@ function nbTalk(n){const T=RUN.nbTalk;if(T&&T.n===n){T.ix++;T.t=0;if(T.ix>=T.lin
   else if(RUN.pack.filter(i=>i===s.fav[0]).length>=s.fav[1]){const f=s.fav;lines=[B.favDone];after=()=>{for(let k=0;k<f[1];k++)RUN.pack.splice(RUN.pack.indexOf(f[0]),1);s.fav=null;const x=20+f[1]*4;addXP(x);RUN.xp+=0;nbRel(id,.35);say('FAVOR DONE +'+x+' XP',3,'#ffd94d')}}
   else lines=[B.idle[(Math.random()*B.idle.length)|0],'(Still wants '+s.fav[1]+' '+plural(ITEMS[s.fav[0]].n,s.fav[1])+'.)']}
  else lines=[B.idle[(Math.random()*B.idle.length)|0],'('+q.n+': '+nbHint(q)+' - '+nbProg(id)+')'];
+ if(own&&!n.ownHi){n.ownHi=true;lines.unshift('THERE is my '+(C.look?C.look.name:'cat')+'! Where have you BEEN?');if(!n.fed){n.fed=true;const was=after;after=()=>{if(was)was();C.hp=catStats().hp;ftxt(C.x,C.y,'FED AT HOME','#a8f080')}}}
+ if(K&&!n.choreGift){n.choreGift=true;lines.push(K.line);const was=after;after=()=>{if(was)was();if(K.gift)dropItem(K.gift,n.x,n.y+10,true);if(K.heal){C.hp=Math.min(catStats().hp,C.hp+K.heal);ftxt(C.x,C.y,'+'+K.heal,'#a8f080')}}}
  /* once a trip: saying hi counts, and good friends feed you */
  if(!n.tripHi){n.tripHi=true;nbRel(id,.15)}
  if(nbLv(id)>=3&&!n.fed&&C.hp<catStats().hp){n.fed=true;lines.push(B.feed);const was=after;after=()=>{if(was)was();C.hp=Math.min(catStats().hp,C.hp+25);ftxt(C.x,C.y,'+25','#a8f080')}}
@@ -2677,6 +2705,14 @@ function drawNeighbors(){if(!RUN.npcs)return;const dk=darkness();
   if(n.id==='ELDER'&&n.act==='porch'){const cx=n.at[0]+Math.cos(n.yaw)*12,cz=n.at[1]-Math.sin(n.yaw)*12;prop(MESH.rocker,cx,0,cz,n.yaw+Math.sin(time*1.4)*.04)}
   shadow(n.x,n.y,5);drawCast(n.id,n.x,n.y,n.yaw,{id:'nb'+n.id,scale:n.B.kid?.74:1,talk,npc:n.id==='SCOUT'||n.id==='RANGER'?n.id:null,act:n.id==='SCOUT'&&n.act==='watch',happy:n.id==='PIP'});
   if(n.id==='MAMA'&&n.act==='stroll'){const sx=n.x+Math.sin(n.yaw)*12,sz=n.y+Math.cos(n.yaw)*12;shadow(sx,sz,6,.25);prop(MESH.stroller,sx,0,sz,n.yaw)}
+  if(n.act==='chore'&&!n.path&&Math.hypot(n.x-C.x,n.y-C.y)<500){const K=CHORES[n.id],fx=n.x+Math.sin(n.yaw)*9,fz=n.y+Math.cos(n.yaw)*9,t=time;
+   if(K.fx==='water')for(let k=0;k<8;k++){const u=((t*1.6+k/8)%1);sprite(fx+Math.sin(n.yaw)*u*30,10-u*9+Math.sin(u*3.14)*6,fz+Math.cos(n.yaw)*u*30,2.2,hex('#bfe8ff'),.9-u*.5,true)}
+   else if(K.fx==='smoke'){prop(PROP.bowl,fx,0,fz);for(let k=0;k<4;k++){const u=((t*.5+k/4)%1);sprite(fx+Math.sin(t+k)*3,8+u*30,fz,6+u*10,[.75,.75,.78],.4*(1-u),false)}sprite(fx,7,fz,8,hex('#ff8030'),.6,true)}
+   else if(K.fx==='notes'){for(let k=0;k<3;k++){const u=((t*.7+k/3)%1);sprite(n.x+Math.sin(t*2+k*2)*8,18+u*20,n.y,3,hex(['#f070a8','#ffd94d','#58c8f8'][k]),1-u,true)}}
+   else if(K.fx==='zzz'){const u=(t*.5)%1;sprite(n.x+6+u*6,22+u*14,n.y,3+u*3,hex('#c8c8f8'),1-u,true)}
+   else if(K.fx==='spark'){if(((t*7)|0)%3===0)sprite(n.x+R(-5,5),8+R(0,6),n.y+R(-5,5),3,hex('#ffe060'),1,true);sprite(n.x,26,n.y,5,hex('#40ff80'),.8,true)}
+   else if(K.fx==='chalk'){for(let k=0;k<6;k++)discAt(fx+Math.cos(k)*8,fz+Math.sin(k*1.7)*6,2.5,['#f8a060','#58c8f8','#a8f080'][k%3],.8)}
+   else if(K.fx==='scope'){prop(MESH.marker,fx,0,fz,0,.8,{c:[.3,.3,.4]})}}
   if(n.id==='RANGER'&&dk>.2){const lx=n.x+Math.sin(n.yaw)*30,lz=n.y+Math.cos(n.yaw)*30;sprite(lx,2,lz,46,hex('#fff4c0'),.22*dk,true);sprite(n.x+Math.sin(n.yaw)*5,11,n.y+Math.cos(n.yaw)*5,4,hex('#fff4c0'),.9*dk,true)}}
  for(const k of RUN.nbMk||[]){if(!seen(k.x,k.y))continue;shadow(k.x,k.y,3);prop(MESH.marker,k.x,0,k.y,time);sprite(k.x,10,k.y,10,hex('#f07830'),.3+.15*Math.sin(time*4),true)}}
 /* their names over their heads, with hearts */
@@ -2767,7 +2803,7 @@ function lostMini(mx,my,k){const L=RUN&&RUN.lost;if(!L||L.st==='home')return;hx.
 
 /* ---------------- the trip ---------------- */
 function goodStart(){RUN.repGain=0;goodSpawn();lostStart();if(RUN.lost)setTimeout(()=>{if(RUN&&RUN.lost&&state==='raid')say('LOST CAT: '+RUN.lost.name+'. SEEN NEAR '+(areaName(RUN.M,RUN.lost.seen.x,RUN.lost.seen.y)||'HERE')+'. CHECK THE BUSHES AND UNDER CARS.',4.5,'#f0e0f8')},2800)}
-function goodUpdate(dt){lostUpdate(dt)}
+function goodUpdate(dt){const L=RUN.lost;if(L)withNearest(L.x,L.y,()=>lostUpdate(dt))}
 
 /* ---------------- what they look like ---------------- */
 function buildGood(){let b,m;
@@ -2776,6 +2812,216 @@ function buildGood(){let b,m;
   b=new MB();b.sph(0,.2,2,2.4,2.2,3,6,4,s,s2);b.sph(0,-.1,4.6,.7,.6,.6,5,3,'#f0a0b0');b.box(-1,.8,3.4,.6,.8,.3,K);b.box(1,.8,3.4,.6,.8,.3,K);b.sph(-1.6,2,1.4,1.3,1.4,.4,6,4,'#f0b8c0',s2);b.sph(1.6,2,1.4,1.3,1.4,.4,6,4,'#f0b8c0',s2);m.head=b.done();
   b=new MB();b.box(0,-1.4,0,1,2.8,1,s);m.leg=b.done();
   b=new MB();b.box(0,.6,-4,.6,.6,8,'#d8a8b0');m.tail=b.done();ANI[k]=m}}
+/* =====================================================================
+   OUTDOOR CAT — PLAY TOGETHER (local split screen, up to 4 cats)
+   Like four friends round an N64: one screen, cut in two or four, each
+   player their own cat with their own controller (keyboard 1, keyboard 2,
+   pads, the touch buttons), each living at the house they picked.
+
+   How it works without rewriting the game: everything in the trip talks
+   to one cat, C, and a handful of per-cat fields on RUN (what you carry,
+   what you are searching, the way home...). PARTY holds one of those per
+   player and useP() swaps them in. Each frame every cat takes its own
+   step with its own controller; the street (animals, traffic, heat, the
+   neighbors) steps once, and anything that reacts to "the cat" reacts to
+   whichever cat is nearest to it.
+
+   A knocked-out cat can be helped up by another standing next to it.
+   Run over (the vet), caught (the shelter) or home on its porch: that cat
+   is done for the trip. When every cat is done, the trip is over. Loot
+   and XP go to the household: it is one street.
+   ===================================================================== */
+let PARTY=[],CUR=null,LOBBY=[];
+const C0=C;   /* player one's cat: the same object single player uses */
+const coop=()=>PARTY.length>1&&!!RUN;
+const PSWAP=['pack','search','ext','extT','leftHome','trapN','nine','fullT','flow'];
+function saveP(p){for(const k of PSWAP)p.s[k]=RUN[k];p.cam.x=CAM.x;p.cam.z=CAM.z;p.cam.init=CAM.init;p.cam.punch=CAM.punch||0;p.prompt=PROMPT}
+function loadP(p){C=p.c;for(const k of PSWAP)RUN[k]=p.s[k];CAM.x=p.cam.x;CAM.z=p.cam.z;CAM.init=p.cam.init;CAM.punch=p.cam.punch;PROMPT=p.prompt}
+function useP(p){if(!p||CUR===p||!RUN)return;if(CUR)saveP(CUR);loadP(p);CUR=p}
+const liveP=()=>PARTY.filter(p=>!p.out);
+function nearestP(x,y){let b=null,bd=1e9;for(const p of PARTY){if(p.out)continue;const d=Math.hypot(p.c.x-x,p.c.y-y)+(p.c.down?300:0);if(d<bd){bd=d;b=p}}return b||CUR}
+function withNearest(x,y,fn){if(!coop())return fn();const was=CUR,n=nearestP(x,y);if(n!==was)useP(n);const r=fn();if(CUR!==was)useP(was);return r}
+/* run fn as each cat in turn (true from any of them counts) */
+function anyP(fn){if(!coop())return fn();const was=CUR;let r=false;for(const p of PARTY){if(p.out)continue;useP(p);if(fn())r=true}useP(was);return r}
+const nearAnyP=(x,y,d)=>coop()?PARTY.some(p=>!p.out&&Math.abs(p.c.x-x)<d&&Math.abs(p.c.y-y)<d):Math.abs(x-C.x)<d&&Math.abs(y-C.y)<d;
+const farAll=(x,y,d)=>coop()?PARTY.every(p=>p.out||Math.hypot(p.c.x-x,p.c.y-y)>d):Math.hypot(x-C.x,y-C.y)>d;
+/* new traffic and people turn up around each cat in turn */
+let spawnRR=0;function spawnCenter(){if(!coop())return C;const L=liveP();if(!L.length)return C;spawnRR=(spawnRR+1)%L.length;return L[spawnRR].c}
+/* the ways home on the map: the yard's, plus every party cat's own porch */
+function extAll(){const M=RUN.M;if(!coop())return M.ext;const out=M.ext.slice();for(const p of PARTY)if(p.house!=='HOME')out.push(p.c.exts[0]);return out}
+
+/* ---------------- the houses you can live at ---------------- */
+function houseList(){const H=nbHomes(CITY),L=[{id:'HOME',n:"WILL & ERIN'S",who:'WILL AND ERIN',c:'#30a898'},{id:'MARCUS',n:"MARCUS'S",who:'MARCUS',c:'#e88020'}];
+ for(const id in NBS)if(H[id])L.push({id,n:NBS[id].n.replace(/^THE /,'')+"'S",who:NBS[id].n,c:NBS[id].c});return L}
+function houseDoor(id){const M=CITY;if(id==='HOME')return[M.home.x,M.home.y];
+ if(id==='MARCUS'){const h=M.marH;return nbWalkable(M,h.x+h.w/2,h.y+h.h+12)}const o=nbHomes(M)[id];return o?o.door:[M.home.x,M.home.y]}
+
+/* ---------------- one controller, read on its own ---------------- */
+function readDev(d){const o={mx:d.mx,my:d.my};const l=Math.hypot(o.mx,o.my);if(l>1){o.mx/=l;o.my/=l}for(const b of BTN){o[b]=!!d.cur[b];o['p'+b]=!!d.pr[b]}return o}
+
+/* ---------------- starting a party trip ---------------- */
+const SEATC=['#ffd94d','#58c8f8','#f878a8','#8ae060'];
+function partyStart(seats){raidStart();RUN.party=true;PARTY=[];CUR=null;const M=RUN.M;
+ seats.forEach((s,i)=>{const c=i===0?C0:Object.assign({},C0);C=c;const d=houseDoor(s.house);catReset(d[0],d[1]+(s.house==='HOME'?2:0));
+  c.seat=i;c.col=SEATC[s.seat];c.look=s.look;c.house=s.house;c.homeX=d[0];c.homeY=d[1];
+  c.exts=s.house==='HOME'?M.ext:[{x:d[0],y:d[1],n:(houseList().find(h=>h.id===s.house)||{n:'HOME'}).n+' PORCH'}];
+  const p={seat:s.seat,dev:s.dev,look:s.look,house:s.house,c,out:null,downT:0,rev:0,val:0,n:0,
+   s:{pack:i===0?RUN.pack:[],search:null,ext:null,extT:0,leftHome:false,trapN:i===0?RUN.trapN:0,nine:false,fullT:0,flow:null},cam:{x:d[0],z:d[1],init:false,punch:0},prompt:null,in:readDev(s.dev)};
+  PARTY.push(p)});
+ C=C0;CUR=null;useP(PARTY[0]);
+ /* a sharper picture to cut up */
+ cv.height=360;cv.width=Math.min(1100,Math.round(360*RN.asp));
+ say(PARTY.length+' CATS OUT. HOME BY DARK, EVERYBODY.',3,'#ffffff')}
+function partyUpdate(dt){for(const p of PARTY)p.in=readDev(p.dev);
+ let first=true;
+ for(const p of PARTY){if(p.out||p.c.down)continue;useP(p);IN=p.in;raidStep(dt,first);first=false;if(state!=='raid')return}
+ if(first){/* nobody standing: the street keeps going, the downed are out */for(const p of PARTY)if(!p.out){p.out='ko';p.lost=p.s.pack.length}}
+ /* helping each other up */
+ for(const p of PARTY){if(p.out||!p.c.down)continue;p.downT+=dt;const help=PARTY.some(q=>q!==p&&!q.out&&!q.c.down&&Math.hypot(q.c.x-p.c.x,q.c.y-p.c.y)<22);
+  if(help){p.rev+=dt;if(p.rev>=2.2){const was=CUR;useP(p);C.down=false;C.hp=Math.round(catStats().hp*.35);C.inv=2;RUN.rings.push({x:C.x,y:C.y,r:30,t:.5,c:p.c.col});useP(was);p.rev=0;p.downT=0;say(p.look.name+' IS BACK UP',2,p.c.col);snd(660,.1,990,'triangle',.04)}}
+  else p.rev=Math.max(0,p.rev-dt*.5);
+  if(p.downT>45){p.out='ko';p.lost=p.s.pack.length;if(CUR===p)RUN.pack=[];p.s.pack=[];say(p.look.name+' WOKE UP IN THEIR OWN YARD. THE LOOT IS GONE.',3,'#ff8a7a')}}
+ if(PARTY.every(p=>p.out))partyEnd()}
+/* a party cat went down: the street does not end for everyone */
+function partyDown(by){const p=CUR;C.up=null;C.z=0;C.hp=0;
+ if(by&&VNAME[by]&&by!=='bike'){p.out='vet';p.by=by;p.lost=RUN.pack.length;RUN.pack=[];C.down=true;say(p.look.name+': '+VNAME[by]+' NEVER SAW THEM. OFF TO THE VET.',3.5,'#ff6a5a');return}
+ C.down=true;p.downT=0;p.rev=0;SV.stats.ko++;say(p.look.name+' IS DOWN. STAND BY THEM TO HELP THEM UP.',3,p.c.col)}
+function partyCaught(){const p=CUR;p.out='caught';p.lost=RUN.pack.length;RUN.pack=[];C.down=true;C.up=null;SV.stats.caught=(SV.stats.caught||0)+1;say('ANIMAL CONTROL GOT '+p.look.name+'. THE SHELTER CALLS HOME.',3.5,'#ff8a7a')}
+function partyHome(){const p=CUR;let val=0;const FD=SV.stats.found||(SV.stats.found={});
+ for(const it of RUN.pack){if(ITEMS[it].q){misCount('find',it);nbFound(it)}else{FD[it]=(FD[it]||0)+1;SV.stash[it]=(SV.stash[it]||0)+1}val+=ITEMS[it].v}
+ p.val=val;p.n=RUN.pack.length;RUN.pack=[];p.out='home';C.cheer=1.1;addXP(val);misCount('extract');SV.stats.home++;svSave();
+ say(p.look.name+' MADE IT HOME'+(p.n?' WITH '+p.n+' THING'+(p.n>1?'S':''):''),3,p.c.col);snd(523,.1,0,'triangle');setTimeout(()=>snd(784,.16,0,'triangle'),110)}
+function partyEnd(){if(state==='pend')return;RUN.pres=PARTY.map(p=>({name:p.look.name,col:p.c.col,out:p.out,by:p.by,val:p.val,n:p.n,lost:p.lost||0}));RUN.xpParty=RUN.xp;svSave();state='pend';RUN.endT=0;snd(392,.2,0,'triangle',.05)}
+function partyQuit(){const was=CUR;for(const p of PARTY)if(!p.out){p.out='quit';p.lost=(p===CUR?RUN.pack:p.s.pack).length}partyEnd()}
+function partyLeave(){C=C0;for(const k of['look','exts','homeX','homeY','house','seat','col'])delete C0[k];CUR=null;PARTY=[];layout();for(const s of LOBBY)s.ready=false;state='lobby';holdRepeat()}
+
+/* ---------------- the picture: one view each ---------------- */
+/* views in screen fractions [x, y from the top, w, h]. Two players: side by side on a wide screen, stacked on a tall one */
+function views(n){const wide=cv.width>=cv.height*1.15;if(n===2)return wide?[[0,0,.5,1],[.5,0,.5,1]]:[[0,0,1,.5],[0,.5,1,.5]];return[[0,0,.5,.5],[.5,0,.5,.5],[0,.5,.5,.5],[.5,.5,.5,.5]]}
+function partyScene(dt){const V=views(PARTY.length),W=cv.width,H=cv.height,keep=CUR,ad=ADT,fa=RN.asp;
+ PARTY.forEach((p,i)=>{const v=V[i];useP(p);RN.view=[Math.round(v[0]*W),Math.round((1-v[1]-v[3])*H),Math.round(v[2]*W),Math.round(v[3]*H)];RN.asp=RN.view[2]/RN.view[3];
+  if(i>0)ADT=0;sceneRaid(dt);ADT=ad;p.vp=new Float32Array(RN.vp)});
+ /* three players: the fourth square is the whole street */
+ if(PARTY.length===3){RN.view=[Math.round(.5*W),0,Math.round(.5*W),Math.round(.5*H)];RN.asp=RN.view[2]/RN.view[3];frameBegin();frameEnd()}
+ RN.view=null;RN.asp=fa;useP(keep)}
+function drawCats(){if(!coop())return drawCat(true);const keep=C;for(const p of PARTY){if(p.out&&p.out!=='ko'&&p.out!=='quit')continue;if(p.out)continue;C=p.c;drawCat(true)}C=keep}
+/* the HUD, one per view, scaled to fit */
+function partyHud(){const V=views(PARTY.length),FW=VW,FH=VH,keep=CUR,vp=RN.vp;
+ PARTY.forEach((p,i)=>{const v=V[i],px=v[0]*FW,py=v[1]*FH,pw=v[2]*FW,ph=v[3]*FH,k=Math.min(1,ph/250,pw/330);useP(p);if(p.vp)RN.vp=p.vp;
+  hx.save();hx.setTransform(hudS*k,0,0,hudS*k,px*hudS,py*hudS);VW=pw/k;VH=ph/k;hx.beginPath();hx.rect(0,0,VW,VH);hx.clip();
+  HUDDEV=p.dev;if(!p.out)hudRaid();HUDDEV=null;partyTags(p);
+  /* who this is */
+  r(p.c.col,0,VH-14,tw(p.look.name,1)+12,14);text(p.look.name,6,VH-12,1,'#120a18',null);
+  if(p.out){r('rgba(8,12,20,.7)',0,0,VW,VH);const T={home:['HOME SAFE','#a8f080'],ko:['OUT COLD','#ff8a7a'],vet:['AT THE VET','#ff6a5a'],caught:['AT THE SHELTER','#ff8a7a'],quit:['WENT HOME','#c8c8d0']}[p.out];
+   ctext(T[0],VH/2-20,3,T[1],'#120a18');ctext(p.out==='home'?(p.n?p.n+' THINGS BANKED':'CAME HOME EMPTY'):'WAITING FOR THE OTHERS',VH/2+6,1,'#e0e0e8','#120a18')}
+  else if(p.c.down){r('rgba(40,8,8,.45)',0,0,VW,VH);ctext('DOWN!',VH/2-24,3,'#ff6a5a','#120a18');ctext('A FRIEND CAN HELP YOU UP',VH/2+2,1,'#ffffff','#120a18');bar(VW/2-60,VH/2+16,120,7,p.rev/2.2,p.c.col);bar(VW/2-60,VH/2+28,120,4,1-p.downT/45,'#ff8a7a')}
+  hx.restore()});
+ VW=FW;VH=FH;RN.vp=vp;useP(keep);
+ /* the lines between */
+ hx.fillStyle='#0c0814';if(PARTY.length===2){if(V[1][0]>0)hx.fillRect(VW/2-1.5,0,3,VH);else hx.fillRect(0,VH/2-1.5,VW,3)}else{hx.fillRect(VW/2-1.5,0,3,VH);hx.fillRect(0,VH/2-1.5,VW,3)}
+ if(PARTY.length===3){if(!MINI)miniBuild();const k=Math.min((VW/2-20)/CITY.w,(VH/2-30)/CITY.h),mw=CITY.w*k,mx=VW*.75-mw/2,my=VH*.75-CITY.h*k/2+6;miniDraw(mx,my,k,true);
+  for(const p of PARTY){if(p.out)continue;r('#120a18',mx+p.c.x*k-3,my+p.c.y*k-3,6,6);r(p.c.col,mx+p.c.x*k-2,my+p.c.y*k-2,4,4)}ctext('THE STREET',VH*.75-CITY.h*k/2-8,1,'#ffffff','#120a18',VW*.75)}}
+/* the others, as seen from your view: a name over each, and a pointer when they are off screen */
+function partyTags(me){for(const p of PARTY){if(p===me||p.out)continue;const c=p.c,q=project(c.x,22,c.y);if(q&&q.x>10&&q.x<VW-10&&q.y>10&&q.y<VH-10){ctext(p.look.name+(c.down?' - HELP!':''),q.y-6,1,c.col,'#120a18',q.x)}
+  else{const a=Math.atan2(c.y-me.c.y,c.x-me.c.x),ax=VW/2+Math.cos(a)*VW*.4,ay=VH/2+Math.sin(a)*VH*.36;hx.save();hx.translate(ax,ay);hx.rotate(a);hx.fillStyle=c.col;hx.strokeStyle='#120a18';hx.lineWidth=2;hx.beginPath();hx.moveTo(8,0);hx.lineTo(-5,-5);hx.lineTo(-5,5);hx.closePath();hx.stroke();hx.fill();hx.restore();
+   ctext(p.look.name,ay+8,1,c.col,'#120a18',clamp(ax,30,VW-30))}}}
+/* the end of a party trip */
+function hudPartyEnd(){const R0=RUN.pres||[];r('rgba(14,18,26,.86)',0,0,VW,VH);ctext(R0.some(p=>p.out==='home')?'THE STREET IS QUIET':'A ROUGH DAY OUT',22,3,'#ffd94d','#120a18');
+ let y=64;const W0=Math.min(VW-30,360),x=(VW-W0)/2;
+ for(const p of R0){panel(x,y,W0,30,'#16202c',p.col);text(p.name,x+10,y+5,2,p.col,null);
+  const T={home:'HOME · '+(p.n||0)+' THINGS · +'+(p.val||0)+' XP',ko:'OUT COLD · LOST '+p.lost,vet:'HIT BY '+(VNAME[p.by]||'A CAR')+' · THE VET',caught:'ANIMAL CONTROL · THE SHELTER',quit:'WENT HOME EARLY'}[p.out]||'';
+  rtext(T,x+W0-10,y+11,1,p.out==='home'?'#a8f080':'#ff8a7a',null);y+=36}
+ ctext('LEVEL '+SV.lvl+' · THE STREET STASH: '+Object.values(SV.stash).reduce((a,b)=>a+b,0)+' THINGS',y+10,1,'#c8d0e0','#120a18');
+ if((RUN.endT||0)>.8&&((time*2)|0)%2)ctext(touchSeen?'TAP':bn('a')+'  PLAY AGAIN',VH-36,2,'#ffffff')}
+function partyEndUpdate(dt){RUN.endT=(RUN.endT||0)+dt;if(RUN.endT>.8&&(pressed('a')||pressed('start')))partyLeave()}
+/* =====================================================================
+   OUTDOOR CAT — the front of the box
+   North Coast Studios splash, the title, the main menu, settings,
+   credits, and the PLAY TOGETHER lobby: up to four controllers press A
+   to take a seat, each builds a cat (name, coat, collar, boy/girl) and
+   picks which house on the street it lives at - Will and Erin's,
+   Marcus's, or any neighbor's - then everybody readies up.
+   ===================================================================== */
+const GAMEVER='v0.2';
+let splashT=0;
+/* ---------------- splash ---------------- */
+function lighthouse(x,y,s){/* the studio mark: a little striped lighthouse throwing its beam */
+ const a=(time*1.3)%(Math.PI*2),bx=x,by=y-s*1.05;hx.save();hx.globalAlpha=.22+.12*Math.sin(time*3);hx.fillStyle='#fff2b0';hx.beginPath();hx.moveTo(bx,by);hx.lineTo(bx+Math.cos(a)*s*4,by+Math.sin(a)*s*.9-s*.3);hx.lineTo(bx+Math.cos(a+.25)*s*4,by+Math.sin(a+.25)*s*.9+s*.3);hx.closePath();hx.fill();hx.restore();
+ for(let i=0;i<4;i++){r(i%2?'#ffffff':'#e04848',x-s*(.32-i*.02),y-s*(.2+i*.2),s*(.64-i*.04),s*.2)}r('#30384a',x-s*.24,y-s*1.0,s*.48,s*.16);r('#ffe680',x-s*.16,y-s*1.16,s*.32,s*.16);r('#30384a',x-s*.28,y-s*1.24,s*.56,s*.08);
+ r('#3a78a8',x-s*1.6,y,s*3.2,s*.12);for(let i=0;i<5;i++){const wx=x-s*1.5+i*s*.7+Math.sin(time*2+i)*s*.08;r('#58a0d0',wx,y+s*.04,s*.3,s*.05)}}
+function hudSplash(){r('#0b1220',0,0,VW,VH);const t=splashT,a=clamp(t/.6,0,1)*clamp((2.6-t)/.5,0,1);hx.globalAlpha=a;lighthouse(VW/2,VH*.52,48);
+ logoText('NORTH COAST STUDIOS',VW/2,VH*.62,Math.min(30,VW/14));ctext('PRESENTS',VH*.62+40,1,'#a8c8e8',null);hx.globalAlpha=1}
+function splashUpdate(dt){splashT+=dt;if(splashT>2.6||(splashT>.3&&(pressed('a')||pressed('start')))){state='title';audioWake()}}
+
+/* ---------------- main menu ---------------- */
+let menuSel=0,setSel=0,credY=0;
+function menuItems(){return SV.cat?['go','party','cat','set','cred']:['new','party','set','cred']}
+const MENUN={go:'CONTINUE',new:'NEW CAT',party:'PLAY TOGETHER',cat:'YOUR CAT',set:'SETTINGS',cred:'CREDITS'};
+function menuPick(id){snd(660,.06,990,'triangle',.04);if(id==='go'){musStart();homeEnter(false)}else if(id==='new'){musStart();catOpen(true)}else if(id==='cat')catOpen(false);
+ else if(id==='party'){LOBBY=[];kb2On=false;state='lobby';holdRepeat()}else if(id==='set'){setSel=0;state='settings'}else if(id==='cred'){credY=0;state='credits'}}
+function menuUpdate(){const L=menuItems();menuSel=nav(menuSel,L.length);if(pressed('a'))menuPick(L[menuSel]);else if(pressed('b'))state='title'}
+function hudMenu(){const g=hx.createLinearGradient(0,0,0,VH);g.addColorStop(0,'rgba(20,10,8,.55)');g.addColorStop(.45,'rgba(20,10,8,.05)');g.addColorStop(1,'rgba(20,10,8,.75)');hx.fillStyle=g;hx.fillRect(0,0,VW,VH);
+ const lk=Math.min(1,VW/400);logoText('OUTDOOR CAT',VW/2,VH*.07,40*lk);ctext('HOME BY DARK',VH*.07+48*lk,1,'#ffe9c8','#120a18');
+ const L=menuItems(),y0=VH*.42,w=170;L.forEach((id,i)=>{const y=y0+i*22,on=i===menuSel,x=VW/2-w/2;hitbox(x,y-3,w,19,on,()=>{menuSel=i});
+  r(on?'#ffd94d':'rgba(12,8,20,.7)',x-1,y-4,w+2,21);r(on?'#2a3242':'rgba(26,34,48,.85)',x,y-3,w,19);ctext(MENUN[id]+(id==='go'&&SV.cat?'  ·  '+SV.cat.name:''),y+1,1,on?'#ffd94d':'#ffffff',null)});
+ ctext('A NORTH COAST STUDIOS GAME  ·  '+GAMEVER,VH-16,1,'#c8b8a8','#120a18')}
+/* ---------------- settings ---------------- */
+function setItems(){return[['mus','MUSIC',SV.mus===0?'OFF':'ON'],['shake','SCREEN SHAKE',SV.noshake?'OFF':'ON'],['keys','CONTROLS',''],['back','BACK','']]}
+function settingsUpdate(){const L=setItems();setSel=nav(setSel,L.length);const id=L[setSel][0];
+ if(pressed('b'))state='menu';else if(pressed('a')||pressed('left')||pressed('right')){if(id==='mus'){SV.mus=SV.mus===0?1:0;if(SV.mus)musStart()}else if(id==='shake')SV.noshake=!SV.noshake;else if(id==='keys'&&pressed('a'))state='keys';else if(id==='back'&&pressed('a'))state='menu';svSave();snd(520,.05)}}
+function hudSettings(){shell('SETTINGS',GAMEVER);setItems().forEach(([id,n,v],i)=>{const y=50+i*26,on=i===setSel;hitbox(PX+20,y-4,260,22,on,()=>{setSel=i});r(on?'#ffd94d':'#0c0814',PX+19,y-5,262,24);r(on?'#2a3242':'#1a2230',PX+20,y-4,260,22);text(n,PX+30,y+1,1,'#ffffff',null);if(v)rtext(v,PX+270,y+1,1,'#a8f080',null)})}
+function hudKeys(){shell('CONTROLS','');const L=[['','KEYS 1','KEYS 2','PAD'],['MOVE','WASD','ARROWS','STICK'],['CLAW / USE','Z  SPACE',',','A'],['HISS','X','.','B'],['SNARE','C','M','X'],['SNEAK','V','N','Y'],['POUNCE / CLIMB','SHIFT','/','SHOULDER'],['PAUSE','ENTER','BACKSPACE','START']];
+ L.forEach((row,i)=>row.forEach((c,j)=>text(c,PX+14+[0,104,166,226][j],44+i*17,1,i===0?'#ffd94d':j===0?'#c8d0e0':'#ffffff',null)));
+ text('PLAY TOGETHER: every keyboard half and every pad is its own',PX+14,44+8*17+6,1,'#a8f080',null);text('player. Press its A to take a seat. Touch counts as one.',PX+14,44+9*17+2,1,'#a8f080',null)}
+/* ---------------- credits ---------------- */
+const CREDITS=[['OUTDOOR CAT',3,'#ffd94d'],['A NORTH COAST STUDIOS GAME',1,'#ffffff'],['',1],['DIRECTED BY',1,'#a8c8e8'],['WILL',2,'#ffffff'],['',1],['STARRING',1,'#a8c8e8'],["WILL AND ERIN'S CAT",2,'#ffffff'],['WILL · ERIN · LOUIE · MARCUS',1,'#ffffff'],['',1],
+ ['THE NEIGHBORS',1,'#a8c8e8'],['GAS GUY · CORBIN · MAMA AND BEAN',1,'#ffffff'],['FROM NORTH COAST KNOCKOUT',1,'#c8b8a8'],['LIL BOTTIE',1,'#ffffff'],['FROM KNOCKOUT AND SPROUTWILD',1,'#c8b8a8'],['RANGER · SCOUT · PIP · THE ELDER',1,'#ffffff'],['FROM SPROUTS, SPROUTWILD AND ROOTDEEP',1,'#c8b8a8'],['',1],
+ ['THE STREET',1,'#a8c8e8'],["TRACED FROM WILL'S OWN MAP",1,'#ffffff'],['MAP DETAIL (C) OPENSTREETMAP CONTRIBUTORS, ODBL',1,'#ffffff'],['',1],['ENGINE',1,'#a8c8e8'],['ROOTDEEP 64',1,'#ffffff'],['',1],['BUILT WITH CLAUDE',1,'#a8c8e8'],['',1],['THANKS FOR PLAYING',2,'#ffd94d']];
+function creditsUpdate(dt){credY+=dt*22;if(pressed('a')||pressed('b')||pressed('start'))state='menu'}
+function hudCredits(){r('rgba(8,10,18,.9)',0,0,VW,VH);let y=VH-credY;for(const[s,z,c]of CREDITS){if(y>-30&&y<VH+10&&s)ctext(s,y,z,c||'#ffffff','#120a18');y+=z===3?34:z===2?22:15}if(y<0)credY=0;lighthouse(VW-40,VH-16,14)}
+
+/* ---------------- PLAY TOGETHER: the lobby ---------------- */
+const CATNAMES=['MOCHI','BISCUIT','PEPPER','SMOKEY','TIGER','LUNA','OREO','GINGER','MAX','CLEO','JUNIPER','PUMPKIN','BEANS','NOODLE','ZIGGY','POPCORN'];
+const LROWS=['NAME','COAT','COLLAR','IS A','LIVES AT','READY'];
+function lobbyJoin(dev){if(LOBBY.length>=4||LOBBY.some(s=>s.dev===dev))return;let seat=0;while(LOBBY.some(s=>s.seat===seat))seat++;if(dev.id==='kb2')kb2On=true;
+ const mine=seat===0&&SV.cat,H=houseList(),mem=(SV.party||[])[seat];
+ const look=mine?{name:SV.cat.name,coat:SV.cat.coat,collar:SV.cat.collar,girl:SV.cat.girl}:mem?Object.assign({},mem.look):{name:CATNAMES[(seat*5+3)%CATNAMES.length],coat:(seat*3+1)%COATS.length,collar:seat%6,girl:seat%2===1};
+ const house=mem&&H.some(h=>h.id===mem.house)?mem.house:H[seat===0?0:Math.min(H.length-1,seat*2)].id;
+ LOBBY.push({seat,dev,row:0,look,house,ready:false,justJoined:true});LOBBY.sort((a,b)=>a.seat-b.seat);snd(660,.08,990,'triangle',.04);meow()}
+function lobbyUpdate(){
+ for(const id in DEV){const d=DEV[id];if(d.pr.a&&!LOBBY.some(s=>s.dev===d))lobbyJoin(d)}
+ if(!LOBBY.length&&(pressed('b')||pressed('start'))){kb2On=false;state='menu';return}
+ for(const s of LOBBY){const d=s.dev,P=b=>d.pr[b]||(d.rp===b&&(b==='up'||b==='down'));if(d.pr.a&&s.justJoined){s.justJoined=false;continue}
+  if(s.ready){if(P('b')){s.ready=false;snd(300,.05)}continue}
+  if(P('down')){s.row=(s.row+1)%LROWS.length;snd(520,.03)}if(P('up')){s.row=(s.row+LROWS.length-1)%LROWS.length;snd(520,.03)}
+  const lr=(P('right')?1:0)-(P('left')?1:0)||(P('a')&&s.row<5?1:0);
+  if(lr){const H=houseList(),L=s.look;if(s.row===0){const all=SV.cat&&s.seat===0?[SV.cat.name].concat(CATNAMES):CATNAMES,i=all.indexOf(L.name);L.name=all[(i+lr+all.length)%all.length]}
+   else if(s.row===1)L.coat=(L.coat+lr+COATS.length)%COATS.length;else if(s.row===2)L.collar=(L.collar+lr+COLLARS.length)%COLLARS.length;else if(s.row===3)L.girl=!L.girl;
+   else if(s.row===4){const i=H.findIndex(h=>h.id===s.house);s.house=H[(i+lr+H.length)%H.length].id}snd(520,.04)}
+  if(s.row===5&&P('a')){s.ready=true;snd(880,.08,1200,'triangle',.04);meow()}
+  if(P('b')){if(s.row>0)s.row=0;else{LOBBY.splice(LOBBY.indexOf(s),1);if(s.dev.id==='kb2')kb2On=false;snd(300,.05);break}}}
+ const all=LOBBY.length>=2&&LOBBY.every(s=>s.ready);
+ if(all&&LOBBY.some(s=>s.dev.pr.start||s.dev.pr.a)){SV.party=[];for(const s of LOBBY)SV.party[s.seat]={look:s.look,house:s.house};svSave();musStart();partyStart(LOBBY.map(s=>({seat:s.seat,dev:s.dev,look:Object.assign({},s.look),house:s.house})))}}
+/* panel rectangles, in HUD units: four across on a wide screen, two by two on a tall one */
+function lobbyRects(){const n=4,wide=VW>=VH*1.25,out=[];if(wide){const w=(VW-30)/4;for(let i=0;i<n;i++)out.push([10+i*(w+3.3),46,w,VH-78])}else{const w=(VW-24)/2,h=(VH-86)/2;for(let i=0;i<n;i++)out.push([8+(i%2)*(w+8),46+((i/2)|0)*(h+6),w,h])}return out}
+function hudLobby(){r('rgba(8,10,18,.55)',0,0,VW,VH);logoText('PLAY TOGETHER',VW/2,8,Math.min(26,VW/18));const R0=lobbyRects(),H=houseList();
+ for(let seat=0;seat<4;seat++){const[x,y,w,h]=R0[seat],s=LOBBY.find(q=>q.seat===seat),col=SEATC[seat];
+  if(!s){panel(x,y,w,h,'rgba(18,24,36,.75)','#2a3242');ctext('P'+(seat+1),y+h*.3,3,'#3a4458',null,x+w/2);ctext('PRESS A',y+h*.3+30,1,'#8d94a8',null,x+w/2);ctext('TO JOIN',y+h*.3+42,1,'#8d94a8',null,x+w/2);continue}
+  const top0=y+h*.46-2;panel(x,top0,w,y+h-top0,'rgba(18,24,36,.92)',col);hx.strokeStyle=col;hx.lineWidth=2;hx.strokeRect(x,y,w,h);r(col,x,y,w,12);text('P'+(seat+1)+'  ·  '+s.dev.label,x+5,y+2,1,'#120a18',null);
+  const top=y+h*.46,rh=Math.min(15,(y+h-top-4)/6),hs=H.find(q=>q.id===s.house)||H[0];
+  const vals=[s.look.name,COATS[s.look.coat].n,COLLARS[s.look.collar][0],s.look.girl?'GIRL':'BOY',hs.n,s.ready?'READY!':'READY?'];
+  LROWS.forEach((n,i)=>{const yy=top+i*rh,on=i===s.row&&!s.ready;r(on?'rgba(255,217,77,.18)':'rgba(10,14,22,.6)',x+3,yy,w-6,rh-1);text(n,x+6,yy+(rh-9)/2,1,on?'#ffd94d':'#8d94a8',null);
+   rtext((on&&i<5?'< ':'')+vals[i]+(on&&i<5?' >':''),x+w-6,yy+(rh-9)/2,1,i===4?hs.c:i===5?(s.ready?'#a8f080':'#ffffff'):'#ffffff',null)});
+  if(s.ready){r('rgba(40,80,40,.35)',x,y+12,w,h*.46-14);ctext('READY',y+h*.25,2,'#a8f080','#120a18',x+w/2)}}
+ const n=LOBBY.length,rd=LOBBY.filter(s=>s.ready).length;
+ ctext(n<2?'EVERY CONTROLLER IS A PLAYER: PRESS A TO JOIN (KEYS 1: Z · KEYS 2: , · PADS: A)':rd<n?rd+'/'+n+' READY · UP/DOWN PICK · LEFT/RIGHT CHANGE · B BACK':'EVERYBODY READY: PRESS A OR START',VH-24,1,n>=2&&rd===n?'#a8f080':'#ffe9c8','#120a18');
+ if(!n)ctext('B: BACK TO THE MENU',VH-12,1,'#8d94a8','#120a18')}
+/* their cats, turning, in the top of each panel */
+function sceneLobby(dt){sceneTitle(dt);const R0=lobbyRects(),W=cv.width,H=cv.height,fa=RN.asp;
+ for(const s of LOBBY){const[x,y,w,h]=R0[s.seat],vx=Math.round(x/VW*W),vy=Math.round(H-(y+12+h*.46-14)/VH*H),vw=Math.round(w/VW*W),vh=Math.round((h*.46-14)/VH*H);if(vw<4||vh<4)continue;
+  RN.view=[vx,vy,vw,vh];RN.asp=vw/vh;setLight([.35,.85,.45],[.9,.86,.76],[.55,.56,.6]);setFog(mix3(SEATC[s.seat],'#101820',.75),300,600);setCam([0,15,34],[0,5,0],.62);frameBegin();
+  const L=s.look;shadow(0,0,7);drawBeast(catModel(L.coat,L.collar),'lob'+s.seat,0,0,time*.8+s.seat,{happy:s.ready,nosit:!s.ready,cheer:s.ready?((time*.7)%1):-1});frameEnd()}
+ RN.view=null;RN.asp=fa}
 /* =====================================================================
    OUTDOOR CAT — HUD and menus (drawn crisp on the 2D canvas over the 3D)
    No explainer screens: the game teaches with prompts where you stand.
@@ -2806,7 +3052,8 @@ function padLabels(){if(!touchSeen)return;const menu=state==='cat'||state==='tre
  const L={a:state==='title'?'':state==='talk'?'NEXT':menu?'OK':state==='place'?'PLACE':raid?(RUN.search?'SEARCH':PROMPT&&!RUN.foes.some(e=>!e.dead&&e.al&&Math.hypot(e.x-C.x,e.y-C.y)<60)?(PROMPT.k==='bowl'?'EAT':'SEARCH'):'CLAW'):state==='home'?(PROMPT?(PROMPT.k==='npc'?'TALK':PROMPT.k==='gate'?'GO':'OPEN'):'MEOW'):'OK',
   b:state==='cat'&&catFirst?'':state==='talk'||menu?'BACK':state==='place'?'CANCEL':raid&&has('hiss')?'HISS':'',sp:raid&&has('trap')?'TRAP':'',sup:raid||state==='home'?'SNEAK':'',dash:raid?(C.up?'JUMP':treeNear(RUN.M,C.x,C.y,17)?'CLIMB':'POUNCE'):'',start:state==='title'||state==='over'||state==='win'?'':'START'};
  const k=JSON.stringify(L);if(k===padKey)return;padKey=k;for(const b in L){const el=PADEL[b]||(PADEL[b]=document.querySelector('[data-b='+b+']'));if(!el)continue;el.textContent=L[b];el.style.visibility=L[b]?'visible':'hidden'}}
-function bn(b){let pad=false;for(const id in DEV)if(id.startsWith('gp')&&DEV[id].live)pad=true;return BNAME[b][touchSeen?0:pad?1:2]}
+const KB2N={a:',',b:'.',sp:'M',sup:'N',dash:'/',start:'BKSP'};let HUDDEV=null;
+function bn(b){if(HUDDEV){const d=HUDDEV;return d.id==='kb2'?KB2N[b]||BNAME[b][2]:d.id==='touch'?BNAME[b][0]:d.id==='kb1'?BNAME[b][2]:BNAME[b][1]}let pad=false;for(const id in DEV)if(id.startsWith('gp')&&DEV[id].live)pad=true;return BNAME[b][touchSeen?0:pad?1:2]}
 function backRow(y){const w=70,x=PX+300-w-10;hitbox(x,y-3,w,18,false,()=>{state='home'});r('#2a2434',x,y-3,w,18);ctext('BACK',y,1,'#c8c0d8',null,x+w/2)}
 let PX=0;
 function shell(title,sub){r('rgba(8,12,20,.86)',0,0,VW,VH);PX=(VW-300)/2;panel(PX,8,300,VH-16,'#121a26','#ffd94d');text(title,PX+12,14,3,'#ffd94d','#403010');if(sub)rtext(sub,PX+288,18,1,'#a8f080',null)}
@@ -2885,6 +3132,7 @@ function miniDraw(mx,my,k,big){const M=CITY,mw=M.w*k,mh=M.h*k,d=big?3:2;r('#0c08
  for(const e of RUN.foes)if(!e.dead&&(e.al||FOES[e.kind].boss||e.kind==='dog'))r(e.al?'#ff6a5a':'#c88a40',mx+e.x*k-1.5,my+e.y*k-1.5,3,3);
  nbMini(mx,my,k);lostMini(mx,my,k);
  if(RUN.heatSeen&&heatLv()>=1&&RUN.heatUnseen>.5){hx.strokeStyle=((time*3)|0)%2?'#ff5a4a':'#ffb0a0';hx.lineWidth=1;hx.beginPath();hx.arc(mx+RUN.heatSeen.x*k,my+RUN.heatSeen.y*k,Math.max(4,(240+heatLv()*60)*k),0,6.283);hx.stroke()}
+ if(coop())for(const p of PARTY)if(!p.out&&p.c!==C){r('#120a18',mx+p.c.x*k-d,my+p.c.y*k-d,d*2,d*2);r(p.c.col,mx+p.c.x*k-d+.5,my+p.c.y*k-d+.5,d*2-1,d*2-1)}
  r('#120a18',mx+C.x*k-d-1,my+C.y*k-d-1,d*2+2,d*2+2);r(((time*4)|0)%2?'#ffd94d':'#ffffff',mx+C.x*k-d,my+C.y*k-d,d*2,d*2);return[mw,mh]}
 function hudRaid(){const s=catStats(),M=RUN.M;
  /* floating numbers and marks, pinned to the world */
@@ -2893,7 +3141,7 @@ function hudRaid(){const s=catStats(),M=RUN.M;
   if(F.boss&&e.al){bar(VW/2-80,VH-24,160,6,e.hp/e.max,'#f85858');ctext(F.n,VH-38,1,'#ffd94d','#120a18')}
   if(e.al&&!(e.hp<e.max))ctext('!',p.y-14,3,'#ff6a5a','#120a18',p.x);else if(!e.al&&e.aw>.15)ctext('?',p.y-14,3,'#ffd94d','#120a18',p.x)}
  for(const q of RUN.txt){const p=project(q.x,q.z,q.y);if(p)ctext(q.s,p.y,isNaN(+q.s)&&q.s[0]!=='-'&&q.s[0]!=='+'?1:2,q.c,'#120a18',p.x)}
- for(const x of M.ext){const p=project(x.x,30,x.y);if(p&&p.x>0&&p.x<VW&&p.y>0&&p.y<VH)ctext(x.n,p.y,1,'#a8f080','#120a18',p.x)}
+ for(const x of(C.exts||M.ext)){const p=project(x.x,30,x.y);if(p&&p.x>0&&p.x<VW&&p.y>0&&p.y<VH)ctext(x.n,p.y,1,'#a8f080','#120a18',p.x)}
  /* health, what you carry */
  panel(6,6,128,40,'rgba(10,14,22,.78)');bar(12,11,116,8,C.hp/s.hp,C.hp<s.hp*.3?'#f85858':'#58d078');text(Math.max(0,Math.ceil(C.hp))+'',14,9,1,'#ffffff','#120a18');
  for(let i=0;i<s.pack;i++){const it=RUN.pack[i],x=12+i*(s.pack>9?10.5:12.6);r('#0c0814',x,24,10,10);r(it?ITEMS[it].c:'#2a3242',x+1,25,8,8)}
@@ -2913,7 +3161,7 @@ function hudRaid(){const s=catStats(),M=RUN.M;
   rtext(['DAY','DUSK','NIGHT'][ph],VW-8,y+8,1,['#ffe9a0','#ffb070','#9ab0ff'][ph],'#120a18');ctext(areaName(M,C.x,C.y),7,1,'#ffffff','#120a18')}
  heatHud();nbHud();
  /* which way is home */
- {let b=null,bd=1e9;for(const x of M.ext){const d=Math.hypot(x.x-C.x,x.y-C.y);if(d<bd){bd=d;b=x}}const p=project(b.x,4,b.y);
+ {let b=null,bd=1e9;for(const x of(C.exts||M.ext)){const d=Math.hypot(x.x-C.x,x.y-C.y);if(d<bd){bd=d;b=x}}const p=project(b.x,4,b.y);
   if(!p||p.x<20||p.x>VW-20||p.y<20||p.y>VH-20){const a=Math.atan2(b.y-C.y,b.x-C.x),rx=VW*.36,ry=VH*.34,ax=VW/2+Math.cos(a)*rx,ay=VH/2+Math.sin(a)*ry;
    hx.save();hx.translate(ax,ay);hx.rotate(a);hx.fillStyle='#a8f080';hx.strokeStyle='#120a18';hx.lineWidth=2;hx.beginPath();hx.moveTo(9,0);hx.lineTo(-5,-6);hx.lineTo(-5,6);hx.closePath();hx.stroke();hx.fill();hx.restore();
    ctext(b.n,ay+9,1,'#a8f080','#120a18',clamp(ax,40,VW-40))}}
@@ -2970,13 +3218,13 @@ function hudCat(){const tall=VH>VW*.9,W0=tall?VW-16:Math.min(250,VW*.62),x=tall?
  const rc=stage.getBoundingClientRect(),k=rc.width/VW;nameBox(true);NB.style.left=(rc.left+(x+60)*k)+'px';NB.style.top=(rc.top+(y0+38)*k)+'px';NB.style.width=((W0-76)*k)+'px';NB.style.height=((rh-8)*k)+'px';NB.style.fontSize=Math.max(14,Math.round(12*k))+'px';
  if(!catFirst&&!touchSeen)ctext(bn('b')+' TO GO BACK',y0+H0-16,1,'#8d94a8',null,x+W0/2)}
 function drawHud(){HIT=[];padLabels();if(state!=='cat'&&NB&&NB.style.display==='block')nameBox(false);hx.setTransform(hudS,0,0,hudS,0,0);hx.clearRect(0,0,VW,VH);
- if(state==='title')hudTitle();
+ if(state==='splash')hudSplash();else if(state==='title')hudTitle();else if(state==='menu')hudMenu();else if(state==='settings')hudSettings();else if(state==='keys')hudKeys();else if(state==='credits')hudCredits();else if(state==='lobby')hudLobby();else if(state==='pend')hudPartyEnd();
  else if(state==='cat')hudCat();
  else if(state==='home'||state==='place')hudHome();
  else if(state==='talk'){hudLevel();hudTalk()}
  else if(state==='tree')hudTree();else if(state==='stash')hudStash();else if(state==='decor')hudDecor();else if(state==='deploy')hudDeploy();
- else if(state==='raid')hudRaid();
- else if(state==='pause'){if(pauseFrom==='raid')hudRaid();hudPause()}
+ else if(state==='raid'){if(coop())partyHud();else hudRaid()}
+ else if(state==='pause'){if(pauseFrom==='raid'){if(coop())partyHud();else hudRaid()}hudPause()}
  else if(state==='over')hudEnd(false);else if(state==='win')hudEnd(true);
  if(banT>0&&(state==='raid'||state==='home'||state==='place'))banner(banMsg,state==='raid'?84:46,banCol)}
 /* =====================================================================

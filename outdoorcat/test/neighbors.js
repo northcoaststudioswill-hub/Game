@@ -45,6 +45,13 @@ const {chromium}=require('playwright');const path=require('path');
  /* the Elder's last ask gives the OLD COLLAR */
  const col=await ev(()=>{safe();const s=nbS('ELDER');s.q=2;s.given=true;s.has=1;const n=N('ELDER');const C=__oc.C;C.x=n.x+8;C.y=n.y;n.fed=true;talkAll(n);return{q:s.q,collar:COLLARS.some(c=>c[0]==='OLD COLLAR'),deco:!!SV.deco.owned.rocker}});
  ok(col.q===3&&col.collar&&col.deco,'THE ELDER: Lantern\'s collar returned. OLD COLLAR on the cat screen, her rocker for the yard');
+ /* chores: Ranger at the grill shares; the hose gets you wet */
+ const ch=await ev(()=>{safe();const C=__oc.C,n=N('RANGER');n.hidden=false;n.act='chore';n.path=null;n.choreGift=false;n.fed=true;n.tripHi=true;C.x=n.x+8;C.y=n.y;const d0=RUN.drops.filter(d=>d.it==='wing').length;talkAll(n);
+  const g=N('GASGUY');g.act='chore';g.path=null;g.at=[g.x,g.y];C.wet=0;C.x=g.x+20;C.y=g.y;for(let i=0;i<10;i++){__oc.step(1/60,1);safe();C.x=g.x+20;C.y=g.y}return{wing:RUN.drops.filter(d=>d.it==='wing').length>d0,wet:C.wet>0}});
+ ok(ch.wing&&ch.wet,'chores: Ranger at the grill shares a wing; walk behind Gas Guy washing his car and you get hosed');
+ /* the neighbor you live with knows you */
+ const own=await ev(()=>{safe();const C=__oc.C,n=N('PIP');n.hidden=false;n.path=null;n.fed=false;n.ownHi=false;C.house='PIP';C.look={name:'MAX',coat:1,collar:1};C.hp=10;C.x=n.x+8;C.y=n.y;nbTalk(n);const first=RUN.nbTalk&&RUN.nbTalk.lines[0];talkAll(n);const hp=C.hp;delete C.house;delete C.look;return{first,hp}});
+ ok(/MAX/.test(own.first||'')&&own.hp===60,'living at Pip\'s: "'+own.first+'" and a full meal');
  /* pause list carries their asks */
  const pl=await ev(()=>misList().filter(m=>NBS[m.who]).map(m=>m.who+':'+m.n));ok(pl.length>=1,'the pause screen lists neighbor asks: '+pl.join(', '));
  /* shots */

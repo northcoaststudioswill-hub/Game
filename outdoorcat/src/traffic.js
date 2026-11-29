@@ -71,7 +71,7 @@ function arrive(v){const E=NETW.edges[v.e],n=v.dir>0?E.b:E.a,N=NETW.nodes[n];
  else{pick=c[(Math.random()*c.length)|0];if(Math.random()<.45)pick=c.reduce((a,b)=>ang(a)<=ang(b)?a:b)}
  const E2=NETW.edges[pick];v.e=pick;v.dir=E2.a===n?1:-1;if(E2.a===E2.b)v.dir=1;v.s=0;return true}
 /* somewhere on a street between minD and maxD from the cat */
-function streetNear(minD,maxD,filter,cx,cy){cx=cx===undefined?C.x:cx;cy=cy===undefined?C.y:cy;
+function streetNear(minD,maxD,filter,cx,cy){if(cx===undefined){const sc=spawnCenter();cx=sc.x;cy=sc.y}
  for(let k=0;k<60;k++){const E=NETW.edges[(Math.random()*NETW.edges.length)|0];if(filter&&!filter(E))continue;const s=Math.random()*E.len,q=edgeAt(E,s),d=Math.hypot(q[0]-cx,q[1]-cy);if(d>=minD&&d<=maxD)return{E,s}}return null}
 
 /* ---------------- vehicles ---------------- */
@@ -204,7 +204,7 @@ function pedUpdate(p,dt){p.t+=dt;if(p.cool>0)p.cool-=dt;if(p.talkT>0)p.talkT-=dt
  p.tx=L.tx;p.ty=L.ty}
 /* caught. With a little heat it is a trip to the shelter and Will picks you up. With real heat (3 paws or more) it goes on
    your record: a strike. The second strike costs Will a fine (half of what is in the stash). The third: they keep you */
-function caught(){if(C.down)return;C.down=true;C.up=null;C.z=0;SV.stats.caught=(SV.stats.caught||0)+1;const lv=heatLv();let strike=0,fine=0,putdown=false;
+function caught(){if(C.down)return;if(coop())return partyCaught();C.down=true;C.up=null;C.z=0;SV.stats.caught=(SV.stats.caught||0)+1;const lv=heatLv();let strike=0,fine=0,putdown=false;
  let standing=false;if(lv>=3&&(SV.rep||0)>=70){standing=true;SV.rep-=40}
  else if(lv>=3){SV.strikes=(SV.strikes||0)+1;strike=SV.strikes;SV.clean=0;if(strike===2)for(const k in SV.stash){const n=Math.floor(SV.stash[k]/2);fine+=n;SV.stash[k]-=n}if(strike>=3)putdown=true}
  RUN.result={ok:false,caught:true,lv,strike,fine,putdown,standing,lost:RUN.pack.length,kept:[],xp:RUN.xp,kills:RUN.kills,t:RUN.t,lvl:SV.lvl-RUN.was.lvl};RUN.overT=1.6;svSave();snd(300,.4,150,'square',.05)}
@@ -228,9 +228,9 @@ function trafficUpdate(dt){ADTsim=dt;if(RUN.noTraffic){accUpdate(0);return}const
   const want={icecream:RUN.iceN&&!dk&&!ds?1:0,car:dk?4:rain?6:8,bike:dk||rain?0:2,bus:dk?0:1,garbage:RUN.garbageN,police:RUN.policeN,van:RUN.vanN&&!dk?1:0};
   heatSpawn();for(const k in want)if(n(k)<want[k]){const v=vSpawn(k);if(v&&k==='van'&&!RUN.vanSeen){RUN.vanSeen=1}if(v&&k==='garbage')v.hw2=NETW.edges[v.e].hw+100}
   const pw=Math.round((dk?2:ds?6:9)*(rain?.5:1));if(RUN.peds.filter(p=>!p.free&&!p.watch).length<pw){const T=['walker','walker','dogwalker','dogwalker','jogger','kid','grump'];if(!dk&&!ds&&!np('mail'))T.push('mail','mail');if(ds)T.push('jogger','jogger');pedSpawn(T[(Math.random()*T.length)|0])}}
- for(const v of RUN.vehs){if(v.kind==='garbage'&&!v.hw2)v.hw2=NETW.edges[v.e].hw+100;vUpdate(v,dt);if(!v.resp&&!v.parked&&!v.wreck&&!v.out&&!v.hunt&&Math.hypot(v.x-C.x,v.y-C.y)>1400)v.gone=true;if(v.parked&&v.parked.done){v.parked=null;v.stopT=0;v.resp=null;delete v.goal}}
+ for(const v of RUN.vehs){if(v.kind==='garbage'&&!v.hw2)v.hw2=NETW.edges[v.e].hw+100;withNearest(v.x,v.y,()=>vUpdate(v,dt));if(!v.resp&&!v.parked&&!v.wreck&&!v.out&&!v.hunt&&farAll(v.x,v.y,1400))v.gone=true;if(v.parked&&v.parked.done){v.parked=null;v.stopT=0;v.resp=null;delete v.goal}}
  RUN.vehs=RUN.vehs.filter(v=>!v.gone);
- for(const p of RUN.peds){pedUpdate(p,dt);if(!p.free&&Math.hypot(p.x-C.x,p.y-C.y)>1200)p.gone=true}
+ for(const p of RUN.peds){withNearest(p.x,p.y,()=>pedUpdate(p,dt));if(!p.free&&farAll(p.x,p.y,1200))p.gone=true}
  RUN.peds=RUN.peds.filter(p=>!p.gone);accUpdate(dt);
  /* dropped ice cream: walk over it */
  for(const t of RUN.treats){t.t-=dt;if(!C.down&&!C.up&&Math.hypot(C.x-t.x,C.y-t.y)<10){t.t=0;C.hp=Math.min(catStats().hp,C.hp+15);ftxt(C.x,C.y,'+15 ICE CREAM','#f8b8d0');snd(880,.08,1320,'triangle',.04)}}
