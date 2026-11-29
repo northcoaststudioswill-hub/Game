@@ -1,0 +1,98 @@
+'use strict';
+// Starhaven (3D): the Dawnhold, the Dawn House's seat Above the Horizon. Always early morning: the sun sits on the
+// rim of the world and never clears it. White stone and gold, blossom that never finishes falling, a sea of cloud
+// all round. An avenue of arcades from the top of the Stair to the fountain court; the dressing pavilion in the
+// west garden; Rowan's painting terrace on the east, over the clouds; and to the north the great gate, which does
+// not open outward. It is built only when Wren first arrives, far from the world Below (z around DZ).
+(function (S) {
+  const DZ = 420, B = { x0: -27, x1: 27, z0: -36, z1: 24 };
+  const Dn = S.dawn = { DZ, built: false, petals: null, fountain: null, thorns: [], eclipse: null };
+  const V = (x, y, z) => new THREE.Vector3(x || 0, y || 0, z || 0);
+  const M = (geo, col, o) => S.gfx.mesh(geo, col, o);
+
+  // the ground: level paving in the court and along the avenue, lawns that swell a little, and beyond the walls the
+  // land falls away into cloud
+  Dn.height = function (x, z) {
+    const lz = z - DZ, inside = x > B.x0 - 2 && x < B.x1 + 2 && lz > B.z0 - 2 && lz < B.z1 + 2;
+    if (!inside) return -8;
+    let h = (S.noise2(x * 0.1, lz * 0.1) - 0.5) * 0.9;
+    const pave = Math.max(Math.abs(x) < 4.5 && lz < 0 ? 1 : 0, Math.hypot(x, lz) < 12 ? 1 : 0, Math.abs(x - 16) < 6 && Math.abs(lz - 4) < 5 ? 1 : 0, Math.abs(x) < 4 && lz > 0 ? 1 : 0);
+    return pave ? 0 : Math.max(0, h * 0.7);
+  };
+  Dn.bounds = B;
+  Dn.isPaved = (x, lz) => (Math.abs(x) < 4.5 && lz < 0) || Math.hypot(x, lz) < 12 || (Math.abs(x - 16) < 6 && Math.abs(lz - 4) < 5) || (Math.abs(x) < 4 && lz > 0);
+
+  Dn.build = function () {
+    if (Dn.built) return; Dn.built = true;
+    const scene = S.gfx.scene, W = S.world, put = (o, x, lz, r) => { o.position.set(x, W.height(x, DZ + lz), DZ + lz); if (r) o.rotation.y = r; scene.add(o); return o; };
+    // the ground: pale gold paving and spring lawn, starred with flowers
+    { const geo = new THREE.PlaneGeometry(64, 70, 96, 105); geo.rotateX(-Math.PI / 2); geo.translate(0, 0, DZ - 6);
+      const pos = geo.attributes.position, col = new Float32Array(pos.count * 3), c = new THREE.Color(), lawn = new THREE.Color('#a8d88a'), lawnL = new THREE.Color('#d0eca0'), pave = new THREE.Color('#f6ecd8'), joint = new THREE.Color('#e2d0b0');
+      for (let i = 0; i < pos.count; i++) { const x = pos.getX(i), z = pos.getZ(i), lz = z - DZ; pos.setY(i, Dn.height(x, z) - 0.01);
+        if (Dn.isPaved(x, lz)) { c.copy(pave); if ((Math.floor(x * 0.9) + Math.floor(lz * 0.9)) % 2 === 0) c.lerp(joint, 0.35); if (Math.abs(Math.hypot(x, lz) - 6) < 0.35 || Math.abs(Math.hypot(x, lz) - 11.6) < 0.35) c.set('#e8c070'); }
+        else { c.copy(lawn).lerp(lawnL, S.noise2(x * 0.4, lz * 0.4)); }
+        col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; }
+      geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.computeVertexNormals();
+      const g = new THREE.Mesh(geo, S.gfx.mat('#ffffff', { vc: true })); g.receiveShadow = true; scene.add(g); }
+    // flowers in the lawns: little five-dot heads in rose, cream and gold
+    { const fl = []; for (let i = 0; i < 700; i++) { const x = S.lerp(B.x0, B.x1, S.rnd(i * 3.3 + 7)), lz = S.lerp(B.z0, B.z1, S.rnd(i * 5.1 + 3)); if (Dn.isPaved(x, lz)) continue; fl.push({ x, y: W.height(x, DZ + lz) + 0.08, z: DZ + lz, c: ['#ff9ab0', '#fff4dc', '#ffd27a', '#c8a8ff'][i % 4] }); }
+      S.decor.inst(new THREE.IcosahedronGeometry(0.09, 0), '#ffffff', fl, { ink: false, cast: false }); }
+
+    // the walls round it all, gold along the top; the gate in the north wall
+    const wall = (x, lz, len, r) => { put(S.props.wall(len, 5), x, lz, r); const c = Math.cos(r), s = Math.sin(r); W.box(x, DZ + lz, len / 2, 0.5, -r, 6); };
+    wall(-15.5, B.z1 + 1, 23, 0); wall(15.5, B.z1 + 1, 23, 0);
+    wall(B.x0 - 1, -6, 62, Math.PI / 2); wall(B.x1 + 1, -6, 62, Math.PI / 2);
+    Dn.gate = put(S.props.gate(), 0, B.z1 + 1, 0); W.box(0, DZ + B.z1 + 1, 4, 0.5, 0, 6);
+    // the south edge, over the clouds: a low balustrade with a gap where the Stair arrives
+    for (const sd of [-1, 1]) { const g = new THREE.Group(); put(g, sd * 15.25, B.z0, 0);
+      const rail = M(new THREE.BoxGeometry(23.5, 0.18, 0.5), '#fbf6ec'); rail.position.y = 1.0; g.add(rail);
+      for (let i = 0; i < 24; i++) { const b = M(new THREE.CylinderGeometry(0.1, 0.14, 0.9, 8), '#f4ecdc', { ink: i % 4 === 0 }); b.position.set(-11.5 + i, 0.45, 0); g.add(b); }
+      W.box(sd * 15.25, DZ + B.z0, 11.8, 0.3, 0, 1.2); }
+    // the top of the Stair, going down into the cloud
+    { const st = S.props.stair(14, 0.72, 1.0); st.rotation.y = Math.PI; st.position.set(0, -9.55, DZ + B.z0 - 14.2); st.userData.steps.forEach(s => s.visible = true); scene.add(st); }
+    // the avenue of arcades, from the Stair to the court
+    for (const sd of [-1, 1]) { const a = S.props.arcade(20, 4.2, 5); put(a, sd * 6.2, -22, Math.PI / 2); W.box(sd * 6.2, DZ - 22, 10.6, 0.55, Math.PI / 2, 6); }
+    // the fountain court, its blossom trees, benches of white stone
+    Dn.fountain = put(S.props.fountain(), 0, 0); W.circle(0, DZ, 3.5, 1);
+    for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + 0.52, x = Math.cos(a) * 9, lz = Math.sin(a) * 9; if (lz < -5 && Math.abs(x) < 6) continue; put(S.props.blossomTree(4.6, i * 7 + 1), x, lz, a); W.circle(x, DZ + lz, 0.4, 5); }
+    for (let i = 0; i < 14; i++) { const x = S.lerp(B.x0 + 2, B.x1 - 2, S.rnd(i * 4.1 + 90)), lz = S.lerp(B.z0 + 6, B.z1 - 3, S.rnd(i * 2.7 + 90)); if (Dn.isPaved(x, lz) || Math.hypot(x, lz) < 14 || Math.abs(x) < 8) continue; put(S.props.blossomTree(3.6 + S.rnd(i) * 1.8, i * 13 + 5, i % 3 ? null : ['#ffe8b0', '#fff4d8', '#ffd8a0']), x, lz, S.rnd(i) * 6); W.circle(x, DZ + lz, 0.4, 5); }
+    // the west garden: a dressing pavilion, six columns under a gold dome
+    { const g = new THREE.Group(); put(g, -16, 4);
+      for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2, c = S.props.column(3.2); c.position.set(Math.cos(a) * 3, 0, Math.sin(a) * 3); g.add(c); W.circle(-16 + Math.cos(a) * 3, DZ + 4 + Math.sin(a) * 3, 0.4, 4); }
+      const dome = M(new THREE.SphereGeometry(3.4, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), '#e8c070', { emissive: '#6a4a10', ei: 0.2 }); dome.position.y = 3.9; dome.scale.y = 0.6; g.add(dome);
+      const ring = M(new THREE.TorusGeometry(3.3, 0.2, 6, 24), '#fbf6ec'); ring.rotation.x = Math.PI / 2; ring.position.y = 3.9; g.add(ring);
+      const floor = M(new THREE.CylinderGeometry(3.5, 3.6, 0.2, 24), '#f6ecd8'); floor.position.y = 0.1; g.add(floor);
+      const screen = new THREE.Group(); screen.position.set(-1.2, 0, -1.2); screen.rotation.y = 0.8; g.add(screen);   // a folding screen, painted with three suns
+      for (let i = 0; i < 3; i++) { const p = M(new THREE.BoxGeometry(0.9, 2.0, 0.05), ['#f8d8e0', '#fff0d0', '#e0d8f8'][i], { inkW: 0.6 }); p.position.set(-0.9 + i * 0.9, 1.1, 0); p.rotation.y = (i - 1) * 0.35; screen.add(p);
+        const sun = new THREE.Mesh(new THREE.CircleGeometry(0.22, 16), S.gfx.glow('#e8c070')); sun.position.set(-0.9 + i * 0.9, 1.4, 0.03); sun.rotation.y = (i - 1) * 0.35; screen.add(sun); }
+      const gown = M(new THREE.ConeGeometry(0.5, 1.5, 12, 1, true), '#fff6e8', { side: THREE.DoubleSide }); gown.position.set(1.2, 0.95, -1.4); g.add(gown); Dn.gown = gown;   // the gown, waiting on its stand
+      const stand = M(new THREE.CylinderGeometry(0.04, 0.04, 1.9, 5), '#c8a050', { ink: false }); stand.position.set(1.2, 0.95, -1.4); g.add(stand); }
+    // the east terrace over the clouds: Rowan's easel, a table of paints from three Houses, a balustrade
+    { Dn.easel = put(S.props.easel(), 17.5, 5.5, -2.2); W.circle(17.5, DZ + 5.5, 0.6, 2);
+      const t = new THREE.Group(); put(t, 19.5, 3.2, -0.6); const top = M(new THREE.CylinderGeometry(0.7, 0.7, 0.08, 16), '#fbf6ec'); top.position.y = 0.85; t.add(top);
+      const leg = M(new THREE.CylinderGeometry(0.08, 0.14, 0.85, 8), '#e8c070', { ink: false }); leg.position.y = 0.42; t.add(leg);
+      [['#ffd27a', 'Dawn'], ['#9a7aff', 'Dusk'], ['#ff7a4a', 'Cinder']].forEach(([c], i) => { const j = M(new THREE.CylinderGeometry(0.11, 0.12, 0.22, 10), '#fbf6ec', { inkW: 0.5 }); j.position.set(-0.32 + i * 0.32, 1.0, 0); t.add(j);
+        const p = new THREE.Mesh(new THREE.CircleGeometry(0.1, 12), S.gfx.glow(c)); p.rotation.x = -Math.PI / 2; p.position.set(-0.32 + i * 0.32, 1.115, 0); t.add(p); });
+      W.circle(19.5, DZ + 3.2, 0.8, 1); }
+    // the sun on the rim of the world, never clearing it; and the sea of cloud all round
+    { const sun = S.gfx.glowSprite('#fff0c0', 70, 0.9); sun.position.set(140, -4, DZ - 10); scene.add(sun); const sun2 = S.gfx.glowSprite('#ffb890', 160, 0.45); sun2.position.copy(sun.position); scene.add(sun2); Dn.sun = [sun, sun2]; }
+    for (let i = 0; i < 70; i++) { const a = S.rnd(i * 3.1) * Math.PI * 2, r = 36 + S.rnd(i * 7.7) * 90, c = S.gfx.glowSprite(i % 3 ? '#ffffff' : '#ffe8f0', 22 + S.rnd(i) * 30, 0.75); c.material.blending = THREE.NormalBlending; c.position.set(Math.cos(a) * r, -9 - S.rnd(i * 2) * 6, DZ + Math.sin(a) * r); c.scale.y *= 0.45; scene.add(c); }
+    // petals, always falling
+    { const n = 260, g = new THREE.BufferGeometry(), p = new Float32Array(n * 3); for (let i = 0; i < n; i++) { p[i * 3] = (Math.random() - 0.5) * 50; p[i * 3 + 1] = Math.random() * 12; p[i * 3 + 2] = DZ + (Math.random() - 0.5) * 60; }
+      g.setAttribute('position', new THREE.BufferAttribute(p, 3)); Dn.petals = new THREE.Points(g, new THREE.PointsMaterial({ color: '#ffc8d8', size: 0.13, transparent: true, opacity: 0.9, depthWrite: false })); Dn.petals.frustumCulled = false; scene.add(Dn.petals); }
+  };
+
+  // the Eclipse: the light goes, black glass grows up through the paving, and something in the sky looks down
+  Dn.spawnThorn = function (x, lz, h, delay) { const t = S.props.thorn(h); t.position.set(x, S.world.height(x, DZ + lz) - h, DZ + lz); t.rotation.set((Math.random() - 0.5) * 0.4, Math.random() * 6, (Math.random() - 0.5) * 0.4); S.gfx.scene.add(t); Dn.thorns.push({ t, h, y0: t.position.y, k: -(delay || 0) }); return t; };
+  Dn.showEclipse = function () { if (!Dn.eclipse) { Dn.eclipse = S.props.eclipse(); Dn.eclipse.position.set(0, 48, DZ + 95); S.gfx.scene.add(Dn.eclipse); } Dn.eclipse.visible = true; Dn.eclipseK = 0; };
+
+  Dn.tick = function (dt, t) {
+    if (!Dn.built) return;
+    if (Dn.fountain) S.props.tickFountain(Dn.fountain, t);
+    if (Dn.petals) { const a = Dn.petals.geometry.attributes.position.array, c = S.gfx.camera.position;
+      for (let i = 0; i < a.length; i += 3) { a[i] += (Math.sin(t * 0.7 + i) * 0.4 + 0.35) * dt; a[i + 1] -= dt * (0.5 + (i % 5) * 0.08); a[i + 2] += Math.cos(t * 0.5 + i * 0.3) * 0.3 * dt; if (a[i + 1] < -1) { a[i + 1] = 11; a[i] = c.x + (Math.random() - 0.5) * 50; a[i + 2] = c.z + (Math.random() - 0.5) * 50; } }
+      Dn.petals.geometry.attributes.position.needsUpdate = true; }
+    for (const th of Dn.thorns) { if (th.k >= 1) continue; th.k += dt * 2.2; const k = S.clamp(th.k, 0, 1); th.t.position.y = th.y0 + th.h * (1 - Math.pow(1 - k, 3)); if (th.k > 0 && th.k - dt * 2.2 <= 0) { S.audio.sfx('crack'); S.fx.burst(new THREE.Vector3(th.t.position.x, th.y0 + th.h, th.t.position.z), ['#8a6aff', '#2a1450', '#ffffff'], 6, 3, 0.18, { up: 2, life: 0.5, grav: 4 }); } }
+    if (Dn.eclipse && Dn.eclipse.visible) { Dn.eclipseK = Math.min(1, (Dn.eclipseK || 0) + dt * 0.25); Dn.eclipse.position.y = 30 + Dn.eclipseK * 18; Dn.eclipse.children[0].material.rotation += dt * 0.1; Dn.eclipse.lookAt(S.gfx.camera.position); }   // it always looks at you
+  };
+})(window.SH);

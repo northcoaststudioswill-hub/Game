@@ -19,6 +19,7 @@ ORDER = [
     'props.js',      # cottages, pines, the well, the Accord stone, snares, the Stair
     'world.js',      # the ground: Hollowmere and the Winter Wood, collision, rays
     'decor.js',      # set dressing: lanterns, bunting, icicles, the stall, birches, berries, crystals, motes, glitter
+    'dawn.js',       # the Dawnhold: built when she first arrives Above; its court, terrace, pavilion, gate; the Eclipse
     'actors.js',     # Wren, the people of Hollowmere, wolves, the low star
     'fx.js',         # slash trails, sparks, hit flashes, slow motion, the wolves' warning ring
     'camera.js',     # third person, always: behind her, eased, climbs instead of crowding, lock-on

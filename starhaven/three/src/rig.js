@@ -33,6 +33,11 @@
     folk1:  { h: 1.72, build: 0.7, face: 'elder', skin: '#e8c0a0', hair: '#6a4a34', hairD: '#3a2418', hairL: '#8a6a50', eye: '#4a3020', top: '#a8604a', topD: '#7a4434', trim: '#e8c890', legs: '#3a3438', boots: '#2a2018', belt: '#3a2a1a', hairStyle: 'short', beard: '#6a4a34', apron: '#e8dcc0', idle: 'cross' },
     folk2:  { h: 1.58, fem: 1, build: 0.3, face: 'elder', skin: '#f0d0b8', hair: '#b8b8c0', hairD: '#7a7a84', hairL: '#e8e8f0', eye: '#4a5a7a', top: '#9a6a8a', topD: '#6a4a60', trim: '#f0d8c0', legs: '#3a3440', boots: '#3a2a20', belt: '#4a3428', hairStyle: 'bun', skirt: 0.66, shawl: '#5a8a9a', idle: 'clasp', sleeve: 'bell', under: '#e8dcc8' },
     folk3:  { h: 1.78, build: 0.5, skin: '#c89878', hair: '#2a2420', hairD: '#141010', hairL: '#5a4c44', eye: '#6a4a2a', top: '#3a6a8a', topD: '#28485c', trim: '#c8e0e8', legs: '#2e2a30', boots: '#2a2018', belt: '#3a2a1a', hairStyle: 'short', hood: '#4a5a7a' },
+    // the Dawnhold: a guard in ivory and gold; Ilse, the handmaid who dresses Wren as Aurelle
+    guard:  { h: 1.86, build: 0.6, skin: '#ecc8a8', hair: '#7a4a2a', hairD: '#4a2a18', hairL: '#a86a40', eye: '#5a7aa8', top: '#fbf6ec', topD: '#d8c8a8', trim: '#e8c070', legs: '#5a5a8a', boots: '#6a5030',
+              belt: '#e8c070', hairStyle: 'short', tunic: 0.5, pauldron: '#e8c070', collar: '#e8c070', cloak: '#e8c070', bracer: '#5a5a8a', idle: 'regal' },
+    maid:   { h: 1.56, fem: 1, skin: '#f6dcc6', hair: '#8a4a3a', hairD: '#5a2a20', hairL: '#b86a50', eye: '#6a5aa8', top: '#f8d0dc', topD: '#d8a8b8', trim: '#fffaf0', legs: '#f4e8e8', boots: '#a87a6a',
+              belt: '#fffaf0', hairStyle: 'bun', skirt: 0.9, apron: '#fffaf0', under: '#fff4e8', collar: '#fffaf0', sleeve: 'bell', idle: 'clasp' },
     folk4:  { h: 1.2, young: 1, skin: '#f0d4c0', hair: '#d8803a', hairD: '#8a4a20', hairL: '#f0a860', eye: '#4a8a3a', top: '#c88a3a', topD: '#8a5e28', trim: '#f0e0b0', legs: '#3a3a50', boots: '#4a3020', belt: '#5a3e24', hairStyle: 'messy', freckles: true, idle: 'bounce' },
   };
 

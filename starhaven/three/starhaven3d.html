@@ -623,6 +623,8 @@ window.SH = window.SH || {};
     dusk: { top: '#5a6ac8', mid: '#c8a8e0', low: '#ffd0b8', fog: '#e0c8e0', near: 30, far: 150, key: '#ffe0c8', ki: 1.55, kp: [-40, 22, 30], hemiTop: '#dce4ff', hemiLow: '#a890c0', hi: 1.3, stars: 0.25, rim: '#ffd8e8' },
     night: { top: '#1c2460', mid: '#4a5aa8', low: '#9a8ac8', fog: '#5a5a98', near: 22, far: 120, key: '#d0dcff', ki: 1.1, kp: [30, 50, -20], hemiTop: '#a8b8f0', hemiLow: '#4a4878', hi: 1.1, stars: 1, rim: '#b8c8ff' },
     dawnless: { top: '#2a3070', mid: '#7a78b8', low: '#f0c0c0', fog: '#9a90c0', near: 24, far: 130, key: '#fff0d8', ki: 1.35, kp: [60, 30, 0], hemiTop: '#c8d0ff', hemiLow: '#7a6a98', hi: 1.15, stars: 0.7, rim: '#ffe8d0' },
+    morning: { top: '#7aa8f0', mid: '#ffd8d0', low: '#fff2c8', fog: '#ffe8e0', near: 40, far: 170, key: '#fff0d0', ki: 1.6, kp: [60, 18, 10], hemiTop: '#fff4e8', hemiLow: '#c8a8b8', hi: 1.35, stars: 0, rim: '#fff0c0' },
+    eclipse: { top: '#06040e', mid: '#1e0e3a', low: '#5a2a7a', fog: '#24123e', near: 16, far: 90, key: '#a88aff', ki: 0.75, kp: [0, 50, 60], hemiTop: '#6a4aa8', hemiLow: '#1a1030', hi: 0.8, stars: 0.6, rim: '#b080ff' },
     wood: { top: '#6a8ae0', mid: '#bcd0f4', low: '#fbf6ff', fog: '#e2e8fa', near: 18, far: 100, key: '#fff8ec', ki: 1.45, kp: [-20, 40, 30], hemiTop: '#e8f0ff', hemiLow: '#9aa0c8', hi: 1.3, stars: 0.05, rim: '#e8f0ff' },
   };
   G.hour = null;
@@ -864,6 +866,11 @@ window.SH = window.SH || {};
     folk1:  { h: 1.72, build: 0.7, face: 'elder', skin: '#e8c0a0', hair: '#6a4a34', hairD: '#3a2418', hairL: '#8a6a50', eye: '#4a3020', top: '#a8604a', topD: '#7a4434', trim: '#e8c890', legs: '#3a3438', boots: '#2a2018', belt: '#3a2a1a', hairStyle: 'short', beard: '#6a4a34', apron: '#e8dcc0', idle: 'cross' },
     folk2:  { h: 1.58, fem: 1, build: 0.3, face: 'elder', skin: '#f0d0b8', hair: '#b8b8c0', hairD: '#7a7a84', hairL: '#e8e8f0', eye: '#4a5a7a', top: '#9a6a8a', topD: '#6a4a60', trim: '#f0d8c0', legs: '#3a3440', boots: '#3a2a20', belt: '#4a3428', hairStyle: 'bun', skirt: 0.66, shawl: '#5a8a9a', idle: 'clasp', sleeve: 'bell', under: '#e8dcc8' },
     folk3:  { h: 1.78, build: 0.5, skin: '#c89878', hair: '#2a2420', hairD: '#141010', hairL: '#5a4c44', eye: '#6a4a2a', top: '#3a6a8a', topD: '#28485c', trim: '#c8e0e8', legs: '#2e2a30', boots: '#2a2018', belt: '#3a2a1a', hairStyle: 'short', hood: '#4a5a7a' },
+    // the Dawnhold: a guard in ivory and gold; Ilse, the handmaid who dresses Wren as Aurelle
+    guard:  { h: 1.86, build: 0.6, skin: '#ecc8a8', hair: '#7a4a2a', hairD: '#4a2a18', hairL: '#a86a40', eye: '#5a7aa8', top: '#fbf6ec', topD: '#d8c8a8', trim: '#e8c070', legs: '#5a5a8a', boots: '#6a5030',
+              belt: '#e8c070', hairStyle: 'short', tunic: 0.5, pauldron: '#e8c070', collar: '#e8c070', cloak: '#e8c070', bracer: '#5a5a8a', idle: 'regal' },
+    maid:   { h: 1.56, fem: 1, skin: '#f6dcc6', hair: '#8a4a3a', hairD: '#5a2a20', hairL: '#b86a50', eye: '#6a5aa8', top: '#f8d0dc', topD: '#d8a8b8', trim: '#fffaf0', legs: '#f4e8e8', boots: '#a87a6a',
+              belt: '#fffaf0', hairStyle: 'bun', skirt: 0.9, apron: '#fffaf0', under: '#fff4e8', collar: '#fffaf0', sleeve: 'bell', idle: 'clasp' },
     folk4:  { h: 1.2, young: 1, skin: '#f0d4c0', hair: '#d8803a', hairD: '#8a4a20', hairL: '#f0a860', eye: '#4a8a3a', top: '#c88a3a', topD: '#8a5e28', trim: '#f0e0b0', legs: '#3a3a50', boots: '#4a3020', belt: '#5a3e24', hairStyle: 'messy', freckles: true, idle: 'bounce' },
   };
 
@@ -1730,7 +1737,7 @@ window.SH = window.SH || {};
   P.eclipse = function () {
     const g = new THREE.Group();
     const ring = S.gfx.glowSprite('#f0e8ff', 34, 0.9); g.add(ring);
-    const disc = new THREE.Mesh(new THREE.CircleGeometry(7.5, 40), new THREE.MeshBasicMaterial({ color: '#000000', fog: false })); disc.position.z = 0.1; g.add(disc);
+    const disc = new THREE.Mesh(new THREE.CircleGeometry(7.5, 40), new THREE.MeshBasicMaterial({ color: '#000000', fog: false, side: THREE.DoubleSide })); disc.position.z = 2; disc.renderOrder = 3; g.add(disc);
     const halo = S.gfx.glowSprite('#8a6aff', 60, 0.35); g.add(halo);
     return g;
   };
@@ -1753,13 +1760,16 @@ window.SH = window.SH || {};
     { id: 'road', name: 'THE EAST ROAD', sub: 'Past the Accord stone', x0: 26, x1: 44, hour: 'dusk' },
     { id: 'wood', name: 'THE WINTER WOOD', sub: 'Three snares, checked at first light', x0: 44, x1: 150, hour: 'wood' },
   ];
-  W.areaAt = x => W.AREAS.find(a => x >= a.x0 && x < a.x1) || W.AREAS[0];
+  W.DAWN_AREA = { id: 'dawnhold', name: 'THE DAWNHOLD', sub: 'Above the Horizon, where it is always early morning', hour: 'morning' };
+  W.inDawn = z => z > 250;   // the Dawnhold is built far off, beyond the fog, and joined to nothing
+  W.areaAt = (x, z) => (z != null && W.inDawn(z)) ? W.DAWN_AREA : W.AREAS.find(a => x >= a.x0 && x < a.x1) || W.AREAS[0];
 
   // ---- the height of the ground: gentle snowfields, hills rising at the edges, the creek's cut, the old crater
   const flatSq = (x, z) => { const d = Math.hypot(x, z); return d < 14 ? 1 : d < 22 ? 1 - (d - 14) / 8 : 0; };
   const road = (x, z) => { if (x < 6 || x > 122) return 0; const zc = Math.sin(x * 0.045) * 6 * S.clamp((x - 30) / 30, 0, 1); const d = Math.abs(z - zc); return d < 2.4 ? 1 : d < 5 ? 1 - (d - 2.4) / 2.6 : 0; };
   W.roadZ = x => Math.sin(x * 0.045) * 6 * S.clamp((x - 30) / 30, 0, 1);
   W.height = function (x, z) {
+    if (z > 250) return S.dawn.height(x, z);
     let h = (S.noise2(x * 0.06, z * 0.06) - 0.5) * 2.4 + (S.noise2(x * 0.18 + 40, z * 0.18) - 0.5) * 0.6;
     // hills close the world in
     const ex = Math.max(0, X0 + 12 - x, x - (X1 - 10)), ez = Math.max(0, Z0 + 12 - z, z - (Z1 - 12));
@@ -1791,7 +1801,8 @@ window.SH = window.SH || {};
         x = c.x + nx * cs + nz * sn; z = c.z - nx * sn + nz * cs;
       }
     }
-    x = S.clamp(x, X0 + 4, X1 - 4); z = S.clamp(z, Z0 + 4, Z1 - 4);
+    if (W.inDawn(z)) { const b = S.dawn.bounds, D = S.dawn.DZ; x = S.clamp(x, b.x0, b.x1); z = S.clamp(z, D + b.z0 - 0.5, D + b.z1); }
+    else { x = S.clamp(x, X0 + 4, X1 - 4); z = S.clamp(z, Z0 + 4, Z1 - 4); }
     return [x, z];
   };
   // how far a ray from (x, y, z) along (dx, dy, dz) travels before it meets the ground or something tall
@@ -2005,7 +2016,8 @@ window.SH = window.SH || {};
       if (a[i + 1] < cam.y - 8) a[i + 1] += 24;
       if (a[i] - cam.x > 30) a[i] -= 60; if (a[i] - cam.x < -30) a[i] += 60; if (a[i + 2] - cam.z > 30) a[i + 2] -= 60; if (a[i + 2] - cam.z < -30) a[i + 2] += 60;
     }
-    p.needsUpdate = true; tickTree(dt); S.decor.tick(dt, t);
+    p.needsUpdate = true; tickTree(dt); S.decor.tick(dt, t); S.dawn.tick(dt, t);
+    W.snow.visible = !W.inDawn(cam.z);   // no snow falls Above
     if (W.fallTree && W.fallTree.state === 'held') { const k = W.fallTree.knot; k.rotation.y += dt * 1.4; W.fallTree.gl.material.opacity = 0.55 + Math.sin(t * 4) * 0.25; }   // the ice on the knot glints
     for (const h of W.homes) if (h.userData.smoke) S.props.tickSmoke(h.userData.smoke, dt, t);
     W.horizon.userData.mat.uniforms.t.value = t;
@@ -2223,8 +2235,109 @@ window.SH = window.SH || {};
     motes.material.uniforms.t.value = t; glitter.material.uniforms.t.value = t;
     const woodK = p ? S.clamp((p.pos.x - 40) / 10, 0, 1) : 0; motes.material.uniforms.k.value = woodK; motes.visible = woodK > 0.01;
     wrapAround(motes, c, dt, false); if (motes.visible) { const a = motes.geometry.attributes.position.array; for (let i = 1; i < a.length; i += 3) { const gy = S.world.height(a[i - 1], a[i + 1]); if (a[i] < gy + 0.3) a[i] = gy + 5.5; if (a[i] > gy + 6) a[i] = gy + 0.4; } }
+    glitter.visible = !S.world.inDawn(c.z);
     gT -= dt; if (gT <= 0) { gT = 0.25; wrapAround(glitter, c, 0, true); }   // the glitter lies on the snow; re-laid round the camera four times a second
     for (const m of mist) m.material.opacity = 0.14 + Math.sin(t * 0.2 + m.position.x) * 0.05;
+  };
+})(window.SH);
+
+// ==== dawn.js
+'use strict';
+// Starhaven (3D): the Dawnhold, the Dawn House's seat Above the Horizon. Always early morning: the sun sits on the
+// rim of the world and never clears it. White stone and gold, blossom that never finishes falling, a sea of cloud
+// all round. An avenue of arcades from the top of the Stair to the fountain court; the dressing pavilion in the
+// west garden; Rowan's painting terrace on the east, over the clouds; and to the north the great gate, which does
+// not open outward. It is built only when Wren first arrives, far from the world Below (z around DZ).
+(function (S) {
+  const DZ = 420, B = { x0: -27, x1: 27, z0: -36, z1: 24 };
+  const Dn = S.dawn = { DZ, built: false, petals: null, fountain: null, thorns: [], eclipse: null };
+  const V = (x, y, z) => new THREE.Vector3(x || 0, y || 0, z || 0);
+  const M = (geo, col, o) => S.gfx.mesh(geo, col, o);
+
+  // the ground: level paving in the court and along the avenue, lawns that swell a little, and beyond the walls the
+  // land falls away into cloud
+  Dn.height = function (x, z) {
+    const lz = z - DZ, inside = x > B.x0 - 2 && x < B.x1 + 2 && lz > B.z0 - 2 && lz < B.z1 + 2;
+    if (!inside) return -8;
+    let h = (S.noise2(x * 0.1, lz * 0.1) - 0.5) * 0.9;
+    const pave = Math.max(Math.abs(x) < 4.5 && lz < 0 ? 1 : 0, Math.hypot(x, lz) < 12 ? 1 : 0, Math.abs(x - 16) < 6 && Math.abs(lz - 4) < 5 ? 1 : 0, Math.abs(x) < 4 && lz > 0 ? 1 : 0);
+    return pave ? 0 : Math.max(0, h * 0.7);
+  };
+  Dn.bounds = B;
+  Dn.isPaved = (x, lz) => (Math.abs(x) < 4.5 && lz < 0) || Math.hypot(x, lz) < 12 || (Math.abs(x - 16) < 6 && Math.abs(lz - 4) < 5) || (Math.abs(x) < 4 && lz > 0);
+
+  Dn.build = function () {
+    if (Dn.built) return; Dn.built = true;
+    const scene = S.gfx.scene, W = S.world, put = (o, x, lz, r) => { o.position.set(x, W.height(x, DZ + lz), DZ + lz); if (r) o.rotation.y = r; scene.add(o); return o; };
+    // the ground: pale gold paving and spring lawn, starred with flowers
+    { const geo = new THREE.PlaneGeometry(64, 70, 96, 105); geo.rotateX(-Math.PI / 2); geo.translate(0, 0, DZ - 6);
+      const pos = geo.attributes.position, col = new Float32Array(pos.count * 3), c = new THREE.Color(), lawn = new THREE.Color('#a8d88a'), lawnL = new THREE.Color('#d0eca0'), pave = new THREE.Color('#f6ecd8'), joint = new THREE.Color('#e2d0b0');
+      for (let i = 0; i < pos.count; i++) { const x = pos.getX(i), z = pos.getZ(i), lz = z - DZ; pos.setY(i, Dn.height(x, z) - 0.01);
+        if (Dn.isPaved(x, lz)) { c.copy(pave); if ((Math.floor(x * 0.9) + Math.floor(lz * 0.9)) % 2 === 0) c.lerp(joint, 0.35); if (Math.abs(Math.hypot(x, lz) - 6) < 0.35 || Math.abs(Math.hypot(x, lz) - 11.6) < 0.35) c.set('#e8c070'); }
+        else { c.copy(lawn).lerp(lawnL, S.noise2(x * 0.4, lz * 0.4)); }
+        col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; }
+      geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.computeVertexNormals();
+      const g = new THREE.Mesh(geo, S.gfx.mat('#ffffff', { vc: true })); g.receiveShadow = true; scene.add(g); }
+    // flowers in the lawns: little five-dot heads in rose, cream and gold
+    { const fl = []; for (let i = 0; i < 700; i++) { const x = S.lerp(B.x0, B.x1, S.rnd(i * 3.3 + 7)), lz = S.lerp(B.z0, B.z1, S.rnd(i * 5.1 + 3)); if (Dn.isPaved(x, lz)) continue; fl.push({ x, y: W.height(x, DZ + lz) + 0.08, z: DZ + lz, c: ['#ff9ab0', '#fff4dc', '#ffd27a', '#c8a8ff'][i % 4] }); }
+      S.decor.inst(new THREE.IcosahedronGeometry(0.09, 0), '#ffffff', fl, { ink: false, cast: false }); }
+
+    // the walls round it all, gold along the top; the gate in the north wall
+    const wall = (x, lz, len, r) => { put(S.props.wall(len, 5), x, lz, r); const c = Math.cos(r), s = Math.sin(r); W.box(x, DZ + lz, len / 2, 0.5, -r, 6); };
+    wall(-15.5, B.z1 + 1, 23, 0); wall(15.5, B.z1 + 1, 23, 0);
+    wall(B.x0 - 1, -6, 62, Math.PI / 2); wall(B.x1 + 1, -6, 62, Math.PI / 2);
+    Dn.gate = put(S.props.gate(), 0, B.z1 + 1, 0); W.box(0, DZ + B.z1 + 1, 4, 0.5, 0, 6);
+    // the south edge, over the clouds: a low balustrade with a gap where the Stair arrives
+    for (const sd of [-1, 1]) { const g = new THREE.Group(); put(g, sd * 15.25, B.z0, 0);
+      const rail = M(new THREE.BoxGeometry(23.5, 0.18, 0.5), '#fbf6ec'); rail.position.y = 1.0; g.add(rail);
+      for (let i = 0; i < 24; i++) { const b = M(new THREE.CylinderGeometry(0.1, 0.14, 0.9, 8), '#f4ecdc', { ink: i % 4 === 0 }); b.position.set(-11.5 + i, 0.45, 0); g.add(b); }
+      W.box(sd * 15.25, DZ + B.z0, 11.8, 0.3, 0, 1.2); }
+    // the top of the Stair, going down into the cloud
+    { const st = S.props.stair(14, 0.72, 1.0); st.rotation.y = Math.PI; st.position.set(0, -9.55, DZ + B.z0 - 14.2); st.userData.steps.forEach(s => s.visible = true); scene.add(st); }
+    // the avenue of arcades, from the Stair to the court
+    for (const sd of [-1, 1]) { const a = S.props.arcade(20, 4.2, 5); put(a, sd * 6.2, -22, Math.PI / 2); W.box(sd * 6.2, DZ - 22, 10.6, 0.55, Math.PI / 2, 6); }
+    // the fountain court, its blossom trees, benches of white stone
+    Dn.fountain = put(S.props.fountain(), 0, 0); W.circle(0, DZ, 3.5, 1);
+    for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + 0.52, x = Math.cos(a) * 9, lz = Math.sin(a) * 9; if (lz < -5 && Math.abs(x) < 6) continue; put(S.props.blossomTree(4.6, i * 7 + 1), x, lz, a); W.circle(x, DZ + lz, 0.4, 5); }
+    for (let i = 0; i < 14; i++) { const x = S.lerp(B.x0 + 2, B.x1 - 2, S.rnd(i * 4.1 + 90)), lz = S.lerp(B.z0 + 6, B.z1 - 3, S.rnd(i * 2.7 + 90)); if (Dn.isPaved(x, lz) || Math.hypot(x, lz) < 14 || Math.abs(x) < 8) continue; put(S.props.blossomTree(3.6 + S.rnd(i) * 1.8, i * 13 + 5, i % 3 ? null : ['#ffe8b0', '#fff4d8', '#ffd8a0']), x, lz, S.rnd(i) * 6); W.circle(x, DZ + lz, 0.4, 5); }
+    // the west garden: a dressing pavilion, six columns under a gold dome
+    { const g = new THREE.Group(); put(g, -16, 4);
+      for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2, c = S.props.column(3.2); c.position.set(Math.cos(a) * 3, 0, Math.sin(a) * 3); g.add(c); W.circle(-16 + Math.cos(a) * 3, DZ + 4 + Math.sin(a) * 3, 0.4, 4); }
+      const dome = M(new THREE.SphereGeometry(3.4, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), '#e8c070', { emissive: '#6a4a10', ei: 0.2 }); dome.position.y = 3.9; dome.scale.y = 0.6; g.add(dome);
+      const ring = M(new THREE.TorusGeometry(3.3, 0.2, 6, 24), '#fbf6ec'); ring.rotation.x = Math.PI / 2; ring.position.y = 3.9; g.add(ring);
+      const floor = M(new THREE.CylinderGeometry(3.5, 3.6, 0.2, 24), '#f6ecd8'); floor.position.y = 0.1; g.add(floor);
+      const screen = new THREE.Group(); screen.position.set(-1.2, 0, -1.2); screen.rotation.y = 0.8; g.add(screen);   // a folding screen, painted with three suns
+      for (let i = 0; i < 3; i++) { const p = M(new THREE.BoxGeometry(0.9, 2.0, 0.05), ['#f8d8e0', '#fff0d0', '#e0d8f8'][i], { inkW: 0.6 }); p.position.set(-0.9 + i * 0.9, 1.1, 0); p.rotation.y = (i - 1) * 0.35; screen.add(p);
+        const sun = new THREE.Mesh(new THREE.CircleGeometry(0.22, 16), S.gfx.glow('#e8c070')); sun.position.set(-0.9 + i * 0.9, 1.4, 0.03); sun.rotation.y = (i - 1) * 0.35; screen.add(sun); }
+      const gown = M(new THREE.ConeGeometry(0.5, 1.5, 12, 1, true), '#fff6e8', { side: THREE.DoubleSide }); gown.position.set(1.2, 0.95, -1.4); g.add(gown); Dn.gown = gown;   // the gown, waiting on its stand
+      const stand = M(new THREE.CylinderGeometry(0.04, 0.04, 1.9, 5), '#c8a050', { ink: false }); stand.position.set(1.2, 0.95, -1.4); g.add(stand); }
+    // the east terrace over the clouds: Rowan's easel, a table of paints from three Houses, a balustrade
+    { Dn.easel = put(S.props.easel(), 17.5, 5.5, -2.2); W.circle(17.5, DZ + 5.5, 0.6, 2);
+      const t = new THREE.Group(); put(t, 19.5, 3.2, -0.6); const top = M(new THREE.CylinderGeometry(0.7, 0.7, 0.08, 16), '#fbf6ec'); top.position.y = 0.85; t.add(top);
+      const leg = M(new THREE.CylinderGeometry(0.08, 0.14, 0.85, 8), '#e8c070', { ink: false }); leg.position.y = 0.42; t.add(leg);
+      [['#ffd27a', 'Dawn'], ['#9a7aff', 'Dusk'], ['#ff7a4a', 'Cinder']].forEach(([c], i) => { const j = M(new THREE.CylinderGeometry(0.11, 0.12, 0.22, 10), '#fbf6ec', { inkW: 0.5 }); j.position.set(-0.32 + i * 0.32, 1.0, 0); t.add(j);
+        const p = new THREE.Mesh(new THREE.CircleGeometry(0.1, 12), S.gfx.glow(c)); p.rotation.x = -Math.PI / 2; p.position.set(-0.32 + i * 0.32, 1.115, 0); t.add(p); });
+      W.circle(19.5, DZ + 3.2, 0.8, 1); }
+    // the sun on the rim of the world, never clearing it; and the sea of cloud all round
+    { const sun = S.gfx.glowSprite('#fff0c0', 70, 0.9); sun.position.set(140, -4, DZ - 10); scene.add(sun); const sun2 = S.gfx.glowSprite('#ffb890', 160, 0.45); sun2.position.copy(sun.position); scene.add(sun2); Dn.sun = [sun, sun2]; }
+    for (let i = 0; i < 70; i++) { const a = S.rnd(i * 3.1) * Math.PI * 2, r = 36 + S.rnd(i * 7.7) * 90, c = S.gfx.glowSprite(i % 3 ? '#ffffff' : '#ffe8f0', 22 + S.rnd(i) * 30, 0.75); c.material.blending = THREE.NormalBlending; c.position.set(Math.cos(a) * r, -9 - S.rnd(i * 2) * 6, DZ + Math.sin(a) * r); c.scale.y *= 0.45; scene.add(c); }
+    // petals, always falling
+    { const n = 260, g = new THREE.BufferGeometry(), p = new Float32Array(n * 3); for (let i = 0; i < n; i++) { p[i * 3] = (Math.random() - 0.5) * 50; p[i * 3 + 1] = Math.random() * 12; p[i * 3 + 2] = DZ + (Math.random() - 0.5) * 60; }
+      g.setAttribute('position', new THREE.BufferAttribute(p, 3)); Dn.petals = new THREE.Points(g, new THREE.PointsMaterial({ color: '#ffc8d8', size: 0.13, transparent: true, opacity: 0.9, depthWrite: false })); Dn.petals.frustumCulled = false; scene.add(Dn.petals); }
+  };
+
+  // the Eclipse: the light goes, black glass grows up through the paving, and something in the sky looks down
+  Dn.spawnThorn = function (x, lz, h, delay) { const t = S.props.thorn(h); t.position.set(x, S.world.height(x, DZ + lz) - h, DZ + lz); t.rotation.set((Math.random() - 0.5) * 0.4, Math.random() * 6, (Math.random() - 0.5) * 0.4); S.gfx.scene.add(t); Dn.thorns.push({ t, h, y0: t.position.y, k: -(delay || 0) }); return t; };
+  Dn.showEclipse = function () { if (!Dn.eclipse) { Dn.eclipse = S.props.eclipse(); Dn.eclipse.position.set(0, 48, DZ + 95); S.gfx.scene.add(Dn.eclipse); } Dn.eclipse.visible = true; Dn.eclipseK = 0; };
+
+  Dn.tick = function (dt, t) {
+    if (!Dn.built) return;
+    if (Dn.fountain) S.props.tickFountain(Dn.fountain, t);
+    if (Dn.petals) { const a = Dn.petals.geometry.attributes.position.array, c = S.gfx.camera.position;
+      for (let i = 0; i < a.length; i += 3) { a[i] += (Math.sin(t * 0.7 + i) * 0.4 + 0.35) * dt; a[i + 1] -= dt * (0.5 + (i % 5) * 0.08); a[i + 2] += Math.cos(t * 0.5 + i * 0.3) * 0.3 * dt; if (a[i + 1] < -1) { a[i + 1] = 11; a[i] = c.x + (Math.random() - 0.5) * 50; a[i + 2] = c.z + (Math.random() - 0.5) * 50; } }
+      Dn.petals.geometry.attributes.position.needsUpdate = true; }
+    for (const th of Dn.thorns) { if (th.k >= 1) continue; th.k += dt * 2.2; const k = S.clamp(th.k, 0, 1); th.t.position.y = th.y0 + th.h * (1 - Math.pow(1 - k, 3)); if (th.k > 0 && th.k - dt * 2.2 <= 0) { S.audio.sfx('crack'); S.fx.burst(new THREE.Vector3(th.t.position.x, th.y0 + th.h, th.t.position.z), ['#8a6aff', '#2a1450', '#ffffff'], 6, 3, 0.18, { up: 2, life: 0.5, grav: 4 }); } }
+    if (Dn.eclipse && Dn.eclipse.visible) { Dn.eclipseK = Math.min(1, (Dn.eclipseK || 0) + dt * 0.25); Dn.eclipse.position.y = 30 + Dn.eclipseK * 18; Dn.eclipse.children[0].material.rotation += dt * 0.1; Dn.eclipse.lookAt(S.gfx.camera.position); }   // it always looks at you
   };
 })(window.SH);
 
@@ -2242,6 +2355,11 @@ window.SH = window.SH || {};
     const fig = S.rig.build('wren'); fig.isPlayer = true; S.gfx.scene.add(fig.group);
     const p = A.player = { fig, pos: v3(x, S.world.height(x, z), z), yaw: yaw || 0, speed: 0, vx: 0, vz: 0, state: 'free', t: 0, hp: S.T.hearts, inv: 0, combo: 0, queued: false, hit: {}, draw: 0, control: true, h: 1.66 };
     return p;
+  };
+  // change what she wears: the figure is rebuilt in place, with the same position and heading
+  A.dressPlayer = function (over) {
+    const p = A.player, old = p.fig; S.gfx.scene.remove(old.group);
+    const fig = S.rig.build('wren', over); fig.isPlayer = true; S.gfx.scene.add(fig.group); fig.group.position.copy(p.pos); fig.group.rotation.y = p.yaw; p.fig = fig;
   };
   A.cameraBasis = function () { const y = S.cam.yaw; return { fx: Math.sin(y), fz: Math.cos(y), rx: -Math.cos(y), rz: Math.sin(y) }; };
 
@@ -2499,7 +2617,7 @@ window.SH = window.SH || {};
     } else { s.fall = Math.min(1, (s.fall || 0) + dt * 0.7); const gy = S.world.height(g.position.x, g.position.z); g.position.y = S.lerp(g.position.y, gy + 0.35, s.fall * 0.08); U.light.intensity = S.lerp(U.light.intensity, 0.2, dt); U.halo.material.opacity = S.lerp(U.halo.material.opacity, 0.15, dt * 0.6); }
     U.veil.forEach((v, i) => { const k = (i + 1) / 9; v.position.set(-Math.sin(s.t * 0.21 + 0.4) * k * 2.6, Math.sin(s.t * 1.3 + i) * 0.15 * k, -Math.cos(s.t * 0.13) * k * 1.8); v.material.opacity = (0.55 - i * 0.05) * (s.fallen ? 0.3 : 1); });
     U.core.scale.setScalar(1 + Math.sin(s.t * 3) * 0.06);
-    const d = A.player ? A.player.pos.distanceTo(g.position) : 99; S.audio.ambience(S.world.areaAt(A.player.pos.x).id === 'wood' ? 1 : 0.6, s.fallen ? 0 : S.clamp(1 - d / 40, 0, 1), s.t);
+    const d = A.player ? A.player.pos.distanceTo(g.position) : 99; S.audio.ambience(S.world.areaAt(A.player.pos.x, A.player.pos.z).id === 'wood' ? 1 : 0.6, s.fallen ? 0 : S.clamp(1 - d / 40, 0, 1), s.t);
   };
   // what the lock can hold: the wolves that are still standing, and the star
   A.targets = function () { const t = A.wolves.filter(w => !w.dead && !w.gone && (w.aggro || !w.boss)); if (A.star && !A.star.fallen) t.push(A.star); if (A.knot && !A.knot.gone) t.push(A.knot); return t; };
@@ -2707,7 +2825,7 @@ window.SH = window.SH || {};
 (function (S) {
   const U = S.ui = {};
   const $ = id => document.getElementById(id);
-  U.NAMES = { wren: 'Wren', nessa: 'Nessa', lissa: 'Lissa', corvin: 'Corvin', rowan: 'Lord Rowan', folk1: 'Tam the smith', folk2: 'Old Mara', folk3: 'Hob', folk4: 'Pip', caelum: 'Caelum' };
+  U.NAMES = { wren: 'Wren', nessa: 'Nessa', lissa: 'Lissa', corvin: 'Corvin', rowan: 'Lord Rowan', folk1: 'Tam the smith', folk2: 'Old Mara', folk3: 'Hob', folk4: 'Pip', caelum: 'Caelum', guard: 'Dawn guard', maid: 'Ilse', vael: 'The Eclipse' };
   const FACE = { wren: 'wren_m', nessa: 'nessa', lissa: 'lissa', corvin: 'corvin', rowan: 'rowan', caelum: 'caelum' };
   let pending = null, typing = null, choosing = null, pageDone = null;
 
@@ -2735,6 +2853,7 @@ window.SH = window.SH || {};
     const c = $('d-face'), g = c.getContext('2d'); g.clearRect(0, 0, 84, 84);
     const id = FACE[who];
     const bg = (gg, N) => { const gr = gg.createRadialGradient(N * 0.5, N * 0.4, 2, N * 0.5, N * 0.5, N * 0.7); gr.addColorStop(0, who === 'rowan' ? '#5a4a2a' : '#2e2858'); gr.addColorStop(1, '#100c20'); gg.fillStyle = gr; gg.fillRect(0, 0, N, N); };
+    if (who === 'vael') { g.fillStyle = '#06040e'; g.fillRect(0, 0, 84, 84); const gr = g.createRadialGradient(42, 42, 14, 42, 42, 34); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.45, 'rgba(240,232,255,1)'); gr.addColorStop(1, 'rgba(138,106,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 84, 84); g.fillStyle = '#000'; g.beginPath(); g.arc(42, 42, 19, 0, 6.3); g.fill(); return; }   // the Eclipse: a black disc ringed in white fire
     if (id && S.faces && S.faces.has(id)) { const p = S.faces.draw(id, null, bg); g.drawImage(p, 0, 0, 84, 84); }
     else { bg(g, 84); g.fillStyle = '#e8c8a8'; g.beginPath(); g.arc(42, 40, 18, 0, 6.3); g.fill(); g.fillStyle = '#3a2a1a'; g.beginPath(); g.arc(42, 32, 19, Math.PI, 0); g.fill(); }
   }
@@ -3022,10 +3141,10 @@ window.SH = window.SH || {};
   // she comes into the glade
   St.tick = function (dt) {
     const p = A().player; if (!p) return;
-    const ar = S.world.areaAt(p.pos.x);
+    const ar = S.world.areaAt(p.pos.x, p.pos.z);
     if (!St.seen[ar.id] && !St.busy && St.step !== 'night') { St.seen[ar.id] = 1; S.ui.area(ar.name, ar.sub); }
     St.hourK = S.clamp((St.hourK || 0) + dt * 0.4, 0, 1);
-    if (St.step !== 'night' && St.step !== 'dawn' && St.step !== 'end') { const want = ar.hour; if (want !== St.hourNow) { St.hourNow = want; St.hourK = 0; } if (St.hourK < 1) S.gfx.setHour(want, dt * 0.8); }
+    if (St.step !== 'night' && St.step !== 'dawn' && St.step !== 'end') { const want = St.forceHour || ar.hour; if (want !== St.hourNow) { St.hourNow = want; St.hourK = 0; } if (St.hourK < 1) S.gfx.setHour(want, dt * 0.8); }
     if (!St.busy && p.pos.x > 70 && !F.wolvesAwake) wolves();
     if (!St.busy && St.step === 'hum' && Math.hypot(p.pos.x - 114, p.pos.z) < 24 && !F.sawStar) sawStar();
     if (!St.busy && St.step === 'stair' && Math.hypot(p.pos.x - 2.5, p.pos.z) < 2.2) toStair();
@@ -3150,7 +3269,105 @@ window.SH = window.SH || {};
       p.auto = { x: 9, z: 0 }; p.autoSpeed = 0.4;
       await wait(2.5);
       await S.ui.fade(true);
-      await S.ui.page('PROLOGUE', null, 'Above the Horizon, it is always morning. Wren\'s story goes on at the Dawnhold. This is the first slice of Starhaven told through its places: thank you for walking it.');
+      await S.ui.page('ABOVE THE HORIZON', null, 'The Stair goes up through the cloud for a long time. Her legs give out twice. Rowan waits both times and does not offer his hand. At the top, it is morning, and it stays morning.');
+      await dawnArrive();
+    });
+  }
+
+  // ================================================================ the Dawnhold
+  const DZ = () => S.dawn.DZ;
+  const AURELLE = { top: '#fff6e8', topD: '#eadcc4', trim: '#e8c070', legs: '#f4e8d8', boots: '#c8a878', belt: '#e8c070', skirt: 0.95, tunic: 0, cloak: '#f8dca8', daggers: false, bow: false, quiver: null, pouch: null, scarf: null, bracer: null, collar: '#e8c070', sash: '#f0a8c0', sleeve: 'bell', under: '#fffaf0' };
+  St.jumpDawn = () => run(dawnArrive);   // for tests: straight to the top of the Stair
+  async function dawnArrive() {
+    S.dawn.build(); const a = A(), p = a.player, D = DZ();
+    St.step = 'dawnhold'; St.forceHour = null; F.armed = 0;
+    for (const n of a.npcs) n.hidden = true;
+    for (const w of a.wolves) if (!w.gone) { w.gone = true; S.gfx.scene.remove(w.g); } S.ui.boss(null); S.cam.lock = null;
+    if (a.star) a.star.g.visible = false; if (St.stair) St.stair.visible = false;
+    let rw = a.npcs.find(n => n.id === 'rowan'); if (!rw) rw = a.addNpc('rowan', 'rowan', 0, 0, 0);
+    Object.assign(rw, { hidden: false, fixed: false, talk: talkRowanDawn, home: Math.PI }); rw.col.off = false; rw.pos.set(1.8, 0, D - 30.5); rw.yaw = Math.PI;
+    if (!a.npcs.find(n => n.id === 'maid')) { a.addNpc('maid', 'maid', -14.6, D + 3.0, 1.2, { talk: talkMaid }); a.addNpc('guard', 'guard', 2.8, D + 21.6, Math.PI, { talk: talkGuard }); }
+    for (const id of ['maid', 'guard']) a.npcs.find(n => n.id === id).hidden = false;
+    St.things.push({ id: 'gate', x: 0, z: D + 21.6, r: 2.8, label: 'TRY the gate', fn: tryGate });
+    p.pos.set(0, 0, D - 33.5); p.yaw = 0; p.auto = null; S.cam.snapBehind(); S.cam.yaw = 0;
+    S.gfx.setHour('morning'); St.hourNow = 'morning'; St.hourK = 1; St.seen.dawnhold = 1;
+    S.ui.cine(true); S.cam.move(v3(-3, 1.5, D - 36), v3(0, 3, D - 20), v3(-2, 6, D - 34), v3(0, 1.5, D), 7, 46);
+    await S.ui.fade(false);
+    S.ui.area('THE DAWNHOLD', 'Above the Horizon, where it is always early morning');
+    await lines([['narr', 'The Dawnhold. White stone and gold, blossom that never finishes falling, and the sun sitting on the rim of the world, never quite clearing it.'],
+      ['narr', 'There is no wind. There is no winter. There is no way down but the Stair, and the Stair is gone behind her.']]);
+    S.cam.move(v3(-1.4, 1.75, D - 31.4), v3(1.8, 1.55, D - 30.5), v3(-0.8, 1.7, D - 32.2), v3(1.6, 1.6, D - 30.6), 6, 40);
+    await lines([['rowan', 'Welcome home, Aurelle.', 'smile'], ['wren', 'That isn\'t my—', 'surprise'],
+      ['rowan', 'It is here. Here, nobody will ever call you anything else.'],
+      ['rowan', 'Ilse will see you dressed, in the pavilion in the west garden. Then come and find me on the east terrace. I have something for you.', 'smile']]);
+    S.ui.cine(false); S.cam.endCine(0.8);
+    rw.walkTo = { x: 16.3, z: D + 4.2 }; rw.walkSpeed = 1.5;
+    S.ui.goal('Let Ilse dress you, in the pavilion in the west garden');
+  }
+  async function talkMaid(n) {
+    if (F.dressed) { await lines([['maid', 'You look like you were born to it, my lady.', 'smile'], ['wren', 'I was born in a cottage with a hole in the roof.']]); return; }
+    await lines([['maid', 'My lady Aurelle. Arms up, if you please. Those boots will have to go, I\'m afraid. And the bow.', 'smile'], ['wren', 'It was my father\'s.', 'sad'], ['maid', 'Then I\'ll keep it somewhere safe. Nothing in the Dawnhold is ever lost.']]);
+    await S.ui.fade(true); A().dressPlayer(AURELLE); if (S.dawn.gown) S.dawn.gown.visible = false; await wait(0.6); await S.ui.fade(false);
+    await lines([['narr', 'White and gold, light as morning. Nessa\'s scarf is folded into a chest with the daggers and Father\'s bow, and the lid comes down.'],
+      ['maid', 'Lovely. Nobody would ever guess you were from Below.', 'joy'], ['wren', 'No. They wouldn\'t.', 'sad']]);
+    F.dressed = 1; S.ui.goal('Find Lord Rowan on the east terrace');
+  }
+  async function talkGuard() { await tryGate(); }
+  async function tryGate(t) {
+    S.audio.sfx('snare'); S.cam.shake(0.15);
+    await lines([['narr', 'The gate is gold, and beautiful, and it does not move at all.'], ['guard', 'The gates of the Dawnhold open inward, my lady. Only inward.'],
+      ['wren', 'And if I wanted to go home?', 'ask'], ['guard', '...My lady. Nobody has ever wanted that.', 'worry']]);
+    F.sawGate = 1;
+  }
+  async function talkRowanDawn(n) {
+    if (!F.dressed) { await lines([['rowan', 'Ilse first. The west garden. I can wait; I have had a great deal of practice.']]); return; }
+    if (F.painted) { await lines([['rowan', 'Stay a while. The light here never changes; you can take as long as you like.']]); return; }
+    await lines([['rowan', 'There you are. And there she is: Aurelle.', 'joy'], ['rowan', 'Paints, from three Houses. Dawn\'s gold, Dusk\'s violet, Cinder\'s red. They tell me you painted, Below.'],
+      ['wren', 'On walls. With soot and berry juice.'], ['rowan', 'Then paint me something. Anything you like.', 'smile']]);
+    const c = await S.ui.choose(['The winter wood', 'Nessa and Lissa', 'The Dawnhold']);
+    F.painted = ['wood', 'sisters', 'dawn'][c];
+    const D = DZ(); S.ui.cine(true); S.cam.move(v3(15.2, 1.9, D + 7.8), v3(17.5, 1.35, D + 5.5), v3(15.8, 1.7, D + 7.0), v3(17.5, 1.35, D + 5.5), 4, 40);
+    paintCanvas(S.dawn.easel.userData.paint, F.painted); S.dawn.easel.userData.tex.needsUpdate = true;
+    await S.ui.page('WHAT SHE PAINTS', g => paintCanvas(g, F.painted, true), F.painted === 'wood' ? 'The winter wood, the pines black against the snow, and one window lit in a cottage at its edge.' : F.painted === 'sisters' ? 'Nessa with her chin up, Lissa with her hands full of seeds. She has to do Nessa\'s mouth three times.' : 'The fountain court in the gold light, every petal, and nobody in it at all.');
+    if (F.painted === 'wood') await lines([['rowan', 'You paint the cold as if you loved it.', 'sad'], ['wren', 'I did. It was mine.']]);
+    else if (F.painted === 'sisters') await lines([['rowan', '...Keep them, then. Here, on the canvas, where they can\'t come to any harm.', 'worry'], ['wren', 'That isn\'t what keeping means.', 'fierce']]);
+    else await lines([['rowan', 'There. Now you belong to it.', 'joy'], ['wren', 'I painted it empty, Rowan. Did you notice?', 'sad']]);
+    S.ui.cine(false); S.cam.endCine(0.6);
+    setTimeout(eclipse, 300);   // once this talk has let go of the scene
+  }
+  function paintCanvas(g, kind, big) {
+    const Wd = big ? g.canvas.width : 256, Ht = big ? g.canvas.height : 200, sx = Wd / 256, sy = Ht / 200; g.save(); g.scale(sx, sy);
+    if (kind === 'wood') { const gr = g.createLinearGradient(0, 0, 0, 200); gr.addColorStop(0, '#2a3a6a'); gr.addColorStop(0.7, '#a8b8d8'); gr.addColorStop(1, '#eef2fa'); g.fillStyle = gr; g.fillRect(0, 0, 256, 200);
+      for (let i = 0; i < 9; i++) { const px = 10 + i * 28 + (i % 2) * 6, h = 60 + (i * 37 % 40); g.fillStyle = '#1c2a3a'; g.beginPath(); g.moveTo(px, 170 - h); g.lineTo(px - 18, 172); g.lineTo(px + 18, 172); g.fill(); }
+      g.fillStyle = '#eef2fa'; g.fillRect(0, 168, 256, 32); g.fillStyle = '#3a2a22'; g.fillRect(150, 140, 40, 32); g.fillStyle = '#ffd27a'; g.fillRect(164, 150, 10, 9); }
+    else if (kind === 'sisters') { g.fillStyle = '#e8d8c0'; g.fillRect(0, 0, 256, 200); const fig = (x, s, hair, dress) => { g.fillStyle = dress; g.beginPath(); g.moveTo(x - 26 * s, 200); g.lineTo(x - 16 * s, 120); g.lineTo(x + 16 * s, 120); g.lineTo(x + 26 * s, 200); g.fill(); g.fillStyle = '#f2d2bc'; g.beginPath(); g.arc(x, 100 - (1 - s) * 30, 20 * s, 0, 6.3); g.fill(); g.fillStyle = hair; g.beginPath(); g.arc(x, 94 - (1 - s) * 30, 21 * s, Math.PI, 0); g.fill(); };
+      fig(95, 1, '#2a1a14', '#5a5a6a'); fig(165, 0.8, '#b8864a', '#4a7a4a'); g.fillStyle = '#7ab85a'; for (let i = 0; i < 5; i++) { g.beginPath(); g.arc(150 + i * 7, 150, 3, 0, 6.3); g.fill(); } }
+    else { g.fillStyle = '#fff2d8'; g.fillRect(0, 0, 256, 200); g.fillStyle = '#ffd8a0'; g.beginPath(); g.arc(200, 140, 60, 0, 6.3); g.fill(); g.fillStyle = '#f6ecd8'; g.fillRect(0, 140, 256, 60); g.fillStyle = '#fbf6ec'; g.fillRect(110, 95, 36, 50); g.fillStyle = '#8ac8e8'; g.fillRect(96, 140, 64, 10);
+      g.fillStyle = '#f8b8c8'; for (let i = 0; i < 40; i++) { g.beginPath(); g.arc((i * 53) % 256, (i * 31) % 140, 3, 0, 6.3); g.fill(); } }
+    g.restore();
+  }
+  async function eclipse() {
+    St.step = 'eclipse'; const a = A(), D = DZ(), rw = a.npcs.find(n => n.id === 'rowan'), p = a.player;
+    await run(async () => {
+      await wait(0.8);
+      await lines([['narr', 'The light goes out of the paint first. Then out of the blossom. Then out of the sky.']]);
+      St.forceHour = 'eclipse'; St.hourK = 0; S.dawn.showEclipse(); S.audio.sfx('growl'); S.cam.shake(0.5);
+      S.ui.cine(true); S.cam.move(v3(13, 2, D + 1), v3(0, 30, D + 60), v3(12, 1.8, D + 2), v3(0, 40, D + 80), 4, 50);
+      await wait(1.6);
+      for (let i = 0; i < 14; i++) { const ang = i / 14 * Math.PI * 2, r = 7 + (i % 3) * 2.5; S.dawn.spawnThorn(Math.cos(ang) * r, Math.sin(ang) * r, 2.5 + (i % 4) * 1.2, i * 0.15); }
+      await lines([['vael', 'Dawn House. Your heir is out, and your light is mine. Come down into the dark, little lord. Bring nothing.'], ['rowan', 'Aurelle, get behind me. Run to the pavilion and do not—', 'fierce']]);
+      S.cam.move(v3(rw.pos.x - 4, 2.2, rw.pos.z + 3), v3(rw.pos.x, 1.2, rw.pos.z), v3(rw.pos.x - 3.4, 2.6, rw.pos.z + 2.4), v3(rw.pos.x, 1.0, rw.pos.z), 3, 44);
+      for (let i = 0; i < 7; i++) { const ang = i / 7 * Math.PI * 2; S.dawn.spawnThorn(rw.pos.x + Math.cos(ang) * 1.1, rw.pos.z - D + Math.sin(ang) * 1.1, 2.6, 0.2 + i * 0.08); }
+      await wait(1.2); rw.fig.anim.storyExpr = 'hurt';
+      await lines([['wren', 'ROWAN!', 'surprise']]);
+      for (let k = 0; k < 30; k++) { rw.pos.y -= 0.07; rw.fig.group.position.y = rw.pos.y; await wait(0.03); }
+      S.fx.burst(new THREE.Vector3(rw.pos.x, rw.pos.y + 1.5, rw.pos.z), ['#8a6aff', '#2a1450', '#ffffff'], 24, 4, 0.3, { up: 2, life: 1 }); rw.hidden = true;
+      await lines([['narr', 'The glass takes him down through the stone like water through sand. For a moment there is a hole in the morning with nothing in it.'],
+        ['narr', 'Then the dark lifts, as if it had never been, and the sun sits on the rim of the world again, and the blossom goes on falling.']]);
+      if (S.dawn.eclipse) S.dawn.eclipse.visible = false; St.forceHour = 'morning'; St.hourK = 0;
+      await lines([['wren', 'He took my name. He took me away from everyone I love.', 'sad'], ['wren', 'And I am going to go and get him back anyway. Because nobody else here is going to.', 'fierce']]);
+      await S.ui.fade(true);
+      await S.ui.page('END OF THE PROLOGUE', null, 'Wren is called Aurelle now. The Eclipse has the Dawn House, and Lord Rowan is somewhere in the Umbra, the dark between the stars. Nobody in the Dawnhold will say where. She is going after him. Next: the Umbra. Thank you for playing this far.');
       location.reload();
     });
   }

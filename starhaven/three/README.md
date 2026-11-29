@@ -41,6 +41,13 @@ inside it) and works offline.
   sky to the well, Lord Rowan comes down it, and Wren chooses how to answer him, then walks to the foot of the Stair
   herself.
 
+- **The Dawnhold** (after the Stair): the Dawn House's seat Above the Horizon, always early morning, the sun on the
+  rim of the world, blossom always falling over a sea of cloud. An avenue of arcades, the fountain court, a dressing
+  pavilion where Ilse dresses Wren as Aurelle (and puts Father's bow away somewhere safe), a gold gate that only
+  opens inward, and Rowan's terrace, where you choose what she paints with the paints of three Houses: the winter
+  wood, her sisters, or the Dawnhold itself. Then the Eclipse: the sky goes black, glass grows up through the
+  paving, and Rowan is taken down into the Umbra. End of the prologue.
+
 ## Controls
 
 | | Phone | Keyboard and mouse | Gamepad |
@@ -105,6 +112,7 @@ node starhaven/three/tests/cast.js OUT_DIR       # the cast and a wolf in a line
 node starhaven/three/tests/motion.js OUT_DIR     # Wren running and stopping, filmed side-on
 node starhaven/three/tests/portrait.js OUT_DIR   # a phone held upright and sideways: title, dialogue, play, the menu
 node starhaven/three/tests/wood.js OUT_DIR       # the thin ice, the pine brought down and crossed, the alpha, the satchel
+node starhaven/three/tests/dawn.js OUT_DIR       # the Dawnhold, from the top of the Stair to the Eclipse
 node starhaven/three/tests/maps.js OUT_DIR       # every area, from where you would stand in it
 node starhaven/three/tests/fight.js OUT_DIR      # cut trails, the finisher, a wolf's warning, a perfect dodge, the bow view, the lost names
 ```

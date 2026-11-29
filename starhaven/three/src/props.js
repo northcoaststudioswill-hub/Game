@@ -258,7 +258,7 @@
   P.eclipse = function () {
     const g = new THREE.Group();
     const ring = S.gfx.glowSprite('#f0e8ff', 34, 0.9); g.add(ring);
-    const disc = new THREE.Mesh(new THREE.CircleGeometry(7.5, 40), new THREE.MeshBasicMaterial({ color: '#000000', fog: false })); disc.position.z = 0.1; g.add(disc);
+    const disc = new THREE.Mesh(new THREE.CircleGeometry(7.5, 40), new THREE.MeshBasicMaterial({ color: '#000000', fog: false, side: THREE.DoubleSide })); disc.position.z = 2; disc.renderOrder = 3; g.add(disc);
     const halo = S.gfx.glowSprite('#8a6aff', 60, 0.35); g.add(halo);
     return g;
   };
