@@ -1142,7 +1142,10 @@
     const I = e.intent, spd = 1 + (e.buffs.haste ? e.buffs.haste.amt : 0);
     let mv = 0;
     e.moving = false;
-    if (e.st.stun) { e.vx = e.vy = 0; if (e.state !== 'idle') interrupt(e); e.state = 'idle'; I.queue.length = 0; clampArena(e); return; }
+    if (e.st.stun) { e.vx = e.vy = 0; if (e.state !== 'idle') interrupt(e); e.state = 'idle';       // stunned: nothing happens, but a potion pressed now is drunk the moment you can move, and you are told why it waited
+      const pot = I.queue.indexOf('potion') >= 0; I.queue.length = 0; if (pot) { e.potWait = 1; if (e.isPlayer && !(e.potToldT > time - 1.2)) { e.potToldT = time; text(e, 'STUNNED · POTION NEXT', '#ffb070'); } }
+      clampArena(e); return; }
+    if (e.potWait) { e.potWait = 0; I.queue.unshift('potion'); }
     if (I.queue.length) { e.buf = { id: I.queue.shift(), t: 0.3 }; I.queue.length = 0; }
     if (e.buf) { e.buf.t -= dt; if (e.buf.t <= 0) e.buf = null; }
 

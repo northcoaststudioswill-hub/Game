@@ -187,6 +187,7 @@
     } else if (sc === 'hub' || sc === 'hideout') {
       if (hit(0)) { if (G.near) { G.sfx('ui'); G.near.go(); } else G.reachNear(); }
       if (hit(3)) { G.sfx('ui'); if (sc === 'hideout') G.ui.catalog(); else G.ui.sheet(); }
+      if (hit(8)) { const tp = $('tbPlaces'); if (tp) tp.click(); }       // View / Back shows every name in the market, as the Places button does
       if (hit(2) && sc === 'hideout') { const w = W.walker, H = W.get('hideout'); let i = H.itemAt(w.x + Math.sin(w.face), w.z + Math.cos(w.face)); if (i < 0) i = H.itemAt(w.x, w.z); if (i >= 0) G.ui.pickUp(i); }
     }
     prevB = now;
@@ -198,7 +199,7 @@
   const placesBtn = place => { const tb = $('topbar'), m = $('tbMute'); let b = $('tbPlaces'); const want = !!place && G.scene === 'hub';
     if (!want) { if (b) b.remove(); document.body.classList.remove('allplaces'); return; }
     if (!b && tb && m) { b = document.createElement('button'); b.id = 'tbPlaces'; b.className = 'mini'; b.onclick = e => { e.stopPropagation(); showAll = !showAll; try { localStorage.setItem('guttercrown_allplaces', showAll ? '1' : '0'); } catch (er) { } G.sfx && G.sfx('ui'); }; m.parentNode.insertBefore(b, m); }
-    if (b) { b.textContent = showAll ? 'Hide places' : 'Places'; b.classList.toggle('on', showAll); }
+    if (b) { const t2 = (In.usingPad ? '(View) ' : '') + (showAll ? 'Hide places' : 'Places'); if (b.textContent !== t2) b.textContent = t2; b.classList.toggle('on', showAll); }
     document.body.classList.toggle('allplaces', showAll || !!In.keys.Tab); };
   function tags(place, near) {
     placesBtn(place);

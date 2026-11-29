@@ -65,6 +65,6 @@
   };
   // the first time into the pit, say how the new tempo works
   const start0 = G.fight.start;
-  G.fight.start = function (o) { const r = start0.apply(this, arguments); if (o && !o.spar && !Object.keys(G.state.wins).length) ui.toast(G.input.touch ? 'Tap Attack to strike. Hold it, then let go, for a heavy blow. Hold Parry to block.' : 'Click to strike. Hold, then release, for a heavy blow. Hold parry (Shift or right mouse) to block.'); return r; };
+  G.fight.start = function (o) { const r = start0.apply(this, arguments); if (o && !o.spar && !Object.keys(G.state.wins).length) ui.toast(G.input.usingPad ? 'X to strike. Hold X, then let go, for a heavy blow. Hold LT to block.' : G.input.touch ? 'Tap Attack to strike. Hold it, then let go, for a heavy blow. Hold Parry to block.' : 'Click to strike. Hold, then release, for a heavy blow. Hold parry (Shift or right mouse) to block.'); return r; };
   if (G.TIPS) G.TIPS.push('Tap to strike, hold and release for a heavy blow. Heavy blows cannot be knocked out of and break a guard.', 'Hold parry to keep blocking after the parry window. Blocking costs stamina; a heavy blow goes straight through it.', 'Break their posture and they reel, wide open. Heavy blows and parries break it fastest.', 'Stamina is the whole fight. Swing at air and you will be winded when it matters.');
 })();

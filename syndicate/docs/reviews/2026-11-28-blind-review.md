@@ -15,10 +15,10 @@ Fixed four at a time, top of the list first.
 - [x] 6. Fights spilled past the drawn sand edge: the sand and its gutter now reach as far as a fighter can stand (`world.js` k 0.84 to 0.93)
 - [x] 7. Market action button flashed while walking: on the way to a picked place only that place offers its button (`places.js` updateWalk)
 - [x] 8. Place names piled up: names off screen are not drawn (the goal slides in), none under the top bar, and an overlapping name moves down a line or is left out (`main.js` tags)
-- [ ] 9. A potion pressed while stunned is silently thrown away (`fight.js:1144`)
-- [ ] 10. Places button can't be used with a controller (`main.js:198`)
-- [ ] 11. First-fight tip tells pad players to click and press Shift (`arms.js:68`)
-- [ ] 12. Too much jargon up front (How to Play, dice notation, lone "· Stamina", nine Guildmaster buttons)
+- [x] 9. A potion pressed while stunned was thrown away: it now waits and is drunk when the stun ends, with "STUNNED · POTION NEXT" (`fight.js` updateEntity)
+- [x] 10. Places on a controller: View/Back toggles it, and the button shows "(View)" when a pad is in use (`main.js`)
+- [x] 11. First-fight tip on a pad: "X to strike. Hold X, then let go, for a heavy blow. Hold LT to block." (`arms.js`)
+- [~] 12. Jargon: How to Play now opens with three plain basics for your device, with the tips and controls folded away; the lone "· Stamina" reads "· moves cost Stamina". Left for you to decide: dice notation in ability text ("2d8 + WIS") and the Guildmaster's nine buttons
 - [ ] 13. Almost the whole market locked before the first win (design call)
 
 ## Low
