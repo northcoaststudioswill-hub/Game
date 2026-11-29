@@ -1,0 +1,380 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Drawerbound Play Sheet</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:ital,wght@0,400;0,600;0,800;1,400&display=swap">
+<style>
+  /* A toy-shop catalogue printed on drawer-liner paper: cream stock, ink-brown type,
+     bottle-cap colours as section accents, sticker-edged boxes like the game's own UI. */
+  :root {
+    --paper: #f6ecd9; --paper2: #efe1c4; --ink: #2a1d14; --ink2: #6b5440; --rule: #d8c39b;
+    --red: #e24a33; --gold: #f2b632; --teal: #2fa596; --blue: #3d7be0; --pink: #ff6f9e; --purple: #8a62d6; --green: #3fb35a;
+    --display: "Fredoka", "Arial Rounded MT Bold", "Trebuchet MS", system-ui, sans-serif;
+    --body: "Nunito", "Segoe UI", system-ui, sans-serif;
+    color-scheme: light;
+  }
+  * { box-sizing: border-box; }
+  html { background: #3a2414; }
+  body { margin: 0; font-family: var(--body); color: var(--ink); background: #3a2414; line-height: 1.55; font-size: 17px; }
+  .mag { max-width: 1120px; margin: 0 auto; padding-block: 24px 64px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 28px; }
+  .page { background: var(--paper); border-radius: 6px; box-shadow: 0 18px 40px rgba(0,0,0,0.45); position: relative; overflow: hidden;
+    background-image: repeating-linear-gradient(45deg, rgba(150,110,60,0.07) 0 2px, transparent 2px 22px), repeating-linear-gradient(-45deg, rgba(150,110,60,0.07) 0 2px, transparent 2px 22px); }
+  .inner { padding: clamp(20px, 4vw, 52px); }
+  .folio { position: absolute; bottom: 12px; right: 22px; font: 600 13px var(--display); letter-spacing: 0.12em; color: var(--ink2); text-transform: uppercase; }
+  h1, h2, h3, h4 { font-family: var(--display); line-height: 1.05; margin: 0; text-wrap: balance; }
+  h2 { font-size: clamp(34px, 5vw, 58px); font-weight: 700; }
+  h3 { font-size: 26px; font-weight: 600; }
+  h4 { font-size: 20px; font-weight: 600; }
+  p { margin: 0 0 0.8em; }
+  .kicker { font: 700 14px var(--display); letter-spacing: 0.16em; text-transform: uppercase; color: var(--red); margin-bottom: 8px; display: block; }
+  .dek { font-size: 20px; color: var(--ink2); max-width: 60ch; margin-top: 10px; }
+  .cols { columns: 2 320px; column-gap: 40px; }
+  .cols p { break-inside: avoid-column; }
+  .drop::first-letter { font: 700 4.2em/0.85 var(--display); float: left; margin: 6px 10px 0 0; color: var(--red); }
+  img { max-width: 100%; display: block; }
+  .shot { border-radius: 10px; border: 6px solid #fffaf0; box-shadow: 0 6px 16px rgba(40,20,5,0.3); }
+  figure { margin: 0; }
+  figcaption { font-size: 14px; color: var(--ink2); margin-top: 8px; font-style: italic; }
+  .sticker { background: #fffaf0; border: 3px solid var(--ink); border-radius: 16px; box-shadow: 0 0 0 6px #fffaf0, 0 8px 18px rgba(40,20,5,0.28); padding: 18px 20px; }
+  .grid { display: grid; gap: 22px; }
+  .g2 { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+  .g3 { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+  .g4 { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+  .g2 > *, .g3 > *, .g4 > * { min-width: 0; }
+  .pull { font: 600 clamp(24px, 3.4vw, 34px)/1.15 var(--display); color: var(--red); border-top: 4px solid var(--ink); border-bottom: 4px solid var(--ink); padding: 16px 0; margin: 10px 0 20px; }
+
+  /* cover */
+  .cover { background: #1a0f08; color: #fff4e0; }
+  .cover img.hero { width: 100%; height: auto; }
+  .mast { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; font: 700 14px var(--display); letter-spacing: 0.2em; text-transform: uppercase; color: var(--gold); padding: 14px clamp(16px, 3vw, 28px); background: #1a0f08; }
+  .cover .band { padding: 20px clamp(16px, 3vw, 32px) 28px; background: linear-gradient(180deg, #2a180b, #1a0f08); border-top: 4px solid var(--gold); }
+  .cover .covertag { font: 600 clamp(22px, 3vw, 34px)/1.2 var(--display); max-width: 34ch; margin: 0; color: #ffe9b8; }
+  .coverlines { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+  .coverlines span { background: var(--red); color: #fff; font: 700 15px var(--display); padding: 6px 12px; border-radius: 999px; box-shadow: 0 0 0 3px #fffaf0; }
+  .coverlines span:nth-child(2) { background: var(--teal); } .coverlines span:nth-child(3) { background: var(--purple); } .coverlines span:nth-child(4) { background: var(--blue); }
+
+  /* contents */
+  .toc { list-style: none; padding: 0; margin: 18px 0 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px 30px; }
+  .toc li { display: flex; gap: 12px; align-items: baseline; border-bottom: 2px dotted var(--rule); padding: 8px 0; }
+  .toc .n { font: 700 22px var(--display); color: var(--red); min-width: 2ch; font-variant-numeric: tabular-nums; }
+  .toc a { color: var(--ink); text-decoration: none; font-weight: 800; }
+  .toc a:hover, .toc a:focus-visible { color: var(--red); text-decoration: underline; }
+
+  /* controller */
+  .pad { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; }
+  .btn { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; color: #fff; font: 700 17px var(--display); border: 3px solid var(--ink); flex: none; }
+  .bA { background: #45a845; } .bB { background: #d9443b; } .bX { background: #3a78d6; } .bY { background: #e0b228; } .bS { background: #555; border-radius: 8px; width: auto; padding: 0 10px; font-size: 13px; }
+  .row { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--rule); }
+  .row:last-child { border-bottom: 0; }
+  .keys { font-size: 14px; color: var(--ink2); }
+  kbd { font: 700 13px var(--body); background: #fffaf0; border: 2px solid var(--ink); border-bottom-width: 4px; border-radius: 6px; padding: 1px 7px; }
+
+  /* spaces */
+  .cap { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; font: 700 18px var(--display); color: var(--ink); flex: none; border: 3px solid var(--ink);
+    background: radial-gradient(circle at 35% 30%, rgba(255,255,255,0.55), transparent 45%), var(--c); box-shadow: 0 0 0 5px color-mix(in srgb, var(--c) 70%, #000 30%), 0 4px 8px rgba(0,0,0,0.3); }
+  .space { display: flex; gap: 16px; align-items: flex-start; }
+  .space h4 { margin-bottom: 4px; }
+  .space p { font-size: 15.5px; margin: 0; }
+
+  /* cast */
+  .toy { text-align: center; }
+  .toy .ph { height: 190px; display: grid; place-items: end center; overflow: hidden; border-radius: 14px; background: var(--paper2); border: 3px solid var(--ink); box-shadow: 0 0 0 5px #fffaf0; }
+  .toy .ph img { width: 100%; height: 190px; object-fit: cover; object-position: center 70%; }
+  .toy h4 { margin-top: 14px; }
+  .toy .dance { display: inline-block; font: 700 12px var(--display); letter-spacing: 0.1em; text-transform: uppercase; background: var(--gold); padding: 3px 9px; border-radius: 999px; margin: 6px 0; }
+  .toy p { font-size: 15px; color: var(--ink2); margin: 0; }
+
+  /* minigames */
+  .mini { background: #fffaf0; border: 3px solid var(--ink); border-radius: 16px; box-shadow: 0 0 0 6px #fffaf0, 0 8px 18px rgba(40,20,5,0.25); overflow: hidden; display: flex; flex-direction: column; }
+  .mini .im { aspect-ratio: 16 / 9; background: var(--k, var(--teal)); display: grid; place-items: center; font: 700 22px var(--display); color: #fff; }
+  .mini .im img { width: 100%; height: 100%; object-fit: cover; }
+  .mini .tx { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+  .tag { display: inline-block; align-self: flex-start; font: 700 12px var(--display); letter-spacing: 0.12em; text-transform: uppercase; color: #fff; background: var(--k, var(--teal)); padding: 3px 9px; border-radius: 999px; }
+  .mini p { font-size: 15px; margin: 0; }
+  .mini .how { font-size: 14px; color: var(--ink2); border-top: 2px dotted var(--rule); padding-top: 8px; margin-top: auto; }
+  .k-ring { --k: var(--red); } .k-surv { --k: var(--blue); } .k-brawl { --k: var(--purple); } .k-team { --k: var(--green); }
+
+  .note { font-size: 14px; color: var(--ink2); }
+  .tips { counter-reset: tip; list-style: none; padding: 0; margin: 0; display: grid; gap: 14px; }
+  .tips li { counter-increment: tip; display: grid; grid-template-columns: 44px 1fr; gap: 12px; align-items: start; }
+  .tips li::before { content: counter(tip); font: 700 22px var(--display); color: #fff; background: var(--red); border-radius: 50%; width: 40px; height: 40px; display: grid; place-items: center; border: 3px solid var(--ink); }
+  table { width: 100%; border-collapse: collapse; font-size: 15px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 2px solid var(--rule); vertical-align: top; }
+  th { font-family: var(--display); font-weight: 600; font-size: 15px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink2); }
+  td.num { font-variant-numeric: tabular-nums; font-weight: 800; white-space: nowrap; }
+  .scroll { overflow-x: auto; }
+  a:focus-visible { outline: 3px solid var(--red); outline-offset: 2px; }
+  
+  @media (max-width: 560px) { body { font-size: 16px; } .space { flex-direction: row; } .cap { width: 54px; height: 54px; font-size: 15px; } }
+</style>
+</head>
+<body>
+<main class="mag">
+
+<!-- COVER -->
+<section class="page cover" aria-label="Cover">
+  <div class="mast"><span>The Official Play Sheet</span><span>Issue 1 · Couch Edition</span></div>
+  <img class="hero" src="{{img:playsheet/cover.jpg}}" alt="The Drawerbound title screen: a wooden DRAWERBOUND sign above twelve toys on a lit two-tier shelf.">
+  <div class="band">
+    <p class="covertag">Twelve bits of junk. One drawer. Only the most-loved thing gets carried out.</p>
+    <div class="coverlines"><span>13 minigames</span><span>Up to 4 on one couch</span><span>Dropkicks explained</span><span>Meet the cast</span></div>
+  </div>
+</section>
+
+<!-- CONTENTS + WELCOME -->
+<section class="page" id="welcome"><div class="inner">
+  <span class="kicker">Inside this issue</span>
+  <h2>Welcome to the drawer</h2>
+  <p class="dek">A party board game for up to four players on one TV, with Xbox controllers. Hop around the drawer, buy hangouts, steal fans, then fight it out in a minigame at the end of every round.</p>
+  <ol class="toc">
+    <li><span class="n">1</span><a href="#start">Quick start</a></li>
+    <li><span class="n">2</span><a href="#controls">Controls</a></li>
+    <li><span class="n">3</span><a href="#win">How you win</a></li>
+    <li><span class="n">4</span><a href="#turn">Your turn, card by card</a></li>
+    <li><span class="n">5</span><a href="#spaces">Every space on the board</a></li>
+    <li><span class="n">6</span><a href="#surprises">Tricks, junk and the Hand</a></li>
+    <li><span class="n">7</span><a href="#cast">Meet the cast</a></li>
+    <li><span class="n">8</span><a href="#fight">Fight school</a></li>
+    <li><span class="n">9</span><a href="#minis">The 13 minigames</a></li>
+    <li><span class="n">10</span><a href="#tips">Tips from the bottom of the drawer</a></li>
+  </ol>
+  <span class="folio">Drawerbound · 02</span>
+</div></section>
+
+<!-- QUICK START -->
+<section class="page" id="start"><div class="inner">
+  <span class="kicker">1 · Quick start</span>
+  <h2>From the box to the couch in a minute</h2>
+  <div class="grid g2" style="margin-top:24px">
+    <div>
+      <ol class="tips">
+        <li><div><strong>Open the game.</strong> Open <code>index.html</code> in Chrome or Edge on the laptop or TV. Plug in or pair your Xbox controllers.</div></li>
+        <li><div><strong>Press A on the title screen.</strong> The music starts. Press <kbd>M</kbd> on a keyboard to mute it.</div></li>
+        <li><div><strong>Join.</strong> Each player presses <span class="btn bA">A</span> on their own controller. Left and right pick a toy, up and down pick a hat, and <span class="btn bY">Y</span> changes its colour.</div></li>
+        <li><div><strong>Lock in</strong> with <span class="btn bA">A</span>. Your toy starts dancing. While you're locked in, up and down set the game length: 10, 15, 20 or 25 turns.</div></li>
+        <li><div><strong>Press <span class="btn bS">START</span></strong> when everyone is ready. Empty seats are filled by easy CPU players, so there are always four toys on the board.</div></li>
+      </ol>
+    </div>
+    <figure><img class="shot" src="{{img:docs/join-v10.png}}" alt="The join screen: P1 has picked the AA Battery in teal with a chef hat and is ready."><figcaption>P1 locked in: AA Battery, teal, chef hat. Three seats will be CPUs.</figcaption></figure>
+  </div>
+  <span class="folio">Drawerbound · 03</span>
+</div></section>
+
+<!-- CONTROLS -->
+<section class="page" id="controls"><div class="inner">
+  <span class="kicker">2 · Controls</span>
+  <h2>Thumbs on the buttons</h2>
+  <p class="dek">On the board you only need the stick and <span class="btn bA">A</span>. The fight minigames use all four face buttons.</p>
+  <div class="pad" style="margin-top:22px">
+    <div class="sticker">
+      <h3>On the board</h3>
+      <div class="row"><span class="btn bS">Stick</span><span>Choose a card or an answer. The landing spot lights up on the board.</span></div>
+      <div class="row"><span class="btn bA">A</span><span>Confirm. Also skips a message you've already read.</span></div>
+      <div class="row"><span class="btn bB">B</span><span>Back out (where you can)</span></div>
+    </div>
+    <div class="sticker">
+      <h3>In a fight</h3>
+      <div class="row"><span class="btn bA">A</span><span>Jump</span></div>
+      <div class="row"><span class="btn bX">X</span><span>Punch. In the air, it's a <strong>dropkick</strong>.</span></div>
+      <div class="row"><span class="btn bB">B</span><span>Grab. Press B again to throw.</span></div>
+      <div class="row"><span class="btn bY">Y</span><span>Dash</span></div>
+    </div>
+    <div class="sticker">
+      <h3>No controller?</h3>
+      <p class="keys"><strong>Player 1:</strong> <kbd>WASD</kbd> move · <kbd>Space</kbd> A/jump · <kbd>E</kbd> punch · <kbd>G</kbd> grab · <kbd>F</kbd> dash · <kbd>Enter</kbd> start</p>
+      <p class="keys"><strong>Player 2:</strong> arrows move · <kbd>.</kbd> A/jump · <kbd>'</kbd> punch · <kbd>,</kbd> grab · <kbd>;</kbd> dash · <kbd>Backspace</kbd> start</p>
+      <p class="note">Some minigames use their own buttons. Each one shows them on its intro screen before you press A to ready up.</p>
+    </div>
+  </div>
+  <span class="folio">Drawerbound · 04</span>
+</div></section>
+
+<!-- HOW YOU WIN -->
+<section class="page" id="win"><div class="inner">
+  <span class="kicker">3 · How you win</span>
+  <h2>Get loved. Get out.</h2>
+  <div class="grid g2" style="margin-top:22px">
+    <div class="cols" style="columns:1">
+      <p class="drop">Everyone starts with 10 coins and zero fans. <strong>Coins</strong> buy things: hangouts, fans, tricks and crew. <strong>Fans</strong> are your score, and they're the only thing that gets you out of the drawer.</p>
+      <p>The bottom-left panel shows how many fans opens <strong>the way out</strong>. It's twice the number of turns, so 30 fans in a 15-turn game. Your corner of the score bar counts down how many more you need, and switches to <strong>EXIT OPEN</strong> once you're there.</p>
+      <p>With enough fans, two spots let you leave the loop: the <strong>Gate</strong> on the right, and the <strong>Crack</strong> in the floor on the left, which tunnels straight to the exit path. Hop along the golden caps to the glowing <strong>WAY OUT</strong> and you've won.</p>
+      <div class="pull">Over the last three rounds the fan goal drops to 75%, then 50%, then 25%. Someone always gets out.</div>
+      <p>If the turns run out first, the Hand reaches in and picks whoever is furthest along the exit path, or, failing that, whoever has the most fans.</p>
+      <p><strong>Exit tax.</strong> The closer the leader is to escaping, the more everyone else earns: beat the leader in a minigame and you get up to +3 bonus fans.</p>
+    </div>
+    <figure><img class="shot" src="{{img:docs/board-v11.png}}" alt="The 3D drawer board: bottle-cap spaces on a book ramp, a shelf of books and a ruler slide, with the golden exit path on the right."><figcaption>The board. Up the book ramp, across the bookshelf, down the ruler. The golden path on the right leads to the WAY OUT.</figcaption></figure>
+  </div>
+  <span class="folio">Drawerbound · 05</span>
+</div></section>
+
+<!-- YOUR TURN -->
+<section class="page" id="turn"><div class="inner">
+  <span class="kicker">4 · Your turn</span>
+  <h2>No dice. Just cards you can count.</h2>
+  <div class="grid g2" style="margin-top:22px">
+    <figure><img class="shot" src="{{img:docs/hud-v10.png}}" alt="Picking a move card: cards 1 to 6, with a line saying Eraser Lounge, buy it for 8 coins."><figcaption>Highlight a card and the game tells you exactly where you'll land.</figcaption></figure>
+    <div>
+      <p class="drop">Every player holds the same six move cards, numbered <strong>1 to 6</strong>. Play one each turn and move that many spaces. You can't use a card again until all six are spent. Then your hand resets.</p>
+      <p>Everyone's leftover cards are shown face-up in the score bar, so you always know who can still reach the gate and who just played their 6.</p>
+      <p>When you highlight a card, your path lights up on the board and a note says what's at the end: "Battery Bar: buy it for 10 coins", "Payday on the way", "The gate opens for you!"</p>
+      <h3 style="margin-top:20px">The round</h3>
+      <p>All four toys take a turn, then everyone plays a <strong>minigame</strong>. First place earns 3 fans and 6 coins, then 2 fans and 4 coins, 1 and 2, 0 and 1.</p>
+      <p>From round 3, a surprise event can hit at the start of a round, with no warning. See page 7.</p>
+    </div>
+  </div>
+  <span class="folio">Drawerbound · 06</span>
+</div></section>
+
+<!-- SPACES -->
+<section class="page" id="spaces"><div class="inner">
+  <span class="kicker">5 · Every space</span>
+  <h2>A field guide to bottle caps</h2>
+  <p class="dek">The board is a loop of 24 bottle caps joined by red yarn. This is what each kind does when you land on it.</p>
+  <div class="grid g3" style="margin-top:24px">
+    <div class="space"><div class="cap" style="--c:#ffd84d">PAY</div><div><h4>Payday</h4><p>The start. Pass it or land on it and collect 4 coins, +2 for every hangout you own and +2 for every crew member.</p></div></div>
+    <div class="space"><div class="cap" style="--c:#4f9dff">+3</div><div><h4>Coins</h4><p>+3 coins. Nice and simple.</p></div></div>
+    <div class="space"><div class="cap" style="--c:#ff5a4d">-3</div><div><h4>Ouch</h4><p>−3 coins.</p></div></div>
+    <div class="space"><div class="cap" style="--c:#a87bff">?</div><div><h4>Junk Pile</h4><p>Draw a surprise: loose change, fan mail, a free trick, or static cling that swaps you with someone.</p></div></div>
+    <div class="space"><div class="cap" style="--c:#ff9a2e">VS</div><div><h4>Duel</h4><p>Pick anyone. You each bet up to 5 coins and fight a quick 1-on-1 minigame. The winner takes the pot.</p></div></div>
+    <div class="space"><div class="cap" style="--c:#efe2c8">🏠</div><div><h4>Hangout</h4><p>Buy it (8 to 14 coins) and it turns your colour. Visitors pay you rent, or challenge you to a duel for it. Landing on your own earns a 2-coin tip.</p></div></div>
+    <div class="space"><div class="cap" style="--c:#ff7fab">♥</div><div><h4>Fan Booth</h4><p>Buy up to 3 fans at 4 coins each.</p></div></div>
+    <div class="space"><div class="cap" style="--c:#45cf98">TRICK</div><div><h4>Trick Shop</h4><p>Buy a trick card. You can hold two.</p></div></div>
+    <div class="space"><div class="cap" style="--c:#3fc9d8">CREW</div><div><h4>Lost &amp; Found</h4><p>Recruit a toy nobody picked for 10 coins. Crew follow you around and add +2 to your payday. Up to 2.</p></div></div>
+  </div>
+  <div class="scroll" style="margin-top:26px">
+    <table>
+      <thead><tr><th>Hangout</th><th>Price</th><th>Rent</th><th>What's there</th></tr></thead>
+      <tbody>
+        <tr><td>Eraser Lounge</td><td class="num">8</td><td class="num">3</td><td>A pink-and-blue eraser to lounge on</td></tr>
+        <tr><td>Battery Bar</td><td class="num">10</td><td class="num">4</td><td>Two batteries, always open</td></tr>
+        <tr><td>Tape Roll Arena</td><td class="num">12</td><td class="num">5</td><td>A see-through tape roll stadium</td></tr>
+        <tr><td>Button Bistro</td><td class="num">12</td><td class="num">5</td><td>A stack of three buttons</td></tr>
+        <tr><td>Rubber Band Gym</td><td class="num">14</td><td class="num">6</td><td>Three tangled rubber bands</td></tr>
+        <tr><td>Thumbtack Tower</td><td class="num">14</td><td class="num">6</td><td>Point side down, thankfully</td></tr>
+        <tr><td>Sock Lounge, Rubber Duck Spa, Bottle Cap Club</td><td class="num">10 to 12</td><td class="num">4 to 5</td><td>Only appear when New Junk drops in</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <span class="folio">Drawerbound · 07</span>
+</div></section>
+
+<!-- SURPRISES -->
+<section class="page" id="surprises"><div class="inner">
+  <span class="kicker">6 · Tricks, junk and the Hand</span>
+  <h2>Things that go bump in the drawer</h2>
+  <div class="grid g2" style="margin-top:22px">
+    <div>
+      <h3>Trick cards</h3>
+      <p>Play a trick from your hand <em>before</em> your move card. It sits in the card row with your numbers.</p>
+      <div class="sticker" style="margin:12px 0 18px">
+        <div class="row"><strong style="min-width:120px">Drag Back</strong><span>6 coins. Pull someone off the exit path and three spaces back, or four spaces back on the loop. Save it for the moment someone's about to escape.</span></div>
+        <div class="row"><strong style="min-width:120px">Fan Heist</strong><span>7 coins. Steal 3 fans from anyone.</span></div>
+      </div>
+      <h3>Big events (no warning)</h3>
+      <p><strong>The Hand</strong> swoops in, lifts one toy, carries it across the drawer and drops it where someone else was. They swap places.</p>
+      <p><strong>The Drawer Slams.</strong> Everyone slides back two spaces, falls over, and drops 2 coins. All the dropped coins land in one pile on a random space, for whoever lands there first.</p>
+      <p><strong>New Junk Drops In.</strong> A new hangout or a fresh Junk Pile falls into the drawer and bounces into place.</p>
+    </div>
+    <div class="grid" style="gap:18px">
+      <figure><img class="shot" src="{{img:docs/hand-v05.png}}" alt="A giant human hand reaching into the drawer."><figcaption>The Hand, mid-swoop.</figcaption></figure>
+      <figure><img class="shot" src="{{img:docs/slam-v05.png}}" alt="The drawer slams: dust clouds everywhere and every toy knocked over."><figcaption>The Drawer Slams: dust everywhere, everyone flat.</figcaption></figure>
+    </div>
+  </div>
+  <span class="folio">Drawerbound · 08</span>
+</div></section>
+
+<!-- CAST -->
+<section class="page" id="cast"><div class="inner">
+  <span class="kicker">7 · Meet the cast</span>
+  <h2>Twelve things you forgot you owned</h2>
+  <p class="dek">Every toy plays the same, so pick whoever you like. Each one has a hat, seven colours to choose from, and its own victory dance.</p>
+  <div class="grid g4" style="margin-top:24px">
+    <div class="toy"><div class="ph"><img src="{{img:playsheet/toy-battery.jpg}}" alt="AA Battery"></div><h4>AA Battery</h4><span class="dance">Dance: hop</span><p>Never stops buzzing. Runs at 1.5 volts and 100% enthusiasm.</p></div>
+    <div class="toy"><div class="ph"><img src="{{img:playsheet/toy-charger.jpg}}" alt="Dead Charger"></div><h4>Dead Charger</h4><span class="dance">Dance: wiggle</span><p>Nobody remembers what it charges, including the charger.</p></div>
+    <div class="toy"><div class="ph"><img src="{{img:playsheet/toy-remote.jpg}}" alt="Old Remote"></div><h4>Old Remote</h4><span class="dance">Dance: spin</span><p>Missing a button. Still thinks it runs the room.</p></div>
+    <div class="toy"><div class="ph"><img src="{{img:playsheet/toy-earbud.jpg}}" alt="Lone Earbud"></div><h4>Lone Earbud</h4><span class="dance">Dance: flip</span><p>Lost its other half years ago. Still looking.</p></div>
+    <div class="toy"><div class="ph"><img src="{{img:playsheet/toy-doodle.jpg}}" alt="Doodle"></div><h4>Doodle</h4><span class="dance">Dance: twirl</span><p>Walked off a notebook page and never went back.</p></div>
+    <div class="toy"><div class="ph"><img src="{{img:playsheet/toy-crayon.jpg}}" alt="Crayon Stub"></div><h4>Crayon Stub</h4><span class="dance">Dance: hop</span><p>Worn down to an inch. Tough as nails.</p></div>
+    <div class="toy"><div class="ph"><img src="{{img:playsheet/toy-receipt.jpg}}" alt="Receipt"></div><h4>Receipt</h4><span class="dance">Dance: wiggle</span><p>Remembers everything you ever bought. Total: 9.99.</p></div>
+    <div class="toy"><div class="ph"><img src="{{img:playsheet/toy-bug.jpg}}" alt="Bug"></div><h4>Bug</h4><span class="dance">Dance: spin</span><p>Moved in uninvited. Now pays no rent.</p></div>
+    <div class="toy"><div class="ph"><img src="{{img:playsheet/toy-moth.jpg}}" alt="Lint Moth"></div><h4>Lint Moth</h4><span class="dance">Dance: twirl</span><p>Lives on sweater fuzz. Very dramatic about it.</p></div>
+    <div class="toy"><div class="ph"><img src="{{img:playsheet/toy-seed.jpg}}" alt="Sprouted Seed"></div><h4>Sprouted Seed</h4><span class="dance">Dance: flip</span><p>Forgotten in a packet, sprouted anyway.</p></div>
+    <div class="toy"><div class="ph"><img src="{{img:playsheet/toy-coin.jpg}}" alt="Coin"></div><h4>Coin</h4><span class="dance">Dance: spin</span><p>Smug about being actual money. Ridged edge, embossed 1.</p></div>
+    <div class="toy"><div class="ph"><img src="{{img:playsheet/toy-clip.jpg}}" alt="Paperclip"></div><h4>Paperclip</h4><span class="dance">Dance: wiggle</span><p>Helpful to a fault. Bends over backwards.</p></div>
+  </div>
+  <figure style="margin-top:26px"><img class="shot" src="{{img:docs/looks-v09.png}}" alt="All twelve toys wearing hats in alternate colours: a party hat, bow, crown, chef hat, top hat, beanie, flower and cap."><figcaption>Dress them up: party hat, bow, crown, chef hat, top hat, beanie, flower or cap, in Classic, Teal, Pink, Purple, Gold, Blue or Lime.</figcaption></figure>
+  <span class="folio">Drawerbound · 09</span>
+</div></section>
+
+<!-- FIGHT SCHOOL -->
+<section class="page" id="fight"><div class="inner">
+  <span class="kicker">8 · Fight school</span>
+  <h2>Punch, grab, toss, repeat</h2>
+  <div class="grid g2" style="margin-top:22px">
+    <div class="cols" style="columns:1">
+      <p class="drop"><strong>Punch</strong> with <span class="btn bX">X</span>. Three quick hits make someone <strong>dizzy</strong>, with stars spinning over their head. A dizzy toy flops over and can't move for a moment, which is the perfect time to grab them.</p>
+      <p><strong>Grab</strong> with <span class="btn bB">B</span> to lift whoever's in front of you, then press B again to <strong>throw</strong>. If you're the one being carried, mash any button to wriggle free.</p>
+      <p><strong>Jump</strong> with <span class="btn bA">A</span>, then punch in mid-air for a <strong>dropkick</strong>. It launches whoever you hit across the arena, but you land flat on your back. High risk, very high reward.</p>
+      <p><strong>Dash</strong> with <span class="btn bY">Y</span> to shove someone, or to escape.</p>
+      <div class="pull">Fall off an edge and you grab it and hang on. Mash to climb back up before the bar runs out.</div>
+      <p>Anyone can punch or dropkick a hanging player off ("BYE!"). You can't catch the edge if you were thrown or knocked dizzy.</p>
+    </div>
+    <div class="grid" style="gap:18px">
+      <figure><img class="shot" src="{{img:docs/brawl-v08.png}}" alt="Drawer Brawl: two dizzy toys with stars over their heads, a pen and ruler on the floor."><figcaption>Drawer Brawl: two players seeing stars.</figcaption></figure>
+      <figure><img class="shot" src="{{img:docs/ragdoll-fall-v03.png}}" alt="A crayon tumbling off a fidget spinner."><figcaption>Ragdoll physics: everyone flops, tumbles and gets back up.</figcaption></figure>
+    </div>
+  </div>
+  <span class="folio">Drawerbound · 10</span>
+</div></section>
+
+<!-- MINIGAMES -->
+<section class="page" id="minis"><div class="inner">
+  <span class="kicker">9 · The minigames</span>
+  <h2>Thirteen ways to fall off something</h2>
+  <p class="dek">One plays at the end of every round, and duels use them 1-on-1. To practise one on its own, add <code>?mini=</code> and its name to the address, like <code>index.html?mini=brawl</code>.</p>
+  <div class="grid g3" style="margin-top:24px">
+    <article class="mini k-ring"><div class="im"><img src="{{img:docs/fidget-3d.png}}" alt="Spinning Fidget"></div><div class="tx"><span class="tag">Ring-out</span><h4>Spinning Fidget</h4><p>Stay on a fidget spinner that spins faster, flips direction, then goes "HOLD ON!". No punching here; grab and shove instead.</p><p class="how"><code>fidget</code> · A jump · B grab · Y dash</p></div></article>
+    <article class="mini k-surv"><div class="im"><img src="{{img:docs/vacuum-v12.png}}" alt="Vacuum Cleaner"></div><div class="tx"><span class="tag">Survive</span><h4>Vacuum Cleaner</h4><p>Nozzles sweep across the floor and suck in anyone nearby. Red stripes warn where the next one comes through. Throw people into it.</p><p class="how"><code>vacuum</code> · full fight controls</p></div></article>
+    <article class="mini k-ring"><div class="im"><img src="{{img:docs/soap-v12.png}}" alt="Soap Bar Slide"></div><div class="tx"><span class="tag">Ring-out</span><h4>Soap Bar Slide</h4><p>A slippery bar of soap in the sink. It tips toward the heavy side and dissolves as you play.</p><p class="how"><code>soap</code> · full fight controls</p></div></article>
+    <article class="mini k-team"><div class="im"><img src="{{img:docs/dodgeball-3d.png}}" alt="Dust Bunny Dodgeball"></div><div class="tx"><span class="tag">Team sport</span><h4>Dust Bunny Dodgeball</h4><p>Two against two (or 1-on-1 in duels). Run over a dust bunny to pick it up, throw it across the ruler. Three hits and you're out.</p><p class="how"><code>dodge</code> · A throw · B dodge</p></div></article>
+    <article class="mini k-surv"><div class="im"><img src="{{img:docs/avalanche-v05.png}}" alt="Junk Avalanche"></div><div class="tx"><span class="tag">Survive</span><h4>Junk Avalanche</h4><p>The drawer tips toward an open edge and batteries, dice and tape roll down at you. Red markers show where each will land.</p><p class="how"><code>avalanche</code> · full fight controls</p></div></article>
+    <article class="mini k-ring"><div class="im"><img src="{{img:docs/stapler-v06.png}}" alt="Stapler Sumo"></div><div class="tx"><span class="tag">Ring-out</span><h4>Stapler Sumo</h4><p>Fight on a giant stapler. It rattles, then SNAPS and launches everyone into the air. Land on it or fall.</p><p class="how"><code>stapler</code> · full fight controls</p></div></article>
+    <article class="mini k-ring"><div class="im"><img src="{{img:docs/slingshot-v06.png}}" alt="Rubber Band Slingshot"></div><div class="tx"><span class="tag">Ring-out</span><h4>Rubber Band Slingshot</h4><p>Hold A to pull back, aim with the stick (the dots show where you'll land), and let go. Smash people in mid-air. The erasers crumble one by one.</p><p class="how"><code>sling</code> · hold A, stick to aim</p></div></article>
+    <article class="mini k-ring"><div class="im"><img src="{{img:docs/glue-v07.png}}" alt="Glue Trap"></div><div class="tx"><span class="tag">Ring-out</span><h4>Glue Trap</h4><p>Glue puddles spread across a book. Stand in one too long and you're stuck: mash to wriggle free. Then the book starts to close.</p><p class="how"><code>glue</code> · full fight controls</p></div></article>
+    <article class="mini k-brawl"><div class="im"><img src="{{img:docs/brawl-v08.png}}" alt="Drawer Brawl"></div><div class="tx"><span class="tag">Brawl</span><h4>Drawer Brawl</h4><p>Free-for-all in an open drawer. Pick up a pen, ruler or big eraser to hit harder, then toss people out the open front.</p><p class="how"><code>brawl</code> · X swings your weapon</p></div></article>
+    <article class="mini k-brawl"><div class="im"><img src="{{img:docs/mug-v12.png}}" alt="King of the Mug"></div><div class="tx"><span class="tag">Brawl</span><h4>King of the Mug</h4><p>Stand on top of the mug alone to score. Fall in the coffee and you lose a point, then climb back out. Most points in 40 seconds wins.</p><p class="how"><code>mug</code> · full fight controls</p></div></article>
+    <article class="mini k-brawl"><div class="im"><img src="{{img:docs/joust-v12.png}}" alt="Tape Roll Joust"></div><div class="tx"><span class="tag">Brawl</span><h4>Tape Roll Joust</h4><p>Ride a rolling tape roll and ram the others. In a crash the harder hitter stays on. Back off to build up speed.</p><p class="how"><code>joust</code> · stick steers · A boost</p></div></article>
+    <article class="mini k-brawl"><div class="im"><img src="{{img:docs/fan-v09.png}}" alt="Desk Fan Gale"></div><div class="tx"><span class="tag">Brawl</span><h4>Desk Fan Gale</h4><p>A desk fan sweeps across the desk with a GUST every few seconds. Stay out of the wind, or throw people into it.</p><p class="how"><code>fan</code> · full fight controls</p></div></article>
+    <article class="mini k-brawl"><div class="im"><img src="{{img:docs/shelf-v09.png}}" alt="Shelf Climb"></div><div class="tx"><span class="tag">Brawl</span><h4>Shelf Climb</h4><p>Three shelves step up toward the back. Jump to climb, walk off to drop down. Fall to the floor and you're out.</p><p class="how"><code>shelf</code> · A jumps up a shelf</p></div></article>
+  </div>
+  <span class="folio">Drawerbound · 11</span>
+</div></section>
+
+<!-- TIPS -->
+<section class="page" id="tips"><div class="inner">
+  <span class="kicker">10 · Tips from the bottom of the drawer</span>
+  <h2>How to win friends and escape drawers</h2>
+  <div class="grid g2" style="margin-top:22px">
+    <ol class="tips">
+      <li><div><strong>Count the cards.</strong> Check which numbers your rivals have left. If the leader has already used their 6, they can't sprint to the gate this turn.</div></li>
+      <li><div><strong>Buy early.</strong> Hangouts pay you on every visit and add to every payday. Cheap ones near the start earn the most over a long game.</div></li>
+      <li><div><strong>Keep a Drag Back for the end.</strong> Someone on the golden path is one card from winning. Six coins can stop them.</div></li>
+      <li><div><strong>Gang up on the leader.</strong> Beating the leader in a minigame earns bonus fans (exit tax).</div></li>
+    </ol>
+    <ol class="tips" start="5" style="counter-reset: tip 4">
+      <li><div><strong>Don't dropkick near an edge.</strong> You land flat on your back. Make sure that's not over a cliff.</div></li>
+      <li><div><strong>Dizzy means grab.</strong> Three punches, then pick them up and walk them to the edge.</div></li>
+      <li><div><strong>Mash, don't panic.</strong> Hanging off an edge or being carried? Hammer any button. Six presses and you're back.</div></li>
+      <li><div><strong>Watch the late game.</strong> The fan goal drops fast in the last three rounds. A low-fan player near the gate can steal it.</div></li>
+    </ol>
+  </div>
+  <p class="note" style="margin-top:30px">Drawerbound is a work in progress, built on the couch with an AI collaborator. Everything in this play sheet matches the current build on the <code>claude/magical-clarke-nulh3l</code> branch.</p>
+  <span class="folio">Drawerbound · 12</span>
+</div></section>
+
+</main>
+</body>
+</html>
