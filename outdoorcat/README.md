@@ -220,6 +220,18 @@ team score shows at the end of each trip and in the lobby. Animal control strike
   last week of October): you go out at dusk; trick-or-treaters in sheets, witch hats and pumpkin heads on every
   sidewalk, jack-o'-lanterns on the porches and bowls of cat treats beside some of them (free to take), and a
   black cat gets noticed.
+- **The build site.** A new house is going up on an empty lot a fair walk from home (LANTERN BUILD CO., the sign
+  says), inside a chain-link fence with a gate (you can squeeze under the fence too). It goes up over the trips: a
+  slab and rebar, then the frame, then walls in house wrap, then a roof, windows and a SOLD sign. By day three in hard
+  hats chase cats off the site, and a skid steer goes round and round, beeping; it does not stop for cats (-35 if it
+  hits you). The excavator is parked to one side (you can get up on it). The scaffolding along the frame is a high
+  perch. By night the crew goes home and a night watchman walks the fence with his flashlight and his dog. To take: a
+  lunchbox (wings, tuna, change, now and then a chicken), a toolbox (shiny screws, a tape measure, a carpenter's
+  pencil, the odd key) and the scrap pile; with someone watching, that is stealing.
+- **Badges.** Twenty-four little things you have done (out the gate, five paws of heat, knowing every neighbor, the
+  second sun shard, weathering a storm, a job with the crew, the lazy river, BRO., a full scrapbook page, site
+  inspector, free lunch, not today skid steer...), with a chime and a banner when you earn one, on THE BADGE WALL
+  at the back of the scrapbook. They stay earned.
 - **The collar cam and the scrapbook.** Lil Bottie lends you a collar cam the next time you talk to him. SELECT (Q,
   a pad's Back button, the CAM button on a phone) looks through it: the view swings out to where you are facing and
   the viewfinder names what is in the frame and whether it is NEW; A snaps (twelve shots a trip); B or SELECT puts it
@@ -380,6 +392,8 @@ src/heists.js    the raccoon crew's night jobs: lookout or lead, the night clerk
 src/voices.js    chiptune voices for everyone who talks, the animals' calls, and the second music pass
 src/waterworks.js Marcus Waterworks: the build, the lazy river, the valve, the pool party
 src/photo.js     the collar cam, what counts as a photo, the scrapbook, the phone's CAM and JUMP UP
+src/construction.js the build site: the lot, the crew, the skid steer, the watchman, the stages
+src/ach.js       the badges and the badge wall
 src/ui.js        HUD and menus
 src/main.js      boot, loop, test hooks (window.__oc under automation)
 ```
@@ -443,6 +457,8 @@ node test/waterworks.js Marcus Waterworks stage by stage, riding a floatie, the 
                       the new music moods and the recess jingle
 node test/photo.js    the collar cam from Bottie, the viewfinder, a snap and its picture, moments, the night flash,
                       Scout's milestone, out of film, the scrapbook screen, the phone buttons and the JUMP UP glow
+node test/site.js     the build site (the lot, the fence and gate, the crew, the skid steer, the scaffolding, the
+                      lunchbox with a witness, the night watchman and his dog, the stages) and the badge wall
 node test/loot.js     new spots, buried things (hidden, sniffed, dug), a treasure home and back if lost, a set reward,
                       a yard sale with sellers watching, the Crow pointing at a treasure
 node test/weather.js  the calendar, snow (prints, slow yards, cars sliding), fog, Halloween, the Crow's tip, grooming

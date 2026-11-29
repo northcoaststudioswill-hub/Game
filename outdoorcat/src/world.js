@@ -361,7 +361,7 @@ function buildCity(){const D=MAPDATA,M=mkMap(D.w*MU,D.h*MU,GRASS),rnd=seeded(11)
  M.night=M.dumps.map(d=>spot(d[0],d[1]+26,10));
  M.ext.push({x:M.home.x,y:M.home.y,n:'HOME'});
  {const cans=M.cont.filter(c=>c.kind==='can').sort((a,b)=>Math.hypot(a.x-M.home.x,a.y-M.home.y)-Math.hypot(b.x-M.home.x,b.y-M.home.y));M.spots.can=cans[0]}
- mapIndex(M);reachFix(M);return M}
+ siteBuild(M);mapIndex(M);reachFix(M);return M}
 /* walk the whole map once from home: anything placed where the cat cannot get to (boxed in by cars,
    fences, buildings) moves to the nearest spot it can */
 function reachFix(M){const G=10,cw=Math.ceil(M.w/G),ch=Math.ceil(M.h/G),ok=new Uint8Array(cw*ch),q=[],s0=((M.home.y/G)|0)*cw+((M.home.x/G)|0);ok[s0]=1;q.push(s0);

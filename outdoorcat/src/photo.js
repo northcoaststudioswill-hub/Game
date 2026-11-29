@@ -80,10 +80,11 @@ function hudCam(){if(!RUN||!C.camOn||state!=='raid')return;const w=VW,h=VH,m=26,
 /* the scrapbook */
 const ALBIMG=new Map();let albumFrom='pause',albumPg=0;
 function albumOpen(from){albumFrom=from;albumPg=0;state='album';snd(660,.05,0,'triangle',.03)}
-function albumUpdate(){const n=Object.keys(SV.album||{}).length,pages=Math.max(1,Math.ceil(n/8));
+function albumUpdate(){const n=Object.keys(SV.album||{}).length,pages=Math.max(1,Math.ceil(n/8))+1;
  if(pressed('right')||pressed('a')){albumPg=(albumPg+1)%pages;snd(520,.03,0,'square',.02)}if(pressed('left')){albumPg=(albumPg+pages-1)%pages;snd(520,.03,0,'square',.02)}
  if(pressed('b')||pressed('sel')||pressed('start')){state=albumFrom}}
-function hudAlbum(){const A=SV.album||{},K=Object.keys(A),pages=Math.max(1,Math.ceil(K.length/8));r('rgba(16,12,22,.96)',0,0,VW,VH);
+function hudAlbum(){const A=SV.album||{},K=Object.keys(A),pages=Math.max(1,Math.ceil(K.length/8))+1;r('rgba(16,12,22,.96)',0,0,VW,VH);
+ if(albumPg===pages-1){ctext('THE BADGE WALL',18,3,'#ffd94d');hudBadges();ctext('PAGE '+(albumPg+1)+'/'+pages+' · LEFT/RIGHT · B TO CLOSE',VH-18,1,'#8d94a8');return}
  ctext('THE SCRAPBOOK',18,3,'#ffd94d');const sp=K.filter(k=>k[0]==='s').length,pp=K.filter(k=>k[0]==='p').length,mo=K.filter(k=>k[0]==='m').length;
  ctext(sp+' ANIMALS · '+pp+' PEOPLE · '+mo+' MOMENTS · '+(K.length-sp-pp-mo)+' ON THE ROAD',42,1,'#8d94a8');
  if(!K.length){ctext(SV.cam?'NO PHOTOS YET. SELECT ON A TRIP TO LOOK THROUGH THE COLLAR CAM.':'BOTTIE HAS A COLLAR CAM FOR YOU. GO SAY HI.',VH/2,1,'#c8c8d8');}

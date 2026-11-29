@@ -198,6 +198,7 @@ function pedUpdate(p,dt){if(p.staff){staffUpdate(p,dt);if(p.talkT>0)p.talkT-=dt;
   else{const bx=p.x-p.tx*10+p.ty*7,by=p.y-p.ty*10-p.tx*7,dx=bx-g.x,dy=by-g.y,l=Math.hypot(dx,dy);if(l>1){g.x+=dx/l*Math.min(l,p.spd*1.6*dt);g.y+=dy/l*Math.min(l,p.spd*1.6*dt);g.yaw=Math.atan2(dx,dy)}}}
  /* the mail carrier leaves packages on porches */
  if(p.type==='mail'){p.dropT-=dt;if(p.dropT<=0){p.dropT=R(7,13);const x=p.x-p.ty*p.side*-18,y=p.y+p.tx*p.side*-18;if(!mapBlocked(RUN.M,x,y,6)){RUN.cont.push({kind:'pkg',x,y,ry:0,id:'m'+RUN.cont.length});if(dc<300)pedSay(p,'DELIVERY')}}}
+ if(p.siteW){siteWalk(p,dt,dc);return}
  /* walking the sidewalk: head for the point ahead on the lane, and keep going */
  if(pull)return;
  if(p.free){p.yaw+=wrapA(Math.atan2(C.x-p.x,C.y-p.y)-p.yaw)*Math.min(1,dt*2);return}   /* put down off any street: stand about */
