@@ -318,6 +318,7 @@
   zipline([13.5, 10 + HANG + 0.1, 33], [31, WATER_Y + HANG + 1.2, 35.5]);   // green tower -> into the lake
 
   function topAt(s, x, z) {
+    if (s.tilt) { const S = s.tilt; return S.py + S.th / 2 / Math.cos(S.ang) + (clamp(x, s.x0, s.x1) - S.px) * Math.tan(S.ang); }   // the seesaw
     if (!s.ramp) return s.y1;
     let t = s.ramp.axis === 'x' ? (x - s.x0) / (s.x1 - s.x0) : (z - s.z0) / (s.z1 - s.z0);
     if (s.ramp.sign < 0) t = 1 - t;
@@ -584,11 +585,11 @@
     snake: [['WASD', 'slither'], ['Shift', 'faster'], ['Q', 'strike'], ['C', 'coil up'], ['K', 'next character']]
   };
   const KEY_ON = {
-    pad: { WASD: 'L stick', Space: 'A', Shift: 'RT', C: 'B', Q: 'RB', K: 'Menu', N: 'Hold LB' },
-    touch: { WASD: 'Left thumb', Space: 'JUMP', Shift: 'SPRINT', C: 'CROUCH', Q: 'ROLL', K: 'Play as', N: 'Transform' }
+    pad: { WASD: 'L stick', Space: 'A', Shift: 'RT', C: 'B', Q: 'RB', K: 'Menu', N: 'Hold LB', T: 'LT', E: 'X' },
+    touch: { WASD: 'Left thumb', Space: 'JUMP', Shift: 'SPRINT', C: 'CROUCH', Q: 'ROLL', K: 'Play as', N: 'Transform', T: 'Tail', E: 'BIG TAIL' }
   };
   const FORM_HINTS = {
-    shiba: [['WASD', 'move'], ['Shift', 'run'], ['Space', 'jump'], ['Q', 'bark']],
+    shiba: [['WASD', 'move'], ['Shift', 'run'], ['Space', 'jump (hooked: hold to reel in)'], ['T', 'stretchy tail: grab / throw (in the air: hook and swing)'], ['C', 'squeeze'], ['E', 'big tail (Q: whip round, C: slam)'], ['Q', 'bark']],
     spider: [['WASD', 'move'], ['Shift', 'run'], ['Space', 'jump'], ['Walls', 'walk into one to climb it'], ['Q', 'rear up']],
     rat: [['WASD', 'scurry'], ['Shift', 'run'], ['Space', 'jump'], ['Q', 'squeak']],
     snake: [['WASD', 'slither'], ['Shift', 'faster'], ['Q', 'strike'], ['C', 'coil up']],
@@ -745,6 +746,11 @@
       case 'click': tone(1200, 1200, 0.03, 'square', 0.02); break;
       case 'morph': tone(lerp(900, 300, clamp(k, 0, 1.5) / 1.5), lerp(300, 1100, clamp(k, 0, 1.5) / 1.5), 1.1, 'sine', 0.06);
         tone(1320, 2640, 1.0, 'triangle', 0.015, 0.1); hiss(1.1, 0.04, 'highpass', 3000, 7000); break;
+      case 'stretch': tone(180, 620, 0.22, 'sawtooth', 0.025 * k); tone(240, 820, 0.2, 'sine', 0.04 * k); break;
+      case 'snap': tone(900, 300, 0.07, 'square', 0.03 * k); hiss(0.05, 0.06 * k, 'highpass', 2000, 900); break;
+      case 'pop': hiss(0.09, 0.14 * k, 'bandpass', 1800, 600); tone(500, 120, 0.08, 'sine', 0.07 * k); break;
+      case 'creak': tone(140, 190, 0.32, 'sawtooth', 0.02 * k); tone(150, 120, 0.28, 'square', 0.008 * k, 0.05); break;
+      case 'clang': tone(420, 400, 0.6, 'triangle', 0.07 * k); tone(1130, 1100, 0.45, 'sine', 0.035 * k); hiss(0.08, 0.08 * k, 'highpass', 3000, 1200); break;
       case 'squeak': tone(2600, 3400, 0.07, 'sine', 0.05); tone(2900, 3600, 0.06, 'sine', 0.04, 0.1); break;
       case 'bonk': tone(240, 90, 0.2, 'sine', 0.12 * k); hiss(0.15, 0.1 * k, 'lowpass', 600, 150); break;
       case 'skid': hiss(0.38, 0.06, 'bandpass', 2600, 700); break;
@@ -3346,6 +3352,7 @@
     for (const cr of CRITTERS) if (!cr.off) add(cr.pos, cr.vel, cr.cfg.radius, cr.cfg.height);
     for (const p of PROPS) if (!p.carried) add(p.pos, p.vel, p.r || Math.max(p.hx, p.hz), (p.hy || p.r) * 2);
     if (ball.state === 'thrown' || ball.state === 'rest') add(ball.pos, ball.vel, BALL_R, BALL_R * 2);
+    if (TAIL.hit) add(TAIL.hit.pos, TAIL.hit.vel, TAIL.hit.r, TAIL.hit.h);   // the Shiba's stretchy tail
     return H;
   }
   function updateTopplers(dt) {
@@ -3485,7 +3492,8 @@
     const ux = it.mag > 1e-3 ? it.wx / it.mag : 0, uz = it.mag > 1e-3 ? it.wz / it.mag : 0;
     if (cr.state === 'land') {
       const sp = (it.run ? c.run : c.walk) * it.mag, rate = cr.grounded ? 8 : 1.5;
-      cr.vel.x = damp(cr.vel.x, ux * sp, rate, dt); cr.vel.z = damp(cr.vel.z, uz * sp, rate, dt);
+      if (cr.swinging) { cr.vel.x += ux * sp * 0.9 * dt; cr.vel.z += uz * sp * 0.9 * dt; }   // on the tail rope: pump, don't steer
+      else { cr.vel.x = damp(cr.vel.x, ux * sp, rate, dt); cr.vel.z = damp(cr.vel.z, uz * sp, rate, dt); }
       if (it.jump) {
         if (cr.grounded && c.jumpV) { cr.vel.y = c.jumpV; cr.grounded = false; sfx('jump', 0.5); }
         else if (!cr.grounded && c.flier) { cr.state = 'fly'; cr.vel.y = Math.max(cr.vel.y, 3); }
@@ -3671,7 +3679,7 @@
   }
   function updateCritters(dt) {
     for (const cr of CRITTERS) {
-      if (cr.cfg.hero) continue;   // the hero's own forms are driven by updateHeroForm
+      if (cr.cfg.hero || cr.held) continue;   // the hero's own forms are driven by updateHeroForm; held ones go where the tail takes them
       let it;
       if (ctrl === cr.id) {
         it = camIntent();
@@ -3946,7 +3954,7 @@
   function updateHeroForm(dt) {
     const cr = P.formCr, mine = ctrl === 'human';
     const it = mine ? camIntent() : blankIntent();
-    if (mine && input.roll) critterSpecial(cr);
+    if (mine && input.roll && !(P.form === 'shiba' && TAIL.huge)) critterSpecial(cr);
     if (mine && cr.c.id === 'snake' && input.crouch) cr.act = cr.act && cr.act.name === 'coil' ? null : { name: 'coil', t: 0, dur: Infinity, lock: true };
     // Stand still for a while and a four-legged form sits.
     const still = cr.state === 'land' && cr.grounded && it.mag < 0.05 && Math.hypot(cr.vel.x, cr.vel.z) < 0.3;
@@ -3957,13 +3965,572 @@
       if (cr.act.t >= cr.act.dur || (cr.act.dur === Infinity && (it.mag > 0.3 || it.jump))) cr.act = null;
       else if (cr.act.lock) { it.mag = 0; it.wx = it.wz = 0; it.jump = false; }
     }
+    if (mine && P.form === 'shiba') tailInput(cr, it);
     stepCritter(cr, it, dt);
+    if (P.form === 'shiba') updateTail(cr, dt);
     P.pos.copy(cr.pos); P.vel.copy(cr.vel); P.yaw = cr.yaw; P.visY = cr.visY;
     P.grounded = cr.grounded; P.swim = cr.state === 'swim';
   }
   function heroFocus() {
-    const cr = P.formCr;
-    return { x: cr.pos.x, y: (cr.state === 'wall' ? cr.pos.y + 0.6 : cr.visY) + cr.cfg.camH, z: cr.pos.z };
+    const cr = P.formCr, big = P.form === 'shiba' ? TAIL.hugeK * 1.4 : 0;   // look over the big tail
+    return { x: cr.pos.x, y: (cr.state === 'wall' ? cr.pos.y + 0.6 : cr.visY) + cr.cfg.camH + big, z: cr.pos.z };
+  }
+
+  /* ---------------------------------------------------------------- STRETCHY TAIL
+     As the Shiba, the hero's tail stretches like rubber. T / LT / Tail shoots it at whatever you face: a crate, a ball
+     or a creature gets grabbed and reeled in over your back (press again to throw it); a wall, a tower or a beam gets
+     hooked, and you swing from it (hold jump to reel yourself up, T to let go and fly). C / B / CROUCH squeezes what
+     you hold: crates and beach balls pop. E / X / BIG TAIL grows it huge: a huge tail lifts anything,
+     whips round in a full circle (Q) or slams the ground (C). Heavy things slow you down while you hold them. */
+  const TAIL = { state: 'idle', tip: new T.Vector3(), tipVel: new T.Vector3(), lastTip: new T.Vector3(), anchor: new T.Vector3(), target: null, held: null,
+                 rope: 0, huge: false, hugeK: 0, squeeze: 0, whip: null, slam: null, hit: null, t: 0 };
+  const tailTube = new T.Mesh(new T.BufferGeometry(), new T.MeshStandardMaterial({ color: 0xe7b47c, roughness: 0.55 }));
+  tailTube.castShadow = true; tailTube.frustumCulled = false; tailTube.visible = false; scene.add(tailTube);
+  const tailHand = new T.Mesh(new T.SphereGeometry(1, 16, 10), new T.MeshStandardMaterial({ color: 0xf4efe6, roughness: 0.6 }));
+  tailHand.castShadow = true; tailHand.visible = false; scene.add(tailHand);
+  const TAIL_BEADS = 10;
+  const tailBeads = new T.InstancedMesh(new T.SphereGeometry(1, 10, 6), new T.MeshStandardMaterial({ color: 0xffb020, roughness: 0.45 }), TAIL_BEADS);
+  tailBeads.castShadow = true; tailBeads.frustumCulled = false; tailBeads.visible = false; scene.add(tailBeads);
+  const slamRing = new T.Mesh(new T.RingGeometry(0.85, 1, 48), new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, side: T.DoubleSide, depthWrite: false }));
+  slamRing.rotation.x = -Math.PI / 2; slamRing.visible = false; scene.add(slamRing);
+  const tv = new T.Vector3(), tv2 = new T.Vector3(), tM = new T.Matrix4(), tQ = new T.Quaternion(), tS = new T.Vector3();
+  const tailRange = () => lerp(11, 16, TAIL.hugeK);
+  const tailRadius = () => lerp(0.045, 0.34, TAIL.hugeK) * (1 + 0.35 * TAIL.squeeze);
+  const tailLift = () => TAIL.huge ? 12 : 1.5;   // the heaviest thing it can pick up
+  const tailRoot = (out) => out.setFromMatrixPosition(FORMS.shiba.N.tail1.matrixWorld);
+  const massOf = (th) => th.kind === 'prop' ? th.o.k.mass : th.o.cfg.mass;
+  function thingCentre(th, out) {
+    const o = th.o;
+    return th.kind === 'prop' ? out.set(o.pos.x, o.pos.y + (o.hy || o.r), o.pos.z) : out.set(o.pos.x, o.pos.y + o.cfg.height * 0.5, o.pos.z);
+  }
+  function holdPoint(out) {   // where something held sits: up over the dog's back
+    const cr = P.formCr, k = TAIL.hugeK, f = lerp(-0.15, 0.3, k);
+    let lift = lerp(1.0, 3.2, k);
+    if (TAIL.held && TAIL.held.kind === 'prop') lift += TAIL.held.o.hy || TAIL.held.o.r || 0;
+    else if (TAIL.held) lift += TAIL.held.o.cfg.height * 0.5;
+    const sway = Math.sin(performance.now() / 260) * 0.08;
+    return out.set(cr.pos.x + Math.sin(cr.yaw) * f + Math.cos(cr.yaw) * sway, cr.visY + lift, cr.pos.z + Math.cos(cr.yaw) * f - Math.sin(cr.yaw) * sway);
+  }
+  // The best thing to grab roughly where the camera looks (or right beside you).
+  function tailAim() {
+    const fx = -Math.sin(cam.yaw), fz = -Math.cos(cam.yaw), root = tailRoot(tv), list = [];
+    for (const p of PROPS) if (!p.carried && !p.popped) list.push({ kind: 'prop', o: p });
+    for (const cr of CRITTERS) if (!cr.cfg.hero && !cr.off && ctrl !== cr.id) list.push({ kind: 'critter', o: cr });
+    let best = null, bestS = Infinity;
+    for (const th of list) {
+      const c = thingCentre(th, tv2), dx = c.x - root.x, dy = c.y - root.y, dz = c.z - root.z, d = Math.hypot(dx, dy, dz);
+      if (d > tailRange() || d < 0.2) continue;
+      const cos = (dx * fx + dz * fz) / (Math.hypot(dx, dz) || 1);
+      if (cos < 0.6 && d > 2) continue;
+      const s = d * (2.2 - cos);
+      if (s < bestS) { bestS = s; best = th; }
+    }
+    return best;
+  }
+  // Something solid to hook: tries a few angles up from where you face, steepest-useful first.
+  function insideSolid(x, y, z) {
+    for (const s of solids) {
+      if (s.prop || x < s.x0 || x > s.x1 || z < s.z0 || z > s.z1 || y < s.y0) continue;
+      if (y <= topAt(s, x, z)) return true;
+    }
+    return false;
+  }
+  function tailHookPoint() {   // a fan of rays up and ahead; the hit closest to a nice swinging angle wins
+    const root = tailRoot(tv);
+    let best = null, bestS = Infinity;
+    for (const dy0 of [0, 0.12, -0.12, 0.25, -0.25]) {
+      const yaw = cam.yaw + dy0, fx = -Math.sin(yaw), fz = -Math.cos(yaw);
+      for (let el = 0.3; el < 1.47; el += 0.035) {
+        const sc = Math.abs(el - 0.9) + Math.abs(dy0) * 2;
+        if (sc >= bestS) continue;
+        const c = Math.cos(el), dx = fx * c, dy = Math.sin(el), dz = fz * c;
+        for (let d = 0.6; d < tailRange(); d += 0.15) {
+          const x = root.x + dx * d, y = root.y + dy * d, z = root.z + dz * d;
+          if (y > 44) break;
+          if (insideSolid(x, y, z)) { bestS = sc; best = new T.Vector3(x - dx * 0.1, y - dy * 0.1, z - dz * 0.1); break; }
+        }
+      }
+    }
+    return best;
+  }
+  function tailShoot() {
+    tailRoot(TAIL.tip);
+    TAIL.t = 0; TAIL.miss = false;
+    // On the ground it grabs first; in the air (jump, then shoot) it hooks first, so you can swing.
+    const air = !P.formCr.grounded, hook = air || !tailAim() ? tailHookPoint() : null;
+    TAIL.target = air && hook ? null : tailAim();
+    if (!TAIL.target) {
+      if (hook) TAIL.anchor.copy(hook);
+      else {   // nothing there: it stretches out and snaps back
+        const fx = -Math.sin(cam.yaw), fz = -Math.cos(cam.yaw);
+        TAIL.anchor.set(TAIL.tip.x + fx * tailRange() * 0.7, TAIL.tip.y + tailRange() * 0.35, TAIL.tip.z + fz * tailRange() * 0.7);
+        TAIL.miss = true;
+      }
+    }
+    TAIL.state = 'shoot';
+    sfx('stretch');
+  }
+  function grabbed(th) {   // the tip has reached something
+    const cr = P.formCr, m = massOf(th);
+    if (m > tailLift()) {   // too heavy: you yank each other together
+      const c = thingCentre(th, tv2), dx = cr.pos.x - c.x, dz = cr.pos.z - c.z, d = Math.hypot(dx, dz) || 1;
+      th.o.vel.x += dx / d * 4 / m; th.o.vel.z += dz / d * 4 / m;
+      cr.vel.x -= dx / d * 6; cr.vel.z -= dz / d * 6; cr.vel.y = Math.max(cr.vel.y, 3); cr.grounded = false;
+      say('Too heavy!', cr.N.head); sfx('snap');
+      TAIL.state = 'back';
+      return;
+    }
+    TAIL.held = th; TAIL.state = 'reel'; TAIL.squeezes = 0;
+    if (th.kind === 'prop') { th.o.carried = true; if (th.o.solid) { th.o.solid.y0 = th.o.solid.y1 = -1000; } }
+    else { th.o.held = true; th.o.act = null; th.o.state = 'land'; th.o.wall = null; }
+    sfx('grab'); sfx('snap', 0.5);
+  }
+  function placeHeld(dt) {
+    const th = TAIL.held, o = th.o, up = TAIL.state === 'hold' ? tailRadius() * 1.2 : 0;   // sits in the curl of the tip
+    if (th.kind === 'prop') {
+      o.pos.set(TAIL.tip.x, TAIL.tip.y + up - (o.hy || o.r), TAIL.tip.z);
+      o.vel.copy(TAIL.tipVel);
+      o.mesh.position.set(TAIL.tip.x, TAIL.tip.y + up, TAIL.tip.z);
+      const sq = 1 - 0.25 * TAIL.squeeze;
+      o.mesh.scale.set(1 / Math.sqrt(sq), sq, 1 / Math.sqrt(sq));
+    } else {
+      o.pos.set(TAIL.tip.x, TAIL.tip.y + up - o.cfg.height * 0.5, TAIL.tip.z);
+      o.vel.copy(TAIL.tipVel); o.visY = o.pos.y; o.grounded = false;
+      o.yaw += dt * 2.5 * (1 + 3 * TAIL.squeeze);   // it spins and wriggles
+    }
+  }
+  function letGo(vx, vy, vz) {
+    const th = TAIL.held;
+    if (!th) return;
+    const o = th.o;
+    if (th.kind === 'prop') { o.carried = false; o.mesh.scale.set(1, 1, 1); syncProp(o); }
+    else { o.held = false; o.state = 'land'; o.grounded = false; }
+    o.vel.set(vx, vy, vz);
+    TAIL.held = null;
+  }
+  function tailThrow() {
+    const th = TAIL.held, m = massOf(th), fx = -Math.sin(cam.yaw), fz = -Math.cos(cam.yaw);
+    const sp = Math.min(28, (TAIL.huge ? 24 : 15) / Math.sqrt(Math.max(0.5, m)));
+    P.formCr.yaw = Math.atan2(fx, fz);
+    letGo(fx * sp, sp * 0.45 + 2, fz * sp);
+    TAIL.state = 'back';
+    sfx('throw'); sfx('stretch', 0.6);
+  }
+  function popProp(p) {
+    p.popped = 6; p.carried = true; p.mesh.visible = false; p.mesh.scale.set(1, 1, 1);
+    if (p.solid) p.solid.y0 = p.solid.y1 = -1000;
+    const n = p.kind === 'beachball' ? 14 : 12, cols = p.kind === 'beachball' ? [0xe8553f, 0xf4f1ea, 0x3d95ff, 0xffb020] : [p.k.color, 0x8b6f52];
+    const size = p.hx ? p.hx * 0.55 : p.r * 0.45;
+    for (let i = 0; i < n; i++) {
+      const geo = p.kind === 'beachball' ? new T.PlaneGeometry(size, size * 0.6) : new T.BoxGeometry(size * (0.4 + Math.random() * 0.6), size * 0.18, size * (0.3 + Math.random() * 0.4));
+      const mesh = new T.Mesh(geo, new T.MeshStandardMaterial({ color: cols[i % cols.length], roughness: 0.7, side: T.DoubleSide }));
+      mesh.castShadow = true;
+      mesh.position.copy(TAIL.tip);
+      scene.add(mesh);
+      const a = Math.random() * Math.PI * 2, up = 3 + Math.random() * 5, out = 2 + Math.random() * 4;
+      DEBRIS.push({ mesh, vel: new T.Vector3(Math.cos(a) * out, up, Math.sin(a) * out), spin: new T.Vector3(Math.random() * 12, Math.random() * 12, Math.random() * 12), t: 0, flutter: p.kind === 'beachball' });
+    }
+    sfx('pop'); if (p.kind !== 'beachball') sfx('snap');
+    cam.shake = Math.max(cam.shake, 0.15);
+  }
+  function tailSqueeze() {
+    const th = TAIL.held, cr = P.formCr;
+    TAIL.squeeze = 1;
+    sfx('creak');
+    if (th.kind === 'prop') {
+      const p = th.o;
+      if (p.kind === 'bowlingball') { say('Too hard!', cr.N.head); sfx('clang', 0.6); return; }
+      TAIL.held = null;
+      popProp(p);
+      TAIL.state = 'back';
+      say(p.kind === 'beachball' ? 'Pop!' : 'Crunch!', cr.N.head);
+    } else {
+      const o = th.o, id = o.c.id;
+      sfx(id === 'eagle' ? 'screech' : id === 'rat' ? 'squeak' : 'hiss');
+      say(['Eep!', 'Let go!', 'Squish!'][TAIL.squeezes % 3], o.N.head || o.N[Object.keys(o.N)[0]]);
+      TAIL.squeezes++;
+      if (TAIL.squeezes >= 3) {   // it wriggles free
+        const a = Math.random() * Math.PI * 2;
+        letGo(Math.cos(a) * 4, 7, Math.sin(a) * 4);
+        TAIL.state = 'back';
+      }
+    }
+  }
+  // Big-tail moves: a full-circle whip, and a slam that sends a shockwave along the ground.
+  function shove(b, vx, vy, vz, m) {   // anything with pos and vel
+    const k = 1 / Math.sqrt(Math.max(0.5, m));
+    b.vel.x += vx * k; b.vel.y = Math.max(b.vel.y, vy * k); b.vel.z += vz * k;
+    if ('grounded' in b) b.grounded = false;
+    if (b.state === 'wall') { b.state = 'land'; b.wall = null; }
+  }
+  function shoveables() {   // everything the big tail can hit, with its mass
+    const L = [];
+    for (const p of PROPS) if (!p.carried) L.push({ b: p, m: p.k.mass, y: p.pos.y });
+    for (const cr of CRITTERS) if (!cr.cfg.hero && !cr.off && !cr.held && ctrl !== cr.id) L.push({ b: cr, m: cr.cfg.mass, y: cr.pos.y });
+    if (!DOG.aboard) L.push({ b: DOG, m: 0.4, y: DOG.pos.y });
+    if (!riding) L.push({ b: M, m: 8, y: M.pos.y });
+    if (ball.state === 'thrown' || ball.state === 'rest') L.push({ b: ball, m: 0.1, y: ball.pos.y, ball: true });
+    return L;
+  }
+  function tailWhip() {
+    TAIL.state = 'whip'; TAIL.whip = { t: 0, dur: 0.75, yaw0: P.formCr.yaw, hit: new Set() };
+    sfx('whoosh'); sfx('stretch', 0.5);
+  }
+  function tailSlam() {
+    TAIL.state = 'slam'; TAIL.slam = { t: 0, dur: 0.7, done: false };
+    sfx('stretch', 0.7);
+  }
+  function slamImpact(x, z) {
+    sfx('thunk', 1); sfx('clang', 0.5); cam.shake = Math.max(cam.shake, 0.55);
+    slamRing.position.set(x, groundBelow({ pos: new T.Vector3(x, P.formCr.pos.y + 1, z) }, 0.1, 1.5) + 0.05, z);
+    slamRing.visible = true; slamRing.userData.t = 0;
+    for (const q of shoveables()) {
+      const dx = q.b.pos.x - x, dz = q.b.pos.z - z, d = Math.hypot(dx, dz);
+      if (d > 7 || Math.abs(q.y - slamRing.position.y) > 3) continue;
+      const k = 1 - d / 7;
+      shove(q.b, dx / (d || 1) * 8 * k, 4 + 9 * k, dz / (d || 1) * 8 * k, q.m);
+      if (q.ball) q.b.state = 'thrown';
+    }
+    for (const tp of TOPPLE) {
+      if (tp.state !== 'up') continue;
+      const dx = tp.base.x - x, dz = tp.base.z - z, d = Math.hypot(dx, dz);
+      if (d < 7) toppleStart(tp, dx || 0.01, dz, 3);
+    }
+  }
+  function tailReset() {
+    if (TAIL.held) letGo(0, 0, 0);
+    TAIL.state = 'idle'; TAIL.huge = false; TAIL.hugeK = 0; TAIL.squeeze = 0; TAIL.whip = TAIL.slam = TAIL.hit = null;
+    tailTube.visible = tailHand.visible = tailBeads.visible = false;
+    if (FORMS.shiba.N.tail1) FORMS.shiba.N.tail1.visible = true;
+    FORMS.shiba.swinging = false;
+  }
+
+  // Input, before the dog moves.
+  function tailInput(cr, it) {
+    if (input.ride) {
+      TAIL.huge = !TAIL.huge;
+      if (TAIL.state === 'hook') TAIL.state = 'back';
+      sfx(TAIL.huge ? 'morph' : 'stretch', TAIL.huge ? 0.4 : 0.6);
+      toast(TAIL.huge ? 'BIG TAIL' : 'Tail back to normal');
+      cam.dist = TAIL.huge ? Math.max(cam.dist, 7.5) : cr.cfg.camDist;   // step back to see it
+      uiKey = '';
+    }
+    if (input.throwBall) {
+      if (TAIL.state === 'idle') tailShoot(); else if (TAIL.state === 'hold' || TAIL.state === 'reel') tailThrow();
+      else if (TAIL.state === 'hook') {   // let go and fly
+        TAIL.state = 'back'; cr.vel.y += 2; sfx('snap', 0.7);
+      }
+    }
+    if (input.roll && TAIL.huge && TAIL.state === 'idle') tailWhip();   // the big tail's Q is a whip, not a bark
+    if (input.crouch) {
+      if ((TAIL.state === 'hold' || TAIL.state === 'reel') && TAIL.held) tailSqueeze();
+      else if (TAIL.state === 'idle' && TAIL.huge) tailSlam();
+    }
+    if (TAIL.state === 'whip' || TAIL.state === 'slam') { it.mag = 0; it.wx = it.wz = 0; it.jump = false; }
+    if (TAIL.held && !TAIL.huge) { const m = massOf(TAIL.held), k = clamp(1.1 - m * 0.3, 0.45, 1); it.mag *= k; it.wx *= k; it.wz *= k; }   // heavy things slow you down
+    cr.swinging = TAIL.state === 'hook' && !cr.grounded;
+  }
+  // The tail itself, after the dog has moved.
+  function updateTail(cr, dt) {
+    TAIL.hugeK = damp(TAIL.hugeK, TAIL.huge ? 1 : 0, 6, dt);
+    TAIL.squeeze = Math.max(0, TAIL.squeeze - dt * 2.5);
+    TAIL.t += dt;
+    TAIL.lastTip.copy(TAIL.tip);
+    const root = tailRoot(new T.Vector3());
+    const moveTip = (goal, speed) => {
+      const d = TAIL.tip.distanceTo(goal);
+      if (d <= speed * dt) { TAIL.tip.copy(goal); return true; }
+      TAIL.tip.lerp(goal, speed * dt / d);
+      return false;
+    };
+    TAIL.hit = null;
+    switch (TAIL.state) {
+      case 'idle': TAIL.tip.copy(root); break;
+      case 'shoot': {
+        const goal = TAIL.target ? thingCentre(TAIL.target, new T.Vector3()) : TAIL.anchor;
+        if (TAIL.target && (TAIL.target.o.carried || TAIL.target.o.popped || TAIL.target.o.off)) { TAIL.state = 'back'; break; }
+        const reached = moveTip(goal, lerp(42, 34, TAIL.hugeK));
+        if (root.distanceTo(TAIL.tip) > tailRange() + 3) { TAIL.state = 'back'; sfx('snap', 0.5); break; }
+        if (!reached) break;
+        if (TAIL.target) grabbed(TAIL.target);
+        else if (TAIL.miss) { TAIL.state = 'back'; sfx('snap', 0.6); }
+        else {
+          TAIL.state = 'hook';
+          const body = tv.set(cr.pos.x, cr.pos.y + 0.35, cr.pos.z);
+          TAIL.rope = Math.max(1.2, body.distanceTo(TAIL.anchor) * 0.88);   // it tightens a little: a yank
+          sfx('thunk', 0.6); sfx('snap', 0.4);
+        }
+        break;
+      }
+      case 'reel': if (moveTip(holdPoint(new T.Vector3()), 14)) TAIL.state = 'hold'; placeHeld(dt); break;
+      case 'hold': TAIL.tip.lerp(holdPoint(new T.Vector3()), 1 - Math.exp(-14 * dt)); placeHeld(dt); break;
+      case 'hook': {
+        TAIL.tip.copy(TAIL.anchor);
+        if (input.up) TAIL.rope = Math.max(1.2, TAIL.rope - 7 * dt);   // hold jump: reel yourself up
+        const b = tv.set(cr.pos.x, cr.pos.y + 0.35, cr.pos.z).sub(TAIL.anchor), L = b.length();
+        if (L > TAIL.rope && L > 1e-3) {   // the rope pulls: keep the body on the sphere, drop the outward speed
+          b.multiplyScalar(1 / L);
+          cr.pos.addScaledVector(b, -(L - TAIL.rope));
+          const vn = cr.vel.dot(b);
+          if (vn > 0) cr.vel.addScaledVector(b, -vn);
+          if (cr.grounded && b.y < -0.2) { cr.grounded = false; cr.state = 'land'; }
+          collideWalls(cr, cr.cfg.radius, cr.cfg.height, cr.cfg.step);
+        }
+        if (L > tailRange() * 1.8) { TAIL.state = 'back'; sfx('snap'); }
+        break;
+      }
+      case 'back': if (moveTip(root, 40)) TAIL.state = 'idle'; break;
+      case 'whip': {
+        const w = TAIL.whip;
+        w.t += dt;
+        const u = Math.min(1, w.t / w.dur), a = w.yaw0 + Math.PI + u * Math.PI * 2, reach = lerp(1.2, 4.3, TAIL.hugeK) * Math.sin(Math.min(1, u * 4) * Math.PI / 2);
+        cr.yaw = w.yaw0 + u * Math.PI * 2;   // the dog spins with it
+        TAIL.tip.set(cr.pos.x + Math.sin(a) * reach, cr.visY + 0.35, cr.pos.z + Math.cos(a) * reach);
+        const tx = Math.cos(a), tz = -Math.sin(a);   // the way the tip is moving
+        for (const q of shoveables()) {
+          if (w.hit.has(q.b)) continue;
+          const dx = q.b.pos.x - cr.pos.x, dz = q.b.pos.z - cr.pos.z, d = Math.hypot(dx, dz);
+          if (d > reach + 0.8 || Math.abs(q.y - cr.pos.y) > 2.5) continue;
+          const da = Math.atan2(Math.sin(Math.atan2(dx, dz) - a), Math.cos(Math.atan2(dx, dz) - a));
+          if (Math.abs(da) > 0.45) continue;
+          w.hit.add(q.b);
+          shove(q.b, tx * 11 + dx / (d || 1) * 6, 6, tz * 11 + dz / (d || 1) * 6, q.m);
+          if (q.ball) q.b.state = 'thrown';
+          sfx('kick', 1); sfx('thunk', 0.6);
+        }
+        if (u >= 1) { TAIL.state = 'idle'; TAIL.whip = null; }
+        break;
+      }
+      case 'slam': {
+        const s = TAIL.slam, fx = Math.sin(cr.yaw), fz = Math.cos(cr.yaw);
+        s.t += dt;
+        const u = s.t / s.dur, reach = lerp(1, 3.4, TAIL.hugeK);
+        // Up and over the head, then down in front.
+        const ang = u < 0.45 ? lerp(-0.3, 1.9, u / 0.45) : lerp(1.9, 3.05, Math.min(1, (u - 0.45) / 0.12));
+        TAIL.tip.set(cr.pos.x - fx * Math.cos(ang) * reach, cr.visY + 0.35 + Math.sin(ang) * reach * 1.1, cr.pos.z - fz * Math.cos(ang) * reach);
+        if (!s.done && u >= 0.57) { s.done = true; slamImpact(TAIL.tip.x, TAIL.tip.z); }
+        if (u >= 1) { TAIL.state = 'idle'; TAIL.slam = null; }
+        break;
+      }
+    }
+    if (dt > 0) TAIL.tipVel.copy(TAIL.tip).sub(TAIL.lastTip).multiplyScalar(1 / dt);
+    if (TAIL.state === 'idle') TAIL.tipVel.set(0, 0, 0);
+    if (TAIL.state !== 'idle' && TAIL.state !== 'hook') {   // a moving tail knocks over pins and dominoes
+      const r = tailRadius() * 1.6;
+      TAIL.hit = { pos: new T.Vector3(TAIL.tip.x, TAIL.tip.y - r, TAIL.tip.z), vel: TAIL.tipVel.clone(), r, h: r * 2 };
+    }
+  }
+  // Drawn after the skeleton is posed: a rubber tube from the base of the tail to its white tip.
+  const CURL = [[0.45, -0.35], [1.05, -0.25], [1.4, 0.15], [1.25, 0.55], [0.9, 0.55], [0.8, 0.25], [1.0, 0.1]];   // [up, forward] over the back
+  function renderTail(dt) {
+    const sh = FORMS.shiba, on = P.form === 'shiba' && !MORPH.on && !sh.off;
+    const active = on && (TAIL.state !== 'idle' || TAIL.hugeK > 0.03);
+    tailTube.visible = tailHand.visible = tailBeads.visible = active;
+    sh.N.tail1.visible = !active;
+    if (slamRing.visible) {
+      const u = (slamRing.userData.t += dt) / 0.5;
+      slamRing.scale.setScalar(0.5 + u * 7); slamRing.material.opacity = Math.max(0, 0.7 * (1 - u));
+      if (u >= 1) slamRing.visible = false;
+    }
+    if (!active) return;
+    sh.root.updateMatrixWorld(true);
+    const root = tailRoot(new T.Vector3()), fx = Math.sin(sh.yaw), fz = Math.cos(sh.yaw), s = lerp(0.35, 2.3, TAIL.hugeK);
+    const t = performance.now() / 1000, pts = [root.clone()];
+    if (TAIL.state === 'idle') {   // the big curl, wagging
+      const wag = Math.sin(t * 5) * 0.18;
+      for (const [u, f] of CURL) {   // curled over to one side of the back, like a real Shiba's, so you can see past it
+        const side = (0.2 + 0.35 * u) * s + wag * u * s;
+        pts.push(new T.Vector3(root.x + fx * f * s + fz * side, root.y + u * s * 0.9, root.z + fz * f * s - fx * side));
+      }
+      TAIL.tip.copy(pts[pts.length - 1]);
+    } else {
+      const tip = TAIL.tip, d = root.distanceTo(tip), lift = Math.min(0.9, d * 0.12) + 0.2 * s;
+      const m1 = new T.Vector3(root.x - fx * 0.12 * s, root.y + 0.3 * Math.max(1, s), root.z - fz * 0.12 * s);
+      for (let i = 1; i < 6; i++) {
+        const q = m1.clone().lerp(tip, i / 6);
+        q.y += Math.sin(Math.PI * i / 6) * lift;
+        if (TAIL.squeeze > 0) q.x += Math.sin(t * 40 + i) * 0.05 * TAIL.squeeze;
+        pts.push(i === 1 ? m1 : q);
+      }
+      pts.push(tip.clone());
+    }
+    const curve = new T.CatmullRomCurve3(pts), r = tailRadius();
+    tailTube.geometry.dispose();
+    tailTube.geometry = new T.TubeGeometry(curve, 56, r, 10, false);
+    tailHand.position.copy(pts[pts.length - 1]);
+    tailHand.scale.setScalar(r * (1.8 + 0.8 * TAIL.squeeze));
+    for (let i = 0; i < TAIL_BEADS; i++) {
+      curve.getPointAt((i + 0.5) / TAIL_BEADS, tv);
+      tM.compose(tv, tQ, tS.setScalar(r * lerp(1.22, 1.05, TAIL.hugeK)));
+      tailBeads.setMatrixAt(i, tM);
+    }
+    tailBeads.instanceMatrix.needsUpdate = true;
+  }
+  // Bits of popped crates and beach balls, and bringing them back.
+  const DEBRIS = [];
+  function updateDebris(dt) {
+    for (let i = DEBRIS.length - 1; i >= 0; i--) {
+      const d = DEBRIS[i], m = d.mesh;
+      d.t += dt;
+      d.vel.y -= (d.flutter ? 6 : 18) * dt;
+      if (d.flutter) { d.vel.x *= Math.exp(-1.5 * dt); d.vel.z *= Math.exp(-1.5 * dt); }
+      m.position.addScaledVector(d.vel, dt);
+      const g = groundBelow({ pos: m.position }, 0.05, 0.4);
+      if (m.position.y < g + 0.02) { m.position.y = g + 0.02; d.vel.y *= -0.3; d.vel.x *= 0.6; d.vel.z *= 0.6; d.spin.multiplyScalar(0.5); }
+      m.rotation.x += d.spin.x * dt; m.rotation.y += d.spin.y * dt; m.rotation.z += d.spin.z * dt;
+      if (d.t > 3) m.scale.setScalar(Math.max(0.001, 1 - (d.t - 3) * 2));
+      if (d.t > 3.5) { scene.remove(m); m.geometry.dispose(); m.material.dispose(); DEBRIS.splice(i, 1); }
+    }
+    for (const p of PROPS) {
+      if (!p.popped) continue;
+      p.popped -= dt;
+      if (p.popped <= 0) { p.popped = 0; p.carried = false; p.mesh.visible = true; resetProp(p); sfx('pop', 0.4); }
+    }
+  }
+
+  /* ---------------------------------------------------------------- WEIGHT
+     Bodies bump into each other by mass: the ocelot shoves the dog aside, you bounce off the spider, and anything
+     heavy that hits you hard enough knocks you down. A seesaw tips by the weight standing on each end and flings
+     whoever is on the high end when something heavy lands on the low one. A wrecking ball swings across the level. */
+  function bodies() {
+    const L = [];
+    if (!riding && P.form === 'human' && !RD.on && !P.zip && !P.climb && !P.mantle) L.push({ b: P, R: TUNE.radius, h: bodyH(), m: 1, human: true });
+    if (P.form !== 'human' && !MORPH.on) L.push({ b: P.formCr, R: P.formCr.cfg.radius, h: P.formCr.cfg.height, m: P.formCr.cfg.mass, cr: P.formCr });
+    L.push({ b: M, R: MT.radius, h: MT.height, m: 8 });
+    if (!DOG.aboard) L.push({ b: DOG, R: DG.radius, h: DG.height, m: 0.4 });
+    for (const cr of CRITTERS) if (!cr.cfg.hero && !cr.off && !cr.held && cr.state !== 'wall') L.push({ b: cr, R: cr.cfg.radius, h: cr.cfg.height, m: cr.cfg.mass, cr });
+    return L;
+  }
+  function collideBodies(dt) {
+    P.bumpT = Math.max(0, (P.bumpT || 0) - dt);
+    const L = bodies();
+    for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) {
+      const A = L[i], B = L[j], a = A.b, b = B.b;
+      if (a.pos.y >= b.pos.y + B.h * 0.8 || b.pos.y >= a.pos.y + A.h * 0.8) continue;   // one is on top of the other
+      const dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z, d = Math.hypot(dx, dz), min = A.R + B.R;
+      if (d >= min) continue;
+      const nx = d > 1e-4 ? dx / d : 1, nz = d > 1e-4 ? dz / d : 0, pen = min - d, wa = B.m / (A.m + B.m), wb = 1 - wa;
+      a.pos.x -= nx * pen * wa; a.pos.z -= nz * pen * wa;
+      b.pos.x += nx * pen * wb; b.pos.z += nz * pen * wb;
+      const vn = (b.vel.x - a.vel.x) * nx + (b.vel.z - a.vel.z) * nz;
+      if (vn >= 0) continue;
+      const imp = -1.25 * vn / (1 / A.m + 1 / B.m);   // slightly bouncy
+      a.vel.x -= nx * imp / A.m; a.vel.z -= nz * imp / A.m;
+      b.vel.x += nx * imp / B.m; b.vel.z += nz * imp / B.m;
+      bumped(A, B, -vn, -nx, -nz); bumped(B, A, -vn, nx, nz);
+      if (-vn > 2.5) sfx('thunk', clamp(-vn / 10, 0.2, 0.9));
+    }
+    if (P.form !== 'human' && !MORPH.on) P.pos.copy(P.formCr.pos);
+  }
+  function bumped(Q, O, sp, nx, nz) {   // nx, nz: the way Q is shoved
+    if (Q.human && P.bumpT <= 0 && O.m >= 2 && sp > 3.5) { P.bumpT = 1.2; knock(nx, nz, sp > 6.5 && O.m >= 3); }
+    else if (Q.cr && sp > 4 && O.m > Q.m * 2) { Q.b.vel.y = Math.max(Q.b.vel.y, 2 + sp * 0.25); Q.b.grounded = false; }   // little ones get bowled into the air
+  }
+
+  // The seesaw: a plank on a pivot. Its solid is a tilted ramp (see topAt).
+  const SEESAW = { px: 16, py: 1.0, pz: 19, half: 3.2, th: 0.22, w: 1.6, ang: -0.28, angV: 0, max: 0.28, I: 30, on: new Map(), vy: new Map() };
+  {
+    const S = SEESAW;
+    box(S.px, 0, S.pz, 0.45, S.py - S.th / 2 - 0.01, 1.1, DARK);   // the pivot block
+    S.mesh = addMesh(new T.BoxGeometry(S.half * 2, S.th, S.w), WARM);
+    S.mesh.position.set(S.px, S.py, S.pz);
+    S.solid = { x0: 0, x1: 0, z0: S.pz - S.w / 2, z1: S.pz + S.w / 2, y0: 0, y1: 0, ramp: { axis: 'x', sign: 1 }, tilt: S, climb: false };
+    solids.push(S.solid);
+  }
+  function syncSeesaw() {
+    const S = SEESAW, c = Math.cos(S.ang), sn = Math.abs(Math.sin(S.ang));
+    S.solid.x0 = S.px - S.half * c; S.solid.x1 = S.px + S.half * c;
+    S.solid.y0 = S.py - S.th / 2 - S.half * sn; S.solid.y1 = S.py + S.th / 2 / c + S.half * sn;
+    S.mesh.rotation.z = S.ang;
+  }
+  syncSeesaw();
+  function seesawRiders() {
+    const L = bodies().filter((q) => q.b.grounded).map((q) => ({ b: q.b, m: q.m, human: q.human }));
+    for (const p of PROPS) if (!p.carried && p.grounded) L.push({ b: p, m: p.k.mass });
+    const s = SEESAW.solid;
+    return L.filter((q) => q.b.pos.x > s.x0 && q.b.pos.x < s.x1 && q.b.pos.z > s.z0 && q.b.pos.z < s.z1 && Math.abs(q.b.pos.y - topAt(s, q.b.pos.x, q.b.pos.z)) < 0.15);
+  }
+  function updateSeesaw(dt) {
+    const S = SEESAW, riders = seesawRiders();
+    let I = S.I, torque = 0;
+    const now = new Map();
+    for (const q of riders) {
+      const r = q.b.pos.x - S.px;
+      I += q.m * r * r; torque += q.m * r;
+      now.set(q.b, true);
+      const vy = S.vy.get(q.b) || 0;   // just landed: its fall kicks the plank
+      if (!S.on.has(q.b) && vy < -1.5) S.kick = (S.kick || 0) + q.m * vy * r * 1.3;
+    }
+    S.angV += -9.8 * torque * Math.cos(S.ang) / I * dt + (S.kick || 0) / I;
+    S.kick = 0;
+    S.angV *= Math.exp(-0.6 * dt);
+    S.ang += S.angV * dt;
+    if (Math.abs(S.ang) >= S.max) {   // hits the stop: whoever is on the rising end keeps going up
+      const sign = Math.sign(S.ang);
+      S.ang = sign * S.max;
+      if (S.angV * sign > 0) {
+        const w = Math.abs(S.angV);
+        if (w > 0.5) {
+          for (const q of riders) {
+            const r = q.b.pos.x - S.px;
+            if (r * sign <= 0.3) continue;
+            q.b.vel.y = w * Math.abs(r) * 1.6 + 1.5; q.b.vel.x += sign * w * 0.6; q.b.grounded = false;
+            if (q.human) { P.coyote = 0; P.jumpKind = 'high'; }
+          }
+          sfx('thunk', clamp(w / 3, 0.3, 1)); sfx('boing');
+        } else if (w > 0.15) sfx('thunk', 0.4);
+        S.angV *= -0.15;
+      }
+    } else if (Math.abs(S.angV) > 0.4 && Math.random() < dt * 3) sfx('creak', 0.4);
+    syncSeesaw();
+    for (const q of riders) if (q.b.grounded) q.b.pos.y = topAt(S.solid, q.b.pos.x, q.b.pos.z);   // riders move with the plank
+    S.on = now;
+    S.vy = new Map(bodies().map((q) => [q.b, q.b.vel.y]).concat(PROPS.map((p) => [p, p.vel.y])));
+  }
+
+  // The wrecking ball: a pendulum that never stops. It ragdolls the skeleton and sends everything else flying.
+  const WRECK = { ax: 0, ay: 9.6, az: -18.5, L: 8.4, r: 0.8, th: 0.95, w: 0, pos: new T.Vector3(), vel: new T.Vector3(), cool: new Map() };
+  {
+    const W = WRECK;
+    for (const x of [-8.3, 8.3]) box(x, 0, W.az, 0.5, W.ay, 0.5, DARK);   // posts
+    box(W.ax, W.ay, W.az, 17.1, 0.45, 0.5, DARK);   // the beam (hook it with the tail)
+    W.ball = new T.Mesh(new T.SphereGeometry(W.r, 28, 18), new T.MeshStandardMaterial({ color: 0x2b3138, roughness: 0.3, metalness: 0.6 }));
+    W.ball.castShadow = true; scene.add(W.ball);
+    W.chain = new T.Mesh(new T.CylinderGeometry(0.05, 0.05, 1, 6), new T.MeshStandardMaterial({ color: 0x55606b, roughness: 0.4, metalness: 0.5 }));
+    W.chain.castShadow = true; scene.add(W.chain);
+  }
+  function updateWreck(dt) {
+    const W = WRECK, g = 9.8;
+    for (let i = 0; i < 4; i++) { W.w += -(g / W.L) * Math.sin(W.th) * dt / 4; W.th += W.w * dt / 4; }
+    // Keep it swinging at the same height forever (a little motor at the top).
+    const E = 0.5 * W.L * W.L * W.w * W.w + g * W.L * (1 - Math.cos(W.th)), E0 = g * W.L * (1 - Math.cos(0.95));
+    if (Math.abs(W.w) > 0.2) W.w *= 1 + clamp((E0 - E) / E0, -0.05, 0.05) * 0.5;
+    W.pos.set(W.ax + Math.sin(W.th) * W.L, W.ay - Math.cos(W.th) * W.L, W.az);
+    W.vel.set(Math.cos(W.th) * W.L * W.w, Math.sin(W.th) * W.L * W.w, 0);
+    W.ball.position.copy(W.pos);
+    W.chain.position.set((W.ax + W.pos.x) / 2, (W.ay + W.pos.y) / 2, W.az);
+    W.chain.scale.y = W.L - W.r * 0.8; W.chain.rotation.z = W.th;
+    if (Math.abs(W.th) < 0.05 && Math.random() < 0.5) sfx('whoosh', 0.3);
+    for (const [k, t] of W.cool) { if (t - dt <= 0) W.cool.delete(k); else W.cool.set(k, t - dt); }
+    const L = bodies();
+    for (const p of PROPS) if (!p.carried) L.push({ b: p, R: p.r || Math.max(p.hx, p.hz), h: (p.hy || p.r) * 2, m: p.k.mass, prop: true });
+    for (const q of L) {
+      const b = q.b, cy = clamp(W.pos.y, b.pos.y + q.R * 0.5, b.pos.y + q.h - q.R * 0.5);
+      const dx = b.pos.x - W.pos.x, dy = cy - W.pos.y, dz = b.pos.z - W.pos.z, d = Math.hypot(dx, dy, dz);
+      if (d >= W.r + q.R) continue;
+      const hd = Math.hypot(dx, dz) || 1, nx = dx / hd, nz = dz / hd;
+      b.pos.x = W.pos.x + nx * Math.max(hd, W.r + q.R + 0.02); b.pos.z = W.pos.z + nz * Math.max(hd, W.r + q.R + 0.02);
+      if (W.cool.has(b)) continue;
+      W.cool.set(b, 0.8);
+      const k = 1 / Math.sqrt(Math.max(0.5, q.m / 2)), sp = Math.abs(W.vel.x);
+      const vx = (W.vel.x * 1.3 + nx * 3) * k, vy = (3 + sp * 0.6) * k, vz = (nz * 4 + Math.sign(dz || 1) * sp * 0.25) * k;
+      sfx('clang', clamp(sp / 8, 0.3, 1));
+      if (q.human) { startRagdoll(vx, vy, vz, 5); say('Whoa!', nodes.head); cam.shake = 0.5; continue; }
+      b.vel.set(vx, vy, vz);
+      if ('grounded' in b) b.grounded = false;
+      if (q.cr && q.cr.state === 'fly') q.cr.state = 'land';
+      if (q.cr === P.formCr) cam.shake = 0.4;
+    }
   }
 
   // The transformation: every joint of the old skeleton flies to a matching joint of the new one. Heads go to heads,
@@ -4052,6 +4619,7 @@
     if (MORPH.on || PM.on || RD.on || form === P.form) return;
     if (riding) getOff();
     if (P.carry) dropProp(false);
+    tailReset();
     const from = P.form, st = heroState();
     scene.updateMatrixWorld();
     const A = rigSnapshot(from);
@@ -4411,15 +4979,17 @@
   }
 
   // Prompts, touch buttons and hints follow what you are doing.
-  const KEYS = { kbm: { jump: 'Space', down: 'C', ride: 'E' }, pad: { jump: 'A', down: 'B', ride: 'X' }, touch: { jump: 'JUMP', down: 'CROUCH', ride: 'RIDE' } };
+  const KEYS = { kbm: { jump: 'Space', down: 'C', ride: 'E', tail: 'T' }, pad: { jump: 'A', down: 'B', ride: 'X', tail: 'LT' }, touch: { jump: 'JUMP', down: 'SQUEEZE', ride: 'RIDE', tail: 'Tail' } };
   let uiKey = '';
   function updateRideUI() {
     if (PM.on) return;
     const pick = !riding && !P.carry && nearestProp(1.4);
     const st = ctrl !== 'human' || P.form !== 'human' ? '' : riding ? 'riding' : P.carry ? 'carry' : nearDog() ? 'dog' : nearMount() ? 'near' : pick ? 'prop' : '';
-    const ctx = ctrl !== 'human' || P.form !== 'human' || riding ? '' : P.climb ? 'climb' : P.swim ? 'swim' : st;
-    if (st + ctx + device + ctrl + P.form === uiKey) return;
-    uiKey = st + ctx + device + ctrl + P.form;
+    const shiba = ctrl === 'human' && P.form === 'shiba' && !MORPH.on;
+    const ctx = shiba ? (TAIL.state === 'hook' ? 'hook' : TAIL.held ? 'held' : '') : ctrl !== 'human' || P.form !== 'human' || riding ? '' : P.climb ? 'climb' : P.swim ? 'swim' : st;
+    const key0 = st + ctx + device + ctrl + P.form + (shiba && TAIL.huge ? 'huge' : '') + (MORPH.on ? 'm' : '');
+    if (key0 === uiKey) return;
+    uiKey = key0;
     renderHints();
     const k = KEYS[device], key = (x) => '<span class="key">' + x + '</span>';
     const prompt = $('prompt');
@@ -4429,14 +4999,17 @@
       prop: device === 'touch' ? '' : key(k.ride) + ' Pick up',
       carry: device === 'touch' ? '' : key(k.ride) + ' Put down · ' + key(device === 'pad' ? 'LT' : device === 'kbm' ? 'T' : 'Throw') + ' Throw',
       climb: 'Move to climb · ' + key(k.jump) + ' jump off · ' + key(k.down) + ' let go',
-      swim: 'Hold ' + key(k.down) + ' to dive · ' + key(k.jump) + ' swim up or jump out · swim into the edge to climb out'
+      swim: 'Hold ' + key(k.down) + ' to dive · ' + key(k.jump) + ' swim up or jump out · swim into the edge to climb out',
+      hook: 'Swinging · hold ' + key(k.jump) + ' to reel in · ' + key(k.tail) + ' let go',
+      held: key(k.tail) + ' throw · ' + key(k.down) + ' squeeze'
     }[ctx] || '';
     prompt.hidden = !text;
     prompt.innerHTML = text;
-    $('bRide').hidden = !st;
-    $('bRide').textContent = riding ? 'GET OFF' : st === 'dog' ? 'PET' : st === 'prop' ? 'PICK UP' : st === 'carry' ? 'DROP' : 'RIDE';
+    $('bRide').hidden = !st && !shiba;
+    $('bThrow').textContent = shiba ? (TAIL.held ? 'Tail: throw' : 'Tail') : 'Throw ball';
+    $('bRide').textContent = shiba ? (TAIL.huge ? 'SMALL TAIL' : 'BIG TAIL') : riding ? 'GET OFF' : st === 'dog' ? 'PET' : st === 'prop' ? 'PICK UP' : st === 'carry' ? 'DROP' : 'RIDE';
     $('bJump').textContent = riding ? 'UP' : 'JUMP';
-    $('bCrouch').textContent = riding ? 'DOWN' : 'CROUCH';
+    $('bCrouch').textContent = riding ? 'DOWN' : shiba ? 'SQUEEZE' : 'CROUCH';
   }
 
   /* ---------------------------------------------------------------- CAMERA */
@@ -4599,6 +5172,15 @@
       ['Spider: climb a wall', 'Walk into it', 'Walk into it', 'Walk into it'],
       ['Snake: coil up', 'C', 'B', 'CROUCH'],
       ['Bark, rear up, screech, strike', 'Q', 'RB', 'ROLL']
+    ],
+    'Shiba form: the stretchy tail': [
+      ['Shoot the tail: grab what you face (jump first to hook a wall or beam instead)', 'T', 'LT', 'Tail'],
+      ['Throw what you hold / let go of the hook', 'T again', 'LT again', 'Tail again'],
+      ['Squeeze what you hold (crates and beach balls pop)', 'C', 'B', 'SQUEEZE'],
+      ['Reel yourself up while hooked', 'Hold Space', 'Hold A', 'Hold JUMP'],
+      ['Pump the swing', 'WASD', 'Left stick', 'Left thumb'],
+      ['Big tail on / off', 'E', 'X', 'BIG TAIL'],
+      ['Big tail: whip round / slam the ground', 'Q / C', 'RB / B', 'ROLL / SQUEEZE']
     ]
   };
   (function buildHelp() {
@@ -4619,6 +5201,11 @@
       '<p><b>Shapeshifting:</b> you can turn into a Shiba, a giant spider, a rat, a snake, an eagle and a giant flying ocelot, ' +
       'in that order, and back. Each form moves like the animal: the spider walks up walls, the eagle and the ocelot fly, ' +
       'the rat and the snake are small and swim. Q / RB / ROLL is each form\'s own move: bark, rear up, squeak, strike, screech, roar.</p>' +
+      '<p><b>Stretchy tail:</b> as the Shiba, the tail reaches about 11 m (16 m big). The normal tail lifts crates, balls, the snake and the eagle; ' +
+      'the big tail lifts anything, even heavy crates and the spider. Heavy things slow you down while you hold them and fly less far when thrown. ' +
+      'In the air, or with nothing to grab in front of you, it hooks the nearest wall, tower or beam above, and you swing like a pendulum.</p>' +
+      '<p><b>Weight:</b> everyone bumps into everyone by mass. The seesaw north-east of the start tips by what stands on each end: ' +
+      'land something heavy on the low end to launch whoever is on the high end. The wrecking ball south of the start never stops swinging.</p>' +
       '<p><b>Creatures:</b> the giant spider wanders the south-west, climbs any wall and rears up if you get close. ' +
       'The eagle circles high above and lands on the towers. The snake lives by the swim channel, coils up, swims, and hisses if you get close.</p>' +
       '<p><b>Things to play with:</b> a crate pyramid north of the start, loose crates beside it, two heavy crates in the south-west, ' +
@@ -4656,6 +5243,7 @@
         if (P.form !== 'human') { hideForm(P.form); FORMS[P.form].off = true; P.form = heroForm = 'human'; P.formCr = null; uiKey = ''; renderHints(); }
         rig.visible = true;
         if (P.carry) dropProp(false);
+        tailReset();
         resetMount(); dogTeleport({ x: 0, z: 0, y: 0, yaw: 0 }); ball.state = 'hand'; DOG.act = null; DOG.mode = 'follow';
         for (const p of PROPS) resetProp(p);
         if (ctrl !== 'human') { ctrl = 'dog'; switchChar(); }   // back to the skeleton
@@ -4699,6 +5287,10 @@
       if (riding) { P.pos.copy(M.pos); P.vel.copy(M.vel); P.visY = M.visY; P.yaw = M.yaw; }
       updateDog(dt);
       updateCritters(dt);
+      collideBodies(dt);
+      updateSeesaw(dt);
+      updateWreck(dt);
+      updateDebris(dt);
       updateBall(dt);
       // Trampolines.
       if (!riding && P.form === 'human' && P.grounded && bounceOn(P)) P.coyote = 0;
@@ -4711,6 +5303,7 @@
       poseMount(dt, now / 1000);
       poseDog(dt, now / 1000);
       poseCritters(dt, now / 1000);
+      renderTail(dt);
       placeBall();
       ballMesh.visible = !(ball.state === 'hand' && (P.form !== 'human' || MORPH.on));
       placeCarried();
@@ -4758,7 +5351,7 @@
   }
   spawn();
   $('bSound').textContent = SFX.on ? 'Sound: on' : 'Sound: off';
-  window.greybox = { get morph() { return MORPH; }, forms: FORMS, props: PROPS, topple: TOPPLE, critters: CRITTERS, get ctrl() { return ctrl; }, player: P, mount: M, mountAnim: MA, dog: DOG, movers: MOVERS, zips: ZIPS, sfx: SFX, ball, poseMode: PM, dogNodes: DN, camera: cam, nodes, mountNodes: MN, tune: TUNE, solids, lake: LAKE, rings: RINGS, flags: FLAGS,
+  window.greybox = { get morph() { return MORPH; }, forms: FORMS, tail: TAIL, seesaw: SEESAW, wreck: WRECK, props: PROPS, topple: TOPPLE, critters: CRITTERS, get ctrl() { return ctrl; }, player: P, mount: M, mountAnim: MA, dog: DOG, movers: MOVERS, zips: ZIPS, sfx: SFX, ball, poseMode: PM, dogNodes: DN, camera: cam, nodes, mountNodes: MN, tune: TUNE, solids, lake: LAKE, rings: RINGS, flags: FLAGS,
                      get riding() { return riding; } };   // for poking at from the console
   requestAnimationFrame(frame);
 })();

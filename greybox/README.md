@@ -69,7 +69,7 @@ through Shiba, giant spider, rat, snake, eagle, giant flying ocelot and back to 
 
 | Form | Joints | Moves like | Q / RB / ROLL |
 | --- | --- | --- | --- |
-| Shiba | 72 | Trots and gallops, jumps, swims; sits when you stop | Bark |
+| Shiba | 72 | Trots and gallops, jumps, swims; sits when you stop; stretchy tail (below) | Bark (big tail: whip) |
 | Giant spider | 65 | Walks up any wall it meets | Rear up |
 | Rat | 81 | Small and quick, swims; sits when you stop | Squeak |
 | Snake | 34 | Slithers and swims | Strike (C coils up) |
@@ -84,6 +84,45 @@ nearest old one. Each pair of forms has its own flight style (swirl, spiral, bur
 spin direction, timing and height, so turning from human into a dog looks different from human into a spider, or a
 spider into a rat. The form you change into keeps your speed and what you were doing: change into the eagle in mid-air
 and you are flying; change back to human high up and you fall.
+
+## The Shiba's stretchy tail
+
+In Shiba form the hero's tail stretches like rubber, out to about 11 m (16 m when big).
+
+| Action | Keyboard | Xbox | Touch |
+| --- | --- | --- | --- |
+| Shoot the tail: grab what you face | T | LT | Tail |
+| Jump, then shoot: hook a wall, tower or beam and swing | Space, then T | A, then LT | JUMP, then Tail |
+| Throw what you hold / let go of the hook | T again | LT again | Tail again |
+| Squeeze what you hold | C | B | SQUEEZE |
+| Reel yourself up while hooked | Hold Space | Hold A | Hold JUMP |
+| Pump the swing | WASD | Left stick | Left thumb |
+| Big tail on / off | E | X | BIG TAIL |
+| Big tail: whip round in a full circle | Q | RB | ROLL |
+| Big tail: slam the ground (shockwave) | C | B | SQUEEZE |
+
+- **Grab:** crates, beach balls, the bowling ball and creatures get reeled in and held over your back. Throws go
+  where the camera faces; heavy things fly less far, and slow you down while you carry them.
+- **Weight:** the normal tail lifts up to 1.5 (a crate, a ball, the snake, the eagle). Anything heavier gets yanked
+  toward you while you get yanked toward it ("Too heavy!"). The big tail lifts anything: big crates, the spider.
+- **Squeeze:** crates crunch and beach balls pop into pieces, and come back after six seconds. The bowling ball is
+  too hard. Creatures squirm and complain, and wriggle free on the third squeeze.
+- **Hook and swing:** in the air the tail looks for something solid up ahead and hooks it, pulling a little tighter
+  as it bites. You then swing on it like a pendulum; the wrecking ball's beam is a good one.
+- **Big tail:** a huge curl over the side of your back (the camera steps back to see past it). Q whips it round in
+  a full circle and sends everything in reach flying; C slams it down in front and the shockwave throws things up
+  and knocks over pins and dominoes. A moving tail knocks pins and dominoes over too.
+
+## Weight and bumping
+
+- **Bodies bump by mass:** the skeleton, the Shiba, the ocelot, the creatures and the hero's beast forms all push each
+  other apart, and the lighter one gets shoved more. Run hard into something heavy (the spider, the ocelot) and you
+  stagger; get hit hard by it and you go down. Small creatures hit by big ones get bowled into the air.
+- **Seesaw** (north-east of the start, x 13-19, z 19): a plank on a pivot that tips by the weight on each end. Stand on
+  the low end and land something heavy on the high end (drop a big crate, or land on it as the ocelot) to get
+  catapulted off.
+- **Wrecking ball** (south of the start): a 1.6 m iron ball on an 8.4 m chain between two posts, swinging forever.
+  It knocks the skeleton into a ragdoll and sends everything else flying; heavier things fly less far.
 
 ## Things to push, kick and throw
 
@@ -238,6 +277,9 @@ Everything is in `greybox.js`, in labelled sections:
 - `PROP_KIND`, `addProp(...)`, `addToppler(...)` – props, pins and dominoes (placed at the end of the CREATURES section)
 - `makeCritter(...)` with `spiderAI`, `eagleAI`, `snakeAI` and `spiderPose`, `eaglePose`, `snakePose` – the creatures
 - `MT` – the mount's speeds, jump, flight and swim numbers; `updateMount()` its movement; `poseMount()` its animation
+- `STRETCHY TAIL` section – `TAIL` (state), `tailInput()`, `updateTail()` (shoot, reel, hold, hook, whip, slam),
+  `tailLift()` (what it can lift), `renderTail()` (the rubber tube), `popProp()` and `updateDebris()`
+- `WEIGHT` section – `collideBodies()` (bumping by mass), `SEESAW` and `updateSeesaw()`, `WRECK` and `updateWreck()`
 
 `vendor/three.min.js` is three.js r160 (MIT).
 
