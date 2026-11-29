@@ -6,7 +6,8 @@
 const S3 = 1 / 50;
 function makeRunner(seat, x, y) {
   return { seat, x, y, mvx: 0, mvy: 0, kx: 0, ky: 0, r: 24, alive: true, out: -1, falling: 0, dashCd: 0.4, dashT: 0,
-    face: [0, 1], char: SEATS[seat].char, ai: { t: 0, dx: 0, dy: 0, dash: false, act: false }, hit: null, toy: null };
+    face: [0, 1], char: SEATS[seat].char, ai: { t: 0, dx: 0, dy: 0, dash: false, act: false, grab: false }, hit: null, toy: null,
+    z: 0, vz: 0, stun: 0, heldBy: null, holding: null, grabCd: 0, esc: 0, heldT: 0, holdT: 0 };
 }
 function addToys(g, scale = 1.35) {
   for (const u of g.us) {
@@ -19,10 +20,11 @@ function runnerInput(u, dt, aiFn, o) {
   if (SEATS[u.seat].cpu) {
     u.ai.t -= dt;
     if (u.ai.t <= 0) { aiFn(u); u.ai.t = rand(0.12, 0.24); }
-    const r = { x: u.ai.dx, y: u.ai.dy, dash: u.ai.dash, act: u.ai.act }; u.ai.dash = false; u.ai.act = false; return r;
+    const r = { x: u.ai.dx, y: u.ai.dy, dash: u.ai.dash, act: u.ai.act, grab: u.ai.grab, mash: u.heldBy && Math.random() < 0.12 };
+    u.ai.dash = u.ai.act = u.ai.grab = false; return r;
   }
   const i = sin(u.seat);
-  return { x: i.x, y: i.y, dash: o.dashBtn === 'b' ? i.bp : i.ap, act: o.dashBtn === 'b' ? i.ap : false };
+  return { x: i.x, y: i.y, dash: o.dashBtn === 'b' ? i.bp : i.ap, act: o.dashBtn === 'b' ? i.ap : false, grab: o.grab ? i.bp : false, mash: i.ap || i.bp };
 }
 // steering velocity + knockback velocity; dashing into someone hits much harder
 function stepRunners(g, dt, aiFn, o = {}) {
@@ -30,19 +32,47 @@ function stepRunners(g, dt, aiFn, o = {}) {
   for (const u of us) {
     if (!u.alive || u.falling || u.out >= 0) continue;
     const c = runnerInput(u, dt, aiFn, o);
+    u.dashCd -= dt; u.dashT -= dt; u.grabCd -= dt; u.stun = Math.max(0, u.stun - dt);
+    // held: carried in front of the grabber; mash to break free
+    if (u.heldBy) {
+      const hb = u.heldBy; u.heldT += dt;
+      if (c.mash) u.esc++;
+      if (!hb.alive || hb.out >= 0 || hb.falling || u.esc >= 7 || u.heldT > 2.4) { releaseHeld(hb, u, 160); continue; }
+      u.x = hb.x + hb.face[0] * 44; u.y = hb.y + hb.face[1] * 44; u.z = 0; u.mvx = u.mvy = u.kx = u.ky = 0;
+      continue;
+    }
     let m = Math.hypot(c.x, c.y); if (m > 1) { c.x /= m; c.y /= m; m = 1; }
+    if (u.stun > 0 || u.z > 0) { c.x = c.y = 0; m = 0; c.dash = c.grab = false; }
     if (m > 0.15) u.face = [c.x / m, c.y / m];
-    const k = Math.min(1, grip * dt);
-    u.mvx += (c.x * maxV - u.mvx) * k; u.mvy += (c.y * maxV - u.mvy) * k;
-    u.dashCd -= dt; u.dashT -= dt;
-    if (c.dash && u.dashCd <= 0) { u.kx += u.face[0] * dashP; u.ky += u.face[1] * dashP; u.dashCd = 0.95; u.dashT = 0.28; sfx('dash'); if (u.toy) toySquash(u.toy, -0.7); }
+    const k = Math.min(1, grip * dt), vmax = u.holding ? maxV * 0.5 : maxV;
+    u.mvx += (c.x * vmax - u.mvx) * k; u.mvy += (c.y * vmax - u.mvy) * k;
+    if (c.dash && u.dashCd <= 0 && !u.holding) { u.kx += u.face[0] * dashP; u.ky += u.face[1] * dashP; u.dashCd = 0.95; u.dashT = 0.28; sfx('dash'); if (u.toy) toySquash(u.toy, -0.7); }
     if (c.act && o.onAct) o.onAct(u);
-    const kd = Math.exp(-kdec * dt); u.kx *= kd; u.ky *= kd;
+    if (c.grab && o.grab && u.grabCd <= 0) {
+      if (u.holding) throwHeld(g, u);
+      else {
+        let best = null, bd = 80;
+        for (const v of us) {
+          if (v === u || !v.alive || v.falling || v.out >= 0 || v.heldBy || v.holding || v.z > 0) continue;
+          const dx = v.x - u.x, dy = v.y - u.y, d = Math.hypot(dx, dy);
+          if (d < bd && (dx * u.face[0] + dy * u.face[1]) / (d || 1) > 0.2) { bd = d; best = v; }
+        }
+        u.grabCd = 0.35;
+        if (best) { u.holding = best; best.heldBy = u; best.heldT = 0; best.esc = 0; best.stun = 0; u.holdT = 0; sfx('sel'); window.__grabs = (window.__grabs || 0) + 1; }
+      }
+    }
+    if (u.holding) u.holdT += dt;
+    const kd = Math.exp(-(u.z > 0 ? 0.3 : kdec) * dt); u.kx *= kd; u.ky *= kd;
     u.x += (u.mvx + u.kx) * dt; u.y += (u.mvy + u.ky) * dt;
+    if (u.z > 0 || u.vz > 0) {        // flying through the air after a throw
+      u.vz -= 1700 * dt; u.z += u.vz * dt;
+      if (u.z <= 0) { u.z = 0; if (u.vz < -300) { u.stun = Math.max(u.stun, 0.6); SHAKE = Math.max(SHAKE, 5); g.world.puffs.add(new THREE.Vector3((u.x - g.CX) * S3, 0.2, (u.y - g.CY) * S3), { n: 10, col: '#f6ead2', size: 0.13, spread: 2, up: 1.5 }); sfx('bump'); } u.vz = 0; u.kx *= 0.4; u.ky *= 0.4; }
+    }
   }
   for (let i = 0; i < us.length; i++) for (let j = i + 1; j < us.length; j++) {
     const a = us[i], b = us[j];
-    if (!a.alive || !b.alive || a.falling || b.falling || a.out >= 0 || b.out >= 0) continue;
+    if (!a.alive || !b.alive || a.falling || b.falling || a.out >= 0 || b.out >= 0 || a.heldBy || b.heldBy || a.z > 20 || b.z > 20) continue;
+    if (a.holding === b || b.holding === a) continue;
     const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy), min = a.r + b.r;
     if (d >= min || d < 0.001) continue;
     const nx = dx / d, ny = dy / d, ov = (min - d) / 2;
@@ -50,6 +80,9 @@ function stepRunners(g, dt, aiFn, o = {}) {
     const pa = 120 + (a.dashT > 0 ? 470 : 0), pb = 120 + (b.dashT > 0 ? 470 : 0);
     b.kx += nx * pa; b.ky += ny * pa; a.kx -= nx * pb; a.ky -= ny * pb;
     b.hit = [nx, ny, pa / 350]; a.hit = [-nx, -ny, pb / 350];
+    const st = o.stunTime ?? 0.75;
+    if (pa > 300) { b.stun = st; b.knock = [nx, ny]; if (b.holding) releaseHeld(b, b.holding, 120); }
+    if (pb > 300) { a.stun = st; a.knock = [-nx, -ny]; if (a.holding) releaseHeld(a, a.holding, 120); }
     if (a.dashT > 0) a.dashT = 0; if (b.dashT > 0) b.dashT = 0;
     if (pa > 300 || pb > 300) {
       sfx('bump'); SHAKE = Math.max(SHAKE, 6);
@@ -57,6 +90,32 @@ function stepRunners(g, dt, aiFn, o = {}) {
       g.world.puffs.add(new THREE.Vector3((mx - g.CX) * S3, 0.5, (my - g.CY) * S3), { n: 10, col: '#fff6e0', size: 0.12, spread: 2.5, up: 2 });
     }
   }
+}
+function releaseHeld(holder, v, push = 0) {
+  holder.holding = null; v.heldBy = null; v.esc = 0; v.grabCd = 0.4; holder.grabCd = 0.5;
+  v.kx += holder.face[0] * push; v.ky += holder.face[1] * push; v.stun = Math.max(v.stun, 0.3);
+}
+function throwHeld(g, u) {
+  const v = u.holding; if (!v) return;
+  releaseHeld(u, v, 0);
+  v.kx = u.face[0] * 560; v.ky = u.face[1] * 560; v.z = 40; v.vz = 450; v.stun = 1.0; v.thrown = true;
+  u.grabCd = 0.5; sfx('whoosh'); if (u.toy) toySquash(u.toy, -0.8); window.__throws = (window.__throws || 0) + 1;
+  g.world.puffs.add(new THREE.Vector3((u.x - g.CX) * S3, 0.4, (u.y - g.CY) * S3), { n: 6, col: '#fff6e0', size: 0.1, spread: 1.5, up: 1 });
+}
+// CPU grabbing: grab someone near the edge, carry them toward where it hurts, then throw
+function aiGrabLogic(g, u, dangerDir, nearEdge = () => true) {
+  if (u.holding) {
+    const d = dangerDir(u.x, u.y);
+    u.ai.dx = d[0]; u.ai.dy = d[1]; u.face = [d[0], d[1]];
+    if (u.holdT > (u.ai.holdFor || (u.ai.holdFor = rand(0.6, 1.3)))) { u.ai.grab = true; u.ai.holdFor = 0; }
+    return true;
+  }
+  for (const v of g.us) {
+    if (v === u || !v.alive || v.falling || v.out >= 0 || v.heldBy || v.z > 0) continue;
+    const dx = v.x - u.x, dy = v.y - u.y, d = Math.hypot(dx, dy);
+    if (d < 72 && nearEdge(v) && Math.random() < 0.12) { u.face = [dx / d, dy / d]; u.ai.dx = dx / d; u.ai.dy = dy / d; u.ai.grab = true; return true; }
+  }
+  return false;
 }
 function knockOut(g, u) { if (u.out >= 0) return; u.out = g.t; u.falling = 0.001; }
 function placesFrom(us) {         // survivors share 1st; the rest by how long they lasted
@@ -77,12 +136,16 @@ function syncToy(g, u, dt, y = 0, o = {}) {
   const t = u.toy; if (!t) return;
   if (!u.alive) { t.root.visible = false; return; }
   t.root.visible = true;
-  t.root.position.set((u.x - g.CX) * S3, y, (u.y - g.CY) * S3);
+  const lift = u.heldBy ? 1.15 : (u.z || 0) * S3;
+  t.root.position.set((u.x - g.CX) * S3, y + lift, (u.y - g.CY) * S3);
   if (u.hit) { toyHit(t, u.hit[0], u.hit[1], u.hit[2]); u.hit = null; }
-  const mv = Math.hypot(u.mvx, u.mvy);
-  setMood(t, o.mood || (u.falling ? 'shock' : u.dashT > 0 ? 'big' : 'happy'));
-  toyTick(t, dt, { moving: mv > 30 && !u.falling, speed: clamp(mv / 270, 0, 1), face: Math.atan2(u.face[0], u.face[1]), flail: !!u.falling || o.flail, cheer: o.cheer });
-  u.ring.visible = !u.falling && u.out < 0;
+  if (u.knock) { knockDown(t, u.knock[0], u.knock[1], u.stun); u.knock = null; }
+  if (u.thrown) { knockDown(t, u.face[0], u.face[1], 1.0); t.spin = 0; u.thrown = false; }
+  if (u.z > 0) t.spin += dt * 10; else if (!u.falling) t.spin *= 0.8;
+  const mv = Math.hypot(u.mvx, u.mvy), limp = u.heldBy || u.stun > 0 ? 1 : 0;
+  setMood(t, o.mood || (u.falling ? 'shock' : u.heldBy ? 'shock' : u.stun > 0 ? 'ko' : u.holding ? 'big' : u.dashT > 0 ? 'grit' : 'happy'));
+  toyTick(t, dt, { moving: mv > 30 && !u.falling && !limp, speed: clamp(mv / 270, 0, 1), face: u.heldBy ? Math.atan2(-u.heldBy.face[0], -u.heldBy.face[1]) : Math.atan2(u.face[0], u.face[1]), flail: !!u.falling || o.flail || (u.heldBy && Math.sin(T * 9) > 0), cheer: o.cheer, carry: !!u.holding, limp });
+  u.ring.visible = !u.falling && u.out < 0 && !u.heldBy && !(u.z > 0);
 }
 function drawLabels(g) {
   for (const u of g.us) {
@@ -106,8 +169,8 @@ const MINIS = {};
 // ---------- Spinning Fidget (ring-out) ----------
 MINIS.fidget = {
   name: 'Spinning Fidget', kind: 'RING-OUT',
-  how: 'Stay on the fidget spinner. It spins faster and faster. Dash into the others to fling them off. Last one on wins.',
-  controls: [['stick', 'Move'], ['A', 'Dash / shove']],
+  how: 'Stay on the fidget spinner. It spins faster and faster. Shove the others, or grab one and throw them off. Last one on wins.',
+  controls: [['stick', 'Move'], ['A', 'Dash / shove'], ['B', 'Grab, B again to throw']],
   create(seats) {
     const CX = 640, CY = 392, HUB = 140, L = 232, HW = 60, LOBE = 88;
     const world = makeWorld({ bg: '#1c120a', camPos: [0, 11.5, 9.2], look: [0, -0.4, 0.5], shadowBox: 9, fog: [16, 34], sunPos: [5, 14, 7] });
@@ -140,6 +203,7 @@ MINIS.fidget = {
       return m;
     };
     const ai = u => {
+      if (g.t > 4 && aiGrabLogic(g, u, (x, y) => { const dx = x - CX, dy = y - CY, d = Math.hypot(dx, dy) || 1; return [dx / d, dy / d]; }, v => margin(v.x, v.y) < 75)) return;
       const foes = g.us.filter(o => o !== u && o.alive && !o.falling);
       let best = [0, 0], bs = -1e9;
       const here = margin(u.x, u.y);
@@ -172,11 +236,11 @@ MINIS.fidget = {
         u.x = CX + dx * c - dy * s; u.y = CY + dx * s + dy * c;
         const cf = g.w * g.w * r * (0.3 + Math.max(0, g.t - 25) * 0.045) * dt; u.kx += dx / r * cf; u.ky += dy / r * cf;
       }
-      stepRunners(g, dt, ai);
+      stepRunners(g, dt, ai, { grab: true });
       for (const u of g.us) {
         if (!u.alive) continue;
         if (u.falling) { u.falling += dt; u.x += u.kx * dt * 0.5; u.y += u.ky * dt * 0.5; if (u.falling > 1.1) u.alive = false; continue; }
-        if (margin(u.x, u.y) < -6) { knockOut(g, u); sfx('fall'); slowmo(0.5); }
+        if (margin(u.x, u.y) < -6 && !(u.z > 0) && !u.heldBy) { knockOut(g, u); sfx('fall'); slowmo(0.5); }
       }
       if (g.banner) { g.banner.t -= dt; if (g.banner.t <= 0) g.banner = null; }
       const standing = g.us.filter(u => u.out < 0).length, settling = g.us.some(u => u.alive && u.falling);
@@ -207,8 +271,8 @@ MINIS.fidget = {
 // ---------- Vacuum Cleaner (survive the stage) ----------
 MINIS.vacuum = {
   name: 'Vacuum Cleaner', kind: 'SURVIVE',
-  how: 'Someone is vacuuming the drawer! Stay out of the nozzle\'s path. It pulls you in when you get close. Dash to break free. Last one left wins.',
-  controls: [['stick', 'Move'], ['A', 'Dash (break free, or bump someone in)']],
+  how: 'Someone is vacuuming the drawer! Stay out of the nozzle\'s path. It pulls you in when you get close. Dash to break free. Grab someone and throw them in. Last one left wins.',
+  controls: [['stick', 'Move'], ['A', 'Dash (break free)'], ['B', 'Grab, B again to throw']],
   create(seats) {
     const FX = 110, FY = 120, FW = 1060, FH = 560, CX = 640, CY = 400;
     const world = makeWorld({ bg: '#2a1a0e', camPos: [0, 16.5, 12.5], look: [0, 0, 1.0], shadowBox: 15, sunPos: [6, 18, 8] });
@@ -228,7 +292,9 @@ MINIS.vacuum = {
       for (const w of g.warn) { if (w.axis === 'x' ? Math.abs(y - w.c) < w.span + 40 : Math.abs(x - w.c) < w.span + 40) d += 120; }
       return d;
     };
+    const towardVac = (x, y) => { let best = null, bd = 1e9; for (const h of g.heads) { const [px, py] = nearest(h, x, y), d = Math.hypot(px - x, py - y); if (d < bd) { bd = d; best = [px - x, py - y]; } } if (!best) return [Math.random() - 0.5, Math.random() - 0.5]; const d = Math.hypot(...best) || 1; return [best[0] / d, best[1] / d]; };
     const ai = u => {
+      if (g.t > 4 && g.heads.length && danger(u.x, u.y, 0.3) < 150 && aiGrabLogic(g, u, towardVac, v => danger(v.x, v.y, 0.3) > 150)) return;
       let best = [0, 0], bs = -1e9;
       for (let k = 0; k < 17; k++) {
         const a = k * Math.PI / 8, dx = k === 16 ? 0 : Math.cos(a), dy = k === 16 ? 0 : Math.sin(a);
@@ -278,14 +344,14 @@ MINIS.vacuum = {
       g.heads = g.heads.filter(h => { const ok = h.axis === 'x' ? h.pos > FX - 160 && h.pos < FX + FW + 160 : h.pos > FY - 160 && h.pos < FY + FH + 160; if (!ok) world.scene.remove(h.mesh); return ok; });
       for (const u of g.us) {
         u.pulled = 0;
-        if (!u.alive || u.falling) continue;
+        if (!u.alive || u.falling || u.heldBy) continue;
         for (const h of g.heads) {
           const [px, py] = nearest(h, u.x, u.y), dx = px - u.x, dy = py - u.y, d = Math.hypot(dx, dy) || 1;
           if (d < PULL) { const f = 1500 * Math.pow(1 - d / PULL, 1.4); u.kx += dx / d * f * dt; u.ky += dy / d * f * dt; u.pulled += f; }
           if (d < u.r * 0.6 + BAR) { knockOut(g, u); u.sx = px; u.sy = py; sfx('fall'); slowmo(0.4); break; }
         }
       }
-      stepRunners(g, dt, ai);
+      stepRunners(g, dt, ai, { grab: true });
       for (const u of g.us) {
         if (!u.alive) continue;
         if (u.falling) { u.falling += dt; u.x = lerp(u.x, u.sx, 0.2); u.y = lerp(u.y, u.sy, 0.2); if (u.falling > 0.6) u.alive = false; continue; }
@@ -319,7 +385,7 @@ MINIS.vacuum = {
 MINIS.soap = {
   name: 'Soap Bar Slide', kind: 'RING-OUT',
   how: 'Everyone is on a wet bar of soap in the sink. It is slippery, it tips toward the heavy side, and it dissolves as you play. Shove the others into the water.',
-  controls: [['stick', 'Slide'], ['A', 'Dash / shove']],
+  controls: [['stick', 'Slide'], ['A', 'Dash / shove'], ['B', 'Grab, B again to throw']],
   create(seats) {
     const CX = 640, CY = 400, HX0 = 330, HY0 = 150;
     const world = makeWorld({ bg: '#9fc4cf', sky: '#ffffff', ground: '#7aa3b0', camPos: [0, 11.5, 10], look: [0, 0, 0.4], shadowBox: 10, sunPos: [4, 16, 8] });
@@ -341,6 +407,7 @@ MINIS.soap = {
     addToys(g);
     const margin = (x, y) => Math.min(g.hx - Math.abs(x - CX), g.hy - Math.abs(y - CY));
     const ai = u => {
+      if (g.t > 4 && aiGrabLogic(g, u, (x, y) => { const ex = g.hx - Math.abs(x - CX), ey = g.hy - Math.abs(y - CY); return ex < ey ? [Math.sign(x - CX) || 1, 0] : [0, Math.sign(y - CY) || 1]; }, v => margin(v.x, v.y) < 100)) return;
       const foes = g.us.filter(o => o !== u && o.alive && !o.falling && o.out < 0);
       let best = [0, 0], bs = -1e9; const here = margin(u.x, u.y);
       for (let k = 0; k < 17; k++) {
@@ -352,7 +419,7 @@ MINIS.soap = {
         sc += rand(0, 10); if (sc > bs) { bs = sc; best = [dx, dy]; }
       }
       u.ai.dx = best[0]; u.ai.dy = best[1];
-      for (const f of foes) { const dx = f.x - u.x, dy = f.y - u.y, d = Math.hypot(dx, dy); if (g.t > 2 && d < 110 && here > 40 && margin(f.x, f.y) < 110 && Math.random() < 0.4) { u.face = [dx / d, dy / d]; u.ai.dash = true; break; } }
+      for (const f of foes) { const dx = f.x - u.x, dy = f.y - u.y, d = Math.hypot(dx, dy); if (g.t > 3 && d < 100 && here > 50 && margin(f.x, f.y) < 90 && Math.random() < 0.22) { u.face = [dx / d, dy / d]; u.ai.dash = true; break; } }
     };
     g.update = dt => {
       if (g.done) return;
@@ -365,11 +432,11 @@ MINIS.soap = {
       const ttx = c ? clamp(ax / c / g.hx, -1, 1) * 0.16 : 0, tty = c ? clamp(ay / c / g.hy, -1, 1) * 0.12 : 0;
       g.tx += (ttx - g.tx) * Math.min(1, dt * 1.5); g.ty += (tty - g.ty) * Math.min(1, dt * 1.5);
       for (const u of g.us) if (u.alive && !u.falling) { u.kx += g.tx * 900 * dt; u.ky += g.ty * 900 * dt; }
-      stepRunners(g, dt, ai, { grip: 2.6, kdecay: 1.3, maxV: 300, dash: 380 });
+      stepRunners(g, dt, ai, { grip: 2.6, kdecay: 1.6, maxV: 300, dash: 340, grab: true, stunTime: 0.3 });
       for (const u of g.us) {
         if (!u.alive) continue;
         if (u.falling) { u.falling += dt; u.x += u.kx * dt * 0.4; u.y += u.ky * dt * 0.4; if (u.falling > 0.9) u.alive = false; continue; }
-        if (margin(u.x, u.y) < -8) {
+        if (margin(u.x, u.y) < -8 && !(u.z > 0) && !u.heldBy) {
           knockOut(g, u); sfx('fall'); slowmo(0.45);
           world.puffs.add(new THREE.Vector3((u.x - CX) * S3, -0.5, (u.y - CY) * S3), { n: 22, col: '#e8f8ff', size: 0.14, spread: 3, up: 5, grav: -12, life: 0.8 });
         }

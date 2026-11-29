@@ -4,5 +4,5 @@ const { chromium } = require('playwright'); const path = require('path');
   await Promise.all((process.argv[2] || 'fidget,vacuum').split(',').map(async id => { const pg = await b.newPage();
     await pg.goto('file://' + path.resolve(__dirname, '../index.html') + '?test&speed=12&mini=' + id);
     await pg.waitForTimeout(+(process.argv[3] || 45) * 1000); res[id] = await pg.evaluate(() => (window.__minilog || []).map(x => x[1]));
-    res[id + '_err'] = await pg.evaluate(() => window.__err || 'none'); }));
+    res[id + '_err'] = await pg.evaluate(() => window.__err || 'none'); res[id + '_grabs'] = await pg.evaluate(() => [window.__grabs || 0, window.__throws || 0]); }));
   console.log(JSON.stringify(res)); await b.close(); })();
