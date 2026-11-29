@@ -286,8 +286,8 @@
     if (!pl.control || U.blocking() || cam.mode !== 'follow') return;
     co.t += rdt; const st = pl.stats;
     switch (co.step) {
-      case 'move': if (pl.pos.distanceTo(co.from) > 3 || co.t > 20) coach('look'); break;
-      case 'look': co.turn += Math.abs(SC.angDiff(co.yaw, cam.yaw)); co.yaw = cam.yaw; if (co.turn > 1.0 || co.t > 20) coach(S.pro ? null : F.clue_casings ? 'mark' : 'clue'); break;
+      case 'move': if (pl.pos.distanceTo(co.from) > 3 || co.t > 20) coach(S.pro ? null : 'look'); break;
+      case 'look': co.turn += Math.abs(SC.angDiff(co.yaw, cam.yaw)); co.yaw = cam.yaw; if (co.turn > 1.0 || co.t > 20) { F.co_look = 1; coach(S.pro ? null : F.clue_casings ? 'mark' : 'clue'); } break;
       case 'clue': if (F.clue_casings || co.t > 45) coach('mark'); break;
       case 'mark': if (F.path) { F.co_intro = 1; coach(null); } break;
       case 'combo':
@@ -572,46 +572,38 @@
     if (o.voss) G.scene.remove(o.voss.group); (o.hollows || []).forEach(h => G.scene.remove(h.m.group)); pl.model.setSatchel(false);
   }
   /* the cold open: the city, the street, the man on it, and the alley he is about to die in. Dez, talking over it */
-  SC.cineDef('fri.open', () => ({ title: 'Friday: the cold open', music: 'street', shots: [
+  SC.cineDef('fri.open', () => { const ot = S.otis, op = ot.group.position.clone(), oy = ot.group.rotation.y; return { title: 'Friday: the cold open', music: 'street', shots: [
     { card: 'FRIDAY  \u00b7  11:31 PM', at: [63.5, 6.5, 12.2], look: [0, 2.2, 12.4], to: [60.5, 5.6, 12.1], fov: 44, lines: [
       ['vo', 'This city runs on three things. Rain, debt, and people like me, carrying envelopes between the two.']] },
     { card: 'FERRY STREET', at: [-1.5, 1.7, 8.8], look: [-9.2, 3.6, 17.9], to: [-4.6, 1.9, 9.6], fov: 40, lines: [
-      ['vo', 'Ferry Street. The ferry stopped in thirty-eight. Nobody told the street.'],
-      ['vo', 'That\'s the Lethe. Otis Greer has been pouring there since before I was born. I have never once seen him charge me. I have never once asked why.']] },
+      ['vo', 'Ferry Street. The ferry stopped in thirty-eight. Nobody told the street.']] },
+    { card: 'THE LETHE  \u00b7  11:40', at: [-8.5, 1.55, 27.6], look: [-11.5, 1.2, 30.2], to: [-8.9, 1.5, 27.9], fov: 40,
+      setup: () => { ot.group.visible = true; ot.group.position.set(-11.6, 0, 30.85); ot.group.rotation.y = Math.PI; ot.anim.apply(P.present, 999, 0.016); ot.face('neutral');
+        pl.place(-11.2, 0, 28.95, 0.12); pl.setState('scripted'); pl.scriptRate = 8; pl.script = t => SC.mixPose(P.idle(t), P.present, 0.7); pl.model.setSatchel(true); },
+      tick: () => { ot.group.visible = true; ot.group.position.set(-11.6, 0, 30.85); ot.group.rotation.y = Math.PI; ot.anim.apply(P.present, 8, 0.016); }, lines: [
+      ['vo', 'Tonight it was a satchel, left behind the bar at the Lethe for a courier. Paid in advance.'],
+      ['vo', 'Nobody pays in advance. Otis didn\'t charge me for the drink, either. Two miracles in one night. I should have known.']] },
     { at: [-17, 1.5, 9.9], look: [-20, 1.3, 13], to: [-5.5, 1.6, 10.2], lookTo: [-7.5, 1.3, 13.2], fov: 42,
-      setup: () => { pl.place(-21, 0.15, 13, Math.PI / 2); pl.setState('scripted'); pl.scriptRate = 14; pl.script = t => P.run(t * 9.5, 0.95); pl.model.setSatchel(true); },
+      setup: () => { ot.group.position.copy(op); ot.group.rotation.y = oy; ot.group.visible = false; pl.place(-21, 0.15, 13, Math.PI / 2); pl.setState('scripted'); pl.scriptRate = 14; pl.script = t => P.run(t * 9.5, 0.95); },
       tick: (t, dt, dur) => { pl.pos.x = -20.6 + 13.4 * SC.smooth(SC.clamp(t / dur, 0, 1)); }, lines: [
       ['vo', 'Dez Calloway. Kestrel Couriers. Eleven years, no complaints, two speeding tickets. Both on a bicycle.'],
-      ['vo', 'I carry things. I don\'t open them. You\'d be amazed how far that gets you in this town.']] },
+      ['vo', 'I carry things. I don\'t open them. That\'s the whole job.']] },
+    { at: [-2.62, 1.81, 15.45], look: [-1.94, 1.61, 16.9], fov: 34,
+      setup: () => { pl.place(-2, 0.15, 16.9, Math.PI); pl.setState('scripted'); pl.scriptRate = 8; pl.script = t => P.radio(t); pl.model.face('smirk'); }, lines: [
+      ['nell', 'Parish drop by midnight, Dez. Don\'t stop for anything.'], ['hero', 'When have I ever stopped?']] },
     { card: 'HALLORAN ALLEY', at: [2.6, 1.5, 15.2], look: [0, 1.7, 32], to: [1.1, 1.45, 18.4], fov: 38,
-      setup: () => { pl.place(-7.5, 0.15, 16.9, Math.PI / 2); }, lines: [
-      ['vo', 'In sixteen minutes, somebody is going to shoot me in that alley.'],
-      ['vo', 'I\'d like to tell you I saw it coming. I\'d like to tell you a lot of things.']] }] }));
+      setup: () => { pl.place(-7.5, 0.15, 16.9, Math.PI / 2); pl.model.face('neutral'); }, lines: [
+      ['vo', 'In a few minutes, somebody is going to shoot me in that alley.'],
+      ['vo', 'I\'d like to tell you I saw it coming. I\'d like to tell you a lot of things.']] },
+    { card: '11:45 PM', at: [5.6, 0.55, 11.5], look: [8.7, 0.45, 14.6], to: [5.3, 0.8, 11.2], fov: 44,
+      setup: () => { pl.place(PRO.bike[0], 0, PRO.bike[1], -1.9); pl.setState('scripted'); pl.scriptRate = 999; pl.script = () => P.down(); pl.model.face('hurt');
+        SC.audio.sfx('slam'); SC.audio.sfx('glass'); cam.shake(0.7); SC.emit('flash', '#ffffff'); }, lines: [
+      ['vo', 'I stopped anyway. Not my idea. Something took the front wheel clean out from under me.']] }],
+    end: () => { ot.group.position.copy(op); ot.group.rotation.y = oy; ot.group.visible = false; } }; });
   function intro() {
     proClear(); SC.state = 'play'; U.showHud(false); pl.control = false; pl.setState('scripted'); pl.scriptRate = 999; pl.faceOverride = null; clerk.group.visible = false;
-    const o = S.pro = { step: 'page', t: 0, hollows: [] }, m = pl.model, pose = (p, face) => { pl.script = () => p; m.anim.apply(p, 999, 0.016); m.face(face || 'neutral'); m.group.updateMatrixWorld(true); };
-    m.setSatchel(true);
-    // 1: the street, and a man on it with somewhere to be
-    pl.place(-7.5, 0.15, 16.9, Math.PI / 2); pose(P.run(0.6, 0.55));
-    const a = shot(3.6, 5.6, 7.4, -9.5, 1.6, 18.4, 46, 960, 432);
-    // 2: the Lethe, the satchel coming over the bar
-    const ot = S.otis, op = ot.group.position.clone(); ot.group.visible = true; ot.group.position.set(-11.6, 0, 30.85); ot.group.rotation.y = Math.PI; ot.anim.apply(P.present, 999, 0.016); ot.face('neutral');
-    pl.place(-11.2, 0, 28.95, 0.12); pose(SC.mixPose(P.idle(0), P.present, 0.7), 'smirk');
-    const b = shot(-8.5, 1.55, 27.6, -11.5, 1.2, 30.2, 40, 640, 432);
-    ot.group.position.copy(op); ot.group.visible = false;
-    // 3: Nell in his ear
-    pl.place(-2, 0.15, 16.9, Math.PI); pose(P.radio(0), 'smirk'); const hd = m.head.getWorldPosition(v3());
-    const c = shot(hd.x - 0.62, hd.y + 0.06, hd.z - 1.45, hd.x + 0.06, hd.y - 0.14, hd.z, 34, 560, 432);
-    // 4: the street comes up to meet him
-    pl.place(PRO.bike[0], 0, PRO.bike[1], -1.9); pose(P.down(), 'hurt');
-    const d = shot(5.6, 0.55, 11.5, 8.7, 0.45, 14.6, 44, 960, 432);
-    m.expr = null;
-    U.page({ cols: '1.2fr 0.8fr 1fr', rows: '1fr 1fr', panels: [
-      { img: a, area: '1 / 1 / 2 / 3', cap: 'FERRY STREET. 11:38 PM.', cap2: 'MY NAME IS *DEZ CALLOWAY*. I CARRY THINGS ACROSS THIS CITY FOR KESTREL COURIERS. I DON\'T OPEN THEM. THAT\'S THE WHOLE JOB.' },
-      { img: b, area: '1 / 3 / 2 / 4', cap: 'THE LETHE. 11:40.', cap2: 'TONIGHT IT\'S A *SATCHEL*, LEFT BEHIND THE BAR FOR A COURIER. PAID IN ADVANCE. NOBODY PAYS IN ADVANCE.' },
-      { img: c, area: '2 / 1 / 3 / 2', cap: 'NELL, ON THE NIGHT DESK:', cap2: '"PARISH DROP BY MIDNIGHT, DEZ. DON\'T STOP FOR ANYTHING."', cap2Cls: 'w' },
-      { img: d, area: '2 / 2 / 3 / 4', cap: '11:45.', cap2: 'I STOPPED. NOT MY IDEA. SOMETHING TOOK THE FRONT WHEEL CLEAN OUT FROM UNDER ME.', fx: 'KRASH!' }
-    ] }, proStreet);
+    S.pro = { step: 'page', t: 0, hollows: [] }; pl.model.setSatchel(true); pl.model.expr = null;
+    proStreet();
   }
   /* on the ground by the bike; then on his feet, and the street is not empty */
   function proStreet() {
@@ -621,6 +613,7 @@
       const hm = SC.makeHumanoid(i % 3 === 2 ? 'knifer' : 'hollow'); hm.group.position.set(q[0], 0, q[1]); hm.group.rotation.y = q[2] > 0 ? Math.PI / 2 : -Math.PI / 2; G.scene.add(hm.group);
       o.hollows.push({ m: hm, dir: q[2], ph: i * 1.7, z0: q[1] }); });
     SC.emit('letterbox', true); cam.move(v3(5.4, 0.8, 11.4), v3(8.4, 0.5, 14.3), v3(4.9, 1.7, 10.9), v3(8.0, 1.25, 13.8), 2.7, 44);
+    SC.after(0.3, () => U.chapter(0, 'THE PARISH DROP'));   // while he gets up, before there is anything to do
     run([2.6, n => { pl.faceOverride = null; U.say([
         { who: 'nell', text: 'Dez? You just dropped off my board. Talk to me.' },
         { who: 'hero', face: 'hurt', text: 'Somebody put me off my bike. *On purpose.*' },
@@ -628,7 +621,7 @@
         { who: 'nell', text: 'Then get off the street. *Now*, Dez.' }
       ], n); },
       n => { if (!S.pro) return; SC.emit('letterbox', false); pl.setState('idle'); pl.control = true; pl.yaw = -Math.PI / 2; cam.snapBehind(-Math.PI / 2); cam.endCine(0.8); U.showHud(true); o.step = 'run'; objective();
-        if (SC.tipsOn()) coach('move'); SC.after(0.4, () => U.chapter(0, 'THE PARISH DROP')); n(); }]);
+        if (SC.tipsOn()) coach('move'); n(); }]);
   }
   /* every frame of the opening: the shapes come on, he is kept to the street and the alley, and the alley ends */
   function proUpdate(dt) {
@@ -693,17 +686,12 @@
     pl.setState('scripted'); pl.script = () => P.down(); pl.scriptRate = 999; pl.faceOverride = 'dead';
     pl.place(PRO.body[0], 0, PRO.body[1], Math.PI * 0.86); pl.model.setSatchel(false); pl.model.anim.apply(P.down(), 999, 0.016); pl.model.face('dead'); pl.model.group.updateMatrixWorld(true);
     clerk.group.visible = false;
-    // down in the wet, close and low, the dead-end sign over him
-    const a = shot(2.15, 0.5, 33.5, -0.25, 1.25, 41.2, 47, 768, 720);
-    showClerk(1.0, 0, 35.0, 0.3);
-    const b = shot(0.1, 0.45, 37.7, 1.0, 1.72, 35.0, 36);
-    pl.model.face('shock'); const hd = pl.model.head.getWorldPosition(v3());
-    const c = shot(hd.x + 0.5, hd.y + 1.0, hd.z - 0.15, hd.x, hd.y, hd.z, 27);
+    // down in the wet, close and low, the dead-end sign over him. Then 11:48, and the man with the ledger: that is the next scene
+    const a = shot(2.15, 0.5, 33.5, -0.25, 1.25, 41.2, 47, 1024, 560);
     pl.model.face('dead'); pl.model.expr = null; (o && o.hollows || []).forEach(h => { h.m.group.visible = false; });
-    U.page({ cols: '1.25fr 1fr', rows: '1fr 1fr', panels: [
-      { img: a, area: '1 / 1 / 3 / 2', cap: '11:47 PM. HALLORAN ALLEY.', cap2: 'THREE SHOTS. I NEVER SAW THE FACE. I DIED HOLDING SOMEBODY ELSE\'S MONEY.' },
-      { img: b, area: '1 / 2 / 2 / 3', cap2: '"MR. CALLOWAY. YOUR ACCOUNT IS CLOSED... UNLESS YOU WOULD CARE TO *REOPEN* IT."', cap2Cls: 'w' },
-      { img: c, area: '2 / 2 / 3 / 3', cap: '11:48.', cap2: 'I GOT A *SECOND CHANCE*. IT CAME WITH TERMS.' }
+    showClerk(1.0, 0, 35.0, 0.3);
+    U.page({ cols: '1fr', rows: '1fr', panels: [
+      { img: a, area: '1 / 1 / 2 / 2', cap: '11:47 PM. HALLORAN ALLEY.', cap2: 'THREE SHOTS. I NEVER SAW THE FACE. I DIED HOLDING SOMEBODY ELSE\'S MONEY.' }
     ] }, () => { proClear(); wake(); });
   }
   /* for anyone who has seen it: straight to 11:47 */
@@ -730,7 +718,7 @@
         { who: 'clerk', text: 'On terms. Start with whoever killed you. And step into *the mark* when you have decided how you will collect.' }
       ], n); },
       n => { hideClerk(); SC.emit('letterbox', false); pl.faceOverride = null; pl.setState('idle'); pl.control = true; cam.snapBehind(Math.PI); cam.endCine(0.9); U.showHud(true); setFlag('intro');
-        if (SC.tipsOn() && !F.co_intro) coach('clue');
+        if (SC.tipsOn() && !F.co_intro) SC.after(3.0, () => { if (!F.co_intro && pl.control && !co.step) coach(F.co_look ? (F.clue_casings ? 'mark' : 'clue') : 'look'); });
         S.chapter(1, 0.3); S.call('wake', 6); n(); }]);
   }
   function bossIntro() {

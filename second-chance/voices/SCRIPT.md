@@ -21,21 +21,40 @@ if it happened to a friend. Lines marked "when" are only used in some playthroug
 | ID | Who | Line | When |
 |---|---|---|---|
 | `fri.open.02` | DEZ (NARRATING) | Ferry Street. The ferry stopped in thirty-eight. Nobody told the street. |  |
-| `fri.open.03` | DEZ (NARRATING) | That's the Lethe. Otis Greer has been pouring there since before I was born. I have never once seen him charge me. I have never once asked why. |  |
 
-*Shot 3*
-
-| ID | Who | Line | When |
-|---|---|---|---|
-| `fri.open.04` | DEZ (NARRATING) | Dez Calloway. Kestrel Couriers. Eleven years, no complaints, two speeding tickets. Both on a bicycle. |  |
-| `fri.open.05` | DEZ (NARRATING) | I carry things. I don't open them. You'd be amazed how far that gets you in this town. |  |
-
-*Shot 4: HALLORAN ALLEY*
+*Shot 3: THE LETHE · 11:40*
 
 | ID | Who | Line | When |
 |---|---|---|---|
-| `fri.open.06` | DEZ (NARRATING) | In sixteen minutes, somebody is going to shoot me in that alley. |  |
-| `fri.open.07` | DEZ (NARRATING) | I'd like to tell you I saw it coming. I'd like to tell you a lot of things. |  |
+| `fri.open.03` | DEZ (NARRATING) | Tonight it was a satchel, left behind the bar at the Lethe for a courier. Paid in advance. |  |
+| `fri.open.04` | DEZ (NARRATING) | Nobody pays in advance. Otis didn't charge me for the drink, either. Two miracles in one night. I should have known. |  |
+
+*Shot 4*
+
+| ID | Who | Line | When |
+|---|---|---|---|
+| `fri.open.05` | DEZ (NARRATING) | Dez Calloway. Kestrel Couriers. Eleven years, no complaints, two speeding tickets. Both on a bicycle. |  |
+| `fri.open.06` | DEZ (NARRATING) | I carry things. I don't open them. That's the whole job. |  |
+
+*Shot 5*
+
+| ID | Who | Line | When |
+|---|---|---|---|
+| `fri.open.07` | NELL - DISPATCH | Parish drop by midnight, Dez. Don't stop for anything. |  |
+| `fri.open.08` | DEZ | When have I ever stopped? |  |
+
+*Shot 6: HALLORAN ALLEY*
+
+| ID | Who | Line | When |
+|---|---|---|---|
+| `fri.open.09` | DEZ (NARRATING) | In a few minutes, somebody is going to shoot me in that alley. |  |
+| `fri.open.10` | DEZ (NARRATING) | I'd like to tell you I saw it coming. I'd like to tell you a lot of things. |  |
+
+*Shot 7: 11:45 PM*
+
+| ID | Who | Line | When |
+|---|---|---|---|
+| `fri.open.11` | DEZ (NARRATING) | I stopped anyway. Not my idea. Something took the front wheel clean out from under me. |  |
 
 ## Friday: 11:48, Mr. Tally (`fri.tally`)
 
@@ -446,4 +465,4 @@ if it happened to a friend. Lines marked "when" are only used in some playthroug
 | `mon.holloway.03` | DEZ (NARRATING) | I've met men who frightened me. This was the first time I'd met a ledger that could look back. |  |
 
 
-103 lines in 17 scenes.
+107 lines in 17 scenes.

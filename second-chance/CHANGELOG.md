@@ -1,5 +1,23 @@
 # Second Chance: changelog
 
+## v0.40.0 (Nov 29 2026): the first ten minutes
+
+Played from the title as a new player would, timed in game seconds with a reader tapping on every 2.2 s
+(`tests/first_minutes.js`), and smoothed where it repeated itself or piled things on screen:
+
+- **The opening says each thing once.** The comic page after the cold open said again what the cold open had just
+  said ("My name is Dez Calloway... I don't open them"). Its four beats are now shots in the cold open itself: the
+  satchel left behind the bar at the Lethe (Otis in shot), Dez running, Nell on the radio ("Parish drop by midnight,
+  Dez. Don't stop for anything." "When have I ever stopped?"), and the front wheel going out from under him at 11:45.
+- **The death page is the death.** Its second and third panels introduced Mr. Tally and 11:48 just before the scene
+  that introduces Mr. Tally at 11:48. Now it is one panel: three shots, 11:47, Halloran Alley.
+- **Less on screen at once.** "The Parish Drop" comes up while Dez gets off the road, not over the run to the alley.
+  The camera tip waits until after 11:48 instead of landing on the three-second run with Nell on the radio. After
+  waking, the next tip waits for the chapter title to go.
+- Timeline now, tapping quickly: control on the street at 38 s, dead at 42 s, Mr. Tally at 53 s, back in hand at 78 s,
+  the first fight at 83 s. At reading pace, roughly half again.
+- The cold open's lines were renumbered (it has more of them); no recordings existed yet. The voice script is 107 lines.
+
 ## v0.39.0 (Nov 29 2026): the banter scenes
 
 - **Three old friends, cut between them properly.** The first time Dez talks to each, the conversation is a cinematic,

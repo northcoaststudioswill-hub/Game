@@ -22,7 +22,7 @@
   "id": "fri.open.03",
   "who": "vo",
   "name": "DEZ (NARRATING)",
-  "text": "That's the Lethe. Otis Greer has been pouring there since before I was born. I have never once seen him charge me. I have never once asked why.",
+  "text": "Tonight it was a satchel, left behind the bar at the Lethe for a courier. Paid in advance.",
   "when": "",
   "note": ""
  },
@@ -31,7 +31,7 @@
   "id": "fri.open.04",
   "who": "vo",
   "name": "DEZ (NARRATING)",
-  "text": "Dez Calloway. Kestrel Couriers. Eleven years, no complaints, two speeding tickets. Both on a bicycle.",
+  "text": "Nobody pays in advance. Otis didn't charge me for the drink, either. Two miracles in one night. I should have known.",
   "when": "",
   "note": ""
  },
@@ -40,7 +40,7 @@
   "id": "fri.open.05",
   "who": "vo",
   "name": "DEZ (NARRATING)",
-  "text": "I carry things. I don't open them. You'd be amazed how far that gets you in this town.",
+  "text": "Dez Calloway. Kestrel Couriers. Eleven years, no complaints, two speeding tickets. Both on a bicycle.",
   "when": "",
   "note": ""
  },
@@ -49,16 +49,52 @@
   "id": "fri.open.06",
   "who": "vo",
   "name": "DEZ (NARRATING)",
-  "text": "In sixteen minutes, somebody is going to shoot me in that alley.",
+  "text": "I carry things. I don't open them. That's the whole job.",
   "when": "",
   "note": ""
  },
  {
   "scene": "fri.open",
   "id": "fri.open.07",
+  "who": "nell",
+  "name": "NELL - DISPATCH",
+  "text": "Parish drop by midnight, Dez. Don't stop for anything.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "fri.open",
+  "id": "fri.open.08",
+  "who": "hero",
+  "name": "DEZ",
+  "text": "When have I ever stopped?",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "fri.open",
+  "id": "fri.open.09",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "In a few minutes, somebody is going to shoot me in that alley.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "fri.open",
+  "id": "fri.open.10",
   "who": "vo",
   "name": "DEZ (NARRATING)",
   "text": "I'd like to tell you I saw it coming. I'd like to tell you a lot of things.",
+  "when": "",
+  "note": ""
+ },
+ {
+  "scene": "fri.open",
+  "id": "fri.open.11",
+  "who": "vo",
+  "name": "DEZ (NARRATING)",
+  "text": "I stopped anyway. Not my idea. Something took the front wheel clean out from under me.",
   "when": "",
   "note": ""
  },
