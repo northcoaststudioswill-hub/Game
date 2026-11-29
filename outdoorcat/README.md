@@ -43,7 +43,13 @@ to it (2 seconds); left 45 seconds, it wakes up at home and its loot is gone. Ru
 shelter) or home: that cat is done for the trip, and its view says so. When everybody is done the trip ends,
 with a line for each cat, and A goes again with the same players. Two cats sitting still side by side groom
 each other back to health. Loot and XP go to the one household stash:
-it is one street. Animal control strikes and the third-strike ending are single player only.
+it is one street. TEAM JOBS: every party trip one neighbor asks the team for something one cat cannot do alone,
+in turn: DISTRACT AND GRAB (Mama: a loose dog is lying on Bean's bunny in Grove Park; nobody can take it while he is
+on it, so one cat gets him worked up and leads him off while another grabs it and runs it to Mama's porch), HEAVY
+HAUL (Ranger: a sack of birdseed at the plaza only moves while two cats push it together; push it to the Grove Park
+shelter), CORNER THE RAT (Gas Guy: a rat faster than any cat; a swipe on your own only scares it, two cats closing in
+at once catch it). A job is +100 team score, XP and the neighbor's thanks; what the cats bring home adds to it. The
+team score shows at the end of each trip and in the lobby. Animal control strikes and the third-strike ending are single player only.
 
 ## The loop
 
@@ -264,6 +270,7 @@ src/scenes.js    camera and 3D drawing
 src/traffic.js   cars, buses, trucks, bikes, police, people, accidents on the traced road network
 src/heat.js      heat (wanted level), deadly traffic, people who fight back
 src/menu.js      the splash, title, main menu, settings, credits and the Play Together lobby
+src/teamjobs.js  Play Together team jobs and the team score
 src/couch.js     Play Together: players, split screen, per-cat state, revives, the party end screen
 src/indoors.js   the thrift store, the kitchen, their doors and staff; Will and Erin's house
 src/loot.js      new finds and places to look, yard sales, buried things, the fifteen treasures and their sets
@@ -313,6 +320,7 @@ node test/indoors.js  the thrift door, shoplifting and being carried out, the ki
 node test/loot.js     new spots, buried things (hidden, sniffed, dug), a treasure home and back if lost, a set reward,
                       a yard sale with sellers watching, the Crow pointing at a treasure
 node test/weather.js  the calendar, snow (prints, slow yards, cars sliding), fog, Halloween, the Crow's tip, grooming
+node test/teamjobs.js the bunny under the dog, the birdseed only two can push, the rat only two can catch, team score
 node test/party.js    splash, menu, settings, credits, lobby (two keyboards join, pick houses), each keyboard moves
                       its own cat, revive, home on your own porch, the trip ending, back to the lobby, 3 and 4 players
 node test/goodcat.js  mice bolt, stalking catches one, rats cheered, reputation vs heat, shoes, the street vouching, a lost cat home

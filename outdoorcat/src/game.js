@@ -168,7 +168,7 @@ const farness=(x,y)=>RUN&&RUN.M.home?clamp((Math.hypot(x-RUN.M.home.x,y-RUN.M.ho
 function rollTable(tb,lucky,far){far=far||0;let tot=0;const w=tb.map(e=>{const r=ITEMS[e[0]].r;let k=e[1]*(lucky&&r>0?1.6:1)*(r===0?1-far*.55:1+far*(r===2?3:1.4));tot+=k;return k});let r=Math.random()*tot;for(let i=0;i<tb.length;i++){r-=w[i];if(r<=0)return tb[i][0]}return tb[0][0]}
 
 /* ---- fighting ---- */
-function hurtFoe(e,n,src){if(e.dead)return;const F=FOES[e.kind];let crit=false;
+function hurtFoe(e,n,src){if(e.dead)return;if(ratAlone(e))return;const F=FOES[e.kind];let crit=false;
  if(!e.al&&src==='claw'){n*=catStats().ambush;crit=true;ftxt(e.x,e.y-4,'AMBUSH!','#ffd94d')}
  if(e.snare>0)n*=has('trapper')?2:1.5;
  if((src==='claw'||src==='pounce')&&!F.prey)crime(.3,e.x,e.y,'fight',['LOOK AT THAT CAT GO!','WHOA, CAT FIGHT!','STOP THAT!'][(Math.random()*3)|0]);
@@ -397,8 +397,8 @@ function raidStep(dt,W){const M=RUN.M,s=catStats();if(W){RUN.t+=dt;if(RUN.shake>
  if(W)for(const t of RUN.traps)if(t.arm>0)t.arm-=dt;RUN.traps=RUN.traps.filter(t=>!t.used);
  /* things on the ground: they hop out of the bin, then you walk over them */
  for(const d of RUN.drops){if(d.t<.35){if(W){d.t+=dt;const u=Math.min(1,d.t/.35);d.x=lerp(d.x,d.tx,u*.3);d.y=lerp(d.y,d.ty,u*.3)}continue}
-  {const dd=Math.hypot(d.x-C.x,d.y-C.y);if(dd<34&&dd>1&&RUN.pack.length<s.pack&&!C.down){d.x+=(C.x-d.x)/dd*120*dt;d.y+=(C.y-d.y)/dd*120*dt}} /* close enough: it comes to you */
-  if(Math.hypot(d.x-C.x,d.y-C.y)<11&&!C.down){if(RUN.pack.length<s.pack){d.got=true;RUN.pack.push(d.it);insideTook(d.it);ftxt(C.x,C.y-6,ITEMS[d.it].n,ITEMS[d.it].c);snd(880,.05,1320,'triangle',.035)}
+  {const dd=Math.hypot(d.x-C.x,d.y-C.y);if(dd<34&&dd>1&&RUN.pack.length<s.pack&&!C.down&&!guarded(d)){d.x+=(C.x-d.x)/dd*120*dt;d.y+=(C.y-d.y)/dd*120*dt}} /* close enough: it comes to you */
+  if(Math.hypot(d.x-C.x,d.y-C.y)<11&&!C.down&&!guarded(d)){if(RUN.pack.length<s.pack){d.got=true;RUN.pack.push(d.it);insideTook(d.it);ftxt(C.x,C.y-6,ITEMS[d.it].n,ITEMS[d.it].c);snd(880,.05,1320,'triangle',.035)}
    else{/* full: trade up. The cheapest thing you carry is spat out for anything worth more */
     let mi=-1;for(let i=0;i<RUN.pack.length;i++)if(!ITEMS[RUN.pack[i]].q&&(mi<0||ITEMS[RUN.pack[i]].v<ITEMS[RUN.pack[mi]].v))mi=i;
     if(mi>=0&&(d.q||ITEMS[d.it].v>ITEMS[RUN.pack[mi]].v)){const old=RUN.pack[mi];RUN.pack[mi]=d.it;d.got=true;ftxt(C.x,C.y-6,ITEMS[d.it].n,ITEMS[d.it].c);snd(880,.05,1320,'triangle',.035);RUN.drops.push({it:old,x:C.x-C.ax*14,y:C.y-C.ay*14,t:9})}

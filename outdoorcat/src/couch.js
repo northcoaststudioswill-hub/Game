@@ -58,11 +58,12 @@ function partyStart(seats){raidStart();RUN.party=true;PARTY=[];CUR=null;const M=
  C=C0;CUR=null;useP(PARTY[0]);
  /* a sharper picture to cut up */
  cv.height=360;cv.width=Math.min(1100,Math.round(360*RN.asp));
- say(PARTY.length+' CATS OUT. HOME BY DARK, EVERYBODY.',3,'#ffffff')}
+ teamStart();say(PARTY.length+' CATS OUT. HOME BY DARK, EVERYBODY.',3,'#ffffff')}
 function partyUpdate(dt){for(const p of PARTY)p.in=readDev(p.dev);
  let first=true;
  for(const p of PARTY){if(p.out||p.c.down)continue;useP(p);IN=p.in;raidStep(dt,first);first=false;if(state!=='raid')return}
  if(first){/* nobody standing: the street keeps going, the downed are out */for(const p of PARTY)if(!p.out){p.out='ko';p.lost=p.s.pack.length}}
+ teamUpdate(dt);
  /* helping each other up */
  for(const p of PARTY){if(p.out||!p.c.down)continue;p.downT+=dt;const help=PARTY.some(q=>q!==p&&!q.out&&!q.c.down&&Math.hypot(q.c.x-p.c.x,q.c.y-p.c.y)<22);
   if(help){p.rev+=dt;if(p.rev>=2.2){const was=CUR;useP(p);C.down=false;C.hp=Math.round(catStats().hp*.35);C.inv=2;RUN.rings.push({x:C.x,y:C.y,r:30,t:.5,c:p.c.col});useP(was);p.rev=0;p.downT=0;say(p.look.name+' IS BACK UP',2,p.c.col);snd(660,.1,990,'triangle',.04)}}
@@ -81,7 +82,7 @@ function partyHome(){const p=CUR;let val=0;const FD=SV.stats.found||(SV.stats.fo
  const trL=[];for(const it of RUN.pack){if(ITEMS[it].q){misCount('find',it);nbFound(it)}else if(ITEMS[it].tr)trL.push(it);else{FD[it]=(FD[it]||0)+1;SV.stash[it]=(SV.stash[it]||0)+1}val+=ITEMS[it].v}trBank(trL);
  p.val=val;p.n=RUN.pack.length;RUN.pack=[];p.out='home';C.cheer=1.1;addXP(val);misCount('extract');SV.stats.home++;svSave();
  say(p.look.name+' MADE IT HOME'+(p.n?' WITH '+p.n+' THING'+(p.n>1?'S':''):''),3,p.c.col);snd(523,.1,0,'triangle');setTimeout(()=>snd(784,.16,0,'triangle'),110)}
-function partyEnd(){if(state==='pend')return;RUN.pres=PARTY.map(p=>({name:p.look.name,col:p.c.col,out:p.out,by:p.by,val:p.val,n:p.n,lost:p.lost||0}));RUN.xpParty=RUN.xp;svSave();state='pend';RUN.endT=0;snd(392,.2,0,'triangle',.05)}
+function partyEnd(){if(state==='pend')return;RUN.pres=PARTY.map(p=>({name:p.look.name,col:p.c.col,out:p.out,by:p.by,val:p.val,n:p.n,lost:p.lost||0}));RUN.xpParty=RUN.xp;RUN.teamScore=teamEnd();svSave();state='pend';RUN.endT=0;snd(392,.2,0,'triangle',.05)}
 function partyQuit(){const was=CUR;for(const p of PARTY)if(!p.out){p.out='quit';p.lost=(p===CUR?RUN.pack:p.s.pack).length}partyEnd()}
 function partyLeave(){C=C0;for(const k of['look','exts','homeX','homeY','house','seat','col'])delete C0[k];CUR=null;PARTY=[];layout();for(const s of LOBBY)s.ready=false;state='lobby';holdRepeat()}
 
@@ -99,7 +100,7 @@ function drawCats(){if(!coop())return drawCat(true);const keep=C;for(const p of 
 function partyHud(){const V=views(PARTY.length),FW=VW,FH=VH,keep=CUR,vp=RN.vp;
  PARTY.forEach((p,i)=>{const v=V[i],px=v[0]*FW,py=v[1]*FH,pw=v[2]*FW,ph=v[3]*FH,k=Math.min(1,ph/250,pw/330);useP(p);if(p.vp)RN.vp=p.vp;
   hx.save();hx.setTransform(hudS*k,0,0,hudS*k,px*hudS,py*hudS);VW=pw/k;VH=ph/k;hx.beginPath();hx.rect(0,0,VW,VH);hx.clip();
-  HUDDEV=p.dev;if(!p.out)hudRaid();HUDDEV=null;partyTags(p);
+  HUDDEV=p.dev;if(!p.out){hudRaid();teamHud()}HUDDEV=null;partyTags(p);
   /* who this is */
   r(p.c.col,0,VH-14,tw(p.look.name,1)+12,14);text(p.look.name,6,VH-12,1,'#120a18',null);
   if(p.out){r('rgba(8,12,20,.7)',0,0,VW,VH);const T={home:['HOME SAFE','#a8f080'],ko:['OUT COLD','#ff8a7a'],vet:['AT THE VET','#ff6a5a'],caught:['AT THE SHELTER','#ff8a7a'],quit:['WENT HOME','#c8c8d0']}[p.out];
@@ -121,6 +122,7 @@ function hudPartyEnd(){const R0=RUN.pres||[];r('rgba(14,18,26,.86)',0,0,VW,VH);c
  for(const p of R0){panel(x,y,W0,30,'#16202c',p.col);text(p.name,x+10,y+5,2,p.col,null);
   const T={home:'HOME · '+(p.n||0)+' THINGS · +'+(p.val||0)+' XP',ko:'OUT COLD · LOST '+p.lost,vet:'HIT BY '+(VNAME[p.by]||'A CAR')+' · THE VET',caught:'ANIMAL CONTROL · THE SHELTER',quit:'WENT HOME EARLY'}[p.out]||'';
   rtext(T,x+W0-10,y+11,1,p.out==='home'?'#a8f080':'#ff8a7a',null);y+=36}
+ if(RUN.team)ctext('TEAM JOB: '+RUN.team.J.n+(RUN.team.done?' · DONE':' · NOT THIS TIME')+'   ·   TEAM SCORE +'+(RUN.teamScore||0)+'  (ALL TIME '+((SV.team||{}).score||0)+')',y-2,1,RUN.team.done?'#a8f080':'#ffd94d','#120a18'),y+=12;
  ctext('LEVEL '+SV.lvl+' · THE STREET STASH: '+Object.values(SV.stash).reduce((a,b)=>a+b,0)+' THINGS',y+10,1,'#c8d0e0','#120a18');
  if((RUN.endT||0)>.8&&((time*2)|0)%2)ctext(touchSeen?'TAP':bn('a')+'  PLAY AGAIN',VH-36,2,'#ffffff')}
 function partyEndUpdate(dt){RUN.endT=(RUN.endT||0)+dt;if(RUN.endT>.8&&(pressed('a')||pressed('start')))partyLeave()}

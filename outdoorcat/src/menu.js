@@ -80,7 +80,7 @@ function hudLobby(){r('rgba(8,10,18,.55)',0,0,VW,VH);logoText('PLAY TOGETHER',VW
   if(s.ready){r('rgba(40,80,40,.35)',x,y+12,w,h*.46-14);ctext('READY',y+h*.25,2,'#a8f080','#120a18',x+w/2)}}
  const n=LOBBY.length,rd=LOBBY.filter(s=>s.ready).length;
  ctext(n<2?'EVERY CONTROLLER IS A PLAYER: PRESS A TO JOIN (KEYS 1: Z · KEYS 2: , · PADS: A)':rd<n?rd+'/'+n+' READY · UP/DOWN PICK · LEFT/RIGHT CHANGE · B BACK':'EVERYBODY READY: PRESS A OR START',VH-24,1,n>=2&&rd===n?'#a8f080':'#ffe9c8','#120a18');
- if(!n)ctext('B: BACK TO THE MENU',VH-12,1,'#8d94a8','#120a18')}
+ if(!n)ctext('B: BACK TO THE MENU',VH-12,1,'#8d94a8','#120a18');if(SV.team&&SV.team.score)rtext('TEAM SCORE '+SV.team.score+' · JOBS '+SV.team.jobs,VW-10,12,1,'#ffd94d','#120a18')}
 /* their cats, turning, in the top of each panel */
 function sceneLobby(dt){sceneTitle(dt);const R0=lobbyRects(),W=cv.width,H=cv.height,fa=RN.asp;
  for(const s of LOBBY){const[x,y,w,h]=R0[s.seat],vx=Math.round(x/VW*W),vy=Math.round(H-(y+12+h*.46-14)/VH*H),vw=Math.round(w/VW*W),vh=Math.round((h*.46-14)/VH*H);if(vw<4||vh<4)continue;
