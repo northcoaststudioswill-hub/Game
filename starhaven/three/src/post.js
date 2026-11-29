@@ -1,0 +1,74 @@
+'use strict';
+// Starhaven (3D): the picture after the picture. The scene is drawn into a high-precision buffer, then:
+//  - bloom: everything brighter than the snow (glows, lamps, stars, the Eclipse's fire, additive light) is pulled
+//    out, blurred at half and quarter size, and laid back over the top, so light spills the way anime draws it;
+//  - depth of field, in staged shots only: what is far from the subject softens into a blurred copy;
+//  - an anime grade: a touch more saturation, shadows lifted toward violet, highlights warmed, a soft vignette and a
+//    fine moving grain. Then out to the screen in sRGB.
+// It turns itself off on Smooth (and when Auto has had to give up shadows), and the plain render is used instead.
+(function (S) {
+  const G = S.gfx, P = G.post = { on: true, focus: 8, dof: 0, bloom: 0.42, threshold: 0.88 };
+  let rtScene, rtHalfA, rtHalfB, rtQA, rtQB, rtQC, quad, qScene, qCam, mats = {}, w0 = 0, h0 = 0, failed = false;
+  const VS = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
+  function mat(fs, uniforms) { return new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: fs, uniforms, depthTest: false, depthWrite: false }); }
+  function rt(w, h, depth) {
+    const t = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: !!depth });
+    if (depth) { t.depthTexture = new THREE.DepthTexture(w, h); t.depthTexture.type = THREE.UnsignedIntType; }
+    return t;
+  }
+  function setup() {
+    qScene = new THREE.Scene(); qCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); quad.frustumCulled = false; qScene.add(quad);
+    mats.down = mat('uniform sampler2D tex; uniform vec2 px; varying vec2 vUv; void main(){ vec3 c = texture2D(tex, vUv + px * vec2(-0.5,-0.5)).rgb + texture2D(tex, vUv + px * vec2(0.5,-0.5)).rgb + texture2D(tex, vUv + px * vec2(-0.5,0.5)).rgb + texture2D(tex, vUv + px * vec2(0.5,0.5)).rgb; gl_FragColor = vec4(c * 0.25, 1.0); }', { tex: { value: null }, px: { value: new THREE.Vector2() } });
+    mats.bright = mat('uniform sampler2D tex; uniform float th; varying vec2 vUv; void main(){ vec3 c = texture2D(tex, vUv).rgb; float l = max(c.r, max(c.g, c.b)); float k = smoothstep(th, th + 0.35, l); gl_FragColor = vec4(c * k, 1.0); }', { tex: { value: null }, th: { value: P.threshold } });
+    mats.blur = mat('uniform sampler2D tex; uniform vec2 dir; varying vec2 vUv; void main(){ vec3 c = texture2D(tex, vUv).rgb * 0.227027; c += texture2D(tex, vUv + dir * 1.3846).rgb * 0.316216; c += texture2D(tex, vUv - dir * 1.3846).rgb * 0.316216; c += texture2D(tex, vUv + dir * 3.2308).rgb * 0.070270; c += texture2D(tex, vUv - dir * 3.2308).rgb * 0.070270; gl_FragColor = vec4(c, 1.0); }', { tex: { value: null }, dir: { value: new THREE.Vector2() } });
+    mats.out = mat([
+      'uniform sampler2D tex, soft, bloomA, bloomB, depth; uniform float bloom, dof, focus, near, far, t, aspect;',
+      'varying vec2 vUv;',
+      'float lin(float d){ return near * far / (far - d * (far - near)); }',
+      'vec3 toSRGB(vec3 c){ c = max(c, 0.0); return mix(c * 12.92, 1.055 * pow(c, vec3(1.0/2.4)) - 0.055, step(0.0031308, c)); }',
+      'float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233)) + t) * 43758.5453); }',
+      'void main(){',
+      '  vec3 c = texture2D(tex, vUv).rgb;',
+      '  if (dof > 0.001) { float z = lin(texture2D(depth, vUv).r); float coc = clamp(abs(z - focus) / (focus * 1.1) - 0.2, 0.0, 0.75) * dof; c = mix(c, texture2D(soft, vUv).rgb, coc); }',
+      '  vec3 b = texture2D(bloomA, vUv).rgb * 0.6 + texture2D(bloomB, vUv).rgb * 0.9; c += b * bloom;',
+      // the grade: saturation, shadows toward violet, highlights toward warm, a gentle shoulder on the brightest
+      '  float l = dot(c, vec3(0.2126, 0.7152, 0.0722)); c = mix(vec3(l), c, 1.12);',
+      '  c += vec3(0.004, 0.001, 0.012) * (1.0 - smoothstep(0.0, 0.2, l)); c *= mix(vec3(1.0), vec3(1.035, 1.0, 0.955), smoothstep(0.5, 1.0, l));',
+      '  c = min(c, 1.0) + max(c - 1.0, 0.0) * 0.25;',
+      '  vec2 q = vUv - 0.5; q.x *= aspect; float v = smoothstep(0.95, 0.35, length(q)); c *= mix(0.86, 1.0, v); c = mix(c * vec3(0.96, 0.93, 1.02), c, v);',
+      '  vec3 o = toSRGB(c) + (hash(vUv * 731.0) - 0.5) * 0.022;',
+      '  gl_FragColor = vec4(o, 1.0);',
+      '}'].join('\n'), { tex: { value: null }, soft: { value: null }, bloomA: { value: null }, bloomB: { value: null }, depth: { value: null }, bloom: { value: P.bloom }, dof: { value: 0 }, focus: { value: 8 }, near: { value: 0.1 }, far: { value: 600 }, t: { value: 0 }, aspect: { value: 1 } });
+  }
+  function sizes() {
+    const R = G.renderer, s = new THREE.Vector2(); R.getDrawingBufferSize(s); const w = s.x, h = s.y; if (w === w0 && h === h0) return; w0 = w; h0 = h;
+    for (const t of [rtScene, rtHalfA, rtHalfB, rtQA, rtQB, rtQC]) if (t) { if (t.depthTexture) t.depthTexture.dispose(); t.dispose(); }
+    rtScene = rt(w, h, true); rtScene.samples = 4;   // linear light, high precision: glows can go past white and bloom
+    rtHalfA = rt(w >> 1, h >> 1); rtHalfB = rt(w >> 1, h >> 1); rtQA = rt(w >> 2, h >> 2); rtQB = rt(w >> 2, h >> 2); rtQC = rt(w >> 2, h >> 2);
+  }
+  function pass(m, target) { quad.material = m; G.renderer.setRenderTarget(target); G.renderer.render(qScene, qCam); }
+  function blur(src, tmp, w, h, k) { mats.blur.uniforms.tex.value = src.texture; mats.blur.uniforms.dir.value.set(k / w, 0); pass(mats.blur, tmp); mats.blur.uniforms.tex.value = tmp.texture; mats.blur.uniforms.dir.value.set(0, k / h); pass(mats.blur, src); }
+  P.render = function () {
+    const R = G.renderer;
+    if (!quad) setup(); sizes();
+    // where to focus: in a staged shot, on what the shot looks at; otherwise no depth of field at all
+    const cam = S.cam, cine = cam && cam.mode === 'cine' && cam.shot;
+    P.dof = S.damp(P.dof, cine ? 1 : 0, 4, 1 / 60); if (cine) P.focus = S.damp(P.focus, Math.max(1.5, G.camera.position.distanceTo(cam.shot.look)), 6, 1 / 60);
+    R.setRenderTarget(rtScene); R.render(G.scene, G.camera);
+    const w = rtScene.width, h = rtScene.height;
+    mats.down.uniforms.tex.value = rtScene.texture; mats.down.uniforms.px.value.set(1 / w, 1 / h); pass(mats.down, rtHalfA);   // half size
+    if (P.dof > 0.01) blur(rtHalfA, rtHalfB, w >> 1, h >> 1, 1.6);                                                              // the soft copy, for depth of field
+    mats.bright.uniforms.tex.value = rtHalfA.texture; mats.bright.uniforms.th.value = P.threshold; pass(mats.bright, rtQA);       // the light, at quarter size
+    blur(rtQA, rtQB, w >> 2, h >> 2, 1.0); blur(rtQA, rtQB, w >> 2, h >> 2, 2.2);                                              // wide and soft
+    mats.down.uniforms.tex.value = rtQA.texture; mats.down.uniforms.px.value.set(4 / w, 4 / h); pass(mats.down, rtQB); blur(rtQB, rtQC, w >> 2, h >> 2, 4.0); blur(rtQB, rtQC, w >> 2, h >> 2, 6.0);   // an even wider halo
+    const u = mats.out.uniforms; u.tex.value = rtScene.texture; u.soft.value = rtHalfA.texture; u.bloomA.value = rtQA.texture; u.bloomB.value = rtQB.texture; u.depth.value = rtScene.depthTexture;
+    u.bloom.value = P.bloom; u.dof.value = P.dof; u.focus.value = P.focus; u.near.value = G.camera.near; u.far.value = G.camera.far; u.t.value = (S.now || 0) % 100; u.aspect.value = w / h;
+    pass(mats.out, null);
+  };
+  // drawing: through the post pipeline when the picture setting can afford it, plainly otherwise
+  const plain = G.render;
+  G.render = function () {
+    if (!P.on || failed || !G.q.shadows) return plain();
+    try { P.render(); } catch (e) { failed = true; console.warn('post off:', e); G.renderer.setRenderTarget(null); plain(); }
+  };
+})(window.SH);

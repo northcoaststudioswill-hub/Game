@@ -198,8 +198,7 @@ body.talking #touch { display: none !important; }
 #title button.big, #chapters button { border-radius: 10px; }
 #boss span { border-radius: 999px; overflow: hidden; } #boss b { border-radius: 999px; }
 /* the colour grade: a touch more saturation and a soft vignette, only when the picture setting can afford it */
-body:not(.lofi) #gl { filter: saturate(1.1) contrast(1.04); }
-body:not(.lofi) #stage::before { content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 1; background: radial-gradient(ellipse at 50% 45%, rgba(0,0,0,0) 55%, rgba(10,6,30,.28) 100%); }
+/* (the colour grade and vignette are now drawn in the picture itself: see src/post.js) */
 </style>
 </head>
 <body class="titling">

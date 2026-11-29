@@ -75,12 +75,12 @@
   }
   G.ink = function (mesh, w, col) {
     if (!mesh.geometry || !G.q.ink) return mesh;
-    const o = new THREE.Mesh(mesh.geometry, inkMat(w || 1, col || '#3a2840')); o.userData.isInk = true; o.raycast = () => {};
+    const o = new THREE.Mesh(mesh.geometry, inkMat(w || 1, col || (G.post && G.post.on ? '#22162c' : '#3a2840'))); o.userData.isInk = true; o.raycast = () => {};
     mesh.add(o); return mesh;
   };
   // the same for many copies of one shape drawn in one call (the pines): the outline shares their placements
   G.inkMany = function (im, w, col) {
-    if (!G.q.ink) return im; const o = new THREE.InstancedMesh(im.geometry, inkMat(w || 1, col || '#3a2840'), im.count); o.instanceMatrix = im.instanceMatrix; o.raycast = () => {}; o.frustumCulled = false; im.add(o); return im;
+    if (!G.q.ink) return im; const o = new THREE.InstancedMesh(im.geometry, inkMat(w || 1, col || (G.post && G.post.on ? '#22162c' : '#3a2840')), im.count); o.instanceMatrix = im.instanceMatrix; o.raycast = () => {}; o.frustumCulled = false; im.add(o); return im;
   };
   G.syncInkFog = function () { const f = G.scene.fog; for (const k in inks) { const u = inks[k].uniforms; u.fogColor.value.copy(f.color); u.fogNear.value = f.near; u.fogFar.value = f.far; } };
 

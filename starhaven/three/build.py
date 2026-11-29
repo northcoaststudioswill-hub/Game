@@ -13,6 +13,7 @@ ORDER = [
     'core.js',       # namespace, maths helpers, tuning numbers
     'faces.js',      # the hand-drawn portraits, shared with the 2D game
     'gfx.js',        # renderer, sky, fog, toon materials and ink outlines, quality
+    'post.js',       # bloom, depth of field in staged shots, the anime grade, vignette and grain
     'audio.js',      # synthesized sound and the wind
     'input.js',      # left thumb moves, right thumb looks, buttons act; keyboard and gamepad
     'rig.js',        # the cast: one walking figure, built and dressed per person, animated in code
@@ -20,6 +21,7 @@ ORDER = [
     'world.js',      # the ground: Hollowmere and the Winter Wood, collision, rays
     'decor.js',      # set dressing: lanterns, bunting, icicles, the stall, birches, berries, crystals, motes, glitter
     'starhaven.js',  # Starhaven, the Dusk city: the Lamp Road, its houses, the four dead lamps, the square and its wall
+    'sky.js',        # the far world: mountain layers, painted clouds, aurora, tinted by the hour
     'umbra.js',      # the Umbra: the cell, Caelum's cage, the Weighing's altars, the bridges over the void
     'dawn.js',       # the Dawnhold: built when she first arrives Above; its court, terrace, pavilion, gate; the Eclipse
     'actors.js',     # Wren, the people of Hollowmere, wolves, the low star

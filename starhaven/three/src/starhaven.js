@@ -134,6 +134,7 @@
       S.decor.inst(new THREE.BoxGeometry(0.3, 0.25, 0.9), '#4a3a3a', boxes);
       S.decor.inst(new THREE.CylinderGeometry(0.01, 0.02, 0.4, 3), '#6a5a5a', dead, { ink: false, cast: false });
       S.decor.inst(new THREE.BoxGeometry(0.7, 0.7, 0.7), '#5a4a5a', crates); }
+    S.sky.buildStar();
     // ash, falling
     { const n = 500, g = new THREE.BufferGeometry(), p = new Float32Array(n * 3); for (let i = 0; i < n; i++) { p[i * 3] = SX + (Math.random() - 0.5) * 40; p[i * 3 + 1] = Math.random() * 18; p[i * 3 + 2] = (Math.random() - 0.5) * 60; }
       g.setAttribute('position', new THREE.BufferAttribute(p, 3)); St.ash = new THREE.Points(g, new THREE.PointsMaterial({ color: '#a8a4b8', size: 0.08, transparent: true, opacity: 0.8, depthWrite: false })); St.ash.frustumCulled = false; scene.add(St.ash); }

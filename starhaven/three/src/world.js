@@ -218,7 +218,7 @@
     // drifting snow
     W.snow = makeSnow(); scene.add(W.snow);
     paintGround(pines);
-    S.decor.build();
+    S.decor.build(); S.sky.build();
   };
 
   // ---- the creek: thin ice everywhere but the fallen pine, once it is down
@@ -281,7 +281,7 @@
     }
     p.needsUpdate = true; tickTree(dt); S.decor.tick(dt, t); S.dawn.tick(dt, t);
     W.snow.visible = !W.inDawn(cam.z) && !W.inUmbra(cam.z) && !W.inStar(cam.x);   // no snow falls Above, or in the dark, or in Starhaven (ash does)
-    S.umbra.tick(dt, t); S.star.tick(dt, t);
+    S.umbra.tick(dt, t); S.star.tick(dt, t); S.sky.tick(dt, t);
     if (W.fallTree && W.fallTree.state === 'held') { const k = W.fallTree.knot; k.rotation.y += dt * 1.4; W.fallTree.gl.material.opacity = 0.55 + Math.sin(t * 4) * 0.25; }   // the ice on the knot glints
     for (const h of W.homes) if (h.userData.smoke) S.props.tickSmoke(h.userData.smoke, dt, t);
     W.horizon.userData.mat.uniforms.t.value = t;
