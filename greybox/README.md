@@ -252,6 +252,21 @@ means climbable. A label pops up as you enter each district.
 | Construction site | south-east | A climbable fence with a gate, an unfinished three-storey frame (climb the scaffolding, drop through the floor holes), a 25 m tower crane (climb the mast, walk the jib, jump to the hook block), shipping containers, girders and a sand heap |
 | Skyline row | east edge | A glass tower (36 m), a hotel with a drainpipe and balconies (26 m), a bank (40 m) and a parking garage (12 m) |
 
+**City life.**
+- **Traffic lights:** a 22 s cycle. The north-south streets go green first (9 s, then 2 s amber), then Cross Street.
+  Each light has a lamp that shows its colour.
+- **Traffic:** ten cars and a bus drive their lanes, keeping right. They queue and stop at red lights, and the bus runs
+  east along Cross Street. Drivers brake and honk for anyone in the road, but they react a third of a second late. Step
+  out close in front of a fast car and it hits you: the skeleton goes flying, and beasts, the Shiba and creatures get
+  thrown. Stand in a lane in plain view and the cars stop for you. Cars are solid, so you can jump on a stopped one.
+- **Pedestrians:** twenty people on a light 21-joint skeleton (no fingers or toes), drawn in two draw calls so phones
+  stay smooth. They walk round Downtown, the Back alley block and the park, and wait for the walk signal before
+  crossing at the crosswalks.
+- **How people react:**
+  - They run from the spider, the snake, the ocelot and from her in any beast form.
+  - They stop, face her and point when she transforms, glides, hangs by her tail or uses the Shiba's tail.
+  - They get knocked flat by cars, by her at a sprint, by thrown crates and balls, and by the wrecking ball, then get up again.
+
 **Built to be replaced.** Every city piece is made inside `piece(kind, name, ...)`, which puts its meshes in one
 group named `kind:name` (for example `building:Office tower`, `fire escape:Apartments fire escape`, `car:parked 3`,
 `tree:tree 93,6`) and lists it in `CITY.pieces` (`greybox.city.pieces` in the console). To dress the city, hide or
@@ -346,6 +361,8 @@ Everything is in `greybox.js`, in labelled sections:
   gallop); `airArm()` / `airLegs()` (jump shapes); emote poses are in `poseEmote()`
 - `PARTIAL SHIFTS` section – `SHIFT` (what is on), `WING_RAYS` (the wing bones), `updateShift()` (bone growth),
   `shiftGlide()` and `poseShift()`; jumps, sprint, landings and `tryGrab()` read `shiftK()` / `gripOn()`
+- `CITY LIFE` section – `LIGHTS` (the cycle), `LANES` and `updateTraffic()` (cars, braking, hits), `PEDS`,
+  `LOOPS` and `CROSSINGS` (where people walk), `updatePeds()` (their behaviour) and `posePed()` (their skeleton)
 - `CITY` section – `piece()`, `building()`, `fireEscape()`, `car()`, `bus()`, `lamp()`, `tree()` and `buildCity()` (the
   city layout); `WORLD` is the playable area
 - `MT` – the mount's speeds, jump, flight and swim numbers; `updateMount()` its movement; `poseMount()` its animation
