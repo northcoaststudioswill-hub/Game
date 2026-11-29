@@ -1,6 +1,6 @@
 // GOT NEXT — data: everything a designer would want to edit lives here.
 'use strict';
-const VERSION = '0.32.0';
+const VERSION = '0.33.0';
 // The brand in one place. Rename the game here and the title, signs, codes and docs strings follow.
 const BRAND = {
   name: 'GOT NEXT', a: 'GOT', b: 'NEXT', code: 'GN',
@@ -618,6 +618,16 @@ const CRIB = [
     { n: 'Not installed', d: '', cost: 0, rank: 0 },
     { n: 'Protein Printer', d: '+8 Stamina in every game.', cost: 900, rank: 1, k: 'stam', v: 8 },
     { n: 'Steak Fabricator', d: '+8 Stamina, +3 Strength in every game.', cost: 3600, rank: 3, k: 'stam2', v: 8 }] },
+  { id: 'lights', n: 'Court Lights', tiers: [
+    { n: 'Porch Light', d: 'One bulb and a moth.', cost: 0, rank: 0 },
+    { n: 'String Lights', d: 'Home games (HOST A RUN): +10% HC. People come by to watch.', cost: 800, rank: 1, k: 'homeVC', v: .10 },
+    { n: 'Stadium Poles', d: 'Home games: +22% HC. Four real poles over the court.', cost: 3200, rank: 3, k: 'homeVC', v: .22 },
+    { n: 'Showtime Rig', d: 'Home games: +35% HC. Brighter poles, and the rim glows.', cost: 7500, rank: 5, k: 'homeVC', v: .35 }] },
+  { id: 'board', n: 'Scoreboard', tiers: [
+    { n: 'Nothing', d: 'Keep score in your head. Everyone else does.', cost: 0, rank: 0 },
+    { n: 'Chalk Tally', d: 'Home games: +5% Respect. Shows your home record.', cost: 500, rank: 1, k: 'homeRep', v: .05 },
+    { n: 'LED Scoreboard', d: 'Home games: +12% Respect. Keeps the score live.', cost: 2600, rank: 3, k: 'homeRep', v: .12 },
+    { n: 'Jumbotron', d: 'Home games: +25% Respect. Up over the baseline, can be seen from the Block.', cost: 7000, rank: 5, k: 'homeRep', v: .25 }] },
   { id: 'trophy', n: 'Trophy Wall', tiers: [
     { n: 'Bare wall', d: '', cost: 0, rank: 0 },
     { n: 'Participation Shelf', d: '+6% HC from games.', cost: 1000, rank: 1, k: 'vc', v: .06 },

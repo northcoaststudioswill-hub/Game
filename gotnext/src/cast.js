@@ -140,6 +140,7 @@ function nexxCheck(res) {
 function uiErin() {
   uiDialog('AARON', pick(CAST_LINES.erin), [
     ['FARM SMOOTHIE (40 HC)', () => { if (S.vc < 40) { sfx('no'); return; } S.vc -= 40; S.boosts.push('smoothie'); save(); uiHud(); sfx('buy'); uiClose(); toast("AARON'S STAND", '+6 Stamina, +2 Strength next game. "A slow day is still a good day."'); }, '', S.vc < 40 || S.boosts.includes('smoothie')],
+    errOffer('erin'),
     ['Later'],
   ]);
 }

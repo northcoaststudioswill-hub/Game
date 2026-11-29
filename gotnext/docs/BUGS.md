@@ -14,6 +14,23 @@ Design questions from the same reviews, settled in 0.21: a 7'3" slasher's Dunk c
 off); OVR is three quarters the best 12 ratings plus a quarter of all 19 (weighted), so twelve 90s and seven 40s reads 88, not 92;
 a brand-new player gets RUN ONE NOW next to HIT THE BLOCK, straight into a Street 2v2. (Game length is decided: lucky 7, win by 2.)
 
+## Added (0.33.0) — THE BOOK, errands, the home court
+
+- **THE BOOK at THE LAB** (a new spot beside the Lab door). Your player on paper, like the old VIP
+  profiles: PROFILE (career line, W-L and per-game averages, by mode including home games and the roof, career highs),
+  SHOOTING (Sharpie's shot chart, splits by zone and by look), TENDENCIES (shot mix, drive side, catch-and-shoot vs off the
+  dribble, favourite moves, plays called; on defense block timing on time / early / late, steal tries that hit, lane jumps),
+  GAME LOG (last 40), SCOUTING (Sharpie's read plus a defensive read). A new career high is called out after the game.
+- **The Block reads your book.** Drive one way 65%+ of the time (10+ drives) and good defenders (AI level above 0.35, not in
+  RUCKUS) shade that hand, up to 0.38 m: "SITTING ON YOUR RIGHT". Mix it up and they can't.
+- **Errands.** SOY DOG SAL and AARON have work: GOT ANY WORK? in their menus, three a day each. Run a plate to someone on the
+  Block, find a ball that went over the fence (a column of light marks it) and bring it back, or hand out flyers to three
+  people. 70 / 90 / 110 HC and 8 / 10 / 12 Respect; fast work pays 40% more. The job shows on the map (JOB: ...).
+- **The home court.** Two new CRIB UPGRADES: Court Lights (string lights, stadium poles, a showtime rig with a glowing rim) and
+  a Scoreboard (chalk tally, LED, jumbotron; it shows your home record, and the live score in a home game). **HOST A RUN** on
+  your court: Street 2v2 or 3v3 at your rank's competition, on your surface and your hoop. Lights add up to +35% HC and the
+  board up to +25% Respect for home games. You come back to your crib after. Test: tests/lab33.mjs.
+
 ## Added (0.32.0) — block timing, smarts you earn, trash talk, celebrations
 
 - **Block timing.** A block counts when you are at the top of your jump (0.31 s up) as the ball leaves his hand: perfect timing

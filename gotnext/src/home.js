@@ -298,7 +298,7 @@ function buildCrib() {
   baseLights(scene, 0xffe0c8, 0x3a3050, 0xffd0a0, 1.45);
   for (const [x, z, c] of [[-16, 6, 0xffc880], [16, 11, 0xffc880], [0, 20, 0x7de3ff]]) { const l = new THREE.PointLight(c, 10, 16, 1.4); l.position.set(x, 3.6, z); scene.add(l); }
   const g2 = M(new THREE.PlaneGeometry(300, 300), toon('#26282e'), 0, -0.03, 0, scene); g2.rotation.x = -Math.PI / 2;
-  addCourt(scene, ['drive', 'black', 'show', 'wood'][fl], hp);
+  addCourt(scene, ['drive', 'black', 'show', 'wood'][fl], hp); homeCourtDress(scene, ct('lights'), ct('board'), false);      /* homecourt.js */
   skyline(scene, 30, 70, ['#ffc531', '#ffe9a8', '#33e0ff'], 10);
   // the yards (owned ones paved your way, the rest for sale), the court-side strips, the house
   LOTS.forEach((L, i) => L.zones.forEach(z => yard(z, LOOKS.ground[look.ground][1], i > (H.lot || 0), !V)));
@@ -316,6 +316,7 @@ function buildCrib() {
   spot(9.4, 14.6, 1.6, 'CRIB UPGRADES', () => uiCrib());
   spot(-4.5, 9.5, 1.8, 'DRILLS', () => uiDrills('crib'));
   spot(0, 6.5, 2.2, 'SHOOT AROUND', () => startPractice('free'));
+  spot(4.5, 9.5, 1.8, 'HOST A RUN (play here)', () => uiHostRun());
   } else spot(0, 21.2, 1.8, '♥ LIKE THIS CRIB (L)', () => likeCrib());
   spot(0, 22.6, 1.8, 'BACK TO THE BLOCK', () => enterWorld('hub', -12.4, 5.8, Math.PI / 2));
   // upgrade props, courtside

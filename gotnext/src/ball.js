@@ -45,12 +45,13 @@ function startMatch(cfg) {
   if (!keepBlock && !roof) skyline(scene, 34, 60, arcade ? ['#ff4fd8', '#33e0ff', '#ffc531'] : ['#ffc531', '#ffe9a8', '#33e0ff'], 30);
   if (!lot && !roof) billboard(scene, ADS[(MT.cfg.seed || 0) % ADS.length], -13, 7, -6, 0.5, 9, 5);
   if (!lot && !roof) billboard(scene, ADS[((MT.cfg.seed || 0) + 3) % ADS.length], 13, 7.5, -7, -0.5, 9, 5);
-  if (!lot && !roof) billboard(scene, arcade ? 'RUCKUS\nNO RULES\nNO REFUNDS' : (cfg.practice ? (cfg.practice === 'drill' ? (cfg.court === 'street' ? 'THE BLOCK\nPRACTICE' : 'HOME COURT\nPRACTICE') : cfg.practice === 'rack' ? 'MONEY RACK' : 'HOME COURT') : (cfg.mode.id === '1v1' ? 'THE LADDER\nONES' : 'THE CAGES\n' + cfg.tier.n)), 0, 9.5, -9, 0, 12, 4.5, arcade ? '#ff4fd8' : '#ffc531');
+  if (!lot && !roof) billboard(scene, arcade ? 'RUCKUS\nNO RULES\nNO REFUNDS' : (cfg.practice ? (cfg.practice === 'drill' ? (cfg.court === 'street' ? 'THE BLOCK\nPRACTICE' : 'HOME COURT\nPRACTICE') : cfg.practice === 'rack' ? 'MONEY RACK' : 'HOME COURT') : (cfg.crib ? S.name + "'S\nCOURT" : cfg.mode.id === '1v1' ? 'THE LADDER\nONES' : 'THE CAGES\n' + cfg.tier.n)), 0, 9.5, -9, 0, 12, 4.5, arcade ? '#ff4fd8' : '#ffc531');
   // spectators behind the baseline fence
   MT.fans = [];
   // atmosphere: four light poles over the court, light pooled on the ground, the day's weather, paper in the wind
   ambInit();
-  if (!lot) for (const [lx, lz] of [[-9.4, -2.2], [9.4, -2.2], [-9.4, 13], [9.4, 13]]) {
+  if (cfg.crib) MT.home = homeCourtDress(scene, cfg.crib.lt, cfg.crib.bd, true);      /* your crib: your lights, your board */
+  if (!lot && !cfg.crib) for (const [lx, lz] of [[-9.4, -2.2], [9.4, -2.2], [-9.4, 13], [9.4, 13]]) {
     M(cyl(0.1, 0.13, 8.5, 6), toon('#2a2c33'), lx, 4.25, lz, scene); const hx = lx * 0.93, hz = lz < 0 ? lz + 0.3 : lz - 0.3; M(box(1.2, 0.4, 0.5), toon('#2a2c33'), hx, 8.6, hz, scene);
     glow(hx, 8.45, hz, arcade ? 0xffb8f0 : 0xfff2dc, 4, null, 0.85); beam(hx, 8.4, hz, lx * 0.45, 0, lz < 0 ? 2 : 8, arcade ? 0xffb8f0 : 0xfff2c8, 3.2, 0.05, 8); pool(lx * 0.5, lz < 0 ? 1.5 : 9, arcade ? 0xff8ff0 : 0xffe9c0, 7, 7, 0.16);
   }
@@ -355,7 +356,7 @@ function selfOop(p) {
 }
 // how well a jump was timed for a block: 1 at the top of the jump (0.31 s up), 0 a quarter second either side
 function blockTiming(o) { return o.st === 'jump' ? clamp(1 - Math.abs(o.t - 0.31) / 0.26, 0, 1) : 0; }
-function timingTxt(o, tm) { if (MT.time - (o.tmTxt || -9) < 1) return; o.tmTxt = MT.time; if (tm < 0.45) floatTxt(o, o.t < 0.31 ? 'JUMPED EARLY' : 'JUMPED LATE', '#8d8d99'); }
+function timingTxt(o, tm) { if (MT.time - (o.tmTxt || -9) < 1) return; bookJump(o, tm, false); o.tmTxt = MT.time; if (tm < 0.45) floatTxt(o, o.t < 0.31 ? 'JUMPED EARLY' : 'JUMPED LATE', '#8d8d99'); }
 function blocked(p, o, tm) {
   if (typeof vipBlocked === 'function') vipBlocked(p);
   tm = tm === undefined ? blockTiming(o) : tm;
@@ -375,7 +376,7 @@ function blocked(p, o, tm) {
   call(nm, o.b.name + (how === 'tip' ? ' · tipped to ' + mate.b.name : ''), '#33e0ff', 1.1); sfxM('block'); addBrav(o, behind || how === 'pin' ? 0.22 : 0.15); MT.slow = behind || how === 'pin' ? 0.4 : 0.25; if (fin) { p.finish.done = true; p.finish.blocked = true; p.bumpT = 0.3; p.bumpX = -0.3; p.bumpZ = rnd(-0.15, 0.15); }
   if (behind && o.mine) MT.bonusRep = (MT.bonusRep || 0) + 4;
   crowdReact('block', o.team); B.rebound = false; o.tauntT = 1.3; floatTxt(o, how === 'pin' ? 'MINE' : pick(['GET THAT OUT', 'PACKED', 'NOT IN HERE', 'SEND IT BACK']), '#33e0ff'); if (MT.net === 'host') netEv({ k: 'ta', i: o.i });
-  bigPlay(o, 'block');
+  bigPlay(o, 'block'); if (o.user) bookJump(o, tm, true);
 }
 function finishRange(p) { return MT.arcade ? 5.6 : 2.5 + nAtt(p, 'vert') * 0.6 + 0.25 * bt(p, 'gravity'); }
 // who is in the way of this finish: the opponent most in the lane between you and the rim (or waiting under it).
@@ -646,9 +647,9 @@ function resolveSteal(p) {
   const sc = stealChance(p, h), ch = sc.ch;
   if (p.user && sc.reach > 0.9) floatTxt(p, 'REACHED', '#8d8d99');
   if (Math.random() < ch) {
-    p.stats.stl++; rkAdd(p.team, 8); bigPlay(p, 'steal'); if (h.st === 'shoot' || h.st === 'finish' || h.st === 'hop') { h.st = 'free'; h.y = 0; h.rig.extraYaw = 0; } give(p); changePoss(p.team); crowdReact('steal', p.team); call(sc.tag === 'poke' ? 'POKED FROM BEHIND' : sc.tag === 'rip' ? 'RIPPED AT THE GATHER' : pick(CALLS.steal), p.b.name, '#33e0ff', 1); p.stats[sc.tag || 'reach'] = (p.stats[sc.tag || 'reach'] || 0) + 1; sfxM('steal'); addBrav(p, 0.15); say(p, 'd');
+    p.stats.stl++; rkAdd(p.team, 8); bigPlay(p, 'steal'); bookSteal(p, true); if (h.st === 'shoot' || h.st === 'finish' || h.st === 'hop') { h.st = 'free'; h.y = 0; h.rig.extraYaw = 0; } give(p); changePoss(p.team); crowdReact('steal', p.team); call(sc.tag === 'poke' ? 'POKED FROM BEHIND' : sc.tag === 'rip' ? 'RIPPED AT THE GATHER' : pick(CALLS.steal), p.b.name, '#33e0ff', 1); p.stats[sc.tag || 'reach'] = (p.stats[sc.tag || 'reach'] || 0) + 1; sfxM('steal'); addBrav(p, 0.15); say(p, 'd');
   } else {
-    stx(h, 'keep'); p.slowT = 0.4 - 0.05 * bt(p, 'repo'); p.cool = 1.3; p.bumpT = 0.3; p.bumpX = 0.3; p.bumpZ = 0;
+    stx(h, 'keep'); bookSteal(p, false); p.slowT = 0.4 - 0.05 * bt(p, 'repo'); p.cool = 1.3; p.bumpT = 0.3; p.bumpX = 0.3; p.bumpZ = 0;
     if (h.reachSaw && h.reachBy === p) { p.slowT += 0.18; if (h.user) floatTxt(h, 'PROTECTED', '#7de3ff'); addBrav(h, 0.02); }      /* reached at air: he is off balance and the lane is there */
     const hf = [Math.sin(h.face), Math.cos(h.face)], dh = dist(h, p) || 1, behind = ((p.x - h.x) * hf[0] + (p.z - h.z) * hf[1]) / dh < -0.3, spam = Math.max(0, (p.reach || []).length - 1);
     const fch = (0.035 + 0.08 * spam + (sc.reach > 0.9 ? 0.12 : 0) + (behind ? 0.15 : 0)) * (1 - nAtt(p, 'steal') * 0.4) * (1 - 0.15 * bt(p, 'repo')) * (1 - 0.15 * bt(p, 'hardhat')) * (1 - px(p, 'whistle'));
@@ -697,7 +698,7 @@ function canCancel(p) {
 const PLAYS = { iso: 'ISO', pnr: 'PICK & ROLL', cut: 'CUTTER' };
 function callPlay(p, k) {
   const M_ = MT; if (!M_ || M_.phase !== 'live' || M_.off !== p.team || M_.reel || M_.drill || !PLAYS[k]) return false;
-  const mates = M_.P.filter(q => q.team === p.team && q !== p && !q.user);
+  bookPlay(p, k); const mates = M_.P.filter(q => q.team === p.team && q !== p && !q.user);
   if (!mates.length) { floatTxt(p, 'NOBODY TO RUN IT WITH', '#ff8a1f'); return false; }
   const P_ = M_.play = { team: p.team, k, by: p, t: k === 'cut' ? 6 : 9, at: M_.time };
   if (k === 'cut') { const bx = M_.B.holder ? M_.B.holder.x : M_.B.pos.x, sc = q => att(q, 'dunk') + att(q, 'layup') + (q.x * bx < 0 ? 25 : 0) - (q === M_.B.holder ? 99 : 0); P_.cutter = mates.slice().sort((m, n) => sc(n) - sc(m))[0]; P_.cutter.ai.playCut = 0.45; }
@@ -1059,6 +1060,8 @@ function aiThink(p, dt) {
       if (far < 7) { gap += (1.25 - gap) * iq; shade += (0.14 - shade) * iq; } else { gap += (2.7 - shooter * 0.9 - gap) * iq; shade += (0.40 - shade) * iq; }
       if (m.fire) gap = Math.min(gap, 1.2); gap = Math.min(gap, Math.max(0.8, md - 0.9)); }
     let tx = a.mx - a.mx / md * gap, tz = a.mz - a.mz / md * gap;
+    // THE BOOK: the good ones have heard which hand you go to, and sit on it
+    if (onBall && m.vipSide && L > 0.35 && !MT.arcade) { const ml = Math.hypot(m.x, m.z) || 1, w = 0.38 * Math.min(1, (L - 0.35) * 2.5); tx += (m.z / ml) * m.vipSide * w; tz += (-m.x / ml) * m.vipSide * w; if (!m.vipTold && m.user && dist(p, m) < 2.2) { m.vipTold = true; floatTxt(p, m.vipSide > 0 ? 'SITTING ON YOUR RIGHT' : 'SITTING ON YOUR LEFT', '#ff8a1f'); } }
     // he is running at you: play where he is going, not where he was. Cut off the line to the rim, earlier the better you read it
     if (onBall && m.sprinting && L > 0.4) { const w = clamp((L - 0.4) / 0.4, 0, 1), lead = 0.26 + L * 0.06, px0 = m.x + m.vx * lead, pz0 = m.z + m.vz * lead, pl = Math.hypot(px0, pz0) || 1; tx += (px0 - px0 / pl * Math.min(gap, pl * 0.5) - tx) * w; tz += (pz0 - pz0 / pl * Math.min(gap, pl * 0.5) - tz) * w; }
     if (!onBall && h) { tx += (h.x - tx) * shade; tz += (h.z - tz) * shade; }
@@ -1091,7 +1094,7 @@ function matchStep(dtReal) {
   if (M_.net === 'guest') return netGuestStep(dtReal);
   if (M_.cfg.lot && IN[0].aP && !M_.over && M_.me) { M_.cfg.lot.at = [M_.me.x, M_.me.z, M_.me.face]; M_.over = true; quitMatch(); return; }      /* the back lot: A puts the ball down, you are back on the Block where you stand */
   let dt = dtReal; if (M_.hitStop > 0) { M_.hitStop -= dtReal; dt *= 0.06; } else if (M_.slow > 0) { M_.slow -= dtReal; dt *= 0.35; }
-  M_.time += dt; const B = M_.B; if (IN[0].talkE) { IN[0].talkE = false; if (M_.me && !M_.reel) talkTry(M_.me); } hlStep(dtReal); bubStep(dtReal); if (M_.me && typeof vipTick === 'function') vipTick(M_.me); if (M_.block) blockBackdropStep(dt);
+  M_.time += dt; const B = M_.B; if (M_.home) homeBoardTick(); if (IN[0].talkE) { IN[0].talkE = false; if (M_.me && !M_.reel) talkTry(M_.me); } hlStep(dtReal); bubStep(dtReal); if (M_.me && typeof vipTick === 'function') vipTick(M_.me); if (M_.block) blockBackdropStep(dt);
   // phases
   if (M_.phase === 'check') { M_.pt -= dt; if (M_.pt <= 0) { M_.phase = 'live'; sfxM('whistle'); } }
   if (!M_.introDone && M_.phase === 'check' && M_.pt < 1.5 && !M_.practice && !M_.drill) { M_.introDone = true; for (const q of M_.P) if (q.team !== M_.me.team) floatTxt(q, (q === M_.me.man ? 'YOUR MAN · ' : '') + 'OVR ' + ovrOf(q.A) + (q.pers && q.pers[0] ? ' · ' + q.pers[0].n : ''), q === M_.me.man ? '#f2c14e' : '#ece9e2'); }      /* who you are up against */

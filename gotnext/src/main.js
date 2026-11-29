@@ -82,11 +82,12 @@ function launchGame(m, tier, st) {
   twoPlayer = st.p2 !== 'off';
   const boosts = S.boosts.slice(); S.boosts = []; save();
   const cfg = { mode: m, tier, teams: [t0, t1], boosts, ball: S.worn.ball, seed: Math.floor(Math.random() * 8), firstOff: Math.random() < 0.6 ? 0 : 1, p2: st.p2, roof: !!st.roof };
+  if (st.crib) { cfg.court = HOME_STYLES[cribTier('floor')] || 'drive'; cfg.hoopTier = cribTier('hoop'); cfg.crib = { lt: cribTier('lights'), bd: cribTier('board') }; }      /* a run at your crib (homecourt.js) */
   cfg.onEnd = res => finishGame(res, m, tier, st, cfg);
   uiClose(); document.body.dataset.state = 'match'; startMatch(cfg); uiHud();
 }
 function finishGame(res, m, tier, st, cfg) {
-  twoPlayer = false; const gate = MODES.indexOf(m); if (st && st.roof) enterWorld('ave', AVE.roof[0], AVE.roof[1] + 1.6, 0); else enterWorld('pit', gate >= 0 ? pitDoorX(gate) : 0, gate >= 0 ? -1.6 : 5.2, Math.PI);
+  twoPlayer = false; const gate = MODES.indexOf(m); if (st && st.roof) enterWorld('ave', AVE.roof[0], AVE.roof[1] + 1.6, 0); else if (st && st.crib) enterWorld('crib', 4.5, 11.5, Math.PI); else enterWorld('pit', gate >= 0 ? pitDoorX(gate) : 0, gate >= 0 ? -1.6 : 5.2, Math.PI);
   if (res.quit) { if (res.lost) toast('CONNECTION LOST', 'The other player dropped. No harm, no pay.'); else toast('FORFEIT', 'No HC. No Respect. The park saw that.'); return; }
   const s = res.stats, L = S.life, notes = [];
   sponGame(res);      /* spon.js: count it for the sponsor's weekly goals */
@@ -98,6 +99,7 @@ function finishGame(res, m, tier, st, cfg) {
   let rep = (res.win ? 45 : 12) * tier.mult + s.pts + s.ast * 2 + s.stl * 2 + s.blk * 2 + s.ankles * 3 + res.bonusRep;
   { const pr = persFx('rep'); if (pr) { rep *= 1 + pr; notes.push(`Personality +${Math.round(pr * 100)}% Respect`); } }
   const rm = (ORIGIN[S.build.origin].k === 'rep' ? 0.15 : 0) + cribFx('rep'); if (rm) { rep *= 1 + rm; notes.push(`+${Math.round(rm * 100)}% Respect`); }
+  if (st && st.crib) { const hv = cribFx('homeVC'), hr = cribFx('homeRep'); if (hv) { vc *= 1 + hv; notes.push(`Home lights +${Math.round(hv * 100)}% HC`); } if (hr) { rep *= 1 + hr; notes.push(`Home scoreboard +${Math.round(hr * 100)}% Respect`); } }
   if (res.shutout && res.win) { rep += 40; notes.push('SKUNK: +40 Respect'); }
   if (evOn('bucket')) { vc *= 1.25; notes.push('BUCKET BONANZA +25% HC'); }
   if (cfg.bonus) { const bo = cfg.bonus(res); if (bo) { vc += bo.vc; rep += bo.rep || 0; notes.push(bo.note); } }
@@ -120,6 +122,7 @@ function finishGame(res, m, tier, st, cfg) {
   for (const k of ['pts', 'ast', 'reb', 'stl', 'blk', 'ankles', 'greens', 'dunks', 'threes', 'bravs', 'fires']) L[k] = (L[k] || 0) + s[k];
   L.games = (L.games || 0) + 1; L.bestPts = Math.max(L.bestPts || 0, (res.stats && res.stats.pts) | 0); if (res.win) L.wins = (L.wins || 0) + 1; if (res.shutout && res.win) L.shutouts = (L.shutouts || 0) + 1;
   gainRep(rep); checkAch(); save();
+  { const hi = bookGame(res, m, st); if (hi.length) notes.push(...hi); }      /* THE BOOK at THE LAB */
   { const ups = bxGame(s); if (ups.length) { pts.push(...ups.map(u => 'EARNED: ' + u)); save(); } }      /* smarts you grew by doing the thing */
   if (pts.length) setTimeout(() => { toast('STREET SMARTS', pts.join(' · '), 'ach'); sfx('unlock'); }, 1600);
   uiResults(res, { vc, rep, bxp: bx, pts, notes }, st ? () => launchGame(m, tier, st) : null);

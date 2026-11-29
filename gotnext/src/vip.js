@@ -28,7 +28,7 @@ function vipGame() { const V = vipData(); if (V) { V.games++; save(); } }
 // a drive: the man with the ball attacking the rim at speed from the perimeter. Counted once per attack, by the side
 // he goes to (his own right or left as he faces the rim).
 function vipTick(p) {
-  if (!vipOn(p)) return; const B = MT.B, d = dHoop(p);
+  if (!vipOn(p)) return; if (p.vipSide === undefined) p.vipSide = MT.practice ? 0 : bookSide(); const B = MT.B, d = dHoop(p);
   if (B.holder !== p || d > 7.8) { p.vipDrv = false; return; }
   if (p.vipDrv || d < 2.2) return;
   const sp = Math.hypot(p.vx, p.vz); if (sp < 3.0) return;

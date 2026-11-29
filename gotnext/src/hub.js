@@ -207,7 +207,7 @@ function buildHub() {
   W.train = new THREE.Group(); for (let i = 0; i < 4; i++) { ink(M(box(8.6, 2.6, 2.4), toon('#b9bec7'), i * 9, 0, 0, W.train), 1.02); M(box(8.2, 0.9, 2.44), flat(0xffe9a8), i * 9, 0.35, 0, W.train); M(box(8.6, 0.3, 2.44), flat(0xff2d78), i * 9, -0.8, 0, W.train); } W.train.position.set(-90, 11, -37); scene.add(W.train);
 
   // ---- the block: four fronts, close enough to hear each other ----
-  building(-21.5, -5.6, 12, 8.6, 9, '#7a4034', 'THE LAB', '#3dffa0', 'e'); spot(-13.6, -5.6, 2.2, 'THE LAB (attributes)', () => uiPlayer('attrs'));
+  building(-21.5, -5.6, 12, 8.6, 9, '#7a4034', 'THE LAB', '#3dffa0', 'e'); spot(-13.6, -5.6, 2.2, 'THE LAB (attributes)', () => uiPlayer('attrs')); spot(-13.6, -2.4, 1.6, 'THE BOOK (your stats)', () => uiStatBook());
   building(-21.5, 5.8, 12, 9.6, 11, '#5a4640', 'MY CRIB', '#7de3ff', 'e'); spot(-13.4, 5.8, 2.2, 'GO HOME', () => enterWorld('crib', 0, 19.2, Math.PI));
   for (let i = 0; i < 3; i++) ink(M(box(1.5 - i * 0.45, 0.25, 3.2), toon('#8a8378'), -15.3 + (1.5 - i * 0.45) / 2, 0.125 + i * 0.25, 5.8, scene), 1.03);
   building(21.5, -5.6, 12, 8.6, 8, '#8a8378', 'THE PLUG', '#f2c14e', 'w'); spot(13.6, -5.6, 2.2, 'THE PLUG (drip)', () => uiShop(false));
@@ -287,7 +287,7 @@ function buildHub() {
     const um = M(geo('umb', () => new THREE.ConeGeometry(1.3, 0.5, 10, 1, true)), new THREE.MeshToonMaterial({ color: '#f2c14e', gradientMap: ramp(), side: THREE.DoubleSide }), 0, 2.9, 0, c); ink(um, 1.02);
     const s = sign('SOY DOGS · 15', 1.6, 0.36, '#f2c14e', '#0a0a0e', { border: false }); s.position.set(0, 1.0, 0.47); c.add(s); solid(10.8, 12, -3.6, -1.6);
     const vb = aiBuild(55, 'glass'); vb.worn = Object.assign(randomWorn(1), { head: 'hd_cap', top: 't_tee' }); vb.name = 'Soy Dog Sal'; addNpc(vb, 12.4, -2.6, -Math.PI / 2, 'idle', { talk: 'vendor' }); emitter('steam', 11.4, 1.35, -2.4, 2.5);
-    spot(10.2, -2.6, 1.8, 'SOY DOG SAL (15 HC)', () => uiDialog('SOY DOG SAL', 'Soy dog, extra relish, 15 HC. Legally I have to say it is "dog-adjacent". +4 Stamina next game.', [['One dog (15)', () => { S.vc -= 15; S.boosts.push('dog'); save(); uiHud(); toast('SOY DOG', '+4 Stamina next game. Do not ask.'); sfx('coin'); }, '', S.vc < 15], ['Nah', null, 'alt']])); }
+    spot(10.2, -2.6, 1.8, 'SOY DOG SAL (15 HC)', () => uiDialog('SOY DOG SAL', 'Soy dog, extra relish, 15 HC. Legally I have to say it is "dog-adjacent". +4 Stamina next game.', [['One dog (15)', () => { S.vc -= 15; S.boosts.push('dog'); save(); uiHud(); toast('SOY DOG', '+4 Stamina next game. Do not ask.'); sfx('coin'); }, '', S.vc < 15], errOffer('sal'), ['Nah', null, 'alt']])); }
   // the dice crew by the hydrant
   for (let i = 0; i < 3; i++) { const a = i / 3 * 6.283, b = aiBuild(60); b.worn = randomWorn(1); addNpc(b, 11.4 + Math.cos(a) * 0.9, -8.6 + Math.sin(a) * 0.9, Math.atan2(-Math.cos(a), -Math.sin(a)), 'beg', { talk: 'dice' }); }
   for (let i = 0; i < 2; i++) { const d = M(box(0.07, 0.07, 0.07), toon('#ece9e2'), 11.3 + i * 0.12, 0.04, -8.6 + i * 0.05, scene); d.rotation.y = i; }
@@ -362,6 +362,7 @@ const TRAVEL = [['hub', 'THE BLOCK', () => enterWorld('hub', 0, -8.4, 0)], ['pit
 function mapPlaces() {      // the labelled spots of this place, cleaned up (no TALK / CHALLENGE / per-person prompts), nearest first
   const seen = new Set(), me = W.me, out = [];
   for (const s of W.spots) { const n = String(s.label || '').replace(/\s*\(.*?\)\s*/g, ' ').replace(/·.*$/, '').trim().toUpperCase(); if (!n || /^(TALK|CHALLENGE|LIKE|♥)/.test(n) || seen.has(n)) continue; seen.add(n); out.push({ n, x: s.x, z: s.z, d: Math.hypot(s.x - me.x, s.z - me.z), s }); }
+  { const t = typeof errTarget === 'function' && errTarget(); if (t) out.push({ n: 'JOB: ' + t[2], x: t[0], z: t[1], d: Math.hypot(t[0] - me.x, t[1] - me.z) }); }      /* an errand you are on */
   return out.sort((a, b) => a.d - b.d);
 }
 function mapSvg(list) {
@@ -455,7 +456,7 @@ function goalStep(me) {
   g.firstElementChild.style.transform = here ? 'rotate(90deg)' : `rotate(${(-a * 180 / Math.PI - 90).toFixed(0)}deg)`;
 }
 function worldStep(dt) {
-  if (!W) return; W.t += dt; const me = W.me, I = IN[0], building = !!W.build, busy = uiBusy() || building;
+  if (!W) return; W.t += dt; if (W.kind === 'hub') errTick(dt); const me = W.me, I = IN[0], building = !!W.build, busy = uiBusy() || building;
   if (W.cut) cutStep(dt);
   let mx = busy || W.fc || W.cut ? 0 : I.mx, my = busy || W.fc || W.cut ? 0 : I.my;
   if (I.pe && I.pe.sel && !busy && !building && !W.fc && !MT) { uiMap(); return; }      /* View / Select: the map */

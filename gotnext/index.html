@@ -254,7 +254,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 (function(){
 // GOT NEXT — data: everything a designer would want to edit lives here.
 'use strict';
-const VERSION = '0.32.0';
+const VERSION = '0.33.0';
 // The brand in one place. Rename the game here and the title, signs, codes and docs strings follow.
 const BRAND = {
   name: 'GOT NEXT', a: 'GOT', b: 'NEXT', code: 'GN',
@@ -872,6 +872,16 @@ const CRIB = [
     { n: 'Not installed', d: '', cost: 0, rank: 0 },
     { n: 'Protein Printer', d: '+8 Stamina in every game.', cost: 900, rank: 1, k: 'stam', v: 8 },
     { n: 'Steak Fabricator', d: '+8 Stamina, +3 Strength in every game.', cost: 3600, rank: 3, k: 'stam2', v: 8 }] },
+  { id: 'lights', n: 'Court Lights', tiers: [
+    { n: 'Porch Light', d: 'One bulb and a moth.', cost: 0, rank: 0 },
+    { n: 'String Lights', d: 'Home games (HOST A RUN): +10% HC. People come by to watch.', cost: 800, rank: 1, k: 'homeVC', v: .10 },
+    { n: 'Stadium Poles', d: 'Home games: +22% HC. Four real poles over the court.', cost: 3200, rank: 3, k: 'homeVC', v: .22 },
+    { n: 'Showtime Rig', d: 'Home games: +35% HC. Brighter poles, and the rim glows.', cost: 7500, rank: 5, k: 'homeVC', v: .35 }] },
+  { id: 'board', n: 'Scoreboard', tiers: [
+    { n: 'Nothing', d: 'Keep score in your head. Everyone else does.', cost: 0, rank: 0 },
+    { n: 'Chalk Tally', d: 'Home games: +5% Respect. Shows your home record.', cost: 500, rank: 1, k: 'homeRep', v: .05 },
+    { n: 'LED Scoreboard', d: 'Home games: +12% Respect. Keeps the score live.', cost: 2600, rank: 3, k: 'homeRep', v: .12 },
+    { n: 'Jumbotron', d: 'Home games: +25% Respect. Up over the baseline, can be seen from the Block.', cost: 7000, rank: 5, k: 'homeRep', v: .25 }] },
   { id: 'trophy', n: 'Trophy Wall', tiers: [
     { n: 'Bare wall', d: '', cost: 0, rank: 0 },
     { n: 'Participation Shelf', d: '+6% HC from games.', cost: 1000, rank: 1, k: 'vc', v: .06 },
@@ -2964,12 +2974,13 @@ function startMatch(cfg) {
   if (!keepBlock && !roof) skyline(scene, 34, 60, arcade ? ['#ff4fd8', '#33e0ff', '#ffc531'] : ['#ffc531', '#ffe9a8', '#33e0ff'], 30);
   if (!lot && !roof) billboard(scene, ADS[(MT.cfg.seed || 0) % ADS.length], -13, 7, -6, 0.5, 9, 5);
   if (!lot && !roof) billboard(scene, ADS[((MT.cfg.seed || 0) + 3) % ADS.length], 13, 7.5, -7, -0.5, 9, 5);
-  if (!lot && !roof) billboard(scene, arcade ? 'RUCKUS\nNO RULES\nNO REFUNDS' : (cfg.practice ? (cfg.practice === 'drill' ? (cfg.court === 'street' ? 'THE BLOCK\nPRACTICE' : 'HOME COURT\nPRACTICE') : cfg.practice === 'rack' ? 'MONEY RACK' : 'HOME COURT') : (cfg.mode.id === '1v1' ? 'THE LADDER\nONES' : 'THE CAGES\n' + cfg.tier.n)), 0, 9.5, -9, 0, 12, 4.5, arcade ? '#ff4fd8' : '#ffc531');
+  if (!lot && !roof) billboard(scene, arcade ? 'RUCKUS\nNO RULES\nNO REFUNDS' : (cfg.practice ? (cfg.practice === 'drill' ? (cfg.court === 'street' ? 'THE BLOCK\nPRACTICE' : 'HOME COURT\nPRACTICE') : cfg.practice === 'rack' ? 'MONEY RACK' : 'HOME COURT') : (cfg.crib ? S.name + "'S\nCOURT" : cfg.mode.id === '1v1' ? 'THE LADDER\nONES' : 'THE CAGES\n' + cfg.tier.n)), 0, 9.5, -9, 0, 12, 4.5, arcade ? '#ff4fd8' : '#ffc531');
   // spectators behind the baseline fence
   MT.fans = [];
   // atmosphere: four light poles over the court, light pooled on the ground, the day's weather, paper in the wind
   ambInit();
-  if (!lot) for (const [lx, lz] of [[-9.4, -2.2], [9.4, -2.2], [-9.4, 13], [9.4, 13]]) {
+  if (cfg.crib) MT.home = homeCourtDress(scene, cfg.crib.lt, cfg.crib.bd, true);      /* your crib: your lights, your board */
+  if (!lot && !cfg.crib) for (const [lx, lz] of [[-9.4, -2.2], [9.4, -2.2], [-9.4, 13], [9.4, 13]]) {
     M(cyl(0.1, 0.13, 8.5, 6), toon('#2a2c33'), lx, 4.25, lz, scene); const hx = lx * 0.93, hz = lz < 0 ? lz + 0.3 : lz - 0.3; M(box(1.2, 0.4, 0.5), toon('#2a2c33'), hx, 8.6, hz, scene);
     glow(hx, 8.45, hz, arcade ? 0xffb8f0 : 0xfff2dc, 4, null, 0.85); beam(hx, 8.4, hz, lx * 0.45, 0, lz < 0 ? 2 : 8, arcade ? 0xffb8f0 : 0xfff2c8, 3.2, 0.05, 8); pool(lx * 0.5, lz < 0 ? 1.5 : 9, arcade ? 0xff8ff0 : 0xffe9c0, 7, 7, 0.16);
   }
@@ -3274,7 +3285,7 @@ function selfOop(p) {
 }
 // how well a jump was timed for a block: 1 at the top of the jump (0.31 s up), 0 a quarter second either side
 function blockTiming(o) { return o.st === 'jump' ? clamp(1 - Math.abs(o.t - 0.31) / 0.26, 0, 1) : 0; }
-function timingTxt(o, tm) { if (MT.time - (o.tmTxt || -9) < 1) return; o.tmTxt = MT.time; if (tm < 0.45) floatTxt(o, o.t < 0.31 ? 'JUMPED EARLY' : 'JUMPED LATE', '#8d8d99'); }
+function timingTxt(o, tm) { if (MT.time - (o.tmTxt || -9) < 1) return; bookJump(o, tm, false); o.tmTxt = MT.time; if (tm < 0.45) floatTxt(o, o.t < 0.31 ? 'JUMPED EARLY' : 'JUMPED LATE', '#8d8d99'); }
 function blocked(p, o, tm) {
   if (typeof vipBlocked === 'function') vipBlocked(p);
   tm = tm === undefined ? blockTiming(o) : tm;
@@ -3294,7 +3305,7 @@ function blocked(p, o, tm) {
   call(nm, o.b.name + (how === 'tip' ? ' · tipped to ' + mate.b.name : ''), '#33e0ff', 1.1); sfxM('block'); addBrav(o, behind || how === 'pin' ? 0.22 : 0.15); MT.slow = behind || how === 'pin' ? 0.4 : 0.25; if (fin) { p.finish.done = true; p.finish.blocked = true; p.bumpT = 0.3; p.bumpX = -0.3; p.bumpZ = rnd(-0.15, 0.15); }
   if (behind && o.mine) MT.bonusRep = (MT.bonusRep || 0) + 4;
   crowdReact('block', o.team); B.rebound = false; o.tauntT = 1.3; floatTxt(o, how === 'pin' ? 'MINE' : pick(['GET THAT OUT', 'PACKED', 'NOT IN HERE', 'SEND IT BACK']), '#33e0ff'); if (MT.net === 'host') netEv({ k: 'ta', i: o.i });
-  bigPlay(o, 'block');
+  bigPlay(o, 'block'); if (o.user) bookJump(o, tm, true);
 }
 function finishRange(p) { return MT.arcade ? 5.6 : 2.5 + nAtt(p, 'vert') * 0.6 + 0.25 * bt(p, 'gravity'); }
 // who is in the way of this finish: the opponent most in the lane between you and the rim (or waiting under it).
@@ -3565,9 +3576,9 @@ function resolveSteal(p) {
   const sc = stealChance(p, h), ch = sc.ch;
   if (p.user && sc.reach > 0.9) floatTxt(p, 'REACHED', '#8d8d99');
   if (Math.random() < ch) {
-    p.stats.stl++; rkAdd(p.team, 8); bigPlay(p, 'steal'); if (h.st === 'shoot' || h.st === 'finish' || h.st === 'hop') { h.st = 'free'; h.y = 0; h.rig.extraYaw = 0; } give(p); changePoss(p.team); crowdReact('steal', p.team); call(sc.tag === 'poke' ? 'POKED FROM BEHIND' : sc.tag === 'rip' ? 'RIPPED AT THE GATHER' : pick(CALLS.steal), p.b.name, '#33e0ff', 1); p.stats[sc.tag || 'reach'] = (p.stats[sc.tag || 'reach'] || 0) + 1; sfxM('steal'); addBrav(p, 0.15); say(p, 'd');
+    p.stats.stl++; rkAdd(p.team, 8); bigPlay(p, 'steal'); bookSteal(p, true); if (h.st === 'shoot' || h.st === 'finish' || h.st === 'hop') { h.st = 'free'; h.y = 0; h.rig.extraYaw = 0; } give(p); changePoss(p.team); crowdReact('steal', p.team); call(sc.tag === 'poke' ? 'POKED FROM BEHIND' : sc.tag === 'rip' ? 'RIPPED AT THE GATHER' : pick(CALLS.steal), p.b.name, '#33e0ff', 1); p.stats[sc.tag || 'reach'] = (p.stats[sc.tag || 'reach'] || 0) + 1; sfxM('steal'); addBrav(p, 0.15); say(p, 'd');
   } else {
-    stx(h, 'keep'); p.slowT = 0.4 - 0.05 * bt(p, 'repo'); p.cool = 1.3; p.bumpT = 0.3; p.bumpX = 0.3; p.bumpZ = 0;
+    stx(h, 'keep'); bookSteal(p, false); p.slowT = 0.4 - 0.05 * bt(p, 'repo'); p.cool = 1.3; p.bumpT = 0.3; p.bumpX = 0.3; p.bumpZ = 0;
     if (h.reachSaw && h.reachBy === p) { p.slowT += 0.18; if (h.user) floatTxt(h, 'PROTECTED', '#7de3ff'); addBrav(h, 0.02); }      /* reached at air: he is off balance and the lane is there */
     const hf = [Math.sin(h.face), Math.cos(h.face)], dh = dist(h, p) || 1, behind = ((p.x - h.x) * hf[0] + (p.z - h.z) * hf[1]) / dh < -0.3, spam = Math.max(0, (p.reach || []).length - 1);
     const fch = (0.035 + 0.08 * spam + (sc.reach > 0.9 ? 0.12 : 0) + (behind ? 0.15 : 0)) * (1 - nAtt(p, 'steal') * 0.4) * (1 - 0.15 * bt(p, 'repo')) * (1 - 0.15 * bt(p, 'hardhat')) * (1 - px(p, 'whistle'));
@@ -3616,7 +3627,7 @@ function canCancel(p) {
 const PLAYS = { iso: 'ISO', pnr: 'PICK & ROLL', cut: 'CUTTER' };
 function callPlay(p, k) {
   const M_ = MT; if (!M_ || M_.phase !== 'live' || M_.off !== p.team || M_.reel || M_.drill || !PLAYS[k]) return false;
-  const mates = M_.P.filter(q => q.team === p.team && q !== p && !q.user);
+  bookPlay(p, k); const mates = M_.P.filter(q => q.team === p.team && q !== p && !q.user);
   if (!mates.length) { floatTxt(p, 'NOBODY TO RUN IT WITH', '#ff8a1f'); return false; }
   const P_ = M_.play = { team: p.team, k, by: p, t: k === 'cut' ? 6 : 9, at: M_.time };
   if (k === 'cut') { const bx = M_.B.holder ? M_.B.holder.x : M_.B.pos.x, sc = q => att(q, 'dunk') + att(q, 'layup') + (q.x * bx < 0 ? 25 : 0) - (q === M_.B.holder ? 99 : 0); P_.cutter = mates.slice().sort((m, n) => sc(n) - sc(m))[0]; P_.cutter.ai.playCut = 0.45; }
@@ -3978,6 +3989,8 @@ function aiThink(p, dt) {
       if (far < 7) { gap += (1.25 - gap) * iq; shade += (0.14 - shade) * iq; } else { gap += (2.7 - shooter * 0.9 - gap) * iq; shade += (0.40 - shade) * iq; }
       if (m.fire) gap = Math.min(gap, 1.2); gap = Math.min(gap, Math.max(0.8, md - 0.9)); }
     let tx = a.mx - a.mx / md * gap, tz = a.mz - a.mz / md * gap;
+    // THE BOOK: the good ones have heard which hand you go to, and sit on it
+    if (onBall && m.vipSide && L > 0.35 && !MT.arcade) { const ml = Math.hypot(m.x, m.z) || 1, w = 0.38 * Math.min(1, (L - 0.35) * 2.5); tx += (m.z / ml) * m.vipSide * w; tz += (-m.x / ml) * m.vipSide * w; if (!m.vipTold && m.user && dist(p, m) < 2.2) { m.vipTold = true; floatTxt(p, m.vipSide > 0 ? 'SITTING ON YOUR RIGHT' : 'SITTING ON YOUR LEFT', '#ff8a1f'); } }
     // he is running at you: play where he is going, not where he was. Cut off the line to the rim, earlier the better you read it
     if (onBall && m.sprinting && L > 0.4) { const w = clamp((L - 0.4) / 0.4, 0, 1), lead = 0.26 + L * 0.06, px0 = m.x + m.vx * lead, pz0 = m.z + m.vz * lead, pl = Math.hypot(px0, pz0) || 1; tx += (px0 - px0 / pl * Math.min(gap, pl * 0.5) - tx) * w; tz += (pz0 - pz0 / pl * Math.min(gap, pl * 0.5) - tz) * w; }
     if (!onBall && h) { tx += (h.x - tx) * shade; tz += (h.z - tz) * shade; }
@@ -4010,7 +4023,7 @@ function matchStep(dtReal) {
   if (M_.net === 'guest') return netGuestStep(dtReal);
   if (M_.cfg.lot && IN[0].aP && !M_.over && M_.me) { M_.cfg.lot.at = [M_.me.x, M_.me.z, M_.me.face]; M_.over = true; quitMatch(); return; }      /* the back lot: A puts the ball down, you are back on the Block where you stand */
   let dt = dtReal; if (M_.hitStop > 0) { M_.hitStop -= dtReal; dt *= 0.06; } else if (M_.slow > 0) { M_.slow -= dtReal; dt *= 0.35; }
-  M_.time += dt; const B = M_.B; if (IN[0].talkE) { IN[0].talkE = false; if (M_.me && !M_.reel) talkTry(M_.me); } hlStep(dtReal); bubStep(dtReal); if (M_.me && typeof vipTick === 'function') vipTick(M_.me); if (M_.block) blockBackdropStep(dt);
+  M_.time += dt; const B = M_.B; if (M_.home) homeBoardTick(); if (IN[0].talkE) { IN[0].talkE = false; if (M_.me && !M_.reel) talkTry(M_.me); } hlStep(dtReal); bubStep(dtReal); if (M_.me && typeof vipTick === 'function') vipTick(M_.me); if (M_.block) blockBackdropStep(dt);
   // phases
   if (M_.phase === 'check') { M_.pt -= dt; if (M_.pt <= 0) { M_.phase = 'live'; sfxM('whistle'); } }
   if (!M_.introDone && M_.phase === 'check' && M_.pt < 1.5 && !M_.practice && !M_.drill) { M_.introDone = true; for (const q of M_.P) if (q.team !== M_.me.team) floatTxt(q, (q === M_.me.man ? 'YOUR MAN · ' : '') + 'OVR ' + ovrOf(q.A) + (q.pers && q.pers[0] ? ' · ' + q.pers[0].n : ''), q === M_.me.man ? '#f2c14e' : '#ece9e2'); }      /* who you are up against */
@@ -5509,7 +5522,7 @@ function buildHub() {
   W.train = new THREE.Group(); for (let i = 0; i < 4; i++) { ink(M(box(8.6, 2.6, 2.4), toon('#b9bec7'), i * 9, 0, 0, W.train), 1.02); M(box(8.2, 0.9, 2.44), flat(0xffe9a8), i * 9, 0.35, 0, W.train); M(box(8.6, 0.3, 2.44), flat(0xff2d78), i * 9, -0.8, 0, W.train); } W.train.position.set(-90, 11, -37); scene.add(W.train);
 
   // ---- the block: four fronts, close enough to hear each other ----
-  building(-21.5, -5.6, 12, 8.6, 9, '#7a4034', 'THE LAB', '#3dffa0', 'e'); spot(-13.6, -5.6, 2.2, 'THE LAB (attributes)', () => uiPlayer('attrs'));
+  building(-21.5, -5.6, 12, 8.6, 9, '#7a4034', 'THE LAB', '#3dffa0', 'e'); spot(-13.6, -5.6, 2.2, 'THE LAB (attributes)', () => uiPlayer('attrs')); spot(-13.6, -2.4, 1.6, 'THE BOOK (your stats)', () => uiStatBook());
   building(-21.5, 5.8, 12, 9.6, 11, '#5a4640', 'MY CRIB', '#7de3ff', 'e'); spot(-13.4, 5.8, 2.2, 'GO HOME', () => enterWorld('crib', 0, 19.2, Math.PI));
   for (let i = 0; i < 3; i++) ink(M(box(1.5 - i * 0.45, 0.25, 3.2), toon('#8a8378'), -15.3 + (1.5 - i * 0.45) / 2, 0.125 + i * 0.25, 5.8, scene), 1.03);
   building(21.5, -5.6, 12, 8.6, 8, '#8a8378', 'THE PLUG', '#f2c14e', 'w'); spot(13.6, -5.6, 2.2, 'THE PLUG (drip)', () => uiShop(false));
@@ -5589,7 +5602,7 @@ function buildHub() {
     const um = M(geo('umb', () => new THREE.ConeGeometry(1.3, 0.5, 10, 1, true)), new THREE.MeshToonMaterial({ color: '#f2c14e', gradientMap: ramp(), side: THREE.DoubleSide }), 0, 2.9, 0, c); ink(um, 1.02);
     const s = sign('SOY DOGS · 15', 1.6, 0.36, '#f2c14e', '#0a0a0e', { border: false }); s.position.set(0, 1.0, 0.47); c.add(s); solid(10.8, 12, -3.6, -1.6);
     const vb = aiBuild(55, 'glass'); vb.worn = Object.assign(randomWorn(1), { head: 'hd_cap', top: 't_tee' }); vb.name = 'Soy Dog Sal'; addNpc(vb, 12.4, -2.6, -Math.PI / 2, 'idle', { talk: 'vendor' }); emitter('steam', 11.4, 1.35, -2.4, 2.5);
-    spot(10.2, -2.6, 1.8, 'SOY DOG SAL (15 HC)', () => uiDialog('SOY DOG SAL', 'Soy dog, extra relish, 15 HC. Legally I have to say it is "dog-adjacent". +4 Stamina next game.', [['One dog (15)', () => { S.vc -= 15; S.boosts.push('dog'); save(); uiHud(); toast('SOY DOG', '+4 Stamina next game. Do not ask.'); sfx('coin'); }, '', S.vc < 15], ['Nah', null, 'alt']])); }
+    spot(10.2, -2.6, 1.8, 'SOY DOG SAL (15 HC)', () => uiDialog('SOY DOG SAL', 'Soy dog, extra relish, 15 HC. Legally I have to say it is "dog-adjacent". +4 Stamina next game.', [['One dog (15)', () => { S.vc -= 15; S.boosts.push('dog'); save(); uiHud(); toast('SOY DOG', '+4 Stamina next game. Do not ask.'); sfx('coin'); }, '', S.vc < 15], errOffer('sal'), ['Nah', null, 'alt']])); }
   // the dice crew by the hydrant
   for (let i = 0; i < 3; i++) { const a = i / 3 * 6.283, b = aiBuild(60); b.worn = randomWorn(1); addNpc(b, 11.4 + Math.cos(a) * 0.9, -8.6 + Math.sin(a) * 0.9, Math.atan2(-Math.cos(a), -Math.sin(a)), 'beg', { talk: 'dice' }); }
   for (let i = 0; i < 2; i++) { const d = M(box(0.07, 0.07, 0.07), toon('#ece9e2'), 11.3 + i * 0.12, 0.04, -8.6 + i * 0.05, scene); d.rotation.y = i; }
@@ -5664,6 +5677,7 @@ const TRAVEL = [['hub', 'THE BLOCK', () => enterWorld('hub', 0, -8.4, 0)], ['pit
 function mapPlaces() {      // the labelled spots of this place, cleaned up (no TALK / CHALLENGE / per-person prompts), nearest first
   const seen = new Set(), me = W.me, out = [];
   for (const s of W.spots) { const n = String(s.label || '').replace(/\s*\(.*?\)\s*/g, ' ').replace(/·.*$/, '').trim().toUpperCase(); if (!n || /^(TALK|CHALLENGE|LIKE|♥)/.test(n) || seen.has(n)) continue; seen.add(n); out.push({ n, x: s.x, z: s.z, d: Math.hypot(s.x - me.x, s.z - me.z), s }); }
+  { const t = typeof errTarget === 'function' && errTarget(); if (t) out.push({ n: 'JOB: ' + t[2], x: t[0], z: t[1], d: Math.hypot(t[0] - me.x, t[1] - me.z) }); }      /* an errand you are on */
   return out.sort((a, b) => a.d - b.d);
 }
 function mapSvg(list) {
@@ -5757,7 +5771,7 @@ function goalStep(me) {
   g.firstElementChild.style.transform = here ? 'rotate(90deg)' : `rotate(${(-a * 180 / Math.PI - 90).toFixed(0)}deg)`;
 }
 function worldStep(dt) {
-  if (!W) return; W.t += dt; const me = W.me, I = IN[0], building = !!W.build, busy = uiBusy() || building;
+  if (!W) return; W.t += dt; if (W.kind === 'hub') errTick(dt); const me = W.me, I = IN[0], building = !!W.build, busy = uiBusy() || building;
   if (W.cut) cutStep(dt);
   let mx = busy || W.fc || W.cut ? 0 : I.mx, my = busy || W.fc || W.cut ? 0 : I.my;
   if (I.pe && I.pe.sel && !busy && !building && !W.fc && !MT) { uiMap(); return; }      /* View / Select: the map */
@@ -6083,6 +6097,182 @@ function sponBlock() {
     return `<div class="card${mine ? ' sel' : ''}"><div class="row" style="flex-wrap:wrap"><div class="g"><h3>${b.n} <span class="mu">${b.kind} · ${b.pay.toLocaleString()} HC/week</span></h3><p class="mu">${open ? esc(b.line) + (d ? ' · wear the ' + esc(d.n) : '') : 'Calls at ' + RANKS[b.rank].n + ' rank'}</p></div>${open && !mine ? Btn('SIGN', () => { sponSign(b); rerender(); }, 'sm') : ''}</div></div>`; }).join('');
   return h + `<p class="mu" style="margin-top:8px">One sponsor at a time. Goals change every Monday; miss a week and you get a warning, miss two and they drop you.</p>`;
 }
+// GOT NEXT — 0.33: THE BOOK at THE LAB. Your whole player on paper, the way the old VIP profiles did it: career and averages by
+// mode, records and career highs, a game log, the shot chart and shooting splits (Sharpie's book), offensive and defensive
+// tendencies, and a scouting report. The Block reads it too: drive one way most of the time and the better defenders start
+// sitting on that hand.
+'use strict';
+const BOOK_KEYS = ['pts', 'ast', 'reb', 'stl', 'blk', 'fgm', 'fga', 'threes', 'dunks', 'ankles', 'greens', 'fouls', 'chg', 'talk', 'talkUp'];
+const BOOK_MODE = { s2: 'STREET 2v2', s3: 'STREET 3v3', j2: 'RUCKUS 2v2', j3: 'RUCKUS 3v3', home: 'AT YOUR CRIB', roof: 'THE ROOF' };
+function bookData() { if (!S) return null; const B = S.book || (S.book = { v: 1, all: {}, by: {}, log: [], hi: {}, d: { jt: [0, 0, 0], st: [0, 0], ct: 0, lj: 0, pl: {} } }); B.d = B.d || { jt: [0, 0, 0], st: [0, 0], ct: 0, lj: 0, pl: {} }; return B; }
+const bookOn = p => typeof vipOn === 'function' && vipOn(p) && !MT.practice;
+// in the game: the things the box score does not keep
+function bookJump(o, tm, blk) { if (!bookOn(o)) return; const d = bookData().d; d.jt[tm >= 0.6 || blk ? 0 : o.t < 0.31 ? 1 : 2]++; }      /* block tries: on time, early, late */
+function bookSteal(p, ok) { if (!bookOn(p)) return; const d = bookData().d; d.st[1]++; if (ok) d.st[0]++; if (p.laneJump) d.lj++; }
+function bookPlay(p, k) { if (!bookOn(p)) return; const d = bookData().d; d.pl[k] = (d.pl[k] || 0) + 1; }
+// after a game: totals, by mode, the log, highs
+function bookGame(res, m, st) {
+  const B = bookData(); if (!B || !res || !res.stats) return []; const s = res.stats, mk = st && st.crib ? 'home' : st && st.roof ? 'roof' : m.id, now = Date.now(), news = [];
+  const add = (T) => { T.g = (T.g || 0) + 1; if (res.win) T.w = (T.w || 0) + 1; for (const k of BOOK_KEYS) T[k] = (T[k] || 0) + (s[k] | 0); };
+  add(B.all); add(B.by[mk] || (B.by[mk] = {}));
+  B.log.unshift({ t: now, m: mk, w: !!res.win, sc: res.score ? res.score.slice() : null, s: BOOK_KEYS.reduce((o, k) => (o[k] = s[k] | 0, o), {}), gr: res.grade || '' }); if (B.log.length > 40) B.log.length = 40;
+  for (const k of ['pts', 'ast', 'reb', 'stl', 'blk', 'dunks', 'threes', 'ankles']) { const v = s[k] | 0; if (v > 0 && v > ((B.hi[k] && B.hi[k].v) || 0)) { if (B.hi[k]) news.push('CAREER HIGH: ' + v + ' ' + BOOK_N[k]); B.hi[k] = { v, t: now, m: mk }; } }
+  save(); return news;
+}
+const BOOK_N = { pts: 'points', ast: 'assists', reb: 'rebounds', stl: 'steals', blk: 'blocks', dunks: 'dunks', threes: 'makes from deep', ankles: 'ankles' };
+// the Block reads your book: the side you drive (10+ drives, 65%+ one way). +1 right, -1 left, 0 can't tell
+function bookSide() { const V = typeof vipData === 'function' && vipData(); if (!V) return 0; const d = V.g.drv, n = d.L + d.R; if (n < 10) return 0; const r = d.R / n; return r >= 0.65 ? 1 : r <= 0.35 ? -1 : 0; }
+const pct = (a, b) => b ? Math.round(a / b * 100) + '%' : '—', avg = (v, g) => g ? (v / g).toFixed(1) : '—';
+function bookLine(T) { const g = T.g || 0; return `<td>${g}</td><td>${g ? (T.w || 0) + '-' + (g - (T.w || 0)) : '—'}</td><td>${avg(T.pts || 0, g)}</td><td>${avg(T.ast || 0, g)}</td><td>${avg(T.reb || 0, g)}</td><td>${avg(T.stl || 0, g)}</td><td>${avg(T.blk || 0, g)}</td><td>${pct(T.fgm || 0, T.fga || 0)}</td>`; }
+function bar(n, v, of, col) { const w = of ? Math.round(v / of * 100) : 0; return `<div class="row" style="margin-top:4px"><div class="g" style="min-width:120px">${n}</div><div class="ab" style="flex:1"><i style="width:${w}%;background:${col || 'var(--heat)'}"></i></div><div class="av" style="width:auto">${of ? w + '%' : '—'}</div></div>`; }
+function uiStatBook(tab) {
+  const B = bookData(), V = vipData(), st = { tab: tab || 'pro' };
+  openPanel(() => {
+    const T = B.all, g = T.g || 0, b = V.g;
+    let h = `<div class="ph"><h2>THE BOOK · ${esc(S.name || 'YOU')}</h2>${Btn('✕', uiClose, 'alt sm')}</div><div class="tabs">` + [['pro', 'PROFILE'], ['shoot', 'SHOOTING'], ['tend', 'TENDENCIES'], ['log', 'GAME LOG'], ['scout', 'SCOUTING']].map(([k, n]) => Btn(n, () => { st.tab = k; rerender(true); }, st.tab === k ? 'sel' : 'alt')).join('') + `</div><div class="pb">`;
+    if (st.tab === 'pro') {
+      h += `<div class="card sel"><h3>CAREER</h3><table><tr class="mu"><td>GP</td><td>W-L</td><td>PPG</td><td>APG</td><td>RPG</td><td>SPG</td><td>BPG</td><td>FG%</td></tr><tr>${bookLine(T)}</tr></table>`
+        + `<p class="mu" style="margin-top:6px">${T.threes || 0} from deep · ${T.dunks || 0} dunks · ${T.ankles || 0} ankles · ${T.greens || 0} greens · trash talk landed ${T.talkUp || 0} of ${T.talk || 0}</p></div>`;
+      h += `<div class="cat">BY MODE</div><div class="card"><table><tr class="mu"><td></td><td>GP</td><td>W-L</td><td>PPG</td><td>APG</td><td>RPG</td><td>SPG</td><td>BPG</td><td>FG%</td></tr>` + Object.keys(BOOK_MODE).filter(k => B.by[k]).map(k => `<tr><td>${BOOK_MODE[k]}</td>${bookLine(B.by[k])}</tr>`).join('') + `</table>${Object.keys(B.by).length ? '' : '<p class="mu">Play a game.</p>'}</div>`;
+      h += `<div class="cat">CAREER HIGHS</div><div class="grid">` + Object.keys(BOOK_N).map(k => { const x = B.hi[k]; return `<div class="card"><h3>${x ? x.v : '—'} <span class="mu">${BOOK_N[k]}</span></h3><p class="mu">${x ? new Date(x.t).toLocaleDateString() + ' · ' + (BOOK_MODE[x.m] || '') : 'not yet'}</p></div>`; }).join('') + `</div>`;
+    } else if (st.tab === 'shoot') {
+      const tot = (b.sh.three || 0) + (b.sh.mid || 0) + (b.sh.fin || 0);
+      h += `<div class="card"><h3>SHOT CHART <span class="mu">· ${tot} shots in games · green hot, red cold</span></h3>${vipChart(b)}</div>`;
+      const row = (n, a) => `<tr><td>${n}</td><td>${a && a[1] ? a[0] + '/' + a[1] : '—'}</td><td>${a && a[1] ? pctOf(a) + '%' : ''}</td></tr>`, lay = Object.values(b.fin).reduce((t, a) => [t[0] + a[0], t[1] + a[1]], [0, 0]);
+      h += `<div class="card"><h3>SPLITS</h3><table>${Object.keys(VIP_ZONES).map(k => row(VIP_ZONES[k], b.z[k])).join('')}</table></div><div class="card"><h3>BY LOOK</h3><table>${row('Catch and shoot', b.cs)}${row('Off the dribble', b.pu)}${row('Step-backs', b.sb)}${row('Fadeaways', b.fd)}${row('Floaters', b.fl)}${row('Open', b.op)}${row('Contested', b.ct)}${row('Layups', lay)}${row('Dunks', b.dunk)}</table></div>`;
+    } else if (st.tab === 'tend') {
+      const sh = b.sh, n = (sh.three || 0) + (sh.mid || 0) + (sh.fin || 0), dn = b.drv.L + b.drv.R, d = B.d, jt = d.jt[0] + d.jt[1] + d.jt[2], pl = d.pl, pn = (pl.iso || 0) + (pl.pnr || 0) + (pl.cut || 0);
+      h += `<div class="card"><h3>OFFENSE · SHOT MIX</h3>${bar('Threes', sh.three || 0, n, '#33e0ff')}${bar('Mid-range', sh.mid || 0, n, '#f2c14e')}${bar('At the rim', sh.fin || 0, n, '#ff6a3d')}</div>`;
+      h += `<div class="card"><h3>OFFENSE · HOW YOU GET THERE</h3>${bar('Drive right', b.drv.R, dn, '#7de3ff')}${bar('Drive left', b.drv.L, dn, '#7de3ff')}${bar('Catch and shoot', b.cs[1], b.cs[1] + b.pu[1], '#33ff88')}${bar('Off the dribble', b.pu[1], b.cs[1] + b.pu[1], '#33ff88')}`
+        + `<p style="margin-top:6px">Moves: ${Object.entries(b.mv).sort((a, c) => c[1] - a[1]).slice(0, 5).map(([id, k]) => `<b>${esc((MOVE[id] && MOVE[id].n) || id)}</b> ×${k}`).join(' · ') || '<span class="mu">none yet</span>'}</p>`
+        + `<p>Plays called: ${pn ? `ISO ${pl.iso || 0} · PICK & ROLL ${pl.pnr || 0} · CUTTER ${pl.cut || 0}` : '<span class="mu">none yet</span>'}</p></div>`;
+      h += `<div class="card"><h3>DEFENSE</h3>${bar('Blocks on time', d.jt[0], jt, '#33e0ff')}${bar('Jumped early', d.jt[1], jt, '#ff9a3c')}${bar('Jumped late', d.jt[2], jt, '#ff4a5a')}${bar('Steal tries that hit', d.st[0], d.st[1], '#33ff88')}`
+        + `<p style="margin-top:6px">${d.st[1]} steal tries · ${d.lj} lane jumps · ${T.blk || 0} blocks · ${T.chg || 0} charges taken · ${T.fouls || 0} fouls</p></div>`;
+    } else if (st.tab === 'log') {
+      h += B.log.length ? `<div class="card"><table><tr class="mu"><td></td><td>MODE</td><td>SCORE</td><td>PTS</td><td>AST</td><td>REB</td><td>STL</td><td>BLK</td><td>FG</td><td>GR</td></tr>` + B.log.map(x => `<tr><td><b style="color:${x.w ? 'var(--go)' : 'var(--heat)'}">${x.w ? 'W' : 'L'}</b></td><td class="mu">${BOOK_MODE[x.m] || x.m}</td><td>${x.sc ? x.sc.join('-') : ''}</td><td>${x.s.pts}</td><td>${x.s.ast}</td><td>${x.s.reb}</td><td>${x.s.stl}</td><td>${x.s.blk}</td><td>${x.s.fgm}/${x.s.fga}</td><td>${x.gr}</td></tr>`).join('') + `</table></div><p class="mu">The last ${B.log.length} games.</p>` : `<p class="mu">No games yet.</p>`;
+    } else {
+      const side = bookSide();
+      h += `<div class="card sel"><h3>SCOUTING REPORT</h3>${vipLines(b, S.name).map(l => `<p>“${esc(l)}”</p>`).join('')}</div>`;
+      const d = B.d, jt = d.jt[0] + d.jt[1] + d.jt[2], L = [];
+      if (jt >= 8) L.push(d.jt[1] > d.jt[0] && d.jt[1] >= d.jt[2] ? `You leave the floor early: ${pct(d.jt[1], jt)} of your block tries. A pump fake owns you.` : d.jt[2] > d.jt[0] ? `You are late to the ball: ${pct(d.jt[2], jt)} of your block tries. Get off the floor at the release.` : `Your timing is good: ${pct(d.jt[0], jt)} of block tries on time.`);
+      if (d.st[1] >= 10) L.push(d.st[0] / d.st[1] < 0.15 ? `${d.st[1]} steal tries, ${d.st[0]} hit. You reach. Slide your feet.` : `Quick hands: ${d.st[0]} of ${d.st[1]} steal tries hit.`);
+      if (L.length) h += `<div class="card"><h3>ON DEFENSE</h3>${L.map(l => `<p>“${esc(l)}”</p>`).join('')}</div>`;
+      h += `<div class="card"><h3>HOW THE BLOCK GUARDS YOU</h3><p>${side ? `The good defenders sit on your <b>${side > 0 ? 'right' : 'left'}</b> hand: you go that way ${pct(Math.max(vipData().g.drv.R, vipData().g.drv.L), vipData().g.drv.R + vipData().g.drv.L)} of the time. Go the other way and they are a step late.` : 'They cannot sit on either hand. Keep mixing it.'}</p><p class="mu">A defender who keeps seeing the same thing plays it: shooters get crowded, drivers get room, and your favourite side gets taken away.</p></div>`;
+    }
+    return h + `</div>`;
+  });
+}
+// GOT NEXT — 0.33: errands. Sal and Aaron have small jobs on the Block for HC and Respect: run a plate to somebody, find a ball
+// that went over the fence, hand out flyers. Three a day from each of them. Fast work pays a little more.
+'use strict';
+const ERR_GIVERS = { sal: { n: 'SOY DOG SAL', x: 10.2, z: -2.6, item: 'a soy dog' }, erin: { n: 'AARON', x: 7.6, z: -9.4, item: 'a farm smoothie' } };
+const ERR_PER_DAY = 3;
+const ERR_PAY = { deliver: [70, 8], ball: [90, 10], flyers: [110, 12] };
+function errDay() { const E = S.errands || (S.errands = { day: '', n: {}, cur: null }), t = dayKey(); if (E.day !== t) { E.day = t; E.n = {}; } return E; }
+function errLeft(g) { const E = errDay(); return ERR_PER_DAY - (E.n[g] || 0); }
+// the job button inside each stand's dialog
+function errOffer(g) {
+  const E = errDay(), G = ERR_GIVERS[g], left = errLeft(g);
+  if (E.cur) return [E.cur.g === g ? 'HOW\'S THAT JOB?' : 'ON A JOB ALREADY', () => { uiClose(); toast(E.cur.title, E.cur.hint); }, 'alt'];
+  return [left > 0 ? `GOT ANY WORK? (${left} left today)` : 'NO MORE WORK TODAY', () => { uiClose(); errStart(g); }, '', left <= 0];
+}
+function errStart(g) {
+  if (!W || W.kind !== 'hub') return; const E = errDay(), G = ERR_GIVERS[g], kinds = ['deliver', 'ball', 'flyers'], k = kinds[((E.n[g] || 0) + (g === 'erin' ? 1 : 0)) % 3];
+  const cast = (W.npcs || []).filter(n => n.cast && n.name && n.name !== G.n && n.name !== 'AARON' && Math.hypot(n.x - G.x, n.z - G.z) > 6);
+  const J = { g, k, t0: W.t, par: k === 'deliver' ? 40 : k === 'ball' ? 55 : 70, got: false, seen: [] };
+  if (k === 'deliver' && cast.length) { const to = pick(cast); J.to = to.name; J.title = 'RUN IT TO ' + to.name; J.hint = `${G.n} needs ${G.item} taken to ${to.name}. Walk up and hand it over.`; }
+  else if (k === 'flyers' || (k === 'deliver' && !cast.length)) { J.k = 'flyers'; J.title = 'HAND OUT FLYERS'; J.hint = `${G.n}'s flyers: walk up to 3 different people on the Block (get close).`; J.par = 70; }
+  else { const p = errBallSpot(); J.bx = p[0]; J.bz = p[1]; J.title = 'FIND THE BALL'; J.hint = `A ball went over the fence somewhere on the Block. Find it (look for the light) and bring it back to ${G.n}.`; }
+  E.cur = J; save(); errMark(); sfx('ui'); toast(J.title, J.hint);
+}
+// somewhere open on the Block, not inside anything and not right on top of you
+function errBallSpot() {
+  const B = W.bounds || [-14, 14, -10.5, 11];
+  for (let i = 0; i < 200; i++) { const x = rnd(B[0] + 1.5, B[1] - 1.5), z = rnd(B[2] + 1.5, B[3] - 1.5); if (Math.hypot(x - W.me.x, z - W.me.z) < 8) continue; if ((W.solids || []).some(s => x > s[0] - 0.6 && x < s[1] + 0.6 && z > s[2] - 0.6 && z < s[3] + 0.6)) continue; return [x, z]; }
+  return [0, 0];
+}
+// the marker: a column of light over where you are going (and a ball on the ground for a lost ball)
+function errMark() {
+  if (W && W.errM) { scene.remove(W.errM); W.errM = null; } const J = S.errands && S.errands.cur; if (!W || W.kind !== 'hub' || !J) return;
+  const g = new THREE.Group(), m = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 7, 12, 1, true), new THREE.MeshBasicMaterial({ color: 0xffc531, transparent: true, opacity: 0.28, depthWrite: false, side: THREE.DoubleSide })); m.position.y = 3.5; g.add(m);
+  if (J.k === 'ball' && !J.got) { const b = makeBall(S.worn.ball || 'bl_std'); b.position.set(0, 0.12, 0); b.scale.setScalar(1); g.add(b); }
+  scene.add(g); W.errM = g; errMarkPos();
+}
+function errTarget() {
+  const J = S.errands && S.errands.cur; if (!J || !W) return null; const G = ERR_GIVERS[J.g];
+  if (J.k === 'deliver') { const n = (W.npcs || []).find(q => q.name === J.to); return n ? [n.x, n.z, J.to] : [G.x, G.z, G.n]; }
+  if (J.k === 'ball') return J.got ? [G.x, G.z, G.n] : [J.bx, J.bz, 'THE BALL'];
+  return null;
+}
+function errMarkPos() { if (!W.errM) return; const t = errTarget(); W.errM.visible = !!t; if (t) W.errM.position.set(t[0], 0, t[1]); }
+// every step on the Block
+function errTick(dt) {
+  const J = S && S.errands && S.errands.cur; if (!J || !W || W.kind !== 'hub' || MT) return; if (!W.errM) errMark(); errMarkPos(); if (W.errM) W.errM.rotation.y += dt;
+  const me = W.me, near = (x, z, r) => Math.hypot(me.x - x, me.z - z) < r;
+  if (J.k === 'deliver') { const n = (W.npcs || []).find(q => q.name === J.to); if (n && near(n.x, n.z, 2.2)) errDone(J, `${J.to}: "Took you long enough." ${ERR_GIVERS[J.g].n} says thanks.`); }
+  else if (J.k === 'ball') { if (!J.got && near(J.bx, J.bz, 1.5)) { J.got = true; save(); errMark(); sfx('ui'); toast('GOT IT', 'Now bring it back to ' + ERR_GIVERS[J.g].n + '.'); } else if (J.got && near(ERR_GIVERS[J.g].x, ERR_GIVERS[J.g].z, 2.4)) errDone(J, ERR_GIVERS[J.g].n + ': "That is the one. Thank you."'); }
+  else if (J.k === 'flyers') { for (const n of W.npcs || []) { if (!n.name || n.name === ERR_GIVERS[J.g].n || J.seen.includes(n.name) || !near(n.x, n.z, 1.9)) continue; J.seen.push(n.name); sfx('ui'); floatHub(n, 'FLYER ' + J.seen.length + '/3'); if (J.seen.length >= 3) { errDone(J, 'Flyers are out. ' + ERR_GIVERS[J.g].n + ' says thanks.'); break; } } }
+}
+function floatHub(n, txt) { toast(txt, n.name + ' took one.'); }
+function errDone(J, line) {
+  const E = errDay(), pay = ERR_PAY[J.k] || [60, 6], fast = W.t - J.t0 <= J.par, vc = Math.round(pay[0] * (fast ? 1.4 : 1)), rep = pay[1] + (fast ? 4 : 0);
+  E.cur = null; E.n[J.g] = (E.n[J.g] || 0) + 1; S.vc += vc; (S.life || (S.life = {})).errands = (S.life.errands || 0) + 1; gainRep(rep); save(); uiHud(); errMark(); sfx('coin');
+  toast('ERRAND DONE · +' + vc + ' HC · +' + rep + ' RESPECT', line + (fast ? ' Fast work: +40%.' : ''), 'ach');
+}
+function errDrop() { const E = errDay(); if (!E.cur) return; E.cur = null; save(); errMark(); toast('JOB DROPPED', 'No pay. They will still have work tomorrow.'); }
+// GOT NEXT — 0.33: your home court. Lights and a scoreboard to buy (CRIB UPGRADES), the court surface and hoop you already had,
+// and you can host a run on it now: Street 2v2 or 3v3 at your crib, with everything you have put in. Home games pay more the
+// more you have built (the lights bring a crowd: HC; the scoreboard makes it official: Respect).
+'use strict';
+const HOME_STYLES = ['drive', 'black', 'show', 'wood'];
+// lights and the board, around a court at the origin (rim at z 0, floor toward +z). lt / bd: tiers. In a game `live` keeps the board's canvas.
+function homeCourtDress(sc, lt, bd, live) {
+  const out = {};
+  if (lt >= 1) {      // string lights, side to side over the court
+    for (const z of [2, 7, 12]) { for (let i = 0; i <= 10; i++) { const x = -8 + i * 1.6, y = 4.6 - Math.sin(i / 10 * Math.PI) * 0.7; glow(x, y, z, [0xffc880, 0xff4fd8, 0x7de3ff, 0x33ff88][i % 4], 0.5, sc, 0.9); } }
+    for (const [x, z] of [[-8.6, 2], [8.6, 2], [-8.6, 7], [8.6, 7], [-8.6, 12], [8.6, 12]]) M(cyl(0.06, 0.08, 4.8, 6), toon('#2a2c33'), x, 2.4, z, sc);
+  }
+  if (lt >= 2) {      // stadium poles
+    const col = lt >= 3 ? 0xdff4ff : 0xfff2dc;
+    for (const [lx, lz] of [[-9.6, -2.4], [9.6, -2.4], [-9.6, 13.4], [9.6, 13.4]]) {
+      M(cyl(0.12, 0.15, 9.5, 6), toon('#2a2c33'), lx, 4.75, lz, sc); const hx = lx * 0.93, hz = lz < 0 ? lz + 0.3 : lz - 0.3; M(box(1.6, 0.5, 0.6), toon('#2a2c33'), hx, 9.6, hz, sc);
+      glow(hx, 9.45, hz, col, lt >= 3 ? 6 : 4.5, sc, 0.9); const bm = beam(hx, 9.4, hz, lx * 0.45, 0, lz < 0 ? 2 : 8, col, 3.4, lt >= 3 ? 0.07 : 0.05, 0); if (sc !== scene) sc.add(bm);
+      const pl = pool(lx * 0.5, lz < 0 ? 1.5 : 9, col, 8, 8, lt >= 3 ? 0.22 : 0.16); if (sc !== scene) sc.add(pl);
+    }
+  }
+  if (lt >= 3) { for (const x of [-0.9, 0.9]) glow(x, 3.05, 0, 0xff4fd8, 1.1, sc, 0.7); const L = new THREE.PointLight(0xff4fd8, 6, 12, 1.5); L.position.set(0, 4, 3); sc.add(L); }      /* the rim glows */
+  // the board: chalk tally, flip board, LED, jumbotron
+  const W_ = [0, 3.2, 4.2, 6.4][bd] || 0; if (W_) {
+    const H_ = W_ * 0.42, y = bd >= 3 ? 7.2 : 5.4, x = bd >= 3 ? 0 : -7.2, z = bd >= 3 ? -4.2 : -2.6;
+    for (const sx of bd >= 3 ? [-W_ * 0.4, W_ * 0.4] : [-W_ * 0.35, W_ * 0.35]) M(cyl(0.1, 0.12, y, 6), toon('#20242c'), x + sx, y / 2, z - 0.15, sc);
+    ink(M(box(W_ + 0.3, H_ + 0.3, 0.3), toon('#16171c'), x, y, z - 0.2, sc), 1.02);
+    const cv = document.createElement('canvas'); cv.width = 512; cv.height = Math.round(512 * H_ / W_); const tex = new THREE.CanvasTexture(cv); if ('colorSpace' in tex) tex.colorSpace = THREE.SRGBColorSpace;
+    const face = new THREE.Mesh(new THREE.PlaneGeometry(W_, H_), new THREE.MeshBasicMaterial({ map: tex })); face.position.set(x, y, z - 0.04); sc.add(face);
+    out.board = { cv, tex, bd }; homeBoardDraw(out.board, live ? [0, 0] : null);
+    if (bd >= 2) glow(x, y, z + 0.2, bd >= 3 ? 0x7de3ff : 0xff6a3d, W_ * 0.9, sc, 0.25);
+  }
+  return out;
+}
+// what the board says: in a game the score, otherwise your record at home
+function homeBoardDraw(b, score) {
+  const c = b.cv.getContext('2d'), w = b.cv.width, h = b.cv.height, chalk = b.bd === 1;
+  c.fillStyle = chalk ? '#2a3a2e' : '#060608'; c.fillRect(0, 0, w, h); c.textAlign = 'center'; c.textBaseline = 'middle';
+  const col = chalk ? '#ece9e2' : b.bd >= 3 ? '#7de3ff' : '#ff6a3d', T = (S.book && S.book.by && S.book.by.home) || {};
+  c.fillStyle = col; c.font = `800 ${Math.round(h * 0.16)}px sans-serif`; c.fillText(score ? 'HOME          AWAY' : (S.name || 'HOME') + "'S COURT", w / 2, h * 0.2);
+  c.font = `900 ${Math.round(h * 0.48)}px monospace`;
+  if (score) { c.fillText(String(score[0]).padStart(2, ' '), w * 0.27, h * 0.62); c.fillText(String(score[1]).padStart(2, ' '), w * 0.73, h * 0.62); c.font = `800 ${Math.round(h * 0.3)}px sans-serif`; c.fillText('·', w / 2, h * 0.6); }
+  else { c.font = `900 ${Math.round(h * 0.36)}px monospace`; c.fillText(`${T.w || 0}-${(T.g || 0) - (T.w || 0)}`, w / 2, h * 0.6); c.font = `700 ${Math.round(h * 0.12)}px sans-serif`; c.fillText('HOME RECORD', w / 2, h * 0.88); }
+  b.tex.needsUpdate = true; b.last = score ? score.join(':') : '';
+}
+// in a home game: keep the board on the score
+function homeBoardTick() { const M_ = MT; if (!M_ || !M_.home || !M_.home.board) return; const s = M_.score.join(':'); if (s !== M_.home.board.last) homeBoardDraw(M_.home.board, M_.score); }
+// host a run: pick the game, play it at your crib
+function uiHostRun() {
+  const r = rankOf(S.rep), ti = Math.max(0, TIERS_COURT.map((t, i) => t.rank <= r ? i : -1).filter(i => i >= 0).pop() || 0), lt = cribTier('lights'), bd = cribTier('board');
+  const hc = Math.round(cribFx('homeVC') * 100), rp = Math.round(cribFx('homeRep') * 100);
+  const go = id => () => { uiClose(); launchGame(MODES.find(m => m.id === id), TIERS_COURT[ti], { tier: ti, mates: [-1, -1], rival: -1, p2: 'off', ct: {}, crib: true }); };
+  uiDialog('HOST A RUN', `Street rules on your court, ${TIERS_COURT[ti].n} competition. ${hc || rp ? `Your setup pays: +${hc}% HC (lights), +${rp}% Respect (scoreboard).` : 'Put lights and a scoreboard in (CRIB UPGRADES) and home games pay more.'}`, [['STREET 2v2', go('s2')], ['STREET 3v3', go('s3')], ['Not now', null, 'alt']]);
+}
 // GOT NEXT — the run inside the cage on the Block: four hoopers actually playing 2v2, with a ball, passes, drives,
 // jumpers, rebounds and possessions, and people on the bleachers reacting. Lightweight and scripted (not the match
 // engine), so it costs little to draw behind you while you walk around.
@@ -6323,6 +6513,7 @@ function nexxCheck(res) {
 function uiErin() {
   uiDialog('AARON', pick(CAST_LINES.erin), [
     ['FARM SMOOTHIE (40 HC)', () => { if (S.vc < 40) { sfx('no'); return; } S.vc -= 40; S.boosts.push('smoothie'); save(); uiHud(); sfx('buy'); uiClose(); toast("AARON'S STAND", '+6 Stamina, +2 Strength next game. "A slow day is still a good day."'); }, '', S.vc < 40 || S.boosts.includes('smoothie')],
+    errOffer('erin'),
     ['Later'],
   ]);
 }
@@ -7336,7 +7527,7 @@ function buildCrib() {
   baseLights(scene, 0xffe0c8, 0x3a3050, 0xffd0a0, 1.45);
   for (const [x, z, c] of [[-16, 6, 0xffc880], [16, 11, 0xffc880], [0, 20, 0x7de3ff]]) { const l = new THREE.PointLight(c, 10, 16, 1.4); l.position.set(x, 3.6, z); scene.add(l); }
   const g2 = M(new THREE.PlaneGeometry(300, 300), toon('#26282e'), 0, -0.03, 0, scene); g2.rotation.x = -Math.PI / 2;
-  addCourt(scene, ['drive', 'black', 'show', 'wood'][fl], hp);
+  addCourt(scene, ['drive', 'black', 'show', 'wood'][fl], hp); homeCourtDress(scene, ct('lights'), ct('board'), false);      /* homecourt.js */
   skyline(scene, 30, 70, ['#ffc531', '#ffe9a8', '#33e0ff'], 10);
   // the yards (owned ones paved your way, the rest for sale), the court-side strips, the house
   LOTS.forEach((L, i) => L.zones.forEach(z => yard(z, LOOKS.ground[look.ground][1], i > (H.lot || 0), !V)));
@@ -7354,6 +7545,7 @@ function buildCrib() {
   spot(9.4, 14.6, 1.6, 'CRIB UPGRADES', () => uiCrib());
   spot(-4.5, 9.5, 1.8, 'DRILLS', () => uiDrills('crib'));
   spot(0, 6.5, 2.2, 'SHOOT AROUND', () => startPractice('free'));
+  spot(4.5, 9.5, 1.8, 'HOST A RUN (play here)', () => uiHostRun());
   } else spot(0, 21.2, 1.8, '♥ LIKE THIS CRIB (L)', () => likeCrib());
   spot(0, 22.6, 1.8, 'BACK TO THE BLOCK', () => enterWorld('hub', -12.4, 5.8, Math.PI / 2));
   // upgrade props, courtside
@@ -8210,7 +8402,7 @@ function vipGame() { const V = vipData(); if (V) { V.games++; save(); } }
 // a drive: the man with the ball attacking the rim at speed from the perimeter. Counted once per attack, by the side
 // he goes to (his own right or left as he faces the rim).
 function vipTick(p) {
-  if (!vipOn(p)) return; const B = MT.B, d = dHoop(p);
+  if (!vipOn(p)) return; if (p.vipSide === undefined) p.vipSide = MT.practice ? 0 : bookSide(); const B = MT.B, d = dHoop(p);
   if (B.holder !== p || d > 7.8) { p.vipDrv = false; return; }
   if (p.vipDrv || d < 2.2) return;
   const sp = Math.hypot(p.vx, p.vz); if (sp < 3.0) return;
@@ -9714,11 +9906,12 @@ function launchGame(m, tier, st) {
   twoPlayer = st.p2 !== 'off';
   const boosts = S.boosts.slice(); S.boosts = []; save();
   const cfg = { mode: m, tier, teams: [t0, t1], boosts, ball: S.worn.ball, seed: Math.floor(Math.random() * 8), firstOff: Math.random() < 0.6 ? 0 : 1, p2: st.p2, roof: !!st.roof };
+  if (st.crib) { cfg.court = HOME_STYLES[cribTier('floor')] || 'drive'; cfg.hoopTier = cribTier('hoop'); cfg.crib = { lt: cribTier('lights'), bd: cribTier('board') }; }      /* a run at your crib (homecourt.js) */
   cfg.onEnd = res => finishGame(res, m, tier, st, cfg);
   uiClose(); document.body.dataset.state = 'match'; startMatch(cfg); uiHud();
 }
 function finishGame(res, m, tier, st, cfg) {
-  twoPlayer = false; const gate = MODES.indexOf(m); if (st && st.roof) enterWorld('ave', AVE.roof[0], AVE.roof[1] + 1.6, 0); else enterWorld('pit', gate >= 0 ? pitDoorX(gate) : 0, gate >= 0 ? -1.6 : 5.2, Math.PI);
+  twoPlayer = false; const gate = MODES.indexOf(m); if (st && st.roof) enterWorld('ave', AVE.roof[0], AVE.roof[1] + 1.6, 0); else if (st && st.crib) enterWorld('crib', 4.5, 11.5, Math.PI); else enterWorld('pit', gate >= 0 ? pitDoorX(gate) : 0, gate >= 0 ? -1.6 : 5.2, Math.PI);
   if (res.quit) { if (res.lost) toast('CONNECTION LOST', 'The other player dropped. No harm, no pay.'); else toast('FORFEIT', 'No HC. No Respect. The park saw that.'); return; }
   const s = res.stats, L = S.life, notes = [];
   sponGame(res);      /* spon.js: count it for the sponsor's weekly goals */
@@ -9730,6 +9923,7 @@ function finishGame(res, m, tier, st, cfg) {
   let rep = (res.win ? 45 : 12) * tier.mult + s.pts + s.ast * 2 + s.stl * 2 + s.blk * 2 + s.ankles * 3 + res.bonusRep;
   { const pr = persFx('rep'); if (pr) { rep *= 1 + pr; notes.push(`Personality +${Math.round(pr * 100)}% Respect`); } }
   const rm = (ORIGIN[S.build.origin].k === 'rep' ? 0.15 : 0) + cribFx('rep'); if (rm) { rep *= 1 + rm; notes.push(`+${Math.round(rm * 100)}% Respect`); }
+  if (st && st.crib) { const hv = cribFx('homeVC'), hr = cribFx('homeRep'); if (hv) { vc *= 1 + hv; notes.push(`Home lights +${Math.round(hv * 100)}% HC`); } if (hr) { rep *= 1 + hr; notes.push(`Home scoreboard +${Math.round(hr * 100)}% Respect`); } }
   if (res.shutout && res.win) { rep += 40; notes.push('SKUNK: +40 Respect'); }
   if (evOn('bucket')) { vc *= 1.25; notes.push('BUCKET BONANZA +25% HC'); }
   if (cfg.bonus) { const bo = cfg.bonus(res); if (bo) { vc += bo.vc; rep += bo.rep || 0; notes.push(bo.note); } }
@@ -9752,6 +9946,7 @@ function finishGame(res, m, tier, st, cfg) {
   for (const k of ['pts', 'ast', 'reb', 'stl', 'blk', 'ankles', 'greens', 'dunks', 'threes', 'bravs', 'fires']) L[k] = (L[k] || 0) + s[k];
   L.games = (L.games || 0) + 1; L.bestPts = Math.max(L.bestPts || 0, (res.stats && res.stats.pts) | 0); if (res.win) L.wins = (L.wins || 0) + 1; if (res.shutout && res.win) L.shutouts = (L.shutouts || 0) + 1;
   gainRep(rep); checkAch(); save();
+  { const hi = bookGame(res, m, st); if (hi.length) notes.push(...hi); }      /* THE BOOK at THE LAB */
   { const ups = bxGame(s); if (ups.length) { pts.push(...ups.map(u => 'EARNED: ' + u)); save(); } }      /* smarts you grew by doing the thing */
   if (pts.length) setTimeout(() => { toast('STREET SMARTS', pts.join(' · '), 'ach'); sfx('unlock'); }, 1600);
   uiResults(res, { vc, rep, bxp: bx, pts, notes }, st ? () => launchGame(m, tier, st) : null);
