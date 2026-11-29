@@ -21,17 +21,17 @@
     wren:   { h: 1.66, fem: 1, skin: '#f6dcc6', hair: '#d8632f', hairD: '#9a3e22', hairL: '#f09a5a', eye: '#3a8a4a', top: '#2f8f7a', topD: '#1f6656', trim: '#e8c070', legs: '#3b3150', boots: '#6a4430',
               belt: '#7a5632', cloak: '#2c3d74', hairStyle: 'wren', freckles: true, tunic: 0.26, daggers: true, bow: true, bracer: '#6a4430', collar: '#e8c070' },
     nessa:  { h: 1.62, fem: 1, skin: '#f0d4c0', hair: '#2a1a14', hairD: '#140c08', hairL: '#4a3428', eye: '#5a4a3a', top: '#5a5a6a', topD: '#3e3e4c', trim: '#8a8a9a', legs: '#3a3440', boots: '#4a3428',
-              belt: '#5a4430', hairStyle: 'long', skirt: 0.62, shawl: '#6a4a5a', idle: 'hip' },
+              belt: '#5a4430', hairStyle: 'long', skirt: 0.62, shawl: '#6a4a5a', idle: 'hip', bodice: '#3a3446', apron: '#ece2cc', under: '#4a4458' },
     lissa:  { h: 1.34, fem: 1, young: 1, skin: '#f0d4c0', hair: '#b8864a', hairD: '#7a5428', hairL: '#d8a868', eye: '#4a7a8a', top: '#4a7a4a', topD: '#355a35', trim: '#c8e0a0', legs: '#3a3440', boots: '#5a3e2a',
-              belt: '#6a4a2a', hairStyle: 'twinbraids', skirt: 0.56, basket: true, idle: 'clasp' },
+              belt: '#6a4a2a', hairStyle: 'twinbraids', skirt: 0.56, basket: true, idle: 'clasp', under: '#f0e8d0', collar: '#f4ecd8' },
     // Corvin the pawnbroker: a plum coat with gold edging over a mustard waistcoat, spectacles, a fine grey beard
     corvin: { h: 1.72, build: 0.9, face: 'elder', skin: '#eccaa8', hair: '#9a8e84', hairD: '#6a6058', hairL: '#c8c0b8', eye: '#5a4a3a', top: '#5a3e6a', topD: '#3e2a4c', trim: '#e0b050', legs: '#3a3040', boots: '#2a2018',
-              belt: '#e0b050', hairStyle: 'bald', skirt: 0.74, glasses: true, beard: '#c8c0b8', scales: true, vest: '#d8a840', hat: '#5a3e6a', idle: 'cross' },
+              belt: '#e0b050', hairStyle: 'bald', skirt: 0.74, glasses: true, beard: '#c8c0b8', scales: true, vest: '#d8a840', hat: '#5a3e6a', idle: 'cross', coatOpen: 0.42, sleeve: 'bell' },
     // Lord Rowan of the morning: ivory and gold, gold pauldrons, a sky-blue sash, a white cloak
     rowan:  { h: 1.96, build: 0.5, skin: '#f4dcc0', hair: '#f0c860', hairD: '#c0943c', hairL: '#fff2c0', eye: '#3ab878', top: '#f2ead6', topD: '#cdbf9e', trim: '#e8c070', legs: '#3a3a5a', boots: '#6a5030',
               belt: '#e8c070', cloak: '#fff6e0', hairStyle: 'swept', crown: true, tunic: 0.46, glowCol: '#ffe9a8', collar: '#e8c070', pauldron: '#e8c070', sash: '#5a8ae0', bracer: '#3a3a5a', idle: 'regal' },
     folk1:  { h: 1.72, build: 0.7, face: 'elder', skin: '#e8c0a0', hair: '#6a4a34', hairD: '#3a2418', hairL: '#8a6a50', eye: '#4a3020', top: '#a8604a', topD: '#7a4434', trim: '#e8c890', legs: '#3a3438', boots: '#2a2018', belt: '#3a2a1a', hairStyle: 'short', beard: '#6a4a34', apron: '#e8dcc0', idle: 'cross' },
-    folk2:  { h: 1.58, fem: 1, build: 0.3, face: 'elder', skin: '#f0d0b8', hair: '#b8b8c0', hairD: '#7a7a84', hairL: '#e8e8f0', eye: '#4a5a7a', top: '#9a6a8a', topD: '#6a4a60', trim: '#f0d8c0', legs: '#3a3440', boots: '#3a2a20', belt: '#4a3428', hairStyle: 'bun', skirt: 0.66, shawl: '#5a8a9a', idle: 'clasp' },
+    folk2:  { h: 1.58, fem: 1, build: 0.3, face: 'elder', skin: '#f0d0b8', hair: '#b8b8c0', hairD: '#7a7a84', hairL: '#e8e8f0', eye: '#4a5a7a', top: '#9a6a8a', topD: '#6a4a60', trim: '#f0d8c0', legs: '#3a3440', boots: '#3a2a20', belt: '#4a3428', hairStyle: 'bun', skirt: 0.66, shawl: '#5a8a9a', idle: 'clasp', sleeve: 'bell', under: '#e8dcc8' },
     folk3:  { h: 1.78, build: 0.5, skin: '#c89878', hair: '#2a2420', hairD: '#141010', hairL: '#5a4c44', eye: '#6a4a2a', top: '#3a6a8a', topD: '#28485c', trim: '#c8e0e8', legs: '#2e2a30', boots: '#2a2018', belt: '#3a2a1a', hairStyle: 'short', hood: '#4a5a7a' },
     folk4:  { h: 1.2, young: 1, skin: '#f0d4c0', hair: '#d8803a', hairD: '#8a4a20', hairL: '#f0a860', eye: '#4a8a3a', top: '#c88a3a', topD: '#8a5e28', trim: '#f0e0b0', legs: '#3a3a50', boots: '#4a3020', belt: '#5a3e24', hairStyle: 'messy', freckles: true, idle: 'bounce' },
   };
@@ -101,6 +101,8 @@
     tor.scale.z = 0.7; J.spine.add(tor);
     if (L.collar) { const c = M(new THREE.TorusGeometry(H * 0.038, H * 0.009, 6, 16), L.collar, { ink: false }); c.rotation.x = Math.PI / 2; c.position.y = torsoLen * 1.0; J.spine.add(c); }
     { const b = M(new THREE.CylinderGeometry(waist * 1.12, hipW * 1.05, H * 0.03, 20, 1, true), L.belt, { ink: false, side: THREE.DoubleSide }); b.scale.z = 0.72; b.position.y = torsoLen * 0.12; J.spine.add(b); }
+    if (L.bodice) { const bd = M(new THREE.CylinderGeometry(waist * 1.06, hipW * 1.0, torsoLen * 0.34, 18, 1, true), L.bodice, { side: THREE.DoubleSide, inkW: 0.7 }); bd.scale.z = 0.74; bd.position.y = torsoLen * 0.25; J.spine.add(bd);   // a laced bodice cinching the waist
+      for (let i = 0; i < 3; i++) { const x = M(new THREE.BoxGeometry(waist * 0.5, H * 0.003, H * 0.003), L.trim, { ink: false }); x.position.set(0, torsoLen * (0.17 + i * 0.07), waist * 0.79); x.rotation.z = (i % 2 ? 1 : -1) * 0.5; J.spine.add(x); } }
     if (L.vest) { const v = M(new THREE.CylinderGeometry(waist * 1.0, waist * 1.08, torsoLen * 0.62, 16, 1, true, -0.75, 1.5), L.vest, { side: THREE.DoubleSide, inkW: 0.7 }); v.scale.z = 0.74; v.position.y = torsoLen * 0.5; J.spine.add(v);   // a waistcoat front with gold buttons
       for (let i = 0; i < 3; i++) { const bt = new THREE.Mesh(new THREE.SphereGeometry(H * 0.007, 6, 4), S.gfx.glow('#fff0b0')); bt.position.set(0, torsoLen * (0.32 + i * 0.13), waist * 0.78); J.spine.add(bt); }
       const ch = new THREE.Mesh(new THREE.TorusGeometry(waist * 0.5, H * 0.003, 4, 12, Math.PI), S.gfx.glow('#e0b050')); ch.position.set(waist * 0.35, torsoLen * 0.3, waist * 0.76); ch.rotation.z = Math.PI; J.spine.add(ch); }   // a watch chain
@@ -130,9 +132,14 @@
       if (L.pauldron) { const pd = M(new THREE.SphereGeometry(armR * 1.65, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.45), L.pauldron, { emissive: '#6a4a10', ei: 0.25, inkW: 0.8 }); pd.position.y = armR * 0.4; pd.rotation.z = sd * -0.35; sh.add(pd);
         const rim = M(new THREE.TorusGeometry(armR * 1.34, armR * 0.16, 5, 16), '#fff0c0', { ink: false }); rim.rotation.x = Math.PI / 2; rim.position.y = armR * 0.42; rim.rotation.y = sd * -0.35; sh.add(rim); }
       const el = joint(sh, 0, -upper, 0, 'el' + n); limb(el, fore, armR * 0.95, armR * 1.0, armR * 0.72, L.bracer || L.top);
+      if (L.sleeve === 'bell') {   // a wide sleeve, flaring from the elbow, edged in the trim
+        const bs = M(new THREE.CylinderGeometry(armR * 1.15, armR * 2.3, fore * 0.62, 12, 1, true), L.top, { side: THREE.DoubleSide, inkW: 0.7 }); bs.position.y = -fore * 0.52; el.add(bs);
+        const bt = M(new THREE.TorusGeometry(armR * 2.25, armR * 0.18, 5, 14), L.trim, { ink: false }); bt.rotation.x = Math.PI / 2; bt.position.y = -fore * 0.83; el.add(bt); }
       if (L.bracer) { const c = M(new THREE.TorusGeometry(armR * 0.98, armR * 0.16, 5, 12), L.trim, { ink: false }); c.rotation.x = Math.PI / 2; c.position.y = -fore * 0.15; el.add(c); }
       const wr = joint(el, 0, -fore, 0, 'wr' + n);
-      const hand = M(new THREE.SphereGeometry(armR * 1.05, 12, 10), L.skin, { skin: true }); hand.scale.set(0.75, 1.35, 1.0); hand.position.y = -armR * 1.1; wr.add(hand);
+      const hand = M(new THREE.SphereGeometry(armR * 0.98, 12, 10), L.skin, { skin: true }); hand.scale.set(0.72, 1.0, 1.08); hand.position.y = -armR * 0.95; wr.add(hand);   // the palm, then four fingers, gently curled
+      for (let f = 0; f < 4; f++) { const fz = armR * (0.48 - f * 0.32), fl = armR * (f === 1 ? 0.95 : f === 3 ? 0.7 : 0.85), fg = M(new THREE.CapsuleGeometry(armR * 0.19, fl, 3, 6), L.skin, { ink: false, skin: true });
+        fg.position.set(0, -armR * 1.7 - fl * 0.4, fz); fg.rotation.x = -0.18 - f * 0.05; fg.rotation.z = sd * 0.12; wr.add(fg); }
       const th = M(new THREE.CapsuleGeometry(armR * 0.32, armR * 0.6, 3, 6), L.skin, { ink: false }); th.position.set(0, -armR * 0.6, armR * 0.75); th.rotation.x = 0.6; wr.add(th);
       joint(wr, 0, -armR * 1.5, armR * 0.25, 'grip' + n);
     }
@@ -190,7 +197,8 @@
     if (L.scales) { const s = new THREE.Group(); s.position.set(hipW * 1.1, torsoLen * 0.02, hipW * 0.3); J.spine.add(s); s.add(M(new THREE.BoxGeometry(H * 0.12, H * 0.006, H * 0.006), '#c8a050', { ink: false })); for (const sd of [-1, 1]) { const p = M(new THREE.CylinderGeometry(H * 0.03, H * 0.02, H * 0.008, 10), '#c8a050', { ink: false }); p.position.set(sd * H * 0.055, -H * 0.05, 0); s.add(p); } }
 
     // ---- cloth: a skirt or tunic hem pinned round the waist, a cloak pinned across the shoulders
-    if (L.skirt || L.tunic) sims.push(cloth(root, { ring: true, cols: 14, rows: 5, col: L.skirt ? L.top : L.topD, trim: L.trim, len: L.skirt ? legLen * L.skirt * 1.45 : legLen * L.tunic * 1.35, r0: hipW * 1.08, flare: L.skirt ? 1.55 : 1.4, at: J.spine, y: torsoLen * 0.1, H }));
+    if (L.under) sims.push(cloth(root, { ring: true, cols: 12, rows: 4, col: L.under, trim: L.trim, len: legLen * (L.skirt || L.tunic) * 1.62, r0: hipW * 1.02, flare: 1.5, at: J.spine, y: torsoLen * 0.08, H }));   // a petticoat or underskirt showing below the hem
+    if (L.skirt || L.tunic) sims.push(cloth(root, { ring: true, gap: L.coatOpen || 0, cols: 14, rows: 5, col: L.skirt ? L.top : L.topD, trim: L.trim, len: L.skirt ? legLen * L.skirt * 1.45 : legLen * L.tunic * 1.35, r0: hipW * 1.08, flare: L.skirt ? 1.55 : 1.4, at: J.spine, y: torsoLen * 0.1, H }));
     if (L.cloak) sims.push(cloth(root, { ring: false, cols: 7, rows: 6, col: L.cloak, len: H * (id === 'rowan' ? 0.6 : 0.5), w: shW * 1.9, at: J.chest, y: torsoLen * 0.42, z: -H * 0.065, H }));
 
     const sh = S.gfx.blob(H * 0.22); sh.position.y = 0.02; root.add(sh); J.blob = sh;
@@ -405,26 +413,26 @@
   // A sheet of points (or a ring, for a skirt) simulated in the world: the top row pinned to the body, the rest
   // falling, held at their spacing, pushed out of the legs and hips. Drawn in the figure's own space, edged in ink.
   function cloth(root, o) {
-    const cols = o.cols, rows = o.rows, ring = o.ring, H = o.H, rest = [];
+    const cols = o.cols, rows = o.rows, ring = o.ring, wrap = ring && !o.gap, H = o.H, rest = [];   // a coat is a ring open at the front (gap)
     for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
       const k = r / (rows - 1);
-      if (ring) { const a = c / cols * Math.PI * 2, rr = o.r0 * (1 + (o.flare - 1) * k); rest.push(V(Math.sin(a) * rr, o.y - k * o.len, Math.cos(a) * rr * 0.82)); }
+      if (ring) { const a = o.gap ? o.gap * (1 + k * 0.6) + c / (cols - 1) * (Math.PI * 2 - 2 * o.gap * (1 + k * 0.6)) : c / cols * Math.PI * 2, rr = o.r0 * (1 + (o.flare - 1) * k); rest.push(V(Math.sin(a) * rr, o.y - k * o.len, Math.cos(a) * rr * 0.82)); }
       else { const x = (c / (cols - 1) - 0.5) * o.w * (1 + k * 0.35); rest.push(V(x, o.y - k * o.len, o.z - k * H * 0.03 - Math.abs(x) * 0.25)); }
     }
-    const cc = ring ? cols + 1 : cols, geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(rows * cc * 3), 3));
+    const cc = wrap ? cols + 1 : cols, geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(rows * cc * 3), 3));
     const idx = []; for (let r = 0; r < rows - 1; r++) for (let c = 0; c < cc - 1; c++) { const a = r * cc + c, b = a + 1, d = a + cc, e = d + 1; idx.push(a, d, b, b, d, e); }
     geo.setIndex(idx);
     const mesh = new THREE.Mesh(geo, S.gfx.mat(o.col, { side: THREE.DoubleSide })); mesh.castShadow = true; mesh.frustumCulled = false; root.add(mesh);
-    const nEdge = ring ? cols + 1 : cols * 2 + rows * 2, eg = new THREE.BufferGeometry(); eg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(nEdge * 3), 3));
+    const nEdge = wrap ? cols + 1 : cols * 2 + rows * 2, eg = new THREE.BufferGeometry(); eg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(nEdge * 3), 3));
     const edge = new THREE.Line(eg, new THREE.LineBasicMaterial({ color: ring && o.trim ? o.trim : '#140f24' })); edge.frustumCulled = false; root.add(edge);
-    return { cloth: true, o, cols, rows, ring, rest, mesh, geo, edge, p: null, q: null };
+    return { cloth: true, o, cols, rows, ring, wrap, rest, mesh, geo, edge, p: null, q: null };
   }
   function stepCloth(sim, fig, dt, colliders) {
-    const o = sim.o, Mw = o.at.matrixWorld, cols = sim.cols, rows = sim.rows, ring = sim.ring;
+    const o = sim.o, Mw = o.at.matrixWorld, cols = sim.cols, rows = sim.rows, ring = sim.ring, wrap = sim.wrap;
     const here = V().setFromMatrixPosition(Mw);
     if (!sim.p || sim.reset || here.distanceToSquared(sim.last || V(1e9, 0, 0)) > 1) {
       sim.p = sim.rest.map(r => r.clone().applyMatrix4(Mw)); sim.q = sim.p.map(v => v.clone()); sim.reset = false;
-      sim.dx = []; for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) { const i = r * cols + c, j = ring ? r * cols + (c + 1) % cols : (c < cols - 1 ? i + 1 : -1); sim.dx.push(j >= 0 ? sim.rest[i].distanceTo(sim.rest[j]) : 0); }
+      sim.dx = []; for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) { const i = r * cols + c, j = wrap ? r * cols + (c + 1) % cols : (c < cols - 1 ? i + 1 : -1); sim.dx.push(j >= 0 ? sim.rest[i].distanceTo(sim.rest[j]) : 0); }
       sim.dy = sim.rest[0].distanceTo(sim.rest[cols]);
     }
     sim.last = here;
@@ -437,7 +445,7 @@
     }
     for (let it = 0; it < 3; it++) for (let r = 1; r < rows; r++) for (let c = 0; c < cols; c++) {
       const i = r * cols + c, a = sim.p[i - cols], b = sim.p[i]; _v.subVectors(b, a); const d = _v.length() || 1e-4; b.copy(a).addScaledVector(_v, sim.dy / d);
-      const j = ring ? r * cols + (c + 1) % cols : (c < cols - 1 ? i + 1 : -1);
+      const j = wrap ? r * cols + (c + 1) % cols : (c < cols - 1 ? i + 1 : -1);
       if (j >= 0) { const e = sim.p[j]; _v.subVectors(e, b); const dd = _v.length() || 1e-4, diff = (dd - sim.dx[i]) / dd * 0.5; e.addScaledVector(_v, -diff); b.addScaledVector(_v, diff); }
       for (const C of colliders) {
         let cl;
@@ -446,11 +454,12 @@
         const dd = cl.length(); if (dd < C.r) b.addScaledVector(cl, (C.r - dd) / (dd || 1));
       }
     }
-    _mi.copy(fig.group.matrixWorld).invert(); const pos = sim.geo.attributes.position, cc = ring ? cols + 1 : cols;
+    _mi.copy(fig.group.matrixWorld).invert(); const pos = sim.geo.attributes.position, cc = wrap ? cols + 1 : cols;
     for (let r = 0; r < rows; r++) for (let c = 0; c < cc; c++) { _c.copy(sim.p[r * cols + (c % cols)]).applyMatrix4(_mi); pos.setXYZ(r * cc + c, _c.x, _c.y, _c.z); }
     pos.needsUpdate = true; sim.geo.computeVertexNormals();
     const ep = sim.edge.geometry.attributes.position; let k = 0; const put = i => { _c.copy(sim.p[i]).applyMatrix4(_mi); ep.setXYZ(k++, _c.x, _c.y, _c.z); };
-    if (ring) for (let c = 0; c <= cols; c++) put((rows - 1) * cols + (c % cols));
+    if (wrap) for (let c = 0; c <= cols; c++) put((rows - 1) * cols + (c % cols));
+    else if (ring) { for (let r = 0; r < rows; r++) put(r * cols); for (let c = 1; c < cols; c++) put((rows - 1) * cols + c); for (let r = rows - 2; r >= 0; r--) put(r * cols + cols - 1); while (k < ep.count) put(cols - 1); }   // an open coat: down one front edge, round the hem, up the other
     else { for (let c = 0; c < cols; c++) put(c); for (let r = 1; r < rows; r++) put(r * cols + cols - 1); for (let c = cols - 2; c >= 0; c--) put((rows - 1) * cols + c); for (let r = rows - 2; r >= 0; r--) put(r * cols); }
     ep.needsUpdate = true;
   }
@@ -483,7 +492,9 @@
       set('neck', -(0.05 + run * 0.12), hipY * 0.6, hipZ * 0.4); set('head', 0, hipY * 0.2, 0);
       // arms swing against the legs, a beat behind them, elbows bending more as she runs
       const as = Math.sin(ph - 0.35);
-      set('shR', as * (0.35 + run * 0.55) * sw, 0, -0.08 - run * 0.1); set('shL', -as * (0.35 + run * 0.55) * sw, 0, 0.08 + run * 0.1);
+      const gs = fig.isPlayer ? 1 : 0.6;   // the villagers walk softer than a hunter: a smaller swing, more sway
+      set('shR', as * (0.35 + run * 0.55) * sw * gs, 0, -0.08 - run * 0.1); set('shL', -as * (0.35 + run * 0.55) * sw * gs, 0, 0.08 + run * 0.1);
+      if (!fig.isPlayer && fig.L.fem) { set('hips', 0, hipY, hipZ * 1.8); set('spine', 0.03, -hipY * 1.5, -hipZ * 1.4); }
       set('elR', -0.28 - run * 1.15 - Math.max(0, -as) * 0.25); set('elL', -0.28 - run * 1.15 - Math.max(0, as) * 0.25);
       set('wrR', 0, 0, -0.1); set('wrL', 0, 0, 0.1);
       lean = 0.03 + run * 0.13;
