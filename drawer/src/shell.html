@@ -3,17 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Junk Drawer (working title)</title>
+<title>Drawerbound</title>
 <style>
   html, body { margin: 0; height: 100%; background: #1a120c; overflow: hidden; }
-  canvas { display: block; width: 100vw; height: 100vh; }
+  #g { position: absolute; display: block; }
+  #c { position: absolute; left: 0; top: 0; display: block; width: 100vw; height: 100vh; pointer-events: none; }
 </style>
 </head>
 <body>
+<canvas id="g"></canvas>
 <canvas id="c"></canvas>
+<script>/*@three*/</script>
 <script>
 /*@include core.js*/
-/*@include cast.js*/
+/*@include three3d.js*/
+/*@include toys.js*/
 /*@include minis.js*/
 /*@include board.js*/
 /*@include screens.js*/

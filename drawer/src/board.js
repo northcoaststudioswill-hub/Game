@@ -389,6 +389,7 @@ async function roundMinigame() {
 // ---- the whole game ----
 async function playGame(turns) {
   newGame(turns);
+  setWorld(buildBoardWorld());
   scene = BOARD;
   await say(`Get the most fans and escape the drawer! The way out opens at ${goal()} fans.`, 2.4, '#ffe680');
   while (!G.winner) {
@@ -414,87 +415,210 @@ async function playGame(turns) {
   await winnerScreen(G.winner);
 }
 
-// ---- board drawing ----
+// ---- the board in 3D: a wooden drawer with chunky tokens, junk hangouts and a crack of light ----
 const SPACE_STYLE = {
-  start: ['#ffe27a', 'PAY'], plus: ['#5fa8ff', '+3'], minus: ['#ff6b5e', '-3'], junk: ['#b88cff', '?'],
-  duel: ['#ff9f3a', 'VS'], hang: ['#f5ead6', ''], fans: ['#ff8fb3', '♥'], shop: ['#62d6a5', 'TRICK'], crew: ['#5fd3e0', 'CREW'],
+  start: ['#ffd84d', 'PAY'], plus: ['#4f9dff', '+3'], minus: ['#ff5a4d', '-3'], junk: ['#a87bff', '?'],
+  duel: ['#ff9a2e', 'VS'], hang: ['#efe2c8', ''], fans: ['#ff7fab', '♥'], shop: ['#45cf98', 'TRICK'], crew: ['#3fc9d8', 'CREW'],
 };
-function drawDrawer() {
-  // drawer walls and floor
-  ctx.fillStyle = '#5a3a22'; ctx.fillRect(0, 0, W, H);
-  ctx.fillStyle = '#c99a62'; ctx.fillRect(40, 100, 1150, 600);
-  ctx.strokeStyle = 'rgba(110,70,35,0.28)'; ctx.lineWidth = 2;
-  for (let y = 120; y < 700; y += 34) { ctx.beginPath(); ctx.moveTo(40, y); ctx.bezierCurveTo(400, y + 10, 800, y - 10, 1190, y + 5); ctx.stroke(); }
-  ctx.lineWidth = 10; ctx.strokeStyle = '#3a2414'; ctx.strokeRect(40, 100, 1150, 600);
-  // the opening: a crack of light at the drawer's front
-  const glow = ctx.createLinearGradient(1150, 0, 1280, 0);
-  glow.addColorStop(0, 'rgba(255,240,180,0)'); glow.addColorStop(1, 'rgba(255,248,210,0.95)');
-  ctx.fillStyle = '#5a3a22'; ctx.fillRect(1186, 100, 94, 600);
-  ctx.fillStyle = glow; ctx.fillRect(1150, 300, 130, 210);
-  ctx.fillStyle = '#fff8d8'; ctx.fillRect(1240, 290, 40, 230);
-  // decoration: junk lying around inside the loop
-  ctx.save(); ctx.globalAlpha = 0.9;
-  ctx.translate(560, 600); ctx.rotate(-0.04); rr(-120, -9, 240, 18, 4); ctx.fillStyle = '#f2d34b'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(120, -9); ctx.lineTo(150, 0); ctx.lineTo(120, 9); ctx.fillStyle = '#e8c39a'; ctx.fill(); ctx.stroke(); ctx.restore();
-  ctx.save(); ctx.translate(770, 560); ctx.beginPath(); ctx.arc(0, 0, 40, 0, 7); ctx.lineWidth = 14; ctx.strokeStyle = '#c9b48a'; ctx.stroke(); ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.beginPath(); ctx.arc(0, 0, 47, 0, 7); ctx.stroke(); ctx.beginPath(); ctx.arc(0, 0, 33, 0, 7); ctx.stroke(); ctx.restore();
-  ctx.save(); ctx.translate(230, 590); ctx.rotate(0.4); ctx.beginPath(); ctx.ellipse(0, 0, 34, 20, 0, 0, 7); ctx.lineWidth = 4; ctx.strokeStyle = '#d6524a'; ctx.stroke(); ctx.restore();
+const BS = 1 / 46, BCX = 660, BCY = 412;
+const bw = (x, y, h = 0) => new THREE.Vector3((x - BCX) * BS, h, (y - BCY) * BS);
+let BW = null;
+function tokenTex(type) {
+  const [col, label] = SPACE_STYLE[type];
+  return canvasTex(256, 256, (x, w, h) => {
+    const g = x.createRadialGradient(100, 90, 20, 128, 128, 150); g.addColorStop(0, '#ffffff'); g.addColorStop(0.25, col); g.addColorStop(1, col);
+    x.fillStyle = col; x.fillRect(0, 0, w, h); x.globalAlpha = 0.35; x.fillStyle = g; x.fillRect(0, 0, w, h); x.globalAlpha = 1;
+    x.lineWidth = 14; x.strokeStyle = 'rgba(255,255,255,0.55)'; x.beginPath(); x.arc(128, 128, 104, 0, 7); x.stroke();
+    x.fillStyle = '#2a1d14'; x.textAlign = 'center'; x.textBaseline = 'middle';
+    if (type === 'fans') { x.save(); x.translate(128, 136); x.scale(5.5, 5.5); x.beginPath(); x.moveTo(0, 9); x.bezierCurveTo(-16, -1, -7, -13, 0, -4.5); x.bezierCurveTo(7, -13, 16, -1, 0, 9); x.fillStyle = '#fff'; x.fill(); x.restore(); return; }
+    x.font = `bold ${label.length > 3 ? 62 : 120}px ${FONT}`; x.fillText(label, 128, 136);
+  });
 }
-function drawSpace(sp, isGate) {
-  const [col, label] = SPACE_STYLE[sp.type];
-  const r = sp.type === 'start' || sp.type === 'hang' ? 38 : 33;
-  if (sp.flash > 0) { ctx.beginPath(); ctx.arc(sp.x, sp.y, r + 10 * sp.flash, 0, 7); ctx.fillStyle = `rgba(255,255,255,${0.5 * sp.flash})`; ctx.fill(); }
-  ctx.beginPath(); ctx.arc(sp.x + 3, sp.y + 5, r, 0, 7); ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.fill();
-  if (sp.type === 'hang') {
-    rr(sp.x - r, sp.y - r, r * 2, r * 2, 12); ctx.fillStyle = sp.owner != null ? COLORS[sp.owner] : col; ctx.fill();
-    ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.stroke();
-    // little building
-    ctx.fillStyle = '#fff'; rr(sp.x - 16, sp.y - 6, 32, 22, 3); ctx.fill(); ctx.lineWidth = 2.5; ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(sp.x - 20, sp.y - 5); ctx.lineTo(sp.x, sp.y - 22); ctx.lineTo(sp.x + 20, sp.y - 5); ctx.closePath(); ctx.fillStyle = '#7a4a2a'; ctx.fill(); ctx.stroke();
-    txt(sp.owner != null ? 'rent ' + sp.rent : sp.price + 'c', sp.x, sp.y + 27, 12, INK);
-    const words = sp.name.split(' ');
-    const label2 = words.length > 2 ? [words.slice(0, 2).join(' '), words.slice(2).join(' ')] : [sp.name];
-    label2.forEach((l, i) => txt(l, sp.x, sp.y + (sp.y > 600 ? -50 - (label2.length - 1 - i) * 13 : 50 + i * 13), 12, '#fff', 'center', 3));
-  } else {
-    ctx.beginPath(); ctx.arc(sp.x, sp.y, r, 0, 7); ctx.fillStyle = col; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.stroke();
-    if (sp.type === 'fans') heartIcon(sp.x, sp.y + 2, 13);
-    else txt(label, sp.x, sp.y + 1, label.length > 3 ? 13 : 22, INK);
+function buildBoardWorld() {
+  const world = makeWorld({ bg: '#1e130b', camPos: [0.3, 21.6, 8.6], look: [0.3, 0, -0.45], shadowBox: 18, sunPos: [6, 22, 12], fog: [34, 70], fov: 38 });
+  const sc = world.scene;
+  // the drawer: floor, walls, and a gap in the front wall where the light comes in
+  const fl = floorPlane(1150 * BS, 600 * BS, woodTex('#c99a62', 'rgba(110,70,35,0.3)', [4, 2]));
+  fl.position.copy(bw(615, 400)); sc.add(fl);
+  sc.add(floorPlane(120, 120, woodTex('#5a3a22', 'rgba(30,15,5,0.4)', [10, 10]), -2.2));
+  const wallM = mat('#7a4a28', { r: 0.55, cc: 0.25, map: woodTex('#7a4a28', 'rgba(40,20,8,0.4)', [6, 1]) });
+  const wh = 1.6, t = 0.6;
+  const wall = (x0, y0, x1, y1) => { const a = bw(x0, y0), b = bw(x1, y1); const m = mk(roundedBox(Math.abs(b.x - a.x) + t, wh, Math.abs(b.z - a.z) + t, 0.15), wallM, (a.x + b.x) / 2, wh / 2 - 0.2, (a.z + b.z) / 2, sc); return m; };
+  wall(40, 100, 1190, 100); wall(40, 700, 1190, 700); wall(40, 100, 40, 700);
+  wall(1190, 100, 1190, 330); wall(1190, 480, 1190, 700);
+  const glow = mk(new THREE.PlaneGeometry(150 * BS, wh + 0.6), new THREE.MeshBasicMaterial({ color: '#fff6cf' }), bw(1205, 405).x, wh / 2 - 0.1, bw(1205, 405).z, sc, false);
+  glow.rotation.y = -Math.PI / 2;
+  const shaft = mk(new THREE.PlaneGeometry(9, 3.6), new THREE.MeshBasicMaterial({ color: '#fff2b8', transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide }), bw(1000, 405).x, 0.03, bw(1000, 405).z, sc, false);
+  shaft.rotation.x = -Math.PI / 2;
+  const lamp = new THREE.PointLight('#ffe7a8', 40, 14, 1.6); lamp.position.copy(bw(1150, 405, 2.2)); sc.add(lamp);
+  // junk lying around inside the loop
+  const deco = new THREE.Group(); sc.add(deco);
+  const pencil = new THREE.Group(); deco.add(pencil);
+  mk(new THREE.CylinderGeometry(0.22, 0.22, 4.6, 6), mat('#f2c533', { r: 0.4, cc: 0.6 }), 0, 0, 0, pencil);
+  mk(new THREE.CylinderGeometry(0.02, 0.22, 0.7, 6), mat('#e8c49a', { r: 0.8 }), 0, 2.65, 0, pencil);
+  mk(new THREE.CylinderGeometry(0.06, 0.06, 0.2, 6), mat('#333'), 0, 3.0, 0, pencil);
+  mk(new THREE.CylinderGeometry(0.23, 0.23, 0.35, 12), mat('#c9ccd1', { m: 0.9, r: 0.3 }), 0, -2.45, 0, pencil);
+  mk(new THREE.CylinderGeometry(0.22, 0.22, 0.4, 12), mat('#f08aa0', { r: 0.7 }), 0, -2.8, 0, pencil);
+  pencil.rotation.set(0, 0.3, Math.PI / 2); pencil.position.copy(bw(520, 590, 0.22));
+  const tape = mk(new THREE.TorusGeometry(0.75, 0.32, 16, 40), mat('#e9dcc0', { r: 0.3, cc: 0.8, op: 0.92 }), 0, 0, 0, deco); tape.rotation.x = Math.PI / 2; tape.position.copy(bw(770, 560, 0.32));
+  const band = mk(new THREE.TorusGeometry(0.6, 0.05, 8, 40), mat('#d6524a', { r: 0.5 }), 0, 0, 0, deco); band.rotation.x = Math.PI / 2; band.scale.set(1, 0.6, 1); band.position.copy(bw(245, 590, 0.05));
+  const eraser = mk(roundedBox(1.2, 0.45, 0.7, 0.12), mat('#f29bb5', { r: 0.8, cc: 0 }), 0, 0, 0, deco); eraser.position.copy(bw(270, 250, 0.22)); eraser.rotation.y = 0.5;
+  // tokens
+  const side = c => mat(new THREE.Color(c).multiplyScalar(0.7).getStyle(), { r: 0.4, cc: 0.6 });
+  for (const sp of LOOP) {
+    const g = new THREE.Group(); g.position.copy(bw(sp.x, sp.y)); sc.add(g); sp.grp = g;
+    if (sp.type === 'hang') buildHangout(sp);
+    else {
+      const big = sp.type === 'start', r = (big ? 40 : 34) * BS;
+      const col = SPACE_STYLE[sp.type][0];
+      sp.tok = mk(new THREE.CylinderGeometry(r, r * 1.04, 0.28, 40), [side(col), mat('#ffffff', { r: 0.35, cc: 0.8, map: tokenTex(sp.type) }), side(col)], 0, 0.14, 0, g);
+    }
+    if (isGate(sp.i)) {
+      sp.ring = mk(new THREE.TorusGeometry(1.0, 0.08, 10, 48), mat('#ffd84d', { em: '#ffcc33', ei: 0.9 }), 0, 0.32, 0, g, false); sp.ring.rotation.x = Math.PI / 2;
+    }
+    const pile = new THREE.Group(); g.add(pile); sp.pileMesh = pile;
+    for (let k = 0; k < 5; k++) mk(new THREE.CylinderGeometry(0.2, 0.2, 0.07, 20), mat('#f2b632', { m: 0.8, r: 0.3 }), 0.45 + rand(-0.05, 0.05), 0.35 + k * 0.08, -0.4 + rand(-0.05, 0.05), pile);
   }
-  if (isGate) {
-    ctx.lineWidth = 6; ctx.strokeStyle = '#ffe680'; ctx.beginPath(); ctx.arc(sp.x, sp.y, r + 9 + Math.sin(T * 4) * 2, 0, 7); ctx.stroke();
-    txt(sp.i === 3 ? 'CRACK' : 'GATE', sp.x + 52, sp.y - 34, 13, '#ffe680', 'center', 3);
-    if (sp.i === 3) { ctx.beginPath(); ctx.moveTo(sp.x + 40, sp.y + 10); ctx.lineTo(sp.x + 58, sp.y + 4); ctx.lineTo(sp.x + 66, sp.y + 16); ctx.lineTo(sp.x + 84, sp.y + 8); ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.stroke(); }
+  // the crack in the floor at gate 3
+  const crack = mk(new THREE.PlaneGeometry(1.6, 0.5), new THREE.MeshBasicMaterial({ map: canvasTex(256, 80, (x, w, h) => { x.clearRect(0, 0, w, h); x.strokeStyle = '#1a0e06'; x.lineWidth = 12; x.lineJoin = 'round'; x.beginPath(); x.moveTo(5, 40); x.lineTo(60, 25); x.lineTo(95, 55); x.lineTo(150, 22); x.lineTo(200, 48); x.lineTo(250, 35); x.stroke(); x.strokeStyle = 'rgba(255,230,150,0.9)'; x.lineWidth = 3; x.stroke(); }), transparent: true, depthWrite: false }), 0, 0.02, 0, sc, false);
+  crack.rotation.x = -Math.PI / 2; crack.position.copy(bw(205, LOOP[3].y, 0.02));
+  // the way out
+  EXIT.forEach((e, k) => {
+    const last = k === EXIT_LEN - 1, r = (last ? 46 : 28) * BS;
+    const m = mk(new THREE.CylinderGeometry(r, r, 0.24, 40), [mat('#d6a92a', { r: 0.3, m: 0.4 }), mat('#ffe27a', { r: 0.25, em: '#ffd84d', ei: last ? 0.8 : 0.25, map: last ? canvasTex(256, 256, (x, w, h) => { x.fillStyle = '#fff6c4'; x.fillRect(0, 0, w, h); x.fillStyle = '#2a1d14'; x.font = `bold 52px ${FONT}`; x.textAlign = 'center'; x.fillText('WAY', 128, 118); x.fillText('OUT', 128, 172); }) : null }), mat('#d6a92a')], 0, 0.12, 0, sc);
+    m.position.copy(bw(e.x, e.y, 0.12)); e.mesh = m;
+  });
+  for (let k = 0; k < 3; k++) mk(new THREE.CylinderGeometry(0.08, 0.08, 0.04, 10), mat('#ffe27a', { em: '#ffd84d', ei: 0.6 }), 0, 0, 0, sc, false).position.copy(bw(LOOP[15].x + 45 + k * 14, LOOP[15].y, 0.03));
+  // players and crew
+  for (const p of G.players) {
+    p.toy = makeToy(p.char); p.toy.root.scale.setScalar(0.85); sc.add(p.toy.root);
+    mk(new THREE.CylinderGeometry(0.5, 0.5, 0.04, 32), mat(COLORS[p.seat], { r: 0.4, op: 0.9 }), 0, 0.03, 0, p.toy.root, false);
+    p.crewToys = [];
+    const s = spacePos(p); p.toy.root.position.copy(bw(s.x, s.y, 0.28)); p.toy.yaw = 0;
   }
-  if (sp.pile) { coinIcon(sp.x + 22, sp.y - 24, 11); txt(String(sp.pile), sp.x + 22, sp.y - 24, 11, INK); }
-  sp.flash = Math.max(0, sp.flash - 0.03);
+  // the Hand
+  const hand = new THREE.Group(); sc.add(hand); hand.visible = false;
+  const skin = mat('#f1c29b', { r: 0.6, cc: 0.1, sheen: 0.3 });
+  mk(roundedBox(2.2, 0.9, 2.4, 0.4), skin, 0, 0, 0, hand);
+  for (let f = 0; f < 4; f++) { const fg = mk(GEO.capsule(0.27, 1.3), skin, -0.78 + f * 0.52, -0.1, 1.7 + (f === 1 || f === 2 ? 0.2 : 0), hand); fg.rotation.x = Math.PI / 2 + 0.5; }
+  const th = mk(GEO.capsule(0.3, 1.0), skin, 1.35, 0, 0.4, hand); th.rotation.set(Math.PI / 2, 0, -0.8);
+  mk(new THREE.CylinderGeometry(1.15, 1.2, 6, 24), mat('#3f6cc4', { r: 0.8 }), 0, 0, -4, hand).rotation.x = Math.PI / 2;
+  hand.rotation.x = 0.9;
+  // card preview markers
+  const markRing = mk(new THREE.TorusGeometry(0.95, 0.09, 10, 48), mat('#ffffff', { em: '#ffffff', ei: 0.6 }), 0, 0.35, 0, sc, false); markRing.rotation.x = Math.PI / 2; markRing.visible = false;
+  const dots = []; for (let k = 0; k < 8; k++) { const d = mk(GEO.sphere, mat('#ffffff', { em: '#ffffff', ei: 0.5 }), 0, 0.4, 0, sc, false); d.scale.setScalar(0.13); d.visible = false; dots.push(d); }
+  BW = { world, hand, markRing, dots, lamp, glow, shaft };
+  world.tick = boardTick;
+  return world;
 }
-function pieceXY(p) {
-  const to = spacePos(p);
-  const same = G.players.filter(o => o.lane === p.lane && o.pos === p.pos);
-  const idx = same.indexOf(p), off = same.length > 1 ? [[-16, -10], [16, -10], [-16, 12], [16, 12]][idx] : [0, 0];
-  let x = to.x + off[0], y = to.y + off[1], jump = 0;
-  if (p.anim) {
-    const k = Math.min(1, p.anim.t / p.anim.d); x = lerp(p.anim.fx + off[0], x, k); y = lerp(p.anim.fy + off[1], y, k); jump = Math.sin(Math.PI * k) * 26;
-    if (k >= 1) p.anim = null;
-  }
-  return [x, y - jump];
+function buildHangout(sp) {
+  const g = sp.grp;
+  sp.base = mk(roundedBox(1.7, 0.3, 1.7, 0.12), mat('#efe2c8', { r: 0.5, cc: 0.4 }), 0, 0.15, 0, g);
+  const kinds = {
+    'Eraser Lounge': () => { mk(roundedBox(1.0, 0.55, 0.65, 0.12), mat('#f29bb5', { r: 0.8, cc: 0 }), 0, 0.58, 0, g); mk(roundedBox(1.0, 0.25, 0.66, 0.08), mat('#6fa8dc', { r: 0.7 }), 0, 0.95, 0, g); },
+    'Battery Bar': () => { mk(new THREE.CylinderGeometry(0.3, 0.3, 0.9, 24), mat('#1e1e22', { cc: 0.9 }), -0.2, 0.75, 0, g); mk(new THREE.CylinderGeometry(0.3, 0.3, 0.3, 24), mat('#e0a12a', { m: 0.3, cc: 1 }), -0.2, 1.35, 0, g); mk(new THREE.CylinderGeometry(0.22, 0.22, 0.6, 24), mat('#c43a3a', { cc: 0.8 }), 0.4, 0.6, 0.1, g); },
+    'Tape Roll Arena': () => { const t = mk(new THREE.TorusGeometry(0.5, 0.22, 14, 32), mat('#e9dcc0', { cc: 0.8, op: 0.92 }), 0, 0.82, 0, g); },
+    'Button Bistro': () => { for (let k = 0; k < 3; k++) { const b = mk(new THREE.CylinderGeometry(0.42 - k * 0.08, 0.42 - k * 0.08, 0.14, 24), mat(['#e56b6f', '#4ea8de', '#f4d35e'][k], { cc: 0.8 }), 0, 0.37 + k * 0.15, 0, g); } },
+    'Rubber Band Gym': () => { for (let k = 0; k < 3; k++) { const b = mk(new THREE.TorusGeometry(0.45, 0.06, 8, 32), mat(['#d6524a', '#5bb85b', '#4a7bd6'][k], { r: 0.5 }), 0, 0.5 + k * 0.22, 0, g); b.rotation.set(Math.PI / 2 + k * 0.3, k * 0.6, 0); } },
+    'Thumbtack Tower': () => { mk(new THREE.CylinderGeometry(0.45, 0.45, 0.16, 24), mat('#e5453c', { cc: 1 }), 0, 1.05, 0, g); mk(new THREE.CylinderGeometry(0.22, 0.3, 0.45, 24), mat('#e5453c', { cc: 1 }), 0, 0.8, 0, g); mk(new THREE.ConeGeometry(0.05, 0.4, 8), mat('#c9ccd1', { m: 1, r: 0.2 }), 0, 0.42, 0, g).rotation.x = Math.PI; },
+  };
+  (kinds[sp.name] || (() => { mk(roundedBox(0.8, 0.6, 0.8, 0.1), mat('#f4f1e8'), 0, 0.6, 0, g); mk(new THREE.ConeGeometry(0.66, 0.5, 4), mat('#a4552c'), 0, 1.15, 0, g).rotation.y = Math.PI / 4; }))();
+  sp.builtAs = sp.name;
 }
-function drawPieces() {
-  const order = G.players.map(p => [p, ...pieceXY(p)]).sort((a, b) => a[2] - b[2]);
-  for (const [p, x, y] of order) {
-    p.crew.forEach((c, i) => drawChar(c, x - 30 - i * 16, y + 4, 0.38, { seed: i + 5, noShadow: true }));
-    ctx.beginPath(); ctx.ellipse(x, y + 22, 22, 8, 0, 0, 7); ctx.fillStyle = pcol(p); ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = INK; ctx.stroke();
+let _lastBoardSel = null;
+function boardTick(dt) {
+  if (!G || !BW) return;
+  // pieces
+  for (const p of G.players) {
+    const s = spacePos(p), same = G.players.filter(o => o.lane === p.lane && o.pos === p.pos), idx = same.indexOf(p);
+    const off = same.length > 1 ? [[-0.38, -0.25], [0.38, -0.25], [-0.38, 0.3], [0.38, 0.3]][idx] : [0, 0];
+    const target = bw(s.x, s.y, 0.28); target.x += off[0]; target.z += off[1];
+    const t = p.toy; let moving = false;
+    if (p.anim) {
+      const k = Math.min(1, p.anim.t / p.anim.d), from = bw(p.anim.fx, p.anim.fy, 0.28);
+      t.root.position.lerpVectors(from, target, k); t.root.position.y += Math.sin(Math.PI * k) * 1.1;
+      t.yaw = Math.atan2(target.x - from.x, target.z - from.z); moving = true;
+      if (k >= 1) { p.anim = null; toySquash(t, 1.2); BW.world.puffs.add(target.clone().setY(0.35), { n: 5, col: '#f6ead2', size: 0.09, spread: 1.2, up: 0.8 }); }
+    } else t.root.position.lerp(target, Math.min(1, dt * 10));
     const cur = G.current === p.seat;
-    drawChar(p.char, x, y - 4, cur ? 0.66 : 0.58, { seed: p.seat * 3, walk: !!p.anim, mood: p === G.winner ? 'big' : 'happy', noShadow: true, cheer: p.wantExit });
-    if (cur) { ctx.beginPath(); ctx.moveTo(x - 8, y - 58); ctx.lineTo(x + 8, y - 58); ctx.lineTo(x, y - 48); ctx.closePath(); ctx.fillStyle = pcol(p); ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = INK; ctx.stroke(); }
+    t.root.scale.setScalar(lerp(t.root.scale.x, cur ? 1.0 : 0.85, 0.15));
+    setMood(t, p === G.winner ? 'big' : p.wantExit ? 'big' : 'happy');
+    toyTick(t, dt, { moving, speed: 1, face: moving ? t.yaw : 0, cheer: p.wantExit || p === G.winner });
+    // crew trails behind
+    while (p.crewToys.length < p.crew.length) { const c = makeToy(p.crew[p.crewToys.length]); c.root.scale.setScalar(0.5); c.root.position.copy(t.root.position); BW.world.scene.add(c.root); p.crewToys.push(c); }
+    p.crewToys.forEach((c, i) => {
+      const tg = t.root.position.clone(); tg.x -= 0.55 + i * 0.35; tg.z += 0.25; tg.y = 0.28;
+      const mv = c.root.position.distanceTo(tg) > 0.05; c.root.position.lerp(tg, Math.min(1, dt * 5));
+      toyTick(c, dt, { moving: mv, speed: 1, face: mv ? Math.atan2(tg.x - c.root.position.x, tg.z - c.root.position.z) : 0 });
+    });
   }
+  // spaces
+  for (const sp of LOOP) {
+    if (sp.type === 'hang' && sp.builtAs !== sp.name) { if (sp.tok) { sp.grp.remove(sp.tok); sp.tok = null; } buildHangout(sp); }
+    if (sp.type !== 'hang' && sp.tok && sp.tok.userData.type !== sp.type) {
+      if (sp.tok.userData.type) { const col = SPACE_STYLE[sp.type][0]; sp.tok.material = [mat(col), mat('#ffffff', { r: 0.35, cc: 0.8, map: tokenTex(sp.type) }), mat(col)]; }
+      sp.tok.userData.type = sp.type;
+    }
+    if (sp.base) sp.base.material = sp.owner != null ? mat(COLORS[sp.owner], { r: 0.45, cc: 0.5 }) : mat('#efe2c8', { r: 0.5, cc: 0.4 });
+    if (sp.ring) { sp.ring.rotation.z += dt; sp.ring.position.y = 0.32 + Math.sin(T * 3 + sp.i) * 0.05; }
+    sp.pileMesh.visible = sp.pile > 0;
+    const f = sp.flash || 0; sp.grp.position.y = Math.sin(f * Math.PI) * 0.25; if (f > 0) sp.flash = Math.max(0, f - dt * 2.5);
+  }
+  BW.lamp.intensity = 36 + Math.sin(T * 2) * 6;
+  // the Hand
+  if (G.hand) {
+    const h = G.hand; h.t += dt; const k = Math.min(1, h.t / 0.35);
+    const tp = h.who && h.who.toy ? h.who.toy.root.position : bw(h.x, h.y);
+    BW.hand.visible = true; BW.hand.position.set(tp.x, lerp(14, 2.2, 1 - (1 - k) * (1 - k)), tp.z - 1.4);
+  } else BW.hand.visible = false;
+  // where the highlighted card lands
+  const ui = G.ui, o = ui && ui.kind === 'hand' ? ui.opts[ui.sel] : null;
+  BW.markRing.visible = false; BW.dots.forEach(d => d.visible = false);
+  if (o && o.card) {
+    const m = simMove(ui.p, o.card, true), col = COLORS[ui.p.seat];
+    m.path.forEach(([lane, pos], k) => {
+      const s = lane === 'exit' ? EXIT[pos] : LOOP[pos], v = bw(s.x, s.y);
+      if (k === m.path.length - 1) { BW.markRing.visible = true; BW.markRing.position.set(v.x, 0.4 + Math.sin(T * 6) * 0.06, v.z); BW.markRing.material = mat(col, { em: col, ei: 0.7 }); }
+      else if (BW.dots[k]) { BW.dots[k].visible = true; BW.dots[k].position.set(v.x, 0.45, v.z); BW.dots[k].material = mat(col, { em: col, ei: 0.6 }); }
+    });
+  }
+  // camera: overview, leaning a little toward whoever is moving
+  const cp = G.current >= 0 ? G.players[G.current].toy.root.position : new THREE.Vector3(0.4, 0, 0.9);
+  BW.world.cam.look.set(lerp(0.3, cp.x, 0.06), 0, lerp(-0.45, cp.z, 0.05));
+  BW.world.cam.pos.set(lerp(0.3, cp.x, 0.06), 21.6, lerp(8.6, cp.z + 9.05, 0.05));
 }
+function boardOverlay() {
+  // hangout names and prices
+  for (const sp of LOOP) {
+    if (sp.type !== 'hang') continue;
+    const [x, y] = toScreen(bw(sp.x, sp.y, 0.1));
+    const below = sp.y < 600;
+    txt(sp.name, x, y + (below ? 40 : -54), 12, '#fff', 'center', 4);
+    txt(sp.owner != null ? 'rent ' + sp.rent : sp.price + ' coins', x, y + (below ? 54 : -40), 11, sp.owner != null ? COLORS[sp.owner] : '#ffe680', 'center', 4);
+  }
+  for (const i of GATES) { const [x, y] = toScreen(bw(LOOP[i].x, LOOP[i].y, 0.5)); txt(i === 3 ? 'CRACK' : 'GATE', x + 48, y - 26, 13, '#ffe680', 'center', 4); }
+  for (const f of FLOATS) { const [x, y] = toScreen(bw(f.x, f.y + 50, 1.6)); txt(f.text, x, y - f.t * 40, 19, f.col, 'center', 5); }
+}
+const BOARD = {
+  update(dt) {
+    for (const p of G.players) if (p.anim) p.anim.t += dt;
+    FLOATS = FLOATS.filter(f => (f.t += dt) < 1.2);
+  },
+  draw() {
+    boardOverlay();
+    drawCenter();
+    drawHUD();
+    if (G.event) txt(G.event, W / 2, 128, 40, '#ffcf9e', 'center', 8);
+  },
+};
+
 function drawHUD() {
   const l = leader();
   G.players.forEach((p, i) => {
     const x = 8 + i * 318, y = 6, w = 308, h = 88, cur = G.current === p.seat;
     panel(x, y, w, h, cur ? '#fff8ea' : '#efe2c8', cur ? pcol(p) : INK, 12, cur ? 6 : 3);
     ctx.fillStyle = pcol(p); rr(x + 6, y + 6, 66, h - 12, 9); ctx.fill();
-    drawChar(p.char, x + 39, y + 42, 0.62, { seed: p.seat * 3, noShadow: true, still: !cur });
+    drawPortrait(p.char, x + 39, y + 46, 84);
     if (p === l) crownIcon(x + 39, y + 10, 0.9);
     txt(pname(p), x + 82, y + 18, 17, INK, 'left');
     txt(SEATS[p.seat].cpu ? 'CPU' : 'P' + (p.seat + 1), x + w - 10, y + 18, 13, COLD[p.seat], 'right');
@@ -513,14 +637,14 @@ function drawHUD() {
 }
 function drawCenter() {
   const cx = 495;
-  panel(cx - 205, 196, 410, 70, 'rgba(255,244,224,0.92)', INK, 14, 3);
-  txt(`Round ${G.round} / ${G.turns}`, cx, 216, 20, INK);
-  txt(`Way out opens at ${goal()} fans`, cx, 244, 17, '#b03a5b');
+  panel(cx - 190, 232, 380, 58, 'rgba(255,244,224,0.92)', INK, 14, 3);
+  txt(`Round ${G.round} / ${G.turns}`, cx, 249, 19, INK);
+  txt(`Way out opens at ${goal()} fans`, cx, 273, 16, '#b03a5b');
   const tax = exitTax();
-  if (tax) txt(`EXIT TAX: +${tax} fans for beating the leader`, cx, 284, 15, '#fff', 'center', 4);
+  if (tax) txt(`EXIT TAX: +${tax} fans for beating the leader`, cx, 306, 15, '#fff', 'center', 4);
   if (G.msg) {
     const lines = wrapText(G.msg.text, 560, 22);
-    const h = 26 + lines.length * 28, y = 330;
+    const h = 26 + lines.length * 28, y = 345;
     panel(cx - 300, y - 16, 600, h, 'rgba(42,29,20,0.88)', G.msg.col, 14, 3);
     lines.forEach((l, i) => txt(l, cx, y + 8 + i * 28, 22, G.msg.col));
   }
@@ -542,11 +666,7 @@ function drawMenu(ui, cx) {
       x += w + gap;
     });
     const o = ui.opts[ui.sel];
-    if (o && o.card) {   // preview where this card lands
-      const m = simMove(p, o.card, true);
-      m.path.forEach(([lane, pos], k) => { const s = lane === 'exit' ? EXIT[pos] : LOOP[pos]; ctx.beginPath(); ctx.arc(s.x, s.y, k === m.path.length - 1 ? 44 + Math.sin(T * 8) * 3 : 8, 0, 7); ctx.lineWidth = 5; ctx.strokeStyle = pcol(p); if (k === m.path.length - 1) ctx.stroke(); else { ctx.fillStyle = pcol(p); ctx.fill(); } });
-      if (m.escape) txt('ESCAPE!', cx, y + 104, 18, '#ffe680', 'center', 4);
-    }
+    if (o && o.card && simMove(p, o.card, true).escape) txt('ESCAPE!', cx, y + 104, 18, '#ffe680', 'center', 4);
   } else {
     const n = ui.opts.length, bw = Math.min(190, (600 - (n - 1) * 10) / n);
     let x = cx - (n * bw + (n - 1) * 10) / 2;
@@ -562,37 +682,3 @@ function drawMenu(ui, cx) {
   if (!ui.cpu) { btnIcon(cx - 40, y + 118, 'A', BTN.A); txt('choose', cx - 22, y + 118, 14, '#fff', 'left', 3); }
   else txt('CPU is thinking...', cx, y + 118, 14, '#fff', 'center', 3);
 }
-function drawHand() {
-  if (!G.hand) return;
-  const h = G.hand; h.t += 1 / 60;
-  const k = Math.min(1, h.t / 0.35), y = lerp(-260, h.y - 60, easeOut(k));
-  ctx.save(); ctx.translate(h.x, y);
-  ctx.fillStyle = '#f0c09a'; ctx.strokeStyle = INK; ctx.lineWidth = 5;
-  rr(-55, -300, 110, 250, 30); ctx.fill(); ctx.stroke();
-  for (let f = 0; f < 4; f++) { rr(-52 + f * 27, -70, 24, 70 + (f === 1 || f === 2 ? 14 : 0), 12); ctx.fill(); ctx.stroke(); }
-  ctx.restore();
-}
-function easeOut(t) { return 1 - (1 - t) * (1 - t); }
-const BOARD = {
-  update(dt) {
-    for (const p of G.players) if (p.anim) p.anim.t += dt;
-    FLOATS = FLOATS.filter(f => (f.t += dt) < 1.2);
-  },
-  draw() {
-    drawDrawer();
-    // exit path
-    for (let k = 0; k < EXIT_LEN; k++) {
-      const e = EXIT[k], last = k === EXIT_LEN - 1;
-      ctx.beginPath(); ctx.arc(e.x, e.y, last ? 46 : 28, 0, 7); ctx.fillStyle = last ? '#fff6c4' : '#ffe27a'; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.stroke();
-      if (last) txt('WAY OUT', e.x, e.y, 13, INK);
-    }
-    ctx.setLineDash([8, 8]); ctx.lineWidth = 4; ctx.strokeStyle = '#ffe680'; ctx.beginPath(); ctx.moveTo(LOOP[15].x + 40, LOOP[15].y); ctx.lineTo(EXIT[0].x - 30, EXIT[0].y); ctx.stroke(); ctx.setLineDash([]);
-    LOOP.forEach((sp, i) => drawSpace(sp, isGate(i)));
-    drawCenter();
-    drawPieces();
-    for (const f of FLOATS) txt(f.text, f.x, f.y - f.t * 40, 18, f.col, 'center', 4);
-    drawHUD();
-    drawHand();
-    if (G.event) txt(G.event, W / 2, 128, 40, '#ffcf9e', 'center', 8);
-  },
-};

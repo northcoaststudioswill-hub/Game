@@ -1,7 +1,7 @@
 // Screenshots of each screen for a visual check. Usage: node tests/shots.js <outdir>
 const { chromium } = require('playwright'); const path = require('path');
 (async () => {
-  const out = process.argv[2]; const b = await chromium.launch();
+  const out = process.argv[2]; const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const pg = await b.newPage({ viewport: { width: 1280, height: 720 } });
   const url = 'file://' + path.resolve(__dirname, '../index.html');
   await pg.goto(url); await pg.waitForTimeout(600); await pg.screenshot({ path: out + '/01-title.png' });

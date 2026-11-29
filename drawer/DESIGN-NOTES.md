@@ -134,3 +134,16 @@ Will asked for research on marketability. A web check found:
 
 - **"The graphics are horrifying. I want 3D, Party Animals quality."** The 2D canvas look is out. The game goes 3D.
 - Next minigames: Soap Bar Slide and Dust Bunny Dodgeball.
+
+## v0.2: the 3D rebuild (Nov 29)
+
+Will's call: three.js in one file, characters built in code, all four Party Animals qualities (soft light and shadows, wobbly bodies, expressive faces, camera and effects), everything at once.
+
+- **Look:** warm soft light, soft shadows, glossy toy materials with reflections, fuzzy sheen on the moth and dust bunnies, ACES tone mapping.
+- **Cast:** all 12 rebuilt as 3D toys from rounded parts. Big glossy eyes that blink and look around, mouths that change (smile, grin, frown, gasp, KO eyes), arms and legs that walk, cheer and flail. Each toy springs and wobbles: it leans into runs, tips over when hit, and squashes when it lands.
+- **Board:** a 3D wooden drawer with chunky tokens, hangouts built from junk (an eraser, batteries, a tape roll, buttons, rubber bands, a thumbtack), a pencil and tape lying around, glowing gate rings, the floor crack, and a lit gap in the front wall for the way out. The Hand is 3D. Card previews light up the path on the board.
+- **Minigames (4):** Spinning Fidget, Vacuum Cleaner, **Soap Bar Slide** (new: slippery, tips toward the heavy side, dissolves as you play) and **Dust Bunny Dodgeball** (new: 2v2 in the round minigame, 1v1 in duels; A throws, B dodges, two hits and you're out).
+- **Feel:** slow motion on knockouts, camera shake, dust puffs, splashes, a camera that follows the action.
+- **Menus:** the title, join, intro, results and winner screens use a lit 3D stage with the toys on it. Text and the score bar stay flat on top.
+- **Practice links:** `?mini=fidget`, `?mini=vacuum`, `?mini=soap`, `?mini=dodge`. `?toys` shows the whole cast.
+- **Honest gap to Party Animals:** no real ragdoll physics (the wobble is springs, not a physics engine), no fur shader, no hand-made animation. Those are the next steps if the look is close but not there.

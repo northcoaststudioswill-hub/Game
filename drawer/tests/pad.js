@@ -1,6 +1,6 @@
 // A fake Xbox controller joins, picks a character, starts, and plays a few turns with A.
 const { chromium } = require('playwright'); const path = require('path');
-(async () => { const b = await chromium.launch(); const pg = await b.newPage({ viewport: { width: 1280, height: 720 } });
+(async () => { const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }); const pg = await b.newPage({ viewport: { width: 1280, height: 720 } });
   const errs = []; pg.on('pageerror', e => errs.push(e.message));
   await pg.addInitScript(() => { const btn = () => ({ pressed: false, value: 0 });
     window.__pad = { connected: true, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, btn) }; window.__pads = [window.__pad, null, null, null]; });

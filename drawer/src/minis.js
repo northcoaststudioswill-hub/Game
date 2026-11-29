@@ -1,76 +1,104 @@
-// ---- minigames ----
-// Each minigame: { name, kind, how, controls, create(seats) -> game }
-// game: update(dt), draw(), done (bool), ranks: {seat: place} with 0 = best (ties share a place)
+// ---- minigames (3D) ----
+// Each minigame: { name, kind, how, controls, teams?, create(seats, teams) -> game }
+// game: world, update(dt), draw() (flat overlay), done, ranks {seat: place, 0 = best}, t, limit
+// The simulation runs on a flat plane in "pixels" (x right, y toward the camera) and is shown in 3D.
 
-// shared top-down movers: steering velocity + knockback velocity
+const S3 = 1 / 50;
 function makeRunner(seat, x, y) {
   return { seat, x, y, mvx: 0, mvy: 0, kx: 0, ky: 0, r: 24, alive: true, out: -1, falling: 0, dashCd: 0.4, dashT: 0,
-    face: [1, 0], char: SEATS[seat].char, ai: { t: 0, dx: 0, dy: 0, dash: false } };
+    face: [0, 1], char: SEATS[seat].char, ai: { t: 0, dx: 0, dy: 0, dash: false, act: false }, hit: null, toy: null };
 }
-function runnerInput(u, dt, aiFn) {
+function addToys(g, scale = 1.35) {
+  for (const u of g.us) {
+    u.toy = makeToy(u.char); u.toy.root.scale.setScalar(scale);
+    u.ring = mk(new THREE.CylinderGeometry(0.4, 0.4, 0.03, 32), mat(COLORS[u.seat], { r: 0.5, op: 0.85 }), 0, 0.02, 0, u.toy.root, false);
+    g.world.scene.add(u.toy.root);
+  }
+}
+function runnerInput(u, dt, aiFn, o) {
   if (SEATS[u.seat].cpu) {
     u.ai.t -= dt;
     if (u.ai.t <= 0) { aiFn(u); u.ai.t = rand(0.12, 0.24); }
-    const d = u.ai.dash; u.ai.dash = false;
-    return { x: u.ai.dx, y: u.ai.dy, dash: d };
+    const r = { x: u.ai.dx, y: u.ai.dy, dash: u.ai.dash, act: u.ai.act }; u.ai.dash = false; u.ai.act = false; return r;
   }
-  const i = sin(u.seat); return { x: i.x, y: i.y, dash: i.ap };
+  const i = sin(u.seat);
+  return { x: i.x, y: i.y, dash: o.dashBtn === 'b' ? i.bp : i.ap, act: o.dashBtn === 'b' ? i.ap : false };
 }
-function stepRunners(us, dt, aiFn, opts = {}) {
-  const maxV = opts.maxV || 270, dashP = opts.dash || 430;
+// steering velocity + knockback velocity; dashing into someone hits much harder
+function stepRunners(g, dt, aiFn, o = {}) {
+  const us = g.us, maxV = o.maxV || 270, dashP = o.dash || 430, grip = o.grip || 9, kdec = o.kdecay || 3.2;
   for (const u of us) {
-    if (!u.alive || u.falling) continue;
-    const c = runnerInput(u, dt, aiFn);
+    if (!u.alive || u.falling || u.out >= 0) continue;
+    const c = runnerInput(u, dt, aiFn, o);
     let m = Math.hypot(c.x, c.y); if (m > 1) { c.x /= m; c.y /= m; m = 1; }
     if (m > 0.15) u.face = [c.x / m, c.y / m];
-    const k = Math.min(1, 9 * dt);
+    const k = Math.min(1, grip * dt);
     u.mvx += (c.x * maxV - u.mvx) * k; u.mvy += (c.y * maxV - u.mvy) * k;
     u.dashCd -= dt; u.dashT -= dt;
-    if (c.dash && u.dashCd <= 0) { u.kx += u.face[0] * dashP; u.ky += u.face[1] * dashP; u.dashCd = 0.95; u.dashT = 0.28; sfx('dash'); }
-    const kd = Math.exp(-3.2 * dt); u.kx *= kd; u.ky *= kd;
+    if (c.dash && u.dashCd <= 0) { u.kx += u.face[0] * dashP; u.ky += u.face[1] * dashP; u.dashCd = 0.95; u.dashT = 0.28; sfx('dash'); if (u.toy) toySquash(u.toy, -0.7); }
+    if (c.act && o.onAct) o.onAct(u);
+    const kd = Math.exp(-kdec * dt); u.kx *= kd; u.ky *= kd;
     u.x += (u.mvx + u.kx) * dt; u.y += (u.mvy + u.ky) * dt;
   }
-  // bumps: dashing hits much harder (this is where people get thrown off)
   for (let i = 0; i < us.length; i++) for (let j = i + 1; j < us.length; j++) {
     const a = us[i], b = us[j];
-    if (!a.alive || !b.alive || a.falling || b.falling) continue;
+    if (!a.alive || !b.alive || a.falling || b.falling || a.out >= 0 || b.out >= 0) continue;
     const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy), min = a.r + b.r;
     if (d >= min || d < 0.001) continue;
     const nx = dx / d, ny = dy / d, ov = (min - d) / 2;
     a.x -= nx * ov; a.y -= ny * ov; b.x += nx * ov; b.y += ny * ov;
     const pa = 120 + (a.dashT > 0 ? 470 : 0), pb = 120 + (b.dashT > 0 ? 470 : 0);
     b.kx += nx * pa; b.ky += ny * pa; a.kx -= nx * pb; a.ky -= ny * pb;
+    b.hit = [nx, ny, pa / 350]; a.hit = [-nx, -ny, pb / 350];
     if (a.dashT > 0) a.dashT = 0; if (b.dashT > 0) b.dashT = 0;
-    if (pa > 300 || pb > 300) { sfx('bump'); SHAKE = Math.max(SHAKE, 5); }
+    if (pa > 300 || pb > 300) {
+      sfx('bump'); SHAKE = Math.max(SHAKE, 6);
+      const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+      g.world.puffs.add(new THREE.Vector3((mx - g.CX) * S3, 0.5, (my - g.CY) * S3), { n: 10, col: '#fff6e0', size: 0.12, spread: 2.5, up: 2 });
+    }
   }
 }
 function knockOut(g, u) { if (u.out >= 0) return; u.out = g.t; u.falling = 0.001; }
-// places from knock-out times: survivors share 1st; the rest by how long they lasted
-function placesFrom(us) {
-  const ranks = {};
-  const surv = us.filter(u => u.out < 0);
+function placesFrom(us) {         // survivors share 1st; the rest by how long they lasted
+  const ranks = {}, surv = us.filter(u => u.out < 0);
   surv.forEach(u => ranks[u.seat] = 0);
   const outs = us.filter(u => u.out >= 0).sort((a, b) => b.out - a.out);
-  let place = surv.length, prev = null, prevPlace = 0;
+  let prev = null, prevPlace = 0;
   outs.forEach((u, i) => {
-    let p = place + i;
+    let p = surv.length + i;
     if (prev && Math.abs(prev.out - u.out) < 0.05) p = prevPlace;
     if (!surv.length && i === 0) p = 0;
     ranks[u.seat] = p; prev = u; prevPlace = p;
   });
   return ranks;
 }
-function drawRunner(u, extra = {}) {
-  if (!u.alive) return;
-  let s = 0.72, rot = 0;
-  if (u.falling) { const k = Math.min(1, u.falling / 0.6); s *= 1 - k * 0.85; rot = k * 6; }
-  ctx.save(); ctx.translate(u.x, u.y);
-  if (!u.falling) { ctx.beginPath(); ctx.ellipse(0, 22, 26, 9, 0, 0, 7); ctx.fillStyle = COLORS[u.seat]; ctx.globalAlpha = 0.85; ctx.fill(); ctx.globalAlpha = 1; ctx.lineWidth = 2; ctx.strokeStyle = INK; ctx.stroke(); }
-  ctx.rotate(rot);
-  const mood = u.falling ? 'shock' : u.dashT > 0 ? 'big' : extra.mood || 'happy';
-  drawChar(u.char, 0, -6, s, { look: u.face, mood, walk: Math.hypot(u.mvx, u.mvy) > 40, seed: u.seat * 2, noShadow: true, flip: u.face[0] < -0.2 });
-  ctx.restore();
-  if (!u.falling) { txt('P' + (u.seat + 1), u.x, u.y - 52, 15, COLORS[u.seat], 'center', 4); }
+// move a runner's toy to match the simulation
+function syncToy(g, u, dt, y = 0, o = {}) {
+  const t = u.toy; if (!t) return;
+  if (!u.alive) { t.root.visible = false; return; }
+  t.root.visible = true;
+  t.root.position.set((u.x - g.CX) * S3, y, (u.y - g.CY) * S3);
+  if (u.hit) { toyHit(t, u.hit[0], u.hit[1], u.hit[2]); u.hit = null; }
+  const mv = Math.hypot(u.mvx, u.mvy);
+  setMood(t, o.mood || (u.falling ? 'shock' : u.dashT > 0 ? 'big' : 'happy'));
+  toyTick(t, dt, { moving: mv > 30 && !u.falling, speed: clamp(mv / 270, 0, 1), face: Math.atan2(u.face[0], u.face[1]), flail: !!u.falling || o.flail, cheer: o.cheer });
+  u.ring.visible = !u.falling && u.out < 0;
+}
+function drawLabels(g) {
+  for (const u of g.us) {
+    if (!u.alive || u.falling || !u.toy || u.out >= 0) continue;
+    const p = u.toy.root.position, [sx, sy] = toScreen(new THREE.Vector3(p.x, p.y + 2.4, p.z));
+    txt('P' + (u.seat + 1), sx, sy, 17, COLORS[u.seat], 'center', 5);
+  }
+}
+function floorPlane(w, h, tex, y = 0, col = '#ffffff') {
+  const m = mk(new THREE.PlaneGeometry(w, h), mat(col, { r: 0.75, cc: 0.15, map: tex }), 0, y, 0, null, false);
+  m.rotation.x = -Math.PI / 2; m.receiveShadow = true; return m;
+}
+function woodWalls(world, w, h, height = 0.9) {
+  const wood = mat('#8a5a34', { r: 0.6, cc: 0.2, map: woodTex('#8a5a34', 'rgba(50,25,10,0.35)', [4, 1]) });
+  for (const [ww, d, x, z] of [[w + 1, 0.5, 0, -h / 2 - 0.25], [w + 1, 0.5, 0, h / 2 + 0.25], [0.5, h, -w / 2 - 0.25, 0], [0.5, h, w / 2 + 0.25, 0]])
+    mk(roundedBox(ww, height, d, 0.12), wood, x, 0, z, world.scene);
 }
 
 const MINIS = {};
@@ -82,28 +110,41 @@ MINIS.fidget = {
   controls: [['stick', 'Move'], ['A', 'Dash / shove']],
   create(seats) {
     const CX = 640, CY = 392, HUB = 140, L = 232, HW = 60, LOBE = 88;
-    const g = { t: 0, th: -Math.PI / 2, w: 0.45, dir: 1, flipped: false, limit: 45, done: false, ranks: null, banner: null, us: [] };
+    const world = makeWorld({ bg: '#1c120a', camPos: [0, 11.5, 9.2], look: [0, -0.4, 0.5], shadowBox: 9, fog: [16, 34], sunPos: [5, 14, 7] });
+    const g = { CX, CY, world, t: 0, th: -Math.PI / 2, w: 0.45, dir: 1, flipped: false, sudden: false, limit: 45, done: false, ranks: null, banner: null, us: [] };
     const n = seats.length;
     seats.forEach((s, i) => { const a = -Math.PI / 2 + Math.PI / 4 + i * 2 * Math.PI / n; g.us.push(makeRunner(s, CX + Math.cos(a) * 92, CY + Math.sin(a) * 92)); });
-    g.us.forEach(u => u.dashCd = 2.5);   // a moment to find your feet before shoving starts
+    g.us.forEach(u => u.dashCd = 2.5);
+    world.scene.add(floorPlane(80, 80, woodTex('#8a5a32', 'rgba(50,25,10,0.4)', [6, 6]), -7));
+    const spin = new THREE.Group(); world.scene.add(spin);
+    const plastic = mat('#14a99a', { r: 0.3, cc: 1 }), hot = mat('#ff6a55', { r: 0.25, cc: 1 }), metal = mat('#c9d1d8', { m: 1, r: 0.2 }), dark = mat('#4b5560', { m: 0.6, r: 0.35 });
+    const parts = [], Hh = 0.42;
+    parts.push(mk(new THREE.CylinderGeometry(HUB * S3, HUB * S3, Hh, 64), plastic, 0, -Hh / 2, 0, spin));
+    for (let k = 0; k < 3; k++) {
+      const arm = new THREE.Group(); arm.rotation.y = -k * 2 * Math.PI / 3; spin.add(arm);
+      parts.push(mk(roundedBox(L * S3, Hh, HW * 2 * S3, 0.12), plastic, L * S3 / 2, -Hh / 2, 0, arm));
+      parts.push(mk(new THREE.CylinderGeometry(LOBE * S3, LOBE * S3, Hh, 48), plastic, L * S3, -Hh / 2, 0, arm));
+      mk(new THREE.CylinderGeometry(0.82, 0.82, 0.08, 40), dark, L * S3, 0.02, 0, arm);
+      mk(new THREE.CylinderGeometry(0.55, 0.55, 0.1, 40), metal, L * S3, 0.04, 0, arm);
+    }
+    mk(new THREE.CylinderGeometry(0.95, 0.95, 0.1, 40), dark, 0, 0.02, 0, spin);
+    mk(new THREE.CylinderGeometry(0.62, 0.62, 0.14, 40), metal, 0, 0.05, 0, spin);
+    addToys(g);
     const margin = (x, y, th = g.th) => {
       const dx = x - CX, dy = y - CY; let m = HUB - Math.hypot(dx, dy);
       for (let k = 0; k < 3; k++) {
         const a = th + k * 2 * Math.PI / 3, ax = Math.cos(a), ay = Math.sin(a);
-        const t = clamp(dx * ax + dy * ay, 0, L), px = ax * t, py = ay * t;
-        m = Math.max(m, HW - Math.hypot(dx - px, dy - py), LOBE - Math.hypot(dx - ax * L, dy - ay * L));
+        const t = clamp(dx * ax + dy * ay, 0, L);
+        m = Math.max(m, HW - Math.hypot(dx - ax * t, dy - ay * t), LOBE - Math.hypot(dx - ax * L, dy - ay * L));
       }
       return m;
     };
-    g.margin = margin;
     const ai = u => {
       const foes = g.us.filter(o => o !== u && o.alive && !o.falling);
-      let best = null, bs = -1e9;
+      let best = [0, 0], bs = -1e9;
       const here = margin(u.x, u.y);
       for (let k = 0; k < 16; k++) {
-        const a = k * Math.PI / 8, dx = Math.cos(a), dy = Math.sin(a);
-        const nx = u.x + dx * 80, ny = u.y + dy * 80;
-        // where that spot will be once the spinner turns a bit more
+        const a = k * Math.PI / 8, dx = Math.cos(a), dy = Math.sin(a), nx = u.x + dx * 80, ny = u.y + dy * 80;
         const mg = margin(nx, ny, g.th + g.w * g.dir * 0.3);
         let sc = Math.min(mg, 60) * 2 - Math.hypot(nx - CX, ny - CY) * 0.12 * g.w;
         if (mg < 10) sc -= 400;
@@ -114,71 +155,50 @@ MINIS.fidget = {
       u.ai.dx = best[0]; u.ai.dy = best[1];
       for (const f of foes) {
         const dx = f.x - u.x, dy = f.y - u.y, d = Math.hypot(dx, dy);
-        if (g.t > 2.5 && d < 92 && here > 32 && margin(f.x, f.y) < 70 && Math.random() < 0.22) {
-          u.ai.dx = dx / d; u.ai.dy = dy / d; u.face = [dx / d, dy / d]; u.ai.dash = true; break;
-        }
+        if (g.t > 2.5 && d < 92 && here > 32 && margin(f.x, f.y) < 70 && Math.random() < 0.22) { u.ai.dx = dx / d; u.ai.dy = dy / d; u.face = [dx / d, dy / d]; u.ai.dash = true; break; }
       }
     };
     g.update = dt => {
       if (g.done) return;
       g.t += dt;
       g.w = Math.min(2.9, 0.45 + g.t * 0.065);
-      if (!g.sudden && g.t > 25) { g.sudden = true; g.banner = { text: 'HOLD ON!', t: 1.4 }; sfx('whoosh'); }
-      if (!g.flipped && g.t > 15) { g.flipped = true; g.dir = -1; g.banner = { text: 'REVERSE!', t: 1.4 }; sfx('whoosh'); }
+      if (!g.flipped && g.t > 15) { g.flipped = true; g.dir = -1; g.banner = { text: 'REVERSE!', t: 1.4 }; sfx('whoosh'); SHAKE = 8; }
+      if (!g.sudden && g.t > 25) { g.sudden = true; g.banner = { text: 'HOLD ON!', t: 1.4 }; sfx('whoosh'); parts.forEach(p => p.material = hot); }
       const ang = g.w * g.dir * dt; g.th += ang;
       const c = Math.cos(ang), s = Math.sin(ang);
       for (const u of g.us) {
         if (!u.alive || u.falling) continue;
         const dx = u.x - CX, dy = u.y - CY, r = Math.hypot(dx, dy) || 1;
-        u.x = CX + dx * c - dy * s; u.y = CY + dx * s + dy * c;            // carried by the spin
-        const cf = g.w * g.w * r * (0.3 + Math.max(0, g.t - 25) * 0.045) * dt; u.kx += dx / r * cf; u.ky += dy / r * cf; // flung outward
+        u.x = CX + dx * c - dy * s; u.y = CY + dx * s + dy * c;
+        const cf = g.w * g.w * r * (0.3 + Math.max(0, g.t - 25) * 0.045) * dt; u.kx += dx / r * cf; u.ky += dy / r * cf;
       }
-      stepRunners(g.us, dt, ai);
+      stepRunners(g, dt, ai);
       for (const u of g.us) {
         if (!u.alive) continue;
-        if (u.falling) { u.falling += dt; u.x += u.kx * dt * 0.4; u.y += u.ky * dt * 0.4; if (u.falling > 0.6) u.alive = false; continue; }
-        if (margin(u.x, u.y) < -6) { knockOut(g, u); sfx('fall'); }
+        if (u.falling) { u.falling += dt; u.x += u.kx * dt * 0.5; u.y += u.ky * dt * 0.5; if (u.falling > 1.1) u.alive = false; continue; }
+        if (margin(u.x, u.y) < -6) { knockOut(g, u); sfx('fall'); slowmo(0.5); }
       }
       if (g.banner) { g.banner.t -= dt; if (g.banner.t <= 0) g.banner = null; }
-      const standing = g.us.filter(u => u.out < 0).length;
-      const settling = g.us.some(u => u.alive && u.falling);
+      const standing = g.us.filter(u => u.out < 0).length, settling = g.us.some(u => u.alive && u.falling);
       if ((standing <= 1 && !settling) || g.t >= g.limit) { g.done = true; g.ranks = placesFrom(g.us); }
     };
+    world.tick = dt => {
+      spin.rotation.y = -g.th;
+      let cx = 0, cz = 0, n = 0;
+      for (const u of g.us) {
+        const f = u.falling;
+        syncToy(g, u, dt, f ? -0.5 * 16 * f * f : 0);
+        if (f && u.toy) u.toy.spin += dt * 9;
+        if (u.alive && !f) { cx += (u.x - CX) * S3; cz += (u.y - CY) * S3; n++; }
+      }
+      if (n) { cx /= n; cz /= n; }
+      world.cam.look.set(cx * 0.25, -0.4, 0.5 + cz * 0.25);
+      world.cam.pos.set(cx * 0.25, 11.5 - (g.sudden ? 1.2 : 0), 9.2 + cz * 0.25 - (g.sudden ? 1 : 0));
+    };
     g.draw = () => {
-      // far-below floor
-      ctx.fillStyle = '#3b2617'; ctx.fillRect(0, 0, W, H);
-      ctx.strokeStyle = 'rgba(0,0,0,0.25)'; ctx.lineWidth = 3;
-      for (let y = 20; y < H; y += 46) { ctx.beginPath(); ctx.moveTo(0, y); ctx.bezierCurveTo(400, y + 12, 800, y - 12, W, y + 6); ctx.stroke(); }
-      const shape = (ox, oy) => {
-        for (let k = 0; k < 3; k++) {
-          const a = g.th + k * 2 * Math.PI / 3, ax = Math.cos(a), ay = Math.sin(a);
-          ctx.save(); ctx.translate(CX + ox, CY + oy); ctx.rotate(a);
-          ctx.beginPath(); ctx.rect(0, -HW, L, HW * 2); ctx.arc(L, 0, LOBE, 0, 7); ctx.fill(); ctx.restore();
-        }
-        ctx.beginPath(); ctx.arc(CX + ox, CY + oy, HUB, 0, 7); ctx.fill();
-      };
-      ctx.fillStyle = 'rgba(0,0,0,0.35)'; shape(18, 26);
-      ctx.fillStyle = INK; ctx.save(); ctx.translate(0, 0);
-      // outline by drawing slightly larger
-      for (let k = 0; k < 3; k++) {
-        const a = g.th + k * 2 * Math.PI / 3;
-        ctx.save(); ctx.translate(CX, CY); ctx.rotate(a); ctx.beginPath(); ctx.rect(0, -HW - 4, L, HW * 2 + 8); ctx.arc(L, 0, LOBE + 4, 0, 7); ctx.fill(); ctx.restore();
-      }
-      ctx.beginPath(); ctx.arc(CX, CY, HUB + 4, 0, 7); ctx.fill(); ctx.restore();
-      ctx.fillStyle = g.t > 35 ? '#ff6f5e' : '#2fc1b3'; shape(0, 0);
-      for (let k = 0; k < 3; k++) {
-        const a = g.th + k * 2 * Math.PI / 3, lx = CX + Math.cos(a) * L, ly = CY + Math.sin(a) * L;
-        ctx.beginPath(); ctx.arc(lx, ly, 40, 0, 7); ctx.fillStyle = '#5c6670'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke();
-        ctx.beginPath(); ctx.arc(lx, ly, 26, 0, 7); ctx.fillStyle = '#c9d1d8'; ctx.fill();
-      }
-      ctx.beginPath(); ctx.arc(CX, CY, 46, 0, 7); ctx.fillStyle = '#5c6670'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke();
-      ctx.beginPath(); ctx.arc(CX, CY, 30, 0, 7); ctx.fillStyle = '#e2e7ea'; ctx.fill();
-      // spin streaks
-      ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 4;
-      for (let k = 0; k < 3; k++) { const a = g.th + k * 2 * Math.PI / 3 - 0.5 * g.dir; ctx.beginPath(); ctx.arc(CX, CY, L + 40, a, a + 0.35 * g.w * g.dir, g.dir < 0); ctx.stroke(); }
-      [...g.us].sort((a, b) => a.y - b.y).forEach(u => drawRunner(u));
+      drawLabels(g);
       if (g.banner) txt(g.banner.text, W / 2, 140, 64, '#ffd23f', 'center', 10);
-      txt('SPIN ' + Math.round(g.w * 40) + '%', W - 30, H - 30, 22, '#fff', 'right', 5);
+      txt('SPIN ' + Math.round(g.w / 2.9 * 100) + '%', W - 30, H - 30, 22, '#fff', 'right', 5);
     };
     return g;
   },
@@ -190,27 +210,22 @@ MINIS.vacuum = {
   how: 'Someone is vacuuming the drawer! Stay out of the nozzle\'s path. It pulls you in when you get close. Dash to break free. Last one left wins.',
   controls: [['stick', 'Move'], ['A', 'Dash (break free, or bump someone in)']],
   create(seats) {
-    const FX = 110, FY = 120, FW = 1060, FH = 560;
-    const g = { t: 0, limit: 40, done: false, ranks: null, us: [], heads: [], warn: [], next: 1.6, specks: [] };
-    for (let i = 0; i < 60; i++) g.specks.push([FX + rand(0, FW), FY + rand(0, FH), rand(1, 3)]);
+    const FX = 110, FY = 120, FW = 1060, FH = 560, CX = 640, CY = 400;
+    const world = makeWorld({ bg: '#2a1a0e', camPos: [0, 16.5, 12.5], look: [0, 0, 1.0], shadowBox: 15, sunPos: [6, 18, 8] });
+    const g = { CX, CY, world, t: 0, limit: 40, done: false, ranks: null, us: [], heads: [], warn: [], next: 1.6 };
     const n = seats.length;
     seats.forEach((s, i) => g.us.push(makeRunner(s, FX + FW * (i + 1) / (n + 1), FY + FH / 2)));
+    world.scene.add(floorPlane(FW * S3, FH * S3, woodTex('#d9b27c', 'rgba(120,80,40,0.28)', [4, 2])));
+    world.scene.add(floorPlane(80, 80, woodTex('#6b4428', 'rgba(40,20,8,0.4)', [8, 8]), -0.9));
+    woodWalls(world, FW * S3, FH * S3);
+    for (let i = 0; i < 40; i++) { const m = mk(GEO.sphereLo, mat('#8c7c6c', { r: 1, cc: 0, sheen: 1 }), rand(-10, 10), 0.03, rand(-5.3, 5.3), world.scene, false); m.scale.set(0.08, 0.03, 0.08); }
+    addToys(g);
     const PULL = 240, BAR = 20;
-    const nearest = (h, x, y) => {        // closest point on a head's mouth bar
-      if (h.axis === 'x') return [h.pos, clamp(y, h.c - h.span, h.c + h.span)];
-      return [clamp(x, h.c - h.span, h.c + h.span), h.pos];
-    };
+    const nearest = (h, x, y) => h.axis === 'x' ? [h.pos, clamp(y, h.c - h.span, h.c + h.span)] : [clamp(x, h.c - h.span, h.c + h.span), h.pos];
     const danger = (x, y, ahead) => {
       let d = 0;
-      for (const h of g.heads) {
-        const fake = { ...h, pos: h.pos + h.dir * h.speed * ahead };
-        const [px, py] = nearest(fake, x, y), dd = Math.hypot(x - px, y - py);
-        if (dd < PULL + 60) d += (PULL + 60 - dd) * 3;
-      }
-      for (const w of g.warn) {
-        const inLane = w.axis === 'x' ? Math.abs(y - w.c) < w.span + 40 : Math.abs(x - w.c) < w.span + 40;
-        if (inLane) d += 120;
-      }
+      for (const h of g.heads) { const [px, py] = nearest({ ...h, pos: h.pos + h.dir * h.speed * ahead }, x, y), dd = Math.hypot(x - px, y - py); if (dd < PULL + 60) d += (PULL + 60 - dd) * 3; }
+      for (const w of g.warn) { if (w.axis === 'x' ? Math.abs(y - w.c) < w.span + 40 : Math.abs(x - w.c) < w.span + 40) d += 120; }
       return d;
     };
     const ai = u => {
@@ -218,24 +233,36 @@ MINIS.vacuum = {
       for (let k = 0; k < 17; k++) {
         const a = k * Math.PI / 8, dx = k === 16 ? 0 : Math.cos(a), dy = k === 16 ? 0 : Math.sin(a);
         const nx = clamp(u.x + dx * 110, FX + 30, FX + FW - 30), ny = clamp(u.y + dy * 110, FY + 30, FY + FH - 30);
-        let sc = -danger(nx, ny, 0.45) - Math.hypot(nx - (FX + FW / 2), ny - (FY + FH / 2)) * 0.05 + rand(0, 20);
+        const sc = -danger(nx, ny, 0.45) - Math.hypot(nx - CX, ny - CY) * 0.05 + rand(0, 20);
         if (sc > bs) { bs = sc; best = [dx, dy]; }
       }
       u.ai.dx = best[0]; u.ai.dy = best[1];
       if (u.pulled > 600 && (best[0] || best[1]) && Math.random() < 0.7) { u.face = best; u.ai.dash = true; }
-      else {
-        for (const f of g.us) {
-          if (f === u || !f.alive || f.falling) continue;
-          const dx = f.x - u.x, dy = f.y - u.y, d = Math.hypot(dx, dy);
-          if (d < 90 && danger(f.x, f.y, 0.2) > 200 && danger(u.x, u.y, 0.3) < 60 && Math.random() < 0.4) { u.face = [dx / d, dy / d]; u.ai.dash = true; break; }
-        }
+      else for (const f of g.us) {
+        if (f === u || !f.alive || f.falling) continue;
+        const dx = f.x - u.x, dy = f.y - u.y, d = Math.hypot(dx, dy);
+        if (d < 90 && danger(f.x, f.y, 0.2) > 200 && danger(u.x, u.y, 0.3) < 60 && Math.random() < 0.4) { u.face = [dx / d, dy / d]; u.ai.dash = true; break; }
       }
     };
+    const red = mat('#e0483a', { r: 0.3, cc: 1 }), black = mat('#1d1d20', { r: 0.8 }), hose = mat('#3f4652', { r: 0.5, cc: 0.4 });
     const spawn = () => {
-      const axis = Math.random() < 0.55 ? 'x' : 'y', dir = Math.random() < 0.5 ? 1 : -1;
-      const span = Math.min(250, 110 + g.t * 4.5);
+      const axis = Math.random() < 0.55 ? 'x' : 'y', dir = Math.random() < 0.5 ? 1 : -1, span = Math.min(250, 110 + g.t * 4.5);
       const c = axis === 'x' ? rand(FY + span * 0.5, FY + FH - span * 0.5) : rand(FX + span * 0.5, FX + FW - span * 0.5);
-      g.warn.push({ axis, dir, span, c, t: 1.0, speed: 180 + g.t * 7 });
+      const plane = mk(new THREE.PlaneGeometry(axis === 'x' ? FW * S3 : span * 2 * S3, axis === 'x' ? span * 2 * S3 : FH * S3),
+        new THREE.MeshBasicMaterial({ color: '#ff3b2a', transparent: true, opacity: 0.2, depthWrite: false }),
+        axis === 'x' ? 0 : (c - CX) * S3, 0.04, axis === 'x' ? (c - CY) * S3 : 0, world.scene, false);
+      plane.rotation.x = -Math.PI / 2;
+      g.warn.push({ axis, dir, span, c, t: 1.0, speed: 180 + g.t * 7, plane });
+    };
+    const makeHead = h => {
+      const grp = new THREE.Group(); world.scene.add(grp);
+      const len = h.span * 2 * S3;
+      mk(roundedBox(0.9, 0.75, len, 0.2), red, 0, 0.42, 0, grp);
+      mk(new THREE.BoxGeometry(0.08, 0.3, len - 0.3), black, 0.46, 0.2, 0, grp);
+      mk(new THREE.CylinderGeometry(0.32, 0.32, 30, 20), hose, -15.4, 0.55, 0, grp).rotation.z = Math.PI / 2;
+      for (let k = 0; k < 12; k++) mk(new THREE.TorusGeometry(0.34, 0.05, 6, 20), hose, -1.2 - k * 1.2, 0.55, 0, grp).rotation.y = Math.PI / 2;
+      grp.rotation.y = h.axis === 'x' ? (h.dir > 0 ? 0 : Math.PI) : (h.dir > 0 ? -Math.PI / 2 : Math.PI / 2);
+      h.mesh = grp;
     };
     g.update = dt => {
       if (g.done) return;
@@ -243,59 +270,264 @@ MINIS.vacuum = {
       if (g.next <= 0) { spawn(); if (g.t > 22 && Math.random() < 0.5) spawn(); g.next = Math.max(1.4, 3.3 - g.t * 0.055); }
       g.warn = g.warn.filter(w => {
         w.t -= dt; if (w.t > 0) return true;
+        world.scene.remove(w.plane);
         const start = w.axis === 'x' ? (w.dir > 0 ? FX - 80 : FX + FW + 80) : (w.dir > 0 ? FY - 80 : FY + FH + 80);
-        g.heads.push({ axis: w.axis, dir: w.dir, span: w.span, c: w.c, speed: w.speed, pos: start }); sfx('suck'); return false;
+        const h = { axis: w.axis, dir: w.dir, span: w.span, c: w.c, speed: w.speed, pos: start }; makeHead(h); g.heads.push(h); sfx('suck'); return false;
       });
       for (const h of g.heads) h.pos += h.dir * h.speed * dt;
-      g.heads = g.heads.filter(h => h.axis === 'x' ? h.pos > FX - 140 && h.pos < FX + FW + 140 : h.pos > FY - 140 && h.pos < FY + FH + 140);
+      g.heads = g.heads.filter(h => { const ok = h.axis === 'x' ? h.pos > FX - 160 && h.pos < FX + FW + 160 : h.pos > FY - 160 && h.pos < FY + FH + 160; if (!ok) world.scene.remove(h.mesh); return ok; });
       for (const u of g.us) {
         u.pulled = 0;
         if (!u.alive || u.falling) continue;
         for (const h of g.heads) {
           const [px, py] = nearest(h, u.x, u.y), dx = px - u.x, dy = py - u.y, d = Math.hypot(dx, dy) || 1;
           if (d < PULL) { const f = 1500 * Math.pow(1 - d / PULL, 1.4); u.kx += dx / d * f * dt; u.ky += dy / d * f * dt; u.pulled += f; }
-          if (d < u.r * 0.6 + BAR) { knockOut(g, u); u.sx = px; u.sy = py; sfx('fall'); break; }
+          if (d < u.r * 0.6 + BAR) { knockOut(g, u); u.sx = px; u.sy = py; sfx('fall'); slowmo(0.4); break; }
         }
       }
-      stepRunners(g.us, dt, ai);
+      stepRunners(g, dt, ai);
       for (const u of g.us) {
         if (!u.alive) continue;
         if (u.falling) { u.falling += dt; u.x = lerp(u.x, u.sx, 0.2); u.y = lerp(u.y, u.sy, 0.2); if (u.falling > 0.6) u.alive = false; continue; }
-        if (u.x < FX + u.r) { u.x = FX + u.r; u.kx = Math.abs(u.kx) * 0.5; }
-        if (u.x > FX + FW - u.r) { u.x = FX + FW - u.r; u.kx = -Math.abs(u.kx) * 0.5; }
-        if (u.y < FY + u.r) { u.y = FY + u.r; u.ky = Math.abs(u.ky) * 0.5; }
-        if (u.y > FY + FH - u.r) { u.y = FY + FH - u.r; u.ky = -Math.abs(u.ky) * 0.5; }
+        if (u.x < FX + u.r) { u.x = FX + u.r; u.kx = Math.abs(u.kx) * 0.5; } if (u.x > FX + FW - u.r) { u.x = FX + FW - u.r; u.kx = -Math.abs(u.kx) * 0.5; }
+        if (u.y < FY + u.r) { u.y = FY + u.r; u.ky = Math.abs(u.ky) * 0.5; } if (u.y > FY + FH - u.r) { u.y = FY + FH - u.r; u.ky = -Math.abs(u.ky) * 0.5; }
       }
       const standing = g.us.filter(u => u.out < 0).length, settling = g.us.some(u => u.alive && u.falling);
       if ((standing <= 1 && !settling) || g.t >= g.limit) { g.done = true; g.ranks = placesFrom(g.us); }
     };
-    g.draw = () => {
-      ctx.fillStyle = '#5a3a22'; ctx.fillRect(0, 0, W, H);
-      ctx.fillStyle = '#d9b27c'; ctx.fillRect(FX, FY, FW, FH);
-      ctx.strokeStyle = 'rgba(120,80,40,0.25)'; ctx.lineWidth = 2;
-      for (let y = FY + 30; y < FY + FH; y += 40) { ctx.beginPath(); ctx.moveTo(FX, y); ctx.bezierCurveTo(FX + 300, y + 8, FX + 700, y - 8, FX + FW, y + 4); ctx.stroke(); }
-      ctx.fillStyle = 'rgba(90,70,60,0.35)'; for (const [x, y, r] of g.specks) { ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); }
-      ctx.lineWidth = 8; ctx.strokeStyle = INK; ctx.strokeRect(FX, FY, FW, FH);
-      for (const w of g.warn) {
-        ctx.fillStyle = `rgba(255,60,40,${0.14 + 0.12 * Math.sin(T * 20)})`;
-        if (w.axis === 'x') ctx.fillRect(FX, w.c - w.span, FW, w.span * 2); else ctx.fillRect(w.c - w.span, FY, w.span * 2, FH);
-        const ax = w.axis === 'x' ? (w.dir > 0 ? FX + 40 : FX + FW - 40) : w.c, ay = w.axis === 'x' ? w.c : (w.dir > 0 ? FY + 40 : FY + FH - 40);
-        txt('!', ax, ay, 54, '#ff3b2a', 'center', 8);
-      }
+    world.tick = dt => {
+      for (const w of g.warn) w.plane.material.opacity = 0.16 + 0.14 * Math.sin(T * 18);
       for (const h of g.heads) {
-        ctx.save();
-        if (h.axis === 'x') { ctx.translate(h.pos, h.c); if (h.dir < 0) ctx.scale(-1, 1); }
-        else { ctx.translate(h.c, h.pos); ctx.rotate(h.dir > 0 ? Math.PI / 2 : -Math.PI / 2); }
-        // suction lines
-        ctx.strokeStyle = 'rgba(255,255,255,0.5)'; ctx.lineWidth = 3;
-        for (let i = 0; i < 5; i++) { const k = ((T * 3 + i / 5) % 1), x = 30 + (1 - k) * 160; ctx.beginPath(); ctx.moveTo(x, -h.span * 0.8); ctx.quadraticCurveTo(x - 30, 0, x, h.span * 0.8); ctx.stroke(); }
-        // hose back to the edge of the screen
-        ctx.fillStyle = '#3d4450'; ctx.fillRect(-1400, -22, 1380, 44); ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.strokeRect(-1400, -22, 1380, 44);
-        rr(-34, -h.span, 54, h.span * 2, 12); ctx.fillStyle = '#d94f3d'; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.stroke();
-        ctx.fillStyle = '#222'; ctx.fillRect(14, -h.span + 8, 10, h.span * 2 - 16);
-        ctx.restore();
+        h.mesh.position.set(h.axis === 'x' ? (h.pos - CX) * S3 : (h.c - CX) * S3, 0, h.axis === 'x' ? (h.c - CY) * S3 : (h.pos - CY) * S3);
+        if (Math.random() < dt * 30) {
+          const off = rand(-h.span, h.span) * S3, ahead = rand(1, 3.5), p = h.mesh.position;
+          const v = h.axis === 'x' ? new THREE.Vector3(p.x + h.dir * ahead, 0.15, p.z + off) : new THREE.Vector3(p.x + off, 0.15, p.z + h.dir * ahead);
+          world.puffs.add(v, { n: 1, col: '#e9dcc8', size: 0.07, spread: 0.2, up: 0.4, life: 0.4, grav: 0, grow: 0.2 });
+        }
       }
-      [...g.us].sort((a, b) => a.y - b.y).forEach(u => drawRunner(u, { mood: u.pulled > 400 ? 'shock' : 'happy' }));
+      for (const u of g.us) {
+        syncToy(g, u, dt, u.falling ? u.falling * 0.6 : 0, { mood: u.falling || u.pulled > 400 ? 'shock' : null, flail: u.pulled > 400 });
+        if (u.falling && u.toy) { u.toy.root.scale.setScalar(1.35 * Math.max(0.05, 1 - u.falling / 0.6)); u.toy.spin += dt * 14; }
+      }
+    };
+    g.draw = () => drawLabels(g);
+    return g;
+  },
+};
+
+// ---------- Soap Bar Slide (ring-out, slippery) ----------
+MINIS.soap = {
+  name: 'Soap Bar Slide', kind: 'RING-OUT',
+  how: 'Everyone is on a wet bar of soap in the sink. It is slippery, it tips toward the heavy side, and it dissolves as you play. Shove the others into the water.',
+  controls: [['stick', 'Slide'], ['A', 'Dash / shove']],
+  create(seats) {
+    const CX = 640, CY = 400, HX0 = 330, HY0 = 150;
+    const world = makeWorld({ bg: '#9fc4cf', sky: '#ffffff', ground: '#7aa3b0', camPos: [0, 11.5, 10], look: [0, 0, 0.4], shadowBox: 10, sunPos: [4, 16, 8] });
+    const g = { CX, CY, world, t: 0, limit: 45, done: false, ranks: null, us: [], hx: HX0, hy: HY0, tx: 0, ty: 0, banner: null };
+    const n = seats.length;
+    seats.forEach((s, i) => g.us.push(makeRunner(s, CX + (i - (n - 1) / 2) * 140, CY + (i % 2 ? 50 : -50))));
+    g.us.forEach(u => u.dashCd = 2);
+    const water = mk(new THREE.PlaneGeometry(60, 60), new THREE.MeshPhysicalMaterial({ color: '#7fc8dd', roughness: 0.05, clearcoat: 1, transparent: true, opacity: 0.85 }), 0, -0.55, 0, world.scene, false);
+    water.rotation.x = -Math.PI / 2;
+    world.scene.add(floorPlane(60, 60, null, -2.4, '#e9f1f3'));
+    const rim = mk(new THREE.TorusGeometry(13, 1.2, 16, 80), mat('#f7fbfc', { r: 0.15, cc: 1 }), 0, -0.4, 0, world.scene); rim.rotation.x = Math.PI / 2; rim.scale.set(1, 0.62, 1);
+    const bar = new THREE.Group(); world.scene.add(bar);
+    const soap = mk(roundedBox(HX0 * 2 * S3, 0.9, HY0 * 2 * S3, 0.4, 4), mat('#f6c3d6', { r: 0.18, cc: 1, sheen: 0.4 }), 0, -0.45, 0, bar);
+    const label = mk(new THREE.PlaneGeometry(3.2, 1.2), mat('#ffffff', { r: 0.4, op: 0.55, map: canvasTex(256, 96, (x, w, h) => { x.fillStyle = '#f6c3d6'; x.fillRect(0, 0, w, h); x.fillStyle = '#e28bb0'; x.font = 'bold 64px sans-serif'; x.textAlign = 'center'; x.fillText('SUDS', w / 2, 70); }) }), 0, 0.005, 0, bar, false);
+    label.rotation.x = -Math.PI / 2;
+    const bubbleM = new THREE.MeshPhysicalMaterial({ color: '#ffffff', roughness: 0, transparent: true, opacity: 0.35, clearcoat: 1 });
+    const bubbles = [];
+    for (let i = 0; i < 26; i++) { const b = mk(GEO.sphere, bubbleM, 0, -0.5, 0, world.scene, false); b.userData = { a: rand(0, 7), r: rand(0.95, 1.15), s: rand(0.08, 0.22) }; bubbles.push(b); }
+    addToys(g);
+    const margin = (x, y) => Math.min(g.hx - Math.abs(x - CX), g.hy - Math.abs(y - CY));
+    const ai = u => {
+      const foes = g.us.filter(o => o !== u && o.alive && !o.falling && o.out < 0);
+      let best = [0, 0], bs = -1e9; const here = margin(u.x, u.y);
+      for (let k = 0; k < 17; k++) {
+        const a = k * Math.PI / 8, dx = k === 16 ? 0 : Math.cos(a), dy = k === 16 ? 0 : Math.sin(a);
+        const nx = u.x + dx * 70 + (u.kx + u.mvx) * 0.35, ny = u.y + dy * 70 + (u.ky + u.mvy) * 0.35;
+        let sc = Math.min(margin(nx, ny), 90) * 2 - Math.abs(nx - CX) * 0.15 * (Math.sign(nx - CX) === Math.sign(g.tx) ? 1.5 : 0.5);
+        if (margin(nx, ny) < 15) sc -= 500;
+        for (const f of foes) { const d = Math.hypot(f.x - nx, f.y - ny); if (here > 60) sc += Math.max(0, 130 - d) * 0.25; }
+        sc += rand(0, 10); if (sc > bs) { bs = sc; best = [dx, dy]; }
+      }
+      u.ai.dx = best[0]; u.ai.dy = best[1];
+      for (const f of foes) { const dx = f.x - u.x, dy = f.y - u.y, d = Math.hypot(dx, dy); if (g.t > 2 && d < 100 && here > 50 && margin(f.x, f.y) < 90 && Math.random() < 0.25) { u.face = [dx / d, dy / d]; u.ai.dash = true; break; } }
+    };
+    g.update = dt => {
+      if (g.done) return;
+      g.t += dt;
+      const shrink = clamp((g.t - 12) / 30, 0, 1) * 0.45;
+      if (shrink > 0 && !g.melting) { g.melting = true; g.banner = { text: 'IT\'S DISSOLVING!', t: 1.4 }; sfx('whoosh'); }
+      g.hx = HX0 * (1 - shrink); g.hy = HY0 * (1 - shrink * 0.6);
+      let ax = 0, ay = 0, c = 0;
+      for (const u of g.us) if (u.alive && !u.falling) { ax += u.x - CX; ay += u.y - CY; c++; }
+      const ttx = c ? clamp(ax / c / g.hx, -1, 1) * 0.16 : 0, tty = c ? clamp(ay / c / g.hy, -1, 1) * 0.12 : 0;
+      g.tx += (ttx - g.tx) * Math.min(1, dt * 1.5); g.ty += (tty - g.ty) * Math.min(1, dt * 1.5);
+      for (const u of g.us) if (u.alive && !u.falling) { u.kx += g.tx * 900 * dt; u.ky += g.ty * 900 * dt; }
+      stepRunners(g, dt, ai, { grip: 2.6, kdecay: 1.3, maxV: 300, dash: 380 });
+      for (const u of g.us) {
+        if (!u.alive) continue;
+        if (u.falling) { u.falling += dt; u.x += u.kx * dt * 0.4; u.y += u.ky * dt * 0.4; if (u.falling > 0.9) u.alive = false; continue; }
+        if (margin(u.x, u.y) < -8) {
+          knockOut(g, u); sfx('fall'); slowmo(0.45);
+          world.puffs.add(new THREE.Vector3((u.x - CX) * S3, -0.5, (u.y - CY) * S3), { n: 22, col: '#e8f8ff', size: 0.14, spread: 3, up: 5, grav: -12, life: 0.8 });
+        }
+      }
+      if (g.banner) { g.banner.t -= dt; if (g.banner.t <= 0) g.banner = null; }
+      const standing = g.us.filter(u => u.out < 0).length, settling = g.us.some(u => u.alive && u.falling);
+      if ((standing <= 1 && !settling) || g.t >= g.limit) { g.done = true; g.ranks = placesFrom(g.us); }
+    };
+    world.tick = dt => {
+      soap.scale.set(g.hx / HX0, 1, g.hy / HY0); label.scale.set(g.hx / HX0, g.hy / HY0, 1);
+      bar.rotation.z = -g.tx; bar.rotation.x = g.ty; bar.position.y = Math.sin(T * 1.5) * 0.04;
+      water.position.y = -0.55 + Math.sin(T * 1.2) * 0.03;
+      bubbles.forEach(b => { const u = b.userData; u.a += dt * 0.2; b.position.set(Math.cos(u.a) * g.hx * S3 * u.r * 1.05, -0.5 + Math.sin(T * 2 + u.a * 5) * 0.05, Math.sin(u.a) * g.hy * S3 * u.r * 1.15); b.scale.setScalar(u.s); });
+      for (const u of g.us) {
+        const wx = (u.x - CX) * S3, wz = (u.y - CY) * S3;
+        const y = u.falling ? -1.4 * u.falling : 0.02 - wx * Math.sin(g.tx) + wz * Math.sin(g.ty) + bar.position.y;
+        syncToy(g, u, dt, y, { flail: Math.hypot(u.kx, u.ky) > 200 });
+      }
+    };
+    g.draw = () => { drawLabels(g); if (g.banner) txt(g.banner.text, W / 2, 140, 56, '#ff7fb0', 'center', 10); };
+    return g;
+  },
+};
+
+// ---------- Dust Bunny Dodgeball (2v2 or 1v1) ----------
+MINIS.dodge = {
+  name: 'Dust Bunny Dodgeball', kind: 'TEAM SPORT', teams: true,
+  how: 'Grab a dust bunny by running over it, then throw it at the other side. Two hits and you are out. Knock out the whole other team to win.',
+  controls: [['stick', 'Move'], ['A', 'Throw'], ['B', 'Dodge']],
+  create(seats, teams) {
+    const FX = 140, FY = 150, FW = 1000, FH = 500, CX = 640, CY = 400;
+    const world = makeWorld({ bg: '#2a1a0e', camPos: [0, 15, 12.5], look: [0, 0, 0.8], shadowBox: 14 });
+    const g = { CX, CY, world, t: 0, limit: 60, done: false, ranks: null, us: [], balls: [], teams };
+    teams.forEach((tm, ti) => tm.forEach((s, k) => {
+      const u = makeRunner(s, ti ? CX + 300 : CX - 300, tm.length === 1 ? CY : CY + (k ? 110 : -110));
+      u.team = ti; u.hp = 2; u.inv = 0; u.ball = null; u.face = [ti ? -1 : 1, 0]; g.us.push(u);
+    }));
+    const court = canvasTex(1024, 512, (x, w, h) => {
+      x.fillStyle = '#d8a76c'; x.fillRect(0, 0, w, h);
+      x.strokeStyle = 'rgba(120,75,35,0.25)'; x.lineWidth = 2; for (let y = 10; y < h; y += 26) { x.beginPath(); x.moveTo(0, y); x.lineTo(w, y + 4); x.stroke(); }
+      x.fillStyle = 'rgba(232,71,63,0.2)'; x.fillRect(8, 8, w / 2 - 8, h - 16); x.fillStyle = 'rgba(61,123,224,0.2)'; x.fillRect(w / 2, 8, w / 2 - 8, h - 16);
+      x.strokeStyle = '#fff8e8'; x.lineWidth = 8; x.strokeRect(8, 8, w - 16, h - 16); x.beginPath(); x.arc(w / 2, h / 2, 70, 0, 7); x.stroke();
+    });
+    world.scene.add(floorPlane(FW * S3, FH * S3, court));
+    world.scene.add(floorPlane(80, 80, woodTex('#6b4428', 'rgba(40,20,8,0.4)', [8, 8]), -0.9));
+    mk(roundedBox(0.4, 0.14, FH * S3 + 0.6, 0.05), mat('#f2d34b', { r: 0.4, cc: 0.6 }), 0, 0.07, 0, world.scene);
+    woodWalls(world, FW * S3, FH * S3, 0.8);
+    addToys(g);
+    for (const u of g.us) u.ring.material = mat(u.team ? '#3d7be0' : '#e8473f', { r: 0.5, op: 0.85 });
+    const fuzz = mat('#9a9188', { r: 1, cc: 0, sheen: 1, sheenColor: '#ffffff' });
+    const makeBall = (x, y) => {
+      const grp = new THREE.Group(); world.scene.add(grp);
+      mk(GEO.sphere, fuzz, 0, 0, 0, grp).scale.setScalar(0.3);
+      for (let k = 0; k < 7; k++) { const a = k * 0.9, b = k * 1.7; const tuft = mk(GEO.sphereLo, fuzz, Math.cos(a) * Math.sin(b) * 0.26, Math.cos(b) * 0.26, Math.sin(a) * Math.sin(b) * 0.26, grp); tuft.scale.setScalar(0.12); }
+      for (const sx of [-1, 1]) { mk(GEO.sphere, mat('#ffffff', { r: 0.2 }), sx * 0.09, 0.07, 0.25, grp, false).scale.setScalar(0.06); mk(GEO.sphere, mat('#111111'), sx * 0.09, 0.07, 0.3, grp, false).scale.setScalar(0.03); }
+      return { x, y, vx: 0, vy: 0, z: 0.3, vz: 0, held: null, flying: false, team: -1, mesh: grp, spin: 0 };
+    };
+    for (const y of [CY - 150, CY, CY + 150]) g.balls.push(makeBall(CX, y));
+    const side = u => u.team ? [CX + u.r, FX + FW - u.r] : [FX + u.r, CX - u.r];
+    const foes = u => g.us.filter(o => o.team !== u.team && o.out < 0);
+    const throwBall = u => {
+      if (!u.ball) return;
+      const fs = foes(u); if (!fs.length) return;
+      const fa = Math.atan2(u.face[1], u.face[0]);
+      let tgt = fs[0], bd = 1e9;
+      for (const f of fs) { let da = Math.abs(Math.atan2(f.y - u.y, f.x - u.x) - fa); if (da > Math.PI) da = 2 * Math.PI - da; const d = Math.hypot(f.x - u.x, f.y - u.y) + da * 300; if (d < bd) { bd = d; tgt = f; } }
+      const b = u.ball, tx = tgt.x + (tgt.mvx + tgt.kx) * 0.12, ty = tgt.y + (tgt.mvy + tgt.ky) * 0.12;
+      const dx = tx - u.x, dy = ty - u.y, d = Math.hypot(dx, dy) || 1, sp = 900;
+      b.held = null; b.flying = true; b.team = u.team; b.x = u.x + dx / d * 30; b.y = u.y + dy / d * 30; b.vx = dx / d * sp; b.vy = dy / d * sp; b.z = 1.1; b.vz = 1.5;
+      u.ball = null; u.face = [dx / d, dy / d]; sfx('whoosh'); toySquash(u.toy, -0.6);
+    };
+    const ai = u => {
+      const [lo, hi] = side(u);
+      for (const b of g.balls) {
+        if (!b.flying || b.team === u.team) continue;
+        const rx = u.x - b.x, ry = u.y - b.y, d = Math.hypot(rx, ry), sp = Math.hypot(b.vx, b.vy) || 1;
+        if (d < 300 && (rx * b.vx + ry * b.vy) / (d * sp) > 0.9 && Math.random() < 0.45 && u.dashCd <= 0) { const px = -b.vy / sp, py = b.vx / sp, s = Math.random() < 0.5 ? 1 : -1; u.face = [px * s, py * s]; u.ai.dx = px * s; u.ai.dy = py * s; u.ai.dash = true; return; }
+      }
+      if (u.ball) {
+        u.ai.hold = (u.ai.hold ?? rand(0.3, 1.1)) - 0.2;
+        const f = foes(u)[0], wantX = u.team ? CX + 160 : CX - 160;
+        u.ai.dx = clamp((wantX - u.x) / 100, -1, 1); u.ai.dy = f ? clamp((f.y - u.y) / 200, -1, 1) * 0.5 : 0;
+        if (u.ai.hold <= 0) { u.ai.act = true; u.ai.hold = null; }
+        return;
+      }
+      let best = null, bd = 1e9;
+      for (const b of g.balls) { if (b.held || b.flying || b.x < lo - 26 || b.x > hi + 26) continue; const d = Math.hypot(b.x - u.x, b.y - u.y); if (d < bd) { bd = d; best = b; } }
+      if (best) { const dx = best.x - u.x, dy = best.y - u.y, d = Math.hypot(dx, dy) || 1; u.ai.dx = dx / d; u.ai.dy = dy / d; }
+      else { const backX = u.team ? FX + FW - 200 : FX + 200; u.ai.dx = clamp((backX - u.x) / 120, -1, 1); u.ai.dy = rand(-1, 1) * 0.6; }
+    };
+    g.update = dt => {
+      if (g.done) return;
+      g.t += dt;
+      stepRunners(g, dt, ai, { dashBtn: 'b', onAct: throwBall, dash: 520 });
+      for (const u of g.us) {
+        u.inv -= dt;
+        if (u.out >= 0) { u.falling += dt; if (u.falling > 1.6) u.alive = false; continue; }
+        const [lo, hi] = side(u);
+        if (u.x < lo) { u.x = lo; u.kx = Math.abs(u.kx) * 0.3; } if (u.x > hi) { u.x = hi; u.kx = -Math.abs(u.kx) * 0.3; }
+        if (u.y < FY + u.r) { u.y = FY + u.r; u.ky = Math.abs(u.ky) * 0.3; } if (u.y > FY + FH - u.r) { u.y = FY + FH - u.r; u.ky = -Math.abs(u.ky) * 0.3; }
+        if (!u.ball) for (const b of g.balls) {
+          if (b.held || b.flying) continue;
+          if (Math.hypot(b.x - u.x, b.y - u.y) < u.r + 22) { b.held = u; u.ball = b; sfx('sel'); break; }
+        }
+      }
+      for (const b of g.balls) {
+        if (b.held) { b.x = b.held.x; b.y = b.held.y; continue; }
+        b.x += b.vx * dt; b.y += b.vy * dt;
+        if (b.flying) {
+          b.vz -= 6 * dt; b.z = Math.max(0.3, b.z + b.vz * dt);
+          for (const u of g.us) {
+            if (u.team === b.team || u.out >= 0 || u.inv > 0) continue;
+            if (Math.hypot(u.x - b.x, u.y - b.y) < u.r + 18) {
+              const sp = Math.hypot(b.vx, b.vy) || 1;
+              u.kx += b.vx / sp * 420; u.ky += b.vy / sp * 420; u.hit = [b.vx / sp, b.vy / sp, 1.6]; u.hp--; u.inv = 0.8;
+              world.puffs.add(new THREE.Vector3((b.x - CX) * S3, 0.8, (b.y - CY) * S3), { n: 14, col: '#cfc6bb', size: 0.13, spread: 3, up: 2 });
+              SHAKE = 8; sfx('bump');
+              if (u.hp <= 0) { knockOut(g, u); if (u.ball) { u.ball.held = null; u.ball = null; } slowmo(0.6); sfx('fall'); }
+              b.flying = false; b.vx *= -0.25; b.vy *= -0.25; break;
+            }
+          }
+          if (b.z <= 0.3 && b.vz < 0) { b.flying = false; b.vx *= 0.5; b.vy *= 0.5; }
+        }
+        if (!b.flying) { const f = Math.exp(-3 * dt); b.vx *= f; b.vy *= f; b.z = 0.3; }
+        if (b.x < FX + 20) { b.x = FX + 20; b.vx = Math.abs(b.vx) * 0.5; b.flying = false; }
+        if (b.x > FX + FW - 20) { b.x = FX + FW - 20; b.vx = -Math.abs(b.vx) * 0.5; b.flying = false; }
+        if (b.y < FY + 20) { b.y = FY + 20; b.vy = Math.abs(b.vy) * 0.5; } if (b.y > FY + FH - 20) { b.y = FY + FH - 20; b.vy = -Math.abs(b.vy) * 0.5; }
+      }
+      const alive = [0, 1].map(ti => g.us.filter(u => u.team === ti && u.out < 0).length);
+      if (alive[0] === 0 || alive[1] === 0 || g.t >= g.limit) {
+        g.done = true; g.ranks = {};
+        const hp = [0, 1].map(ti => g.us.filter(u => u.team === ti && u.out < 0).reduce((s, u) => s + u.hp, 0));
+        const win = alive[0] === 0 ? 1 : alive[1] === 0 ? 0 : hp[0] === hp[1] ? -1 : hp[0] > hp[1] ? 0 : 1;
+        for (const u of g.us) g.ranks[u.seat] = win < 0 || u.team === win ? 0 : g.teams[win].length;
+        g.winTeam = win;
+      }
+    };
+    world.tick = dt => {
+      for (const u of g.us) {
+        const ko = u.out >= 0;
+        syncToy(g, u, dt, 0, { mood: ko ? 'ko' : u.inv > 0 ? 'shock' : u.ball ? 'big' : null, cheer: g.done && g.winTeam === u.team });
+        if (ko && u.toy) { u.toy.tilt.x = -1.3; u.toy.tilt.vx = 0; u.toy.wob.rotation.x = -1.3; }
+        if (u.toy && u.alive) u.toy.root.visible = !(u.inv > 0 && !ko && Math.floor(T * 20) % 2);
+      }
+      for (const b of g.balls) {
+        if (b.held && b.held.toy) { const r = b.held.toy.root.position, f = b.held.face; b.mesh.position.set(r.x + f[0] * 0.5, 2.2, r.z + f[1] * 0.5); }
+        else b.mesh.position.set((b.x - CX) * S3, b.z, (b.y - CY) * S3);
+        if (b.flying) { b.spin += dt * 15; b.mesh.rotation.set(b.spin, b.spin * 0.7, 0); }
+      }
+    };
+    g.draw = () => {
+      for (const u of g.us) {
+        if (!u.alive || !u.toy || u.out >= 0) continue;
+        const p = u.toy.root.position, [sx, sy] = toScreen(new THREE.Vector3(p.x, p.y + 2.4, p.z));
+        txt('P' + (u.seat + 1), sx, sy - 16, 16, COLORS[u.seat], 'center', 5);
+        for (let k = 0; k < 2; k++) heartIcon(sx - 10 + k * 20, sy + 4, 7, k < u.hp ? '#ff5d8f' : 'rgba(80,60,60,0.6)');
+      }
+      txt('RED TEAM', 140, 112, 24, '#ff7a70', 'left', 5); txt('BLUE TEAM', W - 140, 112, 24, '#7fb0ff', 'right', 5);
     };
     return g;
   },

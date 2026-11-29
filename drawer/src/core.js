@@ -147,17 +147,23 @@ function btnIcon(x, y, label, col) {   // Xbox-style face button
 }
 const BTN = { A: '#45a845', B: '#d9443b', X: '#3a78d6', Y: '#e0b228' };
 
-// ---- main loop ----
+// ---- main loop: 3D world first, then the flat overlay (HUD, menus, text) on top ----
 let scene = null, last = performance.now(), T = 0, SHAKE = 0;
 function frame(now) {
-  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  const rdt = Math.min(0.05, (now - last) / 1000); last = now;
+  let dt3 = 0;
   for (let i = 0; i < SPEED; i++) {
-    pollInput(dt); T += dt; tickFlow(dt);
-    if (scene && scene.update) scene.update(dt);
-    SHAKE = Math.max(0, SHAKE - dt * 30);
+    SLOWMO = Math.max(0, SLOWMO - rdt);
+    TIMESCALE = lerp(TIMESCALE, SLOWMO > 0 ? 0.3 : 1, 0.25);
+    const dt = rdt * TIMESCALE;
+    pollInput(rdt); T += dt; tickFlow(rdt);
+    if (scene && scene.update) scene.update(dt, rdt);
+    SHAKE = Math.max(0, SHAKE - rdt * 30);
+    dt3 += dt;
   }
-  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#1a120c'; ctx.fillRect(0, 0, cv.width, cv.height);
-  const sx = SHAKE ? rand(-SHAKE, SHAKE) : 0, sy = SHAKE ? rand(-SHAKE, SHAKE) : 0;
+  try { render3d(Math.min(0.1, dt3)); } catch (e) { console.error(e); window.__err = String(e && e.stack || e); }
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height);
+  const sx = SHAKE ? rand(-SHAKE, SHAKE) * 0.4 : 0, sy = SHAKE ? rand(-SHAKE, SHAKE) * 0.4 : 0;
   ctx.setTransform(SC, 0, 0, SC, OX + sx * SC, OY + sy * SC);
   ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip();
   try { if (scene && scene.draw) scene.draw(); } catch (e) { console.error(e); window.__err = String(e && e.stack || e); }
