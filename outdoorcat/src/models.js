@@ -77,31 +77,32 @@ function buildAnimals(){let b,m;
  ANI.alleycat2=mkCat({fur:'#2a2630',fur2:'#444050',belly:'#34303c',white:'#d8d0c8',eye:'#f8d030',torn:1,sock:'#fff8ec'});
  /* raccoon */
  m={};const g='#7a7a84',g2='#a4a4ae',dk='#2a2630';
- b=new MB();b.box(0,.2,0,7.8,6.4,11,g,g2);b.box(0,-2.4,.4,6,1.4,9,'#c8c4c0');m.body=b.done();
- b=new MB();b.box(0,.2,1.4,6.8,5.4,5.2,g,g2);b.box(0,.9,4.1,7,2,.8,dk);b.box(0,2.2,4.1,6.4,.8,.7,'#f0ece8');b.box(0,-1.2,4.6,3,2.2,2.2,'#f0ece8');b.box(0,-.6,5.9,1.2,1,.6,dk);
- b.box(-1.9,.9,4.5,1,1,.4,'#ffffff');b.box(1.9,.9,4.5,1,1,.4,'#ffffff');b.sph(-2.6,3.2,1,1.5,1.5,1,5,4,dk,g);b.sph(2.6,3.2,1,1.5,1.5,1,5,4,dk,g);m.head=b.done();
- b=new MB();b.box(0,-2.3,0,2.1,4.6,2.1,dk);b.box(0,-4.1,.3,2.3,1,2.6,'#18141c');m.leg=b.done();
- b=new MB();for(let i=0;i<5;i++)b.sph(0,1.4+i*.9,-1-i*1.8,2.2-i*.15,2.2-i*.15,1.5,6,4,i%2?dk:g,i%2?dk:g2);m.tail=b.done();ANI.raccoon=m;
+ b=new MB();b.sph(0,.3,0,3.9,3.2,5.6,8,6,g,g2);b.sph(0,.5,-3.2,3.8,3.1,3,7,5,g,g2);b.sph(0,-1.9,.5,3,1.4,4.6,7,4,'#c8c4c0','#d8d4d0');m.body=b.done();
+ b=new MB();b.sph(0,.4,1.5,3.4,2.7,2.6,8,6,g,g2);b.sph(0,.85,3.3,3.3,1.15,1.1,7,4,dk,dk);b.box(0,2.15,3.6,4.6,.5,.5,'#f0ece8');b.sph(0,-1,4.1,1.5,1.1,1.3,6,4,'#f0ece8','#ffffff');b.sph(0,-.6,5.3,.6,.5,.4,5,3,dk,dk);
+ b.box(-1.5,.95,4.35,.6,.6,.3,'#ffffff');b.box(1.5,.95,4.35,.6,.6,.3,'#ffffff');b.sph(-2.5,3,1.1,1.3,1.4,.8,5,4,dk,g);b.sph(2.5,3,1.1,1.3,1.4,.8,5,4,dk,g);m.head=b.done();
+ b=new MB();b.cyl(0,-4.4,0,1.1,.95,4.4,6,dk,dk);b.sph(0,-4.2,.4,1.2,.7,1.4,6,4,'#18141c','#2a2630');m.leg=b.done();
+ b=new MB();b.xf(0,1.2,-1,-1.15,0,0);for(let i=0;i<5;i++){const r=1.6-i*.18;b.cyl(0,i*1.7,0,r,r-.12,1.7,8,i%2?dk:g,i%2?dk:g2)}b.sph(0,8.5,0,.8,.8,.8,6,4,dk,dk);b.rst();m.tail=b.done();ANI.raccoon=m;
  /* squirrel */
  m={};const s='#9a5a2a',s2='#c8843c';
- b=new MB();b.box(0,0,0,5,5,9,s,s2);b.box(0,-2,.4,4,1.2,7,'#f0d8b0');m.body=b.done();
- b=new MB();b.box(0,.2,1.4,5,4.6,4.6,s,s2);b.box(0,-1,3.9,2.4,1.8,1,'#f0d8b0');b.box(-1.5,.9,3.7,1,1.3,.4,K);b.box(1.5,.9,3.7,1,1.3,.4,K);b.cyl(-1.7,2.3,1,1,0,2.4,4,s,s2);b.cyl(1.7,2.3,1,1,0,2.4,4,s,s2);m.head=b.done();
- b=new MB();b.box(0,-2.3,0,1.5,4.6,1.5,s);m.leg=b.done();
+ b=new MB();b.sph(0,0,0,2.5,2.5,4.6,8,6,s,s2);b.sph(0,-1,.6,1.9,1.4,3.4,7,4,'#f0d8b0','#f8e8c8');m.body=b.done();
+ b=new MB();b.sph(0,.2,1.5,2.5,2.3,2.4,8,6,s,s2);for(const sx of[-1,1])b.sph(sx*1.3,-.6,2.9,1.05,.85,.9,6,4,'#f0d8b0','#f8e8c8');b.sph(0,-.3,3.8,.5,.4,.4,5,3,'#3a2018');
+ b.box(-1.3,.9,3.55,.9,1.2,.4,K);b.box(1.3,.9,3.55,.9,1.2,.4,K);b.box(-1.15,1.3,3.78,.3,.3,.2,'#ffffff');b.box(1.45,1.3,3.78,.3,.3,.2,'#ffffff');b.cyl(-1.6,2.2,1,.9,0,2.2,4,s,s2);b.cyl(1.6,2.2,1,.9,0,2.2,4,s,s2);m.head=b.done();
+ b=new MB();b.cyl(0,-4.4,0,.75,.65,4.4,6,s,s);b.sph(0,-4.2,.3,.85,.55,1,5,3,s2,s2);m.leg=b.done();
  b=new MB();b.sph(0,3.6,-2.4,2.8,4.6,3.2,6,5,s,s2);b.sph(0,8.6,-.8,3,3.2,3.2,6,5,s2,'#e8b060');m.tail=b.done();ANI.squirrel=m;
  /* skunk: black, one broad white stripe from nose to tail tip, a tail bigger than it is */
  m={};const sk='#1c1a22',sk2='#34303e',sw='#f4f0ea';
- b=new MB();b.box(0,.4,0,6.6,5.6,10.4,sk,sk2);b.box(0,3.3,0,2.6,.6,10.6,sw);b.box(0,-2.2,.4,5,1.2,8,sk);m.body=b.done();
- b=new MB();b.box(0,0,1.6,5,4.4,5,sk,sk2);b.box(0,2.3,1.8,1.4,.4,5,sw);b.box(0,-.9,4.4,2.2,1.8,1.6,sk);b.box(0,-.4,5.3,.9,.8,.4,'#f08aa0');
- b.box(-1.4,.7,4.1,1,1,.4,'#101014');b.box(1.4,.7,4.1,1,1,.4,'#101014');b.sph(-1.9,2.4,1,1.1,1.1,.8,5,3,sk);b.sph(1.9,2.4,1,1.1,1.1,.8,5,3,sk);m.head=b.done();
- b=new MB();b.box(0,-2.3,0,1.6,4.6,1.6,sk);m.leg=b.done();
+ b=new MB();b.sph(0,.4,0,3.3,2.8,5.3,8,6,sk,sk2);b.sph(0,.6,-3,3.3,2.8,2.8,7,5,sk,sk2);b.box(0,3.05,-.4,2.2,.5,9.4,sw,'#ffffff');m.body=b.done();
+ b=new MB();b.sph(0,.1,1.7,2.6,2.3,2.5,8,6,sk,sk2);b.box(0,2.15,2,1.1,.35,3.6,sw,'#ffffff');b.sph(0,-.8,3.9,1.2,.95,1.1,6,4,sk,sk2);b.sph(0,-.4,5,.5,.4,.35,5,3,'#f08aa0');
+ b.box(-1.25,.7,3.95,.8,.9,.4,'#101014');b.box(1.25,.7,3.95,.8,.9,.4,'#101014');b.box(-1.1,1.05,4.15,.28,.28,.2,'#ffffff');b.box(1.4,1.05,4.15,.28,.28,.2,'#ffffff');b.sph(-1.8,2.3,1,1,1,.7,5,3,sk);b.sph(1.8,2.3,1,1,1,.7,5,3,sk);m.head=b.done();
+ b=new MB();b.cyl(0,-4.4,0,.85,.75,4.4,6,sk,sk);b.sph(0,-4.2,.3,.95,.6,1.1,5,3,sk,sk2);m.leg=b.done();
  b=new MB();b.sph(0,4.4,-2.6,3.6,5.4,3.4,7,5,sk,sk2);b.sph(0,9.2,-.6,3.8,3.6,3.6,7,5,sk2,sk);b.box(0,6.8,-1.4,1.8,9,.8,sw);b.sph(0,10.6,.2,2.2,1.6,2,6,4,sw,'#ffffff');m.tail=b.done();ANI.skunk=m;
  /* opossum: grizzled grey, white face, pink nose and a bare pink tail */
  m={};const og='#8a8890',og2='#b8b6bc';
- b=new MB();b.box(0,.4,0,6.8,5.6,10.6,og,og2);b.box(0,-2.2,.4,5.2,1.2,8.4,'#6a6870');m.body=b.done();
- b=new MB();b.box(0,0,1.4,5,4.4,4.6,'#e8e4e0','#ffffff');b.box(0,-.8,4.4,2.4,2,2.8,'#f4f0ec');b.box(0,-.4,5.9,1.2,1,.6,'#f08aa0');
- b.box(-1.4,.9,3.8,.9,.9,.4,'#101014');b.box(1.4,.9,3.8,.9,.9,.4,'#101014');b.sph(-2.1,2.4,.6,1.3,1.3,.6,5,3,'#2a2830');b.sph(2.1,2.4,.6,1.3,1.3,.6,5,3,'#2a2830');m.head=b.done();
- b=new MB();b.box(0,-2.3,0,1.6,4.6,1.6,'#2a2830');b.box(0,-4.2,.3,1.8,.8,2,'#f0c8c8');m.leg=b.done();
- b=new MB();for(let i=0;i<6;i++)b.sph(0,.6+i*.2,-1-i*1.7,1-i*.12,1-i*.12,1.2,5,3,'#e8b0b8','#f8d0d4');m.tail=b.done();ANI.opie=m;
+ b=new MB();b.sph(0,.4,0,3.4,2.9,5.5,8,6,og,og2);b.sph(0,.6,-3,3.3,2.8,2.8,7,5,og,og2);b.sph(0,-1.6,.4,2.6,1.3,4.2,7,4,'#6a6870','#7a7880');m.body=b.done();
+ b=new MB();b.sph(0,.1,1.4,2.5,2.2,2.4,8,6,'#e8e4e0','#ffffff');b.xf(0,-.4,3.2,1.5708,0,0);b.cyl(0,0,0,1.2,.5,2.8,6,'#f4f0ec','#ffffff');b.rst();b.sph(0,-.4,6.1,.6,.5,.45,5,3,'#f08aa0','#f8a8b8');
+ b.box(-1.3,.8,3.4,.8,.8,.4,'#101014');b.box(1.3,.8,3.4,.8,.8,.4,'#101014');b.box(-1.15,1.1,3.62,.26,.26,.2,'#ffffff');b.box(1.45,1.1,3.62,.26,.26,.2,'#ffffff');b.sph(-2,2.3,.6,1.2,1.2,.5,5,3,'#2a2830');b.sph(2,2.3,.6,1.2,1.2,.5,5,3,'#2a2830');m.head=b.done();
+ b=new MB();b.cyl(0,-4.4,0,.85,.75,4.4,6,'#2a2830','#2a2830');b.sph(0,-4.25,.35,1,.5,1.2,5,3,'#f0c8c8','#f8d8d8');m.leg=b.done();
+ b=new MB();b.xf(0,.6,-1,-1.75,0,0);b.cyl(0,0,0,.95,.35,9,6,'#e8b0b8','#f8d0d4');b.rst();m.tail=b.done();ANI.opie=m;
  /* owl and hawk: the crow's shape, their own colours */
  for(const[k,c1,c2,face,beak]of[['owl','#6a5034','#a08058','#e8d8b0','#c89020'],['hawk','#7a4a28','#b07848','#f0e8d8','#e8c040']]){
   b=new MB();b.sph(0,0,0,3.2,3.2,5,7,5,c1,c2);b.sph(0,2.6,4,2.6,2.6,2.6,6,5,c1,c2);b.box(0,2.6,6.2,3.4,2.6,.6,face);b.xf(0,2,6.8,1.5708,0,0).cyl(0,0,0,.8,0,2.4,4,beak).rst();
@@ -118,12 +119,12 @@ function buildAnimals(){let b,m;
  b=new MB();b.cyl(0,0,0,1.2,1,1.6,6,'#3a3a40','#6a6a72');b.box(0,1.8,0,4,.6,.6,'#5a5a62');MESH.sprinkler=b.done();
  /* deer: tall, tan, a white tail; the bucks carry antlers */
  for(const buck of[0,1]){m={};const dt='#8a5a30',dt2='#b07840';
-  b=new MB();b.box(0,0,0,6.4,6,13,dt,dt2);b.box(0,-2.6,.4,5,1,10,'#e8dcc8');m.body=b.done();
-  b=new MB();b.xf(0,2.4,.6,-.5,0,0).box(0,0,0,3.2,7,3.2,dt,dt2).rst();b.box(0,5.6,2.6,4,4,6,dt,dt2);b.box(0,4.8,6,2.4,2.4,2.6,'#6a4024');b.box(0,5.2,7.4,1.4,1.2,.5,'#18141c');
+  b=new MB();b.sph(0,0,0,3.2,3,6.6,8,6,dt,dt2);b.sph(0,.2,3.8,3.1,3,3,7,5,dt,dt2);b.sph(0,.3,-4,3.1,3,2.9,7,5,dt,dt2);b.sph(0,-2.2,.4,2.4,1.1,5,7,4,'#e8dcc8','#f8ecd8');m.body=b.done();
+  b=new MB();b.xf(0,0,.6,-.5,0,0).cyl(0,0,0,1.7,1.35,7,7,dt,dt2).rst();b.sph(0,5.6,2.8,2.1,2.1,3.2,8,6,dt,dt2);b.sph(0,4.9,5.6,1.3,1.2,1.5,6,4,'#6a4024','#8a5a34');b.sph(0,5.2,7,.6,.5,.4,5,3,'#18141c');
   b.box(-1.5,6.6,4.4,.9,1,.5,'#18141c');b.box(1.5,6.6,4.4,.9,1,.5,'#18141c');b.xf(-2.6,8,2,0,0,.9).cyl(0,0,0,1.2,.2,3.6,4,dt2,'#e8c8a0').rst();b.xf(2.6,8,2,0,0,-.9).cyl(0,0,0,1.2,.2,3.6,4,dt2,'#e8c8a0').rst();
   if(buck)for(const s of[-1,1]){b.xf(s*1.4,8.2,2.4,-.3,0,s*.45).cyl(0,0,0,.45,.3,6,4,'#e8dcc0','#fff4e0').rst();b.xf(s*2.6,11,3,.6,0,s*.2).cyl(0,0,0,.35,.2,3.4,4,'#e8dcc0').rst();b.xf(s*3,12,1.6,-.6,0,s*.6).cyl(0,0,0,.35,.2,3.4,4,'#e8dcc0').rst()}
-  m.head=b.done();b=new MB();b.box(0,-3.4,0,1.3,7,1.3,dt,dt2);b.box(0,-6.8,.2,1.4,.8,1.6,'#2a1c14');m.leg=b.done();
-  b=new MB();b.box(0,1,-1,2.4,3,1.2,dt);b.box(0,.6,-1.6,2,2.4,.6,'#ffffff');m.tail=b.done();ANI[buck?'buck':'deer']=m}
+  m.head=b.done();b=new MB();b.cyl(0,-6.8,0,.75,.55,6.8,6,dt,dt2);b.sph(0,-6.8,.2,.8,.5,1,5,3,'#2a1c14');m.leg=b.done();
+  b=new MB();b.sph(0,1.2,-1,1.2,1.6,.8,6,4,dt,dt);b.sph(0,.8,-1.5,1,1.3,.5,6,4,'#ffffff','#ffffff');m.tail=b.done();ANI[buck?'buck':'deer']=m}
  /* BIG TOM: a huge brown tabby with a torn ear and a scar */
  ANI.tom=mkCat({fur:'#6a4a34',fur2:'#8a6448',stripe:'#3a2818',belly:'#a08060',white:'#c8b8a0',eye:'#f8d030',torn:1,sock:'#3a2818',hpatch:[['#e8c8c0',1.6,1.6,4.2,.4,2.6,.4]]});
  b=new MB();b.cyl(0,0,0,9,9,4,14,'#1c1a20','#3a3640');b.cyl(0,4,0,5.6,5.6,.3,12,'#2a2630');b.cyl(0,3,0,5.4,5.4,.8,12,'#c03a3a','#e05a5a');DM.tire=b.done();

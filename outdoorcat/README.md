@@ -318,7 +318,7 @@ team score shows at the end of each trip and in the lobby. Animal control strike
   curb; roads are patched; parks have fallen leaves and wildflowers, and grass tufts line the walks. Houses have
   corner trim, a ridge cap, a porch light, and (house by house) shutters, window boxes, and shrubs and flowers along the
   front. Trees come as round maples, birches, tall poplars, blossom trees and a few turning early; bushes vary and
-  some flower. The cat, Louie and everyone in town are built rounder (still low-poly, same rig): the cat has a round
+  some flower. The cat, Louie, everyone in town and the animals (raccoons with ringed tails and masks, squirrels, skunks, the opossum, deer) are built rounder (still low-poly, same rig): the cat has a round
   head with cheeks, eye glints and whiskers, a bib, round legs and paws, and a tapered tail.
 - **Cars, faces, the title.** Cars come in four shapes (sedan, hatchback, pickup, SUV) with sloped windshields, round
   wheels and hubcaps, grilles, bumpers and mirrors, parked and moving; after dark their headlights and tail lights
