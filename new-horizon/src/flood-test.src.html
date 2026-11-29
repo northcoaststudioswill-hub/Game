@@ -299,7 +299,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   // ================= RANDOM RUN =================
   function rollRun() {
     var fam = [['C18', 'C', [19.2, 14.6], 'Noor said she would put Ila to bed in the cabin, C18.', 40], ['C-SCHOOL', 'C', [38.5, 6.2], 'Ila was in the schoolroom on the cabin deck, drawing.', 20],
-      ['B-ATR', 'B', [44, 6], 'Noor wanted to show Ila the big map in the atrium.', 15], ['D-FAM', 'D', [56, 6], 'Noor was visiting the Haddads in the family bunks below.', 15], ['B-PROM', 'B', [52, 2.4], 'They went to watch the sunset from the port promenade.', 10]];
+      ['B-ATR', 'B', [44, 6], 'Noor wanted to show Ila the big map in the atrium.', 15], ['D-FAM', 'D', [56, 6], 'Noor was visiting the Amars in the family bunks below.', 15], ['B-PROM', 'B', [52, 2.4], 'They went to watch the sunset from the port promenade.', 10]];
     var r = Math.random() * 100, acc = 0; RUN.fam = fam[0];
     for (var i = 0; i < fam.length; i++) { acc += fam[i][4]; if (r < acc) { RUN.fam = fam[i]; break; } }
     var starts = [['C', 37, 14, 'the laundry, folding sheets with Ruth'], ['D', 67.5, 6, 'the washroom on the bunk deck'], ['B', 69, 14, 'the cold store, carrying crates for the galley']];
