@@ -95,13 +95,16 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 #chopts .opt{font:inherit;font-size:15px;text-align:left;color:var(--ink);background:#ffffff0f;border:1px solid #ffffff2a;border-radius:10px;padding:11px 12px;cursor:pointer;display:flex;gap:10px;align-items:baseline}
 #chopts .opt:hover,#chopts .opt:focus-visible{border-color:var(--amber);outline:none}
 #chopts .opt span{color:var(--amber);font-weight:700;font-size:12px}
+#haul{margin-top:8px}
+#haul[hidden]{display:none}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
 <div id="hud">
   <div id="hp"><span class="lbl">TENDER</span><div class="bar"><i id="hpbar"></i></div>
-    <div id="fuel"><span class="lbl">PATIENT OX · STOPPING FUEL</span><div class="bar"><i id="fuelbar"></i></div></div></div>
+    <div id="fuel"><span class="lbl">PATIENT OX · STOPPING FUEL</span><div class="bar"><i id="fuelbar"></i></div></div>
+    <div id="haul" hidden><span class="lbl" id="haullbl">HAUL</span><div class="bar"><i id="haulbar" style="width:0;background:linear-gradient(90deg,#d9a21b,#ffcf6a)"></i></div></div></div>
   <div id="obj"></div>
   <div id="hint"></div>
   <div id="count"><span class="lbl">COUNT</span><b id="cnt">0</b><button id="snd" type="button">SOUND ON</button></div>

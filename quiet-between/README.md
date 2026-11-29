@@ -86,6 +86,12 @@ Ten places, picked on the title screen (or by link: `#ox`, `#berth`, `#midwatch`
 - Before a contract or the daily, pick who comes down: Noor (marks salvage, swaps your filter once), Ruslan (fights), Miriam (+20% salvage; gone after the Landing), or alone. Every second drop together raises that crew member's trust.
 - Sealer's ledger (mess, by the table) refits the tug: long-range array (unlocks colony-ruin sites: old machines, 30% better pay), bigger skiff (second pickup ring by the bunker), med bay (faster healing on drops and one revive per drop), workshop (salvage worth 15% more).
 
+### Haul and carry weight
+- Salvage has weight: plate 30 kg, cable 40, data core 15, an empty preservation chamber 90, a locker's contents 25. Tender carries 120 kg (180 with the hauling frame from Sealer's ledger).
+- Load slows her (up to 40% at the limit) and burns filters faster (up to 50%). Over the limit she can't pick anything else up.
+- USE with nothing in reach opens a drop menu; dropped salvage stays where she puts it.
+- Walking onto the skiff's pad (or the bunker pickup with the bigger skiff) banks what she's carrying, so a big site becomes trips. The HAUL bar shows the load.
+
 ### Combat
 - STRIKE chains jab, cross, knee. Hold STRIKE to charge a heavy blow, release to swing it.
 - SHOVE grabs and throws anyone who isn't heavy (heavies once they're staggered and hurt). Thrown bodies bowl others over and slam walls.

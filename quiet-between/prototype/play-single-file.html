@@ -95,13 +95,16 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 #chopts .opt{font:inherit;font-size:15px;text-align:left;color:var(--ink);background:#ffffff0f;border:1px solid #ffffff2a;border-radius:10px;padding:11px 12px;cursor:pointer;display:flex;gap:10px;align-items:baseline}
 #chopts .opt:hover,#chopts .opt:focus-visible{border-color:var(--amber);outline:none}
 #chopts .opt span{color:var(--amber);font-weight:700;font-size:12px}
+#haul{margin-top:8px}
+#haul[hidden]{display:none}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
 <div id="hud">
   <div id="hp"><span class="lbl">TENDER</span><div class="bar"><i id="hpbar"></i></div>
-    <div id="fuel"><span class="lbl">PATIENT OX · STOPPING FUEL</span><div class="bar"><i id="fuelbar"></i></div></div></div>
+    <div id="fuel"><span class="lbl">PATIENT OX · STOPPING FUEL</span><div class="bar"><i id="fuelbar"></i></div></div>
+    <div id="haul" hidden><span class="lbl" id="haullbl">HAUL</span><div class="bar"><i id="haulbar" style="width:0;background:linear-gradient(90deg,#d9a21b,#ffcf6a)"></i></div></div></div>
   <div id="obj"></div>
   <div id="hint"></div>
   <div id="count"><span class="lbl">COUNT</span><b id="cnt">0</b><button id="snd" type="button">SOUND ON</button></div>
@@ -1378,6 +1381,18 @@ if (MW) MH.world = dt => {
 const HBS = { hours: 0, filter: 1, items: [], got: [], drops: [], beats: {}, extract: false };
 // salvage: voyage-era, worth hours (both Harbor sites)
 const glow = new THREE.MeshStandardMaterial({ color: 0x1a3a40, emissive: 0x5fe8ff, emissiveIntensity: 1.2, roughness: .4, metalness: .6 });
+// carry weight: salvage is heavy at 1.1 g; the skiff pad banks what she's carrying
+const WEIGHT = { plate: 30, cable: 40, pod: 90, core: 15, filter: 0, coil: 45 };
+HBS.carried = []; HBS.load = 0; HBS.banked = 0;
+const haulCap = () => (SAVE.tug || {}).frame ? 180 : 120;
+function haulDrop() {
+  const C_ = HBS.carried; if (!C_.length) return;
+  choose(`Carrying ${HBS.load} / ${haulCap()} kg · drop something?`, [...C_.map(it => ({ text: `${it.name} · ${it.w} kg · ${it.hours} h`, fn: () => {
+    HBS.carried = C_.filter(o => o !== it); HBS.load -= it.w; HBS.hours -= it.hours; HBS.got = HBS.got.filter(o => o !== it);
+    if (it.g) { it.x = player.x + Math.sin(player.yaw) * 1.2; it.z = player.z + Math.cos(player.yaw) * 1.2; it.g.position.set(it.x, 0, it.z); it.g.visible = true; it.taken = false; }
+    else { const n = item('drop' + Math.round(G.t * 100), it.name, it.hours, player.x + Math.sin(player.yaw) * 1.2, player.z + Math.cos(player.yaw) * 1.2, 'cable'); n.w = it.w; }
+    SFX.clang(); hint(`Dropped ${it.name} · ${HBS.load} / ${haulCap()} kg`, 3); } })), { text: 'Keep carrying.', fn: () => { } }]);
+}
 function item(id, name, hours, x, z, kind) {
     const g = new THREE.Group(); g.position.set(x, 0, z); scene.add(g);
     if (kind === 'plate') { const m = box(1.4, .08, .9, glow, 0, .3, 0, g); m.rotation.z = .3; }
@@ -1386,8 +1401,8 @@ function item(id, name, hours, x, z, kind) {
     if (kind === 'core') { const m = box(.6, .8, .6, glow, 0, .9, 0, g); box(.9, .5, .9, M.dark, 0, .25, 0, g); m.userData.spin = 1; }
     if (kind === 'filter') { const m = new THREE.Mesh(new THREE.CylinderGeometry(.16, .16, .5, 12), new THREE.MeshBasicMaterial({ color: 0xffd23a })); m.position.y = .35; g.add(m); }
     if (SAVE.scanner && kind !== 'filter') { const beam = new THREE.Mesh(new THREE.CylinderGeometry(.06, .06, 14, 6), new THREE.MeshBasicMaterial({ color: 0x5fe8ff, transparent: true, opacity: .35, depthWrite: false, fog: false, blending: THREE.AdditiveBlending })); beam.position.y = 7; g.add(beam); }
-    const it = { id, name, hours, x, z, kind, g, taken: false }; HBS.items.push(it);
-    USES.push({ id, x, z, r: kind === 'pod' || kind === 'core' ? 2.3 : 1.7, can: () => !it.taken && G.input, use: () => hbTake(it) });
+    const it = { id, name, hours, x, z, kind, g, taken: false, w: WEIGHT[kind] || 0 }; HBS.items.push(it);
+    USES.push({ id, get x() { return it.x; }, get z() { return it.z; }, r: kind === 'pod' || kind === 'core' ? 2.3 : 1.7, can: () => !it.taken && G.input, use: () => hbTake(it) });
     return it;
 }
 
@@ -1465,7 +1480,10 @@ if (HL) {
       objective('Back to the pad'); HBS.extract = true; } });
 }
 function hbTake(it) {
+  if (it.w && HBS.load + it.w > haulCap()) { hint(`Too heavy · ${HBS.load} + ${it.w} kg over ${haulCap()} · bank at the skiff, or ${KEY.use} with nothing near to drop something`, 4.5);
+    if (!HBS.beats.heavy) { HBS.beats.heavy = 1; say('One point one g. My arms have opinions about this.'); } return; }
   it.taken = true; it.g.visible = false; SFX.ui();
+  if (it.w) { HBS.carried.push(it); HBS.load += it.w; }
   if (it.kind === 'filter') { HBS.filter = Math.min(1, HBS.filter + .45); hint('Fresh filter · +45%', 3); if (!HBS.beats.filt) { HBS.beats.filt = 1; say('A clean filter. The air in my mouth stops tasting like a battery.'); } return; }
   HBS.hours += it.hours; HBS.got.push(it); tone(523, .12, 'sine', .06); tone(784, .2, 'sine', .05);
   hint(`+${it.hours} h · ${it.name}`, 3.5); objective(HBS.extract ? 'Back to the pad' : `Haul: ${HBS.hours} h · find the lander's data core`);
@@ -1496,7 +1514,7 @@ if (HL) MH.intro = () => {
 };
 function hbFilter(dt) {
   const p = player, S = HBS, inside = p.z < S.insideZ;
-  S.filter = Math.max(0, S.filter - dt * (S.drainMul || 1) / ((inside ? 260 : 165) * (SAVE.filters ? 1.4 : 1))); $('fuelbar').style.width = (S.filter * 100).toFixed(1) + '%';
+  S.filter = Math.max(0, S.filter - dt * (S.drainMul || 1) * (1 + .5 * Math.min(1, S.load / haulCap())) / ((inside ? 260 : 165) * (SAVE.filters ? 1.4 : 1))); $('fuelbar').style.width = (S.filter * 100).toFixed(1) + '%';
   if (S.filter <= 0 && p.state !== 'down') {
     p.hp -= dt * 6; p.lastHurt = G.t; if (p.hp <= 0) { p.hp = 0; playerDown(); }
     if (!S.beats.choke) { S.beats.choke = 1; say('The filter\'s gone. The air tastes like a battery and burns like an argument.'); hint('Filter empty · find a yellow canister or get to the pad', 5); }
@@ -1532,6 +1550,10 @@ if (HL) MH.update = dt => {
 };
 if (HB) MH.world = dt => {
   const S = HBS, sk = S.skiff;
+  if (S.landed && S.carried.length && !S.done && (Math.hypot(player.x, player.z + 1) < 3.6 || ((SAVE.tug || {}).skiff && RN && Math.hypot(player.x, player.z + 38) < 3))) {
+    const h = S.carried.reduce((a, o) => a + o.hours, 0); S.banked += h; S.carried = []; S.load = 0; SFX.clang(); hint(`Banked on the skiff · ${h} h`, 3);
+    if (!S.beats.bank) { S.beats.bank = 1; say('Into the skiff. My shoulders thank me. My filter thanks me. Sealer would charge me for the thanks.'); } }
+  if (S.lastLoad !== S.load) { S.lastLoad = S.load; $('haul').hidden = false; $('haulbar').style.width = Math.min(100, S.load / haulCap() * 100) + '%'; $('haullbl').textContent = `HAUL · ${S.load} / ${haulCap()} KG`; }
   // the drop: the skiff comes down out of the cloud and she steps off
   if (S.dropT !== undefined && !S.landed) { S.dropT += dt; const k = Math.min(1, S.dropT / 2.8); sk.position.y = 30 * (1 - k) * (1 - k); S.skFlame.visible = true; S.skFlame.scale.setScalar(1 + Math.sin(G.t * 40) * .2); shake(.04);
     if (k >= 1) { S.landed = true; S.landT = G.t; S.skFlame.visible = false; SFX.clang(); shake(.35); spark(-8.5, .2, 3, 0xcfc49a, 20, 5); player.h.root.visible = true; G.input = true; } }
@@ -2185,7 +2207,8 @@ if (RN) {
     if (SAVE.scanner) { beam = new THREE.Mesh(new THREE.CylinderGeometry(.06, .06, 14, 6), new THREE.MeshBasicMaterial({ color: 0xff6a4a, transparent: true, opacity: .35, depthWrite: false, fog: false, blending: THREE.AdditiveBlending })); beam.position.set(x, 7, z); scene.add(beam); }
     USES.push({ id: 'lock' + kk, x, z, r: 1.6, can: () => !open, use: () => {
       if (!SAVE.cutter) { hint('Sealed voyage locker · needs a plasma cutter (tug bench)', 3.5); if (!RNS.beats.locked) { RNS.beats.locked = 1; say('Sealed. Whatever\'s in there was worth welding shut three hundred years ago.'); } return; }
-      open = true; seal.material = M.screen; SFX.zap(); spark(x, 1, z, 0x9fe8ff, 14, 3); HBS.hours += val; HBS.got.push({ name: 'Sealed voyage locker' }); hint(`+${val} h · Sealed voyage locker`, 3.5); if (beam) beam.visible = false; } });
+      if (HBS.load + 25 > haulCap()) { hint(`Too heavy to carry the locker's contents · ${HBS.load} / ${haulCap()} kg`, 3.5); return; }
+      open = true; seal.material = M.screen; SFX.zap(); spark(x, 1, z, 0x9fe8ff, 14, 3); HBS.hours += val; { const v = { name: 'Sealed voyage locker', hours: val, w: 25 }; HBS.carried.push(v); HBS.load += 25; } HBS.got.push({ name: 'Sealed voyage locker' }); hint(`+${val} h · Sealed voyage locker`, 3.5); if (beam) beam.visible = false; } });
   }
   RNS.core = item('r-core', 'Site data core', Math.round(200 * pay), 0, -56, 'core');
   item('r-core2', 'Buried survey cache', Math.round(90 * pay), rr(-3, 3), -50, 'cable');
@@ -2289,6 +2312,7 @@ const REFITS = [
   { id: 'skiff', name: 'Bigger skiff', desc: 'a second pickup point by the bunker', cost: 200 },
   { id: 'medbay', name: 'Med bay', desc: 'faster healing on drops, one revive per drop', cost: 160 },
   { id: 'workshop', name: 'Workshop', desc: 'salvage worth 15% more', cost: 180 },
+  { id: 'frame', name: 'Hauling frame', desc: 'carry 180 kg instead of 120', cost: 130 },
 ];
 SAVE.tug = SAVE.tug || {}; SAVE.crewDrops = SAVE.crewDrops || {};
 const COMPANIONS = { NOOR: { key: 'noor', suit: 0x2f6a6a, trim: 0x163232, visor: 0x9ff0e0, scale: .9, fights: false }, RUSLAN: { key: 'ruslan', suit: 0x5d6066, trim: 0x2a2c30, visor: 0xff8a50, scale: 1.1, fights: true }, MIRIAM: { key: 'miriam', suit: 0x5a4a6a, trim: 0x2a2232, visor: 0xe0d0ff, scale: .92, fights: false } };
@@ -2473,6 +2497,7 @@ function updatePlayer(dt) {
       p.state = 'dodge'; p.st = 0; p.dur = .38; p.inv = .3; SFX.swing();
       const dx = m > .1 ? mx : -Math.sin(p.yaw), dz = m > .1 ? mz : -Math.cos(p.yaw); p.vx = dx * (SAVE.boots && HB ? 15 : 11); p.vz = dz * (SAVE.boots && HB ? 15 : 11); if (m > .1) p.yaw = Math.atan2(dx, dz);
     } else if (pressed.has('use') && ut && !busy) doUse(ut);
+    else if (pressed.has('use') && !ut && !busy && HB && HBS.carried.length) haulDrop();
     else if (pressed.has('shove') && (!busy || (p.st > p.dur * .7 && p.state !== 'dodge'))) startAction('shove');
     else if (pressed.has('atk')) {
       if (!busy) { p.combo = (G.t - p.comboT < .45) ? (p.combo + 1) % 3 : 0; startAction(['jab', 'cross', 'knee'][p.combo]); }
@@ -2494,7 +2519,7 @@ function updatePlayer(dt) {
   // locomotion
   const free = !['jab', 'cross', 'knee', 'shove', 'throw', 'counter', 'takedown', 'heavy', 'grapple', 'dodge', 'hit', 'use', 'down'].includes(p.state);
   const brace = G.zeroG || G.burn;
-  const maxSp = brace ? 2.2 : (HB ? 4.4 : 5.2) * (G.slow || 1) * (p.state === 'charging' ? .35 : 1);
+  const maxSp = brace ? 2.2 : (HB ? 4.4 * (1 - .4 * Math.min(1, HBS.load / haulCap())) : 5.2) * (G.slow || 1) * (p.state === 'charging' ? .35 : 1);
   if (free && m > .08) {
     p.vx = damp(p.vx, mx * maxSp * m, 14, dt); p.vz = damp(p.vz, mz * maxSp * m, 14, dt);
     p.yaw += angDiff(p.yaw, Math.atan2(mx, mz)) * (1 - Math.exp(-14 * dt));
