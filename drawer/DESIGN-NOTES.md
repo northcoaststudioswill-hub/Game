@@ -178,3 +178,9 @@ Will's picks: Stapler Sumo and Rubber Band Slingshot. There are now 7 minigames.
 
 - **Stapler Sumo** (ring-out): fight on the red top of a giant stapler. It rattles ("IT'S GONNA SNAP!") and then snaps, launching everyone into the air with a small random sideways push. Land on the stapler or fall off. Snaps come faster and harder over time. Shove, grab and throw work too. With CPUs a round runs 19 to 35 seconds.
 - **Rubber Band Slingshot** (ring-out): everyone starts on a floating eraser. Hold A to pull back the rubber band, aim with the stick (dots show exactly where you'll land), and let go to fling yourself. Hit someone in mid-air and you knock them flat and slide them. Landings stick, and missing an eraser means you fall. From 14 seconds on, an eraser crumbles every 9 seconds. With CPUs a round runs 6 to 35 seconds (about 10 on average). People will last longer, since CPUs launch a lot.
+
+## v0.7: Glue Trap (Nov 29)
+
+Will kept the late-game escape race (the falling fan goal stays) and picked Glue Trap. There are now 8 minigames.
+
+- **Glue Trap** (ring-out): everyone is on a big book (an atlas) floating above the desk. A glue bottle drifts overhead and drips puddles that spread. In glue you move at a third of your speed; stand in it 1.1 seconds and you're stuck (glue strands, "MASH A!"). Mash to wriggle free, and if someone shoves you loose you fly further than normal. At 25 seconds a GLUE FLOOD doubles the drips, and from 30 seconds the book starts closing from the left, pushing everyone right. With CPUs a round runs 14 to 45 seconds.

@@ -1718,6 +1718,123 @@ MINIS.sling = {
   },
 };
 
+// ---------- Glue Trap (ring-out with sticky puddles) ----------
+MINIS.glue = {
+  name: 'Glue Trap', kind: 'RING-OUT',
+  how: 'Everyone is on a big book, and a glue bottle keeps dripping puddles that spread. Walk through glue and you slow down; stand in it too long and you get stuck. Mash to wriggle free. Shove, grab and throw the others off the book.',
+  controls: [['stick', 'Move'], ['A', 'Dash / shove (mash to get unstuck)'], ['B', 'Grab, B again to throw']],
+  create(seats) {
+    const CX = 640, CY = 400, HX = 300, HY = 185;
+    const world = makeWorld({ bg: '#1c120a', camPos: [0, 13, 10.5], look: [0, 0, 0.5], shadowBox: 12, fog: [18, 40], sunPos: [5, 15, 8] });
+    const g = { CX, CY, world, t: 0, limit: 45, done: false, ranks: null, us: [], pud: [], drips: [], next: 1.5, banner: null };
+    const n = seats.length;
+    seats.forEach((s, i) => { const a = Math.PI / 4 + i * Math.PI / 2; g.us.push(makeRunner(s, CX + Math.cos(a) * 140, CY + Math.sin(a) * 90)); });
+    g.us.forEach(u => u.dashCd = 2);
+    world.scene.add(floorPlane(90, 90, woodTex('#8a5a32', 'rgba(50,25,10,0.4)', [7, 7]), -4.5));
+    const book = new THREE.Group(); world.scene.add(book);
+    const L = HX * 2 * S3, Wd = HY * 2 * S3;
+    mk(roundedBox(L + 0.3, 0.25, Wd + 0.3, 0.1), mat('#2f5f9e', { r: 0.6, cc: 0.3 }), 0, -0.13, 0, book);
+    mk(roundedBox(L, 0.7, Wd, 0.05), mat('#f4efe2', { r: 0.9, cc: 0 }), 0, -0.6, 0, book);
+    mk(roundedBox(L + 0.3, 0.25, Wd + 0.3, 0.1), mat('#2f5f9e', { r: 0.6, cc: 0.3 }), 0, -1.08, 0, book);
+    mk(roundedBox(0.4, 1.2, Wd + 0.3, 0.15), mat('#25507f', { r: 0.6 }), -L / 2 - 0.1, -0.6, 0, book);
+    const title = mk(new THREE.PlaneGeometry(4.2, 1.2), mat('#ffffff', { r: 0.6, op: 0.9, map: canvasTex(512, 140, (x, w, h) => { x.fillStyle = '#2f5f9e'; x.fillRect(0, 0, w, h); x.fillStyle = '#f2d34b'; x.font = 'bold 72px serif'; x.textAlign = 'center'; x.fillText('ATLAS', w / 2, 95); }) }), 0, 0.005, 0, book, false);
+    title.rotation.x = -Math.PI / 2;
+    const bottle = new THREE.Group(); world.scene.add(bottle);
+    mk(roundCyl(0.45, 1.4, 0.15), mat('#f4f4f0', { r: 0.25, cc: 1 }), 0, 0, 0, bottle);
+    mk(new THREE.ConeGeometry(0.3, 0.6, 20), mat('#f08a24', { r: 0.4, cc: 1 }), 0, -1.0, 0, bottle).rotation.x = Math.PI;
+    mk(new THREE.PlaneGeometry(0.7, 0.6), mat('#ffffff', { map: canvasTex(128, 110, (x, w, h) => { x.fillStyle = '#f08a24'; x.fillRect(0, 0, w, h); x.fillStyle = '#fff'; x.font = 'bold 34px sans-serif'; x.textAlign = 'center'; x.fillText('GLUE', w / 2, 68); }) }), 0, 0.1, 0.46, bottle, false);
+    bottle.position.set(0, 6, 0);
+    addToys(g);
+    const glueM = new THREE.MeshPhysicalMaterial({ color: '#fbfbf6', roughness: 0.05, clearcoat: 1, transparent: true, opacity: 0.88 });
+    const margin = (x, y) => Math.min(HX - Math.abs(x - CX), HY - Math.abs(y - CY), x - (CX - HX + (g.close || 0)));
+    const glueAt = (x, y) => g.pud.some(p => Math.hypot(x - p.x, y - p.y) < p.r);
+    const spawnDrip = () => {
+      const x = CX + rand(-HX + 60, HX - 60), y = CY + rand(-HY + 50, HY - 50);
+      const shadow = mk(new THREE.CircleGeometry(0.6, 24), new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: 0.25, depthWrite: false }), (x - CX) * S3, 0.02, (y - CY) * S3, world.scene, false);
+      shadow.rotation.x = -Math.PI / 2;
+      const blob = mk(GEO.sphere, glueM, 0, 0, 0, world.scene, false); blob.scale.setScalar(0.25);
+      g.drips.push({ x, y, t: 0.9, shadow, blob, max: rand(70, 110) + g.t * 2.6 + (g.flood ? 40 : 0) });
+    };
+    const ai = u => {
+      if (g.t > 4 && aiGrabLogic(g, u, (x, y) => { const ex = HX - Math.abs(x - CX), ey = HY - Math.abs(y - CY); return ex < ey ? [Math.sign(x - CX) || 1, 0] : [0, Math.sign(y - CY) || 1]; }, v => margin(v.x, v.y) < 110 || v.stuck > 0)) return;
+      if (u.stuck > 0) { u.ai.dash = Math.random() < 0.5; return; }
+      const duck = g.us.find(f => f !== u && f.stuck > 0 && f.out < 0 && Math.hypot(f.x - u.x, f.y - u.y) < 260);
+      if (duck && Math.random() < 0.6) { const dx = duck.x - u.x, dy = duck.y - u.y, d = Math.hypot(dx, dy) || 1; u.ai.dx = dx / d; u.ai.dy = dy / d; u.face = [dx / d, dy / d]; if (d < 100) u.ai.dash = true; return; }
+      let best = [0, 0], bs = -1e9;
+      for (let k = 0; k < 17; k++) {
+        const a = k * Math.PI / 8, dx = k === 16 ? 0 : Math.cos(a), dy = k === 16 ? 0 : Math.sin(a);
+        const nx = u.x + dx * 70, ny = u.y + dy * 70;
+        let sc = Math.min(margin(nx, ny), 90) * 2 + rand(0, 12);
+        if (margin(nx, ny) < 15) sc -= 500;
+        if (glueAt(nx, ny)) sc -= 160;
+        for (const d of g.drips) if (Math.hypot(nx - d.x, ny - d.y) < d.max) sc -= 80;
+        if (sc > bs) { bs = sc; best = [dx, dy]; }
+      }
+      u.ai.dx = best[0]; u.ai.dy = best[1];
+      for (const f of g.us) { if (f === u || f.out >= 0 || f.heldBy || f.z > 0) continue; const dx = f.x - u.x, dy = f.y - u.y, d = Math.hypot(dx, dy); if (g.t > 2.5 && d < 100 && (f.stuck > 0 || f.glueT > 0.3 || margin(f.x, f.y) < 80) && Math.random() < 0.4) { u.face = [dx / d, dy / d]; u.ai.dash = true; break; } }
+    };
+    const onInput = (u, c, dt) => {
+      if (u.z > 0 || u.heldBy) return false;
+      const inGlue = glueAt(u.x, u.y);
+      if (u.stuck > 0) {
+        if (Math.hypot(u.kx, u.ky) > 200) { u.stuck = 0; u.glueT = 0; u.kx *= 1.7; u.ky *= 1.7; return false; }   // shoved loose: flies further
+        if (c.mash || c.dash) u.stuck -= 0.22;
+        u.stuck -= dt * 0.25; u.dashCd = Math.max(u.dashCd, 0.1); u.mvx = u.mvy = 0;
+        if (u.stuck <= 0) { u.stuck = 0; u.glueT = 0; u.kx += u.face[0] * 160; u.ky += u.face[1] * 160; sfx('ok'); }
+        return true;
+      }
+      if (inGlue) {
+        u.glueT = (u.glueT || 0) + dt; u.mvx *= 0.35; u.mvy *= 0.35;
+        if (u.glueT > 1.1) { u.stuck = 1; sfx('thud'); }
+      } else u.glueT = Math.max(0, (u.glueT || 0) - dt * 2);
+      return false;
+    };
+    g.update = dt => {
+      if (g.done) return;
+      g.t += dt; g.next -= dt;
+      g.close = clamp((g.t - 30) / 15, 0, 1) * HX * 1.2;
+      if (!g.closing && g.t > 30) { g.closing = true; g.banner = { text: 'THE BOOK IS CLOSING!', t: 1.4 }; sfx('event'); SHAKE = 10; }
+      for (const u of g.us) if (u.alive && !u.falling && !u.heldBy && u.out < 0 && u.x < CX - HX + g.close + 30) u.kx += 500 * dt;
+      if (!g.flood && g.t > 25) { g.flood = true; g.banner = { text: 'GLUE FLOOD!', t: 1.4 }; sfx('event'); }
+      if (g.next <= 0) { spawnDrip(); if (g.flood) spawnDrip(); g.next = Math.max(0.8, 2.2 - g.t * 0.04); }
+      g.drips = g.drips.filter(d => { d.t -= dt; if (d.t > 0) return true; world.scene.remove(d.shadow); world.scene.remove(d.blob); const m = mk(new THREE.CylinderGeometry(1, 1, 0.06, 40), glueM, (d.x - CX) * S3, 0.03, (d.y - CY) * S3, world.scene, false); m.receiveShadow = true; g.pud.push({ x: d.x, y: d.y, r: 10, max: d.max, mesh: m }); sfx('thud'); return false; });
+      for (const p of g.pud) p.r = Math.min(p.max, p.r + dt * 60);
+      for (const u of g.us) if (u.hit && u.stuck > 0) { u.stuck = 0; u.glueT = 0; }   // a shove knocks you loose
+      stepRunners(g, dt, ai, { grab: true, onInput });
+      for (const u of g.us) {
+        if (!u.alive) continue;
+        if (u.falling) { u.falling += dt; u.x += u.kx * dt * 0.5; u.y += u.ky * dt * 0.5; if (u.falling > 1.0) u.alive = false; continue; }
+        if (margin(u.x, u.y) < -6 && !(u.z > 0) && !u.heldBy) { knockOut(g, u); u.stuck = 0; sfx('fall'); slowmo(0.45); }
+      }
+      if (g.banner) { g.banner.t -= dt; if (g.banner.t <= 0) g.banner = null; }
+      const standing = g.us.filter(u => u.out < 0).length, settling = g.us.some(u => u.alive && u.falling);
+      if ((standing <= 1 && !settling) || g.t >= g.limit) { g.done = true; g.ranks = placesFrom(g.us); }
+    };
+    const flap = new THREE.Group(); world.scene.add(flap); flap.position.set(-L / 2, 0, 0);
+    mk(roundedBox(1, 0.5, Wd + 0.3, 0.05), mat('#f4efe2', { r: 0.9, cc: 0 }), 0.5, 0.25, 0, flap); mk(roundedBox(1, 0.12, Wd + 0.3, 0.05), mat('#2f5f9e', { r: 0.6, cc: 0.3 }), 0.5, 0.56, 0, flap);
+    const strands = [];
+    world.tick = dt => {
+      flap.visible = g.close > 1; flap.scale.x = Math.max(0.01, g.close * S3); flap.position.y = Math.sin(T * 30) * 0.02 * (g.close > 1 ? 1 : 0);
+      const target = g.drips.length ? g.drips[g.drips.length - 1] : null;
+      if (target) { bottle.position.x = lerp(bottle.position.x, (target.x - CX) * S3, Math.min(1, dt * 6)); bottle.position.z = lerp(bottle.position.z, (target.y - CY) * S3, Math.min(1, dt * 6)); }
+      bottle.rotation.z = Math.sin(T * 2) * 0.1;
+      for (const d of g.drips) { const k = 1 - d.t / 0.9; d.blob.position.set(lerp(bottle.position.x, (d.x - CX) * S3, k), lerp(4.8, 0.1, k * k), lerp(bottle.position.z, (d.y - CY) * S3, k)); d.shadow.scale.setScalar(0.5 + k); }
+      for (const p of g.pud) p.mesh.scale.set(p.r * S3, 1, p.r * S3);
+      g.us.forEach((u, i) => {
+        syncToy(g, u, dt, u.falling ? -u.falling * u.falling * 10 : 0, { mood: u.stuck > 0 ? 'shock' : u.glueT > 0.3 ? 'grit' : null, flail: u.stuck > 0 });
+        let st = strands[i]; if (!st) { st = new THREE.Group(); for (let k = 0; k < 4; k++) mk(new THREE.CylinderGeometry(0.03, 0.06, 0.8, 6), glueM, 0, 0, 0, st, false); world.scene.add(st); strands[i] = st; }
+        st.visible = u.stuck > 0 && u.alive && u.out < 0;
+        if (st.visible) { const p = u.toy.root.position; st.position.set(p.x, 0.35, p.z); st.children.forEach((c, k) => { const a = k * Math.PI / 2 + 0.4; c.position.set(Math.cos(a) * 0.35, 0, Math.sin(a) * 0.35); c.rotation.set(Math.sin(a) * 0.5, 0, -Math.cos(a) * 0.5); c.scale.y = 0.6 + u.stuck * 0.5; }); }
+      });
+    };
+    g.draw = () => {
+      drawLabels(g); if (g.banner) txt(g.banner.text, W / 2, 140, 56, '#fbfbf6', 'center', 10);
+      for (const u of g.us) if (u.stuck > 0 && u.alive && u.out < 0 && u.toy) { const p = u.toy.root.position, [sx, sy] = toScreen(new THREE.Vector3(p.x, p.y + 2.9, p.z)); txt(SEATS[u.seat].cpu ? 'STUCK!' : 'MASH A!', sx, sy, 16, '#ffffff', 'center', 5); }
+    };
+    return g;
+  },
+};
+
 const MINI_IDS = Object.keys(MINIS);
 // ---- the board: the drawer loop, the exit, and every rule ----
 // Loop then Escape: circle the drawer collecting fans. With enough fans the gate lets you onto
