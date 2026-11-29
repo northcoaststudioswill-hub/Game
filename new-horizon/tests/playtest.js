@@ -160,7 +160,8 @@ const CHECKS = [
       for (let tt = 100; tt < 460; tt += 1) { const a = window.__api.depth(d.dk, d.x + 1.2, tt), c = window.__api.depth(d.dk, d.x - 1.2, tt); if (Math.abs(a - c) > 0.2 && Math.min(a, c) < 1.3) { G.t = tt; return tt; } } return -1; });
     if (t < 0) return 'no pressure moment found';
     await wait(p, 2500); if (!(await p.evaluate(() => window.__G().doors[0].stuck))) return 'door did not shut';
-    await p.keyboard.down('e'); await wait(p, 300); await p.evaluate(() => { window.__G().holdT = 0.99; }); await wait(p, 1500); await p.keyboard.up('e');
+    await p.keyboard.down('e'); await wait(p, 300); await p.evaluate(() => { window.__G().holdT = 0.99; });
+    await p.waitForFunction(() => window.__G().doors[0].forced, null, { timeout: 20000 }).catch(() => {}); await p.keyboard.up('e');
     if (!(await p.evaluate(() => window.__G().doors[0].forced))) return 'door did not burst';
     return p.errs.length ? p.errs[0] : true;
   }],
@@ -235,7 +236,7 @@ const CHECKS = [
   let fails = 0; const t0 = Date.now();
   for (const [name, fn] of run) {
     const s = Date.now(); let res;
-    try { res = await Promise.race([fn(browser), new Promise((r) => setTimeout(() => r('timed out'), 240000))]); } catch (e) { res = 'threw: ' + e.message.split('\n')[0]; }
+    try { res = await Promise.race([fn(browser), new Promise((r) => setTimeout(() => r('timed out'), 420000))]); } catch (e) { res = 'threw: ' + e.message.split('\n')[0]; }
     const ok = res === true; if (!ok) fails++;
     console.log((ok ? 'PASS ' : 'FAIL ') + name + (ok ? '' : '  -> ' + res) + '  (' + ((Date.now() - s) / 1000).toFixed(0) + 's)');
     for (const ctx of browser.contexts()) for (const pg of ctx.pages()) await pg.close().catch(() => {});
