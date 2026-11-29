@@ -504,7 +504,7 @@ body.dev-pad #menu .padhint,body.dev-keys #menu .padhint{display:block}
 <script>
 'use strict';
 /* SECOND CHANCE - core: namespace, maths, tunables. */
-const SC = window.SC = { V: '0.24.0' };
+const SC = window.SC = { V: '0.25.0' };
 
 SC.clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 SC.lerp = (a, b, t) => a + (b - a) * t;
@@ -575,6 +575,11 @@ SC.tipsOn = () => SC.settings.tips !== false;
 try { Object.assign(SC.settings, JSON.parse(localStorage.getItem('second-chance-settings') || '{}')); } catch (e) { /* defaults */ }
 SC.saveSettings = () => { try { localStorage.setItem('second-chance-settings', JSON.stringify(SC.settings)); } catch (e) { /* not saved */ } };
 SC.diff = () => SC.DIFF[SC.settings.diff] || SC.DIFF.normal;
+/* the late fights (Friday's roofs and Voss, Sunday's loading and Mother Mercy) push harder than the early ones,
+   on Normal and Hard; Story stays gentle to the end */
+SC.LATE = { hurt: 1.3, hp: 1.15, tokens: 1 };
+SC.lateK = enc => { const e = enc === undefined ? SC.story && SC.story.enc : enc; return e && e.late && SC.settings.diff !== 'story' ? SC.LATE : null; };
+SC.lateUp = e => { const L = SC.lateK(e.enc); if (L && !e.lateDone) { e.lateDone = true; e.hp = e.maxHp = Math.round(e.maxHp * L.hp); } };
 
 SC.flags = {};                 // story flags, saved
 SC.events = {};
@@ -4638,7 +4643,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     if (pl.state === 'dead' || pl.state === 'finish' || pl.state === 'scripted' || pl.state === 'revive' || pl.state === 'power' || pl.state === 'climb' || pl.state === 'counter' || pl.state === 'grab' || !pl.control) return false;
     if (pl.state === 'dodge' && !pl.perfected && pl.st < (pl.path === 'shade' ? 0.3 : T.perfectWindow)) { perfectDodge(); return false; }
     if (pl.inv > 0) { if (pl.state === 'dodge') pl.stats.evaded = (pl.stats.evaded || 0) + 1; return false; }
-    pl.hp -= Math.round(dmg * SC.diff().hurt); pl.counterT = 0; const dx = pl.pos.x - fx, dz = pl.pos.z - fz, d = Math.hypot(dx, dz) || 1;
+    const L = SC.lateK(); pl.hp -= Math.round(dmg * SC.diff().hurt * (L ? L.hurt : 1)); pl.counterT = 0; const dx = pl.pos.x - fx, dz = pl.pos.z - fz, d = Math.hypot(dx, dz) || 1;
     pl.vel.set(dx / d * (heavy ? 9 : 5), 0, dz / d * (heavy ? 9 : 5));
     pl.setState(heavy ? 'down' : 'hurt'); pl.inv = heavy ? 1.5 : 0.7; pl.hurtF = (dx * Math.sin(pl.yaw) + dz * Math.cos(pl.yaw)) / d; pl.hurtS = (dx * Math.cos(pl.yaw) - dz * Math.sin(pl.yaw)) / d;
     _a.copy(pl.pos); _a.y += 1.4; FX.burst(_a, 0xff3b30, 1.4);
@@ -5000,7 +5005,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     const K = this.K = KINDS[kind]; this.kind = kind; this.enc = enc || null;
     const m = this.model = SC.makeHumanoid(kind); G.scene.add(m.group);
     this.pos = v3(x, y, z); this.vel = v3(); this.vy = 0; this.r = K.r; this.h = m.height; this.onGround = true;
-    this.yaw = Math.atan2(pl.pos.x - x, pl.pos.z - z); this.hp = this.maxHp = Math.round(K.hp * SC.diff().hp);
+    this.yaw = Math.atan2(pl.pos.x - x, pl.pos.z - z); this.hp = this.maxHp = Math.round(K.hp * SC.diff().hp); SC.lateUp(this);
     this.state = 'spawn'; this.st = 0; this.t = Math.random() * 10; this.cool = SC.rand(0.6, 1.8); this.strafe = Math.random() < 0.5 ? -1 : 1;
     this.runPh = Math.random() * 6; this.flash = 0; this.bound = 0; this.burn = 0; this.token = false; this.head = v3(); this.phase = 1; this.armorT = 0;
     m.group.position.copy(this.pos); m.group.scale.set(1, 0.02, 1);
@@ -5313,7 +5318,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
   }
 
   SC.updateEnemies = function (dt) {
-    combat.maxTokens = SC.diff().tokens;
+    const LK = SC.lateK(); combat.maxTokens = SC.diff().tokens + (LK ? LK.tokens : 0);
     /* ushers: a lantern each, and every Hollow within its light is harder to put down and hits harder */
     for (const u of E) if (u.K.usher) {
       const alive = u.state !== 'dead' && !u.gone;
@@ -5877,9 +5882,9 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     alley: { arena: [-3.05, 19.3, 3.05, 45.5], floor: 0, waves: [[['hollow', -1.3, 22.2], ['hollow', 1.4, 20.6]]] },
     pier: { arena: [52.3, 7.3, 64.7, 16.7], floor: 0, waves: PIER_W },
     yard: { arena: [6.6, -21.4, 31.4, 5.1], floor: 0, waves: [[['bruiser', 17, -9], ['hollow', 12, -5], ['hollow', 21, -13], ['caller', 9.5, -9.5]]] },
-    top: { arena: [-1.4, -45.4, 31.4, -22.6], floor: 11, waves: [[['hollow', 9, -30], ['hollow', 12, -40], ['knifer', 5, -35], ['hollow', 15, -26]], [['bruiser', 7, -34], ['knifer', 13, -41], ['knifer', 4, -27], ['caller', 5.5, -43.6]]] },
-    roof: { arena: [-31.4, -45.4, -10.6, -22.6], floor: 9, waves: [[['knifer', -17, -30], ['knifer', -24, -39], ['caller', -28, -33]]] },
-    boss: { arena: [-21.2, -18.9, 4.9, 4.9], floor: 0, waves: [[['boss', -15.5, -2]]] }
+    top: { late: true, arena: [-1.4, -45.4, 31.4, -22.6], floor: 11, waves: [[['hollow', 9, -30], ['hollow', 12, -40], ['knifer', 5, -35], ['hollow', 15, -26]], [['bruiser', 7, -34], ['knifer', 13, -41], ['knifer', 4, -27], ['caller', 5.5, -43.6]]] },
+    roof: { late: true, arena: [-31.4, -45.4, -10.6, -22.6], floor: 9, waves: [[['knifer', -17, -30], ['knifer', -24, -39], ['caller', -28, -33]]] },
+    boss: { late: true, arena: [-21.2, -18.9, 4.9, 4.9], floor: 0, waves: [[['boss', -15.5, -2]]] }
   };
   Object.keys(ENC).forEach(k => { ENC[k].id = k; });
 
@@ -8172,7 +8177,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
       [['usher', 12.6, -14.4], ['bruiser', 28.6, -10.4], ['hollow', 13.4, -12.4], ['knifer', 24, -11]],
       [['usher', 34, -14.2], ['usher', 19, -10.6], ['hollow', 30, -11], ['hollow', 14, -10.2], ['caller', 36.4, -11]]];
     const n = 3 - (F.hask_done ? 1 : 0) - (F.pruitt_done ? 1 : 0);
-    ENC.lock = { id: 'lock', arena: [-1, -16, 40, -8.8], floor: 0, waves: n >= 3 ? all : n === 2 ? [all[0], all[2]] : [all[2]] };
+    ENC.lock = { id: 'lock', late: true, arena: [-1, -16, 40, -8.8], floor: 0, waves: n >= 3 ? all : n === 2 ? [all[0], all[2]] : [all[2]] };
     U.toast('THE LINE BROKE. *MERCY\'S MEN, OUT OF THE MIST.*', 3); SC.audio.sfx('alert'); startEnc('lock');
     if (F.rosa_done) after(9, () => { if (!S.enc) return; here(() => { const ro = person('rosa', 36.6, 0, -15.0, -2.4, t => P.talk(t), { solid: false }); U.barks([{ text: 'NOT MY ABE, YOU DON\'T!', who: { pos: v3(ro.x, 0, ro.z), h: 1.6 }, dur: 2.4 }]); }); });
     if (F.hask_ok) after(16, () => { if (S.enc) U.barks([{ text: 'THAT\'S MY LOCK, YOU DEVILS!', who: { pos: v3(35, 0, -15.6), h: 1.8 }, dur: 2.4 }]); });
@@ -8196,7 +8201,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     run([0.8, n => U.say(lines, n), n => {
       FX.ink(v3(m.x, m.y, m.z), 6, 1.2); m.on = false; scene(false); pl.setState('idle');
       const e = SC.spawnEnemy('mercy', 2.6, 0, -12.6, null); e.cool = 1.4;
-      ENC.mercy = { id: 'mercy', boss: true, arena: [-1, -16, 40, -8.8], floor: 0, waves: [[]], wave: 0, wait: 0 }; e.enc = ENC.mercy; S.enc = ENC.mercy; S.mercyE = e; S.duel = {};
+      ENC.mercy = { id: 'mercy', boss: true, late: true, arena: [-1, -16, 40, -8.8], floor: 0, waves: [[]], wave: 0, wait: 0 }; e.enc = ENC.mercy; SC.lateUp(e); S.enc = ENC.mercy; S.mercyE = e; S.duel = {};
       U.boss(e, 'MOTHER MERCY'); objective(); chapter(5, 0.2); n(); }]);
   }
   function mercyDown(e) {

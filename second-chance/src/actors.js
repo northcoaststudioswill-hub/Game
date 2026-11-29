@@ -312,7 +312,7 @@
     if (pl.state === 'dead' || pl.state === 'finish' || pl.state === 'scripted' || pl.state === 'revive' || pl.state === 'power' || pl.state === 'climb' || pl.state === 'counter' || pl.state === 'grab' || !pl.control) return false;
     if (pl.state === 'dodge' && !pl.perfected && pl.st < (pl.path === 'shade' ? 0.3 : T.perfectWindow)) { perfectDodge(); return false; }
     if (pl.inv > 0) { if (pl.state === 'dodge') pl.stats.evaded = (pl.stats.evaded || 0) + 1; return false; }
-    pl.hp -= Math.round(dmg * SC.diff().hurt); pl.counterT = 0; const dx = pl.pos.x - fx, dz = pl.pos.z - fz, d = Math.hypot(dx, dz) || 1;
+    const L = SC.lateK(); pl.hp -= Math.round(dmg * SC.diff().hurt * (L ? L.hurt : 1)); pl.counterT = 0; const dx = pl.pos.x - fx, dz = pl.pos.z - fz, d = Math.hypot(dx, dz) || 1;
     pl.vel.set(dx / d * (heavy ? 9 : 5), 0, dz / d * (heavy ? 9 : 5));
     pl.setState(heavy ? 'down' : 'hurt'); pl.inv = heavy ? 1.5 : 0.7; pl.hurtF = (dx * Math.sin(pl.yaw) + dz * Math.cos(pl.yaw)) / d; pl.hurtS = (dx * Math.cos(pl.yaw) - dz * Math.sin(pl.yaw)) / d;
     _a.copy(pl.pos); _a.y += 1.4; FX.burst(_a, 0xff3b30, 1.4);
@@ -674,7 +674,7 @@
     const K = this.K = KINDS[kind]; this.kind = kind; this.enc = enc || null;
     const m = this.model = SC.makeHumanoid(kind); G.scene.add(m.group);
     this.pos = v3(x, y, z); this.vel = v3(); this.vy = 0; this.r = K.r; this.h = m.height; this.onGround = true;
-    this.yaw = Math.atan2(pl.pos.x - x, pl.pos.z - z); this.hp = this.maxHp = Math.round(K.hp * SC.diff().hp);
+    this.yaw = Math.atan2(pl.pos.x - x, pl.pos.z - z); this.hp = this.maxHp = Math.round(K.hp * SC.diff().hp); SC.lateUp(this);
     this.state = 'spawn'; this.st = 0; this.t = Math.random() * 10; this.cool = SC.rand(0.6, 1.8); this.strafe = Math.random() < 0.5 ? -1 : 1;
     this.runPh = Math.random() * 6; this.flash = 0; this.bound = 0; this.burn = 0; this.token = false; this.head = v3(); this.phase = 1; this.armorT = 0;
     m.group.position.copy(this.pos); m.group.scale.set(1, 0.02, 1);
@@ -987,7 +987,7 @@
   }
 
   SC.updateEnemies = function (dt) {
-    combat.maxTokens = SC.diff().tokens;
+    const LK = SC.lateK(); combat.maxTokens = SC.diff().tokens + (LK ? LK.tokens : 0);
     /* ushers: a lantern each, and every Hollow within its light is harder to put down and hits harder */
     for (const u of E) if (u.K.usher) {
       const alive = u.state !== 'dead' && !u.gone;

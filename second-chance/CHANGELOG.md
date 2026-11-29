@@ -1,5 +1,18 @@
 # Second Chance: changelog
 
+## v0.25.0 (Nov 29 2026): the late fights push back
+
+The opening stays gentle; the fights at the end of each night now ask more of you, on Normal and Hard (Story is
+unchanged).
+
+- **Which fights:** Friday's Meridian roof, the pigeon roof and Deacon Voss; Sunday's loading at Lock 4 and Mother
+  Mercy.
+- **What changes in them:** enemies hit 30% harder, have 15% more health (Voss and Mercy included), and one more of
+  them may come at Dez at once.
+- Measured with a bot that never dodges, on Normal: Voss now leaves it on 66 health instead of 111, and its lowest
+  point of the whole game is 51 instead of 71, in the fight with Mercy. It still never needs its second chance; a
+  person who fights less tidily than a bot may.
+
 ## v0.24.0 (Nov 29 2026): the same joke twice
 
 - **Friday's ship and devil talk have their own endings.** Both nights had a pair saying the ledger man keeps the

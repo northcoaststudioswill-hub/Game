@@ -1,6 +1,6 @@
 'use strict';
 /* SECOND CHANCE - core: namespace, maths, tunables. */
-const SC = window.SC = { V: '0.24.0' };
+const SC = window.SC = { V: '0.25.0' };
 
 SC.clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 SC.lerp = (a, b, t) => a + (b - a) * t;
@@ -71,6 +71,11 @@ SC.tipsOn = () => SC.settings.tips !== false;
 try { Object.assign(SC.settings, JSON.parse(localStorage.getItem('second-chance-settings') || '{}')); } catch (e) { /* defaults */ }
 SC.saveSettings = () => { try { localStorage.setItem('second-chance-settings', JSON.stringify(SC.settings)); } catch (e) { /* not saved */ } };
 SC.diff = () => SC.DIFF[SC.settings.diff] || SC.DIFF.normal;
+/* the late fights (Friday's roofs and Voss, Sunday's loading and Mother Mercy) push harder than the early ones,
+   on Normal and Hard; Story stays gentle to the end */
+SC.LATE = { hurt: 1.3, hp: 1.15, tokens: 1 };
+SC.lateK = enc => { const e = enc === undefined ? SC.story && SC.story.enc : enc; return e && e.late && SC.settings.diff !== 'story' ? SC.LATE : null; };
+SC.lateUp = e => { const L = SC.lateK(e.enc); if (L && !e.lateDone) { e.lateDone = true; e.hp = e.maxHp = Math.round(e.maxHp * L.hp); } };
 
 SC.flags = {};                 // story flags, saved
 SC.events = {};

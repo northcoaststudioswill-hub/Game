@@ -508,7 +508,14 @@ Every pushed version also goes to the game's own Claude link and to the North Co
 [RELEASE.md](RELEASE.md); `tools/arcade.py` stages the arcade update from the arcade's own records, so only this
 game changes there.
 
-## What was and was not tested (Nov 29 2026, v0.24)
+## What was and was not tested (Nov 29 2026, v0.25)
+
+- The late fights' new weight, measured: the whole game with a bot that never dodges (Ember, Normal) passes with its
+  lowest health at 51 (was 71); Voss leaves it on 66 (was 111). The ordinary bot (Shade) passes the whole game, lowest
+  81; the weekend on Hard with an Xbox controller (Tether) passes, lowest 78; Sunday on Story passes untouched.
+- Not tested: how this feels to a person. The multipliers (`SC.LATE` in `src/core.js`) are one line to change.
+
+## Earlier: what was tested for v0.24
 
 - **Difficulty, as far as a bot can say:** the whole game with a bot that never dodges (`FULL=1 SKILL=0`, Ember, on
   Normal) passes without once spending its second chance; its lowest health all game was 71 of 100, on the Meridian

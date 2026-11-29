@@ -1051,7 +1051,7 @@
       [['usher', 12.6, -14.4], ['bruiser', 28.6, -10.4], ['hollow', 13.4, -12.4], ['knifer', 24, -11]],
       [['usher', 34, -14.2], ['usher', 19, -10.6], ['hollow', 30, -11], ['hollow', 14, -10.2], ['caller', 36.4, -11]]];
     const n = 3 - (F.hask_done ? 1 : 0) - (F.pruitt_done ? 1 : 0);
-    ENC.lock = { id: 'lock', arena: [-1, -16, 40, -8.8], floor: 0, waves: n >= 3 ? all : n === 2 ? [all[0], all[2]] : [all[2]] };
+    ENC.lock = { id: 'lock', late: true, arena: [-1, -16, 40, -8.8], floor: 0, waves: n >= 3 ? all : n === 2 ? [all[0], all[2]] : [all[2]] };
     U.toast('THE LINE BROKE. *MERCY\'S MEN, OUT OF THE MIST.*', 3); SC.audio.sfx('alert'); startEnc('lock');
     if (F.rosa_done) after(9, () => { if (!S.enc) return; here(() => { const ro = person('rosa', 36.6, 0, -15.0, -2.4, t => P.talk(t), { solid: false }); U.barks([{ text: 'NOT MY ABE, YOU DON\'T!', who: { pos: v3(ro.x, 0, ro.z), h: 1.6 }, dur: 2.4 }]); }); });
     if (F.hask_ok) after(16, () => { if (S.enc) U.barks([{ text: 'THAT\'S MY LOCK, YOU DEVILS!', who: { pos: v3(35, 0, -15.6), h: 1.8 }, dur: 2.4 }]); });
@@ -1075,7 +1075,7 @@
     run([0.8, n => U.say(lines, n), n => {
       FX.ink(v3(m.x, m.y, m.z), 6, 1.2); m.on = false; scene(false); pl.setState('idle');
       const e = SC.spawnEnemy('mercy', 2.6, 0, -12.6, null); e.cool = 1.4;
-      ENC.mercy = { id: 'mercy', boss: true, arena: [-1, -16, 40, -8.8], floor: 0, waves: [[]], wave: 0, wait: 0 }; e.enc = ENC.mercy; S.enc = ENC.mercy; S.mercyE = e; S.duel = {};
+      ENC.mercy = { id: 'mercy', boss: true, late: true, arena: [-1, -16, 40, -8.8], floor: 0, waves: [[]], wave: 0, wait: 0 }; e.enc = ENC.mercy; SC.lateUp(e); S.enc = ENC.mercy; S.mercyE = e; S.duel = {};
       U.boss(e, 'MOTHER MERCY'); objective(); chapter(5, 0.2); n(); }]);
   }
   function mercyDown(e) {

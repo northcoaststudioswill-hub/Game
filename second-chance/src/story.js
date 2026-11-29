@@ -22,9 +22,9 @@
     alley: { arena: [-3.05, 19.3, 3.05, 45.5], floor: 0, waves: [[['hollow', -1.3, 22.2], ['hollow', 1.4, 20.6]]] },
     pier: { arena: [52.3, 7.3, 64.7, 16.7], floor: 0, waves: PIER_W },
     yard: { arena: [6.6, -21.4, 31.4, 5.1], floor: 0, waves: [[['bruiser', 17, -9], ['hollow', 12, -5], ['hollow', 21, -13], ['caller', 9.5, -9.5]]] },
-    top: { arena: [-1.4, -45.4, 31.4, -22.6], floor: 11, waves: [[['hollow', 9, -30], ['hollow', 12, -40], ['knifer', 5, -35], ['hollow', 15, -26]], [['bruiser', 7, -34], ['knifer', 13, -41], ['knifer', 4, -27], ['caller', 5.5, -43.6]]] },
-    roof: { arena: [-31.4, -45.4, -10.6, -22.6], floor: 9, waves: [[['knifer', -17, -30], ['knifer', -24, -39], ['caller', -28, -33]]] },
-    boss: { arena: [-21.2, -18.9, 4.9, 4.9], floor: 0, waves: [[['boss', -15.5, -2]]] }
+    top: { late: true, arena: [-1.4, -45.4, 31.4, -22.6], floor: 11, waves: [[['hollow', 9, -30], ['hollow', 12, -40], ['knifer', 5, -35], ['hollow', 15, -26]], [['bruiser', 7, -34], ['knifer', 13, -41], ['knifer', 4, -27], ['caller', 5.5, -43.6]]] },
+    roof: { late: true, arena: [-31.4, -45.4, -10.6, -22.6], floor: 9, waves: [[['knifer', -17, -30], ['knifer', -24, -39], ['caller', -28, -33]]] },
+    boss: { late: true, arena: [-21.2, -18.9, 4.9, 4.9], floor: 0, waves: [[['boss', -15.5, -2]]] }
   };
   Object.keys(ENC).forEach(k => { ENC[k].id = k; });
 
