@@ -94,6 +94,14 @@ Fans now post about ice cream runs and June's crash-outs.
 
 ## Interface
 
+**Pass 40, from the brief.**
+
+- *Memory knows what kind of thing it is* (section 4: embarrassing moments, rivalries, promises, secrets). Memories carry a `kind`. Secrets come from the couch's Somebody Confesses button (the engine now emits a `confess` event) and from souls sold to Mort. Promises come from goals that failed ("Zeke swearing they would ship the game with no bugs in it"). Rivalries form when two regulars' relationship drops to -3 or below (canon at -5), and from couch fights. Embarrassing moments come from the pill, podcast appearances, bathrooms on house calls and patches. Each kind has its own callback exchanges (`LE.RECALL`), so a secret gets threatened with exposure, a promise gets checked on, a rivalry gets reopened. In a 180-episode sample about 40% of callbacks used a kind.
+- *Reception* (section 6: comedic reception, storyline reception, returning viewers). Comedy reception scores big laughs per line plus the couch's laughs and boos; story reception scores arc progress (ideas, patches, the business, goals, ice cream missions, the pill, the light, Mort's stories, the wedding, date night), callbacks and a goal achieved, minus fatigue. Returning viewers is viewers times retention. All three are on the Network tab.
+- *Production crises* (section 6: network complaints, budget pressure). When the rating, approval, fatigue or controversy is bad (and sometimes regardless) the network sends a note for the next episode: more screen time for the least popular regular, stop repeating yourselves, keep the swear jar under five, six big laughs, make us feel something, or a sponsor's segment (only once segments can be commissioned). Meeting it adds $45 and 7 approval; ignoring it costs 6 approval and an exec posts about it. Notes are optional and shown on the Network tab with past notes and results.
+- *Accuracy statistics* (section 5). Settled bets are recorded by market type; the Predictions tab has a "Your record" breakdown (with the type you are best at), the current streak and the best streak.
+
+
 **Pass 39.** *Live chat* is a new toggle under Ways to play. The ten recurring fans type along while the episode airs, about a dozen posts an episode, each one a reaction to a structured event (a big laugh quotes the line, a segment starting, a couch fight, a walk-in, a falling-out, the goal result, the light, a patch, a callback, the title and the end). Two posts at a time show in a strip under the stage and fade; the Fans tab keeps tonight's chat above the post-episode reviews. `@cancel_this_show` mostly complains. Off, nothing is generated. A new *Cast* tab in the remote (always available) shows every regular's all-time lines and big laughs, popularity when the network is on, lines tonight, who they get on with and who they are at odds with (from the relationship scores), and the memory about them the town still brings up.
 
 
