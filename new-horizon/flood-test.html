@@ -115,7 +115,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
 
 <div class="overlay" id="intro">
   <div class="sheet">
-    <div class="eyebrow">New Horizon · Decks A to D · Flood test · 55 people aboard these decks</div>
+    <div class="eyebrow">New Horizon · Decks A to E · Flood test · 55 people aboard these decks</div>
     <h1>Three Minutes After</h1>
     <p class="lead">A glow under the bow, then an explosion in the cargo hold that everyone aboard felt. Everyone knows what it means: the Ithari extremists who swore no human ship would reach Lumen. The abandon-ship bell has been ringing for a minute. You are somewhere bad, and your family is somewhere else.</p>
     <p>Find Noor and Ila. Help who you can. The lifeboats hang along the rails of the boat deck, Deck A, reached from the Atrium Deck by the aft stair or the forward crew stair. The grand staircase only goes as far as the atrium. Six boats, never enough seats, each lowering on its own clock. This is hard on purpose. Every run starts somewhere different.</p>
@@ -423,12 +423,12 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       look: { cloth: 0x2A3A4A, skin: 3, hair: 0x5A3D22 }, bark: 'It was on the screen for eleven minutes.',
       chosenFor: 'Sonar operator.', story: 'Quiet, precise, plays chess with Hugo.',
       secret: 'He watched the shape on sonar for eleven minutes before impact. The alarm never sounded.', islandRole: 'Haunted. Central to the mystery.', ifLost: 'Ivo\'s secret has no witness.', ties: [['hugo', 'friend'], ['ivo', 'cut his alarm']] },
-    { id: 'halvard', name: 'Halvard Strand', age: 55, group: 'crew', role: 'Chief engineer', deck: 'E', room: 'Engine room', x: null, z: null, traits: ['strong'],
+    { id: 'halvard', name: 'Halvard Strand', age: 55, group: 'crew', role: 'Chief engineer · stays with his engines', deck: 'E', room: 'Engine room', x: 30, z: 9, traits: ['strong', 'stays'],
       look: { cloth: 0x3A3A3A, skin: 0, hair: 0xAAAAAA }, bark: 'The bulkheads won\'t hold. I told him.',
       chosenFor: 'Chief engineer.', story: 'Grim, honest, oil to the elbows.',
       secret: 'He told the captain the bulkheads weren\'t finished. He was overruled.', islandRole: 'Engineering.', ifLost: 'His warning dies with him.', ties: [['teodor', 'would have agreed']] },
-    { id: 'neve', name: 'Neve Kaur', age: 23, group: 'crew', role: 'Stoker', deck: 'E', room: 'Boiler room 1', x: null, z: null, traits: ['swimmer'],
-      look: { cloth: 0x3A3A3A, skin: 1, hair: 0x111111, hairStyle: 'bun' }, bark: 'Did you hear that? Through the hull?',
+    { id: 'neve', name: 'Neve Kaur', age: 23, group: 'crew', role: 'Stoker · swimmer', deck: 'E', room: 'Boiler room 2', x: 45, z: 10, traits: ['swimmer'],
+      look: { cloth: 0x3A3A3A, skin: 1, hair: 0x111111, hairStyle: 'bun' }, bark: ['Did you hear that? Through the hull?', 'The door to the engine room is jammed open. Go, go!'],
       chosenFor: 'Stoker.', story: 'Youngest crew member. Fearless.',
       secret: 'She was the last person in the cargo hold before the blast, and saw a crate that was not on any manifest.', islandRole: 'Strong, fearless, and she heard the Ithari.', ifLost: 'No one believes the singing.', ties: [] }
   ];
@@ -511,7 +511,12 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
         ['A-RADAR', 'Sensor room', 65, 10, 8, 6, 0x3A4250], ['A-BRIDGE', 'Bridge', 75, 5, 9, 10, 0x2A3340]],
       cors: [[4, 3, 14, 14], [18, 1, 70, 18]], solids: [[34, 7, 5, 6], [59, 7, 5, 6]], extra: [] }
   };
-  var ORDER = ['D', 'C', 'B', 'A'];
+  DECKS.E = { id: 'E', name: 'Deck E · Engine & Cargo', y: -2.2, H: 2.0, start: 15, spread: 300, cap: 420, carpet: 0x2E3238, wallC: 0x6A6E74, noAuto: true, sealed: ['E-CARGO'],
+    rooms: [['E-BUNK-P', 'Port fuel bunker', 6, 3, 18, 5, 0x2A2A2E], ['E-SHAFT', 'Shaft tunnel', 4, 8, 20, 4, 0x3A3E44], ['E-BUNK-S', 'Starboard fuel bunker', 6, 12, 18, 5, 0x2A2A2E],
+      ['E-ENG', 'Engine room', 24, 3, 16, 14, 0x3A3E44], ['E-BOIL2', 'Boiler room 2', 40, 3, 10, 14, 0x44403A], ['E-BOIL1', 'Boiler room 1', 50, 3, 12, 14, 0x44403A],
+      ['E-CREW', 'Crew quarters', 62, 3, 10, 6, 0x4A4236], ['E-STORE', 'Ship\'s stores', 62, 11, 10, 6, 0x4A4236], ['E-CARGO', 'Colony cargo hold', 72, 3, 18, 14, 0x3A3A28]],
+    cors: [[62, 9, 10, 2]], extra: [['E-BUNK-P', 'E-SHAFT'], ['E-BUNK-S', 'E-SHAFT'], ['E-BOIL2', 'E-BOIL1'], ['E-ENG', 'E-BOIL2']] };
+  var ORDER = ['E', 'D', 'C', 'B', 'A'];
   function depthAt(dk, x, t) {
     var D = DECKS[dk], f = Math.min(D.start + (100 - x) / 100 * D.spread, D.cap);
     var d = Math.max(0, Math.min(1, (t - f + 25) / 65)) * 2.2;
@@ -555,13 +560,14 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     var idx = {}; D.rooms.forEach(function (r, k) { idx[r[0]] = k + 1; });
     var extra = {}; D.extra.forEach(function (p) { extra[pairKey(idx[p[0]], idx[p[1]])] = 1; });
     D.rooms.forEach(function (r, k) {
-      if (touches[k + 1]) return;
+      if (touches[k + 1] || D.noAuto) return;
       var best = null; runs.forEach(function (q) { if ((q.a === k + 1 && q.b > 0) || (q.b === k + 1 && q.a > 0)) { if (!best || q.e - q.s > best.e - best.s) best = q; } });
       if (best) extra[best.key] = 1;
     });
     D.doorRuns = [];
     runs.forEach(function (r) {
-      var open = (r.a === -1 && r.b > 0) || (r.b === -1 && r.a > 0) || extra[r.key];
+      var sealedK = (D.sealed || []).map(function (id) { return idx[id]; }), isSealed = sealedK.indexOf(r.a) >= 0 || sealedK.indexOf(r.b) >= 0;
+      var open = ((r.a === -1 && r.b > 0) || (r.b === -1 && r.a > 0) || extra[r.key]) && !(isSealed && !extra[r.key]);
       var exterior = r.a === 0 || r.b === 0;
       var n = r.e - r.s + 1, openSet = {};
       if (open && !exterior) {
@@ -630,7 +636,11 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       { id: 'S-A', name: 'Aft stair', at: { D: [7, 13], C: [7, 13], B: [7, 13], A: [7, 13] }, top: true },
       { id: 'S-3', name: 'Service stair', at: { D: [30, 10], C: [30, 10], B: [31, 8] }, locked: RUN.serviceLocked },
       { id: 'S-G', name: 'Grand staircase', at: { D: [46, 15.2], C: [46, 15.2], B: [46, 14.4] } },
-      { id: 'S-F', name: 'Forward crew stair', at: { D: [71, 10], C: [71, 10], B: [71, 7], A: [74, 10] }, top: true }
+      { id: 'S-F', name: 'Forward crew stair', at: { E: [70, 10], D: [71, 10], C: [71, 10], B: [71, 7], A: [74, 10] }, top: true },
+      { id: 'L-SHAFT', name: 'Shaft escape ladder', at: { E: [6, 10], D: [6.5, 9.5] } },
+      { id: 'L-ENG', name: 'Engine ladder', at: { E: [36, 10], D: [36, 10] } },
+      { id: 'L-BOIL', name: 'Boiler escape ladder', at: { E: [56, 10], D: [56, 10] } },
+      { id: 'L-CARGO', name: 'Cargo hatch ladder', at: { E: [80, 10], D: [80, 10] } }
     ];
   }
   function upFrom(dk) { var i = ORDER.indexOf(dk); return ORDER[i + 1] || null; }
@@ -644,7 +654,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       ['B-ATR', 'B', [44, 6], 'Noor wanted to show Ila the big map in the atrium.', 15], ['D-FAM', 'D', [56, 6], 'Noor was visiting the Amars in the family bunks below.', 15], ['B-PROM', 'B', [52, 2.4], 'They went to watch the sunset from the port promenade.', 10], ['A-DOME', 'A', [46, 8], 'Noor was keeping your table in the ballroom, with Ila asleep on two chairs.', 10]];
     var r = Math.random() * 100, acc = 0; RUN.fam = fam[0];
     for (var i = 0; i < fam.length; i++) { acc += fam[i][4]; if (r < acc) { RUN.fam = fam[i]; break; } }
-    var starts = [['C', 37, 14, 'the laundry, folding sheets with Ruth'], ['D', 67.5, 6, 'the washroom on the bunk deck'], ['B', 69, 14, 'the cold store, carrying crates for the galley']];
+    var starts = [['E', 10, 10, 'the shaft tunnel, delivering a toolbox to Halvard'], ['C', 37, 14, 'the laundry, folding sheets with Ruth'], ['D', 67.5, 6, 'the washroom on the bunk deck'], ['B', 69, 14, 'the cold store, carrying crates for the galley']];
     RUN.start = starts[Math.floor(Math.random() * starts.length)];
     RUN.serviceLocked = Math.random() < 0.5;
     RUN.noorMode = ['wait', 'flee', 'search'][Math.floor(Math.random() * 3)];
@@ -712,7 +722,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     box(g, 2, 0.6, 90, 19.4, -0.35, 0.35, 0x1A2333);
     D.rooms.forEach(function (r) { box(g, r[2], r[3], r[2] + r[4], r[3] + r[5], 0, 0.02, r[6]); });
     D.cors.forEach(function (c) { box(g, c[0], c[1], c[0] + c[2], c[1] + c[3], 0, 0.022, D.carpet); });
-    var inst = new THREE.InstancedMesh(BOX, mat(k === 'D' ? 0xB8AE98 : 0xD9CCB0), D.walls.length);
+    var inst = new THREE.InstancedMesh(BOX, mat(D.wallC || (k === 'D' ? 0xB8AE98 : 0xD9CCB0)), D.walls.length);
     var trim = new THREE.InstancedMesh(BOX, mat(0xC79A3E), D.walls.length);
     var m4 = new THREE.Matrix4(), q = new THREE.Quaternion();
     D.walls.forEach(function (b, i) {
@@ -762,6 +772,13 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     for (var pw = 0; pw < 3; pw++) box(B, 78 + pw * 2.6, 6, 79.6 + pw * 2.6, 14, 0, 0.35, 0x5A4030, true);
     box(B, 8.5, 5.8, 11.5, 7.2, 0, 0.35, 0xD87A3A, true); box(B, 8.5, 12.8, 11.5, 14.2, 0, 0.35, 0xD87A3A, true);
     [Dg, C].forEach(function (g) { for (var s = 0; s < 5; s++) box(g, 44.4, 12.3 + s * 0.7, 47.6, 13.0 + s * 0.7, 0, 0.12 + s * 0.12, 0xD2C4A4, true); box(g, 44.2, 12.3, 44.35, 16.0, 0, 0.9, 0xC79A3E); box(g, 47.65, 12.3, 47.8, 16.0, 0, 0.9, 0xC79A3E); });
+    var Eg = DECKS.E.group;
+    [[45, 7], [45, 13], [55, 7], [55, 13]].forEach(function (b) { var cyl = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.4, 1.8, 20), mat(0x5A3A2A)); cyl.rotation.z = Math.PI / 2; cyl.position.set(b[0], 0.95, b[1]); cyl.castShadow = true; Eg.add(cyl); box(Eg, b[0] + 0.9, b[1] - 0.3, b[0] + 1.2, b[1] + 0.3, 0.2, 0.5, 0xD86A2A); });
+    [[28, 6], [28, 14], [34, 6], [34, 14]].forEach(function (b) { box(Eg, b[0] - 1.2, b[1] - 1.4, b[0] + 1.2, b[1] + 1.4, 0, 1.4, 0x4A4E54, true); box(Eg, b[0] - 0.3, b[1] - 0.3, b[0] + 0.3, b[1] + 0.3, 1.4, 0.5, 0x8A8E94, true); });
+    var shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 20, 12), mat(0x9A9EA4)); shaft.rotation.z = Math.PI / 2; shaft.position.set(14, 0.35, 10.9); Eg.add(shaft);
+    for (var cr = 0; cr < 8; cr++) box(Eg, 74 + (cr % 4) * 3.6, 4 + Math.floor(cr / 4) * 8, 76.4 + (cr % 4) * 3.6, 6 + Math.floor(cr / 4) * 8, 0, 1.2, 0x6A5232, true);
+    [24, 50, 62, 72].forEach(function (x) { box(Eg, x - 0.14, 9.2, x + 0.14, 10.8, 0, 1.8, 0xA8322A, true); }); box(Eg, 39.86, 11.2, 40.14, 12.4, 0, 1.8, 0xA8322A, true);
+    for (var pp = 0; pp < 3; pp++) box(Eg, 4, 2 + pp * 7.5, 90, 2.2 + pp * 7.5, DECKS.E.H - 0.35, 0.12, 0x5A5E64);
     box(B, 44.2, 13.2, 47.8, 15.6, 0, 0.05, 0xD2C4A4); box(B, 44.2, 13.2, 44.35, 15.6, 0, 1.0, 0xC79A3E); box(B, 47.65, 13.2, 47.8, 15.6, 0, 1.0, 0xC79A3E);
   })();
   function addLamp(D, x, z, color, intensity) {
@@ -773,6 +790,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   [14, 22, 30, 38, 54, 62, 70, 77].forEach(function (x) { addLamp(DECKS.C, x, 10, 0xFFC27A, 1.1); }); addLamp(DECKS.C, 46, 7, 0xFFD69A, 1.6); addLamp(DECKS.C, 84, 10, 0xE8F0FF, 0.9);
   [24, 36, 56, 70, 82].forEach(function (x) { addLamp(DECKS.B, x, 2.5, 0xFFC27A, 1.0); }); [30, 62, 80].forEach(function (x) { addLamp(DECKS.B, x, 17.5, 0xFFC27A, 0.9); }); addLamp(DECKS.B, 48, 10, 0xFFE2A8, 2.2); addLamp(DECKS.B, 10, 10, 0xFFC27A, 0.9);
   [22, 30, 44, 52, 66, 80].forEach(function (x) { addLamp(DECKS.A, x, 2, 0xFFD69A, 0.9); }); [36, 56, 70].forEach(function (x) { addLamp(DECKS.A, x, 18, 0xFFD69A, 0.9); }); addLamp(DECKS.A, 49, 10, 0xFFE2A8, 1.8);
+  [8, 16, 30, 36, 45, 56, 67, 80, 86].forEach(function (x) { addLamp(DECKS.E, x, 10, 0xFFB060, 0.85); }); addLamp(DECKS.E, 30, 14, 0xFFB060, 0.8);
   function killLamp(L) { L.dead = true; L.l.color.set(0xB0281E); L.l.intensity = 0.35; L.bulb.material = new THREE.MeshBasicMaterial({ color: 0x601010 }); }
 
   var stairMeshes = [];
@@ -890,7 +908,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       G.jamMesh = box(D.group, x0, z - 0.1, x1, z + 0.1, 0, 1.7, 0x6E4A2C, true);
     });
     ORDER.forEach(function (dk) { DECKS[dk].lamps.forEach(function (L) { L.dead = false; L.l.color.set(L.color); L.l.intensity = L.base; L.bulb.material = L.bulbMat; }); });
-    CAM.yaw = st[0] === 'C' ? Math.PI : 0; G.ezra.m.fig.rotation.y = CAM.yaw;
+    CAM.yaw = st[0] === 'C' ? Math.PI : (st[0] === 'E' ? -Math.PI / 2 : 0); G.ezra.m.fig.rotation.y = CAM.yaw;
     recomputeFlows(); showDeck(G.ezra.deck);
     $('result').hidden = true; updateParty(); setObjective();
   }
@@ -989,7 +1007,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     if (s && stairCloser(s) && (k === 'e' || k === 'q')) {
       if (s.locked) { say('Ezra', 'The service stair door is locked. Chained from the other side.'); return; }
       if (k === 'e') { if (!stairGoesUp(s, G.ezra.deck)) { say('Ezra', G.ezra.deck === 'A' ? 'This is the top. The boats are along the rails.' : 'The grand staircase ends at the atrium. Find the aft stair or the crew stair.'); return; } changeDeck(s, +1); }
-      else { if (!downFrom(G.ezra.deck)) { say('Ezra', 'Below is the engine deck. It\'s gone.'); return; } changeDeck(s, -1); }
+      else { if (!downFrom(G.ezra.deck) || !s.at[downFrom(G.ezra.deck)]) { say('Ezra', G.ezra.deck === 'E' ? 'Below this is only the keel.' : 'This stair doesn\'t go any lower.'); return; } changeDeck(s, -1); }
       return;
     }
     if (k === 'e') {
@@ -1311,7 +1329,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     else if (nearRail(G.ezra) && !s && (!p || dist(p, G.ezra) > 1.0)) { who = 'The rail<span>Every boat is gone. The water is a long way down.</span>'; ks.push('<span class="k"><b>E</b>Jump' + (G.followers.length ? ' with your group' : '') + '</span>'); }
     else if (s && stairCloser(s)) {
       who = s.name + '<span>' + (s.locked ? 'Locked' : (dk === 'B' && s.top ? 'Up to the boat deck' : (stairGoesUp(s, dk) ? 'Up to the ' + DECKS[upFrom(dk)].name.split(' · ')[1] : 'Ends here'))) + '</span>';
-      if (!s.locked) { if (stairGoesUp(s, dk)) ks.push('<span class="k"><b>E</b>Go up' + (G.followers.length ? ' with your group' : '') + '</span>'); if (downFrom(dk)) ks.push('<span class="k"><b>Q</b>Go down</span>'); }
+      if (!s.locked) { if (stairGoesUp(s, dk)) ks.push('<span class="k"><b>E</b>Go up' + (G.followers.length ? ' with your group' : '') + '</span>'); if (downFrom(dk) && s.at[downFrom(dk)]) ks.push('<span class="k"><b>Q</b>Go down</span>'); }
     } else if (p) {
       who = p.name + '<span>' + p.role + (p.story ? ' · ' + p.story.split('. ')[0] + '.' : '') + '</span>';
       if (p.state === 'trapped') ks.push('<span class="k">Behind a jammed door</span>');
