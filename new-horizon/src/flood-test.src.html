@@ -67,6 +67,11 @@ body { margin: 0; background: var(--night); color: var(--ink); font-family: var(
 #pads button b { display: block; color: var(--gold); font-size: .95rem; }
 
 input[type=range] { accent-color: var(--gold); }
+#cineBars { position: fixed; inset: 0; pointer-events: none; z-index: 4; opacity: 0; transition: opacity .8s; }
+#cineBars div { position: absolute; left: 0; right: 0; height: 11vh; background: #000; }
+#cineBars div:first-child { top: 0; } #cineBars div:nth-child(2) { bottom: 0; }
+#cineBars p { position: absolute; left: 50%; bottom: 13vh; transform: translateX(-50%); width: min(680px, 90vw); text-align: center; font-style: italic; color: #F2E6C8; text-shadow: 0 1px 8px #000; font-size: 1.05rem; }
+body.cine #cineBars { opacity: 1; } body.cine .hud { opacity: 0 !important; transition: opacity .6s; }
 .overlay { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; background: radial-gradient(ellipse at center, rgba(7,13,24,.72), rgba(7,13,24,.96)); overflow-y: auto; padding-block: calc(env(safe-area-inset-top, 0px) + 20px) calc(env(safe-area-inset-bottom, 0px) + 20px); padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
 .sheet { width: min(660px, 100%); display: grid; gap: 14px; background: rgba(12,19,32,.92); border: 1px solid var(--line); border-top: 2px solid var(--gold); border-radius: 6px; padding: 24px; }
 .eyebrow { font-family: var(--mono); font-size: .72rem; letter-spacing: .14em; text-transform: uppercase; color: var(--gold); }
@@ -93,6 +98,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
 <div id="nameTag" hidden></div>
 <div id="bubbles"></div>
 <div id="under"></div>
+<div id="cineBars"><div></div><div></div><p id="cineLine"></p></div>
 <div id="cold" style="position:fixed;inset:0;z-index:1;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center, rgba(180,220,255,0) 50%, rgba(190,225,255,.55) 100%);transition:opacity 1s"></div>
 <div id="fade"></div>
 <div id="flash" style="position:fixed;inset:0;z-index:6;pointer-events:none;background:#fff;opacity:0"></div>
@@ -668,6 +674,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   [8, 16, 30, 36, 45, 56, 67, 80, 86].forEach(function (x) { addLamp(DECKS.E, x, 10, 0xFFB060, 0.85); }); addLamp(DECKS.E, 30, 14, 0xFFB060, 0.8);
   var GLOWTEX = canvasTex(64, function (x, s) { var g2 = x.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2); g2.addColorStop(0, 'rgba(255,220,160,1)'); g2.addColorStop(0.25, 'rgba(255,180,100,.45)'); g2.addColorStop(1, 'rgba(255,150,60,0)'); x.fillStyle = g2; x.fillRect(0, 0, s, s); });
   GLOWTEX.encoding = THREE.LinearEncoding;
+  var ROUNDTEX = canvasTex(32, function (x) { var g2 = x.createRadialGradient(16, 16, 0, 16, 16, 16); g2.addColorStop(0, 'rgba(255,255,255,1)'); g2.addColorStop(0.55, 'rgba(255,255,255,.75)'); g2.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g2; x.fillRect(0, 0, 32, 32); }); ROUNDTEX.encoding = THREE.LinearEncoding;
   var FAN = new THREE.CircleGeometry(0.12, 12, 0, Math.PI), DISC = new THREE.CircleGeometry(0.17, 20), RIMG = new THREE.RingGeometry(0.17, 0.23, 20);
   ORDER.forEach(function (k) {
     var D = DECKS[k]; if (D.open) return;
@@ -700,7 +707,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     // dust in the lamplight
     var dn = 260, dp = new Float32Array(dn * 3); for (var di = 0; di < dn; di++) { dp[di * 3] = 4 + Math.random() * 84; dp[di * 3 + 1] = Math.random() * D.H; dp[di * 3 + 2] = 1 + Math.random() * 18; }
     var dg = new THREE.BufferGeometry(); dg.setAttribute('position', new THREE.BufferAttribute(dp, 3));
-    var dust = new THREE.Points(dg, new THREE.PointsMaterial({ color: 0xFFE0B0, size: 0.035, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending }));
+    var dust = new THREE.Points(dg, new THREE.PointsMaterial({ map: ROUNDTEX, color: 0xFFE0B0, size: 0.035, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending }));
     D.group.add(dust);
     D.dress = { fanM: fanM, glowM: glowM, portM: portM, dust: dust, portBase: portM.color.clone() };
   });
@@ -717,7 +724,46 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     if (dk === 'A') { var a = RAIN.geometry.attributes.position, arr = a.array; for (var i = 0; i < arr.length; i += 6) { var y = arr[i + 1] - dt * 14; if (y < 0) y += 12; arr[i + 1] = y; arr[i + 4] = y + 0.45; arr[i + 3] = arr[i] + 0.05 + listDeg(t) * 0.004; } a.needsUpdate = true; }
   }
   function thunder() { if (!AC || muted) return; var len = AC.sampleRate * 2.5, buf = AC.createBuffer(1, len, AC.sampleRate), d = buf.getChannelData(0), last = 0; for (var i = 0; i < len; i++) { last = (last + 0.04 * (Math.random() * 2 - 1)) / 1.04; d[i] = last * 6 * Math.pow(1 - i / len, 1.6); } var src = AC.createBufferSource(); src.buffer = buf; var lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 160 + Math.random() * 120; var g = AC.createGain(); g.gain.value = 0.9; src.connect(lp); lp.connect(g); g.connect(master); src.start(); }
+  // ---- the hull seen from outside: dark steel, a gold stripe, rows of lit portholes, her name at the bow
+  var HULL = (function () {
+    var g = new THREE.Group(); ship.add(g);
+    var hm = new THREE.MeshLambertMaterial({ color: 0x141A24 }), top = DECKS.A.y;
+    var body = new THREE.Mesh(new THREE.BoxGeometry(90, top + 4.1, 19.4), hm); body.position.set(46, (top - 4.3) / 2, 10); g.add(body);
+    var bowG = new THREE.CylinderGeometry(9.7, 9.7, top + 4.2, 24, 1, false, 0, Math.PI); var bow = new THREE.Mesh(bowG, hm); bow.scale.y = (top + 4.1) / (top + 4.2); bow.scale.set(0.8, 1, 1); bow.rotation.y = 0; bow.position.set(91, (top - 4.2) / 2, 10); g.add(bow);
+    var stripe = new THREE.Mesh(new THREE.BoxGeometry(90.2, 0.18, 19.6), new THREE.MeshLambertMaterial({ color: 0xC79A3E, emissive: 0x2A1A04 })); stripe.position.set(46, top - 0.4, 10); g.add(stripe);
+    var rows = {};
+    ['E', 'D', 'C', 'B'].forEach(function (k) {
+      var D = DECKS[k], pts = []; for (var x = 4; x < 90; x += 2.2) { pts.push(x, D.y + 1.1, -0.02, x, D.y + 1.1, 20.02); }
+      var gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+      var pm = new THREE.PointsMaterial({ map: GLOWTEX, size: k === 'B' ? 1.0 : 0.7, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: 0xFFC27A, opacity: 0.9 });
+      var P = new THREE.Points(gg, pm); g.add(P); rows[k] = pm;
+    });
+    var nameTex = canvasTex(256, function (x, s2) { x.clearRect(0, 0, s2, s2); x.fillStyle = '#C79A3E'; x.font = 'bold 30px serif'; x.textAlign = 'center'; x.fillText('NEW HORIZON', s2 / 2, s2 / 2); x.font = '14px serif'; x.fillText('NH-2137', s2 / 2, s2 / 2 + 24); });
+    [[-0.03, Math.PI], [20.03, 0]].forEach(function (sd) { var nm = new THREE.Mesh(new THREE.PlaneGeometry(6, 6), new THREE.MeshBasicMaterial({ map: nameTex, transparent: true })); nm.position.set(80, DECKS.D.y + 0.2, sd[0]); nm.rotation.y = sd[1]; g.add(nm); });
+    return { rows: rows };
+  })();
+  function hullTick(t) { Object.keys(HULL.rows).forEach(function (k) { var D = DECKS[k], d = depthAt(k, 46, t); HULL.rows[k].opacity = D.powerOut ? 0.12 : (d > 1.6 ? 0.25 : 0.9 * (STORM.flash > 0.3 ? 0.7 : 1)); HULL.rows[k].color.setHex(d > 1.6 ? 0x2A6A7A : 0xFFC27A); }); }
+  var SPRAY = (function () {
+    var n = 600, pos = new Float32Array(n * 3), vel = new Float32Array(n * 3), life = new Float32Array(n);
+    var g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    var pts = new THREE.Points(g, new THREE.PointsMaterial({ map: canvasTex(32, function (x, s2) { var g2 = x.createRadialGradient(16, 16, 0, 16, 16, 16); g2.addColorStop(0, 'rgba(255,255,255,1)'); g2.addColorStop(0.5, 'rgba(230,245,255,.6)'); g2.addColorStop(1, 'rgba(230,245,255,0)'); x.fillStyle = g2; x.fillRect(0, 0, 32, 32); }), color: 0xBFE4F2, size: 0.08, transparent: true, opacity: 0.9, depthWrite: false })); pts.frustumCulled = false;
+    var jets = {}; ORDER.forEach(function (k) { if (k === 'A') return; jets[k] = []; for (var i = 0; i < 7; i++) { var hull = Math.random() < 0.5, jy = 0.4 + Math.random() * 0.8; var core = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.9, 6, 1, true), new THREE.MeshBasicMaterial({ color: 0xCFEAF4, transparent: true, opacity: 0.7, depthWrite: false })); core.rotation.x = hull ? Math.PI / 2 : -Math.PI / 2; var jx = 8 + Math.random() * 80, jz = hull ? 0.75 : 19.25; core.position.set(jx, jy, jz + (hull ? 0.45 : -0.45)); core.visible = false; DECKS[k].group.add(core); jets[k].push({ x: jx, z: jz, dir: hull ? 1 : -1, y: jy, pow: 0.6 + Math.random() * 0.8, core: core }); } });
+    return { pts: pts, pos: pos, vel: vel, life: life, n: n, jets: jets, dk: null, i: 0 };
+  })();
+  function sprayTick(dk, t, dt) {
+    var S = SPRAY; if (dk === 'A') { S.pts.visible = false; return; }
+    if (S.dk !== dk) { if (S.pts.parent) S.pts.parent.remove(S.pts); DECKS[dk].group.add(S.pts); S.dk = dk; S.life.fill(0); }
+    S.pts.visible = true;
+    S.jets[dk].forEach(function (j) {
+      var d = depthAt(dk, j.x, t), on = !(d < 0.15 || d * VIS > j.y + 0.3); j.core.visible = on; if (!on) return; // only while the hole is above the waterline
+      j.core.scale.set(1 + Math.random() * 0.3, 1, 1 + Math.random() * 0.3);
+      for (var q = 0; q < 4; q++) { var i = S.i = (S.i + 1) % S.n; S.life[i] = 0.7 + Math.random() * 0.4; S.pos.set([j.x + (Math.random() - 0.5) * 0.05, j.y, j.z], i * 3); S.vel.set([(Math.random() - 0.5) * 0.6, 0.6 + Math.random() * 0.8, j.dir * (2.5 + Math.random() * 1.5) * j.pow], i * 3); }
+    });
+    for (var i = 0; i < S.n; i++) { if (S.life[i] <= 0) { S.pos[i * 3 + 1] = -50; continue; } S.life[i] -= dt; S.vel[i * 3 + 1] -= 9 * dt; S.pos[i * 3] += S.vel[i * 3] * dt; S.pos[i * 3 + 1] += S.vel[i * 3 + 1] * dt; S.pos[i * 3 + 2] += S.vel[i * 3 + 2] * dt; if (S.pos[i * 3 + 1] < 0) S.life[i] = 0; }
+    S.pts.geometry.attributes.position.needsUpdate = true;
+  }
   function dressTick(dk, t, dt) {
+    sprayTick(dk, t, dt);
     if (FURN.hch) { FURN.hch.visible = !CHAND.visible; FURN.hch.rotation.x = -THREE.MathUtils.degToRad(listDeg(t) * 0.75) + Math.sin(t * 0.9) * 0.03; FURN.hch.rotation.z = Math.sin(t * 0.7) * 0.03 + (G.lurch || 0) * 0.15 * Math.sin(t * 6); }
     if (dk === 'E') FURN.needles.forEach(function (n, i) { n.rotation.z = 0.5 + i + Math.sin(t * (3 + i)) * 0.3 + Math.min(1.5, t / 200); });
     var D = DECKS[dk]; if (!D.dress) return;
@@ -1153,17 +1199,51 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     var party = group.slice().sort(function (a, c) { return (c.family ? 2 : c.child ? 1 : 0) - (a.family ? 2 : a.child ? 1 : 0); });
     var seated = [], left = [];
     party.forEach(function (e) { (seated.length < b.seats - 1 ? seated : left).push(e); });
-    if (b.name === 'Lifeboat 6' && RUN.ev.davit) { seated.concat(left).forEach(function (e) { e.state = 'escaped'; e.how = 'thrown into the sea with you when Lifeboat 6 fell'; }); showResult('ashore', { fell: true }); return; }
+    if (b.name === 'Lifeboat 6' && RUN.ev.davit) { seated.concat(left).forEach(function (e) { e.state = 'escaped'; e.how = 'thrown into the sea with you when Lifeboat 6 fell'; }); cine('fall', b, [G.ezra].concat(seated), function () { showResult('ashore', { fell: true }); }); return; }
     seated.forEach(function (e) { e.state = 'escaped'; e.how = 'in ' + b.name + ' with you'; });
     left.forEach(function (e) { e.state = 'escaped'; e.how = 'left on deck, no seat'; e.noSeat = true; });
-    showResult('boat', { stair: { name: b.name }, boat: [b.name, b.time], seats: b.seats, seated: seated, left: left });
+    cine('boat', b, [G.ezra].concat(seated), function () { showResult('boat', { stair: { name: b.name }, boat: [b.name, b.time], seats: b.seats, seated: seated, left: left }); });
   }
   function jump() {
     G.over = true; G.running = false;
     var group = G.followers.filter(function (f) { return dist(f, G.ezra) < 7; });
     G.ents.forEach(function (c) { if (c.state === 'tag' && group.indexOf(leaderOf(c)) >= 0 && dist(c, G.ezra) < 9) group.push(c); });
     group.forEach(function (e) { e.state = 'escaped'; e.how = 'jumped with you'; });
-    showResult('boat', { stair: { name: 'The rail' }, boat: null, seats: 0, seated: group, left: [] });
+    cine('jump', null, [G.ezra].concat(group), function () { showResult('boat', { stair: { name: 'The rail' }, boat: null, seats: 0, seated: group, left: [] }); });
+  }
+
+  // ================= ESCAPE CINEMATICS =================
+  var CINE_LINES = {
+    boat: ['The winch shrieks. The boat drops in jerks, past lit windows, past faces still inside.', 'Rain in your eyes. Below, the sea. Above, the New Horizon, every light still burning.', 'Somebody in the boat is praying. Somebody else is counting heads.'],
+    fall: ['The davit groans, and then it doesn\'t.'],
+    jump: ['You hold on to them, and you step off the edge of the world.']
+  };
+  function cine(kind, b, riders, done) {
+    G.cine = { kind: kind, b: b, riders: riders, t: 0, dur: kind === 'boat' ? 8 : (kind === 'fall' ? 3.2 : 3.4), done: done, side: b ? (b.side === 'P' ? -1 : 1) : (G.ezra.z < 10 ? -1 : 1), sx: G.ezra.x, sz: G.ezra.z };
+    riders.forEach(function (e, i) { e.cineSeat = i; });
+    document.body.classList.add('cine'); clearBubbles(); $('thought').style.opacity = 0;
+    var ln = CINE_LINES[kind]; $('cineLine').textContent = ln[Math.floor(Math.random() * ln.length)];
+    if (document.pointerLockElement) try { document.exitPointerLock(); } catch (e) {}
+  }
+  var cineV = new THREE.Vector3(), cineL = new THREE.Vector3();
+  function cineTick(dt) {
+    var C = G.cine; C.t += dt; if (!C.shown) { C.shown = 1; ORDER.forEach(function (k) { DECKS[k].group.visible = k === 'A'; }); } hullTick(G.t); var k = Math.min(1, C.t / C.dur), A = DECKS.A;
+    if (C.kind === 'boat' || C.kind === 'fall') {
+      var b = C.b, drop = C.kind === 'boat' ? Math.min(1, Math.max(0, (C.t - 0.8) / (C.dur - 2))) : Math.min(1, Math.pow(Math.max(0, C.t - 0.9) / 1.2, 2));
+      b.mesh.position.y = b.baseY - drop * 8.6 + (C.kind === 'boat' ? Math.sin(C.t * 3) * 0.05 * (1 - drop) : 0); b.mesh.rotation.z = C.kind === 'fall' ? drop * 1.1 : Math.sin(C.t * 1.3) * 0.04; b.mesh.visible = true;
+      C.riders.forEach(function (e, i) { var m = e.m; m.root.visible = true; if (m.root.parent !== A.group) { m.root.parent && m.root.parent.remove(m.root); A.group.add(m.root); } m.root.position.set(b.x - 1.4 + (i % 4) * 0.9, b.mesh.position.y + 0.15 - (C.kind === 'fall' ? drop * 0.3 : 0), b.mesh.position.z + (i < 4 ? -0.18 : 0.18)); m.fig.rotation.y = C.side < 0 ? Math.PI : 0; m.legL.rotation.x = m.legR.rotation.x = -1.4; m.kneeL.rotation.x = m.kneeR.rotation.x = 1.4; m.armL.rotation.x = -0.4; m.armR.rotation.x = -0.4; });
+      cineL.set(b.x, b.mesh.position.y + 0.5, b.mesh.position.z); A.group.localToWorld(cineL);
+      cineV.set(b.x - 6 - k * 10, b.mesh.position.y + 2.5 + k * 2, b.mesh.position.z + C.side * (5 + k * 14)); A.group.localToWorld(cineV);
+      camera.position.copy(cineV); var look2 = new THREE.Vector3(46, 5, 10); ship.localToWorld(look2); cineL.lerp(look2, k * 0.6); camera.lookAt(cineL);
+      if (C.kind === 'fall' && C.t > 2.1) $('fade').style.opacity = 1;
+    } else {
+      var E = G.ezra, out = Math.min(1, C.t / 1.2), fall = Math.max(0, C.t - 0.9);
+      C.riders.forEach(function (e, i) { var m = e.m; m.root.visible = true; m.root.position.set(C.sx + (i - C.riders.length / 2) * 0.6, -fall * fall * 4.9, C.sz + C.side * (out * 2.2 + fall * 0.8)); m.armL.rotation.x = m.armR.rotation.x = -2.4; });
+      cineV.set(C.sx - 2.5, 3.2, C.sz - C.side * 2.5); A.group.localToWorld(cineV); camera.position.copy(cineV);
+      cineL.set(C.sx, -fall * fall * 4.9, C.sz + C.side * 3); A.group.localToWorld(cineL); camera.lookAt(cineL);
+      if (C.t > 2.4) $('fade').style.opacity = 1;
+    }
+    if (C.t >= C.dur) { var d = C.done; G.cine = null; document.body.classList.remove('cine'); G.ents.concat([G.ezra]).forEach(function (e) { e.cineSeat = null; }); setTimeout(function () { $('fade').style.opacity = 0; }, 400); d(); }
   }
 
   // ================= UPDATE =================
@@ -1781,7 +1861,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   for (var ri = 0; ri < 24; ri++) { var rm = new THREE.Mesh(RIPG, new THREE.MeshBasicMaterial({ color: 0xCFEFFF, transparent: true, opacity: 0, depthWrite: false })); rm.rotation.x = -Math.PI / 2; rm.visible = false; ship.add(rm); ripples.push({ m: rm, life: 0 }); }
   var FOAM_N = 160, foamGeo = new THREE.BufferGeometry(), foamPos = new Float32Array(FOAM_N * 3), foamLife = new Float32Array(FOAM_N), foamV = new Float32Array(FOAM_N);
   foamGeo.setAttribute('position', new THREE.BufferAttribute(foamPos, 3));
-  var foam = new THREE.Points(foamGeo, new THREE.PointsMaterial({ color: 0xE8F6FF, size: 0.12, transparent: true, opacity: 0.85, depthWrite: false })); foam.frustumCulled = false; ship.add(foam);
+  var foam = new THREE.Points(foamGeo, new THREE.PointsMaterial({ map: ROUNDTEX, color: 0xE8F6FF, size: 0.12, transparent: true, opacity: 0.85, depthWrite: false })); foam.frustumCulled = false; ship.add(foam);
   function foamTick(dt) {
     var dk = G.ezra.deck, D = DECKS[dk], t = G.t, xf = 100 - (t + 25 - D.start) / D.spread * 100;
     var active = t + 25 > D.start && xf > 2 && xf < 92;
@@ -1879,7 +1959,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   }
 
   // ================= AUDIO =================
-  var muffle = null, NOISE = null, stepPh = 0, VOL = 0.5;
+  var muffle = null, NOISE = null, stepPh = 0, VOL = 0.5, crowd = null;
   function step(wet, k) { if (!AC || muted || !NOISE) return; var src = AC.createBufferSource(); src.buffer = NOISE; src.playbackRate.value = wet ? 0.7 + Math.random() * 0.2 : 1.6 + Math.random() * 0.4; var f = AC.createBiquadFilter(); f.type = wet ? 'bandpass' : 'lowpass'; f.frequency.value = wet ? 700 + Math.random() * 400 : 900; f.Q.value = wet ? 0.8 : 0.5; var g = AC.createGain(); g.gain.value = (wet ? 0.35 : 0.12) * k; src.connect(f); f.connect(g); g.connect(master); src.start(); }
   var AC = null, master = null, rumble = null, slosh = null, muted = false, alarmT = 0, creakT = 6, heartT = 0;
   function startAudio() {
@@ -1896,6 +1976,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
         var wbuf = AC.createBuffer(1, len, AC.sampleRate), wd = wbuf.getChannelData(0); for (var j = 0; j < len; j++) wd[j] = Math.random() * 2 - 1;
         var ws = AC.createBufferSource(); ws.buffer = wbuf; ws.loop = true;
         var bp = AC.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 700; bp.Q.value = 0.7;
+        crowd = AC.createGain(); crowd.gain.value = 0; var cs = AC.createBufferSource(); cs.buffer = wbuf; cs.loop = true; [420, 900, 1700].forEach(function (fq, i) { var bpf = AC.createBiquadFilter(); bpf.type = 'bandpass'; bpf.frequency.value = fq; bpf.Q.value = 6; var lfo = AC.createOscillator(), lg = AC.createGain(); lfo.frequency.value = 2.3 + i * 1.7; lg.gain.value = fq * 0.25; lfo.connect(lg); lg.connect(bpf.frequency); lfo.start(); cs.connect(bpf); bpf.connect(crowd); }); crowd.connect(master); cs.start();
         slosh = AC.createGain(); slosh.gain.value = 0; ws.connect(bp); bp.connect(slosh); slosh.connect(master); ws.start();
       }
       if (AC.state === 'suspended') AC.resume();
@@ -1935,6 +2016,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     var dE = depthAt(G.ezra.deck, G.ezra.x, G.t), mv = Math.hypot(G.ezra.vx, G.ezra.vz);
     slosh.gain.value = Math.min(0.4, dE * 0.12 + (dE > 0.05 ? mv * 0.05 : 0)) * (0.7 + 0.3 * Math.sin(G.t * 2.3));
     creakT -= dt; if (creakT <= 0) { creakT = 5 + Math.random() * 7; creak(); }
+    if (crowd) { var np = 0; G.ents.forEach(function (e) { if (alive(e) && e.deck === G.ezra.deck && dist(e, G.ezra) < 14) np += e.state === 'panic' || e.plea ? 1 : (e.state === 'go' ? 0.3 : 0); }); crowd.gain.value += (Math.min(0.5, np * 0.06) - crowd.gain.value) * Math.min(1, dt * 2); }
     if (mv > 0.4 && dE < 1.5) { var ph = Math.sin(G.ezra.phase); if ((ph > 0) !== (stepPh > 0)) step(dE > 0.08, Math.min(1, mv / 3)); stepPh = ph; }
     if (G.breath < 0.55) { heartT -= dt; if (heartT <= 0) { heartT = 0.45 + G.breath; thump(); setTimeout(thump, 160); } }
   }
@@ -1960,7 +2042,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   }
   // ---- underwater: murk, bubbles, muffled sound
   var FOG_DRY = { c: new THREE.Color(0x070D18), n: 9, f: 42 }, FOG_WET = new THREE.Color(0x0B3A4A);
-  var BUB = (function () { var n = 60, a = new Float32Array(n * 3); var g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(a, 3)); var pts = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xCFEFFF, size: 0.05, transparent: true, opacity: 0.8, depthWrite: false })); pts.visible = false; pts.frustumCulled = false; scene.add(pts); return { pts: pts, a: a, n: n }; })();
+  var BUB = (function () { var n = 60, a = new Float32Array(n * 3); var g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(a, 3)); var pts = new THREE.Points(g, new THREE.PointsMaterial({ map: ROUNDTEX, color: 0xCFEFFF, size: 0.05, transparent: true, opacity: 0.8, depthWrite: false })); pts.visible = false; pts.frustumCulled = false; scene.add(pts); return { pts: pts, a: a, n: n }; })();
   function underTick(subm, dt) {
     var k = G.underK = Math.max(0, Math.min(1, (G.underK || 0) + (subm ? dt * 4 : -dt * 3)));
     scene.fog.color.copy(FOG_DRY.c).lerp(FOG_WET, k); scene.fog.near = FOG_DRY.n * (1 - k) + 0.5 * k; scene.fog.far = FOG_DRY.f * (1 - k) + 7 * k;
@@ -1972,7 +2054,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   function frame(now) {
     var dt = Math.min(0.05, (now - prev) / 1000); prev = now;
     if (G.running) { var steps = G.speed === 2 ? 2 : 1; for (var s = 0; s < steps && G.running; s++) { G.t += dt * RUN.pace; update(dt); } audioTick(dt); }
-    syncMeshes(dt);
+    if (!G.cine) syncMeshes(dt); else { stormTick('A', G.t, dt); cineTick(dt); }
     if (G.running || !G.over) hud(dt);
     if (G.running) { barkTick(dt); thinkTick(dt); noorTick(dt); pleaTick(dt); pleaHud(); rippleTick(dt); foamTick(dt); }
     var subm = G.running && depthAt(G.ezra.deck, G.ezra.x, G.t) > 1.5;
@@ -1986,6 +2068,6 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   }
   newGame(); resize(); requestAnimationFrame(frame);
   try { var jn0 = Object.keys(JSON.parse(localStorage.getItem('nh.journal') || '{}')).length; if (jn0) $('journalNote').textContent = 'Journal: ' + jn0 + ' of 8 clues found across your runs.' + (jn0 >= 8 ? ' The full story is on the end screen.' : ''); } catch (e) {}
-  window.__G = function () { return G; }; window.__DECKS = DECKS; window.__api = { nsd: function () { return !!nearStuckDoor(); }, depth: depthAt, RUN: function () { return RUN; }, showDeck: showDeck, CAM: CAM, changeDeck: changeDeck, STAIRS: function () { return STAIRS; }, newGame: newGame, start: start };
+  window.__G = function () { return G; }; window.__DECKS = DECKS; window.__api = { spray: function () { return SPRAY; }, nsd: function () { return !!nearStuckDoor(); }, depth: depthAt, RUN: function () { return RUN; }, showDeck: showDeck, CAM: CAM, changeDeck: changeDeck, STAIRS: function () { return STAIRS; }, newGame: newGame, start: start };
 })();
 </script>
