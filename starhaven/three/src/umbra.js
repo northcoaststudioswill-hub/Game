@@ -17,11 +17,26 @@
     if (U.open.north && Math.hypot(x, lz - 48) < 3.8) return true;
     return false;
   };
-  U.height = (x, z) => U.walkable(x, z - UZ) || Math.hypot(x, z - UZ) < 6 || Math.hypot(x + 8.2, z - UZ - 3.2) < 2.4 ? 0 : -40;   // Caelum's shard is ground, but not hers to reach
+  // the Climb: shards of the broken stair hung over nothing, each with its own height (local z); and far below the
+  // middle of it, the cells
+  U.PLATS = [[0, 53.3, 1.6, 0.9], [2.6, 57.2, 1.4, 1.9], [0, 61.2, 1.6, 3.3], [-3, 64.6, 1.4, 3.7], [-3, 74.1, 1.7, 3.7], [0.6, 78.2, 1.4, 4.9], [4.2, 81.6, 1.4, 6.0], [2, 87.4, 3.5, 7.0], [-3, 69.2, 5.6, -9]]
+    .map(([x, lz, r, top]) => ({ x, z: UZ + lz, lz, r, top }));
+  U.CELLS = U.PLATS[8]; U.SUMMIT = U.PLATS[7];
+  const baseH = (x, z) => U.walkable(x, z - UZ) || Math.hypot(x, z - UZ) < 6 || Math.hypot(x + 8.2, z - UZ - 3.2) < 2.4 ? 0 : -40;   // Caelum's shard is ground, but not hers to reach
+  U.height = function (x, z) { let h = baseH(x, z); if (U.open.north) for (const p of U.PLATS) if (Math.hypot(x - p.x, z - p.z) < p.r && p.top > h) h = p.top; return h; };
+  // the ground under her feet in the Climb: the highest surface at (x, z) that is not above her (with a little step)
+  U.groundAt = function (x, z, y) {
+    let g = -Infinity; if (baseH(x, z) === 0 && y > -0.6) g = 0;
+    for (const p of U.PLATS) if (Math.hypot(x - p.x, z - p.z) < p.r && p.top <= y + 0.45 && p.top > g) g = p.top;
+    return g;
+  };
+  U.pushOut = function (pos) {   // the sides of a shard are walls when she is below its top
+    for (const p of U.PLATS) { if (pos.y > p.top - 0.3 || pos.y < p.top - 2.4) continue; const dx = pos.x - p.x, dz = pos.z - p.z, d = Math.hypot(dx, dz), m = p.r + 0.3; if (d < m && d > 1e-4) { pos.x = p.x + dx / d * m; pos.z = p.z + dz / d * m; } }
+  };
 
   const glass = o => S.gfx.mat('#140c24', Object.assign({ emissive: '#1e1038', ei: 0.7 }, o || {}));
-  function island(x, lz, r, depth) {   // a slab of black glass with a jagged underside hanging into the void
-    const g = new THREE.Group(); g.position.set(x, 0, UZ + lz); S.gfx.scene.add(g);
+  function island(x, lz, r, depth, y) {   // a slab of black glass with a jagged underside hanging into the void
+    const g = new THREE.Group(); g.position.set(x, y || 0, UZ + lz); S.gfx.scene.add(g);
     const top = M(new THREE.CylinderGeometry(r, r * 0.96, 0.5, 9), '#1a1030', { mat: glass(), inkCol: '#8a6aff', inkW: 1.4 }); top.position.y = -0.25; g.add(top);
     const under = M(new THREE.ConeGeometry(r * 0.95, depth || r * 1.6, 9), '#0e0818', { mat: glass({ flat: true }), inkCol: '#5a3aa8' }); under.rotation.x = Math.PI; under.position.y = -0.5 - (depth || r * 1.6) / 2; g.add(under);
     const rim = new THREE.Mesh(new THREE.TorusGeometry(r * 0.98, 0.04, 4, 36), S.gfx.glow('#a080ff')); rim.rotation.x = Math.PI / 2; rim.position.y = 0.01; g.add(rim);
@@ -62,6 +77,12 @@
       U.altars.push({ id, col, g, orb, gl, x, z: UZ + lz, y: 1.6 });
     }
     U.bridge2 = bridge(31.6, 44.6); U.bridge2.visible = false; U.climbIsland = island(0, 48, 4, 8); U.climbIsland.visible = false;
+    U.climbParts = U.PLATS.map((p, i) => { const g = island(p.x, p.lz, p.r, i === 8 ? 6 : i === 7 ? 6 : 2.2 + p.r, p.top); g.visible = false; return g; });
+    // the cells: Rowan's cage, a wall scratched with a tally, a shaft of light to rise by
+    { const c = U.CELLS, cx = c.x - 2.6, cz = c.z + 2.0; U.rowanCage = { x: cx, z: cz };
+      for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2, b = M(new THREE.CylinderGeometry(0.05, 0.06, 2.8, 5), '#140c24', { mat: glass({ flat: true }), inkCol: '#8a6aff', inkW: 0.8 }); b.position.set(cx + Math.cos(a) * 1.3, c.top + 1.4, cz + Math.sin(a) * 1.3); scene.add(b); U.climbParts.push(b); b.visible = false; }
+      const lift = S.gfx.glowSprite('#c8b8ff', 3, 0.55); lift.scale.set(2.2, 16, 1); lift.position.set(c.x + 2.4, c.top + 7, c.z - 3.2); scene.add(lift); lift.visible = false; U.climbParts.push(lift); U.lift = { x: c.x + 2.4, z: c.z - 3.2, s: lift };
+      S.world.circle(cx, cz, 1.4, 3).h = 3; }
     // the void: shards drifting, stars far below and far above, a violet haze
     { const list = []; for (let i = 0; i < 140; i++) { const a = S.rnd(i * 3.3) * Math.PI * 2, r = 14 + S.rnd(i * 5.1) * 60; list.push({ x: Math.cos(a) * r, y: -30 + S.rnd(i * 2.2) * 50, z: UZ + 20 + Math.sin(a) * r, s: 0.4 + S.rnd(i * 7.7) * 2.2, sy: 1.5 + S.rnd(i) * 2, rx: S.rnd(i * 4) * 3, rz: S.rnd(i * 9) * 3 }); }
       U.shards = S.decor.inst(new THREE.OctahedronGeometry(1, 0), '#140c24', list, { mat: glass({ flat: true }), inkCol: '#6a4ad8', cast: false }); }
@@ -74,11 +95,24 @@
     for (const b of U.bars.children) S.fx.burst(new THREE.Vector3(b.position.x, 1.5, b.position.z), ['#a080ff', '#ffffff', '#ffd27a'], 6, 4, 0.2, { life: 0.6, grav: 5 });
     U.bars.visible = false; S.audio.sfx('crack'); S.cam.shake(0.4);
   };
-  U.openNorth = function () { U.open.north = true; U.bridge2.visible = true; U.climbIsland.visible = true; S.audio.sfx('stair'); };
+  U.openNorth = function () { U.open.north = true; U.bridge2.visible = true; U.climbIsland.visible = true; for (const g of U.climbParts) g.visible = true; S.audio.sfx('stair'); };
+  // glasslings: little crawlers of black glass on the cells' floor, circling, sharp to touch
+  U.glasslings = [];
+  U.addGlasslings = function () {
+    const c = U.CELLS; for (let i = 0; i < 2; i++) { const g = new THREE.Group(); S.gfx.scene.add(g);
+      const body = M(new THREE.OctahedronGeometry(0.42, 0), '#140c24', { mat: glass({ flat: true }), inkCol: '#a080ff' }); body.scale.set(1, 0.6, 1.3); body.position.y = 0.4; g.add(body);
+      for (let k = 0; k < 4; k++) { const l = M(new THREE.ConeGeometry(0.06, 0.6, 4), '#140c24', { mat: glass({ flat: true }), ink: false }); l.position.set((k % 2 ? 1 : -1) * 0.32, 0.2, (k < 2 ? 1 : -1) * 0.2); l.rotation.z = (k % 2 ? -1 : 1) * 2.4; g.add(l); }
+      for (const sd of [-1, 1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.05, 6, 4), S.gfx.glow('#ff5a8a')); e.position.set(sd * 0.12, 0.5, 0.5); g.add(e); }
+      U.glasslings.push({ g, a: i * Math.PI, r: 2.6 + i * 1.2, sp: 0.8 - i * 0.25, pos: g.position }); }
+  };
   // the memory she gives drifts to the pool and goes out
   U.give = function (id) { const a = U.altars.find(q => q.id === id); if (a) { a.going = 0; } };
   U.tick = function (dt, t) {
     if (!U.built) return;
+    const pl = S.actors.player;
+    for (const gl of U.glasslings) { gl.a += dt * gl.sp; const c = U.CELLS; gl.pos.set(c.x + Math.cos(gl.a) * gl.r, c.top + Math.abs(Math.sin(t * 9 + gl.a)) * 0.05, c.z + Math.sin(gl.a) * gl.r); gl.g.rotation.y = -gl.a + (gl.sp > 0 ? 0 : Math.PI);
+      if (pl && Math.hypot(pl.pos.x - gl.pos.x, pl.pos.z - gl.pos.z) < 0.8 && Math.abs(pl.pos.y - gl.pos.y) < 1) { const dx = pl.pos.x - gl.pos.x, dz = pl.pos.z - gl.pos.z, d = Math.hypot(dx, dz) || 1; S.actors.hurtPlayer(dx / d, dz / d); } }
+    if (U.lift && U.lift.s.visible) U.lift.s.material.opacity = 0.4 + Math.sin(t * 3) * 0.15;
     if (U.shards) U.shards.rotation.y += dt * 0.004;
     for (const a of U.altars) {
       if (a.going == null) { a.orb.position.y = a.y + Math.sin(t * 1.6 + a.x) * 0.08; continue; }

@@ -58,7 +58,15 @@ inside it) and works offline.
   her real name for her where the Eclipse can't eat it, and writes his own round her wrist as a ring of stars. The
   bars break; a glass bridge forms. The first trial, the Weighing: three altars hold three memories (Father's voice,
   the fox she painted on the wall, Nessa laughing), and she must lay one down in the dark. The story remembers which,
-  and she does not. The way on to the Climb opens. (The Climb and the Swallowing Dark come next.)
+  and she does not. The way on to the Climb opens.
+- **The Climb:** the Umbra's broken stair, shards of glass hung over nothing at rising heights. Caelum's voice
+  lends her what a mortal hasn't got: a jump, a second jump off nothing (she flips, and his light flares under
+  her feet), and a dash to throw herself across a gap (in the Climb, ROLL becomes JUMP and BOW becomes DASH). One
+  step needs the double jump; one gap needs the double jump and the dash. Two shards hold the light as checkpoints;
+  fall into the void and Caelum catches you. Miss the dash gap and you land in the cells far below: a tally scratched
+  in the wall, two glasslings circling, and Rowan caged and kneeling, jealous of the Dusk light in her. A shaft of
+  light lifts you back up. At the top, the Eclipse says "Two", and the dark itself gets up behind her. (The
+  Swallowing Dark comes next.)
 
 ## Controls
 
@@ -126,6 +134,7 @@ node starhaven/three/tests/portrait.js OUT_DIR   # a phone held upright and side
 node starhaven/three/tests/wood.js OUT_DIR       # the thin ice, the pine brought down and crossed, the alpha, the satchel
 node starhaven/three/tests/dawn.js OUT_DIR       # the Dawnhold, from the top of the Stair to the Eclipse
 node starhaven/three/tests/umbra.js OUT_DIR      # the cell, Caelum's debt, the bridge, the Weighing
+node starhaven/three/tests/climb.js OUT_DIR      # a bot plays the Climb hop by hop: proves every gap, and that the dash gap needs the dash
 node starhaven/three/tests/maps.js OUT_DIR       # every area, from where you would stand in it
 node starhaven/three/tests/fight.js OUT_DIR      # cut trails, the finisher, a wolf's warning, a perfect dodge, the bow view, the lost names
 ```

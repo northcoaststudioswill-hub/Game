@@ -28,6 +28,6 @@ const { chromium } = require('playwright'); const path = require('path'); const 
   await page.waitForTimeout(2600); await shot('07-giving');
   await until(() => SH.umbra.open.north && !SH.story.busy, 40000); await ev(() => { SH.test.hold = 30; SH.test.choice = 0; }); log.gave = await ev(() => SH.flags.gave);
   await ev(() => { const p = SH.actors.player, Z = SH.umbra.UZ; p.pos.set(0, 0, Z + 30); p.yaw = 0; SH.cam.snapBehind(); }); await page.waitForTimeout(900); await shot('08-way-on');
-  await ev(() => { const p = SH.actors.player, Z = SH.umbra.UZ; p.pos.set(0, 0, Z + 46); SH.test.pageHold = 1500; }); await until(() => document.querySelector('#page h3').textContent.indexOf('CONTINUED') >= 0, 30000); await shot('09-end');
+  await ev(() => { const p = SH.actors.player, Z = SH.umbra.UZ; p.pos.set(0, 0, Z + 46); }); log.climb = await until(() => SH.actors.player.climb, 30000); await shot('09-climb-begins');
   console.log(JSON.stringify(log)); console.log('errors', errs.slice(0, 6)); await b.close();
 })();

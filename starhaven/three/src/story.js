@@ -165,6 +165,7 @@
     await U().say('wren', 'There you are. Every rib showing. You\'ve been eating my catches all winter.', 'fierce');
   }
   St.event = async function (name, w) {
+    if (name === 'fell') return St.event2(name);
     if (name === 'wolfDown' || name === 'wolfFled') {
       if (name === 'wolfFled') F.spared = (F.spared || 0) + 1;
       if (A().wolves.filter(q => !q.boss).every(q => q.dead || q.fled || q.gone) && !F.wolvesDone) {
@@ -208,7 +209,8 @@
       const lz = p.pos.z - UZ();
       if (!F.vaelSpoke && !St.busy && lz > 16) { F.vaelSpoke = 1; for (const t of St.things) if (t.id === 'pool' || (t.id && t.id.indexOf('alt-') === 0)) t.hidden = false;
         run(async () => { await lines([['vael', 'Ah. Rowan\'s little star-thief, with Dusk\'s light in her. Three trials, Aurelle, and I give you back your lord. This is the first.'], ['vael', 'Touch the lights, if you like. Then lay one of them down.']]); S.ui.goal('The Weighing: lay one memory down in the dark'); }); }
-      if (!St.busy && S.umbra.open.north && lz > 45 && !F.umbraEnd) { F.umbraEnd = 1; umbraEnd(); }
+      if (!St.busy && S.umbra.open.north && lz > 45 && !F.climbStarted && !p.climb) { F.climbStarted = 1; climbStart(); }
+      if (p.climb) climbTick(p);
     }
     const n = St.nearest(); S.ui.prompt(n ? n.label : null);
   };
@@ -516,12 +518,67 @@
     S.umbra.openNorth(); S.ui.cine(false); S.cam.endCine(0.6);
     S.ui.goal('Cross to the Climb');
   }
-  async function umbraEnd() {
+  // ---- the Climb: up the broken stair, with Caelum's light in her legs
+  function setButtons(climb) {   // in the Climb, ROLL becomes JUMP and BOW becomes DASH
+    for (const b of document.querySelectorAll('#touch .btn')) { if (!b.dataset.label) b.dataset.label = b.textContent;
+      b.textContent = climb && b.dataset.act === 'dodge' ? 'JUMP' : climb && b.dataset.act === 'bow' ? 'DASH' : b.dataset.label; }
+  }
+  St.jumpClimb = () => run(async () => { await umbraArrive(); F.debt = 1; S.umbra.openDoor(); S.umbra.openNorth(); A().wristRing(); const p = A().player; p.hp = S.T.hearts; S.ui.wings(); p.pos.set(0, 0, UZ() + 47); S.cam.snapBehind(); S.cam.yaw = 0; F.vaelSpoke = 1; });
+  async function climbStart() {
     await run(async () => {
-      await lines([['narr', 'Ahead the glass goes up, a broken stair hung over nothing, and somewhere at the top of it Rowan is shouting her name. The wrong one.']]);
+      const p = A().player, Z = UZ();
+      S.ui.cine(true); S.cam.move(v3(4, 3, Z + 44), v3(1, 4, Z + 70), v3(3, 2.4, Z + 45), v3(1, 6, Z + 84), 6, 50);
+      await lines([['narr', 'Ahead the glass goes up: a stair that someone broke, its pieces hung over nothing, rising into the dark. Somewhere at the top, Rowan is shouting her name. The wrong one.'],
+        ['caelum', 'Can you hear me? Good. Don\'t look for me, I\'m still in my cage. But down here my light can do more than keep you lit.'],
+        ['caelum', 'Jump. Then jump again, off nothing. And if a gap\'s too wide, throw yourself across it. I\'ll catch you if you fall. Probably.', 'smile']]);
+      S.ui.cine(false); S.cam.endCine(0.8);
+      p.climb = true; p.air = false; p.vy = 0; F.lent = 1; St.check = { x: 0, y: 0, z: Z + 48 }; setButtons(true); S.umbra.addGlasslings();
+      S.ui.toast(S.input.touch ? 'JUMP, and JUMP again in the air. DASH to throw yourself across a gap.' : 'Space or K to jump, again in the air to jump off nothing. B to dash.');
+      S.ui.goal('The Climb: up the broken stair');
+    });
+  }
+  St.event2 = async function (name) {
+    if (name === 'fell' && !St.busy) {
+      const p = A().player, c = St.check;
+      await run(async () => { await S.ui.fade(true); p.pos.set(c.x, c.y + 0.05, c.z); p.vy = 0; p.air = false; p.dashT = 0; S.cam.snapBehind(); S.cam.yaw = 0; await wait(0.3); await S.ui.fade(false);
+        if (!F.fellOnce) { F.fellOnce = 1; await lines([['caelum', 'Got you. Again. I\'ve got all the time in the world down here.', 'smile']]); } });
+    }
+  };
+  function climbTick(p) {
+    const U = S.umbra, Z = UZ();
+    for (const [i, pl] of [[2, U.PLATS[2]], [4, U.PLATS[4]]]) if (!p.air && Math.hypot(p.pos.x - pl.x, p.pos.z - pl.z) < pl.r && Math.abs(p.pos.y - pl.top) < 0.1 && (!St.check || St.check.z !== pl.z)) { St.check = { x: pl.x, y: pl.top, z: pl.z }; S.ui.toast('The light holds here.'); S.audio.sfx('ui'); }
+    const c = U.CELLS;   // the cells, far below the stair
+    if (!St.busy && !p.air && Math.abs(p.pos.y - c.top) < 0.2 && Math.hypot(p.pos.x - c.x, p.pos.z - c.z) < c.r) {
+      if (!F.sawCells) { F.sawCells = 1; cellsScene(); return; }
+      if (Math.hypot(p.pos.x - U.lift.x, p.pos.z - U.lift.z) < 1.0) liftUp();
+    }
+    if (!St.busy && !F.climbed && !p.air && Math.abs(p.pos.y - U.SUMMIT.top) < 0.2 && Math.hypot(p.pos.x - U.SUMMIT.x, p.pos.z - U.SUMMIT.z) < U.SUMMIT.r) { F.climbed = 1; climbEnd(); }
+  }
+  async function cellsScene() {
+    await run(async () => {
+      const a = A(), c = S.umbra.CELLS, cg = S.umbra.rowanCage; let rw = a.npcs.find(n => n.id === 'rowan'); if (!rw) rw = a.addNpc('rowan', 'rowan', 0, 0, 0);
+      Object.assign(rw, { hidden: false, fixed: true, pose: 'kneel', talk: talkRowanCell, talkR: 3.2 }); rw.col.off = true; rw.pos.set(cg.x, c.top, cg.z); rw.yaw = Math.atan2(c.x - cg.x, c.z - cg.z); rw.fig.anim.storyExpr = 'sad';
+      St.check = { x: c.x, y: c.top, z: c.z };
+      await lines([['narr', 'Not the void: a floor, far below the stair. The cells. Scratched into the glass wall, a tally of days, more than anyone could count. And in a cage of glass, kneeling—'], ['wren', 'Rowan!', 'surprise']]);
+      S.ui.goal('The cells: speak to Rowan; rise by the shaft of light');
+    });
+  }
+  async function talkRowanCell(n) {
+    await lines([['rowan', 'Aurelle. You came. You shouldn\'t have come.', 'sad'], ['rowan', 'That light in you. That isn\'t Dawn. That\'s Dusk. Whose is it? Who has put his light in you?', 'fierce'],
+      ['wren', 'Someone who asked my name before he gave me anything.', 'fierce'], ['rowan', '...', 'sad'], ['rowan', 'Go up. She\'s waiting at the top. Whatever she offers you, Aurelle, don\'t—'], ['narr', 'The glass hums, and he stops talking, as if a hand were over his mouth.']]);
+  }
+  async function liftUp() {
+    await run(async () => { const p = A().player, t = S.umbra.PLATS[3]; S.audio.sfx('stair');
+      for (let k = 0; k <= 40; k++) { const u = S.smooth(k / 40); p.pos.set(S.lerp(S.umbra.lift.x, t.x, u), S.lerp(S.umbra.CELLS.top, t.top, u), S.lerp(S.umbra.lift.z, t.z, u)); p.vy = 0; await wait(0.03); }
+      p.air = false; St.check = { x: t.x, y: t.top, z: t.z }; });
+  }
+  async function climbEnd() {
+    await run(async () => {
+      const Z = UZ(); S.ui.cine(true); S.cam.move(v3(6, 9, Z + 84), v3(2, 7.5, Z + 90), v3(5, 10, Z + 82), v3(0, 8, Z + 76), 5, 46);
+      await lines([['vael', 'Two. You are tiresome, little Aurelle. Most of them stop climbing when they find out there is no top.'], ['narr', 'Behind her, down the broken stair, the dark is getting up. Not the dark between things: the dark itself, with eyes in it.'], ['caelum', 'Wren. Run.', 'fierce']]);
       await S.ui.fade(true);
-      await S.ui.page('TO BE CONTINUED', null, 'Next: the Climb, up the Umbra\'s broken stair with Caelum in her head, and then the Swallowing Dark. Thank you for playing this far.');
-      location.reload();
+      await S.ui.page('TO BE CONTINUED', null, 'Next: the Swallowing Dark, the last trial, and what the Eclipse does when she keeps her word. Thank you for playing this far.');
+      setButtons(false); location.reload();
     });
   }
 })(window.SH);

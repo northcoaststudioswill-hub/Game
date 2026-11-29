@@ -34,7 +34,11 @@
     if (p.auto) { const dx = p.auto.x - p.pos.x, dz = p.auto.z - p.pos.z, d = Math.hypot(dx, dz); if (d < 0.3) { p.auto = null; } else { mx = dx / d * (p.autoSpeed || 0.55); mz = dz / d * (p.autoSpeed || 0.55); } }
     const mag = Math.min(1, Math.hypot(mx, mz));
     // ---- what she is doing
-    if (p.state === 'free' && p.control) {
+    if (p.climb && p.state === 'free' && p.control) {   // in the Climb, with Caelum's light: jump, jump again off nothing, dash
+      if (I.take('dodge')) jump(p);
+      else if (I.take('bow')) dash(p, mx, mz, mag);
+      I.take('attack');
+    } else if (p.state === 'free' && p.control) {
       if (I.take('attack')) startAttack(p);
       else if (I.take('dodge')) startRoll(p, mx, mz, mag);
       else if (I.held.bow || I.take('bow')) { p.state = 'bow'; p.draw = 0; S.audio.sfx('draw'); }
@@ -69,22 +73,45 @@
     const top = p.state === 'bow' ? T.walk * 0.6 : (mag < 0.62 ? T.walk * (mag / 0.62) : T.walk + (T.run - T.walk) * ((mag - 0.62) / 0.38));
     const tvx = canMove ? (mag > 0 ? mx / mag * top : 0) : 0, tvz = canMove ? (mag > 0 ? mz / mag * top : 0) : 0;
     p.vx = S.damp(p.vx, tvx, T.accel, dt); p.vz = S.damp(p.vz, tvz, T.accel, dt);
-    if (canMove) { p.pos.x += p.vx * dt; p.pos.z += p.vz * dt; }
+    if (p.dashT > 0) { p.dashT -= dt; p.pos.x += p.dashV.x * dt; p.pos.z += p.dashV.z * dt; if (Math.random() < 0.8) S.fx.mote(v3(p.pos.x, p.pos.y + 0.9, p.pos.z), '#a888ff', 0.22, 0.3); }
+    else if (canMove) { p.pos.x += p.vx * dt; p.pos.z += p.vz * dt; }
     p.speed = Math.hypot(p.vx, p.vz) * (canMove ? 1 : 0);
     if (p.state === 'free' && p.speed > 0.3) p.yaw = S.dampAng(p.yaw, Math.atan2(p.vx, p.vz), T.turn, dt);
     // ---- the ground and walls
     const r = S.world.resolve(p.pos.x, p.pos.z, 0.38); p.pos.x = r[0]; p.pos.z = r[1];
     if (S.world.blocked(p.pos.x, p.pos.z) && !S.world.blocked(ox, oz)) {   // the ice is too thin to bear her; or there is nothing there at all
       p.pos.x = ox; p.pos.z = oz; p.vx *= -0.3; p.vz *= -0.3; if (!S.world.inUmbra(p.pos.z) && (!p.iceT || p.t - p.iceT > 1.2)) { p.iceT = p.t; S.audio.sfx('crack'); S.story.event('thinIce'); } }
-    const gh = S.world.height(p.pos.x, p.pos.z); p.pos.y = S.damp(p.pos.y, S.world.onBridge(p.pos.x, p.pos.z) ? Math.max(gh, S.world.bridgeY(p.pos.x)) : gh, 20, dt);
+    if (p.climb) climbFall(p, dt);
+    else { const gh = S.world.height(p.pos.x, p.pos.z); p.pos.y = S.damp(p.pos.y, S.world.onBridge(p.pos.x, p.pos.z) ? Math.max(gh, S.world.bridgeY(p.pos.x)) : gh, 20, dt); }
     // ---- her figure
     const f = p.fig; f.group.position.copy(p.pos); f.group.rotation.y = p.yaw;
     const a = f.anim; a.speed = p.state === 'free' || p.state === 'bow' || p.state === 'scripted' ? p.speed : 0; a.armed = A.wolves.some(w => !w.dead && w.aggro);
-    a.mode = p.state === 'attack' ? 'attack' : p.state === 'roll' ? 'roll' : p.state === 'bow' ? 'bow' : p.state === 'hurt' ? 'hurt' : (p.pose || 'idle');
-    a.k = p.state === 'bow' ? p.draw : p.k; a.combo = p.combo; a.aimPitch = p.state === 'bow' ? S.clamp(-(S.cam.pitch - 0.3) * 0.6, -0.5, 0.6) : 0; a.speaking = p.speaking;
+    if (p.flipT > 0) p.flipT -= dt;
+    a.mode = p.flipT > 0 ? 'roll' : p.air ? 'air' : p.state === 'attack' ? 'attack' : p.state === 'roll' ? 'roll' : p.state === 'bow' ? 'bow' : p.state === 'hurt' ? 'hurt' : (p.pose || 'idle');
+    a.k = p.flipT > 0 ? 1 - p.flipT / 0.42 : p.state === 'bow' ? p.draw : p.k; a.combo = p.combo; a.aimPitch = p.state === 'bow' ? S.clamp(-(S.cam.pitch - 0.3) * 0.6, -0.5, 0.6) : 0; a.speaking = p.speaking;
     if (p.inv <= 0) p.blink = false; f.group.visible = !(p.blink && p.inv > 0 && Math.floor(p.inv * 14) % 2 && p.state !== 'roll');   // she flickers only after being hurt
     f.update(dt);
   };
+  // ---- the Climb: a body that falls
+  const GRAV = 22;
+  function jump(p) {
+    if (!p.air || p.coyote > 0) { p.vy = 7.6; p.air = true; p.coyote = 0; p.jumps = 1; S.audio.sfx('swing'); }   // a moment's grace after stepping off an edge
+    else if (p.jumps < 2) { p.vy = 7.0; p.jumps = 2; p.flipT = 0.42; S.audio.sfx('chime'); S.fx.burst(v3(p.pos.x, p.pos.y + 0.2, p.pos.z), ['#a888ff', '#ffffff', '#d8ccff'], 12, 2.5, 0.2, { life: 0.5 }); }   // off nothing: Caelum's light under her feet
+  }
+  function dash(p, mx, mz, mag) {
+    if (p.dashUsed) return; p.dashUsed = true; p.dashT = 0.2;
+    const dx = mag > 0.2 ? mx / mag : Math.sin(p.yaw), dz = mag > 0.2 ? mz / mag : Math.cos(p.yaw); p.dashV = v3(dx * 11, 0, dz * 11); p.yaw = Math.atan2(dx, dz);
+    if (p.air) p.vy = Math.max(p.vy, 0.6); S.audio.sfx('roll'); S.fx.burst(v3(p.pos.x, p.pos.y + 0.9, p.pos.z), ['#a888ff', '#ffffff'], 10, 3, 0.25, { life: 0.4 });
+  }
+  function climbFall(p, dt) {
+    const U = S.umbra; p.vy = (p.vy || 0) - GRAV * dt * (p.dashT > 0 ? 0.2 : 1); p.pos.y += p.vy * dt;
+    U.pushOut(p.pos);
+    const g = U.groundAt(p.pos.x, p.pos.z, p.pos.y);
+    if (g > -Infinity && p.pos.y <= g && p.vy <= 0) { if (p.air && p.vy < -4) S.audio.sfx('step'); p.pos.y = g; p.vy = 0; p.air = false; p.jumps = 0; p.dashUsed = false; }
+    else if (g === -Infinity || p.pos.y > g + 0.05) { if (!p.air) p.coyote = p.vy <= 0 ? 0.12 : 0; p.air = true; }
+    if (p.coyote > 0) p.coyote -= dt;
+    if (p.pos.y < -24) S.story.event('fell');
+  }
   function startAttack(p, chained) {
     p.state = 'attack'; p.st = p.t; p.k = 0; p.queued = false; p.hit = {}; p.slashed = false; if (!chained) p.combo = 0; S.audio.sfx('swing');
     const tg = S.cam.lock || nearestFoe(p, 3.5); if (tg) p.yaw = Math.atan2(tg.pos.x - p.pos.x, tg.pos.z - p.pos.z);

@@ -1428,6 +1428,9 @@ window.SH = window.SH || {};
       set('hips', 0, side * (0.25 * u - 0.45 * v), 0); set('spine', 0.1, side * (0.4 * u - 0.75 * v), 0); set('chest', 0.05, side * (0.2 * u - 0.4 * v), 0);
       set('hipR', -0.45); set('kneeR', 0.55); set('hipL', 0.35); set('kneeL', 0.3); set('ankR', -0.1); set('ankL', -0.25); lean = 0.14; bob = -0.02 * H;
       if (a.combo === 2) { set('shR', -2.8 + v * 2.6, 0, -0.25); set('shL', -2.8 + v * 2.6, 0, 0.25); set('elR', -0.3); set('elL', -0.3); set('spine', -0.25 + v * 0.7, 0, 0); set('hips', 0, 0, 0); bob = (-0.02 - v * 0.04) * H; }
+    } else if (m === 'air') {   // in the air: knees up, arms out for balance, the gown streaming
+      set('hipR', -0.75); set('kneeR', 1.2); set('hipL', -0.2); set('kneeL', 0.55); set('ankR', 0.3); set('ankL', 0.2);
+      set('shR', -0.3, 0, -0.75); set('shL', -0.5, 0, 0.75); set('elR', -0.5); set('elL', -0.6); set('spine', 0.08); set('neck', -0.1);
     } else if (m === 'roll') {
       roll = k * Math.PI * 2; lift = Math.sin(k * Math.PI) * 0.1 * H;
       set('hipR', -1.9); set('hipL', -1.8); set('kneeR', 2.2); set('kneeL', 2.1); set('shR', -1.2); set('shL', -1.2); set('elR', -1.6); set('elL', -1.6); set('spine', 0.6); set('neck', 0.5);
@@ -1985,7 +1988,7 @@ window.SH = window.SH || {};
   // ---- the creek: thin ice everywhere but the fallen pine, once it is down
   W.onBridge = (x, z) => { const b = W.bridge; return b && b.on && Math.abs(z - b.bz) < 0.75 && x > b.x0 - 0.6 && x < b.x1 + 0.6; };
   W.creekBlocked = (x, z) => W.isCreek(x, z) && !W.onBridge(x, z);
-  W.blocked = (x, z) => W.inUmbra(z) ? !S.umbra.walkable(x, z - S.umbra.UZ) : (!W.inDawn(z) && W.creekBlocked(x, z));   // thin ice Below; the edge of nothing in the Umbra
+  W.blocked = (x, z) => W.inUmbra(z) ? (!S.actors.player.climb && !S.umbra.walkable(x, z - S.umbra.UZ)) : (!W.inDawn(z) && W.creekBlocked(x, z));   // thin ice Below; the edge of nothing in the Umbra
   W.bridgeY = function (x) {   // the top of the fallen trunk, under her feet
     const f = W.fallTree, th = f.ang, s = S.clamp((x - f.bx) / Math.max(0.2, -Math.sin(th)), 0, f.L);
     return f.tree.position.y + s * Math.cos(th) + (0.42 - 0.26 * s / f.L) / Math.max(0.3, -Math.sin(th));
@@ -2286,11 +2289,26 @@ window.SH = window.SH || {};
     if (U.open.north && Math.hypot(x, lz - 48) < 3.8) return true;
     return false;
   };
-  U.height = (x, z) => U.walkable(x, z - UZ) || Math.hypot(x, z - UZ) < 6 || Math.hypot(x + 8.2, z - UZ - 3.2) < 2.4 ? 0 : -40;   // Caelum's shard is ground, but not hers to reach
+  // the Climb: shards of the broken stair hung over nothing, each with its own height (local z); and far below the
+  // middle of it, the cells
+  U.PLATS = [[0, 53.3, 1.6, 0.9], [2.6, 57.2, 1.4, 1.9], [0, 61.2, 1.6, 3.3], [-3, 64.6, 1.4, 3.7], [-3, 74.1, 1.7, 3.7], [0.6, 78.2, 1.4, 4.9], [4.2, 81.6, 1.4, 6.0], [2, 87.4, 3.5, 7.0], [-3, 69.2, 5.6, -9]]
+    .map(([x, lz, r, top]) => ({ x, z: UZ + lz, lz, r, top }));
+  U.CELLS = U.PLATS[8]; U.SUMMIT = U.PLATS[7];
+  const baseH = (x, z) => U.walkable(x, z - UZ) || Math.hypot(x, z - UZ) < 6 || Math.hypot(x + 8.2, z - UZ - 3.2) < 2.4 ? 0 : -40;   // Caelum's shard is ground, but not hers to reach
+  U.height = function (x, z) { let h = baseH(x, z); if (U.open.north) for (const p of U.PLATS) if (Math.hypot(x - p.x, z - p.z) < p.r && p.top > h) h = p.top; return h; };
+  // the ground under her feet in the Climb: the highest surface at (x, z) that is not above her (with a little step)
+  U.groundAt = function (x, z, y) {
+    let g = -Infinity; if (baseH(x, z) === 0 && y > -0.6) g = 0;
+    for (const p of U.PLATS) if (Math.hypot(x - p.x, z - p.z) < p.r && p.top <= y + 0.45 && p.top > g) g = p.top;
+    return g;
+  };
+  U.pushOut = function (pos) {   // the sides of a shard are walls when she is below its top
+    for (const p of U.PLATS) { if (pos.y > p.top - 0.3 || pos.y < p.top - 2.4) continue; const dx = pos.x - p.x, dz = pos.z - p.z, d = Math.hypot(dx, dz), m = p.r + 0.3; if (d < m && d > 1e-4) { pos.x = p.x + dx / d * m; pos.z = p.z + dz / d * m; } }
+  };
 
   const glass = o => S.gfx.mat('#140c24', Object.assign({ emissive: '#1e1038', ei: 0.7 }, o || {}));
-  function island(x, lz, r, depth) {   // a slab of black glass with a jagged underside hanging into the void
-    const g = new THREE.Group(); g.position.set(x, 0, UZ + lz); S.gfx.scene.add(g);
+  function island(x, lz, r, depth, y) {   // a slab of black glass with a jagged underside hanging into the void
+    const g = new THREE.Group(); g.position.set(x, y || 0, UZ + lz); S.gfx.scene.add(g);
     const top = M(new THREE.CylinderGeometry(r, r * 0.96, 0.5, 9), '#1a1030', { mat: glass(), inkCol: '#8a6aff', inkW: 1.4 }); top.position.y = -0.25; g.add(top);
     const under = M(new THREE.ConeGeometry(r * 0.95, depth || r * 1.6, 9), '#0e0818', { mat: glass({ flat: true }), inkCol: '#5a3aa8' }); under.rotation.x = Math.PI; under.position.y = -0.5 - (depth || r * 1.6) / 2; g.add(under);
     const rim = new THREE.Mesh(new THREE.TorusGeometry(r * 0.98, 0.04, 4, 36), S.gfx.glow('#a080ff')); rim.rotation.x = Math.PI / 2; rim.position.y = 0.01; g.add(rim);
@@ -2331,6 +2349,12 @@ window.SH = window.SH || {};
       U.altars.push({ id, col, g, orb, gl, x, z: UZ + lz, y: 1.6 });
     }
     U.bridge2 = bridge(31.6, 44.6); U.bridge2.visible = false; U.climbIsland = island(0, 48, 4, 8); U.climbIsland.visible = false;
+    U.climbParts = U.PLATS.map((p, i) => { const g = island(p.x, p.lz, p.r, i === 8 ? 6 : i === 7 ? 6 : 2.2 + p.r, p.top); g.visible = false; return g; });
+    // the cells: Rowan's cage, a wall scratched with a tally, a shaft of light to rise by
+    { const c = U.CELLS, cx = c.x - 2.6, cz = c.z + 2.0; U.rowanCage = { x: cx, z: cz };
+      for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2, b = M(new THREE.CylinderGeometry(0.05, 0.06, 2.8, 5), '#140c24', { mat: glass({ flat: true }), inkCol: '#8a6aff', inkW: 0.8 }); b.position.set(cx + Math.cos(a) * 1.3, c.top + 1.4, cz + Math.sin(a) * 1.3); scene.add(b); U.climbParts.push(b); b.visible = false; }
+      const lift = S.gfx.glowSprite('#c8b8ff', 3, 0.55); lift.scale.set(2.2, 16, 1); lift.position.set(c.x + 2.4, c.top + 7, c.z - 3.2); scene.add(lift); lift.visible = false; U.climbParts.push(lift); U.lift = { x: c.x + 2.4, z: c.z - 3.2, s: lift };
+      S.world.circle(cx, cz, 1.4, 3).h = 3; }
     // the void: shards drifting, stars far below and far above, a violet haze
     { const list = []; for (let i = 0; i < 140; i++) { const a = S.rnd(i * 3.3) * Math.PI * 2, r = 14 + S.rnd(i * 5.1) * 60; list.push({ x: Math.cos(a) * r, y: -30 + S.rnd(i * 2.2) * 50, z: UZ + 20 + Math.sin(a) * r, s: 0.4 + S.rnd(i * 7.7) * 2.2, sy: 1.5 + S.rnd(i) * 2, rx: S.rnd(i * 4) * 3, rz: S.rnd(i * 9) * 3 }); }
       U.shards = S.decor.inst(new THREE.OctahedronGeometry(1, 0), '#140c24', list, { mat: glass({ flat: true }), inkCol: '#6a4ad8', cast: false }); }
@@ -2343,11 +2367,24 @@ window.SH = window.SH || {};
     for (const b of U.bars.children) S.fx.burst(new THREE.Vector3(b.position.x, 1.5, b.position.z), ['#a080ff', '#ffffff', '#ffd27a'], 6, 4, 0.2, { life: 0.6, grav: 5 });
     U.bars.visible = false; S.audio.sfx('crack'); S.cam.shake(0.4);
   };
-  U.openNorth = function () { U.open.north = true; U.bridge2.visible = true; U.climbIsland.visible = true; S.audio.sfx('stair'); };
+  U.openNorth = function () { U.open.north = true; U.bridge2.visible = true; U.climbIsland.visible = true; for (const g of U.climbParts) g.visible = true; S.audio.sfx('stair'); };
+  // glasslings: little crawlers of black glass on the cells' floor, circling, sharp to touch
+  U.glasslings = [];
+  U.addGlasslings = function () {
+    const c = U.CELLS; for (let i = 0; i < 2; i++) { const g = new THREE.Group(); S.gfx.scene.add(g);
+      const body = M(new THREE.OctahedronGeometry(0.42, 0), '#140c24', { mat: glass({ flat: true }), inkCol: '#a080ff' }); body.scale.set(1, 0.6, 1.3); body.position.y = 0.4; g.add(body);
+      for (let k = 0; k < 4; k++) { const l = M(new THREE.ConeGeometry(0.06, 0.6, 4), '#140c24', { mat: glass({ flat: true }), ink: false }); l.position.set((k % 2 ? 1 : -1) * 0.32, 0.2, (k < 2 ? 1 : -1) * 0.2); l.rotation.z = (k % 2 ? -1 : 1) * 2.4; g.add(l); }
+      for (const sd of [-1, 1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.05, 6, 4), S.gfx.glow('#ff5a8a')); e.position.set(sd * 0.12, 0.5, 0.5); g.add(e); }
+      U.glasslings.push({ g, a: i * Math.PI, r: 2.6 + i * 1.2, sp: 0.8 - i * 0.25, pos: g.position }); }
+  };
   // the memory she gives drifts to the pool and goes out
   U.give = function (id) { const a = U.altars.find(q => q.id === id); if (a) { a.going = 0; } };
   U.tick = function (dt, t) {
     if (!U.built) return;
+    const pl = S.actors.player;
+    for (const gl of U.glasslings) { gl.a += dt * gl.sp; const c = U.CELLS; gl.pos.set(c.x + Math.cos(gl.a) * gl.r, c.top + Math.abs(Math.sin(t * 9 + gl.a)) * 0.05, c.z + Math.sin(gl.a) * gl.r); gl.g.rotation.y = -gl.a + (gl.sp > 0 ? 0 : Math.PI);
+      if (pl && Math.hypot(pl.pos.x - gl.pos.x, pl.pos.z - gl.pos.z) < 0.8 && Math.abs(pl.pos.y - gl.pos.y) < 1) { const dx = pl.pos.x - gl.pos.x, dz = pl.pos.z - gl.pos.z, d = Math.hypot(dx, dz) || 1; S.actors.hurtPlayer(dx / d, dz / d); } }
+    if (U.lift && U.lift.s.visible) U.lift.s.material.opacity = 0.4 + Math.sin(t * 3) * 0.15;
     if (U.shards) U.shards.rotation.y += dt * 0.004;
     for (const a of U.altars) {
       if (a.going == null) { a.orb.position.y = a.y + Math.sin(t * 1.6 + a.x) * 0.08; continue; }
@@ -2532,7 +2569,11 @@ window.SH = window.SH || {};
     if (p.auto) { const dx = p.auto.x - p.pos.x, dz = p.auto.z - p.pos.z, d = Math.hypot(dx, dz); if (d < 0.3) { p.auto = null; } else { mx = dx / d * (p.autoSpeed || 0.55); mz = dz / d * (p.autoSpeed || 0.55); } }
     const mag = Math.min(1, Math.hypot(mx, mz));
     // ---- what she is doing
-    if (p.state === 'free' && p.control) {
+    if (p.climb && p.state === 'free' && p.control) {   // in the Climb, with Caelum's light: jump, jump again off nothing, dash
+      if (I.take('dodge')) jump(p);
+      else if (I.take('bow')) dash(p, mx, mz, mag);
+      I.take('attack');
+    } else if (p.state === 'free' && p.control) {
       if (I.take('attack')) startAttack(p);
       else if (I.take('dodge')) startRoll(p, mx, mz, mag);
       else if (I.held.bow || I.take('bow')) { p.state = 'bow'; p.draw = 0; S.audio.sfx('draw'); }
@@ -2567,22 +2608,45 @@ window.SH = window.SH || {};
     const top = p.state === 'bow' ? T.walk * 0.6 : (mag < 0.62 ? T.walk * (mag / 0.62) : T.walk + (T.run - T.walk) * ((mag - 0.62) / 0.38));
     const tvx = canMove ? (mag > 0 ? mx / mag * top : 0) : 0, tvz = canMove ? (mag > 0 ? mz / mag * top : 0) : 0;
     p.vx = S.damp(p.vx, tvx, T.accel, dt); p.vz = S.damp(p.vz, tvz, T.accel, dt);
-    if (canMove) { p.pos.x += p.vx * dt; p.pos.z += p.vz * dt; }
+    if (p.dashT > 0) { p.dashT -= dt; p.pos.x += p.dashV.x * dt; p.pos.z += p.dashV.z * dt; if (Math.random() < 0.8) S.fx.mote(v3(p.pos.x, p.pos.y + 0.9, p.pos.z), '#a888ff', 0.22, 0.3); }
+    else if (canMove) { p.pos.x += p.vx * dt; p.pos.z += p.vz * dt; }
     p.speed = Math.hypot(p.vx, p.vz) * (canMove ? 1 : 0);
     if (p.state === 'free' && p.speed > 0.3) p.yaw = S.dampAng(p.yaw, Math.atan2(p.vx, p.vz), T.turn, dt);
     // ---- the ground and walls
     const r = S.world.resolve(p.pos.x, p.pos.z, 0.38); p.pos.x = r[0]; p.pos.z = r[1];
     if (S.world.blocked(p.pos.x, p.pos.z) && !S.world.blocked(ox, oz)) {   // the ice is too thin to bear her; or there is nothing there at all
       p.pos.x = ox; p.pos.z = oz; p.vx *= -0.3; p.vz *= -0.3; if (!S.world.inUmbra(p.pos.z) && (!p.iceT || p.t - p.iceT > 1.2)) { p.iceT = p.t; S.audio.sfx('crack'); S.story.event('thinIce'); } }
-    const gh = S.world.height(p.pos.x, p.pos.z); p.pos.y = S.damp(p.pos.y, S.world.onBridge(p.pos.x, p.pos.z) ? Math.max(gh, S.world.bridgeY(p.pos.x)) : gh, 20, dt);
+    if (p.climb) climbFall(p, dt);
+    else { const gh = S.world.height(p.pos.x, p.pos.z); p.pos.y = S.damp(p.pos.y, S.world.onBridge(p.pos.x, p.pos.z) ? Math.max(gh, S.world.bridgeY(p.pos.x)) : gh, 20, dt); }
     // ---- her figure
     const f = p.fig; f.group.position.copy(p.pos); f.group.rotation.y = p.yaw;
     const a = f.anim; a.speed = p.state === 'free' || p.state === 'bow' || p.state === 'scripted' ? p.speed : 0; a.armed = A.wolves.some(w => !w.dead && w.aggro);
-    a.mode = p.state === 'attack' ? 'attack' : p.state === 'roll' ? 'roll' : p.state === 'bow' ? 'bow' : p.state === 'hurt' ? 'hurt' : (p.pose || 'idle');
-    a.k = p.state === 'bow' ? p.draw : p.k; a.combo = p.combo; a.aimPitch = p.state === 'bow' ? S.clamp(-(S.cam.pitch - 0.3) * 0.6, -0.5, 0.6) : 0; a.speaking = p.speaking;
+    if (p.flipT > 0) p.flipT -= dt;
+    a.mode = p.flipT > 0 ? 'roll' : p.air ? 'air' : p.state === 'attack' ? 'attack' : p.state === 'roll' ? 'roll' : p.state === 'bow' ? 'bow' : p.state === 'hurt' ? 'hurt' : (p.pose || 'idle');
+    a.k = p.flipT > 0 ? 1 - p.flipT / 0.42 : p.state === 'bow' ? p.draw : p.k; a.combo = p.combo; a.aimPitch = p.state === 'bow' ? S.clamp(-(S.cam.pitch - 0.3) * 0.6, -0.5, 0.6) : 0; a.speaking = p.speaking;
     if (p.inv <= 0) p.blink = false; f.group.visible = !(p.blink && p.inv > 0 && Math.floor(p.inv * 14) % 2 && p.state !== 'roll');   // she flickers only after being hurt
     f.update(dt);
   };
+  // ---- the Climb: a body that falls
+  const GRAV = 22;
+  function jump(p) {
+    if (!p.air || p.coyote > 0) { p.vy = 7.6; p.air = true; p.coyote = 0; p.jumps = 1; S.audio.sfx('swing'); }   // a moment's grace after stepping off an edge
+    else if (p.jumps < 2) { p.vy = 7.0; p.jumps = 2; p.flipT = 0.42; S.audio.sfx('chime'); S.fx.burst(v3(p.pos.x, p.pos.y + 0.2, p.pos.z), ['#a888ff', '#ffffff', '#d8ccff'], 12, 2.5, 0.2, { life: 0.5 }); }   // off nothing: Caelum's light under her feet
+  }
+  function dash(p, mx, mz, mag) {
+    if (p.dashUsed) return; p.dashUsed = true; p.dashT = 0.2;
+    const dx = mag > 0.2 ? mx / mag : Math.sin(p.yaw), dz = mag > 0.2 ? mz / mag : Math.cos(p.yaw); p.dashV = v3(dx * 11, 0, dz * 11); p.yaw = Math.atan2(dx, dz);
+    if (p.air) p.vy = Math.max(p.vy, 0.6); S.audio.sfx('roll'); S.fx.burst(v3(p.pos.x, p.pos.y + 0.9, p.pos.z), ['#a888ff', '#ffffff'], 10, 3, 0.25, { life: 0.4 });
+  }
+  function climbFall(p, dt) {
+    const U = S.umbra; p.vy = (p.vy || 0) - GRAV * dt * (p.dashT > 0 ? 0.2 : 1); p.pos.y += p.vy * dt;
+    U.pushOut(p.pos);
+    const g = U.groundAt(p.pos.x, p.pos.z, p.pos.y);
+    if (g > -Infinity && p.pos.y <= g && p.vy <= 0) { if (p.air && p.vy < -4) S.audio.sfx('step'); p.pos.y = g; p.vy = 0; p.air = false; p.jumps = 0; p.dashUsed = false; }
+    else if (g === -Infinity || p.pos.y > g + 0.05) { if (!p.air) p.coyote = p.vy <= 0 ? 0.12 : 0; p.air = true; }
+    if (p.coyote > 0) p.coyote -= dt;
+    if (p.pos.y < -24) S.story.event('fell');
+  }
   function startAttack(p, chained) {
     p.state = 'attack'; p.st = p.t; p.k = 0; p.queued = false; p.hit = {}; p.slashed = false; if (!chained) p.combo = 0; S.audio.sfx('swing');
     const tg = S.cam.lock || nearestFoe(p, 3.5); if (tg) p.yaw = Math.atan2(tg.pos.x - p.pos.x, tg.pos.z - p.pos.z);
@@ -3270,6 +3334,7 @@ window.SH = window.SH || {};
     await U().say('wren', 'There you are. Every rib showing. You\'ve been eating my catches all winter.', 'fierce');
   }
   St.event = async function (name, w) {
+    if (name === 'fell') return St.event2(name);
     if (name === 'wolfDown' || name === 'wolfFled') {
       if (name === 'wolfFled') F.spared = (F.spared || 0) + 1;
       if (A().wolves.filter(q => !q.boss).every(q => q.dead || q.fled || q.gone) && !F.wolvesDone) {
@@ -3313,7 +3378,8 @@ window.SH = window.SH || {};
       const lz = p.pos.z - UZ();
       if (!F.vaelSpoke && !St.busy && lz > 16) { F.vaelSpoke = 1; for (const t of St.things) if (t.id === 'pool' || (t.id && t.id.indexOf('alt-') === 0)) t.hidden = false;
         run(async () => { await lines([['vael', 'Ah. Rowan\'s little star-thief, with Dusk\'s light in her. Three trials, Aurelle, and I give you back your lord. This is the first.'], ['vael', 'Touch the lights, if you like. Then lay one of them down.']]); S.ui.goal('The Weighing: lay one memory down in the dark'); }); }
-      if (!St.busy && S.umbra.open.north && lz > 45 && !F.umbraEnd) { F.umbraEnd = 1; umbraEnd(); }
+      if (!St.busy && S.umbra.open.north && lz > 45 && !F.climbStarted && !p.climb) { F.climbStarted = 1; climbStart(); }
+      if (p.climb) climbTick(p);
     }
     const n = St.nearest(); S.ui.prompt(n ? n.label : null);
   };
@@ -3621,12 +3687,67 @@ window.SH = window.SH || {};
     S.umbra.openNorth(); S.ui.cine(false); S.cam.endCine(0.6);
     S.ui.goal('Cross to the Climb');
   }
-  async function umbraEnd() {
+  // ---- the Climb: up the broken stair, with Caelum's light in her legs
+  function setButtons(climb) {   // in the Climb, ROLL becomes JUMP and BOW becomes DASH
+    for (const b of document.querySelectorAll('#touch .btn')) { if (!b.dataset.label) b.dataset.label = b.textContent;
+      b.textContent = climb && b.dataset.act === 'dodge' ? 'JUMP' : climb && b.dataset.act === 'bow' ? 'DASH' : b.dataset.label; }
+  }
+  St.jumpClimb = () => run(async () => { await umbraArrive(); F.debt = 1; S.umbra.openDoor(); S.umbra.openNorth(); A().wristRing(); const p = A().player; p.hp = S.T.hearts; S.ui.wings(); p.pos.set(0, 0, UZ() + 47); S.cam.snapBehind(); S.cam.yaw = 0; F.vaelSpoke = 1; });
+  async function climbStart() {
     await run(async () => {
-      await lines([['narr', 'Ahead the glass goes up, a broken stair hung over nothing, and somewhere at the top of it Rowan is shouting her name. The wrong one.']]);
+      const p = A().player, Z = UZ();
+      S.ui.cine(true); S.cam.move(v3(4, 3, Z + 44), v3(1, 4, Z + 70), v3(3, 2.4, Z + 45), v3(1, 6, Z + 84), 6, 50);
+      await lines([['narr', 'Ahead the glass goes up: a stair that someone broke, its pieces hung over nothing, rising into the dark. Somewhere at the top, Rowan is shouting her name. The wrong one.'],
+        ['caelum', 'Can you hear me? Good. Don\'t look for me, I\'m still in my cage. But down here my light can do more than keep you lit.'],
+        ['caelum', 'Jump. Then jump again, off nothing. And if a gap\'s too wide, throw yourself across it. I\'ll catch you if you fall. Probably.', 'smile']]);
+      S.ui.cine(false); S.cam.endCine(0.8);
+      p.climb = true; p.air = false; p.vy = 0; F.lent = 1; St.check = { x: 0, y: 0, z: Z + 48 }; setButtons(true); S.umbra.addGlasslings();
+      S.ui.toast(S.input.touch ? 'JUMP, and JUMP again in the air. DASH to throw yourself across a gap.' : 'Space or K to jump, again in the air to jump off nothing. B to dash.');
+      S.ui.goal('The Climb: up the broken stair');
+    });
+  }
+  St.event2 = async function (name) {
+    if (name === 'fell' && !St.busy) {
+      const p = A().player, c = St.check;
+      await run(async () => { await S.ui.fade(true); p.pos.set(c.x, c.y + 0.05, c.z); p.vy = 0; p.air = false; p.dashT = 0; S.cam.snapBehind(); S.cam.yaw = 0; await wait(0.3); await S.ui.fade(false);
+        if (!F.fellOnce) { F.fellOnce = 1; await lines([['caelum', 'Got you. Again. I\'ve got all the time in the world down here.', 'smile']]); } });
+    }
+  };
+  function climbTick(p) {
+    const U = S.umbra, Z = UZ();
+    for (const [i, pl] of [[2, U.PLATS[2]], [4, U.PLATS[4]]]) if (!p.air && Math.hypot(p.pos.x - pl.x, p.pos.z - pl.z) < pl.r && Math.abs(p.pos.y - pl.top) < 0.1 && (!St.check || St.check.z !== pl.z)) { St.check = { x: pl.x, y: pl.top, z: pl.z }; S.ui.toast('The light holds here.'); S.audio.sfx('ui'); }
+    const c = U.CELLS;   // the cells, far below the stair
+    if (!St.busy && !p.air && Math.abs(p.pos.y - c.top) < 0.2 && Math.hypot(p.pos.x - c.x, p.pos.z - c.z) < c.r) {
+      if (!F.sawCells) { F.sawCells = 1; cellsScene(); return; }
+      if (Math.hypot(p.pos.x - U.lift.x, p.pos.z - U.lift.z) < 1.0) liftUp();
+    }
+    if (!St.busy && !F.climbed && !p.air && Math.abs(p.pos.y - U.SUMMIT.top) < 0.2 && Math.hypot(p.pos.x - U.SUMMIT.x, p.pos.z - U.SUMMIT.z) < U.SUMMIT.r) { F.climbed = 1; climbEnd(); }
+  }
+  async function cellsScene() {
+    await run(async () => {
+      const a = A(), c = S.umbra.CELLS, cg = S.umbra.rowanCage; let rw = a.npcs.find(n => n.id === 'rowan'); if (!rw) rw = a.addNpc('rowan', 'rowan', 0, 0, 0);
+      Object.assign(rw, { hidden: false, fixed: true, pose: 'kneel', talk: talkRowanCell, talkR: 3.2 }); rw.col.off = true; rw.pos.set(cg.x, c.top, cg.z); rw.yaw = Math.atan2(c.x - cg.x, c.z - cg.z); rw.fig.anim.storyExpr = 'sad';
+      St.check = { x: c.x, y: c.top, z: c.z };
+      await lines([['narr', 'Not the void: a floor, far below the stair. The cells. Scratched into the glass wall, a tally of days, more than anyone could count. And in a cage of glass, kneeling—'], ['wren', 'Rowan!', 'surprise']]);
+      S.ui.goal('The cells: speak to Rowan; rise by the shaft of light');
+    });
+  }
+  async function talkRowanCell(n) {
+    await lines([['rowan', 'Aurelle. You came. You shouldn\'t have come.', 'sad'], ['rowan', 'That light in you. That isn\'t Dawn. That\'s Dusk. Whose is it? Who has put his light in you?', 'fierce'],
+      ['wren', 'Someone who asked my name before he gave me anything.', 'fierce'], ['rowan', '...', 'sad'], ['rowan', 'Go up. She\'s waiting at the top. Whatever she offers you, Aurelle, don\'t—'], ['narr', 'The glass hums, and he stops talking, as if a hand were over his mouth.']]);
+  }
+  async function liftUp() {
+    await run(async () => { const p = A().player, t = S.umbra.PLATS[3]; S.audio.sfx('stair');
+      for (let k = 0; k <= 40; k++) { const u = S.smooth(k / 40); p.pos.set(S.lerp(S.umbra.lift.x, t.x, u), S.lerp(S.umbra.CELLS.top, t.top, u), S.lerp(S.umbra.lift.z, t.z, u)); p.vy = 0; await wait(0.03); }
+      p.air = false; St.check = { x: t.x, y: t.top, z: t.z }; });
+  }
+  async function climbEnd() {
+    await run(async () => {
+      const Z = UZ(); S.ui.cine(true); S.cam.move(v3(6, 9, Z + 84), v3(2, 7.5, Z + 90), v3(5, 10, Z + 82), v3(0, 8, Z + 76), 5, 46);
+      await lines([['vael', 'Two. You are tiresome, little Aurelle. Most of them stop climbing when they find out there is no top.'], ['narr', 'Behind her, down the broken stair, the dark is getting up. Not the dark between things: the dark itself, with eyes in it.'], ['caelum', 'Wren. Run.', 'fierce']]);
       await S.ui.fade(true);
-      await S.ui.page('TO BE CONTINUED', null, 'Next: the Climb, up the Umbra\'s broken stair with Caelum in her head, and then the Swallowing Dark. Thank you for playing this far.');
-      location.reload();
+      await S.ui.page('TO BE CONTINUED', null, 'Next: the Swallowing Dark, the last trial, and what the Eclipse does when she keeps her word. Thank you for playing this far.');
+      setButtons(false); location.reload();
     });
   }
 })(window.SH);

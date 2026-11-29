@@ -590,6 +590,9 @@
       set('hips', 0, side * (0.25 * u - 0.45 * v), 0); set('spine', 0.1, side * (0.4 * u - 0.75 * v), 0); set('chest', 0.05, side * (0.2 * u - 0.4 * v), 0);
       set('hipR', -0.45); set('kneeR', 0.55); set('hipL', 0.35); set('kneeL', 0.3); set('ankR', -0.1); set('ankL', -0.25); lean = 0.14; bob = -0.02 * H;
       if (a.combo === 2) { set('shR', -2.8 + v * 2.6, 0, -0.25); set('shL', -2.8 + v * 2.6, 0, 0.25); set('elR', -0.3); set('elL', -0.3); set('spine', -0.25 + v * 0.7, 0, 0); set('hips', 0, 0, 0); bob = (-0.02 - v * 0.04) * H; }
+    } else if (m === 'air') {   // in the air: knees up, arms out for balance, the gown streaming
+      set('hipR', -0.75); set('kneeR', 1.2); set('hipL', -0.2); set('kneeL', 0.55); set('ankR', 0.3); set('ankL', 0.2);
+      set('shR', -0.3, 0, -0.75); set('shL', -0.5, 0, 0.75); set('elR', -0.5); set('elL', -0.6); set('spine', 0.08); set('neck', -0.1);
     } else if (m === 'roll') {
       roll = k * Math.PI * 2; lift = Math.sin(k * Math.PI) * 0.1 * H;
       set('hipR', -1.9); set('hipL', -1.8); set('kneeR', 2.2); set('kneeL', 2.1); set('shR', -1.2); set('shL', -1.2); set('elR', -1.6); set('elL', -1.6); set('spine', 0.6); set('neck', 0.5);
