@@ -80,18 +80,25 @@ const O=(c,x,y,rx,ry)=>P(()=>g.ellipse(x,y,rx,ry||rx,0,0,7),c);
 const shade=(c,k)=>{const n=parseInt(c.slice(1),16),f=v=>Math.max(0,Math.min(255,Math.round(v*k)));return'#'+[n>>16,n>>8&255,n&255].map(v=>f(v).toString(16).padStart(2,'0')).join('')};
 
 /* ---------- faces ---------- */
+function heart(x,y,s,c){g.fillStyle=c;g.beginPath();g.moveTo(x,y+s*.9);g.bezierCurveTo(x-s*1.4,y,x-s*.9,y-s*1.1,x,y-s*.35);g.bezierCurveTo(x+s*.9,y-s*1.1,x+s*1.4,y,x,y+s*.9);g.fill();g.lineWidth=2.5;g.strokeStyle=K;g.stroke()}
 function eyes(x,y,gap,r,a,look){const bl=a.blink>0&&!a.expr,ex=a.expr;for(const s of[-1,1]){const cx=x+s*gap;
-  if(ex==='laugh'){g.lineWidth=4;g.strokeStyle=K;g.beginPath();g.moveTo(cx-r,y+3);g.lineTo(cx,y-r*.7);g.lineTo(cx+r,y+3);g.stroke()}
+  if(ex==='love'){const p=1+.12*Math.sin(St.t*14);heart(cx,y,r*1.15*p,'#ff4f8b')}
+  else if(ex==='cringe'){g.lineWidth=4;g.strokeStyle=K;g.beginPath();g.moveTo(cx-s*r,y-r*.8);g.lineTo(cx+s*r*.6,y);g.lineTo(cx-s*r,y+r*.8);g.stroke()}
+  else if(ex==='cry'){g.lineWidth=4;g.strokeStyle=K;g.beginPath();g.arc(cx,y+4,r*.9,Math.PI*1.1,Math.PI*1.9);g.stroke();g.fillStyle='rgba(120,190,255,.85)';const k=(St.t*2.2+s*.4)%1;g.fillRect(cx-3,y+5,6,r*1.2+k*16);g.beginPath();g.arc(cx,y+r*1.2+k*16+5,4,0,7);g.fill()}
+  else if(ex==='laugh'){g.lineWidth=4;g.strokeStyle=K;g.beginPath();g.moveTo(cx-r,y+3);g.lineTo(cx,y-r*.7);g.lineTo(cx+r,y+3);g.stroke()}
   else if(bl){g.lineWidth=4;g.strokeStyle=K;g.beginPath();g.moveTo(cx-r,y);g.lineTo(cx+r,y);g.stroke()}
   else{const rr2=ex==='shock'?r*1.35:r;O(a.emo==='high'?'#ffc0c0':'#ffffff',cx,y,rr2,rr2*1.1);g.fillStyle=K;g.beginPath();g.arc(cx+(ex==='side'?-look*rr2*.6:ex==='shock'?0:look*rr2*.4),y+(ex==='roll'?-rr2*.55:1),rr2*(ex==='shock'?.28:.45),0,7);g.fill();
    if(ex==='deadpan'||ex==='side'||(a.emo==='high'&&ex!=='shock')){g.fillStyle=K;g.beginPath();g.arc(cx,y,rr2+1,Math.PI*1.08,Math.PI*1.92);g.closePath();g.fill()}}}
  if(a.emo==='mad'||ex==='mad'){g.lineWidth=5;g.strokeStyle=K;g.beginPath();g.moveTo(x-gap-r,y-r-6);g.lineTo(x-gap+r,y-r);g.moveTo(x+gap+r,y-r-6);g.lineTo(x+gap-r,y-r);g.stroke()}
  if(ex==='shock'){g.lineWidth=4;g.strokeStyle=K;g.beginPath();g.moveTo(x-gap-r,y-r*2);g.lineTo(x-gap+r,y-r*2.3);g.moveTo(x+gap+r,y-r*2);g.lineTo(x+gap-r,y-r*2.3);g.stroke()}}
-function mouth(x,y,w,a){let open=a.talk>0?(.35+.65*Math.abs(Math.sin(a.tp*13)))*a.talk:0,round=0;const ex=a.expr;
+function mouth(x,y,w,a){let open=a.talk>0?(.35+.65*Math.abs(Math.sin(a.tp*13)))*a.talk:0,round=0;const ex=a.expr;if(a.yell&&a.talk>0)w*=1.35;
  if(a.talk>0&&a.vis&&a.vis.length){const f=a.tp*a.vrate,i=Math.floor(f),v=a.vis[Math.min(a.vis.length-1,i)],nx=a.vis[Math.min(a.vis.length-1,i+1)],k=f-i;open=(v[0]+(nx[0]-v[0])*Math.min(1,k*2.2))*a.talk;round=v[1];if(i>=a.vis.length)open=.25*Math.abs(Math.sin(a.tp*9))*a.talk}
  if(round&&open>.08){P(()=>g.ellipse(x,y+1,w*.24,3+open*11,0,0,7),'#6a1828',3);return}
  if(open>.08){P(()=>g.ellipse(x,y,w*.5,3+open*10,0,0,7),'#6a1828',3);g.fillStyle='#e86878';g.beginPath();g.ellipse(x,y+3+open*5,w*.3,open*4,0,0,7);g.fill()}
  else if(ex==='shock'){P(()=>g.ellipse(x,y+2,w*.26,w*.34,0,0,7),'#6a1828',3)}
+ else if(ex==='cringe'){g.lineWidth=4;g.strokeStyle=K;g.beginPath();for(let i=0;i<=6;i++){const px=x-w*.45+i*w*.15,py=y+(i%2?-3:3);i?g.lineTo(px,py):g.moveTo(px,py)}g.stroke()}
+ else if(ex==='cry'){P(()=>g.ellipse(x,y+4,w*.38,5+3*Math.abs(Math.sin(St.t*9)),0,Math.PI,0),'#6a1828',3)}
+ else if(ex==='love'){g.lineWidth=4;g.strokeStyle=K;g.beginPath();g.arc(x,y-7,w*.5,.35,2.8);g.stroke()}
  else if(ex==='laugh'){P(()=>{g.moveTo(x-w*.55,y-4);g.lineTo(x+w*.55,y-4);g.arc(x,y-4,w*.55,0,Math.PI);g.closePath()},'#6a1828',3);R('#ffffff',x-w*.4,y-3,w*.8,4)}
  else{g.lineWidth=4;g.strokeStyle=K;g.beginPath();if(a.emo==='mad'||a.emo==='sad'||ex==='mad')g.arc(x,y+7,w*.4,3.6,5.8);else if(a.emo==='flat'||ex==='deadpan'||ex==='side'||ex==='roll')g.moveTo(x-w*.35,y),g.lineTo(x+w*.35,y);else g.arc(x,y-5,w*.4,.5,2.6);g.stroke()}}
 
@@ -187,7 +194,7 @@ function human(L,a){const s=(L.s||1)*(a.sz||1);g.scale(s,s);const bw=L.w||56,leg
  if(hat==='witch'){B(tc,-hw/2-24,hy+6,hw+48,10,5);P(()=>{g.moveTo(-24,hy+8);g.lineTo(4,hy-56);g.lineTo(16,hy-36);g.lineTo(24,hy+8);g.closePath()},tc)}
  const ex=look*5,ey=hy+34;
  if(!has('shades')){g.fillStyle='rgba(232,96,96,.26)';for(const sd of[-1,1]){g.beginPath();g.ellipse(ex+sd*22,hy+49,8,5,0,0,7);g.fill()}
-  if(!a.expr&&a.emo!=='mad'){g.lineWidth=3.5;g.lineCap='round';g.strokeStyle=shade(L.hc&&L.hair!=='bald'?L.hc:'#584838',.7);for(const sd of[-1,1]){g.beginPath();g.moveTo(ex+sd*6,ey-15);g.quadraticCurveTo(ex+sd*13,ey-19,ex+sd*21,ey-14);g.stroke()}g.lineCap='butt'}}
+  if(!a.expr&&a.emo!=='mad'){g.lineWidth=3.5;g.lineCap='round';g.strokeStyle=shade(L.hc&&L.hair!=='bald'?L.hc:'#584838',.7);const br=(a.brow||0)*(a.talk>0?.6+.4*Math.abs(Math.sin(a.tp*5)):.35),bu=-br*6,bt=a.yell&&a.talk>0?6:0;for(const sd of[-1,1]){g.beginPath();g.moveTo(ex+sd*6,ey-15+bu+bt);g.quadraticCurveTo(ex+sd*13,ey-19+bu,ex+sd*21,ey-14+bu-bt*.6);g.stroke()}g.lineCap='butt'}}
  g.lineWidth=3;g.strokeStyle=shade(L.skin,.62);g.beginPath();g.arc(ex+look*2,hy+45,4,.3,2.6);g.stroke();
  if(has('shades')){B('#181820',ex-26,ey-9,52,17,6)}else eyes(ex,ey,13,9,a,look);
  if(has('glasses')){g.lineWidth=3;g.strokeStyle=K;for(const sd of[-1,1]){g.beginPath();g.arc(ex+sd*13,ey,12,0,7);g.stroke()}}
@@ -236,7 +243,7 @@ eye(L,a){const cy=-150+Math.sin(St.t*2)*6;const cols=['#e83838','#f09828','#f0d8
 };
 function drawActor(a){const L=LOOKS[a.id]||{};g.save();g.translate(Math.round(a.x+a.sx+(a.shk>0?(Math.random()-.5)*9*a.shk:0)),GY+(a.id==='beef'?4:0));g.globalAlpha=a.alpha;
  g.fillStyle='rgba(0,0,0,.22)';g.beginPath();g.ellipse(0,2,L.kind==='shell'?130:L.kind==='neck'?96:44,9,0,0,7);g.fill();
- g.translate(0,-a.oy);if(a.act&&a.act.kind==='spin'){g.translate(0,-70);g.rotate(a.act.t/a.act.dur*12.566);g.translate(0,70)}if(!BIG[L.kind])g.rotate(Math.sin(St.t*1.5+a.ph)*.014+(a.walk?Math.sin(a.wp*12)*.03:0)+(a.talk?Math.sin(a.tp*9)*.02:0));if(!a.walk)g.scale(1,1+.012*Math.sin(St.t*2.2+a.ph*3));const top=L.kind?SPECIAL[L.kind](L,a):human(L,a);g.restore();a.top=GY+top-a.oy;
+ g.translate(0,-a.oy);if(a.act&&a.act.kind==='spin'){g.translate(0,-70);g.rotate(a.act.t/a.act.dur*12.566);g.translate(0,70)}if(!BIG[L.kind])g.rotate(Math.sin(St.t*1.5+a.ph)*.014+(a.walk?Math.sin(a.wp*12)*.03:0)+(a.talk?Math.sin(a.tp*9)*.02:0));if(!a.walk)g.scale(1,1+.012*Math.sin(St.t*2.2+a.ph*3));if(a.sqT>0){const k=a.sqT/.35,w=Math.sin((1-k)*Math.PI*2)*k;g.scale(1+.07*w,1-.1*w)}if(a.expr==='laugh'&&!a.walk&&!BIG[L.kind]){g.translate(0,-Math.abs(Math.sin(St.t*17+a.ph))*5);g.rotate(Math.sin(St.t*9+a.ph)*.03)}if(a.expr==='cringe'&&!BIG[L.kind]){g.translate(-a.face*4,0);g.scale(.96,.96)}const top=L.kind?SPECIAL[L.kind](L,a):human(L,a);g.restore();a.top=GY+top-a.oy;
  if(a.emoIcon&&a.emoT>0){g.save();g.globalAlpha=Math.min(1,a.emoT*3);g.font='bold 40px sans-serif';g.textAlign='center';g.lineWidth=6;g.strokeStyle=K;g.strokeText(a.emoIcon,a.x,a.top-14);g.fillStyle='#fff';g.fillText(a.emoIcon,a.x,a.top-14);g.restore()}}
 
 /* ---------- sets ---------- */
@@ -398,7 +405,7 @@ const VIS=t=>{const out=[],s=String(t||'').toLowerCase().replace(/\([^)]*\)/g,''
 const GEST=t=>{t=String(t||'');const caps=(t.match(/\b[A-Z]{3,}\b/g)||[]).length;if(/\?["']?\s*$/.test(t)||/i don'?t know|who knows|whatever/i.test(t))return'shrug';if(/\bbro\b/i.test(t)&&(caps||/!/.test(t)))return'wide';if(/!["']?\s*$/.test(t)||caps>=2)return'fist';if(/\byou\b|\byour\b|\byou're\b/i.test(t))return'point';return Math.random()<.35?'palms':null};
 /* props that turn up when somebody mentions them: [what the words say, what they hold] */
 const MENTION=[[/\bphone|text(ed|ing)?\b|calling|call me|group chat/i,'phone'],[/\bcoffee|\bdrink\b|\bcup\b|\btea\b|\bslushie/i,'cup'],[/\bbeer|\bshots?\b|\bwine\b|\bbooze/i,'beer'],[/\bplunger|\bclog|\btoilet|\bpipe/i,'plunger'],[/\bwrench|\bfix(ed|ing)?\b|\bvan\b/i,'wrench'],[/\bclipboard|\bform\b|\bfile\b|write(-| )?up|\bpaperwork/i,'clip'],[/\bmoney|\bcash|\bdollars?\b|\bpaid\b|\bbet\b|\$/i,'cash'],[/\bhot dog|\bsandwich|\bpizza|\bcake\b|\bham\b|\bsnack|\bchips\b/i,'food'],[/\bdab\b|\brig\b|\bsesh\b|\bhit\b/i,'rig']];
-St.speak=function(id,text,dur){St.speaker=id;for(const a of St.actors){a.talk=a.id===id?1:0;if(a.id===id&&text){const gk=GEST(text);a.gest=gk?{k:gk,t:Math.min(1.8,(dur||2)*.6),d:Math.min(1.8,(dur||2)*.6)}:null;if(!a.hold||a.tmpHold){const mm=MENTION.find(z=>z[0].test(text));if(mm&&Math.random()<.75){a.hold=mm[1];a.tmpHold=4}}}if(a.id===id){a.tp=0;a.vis=text?VIS(text):null;a.vrate=a.vis?a.vis.length/Math.max(.8,(dur||a.vis.length/9)):0}}};
+St.speak=function(id,text,dur){St.speaker=id;for(const a of St.actors){a.talk=a.id===id?1:0;if(a.id===id&&text){const gk=GEST(text);a.gest=gk?{k:gk,t:Math.min(1.8,(dur||2)*.6),d:Math.min(1.8,(dur||2)*.6)}:null;if(!a.hold||a.tmpHold){const mm=MENTION.find(z=>z[0].test(text));if(mm&&Math.random()<.75){a.hold=mm[1];a.tmpHold=4}}}if(a.id===id){a.tp=0;a.vis=text?VIS(text):null;{const tx=text||'',up=(tx.match(/[A-Z]/g)||[]).length,lo=(tx.match(/[a-z]/g)||[]).length;a.yell=up>14&&up>lo*1.4;a.brow=a.yell?-1:/\?\s*$/.test(tx)?1:/!\s*$/.test(tx)?.7:/\.\.\./.test(tx)?-.4:0;if(a.yell){a.shk=Math.max(a.shk,.5);a.sqT=.3}}a.vrate=a.vis?a.vis.length/Math.max(.8,(dur||a.vis.length/9)):0}}};
 St.hush=function(){St.speaker=null;for(const a of St.actors)a.talk=0};
 St.emote=function(id,icon,emo){const a=St.actors.find(q=>q.id===id);if(a){a.emoIcon=icon;a.emoT=1.4;if(emo!==undefined)a.emo=emo}};
 St.react=function(icon){for(const a of St.actors)if(a.id!==St.speaker&&Math.random()<.6){a.emoIcon=icon;a.emoT=1.2}};
@@ -410,7 +417,7 @@ St.tick=function(dt){St.t+=dt;{const b=St.booth;b.k+=((b.on?1:0)-b.k)*Math.min(1
   if(a.szT){a.sz=(a.sz||1)+(a.szT-(a.sz||1))*Math.min(1,dt*3)}if(a.up){a.vy=560+1500*dt;if(a.oy>640)a.gone=true}a.vy-=1500*dt;a.oy=Math.max(0,a.oy+a.vy*dt);if(a.oy===0)a.vy=0;a.sx+=((a.talk&&!a.walk?a.face*16:0)-a.sx)*Math.min(1,dt*6);a.shk=Math.max(0,a.shk-dt);
   if(a.gest)a.gest.t-=dt;if(a.tmpHold){a.tmpHold-=dt;if(a.tmpHold<=0){a.tmpHold=0;a.hold=null}}
   if(sp&&sp!==a&&!a.walk){a.nt=(a.nt===undefined?1+Math.random()*3:a.nt)-dt;if(a.nt<0){a.nod=.45;a.nt=2.5+Math.random()*4.5}}a.nod=Math.max(0,(a.nod||0)-dt);a.nodK=a.nod>0?Math.sin((.45-a.nod)/.45*Math.PI*2):0;
-  if(a.talk)a.tp+=dt;a.bt-=dt;if(a.bt<0){a.blink=.12;a.bt=1.5+Math.random()*3.5}a.blink-=dt;a.emoT-=dt;if(a.expr){a.exprT-=dt;if(a.exprT<=0)a.expr=''}if(a.leaving&&!a.walk)a.gone=true}
+  if(a.talk)a.tp+=dt;a.bt-=dt;if(a.bt<0){a.blink=.12;a.bt=1.5+Math.random()*3.5}a.blink-=dt;a.emoT-=dt;a.sqT=Math.max(0,(a.sqT||0)-dt);if(a.expr!==a.lastExpr){if(a.expr)a.sqT=.35;a.lastExpr=a.expr}if(a.expr==='laugh'&&a.exprT>.3&&Math.random()<dt*5&&a.top){for(const s of[-1,1])St.parts.push({x:a.x+s*16,y:a.top+64,vx:s*(60+Math.random()*60),vy:-120-Math.random()*60,life:.6,r:3.5,c:'#9fd4ff'})}if(a.expr){a.exprT-=dt;if(a.exprT<=0)a.expr=''}if(a.leaving&&!a.walk)a.gone=true}
  St.actors=St.actors.filter(a=>!a.gone);
  /* camera: hard cuts to a framed shot, then a slow push in while it holds */
  const c=St.cam,T=c.t||{x:W/2,y:H/2,z:1,rot:0};if(T.follow){const f=St.actors.find(a=>a.id===T.follow);if(f&&T.type!=='two')T.x=f.x}
@@ -432,6 +439,7 @@ St.shot=function(type,id,id2){const a=St.actors.find(q=>q.id===id),b=St.actors.f
 St.reaction=function(expr,icon){const l=St.actors.filter(a=>a.id!==St.speaker&&!a.leaving&&!a.walk);if(!l.length)return null;const reg=l.filter(a=>!(LE.CAST[a.id]||{}).guest),a=(reg.length?reg:l)[Math.floor(Math.random()*(reg.length?reg:l).length)];
  a.expr=expr;a.exprT=1.6;if(icon){a.emoIcon=icon;a.emoT=1.1}return a.id};
 St.hop=function(id,pw){const a=St.actors.find(q=>q.id===id);if(a&&a.oy===0)a.vy=pw||330};
+St.crackup=function(){let i=0;for(const a of St.actors)if(a.id!==St.speaker&&!a.walk&&!a.leaving){const d=i++*.12+Math.random()*.1;setTimeout(()=>{a.expr=Math.random()<.85?'laugh':'cry';a.exprT=1.8+Math.random()*.6;if(a.oy===0)a.vy=180+Math.random()*140;if(Math.random()<.35&&!a.act)St.act(a.id,'clap')},d*1000)}};
 St.gasp=function(){for(const a of St.actors)if(a.id!==St.speaker&&!a.walk){a.expr='shock';a.exprT=1.4;if(a.oy===0)a.vy=260+Math.random()*120}};
 St.bounce=function(){for(const a of St.actors)if(a.id!==St.speaker&&!a.walk&&Math.random()<.6&&a.oy===0)a.vy=150+Math.random()*120};
 St.rage=function(id){const a=St.actors.find(q=>q.id===id);if(a){a.shk=2.2;a.expr='mad';a.exprT=4}};

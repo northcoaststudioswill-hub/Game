@@ -101,6 +101,24 @@ Fans now post about ice cream runs and June's crash-outs.
 - **Scene moves:** 13 more (27 in total): Sav's next track, Channel 9 walks in, Saphhy rage mode, Mort's timeline, Trish texts Diane, Beef barks at nothing, Kyron questions a number, Hal and Nigel argue, Zeke's hotfix, a knock (Dale), the lights flicker, somebody spills a rumour, the Mayor calls Zeke.
 - Registered in the engine lists, meta `SEGQ`/`SEGN`/cases/`POST`, and the `JING` table.
 
+## Pass 52 - relationship map, June's crash-outs, better animation
+
+- **Who likes whom** (top of the Cast tab): a ring of the 12 people with the strongest feelings, with lines between them. Green means friends, pink means enemies, a thicker line is stronger, and a dashed line changed last episode. Tapping a name highlights that person's lines and lists how they feel about everyone. Below the ring, "Biggest shifts this season" lists up to six pairs.
+  - Data: `S.rel` plus two snapshots taken at episode start in the engine: `S.relLast` (before this episode) and `S.relSeason` (at season start).
+- **June's crash-outs** (`src/june2.js`, using `LE.CRASH` from `extra.js`):
+  - 10 more rude encounters: the diner, scratch tickets, foot phone, line cutter, face tomato, scooter kid, boat on her car, the internet robot, "well actually", the left-turn honker.
+  - More sweet openers, after-beats, and witnesses (Mayor, Kyron, Sav, Bobby).
+  - New event **JUNE'S ERRAND DAY** (`errands`): three of six errands, each one escalating.
+  - New scene button "Somebody's rude to June".
+  - Each season's plan now includes one of crashout or errands. Over 144 episodes she crashes out about 15 times (it was 4).
+- **Animation:**
+  - Eyebrows move while a character talks: up for questions and exclamations, down for trailing off.
+  - Lines mostly in capitals are yelled: knitted brows, a wider mouth, a shake and a squash.
+  - Squash and stretch whenever an expression changes.
+  - Laughing bodies bounce and throw tears.
+  - New expressions: love (pulsing heart eyes), cry (streaming tears, wailing mouth), cringe (squeezed eyes, wavy mouth, shrinking away).
+  - Big laughs set off `St.crackup`: the whole room loses it in turn and some people clap. Boos make someone cringe, and awws give heart eyes or tears.
+
 ## Interface
 
 **Pass 50, chosen on decision cards: smarter buttons, refinement, more Brick and Zeke.**
