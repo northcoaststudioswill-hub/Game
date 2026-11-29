@@ -79,6 +79,7 @@ function runMinigame(id, seats, label) {
     };
     function start() {
       const g = M.create(seats, teams); window.__g = g; playMusic('mini');
+      addRoom(g.world, { soap: 'sink', vacuum: 'cool', glue: 'cool', fan: 'cool', mug: 'sunset', joust: 'sunset', sling: 'sunset' }[id] || 'warm');
       setWorld(g.world);
       let cd = TEST ? 0.1 : 3, lastN = 4, end = 0;
       scene = {
@@ -169,24 +170,57 @@ function winnerScreen(p) {
 
 // ---- title and join ----
 const TURN_CHOICES = [10, 15, 20, 25];
+let TITLEW = null;
+function titleWorld() {
+  if (TITLEW) return TITLEW;
+  const w = makeWorld({ bg: '#1a0f08', camPos: [0, 3.3, 12.5], look: [0, 2.5, 0], fov: 38, shadowBox: 9, sunPos: [3, 12, 9], sun: 1.3, hemi: 0.35, rim: 2.2 });
+  addRoom(w, 'warm');
+  const wood = mat('#8a5a32', { r: 0.45, cc: 0.4, map: woodTex('#8a5a32', 'rgba(50,25,10,0.35)', [3, 1]) });
+  mk(roundedBox(14, 0.45, 3.2, 0.1), wood, 0, -0.22, 0.2, w.scene);
+  mk(roundedBox(12, 0.35, 2.2, 0.1), wood, 0, 1.95, -0.9, w.scene);
+  for (const sx of [-1, 1]) mk(roundedBox(0.35, 2.3, 2.2, 0.08), wood, sx * 6, 0.9, -0.9, w.scene);
+  mk(roundedBox(12.4, 4.6, 0.3, 0.1), mat('#5a3a22', { r: 0.6, map: woodTex('#5a3a22', 'rgba(30,15,5,0.4)', [3, 1]) }), 0, 1.9, -2.1, w.scene);
+  // the sign
+  const sign = new THREE.Group(); sign.position.set(0, 5.4, -0.6); w.scene.add(sign);
+  const face = canvasTex(1024, 256, (x, W2, H2) => {
+    const g = x.createLinearGradient(0, 0, 0, H2); g.addColorStop(0, '#f6d78a'); g.addColorStop(1, '#d9a24e'); x.fillStyle = g; x.fillRect(0, 0, W2, H2);
+    let fs = 150; x.font = `900 ${fs}px ${FONT}`; while (x.measureText('DRAWERBOUND').width > W2 - 90) { fs -= 4; x.font = `900 ${fs}px ${FONT}`; }
+    x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round';
+    x.lineWidth = 26; x.strokeStyle = '#3a2210'; x.strokeText('DRAWERBOUND', W2 / 2, H2 / 2 + 8);
+    const tg = x.createLinearGradient(0, 40, 0, 200); tg.addColorStop(0, '#fff3c0'); tg.addColorStop(0.5, '#ffd24a'); tg.addColorStop(1, '#ff9a2e'); x.fillStyle = tg; x.fillText('DRAWERBOUND', W2 / 2, H2 / 2 + 8);
+  });
+  const sm = mat('#c98a4a', { r: 0.5, cc: 0.6 });
+  mk(roundedBox(9.2, 2.3, 0.45, 0.05), [sm, sm, sm, sm, mat('#ffffff', { map: face, r: 0.35, cc: 0.8 }), sm], 0, 0, 0, sign);
+  for (const sx of [-1, 1]) mk(new THREE.CylinderGeometry(0.02, 0.02, 3, 6), mat('#3a2a1a'), sx * 3.8, 2.6, 0, sign);
+  const spot = new THREE.SpotLight('#ffe2b0', 160, 30, 0.6, 0.5, 1.4); spot.position.set(0, 11, 7); spot.target.position.set(0, 1.2, -0.5); spot.castShadow = true; spot.shadow.mapSize.set(1024, 1024); w.scene.add(spot); w.scene.add(spot.target);
+  w.toys = CAST.map((c, i) => { const t = makeToy(c.id); const top = i >= 6, k = i % 6; t.root.position.set(-4.5 + k * 1.8, top ? 2.12 : 0, top ? -0.9 : 0.6); t.root.scale.setScalar(top ? 0.95 : 1.05); w.scene.add(t.root); return t; });
+  w.sign = sign;
+  w.tick = dt => {
+    sign.position.y = 5.4 + Math.sin(T * 1.3) * 0.12; sign.rotation.z = Math.sin(T * 0.9) * 0.025;
+    w.toys.forEach((t, i) => {
+      const dancing = (T * 0.6 + i * 0.83) % 6 < 1.4;
+      setMood(t, dancing ? 'big' : i % 3 ? 'happy' : 'cat');
+      toyTick(t, dt, { face: Math.sin(T * 0.5 + i) * 0.25, cheer: dancing, look: [Math.sin(T * 0.7 + i) * 0.6, 0] });
+      t.root.position.y = i >= 6 ? 2.12 : 0;
+      if (dancing) danceTick(t, DANCE[t.id]);
+    });
+  };
+  return (TITLEW = w);
+}
 function titleScreen() {
   playMusic('title');
   return new Promise(res => {
     let t = 0;
+    setWorld(titleWorld());
     scene = {
       update(dt) {
         t += dt;
-        useStage(CAST.map((c, i) => {
-          const a = T * 0.35 + i * Math.PI * 2 / CAST.length;
-          return { id: c.id, p: new THREE.Vector3(Math.cos(a) * 4.2, 0, -1.2 + Math.sin(a) * 2.2), walk: true, yaw: a + Math.PI, scale: 0.95, mood: i % 3 ? 'happy' : 'big' };
-        }));
         if (t > 0.3 && (anyDevPressed('ap') || anyDevPressed('sp'))) { sfx('ok'); res(); }
       },
       draw() {
-        txt('DRAWERBOUND', W / 2, 120, 100, '#ffe680', 'center', 16);
-        txt('A party board game for up to 4. The most-loved thing gets out of the drawer.', W / 2, 190, 22, '#fff4e0', 'center', 5);
-        if ((T * 2) % 2 < 1.4) txt('Press A on a controller (or Space / Enter) to start', W / 2, 660, 26, '#fff', 'center', 6);
-        txt('M mutes the music', W / 2, 700, 15, '#e9dcc2', 'center', 3);
+        txt('A party board game for up to 4. The most-loved thing gets out of the drawer.', W / 2, 628, 22, '#fff4e0', 'center', 5);
+        if ((T * 2) % 2 < 1.4) txt('Press A on a controller (or Space / Enter) to start', W / 2, 668, 26, '#ffe680', 'center', 6);
+        txt('M mutes the music', W / 2, 702, 15, '#e9dcc2', 'center', 3);
       },
     };
   });

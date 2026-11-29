@@ -241,3 +241,13 @@ Will asked for a round of visuals with no new features. His picks: fix parts tha
   - **Bug:** shell shine, and its side legs moved to sit on the shell.
 - **Panels:** every panel is now a sticker: a soft drop shadow, a white die-cut border, the coloured edge and a glossy top.
 - **Squash and stretch:** toys stretch while moving fast up or down, squash harder when they land on the board, and squash on minigame landings based on how hard they hit.
+
+## v1.2: second graphics pass (Nov 29)
+
+Will's picks: rim light and shine, fix stretched wood, room backdrops, a title screen glow-up, dust that settles. Looks only, no new features.
+
+- **Rim light and shine:** every 3D scene has a warm back light, so toys get a bright outline glow. Toy plastic is glossier (stronger, sharper clear coat).
+- **Wood fixed:** rounded boxes map textures flat per face, so wood grain no longer smears at the edges and printed faces (signs, book spines) stay sharp. The Joust table uses a top-down wood map.
+- **Room backdrops:** every minigame sits inside a softly blurred room (a window glow, a lamp, shelves of clutter) instead of an empty void, with a mood per game: warm, cool (Vacuum, Glue, Fan), sink blue (Soap), sunset (Mug, Joust, Slingshot).
+- **Title screen:** a big wooden 3D sign with the DRAWERBOUND logo hangs over a lit two-tier shelf with all 12 toys. They glance around and take turns doing their victory dances, under a spotlight with the room glowing behind.
+- **Dust that settles:** dust from landings, slams and hits drifts out, slows, sinks, flattens on the ground and fades, instead of popping and vanishing. Glowing sparks and coins still burst as before.

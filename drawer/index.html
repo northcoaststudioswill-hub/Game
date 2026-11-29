@@ -345,6 +345,8 @@ function mk(geo, material, x = 0, y = 0, z = 0, parent = null, shadow = true) {
   if (parent) parent.add(m); return m;
 }
 // a box with round edges and smooth normals
+// top-down UVs for flat-topped shapes (tables, saucers) so textures aren't pinched to the middle
+function planarUV(g, size) { const p = g.attributes.position, uv = g.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / size + 0.5, p.getZ(i) / size + 0.5); uv.needsUpdate = true; return g; }
 function roundedBox(w, h, d, r, seg = 3) {
   r = Math.min(r, w / 2 - 0.001, h / 2 - 0.001, d / 2 - 0.001);
   const g = new THREE.BoxGeometry(w, h, d, seg * 2, seg * 2, seg * 2), p = g.attributes.position, n = g.attributes.normal;
@@ -359,7 +361,13 @@ function roundedBox(w, h, d, r, seg = 3) {
     if (off.lengthSq() > 1e-9) { off.normalize(); n.setXYZ(i, off.x, off.y, off.z); v.copy(c).addScaledVector(off, r); }
     p.setXYZ(i, v.x, v.y, v.z);
   }
-  p.needsUpdate = true; n.needsUpdate = true; return g;
+  p.needsUpdate = true; n.needsUpdate = true;
+  const uv = g.attributes.uv;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i), ax = Math.abs(n.getX(i)), ay = Math.abs(n.getY(i)), az = Math.abs(n.getZ(i));
+    if (ay >= ax && ay >= az) uv.setXY(i, x / w + 0.5, (n.getY(i) > 0 ? -z : z) / d + 0.5); else if (ax >= az) uv.setXY(i, (n.getX(i) > 0 ? -z : z) / d + 0.5, y / h + 0.5); else uv.setXY(i, (n.getZ(i) > 0 ? x : -x) / w + 0.5, y / h + 0.5);
+  }
+  uv.needsUpdate = true; return g;
 }
 const GEO = {
   sphere: new THREE.SphereGeometry(1, 28, 20),
@@ -416,10 +424,31 @@ function makeWorld(o = {}) {
   sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03; sun.shadow.radius = 5;
   scene.add(sun); scene.add(sun.target);
   const fill = new THREE.DirectionalLight('#bcd4ff', 0.35); fill.position.set(-8, 6, -6); scene.add(fill);
+  const rim = new THREE.DirectionalLight(o.rimCol || '#ffe6c4', o.rim ?? 1.5); rim.position.set(-5, 7, -14); scene.add(rim);
   const camera = new THREE.PerspectiveCamera(o.fov || 40, W / H, 0.1, 300);
   const w = { scene, camera, sun, hemi, puffs: new Puffs(scene), cam: { pos: new THREE.Vector3(...(o.camPos || [0, 14, 12])), look: new THREE.Vector3(...(o.look || [0, 0, 0])) }, tick: null };
   camera.position.copy(w.cam.pos); camera.lookAt(w.cam.look);
   return w;
+}
+function roomTex(mood) {
+  const M = { warm: ['#5a3a24', '#c98a4a', '#ffe0a0'], cool: ['#2c3a4a', '#6f8fae', '#dff0ff'], sink: ['#3f6a78', '#9fd0dc', '#ffffff'], sunset: ['#4a2430', '#d0704a', '#ffd08a'] }[mood] || ['#5a3a24', '#c98a4a', '#ffe0a0'];
+  return canvasTex(1024, 256, (x, w, h) => {
+    const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, M[0]); g.addColorStop(0.65, M[1]); g.addColorStop(1, M[0]); x.fillStyle = g; x.fillRect(0, 0, w, h);
+    x.filter = 'blur(10px)';
+    x.fillStyle = M[2]; x.globalAlpha = 0.85; x.fillRect(w * 0.12, h * 0.12, w * 0.14, h * 0.45); x.fillRect(w * 0.62, h * 0.1, w * 0.12, h * 0.4);
+    x.globalAlpha = 0.6; const lg = x.createRadialGradient(w * 0.42, h * 0.3, 2, w * 0.42, h * 0.3, 70); lg.addColorStop(0, '#fff6d0'); lg.addColorStop(1, 'rgba(255,240,200,0)'); x.fillStyle = lg; x.fillRect(w * 0.3, 0, w * 0.25, h * 0.7);
+    x.globalAlpha = 0.5; for (let i = 0; i < 16; i++) { x.fillStyle = ['#2a1a10', '#6a3a24', '#3d6fc0', '#c8423a', '#3f9a55', '#d9a52a'][i % 6]; const bx = (i * 97) % w, bh = 30 + (i * 37) % 60; x.fillRect(bx, h * 0.72 - bh, 18 + (i * 13) % 40, bh); }
+    x.globalAlpha = 0.7; x.fillStyle = M[0]; x.fillRect(0, h * 0.72, w, h * 0.28);
+    x.filter = 'none'; x.globalAlpha = 1;
+  });
+}
+function addRoom(world, mood = 'warm') {
+  const cyl = new THREE.Mesh(new THREE.CylinderGeometry(48, 48, 34, 48, 1, true), new THREE.MeshBasicMaterial({ map: roomTex(mood), side: THREE.BackSide, fog: false }));
+  cyl.position.y = 6; world.scene.add(cyl);
+  const tint = { warm: '#2a1a0e', cool: '#1a222c', sink: '#5d8a96', sunset: '#3a1c20' }[mood];
+  world.scene.background = new THREE.Color(tint);
+  if (world.scene.fog) world.scene.fog.color = new THREE.Color(tint);
+  return cyl;
 }
 function render3d(dt) {
   if (!WORLD) { R3.setClearColor('#1a120c'); R3.clear(); return; }
@@ -457,7 +486,8 @@ class Puffs {
       const m = new THREE.Mesh(GEO.sphereLo, new THREE.MeshStandardMaterial({ color: o.col || '#f3e6d0', transparent: true, opacity: 0.9, roughness: 1, emissive: o.glow || '#000000' }));
       const a = rand(0, Math.PI * 2), sp = rand(0.4, 1) * (o.spread || 2);
       m.position.copy(pos); const s = (o.size || 0.18) * rand(0.6, 1.3); m.scale.setScalar(s);
-      m.userData = { vx: Math.cos(a) * sp, vz: Math.sin(a) * sp, vy: rand(0.3, 1) * (o.up ?? 1.5), life: o.life || 0.6, t: 0, s, grow: o.grow ?? 1.6, grav: o.grav ?? -3 };
+      const settle = o.settle ?? !o.glow;
+      m.userData = { vx: Math.cos(a) * sp, vz: Math.sin(a) * sp, vy: rand(0.3, 1) * (o.up ?? 1.5), life: (o.life || 0.6) * (settle ? 2.2 : 1), t: 0, s, grow: o.grow ?? 1.6, grav: o.grav ?? -3, settle, floor: pos.y - 0.28, drag: settle ? 2.2 : 0 };
       this.scene.add(m); this.list.push(m);
     }
   }
@@ -465,8 +495,18 @@ class Puffs {
     this.list = this.list.filter(m => {
       const u = m.userData; u.t += dt;
       if (u.t >= u.life) { this.scene.remove(m); m.material.dispose(); return false; }
-      u.vy += u.grav * dt; m.position.x += u.vx * dt; m.position.y += u.vy * dt; m.position.z += u.vz * dt;
-      const k = u.t / u.life; m.scale.setScalar(u.s * (1 + k * u.grow)); m.material.opacity = 0.9 * (1 - k);
+      const k = u.t / u.life;
+      if (u.settle) {
+        const dr = Math.exp(-u.drag * dt); u.vx *= dr; u.vz *= dr;
+        u.vy = u.vy * dr + (u.grav < 0 ? -1.2 : u.grav) * dt;
+        m.position.x += u.vx * dt; m.position.y += u.vy * dt; m.position.z += u.vz * dt;
+        if (m.position.y < u.floor) { m.position.y = u.floor; u.vy = 0; u.vx *= 0.9; u.vz *= 0.9; u.landed = true; }
+        const gr = 1 + Math.min(k * 3, 1) * u.grow * 0.8;
+        m.scale.set(u.s * gr, u.s * gr * (u.landed ? 0.45 : 1), u.s * gr); m.material.opacity = 0.75 * (1 - k * k);
+      } else {
+        u.vy += u.grav * dt; m.position.x += u.vx * dt; m.position.y += u.vy * dt; m.position.z += u.vz * dt;
+        m.scale.setScalar(u.s * (1 + k * u.grow)); m.material.opacity = 0.9 * (1 - k);
+      }
       return true;
     });
   }
@@ -699,6 +739,7 @@ function makeToy(id, look) {
   BUILD[id](t);
   root.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
   if (look) applyLook(t, look);
+  root.traverse(o => { if (!o.isMesh) return; for (const m of Array.isArray(o.material) ? o.material : [o.material]) { if (m.isMeshPhysicalMaterial && !m.transparent && !m.userData.shiny) { m.clearcoat = Math.max(m.clearcoat, 0.75); m.clearcoatRoughness = 0.12; m.roughness = Math.min(m.roughness, 0.55); m.userData.shiny = true; } } });
   for (let i = 0; i < 40; i++) toyTick(t, 1 / 60, {});
   return t;
 }
@@ -2171,7 +2212,7 @@ MINIS.joust = {
     seats.forEach((s, i) => { const a = Math.PI / 4 + i * 2 * Math.PI / n; const u = makeRunner(s, CX + Math.cos(a) * 220, CY + Math.sin(a) * 220); u.face = [-Math.cos(a), -Math.sin(a)]; u.r = 30; g.us.push(u); });
     g.us.forEach(u => u.dashCd = 1.5);
     world.scene.add(floorPlane(90, 90, woodTex('#5a3a22', 'rgba(30,15,5,0.45)', [9, 9]), -4));
-    mk(roundCyl(R * S3, 0.5, 0.18, 72), mat('#b5793f', { r: 0.4, cc: 0.6, map: woodTex('#b5793f', 'rgba(80,40,15,0.35)', [2, 2]) }), 0, -0.25, 0, world.scene);
+    mk(planarUV(roundCyl(R * S3, 0.5, 0.18, 72), R * S3 * 2), mat('#c58a50', { r: 0.4, cc: 0.6, map: woodTex('#c58a50', 'rgba(80,40,15,0.3)', [1, 1]) }), 0, -0.25, 0, world.scene);
     addToys(g, 1.15);
     const rolls = g.us.map(u => { const grp = new THREE.Group(); const wheel = new THREE.Group(); grp.add(wheel); mk(new THREE.TorusGeometry(0.48, 0.2, 14, 32), mat('#e9dcc0', { r: 0.3, cc: 0.8 }), 0, 0, 0, wheel); mk(new THREE.TorusGeometry(0.3, 0.05, 8, 24), mat(COLORS[u.seat], { r: 0.4 }), 0, 0, 0.1, wheel); world.scene.add(grp); return { grp, wheel, spin: 0 }; });
     const ai = u => {
@@ -3296,6 +3337,7 @@ function runMinigame(id, seats, label) {
     };
     function start() {
       const g = M.create(seats, teams); window.__g = g; playMusic('mini');
+      addRoom(g.world, { soap: 'sink', vacuum: 'cool', glue: 'cool', fan: 'cool', mug: 'sunset', joust: 'sunset', sling: 'sunset' }[id] || 'warm');
       setWorld(g.world);
       let cd = TEST ? 0.1 : 3, lastN = 4, end = 0;
       scene = {
@@ -3386,24 +3428,57 @@ function winnerScreen(p) {
 
 // ---- title and join ----
 const TURN_CHOICES = [10, 15, 20, 25];
+let TITLEW = null;
+function titleWorld() {
+  if (TITLEW) return TITLEW;
+  const w = makeWorld({ bg: '#1a0f08', camPos: [0, 3.3, 12.5], look: [0, 2.5, 0], fov: 38, shadowBox: 9, sunPos: [3, 12, 9], sun: 1.3, hemi: 0.35, rim: 2.2 });
+  addRoom(w, 'warm');
+  const wood = mat('#8a5a32', { r: 0.45, cc: 0.4, map: woodTex('#8a5a32', 'rgba(50,25,10,0.35)', [3, 1]) });
+  mk(roundedBox(14, 0.45, 3.2, 0.1), wood, 0, -0.22, 0.2, w.scene);
+  mk(roundedBox(12, 0.35, 2.2, 0.1), wood, 0, 1.95, -0.9, w.scene);
+  for (const sx of [-1, 1]) mk(roundedBox(0.35, 2.3, 2.2, 0.08), wood, sx * 6, 0.9, -0.9, w.scene);
+  mk(roundedBox(12.4, 4.6, 0.3, 0.1), mat('#5a3a22', { r: 0.6, map: woodTex('#5a3a22', 'rgba(30,15,5,0.4)', [3, 1]) }), 0, 1.9, -2.1, w.scene);
+  // the sign
+  const sign = new THREE.Group(); sign.position.set(0, 5.4, -0.6); w.scene.add(sign);
+  const face = canvasTex(1024, 256, (x, W2, H2) => {
+    const g = x.createLinearGradient(0, 0, 0, H2); g.addColorStop(0, '#f6d78a'); g.addColorStop(1, '#d9a24e'); x.fillStyle = g; x.fillRect(0, 0, W2, H2);
+    let fs = 150; x.font = `900 ${fs}px ${FONT}`; while (x.measureText('DRAWERBOUND').width > W2 - 90) { fs -= 4; x.font = `900 ${fs}px ${FONT}`; }
+    x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round';
+    x.lineWidth = 26; x.strokeStyle = '#3a2210'; x.strokeText('DRAWERBOUND', W2 / 2, H2 / 2 + 8);
+    const tg = x.createLinearGradient(0, 40, 0, 200); tg.addColorStop(0, '#fff3c0'); tg.addColorStop(0.5, '#ffd24a'); tg.addColorStop(1, '#ff9a2e'); x.fillStyle = tg; x.fillText('DRAWERBOUND', W2 / 2, H2 / 2 + 8);
+  });
+  const sm = mat('#c98a4a', { r: 0.5, cc: 0.6 });
+  mk(roundedBox(9.2, 2.3, 0.45, 0.05), [sm, sm, sm, sm, mat('#ffffff', { map: face, r: 0.35, cc: 0.8 }), sm], 0, 0, 0, sign);
+  for (const sx of [-1, 1]) mk(new THREE.CylinderGeometry(0.02, 0.02, 3, 6), mat('#3a2a1a'), sx * 3.8, 2.6, 0, sign);
+  const spot = new THREE.SpotLight('#ffe2b0', 160, 30, 0.6, 0.5, 1.4); spot.position.set(0, 11, 7); spot.target.position.set(0, 1.2, -0.5); spot.castShadow = true; spot.shadow.mapSize.set(1024, 1024); w.scene.add(spot); w.scene.add(spot.target);
+  w.toys = CAST.map((c, i) => { const t = makeToy(c.id); const top = i >= 6, k = i % 6; t.root.position.set(-4.5 + k * 1.8, top ? 2.12 : 0, top ? -0.9 : 0.6); t.root.scale.setScalar(top ? 0.95 : 1.05); w.scene.add(t.root); return t; });
+  w.sign = sign;
+  w.tick = dt => {
+    sign.position.y = 5.4 + Math.sin(T * 1.3) * 0.12; sign.rotation.z = Math.sin(T * 0.9) * 0.025;
+    w.toys.forEach((t, i) => {
+      const dancing = (T * 0.6 + i * 0.83) % 6 < 1.4;
+      setMood(t, dancing ? 'big' : i % 3 ? 'happy' : 'cat');
+      toyTick(t, dt, { face: Math.sin(T * 0.5 + i) * 0.25, cheer: dancing, look: [Math.sin(T * 0.7 + i) * 0.6, 0] });
+      t.root.position.y = i >= 6 ? 2.12 : 0;
+      if (dancing) danceTick(t, DANCE[t.id]);
+    });
+  };
+  return (TITLEW = w);
+}
 function titleScreen() {
   playMusic('title');
   return new Promise(res => {
     let t = 0;
+    setWorld(titleWorld());
     scene = {
       update(dt) {
         t += dt;
-        useStage(CAST.map((c, i) => {
-          const a = T * 0.35 + i * Math.PI * 2 / CAST.length;
-          return { id: c.id, p: new THREE.Vector3(Math.cos(a) * 4.2, 0, -1.2 + Math.sin(a) * 2.2), walk: true, yaw: a + Math.PI, scale: 0.95, mood: i % 3 ? 'happy' : 'big' };
-        }));
         if (t > 0.3 && (anyDevPressed('ap') || anyDevPressed('sp'))) { sfx('ok'); res(); }
       },
       draw() {
-        txt('DRAWERBOUND', W / 2, 120, 100, '#ffe680', 'center', 16);
-        txt('A party board game for up to 4. The most-loved thing gets out of the drawer.', W / 2, 190, 22, '#fff4e0', 'center', 5);
-        if ((T * 2) % 2 < 1.4) txt('Press A on a controller (or Space / Enter) to start', W / 2, 660, 26, '#fff', 'center', 6);
-        txt('M mutes the music', W / 2, 700, 15, '#e9dcc2', 'center', 3);
+        txt('A party board game for up to 4. The most-loved thing gets out of the drawer.', W / 2, 628, 22, '#fff4e0', 'center', 5);
+        if ((T * 2) % 2 < 1.4) txt('Press A on a controller (or Space / Enter) to start', W / 2, 668, 26, '#ffe680', 'center', 6);
+        txt('M mutes the music', W / 2, 702, 15, '#e9dcc2', 'center', 3);
       },
     };
   });

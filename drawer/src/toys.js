@@ -226,6 +226,7 @@ function makeToy(id, look) {
   BUILD[id](t);
   root.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
   if (look) applyLook(t, look);
+  root.traverse(o => { if (!o.isMesh) return; for (const m of Array.isArray(o.material) ? o.material : [o.material]) { if (m.isMeshPhysicalMaterial && !m.transparent && !m.userData.shiny) { m.clearcoat = Math.max(m.clearcoat, 0.75); m.clearcoatRoughness = 0.12; m.roughness = Math.min(m.roughness, 0.55); m.userData.shiny = true; } } });
   for (let i = 0; i < 40; i++) toyTick(t, 1 / 60, {});
   return t;
 }
