@@ -185,6 +185,16 @@ Will asked for characters that look three-dimensional in the 2D world, and anima
 - **What a choice did is paper from her journal:** a slip in the world's lettering, two at most, a few seconds each.
 - **No lamps as decoration.** Where a street would hang lanterns, Starhaven hangs names on paper slips.
 
+## 7g. Ink, colour and shine (v0.18.0)
+
+- **Value order: light behind, dark in front.** Each backdrop takes the colour of its air (`AIR` in draw.js); the
+  playable ground stays dark and crisp; the dark overlay is light enough that it never flattens the whole frame.
+- **Ink on the world, not only on people.** Every edge of the ground that meets the air is a wavering pen line;
+  every top a lip of light in the place's colour; the stone deepens away from the air (`inkEdges`).
+- **Shine** comes from a cheap glow pass (`bloom`), not from more highlights painted on.
+- **Paper and grade** are applied by the browser (CSS over the canvas), so they cost a phone almost nothing.
+  Picture > Smooth removes them along with the glow.
+
 ## 8. How it is organised in code
 
 - `src/actors.js`: the actor system. One definition per character: skeleton proportions, palette, costume layers,

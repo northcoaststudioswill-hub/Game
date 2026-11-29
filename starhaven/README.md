@@ -31,11 +31,14 @@ link Will has. Hold your phone either way up.
 Between chapters there are **evenings**: choose who to spend the night with (Caelum, Garrick, Iris or Thane) for scenes,
 gifts and bond hearts.
 
-## Playtest build: v0.17.0 (Nov 28, 2026)
+## Playtest build: v0.18.0 (Nov 29, 2026)
 
-The newest build: [`releases/v0.17.0/`](releases/v0.17.0/RELEASE-NOTES.md), with `starhaven-v0.17.0-share.zip` to send.
-Smoother on phones and a real run: Wren's run cycle rebuilt, less drawing work per frame, a slow-device fallback that
-works on phones, and Picture and Show frame rate settings.
+The newest build: [`releases/v0.18.0/`](releases/v0.18.0/RELEASE-NOTES.md), with `starhaven-v0.18.0-share.zip` to send.
+Ink, colour and shine: light behind and dark in front for clarity, inked ground edges, a glow pass, a colour grade,
+paper grain, and the mid-screen seam fixed.
+
+Before it, v0.17.0 ([notes](releases/v0.17.0/RELEASE-NOTES.md)):
+Smoother on phones and a real run, with Picture and Show frame rate settings.
 
 Before it, v0.16.0 ([notes](releases/v0.16.0/RELEASE-NOTES.md)):
 Nothing left in the old look: four scenes repainted, the Square of Names hub and the mural, wing health marks and

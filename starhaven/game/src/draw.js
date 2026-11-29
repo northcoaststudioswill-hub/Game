@@ -89,7 +89,11 @@
     }
   };
   // How dark each place is away from a light: [colour, strength].
-  const DARK = { library: ['#0a0503', 0.36], deep: ['#03020a', 0.46], thornwood: ['#06041a', 0.3], winter: ['#04061a', 0.34], dusk: ['#06041a', 0.34], city: ['#06041a', 0.26], mountain: ['#040818', 0.36] };
+  // (v0.18: about half what it was. The dark was laid over everything, and everything went the same muddy violet.)
+  const DARK = { library: ['#0a0503', 0.2], deep: ['#03020a', 0.3], thornwood: ['#06041a', 0.16], winter: ['#04061a', 0.14], dusk: ['#06041a', 0.16], city: ['#06041a', 0.12], mountain: ['#040818', 0.16] };
+  // The air of each place: laid over its backdrop so distance reads lighter and softer than the ground she stands on.
+  // That value step, light behind and dark in front, is what makes the playable world read at a glance.
+  const AIR = { deep: ['#4a3f80', 0.16], dusk: ['#c08aa8', 0.24], city: ['#7a74c4', 0.24], winter: ['#e8eefc', 0.22], mountain: ['#d4dcec', 0.22], thornwood: ['#7e70c4', 0.24], library: ['#a8723e', 0.18] };
   function drawLight(ctx, w, cx, cy, vw, VH, t, themeA, themeB, k) {
     const a = DARK[themeA] || DARK.dusk, b = DARK[themeB] || a, strength = a[1] + (b[1] - a[1]) * k;
     const c = layers.dark, g = c.getContext('2d');
@@ -784,6 +788,7 @@
     if (def.arch != null) drawArch(ctx, w, def.arch);
     if (def.cottage != null) drawCottage(ctx, w, def.cottage, t);
     { const LS = layers.levelScale; ctx.drawImage(layers.level, cx * LS, cy * LS, vw * LS, VH * LS, cx, cy, vw, VH); }
+    if (!D.off.ink) inkEdges(ctx, w, THEMES[zones[zi].theme], cx, cy, vw, VH);
     {   // wind: tufts on open ground bend together in slow gusts (dry grass through the snow, weeds at the Rim and on the road)
       const TS = SH.TILE, room = w.room, zname = zones[zi].theme, col = { winter: ['#8a94b0', '#e8eefc'], mountain: ['#7a86a0', '#eef2fa'], dusk: ['#3f6a66', '#7aa89a'], thornwood: ['#3a3668', '#8a7ad0'] }[zname];
       if (col) { const gust = Math.sin(t * 0.021) * 0.6 + Math.sin(t * 0.007 + 1) * 0.5; ctx.lineCap = 'round'; ctx.lineWidth = 0.7;
@@ -874,6 +879,9 @@
         ctx.fillStyle = 'rgba(4,3,14,' + (0.42 * k).toFixed(3) + ')'; ctx.beginPath(); ctx.ellipse(p.x, gy2 - 2.5, 11 * k + 2, 2.6 * k + 0.6, 0, 0, Math.PI * 2); ctx.fill(); }
     }
     for (const g of fx.ghosts) SH.wren.draw(ctx, w.player, { ghost: g });
+    if (!w.player.hidden && !D.off.air) { const p = w.player, air = AIR[zones[zi].theme] || AIR.dusk, key = 'back' + air[0]; let bl = layers[key];   // a soft backlight: the protagonist always stands out of what is behind her
+      if (!bl) { bl = layers[key] = canvas(64, 64); const bg = bl.getContext('2d'), gr = bg.createRadialGradient(32, 32, 2, 32, 32, 32); gr.addColorStop(0, air[0]); gr.addColorStop(1, 'rgba(0,0,0,0)'); bg.fillStyle = gr; bg.fillRect(0, 0, 64, 64); }
+      ctx.save(); ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = 0.42; ctx.drawImage(bl, p.x - 30, p.y - 54, 60, 60); ctx.restore(); }
     SH.wren.draw(ctx, w.player, {});
     { const p = w.player;   // guard: crossed blades held in front; bright for the first instant (the parry window)
       if (p.guard > 0) {
@@ -886,8 +894,8 @@
         ctx.restore();
       }
       if (p.parryT > 0 && w.time % 6 < 3) { ctx.fillStyle = '#ffd27a'; ctx.fillRect(Math.round(p.x) - 1, Math.round(p.y) - 52, 2, 2); } }
-    for (const m of fx.marks) {   // her mark: three strokes written one after another, then left to dry and fade
-      const strokes = [[-7, -5, -3.5, 5], [-3.5, 5, 0, -3], [0, -3, 3.5, 5], [3.5, 5, 7, -5]], a = m.t > 40 ? Math.max(0, 1 - (m.t - 40) / 24) : 1;
+    for (const m of fx.marks) {   // her mark, the Starborn's: a four-pointed star written in four strokes, then left to dry and fade (it used to spell a W)
+      const strokes = [[0, -9, 0, 9], [-9, 0, 9, 0], [-3.2, -3.2, 3.2, 3.2], [3.2, -3.2, -3.2, 3.2]], a = m.t > 40 ? Math.max(0, 1 - (m.t - 40) / 24) : 1;
       ctx.save(); ctx.translate(m.x, m.y - Math.min(6, m.t * 0.12)); ctx.scale(m.dir * 1.25, 1.25); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
       for (const pass of [0, 1]) { ctx.strokeStyle = pass ? '#fbf6e6' : '#0a0818'; ctx.lineWidth = pass ? 2 : 4; ctx.globalAlpha = a;
         strokes.forEach((s4, i) => { const k = Math.max(0, Math.min(1, (m.t - i * 3) / 4)); if (k <= 0) return; ctx.beginPath(); ctx.moveTo(s4[0], s4[1]); ctx.lineTo(s4[0] + (s4[2] - s4[0]) * k, s4[1] + (s4[3] - s4[1]) * k); ctx.stroke(); }); }
@@ -908,6 +916,8 @@
     ctx.restore();
     ctx.drawImage(layers.vignette, 0, 0);
     hd.restore(); ctx = hd; ctx.drawImage(layers.post, 0, 0);
+    if (!D.off.bloom) bloom(ctx, vw, VH);
+    if (!D.off.paper) paper(ctx, vw, VH);
     SH.arts.draw(ctx, w, vw, VH);
     // cinema bars slide in while people are talking
     w.letter = (w.letter || 0) + ((SH.game.state === 'talk' ? 1 : 0) - (w.letter || 0)) * 0.15;
@@ -916,6 +926,59 @@
     if (fx.slowmo > 0) { ctx.fillStyle = 'rgba(120,190,255,0.10)'; ctx.fillRect(0, 0, vw, VH); }
     if (w.fade > 0) { ctx.fillStyle = w.fadeColor || '#05050d'; ctx.globalAlpha = Math.min(1, w.fade); ctx.fillRect(0, 0, vw, VH); ctx.globalAlpha = 1; }
   };
+
+  // ---- the hand-drawn finish (v0.18)
+  // Inked edges: every face of the ground that meets the air gets an ink line, and every top a lip of light in the
+  // place's own colour, drawn with a little waver so it reads as a pen line, not a ruler.
+  function inkEdges(ctx, w, T, cx, cy, vw, VH) {
+    const TS = SH.TILE, room = w.room, x0 = Math.floor(cx / TS) - 1, x1 = Math.floor((cx + vw) / TS) + 1, y0 = Math.floor(cy / TS) - 1, y1 = Math.floor((cy + VH) / TS) + 1;
+    const ink = new Path2D(), lip = new Path2D(), shine = new Path2D(), solid = tt => SH.isSolid(tt), deep = [new Path2D(), new Path2D(), new Path2D(), new Path2D()];
+    const wv = (x, y) => Math.sin(x * 0.37 + y * 0.71) * 0.35;
+    for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
+      const tt = room.get(tx, ty); if (!solid(tt) && tt !== SH.T_ONEWAY) continue;
+      const X = tx * TS, Y = ty * TS, up = room.get(tx, ty - 1);
+      if (!solid(up) && up !== SH.T_ONEWAY) {   // a top in the open air
+        ink.moveTo(X, Y + wv(X, Y)); ink.lineTo(X + TS, Y + wv(X + TS, Y));
+        lip.moveTo(X, Y + 1.3 + wv(X, Y) * 0.6); lip.lineTo(X + TS, Y + 1.3 + wv(X + TS, Y) * 0.6);
+        if ((tx * 7 + ty * 3) % 5 === 0) { shine.moveTo(X + 3, Y + 1.2); shine.lineTo(X + 3 + (tx % 3 + 3), Y + 1.2); }   // a glint along the lip
+      }
+      if (tt === SH.T_ONEWAY) continue;
+      { let d = 0; while (d < 4 && solid(room.get(tx, ty - d - 1))) d++; if (d > 0) deep[d - 1].rect(X, Y, TS, TS); }   // the further from the air, the darker the stone
+      if (!solid(room.get(tx - 1, ty))) { ink.moveTo(X + wv(X, Y), Y); ink.lineTo(X + wv(X, Y + TS), Y + TS); }
+      if (!solid(room.get(tx + 1, ty))) { ink.moveTo(X + TS + wv(X + TS, Y), Y); ink.lineTo(X + TS + wv(X + TS, Y + TS), Y + TS); }
+      if (!solid(room.get(tx, ty + 1)) && room.get(tx, ty + 1) !== SH.T_THORNS) { ink.moveTo(X, Y + TS); ink.lineTo(X + TS, Y + TS); }
+    }
+    ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.fillStyle = '#05040e'; deep.forEach((pth, i) => { ctx.globalAlpha = [0.1, 0.2, 0.29, 0.36][i]; ctx.fill(pth); }); ctx.globalAlpha = 1;
+    ctx.strokeStyle = 'rgba(6,4,16,0.9)'; ctx.lineWidth = 1.6; ctx.stroke(ink);
+    ctx.strokeStyle = T.edgeLight; ctx.globalAlpha = 0.75; ctx.lineWidth = 1.1; ctx.stroke(lip);
+    ctx.strokeStyle = '#ffffff'; ctx.globalAlpha = 0.85; ctx.lineWidth = 0.8; ctx.stroke(shine);
+    ctx.restore();
+  }
+  // Shine: what is bright glows into the air round it. The frame is shrunk, its darks crushed away (multiplied by
+  // itself), softened by enlarging it again, and laid back over the picture as light.
+  function bloom(ctx, vw, VH) {
+    const cv = ctx.canvas, bw = Math.max(8, Math.round(vw / 8)), bh = Math.max(6, Math.round(VH / 8));
+    const fresh = !layers.bl1 || layers.bl1.width !== bw;
+    if (fresh) { layers.bl1 = canvas(bw, bh); layers.bl2 = canvas(bw, bh); layers.bl3 = canvas(bw * 2, bh * 2); }
+    layers.blN = (layers.blN || 0) + 1;
+    if (!fresh && layers.blN % 2) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = true; ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = 0.7; ctx.drawImage(layers.bl3, 0, 0, cv.width, cv.height); ctx.restore(); return; }   // the glow is worked out every other frame; it changes too slowly to tell
+    const a = layers.bl1.getContext('2d'), b = layers.bl2.getContext('2d'), c = layers.bl3.getContext('2d');
+    a.imageSmoothingEnabled = b.imageSmoothingEnabled = c.imageSmoothingEnabled = true;
+    a.globalCompositeOperation = 'copy'; a.drawImage(cv, 0, 0, bw, bh);
+    b.globalCompositeOperation = 'copy'; b.drawImage(layers.bl1, 0, 0); b.globalCompositeOperation = 'multiply'; b.drawImage(layers.bl1, 0, 0); b.drawImage(layers.bl1, 0, 0);   // x cubed: only the bright survives
+    c.globalCompositeOperation = 'copy'; c.drawImage(layers.bl2, 0, 0, bw * 2, bh * 2);
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = true; ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = 0.7; ctx.drawImage(layers.bl3, 0, 0, cv.width, cv.height); ctx.restore();
+  }
+  // Paper: the faint tooth of a page under everything, so the picture reads as drawn rather than rendered.
+  function paper(ctx, vw, VH) {
+    if (!layers.paper) { const p = layers.paper = canvas(128, 128), g = p.getContext('2d'); g.fillStyle = '#ffffff'; g.fillRect(0, 0, 128, 128);
+      let h = 12345; const r = () => ((h = (h * 1664525 + 1013904223) >>> 0) / 4294967296);
+      for (let i = 0; i < 2600; i++) { const v = 222 + Math.floor(r() * 33); g.fillStyle = 'rgb(' + v + ',' + (v - 4) + ',' + (v - 12) + ')'; g.fillRect(r() * 128, r() * 128, 1 + r() * 1.5, 1 + r()); }
+      for (let i = 0; i < 40; i++) { g.strokeStyle = 'rgba(200,190,170,0.35)'; g.lineWidth = 0.5; g.beginPath(); const x = r() * 128, y = r() * 128; g.moveTo(x, y); g.lineTo(x + (r() - 0.5) * 14, y + (r() - 0.5) * 4); g.stroke(); }   // fibres
+      // laid over the stage by the browser (CSS, multiplied), not painted into every frame: the compositor does it for free
+      const st = document.getElementById('stage'); if (st) st.style.setProperty('--paper', 'url(' + p.toDataURL() + ')'); }
+  }
 
   function drawBackdrop(ctx, w, theme, cx, cy, vw, VH, alpha) {
     const T = THEMES[theme], L = layers.bg[theme], t = w.time;
@@ -935,7 +998,7 @@
     if (w.room.def.cityGlowX != null) drawCity(ctx, w, vw, cx, cy);
     // Depth by air: each layer further away loses contrast and takes the colour of the sky; nearer layers are
     // darker, sharper and more detailed, and slide faster. (Atmospheric perspective + detail gradient + parallax.)
-    const haze = (a, y0) => { if (D.off.haze) return; const key = theme + y0; let hc = layers.haze[key]; if (!hc) { hc = layers.haze[key] = canvas(4, VH); const hx = hc.getContext('2d'), hg = hx.createLinearGradient(0, y0, 0, VH); hg.addColorStop(0, 'rgba(0,0,0,0)'); hg.addColorStop(0.55, T.sky[2]); hg.addColorStop(1, T.sky[3]); hx.fillStyle = hg; hx.fillRect(0, 0, 4, VH); } ctx.globalAlpha = alpha * a; ctx.drawImage(hc, 0, 0, vw, VH); ctx.globalAlpha = alpha; };
+    const haze = (a, y0) => { if (D.off.haze) return; const key = theme + y0; let hc = layers.haze[key]; if (!hc) { const H0 = SH.VIEW_H0; hc = layers.haze[key] = canvas(4, H0); const hx = hc.getContext('2d'), hg = hx.createLinearGradient(0, y0, 0, H0); hg.addColorStop(0, 'rgba(0,0,0,0)'); hg.addColorStop(0.55, T.sky[2]); hg.addColorStop(1, T.sky[3]); hx.fillStyle = hg; hx.fillRect(0, 0, 4, H0); } ctx.globalAlpha = alpha * a; ctx.drawImage(hc, 0, 0, vw, SH.VIEW_H0); ctx.globalAlpha = alpha; };   // the full height of the space it is drawn in (it was cut off mid-screen once the camera came in)
     tile(ctx, L.far, cx * 0.12, 10 - cy * 0.08, vw);
     if (T.horizon) {   // Below: the Horizon, always there to the east, a standing curtain of light where the sky comes down
       for (let i = 0; i < 48; i++) {
@@ -951,9 +1014,10 @@
     ctx.globalAlpha = alpha * 0.9; tile(ctx, L.mid, cx * 0.38, 30 - cy * 0.3, vw); ctx.globalAlpha = alpha;
     haze(0.2, 150);
     if (L.near) tile(ctx, L.near, cx * 0.62, 78 - cy * 0.55, vw);
-    const mist = ctx.createLinearGradient(0, 180 - cy * 0.3, 0, VH);
+    const mist = ctx.createLinearGradient(0, 180 - cy * 0.3, 0, SH.VIEW_H0);
     mist.addColorStop(0, 'rgba(0,0,0,0)'); mist.addColorStop(1, T.mist);
-    ctx.fillStyle = mist; ctx.fillRect(0, 0, vw, VH);
+    ctx.fillStyle = mist; ctx.fillRect(0, 0, vw, SH.VIEW_H0);
+    { const air = AIR[theme]; if (air && !D.off.air) { ctx.globalAlpha = alpha * air[1]; ctx.fillStyle = air[0]; ctx.fillRect(0, 0, vw, SH.VIEW_H0); ctx.globalAlpha = alpha; } }
     // shafts of light slanting down through the air (moonlight outdoors, a rose glow Under the Mountain)
     ctx.globalCompositeOperation = 'lighter';
     for (let i = 0; i < (D.off.shafts ? 0 : 5); i++) {
