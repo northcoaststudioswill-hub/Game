@@ -153,3 +153,12 @@ Will's call: three.js in one file, characters built in code, all four Party Anim
 - **Characters need work:** too stiff and simple, the faces need more personality, not cute enough. **Keep the glossy toy look** (not plush).
 - **Board needs work:** too flat and busy, and it doesn't feel like being inside a drawer.
 - **Next:** real ragdoll physics, and grab and throw.
+
+## v0.3: ragdolls, grab and throw, cuter cast, the drawer (Nov 29)
+
+- **Ragdoll physics (written into the game; three.js has none):** each toy's body is a pendulum held upright by "muscles". A hard hit or a throw turns the muscles off, the body really falls over under gravity, lies there, then springs back up. Arms and legs are two-segment verlet chains with gravity and inertia, pulled toward a pose (walk, cheer, carry, flail). When a toy is limp they flop freely, and when it runs they trail behind.
+- **Grab and throw (Fidget, Soap, Vacuum):** B grabs whoever is in front of you and lifts them. B again throws them in an arc through the air; they tumble, land and get knocked down. While held, mash A or B to break free (about 7 presses, or 2.4 seconds max). You walk slower while carrying someone. Dash hits now knock people down too.
+- **Cuter cast, still glossy:** chubbier rounded bodies, chunky arms and legs with mitten hands and bean feet, bigger eyes with two highlights, eyebrows that move with the mood, blush, and new mouths (open smile with tongue, big grin, gasp, determined line, cat mouth). ^ ^ eyes when cheering, X eyes when knocked out.
+- **The board as a drawer:** spaces are crimped bottle caps, the floor is a patterned drawer liner, the walls are tall and dark with shadowed edges, the front panel has a brass knob, light comes in through the gap with dust in the beam, and the junk sits in the corners (batteries, a key, coins, tape, an eraser, rubber bands, a pencil) instead of the middle. Price labels are gone from the board; prices still show when you land.
+- **Tuning:** CPUs grab only when someone is near the edge (or near a vacuum), and hold long enough that a held player can mash free. Knockdowns on soap are short (0.3 s), because the soap is slippery.
+- **Still not like Party Animals:** no full-body physics collisions between toys (bumping uses the game's own push rules), no fur, no hand-made animation.
