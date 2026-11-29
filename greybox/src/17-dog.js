@@ -115,6 +115,7 @@
     collideWalls(DOG, DG.radius, DG.height, DG.step);
   }
   function dogTrick() {
+    if (!MOD.dog) return;
     if (DOG.aboard) return;
     DOG.trick = (DOG.trick + 1) % TRICKS.length;
     const n = TRICKS[DOG.trick];

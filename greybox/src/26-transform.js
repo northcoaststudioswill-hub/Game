@@ -233,13 +233,15 @@
 
 
   // Props in the level.
-  [[-1, 0], [0, 0], [1, 0], [-0.5, 0.9], [0.5, 0.9], [0, 1.8]].forEach(([x, y]) => addProp('crate', x, y, 17));   // a pyramid to knock down
-  addProp('crate', -2.5, 0, -1); addProp('crate', -2.5, 0, 0.5); addProp('crate', -3.8, 0, 0.5);
-  addProp('bigcrate', -27, 0, -15); addProp('bigcrate', -23, 0, -15);
-  addProp('beachball', 1.5, 0, 3.5); addProp('beachball', 25, 0, 11.6);
-  const bowlingBall = addProp('bowlingball', 11.2, 0, -18);
-  for (let row = 0; row < 4; row++) for (let k = 0; k <= row; k++) addToppler('pins', 18.8 + row * 0.3, -18 + (k - row / 2) * 0.3, 0.45, 0.12, 0, 0, 0xf4f1ea);
-  for (let i = 0; i < 24; i++) {   // a curving domino run
+  if (MOD.props) {
+    [[-1, 0], [0, 0], [1, 0], [-0.5, 0.9], [0.5, 0.9], [0, 1.8]].forEach(([x, y]) => addProp('crate', x, y, 17));   // a pyramid to knock down
+    addProp('crate', -2.5, 0, -1); addProp('crate', -2.5, 0, 0.5); addProp('crate', -3.8, 0, 0.5);
+    addProp('bigcrate', -27, 0, -15); addProp('bigcrate', -23, 0, -15);
+    addProp('beachball', 1.5, 0, 3.5); addProp('beachball', 25, 0, 11.6);
+  }
+  const bowlingBall = MOD.props ? addProp('bowlingball', 11.2, 0, -18) : null;
+  if (MOD.yard) for (let row = 0; row < 4; row++) for (let k = 0; k <= row; k++) addToppler('pins', 18.8 + row * 0.3, -18 + (k - row / 2) * 0.3, 0.45, 0.12, 0, 0, 0xf4f1ea);
+  if (MOD.yard) for (let i = 0; i < 24; i++) {   // a curving domino run
     const x = -30 + i * 0.55, z = -9 + 1.2 * Math.sin(i * 0.35), tz = 1.2 * 0.35 * Math.cos(i * 0.35);
     addToppler('dominoes', x, z, 1.0, 0.12, 0.5, Math.atan2(0.55, tz * 0.55), i % 2 ? 0x2b3138 : 0xf4f1ea);
   }

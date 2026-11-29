@@ -169,6 +169,7 @@
   // The Techs themselves: pedestrians with a role, a tablet and a drone.
   const TECH_COL = { pelvis: 0x2a8f86, spine: 0x2a8f86, chest: 0x2a8f86, neck: 0x2a8f86, head: 0x3a4048 };
   (function spawnTechs() {
+    if (!MOD.security) return;
     for (const [loop, k] of [[0, 2], [2, 1]]) {
       const c = LOOPS[loop][k];
       const p = { pos: new T.Vector3(c[0], 0.15, c[1]), vel: new T.Vector3(), yaw: 0, loop, wp: (k + 1) % 4, dir: 1, speed: 1.2, scale: 1, phase: 0, state: 'walk', t: 0,

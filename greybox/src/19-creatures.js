@@ -242,7 +242,8 @@
     bone: 0x8a9a5b, spawn: [-27, 0, 20], yaw: Math.PI, walk: 1.8, run: 4.0, jumpV: 0, radius: 0.3, height: 0.35, step: 0.22, pivot: 0.09,
     swim: 2.2, floatDepth: 0.05, mass: 1, turn: 3, camH: 0.5, camDist: 5,
     home: [-30, -24, 9, 36], ai: snakeAI
-  });
+  });  if (!MOD.critters) for (const cr of [spider, eagle, snake]) { cr.off = true; cr.root.visible = false; cr.pos.set(0, PARKED, 0); }
+
 
   // A press of the special key (Q / RB / ROLL) while playing one of them.
   function critterSpecial(cr) {
@@ -259,7 +260,7 @@
   }
   function updateCritters(dt) {
     for (const cr of CRITTERS) {
-      if (cr.cfg.hero || cr.held) continue;   // the hero's own forms are driven by updateHeroForm; held ones go where the tail takes them
+      if (cr.cfg.hero || cr.held || cr.off) continue;   // the hero's own forms are driven by updateHeroForm; held ones go where the tail takes them
       if (cr.snare > 0) { cr.snare -= dt; cr.vel.set(0, 0, 0); continue; }   // held by roots
       let it;
       if (ctrl === cr.id) {

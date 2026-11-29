@@ -1,5 +1,5 @@
   /* ---------------------------------------------------------------- PLAY AS */
-  const CHARS = ['human', 'dog', 'spider', 'eagle', 'snake'];
+  const CHARS = ['human', 'dog', 'spider', 'eagle', 'snake'].filter((c) => c === 'human' || (c === 'dog' ? MOD.dog : MOD.critters));
   const CHAR_NAME = { human: 'the skeleton', dog: 'the Shiba', spider: 'the spider', eagle: 'the eagle', snake: 'the snake' };
   function switchChar() {
     if (riding) getOff();

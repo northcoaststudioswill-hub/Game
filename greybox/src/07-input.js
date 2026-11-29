@@ -182,6 +182,10 @@
       list = FORM_HINTS[heroForm].concat(device === 'kbm' ? [['N', 'next form'], ['U', 'back to human']] : [['N', 'next form']])
         .map(([k, v]) => [(KEY_ON[device] && KEY_ON[device][k]) || k, v]);
     }
+    // Leave out hints for kit modules this game has switched off.
+    const offWords = [[!MOD.shapeshift || (CFG.forms && !CFG.forms.length), /transform|next form|back to human|become a beast/], [!MOD.powers && !MOD.mount, /^command|roots|launch/],
+      [!MOD.shifts, /cat legs|wings|grip/], [!MOD.dog, /dog trick|throw ball|pet/], [!MOD.mount, /^ride/]];
+    list = list.filter((h) => !offWords.some(([off, re]) => off && re.test(h[1])));
     $('hints').innerHTML = list.map((h) => '<span class="key">' + h[0] + '</span> ' + h[1]).join(' · ');
   }
   function setDevice(d) {

@@ -21,6 +21,7 @@
     uiKey = '';
   }
   function shiftInput() {
+    if (!MOD.shifts) return;
     if ((input.shiftLegs || input.shiftWings || input.shiftGrip || input.shiftTail || input.shiftCycle) && isJammed()) return jammedNote();
     if (input.shiftLegs) setShift('legs', !SHIFT.on.legs);
     if (input.shiftWings) setShift('wings', !SHIFT.on.wings);

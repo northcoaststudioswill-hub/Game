@@ -144,6 +144,7 @@
   }
 
   (function buildCity() {
+    if (!MOD.city) return;
     // Pavement and ground for each block (roads are the bare floor between them).
     piece('ground', 'Downtown pavement', () => box(65, 0, 21, 32, 0.15, 38, PAVE));
     piece('ground', 'Back alley pavement', () => box(65, 0, -23, 32, 0.15, 34, PAVE));

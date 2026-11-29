@@ -24,6 +24,7 @@
     FLAGS.push({ g, cloth, got: false });
   }
   (function placeGoals() {
+    if (!MOD.goals) return;
     // Sky rings, in route order, each facing the next.
     const sky = [[0, 12, -2], [22, 14, -16], [34, 20, -30], [8, 18, -34], [-20, 22, -27], [-34, 16, -6],
                  [-30, 24, 20], [-10, 30, 32], [16, 26, 26], [30, 10, 22]];

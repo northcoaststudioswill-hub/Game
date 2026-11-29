@@ -14,6 +14,23 @@
   const lerp = (a, b, t) => a + (b - a) * t;
   const damp = (cur, target, rate, dt) => lerp(cur, target, 1 - Math.exp(-rate * dt));
 
+  /* ---------------------------------------------------------------- KIT CONFIG
+     Greybox is a kit for new games. A game picks what it uses in greybox.config.js (window.GREYBOX_CONFIG), loaded
+     before greybox.js; anything left out is on. See templates/new-game for a minimal setup.
+       title:   the name in the corner and the tab
+       modules: yard, city, cityLife, security, mount, dog, critters, props, physicsToys, goals,
+                shapeshift, shifts, powers, shibaTail  (true / false)
+       forms:   which beast forms the hero can take, e.g. ['shiba', 'eagle'] (default: all six)
+       tune:    starting values for anything in TUNE below
+     Modules that are off are never built (yard, city, city life, security, props, goals) or are hidden, parked well
+     below the world and never updated (mount, dog, creatures, physics toys), so nothing that refers to them breaks. */
+  const CFG = window.GREYBOX_CONFIG || {};
+  const MOD = Object.assign({ yard: true, city: true, cityLife: true, security: true, mount: true, dog: true, critters: true, props: true,
+    physicsToys: true, goals: true, shapeshift: true, shifts: true, powers: true, shibaTail: true }, CFG.modules || {});
+  MOD.cityLife = MOD.cityLife && MOD.city;           // traffic and people need the city
+  MOD.security = MOD.security && MOD.cityLife;       // the Techs walk the city's sidewalks
+  const PARKED = -500;                               // where switched-off things wait, out of everyone's way
+
   /* ---------------------------------------------------------------- TUNING */
   const TUNE = {
     walk: 1.6, jog: 4.0, sprint: 6.5, sprintMax: 7.6, crouchSpeed: 1.6,   // m/s; a sprint builds to sprintMax
@@ -29,6 +46,7 @@
     catJump: 0.4, glideSink: 2.2, glideSpeed: 10, hangPump: 2.4, tripChance: 0.3, shoveSpeed: 0.8,
     reaction: 0.35, carSpeed: 8.5, cars: 10, peds: 20, pedKnock: 4.5
   };
+  Object.assign(TUNE, CFG.tune || {});
 
   /* ---------------------------------------------------------------- RENDERER */
   const canvas = $('view');
@@ -65,7 +83,7 @@
      Each piece also registers a collider in `solids`. */
   const solids = [];
   let SKIP_THIN = false;   // collideWalls ignores thin things (fences, rails, posts) while the rat squeezes
-  const WORLD = { x0: -40, x1: 140, z0: -40, z1: 40 };   // the training yard (x -40 to 40) and the city east of it
+  const WORLD = { x0: -40, x1: MOD.city ? 140 : 40, z0: -40, z1: 40 };   // the training yard (x -40 to 40) and the city east of it
   const inWorldX = (v, r) => clamp(v, WORLD.x0 + r, WORLD.x1 - r), inWorldZ = (v, r) => clamp(v, WORLD.z0 + r, WORLD.z1 - r);
   const levelMeshes = [];
   const BOUNCERS = [];   // trampolines: land on one and it throws you up
@@ -179,10 +197,13 @@
 
   function buildLevel() {
     // Floor: the 80 m yard plus the 100 m city to the east, walled in, with holes for the lake and the swim channel.
+    if (!MOD.yard) POOLS.length = 0;   // no lake or channel without the yard
     buildFloor();
-    box(50, 0, 40.5, 182, 3, 1, DARK); box(50, 0, -40.5, 182, 3, 1, DARK);   // north and south, yard and city
-    box(140.5, 0, 0, 1, 3, 80, DARK); box(-40.5, 0, 0, 1, 3, 80, DARK);
+    const wx = (WORLD.x0 + WORLD.x1) / 2, ww = WORLD.x1 - WORLD.x0 + 2;
+    box(wx, 0, WORLD.z1 + 0.5, ww, 3, 1, DARK); box(wx, 0, WORLD.z0 - 0.5, ww, 3, 1, DARK);   // north and south
+    box(WORLD.x1 + 0.5, 0, 0, 1, 3, 80, DARK); box(WORLD.x0 - 0.5, 0, 0, 1, 3, 80, DARK);
     solids.slice(-4).forEach((q) => { q.edge = true; });   // the outer walls can't be grabbed or climbed
+    if (!MOD.yard) return;   // everything below is the training yard
 
     // Scale references beside the spawn: 1 m and 2 m cubes.
     box(3, 0, -2, 1, 1, 1, LIGHT);
@@ -292,14 +313,14 @@
   }
   const smooth = (k) => k * k * (3 - 2 * k);
   // Elevator: 3 x 3 m, up 8 m to a deck and back, waiting 2 s at each end.
-  mover(3, 0.3, 3, WARM, (t) => {
+  if (MOD.yard) mover(3, 0.3, 3, WARM, (t) => {
     const k = (t % 14) / 14;
     const u = k < 0.15 ? 0 : k < 0.5 ? (k - 0.15) / 0.35 : k < 0.65 ? 1 : 1 - (k - 0.65) / 0.35;
     return [8, smooth(u) * 8, -15];
   });
   box(8, 7.9, -11.75, 3, 0.4, 3.5, LIGHT);   // the deck at the top
   // Raft: drifts back and forth across the lake.
-  mover(3, 0.3, 3, WARM, (t) => [30 + 6 * Math.sin(t * 0.35), WATER_Y - 0.15, 25]);
+  if (MOD.yard) mover(3, 0.3, 3, WARM, (t) => [30 + 6 * Math.sin(t * 0.35), WATER_Y - 0.15, 25]);
 
   // Ziplines: jump up and grab one, and it carries you down. Jump to let go early.
   const ZIPS = [];
@@ -320,8 +341,8 @@
     }
     ZIPS.push({ A, B, dir, len });
   }
-  zipline([8, 8.3 + HANG + 0.1, -11], [25.5, 3 + HANG + 0.1, 7.5]);   // elevator deck -> end of the gallop run
-  zipline([13.5, 10 + HANG + 0.1, 33], [31, WATER_Y + HANG + 1.2, 35.5]);   // green tower -> into the lake
+  if (MOD.yard) zipline([8, 8.3 + HANG + 0.1, -11], [25.5, 3 + HANG + 0.1, 7.5]);   // elevator deck -> end of the gallop run
+  if (MOD.yard) zipline([13.5, 10 + HANG + 0.1, 33], [31, WATER_Y + HANG + 1.2, 35.5]);   // green tower -> into the lake
 
   /* ---------------------------------------------------------------- CITY
      A greybox modern city east of the training yard (x 40 to 140). Same rules as the yard: grey blocks, one grid
@@ -469,6 +490,7 @@
   }
 
   (function buildCity() {
+    if (!MOD.city) return;
     // Pavement and ground for each block (roads are the bare floor between them).
     piece('ground', 'Downtown pavement', () => box(65, 0, 21, 32, 0.15, 38, PAVE));
     piece('ground', 'Back alley pavement', () => box(65, 0, -23, 32, 0.15, 34, PAVE));
@@ -942,6 +964,10 @@
       list = FORM_HINTS[heroForm].concat(device === 'kbm' ? [['N', 'next form'], ['U', 'back to human']] : [['N', 'next form']])
         .map(([k, v]) => [(KEY_ON[device] && KEY_ON[device][k]) || k, v]);
     }
+    // Leave out hints for kit modules this game has switched off.
+    const offWords = [[!MOD.shapeshift || (CFG.forms && !CFG.forms.length), /transform|next form|back to human|become a beast/], [!MOD.powers && !MOD.mount, /^command|roots|launch/],
+      [!MOD.shifts, /cat legs|wings|grip/], [!MOD.dog, /dog trick|throw ball|pet/], [!MOD.mount, /^ride/]];
+    list = list.filter((h) => !offWords.some(([off, re]) => off && re.test(h[1])));
     $('hints').innerHTML = list.map((h) => '<span class="key">' + h[0] + '</span> ' + h[1]).join(' · ');
   }
   function setDevice(d) {
@@ -2976,6 +3002,7 @@
     uiKey = '';
   }
   function shiftInput() {
+    if (!MOD.shifts) return;
     if ((input.shiftLegs || input.shiftWings || input.shiftGrip || input.shiftTail || input.shiftCycle) && isJammed()) return jammedNote();
     if (input.shiftLegs) setShift('legs', !SHIFT.on.legs);
     if (input.shiftWings) setShift('wings', !SHIFT.on.wings);
@@ -3304,6 +3331,7 @@
     M.act = null; M.follow = false; M.spin = 0; M.idleT = 0; M.wet = false;
   }
   resetMount();
+  if (!MOD.mount) { mountRoot.visible = false; membrane.visible = false; M.pos.set(0, PARKED, 0); }
 
   function nearMount() {
     const cx = M.pos.x - Math.sin(M.yaw) * 0.6, cz = M.pos.z - Math.cos(M.yaw) * 0.6;   // middle of the body
@@ -3485,6 +3513,7 @@
   }
 
   function callMount() {
+    if (!MOD.mount) return;
     if (riding) return;
     M.follow = true; M.act = null; M.idleT = 0; M.stuckT = 0;
     if (P.form === 'human' && P.grounded && !P.act && !P.carry && !P.swim) P.act = { type: 'emote', name: 'command', t: 0 };   // the calling gesture
@@ -3816,6 +3845,7 @@
     collideWalls(DOG, DG.radius, DG.height, DG.step);
   }
   function dogTrick() {
+    if (!MOD.dog) return;
     if (DOG.aboard) return;
     DOG.trick = (DOG.trick + 1) % TRICKS.length;
     const n = TRICKS[DOG.trick];
@@ -4706,7 +4736,8 @@
     bone: 0x8a9a5b, spawn: [-27, 0, 20], yaw: Math.PI, walk: 1.8, run: 4.0, jumpV: 0, radius: 0.3, height: 0.35, step: 0.22, pivot: 0.09,
     swim: 2.2, floatDepth: 0.05, mass: 1, turn: 3, camH: 0.5, camDist: 5,
     home: [-30, -24, 9, 36], ai: snakeAI
-  });
+  });  if (!MOD.critters) for (const cr of [spider, eagle, snake]) { cr.off = true; cr.root.visible = false; cr.pos.set(0, PARKED, 0); }
+
 
   // A press of the special key (Q / RB / ROLL) while playing one of them.
   function critterSpecial(cr) {
@@ -4723,7 +4754,7 @@
   }
   function updateCritters(dt) {
     for (const cr of CRITTERS) {
-      if (cr.cfg.hero || cr.held) continue;   // the hero's own forms are driven by updateHeroForm; held ones go where the tail takes them
+      if (cr.cfg.hero || cr.held || cr.off) continue;   // the hero's own forms are driven by updateHeroForm; held ones go where the tail takes them
       if (cr.snare > 0) { cr.snare -= dt; cr.vel.set(0, 0, 0); continue; }   // held by roots
       let it;
       if (ctrl === cr.id) {
@@ -5004,7 +5035,7 @@
   setupSpider(FORMS.spider);
   addFormMembrane(FORMS.ocelot);
   for (const cr of Object.values(FORMS)) { cr.off = true; cr.root.visible = false; }
-  const FORM_ORDER = ['human', 'shiba', 'spider', 'rat', 'snake', 'eagle', 'ocelot'];
+  const FORM_ORDER = ['human', ...['shiba', 'spider', 'rat', 'snake', 'eagle', 'ocelot'].filter((f) => MOD.shapeshift && (!CFG.forms || CFG.forms.includes(f)))];
   const FORM_NAME = { human: 'yourself again', shiba: 'a Shiba', spider: 'a giant spider', rat: 'a rat', snake: 'a snake', eagle: 'an eagle', ocelot: 'a giant flying ocelot' };
 
   // Driving the hero while in a beast form.
@@ -5025,7 +5056,7 @@
     FORMCMD.cd = Math.max(0, FORMCMD.cd - dt);
     if (mine && input.call) formCommand(cr);
     formCmdBefore(cr, it, dt);
-    if (mine && P.form === 'shiba') tailInput(cr, it);
+    if (mine && P.form === 'shiba' && MOD.shibaTail) tailInput(cr, it);
     stepCritter(cr, it, dt);
     formCmdAfter(cr, dt);
     if (P.form === 'shiba') updateTail(cr, dt);
@@ -5498,7 +5529,7 @@
 
   // The seesaw: a plank on a pivot. Its solid is a tilted ramp (see topAt).
   const SEESAW = { px: 16, py: 1.0, pz: 19, half: 3.2, th: 0.22, w: 1.6, ang: -0.28, angV: 0, max: 0.28, I: 30, on: new Map(), vy: new Map() };
-  {
+  if (MOD.physicsToys) {
     const S = SEESAW;
     box(S.px, 0, S.pz, 0.45, S.py - S.th / 2 - 0.01, 1.1, DARK);   // the pivot block
     S.mesh = addMesh(new T.BoxGeometry(S.half * 2, S.th, S.w), WARM);
@@ -5512,7 +5543,7 @@
     S.solid.y0 = S.py - S.th / 2 - S.half * sn; S.solid.y1 = S.py + S.th / 2 / c + S.half * sn;
     S.mesh.rotation.z = S.ang;
   }
-  syncSeesaw();
+  if (MOD.physicsToys) syncSeesaw();
   function seesawRiders() {
     const L = bodies().filter((q) => q.b.grounded).map((q) => ({ b: q.b, m: q.m, human: q.human }));
     for (const p of PROPS) if (!p.carried && p.grounded) L.push({ b: p, m: p.k.mass });
@@ -5559,7 +5590,7 @@
 
   // The wrecking ball: a pendulum that never stops. It ragdolls the skeleton and sends everything else flying.
   const WRECK = { ax: 0, ay: 9.6, az: -18.5, L: 8.4, r: 0.8, th: 0.95, w: 0, pos: new T.Vector3(), vel: new T.Vector3(), cool: new Map() };
-  {
+  if (MOD.physicsToys) {
     const W = WRECK;
     for (const x of [-8.3, 8.3]) box(x, 0, W.az, 0.5, W.ay, 0.5, DARK);   // posts
     box(W.ax, W.ay, W.az, 17.1, 0.45, 0.5, DARK);   // the beam (hook it with the tail)
@@ -5568,6 +5599,7 @@
     W.chain = new T.Mesh(new T.CylinderGeometry(0.05, 0.05, 1, 6), new T.MeshStandardMaterial({ color: 0x55606b, roughness: 0.4, metalness: 0.5 }));
     W.chain.castShadow = true; scene.add(W.chain);
   }
+  if (!MOD.physicsToys) WRECK.pos.set(0, PARKED, 0);
   function updateWreck(dt) {
     const W = WRECK, g = 9.8;
     for (let i = 0; i < 4; i++) { W.w += -(g / W.L) * Math.sin(W.th) * dt / 4; W.th += W.w * dt / 4; }
@@ -5662,6 +5694,7 @@
     if (sc < 0.9) s.y1 = -10; else s.y1 = car.H - 0.6;   // no collider while it is still appearing
   }
   (function spawnTraffic() {
+    if (!MOD.cityLife) return;
     const pick = [0, 1, 2, 3, 4, 5, 6, 7, 0, 3];
     pick.forEach((li, i) => { const c = makeVehicle('car', CAR_COLS[i % CAR_COLS.length]); const ln = LANES[li]; placeCar(c, ln, ln.s0 + ln.dir * (6 + (i * 13) % 60)); c.grow = 1; });
     const b = makeVehicle('bus', 0xa59f86); placeCar(b, LANES[6], 70); b.grow = 1;
@@ -5764,6 +5797,7 @@
   const crossOk = (road) => road === 'ew' ? LIGHTS.t < 6 : LIGHTS.t >= 11 && LIGHTS.t < 17;   // walk signal, with time left to cross
   const PEDS = [];
   (function spawnPeds() {
+    if (!MOD.cityLife) return;
     for (let i = 0; i < PED_N; i++) {
       const loop = i % 3, k = Math.floor(Math.random() * 4), pts = LOOPS[loop], a = pts[k], b = pts[(k + 1) % 4], f = Math.random();
       PEDS.push({ pos: new T.Vector3(lerp(a[0], b[0], f), 0.15, lerp(a[1], b[1], f)), vel: new T.Vector3(), yaw: 0, loop, wp: (k + 1) % 4, dir: 1,
@@ -5955,6 +5989,7 @@
     if (pedJoints.instanceColor) pedJoints.instanceColor.needsUpdate = true;
   }
   function updateCityLife(dt) {
+    if (!MOD.cityLife) return;
     updateLights(dt);
     updateTraffic(dt);
     updatePeds(dt);
@@ -5996,6 +6031,7 @@
     return best;
   }
   function druidCommand() {
+    if (!MOD.powers) return callMount();
     if (P.act && P.act.type === 'netted') {   // a power tears the net, unless jammed
       if (isJammed()) return jammedNote();
       P.act = null; powerUsed(); sfx('crack', 1); sfx('snap', 1); toast('Roots tear the net!');
@@ -6315,6 +6351,7 @@
   }
   function formCommand(cr) {
     const id = cr.c.id;
+    if (!MOD.powers && id !== 'shiba') return;
     if (isJammed()) return jammedNote();
     powerUsed();
     if (id === 'shiba') { input.throwBall = true; return; }   // the tail
@@ -6619,6 +6656,7 @@
   // The Techs themselves: pedestrians with a role, a tablet and a drone.
   const TECH_COL = { pelvis: 0x2a8f86, spine: 0x2a8f86, chest: 0x2a8f86, neck: 0x2a8f86, head: 0x3a4048 };
   (function spawnTechs() {
+    if (!MOD.security) return;
     for (const [loop, k] of [[0, 2], [2, 1]]) {
       const c = LOOPS[loop][k];
       const p = { pos: new T.Vector3(c[0], 0.15, c[1]), vel: new T.Vector3(), yaw: 0, loop, wp: (k + 1) % 4, dir: 1, speed: 1.2, scale: 1, phase: 0, state: 'walk', t: 0,
@@ -6921,13 +6959,15 @@
 
 
   // Props in the level.
-  [[-1, 0], [0, 0], [1, 0], [-0.5, 0.9], [0.5, 0.9], [0, 1.8]].forEach(([x, y]) => addProp('crate', x, y, 17));   // a pyramid to knock down
-  addProp('crate', -2.5, 0, -1); addProp('crate', -2.5, 0, 0.5); addProp('crate', -3.8, 0, 0.5);
-  addProp('bigcrate', -27, 0, -15); addProp('bigcrate', -23, 0, -15);
-  addProp('beachball', 1.5, 0, 3.5); addProp('beachball', 25, 0, 11.6);
-  const bowlingBall = addProp('bowlingball', 11.2, 0, -18);
-  for (let row = 0; row < 4; row++) for (let k = 0; k <= row; k++) addToppler('pins', 18.8 + row * 0.3, -18 + (k - row / 2) * 0.3, 0.45, 0.12, 0, 0, 0xf4f1ea);
-  for (let i = 0; i < 24; i++) {   // a curving domino run
+  if (MOD.props) {
+    [[-1, 0], [0, 0], [1, 0], [-0.5, 0.9], [0.5, 0.9], [0, 1.8]].forEach(([x, y]) => addProp('crate', x, y, 17));   // a pyramid to knock down
+    addProp('crate', -2.5, 0, -1); addProp('crate', -2.5, 0, 0.5); addProp('crate', -3.8, 0, 0.5);
+    addProp('bigcrate', -27, 0, -15); addProp('bigcrate', -23, 0, -15);
+    addProp('beachball', 1.5, 0, 3.5); addProp('beachball', 25, 0, 11.6);
+  }
+  const bowlingBall = MOD.props ? addProp('bowlingball', 11.2, 0, -18) : null;
+  if (MOD.yard) for (let row = 0; row < 4; row++) for (let k = 0; k <= row; k++) addToppler('pins', 18.8 + row * 0.3, -18 + (k - row / 2) * 0.3, 0.45, 0.12, 0, 0, 0xf4f1ea);
+  if (MOD.yard) for (let i = 0; i < 24; i++) {   // a curving domino run
     const x = -30 + i * 0.55, z = -9 + 1.2 * Math.sin(i * 0.35), tz = 1.2 * 0.35 * Math.cos(i * 0.35);
     addToppler('dominoes', x, z, 1.0, 0.12, 0.5, Math.atan2(0.55, tz * 0.55), i % 2 ? 0x2b3138 : 0xf4f1ea);
   }
@@ -7087,6 +7127,7 @@
     FLAGS.push({ g, cloth, got: false });
   }
   (function placeGoals() {
+    if (!MOD.goals) return;
     // Sky rings, in route order, each facing the next.
     const sky = [[0, 12, -2], [22, 14, -16], [34, 20, -30], [8, 18, -34], [-20, 22, -27], [-34, 16, -6],
                  [-30, 24, 20], [-10, 30, 32], [16, 26, 26], [30, 10, 22]];
@@ -7249,7 +7290,7 @@
   }
 
   /* ---------------------------------------------------------------- PLAY AS */
-  const CHARS = ['human', 'dog', 'spider', 'eagle', 'snake'];
+  const CHARS = ['human', 'dog', 'spider', 'eagle', 'snake'].filter((c) => c === 'human' || (c === 'dog' ? MOD.dog : MOD.critters));
   const CHAR_NAME = { human: 'the skeleton', dog: 'the Shiba', spider: 'the spider', eagle: 'the eagle', snake: 'the snake' };
   function switchChar() {
     if (riding) getOff();
@@ -7424,6 +7465,7 @@
   /* ---------------------------------------------------------------- LOOP */
   const statsEl = $('stats');
   let last = performance.now(), statTimer = 0;
+  const HOOKS = [];
   function frame(now) {
     const dt = clamp((now - last) / 1000, 0, 0.05);   // the first frame's timestamp can be earlier than `last`
     last = now;
@@ -7452,7 +7494,9 @@
         rig.visible = true;
         if (P.carry) dropProp(false);
         tailReset(); shiftReset();
-        resetMount(); dogTeleport({ x: 0, z: 0, y: 0, yaw: 0 }); ball.state = 'hand'; DOG.act = null; DOG.mode = 'follow';
+        if (MOD.mount) resetMount();
+        if (MOD.dog) dogTeleport({ x: 0, z: 0, y: 0, yaw: 0 });
+        ball.state = 'hand'; DOG.act = null; DOG.mode = 'follow';
         for (const p of PROPS) resetProp(p);
         if (ctrl !== 'human') { ctrl = 'dog'; switchChar(); }   // back to the skeleton
       }
@@ -7492,13 +7536,12 @@
           Object.assign(input, saved);
         }
       }
-      updateMount(dt);
+      if (MOD.mount) updateMount(dt);
       if (riding) { P.pos.copy(M.pos); P.vel.copy(M.vel); P.visY = M.visY; P.yaw = M.yaw; }
-      updateDog(dt);
+      if (MOD.dog) updateDog(dt);
       updateCritters(dt);
       collideBodies(dt);
-      updateSeesaw(dt);
-      updateWreck(dt);
+      if (MOD.physicsToys) { updateSeesaw(dt); updateWreck(dt); }
       updateCityLife(dt);
       updatePowers(dt);
       updateDrones(dt);
@@ -7515,17 +7558,18 @@
       updateShift(dt);
       updateReactions(dt);
       if (P.form === 'human' && !MORPH.on) { pose(dt, now / 1000); poseFlinch(); shoulderRhythm(); poseShift(dt); }
-      poseMount(dt, now / 1000);
-      poseDog(dt, now / 1000);
+      if (MOD.mount) poseMount(dt, now / 1000);
+      if (MOD.dog) poseDog(dt, now / 1000);
       poseCritters(dt, now / 1000);
       renderTail(dt);
       updateTrail(dt);
       placeBall();
-      ballMesh.visible = !(ball.state === 'hand' && (P.form !== 'human' || MORPH.on));
+      ballMesh.visible = MOD.dog && !(ball.state === 'hand' && (P.form !== 'human' || MORPH.on));   // the ball belongs with the dog
       placeCarried();
       updateRideUI();
       updateGoals(dt, now / 1000);
       updateDistrict(dt);
+      for (const f of HOOKS) f(dt, now / 1000);   // a game's own per-frame code (greybox.kit.onUpdate)
     }
     updateCamera(dt);
     updateBubble(dt);
@@ -7570,8 +7614,22 @@
     requestAnimationFrame(frame);
   }
   spawn();
+  // Hide the buttons for modules this game switched off, and use its title.
+  for (const [id, off] of [['bCall', !MOD.powers && !MOD.mount], ['bCmd', !MOD.powers && !MOD.mount], ['bTrick', !MOD.dog], ['bThrow', !MOD.dog && !MOD.shibaTail],
+                           ['bMorph', FORM_ORDER.length < 2], ['bShift', !MOD.shifts], ['bPlayAs', CHARS.length < 2]]) if (off && $(id)) $(id).style.display = 'none';
+  if (!MOD.goals) $('goals').hidden = true;
+  if (!MOD.powers && !MOD.security) $('power').hidden = true;
+  if (CFG.title) { document.title = CFG.title; document.querySelector('#info h1').textContent = CFG.title; }
   $('bSound').textContent = SFX.on ? 'Sound: on' : 'Sound: off';
-  window.greybox = { get morph() { return MORPH; }, forms: FORMS, drones: DRONES, jam: JAM, formCmd: FORMCMD, power: POWER, react: REACT, knock: (dx, dz, heavy) => knock(dx, dz, heavy), stumble: (k, dx, dz, p) => stumble(k, dx, dz, p), ragdoll: (vx, vy, vz) => startRagdoll(vx, vy, vz, 2), cars: CARS, peds: PEDS, lights: LIGHTS, trail: TRAIL, shift: SHIFT, city: CITY, tail: TAIL, seesaw: SEESAW, wreck: WRECK, props: PROPS, topple: TOPPLE, critters: CRITTERS, get ctrl() { return ctrl; }, player: P, mount: M, mountAnim: MA, dog: DOG, movers: MOVERS, zips: ZIPS, sfx: SFX, ball, poseMode: PM, dogNodes: DN, camera: cam, nodes, mountNodes: MN, tune: TUNE, solids, lake: LAKE, rings: RINGS, flags: FLAGS,
+  // The kit API: what a game built on greybox uses from its own game.js (loaded after greybox.js).
+  const KIT = {
+    THREE: T, scene, camera, modules: MOD, config: CFG, tune: TUNE, player: P, solids, nodes,
+    box, ramp, climbBox, addProp, toast, say: (text) => say(text, nodes.head), sfx,
+    onUpdate: (f) => { HOOKS.push(f); return f; },
+    heroPosition: () => (P.form !== 'human' && P.formCr ? P.formCr.pos : P.pos).clone(),
+    teleport: (x, y, z) => { if (P.form !== 'human' && P.formCr) P.formCr.pos.set(x, y, z); P.pos.set(x, y, z); P.vel.set(0, 0, 0); P.visY = y; }
+  };
+  window.greybox = { kit: KIT, get morph() { return MORPH; }, forms: FORMS, drones: DRONES, jam: JAM, formCmd: FORMCMD, power: POWER, react: REACT, knock: (dx, dz, heavy) => knock(dx, dz, heavy), stumble: (k, dx, dz, p) => stumble(k, dx, dz, p), ragdoll: (vx, vy, vz) => startRagdoll(vx, vy, vz, 2), cars: CARS, peds: PEDS, lights: LIGHTS, trail: TRAIL, shift: SHIFT, city: CITY, tail: TAIL, seesaw: SEESAW, wreck: WRECK, props: PROPS, topple: TOPPLE, critters: CRITTERS, get ctrl() { return ctrl; }, player: P, mount: M, mountAnim: MA, dog: DOG, movers: MOVERS, zips: ZIPS, sfx: SFX, ball, poseMode: PM, dogNodes: DN, camera: cam, nodes, mountNodes: MN, tune: TUNE, solids, lake: LAKE, rings: RINGS, flags: FLAGS,
                      get riding() { return riding; } };   // for poking at from the console
   requestAnimationFrame(frame);
 })();

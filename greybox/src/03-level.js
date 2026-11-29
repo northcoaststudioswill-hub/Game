@@ -3,7 +3,7 @@
      Each piece also registers a collider in `solids`. */
   const solids = [];
   let SKIP_THIN = false;   // collideWalls ignores thin things (fences, rails, posts) while the rat squeezes
-  const WORLD = { x0: -40, x1: 140, z0: -40, z1: 40 };   // the training yard (x -40 to 40) and the city east of it
+  const WORLD = { x0: -40, x1: MOD.city ? 140 : 40, z0: -40, z1: 40 };   // the training yard (x -40 to 40) and the city east of it
   const inWorldX = (v, r) => clamp(v, WORLD.x0 + r, WORLD.x1 - r), inWorldZ = (v, r) => clamp(v, WORLD.z0 + r, WORLD.z1 - r);
   const levelMeshes = [];
   const BOUNCERS = [];   // trampolines: land on one and it throws you up
@@ -117,10 +117,13 @@
 
   function buildLevel() {
     // Floor: the 80 m yard plus the 100 m city to the east, walled in, with holes for the lake and the swim channel.
+    if (!MOD.yard) POOLS.length = 0;   // no lake or channel without the yard
     buildFloor();
-    box(50, 0, 40.5, 182, 3, 1, DARK); box(50, 0, -40.5, 182, 3, 1, DARK);   // north and south, yard and city
-    box(140.5, 0, 0, 1, 3, 80, DARK); box(-40.5, 0, 0, 1, 3, 80, DARK);
+    const wx = (WORLD.x0 + WORLD.x1) / 2, ww = WORLD.x1 - WORLD.x0 + 2;
+    box(wx, 0, WORLD.z1 + 0.5, ww, 3, 1, DARK); box(wx, 0, WORLD.z0 - 0.5, ww, 3, 1, DARK);   // north and south
+    box(WORLD.x1 + 0.5, 0, 0, 1, 3, 80, DARK); box(WORLD.x0 - 0.5, 0, 0, 1, 3, 80, DARK);
     solids.slice(-4).forEach((q) => { q.edge = true; });   // the outer walls can't be grabbed or climbed
+    if (!MOD.yard) return;   // everything below is the training yard
 
     // Scale references beside the spawn: 1 m and 2 m cubes.
     box(3, 0, -2, 1, 1, 1, LIGHT);
@@ -230,14 +233,14 @@
   }
   const smooth = (k) => k * k * (3 - 2 * k);
   // Elevator: 3 x 3 m, up 8 m to a deck and back, waiting 2 s at each end.
-  mover(3, 0.3, 3, WARM, (t) => {
+  if (MOD.yard) mover(3, 0.3, 3, WARM, (t) => {
     const k = (t % 14) / 14;
     const u = k < 0.15 ? 0 : k < 0.5 ? (k - 0.15) / 0.35 : k < 0.65 ? 1 : 1 - (k - 0.65) / 0.35;
     return [8, smooth(u) * 8, -15];
   });
   box(8, 7.9, -11.75, 3, 0.4, 3.5, LIGHT);   // the deck at the top
   // Raft: drifts back and forth across the lake.
-  mover(3, 0.3, 3, WARM, (t) => [30 + 6 * Math.sin(t * 0.35), WATER_Y - 0.15, 25]);
+  if (MOD.yard) mover(3, 0.3, 3, WARM, (t) => [30 + 6 * Math.sin(t * 0.35), WATER_Y - 0.15, 25]);
 
   // Ziplines: jump up and grab one, and it carries you down. Jump to let go early.
   const ZIPS = [];
@@ -258,6 +261,6 @@
     }
     ZIPS.push({ A, B, dir, len });
   }
-  zipline([8, 8.3 + HANG + 0.1, -11], [25.5, 3 + HANG + 0.1, 7.5]);   // elevator deck -> end of the gallop run
-  zipline([13.5, 10 + HANG + 0.1, 33], [31, WATER_Y + HANG + 1.2, 35.5]);   // green tower -> into the lake
+  if (MOD.yard) zipline([8, 8.3 + HANG + 0.1, -11], [25.5, 3 + HANG + 0.1, 7.5]);   // elevator deck -> end of the gallop run
+  if (MOD.yard) zipline([13.5, 10 + HANG + 0.1, 33], [31, WATER_Y + HANG + 1.2, 35.5]);   // green tower -> into the lake
 

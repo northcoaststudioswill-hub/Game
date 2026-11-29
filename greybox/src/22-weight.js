@@ -40,7 +40,7 @@
 
   // The seesaw: a plank on a pivot. Its solid is a tilted ramp (see topAt).
   const SEESAW = { px: 16, py: 1.0, pz: 19, half: 3.2, th: 0.22, w: 1.6, ang: -0.28, angV: 0, max: 0.28, I: 30, on: new Map(), vy: new Map() };
-  {
+  if (MOD.physicsToys) {
     const S = SEESAW;
     box(S.px, 0, S.pz, 0.45, S.py - S.th / 2 - 0.01, 1.1, DARK);   // the pivot block
     S.mesh = addMesh(new T.BoxGeometry(S.half * 2, S.th, S.w), WARM);
@@ -54,7 +54,7 @@
     S.solid.y0 = S.py - S.th / 2 - S.half * sn; S.solid.y1 = S.py + S.th / 2 / c + S.half * sn;
     S.mesh.rotation.z = S.ang;
   }
-  syncSeesaw();
+  if (MOD.physicsToys) syncSeesaw();
   function seesawRiders() {
     const L = bodies().filter((q) => q.b.grounded).map((q) => ({ b: q.b, m: q.m, human: q.human }));
     for (const p of PROPS) if (!p.carried && p.grounded) L.push({ b: p, m: p.k.mass });
@@ -101,7 +101,7 @@
 
   // The wrecking ball: a pendulum that never stops. It ragdolls the skeleton and sends everything else flying.
   const WRECK = { ax: 0, ay: 9.6, az: -18.5, L: 8.4, r: 0.8, th: 0.95, w: 0, pos: new T.Vector3(), vel: new T.Vector3(), cool: new Map() };
-  {
+  if (MOD.physicsToys) {
     const W = WRECK;
     for (const x of [-8.3, 8.3]) box(x, 0, W.az, 0.5, W.ay, 0.5, DARK);   // posts
     box(W.ax, W.ay, W.az, 17.1, 0.45, 0.5, DARK);   // the beam (hook it with the tail)
@@ -110,6 +110,7 @@
     W.chain = new T.Mesh(new T.CylinderGeometry(0.05, 0.05, 1, 6), new T.MeshStandardMaterial({ color: 0x55606b, roughness: 0.4, metalness: 0.5 }));
     W.chain.castShadow = true; scene.add(W.chain);
   }
+  if (!MOD.physicsToys) WRECK.pos.set(0, PARKED, 0);
   function updateWreck(dt) {
     const W = WRECK, g = 9.8;
     for (let i = 0; i < 4; i++) { W.w += -(g / W.L) * Math.sin(W.th) * dt / 4; W.th += W.w * dt / 4; }

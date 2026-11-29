@@ -1,6 +1,7 @@
   /* ---------------------------------------------------------------- LOOP */
   const statsEl = $('stats');
   let last = performance.now(), statTimer = 0;
+  const HOOKS = [];
   function frame(now) {
     const dt = clamp((now - last) / 1000, 0, 0.05);   // the first frame's timestamp can be earlier than `last`
     last = now;
@@ -29,7 +30,9 @@
         rig.visible = true;
         if (P.carry) dropProp(false);
         tailReset(); shiftReset();
-        resetMount(); dogTeleport({ x: 0, z: 0, y: 0, yaw: 0 }); ball.state = 'hand'; DOG.act = null; DOG.mode = 'follow';
+        if (MOD.mount) resetMount();
+        if (MOD.dog) dogTeleport({ x: 0, z: 0, y: 0, yaw: 0 });
+        ball.state = 'hand'; DOG.act = null; DOG.mode = 'follow';
         for (const p of PROPS) resetProp(p);
         if (ctrl !== 'human') { ctrl = 'dog'; switchChar(); }   // back to the skeleton
       }
@@ -69,13 +72,12 @@
           Object.assign(input, saved);
         }
       }
-      updateMount(dt);
+      if (MOD.mount) updateMount(dt);
       if (riding) { P.pos.copy(M.pos); P.vel.copy(M.vel); P.visY = M.visY; P.yaw = M.yaw; }
-      updateDog(dt);
+      if (MOD.dog) updateDog(dt);
       updateCritters(dt);
       collideBodies(dt);
-      updateSeesaw(dt);
-      updateWreck(dt);
+      if (MOD.physicsToys) { updateSeesaw(dt); updateWreck(dt); }
       updateCityLife(dt);
       updatePowers(dt);
       updateDrones(dt);
@@ -92,17 +94,18 @@
       updateShift(dt);
       updateReactions(dt);
       if (P.form === 'human' && !MORPH.on) { pose(dt, now / 1000); poseFlinch(); shoulderRhythm(); poseShift(dt); }
-      poseMount(dt, now / 1000);
-      poseDog(dt, now / 1000);
+      if (MOD.mount) poseMount(dt, now / 1000);
+      if (MOD.dog) poseDog(dt, now / 1000);
       poseCritters(dt, now / 1000);
       renderTail(dt);
       updateTrail(dt);
       placeBall();
-      ballMesh.visible = !(ball.state === 'hand' && (P.form !== 'human' || MORPH.on));
+      ballMesh.visible = MOD.dog && !(ball.state === 'hand' && (P.form !== 'human' || MORPH.on));   // the ball belongs with the dog
       placeCarried();
       updateRideUI();
       updateGoals(dt, now / 1000);
       updateDistrict(dt);
+      for (const f of HOOKS) f(dt, now / 1000);   // a game's own per-frame code (greybox.kit.onUpdate)
     }
     updateCamera(dt);
     updateBubble(dt);
@@ -147,8 +150,22 @@
     requestAnimationFrame(frame);
   }
   spawn();
+  // Hide the buttons for modules this game switched off, and use its title.
+  for (const [id, off] of [['bCall', !MOD.powers && !MOD.mount], ['bCmd', !MOD.powers && !MOD.mount], ['bTrick', !MOD.dog], ['bThrow', !MOD.dog && !MOD.shibaTail],
+                           ['bMorph', FORM_ORDER.length < 2], ['bShift', !MOD.shifts], ['bPlayAs', CHARS.length < 2]]) if (off && $(id)) $(id).style.display = 'none';
+  if (!MOD.goals) $('goals').hidden = true;
+  if (!MOD.powers && !MOD.security) $('power').hidden = true;
+  if (CFG.title) { document.title = CFG.title; document.querySelector('#info h1').textContent = CFG.title; }
   $('bSound').textContent = SFX.on ? 'Sound: on' : 'Sound: off';
-  window.greybox = { get morph() { return MORPH; }, forms: FORMS, drones: DRONES, jam: JAM, formCmd: FORMCMD, power: POWER, react: REACT, knock: (dx, dz, heavy) => knock(dx, dz, heavy), stumble: (k, dx, dz, p) => stumble(k, dx, dz, p), ragdoll: (vx, vy, vz) => startRagdoll(vx, vy, vz, 2), cars: CARS, peds: PEDS, lights: LIGHTS, trail: TRAIL, shift: SHIFT, city: CITY, tail: TAIL, seesaw: SEESAW, wreck: WRECK, props: PROPS, topple: TOPPLE, critters: CRITTERS, get ctrl() { return ctrl; }, player: P, mount: M, mountAnim: MA, dog: DOG, movers: MOVERS, zips: ZIPS, sfx: SFX, ball, poseMode: PM, dogNodes: DN, camera: cam, nodes, mountNodes: MN, tune: TUNE, solids, lake: LAKE, rings: RINGS, flags: FLAGS,
+  // The kit API: what a game built on greybox uses from its own game.js (loaded after greybox.js).
+  const KIT = {
+    THREE: T, scene, camera, modules: MOD, config: CFG, tune: TUNE, player: P, solids, nodes,
+    box, ramp, climbBox, addProp, toast, say: (text) => say(text, nodes.head), sfx,
+    onUpdate: (f) => { HOOKS.push(f); return f; },
+    heroPosition: () => (P.form !== 'human' && P.formCr ? P.formCr.pos : P.pos).clone(),
+    teleport: (x, y, z) => { if (P.form !== 'human' && P.formCr) P.formCr.pos.set(x, y, z); P.pos.set(x, y, z); P.vel.set(0, 0, 0); P.visY = y; }
+  };
+  window.greybox = { kit: KIT, get morph() { return MORPH; }, forms: FORMS, drones: DRONES, jam: JAM, formCmd: FORMCMD, power: POWER, react: REACT, knock: (dx, dz, heavy) => knock(dx, dz, heavy), stumble: (k, dx, dz, p) => stumble(k, dx, dz, p), ragdoll: (vx, vy, vz) => startRagdoll(vx, vy, vz, 2), cars: CARS, peds: PEDS, lights: LIGHTS, trail: TRAIL, shift: SHIFT, city: CITY, tail: TAIL, seesaw: SEESAW, wreck: WRECK, props: PROPS, topple: TOPPLE, critters: CRITTERS, get ctrl() { return ctrl; }, player: P, mount: M, mountAnim: MA, dog: DOG, movers: MOVERS, zips: ZIPS, sfx: SFX, ball, poseMode: PM, dogNodes: DN, camera: cam, nodes, mountNodes: MN, tune: TUNE, solids, lake: LAKE, rings: RINGS, flags: FLAGS,
                      get riding() { return riding; } };   // for poking at from the console
   requestAnimationFrame(frame);
 })();

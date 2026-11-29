@@ -1,6 +1,82 @@
-# Greybox Joint Rig
+# Greybox kit
 
-A grey box test level with a 77-joint skeleton you can run around in. Open `index.html` in a browser; no build step.
+Greybox is a kit for starting new games: skeleton rigs and procedural animation, movement and physics, input on
+keyboard, Xbox controller and touch, shapeshifting and powers, greybox level and city builders, and NPCs. Everything
+is grey blocks and joint-and-bone skeletons, so a game can be built and played before any art exists. The folder
+itself is a showcase with every module switched on: open `index.html` in a browser.
+
+## Start a new game
+
+    python3 new_game.py my-game          # makes ../games/my-game/ (or --dest somewhere/else)
+
+The new game gets its own copy of the built kit plus three files of its own:
+
+- `greybox.config.js`: which modules it uses (all off to start, leaving the rig, movement, camera and input in an
+  empty greybox room), its title, which beast forms the hero can take, and starting values for any tuning number.
+- `game.js`: the game's own level pieces and logic, written against `window.greybox.kit`.
+- `README.md`: notes for that game.
+
+Because each game keeps its own copy of the kit, later kit work never changes a game; copy the kit files across
+again when a game wants an update.
+
+### Modules (switched in `greybox.config.js`)
+
+| Module | What it adds |
+| --- | --- |
+| yard | The training yard: steps, jump course, crouch gate, lake and swim channel, climbing gym, ziplines, moving platforms, dominoes and bowling pins |
+| city | The greybox city east of the yard (doubles the world) |
+| cityLife | Traffic lights, cars, the bus and pedestrians (needs city) |
+| security | The security Techs with drones, jammers and nets (needs cityLife) |
+| mount | The giant flying ocelot to ride |
+| dog | The Shiba companion and its ball |
+| critters | The spider, eagle and snake living in the level |
+| props | Crates, beach balls and the bowling ball |
+| physicsToys | The seesaw and the wrecking ball |
+| goals | Rings and flags to collect |
+| shapeshift | Turning into beasts; `forms` picks which (shiba, spider, rat, snake, eagle, ocelot) |
+| shifts | Partial shifts: cat legs, glide wings, gecko grip, balance tail |
+| powers | Command powers: snare, vine, root launch, root wall, and each beast form's own |
+| shibaTail | The Shiba form's stretchy tail |
+
+Always there: the hero rig (530 joints) with all its movement, reactions, ragdoll and emotes, the camera, input on
+all three devices, sound, pose mode, the motion trail, the Tune panel and the controls panel. Buttons and hints for
+switched-off modules are hidden.
+
+### The kit API (`window.greybox.kit`, for a game's `game.js`)
+
+| Call | Does |
+| --- | --- |
+| `box(x, y, z, w, h, d, color, climbable)` | A solid block; x, z are its centre and y its underside, in metres |
+| `ramp(x, y, z, w, h, run, dir, color)` | A wedge rising toward `'+x'`, `'-x'`, `'+z'` or `'-z'` |
+| `climbBox(x, y, z, w, h, d)` | A green block she can climb |
+| `addProp(kind, x, y, z)` | `'crate'`, `'bigcrate'`, `'beachball'` or `'bowlingball'` |
+| `onUpdate((dt, t) => ...)` | Run code every frame |
+| `heroPosition()`, `teleport(x, y, z)` | Where the hero is (in any form); move her |
+| `toast(text)`, `say(text)`, `sfx(name)` | A message, a speech bubble, a sound |
+| `THREE`, `scene`, `camera`, `player`, `tune`, `modules`, `config`, `solids`, `nodes` | Everything else |
+
+### Working on the kit itself
+
+The code lives in `src/`, one file per system, joined in the order listed in `src/ORDER`. After editing, run
+`python3 build.py` to rebuild `greybox.js` (games and the showcase load the built file). Every module shares one
+closure, so files later in the order can use anything defined earlier, and functions can be used from anywhere.
+
+| File | System |
+| --- | --- |
+| `01-tuning.js` | Kit config (`MOD`, `CFG`) and `TUNE` |
+| `03-level.js`, `05-level-collision.js` | Level building blocks, the yard, collision helpers |
+| `04-city.js` | The city builder and layout |
+| `06-skeleton.js` | The hero rig (`J(...)` joint list) |
+| `07-input.js`, `08-sound.js` | Input on all devices, hints, the Tune panel; synthesised sound |
+| `09-player.js`, `10-reactions.js` | Movement, collision, climbing, jumps; flinches, stumbles, wall catches, get-ups |
+| `11-pose.js`, `12-ragdoll.js` | Procedural animation and emotes; the ragdoll and shoulder rhythm |
+| `13-motion-trail.js`, `14-partial-shifts.js`, `15-joint-labels.js` | Motion trail, partial shifts, joint labels |
+| `16-mount.js`, `17-dog.js`, `18-props.js`, `19-creatures.js` | The ocelot, the Shiba, props and topplers, the critter system |
+| `20-shapeshifting.js`, `21-shiba-tail.js`, `26-transform.js` | Beast forms, the stretchy tail, the transformation |
+| `22-weight.js`, `23-city-life.js`, `24-powers.js`, `25-security.js` | Body weight, seesaw, wrecking ball; traffic and pedestrians; powers; security |
+| `27`-`33` | Pose mode, goals, camera, play-as, moving platforms, the controls panel, the main loop and kit API |
+
+## The showcase
 
 Press **H** (keyboard), **View** (Xbox) or the **Controls** button for the full list in the game.
 

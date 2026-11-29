@@ -89,6 +89,7 @@
     M.act = null; M.follow = false; M.spin = 0; M.idleT = 0; M.wet = false;
   }
   resetMount();
+  if (!MOD.mount) { mountRoot.visible = false; membrane.visible = false; M.pos.set(0, PARKED, 0); }
 
   function nearMount() {
     const cx = M.pos.x - Math.sin(M.yaw) * 0.6, cz = M.pos.z - Math.cos(M.yaw) * 0.6;   // middle of the body
@@ -270,6 +271,7 @@
   }
 
   function callMount() {
+    if (!MOD.mount) return;
     if (riding) return;
     M.follow = true; M.act = null; M.idleT = 0; M.stuckT = 0;
     if (P.form === 'human' && P.grounded && !P.act && !P.carry && !P.swim) P.act = { type: 'emote', name: 'command', t: 0 };   // the calling gesture

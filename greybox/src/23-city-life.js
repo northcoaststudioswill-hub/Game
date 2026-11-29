@@ -58,6 +58,7 @@
     if (sc < 0.9) s.y1 = -10; else s.y1 = car.H - 0.6;   // no collider while it is still appearing
   }
   (function spawnTraffic() {
+    if (!MOD.cityLife) return;
     const pick = [0, 1, 2, 3, 4, 5, 6, 7, 0, 3];
     pick.forEach((li, i) => { const c = makeVehicle('car', CAR_COLS[i % CAR_COLS.length]); const ln = LANES[li]; placeCar(c, ln, ln.s0 + ln.dir * (6 + (i * 13) % 60)); c.grow = 1; });
     const b = makeVehicle('bus', 0xa59f86); placeCar(b, LANES[6], 70); b.grow = 1;
@@ -160,6 +161,7 @@
   const crossOk = (road) => road === 'ew' ? LIGHTS.t < 6 : LIGHTS.t >= 11 && LIGHTS.t < 17;   // walk signal, with time left to cross
   const PEDS = [];
   (function spawnPeds() {
+    if (!MOD.cityLife) return;
     for (let i = 0; i < PED_N; i++) {
       const loop = i % 3, k = Math.floor(Math.random() * 4), pts = LOOPS[loop], a = pts[k], b = pts[(k + 1) % 4], f = Math.random();
       PEDS.push({ pos: new T.Vector3(lerp(a[0], b[0], f), 0.15, lerp(a[1], b[1], f)), vel: new T.Vector3(), yaw: 0, loop, wp: (k + 1) % 4, dir: 1,
@@ -351,6 +353,7 @@
     if (pedJoints.instanceColor) pedJoints.instanceColor.needsUpdate = true;
   }
   function updateCityLife(dt) {
+    if (!MOD.cityLife) return;
     updateLights(dt);
     updateTraffic(dt);
     updatePeds(dt);

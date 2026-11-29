@@ -23,7 +23,7 @@
   setupSpider(FORMS.spider);
   addFormMembrane(FORMS.ocelot);
   for (const cr of Object.values(FORMS)) { cr.off = true; cr.root.visible = false; }
-  const FORM_ORDER = ['human', 'shiba', 'spider', 'rat', 'snake', 'eagle', 'ocelot'];
+  const FORM_ORDER = ['human', ...['shiba', 'spider', 'rat', 'snake', 'eagle', 'ocelot'].filter((f) => MOD.shapeshift && (!CFG.forms || CFG.forms.includes(f)))];
   const FORM_NAME = { human: 'yourself again', shiba: 'a Shiba', spider: 'a giant spider', rat: 'a rat', snake: 'a snake', eagle: 'an eagle', ocelot: 'a giant flying ocelot' };
 
   // Driving the hero while in a beast form.
@@ -44,7 +44,7 @@
     FORMCMD.cd = Math.max(0, FORMCMD.cd - dt);
     if (mine && input.call) formCommand(cr);
     formCmdBefore(cr, it, dt);
-    if (mine && P.form === 'shiba') tailInput(cr, it);
+    if (mine && P.form === 'shiba' && MOD.shibaTail) tailInput(cr, it);
     stepCritter(cr, it, dt);
     formCmdAfter(cr, dt);
     if (P.form === 'shiba') updateTail(cr, dt);

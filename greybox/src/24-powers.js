@@ -34,6 +34,7 @@
     return best;
   }
   function druidCommand() {
+    if (!MOD.powers) return callMount();
     if (P.act && P.act.type === 'netted') {   // a power tears the net, unless jammed
       if (isJammed()) return jammedNote();
       P.act = null; powerUsed(); sfx('crack', 1); sfx('snap', 1); toast('Roots tear the net!');
@@ -353,6 +354,7 @@
   }
   function formCommand(cr) {
     const id = cr.c.id;
+    if (!MOD.powers && id !== 'shiba') return;
     if (isJammed()) return jammedNote();
     powerUsed();
     if (id === 'shiba') { input.throwBall = true; return; }   // the tail
