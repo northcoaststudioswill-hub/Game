@@ -28,7 +28,7 @@
   function lathe(pts, seg) { return new T.LatheGeometry(pts.map(function (p) { return new T.Vector2(p[0], p[1]); }), seg || 14); }
   var G = {
     thigh: new T.CapsuleGeometry(0.074, 0.21, 6, 14), shin: new T.CapsuleGeometry(0.058, 0.22, 6, 14), knee: new T.SphereGeometry(0.06, 12, 10), trap: new T.SphereGeometry(0.1, 16, 10), shoe: new T.CapsuleGeometry(0.042, 0.1, 4, 8),
-    upper: new T.CapsuleGeometry(0.051, 0.18, 6, 14), fore: new T.CapsuleGeometry(0.042, 0.17, 6, 14), elbowJ: new T.SphereGeometry(0.046, 12, 10), cuff: new T.TorusGeometry(0.042, 0.009, 6, 14),
+    upper: new T.CapsuleGeometry(0.047, 0.185, 6, 14), fore: new T.CapsuleGeometry(0.038, 0.175, 6, 14), elbowJ: new T.SphereGeometry(0.046, 12, 10), cuff: new T.TorusGeometry(0.042, 0.009, 6, 14),
     palm: new T.SphereGeometry(0.036, 10, 8), thumb: new T.CapsuleGeometry(0.012, 0.03, 3, 6),
     joint: new T.SphereGeometry(0.058, 12, 10), pelvis: new T.CylinderGeometry(0.12, 0.13, 0.12, 16), neck: new T.CylinderGeometry(0.042, 0.05, 0.1, 12),
     head: lathe([[0.001, -0.12], [0.028, -0.117], [0.052, -0.106], [0.07, -0.086], [0.082, -0.058], [0.093, -0.026], [0.1, 0.004], [0.101, 0.035], [0.103, 0.062], [0.096, 0.094], [0.078, 0.122], [0.045, 0.139], [0.001, 0.144]], 32),
@@ -65,7 +65,14 @@
     nervous: { stride: 0.9, arm: 1.25, bob: 1.1, lean: 0.09, rate: 1.3 } };
   function ripple(geo, top, amt, n) { var p = geo.attributes.position; for (var i = 0; i < p.count; i++) { var x = p.getX(i), y = p.getY(i), z = p.getZ(i), r = Math.hypot(x, z), a = Math.atan2(z, x), k = Math.max(0, (top - y)) * amt; if (r < 0.01) continue; var nr = r + Math.sin(a * n) * k; p.setXYZ(i, x / r * nr, y, z / r * nr); } geo.computeVertexNormals(); }
   ripple(G.gown, 0.8, 0.045, 11); ripple(G.coatTail, 0.79, 0.04, 9); ripple(G.blanket, 1.1, 0.035, 8);
-  function smat(c, o, tex) { var k = 's' + c + JSON.stringify(o || {}) + (tex || ''); if (!cache[k]) { var mm = new T.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.82, metalness: 0 }, o || {})); if (tex && TEX[tex]) mm.map = TEX[tex]; cache[k] = mm; } return cache[k]; }
+  function painterly(mm) {
+    mm.onBeforeCompile = function (sh) {
+      sh.fragmentShader = sh.fragmentShader.replace('#include <dithering_fragment>', '#include <dithering_fragment>\n  { vec3 nN = normalize(vNormal); float fr = pow(1.0 - clamp(abs(dot(nN, normalize(vViewPosition))), 0.0, 1.0), 2.4); gl_FragColor.rgb = mix(gl_FragColor.rgb, gl_FragColor.rgb * vec3(1.08, 0.98, 0.9) + vec3(0.16, 0.11, 0.07), fr * 0.55); }');
+    };
+    mm.customProgramCacheKey = function () { return 'nh-painterly'; };
+    return mm;
+  }
+  function smat(c, o, tex) { var k = 's' + c + JSON.stringify(o || {}) + (tex || ''); if (!cache[k]) { var mm = painterly(new T.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.82, metalness: 0 }, o || {}))); if (tex && TEX[tex]) mm.map = TEX[tex]; cache[k] = mm; } return cache[k]; }
   var EYEW = new T.MeshBasicMaterial({ color: 0xEEE8DE }), PUP = new T.MeshBasicMaterial({ color: 0x0A0806 }), GLINT = new T.MeshBasicMaterial({ color: 0xFFFFFF }), MOUTH = new T.MeshBasicMaterial({ color: 0x2A0E0C, side: T.DoubleSide });
   function shade(c, k) { var col = new T.Color(c); col.multiplyScalar(k); return col.getHex(); }
   var TORSO = {};
@@ -105,7 +112,7 @@
       add(G.elbowJ, sleeve, 0, 0, 0, el);
       add(G.fore, bare ? skin : sleeve, 0, -0.118, 0, el);
       if (!gown) add(G.cuff, bare ? sleeve : smat(shade(o.cloth, 0.75)), 0, bare ? -0.02 : -0.2, 0, el).rotation.x = Math.PI / 2;
-      var palm = add(G.palm, skin, 0, -0.245, 0.004, el); palm.scale.set(0.85, 1.25, 0.6);
+      var palm = add(G.palm, skin, 0, -0.25, 0.004, el); palm.scale.set(0.72, 1.12, 0.52);
       var th = add(G.thumb, skin, side * -0.026, -0.235, 0.016, el); th.rotation.z = side * 0.6;
       return [sh, el];
     }
@@ -113,7 +120,7 @@
     var tr = add(G.trap, cloth, 0, 1.055, -0.01); tr.scale.set(fem ? 1.45 : 1.7, 0.42, 0.8);
     add(G.neck, skin, 0, 1.12, 0);
     // head and face
-    var head = pivot(0, 1.215, 0);
+    var head = pivot(0, 1.205, 0);
     var hd = add(G.head, skin, 0, 0, 0, head); hd.scale.set(fem ? 0.94 : 0.98, 1, 0.96);
     add(G.ear, skin, -0.099, 0.005, -0.005, head).scale.set(0.55, 1, 0.8); add(G.ear, skin, 0.099, 0.005, -0.005, head).scale.set(0.55, 1, 0.8);
     var noseM = smat(o.skin, { roughness: 0.55, emissive: shade(o.skin, 0.12) });
@@ -169,7 +176,7 @@
     var hatC = o.hatColor || shade(o.cloth, 0.8), hm = smat(hatC, null, 'fabric'), ht = o.hat;
     if (ht === 'flat') { add(G.hatBand, hm, 0, 0.1, 0.005, head).scale.set(1, 1, 1.05); add(G.brimFront, hm, 0, 0.088, 0.1, head).rotation.x = 0.15; }
     else if (ht === 'beret') { var br = add(G.beret, hm, 0.01, 0.118, -0.005, head); br.rotation.z = 0.18; }
-    else if (ht === 'beanie') add(G.beanie, hm, 0, 0.03, -0.005, head).scale.set(1, 1.15, 1.05);
+    else if (ht === 'beanie') { var bn = add(G.beanie, hm, 0, 0.028, -0.004, head); bn.rotation.x = -0.25; bn.scale.set(1.09, 1.2, 1.14); }
     else if (ht === 'captain' || ht === 'officer') { add(G.capTall, smat(ht === 'captain' ? 0xF2F0EA : 0x1D2230), 0, 0.12, 0, head); add(G.band, smat(0xC79A3E, { metalness: 0.5, roughness: 0.4 }), 0, 0.1, 0, head).rotation.x = Math.PI / 2; add(G.brimFront, smat(0x111111, { roughness: 0.3 }), 0, 0.092, 0.1, head).rotation.x = 0.2; }
     else if (ht === 'chef') { add(G.toque, smat(0xF4F2EC), 0, 0.17, 0, head); add(G.puff, smat(0xF4F2EC), 0, 0.27, 0, head).scale.set(1, 0.6, 1); }
     else if (ht === 'scarf') { var wr = add(G.wrap, hm, 0, 0.018, -0.012, head); wr.rotation.x = -0.5; wr.scale.set(1.03, 1.12, 1.1); add(G.knot, hm, 0, -0.02, -0.12, head); }
@@ -197,7 +204,7 @@
     if (ex.indexOf('scarf') >= 0) add(G.neckScarf, smat(o.scarfColor || shade(o.cloth, 1.25), null, 'fabric'), 0, 1.1, 0).rotation.x = Math.PI / 2;
     if (ex.indexOf('sling') >= 0) { add(G.sling, smat(0xF4F2EC), 0, -0.13, 0.03, AR[1]); }
     if (ex.indexOf('pregnant') >= 0) add(G.belly, cloth, 0, 0.83, 0.07).scale.set(0.95, 1.05, 0.85);
-    if (o.child) head.scale.setScalar(1.22);
+    if (o.child) head.scale.setScalar(1.22); else head.scale.setScalar(0.92);
     g.scale.setScalar(scale || 1);
     var rootG = new T.Group(); rootG.add(g);
     var ring = null;
@@ -248,5 +255,15 @@
   }
   // hands move while someone talks
   function gesture(m, t, k) { k = k == null ? 1 : k; m.armR.rotation.x += (-0.55 - Math.sin(t * 2.7) * 0.3) * k; m.armR.rotation.z += 0.25 * k; m.elbowR.rotation.x = -1.1 - Math.sin(t * 3.4) * 0.3 * k; m.armL.rotation.x += (-0.2 + Math.sin(t * 2.1 + 1) * 0.15) * k; m.head.rotation.z = Math.sin(t * 1.7) * 0.06 * k; }
-  root.NH_PEOPLE = { gesture: gesture, GAITS: GAITS, make: make, express: express, bend: bend, fromRoster: fromRoster, SKIN: SKIN };
+  // body language layered on top of a pose: fear trembles, worry clasps, grief slumps
+  function emote(m, kind, t) {
+    if (kind === 'fear') { var j = Math.sin(t * 41) * 0.012 + Math.sin(t * 29) * 0.008; m.fig.rotation.z += j; m.head.rotation.x += 0.08; m.armL.rotation.z -= 0.1; m.armR.rotation.z += 0.1; m.elbowL.rotation.x = Math.min(m.elbowL.rotation.x, -0.9); m.elbowR.rotation.x = Math.min(m.elbowR.rotation.x, -0.9); }
+    else if (kind === 'worried') { m.head.rotation.x += 0.06; }
+    else if (kind === 'grief') { m.fig.rotation.x = 0.22; m.head.rotation.x = 0.45; m.armL.rotation.set(-1.9, 0, 0.35); m.armR.rotation.set(-1.9, 0, -0.35); m.elbowL.rotation.x = m.elbowR.rotation.x = -2.1; m.fig.rotation.z = Math.sin(t * 3) * 0.02; }
+    else if (kind === 'clasp') { m.armL.rotation.set(-0.45, 0, 0.32); m.armR.rotation.set(-0.45, 0, -0.32); m.elbowL.rotation.x = m.elbowR.rotation.x = -1.25; }
+  }
+  // reach one hand toward a point given in the figure's local x (>0 = the +x side)
+  function reach(m, localX, k) { k = k == null ? 1 : k; if (localX > 0) { m.armR.rotation.x = -0.32 * k; m.armR.rotation.z = 0.5 * k; m.elbowR.rotation.x = -0.2; } else { m.armL.rotation.x = -0.32 * k; m.armL.rotation.z = -0.5 * k; m.elbowL.rotation.x = -0.2; } }
+  function hug(m) { m.armL.rotation.set(-1.3, 0, 0.42); m.armR.rotation.set(-1.3, 0, -0.42); m.elbowL.rotation.x = m.elbowR.rotation.x = -1.55; m.head.rotation.x = 0.12; }
+  root.NH_PEOPLE = { emote: emote, reach: reach, hug: hug, gesture: gesture, GAITS: GAITS, make: make, express: express, bend: bend, fromRoster: fromRoster, SKIN: SKIN };
 })(typeof window !== 'undefined' ? window : this);

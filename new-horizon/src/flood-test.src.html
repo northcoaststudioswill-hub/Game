@@ -526,6 +526,19 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
         if (e.talkT > 0 && !swimming && e.state !== 'panic' && e.state !== 'trapped' && !e.carrying) NH_PEOPLE.gesture(m, t, 1);
     if (e.id === 'isolde' && e.state === 'idle' && !swimming) { m.armL.rotation.x = -1.2 - Math.sin(t * 1.3) * 0.3; m.armR.rotation.x = -1.6 - Math.cos(t * 1.1) * 0.3; m.armL.rotation.z = -0.5; m.armR.rotation.z = 0.5; }
     NH_PEOPLE.bend(m, sw, e.phase, { swim: swimming, elbow: (e.state === 'panic' || swimming) ? -0.5 : null });
+    if (swimming || e.carried) return;
+    if (G.hugT > 0 && (e === G.ezra || e === G.byId.noor)) { NH_PEOPLE.hug(m); return; }
+    if (e.griefT > 0) { NH_PEOPLE.emote(m, 'grief', t); return; }
+    var partner = null;
+    if (e !== G.ezra) {
+      if (e.state === 'tag' && e.leader) partner = G.byId[e.leader];
+      else G.ents.some(function (c) { if (c.leader === e.id && c.state === 'tag' && alive(c) && !c.carried) { partner = c; return true; } return false; });
+    }
+    if (partner && partner.deck === e.deck && alive(partner) && Math.hypot(partner.x - e.x, partner.z - e.z) < 1.15 && !e.carrying) {
+      var rr = m.fig.rotation.y, pdx = partner.x - e.x, pdz = partner.z - e.z; NH_PEOPLE.reach(m, pdx * Math.cos(rr) - pdz * Math.sin(rr), 1);
+    }
+    if (e.state === 'panic' || e.exKind === 'fear') NH_PEOPLE.emote(m, 'fear', t);
+    else if (e.state === 'idle' && e.exKind === 'worried' && !(e.talkT > 0)) NH_PEOPLE.emote(m, 'clasp', t);
   }
 
   // ================= THE BAND (boat deck) =================
@@ -720,6 +733,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     if (noor.state === 'follow') return;
     noor.state = 'follow'; if (G.followers.indexOf(noor) < 0) G.followers.unshift(noor); if (alive(ila)) ila.state = 'tag'; G.foundFamily = true;
     say('Noor', RUN.noorMode === 'search' ? 'I went looking for you! Ila, hold my hand. Don\'t let go.' : 'Ezra! Thank God. Ila, hold my hand. Don\'t let go.');
+    G.hugT = 1.9; G.ezra.m.fig.rotation.y = Math.atan2(noor.x - G.ezra.x, noor.z - G.ezra.z);
     updateParty(); setObjective();
   }
   function changeDeck(s, dir) {
@@ -798,6 +812,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     flowT -= dt; if (flowT <= 0) { flowT = 1.5; recomputeFlows(); }
     var up = (keys.w ? 1 : 0) - (keys.s ? 1 : 0) - stick.y, right = (keys.d ? 1 : 0) - (keys.a ? 1 : 0) + stick.x;
     if (G.changing) { up = 0; right = 0; }
+    if (G.hugT > 0) { G.hugT -= dt; up = 0; right = 0; }
     var fx = Math.sin(CAM.yaw), fz = Math.cos(CAM.yaw), ix = up * fx + right * -fz, iz = up * fz + right * fx;
     var il = Math.hypot(ix, iz); if (il > 1) { ix /= il; iz /= il; }
     if (il > 0.2 && up > -0.3 && performance.now() / 1000 - lastLook > 0.9) { var dy2 = Math.atan2(ix, iz) - CAM.yaw; dy2 = Math.atan2(Math.sin(dy2), Math.cos(dy2)); CAM.yaw += dy2 * Math.min(1, dt * 1.6); }
@@ -814,8 +829,9 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
 
     G.ents.forEach(function (e) {
       if (!alive(e)) return;
+      if (G.hugT > 0 && e.id === 'noor') { var hf = E.m.fig.rotation.y; e.x = E.x + Math.sin(hf) * 0.34; e.z = E.z + Math.cos(hf) * 0.34; e.vx = e.vz = 0; e.m.fig.rotation.y = hf + Math.PI; pushTrail(e); return; }
       var D = DECKS[e.deck], d = depthAt(e.deck, e.x, t), spdN = 3.0 * (e.carrying ? 0.8 : 1) * speedF(e) * (1 - DIFF.wadeSlow * Math.min(d, 1.4) / 1.4);
-      if (d > limitOf(e) && !(e.carried && depthAt(e.deck, e.carried.x, t) < limitOf(e.carried) + 0.3)) { e.deepT += dt; if (e.deepT > DIFF.drownSecs) { e.state = 'lost'; if (G.followers.indexOf(e) >= 0) G.followers.splice(G.followers.indexOf(e), 1); if (dist(e, E) < 15 || e.family) say(e.name, e.family ? 'is gone under the water.' : 'slips under the water.'); updateParty(); return; } }
+      if (d > limitOf(e) && !(e.carried && depthAt(e.deck, e.carried.x, t) < limitOf(e.carried) + 0.3)) { e.deepT += dt; if (e.deepT > DIFF.drownSecs) { mourn(e); e.state = 'lost'; if (G.followers.indexOf(e) >= 0) G.followers.splice(G.followers.indexOf(e), 1); if (dist(e, E) < 15 || e.family) say(e.name, e.family ? 'is gone under the water.' : 'slips under the water.'); updateParty(); return; } }
       else e.deepT = Math.max(0, e.deepT - dt);
       if (e.state === 'idle') {
         var th = (e.id === 'noor' && RUN.noorMode === 'wait') ? 0.9 : (has(e, 'stays') ? 0.6 : 0.3);
@@ -967,6 +983,11 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       DECKS.A.group.children.forEach(function (c) { if (c.userData && c.userData.funnel === 2) c.visible = false; });
     }
   }
+  function mourn(e) {
+    var first = e.name.split(' ')[0];
+    G.ents.forEach(function (c) { if (c !== e && alive(c) && c.deck === e.deck && (c.leader === e.id || e.leader === c.id || (c.family && e.family)) && dist(c, e) < 12) { c.griefT = 3.5; if (dist(c, G.ezra) < 12) bark(c, first + '! No... no!', true); } });
+    if (e.family && dist(e, G.ezra) < 15) G.ezra.griefT = 3;
+  }
   function climbNpc(e, s) {
     var to = upFrom(e.deck);
     if (to && (e.family || to === 'A')) {
@@ -997,12 +1018,14 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       var sp = Math.hypot(e.vx, e.vz);
       if (sp > 0.1) { m.fig.rotation.y = Math.atan2(e.vx, e.vz); e.phase += dt * sp * 3.4 * (m.gait ? m.gait.rate : 1); }
       if (e.talkT > 0) e.talkT -= dt;
+      if (e.griefT > 0) e.griefT -= dt;
       animate(m, e, sp, swimming, t);
       var ex = 'worried';
       if (e.state === 'panic' || e.state === 'trapped' || swimming || d > 0.6) ex = 'fear';
       else if (e.state === 'follow' || e.state === 'tag') ex = d < 0.2 ? 'relief' : 'worried';
       else if (e.state === 'idle' && d < 0.05 && !e.family) ex = 'calm';
       if (isE) ex = swimming || G.breath < 0.6 ? 'fear' : 'worried';
+      e.exKind = ex; if (e.griefT > 0) ex = 'fear';
       if (dist(e, E) < 10) { express(m, ex, dt); if (e.talkT > 0) m.face.m.scale.y = 0.15 + Math.abs(Math.sin(t * 13)) * 0.6; }
       if (!isE) {
         var col = { follow: 0xD8A64B, tag: 0xD8A64B, go: 0x74C79C, panic: 0xEE7A55, trapped: 0xEE7A55, idle: 0x9AA3B2, search: 0xD49BE8 }[e.state] || 0xffffff;
@@ -1101,7 +1124,20 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   // ================= BARKS & RIPPLES =================
   var bubbles = [];
   function bark(e, text, panic) { var el = document.createElement('div'); el.className = 'bubble' + (panic ? ' panic' : ''); el.textContent = text; $('bubbles').appendChild(el); bubbles.push({ e: e, el: el, life: 3.6 }); }
+  function callTick(dt) {
+    G.ents.forEach(function (e) {
+      if (!alive(e) || e.deck !== G.ezra.deck || dist(e, G.ezra) > 9 || e.carried) return;
+      var L = e.leader ? G.byId[e.leader] : null; if (!L || !alive(L)) return;
+      var far = L.deck !== e.deck || Math.hypot(L.x - e.x, L.z - e.z) > 5;
+      e.callCd = (e.callCd || 2) - dt;
+      if (far && e.callCd <= 0 && !bubbles.some(function (b) { return b.e === e; })) {
+        e.callCd = 6 + Math.random() * 3; var nm = e.child ? (L.id === 'idris' ? 'Baba' : 'Mama') : L.name.split(' ')[0];
+        bark(e, nm + '! ' + nm.toUpperCase() + '!', true); e.talkT = 2;
+      }
+    });
+  }
   function barkTick(dt) {
+    callTick(dt);
     G.ents.forEach(function (e) {
       if (!alive(e) || !BARKS[e.id] || e.deck !== G.ezra.deck) return;
       var d = dist(e, G.ezra); e.barkCd = (e.barkCd || 0) - dt;
