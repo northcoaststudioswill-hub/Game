@@ -23,7 +23,7 @@ Press **H** (keyboard), **View** (Xbox) or the **Controls** button for the full 
 | Ride the ocelot / pet the dog / get off | E | X | RIDE / PET |
 | Throw the ball (again: back to your hand) | T | LT | Throw ball |
 | Pose mode | P | Hold View | Pose mode |
-| Call the ocelot | G | Tap LB | Call ocelot |
+| Command (roots / call the ocelot) | G | Tap LB | Call ocelot |
 | Dog trick (next one each press) | V | Y | Dog trick |
 | Sound on / off | M | - | Sound |
 | Joint names | J | - | Joint names |
@@ -102,6 +102,19 @@ Marey's chronophotographs of a jump, and two druid illustrations.
   a hand behind the head, turning), **Lounge** (leaning back on one elbow, a hand behind the head, one knee up),
   **Command** (one arm thrust out, palm open, fingers clawed and spread, the body twisting into it). Calling the
   ocelot plays the Command gesture.
+
+## Druid powers
+
+**Command** (G, tap LB, or the Command button) is context-sensitive, and she makes her calling gesture each time. Roots
+are drawn like everything else, as chains of joints and bones, with no glow.
+
+| What you are doing | What happens | Recharge |
+| --- | --- | --- |
+| Facing something within 14 m | **Root snare:** roots burst from the ground and wrap it. A creature, a pedestrian, a car or a crate is held where it is for 4 s. Cars honk, and people struggle and then run | 3 s |
+| Crouching | **Root launch:** a thick root punches up under her and throws her about 5 m up, onto awnings and low roofs | 4 s |
+| Nothing in front of you | Calls the ocelot, as before | - |
+
+The info panel shows when each is ready.
 
 ## Reactions and hits
 
@@ -377,6 +390,8 @@ Everything is in `greybox.js`, in labelled sections:
 - `makeCritter(...)` with `spiderAI`, `eagleAI`, `snakeAI` and `spiderPose`, `eaglePose`, `snakePose` – the creatures
 - `MOTION TRAIL` section – `TRAIL`, `trailSubject()` (who is drawn), `updateTrail()`; `gallopFlex()` (spine in the
   gallop); `airArm()` / `airLegs()` (jump shapes); emote poses are in `poseEmote()`
+- `DRUID POWERS` section – `druidCommand()` (what Command does), `snareAim()`, `rootSnare()`, `rootLaunch()`,
+  `rootPoints()` (the shape of each root) and the `SNARE_CD` / `LAUNCH_CD` / `SNARE_TIME` timings
 - `REACTIONS` section – `incomingThreat()` (what makes her flinch), `poseFlinch()`, `stumble()`, `tryWallCatch()` /
   `hitRagdoll()` (hits that can be caught on a wall), and the get-ups `poseGetupKneel()`, `poseKipup()`, `poseDazed()`
 - `PARTIAL SHIFTS` section – `SHIFT` (what is on), `WING_RAYS` (the wing bones), `updateShift()` (bone growth),

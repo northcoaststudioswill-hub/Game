@@ -905,8 +905,8 @@
   }
 
   const HINTS = {
-    kbm: [['WASD', 'move'], ['Z', 'walk'], ['Space', 'jump, again in the air'], ['Shift', 'sprint'], ['C', 'crouch / slide'], ['Q', 'roll'], ['F', 'kick'], ['X', 'flop'], ['N', 'transform'], ['L O I Y', 'cat legs / wings / grip / tail'], ['B', 'motion trail'], ['E', 'ride / pet'], ['T', 'throw ball'], ['V', 'dog trick'], ['1-9', 'emotes'], ['P', 'pose mode'], ['H', 'all controls']],
-    pad: [['Hold LB', 'transform'], ['L stick', 'move (tilt a little to walk; click to flop)'], ['A', 'jump, again in the air'], ['RT', 'sprint'], ['B', 'crouch / slide'], ['RB', 'roll (standing: kick)'], ['X', 'ride / pet'], ['LT', 'throw ball'], ['Y', 'dog trick (hold: partial shift)'], ['D-pad', 'emotes'], ['View', 'controls (hold: pose mode)']],
+    kbm: [['WASD', 'move'], ['Z', 'walk'], ['Space', 'jump, again in the air'], ['Shift', 'sprint'], ['C', 'crouch / slide'], ['Q', 'roll'], ['F', 'kick'], ['X', 'flop'], ['N', 'transform'], ['G', 'command: roots (crouch: launch)'], ['L O I Y', 'cat legs / wings / grip / tail'], ['B', 'motion trail'], ['E', 'ride / pet'], ['T', 'throw ball'], ['V', 'dog trick'], ['1-9', 'emotes'], ['P', 'pose mode'], ['H', 'all controls']],
+    pad: [['Hold LB', 'transform'], ['Tap LB', 'command: roots'], ['L stick', 'move (tilt a little to walk; click to flop)'], ['A', 'jump, again in the air'], ['RT', 'sprint'], ['B', 'crouch / slide'], ['RB', 'roll (standing: kick)'], ['X', 'ride / pet'], ['LT', 'throw ball'], ['Y', 'dog trick (hold: partial shift)'], ['D-pad', 'emotes'], ['View', 'controls (hold: pose mode)']],
     touch: [['Thumbs', 'move and look'], ['Buttons', 'jump, sprint, crouch, roll'], ['Transform', 'become a beast'], ['Shift', 'cat legs, wings, grip, tail'], ['Controls', 'everything else']],
     kbmRide: [['WASD', 'steer'], ['Space', 'jump, again to fly, hold to climb'], ['C', 'hold to dive'], ['Shift', 'boost'], ['Q', 'dash'], ['1-6', 'emotes'], ['E', 'get off']],
     padRide: [['L stick', 'steer'], ['A', 'jump, again to fly, hold to climb'], ['B', 'hold to dive'], ['RT', 'boost'], ['RB', 'dash'], ['D-pad', 'emotes'], ['X', 'get off']],
@@ -4663,6 +4663,7 @@
   function updateCritters(dt) {
     for (const cr of CRITTERS) {
       if (cr.cfg.hero || cr.held) continue;   // the hero's own forms are driven by updateHeroForm; held ones go where the tail takes them
+      if (cr.snare > 0) { cr.snare -= dt; cr.vel.set(0, 0, 0); continue; }   // held by roots
       let it;
       if (ctrl === cr.id) {
         it = camIntent();
@@ -5612,6 +5613,7 @@
     for (const car of CARS) {
       const ln = car.lane, dir = ln.dir, front = car.s + dir * car.L / 2;
       car.honkT -= dt; car.grow += dt * 2.5;
+      if (car.snare > 0) { car.snare -= dt; car.v = 0; if (Math.random() < dt * 0.6) honk(car); syncCar(car); continue; }   // held by roots
       let target = car.maxV, emergency = false;
       // Queue behind the car ahead in the same lane.
       for (const o of CARS) {
@@ -5733,6 +5735,9 @@
         p.pos.x = inWorldX(p.pos.x, 0.3); p.pos.z = inWorldZ(p.pos.z, 0.3);
         p.tilt = damp(p.tilt, 1.45, 9, dt);
         if (p.t > 2.6) { p.state = 'up'; p.t = 0; }
+      } else if (p.state === 'snared') {   // held by roots; when they let go, run
+        p.snare -= dt; p.vel.x *= 0.5; p.vel.z *= 0.5;
+        if (p.snare <= 0) { p.state = 'flee'; p.t = 0; p.fleeFrom = P.pos.clone(); }
       } else if (p.state === 'up') {
         p.tilt = damp(p.tilt, 0, 5, dt);
         if (p.t > 1) { p.tilt = 0; p.state = 'walk'; p.wp = nearestCorner(p); }
@@ -5833,6 +5838,7 @@
       P_[PJ['toe' + S]].copy(P_[PJ['ankle' + S]]).add(pv.set(0, -0.04 * H, 0.15 * H));
       set('shoulder' + S, s * 0.17 * H, chest.y + 0.04 * H, chest.z);
       let sw = -0.7 * A * Math.sin(lp), elb = 0.25 + 1.1 * run;
+      if (p.state === 'snared') { sw = -2.5 + 0.45 * Math.sin(performance.now() / 70 + s * 2); elb = 0.4; }   // struggling, arms up
       if (S === 'R' && p.point > 0.01) { sw = lerp(sw, 1.45, p.point); elb = lerp(elb, 0.05, p.point); }   // pointing at her
       dirTo(P_[PJ['shoulder' + S]], sw, 0.28 * H, P_[PJ['elbow' + S]]);
       dirTo(P_[PJ['elbow' + S]], sw + elb, 0.26 * H, P_[PJ['wrist' + S]]);
@@ -5868,6 +5874,125 @@
     updateLights(dt);
     updateTraffic(dt);
     updatePeds(dt);
+  }
+
+  /* ---------------------------------------------------------------- DRUID POWERS
+     Command (G / tap LB / the Command button) is context-sensitive, with her calling gesture every time:
+       aiming at something within 14 m -> Root snare: roots burst out of the ground and wrap it, holding a creature,
+         a pedestrian, a car or a crate where it is for 4 s (3 s to recharge);
+       crouching -> Root launch: a thick root punches up under her and throws her about 5 m up (4 s to recharge);
+       otherwise -> call the ocelot, as before.
+     Roots are drawn like everything else: chains of joints and bones, no glow. */
+  const POWER = { snareCD: 0, launchCD: 0, roots: [] };
+  const SNARE_CD = 3, LAUNCH_CD = 4, SNARE_TIME = 4, ROOT_MAX = 160;
+  const rootJoints = new T.InstancedMesh(new T.SphereGeometry(1, 10, 7), new T.MeshStandardMaterial({ color: 0x9a7a4e, roughness: 0.6 }), ROOT_MAX);
+  const rootBones = new T.InstancedMesh(new T.CylinderGeometry(0.55, 1, 1, 6), new T.MeshStandardMaterial({ color: 0xe8e2d4, roughness: 0.6 }), ROOT_MAX);
+  for (const m of [rootJoints, rootBones]) { m.castShadow = true; m.frustumCulled = false; m.count = 0; scene.add(m); }
+  // Something to snare: what it is, where its middle is, how wide and tall.
+  function snareTargets() {
+    const L = [];
+    for (const cr of CRITTERS) if (!cr.off && !cr.cfg.hero && !cr.held && ctrl !== cr.id) L.push({ kind: 'critter', o: cr, pos: cr.pos, r: cr.cfg.radius, h: cr.cfg.height });
+    for (const p of PEDS) if (p.state !== 'down' && p.state !== 'snared') L.push({ kind: 'ped', o: p, pos: p.pos, r: 0.25, h: 1.7 * p.scale });
+    for (const c of CARS) if (c.grow >= 1) L.push({ kind: 'car', o: c, pos: c.g.position, r: c.kind === 'bus' ? 1.6 : 1.2, h: c.H });
+    for (const p of PROPS) if (!p.carried && !p.popped) L.push({ kind: 'prop', o: p, pos: p.pos, r: p.r || Math.max(p.hx, p.hz), h: (p.hy || p.r) * 2 });
+    return L;
+  }
+  function snareAim() {
+    const fx = -Math.sin(cam.yaw), fz = -Math.cos(cam.yaw);
+    let best = null, bestS = Infinity;
+    for (const t of snareTargets()) {
+      const dx = t.pos.x - P.pos.x, dz = t.pos.z - P.pos.z, d = Math.hypot(dx, dz);
+      if (d > 14 || d < 0.4 || Math.abs(t.pos.y - P.pos.y) > 4 || t.o.snare > 0) continue;
+      const cos = (dx * fx + dz * fz) / d;
+      if (cos < 0.55 && d > 3) continue;
+      const s = d * (2.2 - cos);
+      if (s < bestS) { bestS = s; best = t; }
+    }
+    return best;
+  }
+  function druidCommand() {
+    if (riding || P.form !== 'human' || RD.on) return callMount();
+    const gesture = () => { if (P.grounded && !P.carry && !P.swim && (!P.act || P.act.type === 'emote')) P.act = { type: 'emote', name: 'command', t: 0 }; };
+    if ((P.crouch || input.down) && P.grounded && !P.swim) {
+      if (POWER.launchCD > 0) { toast('Root launch: ' + POWER.launchCD.toFixed(1) + ' s'); return; }
+      return rootLaunch();
+    }
+    const tgt = snareAim();
+    if (tgt) {
+      if (POWER.snareCD > 0) { toast('Root snare: ' + POWER.snareCD.toFixed(1) + ' s'); return; }
+      gesture();
+      return rootSnare(tgt);
+    }
+    callMount();
+  }
+  function rootSnare(t) {
+    POWER.snareCD = SNARE_CD;
+    t.o.snare = SNARE_TIME;
+    if (t.kind === 'ped') { t.o.state = 'snared'; t.o.t = 0; t.o.cross = null; t.o.vel.set(0, 0, 0); }
+    if (t.kind === 'critter') { t.o.vel.set(0, 0, 0); t.o.act = null; if (t.o.state === 'wall' || t.o.state === 'fly') { t.o.state = 'land'; t.o.wall = null; } }
+    if (t.kind === 'car') { t.o.v = 0; honk(t.o); }
+    if (t.kind === 'prop') t.o.vel.set(0, 0, 0);
+    const n = t.kind === 'car' ? 7 : t.kind === 'prop' ? 4 : 5, a0 = Math.random() * Math.PI * 2;
+    for (let i = 0; i < n; i++) POWER.roots.push({ type: 'snare', t: 0, life: SNARE_TIME, target: t, a: a0 + i * Math.PI * 2 / n, spin: i % 2 ? 1 : -1, seg: 7 });
+    P.yaw = Math.atan2(t.pos.x - P.pos.x, t.pos.z - P.pos.z);
+    sfx('crack', 1); sfx('creak', 1); sfx('thunk', 0.6); cam.shake = Math.max(cam.shake, 0.1);
+  }
+  function rootLaunch() {
+    POWER.launchCD = LAUNCH_CD;
+    const base = new T.Vector3(P.pos.x, P.pos.y, P.pos.z);
+    POWER.roots.push({ type: 'column', t: 0, life: 1.6, base, seg: 6 });
+    P.crouch = P.wantCrouch = false;
+    P.vel.y = 13.5; P.vel.x += Math.sin(P.yaw) * 2; P.vel.z += Math.cos(P.yaw) * 2;
+    P.grounded = false; P.coyote = 0; P.jumpBuffer = 0; P.airJumps = 1; P.jumpKind = 'high'; P.act = null;
+    sfx('crack', 1); sfx('thunk', 1); sfx('jump', 1.2); cam.shake = Math.max(cam.shake, 0.3);
+  }
+  // Each root as a list of joint positions (and sizes) this frame.
+  const rP = new T.Vector3();
+  function rootPoints(r) {
+    const g = smooth(clamp(r.t / 0.35, 0, 1)) * (1 - smooth(clamp((r.t - r.life + 0.5) / 0.5, 0, 1)));   // burst out, sink back at the end
+    const out = [];
+    if (r.type === 'column') {   // one thick root straight up, twisting a little
+      const h = 2.6 * g;
+      for (let i = 0; i < r.seg; i++) {
+        const f = i / (r.seg - 1);
+        out.push([new T.Vector3(r.base.x + 0.12 * Math.sin(f * 4 + r.t * 3), r.base.y + h * f, r.base.z + 0.12 * Math.cos(f * 4)), lerp(0.16, 0.07, f)]);
+      }
+      return out;
+    }
+    const t = r.target, c = t.pos, h = t.h * 0.95, R0 = t.r + 0.9;
+    const cy = t.kind === 'car' ? c.y : c.y;   // cars and props are measured from their base too
+    for (let i = 0; i < r.seg; i++) {
+      const f = i / (r.seg - 1), reach = f * g;   // grows from the ground up round the target
+      const ang = r.a + r.spin * (reach * 3.2 + 0.08 * Math.sin(r.t * 9 + i));   // spiralling round it, twitching as it holds
+      const rad = lerp(R0, t.r + 0.06, Math.min(1, reach * 1.4));
+      out.push([new T.Vector3(c.x + Math.cos(ang) * rad, cy + h * reach, c.z + Math.sin(ang) * rad), lerp(0.07, 0.03, f)]);
+    }
+    return out;
+  }
+  const rM = new T.Matrix4(), rQ = new T.Quaternion(), rS = new T.Vector3(), rD = new T.Vector3(), rUp = new T.Vector3(0, 1, 0), rMid = new T.Vector3();
+  function updatePowers(dt) {
+    POWER.snareCD = Math.max(0, POWER.snareCD - dt); POWER.launchCD = Math.max(0, POWER.launchCD - dt);
+    let nj = 0, nb = 0;
+    for (let i = POWER.roots.length - 1; i >= 0; i--) {
+      const r = POWER.roots[i];
+      r.t += dt;
+      if (r.t >= r.life) { POWER.roots.splice(i, 1); continue; }
+      const pts = rootPoints(r);
+      pts.forEach(([p, rad], k) => {
+        if (nj < ROOT_MAX) rootJoints.setMatrixAt(nj++, rM.compose(p, rQ.identity(), rS.setScalar(rad)));
+        if (k && nb < ROOT_MAX) {
+          const q = pts[k - 1][0];
+          rD.subVectors(p, q);
+          const len = rD.length();
+          rQ.setFromUnitVectors(rUp, len > 1e-6 ? rD.multiplyScalar(1 / len) : rUp);
+          rootBones.setMatrixAt(nb++, rM.compose(rMid.addVectors(p, q).multiplyScalar(0.5), rQ, rS.set(rad * 0.75, Math.max(len, 1e-4), rad * 0.75)));
+        }
+      });
+    }
+    rootJoints.count = nj; rootBones.count = nb;
+    rootJoints.instanceMatrix.needsUpdate = true; rootBones.instanceMatrix.needsUpdate = true;
+    // Whatever is snared stays put.
+    for (const p of PROPS) if (p.snare > 0) { p.snare -= dt; p.vel.set(0, 0, 0); }
   }
 
   // The transformation: the skeleton reshapes in place. Every joint of the old skeleton slides to a matching joint of
@@ -6504,7 +6629,7 @@
       ['Dive / swim up', 'Hold C / hold Space', 'Hold B / hold A', 'Hold CROUCH / JUMP'],
       ['Emotes', '1-8', 'D-pad, R stick click for more', 'Emote'],
       ['Ride the ocelot / pet the dog', 'E (next to them)', 'X', 'RIDE / PET'],
-      ['Call the ocelot', 'G', 'Tap LB', 'Call ocelot'],
+      ['Command: root snare what you aim at; crouched, root launch; otherwise call the ocelot', 'G', 'Tap LB', 'Command'],
       ['Throw the ball (again: back to hand)', 'T', 'LT', 'Throw ball'],
       ['Pick up / put down a crate or ball', 'E next to it', 'X', 'PICK UP / DROP'],
       ['Throw what you are carrying', 'T', 'LT', 'Throw ball'],
@@ -6631,7 +6756,7 @@
         if (ctrl !== 'human') { ctrl = 'dog'; switchChar(); }   // back to the skeleton
       }
       if (ctrl === 'human' && P.form === 'human' && !MORPH.on) {
-        if (input.call) callMount();
+        if (input.call) druidCommand();
         if (!riding) shiftInput();
         if (input.throwBall) throwBall();
         if (input.dogTrick) dogTrick();
@@ -6674,6 +6799,7 @@
       updateSeesaw(dt);
       updateWreck(dt);
       updateCityLife(dt);
+      updatePowers(dt);
       updateDebris(dt);
       updateBall(dt);
       // Trampolines.
@@ -6705,6 +6831,7 @@
     statTimer -= dt;
     if (statTimer <= 0) {
       statTimer = 0.15;
+      $('power').textContent = P.form === 'human' && ctrl === 'human' ? 'Roots · snare ' + (POWER.snareCD > 0 ? POWER.snareCD.toFixed(1) + ' s' : 'ready') + ' · launch ' + (POWER.launchCD > 0 ? POWER.launchCD.toFixed(1) + ' s' : 'ready') : '';
       const sp = Math.hypot(P.vel.x, P.vel.z);
       let state;
       if (ctrl !== 'human') {
@@ -6739,7 +6866,7 @@
   }
   spawn();
   $('bSound').textContent = SFX.on ? 'Sound: on' : 'Sound: off';
-  window.greybox = { get morph() { return MORPH; }, forms: FORMS, react: REACT, knock: (dx, dz, heavy) => knock(dx, dz, heavy), stumble: (k, dx, dz, p) => stumble(k, dx, dz, p), ragdoll: (vx, vy, vz) => startRagdoll(vx, vy, vz, 2), cars: CARS, peds: PEDS, lights: LIGHTS, trail: TRAIL, shift: SHIFT, city: CITY, tail: TAIL, seesaw: SEESAW, wreck: WRECK, props: PROPS, topple: TOPPLE, critters: CRITTERS, get ctrl() { return ctrl; }, player: P, mount: M, mountAnim: MA, dog: DOG, movers: MOVERS, zips: ZIPS, sfx: SFX, ball, poseMode: PM, dogNodes: DN, camera: cam, nodes, mountNodes: MN, tune: TUNE, solids, lake: LAKE, rings: RINGS, flags: FLAGS,
+  window.greybox = { get morph() { return MORPH; }, forms: FORMS, power: POWER, react: REACT, knock: (dx, dz, heavy) => knock(dx, dz, heavy), stumble: (k, dx, dz, p) => stumble(k, dx, dz, p), ragdoll: (vx, vy, vz) => startRagdoll(vx, vy, vz, 2), cars: CARS, peds: PEDS, lights: LIGHTS, trail: TRAIL, shift: SHIFT, city: CITY, tail: TAIL, seesaw: SEESAW, wreck: WRECK, props: PROPS, topple: TOPPLE, critters: CRITTERS, get ctrl() { return ctrl; }, player: P, mount: M, mountAnim: MA, dog: DOG, movers: MOVERS, zips: ZIPS, sfx: SFX, ball, poseMode: PM, dogNodes: DN, camera: cam, nodes, mountNodes: MN, tune: TUNE, solids, lake: LAKE, rings: RINGS, flags: FLAGS,
                      get riding() { return riding; } };   // for poking at from the console
   requestAnimationFrame(frame);
 })();
