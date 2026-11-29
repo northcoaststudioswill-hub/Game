@@ -848,6 +848,17 @@ function damageEnemy(e, dmg, kx, kz, kup = 0, from = 'hit') {
   if (e.hp <= 0) { knockOut(e); return; }
   if (e.state !== 'float' && (!e.T.poise || dmg >= 18)) { e.state = 'stagger'; e.st = 0; }
 }
+const HPBG = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: .6, depthTest: false, fog: false }), HPFG = new THREE.MeshBasicMaterial({ color: 0xff8a50, depthTest: false, fog: false });
+const HPGEO = new THREE.PlaneGeometry(.8, .09);
+function hpBar(e) {
+  if (!e.bar) { const g = new THREE.Group(), bg = new THREE.Mesh(HPGEO, HPBG), fg = new THREE.Mesh(HPGEO, HPFG); bg.renderOrder = fg.renderOrder = 10; fg.position.z = .001; g.add(bg, fg); scene.add(g); e.bar = { g, fg }; }
+  const show = e.alive && e.hp < e.T.hp; e.bar.g.visible = show; if (!show) return;
+  const k = clamp(e.hp / e.T.hp, 0, 1); e.bar.fg.scale.x = k; e.bar.fg.position.x = -(1 - k) * .4;
+  e.bar.g.position.set(e.x, e.y + 2.15 * (e.T.scale || 1), e.z); e.bar.g.quaternion.copy(camera.quaternion);
+}
+// the one her next strike will go to
+const tgtRing = new THREE.Mesh(new THREE.RingGeometry(.5, .6, 32), new THREE.MeshBasicMaterial({ color: 0xffc46a, transparent: true, opacity: .5, depthWrite: false }));
+tgtRing.rotation.x = -Math.PI / 2; tgtRing.visible = false; scene.add(tgtRing);
 function knockOut(e) {
   if (!e.alive) return; e.alive = false; e.down = true; e.state = 'down'; e.st = 0; e.hp = 0;
   e.h.visorMat.emissiveIntensity = .05; hitstop(.09); shake(.25); SFX.big();
@@ -1066,7 +1077,7 @@ $('start').disabled = false; $('start').textContent = MD.go;
 document.querySelector('#count .lbl').textContent = MW ? 'BROUGHT OUT' : TG ? 'YOUR HOURS' : 'COUNT';
 if (TG) $('cnt').textContent = SAVE.hours;
 $('tkick').textContent = MD.kicker; $('tsub').textContent = MD.sub; $('tblurb').textContent = MD.blurb;
-$('chapters').innerHTML = Object.entries(MISSIONS).map(([k, m]) => `<a href="#${k}" class="ch${k === MISSION ? ' on' : ''}">${m.label}</a>`).join('');
+$('chapters').innerHTML = ['ox', 'midwatch', 'struck', 'tug', 'harbor', 'terra'].map(k => [k, MISSIONS[k]]).map(([k, m]) => `<a href="#${k}" class="ch${k === MISSION ? ' on' : ''}">${m.label}</a>`).join('');
 
 // ================================================================ CHAPTER THREE · MIDWATCH (Day 41, Lowmarket)
 // The silent hour. The Section Nine keel fails, the yard floor tears open to space, Tender gets who she can
@@ -1743,7 +1754,7 @@ function tfLogs() {
     L('MIRIAM~', 'Now you\'re asking the right question. Ask it quietly.'));
 }
 if (TF) {
-  ENEMY_TYPES.loader = { hp: 110, speed: 2.1, reach: 2.2, windup: .8, dmg: 18, poise: 1, suit: 0xc9a227, trim: 0x1c1a14, visor: 0xff2a10, weapon: 'maul', scale: 1.35 };
+  ENEMY_TYPES.loader = { hp: 95, speed: 1.9, reach: 2.1, windup: .95, dmg: 14, poise: 1, suit: 0xc9a227, trim: 0x1c1a14, visor: 0xff2a10, weapon: 'maul', scale: 1.35 };
   ENEMY_TYPES.sentry = { hp: 40, speed: 2.2, reach: 1.5, windup: .5, dmg: 8, poise: 0, suit: 0x8a8f94, trim: 0x2a2c2e, visor: 0xff2a10, weapon: 'gun', scale: 1.05, ranged: true };
 }
 if (TF) MH.intro = () => {
@@ -1804,7 +1815,7 @@ if (QS.has('auto')) setTimeout(function w() { if (player.ready) begin(); else se
 function restartEncounter() {
   const e = G.enc; player.hp = 100; player.state = 'idle'; G.input = true; player.vx = player.vz = 0;
   if (HB) HBS.filter = Math.max(HBS.filter, .5);
-  for (const en of enemies.splice(0)) { scene.remove(en.h.root); if (en.aimLine) scene.remove(en.aimLine); }
+  for (const en of enemies.splice(0)) { scene.remove(en.h.root); if (en.aimLine) scene.remove(en.aimLine); if (en.bar) scene.remove(en.bar.g); }
   for (const b of bolts.splice(0)) scene.remove(b.m);
   queue.length = 0;
   if (e && !e.done) { G.count = e.c0; $('cnt').textContent = G.count; timers.length = 0; player.x = e.cp.x; player.z = e.cp.z; e.spawn(); if (e.id === 'door') setDoor('press', true); if (e.id === 'engine') { G.trickUsed = false; consoleScr.material = M.stripRed; G.fuel = 1; } say('Again. Slower this time. No — faster.'); }
@@ -1910,6 +1921,8 @@ function updatePlayer(dt) {
   if (p.state === 'down') { p.tilt.rotation.x = damp(p.tilt.rotation.x, -1.45, 6, dt); p.tilt.position.y = damp(p.tilt.position.y, .2, 6, dt); }
   else { p.tilt.rotation.x = 0; p.tilt.position.y = 0; }
   playerLight.position.set(p.x - Math.sin(camYaw) * 1.4, 2.6, p.z - Math.cos(camYaw) * 1.4);
+  const tg = G.phase === 'play' && !G.cut ? nearestEnemy(3.2, 1.6) : null;
+  tgtRing.visible = !!tg; if (tg) { tgtRing.position.set(tg.x, .05 + tg.y, tg.z); tgtRing.scale.setScalar(tg.T.scale || 1); tgtRing.material.opacity = .35 + .2 * Math.sin(G.t * 6); }
 }
 
 // ---------------------------------------------------------------- update: enemies, allies, crates, bolts
@@ -1995,7 +2008,7 @@ function updateEnemy(e, dt) {
   // separation
   for (const o of enemies) { if (o === e || !o.alive || !e.alive) continue; const ox = e.x - o.x, oz = e.z - o.z, od = Math.hypot(ox, oz); if (od < .8 && od > .001) moveCircle(e, ox / od * (.8 - od) * .5, oz / od * (.8 - od) * .5, .36); }
   // render
-  e.h.root.position.set(e.x, e.y, e.z); e.h.root.rotation.y = e.yaw;
+  e.h.root.position.set(e.x, e.y, e.z); e.h.root.rotation.y = e.yaw; hpBar(e);
   e.h.shadow.position.y = .015 - e.y; e.h.shadow.material.opacity = .35 / (1 + e.y);
   if (e.state === 'down') { e.h.tilt.rotation.x = damp(e.h.tilt.rotation.x, -1.5, 8, dt); e.h.tilt.position.y = damp(e.h.tilt.position.y, .2, 8, dt); }
   else if (e.state === 'float') { e.h.tilt.rotation.x += e.spin * dt * .7; }
@@ -2077,7 +2090,7 @@ function updateEncounters() {
     if (e.id === 'engine') { alarmLight.intensity = 0; }
   }
   // tidy: remove long-dead enemies from earlier rooms
-  for (let i = enemies.length - 1; i >= 0; i--) { const x = enemies[i]; if (!x.alive && G.enc && G.enc.done && x.st > 8) { scene.remove(x.h.root); if (x.aimLine) scene.remove(x.aimLine); enemies.splice(i, 1); } }
+  for (let i = enemies.length - 1; i >= 0; i--) { const x = enemies[i]; if (!x.alive && G.enc && G.enc.done && x.st > 8) { scene.remove(x.h.root); if (x.aimLine) scene.remove(x.aimLine); if (x.bar) scene.remove(x.bar.g); enemies.splice(i, 1); } }
 }
 
 // ---------------------------------------------------------------- camera
