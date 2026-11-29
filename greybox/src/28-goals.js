@@ -110,10 +110,11 @@
   function updateRideUI() {
     if (PM.on) return;
     const pick = !riding && !P.carry && nearestProp(1.4);
-    const st = ctrl !== 'human' || P.form !== 'human' ? '' : riding ? 'riding' : P.carry ? 'carry' : nearDog() ? 'dog' : nearMount() ? 'near' : pick ? 'prop' : '';
+    const itm = MOD.items && !riding && !P.carry && nearestItem(1.4);
+    const st = ctrl !== 'human' || P.form !== 'human' ? '' : riding ? 'riding' : P.carry ? 'carry' : nearDog() ? 'dog' : nearMount() ? 'near' : itm && (!pick || itm.d < pick.d) ? 'item' : pick ? 'prop' : '';
     const shiba = ctrl === 'human' && P.form === 'shiba' && !MORPH.on;
     const ctx = shiba ? (TAIL.state === 'hook' ? 'hook' : TAIL.held ? 'held' : '') : ctrl !== 'human' || P.form !== 'human' || riding ? '' : P.climb ? 'climb' : P.swim ? 'swim' : st;
-    const key0 = st + ctx + device + ctrl + P.form + (shiba && TAIL.huge ? 'huge' : '') + (MORPH.on ? 'm' : '');
+    const key0 = st + (st === 'item' ? itm.it.type : '') + (MOD.items && ITEMS.hand ? ITEMS.hand.type : '') + ctx + device + ctrl + P.form + (shiba && TAIL.huge ? 'huge' : '') + (MORPH.on ? 'm' : '');
     if (key0 === uiKey) return;
     uiKey = key0;
     renderHints();
@@ -123,6 +124,7 @@
       near: device === 'touch' ? '' : key(k.ride) + ' Ride the ocelot',
       dog: device === 'touch' ? '' : key(k.ride) + ' Pet the dog',
       prop: device === 'touch' ? '' : key(k.ride) + ' Pick up',
+      item: device === 'touch' ? '' : key(k.ride) + ' Pick up ' + (itm ? itm.it.def.name.toLowerCase() : ''),
       carry: device === 'touch' ? '' : key(k.ride) + ' Put down · ' + key(device === 'pad' ? 'LT' : device === 'kbm' ? 'T' : 'Throw') + ' Throw',
       climb: 'Move to climb · ' + key(k.jump) + ' jump off · ' + key(k.down) + ' let go',
       swim: 'Hold ' + key(k.down) + ' to dive · ' + key(k.jump) + ' swim up or jump out · swim into the edge to climb out',

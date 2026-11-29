@@ -131,6 +131,7 @@
     for (const pts of updateWallsAndVine(dt)) chains.push({ pts, silk: false });
     for (const pts of formCmdChains()) chains.push({ pts, silk: true });
     for (const pts of netChains()) chains.push({ pts, silk: true });
+    if (MOD.items) for (const pts of itemChains()) chains.push({ pts, silk: true });   // the rope, taser wires, sparks
     let sj = 0, sb = 0;
     for (const { pts, silk } of chains) {   // roots in wood and bone, silk in white
       const JM = silk ? silkJoints : rootJoints, BM = silk ? silkBones : rootBones, max = silk ? 240 : ROOT_MAX;

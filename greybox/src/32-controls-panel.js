@@ -30,6 +30,14 @@
       ['Dog trick (next one each press)', 'V', 'Y', 'Dog trick'],
       ['Zipline', 'Jump up and grab the cable; jump to let go', 'A', 'JUMP']
     ],
+    'Items: weapons and tools': [
+      ['Pick up', 'E', 'X', 'RIDE (the prompt)'],
+      ['Use: swing (three in a row combo), shoot, fire, throw the hook, light, photo, shield bash', 'F or left click', 'X (nothing to pick up)', 'USE'],
+      ['Aim (bow, slingshot, taser, rope, flashlight, phone) or guard (melee, chains, shield: blocks knocks from the front)', 'Hold right mouse', 'Hold LT', 'Hold AIM'],
+      ['Heavy strike from guard; the whip yanks what you aim at; a held chain whirls overhead', 'Use while guarding', 'X while holding LT', 'USE while holding AIM'],
+      ['Throw the item in your hand', 'T', 'RB while holding LT', 'Throw item'],
+      ['Next item (holsters on back and hips, then empty hands)', 'Tab', 'D-pad right', 'ITEM']
+    ],
     'On the ocelot': [
       ['Steer', 'WASD', 'Left stick', 'Left thumb'],
       ['Gallop / boost', 'Shift', 'RT', 'SPRINT'],
@@ -94,6 +102,7 @@
   (function buildHelp() {
     let html = '';
     for (const [title, rows] of Object.entries(CONTROLS)) {
+      if (title.startsWith('Items') && !MOD.items) continue;
       html += '<h2>' + title + '</h2><div class="scroll"><table><thead><tr><th>Action</th><th>Keyboard</th><th>Xbox controller</th><th>Touch</th></tr></thead><tbody>';
       for (const r of rows) html += '<tr><td>' + r[0] + '</td><td>' + r[1] + '</td><td>' + r[2] + '</td><td>' + r[3] + '</td></tr>';
       html += '</tbody></table></div>';

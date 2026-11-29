@@ -33,6 +33,7 @@
         if (P.form !== 'human') { hideForm(P.form); FORMS[P.form].off = true; P.form = heroForm = 'human'; P.formCr = null; uiKey = ''; renderHints(); }
         rig.visible = true;
         if (P.carry) dropProp(false);
+        if (MOD.items) { ITEMS.act = null; ITEMS.grapple = null; for (const it of ITEMS.world) if (it.home) { it.pos.copy(it.home); it.rot.set(0, it.homeYaw, 0); settleItem(it); } }
         tailReset(); shiftReset();
         if (MOD.mount) resetMount();
         if (MOD.dog) dogTeleport({ x: 0, z: 0, y: 0, yaw: 0 });
@@ -41,6 +42,7 @@
         if (ctrl !== 'human') { ctrl = 'dog'; switchChar(); }   // back to the skeleton
       }
       if (ctrl === 'human' && P.form === 'human' && !MORPH.on) {
+        itemInput();   // use, aim, throw, next item (before the kick and the ball claim those keys)
         if (input.call) druidCommand();
         if (!riding) shiftInput();
         if (input.throwBall) throwBall();
@@ -54,8 +56,11 @@
             if (nearMount()) opts.push([Math.hypot(P.pos.x - M.pos.x, P.pos.z - M.pos.z) - 1.5, () => { if (P.carry) dropProp(false); mountUp(); }]);
             const pr = nearestProp(1.4);
             if (pr) opts.push([pr.d, () => pickUp(pr.p)]);
+            const ni = MOD.items && nearestItem(1.4);
+            if (ni) opts.push([ni.d - 0.05, () => pickUpItem(ni.it)]);
             opts.sort((a, b) => a[0] - b[0]);
             if (opts.length) opts[0][1]();
+            else if (MOD.items && device === 'pad' && ITEMS.hand) useItem();   // X with nothing to pick up: use what she holds
           }
         }
       }
@@ -87,6 +92,7 @@
       updateDrones(dt);
       updateJam(dt);
       updateDebris(dt);
+      updateItems(dt);
       updateBall(dt);
       // Trampolines.
       if (!riding && P.form === 'human' && P.grounded && bounceOn(P)) P.coyote = 0;
@@ -97,7 +103,7 @@
       updateTopplers(dt);
       updateShift(dt);
       updateReactions(dt);
-      if (P.form === 'human' && !MORPH.on) { pose(dt, now / 1000); poseFlinch(); shoulderRhythm(); poseShift(dt); }
+      if (P.form === 'human' && !MORPH.on) { pose(dt, now / 1000); poseFlinch(); shoulderRhythm(); poseShift(dt); if (MOD.items) poseItem(dt, now / 1000); }
       if (MOD.mount) poseMount(dt, now / 1000);
       if (MOD.dog) poseDog(dt, now / 1000);
       poseCritters(dt, now / 1000);
@@ -183,13 +189,22 @@
     lock: (kind, name) => { ABIL.delete(kind + ':' + name); if (kind === 'shift') setShift(name, false); refreshKitButtons(); },
     abilities: () => [...ABIL],
     heroPosition: () => (P.form !== 'human' && P.formCr ? P.formCr.pos : P.pos).clone(),
-    loadModel, attachModel, swapPiece, boneMaps: BONE_MAPS, modelView: (v) => { if (v) { ASSET.view = v; if ($('bView')) $('bView').textContent = 'View: ' + v; } return ASSET.view; },
+    loadModel, attachModel, swapPiece, boneMaps: BONE_MAPS,
+    item: (type, x, y, z, yaw) => placeItem(type, x, y, z, yaw),
+    give: (type, draw) => { const it = makeItem(type); ITEMS.carried.push(it); it.slot = holsterSlot(it); seat(it, it.slot || 'back1'); it.state = 'holster'; if (draw !== false && !ITEMS.hand) setHand(it); refreshItemUI(); return it; },
+    take: (type) => { const it = ITEMS.carried.find((o) => o.type === type); if (!it) return false; if (ITEMS.hand === it) setHand(null); ITEMS.carried.splice(ITEMS.carried.indexOf(it), 1); it.root.removeFromParent(); if (it.cg) it.cg.removeFromParent(); refreshItemUI(); return true; },
+    held: () => ITEMS.hand ? ITEMS.hand.type : null, inventory: () => ITEMS.carried.map((o) => o.type),
+    draw: (type) => setHand(type ? ITEMS.carried.find((o) => o.type === type) || null : null),
+    defineItem: (name, def) => { ITEM_TYPES[name] = Object.assign({ name, kind: 'melee', hand: 'R', mass: 1, holster: 'hip', thick: 0.012, aim: [0, 0, 1], up: [0, 1, 0] }, def); return ITEM_TYPES[name]; },
+    itemTypes: () => Object.keys(ITEM_TYPES),
+    onItemUse: (f) => { ITEMS.useFns.push(f); return f; }, modelView: (v) => { if (v) { ASSET.view = v; if ($('bView')) $('bView').textContent = 'View: ' + v; } return ASSET.view; },
     detachModel: (R) => { const i = ASSET.rigs.indexOf(R); if (i >= 0) { ASSET.rigs.splice(i, 1); R.model.removeFromParent(); R.tgt.showGrey(true); } },
     onModelDrop: (f) => { ASSET.dropFn = f; },
     teleport: (x, y, z) => { if (P.form !== 'human' && P.formCr) P.formCr.pos.set(x, y, z); P.pos.set(x, y, z); P.vel.set(0, 0, 0); P.visY = y; }
   };
   window.greybox = { kit: KIT, get morph() { return MORPH; }, forms: FORMS, drones: DRONES, jam: JAM, formCmd: FORMCMD, power: POWER, react: REACT, knock: (dx, dz, heavy) => knock(dx, dz, heavy), stumble: (k, dx, dz, p) => stumble(k, dx, dz, p), ragdoll: (vx, vy, vz) => startRagdoll(vx, vy, vz, 2), cars: CARS, peds: PEDS, lights: LIGHTS, trail: TRAIL, shift: SHIFT, city: CITY, tail: TAIL, seesaw: SEESAW, wreck: WRECK, props: PROPS, topple: TOPPLE, critters: CRITTERS, get ctrl() { return ctrl; }, player: P, mount: M, mountAnim: MA, dog: DOG, movers: MOVERS, zips: ZIPS, sfx: SFX, ball, poseMode: PM, dogNodes: DN, camera: cam, nodes, mountNodes: MN, tune: TUNE, solids, lake: LAKE, rings: RINGS, flags: FLAGS,
-                     get riding() { return riding; }, assets: ASSET };   // for poking at from the console
+                     get riding() { return riding; }, assets: ASSET, items: ITEMS };   // for poking at from the console
   loadConfigAssets();
+  setupItems();
   requestAnimationFrame(frame);
 })();

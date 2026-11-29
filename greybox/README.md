@@ -37,6 +37,7 @@ again when a game wants an update.
 | shifts | Partial shifts: cat legs, glide wings, gecko grip, balance tail |
 | powers | Command powers: snare, vine, root launch, root wall, and each beast form's own |
 | shibaTail | The Shiba form's stretchy tail |
+| items | Weapons and tools: melee, bow, slingshot, taser, riot shield, rope and hook, flashlight, phone, chain, nunchucks, cable whip |
 
 Always there: the hero rig (530 joints) with all its movement, reactions, ragdoll and emotes, the camera, input on
 all three devices, sound, pose mode, the motion trail, the Tune panel and the controls panel. Buttons and hints for
@@ -77,12 +78,51 @@ buttons follow), and `kit.abilities()` lists what she has.
 | `interior(spec)` | An enterable building: outside walls with doors (they swing open as she comes near) and windows (with ledges outside), storeys with switchback stairs up to the roof, partition walls with doorways, furniture. See the spec list below |
 | `apartment(x, z)`, `walkUp(x, z, floors)`, `shop(x, z)`, `subway(x, z, length)` | Ready-made interiors: a lobby and a flat with a fire escape; a walk-up with a stairwell, corridor and rooms on each storey and roof access; a shop with aisles and a back room; street stairs down to a platform with a track trench (it cuts a hole in the floor) |
 | `furniture(type, x, y, z, rot)` | table, bed, sofa, counter, shelf, desk, chair, fridge, tub, toilet, crates, bench, pillar (rot 0 or 90); returns its meshes |
+| `item(type, x, y, z, yaw)`, `give(type, draw)`, `take(type)`, `draw(type)`, `held()`, `inventory()`, `itemTypes()`, `defineItem(name, def)`, `onItemUse(fn)` | Weapons and tools: see Items below |
 | `attachModel(target, url, opts)`, `swapPiece(target, url, opts)`, `loadModel(url)`, `modelView(v)`, `detachModel(r)`, `onModelDrop(fn)`, `boneMaps` | Real art over the greybox: see Assets below |
 | `onUpdate((dt, t) => ...)` | Run code every frame |
 | `unlock(kind, name)`, `lock(kind, name)`, `abilities()`, `hero` | Change what she can do (`'shift'`, `'form'`, `'power'`); the hero settings in use |
 | `heroPosition()`, `teleport(x, y, z)` | Where the hero is (in any form); move her |
 | `toast(text)`, `say(text)`, `sfx(name)` | A message, a speech bubble, a sound |
 | `THREE`, `scene`, `camera`, `player`, `tune`, `modules`, `config`, `solids`, `nodes` | Everything else |
+
+### Items: weapons and tools (module `items`)
+
+Items are skeletons too: a few joints and bones each, with **grips** her hands lock onto, **sockets** where hits land and
+shots leave (tip, muzzle, nock), and **moving joints** where they bend. Her arms reach for the grips (a small
+reach solver on shoulder and elbow, the wrist turning the item to point where the pose or the aim wants), so every
+item is held, swung and aimed by her own rig. Art goes on later by joint names, like characters.
+
+| Item | Kind | What it does |
+| --- | --- | --- |
+| `baton` | melee | Telescopes open when drawn, closes in the holster |
+| `bat`, `crowbar`, `pipe` | melee | Two-handed holds; heavier swings slower and hits harder (crowbar 1.6 kg, pipe 2.2 kg) |
+| `bow` (compound), `slingshot` | bow | Held in the left hand; aiming draws the string to her right hand and flexes the limbs; draw sets the speed |
+| `taser` | gun | Prongs on wires: drops a person, stuns a creature, blinds a Tech for a few seconds; 2 s to reload |
+| `shield` (riot) | shield | Guard blocks knocks from the front and the security net; use is a shield bash |
+| `rope` (and hook) | rope | Throw the hook: it catches a wall or ledge and pulls her up, or snags something and yanks it to her |
+| `flashlight` | light | A real beam; in a Tech's face it blinds them for a moment |
+| `phone` | phone | Raise to frame, use to take a photo (`onItemUse` gets what was in frame) |
+| `chain`, `nunchucks`, `whip` (cable) | chain | Links on physics that swing and whip; guarding whirls them overhead; the whip aimed yanks its target |
+
+- **Use** (F, left click, X, USE): melee swings run a three-hit combo (forehand, backhand, overhead); from guard it is a
+  heavy overhead strike. A swing that meets a wall stops dead with a clang. Hits knock people down, push props by their
+  weight, topple pins, break drones and send creatures flying.
+- **Aim / guard** (hold right mouse, LT, AIM): the camera comes over her right shoulder with a crosshair and she turns
+  to the aim. Guarding slows her steps.
+- **Throw** (T, RB while aiming, the Throw button): the item flies at the aim and hits what it meets, then lies where it
+  lands to be picked up again.
+- **Holsters**: one item in hand; long items cross on her back (two), short ones hang at her hips (two), the phone goes
+  in a pocket. Tab / d-pad right / ITEM cycles through them and empty hands. Climbing, swimming, riding or carrying
+  puts the held item away until her hands are free. Thrown hard enough, she loses her grip.
+- **Changing shape** drops everything in a pile; coming back as herself near it, she gathers it up.
+- **Config**: `items: { start: ['baton', 'phone'], world: [['bat', 2, 0, 4], ...] }` in `greybox.config.js`. In code:
+  `kit.item('bow', x, y, z)` places one, `kit.give('taser')` hands it to her, `kit.onItemUse((e) => ...)` hears every
+  use (`{ item, action, hits }`; actions: light, heavy, bash, fire, throw, yank, photo, on, off, pickup).
+- **New items**: `kit.defineItem('umbrella', { kind: 'melee', mass: 0.8, joints: [['grip', null, [0, 0, 0], 0.014], ['tip', 'grip', [0, 0, 0.8], 0.02]], tip: 'tip' })`.
+  Joints are `[name, parent, [x, y, z], radius]` in the hand's frame with the grip at the origin: +z runs out of the
+  thumb side of her fist, +y back toward her elbow. `aim` and `up` name the axes that point at the target and stay
+  upright; `grip2` is a joint for the other hand; `holster` is back, hip or pocket.
 
 ### Assets: real art over the greybox
 
@@ -580,6 +620,7 @@ them.
 | greybox-v4 | `53c775f` | Character kit: four hero bodies, height, build, colours, movement presets, abilities with unlock / lock |
 | greybox-v5 | `0cc2f13` | Interiors: kit.interior, apartment, walk-up, shop, subway, furniture, indoor camera cutaway |
 | greybox-v6 | `9b48204` | Asset swap path: glTF models on any skeleton by bone-name map, models in place of props, pieces and interiors, model / skeleton view |
+| greybox-v7 | (this commit) | Items: weapons and tools as skeletons with grips, sockets and moving joints; swing, aim, fire, throw, block; holsters |
 
 To use a snapshot, check out its commit (`git checkout d6cb374 -- greybox/`) or copy the `greybox/` folder from it.
 

@@ -16,7 +16,8 @@ window.GREYBOX_CONFIG = {
     shapeshift: true,   // turning into beasts (see forms)
     shifts: true,       // partial shifts: cat legs, glide wings, gecko grip, balance tail
     powers: true,       // Command powers: snare, vine, root launch, root wall, and each beast's own
-    shibaTail: true     // the Shiba form's stretchy tail
+    shibaTail: true,    // the Shiba form's stretchy tail
+    items: true         // weapons and tools: melee, bow, taser, shield, rope, flashlight, phone, chains
   },
   forms: ['shiba', 'spider', 'rat', 'snake', 'eagle', 'ocelot'],
   hero: {
@@ -26,6 +27,14 @@ window.GREYBOX_CONFIG = {
     // movement: 'normal', // 'nimble' | 'normal' | 'heavy'
     // colors: { spine: 0xffb020, left: 0x3d95ff, right: 0xff5a52, bone: 0xf2f3f5, skull: 0xf2f3f5 },
     // abilities: { shifts: ['legs'], forms: ['shiba'], powers: ['snare'] }   // what she starts with; kit.unlock() adds more
+  },
+  items: {                // weapons and tools (module 'items'); kit.itemTypes() lists them
+    start: [],            // what she carries from the start, e.g. ['baton', 'phone']
+    world: [              // [type, x, y, z, yaw] lying in the level to pick up
+      ['baton', -3, 0, 3], ['bat', -2, 0, 3], ['crowbar', -1, 0, 3], ['pipe', 0, 0, 3.4], ['bow', 1, 0, 3], ['slingshot', 2, 0, 3],
+      ['taser', 3, 0, 3], ['shield', -3, 0, 4.6], ['rope', -1.8, 0, 4.6], ['flashlight', -0.6, 0, 4.6], ['phone', 0.6, 0, 4.6],
+      ['chain', 1.8, 0, 4.6], ['nunchucks', 3, 0, 4.6], ['whip', 4.2, 0, 4.6]
+    ]
   },
   assets: {               // real art over the greybox (see README, Assets); serve the folder: python3 -m http.server
     // hero: { url: 'models/hero.glb', boneMap: 'mixamo' },               // a rigged character driven by her skeleton

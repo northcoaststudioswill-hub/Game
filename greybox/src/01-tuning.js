@@ -3,14 +3,14 @@
      before greybox.js; anything left out is on. See templates/new-game for a minimal setup.
        title:   the name in the corner and the tab
        modules: yard, city, cityLife, security, mount, dog, critters, props, physicsToys, goals,
-                shapeshift, shifts, powers, shibaTail  (true / false)
+                shapeshift, shifts, powers, shibaTail, items  (true / false)
        forms:   which beast forms the hero can take, e.g. ['shiba', 'eagle'] (default: all six)
        tune:    starting values for anything in TUNE below
      Modules that are off are never built (yard, city, city life, security, props, goals) or are hidden, parked well
      below the world and never updated (mount, dog, creatures, physics toys), so nothing that refers to them breaks. */
   const CFG = window.GREYBOX_CONFIG || {};
   const MOD = Object.assign({ yard: true, city: true, cityLife: true, security: true, mount: true, dog: true, critters: true, props: true,
-    physicsToys: true, goals: true, shapeshift: true, shifts: true, powers: true, shibaTail: true }, CFG.modules || {});
+    physicsToys: true, goals: true, shapeshift: true, shifts: true, powers: true, shibaTail: true, items: true }, CFG.modules || {});
   MOD.cityLife = MOD.cityLife && MOD.city;           // traffic and people need the city
   MOD.security = MOD.security && MOD.cityLife;       // the Techs walk the city's sidewalks
   const PARKED = -500;                               // where switched-off things wait, out of everyone's way

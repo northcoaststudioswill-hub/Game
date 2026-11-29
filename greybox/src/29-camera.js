@@ -20,7 +20,9 @@
     let tx = P.pos.x, tz = P.pos.z, ty = riding ? M.visY + 3.0 : P.visY + lerp(1.3, 0.95, anim.crouch);
     if (ctrl !== 'human') { const f = ctrlFocus(); tx = f.x; ty = f.y; tz = f.z; }
     else if (P.form !== 'human') { const f = heroFocus(); tx = f.x; ty = f.y; tz = f.z; }
-    if (PM.on) { const f = poseFocus(); tx = f.x; ty = f.y; tz = f.z; }   // orbit the selected joint
+    if (PM.on) { const f = poseFocus(); tx = f.x; ty = f.y; tz = f.z; }
+    const aimK = MOD.items && ctrl === 'human' && P.form === 'human' && !PM.on ? ITEMS.aim : 0;
+    if (aimK > 0.01) { tx += Math.cos(cam.yaw) * 0.55 * aimK; tz -= Math.sin(cam.yaw) * 0.55 * aimK; ty += 0.2 * aimK; }   // over her right shoulder   // orbit the selected joint
     const follow = riding || PM.on ? 20 : 14;
     cam.target.set(damp(cam.target.x, tx, follow, dt), damp(cam.target.y, ty, PM.on ? 20 : 10, dt), damp(cam.target.z, tz, follow, dt));
     const cp = Math.cos(cam.pitch);
@@ -28,6 +30,7 @@
 
     // Pull the camera in when level geometry is in the way.
     let d = INSIDE ? Math.min(cam.dist, 4.2) : cam.dist;   // indoors the camera comes in close
+    if (aimK > 0.01) d = lerp(d, Math.min(d, 2.6), aimK);
     ray.set(cam.target, camDir); ray.far = cam.dist + 0.3;
     const hit = ray.intersectObjects(levelMeshes, false).find((q) => !q.object.userData.cut && q.object.visible);   // cut-away walls don't block it
     if (hit) d = Math.max(0.5, hit.distance - 0.3);

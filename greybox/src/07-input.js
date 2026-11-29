@@ -178,7 +178,8 @@
   function renderHints() {
     let list = HINTS[device + (riding ? 'Ride' : '')];
     if (ctrl !== 'human') list = CHAR_HINTS[ctrl].map(([k, v]) => [(KEY_ON[device] && KEY_ON[device][k]) || k, v]);
-    else if (heroForm !== 'human') {
+    else if (heroForm === 'human') { try { list = itemHintList().concat(list); } catch (err) { /* items not set up yet */ } }
+    if (ctrl === 'human' && heroForm !== 'human') {
       list = FORM_HINTS[heroForm].concat(device === 'kbm' ? [['N', 'next form'], ['U', 'back to human']] : [['N', 'next form']])
         .map(([k, v]) => [(KEY_ON[device] && KEY_ON[device][k]) || k, v]);
     }
@@ -265,7 +266,7 @@
     out.lx = dz(gp.axes[2] || 0); out.ly = dz(gp.axes[3] || 0);
     out.sprint = b(7);                                   // RT
     if (edge(10)) pressed.flop = true;                   // left stick click: go limp
-    if (edge(6)) pressed.throwBall = true;               // LT: throw the ball
+    if (edge(6) && !(MOD.items && ITEMS.hand)) pressed.throwBall = true;   // LT: throw the ball (with an item in hand, LT aims)
     out.lb = b(4); out.rb = b(5);                        // held: Z rotation in pose mode
     // View: tap for the controls panel, hold for pose mode.
     const view = b(8);
@@ -293,7 +294,7 @@
     if (lb && !padLB.fired && nowMs - padLB.start > 500) { pressed.morph = true; padLB.fired = true; }
     if (!lb && padLB.down) { padLB.down = false; if (!padLB.fired) pressed.call = true; }
     if (edge(12)) pressed.emote = 0;                     // d-pad: the first four emotes
-    if (edge(15)) pressed.emote = 1;
+    if (edge(15)) { if (MOD.items && ITEMS.carried.length) pressed.itemNext = true; else pressed.emote = 1; }   // d-pad right: next item, if she has any
     if (edge(13)) pressed.emote = 2;
     if (edge(14)) pressed.emote = 3;
     if (edge(11)) pressed.emoteNext = true;              // right stick click: next emote

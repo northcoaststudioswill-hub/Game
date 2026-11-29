@@ -129,6 +129,7 @@
   }
   // The capture net.
   function dropNet() {
+    if (MOD.items && shieldUp()) { sfx('thunk', 1); sfx('snap', 0.6); toast('The net slides off her shield'); return; }
     if (P.carry) dropProp(false);
     P.act = { type: 'netted', t: 0, breaks: 0 };
     P.vel.set(0, 0, 0);
@@ -188,7 +189,7 @@
   const techActive = (p) => p.tech.state !== 'patrol';
   function techSense(p, dt) {
     const T_ = p.tech, h = heroBody();
-    T_.droneCD -= dt; T_.jamCD -= dt; T_.netCD -= dt; T_.losT -= dt;
+    T_.droneCD -= dt; T_.jamCD -= dt; T_.netCD -= dt; T_.losT -= dt; if (T_.dazzle > 0) T_.dazzle -= dt;
     const hp = new T.Vector3(h.pos.x, h.pos.y + 1, h.pos.z), eye = new T.Vector3(p.pos.x, p.pos.y + 1.6, p.pos.z);
     if (T_.losT <= 0) {
       T_.losT = 0.2;
@@ -200,7 +201,7 @@
       }
       const dr = T_.drone;
       if (!see && dr && dr.alive && !dr.held && dr.pos.distanceTo(hp) < 22 && lineClear(dr.pos, hp)) see = true;
-      T_.sees = see;
+      T_.sees = see && !(T_.dazzle > 0);   // a flashlight in the face (or a taser) blinds them for a moment
     }
     const recognised = suspicious() || T_.state === 'operate' || (T_.state === 'search' && P.form === T_.knownForm);
     if (T_.sees && recognised) {

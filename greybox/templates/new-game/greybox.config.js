@@ -5,7 +5,7 @@ window.GREYBOX_CONFIG = {
   modules: {
     yard: false, city: false, cityLife: false, security: false,
     mount: false, dog: false, critters: false, props: false, physicsToys: false, goals: false,
-    shapeshift: false, shifts: false, powers: false, shibaTail: false
+    shapeshift: false, shifts: false, powers: false, shibaTail: false, items: false
   },
   forms: [],
   hero: {
@@ -15,6 +15,10 @@ window.GREYBOX_CONFIG = {
     // movement: 'normal', // 'nimble' | 'normal' | 'heavy'
     // colors: { spine: 0xffb020, left: 0x3d95ff, right: 0xff5a52, bone: 0xf2f3f5, skull: 0xf2f3f5 },
     // abilities: { shifts: ['legs'], forms: ['shiba'], powers: ['snare'] }   // what she starts with; kit.unlock() adds more
+  },
+  items: {                // weapons and tools: switch the module on (items: true) to use them
+    start: [],            // e.g. ['baton', 'phone']; kit.give('bow') adds one in game.js
+    world: []             // [type, x, y, z, yaw] to pick up, e.g. ['bat', 2, 0, 4]
   },
   assets: {               // real art over the greybox (see README, Assets); serve the folder: python3 -m http.server
     // hero: { url: 'models/hero.glb', boneMap: 'mixamo' },               // a rigged character driven by her skeleton

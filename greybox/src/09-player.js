@@ -215,6 +215,7 @@
 
   // Knocked back by a wall or by something hitting you. Heavy: flat on your back, then up again.
   function knock(dx, dz, heavy) {
+    if (MOD.items && blockKnock(dx, dz, heavy)) return;   // a raised shield or a guard took it
     const l = Math.hypot(dx, dz) || 1;
     dx /= l; dz /= l;
     if (P.carry) dropProp(false);
