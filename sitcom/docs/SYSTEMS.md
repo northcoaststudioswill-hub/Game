@@ -73,11 +73,13 @@ Fans now post about ice cream runs and June's crash-outs.
 
 ## Added in pass 37: episodes always end, and seasons
 
-**Every episode has a runtime budget.** The engine estimates how long each cue plays (`LE.cueSecs`, the same sums the player uses) and keeps a running total in `E.secs`. Menu setting **Episode length**: Short (about 11 minutes), Standard (about 14, the default), Long (17 or more). `LE.LENGTHS` holds the budgets; a finale gets 30% more.
+**Every episode has a runtime budget.** The engine estimates how long each cue plays (`LE.cueSecs`, the same sums the player uses) and keeps a running total in `E.secs`. Menu setting **Episode length**: Standard (8 to 10 minutes, the default) or Long (about 12). `LE.LENGTHS` holds the budgets (470 and 720 seconds of estimated playing time); a finale gets 30% more. The fixed spine of an episode (cold open, two acts, the guest, the ending) is about eight and a half minutes on its own, so there is no shorter setting.
+
+**Pace.** Shorter budgets also keep every scene tighter (`E.pace`): the interruption hooks tick at under half speed, booth riffs come less often, improvised tails after segments are cut to two lines or dropped, filler riff lines inside written scenes are thinned, and the optional act-two beats (cutaway, dark line, foil confessional, second choice reaction) mostly drop.
 
 - Past 52% of the budget no more crew segments start (at least one always runs). Past 62% the light is skipped before act two; past 68% and 72% the bridge drops its cutaway and confessional. Past 80% the episode is "wrapping up": the walk-in, phone call and interjection hooks stop firing.
 - Act three, the tag, the goal result, the news and the credits always run. The ending is never cut.
-- Measured over 480 episodes at Standard: median 14.3 minutes, 99th percentile 18, longest 19.
+- Measured over 300 episodes at Standard: median 9.1 minutes, 90th percentile 10.3, longest 11.5. Long: median 11.8.
 - **In the browser**, every cue has a watchdog (25 seconds, 40 for the booth and the news, paused time not counted) so a voice that never finishes cannot hang the show. A wall clock counts playing time, and if an episode runs 45% past its budget the engine is told to wrap up (`E.hurry()`).
 - The endless channel is unaffected; it is meant to keep going.
 
@@ -91,6 +93,9 @@ Fans now post about ice cream runs and June's crash-outs.
 **Calibration.** The "who gets the most lines" market now starts from the real split (the lead tops an episode about 80% of the time). `test/meta.mjs` prints mid-range calibration per market type.
 
 ## Interface
+
+**Pass 38.** An episode clock under the stage (season, episode, which act, roughly how many minutes are left at the current speed). Seven couch moves up front with a "More moves" switch for the other ten (remembered). With the remote open on a wide screen the script column folds away so the stage stays big. On a phone the controls come before the script, which is collapsed to its last few lines with a Script toggle. Segment markets are now priced from how many crew segments actually fit in recent episodes (`S.stat.crewN`).
+
 
 - **Remote** button under the stage opens a drawer beside the show (a bottom sheet on a phone). It never pauses anything. Tabs appear only for systems that are on.
 - **Alerts:** one small tag on the screen for a new market or a settled bet. Can be switched off.

@@ -32,7 +32,7 @@ const SEGN={scoop:'an ice cream run',crashout:'a June crash-out',redpill:'the pi
 M.SEGN=SEGN;
 function need(S){
  S.mem=S.mem||{rec:[],canon:[],n:0};
- S.stat=S.stat||{gy:4,gn:6,scn:10,ent:3,nobig:2,big:{},lines:{},share:[],bscn:4,bbro:30,top:{lead:16,foil:4,brick:1,other:1},up:5,down:5,eps:0};
+ S.stat=S.stat||{gy:4,gn:6,scn:20,ent:8,nobig:3,big:{},lines:{},share:[],bscn:4,bbro:30,top:{lead:16,foil:4,brick:1,other:1},up:5,down:5,eps:0};
  S.arch=S.arch||[];S.archOld=S.archOld||{n:0,best:null};
  S.bank=S.bank||{coin:1000,won:0,lost:0,n:0,hit:0,big:null,hist:[],long:[],refills:0,rivals:null};
  if(!S.net){const g={};for(const k in GROUPS)g[k]=1/8;S.net={budget:120,viewers:120,rating:0,ret:60,cult:5,contro:10,approval:55,fatigue:0,tier:0,pop:{},groups:g,scores:{},feed:[],awards:[],order:{},low:0,home:TIERS[0][1],pairs:{},lastSegs:[],lastPrems:[],cancels:0,eps:0,hist:[]}}
@@ -59,7 +59,7 @@ function open(L,m){if(L.markets.filter(x=>x.st==='open').length>=8)return;L.mark
 const TRIG=.22;
 function segSim(S,dir){const r=mrng(S,911),N=400,K=['feud','ft','camp','job','sesh','idea','game','pod','soul','trial','drive','wedding','spawns','dome','garden','jshow','press','wreck','lines','wheel','timeline','date','exile','meeting','beefday','live','clerk','gary','vern','biz','haters','hasbara','hanukkah','redpill','scoop','crashout'],smp=[],sure=!S.segs.sav&&S.ep>=2;
  for(let i=0;i<N;i++){const got={},cnt=Object.assign({},S.segs),cold=r.chance(.55)?r.pick(['sesh','job','ft','idea','game','pod','soul','dome','jshow','press','wreck','date']):null;if(cold){got[cold]=1;cnt[cold]=(cnt[cold]||0)+1}
-  let ks=K.filter(k=>k!==cold);const n=(dir.segs||3)-(r.chance(TRIG)?1:0);for(let j=0;j<n&&ks.length;j++){const k=j===0&&dir.seg&&ks.indexOf(dir.seg)>=0?dir.seg:r.weighted(ks,x=>((dir.tone||{})[x]||1)/(1+(cnt[x]||0)));got[k]=1;cnt[k]=(cnt[k]||0)+1;ks=ks.filter(x=>x!==k)}
+  let ks=K.filter(k=>k!==cold);const cn=S.stat.crewN||[];let n;if(cn.length>=4){n=r.pick(cn);if((dir.segs||3)>3)n+=1;else if(dir.segs&&dir.segs<3)n=Math.min(n,dir.segs)}else n=Math.min(2,(dir.segs||3))-(r.chance(TRIG)?1:0);for(let j=0;j<n&&ks.length;j++){const k=j===0&&dir.seg&&ks.indexOf(dir.seg)>=0?dir.seg:r.weighted(ks,x=>((dir.tone||{})[x]||1)/(1+(cnt[x]||0)));got[k]=1;cnt[k]=(cnt[k]||0)+1;ks=ks.filter(x=>x!==k)}
   if(sure||r.chance(.5)||(got.game&&r.chance(.35)))got.sav=1;smp.push(got)}
  return{p:k=>smp.filter(g=>g[k]).length/N,both:(a,b)=>smp.filter(g=>g[a]&&g[b]).length/N,sure}}
 function startMarkets(S,E,L){const r=mrng(S,77),dir=E.dir||{},sim=segSim(S,dir),K=r.shuffle(['idea','game','pod','feud','job','sesh','camp','ft','soul','trial','drive','wedding','spawns','dome','garden','jshow','press','wreck','lines','wheel','timeline','date','exile','meeting','beefday','live','clerk','gary','vern','biz','haters','hasbara','hanukkah','redpill','scoop','crashout']);
@@ -74,11 +74,11 @@ function startMarkets(S,E,L){const r=mrng(S,77),dir=E.dir||{},sim=segSim(S,dir),
 function titleMarkets(S,E,L,e){const T=S.stat.top,t=T.lead+T.foil+T.brick+T.other,o=[{k:'lead',id:e.lead,t:nm(e.lead),p:T.lead/t},{k:'foil',id:e.foil,t:nm(e.foil),p:T.foil/t}];
  if(e.lead!=='brick'&&e.foil!=='brick')o.push({k:'brick',id:'brick',t:'Brick',p:T.brick/t});o.push({k:'other',t:'Somebody else',p:(T.other+(o.length<3?T.brick:0))/t});
  open(L,mk({q:'Who gets the most lines tonight?',dur:'ep',type:'top',opts:o}));
- if(e.lead&&e.foil&&e.lead!==e.foil){const rk=e.lead<e.foil?e.lead+'|'+e.foil:e.foil+'|'+e.lead,w=S.stat.pw||[3,10];open(L,mk({q:'Will '+nm(e.lead)+' and '+nm(e.foil)+' end tonight on worse terms than they started?',dur:'ep',type:'worse',rk,sum:0,tags:['worse'],opts:yn(w[0]/w[1],'Worse terms','Same or better')}))}}
+ if(e.lead&&e.foil&&e.lead!==e.foil){const rk=e.lead<e.foil?e.lead+'|'+e.foil:e.foil+'|'+e.lead,w=S.stat.pw||[9,20];open(L,mk({q:'Will '+nm(e.lead)+' and '+nm(e.foil)+' end tonight on worse terms than they started?',dur:'ep',type:'worse',rk,sum:0,tags:['worse'],opts:yn(w[0]/w[1],'Worse terms','Same or better')}))}}
 function sceneMarkets(S,E,L,e){if(e.mode==='ft')return;const r=mrng(S,E.evn*13+5),on=e.on.filter(id=>LE.CAST[id]&&!LE.CAST[id].silent),St=S.stat,kinds=r.shuffle(['burn','big','enter','bro','next','fallout']);let n=0;
  for(const k of kinds){if(n>=(r.chance(.35)?2:1))break;
   if(k==='burn'&&on.length>=3){n++;open(L,mk({q:'Who gets insulted next?',dur:'now',type:'burn',tags:['burn'],opts:on.slice(0,5).map(id=>{let w=1;for(const o of on)if(o!==id){const rk=o<id?o+'|'+id:id+'|'+o;w+=Math.max(0,-(S.rel[rk]||0))*.25}return{k:id,t:nm(id),p:w}})}))}
-  else if(k==='big'&&on.length>=2){n++;const none=clamp(St.nobig/St.scn,.05,.5),o=on.slice(0,4).map(id=>({k:id,t:nm(id),p:((St.big[id]||0)+2)/((St.lines[id]||0)+30)}));let t=0;for(const x of o)t+=x.p;const rest=on.length>4?.16:.11;for(const x of o)x.p=x.p/t*(1-none-rest);
+  else if(k==='big'&&on.length>=2){n++;const none=clamp(St.nobig/St.scn*.75,.04,.5),o=on.slice(0,4).map(id=>({k:id,t:nm(id),p:((St.big[id]||0)+2)/((St.lines[id]||0)+30)}));let t=0;for(const x of o)t+=x.p;const rest=on.length>4?.09:.05;for(const x of o)x.p=x.p/t*(1-none-rest);
    o.push({k:'other',t:'Somebody else',p:rest},{k:'none',t:'Nobody, this scene',p:none});open(L,mk({q:'Who lands the next big laugh?',dur:'now',type:'big',tags:['big'],opts:o}))}
   else if(k==='enter'){n++;open(L,mk({q:'Will anybody else walk into this scene?',dur:'scene',type:'enter',tags:['enter'],opts:yn(clamp(St.ent/St.scn,.06,.9))}))}
   else if(k==='next'&&L.x.prevOn){n++;const cand=LE.CAST_IDS.filter(id=>!LE.CAST[id].silent||id==='gary'),id=r.pick(cand),inn=e.on.indexOf(id)>=0,b=nxStat(S,id)[inn?'s':'c'];
@@ -263,7 +263,7 @@ M.on=function(S,E,e){need(S);let L=M.live;if(!L||L.E!==E){/* a new episode: anyt
   case'scene':closeScene(S,E,x);break;
   case'line':x.lines[e.who]=(x.lines[e.who]||0)+1;if(e.sfx==='biglaugh'){x.big[e.who]=(x.big[e.who]||0)+1;if(x.scn)x.scn.big++;if(x.quotes.length<14&&e.text.length<150)x.quotes.push({who:nm(e.who),text:e.text})}else if(e.sfx==='aww')x.aww++;break;
   case'enter':if(!e.couch&&x.scn)x.scn.ent++;if(x.on&&x.on.indexOf(e.who)<0)x.on.push(e.who);break;
-  case'seg':x.segs.push(e.k);break;
+  case'seg':x.segs.push(e.k);if(x.inCrew&&e.k!=='sav')x.crew++;break;
   case'idea':x.notes.push('Brick pitched "'+e.name+'". It '+(e.win?'worked.':'did not work.'));x.evs.push({k:'idea',name:e.name,win:e.win});addMem(S,{np:'the "'+e.name+'" thing',w:e.win?1.3:1,who:['brick'],canon:e.win&&!((S.town.brick||{}).w>1)});break;
   case'patch':x.notes.push('Zeke shipped patch 0.'+e.n+' ("'+e.note+'").');x.evs.push({k:'patch',note:e.note});addMem(S,{np:'the patch that "'+e.note+'"',who:['zeke']});break;
   case'pod':x.notes.push(nm(e.who)+' ended up on '+e.show+'.');x.evs.push({k:'pod',show:e.show,who:e.who});addMem(S,{np:'the time '+nm(e.who)+' went on '+e.show,who:[e.who]});break;
@@ -273,7 +273,8 @@ M.on=function(S,E,e){need(S);let L=M.live;if(!L||L.E!==E){/* a new episode: anyt
   case'couch':x.couch++;if(x.scn)x.scn.couch++;break;
   case'runner':if(e.i===0)x.runner=e.name;break;
   case'callback':x.callbacks++;x.notes.push('Somebody brought up '+e.np+'.');x.evs.push({k:'callback',np:e.np});break;
-  case'guest':x.guest=e.id;break;
+  case'guest':x.guest=e.id;x.inCrew=1;x.crew=0;break;
+  case'act2':x.inCrew=0;break;
   case'scoop':x.evs.push({k:'scoop',pct:e.pct});x.notes.push('June and Zeke went for ice cream and ended up on a mission.');addMem(S,{np:'the ice cream run',w:.8,who:['june','zeke']});break;
   case'crashout':x.evs.push({k:'crashout'});x.notes.push('Somebody was rude to June. June crashed out.');addMem(S,{np:'the day June put her purse down',w:1,who:['june']});break;
   case'redpill':x.notes.push('Zeke tried to get Brick back from the pill. '+(e.saved?'It worked.':'It did not work.'));x.evs.push({k:'redpill',saved:e.saved});addMem(S,{np:'the week Brick took the pill',w:1.1,who:['brick','zeke']});break;
@@ -322,7 +323,8 @@ M.on=function(S,E,e){need(S);let L=M.live;if(!L||L.E!==E){/* a new episode: anyt
 function endEpisode(S,E,L,e){const x=L.x,St=S.stat,B=S.bank;closeScene(S,E,x);
  for(const id in x.lines)St.lines[id]=(St.lines[id]||0)+x.lines[id];for(const id in x.big)St.big[id]=(St.big[id]||0)+x.big[id];St.share.push(e.share);if(St.share.length>12)St.share.shift();St.eps++;
  {const R0=E.roles,k=e.top===R0.lead?'lead':e.top===R0.foil?'foil':e.top==='brick'?'brick':'other';St.top[k]++}if(e.appr1>e.appr0)St.up++;else if(e.appr1<e.appr0)St.down++;
- if(x.lf){const w=St.pw=St.pw||[3,10];w[1]++;if((x.rs[x.lf]||0)<0)w[0]++;if(w[1]>200){w[0]/=2;w[1]/=2}}
+ if(x.crew!==undefined&&!E.dir.endless){St.crewN=(St.crewN||[]).concat([x.crew]).slice(-30)}
+ if(x.lf){const w=St.pw=St.pw||[9,20];w[1]++;if((x.rs[x.lf]||0)<0)w[0]++;if(w[1]>200){w[0]/=2;w[1]/=2}}
  if(x.t0)for(const c of CNT){const q=trStat(S,c[0]);q[1]++;if((S.town[c[0]]||0)>x.t0[c[0]])q[0]++;if(q[1]>120){q[0]/=2;q[1]/=2}}
  if(M.opt.bets){for(const m of L.markets)if(m.st==='open')settle(S,L,m,'__exp');
   for(const m of B.long)if(m.st==='open'){const k=longResolve(m,S);if(k!==undefined)settle(S,L,m,k)}B.long=B.long.filter(m=>m.st==='open').concat(B.long.filter(m=>m.st!=='open').slice(-4));

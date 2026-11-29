@@ -4,8 +4,8 @@
 const LE=globalThis.LE,St=LE.Stage,Au=LE.Audio,$=id=>document.getElementById(id);
 const KEY='mistakebay.v1';
 const D={S:null,E:null,players:[],turn:0,rating:'ma',speed:1,paused:false,skip:null,running:false,gen:0};
-function load(){try{const j=JSON.parse(localStorage.getItem(KEY)||'null');if(j){D.S=j.S||null;Au.crowd=j.crowd||'light';Au.music=j.music!==false;D.players=j.players||[];D.rating=j.rating||'ma';Au.voice=j.voice&&j.voice!=='blip'?j.voice:'speech';Au.on=j.sound!==false;D.narr=j.narr!==false;D.len=j.len||'std'}}catch(e){}}
-function save(){try{localStorage.setItem(KEY,JSON.stringify({S:D.S,players:D.players,rating:D.rating,voice:Au.voice,sound:Au.on,crowd:Au.crowd,music:Au.music,narr:D.narr,len:D.len}))}catch(e){}}
+function load(){try{const j=JSON.parse(localStorage.getItem(KEY)||'null');if(j){D.S=j.S||null;Au.crowd=j.crowd||'light';Au.music=j.music!==false;D.players=j.players||[];D.rating=j.rating||'ma';Au.voice=j.voice&&j.voice!=='blip'?j.voice:'speech';Au.on=j.sound!==false;D.narr=j.narr!==false;D.len=j.len==='long'?'long':'std';D.allActs=!!j.allActs}}catch(e){}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify({S:D.S,players:D.players,rating:D.rating,voice:Au.voice,sound:Au.on,crowd:Au.crowd,music:Au.music,narr:D.narr,len:D.len,allActs:!!D.allActs}))}catch(e){}}
 const txt=c=>D.rating==='14'?c.clean:c.text;
 const esc=s=>String(s).replace(/[&<>]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[m]));
 
@@ -110,8 +110,14 @@ function choice(c){return new Promise(res=>{const my=D.gen;St.hush();$('cap').hi
   (function tick(){if(done||my!==D.gen)return;if(!D.paused){left-=.25;$('chTime').style.width=Math.max(0,left/25*100)+'%';if(left<=5&&Math.abs(left%1)<.01)Au.tick()}if(left<=0)return fin(null);setTimeout(tick,250)})()})}
 
 /* ---------- running an episode ---------- */
+/* the episode clock under the stage: which act, and roughly how long is left */
+const PHASE=[[/^TONIGHT$/,'Act one'],[/^MEANWHILE$/,'Meanwhile'],[/^ACT TWO$/,'Act two'],[/^LATER$/,'The tag'],[/^DID |^WHAT DID WE LEARN/,'The ending']];
+function prog(c,opt){const el=$('prog');if(opt&&opt.endless||!D.E||!D.E.budget){el.hidden=true;return}el.hidden=false;
+ if(c&&c.t==='card'){if(c.kind==='open')D.phase='Cold open';else if(c.kind==='title')D.phase='Act one';else for(const [re,n] of PHASE)if(re.test(c.title)){D.phase=n;break}}if(c&&c.t==='credits')D.phase='Credits';
+ const E=D.E,tot=Math.max(E.budget,E.secs+45),left=Math.max(0,tot-E.secs)/D.speed/60;$('progFill').style.width=(c&&c.t==='credits'?100:Math.min(99,E.secs/tot*100)).toFixed(1)+'%';
+ $('progLbl').textContent='S'+E.season+' E'+E.epIn+(E.finale?' (finale)':'')+' · '+(D.phase||'Cold open')+(c&&c.t==='credits'?'':' · '+(left<1?'under a minute left':'about '+Math.round(left)+' min left'))}
 async function runEpisode(opt){const my=++D.gen;D.running=true;opt=Object.assign({len:D.len||'std'},opt||{});D.E=LE.startEpisode(D.S,opt);D.act=0;$('script').innerHTML='';show('show');page('note',LE.TITLE+(opt.endless?' - THE ENDLESS CHANNEL':' - SEASON '+D.E.season+', EPISODE '+D.E.epIn));
- let ans,c;while((c=D.E.next(ans))){ans=undefined;if(my!==D.gen)return;const r=await guard(c);if(c.t==='choice')ans=r;if(my!==D.gen)return;
+ let ans,c;while((c=D.E.next(ans))){ans=undefined;if(my!==D.gen)return;prog(c,opt);if(c.t==='slug'){const sc=$('script');sc.scrollTop=sc.scrollHeight}const r=await guard(c);if(c.t==='choice')ans=r;if(my!==D.gen)return;
   /* the wall clock: if a long night has run well past the episode's budget, the town is told to wrap it up */
   if(!opt.endless&&!D.E.forceWrap&&D.act*D.speed>D.E.budget*1.45)D.E.hurry()}
  D.running=false;save()}
@@ -155,7 +161,9 @@ function start(){load();if(LE.MetaUI)LE.MetaUI.init();St.init($('stage'));St.set
  document.querySelectorAll('[data-rating]').forEach(b=>b.onclick=()=>{D.rating=b.dataset.rating;seg('rating',D.rating);save()});
  document.querySelectorAll('[data-voice]').forEach(b=>b.onclick=()=>{Au.init();Au.voice=b.dataset.voice;Au.broken=false;Au.fails=0;seg('voice',Au.voice);$('voiceNote').textContent=Au.status();save()});
  $('btnTest').onclick=async()=>{Au.init();Au.hush();Au.theme();await new Promise(r=>setTimeout(r,2300));for(const id of['brick','june','cache']){const c=LE.CAST[id],l=c.hi[0];$('voiceNote').textContent=c.name+': '+l;const ok=await Au.say(l,c,id);if(!ok){Au.toon(l,c,id,2.5);await new Promise(r=>setTimeout(r,2600))}}$('voiceNote').textContent=Au.status()};
- const acts=$('acts');for(const k in LE.ACTIONS){const b=document.createElement('button');b.id='act_'+k;b.textContent=LE.ACTIONS[k].t;b.onclick=()=>{if(!D.E||!D.running)return;if(D.E.act(k)){b.classList.add('fired');setTimeout(()=>b.classList.remove('fired'),1200);Au.pick()}};acts.appendChild(b)}
+ const acts=$('acts'),PRIM=['more','fight','makeup','weird','walkin','rant','dab'];for(const k in LE.ACTIONS){const b=document.createElement('button');b.id='act_'+k;if(PRIM.indexOf(k)<0)b.className='extra';b.textContent=LE.ACTIONS[k].t;b.onclick=()=>{if(!D.E||!D.running)return;if(D.E.act(k)){b.classList.add('fired');setTimeout(()=>b.classList.remove('fired'),1200);Au.pick()}};acts.appendChild(b)}
+ {const mo=document.createElement('button');mo.className='more';mo.id='actMore';const lab=()=>{mo.textContent=acts.classList.contains('all')?'Fewer moves':'More moves ('+(Object.keys(LE.ACTIONS).length-PRIM.length)+')'};if(D.allActs)acts.classList.add('all');lab();mo.onclick=()=>{acts.classList.toggle('all');D.allActs=acts.classList.contains('all');lab();save()};acts.appendChild(mo)}
+ {const tg=$('scriptTog'),sc=$('script');sc.classList.add('mini');tg.onclick=()=>{const m=sc.classList.toggle('mini');tg.setAttribute('aria-expanded',String(!m));sc.scrollTop=sc.scrollHeight}}
  const aud=k=>{if(!D.E||!D.running)return;D.E.audience(k);if(k==='laugh'){Au.laugh(false);St.react('!')}else{Au.boo();St.react('?')}};
  $('btnLaugh').onclick=()=>aud('laugh');$('btnBoo').onclick=()=>aud('boo');
  $('btnPause').onclick=()=>{D.paused=!D.paused;$('btnPause').textContent=D.paused?'Play':'Pause';if(D.paused)Au.hush()};
