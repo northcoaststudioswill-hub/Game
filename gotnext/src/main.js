@@ -81,12 +81,12 @@ function launchGame(m, tier, st) {
   }
   twoPlayer = st.p2 !== 'off';
   const boosts = S.boosts.slice(); S.boosts = []; save();
-  const cfg = { mode: m, tier, teams: [t0, t1], boosts, ball: S.worn.ball, seed: Math.floor(Math.random() * 8), firstOff: Math.random() < 0.6 ? 0 : 1, p2: st.p2 };
+  const cfg = { mode: m, tier, teams: [t0, t1], boosts, ball: S.worn.ball, seed: Math.floor(Math.random() * 8), firstOff: Math.random() < 0.6 ? 0 : 1, p2: st.p2, roof: !!st.roof };
   cfg.onEnd = res => finishGame(res, m, tier, st, cfg);
   uiClose(); document.body.dataset.state = 'match'; startMatch(cfg); uiHud();
 }
 function finishGame(res, m, tier, st, cfg) {
-  twoPlayer = false; const gate = MODES.indexOf(m); enterWorld('pit', gate >= 0 ? pitDoorX(gate) : 0, gate >= 0 ? -1.6 : 5.2, Math.PI);
+  twoPlayer = false; const gate = MODES.indexOf(m); if (st && st.roof) enterWorld('ave', AVE.roof[0], AVE.roof[1] + 1.6, 0); else enterWorld('pit', gate >= 0 ? pitDoorX(gate) : 0, gate >= 0 ? -1.6 : 5.2, Math.PI);
   if (res.quit) { if (res.lost) toast('CONNECTION LOST', 'The other player dropped. No harm, no pay.'); else toast('FORFEIT', 'No HC. No Respect. The park saw that.'); return; }
   const s = res.stats, L = S.life, notes = [];
   let vc = (res.win ? 70 : 30) * tier.mult + s.pts * 4 + s.ast * 6 + s.reb * 4 + s.stl * 8 + s.blk * 8 + s.ankles * 10 + s.dunks * 5 + s.greens * 4;
@@ -117,7 +117,7 @@ function finishGame(res, m, tier, st, cfg) {
   for (const c in bx) { bx[c] = Math.round(bx[c] * (res.win ? 1 : 0.7) * (0.8 + tier.mult * 0.2)); S.bxp[c] += bx[c]; let n = 0; while (S.bxp[c] >= 100) { S.bxp[c] -= 100; S.bp[c]++; n++; } if (n) pts.push(`+${n} ${CATS[c][0]} smarts point${n > 1 ? 's' : ''}`); }
   S.vc += vc;
   for (const k of ['pts', 'ast', 'reb', 'stl', 'blk', 'ankles', 'greens', 'dunks', 'threes', 'bravs', 'fires']) L[k] = (L[k] || 0) + s[k];
-  L.games = (L.games || 0) + 1; if (res.win) L.wins = (L.wins || 0) + 1; if (res.shutout && res.win) L.shutouts = (L.shutouts || 0) + 1;
+  L.games = (L.games || 0) + 1; L.bestPts = Math.max(L.bestPts || 0, (res.stats && res.stats.pts) | 0); if (res.win) L.wins = (L.wins || 0) + 1; if (res.shutout && res.win) L.shutouts = (L.shutouts || 0) + 1;
   gainRep(rep); checkAch(); save();
   if (pts.length) setTimeout(() => { toast('STREET SMARTS', pts.join(' · '), 'ach'); sfx('unlock'); }, 1600);
   uiResults(res, { vc, rep, bxp: bx, pts, notes }, st ? () => launchGame(m, tier, st) : null);

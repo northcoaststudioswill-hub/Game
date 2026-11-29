@@ -249,7 +249,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 (function(){
 // GOT NEXT — data: everything a designer would want to edit lives here.
 'use strict';
-const VERSION = '0.24.0';
+const VERSION = '0.25.0';
 // The brand in one place. Rename the game here and the title, signs, codes and docs strings follow.
 const BRAND = {
   name: 'GOT NEXT', a: 'GOT', b: 'NEXT', code: 'GN',
@@ -2936,18 +2936,19 @@ function startMatch(cfg) {
   MT = { cfg, arcade, P: [], score: [0, 0], phase: 'check', pt: 0, off: cfg.firstOff || 0, needClear: false, clock: 14, time: 0, slow: 0, shake: 0, parts: [], boosts: cfg.boosts || [], practice: cfg.practice || null, rackT: 40, rackScore: 0, over: false, paused: false, callQ: [], looseT: 0, lastScorer: null, hotTeam: -1, net: cfg.net || null };
   // --- set ---
   const style = cfg.court || (arcade ? 'arcade' : 'street');
-  scene.background = new THREE.Color(arcade ? 0x120824 : style === 'street' ? 0x1a2238 : 0x27304a);
+  scene.background = new THREE.Color(arcade ? 0x120824 : cfg.roof ? 0x2c1f3c : style === 'street' ? 0x1a2238 : 0x27304a);      /* the roof: a dusk sky */
   scene.fog = new THREE.Fog(scene.background.getHex(), 40, 150);
   baseLights(scene, arcade ? 0xc8a8ff : 0xdde8ff, arcade ? 0x301850 : 0x404858, arcade ? 0xffd0ff : 0xfff0d8, arcade ? 1.7 : 1.5);
   const g = M(new THREE.PlaneGeometry(300, 300), toon(arcade ? '#0c0618' : '#20242c'), 0, -0.02, 0, scene); g.rotation.x = -Math.PI / 2;
   MT.hoop = dressCourt(scene, cfg, style);      /* courts.js: tier-painted park courts, the RUCKUS arcade, power-ups */
   if (keepBlock) blockBackdrop(keepBlock);
   const lot = style === 'backlot';      /* the back lot on the Block (courts.js): its own walls, no fence, no stock billboards */
-  if (!lot) addFence(scene, -8.6, 8.6, -2.6, 13.6, 4.2, arcade ? 0xff8ff0 : 0xffffff);
-  if (!keepBlock) skyline(scene, 34, 60, arcade ? ['#ff4fd8', '#33e0ff', '#ffc531'] : ['#ffc531', '#ffe9a8', '#33e0ff'], 30);
-  if (!lot) billboard(scene, ADS[(MT.cfg.seed || 0) % ADS.length], -13, 7, -6, 0.5, 9, 5);
-  if (!lot) billboard(scene, ADS[((MT.cfg.seed || 0) + 3) % ADS.length], 13, 7.5, -7, -0.5, 9, 5);
-  if (!lot) billboard(scene, arcade ? 'RUCKUS\nNO RULES\nNO REFUNDS' : (cfg.practice ? (cfg.practice === 'drill' ? (cfg.court === 'street' ? 'THE BLOCK\nPRACTICE' : 'HOME COURT\nPRACTICE') : cfg.practice === 'rack' ? 'MONEY RACK' : 'HOME COURT') : (cfg.mode.id === '1v1' ? 'THE LADDER\nONES' : 'THE CAGES\n' + cfg.tier.n)), 0, 9.5, -9, 0, 12, 4.5, arcade ? '#ff4fd8' : '#ffc531');
+  const roof = !!cfg.roof;      /* the rooftop (the Avenue): a parapet instead of the cage, its own billboard, the city all round */
+  if (!lot && !roof) addFence(scene, -8.6, 8.6, -2.6, 13.6, 4.2, arcade ? 0xff8ff0 : 0xffffff);
+  if (!keepBlock && !roof) skyline(scene, 34, 60, arcade ? ['#ff4fd8', '#33e0ff', '#ffc531'] : ['#ffc531', '#ffe9a8', '#33e0ff'], 30);
+  if (!lot && !roof) billboard(scene, ADS[(MT.cfg.seed || 0) % ADS.length], -13, 7, -6, 0.5, 9, 5);
+  if (!lot && !roof) billboard(scene, ADS[((MT.cfg.seed || 0) + 3) % ADS.length], 13, 7.5, -7, -0.5, 9, 5);
+  if (!lot && !roof) billboard(scene, arcade ? 'RUCKUS\nNO RULES\nNO REFUNDS' : (cfg.practice ? (cfg.practice === 'drill' ? (cfg.court === 'street' ? 'THE BLOCK\nPRACTICE' : 'HOME COURT\nPRACTICE') : cfg.practice === 'rack' ? 'MONEY RACK' : 'HOME COURT') : (cfg.mode.id === '1v1' ? 'THE LADDER\nONES' : 'THE CAGES\n' + cfg.tier.n)), 0, 9.5, -9, 0, 12, 4.5, arcade ? '#ff4fd8' : '#ffc531');
   // spectators behind the baseline fence
   MT.fans = [];
   // atmosphere: four light poles over the court, light pooled on the ground, the day's weather, paper in the wind
@@ -4788,8 +4789,20 @@ function dressCourt(sc, cfg, style) {
   if (style === 'arcade') { const fl = new THREE.Mesh(new THREE.PlaneGeometry(18, 18), new THREE.MeshBasicMaterial({ map: arcadeCourtTex() })); fl.rotation.x = -Math.PI / 2; fl.position.set(0, 0, 6); sc.add(fl);
     const h = hoopMesh(hoopTier, 'arcade'); sc.add(h); arcadeDressing(sc); if (!cfg.practice) puInit(); return h; }
   if (style === 'street' && !cfg.practice) { const ti = tierIndex(cfg); const fl = new THREE.Mesh(new THREE.PlaneGeometry(18, 18), new THREE.MeshToonMaterial({ map: parkCourtTex(ti), gradientMap: ramp() })); fl.rotation.x = -Math.PI / 2; fl.position.set(0, 0, 6); sc.add(fl);
-    const h = hoopMesh(hoopTier, 'street'); sc.add(h); parkDressing(sc, ti); return h; }
+    const h = hoopMesh(hoopTier, 'street'); sc.add(h); parkDressing(sc, ti); if (cfg.roof) roofDressing(sc); return h; }
   return addCourt(sc, style, hoopTier);
+}
+
+// the rooftop (the Avenue): tar and gravel round the court, a parapet, a water tower, AC boxes, a billboard, bulbs, the city all round
+function roofDressing(sc) {
+  const gr = M(new THREE.PlaneGeometry(34, 34), toon('#3b3a40'), 0, -0.02, 6, sc); gr.rotation.x = -Math.PI / 2;
+  const wl = toon('#5a5660'), cap = toon('#7a7680');
+  for (const [x, z, w, d] of [[-12.2, 6, 0.4, 25.2], [12.2, 6, 0.4, 25.2], [0, -6.5, 24.8, 0.4], [0, 18.5, 24.8, 0.4]]) { ink(M(box(w, 1.0, d), wl, x, 0.5, z, sc), 1.02); M(box(w + 0.12, 0.1, d + 0.12), cap, x, 1.05, z, sc); }
+  { const t = grp(sc, -10.2, 0, -4.4); for (const [lx, lz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) M(cyl(0.08, 0.08, 4.4, 6), toon('#2a2a30'), lx, 2.2, lz, t); ink(M(cyl(1.6, 1.6, 2.8, 14), toon('#6b4a32'), 0, 5.8, 0, t), 1.03); M(new THREE.ConeGeometry(1.75, 1.0, 14), toon('#3a2a20'), 0, 7.7, 0, t); }
+  for (const [x, z] of [[10.4, -4.2], [10.4, 16.6], [-10.6, 16.6]]) { ink(M(box(1.4, 1.0, 1.1), toon('#9a9aa2'), x, 0.5, z, sc), 1.04); M(cyl(0.38, 0.38, 0.06, 12), toon('#2a2a30'), x, 1.03, z, sc); }
+  { const b = sign('GOT NEXT · THE AVENUE', 8, 2.0, '#f2c14e', '#0a0a0e'); b.position.set(0, 6.2, -7.4); sc.add(b); for (const sx of [-1, 1]) M(box(0.18, 5.2, 0.18), toon('#1c1d22'), sx * 3.4, 2.6, -7.6, sc); }
+  const cols = [0xff2d78, 0xf2c14e, 0x7de3ff, 0xece9e2]; for (let i = 0; i <= 14; i++) { const u = i / 14, x = lerp(-11.6, 11.6, u), y = 4.0 - Math.sin(u * Math.PI) * 0.9; M(sph(0.1, 6, 5), flat(cols[i % 4]), x, y, -6.0, sc); M(sph(0.1, 6, 5), flat(cols[(i + 2) % 4]), x, y, 18.0, sc); }
+  skyline(sc, 34, 62, ['#ff2d78', '#f2c14e', '#7de3ff', '#ffe9a8']);
 }
 
 // ---------------- the crowd ----------------
@@ -5223,8 +5236,8 @@ function enterWorld(kind, sx, sz, face, opts) {
   disposeScene(scene); scene = new THREE.Scene(); MT = null; hudShow(false);
   W = { kind, me: { x: sx || 0, z: sz || 0, face: face === undefined ? Math.PI : face, vx: 0, vz: 0, rig: null, ph: 0 }, yaw: face === undefined ? Math.PI : face, npcs: [], spots: [], solids: [], cars: [], near: null, t: 0, bounds: [-30, 30, -30, 30] }; if (opts) Object.assign(W, opts);
   musicMode = 'hub'; ostRoom(kind); $('prompt').style.display = 'none'; ambInit();
-  if (kind === 'hub') buildHub(); else if (kind === 'pit') buildPit(); else if (kind === 'room') buildRoom(); else buildCrib();
-  worldPlayerRig(); W.camInit = false; $('wtag').textContent = (kind === 'hub' ? 'THE BLOCK · USA 2145' : kind === 'pit' ? 'THE CAGES' : kind === 'room' ? (W.visit ? W.visit.name + "'S ROOM" : 'MY ROOM') : W.visit ? W.visit.name + "'S CRIB" : 'MY CRIB') + ' · TODAY: ' + todayEvent().n;
+  if (kind === 'hub') buildHub(); else if (kind === 'pit') buildPit(); else if (kind === 'room') buildRoom(); else if (kind === 'ave') buildAve(); else buildCrib();
+  worldPlayerRig(); W.camInit = false; $('wtag').textContent = (kind === 'hub' ? 'THE BLOCK · USA 2145' : kind === 'pit' ? 'THE CAGES' : kind === 'ave' ? 'THE AVENUE' : kind === 'room' ? (W.visit ? W.visit.name + "'S ROOM" : 'MY ROOM') : W.visit ? W.visit.name + "'S CRIB" : 'MY CRIB') + ' · TODAY: ' + todayEvent().n;
   if (S.created && S.seenEventDay !== dayKey()) { S.seenEventDay = dayKey(); daily(); setTimeout(() => toast('TODAY · ' + todayEvent().n, todayEvent().d + ' The old head has new contracts.', 'rank'), 800); }
   document.body.dataset.state = 'world'; uiHud();
 }
@@ -5369,6 +5382,9 @@ function buildHub() {
   guideInit();      /* guide.js: Walk-On meets a new player and takes them to Coach */
   npcSpace();
   chatter(W.npcs, n => n.bum ? CHAT.fiend : n.talk ? CHAT[n.talk] : n.anim === 'dance' ? CHAT.dance : n.anim === 'warm' ? CHAT.fire : n.anim === 'sit' ? CHAT.oldhead : n.cage ? CHAT.cage : CHAT.block);
+  { const [gx, gz] = AVE_GATE, s = sign('THE AVENUE →', 4.2, 1.0, '#f2c14e', '#0a0a0e'); s.position.set(gx, 3.3, gz + 1.0); s.rotation.y = Math.PI; scene.add(s);      /* the way to the Avenue: an alley with a sign over it */
+    for (const sx of [-1, 1]) ink(M(box(0.24, 3.6, 0.24), toon('#1c1d22'), gx + sx * 2.1, 1.8, gz + 1.0, scene), 1.08); glow(gx, 2.2, gz + 0.8, 0xf2c14e, 3.4, null, 0.4);
+    spot(gx, gz, 1.8, 'THE AVENUE (store, barber, rooftop)', () => enterWorld('ave', AVE.back[0], AVE.back[1] - 1.2, Math.PI)); }
   W.bounds = [-14.3, 14.3, -10.9, 18.5]; W.camBox = [-15.1, 15.1, -11.7, 19.0];      /* the street behind the tracks (the back lot) is open */
 }
 
@@ -5429,7 +5445,7 @@ function buildPit() {
 
 // ---------- the map (M, the 🗺 button, or View on a controller): where everything is, walk there, jump there, or travel ----------
 const PLACE_NAME = { hub: 'THE BLOCK', pit: 'THE CAGES', crib: 'MY CRIB', room: 'MY ROOM', ave: 'THE AVENUE' };
-const TRAVEL = [['hub', 'THE BLOCK', () => enterWorld('hub', 0, -8.4, 0)], ['pit', 'THE CAGES', () => enterWorld('pit', 0, 7, Math.PI)], ['crib', 'MY CRIB', () => enterWorld('crib', 0, 19.2, Math.PI)]];
+const TRAVEL = [['hub', 'THE BLOCK', () => enterWorld('hub', 0, -8.4, 0)], ['pit', 'THE CAGES', () => enterWorld('pit', 0, 7, Math.PI)], ['crib', 'MY CRIB', () => enterWorld('crib', 0, 19.2, Math.PI)], ['ave', 'THE AVENUE', () => enterWorld('ave', AVE.back[0], AVE.back[1] - 1.2, Math.PI)]];
 function mapPlaces() {      // the labelled spots of this place, cleaned up (no TALK / CHALLENGE / per-person prompts), nearest first
   const seen = new Set(), me = W.me, out = [];
   for (const s of W.spots) { const n = String(s.label || '').replace(/\s*\(.*?\)\s*/g, ' ').replace(/·.*$/, '').trim().toUpperCase(); if (!n || /^(TALK|CHALLENGE|LIKE|♥)/.test(n) || seen.has(n)) continue; seen.add(n); out.push({ n, x: s.x, z: s.z, d: Math.hypot(s.x - me.x, s.z - me.z), s }); }
@@ -5656,6 +5672,91 @@ function blockDress() {
     const m = M(geo('pudP', () => new THREE.PlaneGeometry(1, 1)), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.55 }), x, 0.018, z, scene); m.rotation.x = -Math.PI / 2; m.scale.set(w, d, 1); };
   pud(12.6, -5.2, 3.2, 2.0, 'rgba(242,193,78,.55)'); pud(12.4, 4.4, 2.8, 1.8, 'rgba(255,45,120,.55)'); pud(-12.6, 4.2, 2.8, 1.9, 'rgba(125,227,255,.5)'); pud(-12.4, -4.6, 3.0, 2.0, 'rgba(61,255,160,.45)');
   pud(-3.6, -9.6, 2.4, 1.4, 'rgba(236,233,226,.35)'); pud(4.4, 2.2, 2.2, 1.3, 'rgba(167,139,255,.35)'); pud(-6.2, 9.4, 2.0, 1.2, 'rgba(61,255,160,.4)');
+}
+// GOT NEXT — THE AVENUE (0.25): a second street, off the back lot. A rooftop court (the same runs as The Cages, played up on a
+// roof with the city all round), a corner store with three deals a day, a barbershop (hair, and the mirror for your face) and the
+// WALL OF FAME (you, your homies, your friends and the ladder, painted on the wall at the end of the street).
+'use strict';
+const AVE = { roof: [0, -10.2], store: [-6.4, -1.5], barber: [6.4, -1.5], fame: [2.6, 10.4], back: [-3.4, 10.8] };
+const AVE_GATE = [11.4, 17.4];      // on The Block: the alley out of the back lot
+function buildAve() {
+  if (typeof ROOMS !== 'undefined' && !ROOMS.ave) { ROOMS.ave = ROOMS.hub; ostRoom('ave'); }
+  scene.background = new THREE.Color(0x17131e); scene.fog = new THREE.Fog(0x17131e, 30, 130);
+  baseLights(scene, 0xffd9c0, 0x2e2a36, 0xffc6a0, 1.3);
+  for (const [x, z, c] of [[-6, -1.5, 0x3dffa0], [6, -1.5, 0xff2d78], [0, -9, 0xf2c14e], [0, 9, 0x7de3ff]]) { const l = new THREE.PointLight(c, 12, 13, 1.5); l.position.set(x, 3.4, z); scene.add(l); }
+  // the street: asphalt with a centre line, two sidewalks with curbs
+  const road = canvasTex(256, 512, (x, w, h) => { x.fillStyle = '#26262c'; x.fillRect(0, 0, w, h); for (let i = 0; i < 500; i++) { x.fillStyle = `rgba(${RNG() < 0.5 ? '0,0,0' : '255,255,255'},${rnd(0.02, 0.06)})`; x.fillRect(rnd(0, w), rnd(0, h), rnd(2, 12), rnd(2, 4)); } x.fillStyle = '#d8b84a'; for (let y = 0; y < h; y += 64) x.fillRect(w / 2 - 3, y + 8, 6, 36); });
+  const rd = new THREE.Mesh(new THREE.PlaneGeometry(10, 26), new THREE.MeshToonMaterial({ map: road, gradientMap: ramp() })); rd.rotation.x = -Math.PI / 2; scene.add(rd);
+  for (const sx of [-1, 1]) { M(box(3.4, 0.16, 26), toon('#4a4a52'), sx * 6.7, 0.08, 0, scene); M(box(0.16, 0.2, 26), toon('#6a6a72'), sx * 5.05, 0.1, 0, scene); }
+  const g2 = M(new THREE.PlaneGeometry(300, 300), toon('#141418'), 0, -0.05, 0, scene); g2.rotation.x = -Math.PI / 2;
+  skyline(scene, 44, 56, ['#ff2d78', '#f2c14e', '#7de3ff', '#ffe9a8']);
+  // the four places
+  building(-14.2, -1.5, 12, 8, 7, '#6a4a3a', 'CORNER STORE', '#3dffa0', 'e'); spot(AVE.store[0], AVE.store[1], 2.0, 'CORNER STORE (daily deals)', uiStore);
+  M(box(0.1, 1.6, 3.2), flat(0x3dffa0), -8.1, 1.3, -1.5, scene);      /* the lit shop window */
+  building(14.2, -1.5, 12, 8, 8, '#454a5e', 'BARBERSHOP', '#ff2d78', 'w'); spot(AVE.barber[0], AVE.barber[1], 2.0, 'BARBERSHOP (hair & face)', uiBarber);
+  { const pole = canvasTex(64, 256, (x, w, h) => { x.fillStyle = '#f4f1ea'; x.fillRect(0, 0, w, h); x.lineWidth = 16; for (let i = -4; i < 12; i++) { x.strokeStyle = i % 2 ? '#d6302f' : '#2f4fd6'; x.beginPath(); x.moveTo(0, i * 32); x.lineTo(w, i * 32 + 48); x.stroke(); } });
+    const p = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 1.4, 12), new THREE.MeshBasicMaterial({ map: pole })); p.position.set(7.9, 2.2, -4.4); scene.add(p); W.pole = p; }
+  building(0, -17.4, 18, 8, 13, '#3e3a48', 'ROOFTOP COURT ↑', '#f2c14e', 's'); spot(AVE.roof[0], AVE.roof[1], 2.2, 'ROOFTOP COURT (stairs up)', uiRoof);
+  M(box(2.2, 2.8, 0.2), toon('#16181c'), 0, 1.4, -13.3, scene); glow(0, 2.2, -13.0, 0xf2c14e, 2.6, null, 0.45);      /* the stairwell door */
+  // the WALL OF FAME closes the south end
+  const fame = fameList().slice(0, 8), tex = canvasTex(1024, 360, (x, w, h) => {
+    x.fillStyle = '#1b1820'; x.fillRect(0, 0, w, h); x.fillStyle = '#f2c14e'; x.font = '900 64px Archivo, Impact, sans-serif'; x.textAlign = 'center'; x.fillText('WALL OF FAME', w / 2, 76);
+    x.font = '800 30px Archivo, sans-serif'; fame.forEach((f, i) => { const cx = (i % 4 + 0.5) * w / 4, cy = 150 + Math.floor(i / 4) * 110; x.fillStyle = f.me ? '#ff2d78' : f.kind === 'ladder' ? '#7de3ff' : '#ece9e2'; x.fillText(f.n.slice(0, 12), cx, cy); x.fillStyle = '#8d8d99'; x.font = '700 22px Archivo, sans-serif'; x.fillText(f.ovr + ' OVR · ' + f.tag, cx, cy + 34); x.font = '800 30px Archivo, sans-serif'; });
+  });
+  { const wl = M(box(16, 5.2, 0.6), toon('#2a2630'), 0, 2.6, 13.4, scene); ink(wl, 1.01); const m = new THREE.Mesh(new THREE.PlaneGeometry(15, 5.2), new THREE.MeshBasicMaterial({ map: tex })); m.position.set(0, 2.6, 13.08); m.rotation.y = Math.PI; scene.add(m); solid(-8, 8, 13, 13.8); }
+  spot(AVE.fame[0], AVE.fame[1], 2.0, 'WALL OF FAME', uiFame);
+  spot(AVE.back[0], AVE.back[1], 1.8, 'BACK TO THE BLOCK', () => enterWorld('hub', AVE_GATE[0], AVE_GATE[1] - 1.4, Math.PI));
+  // filler buildings down both sides, lamps, a car, the people who work here
+  for (const [x, z, h, c] of [[-14.2, -10.5, 11, '#4a3c3a'], [-14.2, 8, 9, '#3c4450'], [14.2, -10.5, 10, '#504048'], [14.2, 8, 12, '#3a4038']]) { ink(M(box(12, h, 8), brickMat(c, 12, h), x, h / 2, z, scene), 1.015); solid(x - 6.4, x + 6.4, z - 4.4, z + 4.4); }
+  for (const z of [-8, 0, 8]) { lamp(-5.4, z, 0xffe9a8); lamp(5.4, z, 0xffe9a8); }
+  { const car = grp(scene, -3, 0, 4.5); ink(M(box(1.8, 0.7, 4.0), toon('#7a1f2a'), 0, 0.55, 0, car), 1.04); ink(M(box(1.6, 0.55, 2.0), toon('#2a1418'), 0, 1.15, -0.2, car), 1.04); for (const [wx, wz] of [[-0.9, 1.3], [0.9, 1.3], [-0.9, -1.3], [0.9, -1.3]]) M(cyl(0.33, 0.33, 0.25, 10), toon('#111'), wx, 0.33, wz, car).rotation.z = Math.PI / 2; solid(-4.1, -1.9, 2.3, 6.7); }
+  const razor = addNpc(blockBuild('RAZOR', 'general', { top: 't_tee', head: 'hd_none', hair: 'h_flat' }, 66), 7.3, -3.2, -Math.PI / 2, 'idle', { still: true });
+  const dot = addNpc(blockBuild('DOT', 'sniper', { top: 't_hoodie', head: 'hd_cap' }, 60), -7.3, 0.6, Math.PI / 2, 'idle', { still: true });
+  for (const [n, l] of [[razor, ['Sit down, I can fix that.', 'Fresh cut, fresh game.', 'Your hairline called. It wants a lawyer.']], [dot, ['Three deals a day. Tomorrow they change.', 'Everything is cheaper here than at The Plug. Do not tell them.', 'No, the gum is not for sale.']]]) if (n) n.lines = l;
+  W.bounds = [-4.9, 4.9, -12.6, 12.4]; W.camBox = [-7.8, 7.8, -13.2, 13.0];
+}
+// everyone worth a spot on the wall: you, your homies, friends (web build), and the ladder's kings; best first
+function fameList() {
+  const L = [{ n: S.name, ovr: ovrOf(S.attrs), tag: 'YOU', me: true, kind: 'me' }];
+  for (const h of (S.homies || [])) if (h && h.attrs) L.push({ n: h.name, ovr: ovrOf(h.attrs), tag: h.net ? 'MET ONLINE' : 'HOMIE', kind: 'homie' });
+  if (typeof FR !== 'undefined' && FB.on) for (const uid in FR.friends) { const f = FR.friends[uid], nm = frName((FR.prof[uid] || {}).n || f.n); if (!L.some(x => x.n === nm)) L.push({ n: nm, ovr: 0, tag: 'FRIEND', kind: 'friend' }); }
+  (typeof LADDER !== 'undefined' ? LADDER : []).forEach((l, i) => L.push({ n: l.name, ovr: l.ovr, tag: i < (S.ladder | 0) ? 'BEATEN' : 'LADDER #' + (i + 1), kind: 'ladder' }));
+  return L.sort((a, b) => b.ovr - a.ovr);
+}
+function uiFame() {
+  openPanel(() => {
+    const L = S.life || {}, list = fameList();
+    let h = `<div class="ph"><h2>WALL OF FAME</h2>${Btn('✕', uiClose, 'alt sm')}</div><div class="pb">`;
+    h += `<div class="card sel"><h3>${esc(S.name)} · ${ovrOf(S.attrs)} OVR · ${RANKS[rankOf(S.rep)].n}</h3><p>${L.games | 0} games · ${L.wins | 0} wins · ${L.pts | 0} points · best game ${L.bestPts | 0} points · ${L.shutouts | 0} shutouts</p></div>`;
+    h += `<div class="cat">ON THE WALL</div>` + list.map((f, i) => `<div class="card${f.me ? ' sel' : ''}"><div class="row"><div class="g"><h3>${i + 1}. ${esc(f.n)}</h3><p class="mu">${f.ovr ? f.ovr + ' OVR · ' : ''}${esc(f.tag)}</p></div></div></div>`).join('');
+    return h + `<p class="mu" style="margin-top:8px">The wall is repainted every time you come back to the Avenue.</p></div>`;
+  }, 'side');
+}
+// ---------- the corner store: three deals a day, the same for everyone, 35% under The Plug ----------
+function storeDeals() {
+  const rk = rankOf(S.rep); let h = 2166136261; for (const c of String(dayKey()) + '|' + rk) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; }
+  const rnd2 = () => { h = Math.imul(h ^ (h >>> 15), 2246822507) >>> 0; h ^= h >>> 13; return (h >>> 0) / 4294967296; };
+  const pool = DRIP.filter(d => d.src === 'shop' && d.cost >= 200 && d.kind !== 'none' && d.rank <= rk), out = [];      /* deals you can buy: the same for everyone at your rank today */
+  while (out.length < 3 && pool.length) out.push(pool.splice(Math.floor(rnd2() * pool.length), 1)[0]);
+  return out;
+}
+function uiStore() {
+  openPanel(() => {
+    const r = rankOf(S.rep); let h = `<div class="ph"><h2>CORNER STORE</h2>${vcLine()}${Btn('✕', uiClose, 'alt sm')}</div><div class="pb"><p class="mu">Three deals, 35% under The Plug. New ones tomorrow.</p><div class="grid">`;
+    for (const d of storeDeals()) {
+      const own = S.owned.includes(d.id), price = Math.round(shopPrice(d.cost) * 0.65), lock = d.rank > r;
+      const act = own ? (S.worn[d.slot] === d.id ? `<span class="mu">WEARING</span>` : Btn('WEAR', () => { S.worn[d.slot] = d.id; save(); worldPlayerRig(); rerender(); }, 'sm alt'))
+        : lock ? `<span class="mu">${RANKS[d.rank].n} RANK</span>` : Btn('BUY · ' + price + ' HC', () => { S.vc -= price; S.owned.push(d.id); S.worn[d.slot] = d.id; sfx('buy'); toast('DEAL: ' + d.n, price + ' HC at the corner store'); save(); worldPlayerRig(); checkAch(); rerender(); }, 'sm', S.vc < price);
+      h += `<div class="card"><h3>${esc(d.n)}</h3><p class="mu">${esc((SLOTS.find(s => s[0] === d.slot) || ['', d.slot])[1])} · <s>${shopPrice(d.cost)}</s> <b class="ye">${price} HC</b></p><div style="margin-top:6px">${act}</div></div>`;
+    }
+    return h + `</div></div>`;
+  }, 'side');
+}
+function uiBarber() { uiShop(false, 'hair', { title: 'BARBERSHOP', only: ['hair'], mirror: true }); }
+// the rooftop: the same runs as The Cages, on a roof
+function uiRoof() {
+  openPanel(() => `<div class="ph"><h2>ROOFTOP COURT</h2>${Btn('✕', uiClose, 'alt sm')}</div><div class="pb"><p class="mu">The same runs as The Cages, five floors up. The city is watching.</p>`
+    + MODES.map(m => `<div class="card"><div class="row" style="flex-wrap:wrap"><div class="g"><h3>${m.n}</h3><p class="mu">${esc(m.d)}</p></div>${Btn('CALL NEXT', () => { uiClose(); uiMode(m, { roof: true }); })}</div></div>`).join('') + `</div>`, 'side');
 }
 // GOT NEXT — the run inside the cage on the Block: four hoopers actually playing 2v2, with a ball, passes, drives,
 // jumpers, rebounds and possessions, and people on the bleachers reacting. Lightweight and scripted (not the match
@@ -7450,7 +7551,7 @@ function uiBuilder(opts) {
     h += `<label class="sl">WINGSPAN <b id="ls">${fmtH(Math.round(T.build.body.h + 2 + T.build.body.s * 5))}</b></label><input type="range" min="-10" max="10" step="1" value="${Math.round(T.build.body.s * 10)}" data-k="${on(el => { T.build.body.s = el.value / 10; upd(); })}"></div>`;
     h += `<div class="cat">LOOK</div><div class="card">` + SKINS.map((c, i) => `<span class="sw ${i === T.build.skin ? 'sel' : ''}" style="background:${c}" data-k="${on(() => { T.build.skin = i; rig(); rerender(); })}"></span>`).join('') + `<div style="margin-top:8px">` + DRIP.filter(d => d.slot === 'hair' && d.src === 'start').map(d => Btn(d.n, () => { T.hair = d.id; rig(); rerender(); }, 'sm ' + (T.hair === d.id ? '' : 'alt'))).join(' ') + `</div></div>`;
     { const F = faceOf(T.build), row = (lab, list, key) => `<div class="row" style="flex-wrap:wrap;gap:4px;margin:4px 0"><b style="min-width:84px">${lab}</b>` + list.map((n, i) => Btn(n, () => { T.build.face = Object.assign(faceOf(T.build), { [key]: i }); sfx('ui'); rig(); rerender(); }, 'sm ' + (F[key] === i ? '' : 'alt'))).join('') + `</div>`;
-      h += `<div class="cat">FACE <span class="mu" style="text-transform:none;letter-spacing:.02em">— change it later at the mirror in your room</span></div><div class="card">` + row('SHAPE', FACE_SHAPES, 'sh') + row('NOSE', NOSES, 'no') + row('BROWS', BROWS, 'br') + row('FACIAL HAIR', BEARDS, 'fh') + `</div>`; }
+      h += `<div class="cat">FACE <span class="mu" style="text-transform:none;letter-spacing:.02em">— change it later at the mirror in your closet, or at the barbershop on the Avenue</span></div><div class="card">` + row('SHAPE', FACE_SHAPES, 'sh') + row('NOSE', NOSES, 'no') + row('BROWS', BROWS, 'br') + row('FACIAL HAIR', BEARDS, 'fh') + `</div>`; }
     h += `<div class="cat">ATTRIBUTE CAPS <span class="mu" style="text-transform:none;letter-spacing:.02em">— ${st.n}, max potential</span></div><div class="card" id="capbox">${capBars(T.build)}</div>`;
     h += `</div><div class="pf" data-start="1">${S.created ? '' : `<span class="mu" style="display:block;margin-bottom:4px;font-size:11px">YOU START WITH <b class="ye">${(S.vc + (ORIGIN[T.build.origin].k === 'vc' ? 400 : 0)).toLocaleString()} HC</b>${ORIGIN[T.build.origin].k === 'vc' ? ' (600 + 400 from ' + esc(ORIGIN[T.build.origin].n) + ')' : ''}</span>`}${Btn('HIT THE BLOCK <small style="opacity:.7">(START)</small>', () => T.go(false))}${!S.created && opts.prev === undefined ? Btn('RUN ONE NOW', () => T.go(true), 'alt') : ''}${opts.prev !== undefined ? Btn('CANCEL', () => { S.slots.splice(S.slot, 1); S.slot = opts.prev; slotLoad(S.slots[opts.prev]); save(); uiClose(); enterWorld('hub', 0, 9, Math.PI); }, 'alt') : ''}</div>`;
     return h;
@@ -7570,13 +7671,14 @@ function fitPhotos() {
     + Btn('DELETE', () => { L.splice(i, 1); save(); rerender(); }, 'sm alt') + `</div></div>`).join('') + `</div>`;
 }
 // ---------- drip depot / closet ----------
-function uiShop(closet, tab) {
+function uiShop(closet, tab, opt) {
+  opt = opt || {}; const only = opt.only || null;
   const st = { slot: tab || 'top' }; if (W) { W.look = true; W.me.face = W.yaw + Math.PI; W.me.vx = W.me.vz = 0; }
   const r = () => rankOf(S.rep);
   openPanel(() => {
-    let h = `<div class="ph"><h2>${closet ? 'CLOSET' : 'THE PLUG'}</h2>${vcLine()}${Btn('✕', uiClose, 'alt sm')}</div><div class="tabs">` + SLOTS.map(s => Btn(s[1], () => { st.slot = s[0]; sfx('ui'); rerender(true); }, st.slot === s[0] ? 'sel' : 'alt')).join('') + Btn('★ FITS', () => { st.slot = 'fits'; sfx('ui'); rerender(true); }, st.slot === 'fits' ? 'sel' : 'alt') + (closet ? Btn('FACE', () => { st.slot = 'face'; sfx('ui'); rerender(true); }, st.slot === 'face' ? 'sel' : 'alt') + Btn('PHOTOS', () => { st.slot = 'photos'; sfx('ui'); rerender(true); }, st.slot === 'photos' ? 'sel' : 'alt') : '') + `</div><div class="pb">` + (closet && W ? `<div class="card sel" style="margin-bottom:8px"><div class="row" style="flex-wrap:wrap"><div class="g"><h3>📸 FIT CHECK</h3><p>Strike a pose, the camera circles you, snap it.</p></div>${Btn('FIT CHECK', fitCheck)}</div></div>` : '') + `<div class="grid">`;
+    let h = `<div class="ph"><h2>${opt.title || (closet ? 'CLOSET' : 'THE PLUG')}</h2>${vcLine()}${Btn('✕', uiClose, 'alt sm')}</div><div class="tabs">` + (only ? SLOTS.filter(s => only.includes(s[0])) : SLOTS).map(s => Btn(s[1], () => { st.slot = s[0]; sfx('ui'); rerender(true); }, st.slot === s[0] ? 'sel' : 'alt')).join('') + (only ? '' : Btn('★ FITS', () => { st.slot = 'fits'; sfx('ui'); rerender(true); }, st.slot === 'fits' ? 'sel' : 'alt')) + (closet || opt.mirror ? Btn('MIRROR', () => { st.slot = 'mirror'; sfx('ui'); rerender(true); }, st.slot === 'mirror' ? 'sel' : 'alt') + (closet ? Btn('PHOTOS', () => { st.slot = 'photos'; sfx('ui'); rerender(true); }, st.slot === 'photos' ? 'sel' : 'alt') : '') : '') + `</div><div class="pb">` + (closet && W ? `<div class="card sel" style="margin-bottom:8px"><div class="row" style="flex-wrap:wrap"><div class="g"><h3>📸 FIT CHECK</h3><p>Strike a pose, the camera circles you, snap it.</p></div>${Btn('FIT CHECK', fitCheck)}</div></div>` : '') + `<div class="grid">`;
     if (st.slot === 'fits') return h + fitCards(closet, rerender) + `</div></div>`;
-    if (st.slot === 'face') return h + `</div>` + faceCard(() => { worldPlayerRig(); save(); rerender(); }) + `</div>`;
+    if (st.slot === 'mirror') return h + `</div>` + faceCard(() => { worldPlayerRig(); save(); rerender(); }) + `</div>`;
     if (st.slot === 'photos') return h + `</div>` + fitPhotos() + `</div>`;
     let items = DRIP.filter(d => d.slot === st.slot && (closet || (d.src !== 'nexx' && d.src !== 'deed')));      /* NEXX SUPPLY is only at Nexx */ if (closet) items = items.filter(d => S.owned.includes(d.id)); else items = items.slice().sort((a, b) => a.r - b.r || a.cost - b.cost);
     for (const d of items) {
@@ -7635,22 +7737,22 @@ function uiCrib() {
 }
 
 // ---------- the Cages: mode setup, kiosk, homies ----------
-function uiMode(m) {
+function uiMode(m, o) {
   const r = rankOf(S.rep); let top = 0; TIERS_COURT.forEach((t, i) => { if (t.rank <= r) top = i; });
-  const st = { tier: Math.min(top, S.lastTier === undefined ? top : S.lastTier), mates: Array.from({ length: m.size - 1 }, (_, i) => S.homies[i] ? i : -1), rival: -1, p2: 'off', ct: {} };
+  const st = { tier: Math.min(top, S.lastTier === undefined ? top : S.lastTier), mates: Array.from({ length: m.size - 1 }, (_, i) => S.homies[i] ? i : -1), rival: -1, p2: 'off', ct: {}, roof: !!(o && o.roof) };
   const cyc = (v, n) => (v + 2) % (n + 1) - 1;   // -1 (random), 0..n-1
   openPanel(() => {
     const t = TIERS_COURT[st.tier];
-    let h = `<div class="ph"><h2>${m.n}</h2>${Btn('✕', uiClose, 'alt sm')}</div><div class="pb"><p>${m.d}</p>`;
+    let h = `<div class="ph"><h2>${st.roof ? 'ROOFTOP · ' : ''}${m.n}</h2>${Btn('✕', uiClose, 'alt sm')}</div><div class="pb"><p>${m.d}</p>`;
     const online = NET.room && NET.connected, crewFirst = online && (crewMembers().length || crewLead());
-    if (crewFirst) h += onlineBlock(m, st);
+    if (crewFirst && !st.roof) h += onlineBlock(m, st);
     h += `<div class="cat">COURT</div><div class="grid">` + TIERS_COURT.map((c, i) => `<div class="card ${i === st.tier ? 'sel' : ''} ${c.rank > r ? 'lock' : ''}" ${c.rank > r ? '' : `data-k="${on(() => { st.tier = i; sfx('ui'); rerender(); })}"`}><h3>${c.n}</h3><p>${c.rank > r ? 'Unlocks at ' + RANKS[c.rank].n : `Opponents ~${c.ovr} OVR · pays ×${c.mult}`}</p></div>`).join('') + `</div>`;
     h += `<div class="cat">YOUR SQUAD</div>`;
     for (let i = 0; i < m.size - 1; i++) { const v = st.mates[i] === undefined ? -1 : st.mates[i]; h += `<div style="margin-bottom:8px">${Btn(`TEAMMATE ${i + 1}: ${v < 0 ? 'RANDOM FROM THE PARK' : esc(S.homies[v].name) + ' (homie)'} ▸`, () => { st.mates[i] = cyc(v, S.homies.length); sfx('ui'); rerender(); }, 'alt sm')}</div>`; }
     h += `<div style="margin-bottom:8px">${Btn(`RIVAL: ${st.rival < 0 ? 'RANDOMS' : esc(S.homies[st.rival].name) + ' (homie) + crew'} ▸`, () => { st.rival = cyc(st.rival, S.homies.length); sfx('ui'); rerender(); }, 'alt sm')}</div>`;
     h += S.homies.length ? `<p class="mu">Your homies fill the squad first. Anyone you meet online becomes a homie, so their player runs with you even when they are not here.</p>` : `<p class="mu">Meet friends online, or import their build at THE LINK, and their players can run with you here.</p>`;
     if (!IS_TOUCH) h += `<div class="cat">PLAYER 2 <span class="mu" style="text-transform:none;letter-spacing:.02em">— same screen, controller or split keyboard</span></div>${Btn('P2: ' + ({ off: 'OFF', coop: 'CO-OP (your teammate)', vs: 'VERSUS (other team)' }[st.p2]) + ' ▸', () => { st.p2 = st.p2 === 'off' ? 'coop' : st.p2 === 'coop' ? 'vs' : 'off'; sfx('ui'); rerender(); }, 'alt sm')}<p class="mu">${st.p2 === 'off' ? 'Off: just you. Turn it on and a second player joins on ' + (anyPadStart() > 1 ? 'controller 2.' : anyPadStart() ? 'a second controller, or the keyboard while you stay on yours.' : 'a controller, or the other half of the keyboard.') : anyPadStart() ? anyPadStart() + ' controller(s) connected: player 2 is on ' + (anyPadStart() > 1 ? 'controller 2, player 1 on controller 1 or the keyboard.' : 'the controller, player 1 on the keyboard.') : 'No controller: the keyboard splits. Player 1: WASD move, Shift sprint, Space shoot, E pass, IJKL skill stick. Player 2: arrows move, right Shift sprint, / shoot, . pass, numpad 8 4 5 6 skill stick.'}</p>`;
-    if (online && !crewFirst) h += onlineBlock(m, st);
+    if (online && !crewFirst && !st.roof) h += onlineBlock(m, st);
     if (S.boosts.length) h += `<div class="cat">LOADED BOOSTS</div><p class="buff">${S.boosts.map(b => BOOSTS.find(x => x.id === b).n).join(' · ')}</p>`;
     h += `</div><div class="pf">${Btn('RUN IT', () => { S.lastTier = st.tier; launchGame(m, t, st); })}<span class="mu" style="align-self:center">Win ≈ ${Math.round(70 * t.mult + 60)} HC · ${Math.round(45 * t.mult + 15)} Respect</span></div>`;
     return h;
@@ -9281,12 +9383,12 @@ function launchGame(m, tier, st) {
   }
   twoPlayer = st.p2 !== 'off';
   const boosts = S.boosts.slice(); S.boosts = []; save();
-  const cfg = { mode: m, tier, teams: [t0, t1], boosts, ball: S.worn.ball, seed: Math.floor(Math.random() * 8), firstOff: Math.random() < 0.6 ? 0 : 1, p2: st.p2 };
+  const cfg = { mode: m, tier, teams: [t0, t1], boosts, ball: S.worn.ball, seed: Math.floor(Math.random() * 8), firstOff: Math.random() < 0.6 ? 0 : 1, p2: st.p2, roof: !!st.roof };
   cfg.onEnd = res => finishGame(res, m, tier, st, cfg);
   uiClose(); document.body.dataset.state = 'match'; startMatch(cfg); uiHud();
 }
 function finishGame(res, m, tier, st, cfg) {
-  twoPlayer = false; const gate = MODES.indexOf(m); enterWorld('pit', gate >= 0 ? pitDoorX(gate) : 0, gate >= 0 ? -1.6 : 5.2, Math.PI);
+  twoPlayer = false; const gate = MODES.indexOf(m); if (st && st.roof) enterWorld('ave', AVE.roof[0], AVE.roof[1] + 1.6, 0); else enterWorld('pit', gate >= 0 ? pitDoorX(gate) : 0, gate >= 0 ? -1.6 : 5.2, Math.PI);
   if (res.quit) { if (res.lost) toast('CONNECTION LOST', 'The other player dropped. No harm, no pay.'); else toast('FORFEIT', 'No HC. No Respect. The park saw that.'); return; }
   const s = res.stats, L = S.life, notes = [];
   let vc = (res.win ? 70 : 30) * tier.mult + s.pts * 4 + s.ast * 6 + s.reb * 4 + s.stl * 8 + s.blk * 8 + s.ankles * 10 + s.dunks * 5 + s.greens * 4;
@@ -9317,7 +9419,7 @@ function finishGame(res, m, tier, st, cfg) {
   for (const c in bx) { bx[c] = Math.round(bx[c] * (res.win ? 1 : 0.7) * (0.8 + tier.mult * 0.2)); S.bxp[c] += bx[c]; let n = 0; while (S.bxp[c] >= 100) { S.bxp[c] -= 100; S.bp[c]++; n++; } if (n) pts.push(`+${n} ${CATS[c][0]} smarts point${n > 1 ? 's' : ''}`); }
   S.vc += vc;
   for (const k of ['pts', 'ast', 'reb', 'stl', 'blk', 'ankles', 'greens', 'dunks', 'threes', 'bravs', 'fires']) L[k] = (L[k] || 0) + s[k];
-  L.games = (L.games || 0) + 1; if (res.win) L.wins = (L.wins || 0) + 1; if (res.shutout && res.win) L.shutouts = (L.shutouts || 0) + 1;
+  L.games = (L.games || 0) + 1; L.bestPts = Math.max(L.bestPts || 0, (res.stats && res.stats.pts) | 0); if (res.win) L.wins = (L.wins || 0) + 1; if (res.shutout && res.win) L.shutouts = (L.shutouts || 0) + 1;
   gainRep(rep); checkAch(); save();
   if (pts.length) setTimeout(() => { toast('STREET SMARTS', pts.join(' · '), 'ach'); sfx('unlock'); }, 1600);
   uiResults(res, { vc, rep, bxp: bx, pts, notes }, st ? () => launchGame(m, tier, st) : null);

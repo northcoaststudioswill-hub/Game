@@ -225,8 +225,20 @@ function dressCourt(sc, cfg, style) {
   if (style === 'arcade') { const fl = new THREE.Mesh(new THREE.PlaneGeometry(18, 18), new THREE.MeshBasicMaterial({ map: arcadeCourtTex() })); fl.rotation.x = -Math.PI / 2; fl.position.set(0, 0, 6); sc.add(fl);
     const h = hoopMesh(hoopTier, 'arcade'); sc.add(h); arcadeDressing(sc); if (!cfg.practice) puInit(); return h; }
   if (style === 'street' && !cfg.practice) { const ti = tierIndex(cfg); const fl = new THREE.Mesh(new THREE.PlaneGeometry(18, 18), new THREE.MeshToonMaterial({ map: parkCourtTex(ti), gradientMap: ramp() })); fl.rotation.x = -Math.PI / 2; fl.position.set(0, 0, 6); sc.add(fl);
-    const h = hoopMesh(hoopTier, 'street'); sc.add(h); parkDressing(sc, ti); return h; }
+    const h = hoopMesh(hoopTier, 'street'); sc.add(h); parkDressing(sc, ti); if (cfg.roof) roofDressing(sc); return h; }
   return addCourt(sc, style, hoopTier);
+}
+
+// the rooftop (the Avenue): tar and gravel round the court, a parapet, a water tower, AC boxes, a billboard, bulbs, the city all round
+function roofDressing(sc) {
+  const gr = M(new THREE.PlaneGeometry(34, 34), toon('#3b3a40'), 0, -0.02, 6, sc); gr.rotation.x = -Math.PI / 2;
+  const wl = toon('#5a5660'), cap = toon('#7a7680');
+  for (const [x, z, w, d] of [[-12.2, 6, 0.4, 25.2], [12.2, 6, 0.4, 25.2], [0, -6.5, 24.8, 0.4], [0, 18.5, 24.8, 0.4]]) { ink(M(box(w, 1.0, d), wl, x, 0.5, z, sc), 1.02); M(box(w + 0.12, 0.1, d + 0.12), cap, x, 1.05, z, sc); }
+  { const t = grp(sc, -10.2, 0, -4.4); for (const [lx, lz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) M(cyl(0.08, 0.08, 4.4, 6), toon('#2a2a30'), lx, 2.2, lz, t); ink(M(cyl(1.6, 1.6, 2.8, 14), toon('#6b4a32'), 0, 5.8, 0, t), 1.03); M(new THREE.ConeGeometry(1.75, 1.0, 14), toon('#3a2a20'), 0, 7.7, 0, t); }
+  for (const [x, z] of [[10.4, -4.2], [10.4, 16.6], [-10.6, 16.6]]) { ink(M(box(1.4, 1.0, 1.1), toon('#9a9aa2'), x, 0.5, z, sc), 1.04); M(cyl(0.38, 0.38, 0.06, 12), toon('#2a2a30'), x, 1.03, z, sc); }
+  { const b = sign('GOT NEXT · THE AVENUE', 8, 2.0, '#f2c14e', '#0a0a0e'); b.position.set(0, 6.2, -7.4); sc.add(b); for (const sx of [-1, 1]) M(box(0.18, 5.2, 0.18), toon('#1c1d22'), sx * 3.4, 2.6, -7.6, sc); }
+  const cols = [0xff2d78, 0xf2c14e, 0x7de3ff, 0xece9e2]; for (let i = 0; i <= 14; i++) { const u = i / 14, x = lerp(-11.6, 11.6, u), y = 4.0 - Math.sin(u * Math.PI) * 0.9; M(sph(0.1, 6, 5), flat(cols[i % 4]), x, y, -6.0, sc); M(sph(0.1, 6, 5), flat(cols[(i + 2) % 4]), x, y, 18.0, sc); }
+  skyline(sc, 34, 62, ['#ff2d78', '#f2c14e', '#7de3ff', '#ffe9a8']);
 }
 
 // ---------------- the crowd ----------------

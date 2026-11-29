@@ -210,7 +210,7 @@ function uiBuilder(opts) {
     h += `<label class="sl">WINGSPAN <b id="ls">${fmtH(Math.round(T.build.body.h + 2 + T.build.body.s * 5))}</b></label><input type="range" min="-10" max="10" step="1" value="${Math.round(T.build.body.s * 10)}" data-k="${on(el => { T.build.body.s = el.value / 10; upd(); })}"></div>`;
     h += `<div class="cat">LOOK</div><div class="card">` + SKINS.map((c, i) => `<span class="sw ${i === T.build.skin ? 'sel' : ''}" style="background:${c}" data-k="${on(() => { T.build.skin = i; rig(); rerender(); })}"></span>`).join('') + `<div style="margin-top:8px">` + DRIP.filter(d => d.slot === 'hair' && d.src === 'start').map(d => Btn(d.n, () => { T.hair = d.id; rig(); rerender(); }, 'sm ' + (T.hair === d.id ? '' : 'alt'))).join(' ') + `</div></div>`;
     { const F = faceOf(T.build), row = (lab, list, key) => `<div class="row" style="flex-wrap:wrap;gap:4px;margin:4px 0"><b style="min-width:84px">${lab}</b>` + list.map((n, i) => Btn(n, () => { T.build.face = Object.assign(faceOf(T.build), { [key]: i }); sfx('ui'); rig(); rerender(); }, 'sm ' + (F[key] === i ? '' : 'alt'))).join('') + `</div>`;
-      h += `<div class="cat">FACE <span class="mu" style="text-transform:none;letter-spacing:.02em">— change it later at the mirror in your room</span></div><div class="card">` + row('SHAPE', FACE_SHAPES, 'sh') + row('NOSE', NOSES, 'no') + row('BROWS', BROWS, 'br') + row('FACIAL HAIR', BEARDS, 'fh') + `</div>`; }
+      h += `<div class="cat">FACE <span class="mu" style="text-transform:none;letter-spacing:.02em">— change it later at the mirror in your closet, or at the barbershop on the Avenue</span></div><div class="card">` + row('SHAPE', FACE_SHAPES, 'sh') + row('NOSE', NOSES, 'no') + row('BROWS', BROWS, 'br') + row('FACIAL HAIR', BEARDS, 'fh') + `</div>`; }
     h += `<div class="cat">ATTRIBUTE CAPS <span class="mu" style="text-transform:none;letter-spacing:.02em">— ${st.n}, max potential</span></div><div class="card" id="capbox">${capBars(T.build)}</div>`;
     h += `</div><div class="pf" data-start="1">${S.created ? '' : `<span class="mu" style="display:block;margin-bottom:4px;font-size:11px">YOU START WITH <b class="ye">${(S.vc + (ORIGIN[T.build.origin].k === 'vc' ? 400 : 0)).toLocaleString()} HC</b>${ORIGIN[T.build.origin].k === 'vc' ? ' (600 + 400 from ' + esc(ORIGIN[T.build.origin].n) + ')' : ''}</span>`}${Btn('HIT THE BLOCK <small style="opacity:.7">(START)</small>', () => T.go(false))}${!S.created && opts.prev === undefined ? Btn('RUN ONE NOW', () => T.go(true), 'alt') : ''}${opts.prev !== undefined ? Btn('CANCEL', () => { S.slots.splice(S.slot, 1); S.slot = opts.prev; slotLoad(S.slots[opts.prev]); save(); uiClose(); enterWorld('hub', 0, 9, Math.PI); }, 'alt') : ''}</div>`;
     return h;
@@ -330,13 +330,14 @@ function fitPhotos() {
     + Btn('DELETE', () => { L.splice(i, 1); save(); rerender(); }, 'sm alt') + `</div></div>`).join('') + `</div>`;
 }
 // ---------- drip depot / closet ----------
-function uiShop(closet, tab) {
+function uiShop(closet, tab, opt) {
+  opt = opt || {}; const only = opt.only || null;
   const st = { slot: tab || 'top' }; if (W) { W.look = true; W.me.face = W.yaw + Math.PI; W.me.vx = W.me.vz = 0; }
   const r = () => rankOf(S.rep);
   openPanel(() => {
-    let h = `<div class="ph"><h2>${closet ? 'CLOSET' : 'THE PLUG'}</h2>${vcLine()}${Btn('✕', uiClose, 'alt sm')}</div><div class="tabs">` + SLOTS.map(s => Btn(s[1], () => { st.slot = s[0]; sfx('ui'); rerender(true); }, st.slot === s[0] ? 'sel' : 'alt')).join('') + Btn('★ FITS', () => { st.slot = 'fits'; sfx('ui'); rerender(true); }, st.slot === 'fits' ? 'sel' : 'alt') + (closet ? Btn('FACE', () => { st.slot = 'face'; sfx('ui'); rerender(true); }, st.slot === 'face' ? 'sel' : 'alt') + Btn('PHOTOS', () => { st.slot = 'photos'; sfx('ui'); rerender(true); }, st.slot === 'photos' ? 'sel' : 'alt') : '') + `</div><div class="pb">` + (closet && W ? `<div class="card sel" style="margin-bottom:8px"><div class="row" style="flex-wrap:wrap"><div class="g"><h3>📸 FIT CHECK</h3><p>Strike a pose, the camera circles you, snap it.</p></div>${Btn('FIT CHECK', fitCheck)}</div></div>` : '') + `<div class="grid">`;
+    let h = `<div class="ph"><h2>${opt.title || (closet ? 'CLOSET' : 'THE PLUG')}</h2>${vcLine()}${Btn('✕', uiClose, 'alt sm')}</div><div class="tabs">` + (only ? SLOTS.filter(s => only.includes(s[0])) : SLOTS).map(s => Btn(s[1], () => { st.slot = s[0]; sfx('ui'); rerender(true); }, st.slot === s[0] ? 'sel' : 'alt')).join('') + (only ? '' : Btn('★ FITS', () => { st.slot = 'fits'; sfx('ui'); rerender(true); }, st.slot === 'fits' ? 'sel' : 'alt')) + (closet || opt.mirror ? Btn('MIRROR', () => { st.slot = 'mirror'; sfx('ui'); rerender(true); }, st.slot === 'mirror' ? 'sel' : 'alt') + (closet ? Btn('PHOTOS', () => { st.slot = 'photos'; sfx('ui'); rerender(true); }, st.slot === 'photos' ? 'sel' : 'alt') : '') : '') + `</div><div class="pb">` + (closet && W ? `<div class="card sel" style="margin-bottom:8px"><div class="row" style="flex-wrap:wrap"><div class="g"><h3>📸 FIT CHECK</h3><p>Strike a pose, the camera circles you, snap it.</p></div>${Btn('FIT CHECK', fitCheck)}</div></div>` : '') + `<div class="grid">`;
     if (st.slot === 'fits') return h + fitCards(closet, rerender) + `</div></div>`;
-    if (st.slot === 'face') return h + `</div>` + faceCard(() => { worldPlayerRig(); save(); rerender(); }) + `</div>`;
+    if (st.slot === 'mirror') return h + `</div>` + faceCard(() => { worldPlayerRig(); save(); rerender(); }) + `</div>`;
     if (st.slot === 'photos') return h + `</div>` + fitPhotos() + `</div>`;
     let items = DRIP.filter(d => d.slot === st.slot && (closet || (d.src !== 'nexx' && d.src !== 'deed')));      /* NEXX SUPPLY is only at Nexx */ if (closet) items = items.filter(d => S.owned.includes(d.id)); else items = items.slice().sort((a, b) => a.r - b.r || a.cost - b.cost);
     for (const d of items) {
@@ -395,22 +396,22 @@ function uiCrib() {
 }
 
 // ---------- the Cages: mode setup, kiosk, homies ----------
-function uiMode(m) {
+function uiMode(m, o) {
   const r = rankOf(S.rep); let top = 0; TIERS_COURT.forEach((t, i) => { if (t.rank <= r) top = i; });
-  const st = { tier: Math.min(top, S.lastTier === undefined ? top : S.lastTier), mates: Array.from({ length: m.size - 1 }, (_, i) => S.homies[i] ? i : -1), rival: -1, p2: 'off', ct: {} };
+  const st = { tier: Math.min(top, S.lastTier === undefined ? top : S.lastTier), mates: Array.from({ length: m.size - 1 }, (_, i) => S.homies[i] ? i : -1), rival: -1, p2: 'off', ct: {}, roof: !!(o && o.roof) };
   const cyc = (v, n) => (v + 2) % (n + 1) - 1;   // -1 (random), 0..n-1
   openPanel(() => {
     const t = TIERS_COURT[st.tier];
-    let h = `<div class="ph"><h2>${m.n}</h2>${Btn('✕', uiClose, 'alt sm')}</div><div class="pb"><p>${m.d}</p>`;
+    let h = `<div class="ph"><h2>${st.roof ? 'ROOFTOP · ' : ''}${m.n}</h2>${Btn('✕', uiClose, 'alt sm')}</div><div class="pb"><p>${m.d}</p>`;
     const online = NET.room && NET.connected, crewFirst = online && (crewMembers().length || crewLead());
-    if (crewFirst) h += onlineBlock(m, st);
+    if (crewFirst && !st.roof) h += onlineBlock(m, st);
     h += `<div class="cat">COURT</div><div class="grid">` + TIERS_COURT.map((c, i) => `<div class="card ${i === st.tier ? 'sel' : ''} ${c.rank > r ? 'lock' : ''}" ${c.rank > r ? '' : `data-k="${on(() => { st.tier = i; sfx('ui'); rerender(); })}"`}><h3>${c.n}</h3><p>${c.rank > r ? 'Unlocks at ' + RANKS[c.rank].n : `Opponents ~${c.ovr} OVR · pays ×${c.mult}`}</p></div>`).join('') + `</div>`;
     h += `<div class="cat">YOUR SQUAD</div>`;
     for (let i = 0; i < m.size - 1; i++) { const v = st.mates[i] === undefined ? -1 : st.mates[i]; h += `<div style="margin-bottom:8px">${Btn(`TEAMMATE ${i + 1}: ${v < 0 ? 'RANDOM FROM THE PARK' : esc(S.homies[v].name) + ' (homie)'} ▸`, () => { st.mates[i] = cyc(v, S.homies.length); sfx('ui'); rerender(); }, 'alt sm')}</div>`; }
     h += `<div style="margin-bottom:8px">${Btn(`RIVAL: ${st.rival < 0 ? 'RANDOMS' : esc(S.homies[st.rival].name) + ' (homie) + crew'} ▸`, () => { st.rival = cyc(st.rival, S.homies.length); sfx('ui'); rerender(); }, 'alt sm')}</div>`;
     h += S.homies.length ? `<p class="mu">Your homies fill the squad first. Anyone you meet online becomes a homie, so their player runs with you even when they are not here.</p>` : `<p class="mu">Meet friends online, or import their build at THE LINK, and their players can run with you here.</p>`;
     if (!IS_TOUCH) h += `<div class="cat">PLAYER 2 <span class="mu" style="text-transform:none;letter-spacing:.02em">— same screen, controller or split keyboard</span></div>${Btn('P2: ' + ({ off: 'OFF', coop: 'CO-OP (your teammate)', vs: 'VERSUS (other team)' }[st.p2]) + ' ▸', () => { st.p2 = st.p2 === 'off' ? 'coop' : st.p2 === 'coop' ? 'vs' : 'off'; sfx('ui'); rerender(); }, 'alt sm')}<p class="mu">${st.p2 === 'off' ? 'Off: just you. Turn it on and a second player joins on ' + (anyPadStart() > 1 ? 'controller 2.' : anyPadStart() ? 'a second controller, or the keyboard while you stay on yours.' : 'a controller, or the other half of the keyboard.') : anyPadStart() ? anyPadStart() + ' controller(s) connected: player 2 is on ' + (anyPadStart() > 1 ? 'controller 2, player 1 on controller 1 or the keyboard.' : 'the controller, player 1 on the keyboard.') : 'No controller: the keyboard splits. Player 1: WASD move, Shift sprint, Space shoot, E pass, IJKL skill stick. Player 2: arrows move, right Shift sprint, / shoot, . pass, numpad 8 4 5 6 skill stick.'}</p>`;
-    if (online && !crewFirst) h += onlineBlock(m, st);
+    if (online && !crewFirst && !st.roof) h += onlineBlock(m, st);
     if (S.boosts.length) h += `<div class="cat">LOADED BOOSTS</div><p class="buff">${S.boosts.map(b => BOOSTS.find(x => x.id === b).n).join(' · ')}</p>`;
     h += `</div><div class="pf">${Btn('RUN IT', () => { S.lastTier = st.tier; launchGame(m, t, st); })}<span class="mu" style="align-self:center">Win ≈ ${Math.round(70 * t.mult + 60)} HC · ${Math.round(45 * t.mult + 15)} Respect</span></div>`;
     return h;

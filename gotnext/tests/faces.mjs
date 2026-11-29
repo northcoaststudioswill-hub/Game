@@ -29,7 +29,7 @@ ok('the face is saved on the player', await p.evaluate(() => __pit.S.build.face.
 ok('the online build code carries the face', await p.evaluate(() => { const pk = __pit.ev('packBuild')(__pit.ev('myBuild')()), un = __pit.ev('unpackBuild')(JSON.parse(JSON.stringify(pk))); return JSON.stringify(un.build.face) === JSON.stringify(__pit.S.build.face); }));
 // the closet in your room: FACE (the mirror), FIT CHECK, PHOTOS, CAGE cover
 await p.evaluate(() => { __pit.enterWorld('room', 0, 2, Math.PI); }); await tick(p, 30);
-await p.evaluate(() => __pit.ev('uiShop')(true, 'face')); await tick(p, 5);
+await p.evaluate(() => __pit.ev('uiShop')(true, 'mirror')); await tick(p, 5);
 ok('the closet has a mirror (FACE)', /THE MIRROR/.test(await p.evaluate(() => document.getElementById('panel').textContent)));
 await clickText(p, 'Chin Strap'); await tick(p, 5); ok('the mirror changes the face and the model', await p.evaluate(() => __pit.S.build.face.fh === 5 && __pit.W.me.rig.spec.build.face.fh === 5));
 await p.screenshot({ path: path.join(shots, 'face-closet-mirror.png') });

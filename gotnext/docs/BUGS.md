@@ -14,6 +14,20 @@ Design questions from the same reviews, settled in 0.21: a 7'3" slasher's Dunk c
 off); OVR is three quarters the best 12 ratings plus a quarter of all 19 (weighted), so twelve 90s and seven 40s reads 88, not 92;
 a brand-new player gets RUN ONE NOW next to HIT THE BLOCK, straight into a Street 2v2. (Game length is decided: lucky 7, win by 2.)
 
+## Added (0.25.0) — THE AVENUE
+
+- **A second street** (`src/ave.js`), through the alley at the east end of the back lot (THE AVENUE →), or TRAVEL on the map:
+  - **ROOFTOP COURT:** the same runs as The Cages on a roof: a parapet instead of the cage, a water tower, AC boxes, a
+    billboard, bulbs and a dusk sky; after the run you are back on the Avenue by the stairs. Solo and homies (online crews still
+    run from The Cages).
+  - **CORNER STORE:** three deals a day at 65% of The Plug's price, chosen from what your rank can buy (the same for everyone at
+    your rank that day).
+  - **BARBERSHOP:** the hair the Plug sells, plus the MIRROR (your face).
+  - **WALL OF FAME:** you, your homies, your friends (web build) and the ladder, painted on the wall at the end of the street
+    (repainted each visit), and your career line (games, wins, points, best game, shutouts; best game is new, from 0.25).
+  - Razor (the barber) and Dot (the store) out front.
+- The closet's face tab is called **MIRROR** now (the eyewear slot was already called Face). `tests/ave.mjs`.
+
 ## Added (0.24.0) — the map
 
 - **MAP** (M, the 🗺 button on the emote bar, or View/Select on a controller) in every place: a top-down plan with every spot
