@@ -120,6 +120,26 @@ body.touch #tools button { padding: 8px 10px; font-size: 11px; }
 .help-card th { color: var(--text-dim); font-weight: 600; }
 .help-card td { color: var(--text-dim); }
 .help-card td:first-child { color: var(--text); }
+#bMenu { display: none; }
+body.touch #bMenu { display: block; }
+body.touch #tools:not(.open) button:not(.pin) { display: none; }
+body.touch #tools.open { grid-template-columns: repeat(4, auto); }
+body.menu-open #pad { opacity: 0.15; }
+body.menu-open #pad button { pointer-events: none; }
+#bCmd { right: 168px; bottom: 136px; width: 60px; height: 60px; font-size: 9.5px; }
+#tunePanel { position: fixed; right: max(12px, env(safe-area-inset-right, 0px)); top: calc(10px + env(safe-area-inset-top, 0px)); z-index: 15;
+  width: min(360px, calc(100% - 24px)); max-height: calc(100% - 24px); overflow: auto; box-sizing: border-box;
+  background: #1b2026; border: 1px solid var(--panel-line); border-radius: 10px; padding: 10px 12px; font-size: 12px; }
+#tunePanel[hidden] { display: none; }
+#tunePanel .trow { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+#tunePanel .grow { flex: 1; }
+#tunePanel button { padding: 7px 9px; font-size: 11.5px; }
+#tunePanel h3 { margin: 12px 0 4px; font-size: 12px; color: var(--accent); }
+#tunePanel .tslider { display: grid; grid-template-columns: 1fr 110px 62px; gap: 8px; align-items: center; padding: 3px 0; color: var(--text-dim); }
+#tunePanel input[type=range] { width: 100%; accent-color: var(--accent); }
+#tunePanel output { font-family: var(--mono); font-variant-numeric: tabular-nums; color: var(--text); text-align: right; }
+#tunePanel textarea { width: 100%; box-sizing: border-box; height: 60px; margin-top: 8px; font: 10px/1.3 var(--mono); background: #11151a; color: var(--text);
+  border: 1px solid var(--panel-line); border-radius: 6px; -webkit-user-select: text; user-select: text; }
 #bRide { right: 0; bottom: 100px; width: 58px; height: 58px; font-size: 10px; background: var(--accent); color: var(--ink); border-color: var(--accent); }
 body.touch #prompt { bottom: calc(190px + env(safe-area-inset-bottom, 0px)); font-size: 12px; }
 #power { font-family: var(--mono); font-variant-numeric: tabular-nums; color: var(--text-dim); }
@@ -152,19 +172,21 @@ body.touch #prompt { bottom: calc(190px + env(safe-area-inset-bottom, 0px)); fon
 </div>
 
 <div id="tools">
+  <button id="bMenu" class="pin" type="button">Menu</button>
   <button id="bHelp" type="button">Controls</button>
   <button id="bEmote" type="button">Emote</button>
   <button id="bCall" type="button">Command</button>
-  <button id="bThrow" type="button">Throw ball</button>
+  <button id="bThrow" class="pin" type="button">Throw ball</button>
   <button id="bPose" type="button">Pose mode</button>
   <button id="bTrick" type="button">Dog trick</button>
   <button id="bPlayAs" type="button">Play as</button>
-  <button id="bMorph" type="button">Transform</button>
-  <button id="bShift" type="button">Shift</button>
+  <button id="bMorph" class="pin" type="button">Transform</button>
+  <button id="bShift" class="pin" type="button">Shift</button>
   <button id="bTrail" type="button">Trail</button>
   <button id="bFlop" type="button">Flop</button>
   <button id="bSound" type="button">Sound: on</button>
   <button id="bJoints" type="button">Joint names</button>
+  <button id="bTune" type="button">Tune</button>
   <button id="bReset" type="button">Reset</button>
 </div>
 
@@ -197,6 +219,7 @@ body.touch #prompt { bottom: calc(190px + env(safe-area-inset-bottom, 0px)); fon
     <button id="bRoll" type="button">ROLL</button>
     <button id="bJump" type="button">JUMP</button>
     <button id="bRide" type="button" hidden>RIDE</button>
+    <button id="bCmd" type="button">COMMAND</button>
   </div>
 </div>
 

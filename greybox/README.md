@@ -85,6 +85,18 @@ body's abilities blending into the new one's (speed, jump height, size, and how 
 hold jump to slow a fall when changing into or out of a flier). The form you change into keeps your speed and what you were doing: change into the eagle in mid-air
 and you are flying; change back to human high up and you fall.
 
+## Tune panel and phone layout
+
+- **Tune** (Menu, then Tune on a phone): live sliders, saved on this device.
+  - **Movement:** jog and sprint speeds, jump strength, cat legs' extra jump, glide sink and forward speed, tail-hang
+    pump, how often she trips sprinting down steps, and how fast a walker must be going to shove her.
+  - **City:** driver reaction time, car speed, the number of cars (0-10) and pedestrians (0-40), and how fast she must
+    be going to knock someone over.
+  - **Copy values** puts them on the clipboard as JSON to send back for the defaults. **Reset all** restores them.
+- **Phone:** the tool buttons fold into a **Menu**, with Transform, Shift and Throw / Tail kept on screen; the thumb
+  pad dims while the menu is open. A **COMMAND** button sits beside ROLL for every power (snare, vine, launch, wall,
+  and each beast's Command).
+
 ## Movement studies
 
 Moves taken from reference: a cartoon walk-and-jump sheet, a puppy run cycle, a long-exposure photo of a fan dancer,

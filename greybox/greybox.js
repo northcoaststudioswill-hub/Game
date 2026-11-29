@@ -24,7 +24,10 @@
     camDist: 4.6, padLook: 2.8, mouseLook: 0.0045, touchLook: 0.006,
     deadzone: 0.16,
     climbUp: 1.7, climbSide: 1.4,                // climbing speeds on green walls, m/s
-    reach: 2.25, vault: 1.3                       // highest ledge you can grab from a jump / pull onto from standing
+    reach: 2.25, vault: 1.3,                      // highest ledge you can grab from a jump / pull onto from standing
+    // The rest can also be changed live in the Tune panel (saved on this device).
+    catJump: 0.4, glideSink: 2.2, glideSpeed: 10, hangPump: 2.4, tripChance: 0.3, shoveSpeed: 0.8,
+    reaction: 0.35, carSpeed: 8.5, cars: 10, peds: 20, pedKnock: 4.5
   };
 
   /* ---------------------------------------------------------------- RENDERER */
@@ -950,6 +953,53 @@
   }
   setDevice(window.matchMedia && window.matchMedia('(pointer: coarse)').matches ? 'touch' : 'kbm');
 
+  // The Tune panel: live sliders for movement and city numbers, saved on this device. Copy sends the values as JSON.
+  const TUNE_UI = [
+    ['Movement', [['jog', 'Jog speed', 2, 6, 0.1, ' m/s'], ['sprint', 'Sprint speed', 4, 9, 0.1, ' m/s'], ['sprintMax', 'Top sprint speed', 5, 11, 0.1, ' m/s'],
+      ['jumpV', 'Jump strength', 4, 9, 0.1, ''], ['catJump', 'Cat legs: extra jump', 0, 1, 0.05, ''], ['glideSink', 'Glide: sink speed', 0.5, 5, 0.1, ' m/s'],
+      ['glideSpeed', 'Glide: forward speed', 5, 16, 0.5, ' m/s'], ['hangPump', 'Tail hang: pump strength', 0.5, 5, 0.1, ''],
+      ['tripChance', 'Trip sprinting down steps', 0, 1, 0.05, ''], ['shoveSpeed', 'Shoved by walkers faster than', 0.2, 3, 0.1, ' m/s']]],
+    ['City', [['reaction', 'Driver reaction time', 0, 1.2, 0.05, ' s'], ['carSpeed', 'Car speed', 4, 16, 0.5, ' m/s'], ['cars', 'Cars', 0, 10, 1, ''],
+      ['peds', 'Pedestrians', 0, 40, 1, ''], ['pedKnock', 'Knock people over above', 2, 9, 0.5, ' m/s']]]
+  ];
+  const TUNE_DEFAULT = Object.fromEntries(TUNE_UI.flatMap(([, rows]) => rows.map(([k]) => [k, TUNE[k]])));
+  try { Object.assign(TUNE, JSON.parse(localStorage.getItem('greybox-tune') || '{}')); } catch (err) { /* storage blocked */ }
+  (function buildTunePanel() {
+    const panel = document.createElement('div');
+    panel.id = 'tunePanel'; panel.hidden = true;
+    let html = '<div class="trow"><b>Tune</b><span class="grow"></span><button id="tReset" type="button">Reset all</button><button id="tCopy" type="button">Copy values</button><button id="tClose" type="button">Close</button></div>';
+    for (const [title, rows] of TUNE_UI) {
+      html += '<h3>' + title + '</h3>';
+      for (const [k, label, lo, hi, st, unit] of rows) {
+        html += '<label class="tslider"><span>' + label + '</span><input type="range" min="' + lo + '" max="' + hi + '" step="' + st + '" data-k="' + k + '" data-u="' + unit +
+          '"><output></output></label>';
+      }
+    }
+    html += '<textarea id="tJson" readonly hidden aria-label="Tuning values"></textarea>';
+    panel.innerHTML = html;
+    document.body.appendChild(panel);
+    const sync = () => panel.querySelectorAll('input[type=range]').forEach((r) => {
+      r.value = TUNE[r.dataset.k];
+      r.nextElementSibling.textContent = (+r.value).toFixed(r.step < 1 ? (r.step < 0.1 ? 2 : 1) : 0) + r.dataset.u;
+    });
+    const save = () => { try { localStorage.setItem('greybox-tune', JSON.stringify(Object.fromEntries(Object.keys(TUNE_DEFAULT).map((k) => [k, TUNE[k]])))); } catch (err) { /* storage blocked */ } };
+    panel.addEventListener('input', (e) => { const r = e.target; if (!r.dataset.k) return; TUNE[r.dataset.k] = +r.value; save(); sync(); });
+    panel.addEventListener('keydown', (e) => e.stopPropagation());
+    $('tReset').addEventListener('click', () => { Object.assign(TUNE, TUNE_DEFAULT); save(); sync(); toast('Tuning reset'); });
+    $('tCopy').addEventListener('click', () => {
+      const txt = JSON.stringify(Object.fromEntries(Object.keys(TUNE_DEFAULT).map((k) => [k, TUNE[k]])));
+      const ta = $('tJson'); ta.hidden = false; ta.value = txt; ta.select();
+      try { navigator.clipboard.writeText(txt).then(() => toast('Values copied')); } catch (err) { /* select it instead */ }
+    });
+    const toggle = () => { panel.hidden = !panel.hidden; $('bTune').classList.toggle('on', !panel.hidden); if (!panel.hidden) sync(); };
+    $('tClose').addEventListener('click', toggle);
+    tap('bTune', toggle);
+    sync();
+  })();
+  // On a phone the tool buttons fold into a menu; Transform, Shift and Throw / Tail stay out.
+  tap('bMenu', () => { const open = !$('tools').classList.contains('open'); $('tools').classList.toggle('open', open); document.body.classList.toggle('menu-open', open); $('bMenu').textContent = open ? 'Close' : 'Menu'; });
+  tap('bCmd', () => { pressed.call = true; });
+
   // Gamepad (standard / Xbox layout), polled once a frame.
   const padPrev = [];
   const padView = { down: false, start: 0, fired: false };
@@ -1459,7 +1509,7 @@
       : P.walkMode ? TUNE.walk : TUNE.jog;
     top *= 1 - 0.6 * (anim.land || 0);   // a hard landing slows you for a moment
     if (!P.swim && !P.crouch) top *= 1 + 0.22 * shiftK('legs');   // cat legs run faster
-    if (P.glide) top = 9;
+    if (P.glide) top = TUNE.glideSpeed * 0.9;
     const rate = P.grounded ? 12 : P.swim ? 4 : 3;
 
     // Q / RB / ROLL: roll on the ground (in the move direction), flip in the air, kick when standing still.
@@ -1534,7 +1584,7 @@
       if (!P.crouch) {
         const sp = Math.hypot(P.vel.x, P.vel.z);
         P.jumpKind = crouchJump ? 'high' : sp > 5.8 ? 'long' : sp > 2.5 ? 'run' : 'stand';
-        P.vel.y = TUNE.jumpV * (crouchJump ? 1.3 : sp > 5.8 ? 1.03 : 1) * (1 + 0.4 * shiftK('legs'));   // cat legs spring higher
+        P.vel.y = TUNE.jumpV * (crouchJump ? 1.3 : sp > 5.8 ? 1.03 : 1) * (1 + TUNE.catJump * shiftK('legs'));   // cat legs spring higher
         if (P.jumpKind === 'long') { P.vel.x *= 1.08; P.vel.z *= 1.08; }
         P.lead = Math.sin(anim.phase) > 0 ? 1 : -1;
         P.grounded = false; P.coyote = 0; P.jumpBuffer = 0; P.airJumps = 1; P.airT = 0;
@@ -1615,7 +1665,7 @@
     } else {
       const snap = wasGrounded && P.vel.y <= 0 && P.pos.y - g <= TUNE.step + 0.05;   // stick to stairs and ramps going down
       if (P.vel.y <= 0 && (P.pos.y <= g || snap)) {
-        if (wasGrounded && P.pos.y - g > 0.12 && Math.hypot(P.vel.x, P.vel.z) > 6.2 && !P.act && Math.random() < 0.3) P.tripNow = true;   // sprinting down steps
+        if (wasGrounded && P.pos.y - g > 0.12 && Math.hypot(P.vel.x, P.vel.z) > 6.2 && !P.act && Math.random() < TUNE.tripChance) P.tripNow = true;   // sprinting down steps
         if (!wasGrounded) {   // landing: the harder the fall, the deeper the squash
           const soft = 1 + 0.8 * shiftK('legs');   // cat legs soak up big drops
           const impact = -P.vel.y / soft, sp = Math.hypot(P.vel.x, P.vel.z);
@@ -1685,7 +1735,7 @@
       return c > 2 && d / c < maxT ? { dx: -rx / d, dz: -rz / d } : null;
     };
     for (const car of CARS) {
-      if (car.v < 3 || car.grow < 1) continue;
+      if (car.off || car.v < 3 || car.grow < 1) continue;
       const ln = car.lane, fx = ln.axis === 'x' ? ln.dir : 0, fz = ln.axis === 'z' ? ln.dir : 0;
       const dx = px - car.g.position.x, dz = pz - car.g.position.z, along = dx * fx + dz * fz - car.L / 2, lat = Math.abs(dx * fz - dz * fx);
       if (lat < car.W / 2 + 0.7 && along > -0.2 && along < car.v * 0.7 && py < car.H) return { dx: -fx, dz: -fz };
@@ -2625,7 +2675,7 @@
     const wx = cfx * input.my + crx * input.mx, wz = cfz * input.my + crz * input.mx;
     let fx = Math.sin(h.yaw), fz = Math.cos(h.yaw);
     const pump = wx * fx + wz * fz, side = wx * fz - wz * fx;
-    h.w += (-(9.8 / Lc) * Math.sin(h.phi) + pump * 2.4 * Math.cos(h.phi)) * dt;   // a pendulum; push the stick along the swing to pump it
+    h.w += (-(9.8 / Lc) * Math.sin(h.phi) + pump * TUNE.hangPump * Math.cos(h.phi)) * dt;   // a pendulum; push the stick along the swing to pump it
     h.w *= Math.exp(-0.25 * dt);
     h.phi += h.w * dt;
     if (Math.abs(h.phi) > 1.45) { h.phi = Math.sign(h.phi) * 1.45; h.w *= -0.3; }
@@ -2679,10 +2729,10 @@
   function shiftGlide(wx, wz, mag, dt) {
     P.glide = SHIFT.k.wings > 0.8 && !P.grounded && !P.swim && !P.climb && !P.zip && !P.mantle && input.up && P.vel.y < 0.5 && !RD.on;
     if (!P.glide) return false;
-    P.vel.y = Math.max(P.vel.y, -2.2);
+    P.vel.y = Math.max(P.vel.y, -TUNE.glideSink);
     const fx = mag > 0.2 ? wx / mag : Math.sin(P.yaw), fz = mag > 0.2 ? wz / mag : Math.cos(P.yaw);
-    const sp = Math.max(7, Math.hypot(P.vel.x, P.vel.z));
-    P.vel.x = damp(P.vel.x, fx * Math.min(10, sp), 1.6, dt); P.vel.z = damp(P.vel.z, fz * Math.min(10, sp), 1.6, dt);
+    const sp = Math.max(TUNE.glideSpeed * 0.7, Math.hypot(P.vel.x, P.vel.z));
+    P.vel.x = damp(P.vel.x, fx * Math.min(TUNE.glideSpeed, sp), 1.6, dt); P.vel.z = damp(P.vel.z, fz * Math.min(TUNE.glideSpeed, sp), 1.6, dt);
     P.yaw = Math.atan2(P.vel.x, P.vel.z);
     return true;
   }
@@ -5586,7 +5636,7 @@
     scene.add(g);
     const solid = { x0: 0, x1: 0, z0: 0, z1: 0, y0: 0, y1: H - 0.6, ramp: null, climb: false, vehicle: true };
     solids.push(solid);
-    const car = { kind, g, L, W, H, solid, lane: null, s: 0, v: 0, maxV: bus ? 7 : 8.5 + Math.random() * 2, seeT: 0, honkT: 0, grow: 1 };
+    const car = { kind, g, L, W, H, solid, lane: null, s: 0, v: 0, jit: bus ? 0 : Math.random() * 2, maxV: 0, seeT: 0, honkT: 0, grow: 1 };
     CARS.push(car);
     return car;
   }
@@ -5614,20 +5664,23 @@
   // Everything a car can hit or should stop for, with where it is and how big.
   function roadUsers() {
     const L = bodies().map((q) => ({ b: q.b, R: q.R, h: q.h, m: q.m, human: q.human, cr: q.cr }));
-    for (const p of PEDS) if (p.state !== 'down') L.push({ b: p, R: 0.25, h: 1.7, m: 1, ped: p });
+    for (const p of PEDS) if (p.state !== 'down' && !p.off) L.push({ b: p, R: 0.25, h: 1.7, m: 1, ped: p });
     return L;
   }
   function honk(car) { if (car.honkT <= 0) { sfx('honk'); car.honkT = 2.5; } }
   function updateTraffic(dt) {
     const users = roadUsers();
+    CARS.forEach((car, ci) => { car.off = car.kind === 'car' && ci >= TUNE.cars; car.g.visible = !car.off; if (car.off) car.solid.y1 = -10; });
     for (const car of CARS) {
+      if (car.off) continue;
+      car.maxV = car.kind === 'bus' ? TUNE.carSpeed * 0.8 : TUNE.carSpeed + car.jit;
       const ln = car.lane, dir = ln.dir, front = car.s + dir * car.L / 2;
       car.honkT -= dt; car.grow += dt * 2.5;
       if (car.snare > 0) { car.snare -= dt; car.v = 0; if (Math.random() < dt * 0.6) honk(car); syncCar(car); continue; }   // held by roots
       let target = car.maxV, emergency = false;
       // Queue behind the car ahead in the same lane.
       for (const o of CARS) {
-        if (o === car || o.lane !== ln) continue;
+        if (o === car || o.lane !== ln || o.off) continue;
         const gap = (o.s - car.s) * dir - (o.L + car.L) / 2;
         if (gap > -0.5 && gap < 3 + car.v * 1.5) target = Math.min(target, Math.max(0, (gap - 2) * 1.5));
       }
@@ -5648,12 +5701,12 @@
         const dx = u.b.pos.x - cx, dz = u.b.pos.z - cz, along = dx * fx + dz * fz, lat = Math.abs(dx * fz - dz * fx);
         if (lat > car.W / 2 + u.R + 0.3 || u.b.pos.y > car.H || u.b.pos.y + u.h < 0) continue;
         const ahead = along - car.L / 2 - u.R;
-        if (ahead > -0.3 && ahead < 4 + car.v * 1.3) { seen = true; if (car.seeT > 0.35) { target = 0; emergency = ahead < car.v * 0.8; } }
+        if (ahead > -0.3 && ahead < 4 + car.v * 1.3) { seen = true; if (car.seeT > TUNE.reaction) { target = 0; emergency = ahead < car.v * 0.8; } }
         // A hit: something in front of the bumper while the car is moving.
         if (ahead < 0.25 && ahead > -car.L * 0.5 && car.v > 2.5 && car.grow >= 1) hitByCar(car, u, fx, fz);
       }
       car.seeT = seen ? car.seeT + dt : 0;
-      if (seen && car.seeT > 0.35 && car.v > 3) honk(car);
+      if (seen && car.seeT > TUNE.reaction && car.v > 3) honk(car);
       const rate = target < car.v ? (emergency ? 10 : 6) : 3;
       car.v = target < car.v ? Math.max(target, car.v - rate * dt) : Math.min(target, car.v + rate * dt);
       car.s += dir * car.v * dt;
@@ -5690,7 +5743,7 @@
   const PED_R = PED_J.map((n) => n === 'head' ? 0.1 : n === 'pelvis' ? 0.05 : /chest|spine/.test(n) ? 0.042 : /hand|toe/.test(n) ? 0.022 : 0.032);
   const PED_COL = PED_J.map((n) => new T.Color(/L$/.test(n) ? 0x3d95ff : /R$/.test(n) ? 0xff5a52 : 0xffb020));
   PED_COL[PJ.head] = new T.Color(0xf2f3f5);
-  const PED_N = 20;
+  const PED_N = 40;   // room for the Tune panel's maximum; TUNE.peds are out walking
   const pedJoints = new T.InstancedMesh(new T.SphereGeometry(1, 10, 7), new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.45 }), PED_N * PED_J.length);
   const pedBones = new T.InstancedMesh(new T.CylinderGeometry(1, 1, 1, 6), new T.MeshStandardMaterial({ color: 0xf2f3f5, roughness: 0.55 }), PED_N * PED_BONES.length);
   for (const m of [pedJoints, pedBones]) { m.castShadow = true; m.frustumCulled = false; scene.add(m); }
@@ -5737,6 +5790,8 @@
   function updatePeds(dt) {
     const showOff = heroSpectacle(), hero = P.form !== 'human' && P.formCr ? P.formCr : P;
     for (const p of PEDS) {
+      p.off = PEDS.indexOf(p) >= TUNE.peds;
+      if (p.off) continue;
       p.t += dt; p.watchCool -= dt;
       let mvx = 0, mvz = 0, sp = 0;
       if (p.state === 'down') {   // on the ground; slide to a stop, then get back up
@@ -5804,10 +5859,10 @@
       if (p.state !== 'down' && p.state !== 'carried') {
         const hv = Math.hypot(hero.vel.x, hero.vel.z), hd = Math.hypot(hero.pos.x - p.pos.x, hero.pos.z - p.pos.z);
         const hr = hero === P ? TUNE.radius : hero.cfg.radius;
-        if (!riding && !RD.on && hd < hr + 0.3 && hv > 4.5 && Math.abs(hero.pos.y - p.pos.y) < 1.5) { knockPed(p, hero.vel.x * 0.8, 3, hero.vel.z * 0.8); sfx('thunk', 0.8); }
+        if (!riding && !RD.on && hd < hr + 0.3 && hv > TUNE.pedKnock && Math.abs(hero.pos.y - p.pos.y) < 1.5) { knockPed(p, hero.vel.x * 0.8, 3, hero.vel.z * 0.8); sfx('thunk', 0.8); }
         else if (hd < hr + 0.28 && hd > 1e-3) {   // otherwise just make room; someone walking (or running) into her shoves her
           const into = (p.vel.x * (hero.pos.x - p.pos.x) + p.vel.z * (hero.pos.z - p.pos.z)) / hd;
-          if (hero === P && into > 0.8 && hv < 2) stumble('shove', (hero.pos.x - p.pos.x) / hd, (hero.pos.z - p.pos.z) / hd, p.state === 'flee' ? 2.6 : 1.3);
+          if (hero === P && into > TUNE.shoveSpeed && hv < 2) stumble('shove', (hero.pos.x - p.pos.x) / hd, (hero.pos.z - p.pos.z) / hd, p.state === 'flee' ? 2.6 : 1.3);
           p.pos.x -= (hero.pos.x - p.pos.x) / hd * (hr + 0.28 - hd); p.pos.z -= (hero.pos.z - p.pos.z) / hd * (hr + 0.28 - hd);
         }
         for (const pr of PROPS) {
@@ -5821,7 +5876,7 @@
     }
     for (let i = 0; i < PEDS.length; i++) for (let j = i + 1; j < PEDS.length; j++) {   // people step round each other
       const a = PEDS[i], b = PEDS[j], dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z, d = Math.hypot(dx, dz);
-      if (d > 0.5 || d < 1e-4 || a.state === 'down' || b.state === 'down') continue;
+      if (d > 0.5 || d < 1e-4 || a.state === 'down' || b.state === 'down' || a.off || b.off) continue;
       const push = (0.5 - d) / 2;
       a.pos.x -= dx / d * push; a.pos.z -= dz / d * push; b.pos.x += dx / d * push; b.pos.z += dz / d * push;
     }
@@ -5870,6 +5925,11 @@
   function drawPeds() {
     const nj = PED_J.length, nb = PED_BONES.length;
     PEDS.forEach((p, i) => {
+      if (p.off) {   // not out walking: draw nothing
+        for (let j = 0; j < nj; j++) pedJoints.setMatrixAt(i * nj + j, pM.makeScale(0, 0, 0));
+        for (let k = 0; k < nb; k++) pedBones.setMatrixAt(i * nb + k, pM.makeScale(0, 0, 0));
+        return;
+      }
       posePed(p);
       p.pts.forEach((q, j) => pedJoints.setMatrixAt(i * nj + j, pM.compose(q, pIdQ, pS.setScalar(PED_R[j] * p.scale))));
       PED_BONES.forEach(([c, par], k) => {
@@ -5905,8 +5965,8 @@
   function snareTargets() {
     const L = [];
     for (const cr of CRITTERS) if (!cr.off && !cr.cfg.hero && !cr.held && ctrl !== cr.id) L.push({ kind: 'critter', o: cr, pos: cr.pos, r: cr.cfg.radius, h: cr.cfg.height });
-    for (const p of PEDS) if (p.state !== 'down' && p.state !== 'snared' && p.state !== 'carried') L.push({ kind: 'ped', o: p, pos: p.pos, r: 0.25, h: 1.7 * p.scale });
-    for (const c of CARS) if (c.grow >= 1) L.push({ kind: 'car', o: c, pos: c.g.position, r: c.kind === 'bus' ? 1.6 : 1.2, h: c.H });
+    for (const p of PEDS) if (!p.off && p.state !== 'down' && p.state !== 'snared' && p.state !== 'carried') L.push({ kind: 'ped', o: p, pos: p.pos, r: 0.25, h: 1.7 * p.scale });
+    for (const c of CARS) if (c.grow >= 1 && !c.off) L.push({ kind: 'car', o: c, pos: c.g.position, r: c.kind === 'bus' ? 1.6 : 1.2, h: c.H });
     for (const p of PROPS) if (!p.carried && !p.popped) L.push({ kind: 'prop', o: p, pos: p.pos, r: p.r || Math.max(p.hx, p.hz), h: (p.hy || p.r) * 2 });
     return L;
   }
@@ -7019,6 +7079,7 @@
       ['Orbit and zoom', 'Drag, mouse wheel', 'Right stick', 'Drag']
     ],
     'Anywhere': [
+      ['Tune panel: sliders for movement and the city', '-', '-', 'Menu, Tune'],
       ['Motion trail (multiple exposure)', 'B', '-', 'Trail'],
       ['Joint names', 'J', '-', 'Joint names'],
       ['Sound on / off', 'M', '-', 'Sound'],
