@@ -10,7 +10,7 @@ const path = require('path');
   const errs = [];
   page.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
   page.on('pageerror', e => errs.push('PAGEERROR ' + e.message + ' ' + (e.stack || '').split('\n').slice(1, 3).join(' ')));
-  await page.goto('file://' + path.resolve(__dirname, '../index.html') + (process.env.P2 || process.env.SUN || process.env.EXTRAS || process.env.WANDER || process.env.MON ? '#part2' : ''));
+  await page.goto('file://' + path.resolve(__dirname, '../index.html') + (process.env.P2 || process.env.SUN || process.env.EXTRAS || process.env.WANDER || process.env.MON || process.env.TUE ? '#part2' : ''));
   await page.waitForTimeout(1200);
   await page.evaluate(([skill, diff, padMode]) => {
     localStorage.clear(); SC.manual = true; if (diff) SC.settings.diff = diff;
@@ -355,6 +355,30 @@ const path = require('path');
     console.log(JSON.stringify(out, null, 1)); console.log(errs.length ? 'ERRORS:\n' + errs.slice(0, 10).join('\n') : 'no console errors');
     const R = out.r, pass = ['won', 'lost'].includes(R.wager1) && ['won', 'lost'].includes(R.wager2) && ['won', 'lost'].includes(R.wager3) && R.robbed > 0 && ['caught', 'got away'].includes(R.pickpocket) && R.gangStarted && R.gang === 'cleared'
       && !R.passageOut.startsWith('STILL') && R.passageBack === 'market' && R.side === 'listed' && !errs.length && out.camWalls === 0 && !out.log.some(l => !l.startsWith('ok'));
+    console.log(pass ? 'PASS' : 'FAIL'); await browser.close(); process.exit(pass ? 0 : 1);
+  }
+  /* TUE=1: Tuesday, from the end of Monday: the Lethe, Otis, the man at the end of the bar, the tab book, the
+     confession, and closing time: stand aside (her way), or HISWAY=1 to stand in the door and fight */
+  if (process.env.TUE) {
+    const out = await ev(a => { const id = a.id;
+      const fl = { arrived: 1, dawn_done: 1, notebook: 1, met_nell: 1, debrief: 1, e_crypt: 1, list: 1, sunday: 1, josie_done: 1, book: 1, e_lock: 1, mercy: 1, ending: 1, burned: 1, monday: 1, m_nell: 1, m_grey: 1, c_card: 1, midnight: 1, v_hill: 1, m_patrol: 1, m_door: 1, m_inside: 1, m_met: 1, m_deal: 1, deal: 'took', c_first: 1, v_canal: 1, cl_notes: 1, cl_obj: 1, cl_scrip: 1, cl_pause: 1, tip_grey: 1 };
+      localStorage.setItem('second-chance-p2-v1', JSON.stringify({ v: 1, cp: { area: 'house', at: 'study' }, flags: fl, path: id, rank: 2, echoes: 15, time: 6400, scrip: 150, up: { hp: 2, dmg: 1, well: 1 } }));
+      SC.ui.closeMenu(); SC.story.load(); BOT.step(10); BOT.taps(); const F = () => SC.flags, r = {};
+      SC.story.startTuesday(); BOT.wait(1); BOT.taps(); BOT.wait(2); r.area = SC.world.areaId;
+      BOT.path([[-6, 16.4], [-6, 20.5], [-8.6, 25.6], [-11, 27.9]]); BOT.go(-11, 28.6, { tol: 0.4 }); BOT.use('t_otis');
+      BOT.path([[-13.6, 27.4]]); BOT.go(-14.4, 27.8, { tol: 0.4 }); BOT.use('c_ghost');
+      BOT.path([[-9, 27.6], [-6.4, 27.8], [-6.2, 29.6]]); BOT.go(-6.8, 30.3, { tol: 0.4 }); BOT.use('c_tab');
+      BOT.path([[-6.4, 27.8], [-10.4, 27.8]]); BOT.go(-11, 28.6, { tol: 0.4 }); BOT.choice = a.his ? 1 : 0; BOT.use('t_confess');
+      let n = 0; while (n++ < 400 && !SC.story.enc && !SC.ui.menuOpen && !F().t_close) { if (SC.ui.blocking()) BOT.taps(); else BOT.step(2); } BOT.choice = 0;
+      r.fought = !!SC.story.enc; if (SC.story.enc) { BOT.fight(300); BOT.wait(2); }
+      n = 0; while (n++ < 600 && !SC.ui.menuOpen) { if (SC.ui.blocking()) BOT.taps(); else BOT.step(2); }
+      r.otis = F().otis; r.clues = [F().c_ghost, F().c_tab].every(Boolean); r.endCard = SC.ui.menuOpen && /END OF TUESDAY/.test(document.getElementById('menu').textContent);
+      r.stats = { greys: SC.player.stats.greys || 0, hpLow: Math.round(BOT.hpLow) + ' of ' + SC.player.maxHp() };
+      return { r, log: BOT.log, minD: +BOT.minD.toFixed(2), camWalls: BOT.cam.follow + BOT.cam.cine };
+    }, { id: pathId, his: !!process.env.HISWAY });
+    await snap('tue-end');
+    console.log(JSON.stringify(out, null, 1)); console.log(errs.length ? 'ERRORS:\n' + errs.slice(0, 10).join('\n') : 'no console errors');
+    const R = out.r, pass = R.area === 'block' && R.clues && R.otis === (process.env.HISWAY ? 'saved' : 'taken') && R.fought === !!process.env.HISWAY && R.endCard && !errs.length && out.camWalls === 0 && !out.log.some(l => !l.startsWith('ok'));
     console.log(pass ? 'PASS' : 'FAIL'); await browser.close(); process.exit(pass ? 0 : 1);
   }
   /* MON=1: Monday's opening, from the end of Sunday: ON TO MONDAY, Nell's stall, the grey men, the card, midnight,

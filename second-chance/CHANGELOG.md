@@ -1,5 +1,23 @@
 # Second Chance: changelog
 
+## v0.29.0 (Nov 29 2026): Tuesday, on the house
+
+The first name in Mrs. Holloway's book. The end of Monday now says ON TO TUESDAY.
+
+- **Back on Ferry Street, in the rain.** Tuesday night happens on Friday's block, and the Lethe's sign is on, as it
+  always is. Otis is behind the bar. He knew on Friday who Mrs. Holloway would send.
+- **What Otis owes.** It's a bar: somebody always talks. A man at the end of the bar who has been dead since the flood
+  of thirty-eight, and whom you can see the bottles through; and under the end of the counter, Otis's tab book, ON THE
+  HOUSE, thirty years of names and *one drink* by each. For thirty years Otis has poured the newly dead one last drink,
+  and they have gone somewhere quieter instead of into her book. "A bar has to have a policy."
+- **Closing time.** Her men come to the door at midnight. *Stand aside*, her way: Otis folds his apron, pours himself
+  one, and goes out with them into the rain, and the man at the end of the bar is gone. Or *stand in the door*, your
+  way: a fight in the Lethe against the grey men and THE ADJUSTER, and afterwards Mr. Tally at the bar to tell you
+  that thirty-one years of drinks on the house are on your account now.
+- In the notebook: ON THE HOUSE, and two new cards.
+- Tests: `TUE=1` plays Tuesday from the end of Monday (`HISWAY=1` for standing in the door). The grey men standing
+  about (at the Lethe's door, on the Rise) stand up straight now, like clerks, not hunched like Hollows.
+
 ## v0.28.0 (Nov 29 2026): the woman who holds the pen
 
 Monday's second part: through the door at the top of the Rise.

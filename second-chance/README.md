@@ -132,7 +132,10 @@ What you did on Saturday (Tommy, Rosa's hat) and in Part One (Nell) changes what
 **Monday (v0.27 and v0.28):** the account comes due. Men in grey come to collect at Nell's stall at dusk; one drops
 a card for an address on a hill the city doesn't have; at midnight a stair goes up out of the west wall of Canal Street
 to the Rise, and at the top, in a house full of ledgers, Mrs. Holloway, who holds the pen, offers Dez terms: collect
-for her, one name a night. The first name is somebody he knows. Tuesday is next.
+for her, one name a night. The first name is somebody he knows.
+
+**Tuesday (v0.29):** on the house. The first name is Otis Greer, and what he owes is thirty years of free drinks to
+the newly dead. At closing time, her men come to the Lethe's door: stand aside, or stand in it.
 
 On the side (v0.16): Mr. Tally's wagers at the marks (fight on his terms, for scrip and a free upgrade), the Bell
 Lane gang and its boss Big Saul (clearing it opens a passage from Bell Lane to Canal Street), and a pickpocket in
@@ -312,6 +315,8 @@ you can stand (`tests/sweep.js`) and no longer looks straight down on you with a
 | ![Rise](playtest/98-the-rise.jpg) | ![Patrol](playtest/99-the-patrol.jpg) | ![House](playtest/100-the-house-at-the-top.jpg) |
 | **The hall** | **Mrs. Holloway** | **The first name** |
 | ![Hall](playtest/101-the-hall.jpg) | ![Holloway](playtest/102-mrs-holloway.jpg) | ![First](playtest/103-the-first-name.jpg) |
+| **Tuesday: the Lethe** | **Otis, and the man at the end of the bar** | **Closing time** |
+| ![Lethe](playtest/105-tuesday-the-lethe.jpg) | ![Otis](playtest/106-otis-and-the-dead-man.jpg) | ![Closing](playtest/107-closing-time.jpg) |
 
 ### A different night, a noir picture (v0.10)
 
@@ -502,6 +507,7 @@ From the `second-chance/` folder, after building (needs Node and Playwright):
 | `node tests/athletics.js [shotsDir]` | The moves without buttons and the new fight moves, with the real controls: a vault over the diner counter, onto a car roof, never over the canal railing, the sprint and slide into three Hollows, the stomp, the spin kick, a roll out of a fall |
 | `node tests/phone_ui.js [shotsDir]` | The crossing, the wagers, the conversation with all seven rumours, the notebook and a long note on two phone sizes held sideways; fails if anything runs off the screen or a card has to scroll |
 | `MON=1 node tests/playthrough.js ember` (`GAVE=1` for the other Sunday) | Monday from the end of Sunday: ON TO MONDAY, Nell, the grey men, the card, midnight, the stair, up the Rise, the patrol and the gate, the door, TO BE CONTINUED |
+| `TUE=1 node tests/playthrough.js ember` (`HISWAY=1` to stand in the door) | Tuesday from the end of Monday: the Lethe, Otis, the man at the end of the bar, the tab book, the confession, closing time, END OF TUESDAY |
 | `node tests/pathing.js` | Dez on one side of a parked car or a crate stack, a Hollow on the other: each must find a clear line to him within four seconds |
 | `WANDER=1 node tests/playthrough.js ember` | A Saturday walked twice round Canal Street, the market and Bell Lane, past every pair of townsfolk; reports how many conversations and rumours it heard |
 | `node tests/rumours.js` | The rumours about Tally's employer: three heard on Friday, carried into Saturday, the notebook card, and the whole conversation with Tally on Sunday, all seven put to him |
@@ -526,7 +532,17 @@ Every pushed version also goes to the game's own Claude link and to the North Co
 [RELEASE.md](RELEASE.md); `tools/arcade.py` stages the arcade update from the arcade's own records, so only this
 game changes there.
 
-## What was and was not tested (Nov 29 2026, v0.28)
+## What was and was not tested (Nov 29 2026, v0.29)
+
+- **Tuesday, both ways, played by the bot** (`TUE=1`): Ember and Tether standing aside, Shade standing in the door
+  (seven grey men and the Adjuster in the Lethe, then Tally at the bar). All reach END OF TUESDAY with no console
+  errors and the camera never in a wall. Looked at on screen: the street, the bar, the dead man, closing time.
+- The whole game in one sitting, Monday (`MON=1`), the weekend's extras, the camera sweep of Friday's block (where
+  Tuesday happens), `tests/rumours.js`, `tests/street.js`, `tests/phone_ui.js`: all pass.
+- Not tested: the townsfolk and Friday's own people on Tuesday's street (Friday's pairs, Mags, Ruth): they belong to
+  Friday's script and are not there on Tuesday. The Lethe has Otis, three drinkers and the dead man.
+
+## Earlier: what was tested for v0.28
 
 - **Monday through to its end, played by the bot:** Shade, taking the job; Tether, never dodging, after giving the
   book away on Sunday and refusing her terms. Both reach END OF MONDAY with every one of her questions asked and the

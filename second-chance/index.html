@@ -508,7 +508,7 @@ body.dev-pad #menu .padhint,body.dev-keys #menu .padhint{display:block}
 <script>
 'use strict';
 /* SECOND CHANCE - core: namespace, maths, tunables. */
-const SC = window.SC = { V: '0.28.0' };
+const SC = window.SC = { V: '0.29.0' };
 
 SC.clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 SC.lerp = (a, b, t) => a + (b - a) * t;
@@ -3815,7 +3815,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     }
   };
   /* dawn on the Meridian roof uses Part One's block, with a place to stand */
-  W.AREAS.block.spawns = { roof: [21, 11, -31, PI / 2] };
+  W.AREAS.block.spawns = { roof: [21, 11, -31, PI / 2], ferry: [-6, 0, 13.5, 0] };
   W.AREAS.block.name = 'THE MERIDIAN ROOF';
 })();
 'use strict';
@@ -7350,7 +7350,9 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     { id: 'loading', title: 'THE LOADING', text: 'Ten-fifty, Lock 4. The Almoner reads the names and carries the book. Josie will be in the line.' },
     { id: 'watched', title: 'MEN IN GREY BOWLERS', text: 'A kid in the market, Nicky Lark: men in grey coats and bowlers pay a dollar a night to watch the street for a courier in a scarf.' },
     { id: 'card', title: 'THE CARD', text: '"No. 1, The Rise. Midnight. Bring nothing." Engraved on cream card, no stamp. There is no Rise in this city.', monday: true },
-    { id: 'first', title: 'THE FIRST NAME', text: 'GREER, OTIS. The Lethe, Ferry Street. On the house. One name a night, for Mrs. Holloway, who holds the pen.', monday: true }
+    { id: 'first', title: 'THE FIRST NAME', text: 'GREER, OTIS. The Lethe, Ferry Street. On the house. One name a night, for Mrs. Holloway, who holds the pen.', monday: true },
+    { id: 'ghost', title: 'THE MAN AT THE END OF THE BAR', text: 'Dead since the flood of thirty-eight. Otis pours him one every night. Drink it and you go somewhere quieter, and nobody writes you down.', monday: true },
+    { id: 'tab', title: 'ON THE HOUSE', text: 'Otis\'s tab book: thirty years of the newly dead, one drink each. None of them are in Mrs. Holloway\'s book.', monday: true }
   ];
   const SAT_CLUES = 10;
   S.CLUES = CLUES.length;
@@ -7379,6 +7381,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
       get steps() { const n = SC.rumoursKnown(F).length; return SC.rumoursKnown(F).map(r => ['rum_' + r.id, '\u201c' + r.note + '\u201d', 'note']).concat([['tally_put', F.sunday ? (n >= 3 ? 'Put it to his face, at a mark: ASK TALLY.' : 'Hear more of it (' + n + ' of 7). Three will do.') : 'Hear more of it, then put it to his face. On Sunday.']]); } },
     { id: 'account', main: true, title: 'THE ACCOUNT', who: 'Monday', start: () => F.monday, steps: [['m_nell', 'Nell\'s stall, at dusk.'], ['m_grey', 'The men in grey.'], ['c_card', 'The card one of them dropped.'], ['midnight', 'Wait for midnight.'],
       ['v_hill', 'The Rise: the west end of Canal Street, where there was only brick.'], ['m_patrol', 'The gate on the second landing.'], ['m_door', 'The house at the top.'], ['m_met', 'Up the stairs: whoever holds the pen.'], ['m_deal', 'Her terms.']] },
+    { id: 'house', main: true, title: 'ON THE HOUSE', who: 'Tuesday', start: () => F.tuesday, steps: [['t_otis', 'The Lethe. Otis is behind the bar.'], ['c_ghost', 'The man at the end of the bar.'], ['c_tab', 'Whatever Otis keeps under the counter.'], ['t_confess', 'Put it to Otis.'], ['t_close', 'Closing time.']] },
     { id: 'iou', title: 'TALLY\'S IOUS', who: 'The dead leave them lying around', start: () => F.met_nell, steps: [['iou_all', () => 'Find them: ' + S.IOUS.filter((q, j) => F['iou_' + j]).length + ' of ' + S.IOUS.length + '.']] },
     { id: 'sunday', title: 'SUNDAY', who: 'Next', later: true, start: () => F.debrief && !F.sunday, steps: [['x_hask', 'The lock-keeper, Hask. Nell owes him a visit.'], ['x_bridge', 'The man on the lift bridge.'], ['x_book', 'Mercy\'s book.']] }
   ];
@@ -7415,6 +7418,8 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
   }
   const HAND = 'italic 700 19px "Comic Sans MS", cursive', TYPE = '700 14px monospace', HEAD = '900 17px Impact, sans-serif';
   const ART = {
+    ghost: () => U.pic('otis', 'hurt'),
+    tab: () => paper('tab', [['ON THE HOUSE', HEAD], ['one drink', HAND], ['one drink', HAND], ['one drink', HAND]], 'O.G.', '#e0d0a8'),
     first: () => paper('first', [['GREER, OTIS', HEAD], ['The Lethe, Ferry Street', TYPE], ['on the house', HAND]], 'OWED', '#e8dcc0'),
     card: () => paper('card', [['No. 1, The Rise', HEAD], ['Midnight.', TYPE], ['Bring nothing.', HAND]], 'BY HAND', '#ece4cf'),
     parcel: () => paper('parcel', [['THE ALMONER', HEAD], ['LONG NIGHT CHAPEL', TYPE], ['CANAL STREET', TYPE], ['BY HAND, AFTER THE HYMN', TYPE], ['booked by: J.', HAND]], 'BY HAND', '#d9c49a'),
@@ -7517,6 +7522,8 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     else if (S.enc) t = S.enc.id === 'crypt' ? 'PUT THE LANTERN MEN DOWN FIRST' : S.enc.id === 'mercy' ? 'MOTHER MERCY' : S.enc.id === 'lock' ? 'HOLD THE BANK. THE LANTERN MEN FIRST.' : 'PUT THEM DOWN';
     else if (S.enc && S.enc.id === 'patrol') t = 'THE GREY MEN ON THE LANDING';
     else if (S.enc && S.enc.id === 'grey1') t = 'THE MEN IN GREY. GET ROUND THEM.';
+    else if (S.enc && S.enc.id === 'lethe') t = 'THE GREY MEN, IN THE LETHE';
+    else if (F.tuesday) { const o = tuesdayGoal(); t = o[0]; g = o[1]; }
     else if (F.monday) { const o = mondayGoal(); t = o[0]; g = o[1]; }
     else if (F.sunday) { const o = sundayGoal(); t = o[0]; g = o[1]; }
     else if (S.tail && S.tail.on) { t = 'FOLLOW TOMMY. DON\'T LET HIM SEE YOU.'; g = tommy ? { x: tommy.x, y: 0, z: tommy.z } : null; }
@@ -7648,12 +7655,14 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
   };
   // Monday: the grey men on Canal Street, round Nell's stall; the patrol on the Rise's second landing
   ENC.grey1 = { arena: [-28, 4.6, 0, 16], floor: 0, waves: [[['grey', -21, 14.2], ['grey', -24, 9.6], ['grey', -6.5, 14.2], ['grey', -5, 8.8]], [['grey', -26, 6.2], ['grey', -20.5, 15], ['grey', -2.4, 12]]] };
+  ENC.lethe = { late: true, arena: [-17.6, 19.3, -4.2, 29.2], floor: 0, waves: [[['grey', -6, 20.6], ['grey', -9, 21.2], ['grey', -12.4, 22.6]], [['grey', -6.2, 19.8], ['grey', -5, 23.4], ['grey', -15.4, 24], ['grey', -10, 27.4]]] };
   ENC.patrol = { late: true, arena: [27.4, -12, 37, 8], floor: 6.4, waves: [[['grey', 31.6, -2.4], ['grey', 34.2, 0.4], ['grey', 29.4, 1.2]], [['grey', 33.4, -6.2], ['grey', 30, -8.4], ['grey', 35.4, 5.4]]] };
   Object.keys(ENC).forEach(k => { ENC[k].id = k; });
   function startEnc(id) { const e = ENC[id]; S.enc = e; e.wave = -1; e.wait = 0.2; objective(); }
   function spawnWave(e) {
     e.wave++; const made = e.waves[e.wave].map(s => SC.spawnEnemy(s[0], s[1], e.floor, s[2], e));
     if (e.wave > 0) { U.toast(e.id === 'lock' ? 'MORE OF THEM, OUT OF THE MIST.' : 'MORE OF THEM, FROM THE BACK.', 1.8); SC.audio.sfx('alert'); }
+    if (e.id === 'lethe' && e.wave === 1) { const b = made.find(m => m.kind === 'grey'); if (b) { b.hp = b.maxHp = Math.round(b.maxHp * 2.2); U.boss(b, 'THE ADJUSTER'); after(1.2, () => { if (!b.gone) U.barks([{ text: 'YOU DELAYED ME, MR. CALLOWAY. I HAVE ADDED IT TO YOUR BILL.', who: b, dur: 2.8 }]); }); } }
     if (e.id === 'patrol' && e.wave === 1) { const b = made.find(m => m.kind === 'grey'); if (b) { b.hp = b.maxHp = Math.round(b.maxHp * 2.2); U.boss(b, 'THE ADJUSTER'); after(1.2, () => { if (!b.gone) U.barks([{ text: 'YOU ARE IN ARREARS, MR. CALLOWAY. I AM HERE TO ADJUST THAT.', who: b, dur: 2.8 }]); }); } }
     if (e.id === 'gang' && e.wave === 1) { const b = made.find(m => m.kind === 'bruiser'); if (b) { b.hp = b.maxHp = Math.round(b.maxHp * 1.8); U.boss(b, 'BIG SAUL'); after(1.2, () => { if (!b.gone) U.barks([{ text: 'MY LANE, MY RULES, MY KNUCKLES.', who: b, dur: 2.4 }]); }); } }
     const u = made.find(m => m.kind === 'usher');
@@ -7670,6 +7679,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
   function encDone(id) {
     if (id === 'mercy') return;      // her fight ends with the finisher, not with an empty street
     if (id === 'wager') { wagerOver(true); return; }
+    if (id === 'lethe') { U.boss(null); after(1.0, afterLetheFight); return; }
     if (id === 'grey1') { flag('m_grey'); S.cardAt = S.lastGrey || [-14, 11.6]; dropCard(); after(1.0, () => U.toast('THE LAST OF THEM WENT INTO THE FOG. *SOMETHING ON THE STONES WHERE HE WAS.*', 3.6)); objective(); return; }
     if (id === 'patrol') { U.boss(null); flag('m_patrol'); S.cp = { area: 'hill', at: 'landB' }; save(); if (W.hillGate) { W.hillGate.open = true; W.hillGate.sol.on = false; } SC.audio.sfx('door');
       after(0.8, () => U.say([{ who: 'cap', text: 'The tall one had a key on a ring of keys, each of them labelled in a small neat hand. GATE. HOUSE. CALLOWAY.' }, { who: 'hero', face: 'angry', text: '...Calloway.' }], () => { U.toast('THE GATE IS OPEN. *THE HOUSE AT THE TOP.*', 3.2); objective(); })); return; }
@@ -7755,7 +7765,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     IOUS.forEach((q, j) => { if (q[0] !== id) return; W.addCollectible({ id: 'iou' + j, kind: 'iou', x: q[1], y: q[2], z: q[3], avail: () => !F['iou_' + j], take() {
       F['iou_' + j] = 1; pl.scrip += 15; const n = IOUS.filter((r, k) => F['iou_' + k]).length; if (n === IOUS.length) F.iou_all = 1; save();
       U.toast("TALLY'S IOU " + n + '/' + IOUS.length + '. *+15 SCRIP*', 3); } }); });
-    if (id === 'canal') { if (F.monday) popCanalMonday(); else if (F.sunday) popCanalSunday(); else popCanal(); } else if (id === 'hill') popHill(); else if (id === 'house') popHouse(); else if (id === 'market') popMarket(); else if (id === 'chapel') popChapel(); else if (id === 'diner') popDiner();
+    if (id === 'canal') { if (F.monday) popCanalMonday(); else if (F.sunday) popCanalSunday(); else popCanal(); } else if (id === 'hill') popHill(); else if (id === 'house') popHouse(); else if (id === 'block' && F.tuesday) popLethe(); else if (id === 'market') popMarket(); else if (id === 'chapel') popChapel(); else if (id === 'diner') popDiner();
     U.dropCivBarks(); if (F.arrived && !S.dawn && !F.monday) popTalk(); else talkers = [];   // on Monday the street stays indoors
     if (F.monday && id !== 'hill' && G.tod.id === 'monday') G.scene.fog.density = 0.024;
     // music through the walls: the Owl Diner's radio, and the hymn on Saturday before the crypt
@@ -8517,7 +8527,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
   function popHill() {
     after(0.6, () => { if (!F.ch_m7) { F.ch_m7 = 1; save(); U.chapter(11, 'THE RISE', 'MONDAY'); } });
     if (F.m_patrol && W.hillGate) { W.hillGate.open = true; W.hillGate.k = 1; W.hillGate.sol.on = false; W.hillGate.g.rotation.y = -1.5; W.hillGate.g.position.set(25.7, 6.4, -11.2); }
-    patrolP = []; if (!F.m_patrol) PATROL.forEach((p, i) => patrolP.push(person('grey', p[0], 6.4, p[1], p[2], t => P.lurk(t + i), { look: false, face: 'neutral' })));
+    patrolP = []; if (!F.m_patrol) PATROL.forEach((p, i) => patrolP.push(person('grey', p[0], 6.4, p[1], p[2], t => P.idle(t * 0.4 + i), { look: false, face: 'neutral' })));
     W.addInteract({ id: 'door', x: -3, y: 9.6, z: -18.1, r: 1.6, label: 'KNOCK', marker: 'clue', mh: 2.6, when: () => F.m_patrol && !F.m_door, act: theDoor });
     W.addInteract({ id: 'gateL', x: 28.2, y: 6.4, z: -9, r: 1.8, label: 'GATE', when: () => !F.m_patrol, act: () => { SC.audio.sfx('deny'); U.toast('LOCKED. *THE GREY MEN WILL HAVE THE KEY.*', 2.6); } });
   }
@@ -8598,9 +8608,116 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
       stats('<tr><td>TIME</td><td>' + Math.floor(S.time / 60) + ' min ' + ('0' + Math.floor(S.time % 60)).slice(-2) + ' s</td></tr><tr><td>PATH</td><td>' + SC.PATHS[pl.path].name + '</td></tr>' +
       '<tr><td>GREY MEN PUT DOWN</td><td>' + (st.greys || 0) + '</td></tr><tr><td>BLOWS THEY BLOCKED</td><td>' + (st.blocked || 0) + '</td></tr><tr><td>THE BOOK, ON SUNDAY</td><td>' + (F.burned ? 'Burned' : 'Given to Mr. Tally') + '</td></tr>' +
       '<tr><td>HER TERMS</td><td>' + (F.deal === 'took' ? 'Taken' : 'Refused') + '</td></tr><tr><td>WHAT THE STREET SAYS</td><td>' + (SC.rumoursKnown ? SC.rumoursKnown(F).length : 0) + ' of 7</td></tr><tr><td>CHALLENGE</td><td>' + SC.diff().name + '</td></tr>') +
-      '<p class="sub">To be continued: Tuesday night, the Lethe. You can keep walking the house, the Rise and Canal Street.</p>' +
+      '<p class="sub">Next: Tuesday night, the Lethe.</p>' +
+      '<div class="row"><div class="mbtn y" data-go="u">ON TO TUESDAY</div><div class="mbtn s" data-go="k">KEEP WALKING</div><div class="mbtn s" data-go="t">TITLE</div></div></div>',
+      { u: () => S.startTuesday(), k: () => { U.closeMenu(); fade(false); pl.control = true; objective(); }, t: () => { U.closeMenu(); SC.toTitle(); } });
+    U.freeze = true;
+  }
+  /* ======================= TUESDAY: on the house =======================
+     The first name in Mrs. Holloway's book is Otis Greer. For thirty years Otis has poured the newly dead one last
+     drink, on the house, and they have gone somewhere quieter instead of into her book. At closing time her men come
+     for him. Her way: stand aside. Dez's way: stand in the door, and the drinks go on Dez's account. */
+  S.startTuesday = function () {
+    U.closeMenu(); timers.length = 0; SC.clearEnemies(); S.enc = null; S.wager = null;
+    F.tuesday = 1; G.setTime('night'); S.cp = { area: 'block', at: 'ferry' }; pl.hp = pl.maxHp(); pl.chance = 1;
+    enter('block', 'ferry'); scene(true); fade(false); save();
+    U.say([{ who: 'cap', text: 'Tuesday. It rained the way it had on Friday, as if the city had only been waiting to get back to it.' },
+      { who: 'cap', text: 'Ferry Street. The Lethe\'s sign was on. It always was. Dez had never once, in thirty years of walking past it, seen it off.' }],
+      () => { scene(false); after(0.4, () => U.chapter(13, 'ON THE HOUSE', 'TUESDAY')); objective(); });
+  };
+  function tuesdayGoal() {
+    if (!F.t_otis) return ['THE LETHE. OTIS IS BEHIND THE BAR.', aim('block', -11, 0, 28.6)];
+    if (!F.c_ghost || !F.c_tab) return ['WHAT DOES OTIS OWE? IT\'S A BAR: SOMEBODY ALWAYS TALKS.', !F.c_ghost ? aim('block', -14.6, 0, 28.2) : aim('block', -6.9, 0, 30.4)];
+    if (!F.t_confess) return ['PUT IT TO OTIS', aim('block', -11, 0, 28.6)];
+    if (!F.t_close) return ['CLOSING TIME', null];
+    return ['TUESDAY, TO BE CONTINUED', null];
+  }
+  let otisP = null, ghostP = null, doorGrey = [];
+  function popLethe() {
+    otisP = person('otis', -11, 0, 30.8, PI, t => P.barkeep(t), { face: 'neutral' });
+    if (F.otis !== 'taken') { } else otisP.on = false;
+    if (F.otis !== 'taken') { ghostP = person('civ2', -14.8, 0, 28.3, 0, t => P.idle(t * 0.5), { look: false, solid: false }); ghostP.m.setGhost(0x9fd7ff, 0.42); }
+    ['civ0', 'civ4', 'civ5'].forEach((k, i) => person(k, [-9.4, -12.1, -8.05][i], 0, 28.3, 0.1 * (i - 1), t => P.idle(t + i), { look: i === 1 }));
+    W.addInteract({ id: 'otisT', x: -11, y: 0, z: 28.7, fx: -11, fz: 30.8, r: 1.9, label: 'TALK', marker: 'clue', mh: 2.3, when: () => !F.t_otis || (F.c_ghost && F.c_tab && !F.t_confess), act: () => F.t_otis ? otisConfess() : otisFirst() });
+    W.addInteract({ id: 'otisIdle', x: -11, y: 0, z: 28.7, fx: -11, fz: 30.8, r: 1.9, label: 'TALK', when: () => F.t_otis && !(F.c_ghost && F.c_tab && !F.t_confess) && F.otis !== 'taken', act: () => U.say([{ who: 'otis', face: 'smirk', text: F.t_close ? 'Still open. Still on the house. You\'re paying, mind.' : SC.pick(['Look around, Dez. I\'m not going anywhere. Not till closing.', 'You want a drink? No. Nobody ever does.']) }]) });
+    W.addInteract({ id: 'ghost', x: -14.6, y: 0, z: 27.9, fx: -14.8, fz: 28.3, r: 1.6, label: 'TALK', marker: 'clue', mh: 2.1, when: () => F.t_otis && !F.c_ghost && F.otis !== 'taken', act: talkGhost });
+    W.addInteract({ id: 'tab', x: -6.9, y: 0, z: 30.4, fx: -7.6, fz: 30.4, r: 1.6, label: 'LOOK', marker: 'clue', mh: 1.2, when: () => F.t_otis && !F.c_tab, act: readTab });
+    SC.audio.emit = [{ x: -6, y: 0, z: 18.4, kind: 'bar', r: 15 }];
+  }
+  function otisFirst() {
+    flag('t_otis'); pl.control = false;
+    U.say([{ who: 'otis', face: 'smirk', text: 'Dez. You came in the front this time. I appreciate that.' }, { who: 'hero', text: 'Otis. I\'m not here for a drink.' },
+      { who: 'otis', text: 'Nobody ever is. Then they have one.' }, { who: 'hero', text: 'Mrs. Holloway sent me.' },
+      { who: 'otis', face: 'hurt', text: '...I know. I knew on Friday, when you came in out of my alley with a hole in you and no breath on the air. I thought: she\'ll send that one. She likes them stubborn.' },
+      { who: 'hero', text: 'What do you owe her, Otis?' }, { who: 'otis', face: 'smirk', text: 'Ask around. It\'s a bar. Somebody always talks.' }], () => { pl.control = true; objective(); });
+  }
+  function talkGhost() {
+    pl.control = false; know('ghost');
+    U.say([{ who: 'cap', text: 'A man at the end of the bar in a coat that has been wet for a long time. You can see the bottles through him, a little.' },
+      { who: 'cap', text: '"Evening. You\'re new. Well. Newish."' }, { who: 'hero', text: 'You\'re dead.' },
+      { who: 'cap', text: '"Since the flood of thirty-eight. Otis pours me one every night I come in. On the house."' },
+      { who: 'cap', text: '"I keep meaning to drink it and go. Everybody else does. You drink it and you go somewhere quieter, and nobody writes you down."' },
+      { who: 'cap', text: '"I just like the company."' }], () => { pl.control = true; objective(); });
+  }
+  function readTab() {
+    pl.control = false; know('tab');
+    U.say([{ who: 'cap', text: 'Under the end of the counter, a fat old book held shut with a bar towel. ON THE HOUSE, on the cover, in Otis\'s hand.' },
+      { who: 'cap', text: 'Thirty years of names. A date by each, a little tick, and the same two words: *one drink.*' },
+      { who: 'hero', face: 'shock', text: 'Every one of them was dead when they came in.' },
+      { who: 'cap', text: 'None of them are in Mrs. Holloway\'s book. They\'re in this one.' }], () => { pl.control = true; objective(); });
+  }
+  function otisConfess() {
+    flag('t_confess'); pl.control = false; if (otisP) otisP.pose = t => P.talk(t);
+    U.say([{ who: 'hero', text: 'Thirty years of free drinks.' }, { who: 'otis', text: 'Thirty-one in March.' },
+      { who: 'otis', text: 'They come in off the river, out of the alley, off the roofs. Wet, mostly. Lost, always. They don\'t know they\'re dead yet. You didn\'t.' },
+      { who: 'otis', text: 'I pour them one, and they sit, and they drink it, and they go. Not to her. Somewhere she can\'t put in a column.' },
+      { who: 'hero', text: 'You\'ve been robbing her.' }, { who: 'otis', face: 'smirk', text: 'I\'ve been running a bar. A bar has to have a policy.' },
+      { who: 'otis', text: 'She sent you to collect me. So collect, or don\'t. Her men will be here at closing either way. They always come at closing.' }],
+      () => { if (otisP) otisP.pose = t => P.barkeep(t); run([0.5, n => { fade(true); n(); }, 1.0, closingTime]); });
+  }
+  function closingTime() {
+    here(() => { doorGrey = [[-6, 19.9], [-7.3, 20.6], [-4.8, 20.7]].map((q, i) => person('grey', q[0], 0, q[1], 0.0, t => P.idle(t * 0.4 + i), { look: false, face: 'neutral' })); });
+    pl.place(-9.5, 0, 25.6, PI); pl.setState('idle'); cam.snapBehind(PI); fade(false); scene(true);
+    cam.orbit(v3(-7.6, 1.6, 23.4), 5.6, 0.18, 0.6, PI * 0.8, 44);
+    U.say([{ who: 'cap', text: 'Midnight. Otis turned the sign on the door to CLOSED. The door opened anyway.' },
+      { who: 'cap', text: 'Three of them, in the doorway, rain on their hats. The one in front took his off.' },
+      { who: 'cap', text: '"Mr. Greer. Closing time."' },
+      { who: 'otis', text: 'Well, Dez? It\'s your job.', choices: [
+        { label: 'Stand aside.', fn: () => { F.otis = 'taken'; } },
+        { label: 'Stand in the door.', fn: () => { F.otis = 'saved'; } }] }], () => {
+      if (F.otis === 'taken') herWay(); else hisWay();
+    });
+  }
+  function herWay() {
+    U.say([{ who: 'otis', face: 'hurt', text: 'Fair enough. You were always one for doing the job.' },
+      { who: 'cap', text: 'Otis took his apron off and folded it on the bar. He poured one drink, a short one, and drank it himself, and went out with them into the rain without his coat.' },
+      { who: 'cap', text: 'The man at the end of the bar was gone. His glass was full.' }], () => {
+      if (otisP) otisP.on = false; if (ghostP) ghostP.on = false; doorGrey.forEach(p => { p.on = false; }); doorGrey = [];
+      flag('t_close'); scene(false); after(1.0, () => { fade(true); after(1.2, endTuesday); });
+    });
+  }
+  function hisWay() {
+    U.say([{ who: 'hero', face: 'angry', text: 'He\'s closed.' }, { who: 'cap', text: '"Then we will open him, Mr. Calloway."' }], () => {
+      doorGrey.forEach(p => { FX.ink(v3(p.x, 0, p.z), 3, 0.9); p.on = false; }); doorGrey = [];
+      scene(false); startEnc('lethe');
+      after(1.0, () => U.barks([{ text: 'GET BEHIND THE BAR, OTIS.', dur: 2.0 }]));
+    });
+  }
+  function afterLetheFight() {
+    pl.control = false; const tx = -9, tz = 29.4; showClerk(tx, 0, tz, Math.atan2(pl.pos.x - tx, pl.pos.z - tz));
+    U.say([{ who: 'clerk', text: 'Thirty-one years of drinks on the house, Mr. Calloway. Mrs. Holloway has moved them to your account.' },
+      { who: 'clerk', text: 'She asked me to say that she admires a man with a policy. She did not say she would honour it.' },
+      { who: 'otis', face: 'smirk', text: 'Dead men drink free, Dez. Even you. Especially you.' }], () => { hideClerk(); flag('t_close'); pl.control = true; after(1.4, () => { fade(true); after(1.2, endTuesday); }); });
+  }
+  function endTuesday() {
+    fade(false); const st = pl.stats;
+    U.openMenu('<div class="card"><div class="tag">TUESDAY NIGHT</div><h2 style="margin-top:8px">END OF TUESDAY</h2><p>' + (F.otis === 'taken' ? 'Otis Greer went out into the rain with Mrs. Holloway\'s men. The Lethe\'s sign is off for the first time in thirty years.' : 'Otis Greer is still behind his bar. Thirty-one years of drinks on the house are on your account now.') + '</p>' +
+      stats('<tr><td>TIME</td><td>' + Math.floor(S.time / 60) + ' min ' + ('0' + Math.floor(S.time % 60)).slice(-2) + ' s</td></tr><tr><td>PATH</td><td>' + SC.PATHS[pl.path].name + '</td></tr>' +
+      '<tr><td>OTIS GREER</td><td>' + (F.otis === 'taken' ? 'Collected, her way' : 'Kept, your way') + '</td></tr><tr><td>HER TERMS</td><td>' + (F.deal === 'took' ? 'Taken' : 'Refused') + '</td></tr>' +
+      '<tr><td>GREY MEN PUT DOWN</td><td>' + (st.greys || 0) + '</td></tr><tr><td>CHALLENGE</td><td>' + SC.diff().name + '</td></tr>') +
+      '<p class="sub">To be continued: the second name in the book.</p>' +
       '<div class="row"><div class="mbtn y" data-go="k">KEEP WALKING</div><div class="mbtn s" data-go="t">TITLE</div></div></div>',
-      { k: () => { U.closeMenu(); fade(false); pl.control = true; objective(); }, t: () => { U.closeMenu(); SC.toTitle(); } });
+      { k: () => { U.closeMenu(); pl.control = true; objective(); }, t: () => { U.closeMenu(); SC.toTitle(); } });
     U.freeze = true;
   }
   function endMondayOne() {
@@ -8919,10 +9036,11 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     reset(); SC.state = 'play'; F = SC.flags = d.flags; S.cp = d.cp || { area: 'canal', at: 'cross' }; S.time = d.time || 0;
     Object.keys(SC.up).forEach(k => { SC.up[k] = (d.up && d.up[k]) || 0; }); pl.scrip = d.scrip || 0; if (d.stats) Object.assign(pl.stats, d.stats);
     pl.rank = d.rank || 1; pl.echoes = CLUES.filter(c => F['c_' + c.id]).length; pl.setPath(d.path || 'ember'); pl.hp = pl.maxHp(); pl.chance = 1; pl.meter = 68; pl.inv = 0; pl.revived = false; pl.faceOverride = null;
-    G.setTime(F.monday ? 'monday' : F.sunday ? 'sunday' : 'night'); enter(S.cp.area, S.cp.at); pl.control = true; U.showHud(true); SC.emit('letterbox', false);
+    G.setTime(F.tuesday ? 'night' : F.monday ? 'monday' : F.sunday ? 'sunday' : 'night'); enter(S.cp.area, S.cp.at); pl.control = true; U.showHud(true); SC.emit('letterbox', false);
     pl.model.setSatchel(!!F.met_nell && !F.opened);
     if (F.sunday && (F.hask_done || F.pruitt_done)) F.josie_note = 1;
-    if (F.monday) after(0.8, () => U.chapter(F.m_door ? 12 : F.v_hill ? 11 : 10, F.m_door ? 'THE PEN' : F.v_hill ? 'THE RISE' : 'THE ACCOUNT', 'MONDAY'));
+    if (F.tuesday) after(0.8, () => U.chapter(13, 'ON THE HOUSE', 'TUESDAY'));
+    else if (F.monday) after(0.8, () => U.chapter(F.m_door ? 12 : F.v_hill ? 11 : 10, F.m_door ? 'THE PEN' : F.v_hill ? 'THE RISE' : 'THE ACCOUNT', 'MONDAY'));
     else if (!F.ending) after(0.8, () => chapterCard(!F.sunday ? (F.inside ? 2 : 1) : F.josie_done ? 4 : 3)); document.getElementById('toast').classList.remove('on');
     if (W.areaId === 'chapel' && !F.e_crypt) S.music = F.list ? null : 'hymn';
     objective();
@@ -8938,6 +9056,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     if (W.areaId === 'chapel') S.music = !F.list && !F.e_crypt && !S.enc && !F.sunday ? 'hymn' : null; else if (W.areaId === 'market') S.music = pl.pos.z > -58.4 ? 'bar' : null; else if (W.areaId === 'diner') S.music = 'bar'; else S.music = null;
     if (F.sunday) sundayTick(dt);
     wagerTick(rdt); gangTick(); pickTick(); talkTick(); patrolTick();
+    SC.audio.inside = W.areaId === 'block' && F.tuesday ? W.inLethe(pl.pos.x, pl.pos.y, pl.pos.z) : false;
     if (S.enc && S.enc.id === 'grey1') { const g = SC.enemies.filter(e => e.kind === 'grey' && e.state !== 'dead' && !e.gone); if (g.length === 1) S.lastGrey = [g[0].pos.x, g[0].pos.z]; }
     if (W.areaId === 'chapel' && F.list && !F.e_crypt && !S.enc && pl.pos.y < 1 && pl.onGround && pl.control && !U.blocking() && !S.armed) { S.armed = true; after(1.5, () => { S.armed = false; if (!F.e_crypt && !S.enc && W.areaId === 'chapel' && pl.pos.y < 1) startEnc('crypt'); }); }
     S.ot = (S.ot || 0) + rdt; if (S.ot > 0.5) { S.ot = 0; if (!S.scene && !U.blocking()) objective(); callouts(); }

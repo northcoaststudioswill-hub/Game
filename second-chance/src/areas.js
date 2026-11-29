@@ -558,6 +558,6 @@
     }
   };
   /* dawn on the Meridian roof uses Part One's block, with a place to stand */
-  W.AREAS.block.spawns = { roof: [21, 11, -31, PI / 2] };
+  W.AREAS.block.spawns = { roof: [21, 11, -31, PI / 2], ferry: [-6, 0, 13.5, 0] };
   W.AREAS.block.name = 'THE MERIDIAN ROOF';
 })();
