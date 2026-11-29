@@ -941,7 +941,9 @@
     tgt.hurt = 0.28; { const fa = Math.atan2(att.y - tgt.y, att.x - tgt.x), rel = Math.atan2(Math.sin(fa - tgt.aim), Math.cos(fa - tgt.aim)); tgt.hurtSide = rel >= 0 ? 1 : -1; tgt.hurtBack = Math.abs(rel) > 2.1 ? 1 : 0; tgt.hurtBig = (ab.pz || 1) >= 1.4 || ab.heavy || crit ? 1 : 0; } { const c = tgt.vis && tgt.vis.c; if (c && c.limbs && !c.beast && tgt.hurtBig) { const sd = tgt.hurtSide, bk = tgt.hurtBack ? -1 : 1; c.fl = { t: 0.32, T: 0.32, j: { head: [-0.55 * bk, 0.35 * sd], foreL: [-0.9, 0], foreR: [-0.9, 0], handL: [0, 0.7 * sd], handR: [0, -0.7 * sd], shinL: [0.5, 0], shinR: [0.25, 0] } }; } }       // which way the blow came from, for the flinch
     if (real) { poiseHit(tgt, (ab.heavy ? 60 : ab.basic ? 9 : 28) * (ab.pz || 1) * (crit ? 1.3 : 1), att); if (ab.heavy && att.isPlayer && counted()) G.deeds.bump('heavy'); }
     const wt = Math.min(1, dmg / Math.max(1, tgt.maxHp) * 5), ha = o.from != null ? o.from : Math.atan2(tgt.y - att.y, tgt.x - att.x);       // weight: how much of them this blow took
-    tgt.flash = 0.12; hitstop = Math.max(hitstop, (crit ? 0.13 : 0.065) + wt * 0.07); shake = Math.max(shake, (crit ? 12 : 5) + wt * 6);
+    // the weight of what hit them: a warhammer stops the world a beat longer than a dagger, and a heavy blow or a combo's third hit longer still
+    const ww = (ab.basic || ab.heavy) && ab.dmg ? Math.max(-0.4, Math.min(1, ((ab.dmg[0] || 1) * ab.dmg[1] - 7) / 6)) : 0, hv = !!(ab.heavy || (att.act && att.act.fin));
+    tgt.flash = hv || crit ? 0.16 : 0.12; hitstop = Math.max(hitstop, (crit ? 0.13 : 0.065) + wt * 0.07 + ww * 0.025 + (hv ? 0.045 : 0)); shake = Math.max(shake, (crit ? 12 : 5) + wt * 6 + ww * 3 + (hv ? 4 : 0));
     if (real && dmg > 0) {
       if (tgt.isPlayer && (wt > 0.25 || crit)) screenFx('hurt'); else if (att.isPlayer && crit) screenFx('crit');
       if (crit && wt > 0.45) slowT = Math.max(slowT, 0.22);

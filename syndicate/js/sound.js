@@ -99,7 +99,7 @@
     if (ab && (ab.spell || ab.type === 'proj' || ab.type === 'aoe' || ab.type === 'line') && !(ab.basic && BASIC[att.cls] !== 'spellhit')) k = 'spellhit';
     else if (att && att.vis && att.vis.c && att.vis.c.beast) k = 'slice';
     else { const hero = G.state && G.state.hero, arm = att && att.isPlayer && G.armOf && hero && !G.fight.ex ? String(G.armOf(hero)).split('_')[1] : (att && att.arm ? String(att.arm).split('_')[1] : 'basic'); k = FAM[arm] || BASIC[att && att.cls] || 'thud'; }
-    G.sfx(crit && lite ? 'bigcrit' : k); if (crit && !lite) G.sfx('bigcrit');
+    G.sfx(crit && lite ? 'bigcrit' : k); if (crit && !lite) G.sfx('bigcrit'); else if (ab && ab.heavy && !lite) G.sfx('wall');       // a heavy blow lands with a thump under it
     const now = performance.now();
     if (!G.fight.ex && !(G.garden && G.garden.run) && now - lastGasp > 1400 && (crit || (ab && ab.heavy))) { lastGasp = now; G.sfx(tgt && tgt.isPlayer ? 'ooh' : 'gasp'); }
   };
